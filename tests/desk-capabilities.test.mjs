@@ -8,7 +8,7 @@ function load(path, imports, env = {}) {
   const code = ts.transpile(readFileSync(new URL("../" + path, import.meta.url), "utf8"),
     { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 });
   const exports = {};
-  runInNewContext(code, { exports, process: { env }, URL, console, require: name => imports[name] ?? {} });
+  runInNewContext(code, { exports, process: { env }, URL, Response, console, require: name => imports[name] ?? {} });
   return exports;
 }
 
@@ -91,4 +91,22 @@ test("only internal submit pages cross data centres, without event details or an
   assert.equal(writes.length,2);
   assert.equal((await fresh().priorSubmissions(-1)).length,0);
   assert.equal(calls,3);
+});
+
+test("GET on note and release explains how to submit without advertising GET", async () => {
+  const desk = load("lib/desk.ts", {
+    "next/server": { NextResponse: Response },
+    "@/lib/deskthrottle": { Throttle: class {} },
+  });
+  for (const name of ["note", "release"]) {
+    const route = load(`app/api/desk/${name}/route.ts`, { "@/lib/desk": desk, "@/lib/deskoffline": { OFFLINE_LEASE: /^offline-/ } });
+    const res = await route.GET();
+    assert.equal(res.status, 405);
+    assert.deepEqual(await res.json(), { error: "method_not_allowed", method: "POST" });
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+    const options = await route.OPTIONS();
+    assert.equal(options.status, 204);
+    for (const response of [res, options]) assert.equal(response.headers.get("Allow"), "OPTIONS, POST");
+    assert.equal((await route.POST(new Request("https://example.invalid/", { method: "POST" }))).status, 400);
+  }
 });

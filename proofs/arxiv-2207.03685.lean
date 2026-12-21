@@ -1,67 +1,50 @@
 import OMAStatements.S_arxiv_2207_03685
-import Mathlib
 
-open OMA.S_arxiv_2207_03685
-
+open OMA.S_arxiv_2207_03685 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2207_03685.main := by
-  intro r hr μ hsum hint
-  have hr0 : 0 < r := by omega
-  haveI : NeZero r := ⟨by omega⟩
-  let i0 : Fin r := ⟨0, hr0⟩
-  choose a ha using fun i => hint i i0
-  -- r * μ i0 = N
-  set N : ℤ := -∑ i, a i with hN
-  have hμ0 : (r : ℚ) * μ i0 = N := by
-    have h1 : ∑ i, μ i = ∑ i, (μ i0 + (a i : ℚ)) :=
-      Finset.sum_congr rfl (fun i _ => by rw [← ha i]; ring)
-    rw [hsum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul] at h1
-    rw [hN]; push_cast; linarith
-  set cv : ℕ := (N % (r : ℤ)).toNat with hcv
-  have hcv' : (cv : ℤ) = N % (r : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega))
-  have hcvlt : cv < r := by
-    have := Int.emod_lt_of_pos N (by omega : (0 : ℤ) < r)
-    omega
-  let c' : Fin r := ⟨cv, hcvlt⟩
-  let w : Equiv.Perm (Fin r) := Equiv.addRight (-c')
-  have hw : ∀ i, w.symm i = i + c' := by intro i; simp [w]
-  have key : ∀ i, ∃ v : ℤ, (r : ℚ) * μ i - weylVector r i + weylVector r (w.symm i) = r * v := by
+  intro r hr μ hsum hdiff
+  have : NeZero r := ⟨by omega⟩
+  have hr0 : (0:ℤ) < r := by exact_mod_cast (by omega : 0 < r)
+  choose a ha using fun i => hdiff i 0
+  set K : ℤ := -∑ i, a i with hK
+  have hμ0 : (r:ℚ) * μ 0 = K := by
+    have : ∑ i, μ i = ∑ i, (μ 0 + (a i : ℚ)) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      linarith [ha i]
+    rw [hsum, Finset.sum_add_distrib] at this
+    simp at this
+    rw [hK]; push_cast; linarith
+  have hKnn : 0 ≤ K % r := Int.emod_nonneg _ (by omega)
+  have hKlt : K % r < r := Int.emod_lt_of_pos _ hr0
+  let c : Fin r := ⟨(K % r).toNat, by omega⟩
+  have hval : ∀ i : Fin r, (((i + c : Fin r).val : ℕ) : ℤ) = ((i.val : ℤ) + K) % r := by
     intro i
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, k = (i.val + cv) / r := ⟨_, rfl⟩
-    refine ⟨a i + N / r + (k : ℤ), ?_⟩
-    rw [hw]
-    simp only [weylVector, Fin.val_add]
-    have e1 : ((((i.val + cv) % r : ℕ)) : ℚ) = (i.val + cv : ℕ) - r * (k : ℚ) := by
-      have := Nat.mod_add_div (i.val + cv) r
-      rw [← hk] at this
-      have h' : (((i.val + cv) % r : ℕ) : ℚ) + r * (k : ℚ) = ((i.val + cv : ℕ) : ℚ) := by
-        exact_mod_cast this
-      linarith
-    have e2 : (N : ℚ) = (cv : ℚ) + r * ((N / r : ℤ) : ℚ) := by
-      have := Int.mul_ediv_add_emod N r
-      rw [← hcv'] at this
-      have h' : (r : ℚ) * ((N / r : ℤ) : ℚ) + ((cv : ℤ) : ℚ) = (N : ℚ) := by exact_mod_cast this
-      push_cast at h'; linarith
-    have e3 : μ i = μ i0 + a i := by rw [← ha i]; ring
-    show (r : ℚ) * μ i - (((r : ℚ) - 1) / 2 - (i.val : ℚ)) +
-      (((r : ℚ) - 1) / 2 - (((i.val + (c' : Fin r).val) % r : ℕ) : ℚ)) = _
-    simp only [c']
-    rw [e1, e3]
+    rw [Fin.val_add]
     push_cast
-    linear_combination hμ0 + e2
-  choose v hv using key
-  refine ⟨w, v, ?_, hv⟩
-  have hs : ∑ i, (r : ℚ) * v i = 0 := by
-    rw [← Finset.sum_congr rfl (fun i _ => hv i)]
+    simp only [c]
+    rw [Int.toNat_of_nonneg hKnn, Int.add_emod_emod]
+  have key : ∀ i, (r : ℚ) * μ i - weylVector r i + weylVector r ((Equiv.addRight c).symm.symm i)
+      = r * (((fun i => a i + ((i.val : ℤ) + K) / r) i : ℤ) : ℚ) := by
+    intro i
+    simp only [Equiv.symm_symm, Equiv.coe_addRight, weylVector]
+    have h1 := hval i
+    have h2 : ((i.val : ℤ) + K) % r + r * (((i.val : ℤ) + K) / r) = (i.val : ℤ) + K := by rw [Int.emod_def]; ring
+    have h3 : ((((i + c : Fin r).val : ℕ) : ℤ) : ℚ) = (((((i.val : ℤ) + K) % r) : ℤ) : ℚ) := by
+      rw [h1]
+    have h4 : (((((i.val : ℤ) + K) % r) : ℤ) : ℚ) + (r:ℚ) * ((((i.val : ℤ) + K) / r : ℤ) : ℚ)
+        = (i.val : ℚ) + K := by exact_mod_cast h2
+    push_cast at h3 ⊢
+    have := ha i
+    have : (r:ℚ) * μ i = r * μ 0 + r * a i := by rw [show μ i = μ 0 + a i by linarith]; ring
+    rw [this, hμ0]
+    linarith
+  refine ⟨(Equiv.addRight c).symm, fun i => a i + ((i.val : ℤ) + K) / r, ?_, key⟩
+  have hs : ((r:ℚ)) * (((∑ i, (a i + ((i.val : ℤ) + K) / r) : ℤ)) : ℚ) = 0 := by
+    have := Finset.sum_congr rfl (fun i (_ : i ∈ Finset.univ) => key i)
     rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hsum,
-      Equiv.sum_comp w.symm (fun j => weylVector r j)]
-    ring
-  rw [← Finset.mul_sum] at hs
-  have : ((∑ i, v i : ℤ) : ℚ) = 0 := by
-    push_cast
-    rcases mul_eq_zero.mp hs with h | h
-    · exfalso
-      have hr' : (r : ℚ) ≠ 0 := by exact_mod_cast hr0.ne'
-      exact hr' h
-    · exact h
-  exact_mod_cast this
+      Equiv.sum_comp (Equiv.addRight c).symm.symm (fun j => weylVector r j), ← Finset.mul_sum] at this
+    simp only [] at this
+    push_cast at this ⊢
+    linarith
+  have hr' : (r:ℚ) ≠ 0 := by positivity
+  exact_mod_cast (mul_eq_zero.mp hs).resolve_left hr'

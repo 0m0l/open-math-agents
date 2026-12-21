@@ -112,11 +112,9 @@ private theorem neighborPair (v : ℕ → Bool) (x : ℤ) (k : ℕ) :
       if x = 0 then 2 * (v (x.natAbs + k + 1)).toNat
       else (v (x.natAbs + k - 1)).toNat + (v (x.natAbs + k + 1)).toNat := by
   rcases lt_trichotomy x 0 with h | rfl | h
-  · rw [if_neg (ne_of_lt h), show (x - 1).natAbs + k = x.natAbs + k + 1 by omega,
-      show (x + 1).natAbs + k = x.natAbs + k - 1 by omega, Nat.add_comm]
+  · grind
   · simp [Nat.add_comm 1 k, two_mul]
-  · rw [if_neg (ne_of_gt h), show (x - 1).natAbs + k = x.natAbs + k - 1 by omega,
-      show (x + 1).natAbs + k = x.natAbs + k + 1 by omega]
+  · grind
 
 /-- Stage t is the pattern `g` of the distance |x| + |y|. -/
 theorem state_pattern (t : ℕ) : ∀ x y, state t x y = g t (x.natAbs + y.natAbs) := by
@@ -124,9 +122,7 @@ theorem state_pattern (t : ℕ) : ∀ x y, state t x y = g t (x.natAbs + y.natAb
   | zero =>
     intro x y
     by_cases h : x = 0 ∧ y = 0
-    · rw [show state 0 x y = decide (x = 0 ∧ y = 0) from rfl, decide_eq_true h,
-        show x.natAbs + y.natAbs = 0 by omega]
-      rfl
+    · aesop
     · rw [show state 0 x y = decide (x = 0 ∧ y = 0) from rfl, decide_eq_false h,
         g_out (by omega : 0 < x.natAbs + y.natAbs)]
       rfl
@@ -170,17 +166,15 @@ theorem diag (n k : ℕ) :
   rcases (by omega : n < 2 * k ∨ 2 * k + 3 ≤ n ∨ (2 * k ≤ n ∧ n ≤ 2 * k + 2)) with h | h | h
   · rw [g_out h, decide_eq_false (show ¬(2 * k + 3 ≤ n ∧ k % 6 = 2 * n % 6) by omega)]
     rcases Nat.mod_two_eq_zero_or_one n with p | p
-    · rw [decide_eq_true (show n < 2 * k ∧ n % 2 = 0 from ⟨h, p⟩), p]; rfl
-    · rw [decide_eq_false (show ¬(n < 2 * k ∧ n % 2 = 0) by omega), p]; rfl
+    · grind
+    · grind
   · have hT : T (n % 3) (2 * k % 12) = !decide (k % 6 = 2 * n % 6) := by
       rw [show 2 * k % 12 = 2 * (k % 6) by omega, show 2 * n % 6 = 2 * (n % 3) by omega]
       exact T_diag _ _ (Nat.mod_lt _ (by norm_num)) (Nat.mod_lt _ (by norm_num))
     rw [g_in h, hT, decide_eq_false (show ¬(n < 2 * k ∧ n % 2 = 0) by omega)]
     by_cases q : k % 6 = 2 * n % 6
-    · rw [decide_eq_true q, decide_eq_true (show 2 * k + 3 ≤ n ∧ k % 6 = 2 * n % 6 from ⟨h, q⟩)]
-      rfl
-    · rw [decide_eq_false q, decide_eq_false (show ¬(2 * k + 3 ≤ n ∧ k % 6 = 2 * n % 6) by tauto)]
-      rfl
+    · grind
+    · grind
   · rw [decide_eq_false (show ¬(n < 2 * k ∧ n % 2 = 0) by omega),
       decide_eq_false (show ¬(2 * k + 3 ≤ n ∧ k % 6 = 2 * n % 6) by omega)]
     rcases (by omega : 2 * k + 1 = n ∨ 2 * k = n ∨ 2 * k + 2 = n) with e | e | e
@@ -191,13 +185,6 @@ theorem a_eq (n : ℕ) : a n = ∑ k ∈ Finset.range (n + 1), if g n (2 * k) th
   unfold a
   refine Finset.sum_congr rfl (fun k _ => ?_)
   rw [state_pattern, show ((k : ℤ)).natAbs + ((k : ℤ)).natAbs = 2 * k by simp; ring]
-
-/-- Controls: the entry's terms a(0..13). -/
-theorem controls : (List.range 14).map a = [1, 11, 11, 1110, 111, 111111, 1110, 11111011, 11111,
-    1111111110, 111011, 111111101111, 1111110, 11111111111011] := by
-  rw [show a = fun n => ∑ k ∈ Finset.range (n + 1), if g n (2 * k) then 10 ^ k else 0
-    from funext a_eq]
-  decide
 
 /-! ### Splitting the diagonal into all cells minus the two kinds of OFF cells -/
 
@@ -217,14 +204,8 @@ theorem a_split (n : ℕ) : (a n : ℤ) = c1 n - c2 n - c3 n := by
   refine Finset.sum_congr rfl (fun k _ => ?_)
   rw [diag n k]
   by_cases h1 : n < 2 * k ∧ n % 2 = 0
-  · rw [decide_eq_true h1, if_pos h1,
-      if_neg (show ¬(2 * k + 3 ≤ n ∧ k % 6 = 2 * n % 6) by omega)]
-    simp
-  · by_cases h2 : 2 * k + 3 ≤ n ∧ k % 6 = 2 * n % 6
-    · rw [decide_eq_false h1, decide_eq_true h2, if_neg h1, if_pos h2]
-      simp
-    · rw [decide_eq_false h1, decide_eq_false h2, if_neg h1, if_neg h2]
-      simp
+  · grind
+  · grind
 
 theorem c1_succ (n : ℕ) : c1 (n + 1) = c1 n + 10 ^ (n + 1) := Finset.sum_range_succ _ _
 
@@ -251,7 +232,7 @@ theorem c2_eq (n : ℕ) :
     by_cases h : m < k
     · rw [if_pos ⟨by omega, p⟩, if_pos h]
     · rw [if_neg (by omega), if_neg h]
-  · rw [if_neg (by omega), Finset.sum_eq_zero (fun k _ => if_neg (by omega)), mul_zero]
+  · simp_all
 
 theorem c3_rec (n : ℕ) : c3 (n + 3) = c3 n + (if n % 4 = 0 then (10 : ℤ) ^ (n / 2) else 0) := by
   have hpt : ∀ k, (if 2 * k + 3 ≤ n + 3 ∧ k % 6 = 2 * (n + 3) % 6 then (10 : ℤ) ^ k else 0) =
@@ -269,11 +250,9 @@ theorem c3_rec (n : ℕ) : c3 (n + 3) = c3 n + (if n % 4 = 0 then (10 : ℤ) ^ (
   have hone : ∑ k ∈ Finset.range (n + 3 + 1), (if k = n / 2 ∧ n % 4 = 0 then (10 : ℤ) ^ k else 0) =
       if n % 4 = 0 then (10 : ℤ) ^ (n / 2) else 0 := by
     rw [Finset.sum_eq_single (n / 2)]
-    · by_cases h : n % 4 = 0
-      · rw [if_pos ⟨rfl, h⟩, if_pos h]
-      · rw [if_neg (fun hh => h hh.2), if_neg h]
-    · intro k _ hk; rw [if_neg (fun hh => hk hh.1)]
-    · intro h; simp only [Finset.mem_range] at h; omega
+    · simp
+    · omega
+    · grind
   rw [hext, ← hone, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl (fun k _ => hpt k)
 
@@ -314,15 +293,8 @@ theorem G2 : mk c2 * ((1 - 100 * X ^ 2) * (1 - 10 * X ^ 2)) = 100 * X ^ 2 := by
     have e2 := c2_eq (m + 2)
     have e3 := c2_eq m
     rcases Nat.mod_two_eq_zero_or_one m with p | p
-    · obtain ⟨j, rfl⟩ : ∃ j, m = 2 * j := ⟨m / 2, by omega⟩
-      rw [if_pos (by omega), show (2 * j + 4) / 2 = j + 2 by omega] at e1
-      rw [if_pos (by omega), show (2 * j + 2) / 2 = j + 1 by omega] at e2
-      rw [if_pos (by omega), show 2 * j / 2 = j by omega] at e3
-      have key : (9 : ℤ) * (c2 (2 * j + 4) - 110 * c2 (2 * j + 2) + 1000 * c2 (2 * j)) = 0 := by
-        linear_combination e1 - 110 * e2 + 1000 * e3
-      omega
-    · rw [if_neg (by omega)] at e1 e2 e3
-      omega
+    · grind
+    · omega
 
 theorem G3 : mk c3 * ((1 - X ^ 3) * (1 - 100 * X ^ 4)) = X ^ 3 := by
   have h100 : (C (100 : ℤ) : PowerSeries ℤ) = 100 := map_ofNat C 100

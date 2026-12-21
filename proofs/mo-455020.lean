@@ -52,16 +52,11 @@ private lemma row {m n i : ℕ} (hm : 3 ≤ m) (hi : i ∈ Finset.Icc 1 n) :
   change (if i = n+1-i then x+2*x.gcd y else x+x.gcd y+(x+x.gcd y).gcd (y+x.gcd y)) = x+2 ↔
     x.gcd y = 1 ∧ (x+1).gcd (y+1) = 1
   split_ifs with h
-  · have he : y = x := congrArg (fun j => entry m j 2) h.symm
-    rw [he, Nat.gcd_self]
-    omega
+  · grind
   · have h₁ := Nat.gcd_pos_of_pos_left y (by omega : 0 < x)
     have h₂ := Nat.gcd_pos_of_pos_left (y+x.gcd y) (by omega : 0 < x+x.gcd y)
     constructor
-    · intro h
-      have hg : x.gcd y = 1 := by omega
-      rw [hg] at h
-      exact ⟨hg, by omega⟩
+    · grind
     · rintro ⟨h, h'⟩
       rw [h, h']
 
@@ -82,7 +77,7 @@ lemma Q2 {m n : ℕ} (hm : 3 ≤ m) (ht : twins m n) : passes m n := by
   intro c hc i hi
   have hp : (target m n c).Prime := by rcases hc with rfl|rfl; exact ht.2; exact ht.1
   obtain ⟨hi1, hin⟩ := Finset.mem_Icc.mp hi
-  have hci : c ≤ 2 := by rcases hc with rfl|rfl <;> decide
+  have hci : c ≤ 2 := by omega
   have hu := Q0 hm hi1
   have hv := Q0 (m := m) (i := n+1-i) hm (by omega)
   apply (Nat.coprime_of_lt_prime _ _ hp).symm
@@ -108,14 +103,13 @@ lemma Q3 {m n c : ℕ} (hm : 3 ≤ m) (hodd : Odd m) (hn : m + 3 ≤ n)
   let N := target m n c
   let p := N.minFac
   have hc2 : c ≤ 2 := by omega
-  have hbig : 2 * c + 2 ≤ m * (n + 3) := by
-    nlinarith [Nat.mul_le_mul_right (n + 3) hm]
+  have hbig : 2 * c + 2 ≤ m * (n + 3) := by grind
   have hN : 2 ≤ N := by dsimp [N, target]; omega
   have hp : p.Prime := Nat.minFac_prime (by omega : N ≠ 1)
   have hdN : p ∣ N := Nat.minFac_dvd _
   have hNsq : N ≤ n ^ 2 := by
     apply (Nat.sub_le _ _).trans
-    nlinarith [Nat.mul_le_mul_right (n + 3) hn]
+    nlinarith
   have hpsq : p ^ 2 ≤ N := Nat.minFac_sq_le_self (by omega) hcom
   have hpn : p ≤ n := by nlinarith
   have hpm : ¬p ∣ m := by
@@ -141,7 +135,7 @@ lemma Q3 {m n c : ℕ} (hm : 3 ≤ m) (hodd : Odd m) (hn : m + 3 ≤ n)
     dsimp [i]
     have hz := ZMod.val_lt z
     omega)
-  have hci : c ≤ m * (i + 1) := by nlinarith [Nat.mul_le_mul_right (i + 1) hm]
+  have hci : c ≤ m * (i + 1) := by grind
   have hzero : (entry m i c : ZMod p) = 0 := by
     rw [entry, Nat.cast_sub hci, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
     dsimp [i]

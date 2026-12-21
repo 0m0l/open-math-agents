@@ -1,68 +1,43 @@
 import OMAStatements.S_mo_31934
-import Mathlib
 
 open Set Metric
-open OMA.S_mo_31934
-
-private theorem stationaryJourney {S : Set ℂ} {v : ℂ → ℂ} {p q : ℂ}
-    (hv : Differentiable ℝ v) (hp : v p = 0) (journey : Journey S v p q) :
-    p = q := by
-  classical
-  obtain ⟨T, γ, hT, hγ₀, hγT, hγ, hderiv, _⟩ := journey
-  obtain ⟨C, hC⟩ := ((hv p).isBigO_sub).bound
-  rw [Metric.eventually_nhds_iff] at hC
-  obtain ⟨r, hr, hnear⟩ := hC
-  have hcomp : ContinuousOn (fun t => ‖v (γ t)‖) (Icc 0 T) :=
-    (continuous_norm.comp hv.continuous).comp_continuousOn hγ
-  obtain ⟨M, hM⟩ := isCompact_Icc.bddAbove_image hcomp
-  let K := max (max C 0) (max M 0 / r)
-  have hK : 0 ≤ K := (le_max_right C 0).trans (le_max_left _ _)
-  have hbound (t : ℝ) (ht : t ∈ Icc 0 T) : ‖v (γ t)‖ ≤ K * ‖γ t - p‖ := by
-    by_cases ht' : dist (γ t) p < r
-    · have h := hnear ht'
-      rw [hp, sub_zero] at h
-      exact h.trans (mul_le_mul_of_nonneg_right
-        ((le_max_left C 0).trans (le_max_left _ _)) (norm_nonneg _))
-    · have hfar : r ≤ ‖γ t - p‖ := by simpa [dist_eq_norm] using le_of_not_gt ht'
-      calc
-        ‖v (γ t)‖ ≤ M := hM (mem_image_of_mem _ ht)
-        _ ≤ max M 0 := le_max_left _ _
-        _ = (max M 0 / r) * r := (div_mul_cancel₀ _ hr.ne').symm
-        _ ≤ K * r := mul_le_mul_of_nonneg_right (le_max_right _ _) hr.le
-        _ ≤ K * ‖γ t - p‖ := mul_le_mul_of_nonneg_left hfar hK
-  let derivative (t : ℝ) : ℂ :=
-    if HasDerivWithinAt γ 0 (Ici t) t then 0 else v (γ t)
-  have hDerivative (t : ℝ) (ht : t ∈ Ico 0 T) :
-      HasDerivWithinAt (fun u => γ u - p) (derivative t) (Ici t) t := by
-    by_cases h : HasDerivWithinAt γ 0 (Ici t) t
-    · simpa [derivative, h] using h.sub_const p
-    · simpa [derivative, h] using ((hderiv t ht).resolve_left h).sub_const p
-  have hDerivativeBound (t : ℝ) (ht : t ∈ Ico 0 T) :
-      ‖derivative t‖ ≤ K * ‖γ t - p‖ := by
-    by_cases h : HasDerivWithinAt γ 0 (Ici t) t
-    · simp [derivative, h, mul_nonneg hK (norm_nonneg _)]
-    · simpa [derivative, h] using hbound t ⟨ht.1, ht.2.le⟩
-  have h := eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right
-    (hγ.sub continuousOn_const) hDerivative (sub_eq_zero.mpr hγ₀) hDerivativeBound
-    T ⟨hT.le, le_rfl⟩
-  exact (sub_eq_zero.mp h).symm.trans hγT
 
 theorem OMA.solution : type_of% @OMA.S_mo_31934.main := by
+  classical
   intro A S
-  constructor
-  · rintro ⟨v, _, _, hv, hvzero, haccel, hreach⟩
-    refine ⟨(norm_nonneg _).trans (haccel 0), ?_⟩
-    intro p hp q hq
-    by_contra hne
-    exact hne (stationaryJourney hv (hvzero p hp) (hreach p hp q hq hne))
-  · rintro ⟨hA, hS⟩
-    refine ⟨fun _ => 0, hS.countable, ?_, differentiable_const _, ?_, ?_, ?_⟩
-    · intro p hp q hq hne
-      exact (hne (hS hp hq)).elim
-    · intro
-      simp
-    · intro
-      simpa using hA
-    · intro p hp q hq hne
-      exact (hne (hS hp hq)).elim
-
+  refine ⟨?_, fun ⟨hA, hS⟩ => ⟨0, hS.countable, hS.pairwise _, differentiable_const 0,
+    fun _ _ => rfl, fun _ => by simpa using hA, fun _ hp _ hq h => absurd (hS hp hq) h⟩⟩
+  rintro ⟨v, _, _, hvd, hv0, hva, hvj⟩
+  refine ⟨(norm_nonneg _).trans (hva 0), fun p hp q hq => by_contra fun hpq => ?_⟩
+  obtain ⟨T, γ, hT, hγ0, hγT, hγc, hγd, _⟩ := hvj p hp q hq hpq
+  obtain ⟨K, hK, hB⟩ := (hvd p).hasFDerivAt.isBigO_sub.exists_nonneg
+  obtain ⟨δ, hδ, hB⟩ := Metric.eventually_nhds_iff.mp hB.bound
+  set Z := {t ∈ Icc 0 T | γ t = p}
+  have hZb : BddAbove Z := ⟨T, fun _ h => h.1.2⟩
+  have ht₀ : sSup Z ∈ Z :=
+    (hγc.preimage_isClosed_of_isClosed isClosed_Icc isClosed_singleton).csSup_mem
+      ⟨0, left_mem_Icc.mpr hT.le, hγ0⟩ hZb
+  set t₀ := sSup Z
+  obtain ⟨η, hη, hηd⟩ := Metric.continuousWithinAt_iff.mp (hγc t₀ ht₀.1) δ hδ
+  set t₁ := min T (t₀ + η / 2)
+  have htlt : t₀ < t₁ := lt_min (lt_of_le_of_ne ht₀.1.2 fun h => hpq (by rw [← ht₀.2, h, hγT]))
+    (by linarith)
+  have hsub : Icc t₀ t₁ ⊆ Icc 0 T := fun _ h => ⟨ht₀.1.1.trans h.1, h.2.trans (min_le_left _ _)⟩
+  have hz := eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right
+    (f := fun t => γ t - p)
+    (f' := fun t => if HasDerivWithinAt γ 0 (Ici t) t then 0 else v (γ t))
+    (K := K) ((hγc.mono hsub).sub continuousOn_const)
+    (fun t h => by
+      split_ifs with h0
+      · exact h0.sub_const p
+      · exact ((hγd t ⟨ht₀.1.1.trans h.1, h.2.trans_le (min_le_left _ _)⟩).resolve_left h0).sub_const p)
+    (sub_eq_zero.mpr ht₀.2)
+    (fun t h => by
+      split_ifs with h0
+      · simp; positivity
+      · have := hB (ht₀.2 ▸ hηd (hsub ⟨h.1, h.2.le⟩) (by
+          rw [Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr h.1)]
+          linarith [h.2, min_le_right T (t₀ + η / 2)]))
+        simpa [hv0 p hp] using this)
+    t₁ (right_mem_Icc.mpr htlt.le)
+  exact not_le_of_gt htlt (le_csSup hZb ⟨⟨ht₀.1.1.trans htlt.le, min_le_left _ _⟩, sub_eq_zero.mp hz⟩)

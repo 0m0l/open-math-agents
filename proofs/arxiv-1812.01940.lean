@@ -48,15 +48,14 @@ lemma list_six {α : Type*} (p : List α) (h : p.length = 6) :
 
 lemma no_ham (a b c d e f : Fin 6) (hnd : [a, b, c, d, e, f].Nodup)
     (hw : ∀ w ∈ windows 3 [a, b, c, d, e, f], w ∈ Hw) : False := by
-  have hwin : windows 3 [a, b, c, d, e, f] =
-      [[a, b, c].toFinset, [b, c, d].toFinset, [c, d, e].toFinset, [d, e, f].toFinset] := rfl
-  rw [hwin] at hw
-  have h1 := window_ind a b c (hw _ (by simp))
-  have h2 := window_ind b c d (hw _ (by simp))
-  have h3 := window_ind c d e (hw _ (by simp))
-  have h4 := window_ind d e f (hw _ (by simp))
+  rw [show windows 3 [a, b, c, d, e, f] =
+      [[a, b, c].toFinset, [b, c, d].toFinset, [c, d, e].toFinset, [d, e, f].toFinset] from rfl] at hw
   have hs := sum_ind _ hnd rfl
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] at hs
+  have := window_ind a b c (hw _ (by simp))
+  have := window_ind b c d (hw _ (by simp))
+  have := window_ind c d e (hw _ (by simp))
+  have := window_ind d e f (hw _ (by simp))
   have := ind_le a; have := ind_le b; have := ind_le c
   have := ind_le d; have := ind_le e; have := ind_le f
   omega
@@ -69,23 +68,14 @@ lemma not_contains : ¬ ContainsForest 3 4 Hw := by
   rcases P with _ | ⟨p, _ | ⟨q, rest⟩⟩
   · simp at hsum
   · simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil] at hsum
-    have hp6 : p.length = 6 := by
-      have := hlen p (by simp)
-      omega
-    have hpn : p.Nodup := by simpa using hnd
-    have hpw := hwin p (by simp)
-    obtain ⟨a, b, c, d, e, f, rfl⟩ := list_six p hp6
-    exact no_ham a b c d e f hpn hpw
+    obtain ⟨a, b, c, d, e, f, rfl⟩ := list_six p (by have := hlen p (by simp); omega)
+    exact no_ham a b c d e f (by simpa using hnd) (hwin _ (by simp))
   · simp only [List.length_cons] at hc
     omega
 
 lemma ex_ge : 11 ≤ ex 3 6 4 := by
-  have hb : BddAbove {m : ℕ | ∃ H : Finset (Finset (Fin 6)), (∀ e ∈ H, e.card = 3) ∧
-      ¬ ContainsForest 3 4 H ∧ H.card = m} := by
-    refine ⟨Fintype.card (Finset (Fin 6)), ?_⟩
-    rintro m ⟨H, -, -, rfl⟩
-    exact Finset.card_le_univ H
-  exact le_csSup hb ⟨Hw, Hw_unif, not_contains, Hw_card⟩
+  exact le_csSup ⟨Fintype.card (Finset (Fin 6)), by rintro m ⟨H, -, -, rfl⟩; exact Finset.card_le_univ H⟩
+    ⟨Hw, Hw_unif, not_contains, Hw_card⟩
 
 end OMA.Arxiv181201940Proof
 

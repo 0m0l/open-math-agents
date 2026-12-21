@@ -23,6 +23,14 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+open Filter renaming atTop → 𝔁,Tendsto → 𝔞,eventually_atTop → 𝕭
+open Finset renaming univ → 𝒜,mem_filter → 𝒞,mem_univ → 𝒢,mem_map_equiv → 𝒬,dens_le_one → 𝒯,nnratCast_dens → 𝒳,univ_nonempty → 𝒴,disjoint_left → 𝒷,mem_biUnion → 𝒻,mem_inter → 𝒽,dens_map_equiv → 𝒾,card_univ → 𝒿,expect_congr → 𝓁,dens_le_dens → 𝓂,expect_indicator_one → 𝓃,mem_range → 𝓅,mem_image → 𝓆,inter_subset_right → 𝓉,dens_biUnion → 𝓌,mem_compl → 𝓍,range → 𝓏,sum_const → 𝓐,mem_map → 𝓑,mem_sdiff → 𝓓,card_map → 𝓖,exists_le_sum_fiber_of_maps_to_of_nsmul_le_sum → 𝓗,expect → 𝓛,le_expect → 𝓠,expect_le_expect → 𝓢,sum_add_distrib → 𝓣,card_image_iff → 𝓥,mul_sum → 𝓦,mem_Ico → 𝓧,expect_comm → 𝓬,dens_sdiff_add_dens_eq_dens → 𝓭,mul_expect → 𝓮,dens_inter_add_dens_sdiff → 𝓯,mem_union → 𝓲,expect_lt → 𝓳,dens_mono → 𝓴,sum_lt_sum_of_nonempty → 𝓵,exists_le_of_le_expect → 𝓶,disjoint_biUnion_right → 𝓷,dens_pos → 𝓸,disjoint_biUnion_left → 𝓹,pairwiseDisjoint_coe → 𝓻,Ico → 𝓼,expect_add_distrib → 𝓾,erase_eq_of_notMem → 𝓿,image_biUnion → 𝔈,sum_le_sum → 𝔓,coe_univ → 𝔚,sum_pos' → 𝔴,sum_ite_eq' → 𝔵,sum_congr → 𝔶,subset_union_right → 𝔷,ssubset_iff_subset_ne → 𝔸,singleton_subset_iff → 𝔹,sdiff_subset_sdiff → 𝔾,not_nonempty_iff_eq_empty → 𝕀,nonempty_iff_ne_empty → 𝕁,min'_mem → 𝕂,min'_le → 𝕃,min'_image → 𝕄,mem_inv_smul_finset_iff → 𝕆,mem_insert → 𝕊,le_inf_iff → 𝕌,inter_eq_right → 𝕍,inter_biUnion → 𝕎,inter_assoc → 𝕏,insert_erase → 𝕐,inf_const → 𝕒,filter_true_of_mem → 𝕓,filter_subset → 𝕔,ext_iff → 𝕕,expect_product' → 𝕖,expect_le → 𝕗,expect_equiv → 𝕘,expect_const → 𝕙,exists_subset_card_eq → 𝕚,exists_lt_card_fiber_of_mul_lt_card_of_maps_to → 𝕛,eq_empty_of_isEmpty → 𝕜,disjoint_union_left → 𝕝,dens_univ → 𝕞,dens_union_of_disjoint → 𝕟,dens_union_le → 𝕠,dens_empty → 𝕡,coe_inter → 𝕢,card_range → 𝕣,card_pos → 𝕤,card_mul_expect → 𝕥,card_le_card → 𝕦,card_inter_add_card_sdiff → 𝕧,card_image_of_injective → 𝕨,card_empty → 𝕩,card_bij → 𝕪,biUnion_insert → 𝕫,biUnion_biUnion → 𝕬
+open Fintype renaming card → 𝒥,card_fin → 𝒦,card_pi_const → 𝒪,equivFin → 𝒸,one_lt_card_iff_nontrivial → 𝓫,ofFinite → 𝓰,card_pos → 𝓱,card_eq_zero_iff → 𝓽,ofInjective → 𝔇,card_congr → 𝔍,one_lt_card → 𝔬,expect_const → 𝔭,card_subtype_compl → 𝔮,card_option → 𝔯,card_ne_zero → 𝔰,card_le_one_iff_subsingleton → 𝔱,card_eq_one_of_forall_eq → 𝔲
+open Function renaming comp_apply → 𝒩,Injective → 𝓩,comp_def → 𝔫
+open Nat renaming centralBinom → 𝒵,zero_lt_of_lt → 𝒹,cast_add → 𝓀,cast_one → 𝓇,cast_pow → 𝓊,find_spec → 𝓋,add_sub_of_le → 𝓒,find → 𝓘,pos_of_ne_zero → 𝓚,div_lt_iff_lt_mul → 𝓨,le_induction → 𝓺,choose_le_centralBinom → 𝔀,cast_zero → 𝔃,strong_induction_on → 𝔅,mul_comm → 𝔉,one_le_iff_ne_zero → 𝔊,le_div_iff_mul_le → 𝔏,le_succ → 𝔐,mul_le_mul_right → 𝔒,pow_le_pow_left → 𝔗,div_mul_le_self → 𝔘,succ_le_of_lt → 𝔜,zero_lt_succ → 𝔡,lt_succ_self → 𝔢,zero_lt_two → 𝔣,succ_le_iff → 𝔤,cast_nonneg → 𝔥,succ_pos → 𝔧,ne_of_gt → 𝔨,cast_sub → 𝔩,mod_lt → 𝔪
+open Option renaming getD_some → 𝔔,getD_none → 𝔖,some_ne_none → 𝔳
+open Set renaming pairwiseDisjoint_iff → 𝒶,pairwiseDisjoint_empty → 𝓈,indicator → 𝓎,finite_empty → 𝓔,mem_iUnion → 𝓙,disjoint_left → 𝓜,mem_image_of_mem → 𝓪,mem_image → 𝔂,indicator_of_notMem → 𝔄,mem_iUnion_of_mem → 𝔎,indicator_of_mem → 𝔑,finite_iUnion → 𝔛,univ → 𝔦
+
 
 /-
 Credit: @LDJAI for the application to Green's Problem 32.
@@ -248,7 +256,7 @@ namespace DensityHalesJewett
 concatenations `Sum.elim x y` of their two parts. -/
 def fiber {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕ κ → α)]
     (A : Finset (ι ⊕ κ → α)) (x : ι → α) : Finset (κ → α) :=
-  Finset.univ.filter fun y ↦ Sum.elim x y ∈ A
+  𝒜.filter           fun y ↦ Sum.elim x y ∈ A
 
 @[simp]
 lemma mem_fiber {α ι κ : Type*} [Fintype (κ → α)] [DecidableEq (ι ⊕ κ → α)]
@@ -262,9 +270,9 @@ lemma average_density_fiber {α ι κ : Type*} [Fintype (ι → α)] [Fintype (�
     (A : Finset (ι ⊕ κ → α)) :
     (𝔼 x : ι → α, ((fiber A x).dens : ℝ)) = (A.dens : ℝ) := by
   classical
-  simp_rw [← Finset.expect_indicator_one]
-  rw [← Finset.expect_product']
-  apply Finset.expect_equiv (Equiv.sumArrowEquivProdArrow ι κ α).symm
+  simp_rw [← 𝓃                          ]
+  rw [← 𝕖                     ]
+  apply 𝕘                   (Equiv.sumArrowEquivProdArrow ι κ α).symm
   · simp
   · rintro ⟨x, y⟩ -
     simp [Set.indicator_apply, Equiv.sumArrowEquivProdArrow]
@@ -275,21 +283,21 @@ lemma density_ge_threshold {X : Type*} [Fintype X] [Nonempty X]
     (f : X → ℝ) (a b : ℝ) (hf₁ : ∀ x, f x ≤ 1)
     (hba : b < a) (havg : a ≤ 𝔼 x : X, f x) :
     (a - b) / (1 - b) ≤
-      ((Finset.univ.filter fun x ↦ b ≤ f x).dens : ℝ) := by
+      ((𝒜.filter           fun x ↦ b ≤ f x).dens : ℝ) := by
   classical
-  let H := Finset.univ.filter fun x ↦ b ≤ f x
+  let H := 𝒜.filter           fun x ↦ b ≤ f x
   change (a - b) / (1 - b) ≤ (H.dens : ℝ)
   have h1b : 0 < 1 - b := by
     rw [sub_pos]
     exact hba.trans_le <| havg.trans <|
-      Finset.expect_le Finset.univ_nonempty fun x _ ↦ hf₁ x
+      𝕗                𝒴                    fun x _ ↦ hf₁ x
   rw [div_le_iff₀ h1b, sub_le_iff_le_add]
   apply havg.trans
-  convert Finset.expect_le_expect (s := Finset.univ) (f := f)
-    (g := fun x ↦ b + (1 - b) * Set.indicator (H : Set X) 1 x) ?_ using 1
+  convert 𝓢                       (s := 𝒜          ) (f := f)
+    (g := fun x ↦ b + (1 - b) * 𝓎             (H : Set X) 1 x) ?_ using 1
   · symm
-    rw [Finset.expect_add_distrib]
-    simp only [Fintype.expect_const, ← Finset.mul_expect, Finset.expect_indicator_one]
+    rw [𝓾                        ]
+    simp only [𝔭                   , ← 𝓮                , 𝓃                          ]
     ring
   · intro x _
     by_cases hx : b ≤ f x <;> simp [H, hx] <;> linarith [hf₁ x]
@@ -312,7 +320,7 @@ variable {η α ι : Type*}
 
 /-- Evaluation by a fixed combinatorial subspace is injective. -/
 lemma injective (V : Combinatorics.Subspace η α ι) :
-    Function.Injective V := by
+    𝓩                  V := by
   intro x y hxy
   funext e
   obtain ⟨i, hi⟩ := V.proper e
@@ -321,7 +329,7 @@ lemma injective (V : Combinatorics.Subspace η α ι) :
 /-- The finite range of a combinatorial subspace. -/
 def range [Fintype (η → α)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι) : Finset (ι → α) :=
-  Finset.univ.image V
+  𝒜.image           V
 
 @[simp]
 lemma mem_range [Fintype (η → α)] [DecidableEq (ι → α)]
@@ -353,7 +361,7 @@ lemma compose_apply (V : Combinatorics.Subspace η α ι) (W : Combinatorics.Sub
 def repeatInitial {m M : ℕ} (α : Type*) (hm : 1 ≤ m) (hmM : m ≤ M) :
     Combinatorics.Subspace (Fin m) α (Fin M) where
   idxFun i := Sum.inr <|
-    if hi : i.val < m then ⟨i.val, hi⟩ else ⟨0, Nat.zero_lt_of_lt hm⟩
+    if hi : i.val < m then ⟨i.val, hi⟩ else ⟨0, 𝒹                 hm⟩
   proper e := by
     refine ⟨Fin.castLE hmM e, ?_⟩
     simp only [Fin.castLE, e.isLt, ↓reduceDIte]
@@ -363,7 +371,7 @@ lemma repeatInitial_map {β : Type*} {m M : ℕ} (α : Type*) (hm : 1 ≤ m) (hm
     (f : β → α) (x : Fin m → β) :
     repeatInitial α hm hmM (f ∘ x) = f ∘ repeatInitial β hm hmM x := by
   funext i
-  simp only [Function.comp_apply, (repeatInitial α hm hmM).apply_inr rfl,
+  simp only [𝒩                  , (repeatInitial α hm hmM).apply_inr rfl,
     (repeatInitial β hm hmM).apply_inr rfl]
 
 /-- Concatenate subspaces on disjoint coordinate blocks. -/
@@ -406,7 +414,7 @@ lemma lineToSubspaceFinOne_apply (l : Combinatorics.Line α ι) (x : Fin 1 → �
 /-- Relative density on a subspace, defined on its parameter cube. -/
 def relativeDensity [Fintype (η → α)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι) (A : Finset (ι → α)) : ℚ≥0 :=
-  (Finset.univ.filter fun x ↦ V x ∈ A).dens
+  (𝒜.filter           fun x ↦ V x ∈ A).dens
 
 /-- Ambient line structures whose evaluations are contained in a subspace. -/
 def Lines [Fintype (η → α)] [DecidableEq (ι → α)]
@@ -528,7 +536,7 @@ lemma mapLine_apply [Fintype (η → α)] [DecidableEq (ι → α)]
 /-- Restrict the variable letters of a subspace along an alphabet embedding. -/
 def restrictAlphabet {β : Type*} [Fintype (η → β)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι) (e : β ↪ α) : Finset (ι → α) :=
-  Finset.univ.image fun x ↦ V (e ∘ x)
+  𝒜.image           fun x ↦ V (e ∘ x)
 
 end Subspace
 end DensityHalesJewett
@@ -675,17 +683,17 @@ lemma exists_canonical (α : Type*) [Finite α] (C : Type*) [Finite C] (ℓ : �
       ∃ V : Combinatorics.Subspace (Fin ℓ) α (Fin N),
         ∀ x y : Fin ℓ → Option α, SameSupport x y → χ (wordMap V x) = χ (wordMap V y) := by
   obtain ⟨B, _, hB⟩ := exists_canonical_aux α C ℓ PEmpty PEmpty
-  have := Fintype.ofFinite B
-  refine ⟨Fintype.card B, ?_⟩
+  have := 𝓰                B
+  refine ⟨𝒥            B, ?_⟩
   intro χ
-  obtain ⟨V, hV⟩ := hB fun _ w _ ↦ χ (w ∘ (Fintype.equivFin B).symm)
+  obtain ⟨V, hV⟩ := hB fun _ w _ ↦ χ (w ∘ (𝒸                B).symm)
   have hw (z : Fin ℓ → Option α) :
-      wordMap (V.reindex (Equiv.refl _) (Equiv.refl _) (Fintype.equivFin B)) z
-        = wordMap V z ∘ (Fintype.equivFin B).symm := by
+      wordMap (V.reindex (Equiv.refl _) (Equiv.refl _) (𝒸                B)) z
+        = wordMap V z ∘ (𝒸                B).symm := by
     funext i
-    cases h : V.idxFun ((Fintype.equivFin B).symm i) <;>
+    cases h : V.idxFun ((𝒸                B).symm i) <;>
       simp [wordMap, Combinatorics.Subspace.reindex, h]
-  refine ⟨V.reindex (Equiv.refl _) (Equiv.refl _) (Fintype.equivFin B), ?_⟩
+  refine ⟨V.reindex (Equiv.refl _) (Equiv.refl _) (𝒸                B), ?_⟩
   intro x y hxy
   rw [hw x, hw y]
   exact hV PEmpty.elim PEmpty.elim x y hxy
@@ -739,31 +747,31 @@ lemma exists_translatedCube (C : Type*) [Finite C] (n : ℕ) :
     obtain ⟨i, hi⟩ := W.proper j
     exact ⟨i, by simp [hX, hi]⟩
   have hXX : ∀ j j', j ≠ j' → Disjoint (X j) (X j') := by
-    simp only [Finset.disjoint_left, hX, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒷                   , hX, 𝒞                , 𝒢              , true_and]
     grind
   have hSX : ∀ j, Disjoint S (X j) := by
-    simp only [Finset.disjoint_left, hS, hX, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒷                   , hS, hX, 𝒞                , 𝒢              , true_and]
     grind
   have key : ∀ J : Finset (Fin (n + 1)), d (S ∪ J.biUnion X) = c := by
     intro J
     rw [← hc fun j ↦ decide (j ∈ J)]
     congr 1
     ext i
-    simp only [hS, hX, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
-      Finset.mem_biUnion]
+    simp only [hS, hX, 𝒞                , 𝒢              , true_and, 𝓲               ,
+      𝒻                 ]
     rw [Combinatorics.Subspace.coe_apply]
     cases h : W.idxFun i with
     | inl b => cases b <;> simp
     | inr j => simp
-  refine ⟨S ∪ X 0, fun i ↦ X i.succ, (hXne 0).mono Finset.subset_union_right,
+  refine ⟨S ∪ X 0, fun i ↦ X i.succ, (hXne 0).mono 𝔷                        ,
     fun i ↦ hXne _, ?_, fun i j hij ↦ hXX _ _ fun h ↦ hij (Fin.succ_injective _ h),
     c, ?_⟩
   · intro i
-    exact Finset.disjoint_union_left.2 ⟨hSX _, hXX _ _ (Fin.succ_ne_zero i).symm⟩
+    exact 𝕝.2                          ⟨hSX _, hXX _ _ (Fin.succ_ne_zero i).symm⟩
   · intro I
     convert key (insert 0 (I.image Fin.succ)) using 2
     ext i
-    simp only [Finset.mem_union, Finset.mem_biUnion, Finset.mem_insert, Finset.mem_image]
+    simp only [𝓲               , 𝒻                 , 𝕊                , 𝓆               ]
     grind
 
 /-- Iterating the translated cube canonizes the colour of a union of blocks in terms of the least
@@ -780,7 +788,7 @@ lemma exists_minCanonical (C : Type*) [Finite C] (t : ℕ) :
     intro d
     refine ⟨Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0, Fin.elim0, ?_⟩
     intro J hJ
-    simp [Finset.eq_empty_of_isEmpty J] at hJ
+    simp [𝕜                          J] at hJ
   | succ t ih =>
     obtain ⟨D, hD⟩ := ih
     obtain ⟨M, hM⟩ := exists_translatedCube C D
@@ -799,14 +807,14 @@ lemma exists_minCanonical (C : Type*) [Finite C] (t : ℕ) :
         induction j using Fin.cases with
         | zero => exact absurd rfl hij
         | succ j =>
-          simpa using (Finset.disjoint_biUnion_right _ _ _).2 fun g _ ↦ hE₀G g
+          simpa using (𝓷                             _ _ _).2 fun g _ ↦ hE₀G g
       | succ i =>
         induction j using Fin.cases with
         | zero =>
           simpa using
-            (Finset.disjoint_biUnion_left _ _ _).2 fun g _ ↦ (hE₀G g).symm
+            (𝓹                            _ _ _).2 fun g _ ↦ (hE₀G g).symm
         | succ j =>
-          simp only [Fin.cons_succ, Finset.disjoint_biUnion_left, Finset.disjoint_biUnion_right]
+          simp only [Fin.cons_succ, 𝓹                           , 𝓷                            ]
           intro g hg g' hg'
           apply hGG g' g
           intro hgg'
@@ -822,21 +830,21 @@ lemma exists_minCanonical (C : Type*) [Finite C] (t : ℕ) :
         | succ j => simp [hK, Fin.succ_ne_zero]
       have hbiUnion : (J.erase 0).biUnion (Fin.cons E₀ fun j ↦ (I j).biUnion G)
           = (K.biUnion I).biUnion G := by
-        simp [himage, Finset.image_biUnion, Finset.biUnion_biUnion]
+        simp [himage, 𝔈                   , 𝕬                     ]
       by_cases h0 : (0 : Fin (t + 1)) ∈ J
-      · have hmin : J.min' hJ = 0 := le_antisymm (Finset.min'_le _ _ h0) (Fin.zero_le _)
-        rw [hmin, ← Finset.insert_erase h0, Finset.biUnion_insert, hbiUnion]
+      · have hmin : J.min' hJ = 0 := le_antisymm (𝕃              _ _ h0) (Fin.zero_le _)
+        rw [hmin, ← 𝕐                   h0, 𝕫                    , hbiUnion]
         simpa using hc _
       · have hKne : K.Nonempty := by
           obtain ⟨i, hi⟩ := hJ
           induction i using Fin.cases with
           | zero => exact absurd hi h0
           | succ j => exact ⟨j, by simpa [hK] using hi⟩
-        have hJK : J = K.image Fin.succ := by rw [← himage, Finset.erase_eq_of_notMem h0]
+        have hJK : J = K.image Fin.succ := by rw [← himage, 𝓿                         h0]
         have hmin : J.min' hJ = (K.min' hKne).succ := by
           simp_rw [hJK]
-          exact Finset.min'_image (fun _ _ h ↦ Fin.succ_le_succ_iff.2 h) K _
-        rw [hmin, ← Finset.erase_eq_of_notMem h0, hbiUnion]
+          exact 𝕄                 (fun _ _ h ↦ Fin.succ_le_succ_iff.2 h) K _
+        rw [hmin, ← 𝓿                         h0, hbiUnion]
         simpa using hf K hKne
 
 /-- The finite disjoint unions theorem: for every colouring of the subsets of a large enough
@@ -847,25 +855,25 @@ lemma exists_monochromaticUnions (C : Type*) [Finite C] (m : ℕ) :
       (∀ i, (E i).Nonempty) ∧ (∀ i j, i ≠ j → Disjoint (E i) (E j)) ∧
         ∃ c, ∀ J : Finset (Fin m), J.Nonempty → d (J.biUnion E) = c := by
   classical
-  let _ := Fintype.ofFinite C
-  obtain ⟨D, hD⟩ := exists_minCanonical C ((m - 1) * Fintype.card C + 1)
+  let _ := 𝓰                C
+  obtain ⟨D, hD⟩ := exists_minCanonical C ((m - 1) * 𝒥            C + 1)
   refine ⟨D, ?_⟩
   intro d
   obtain ⟨E, hE, hEE, f, hf⟩ := hD d
   obtain ⟨c, -, hcard⟩ :=
-    Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to (s := Finset.univ)
-      (t := (Finset.univ : Finset C)) (f := f) (n := m - 1) (fun a _ ↦ Finset.mem_univ _) (by
-        simp only [Finset.card_univ, Fintype.card_fin]
-        rw [Nat.mul_comm]
+    𝕛                                                     (s := 𝒜          )
+      (t := (𝒜           : Finset C)) (f := f) (n := m - 1) (fun a _ ↦ 𝒢               _) (by
+        simp only [𝒿               , 𝒦               ]
+        rw [𝔉           ]
         omega)
   obtain ⟨T, hTsub, hTcard⟩ :=
-    Finset.exists_subset_card_eq (s := {i | f i = c}) (n := m) (by omega)
+    𝕚                            (s := {i | f i = c}) (n := m) (by omega)
   refine ⟨fun j ↦ E (T.orderEmbOfFin hTcard j), fun j ↦ hE _,
     fun i j hij ↦ hEE _ _ fun h ↦ hij ((T.orderEmbOfFin hTcard).injective h), c, ?_⟩
   intro J hJ
-  rw [← Finset.image_biUnion, hf _ (hJ.image _)]
+  rw [← 𝔈                   , hf _ (hJ.image _)]
   obtain ⟨j, -, hj⟩ :=
-    Finset.mem_image.1 (Finset.min'_mem _ (hJ.image (T.orderEmbOfFin hTcard)))
+    𝓆.1                (𝕂               _ (hJ.image (T.orderEmbOfFin hTcard)))
   rw [← hj]
   simpa using hTsub (T.orderEmbOfFin_mem hTcard j)
 
@@ -900,7 +908,7 @@ noncomputable def ofBlocks (a₀ : α) (E : Fin m → Finset ι) (hE : ∀ j, (E
     rw [dif_pos ⟨e, hi⟩]
     apply congrArg Sum.inr
     by_contra hne
-    exact Finset.disjoint_left.1 (hEE _ _ hne) (Exists.choose_spec (⟨e, hi⟩ : ∃ j, i ∈ E j)) hi
+    exact 𝒷.1                    (hEE _ _ hne) (Exists.choose_spec (⟨e, hi⟩ : ∃ j, i ∈ E j)) hi
 
 variable {a₀ : α} {E : Fin m → Finset ι} {hE : ∀ j, (E j).Nonempty}
   {hEE : ∀ i j, i ≠ j → Disjoint (E i) (E j)}
@@ -911,7 +919,7 @@ lemma ofBlocks_idxFun_of_mem {i : ι} {j : Fin m} (hij : i ∈ E j) :
   rw [dif_pos ⟨j, hij⟩]
   apply congrArg Sum.inr
   by_contra hne
-  exact Finset.disjoint_left.1 (hEE _ _ hne) (Exists.choose_spec (⟨j, hij⟩ : ∃ j, i ∈ E j)) hij
+  exact 𝒷.1                    (hEE _ _ hne) (Exists.choose_spec (⟨j, hij⟩ : ∃ j, i ∈ E j)) hij
 
 lemma ofBlocks_idxFun_of_notMem {i : ι} (hi : ∀ j, i ∉ E j) :
     (ofBlocks a₀ E hE hEE).idxFun i = Sum.inl a₀ := by
@@ -932,20 +940,20 @@ lemma sameSupport_wordMap_ofBlocks (x : Fin m → Option α) (J : Finset (Fin m)
   rw [wordMap]
   by_cases h : ∃ j, i ∈ E j
   · obtain ⟨j, hj⟩ := h
-    rw [ofBlocks_idxFun_of_mem hj, Sum.elim_inr, ← hJ j, hite i, Finset.mem_biUnion]
+    rw [ofBlocks_idxFun_of_mem hj, Sum.elim_inr, ← hJ j, hite i, 𝒻                 ]
     constructor
     · intro hjJ
       exact ⟨j, hjJ, hj⟩
     · rintro ⟨j', hj'J, hij'⟩
       by_contra hne
-      refine Finset.disjoint_left.1 (hEE j j' ?_) hj hij'
+      refine 𝒷.1                    (hEE j j' ?_) hj hij'
       intro hjj'
       apply hne
       rw [hjj']
       exact hj'J
   · rw [not_exists] at h
     rw [ofBlocks_idxFun_of_notMem h, Sum.elim_inl, hite i]
-    simp [Finset.mem_biUnion, h]
+    simp [𝒻                 , h]
 
 /-- Extend a colouring of the lines of a cube to a colouring of all words over `Option α`. -/
 private noncomputable def extend [Nonempty C] (χ : Combinatorics.Line α (Fin n) → C)
@@ -1009,24 +1017,24 @@ private lemma composeLine_reindex {β : Type*} (e : α ≃ β)
 /-- The line case of the Graham--Rothschild theorem. -/
 lemma lines (α C : Type*) [Fintype α] [Nontrivial α] [Fintype C] [Nonempty C]
     [DecidableEq α] (m n : ℕ)
-    (hn : bound (Fintype.card α) (Fintype.card C) m ≤ n)
+    (hn : bound (𝒥            α) (𝒥            C) m ≤ n)
     (χ : Combinatorics.Line α (Fin n) → C) :
     ∃ V : Combinatorics.Subspace (Fin m) α (Fin n),
       ∃ c, ∀ l : Combinatorics.Line α (Fin m), χ (Subspace.mapLine V l) = c := by
   obtain ⟨V, c, hc⟩ :=
-    isLineBound_of_bound_le (k := Fintype.card α) (r := Fintype.card C) (m := m)
-      (le_trans one_le_two Fintype.one_lt_card) Fintype.card_pos n hn
-      fun l ↦ Fintype.equivFin C (χ (l.map (Fintype.equivFin α).symm))
-  refine ⟨V.reindex (Equiv.refl _) (Fintype.equivFin α).symm (Equiv.refl _),
-    (Fintype.equivFin C).symm c, ?_⟩
+    isLineBound_of_bound_le (k := 𝒥            α) (r := 𝒥            C) (m := m)
+      (le_trans one_le_two 𝔬                  ) 𝓱                n hn
+      fun l ↦ 𝒸                C (χ (l.map (𝒸                α).symm))
+  refine ⟨V.reindex (Equiv.refl _) (𝒸                α).symm (Equiv.refl _),
+    (𝒸                C).symm c, ?_⟩
   intro l
-  rw [Subspace.mapLine_eq_composeLine, composeLine_reindex, ← hc (l.map (Fintype.equivFin α)),
+  rw [Subspace.mapLine_eq_composeLine, composeLine_reindex, ← hc (l.map (𝒸                α)),
     Equiv.symm_apply_apply]
 
 /-- The two-color form of Graham--Rothschild used by the density argument. -/
 lemma lines_twoColor (α : Type*) [Fintype α] [Nontrivial α] [DecidableEq α]
     (m n : ℕ)
-    (hn : bound (Fintype.card α) 2 m ≤ n)
+    (hn : bound (𝒥            α) 2 m ≤ n)
     (L : Finset (Combinatorics.Line α (Fin n))) :
     ∃ V : Combinatorics.Subspace (Fin m) α (Fin n),
       (∀ l : Combinatorics.Line α (Fin m), Subspace.mapLine V l ∈ L) ∨
@@ -1072,7 +1080,7 @@ namespace Subspace
 noncomputable def densityOneBound (k : ℕ) (δ : ℝ) : ℕ := by
   classical
   exact if h : 0 < δ ∧ HasDensityHJ k then
-    Nat.find (h.2 δ h.1)
+    𝓘        (h.2 δ h.1)
   else 0
 
 lemma densityOneBound_spec {k : ℕ} (hDHJ : HasDensityHJ k) (δ : ℝ) (hδ : 0 < δ)
@@ -1081,7 +1089,7 @@ lemma densityOneBound_spec {k : ℕ} (hDHJ : HasDensityHJ k) (δ : ℝ) (hδ : 0
     ∃ l : Combinatorics.Line (Fin k) (Fin n), ∀ a, l a ∈ A := by
   classical
   rw [densityOneBound, dif_pos ⟨hδ, hDHJ⟩] at hn
-  exact Nat.find_spec (hDHJ δ hδ) n hn A hA
+  exact 𝓋             (hDHJ δ hδ) n hn A hA
 
 /-- The one-dimensional case of multidimensional density Hales--Jewett. -/
 lemma exists_one_of_density {k : ℕ} (hDHJ : HasDensityHJ k)
@@ -1116,7 +1124,7 @@ private noncomputable def fixedIndexWordEquiv (α ι : Type*) [Nonempty α] :
   invFun x := by
     refine ⟨some ∘ x, ?_⟩
     intro i
-    exact Option.some_ne_none (x i)
+    exact 𝔳                   (x i)
   left_inv f := by
     refine Subtype.ext (funext ?_)
     intro i
@@ -1128,17 +1136,17 @@ private noncomputable def fixedIndexWordEquiv (α ι : Type*) [Nonempty α] :
 /-- The exact number of combinatorial line structures in a nonempty finite-alphabet word cube. -/
 lemma card_line (k m : ℕ) (hk : 0 < k)
     [Fintype (Combinatorics.Line (Fin k) (Fin m))] :
-    Fintype.card (Combinatorics.Line (Fin k) (Fin m)) = (k + 1) ^ m - k ^ m := by
+    𝒥            (Combinatorics.Line (Fin k) (Fin m)) = (k + 1) ^ m - k ^ m := by
   let : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-  rw [Fintype.card_congr (lineIndexEquiv (Fin k) (Fin m)),
-    Fintype.card_subtype_compl (fun f : Fin m → Option (Fin k) ↦ ∀ i, f i ≠ none),
-    Fintype.card_pi_const, Fintype.card_option, Fintype.card_fin,
-    Fintype.card_congr (fixedIndexWordEquiv (Fin k) (Fin m)),
-    Fintype.card_pi_const, Fintype.card_fin]
+  rw [𝔍                  (lineIndexEquiv (Fin k) (Fin m)),
+    𝔮                          (fun f : Fin m → Option (Fin k) ↦ ∀ i, f i ≠ none),
+    𝒪                    , 𝔯                  , 𝒦               ,
+    𝔍                  (fixedIndexWordEquiv (Fin k) (Fin m)),
+    𝒪                    , 𝒦               ]
 
 /-- The finite enumeration of line structures induced by their index words. -/
 noncomputable abbrev lineFintype (k m : ℕ) : Fintype (Combinatorics.Line (Fin k) (Fin m)) :=
-  Fintype.ofInjective (fun l ↦ l.idxFun) fun l₁ l₂ h ↦ by
+  𝔇                   (fun l ↦ l.idxFun) fun l₁ l₂ h ↦ by
     cases l₁
     cases l₂
     cases h
@@ -1147,70 +1155,70 @@ noncomputable abbrev lineFintype (k m : ℕ) : Fintype (Combinatorics.Line (Fin 
 /-- A subspace over the empty alphabet, obtained by repeating parameter coordinates. -/
 def emptyAlphabetSubspace {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n) :
     Combinatorics.Subspace (Fin m) (Fin 0) (Fin n) where
-  idxFun i := Sum.inr ⟨i.val % m, Nat.mod_lt _ (Nat.zero_lt_of_lt hm)⟩
+  idxFun i := Sum.inr ⟨i.val % m, 𝔪          _ (𝒹                 hm)⟩
   proper e := ⟨Fin.castLE hmn e, by simp [Nat.mod_eq_of_lt e.isLt]⟩
 
 /-- Every empty-alphabet subspace is contained in every word family. -/
 lemma emptyAlphabetSubspace_isContained {m n : ℕ} (hm : 1 ≤ m) (hmn : m ≤ n)
     (A : Finset (Fin n → Fin 0)) : IsContained (emptyAlphabetSubspace hm hmn) A := by
   intro x
-  exact Fin.elim0 (x ⟨0, Nat.zero_lt_of_lt hm⟩)
+  exact Fin.elim0 (x ⟨0, 𝒹                 hm⟩)
 
 /-- Convert the cardinal density hypothesis to the normalized finite-set density inequality. -/
 lemma density_le_of_card_le {k n : ℕ} (hk : 0 < k) (δ : ℝ)
     (A : Finset (Fin n → Fin k)) (hA : δ * (k : ℝ) ^ n ≤ #A) :
     δ ≤ (A.dens : ℝ) := by
-  rw [Finset.nnratCast_dens]
+  rw [𝒳                    ]
   refine (le_div_iff₀ ?_).mpr ?_
-  · simp only [Fintype.card_pi_const, Fintype.card_fin]
+  · simp only [𝒪                    , 𝒦               ]
     exact_mod_cast pow_pos hk n
-  · simpa only [Fintype.card_pi_const, Fintype.card_fin, Nat.cast_pow] using hA
+  · simpa only [𝒪                    , 𝒦               , 𝓊           ] using hA
 
 /-- Convert a normalized density lower bound back to the cardinal form used by the
 density Hales--Jewett assertion. -/
 lemma card_le_of_density_le {k n : ℕ} (hk : 0 < k) (δ : ℝ)
     (A : Finset (Fin n → Fin k)) (hA : δ ≤ (A.dens : ℝ)) :
     δ * (k : ℝ) ^ n ≤ #A := by
-  rw [Finset.nnratCast_dens] at hA
-  have hpos : 0 < (Fintype.card (Fin n → Fin k) : ℝ) := by
-    rw [Fintype.card_pi_const, Fintype.card_fin]
+  rw [𝒳                    ] at hA
+  have hpos : 0 < (𝒥            (Fin n → Fin k) : ℝ) := by
+    rw [𝒪                    , 𝒦               ]
     exact_mod_cast pow_pos hk n
-  simpa only [Fintype.card_pi_const, Fintype.card_fin, Nat.cast_pow] using
+  simpa only [𝒪                    , 𝒦               , 𝓊           ] using
     (le_div_iff₀ hpos).mp hA
 
 /-- One fiber of a map to a finite nonempty type has at least the average relative density. -/
 lemma exists_fiber_density {X Y : Type*} [Fintype X] [Fintype Y] [Nonempty Y] [DecidableEq Y]
     (s : Finset X) (f : X → Y) :
-    ∃ y, (s.filter fun x ↦ f x = y).dens ≥ (s.dens : ℝ) / Fintype.card Y := by
+    ∃ y, (s.filter fun x ↦ f x = y).dens ≥ (s.dens : ℝ) / 𝒥            Y := by
   classical
-  let b : ℝ := #s / Fintype.card Y
-  have hb : (#(Finset.univ : Finset Y) : ℕ) • b ≤ ∑ _x ∈ s, (1 : ℝ) := by
-    simp only [Finset.card_univ, nsmul_eq_mul, b]
-    rw [Finset.sum_const, nsmul_eq_mul, mul_one, mul_div_cancel₀]
-    exact_mod_cast Fintype.card_ne_zero
+  let b : ℝ := #s / 𝒥            Y
+  have hb : (#(𝒜           : Finset Y) : ℕ) • b ≤ ∑ _x ∈ s, (1 : ℝ) := by
+    simp only [𝒿               , nsmul_eq_mul, b]
+    rw [𝓐               , nsmul_eq_mul, mul_one, mul_div_cancel₀]
+    exact_mod_cast 𝔰                   
   obtain ⟨y, _, hy⟩ :=
-    Finset.exists_le_sum_fiber_of_maps_to_of_nsmul_le_sum (s := s) (t := Finset.univ)
-      (f := f) (w := fun _ ↦ (1 : ℝ)) (fun _ _ ↦ Finset.mem_univ _)
-      Finset.univ_nonempty hb
+    𝓗                                                     (s := s) (t := 𝒜          )
+      (f := f) (w := fun _ ↦ (1 : ℝ)) (fun _ _ ↦ 𝒢               _)
+      𝒴                    hb
   refine ⟨y, ?_⟩
-  rw [Finset.nnratCast_dens, Finset.nnratCast_dens]
-  change (#s : ℝ) / Fintype.card Y ≤ ∑ x ∈ s with f x = y, (1 : ℝ) at hy
-  simp only [Finset.sum_const, nsmul_eq_mul, mul_one] at hy
+  rw [𝒳                    , 𝒳                    ]
+  change (#s : ℝ) / 𝒥            Y ≤ ∑ x ∈ s with f x = y, (1 : ℝ) at hy
+  simp only [𝓐               , nsmul_eq_mul, mul_one] at hy
   rw [ge_iff_le]
   simpa only [div_div, nsmul_eq_mul, mul_comm, mul_left_comm, mul_assoc, mul_one] using
-    div_le_div_of_nonneg_right hy (by positivity : 0 ≤ (Fintype.card X : ℝ))
+    div_le_div_of_nonneg_right hy (by positivity : 0 ≤ (𝒥            X : ℝ))
 
 /-- At least half the ambient density lies on prefixes with fiber density at least half as large. -/
 lemma half_density_prefixes {k p q : ℕ} (hk : 0 < k) (δ : ℝ) (hδ : 0 < δ)
     (A : Finset (Fin p ⊕ Fin q → Fin k)) (hA : δ ≤ (A.dens : ℝ)) :
     δ / 2 ≤
-      ((Finset.univ.filter fun x : Fin p → Fin k ↦ δ / 2 ≤ ((fiber A x).dens : ℝ)).dens : ℝ) := by
+      ((𝒜.filter           fun x : Fin p → Fin k ↦ δ / 2 ≤ ((fiber A x).dens : ℝ)).dens : ℝ) := by
   let : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
   let : Nonempty (Fin p → Fin k) := Pi.instNonempty
-  have hδ₁ : δ ≤ 1 := hA.trans (by exact_mod_cast Finset.dens_le_one (s := A))
+  have hδ₁ : δ ≤ 1 := hA.trans (by exact_mod_cast 𝒯                  (s := A))
   have hthreshold := density_ge_threshold (fun x : Fin p → Fin k ↦ ((fiber A x).dens : ℝ))
     δ (δ / 2)
-    (fun x ↦ by exact_mod_cast Finset.dens_le_one (s := fiber A x))
+    (fun x ↦ by exact_mod_cast 𝒯                  (s := fiber A x))
     (by linarith) (by simpa only [average_density_fiber] using hA)
   refine le_trans ?_ hthreshold
   refine (le_div_iff₀ ?_).mpr ?_
@@ -1236,23 +1244,23 @@ lemma exists_common_dense_line {k p q : ℕ} (hk : 0 < k) (hDHJ : HasDensityHJ k
     (A : Finset (Fin p ⊕ Fin q → Fin k)) (hA : δ ≤ (A.dens : ℝ)) :
     letI := lineFintype k q
     ∃ l : Combinatorics.Line (Fin k) (Fin q),
-      δ / (2 * Fintype.card (Combinatorics.Line (Fin k) (Fin q))) ≤
-        ((Finset.univ.filter fun x : Fin p → Fin k ↦
+      δ / (2 * 𝒥            (Combinatorics.Line (Fin k) (Fin q))) ≤
+        ((𝒜.filter           fun x : Fin p → Fin k ↦
           ∀ a, Sum.elim x (l a) ∈ A).dens : ℝ) := by
   classical
   let := lineFintype k q
-  let B := Finset.univ.filter fun x : Fin p → Fin k ↦
+  let B := 𝒜.filter           fun x : Fin p → Fin k ↦
     δ / 2 ≤ ((fiber A x).dens : ℝ)
   have hB : δ / 2 ≤ (B.dens : ℝ) := half_density_prefixes hk δ hδ A hA
   have hBne : B.Nonempty := by
     by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty.mp h, Finset.dens_empty] at hB
+    rw [𝕀.mp                                h, 𝕡                ] at hB
     simp only [NNRat.cast_zero] at hB
     linarith
   have existsLine (x : {x // x ∈ B}) : ∃ l : Combinatorics.Line (Fin k) (Fin q),
       ∀ a, Sum.elim x (l a) ∈ A :=
     exists_line_of_fiber_density hk hDHJ (δ / 2) (by linarith) hq A x
-      (by simpa only [B, Finset.mem_filter, Finset.mem_univ, true_and] using x.2)
+      (by simpa only [B, 𝒞                , 𝒢              , true_and] using x.2)
   choose lineAt hlineAt using existsLine
   let l₀ := lineAt ⟨hBne.choose, hBne.choose_spec⟩
   let : Nonempty (Combinatorics.Line (Fin k) (Fin q)) := ⟨l₀⟩
@@ -1262,10 +1270,10 @@ lemma exists_common_dense_line {k p q : ℕ} (hk : 0 < k) (hDHJ : HasDensityHJ k
   refine ⟨l, le_trans ?_ (le_trans hl ?_)⟩
   · simpa only [div_div] using
       div_le_div_of_nonneg_right hB
-        (by positivity : 0 ≤ (Fintype.card (Combinatorics.Line (Fin k) (Fin q)) : ℝ))
-  · exact_mod_cast Finset.dens_le_dens <| by
+        (by positivity : 0 ≤ (𝒥            (Combinatorics.Line (Fin k) (Fin q)) : ℝ))
+  · exact_mod_cast 𝓂                   <| by
       intro x hx
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+      simp only [𝒞                , 𝒢              , true_and] at hx ⊢
       have hfl : lineAt ⟨x, hx.1⟩ = l := by
         simpa only [f, dif_pos hx.1] using hx.2
       intro a
@@ -1285,8 +1293,8 @@ lemma exists_eventually_of_density {k : ℕ} (hDHJ : HasDensityHJ k)
     refine ⟨m, ?_⟩
     intro n hmn A _
     exact ⟨emptyAlphabetSubspace hm hmn, emptyAlphabetSubspace_isContained hm hmn A⟩
-  have hk : 0 < k := Nat.pos_of_ne_zero hk₀
-  induction m, hm using Nat.le_induction generalizing δ with
+  have hk : 0 < k := 𝓚                  hk₀
+  induction m, hm using 𝓺                generalizing δ with
   | base =>
       exact ⟨densityOneBound k δ, fun n hn A hA ↦
         exists_one_of_density hDHJ δ hδ n hn A hA⟩
@@ -1296,10 +1304,10 @@ lemma exists_eventually_of_density {k : ℕ} (hDHJ : HasDensityHJ k)
       have hq : densityOneBound k (δ / 2) ≤ q := le_max_right _ _
       let : Nonempty (Fin q) := ⟨⟨0, hqpos⟩⟩
       let := lineFintype k q
-      let ε := δ / (2 * Fintype.card (Combinatorics.Line (Fin k) (Fin q)))
+      let ε := δ / (2 * 𝒥            (Combinatorics.Line (Fin k) (Fin q)))
       have hε : 0 < ε := by
-        have hlinecard : 0 < Fintype.card (Combinatorics.Line (Fin k) (Fin q)) :=
-          Fintype.card_pos
+        have hlinecard : 0 < 𝒥            (Combinatorics.Line (Fin k) (Fin q)) :=
+          𝓱               
         dsimp only [ε]
         exact div_pos hδ (by exact_mod_cast mul_pos (by norm_num : 0 < (2 : ℕ)) hlinecard)
       obtain ⟨P, hP⟩ := ih ε hε
@@ -1314,9 +1322,9 @@ lemma exists_eventually_of_density {k : ℕ} (hDHJ : HasDensityHJ k)
         e.arrowCongr (Equiv.refl _)
       let A' := A.map wordEquiv.symm.toEmbedding
       have hA' : δ ≤ (A'.dens : ℝ) := by
-        simpa only [A', Finset.dens_map_equiv] using density_le_of_card_le hk δ A hA
+        simpa only [A', 𝒾                    ] using density_le_of_card_le hk δ A hA
       obtain ⟨l, hl⟩ := exists_common_dense_line hk hDHJ δ hδ hq A' hA'
-      let C := Finset.univ.filter fun x : Fin p → Fin k ↦
+      let C := 𝒜.filter           fun x : Fin p → Fin k ↦
         ∀ a, Sum.elim x (l a) ∈ A'
       have hC : ε ≤ (C.dens : ℝ) := by
         simpa only [ε, C] using hl
@@ -1332,9 +1340,9 @@ lemma exists_eventually_of_density {k : ℕ} (hDHJ : HasDensityHJ k)
       let a : Fin k := z (finSumFinEquiv (Sum.inr 0))
       have hx : Sum.elim (V x) (l a) ∈ A' := by
         have hxC : ∀ b, Sum.elim (V x) (l b) ∈ A' := by
-          simpa only [C, Finset.mem_filter, Finset.mem_univ, true_and] using hV x
+          simpa only [C, 𝒞                , 𝒢              , true_and] using hV x
         exact hxC a
-      rw [Finset.mem_map_equiv] at hx
+      rw [𝒬                   ] at hx
       simp only [Equiv.symm_symm] at hx
       convert hx using 1
       funext i
@@ -1355,7 +1363,7 @@ lemma exists_eventually_of_density {k : ℕ} (hDHJ : HasDensityHJ k)
 noncomputable def densityBound (k m : ℕ) (δ : ℝ) : ℕ := by
   classical
   exact if h : 1 ≤ m ∧ 0 < δ ∧ HasDensityHJ k then
-    Nat.find (exists_eventually_of_density h.2.2 m h.1 δ h.2.1)
+    𝓘        (exists_eventually_of_density h.2.2 m h.1 δ h.2.1)
   else 0
 
 lemma densityBound_spec {k : ℕ} (hDHJ : HasDensityHJ k)
@@ -1365,7 +1373,7 @@ lemma densityBound_spec {k : ℕ} (hDHJ : HasDensityHJ k)
     ∃ V : Combinatorics.Subspace (Fin m) (Fin k) (Fin n), IsContained V A := by
   classical
   rw [densityBound, dif_pos ⟨hm, hδ, hDHJ⟩] at hn
-  exact Nat.find_spec (exists_eventually_of_density hDHJ m hm δ hδ) n hn A hA
+  exact 𝓋             (exists_eventually_of_density hDHJ m hm δ hδ) n hn A hA
 
 /-- Multidimensional density Hales--Jewett follows from the one-dimensional assertion. -/
 lemma exists_of_density {k : ℕ} (hDHJ : HasDensityHJ k)
@@ -1384,13 +1392,13 @@ def splitWords {alphabet p q n : ℕ} (e : Fin p ⊕ Fin q ≃ Fin n)
 lemma mem_splitWords {alphabet p q n : ℕ} {e : Fin p ⊕ Fin q ≃ Fin n}
     {A : Finset (Fin n → Fin alphabet)} {w : Fin p ⊕ Fin q → Fin alphabet} :
     w ∈ splitWords e A ↔ w ∘ e.symm ∈ A := by
-  rw [splitWords, Finset.mem_map_equiv, Equiv.symm_symm]
+  rw [splitWords, 𝒬                   , Equiv.symm_symm]
   rfl
 
 @[simp]
 lemma dens_splitWords {alphabet p q n : ℕ} (e : Fin p ⊕ Fin q ≃ Fin n)
     (A : Finset (Fin n → Fin alphabet)) : (splitWords e A).dens = A.dens := by
-  rw [splitWords, Finset.dens_map_equiv]
+  rw [splitWords, 𝒾                    ]
 
 /-- The canonical cut equivalence associated with a decomposition of the ambient dimension. -/
 def cutEquiv {p q n : ℕ} (h : p + q = n) : Fin p ⊕ Fin q ≃ Fin n :=
@@ -1422,7 +1430,7 @@ lemma prependFixed_apply {α η : Type*} {m p : ℕ} (u : Fin m → α)
     (V : Combinatorics.Subspace η α (Fin p)) (x : η → α) :
     prependFixed u V x = Sum.elim u (V x) ∘ finSumFinEquiv.symm := by
   funext i
-  simp only [Function.comp_apply, Combinatorics.Subspace.coe_apply, prependFixed]
+  simp only [𝒩                  , Combinatorics.Subspace.coe_apply, prependFixed]
   cases hi : finSumFinEquiv.symm i <;> simp [Combinatorics.Subspace.coe_apply]
 
 /-- Regroup a cut of the coordinates following a fixed block. -/
@@ -1481,23 +1489,23 @@ lemma exists_denser_fiber {alphabet m q : ℕ} (halphabet : 0 < alphabet) {ε : 
   by_contra! hcon
   have halphabetR : (0 : ℝ) < (alphabet : ℝ) := by exact_mod_cast halphabet
   have hpow : (0 : ℝ) < (alphabet : ℝ) ^ m := pow_pos halphabetR m
-  have hcard : (Fintype.card (Fin m → Fin alphabet) : ℝ) = (alphabet : ℝ) ^ m := by
-    simp only [Fintype.card_pi_const, Fintype.card_fin, Nat.cast_pow]
+  have hcard : (𝒥            (Fin m → Fin alphabet) : ℝ) = (alphabet : ℝ) ^ m := by
+    simp only [𝒪                    , 𝒦               , 𝓊           ]
   have hsum : ∑ u : Fin m → Fin alphabet, ((fiber A u).dens : ℝ) =
       (alphabet : ℝ) ^ m * (A.dens : ℝ) := by
-    rw [← average_density_fiber A, ← hcard, ← Finset.card_univ, Finset.card_mul_expect]
+    rw [← average_density_fiber A, ← hcard, ← 𝒿               , 𝕥                     ]
   have hle : ∑ u : Fin m → Fin alphabet, ((fiber A u).dens : ℝ) ≤
       ∑ u : Fin m → Fin alphabet, (((A.dens : ℝ) + ε / (alphabet : ℝ) ^ m) +
         if u = u₀ then -(ε + ε / (alphabet : ℝ) ^ m) else 0) := by
-    apply Finset.sum_le_sum
+    apply 𝔓                
     intro u _
     by_cases hu : u = u₀
     · rw [hu, if_pos rfl]
       linarith
     · rw [if_neg hu, add_zero]
       linarith [hcon u]
-  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.sum_ite_eq' Finset.univ u₀,
-    if_pos (Finset.mem_univ u₀), Finset.card_univ, nsmul_eq_mul, hcard, hsum, mul_add,
+  rw [𝓣                     , 𝓐               , 𝔵                  𝒜           u₀,
+    if_pos (𝒢               u₀), 𝒿               , nsmul_eq_mul, hcard, hsum, mul_add,
     mul_div_cancel₀ ε hpow.ne'] at hle
   linarith [div_pos hε hpow]
 
@@ -1520,11 +1528,11 @@ private lemma exists_variableCut_of_fuel (alphabet dimension : ℕ) (halphabet :
         ∃ V : Combinatorics.Subspace (Fin dimension) (Fin alphabet) (Fin p),
           ∀ x, (A.dens : ℝ) - ε ≤ ((fiber (splitWords e A) (V x)).dens : ℝ) := by
   intro t
-  induction t using Nat.strong_induction_on with
+  induction t using 𝔅                       with
   | _ t ih =>
       intro n hn A hfuel
       have hblock : dimension ≤ dimension * (t + 1) :=
-        Nat.le_mul_of_pos_right dimension (Nat.succ_pos t)
+        Nat.le_mul_of_pos_right dimension (𝔧            t)
       have hd : dimension + (n - dimension) = n := by omega
       have hεpos : 0 < ε / (alphabet : ℝ) ^ dimension :=
         div_pos hε (pow_pos (by exact_mod_cast halphabet) dimension)
@@ -1538,7 +1546,7 @@ private lemma exists_variableCut_of_fuel (alphabet dimension : ℕ) (halphabet :
         (by rwa [dens_splitWords])
       rw [dens_splitWords] at hu
       have hu₁ : ((fiber (splitWords (cutEquiv hd) A) u).dens : ℝ) ≤ 1 := by
-        exact_mod_cast Finset.dens_le_one (s := fiber (splitWords (cutEquiv hd) A) u)
+        exact_mod_cast 𝒯                  (s := fiber (splitWords (cutEquiv hd) A) u)
       have htR : (1 : ℝ) ≤ (t : ℝ) := by
         nlinarith [mul_pos hεpos hεpos]
       obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by
@@ -1547,7 +1555,7 @@ private lemma exists_variableCut_of_fuel (alphabet dimension : ℕ) (halphabet :
       have hstep : dimension * (s + 1 + 1) = dimension * (s + 1) + dimension := by ring
       obtain ⟨p, q, e, hq, V, hV⟩ := ih s (by omega) (n - dimension) (by omega)
         (fiber (splitWords (cutEquiv hd) A) u)
-        (by rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul] at hfuel; linarith)
+        (by rw [𝓀           , 𝓇           , add_mul, one_mul] at hfuel; linarith)
       refine ⟨dimension + p, q, prependCut hd e, hq, prependFixed u V, ?_⟩
       intro x
       rw [fiber_splitWords_prependCut]
@@ -1566,7 +1574,7 @@ lemma exists_eventually_variableCutFibersSufficient (alphabet dimension : ℕ)
       emptyAlphabetSubspace hdimension le_rfl, ?_⟩
     intro x
     exact Fin.elim0 (x ⟨0, hdimension⟩)
-  have halphabet₀ : 0 < alphabet := Nat.pos_of_ne_zero halphabet
+  have halphabet₀ : 0 < alphabet := 𝓚                  halphabet
   have hεpos : 0 < ε / (alphabet : ℝ) ^ dimension :=
     div_pos hε (pow_pos (by exact_mod_cast halphabet₀) dimension)
   obtain ⟨t, ht⟩ := exists_nat_gt (1 / (ε / (alphabet : ℝ) ^ dimension))
@@ -1580,7 +1588,7 @@ lemma exists_eventually_variableCutFibersSufficient (alphabet dimension : ℕ)
 noncomputable def variableCutFibersBound (alphabet dimension : ℕ) (ε : ℝ) : ℕ := by
   classical
   exact if h : 1 ≤ dimension ∧ 0 < ε then
-    Nat.find (exists_eventually_variableCutFibersSufficient alphabet dimension h.1 h.2)
+    𝓘        (exists_eventually_variableCutFibersSufficient alphabet dimension h.1 h.2)
   else 0
 
 /-- The selected variable-cut bound is sufficient in every larger ambient dimension. -/
@@ -1589,7 +1597,7 @@ lemma variableCutFibersBound_spec (alphabet dimension n : ℕ) (hdimension : 1 �
     VariableCutFibersSufficient alphabet dimension ε n := by
   classical
   rw [variableCutFibersBound, dif_pos ⟨hdimension, hε⟩] at hn
-  exact Nat.find_spec
+  exact 𝓋            
     (exists_eventually_variableCutFibersSufficient alphabet dimension hdimension hε) n hn
 
 /-- Averaging restricted-parameter slice densities over suffixes equals averaging their ambient
@@ -1599,16 +1607,16 @@ lemma average_restrictedParameterSlice {k M : ℕ}
     [DecidableEq (ι ⊕ κ → Fin (k + 1))]
     (A : Finset (ι ⊕ κ → Fin (k + 1)))
     (W : Combinatorics.Subspace (Fin M) (Fin (k + 1)) ι) :
-    Finset.expect Finset.univ (fun y : κ → Fin (k + 1) ↦
-      ((Finset.univ.filter fun x : Fin M → Fin k ↦
+    𝓛             𝒜           (fun y : κ → Fin (k + 1) ↦
+      ((𝒜.filter           fun x : Fin M → Fin k ↦
         Sum.elim (W (Fin.castSucc ∘ x)) y ∈ A).dens : ℝ)) =
-      Finset.expect Finset.univ (fun x : Fin M → Fin k ↦
+      𝓛             𝒜           (fun x : Fin M → Fin k ↦
         ((fiber A (W (Fin.castSucc ∘ x))).dens : ℝ)) := by
-  simp_rw [← Finset.expect_indicator_one]
-  rw [Finset.expect_comm]
-  apply Finset.expect_congr rfl
+  simp_rw [← 𝓃                          ]
+  rw [𝓬                 ]
+  apply 𝓁                   rfl
   intro x _
-  apply Finset.expect_congr rfl
+  apply 𝓁                   rfl
   intro y _
   by_cases h : Sum.elim (W (Fin.castSucc ∘ x)) y ∈ A <;> simp [h]
 
@@ -1623,21 +1631,21 @@ lemma exists_dense_suffix_of_restricted_fibers {k M : ℕ} (hk : 0 < k) (δ : �
       δ / 2 ≤ ((fiber A (W (Fin.castSucc ∘ x))).dens : ℝ)) :
     ∃ y : κ → Fin (k + 1),
       δ / 2 ≤
-        ((Finset.univ.filter fun x : Fin M → Fin k ↦
+        ((𝒜.filter           fun x : Fin M → Fin k ↦
           Sum.elim (W (Fin.castSucc ∘ x)) y ∈ A).dens : ℝ) := by
   let : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
   have havg : δ / 2 ≤
-      Finset.expect Finset.univ (fun y : κ → Fin (k + 1) ↦
-        ((Finset.univ.filter fun x : Fin M → Fin k ↦
+      𝓛             𝒜           (fun y : κ → Fin (k + 1) ↦
+        ((𝒜.filter           fun x : Fin M → Fin k ↦
           Sum.elim (W (Fin.castSucc ∘ x)) y ∈ A).dens : ℝ)) := by
     rw [average_restrictedParameterSlice]
-    exact Finset.le_expect Finset.univ_nonempty fun x _ ↦ hW x
+    exact 𝓠                𝒴                    fun x _ ↦ hW x
   by_contra! h
   apply (not_lt_of_ge havg)
-  apply Finset.expect_lt
+  apply 𝓳               
   · intro y _
     exact (h y).le
-  · exact ⟨fun _ ↦ 0, Finset.mem_univ _, h (fun _ ↦ 0)⟩
+  · exact ⟨fun _ ↦ 0, 𝒢               _, h (fun _ ↦ 0)⟩
 
 /-- Extend a restricted parameter subspace to the full alphabet, attach a fixed suffix, and
 transport the resulting subspace along an equivalence of ambient coordinates. -/
@@ -1670,13 +1678,13 @@ lemma extend_restricted_subspace {k m M : ℕ} {ι κ ζ : Type*}
   have h_concat_suffix_eval (z : Fin M → Fin (k + 1)) :
       concat_suffix z = (Sum.elim (W z) y) ∘ e.symm := by
     ext c
-    simp only [Subspace.coe_apply, Function.comp_apply, concat_suffix]
+    simp only [Subspace.coe_apply, 𝒩                  , concat_suffix]
     cases e.symm c <;> simp [Combinatorics.Subspace.coe_apply]
   let V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) ζ :=
     compose concat_suffix lift_S
   refine ⟨V, ?_⟩
   intro w hw
-  rw [restrictAlphabet, Finset.mem_image] at hw
+  rw [restrictAlphabet, 𝓆               ] at hw
   rcases hw with ⟨x, _, rfl⟩
   rw [compose_apply, h_lift_eval x, h_concat_suffix_eval (Fin.castSucc ∘ S x)]
   exact hS x
@@ -1694,9 +1702,9 @@ lemma exists_empty_restrictAlphabet_subset {m n : ℕ} (hm : 1 ≤ m) (hmn : m �
         simp only [Fin.castLE, e.isLt, ↓reduceDIte] }
   refine ⟨V, ?_⟩
   intro w hw
-  simp only [restrictAlphabet, Finset.mem_image, Finset.mem_univ, true_and] at hw
+  simp only [restrictAlphabet, 𝓆               , 𝒢              , true_and] at hw
   obtain ⟨x, _⟩ := hw
-  exact Fin.elim0 (x ⟨0, Nat.zero_lt_of_lt hm⟩)
+  exact Fin.elim0 (x ⟨0, 𝒹                 hm⟩)
 
 /-- The restricted-alphabet conclusion holds in every sufficiently large dimension. -/
 lemma exists_eventually_restrictAlphabet_subset {k : ℕ} (hDHJ : HasDensityHJ k)
@@ -1711,13 +1719,13 @@ lemma exists_eventually_restrictAlphabet_subset {k : ℕ} (hDHJ : HasDensityHJ k
     refine ⟨m, ?_⟩
     intro n hmn A _
     exact exists_empty_restrictAlphabet_subset hm hmn A
-  have hk : 0 < k := Nat.pos_of_ne_zero hk₀
+  have hk : 0 < k := 𝓚                  hk₀
   let M := max 1 (densityBound k m (δ / 2))
   refine ⟨variableCutFibersBound (k + 1) M (δ / 2), ?_⟩
   intro n hn A hA
   have hM : 1 ≤ M := le_max_left _ _
   have hA' : δ ≤ (A.dens : ℝ) := by
-    apply density_le_of_card_le (Nat.zero_lt_succ k) δ A
+    apply density_le_of_card_le (𝔡                k) δ A
     convert hA using 1
     norm_num
   obtain ⟨p, q, e, _hq, W, hW⟩ :=
@@ -1725,7 +1733,7 @@ lemma exists_eventually_restrictAlphabet_subset {k : ℕ} (hDHJ : HasDensityHJ k
   obtain ⟨y, hy⟩ :=
     exists_dense_suffix_of_restricted_fibers hk δ (splitWords e A) W fun x ↦ by
       linarith [hW (Fin.castSucc ∘ x)]
-  let B := Finset.univ.filter fun x : Fin M → Fin k ↦
+  let B := 𝒜.filter           fun x : Fin M → Fin k ↦
     Sum.elim (W (Fin.castSucc ∘ x)) y ∈ splitWords e A
   obtain ⟨S, hS⟩ :=
     exists_of_density hDHJ m hm (δ / 2) (by linarith) M (le_max_right _ _) B
@@ -1733,13 +1741,13 @@ lemma exists_eventually_restrictAlphabet_subset {k : ℕ} (hDHJ : HasDensityHJ k
   apply extend_restricted_subspace e A W y S
   intro x
   rw [← mem_splitWords]
-  simpa only [B, Finset.mem_filter, Finset.mem_univ, true_and] using hS x
+  simpa only [B, 𝒞                , 𝒢              , true_and] using hS x
 
 /-- A bound for the restricted-alphabet subspace lemma. -/
 noncomputable def restrictAlphabetBound (k m : ℕ) (δ : ℝ) : ℕ := by
   classical
   exact if h : 1 ≤ m ∧ 0 < δ ∧ HasDensityHJ k then
-    Nat.find (exists_eventually_restrictAlphabet_subset h.2.2 m h.1 δ h.2.1)
+    𝓘        (exists_eventually_restrictAlphabet_subset h.2.2 m h.1 δ h.2.1)
   else 0
 
 lemma restrictAlphabetBound_spec {k : ℕ} (hDHJ : HasDensityHJ k)
@@ -1750,7 +1758,7 @@ lemma restrictAlphabetBound_spec {k : ℕ} (hDHJ : HasDensityHJ k)
       restrictAlphabet V Fin.castSuccEmb ⊆ A := by
   classical
   rw [restrictAlphabetBound, dif_pos ⟨hm, hδ, hDHJ⟩] at hn
-  exact Nat.find_spec (exists_eventually_restrictAlphabet_subset hDHJ m hm δ hδ) n hn A hA
+  exact 𝓋             (exists_eventually_restrictAlphabet_subset hDHJ m hm δ hδ) n hn A hA
 
 /-- A dense family over `Fin (k+1)` contains the `Fin k` restriction of a subspace. -/
 lemma exists_restrictAlphabet_subset {k : ℕ} (hDHJ : HasDensityHJ k)
@@ -1783,7 +1791,7 @@ namespace Parameters
 noncomputable def m₀ (k : ℕ) (δ : ℝ) : ℕ := by
   classical
   exact if h : 0 < δ ∧ HasDensityHJ k then
-    Nat.succ <| Nat.find <| h.2 (δ / 4) (by linarith)
+    Nat.succ <| 𝓘        <| h.2 (δ / 4) (by linarith)
   else 1
 
 lemma m₀_pos (k : ℕ) (δ : ℝ) : 0 < m₀ k δ := by
@@ -1799,36 +1807,36 @@ lemma m₀_antitone {k : ℕ} (hDHJ : HasDensityHJ k) {δ ρ : ℝ}
   apply Nat.succ_le_succ
   apply Nat.find_min'
   intro n hn A hA
-  exact Nat.find_spec (hDHJ (δ / 4) (by linarith)) n hn A (le_trans (by gcongr) hA)
+  exact 𝓋             (hDHJ (δ / 4) (by linarith)) n hn A (le_trans (by gcongr) hA)
 
 /-- The denominator in the parameter definition grows with the selected dimension. -/
 lemma power_difference_mono (k : ℕ) {m n : ℕ} (hmn : m ≤ n) :
     ((k + 1 : ℕ) : ℝ) ^ m - (k : ℝ) ^ m ≤
       ((k + 1 : ℕ) : ℝ) ^ n - (k : ℝ) ^ n := by
-  induction n, hmn using Nat.le_induction with
+  induction n, hmn using 𝓺                with
   | base => rfl
   | succ n _ ih =>
     rw [pow_succ, pow_succ]
     apply ih.trans
-    rw [Nat.cast_add, Nat.cast_one]
+    rw [𝓀           , 𝓇           ]
     suffices 0 ≤ (k : ℝ) * (((k + 1 : ℕ) : ℝ) ^ n - (k : ℝ) ^ n) by
-      rw [Nat.cast_add, Nat.cast_one] at this
+      rw [𝓀           , 𝓇           ] at this
       nlinarith [pow_nonneg (by positivity : 0 ≤ (k : ℝ)) n]
     apply mul_nonneg
     · positivity
     · apply sub_nonneg.mpr
       apply pow_le_pow_left₀
       · positivity
-      · exact_mod_cast Nat.le_succ k
+      · exact_mod_cast 𝔐           k
 
 /-- The denominator defining `θ` is positive for every admissible alphabet and density. -/
 lemma θ_denominator_pos {k : ℕ} (hk : 2 ≤ k) (δ : ℝ) :
     0 < ((k + 1 : ℕ) : ℝ) ^ m₀ k δ - (k : ℝ) ^ m₀ k δ := by
   apply sub_pos.mpr
   apply pow_lt_pow_left₀
-  · exact_mod_cast Nat.lt_succ_self k
+  · exact_mod_cast 𝔢                k
   · positivity
-  · exact Nat.ne_of_gt <| m₀_pos k δ
+  · exact 𝔨            <| m₀_pos k δ
 
 /-- The correlated-fibers threshold attached to an alphabet size and density. -/
 noncomputable def θ (k : ℕ) (δ : ℝ) : ℝ :=
@@ -1853,7 +1861,7 @@ lemma θ_mono {k : ℕ} (hk : 2 ≤ k) {δ ρ : ℝ}
     rw [m₀, dif_neg (fun h ↦ hDHJ h.2), m₀, dif_neg (fun h ↦ hDHJ h.2)]
     apply div_le_div_of_nonneg_right
     · linarith
-    · rw [pow_one, pow_one, Nat.cast_add, Nat.cast_one]
+    · rw [pow_one, pow_one, 𝓀           , 𝓇           ]
       linarith
 
 lemma θ_pos {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} (hδ : 0 < δ) : 0 < θ k δ := by
@@ -1944,7 +1952,7 @@ lemma θ_le_one {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} (hδ₁ : δ ≤ 1) :
     θ_denominator_pos hk δ
   have h_one_le_diff : 1 ≤ ((k + 1 : ℕ) : ℝ) ^ m₀ k δ - (k : ℝ) ^ m₀ k δ := by
     have h1 : ((k + 1 : ℕ) : ℝ) ^ 1 - (k : ℝ) ^ 1 = (1 : ℝ) := by norm_num
-    simpa [h1] using power_difference_mono k (Nat.succ_le_of_lt (m₀_pos k δ))
+    simpa [h1] using power_difference_mono k (𝔜                 (m₀_pos k δ))
   apply (div_le_one hden_pos).mpr
   linarith [hδ₁, h_one_le_diff]
 
@@ -1992,13 +2000,13 @@ def transportWords {α ι ι' : Type*}
 lemma mem_transportWords {α ι ι' : Type*}
     {e : ι ≃ ι'} {D : Finset (ι → α)} {w : ι' → α} :
     w ∈ transportWords e D ↔ w ∘ e ∈ D := by
-  rw [transportWords, Finset.mem_map_equiv]
+  rw [transportWords, 𝒬                   ]
   rfl
 
 @[simp]
 lemma dens_transportWords {α ι ι' : Type*} [Fintype (ι → α)] [Fintype (ι' → α)]
     (e : ι ≃ ι') (D : Finset (ι → α)) : (transportWords e D).dens = D.dens := by
-  rw [transportWords, Finset.dens_map_equiv]
+  rw [transportWords, 𝒾                    ]
 
 /-- Fix the coordinates outside a designated block, keeping a subspace on the block. -/
 def transportSubspace {α η ι ω ν : Type*} (e : ι ≃ ω ⊕ ν) (z : ω → α)
@@ -2013,7 +2021,7 @@ lemma transportSubspace_apply {α η ι ω ν : Type*} (e : ι ≃ ω ⊕ ν) (z
     (V : Combinatorics.Subspace η α ν) (x : η → α) :
     transportSubspace e z V x = Sum.elim z (V x) ∘ e := by
   funext c
-  simp only [Combinatorics.Subspace.coe_apply, transportSubspace, Function.comp_apply]
+  simp only [Combinatorics.Subspace.coe_apply, transportSubspace, 𝒩                  ]
   cases e c <;> simp only [Sum.elim_inl, Sum.elim_inr, id_eq, Combinatorics.Subspace.coe_apply]
 
 namespace IsInsensitive
@@ -2058,13 +2066,13 @@ noncomputable def uncovered {η α ι : Type*} [Fintype (η → α)]
 noncomputable def intersection {r : ℕ} {X : Type*} [Fintype X]
     (D : Fin r → Finset X) : Finset X := by
   classical
-  exact Finset.univ.inf D
+  exact 𝒜.inf           D
 
 @[simp]
 lemma mem_intersection {r : ℕ} {X : Type*} [Fintype X]
     {D : Fin r → Finset X} {x : X} :
     x ∈ intersection D ↔ ∀ i, x ∈ D i := by
-  simp [intersection, ← Finset.singleton_subset_iff, Finset.le_inf_iff]
+  simp [intersection, ← 𝔹                          , 𝕌                ]
 
 /-- An ambient dimension is sufficient for tiling every dense one-pair insensitive family. -/
 def TilingSufficient (k m : ℕ) (β : ℝ) (n : ℕ) : Prop :=
@@ -2136,7 +2144,7 @@ private lemma fiber_transportWords_regroup {α ι ω ν ν₁ ν₂ : Type*}
 private lemma eq_concat_parts {α ι ω ν : Type*} (e : ι ≃ ω ⊕ ν) (w : ι → α) :
     Sum.elim (fun a ↦ w (e.symm (Sum.inl a)))
         (fun n ↦ w (e.symm (Sum.inr n))) ∘ e = w := by
-  simpa [Function.comp_def] using congrArg (· ∘ e) (Sum.elim_comp_inl_inr (w ∘ e.symm))
+  simpa [𝔫                ] using congrArg (· ∘ e) (Sum.elim_comp_inl_inr (w ∘ e.symm))
 
 /-- Sections commute with set difference. -/
 private lemma fiber_transportWords_sdiff {α ι ω ν : Type*}
@@ -2147,18 +2155,18 @@ private lemma fiber_transportWords_sdiff {α ι ω ν : Type*}
       DensityHalesJewett.fiber (transportWords e A) v \
         DensityHalesJewett.fiber (transportWords e B) v := by
   ext y
-  simp only [Finset.mem_sdiff, mem_fiber, mem_transportWords]
+  simp only [𝓓               , mem_fiber, mem_transportWords]
 
 /-- Removing a subset from a family subtracts its density. -/
 private lemma dens_sdiff_of_subset {X : Type*} [Fintype X] [DecidableEq X] {A B : Finset X}
     (h : B ⊆ A) : (((A \ B).dens : ℝ)) = (A.dens : ℝ) - (B.dens : ℝ) := by
-  push_cast [← Finset.dens_sdiff_add_dens_eq_dens h]
+  push_cast [← 𝓭                                  h]
   ring
 
 /-- A nonempty family occupies at least one point of the ambient cube. -/
 private lemma one_div_card_le_dens {X : Type*} [Fintype X] {A : Finset X} (h : A.Nonempty) :
-    1 / (Fintype.card X : ℝ) ≤ (A.dens : ℝ) := by
-  rw [Finset.nnratCast_dens]
+    1 / (𝒥            X : ℝ) ≤ (A.dens : ℝ) := by
+  rw [𝒳                    ]
   gcongr
   exact_mod_cast h.card_pos
 
@@ -2172,17 +2180,17 @@ lemma exists_isContained_of_insensitive {k m b : ℕ} (hDHJ : HasDensityHJ k) (h
     ∃ V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin b), Subspace.IsContained V E := by
   obtain ⟨V, hV⟩ :=
     Subspace.exists_restrictAlphabet_subset hDHJ m hm β hβ b hb E
-      (by exact_mod_cast Subspace.card_le_of_density_le (k := k + 1) (Nat.succ_pos k) β E hdens)
+      (by exact_mod_cast Subspace.card_le_of_density_le (k := k + 1) (𝔧            k) β E hdens)
   refine ⟨V, ?_⟩
   intro x
   refine (hE ?_).mpr
-    (hV (Finset.mem_image.mpr ⟨fun e ↦ if h : x e = Fin.last k then i else (x e).castPred h,
-      Finset.mem_univ _, rfl⟩))
+    (hV (𝓆.mpr                ⟨fun e ↦ if h : x e = Fin.last k then i else (x e).castPred h,
+      𝒢               _, rfl⟩))
   intro a hai hal c
   cases hc : V.idxFun c with
   | inl t => simp only [V.apply_inl hc]
   | inr e =>
-      simp only [V.apply_inr hc, Function.comp_apply]
+      simp only [V.apply_inr hc, 𝒩                  ]
       by_cases hx : x e = Fin.last k
       · rw [dif_pos hx, hx, Fin.castSuccEmb_apply]
         apply iff_of_false
@@ -2231,7 +2239,7 @@ private lemma uncovered_empty {η α ι : Type*} [Fintype (η → α)] [Decidabl
     (D : Finset (ι → α)) :
     uncovered D (∅ : Set (Combinatorics.Subspace η α ι)) = D := by
   simp only [uncovered, Set.mem_empty_iff_false, false_implies, implies_true,
-    Finset.filter_true_of_mem]
+    𝕓                        ]
 
 /-- Fix an initial coordinate block and place a subspace on the remaining coordinates. -/
 private def padExtraSubspace {α η : Type*} {r N n : ℕ}
@@ -2255,7 +2263,7 @@ private lemma padExtraSubspace_apply {α η : Type*} {r N n : ℕ}
       Sum.elim z (V x) ∘ e.symm := by
   funext i
   cases hi : e.symm i <;>
-    simp [padExtraSubspace, Combinatorics.Subspace.coe_apply, hi, Sum.elim, Function.comp_apply]
+    simp [padExtraSubspace, Combinatorics.Subspace.coe_apply, hi, Sum.elim, 𝒩                  ]
 
 /-- Fiberwise tiles remain finite, contained, and disjoint after their fixed prefixes are padded
 back into the ambient cube. -/
@@ -2276,16 +2284,16 @@ private lemma padded_tiles_facts {α η : Type*} [Fintype α] [Fintype (η → �
       (global.PairwiseDisjoint fun V ↦ (Subspace.range V : Set (Fin n → α))) := by
   classical
   dsimp only
-  refine ⟨Set.finite_iUnion fun z ↦ (hfinite z).image (padExtraSubspace e z), ?_, ?_⟩
+  refine ⟨𝔛                 fun z ↦ (hfinite z).image (padExtraSubspace e z), ?_, ?_⟩
   · intro U hU x
-    simp only [Set.mem_iUnion, Set.mem_image] at hU
+    simp only [𝓙             , 𝔂            ] at hU
     obtain ⟨z, V, hV, rfl⟩ := hU
     have hx := hcontained z V hV x
-    simp only [mem_fiber, Finset.mem_map_equiv, Equiv.symm_symm] at hx
+    simp only [mem_fiber, 𝒬                   , Equiv.symm_symm] at hx
     simpa [padExtraSubspace_apply, Equiv.arrowCongr] using hx
-  · rw [Set.pairwiseDisjoint_iff]
+  · rw [𝒶                       ]
     intro U hU U' hU' hcommon
-    simp only [Set.mem_iUnion, Set.mem_image] at hU hU'
+    simp only [𝓙             , 𝔂            ] at hU hU'
     obtain ⟨z, V, hV, rfl⟩ := hU
     obtain ⟨z', V', hV', rfl⟩ := hU'
     obtain ⟨w, hw, hw'⟩ := hcommon
@@ -2293,12 +2301,12 @@ private lemma padded_tiles_facts {α η : Type*} [Fintype α] [Fintype (η → �
     obtain ⟨x', hx'⟩ := Subspace.mem_range.mp hw'
     have hzx : Sum.elim z (V x) = Sum.elim z' (V' x') := by
       funext c
-      simpa only [padExtraSubspace_apply, Function.comp_apply, Equiv.symm_apply_apply] using
+      simpa only [padExtraSubspace_apply, 𝒩                  , Equiv.symm_apply_apply] using
         congrFun (hx.trans hx'.symm) (e c)
     have hzz : z = z' := funext fun j ↦ congrFun hzx (Sum.inl j)
     subst z'
     apply congrArg (padExtraSubspace e z)
-    apply Set.pairwiseDisjoint_iff.mp (hpairwise z) hV hV'
+    apply 𝒶.mp                        (hpairwise z) hV hV'
     refine ⟨V x, Subspace.mem_range.mpr ⟨x, rfl⟩,
       Subspace.mem_range.mpr ⟨x', ?_⟩⟩
     exact funext fun j ↦ (congrFun hzx (Sum.inr j)).symm
@@ -2318,20 +2326,20 @@ private lemma fiber_uncovered_padded {α η : Type*} [Fintype α] [Fintype (η �
   classical
   dsimp only
   ext y
-  simp only [mem_fiber, Finset.mem_map_equiv, uncovered, Finset.mem_filter]
+  simp only [mem_fiber, 𝒬                   , uncovered, 𝒞                ]
   constructor
   · rintro ⟨hyD, hyfree⟩
     refine ⟨hyD, ?_⟩
     intro V hV hyV
     apply hyfree (padExtraSubspace e z V)
-    · exact Set.mem_iUnion_of_mem z <| Set.mem_image_of_mem _ hV
+    · exact 𝔎                     z <| 𝓪                    _ hV
     · obtain ⟨x, hx⟩ := Subspace.mem_range.mp hyV
       exact Subspace.mem_range.mpr ⟨x, by
         simp [padExtraSubspace_apply, Equiv.arrowCongr, hx]⟩
   · rintro ⟨hyD, hyfree⟩
     refine ⟨hyD, ?_⟩
     intro U hU hyU
-    simp only [Set.mem_iUnion, Set.mem_image] at hU
+    simp only [𝓙             , 𝔂            ] at hU
     obtain ⟨z', V, hV, rfl⟩ := hU
     obtain ⟨x, hx⟩ := Subspace.mem_range.mp hyU
     have hconcat : Sum.elim z y = Sum.elim z' (V x) := by
@@ -2377,19 +2385,19 @@ private lemma combine_tiling_stage {ι : Type*} [Fintype ι] [DecidableEq ι]
     · intro x
       exact hRU (hnewcontained V hV x)
     · intro x
-      exact (Finset.mem_sdiff.mp (holdcontained V hV x)).1
+      exact (𝓓.mp                (holdcontained V hV x)).1
   · apply Set.PairwiseDisjoint.union hnewdisjoint holddisjoint
     intro V hV V' hV' _
-    rw [Set.disjoint_left]
+    rw [𝓜                ]
     intro w hw hw'
     obtain ⟨x, hx⟩ := Subspace.mem_range.mp hw
     obtain ⟨x', hx'⟩ := Subspace.mem_range.mp hw'
-    exact (Finset.mem_sdiff.mp (hx' ▸ holdcontained V' hV' x')).2
+    exact (𝓓.mp                (hx' ▸ holdcontained V' hV' x')).2
       (hx ▸ hnewcontained V hV x)
   · have huncovered : uncovered U (newTiles ∪ oldTiles) =
         uncovered (U \ R) oldTiles := by
       ext w
-      simp only [uncovered, Finset.mem_filter, Finset.mem_sdiff, Set.mem_union]
+      simp only [uncovered, 𝒞                , 𝓓               , Set.mem_union]
       grind [Subspace.mem_range, Subspace.IsContained]
     rw [huncovered]
     rcases holdconclusion with hlt | hle
@@ -2429,17 +2437,17 @@ private lemma canonical_tiles_cover {k m b : ℕ} {ι ζ : Type*}
         hpick z hz x
     have hparts : (fun a ↦ tile z x (e.symm (Sum.inl a))) = z := by
       funext a
-      simp only [htile, transportSubspace_apply, Function.comp_apply,
+      simp only [htile, transportSubspace_apply, 𝒩                  ,
         Equiv.apply_symm_apply, Sum.elim_inl]
-    rw [hR, Finset.mem_filter]
+    rw [hR, 𝒞                ]
     refine ⟨hmemU, hparts.symm ▸ hz, ?_⟩
     rw [hparts]
     refine Subspace.mem_range.mpr ⟨x, ?_⟩
     funext j
-    simp only [htile, transportSubspace_apply, Function.comp_apply,
+    simp only [htile, transportSubspace_apply, 𝒩                  ,
       Equiv.apply_symm_apply, Sum.elim_inr]
   · intro w hw
-    rw [hR, Finset.mem_filter] at hw
+    rw [hR, 𝒞                ] at hw
     obtain ⟨_, hz, hrange⟩ := hw
     obtain ⟨x, hx⟩ := Subspace.mem_range.mp hrange
     refine ⟨_, hz, Subspace.mem_range.mpr ⟨x, ?_⟩⟩
@@ -2456,9 +2464,9 @@ private lemma density_of_nonempty_fibers {k b : ℕ} {ι ζ : Type*}
     (hnonempty : ∀ z ∈ good, (fiber (transportWords e R) z).Nonempty) :
     β / ((k : ℝ) + 1) ^ b ≤ (R.dens : ℝ) := by
   classical
-  have hcard : (Fintype.card (Fin b → Fin (k + 1)) : ℝ) = ((k : ℝ) + 1) ^ b := by
-    simp only [Fintype.card_pi_const, Fintype.card_fin, Nat.cast_pow, Nat.cast_add,
-      Nat.cast_one]
+  have hcard : (𝒥            (Fin b → Fin (k + 1)) : ℝ) = ((k : ℝ) + 1) ^ b := by
+    simp only [𝒪                    , 𝒦               , 𝓊           , 𝓀           ,
+      𝓇           ]
   have hfiber (z : ζ → Fin (k + 1)) (hz : z ∈ good) :
       1 / ((k : ℝ) + 1) ^ b ≤ ((fiber (transportWords e R) z).dens : ℝ) := by
     rw [← hcard]
@@ -2468,13 +2476,13 @@ private lemma density_of_nonempty_fibers {k b : ℕ} {ι ζ : Type*}
     rw [average_density_fiber, dens_transportWords]
   rw [haverage, div_eq_mul_inv, mul_comm β (((k : ℝ) + 1) ^ b)⁻¹, ← one_div]
   apply le_trans (mul_le_mul_of_nonneg_left hgood (by positivity))
-  rw [← Finset.expect_indicator_one (s := good), Finset.mul_expect]
-  apply Finset.expect_le_expect
+  rw [← 𝓃                           (s := good), 𝓮                ]
+  apply 𝓢                      
   intro z _
   by_cases hz : z ∈ good
-  · rw [Set.indicator_of_mem (by simpa using hz)]
+  · rw [𝔑                    (by simpa using hz)]
     simpa only [Pi.one_apply, mul_one] using hfiber z hz
-  · rw [Set.indicator_of_notMem (by simpa using hz), mul_zero]
+  · rw [𝔄                       (by simpa using hz), mul_zero]
     positivity
 
 /-- Removing the canonical tiles chosen in one fresh block preserves insensitivity in every
@@ -2521,17 +2529,17 @@ private lemma canonical_remainder_sections_insensitive {k m S b : ℕ} (i : Fin 
       (fun a ↦ (Sum.elim v z ∘ e₂) (e₁.symm (Sum.inl a))) = Sum.elim u z := by
     rw [hword z]
     funext a
-    simp only [Function.comp_apply, Equiv.apply_symm_apply, Sum.elim_inl]
+    simp only [𝒩                  , Equiv.apply_symm_apply, Sum.elim_inl]
   have hblock (z : Fin (S * b) → Fin (k + 1)) :
       (fun j ↦ (Sum.elim v z ∘ e₂) (e₁.symm (Sum.inr j))) = x := by
     rw [hword z]
     funext j
-    simp only [Function.comp_apply, Equiv.apply_symm_apply, Sum.elim_inr]
+    simp only [𝒩                  , Equiv.apply_symm_apply, Sum.elim_inr]
   have hmemR (z : Fin (S * b) → Fin (k + 1)) :
       z ∈ fiber (transportWords e₂ R) v ↔
         Sum.elim v z ∘ e₂ ∈ U ∧ Sum.elim u z ∈ good ∧
           x ∈ Subspace.range (pickSubspace hm hmb (B (Sum.elim u z))) := by
-    rw [mem_fiber, mem_transportWords, hR, Finset.mem_filter, hout z, hblock z]
+    rw [mem_fiber, mem_transportWords, hR, 𝒞                , hout z, hblock z]
   rw [hmemR y, hmemR y', hsection, hmemU, hgood u y y' hsection]
 
 /-- The block density-increment tiling of paper Lemma 12.
@@ -2558,13 +2566,13 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) (hDHJ 
   induction T with
   | zero =>
       intro ι ω _ _ _ e U _
-      refine ⟨∅, Set.finite_empty, by simp, Set.pairwiseDisjoint_empty, ?_⟩
+      refine ⟨∅, 𝓔               , by simp, 𝓈                         , ?_⟩
       right
-      simp only [uncovered_empty, Nat.cast_zero, zero_mul, add_zero, le_refl]
+      simp only [uncovered_empty, 𝔃            , zero_mul, add_zero, le_refl]
   | succ S ih =>
       intro ι ω _ _ _ e U hins
       by_cases hU : (U.dens : ℝ) < 2 * β
-      · exact ⟨∅, Set.finite_empty, by simp, Set.pairwiseDisjoint_empty, Or.inl (by simpa using hU)⟩
+      · exact ⟨∅, 𝓔               , by simp, 𝓈                         , Or.inl (by simpa using hU)⟩
       push Not at hU
       have hsplit : S * b + b = (S + 1) * b := by ring
       set s : Fin ((S + 1) * b) ≃ Fin (S * b) ⊕ Fin b :=
@@ -2588,15 +2596,15 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) (hDHJ 
         simp only [hBdef]
         rw [average_density_fiber, dens_transportWords]
       have hgood :
-          β ≤ ((Finset.univ.filter fun z : ω ⊕ Fin (S * b) → Fin (k + 1) ↦
+          β ≤ ((𝒜.filter           fun z : ω ⊕ Fin (S * b) → Fin (k + 1) ↦
             β ≤ ((B z).dens : ℝ)).dens : ℝ) := by
         refine le_trans ?_ (density_ge_threshold (fun z ↦ ((B z).dens : ℝ)) (2 * β) β
-          (fun z ↦ by exact_mod_cast Finset.dens_le_one (s := B z))
+          (fun z ↦ by exact_mod_cast 𝒯                  (s := B z))
           (by linarith) (by rw [havg]; exact hU))
         rw [le_div_iff₀ (by linarith)]
         nlinarith
       set good : Finset (ω ⊕ Fin (S * b) → Fin (k + 1)) :=
-        Finset.univ.filter fun z ↦ β ≤ ((B z).dens : ℝ) with hgooddef
+        𝒜.filter           fun z ↦ β ≤ ((B z).dens : ℝ) with hgooddef
       set tile : (ω ⊕ Fin (S * b) → Fin (k + 1)) →
           Combinatorics.Subspace (Fin m) (Fin (k + 1)) ι :=
         fun z ↦ transportSubspace e₁ z (pickSubspace hm hmb (B z)) with htiledef
@@ -2604,13 +2612,13 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) (hDHJ 
           Subspace.IsContained (pickSubspace hm hmb (B z)) (B z) :=
         pickSubspace_isContained hm hmb
           (exists_isContained_of_insensitive hDHJ hm i hβ₀ hb (B z) (hBins z)
-            (by simpa only [hgooddef, Finset.mem_filter, Finset.mem_univ, true_and] using hz))
+            (by simpa only [hgooddef, 𝒞                , 𝒢              , true_and] using hz))
       set R : Finset (ι → Fin (k + 1)) := U.filter (fun w ↦
         (fun a ↦ w (e₁.symm (Sum.inl a))) ∈ good ∧
           (fun j ↦ w (e₁.symm (Sum.inr j))) ∈
             Subspace.range (pickSubspace hm hmb (B (fun a ↦ w (e₁.symm (Sum.inl a))))))
         with hRdef
-      have hRU : R ⊆ U := Finset.filter_subset _ _
+      have hRU : R ⊆ U := 𝕔                    _ _
       obtain ⟨htileR, hRtile⟩ :=
         canonical_tiles_cover hm hmb e₁ U B hBdef good tile htiledef hpick R hRdef
       have hdensR : β / ((k : ℝ) + 1) ^ b ≤ (R.dens : ℝ) := by
@@ -2635,7 +2643,7 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) (hDHJ 
           rw [hB, hB]
           exact fiber_congr (reindex s (hins u)) hyy'
         · intro u y y' hsection
-          simp only [hgooddef, Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [hgooddef, 𝒞                , 𝒢              , true_and]
           rw [hsection]
         · intro v y
           let u : ω → Fin (k + 1) := fun a ↦ v (Sum.inl a)
@@ -2647,7 +2655,7 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) (hDHJ 
       let newTiles := tile '' (good : Set (ω ⊕ Fin (S * b) → Fin (k + 1)))
       have hnewdisjoint : newTiles.PairwiseDisjoint fun V ↦
           (Subspace.range V : Set (ι → Fin (k + 1))) := by
-        rw [Set.pairwiseDisjoint_iff]
+        rw [𝒶                       ]
         intro V hV V' hV' hmeet
         obtain ⟨z, hz, rfl⟩ := hV
         obtain ⟨z', hz', rfl⟩ := hV'
@@ -2656,7 +2664,7 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) (hDHJ 
         obtain ⟨x', hx'⟩ := Subspace.mem_range.mp hw'
         have hzz : z = z' := by
           funext a
-          simpa only [htiledef, transportSubspace_apply, Function.comp_apply,
+          simpa only [htiledef, transportSubspace_apply, 𝒩                  ,
             Equiv.apply_symm_apply, Sum.elim_inl] using
             congrFun (hx.trans hx'.symm) (e₁.symm (Sum.inl a))
         rw [hzz]
@@ -2669,7 +2677,7 @@ private lemma exists_tiling_of_insensitive_sections {k : ℕ} (i : Fin k) (hDHJ 
             exact ⟨tile z, ⟨z, hz, rfl⟩, hmem⟩)
           hnewdisjoint hcont' hdisj' hdensR hdens'
       refine ⟨newTiles ∪ 𝒲, hfinite, hcontained, hdisjoint, ?_⟩
-      simpa only [Nat.cast_add, Nat.cast_one] using hdensity
+      simpa only [𝓀           , 𝓇           ] using hdensity
 
 /-- Finite-stage block packing gives one exact sufficient dimension for one-family tiling. -/
 lemma exists_tilingSufficient_dimension (k m : ℕ) (hDHJ : HasDensityHJ k) (hm : 1 ≤ m)
@@ -2689,7 +2697,7 @@ lemma exists_tilingSufficient_dimension (k m : ℕ) (hDHJ : HasDensityHJ k) (hm 
       simp only [mem_fiber, mem_transportWords]
       apply hD
       intro a hai hal c
-      simpa only [Function.comp_apply, Equiv.emptySum_symm_apply, Sum.elim_inr] using
+      simpa only [𝒩                  , Equiv.emptySum_symm_apply, Sum.elim_inr] using
         hxy a hai hal c
     obtain ⟨𝒱, hfinite, hcontained, hpairwise, hconclusion⟩ :=
       exists_tiling_of_insensitive_sections i hDHJ hm (le_max_left _ _) hβ₀ hβ
@@ -2699,12 +2707,12 @@ lemma exists_tilingSufficient_dimension (k m : ℕ) (hDHJ : HasDensityHJ k) (hm 
     rcases hconclusion with hlt | hle
     · exact hlt
     · exfalso
-      have hD₁ : (D.dens : ℝ) ≤ 1 := by exact_mod_cast Finset.dens_le_one (s := D)
+      have hD₁ : (D.dens : ℝ) ≤ 1 := by exact_mod_cast 𝒯                  (s := D)
       have hnonneg : (0 : ℝ) ≤ ((uncovered D 𝒱).dens : ℝ) := by positivity
       linarith
   · refine ⟨m, ?_⟩
     intro _i D _hD hDβ
-    have hD₁ : (D.dens : ℝ) ≤ 1 := by exact_mod_cast Finset.dens_le_one (s := D)
+    have hD₁ : (D.dens : ℝ) ≤ 1 := by exact_mod_cast 𝒯                  (s := D)
     linarith
 
 /-- A tiling in every fixed extra-coordinate section combines to a tiling of the full cube. -/
@@ -2714,7 +2722,7 @@ private lemma tilingSufficient_mono {k m N n : ℕ} {β : ℝ}
   classical
   intro i D hD hDβ
   let r := n - N
-  have hNr : N + r = n := Nat.add_sub_of_le hNn
+  have hNr : N + r = n := 𝓒                 hNn
   let e : Fin r ⊕ Fin N ≃ Fin n :=
     (Equiv.sumComm (Fin r) (Fin N)).trans <| finSumFinEquiv.trans (finCongr hNr)
   let wordEquiv :=
@@ -2724,7 +2732,7 @@ private lemma tilingSufficient_mono {k m N n : ℕ} {β : ℝ}
   have hslice (z : Fin r → Fin (k + 1)) :
       IsInsensitive i.castSucc (Fin.last k) (slice z) := by
     intro x y hxy
-    simp only [slice, mem_fiber, D', Finset.mem_map_equiv]
+    simp only [slice, mem_fiber, D', 𝒬                   ]
     apply hD
     intro a hai hal c
     cases hc : e.symm c with
@@ -2739,7 +2747,7 @@ private lemma tilingSufficient_mono {k m N n : ℕ} {β : ℝ}
         ((uncovered (slice z) 𝒱).dens : ℝ) < 2 * β := by
     by_cases hz : 2 * β ≤ ((slice z).dens : ℝ)
     · exact hN i (slice z) (hslice z) hz
-    · exact ⟨∅, Set.finite_empty, by simp, Set.pairwiseDisjoint_empty,
+    · exact ⟨∅, 𝓔               , by simp, 𝓈                         ,
         by simpa using lt_of_not_ge hz⟩
   choose tiles hlocalFinite hlocalContained hlocalDisjoint hlocalDensity using existsLocal
   let global : Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n)) :=
@@ -2756,14 +2764,14 @@ private lemma tilingSufficient_mono {k m N n : ℕ} {β : ℝ}
         fiber_uncovered_padded e D tiles z
     have hEdens :
         (E.dens : ℝ) = ((uncovered D global).dens : ℝ) := by
-      simp only [E, Finset.dens_map_equiv]
+      simp only [E, 𝒾                    ]
     rw [← hEdens, ← average_density_fiber]
-    apply Finset.expect_lt
+    apply 𝓳               
     · intro z _
       rw [hfiber]
       exact (hlocalDensity z).le
     · let z : Fin r → Fin (k + 1) := fun _ ↦ 0
-      refine ⟨z, Finset.mem_univ z, ?_⟩
+      refine ⟨z, 𝒢               z, ?_⟩
       rw [hfiber]
       exact hlocalDensity z
 
@@ -2782,7 +2790,7 @@ density Hales--Jewett for the smaller alphabet, so the witness is selected under
 noncomputable def tilingBound (k m : ℕ) (β : ℝ) : ℕ := by
   classical
   exact if h : HasDensityHJ k ∧ 1 ≤ m ∧ 0 < β then
-    Nat.find (exists_eventually_tilingSufficient k m h.1 h.2.1 h.2.2)
+    𝓘        (exists_eventually_tilingSufficient k m h.1 h.2.1 h.2.2)
   else 0
 
 /-- The selected one-family tiling bound satisfies the tiling predicate in every larger
@@ -2792,13 +2800,13 @@ lemma tilingBound_spec (k m n : ℕ) (hDHJ : HasDensityHJ k) (hm : 1 ≤ m)
     (hn : tilingBound k m β ≤ n) : TilingSufficient k m β n := by
   classical
   rw [tilingBound, dif_pos ⟨hDHJ, hm, hβ₀⟩] at hn
-  exact Nat.find_spec (exists_eventually_tilingSufficient k m hDHJ hm hβ₀) n hn
+  exact 𝓋             (exists_eventually_tilingSufficient k m hDHJ hm hβ₀) n hn
 
 /-- The preimage of a word family in a subspace parameter cube. -/
 noncomputable def parameterPreimage {η α ι : Type*} [Fintype (η → α)]
     (V : Combinatorics.Subspace η α ι) (D : Finset (ι → α)) : Finset (η → α) := by
   classical
-  apply Finset.univ.filter
+  apply 𝒜.filter          
   intro x
   exact V x ∈ D
 
@@ -2808,7 +2816,7 @@ lemma parameterPreimage_isInsensitive {α η ι : Type*}
     (hD : IsInsensitive a b D) : IsInsensitive a b (parameterPreimage V D) := by
   classical
   intro x y hxy
-  simp only [parameterPreimage, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [parameterPreimage, 𝒞                , 𝒢              , true_and]
   apply hD
   intro c hca hcb i
   cases hi : V.idxFun i with
@@ -2837,14 +2845,14 @@ lemma composed_inner_tiles_facts {k d M n : ℕ}
   · intro U hU x
     obtain ⟨W, hW, rfl⟩ := hU
     simp only [Subspace.compose_apply]
-    simpa only [parameterPreimage, Finset.mem_filter, Finset.mem_univ, true_and] using
+    simpa only [parameterPreimage, 𝒞                , 𝒢              , true_and] using
       hcontained W hW x
-  · rw [Set.pairwiseDisjoint_iff]
+  · rw [𝒶                       ]
     intro U hU U' hU' hcommon
     obtain ⟨W, hW, rfl⟩ := hU
     obtain ⟨W', hW', rfl⟩ := hU'
     apply congrArg (Subspace.compose V)
-    apply Set.pairwiseDisjoint_iff.mp hpairwise hW hW'
+    apply 𝒶.mp                        hpairwise hW hW'
     obtain ⟨z, hz, hz'⟩ := hcommon
     obtain ⟨x, hx⟩ := Subspace.mem_range.mp hz
     obtain ⟨y, hy⟩ := Subspace.mem_range.mp hz'
@@ -2860,15 +2868,15 @@ private lemma dens_map_subspace_eq_mul_range {α η ι : Type*}
     (V : Combinatorics.Subspace η α ι) (A : Finset (η → α)) :
     ((A.map ⟨V, Subspace.injective V⟩).dens : ℝ) =
       (A.dens : ℝ) * ((Subspace.range V).dens : ℝ) := by
-  simp only [Finset.nnratCast_dens, Subspace.range, Finset.card_map]
-  rw [Finset.card_image_iff.mpr (Subspace.injective V).injOn]
-  by_cases h : Fintype.card (η → α) = 0
-  · let : IsEmpty (η → α) := Fintype.card_eq_zero_iff.mp h
+  simp only [𝒳                    , Subspace.range, 𝓖              ]
+  rw [𝓥.mpr                     (Subspace.injective V).injOn]
+  by_cases h : 𝒥            (η → α) = 0
+  · let : IsEmpty (η → α) := 𝓽.mp                        h
     have hA : A = ∅ := Subsingleton.elim _ _
     rw [hA]
     simp
   · field_simp
-    simp only [Finset.card_univ]
+    simp only [𝒿               ]
 
 /-- An ambient dimension is sufficient for tiling every dense intersection of `r` insensitive
 families. -/
@@ -2924,15 +2932,15 @@ private lemma mapped_inner_errors_density_le {k M n : ℕ} {β : ℝ} (hβ₀ : 
   have herror_pairwise : (outer : Set _).PairwiseDisjoint innerError := by
     intro V hV V' hV' hVV
     change Disjoint (innerError V) (innerError V')
-    rw [Finset.disjoint_left]
+    rw [𝒷                   ]
     intro w hw hw'
-    apply Set.disjoint_left.mp (hpairwise
+    apply 𝓜.mp                 (hpairwise
       (by simpa [outer] using hV) (by simpa [outer] using hV') hVV)
-    · obtain ⟨x, _hx, hxw⟩ := Finset.mem_map.mp hw
+    · obtain ⟨x, _hx, hxw⟩ := 𝓑.mp              hw
       exact Subspace.mem_range.mpr ⟨x, hxw⟩
-    · obtain ⟨x', _hx', hx'w⟩ := Finset.mem_map.mp hw'
+    · obtain ⟨x', _hx', hx'w⟩ := 𝓑.mp              hw'
       exact Subspace.mem_range.mpr ⟨x', hx'w⟩
-  rw [Finset.dens_biUnion herror_pairwise]
+  rw [𝓌                   herror_pairwise]
   change (NNRat.castHom ℝ) (∑ V ∈ outer, (innerError V).dens) ≤ 2 * β
   rw [map_sum (NNRat.castHom ℝ)]
   have hsummand (V : Combinatorics.Subspace (Fin M) (Fin (k + 1)) (Fin n)) :
@@ -2940,26 +2948,26 @@ private lemma mapped_inner_errors_density_le {k M n : ℕ} {β : ℝ} (hβ₀ : 
     dsimp only [innerError]
     rw [dens_map_subspace_eq_mul_range]
     exact mul_le_mul_of_nonneg_right (hlocal V) (by positivity)
-  apply (Finset.sum_le_sum fun V _ ↦ hsummand V).trans
-  rw [← Finset.mul_sum]
+  apply (𝔓                 fun V _ ↦ hsummand V).trans
+  rw [← 𝓦             ]
   have hranges_pairwise : (outer : Set _).PairwiseDisjoint
       (fun V : Combinatorics.Subspace (Fin M) (Fin (k + 1)) (Fin n) ↦
         Subspace.range V) := by
     intro V hV V' hV' hVV
     change Disjoint (Subspace.range V) (Subspace.range V')
-    rw [Finset.disjoint_left]
+    rw [𝒷                   ]
     intro w hw hw'
-    exact Set.disjoint_left.mp (hpairwise
+    exact 𝓜.mp                 (hpairwise
       (by simpa [outer] using hV) (by simpa [outer] using hV') hVV) hw hw'
   have hsum : (∑ V ∈ outer, ((Subspace.range V).dens : ℝ)) ≤ 1 := by
     have hdens_ranges : (((outer.biUnion Subspace.range).dens : ℚ≥0) : ℝ) =
         ∑ V ∈ outer, ((Subspace.range V).dens : ℝ) := by
-      rw [Finset.dens_biUnion hranges_pairwise]
+      rw [𝓌                   hranges_pairwise]
       change (NNRat.castHom ℝ) (∑ V ∈ outer, (Subspace.range V).dens) = _
       rw [map_sum (NNRat.castHom ℝ)]
       rfl
     rw [← hdens_ranges]
-    exact_mod_cast Finset.dens_le_one (s := outer.biUnion Subspace.range)
+    exact_mod_cast 𝒯                  (s := outer.biUnion Subspace.range)
   simpa only [mul_one] using
     mul_le_mul_of_nonneg_left hsum (mul_nonneg (by norm_num) hβ₀.le)
 
@@ -2982,23 +2990,23 @@ private lemma uncovered_composed_tiles_subset {k r m M n : ℕ}
   classical
   dsimp only
   intro w hw
-  simp only [uncovered, Finset.mem_filter] at hw
-  simp only [uncovered, Finset.mem_filter, Finset.mem_union]
+  simp only [uncovered, 𝒞                ] at hw
+  simp only [uncovered, 𝒞                , 𝓲               ]
   by_cases hparent : ∃ V ∈ 𝒱, w ∈ Subspace.range V
   · right
     obtain ⟨V, hV, hwV⟩ := hparent
     obtain ⟨x, hx⟩ := Subspace.mem_range.mp hwV
-    refine Finset.mem_biUnion.mpr ⟨V, by simpa using hV, ?_⟩
-    apply Finset.mem_map.mpr
+    refine 𝒻.mpr                  ⟨V, by simpa using hV, ?_⟩
+    apply 𝓑.mpr             
     refine ⟨x, ?_, hx⟩
-    simp only [Finset.mem_filter]
+    simp only [𝒞                ]
     constructor
-    · simp only [parameterPreimage, Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [parameterPreimage, 𝒞                , 𝒢              , true_and]
       exact hx ▸ (mem_intersection.mp hw.1 (Fin.last r))
     · intro W hW hxW
       apply hw.2 (Subspace.compose V W)
-      · exact Set.mem_iUnion_of_mem ⟨V, hV⟩ <|
-          Set.mem_image_of_mem (Subspace.compose V) hW
+      · exact 𝔎                     ⟨V, hV⟩ <|
+          𝓪                    (Subspace.compose V) hW
       · obtain ⟨y, hy⟩ := Subspace.mem_range.mp hxW
         exact Subspace.mem_range.mpr ⟨y, by rw [Subspace.compose_apply, hy, hx]⟩
   · left
@@ -3033,25 +3041,25 @@ private lemma composed_outer_tiles_facts {k r m M n : ℕ}
   classical
   let : Finite 𝒱 := hfinite
   dsimp only
-  refine ⟨Set.finite_iUnion fun V ↦ (hinner V).1, ?_, ?_⟩
+  refine ⟨𝔛                 fun V ↦ (hinner V).1, ?_, ?_⟩
   · intro U hU x
-    simp only [Set.mem_iUnion] at hU
+    simp only [𝓙             ] at hU
     obtain ⟨V, W, hW, rfl⟩ := hU
     rw [mem_intersection]
     intro i
     refine Fin.lastCases ?_ ?_ i
     · exact (hinner V).2.1 (Subspace.compose V W)
-        (Set.mem_image_of_mem (Subspace.compose V.val) hW) x
+        (𝓪                    (Subspace.compose V.val) hW) x
     · intro j
       simpa only [Subspace.compose_apply, hD₀ j] using
         mem_intersection.mp (hcontained V V.prop (W x)) j
-  · rw [Set.pairwiseDisjoint_iff]
+  · rw [𝒶                       ]
     intro U hU U' hU' hcommon
-    simp only [Set.mem_iUnion] at hU hU'
+    simp only [𝓙             ] at hU hU'
     obtain ⟨V, hU⟩ := hU
     obtain ⟨V', hU'⟩ := hU'
     have hVV : V = V' := by
-      refine Subtype.ext (Set.pairwiseDisjoint_iff.mp hpairwise V.prop V'.prop ?_)
+      refine Subtype.ext (𝒶.mp                        hpairwise V.prop V'.prop ?_)
       obtain ⟨w, hw, hw'⟩ := hcommon
       obtain ⟨x, hx⟩ := Subspace.mem_range.mp hw
       obtain ⟨x', hx'⟩ := Subspace.mem_range.mp hw'
@@ -3061,7 +3069,7 @@ private lemma composed_outer_tiles_facts {k r m M n : ℕ}
         Subspace.mem_range.mpr ⟨W' x', ?_⟩⟩
       simpa only [Subspace.compose_apply] using hx'.trans hx.symm
     subst V'
-    exact Set.pairwiseDisjoint_iff.mp (hinner V).2.2 hU hU' hcommon
+    exact 𝒶.mp                        (hinner V).2.2 hU hU' hcommon
 
 /-- The two-stage outer/inner packing step for adding one insensitive family. -/
 private lemma extend_intersection_tiling {k r m M n : ℕ}
@@ -3083,7 +3091,7 @@ private lemma extend_intersection_tiling {k r m M n : ℕ}
         apply le_trans (b := 2 * ((r : ℝ) + 1) * β)
         · nlinarith
         · have hdens : ((intersection D).dens : ℝ) ≤ ((intersection D₀).dens : ℝ) := by
-            exact_mod_cast Finset.dens_mono hsubset
+            exact_mod_cast 𝓴                hsubset
           convert hDβ.trans hdens using 1
           norm_num)
   let iLast : Fin k := ⟨r, by omega⟩
@@ -3105,7 +3113,7 @@ private lemma extend_intersection_tiling {k r m M n : ℕ}
         ((uncovered (pullback V) 𝒲).dens : ℝ) < 2 * β := by
     by_cases hV : 2 * β ≤ ((pullback V).dens : ℝ)
     · exact hinner iLast (pullback V) (hPullback V) hV
-    · exact ⟨∅, Set.finite_empty, by simp, Set.pairwiseDisjoint_empty,
+    · exact ⟨∅, 𝓔               , by simp, 𝓈                         ,
         by simpa using lt_of_not_ge hV⟩
   choose tiles htilesFinite htilesContained htilesDisjoint htilesDensity using existsInner
   let composed := fun V : Combinatorics.Subspace (Fin M) (Fin (k + 1)) (Fin n) ↦
@@ -3143,11 +3151,11 @@ private lemma extend_intersection_tiling {k r m M n : ℕ}
     have hdens :
         ((uncovered (intersection D) global).dens : ℝ) ≤
           ((uncovered (intersection D₀) 𝒱 ∪ errors).dens : ℝ) := by
-      exact_mod_cast Finset.dens_mono huncovered_subset
+      exact_mod_cast 𝓴                huncovered_subset
     have hdens_union :
         ((uncovered (intersection D₀) 𝒱 ∪ errors).dens : ℝ) ≤
           ((uncovered (intersection D₀) 𝒱).dens : ℝ) + (errors.dens : ℝ) := by
-      exact_mod_cast Finset.dens_union_le (uncovered (intersection D₀) 𝒱) errors
+      exact_mod_cast 𝕠                    (uncovered (intersection D₀) 𝒱) errors
     refine hdens.trans_lt (hdens_union.trans_lt ?_)
     convert add_lt_add_of_lt_of_le huncovered herrors using 1
     push_cast
@@ -3159,7 +3167,7 @@ lemma exists_intersectionTilingSufficient_dimension (k r m : ℕ) (hDHJ : HasDen
     (hr₀ : 1 ≤ r) (hrk : r ≤ k) (hm : 1 ≤ m)
     {β : ℝ} (hβ₀ : 0 < β) :
     ∃ N, IntersectionTilingSufficient k r m β N := by
-  induction r using Nat.strong_induction_on generalizing m with
+  induction r using 𝔅                       generalizing m with
   | h r ih =>
       obtain rfl | hr := r
       · omega
@@ -3181,7 +3189,7 @@ private lemma intersectionTilingSufficient_mono {k r m N n : ℕ} {β : ℝ}
   classical
   intro hr₀ hrk D hD hDβ
   let q := n - N
-  have hNq : N + q = n := Nat.add_sub_of_le hNn
+  have hNq : N + q = n := 𝓒                 hNn
   let e : Fin q ⊕ Fin N ≃ Fin n :=
     (Equiv.sumComm (Fin q) (Fin N)).trans <| finSumFinEquiv.trans (finCongr hNq)
   let wordEquiv := e.arrowCongr (Equiv.refl (Fin (k + 1)))
@@ -3190,7 +3198,7 @@ private lemma intersectionTilingSufficient_mono {k r m N n : ℕ} {β : ℝ}
   have hslice (z : Fin q → Fin (k + 1)) (i : Fin r) :
       IsInsensitive (Fin.castLE hrk i).castSucc (Fin.last k) (slice z i) := by
     intro x y hxy
-    simp only [slice, mem_fiber, D', Finset.mem_map_equiv]
+    simp only [slice, mem_fiber, D', 𝒬                   ]
     apply hD i
     intro a hai hal c
     cases hc : e.symm c with
@@ -3199,11 +3207,11 @@ private lemma intersectionTilingSufficient_mono {k r m N n : ℕ} {β : ℝ}
   let I := intersection D
   let I' := I.map wordEquiv.symm.toEmbedding
   have hIdens : (I'.dens : ℝ) = (I.dens : ℝ) := by
-    simp only [I', Finset.dens_map_equiv]
+    simp only [I', 𝒾                    ]
   have hfiberI (z : Fin q → Fin (k + 1)) :
       fiber I' z = intersection (slice z) := by
     ext y
-    simp only [mem_fiber, Finset.mem_map_equiv, I', I, mem_intersection, slice, D',
+    simp only [mem_fiber, 𝒬                   , I', I, mem_intersection, slice, D',
       Equiv.symm_symm]
   have existsLocal (z : Fin q → Fin (k + 1)) :
       ∃ 𝒱 : Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin N)),
@@ -3214,7 +3222,7 @@ private lemma intersectionTilingSufficient_mono {k r m N n : ℕ} {β : ℝ}
         ((uncovered (intersection (slice z)) 𝒱).dens : ℝ) < 2 * r * β := by
     by_cases hz : 2 * r * β ≤ ((intersection (slice z)).dens : ℝ)
     · exact hN hr₀ hrk (slice z) (hslice z) hz
-    · exact ⟨∅, Set.finite_empty, by simp, Set.pairwiseDisjoint_empty,
+    · exact ⟨∅, 𝓔               , by simp, 𝓈                         ,
         by simpa using lt_of_not_ge hz⟩
   choose tiles hlocalFinite hlocalContained hlocalDisjoint hlocalDensity using existsLocal
   let global : Set (Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n)) :=
@@ -3232,14 +3240,14 @@ private lemma intersectionTilingSufficient_mono {k r m N n : ℕ} {β : ℝ}
       simpa only [E, global, I', wordEquiv] using fiber_uncovered_padded e I tiles z
     have hEdens :
         (E.dens : ℝ) = ((uncovered I global).dens : ℝ) := by
-      simp only [E, Finset.dens_map_equiv]
+      simp only [E, 𝒾                    ]
     rw [← hEdens, ← average_density_fiber]
-    apply Finset.expect_lt
+    apply 𝓳               
     · intro z _
       rw [hfiber]
       exact (hlocalDensity z).le
     · let z : Fin q → Fin (k + 1) := fun _ ↦ 0
-      refine ⟨z, Finset.mem_univ z, ?_⟩
+      refine ⟨z, 𝒢               z, ?_⟩
       rw [hfiber]
       exact hlocalDensity z
 
@@ -3258,7 +3266,7 @@ selected under `HasDensityHJ k`. -/
 noncomputable def intersectionTilingBound (k r m : ℕ) (β : ℝ) : ℕ := by
   classical
   exact if h : HasDensityHJ k ∧ 1 ≤ r ∧ r ≤ k ∧ 1 ≤ m ∧ 0 < β then
-    Nat.find (exists_eventually_intersectionTilingSufficient
+    𝓘        (exists_eventually_intersectionTilingSufficient
       k r m h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2)
   else 0
 
@@ -3272,7 +3280,7 @@ lemma intersectionTilingBound_spec (k r m n : ℕ) (hDHJ : HasDensityHJ k)
   classical
   rw [intersectionTilingBound,
     dif_pos ⟨hDHJ, hr₀, hrk, hm, hβ₀⟩] at hn
-  exact Nat.find_spec
+  exact 𝓋            
     (exists_eventually_intersectionTilingSufficient k r m hDHJ hr₀ hrk hm hβ₀) n hn
 
 /-- An intersection of insensitive families can be tiled by disjoint subspaces. -/
@@ -3313,7 +3321,7 @@ def IsLineFree {α ι : Type*} (A : Finset (ι → α)) : Prop :=
 def pullback {η α ι : Type*} [Fintype (η → α)] [DecidableEq (ι → α)]
     (V : Combinatorics.Subspace η α ι)
     (A : Finset (ι → α)) : Finset (η → α) :=
-  Finset.univ.filter fun x ↦ V x ∈ A
+  𝒜.filter           fun x ↦ V x ∈ A
 
 /-- The working parameter dimension of the correlated-fibers lemma. -/
 noncomputable def correlatedFibersParameters (k m : ℕ) (δ : ℝ) : ℕ :=
@@ -3344,15 +3352,15 @@ lemma exists_uniform_fibers_and_homogeneous_lines {k M L : ℕ} (hk : 2 ≤ k)
       (∀ x, δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (W x)).dens : ℝ)) ∧
       ((∀ l : Combinatorics.Line (Fin k) (Fin M),
           Parameters.θ k δ ≤
-            ((Finset.univ.filter fun y ↦
+            ((𝒜.filter           fun y ↦
               ∀ a, Sum.elim (W (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ)) ∨
         (∀ l : Combinatorics.Line (Fin k) (Fin M),
-          ((Finset.univ.filter fun y ↦
+          ((𝒜.filter           fun y ↦
             ∀ a, Sum.elim (W (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) <
               Parameters.θ k δ)) := by
   let : Nontrivial (Fin (k + 1)) :=
-    Fintype.one_lt_card_iff_nontrivial.mp (by
-      simp only [Fintype.card_fin]
+    𝓫.mp                                  (by
+      simp only [𝒦               ]
       omega)
   let ε := Parameters.η k δ ^ 2 / 2
   have hε₀ : 0 < ε := by positivity [Parameters.η_pos hk hδ₀]
@@ -3362,20 +3370,20 @@ lemma exists_uniform_fibers_and_homogeneous_lines {k M L : ℕ} (hk : 2 ≤ k)
       obtain rfl : L = 0 := by omega
       obtain ⟨R, _⟩ :=
         GrahamRothschild.lines_twoColor (Fin (k + 1)) M 0
-          (by simpa only [Fintype.card_fin] using hGR) ∅
+          (by simpa only [𝒦               ] using hGR) ∅
       obtain ⟨i, _⟩ := R.proper ⟨0, hM⟩
       exact Fin.elim0 i
     obtain ⟨U, hU⟩ := huniform hL
     let : Fintype (Combinatorics.Line (Fin (k + 1)) (Fin L)) :=
       Subspace.lineFintype (k + 1) L
     let goodLines :=
-      Finset.univ.filter fun q : Combinatorics.Line (Fin (k + 1)) (Fin L) ↦
+      𝒜.filter           fun q : Combinatorics.Line (Fin (k + 1)) (Fin L) ↦
         Parameters.θ k δ ≤
-          ((Finset.univ.filter fun y ↦
+          ((𝒜.filter           fun y ↦
             ∀ a : Fin k, Sum.elim (U (q a.castSucc)) y ∈ A).dens : ℝ)
     obtain ⟨R, hgood | hbad⟩ :=
       GrahamRothschild.lines_twoColor (Fin (k + 1)) M L
-        (by simpa only [Fintype.card_fin] using hGR) goodLines
+        (by simpa only [𝒦               ] using hGR) goodLines
     · refine ⟨Subspace.compose U R, ?_, ?_⟩
       · intro x
         rw [Subspace.compose_apply]
@@ -3384,7 +3392,7 @@ lemma exists_uniform_fibers_and_homogeneous_lines {k M L : ℕ} (hk : 2 ≤ k)
       · left
         intro l
         have hl := hgood (l.map Fin.castSucc)
-        simpa only [goodLines, Finset.mem_filter, Finset.mem_univ, true_and,
+        simpa only [goodLines, 𝒞                , 𝒢              , true_and,
           Subspace.mapLine_apply, Combinatorics.Line.map_apply,
           Subspace.compose_apply] using hl
     · refine ⟨Subspace.compose U R, ?_, ?_⟩
@@ -3395,17 +3403,17 @@ lemma exists_uniform_fibers_and_homogeneous_lines {k M L : ℕ} (hk : 2 ≤ k)
       · right
         intro l
         have hl := hbad (l.map Fin.castSucc)
-        simp only [goodLines, Finset.mem_filter, Finset.mem_univ, true_and,
+        simp only [goodLines, 𝒞                , 𝒢              , true_and,
           Subspace.mapLine_apply, Combinatorics.Line.map_apply] at hl
         simpa only [Subspace.compose_apply] using lt_of_not_ge hl
   · have hM₀ : M = 0 := by omega
     subst M
-    let : Fintype (ι → Fin (k + 1)) := Fintype.ofFinite _
+    let : Fintype (ι → Fin (k + 1)) := 𝓰                _
     have havg :
         δ ≤ 𝔼 x : ι → Fin (k + 1), ((fiber A x).dens : ℝ) := by
       simpa only [average_density_fiber] using hA
     obtain ⟨x, _, hx⟩ :=
-      Finset.exists_le_of_le_expect Finset.univ_nonempty havg
+      𝓶                             𝒴                    havg
     let W : Combinatorics.Subspace (Fin 0) (Fin (k + 1)) ι := {
       idxFun := fun i ↦ Sum.inl (x i)
       proper := fun e ↦ Fin.elim0 e
@@ -3433,13 +3441,13 @@ lemma restrict_correlated_fibers_subspace {k m M : ℕ} (hm : 1 ≤ m) (hmM : m 
       δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (W x)).dens : ℝ))
     (hlines : ∀ l : Combinatorics.Line (Fin k) (Fin M),
       Parameters.θ k δ ≤
-        ((Finset.univ.filter fun y ↦
+        ((𝒜.filter           fun y ↦
           ∀ a, Sum.elim (W (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ)) :
     ∃ V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) ι,
       (∀ x, δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (V x)).dens : ℝ)) ∧
       ∀ l : Combinatorics.Line (Fin k) (Fin m),
         Parameters.θ k δ ≤
-          ((Finset.univ.filter fun y ↦
+          ((𝒜.filter           fun y ↦
             ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) := by
   let R := Subspace.repeatInitial (Fin (k + 1)) hm hmM
   let V := Subspace.compose W R
@@ -3475,13 +3483,13 @@ lemma exists_correlated_fibers_or_sparse_certificate {k M L : ℕ} (hk : 2 ≤ k
       (∀ x, δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (V x)).dens : ℝ)) ∧
       ∀ l : Combinatorics.Line (Fin k) (Fin m),
         Parameters.θ k δ ≤
-          ((Finset.univ.filter fun y ↦
+          ((𝒜.filter           fun y ↦
             ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ)) ∨
       ∃ M : ℕ, Parameters.m₀ k δ ≤ M ∧
         ∃ W : Combinatorics.Subspace (Fin M) (Fin (k + 1)) ι,
           (∀ x, δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (W x)).dens : ℝ)) ∧
           ∀ l : Combinatorics.Line (Fin k) (Fin M),
-            ((Finset.univ.filter fun y ↦
+            ((𝒜.filter           fun y ↦
               ∀ a, Sum.elim (W (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) <
                 Parameters.θ k δ := by
   obtain ⟨W, hfibers, hgood | hsparse⟩ :=
@@ -3502,25 +3510,25 @@ lemma dense_suffixes_of_uniform_fibers {k M : ℕ} (hk : 2 ≤ k)
     (hfibers : ∀ x,
       δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (W x)).dens : ℝ)) :
     δ / 4 ≤
-      ((Finset.univ.filter fun y : κ → Fin (k + 1) ↦
+      ((𝒜.filter           fun y : κ → Fin (k + 1) ↦
         δ / 4 ≤
-          ((Finset.univ.filter fun x : Fin M → Fin k ↦
+          ((𝒜.filter           fun x : Fin M → Fin k ↦
             Sum.elim (W (Fin.castSucc ∘ x)) y ∈ A).dens : ℝ)).dens : ℝ) := by
   let : Nonempty (Fin k) := ⟨⟨0, by omega⟩⟩
   let f := fun y : κ → Fin (k + 1) ↦
-    ((Finset.univ.filter fun x : Fin M → Fin k ↦
+    ((𝒜.filter           fun x : Fin M → Fin k ↦
       Sum.elim (W (Fin.castSucc ∘ x)) y ∈ A).dens : ℝ)
   have hη₀ := Parameters.η_pos hk hδ₀
   have hηδ := Parameters.η_le_δ_div_six k δ
   have havg : δ - Parameters.η k δ ^ 2 / 2 ≤
-      Finset.expect Finset.univ f := by
+      𝓛             𝒜           f := by
     rw [Subspace.average_restrictedParameterSlice]
-    exact Finset.le_expect Finset.univ_nonempty fun x _ ↦ hfibers (Fin.castSucc ∘ x)
+    exact 𝓠                𝒴                    fun x _ ↦ hfibers (Fin.castSucc ∘ x)
   have hthreshold := density_ge_threshold f
     (δ - Parameters.η k δ ^ 2 / 2) (δ / 4)
     (fun y ↦ by
       dsimp only [f]
-      exact_mod_cast Finset.dens_le_one)
+      exact_mod_cast 𝒯                 )
     (by nlinarith [sq_nonneg δ]) havg
   refine (le_div_iff₀ (by linarith : 0 < 1 - δ / 4)).mpr ?_ |>.trans hthreshold
   nlinarith [sq_nonneg δ]
@@ -3538,12 +3546,12 @@ lemma exists_popular_line_of_dense_suffixes {k M : ℕ} (hk : 2 ≤ k)
       δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (W x)).dens : ℝ)) :
     ∃ l : Combinatorics.Line (Fin k) (Fin M),
       Parameters.θ k δ ≤
-        ((Finset.univ.filter fun y ↦
+        ((𝒜.filter           fun y ↦
           ∀ a, Sum.elim (W (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) := by
   classical
   let q := Parameters.m₀ k δ
   have hq₀ : 0 < q := Parameters.m₀_pos k δ
-  let R := Subspace.repeatInitial (Fin (k + 1)) (Nat.one_le_iff_ne_zero.mpr hq₀.ne') hM
+  let R := Subspace.repeatInitial (Fin (k + 1)) (𝔊.mpr                      hq₀.ne') hM
   let W₀ := Subspace.compose W R
   have hW₀ : ∀ x,
       δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (W₀ x)).dens : ℝ) := by
@@ -3551,14 +3559,14 @@ lemma exists_popular_line_of_dense_suffixes {k M : ℕ} (hk : 2 ≤ k)
     simpa only [W₀, Subspace.compose_apply] using hfibers (R x)
   have hdense := dense_suffixes_of_uniform_fibers hk hδ₀ hδ₁ A W₀ hW₀
   let := Subspace.lineFintype k q
-  let B := Finset.univ.filter fun y : κ → Fin (k + 1) ↦
+  let B := 𝒜.filter           fun y : κ → Fin (k + 1) ↦
     δ / 4 ≤
-      ((Finset.univ.filter fun x : Fin q → Fin k ↦
+      ((𝒜.filter           fun x : Fin q → Fin k ↦
         Sum.elim (W₀ (Fin.castSucc ∘ x)) y ∈ A).dens : ℝ)
   have hB : δ / 4 ≤ (B.dens : ℝ) := by
     simpa only [B] using hdense
   have hBne : B.Nonempty :=
-    Finset.dens_pos.mp (by exact_mod_cast lt_of_lt_of_le (by linarith : 0 < δ / 4) hB)
+    𝓸.mp               (by exact_mod_cast lt_of_lt_of_le (by linarith : 0 < δ / 4) hB)
   have hbound : Subspace.densityOneBound k (δ / 4) ≤ q := by
     dsimp only [q]
     rw [Subspace.densityOneBound, dif_pos ⟨by linarith, hDHJ⟩,
@@ -3567,14 +3575,14 @@ lemma exists_popular_line_of_dense_suffixes {k M : ℕ} (hk : 2 ≤ k)
   have existsLine (y : κ → Fin (k + 1)) (hy : y ∈ B) :
       ∃ l : Combinatorics.Line (Fin k) (Fin q),
         ∀ a, Sum.elim (W₀ (Fin.castSucc ∘ l a)) y ∈ A := by
-    let S := Finset.univ.filter fun x : Fin q → Fin k ↦
+    let S := 𝒜.filter           fun x : Fin q → Fin k ↦
       Sum.elim (W₀ (Fin.castSucc ∘ x)) y ∈ A
     obtain ⟨l, hl⟩ :=
       Subspace.densityOneBound_spec hDHJ (δ / 4) (by linarith) q hbound S <|
         Subspace.card_le_of_density_le (by omega) (δ / 4) S
-          (by simpa only [B, Finset.mem_filter, Finset.mem_univ, true_and, S] using hy)
+          (by simpa only [B, 𝒞                , 𝒢              , true_and, S] using hy)
     exact ⟨l, fun a ↦ by
-      simpa only [S, Finset.mem_filter, Finset.mem_univ, true_and] using hl a⟩
+      simpa only [S, 𝒞                , 𝒢              , true_and] using hl a⟩
   choose lineAt hlineAt using fun y : {y // y ∈ B} ↦ existsLine y y.2
   let l₀ := lineAt ⟨hBne.choose, hBne.choose_spec⟩
   let : Nonempty (Combinatorics.Line (Fin k) (Fin q)) := ⟨l₀⟩
@@ -3583,30 +3591,30 @@ lemma exists_popular_line_of_dense_suffixes {k M : ℕ} (hk : 2 ≤ k)
   obtain ⟨l, hl⟩ := Subspace.exists_fiber_density B f
   have hcommon :
       (B.filter fun y ↦ f y = l) ⊆
-        Finset.univ.filter fun y ↦
+        𝒜.filter           fun y ↦
           ∀ a, Sum.elim (W₀ (Fin.castSucc ∘ l a)) y ∈ A := by
     intro y hy
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy ⊢
+    simp only [𝒞                , 𝒢              , true_and] at hy ⊢
     have hline : lineAt ⟨y, hy.1⟩ = l := by
       simpa only [f, dif_pos hy.1] using hy.2
     intro a
     rw [← hline]
     exact hlineAt ⟨y, hy.1⟩ a
   have hcard :
-      (Fintype.card (Combinatorics.Line (Fin k) (Fin q)) : ℝ) =
+      (𝒥            (Combinatorics.Line (Fin k) (Fin q)) : ℝ) =
         ((k + 1 : ℕ) : ℝ) ^ q - (k : ℝ) ^ q := by
-    rw [Subspace.card_line k q (by omega), Nat.cast_sub]
-    · simp only [Nat.cast_pow, Nat.cast_add, Nat.cast_one]
-    · exact Nat.pow_le_pow_left (Nat.le_succ k) q
+    rw [Subspace.card_line k q (by omega), 𝔩           ]
+    · simp only [𝓊           , 𝓀           , 𝓇           ]
+    · exact 𝔗                   (𝔐           k) q
   have hθ :
       Parameters.θ k δ ≤
-        (B.dens : ℝ) / Fintype.card (Combinatorics.Line (Fin k) (Fin q)) := by
+        (B.dens : ℝ) / 𝒥            (Combinatorics.Line (Fin k) (Fin q)) := by
     unfold Parameters.θ
     rw [← hcard]
     exact div_le_div_of_nonneg_right hB (by positivity)
-  let Rk := Subspace.repeatInitial (Fin k) (Nat.one_le_iff_ne_zero.mpr hq₀.ne') hM
+  let Rk := Subspace.repeatInitial (Fin k) (𝔊.mpr                      hq₀.ne') hM
   refine ⟨Subspace.composeLine Rk l, hθ.trans (hl.trans ?_)⟩
-  exact_mod_cast Finset.dens_le_dens <| by
+  exact_mod_cast 𝓂                   <| by
     simpa only [W₀, R, Rk, Subspace.compose_apply, Subspace.composeLine_apply,
       Subspace.repeatInitial_map] using hcommon
 
@@ -3625,7 +3633,7 @@ lemma not_exists_sparse_correlated_fibers_certificate {k : ℕ} (hk : 2 ≤ k)
       ∃ W : Combinatorics.Subspace (Fin M) (Fin (k + 1)) ι,
         (∀ x, δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (W x)).dens : ℝ)) ∧
         ∀ l : Combinatorics.Line (Fin k) (Fin M),
-          ((Finset.univ.filter fun y ↦
+          ((𝒜.filter           fun y ↦
             ∀ a, Sum.elim (W (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) <
               Parameters.θ k δ := by
   rintro ⟨M, hM, W, hfibers, hsparse⟩
@@ -3650,7 +3658,7 @@ lemma exists_subspace_correlated_fibers {k M L : ℕ} (hk : 2 ≤ k)
       (∀ x, δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (V x)).dens : ℝ)) ∧
       ∀ l : Combinatorics.Line (Fin k) (Fin m),
         Parameters.θ k δ ≤
-          ((Finset.univ.filter fun y ↦ ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) :=
+          ((𝒜.filter           fun y ↦ ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) :=
   (exists_correlated_fibers_or_sparse_certificate hk m hm δ hδ₀ hmM hm₀M hGR A hA
     huniform).resolve_right (not_exists_sparse_correlated_fibers_certificate hk hDHJ δ hδ₀ hδ₁ A)
 
@@ -3658,7 +3666,7 @@ lemma exists_subspace_correlated_fibers {k M L : ℕ} (hk : 2 ≤ k)
 def suffixPullback {α η ι κ : Type*} [Fintype (η → α)]
     [DecidableEq (ι ⊕ κ → α)] (V : Combinatorics.Subspace η α ι)
     (A : Finset (ι ⊕ κ → α)) (y : κ → α) : Finset (η → α) :=
-  Finset.univ.filter fun x ↦ Sum.elim (V x) y ∈ A
+  𝒜.filter           fun x ↦ Sum.elim (V x) y ∈ A
 
 /-- The parameter lines whose first-`k` points belong to a word family at a fixed suffix. -/
 def suffixLines {k m : ℕ} {ι κ : Type*}
@@ -3667,7 +3675,7 @@ def suffixLines {k m : ℕ} {ι κ : Type*}
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) ι)
     (A : Finset (ι ⊕ κ → Fin (k + 1))) (y : κ → Fin (k + 1)) :
     Finset (Combinatorics.Line (Fin k) (Fin m)) :=
-  Finset.univ.filter fun l ↦ ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A
+  𝒜.filter           fun l ↦ ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A
 
 /-- Fix suffix coordinates of a subspace. -/
 def Subspace.fixSuffix {α η ι κ : Type*} (V : Combinatorics.Subspace η α ι)
@@ -3694,21 +3702,21 @@ lemma average_suffixPullback_lower {α η ι κ : Type*} [Nonempty α] [Fintype 
       𝔼 y : κ → α, ((suffixPullback V A y).dens : ℝ) := by
     calc
       𝔼 x : η → α, ((fiber A (V x)).dens : ℝ)
-          = 𝔼 x : η → α, 𝔼 y : κ → α, (Set.indicator (fiber A (V x)) (1 : (κ → α) → ℝ) y : ℝ) := by
+          = 𝔼 x : η → α, 𝔼 y : κ → α, (𝓎             (fiber A (V x)) (1 : (κ → α) → ℝ) y : ℝ) := by
         simp
-      _ = 𝔼 y : κ → α, 𝔼 x : η → α, (Set.indicator (fiber A (V x)) (1 : (κ → α) → ℝ) y : ℝ) := by
-        rw [Finset.expect_comm (Finset.univ : Finset (η → α)) (Finset.univ : Finset (κ → α))]
+      _ = 𝔼 y : κ → α, 𝔼 x : η → α, (𝓎             (fiber A (V x)) (1 : (κ → α) → ℝ) y : ℝ) := by
+        rw [𝓬                  (𝒜           : Finset (η → α)) (𝒜           : Finset (κ → α))]
       _ = 𝔼 y : κ → α, 𝔼 x : η → α,
-          (Set.indicator (suffixPullback V A y) (1 : (η → α) → ℝ) x : ℝ) := by
-        apply Finset.expect_congr rfl
+          (𝓎             (suffixPullback V A y) (1 : (η → α) → ℝ) x : ℝ) := by
+        apply 𝓁                   rfl
         intro y _
-        apply Finset.expect_congr rfl
+        apply 𝓁                   rfl
         intro x _
         by_cases h : Sum.elim (V x) y ∈ A <;> simp [fiber, suffixPullback, h]
       _ = 𝔼 y : κ → α, ((suffixPullback V A y).dens : ℝ) := by
         simp
   have h_r_le_expect : r ≤ 𝔼 x : η → α, ((fiber A (V x)).dens : ℝ) :=
-    Finset.le_expect (Finset.univ_nonempty (α := η → α)) fun x _ => hV x
+    𝓠                (𝒴                    (α := η → α)) fun x _ => hV x
   exact h_r_le_expect.trans h_expect_eq.le
 
 /-- If a function has average at least `δ - η²/2` but never reaches `δ + η²/2`, then it is at
@@ -3717,23 +3725,23 @@ lemma density_near_average {X : Type*} [Fintype X] [Nonempty X]
     (f : X → ℝ) (δ η : ℝ) (hη₀ : 0 < η)
     (havg : δ - η ^ 2 / 2 ≤ 𝔼 x : X, f x)
     (hupper : ∀ x, f x < δ + η ^ 2 / 2) :
-    1 - η ≤ ((Finset.univ.filter fun x ↦ δ - 2 * η ≤ f x).dens : ℝ) := by
-  set H := Finset.univ.filter fun x ↦ δ - 2 * η ≤ f x
+    1 - η ≤ ((𝒜.filter           fun x ↦ δ - 2 * η ≤ f x).dens : ℝ) := by
+  set H := 𝒜.filter           fun x ↦ δ - 2 * η ≤ f x
   by_cases hH : 1 - η ≤ (H.dens : ℝ)
   · exact hH
   · exfalso
     have hfg : ∀ x : X, f x ≤ (δ - 2 * η) + (η ^ 2 / 2 + 2 * η)
-        * (Set.indicator H (1 : X → ℝ) x : ℝ) := by
+        * (𝓎             H (1 : X → ℝ) x : ℝ) := by
       intro x
       by_cases hxH : x ∈ H
-      · rw [Set.indicator_of_mem (by simpa using hxH), Pi.one_apply, mul_one]
+      · rw [𝔑                    (by simpa using hxH), Pi.one_apply, mul_one]
         linarith [hupper x]
-      · rw [Set.indicator_of_notMem (by simpa using hxH), mul_zero, add_zero]
+      · rw [𝔄                       (by simpa using hxH), mul_zero, add_zero]
         have : ¬(δ - 2 * η ≤ f x) := by simpa [H] using hxH
         linarith
     have hexpect : 𝔼 x : X, f x ≤ (δ - 2 * η) + (η ^ 2 / 2 + 2 * η) * ((H.dens : ℝ)) := by
-      apply (Finset.expect_le_expect fun x _ ↦ hfg x).trans_eq
-      rw [Finset.expect_add_distrib, Finset.expect_const univ_nonempty, ← Finset.mul_expect]
+      apply (𝓢                       fun x _ ↦ hfg x).trans_eq
+      rw [𝓾                        , 𝕙                   univ_nonempty, ← 𝓮                ]
       simp
     linarith [havg, hexpect,
       mul_le_mul_of_nonneg_left (not_le.mp hH).le (by positivity : (0 : ℝ) ≤ η ^ 2 / 2 + 2 * η),
@@ -3749,48 +3757,48 @@ lemma average_suffixLines_lower {k m : ℕ} {ι κ : Type*}
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) ι)
     (A : Finset (ι ⊕ κ → Fin (k + 1))) (θ : ℝ)
     (hV : ∀ l : Combinatorics.Line (Fin k) (Fin m),
-      θ ≤ ((Finset.univ.filter fun y ↦
+      θ ≤ ((𝒜.filter           fun y ↦
         ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ)) :
     θ ≤ 𝔼 y : κ → Fin (k + 1), ((suffixLines V A y).dens : ℝ) := by
   have h_expect_eq : 𝔼 l : Combinatorics.Line (Fin k) (Fin m),
-      ((Finset.univ.filter fun y ↦
+      ((𝒜.filter           fun y ↦
         ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) =
       𝔼 y : κ → Fin (k + 1), ((suffixLines V A y).dens : ℝ) := by
     calc
       𝔼 l : Combinatorics.Line (Fin k) (Fin m),
-          ((Finset.univ.filter fun y ↦
+          ((𝒜.filter           fun y ↦
             ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ)
           = 𝔼 l : Combinatorics.Line (Fin k) (Fin m),
             𝔼 y : κ → Fin (k + 1),
-            (Set.indicator (Finset.univ.filter fun y ↦
+            (𝓎             (𝒜.filter           fun y ↦
               ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A)
               (1 : (κ → Fin (k + 1)) → ℝ) y : ℝ) := by
-        apply Finset.expect_congr rfl
+        apply 𝓁                   rfl
         intro l _
-        rw [← Finset.expect_indicator_one]
+        rw [← 𝓃                          ]
       _ = 𝔼 y : κ → Fin (k + 1),
           𝔼 l : Combinatorics.Line (Fin k) (Fin m),
-          (Set.indicator (Finset.univ.filter fun y ↦
+          (𝓎             (𝒜.filter           fun y ↦
             ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A)
             (1 : (κ → Fin (k + 1)) → ℝ) y : ℝ) := by
-        rw [Finset.expect_comm (Finset.univ : Finset (Combinatorics.Line (Fin k) (Fin m)))
-          (Finset.univ : Finset (κ → Fin (k + 1)))]
+        rw [𝓬                  (𝒜           : Finset (Combinatorics.Line (Fin k) (Fin m)))
+          (𝒜           : Finset (κ → Fin (k + 1)))]
       _ = 𝔼 y : κ → Fin (k + 1),
           𝔼 l : Combinatorics.Line (Fin k) (Fin m),
-          (Set.indicator (suffixLines V A y)
+          (𝓎             (suffixLines V A y)
             (1 : Combinatorics.Line (Fin k) (Fin m) → ℝ) l : ℝ) := by
-        apply Finset.expect_congr rfl
+        apply 𝓁                   rfl
         intro y _
-        apply Finset.expect_congr rfl
+        apply 𝓁                   rfl
         intro l _
         dsimp [suffixLines]
         by_cases h : ∀ a : Fin k, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A <;> simp [h]
       _ = 𝔼 y : κ → Fin (k + 1), ((suffixLines V A y).dens : ℝ) := by
         simp
   have h_θ_le_expect : θ ≤ 𝔼 l : Combinatorics.Line (Fin k) (Fin m),
-      ((Finset.univ.filter fun y ↦
+      ((𝒜.filter           fun y ↦
         ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ) :=
-    Finset.le_expect (Finset.univ_nonempty (α := Combinatorics.Line (Fin k) (Fin m)))
+    𝓠                (𝒴                    (α := Combinatorics.Line (Fin k) (Fin m)))
       fun l _ => hV l
   exact h_θ_le_expect.trans h_expect_eq.le
 
@@ -3799,7 +3807,7 @@ density at least `θ/2`. -/
 lemma density_half_threshold {X : Type*} [Fintype X] [Nonempty X]
     (f : X → ℝ) (θ : ℝ) (hθ₀ : 0 < θ) (hθ₁ : θ ≤ 1)
     (hf₁ : ∀ x, f x ≤ 1) (havg : θ ≤ 𝔼 x : X, f x) :
-    θ / 2 ≤ ((Finset.univ.filter fun x ↦ θ / 2 ≤ f x).dens : ℝ) := by
+    θ / 2 ≤ ((𝒜.filter           fun x ↦ θ / 2 ≤ f x).dens : ℝ) := by
   refine le_trans ?_
     (density_ge_threshold f θ (θ / 2) hf₁ (by linarith) havg)
   rw [le_div_iff₀ (by linarith : (0 : ℝ) < 1 - θ / 2)]
@@ -3813,10 +3821,10 @@ lemma exists_mem_inter_of_large_density {X : Type*} [Fintype X]
   classical
   by_contra h
   have hunion : ((S ∪ T).dens : ℝ) = (S.dens : ℝ) + (T.dens : ℝ) := by
-    exact_mod_cast Finset.dens_union_of_disjoint
-      (Finset.disjoint_left.mpr fun x hxS hxT ↦ h ⟨x, hxS, hxT⟩)
+    exact_mod_cast 𝕟                            
+      (𝒷.mpr                    fun x hxS hxT ↦ h ⟨x, hxS, hxT⟩)
   have hle : ((S ∪ T).dens : ℝ) ≤ 1 := by
-    exact_mod_cast Finset.dens_le_one (s := S ∪ T)
+    exact_mod_cast 𝒯                  (s := S ∪ T)
   linarith [hunion, hle]
 
 /-- Correlated fibers yield either a dense fixed suffix or a fixed suffix supporting many
@@ -3833,7 +3841,7 @@ lemma exists_suffix_many_lines {k m : ℕ} (hk : 2 ≤ k)
     (hfiber : ∀ x, δ - Parameters.η k δ ^ 2 / 2 ≤ ((fiber A (V x)).dens : ℝ))
     (hlines : ∀ l : Combinatorics.Line (Fin k) (Fin m),
       Parameters.θ k δ ≤
-        ((Finset.univ.filter fun y ↦
+        ((𝒜.filter           fun y ↦
           ∀ a, Sum.elim (V (Fin.castSucc ∘ l a)) y ∈ A).dens : ℝ)) :
     (∃ y, δ + Parameters.η k δ ^ 2 / 2 ≤
       ((suffixPullback V A y).dens : ℝ)) ∨
@@ -3854,25 +3862,25 @@ lemma exists_suffix_many_lines {k m : ℕ} (hk : 2 ≤ k)
     intro y
     exact lt_of_not_ge fun hy ↦ hinc ⟨y, hy⟩
   have hmostly : 1 - Parameters.η k δ ≤
-      ((Finset.univ.filter fun y ↦ δ - 2 * Parameters.η k δ ≤ f y).dens : ℝ) :=
+      ((𝒜.filter           fun y ↦ δ - 2 * Parameters.η k δ ≤ f y).dens : ℝ) :=
     density_near_average f δ (Parameters.η k δ) hη₀ havgf hupper
   have havgg : Parameters.θ k δ ≤ 𝔼 y, g y :=
     average_suffixLines_lower V A (Parameters.θ k δ) hlines
   have hmany : Parameters.θ k δ / 2 ≤
-      ((Finset.univ.filter fun y ↦ Parameters.θ k δ / 2 ≤ g y).dens : ℝ) := by
+      ((𝒜.filter           fun y ↦ Parameters.θ k δ / 2 ≤ g y).dens : ℝ) := by
     refine density_half_threshold g (Parameters.θ k δ) (Parameters.θ_pos hk hδ₀)
       (Parameters.θ_le_one hk hδ₁) ?_ havgg
     intro y
     dsimp only [g]
-    exact_mod_cast Finset.dens_le_one (s := suffixLines V A y)
+    exact_mod_cast 𝒯                  (s := suffixLines V A y)
   obtain ⟨y, hy₁, hy₂⟩ := exists_mem_inter_of_large_density
-    (Finset.univ.filter fun y ↦ δ - 2 * Parameters.η k δ ≤ f y)
-    (Finset.univ.filter fun y ↦ Parameters.θ k δ / 2 ≤ g y)
+    (𝒜.filter           fun y ↦ δ - 2 * Parameters.η k δ ≤ f y)
+    (𝒜.filter           fun y ↦ Parameters.θ k δ / 2 ≤ g y)
     (Parameters.η k δ) (Parameters.θ k δ) hmostly hmany
     (Parameters.η_lt_θ_div_two hk hδ₀)
   refine ⟨y, ?_, ?_⟩
-  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, f] using hy₁
-  · simpa only [Finset.mem_filter, Finset.mem_univ, true_and, g] using hy₂
+  · simpa only [𝒞                , 𝒢              , true_and, f] using hy₁
+  · simpa only [𝒞                , 𝒢              , true_and, g] using hy₂
 
 /-- Fixing a suffix and reindexing preserves the relative-density and complete-line statistics.
 The proof is coordinate bookkeeping using `Subspace.reindex_apply` and `Finset.mem_map_equiv`. -/
@@ -3887,7 +3895,7 @@ lemma Subspace.fixSuffixReindex_statistics {k m : ℕ} {ι κ ζ : Type*}
     let A' := A.map ((e.arrowCongr (Equiv.refl _)).symm.toEmbedding)
     (Subspace.relativeDensity (Subspace.fixSuffixReindex e V y) A : ℝ) =
         ((suffixPullback V A' y).dens : ℝ) ∧
-      ((Finset.univ.filter fun l : Combinatorics.Line (Fin k) (Fin m) ↦
+      ((𝒜.filter           fun l : Combinatorics.Line (Fin k) (Fin m) ↦
         ∀ a, Subspace.fixSuffixReindex e V y (Fin.castSucc ∘ l a) ∈ A).dens : ℝ) =
         ((suffixLines V A' y).dens : ℝ) := by
   intro A'
@@ -3908,7 +3916,7 @@ lemma Subspace.fixSuffixReindex_statistics {k m : ℕ} {ι κ ζ : Type*}
       Subspace.fixSuffixReindex e V y x ∈ A ↔ Sum.elim (V x) y ∈ A' := by
     rw [h_eval x]
     dsimp [A']
-    simp [Finset.mem_map_equiv, Equiv.arrowCongr]
+    simp [𝒬                   , Equiv.arrowCongr]
   constructor
   · dsimp [Subspace.relativeDensity, suffixPullback]
     congr
@@ -3936,7 +3944,7 @@ lemma exists_subspace_many_lines {k : ℕ} (hk : 2 ≤ k) (hDHJ : HasDensityHJ k
     ∃ V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n),
       δ - 2 * Parameters.η k δ ≤ (Subspace.relativeDensity V A : ℝ) ∧
       Parameters.θ k δ / 2 ≤
-        ((Finset.univ.filter fun l : Combinatorics.Line (Fin k) (Fin m) ↦
+        ((𝒜.filter           fun l : Combinatorics.Line (Fin k) (Fin m) ↦
           ∀ a, V (Fin.castSucc ∘ l a) ∈ A).dens : ℝ) := by
   classical
   have hε₀ : 0 < Parameters.η k δ ^ 2 / 2 := by
@@ -3992,7 +4000,7 @@ lemma exists_restrictedParameterWords_decay {k : ℕ} (hk : 2 ≤ k)
 noncomputable def insensitiveIntersectionDimension (k : ℕ) (δ : ℝ) : ℕ := by
   classical
   exact if h : 2 ≤ k ∧ 0 < δ then
-    Nat.find (exists_restrictedParameterWords_decay h.1 h.2)
+    𝓘        (exists_restrictedParameterWords_decay h.1 h.2)
   else 0
 
 /-- Above the selected dimension, the restricted-alphabet proportion is at most the error
@@ -4004,7 +4012,7 @@ lemma insensitiveIntersectionDimension_spec {k m : ℕ} (hk : 2 ≤ k)
   rw [insensitiveIntersectionDimension, dif_pos ⟨hk, hδ₀⟩] at hm
   refine (pow_le_pow_of_le_one (by positivity) ?_ hm).trans ?_
   · exact (div_le_one (by positivity : 0 < (k + 1 : ℝ))).mpr (by norm_num)
-  · exact (Nat.find_spec (exists_restrictedParameterWords_decay hk hδ₀)).le
+  · exact (𝓋             (exists_restrictedParameterWords_decay hk hδ₀)).le
 
 /-- Replace every occurrence of the final alphabet letter by a fixed restricted-alphabet
 letter. -/
@@ -4017,21 +4025,21 @@ def endpointFamily {k m n : ℕ}
     (A : Finset (Fin n → Fin (k + 1)))
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n))
     (i : Fin k) : Finset (Fin m → Fin (k + 1)) :=
-  Finset.univ.filter fun x ↦ V (replaceLastLetter i x) ∈ A
+  𝒜.filter           fun x ↦ V (replaceLastLetter i x) ∈ A
 
 /-- Parameter words which avoid the final alphabet letter. -/
 def restrictedParameterWords (k m : ℕ) : Finset (Fin m → Fin (k + 1)) :=
-  Finset.univ.filter fun x ↦ ∀ c, x c ≠ Fin.last k
+  𝒜.filter           fun x ↦ ∀ c, x c ≠ Fin.last k
 
 /-- The restricted parameter words are exactly the pointwise images of `Fin k`-valued words. -/
 lemma restrictedParameterWords_eq_map (k m : ℕ) :
     restrictedParameterWords k m =
-      Finset.univ.map (Function.Embedding.piCongrRight fun _ : Fin m ↦
+      𝒜.map           (Function.Embedding.piCongrRight fun _ : Fin m ↦
         (Fin.castSuccEmb : Fin k ↪ Fin (k + 1))) := by
   classical
   ext x
-  simp only [restrictedParameterWords, Finset.mem_filter, Finset.mem_univ, true_and,
-    Finset.mem_map]
+  simp only [restrictedParameterWords, 𝒞                , 𝒢              , true_and,
+    𝓑             ]
   constructor
   · intro hx
     let y : Fin m → Fin k := fun c ↦ (x c).castPred (hx c)
@@ -4044,11 +4052,11 @@ lemma restrictedParameterWords_eq_map (k m : ℕ) :
 /-- The density of restricted parameter words is the expected power of the alphabet ratio. -/
 lemma restrictedParameterWords_density (k m : ℕ) :
     ((restrictedParameterWords k m).dens : ℝ) = ((k : ℝ) / (k + 1)) ^ m := by
-  rw [restrictedParameterWords_eq_map, Finset.nnratCast_dens, Finset.card_map,
-    Finset.card_univ, Fintype.card_pi_const, Fintype.card_fin,
-    Fintype.card_pi_const, Fintype.card_fin]
+  rw [restrictedParameterWords_eq_map, 𝒳                    , 𝓖              ,
+    𝒿               , 𝒪                    , 𝒦               ,
+    𝒪                    , 𝒦               ]
   rw [div_pow]
-  simp only [Nat.cast_pow, Nat.cast_add, Nat.cast_one]
+  simp only [𝓊           , 𝓀           , 𝓇           ]
 
 /-- Each endpoint family is insensitive to interchanging its selected letter with the final
 letter. -/
@@ -4061,7 +4069,7 @@ lemma endpointFamily_isInsensitive {k m n : ℕ}
     funext c
     by_cases hxi : x c = i.castSucc <;> by_cases hyi : y c = i.castSucc <;>
       grind [replaceLastLetter, hxy (x c), hxy (y c)]
-  simp only [endpointFamily, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [endpointFamily, 𝒞                , 𝒢              , true_and]
   rw [hreplace]
 
 /-- Encode a restricted-alphabet line by the word using the final letter on its wildcard
@@ -4075,7 +4083,7 @@ private def lineEndpoint {k m : ℕ} (l : Combinatorics.Line (Fin k) (Fin m)) :
 
 /-- The endpoint word remembers every fixed letter and every wildcard coordinate of a line. -/
 private lemma lineEndpoint_injective {k m : ℕ} :
-    Function.Injective (lineEndpoint : Combinatorics.Line (Fin k) (Fin m) →
+    𝓩                  (lineEndpoint : Combinatorics.Line (Fin k) (Fin m) →
       (Fin m → Fin (k + 1))) := by
   rintro ⟨f, hf⟩ ⟨g, hg⟩ hll
   congr
@@ -4093,12 +4101,12 @@ lemma endpointFamily_intersection_dense {k m n : ℕ} (hk : 2 ≤ k)
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n))
     (hrestricted : ((restrictedParameterWords k m).dens : ℝ) ≤ 1 / 2)
     (hlines : Parameters.θ k δ / 2 ≤
-      ((Finset.univ.filter fun l : Combinatorics.Line (Fin k) (Fin m) ↦
+      ((𝒜.filter           fun l : Combinatorics.Line (Fin k) (Fin m) ↦
         ∀ a, V (Fin.castSucc ∘ l a) ∈ A).dens : ℝ)) :
     Parameters.θ k δ / 4 ≤
       ((IsInsensitive.intersection (endpointFamily A V)).dens : ℝ) := by
   classical
-  let good := Finset.univ.filter fun l : Combinatorics.Line (Fin k) (Fin m) ↦
+  let good := 𝒜.filter           fun l : Combinatorics.Line (Fin k) (Fin m) ↦
     ∀ a, V (Fin.castSucc ∘ l a) ∈ A
   let endpointEmbedding :
       Combinatorics.Line (Fin k) (Fin m) ↪ (Fin m → Fin (k + 1)) :=
@@ -4106,13 +4114,13 @@ lemma endpointFamily_intersection_dense {k m n : ℕ} (hk : 2 ≤ k)
   have hsubset :
       good.map endpointEmbedding ⊆ IsInsensitive.intersection (endpointFamily A V) := by
     intro x hx
-    obtain ⟨l, hl, rfl⟩ := Finset.mem_map.mp hx
+    obtain ⟨l, hl, rfl⟩ := 𝓑.mp              hx
     apply IsInsensitive.mem_intersection.mpr
     intro i
-    simp only [endpointFamily, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [endpointFamily, 𝒞                , 𝒢              , true_and]
     have hgood :
         ∀ a, V (Fin.castSucc ∘ l a) ∈ A := by
-      simpa only [good, Finset.mem_filter, Finset.mem_univ, true_and] using hl
+      simpa only [good, 𝒞                , 𝒢              , true_and] using hl
     have heval :
         replaceLastLetter i (lineEndpoint l) = Fin.castSucc ∘ l i := by
       funext c
@@ -4128,37 +4136,37 @@ lemma endpointFamily_intersection_dense {k m n : ℕ} (hk : 2 ≤ k)
   have hmono :
       ((good.map endpointEmbedding).dens : ℝ) ≤
         ((IsInsensitive.intersection (endpointFamily A V)).dens : ℝ) := by
-    exact_mod_cast Finset.dens_le_dens hsubset
+    exact_mod_cast 𝓂                   hsubset
   refine (le_trans ?_ hmono)
   have hgood :
       Parameters.θ k δ / 2 ≤ (good.dens : ℝ) := by
     simpa only [good] using hlines
   have hlinepos :
-      0 < (Fintype.card (Combinatorics.Line (Fin k) (Fin m)) : ℝ) := by
+      0 < (𝒥            (Combinatorics.Line (Fin k) (Fin m)) : ℝ) := by
     have hgoodpos : 0 < (good.dens : ℝ) :=
       (div_pos (Parameters.θ_pos hk hδ₀) (by norm_num)).trans_le hgood
-    have hgne : good.Nonempty := Finset.dens_pos.mp (by exact_mod_cast hgoodpos)
+    have hgne : good.Nonempty := 𝓸.mp               (by exact_mod_cast hgoodpos)
     let : Nonempty (Combinatorics.Line (Fin k) (Fin m)) := ⟨hgne.choose⟩
-    exact_mod_cast Fintype.card_pos
-  rw [Finset.nnratCast_dens, Finset.card_map]
-  rw [Finset.nnratCast_dens] at hgood hrestricted
+    exact_mod_cast 𝓱               
+  rw [𝒳                    , 𝓖              ]
+  rw [𝒳                    ] at hgood hrestricted
   have hlinecard :
-      (Fintype.card (Combinatorics.Line (Fin k) (Fin m)) : ℝ) =
+      (𝒥            (Combinatorics.Line (Fin k) (Fin m)) : ℝ) =
         ((k + 1 : ℕ) : ℝ) ^ m - (k : ℝ) ^ m := by
-    rw [Subspace.card_line k m (by omega), Nat.cast_sub]
-    · simp only [Nat.cast_pow, Nat.cast_add, Nat.cast_one]
-    · exact Nat.pow_le_pow_left (Nat.le_succ k) m
+    rw [Subspace.card_line k m (by omega), 𝔩           ]
+    · simp only [𝓊           , 𝓀           , 𝓇           ]
+    · exact 𝔗                   (𝔐           k) m
   have hwordcard :
-      (Fintype.card (Fin m → Fin (k + 1)) : ℝ) =
+      (𝒥            (Fin m → Fin (k + 1)) : ℝ) =
         ((k + 1 : ℕ) : ℝ) ^ m := by
-    simp only [Fintype.card_pi_const, Fintype.card_fin, Nat.cast_pow]
+    simp only [𝒪                    , 𝒦               , 𝓊           ]
   have hrestrictedcard :
       (restrictedParameterWords k m).card = k ^ m := by
-    rw [restrictedParameterWords_eq_map, Finset.card_map, Finset.card_univ,
-      Fintype.card_pi_const, Fintype.card_fin]
+    rw [restrictedParameterWords_eq_map, 𝓖              , 𝒿               ,
+      𝒪                    , 𝒦               ]
   rw [hlinecard] at hgood hlinepos
   rw [hwordcard] at ⊢
-  rw [hrestrictedcard, Nat.cast_pow, hwordcard] at hrestricted
+  rw [hrestrictedcard, 𝓊           , hwordcard] at hrestricted
   have hwordpos : 0 < ((k + 1 : ℕ) : ℝ) ^ m := by positivity
   have hhalf :
       ((k + 1 : ℕ) : ℝ) ^ m / 2 ≤
@@ -4178,8 +4186,8 @@ lemma pullback_inter_endpointFamily_subset_restricted {k m n : ℕ}
     pullback V A ∩ IsInsensitive.intersection (endpointFamily A V) ⊆
       restrictedParameterWords k m := by
   intro x hx
-  obtain ⟨hxpull, hxinter⟩ := Finset.mem_inter.mp hx
-  simp only [restrictedParameterWords, Finset.mem_filter, Finset.mem_univ, true_and]
+  obtain ⟨hxpull, hxinter⟩ := 𝒽.mp                hx
+  simp only [restrictedParameterWords, 𝒞                , 𝒢              , true_and]
   intro c hc
   let p : Combinatorics.Line (Fin (k + 1)) (Fin m) := {
     idxFun := fun i ↦ if x i = Fin.last k then none else some (x i)
@@ -4188,22 +4196,22 @@ lemma pullback_inter_endpointFamily_subset_restricted {k m n : ℕ}
   have hp_last : p (Fin.last k) = x := by
     funext i
     by_cases hi : x i = Fin.last k <;>
-      simp only [p, Combinatorics.Line.coe_apply, hi, ↓reduceIte, Option.getD_none,
-        Option.getD_some]
+      simp only [p, Combinatorics.Line.coe_apply, hi, ↓reduceIte, 𝔖               ,
+        𝔔               ]
   have hp_cast (i : Fin k) : p i.castSucc = replaceLastLetter i x := by
     funext j
     by_cases hj : x j = Fin.last k <;>
       simp only [p, replaceLastLetter, Combinatorics.Line.coe_apply, hj, ↓reduceIte,
-        Option.getD_none, Option.getD_some]
+        𝔖               , 𝔔               ]
   obtain ⟨a, ha⟩ := hfree (Subspace.composeLine V p)
   apply ha
   rw [Subspace.composeLine_apply]
   obtain ⟨i, rfl⟩ | rfl := Fin.eq_castSucc_or_eq_last a
   · rw [hp_cast]
     have hi := IsInsensitive.mem_intersection.mp hxinter i
-    simpa only [endpointFamily, Finset.mem_filter, Finset.mem_univ, true_and] using hi
+    simpa only [endpointFamily, 𝒞                , 𝒢              , true_and] using hi
   · rw [hp_last]
-    simpa only [pullback, Finset.mem_filter, Finset.mem_univ, true_and] using hxpull
+    simpa only [pullback, 𝒞                , 𝒢              , true_and] using hxpull
 
 /-- In a sufficiently large parameter cube, words avoiding the final letter have density at most
 `η`. -/
@@ -4225,7 +4233,7 @@ lemma exists_endpoint_insensitive_intersection {k m n : ℕ} (hk : 2 ≤ k)
     (V : Combinatorics.Subspace (Fin m) (Fin (k + 1)) (Fin n))
     (hfree : IsLineFree A)
     (hlines : Parameters.θ k δ / 2 ≤
-      ((Finset.univ.filter fun l : Combinatorics.Line (Fin k) (Fin m) ↦
+      ((𝒜.filter           fun l : Combinatorics.Line (Fin k) (Fin m) ↦
         ∀ a, V (Fin.castSucc ∘ l a) ∈ A).dens : ℝ)) :
     ∃ C : Fin k → Finset (Fin m → Fin (k + 1)),
       (∀ i, IsInsensitive i.castSucc (Fin.last k) (C i)) ∧
@@ -4238,7 +4246,7 @@ lemma exists_endpoint_insensitive_intersection {k m n : ℕ} (hk : 2 ≤ k)
     exact (Parameters.η_le_δ_div_six k δ).trans (by linarith)
   · refine le_trans ?_ <|
       restrictedParameterWords_density_le_eta hk hδ₀ hm_large
-    exact_mod_cast Finset.dens_mono <|
+    exact_mod_cast 𝓴                <|
       pullback_inter_endpointFamily_subset_restricted A V hfree
 
 /-- Removing an intersection of density at least `θ / 4`, while losing at most `η` of a family
@@ -4253,11 +4261,11 @@ lemma density_complement_bounds {X : Type*} [Fintype X] [Nonempty X]
       δ - 3 * η ≤ ((A ∩ Cᶜ).dens : ℝ) := by
   have hsplitA : ((A ∩ C).dens : ℝ) + ((A ∩ Cᶜ).dens : ℝ) = (A.dens : ℝ) := by
     norm_cast
-    simpa only [sdiff_eq_inter_compl] using Finset.dens_inter_add_dens_sdiff A C
+    simpa only [sdiff_eq_inter_compl] using 𝓯                                A C
   have hsplitC : ((Cᶜ).dens : ℝ) + (C.dens : ℝ) = 1 := by
     norm_cast
-    simpa only [← compl_eq_univ_sdiff, Finset.dens_univ] using
-      Finset.dens_sdiff_add_dens_eq_dens C.subset_univ
+    simpa only [← compl_eq_univ_sdiff, 𝕞               ] using
+      𝓭                                  C.subset_univ
   have houtside : δ - 3 * η ≤ ((A ∩ Cᶜ).dens : ℝ) := by
     linarith [hsplitA, hA, hAC]
   constructor
@@ -4287,7 +4295,7 @@ lemma exists_large_insensitive_intersection {k : ℕ} (hk : 2 ≤ k)
           ((pullback V A ∩ (IsInsensitive.intersection C)ᶜ).dens : ℝ) := by
   classical
   let : Fintype (Combinatorics.Line (Fin k) (Fin m)) :=
-    Fintype.ofInjective (fun l ↦ l.idxFun) fun _ _ h ↦ Combinatorics.Line.ext h
+    𝔇                   (fun l ↦ l.idxFun) fun _ _ h ↦ Combinatorics.Line.ext h
   obtain ⟨V, hV⟩ | ⟨V, hV, hlines⟩ :=
     exists_subspace_many_lines hk hDHJ m hm δ hδ₀ hδ₁ n hn A hA
   · exact ((not_lt_of_ge hV) (hsmall V)).elim
@@ -4305,13 +4313,13 @@ lemma exists_large_insensitive_intersection {k : ℕ} (hk : 2 ≤ k)
 /-- The part of the complement of an indexed intersection at which membership first fails. -/
 def firstFailurePiece {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) (i : Fin k) : Finset X :=
-  (C i)ᶜ ∩ Finset.univ.filter fun x ↦ ∀ j, j < i → x ∈ C j
+  (C i)ᶜ ∩ 𝒜.filter           fun x ↦ ∀ j, j < i → x ∈ C j
 
 /-- Replace the first failed set by its complement, retain the preceding sets, and make all
 subsequent constraints vacuous. -/
 def firstFailureFamily {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) (i : Fin k) : Fin k → Finset X :=
-  fun j ↦ if j < i then C j else if j = i then (C j)ᶜ else Finset.univ
+  fun j ↦ if j < i then C j else if j = i then (C j)ᶜ else 𝒜          
 
 /-- Every member of the first-failure family has the required sensitivity pair. -/
 lemma firstFailureFamily_isInsensitive {k : ℕ} {ι : Type*}
@@ -4334,12 +4342,12 @@ lemma firstFailureFamily_intersection {k : ℕ} {X : Type*} [Fintype X] [Decidab
     IsInsensitive.intersection (firstFailureFamily C i) = firstFailurePiece C i := by
   ext x
   simp only [IsInsensitive.mem_intersection, firstFailureFamily, firstFailurePiece,
-    Finset.mem_inter, Finset.mem_compl, Finset.mem_filter, Finset.mem_univ, true_and]
+    𝒽               , 𝓍               , 𝒞                , 𝒢              , true_and]
   constructor
   · intro hx
     constructor
     · have hxi := hx i
-      simp only [lt_self_iff_false, ↓reduceIte, Finset.mem_compl] at hxi
+      simp only [lt_self_iff_false, ↓reduceIte, 𝓍               ] at hxi
       exact hxi
     · intro j hij
       simpa only [if_pos hij] using hx j
@@ -4348,42 +4356,42 @@ lemma firstFailureFamily_intersection {k : ℕ} {X : Type*} [Fintype X] [Decidab
     · simpa only [if_pos hij] using hbefore j hij
     · by_cases hji : j = i
       · subst j
-        simpa only [lt_self_iff_false, ↓reduceIte, Finset.mem_compl] using hnot
-      · simp only [if_neg hij, if_neg hji, Finset.mem_univ]
+        simpa only [lt_self_iff_false, ↓reduceIte, 𝓍               ] using hnot
+      · simp only [if_neg hij, if_neg hji, 𝒢              ]
 
 /-- The first-failure pieces cover the complement of the original intersection. -/
 lemma firstFailurePiece_biUnion {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) :
-    Finset.univ.biUnion (firstFailurePiece C) = (IsInsensitive.intersection C)ᶜ := by
+    𝒜.biUnion           (firstFailurePiece C) = (IsInsensitive.intersection C)ᶜ := by
   classical
   ext x
   constructor
   · intro hx
-    rw [Finset.mem_biUnion] at hx
+    rw [𝒻                 ] at hx
     obtain ⟨i, _, hi⟩ := hx
-    rw [firstFailurePiece, Finset.mem_inter, Finset.mem_compl] at hi
-    rw [Finset.mem_compl]
+    rw [firstFailurePiece, 𝒽               , 𝓍               ] at hi
+    rw [𝓍               ]
     intro hinter
     exact hi.1 (IsInsensitive.mem_intersection.mp hinter i)
-  · rw [Finset.mem_compl]
+  · rw [𝓍               ]
     intro hx
     have hfailed : ∃ i, x ∉ C i := by
       by_contra! h
       exact hx <| IsInsensitive.mem_intersection.mpr h
-    let I := Finset.univ.filter fun i : Fin k ↦ x ∉ C i
+    let I := 𝒜.filter           fun i : Fin k ↦ x ∉ C i
     have hI : I.Nonempty := by
       obtain ⟨i, hi⟩ := hfailed
-      exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
+      exact ⟨i, 𝒞.mpr                 ⟨𝒢               _, hi⟩⟩
     let i := I.min' hI
-    rw [Finset.mem_biUnion]
-    refine ⟨i, Finset.mem_univ _, ?_⟩
-    rw [firstFailurePiece, Finset.mem_inter, Finset.mem_compl]
+    rw [𝒻                 ]
+    refine ⟨i, 𝒢               _, ?_⟩
+    rw [firstFailurePiece, 𝒽               , 𝓍               ]
     constructor
-    · exact (Finset.mem_filter.mp (I.min'_mem hI)).2
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    · exact (𝒞.mp                 (I.min'_mem hI)).2
+    · simp only [𝒞                , 𝒢              , true_and]
       intro j hij
       by_contra hj
-      have hjI : j ∈ I := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hj⟩
+      have hjI : j ∈ I := 𝒞.mpr                 ⟨𝒢               _, hj⟩
       exact (not_lt_of_ge (I.min'_le j hjI)) hij
 
 /-- A first-failure piece is disjoint from every piece at a later index. -/
@@ -4402,7 +4410,7 @@ lemma firstFailurePiece_disjoint_of_lt {k : ℕ} {X : Type*} [Fintype X] [Decida
 /-- Distinct first-failure pieces are pairwise disjoint. -/
 lemma firstFailurePiece_pairwiseDisjoint {k : ℕ} {X : Type*} [Fintype X] [DecidableEq X]
     (C : Fin k → Finset X) :
-    (Set.univ : Set (Fin k)).PairwiseDisjoint fun i ↦ (firstFailurePiece C i : Set X) := by
+    (𝔦        : Set (Fin k)).PairwiseDisjoint fun i ↦ (firstFailurePiece C i : Set X) := by
   intro i _ j _ hij
   obtain hij | hji := lt_or_gt_of_ne hij
   · exact firstFailurePiece_disjoint_of_lt C hij
@@ -4418,22 +4426,22 @@ lemma firstFailurePiece_density_sums {k : ℕ}
       (∑ i, ((A ∩ firstFailurePiece C i).dens : ℝ)) =
         ((A ∩ (IsInsensitive.intersection C)ᶜ).dens : ℝ) := by
   constructor
-  · have h := Finset.dens_biUnion (s := Finset.univ) (t := firstFailurePiece C) <|
-      Finset.pairwiseDisjoint_coe.mp <| by
-        simpa only [Finset.coe_univ] using firstFailurePiece_pairwiseDisjoint C
+  · have h := 𝓌                   (s := 𝒜          ) (t := firstFailurePiece C) <|
+      𝓻.mp                           <| by
+        simpa only [𝔚              ] using firstFailurePiece_pairwiseDisjoint C
     rw [firstFailurePiece_biUnion] at h
     rw [← NNRat.cast_sum]
     exact congrArg (fun q : ℚ≥0 ↦ (q : ℝ)) h.symm
   · have hpairwise :
-        (Set.univ : Set (Fin k)).PairwiseDisjoint fun i ↦
+        (𝔦        : Set (Fin k)).PairwiseDisjoint fun i ↦
           (A ∩ firstFailurePiece C i : Set X) :=
       (firstFailurePiece_pairwiseDisjoint C).mono_on fun _ _ ↦
         Set.inter_subset_right
-    have h := Finset.dens_biUnion (s := Finset.univ)
+    have h := 𝓌                   (s := 𝒜          )
       (t := fun i ↦ A ∩ firstFailurePiece C i) <|
-        Finset.pairwiseDisjoint_coe.mp <| by
-          simpa only [Finset.coe_univ, Finset.coe_inter] using hpairwise
-    rw [← Finset.inter_biUnion, firstFailurePiece_biUnion] at h
+        𝓻.mp                           <| by
+          simpa only [𝔚              , 𝕢               ] using hpairwise
+    rw [← 𝕎                   , firstFailurePiece_biUnion] at h
     rw [← NNRat.cast_sum]
     exact congrArg (fun q : ℚ≥0 ↦ (q : ℝ)) h.symm
 
@@ -4461,30 +4469,30 @@ lemma exists_dense_firstFailurePiece_of_density_sums {k : ℕ} (hk : 2 ≤ k)
   let e := Parameters.η k δ
   let c := (((IsInsensitive.intersection C)ᶜ).dens : ℝ)
   let a := ((A ∩ (IsInsensitive.intersection C)ᶜ).dens : ℝ)
-  let : Nonempty (Fin k) := ⟨⟨0, lt_of_lt_of_le Nat.zero_lt_two hk⟩⟩
+  let : Nonempty (Fin k) := ⟨⟨0, lt_of_lt_of_le 𝔣               hk⟩⟩
   have hg₀ : 0 < g := Parameters.γ_pos hk hδ₀
   have he₀ : 0 < e := Parameters.η_pos hk hδ₀
   have hsum_lt :
       ∑ i, ((A ∩ firstFailurePiece C i).dens : ℝ) <
         ∑ i, ((δ + g) * ((firstFailurePiece C i).dens : ℝ) + g) := by
-    apply Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty
+    apply 𝓵                             𝒴                   
     intro i _
     by_cases hi : g ≤ ((firstFailurePiece C i).dens : ℝ)
     · linarith [h i (by simpa only [g] using hi)]
     · have hinter :
           ((A ∩ firstFailurePiece C i).dens : ℝ) ≤ ((firstFailurePiece C i).dens : ℝ) := by
-        exact_mod_cast Finset.dens_le_dens Finset.inter_subset_right
+        exact_mod_cast 𝓂                   𝓉                        
       have hcoefficient : 0 ≤ δ + g := by linarith
       nlinarith [mul_nonneg hcoefficient
         (by positivity : 0 ≤ ((firstFailurePiece C i).dens : ℝ))]
   have hupper : a < (δ + g) * c + (k : ℝ) * g := by
-    rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum_lt
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    rw [𝓣                     , ← 𝓦             ] at hsum_lt
+    simp only [𝓐               , 𝒿               , 𝒦               ,
       nsmul_eq_mul] at hsum_lt
     rwa [hsumPieces, hsumIntersections] at hsum_lt
   have hac : a ≤ c := by
     dsimp only [a, c]
-    exact_mod_cast Finset.dens_le_dens Finset.inter_subset_right
+    exact_mod_cast 𝓂                   𝓉                        
   have hc : δ / 2 ≤ c := by
     dsimp only [a, c] at hlarge hac
     linarith [Parameters.η_le_δ_div_six k δ]
@@ -4494,7 +4502,7 @@ lemma exists_dense_firstFailurePiece_of_density_sums {k : ℕ} (hk : 2 ≤ k)
   have hleft :
       3 * e * (δ / 2) ≤ (6 * e - g) * c :=
     mul_le_mul hcoef hc (by positivity) (by linarith)
-  have hk_real : 0 < (k : ℝ) := by exact_mod_cast lt_of_lt_of_le Nat.zero_lt_two hk
+  have hk_real : 0 < (k : ℝ) := by exact_mod_cast lt_of_lt_of_le 𝔣               hk
   have hright : (k : ℝ) * g ≤ δ * e ^ 2 := by
     have hdiv : g ≤ δ * e ^ 2 / (k : ℝ) := by
       dsimp only [g, e]
@@ -4542,8 +4550,8 @@ lemma firstFailureFamily_facts {k : ℕ} {ι : Type*}
     (hC : ∀ i, IsInsensitive i.castSucc (Fin.last k) (C i)) (i : Fin k) :
     (∀ j, IsInsensitive j.castSucc (Fin.last k) (firstFailureFamily C i j)) ∧
       IsInsensitive.intersection (firstFailureFamily C i) = firstFailurePiece C i ∧
-      Finset.univ.biUnion (firstFailurePiece C) = (IsInsensitive.intersection C)ᶜ ∧
-      (Set.univ : Set (Fin k)).PairwiseDisjoint fun j ↦
+      𝒜.biUnion           (firstFailurePiece C) = (IsInsensitive.intersection C)ᶜ ∧
+      (𝔦        : Set (Fin k)).PairwiseDisjoint fun j ↦
         (firstFailurePiece C j : Set (ι → Fin (k + 1))) :=
   ⟨firstFailureFamily_isInsensitive C hC i,
     firstFailureFamily_intersection C i, firstFailurePiece_biUnion C,
@@ -4570,14 +4578,14 @@ lemma exists_structured_correlation {k : ℕ} (hk : 2 ≤ k)
   · obtain ⟨V, hV⟩ := hlarge
     let : Nonempty (Fin k) := ⟨⟨0, by omega⟩⟩
     let : DecidableEq (Fin m → Fin (k + 1)) := Classical.decEq _
-    let D := fun _ : Fin k ↦ (Finset.univ : Finset (Fin m → Fin (k + 1)))
-    have hD : IsInsensitive.intersection D = Finset.univ := by
+    let D := fun _ : Fin k ↦ (𝒜           : Finset (Fin m → Fin (k + 1)))
+    have hD : IsInsensitive.intersection D = 𝒜           := by
       simpa only [IsInsensitive.intersection, D] using
-        (Finset.inf_const (s := (Finset.univ : Finset (Fin k))) Finset.univ_nonempty
-          (Finset.univ : Finset (Fin m → Fin (k + 1))))
+        (𝕒                (s := (𝒜           : Finset (Fin k))) 𝒴                   
+          (𝒜           : Finset (Fin m → Fin (k + 1))))
     refine ⟨V, D, ?_, ?_, ?_⟩
     · intro i x y _
-      simp only [D, Finset.mem_univ]
+      simp only [D, 𝒢              ]
     · rw [hD]
       norm_num
       nlinarith [Parameters.η_le_δ_div_six k δ,
@@ -4642,7 +4650,7 @@ lemma exists_eventually_incrementBoundSufficient (k d : ℕ) (δ : ℝ) :
 /-- A sufficient ambient dimension for the density-increment dichotomy. -/
 noncomputable def incrementBound (k d : ℕ) (δ : ℝ) : ℕ := by
   classical
-  exact Nat.find (exists_eventually_incrementBoundSufficient k d δ)
+  exact 𝓘        (exists_eventually_incrementBoundSufficient k d δ)
 
 /-- Select one working dimension supporting both structured correlation and the final tiling
 argument.
@@ -4660,7 +4668,7 @@ lemma incrementBound_spec {k d : ℕ} (hk : 2 ≤ k) (hDHJ : HasDensityHJ k) (hd
         (Parameters.γ k δ ^ 2 / (4 * (k : ℝ))) ≤ m := by
   classical
   unfold incrementBound at hn
-  exact Nat.find_spec (exists_eventually_incrementBoundSufficient k d δ) n hn
+  exact 𝓋             (exists_eventually_incrementBoundSufficient k d δ) n hn
     hk hDHJ hd hδ₀ hδ₁
 
 /-- The insensitive-intersection tiling theorem supplies a nonempty finite family of disjoint
@@ -4745,7 +4753,7 @@ lemma structured_tiling_density_sum {k d m n : ℕ}
   let T := 𝒱.biUnion Subspace.range
   have hTsub : T ⊆ C := by
     intro x hx
-    simp only [T, Finset.mem_biUnion] at hx
+    simp only [T, 𝒻                 ] at hx
     obtain ⟨W, hW, hxW⟩ := hx
     obtain ⟨z, rfl⟩ := Subspace.mem_range.mp hxW
     exact hcontained W hW z
@@ -4754,43 +4762,43 @@ lemma structured_tiling_density_sum {k d m n : ℕ}
         (𝒱 : Set (Combinatorics.Subspace (Fin d) (Fin (k + 1)) (Fin m)))
         Subspace.range := by
     intro W hW W' hW' hne
-    apply Finset.disjoint_left.mpr
+    apply 𝒷.mpr                   
     intro x hxW hxW'
-    exact Set.disjoint_left.mp (hpairwise hW hW' hne) hxW hxW'
+    exact 𝓜.mp                 (hpairwise hW hW' hne) hxW hxW'
   have hsumT :
       ∑ W ∈ 𝒱, ((Subspace.range W).dens : ℝ) = (T.dens : ℝ) := by
-    exact_mod_cast (Finset.dens_biUnion hpairwise_fin).symm
+    exact_mod_cast (𝓌                   hpairwise_fin).symm
   have hpairwise_inter :
       Set.PairwiseDisjoint
         (𝒱 : Set (Combinatorics.Subspace (Fin d) (Fin (k + 1)) (Fin m)))
         (fun W ↦ P ∩ Subspace.range W) := by
     intro W hW W' hW' hne
     exact (hpairwise_fin hW hW' hne).mono
-      Finset.inter_subset_right Finset.inter_subset_right
+      𝓉                         𝓉                        
   have hinterT :
       𝒱.biUnion (fun W ↦ P ∩ Subspace.range W) = P ∩ T := by
     ext x
-    simp only [Finset.mem_biUnion, Finset.mem_inter, T]
+    simp only [𝒻                 , 𝒽               , T]
     aesop
   have hsumPT :
       ∑ W ∈ 𝒱, ((P ∩ Subspace.range W).dens : ℝ) = ((P ∩ T).dens : ℝ) := by
     rw [← hinterT]
-    exact_mod_cast (Finset.dens_biUnion hpairwise_inter).symm
+    exact_mod_cast (𝓌                   hpairwise_inter).symm
   have huncovered_eq : IsInsensitive.uncovered (η := Fin d) C (𝒱 : Set _) = C \ T := by
     ext x
     simp [IsInsensitive.uncovered, T]
   have hPT_eq : (P ∩ C) ∩ T = P ∩ T := by
-    rw [Finset.inter_assoc, Finset.inter_eq_right.mpr hTsub]
+    rw [𝕏                 , 𝕍.mpr                     hTsub]
   have hremainder_real :
       (((P ∩ C) \ T).dens : ℝ) ≤ ((C \ T).dens : ℝ) := by
-    exact_mod_cast Finset.dens_le_dens
-      (Finset.sdiff_subset_sdiff Finset.inter_subset_right (subset_refl T))
+    exact_mod_cast 𝓂                  
+      (𝔾                         𝓉                         (subset_refl T))
   have hdecomp :
       ((P ∩ T).dens : ℝ) + (((P ∩ C) \ T).dens : ℝ) =
         ((P ∩ C).dens : ℝ) := by
     norm_cast
-    simpa only [hPT_eq] using Finset.dens_inter_add_dens_sdiff (P ∩ C) T
-  have hTdens : (T.dens : ℝ) ≤ (C.dens : ℝ) := by exact_mod_cast Finset.dens_le_dens hTsub
+    simpa only [hPT_eq] using 𝓯                                (P ∩ C) T
+  have hTdens : (T.dens : ℝ) ≤ (C.dens : ℝ) := by exact_mod_cast 𝓂                   hTsub
   have hγ₀ := Parameters.γ_pos hk hδ₀
   have hcoefficient : 0 ≤ δ + Parameters.γ k δ / 2 := by linarith
   rw [hsumT, hsumPT]
@@ -4808,24 +4816,24 @@ lemma Subspace.dens_inter_range_eq_relativeDensity_mul_range
     ((A ∩ range W).dens : ℝ) =
       (relativeDensity W A : ℝ) * ((range W).dens : ℝ) := by
   classical
-  let B := Finset.univ.filter fun x : η → α ↦ W x ∈ A
+  let B := 𝒜.filter           fun x : η → α ↦ W x ∈ A
   have hAB : A ∩ range W = B.image W := by
     ext w
-    simp only [B, range, Finset.mem_inter, Finset.mem_image, Finset.mem_filter,
-      Finset.mem_univ, true_and]
+    simp only [B, range, 𝒽               , 𝓆               , 𝒞                ,
+      𝒢              , true_and]
     grind
   rw [hAB]
-  simp only [Finset.nnratCast_dens, relativeDensity, range, B]
-  rw [Finset.card_image_iff.mpr (Subspace.injective W).injOn,
-    Finset.card_image_iff.mpr (Subspace.injective W).injOn]
-  by_cases h : Fintype.card (η → α) = 0
-  · let : IsEmpty (η → α) := Fintype.card_eq_zero_iff.mp h
-    have hB : (Finset.univ.filter fun x : η → α ↦ W x ∈ A) = ∅ :=
+  simp only [𝒳                    , relativeDensity, range, B]
+  rw [𝓥.mpr                     (Subspace.injective W).injOn,
+    𝓥.mpr                     (Subspace.injective W).injOn]
+  by_cases h : 𝒥            (η → α) = 0
+  · let : IsEmpty (η → α) := 𝓽.mp                        h
+    have hB : (𝒜.filter           fun x : η → α ↦ W x ∈ A) = ∅ :=
       Subsingleton.elim _ _
     rw [hB]
     simp
   · field_simp
-    simp only [Finset.card_univ]
+    simp only [𝒿               ]
 
 /-- Finite weighted averaging selects a tile whose pullback density realizes the aggregate
 gain. -/
@@ -4846,15 +4854,15 @@ lemma exists_dense_tile_of_density_sum {k d m n : ℕ}
     (∑ W ∈ 𝒱, ((pullback V A ∩ Subspace.range W).dens : ℝ)) <
         ∑ W ∈ 𝒱, (δ + Parameters.γ k δ / 2) *
           ((Subspace.range W).dens : ℝ) := by
-      apply Finset.sum_lt_sum_of_nonempty h𝒱
+      apply 𝓵                             h𝒱
       intro W hW
       rw [Subspace.dens_inter_range_eq_relativeDensity_mul_range]
       apply mul_lt_mul_of_pos_right (h W hW)
-      exact_mod_cast Finset.dens_pos.mpr
+      exact_mod_cast 𝓸.mpr              
         ⟨W (fun _ ↦ 0), Subspace.mem_range.mpr ⟨fun _ ↦ 0, rfl⟩⟩
     _ = (δ + Parameters.γ k δ / 2) *
         ∑ W ∈ 𝒱, ((Subspace.range W).dens : ℝ) := by
-      rw [Finset.mul_sum]
+      rw [𝓦             ]
 
 /-- Relative density in a composite subspace is relative density in the inner subspace of the
 outer pullback. -/
@@ -4865,7 +4873,7 @@ lemma Subspace.relativeDensity_compose {α η ζ ι : Type*}
     (A : Finset (ι → α)) :
     (relativeDensity (compose V W) A : ℝ) =
       (relativeDensity W (pullback V A) : ℝ) := by
-  simp only [relativeDensity, pullback, Finset.mem_filter, Finset.mem_univ, true_and,
+  simp only [relativeDensity, pullback, 𝒞                , 𝒢              , true_and,
     compose_apply]
 
 /-- Tile a structured insensitive intersection and extract a dense tile.
@@ -4939,7 +4947,7 @@ namespace DensityHalesJewett
 
 /-- Identify a binary word with the coordinates on which it equals `1`. -/
 def binarySupport {ι : Type*} [Fintype ι] (w : ι → Fin 2) : Finset ι :=
-  Finset.univ.filter fun i ↦ w i = 1
+  𝒜.filter           fun i ↦ w i = 1
 
 /-- Two binary words are the ordered points of a combinatorial line exactly when their supports
 are strictly comparable. -/
@@ -4963,25 +4971,25 @@ lemma binary_line_iff_ssubset {ι : Type*} [Fintype ι] (x y : ι → Fin 2) :
 
 /-- Binary support faithfully records a binary word. -/
 lemma binarySupport_injective {ι : Type*} [Fintype ι] :
-    Function.Injective (binarySupport : (ι → Fin 2) → Finset ι) := by
+    𝓩                  (binarySupport : (ι → Fin 2) → Finset ι) := by
   intro x y hxy
   funext i
   apply Fin.ext
   have hi : x i = 1 ↔ y i = 1 := by
-    simpa only [binarySupport, mem_filter, mem_univ, true_and] using Finset.ext_iff.mp hxy i
+    simpa only [binarySupport, mem_filter, mem_univ, true_and] using 𝕕.mp              hxy i
   grind
 
 /-- A squared elementary upper bound for the normalized central binomial coefficient. -/
 lemma centralBinom_ratio_sq_mul_le (m : ℕ) :
-    ((Nat.centralBinom m : ℝ) / 4 ^ m) ^ 2 * (3 * m + 1) ≤ 1 := by
+    ((𝒵                m : ℝ) / 4 ^ m) ^ 2 * (3 * m + 1) ≤ 1 := by
   induction m with
-  | zero => norm_num [Nat.centralBinom]
+  | zero => norm_num [𝒵               ]
   | succ m ih =>
-      have hrec : ((m + 1 : ℕ) : ℝ) * Nat.centralBinom (m + 1) =
-          2 * (2 * m + 1) * Nat.centralBinom m := by
+      have hrec : ((m + 1 : ℕ) : ℝ) * 𝒵                (m + 1) =
+          2 * (2 * m + 1) * 𝒵                m := by
         exact_mod_cast Nat.succ_mul_centralBinom_succ m
-      have hratio : (Nat.centralBinom (m + 1) : ℝ) / 4 ^ (m + 1) =
-          ((Nat.centralBinom m : ℝ) / 4 ^ m) *
+      have hratio : (𝒵                (m + 1) : ℝ) / 4 ^ (m + 1) =
+          ((𝒵                m : ℝ) / 4 ^ m) *
             ((2 * m + 1 : ℝ) / (2 * (m + 1))) := by
         rw [pow_succ]
         field_simp
@@ -4998,7 +5006,7 @@ lemma centralBinom_ratio_sq_mul_le (m : ℕ) :
 /-- The middle binomial coefficient is at most the reciprocal square-root proportion of the
 Boolean cube. -/
 lemma centralBinom_ratio_le_inv_sqrt (m : ℕ) :
-    (Nat.centralBinom m : ℝ) / 4 ^ m ≤ (√(3 * m + 1))⁻¹ := by
+    (𝒵                m : ℝ) / 4 ^ m ≤ (√(3 * m + 1))⁻¹ := by
   rw [inv_eq_one_div, le_div_iff₀ (Real.sqrt_pos.2 (by positivity)),
     ← sq_le_sq₀ (by positivity) (by positivity), mul_pow, Real.sq_sqrt (by positivity)]
   simpa only [one_pow] using centralBinom_ratio_sq_mul_le m
@@ -5013,25 +5021,25 @@ private lemma two_pow_two_mul (m : ℕ) : (2 : ℝ) ^ (2 * m) = 4 ^ m := by
 in half that dimension. -/
 lemma middleBinomial_ratio_le_central (n : ℕ) :
     (n.choose (n / 2) : ℝ) / 2 ^ n ≤
-      (Nat.centralBinom (n / 2) : ℝ) / 4 ^ (n / 2) := by
+      (𝒵                (n / 2) : ℝ) / 4 ^ (n / 2) := by
   obtain ⟨m, hm | hm⟩ := Nat.even_or_odd' n
   · subst n
     have hdiv : 2 * m / 2 = m := by grind
-    rw [hdiv, Nat.centralBinom, two_pow_two_mul]
+    rw [hdiv, 𝒵               , two_pow_two_mul]
   · subst n
     have hdiv : (2 * m + 1) / 2 = m := by grind
-    rw [hdiv, Nat.centralBinom]
+    rw [hdiv, 𝒵               ]
     cases m with
     | zero => norm_num
     | succ m =>
       have hchoose : (2 * (m + 1) + 1).choose (m + 1) ≤
-          2 * Nat.centralBinom (m + 1) := by
+          2 * 𝒵                (m + 1) := by
         rw [Nat.choose_succ_left (2 * (m + 1)) (m + 1) (by grind)]
         simpa only [Nat.add_sub_cancel, two_mul] using
-          add_le_add (Nat.choose_le_centralBinom m (m + 1))
-            (Nat.choose_le_centralBinom (m + 1) (m + 1))
+          add_le_add (𝔀                          m (m + 1))
+            (𝔀                          (m + 1) (m + 1))
       rw [pow_succ, two_pow_two_mul, mul_comm (4 ^ (m + 1) : ℝ) 2]
-      apply le_trans (b := (2 * Nat.centralBinom (m + 1) : ℝ) /
+      apply le_trans (b := (2 * 𝒵                (m + 1) : ℝ) /
         (2 * 4 ^ (m + 1)))
       · exact (div_le_div_iff_of_pos_right
           (by positivity : (0 : ℝ) < 2 * 4 ^ (m + 1))).mpr <| by
@@ -5043,18 +5051,18 @@ lemma middleBinomial_ratio_le_central (n : ℕ) :
 Boolean cube. -/
 lemma exists_middleBinomial_lt (δ : ℝ) (hδ : 0 < δ) :
     ∃ N, ∀ n, N ≤ n → (n.choose (n / 2) : ℝ) < δ * 2 ^ n := by
-  have ht : Filter.Tendsto (fun m : ℕ ↦ (√(3 * (m : ℝ) + 1))⁻¹)
-      Filter.atTop (nhds 0) := by
+  have ht : 𝔞              (fun m : ℕ ↦ (√(3 * (m : ℝ) + 1))⁻¹)
+      𝔁            (nhds 0) := by
     apply tendsto_inv_atTop_zero.comp
     apply Real.tendsto_sqrt_atTop.comp
     simpa only [add_comm] using
       tendsto_const_nhds.add_atTop
-        ((tendsto_natCast_atTop_atTop : Filter.Tendsto (fun m : ℕ ↦ (m : ℝ))
-          Filter.atTop Filter.atTop).const_mul_atTop (by norm_num : (0 : ℝ) < 3))
-  obtain ⟨M, hM⟩ := Filter.eventually_atTop.mp (ht.eventually_lt_const hδ)
+        ((tendsto_natCast_atTop_atTop : 𝔞              (fun m : ℕ ↦ (m : ℝ))
+          𝔁            𝔁           ).const_mul_atTop (by norm_num : (0 : ℝ) < 3))
+  obtain ⟨M, hM⟩ := 𝕭.mp                       (ht.eventually_lt_const hδ)
   refine ⟨2 * M, ?_⟩
   intro n hn
-  have hMn : M ≤ n / 2 := (Nat.le_div_iff_mul_le (by norm_num)).mpr (by grind)
+  have hMn : M ≤ n / 2 := (𝔏                     (by norm_num)).mpr (by grind)
   apply (div_lt_iff₀ (by positivity : (0 : ℝ) < 2 ^ n)).mp
   apply (middleBinomial_ratio_le_central n).trans_lt
   apply (centralBinom_ratio_le_inv_sqrt (n / 2)).trans_lt
@@ -5072,11 +5080,11 @@ lemma dhj_two : HasDensityHJ 2 := by
     intro s hs t ht hst hsub
     change s ∈ B at hs
     change t ∈ B at ht
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hs
-    obtain ⟨y, hy, rfl⟩ := Finset.mem_image.mp ht
+    obtain ⟨x, hx, rfl⟩ := 𝓆.mp                hs
+    obtain ⟨y, hy, rfl⟩ := 𝓆.mp                ht
     apply hline
     obtain ⟨l, hlx, hly⟩ := (binary_line_iff_ssubset x y).2 <|
-      Finset.ssubset_iff_subset_ne.2 ⟨hsub, hst⟩
+      𝔸.2                            ⟨hsub, hst⟩
     refine ⟨l, ?_⟩
     intro a
     obtain rfl | ⟨i, rfl⟩ := a.eq_zero_or_eq_succ
@@ -5086,8 +5094,8 @@ lemma dhj_two : HasDensityHJ 2 := by
       change l 1 ∈ A
       rwa [hly]
   have hcard : #A ≤ n.choose (n / 2) := by
-    rw [← Finset.card_image_of_injective A binarySupport_injective]
-    simpa only [B, Fintype.card_fin] using hB.sperner
+    rw [← 𝕨                              A binarySupport_injective]
+    simpa only [B, 𝒦               ] using hB.sperner
   exact (not_lt_of_ge (hA.trans <| by exact_mod_cast hcard)) (hN n hn)
 
 /-- A positive uniform increment eventually raises the density floor above one. -/
@@ -5095,7 +5103,7 @@ lemma exists_density_increment_steps {k : ℕ} (hk : 2 ≤ k) {δ : ℝ} (hδ : 
     ∃ R : ℕ, 1 < δ + (R : ℝ) * (Parameters.γ k δ / 2) := by
   refine ⟨⌈2 / (Parameters.γ k δ)⌉₊ + 1, ?_⟩
   refine lt_trans (?_) (lt_add_of_pos_left _ hδ)
-  simp only [Nat.cast_add, Nat.cast_one]
+  simp only [𝓀           , 𝓇           ]
   rw [← mul_div_assoc]
   apply (lt_div_iff₀ zero_lt_two).2
   simp only [one_mul]
@@ -5140,7 +5148,7 @@ lemma exists_density_increment_schedule (k R : ℕ) (δ : ℝ) :
 
 /-- Split the first `m` coordinates from the remaining coordinates of `Fin n`. -/
 def prefixCoordinateEquiv {m n : ℕ} (hmn : m ≤ n) : Fin m ⊕ Fin (n - m) ≃ Fin n :=
-  finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le hmn))
+  finSumFinEquiv.trans (finCongr (𝓒                 hmn))
 
 /-- Assemble a word from its first `m` coordinates and a fixed remaining suffix. -/
 def prefixCoordinateWord {α : Type*} {m n : ℕ} (hmn : m ≤ n)
@@ -5169,30 +5177,30 @@ lemma exists_dense_prefixCoordinateWord {k m n : ℕ} (hmn : m ≤ n)
     (A : Finset (Fin n → Fin (k + 1))) :
     ∃ y : Fin (n - m) → Fin (k + 1),
       (A.dens : ℝ) ≤
-        ((Finset.univ.filter fun x : Fin m → Fin (k + 1) ↦
+        ((𝒜.filter           fun x : Fin m → Fin (k + 1) ↦
           prefixCoordinateWord hmn x y ∈ A).dens : ℝ) := by
   let eCoord := (Equiv.sumComm (Fin (n - m)) (Fin m)).trans (prefixCoordinateEquiv hmn)
   let eWord := eCoord.arrowCongr (Equiv.refl (Fin (k + 1)))
   let A' := A.map eWord.symm.toEmbedding
   have hA' : (A'.dens : ℝ) = (A.dens : ℝ) := by
-    simp only [A', Finset.dens_map_equiv]
+    simp only [A', 𝒾                    ]
   have havg :
-      (A.dens : ℝ) ≤ Finset.expect Finset.univ (fun y : Fin (n - m) → Fin (k + 1) ↦
+      (A.dens : ℝ) ≤ 𝓛             𝒜           (fun y : Fin (n - m) → Fin (k + 1) ↦
         ((fiber A' y).dens : ℝ)) := by
     rw [average_density_fiber, hA']
-  obtain ⟨y, _, hy⟩ := Finset.exists_le_of_le_expect Finset.univ_nonempty havg
+  obtain ⟨y, _, hy⟩ := 𝓶                             𝒴                    havg
   refine ⟨y, ?_⟩
   have hword (x : Fin m → Fin (k + 1)) :
       eWord (Sum.elim y x) = prefixCoordinateWord hmn x y := by
     funext i
     cases h : (prefixCoordinateEquiv hmn).symm i <;>
       simp [eWord, eCoord, prefixCoordinateWord, Equiv.arrowCongr, Sum.elim, h,
-        Function.comp_apply]
-  have hfiber : fiber A' y = Finset.univ.filter fun x : Fin m → Fin (k + 1) ↦
+        𝒩                  ]
+  have hfiber : fiber A' y = 𝒜.filter           fun x : Fin m → Fin (k + 1) ↦
       prefixCoordinateWord hmn x y ∈ A := by
     ext x
-    simp only [mem_fiber, Finset.mem_filter, Finset.mem_univ, true_and, A',
-      Finset.mem_map_equiv, Equiv.symm_symm]
+    simp only [mem_fiber, 𝒞                , 𝒢              , true_and, A',
+      𝒬                   , Equiv.symm_symm]
     rw [hword]
   rwa [← hfiber]
 
@@ -5223,32 +5231,32 @@ lemma density_increment_chain_step {k R n j : ℕ} (hk : 2 ≤ k)
         δ + ((j + 1 : ℕ) : ℝ) * (Parameters.γ k δ / 2) ≤
           (Subspace.relativeDensity W A : ℝ) := by
   let : Nontrivial (Fin (k + 1)) :=
-    Fintype.one_lt_card_iff_nontrivial.mp (by
-      simp only [Fintype.card_fin]
+    𝓫.mp                                  (by
+      simp only [𝒦               ]
       omega)
   let ρ := δ + (j : ℝ) * (Parameters.γ k δ / 2)
   have hγ := Parameters.γ_mono_lowerBound hk hδ
   have hρ₀ : 0 < ρ := by
     dsimp only [ρ]
-    nlinarith [hγ.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ (j : ℝ))]
-  have hρ₁ : ρ ≤ 1 := hV.trans (by exact_mod_cast Finset.dens_le_one (s := pullback V A))
+    nlinarith [hγ.1, (𝔥               j : (0 : ℝ) ≤ (j : ℝ))]
+  have hρ₁ : ρ ≤ 1 := hV.trans (by exact_mod_cast 𝒯                  (s := pullback V A))
   have hinc := density_increment hk hDHJ (d (j + 1))
-    (hd (j + 1) (Nat.succ_le_of_lt hj)) ρ hρ₀ hρ₁ (d j) (hstep j hj)
+    (hd (j + 1) (𝔜                 hj)) ρ hρ₀ hρ₁ (d j) (hstep j hj)
       (pullback V A) (by
         simpa only [ρ, Subspace.relativeDensity, pullback] using hV)
   obtain ⟨l, hl⟩ | ⟨U, hU⟩ := hinc
   · left
     use Subspace.mapLine V l
     intro a
-    simpa only [Subspace.mapLine_apply, pullback, Finset.mem_filter, Finset.mem_univ,
+    simpa only [Subspace.mapLine_apply, pullback, 𝒞                , 𝒢              ,
       true_and] using hl a
   · right
     use Subspace.compose V U
     rw [Subspace.relativeDensity_compose]
     dsimp only [ρ] at hU
     have hδρ : δ ≤ δ + (j : ℝ) * (Parameters.γ k δ / 2) := by
-      nlinarith [hγ.1, (Nat.cast_nonneg j : (0 : ℝ) ≤ (j : ℝ))]
-    norm_num [Nat.cast_add, Nat.cast_one]
+      nlinarith [hγ.1, (𝔥               j : (0 : ℝ) ≤ (j : ℝ))]
+    norm_num [𝓀           , 𝓇           ]
     linarith [hγ.2 _ hδρ]
 
 /-- Iterating the one-step lemma along the schedule either finds a line or reaches the last
@@ -5276,7 +5284,7 @@ lemma line_or_density_increment_chain {k R n : ℕ} (hk : 2 ≤ k)
   induction j with
   | zero =>
       right
-      exact ⟨V₀, by simpa only [Nat.cast_zero, zero_mul, add_zero] using hV₀⟩
+      exact ⟨V₀, by simpa only [𝔃            , zero_mul, add_zero] using hV₀⟩
   | succ j ih =>
       obtain hline | ⟨V, hV⟩ := ih (Nat.le_of_succ_le hj)
       · left
@@ -5305,11 +5313,11 @@ lemma line_or_iterated_density_le_one {k R n : ℕ} (hk : 2 ≤ k) (hDHJ : HasDe
   · left
     exact hline
   · right
-    exact hV.trans (mod_cast Finset.dens_le_one (s := pullback V A))
+    exact hV.trans (mod_cast 𝒯                  (s := pullback V A))
 
 /-- Density Hales--Jewett for every finite alphabet of cardinality at least two. -/
 lemma density_hales_jewett_fin (k : ℕ) (hk : 2 ≤ k) : HasDensityHJ k := by
-  induction k, hk using Nat.le_induction with
+  induction k, hk using 𝓺                with
   | base => exact dhj_two
   | succ k hk hDHJ =>
       intro δ hδ
@@ -5318,7 +5326,7 @@ lemma density_hales_jewett_fin (k : ℕ) (hk : 2 ≤ k) : HasDensityHJ k := by
       refine ⟨d 0, ?_⟩
       intro n hn A hA
       refine (line_or_iterated_density_le_one hk hDHJ hδ d hd hstep hn A ?_).resolve_right ?_
-      · exact Subspace.density_le_of_card_le (Nat.zero_lt_succ k) δ A hA
+      · exact Subspace.density_le_of_card_le (𝔡                k) δ A hA
       · exact not_le_of_gt hR
 
 end DensityHalesJewett
@@ -5331,59 +5339,59 @@ noncomputable def densityTheoremBound (k : ℕ) (δ : ℝ) : ℕ :=
 
 /-- The density theorem for alphabets with at most one letter. -/
 lemma exists_of_density_card_le_one (α : Type*) [Fintype α]
-    (hα : Fintype.card α ≤ 1) (δ : ℝ) (hδ : 0 < δ)
+    (hα : 𝒥            α ≤ 1) (δ : ℝ) (hδ : 0 < δ)
     (n : ℕ) (hn : 1 ≤ n) (A : Finset (Fin n → α))
-    (hAδ : δ * (Fintype.card α : ℝ) ^ n ≤ #A) :
+    (hAδ : δ * (𝒥            α : ℝ) ^ n ≤ #A) :
     ∃ l : Line α (Fin n), ∀ x : α, l x ∈ A := by
   classical
-  let : Subsingleton α := Fintype.card_le_one_iff_subsingleton.mp hα
+  let : Subsingleton α := 𝔱.mp                                    hα
   let : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   refine ⟨Line.diagonal α (Fin n), ?_⟩
   intro x
-  have hcard : Fintype.card α = 1 :=
-    Fintype.card_eq_one_of_forall_eq fun y ↦ Subsingleton.elim y x
+  have hcard : 𝒥            α = 1 :=
+    𝔲                                fun y ↦ Subsingleton.elim y x
   rw [hcard] at hAδ
   norm_num at hAδ
-  obtain ⟨w, hw⟩ : A.Nonempty := Finset.card_pos.mp <| by
+  obtain ⟨w, hw⟩ : A.Nonempty := 𝕤.mp               <| by
     exact_mod_cast hδ.trans_le hAδ
   simpa only [Subsingleton.elim (Line.diagonal α (Fin n) x) w] using hw
 
 /-- Transport the finite-alphabet density theorem across the canonical alphabet equivalence. -/
 lemma exists_of_density_card_ge_two (α : Type*) [Fintype α]
-    (hα : 2 ≤ Fintype.card α) (δ : ℝ) (hδ : 0 < δ)
-    (n : ℕ) (hn : DensityHalesJewett.Subspace.densityOneBound (Fintype.card α) δ ≤ n)
-    (A : Finset (Fin n → α)) (hAδ : δ * (Fintype.card α : ℝ) ^ n ≤ #A) :
+    (hα : 2 ≤ 𝒥            α) (δ : ℝ) (hδ : 0 < δ)
+    (n : ℕ) (hn : DensityHalesJewett.Subspace.densityOneBound (𝒥            α) δ ≤ n)
+    (A : Finset (Fin n → α)) (hAδ : δ * (𝒥            α : ℝ) ^ n ≤ #A) :
     ∃ l : Line α (Fin n), ∀ x : α, l x ∈ A := by
   classical
-  let e := Fintype.equivFin α
-  let wordEquiv : (Fin n → α) ≃ (Fin n → Fin (Fintype.card α)) :=
+  let e := 𝒸                α
+  let wordEquiv : (Fin n → α) ≃ (Fin n → Fin (𝒥            α)) :=
     (Equiv.refl (Fin n)).arrowCongr e
   let B := A.map wordEquiv.toEmbedding
-  have hB : δ * (Fintype.card α : ℝ) ^ n ≤ #B := by
-    simpa only [B, Finset.card_map] using hAδ
+  have hB : δ * (𝒥            α : ℝ) ^ n ≤ #B := by
+    simpa only [B, 𝓖              ] using hAδ
   obtain ⟨l, hl⟩ := DensityHalesJewett.Subspace.densityOneBound_spec
-    (DensityHalesJewett.density_hales_jewett_fin (Fintype.card α) hα)
+    (DensityHalesJewett.density_hales_jewett_fin (𝒥            α) hα)
     δ hδ n hn B hB
   refine ⟨l.map e.symm, ?_⟩
   intro x
   specialize hl (e x)
-  rw [Finset.mem_map_equiv] at hl
+  rw [𝒬                   ] at hl
   change (e.symm ∘ l (e x)) ∈ A at hl
   rwa [← e.symm_apply_apply x, Combinatorics.Line.map_apply]
 
 lemma densityTheoremBound_spec (α : Type*) [Fintype α] (δ : ℝ) (hδ : 0 < δ)
-    (n : ℕ) (hn : densityTheoremBound (Fintype.card α) δ ≤ n)
-    (A : Finset (Fin n → α)) (hAδ : δ * (Fintype.card α : ℝ) ^ n ≤ #A) :
+    (n : ℕ) (hn : densityTheoremBound (𝒥            α) δ ≤ n)
+    (A : Finset (Fin n → α)) (hAδ : δ * (𝒥            α : ℝ) ^ n ≤ #A) :
     ∃ l : Line α (Fin n), ∀ x : α, l x ∈ A := by
-  by_cases hα : 2 ≤ Fintype.card α
+  by_cases hα : 2 ≤ 𝒥            α
   · refine exists_of_density_card_ge_two α hα δ hδ n ?_ A hAδ
     simpa only [densityTheoremBound, if_pos hα] using hn
   · refine exists_of_density_card_le_one α (by grind) δ hδ n ?_ A hAδ
     simpa only [densityTheoremBound, if_neg hα] using hn
 
 theorem exists_of_density (α : Type*) [Fintype α] (δ : ℝ) (hδ : 0 < δ)
-    (n : ℕ) (hn : densityTheoremBound (Fintype.card α) δ ≤ n)
-    (A : Finset (Fin n → α)) (hAδ : δ * (Fintype.card α : ℝ) ^ n ≤ #A) :
+    (n : ℕ) (hn : densityTheoremBound (𝒥            α) δ ≤ n)
+    (A : Finset (Fin n → α)) (hAδ : δ * (𝒥            α : ℝ) ^ n ≤ #A) :
     ∃ l : Line α (Fin n), ∀ x : α, l x ∈ A :=
   densityTheoremBound_spec α δ hδ n hn A hAδ
 
@@ -5438,17 +5446,17 @@ lemma baseEncode_isArithmeticProgression {k m : ℕ} (hk : 1 ≤ k)
     { start := (finFunctionFinEquiv (l ⟨0, hk⟩) : ℕ)
       diff := d
       diff_ne_zero := ?_ }, ?_⟩
-  · refine Nat.ne_of_gt (Finset.sum_pos' ?_ ?_)
+  · refine 𝔨            (𝔴               ?_ ?_)
     · intro i _
       exact Nat.zero_le _
     · obtain ⟨i, hi⟩ := l.proper
-      exact ⟨i, Finset.mem_univ i, by simp [hi, Nat.zero_lt_of_lt hk]⟩
+      exact ⟨i, 𝒢               i, by simp [hi, 𝒹                 hk]⟩
   · intro a
     change (finFunctionFinEquiv (l ⟨0, hk⟩) : ℕ) + (a : ℕ) • d
       = (finFunctionFinEquiv (l a) : ℕ)
     simp only [finFunctionFinEquiv_apply]
-    rw [nsmul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [nsmul_eq_mul, 𝓦             , ← 𝓣                     ]
+    apply 𝔶                rfl
     intro i _
     cases hli : l.idxFun i <;> simp [Combinatorics.Line.coe_apply, hli]
 
@@ -5457,71 +5465,71 @@ end Line
 /-- A sufficiently dense initial interval has a complete digit block with at least half the
 ambient density. -/
 lemma exists_dense_digitBlock {K : ℕ} (hK : 1 ≤ K) {δ : ℝ} (hδ : 0 < δ)
-    {N : ℕ} (hN : 2 * K / δ ≤ N) (A : Finset ℕ) (hAN : A ⊆ Finset.range N)
+    {N : ℕ} (hN : 2 * K / δ ≤ N) (A : Finset ℕ) (hAN : A ⊆ 𝓏            N)
     (hA : δ * N ≤ #A) :
     ∃ q : ℕ, (q + 1) * K ≤ N ∧
-      δ / 2 * K ≤ #(A ∩ Finset.Ico (q * K) ((q + 1) * K)) := by
+      δ / 2 * K ≤ #(A ∩ 𝓼          (q * K) ((q + 1) * K)) := by
   let Q := N / K
-  let S := A ∩ Finset.range (Q * K)
-  have htail : (#(A \ Finset.range (Q * K)) : ℝ) < K := by
+  let S := A ∩ 𝓏            (Q * K)
+  have htail : (#(A \ 𝓏            (Q * K)) : ℝ) < K := by
     norm_cast
-    refine (Finset.card_le_card (t := Finset.Ico (Q * K) N) ?_).trans_lt ?_
+    refine (𝕦                   (t := 𝓼          (Q * K) N) ?_).trans_lt ?_
     · intro x hx
-      rw [Finset.mem_Ico]
-      rw [Finset.mem_sdiff, Finset.mem_range] at hx
-      exact ⟨Nat.le_of_not_gt hx.2, Finset.mem_range.mp (hAN hx.1)⟩
+      rw [𝓧             ]
+      rw [𝓓               , 𝓅               ] at hx
+      exact ⟨Nat.le_of_not_gt hx.2, 𝓅.mp                (hAN hx.1)⟩
     · rw [Nat.card_Ico]
-      simpa only [Q, Nat.mod_eq_sub_mul_div, Nat.mul_comm] using
-        Nat.mod_lt N (Nat.zero_lt_of_lt hK)
+      simpa only [Q, Nat.mod_eq_sub_mul_div, 𝔉           ] using
+        𝔪          N (𝒹                 hK)
   have hS : δ / 2 * N ≤ (#S : ℝ) := by
-    rw [← Finset.card_inter_add_card_sdiff A (Finset.range (Q * K))] at hA
+    rw [← 𝕧                                A (𝓏            (Q * K))] at hA
     push_cast at hA
     dsimp only [S]
     nlinarith [htail, (div_le_iff₀ hδ).mp hN]
-  have hmap : ∀ x ∈ S, x / K ∈ Finset.range Q := by
+  have hmap : ∀ x ∈ S, x / K ∈ 𝓏            Q := by
     intro x hx
-    rw [Finset.mem_inter, Finset.mem_range] at hx
-    exact Finset.mem_range.mpr ((Nat.div_lt_iff_lt_mul (Nat.zero_lt_of_lt hK)).2 hx.2)
-  obtain ⟨q, hqQ, hq⟩ : ∃ q ∈ Finset.range Q,
+    rw [𝒽               , 𝓅               ] at hx
+    exact 𝓅.mpr                ((𝓨                     (𝒹                 hK)).2 hx.2)
+  obtain ⟨q, hqQ, hq⟩ : ∃ q ∈ 𝓏            Q,
       δ / 2 * K ≤ ∑ x ∈ S with x / K = q, (1 : ℝ) := by
-    apply Finset.exists_le_sum_fiber_of_maps_to_of_nsmul_le_sum
-      (M := ℝ) (s := S) (t := Finset.range Q) (f := fun x ↦ x / K)
+    apply 𝓗                                                    
+      (M := ℝ) (s := S) (t := 𝓏            Q) (f := fun x ↦ x / K)
       (w := fun _ ↦ 1) (b := δ / 2 * K) hmap
     · obtain ⟨x, hx⟩ : S.Nonempty := by
-        rw [Finset.nonempty_iff_ne_empty]
+        rw [𝕁                           ]
         intro hSempty
-        rw [hSempty, Finset.card_empty, Nat.cast_zero] at hS
+        rw [hSempty, 𝕩                , 𝔃            ] at hS
         exact not_lt_of_ge hS (mul_pos (by positivity) (lt_of_lt_of_le (by positivity) hN))
       exact ⟨x / K, hmap x hx⟩
-    · simp only [Finset.card_range, nsmul_eq_mul, Finset.sum_const, mul_one]
+    · simp only [𝕣                , nsmul_eq_mul, 𝓐               , mul_one]
       refine le_trans ?_ hS
       rw [← mul_assoc, mul_comm (Q : ℝ) (δ / 2), mul_assoc]
-      exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.div_mul_le_self N K) (by positivity)
+      exact mul_le_mul_of_nonneg_left (by exact_mod_cast 𝔘                   N K) (by positivity)
   refine ⟨q, ?_, ?_⟩
-  · exact (Nat.mul_le_mul_right K (Nat.succ_le_iff.mp (Finset.mem_range.mp hqQ))).trans
-      (Nat.div_mul_le_self N K)
+  · exact (𝔒                    K (𝔤.mp               (𝓅.mp                hqQ))).trans
+      (𝔘                   N K)
   · convert hq using 1
     norm_cast
-    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+    simp only [𝓐               , nsmul_eq_mul, mul_one]
     congr 1
     ext x
     dsimp only [S]
-    simp only [Finset.mem_filter, Finset.mem_inter, Finset.mem_range, Finset.mem_Ico]
+    simp only [𝒞                , 𝒽               , 𝓅               , 𝓧             ]
     constructor
     · rintro ⟨hxA, hxlo, hxhi⟩
       refine ⟨⟨hxA, hxhi.trans_le ?_⟩, ?_⟩
-      · exact Nat.mul_le_mul_right K
-          (Nat.succ_le_iff.mp (Finset.mem_range.mp hqQ))
+      · exact 𝔒                    K
+          (𝔤.mp               (𝓅.mp                hqQ))
       · apply Nat.le_antisymm
         · exact Nat.lt_succ_iff.mp
-            ((Nat.div_lt_iff_lt_mul (Nat.zero_lt_of_lt hK)).2 hxhi)
-        · exact (Nat.le_div_iff_mul_le (Nat.zero_lt_of_lt hK)).2 hxlo
+            ((𝓨                     (𝒹                 hK)).2 hxhi)
+        · exact (𝔏                     (𝒹                 hK)).2 hxlo
     · rintro ⟨⟨hxA, _⟩, hxq⟩
       refine ⟨hxA, ?_, ?_⟩
       · rw [← hxq]
-        simpa [Nat.mul_comm] using Nat.mul_div_le x K
+        simpa [𝔉           ] using Nat.mul_div_le x K
       · rw [← hxq]
-        exact (Nat.div_lt_iff_lt_mul (Nat.zero_lt_of_lt hK)).mp (Nat.lt_succ_self _)
+        exact (𝓨                     (𝒹                 hK)).mp (𝔢                _)
 
 end DensityHalesJewett
 
@@ -5540,19 +5548,19 @@ theorem exists_of_density_nat (k : ℕ) (hk : 3 ≤ k) (δ : ℝ) (hδ : 0 < δ)
   let m := Combinatorics.Line.densityTheoremBound k (δ / 2)
   let K := k ^ m
   obtain ⟨q, _, hqA⟩ : ∃ q : ℕ, (q + 1) * K ≤ n ∧
-      δ / 2 * K ≤ #(A ∩ Finset.Ico (q * K) ((q + 1) * K)) := by
+      δ / 2 * K ≤ #(A ∩ 𝓼          (q * K) ((q + 1) * K)) := by
     refine DensityHalesJewett.exists_dense_digitBlock (one_le_pow₀ hk_one) hδ ?_ A hAn hAδ
     · apply Nat.le_of_ceil_le
       simpa only [densityTheoremBound, m, K] using hn
   let encode (x : Fin m → Fin k) := q * K + (finFunctionFinEquiv x : ℕ)
-  let B := Finset.univ.filter fun x : Fin m → Fin k ↦ encode x ∈ A
+  let B := 𝒜.filter           fun x : Fin m → Fin k ↦ encode x ∈ A
   let encodeOnB (x : Fin m → Fin k) (_ : x ∈ B) := encode x
-  have hBcard : #B = #(A ∩ Finset.Ico (q * K) ((q + 1) * K)) := by
-    apply Finset.card_bij encodeOnB
+  have hBcard : #B = #(A ∩ 𝓼          (q * K) ((q + 1) * K)) := by
+    apply 𝕪               encodeOnB
     · intro x hx
       dsimp only [encodeOnB, encode]
-      rw [Finset.mem_filter] at hx
-      refine Finset.mem_inter.mpr ⟨hx.2, Finset.mem_Ico.mpr ⟨Nat.le_add_right _ _, ?_⟩⟩
+      rw [𝒞                ] at hx
+      refine 𝒽.mpr                ⟨hx.2, 𝓧.mpr              ⟨Nat.le_add_right _ _, ?_⟩⟩
       rw [add_mul, one_mul]
       apply Nat.add_lt_add_left
       exact (finFunctionFinEquiv x).isLt
@@ -5560,7 +5568,7 @@ theorem exists_of_density_nat (k : ℕ) (hk : 3 ≤ k) (δ : ℝ) (hδ : 0 < δ)
       dsimp only [encodeOnB, encode] at hxy
       exact finFunctionFinEquiv.injective (Fin.ext (Nat.add_left_cancel hxy))
     · intro y hy
-      rw [Finset.mem_inter, Finset.mem_Ico] at hy
+      rw [𝒽               , 𝓧             ] at hy
       have hz : y - q * K < K := by
         rw [Nat.sub_lt_iff_lt_add hy.2.1]
         simpa only [add_mul, one_mul, Nat.add_comm] using hy.2.2
@@ -5569,17 +5577,17 @@ theorem exists_of_density_nat (k : ℕ) (hk : 3 ≤ k) (δ : ℝ) (hδ : 0 < δ)
       have hxencode : (finFunctionFinEquiv x : ℕ) = y - q * K :=
         congrArg Fin.val (Equiv.apply_symm_apply finFunctionFinEquiv z)
       dsimp only [encodeOnB, encode]
-      refine ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
+      refine ⟨x, 𝒞.mpr                 ⟨𝒢               _, ?_⟩, ?_⟩
       · dsimp only [encode]
-        rw [hxencode, Nat.add_sub_of_le hy.2.1]
+        rw [hxencode, 𝓒                 hy.2.1]
         exact hy.1
-      · rw [hxencode, Nat.add_sub_of_le hy.2.1]
+      · rw [hxencode, 𝓒                 hy.2.1]
   obtain ⟨l, hl⟩ : ∃ l : Combinatorics.Line (Fin k) (Fin m), ∀ x : Fin k, l x ∈ B := by
     apply Combinatorics.Line.exists_of_density (Fin k) (δ / 2)
     · positivity
     · simp [m]
-    · rw [Fintype.card_fin, hBcard]
-      simpa only [K, Nat.cast_pow] using hqA
+    · rw [𝒦               , hBcard]
+      simpa only [K, 𝓊           ] using hqA
   obtain ⟨P, hP⟩ := DensityHalesJewett.Line.baseEncode_isArithmeticProgression hk_one l
   refine ⟨
     { start := q * K + P.start
@@ -5590,7 +5598,7 @@ theorem exists_of_density_nat (k : ℕ) (hk : 3 ≤ k) (δ : ℝ) (hδ : 0 < δ)
   rw [add_assoc]
   change q * K + P.term a ∈ A
   rw [hP]
-  exact (Finset.mem_filter.mp (hl a)).2
+  exact (𝒞.mp                 (hl a)).2
 
 end Combinatorics.ArithmeticProgression
 
@@ -5609,9 +5617,9 @@ namespace Combinatorics.Line
 length `n` has the property that any set of at least a `δ` fraction of the words of length `n`
 over `α` contains a combinatorial line. -/
 theorem exists_of_density_atTop (α : Type*) [Fintype α] (δ : ℝ) (hδ : 0 < δ) :
-    ∀ᶠ n in atTop, ∀ A : Finset (Fin n → α), δ * (Fintype.card α : ℝ) ^ n ≤ #A →
+    ∀ᶠ n in atTop, ∀ A : Finset (Fin n → α), δ * (𝒥            α : ℝ) ^ n ≤ #A →
       ∃ l : Line α (Fin n), ∀ x : α, l x ∈ A := by
-  refine eventually_atTop.2 ⟨densityTheoremBound (Fintype.card α) δ, ?_⟩
+  refine eventually_atTop.2 ⟨densityTheoremBound (𝒥            α) δ, ?_⟩
   intro n hn A hAδ
   exact exists_of_density α δ hδ n hn A hAδ
 
@@ -5643,7 +5651,7 @@ step lies strictly between zero and the prime, so its inverse straightens the
 progression into an interval in the dilated complement. -/
 private theorem gap_of_dense_complement {p k : ℕ} (hp : p.Prime) (hk : 3 ≤ k)
     {δ : ℝ}
-    (hsz : ∀ S : Finset ℕ, S ⊆ Finset.range p → δ * p ≤ S.card →
+    (hsz : ∀ S : Finset ℕ, S ⊆ 𝓏            p → δ * p ≤ S.card →
       ∃ a d : ℕ, d ≠ 0 ∧ ∀ i : Fin k, a + i * d ∈ S)
     (A : Finset (ZMod p)) (hden : δ * p ≤ (p : ℝ) - A.card)
     {L : ℕ} (hL : L ≤ k) :
@@ -5653,27 +5661,27 @@ private theorem gap_of_dense_complement {p k : ℕ} (hp : p.Prime) (hk : 3 ≤ k
   let S := Aᶜ.map ⟨ZMod.val, ZMod.val_injective p⟩
   have hS : ∀ n ∈ S, n < p ∧ (n : ZMod p) ∉ A := by
     intro n hn
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp hn
+    obtain ⟨x, hx, rfl⟩ := 𝓑.mp              hn
     exact ⟨ZMod.val_lt x, by simpa using hx⟩
   have hcard : S.card + A.card = p := by
     simpa [S, ZMod.card] using A.card_compl_add_card
   have hcardR : (S.card : ℝ) + A.card = p := by exact_mod_cast hcard
   obtain ⟨a, d, hd, hAP⟩ := hsz S
-    (fun n hn ↦ Finset.mem_range.mpr (hS n hn).1) (by linarith)
+    (fun n hn ↦ 𝓅.mpr                (hS n hn).1) (by linarith)
   have hstep : a + d < p := by
     simpa using (hS _ (hAP ⟨1, by omega⟩)).1
   have hunit : (d : ZMod p) ≠ 0 := by
     intro h
-    have hpd := Nat.le_of_dvd (Nat.pos_of_ne_zero hd) ((ZMod.natCast_eq_zero_iff d p).mp h)
+    have hpd := Nat.le_of_dvd (𝓚                  hd) ((ZMod.natCast_eq_zero_iff d p).mp h)
     omega
   let u : (ZMod p)ˣ := Units.mk0 (d : ZMod p) hunit
   refine ⟨u⁻¹, u⁻¹ • (a : ZMod p), ?_⟩
   intro i hi hmem
   have hmiss := (hS _ (hAP ⟨i, hi.trans_le hL⟩)).2
   apply hmiss
-  have h := Finset.mem_inv_smul_finset_iff.mp hmem
+  have h := 𝕆.mp                              hmem
   rw [smul_add, smul_inv_smul] at h
-  simpa [u, Units.smul_def, Nat.cast_add, Nat.cast_mul, mul_comm] using h
+  simpa [u, Units.smul_def, 𝓀           , Nat.cast_mul, mul_comm] using h
 
 end GreenGap
 

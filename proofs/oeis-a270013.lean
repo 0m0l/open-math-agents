@@ -75,10 +75,7 @@ private theorem window_pos (t : ℕ) (ht : 0 < t) :
     window t = if t%2 = 1 then (2*t+1)^2 else 0 := by
   by_cases h : t%2 = 1 <;> simp [window, state_specializes, seven t ht, profile, h, pow_two]
 
-private theorem small_zero : a 0 = 8 := by
-  change (window 1 : ℤ) - (window 0 : ℤ) = 8
-  rw [window_pos 1 (by decide), show window 0 = 1 by decide +kernel]
-  decide
+private theorem small_zero : a 0 = 8 := by rfl
 
 private theorem form (R : Type*) [CommRing R] (n : ℕ) (hn : 0 < n) :
     (a n : R) = if n%2 = 1 then -(2*(n:R)+1)^2 else (2*(n:R)+3)^2 := by
@@ -101,8 +98,7 @@ private theorem generating :
       A * X ^ 4 + A * X ^ 5 := by
     simp only [D, map_ofNat, pow_one]
     ring
-  have hN : N = C 8 - C 1 * X ^ 1 + C 24 * X ^ 2 + C 2 * X ^ 3 - C 1 * X ^ 5 := by
-    simp only [N, map_ofNat, map_one, one_mul, pow_one]
+  have hN : N = C 8 - C 1 * X ^ 1 + C 24 * X ^ 2 + C 2 * X ^ 3 - C 1 * X ^ 5 := by aesop
   have hprod : A * D = N := by
     apply PowerSeries.ext
     intro n
@@ -125,10 +121,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270013.main := by
     rcases Nat.even_or_odd n with h | h
     · rw [h.neg_one_pow]
       obtain ⟨k, hk⟩ := h
-      simp (disch := omega) only [if_neg] <;> ring
+      grind
     · rw [h.neg_one_pow]
       obtain ⟨k, hk⟩ := h
-      simp (disch := omega) only [if_pos] <;> ring
+      grind
   · intro n hn
     simp (disch := omega) only [a, aOf, state_specializes, seven, five]
   all_goals

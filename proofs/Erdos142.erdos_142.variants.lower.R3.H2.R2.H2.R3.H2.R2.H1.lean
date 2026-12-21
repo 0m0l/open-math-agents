@@ -3,61 +3,16 @@ import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R2_H2_R3_H2_R2
 open Finset
 namespace E142GVN
 
-/-- `G × G^n ≃ G^(n+1)` by `Fin.cons`. -/
-def consEquiv (n : ℕ) (β : Type*) : (β × (Fin n → β)) ≃ (Fin (n + 1) → β) where
-  toFun q := Fin.cons q.1 q.2
-  invFun f := (f 0, fun j => f j.succ)
-  left_inv q := by
-    refine Prod.ext ?_ ?_
-    · simp
-    · funext j
-      simp
-  right_inv f := by
-    funext i
-    refine Fin.cases ?_ (fun j => ?_) i <;> simp
-
 section General
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The (unnormalized) `U^n` cube sum. -/
-noncomputable def cube (n : ℕ) (g : ZMod p → ℝ) : ℝ :=
-  ∑ x : ZMod p, ∑ h : Fin n → ZMod p, ∏ ω : Fin n → Bool,
-    g (x + ∑ j : Fin n, if ω j = true then h j else 0)
-
-lemma cube_zero (g : ZMod p → ℝ) : cube 0 g = ∑ x : ZMod p, g x := by
-  simp [cube]
+noncomputable def cube : ℕ → (ZMod p → ℝ) → ℝ
+  | 0, g => ∑ x, g x
+  | n + 1, g => ∑ t, cube n fun y => g y * g (y + t)
 
 lemma cube_succ (n : ℕ) (g : ZMod p → ℝ) :
-    cube (n + 1) g = ∑ t : ZMod p, cube n (fun y => g y * g (y + t)) := by
-  unfold cube
-  conv_rhs => rw [sum_comm]
-  refine sum_congr rfl fun x _ => ?_
-  have key : ∀ (t : ZMod p) (h : Fin n → ZMod p),
-      ∏ ω : Fin (n + 1) → Bool,
-        g (x + ∑ j : Fin (n + 1),
-          if ω j = true then (Fin.cons t h : Fin (n + 1) → ZMod p) j else 0) =
-      ∏ ω : Fin n → Bool,
-        (g (x + ∑ j : Fin n, if ω j = true then h j else 0) *
-          g (x + (∑ j : Fin n, if ω j = true then h j else 0) + t)) := by
-    intro t h
-    rw [← Equiv.prod_comp (consEquiv n Bool), Fintype.prod_prod_type, Fintype.prod_bool,
-      ← prod_mul_distrib]
-    refine prod_congr rfl fun ω _ => ?_
-    have e1 : ∀ b : Bool, ∑ j : Fin (n + 1),
-        (if (consEquiv n Bool (b, ω)) j = true then (Fin.cons t h : Fin (n + 1) → ZMod p) j else 0) =
-        (if b = true then t else 0) + ∑ j : Fin n, if ω j = true then h j else 0 := by
-      intro b
-      rw [Fin.sum_univ_succ]
-      simp [consEquiv]
-    rw [e1 true, e1 false]
-    simp only [if_true, Bool.false_eq_true, if_false, zero_add]
-    rw [mul_comm]
-    congr 2
-    abel
-  rw [← Equiv.sum_comp (consEquiv n (ZMod p)), Fintype.sum_prod_type]
-  refine sum_congr rfl fun t _ => sum_congr rfl fun h _ => ?_
-  exact key t h
+    cube (n + 1) g = ∑ t : ZMod p, cube n (fun y => g y * g (y + t)) := rfl
 
 /-- The count along the forms `x + c d` (weight `g`) and `x + a i d` (weights `f i`, `i ∈ s`). -/
 noncomputable def Lam {ι : Type*} (s : Finset ι) (a : ι → ZMod p) (c : ZMod p)
@@ -162,7 +117,6 @@ theorem gvn {ι : Type*} [DecidableEq ι] : ∀ (n : ℕ) (s : Finset ι), s.car
       simp only [hd, sum_const, card_univ, ZMod.card, nsmul_eq_mul]
     have hcube : cube 1 g = ∑ h : ZMod p, ∑ y : ZMod p, g y * g (y + (c - a i0) * h) := by
       rw [cube_succ]
-      simp only [cube_zero]
       exact (Equiv.sum_comp (Equiv.mulLeft₀ (c - a i0) hc')
         (fun t => ∑ y : ZMod p, g y * g (y + t))).symm
     simp only [hL] at hcs
@@ -442,31 +396,6 @@ theorem cube_lower (n : ℕ) (hkp : n + 2 ≤ p) (E : Finset (ZMod p))
       = (α ^ (n + 2) / (2 * ((n : ℝ) + 2))) ^ (2 ^ (n + 1)) * (p : ℝ) ^ (n + 1 + 1) := by ring
     _ ≤ _ := hfin
 
-/-- The multiplicative derivative. -/
-def dif (t : ZMod p) (g : ZMod p → ℝ) : ZMod p → ℝ := fun y => g y * g (y + t)
-
-lemma cube_one (g : ZMod p → ℝ) : cube 1 g = ∑ t₁ : ZMod p, ∑ x : ZMod p, dif t₁ g x := by
-  rw [show cube 1 g = ∑ t : ZMod p, cube 0 (fun y => g y * g (y + t)) from cube_succ 0 g]
-  exact sum_congr rfl fun t _ => cube_zero _
-
-lemma cube_two (g : ZMod p → ℝ) :
-    cube 2 g = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ x : ZMod p, dif t₂ (dif t₁ g) x := by
-  rw [show cube 2 g = ∑ t : ZMod p, cube 1 (fun y => g y * g (y + t)) from cube_succ 1 g]
-  exact sum_congr rfl fun t _ => cube_one _
-
-lemma cube_three (g : ZMod p → ℝ) :
-    cube 3 g = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, ∑ x : ZMod p,
-      dif t₃ (dif t₂ (dif t₁ g)) x := by
-  rw [show cube 3 g = ∑ t : ZMod p, cube 2 (fun y => g y * g (y + t)) from cube_succ 2 g]
-  exact sum_congr rfl fun t _ => cube_two _
-
-lemma cube_four (g : ZMod p → ℝ) :
-    cube 4 g = ∑ t₁ : ZMod p, ∑ t₂ : ZMod p, ∑ t₃ : ZMod p, ∑ t₄ : ZMod p, ∑ x : ZMod p,
-      dif t₄ (dif t₃ (dif t₂ (dif t₁ g))) x := by
-  rw [show cube 4 g = ∑ t : ZMod p, cube 3 (fun y => g y * g (y + t)) from cube_succ 3 g]
-  exact sum_congr rfl fun t _ => cube_three _
-
-
 theorem u4_lower (E : Finset (ZMod p))
     (hfree : ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < 5 → a + (i : ZMod p) * d ∈ E)
     (α : ℝ) (hα : α = (E.card : ℝ) / (p : ℝ)) (f : ZMod p → ℝ)
@@ -486,11 +415,7 @@ theorem u4_lower (E : Finset (ZMod p))
         (f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃)) *
         ((f (x + h₄) * f (x + h₁ + h₄) * f (x + h₂ + h₄) * f (x + h₁ + h₂ + h₄)) *
         (f (x + h₃ + h₄) * f (x + h₁ + h₃ + h₄) * f (x + h₂ + h₃ + h₄) * f (x + h₁ + h₂ + h₃ + h₄))) := by
-    rw [cube_four]
-    refine sum_congr rfl fun h₁ _ => sum_congr rfl fun h₂ _ =>
-      sum_congr rfl fun h₃ _ => sum_congr rfl fun h₄ _ =>
-      sum_congr rfl fun x _ => ?_
-    simp only [dif]
+    simp only [cube]
     ring_nf
   rw [← e]
   calc (p : ℝ) ^ 5 * (α ^ 5 / 10) ^ 16

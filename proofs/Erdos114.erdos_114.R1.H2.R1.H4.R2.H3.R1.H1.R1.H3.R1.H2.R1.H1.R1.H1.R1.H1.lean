@@ -1,5 +1,20 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1
 import Mathlib
+open Complex renaming I → Θ,ofReal → Τ,exp → Ο,continuous_ofReal → Ν,ofReal_ne_zero → Κ,norm_real → Ε,ofReal_one → Á,normSq_eq_norm_sq → Ò,ofRealCLM → Ô,isometry_ofReal → Û,norm_exp_ofReal_mul_I → Ü,ofReal_pow → Ý,normSq_apply → z3,ofReal_injective → z8,mul_im → zj,ofReal_re → zo,continuous_im → zx,mul_re → zz,ofReal_sub → x5,norm_eq_one_of_pow_eq_one → x7,slitPlane → xc,ofReal_im → xd,nnnorm_exp_ofReal_mul_I → xe,image_exp_Ioc_eq_sphere → xf,ext → xm,exp_add → xq,one_re → xy,cpow_nat_inv_pow → q6,ofRealCLM_apply → q9,ofReal_inv → qw,exp_neg → ja,sub_re → je,sub_im → jf,one_im → jg,add_re → jh,add_im → ji
+open ENNReal renaming ofReal → Ψ,ofReal_ne_top → Α,ofReal_mul → À,ofReal_lt_top → È,inv_mul_cancel → Ì,ofReal_le_ofReal → Õ,ofReal_toReal → Þ,ofReal_add → za,mul_lt_top → zb,ofReal_pos → zk,mul_ne_top → zl,continuous_ofReal → zm,liminf_const_mul_of_ne_zero_of_ne_top → zp,toReal_nonneg → zw,tsum_set_one → x1,rpow_one → xl,ofReal_tsum_of_nonneg → xn,coe_inv → xp,ofReal_inv_of_pos → q0,ofReal_coe_nnreal → q1,ofReal_of_nonpos → q5,toReal_ofReal → qf,tsum_le_tsum → qk,toReal_mono → qr,sum_le_tsum → qs,inv_le_inv → qv,le_tsum → j9
+open Filter renaming mem_of_superset → Β,Tendsto → jd
+open Filter.Eventually renaming of_forall → Í
+open Finset renaming range → Ë,mem_range → Ú,mem_singleton → z2,mem_insert → zc,finite_toSet → zg,mem_filter → zn,sum_add_distrib → zu,sum_congr → xk,sup_le → q2,sum_subset → j0,sum_mul → jb,mem_coe → jc
+open Fintype renaming card_le_of_injective → xr,card_fin → j2,card_coe → j3
+open Function renaming comp_def → É,Injective → Ð,iterate_succ_apply → z1,comp_apply → z7,iterate_succ_apply' → zf,uncurry → zs,support → xj,iterate_zero_apply → xt,Surjective → qq
+open Matrix renaming cons_val_zero → Δ,cons_val_one → Æ
+open Multiset renaming mem_toFinset → Γ,mem_map → z4,prod_cons → x4,map_cons → xb,map_map → xi,toFinset_card_le → xz,mem_cons_of_mem → q4,sum_replicate → qb,mem_cons_self → qc,induction_on → qe,sum_map_sub → qj,map_const' → qp,card_map → qz,map_id' → j1
+open MvPolynomial renaming eval → Ρ,C → Ä,pderiv → Ö,eval_C → z6,X → zi,eval_X → qo
+open Nat renaming cast_ne_zero → Â,lt_succ_self → Ù,sub_add_cancel → z9,sub_le → x3,cast_one → x8,cast_ofNat → xx,strong_induction_on → q8,choose_zero_right → qd,zero_le → qg,lt_succ_of_le → qx,lt_succ_iff → j7,choose_self → j8
+open Polynomial renaming derivative → Χ,toFn → Υ,ofFn_degree_lt → z5,resultant → ze,ofFn_coeff_eq_zero_of_ge → x2,ofFn_coeff_eq_val_of_lt → x6,map_id → xa,map_C → xh,ofFinsupp → qi,map_comp → qn,map_mul → qu,ofFn → j6
+open Real renaming circleAverage → Ξ,norm_eq_abs → Η,circleAverage_congr_sphere → Ç,volume_Icc → Ê,pi_pos → Î,two_pi_pos → Ó,sin → zy,rpow_pos_of_pos → x0,sqrt → xg,circleAverage_fun_smul → xs,exp → xv,dist_eq → qa,norm_of_nonneg → qm,volume_Ioc → j5
+open Set renaming inter_subset_right → Μ,InjOn → Ζ,univ → Ã,inter_eq_self_of_subset_left → Å,mem_iUnion → Ï,inter_subset_left → Ñ,image_mono → Ø,mem_ofPred_eq → z0,Finite → zh,mem_preimage → zq,inter_iUnion → zr,mem_univ → zt,mapsTo_univ → zv,disjoint_left → x9,image_image → xo,EqOn → xu,univ_inter → xw,Icc_union_Icc_eq_Icc → q3,injOn_iff_injective → q7,ncard_coe_finset → qh,subset_univ → j4
+
 
 /-!
 Proof of OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1.H1 (the finite-radius mass balance).
@@ -76,8 +91,7 @@ section
 open Polynomial
 open MeasureTheory
 namespace EHP
-def imaginaryPart (p : ℂ[X]) : ℝ[X] :=
-  Polynomial.ofFinsupp ⟨p.toFinsupp.coeff.mapRange Complex.im (by simp)⟩
+def imaginaryPart (p : ℂ[X]) : ℝ[X] := qi ⟨p.toFinsupp.coeff.mapRange Complex.im (by simp)⟩
 @[simp] theorem imaginaryPart_coeff (p : ℂ[X]) (j : ℕ) :
     (imaginaryPart p).coeff j = (p.coeff j).im := rfl
 theorem imaginaryPart_natDegree_le (p : ℂ[X]) :
@@ -87,10 +101,9 @@ theorem imaginaryPart_natDegree_le (p : ℂ[X]) :
   simp [coeff_eq_zero_of_natDegree_lt hj]
 theorem imaginaryPart_eval (p : ℂ[X]) (x : ℝ) :
     (imaginaryPart p).eval x = (p.eval (x : ℂ)).im := by
-  rw [eval_eq_sum_range' ((imaginaryPart_natDegree_le p).trans_lt (Nat.lt_succ_self _)),
+  rw [eval_eq_sum_range' ((imaginaryPart_natDegree_le p).trans_lt (Ù _)),
     eval_eq_sum_range]
-  simp only [imaginaryPart_coeff, Complex.im_sum, ← Complex.ofReal_pow,
-    Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, mul_zero, zero_add]
+  simp only [imaginaryPart_coeff, Complex.im_sum, ← Ý, zj, xd, zo, mul_zero, zero_add]
 end EHP
 end
 section
@@ -163,7 +176,7 @@ open Polynomial
 namespace EHP
 theorem criticalValues_finite (p : ℂ[X]) (hn : 0 < p.natDegree) :
     (criticalValues p).Finite := by
-  apply Set.Finite.image
+  apply zh.image
   simpa [IsCriticalPoint, IsRoot] using
     finite_setOfPred_isRoot (derivative_ne_zero.mpr hn.ne' : p.derivative ≠ 0)
 theorem fiber_polynomial_ne_zero (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ) :
@@ -171,7 +184,7 @@ theorem fiber_polynomial_ne_zero (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ) :
   apply ne_zero_of_natDegree_gt (n := 0)
   simpa only [natDegree_sub_C] using hn
 theorem fiber_finite (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ) :
-    Set.Finite {z : ℂ | p.eval z = w} := by
+    zh {z : ℂ | p.eval z = w} := by
   simpa [IsRoot, sub_eq_zero] using finite_setOfPred_isRoot (fiber_polynomial_ne_zero p hn w)
 end EHP
 end
@@ -196,7 +209,7 @@ theorem length_comp_affine (p : ℂ[X]) {u : ℂ} (hu : ‖u‖ = 1) (a : ℂ) :
     calc
       ‖u * z + a - (u * w + a)‖ = ‖u * (z - w)‖ := by congr 1; ring
       _ = ‖z - w‖ := by rw [norm_mul, hu, one_mul]
-  have hs : Function.Surjective (fun z : ℂ => u * z + a) := by
+  have hs : qq (fun z : ℂ => u * z + a) := by
     intro w
     refine ⟨(w - a) / u, ?_⟩
     field_simp
@@ -252,14 +265,14 @@ theorem isCompact_lemniscate (p : ℂ[X]) (hn : 0 < p.natDegree) :
   exact (p.isProperMap_eval (natDegree_pos_iff_degree_pos.mp hn)).isCompact_preimage
     (isCompact_sphere 0 1)
 theorem hausdorffMeasure_unitCircle_le :
-    μH[1] (Metric.sphere (0 : ℂ) 1) ≤ ENNReal.ofReal (2 * Real.pi) := by
+    μH[1] (Metric.sphere (0 : ℂ) 1) ≤ Ψ (2 * Real.pi) := by
   have h := (lipschitzWith_circleMap (0 : ℂ) 1).hausdorffMeasure_image_le
     (d := 1) (by positivity) (Set.Ioc (-Real.pi) Real.pi)
-  have hf : circleMap (0 : ℂ) 1 = fun θ : ℝ => Complex.exp (θ * Complex.I) := by
+  have hf : circleMap (0 : ℂ) 1 = fun θ : ℝ => Ο (θ * Θ) := by
     funext θ
     simp [circleMap]
-  rw [hf, Complex.image_exp_Ioc_eq_sphere] at h
-  simpa [hausdorffMeasure_real, Real.volume_Ioc, sub_neg_eq_add, two_mul] using h
+  rw [hf, xf] at h
+  simpa [hausdorffMeasure_real, j5, sub_neg_eq_add, two_mul] using h
 end EHP
 end
 section
@@ -279,11 +292,11 @@ theorem finiteAtFilter_preimage_of_nonzero_derivative
       with z hz hzV
     intro hzS
     exact ⟨f z, ⟨hzV, hzS⟩, hz⟩
-  · have hmeasure := (hLip.mono (show V ∩ S ⊆ V from Set.inter_subset_left)).hausdorffMeasure_image_le
+  · have hmeasure := (hLip.mono (show V ∩ S ⊆ V from Ñ)).hausdorffMeasure_image_le
       (d := 1) (by norm_num)
     apply hmeasure.trans_lt
-    rw [ENNReal.rpow_one]
-    exact ENNReal.mul_lt_top (by simp) ((measure_mono Set.inter_subset_right).trans_lt hS)
+    rw [xl]
+    exact zb (by simp) ((measure_mono Μ).trans_lt hS)
 end EHP
 end
 section
@@ -303,7 +316,7 @@ theorem polynomial_isCoveringMapOn_regular (p : ℂ[X]) (hn : 0 < p.natDegree) :
   have hclosed := (p.isProperMap_eval (natDegree_pos_iff_degree_pos.mp hn)).isClosedMap
   apply hclosed.isCoveringMapOn_of_isLocalHomeomorphOn
   · intro w hw
-    change Set.Finite {z : ℂ | p.eval z = w}
+    change zh {z : ℂ | p.eval z = w}
     exact fiber_finite p hn w
   · exact polynomial_isLocalHomeomorphOn_regular p
 end EHP
@@ -336,7 +349,7 @@ theorem exists_local_power_coordinate (p : ℂ[X]) (hn : 0 < p.natDegree) (ζ : 
     exact hgv hb.symm
   let φ : ℂ → ℂ := fun z => (z - ζ) * b * ((g.eval z / g.eval ζ) ^ ((m : ℂ)⁻¹))
   have hroot := ((g.hasStrictDerivAt ζ).div_const (g.eval ζ)).cpow_const
-    (c := (m : ℂ)⁻¹) (by simp [hgv, Complex.slitPlane])
+    (c := (m : ℂ)⁻¹) (by simp [hgv, xc])
   have hlinear : HasStrictDerivAt (fun z : ℂ => z - ζ) 1 ζ := by
     simpa using! (hasStrictDerivAt_id ζ).sub (hasStrictDerivAt_const ζ ζ)
   have hd : HasStrictDerivAt φ b ζ := by
@@ -349,7 +362,7 @@ theorem exists_local_power_coordinate (p : ℂ[X]) (hn : 0 < p.natDegree) (ζ : 
   simp only [q, eval_sub, eval_C, eval_mul, eval_pow, eval_X] at he
   have hp : φ z ^ m = (z - ζ) ^ m * g.eval z := by
     dsimp [φ]
-    rw [mul_pow, mul_pow, Complex.cpow_nat_inv_pow _ hm.ne', hb]
+    rw [mul_pow, mul_pow, q6 _ hm.ne', hb]
     field_simp [hgv]
   rw [hp]
   exact sub_eq_iff_eq_add.mp he
@@ -371,10 +384,10 @@ theorem hausdorffMeasure_image_lt_top_of_strictDerivAt
     exact ⟨K, V, mem_nhdsWithin_of_mem_nhds hV, hLip⟩
   obtain ⟨K, hK⟩ := hlocal.exists_lipschitzOnWith_of_compact hcompact
   apply (hK.hausdorffMeasure_image_le (d := 1) (by norm_num)).trans_lt
-  rw [ENNReal.rpow_one]
-  exact ENNReal.mul_lt_top (by simp) hfinite
+  rw [xl]
+  exact zb (by simp) hfinite
 theorem complex_sqrt_of_nonneg (s : ℝ) (hs : 0 ≤ s) :
-    (s : ℂ) ^ (2⁻¹ : ℂ) = (Real.sqrt s : ℂ) := by
+    (s : ℂ) ^ (2⁻¹ : ℂ) = (xg s : ℂ) := by
   rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow hs]
   norm_num
 def radialBase (m : ℕ) (σ z : ℂ) : ℂ :=
@@ -384,7 +397,7 @@ def radialArm (m : ℕ) (σ z : ℂ) : ℂ :=
 theorem radialBase_real (m : ℕ) (σ : ℂ) (r : ℝ)
     (hr : r ∈ Set.Icc (0 : ℝ) 1) :
     radialBase m σ r = -(r : ℂ) ^ m / 2 +
-      σ * (Real.sqrt (1 - r ^ (2 * m) / 4) : ℂ) := by
+      σ * (xg (1 - r ^ (2 * m) / 4) : ℂ) := by
   have hp : r ^ (2 * m) ≤ 1 := pow_le_one₀ hr.1 hr.2
   have hs : 0 ≤ 1 - r ^ (2 * m) / 4 := by linarith
   unfold radialBase
@@ -392,24 +405,24 @@ theorem radialBase_real (m : ℕ) (σ : ℂ) (r : ℝ)
     ((1 - r ^ (2 * m) / 4 : ℝ) : ℂ) by push_cast; rfl,
     complex_sqrt_of_nonneg _ hs]
 theorem radialBase_mem_slitPlane (m : ℕ) (σ : ℂ)
-    (hσ : σ = Complex.I ∨ σ = -Complex.I) (r : ℝ)
+    (hσ : σ = Θ ∨ σ = -Θ) (r : ℝ)
     (hr : r ∈ Set.Icc (0 : ℝ) 1) :
-    radialBase m σ r ∈ Complex.slitPlane := by
+    radialBase m σ r ∈ xc := by
   have hp : r ^ (2 * m) ≤ 1 := pow_le_one₀ hr.1 hr.2
-  have hs : 0 < Real.sqrt (1 - r ^ (2 * m) / 4) :=
+  have hs : 0 < xg (1 - r ^ (2 * m) / 4) :=
     Real.sqrt_pos.mpr (by linarith)
   rw [radialBase_real m σ r hr, Complex.mem_slitPlane_iff]
   right
-  rcases hσ with rfl | rfl <;> simpa [← Complex.ofReal_pow] using hs.ne'
+  rcases hσ with rfl | rfl <;> simpa [← Ý] using hs.ne'
 theorem radialArm_hasStrictDerivAt (m : ℕ) (σ : ℂ)
-    (hσ : σ = Complex.I ∨ σ = -Complex.I) (r : ℝ)
+    (hσ : σ = Θ ∨ σ = -Θ) (r : ℝ)
     (hr : r ∈ Set.Icc (0 : ℝ) 1) :
     ∃ d, HasStrictDerivAt (radialArm m σ) d (r : ℂ) := by
   have hp : r ^ (2 * m) ≤ 1 := pow_le_one₀ hr.1 hr.2
-  have hinner : (1 - (r : ℂ) ^ (2 * m) / 4) ∈ Complex.slitPlane := by
+  have hinner : (1 - (r : ℂ) ^ (2 * m) / 4) ∈ xc := by
     left
-    simp only [Complex.sub_re, Complex.one_re, Complex.div_ofNat_re,
-      ← Complex.ofReal_pow, Complex.ofReal_re]
+    simp only [je, xy, Complex.div_ofNat_re,
+      ← Ý, zo]
     linarith
   have hpow := (hasStrictDerivAt_id (r : ℂ)).pow (2 * m)
   have hroot := (hpow.div_const (4 : ℂ)).const_sub (1 : ℂ)
@@ -422,50 +435,49 @@ theorem radialArm_hasStrictDerivAt (m : ℕ) (σ : ℂ)
   have ha := hd.cpow_const (c := ((m : ℂ)⁻¹)) (radialBase_mem_slitPlane m σ hσ r hr)
   exact ⟨_, (hasStrictDerivAt_id (r : ℂ)).mul ha⟩
 theorem radialArm_image_finite (m : ℕ) (σ : ℂ)
-    (hσ : σ = Complex.I ∨ σ = -Complex.I) :
-    μH[1] ((radialArm m σ) '' (Complex.ofReal '' Set.Icc (0 : ℝ) 1)) < ⊤ := by
+    (hσ : σ = Θ ∨ σ = -Θ) :
+    μH[1] ((radialArm m σ) '' (Τ '' Set.Icc (0 : ℝ) 1)) < ⊤ := by
   apply hausdorffMeasure_image_lt_top_of_strictDerivAt
-  · exact isCompact_Icc.image Complex.continuous_ofReal
-  · rw [Complex.isometry_ofReal.hausdorffMeasure_image (Or.inl (by norm_num))]
-    simp [hausdorffMeasure_real, Real.volume_Icc]
+  · exact isCompact_Icc.image Ν
+  · rw [Û.hausdorffMeasure_image (Or.inl (by norm_num))]
+    simp [hausdorffMeasure_real, Ê]
   · rintro z ⟨r, hr, rfl⟩
     exact radialArm_hasStrictDerivAt m σ hσ r hr
 theorem exists_radialArm_representation (m : ℕ) (hm : 0 < m) (z : ℂ)
     (hz : ‖z ^ m + 1‖ = 1) (hzbound : ‖z‖ ≤ 1) :
-    ∃ σ u : ℂ, (σ = Complex.I ∨ σ = -Complex.I) ∧ u ^ m = 1 ∧
+    ∃ σ u : ℂ, (σ = Θ ∨ σ = -Θ) ∧ u ^ m = 1 ∧
       z = u * radialArm m σ (‖z‖ : ℂ) := by
   let r : ℝ := ‖z‖
   have hr : r ∈ Set.Icc (0 : ℝ) 1 := ⟨norm_nonneg _, hzbound⟩
   have hp : r ^ (2 * m) ≤ 1 := pow_le_one₀ hr.1 hr.2
-  have hsq : (Real.sqrt (1 - r ^ (2 * m) / 4)) ^ 2 =
+  have hsq : (xg (1 - r ^ (2 * m) / 4)) ^ 2 =
       1 - r ^ (2 * m) / 4 := Real.sq_sqrt (by linarith)
-  have hnorm := Complex.normSq_eq_norm_sq (z ^ m)
-  have hcircle := Complex.normSq_eq_norm_sq (z ^ m + 1)
+  have hnorm := Ò (z ^ m)
+  have hcircle := Ò (z ^ m + 1)
   rw [hz] at hcircle
-  simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im,
-    Complex.one_re, Complex.one_im] at hcircle hnorm
+  simp only [z3, jh, ji, xy, jg] at hcircle hnorm
   rw [norm_pow] at hnorm
   change (z ^ m).re * (z ^ m).re + (z ^ m).im * (z ^ m).im = (r ^ m) ^ 2 at hnorm
   have hre : (z ^ m).re = -(r ^ m) ^ 2 / 2 := by nlinarith
   have hpow : r ^ (2 * m) = (r ^ m) ^ 2 := by rw [Nat.mul_comm, pow_mul]
   have him : (z ^ m).im ^ 2 =
-      (r ^ m * Real.sqrt (1 - r ^ (2 * m) / 4)) ^ 2 := by
+      (r ^ m * xg (1 - r ^ (2 * m) / 4)) ^ 2 := by
     rw [mul_pow, hsq, hpow]
     rw [hre] at hnorm
     nlinarith
-  obtain ⟨σ, hσ, hbase⟩ : ∃ σ : ℂ, (σ = Complex.I ∨ σ = -Complex.I) ∧
+  obtain ⟨σ, hσ, hbase⟩ : ∃ σ : ℂ, (σ = Θ ∨ σ = -Θ) ∧
       z ^ m = (r : ℂ) ^ m * radialBase m σ r := by
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp him with him | him
-    · refine ⟨Complex.I, Or.inl rfl, ?_⟩
-      rw [radialBase_real m Complex.I r hr]
-      apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im, ← Complex.ofReal_pow, hre, him]
+    · refine ⟨Θ, Or.inl rfl, ?_⟩
+      rw [radialBase_real m Θ r hr]
+      apply xm <;> simp [zz, zj, ← Ý, hre, him]
       ring
-    · refine ⟨-Complex.I, Or.inr rfl, ?_⟩
-      rw [radialBase_real m (-Complex.I) r hr]
-      apply Complex.ext <;> simp [Complex.mul_re, Complex.mul_im, ← Complex.ofReal_pow, hre, him]
+    · refine ⟨-Θ, Or.inr rfl, ?_⟩
+      rw [radialBase_real m (-Θ) r hr]
+      apply xm <;> simp [zz, zj, ← Ý, hre, him]
       ring
   have ha : (radialArm m σ r) ^ m = z ^ m := by
-    rw [radialArm, mul_pow, Complex.cpow_nat_inv_pow _ hm.ne']
+    rw [radialArm, mul_pow, q6 _ hm.ne']
     exact hbase.symm
   by_cases hz0 : z = 0
   · refine ⟨σ, 1, hσ, by simp, ?_⟩
@@ -484,16 +496,16 @@ theorem hausdorffMeasure_mul_image_lt_top (u : ℂ) (S : Set ℂ)
     intro x y
     simp [dist_eq_norm, ← mul_sub]
   apply (hLip.hausdorffMeasure_image_le (d := 1) (by norm_num) S).trans_lt
-  rw [ENNReal.rpow_one]
-  exact ENNReal.mul_lt_top (by simp) hS
+  rw [xl]
+  exact zb (by simp) hS
 theorem power_curve_in_unitDisk_finite (m : ℕ) (hm : 0 < m) :
     μH[1] {z : ℂ | ‖z‖ ≤ 1 ∧ ‖z ^ m + 1‖ = 1} < ⊤ := by
-  let A : Set ℂ := (radialArm m Complex.I '' (Complex.ofReal '' Set.Icc (0 : ℝ) 1)) ∪
-    (radialArm m (-Complex.I) '' (Complex.ofReal '' Set.Icc (0 : ℝ) 1))
+  let A : Set ℂ := (radialArm m Θ '' (Τ '' Set.Icc (0 : ℝ) 1)) ∪
+    (radialArm m (-Θ) '' (Τ '' Set.Icc (0 : ℝ) 1))
   have hA : μH[1] A < ⊤ := measure_union_lt_top
-    (radialArm_image_finite m Complex.I (Or.inl rfl))
-    (radialArm_image_finite m (-Complex.I) (Or.inr rfl))
-  have hroots : Set.Finite {u : ℂ | u ^ m = 1} := by
+    (radialArm_image_finite m Θ (Or.inl rfl))
+    (radialArm_image_finite m (-Θ) (Or.inr rfl))
+  have hroots : zh {u : ℂ | u ^ m = 1} := by
     have hpoly : (X ^ m - 1 : ℂ[X]) ≠ 0 := by
       apply ne_zero_of_natDegree_gt (n := 0)
       simpa only [← C_1, natDegree_X_pow_sub_C] using hm
@@ -503,9 +515,9 @@ theorem power_curve_in_unitDisk_finite (m : ℕ) (hm : 0 < m) :
   apply lt_of_le_of_lt (measure_mono ?_) hU
   rintro z ⟨hzbound, hz⟩
   obtain ⟨σ, u, hσ, hu, heq⟩ := exists_radialArm_representation m hm z hz hzbound
-  refine Set.mem_iUnion.mpr ⟨u, Set.mem_iUnion.mpr ⟨hu, ?_⟩⟩
+  refine Ï.mpr ⟨u, Ï.mpr ⟨hu, ?_⟩⟩
   refine ⟨radialArm m σ (‖z‖ : ℂ), ?_, heq.symm⟩
-  have hmem : (‖z‖ : ℂ) ∈ Complex.ofReal '' Set.Icc (0 : ℝ) 1 :=
+  have hmem : (‖z‖ : ℂ) ∈ Τ '' Set.Icc (0 : ℝ) 1 :=
     ⟨‖z‖, ⟨norm_nonneg _, hzbound⟩, rfl⟩
   rcases hσ with rfl | rfl
   · exact Or.inl ⟨_, hmem, rfl⟩
@@ -527,12 +539,12 @@ theorem length_power_add_one_lt_top (m : ℕ) (hm : 0 < m) :
     intro hzcurve
     exact ⟨le_of_lt (by simpa using hzball), by simpa [lemniscate] using hzcurve⟩
   · have hderiv : (X ^ m + 1 : ℂ[X]).derivative.eval z ≠ 0 := by
-      simpa [derivative_pow] using mul_ne_zero (Nat.cast_ne_zero.mpr hm.ne' : (m : ℂ) ≠ 0)
+      simpa [derivative_pow] using mul_ne_zero (Â.mpr hm.ne' : (m : ℂ) ≠ 0)
         (pow_ne_zero (m - 1) hz0)
     have h := finiteAtFilter_preimage_of_nonzero_derivative
       (X ^ m + 1 : ℂ[X]).eval z ((X ^ m + 1 : ℂ[X]).derivative.eval z)
       ((X ^ m + 1 : ℂ[X]).hasStrictDerivAt z) hderiv (Metric.sphere 0 1)
-      (hausdorffMeasure_unitCircle_le.trans_lt ENNReal.ofReal_lt_top)
+      (hausdorffMeasure_unitCircle_le.trans_lt È)
     rwa [← lemniscate_eq_preimage_sphere] at h
 theorem length_model_lt_top (m : ℕ) (hm : 0 < m) : length (model m) < ⊤ := by
   have h := length_extremalPolynomial m hm 0 (-1) (by norm_num)
@@ -561,7 +573,7 @@ theorem length_lt_top (p : ℂ[X]) (hn : 0 < p.natDegree) : length p < ⊤ := by
   have hfinite := length_power_add_unit_lt_top m hm (p.eval ζ) hv
   have heq : φ ⁻¹' lemniscate (X ^ m + C (p.eval ζ)) = lemniscate p := by
     ext z
-    simp only [Set.mem_preimage, lemniscate, Set.mem_ofPred_eq, eval_add, eval_pow,
+    simp only [zq, lemniscate, z0, eval_add, eval_pow,
       eval_X, eval_C]
     rw [hnormal z]
   have h := finiteAtFilter_preimage_of_nonzero_derivative φ ζ b hφ hb
@@ -616,12 +628,12 @@ def imageLengthMeasure (f : ℂ → ℂ) (S : Set ℂ) : Measure ℂ :=
   Measure.map (fun z : S => (z : ℂ))
     ((μH[1] : Measure ℂ).comap (fun z : S => f z))
 theorem imageLengthMeasure_apply (f : ℂ → ℂ) (S : Set ℂ)
-    (hS : IsCompact S) (hf : ContinuousOn f S) (hinj : Set.InjOn f S)
+    (hS : IsCompact S) (hf : ContinuousOn f S) (hinj : Ζ f S)
     (A : Set ℂ) (hA : MeasurableSet A) :
     imageLengthMeasure f S A = μH[1] (f '' (A ∩ S)) := by
   let : CompactSpace S := isCompact_iff_compactSpace.mp hS
   have hemb : MeasurableEmbedding (fun z : S => f z) :=
-    (hf.domRestrict.isClosedEmbedding (Set.injOn_iff_injective.mp hinj)).measurableEmbedding
+    (hf.domRestrict.isClosedEmbedding (q7.mp hinj)).measurableEmbedding
   unfold imageLengthMeasure
   rw [Measure.map_apply measurable_subtype_coe hA, hemb.comap_apply]
   congr 1
@@ -632,17 +644,17 @@ theorem imageLengthMeasure_apply (f : ℂ → ℂ) (S : Set ℂ)
   · rintro ⟨w, ⟨hwA, hwS⟩, rfl⟩
     exact ⟨⟨w, hwS⟩, hwA, rfl⟩
 theorem imageLengthMeasure_le (f : ℂ → ℂ) (S : Set ℂ)
-    (hS : IsCompact S) (hinj : Set.InjOn f S)
+    (hS : IsCompact S) (hinj : Ζ f S)
     (K : ℝ≥0) (hLip : LipschitzOnWith K f S) :
     imageLengthMeasure f S ≤ (K : ℝ≥0∞) • (μH[1] : Measure ℂ).restrict S := by
   apply Measure.le_iff.mpr
   intro A hA
   rw [imageLengthMeasure_apply f S hS hLip.continuousOn hinj A hA,
     Measure.smul_apply, Measure.restrict_apply hA, smul_eq_mul]
-  simpa using (hLip.mono (show A ∩ S ⊆ S from Set.inter_subset_right)).hausdorffMeasure_image_le
+  simpa using (hLip.mono (show A ∩ S ⊆ S from Μ)).hausdorffMeasure_image_le
     (d := 1) (by norm_num)
 theorem imageLengthMeasure_absolutelyContinuous (f : ℂ → ℂ) (S : Set ℂ)
-    (hS : IsCompact S) (hinj : Set.InjOn f S)
+    (hS : IsCompact S) (hinj : Ζ f S)
     (hf : ∀ z ∈ S, ∃ d, HasStrictDerivAt f d z) :
     imageLengthMeasure f S ≪ (μH[1] : Measure ℂ).restrict S := by
   have hlocal : LocallyLipschitzOn S f := by
@@ -667,7 +679,7 @@ theorem ennreal_le_coe_of_upper_bounds (a : ℝ≥0∞) (b : ℝ≥0)
   | coe K => exact h K (ENNReal.coe_lt_coe.mp hc)
 theorem image_length_ratio_limit (f : ℂ → ℂ) (S : Set ℂ)
     (hS : IsCompact S) (hfinite : μH[1] S < ⊤)
-    (hf : ContinuousOn f S) (hinj : Set.InjOn f S)
+    (hf : ContinuousOn f S) (hinj : Ζ f S)
     (x d : ℂ) (hderiv : HasStrictDerivAt f d x) (hd : d ≠ 0)
     (hx : x ∈ ((μH[1] : Measure ℂ).restrict S).support)
     (L : ℝ≥0∞)
@@ -688,7 +700,7 @@ theorem image_length_ratio_limit (f : ℂ → ℂ) (S : Set ℂ)
     rw [ENNReal.div_le_iff (hpos r hrpos) (measure_ne_top μ _)]
     rw [imageLengthMeasure_apply f S hS hf hinj _ isClosed_closedBall.measurableSet,
       Measure.restrict_apply isClosed_closedBall.measurableSet]
-    exact hbound _ (Set.inter_subset_left.trans hrU)
+    exact hbound _ (Ñ.trans hrU)
   have hlower : L⁻¹ ≤ (‖d⁻¹‖₊ : ℝ≥0∞) := by
     apply ennreal_le_coe_of_upper_bounds
     intro K hK
@@ -703,15 +715,15 @@ theorem image_length_ratio_limit (f : ℂ → ℂ) (S : Set ℂ)
       apply (ENNReal.inv_mul_le_iff (by exact_mod_cast hK0) (by simp)).mpr
       rw [imageLengthMeasure_apply f S hS hf hinj _ isClosed_closedBall.measurableSet,
         Measure.restrict_apply isClosed_closedBall.measurableSet]
-      exact hbound _ (Set.inter_subset_left.trans hrU)
-    simpa using ENNReal.inv_le_inv.mpr hlow
+      exact hbound _ (Ñ.trans hrU)
+    simpa using qv.mpr hlow
   have hnorm : (‖d⁻¹‖₊ : ℝ≥0∞) = (‖d‖₊ : ℝ≥0∞)⁻¹ := by
-    rw [nnnorm_inv, ENNReal.coe_inv (by simpa using hd)]
+    rw [nnnorm_inv, xp (by simpa using hd)]
   rw [hnorm] at hlower
-  exact le_antisymm hupper (ENNReal.inv_le_inv.mp hlower)
+  exact le_antisymm hupper (qv.mp hlower)
 theorem imageLengthMeasure_eq_withDensity
     (f df : ℂ → ℂ) (S : Set ℂ) (hS : IsCompact S) (hfinite : μH[1] S < ⊤)
-    (hinj : Set.InjOn f S)
+    (hinj : Ζ f S)
     (hderiv : ∀ z ∈ S, HasStrictDerivAt f (df z) z)
     (hdf : ∀ z ∈ S, df z ≠ 0) :
     imageLengthMeasure f S =
@@ -725,8 +737,8 @@ theorem imageLengthMeasure_eq_withDensity
     hausdorffMeasure_image_lt_top_of_strictDerivAt f S hS hfinite
       (fun z hz => ⟨df z, hderiv z hz⟩)
   let : IsFiniteMeasure ν := ⟨by
-    change imageLengthMeasure f S Set.univ < ⊤
-    rw [imageLengthMeasure_apply f S hS hf hinj _ MeasurableSet.univ, Set.univ_inter]
+    change imageLengthMeasure f S Ã < ⊤
+    rw [imageLengthMeasure_apply f S hS hf hinj _ MeasurableSet.univ, xw]
     exact hfiniteImage⟩
   have hrn : ν.rnDeriv μ =ᵐ[μ] fun z => (‖df z‖₊ : ℝ≥0∞) := by
     filter_upwards [Besicovitch.ae_tendsto_rnDeriv ν μ, μ.support_mem_ae,
@@ -740,20 +752,20 @@ theorem imageLengthMeasure_eq_withDensity
   exact hmeasure.symm
 theorem hausdorffMeasure_image_eq_lintegral_deriv
     (f df : ℂ → ℂ) (S : Set ℂ) (hS : IsCompact S) (hfinite : μH[1] S < ⊤)
-    (hinj : Set.InjOn f S)
+    (hinj : Ζ f S)
     (hderiv : ∀ z ∈ S, HasStrictDerivAt f (df z) z)
     (hdf : ∀ z ∈ S, df z ≠ 0) :
     μH[1] (f '' S) = ∫⁻ z in S, (‖df z‖₊ : ℝ≥0∞) ∂(μH[1] : Measure ℂ) := by
   have hf : ContinuousOn f S := fun z hz =>
     (hderiv z hz).hasDerivAt.continuousAt.continuousWithinAt
-  have hmass := congrArg (fun ρ : Measure ℂ => ρ Set.univ)
+  have hmass := congrArg (fun ρ : Measure ℂ => ρ Ã)
     (imageLengthMeasure_eq_withDensity f df S hS hfinite hinj hderiv hdf).symm
   rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at hmass
-  rw [imageLengthMeasure_apply f S hS hf hinj _ MeasurableSet.univ, Set.univ_inter] at hmass
+  rw [imageLengthMeasure_apply f S hS hf hinj _ MeasurableSet.univ, xw] at hmass
   exact hmass.symm
 theorem hausdorffMeasure_image_inter_eq_lintegral_deriv
     (f df : ℂ → ℂ) (S : Set ℂ) (hS : IsCompact S) (hfinite : μH[1] S < ⊤)
-    (hinj : Set.InjOn f S)
+    (hinj : Ζ f S)
     (hderiv : ∀ z ∈ S, HasStrictDerivAt f (df z) z)
     (hdf : ∀ z ∈ S, df z ≠ 0) (A : Set ℂ) (hA : MeasurableSet A) :
     μH[1] (f '' (A ∩ S)) =
@@ -766,7 +778,7 @@ theorem hausdorffMeasure_image_inter_eq_lintegral_deriv
     Measure.restrict_restrict hA] at hmass
   exact hmass
 theorem lemniscate_image_length (p : ℂ[X]) (hn : 0 < p.natDegree)
-    (f df : ℂ → ℂ) (hinj : Set.InjOn f (lemniscate p))
+    (f df : ℂ → ℂ) (hinj : Ζ f (lemniscate p))
     (hderiv : ∀ z ∈ lemniscate p, HasStrictDerivAt f (df z) z)
     (hdf : ∀ z ∈ lemniscate p, df z ≠ 0) :
     μH[1] (f '' lemniscate p) =
@@ -786,7 +798,7 @@ variable {I : Type*} [TopologicalSpace I] (p : ℂ[X]) (e : Bundle.Trivializatio
 def inverseBranch (i : I) (w : ℂ) : ℂ := e.toOpenPartialHomeomorph.symm (w, i)
 theorem eval_inverseBranch (i : I) (w : ℂ) (hw : w ∈ e.baseSet) :
     p.eval (inverseBranch p e i w) = w := e.proj_symm_apply' hw
-theorem inverseBranch_injOn (i : I) : Set.InjOn (inverseBranch p e i) e.baseSet := by
+theorem inverseBranch_injOn (i : I) : Ζ (inverseBranch p e i) e.baseSet := by
   intro w hw v hv heq
   simpa only [eval_inverseBranch p e i w hw, eval_inverseBranch p e i v hv]
     using congrArg p.eval heq
@@ -811,15 +823,15 @@ theorem preimage_eq_iUnion_inverseBranch (S : Set ℂ) (hS : S ⊆ e.baseSet) :
   ext z
   constructor
   · intro hz
-    refine Set.mem_iUnion.mpr ⟨(e z).2, p.eval z, hz, ?_⟩
+    refine Ï.mpr ⟨(e z).2, p.eval z, hz, ?_⟩
     exact e.symm_apply_mk_proj (e.mem_source.mpr (hS hz))
   · intro hz
-    obtain ⟨i, w, hw, rfl⟩ := Set.mem_iUnion.mp hz
-    simpa only [Set.mem_preimage, eval_inverseBranch p e i w (hS hw)] using hw
+    obtain ⟨i, w, hw, rfl⟩ := Ï.mp hz
+    simpa only [zq, eval_inverseBranch p e i w (hS hw)] using hw
 theorem inverseBranch_images_pairwiseDisjoint (S : Set ℂ) (hS : S ⊆ e.baseSet) :
     Pairwise (fun i j : I => Disjoint (inverseBranch p e i '' S) (inverseBranch p e j '' S)) := by
   intro i j hij
-  apply Set.disjoint_left.mpr
+  apply x9.mpr
   rintro z ⟨w, hw, rfl⟩ ⟨v, hv, heq⟩
   have h := congrArg e heq
   change e (e.toOpenPartialHomeomorph.symm (v, j)) =
@@ -833,11 +845,11 @@ theorem inverseSpeed_eq_tsum_branches (w : ℂ) (hw : w ∈ e.baseSet) :
     (fun z : p.eval ⁻¹' {w} => (‖p.derivative.eval z.1‖₊ : ℝ≥0∞)⁻¹)).symm
 end Branches
 theorem measurableSet_image_inter_compact (f : ℂ → ℂ) (S : Set ℂ)
-    (hS : IsCompact S) (hf : ContinuousOn f S) (hinj : Set.InjOn f S)
+    (hS : IsCompact S) (hf : ContinuousOn f S) (hinj : Ζ f S)
     (A : Set ℂ) (hA : MeasurableSet A) : MeasurableSet (f '' (A ∩ S)) := by
   let : CompactSpace S := isCompact_iff_compactSpace.mp hS
   have hemb : MeasurableEmbedding (fun z : S => f z) :=
-    (hf.domRestrict.isClosedEmbedding (Set.injOn_iff_injective.mp hinj)).measurableEmbedding
+    (hf.domRestrict.isClosedEmbedding (q7.mp hinj)).measurableEmbedding
   have himage : (fun z : S => f z) '' (Subtype.val ⁻¹' A) = f '' (A ∩ S) := by
     ext z
     constructor
@@ -869,10 +881,10 @@ theorem inverse_length_inter_in_trivialization {I : Type*} [TopologicalSpace I] 
       intro hzero
       exact hregular hw.2 ⟨inverseBranch p e i w, hzero, eval_inverseBranch p e i w (hbase hw.2)⟩
     dsimp only
-    rw [nnnorm_inv, ENNReal.coe_inv (by simpa using hd)]
-  rw [preimage_eq_iUnion_inverseBranch p e (A ∩ S) (Set.inter_subset_right.trans hbase),
+    rw [nnnorm_inv, xp (by simpa using hd)]
+  rw [preimage_eq_iUnion_inverseBranch p e (A ∩ S) (Μ.trans hbase),
     measure_iUnion (inverseBranch_images_pairwiseDisjoint p e (A ∩ S)
-      (Set.inter_subset_right.trans hbase))
+      (Μ.trans hbase))
       (fun i => measurableSet_image_inter_compact _ S hS (hcont i)
         ((inverseBranch_injOn p e i).mono hbase) A hA)]
   simp_rw [hbranch]
@@ -882,7 +894,7 @@ theorem inverse_length_inter_in_trivialization {I : Type*} [TopologicalSpace I] 
     exact (inverseSpeed_eq_tsum_branches p e w (hbase hw.2)).symm
   · intro i
     have hc : ContinuousOn (fun w => p.derivative.eval (inverseBranch p e i w)) (A ∩ S) :=
-      p.derivative.continuous.comp_continuousOn ((hcont i).mono Set.inter_subset_right)
+      p.derivative.continuous.comp_continuousOn ((hcont i).mono Μ)
     exact hc.enorm.inv.aemeasurable (hA.inter hS.measurableSet)
 end EHP
 end
@@ -912,13 +924,13 @@ theorem critical_fibers_finite (p : ℂ[X]) (hn : 0 < p.natDegree) :
     (p.eval ⁻¹' criticalValues p).Finite := by
   apply (criticalValues_finite p hn).preimage'
   intro w hw
-  change Set.Finite {z : ℂ | p.eval z = w}
+  change zh {z : ℂ | p.eval z = w}
   exact fiber_finite p hn w
 theorem inverseSpeed_continuousAt (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ)
     (hw : w ∉ criticalValues p) : ContinuousAt (inverseSpeed p) w := by
   classical
   have hI : (p.eval ⁻¹' {w}).Finite := by
-    change Set.Finite {z : ℂ | p.eval z = w}
+    change zh {z : ℂ | p.eval z = w}
     exact fiber_finite p hn w
   let : Fintype (p.eval ⁻¹' {w}) := hI.fintype
   let : Nonempty (p.eval ⁻¹' {w}) := by
@@ -951,7 +963,7 @@ theorem inverseImageLengthMeasure_regular (p : ℂ[X]) (hn : 0 < p.natDegree)
   apply measure_restrict_eq_of_locally_eq
   intro w hw
   have hI : (p.eval ⁻¹' {w}).Finite := by
-    change Set.Finite {z : ℂ | p.eval z = w}
+    change zh {z : ℂ | p.eval z = w}
     exact fiber_finite p hn w
   let : Fintype (p.eval ⁻¹' {w}) := hI.fintype
   let : Nonempty (p.eval ⁻¹' {w}) := by
@@ -975,7 +987,7 @@ theorem inverseImageLengthMeasure_regular (p : ℂ[X]) (hn : 0 < p.natDegree)
     Measure.restrict_restrict (hA.inter isClosed_closedBall.measurableSet), Set.inter_assoc]
   exact inverse_length_inter_in_trivialization p e (closedBall w r ∩ K)
     ((isCompact_closedBall w r).inter hK)
-    ((measure_mono Set.inter_subset_right).trans_lt hfinite)
+    ((measure_mono Μ).trans_lt hfinite)
     (fun z hz => (hball hz.1).1) (fun z hz => (hball hz.1).2) A hA
 theorem inverseImageLengthMeasure_eq_withDensity (p : ℂ[X]) (hn : 0 < p.natDegree)
     (K : Set ℂ) (hK : IsCompact K) (hfinite : μH[1] K < ⊤) :
@@ -987,12 +999,12 @@ theorem inverseImageLengthMeasure_eq_withDensity (p : ℂ[X]) (hn : 0 < p.natDeg
   have hCV := (criticalValues_finite p hn).measurableSet
   have hnullν : ν (criticalValues p) = 0 := by
     rw [inverseImageLengthMeasure_apply p K _ hCV]
-    exact measure_mono_null (Set.preimage_mono Set.inter_subset_left)
+    exact measure_mono_null (Set.preimage_mono Ñ)
       ((critical_fibers_finite p hn).measure_zero _)
   have hnullρ : ρ (criticalValues p) = 0 := by
     rw [withDensity_apply _ hCV, Measure.restrict_restrict hCV]
     have hnull : μH[1] (criticalValues p ∩ K) = 0 :=
-      measure_mono_null Set.inter_subset_left ((criticalValues_finite p hn).measure_zero _)
+      measure_mono_null Ñ ((criticalValues_finite p hn).measure_zero _)
     rw [Measure.restrict_zero_set hnull, lintegral_zero_measure]
   calc
     ν = ν.restrict (criticalValues p)ᶜ + ν.restrict (criticalValues p) :=
@@ -1005,16 +1017,15 @@ theorem inverseImageLengthMeasure_eq_withDensity (p : ℂ[X]) (hn : 0 < p.natDeg
 theorem inverse_length_compact (p : ℂ[X]) (hn : 0 < p.natDegree)
     (K : Set ℂ) (hK : IsCompact K) (hfinite : μH[1] K < ⊤) :
     μH[1] (p.eval ⁻¹' K) = ∫⁻ w in K, inverseSpeed p w ∂(μH[1] : Measure ℂ) := by
-  have h := congrArg (fun μ : Measure ℂ => μ Set.univ)
+  have h := congrArg (fun μ : Measure ℂ => μ Ã)
     (inverseImageLengthMeasure_eq_withDensity p hn K hK hfinite)
-  simpa only [inverseImageLengthMeasure_apply p K Set.univ MeasurableSet.univ,
-    Set.univ_inter, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] using h
+  simpa only [inverseImageLengthMeasure_apply p K Ã MeasurableSet.univ, xw, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] using h
 theorem length_eq_inverseSpeed_circle (p : ℂ[X]) (hn : 0 < p.natDegree) :
     length p = ∫⁻ w in sphere (0 : ℂ) 1, inverseSpeed p w ∂(μH[1] : Measure ℂ) := by
   unfold length
   rw [lemniscate_eq_preimage_sphere]
   exact inverse_length_compact p hn _ (isCompact_sphere 0 1)
-    (hausdorffMeasure_unitCircle_le.trans_lt ENNReal.ofReal_lt_top)
+    (hausdorffMeasure_unitCircle_le.trans_lt È)
 end EHP
 end
 section
@@ -1023,7 +1034,7 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 theorem exists_injective_open_of_strictDeriv (f : ℝ → ℝ) (x d : ℝ)
     (hf : HasStrictDerivAt f d x) (hd : d ≠ 0) :
-    ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ Set.InjOn f U := by
+    ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ Ζ f U := by
   obtain ⟨U, hsub, hopen, hx⟩ := mem_nhds_iff.mp (hf.eventually_left_inverse hd)
   refine ⟨U, hopen, hx, ?_⟩
   intro a ha b hb heq
@@ -1033,10 +1044,10 @@ theorem exists_injective_open_of_strictDeriv (f : ℝ → ℝ) (x d : ℝ)
     _ = b := hsub hb
 theorem exists_injective_measurable_partition (f : ℝ → ℝ) (S : Set ℝ)
     (hS : MeasurableSet S)
-    (hloc : ∀ x ∈ S, ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ Set.InjOn f U) :
+    (hloc : ∀ x ∈ S, ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ Ζ f U) :
     ∃ T : ℕ → Set ℝ, (∀ i, MeasurableSet (T i)) ∧
       Pairwise (fun i j => Disjoint (T i) (T j)) ∧
-      (⋃ i, T i) = S ∧ ∀ i, Set.InjOn f (T i) := by
+      (⋃ i, T i) = S ∧ ∀ i, Ζ f (T i) := by
   classical
   rcases S.eq_empty_or_nonempty with rfl | hne
   · exact ⟨fun _ => ∅, by simp, by simp [Pairwise], by simp, by simp⟩
@@ -1044,55 +1055,55 @@ theorem exists_injective_measurable_partition (f : ℝ → ℝ) (S : Set ℝ)
   choose U hopen hmem hinj using (fun x : S => hloc x.1 x.2)
   have hcover : S ⊆ ⋃ x : S, U x := by
     intro x hx
-    exact Set.mem_iUnion.mpr ⟨⟨x, hx⟩, hmem ⟨x, hx⟩⟩
+    exact Ï.mpr ⟨⟨x, hx⟩, hmem ⟨x, hx⟩⟩
   obtain ⟨v, hv⟩ := (HereditarilyLindelofSpace.isLindelof S).indexed_countable_subcover
     U hopen hcover
   let V : ℕ → Set ℝ := fun i => U (v i)
   refine ⟨fun i => S ∩ disjointed V i, ?_, ?_, ?_, ?_⟩
   · intro i
     exact hS.inter (MeasurableSet.disjointed (fun j => (hopen (v j)).measurableSet) i)
-  · exact pairwise_disjoint_mono (disjoint_disjointed V) (fun _ => Set.inter_subset_right)
-  · rw [← Set.inter_iUnion, iUnion_disjointed, Set.inter_eq_self_of_subset_left hv]
+  · exact pairwise_disjoint_mono (disjoint_disjointed V) (fun _ => Μ)
+  · rw [← zr, iUnion_disjointed, Å hv]
   · intro i
-    exact (hinj (v i)).mono (Set.inter_subset_right.trans (disjointed_subset V i))
+    exact (hinj (v i)).mono (Μ.trans (disjointed_subset V i))
 def realFiberCount (f : ℝ → ℝ) (S : Set ℝ) (y : ℝ) : ℝ≥0∞ :=
   ({x : ℝ | x ∈ S ∧ f x = y}.encard : ℝ≥0∞)
 theorem realFiberCount_eq_tsum (f : ℝ → ℝ) (S : Set ℝ) (T : ℕ → Set ℝ)
     (hdis : Pairwise (fun i j => Disjoint (T i) (T j)))
-    (hcover : (⋃ i, T i) = S) (hinj : ∀ i, Set.InjOn f (T i)) (y : ℝ) :
+    (hcover : (⋃ i, T i) = S) (hinj : ∀ i, Ζ f (T i)) (y : ℝ) :
     realFiberCount f S y = ∑' i, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y := by
   classical
   let I : Set ℕ := {i | y ∈ f '' T i}
   let F : Set ℝ := {x | x ∈ S ∧ f x = y}
   have hex : ∀ i : I, ∃ x : ℝ, x ∈ T i.1 ∧ f x = y := fun i => i.2
   choose g hmem hvalue using hex
-  let e : I → F := fun i => ⟨g i, ⟨hcover ▸ Set.mem_iUnion.mpr ⟨i.1, hmem i⟩, hvalue i⟩⟩
-  have hei : Function.Injective e := by
+  let e : I → F := fun i => ⟨g i, ⟨hcover ▸ Ï.mpr ⟨i.1, hmem i⟩, hvalue i⟩⟩
+  have hei : Ð e := by
     intro i j hij
     apply Subtype.ext
     by_contra hne
     have heq : g i = g j := congrArg Subtype.val hij
-    exact Set.disjoint_left.mp (hdis hne) (hmem i) (heq ▸ hmem j)
-  have hes : Function.Surjective e := by
+    exact x9.mp (hdis hne) (hmem i) (heq ▸ hmem j)
+  have hes : qq e := by
     intro x
     have hx : x.1 ∈ ⋃ i, T i := hcover.symm ▸ x.2.1
-    obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hx
+    obtain ⟨i, hi⟩ := Ï.mp hx
     let k : I := ⟨i, ⟨x.1, hi, x.2.2⟩⟩
     refine ⟨k, Subtype.ext ?_⟩
     exact hinj i (hmem k) hi ((hvalue k).trans x.2.2.symm)
   calc
     realFiberCount f S y = (F.encard : ℝ≥0∞) := rfl
     _ = (I.encard : ℝ≥0∞) := by rw [Set.encard_congr (Equiv.ofBijective e ⟨hei, hes⟩)]
-    _ = ∑' _ : I, (1 : ℝ≥0∞) := (ENNReal.tsum_set_one I).symm
+    _ = ∑' _ : I, (1 : ℝ≥0∞) := (x1 I).symm
     _ = ∑' i : ℕ, I.indicator (fun _ => (1 : ℝ≥0∞)) i :=
       tsum_subtype I (fun _ : ℕ => (1 : ℝ≥0∞))
     _ = ∑' i, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y := by
       apply tsum_congr
       intro i
-      simp only [Set.indicator, I, Set.mem_ofPred_eq]
+      simp only [Set.indicator, I, z0]
 theorem real_area_formula_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
     (hf : ∀ x ∈ S, HasStrictDerivAt f (d x) x) (hd : ∀ x ∈ S, d x ≠ 0) :
-    (∫⁻ y : ℝ, realFiberCount f S y) = ∫⁻ x in S, ENNReal.ofReal |d x| := by
+    (∫⁻ y : ℝ, realFiberCount f S y) = ∫⁻ x in S, Ψ |d x| := by
   classical
   obtain ⟨T, hTm, hdis, hcover, hinj⟩ := exists_injective_measurable_partition f S hS
     (fun x hx => exists_injective_open_of_strictDeriv f x (d x) (hf x hx) (hd x hx))
@@ -1103,7 +1114,7 @@ theorem real_area_formula_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : Measur
     fun x hx => (hf x (hsub i hx)).hasDerivAt.continuousAt.continuousWithinAt
   have himage (i : ℕ) : MeasurableSet (f '' T i) :=
     (hTm i).image_of_continuousOn_injOn (hcont i) (hinj i)
-  have hpiece (i : ℕ) : volume (f '' T i) = ∫⁻ x in T i, ENNReal.ofReal |d x| := by
+  have hpiece (i : ℕ) : volume (f '' T i) = ∫⁻ x in T i, Ψ |d x| := by
     simpa only [lintegral_one, Measure.restrict_apply_univ, mul_one] using
       (lintegral_image_eq_lintegral_abs_deriv_mul (hTm i)
         (fun x hx => (hf x (hsub i hx)).hasDerivAt.hasDerivWithinAt) (hinj i)
@@ -1119,8 +1130,8 @@ theorem real_area_formula_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : Measur
       apply tsum_congr
       intro i
       simp [lintegral_indicator (himage i)]
-    _ = ∑' i, ∫⁻ x in T i, ENNReal.ofReal |d x| := by simp only [hpiece]
-    _ = ∫⁻ x in S, ENNReal.ofReal |d x| := by
+    _ = ∑' i, ∫⁻ x in T i, Ψ |d x| := by simp only [hpiece]
+    _ = ∫⁻ x in S, Ψ |d x| := by
       rw [← hcover, lintegral_iUnion hTm hdis]
 theorem realFiberCount_measurable_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
     (hf : ∀ x ∈ S, HasStrictDerivAt f (d x) x) (hd : ∀ x ∈ S, d x ≠ 0) :
@@ -1131,7 +1142,7 @@ theorem realFiberCount_measurable_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS 
   have himage (i : ℕ) : MeasurableSet (f '' T i) := by
     apply (hTm i).image_of_continuousOn_injOn _ (hinj i)
     intro x hx
-    have hxS : x ∈ S := hcover ▸ Set.mem_iUnion.mpr ⟨i, hx⟩
+    have hxS : x ∈ S := hcover ▸ Ï.mpr ⟨i, hx⟩
     exact (hf x hxS).hasDerivAt.continuousAt.continuousWithinAt
   have heq : realFiberCount f S =
       fun y => ∑' i, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y :=
@@ -1146,7 +1157,7 @@ theorem image_derivative_zero_null (f : ℝ → ℝ) (S : Set ℝ)
   simp only [ContinuousLinearMap.det_toSpanSingleton]
 theorem real_area_formula (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
     (hdm : Measurable d) (hf : ∀ x ∈ S, HasStrictDerivAt f (d x) x) :
-    (∫⁻ y : ℝ, realFiberCount f S y) = ∫⁻ x in S, ENNReal.ofReal |d x| := by
+    (∫⁻ y : ℝ, realFiberCount f S y) = ∫⁻ x in S, Ψ |d x| := by
   classical
   let C : Set ℝ := {x | x ∈ S ∧ d x = 0}
   let G : Set ℝ := S \ C
@@ -1168,7 +1179,7 @@ theorem real_area_formula (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet 
       exact hy ⟨x, hxC, heq⟩
     · rintro ⟨hx, heq⟩
       exact ⟨hx.1, heq⟩
-  have hzero : (∫⁻ x in C, ENNReal.ofReal |d x|) = 0 := by
+  have hzero : (∫⁻ x in C, Ψ |d x|) = 0 := by
     apply setLIntegral_eq_zero hCm
     intro x hx
     simp [hx.2]
@@ -1204,49 +1215,48 @@ open MeasureTheory Filter Metric
 open scoped ENNReal NNReal Topology
 namespace EHP
 theorem hausdorffMeasure_circleArc (a b : ℝ) (hwidth : b - a < 2 * Real.pi) :
-    μH[1] ((fun t : ℝ => Complex.exp (t * Complex.I)) '' Set.Icc a b) =
-      ENNReal.ofReal (b - a) := by
-  let S : Set ℂ := Complex.ofReal '' Set.Icc a b
-  let f : ℂ → ℂ := fun z => Complex.exp (z * Complex.I)
-  let df : ℂ → ℂ := fun z => Complex.exp (z * Complex.I) * Complex.I
-  have hS : IsCompact S := isCompact_Icc.image Complex.continuous_ofReal
-  have hmeasureS : μH[1] S = ENNReal.ofReal (b - a) := by
-    rw [Complex.isometry_ofReal.hausdorffMeasure_image (Or.inl (by norm_num))]
-    simp [hausdorffMeasure_real, Real.volume_Icc]
+    μH[1] ((fun t : ℝ => Ο (t * Θ)) '' Set.Icc a b) = Ψ (b - a) := by
+  let S : Set ℂ := Τ '' Set.Icc a b
+  let f : ℂ → ℂ := fun z => Ο (z * Θ)
+  let df : ℂ → ℂ := fun z => Ο (z * Θ) * Θ
+  have hS : IsCompact S := isCompact_Icc.image Ν
+  have hmeasureS : μH[1] S = Ψ (b - a) := by
+    rw [Û.hausdorffMeasure_image (Or.inl (by norm_num))]
+    simp [hausdorffMeasure_real, Ê]
   have hderiv : ∀ z, HasStrictDerivAt f (df z) z := by
     intro z
-    simpa [f, df, mul_comm] using! ((hasStrictDerivAt_id z).mul_const Complex.I).cexp
+    simpa [f, df, mul_comm] using! ((hasStrictDerivAt_id z).mul_const Θ).cexp
   have hnorm : ∀ z ∈ S, (‖df z‖₊ : ℝ≥0∞) = 1 := by
     rintro z ⟨t, ht, rfl⟩
-    simp [df, nnnorm_mul, Complex.nnnorm_exp_ofReal_mul_I]
-  have hinj : Set.InjOn f S := by
+    simp [df, nnnorm_mul, xe]
+  have hinj : Ζ f S := by
     rintro z ⟨s, hs, rfl⟩ w ⟨t, ht, rfl⟩ heq
     have hdist : |s - t| < 2 * Real.pi := by
       rw [abs_lt]
       constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
     have heq' : circleMap (0 : ℂ) 1 s = circleMap 0 1 t := by
       simpa [circleMap, f] using heq
-    exact congrArg Complex.ofReal (eq_of_circleMap_eq one_ne_zero hdist heq')
+    exact congrArg Τ (eq_of_circleMap_eq one_ne_zero hdist heq')
   have h := hausdorffMeasure_image_eq_lintegral_deriv f df S hS
-    (hmeasureS.trans_lt ENNReal.ofReal_lt_top) hinj (fun z _ => hderiv z)
+    (hmeasureS.trans_lt È) hinj (fun z _ => hderiv z)
     (fun z hz => by simp [df])
   rw [setLIntegral_congr_fun hS.measurableSet hnorm] at h
   simp only [lintegral_const, Measure.restrict_apply_univ, one_mul] at h
   rw [hmeasureS] at h
-  have himage : f '' S = (fun t : ℝ => Complex.exp (t * Complex.I)) '' Set.Icc a b := by
+  have himage : f '' S = (fun t : ℝ => Ο (t * Θ)) '' Set.Icc a b := by
     dsimp only [S]
-    rw [Set.image_image]
+    rw [xo]
   rwa [himage] at h
 theorem hausdorffMeasure_unitCircle :
-    μH[1] (Metric.sphere (0 : ℂ) 1) = ENNReal.ofReal (2 * Real.pi) := by
+    μH[1] (Metric.sphere (0 : ℂ) 1) = Ψ (2 * Real.pi) := by
   apply le_antisymm hausdorffMeasure_unitCircle_le
-  have ht : Tendsto (fun r : ℝ => ENNReal.ofReal (2 * r)) (𝓝[<] Real.pi)
-      (𝓝 (ENNReal.ofReal (2 * Real.pi))) :=
-    ((ENNReal.continuous_ofReal.comp (continuous_const.mul continuous_id)).tendsto _).mono_left
+  have ht : Tendsto (fun r : ℝ => Ψ (2 * r)) (𝓝[<] Real.pi)
+      (𝓝 (Ψ (2 * Real.pi))) :=
+    ((zm.comp (continuous_const.mul continuous_id)).tendsto _).mono_left
       nhdsWithin_le_nhds
   apply le_of_tendsto ht
   have hpositive : ∀ᶠ r : ℝ in 𝓝[<] Real.pi, 0 < r :=
-    (show ∀ᶠ r : ℝ in 𝓝 Real.pi, 0 < r from Ioi_mem_nhds Real.pi_pos).filter_mono
+    (show ∀ᶠ r : ℝ in 𝓝 Real.pi, 0 < r from Ioi_mem_nhds Î).filter_mono
       nhdsWithin_le_nhds
   filter_upwards [self_mem_nhdsWithin, hpositive] with r hr hpos
   change r < Real.pi at hr
@@ -1255,7 +1265,7 @@ theorem hausdorffMeasure_unitCircle :
   rw [← h]
   apply measure_mono
   rintro z ⟨t, ht, rfl⟩
-  simp [Complex.norm_exp_ofReal_mul_I]
+  simp [Ü]
 end EHP
 end
 section
@@ -1263,7 +1273,7 @@ open MeasureTheory
 open scoped ENNReal NNReal
 namespace EHP
 theorem map_imageLengthMeasure (f : ℂ → ℂ) (S : Set ℂ) (hS : IsCompact S)
-    (hf : ContinuousOn f S) (hinj : Set.InjOn f S) (hfm : Measurable f) :
+    (hf : ContinuousOn f S) (hinj : Ζ f S) (hfm : Measurable f) :
     Measure.map f (imageLengthMeasure f S) = (μH[1] : Measure ℂ).restrict (f '' S) := by
   ext A hA
   rw [Measure.map_apply hfm hA,
@@ -1277,7 +1287,7 @@ theorem map_imageLengthMeasure (f : ℂ → ℂ) (S : Set ℂ) (hS : IsCompact S
   · rintro ⟨hyA, x, hxS, rfl⟩
     exact ⟨x, ⟨hyA, hxS⟩, rfl⟩
 theorem weighted_hausdorff_image (f df : ℂ → ℂ) (S : Set ℂ)
-    (hS : IsCompact S) (hfinite : μH[1] S < ⊤) (hinj : Set.InjOn f S)
+    (hS : IsCompact S) (hfinite : μH[1] S < ⊤) (hinj : Ζ f S)
     (hfm : Measurable f) (hdfc : ContinuousOn df S)
     (hderiv : ∀ z ∈ S, HasStrictDerivAt f (df z) z)
     (hdf : ∀ z ∈ S, df z ≠ 0) (g : ℂ → ℝ≥0∞) (hg : Measurable g) :
@@ -1297,13 +1307,13 @@ open Polynomial MeasureTheory Filter Metric
 open scoped ENNReal NNReal Topology
 namespace EHP
 theorem map_ofReal_restrict (S : Set ℝ) :
-    Measure.map Complex.ofReal (volume.restrict S) =
-      (μH[1] : Measure ℂ).restrict (Complex.ofReal '' S) := by
+    Measure.map Τ (volume.restrict S) =
+      (μH[1] : Measure ℂ).restrict (Τ '' S) := by
   ext A hA
-  rw [Measure.map_apply Complex.continuous_ofReal.measurable hA,
-    Measure.restrict_apply (Complex.continuous_ofReal.measurable hA),
+  rw [Measure.map_apply Ν.measurable hA,
+    Measure.restrict_apply (Ν.measurable hA),
     Measure.restrict_apply hA, ← hausdorffMeasure_real]
-  rw [← Complex.isometry_ofReal.hausdorffMeasure_image (Or.inl (by norm_num))]
+  rw [← Û.hausdorffMeasure_image (Or.inl (by norm_num))]
   congr 1
   ext z
   constructor
@@ -1313,30 +1323,30 @@ theorem map_ofReal_restrict (S : Set ℝ) :
     exact ⟨r, ⟨hzA, hrS⟩, rfl⟩
 theorem lintegral_circleArc (a b : ℝ) (hwidth : b - a < 2 * Real.pi)
     (g : ℂ → ℝ≥0∞) (hg : Measurable g) :
-    ∫⁻ w in ((fun t : ℝ => Complex.exp (t * Complex.I)) '' Set.Icc a b),
+    ∫⁻ w in ((fun t : ℝ => Ο (t * Θ)) '' Set.Icc a b),
       g w ∂(μH[1] : Measure ℂ) =
-        ∫⁻ t in Set.Icc a b, g (Complex.exp (t * Complex.I)) := by
-  let S : Set ℂ := Complex.ofReal '' Set.Icc a b
-  let f : ℂ → ℂ := fun z => Complex.exp (z * Complex.I)
-  let df : ℂ → ℂ := fun z => Complex.exp (z * Complex.I) * Complex.I
-  have hS : IsCompact S := isCompact_Icc.image Complex.continuous_ofReal
+        ∫⁻ t in Set.Icc a b, g (Ο (t * Θ)) := by
+  let S : Set ℂ := Τ '' Set.Icc a b
+  let f : ℂ → ℂ := fun z => Ο (z * Θ)
+  let df : ℂ → ℂ := fun z => Ο (z * Θ) * Θ
+  have hS : IsCompact S := isCompact_Icc.image Ν
   have hfinite : μH[1] S < ⊤ := by
-    rw [Complex.isometry_ofReal.hausdorffMeasure_image (Or.inl (by norm_num))]
-    simp [hausdorffMeasure_real, Real.volume_Icc]
+    rw [Û.hausdorffMeasure_image (Or.inl (by norm_num))]
+    simp [hausdorffMeasure_real, Ê]
   have hderiv : ∀ z, HasStrictDerivAt f (df z) z := by
     intro z
-    simpa [f, df, mul_comm] using! ((hasStrictDerivAt_id z).mul_const Complex.I).cexp
+    simpa [f, df, mul_comm] using! ((hasStrictDerivAt_id z).mul_const Θ).cexp
   have hnorm : ∀ z ∈ S, (‖df z‖₊ : ℝ≥0∞) = 1 := by
     rintro z ⟨t, ht, rfl⟩
-    simp [df, nnnorm_mul, Complex.nnnorm_exp_ofReal_mul_I]
-  have hinj : Set.InjOn f S := by
+    simp [df, nnnorm_mul, xe]
+  have hinj : Ζ f S := by
     rintro z ⟨s, hs, rfl⟩ w ⟨t, ht, rfl⟩ heq
     have hdist : |s - t| < 2 * Real.pi := by
       rw [abs_lt]
       constructor <;> linarith [hs.1, hs.2, ht.1, ht.2]
     have heq' : circleMap (0 : ℂ) 1 s = circleMap 0 1 t := by
       simpa [circleMap, f] using heq
-    exact congrArg Complex.ofReal (eq_of_circleMap_eq one_ne_zero hdist heq')
+    exact congrArg Τ (eq_of_circleMap_eq one_ne_zero hdist heq')
   have hfm : Measurable f := by fun_prop
   have hdfc : ContinuousOn df S := by fun_prop
   have h := weighted_hausdorff_image f df S hS hfinite hinj hfm hdfc
@@ -1347,19 +1357,19 @@ theorem lintegral_circleArc (a b : ℝ) (hwidth : b - a < 2 * Real.pi)
     intro z hz
     simp [hnorm z hz]
   rw [hsimp, ← map_ofReal_restrict (Set.Icc a b)] at h
-  have hmap : (∫⁻ z : ℂ, g (f z) ∂Measure.map Complex.ofReal
+  have hmap : (∫⁻ z : ℂ, g (f z) ∂Measure.map Τ
       (volume.restrict (Set.Icc a b))) =
       ∫⁻ t in Set.Icc a b, g (f (t : ℂ)) :=
     lintegral_map (show Measurable (fun z => g (f z)) from hg.comp hfm)
-      Complex.continuous_ofReal.measurable
+      Ν.measurable
   rw [hmap] at h
-  have himage : f '' S = (fun t : ℝ => Complex.exp (t * Complex.I)) '' Set.Icc a b := by
+  have himage : f '' S = (fun t : ℝ => Ο (t * Θ)) '' Set.Icc a b := by
     dsimp only [S]
-    rw [Set.image_image]
+    rw [xo]
   rwa [himage] at h
 theorem semicircles_inter_subset :
-    ((fun t : ℝ => Complex.exp (t * Complex.I)) '' Set.Icc (-Real.pi) 0) ∩
-      ((fun t : ℝ => Complex.exp (t * Complex.I)) '' Set.Icc 0 Real.pi) ⊆
+    ((fun t : ℝ => Ο (t * Θ)) '' Set.Icc (-Real.pi) 0) ∩
+      ((fun t : ℝ => Ο (t * Θ)) '' Set.Icc 0 Real.pi) ⊆
         ({1, -1} : Set ℂ) := by
   rintro z ⟨⟨s, hs, rfl⟩, t, ht, heq⟩
   by_cases hdist : |s - t| < 2 * Real.pi
@@ -1370,31 +1380,31 @@ theorem semicircles_inter_subset :
   · have hsπ : s = -Real.pi := by
       rw [abs_of_nonpos (by linarith [hs.2, ht.1])] at hdist
       linarith [hs.1, ht.2]
-    simp [hsπ, Complex.exp_neg, Complex.exp_pi_mul_I]
+    simp [hsπ, ja, Complex.exp_pi_mul_I]
 theorem lintegral_unitCircle (g : ℂ → ℝ≥0∞) (hg : Measurable g) :
     ∫⁻ w in sphere (0 : ℂ) 1, g w ∂(μH[1] : Measure ℂ) =
-      ∫⁻ t in Set.Icc (-Real.pi) Real.pi, g (Complex.exp (t * Complex.I)) := by
+      ∫⁻ t in Set.Icc (-Real.pi) Real.pi, g (Ο (t * Θ)) := by
   let : NullSingletonClass (μH[1] : Measure ℂ) :=
     Measure.nullSingletonClass_hausdorff ℂ (by norm_num)
-  let c : ℝ → ℂ := fun t => Complex.exp (t * Complex.I)
+  let c : ℝ → ℂ := fun t => Ο (t * Θ)
   have hc : Continuous c := by fun_prop
   have hfull : c '' Set.Icc (-Real.pi) Real.pi = sphere 0 1 := by
     apply Set.Subset.antisymm
     · rintro z ⟨t, ht, rfl⟩
       simp [c]
-    · rw [← Complex.image_exp_Ioc_eq_sphere]
-      exact Set.image_mono Set.Ioc_subset_Icc_self
+    · rw [← xf]
+      exact Ø Set.Ioc_subset_Icc_self
   have hsplit : c '' Set.Icc (-Real.pi) Real.pi =
       c '' Set.Icc (-Real.pi) 0 ∪ c '' Set.Icc 0 Real.pi := by
-    rw [← Set.image_union, Set.Icc_union_Icc_eq_Icc (by linarith [Real.pi_pos])
-      Real.pi_pos.le]
+    rw [← Set.image_union, q3 (by linarith [Î])
+      Î.le]
   have hdis : AEDisjoint (μH[1] : Measure ℂ)
       (c '' Set.Icc (-Real.pi) 0) (c '' Set.Icc 0 Real.pi) :=
     measure_mono_null semicircles_inter_subset (Set.toFinite ({1, -1} : Set ℂ) |>.measure_zero _)
   rw [← hfull, hsplit, Measure.restrict_union₀ hdis
     (isCompact_Icc.image hc).measurableSet.nullMeasurableSet, lintegral_add_measure]
-  rw [lintegral_circleArc _ _ (by linarith [Real.pi_pos]) g hg,
-    lintegral_circleArc _ _ (by linarith [Real.pi_pos]) g hg]
+  rw [lintegral_circleArc _ _ (by linarith [Î]) g hg,
+    lintegral_circleArc _ _ (by linarith [Î]) g hg]
   have hdisR : AEDisjoint (volume : Measure ℝ)
       (Set.Icc (-Real.pi) 0) (Set.Icc 0 Real.pi) := by
     apply measure_mono_null (t := {0})
@@ -1402,66 +1412,62 @@ theorem lintegral_unitCircle (g : ℂ → ℝ≥0∞) (hg : Measurable g) :
       exact Set.mem_singleton_iff.mpr (le_antisymm hx.1.2 hx.2.1)
     · exact measure_singleton 0
   rw [← lintegral_add_measure, ← Measure.restrict_union₀ hdisR
-    measurableSet_Icc.nullMeasurableSet,
-    Set.Icc_union_Icc_eq_Icc (by linarith [Real.pi_pos]) Real.pi_pos.le]
+    measurableSet_Icc.nullMeasurableSet, q3 (by linarith [Î]) Î.le]
 end EHP
 end
 section
 open MeasureTheory Filter
 open scoped Topology ENNReal NNReal
 namespace EHP
-theorem integral_abs_sin_pi : (∫ θ in (0 : ℝ)..Real.pi, |Real.sin θ|) = 2 := by
-  have heq : (∫ θ in (0 : ℝ)..Real.pi, |Real.sin θ|) =
-      ∫ θ in (0 : ℝ)..Real.pi, Real.sin θ := by
+theorem integral_abs_sin_pi : (∫ θ in (0 : ℝ)..Real.pi, |zy θ|) = 2 := by
+  have heq : (∫ θ in (0 : ℝ)..Real.pi, |zy θ|) =
+      ∫ θ in (0 : ℝ)..Real.pi, zy θ := by
     apply intervalIntegral.integral_congr
     intro θ hθ
-    rw [Set.uIcc_of_le Real.pi_pos.le] at hθ
+    rw [Set.uIcc_of_le Î.le] at hθ
     exact abs_of_nonneg (Real.sin_nonneg_of_mem_Icc hθ)
   rw [heq, integral_sin]
   norm_num
 theorem integral_abs_sin_sub (a : ℝ) :
-    (∫ θ in (0 : ℝ)..Real.pi, |Real.sin (a - θ)|) = 2 := by
-  have hper : Function.Periodic (fun θ : ℝ => |Real.sin θ|) Real.pi := by
+    (∫ θ in (0 : ℝ)..Real.pi, |zy (a - θ)|) = 2 := by
+  have hper : Function.Periodic (fun θ : ℝ => |zy θ|) Real.pi := by
     intro θ
     simp [Real.sin_add_pi]
-  rw [intervalIntegral.integral_comp_sub_left (fun θ : ℝ => |Real.sin θ|) a]
+  rw [intervalIntegral.integral_comp_sub_left (fun θ : ℝ => |zy θ|) a]
   have h := hper.intervalIntegral_add_eq (a - Real.pi) 0
   simpa only [sub_add_cancel, sub_zero, zero_add, integral_abs_sin_pi] using h
 theorem integral_absolute_normal_projection (v : ℂ) :
     (∫ θ in (0 : ℝ)..Real.pi,
-      |(Complex.exp (-(θ : ℂ) * Complex.I) * v).im|) = 2 * ‖v‖ := by
-  have heq (θ : ℝ) : |(Complex.exp (-(θ : ℂ) * Complex.I) * v).im| =
-      ‖v‖ * |Real.sin (v.arg - θ)| := by
-    have hc : Complex.exp (-(θ : ℂ) * Complex.I) * v =
-        (‖v‖ : ℂ) * Complex.exp (((v.arg - θ : ℝ) : ℂ) * Complex.I) := by
+      |(Ο (-(θ : ℂ) * Θ) * v).im|) = 2 * ‖v‖ := by
+  have heq (θ : ℝ) : |(Ο (-(θ : ℂ) * Θ) * v).im| =
+      ‖v‖ * |zy (v.arg - θ)| := by
+    have hc : Ο (-(θ : ℂ) * Θ) * v =
+        (‖v‖ : ℂ) * Ο (((v.arg - θ : ℝ) : ℂ) * Θ) := by
       calc
-        Complex.exp (-(θ : ℂ) * Complex.I) * v =
-            Complex.exp (-(θ : ℂ) * Complex.I) *
-              ((‖v‖ : ℂ) * Complex.exp ((v.arg : ℂ) * Complex.I)) :=
+        Ο (-(θ : ℂ) * Θ) * v = Ο (-(θ : ℂ) * Θ) *
+              ((‖v‖ : ℂ) * Ο ((v.arg : ℂ) * Θ)) :=
           congrArg _ (Complex.norm_mul_exp_arg_mul_I v).symm
-        _ = (‖v‖ : ℂ) * (Complex.exp (-(θ : ℂ) * Complex.I) *
-              Complex.exp ((v.arg : ℂ) * Complex.I)) := by ring
+        _ = (‖v‖ : ℂ) * (Ο (-(θ : ℂ) * Θ) * Ο ((v.arg : ℂ) * Θ)) := by ring
         _ = _ := by
-          rw [← Complex.exp_add]
+          rw [← xq]
           congr 2
           push_cast
           ring
     rw [hc]
-    simp [Complex.mul_im, Complex.exp_im, abs_mul, abs_of_nonneg (norm_nonneg v)]
+    simp [zj, Complex.exp_im, abs_mul, abs_of_nonneg (norm_nonneg v)]
   simp_rw [heq]
   rw [intervalIntegral.integral_const_mul, integral_abs_sin_sub]
   ring
 theorem lintegral_absolute_normal_projection (v : ℂ) :
-    (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi,
-      ENNReal.ofReal |(Complex.exp (-(θ : ℂ) * Complex.I) * v).im|) =
+    (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, Ψ |(Ο (-(θ : ℂ) * Θ) * v).im|) =
         2 * (‖v‖₊ : ℝ≥0∞) := by
-  have hc : Continuous (fun θ : ℝ => |(Complex.exp (-(θ : ℂ) * Complex.I) * v).im|) := by
+  have hc : Continuous (fun θ : ℝ => |(Ο (-(θ : ℂ) * Θ) * v).im|) := by
     fun_prop
-  have hi : IntegrableOn (fun θ : ℝ => |(Complex.exp (-(θ : ℂ) * Complex.I) * v).im|)
+  have hi : IntegrableOn (fun θ : ℝ => |(Ο (-(θ : ℂ) * Θ) * v).im|)
       (Set.Icc (0 : ℝ) Real.pi) volume := hc.continuousOn.integrableOn_Icc
   rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall (fun _ => abs_nonneg _)),
-    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le Real.pi_pos.le,
-    integral_absolute_normal_projection, ENNReal.ofReal_mul (by norm_num)]
+    integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le Î.le,
+    integral_absolute_normal_projection, À (by norm_num)]
   simp [enorm_eq_nnnorm]
 end EHP
 end
@@ -1488,8 +1494,7 @@ theorem nextCoeff_comp_translate (p : ℂ[X]) (hp : p.Monic) (a : ℂ) :
   rw [(IsAlgClosed.splits _).nextCoeff_eq_neg_sum_roots_of_monic
     (monic_comp_translate p hp a), hr,
     (IsAlgClosed.splits p).nextCoeff_eq_neg_sum_roots_of_monic hp]
-  simp only [Multiset.sum_map_sub, Multiset.map_id', Multiset.map_const',
-    Multiset.sum_replicate, nsmul_eq_mul]
+  simp only [qj, j1, qp, qb, nsmul_eq_mul]
   rw [← (IsAlgClosed.splits p).natDegree_eq_card_roots]
   ring
 def centeringShift (p : ℂ[X]) : ℂ := -p.nextCoeff / p.natDegree
@@ -1499,7 +1504,7 @@ theorem centeredPolynomial_spec (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegre
       (centeredPolynomial p).natDegree = p.natDegree ∧
       IsCentered (centeredPolynomial p) ∧
       length (centeredPolynomial p) = length p := by
-  have hn₀ : (p.natDegree : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+  have hn₀ : (p.natDegree : ℂ) ≠ 0 := Â.mpr hn.ne'
   refine ⟨monic_comp_translate p hp _, natDegree_comp_translate p _, ?_,
     length_comp_translate p _⟩
   unfold IsCentered
@@ -1516,7 +1521,7 @@ open scoped Topology
 namespace EHP
 theorem exterior_inverse_fiber (p : ℂ[X]) (hn : 0 < p.natDegree)
     (f : ℂ → ℂ) (R : ℝ) (hR : 0 < R)
-    (hinj : Set.InjOn f {w | R ≤ ‖w‖})
+    (hinj : Ζ f {w | R ≤ ‖w‖})
     (hpower : ∀ w, R ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree)
     (w : ℂ) (hw : R ≤ ‖w‖) :
     {z : ℂ | p.eval z = w ^ p.natDegree} =
@@ -1525,8 +1530,7 @@ theorem exterior_inverse_fiber (p : ℂ[X]) (hn : 0 < p.natDegree)
   let U := nthRootsFinset p.natDegree (1 : ℂ)
   let S := U.image (fun u => f (u * w))
   have hw0 : w ≠ 0 := norm_pos_iff.mp (hR.trans_le hw)
-  have hunit (u : ℂ) (hu : u ∈ U) : ‖u‖ = 1 :=
-    Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn 1).mp hu) hn.ne'
+  have hunit (u : ℂ) (hu : u ∈ U) : ‖u‖ = 1 := x7 ((mem_nthRootsFinset hn 1).mp hu) hn.ne'
   have hbound (u : ℂ) (hu : u ∈ U) : R ≤ ‖u * w‖ := by
     simpa [norm_mul, hunit u hu] using hw
   have hcard : S.card = p.natDegree := by
@@ -1556,10 +1560,10 @@ open MeasureTheory Filter
 open scoped Topology ENNReal NNReal
 namespace EHP
 def normalProjection (θ : ℝ) (z : ℂ) : ℝ :=
-  (Complex.exp (-(θ : ℂ) * Complex.I) * z).im
+  (Ο (-(θ : ℂ) * Θ) * z).im
 def curveIntersectionCount (S : Set ℂ) (θ h : ℝ) : ℝ≥0∞ :=
   ({z : ℂ | z ∈ S ∧ normalProjection θ z = h}.encard : ℝ≥0∞)
-theorem projection_count_image (g : ℝ → ℂ) (S : Set ℝ) (hg : Set.InjOn g S) (θ h : ℝ) :
+theorem projection_count_image (g : ℝ → ℂ) (S : Set ℝ) (hg : Ζ g S) (θ h : ℝ) :
     curveIntersectionCount (g '' S) θ h = realFiberCount (normalProjection θ ∘ g) S h := by
   have heq : {z : ℂ | z ∈ g '' S ∧ normalProjection θ z = h} =
       g '' {x : ℝ | x ∈ S ∧ normalProjection θ (g x) = h} := by
@@ -1575,12 +1579,12 @@ theorem projection_count_image (g : ℝ → ℂ) (S : Set ℝ) (hg : Set.InjOn g
 theorem hasStrictDerivAt_im_comp_ofReal {f : ℂ → ℂ} {d : ℂ} {x : ℝ}
     (hf : HasStrictDerivAt f d (x : ℂ)) :
     HasStrictDerivAt (fun t : ℝ => (f t).im) d.im x := by
-  have A : HasStrictFDerivAt ((↑) : ℝ → ℂ) Complex.ofRealCLM x :=
-    Complex.ofRealCLM.hasStrictFDerivAt
+  have A : HasStrictFDerivAt ((↑) : ℝ → ℂ) Ô x :=
+    Ô.hasStrictFDerivAt
   have B : HasStrictFDerivAt f
       ((ContinuousLinearMap.smulRight 1 d : ℂ →L[ℂ] ℂ).restrictScalars ℝ)
-      (Complex.ofRealCLM x) := hf.hasStrictFDerivAt.restrictScalars ℝ
-  have C : HasStrictFDerivAt Complex.im Complex.imCLM (f (Complex.ofRealCLM x)) :=
+      (Ô x) := hf.hasStrictFDerivAt.restrictScalars ℝ
+  have C : HasStrictFDerivAt Complex.im Complex.imCLM (f (Ô x)) :=
     Complex.imCLM.hasStrictFDerivAt
   simpa using (C.comp x (B.comp x A)).hasStrictDerivAt
 end EHP
@@ -1590,33 +1594,33 @@ open MeasureTheory Filter
 open scoped Topology ENNReal NNReal
 namespace EHP
 theorem projection_count_integral_on (f : ℂ → ℂ) (S : Set ℝ) (hS : MeasurableSet S)
-    (hinj : Set.InjOn f (Complex.ofReal '' S))
-    (ha : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z) (θ : ℝ) :
+    (hinj : Ζ f (Τ '' S))
+    (ha : ∀ z ∈ Τ '' S, AnalyticAt ℂ f z) (θ : ℝ) :
     (∫⁻ h : ℝ, curveIntersectionCount ((fun t : ℝ => f t) '' S) θ h) =
-      ∫⁻ t in S, ENNReal.ofReal |normalProjection θ (deriv f t)| := by
-  have hgi : Set.InjOn (fun t : ℝ => f t) S := by
+      ∫⁻ t in S, Ψ |normalProjection θ (deriv f t)| := by
+  have hgi : Ζ (fun t : ℝ => f t) S := by
     intro r hr s hs heq
-    exact Complex.ofReal_injective (hinj ⟨r, hr, rfl⟩ ⟨s, hs, rfl⟩ heq)
+    exact z8 (hinj ⟨r, hr, rfl⟩ ⟨s, hs, rfl⟩ heq)
   have hm : Measurable (fun t : ℝ => normalProjection θ (deriv f t)) := by
     unfold normalProjection
-    exact Complex.continuous_im.measurable.comp
-      (measurable_const.mul ((measurable_deriv f).comp Complex.continuous_ofReal.measurable))
+    exact zx.measurable.comp
+      (measurable_const.mul ((measurable_deriv f).comp Ν.measurable))
   simp_rw [projection_count_image (fun t : ℝ => f t) S hgi]
   apply real_area_formula _ _ S hS hm
   intro t ht
   exact hasStrictDerivAt_im_comp_ofReal
-    ((ha t ⟨t, ht, rfl⟩).hasStrictDerivAt.const_mul (Complex.exp (-(θ : ℂ) * Complex.I)))
+    ((ha t ⟨t, ht, rfl⟩).hasStrictDerivAt.const_mul (Ο (-(θ : ℂ) * Θ)))
 theorem projection_count_aemeasurable (f : ℂ → ℂ) (S : Set ℝ) (hS : MeasurableSet S)
-    (hinj : Set.InjOn f (Complex.ofReal '' S))
-    (ha : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z) (θ : ℝ) :
+    (hinj : Ζ f (Τ '' S))
+    (ha : ∀ z ∈ Τ '' S, AnalyticAt ℂ f z) (θ : ℝ) :
     AEMeasurable (curveIntersectionCount ((fun t : ℝ => f t) '' S) θ) volume := by
-  have hgi : Set.InjOn (fun t : ℝ => f t) S := by
+  have hgi : Ζ (fun t : ℝ => f t) S := by
     intro r hr s hs heq
-    exact Complex.ofReal_injective (hinj ⟨r, hr, rfl⟩ ⟨s, hs, rfl⟩ heq)
+    exact z8 (hinj ⟨r, hr, rfl⟩ ⟨s, hs, rfl⟩ heq)
   have hm : Measurable (fun t : ℝ => normalProjection θ (deriv f t)) := by
     unfold normalProjection
-    exact Complex.continuous_im.measurable.comp
-      (measurable_const.mul ((measurable_deriv f).comp Complex.continuous_ofReal.measurable))
+    exact zx.measurable.comp
+      (measurable_const.mul ((measurable_deriv f).comp Ν.measurable))
   have heq : curveIntersectionCount ((fun t : ℝ => f t) '' S) θ =
       realFiberCount (normalProjection θ ∘ (fun t : ℝ => f t)) S :=
     funext (projection_count_image (fun t : ℝ => f t) S hgi θ)
@@ -1624,57 +1628,56 @@ theorem projection_count_aemeasurable (f : ℂ → ℂ) (S : Set ℝ) (hS : Meas
   apply realFiberCount_aemeasurable _ _ S hS hm
   intro t ht
   exact hasStrictDerivAt_im_comp_ofReal
-    ((ha t ⟨t, ht, rfl⟩).hasStrictDerivAt.const_mul (Complex.exp (-(θ : ℂ) * Complex.I)))
+    ((ha t ⟨t, ht, rfl⟩).hasStrictDerivAt.const_mul (Ο (-(θ : ℂ) * Θ)))
 theorem projection_integral_measurable (f : ℂ → ℂ) (S : Set ℝ) (hS : MeasurableSet S)
-    (hinj : Set.InjOn f (Complex.ofReal '' S))
-    (ha : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z) :
+    (hinj : Ζ f (Τ '' S))
+    (ha : ∀ z ∈ Τ '' S, AnalyticAt ℂ f z) :
     Measurable (fun θ : ℝ => ∫⁻ h : ℝ,
       curveIntersectionCount ((fun t : ℝ => f t) '' S) θ h) := by
   simp_rw [projection_count_integral_on f S hS hinj ha]
   apply Measurable.lintegral_prod_right
   have hmderiv : Measurable (fun x : ℝ × ℝ => deriv f (x.2 : ℂ)) :=
-    (measurable_deriv f).comp (Complex.continuous_ofReal.measurable.comp measurable_snd)
-  unfold normalProjection Function.uncurry
+    (measurable_deriv f).comp (Ν.measurable.comp measurable_snd)
+  unfold normalProjection zs
   fun_prop
 theorem length_image_real_subset (f : ℂ → ℂ) (a b : ℝ) (S : Set ℝ)
     (hS : MeasurableSet S) (hsub : S ⊆ Set.Icc a b)
-    (hinj : Set.InjOn f (Complex.ofReal '' Set.Icc a b))
-    (ha : ∀ z ∈ Complex.ofReal '' Set.Icc a b, AnalyticAt ℂ f z)
-    (hd : ∀ z ∈ Complex.ofReal '' Set.Icc a b, deriv f z ≠ 0) :
+    (hinj : Ζ f (Τ '' Set.Icc a b))
+    (ha : ∀ z ∈ Τ '' Set.Icc a b, AnalyticAt ℂ f z)
+    (hd : ∀ z ∈ Τ '' Set.Icc a b, deriv f z ≠ 0) :
     μH[1] ((fun t : ℝ => f t) '' S) = ∫⁻ t in S, (‖deriv f t‖₊ : ℝ≥0∞) := by
-  let K : Set ℂ := Complex.ofReal '' Set.Icc a b
-  let A : Set ℂ := Complex.ofReal '' S
-  have hK : IsCompact K := isCompact_Icc.image Complex.continuous_ofReal
+  let K : Set ℂ := Τ '' Set.Icc a b
+  let A : Set ℂ := Τ '' S
+  have hK : IsCompact K := isCompact_Icc.image Ν
   have hfinite : μH[1] K < ⊤ := by
-    rw [Complex.isometry_ofReal.hausdorffMeasure_image (Or.inl (by norm_num))]
-    simp [hausdorffMeasure_real, Real.volume_Icc]
+    rw [Û.hausdorffMeasure_image (Or.inl (by norm_num))]
+    simp [hausdorffMeasure_real, Ê]
   have hA : MeasurableSet A := hS.image_of_continuousOn_injOn
-    Complex.continuous_ofReal.continuousOn Complex.ofReal_injective.injOn
-  have hAK : A ⊆ K := Set.image_mono hsub
+    Ν.continuousOn z8.injOn
+  have hAK : A ⊆ K := Ø hsub
   have h := hausdorffMeasure_image_inter_eq_lintegral_deriv f (deriv f) K hK hfinite hinj
     (fun z hz => (ha z hz).hasStrictDerivAt) hd A hA
-  rw [Set.inter_eq_self_of_subset_left hAK] at h
+  rw [Å hAK] at h
   have hmap : (∫⁻ z : ℂ, (‖deriv f z‖₊ : ℝ≥0∞)
-      ∂Measure.map Complex.ofReal (volume.restrict S)) =
+      ∂Measure.map Τ (volume.restrict S)) =
         ∫⁻ t in S, (‖deriv f t‖₊ : ℝ≥0∞) :=
-    lintegral_map (measurable_deriv f).enorm Complex.continuous_ofReal.measurable
-  rw [← map_ofReal_restrict S, hmap, Set.image_image] at h
+    lintegral_map (measurable_deriv f).enorm Ν.measurable
+  rw [← map_ofReal_restrict S, hmap, xo] at h
   exact h
 theorem crofton_analytic_arc_subset (f : ℂ → ℂ) (a b : ℝ) (S : Set ℝ)
     (hS : MeasurableSet S) (hsub : S ⊆ Set.Icc a b)
-    (hinj : Set.InjOn f (Complex.ofReal '' Set.Icc a b))
-    (ha : ∀ z ∈ Complex.ofReal '' Set.Icc a b, AnalyticAt ℂ f z)
-    (hd : ∀ z ∈ Complex.ofReal '' Set.Icc a b, deriv f z ≠ 0) :
+    (hinj : Ζ f (Τ '' Set.Icc a b))
+    (ha : ∀ z ∈ Τ '' Set.Icc a b, AnalyticAt ℂ f z)
+    (hd : ∀ z ∈ Τ '' Set.Icc a b, deriv f z ≠ 0) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
       curveIntersectionCount ((fun t : ℝ => f t) '' S) θ h) =
         2 * μH[1] ((fun t : ℝ => f t) '' S) := by
-  have hiS := hinj.mono (Set.image_mono hsub)
-  have haS : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z :=
-    fun z hz => ha z (Set.image_mono hsub hz)
-  have hm : Measurable (fun x : ℝ × ℝ =>
-      ENNReal.ofReal |normalProjection x.1 (deriv f (x.2 : ℂ))|) := by
+  have hiS := hinj.mono (Ø hsub)
+  have haS : ∀ z ∈ Τ '' S, AnalyticAt ℂ f z :=
+    fun z hz => ha z (Ø hsub hz)
+  have hm : Measurable (fun x : ℝ × ℝ => Ψ |normalProjection x.1 (deriv f (x.2 : ℂ))|) := by
     have hmderiv : Measurable (fun x : ℝ × ℝ => deriv f (x.2 : ℂ)) :=
-      (measurable_deriv f).comp (Complex.continuous_ofReal.measurable.comp measurable_snd)
+      (measurable_deriv f).comp (Ν.measurable.comp measurable_snd)
     unfold normalProjection
     fun_prop
   simp_rw [projection_count_integral_on f S hS hiS haS]
@@ -1693,15 +1696,15 @@ theorem curveIntersectionCount_iUnion (S : ℕ → Set ℂ)
   let T : ℕ → Set ℂ := fun i => {z | z ∈ S i ∧ normalProjection θ z = h}
   have heq : {z : ℂ | z ∈ ⋃ i, S i ∧ normalProjection θ z = h} = ⋃ i, T i := by
     ext z
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion, T]
+    simp only [z0, Ï, T]
     aesop
-  have hpair : Set.univ.PairwiseDisjoint T := by
+  have hpair : Ã.PairwiseDisjoint T := by
     intro i hi j hj hij
     exact (hdis hij).mono (fun z hz => hz.1) (fun z hz => hz.1)
   unfold curveIntersectionCount
-  rw [heq, ← ENNReal.tsum_set_one,
+  rw [heq, ← x1,
     ENNReal.tsum_biUnion (f := fun _ : ℂ => (1 : ℝ≥0∞)) hpair]
-  simp only [ENNReal.tsum_set_one, T]
+  simp only [x1, T]
 theorem crofton_disjoint_union (S : ℕ → Set ℂ)
     (hS : ∀ i, MeasurableSet (S i))
     (hdis : Pairwise (fun i j => Disjoint (S i) (S j)))
@@ -1758,9 +1761,9 @@ structure AnalyticArc where
   map : ℂ → ℂ
   left : ℝ
   right : ℝ
-  injective : Set.InjOn map (Complex.ofReal '' Set.Icc left right)
-  analytic : ∀ z ∈ Complex.ofReal '' Set.Icc left right, AnalyticAt ℂ map z
-  derivative_ne_zero : ∀ z ∈ Complex.ofReal '' Set.Icc left right, deriv map z ≠ 0
+  injective : Ζ map (Τ '' Set.Icc left right)
+  analytic : ∀ z ∈ Τ '' Set.Icc left right, AnalyticAt ℂ map z
+  derivative_ne_zero : ∀ z ∈ Τ '' Set.Icc left right, deriv map z ≠ 0
 def AnalyticArc.param (A : AnalyticArc) (t : ℝ) : ℂ := A.map t
 def AnalyticArc.trace (A : AnalyticArc) : Set ℂ := A.param '' Set.Icc A.left A.right
 theorem AnalyticArc.continuousOn_param (A : AnalyticArc) :
@@ -1768,7 +1771,7 @@ theorem AnalyticArc.continuousOn_param (A : AnalyticArc) :
   intro t ht
   have h : ContinuousAt (fun r : ℝ => A.map (r : ℂ)) t :=
     (A.analytic t ⟨t, ht, rfl⟩).continuousAt.comp
-      (f := fun r : ℝ => (r : ℂ)) (x := t) Complex.continuous_ofReal.continuousAt
+      (f := fun r : ℝ => (r : ℂ)) (x := t) Ν.continuousAt
   exact h.continuousWithinAt
 theorem AnalyticArc.isCompact_trace (A : AnalyticArc) : IsCompact A.trace :=
   isCompact_Icc.image_of_continuousOn A.continuousOn_param
@@ -1782,16 +1785,16 @@ theorem AnalyticArc.borel_subset_representation (A : AnalyticArc) (S : Set ℂ)
     continuous_const.continuousOn measurableSet_Icc
   let T := I ∩ g ⁻¹' S
   have hTm : MeasurableSet T := measurableSet_Icc.inter (hgm hS)
-  refine ⟨T, hTm, Set.inter_subset_left, ?_⟩
+  refine ⟨T, hTm, Ñ, ?_⟩
   ext z
   constructor
   · rintro ⟨t, ht, rfl⟩
     have hh := ht.2
-    simpa [g, Set.mem_preimage, ht.1] using hh
+    simpa [g, zq, ht.1] using hh
   · intro hz
     obtain ⟨t, ht, rfl⟩ := hsub hz
     refine ⟨t, ⟨ht, ?_⟩, rfl⟩
-    simpa [g, Set.mem_preimage, I, ht] using hz
+    simpa [g, zq, I, ht] using hz
 theorem AnalyticArc.crofton_subset (A : AnalyticArc) (S : Set ℂ)
     (hS : MeasurableSet S) (hsub : S ⊆ A.trace) :
     (∀ θ, AEMeasurable (curveIntersectionCount S θ) volume) ∧
@@ -1799,9 +1802,9 @@ theorem AnalyticArc.crofton_subset (A : AnalyticArc) (S : Set ℂ)
       (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
         curveIntersectionCount S θ h) = 2 * μH[1] S := by
   obtain ⟨T, hTm, hTI, hT⟩ := A.borel_subset_representation S hS hsub
-  have hinjT := A.injective.mono (Set.image_mono hTI)
-  have hanT : ∀ z ∈ Complex.ofReal '' T, AnalyticAt ℂ A.map z :=
-    fun z hz => A.analytic z (Set.image_mono hTI hz)
+  have hinjT := A.injective.mono (Ø hTI)
+  have hanT : ∀ z ∈ Τ '' T, AnalyticAt ℂ A.map z :=
+    fun z hz => A.analytic z (Ø hTI hz)
   rw [← hT]
   exact ⟨projection_count_aemeasurable A.map T hTm hinjT hanT,
     projection_integral_measurable A.map T hTm hinjT hanT,
@@ -1816,11 +1819,11 @@ theorem crofton_of_countable_analytic_cover (S : Set ℂ) (hS : MeasurableSet S)
     hS.inter (MeasurableSet.disjointed (fun j => (A j).isCompact_trace.measurableSet) i)
   have hdis : Pairwise (fun i j => Disjoint (T i) (T j)) :=
     pairwise_disjoint_mono (disjoint_disjointed (fun j => (A j).trace))
-      (fun _ => Set.inter_subset_right)
+      (fun _ => Μ)
   have heq : (⋃ i, T i) = S := by
-    rw [← Set.inter_iUnion, iUnion_disjointed, Set.inter_eq_self_of_subset_left hcover]
+    rw [← zr, iUnion_disjointed, Å hcover]
   have hsub (i : ℕ) : T i ⊆ (A i).trace :=
-    Set.inter_subset_right.trans (disjointed_subset _ i)
+    Μ.trans (disjointed_subset _ i)
   have hdata (i : ℕ) := (A i).crofton_subset (T i) (hTm i) (hsub i)
   have h := crofton_disjoint_union T hTm hdis (fun i => (hdata i).1)
     (fun i => (hdata i).2.1) (fun i => (hdata i).2.2)
@@ -1832,16 +1835,16 @@ open Polynomial MeasureTheory Filter Metric Topology
 open scoped Topology ENNReal NNReal
 namespace EHP
 theorem abs_normalProjection_le (θ : ℝ) (z : ℂ) : |normalProjection θ z| ≤ ‖z‖ := by
-  have hunit : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by
-    simpa only [Complex.ofReal_neg] using Complex.norm_exp_ofReal_mul_I (-θ)
+  have hunit : ‖Ο (-(θ : ℂ) * Θ)‖ = 1 := by
+    simpa only [Complex.ofReal_neg] using Ü (-θ)
   exact (Complex.abs_im_le_norm _).trans_eq (by rw [norm_mul, hunit, one_mul])
 theorem AnalyticArc.projection_bound_subset (A : AnalyticArc) (S : Set ℂ)
     (hS : MeasurableSet S) (hsub : S ⊆ A.trace) (θ : ℝ) :
     (∫⁻ h : ℝ, curveIntersectionCount S θ h) ≤ μH[1] S := by
   obtain ⟨T, hTm, hTI, hT⟩ := A.borel_subset_representation S hS hsub
-  have hinjT := A.injective.mono (Set.image_mono hTI)
-  have hanT : ∀ z ∈ Complex.ofReal '' T, AnalyticAt ℂ A.map z :=
-    fun z hz => A.analytic z (Set.image_mono hTI hz)
+  have hinjT := A.injective.mono (Ø hTI)
+  have hanT : ∀ z ∈ Τ '' T, AnalyticAt ℂ A.map z :=
+    fun z hz => A.analytic z (Ø hTI hz)
   rw [← hT]
   change (∫⁻ h : ℝ, curveIntersectionCount ((fun t : ℝ => A.map t) '' T) θ h) ≤
     μH[1] ((fun t : ℝ => A.map t) '' T)
@@ -1850,7 +1853,7 @@ theorem AnalyticArc.projection_bound_subset (A : AnalyticArc) (S : Set ℂ)
       A.injective A.analytic A.derivative_ne_zero]
   apply lintegral_mono
   intro t
-  exact (ENNReal.ofReal_le_ofReal (abs_normalProjection_le θ (deriv A.map t))).trans_eq
+  exact (Õ (abs_normalProjection_le θ (deriv A.map t))).trans_eq
     (by simp [enorm_eq_nnnorm])
 theorem projection_properties_of_countable_analytic_cover
     (S : Set ℂ) (hS : MeasurableSet S) (A : ℕ → AnalyticArc)
@@ -1863,11 +1866,11 @@ theorem projection_properties_of_countable_analytic_cover
     hS.inter (MeasurableSet.disjointed (fun j => (A j).isCompact_trace.measurableSet) i)
   have hdis : Pairwise (fun i j => Disjoint (T i) (T j)) :=
     pairwise_disjoint_mono (disjoint_disjointed (fun j => (A j).trace))
-      (fun _ => Set.inter_subset_right)
+      (fun _ => Μ)
   have heq : (⋃ i, T i) = S := by
-    rw [← Set.inter_iUnion, iUnion_disjointed, Set.inter_eq_self_of_subset_left hcover]
+    rw [← zr, iUnion_disjointed, Å hcover]
   have hsub (i : ℕ) : T i ⊆ (A i).trace :=
-    Set.inter_subset_right.trans (disjointed_subset _ i)
+    Μ.trans (disjointed_subset _ i)
   have hdata (i : ℕ) := (A i).crofton_subset (T i) (hTm i) (hsub i)
   have hsum (θ : ℝ) : (∫⁻ h : ℝ, curveIntersectionCount S θ h) =
       ∑' i, ∫⁻ h : ℝ, curveIntersectionCount (T i) θ h := by
@@ -1879,7 +1882,7 @@ theorem projection_properties_of_countable_analytic_cover
     exact Measurable.tsum (fun i => (hdata i).2.1)
   · intro θ
     rw [hsum, ← heq, measure_iUnion hdis hTm]
-    apply ENNReal.tsum_le_tsum
+    apply qk
     intro i
     exact (A i).projection_bound_subset (T i) (hTm i) (hsub i) θ
 end EHP
@@ -1890,20 +1893,20 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 theorem normalProjection_rotated_line (θ h x : ℝ) :
     normalProjection θ
-      (Complex.exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I)) = h := by
+      (Ο ((θ : ℂ) * Θ) * ((x : ℂ) + (h : ℂ) * Θ)) = h := by
   unfold normalProjection
-  rw [← mul_assoc, ← Complex.exp_add]
+  rw [← mul_assoc, ← xq]
   simp
 theorem exists_rotated_line_parameter (θ h : ℝ) (z : ℂ)
     (hz : normalProjection θ z = h) :
-    ∃ x : ℝ, Complex.exp ((θ : ℂ) * Complex.I) *
-      ((x : ℂ) + (h : ℂ) * Complex.I) = z := by
-  let w := Complex.exp (-(θ : ℂ) * Complex.I) * z
+    ∃ x : ℝ, Ο ((θ : ℂ) * Θ) *
+      ((x : ℂ) + (h : ℂ) * Θ) = z := by
+  let w := Ο (-(θ : ℂ) * Θ) * z
   have him : w.im = h := hz
   refine ⟨w.re, ?_⟩
   rw [← him, Complex.re_add_im]
   dsimp [w]
-  rw [← mul_assoc, ← Complex.exp_add]
+  rw [← mul_assoc, ← xq]
   simp
 theorem curveIntersectionCount_mono {S T : Set ℂ} (hST : S ⊆ T) (θ h : ℝ) :
     curveIntersectionCount S θ h ≤ curveIntersectionCount T θ h := by
@@ -1917,15 +1920,14 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 theorem normalProjection_sub (θ : ℝ) (z w : ℂ) :
     normalProjection θ (z - w) = normalProjection θ z - normalProjection θ w := by
-  simp [normalProjection, mul_sub, Complex.sub_im]
+  simp [normalProjection, mul_sub, jf]
 end EHP
 end
 section
 open Polynomial MeasureTheory
 open scoped ENNReal
 namespace EHP
-def realPart (p : ℂ[X]) : ℝ[X] :=
-  Polynomial.ofFinsupp ⟨p.toFinsupp.coeff.mapRange Complex.re (by simp)⟩
+def realPart (p : ℂ[X]) : ℝ[X] := qi ⟨p.toFinsupp.coeff.mapRange Complex.re (by simp)⟩
 @[simp] theorem realPart_coeff (p : ℂ[X]) (j : ℕ) :
     (realPart p).coeff j = (p.coeff j).re := rfl
 theorem realPart_natDegree_le (p : ℂ[X]) : (realPart p).natDegree ≤ p.natDegree := by
@@ -1934,22 +1936,21 @@ theorem realPart_natDegree_le (p : ℂ[X]) : (realPart p).natDegree ≤ p.natDeg
   simp [coeff_eq_zero_of_natDegree_lt hj]
 theorem realPart_eval (p : ℂ[X]) (x : ℝ) :
     (realPart p).eval x = (p.eval (x : ℂ)).re := by
-  rw [eval_eq_sum_range' ((realPart_natDegree_le p).trans_lt (Nat.lt_succ_self _)),
+  rw [eval_eq_sum_range' ((realPart_natDegree_le p).trans_lt (Ù _)),
     eval_eq_sum_range]
-  simp only [realPart_coeff, Complex.re_sum, ← Complex.ofReal_pow,
-    Complex.mul_re, Complex.ofReal_im, Complex.ofReal_re, mul_zero, sub_zero]
+  simp only [realPart_coeff, Complex.re_sum, ← Ý, zz, xd, zo, mul_zero, sub_zero]
 def circleSlice (p : ℂ[X]) (u : ℂ) (h : ℝ) : ℝ[X] :=
-  let q := p.comp (C u * X + C (u * (h : ℂ) * Complex.I))
+  let q := p.comp (C u * X + C (u * (h : ℂ) * Θ))
   realPart q ^ 2 + imaginaryPart q ^ 2 - 1
 theorem circleSlice_eval (p : ℂ[X]) (u : ℂ) (h x : ℝ) :
     (circleSlice p u h).eval x =
-      ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))‖ ^ 2 - 1 := by
+      ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Θ))‖ ^ 2 - 1 := by
   simp only [circleSlice, eval_sub, eval_add, eval_pow, eval_one, realPart_eval, imaginaryPart_eval]
-  have H := Complex.normSq_eq_norm_sq
-    ((p.comp (C u * X + C (u * (h : ℂ) * Complex.I))).eval (x : ℂ))
-  simp only [Complex.normSq_apply] at H
-  have he : (p.comp (C u * X + C (u * (h : ℂ) * Complex.I))).eval (x : ℂ) =
-      p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I)) := by
+  have H := Ò
+    ((p.comp (C u * X + C (u * (h : ℂ) * Θ))).eval (x : ℂ))
+  simp only [z3] at H
+  have he : (p.comp (C u * X + C (u * (h : ℂ) * Θ))).eval (x : ℂ) =
+      p.eval (u * ((x : ℂ) + (h : ℂ) * Θ)) := by
     simp only [eval_comp, eval_add, eval_mul, eval_C, eval_X]
     congr 1
     ring
@@ -1959,18 +1960,18 @@ theorem circleSlice_degree_and_top_coeff (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (u : ℂ) (hu : ‖u‖ = 1) (h : ℝ) :
     (circleSlice p u h).natDegree ≤ 2 * p.natDegree ∧
       (circleSlice p u h).coeff (2 * p.natDegree) = 1 := by
-  let q := p.comp (C u * X + C (u * (h : ℂ) * Complex.I))
+  let q := p.comp (C u * X + C (u * (h : ℂ) * Θ))
   have hq : q.natDegree ≤ p.natDegree := by
     refine natDegree_comp_le.trans ?_
-    have hl : (C u * X + C (u * (h : ℂ) * Complex.I)).natDegree ≤ 1 := natDegree_linear_le
+    have hl : (C u * X + C (u * (h : ℂ) * Θ)).natDegree ≤ 1 := natDegree_linear_le
     simpa only [Nat.mul_one] using Nat.mul_le_mul_left p.natDegree hl
   have hre : (realPart q).natDegree ≤ p.natDegree := (realPart_natDegree_le q).trans hq
   have him : (imaginaryPart q).natDegree ≤ p.natDegree := (imaginaryPart_natDegree_le q).trans hq
   have hu0 : u ≠ 0 := by intro he; simp only [he, norm_zero, zero_ne_one] at hu
   have htop : q.coeff p.natDegree = u ^ p.natDegree := by
-    have H := p.coeff_comp_degree_mul_degree (q := C u * X + C (u * (h : ℂ) * Complex.I))
-      (by rw [natDegree_linear (b := u * (h : ℂ) * Complex.I) hu0]; decide)
-    simpa only [natDegree_linear (b := u * (h : ℂ) * Complex.I) hu0, Nat.mul_one,
+    have H := p.coeff_comp_degree_mul_degree (q := C u * X + C (u * (h : ℂ) * Θ))
+      (by rw [natDegree_linear (b := u * (h : ℂ) * Θ) hu0]; decide)
+    simpa only [natDegree_linear (b := u * (h : ℂ) * Θ) hu0, Nat.mul_one,
       hp.leadingCoeff, leadingCoeff_linear hu0, one_mul] using H
   constructor
   · change (realPart q ^ 2 + imaginaryPart q ^ 2 - 1).natDegree ≤ 2 * p.natDegree
@@ -1983,49 +1984,49 @@ theorem circleSlice_degree_and_top_coeff (p : ℂ[X]) (hp : p.Monic)
     rw [coeff_sub, coeff_add, coeff_pow_of_natDegree_le hre,
       coeff_pow_of_natDegree_le him, realPart_coeff, imaginaryPart_coeff, htop,
       coeff_one, if_neg (by omega), sub_zero]
-    have H := Complex.normSq_eq_norm_sq (u ^ p.natDegree)
+    have H := Ò (u ^ p.natDegree)
     rw [norm_pow, hu, one_pow, one_pow] at H
-    simpa only [Complex.normSq_apply, ← pow_two] using H
+    simpa only [z3, ← pow_two] using H
 theorem circleSlice_roots_bound (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (u : ℂ) (hu : ‖u‖ = 1) (h : ℝ) :
-    {x : ℝ | ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))‖ = 1}.Finite ∧
-    {x : ℝ | ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))‖ = 1}.ncard ≤
+    {x : ℝ | ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Θ))‖ = 1}.Finite ∧
+    {x : ℝ | ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Θ))‖ = 1}.ncard ≤
       2 * p.natDegree := by
   classical
   obtain ⟨hdeg, htop⟩ := circleSlice_degree_and_top_coeff p hp hn u hu h
   have hne : circleSlice p u h ≠ 0 := by
     intro he
     simp only [he, coeff_zero, zero_ne_one] at htop
-  have hset : {x : ℝ | ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))‖ = 1} =
+  have hset : {x : ℝ | ‖p.eval (u * ((x : ℂ) + (h : ℂ) * Θ))‖ = 1} =
       ((circleSlice p u h).roots.toFinset : Set ℝ) := by
     ext x
-    simp only [Set.mem_ofPred_eq, Finset.mem_coe, Multiset.mem_toFinset, mem_roots hne,
+    simp only [z0, jc, Γ, mem_roots hne,
       IsRoot, circleSlice_eval]
-    have H := norm_nonneg (p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I)))
+    have H := norm_nonneg (p.eval (u * ((x : ℂ) + (h : ℂ) * Θ)))
     constructor <;> intro he <;> nlinarith
   rw [hset]
-  refine ⟨Finset.finite_toSet _, ?_⟩
-  rw [Set.ncard_coe_finset]
-  exact (Multiset.toFinset_card_le _).trans ((card_roots' _).trans hdeg)
+  refine ⟨zg _, ?_⟩
+  rw [qh]
+  exact (xz _).trans ((card_roots' _).trans hdeg)
 theorem lemniscate_intersection_count_le (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (θ h : ℝ) :
     curveIntersectionCount (lemniscate p) θ h ≤ 2 * p.natDegree := by
-  let u := Complex.exp ((θ : ℂ) * Complex.I)
-  let g : ℝ → ℂ := fun x => u * ((x : ℂ) + (h : ℂ) * Complex.I)
+  let u := Ο ((θ : ℂ) * Θ)
+  let g : ℝ → ℂ := fun x => u * ((x : ℂ) + (h : ℂ) * Θ)
   let T := {x : ℝ | ‖p.eval (g x)‖ = 1}
-  have hgi : Function.Injective g := by
+  have hgi : Ð g := by
     intro x y hxy
-    exact Complex.ofReal_injective (add_right_cancel (mul_left_cancel₀ (Complex.exp_ne_zero _) hxy))
+    exact z8 (add_right_cancel (mul_left_cancel₀ (Complex.exp_ne_zero _) hxy))
   have heq : {z | z ∈ lemniscate p ∧ normalProjection θ z = h} = g '' T := by
     ext z
     constructor
     · rintro ⟨hpz, hproj⟩
       obtain ⟨x, hx⟩ := exists_rotated_line_parameter θ h z hproj
-      exact ⟨x, by simpa only [T, g, u, Set.mem_ofPred_eq, hx, lemniscate] using hpz, hx⟩
+      exact ⟨x, by simpa only [T, g, u, z0, hx, lemniscate] using hpz, hx⟩
     · rintro ⟨x, hx, rfl⟩
       exact ⟨hx, normalProjection_rotated_line θ h x⟩
   obtain ⟨hfinite, hcard⟩ := circleSlice_roots_bound p hp hn u
-    (Complex.norm_exp_ofReal_mul_I θ) h
+    (Ü θ) h
   unfold curveIntersectionCount
   rw [heq, hgi.encard_image, ← hfinite.cast_ncard_eq]
   exact_mod_cast hcard
@@ -2101,7 +2102,7 @@ theorem single_critical_value_centered (p : ℂ[X]) (hp : p.Monic)
     (hv : ∀ ζ : ℂ, IsCriticalPoint p ζ → p.eval ζ = v) :
     p = X ^ p.natDegree + C v := by
   have hnpos : 0 < p.natDegree := by omega
-  have hn₀ : (p.natDegree : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hnpos.ne'
+  have hn₀ : (p.natDegree : ℂ) ≠ 0 := Â.mpr hnpos.ne'
   obtain ⟨z₀, hz₀⟩ := single_critical_value p hp hnpos v hv
   have hsub : p - C v = (X - C z₀) ^ p.natDegree := sub_eq_iff_eq_add.mpr hz₀
   change p.coeff (p.natDegree - 1) = 0 at hc
@@ -2181,9 +2182,9 @@ theorem tendsto_eval_of_coeff_tendsto (P : ℕ → ℂ[X]) (p : ℂ[X]) (n : ℕ
     (z : ℕ → ℂ) (a : ℂ) (hz : Tendsto z atTop (𝓝 a)) :
     Tendsto (fun k => (P k).eval (z k)) atTop (𝓝 (p.eval a)) := by
   have he : ∀ k, (P k).eval (z k) =
-      ∑ j ∈ Finset.range (n + 1), (P k).coeff j * z k ^ j :=
-    fun k => eval_eq_sum_range' ((hP k).trans_lt (Nat.lt_succ_self n)) _
-  simp_rw [he, eval_eq_sum_range' (hp.trans_lt (Nat.lt_succ_self n))]
+      ∑ j ∈ Ë (n + 1), (P k).coeff j * z k ^ j :=
+    fun k => eval_eq_sum_range' ((hP k).trans_lt (Ù n)) _
+  simp_rw [he, eval_eq_sum_range' (hp.trans_lt (Ù n))]
   exact tendsto_finsetSum _ fun j _ => (hc j).mul (hz.pow j)
 def normalizedDerivative (p : ℂ[X]) : ℂ[X] :=
   C (p.natDegree : ℂ)⁻¹ * p.derivative
@@ -2230,7 +2231,7 @@ theorem critical_value_bound_of_coeff_tendsto_variable (p : ℂ[X]) (P : ℕ →
   have he := tendsto_eval_of_coeff_tendsto P p p.natDegree
     (fun k => (hd k).le) le_rfl hc z ζ hlim
   exact le_of_tendsto_of_tendsto he.norm hlimM
-    (Filter.Eventually.of_forall (fun k => hM k (z k) (hz k)))
+    (Í (fun k => hM k (z k) (hz k)))
 theorem eq_power_of_critical_values_vanish (p : ℂ[X]) (P : ℕ → ℂ[X])
     (hp : p.Monic) (hn : 2 ≤ p.natDegree) (hcenter : IsCentered p)
     (hP : ∀ k, (P k).Monic) (hd : ∀ k, (P k).natDegree = p.natDegree)
@@ -2251,23 +2252,23 @@ open Polynomial Filter
 open scoped Topology
 namespace EHP
 def monicFromCoefficients (n : ℕ) (a : Fin n → ℂ) : ℂ[X] :=
-  X ^ n + Polynomial.ofFn n a
+  X ^ n + j6 n a
 theorem monicFromCoefficients_monic (n : ℕ) (a : Fin n → ℂ) :
     (monicFromCoefficients n a).Monic := by
   apply (monic_X_pow n).add_of_left
-  simpa only [degree_X_pow] using Polynomial.ofFn_degree_lt a
+  simpa only [degree_X_pow] using z5 a
 theorem monicFromCoefficients_natDegree (n : ℕ) (a : Fin n → ℂ) :
     (monicFromCoefficients n a).natDegree = n := by
   rw [monicFromCoefficients, natDegree_add_eq_left_of_degree_lt]
   · simp
-  · simpa only [degree_X_pow] using Polynomial.ofFn_degree_lt a
+  · simpa only [degree_X_pow] using z5 a
 theorem monicFromCoefficients_coeff_low (n : ℕ) (a : Fin n → ℂ) (j : Fin n) :
     (monicFromCoefficients n a).coeff j = a j := by
-  simp [monicFromCoefficients, coeff_X_pow, j.isLt.ne, Polynomial.ofFn_coeff_eq_val_of_lt a j.isLt]
+  simp [monicFromCoefficients, coeff_X_pow, j.isLt.ne, x6 a j.isLt]
 theorem monicFromCoefficients_coeff_high (n : ℕ) (a : Fin n → ℂ) (j : ℕ)
     (hj : n ≤ j) :
     (monicFromCoefficients n a).coeff j = if j = n then 1 else 0 := by
-  simp [monicFromCoefficients, Polynomial.ofFn_coeff_eq_zero_of_ge a hj, coeff_X_pow]
+  simp [monicFromCoefficients, x2 a hj, coeff_X_pow]
 theorem continuous_monicFromCoefficients_coeff (n j : ℕ) :
     Continuous (fun a : Fin n → ℂ => (monicFromCoefficients n a).coeff j) := by
   by_cases hj : j < n
@@ -2299,7 +2300,7 @@ theorem monicFromCoefficients_eq_power_iff (n : ℕ) (a : Fin n → ℂ) :
   · rintro rfl
     simp [monicFromCoefficients]
 theorem monicFromCoefficients_toFn (p : ℂ[X]) (hp : p.Monic) :
-    monicFromCoefficients p.natDegree (Polynomial.toFn p.natDegree p) = p := by
+    monicFromCoefficients p.natDegree (Υ p.natDegree p) = p := by
   ext j
   by_cases hj : j < p.natDegree
   · rw [monicFromCoefficients_coeff_low _ _ ⟨j, hj⟩]
@@ -2374,7 +2375,7 @@ theorem continuous_scaledCoefficients (n : ℕ) (a : Fin n → ℂ) :
     Continuous (fun s : ℝ => scaledCoefficients n s a) := by
   apply continuous_pi
   intro j
-  exact (Complex.continuous_ofReal.pow _).mul continuous_const
+  exact (Ν.pow _).mul continuous_const
 theorem scaledCoefficients_centered (n : ℕ) (hn : 0 < n) (s : ℝ) (a : Fin n → ℂ)
     (hc : IsCentered (monicFromCoefficients n a)) :
     IsCentered (monicFromCoefficients n (scaledCoefficients n s a)) := by
@@ -2384,7 +2385,7 @@ theorem monicFromCoefficients_scaled (n : ℕ) (s : ℝ) (hs : s ≠ 0)
     (a : Fin n → ℂ) :
     monicFromCoefficients n (scaledCoefficients n s a) =
       C ((s : ℂ) ^ n) * (monicFromCoefficients n a).comp (C (s : ℂ)⁻¹ * X) := by
-  have hsc : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs
+  have hsc : (s : ℂ) ≠ 0 := Κ.mpr hs
   ext j
   rw [coeff_C_mul, comp_C_mul_X_coeff]
   by_cases hj : j < n
@@ -2405,14 +2406,13 @@ theorem scaledCoefficients_critical_bound (n : ℕ) (s : ℝ) (hs : 0 < s)
     ∀ ζ, IsCriticalPoint (monicFromCoefficients n (scaledCoefficients n s a)) ζ →
       ‖(monicFromCoefficients n (scaledCoefficients n s a)).eval ζ‖ ≤ s ^ n * M := by
   intro ζ hζ
-  have hsc : (s : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hs.ne'
+  have hsc : (s : ℂ) ≠ 0 := Κ.mpr hs.ne'
   rw [IsCriticalPoint, monicFromCoefficients_scaled n s hs.ne',
     derivative_mul, derivative_C, zero_mul, zero_add, derivative_comp] at hζ
   have hcrit : IsCriticalPoint (monicFromCoefficients n a) ((s : ℂ)⁻¹ * ζ) := by
     simpa [IsCriticalPoint, hsc] using hζ
   rw [monicFromCoefficients_scaled n s hs.ne', eval_mul, eval_C, eval_comp,
-    eval_mul, eval_C, eval_X, norm_mul, norm_pow,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_pos hs]
+    eval_mul, eval_C, eval_X, norm_mul, norm_pow, Ε, Η, abs_of_pos hs]
   exact mul_le_mul_of_nonneg_left (hM _ hcrit) (pow_nonneg hs.le n)
 theorem exists_normalized_scaledCoefficients (n : ℕ) (a : Fin n → ℂ) (ha : 1 < ‖a‖) :
     ∃ s : ℝ, 0 < s ∧ s ≤ 1 ∧ ‖scaledCoefficients n s a‖ = 1 := by
@@ -2433,9 +2433,8 @@ theorem norm_le_inv_pow_of_scaled_norm_one (n : ℕ) (s : ℝ) (hs : 0 < s)
   have hle := norm_le_pi_norm (scaledCoefficients n s a) j
   rw [hnorm] at hle
   have hc : s ^ (n - j.val) * ‖a j‖ ≤ 1 := by
-    simpa [scaledCoefficients, norm_mul, norm_pow, Complex.norm_real,
-      Real.norm_eq_abs, abs_of_pos hs] using hle
-  have hp : s ^ n ≤ s ^ (n - j.val) := pow_le_pow_of_le_one hs.le hs1 (Nat.sub_le _ _)
+    simpa [scaledCoefficients, norm_mul, norm_pow, Ε, Η, abs_of_pos hs] using hle
+  have hp : s ^ n ≤ s ^ (n - j.val) := pow_le_pow_of_le_one hs.le hs1 (x3 _ _)
   rw [inv_eq_one_div]
   apply (le_div_iff₀ (pow_pos hs n)).mpr
   nlinarith [mul_le_mul_of_nonneg_right hp (norm_nonneg (a j))]
@@ -2477,66 +2476,63 @@ section
 open Polynomial
 namespace EHP
 def universalMonic (n : ℕ) : (MvPolynomial (Fin n) ℂ)[X] :=
-  X ^ n + Polynomial.ofFn n (fun j => MvPolynomial.X j)
+  X ^ n + j6 n (fun j => zi j)
 theorem universalMonic_monic (n : ℕ) : (universalMonic n).Monic := by
   apply (monic_X_pow n).add_of_left
-  simpa only [degree_X_pow] using Polynomial.ofFn_degree_lt (fun j : Fin n =>
-    (MvPolynomial.X j : MvPolynomial (Fin n) ℂ))
+  simpa only [degree_X_pow] using z5 (fun j : Fin n =>
+    (zi j : MvPolynomial (Fin n) ℂ))
 theorem universalMonic_natDegree (n : ℕ) : (universalMonic n).natDegree = n := by
   rw [universalMonic, natDegree_add_eq_left_of_degree_lt]
   · simp
-  · simpa only [degree_X_pow] using Polynomial.ofFn_degree_lt (fun j : Fin n =>
-      (MvPolynomial.X j : MvPolynomial (Fin n) ℂ))
+  · simpa only [degree_X_pow] using z5 (fun j : Fin n =>
+      (zi j : MvPolynomial (Fin n) ℂ))
 theorem universalMonic_specialize (n : ℕ) (a : Fin n → ℂ) :
-    (universalMonic n).map (MvPolynomial.eval a) = monicFromCoefficients n a := by
+    (universalMonic n).map (Ρ a) = monicFromCoefficients n a := by
   ext j
   by_cases hj : j < n
-  · simp [universalMonic, monicFromCoefficients, coeff_X_pow, hj.ne,
-      Polynomial.ofFn_coeff_eq_val_of_lt _ hj]
-  · simp [universalMonic, monicFromCoefficients,
-      Polynomial.ofFn_coeff_eq_zero_of_ge _ (by omega : n ≤ j)]
+  · simp [universalMonic, monicFromCoefficients, coeff_X_pow, hj.ne, x6 _ hj]
+  · simp [universalMonic, monicFromCoefficients, x2 _ (by omega : n ≤ j)]
 def universalNormalizedDerivative (n : ℕ) : (MvPolynomial (Fin n) ℂ)[X] :=
-  C (MvPolynomial.C (n : ℂ)⁻¹) * (universalMonic n).derivative
+  C (Ä (n : ℂ)⁻¹) * (universalMonic n).derivative
 theorem universalNormalizedDerivative_monic (n : ℕ) (hn : 0 < n) :
     (universalNormalizedDerivative n).Monic := by
   apply monic_C_mul_of_mul_leadingCoeff_eq_one
   rw [leadingCoeff_derivative, (universalMonic_monic n).leadingCoeff,
     universalMonic_natDegree, one_mul]
-  have hnc : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  simpa only [← map_natCast (MvPolynomial.C : ℂ →+* MvPolynomial (Fin n) ℂ),
+  have hnc : (n : ℂ) ≠ 0 := Â.mpr hn.ne'
+  simpa only [← map_natCast (Ä : ℂ →+* MvPolynomial (Fin n) ℂ),
     ← map_mul, inv_mul_cancel₀ hnc, map_one]
 theorem universalNormalizedDerivative_specialize (n : ℕ) (a : Fin n → ℂ) :
-    (universalNormalizedDerivative n).map (MvPolynomial.eval a) =
+    (universalNormalizedDerivative n).map (Ρ a) =
       C (n : ℂ)⁻¹ * (monicFromCoefficients n a).derivative := by
-  simp only [universalNormalizedDerivative, Polynomial.map_mul, Polynomial.map_C,
-    MvPolynomial.eval_C, ← derivative_map, universalMonic_specialize]
+  simp only [universalNormalizedDerivative, qu, xh, z6, ← derivative_map, universalMonic_specialize]
 theorem polynomial_mod_C_mul (p q : ℂ[X]) (a : ℂ) (ha : a ≠ 0) :
     p % (C a * q) = p % q := by
   rw [EuclideanDomain.mod_eq_sub_mul_div, EuclideanDomain.mod_eq_sub_mul_div, div_C_mul]
   congr 1
   rw [mul_assoc, mul_left_comm q, ← mul_assoc, ← C_mul, mul_inv_cancel₀ ha, C_1, one_mul]
 def universalTargetRemainder (n : ℕ) (G : ℂ[X]) : (MvPolynomial (Fin n) ℂ)[X] :=
-  (G.map MvPolynomial.C).comp (universalMonic n) %ₘ universalNormalizedDerivative n
+  (G.map Ä).comp (universalMonic n) %ₘ universalNormalizedDerivative n
 theorem universalTargetRemainder_specialize (n : ℕ) (hn : 0 < n)
     (G : ℂ[X]) (a : Fin n → ℂ) :
-    (universalTargetRemainder n G).map (MvPolynomial.eval a) =
+    (universalTargetRemainder n G).map (Ρ a) =
       G.comp (monicFromCoefficients n a) % (monicFromCoefficients n a).derivative := by
   rw [universalTargetRemainder, map_modByMonic _ (universalNormalizedDerivative_monic n hn)]
-  have hg : (G.map MvPolynomial.C).map (MvPolynomial.eval a) = G := by
+  have hg : (G.map Ä).map (Ρ a) = G := by
     ext j
     simp
-  rw [Polynomial.map_comp, hg, universalMonic_specialize,
+  rw [qn, hg, universalMonic_specialize,
     universalNormalizedDerivative_specialize]
   have hmon : (C (n : ℂ)⁻¹ * (monicFromCoefficients n a).derivative).Monic := by
     rw [← universalNormalizedDerivative_specialize n a]
-    exact (universalNormalizedDerivative_monic n hn).map (MvPolynomial.eval a)
+    exact (universalNormalizedDerivative_monic n hn).map (Ρ a)
   rw [modByMonic_eq_mod _ hmon]
-  exact polynomial_mod_C_mul _ _ _ (inv_ne_zero (Nat.cast_ne_zero.mpr hn.ne'))
+  exact polynomial_mod_C_mul _ _ _ (inv_ne_zero (Â.mpr hn.ne'))
 theorem analytic_targetRemainder_coeff (n : ℕ) (hn : 0 < n) (G : ℂ[X]) (j : ℕ) :
     AnalyticOnNhd ℂ
       (fun a : Fin n → ℂ =>
         (G.comp (monicFromCoefficients n a) % (monicFromCoefficients n a).derivative).coeff j)
-      Set.univ := by
+      Ã := by
   have h := AnalyticOnNhd.eval_mvPolynomial ((universalTargetRemainder n G).coeff j)
   convert h using 1
   all_goals try with_reducible_and_instances rfl
@@ -2550,42 +2546,41 @@ section
 open Polynomial
 namespace EHP
 def universalTargetQuotient (n : ℕ) (G : ℂ[X]) : (MvPolynomial (Fin n) ℂ)[X] :=
-  C (MvPolynomial.C (n : ℂ)⁻¹) *
-    ((G.map MvPolynomial.C).comp (universalMonic n) /ₘ universalNormalizedDerivative n)
+  C (Ä (n : ℂ)⁻¹) *
+    ((G.map Ä).comp (universalMonic n) /ₘ universalNormalizedDerivative n)
 theorem universalTargetQuotient_specialize (n : ℕ) (hn : 0 < n)
     (G : ℂ[X]) (a : Fin n → ℂ) :
-    (universalTargetQuotient n G).map (MvPolynomial.eval a) =
+    (universalTargetQuotient n G).map (Ρ a) =
       G.comp (monicFromCoefficients n a) / (monicFromCoefficients n a).derivative := by
-  rw [universalTargetQuotient, Polynomial.map_mul, Polynomial.map_C,
-    MvPolynomial.eval_C, map_divByMonic _ (universalNormalizedDerivative_monic n hn)]
-  have hg : (G.map MvPolynomial.C).map (MvPolynomial.eval a) = G := by
+  rw [universalTargetQuotient, qu, xh, z6, map_divByMonic _ (universalNormalizedDerivative_monic n hn)]
+  have hg : (G.map Ä).map (Ρ a) = G := by
     ext j
     simp
-  rw [Polynomial.map_comp, hg, universalMonic_specialize,
+  rw [qn, hg, universalMonic_specialize,
     universalNormalizedDerivative_specialize]
   have hmon : (C (n : ℂ)⁻¹ * (monicFromCoefficients n a).derivative).Monic := by
     rw [← universalNormalizedDerivative_specialize n a]
-    exact (universalNormalizedDerivative_monic n hn).map (MvPolynomial.eval a)
+    exact (universalNormalizedDerivative_monic n hn).map (Ρ a)
   rw [divByMonic_eq_div _ hmon, div_C_mul, inv_inv, ← mul_assoc, ← C_mul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr hn.ne'), C_1, one_mul]
+    inv_mul_cancel₀ (Â.mpr hn.ne'), C_1, one_mul]
 theorem analytic_universal_eval (n : ℕ) (Q : (MvPolynomial (Fin n) ℂ)[X]) :
     AnalyticOnNhd ℂ
-      (fun x : (Fin n → ℂ) × ℂ => (Q.map (MvPolynomial.eval x.1)).eval x.2)
-      Set.univ := by
+      (fun x : (Fin n → ℂ) × ℂ => (Q.map (Ρ x.1)).eval x.2)
+      Ã := by
   induction Q using Polynomial.induction_on' with
   | add p q hp hq =>
       simpa only [Polynomial.map_add, eval_add, Pi.add_apply] using! hp.add hq
   | monomial j a =>
       have ha := AnalyticOnNhd.eval_continuousLinearMap
         (ContinuousLinearMap.fst ℂ (Fin n → ℂ) ℂ) a
-      have hz : AnalyticOnNhd ℂ (fun x : (Fin n → ℂ) × ℂ => x.2) Set.univ :=
+      have hz : AnalyticOnNhd ℂ (fun x : (Fin n → ℂ) × ℂ => x.2) Ã :=
         fun x _ => (ContinuousLinearMap.snd ℂ (Fin n → ℂ) ℂ).analyticAt x
       simpa only [map_monomial, eval_monomial, Pi.pow_apply] using! ha.mul (hz.pow j)
 theorem analytic_targetQuotient_eval (n : ℕ) (hn : 0 < n) (G : ℂ[X]) :
     AnalyticOnNhd ℂ
       (fun x : (Fin n → ℂ) × ℂ =>
         (G.comp (monicFromCoefficients n x.1) /
-          (monicFromCoefficients n x.1).derivative).eval x.2) Set.univ := by
+          (monicFromCoefficients n x.1).derivative).eval x.2) Ã := by
   simpa only [universalTargetQuotient_specialize n hn G] using
     analytic_universal_eval n (universalTargetQuotient n G)
 end EHP
@@ -2597,24 +2592,23 @@ namespace EHP
 theorem mvPolynomial_curve_hasDerivAt {σ : Type*} [Fintype σ]
     (P : MvPolynomial σ ℂ) (f : ℂ → σ → ℂ) (f' : σ → ℂ) (z : ℂ)
     (hf : ∀ i, HasDerivAt (fun t => f t i) (f' i) z) :
-    HasDerivAt (fun t => MvPolynomial.eval (f t) P)
-      (∑ i, MvPolynomial.eval (f z) (pderiv i P) * f' i) z := by
+    HasDerivAt (fun t => Ρ (f t) P)
+      (∑ i, Ρ (f z) (pderiv i P) * f' i) z := by
   classical
   induction P using MvPolynomial.induction_on with
   | C a => simpa only [eval_C, pderiv_C, map_zero, zero_mul, Finset.sum_const_zero]
       using hasDerivAt_const z a
   | add P Q hP hQ =>
-    change HasDerivAt (fun t => MvPolynomial.eval (f t) P)
-      (∑ i, MvPolynomial.eval (f z) (pderiv i P) * f' i) z at hP
-    change HasDerivAt (fun t => MvPolynomial.eval (f t) Q)
-      (∑ i, MvPolynomial.eval (f z) (pderiv i Q) * f' i) z at hQ
-    simpa only [map_add, add_mul, Finset.sum_add_distrib] using! HasDerivAt.add hP hQ
+    change HasDerivAt (fun t => Ρ (f t) P)
+      (∑ i, Ρ (f z) (pderiv i P) * f' i) z at hP
+    change HasDerivAt (fun t => Ρ (f t) Q)
+      (∑ i, Ρ (f z) (pderiv i Q) * f' i) z at hQ
+    simpa only [map_add, add_mul, zu] using! HasDerivAt.add hP hQ
   | mul_X P j hP =>
-    change HasDerivAt (fun t => MvPolynomial.eval (f t) P)
-      (∑ i, MvPolynomial.eval (f z) (pderiv i P) * f' i) z at hP
-    have hterm (i : σ) : MvPolynomial.eval (f z) (pderiv i (P * X j)) * f' i =
-        MvPolynomial.eval (f z) (pderiv i P) * f' i * f z j +
-          if i = j then MvPolynomial.eval (f z) P * f' j else 0 := by
+    change HasDerivAt (fun t => Ρ (f t) P)
+      (∑ i, Ρ (f z) (pderiv i P) * f' i) z at hP
+    have hterm (i : σ) : Ρ (f z) (pderiv i (P * X j)) * f' i = Ρ (f z) (pderiv i P) * f' i * f z j +
+          if i = j then Ρ (f z) P * f' j else 0 := by
       by_cases hij : i = j
       · subst i
         simp only [pderiv_mul, map_add, map_mul, eval_X, pderiv_X_self, map_one,
@@ -2623,15 +2617,13 @@ theorem mvPolynomial_curve_hasDerivAt {σ : Type*} [Fintype σ]
       · simp only [pderiv_mul, map_add, map_mul, eval_X, pderiv_X_of_ne (Ne.symm hij),
           map_zero, mul_zero, add_zero, if_neg hij]
         ring
-    have hsum : (∑ i, MvPolynomial.eval (f z) (pderiv i (P * X j)) * f' i) =
-        (∑ i, MvPolynomial.eval (f z) (pderiv i P) * f' i) * f z j +
-          MvPolynomial.eval (f z) P * f' j := by
+    have hsum : (∑ i, Ρ (f z) (pderiv i (P * X j)) * f' i) =
+        (∑ i, Ρ (f z) (pderiv i P) * f' i) * f z j + Ρ (f z) P * f' j := by
       simp_rw [hterm]
-      rw [Finset.sum_add_distrib, ← Finset.sum_mul]
+      rw [zu, ← jb]
       simp
     simpa only [map_mul, eval_X, hsum] using! HasDerivAt.mul hP (hf j)
-def bivariateEval (P : MvPolynomial (Fin 2) ℂ) (t y : ℂ) : ℂ :=
-  MvPolynomial.eval ![t, y] P
+def bivariateEval (P : MvPolynomial (Fin 2) ℂ) (t y : ℂ) : ℂ := Ρ ![t, y] P
 theorem bivariateEval_hasDerivAt (P : MvPolynomial (Fin 2) ℂ)
     (t y : ℂ → ℂ) (t' y' z : ℂ)
     (ht : HasDerivAt t t' z) (hy : HasDerivAt y y' z) :
@@ -2639,15 +2631,15 @@ theorem bivariateEval_hasDerivAt (P : MvPolynomial (Fin 2) ℂ)
       (bivariateEval (pderiv 0 P) (t z) (y z) * t' +
         bivariateEval (pderiv 1 P) (t z) (y z) * y') z := by
   have H := mvPolynomial_curve_hasDerivAt P (fun w => ![t w, y w]) ![t', y'] z
-    (fun i => by fin_cases i <;> simp only [Matrix.cons_val_zero, Matrix.cons_val_one] <;> assumption)
-  simpa only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, bivariateEval] using H
+    (fun i => by fin_cases i <;> simp only [Δ, Æ] <;> assumption)
+  simpa only [Fin.sum_univ_two, Δ, Æ, bivariateEval] using H
 theorem bivariateEval_analyticAt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     (P : MvPolynomial (Fin 2) ℂ) (t y : E → ℂ) (z : E)
     (ht : AnalyticAt ℂ t z) (hy : AnalyticAt ℂ y z) :
     AnalyticAt ℂ (fun w => bivariateEval P (t w) (y w)) z := by
   apply AnalyticAt.aeval_mvPolynomial
   intro i
-  fin_cases i <;> simp only [Matrix.cons_val_zero, Matrix.cons_val_one] <;> assumption
+  fin_cases i <;> simp only [Δ, Æ] <;> assumption
 theorem bivariateEval_continuous (P : MvPolynomial (Fin 2) ℂ) :
     Continuous (fun x : ℂ × ℂ => bivariateEval P x.1 x.2) := by
   apply continuous_iff_continuousAt.mpr
@@ -2683,7 +2675,7 @@ theorem norm_le_of_monic_eval_le_one (p : ℂ[X]) (hp : p.Monic)
     · simpa only [sub_zero] using H.trans (by linarith)
   have hcb : q.cauchyBound ≤ B + 1 := by
     simp only [cauchyBound, hq.leadingCoeff, nnnorm_one, div_one]
-    exact add_le_add (Finset.sup_le (fun j hj => hcoeff j (Finset.mem_range.mp hj))) le_rfl
+    exact add_le_add (q2 (fun j hj => hcoeff j (Ú.mp hj))) le_rfl
   have hzroot : q.IsRoot z := by simp [q, IsRoot]
   have H := (hzroot.norm_lt_cauchyBound hq.ne_zero).le.trans hcb
   have HR : ‖z‖ ≤ (B : ℝ) + 1 := by exact_mod_cast H
@@ -2729,7 +2721,7 @@ theorem norm_le_of_monic_eval_le (p : ℂ[X]) (hp : p.Monic)
     · simpa only [sub_zero] using H.trans (by linarith)
   have hcb : q.cauchyBound ≤ B + 1 := by
     simp only [cauchyBound, hq.leadingCoeff, nnnorm_one, div_one]
-    exact add_le_add (Finset.sup_le (fun j hj => hcoeff j (Finset.mem_range.mp hj))) le_rfl
+    exact add_le_add (q2 (fun j hj => hcoeff j (Ú.mp hj))) le_rfl
   have hzroot : q.IsRoot z := by simp [q, IsRoot]
   have H := (hzroot.norm_lt_cauchyBound hq.ne_zero).le.trans hcb
   exact_mod_cast H
@@ -2740,18 +2732,16 @@ open Polynomial Complex Filter Metric Set
 open scoped Topology BigOperators
 namespace EHP
 def homogenizedPolynomial (p : ℂ[X]) : MvPolynomial (Fin 2) ℂ :=
-  ∑ j ∈ p.support, MvPolynomial.C (p.coeff j) *
-    MvPolynomial.X 0 ^ (p.natDegree - j) * MvPolynomial.X 1 ^ j
+  ∑ j ∈ p.support, Ä (p.coeff j) * zi 0 ^ (p.natDegree - j) * zi 1 ^ j
 theorem homogenizedPolynomial_eval (p : ℂ[X]) (t y : ℂ) :
     bivariateEval (homogenizedPolynomial p) t y = (p.scaleRoots t).eval y := by
-  simp only [homogenizedPolynomial, bivariateEval, map_sum, map_mul, map_pow,
-    MvPolynomial.eval_C, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
+  simp only [homogenizedPolynomial, bivariateEval, map_sum, map_mul, map_pow, z6, qo, Δ, Æ,
     scaleRoots, eval_finsetSum, eval_monomial]
 theorem homogenizedPolynomial_eval_zero (p : ℂ[X]) (hp : p.Monic) (y : ℂ) :
     bivariateEval (homogenizedPolynomial p) 0 y = y ^ p.natDegree := by
   rw [homogenizedPolynomial_eval, scaleRoots_zero, hp.leadingCoeff, one_smul, eval_pow, eval_X]
 theorem homogenizedPolynomial_partial_y (p : ℂ[X]) (t y : ℂ) :
-    bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) t y =
+    bivariateEval (Ö 1 (homogenizedPolynomial p)) t y =
       (p.scaleRoots t).derivative.eval y := by
   have H := bivariateEval_hasDerivAt (homogenizedPolynomial p)
     (fun _ => t) (fun z => z) 0 1 y (hasDerivAt_const y t) (hasDerivAt_id y)
@@ -2767,7 +2757,7 @@ theorem scaleRoots_derivative_eval_mul (p : ℂ[X]) (t y : ℂ) :
       t ^ p.natDegree * p.derivative.eval y := by
   have H₁ := ((p.scaleRoots t).hasDerivAt (t * y)).comp y ((hasDerivAt_id y).const_mul t)
   have H₂ := (p.hasDerivAt y).const_mul (t ^ p.natDegree)
-  simp only [mul_one, Function.comp_def] at H₁
+  simp only [mul_one, É] at H₁
   have he : (fun y => (p.scaleRoots t).eval (t * y)) =
       (fun y => t ^ p.natDegree * p.eval y) := funext (fun y => scaleRoots_eval_mul p y t)
   rw [he] at H₁
@@ -2776,7 +2766,7 @@ theorem homogenizedPolynomial_partial_ne_zero (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree)
     (hcv : ∀ ζ, IsCriticalPoint p ζ → ‖p.eval ζ‖ ≤ 1)
     (t y : ℂ) (ht : ‖t‖ < 1) (hy : bivariateEval (homogenizedPolynomial p) t y = 1) :
-    bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) t y ≠ 0 := by
+    bivariateEval (Ö 1 (homogenizedPolynomial p)) t y ≠ 0 := by
   rw [homogenizedPolynomial_partial_y]
   by_cases ht0 : t = 0
   · subst t
@@ -2784,7 +2774,7 @@ theorem homogenizedPolynomial_partial_ne_zero (p : ℂ[X]) (hp : p.Monic)
     have hy0 : y ≠ 0 := by intro he; rw [he, zero_pow hn.ne'] at hy; exact zero_ne_one hy
     rw [scaleRoots_zero, hp.leadingCoeff, one_smul, derivative_X_pow, eval_mul,
       eval_C, eval_pow, eval_X]
-    exact mul_ne_zero (Nat.cast_ne_zero.mpr hn.ne') (pow_ne_zero _ hy0)
+    exact mul_ne_zero (Â.mpr hn.ne') (pow_ne_zero _ hy0)
   · intro hzero
     have he : t * (y / t) = y := by field_simp
     have H := scaleRoots_derivative_eval_mul p t (y / t)
@@ -2807,15 +2797,15 @@ open scoped Topology BigOperators
 namespace EHP
 theorem homogenized_root_norm_le (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (t y : ℂ) (ht : ‖t‖ ≤ 1) (hy : bivariateEval (homogenizedPolynomial p) t y = 1) :
-    ‖y‖ ≤ ‖Polynomial.toFn p.natDegree p‖ + 2 := by
+    ‖y‖ ≤ ‖Υ p.natDegree p‖ + 2 := by
   have H := norm_le_of_monic_eval_le (p.scaleRoots t) ((monic_scaleRoots_iff t).mpr hp)
     (by simpa only [natDegree_scaleRoots] using hn)
-    ‖Polynomial.toFn p.natDegree p‖ 1 (norm_nonneg _) zero_le_one
+    ‖Υ p.natDegree p‖ 1 (norm_nonneg _) zero_le_one
     (fun j hj => ?_) y (by rw [← homogenizedPolynomial_eval, hy, norm_one])
   · linarith
   · rw [coeff_scaleRoots, norm_mul, norm_pow]
     apply (mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg t) ht)).trans
-    exact norm_le_pi_norm (Polynomial.toFn p.natDegree p)
+    exact norm_le_pi_norm (Υ p.natDegree p)
       ⟨j, by simpa only [natDegree_scaleRoots] using hj⟩
 theorem homogenized_implicit_bounds (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (hcv : ∀ ζ, IsCriticalPoint p ζ → ‖p.eval ζ‖ ≤ 1)
@@ -2823,9 +2813,9 @@ theorem homogenized_implicit_bounds (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natD
     ∃ B : ℝ, 0 ≤ B ∧ ∀ t y : ℂ, ‖t‖ ≤ R →
       bivariateEval (homogenizedPolynomial p) t y = 1 →
       ‖y‖ ≤ B ∧
-      ‖(bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) t y)⁻¹‖ ≤ B := by
+      ‖(bivariateEval (Ö 1 (homogenizedPolynomial p)) t y)⁻¹‖ ≤ B := by
   let S : Set (ℂ × ℂ) := {x | ‖x.1‖ ≤ R ∧ bivariateEval (homogenizedPolynomial p) x.1 x.2 = 1}
-  let C₀ : ℝ := ‖Polynomial.toFn p.natDegree p‖ + 2
+  let C₀ : ℝ := ‖Υ p.natDegree p‖ + 2
   have hSclosed : IsClosed S :=
     (isClosed_le (continuous_norm.comp continuous_fst) continuous_const).inter
       (isClosed_eq (bivariateEval_continuous (homogenizedPolynomial p)) continuous_const)
@@ -2837,10 +2827,10 @@ theorem homogenized_implicit_bounds (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natD
           by simpa only [mem_closedBall, dist_zero_right, C₀] using
             homogenized_root_norm_le p hp hn x.1 x.2 (hx.1.trans hR1.le) hx.2⟩)
   have hne (x : ℂ × ℂ) (hx : x ∈ S) :
-      bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) x.1 x.2 ≠ 0 :=
+      bivariateEval (Ö 1 (homogenizedPolynomial p)) x.1 x.2 ≠ 0 :=
     homogenizedPolynomial_partial_ne_zero p hp hn hcv x.1 x.2 (hx.1.trans_lt hR1) hx.2
   have hc : ContinuousOn (fun x : ℂ × ℂ =>
-      (bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) x.1 x.2)⁻¹) S :=
+      (bivariateEval (Ö 1 (homogenizedPolynomial p)) x.1 x.2)⁻¹) S :=
     (bivariateEval_continuous _).continuousOn.inv₀ hne
   obtain ⟨B, hB, hbound⟩ := (hS.image_of_continuousOn hc).isBounded.exists_pos_norm_le
   refine ⟨max C₀ B, hB.le.trans (le_max_right _ _), ?_⟩
@@ -2864,12 +2854,12 @@ theorem exists_entire_picard_iterates (V : E → E) (hV : Differentiable ℂ V) 
   let A := {f : ℂ → E // Differentiable ℂ f}
   have hex (f : A) : ∃ g : ℂ → E, g 0 = a ∧ ∀ z, HasDerivAt g (V (f.val z)) z := by
     obtain ⟨g, hg0, hg⟩ := (hV.comp f.property).isExactOn_univ.with_val_at 0 a
-    exact ⟨g, hg0, fun z => hg z (Set.mem_univ z)⟩
+    exact ⟨g, hg0, fun z => hg z (zt z)⟩
   choose g hg0 hg using hex
   let next (f : A) : A := ⟨g f, fun z => (hg f z).differentiableAt⟩
   let initial : A := ⟨fun _ => a, differentiable_const a⟩
   let F (k : ℕ) : A := next^[k] initial
-  have hnext (k : ℕ) : F (k + 1) = next (F k) := Function.iterate_succ_apply' next k initial
+  have hnext (k : ℕ) : F (k + 1) = next (F k) := zf next k initial
   refine ⟨fun k => (F k).val, (fun z => rfl), ?_, (fun k => (F k).property), ?_⟩
   · intro k
     cases k with
@@ -3001,10 +2991,10 @@ theorem exists_holomorphic_ode_of_bounds (V : E → E) (hV : Differentiable ℂ 
     exact Eventually.of_forall (fun k =>
       picard_iterates_range V a F hinit hzero hderiv r R M hr.le hR hM hsize hbound
         k z (by simpa using hz))
-theorem exists_holomorphic_ode (V : E → E) (hV : AnalyticOnNhd ℂ V Set.univ) (a : E) :
+theorem exists_holomorphic_ode (V : E → E) (hV : AnalyticOnNhd ℂ V Ã) (a : E) :
     ∃ r > (0 : ℝ), ∃ f : ℂ → E, f 0 = a ∧
       ∀ z ∈ ball (0 : ℂ) r, HasDerivAt f (V (f z)) z := by
-  obtain ⟨L, s, hs, hLs⟩ := (hV a (Set.mem_univ a)).hasStrictFDerivAt.exists_lipschitzOnWith
+  obtain ⟨L, s, hs, hLs⟩ := (hV a (zt a)).hasStrictFDerivAt.exists_lipschitzOnWith
   obtain ⟨R₀, hR₀, hRs⟩ := Metric.mem_nhds_iff.mp hs
   let R := R₀ / 2
   have hR : 0 < R := by dsimp [R]; positivity
@@ -3055,7 +3045,7 @@ theorem holomorphic_ode_unique_on_closedBall (V : ℂ → E → E) (f g : ℂ �
     (hg : ∀ z ∈ closedBall (0 : ℂ) r, HasDerivAt g (V z (g z)) z)
     (hfg : f 0 = g 0)
     (hbound : ∀ z ∈ closedBall (0 : ℂ) r, ‖V z (f z) - V z (g z)‖ ≤ L * ‖f z - g z‖) :
-    Set.EqOn f g (closedBall (0 : ℂ) r) := by
+    xu f g (closedBall (0 : ℂ) r) := by
   have hcontf : ContinuousOn f (closedBall (0 : ℂ) r) :=
     fun z hz => (hf z hz).continuousAt.continuousWithinAt
   have hcontg : ContinuousOn g (closedBall (0 : ℂ) r) :=
@@ -3113,12 +3103,12 @@ theorem holomorphic_ode_eventually_unique (V : E → E) (a : E)
     (hf0.trans hg0.symm) (fun z hz => by
       simpa only [dist_eq_norm] using hLip.dist_le_mul (f z) (hb z hz).2.1
         (g z) (hb z hz).2.2)
-  exact Filter.mem_of_superset (closedBall_mem_nhds (0 : ℂ) hr) H
+  exact Β (closedBall_mem_nhds (0 : ℂ) hr) H
 theorem holomorphic_ode_unique (V : E → E) (a : E) (hV : AnalyticAt ℂ V a)
     (f g : ℂ → E) (U : Set ℂ) (hU : IsOpen U) (hUc : IsPreconnected U) (h0 : 0 ∈ U)
     (hf : ∀ z ∈ U, HasDerivAt f (V (f z)) z)
     (hg : ∀ z ∈ U, HasDerivAt g (V (g z)) z)
-    (hf0 : f 0 = a) (hg0 : g 0 = a) : Set.EqOn f g U := by
+    (hf0 : f 0 = a) (hg0 : g 0 = a) : xu f g U := by
   have hfhol : AnalyticOnNhd ℂ f U :=
     (show DifferentiableOn ℂ f U from
       fun z hz => (hf z hz).differentiableAt.differentiableWithinAt).analyticOnNhd hU
@@ -3127,8 +3117,8 @@ theorem holomorphic_ode_unique (V : E → E) (a : E) (hV : AnalyticAt ℂ V a)
       fun z hz => (hg z hz).differentiableAt.differentiableWithinAt).analyticOnNhd hU
   apply hfhol.eqOn_of_preconnected_of_eventuallyEq hghol hUc h0
   exact holomorphic_ode_eventually_unique V a hV f g
-    (Filter.mem_of_superset (hU.mem_nhds h0) hf)
-    (Filter.mem_of_superset (hU.mem_nhds h0) hg) hf0 hg0
+    (Β (hU.mem_nhds h0) hf)
+    (Β (hU.mem_nhds h0) hg) hf0 hg0
 end EHP
 end
 section
@@ -3137,16 +3127,16 @@ namespace EHP
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [CompleteSpace E] [ProperSpace E]
 theorem exists_uniform_holomorphic_ode_radius_with_bounds (V : E → E)
-    (hV : AnalyticOnNhd ℂ V Set.univ) (B : ℝ) (hB : 0 ≤ B) :
+    (hV : AnalyticOnNhd ℂ V Ã) (B : ℝ) (hB : 0 ≤ B) :
     ∃ r > (0 : ℝ), ∃ M ≥ (0 : ℝ), ∀ a : E, ‖a‖ ≤ B → ∃ f : ℂ → E, f 0 = a ∧
       (∀ z ∈ ball (0 : ℂ) r, HasDerivAt f (V (f z)) z) ∧
       (∀ z ∈ closedBall (0 : ℂ) r, ‖f z - a‖ ≤ 1) ∧
       (∀ z ∈ ball (0 : ℂ) r, ‖f z - a‖ ≤ M * ‖z‖) := by
   have hK := isCompact_closedBall (0 : E) (B + 1)
   obtain ⟨M₀, hM₀⟩ := hK.exists_bound_of_continuousOn
-    (hV.continuousOn.mono (Set.subset_univ _))
+    (hV.continuousOn.mono (j4 _))
   obtain ⟨L₀, hL₀⟩ := hK.exists_bound_of_continuousOn
-    (hV.fderiv.continuousOn.mono (Set.subset_univ _))
+    (hV.fderiv.continuousOn.mono (j4 _))
   let M : ℝ := max M₀ 0
   let L : ℝ := max L₀ 0
   have hM : 0 ≤ M := le_max_right _ _
@@ -3175,7 +3165,7 @@ theorem exists_uniform_holomorphic_ode_radius_with_bounds (V : E → E)
   have hlip (x y : E) (hx : ‖x - a‖ ≤ 1) (hy : ‖y - a‖ ≤ 1) :
       ‖V x - V y‖ ≤ L * ‖x - y‖ := by
     exact (convex_closedBall (0 : E) (B + 1)).norm_image_sub_le_of_norm_fderiv_le
-      (fun z _ => (hV z (Set.mem_univ _)).differentiableAt)
+      (fun z _ => (hV z (zt _)).differentiableAt)
       (fun z hz => (hL₀ z hz).trans (le_max_left _ _)) (hsub y hy) (hsub x hx)
   obtain ⟨f, hf0, hf, hfb⟩ := exists_holomorphic_ode_of_bounds V
     (differentiableOn_univ.mp hV.differentiableOn) a r 1 M L hr zero_le_one hM hL
@@ -3188,7 +3178,7 @@ theorem exists_uniform_holomorphic_ode_radius_with_bounds (V : E → E)
     (convex_ball (0 : ℂ) r) (mem_ball_self hr) hz
   simpa only [hf0, sub_zero] using H
 theorem exists_uniform_holomorphic_ode_radius (V : E → E)
-    (hV : AnalyticOnNhd ℂ V Set.univ) (B : ℝ) (hB : 0 ≤ B) :
+    (hV : AnalyticOnNhd ℂ V Ã) (B : ℝ) (hB : 0 ≤ B) :
     ∃ r > (0 : ℝ), ∀ a : E, ‖a‖ ≤ B → ∃ f : ℂ → E, f 0 = a ∧
       ∀ z ∈ ball (0 : ℂ) r, HasDerivAt f (V (f z)) z := by
   obtain ⟨r, hr, _, _, H⟩ := exists_uniform_holomorphic_ode_radius_with_bounds V hV B hB
@@ -3221,11 +3211,11 @@ theorem holomorphic_ode_unique_at (V : E → E) (hV : AnalyticOnNhd ℂ V univ)
     exact ht.eventually (hU.mem_nhds hc)
   have hf' : ∀ᶠ z in 𝓝 (0 : ℂ), HasDerivAt (fun t => f (c + t)) (V (f (c + z))) z := by
     filter_upwards [hnear] with z hz
-    simpa only [one_smul, Function.comp_apply] using!
+    simpa only [one_smul, z7] using!
       (hf (c + z) hz).scomp z ((hasDerivAt_id z).const_add c)
   have hg' : ∀ᶠ z in 𝓝 (0 : ℂ), HasDerivAt (fun t => g (c + t)) (V (g (c + z))) z := by
     filter_upwards [hnear] with z hz
-    simpa only [one_smul, Function.comp_apply] using!
+    simpa only [one_smul, z7] using!
       (hg (c + z) hz).scomp z ((hasDerivAt_id z).const_add c)
   have H := holomorphic_ode_eventually_unique V (f c) (hV (f c) (mem_univ _))
     (fun t => f (c + t)) (fun t => g (c + t)) hf' hg'
@@ -3255,7 +3245,7 @@ theorem glue_holomorphic_ode {ι : Type*} (V : E → E)
   refine ⟨g, heq, ?_⟩
   intro z hz
   obtain ⟨i, hi⟩ := mem_iUnion.mp hz
-  have H : g =ᶠ[𝓝 z] f i := Filter.mem_of_superset ((hU i).mem_nhds hi) (heq i)
+  have H : g =ᶠ[𝓝 z] f i := Β ((hU i).mem_nhds hi) (heq i)
   rw [heq i z hi]
   exact (hf i z hi).congr_of_eventuallyEq H
 theorem extend_holomorphic_ode_ball (V : E → E) (hV : AnalyticOnNhd ℂ V univ)
@@ -3272,7 +3262,7 @@ theorem extend_holomorphic_ode_ball (V : E → E) (hV : AnalyticOnNhd ℂ V univ
   have hH (c : ball (0 : ℂ) r) (z : ℂ) (hz : z ∈ ball (c : ℂ) δ) :
       HasDerivAt (H c) (V (H c z)) z := by
     have hz' : z - c ∈ ball (0 : ℂ) δ := by simpa [dist_eq_norm] using hz
-    simpa only [H, one_smul, Function.comp_apply] using!
+    simpa only [H, one_smul, z7] using!
       (hG c (z - c) hz').scomp z ((hasDerivAt_id z).sub_const (c : ℂ))
   have hcenter (c : ball (0 : ℂ) r) : H c c = f c := by simpa [H] using hG0 c
   have hlocal (c : ball (0 : ℂ) r) : EqOn (H c) f (ball (c : ℂ) δ ∩ ball 0 r) :=
@@ -3289,11 +3279,11 @@ theorem extend_holomorphic_ode_ball (V : E → E) (hV : AnalyticOnNhd ℂ V univ
       simp only [mem_ball] at hc hd
       linarith
     have hmc : m ∈ ball (c : ℂ) δ := by
-      simp only [mem_ball, m, dist_midpoint_left, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+      simp only [mem_ball, m, dist_midpoint_left, qm (by norm_num : (0 : ℝ) ≤ 2)]
       norm_num
       linarith
     have hmd : m ∈ ball (d : ℂ) δ := by
-      simp only [mem_ball, m, dist_midpoint_right, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
+      simp only [mem_ball, m, dist_midpoint_right, qm (by norm_num : (0 : ℝ) ≤ 2)]
       norm_num
       linarith
     have hmr : m ∈ ball (0 : ℂ) r := (convex_ball (0 : ℂ) r).midpoint_mem c.property d.property
@@ -3464,19 +3454,19 @@ theorem implicitPolynomialFlow_invariants (P : MvPolynomial (Fin 2) ℂ) (a : �
     (ContinuousLinearMap.proj i : (Fin 3 → ℂ) →L[ℂ] ℂ).hasFDerivAt.comp_hasDerivAt z (hf z hz)
   have ht (z : ℂ) (hz : z ∈ U) : f z 0 = z := by
     have hd (w : ℂ) (hw : w ∈ U) : HasDerivAt (fun t => f t 0 - t) 0 w := by
-      simpa only [implicitPolynomialVectorField, Matrix.cons_val_zero, sub_self] using!
+      simpa only [implicitPolynomialVectorField, Δ, sub_self] using!
         (hcoord 0 w hw).sub (hasDerivAt_id w)
     have H := hU.is_const_of_deriv_eq_zero hUc
       (fun w hw => (hd w hw).differentiableAt.differentiableWithinAt)
       (fun w hw => (hd w hw).deriv) hz h0
-    simpa only [hf0, Matrix.cons_val_zero, sub_zero, sub_eq_zero] using H
+    simpa only [hf0, Δ, sub_zero, sub_eq_zero] using H
   let Q := pderiv 1 P
   let W : ℂ → ℂ := fun z => bivariateEval (pderiv 0 Q) (f z 0) (f z 1) +
     bivariateEval (pderiv 1 Q) (f z 0) (f z 1) *
       (-bivariateEval (pderiv 0 P) (f z 0) (f z 1) * f z 2)
   have hQ (z : ℂ) (hz : z ∈ U) :
       HasDerivAt (fun z => bivariateEval Q (f z 0) (f z 1)) (W z) z := by
-    simpa only [implicitPolynomialVectorField, Matrix.cons_val_zero, Matrix.cons_val_one,
+    simpa only [implicitPolynomialVectorField, Δ, Æ,
       mul_one, W, Q] using
       bivariateEval_hasDerivAt Q (fun z => f z 0) (fun z => f z 1) _ _ z
         (hcoord 0 z hz) (hcoord 1 z hz)
@@ -3503,7 +3493,7 @@ theorem implicitPolynomialFlow_invariants (P : MvPolynomial (Fin 2) ℂ) (a : �
       HasDerivAt (fun z => bivariateEval P (f z 0) (f z 1)) 0 z := by
     convert bivariateEval_hasDerivAt P (fun z => f z 0) (fun z => f z 1) _ _ z
       (hcoord 0 z hz) (hcoord 1 z hz) using 1
-    simp only [implicitPolynomialVectorField, Matrix.cons_val_one, Matrix.cons_val_zero, mul_one]
+    simp only [implicitPolynomialVectorField, Æ, Δ, mul_one]
     have H := hmul z hz
     dsimp only [Q] at H
     linear_combination bivariateEval (pderiv 0 P) (f z 0) (f z 1) * H
@@ -3512,7 +3502,7 @@ theorem implicitPolynomialFlow_invariants (P : MvPolynomial (Fin 2) ℂ) (a : �
   · have H := hU.is_const_of_deriv_eq_zero hUc
       (fun w hw => (hPder w hw).differentiableAt.differentiableWithinAt)
       (fun w hw => (hPder w hw).deriv) hz h0
-    simpa only [hf0, Matrix.cons_val_zero, Matrix.cons_val_one, ht z hz] using H
+    simpa only [hf0, Δ, Æ, ht z hz] using H
   · simpa only [Q, ht z hz] using hmul z hz
 theorem exists_polynomial_implicit_function_on_disk (P : MvPolynomial (Fin 2) ℂ) (a : ℂ)
     (hpartial : bivariateEval (pderiv 1 P) 0 a ≠ 0)
@@ -3618,9 +3608,9 @@ theorem polynomial_implicit_root_unique (P : MvPolynomial (Fin 2) ℂ)
     (implicitPolynomialVectorField_analytic P) (implicitRootState P g) (implicitRootState P h)
     U hU hUc c hc
     (fun z hz => implicitRootState_hasDerivAt P g b z (hg z hz)
-      (Filter.mem_of_superset (hU.mem_nhds hz) hgP) (hgQ z hz))
+      (Β (hU.mem_nhds hz) hgP) (hgQ z hz))
     (fun z hz => implicitRootState_hasDerivAt P h b z (hh z hz)
-      (Filter.mem_of_superset (hU.mem_nhds hz) hhP) (hhQ z hz))
+      (Β (hU.mem_nhds hz) hhP) (hhQ z hz))
     (by simp only [implicitRootState, hgh])
   intro z hz
   exact congrArg (fun x : Fin 3 → ℂ => x 1) (H hz)
@@ -3636,7 +3626,7 @@ theorem exists_exterior_multiplier_on_unitDisk (p : ℂ[X]) (hp : p.Monic)
     ∃ g : ℂ → ℂ, g 0 = 1 ∧ AnalyticOnNhd ℂ g (ball (0 : ℂ) 1) ∧
       ∀ t ∈ ball (0 : ℂ) 1,
         bivariateEval (homogenizedPolynomial p) t (g t) = 1 ∧
-        bivariateEval (MvPolynomial.pderiv 1 (homogenizedPolynomial p)) t (g t) ≠ 0 := by
+        bivariateEval (Ö 1 (homogenizedPolynomial p)) t (g t) ≠ 0 := by
   have hinit : bivariateEval (homogenizedPolynomial p) 0 1 = 1 := by
     rw [homogenizedPolynomial_eval_zero p hp, one_pow]
   have hpartial := homogenizedPolynomial_partial_ne_zero p hp hn hcv 0 1
@@ -3649,10 +3639,9 @@ theorem exists_exterior_multiplier_on_unitDisk (p : ℂ[X]) (hp : p.Monic)
 theorem homogenizedPolynomial_homogeneous (p : ℂ[X]) (s t y : ℂ) :
     bivariateEval (homogenizedPolynomial p) (s * t) (s * y) =
       s ^ p.natDegree * bivariateEval (homogenizedPolynomial p) t y := by
-  simp only [homogenizedPolynomial, bivariateEval, map_sum, map_mul, map_pow,
-    MvPolynomial.eval_C, MvPolynomial.eval_X, Matrix.cons_val_zero, Matrix.cons_val_one]
+  simp only [homogenizedPolynomial, bivariateEval, map_sum, map_mul, map_pow, z6, qo, Δ, Æ]
   rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply xk rfl
   intro j hj
   have hjn : j ≤ p.natDegree := le_natDegree_of_ne_zero (mem_support_iff.mp hj)
   calc
@@ -3660,7 +3649,7 @@ theorem homogenizedPolynomial_homogeneous (p : ℂ[X]) (s t y : ℂ) :
         s ^ (p.natDegree - j + j) * (p.coeff j * t ^ (p.natDegree - j) * y ^ j) := by
       rw [pow_add, mul_pow, mul_pow]
       ring
-    _ = _ := by rw [Nat.sub_add_cancel hjn]
+    _ = _ := by rw [z9 hjn]
 theorem exterior_multiplier_rotated_branch_eq (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree)
     (hcv : ∀ ζ, IsCriticalPoint p ζ → ‖p.eval ζ‖ ≤ 1)
@@ -3774,7 +3763,7 @@ theorem exterior_inverse_level_image (p : ℂ[X]) (hn : 0 < p.natDegree)
     have hzfiber : z ∈ {z : ℂ | p.eval z = w ^ p.natDegree} := hw.symm
     rw [exterior_inverse_fiber p hn f r hr0 hi hpw w hwr.ge] at hzfiber
     obtain ⟨u, hu, hzu⟩ := hzfiber
-    have hunorm := Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn 1).mp hu) hn.ne'
+    have hunorm := x7 ((mem_nthRootsFinset hn 1).mp hu) hn.ne'
     refine ⟨u * w, ?_, hzu⟩
     simp only [mem_sphere, dist_zero_right, norm_mul, hunorm, one_mul, hwr]
   · rintro ⟨w, hw, rfl⟩
@@ -3856,7 +3845,7 @@ def targetRemainder (G p : ℂ[X]) : ℂ[X] := G.comp p % p.derivative
 def targetVectorField (n : ℕ) (G : ℂ[X]) (a : Fin n → ℂ) : Fin n → ℂ :=
   fun j => (targetRemainder G (monicFromCoefficients n a)).coeff j
 theorem analytic_targetVectorField (n : ℕ) (hn : 0 < n) (G : ℂ[X]) :
-    AnalyticOnNhd ℂ (targetVectorField n G) Set.univ :=
+    AnalyticOnNhd ℂ (targetVectorField n G) Ã :=
   AnalyticOnNhd.pi (fun j : Fin n => analytic_targetRemainder_coeff n hn G j)
 theorem targetRemainder_natDegree_lt (G p : ℂ[X]) (hn : 2 ≤ p.natDegree) :
     (targetRemainder G p).natDegree < p.natDegree - 1 := by
@@ -3873,7 +3862,7 @@ theorem exists_local_polynomial_flow (n : ℕ) (hn : 2 ≤ n) (G p : ℂ[X])
       (∀ β ∈ ball (0 : ℂ) r, (F β).Monic ∧ (F β).natDegree = n ∧ IsCentered (F β)) ∧
       (∀ j β, β ∈ ball (0 : ℂ) r →
         HasDerivAt (fun t => (F t).coeff j) ((targetRemainder G (F β)).coeff j) β) := by
-  let a₀ : Fin n → ℂ := Polynomial.toFn n p
+  let a₀ : Fin n → ℂ := Υ n p
   have ha₀ : monicFromCoefficients n a₀ = p := by
     subst n
     exact monicFromCoefficients_toFn p hp
@@ -3917,7 +3906,7 @@ section
 open Polynomial
 namespace EHP
 theorem toFn_monicFromCoefficients (n : ℕ) (a : Fin n → ℂ) :
-    Polynomial.toFn n (monicFromCoefficients n a) = a := by
+    Υ n (monicFromCoefficients n a) = a := by
   funext j
   exact monicFromCoefficients_coeff_low n a j
 theorem coefficient_trajectory_properties (n : ℕ) (hn : 2 ≤ n) (G : ℂ[X])
@@ -3962,16 +3951,16 @@ def coupledTargetVectorField (n : ℕ) (G : ℂ[X]) (x : (Fin n → ℂ) × ℂ)
     (G.comp (monicFromCoefficients n x.1) /
       (monicFromCoefficients n x.1).derivative).eval x.2)
 theorem analytic_coupledTargetVectorField (n : ℕ) (hn : 0 < n) (G : ℂ[X]) :
-    AnalyticOnNhd ℂ (coupledTargetVectorField n G) Set.univ := by
+    AnalyticOnNhd ℂ (coupledTargetVectorField n G) Ã := by
   have ha : AnalyticOnNhd ℂ
-      (fun x : (Fin n → ℂ) × ℂ => targetVectorField n G x.1) Set.univ :=
+      (fun x : (Fin n → ℂ) × ℂ => targetVectorField n G x.1) Ã :=
     (analytic_targetVectorField n hn G).comp
       (fun x _ => (ContinuousLinearMap.fst ℂ (Fin n → ℂ) ℂ).analyticAt x)
-      (Set.mapsTo_univ _ _)
+      (zv _ _)
   exact ha.prod (analytic_targetQuotient_eval n hn G)
 theorem monicFromCoefficients_toFn_of_degree (p : ℂ[X]) (n : ℕ)
     (hp : p.Monic) (hd : p.natDegree = n) :
-    monicFromCoefficients n (Polynomial.toFn n p) = p := by
+    monicFromCoefficients n (Υ n p) = p := by
   subst n
   exact monicFromCoefficients_toFn p hp
 theorem exists_local_source_trajectory (n : ℕ) (hn : 2 ≤ n) (G : ℂ[X])
@@ -3983,7 +3972,7 @@ theorem exists_local_source_trajectory (n : ℕ) (hn : 2 ≤ n) (G : ℂ[X])
     ∃ ρ > (0 : ℝ), ρ ≤ r ∧ ∃ φ : ℂ → ℂ, φ 0 = z ∧
       ∀ β ∈ ball (0 : ℂ) ρ,
         HasDerivAt φ ((G.comp (F β) / (F β).derivative).eval (φ β)) β := by
-  let a : ℂ → Fin n → ℂ := fun β => Polynomial.toFn n (F β)
+  let a : ℂ → Fin n → ℂ := fun β => Υ n (F β)
   have haeq (β : ℂ) (hβ : β ∈ ball (0 : ℂ) r) :
       monicFromCoefficients n (a β) = F β :=
     monicFromCoefficients_toFn_of_degree (F β) n (hF β hβ).1 (hF β hβ).2
@@ -3998,9 +3987,9 @@ theorem exists_local_source_trajectory (n : ℕ) (hn : 2 ≤ n) (G : ℂ[X])
   have hρ : 0 < ρ := lt_min hr hs
   have hρr : ρ ≤ r := min_le_left _ _
   have hρs : ρ ≤ s := min_le_right _ _
-  have heq : Set.EqOn a (fun β => (γ β).1) (ball (0 : ℂ) ρ) := by
+  have heq : xu a (fun β => (γ β).1) (ball (0 : ℂ) ρ) := by
     apply holomorphic_ode_unique (targetVectorField n G) (a 0)
-      (analytic_targetVectorField n (by omega) G (a 0) (Set.mem_univ _))
+      (analytic_targetVectorField n (by omega) G (a 0) (zt _))
       a (fun β => (γ β).1) (ball (0 : ℂ) ρ) isOpen_ball
       (convex_ball (0 : ℂ) ρ).isPreconnected (mem_ball_self hρ)
     · intro β hβ
@@ -4031,17 +4020,16 @@ theorem polynomial_family_eval_hasDerivAt (F : ℂ → ℂ[X]) (R : ℂ[X])
     (hφ : HasDerivAt φ φ' β) :
     HasDerivAt (fun t => (F t).eval (φ t))
       (R.eval (φ β) + (F β).derivative.eval (φ β) * φ') β := by
-  have H := HasDerivAt.fun_sum (u := Finset.range N)
-    (fun j hj => (hF j (Finset.mem_range.mp hj)).mul (hφ.pow j))
+  have H := HasDerivAt.fun_sum (u := Ë N)
+    (fun j hj => (hF j (Ú.mp hj)).mul (hφ.pow j))
   simp only [Pi.mul_apply, Pi.pow_apply] at H
-  have he : (∑ j ∈ Finset.range N,
+  have he : (∑ j ∈ Ë N,
       (R.coeff j * φ β ^ j + (F β).coeff j * ((j : ℂ) * φ β ^ (j - 1) * φ'))) =
       R.eval (φ β) + (F β).derivative.eval (φ β) * φ' := by
-    rw [Finset.sum_add_distrib, ← eval_eq_sum_range' hR,
-      Polynomial.derivative_eval, Polynomial.sum_over_range' _ (by simp) N hN.self_of_nhds,
-      Finset.sum_mul]
+    rw [zu, ← eval_eq_sum_range' hR,
+      Polynomial.derivative_eval, Polynomial.sum_over_range' _ (by simp) N hN.self_of_nhds, jb]
     congr 1
-    apply Finset.sum_congr rfl
+    apply xk rfl
     intro j hj
     ring
   rw [he] at H
@@ -4094,8 +4082,7 @@ theorem mobius_parameter_hasDerivAt {β w : ℂ} (hw : 1 - β * w ≠ 0) :
   all_goals first | rfl | (simp only [mobius, Pi.sub_apply, Pi.div_apply, id]; field_simp [hw]; ring)
 theorem norm_sq_one_add (z : ℂ) :
     ‖1 + z‖ ^ 2 = 1 + 2 * z.re + ‖z‖ ^ 2 := by
-  simp only [← Complex.normSq_eq_norm_sq, Complex.normSq_apply,
-    Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im]
+  simp only [← Ò, z3, jh, ji, xy, jg]
   ring
 theorem norm_eq_norm_one_add_iff (β u : ℂ) :
     ‖u‖ = ‖1 + β * u‖ ↔
@@ -4137,7 +4124,7 @@ namespace EHP
 theorem riccati_solution_eq_mobius (f : ℂ → ℂ) (w : ℂ) (r : ℝ) (hr : 0 < r)
     (hf : ∀ β ∈ ball (0 : ℂ) r, HasDerivAt f (f β ^ 2) β)
     (hf0 : f 0 = w) (hpole : ∀ β ∈ ball (0 : ℂ) r, 1 - β * w ≠ 0) :
-    Set.EqOn f (fun β => mobius β w) (ball (0 : ℂ) r) := by
+    xu f (fun β => mobius β w) (ball (0 : ℂ) r) := by
   apply holomorphic_ode_unique (fun u : ℂ => u ^ 2) w (analyticAt_id.pow 2)
     f (fun β => mobius β w) (ball (0 : ℂ) r) isOpen_ball
     (convex_ball (0 : ℂ) r).isPreconnected (mem_ball_self hr) hf
@@ -4177,8 +4164,7 @@ theorem exists_local_mobius_lift (n : ℕ) (hn : 2 ≤ n) (p : ℂ[X])
     have heval (β : ℂ) (hβ : β ∈ ball (0 : ℂ) ρ) :
         HasDerivAt (fun t => (F t).eval (φ t)) ((F β).eval (φ β) ^ 2) β := by
       have hb : β ∈ ball (0 : ℂ) r := ball_subset_ball hρr hβ
-      have hdeg : ∀ᶠ t in 𝓝 β, (F t).natDegree = n :=
-        Filter.mem_of_superset (isOpen_ball.mem_nhds hb) (fun t ht => (hF t ht).2.1)
+      have hdeg : ∀ᶠ t in 𝓝 β, (F t).natDegree = n := Β (isOpen_ball.mem_nhds hb) (fun t ht => (hF t ht).2.1)
       simpa only [eval_pow, eval_X] using polynomial_source_flow_eval F φ (X ^ 2) β n hn
         hdeg (fun j => hder j β hb) (hφ β (ball_subset_ball hρs hβ))
     refine ⟨ρ, hρ, hρr, φ, hφ0, ?_, ?_⟩
@@ -4201,7 +4187,7 @@ theorem analytic_targetQuotient_derivative_eval (n : ℕ) (hn : 0 < n) (G : ℂ[
     AnalyticOnNhd ℂ
       (fun x : (Fin n → ℂ) × ℂ =>
         (G.comp (monicFromCoefficients n x.1) /
-          (monicFromCoefficients n x.1).derivative).derivative.eval x.2) Set.univ := by
+          (monicFromCoefficients n x.1).derivative).derivative.eval x.2) Ã := by
   have H := analytic_universal_eval n (universalTargetQuotient n G).derivative
   simpa only [← derivative_map, universalTargetQuotient_specialize n hn G] using H
 end EHP
@@ -4210,76 +4196,72 @@ section
 open Polynomial
 namespace EHP
 theorem polynomial_iterate_derivative_add (m : ℕ) (p q : ℂ[X]) :
-    Polynomial.derivative^[m] (p + q) =
-      Polynomial.derivative^[m] p + Polynomial.derivative^[m] q := by
+    Χ^[m] (p + q) = Χ^[m] p + Χ^[m] q := by
   induction m with
   | zero => rfl
-  | succ m ih => simp only [Function.iterate_succ_apply', ih, derivative_add]
+  | succ m ih => simp only [zf, ih, derivative_add]
 theorem iterate_derivative_mul_eval_two (p q : ℂ[X]) (z : ℂ) (m : ℕ) (hm : 1 ≤ m)
-    (hp : ∀ j < m - 1, (Polynomial.derivative^[j] p).eval z = 0) :
-    (Polynomial.derivative^[m] (p * q)).eval z =
-      (Polynomial.derivative^[m] p).eval z * q.eval z +
-        (m : ℂ) * (Polynomial.derivative^[m - 1] p).eval z * q.derivative.eval z := by
+    (hp : ∀ j < m - 1, (Χ^[j] p).eval z = 0) :
+    (Χ^[m] (p * q)).eval z =
+      (Χ^[m] p).eval z * q.eval z +
+        (m : ℂ) * (Χ^[m - 1] p).eval z * q.derivative.eval z := by
   classical
   rw [iterate_derivative_mul]
   simp only [eval_finsetSum, eval_smul, eval_mul, nsmul_eq_mul, eval_natCast]
-  have hs : ({0, 1} : Finset ℕ) ⊆ Finset.range (m + 1) := by
+  have hs : ({0, 1} : Finset ℕ) ⊆ Ë (m + 1) := by
     intro j hj
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hj
-    rcases hj with rfl | rfl <;> simp only [Finset.mem_range] <;> omega
-  rw [← Finset.sum_subset hs]
-  · simp [Function.iterate_zero_apply, Function.iterate_one, mul_assoc]
+    simp only [zc, z2] at hj
+    rcases hj with rfl | rfl <;> simp only [Ú] <;> omega
+  rw [← j0 hs]
+  · simp [xt, Function.iterate_one, mul_assoc]
   · intro j hj hnot
     have hjm : j ≤ m := by simpa using hj
     have hj2 : 2 ≤ j := by
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
+      simp only [zc, z2, not_or] at hnot
       omega
     rw [hp (m - j) (by omega)]
     simp
 theorem iterate_derivative_sq_eval (p : ℂ[X]) (z : ℂ) (m : ℕ) (hm : 1 ≤ m)
-    (hp : ∀ j, 1 ≤ j → j < m → (Polynomial.derivative^[j] p).eval z = 0) :
-    (Polynomial.derivative^[m] (p ^ 2)).eval z =
-      2 * p.eval z * (Polynomial.derivative^[m] p).eval z := by
+    (hp : ∀ j, 1 ≤ j → j < m → (Χ^[j] p).eval z = 0) :
+    (Χ^[m] (p ^ 2)).eval z =
+      2 * p.eval z * (Χ^[m] p).eval z := by
   classical
   rw [pow_two, iterate_derivative_mul]
   simp only [eval_finsetSum, eval_smul, eval_mul, nsmul_eq_mul, eval_natCast]
-  have hs : ({0, m} : Finset ℕ) ⊆ Finset.range (m + 1) := by
+  have hs : ({0, m} : Finset ℕ) ⊆ Ë (m + 1) := by
     intro j hj
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hj
+    simp only [zc, z2] at hj
     rcases hj with rfl | rfl <;> simp
-  rw [← Finset.sum_subset hs]
-  · simp only [Finset.sum_pair (by omega : (0 : ℕ) ≠ m), Nat.choose_zero_right,
-      Nat.sub_zero, Function.iterate_zero_apply, Nat.cast_one, one_mul,
-      Nat.choose_self, Nat.sub_self, eval_one]
+  rw [← j0 hs]
+  · simp only [Finset.sum_pair (by omega : (0 : ℕ) ≠ m), qd,
+      Nat.sub_zero, xt, x8, one_mul, j8, Nat.sub_self, eval_one]
     ring
   · intro j hj hnot
     have hjm : j ≤ m := by simpa using hj
     have hj0 : j ≠ 0 := by
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
+      simp only [zc, z2, not_or] at hnot
       exact hnot.1
     have hjne : j ≠ m := by
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
+      simp only [zc, z2, not_or] at hnot
       exact hnot.2
     rw [hp j (by omega) (by omega)]
     simp
 theorem deformation_jet_algebra (p : ℂ[X]) (z : ℂ) (m : ℕ) (hm : 1 ≤ m)
-    (hp : ∀ j, 1 ≤ j → j < m → (Polynomial.derivative^[j] p).eval z = 0) :
-    (Polynomial.derivative^[m] (deformationRemainder p)).eval z +
-        (Polynomial.derivative^[m + 1] p).eval z * (deformationQuotient p).eval z =
+    (hp : ∀ j, 1 ≤ j → j < m → (Χ^[j] p).eval z = 0) :
+    (Χ^[m] (deformationRemainder p)).eval z +
+        (Χ^[m + 1] p).eval z * (deformationQuotient p).eval z =
       (2 * p.eval z - (m : ℂ) * (deformationQuotient p).derivative.eval z) *
-        (Polynomial.derivative^[m] p).eval z := by
-  have H := congrArg (fun q : ℂ[X] => (Polynomial.derivative^[m] q).eval z)
+        (Χ^[m] p).eval z := by
+  have H := congrArg (fun q : ℂ[X] => (Χ^[m] q).eval z)
     (deformation_division p)
   rw [polynomial_iterate_derivative_add, eval_add,
     iterate_derivative_sq_eval p z m hm hp,
     iterate_derivative_mul_eval_two p.derivative (deformationQuotient p) z m hm] at H
-  · have he (j : ℕ) : Polynomial.derivative^[j] p.derivative =
-        Polynomial.derivative^[j + 1] p := (Function.iterate_succ_apply _ j p).symm
-    rw [he m, he (m - 1), Nat.sub_add_cancel hm] at H
+  · have he (j : ℕ) : Χ^[j] p.derivative = Χ^[j + 1] p := (z1 _ j p).symm
+    rw [he m, he (m - 1), z9 hm] at H
     linear_combination -H
   · intro j hj
-    have he : Polynomial.derivative^[j] p.derivative =
-        Polynomial.derivative^[j + 1] p := (Function.iterate_succ_apply _ j p).symm
+    have he : Χ^[j] p.derivative = Χ^[j + 1] p := (z1 _ j p).symm
     rw [he]
     exact hp (j + 1) (by omega) (by omega)
 end EHP
@@ -4293,22 +4275,22 @@ theorem polynomial_family_jet_hasDerivAt (F : ℂ → ℂ[X]) (R : ℂ[X])
     (hN : ∀ᶠ t in 𝓝 β, (F t).natDegree < N) (hR : R.natDegree < N)
     (hF : ∀ j, HasDerivAt (fun t => (F t).coeff j) (R.coeff j) β)
     (hφ : HasDerivAt φ φ' β) :
-    HasDerivAt (fun t => (Polynomial.derivative^[m] (F t)).eval (φ t))
-      ((Polynomial.derivative^[m] R).eval (φ β) +
-        (Polynomial.derivative^[m + 1] (F β)).eval (φ β) * φ') β := by
-  have hN' : ∀ᶠ t in 𝓝 β, (Polynomial.derivative^[m] (F t)).natDegree < N := by
+    HasDerivAt (fun t => (Χ^[m] (F t)).eval (φ t))
+      ((Χ^[m] R).eval (φ β) +
+        (Χ^[m + 1] (F β)).eval (φ β) * φ') β := by
+  have hN' : ∀ᶠ t in 𝓝 β, (Χ^[m] (F t)).natDegree < N := by
     filter_upwards [hN] with t ht
-    exact (natDegree_iterate_derivative (F t) m).trans_lt ((Nat.sub_le _ _).trans_lt ht)
-  have hR' : (Polynomial.derivative^[m] R).natDegree < N :=
-    (natDegree_iterate_derivative R m).trans_lt ((Nat.sub_le _ _).trans_lt hR)
+    exact (natDegree_iterate_derivative (F t) m).trans_lt ((x3 _ _).trans_lt ht)
+  have hR' : (Χ^[m] R).natDegree < N :=
+    (natDegree_iterate_derivative R m).trans_lt ((x3 _ _).trans_lt hR)
   have hcoeff (j : ℕ) : HasDerivAt
-      (fun t => (Polynomial.derivative^[m] (F t)).coeff j)
-      ((Polynomial.derivative^[m] R).coeff j) β := by
+      (fun t => (Χ^[m] (F t)).coeff j)
+      ((Χ^[m] R).coeff j) β := by
     simpa only [coeff_iterate_derivative, nsmul_eq_mul] using!
       (hF (j + m)).const_mul ((j + m).descFactorial m : ℂ)
-  have H := polynomial_family_eval_hasDerivAt (fun t => Polynomial.derivative^[m] (F t))
-    (Polynomial.derivative^[m] R) φ φ' β N hN' hR' (fun j _ => hcoeff j) hφ
-  simpa only [Function.iterate_succ_apply'] using H
+  have H := polynomial_family_eval_hasDerivAt (fun t => Χ^[m] (F t))
+    (Χ^[m] R) φ φ' β N hN' hR' (fun j _ => hcoeff j) hφ
+  simpa only [zf] using H
 theorem deformation_jet_hasDerivAt (n : ℕ) (hn : 2 ≤ n)
     (F : ℂ → ℂ[X]) (φ : ℂ → ℂ) (β : ℂ) (m : ℕ) (hm : 1 ≤ m)
     (hdegree : ∀ᶠ t in 𝓝 β, (F t).natDegree = n)
@@ -4316,10 +4298,10 @@ theorem deformation_jet_hasDerivAt (n : ℕ) (hn : 2 ≤ n)
       ((deformationRemainder (F β)).coeff j) β)
     (hφ : HasDerivAt φ ((deformationQuotient (F β)).eval (φ β)) β)
     (hlower : ∀ j, 1 ≤ j → j < m →
-      (Polynomial.derivative^[j] (F β)).eval (φ β) = 0) :
-    HasDerivAt (fun t => (Polynomial.derivative^[m] (F t)).eval (φ t))
+      (Χ^[j] (F β)).eval (φ β) = 0) :
+    HasDerivAt (fun t => (Χ^[m] (F t)).eval (φ t))
       ((2 * (F β).eval (φ β) - (m : ℂ) * (deformationQuotient (F β)).derivative.eval (φ β)) *
-        (Polynomial.derivative^[m] (F β)).eval (φ β)) β := by
+        (Χ^[m] (F β)).eval (φ β)) β := by
   have hd : (F β).natDegree = n := hdegree.self_of_nhds
   have hR : (deformationRemainder (F β)).natDegree < n + 1 := by
     have H := deformationRemainder_natDegree_lt (F β) (by omega)
@@ -4335,10 +4317,10 @@ theorem critical_jets_along_source_trajectory (n : ℕ) (hn : 2 ≤ n)
       ((deformationRemainder (F β)).coeff j) β)
     (hφ : ∀ β ∈ U, HasDerivAt φ ((deformationQuotient (F β)).eval (φ β)) β)
     (M : ℕ) (hinit : ∀ j, 1 ≤ j → j ≤ M →
-      (Polynomial.derivative^[j] (F 0)).eval (φ 0) = 0) :
+      (Χ^[j] (F 0)).eval (φ 0) = 0) :
     ∀ m, 1 ≤ m → m ≤ M → ∀ β ∈ U,
-      (Polynomial.derivative^[m] (F β)).eval (φ β) = 0 := by
-  let a : ℂ → Fin n → ℂ := fun β => Polynomial.toFn n (F β)
+      (Χ^[m] (F β)).eval (φ β) = 0 := by
+  let a : ℂ → Fin n → ℂ := fun β => Υ n (F β)
   have haeq (β : ℂ) (hβ : β ∈ U) : monicFromCoefficients n (a β) = F β :=
     monicFromCoefficients_toFn_of_degree (F β) n (hF β hβ).1 (hF β hβ).2
   have ha : AnalyticOnNhd ℂ a U := by
@@ -4351,7 +4333,7 @@ theorem critical_jets_along_source_trajectory (n : ℕ) (hn : 2 ≤ n)
       fun β hβ => (hφ β hβ).differentiableAt.differentiableWithinAt).analyticOnNhd hU
   have heval : AnalyticOnNhd ℂ (fun β => (F β).eval (φ β)) U := by
     have H := (analytic_universal_eval n (universalMonic n)).comp (ha.prod hφa)
-      (Set.mapsTo_univ _ _)
+      (zv _ _)
     simp only [universalMonic_specialize] at H
     apply AnalyticOnNhd.congr hU H
     intro β hβ
@@ -4360,14 +4342,14 @@ theorem critical_jets_along_source_trajectory (n : ℕ) (hn : 2 ≤ n)
   have hQ : AnalyticOnNhd ℂ
       (fun β => (deformationQuotient (F β)).derivative.eval (φ β)) U := by
     have H := (analytic_targetQuotient_derivative_eval n (by omega) (X ^ 2)).comp
-      (ha.prod hφa) (Set.mapsTo_univ _ _)
+      (ha.prod hφa) (zv _ _)
     apply AnalyticOnNhd.congr hU H
     intro β hβ
     change ((X ^ 2).comp (monicFromCoefficients n (a β)) /
       (monicFromCoefficients n (a β)).derivative).derivative.eval (φ β) = _
     simp only [haeq β hβ, pow_comp, X_comp, deformationQuotient]
   intro m
-  induction m using Nat.strong_induction_on with
+  induction m using q8 with
   | h m ih =>
     intro hm hMm
     have hA : AnalyticAt ℂ
@@ -4377,7 +4359,7 @@ theorem critical_jets_along_source_trajectory (n : ℕ) (hn : 2 ≤ n)
     apply holomorphic_linear_ode_zero _ _ U hU hUc h0 hA _ (hinit m hm hMm)
     intro β hβ
     exact deformation_jet_hasDerivAt n hn F φ β m hm
-      (Filter.mem_of_superset (hU.mem_nhds hβ) (fun t ht => (hF t ht).2))
+      (Β (hU.mem_nhds hβ) (fun t ht => (hF t ht).2))
       (fun j => hder j β hβ) (hφ β hβ)
       (fun j hj hjm => ih j hjm hj (by omega) β hβ)
 end EHP
@@ -4396,24 +4378,24 @@ theorem critical_multiplicity_along_source_trajectory (n : ℕ) (hn : 2 ≤ n)
       (F β).derivative.rootMultiplicity (φ β) := by
   let M := (F 0).derivative.rootMultiplicity (φ 0)
   have hinit (j : ℕ) (hj : 1 ≤ j) (hjM : j ≤ M) :
-      (Polynomial.derivative^[j] (F 0)).eval (φ 0) = 0 := by
+      (Χ^[j] (F 0)).eval (φ 0) = 0 := by
     have H := isRoot_iterate_derivative_of_lt_rootMultiplicity
       (p := (F 0).derivative) (t := φ 0) (n := j - 1) (by dsimp [M] at hjM; omega)
-    change (Polynomial.derivative^[j - 1] (F 0).derivative).eval (φ 0) = 0 at H
-    rw [← Function.iterate_succ_apply, Nat.succ_eq_add_one, Nat.sub_add_cancel hj] at H
+    change (Χ^[j - 1] (F 0).derivative).eval (φ 0) = 0 at H
+    rw [← z1, Nat.succ_eq_add_one, z9 hj] at H
     exact H
   have H := critical_jets_along_source_trajectory n hn F φ U hU hUc h0 hF hder hφ M hinit
   intro β hβ
   by_cases hM : M = 0
   · change M ≤ _
-    simp only [hM, Nat.zero_le]
+    simp only [hM, qg]
   · have hneq : (F β).derivative ≠ 0 := derivative_ne_zero.mpr (by
       rw [(hF β hβ).2]
       omega)
     have Hmult := lt_rootMultiplicity_of_isRoot_iterate_derivative
       (p := (F β).derivative) (t := φ β) (n := M - 1) hneq (fun j hj => by
-        change (Polynomial.derivative^[j] (F β).derivative).eval (φ β) = 0
-        rw [← Function.iterate_succ_apply]
+        change (Χ^[j] (F β).derivative).eval (φ β) = 0
+        rw [← z1]
         exact H (j + 1) (by omega) (by omega) β hβ)
     change M ≤ _
     omega
@@ -4425,7 +4407,7 @@ open scoped Topology
 namespace EHP
 theorem roots_map_of_multiplicity_bounds (p q : ℂ[X]) (f : ℂ → ℂ)
     (hd : p.natDegree = q.natDegree)
-    (hinj : Set.InjOn f {z | z ∈ p.roots})
+    (hinj : Ζ f {z | z ∈ p.roots})
     (hm : ∀ z ∈ p.roots, p.rootMultiplicity z ≤ q.rootMultiplicity (f z)) :
     p.roots.map f = q.roots := by
   classical
@@ -4433,15 +4415,15 @@ theorem roots_map_of_multiplicity_bounds (p q : ℂ[X]) (f : ℂ → ℂ)
   · apply Multiset.le_iff_count.mpr
     intro w
     by_cases hw : w ∈ p.roots.map f
-    · obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.mp hw
+    · obtain ⟨z, hz, rfl⟩ := z4.mp hw
       rw [Multiset.count_map_eq_count f p.roots hinj z hz, count_roots, count_roots]
       exact hm z hz
-    · simp only [Multiset.count_eq_zero_of_notMem hw, Nat.zero_le]
-  · rw [Multiset.card_map, ← (IsAlgClosed.splits p).natDegree_eq_card_roots,
+    · simp only [Multiset.count_eq_zero_of_notMem hw, qg]
+  · rw [qz, ← (IsAlgClosed.splits p).natDegree_eq_card_roots,
       ← (IsAlgClosed.splits q).natDegree_eq_card_roots, hd]
 theorem finite_trajectories_eventually_injective (S : Finset ℂ) (φ : ℂ → ℂ → ℂ)
     (hinit : ∀ z ∈ S, φ z 0 = z) (hcont : ∀ z ∈ S, ContinuousAt (φ z) 0) :
-    ∀ᶠ β in 𝓝 (0 : ℂ), Set.InjOn (fun z => φ z β) (S : Set ℂ) := by
+    ∀ᶠ β in 𝓝 (0 : ℂ), Ζ (fun z => φ z β) (S : Set ℂ) := by
   classical
   have H : ∀ᶠ β in 𝓝 (0 : ℂ), ∀ z ∈ S, ∀ w ∈ S, φ z β = φ w β → z = w := by
     apply (eventually_all_finset S).mpr
@@ -4488,7 +4470,7 @@ theorem exists_local_mobius_critical_values (n : ℕ) (hn : 2 ≤ n) (p : ℂ[X]
   have hmap := roots_map_of_multiplicity_bounds p.derivative (F β).derivative
     (fun z => φ z β) (by rw [natDegree_derivative, natDegree_derivative, hd, (hF β hβ).2.1])
     (fun x hx y hy hxy => hinjβ (by simpa [S] using hx) (by simpa [S] using hy) hxy) hm
-  rw [← hmap, Multiset.map_map]
+  rw [← hmap, xi]
   apply Multiset.map_congr rfl
   intro z hz
   exact hcomp z β (hballsβ z (by simpa [S] using hz))
@@ -4497,24 +4479,22 @@ end
 section
 open Polynomial
 namespace EHP
-def universalCriticalResultant (n : ℕ) (w : ℂ) : MvPolynomial (Fin n) ℂ :=
-  Polynomial.resultant (universalNormalizedDerivative n)
-    (universalMonic n - C (MvPolynomial.C w)) (n - 1) n
-def criticalResultant (n : ℕ) (p : ℂ[X]) (w : ℂ) : ℂ :=
-  Polynomial.resultant (C (n : ℂ)⁻¹ * p.derivative) (p - C w) (n - 1) n
+def universalCriticalResultant (n : ℕ) (w : ℂ) : MvPolynomial (Fin n) ℂ := ze (universalNormalizedDerivative n)
+    (universalMonic n - C (Ä w)) (n - 1) n
+def criticalResultant (n : ℕ) (p : ℂ[X]) (w : ℂ) : ℂ := ze (C (n : ℂ)⁻¹ * p.derivative) (p - C w) (n - 1) n
 theorem universalCriticalResultant_specialize (n : ℕ) (a : Fin n → ℂ) (w : ℂ) :
-    MvPolynomial.eval a (universalCriticalResultant n w) =
+    Ρ a (universalCriticalResultant n w) =
       criticalResultant n (monicFromCoefficients n a) w := by
   have h₁ := universalNormalizedDerivative_specialize n a
-  have h₂ : (universalMonic n - C (MvPolynomial.C w)).map (MvPolynomial.eval a) =
+  have h₂ : (universalMonic n - C (Ä w)).map (Ρ a) =
       monicFromCoefficients n a - C w := by
-    rw [Polynomial.map_sub, universalMonic_specialize, Polynomial.map_C, MvPolynomial.eval_C]
+    rw [Polynomial.map_sub, universalMonic_specialize, xh, z6]
   exact (resultant_map_map (universalNormalizedDerivative n)
-    (universalMonic n - C (MvPolynomial.C w)) (n - 1) n (MvPolynomial.eval a)).symm.trans
-      (congrArg₂ (fun f g : ℂ[X] => Polynomial.resultant f g (n - 1) n) h₁ h₂)
+    (universalMonic n - C (Ä w)) (n - 1) n (Ρ a)).symm.trans
+      (congrArg₂ (fun f g : ℂ[X] => ze f g (n - 1) n) h₁ h₂)
 theorem analytic_criticalResultant (n : ℕ) (w : ℂ) :
     AnalyticOnNhd ℂ (fun a : Fin n → ℂ => criticalResultant n (monicFromCoefficients n a) w)
-      Set.univ := by
+      Ã := by
   simpa only [universalCriticalResultant_specialize] using
     AnalyticOnNhd.eval_mvPolynomial (universalCriticalResultant n w)
 theorem criticalResultant_eq_product (n : ℕ) (hn : 1 ≤ n) (p : ℂ[X])
@@ -4522,7 +4502,7 @@ theorem criticalResultant_eq_product (n : ℕ) (hn : 1 ≤ n) (p : ℂ[X])
     criticalResultant n p w =
       (p.derivative.roots.map (fun z => p.eval z - w)).prod := by
   have hn0 : 0 < p.natDegree := by omega
-  have hnc : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hnc : (n : ℂ) ≠ 0 := Â.mpr (by omega)
   have hnorm : C (n : ℂ)⁻¹ * p.derivative = normalizedDerivative p := by
     simp only [normalizedDerivative, hd]
   have hdegree : (p - C w).natDegree ≤ n := by
@@ -4531,7 +4511,7 @@ theorem criticalResultant_eq_product (n : ℕ) (hn : 1 ≤ n) (p : ℂ[X])
     (IsAlgClosed.splits _)
   rw [normalizedDerivative_natDegree p hn0, hd,
     (normalizedDerivative_monic p hp hn0).leadingCoeff, one_pow, one_mul] at H
-  change Polynomial.resultant (C (n : ℂ)⁻¹ * p.derivative) (p - C w) (n - 1) n = _
+  change ze (C (n : ℂ)⁻¹ * p.derivative) (p - C w) (n - 1) n = _
   rw [hnorm, H]
   simp only [normalizedDerivative, hd, roots_C_mul _ (inv_ne_zero hnc),
     eval_sub, eval_C]
@@ -4540,7 +4520,7 @@ theorem criticalResultant_eq_zero_of_critical (n : ℕ) (hn : 2 ≤ n) (p : ℂ[
     criticalResultant n p (p.eval z) = 0 := by
   rw [criticalResultant_eq_product n (by omega) p hp hd]
   apply Multiset.prod_eq_zero
-  apply Multiset.mem_map.mpr
+  apply z4.mpr
   exact ⟨z, (mem_roots (derivative_ne_zero.mpr (by omega))).mpr hz, sub_self _⟩
 end EHP
 end
@@ -4555,9 +4535,9 @@ theorem polynomial_flows_unique (n : ℕ) (hn : 1 ≤ n) (G : ℂ[X])
       ((targetRemainder G (F β)).coeff j) β)
     (hdH : ∀ j β, β ∈ U → HasDerivAt (fun t => (H t).coeff j)
       ((targetRemainder G (H β)).coeff j) β)
-    (hinit : F 0 = H 0) : Set.EqOn F H U := by
-  let a : ℂ → Fin n → ℂ := fun β => Polynomial.toFn n (F β)
-  let b : ℂ → Fin n → ℂ := fun β => Polynomial.toFn n (H β)
+    (hinit : F 0 = H 0) : xu F H U := by
+  let a : ℂ → Fin n → ℂ := fun β => Υ n (F β)
+  let b : ℂ → Fin n → ℂ := fun β => Υ n (H β)
   have haeq (β : ℂ) (hβ : β ∈ U) : monicFromCoefficients n (a β) = F β :=
     monicFromCoefficients_toFn_of_degree (F β) n (hF β hβ).1 (hF β hβ).2
   have hbeq (β : ℂ) (hβ : β ∈ U) : monicFromCoefficients n (b β) = H β :=
@@ -4572,7 +4552,7 @@ theorem polynomial_flows_unique (n : ℕ) (hn : 1 ≤ n) (G : ℂ[X])
     simpa only [targetVectorField, hbeq β hβ] using! hdH j β hβ
   have hba : b 0 = a 0 := by simp only [a, b, hinit]
   have heq := holomorphic_ode_unique (targetVectorField n G) (a 0)
-    (analytic_targetVectorField n (by omega) G (a 0) (Set.mem_univ _))
+    (analytic_targetVectorField n (by omega) G (a 0) (zt _))
     a b U hU hUc h0 ha hb rfl hba
   intro β hβ
   rw [← haeq β hβ, ← hbeq β hβ, heq hβ]
@@ -4585,13 +4565,13 @@ namespace EHP
 theorem analytic_multiset_product (s : Multiset ℂ) (f : ℂ → ℂ → ℂ) (U : Set ℂ)
     (hf : ∀ z ∈ s, AnalyticOnNhd ℂ (f z) U) :
     AnalyticOnNhd ℂ (fun β => (s.map (fun z => f z β)).prod) U := by
-  induction s using Multiset.induction_on with
+  induction s using qe with
   | empty => simpa only [Multiset.map_zero, Multiset.prod_zero] using
       (analyticOnNhd_const : AnalyticOnNhd ℂ (fun _ : ℂ => (1 : ℂ)) U)
   | @cons z s ih =>
-    have hz := hf z (Multiset.mem_cons_self _ _)
-    have hs := ih (fun w hw => hf w (Multiset.mem_cons_of_mem hw))
-    simpa only [Multiset.map_cons, Multiset.prod_cons] using! hz.mul hs
+    have hz := hf z (qc _ _)
+    have hs := ih (fun w hw => hf w (q4 hw))
+    simpa only [xb, x4] using! hz.mul hs
 theorem mobius_flow_local_critical_values (n : ℕ) (hn : 2 ≤ n)
     (F : ℂ → ℂ[X]) (U : Set ℂ) (hU : IsOpen U) (h0 : 0 ∈ U)
     (hF : ∀ β ∈ U, (F β).Monic ∧ (F β).natDegree = n)
@@ -4630,7 +4610,7 @@ theorem mobius_flow_critical_resultant (n : ℕ) (hn : 2 ≤ n)
     (w : ℂ) :
     ∀ β ∈ U, criticalResultant n (F β) w =
       ((F 0).derivative.roots.map (fun z => mobius β ((F 0).eval z) - w)).prod := by
-  let a : ℂ → Fin n → ℂ := fun β => Polynomial.toFn n (F β)
+  let a : ℂ → Fin n → ℂ := fun β => Υ n (F β)
   have haeq (β : ℂ) (hβ : β ∈ U) : monicFromCoefficients n (a β) = F β :=
     monicFromCoefficients_toFn_of_degree (F β) n (hF β hβ).1 (hF β hβ).2
   have ha : AnalyticOnNhd ℂ a U := by
@@ -4639,7 +4619,7 @@ theorem mobius_flow_critical_resultant (n : ℕ) (hn : 2 ≤ n)
     exact (show DifferentiableOn ℂ (fun t => a t j) U from
       fun β hβ => (hder j β hβ).differentiableAt.differentiableWithinAt).analyticOnNhd hU
   have hl : AnalyticOnNhd ℂ (fun β => criticalResultant n (F β) w) U := by
-    have H := (analytic_criticalResultant n w).comp ha (Set.mapsTo_univ _ _)
+    have H := (analytic_criticalResultant n w).comp ha (zv _ _)
     apply AnalyticOnNhd.congr hU H
     intro β hβ
     change criticalResultant n (monicFromCoefficients n (a β)) w = _
@@ -4657,7 +4637,7 @@ theorem mobius_flow_critical_resultant (n : ℕ) (hn : 2 ≤ n)
   filter_upwards [hcv, hU.mem_nhds h0] with β hcvβ hβ
   rw [criticalResultant_eq_product n (by omega) (F β) (hF β hβ).1 (hF β hβ).2]
   have H := congrArg (fun s : Multiset ℂ => (s.map (fun v => v - w)).prod) hcvβ
-  simpa only [Multiset.map_map, Function.comp_apply] using H
+  simpa only [xi, z7] using H
 theorem critical_value_of_mobius_flow (n : ℕ) (hn : 2 ≤ n)
     (F : ℂ → ℂ[X]) (U : Set ℂ) (hU : IsOpen U) (hUc : IsPreconnected U) (h0 : 0 ∈ U)
     (hF : ∀ β ∈ U, (F β).Monic ∧ (F β).natDegree = n)
@@ -4670,7 +4650,7 @@ theorem critical_value_of_mobius_flow (n : ℕ) (hn : 2 ≤ n)
   have H := mobius_flow_critical_resultant n hn F U hU hUc h0 hF hcenter hder hpole
     ((F β).eval ζ) β hβ
   rw [criticalResultant_eq_zero_of_critical n hn (F β) (hF β hβ).1 (hF β hβ).2 ζ hζ] at H
-  obtain ⟨z, hz, he⟩ := Multiset.mem_map.mp (Multiset.prod_eq_zero_iff.mp H.symm)
+  obtain ⟨z, hz, he⟩ := z4.mp (Multiset.prod_eq_zero_iff.mp H.symm)
   refine ⟨z, (mem_roots (derivative_ne_zero.mpr (by rw [(hF 0 h0).2]; omega))).mp hz, ?_⟩
   exact (sub_eq_zero.mp he).symm
 end EHP
@@ -4724,13 +4704,13 @@ theorem exists_mobius_flow_coefficient_bound (n : ℕ) (hn : 2 ≤ n)
       (∀ j β, β ∈ U → HasDerivAt (fun t => (F t).coeff j)
         ((deformationRemainder (F β)).coeff j) β) →
       (∀ ζ, IsCriticalPoint (F 0) ζ → ‖(F 0).eval ζ‖ ≤ 1) →
-      U ⊆ closedBall (0 : ℂ) r → ∀ β ∈ U, ‖Polynomial.toFn n (F β)‖ ≤ B := by
+      U ⊆ closedBall (0 : ℂ) r → ∀ β ∈ U, ‖Υ n (F β)‖ ≤ B := by
   obtain ⟨B, hB⟩ := exists_norm_bound_of_critical_values n hn (1 / (1 - r))
   refine ⟨B, ?_⟩
   intro F U hU hUc h0 hF hder hinit hUr β hβ
   apply hB
   have heq := monicFromCoefficients_toFn_of_degree (F β) n (hF β hβ).1 (hF β hβ).2.1
-  change IsCentered (monicFromCoefficients n (Polynomial.toFn n (F β))) ∧ _
+  change IsCentered (monicFromCoefficients n (Υ n (F β))) ∧ _
   rw [heq]
   exact ⟨(hF β hβ).2.2, mobius_flow_critical_value_bound n hn F U hU hUc h0
     (fun t ht => ⟨(hF t ht).1, (hF t ht).2.1⟩) (hF 0 h0).2.2 hder hinit r hr hUr β hβ⟩
@@ -4749,9 +4729,9 @@ theorem norm_source_le_coefficients_eval (n : ℕ) (hn : 0 < n) (a : Fin n → �
   have hq : q.Monic := hp.sub_of_left (degree_lt_degree (by simpa only [natDegree_C, hd]))
   have hqd : q.natDegree = n := by simp only [q, natDegree_sub_C, hd]
   have hroot : q.IsRoot z := by simp [q, w]
-  have hc (j : ℕ) (hj : j ∈ Finset.range q.natDegree) :
+  have hc (j : ℕ) (hj : j ∈ Ë q.natDegree) :
       ‖q.coeff j‖₊ ≤ ‖a‖₊ + ‖w‖₊ := by
-    have hjn : j < n := by simpa only [Finset.mem_range, hqd] using hj
+    have hjn : j < n := by simpa only [Ú, hqd] using hj
     have hlow : p.coeff j = a ⟨j, hjn⟩ := monicFromCoefficients_coeff_low n a ⟨j, hjn⟩
     have H : ‖q.coeff j‖ ≤ ‖a‖ + ‖w‖ := by
       calc
@@ -4764,7 +4744,7 @@ theorem norm_source_le_coefficients_eval (n : ℕ) (hn : 0 < n) (a : Fin n → �
     exact_mod_cast H
   have H : q.cauchyBound ≤ ‖a‖₊ + ‖w‖₊ + 1 := by
     simp only [Polynomial.cauchyBound, hq.leadingCoeff, nnnorm_one, div_one]
-    exact add_le_add (Finset.sup_le hc) le_rfl
+    exact add_le_add (q2 hc) le_rfl
   have H' := hroot.norm_lt_cauchyBound hq.ne_zero
   exact_mod_cast H'.le.trans H
 end EHP
@@ -4809,7 +4789,7 @@ theorem source_trajectories_eq_of_eq_at (n : ℕ) (hn : 2 ≤ n)
     (hφ : ∀ β ∈ U, HasDerivAt φ ((deformationQuotient (F β)).eval (φ β)) β)
     (hψ : ∀ β ∈ U, HasDerivAt ψ ((deformationQuotient (F β)).eval (ψ β)) β)
     (β₀ : ℂ) (hβ₀ : β₀ ∈ U) (heq : φ β₀ = ψ β₀) : EqOn φ ψ U := by
-  let a : ℂ → Fin n → ℂ := fun β => Polynomial.toFn n (F β)
+  let a : ℂ → Fin n → ℂ := fun β => Υ n (F β)
   have haeq (β : ℂ) (hβ : β ∈ U) : monicFromCoefficients n (a β) = F β :=
     monicFromCoefficients_toFn_of_degree (F β) n (hF β hβ).1 (hF β hβ).2
   have ha (β : ℂ) (hβ : β ∈ U) : HasDerivAt a (targetVectorField n (X ^ 2) (a β)) β := by
@@ -4855,13 +4835,13 @@ theorem exists_coupled_mobius_flow_on_ball (n : ℕ) (hn : 2 ≤ n) (p : ℂ[X])
     (hp : p.Monic) (hd : p.natDegree = n) (hc : IsCentered p)
     (hcv : ∀ ζ, IsCriticalPoint p ζ → ‖p.eval ζ‖ ≤ 1)
     (R : ℝ) (hR : 0 < R) (hR1 : R < 1) (z : ℂ) (hz : R * ‖p.eval z‖ < 1) :
-    ∃ γ : ℂ → (Fin n → ℂ) × ℂ, γ 0 = (Polynomial.toFn n p, z) ∧
+    ∃ γ : ℂ → (Fin n → ℂ) × ℂ, γ 0 = (Υ n p, z) ∧
       ∀ β ∈ ball (0 : ℂ) R, HasDerivAt γ (coupledTargetVectorField n (X ^ 2) (γ β)) β := by
   have hpcoeff := monicFromCoefficients_toFn_of_degree p n hp hd
   obtain ⟨B, hB⟩ := exists_mobius_flow_coefficient_bound n hn R hR1
   let C : ℝ := ‖p.eval z‖ / (1 - R * ‖p.eval z‖)
   apply exists_holomorphic_ode_on_ball_of_bound (coupledTargetVectorField n (X ^ 2))
-    (analytic_coupledTargetVectorField n (by omega) (X ^ 2)) (Polynomial.toFn n p, z)
+    (analytic_coupledTargetVectorField n (by omega) (X ^ 2)) (Υ n p, z)
     R (max B (B + C + 1)) hR
   intro r hr hrR γ hγ0 hγ
   let F : ℂ → ℂ[X] := fun β => monicFromCoefficients n (γ β).1
@@ -4948,18 +4928,18 @@ theorem holomorphic_ode_stability (V : E → E) (f g : ℂ → E)
     (hg : ∀ z ∈ ball (0 : ℂ) R, HasDerivAt g (V (g z)) z)
     (hL : ∀ z ∈ ball (0 : ℂ) R, ‖V (f z) - V (g z)‖ ≤ L * ‖f z - g z‖)
     (β : ℂ) (hβ : β ∈ ball (0 : ℂ) R) :
-    ‖f β - g β‖ ≤ ‖f 0 - g 0‖ * Real.exp (‖β‖ * L) := by
+    ‖f β - g β‖ ≤ ‖f 0 - g 0‖ * xv (‖β‖ * L) := by
   have hpath (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : (t : ℂ) * β ∈ ball (0 : ℂ) R := by
     simp only [mem_ball, dist_zero_right] at hβ ⊢
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg ht.1]
+    rw [norm_mul, Ε, Η, abs_of_nonneg ht.1]
     exact (mul_le_of_le_one_left (norm_nonneg β) ht.2).trans_lt hβ
   let u : ℝ → E := fun t => f ((t : ℂ) * β) - g ((t : ℂ) * β)
   have hu (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       HasDerivAt u (β • (V (f ((t : ℂ) * β)) - V (g ((t : ℂ) * β)))) t := by
     have htder : HasDerivAt (fun s : ℝ => (s : ℂ) * β) β t := by
-      simpa only [Complex.ofRealCLM_apply, Complex.ofReal_one, one_mul]
-        using Complex.ofRealCLM.hasDerivAt.mul_const β
-    simpa only [Function.comp_def, u] using!
+      simpa only [q9, Á, one_mul]
+        using Ô.hasDerivAt.mul_const β
+    simpa only [É, u] using!
       ((hf _ (hpath t ht)).sub (hg _ (hpath t ht))).scomp t htder
   have H := norm_le_gronwallBound_of_norm_deriv_right_le
     (fun t ht => (hu t ht).continuousAt.continuousWithinAt)
@@ -4970,28 +4950,27 @@ theorem holomorphic_ode_stability (V : E → E) (f g : ℂ → E)
       rw [norm_smul]
       have H := mul_le_mul_of_nonneg_left (hL _ (hpath t ⟨ht.1, ht.2.le⟩)) (norm_nonneg β)
       simpa only [u, mul_assoc, add_zero] using H) 1 (by norm_num)
-  simpa only [u, Complex.ofReal_one, one_mul, sub_zero, mul_one, gronwallBound_ε0] using H
+  simpa only [u, Á, one_mul, sub_zero, mul_one, gronwallBound_ε0] using H
 theorem holomorphic_ode_reverse_stability (V : E → E) (f g : ℂ → E)
     (R L : ℝ) (hf : ∀ z ∈ ball (0 : ℂ) R, HasDerivAt f (V (f z)) z)
     (hg : ∀ z ∈ ball (0 : ℂ) R, HasDerivAt g (V (g z)) z)
     (hL : ∀ z ∈ ball (0 : ℂ) R, ‖V (f z) - V (g z)‖ ≤ L * ‖f z - g z‖)
     (β : ℂ) (hβ : β ∈ ball (0 : ℂ) R) :
-    ‖f 0 - g 0‖ ≤ ‖f β - g β‖ * Real.exp (‖β‖ * L) := by
+    ‖f 0 - g 0‖ ≤ ‖f β - g β‖ * xv (‖β‖ * L) := by
   have hpath (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       (1 - (t : ℂ)) * β ∈ ball (0 : ℂ) R := by
     simp only [mem_ball, dist_zero_right] at hβ ⊢
-    rw [norm_mul, ← Complex.ofReal_one, ← Complex.ofReal_sub,
-      Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith [ht.2] : 0 ≤ 1 - t)]
+    rw [norm_mul, ← Á, ← x5, Ε, Η, abs_of_nonneg (by linarith [ht.2] : 0 ≤ 1 - t)]
     exact (mul_le_of_le_one_left (norm_nonneg β) (by linarith [ht.1] : 1 - t ≤ 1)).trans_lt hβ
   let u : ℝ → E := fun t => f ((1 - (t : ℂ)) * β) - g ((1 - (t : ℂ)) * β)
   have hu (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
       HasDerivAt u ((-β) •
         (V (f ((1 - (t : ℂ)) * β)) - V (g ((1 - (t : ℂ)) * β)))) t := by
     have htder : HasDerivAt (fun s : ℝ => (1 - (s : ℂ)) * β) (-β) t := by
-      simpa only [Pi.sub_apply, Complex.ofRealCLM_apply, Complex.ofReal_one,
+      simpa only [Pi.sub_apply, q9, Á,
         zero_sub, neg_mul, one_mul]
-        using! ((hasDerivAt_const t (1 : ℂ)).sub Complex.ofRealCLM.hasDerivAt).mul_const β
-    simpa only [Function.comp_def, u] using!
+        using! ((hasDerivAt_const t (1 : ℂ)).sub Ô.hasDerivAt).mul_const β
+    simpa only [É, u] using!
       ((hf _ (hpath t ht)).sub (hg _ (hpath t ht))).scomp t htder
   have H := norm_le_gronwallBound_of_norm_deriv_right_le
     (fun t ht => (hu t ht).continuousAt.continuousWithinAt)
@@ -5002,7 +4981,7 @@ theorem holomorphic_ode_reverse_stability (V : E → E) (f g : ℂ → E)
       rw [norm_smul, norm_neg]
       have H := mul_le_mul_of_nonneg_left (hL _ (hpath t ⟨ht.1, ht.2.le⟩)) (norm_nonneg β)
       simpa only [u, mul_assoc, add_zero] using H) 1 (by norm_num)
-  simpa only [u, Complex.ofReal_one, sub_self, zero_mul, sub_zero, mul_one,
+  simpa only [u, Á, sub_self, zero_mul, sub_zero, mul_one,
     gronwallBound_ε0] using H
 variable [CompleteSpace E] [ProperSpace E]
 theorem exists_lipschitz_bound_on_bounded_states (V : E → E)
@@ -5028,11 +5007,11 @@ theorem coupled_of_polynomial_source_flows (n : ℕ) (F : ℂ → ℂ[X])
     (hder : ∀ j, HasDerivAt (fun t => (F t).coeff j)
       ((deformationRemainder (F β)).coeff j) β)
     (hφ : HasDerivAt φ ((deformationQuotient (F β)).eval (φ β)) β) :
-    HasDerivAt (fun t => (Polynomial.toFn n (F t), φ t))
-      (coupledTargetVectorField n (X ^ 2) (Polynomial.toFn n (F β), φ β)) β := by
+    HasDerivAt (fun t => (Υ n (F t), φ t))
+      (coupledTargetVectorField n (X ^ 2) (Υ n (F β), φ β)) β := by
   have haeq := monicFromCoefficients_toFn_of_degree (F β) n hF hd
-  have ha : HasDerivAt (fun t => Polynomial.toFn n (F t))
-      (targetVectorField n (X ^ 2) (Polynomial.toFn n (F β))) β := by
+  have ha : HasDerivAt (fun t => Υ n (F t))
+      (targetVectorField n (X ^ 2) (Υ n (F β))) β := by
     apply hasDerivAt_pi.mpr
     intro j
     simpa only [targetVectorField, targetRemainder, pow_comp, X_comp,
@@ -5056,7 +5035,7 @@ theorem source_family_bilipschitz (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
   obtain ⟨r, hβr, hrR⟩ := exists_between (show ‖β‖ < R by simpa using hβ)
   have hr : 0 < r := (norm_nonneg β).trans_lt hβr
   have hsub : closedBall (0 : ℂ) r ⊆ ball 0 R := closedBall_subset_ball hrR
-  let a : ℂ → Fin n → ℂ := fun t => Polynomial.toFn n (F t)
+  let a : ℂ → Fin n → ℂ := fun t => Υ n (F t)
   have ha (t : ℂ) (ht : t ∈ ball (0 : ℂ) R) :
       ContinuousAt a t := by
     apply continuousAt_pi.mpr
@@ -5098,7 +5077,7 @@ theorem source_family_bilipschitz (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     (analytic_coupledTargetVectorField n (by omega) (X ^ 2)) D
   have Hnorm (z w t : ℂ) : ‖γ z t - γ w t‖ = ‖Φ t z - Φ t w‖ := by
     simp only [γ, Prod.mk_sub_mk, sub_self, Prod.norm_def, norm_zero, max_eq_right (norm_nonneg _)]
-  refine ⟨⟨Real.exp (‖β‖ * L), (Real.exp_pos _).le⟩, ?_, ?_⟩
+  refine ⟨⟨xv (‖β‖ * L), (Real.exp_pos _).le⟩, ?_, ?_⟩
   · apply LipschitzOnWith.of_dist_le_mul
     intro z hz w hw
     have H := holomorphic_ode_stability (coupledTargetVectorField n (X ^ 2))
@@ -5106,14 +5085,14 @@ theorem source_family_bilipschitz (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
       (fun t ht => hLip _ _ (hbound z hz t ht) (hbound w hw t ht)) β (by simpa using hβr)
     rw [Hnorm z w β, Hnorm z w 0, hΦ0 z hz, hΦ0 w hw] at H
     simp only [dist_eq_norm]
-    change ‖Φ β z - Φ β w‖ ≤ Real.exp (‖β‖ * L) * ‖z - w‖
+    change ‖Φ β z - Φ β w‖ ≤ xv (‖β‖ * L) * ‖z - w‖
     simpa only [mul_comm] using H
   · intro z w hz hw
     have H := holomorphic_ode_reverse_stability (coupledTargetVectorField n (X ^ 2))
       (γ z) (γ w) r L (hγ z hz) (hγ w hw)
       (fun t ht => hLip _ _ (hbound z hz t ht) (hbound w hw t ht)) β (by simpa using hβr)
     rw [Hnorm z w β, Hnorm z w 0, hΦ0 z hz, hΦ0 w hw] at H
-    change ‖z - w‖ ≤ Real.exp (‖β‖ * L) * ‖Φ β z - Φ β w‖
+    change ‖z - w‖ ≤ xv (‖β‖ * L) * ‖Φ β z - Φ β w‖
     simpa only [mul_comm] using H
 end EHP
 end
@@ -5123,11 +5102,11 @@ namespace EHP
 theorem source_family_uniform_state_bound (n : ℕ) (hn : 1 ≤ n)
     (F : ℂ → ℂ[X]) (R r : ℝ) (hrR : r < R) (Φ : ℂ → ℂ → ℂ)
     (hF : ∀ β ∈ ball (0 : ℂ) R, (F β).Monic ∧ (F β).natDegree = n)
-    (hcoeff : ContinuousOn (fun β => Polynomial.toFn n (F β)) (ball (0 : ℂ) R))
+    (hcoeff : ContinuousOn (fun β => Υ n (F β)) (ball (0 : ℂ) R))
     (hcomp : ∀ z, R * ‖(F 0).eval z‖ < 1 → ∀ β ∈ ball (0 : ℂ) R,
       (F β).eval (Φ β z) = mobius β ((F 0).eval z)) :
     ∃ D : ℝ, ∀ β ∈ closedBall (0 : ℂ) r, ∀ z, R * ‖(F 0).eval z‖ < 1 →
-      ‖(Polynomial.toFn n (F β), Φ β z)‖ ≤ D := by
+      ‖(Υ n (F β), Φ β z)‖ ≤ D := by
   have hsub : closedBall (0 : ℂ) r ⊆ ball 0 R := closedBall_subset_ball hrR
   obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : ℂ) r).exists_bound_of_continuousOn
     (hcoeff.mono hsub)
@@ -5146,14 +5125,14 @@ theorem source_family_uniform_state_bound (n : ℕ) (hn : 1 ≤ n)
     apply (div_le_div_iff₀ (by linarith) (by linarith)).mpr
     nlinarith
   have hzB : ‖Φ β z‖ ≤ B + C + 1 := by
-    have H := norm_source_le_coefficients_eval n (by omega) (Polynomial.toFn n (F β)) (Φ β z)
+    have H := norm_source_le_coefficients_eval n (by omega) (Υ n (F β)) (Φ β z)
     rw [monicFromCoefficients_toFn_of_degree (F β) n (hF β hβR).1 (hF β hβR).2] at H
     exact H.trans (add_le_add (add_le_add haB hval) le_rfl)
   exact norm_prod_le_iff.mpr ⟨haB.trans (le_max_left _ _), hzB.trans (le_max_right _ _)⟩
 theorem source_velocity_uniform_bound (n : ℕ) (hn : 1 ≤ n)
     (F : ℂ → ℂ[X]) (R r : ℝ) (hrR : r < R) (Φ : ℂ → ℂ → ℂ)
     (hF : ∀ β ∈ ball (0 : ℂ) R, (F β).Monic ∧ (F β).natDegree = n)
-    (hcoeff : ContinuousOn (fun β => Polynomial.toFn n (F β)) (ball (0 : ℂ) R))
+    (hcoeff : ContinuousOn (fun β => Υ n (F β)) (ball (0 : ℂ) R))
     (hcomp : ∀ z, R * ‖(F 0).eval z‖ < 1 → ∀ β ∈ ball (0 : ℂ) R,
       (F β).eval (Φ β z) = mobius β ((F 0).eval z)) :
     ∃ B : ℝ, ∀ β ∈ closedBall (0 : ℂ) r, ∀ z, R * ‖(F 0).eval z‖ < 1 →
@@ -5165,7 +5144,7 @@ theorem source_velocity_uniform_bound (n : ℕ) (hn : 1 ≤ n)
   refine ⟨B, ?_⟩
   intro β hβ z hz
   have hβR := closedBall_subset_ball hrR hβ
-  have H := hB (Polynomial.toFn n (F β), Φ β z) (by simpa using hD β hβ z hz)
+  have H := hB (Υ n (F β), Φ β z) (by simpa using hD β hβ z hz)
   simpa only [pow_comp, X_comp, deformationQuotient,
     monicFromCoefficients_toFn_of_degree (F β) n (hF β hβR).1 (hF β hβR).2] using H
 end EHP
@@ -5333,7 +5312,7 @@ theorem image_fiber_of_roots_map (p q : ℂ[X]) (hp : 0 < p.natDegree)
   · intro hy
     have hyroot : y ∈ (q - C w).roots := (mem_roots hq').mpr (by simpa [IsRoot, sub_eq_zero] using hy)
     rw [← hmap] at hyroot
-    obtain ⟨z, hz, hzy⟩ := Multiset.mem_map.mp hyroot
+    obtain ⟨z, hz, hzy⟩ := z4.mp hyroot
     refine ⟨z, ?_, hzy⟩
     simpa only [mem_setOf_eq, IsRoot, eval_sub, eval_C, sub_eq_zero] using (mem_roots hp').mp hz
 end EHP
@@ -5403,7 +5382,7 @@ theorem source_jacobian_hasDerivAt (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
   have hg (t : ℂ) (ht : t ∈ U) : AnalyticOnNhd ℂ (g t) V := by
     exact (AnalyticOnNhd.eval_polynomial (𝕜 := ℂ) (deformationQuotient (F t))).comp
       (han t ht) (mapsTo_univ _ _)
-  have hcoeff : ContinuousOn (fun t => Polynomial.toFn n (F t)) U := by
+  have hcoeff : ContinuousOn (fun t => Υ n (F t)) U := by
     intro t ht
     apply ContinuousAt.continuousWithinAt
     apply continuousAt_pi.mpr
@@ -5537,7 +5516,7 @@ theorem inverseFromMultiplier_hasDerivAt (g : ℂ → ℂ)
   have hd := (hasDerivAt_id w).mul ((hg _ ht).differentiableAt.hasDerivAt.comp w
     (hasDerivAt_inv hw0))
   convert! hd using 1
-  simp only [exteriorJacobian, Function.comp_apply, one_mul, id_eq]
+  simp only [exteriorJacobian, z7, one_mul, id_eq]
   field_simp
   ring
 theorem exteriorJacobian_ne_zero (p : ℂ[X]) (hn : 0 < p.natDegree)
@@ -5556,10 +5535,10 @@ theorem exteriorJacobian_ne_zero (p : ℂ[X]) (hn : 0 < p.natDegree)
     filter_upwards [(isOpen_lt continuous_const continuous_norm).mem_nhds hw] with w hw
     exact inverseFromMultiplier_power p g hg w hw
   have hd := hcomp.unique (((hasDerivAt_id t⁻¹).pow p.natDegree).congr_of_eventuallyEq he)
-  simp only [Function.comp_def, inv_inv, mul_one] at hd
+  simp only [É, inv_inv, mul_one] at hd
   intro hzero
   rw [hzero, mul_zero] at hd
-  exact (mul_ne_zero (Nat.cast_ne_zero.mpr hn.ne')
+  exact (mul_ne_zero (Â.mpr hn.ne')
     (pow_ne_zero (p.natDegree - 1) (inv_ne_zero ht0))) hd.symm
 theorem exteriorJacobian_hasDerivAt_zero (g : ℂ → ℂ)
     (hg : AnalyticAt ℂ g 0) : HasDerivAt (exteriorJacobian g) 0 0 := by
@@ -5582,7 +5561,7 @@ theorem exists_exterior_jacobian_square_root (p : ℂ[X]) (hn : 0 < p.natDegree)
   have hd := ((hHa 0 h0).differentiableAt.hasDerivAt.pow 2).unique
     ((exteriorJacobian_hasDerivAt_zero g (hga 0 h0)).congr_of_eventuallyEq he)
   have hH1 : deriv H 0 = 0 := by
-    simp only [hH0, Nat.cast_ofNat, pow_one, mul_one] at hd
+    simp only [hH0, xx, pow_one, mul_one] at hd
     linear_combination (1 / 2 : ℂ) * hd
   exact ⟨H, hH0, hH1, hHa, hH⟩
 end EHP
@@ -5593,42 +5572,41 @@ open scoped Topology Real ENNReal NNReal
 namespace EHP
 theorem lintegral_unitCircle_norm_eq_average (f : ℂ → ℂ)
     (hf : ContinuousOn f (sphere (0 : ℂ) 1)) :
-    ∫⁻ w in sphere (0 : ℂ) 1, ENNReal.ofReal ‖f w‖ ∂(μH[1] : Measure ℂ) =
-      ENNReal.ofReal (2 * Real.pi * Real.circleAverage (fun w => ‖f w‖) 0 1) := by
+    ∫⁻ w in sphere (0 : ℂ) 1, Ψ ‖f w‖ ∂(μH[1] : Measure ℂ) = Ψ (2 * Real.pi * Ξ (fun w => ‖f w‖) 0 1) := by
   classical
   let F := (sphere (0 : ℂ) 1).piecewise f (fun _ => 0)
   have hFm : Measurable F := hf.measurable_piecewise continuous_const.continuousOn
     isClosed_sphere.measurableSet
   have hF (w : ℂ) (hw : w ∈ sphere (0 : ℂ) 1) : F w = f w := piecewise_eq_of_mem _ _ _ hw
-  have hangle (θ : ℝ) : Complex.exp (θ * Complex.I) ∈ sphere (0 : ℂ) 1 := by simp
-  have hc : Continuous (fun θ : ℝ => f (Complex.exp (θ * Complex.I))) :=
+  have hangle (θ : ℝ) : Ο (θ * Θ) ∈ sphere (0 : ℂ) 1 := by simp
+  have hc : Continuous (fun θ : ℝ => f (Ο (θ * Θ))) :=
     hf.comp_continuous (by fun_prop) hangle
-  have hchange := lintegral_unitCircle (fun w => ENNReal.ofReal ‖F w‖)
+  have hchange := lintegral_unitCircle (fun w => Ψ ‖F w‖)
     hFm.norm.ennreal_ofReal
-  have hleft : (∫⁻ w in sphere (0 : ℂ) 1, ENNReal.ofReal ‖F w‖ ∂(μH[1] : Measure ℂ)) =
-      ∫⁻ w in sphere (0 : ℂ) 1, ENNReal.ofReal ‖f w‖ ∂(μH[1] : Measure ℂ) := by
+  have hleft : (∫⁻ w in sphere (0 : ℂ) 1, Ψ ‖F w‖ ∂(μH[1] : Measure ℂ)) =
+      ∫⁻ w in sphere (0 : ℂ) 1, Ψ ‖f w‖ ∂(μH[1] : Measure ℂ) := by
     apply setLIntegral_congr_fun isClosed_sphere.measurableSet
     intro w hw
     dsimp only
     rw [hF w hw]
   rw [hleft] at hchange
-  have hright : (∫⁻ θ in Icc (-Real.pi) Real.pi, ENNReal.ofReal ‖F (Complex.exp (θ * Complex.I))‖) =
-      ∫⁻ θ in Icc (-Real.pi) Real.pi, ENNReal.ofReal ‖f (Complex.exp (θ * Complex.I))‖ := by
+  have hright : (∫⁻ θ in Icc (-Real.pi) Real.pi, Ψ ‖F (Ο (θ * Θ))‖) =
+      ∫⁻ θ in Icc (-Real.pi) Real.pi, Ψ ‖f (Ο (θ * Θ))‖ := by
     apply lintegral_congr
     intro θ
     rw [hF _ (hangle θ)]
   rw [hright] at hchange
-  have havg : Real.circleAverage (fun w => ‖f w‖) 0 1 =
-      (2 * Real.pi)⁻¹ * ∫ θ in -Real.pi..Real.pi, ‖f (Complex.exp (θ * Complex.I))‖ := by
+  have havg : Ξ (fun w => ‖f w‖) 0 1 =
+      (2 * Real.pi)⁻¹ * ∫ θ in -Real.pi..Real.pi, ‖f (Ο (θ * Θ))‖ := by
     rw [Real.circleAverage_eq_integral_add (-Real.pi)]
     rw [intervalIntegral.integral_comp_add_right (fun θ : ℝ => ‖f (circleMap 0 1 θ)‖)]
     simp only [zero_add, show 2 * Real.pi + -Real.pi = Real.pi by ring,
-      smul_eq_mul, circleMap, Complex.ofReal_one, one_mul]
-  rw [hchange, havg, ← mul_assoc, mul_inv_cancel₀ Real.two_pi_pos.ne', one_mul,
-    intervalIntegral.integral_of_le (by linarith [Real.pi_pos] : -Real.pi ≤ Real.pi),
+      smul_eq_mul, circleMap, Á, one_mul]
+  rw [hchange, havg, ← mul_assoc, mul_inv_cancel₀ Ó.ne', one_mul,
+    intervalIntegral.integral_of_le (by linarith [Î] : -Real.pi ≤ Real.pi),
     ← integral_Icc_eq_integral_Ioc]
   exact (ofReal_integral_eq_lintegral_ofReal
-    (hc.norm.integrableOn_Icc) (Filter.Eventually.of_forall fun θ => norm_nonneg _)).symm
+    (hc.norm.integrableOn_Icc) (Í fun θ => norm_nonneg _)).symm
 end EHP
 end
 section
@@ -5636,12 +5614,12 @@ open Complex Metric Set MeasureTheory Filter
 open scoped Real Topology BigOperators
 namespace EHP
 def circleFourierCoeff (f : ℂ → ℂ) (r : ℝ) (k : ℤ) : ℂ :=
-  fourierCoeffOn (mul_pos (by norm_num : (0 : ℝ) < 2) Real.pi_pos)
+  fourierCoeffOn (mul_pos (by norm_num : (0 : ℝ) < 2) Î)
     (fun θ => f (circleMap 0 r θ)) k
 theorem circle_parseval (f : ℂ → ℂ) (r : ℝ)
     (hf : ContinuousOn f (sphere (0 : ℂ) |r|)) :
     HasSum (fun k : ℤ => ‖circleFourierCoeff f r k‖ ^ 2)
-      (Real.circleAverage (fun z => ‖f z‖ ^ 2) 0 r) := by
+      (Ξ (fun z => ‖f z‖ ^ 2) 0 r) := by
   have hc : Continuous (fun θ => f (circleMap 0 r θ)) :=
     hf.comp_continuous (continuous_circleMap 0 r) (circleMap_mem_sphere' 0 r)
   obtain ⟨B, hB⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 2 * Real.pi)).exists_bound_of_continuousOn
@@ -5651,50 +5629,48 @@ theorem circle_parseval (f : ℂ → ℂ) (r : ℝ)
     apply MemLp.of_bound hc.aestronglyMeasurable B
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with θ hθ
     exact hB θ ⟨hθ.1.le, hθ.2⟩
-  simpa only [circleFourierCoeff, Real.circleAverage, sub_zero]
-    using hasSum_sq_fourierCoeffOn (mul_pos (by norm_num : (0 : ℝ) < 2) Real.pi_pos) hlp
+  simpa only [circleFourierCoeff, Ξ, sub_zero]
+    using hasSum_sq_fourierCoeffOn (mul_pos (by norm_num : (0 : ℝ) < 2) Î) hlp
 theorem fourier_two_pi_one (θ : ℝ) :
-    fourier 1 (θ : AddCircle (2 * Real.pi)) = Complex.exp (θ * I) := by
+    fourier 1 (θ : AddCircle (2 * Real.pi)) = Ο (θ * I) := by
   rw [fourier_coe_apply]
   congr 1
   push_cast
   field_simp
   <;> ring
 theorem fourier_two_pi_nat (k : ℕ) (θ : ℝ) :
-    fourier (k : ℤ) (θ : AddCircle (2 * Real.pi)) = Complex.exp (θ * I) ^ k := by
+    fourier (k : ℤ) (θ : AddCircle (2 * Real.pi)) = Ο (θ * I) ^ k := by
   induction k with
   | zero => simp [fourier_zero]
   | succ k hk =>
-      rw [Nat.cast_add, Nat.cast_one, fourier_add, hk, fourier_two_pi_one, pow_succ]
+      rw [Nat.cast_add, x8, fourier_add, hk, fourier_two_pi_one, pow_succ]
 theorem circleFourierCoeff_nonneg_formula (f : ℂ → ℂ) (r : ℝ) (hr : r ≠ 0) (k : ℕ) :
-    circleFourierCoeff f r k = (r : ℂ) ^ k *
-      Real.circleAverage (fun z => f z / z ^ k) 0 r := by
+    circleFourierCoeff f r k = (r : ℂ) ^ k * Ξ (fun z => f z / z ^ k) 0 r := by
   have hphase (θ : ℝ) :
       fourier (-(k : ℤ)) (θ : AddCircle (2 * Real.pi)) =
         (r : ℂ) ^ k / (circleMap 0 r θ) ^ k := by
     rw [fourier_neg, fourier_two_pi_nat, map_pow, ← Complex.exp_conj]
     simp only [map_mul, conj_ofReal, conj_I, circleMap, zero_add, smul_eq_mul]
-    rw [mul_pow, mul_neg, Complex.exp_neg, inv_pow]
+    rw [mul_pow, mul_neg, ja, inv_pow]
     field_simp [hr]
   calc
-    circleFourierCoeff f r k =
-        Real.circleAverage (fun z => ((r : ℂ) ^ k / z ^ k) * f z) 0 r := by
-      rw [circleFourierCoeff, fourierCoeffOn_eq_integral, Real.circleAverage]
+    circleFourierCoeff f r k = Ξ (fun z => ((r : ℂ) ^ k / z ^ k) * f z) 0 r := by
+      rw [circleFourierCoeff, fourierCoeffOn_eq_integral, Ξ]
       simp only [sub_zero, one_div, smul_eq_mul]
       congr 1
       apply intervalIntegral.integral_congr
       intro θ _
       simpa only [fourier_coe_apply, sub_zero] using!
         congrArg (fun u : ℂ => u * f (circleMap 0 r θ)) (hphase θ)
-    _ = (r : ℂ) ^ k * Real.circleAverage (fun z => f z / z ^ k) 0 r := by
-      rw [← smul_eq_mul, ← Real.circleAverage_fun_smul]
-      apply Real.circleAverage_congr_sphere
+    _ = (r : ℂ) ^ k * Ξ (fun z => f z / z ^ k) 0 r := by
+      rw [← smul_eq_mul, ← xs]
+      apply Ç
       intro z _
       simp only [smul_eq_mul]
       ring
 theorem circle_cauchy_coefficient (f : ℂ → ℂ) (r : ℝ) (hr : 0 < r)
     (hf : AnalyticOnNhd ℂ f (closedBall (0 : ℂ) r)) (k : ℕ) :
-    Real.circleAverage (fun z => f z / z ^ k) 0 r =
+    Ξ (fun z => f z / z ^ k) 0 r =
       iteratedDeriv k f 0 / (k.factorial : ℂ) := by
   rw [Real.circleAverage_eq_circleIntegral hr.ne']
   have he : (∮ z in C(0, r), (z - 0)⁻¹ • (f z / z ^ k)) =
@@ -5712,8 +5688,7 @@ theorem circleFourierCoeff_eq_taylor (f : ℂ → ℂ) (r : ℝ) (hr : 0 < r)
     circleFourierCoeff f r k = (r : ℂ) ^ k * (iteratedDeriv k f 0 / (k.factorial : ℂ)) := by
   rw [circleFourierCoeff_nonneg_formula f r hr.ne', circle_cauchy_coefficient f r hr hf]
 theorem circleFourierCoeff_negative_formula (f : ℂ → ℂ) (r : ℝ) (hr : r ≠ 0) (k : ℕ) :
-    circleFourierCoeff f r (-(k : ℤ)) = ((r : ℂ) ^ k)⁻¹ *
-      Real.circleAverage (fun z => z ^ k * f z) 0 r := by
+    circleFourierCoeff f r (-(k : ℤ)) = ((r : ℂ) ^ k)⁻¹ * Ξ (fun z => z ^ k * f z) 0 r := by
   have hphase (θ : ℝ) :
       fourier (k : ℤ) (θ : AddCircle (2 * Real.pi)) =
         ((r : ℂ) ^ k)⁻¹ * (circleMap 0 r θ) ^ k := by
@@ -5721,18 +5696,17 @@ theorem circleFourierCoeff_negative_formula (f : ℂ → ℂ) (r : ℝ) (hr : r 
     simp only [circleMap, zero_add, mul_pow]
     field_simp [hr]
   calc
-    circleFourierCoeff f r (-(k : ℤ)) =
-        Real.circleAverage (fun z => (((r : ℂ) ^ k)⁻¹ * z ^ k) * f z) 0 r := by
-      rw [circleFourierCoeff, fourierCoeffOn_eq_integral, Real.circleAverage]
+    circleFourierCoeff f r (-(k : ℤ)) = Ξ (fun z => (((r : ℂ) ^ k)⁻¹ * z ^ k) * f z) 0 r := by
+      rw [circleFourierCoeff, fourierCoeffOn_eq_integral, Ξ]
       simp only [sub_zero, one_div, smul_eq_mul, neg_neg]
       congr 1
       apply intervalIntegral.integral_congr
       intro θ _
       simpa only [fourier_coe_apply, sub_zero] using!
         congrArg (fun u : ℂ => u * f (circleMap 0 r θ)) (hphase θ)
-    _ = ((r : ℂ) ^ k)⁻¹ * Real.circleAverage (fun z => z ^ k * f z) 0 r := by
-      rw [← smul_eq_mul, ← Real.circleAverage_fun_smul]
-      apply Real.circleAverage_congr_sphere
+    _ = ((r : ℂ) ^ k)⁻¹ * Ξ (fun z => z ^ k * f z) 0 r := by
+      rw [← smul_eq_mul, ← xs]
+      apply Ç
       intro z _
       simp only [smul_eq_mul]
       ring
@@ -5742,7 +5716,7 @@ theorem circleFourierCoeff_negative_eq_zero (f : ℂ → ℂ) (r : ℝ) (hr : 0 
   rw [circleFourierCoeff_negative_formula f r hr.ne']
   have hpoly : AnalyticOnNhd ℂ (fun z => z ^ k * f z) (closedBall (0 : ℂ) r) :=
     (analyticOnNhd_id.pow k).mul hf
-  have H : Real.circleAverage (fun z => z ^ k * f z) 0 r = 0 := by
+  have H : Ξ (fun z => z ^ k * f z) 0 r = 0 := by
     have H := circleAverage_of_differentiable_on_off_countable
       (f := fun z => z ^ k * f z) (c := (0 : ℂ)) (R := r)
       (s := (∅ : Set ℂ)) countable_empty
@@ -5753,20 +5727,19 @@ theorem circleFourierCoeff_negative_eq_zero (f : ℂ → ℂ) (r : ℝ) (hr : 0 
 theorem analytic_circle_parseval (f : ℂ → ℂ) (r : ℝ) (hr : 0 < r)
     (hf : AnalyticOnNhd ℂ f (closedBall (0 : ℂ) r)) :
     HasSum (fun k : ℕ => ‖iteratedDeriv k f 0 / (k.factorial : ℂ)‖ ^ 2 * r ^ (2 * k))
-      (Real.circleAverage (fun z => ‖f z‖ ^ 2) 0 r) := by
+      (Ξ (fun z => ‖f z‖ ^ 2) 0 r) := by
   have H := (circle_parseval f r (by
     rw [abs_of_pos hr]
     exact hf.continuousOn.mono sphere_subset_closedBall)).nat_add_neg_add_one
   apply H.congr
   intro S
-  apply Finset.sum_congr rfl
+  apply xk rfl
   intro k _
   dsimp only
   rw [show -((k : ℤ) + 1) = -((k + 1 : ℕ) : ℤ) by norm_cast,
     circleFourierCoeff_negative_eq_zero f r hr hf (k + 1) (by omega),
     norm_zero, zero_pow (by norm_num : (2 : ℕ) ≠ 0), add_zero,
-    circleFourierCoeff_eq_taylor f r hr hf, norm_mul, norm_pow,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr, mul_pow]
+    circleFourierCoeff_eq_taylor f r hr hf, norm_mul, norm_pow, Ε, Η, abs_of_pos hr, mul_pow]
   rw [← pow_mul]
   ring
 end EHP
@@ -5779,11 +5752,10 @@ theorem square_root_circle_parseval (J H : ℂ → ℂ) (R r : ℝ) (hr : 0 < r)
     (hrR : r < R) (hH : AnalyticOnNhd ℂ H (ball (0 : ℂ) R))
     (hpow : ∀ β ∈ ball (0 : ℂ) R, H β ^ 2 = J β) :
     HasSum (fun k : ℕ => ‖iteratedDeriv k H 0 / (k.factorial : ℂ)‖ ^ 2 * r ^ (2 * k))
-      (Real.circleAverage (fun β => ‖J β‖) 0 r) := by
+      (Ξ (fun β => ‖J β‖) 0 r) := by
   have hsub : closedBall (0 : ℂ) r ⊆ ball 0 R := closedBall_subset_ball hrR
-  have he : Real.circleAverage (fun β => ‖H β‖ ^ 2) 0 r =
-      Real.circleAverage (fun β => ‖J β‖) 0 r := by
-    apply Real.circleAverage_congr_sphere
+  have he : Ξ (fun β => ‖H β‖ ^ 2) 0 r = Ξ (fun β => ‖J β‖) 0 r := by
+    apply Ç
     intro β hβ
     have hb : β ∈ ball (0 : ℂ) R :=
       hsub (sphere_subset_closedBall (by simpa only [abs_of_pos hr] using hβ))
@@ -5808,7 +5780,7 @@ theorem source_parameter_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
       (∀ β ∈ ball (0 : ℂ) R, H β ^ 2 = deriv (Φ β) z) ∧
       (∀ r : ℝ, 0 < r → r < R →
         HasSum (fun k : ℕ => ‖iteratedDeriv k H 0 / (k.factorial : ℂ)‖ ^ 2 * r ^ (2 * k))
-          (Real.circleAverage (fun β => ‖deriv (Φ β) z‖) 0 r)) ∧
+          (Ξ (fun β => ‖deriv (Φ β) z‖) 0 r)) ∧
       deriv H 0 = (deformationQuotient (F 0)).derivative.eval z / 2 := by
   obtain ⟨H, hH0, hHa, hH⟩ := exists_source_jacobian_square_root n hn F R hR Φ
     hF hder hΦ0 hΦ hcomp han z hz
@@ -5826,7 +5798,7 @@ theorem source_parameter_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     exact (hH β hβ).1
   have hsqJ := hsq.congr_of_eventuallyEq he.symm
   have hEq := hsqJ.unique hJ
-  simp only [hH0, Nat.cast_ofNat, one_pow, mul_one] at hEq
+  simp only [hH0, xx, one_pow, mul_one] at hEq
   exact (eq_div_iff (by norm_num : (2 : ℂ) ≠ 0)).mpr (by simpa only [mul_comm] using hEq)
 end EHP
 end
@@ -5840,14 +5812,12 @@ theorem mul_unitCircle_image (r : ℝ) (hr : 0 < r) :
   constructor
   · rintro ⟨z, hz, rfl⟩
     have hz1 : ‖z‖ = 1 := by simpa only [mem_sphere, dist_zero_right] using hz
-    simp only [mem_sphere, dist_zero_right, norm_mul, Complex.norm_real,
-      Real.norm_eq_abs, abs_of_pos hr, hz1, mul_one]
+    simp only [mem_sphere, dist_zero_right, norm_mul, Ε, Η, abs_of_pos hr, hz1, mul_one]
   · intro hw
     have hw1 : ‖w‖ = r := by simpa only [mem_sphere, dist_zero_right] using hw
     refine ⟨w / (r : ℂ), ?_, ?_⟩
-    · simp only [mem_sphere, dist_zero_right, norm_div, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_pos hr, hw1, div_self hr.ne']
-    · have hrc : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+    · simp only [mem_sphere, dist_zero_right, norm_div, Ε, Η, abs_of_pos hr, hw1, div_self hr.ne']
+    · have hrc : (r : ℂ) ≠ 0 := Κ.mpr hr.ne'
       field_simp
 end EHP
 end
@@ -5861,9 +5831,9 @@ theorem tendsto_real_eval_of_coeff_tendsto (P : ℕ → ℝ[X]) (p : ℝ[X]) (d 
     (x : ℕ → ℝ) (a : ℝ) (hx : Tendsto x atTop (𝓝 a)) :
     Tendsto (fun k => (P k).eval (x k)) atTop (𝓝 (p.eval a)) := by
   have he : ∀ k, (P k).eval (x k) =
-      ∑ j ∈ Finset.range (d + 1), (P k).coeff j * x k ^ j :=
-    fun k => eval_eq_sum_range' ((hP k).trans_lt (Nat.lt_succ_self d)) _
-  simp_rw [he, eval_eq_sum_range' (hp.trans_lt (Nat.lt_succ_self d))]
+      ∑ j ∈ Ë (d + 1), (P k).coeff j * x k ^ j :=
+    fun k => eval_eq_sum_range' ((hP k).trans_lt (Ù d)) _
+  simp_rw [he, eval_eq_sum_range' (hp.trans_lt (Ù d))]
   exact tendsto_finsetSum _ fun j _ => (hc j).mul (hx.pow j)
 theorem derivative_zero_of_colliding_real_roots (P : ℕ → ℝ[X]) (p : ℝ[X]) (d : ℕ)
     (hP : ∀ k, (P k).natDegree ≤ d) (hp : p.natDegree ≤ d)
@@ -5887,9 +5857,9 @@ theorem derivative_zero_of_colliding_real_roots (P : ℕ → ℝ[X]) (p : ℝ[X]
       (by simpa using hx.min hy) (by simpa using hx.max hy)
       (fun k => (hcint k).1.le) (fun k => (hcint k).2.le)
   have hdP (k : ℕ) : (P k).derivative.natDegree ≤ d :=
-    (natDegree_derivative_le _).trans ((Nat.sub_le _ _).trans (hP k))
+    (natDegree_derivative_le _).trans ((x3 _ _).trans (hP k))
   have hdp : p.derivative.natDegree ≤ d :=
-    (natDegree_derivative_le _).trans ((Nat.sub_le _ _).trans hp)
+    (natDegree_derivative_le _).trans ((x3 _ _).trans hp)
   have hcoeff (j : ℕ) : Tendsto (fun k => (P k).derivative.coeff j) atTop
       (𝓝 (p.derivative.coeff j)) := by
     simp only [coeff_derivative]
@@ -5924,11 +5894,11 @@ theorem real_simple_root_sign_change (p : ℝ[X]) (r : ℝ)
   have hηδ : η < δ := by have := min_le_left δ ε; dsimp [η]; linarith
   have hηε : η < ε := by have := min_le_right δ ε; dsimp [η]; linarith
   have ha : 0 < q.eval (r - η) * q.eval r := hball (by
-    rw [mem_ball, Real.dist_eq]
+    rw [mem_ball, qa]
     have he : r - η - r = -η := by ring
     simpa only [he, abs_neg, abs_of_pos hη] using hηδ)
   have hb : 0 < q.eval (r + η) * q.eval r := hball (by
-    simpa only [mem_ball, Real.dist_eq, add_sub_cancel_left, abs_of_pos hη] using hηδ)
+    simpa only [mem_ball, qa, add_sub_cancel_left, abs_of_pos hη] using hηδ)
   have hab : 0 < q.eval (r - η) * q.eval (r + η) := by
     rcases lt_or_gt_of_ne hqr with hs | hs
     · have ha' : q.eval (r - η) < 0 := by nlinarith
@@ -5967,7 +5937,7 @@ theorem eventually_exists_real_root_near
     · exact intermediate_value_Icc hab (P k).continuous.continuousOn ⟨hleft.le, hright.le⟩
   obtain ⟨x, hx, hz⟩ := hx
   refine ⟨hpk, x, hb ?_, hz⟩
-  rw [mem_ball, Real.dist_eq, abs_lt]
+  rw [mem_ball, qa, abs_lt]
   constructor <;> linarith [hx.1, hx.2]
 theorem eventually_real_root_count_in_open_le
     (P : ℕ → ℝ[X]) (p : ℝ[X]) (d : ℕ)
@@ -5979,8 +5949,8 @@ theorem eventually_real_root_count_in_open_le
   classical
   rcases S.eq_empty_or_nonempty with he | ⟨r₀, hr₀⟩
   · simp only [he, Finset.card_empty]
-    exact Eventually.of_forall (fun _ => Nat.zero_le _)
-  obtain ⟨V, hV, hdis⟩ := (Finset.finite_toSet S).t2_separation
+    exact Eventually.of_forall (fun _ => qg _)
+  obtain ⟨V, hV, hdis⟩ := (zg S).t2_separation
   have H : ∀ᶠ k in atTop, ∀ r ∈ S, (P k) ≠ 0 ∧
       ∃ x ∈ V r ∩ U, (P k).eval x = 0 := by
     apply (eventually_all_finset S).mpr
@@ -5991,17 +5961,17 @@ theorem eventually_real_root_count_in_open_le
   have hpk := (hk r₀ hr₀).1
   choose f hf hz using (fun r : S => (hk r r.property).2)
   let T := (P k).roots.toFinset.filter (fun x => x ∈ U)
-  let g : S → T := fun r => ⟨f r, Finset.mem_filter.mpr
-    ⟨Multiset.mem_toFinset.mpr ((mem_roots hpk).mpr (hz r)), (hf r).2⟩⟩
-  have hgi : Function.Injective g := by
+  let g : S → T := fun r => ⟨f r, zn.mpr
+    ⟨Γ.mpr ((mem_roots hpk).mpr (hz r)), (hf r).2⟩⟩
+  have hgi : Ð g := by
     intro r s he
     apply Subtype.ext
     by_contra hne
     have hfs : f r = f s := congrArg Subtype.val he
     have hd := hdis r.property s.property hne
-    exact Set.disjoint_left.mp hd (hf r).1 (by rw [hfs]; exact (hf s).1)
-  have Hcard := Fintype.card_le_of_injective g hgi
-  simpa only [Fintype.card_coe] using Hcard
+    exact x9.mp hd (hf r).1 (by rw [hfs]; exact (hf s).1)
+  have Hcard := xr g hgi
+  simpa only [j3] using Hcard
 end EHP
 end
 section
@@ -6033,18 +6003,17 @@ theorem exists_regular_analytic_real_arc_in (f : ℂ → ℂ) (z : ℂ)
     inter_mem (inter_mem (inter_mem (e.open_target.mem_nhds hzt) hga.eventually_analyticAt)
       (hga.deriv.continuousAt.eventually_ne hgd)) hback
   obtain ⟨r, hr, hball⟩ := nhds_basis_closedBall.mem_iff.mp hnhds
-  have hzreal : (((f z).re : ℝ) : ℂ) = f z :=
-    Complex.ext (by simp) (by simpa using hz.symm)
+  have hzreal : (((f z).re : ℝ) : ℂ) = f z := xm (by simp) (by simpa using hz.symm)
   let a := (f z).re - r
   let b := (f z).re + r
-  have hinterval : Complex.ofReal '' Icc a b ⊆
+  have hinterval : Τ '' Icc a b ⊆
       (e.target ∩ {w | AnalyticAt ℂ e.symm w} ∩ {w | deriv e.symm w ≠ 0}) ∩
         e.symm ⁻¹' V := by
     rintro w ⟨t, ht, rfl⟩
     apply hball
     change dist (t : ℂ) (f z) ≤ r
     rw [← hzreal]
-    simp only [dist_eq_norm, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+    simp only [dist_eq_norm, ← x5, Ε, Η]
     apply abs_le.mpr
     constructor <;> linarith [ht.1, ht.2]
   let A : AnalyticArc := {
@@ -6067,14 +6036,13 @@ theorem exists_regular_analytic_real_arc_in (f : ℂ → ℂ) (z : ℂ)
     exact e.right_inv (hinterval ⟨t, ht, rfl⟩).1.1.1
   intro w hw
   have hwN := hUN hw.1
-  have hwreal : (((f w).re : ℝ) : ℂ) = f w :=
-    Complex.ext (by simp) (by simpa using hw.2.symm)
+  have hwreal : (((f w).re : ℝ) : ℂ) = f w := xm (by simp) (by simpa using hw.2.symm)
   have hdist : dist (f w) (f z) = |(f w).re - (f z).re| := by
     calc
       dist (f w) (f z) =
           dist (((f w).re : ℝ) : ℂ) (((f z).re : ℝ) : ℂ) :=
         congrArg₂ dist hwreal.symm hzreal.symm
-      _ = _ := by simp [dist_eq_norm, ← Complex.ofReal_sub]
+      _ = _ := by simp [dist_eq_norm, ← x5]
   have hwr : |(f w).re - (f z).re| < r := by
     simpa only [mem_preimage, mem_ball, hdist] using hwN.2
   refine ⟨(f w).re, ⟨?_, ?_⟩, ?_⟩
@@ -6172,7 +6140,7 @@ theorem exists_regular_circle_tangent_arc (p : ℂ[X]) (z : ℂ)
     filter_upwards [isOpen_Ioo.mem_nhds ht] with s hs
     exact hidentity s ⟨hs.1.le, hs.2.le⟩
   have H' := H.congr_of_eventuallyEq heq.symm
-  exact H'.unique Complex.ofRealCLM.hasDerivAt
+  exact H'.unique Ô.hasDerivAt
 end EHP
 end
 section
@@ -6286,16 +6254,16 @@ theorem eventually_real_root_count_le (P : ℕ → ℝ[X]) (p : ℝ[X]) (d : ℕ
   let m := p.roots.toFinset.card + 1
   have hex (k : ℕ) : ∃ f : Fin m ↪ ℝ, Set.range f ⊆ (P (φ k)).roots.toFinset := by
     apply Function.Embedding.exists_of_card_le_finset
-    simp only [Fintype.card_fin]
+    simp only [j2]
     exact hbad k
   choose f hf using hex
   have hzero (k : ℕ) (i : Fin m) : (P (φ k)).eval (f k i) = 0 :=
-    isRoot_of_mem_roots (Multiset.mem_toFinset.mp (hf k ⟨i, rfl⟩))
+    isRoot_of_mem_roots (Γ.mp (hf k ⟨i, rfl⟩))
   have hmem (k : ℕ) : (fun i : Fin m => f k i) ∈ closedBall 0 B := by
     rw [mem_closedBall, dist_zero_right]
     apply (pi_norm_le_iff_of_nonneg hB).mpr
     intro i
-    simpa only [Real.norm_eq_abs] using hbound (φ k) (f k i) (hzero k i)
+    simpa only [Η] using hbound (φ k) (f k i) (hzero k i)
   obtain ⟨v, hv, ψ, hψ, hlim⟩ :=
     (isCompact_closedBall (0 : Fin m → ℝ) B).tendsto_subseq hmem
   have hlimi (i : Fin m) : Tendsto (fun k => f (ψ k) i) atTop (𝓝 (v i)) :=
@@ -6307,7 +6275,7 @@ theorem eventually_real_root_count_le (P : ℕ → ℝ[X]) (p : ℝ[X]) (d : ℕ
       (fun k => hP _) hp hcoeff (fun k => f (ψ k) i) (v i) (hlimi i)
     exact tendsto_nhds_unique H (by simpa only [hzero] using
       (tendsto_const_nhds (x := (0 : ℝ))))
-  have hinj : Function.Injective v := by
+  have hinj : Ð v := by
     intro i j hij
     by_contra hne
     have hcoll := derivative_zero_of_colliding_real_roots
@@ -6318,12 +6286,12 @@ theorem eventually_real_root_count_le (P : ℕ → ℝ[X]) (p : ℝ[X]) (d : ℕ
       (fun k he => hne ((f (ψ k)).injective he))
     exact hsimple (v i) (hvroot i) hcoll
   let g : Fin m → {x // x ∈ p.roots.toFinset} :=
-    fun i => ⟨v i, Multiset.mem_toFinset.mpr ((mem_roots hp0).mpr (hvroot i))⟩
-  have hgi : Function.Injective g := by
+    fun i => ⟨v i, Γ.mpr ((mem_roots hp0).mpr (hvroot i))⟩
+  have hgi : Ð g := by
     intro i j he
     exact hinj (congrArg Subtype.val he)
-  have hcard := Fintype.card_le_of_injective g hgi
-  simp only [Fintype.card_fin, Fintype.card_coe] at hcard
+  have hcard := xr g hgi
+  simp only [j2, j3] at hcard
   dsimp [m] at hcard
   omega
 end EHP
@@ -6333,8 +6301,8 @@ open Polynomial Filter
 open scoped Topology
 namespace EHP
 theorem coeff_comp_eq_sum_of_degree_le (p q : ℂ[X]) (d j : ℕ) (hp : p.natDegree ≤ d) :
-    (p.comp q).coeff j = ∑ i ∈ Finset.range (d + 1), p.coeff i * (q ^ i).coeff j := by
-  conv_lhs => rw [p.as_sum_range_C_mul_X_pow' (hp.trans_lt (Nat.lt_succ_self d))]
+    (p.comp q).coeff j = ∑ i ∈ Ë (d + 1), p.coeff i * (q ^ i).coeff j := by
+  conv_lhs => rw [p.as_sum_range_C_mul_X_pow' (hp.trans_lt (Ù d))]
   simp only [sum_comp, mul_comp, C_comp, pow_comp, X_comp, finsetSum_coeff, coeff_C_mul]
 theorem tendsto_coeff_comp_fixed (P : ℕ → ℂ[X]) (p q : ℂ[X]) (d : ℕ)
     (hP : ∀ k, (P k).natDegree ≤ d) (hp : p.natDegree ≤ d)
@@ -6349,15 +6317,15 @@ theorem tendsto_circleSlice_coeff (P : ℕ → ℂ[X]) (p : ℂ[X]) (d : ℕ)
     (u : ℂ) (h : ℝ) (j : ℕ) :
     Tendsto (fun k => (circleSlice (P k) u h).coeff j) atTop
       (𝓝 ((circleSlice p u h).coeff j)) := by
-  let q := C u * X + C (u * (h : ℂ) * Complex.I)
+  let q := C u * X + C (u * (h : ℂ) * Θ)
   have hr (i : ℕ) := Complex.continuous_re.tendsto ((p.comp q).coeff i) |>.comp
     (tendsto_coeff_comp_fixed P p q d hP hp hc i)
-  have hi (i : ℕ) := Complex.continuous_im.tendsto ((p.comp q).coeff i) |>.comp
+  have hi (i : ℕ) := zx.tendsto ((p.comp q).coeff i) |>.comp
     (tendsto_coeff_comp_fixed P p q d hP hp hc i)
   simp only [circleSlice, pow_two, coeff_sub, coeff_add, coeff_mul,
     realPart_coeff, imaginaryPart_coeff]
-  apply Filter.Tendsto.sub _ tendsto_const_nhds
-  apply Filter.Tendsto.add
+  apply jd.sub _ tendsto_const_nhds
+  apply jd.add
   · exact tendsto_finsetSum _ (fun k _ => (hr k.1).mul (hr k.2))
   · exact tendsto_finsetSum _ (fun k _ => (hi k.1).mul (hi k.2))
 end EHP
@@ -6381,11 +6349,11 @@ theorem circle_intersection_count_eq_card (p : ℂ[X]) (hp : p.Monic)
   let T := ((circleSlice p u h).roots.toFinset : Set ℝ)
   have hq0 := circleSlice_ne_zero p hp hn u (norm_exp_ofReal_mul_I θ) h
   have hmem (x : ℝ) : x ∈ T ↔ ‖p.eval (g x)‖ = 1 := by
-    simp only [T, Finset.mem_coe, Multiset.mem_toFinset, mem_roots hq0, IsRoot, circleSlice_eval]
+    simp only [T, jc, Γ, mem_roots hq0, IsRoot, circleSlice_eval]
     have H := norm_nonneg (p.eval (g x))
     change ‖p.eval (g x)‖ ^ 2 - 1 = 0 ↔ ‖p.eval (g x)‖ = 1
     constructor <;> intro he <;> nlinarith
-  have hgi : Function.Injective g := by
+  have hgi : Ð g := by
     intro x y hxy
     exact ofReal_injective (add_right_cancel (mul_left_cancel₀ (exp_ne_zero _) hxy))
   have heq : {z | z ∈ lemniscate p ∧ normalProjection θ z = h} = g '' T := by
@@ -6395,13 +6363,13 @@ theorem circle_intersection_count_eq_card (p : ℂ[X]) (hp : p.Monic)
       obtain ⟨x, hx⟩ := exists_rotated_line_parameter θ h z hproj
       refine ⟨x, (hmem x).mpr ?_, hx⟩
       change ‖p.eval (u * ((x : ℂ) + (h : ℂ) * I))‖ = 1
-      simpa only [u, hx, lemniscate, Set.mem_ofPred_eq] using hz
+      simpa only [u, hx, lemniscate, z0] using hz
     · rintro ⟨x, hx, rfl⟩
       exact ⟨(hmem x).mp hx, normalProjection_rotated_line θ h x⟩
   unfold curveIntersectionCount
   rw [heq, hgi.encard_image]
-  rw [← (Finset.finite_toSet _).cast_ncard_eq]
-  simp [Set.ncard_coe_finset, u]
+  rw [← (zg _).cast_ncard_eq]
+  simp [qh, u]
 theorem ae_eventually_circle_intersection_count_le
     (P : ℕ → ℂ[X]) (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (hP : ∀ k, (P k).Monic) (hd : ∀ k, (P k).natDegree = p.natDegree)
@@ -6511,11 +6479,11 @@ theorem projection_count_measurable_of_analytic_cover
     hS.inter (MeasurableSet.disjointed (fun j => (A j).isCompact_trace.measurableSet) i)
   have hdis : Pairwise (fun i j => Disjoint (T i) (T j)) :=
     pairwise_disjoint_mono (disjoint_disjointed (fun j => (A j).trace))
-      (fun _ => Set.inter_subset_right)
+      (fun _ => Μ)
   have heq : (⋃ i, T i) = S := by
-    rw [← Set.inter_iUnion, iUnion_disjointed, Set.inter_eq_self_of_subset_left hcover]
+    rw [← zr, iUnion_disjointed, Å hcover]
   have hsub (i : ℕ) : T i ⊆ (A i).trace :=
-    Set.inter_subset_right.trans (disjointed_subset _ i)
+    Μ.trans (disjointed_subset _ i)
   have heqf : curveIntersectionCount S θ =
       (fun h => ∑' i, curveIntersectionCount (T i) θ h) := by
     funext h
@@ -6591,7 +6559,7 @@ theorem curveIntersectionCount_eq_zero_of_projection (S : Set ℂ) (θ h : ℝ)
   simp only [curveIntersectionCount, he, Set.encard_empty, ENat.toENNReal_zero]
 theorem projection_count_support_closedBall (S : Set ℂ) (a : ℂ) (r θ : ℝ)
     (hS : S ⊆ closedBall a r) :
-    Function.support (curveIntersectionCount S θ) ⊆
+    xj (curveIntersectionCount S θ) ⊆
       Icc (normalProjection θ a - r) (normalProjection θ a + r) := by
   intro h hh
   by_contra hnot
@@ -6604,13 +6572,12 @@ theorem projection_count_support_closedBall (S : Set ℂ) (a : ℂ) (r θ : ℝ)
   exact hnot (by have := abs_le.mp hp; constructor <;> linarith)
 theorem lemniscate_length_in_closedBall (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (a : ℂ) (r : ℝ) (hr : 0 ≤ r) :
-    μH[1] (lemniscate p ∩ closedBall a r) ≤
-      ENNReal.ofReal (2 * Real.pi * p.natDegree * r) := by
+    μH[1] (lemniscate p ∩ closedBall a r) ≤ Ψ (2 * Real.pi * p.natDegree * r) := by
   let S := lemniscate p ∩ closedBall a r
   have hS : MeasurableSet S := (isClosed_lemniscate p).measurableSet.inter
     isClosed_closedBall.measurableSet
   have hinner (θ : ℝ) : (∫⁻ h : ℝ, curveIntersectionCount S θ h) ≤
-      (2 * p.natDegree : ℝ≥0∞) * ENNReal.ofReal (2 * r) := by
+      (2 * p.natDegree : ℝ≥0∞) * Ψ (2 * r) := by
     have hsupport := projection_count_support_closedBall S a r θ inter_subset_right
     rw [← setLIntegral_eq_of_support_subset hsupport]
     calc
@@ -6623,26 +6590,25 @@ theorem lemniscate_length_in_closedBall (p : ℂ[X]) (hp : p.Monic)
         exact (curveIntersectionCount_mono inter_subset_left θ h).trans
           (lemniscate_intersection_count_le p hp hn θ h)
       _ = _ := by
-        rw [setLIntegral_const, Real.volume_Icc]
+        rw [setLIntegral_const, Ê]
         congr 2
         ring
   have houter := setLIntegral_mono' (μ := volume) (s := Icc (0 : ℝ) Real.pi)
     measurableSet_Icc (fun θ _ => hinner θ)
   rw [crofton_polynomial_circle_subset p hn S hS inter_subset_left,
-    setLIntegral_const, Real.volume_Icc, sub_zero] at houter
-  have he : (2 * p.natDegree : ℝ≥0∞) * ENNReal.ofReal (2 * r) *
-      ENNReal.ofReal Real.pi =
-      2 * ENNReal.ofReal (2 * Real.pi * p.natDegree * r) := by
-    rw [show (2 * p.natDegree : ℝ≥0∞) = ENNReal.ofReal (2 * (p.natDegree : ℝ)) by simp]
-    rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
-      show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by norm_num,
-      ← ENNReal.ofReal_mul (by positivity)]
+    setLIntegral_const, Ê, sub_zero] at houter
+  have he : (2 * p.natDegree : ℝ≥0∞) * Ψ (2 * r) * Ψ Real.pi =
+      2 * Ψ (2 * Real.pi * p.natDegree * r) := by
+    rw [show (2 * p.natDegree : ℝ≥0∞) = Ψ (2 * (p.natDegree : ℝ)) by simp]
+    rw [← À (by positivity), ← À (by positivity),
+      show (2 : ℝ≥0∞) = Ψ 2 by norm_num,
+      ← À (by positivity)]
     congr 1
     ring
   rw [he] at houter
   have hcancel := mul_le_mul_of_nonneg_left houter
     (show (0 : ℝ≥0∞) ≤ (2 : ℝ≥0∞)⁻¹ from zero_le)
-  simpa only [← mul_assoc, ENNReal.inv_mul_cancel (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+  simpa only [← mul_assoc, Ì (by norm_num : (2 : ℝ≥0∞) ≠ 0)
     (by norm_num : (2 : ℝ≥0∞) ≠ ⊤), one_mul] using hcancel
 end EHP
 end
@@ -6678,7 +6644,7 @@ theorem circle_projection_integral_le (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (B θ : ℝ)
     (hb : ∀ z ∈ lemniscate p, ‖z‖ ≤ B) :
     (∫⁻ h : ℝ, curveIntersectionCount (lemniscate p) θ h) ≤
-      (2 * p.natDegree : ℝ≥0∞) * ENNReal.ofReal (2 * B) := by
+      (2 * p.natDegree : ℝ≥0∞) * Ψ (2 * B) := by
   have hs : lemniscate p ⊆ closedBall 0 B := by
     intro z hz
     simpa only [mem_closedBall, dist_zero_right] using hb z hz
@@ -6689,7 +6655,7 @@ theorem circle_projection_integral_le (p : ℂ[X]) (hp : p.Monic)
         (2 * p.natDegree : ℝ≥0∞) :=
       lintegral_mono (fun h => lemniscate_intersection_count_le p hp hn θ h)
     _ = _ := by
-      rw [setLIntegral_const, Real.volume_Icc]
+      rw [setLIntegral_const, Ê]
       congr 2
       ring
 theorem limsup_length_le_of_coeff_tendsto
@@ -6700,11 +6666,11 @@ theorem limsup_length_le_of_coeff_tendsto
   obtain ⟨B, hB, hb⟩ := exists_uniform_lemniscate_bound P p p.natDegree hn hP hd hc
   have hnP (k : ℕ) : 0 < (P k).natDegree := by rw [hd k]; exact hn
   let C₀ : ℝ≥0∞ := 2 * p.natDegree
-  have hC₀ : C₀ ≠ ⊤ := ENNReal.mul_ne_top (by norm_num) (by simp)
+  have hC₀ : C₀ ≠ ⊤ := zl (by norm_num) (by simp)
   let T := Icc (-B) B
   let J (q : ℂ[X]) (θ : ℝ) := ∫⁻ h : ℝ, curveIntersectionCount (lemniscate q) θ h
   have hsupport (k : ℕ) (θ : ℝ) :
-      Function.support (curveIntersectionCount (lemniscate (P k)) θ) ⊆ T := by
+      xj (curveIntersectionCount (lemniscate (P k)) θ) ⊆ T := by
     have hs : lemniscate (P k) ⊆ closedBall 0 B := by
       intro z hz
       simpa only [mem_closedBall, dist_zero_right] using hb k z hz
@@ -6728,23 +6694,23 @@ theorem limsup_length_le_of_coeff_tendsto
     · intro k
       exact Eventually.of_forall (fun h => by
         simpa only [hd k] using lemniscate_intersection_count_le (P k) (hP k) (hnP k) θ h)
-    · simp only [lintegral_const, Measure.restrict_apply_univ, T, Real.volume_Icc]
-      exact ENNReal.mul_ne_top hC₀ ENNReal.ofReal_ne_top
+    · simp only [lintegral_const, Measure.restrict_apply_univ, T, Ê]
+      exact zl hC₀ Α
     · have H := ae_mono (Measure.restrict_le_self (μ := volume) (s := T))
         (ae_eventually_circle_intersection_count_le P p hp hn hP hd hc θ)
       filter_upwards [H] with h hh
       exact limsup_le_of_le (by isBoundedDefault) hh
-  have hbound (k : ℕ) (θ : ℝ) : J (P k) θ ≤ C₀ * ENNReal.ofReal (2 * B) := by
+  have hbound (k : ℕ) (θ : ℝ) : J (P k) θ ≤ C₀ * Ψ (2 * B) := by
     simpa only [hd k] using circle_projection_integral_le (P k) (hP k) (hnP k) B θ (hb k)
   have H := limsup_lintegral_le_of_ae_limsup_le
     (volume.restrict (Icc (0 : ℝ) Real.pi)) (fun k θ => J (P k) θ) (J p)
-    (fun _ => C₀ * ENNReal.ofReal (2 * B))
+    (fun _ => C₀ * Ψ (2 * B))
     (fun k => (hJ k).aemeasurable)
     (fun k => Eventually.of_forall (hbound k))
     (by
-      rw [lintegral_const, Measure.restrict_apply_univ, Real.volume_Icc]
-      exact ENNReal.mul_ne_top (ENNReal.mul_ne_top hC₀ ENNReal.ofReal_ne_top)
-        ENNReal.ofReal_ne_top)
+      rw [lintegral_const, Measure.restrict_apply_univ, Ê]
+      exact zl (zl hC₀ Α)
+        Α)
     (Eventually.of_forall hinner)
   have heqP (k : ℕ) : (∫⁻ θ in Icc (0 : ℝ) Real.pi, J (P k) θ) = 2 * length (P k) :=
     crofton_lemniscate (P k) (hnP k)
@@ -6754,7 +6720,7 @@ theorem limsup_length_le_of_coeff_tendsto
   rw [ENNReal.limsup_const_mul_of_ne_top (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)] at H
   have H' := mul_le_mul_of_nonneg_left H
     (show (0 : ℝ≥0∞) ≤ (2 : ℝ≥0∞)⁻¹ from zero_le)
-  simpa only [← mul_assoc, ENNReal.inv_mul_cancel (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+  simpa only [← mul_assoc, Ì (by norm_num : (2 : ℝ≥0∞) ≠ 0)
     (by norm_num : (2 : ℝ≥0∞) ≠ ⊤), one_mul] using H'
 end EHP
 end
@@ -6769,8 +6735,8 @@ theorem ae_eventually_circle_intersection_count_ge
     ∀ᵐ h : ℝ, ∀ᶠ k in atTop,
       curveIntersectionCount (lemniscate p) θ h ≤
         curveIntersectionCount (lemniscate (P k)) θ h := by
-  let u := Complex.exp ((θ : ℂ) * Complex.I)
-  have hu : ‖u‖ = 1 := Complex.norm_exp_ofReal_mul_I θ
+  let u := Ο ((θ : ℂ) * Θ)
+  have hu : ‖u‖ = 1 := Ü θ
   have hnP (k : ℕ) : 0 < (P k).natDegree := by rw [hd k]; exact hn
   filter_upwards [ae_circleSlice_simple_real_roots p hn θ] with h hsimple
   have hdeg (k : ℕ) : (circleSlice (P k) u h).natDegree ≤ 2 * p.natDegree := by
@@ -6780,7 +6746,7 @@ theorem ae_eventually_circle_intersection_count_ge
     (circleSlice_degree_and_top_coeff p hp hn u hu h).1
     (fun j => tendsto_circleSlice_coeff P p p.natDegree (fun k => (hd k).le) le_rfl hc u h j)
     (circleSlice p u h).roots.toFinset (fun x hx => by
-      have he := isRoot_of_mem_roots (Multiset.mem_toFinset.mp hx)
+      have he := isRoot_of_mem_roots (Γ.mp hx)
       exact ⟨he, hsimple x he⟩) univ isOpen_univ (subset_univ _)
   filter_upwards [H] with k hk
   rw [circle_intersection_count_eq_card p hp hn,
@@ -6813,11 +6779,11 @@ theorem length_le_liminf_of_coeff_tendsto
   have heqp : (∫⁻ θ in Icc (0 : ℝ) Real.pi, J p θ) = 2 * length p :=
     crofton_lemniscate p hn
   simp_rw [heqP, heqp] at H
-  rw [ENNReal.liminf_const_mul_of_ne_zero_of_ne_top
+  rw [zp
     (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)] at H
   have H' := mul_le_mul_of_nonneg_left H
     (show (0 : ℝ≥0∞) ≤ (2 : ℝ≥0∞)⁻¹ from zero_le)
-  simpa only [← mul_assoc, ENNReal.inv_mul_cancel (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+  simpa only [← mul_assoc, Ì (by norm_num : (2 : ℝ≥0∞) ≠ 0)
     (by norm_num : (2 : ℝ≥0∞) ≠ ⊤), one_mul] using H'
 theorem tendsto_length_of_coeff_tendsto
     (P : ℕ → ℂ[X]) (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
@@ -6887,8 +6853,7 @@ theorem moving_circle_norm_equation (β u : ℂ) (hβ : ‖β‖ < 1) :
   have he : ‖((1 - ‖β‖ ^ 2 : ℝ) : ℂ) * u - star β‖ ^ 2 - 1 =
       (1 - ‖β‖ ^ 2) * ((1 - ‖β‖ ^ 2) * ‖u‖ ^ 2 - 2 * (β * u).re - 1) := by
     change ‖((1 - ‖β‖ ^ 2 : ℝ) : ℂ) * u - conj β‖ ^ 2 - 1 = _
-    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
-      Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+    simp only [Complex.sq_norm, z3, je, jf, zz, zj, zo, xd,
       Complex.conj_re, Complex.conj_im, zero_mul, sub_zero, zero_add]
     ring
   rw [← sq_eq_sq₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 1), one_pow]
@@ -6910,16 +6875,16 @@ theorem circleNormalizedPolynomial_eval (p : ℂ[X]) (β z : ℂ) (a : ℝ) :
 theorem circleNormalizedPolynomial_natDegree (p : ℂ[X]) (β : ℂ) (a : ℝ) (ha : a ≠ 0) :
     (circleNormalizedPolynomial p β a).natDegree = p.natDegree := by
   rw [circleNormalizedPolynomial, natDegree_sub_C,
-    affineNormalizedPolynomial_natDegree p _ _ (inv_ne_zero (Complex.ofReal_ne_zero.mpr ha))]
+    affineNormalizedPolynomial_natDegree p _ _ (inv_ne_zero (Κ.mpr ha))]
 theorem circleNormalizedPolynomial_monic (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (β : ℂ) (a : ℝ) (ha : a ≠ 0) :
     (circleNormalizedPolynomial p β a).Monic := by
   have hdeg := affineNormalizedPolynomial_natDegree p (a : ℂ)⁻¹ 0
-    (inv_ne_zero (Complex.ofReal_ne_zero.mpr ha))
+    (inv_ne_zero (Κ.mpr ha))
   change (affineNormalizedPolynomial p (a : ℂ)⁻¹ 0 - C (star β)).leadingCoeff = 1
   rw [leadingCoeff_sub_of_degree_lt (degree_C_le.trans_lt
     (natDegree_pos_iff_degree_pos.mp (by simpa only [hdeg] using hn)))]
-  exact affineNormalizedPolynomial_monic p hp _ _ (inv_ne_zero (Complex.ofReal_ne_zero.mpr ha))
+  exact affineNormalizedPolynomial_monic p hp _ _ (inv_ne_zero (Κ.mpr ha))
 theorem circleNormalizedPolynomial_centered (p : ℂ[X]) (hc : IsCentered p)
     (hn : 2 ≤ p.natDegree) (β : ℂ) (a : ℝ) (ha : a ≠ 0) :
     IsCentered (circleNormalizedPolynomial p β a) := by
@@ -6932,7 +6897,7 @@ theorem circleNormalizedPolynomial_lemniscate (p : ℂ[X]) (β : ℂ) (hβ : ‖
     (a : ℝ) (ha : 0 < a) (hpow : a ^ p.natDegree = 1 - ‖β‖ ^ 2) :
     lemniscate (circleNormalizedPolynomial p β a) =
       (fun z : ℂ => (a : ℂ) * z) '' (p.eval ⁻¹' (mobius β '' sphere (0 : ℂ) 1)) := by
-  have hac : (a : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ha.ne'
+  have hac : (a : ℂ) ≠ 0 := Κ.mpr ha.ne'
   have hpowc : (a : ℂ) ^ p.natDegree = ((1 - ‖β‖ ^ 2 : ℝ) : ℂ) := by
     exact_mod_cast hpow
   ext z
@@ -6947,18 +6912,17 @@ theorem circleNormalizedPolynomial_lemniscate (p : ℂ[X]) (β : ℂ) (hβ : ‖
       (moving_circle_norm_equation β (p.eval w) hβ).mp hw
 theorem circleNormalizedPolynomial_length (p : ℂ[X]) (β : ℂ) (hβ : ‖β‖ < 1)
     (a : ℝ) (ha : 0 < a) (hpow : a ^ p.natDegree = 1 - ‖β‖ ^ 2) :
-    length (circleNormalizedPolynomial p β a) =
-      ENNReal.ofReal a * μH[1] (p.eval ⁻¹' (mobius β '' sphere (0 : ℂ) 1)) := by
+    length (circleNormalizedPolynomial p β a) = Ψ a * μH[1] (p.eval ⁻¹' (mobius β '' sphere (0 : ℂ) 1)) := by
   rw [length, circleNormalizedPolynomial_lemniscate p β hβ a ha hpow]
   have he : (fun z : ℂ => (a : ℂ) * z) ''
       (p.eval ⁻¹' (mobius β '' sphere (0 : ℂ) 1)) =
       (a : ℂ) • (p.eval ⁻¹' (mobius β '' sphere (0 : ℂ) 1)) := by
     rfl
-  rw [he, Measure.hausdorffMeasure_smul₀ zero_le_one (Complex.ofReal_ne_zero.mpr ha.ne')]
+  rw [he, Measure.hausdorffMeasure_smul₀ zero_le_one (Κ.mpr ha.ne')]
   simp only [NNReal.rpow_one, NNReal.smul_def, smul_eq_mul]
   congr 1
   apply NNReal.eq
-  simp only [coe_nnnorm, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ha,
+  simp only [coe_nnnorm, Ε, Η, abs_of_pos ha,
     Real.coe_toNNReal a ha.le]
 theorem circleNormalizedPolynomial_critical (p : ℂ[X]) (β ζ : ℂ) (a : ℝ) (ha : a ≠ 0) :
     IsCriticalPoint (circleNormalizedPolynomial p β a) ζ ↔
@@ -6968,14 +6932,14 @@ theorem circleNormalizedPolynomial_critical (p : ℂ[X]) (β ζ : ℂ) (a : ℝ)
     simp only [circleNormalizedPolynomial, IsCriticalPoint, derivative_sub,
       derivative_C, sub_zero]
   rw [he, affineNormalizedPolynomial_critical p _ _ _
-    (inv_ne_zero (Complex.ofReal_ne_zero.mpr ha)), add_zero]
+    (inv_ne_zero (Κ.mpr ha)), add_zero]
 def circleNormalizationScale (n : ℕ) (β : ℂ) : ℝ :=
   (1 - ‖β‖ ^ 2) ^ ((n : ℝ)⁻¹)
 theorem circleNormalizationScale_spec (n : ℕ) (hn : 0 < n) (β : ℂ) (hβ : ‖β‖ < 1) :
     0 < circleNormalizationScale n β ∧
       circleNormalizationScale n β ^ n = 1 - ‖β‖ ^ 2 := by
   have ht : 0 < 1 - ‖β‖ ^ 2 := by nlinarith [norm_nonneg β]
-  exact ⟨Real.rpow_pos_of_pos ht _, Real.rpow_inv_natCast_pow ht.le hn.ne'⟩
+  exact ⟨x0 ht _, Real.rpow_inv_natCast_pow ht.le hn.ne'⟩
 theorem circleNormalizedPolynomial_critical_on_unit_circle
     (p : ℂ[X]) (hn : 0 < p.natDegree) (β : ℂ) (hβ : ‖β‖ < 1)
     (hc : ∀ ζ, IsCriticalPoint p ζ → p.eval ζ ∈ mobius β '' sphere (0 : ℂ) 1) :
@@ -7000,12 +6964,11 @@ namespace EHP
 theorem scaleRoots_lemniscate_level (p : ℂ[X]) (r : ℝ) (hr : 0 < r) :
     lemniscate (p.scaleRoots ((r : ℂ)⁻¹)) =
       (fun z : ℂ => (r : ℂ)⁻¹ * z) '' {z : ℂ | ‖p.eval z‖ = r ^ p.natDegree} := by
-  have hrc : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr.ne'
+  have hrc : (r : ℂ) ≠ 0 := Κ.mpr hr.ne'
   have heval (w : ℂ) :
       ‖(p.scaleRoots ((r : ℂ)⁻¹)).eval ((r : ℂ)⁻¹ * w)‖ =
         (r ^ p.natDegree)⁻¹ * ‖p.eval w‖ := by
-    rw [scaleRoots_eval_mul, norm_mul, norm_pow, norm_inv,
-      Complex.norm_real, Real.norm_eq_abs, abs_of_pos hr, inv_pow]
+    rw [scaleRoots_eval_mul, norm_mul, norm_pow, norm_inv, Ε, Η, abs_of_pos hr, inv_pow]
   ext z
   constructor
   · intro hz
@@ -7027,7 +6990,7 @@ def scaledExteriorInverse (g : ℂ → ℂ) (t : ℝ) (z : ℂ) : ℂ :=
   (t : ℂ) * inverseFromMultiplier g (z / (t : ℂ))
 theorem scaledExteriorInverse_eq (g : ℂ → ℂ) (t : ℝ) (ht : t ≠ 0) (z : ℂ) :
     scaledExteriorInverse g t z = z * g ((t : ℂ) / z) := by
-  have htc : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht
+  have htc : (t : ℂ) ≠ 0 := Κ.mpr ht
   simp only [scaledExteriorInverse, inverseFromMultiplier, div_eq_mul_inv, mul_inv_rev, inv_inv]
   field_simp
 theorem scaledExteriorInverse_geometry (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
@@ -7041,15 +7004,14 @@ theorem scaledExteriorInverse_geometry (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.n
     (∀ z ∈ sphere (0 : ℂ) 1,
       HasStrictDerivAt (scaledExteriorInverse g t) (exteriorJacobian g ((t : ℂ) / z)) z) ∧
     (∀ z ∈ sphere (0 : ℂ) 1, exteriorJacobian g ((t : ℂ) / z) ≠ 0) := by
-  have htc : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht.ne'
+  have htc : (t : ℂ) ≠ 0 := Κ.mpr ht.ne'
   have hnorm (z : ℂ) (hz : z ∈ sphere (0 : ℂ) 1) : ‖z‖ = 1 := by
     simpa only [mem_sphere, dist_zero_right] using hz
   have hout (z : ℂ) (hz : z ∈ sphere (0 : ℂ) 1) : 1 < ‖z / (t : ℂ)‖ := by
-    simp only [norm_div, hnorm z hz, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht, one_div]
+    simp only [norm_div, hnorm z hz, Ε, Η, abs_of_pos ht, one_div]
     exact (one_lt_inv₀ ht).mpr ht1
   have hin (z : ℂ) (hz : z ∈ sphere (0 : ℂ) 1) : (t : ℂ) / z ∈ ball (0 : ℂ) 1 := by
-    simpa only [mem_ball, dist_zero_right, norm_div, hnorm z hz, div_one,
-      Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht] using ht1
+    simpa only [mem_ball, dist_zero_right, norm_div, hnorm z hz, div_one, Ε, Η, abs_of_pos ht] using ht1
   have hi := inverseFromMultiplier_injOn p hp hn hcv g hg0 hga hg
   have hd (z : ℂ) (hz : z ∈ sphere (0 : ℂ) 1) :
       HasDerivAt (scaledExteriorInverse g t) (exteriorJacobian g ((t : ℂ) / z)) z := by
@@ -7063,11 +7025,11 @@ theorem scaledExteriorInverse_geometry (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.n
       (f := fun z : ℂ => z / (t : ℂ)) analyticAt_id.div_const)
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have hscale := scaleRoots_lemniscate_level p t⁻¹ (inv_pos.mpr ht)
-    simp only [Complex.ofReal_inv, inv_inv] at hscale
+    simp only [qw, inv_inv] at hscale
     rw [hscale, exterior_inverse_level_image p hn _ hi (inverseFromMultiplier_power p g hg)
       t⁻¹ ((one_lt_inv₀ ht).mpr ht1)]
     have hs : (fun z : ℂ => z / (t : ℂ)) '' sphere (0 : ℂ) 1 = sphere 0 t⁻¹ := by
-      simpa only [Complex.ofReal_inv, div_eq_mul_inv, mul_comm] using
+      simpa only [qw, div_eq_mul_inv, mul_comm] using
         mul_unitCircle_image t⁻¹ (inv_pos.mpr ht)
     rw [← hs, image_image, image_image]
     rfl
@@ -7110,8 +7072,7 @@ theorem weightedExteriorFunction_circle_norm (B : ℂ[X]) (g H : ℂ → ℂ)
   have hz1 : ‖z‖ = 1 := by simpa only [mem_sphere, dist_zero_right] using hz
   have hz0 : z ≠ 0 := norm_pos_iff.mp (by rw [hz1]; norm_num)
   have hin : (t : ℂ) / z ∈ ball (0 : ℂ) 1 := by
-    simpa only [mem_ball, dist_zero_right, norm_div, hz1, div_one,
-      Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht] using ht1
+    simpa only [mem_ball, dist_zero_right, norm_div, hz1, div_one, Ε, Η, abs_of_pos ht] using ht1
   have he : (B.scaleRoots (t : ℂ)).eval (scaledExteriorInverse g t z) =
       z ^ B.natDegree * bivariateEval (homogenizedPolynomial B) ((t : ℂ) / z) (g ((t : ℂ) / z)) := by
     rw [scaledExteriorInverse_eq g t ht.ne', ← homogenizedPolynomial_eval]
@@ -7158,7 +7119,7 @@ theorem weighted_hausdorff_image_local (f df : ℂ → ℂ) (S : Set ℂ)
   refine (lintegral_withDensity_eq_lintegral_mul₀ hdmeas ((hg.comp hFm).aemeasurable)).trans ?_
   apply setLIntegral_congr_fun hS.measurableSet
   intro z hz
-  dsimp only [Pi.mul_apply, Function.comp_def]
+  dsimp only [Pi.mul_apply, É]
   rw [hF z hz]
 end EHP
 end
@@ -7171,26 +7132,25 @@ theorem weighted_unitCircle_image_eq_average (f df : ℂ → ℂ) (B : ℂ[X])
     (hdfc : ContinuousOn df (sphere (0 : ℂ) 1))
     (hderiv : ∀ z ∈ sphere (0 : ℂ) 1, HasStrictDerivAt f (df z) z)
     (hdf : ∀ z ∈ sphere (0 : ℂ) 1, df z ≠ 0) :
-    (∫⁻ w in f '' sphere (0 : ℂ) 1, ENNReal.ofReal (‖B.eval w‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
-      ENNReal.ofReal (2 * Real.pi * Real.circleAverage (fun z => ‖df z‖ * ‖B.eval (f z)‖ ^ 2) 0 1) := by
+    (∫⁻ w in f '' sphere (0 : ℂ) 1, Ψ (‖B.eval w‖ ^ 2) ∂(μH[1] : Measure ℂ)) = Ψ (2 * Real.pi * Ξ (fun z => ‖df z‖ * ‖B.eval (f z)‖ ^ 2) 0 1) := by
   have hf : ContinuousOn f (sphere (0 : ℂ) 1) := fun z hz =>
     (hderiv z hz).hasDerivAt.continuousAt.continuousWithinAt
   have hw : ContinuousOn (fun z => df z * (B.eval (f z)) ^ 2) (sphere (0 : ℂ) 1) :=
     hdfc.mul ((B.continuous.comp_continuousOn hf).pow 2)
   rw [weighted_hausdorff_image_local f df (sphere (0 : ℂ) 1) (isCompact_sphere 0 1)
-    (by rw [hausdorffMeasure_unitCircle]; exact ENNReal.ofReal_lt_top)
+    (by rw [hausdorffMeasure_unitCircle]; exact È)
     hinj hdfc hderiv hdf _ (by fun_prop)]
   have he : (∫⁻ z in sphere (0 : ℂ) 1,
-      (‖df z‖₊ : ℝ≥0∞) * ENNReal.ofReal (‖B.eval (f z)‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
-      ∫⁻ z in sphere (0 : ℂ) 1, ENNReal.ofReal ‖df z * (B.eval (f z)) ^ 2‖ ∂(μH[1] : Measure ℂ) := by
+      (‖df z‖₊ : ℝ≥0∞) * Ψ (‖B.eval (f z)‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
+      ∫⁻ z in sphere (0 : ℂ) 1, Ψ ‖df z * (B.eval (f z)) ^ 2‖ ∂(μH[1] : Measure ℂ) := by
     apply lintegral_congr
     intro z
-    rw [norm_mul, norm_pow, ENNReal.ofReal_mul (norm_nonneg _)]
+    rw [norm_mul, norm_pow, À (norm_nonneg _)]
     congr 1
-    exact ENNReal.ofReal_coe_nnreal.symm
+    exact q1.symm
   rw [he, lintegral_unitCircle_norm_eq_average _ hw]
   congr 2
-  apply Real.circleAverage_congr_sphere
+  apply Ç
   intro z _
   simp only [norm_mul, norm_pow]
 end EHP
@@ -7209,13 +7169,13 @@ theorem circle_intersection_count_inter_eq_card (p : ℂ[X]) (hp : p.Monic)
   let T := (circleSlice p u h).roots.toFinset.filter (fun x => g x ∈ U)
   have hq0 := circleSlice_ne_zero p hp hn u (norm_exp_ofReal_mul_I θ) h
   have hroot (x : ℝ) : x ∈ (circleSlice p u h).roots.toFinset ↔ ‖p.eval (g x)‖ = 1 := by
-    simp only [Multiset.mem_toFinset, mem_roots hq0, IsRoot, circleSlice_eval]
+    simp only [Γ, mem_roots hq0, IsRoot, circleSlice_eval]
     have H := norm_nonneg (p.eval (g x))
     change ‖p.eval (g x)‖ ^ 2 - 1 = 0 ↔ ‖p.eval (g x)‖ = 1
     constructor <;> intro he <;> nlinarith
   have hmem (x : ℝ) : x ∈ T ↔ g x ∈ U ∩ lemniscate p := by
-    simp only [T, Finset.mem_filter, hroot, mem_inter_iff, mem_lemniscate, and_comm]
-  have hgi : Function.Injective g := by
+    simp only [T, zn, hroot, mem_inter_iff, mem_lemniscate, and_comm]
+  have hgi : Ð g := by
     intro x y hxy
     exact ofReal_injective (add_right_cancel (mul_left_cancel₀ (exp_ne_zero _) hxy))
   have heq : {z | z ∈ U ∩ lemniscate p ∧ normalProjection θ z = h} = g '' (T : Set ℝ) := by
@@ -7228,7 +7188,7 @@ theorem circle_intersection_count_inter_eq_card (p : ℂ[X]) (hp : p.Monic)
     · rintro ⟨x, hx, rfl⟩
       exact ⟨(hmem x).mp hx, normalProjection_rotated_line θ h x⟩
   unfold curveIntersectionCount
-  rw [heq, hgi.encard_image, ← (Finset.finite_toSet T).cast_ncard_eq]
+  rw [heq, hgi.encard_image, ← (zg T).cast_ncard_eq]
   simp only [ncard_coe_finset]
   norm_cast
 theorem ae_eventually_circle_open_intersection_count_ge
@@ -7254,8 +7214,8 @@ theorem ae_eventually_circle_open_intersection_count_ge
     (circleSlice_degree_and_top_coeff p hp hn u hu h).1
     (fun j => tendsto_circleSlice_coeff P p p.natDegree (fun k => (hd k).le) le_rfl hc u h j)
     S (fun x hx => by
-      have he := isRoot_of_mem_roots (Multiset.mem_toFinset.mp (Finset.mem_filter.mp hx).1)
-      exact ⟨he, hsimple x he⟩) V hV (fun x hx => (Finset.mem_filter.mp hx).2)
+      have he := isRoot_of_mem_roots (Γ.mp (zn.mp hx).1)
+      exact ⟨he, hsimple x he⟩) V hV (fun x hx => (zn.mp hx).2)
   filter_upwards [H] with k hk
   rw [circle_intersection_count_inter_eq_card p hp hn U,
     circle_intersection_count_inter_eq_card (P k) (hP k) (hnP k) U]
@@ -7288,11 +7248,11 @@ theorem circle_measure_open_le_liminf
       2 * μH[1] (U ∩ lemniscate p) :=
     crofton_polynomial_circle_subset p hn _ (hS p) inter_subset_right
   simp_rw [heqP, heqp] at H
-  rw [ENNReal.liminf_const_mul_of_ne_zero_of_ne_top
+  rw [zp
     (by norm_num : (2 : ℝ≥0∞) ≠ 0) (by norm_num : (2 : ℝ≥0∞) ≠ ⊤)] at H
   have H' := mul_le_mul_of_nonneg_left H
     (show (0 : ℝ≥0∞) ≤ (2 : ℝ≥0∞)⁻¹ from zero_le)
-  simpa only [← mul_assoc, ENNReal.inv_mul_cancel (by norm_num : (2 : ℝ≥0∞) ≠ 0)
+  simpa only [← mul_assoc, Ì (by norm_num : (2 : ℝ≥0∞) ≠ 0)
     (by norm_num : (2 : ℝ≥0∞) ≠ ⊤), one_mul] using H'
 end EHP
 end
@@ -7307,17 +7267,17 @@ theorem inverseSpeed_pos (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ) :
   have H : 0 < (‖p.derivative.eval z‖₊ : ℝ≥0∞)⁻¹ := by
     exact ENNReal.inv_pos.mpr ENNReal.coe_ne_top
   change 0 < ∑' q : p.eval ⁻¹' {w}, (‖p.derivative.eval q.1‖₊ : ℝ≥0∞)⁻¹
-  exact H.trans_le (ENNReal.le_tsum (f := fun q : p.eval ⁻¹' {w} =>
+  exact H.trans_le (j9 (f := fun q : p.eval ⁻¹' {w} =>
     (‖p.derivative.eval q.1‖₊ : ℝ≥0∞)⁻¹) ζ)
 theorem length_pos (p : ℂ[X]) (hn : 0 < p.natDegree) : 0 < length p := by
   rw [length_eq_inverseSpeed_circle p hn,
     lintegral_pos_iff_support (inverseSpeed_measurable p hn)]
-  have H : Function.support (inverseSpeed p) = univ := by
+  have H : xj (inverseSpeed p) = univ := by
     ext w
     simp only [Function.mem_support, mem_univ, iff_true]
     exact (inverseSpeed_pos p hn w).ne'
   rw [H, Measure.restrict_apply_univ, hausdorffMeasure_unitCircle]
-  exact ENNReal.ofReal_pos.mpr (by positivity)
+  exact zk.mpr (by positivity)
 end EHP
 end
 section
@@ -7341,7 +7301,7 @@ theorem finiteMeasure_normalize_apply (μ : FiniteMeasure ℂ) (hμ : μ ≠ 0) 
     (μ.normalize : Measure ℂ) U = ((μ : Measure ℂ) univ)⁻¹ * (μ : Measure ℂ) U := by
   rw [μ.toMeasure_normalize_eq_of_nonzero hμ]
   change (↑(μ.mass⁻¹) : ℝ≥0∞) * (μ : Measure ℂ) U = _
-  rw [ENNReal.coe_inv (μ.mass_nonzero_iff.mpr hμ), FiniteMeasure.ennreal_mass]
+  rw [xp (μ.mass_nonzero_iff.mpr hμ), FiniteMeasure.ennreal_mass]
 theorem tendsto_circleArclengthMeasure_of_coeff_tendsto
     (P : ℕ → ℂ[X]) (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (hP : ∀ k, (P k).Monic) (hd : ∀ k, (P k).natDegree = p.natDegree)
@@ -7421,8 +7381,8 @@ theorem tendsto_weighted_circle_length
     (hP : ∀ k, (P k).Monic) (hd : ∀ k, (P k).natDegree = p.natDegree)
     (hc : ∀ j, Tendsto (fun k => (P k).coeff j) atTop (𝓝 (p.coeff j)))
     (f : ℂ → ℝ) (hf : Continuous f) :
-    Tendsto (fun k => ∫⁻ z in lemniscate (P k), ENNReal.ofReal (f z) ∂(μH[1] : Measure ℂ)) atTop
-      (𝓝 (∫⁻ z in lemniscate p, ENNReal.ofReal (f z) ∂(μH[1] : Measure ℂ))) := by
+    Tendsto (fun k => ∫⁻ z in lemniscate (P k), Ψ (f z) ∂(μH[1] : Measure ℂ)) atTop
+      (𝓝 (∫⁻ z in lemniscate p, Ψ (f z) ∂(μH[1] : Measure ℂ))) := by
   exact tendsto_weighted_circle_length_nn P p hp hn hP hd hc
     (fun z => (f z).toNNReal) (continuous_real_toNNReal.comp hf)
 end EHP
@@ -7436,32 +7396,32 @@ theorem ennreal_tendsto_of_add_error (a b e : ℕ → ℝ≥0∞) (L : ℝ≥0�
     (hab : ∀ k, a k ≤ b k + e k) (hba : ∀ k, b k ≤ a k + e k) :
     Tendsto a atTop (𝓝 L) := by
   refine tendsto_of_le_liminf_of_limsup_le ?_ ?_
-  · have h := liminf_le_liminf (f := atTop) (Filter.Eventually.of_forall hba)
+  · have h := liminf_le_liminf (f := atTop) (Í hba)
     rw [hb.liminf_eq] at h
     exact h.trans_eq (ENNReal.liminf_add_of_right_tendsto_zero he a)
-  · have h := limsup_le_limsup (f := atTop) (Filter.Eventually.of_forall hab)
+  · have h := limsup_le_limsup (f := atTop) (Í hab)
     exact h.trans_eq ((ENNReal.limsup_add_of_right_tendsto_zero he b).trans hb.limsup_eq)
 theorem tendsto_lintegral_of_uniform_add_error {α : Type*} [MeasurableSpace α]
     (μ : ℕ → Measure α) (f : ℕ → α → ℝ≥0∞) (g : α → ℝ≥0∞)
     (L M : ℝ≥0∞) (e : ℕ → ℝ≥0∞) (hM : M ≠ ⊤)
-    (hmass : Tendsto (fun k => μ k Set.univ) atTop (𝓝 M))
+    (hmass : Tendsto (fun k => μ k Ã) atTop (𝓝 M))
     (hg : Tendsto (fun k => ∫⁻ z, g z ∂μ k) atTop (𝓝 L))
     (he : Tendsto e atTop (𝓝 0))
     (hfg : ∀ k, ∀ᵐ z ∂μ k, f k z ≤ g z + e k)
     (hgf : ∀ k, ∀ᵐ z ∂μ k, g z ≤ f k z + e k) :
     Tendsto (fun k => ∫⁻ z, f k z ∂μ k) atTop (𝓝 L) := by
-  have herr : Tendsto (fun k => e k * μ k Set.univ) atTop (𝓝 0) := by
+  have herr : Tendsto (fun k => e k * μ k Ã) atTop (𝓝 0) := by
     simpa only [zero_mul] using ENNReal.Tendsto.mul he (Or.inr hM) hmass (Or.inr (by simp))
   apply ennreal_tendsto_of_add_error _ _ _ L hg herr
   · intro k
     calc
       _ ≤ ∫⁻ z, g z + e k ∂μ k := lintegral_mono_ae (hfg k)
-      _ = (∫⁻ z, g z ∂μ k) + e k * μ k Set.univ := by
+      _ = (∫⁻ z, g z ∂μ k) + e k * μ k Ã := by
         rw [lintegral_add_right _ measurable_const, lintegral_const]
   · intro k
     calc
       _ ≤ ∫⁻ z, f k z + e k ∂μ k := lintegral_mono_ae (hgf k)
-      _ = (∫⁻ z, f k z ∂μ k) + e k * μ k Set.univ := by
+      _ = (∫⁻ z, f k z ∂μ k) + e k * μ k Ã := by
         rw [lintegral_add_right _ measurable_const, lintegral_const]
 end EHP
 end
@@ -7526,9 +7486,9 @@ theorem tendsto_polynomial_weighted_circle_length
     (B : ℕ → ℂ[X]) (b : ℂ[X]) (d : ℕ)
     (hB : ∀ k, (B k).natDegree ≤ d) (hb : b.natDegree ≤ d)
     (hBc : ∀ j, Tendsto (fun k => (B k).coeff j) atTop (𝓝 (b.coeff j))) :
-    Tendsto (fun k => ∫⁻ z in lemniscate (P k), ENNReal.ofReal (‖(B k).eval z‖ ^ 2)
+    Tendsto (fun k => ∫⁻ z in lemniscate (P k), Ψ (‖(B k).eval z‖ ^ 2)
       ∂(μH[1] : Measure ℂ)) atTop
-      (𝓝 (∫⁻ z in lemniscate p, ENNReal.ofReal (‖b.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ))) := by
+      (𝓝 (∫⁻ z in lemniscate p, Ψ (‖b.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ))) := by
   obtain ⟨R, hR, hbound⟩ := exists_uniform_lemniscate_bound P p p.natDegree hn hP hd hc
   let C := polynomialDiskBound b d R
   let δ : ℕ → ℝ := fun k => polynomialDiskBound (B k - b) d R
@@ -7547,25 +7507,24 @@ theorem tendsto_polynomial_weighted_circle_length
       (norm_eval_sub_le_polynomialDiskBound (B k) b d (hB k) hb R hR.le z (hbound k z hz))
   apply tendsto_lintegral_of_uniform_add_error
     (fun k => (μH[1] : Measure ℂ).restrict (lemniscate (P k)))
-    (fun k z => ENNReal.ofReal (‖(B k).eval z‖ ^ 2))
-    (fun z => ENNReal.ofReal (‖b.eval z‖ ^ 2)) _ (length p)
-    (fun k => ENNReal.ofReal (e k)) (length_lt_top p hn).ne
+    (fun k z => Ψ (‖(B k).eval z‖ ^ 2))
+    (fun z => Ψ (‖b.eval z‖ ^ 2)) _ (length p)
+    (fun k => Ψ (e k)) (length_lt_top p hn).ne
   · simpa only [Measure.restrict_apply_univ, length] using
       tendsto_length_of_coeff_tendsto P p hp hn hP hd hc
   · exact tendsto_weighted_circle_length P p hp hn hP hd hc _ (by fun_prop)
-  · simpa only [ENNReal.ofReal_zero, Function.comp_def] using ENNReal.continuous_ofReal.tendsto 0 |>.comp helim
+  · simpa only [ENNReal.ofReal_zero, É] using zm.tendsto 0 |>.comp helim
   · intro k
     filter_upwards [ae_restrict_mem (isClosed_lemniscate (P k)).measurableSet] with z hz
-    rw [← ENNReal.ofReal_add (sq_nonneg _) (he k)]
-    exact ENNReal.ofReal_le_ofReal (by linarith [(abs_le.mp (herr k z hz)).2])
+    rw [← za (sq_nonneg _) (he k)]
+    exact Õ (by linarith [(abs_le.mp (herr k z hz)).2])
   · intro k
     filter_upwards [ae_restrict_mem (isClosed_lemniscate (P k)).measurableSet] with z hz
-    rw [← ENNReal.ofReal_add (sq_nonneg _) (he k)]
-    exact ENNReal.ofReal_le_ofReal (by linarith [(abs_le.mp (herr k z hz)).1])
+    rw [← za (sq_nonneg _) (he k)]
+    exact Õ (by linarith [(abs_le.mp (herr k z hz)).1])
 theorem continuous_polynomial_weighted_circle_scaleRoots
     (p B : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
-    Continuous (fun t : ℂ => ∫⁻ z in lemniscate (p.scaleRoots t),
-      ENNReal.ofReal (‖(B.scaleRoots t).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) := by
+    Continuous (fun t : ℂ => ∫⁻ z in lemniscate (p.scaleRoots t), Ψ (‖(B.scaleRoots t).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) := by
   apply continuous_iff_seqContinuous.mpr
   intro a t ht
   apply tendsto_polynomial_weighted_circle_length
@@ -7588,31 +7547,31 @@ namespace EHP
 theorem ennreal_nonnegative_series_boundary (a : ℕ → ℝ) (ha : ∀ k, 0 ≤ a k)
     (L : ℝ → ℝ≥0∞) (b : ℝ≥0∞) (hlim : Tendsto L (𝓝[<] (1 : ℝ)) (𝓝 b))
     (heq : ∀ t : ℝ, 0 < t → t < 1 →
-      L t = ∑' k : ℕ, ENNReal.ofReal (a k * t ^ (2 * k))) :
-    b = ∑' k : ℕ, ENNReal.ofReal (a k) := by
+      L t = ∑' k : ℕ, Ψ (a k * t ^ (2 * k))) :
+    b = ∑' k : ℕ, Ψ (a k) := by
   have hpos : ∀ᶠ t : ℝ in 𝓝[<] (1 : ℝ), 0 < t :=
     (eventually_gt_nhds zero_lt_one).filter_mono nhdsWithin_le_nhds
   apply le_antisymm
   · apply le_of_tendsto hlim
     filter_upwards [hpos, self_mem_nhdsWithin] with t ht ht1
     rw [heq t ht ht1]
-    apply ENNReal.tsum_le_tsum
+    apply qk
     intro k
-    apply ENNReal.ofReal_le_ofReal
+    apply Õ
     exact mul_le_of_le_one_right (ha k) (pow_le_one₀ ht.le (show t ≤ 1 from ht1.le))
   · rw [ENNReal.tsum_eq_iSup_sum]
     apply iSup_le
     intro S
-    have hs : Tendsto (fun t : ℝ => ∑ k ∈ S, ENNReal.ofReal (a k * t ^ (2 * k)))
-        (𝓝[<] (1 : ℝ)) (𝓝 (∑ k ∈ S, ENNReal.ofReal (a k))) := by
-      have hc : Continuous (fun t : ℝ => ∑ k ∈ S, ENNReal.ofReal (a k * t ^ (2 * k))) :=
+    have hs : Tendsto (fun t : ℝ => ∑ k ∈ S, Ψ (a k * t ^ (2 * k)))
+        (𝓝[<] (1 : ℝ)) (𝓝 (∑ k ∈ S, Ψ (a k))) := by
+      have hc : Continuous (fun t : ℝ => ∑ k ∈ S, Ψ (a k * t ^ (2 * k))) :=
         continuous_finset_sum S (fun k _ =>
-          ENNReal.continuous_ofReal.comp (continuous_const.mul (continuous_id.pow (2 * k))))
+          zm.comp (continuous_const.mul (continuous_id.pow (2 * k))))
       simpa only [one_pow, mul_one] using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
     apply le_of_tendsto_of_tendsto hs hlim
     filter_upwards [hpos, self_mem_nhdsWithin] with t ht ht1
     rw [heq t ht ht1]
-    exact ENNReal.sum_le_tsum S
+    exact qs S
 end EHP
 end
 section
@@ -7626,21 +7585,18 @@ theorem weighted_scaleRoots_eq_exterior_mean
     (hg : ∀ t ∈ ball (0 : ℂ) 1, bivariateEval (homogenizedPolynomial p) t (g t) = 1)
     (H : ℂ → ℂ) (hH : ∀ t ∈ ball (0 : ℂ) 1, H t ^ 2 = exteriorJacobian g t)
     (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
-    (∫⁻ z in lemniscate (p.scaleRoots (t : ℂ)),
-      ENNReal.ofReal (‖(B.scaleRoots (t : ℂ)).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
-      ENNReal.ofReal (2 * Real.pi *
-        Real.circleAverage (fun z => ‖weightedExteriorFunction B g H z‖ ^ 2) 0 t) := by
+    (∫⁻ z in lemniscate (p.scaleRoots (t : ℂ)), Ψ (‖(B.scaleRoots (t : ℂ)).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) = Ψ (2 * Real.pi * Ξ (fun z => ‖weightedExteriorFunction B g H z‖ ^ 2) 0 t) := by
   obtain ⟨him, hi, hdc, hd, hne⟩ := scaledExteriorInverse_geometry p hp hn hcv g hg0 hga hg t ht ht1
   rw [← him, weighted_unitCircle_image_eq_average _ _ _ hi hdc hd hne]
   congr 1
   congr 1
   calc
-    _ = Real.circleAverage (fun z => ‖weightedExteriorFunction B g H ((t : ℂ) / z)‖ ^ 2) 0 1 := by
-      apply Real.circleAverage_congr_sphere
+    _ = Ξ (fun z => ‖weightedExteriorFunction B g H ((t : ℂ) / z)‖ ^ 2) 0 1 := by
+      apply Ç
       intro z hz
       exact (weightedExteriorFunction_circle_norm B g H hH t ht ht1 z
         (by simpa only [abs_one] using hz)).symm
-    _ = Real.circleAverage (fun z => ‖weightedExteriorFunction B g H ((t : ℂ) * z)‖ ^ 2) 0 1 := by
+    _ = Ξ (fun z => ‖weightedExteriorFunction B g H ((t : ℂ) * z)‖ ^ 2) 0 1 := by
       simp only [div_eq_mul_inv]
       exact Real.circleAverage_zero_one_congr_inv
         (f := fun z => ‖weightedExteriorFunction B g H ((t : ℂ) * z)‖ ^ 2)
@@ -7655,22 +7611,19 @@ theorem weighted_scaleRoots_eq_exterior_series
     (H : ℂ → ℂ) (hHa : AnalyticOnNhd ℂ H (ball (0 : ℂ) 1))
     (hH : ∀ t ∈ ball (0 : ℂ) 1, H t ^ 2 = exteriorJacobian g t)
     (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
-    (∫⁻ z in lemniscate (p.scaleRoots (t : ℂ)),
-      ENNReal.ofReal (‖(B.scaleRoots (t : ℂ)).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
-      ∑' k : ℕ, ENNReal.ofReal
+    (∫⁻ z in lemniscate (p.scaleRoots (t : ℂ)), Ψ (‖(B.scaleRoots (t : ℂ)).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
+      ∑' k : ℕ, Ψ
         ((2 * Real.pi * ‖iteratedDeriv k (weightedExteriorFunction B g H) 0 /
           (k.factorial : ℂ)‖ ^ 2) * t ^ (2 * k)) := by
   rw [weighted_scaleRoots_eq_exterior_mean p B hp hn hcv g hg0 hga hg H hH t ht ht1]
   have hs := (analytic_circle_parseval (weightedExteriorFunction B g H) t ht
     ((weightedExteriorFunction_analytic B g H hga hHa).mono (closedBall_subset_ball ht1))).mul_left
       (2 * Real.pi)
-  have he : (∑' k : ℕ, ENNReal.ofReal
+  have he : (∑' k : ℕ, Ψ
       (2 * Real.pi * (‖iteratedDeriv k (weightedExteriorFunction B g H) 0 /
-        (k.factorial : ℂ)‖ ^ 2 * t ^ (2 * k)))) =
-      ENNReal.ofReal (2 * Real.pi *
-        Real.circleAverage (fun z => ‖weightedExteriorFunction B g H z‖ ^ 2) 0 t) := by
+        (k.factorial : ℂ)‖ ^ 2 * t ^ (2 * k)))) = Ψ (2 * Real.pi * Ξ (fun z => ‖weightedExteriorFunction B g H z‖ ^ 2) 0 t) := by
     rw [← hs.tsum_eq]
-    exact (ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hs.summable).symm
+    exact (xn (fun k => by positivity) hs.summable).symm
   simpa only [mul_assoc] using he.symm
 theorem weighted_exterior_parseval
     (p B : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
@@ -7679,34 +7632,33 @@ theorem weighted_exterior_parseval
     (hg : ∀ t ∈ ball (0 : ℂ) 1, bivariateEval (homogenizedPolynomial p) t (g t) = 1)
     (H : ℂ → ℂ) (hHa : AnalyticOnNhd ℂ H (ball (0 : ℂ) 1))
     (hH : ∀ t ∈ ball (0 : ℂ) 1, H t ^ 2 = exteriorJacobian g t) :
-    (∫⁻ z in lemniscate p, ENNReal.ofReal (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
-      ∑' k : ℕ, ENNReal.ofReal
+    (∫⁻ z in lemniscate p, Ψ (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) =
+      ∑' k : ℕ, Ψ
         (2 * Real.pi * ‖iteratedDeriv k (weightedExteriorFunction B g H) 0 /
           (k.factorial : ℂ)‖ ^ 2) := by
   apply ennreal_nonnegative_series_boundary
     (fun k => 2 * Real.pi * ‖iteratedDeriv k (weightedExteriorFunction B g H) 0 /
       (k.factorial : ℂ)‖ ^ 2) (fun k => by positivity)
-    (fun t : ℝ => ∫⁻ z in lemniscate (p.scaleRoots (t : ℂ)),
-      ENNReal.ofReal (‖(B.scaleRoots (t : ℂ)).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) _
+    (fun t : ℝ => ∫⁻ z in lemniscate (p.scaleRoots (t : ℂ)), Ψ (‖(B.scaleRoots (t : ℂ)).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) _
   · have hc := (continuous_polynomial_weighted_circle_scaleRoots p B hp hn).comp
-      Complex.continuous_ofReal
-    simpa only [Function.comp_def, Complex.ofReal_one, scaleRoots_one] using
+      Ν
+    simpa only [É, Á, scaleRoots_one] using
       (hc.tendsto 1).mono_left nhdsWithin_le_nhds
   · exact weighted_scaleRoots_eq_exterior_series p B hp hn hcv g hg0 hga hg H hHa hH
 theorem weighted_lemniscate_length_ge_leadingCoeff
     (p B : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (hcv : ∀ ζ, IsCriticalPoint p ζ → ‖p.eval ζ‖ ≤ 1) :
-    ENNReal.ofReal (2 * Real.pi * ‖B.leadingCoeff‖ ^ 2) ≤
-      ∫⁻ z in lemniscate p, ENNReal.ofReal (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ) := by
+    Ψ (2 * Real.pi * ‖B.leadingCoeff‖ ^ 2) ≤
+      ∫⁻ z in lemniscate p, Ψ (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ) := by
   obtain ⟨g, hg0, hga, hg⟩ := exists_exterior_multiplier_on_unitDisk p hp hn hcv
   obtain ⟨H, hH0, hH1, hHa, hH⟩ := exists_exterior_jacobian_square_root p hn g hg0 hga
     (fun t ht => (hg t ht).1)
   rw [weighted_exterior_parseval p B hp hn hcv g hg0 hga (fun t ht => (hg t ht).1)
     H hHa (fun t ht => (hH t ht).1)]
-  have h := ENNReal.le_tsum (f := fun k : ℕ => ENNReal.ofReal
+  have h := j9 (f := fun k : ℕ => Ψ
     (2 * Real.pi * ‖iteratedDeriv k (weightedExteriorFunction B g H) 0 /
       (k.factorial : ℂ)‖ ^ 2)) 0
-  simpa only [iteratedDeriv_zero, Nat.factorial_zero, Nat.cast_one, div_one,
+  simpa only [iteratedDeriv_zero, Nat.factorial_zero, x8, div_one,
     weightedExteriorFunction_zero B g H hg0 hH0] using h
 end EHP
 end
@@ -7753,14 +7705,14 @@ theorem deformationQuotient_coeff_analytic (n : ℕ) (hn : 0 < n)
     (hF : ∀ t ∈ U, (F t).Monic ∧ (F t).natDegree = n)
     (hFa : ∀ j, AnalyticOnNhd ℂ (fun t => (F t).coeff j) U) (j : ℕ) :
     AnalyticOnNhd ℂ (fun t => (deformationQuotient (F t)).coeff j) U := by
-  let a : ℂ → Fin n → ℂ := fun t => Polynomial.toFn n (F t)
+  let a : ℂ → Fin n → ℂ := fun t => Υ n (F t)
   have ha : AnalyticOnNhd ℂ a U := AnalyticOnNhd.pi (fun i => hFa i)
   have H := (analytic_targetQuotient_coeff n hn (X ^ 2) j).comp ha (mapsTo_univ _ _)
   apply AnalyticOnNhd.congr hU H
   intro t ht
   have he := monicFromCoefficients_toFn_of_degree (F t) n (hF t ht).1 (hF t ht).2
-  change (((X ^ 2).comp (monicFromCoefficients n (Polynomial.toFn n (F t)))) /
-    (monicFromCoefficients n (Polynomial.toFn n (F t))).derivative).coeff j = _
+  change (((X ^ 2).comp (monicFromCoefficients n (Υ n (F t)))) /
+    (monicFromCoefficients n (Υ n (F t))).derivative).coeff j = _
   simp only [he, pow_comp, X_comp, deformationQuotient]
 theorem deformationQuotient_family_degree (n : ℕ) (hn : 0 < n)
     (F : ℂ → ℂ[X]) (U : Set ℂ)
@@ -7800,16 +7752,16 @@ theorem measurable_analytic_taylor_coeff {X : Type*} [MeasurableSpace X]
     rw [he, norm_zero] at H
     linarith
   let g : ℝ → X → ℂ := fun θ x => J x (circleMap 0 r θ) / circleMap 0 r θ ^ k
-  have hg : Measurable (Function.uncurry g) := by
+  have hg : Measurable (zs g) := by
     apply measurable_uncurry_of_continuous_of_measurable
     · intro x
       exact ((ha x).continuousOn.comp_continuous (continuous_circleMap 0 r) hcircle).div
         ((continuous_circleMap 0 r).pow k) (fun θ => pow_ne_zero k (hnz θ))
     · intro θ
       exact (hm _ (hcircle θ)).div_const _
-  have havg : Measurable (fun x => Real.circleAverage (fun β => J x β / β ^ k) 0 r) := by
-    simp only [Real.circleAverage, intervalIntegral.integral_of_le (le_of_lt Real.two_pi_pos)]
-    have hswap : StronglyMeasurable (Function.uncurry (fun x θ => g θ x)) := by
+  have havg : Measurable (fun x => Ξ (fun β => J x β / β ^ k) 0 r) := by
+    simp only [Ξ, intervalIntegral.integral_of_le (le_of_lt Ó)]
+    have hswap : StronglyMeasurable (zs (fun x θ => g θ x)) := by
       exact (hg.comp measurable_swap).stronglyMeasurable
     exact hswap.integral_prod_right.measurable.const_smul _
   have he (x : X) := circle_cauchy_coefficient (J x) r hr
@@ -7834,7 +7786,7 @@ theorem measurable_normalized_sqrt_deriv {X : Type*} [MeasurableSpace X]
     (hpow : ∀ x β, β ∈ ball (0 : ℂ) R → H x β ^ 2 = J x β) (m : ℕ) :
     Measurable (fun x => iteratedDeriv m (H x) 0) := by
   have h0 : (0 : ℂ) ∈ ball 0 R := mem_ball_self hR
-  induction m using Nat.strong_induction_on with
+  induction m using q8 with
   | h m ih =>
     cases m with
     | zero => simpa only [iteratedDeriv_zero, hH0] using (measurable_const : Measurable (fun _ : X => (1 : ℂ)))
@@ -7842,7 +7794,7 @@ theorem measurable_normalized_sqrt_deriv {X : Type*} [MeasurableSpace X]
       have he (x : X) :
           iteratedDeriv (k + 1) (H x) 0 =
           (iteratedDeriv (k + 1) (J x) 0 -
-            ∑ i ∈ Finset.range k, ((k + 1).choose (i + 1) : ℂ) *
+            ∑ i ∈ Ë k, ((k + 1).choose (i + 1) : ℂ) *
               iteratedDeriv (i + 1) (H x) 0 * iteratedDeriv (k + 1 - (i + 1)) (H x) 0) / 2 := by
         have heq : (H x * H x) =ᶠ[𝓝 (0 : ℂ)] J x := by
           filter_upwards [isOpen_ball.mem_nhds h0] with β hβ
@@ -7850,19 +7802,19 @@ theorem measurable_normalized_sqrt_deriv {X : Type*} [MeasurableSpace X]
         have hmul := iteratedDeriv_mul (n := k + 1)
           ((hH x 0 h0).contDiffAt) ((hH x 0 h0).contDiffAt)
         rw [heq.iteratedDeriv_eq (k + 1), Finset.sum_range_succ, Finset.sum_range_succ'] at hmul
-        simp only [Nat.choose_self, Nat.cast_one, Nat.sub_self, iteratedDeriv_zero,
-          hH0, mul_one, one_mul, Nat.choose_zero_right, Nat.sub_zero] at hmul
+        simp only [j8, x8, Nat.sub_self, iteratedDeriv_zero,
+          hH0, mul_one, one_mul, qd, Nat.sub_zero] at hmul
         apply (eq_div_iff (by norm_num : (2 : ℂ) ≠ 0)).mpr
         linear_combination -hmul
       have hm' : Measurable (fun x =>
           (iteratedDeriv (k + 1) (J x) 0 -
-            ∑ i ∈ Finset.range k, ((k + 1).choose (i + 1) : ℂ) *
+            ∑ i ∈ Ë k, ((k + 1).choose (i + 1) : ℂ) *
               iteratedDeriv (i + 1) (H x) 0 * iteratedDeriv (k + 1 - (i + 1)) (H x) 0) / 2) := by
         apply Measurable.div_const
         apply (measurable_analytic_iterated_deriv J R hR ha hm (k + 1)).sub
         apply Finset.measurable_sum
         intro i hi
-        have hi' : i < k := Finset.mem_range.mp hi
+        have hi' : i < k := Ú.mp hi
         exact ((ih (i + 1) (by omega)).const_mul _).mul (ih (k + 1 - (i + 1)) (by omega))
       convert hm' using 1
       funext x
@@ -7874,18 +7826,17 @@ open Polynomial Set Filter
 open scoped Topology
 namespace EHP
 def polynomialFamilyDeriv (N : ℕ) (P : ℂ → ℂ[X]) (t : ℂ) : ℂ[X] :=
-  ∑ j ∈ Finset.range (N + 1), monomial j (deriv (fun u => (P u).coeff j) t)
+  ∑ j ∈ Ë (N + 1), monomial j (deriv (fun u => (P u).coeff j) t)
 theorem polynomialFamilyDeriv_coeff (N : ℕ) (P : ℂ → ℂ[X]) (t : ℂ) (j : ℕ) :
     (polynomialFamilyDeriv N P t).coeff j =
       if j ≤ N then deriv (fun u => (P u).coeff j) t else 0 := by
   classical
-  simp [polynomialFamilyDeriv, coeff_sum, coeff_monomial, Nat.lt_succ_iff]
+  simp [polynomialFamilyDeriv, coeff_sum, coeff_monomial, j7]
 theorem polynomialFamilyDeriv_natDegree (N : ℕ) (P : ℂ → ℂ[X]) (t : ℂ) :
     (polynomialFamilyDeriv N P t).natDegree ≤ N := by
   apply natDegree_sum_le_of_forall_le
   intro j hj
-  exact (natDegree_monomial_le _).trans (by simpa only [Finset.mem_range,
-    Nat.lt_succ_iff] using hj)
+  exact (natDegree_monomial_le _).trans (by simpa only [Ú, j7] using hj)
 theorem polynomialFamilyDeriv_analytic (N : ℕ) (P : ℂ → ℂ[X]) (U : Set ℂ)
     (hP : ∀ j, AnalyticOnNhd ℂ (fun t => (P t).coeff j) U) (j : ℕ) :
     AnalyticOnNhd ℂ (fun t => (polynomialFamilyDeriv N P t).coeff j) U := by
@@ -7916,8 +7867,8 @@ theorem polynomialFamilyDeriv_eval_hasDerivAt (N : ℕ) (P : ℂ → ℂ[X])
   apply polynomial_family_eval_hasDerivAt P (polynomialFamilyDeriv N P t)
     φ φ' t (N + 1)
   · filter_upwards [hU.mem_nhds ht] with u hu
-    exact Nat.lt_succ_of_le (hdeg u hu)
-  · exact Nat.lt_succ_of_le (polynomialFamilyDeriv_natDegree N P t)
+    exact qx (hdeg u hu)
+  · exact qx (polynomialFamilyDeriv_natDegree N P t)
   · intro j _
     exact polynomialFamilyDeriv_hasDerivAt N P U hU hdeg hP t ht j
   · exact hφ
@@ -7958,10 +7909,9 @@ theorem sourceSqrtTransport_coeff (Q P : ℂ[X]) (n m : ℕ)
     · have hPd : P.derivative.natDegree ≤ m - 1 :=
         (natDegree_derivative_le P).trans (Nat.sub_le_sub_right hP 1)
       rw [show n + m = (n + 1) + (m - 1) by omega,
-        coeff_mul_add_eq_of_natDegree_le hQ hPd, coeff_derivative,
-        Nat.sub_add_cancel (by omega : 1 ≤ m)]
+        coeff_mul_add_eq_of_natDegree_le hQ hPd, coeff_derivative, z9 (by omega : 1 ≤ m)]
       have hmcast : ((m - 1 : ℕ) : ℂ) + 1 = (m : ℂ) := by
-        exact_mod_cast Nat.sub_add_cancel (by omega : 1 ≤ m)
+        exact_mod_cast z9 (by omega : 1 ≤ m)
       rw [hmcast]
   have hQ' : Q.derivative.natDegree ≤ n := by
     have H := natDegree_derivative_le Q
@@ -8033,7 +7983,7 @@ theorem sourceSqrtJet_top_coeff (n : ℕ) (hn : 0 < n) (Q : ℂ → ℂ[X]) (U :
       show n * (k + 1) = n + n * k by ring,
       sourceSqrtTransport_coeff _ _ n (n * k) (hQ t ht) hd,
       hlead t ht, ih, ascPochhammer_succ_eval]
-    have hnc : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
+    have hnc : (n : ℂ) ≠ 0 := Â.mpr hn.ne'
     push_cast
     field_simp
     <;> ring
@@ -8078,7 +8028,7 @@ theorem sourceSqrtCoefficient_eval (n : ℕ) (Q : ℂ → ℂ[X]) (U : Set ℂ)
   rw [sourceSqrtJet_iteratedDeriv n Q U hU hdeg hQ φ H hφ hH k 0 h0, hφ0, hH0, mul_one]
   simp only [sourceSqrtCoefficient, eval_mul, eval_C, div_eq_mul_inv, mul_comm]
 theorem ascPochhammer_complex_ofReal (k : ℕ) (a : ℝ) :
-    (ascPochhammer ℂ k).eval (a : ℂ) = Complex.ofReal ((ascPochhammer ℝ k).eval a) := by
+    (ascPochhammer ℂ k).eval (a : ℂ) = Τ ((ascPochhammer ℝ k).eval a) := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -8112,7 +8062,7 @@ theorem sourceSqrtCoefficient_natDegree (n : ℕ) (hn : 0 < n)
   apply natDegree_eq_of_le_of_coeff_ne_zero
   · exact (natDegree_C_mul_le _ _).trans (sourceSqrtJet_natDegree n Q U hdeg k 0 h0)
   · rw [sourceSqrtCoefficient_top_coeff n hn Q U h0 hdeg hlead k]
-    exact Complex.ofReal_ne_zero.mpr (modelSourceCoefficient_pos n k hn).ne'
+    exact Κ.mpr (modelSourceCoefficient_pos n k hn).ne'
 theorem sourceSqrtCoefficient_leadingCoeff (n : ℕ) (hn : 0 < n)
     (Q : ℂ → ℂ[X]) (U : Set ℂ) (h0 : 0 ∈ U)
     (hdeg : ∀ t ∈ U, (Q t).natDegree ≤ n + 1)
@@ -8137,7 +8087,7 @@ theorem square_root_linear_ode (J H A : ℂ → ℂ) (U : Set ℂ) (hU : IsOpen 
     exact hpow u hu
   have hid := ((hD.pow 2).congr_of_eventuallyEq he.symm).unique (hJ t ht)
   rw [← hpow t ht] at hid
-  simp only [Nat.cast_ofNat, pow_one] at hid
+  simp only [xx, pow_one] at hid
   have hder : deriv H t = A t / 2 * H t := by
     apply mul_left_cancel₀ (hne t ht)
     linear_combination (1 / 2 : ℂ) * hid
@@ -8187,16 +8137,16 @@ open Polynomial MeasureTheory Set
 open scoped ENNReal
 namespace EHP
 theorem polynomial_weighted_length_lt_top (p B : ℂ[X]) (hn : 0 < p.natDegree) :
-    (∫⁻ z in lemniscate p, ENNReal.ofReal (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) < ∞ := by
+    (∫⁻ z in lemniscate p, Ψ (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) < ∞ := by
   obtain ⟨C, hC⟩ := ((isCompact_lemniscate p hn).image (B.continuous.norm.pow 2)).bddAbove
-  have hle : (∫⁻ z in lemniscate p, ENNReal.ofReal (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) ≤
-      ∫⁻ _ in lemniscate p, ENNReal.ofReal C ∂(μH[1] : Measure ℂ) := by
+  have hle : (∫⁻ z in lemniscate p, Ψ (‖B.eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)) ≤
+      ∫⁻ _ in lemniscate p, Ψ C ∂(μH[1] : Measure ℂ) := by
     apply lintegral_mono_ae
     filter_upwards [ae_restrict_mem (isClosed_lemniscate p).measurableSet] with z hz
-    exact ENNReal.ofReal_le_ofReal (hC ⟨z, hz, rfl⟩)
+    exact Õ (hC ⟨z, hz, rfl⟩)
   apply hle.trans_lt
   rw [setLIntegral_const]
-  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (length_lt_top p hn)
+  exact zb È (length_lt_top p hn)
 end EHP
 end
 section
@@ -8208,15 +8158,14 @@ theorem sourceSqrtCoefficient_energy (p : ℂ[X]) (hp : p.Monic) (hnp : 0 < p.na
     (n : ℕ) (hn : 0 < n) (Q : ℂ → ℂ[X]) (U : Set ℂ) (h0 : 0 ∈ U)
     (hdeg : ∀ t ∈ U, (Q t).natDegree ≤ n + 1)
     (hlead : ∀ t ∈ U, (Q t).coeff (n + 1) = (n : ℂ)⁻¹) (k : ℕ) :
-    ENNReal.ofReal (2 * Real.pi * modelSourceCoefficient n k ^ 2) ≤
-      ∫⁻ z in lemniscate p, ENNReal.ofReal
+    Ψ (2 * Real.pi * modelSourceCoefficient n k ^ 2) ≤
+      ∫⁻ z in lemniscate p, Ψ
         (‖(sourceSqrtCoefficient n Q k).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ) := by
   have H := weighted_lemniscate_length_ge_leadingCoeff p (sourceSqrtCoefficient n Q k)
     hp hnp hcv
-  rwa [sourceSqrtCoefficient_leadingCoeff n hn Q U h0 hdeg hlead k,
-    Complex.norm_real, Real.norm_eq_abs, abs_of_pos (modelSourceCoefficient_pos n k hn)] at H
+  rwa [sourceSqrtCoefficient_leadingCoeff n hn Q U h0 hdeg hlead k, Ε, Η, abs_of_pos (modelSourceCoefficient_pos n k hn)] at H
 def sourceCoefficientExcess (p : ℂ[X]) (n : ℕ) (Q : ℂ → ℂ[X]) (k : ℕ) : ℝ :=
-  (∫⁻ z in lemniscate p, ENNReal.ofReal
+  (∫⁻ z in lemniscate p, Ψ
     (‖(sourceSqrtCoefficient n Q k).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)).toReal -
       2 * Real.pi * modelSourceCoefficient n k ^ 2
 theorem sourceCoefficientExcess_nonneg (p : ℂ[X]) (hp : p.Monic) (hnp : 0 < p.natDegree)
@@ -8226,10 +8175,10 @@ theorem sourceCoefficientExcess_nonneg (p : ℂ[X]) (hp : p.Monic) (hnp : 0 < p.
     (hlead : ∀ t ∈ U, (Q t).coeff (n + 1) = (n : ℂ)⁻¹) (k : ℕ) :
     0 ≤ sourceCoefficientExcess p n Q k := by
   apply sub_nonneg.mpr
-  have H := ENNReal.toReal_mono (polynomial_weighted_length_lt_top p
+  have H := qr (polynomial_weighted_length_lt_top p
     (sourceSqrtCoefficient n Q k) hnp).ne
     (sourceSqrtCoefficient_energy p hp hnp hcv n hn Q U h0 hdeg hlead k)
-  simpa only [ENNReal.toReal_ofReal (by positivity : 0 ≤
+  simpa only [qf (by positivity : 0 ≤
     2 * Real.pi * modelSourceCoefficient n k ^ 2)] using H
 theorem sourceCoefficientExcess_zero (p : ℂ[X]) (n : ℕ) (Q : ℂ → ℂ[X]) :
     sourceCoefficientExcess p n Q 0 = (length p).toReal - 2 * Real.pi := by
@@ -8243,15 +8192,13 @@ open scoped Topology Real BigOperators ENNReal NNReal
 namespace EHP
 theorem ofReal_circleAverage_norm (f : ℂ → ℂ) (r : ℝ)
     (hc : Continuous (fun θ => f (circleMap 0 r θ))) :
-    ENNReal.ofReal (Real.circleAverage (fun β => ‖f β‖) 0 r) =
-      (ENNReal.ofReal (2 * Real.pi))⁻¹ *
-        ∫⁻ θ in Ioc 0 (2 * Real.pi), ENNReal.ofReal ‖f (circleMap 0 r θ)‖ := by
-  rw [Real.circleAverage, smul_eq_mul,
-    ENNReal.ofReal_mul (inv_nonneg.mpr Real.two_pi_pos.le),
-    ENNReal.ofReal_inv_of_pos Real.two_pi_pos,
-    intervalIntegral.integral_of_le Real.two_pi_pos.le,
+    Ψ (Ξ (fun β => ‖f β‖) 0 r) =
+      (Ψ (2 * Real.pi))⁻¹ *
+        ∫⁻ θ in Ioc 0 (2 * Real.pi), Ψ ‖f (circleMap 0 r θ)‖ := by
+  rw [Ξ, smul_eq_mul, À (inv_nonneg.mpr Ó.le), q0 Ó,
+    intervalIntegral.integral_of_le Ó.le,
     ofReal_integral_eq_lintegral_ofReal (hc.norm.intervalIntegrable 0 (2 * Real.pi)).1]
-  exact Filter.Eventually.of_forall (fun θ => norm_nonneg _)
+  exact Í (fun θ => norm_nonneg _)
 theorem integrated_normalized_sqrt_parseval {X : Type*} [MeasurableSpace X]
     (μ : Measure X) [SFinite μ] (J H : X → ℂ → ℂ) (R r : ℝ)
     (hr : 0 < r) (hrR : r < R)
@@ -8260,10 +8207,10 @@ theorem integrated_normalized_sqrt_parseval {X : Type*} [MeasurableSpace X]
     (hH : ∀ x, AnalyticOnNhd ℂ (H x) (ball (0 : ℂ) R))
     (hH0 : ∀ x, H x 0 = 1)
     (hpow : ∀ x β, β ∈ ball (0 : ℂ) R → H x β ^ 2 = J x β) :
-    (ENNReal.ofReal (2 * Real.pi))⁻¹ *
-      ∫⁻ θ in Ioc 0 (2 * Real.pi), ∫⁻ x, ENNReal.ofReal ‖J x (circleMap 0 r θ)‖ ∂μ =
-    ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-      ∫⁻ x, ENNReal.ofReal (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2) ∂μ := by
+    (Ψ (2 * Real.pi))⁻¹ *
+      ∫⁻ θ in Ioc 0 (2 * Real.pi), ∫⁻ x, Ψ ‖J x (circleMap 0 r θ)‖ ∂μ =
+    ∑' k : ℕ, Ψ (r ^ (2 * k)) *
+      ∫⁻ x, Ψ (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2) ∂μ := by
   have hR : 0 < R := hr.trans hrR
   have hcircle (θ : ℝ) : circleMap 0 r θ ∈ ball (0 : ℂ) R := by
     apply (closedBall_subset_ball hrR)
@@ -8271,36 +8218,35 @@ theorem integrated_normalized_sqrt_parseval {X : Type*} [MeasurableSpace X]
       (circleMap_mem_sphere' (0 : ℂ) r θ))
   have hcont (x : X) : Continuous (fun θ => J x (circleMap 0 r θ)) :=
     (ha x).continuousOn.comp_continuous (continuous_circleMap 0 r) hcircle
-  have hjoint : Measurable (Function.uncurry (fun θ x => J x (circleMap 0 r θ))) :=
+  have hjoint : Measurable (zs (fun θ x => J x (circleMap 0 r θ))) :=
     measurable_uncurry_of_continuous_of_measurable hcont (fun θ => hm _ (hcircle θ))
   have hmcoeff (k : ℕ) : Measurable
-      (fun x => ENNReal.ofReal (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2)) :=
+      (fun x => Ψ (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2)) :=
     (((measurable_normalized_sqrt_deriv J H R hR ha hm hH hH0 hpow k).div_const _).norm.pow_const 2).ennreal_ofReal
   have hsum (x : X) :
-      ENNReal.ofReal (Real.circleAverage (fun β => ‖J x β‖) 0 r) =
-        ∑' k : ℕ, ENNReal.ofReal
+      Ψ (Ξ (fun β => ‖J x β‖) 0 r) =
+        ∑' k : ℕ, Ψ
           (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2 * r ^ (2 * k)) := by
     have hs := square_root_circle_parseval (J x) (H x) R r hr hrR (hH x) (hpow x)
     rw [← hs.tsum_eq]
-    exact ENNReal.ofReal_tsum_of_nonneg (fun k => by positivity) hs.summable
+    exact xn (fun k => by positivity) hs.summable
   rw [lintegral_lintegral_swap hjoint.norm.ennreal_ofReal.aemeasurable]
   rw [← lintegral_const_mul' _ _ (by
-    exact ENNReal.inv_ne_top.mpr (ne_of_gt (ENNReal.ofReal_pos.mpr Real.two_pi_pos)))]
+    exact ENNReal.inv_ne_top.mpr (ne_of_gt (zk.mpr Ó)))]
   calc
-    _ = ∫⁻ x, ENNReal.ofReal (Real.circleAverage (fun β => ‖J x β‖) 0 r) ∂μ := by
+    _ = ∫⁻ x, Ψ (Ξ (fun β => ‖J x β‖) 0 r) ∂μ := by
       apply lintegral_congr
       intro x
       exact (ofReal_circleAverage_norm (J x) r (hcont x)).symm
-    _ = ∫⁻ x, ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-        ENNReal.ofReal (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2) ∂μ := by
+    _ = ∫⁻ x, ∑' k : ℕ, Ψ (r ^ (2 * k)) * Ψ (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2) ∂μ := by
       apply lintegral_congr
       intro x
       rw [hsum x]
       apply tsum_congr
       intro k
-      rw [ENNReal.ofReal_mul (sq_nonneg _), mul_comm]
-    _ = ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-        ∫⁻ x, ENNReal.ofReal (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2) ∂μ := by
+      rw [À (sq_nonneg _), mul_comm]
+    _ = ∑' k : ℕ, Ψ (r ^ (2 * k)) *
+        ∫⁻ x, Ψ (‖iteratedDeriv k (H x) 0 / (k.factorial : ℂ)‖ ^ 2) ∂μ := by
       rw [lintegral_tsum (fun k => ((hmcoeff k).const_mul _).aemeasurable)]
       apply tsum_congr
       intro k
@@ -8398,13 +8344,12 @@ theorem source_averaged_length_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ → �
       (∀ z, deriv (H z) 0 = (deformationQuotient (F 0)).derivative.eval (z : ℂ) / 2) ∧
       (∀ k : ℕ, Measurable (fun z => iteratedDeriv k (H z) 0 / (k.factorial : ℂ))) ∧
       (∀ r : ℝ, 0 < r → r < R →
-        (ENNReal.ofReal (2 * Real.pi))⁻¹ *
+        (Ψ (2 * Real.pi))⁻¹ *
           ∫⁻ θ in Ioc 0 (2 * Real.pi),
             μH[1] ((F (circleMap 0 r θ)).eval ⁻¹'
               (mobius (circleMap 0 r θ) '' sphere (0 : ℂ) 1)) =
-        ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-          ∫⁻ z : lemniscate (F 0),
-            ENNReal.ofReal (‖iteratedDeriv k (H z) 0 / (k.factorial : ℂ)‖ ^ 2)
+        ∑' k : ℕ, Ψ (r ^ (2 * k)) *
+          ∫⁻ z : lemniscate (F 0), Ψ (‖iteratedDeriv k (H z) 0 / (k.factorial : ℂ)‖ ^ 2)
             ∂((μH[1] : Measure ℂ).comap Subtype.val)) := by
   have hdom (z : lemniscate (F 0)) : R * ‖(F 0).eval (z : ℂ)‖ < 1 := by
     rw [show ‖(F 0).eval (z : ℂ)‖ = 1 from z.property, mul_one]
@@ -8436,13 +8381,13 @@ theorem source_averaged_length_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ → �
   have hl (θ : ℝ) :
       μH[1] ((F (circleMap 0 r θ)).eval ⁻¹'
         (mobius (circleMap 0 r θ) '' sphere (0 : ℂ) 1)) =
-      ∫⁻ z : lemniscate (F 0), ENNReal.ofReal ‖J z (circleMap 0 r θ)‖ ∂μ := by
+      ∫⁻ z : lemniscate (F 0), Ψ ‖J z (circleMap 0 r θ)‖ ∂μ := by
     rw [source_flow_length_formula n hn F R hR hR1 Φ hF hder hΦ0 hΦ hcomp han hinj
       _ (hcircle θ)]
     dsimp only [J, μ]
-    simpa only [← coe_nnnorm, ENNReal.ofReal_coe_nnreal] using!
+    simpa only [← coe_nnnorm, q1] using!
       (lintegral_subtype_comap (μ := (μH[1] : Measure ℂ)) hs
-        (fun z : ℂ => ENNReal.ofReal ‖deriv (Φ (circleMap 0 r θ)) z‖)).symm
+        (fun z : ℂ => Ψ ‖deriv (Φ (circleMap 0 r θ)) z‖)).symm
   have HP := integrated_normalized_sqrt_parseval μ J H R r hr hrR hJa hJm hHa hH0 hpow
   rw [← HP]
   congr 1
@@ -8468,12 +8413,12 @@ theorem source_polynomial_coefficient_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ
       AnalyticOnNhd ℂ (Φ β) {z | R * ‖(F 0).eval z‖ < 1})
     (hinj : ∀ β ∈ ball (0 : ℂ) R, InjOn (Φ β) {z | R * ‖(F 0).eval z‖ < 1})
     (r : ℝ) (hr : 0 < r) (hrR : r < R) :
-    (ENNReal.ofReal (2 * Real.pi))⁻¹ *
+    (Ψ (2 * Real.pi))⁻¹ *
       ∫⁻ θ in Ioc 0 (2 * Real.pi),
         μH[1] ((F (circleMap 0 r θ)).eval ⁻¹'
           (mobius (circleMap 0 r θ) '' sphere (0 : ℂ) 1)) =
-    ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-      ∫⁻ z in lemniscate (F 0), ENNReal.ofReal
+    ∑' k : ℕ, Ψ (r ^ (2 * k)) *
+      ∫⁻ z in lemniscate (F 0), Ψ
         (‖(sourceSqrtCoefficient n (fun β => deformationQuotient (F β)) k).eval z‖ ^ 2)
         ∂(μH[1] : Measure ℂ) := by
   obtain ⟨H, hH0, hHa, hpow, _hfirst, _hcoeff, hP⟩ :=
@@ -8484,7 +8429,7 @@ theorem source_polynomial_coefficient_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ
   congr 1
   have hs : MeasurableSet (lemniscate (F 0)) := (isClosed_lemniscate (F 0)).measurableSet
   calc
-    _ = ∫⁻ z : lemniscate (F 0), ENNReal.ofReal
+    _ = ∫⁻ z : lemniscate (F 0), Ψ
         (‖(sourceSqrtCoefficient n (fun β => deformationQuotient (F β)) k).eval (z : ℂ)‖ ^ 2)
         ∂((μH[1] : Measure ℂ).comap Subtype.val) := by
       apply lintegral_congr
@@ -8496,7 +8441,7 @@ theorem source_polynomial_coefficient_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ
         z hz (H z) (hH0 z) (hHa z) (hpow z) k]
     _ = _ := by
       simpa only using! (lintegral_subtype_comap (μ := (μH[1] : Measure ℂ)) hs
-        (fun z : ℂ => ENNReal.ofReal
+        (fun z : ℂ => Ψ
           (‖(sourceSqrtCoefficient n (fun β => deformationQuotient (F β)) k).eval z‖ ^ 2)))
 end EHP
 end
@@ -8507,26 +8452,25 @@ namespace EHP
 theorem lintegral_unitCircle_Ioc (g : ℂ → ℝ≥0∞) (hg : Measurable g) :
     ∫⁻ ξ in sphere (0 : ℂ) 1, g ξ ∂(μH[1] : Measure ℂ) =
       ∫⁻ θ in Ioc (0 : ℝ) (2 * Real.pi), g (circleMap 0 1 θ) := by
-  letI : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  letI : Fact (0 < 2 * Real.pi) := ⟨Ó⟩
   rw [lintegral_unitCircle g hg, ← Measure.restrict_congr_set Ioc_ae_eq_Icc]
   let G : Real.Angle → ℝ≥0∞ := fun θ => g (θ.toCircle : ℂ)
   have H₀ := AddCircle.lintegral_preimage (2 * Real.pi) 0 G
   have Hπ := AddCircle.lintegral_preimage (2 * Real.pi) (-Real.pi) G
   have H := Hπ.trans H₀.symm
-  simpa only [G, Real.Angle.toCircle_coe, Circle.coe_exp, circleMap, zero_add,
-    Complex.ofReal_one, one_mul, show -Real.pi + 2 * Real.pi = Real.pi by ring] using! H
+  simpa only [G, Real.Angle.toCircle_coe, Circle.coe_exp, circleMap, zero_add, Á, one_mul, show -Real.pi + 2 * Real.pi = Real.pi by ring] using! H
 def unitCircleProbability : Measure ℂ :=
-  (ENNReal.ofReal (2 * Real.pi))⁻¹ • (μH[1] : Measure ℂ).restrict (sphere (0 : ℂ) 1)
-theorem unitCircle_measure : μH[1] (sphere (0 : ℂ) 1) = ENNReal.ofReal (2 * Real.pi) := by
+  (Ψ (2 * Real.pi))⁻¹ • (μH[1] : Measure ℂ).restrict (sphere (0 : ℂ) 1)
+theorem unitCircle_measure : μH[1] (sphere (0 : ℂ) 1) = Ψ (2 * Real.pi) := by
   have H := lintegral_unitCircle_Ioc (fun _ => (1 : ℝ≥0∞)) measurable_const
-  simpa only [setLIntegral_const, one_mul, Real.volume_Ioc, sub_zero] using H
+  simpa only [setLIntegral_const, one_mul, j5, sub_zero] using H
 instance unitCircleProbability_isProbabilityMeasure : IsProbabilityMeasure unitCircleProbability := by
   constructor
   rw [unitCircleProbability, Measure.smul_apply, Measure.restrict_apply_univ, smul_eq_mul,
-    unitCircle_measure, ENNReal.inv_mul_cancel
-      (ne_of_gt (ENNReal.ofReal_pos.mpr Real.two_pi_pos)) ENNReal.ofReal_ne_top]
+    unitCircle_measure, Ì
+      (ne_of_gt (zk.mpr Ó)) Α]
 theorem lintegral_unitCircleProbability (g : ℂ → ℝ≥0∞) :
-    ∫⁻ ξ, g ξ ∂unitCircleProbability = (ENNReal.ofReal (2 * Real.pi))⁻¹ *
+    ∫⁻ ξ, g ξ ∂unitCircleProbability = (Ψ (2 * Real.pi))⁻¹ *
       ∫⁻ ξ in sphere (0 : ℂ) 1, g ξ ∂(μH[1] : Measure ℂ) := by
   rw [unitCircleProbability, lintegral_smul_measure, smul_eq_mul]
 theorem map_circleMap_angular_volume :
@@ -8544,7 +8488,7 @@ theorem lintegral_unitCircle_Ioc_ae (g : ℂ → ℝ≥0∞)
   exact lintegral_map' hg (continuous_circleMap 0 1).measurable.aemeasurable
 theorem lintegral_unitCircleProbability_angle_ae (g : ℂ → ℝ≥0∞)
     (hg : AEMeasurable g ((μH[1] : Measure ℂ).restrict (sphere (0 : ℂ) 1))) :
-    ∫⁻ ξ, g ξ ∂unitCircleProbability = (ENNReal.ofReal (2 * Real.pi))⁻¹ *
+    ∫⁻ ξ, g ξ ∂unitCircleProbability = (Ψ (2 * Real.pi))⁻¹ *
       ∫⁻ θ in Ioc (0 : ℝ) (2 * Real.pi), g (circleMap 0 1 θ) := by
   rw [lintegral_unitCircleProbability, lintegral_unitCircle_Ioc_ae g hg]
 end EHP
@@ -8566,14 +8510,14 @@ theorem continuousOn_length_of_coefficients {X : Type*} [TopologicalSpace X]
     (hp : ∀ x ∈ S, (P x).Monic) (hd : ∀ x ∈ S, (P x).natDegree = n)
     (hc : ∀ j : ℕ, ContinuousOn (fun x => (P x).coeff j) S) :
     ContinuousOn (fun x => length (P x)) S := by
-  have ha : ContinuousOn (fun x => Polynomial.toFn n (P x)) S :=
+  have ha : ContinuousOn (fun x => Υ n (P x)) S :=
     continuousOn_pi.mpr (fun j => hc j)
   have H := (continuous_length_coefficients n hn).comp_continuousOn ha
   apply H.congr
   intro x hx
   have he := monicFromCoefficients_toFn (P x) (hp x hx)
   rw [hd x hx] at he
-  change length (P x) = length (monicFromCoefficients n (Polynomial.toFn n (P x)))
+  change length (P x) = length (monicFromCoefficients n (Υ n (P x)))
   rw [he]
 end EHP
 end
@@ -8621,12 +8565,11 @@ theorem circleNormalizationScale_circleMap (n : ℕ) (r θ : ℝ) (hr : 0 ≤ r)
 theorem normalized_angular_average (n : ℕ) (hn : 0 < n) (F : ℂ → ℂ[X])
     (r : ℝ) (hr : 0 ≤ r) (hr1 : r < 1)
     (hd : ∀ θ : ℝ, (F (circleMap 0 r θ)).natDegree = n) :
-    (ENNReal.ofReal (2 * Real.pi))⁻¹ *
+    (Ψ (2 * Real.pi))⁻¹ *
       ∫⁻ θ in Ioc 0 (2 * Real.pi),
         length (circleNormalizedPolynomial (F (circleMap 0 r θ)) (circleMap 0 r θ)
-          (circleNormalizationScale n (circleMap 0 r θ))) =
-    ENNReal.ofReal ((1 - r ^ 2) ^ ((n : ℝ)⁻¹)) *
-      ((ENNReal.ofReal (2 * Real.pi))⁻¹ *
+          (circleNormalizationScale n (circleMap 0 r θ))) = Ψ ((1 - r ^ 2) ^ ((n : ℝ)⁻¹)) *
+      ((Ψ (2 * Real.pi))⁻¹ *
         ∫⁻ θ in Ioc 0 (2 * Real.pi), μH[1]
           ((F (circleMap 0 r θ)).eval ⁻¹' (mobius (circleMap 0 r θ) '' sphere (0 : ℂ) 1))) := by
   have hnorm (θ : ℝ) : ‖circleMap 0 r θ‖ = r := by
@@ -8634,15 +8577,14 @@ theorem normalized_angular_average (n : ℕ) (hn : 0 < n) (F : ℂ → ℂ[X])
       (circleMap_mem_sphere' (0 : ℂ) r θ)
   have he (θ : ℝ) :
       length (circleNormalizedPolynomial (F (circleMap 0 r θ)) (circleMap 0 r θ)
-        (circleNormalizationScale n (circleMap 0 r θ))) =
-      ENNReal.ofReal ((1 - r ^ 2) ^ ((n : ℝ)⁻¹)) * μH[1]
+        (circleNormalizationScale n (circleMap 0 r θ))) = Ψ ((1 - r ^ 2) ^ ((n : ℝ)⁻¹)) * μH[1]
         ((F (circleMap 0 r θ)).eval ⁻¹' (mobius (circleMap 0 r θ) '' sphere (0 : ℂ) 1)) := by
     obtain ⟨ha, hpow⟩ := circleNormalizationScale_spec n hn (circleMap 0 r θ)
       (by rw [hnorm]; exact hr1)
     rw [circleNormalizedPolynomial_length _ _ (by rw [hnorm]; exact hr1) _ ha
       (by rw [hd θ]; exact hpow), circleNormalizationScale_circleMap n r θ hr]
   simp_rw [he]
-  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  rw [lintegral_const_mul' _ _ Α]
   exact mul_left_comm _ _ _
 end EHP
 end
@@ -8668,7 +8610,7 @@ theorem continuousOn_normalized_mobius_length (n : ℕ) (hn : 2 ≤ n) (F : ℂ 
         (circleNormalizationScale n ((r : ℂ) * ξ)))) (sphere (0 : ℂ) 1) := by
   let a : ℝ := (1 - r ^ 2) ^ ((n : ℝ)⁻¹)
   have hnorm (ξ : ℂ) (hξ : ξ ∈ sphere (0 : ℂ) 1) : ‖(r : ℂ) * ξ‖ = r := by
-    rw [norm_mul, norm_real, Real.norm_eq_abs, abs_of_nonneg hr,
+    rw [norm_mul, norm_real, Η, abs_of_nonneg hr,
       show ‖ξ‖ = 1 from by simpa only [mem_sphere, dist_zero_right] using hξ, mul_one]
   have hβ (ξ : ℂ) (hξ : ξ ∈ sphere (0 : ℂ) 1) : (r : ℂ) * ξ ∈ ball (0 : ℂ) 1 := by
     simpa only [mem_ball, dist_zero_right, hnorm ξ hξ] using hr1
@@ -8714,17 +8656,17 @@ theorem norm_eval_eq_root_distance_product (p : ℂ[X]) (hp : p.Monic) (z : ℂ)
     ‖p.eval z‖ = (p.roots.map (fun a => ‖z - a‖)).prod := by
   rw [(IsAlgClosed.splits p).eval_eq_prod_roots_of_monic hp]
   have he := map_multiset_prod (normHom : ℂ →*₀ ℝ) (p.roots.map (z - ·))
-  simpa only [Multiset.map_map, Function.comp_def, normHom_apply] using he
+  simpa only [xi, É, normHom_apply] using he
 theorem pow_le_root_distance_product (s : Multiset ℂ) (z : ℂ) (r : ℝ)
     (hr : 0 ≤ r) (hs : ∀ a ∈ s, r ≤ ‖z - a‖) :
     r ^ s.card ≤ (s.map (fun a => ‖z - a‖)).prod := by
-  induction s using Multiset.induction_on with
+  induction s using qe with
   | empty => simp
   | @cons a s ih =>
-    simp only [Multiset.card_cons, Multiset.map_cons, Multiset.prod_cons, pow_succ]
+    simp only [Multiset.card_cons, xb, x4, pow_succ]
     rw [mul_comm (r ^ s.card) r]
-    exact mul_le_mul (hs a (Multiset.mem_cons_self _ _))
-      (ih (fun b hb => hs b (Multiset.mem_cons_of_mem hb)))
+    exact mul_le_mul (hs a (qc _ _))
+      (ih (fun b hb => hs b (q4 hb)))
       (pow_nonneg hr _) (norm_nonneg _)
 theorem lemniscate_root_disk_cover_of_separated_roots
     (p : ℂ[X]) (hp : p.Monic) (r : ℝ) (hr : 0 < r) (a b : ℂ)
@@ -8739,7 +8681,7 @@ theorem lemniscate_root_disk_cover_of_separated_roots
     intro hd
     apply hnot
     exact mem_iUnion.mpr ⟨c, mem_iUnion.mpr
-      ⟨Multiset.mem_toFinset.mpr hc, by simpa only [mem_closedBall, dist_eq_norm] using hd⟩⟩
+      ⟨Γ.mpr hc, by simpa only [mem_closedBall, dist_eq_norm] using hd⟩⟩
   have hpow : 0 < r ^ (p.natDegree - 1) := pow_pos hr _
   have hfar : ∃ c ∈ p.roots, (r ^ (p.natDegree - 1))⁻¹ < ‖z - c‖ := by
     by_contra H
@@ -8758,7 +8700,7 @@ theorem lemniscate_root_disk_cover_of_separated_roots
   have hprod : ‖p.eval z‖ = ‖z - c‖ *
       ((p.roots.erase c).map (fun d => ‖z - d‖)).prod := by
     rw [norm_eval_eq_root_distance_product p hp]
-    conv_lhs => rw [← Multiset.cons_erase hc, Multiset.map_cons, Multiset.prod_cons]
+    conv_lhs => rw [← Multiset.cons_erase hc, xb, x4]
   have hlarge : 1 < ‖z - c‖ * r ^ (p.natDegree - 1) := by
     have H := (mul_lt_mul_iff_right₀ hpow).mpr hfar
     simpa only [mul_inv_cancel₀ hpow.ne', mul_comm] using H
@@ -8769,7 +8711,7 @@ theorem lemniscate_root_disk_cover_of_separated_roots
 theorem length_le_of_root_disk_cover (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (r : ℝ) (hr : 0 ≤ r)
     (hcover : lemniscate p ⊆ ⋃ c ∈ p.roots.toFinset, closedBall c r) :
-    length p ≤ ENNReal.ofReal (2 * Real.pi * p.natDegree ^ 2 * r) := by
+    length p ≤ Ψ (2 * Real.pi * p.natDegree ^ 2 * r) := by
   classical
   have hcover' : lemniscate p ⊆
       ⋃ c ∈ p.roots.toFinset, lemniscate p ∩ closedBall c r := by
@@ -8778,27 +8720,27 @@ theorem length_le_of_root_disk_cover (p : ℂ[X]) (hp : p.Monic)
     obtain ⟨hc, hzball⟩ := mem_iUnion.mp hc
     exact mem_iUnion.mpr ⟨c, mem_iUnion.mpr ⟨hc, hz, hzball⟩⟩
   have hcard : p.roots.toFinset.card ≤ p.natDegree := by
-    exact (Multiset.toFinset_card_le _).trans (card_roots' p)
+    exact (xz _).trans (card_roots' p)
   calc
     length p ≤ μH[1] (⋃ c ∈ p.roots.toFinset, lemniscate p ∩ closedBall c r) :=
       measure_mono hcover'
     _ ≤ ∑ c ∈ p.roots.toFinset, μH[1] (lemniscate p ∩ closedBall c r) :=
       measure_biUnion_finset_le _ _
-    _ ≤ ∑ _c ∈ p.roots.toFinset, ENNReal.ofReal (2 * Real.pi * p.natDegree * r) :=
+    _ ≤ ∑ _c ∈ p.roots.toFinset, Ψ (2 * Real.pi * p.natDegree * r) :=
       Finset.sum_le_sum (fun c _ => lemniscate_length_in_closedBall p hp hn c r hr)
-    _ ≤ (p.natDegree : ℝ≥0∞) * ENNReal.ofReal (2 * Real.pi * p.natDegree * r) := by
+    _ ≤ (p.natDegree : ℝ≥0∞) * Ψ (2 * Real.pi * p.natDegree * r) := by
       simp only [Finset.sum_const, nsmul_eq_mul]
       exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcard) zero_le
     _ = _ := by
-      rw [show (p.natDegree : ℝ≥0∞) = ENNReal.ofReal (p.natDegree : ℝ) by simp,
-        ← ENNReal.ofReal_mul (by positivity)]
+      rw [show (p.natDegree : ℝ≥0∞) = Ψ (p.natDegree : ℝ) by simp,
+        ← À (by positivity)]
       congr 1
       ring
 theorem length_le_of_separated_roots (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (r : ℝ) (hr : 0 < r) (a b : ℂ)
     (ha : a ∈ p.roots) (hb : b ∈ p.roots)
     (hab : 2 / r ^ (p.natDegree - 1) < ‖a - b‖) :
-    length p ≤ ENNReal.ofReal (2 * Real.pi * p.natDegree ^ 2 * r) :=
+    length p ≤ Ψ (2 * Real.pi * p.natDegree ^ 2 * r) :=
   length_le_of_root_disk_cover p hp hn r hr.le
     (lemniscate_root_disk_cover_of_separated_roots p hp r hr a b ha hb hab)
 end EHP
@@ -8815,25 +8757,24 @@ theorem root_norm_le_of_centered_diameter (p : ℂ[X]) (hp : p.Monic)
   have hsum := (isCentered_iff_sum_roots p hp hn).mp hc
   have he : (p.roots.map (fun b => a - b)).sum = (p.natDegree : ℂ) * a := by
     change (p.roots.map (fun b => (fun _ : ℂ => a) b - id b)).sum = _
-    rw [Multiset.sum_map_sub]
-    simp only [id_eq, Multiset.map_const', Multiset.sum_replicate,
-      Multiset.map_id', hsum, sub_zero, nsmul_eq_mul,
+    rw [qj]
+    simp only [id_eq, qp, qb, j1, hsum, sub_zero, nsmul_eq_mul,
       ← (IsAlgClosed.splits p).natDegree_eq_card_roots]
   have hle := (norm_multiset_sum_le (p.roots.map (fun b => a - b))).trans
     (Multiset.sum_le_card_nsmul _ D (by
       intro x hx
-      obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp hx
-      obtain ⟨c, hc, rfl⟩ := Multiset.mem_map.mp hb
+      obtain ⟨b, hb, rfl⟩ := z4.mp hx
+      obtain ⟨c, hc, rfl⟩ := z4.mp hb
       exact hD a ha c hc))
   rw [he] at hle
-  simp only [norm_mul, norm_natCast, Multiset.card_map,
+  simp only [norm_mul, norm_natCast, qz,
     ← (IsAlgClosed.splits p).natDegree_eq_card_roots, nsmul_eq_mul] at hle
   have hpos : (0 : ℝ) < p.natDegree := by exact_mod_cast hn
   nlinarith
 theorem length_superlevel_bounded (n : ℕ) (hn : 0 < n) (δ : ℝ) (hδ : 0 < δ) :
     ∃ B : ℝ, ∀ a : Fin n → ℂ,
       IsCentered (monicFromCoefficients n a) →
-      ENNReal.ofReal δ ≤ length (monicFromCoefficients n a) → ‖a‖ ≤ B := by
+      Ψ δ ≤ length (monicFromCoefficients n a) → ‖a‖ ≤ B := by
   let r := δ / (4 * Real.pi * (n : ℝ) ^ 2)
   let D := 2 / r ^ (n - 1)
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
@@ -8861,10 +8802,10 @@ theorem length_superlevel_bounded (n : ℕ) (hn : 0 < n) (δ : ℝ) (hδ : 0 < �
   apply (pi_norm_le_iff_of_nonneg (by positivity)).mpr
   intro j
   have hb := coeff_bdd_of_roots_le (RingHom.id ℂ) hp
-    (by simpa only [Polynomial.map_id] using IsAlgClosed.splits p)
+    (by simpa only [xa] using IsAlgClosed.splits p)
     (show p.natDegree ≤ n by omega)
-    (by simpa only [Polynomial.map_id] using hroots) j.val
-  simpa only [p, Polynomial.map_id, monicFromCoefficients_coeff_low] using hb
+    (by simpa only [xa] using hroots) j.val
+  simpa only [p, xa, monicFromCoefficients_coeff_low] using hb
 end EHP
 end
 section
@@ -8904,7 +8845,7 @@ theorem exists_centered_length_maximizer (n : ℕ) (hn : 0 < n) :
     rwa [monicFromCoefficients_natDegree]
   have hfinite : f 0 ≠ ⊤ := (length_lt_top _ hdegree).ne
   have hpos : 0 < δ := ENNReal.toReal_pos (length_pos _ hdegree).ne' hfinite
-  have hδ : ENNReal.ofReal δ = f 0 := ENNReal.ofReal_toReal hfinite
+  have hδ : Ψ δ = f 0 := Þ hfinite
   let S : Set (Fin n → ℂ) := {a | IsCentered (monicFromCoefficients n a)} ∩ f ⁻¹' Ici (f 0)
   have hSclosed : IsClosed S :=
     (isClosed_centered_coefficients n hn).inter (hf.isClosed_preimage (f 0))
@@ -8936,7 +8877,7 @@ theorem exists_length_maximizer (n : ℕ) (hn : 0 < n) :
   intro q hq hdq
   obtain ⟨hcq, hdcq, hccq, hlcq⟩ := centeredPolynomial_spec q hq (by omega)
   have heq := monicFromCoefficients_toFn_of_degree (centeredPolynomial q) n hcq (by omega)
-  have H := hmax (Polynomial.toFn n (centeredPolynomial q)) (by simpa only [heq] using hccq)
+  have H := hmax (Υ n (centeredPolynomial q)) (by simpa only [heq] using hccq)
   simpa only [heq, hlcq] using H
 end EHP
 end
@@ -8947,9 +8888,9 @@ namespace EHP
 theorem exists_uniform_real_length_bound (n : ℕ) (hn : 0 < n) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ p : ℂ[X], p.Monic → p.natDegree = n → (length p).toReal ≤ C := by
   obtain ⟨q, hq, hdeg, _, hmax⟩ := exists_length_maximizer n hn
-  refine ⟨(length q).toReal, ENNReal.toReal_nonneg, ?_⟩
+  refine ⟨(length q).toReal, zw, ?_⟩
   intro p hp hd
-  exact ENNReal.toReal_mono (length_lt_top q (by omega)).ne (hmax p hp hd)
+  exact qr (length_lt_top q (by omega)).ne (hmax p hp hd)
 end EHP
 end
 section
@@ -8990,7 +8931,7 @@ theorem aemeasurable_normalizedLengthDeficit (n : ℕ) (hn : 2 ≤ n) (F : ℂ �
     (r : ℝ) (hr : 0 ≤ r) (hr1 : r < 1) :
     AEMeasurable (normalizedLengthDeficit n F r) unitCircleProbability := by
   have H := (aemeasurable_normalized_mobius_length n hn F hF hder hcv r hr hr1).smul_measure
-    (ENNReal.ofReal (2 * Real.pi))⁻¹
+    (Ψ (2 * Real.pi))⁻¹
   exact aemeasurable_const.mul (aemeasurable_const.sub H.ennreal_toReal)
 end EHP
 end
@@ -9000,18 +8941,18 @@ open scoped Topology ENNReal
 namespace EHP
 theorem circleMap_radius_mul (r θ : ℝ) :
     circleMap (0 : ℂ) r θ = (r : ℂ) * circleMap 0 1 θ := by
-  simp only [circleMap, zero_add, Complex.ofReal_one, one_mul]
+  simp only [circleMap, zero_add, Á, one_mul]
 theorem normalized_coefficient_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     (hF : ∀ β ∈ ball (0 : ℂ) 1, (F β).Monic ∧ (F β).natDegree = n ∧ IsCentered (F β))
     (hder : ∀ j β, β ∈ ball (0 : ℂ) 1 → HasDerivAt (fun t => (F t).coeff j)
       ((deformationRemainder (F β)).coeff j) β)
     (hcv : ∀ ζ, IsCriticalPoint (F 0) ζ → ‖(F 0).eval ζ‖ = 1)
     (r : ℝ) (hr : 0 < r) (hr1 : r < 1) :
-    ENNReal.ofReal ((1 - r ^ 2) ^ (-(n : ℝ)⁻¹)) *
+    Ψ ((1 - r ^ 2) ^ (-(n : ℝ)⁻¹)) *
       (∫⁻ ξ, length (circleNormalizedPolynomial (F ((r : ℂ) * ξ)) ((r : ℂ) * ξ)
         (circleNormalizationScale n ((r : ℂ) * ξ))) ∂unitCircleProbability) =
-    ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-      ∫⁻ z in lemniscate (F 0), ENNReal.ofReal
+    ∑' k : ℕ, Ψ (r ^ (2 * k)) *
+      ∫⁻ z in lemniscate (F 0), Ψ
         (‖(sourceSqrtCoefficient n (fun β => deformationQuotient (F β)) k).eval z‖ ^ 2)
         ∂(μH[1] : Measure ℂ) := by
   obtain ⟨R, hrR, hR1⟩ := exists_between hr1
@@ -9031,9 +8972,8 @@ theorem normalized_coefficient_parseval (n : ℕ) (hn : 2 ≤ n) (F : ℂ → �
   rw [normalized_angular_average n (by omega) F r hr.le hr1
     (fun θ => (hF _ (by simpa only [mem_ball, dist_zero_right, hnorm] using hr1)).2.1), hP]
   have ht : 0 < 1 - r ^ 2 := by nlinarith
-  have ha : 0 < (1 - r ^ 2) ^ ((n : ℝ)⁻¹) := Real.rpow_pos_of_pos ht _
-  rw [Real.rpow_neg ht.le, ENNReal.ofReal_inv_of_pos ha, ← mul_assoc,
-    ENNReal.inv_mul_cancel (ne_of_gt (ENNReal.ofReal_pos.mpr ha)) ENNReal.ofReal_ne_top, one_mul]
+  have ha : 0 < (1 - r ^ 2) ^ ((n : ℝ)⁻¹) := x0 ht _
+  rw [Real.rpow_neg ht.le, q0 ha, ← mul_assoc, Ì (ne_of_gt (zk.mpr ha)) Α, one_mul]
 theorem normalized_average_lt_top (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     (hF : ∀ β ∈ ball (0 : ℂ) 1, (F β).Monic ∧ (F β).natDegree = n ∧ IsCentered (F β))
     (hder : ∀ j β, β ∈ ball (0 : ℂ) 1 → HasDerivAt (fun t => (F t).coeff j)
@@ -9043,18 +8983,18 @@ theorem normalized_average_lt_top (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     (∫⁻ ξ, length (circleNormalizedPolynomial (F ((r : ℂ) * ξ)) ((r : ℂ) * ξ)
       (circleNormalizationScale n ((r : ℂ) * ξ))) ∂unitCircleProbability) < ⊤ := by
   obtain ⟨C, hC, hbound⟩ := exists_uniform_real_length_bound n (by omega)
-  apply lt_of_le_of_lt (show _ ≤ ∫⁻ _ : ℂ, ENNReal.ofReal C ∂unitCircleProbability from ?_) ?_
+  apply lt_of_le_of_lt (show _ ≤ ∫⁻ _ : ℂ, Ψ C ∂unitCircleProbability from ?_) ?_
   · apply lintegral_mono_ae
     have h0 : (0 : ℂ) ∈ ball 0 1 := mem_ball_self zero_lt_one
     filter_upwards [ae_unitCircle_pole_free (F 0) (by rw [(hF 0 h0).2.1]; omega) hcv] with ξ hξ
     have hβ : (r : ℂ) * ξ ∈ ball (0 : ℂ) 1 := by
-      simpa only [mem_ball, dist_zero_right, norm_mul, norm_real, Real.norm_eq_abs,
+      simpa only [mem_ball, dist_zero_right, norm_mul, norm_real, Η,
         abs_of_nonneg hr, hξ.1, mul_one] using hr1
     obtain ⟨hq, hd, _, _⟩ := normalized_mobius_flow_spec n hn F hF hder hcv _ hβ
     have hf := length_lt_top _ (by rw [hd]; omega)
-    exact (ENNReal.toReal_le_toReal hf.ne ENNReal.ofReal_ne_top).mp
-      (by rw [ENNReal.toReal_ofReal hC]; exact hbound _ hq hd)
-  · simpa only [lintegral_const, measure_univ, mul_one] using ENNReal.ofReal_lt_top
+    exact (ENNReal.toReal_le_toReal hf.ne Α).mp
+      (by rw [qf hC]; exact hbound _ hq hd)
+  · simpa only [lintegral_const, measure_univ, mul_one] using È
 end EHP
 end
 section
@@ -9063,37 +9003,33 @@ open scoped ENNReal Topology
 namespace EHP
 theorem ofReal_scaled_difference_balance (s c l : ℝ) (hs : 0 ≤ s)
     (hc : 0 ≤ c) (hl : 0 ≤ l) :
-    ENNReal.ofReal (s * l) + ENNReal.ofReal (s * (c - l)) =
-      ENNReal.ofReal (s * c) + ENNReal.ofReal (s * (l - c)) := by
+    Ψ (s * l) + Ψ (s * (c - l)) = Ψ (s * c) + Ψ (s * (l - c)) := by
   by_cases h : l ≤ c
-  · rw [ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hs (sub_nonpos.mpr h)),
-      add_zero, ← ENNReal.ofReal_add (mul_nonneg hs hl) (mul_nonneg hs (sub_nonneg.mpr h))]
+  · rw [q5 (mul_nonpos_of_nonneg_of_nonpos hs (sub_nonpos.mpr h)),
+      add_zero, ← za (mul_nonneg hs hl) (mul_nonneg hs (sub_nonneg.mpr h))]
     congr 1
     ring
   · have h' : c ≤ l := le_of_not_ge h
-    rw [ENNReal.ofReal_of_nonpos (mul_nonpos_of_nonneg_of_nonpos hs (sub_nonpos.mpr h')),
-      add_zero, ← ENNReal.ofReal_add (mul_nonneg hs hc) (mul_nonneg hs (sub_nonneg.mpr h'))]
+    rw [q5 (mul_nonpos_of_nonneg_of_nonpos hs (sub_nonpos.mpr h')),
+      add_zero, ← za (mul_nonneg hs hc) (mul_nonneg hs (sub_nonneg.mpr h'))]
     congr 1
     ring
 theorem integrated_scaled_difference_balance {X : Type*} [MeasurableSpace X]
     (μ : Measure X) [IsProbabilityMeasure μ] (L : X → ℝ≥0∞)
     (hL : AEMeasurable L μ) (hfinite : ∀ᵐ x ∂μ, L x ≠ ⊤)
     (s : ℝ) (hs : 0 ≤ s) (c : ℝ≥0∞) (hc : c ≠ ⊤) :
-    ENNReal.ofReal s * (∫⁻ x, L x ∂μ) +
-        (∫⁻ x, ENNReal.ofReal (s * (c.toReal - (L x).toReal)) ∂μ) =
-      ENNReal.ofReal s * c +
-        (∫⁻ x, ENNReal.ofReal (s * ((L x).toReal - c.toReal)) ∂μ) := by
-  have he : ∀ᵐ x ∂μ,
-      ENNReal.ofReal s * L x + ENNReal.ofReal (s * (c.toReal - (L x).toReal)) =
-        ENNReal.ofReal s * c + ENNReal.ofReal (s * ((L x).toReal - c.toReal)) := by
+    Ψ s * (∫⁻ x, L x ∂μ) +
+        (∫⁻ x, Ψ (s * (c.toReal - (L x).toReal)) ∂μ) = Ψ s * c +
+        (∫⁻ x, Ψ (s * ((L x).toReal - c.toReal)) ∂μ) := by
+  have he : ∀ᵐ x ∂μ, Ψ s * L x + Ψ (s * (c.toReal - (L x).toReal)) = Ψ s * c + Ψ (s * ((L x).toReal - c.toReal)) := by
     filter_upwards [hfinite] with x hx
     have H := ofReal_scaled_difference_balance s c.toReal (L x).toReal hs
-      ENNReal.toReal_nonneg ENNReal.toReal_nonneg
-    simpa only [ENNReal.ofReal_mul hs, ENNReal.ofReal_toReal hx, ENNReal.ofReal_toReal hc] using H
+      zw zw
+    simpa only [À hs, Þ hx, Þ hc] using H
   have H := lintegral_congr_ae he
-  have hm : AEMeasurable (fun x => ENNReal.ofReal s * L x) μ := aemeasurable_const.mul hL
+  have hm : AEMeasurable (fun x => Ψ s * L x) μ := aemeasurable_const.mul hL
   rw [lintegral_add_left' hm,
-    lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    lintegral_const_mul' _ _ Α,
     lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one] at H
   exact H
 end EHP
@@ -9103,13 +9039,10 @@ open Polynomial Metric Set MeasureTheory Complex
 open scoped Topology ENNReal
 namespace EHP
 def modelCoefficientMass (n : ℕ) (r : ℝ) : ℝ≥0∞ :=
-  ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-    ENNReal.ofReal (2 * Real.pi * modelSourceCoefficient n k ^ 2)
+  ∑' k : ℕ, Ψ (r ^ (2 * k)) * Ψ (2 * Real.pi * modelSourceCoefficient n k ^ 2)
 def sourceExcessMass (n : ℕ) (F : ℂ → ℂ[X]) (r : ℝ) : ℝ≥0∞ :=
-  ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) *
-    ENNReal.ofReal (sourceCoefficientExcess (F 0) n (fun β => deformationQuotient (F β)) k)
-def scalarMassRemainder (n : ℕ) (r : ℝ) : ℝ≥0∞ :=
-  ENNReal.ofReal ((1 - r ^ 2) ^ (-(n : ℝ)⁻¹)) * length (model n) - modelCoefficientMass n r
+  ∑' k : ℕ, Ψ (r ^ (2 * k)) * Ψ (sourceCoefficientExcess (F 0) n (fun β => deformationQuotient (F β)) k)
+def scalarMassRemainder (n : ℕ) (r : ℝ) : ℝ≥0∞ := Ψ ((1 - r ^ 2) ^ (-(n : ℝ)⁻¹)) * length (model n) - modelCoefficientMass n r
 theorem mobius_coefficient_excess_nonneg (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     (hF : ∀ β ∈ ball (0 : ℂ) 1, (F β).Monic ∧ (F β).natDegree = n ∧ IsCentered (F β))
     (hcv : ∀ ζ, IsCriticalPoint (F 0) ζ → ‖(F 0).eval ζ‖ = 1) (k : ℕ) :
@@ -9125,24 +9058,22 @@ theorem mobius_coefficient_excess_nonneg (n : ℕ) (hn : 2 ≤ n) (F : ℂ → �
 theorem mobius_coefficient_energy_split (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     (hF : ∀ β ∈ ball (0 : ℂ) 1, (F β).Monic ∧ (F β).natDegree = n ∧ IsCentered (F β))
     (hcv : ∀ ζ, IsCriticalPoint (F 0) ζ → ‖(F 0).eval ζ‖ = 1) (k : ℕ) :
-    (∫⁻ z in lemniscate (F 0), ENNReal.ofReal
+    (∫⁻ z in lemniscate (F 0), Ψ
       (‖(sourceSqrtCoefficient n (fun β => deformationQuotient (F β)) k).eval z‖ ^ 2)
-      ∂(μH[1] : Measure ℂ)) =
-    ENNReal.ofReal (sourceCoefficientExcess (F 0) n (fun β => deformationQuotient (F β)) k) +
-      ENNReal.ofReal (2 * Real.pi * modelSourceCoefficient n k ^ 2) := by
+      ∂(μH[1] : Measure ℂ)) = Ψ (sourceCoefficientExcess (F 0) n (fun β => deformationQuotient (F β)) k) + Ψ (2 * Real.pi * modelSourceCoefficient n k ^ 2) := by
   have h0 : (0 : ℂ) ∈ ball 0 1 := mem_ball_self zero_lt_one
   have hf := polynomial_weighted_length_lt_top (F 0)
     (sourceSqrtCoefficient n (fun β => deformationQuotient (F β)) k)
     (by rw [(hF 0 h0).2.1]; omega)
-  rw [← ENNReal.ofReal_add (mobius_coefficient_excess_nonneg n hn F hF hcv k) (by positivity)]
-  simp only [sourceCoefficientExcess, sub_add_cancel, ENNReal.ofReal_toReal hf.ne]
+  rw [← za (mobius_coefficient_excess_nonneg n hn F hF hcv k) (by positivity)]
+  simp only [sourceCoefficientExcess, sub_add_cancel, Þ hf.ne]
 theorem normalized_average_energy_split (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X])
     (hF : ∀ β ∈ ball (0 : ℂ) 1, (F β).Monic ∧ (F β).natDegree = n ∧ IsCentered (F β))
     (hder : ∀ j β, β ∈ ball (0 : ℂ) 1 → HasDerivAt (fun t => (F t).coeff j)
       ((deformationRemainder (F β)).coeff j) β)
     (hcv : ∀ ζ, IsCriticalPoint (F 0) ζ → ‖(F 0).eval ζ‖ = 1)
     (r : ℝ) (hr : 0 < r) (hr1 : r < 1) :
-    ENNReal.ofReal ((1 - r ^ 2) ^ (-(n : ℝ)⁻¹)) *
+    Ψ ((1 - r ^ 2) ^ (-(n : ℝ)⁻¹)) *
       (∫⁻ ξ, length (circleNormalizedPolynomial (F ((r : ℂ) * ξ)) ((r : ℂ) * ξ)
         (circleNormalizationScale n ((r : ℂ) * ξ))) ∂unitCircleProbability) =
       sourceExcessMass n F r + modelCoefficientMass n r := by
@@ -9155,9 +9086,9 @@ theorem mass_balance_before_boundary (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X
       ((deformationRemainder (F β)).coeff j) β)
     (hcv : ∀ ζ, IsCriticalPoint (F 0) ζ → ‖(F 0).eval ζ‖ = 1)
     (r : ℝ) (hr : 0 < r) (hr1 : r < 1) :
-    sourceExcessMass n F r + (∫⁻ ξ, ENNReal.ofReal (normalizedLengthDeficit n F r ξ)
+    sourceExcessMass n F r + (∫⁻ ξ, Ψ (normalizedLengthDeficit n F r ξ)
       ∂unitCircleProbability) ≤ scalarMassRemainder n r +
-        (∫⁻ ξ, ENNReal.ofReal (-normalizedLengthDeficit n F r ξ) ∂unitCircleProbability) := by
+        (∫⁻ ξ, Ψ (-normalizedLengthDeficit n F r ξ) ∂unitCircleProbability) := by
   let L (ξ : ℂ) := length (circleNormalizedPolynomial (F ((r : ℂ) * ξ)) ((r : ℂ) * ξ)
     (circleNormalizationScale n ((r : ℂ) * ξ)))
   let s : ℝ := (1 - r ^ 2) ^ (-(n : ℝ)⁻¹)
@@ -9168,14 +9099,14 @@ theorem mass_balance_before_boundary (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X
     ae_lt_top' hm hlf.ne |>.mono (fun _ h => h.ne)
   have hsplit := normalized_average_energy_split n hn F hF hder hcv r hr hr1
   have ht : 0 < 1 - r ^ 2 := by nlinarith
-  have hs : 0 ≤ s := (Real.rpow_pos_of_pos ht _).le
+  have hs : 0 ≤ s := (x0 ht _).le
   have H := integrated_scaled_difference_balance unitCircleProbability L hm hfinite s hs
     (length (model n)) (length_model_lt_top n (by omega)).ne
-  change ENNReal.ofReal s * (∫⁻ ξ, L ξ ∂unitCircleProbability) = _ at hsplit
+  change Ψ s * (∫⁻ ξ, L ξ ∂unitCircleProbability) = _ at hsplit
   rw [hsplit] at H
   have hbase : modelCoefficientMass n r ≠ ⊤ := by
     have hsum : sourceExcessMass n F r + modelCoefficientMass n r < ⊤ :=
-      hsplit.symm.trans_lt (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hlf)
+      hsplit.symm.trans_lt (zb È hlf)
     exact (lt_of_le_of_lt (le_add_left le_rfl) hsum).ne
   have he (ξ : ℂ) : s * ((L ξ).toReal - (length (model n)).toReal) =
       -normalizedLengthDeficit n F r ξ := by
@@ -9183,21 +9114,21 @@ theorem mass_balance_before_boundary (n : ℕ) (hn : 2 ≤ n) (F : ℂ → ℂ[X
     ring
   simp_rw [he] at H
   have Hle : sourceExcessMass n F r +
-      (∫⁻ ξ, ENNReal.ofReal (normalizedLengthDeficit n F r ξ) ∂unitCircleProbability) +
+      (∫⁻ ξ, Ψ (normalizedLengthDeficit n F r ξ) ∂unitCircleProbability) +
       modelCoefficientMass n r ≤
         (scalarMassRemainder n r +
-          ∫⁻ ξ, ENNReal.ofReal (-normalizedLengthDeficit n F r ξ) ∂unitCircleProbability) +
+          ∫⁻ ξ, Ψ (-normalizedLengthDeficit n F r ξ) ∂unitCircleProbability) +
         modelCoefficientMass n r := by
     calc
-      _ = ENNReal.ofReal s * length (model n) +
-          ∫⁻ ξ, ENNReal.ofReal (-normalizedLengthDeficit n F r ξ) ∂unitCircleProbability := by
+      _ = Ψ s * length (model n) +
+          ∫⁻ ξ, Ψ (-normalizedLengthDeficit n F r ξ) ∂unitCircleProbability := by
         simpa only [normalizedLengthDeficit, s, L, add_right_comm] using H
       _ ≤ _ := by
-        change ENNReal.ofReal s * length (model n) + _ ≤
-          (ENNReal.ofReal s * length (model n) - modelCoefficientMass n r + _) + modelCoefficientMass n r
-        rw [add_right_comm (ENNReal.ofReal s * length (model n) - modelCoefficientMass n r)]
-        exact add_le_add (show ENNReal.ofReal s * length (model n) ≤
-          (ENNReal.ofReal s * length (model n) - modelCoefficientMass n r) +
+        change Ψ s * length (model n) + _ ≤
+          (Ψ s * length (model n) - modelCoefficientMass n r + _) + modelCoefficientMass n r
+        rw [add_right_comm (Ψ s * length (model n) - modelCoefficientMass n r)]
+        exact add_le_add (show Ψ s * length (model n) ≤
+          (Ψ s * length (model n) - modelCoefficientMass n r) +
             modelCoefficientMass n r from le_tsub_add) le_rfl
   exact (ENNReal.add_le_add_iff_right hbase).mp Hle
 end EHP
@@ -9214,7 +9145,7 @@ theorem modelSourceCoefficient_one (n : ℕ) :
   simp [modelSourceCoefficient, ascPochhammer_succ_eval]
 theorem sourceCoefficientExcess_one_eq (p : ℂ[X]) (n : ℕ) (Q : ℂ → ℂ[X]) :
     sourceCoefficientExcess p n Q 1 =
-      (∫⁻ z in lemniscate p, ENNReal.ofReal
+      (∫⁻ z in lemniscate p, Ψ
         (‖(C (1 / 2 : ℂ) * (Q 0).derivative).eval z‖ ^ 2) ∂(μH[1] : Measure ℂ)).toReal -
         2 * Real.pi * (((n : ℝ) + 1) / (2 * n)) ^ 2 := by
   rw [sourceCoefficientExcess, sourceSqrtCoefficient_one, modelSourceCoefficient_one]
@@ -9251,32 +9182,31 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H1_R1_H3_R1
       rw [hpS, hk]
       simp only [EHP.sourceSqrtJet, EHP.polynomialFamilyDeriv, EHP.sourceSqrtTransport, EHP.deformationQuotient]
   subst hP
-  have hsum : ENNReal.ofReal (e 0) + (∑ k ∈ s, ENNReal.ofReal (r ^ (2*(k+1))) * ENNReal.ofReal (e (k+1))) ≤
+  have hsum : Ψ (e 0) + (∑ k ∈ s, Ψ (r ^ (2*(k+1))) * Ψ (e (k+1))) ≤
       EHP.sourceExcessMass n F r := by
-    show _ ≤ ∑' k : ℕ, ENNReal.ofReal (r ^ (2 * k)) * ENNReal.ofReal (e k)
+    show _ ≤ ∑' k : ℕ, Ψ (r ^ (2 * k)) * Ψ (e k)
     rw [tsum_eq_zero_add' ENNReal.summable]
     simp only [Nat.mul_zero, pow_zero, ENNReal.ofReal_one, one_mul]
-    exact add_le_add le_rfl (ENNReal.sum_le_tsum s)
-  have hlen : EHP.length (F 0) ≤ ENNReal.ofReal (2 * Real.pi) + ENNReal.ofReal (e 0) := by
+    exact add_le_add le_rfl (qs s)
+  have hlen : EHP.length (F 0) ≤ Ψ (2 * Real.pi) + Ψ (e 0) := by
     have he0 : e 0 = (EHP.length (F 0)).toReal - 2 * Real.pi := EHP.sourceCoefficientExcess_zero _ _ _
     rw [he0]
-    calc EHP.length (F 0) = ENNReal.ofReal ((EHP.length (F 0)).toReal) :=
-          (ENNReal.ofReal_toReal hfin.ne).symm
-      _ = ENNReal.ofReal (2 * Real.pi + ((EHP.length (F 0)).toReal - 2 * Real.pi)) := by
+    calc EHP.length (F 0) = Ψ ((EHP.length (F 0)).toReal) :=
+          (Þ hfin.ne).symm
+      _ = Ψ (2 * Real.pi + ((EHP.length (F 0)).toReal - 2 * Real.pi)) := by
           congr 1
           ring
       _ ≤ _ := ENNReal.ofReal_add_le
-  have key : EHP.length (F 0) + (∑ k ∈ s, ENNReal.ofReal (r ^ (2*(k+1))) * ENNReal.ofReal (e (k+1))) +
-      ∫⁻ ξ, ENNReal.ofReal (EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability ≤
-      ENNReal.ofReal (2 * Real.pi) + EHP.scalarMassRemainder n r +
-      ∫⁻ ξ, ENNReal.ofReal (-EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability := by
-    calc _ ≤ ENNReal.ofReal (2 * Real.pi) + (ENNReal.ofReal (e 0) +
-          (∑ k ∈ s, ENNReal.ofReal (r ^ (2*(k+1))) * ENNReal.ofReal (e (k+1)))) +
-          ∫⁻ ξ, ENNReal.ofReal (EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability := by
-          rw [← add_assoc (ENNReal.ofReal (2 * Real.pi))]
+  have key : EHP.length (F 0) + (∑ k ∈ s, Ψ (r ^ (2*(k+1))) * Ψ (e (k+1))) +
+      ∫⁻ ξ, Ψ (EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability ≤ Ψ (2 * Real.pi) + EHP.scalarMassRemainder n r +
+      ∫⁻ ξ, Ψ (-EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability := by
+    calc _ ≤ Ψ (2 * Real.pi) + (Ψ (e 0) +
+          (∑ k ∈ s, Ψ (r ^ (2*(k+1))) * Ψ (e (k+1)))) +
+          ∫⁻ ξ, Ψ (EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability := by
+          rw [← add_assoc (Ψ (2 * Real.pi))]
           exact add_le_add (add_le_add hlen le_rfl) le_rfl
-      _ ≤ ENNReal.ofReal (2 * Real.pi) + EHP.sourceExcessMass n F r +
-          ∫⁻ ξ, ENNReal.ofReal (EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability :=
+      _ ≤ Ψ (2 * Real.pi) + EHP.sourceExcessMass n F r +
+          ∫⁻ ξ, Ψ (EHP.normalizedLengthDeficit n F r ξ) ∂EHP.unitCircleProbability :=
           add_le_add (add_le_add le_rfl hsum) le_rfl
       _ ≤ _ := by
           rw [add_assoc, add_assoc]

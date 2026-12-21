@@ -40,7 +40,7 @@ rm "$D/ws/writer-block-main"
 # The rest of the review: no order wait, no writer guard, no git merge; the rule outcome "already on main".
 v="$root/tools/verdict_one.sh"
 grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off \]\]; then$' "$v"
-grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ -n ${OMA_WRITER_TURN:-}' "$v"
+grep -q '^    if (( ! ${EARLY_ON_MAIN:-0} )) && \[\[ ${PUBLISHER_MODE:-} != use && -n ${OMA_WRITER_TURN:-}' "$v"
 grep -q '^      (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2$' "$v"
 grep -A2 '^        if (( ${EARLY_ON_MAIN:-0} )); then$' "$v" | grep -q 'elif GM="$(gitmerge)"'
 echo "test_merger_early_on_main: ok"

@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a266667
 
-namespace OMA.A266667Proof
 open OMA.S_oeis_a266667 PowerSeries
 
 def P (t : ℕ) (x : ℤ) : Bool := if t % 2 = 0 then (if x = 0 then true else false) else (if x = 0 then false else true)
@@ -44,22 +43,14 @@ theorem F (n : ℕ) : (a n : ℚ) = (-1 + (-1) ^ n + 9 * (-5) ^ n * 2 ^ (1 + n) 
   · rw [E n h]; simp only [h.neg_pow, one_pow]; ring
   · rw [O n h]; simp only [h.neg_pow, one_pow]; ring
 
-theorem G : A = (1 + 111 * X - 8891 * X ^ 2 + 1000 * X ^ 3 + 20000 * X ^ 4) * ((1 - X) * (1 + X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X))⁻¹ := by
-  have hd : constantCoeff (((1 - X) * (1 + X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) : ℚ⟦X⟧) ≠ 0 := by simp
-  have k : A * ((1 - X) * (1 + X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) = 1 + 111 * X - 8891 * X ^ 2 + 1000 * X ^ 3 + 20000 * X ^ 4 := by
-    rw [show A * ((1 - X) * (1 + X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) = C (1 : ℚ) * A + C (10 : ℚ) * (A * X ^ 1) + C (-10001 : ℚ) * (A * X ^ 2) + C (-100010 : ℚ) * (A * X ^ 3) + C (10000 : ℚ) * (A * X ^ 4) + C (100000 : ℚ) * (A * X ^ 5) by simp only [map_neg, map_ofNat, map_one]; ring,
-      show (1 + 111 * X - 8891 * X ^ 2 + 1000 * X ^ 3 + 20000 * X ^ 4 : ℚ⟦X⟧) = C (1 : ℚ) + C (111 : ℚ) * X ^ 1 + C (-8891 : ℚ) * X ^ 2 + C (1000 : ℚ) * X ^ 3 + C (20000 : ℚ) * X ^ 4 by simp only [map_neg, map_ofNat, map_one]; ring]
-    ext n
-    simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, A, coeff_C]
-    rcases Nat.lt_or_ge n 5 with hn | hn
-    · interval_cases n <;> norm_num [F]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-      simp only [show 1 ≤ m + 5 by omega, show 2 ≤ m + 5 by omega, show 3 ≤ m + 5 by omega, show 4 ≤ m + 5 by omega, show 5 ≤ m + 5 by omega, show m + 5 ≠ 0 by omega, show m + 4 ≠ 0 by omega, show m + 3 ≠ 0 by omega, show m + 2 ≠ 0 by omega, show m + 1 ≠ 0 by omega, show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega, show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega, show m + 5 - 5 = m + 0 by omega, ↓reduceIte]
-      rw [F (m + 5), F (m + 4), F (m + 3), F (m + 2), F (m + 1), F (m + 0)]
-      ring
-  rw [← k, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
-
-end OMA.A266667Proof
-
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a266667.main := ⟨OMA.A266667Proof.F, OMA.A266667Proof.G, OMA.A266667Proof.O, OMA.A266667Proof.E⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a266667.main := by
+  refine ⟨F, ?_, O, E⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show (1 - X) * (1 + X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X) = (1 + 10 * X ^ 1 - 10001 * X ^ 2 - 100010 * X ^ 3 + 10000 * X ^ 4 + 100000 * X ^ 5 : ℚ⟦X⟧) by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, coeff_mk, A]
+  rcases Nat.lt_or_ge n 5 with hn | hn
+  · interval_cases n <;> norm_num [F]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    simp [F]
+    ring

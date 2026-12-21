@@ -80,7 +80,7 @@ theorem F1 : ∀ i j : V 6,
 
 theorem F1' : Kq * (1 + Hqᵀ * Hq) = 1 := by
   ext i j
-  rw [F1 i j, Matrix.one_apply]
+  rw [F1 i j, one_apply]
 
 theorem F2 : ∀ p : V 6 × V 6, Kq p.1 p.2 = 0 ↔ p.2 = flip p.1 := by
   decide +kernel
@@ -109,66 +109,66 @@ def Jm (R : Type) [CommRing R] (n : ℕ) : Matrix (V n) (V n) R := fromBlocks 0 
 theorem realify_comm {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
     realify A B * Jm ℝ n = Jm ℝ n * realify A B := by
   unfold realify Jm
-  rw [Matrix.fromBlocks_multiply, Matrix.fromBlocks_multiply]
+  rw [fromBlocks_multiply, fromBlocks_multiply]
   simp
 
 theorem realify_transpose {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℝ) :
     (realify A B)ᵀ = realify Aᵀ (-Bᵀ) := by
   unfold realify
-  rw [Matrix.fromBlocks_transpose]
+  rw [fromBlocks_transpose]
   simp
 
 theorem inv_comm {m : Type} [Fintype m] [DecidableEq m] (N J : Matrix m m ℝ)
     (h : N * J = J * N) : N⁻¹ * J = J * N⁻¹ := by
   by_cases hd : IsUnit N.det
-  · calc N⁻¹ * J = N⁻¹ * J * (N * N⁻¹) := by rw [Matrix.mul_nonsing_inv N hd, Matrix.mul_one]
-      _ = N⁻¹ * (J * N) * N⁻¹ := by simp only [Matrix.mul_assoc]
+  · calc N⁻¹ * J = N⁻¹ * J * (N * N⁻¹) := by rw [mul_nonsing_inv N hd, mul_one]
+      _ = N⁻¹ * (J * N) * N⁻¹ := by simp only [mul_assoc]
       _ = N⁻¹ * (N * J) * N⁻¹ := by rw [h]
-      _ = (N⁻¹ * N) * J * N⁻¹ := by simp only [Matrix.mul_assoc]
-      _ = J * N⁻¹ := by rw [Matrix.nonsing_inv_mul N hd, Matrix.one_mul]
-  · rw [Matrix.nonsing_inv_apply_not_isUnit N hd, Matrix.zero_mul, Matrix.mul_zero]
+      _ = (N⁻¹ * N) * J * N⁻¹ := by simp only [mul_assoc]
+      _ = J * N⁻¹ := by rw [nonsing_inv_mul N hd, one_mul]
+  · rw [nonsing_inv_apply_not_isUnit N hd, zero_mul, mul_zero]
 
 theorem cov_comm {n : ℕ} (H J : Matrix (V n) (V n) ℝ) (a : ℝ) (h1 : H * J = J * H)
     (h2 : Hᵀ * J = J * Hᵀ) : covariance H a * J = J * covariance H a := by
   have e1 : H * Hᵀ * J = J * (H * Hᵀ) := by
-    calc H * Hᵀ * J = H * (Hᵀ * J) := Matrix.mul_assoc _ _ _
+    calc H * Hᵀ * J = H * (Hᵀ * J) := mul_assoc _ _ _
       _ = H * (J * Hᵀ) := by rw [h2]
-      _ = (H * J) * Hᵀ := (Matrix.mul_assoc _ _ _).symm
+      _ = (H * J) * Hᵀ := (mul_assoc _ _ _).symm
       _ = (J * H) * Hᵀ := by rw [h1]
-      _ = J * (H * Hᵀ) := Matrix.mul_assoc _ _ _
+      _ = J * (H * Hᵀ) := mul_assoc _ _ _
   have hN : (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ)) * J =
       J * (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ)) := by
-    rw [Matrix.add_mul, Matrix.mul_add, e1]
+    rw [add_mul, mul_add, e1]
     simp
   have hI := inv_comm _ J hN
   have e2 : Hᵀ * (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹ * H * J =
       J * (Hᵀ * (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹ * H) := by
     generalize (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹ = X at hI ⊢
-    calc Hᵀ * X * H * J = Hᵀ * X * (H * J) := Matrix.mul_assoc _ _ _
+    calc Hᵀ * X * H * J = Hᵀ * X * (H * J) := mul_assoc _ _ _
       _ = Hᵀ * X * (J * H) := by rw [h1]
-      _ = Hᵀ * (X * J) * H := by simp only [Matrix.mul_assoc]
+      _ = Hᵀ * (X * J) * H := by simp only [mul_assoc]
       _ = Hᵀ * (J * X) * H := by rw [hI]
-      _ = (Hᵀ * J) * X * H := by simp only [Matrix.mul_assoc]
+      _ = (Hᵀ * J) * X * H := by simp only [mul_assoc]
       _ = (J * Hᵀ) * X * H := by rw [h2]
-      _ = J * (Hᵀ * X * H) := by simp only [Matrix.mul_assoc]
+      _ = J * (Hᵀ * X * H) := by simp only [mul_assoc]
   unfold covariance
-  rw [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, e2]
+  rw [sub_mul, mul_sub, one_mul, mul_one, e2]
 
 theorem cov_symm {n : ℕ} (H : Matrix (V n) (V n) ℝ) (a : ℝ) :
     (covariance H a)ᵀ = covariance H a := by
   have hNt : (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))ᵀ =
       H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ) := by
-    simp [Matrix.transpose_add, Matrix.transpose_mul, Matrix.transpose_smul]
+    simp [transpose_add, transpose_mul, transpose_smul]
   unfold covariance
   calc (1 - Hᵀ * (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹ * H)ᵀ
       = 1 - (Hᵀ * (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹ * H)ᵀ := by
-        rw [Matrix.transpose_sub, Matrix.transpose_one]
+        rw [transpose_sub, transpose_one]
     _ = 1 - Hᵀ * (((H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹)ᵀ * Hᵀᵀ) := by
-        rw [Matrix.transpose_mul, Matrix.transpose_mul]
+        rw [transpose_mul, transpose_mul]
     _ = 1 - Hᵀ * ((H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹ * H) := by
-        rw [Matrix.transpose_nonsing_inv, hNt, Matrix.transpose_transpose]
+        rw [transpose_nonsing_inv, hNt, transpose_transpose]
     _ = 1 - Hᵀ * (H * Hᵀ + a • (1 : Matrix (V n) (V n) ℝ))⁻¹ * H := by
-        rw [Matrix.mul_assoc]
+        rw [mul_assoc]
 
 theorem part1 : ∀ (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ) (a : ℝ) (i : Fin n),
     covariance (realify A B) a (.inl i) (.inr i) = 0 := by
@@ -182,8 +182,8 @@ theorem part1 : ∀ (n : ℕ) (A B : Matrix (Fin n) (Fin n) ℝ) (a : ℝ) (i : 
   generalize covariance (realify A B) a = C at hc hs ⊢
   have e1 := congrFun (congrFun hc (Sum.inl i)) (Sum.inl i)
   have e2 := congrFun (congrFun hs (Sum.inl i)) (Sum.inr i)
-  rw [Matrix.transpose_apply] at e2
-  simp [Matrix.mul_apply, Fintype.sum_sum_type, Jm, Matrix.one_apply] at e1
+  rw [transpose_apply] at e2
+  simp [mul_apply, Fintype.sum_sum_type, Jm, one_apply] at e1
   linarith
 
 /-- If `K (1 + Hᵀ H) = 1` then the covariance with parameter `1` is `K`. -/
@@ -191,32 +191,32 @@ theorem cov_eq {n : ℕ} (H K : Matrix (V n) (V n) ℝ) (hK : K * (1 + Hᵀ * H)
     covariance H 1 = K := by
   have hK' : (1 + Hᵀ * H) * K = 1 := mul_eq_one_comm.mp hK
   have e1 : Hᵀ * H * K = 1 - K := by
-    rw [Matrix.add_mul, Matrix.one_mul] at hK'
+    rw [add_mul, one_mul] at hK'
     rw [← hK']
     abel
   have e2 : K * (Hᵀ * H) = 1 - K := by
-    rw [Matrix.mul_add, Matrix.mul_one] at hK
+    rw [mul_add, mul_one] at hK
     rw [← hK]
     abel
   have e4 : H * Hᵀ * (H * K * Hᵀ) = H * Hᵀ - H * K * Hᵀ := by
-    calc H * Hᵀ * (H * K * Hᵀ) = H * (Hᵀ * H * K) * Hᵀ := by simp only [Matrix.mul_assoc]
+    calc H * Hᵀ * (H * K * Hᵀ) = H * (Hᵀ * H * K) * Hᵀ := by simp only [mul_assoc]
       _ = H * (1 - K) * Hᵀ := by rw [e1]
-      _ = H * Hᵀ - H * K * Hᵀ := by rw [Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul]
+      _ = H * Hᵀ - H * K * Hᵀ := by rw [mul_sub, mul_one, sub_mul]
   have hinv : (H * Hᵀ + (1 : ℝ) • (1 : Matrix (V n) (V n) ℝ))⁻¹ = 1 - H * K * Hᵀ := by
-    apply Matrix.inv_eq_right_inv
-    rw [one_smul, Matrix.add_mul, Matrix.one_mul, Matrix.mul_sub, Matrix.mul_one, e4]
+    apply inv_eq_right_inv
+    rw [one_smul, add_mul, one_mul, mul_sub, mul_one, e4]
     abel
   have e3 : Hᵀ * (1 - H * K * Hᵀ) * H = Hᵀ * H - Hᵀ * H * K * (Hᵀ * H) := by
-    rw [Matrix.mul_sub, Matrix.mul_one, Matrix.sub_mul]
-    simp only [Matrix.mul_assoc]
+    rw [mul_sub, mul_one, sub_mul]
+    simp only [mul_assoc]
   unfold covariance
-  rw [hinv, e3, e1, Matrix.sub_mul, Matrix.one_mul, e2]
+  rw [hinv, e3, e1, sub_mul, one_mul, e2]
   abel
 
 theorem hH : realify (Aq.map (Rat.castHom ℝ)) (Bq.map (Rat.castHom ℝ)) =
     Hq.map (Rat.castHom ℝ) := by
   unfold realify Hq
-  rw [Matrix.fromBlocks_map]
+  rw [fromBlocks_map]
   congr 1
   ext i j
   simp

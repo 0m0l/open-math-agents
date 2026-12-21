@@ -5,7 +5,6 @@ open MeasureTheory ProbabilityTheory Filter Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_441448.main := by
   intro Ω _ P _ X Y hX hY C hC
-  have hS : MeasurableSet {ω | Y ω ∈ C} := hY hC
   set μ : Measure ℝ := P.map X with hμdef
   set ν : Measure ℝ := (P.restrict {ω | Y ω ∈ C}).map X with hνdef
   have : IsProbabilityMeasure μ := Measure.isProbabilityMeasure_map hX.aemeasurable
@@ -19,13 +18,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_441448.main := by
   have hrn : ν.rnDeriv μ =ᵐ[μ] fun x => condDistrib Y X P x C := by
     rw [hν]; exact Measure.rnDeriv_withDensity μ ((condDistrib Y X P).measurable_coe hC)
   have hνB : ∀ B, MeasurableSet B →
-      P.real ({ω | Y ω ∈ C} ∩ {ω | X ω ∈ B}) = ν.real B := by
-    intro B hB
+      P.real ({ω | Y ω ∈ C} ∩ {ω | X ω ∈ B}) = ν.real B := fun B hB => by
     rw [measureReal_def, measureReal_def, hνdef, Measure.map_apply hX hB,
       Measure.restrict_apply (hX hB), Set.inter_comm]
     rfl
-  have hμB : ∀ B, MeasurableSet B → P.real {ω | X ω ∈ B} = μ.real B := by
-    intro B hB
+  have hμB : ∀ B, MeasurableSet B → P.real {ω | X ω ∈ B} = μ.real B := fun B hB => by
     rw [measureReal_def, measureReal_def, hμdef, Measure.map_apply hX hB]
     rfl
   filter_upwards [Besicovitch.ae_tendsto_rnDeriv ν μ, μ.support_mem_ae,
@@ -52,16 +49,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_441448.main := by
   have hε0 : 0 < ε := hε
   rw [Real.dist_eq, sub_zero, abs_of_pos hε0] at hεδ
   set r : ℕ → ℝ := fun n => ε - ε / (n + 2) with hrdef
-  have hr_small : ∀ n : ℕ, 0 < ε / (n + 2) ∧ ε / (n + 2) < ε := by
-    intro n
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    exact ⟨by positivity, div_lt_self hε0 (by linarith)⟩
+  have hr_small : ∀ n : ℕ, 0 < ε / (n + 2) ∧ ε / (n + 2) < ε := fun n =>
+    ⟨by positivity, div_lt_self hε0 (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])⟩
   have hr_pos : ∀ n, 0 < r n := fun n => by
     simp only [hrdef]; linarith [(hr_small n).2]
   have hr_lt : ∀ n, r n < ε := fun n => by
     simp only [hrdef]; linarith [(hr_small n).1]
-  have hr_mono : Monotone fun n => Metric.closedBall x (r n) := by
-    intro m n hmn
+  have hr_mono : Monotone fun n => Metric.closedBall x (r n) := fun m n hmn => by
     apply Metric.closedBall_subset_closedBall
     have hmn' : (m : ℝ) ≤ n := by exact_mod_cast hmn
     simp only [hrdef]
@@ -82,17 +76,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_441448.main := by
         nlinarith
       simp only [hrdef]
       linarith
-  have ha : Tendsto (fun n => ν.real (Metric.closedBall x (r n))) atTop
-      (𝓝 (ν.real (Metric.ball x ε))) := by
-    have := tendsto_measure_iUnion_atTop (μ := ν) hr_mono
+  have hT (κ : Measure ℝ) [IsFiniteMeasure κ] : Tendsto (fun n => κ.real (Metric.closedBall x (r n))) atTop
+      (𝓝 (κ.real (Metric.ball x ε))) := by
+    have := tendsto_measure_iUnion_atTop (μ := κ) hr_mono
     rw [hU] at this
     exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp this
-  have hb : Tendsto (fun n => μ.real (Metric.closedBall x (r n))) atTop
-      (𝓝 (μ.real (Metric.ball x ε))) := by
-    have := tendsto_measure_iUnion_atTop (μ := μ) hr_mono
-    rw [hU] at this
-    exact (ENNReal.tendsto_toReal (measure_ne_top _ _)).comp this
-  have hq := ha.div hb (hpos _ (Metric.ball_mem_nhds x hε0)).ne'
+  have hq := (hT ν).div (hT μ) (hpos _ (Metric.ball_mem_nhds x hε0)).ne'
   have hle : dist (ν.real (Metric.ball x ε) / μ.real (Metric.ball x ε)) L ≤ e / 2 := by
     refine le_of_tendsto' (hq.dist tendsto_const_nhds) (fun n => ?_)
     refine (hδg (show r n ∈ Set.Ioi 0 from hr_pos n) ?_).le

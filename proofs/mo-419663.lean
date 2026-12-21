@@ -16,7 +16,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_419663.main := by
         rw [smul_mul_assoc, ← pow_add, map_smul, smul_eq_mul]
         congr 1
         split_ifs with h
-        · rw [show 2*n-j+k = 2*n+(k-j) by omega]
-          exact ih _ (by omega)
+        · grind
         · exact hlo _ (by omega)
   rw [hev, ← Algebra.smul_def, map_smul, smul_eq_mul, H]

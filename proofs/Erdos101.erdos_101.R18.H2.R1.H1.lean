@@ -1,10 +1,7 @@
 import OMAReductions.R_Erdos101_erdos_101_R18_H2_R1
 
-namespace OMA.P_Erdos101_erdos_101_R18_H2_R1_H1
-
 open Finset EuclideanGeometry
 open scoped BigOperators Classical
-
 
 -- Count of functions f : α → Fin 4 that restrict to a bijection on a 4-element subset A ⊆ univ
 private lemma card_rainbow_colorings {α : Type*} [Fintype α] [DecidableEq α]
@@ -90,20 +87,7 @@ private lemma card_rainbow_colorings {α : Type*} [Fintype α] [DecidableEq α]
   rw [hcard_split, hcard_A4]
   ring
 
-private theorem h1_82660 :
-    ∀ (S : Finset ℝ²) (L₀ : Finset (AffineSubspace ℝ ℝ²)),
-      (∀ L ∈ L₀, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →
-      ∃ S0 S1 S2 S3 : Finset ℝ², ∃ L' : Finset (AffineSubspace ℝ ℝ²),
-        S0 ⊆ S ∧ S1 ⊆ S ∧ S2 ⊆ S ∧ S3 ⊆ S ∧ L' ⊆ L₀ ∧
-        S0 ∪ S1 ∪ S2 ∪ S3 = S ∧
-        Disjoint S0 S1 ∧ Disjoint S0 S2 ∧ Disjoint S0 S3 ∧
-        Disjoint S1 S2 ∧ Disjoint S1 S3 ∧ Disjoint S2 S3 ∧
-        3 * L₀.card ≤ 32 * L'.card ∧
-        ∀ L ∈ L',
-          (S0.filter (fun p => p ∈ L)).card = 1 ∧
-          (S1.filter (fun p => p ∈ L)).card = 1 ∧
-          (S2.filter (fun p => p ∈ L)).card = 1 ∧
-          (S3.filter (fun p => p ∈ L)).card = 1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R1.H1 := by
   intro S L₀ hL₀
   let rainbow : (S → Fin 4) → AffineSubspace ℝ ℝ² → Prop := fun f L =>
     ∀ c : Fin 4, ((Finset.univ.filter (fun p : S => p.1 ∈ L)).filter (fun p => f p = c)).card = 1
@@ -191,8 +175,3 @@ private theorem h1_82660 :
     hdisj 0 1 (by decide), hdisj 0 2 (by decide), hdisj 0 3 (by decide),
     hdisj 1 2 (by decide), hdisj 1 3 (by decide), hdisj 2 3 (by decide), hge,
     fun L hL => ⟨hpart_card L hL 0, hpart_card L hL 1, hpart_card L hL 2, hpart_card L hL 3⟩⟩
-
-end OMA.P_Erdos101_erdos_101_R18_H2_R1_H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R1.H1 :=
-  OMA.P_Erdos101_erdos_101_R18_H2_R1_H1.h1_82660

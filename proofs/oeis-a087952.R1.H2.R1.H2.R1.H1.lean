@@ -12,81 +12,65 @@ candidate independently of how the table was computed.
 namespace A087952Finite
 
 /-- The least common multiple of 2 through 2048. The proof needs only divisibility. -/
-private def divisorMultiple : ℕ :=
+def divisorMultiple : ℕ :=
   20591953221176029912065848883808743401938953974014254537658744318254458241899705686371760507721376952232041902698117643280246024072164894629410126914658512554389865666743223280511943175030355269218674185776403068973029211588501999878119266063164313169778293938522228862495231753667229602303898459702537377893101866470303824280752528437009109012601467993814743071065478560255854516319174739158421224152048481946665821119656661287994438368148294903214822604900483351709160774817653653257742944598803657723538937637013730136488226555560677903403803958055598674481339415054538859296661358768579464651725929477210769416560674308771428943859968917656640318808248101864574519691909094949018864513281412019224917841768142327436578093184142649070684643493518379582291447547053388901688986757901078174223933970334898454126055046929101300469699420821890261913274691652885600434442253193938571520000
 
-private def validDivisor (d : ℕ) : Bool :=
+def validDivisor (d : ℕ) : Bool :=
   if d = 0 then true else divisorMultiple % d == 0
 
 -- Store a checked proposition in a value so the blocks elaborate in order.
-private abbrev multipleBlock (b : ℕ) : Prop :=
+abbrev multipleBlock (b : ℕ) : Prop :=
   (List.range 128).all (fun j => validDivisor (128 * b + j)) = true
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple00 : PLift (multipleBlock 0) := ⟨by decide +kernel⟩
+def checkedMultiple00 : PLift (multipleBlock 0) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple01 : PLift (multipleBlock 1) := ⟨by decide +kernel⟩
+def checkedMultiple01 : PLift (multipleBlock 1) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple02 : PLift (multipleBlock 2) := ⟨by decide +kernel⟩
+def checkedMultiple02 : PLift (multipleBlock 2) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple03 : PLift (multipleBlock 3) := ⟨by decide +kernel⟩
+def checkedMultiple03 : PLift (multipleBlock 3) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple04 : PLift (multipleBlock 4) := ⟨by decide +kernel⟩
+def checkedMultiple04 : PLift (multipleBlock 4) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple05 : PLift (multipleBlock 5) := ⟨by decide +kernel⟩
+def checkedMultiple05 : PLift (multipleBlock 5) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple06 : PLift (multipleBlock 6) := ⟨by decide +kernel⟩
+def checkedMultiple06 : PLift (multipleBlock 6) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple07 : PLift (multipleBlock 7) := ⟨by decide +kernel⟩
+def checkedMultiple07 : PLift (multipleBlock 7) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple08 : PLift (multipleBlock 8) := ⟨by decide +kernel⟩
+def checkedMultiple08 : PLift (multipleBlock 8) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple09 : PLift (multipleBlock 9) := ⟨by decide +kernel⟩
+def checkedMultiple09 : PLift (multipleBlock 9) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple10 : PLift (multipleBlock 10) := ⟨by decide +kernel⟩
+def checkedMultiple10 : PLift (multipleBlock 10) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple11 : PLift (multipleBlock 11) := ⟨by decide +kernel⟩
+def checkedMultiple11 : PLift (multipleBlock 11) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple12 : PLift (multipleBlock 12) := ⟨by decide +kernel⟩
+def checkedMultiple12 : PLift (multipleBlock 12) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple13 : PLift (multipleBlock 13) := ⟨by decide +kernel⟩
+def checkedMultiple13 : PLift (multipleBlock 13) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple14 : PLift (multipleBlock 14) := ⟨by decide +kernel⟩
+def checkedMultiple14 : PLift (multipleBlock 14) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedMultiple15 : PLift (multipleBlock 15) := ⟨by decide +kernel⟩
+def checkedMultiple15 : PLift (multipleBlock 15) := ⟨by decide +kernel⟩
 
-private theorem checkedMultiple (b : Fin 16) : multipleBlock b.val := by
+theorem checkedMultiple (b : Fin 16) : multipleBlock b.val := by
   fin_cases b
   · exact checkedMultiple00.down
   · exact checkedMultiple01.down
@@ -105,18 +89,18 @@ private theorem checkedMultiple (b : Fin 16) : multipleBlock b.val := by
   · exact checkedMultiple14.down
   · exact checkedMultiple15.down
 
-private theorem dvdMultiple (d : ℕ) (hlo : 2 ≤ d) (hhi : d < 2048) : d ∣ divisorMultiple := by
+theorem dvdMultiple (d : ℕ) (hlo : 2 ≤ d) (hhi : d < 2048) : d ∣ divisorMultiple := by
   have hr : d % 128 ∈ List.range 128 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
   have h := List.all_eq_true.mp (checkedMultiple ⟨d / 128, by omega⟩) (d % 128) hr
   have hmod : divisorMultiple % d = 0 := by
     simpa [validDivisor, Nat.div_add_mod, show d ≠ 0 by omega] using h
   exact Nat.dvd_of_mod_eq_zero hmod
 
-private def coprimeTest : ℕ → ℕ → ℕ → Bool
+def coprimeTest : ℕ → ℕ → ℕ → Bool
   | 0, _, _ => false
   | fuel + 1, a, b => if a = 0 then b == 1 else coprimeTest fuel (b % a) a
 
-private theorem coprimeTestSound (fuel a b : ℕ) (h : coprimeTest fuel a b = true) :
+theorem coprimeTestSound (fuel a b : ℕ) (h : coprimeTest fuel a b = true) :
     a.Coprime b := by
   induction fuel generalizing a b with
   | zero => simp [coprimeTest] at h
@@ -129,7 +113,7 @@ private theorem coprimeTestSound (fuel a b : ℕ) (h : coprimeTest fuel a b = tr
       rw [Nat.gcd_rec]
       exact ih _ _ h
 
-private theorem primeOfCoprime (p : ℕ) (hlo : 2 ≤ p) (hhi : p < 2048 ^ 2)
+theorem primeOfCoprime (p : ℕ) (hlo : 2 ≤ p) (hhi : p < 2048 ^ 2)
     (hc : p.Coprime divisorMultiple) : p.Prime := by
   by_contra hn
   have hsq := Nat.minFac_sq_le_self (show 0 < p by omega) hn
@@ -144,7 +128,7 @@ private theorem primeOfCoprime (p : ℕ) (hlo : 2 ≤ p) (hhi : p < 2048 ^ 2)
   have hOne := Nat.eq_one_of_dvd_one hd
   omega
 
-private def offsets : ℕ → Array ℕ
+def offsets : ℕ → Array ℕ
   | 0 => #[15, 3, 7, 4, 5, 0, 9, 12, 1, 3, 5, 1, 11, 3, 7, 1, 17, 3, 9, 0, 7, 1, 9, 1,
       7, 5, 7, 1, 3, 0, 1, 14, 3, 4, 9, 6, 1, 11, 3, 3, 9, 12, 3, 6, 7, 5, 9, 4,
       1, 6, 21, 3, 3, 9, 5, 5, 3, 1, 3, 6, 1, 14, 1, 0, 3, 0, 11, 8, 9, 3, 15, 1,
@@ -226,78 +210,64 @@ private def offsets : ℕ → Array ℕ
   | 13 => #[9, 1, 3, 3, 9, 0, 21, 3, 29, 1, 5, 20, 9, 12, 3, 1]
   | _ => #[]
 
-private def candidate (i : ℕ) : ℕ :=
+def candidate (i : ℕ) : ℕ :=
   let n := i + 321
   n * (n + ((offsets (i / 128))[i % 128]?).getD 0) + 1
 
-private def validCandidate (i : ℕ) : Bool :=
+def validCandidate (i : ℕ) : Bool :=
   let n := i + 321
   let p := candidate i
   coprimeTest 64 p divisorMultiple &&
     decide (2 ≤ p ∧ p < 2048 ^ 2 ∧ p % n = 1 ∧ n ^ 2 < p ∧ p < 2 * n ^ 2)
 
 -- Check small blocks in order to bound the memory used by the kernel.
-private abbrev candidateBlock (b : ℕ) : Prop := (List.range 128).all (fun j =>
+abbrev candidateBlock (b : ℕ) : Prop := (List.range 128).all (fun j =>
     let i := 128 * b + j
     if i < 1680 then validCandidate i else true) = true
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates00 : PLift (candidateBlock 0) := ⟨by decide +kernel⟩
+def checkedCandidates00 : PLift (candidateBlock 0) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates01 : PLift (candidateBlock 1) := ⟨by decide +kernel⟩
+def checkedCandidates01 : PLift (candidateBlock 1) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates02 : PLift (candidateBlock 2) := ⟨by decide +kernel⟩
+def checkedCandidates02 : PLift (candidateBlock 2) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates03 : PLift (candidateBlock 3) := ⟨by decide +kernel⟩
+def checkedCandidates03 : PLift (candidateBlock 3) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates04 : PLift (candidateBlock 4) := ⟨by decide +kernel⟩
+def checkedCandidates04 : PLift (candidateBlock 4) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates05 : PLift (candidateBlock 5) := ⟨by decide +kernel⟩
+def checkedCandidates05 : PLift (candidateBlock 5) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates06 : PLift (candidateBlock 6) := ⟨by decide +kernel⟩
+def checkedCandidates06 : PLift (candidateBlock 6) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates07 : PLift (candidateBlock 7) := ⟨by decide +kernel⟩
+def checkedCandidates07 : PLift (candidateBlock 7) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates08 : PLift (candidateBlock 8) := ⟨by decide +kernel⟩
+def checkedCandidates08 : PLift (candidateBlock 8) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates09 : PLift (candidateBlock 9) := ⟨by decide +kernel⟩
+def checkedCandidates09 : PLift (candidateBlock 9) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates10 : PLift (candidateBlock 10) := ⟨by decide +kernel⟩
+def checkedCandidates10 : PLift (candidateBlock 10) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates11 : PLift (candidateBlock 11) := ⟨by decide +kernel⟩
+def checkedCandidates11 : PLift (candidateBlock 11) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates12 : PLift (candidateBlock 12) := ⟨by decide +kernel⟩
+def checkedCandidates12 : PLift (candidateBlock 12) := ⟨by decide +kernel⟩
 
 set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-private def checkedCandidates13 : PLift (candidateBlock 13) := ⟨by decide +kernel⟩
+def checkedCandidates13 : PLift (candidateBlock 13) := ⟨by decide +kernel⟩
 
-private theorem checkedCandidates (b : Fin 14) : candidateBlock b.val := by
+theorem checkedCandidates (b : Fin 14) : candidateBlock b.val := by
   fin_cases b
   · exact checkedCandidates00.down
   · exact checkedCandidates01.down
@@ -314,7 +284,7 @@ private theorem checkedCandidates (b : Fin 14) : candidateBlock b.val := by
   · exact checkedCandidates12.down
   · exact checkedCandidates13.down
 
-private theorem witness (i : ℕ) (hi : i < 1680) :
+theorem witness (i : ℕ) (hi : i < 1680) :
     let n := i + 321
     let p := candidate i
     p.Prime ∧ p % n = 1 ∧ n ^ 2 < p ∧ p < 2 * n ^ 2 := by
@@ -326,7 +296,7 @@ private theorem witness (i : ℕ) (hi : i < 1680) :
   obtain ⟨hlo,hhi,hmod,hgt,hlt⟩ := of_decide_eq_true hother
   exact ⟨primeOfCoprime (candidate i) hlo hhi (coprimeTestSound 64 _ _ hcop),hmod,hgt,hlt⟩
 
-private theorem finiteStep : OMA.R_oeis_a087952_R1_H2_R1_H2_R1.H1 := by
+theorem finiteStep : OMA.R_oeis_a087952_R1_H2_R1_H2_R1.H1 := by
   intro n hlo hhi
   have hi : n - 321 < 1680 := by omega
   have h := witness (n - 321) hi
@@ -336,5 +306,4 @@ private theorem finiteStep : OMA.R_oeis_a087952_R1_H2_R1_H2_R1.H1 := by
 
 end A087952Finite
 
-theorem OMA.solution : OMA.R_oeis_a087952_R1_H2_R1_H2_R1.H1 := by
-  exact A087952Finite.finiteStep
+theorem OMA.solution : OMA.R_oeis_a087952_R1_H2_R1_H2_R1.H1 := A087952Finite.finiteStep

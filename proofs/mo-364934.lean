@@ -1,48 +1,35 @@
 import OMAStatements.S_mo_364934
 import Mathlib
 
-open OMA.S_mo_364934 Filter
+open Filter OMA.S_mo_364934
 open scoped Topology
 
+private lemma ptEq (u : Ultrafilter ℕ) (x y : ℕ → ℕ) :
+    point u x = point u y ↔ x =ᶠ[(u : Filter ℕ)] y := Quotient.eq
+
 theorem OMA.solution : type_of% @OMA.S_mo_364934.main := by
+  classical
   intro u hu
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨?_, ?_, point u id, ?_⟩
   · intro x y
-    by_cases hxy : point u x = point u y
-    · have hev : ∀ᶠ n in (u : Filter ℕ), x n = y n := Quotient.exact hxy
-      have hdist : ∀ᶠ n in (u : Filter ℕ), discreteDist (x n) (y n) = 0 := by
-        filter_upwards [hev] with n hn
-        simp [discreteDist, hn]
-      have hval : discreteDist (point u x) (point u y) = 0 := by simp [discreteDist, hxy]
-      rw [hval]
-      exact tendsto_const_nhds.congr' (hdist.mono fun n hn => hn.symm)
-    · have hnot : ¬ (∀ᶠ n in (u : Filter ℕ), x n = y n) := fun h => hxy (Quotient.sound h)
-      have hev : ∀ᶠ n in (u : Filter ℕ), x n ≠ y n :=
-        Ultrafilter.eventually_not.mpr hnot
-      have hdist : ∀ᶠ n in (u : Filter ℕ), discreteDist (x n) (y n) = 1 := by
-        filter_upwards [hev] with n hn
-        simp [discreteDist, hn]
-      have hval : discreteDist (point u x) (point u y) = 1 := by simp [discreteDist, hxy]
-      rw [hval]
-      exact tendsto_const_nhds.congr' (hdist.mono fun n hn => hn.symm)
+    apply Tendsto.congr' _ tendsto_const_nhds
+    by_cases h : point u x = point u y
+    · filter_upwards [(ptEq u x y).mp h] with n hn
+      simp [discreteDist, h, hn]
+    · have hn : ¬ ∀ᶠ n in (u : Filter ℕ), x n = y n := fun e => h ((ptEq u x y).mpr e)
+      have he : ∀ᶠ n in (u : Filter ℕ), x n ≠ y n := by
+        exact (Ultrafilter.eventually_not).mpr hn
+      filter_upwards [he] with n hn'
+      simp [discreteDist, h, hn']
   · intro a b
-    by_cases hab : a = b
-    · subst hab
-      simp [discreteDist]
-    · have hne : point u (fun _ => a) ≠ point u (fun _ => b) := by
-        intro h
-        have hev : ∀ᶠ _n in (u : Filter ℕ), a = b := Quotient.exact h
-        obtain ⟨_, hcontra⟩ := hev.exists
-        exact hab hcontra
-      simp [discreteDist, hab, hne]
-  · refine ⟨point u id, fun a => ?_⟩
-    have hne : point u id ≠ point u (fun _ => a) := by
-      intro h
-      have hev : ∀ᶠ n in (u : Filter ℕ), n = a := Quotient.exact h
-      have hne_ev : ∀ᶠ n in (u : Filter ℕ), n ≠ a := by
-        apply hu
-        rw [Filter.mem_cofinite]
-        exact (Set.finite_singleton a).subset (fun n hn => by simpa using hn)
-      obtain ⟨n, hn1, hn2⟩ := (hev.and hne_ev).exists
-      exact hn2 hn1
-    simp [discreteDist, hne]
+    have h : point u (fun _ => a) = point u (fun _ => b) ↔ a = b := by
+      rw [ptEq]
+      exact eventually_const
+    simp [discreteDist, h]
+  · intro a
+    have hn : ∀ᶠ n in (u : Filter ℕ), n ≠ a := hu (by simpa using (Set.finite_singleton a).compl_mem_cofinite)
+    have h : point u id ≠ point u (fun _ => a) := by
+      intro e
+      obtain ⟨n, h₁, h₂⟩ := (hn.and ((ptEq _ _ _).mp e)).exists
+      exact h₁ h₂
+    simp [discreteDist, h]
