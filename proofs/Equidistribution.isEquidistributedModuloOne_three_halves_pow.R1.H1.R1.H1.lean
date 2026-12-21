@@ -29,7 +29,7 @@ theorem OMA.solution :
         = ((2 * Real.pi * (h : ℝ) * (3 / 2 : ℝ) ^ m : ℝ) : ℂ) * I := by
       push_cast; ring
     rw [this, exp_mul_I, ← ofReal_cos, ← ofReal_sin]
-  rw [dist_zero_right, hsum, norm_div, norm_natCast,
+  rw [dist_zero_right, hsum, norm_div, Complex.norm_natCast,
     div_lt_iff₀ (by linarith)]
   calc ‖(C : ℂ) + (S : ℂ) * I‖ ≤ |C| + |S| := by
         refine (norm_add_le _ _).trans ?_
