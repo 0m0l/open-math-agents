@@ -781,9 +781,16 @@ check "OMA_SUBMIT=site: temporary files a killed hint step left are removed by t
 # the send stopped (^C) during a hung hint step: the bookkeeping was done before it; the step's group stopped with it
 site_files hka hkb hkc; main_has hka hkb; : > "$GH_LOG"; : > "$MOCK_LOG"
 echo "touch '$T/hang_fetch'" > "$T/on_submit"
-PATH="$T/hangbin:$PATH" OMA_HINT_SECONDS=100 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=127 setsid tools/oma.sh send > "$T/kill.out" 2>&1 & sp=$!
+# Bash starts background commands with INT ignored. Reset it so a normal hint timeout cannot stand in for ^C.
+PATH="$T/hangbin:$PATH" OMA_HINT_SECONDS=100 OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=127 env --default-signal=INT setsid tools/oma.sh send > "$T/kill.out" 2>&1 & sp=$!
 for i in $(seq 1 100); do hung && break; sleep 0.1; done
-sleep 0.5; kill -INT -- "-$sp" 2>/dev/null; wait "$sp" 2>/dev/null; sleep 0.5
+sleep 0.5
+hung || fail "the hint fetch did not stall before ^C"
+kill -INT -- "-$sp" || fail "could not interrupt the send"
+wait "$sp" 2>/dev/null; RC=$?
+sleep 0.5
+check "OMA_SUBMIT=site: ^C interrupted the send during the hint step (exit $RC)" \
+  '[ "$RC" -eq 130 ] && ! grep -q "could not be checked against upstream main in time" "$T/kill.out"'
 check "OMA_SUBMIT=site: a send stopped during the hint step: its fetch stopped too, the files already recorded, the lock free" \
   '! hung && grep -q "proofs/s-hka.lean" .oma/batch/sent.tsv && grep -q "proofs/s-hkc.lean" .oma/batch/sent.tsv && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/lock ]'
 pkill -KILL -f "oma-hint-(helper|stall)-$PORT" 2>/dev/null; rm -f "$T/hang_fetch"
