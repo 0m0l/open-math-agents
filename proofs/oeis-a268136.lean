@@ -146,7 +146,7 @@ private lemma zeilberger_step (n k : ℕ) :
       add_sub_cancel]
     ring
   | succ j =>
-    simp only [Fterm, Gterm, add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
+    simp only [Fterm, Gterm, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
       add_sub_cancel]
     -- Relate all C(n+a, j+1) to A = C(n+3, j+1), and all C(n+a+j+1, j+1) to B = C(n+j+1, j)!
     set A : ℚ := (choose (n + 3) (j + 1) : ℚ)
