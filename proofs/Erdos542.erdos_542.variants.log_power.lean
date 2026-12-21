@@ -346,7 +346,7 @@ lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
       intro d hd
       have hdpos : 0 < d := lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hd).1
       have hcard := card_Icc_filter_dvd_le_div N d hdpos
-      have hcardR : (((Finset.Finset.Icc 1 N).filter fun m => d ∣ m).card : ℝ) ≤
+      have hcardR : (((Finset.Icc 1 N).filter fun m => d ∣ m).card : ℝ) ≤
           (N : ℝ) / d := (Nat.cast_le.mpr hcard).trans Nat.cast_div_le
       exact mul_le_mul_of_nonneg_right hcardR (omegaIncrement_nonneg z hz d)
     _ = (N : ℝ) * ∑ d ∈ Icc 1 N, oI z d / (d : ℝ) := by
@@ -534,7 +534,7 @@ lemma factorial_euler_product_bound (N : ℕ) :
           have hple : p ≤ 12 := by omega
           interval_cases p <;> norm_num at hpPrime
           all_goals simp
-        have hc := Finset.Finset.card_le_card hsub
+        have hc := Finset.card_le_card hsub
         norm_num at hc
         exact pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) hc
       _ = 32 := by norm_num
@@ -582,7 +582,7 @@ lemma factorial_prime_reciprocal_mertens :
   have hsub : N.factorial.primeFactors ⊆ Mert.P N := by
     intro p hp
     have hpPrime := Nat.prime_of_mem_primeFactors hp
-    simp only [Mert.P, mem_filter, Finset.Finset.mem_range]
+    simp only [Mert.P, mem_filter, Finset.mem_range]
     exact ⟨Nat.lt_succ_of_le ((hpPrime.dvd_factorial).mp (Nat.dvd_of_mem_primeFactors hp)),
       hpPrime⟩
   calc (∑ p ∈ N.factorial.primeFactors, (1 : ℝ) / p) ≤ ∑ p ∈ Mert.P N, (1 : ℝ) / p :=
@@ -622,7 +622,7 @@ theorem omega_weighted_sum_bound :
           (log (log (N : ℝ)) + C)) := by ring
 
 def thresholdSet (n : ℕ) : Finset ℕ :=
-  (Finset.Finset.Icc 1 n).filter fun r => n < r * r.minFac
+  (Finset.Icc 1 n).filter fun r => n < r * r.minFac
 
 def minimalThresholdSet (n : ℕ) : Finset ℕ :=
   (thresholdSet n).filter fun a =>
@@ -854,7 +854,7 @@ lemma lowOmega_uncovered_le {t b : ℕ}
   simpa [D, R] using (Nat.pow_le_pow_iff_left hEpos.ne').mp htarget
 
 def highOmegaUpTo (N K : ℕ) : Finset ℕ :=
-  (Finset.Finset.Icc 1 N).filter fun m => K < Ω m
+  (Finset.Icc 1 N).filter fun m => K < Ω m
 
 lemma uncovered_card_le_low_add_high (t : ℕ) :
     (uncovered (cA t) (constructionFamily t)).card ≤
@@ -870,13 +870,13 @@ lemma uncovered_card_le_low_add_high (t : ℕ) :
       exact Or.inl (Finset.mem_Icc.mpr
         ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hb).1).1,
           lowOmega_uncovered_le hb hΩ⟩)
-    · rw [Finset.Finset.mem_union]
+    · rw [Finset.mem_union]
       exact Or.inr (Finset.mem_filter.mpr
         ⟨(Finset.mem_filter.mp hb).1, Nat.lt_of_not_ge hΩ⟩)
   calc
     (uncovered (cA t) (constructionFamily t)).card ≤
-        (Finset.Finset.Icc 1 B ∪ H).card := card_le_card hsub
-    _ ≤ (Finset.Finset.Icc 1 B).card + H.card := card_union_le _ _
+        (Finset.Icc 1 B ∪ H).card := card_le_card hsub
+    _ ≤ (Finset.Icc 1 B).card + H.card := card_union_le _ _
     _ = B + H.card := by simp [B]
 
 lemma highOmega_card_weight_le (N K : ℕ) :
@@ -1073,10 +1073,12 @@ lemma log_ambient (t : ℕ) :
 
 end OMA.E542
 
+open Finset Real
+
 open OMA.E542 in
 theorem OMA.solution : type_of% @Erdos542.erdos_542.variants.log_power := by
   obtain ⟨C, hC⟩ := omega_weighted_sum_bound
-  set B : ℝ := 32 * Real.Real.exp ((11 : ℝ) / 200 * C) with hB
+  set B : ℝ := 32 * Real.exp ((11 : ℝ) / 200 * C) with hB
   have hBpos : 0 < B := by positivity
   refine ⟨1 / 1000, by norm_num, ?_⟩
   apply ambient_tendsto.frequently
@@ -1089,7 +1091,7 @@ theorem OMA.solution : type_of% @Erdos542.erdos_542.variants.log_power := by
   · obtain ⟨h1, h2⟩ := constructionFamily_admissible t
     refine ⟨fun a ha => ?_, fun a ha b hb hab => h2 a ha b hb hab⟩
     have := h1 a ha
-    simp only [Finset.Finset.mem_coe, Finset.Finset.mem_Icc]
+    simp only [Finset.mem_coe, Finset.mem_Icc]
     exact this
   · have hdens := uncovered_density_le_geometric C hC t
     set N : ℕ := cA t with hN
