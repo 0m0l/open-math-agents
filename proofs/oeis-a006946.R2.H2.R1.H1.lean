@@ -1,688 +1,609 @@
 import OMAReductions.R_oeis_a006946_R2_H2_R1
-
--- Step oeis-a006946.R2.H2.R1.H1: hypothesis H1 of reduction oeis-a006946.R2.H2.R1
+-- Step oeis-a006946.R2.H2.R1.H1
 -- Credit: @rich2600
--- Method: Binary Equation Paths (BEP, https://github.com/bepCreator/ndd), orbital view:
--- rotation orbits (necklaces) of binary words are odd cycles of the de Bruijn graph for odd n,
--- and complement symmetry closes the last +1. The +1 argument formalizes Lichiardopol,
--- Independence number of de Bruijn graphs, Discrete Math. 306 (2006) 1145-1160, Prop. 4.3(b).
--- No computation over the 2^n vertices: one counting theorem covers all eight orders.
+/-!
+A shorter proof of the eight finite odd binary shift-graph bounds only.
+The current proof on main is by @rich2600. Both use the classical rotation
+and complement argument (Lichiardopol, Discrete Math. 306, 1145-1160,
+Prop. 4.3(b)); no new numerical bound is claimed. Here the count is over
+lists, with two finite ladder certificates rather than a separate proof
+transforming an independent set to its complement image. The kernel only
+checks the small period and ladder data; the upper bound is symbolic.
+-/
 
-/-! A006946 step R2.H2.R1.H1: Lichiardopol's upper bound for odd orders, via the BEP orbital
-view (rotation orbits = necklaces, plus complement symmetry). Binary Equation Paths (BEP,
-https://github.com/bepCreator/ndd). -/
+namespace Necklace15
+namespace Rot
+variable {α : Type} (R : α → α) (f : α → Nat)
+def rot (x : α) : Nat → α
+| 0 => x
+| n+1 => R (rot x n)
 
-namespace A006946H1
+def wt (x : α) : Nat → Nat
+| 0 => 0
+| n+1 => wt x n + f (rot R x n)
 
+theorem rotAdd (x : α) (a b : Nat) : rot R x (a+b) = rot R (rot R x a) b := by
+  induction b with
+  | zero => rfl
+  | succ n ih => rw [← Nat.add_assoc, rot, ih]; rfl
+theorem wtAdd (x : α) (a b : Nat) : wt R f x (a+b) = wt R f x a + wt R f (rot R x a) b := by
+  induction b with
+  | zero => simp only [Nat.add_zero, wt]
+  | succ n ih => rw [← Nat.add_assoc, wt, ih, rotAdd, Nat.add_assoc]; rfl
+theorem repeats {x : α} {p : Nat} (h : rot R x p = x) (m : Nat) :
+    wt R f x (m*p) = m * wt R f x p := by
+  induction m with
+  | zero => simp only [Nat.zero_mul, wt]
+  | succ m ih =>
+    rw [Nat.succ_mul, Nat.add_comm (m*p), wtAdd, h, ih, Nat.succ_mul, Nat.add_comm]
+theorem cap {x : α} (h : ∀ k, f (rot R x k) + f (rot R x (k+1)) ≤ 1) (n : Nat) :
+    2 * wt R f x n + f (rot R x n) ≤ n + f x := by
+  induction n with
+  | zero => simp only [wt, Nat.mul_zero, rot, Nat.zero_add, Std.le_refl]
+  | succ n ih => rw [wt]; have := h n; omega
+theorem oddCap {x : α} (h : ∀ k, f (rot R x k) + f (rot R x (k+1)) ≤ 1)
+    {n : Nat} (hn : n%2=1) (r : rot R x n = x) :
+    2 * wt R f x n + 1 ≤ n := by
+  have hh := cap R f h n
+  rw [r] at hh
+  omega
+
+def pop : List α → Nat
+| [] => 0
+| x::xs => f x + pop xs
+-- One filter-count identity handles both periodicity and set membership.
+theorem indicator (P : α → Prop) [DecidablePred P] (L : List α) :
+    pop (fun x => if P x then 1 else 0) L = (L.filter fun x => decide (P x)).length := by
+  induction L with
+  | nil => rfl
+  | cons x L ih => by_cases e : P x <;> simp [pop,e,ih,Nat.add_comm]
+
+theorem pp {u v : List α} (h : u.Perm v) : pop f u = pop f v := by
+  induction h with
+  | nil => rfl
+  | cons _ _ ih => simp only [pop, ih]
+  | swap => simp only [pop];omega
+  | trans _ _ ih jk => exact ih.trans jk
+
+theorem mapSum (xs : List α) (g : α → α) : pop (fun x => f (g x)) xs = pop f (xs.map g) := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih => simp only [pop, ih, List.map_cons]
+
+theorem cyclic {xs : List α} (h : (xs.map R).Perm xs) (n : Nat) :
+    (xs.map fun x => rot R x n).Perm xs := by
+  induction n with
+  | zero => simp only [rot, List.map_id_fun', id_eq, List.Perm.refl]
+  | succ n ih =>
+    have hh := (ih.map R).trans h
+    rw [List.map_map] at hh
+    exact hh
+
+theorem aggregate {xs : List α} (h : (xs.map R).Perm xs) (n : Nat) :
+    pop (fun x => wt R f x n) xs = n * pop f xs := by
+  induction n with
+  | zero => clear h; simp only [Nat.zero_mul]; induction xs <;> simp_all [pop,wt]
+  | succ n ih =>
+    have hh : ∀ ys : List α, pop (fun x => wt R f x (n+1)) ys =
+        pop (fun x => wt R f x n) ys + pop (fun x => f (rot R x n)) ys := by
+      intro ys
+      induction ys with
+      | nil => rfl
+      | cons x ys ht =>
+        simp only [pop,ht]
+        rw [wt];omega
+    rw [hh,ih,mapSum f xs (fun x => rot R x n), pp f (cyclic R h n),Nat.succ_mul]
+
+variable [DecidableEq α]
+def mark (n : Nat) (x : α) := if rot R x n = x then 1 else 0
+
+theorem localCap {q a b : Nat} (odd : q%2=1) (ha : a=0 ∨ q=(a+1)*3) (hb : b=0 ∨ q=(b+1)*5)
+    {x : α} (r : rot R x q=x) (bd : f x ≤ 1)
+    (ad : R x ≠ x → ∀ k, f (rot R x k) + f (rot R x (k+1)) ≤ 1) :
+    2*wt R f x q + 1 + a*mark R 3 x + b*mark R 5 x ≤
+      q + (q+1+a+b)*mark R 1 x := by
+  by_cases c : R x=x
+  · have t := repeats R f (x:=x) (p:=1) c q
+    simp only [Nat.mul_one] at t
+    have h := Nat.mul_le_mul_left q bd
+    have m (n : Nat) : rot R x n=x := by
+      induction n with
+      | zero => rfl
+      | succ n ih => rw [rot,ih,c]
+    simp only [mark,m,if_true,Nat.mul_one]
+    have e : wt R f x 1=f x := by simp only [wt, rot, Nat.zero_add]
+    rw [e] at t
+    rw [Nat.mul_one] at h
+    omega
+  have h := ad c
+  have base := oddCap R f h odd r
+  have pc : rot R x 1 ≠ x := c
+  simp only [mark,if_neg pc,Nat.mul_zero,Nat.add_zero]
+  -- A d-periodic tour loses at least one slot per traversed odd cycle.
+  have short (d c : Nat) (od : d%2=1) (m : c=0 ∨ q=(c+1)*d) (e : rot R x d=x) :
+      2*wt R f x q + 1 + c ≤ q := by
+    rcases m with m|m
+    · omega
+    have t := repeats R f e (c+1)
+    have v := Nat.mul_le_mul_left (c+1) (oddCap R f h od e)
+    rw [Nat.mul_add, Nat.mul_one, ← m, Nat.mul_left_comm, ← t, ← m] at v
+    omega
+  by_cases y : rot R x 3=x
+  · have z : rot R x 5 ≠ x := by
+      intro hz
+      have e : rot R x 2=x := by rw [show 5=3+2 by decide,rotAdd,y] at hz; exact hz
+      apply pc
+      rw [show 3=2+1 by decide,rotAdd,e] at y; exact y
+    simpa [y,z] using short 3 a (by decide) ha y
+  by_cases z : rot R x 5=x
+  · simpa [y,z] using short 5 b (by decide) hb z
+  simpa [y,z] using base
+
+omit [DecidableEq α] in
+theorem cancel {q : Nat} (pos : 0<q) (r : ∀ x, rot R x q=x) {x y : α}
+    (eq : R x=R y) : x=y := by
+  have l (z : α) : rot R (R z) (q-1) = z := by
+    change rot R (rot R z 1) (q-1) = _
+    rw [← rotAdd,show 1+(q-1)=q by omega,r]
+  exact (l x).symm.trans ((congrArg (fun z => rot R z (q-1)) eq).trans (l y))
+
+omit [DecidableEq α] in
+theorem along {q : Nat} (odd : q%2=1) (r : ∀ x, rot R x q=x)
+    (ad : ∀ x, R x ≠ x → f x + f (R x) ≤ 1)
+    (x : α) : R x ≠ x → ∀ k, f (rot R x k) + f (rot R x (k+1)) ≤ 1 := by
+      intro c k
+      apply ad
+      intro e
+      apply c
+      induction k with
+      | zero => exact e
+      | succ k hk => exact hk (cancel R (by omega) r e)
+
+def tight (q a b : Nat) (x : α) : Prop :=
+    2*wt R f x q + 1 + a*mark R 3 x + b*mark R 5 x =
+      q + (q+1+a+b)*mark R 1 x
+
+theorem totalTight {q a b : Nat} (odd : q%2=1) (ha : a=0 ∨ q=(a+1)*3) (hb : b=0 ∨ q=(b+1)*5)
+    (r : ∀ x, rot R x q=x) (bd : ∀ x, f x ≤ 1)
+    (ad : ∀ x, R x ≠ x → f x + f (R x) ≤ 1)
+    (xs : List α)  :
+    2*pop (fun x => wt R f x q) xs + xs.length + a*pop (mark R 3) xs + b*pop (mark R 5) xs ≤
+      q*xs.length + (q+1+a+b)*pop (mark R 1) xs ∧
+    (q*xs.length + (q+1+a+b)*pop (mark R 1) xs ≤
+     2*pop (fun x => wt R f x q) xs + xs.length + a*pop (mark R 3) xs + b*pop (mark R 5) xs →
+     ∀ x ∈ xs, tight R f q a b x) := by
+
+  induction xs with
+  | nil => simp only [pop, Nat.mul_zero, List.length_nil, Nat.add_zero, Std.le_refl, List.not_mem_nil, false_implies,
+    implies_true, and_self]
+  | cons x xs ih =>
+    have pt := localCap R f odd ha hb (r x) (bd x) (along R f odd r ad x)
+    obtain ⟨h,e⟩ := ih
+    simp only [pop,List.length_cons,Nat.mul_add,Nat.mul_one]
+    constructor
+    · omega
+    intro ge y hy
+    rcases List.mem_cons.mp hy with rfl|z
+    · unfold tight; omega
+    exact e (by omega) y z
+def arithmetic (q a b B : Nat) : Prop :=
+  q%2=1 ∧ (a=0 ∨ q=(a+1)*3) ∧ (b=0 ∨ q=(b+1)*5) ∧
+  q*2^q + (q+1+a+b)*2 = 2*(q*(B+1)) + 2^q + a*8 + b*32
+
+omit [DecidableEq α] in
+theorem arc {x : α} (h : ∀ k, f (rot R x k) + f (rot R x (k+1)) ≤ 1)
+    {q p : Nat} (odd : q%2=1) (r : rot R x q=x) (sat : 2*wt R f x q + 1 = q)
+    (even : p%2=0) (h2 : 2 ≤ p) (le : p ≤ q) (z : f x=0) (e : f (rot R x p)=0) :
+    f (rot R x 1)=1 ∧ f (rot R x (p-1))=1 := by
+  have ca (a b : Nat) : 2 * wt R f (rot R x a) b + f (rot R x (a+b)) ≤ b + f (rot R x a) := by
+    rw [rotAdd]
+    apply cap
+    intro k
+    rw [←rotAdd, ←rotAdd]
+    exact h (a+k)
+  have u := ca p (q-p)
+  rw [show p+(q-p)=q by omega, r] at u
+  have v := wtAdd R f x p (q-p)
+  rw [show p+(q-p)=q by omega] at v
+  have b := ca 1 (p-1)
+  rw [show 1+(p-1)=p by omega] at b
+  have w := wtAdd R f x 1 (p-1)
+  rw [show 1+(p-1)=p by omega, show wt R f x 1=f x by simp only [wt, rot, Nat.zero_add]] at w
+  have a := cap R f h (p-1)
+  have l := h (p-1)
+  have t := h 0
+  rw [show rot R x 0=x by rfl, show 0+1=1 by rfl] at t
+  have y : wt R f x p = wt R f x (p-1) + f (rot R x (p-1)) := by
+    conv => lhs; rw [← Nat.sub_add_cancel (show 1 ≤ p by omega)]
+    rfl
+  omega
+
+omit [DecidableEq α] in
+theorem chain (m : Nat) (xs : Nat → α) (first : f (xs 0)=1)
+    (link : ∀ i, i < m →
+      f (rot R (xs i) 1) + f (xs (i+1)) ≤ 1 ∧
+      f (rot R (xs i) (2*(m-i)+1)) + f (rot R (xs (i+1)) (2*(m-i))) ≤ 1)
+    (zero : ∀ k, rot R (xs 0) k = xs 0)
+    (ad : ∀ i, i < m → ∀ k, f (rot R (xs (i+1)) k) + f (rot R (xs (i+1)) (k+1)) ≤ 1)
+    (r : ∀ x, rot R x (2*m+1)=x)
+    (sat : ∀ i, i < m → 2*wt R f (xs (i+1)) (2*m+1)+1=2*m+1) :
+    f (rot R (xs m) 1) = 1 := by
+  have aux (i : Nat) (le : i ≤ m) :
+      f (rot R (xs i) 1)=1 ∧ f (rot R (xs i) (2*(m-i)+1))=1 := by
+    induction i with
+    | zero => rw [zero,zero]; exact ⟨first,first⟩
+    | succ i ih =>
+      obtain ⟨a,b⟩ := ih (by omega)
+      obtain ⟨u,v⟩ := link i le
+      have g := arc R f (ad i le) (by omega : (2*m+1)%2=1) (r _) (sat i le)
+        (by omega : (2*(m-i))%2=0) (by omega) (by omega) (by omega) (by omega)
+      rw [show 2*(m-i)-1=2*(m-(i+1))+1 by omega] at g
+      exact g
+  exact (aux m (by omega)).1
+
+structure Ladder (m a b : Nat) (xs : List α) (w : Nat → α) : Prop where
+  mem : ∀ i, i ≤ m → w i ∈ xs
+  start : ∀ k, rot R (w 0) k=w 0
+  moving : ∀ i, i < m → R (w (i+1)) ≠ w (i+1)
+  short3 : ∀ i, i < m → a≠0 → rot R (w (i+1)) 3 ≠ w (i+1)
+  short5 : ∀ i, i < m → b≠0 → rot R (w (i+1)) 5 ≠ w (i+1)
+  edge : ∀ i, i < m →
+      f (rot R (w i) 1) + f (w (i+1)) ≤ 1 ∧
+      f (rot R (w i) (2*(m-i)+1)) + f (rot R (w (i+1)) (2*(m-i))) ≤ 1
+theorem force {m a b : Nat} {xs : List α} {w : Nat → α}
+    (r : ∀ x, rot R x (2*m+1)=x)
+    (ad : ∀ x, R x ≠ x → f x + f (R x) ≤ 1)
+    (ld : Ladder R f m a b xs w)
+    (eq : ∀ x ∈ xs, tight R f (2*m+1) a b x) :
+    f (rot R (w m) 1)=1 := by
+  have first : f (w 0)=1 := by
+    have e := eq _ (ld.mem 0 (by omega))
+    unfold tight at e
+    simp only [mark,ld.start,if_true,Nat.mul_one] at e
+    have rep := repeats R f (ld.start 1) (2*m+1)
+    rw [Nat.mul_one,show wt R f (w 0) 1=f (w 0) by simp only [wt, rot, Nat.zero_add]] at rep
+    have ex : (2*m+1)*f (w 0) = (2*m+1)*1 := by rw [Nat.mul_one]; omega
+    exact Nat.eq_of_mul_eq_mul_left (by omega) ex
+  apply chain R f m w first ld.edge ld.start _ r
+  · intro i hi
+    have e := eq _ (ld.mem (i+1) hi)
+    unfold tight at e
+    have z : rot R (w (i+1)) 1 ≠ w (i+1) := ld.moving i hi
+    have x : a*mark R 3 (w (i+1))=0 := by
+      by_cases k : a=0
+      · simp only [k, Nat.zero_mul]
+      simp only [mark, ld.short3 i hi k, ↓reduceIte, Nat.mul_zero]
+    have y : b*mark R 5 (w (i+1))=0 := by
+      by_cases k : b=0
+      · simp only [k, Nat.zero_mul]
+      simp only [mark, ld.short5 i hi k, ↓reduceIte, Nat.mul_zero]
+    rw [x,y] at e
+    simpa [mark,z] using e
+  · exact fun i hi => along R f (by omega) r ad _ (ld.moving i hi)
+theorem upper {q a b B : Nat} {m : Nat} (hm : q=2*m+1) (cert : arithmetic q a b B)
+    (r : ∀ x, rot R x q=x) (bd : ∀ x, f x ≤ 1)
+    (ad : ∀ x, R x ≠ x → f x + f (R x) ≤ 1)
+    (xs : List α) (perm : (xs.map R).Perm xs)
+    (size : xs.length = 2^q) (one : pop (mark R 1) xs = 2)
+    (three : a≠0 → 8 ≤ pop (mark R 3) xs)
+    (five : b≠0 → 32 ≤ pop (mark R 5) xs)
+    (u v : Nat → α) (lu : Ladder R f m a b xs u) (lv : Ladder R f m a b xs v)
+    (cross : f (rot R (u m) 1) + f (rot R (v m) 1) ≤ 1) :
+    pop f xs ≤ B := by
+  obtain ⟨o,ha,hb,c⟩ := cert
+
+  have h := (totalTight R f o ha hb r bd ad xs).2
+  rw [aggregate R f perm,size,one] at h
+  have t : a*8 ≤ a*pop (mark R 3) xs := by
+    by_cases k : a=0
+    · simp only [k, Nat.zero_mul, Std.le_refl]
+    exact Nat.mul_le_mul_left a (three k)
+  have u : b*32 ≤ b*pop (mark R 5) xs := by
+    by_cases k : b=0
+    · simp only [k, Nat.zero_mul, Std.le_refl]
+    exact Nat.mul_le_mul_left b (five k)
+  apply Nat.le_of_not_gt
+  intro e
+  have g := Nat.mul_le_mul_left q (show B+1 ≤ pop f xs from e)
+
+  have eq := h (by omega)
+  subst q
+  have k := force R f r ad lu eq
+  have l := force R f r ad lv eq
+  omega
+end Rot
+
+/- Binary lists, rotation and small-period representatives. -/
+namespace Bits
+open Rot
+abbrev Word := List Bool
+def words : Nat → List Word
+| 0 => [[]]
+| n+1 => (words n).map (false :: ·) ++ (words n).map (true :: ·)
+theorem mem (x : Word) (n : Nat) : x ∈ words n ↔ x.length=n := by
+  induction n generalizing x with
+  | zero => simp [words]
+  | succ n ih => cases x with
+    | nil => simp [words]
+    | cons b x => cases b <;> simp [words,ih]
+theorem card (n : Nat) : (words n).length=2^n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp only [words, List.length_append, List.length_map, ih, Nat.pow_succ, Nat.mul_two]
+theorem uniq (n : Nat) : (words n).Nodup := by
+  induction n with
+  | zero => simp [words]
+  | succ n ih =>
+    rw [words,List.nodup_append]
+    refine ⟨?_,?_,?_⟩
+    · exact List.pairwise_map.mpr (List.Pairwise.imp (fun h e => h (List.cons.inj e).2) ih)
+    · exact List.pairwise_map.mpr (List.Pairwise.imp (fun h e => h (List.cons.inj e).2) ih)
+    · simp
+
+def turn : Word → Word
+| [] => []
+| b::x => x++[b]
+def R (q : Nat) (x : Word) : Word := if x.length=q then turn x else x
+theorem turnLen (x : Word) : (turn x).length=x.length := by cases x <;> simp [turn]
+theorem run (q : Nat) (x y : Word) (h : (x++y).length=q) :
+    rot (R q) (x++y) x.length = y++x := by
+  induction x generalizing y with
+  | nil => simp only [List.nil_append, List.length_nil, rot, List.append_nil]
+  | cons b x ih =>
+    rw [List.length_cons,Nat.add_comm,rotAdd]
+    have first : rot (R q) ((b::x)++y) 1 = x++(y++[b]) := by
+      change R q ((b::x)++y) = _
+      rw [R,if_pos h]
+      simp only [turn, List.cons_append, List.append_assoc]
+    rw [first, ih _ (by simp only [List.cons_append, List.length_cons, List.length_append, List.length_nil, Nat.zero_add] at h ⊢; omega)]
+    simp only [List.append_assoc, List.cons_append, List.nil_append]
+theorem cycle (q : Nat) (x : Word) : rot (R q) x q=x := by
+  by_cases h : x.length=q
+  · simpa [h] using run q x [] (by simp only [List.append_nil, h])
+  · have aux (i : Nat) : rot (R q) x i=x := by
+      induction i with
+      | zero => rfl
+      | succ i ih => rw [rot,ih,R,if_neg h]
+    exact aux q
+
+theorem perm (q : Nat) (pos : 0<q) : ((words q).map (R q)).Perm (words q) := by
+  have keep (x : Word) : (R q x).length=x.length := by simp only [R]; split <;> simp only [turnLen]
+  have stable (x : Word) (k : Nat) : (rot (R q) x k).length=x.length := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [rot,keep,ih]
+  have nd : ((words q).map (R q)).Nodup := by
+    exact List.pairwise_map.mpr (List.Pairwise.imp (fun ne h =>
+      ne (cancel _ pos (cycle q) h)) (uniq q))
+  rw [List.perm_ext_iff_of_nodup nd (uniq q)]
+  intro x
+  rw [List.mem_map]
+  constructor
+  · rintro ⟨y,hy,rfl⟩
+    rw [mem,keep]
+    exact (mem _ _).mp hy
+  · intro hx
+    refine ⟨rot (R q) x (q-1),?_,?_⟩
+    · rw [mem,stable]; exact (mem _ _).mp hx
+    · change rot (R q) x (q-1+1) = x
+      rw [Nat.sub_add_cancel pos,cycle]
+theorem fixed (b : Bool) (x : Word) (h : x++[b]=b::x) : x = List.replicate x.length b := by
+  induction x with
+  | nil => rfl
+  | cons a x ih =>
+    simp only [List.cons_append, List.cons.injEq] at h
+    obtain ⟨rfl,eq⟩ := h
+    rw [List.length_cons,List.replicate_succ,← ih eq]
+def fixedList (q d : Nat) := (words q).filter fun x => decide (rot (R q) x d=x)
+theorem popFixed (q d : Nat) : pop (mark (R q) d) (words q) = (fixedList q d).length := by
+  exact indicator (fun x => rot (R q) x d=x) _
+
+theorem fixedLe (q : Nat) (pos : 0<q) : pop (mark (R q) 1) (words q) ≤ 2 := by
+  rw [popFixed]
+  have nd : (fixedList q 1).Nodup := List.Pairwise.filter _ (uniq q)
+  let l := [List.replicate q false,List.replicate q true]
+  have sub : fixedList q 1 ⊆ l := by
+    intro x hx
+    obtain ⟨m,h⟩ := List.mem_filter.mp hx
+    have e := (mem _ _).mp m
+    have eq : R q x=x := of_decide_eq_true h
+    rw [R,if_pos e] at eq
+    cases x with
+    | nil => simp only [List.length_nil] at e;omega
+    | cons b xs =>
+      have fb := fixed b xs eq
+      have k : b::xs=List.replicate q b := by rw [← e,List.length_cons,List.replicate_succ,←fb]
+      rw [k]; cases b <;> simp [l]
+  exact nd.length_le_of_subset sub
+def reps (q d : Nat) : List Word :=
+  (words d).map fun x => (List.replicate (q/d) x).flatten
+def test (q d : Nat) : Bool := (reps q d).all fun x => x.length==q && rot (R q) x d==x
+theorem fixedGe (q d : Nat) (nd : (reps q d).Nodup) (ht : test q d=true) :
+    2^d ≤ pop (mark (R q) d) (words q) := by
+  rw [popFixed]
+  have sub : reps q d ⊆ fixedList q d := by
+    intro x hx
+    have p := List.all_eq_true.mp ht x hx
+    simp only [Bool.and_eq_true,beq_iff_eq] at p
+    exact List.mem_filter.mpr ⟨(mem _ _).mpr p.1,decide_eq_true p.2⟩
+  simpa only [reps,List.length_map,card] using nd.length_le_of_subset sub
+
+def Adj (x y : Word) : Bool := x != y && x.tail == y.dropLast
+def Independent (q : Nat) (f : Word → Nat) : Prop :=
+  (∀ x, f x ≤ 1) ∧ ∀ x y : Word, x.length=q → y.length=q → Adj x y=true → f x+f y≤1
+theorem alongR {q : Nat} {f : Word → Nat} (h : Independent q f) (x : Word)
+    (ne : R q x ≠ x) : f x + f (R q x) ≤ 1 := by
+  have len : x.length=q := by
+    apply Classical.byContradiction
+    intro he
+    exact ne (by rw [R,if_neg he])
+  apply h.2 _ _ len
+  · rw [R,if_pos len,turnLen,len]
+  · have rev : x ≠ R q x := Ne.symm ne
+    unfold Adj
+    apply Bool.and_eq_true_iff.mpr
+    refine ⟨by simpa using rev, ?_⟩
+    rw [R,if_pos len]
+    cases x <;> simp [turn]
+
+def w (m : Nat) (c : Bool) (i : Nat) : Word :=
+  List.replicate (2*m+1-2*i) c ++ (List.replicate i [c,!c]).flatten
+
+def testL (m a b : Nat) (c : Bool) : Bool :=
+  let v := w m c
+  let q := 2*m+1
+  let r := rot (R q)
+  (v 0).length==q && r (v 0) 1==v 0 &&
+  (List.range m).all fun i =>
+    let y := v (i+1)
+    let z := r (v i) 1
+    let x := r (v i) (2*(m-i)+1)
+    let u := r y (2*(m-i))
+    y.length==q && r y 1 != y &&
+    (a==0 || r y 3 != y) && (b==0 || r y 5 != y) &&
+    z.length==q && x.length==q && u.length==q &&
+    Adj z y && Adj u x
+
+theorem ladder {m a b : Nat} {c : Bool} {f : Word → Nat} (h : Independent (2*m+1) f)
+    (hc : testL m a b c=true) :
+    Ladder (R (2*m+1)) f m a b (words (2*m+1)) (w m c) := by
+  simp only [testL,Bool.and_eq_true,beq_iff_eq,List.all_eq_true,List.mem_range,bne_iff_ne,
+    Bool.or_eq_true] at hc
+  obtain ⟨⟨len,eq⟩,z⟩ := hc
+  constructor
+  · intro i hi
+    rw [mem]
+    cases i with
+    | zero => exact len
+    | succ i => exact (z i hi).1.1.1.1.1.1.1.1
+  · intro k
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [rot,ih]; exact eq
+  · intro i hi; exact (z i hi).1.1.1.1.1.1.1.2
+  · intro i hi ne; exact ((z i hi).1.1.1.1.1.1.2).resolve_left ne
+  · intro i hi ne; exact ((z i hi).1.1.1.1.1.2).resolve_left ne
+  · intro i hi
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨ly,_⟩,_⟩,_⟩,lz⟩,lx⟩,lu⟩,zy⟩,ux⟩ := z i hi
+    exact ⟨h.2 _ _ lz ly zy,Nat.add_comm _ _ ▸ h.2 _ _ lu lx ux⟩
+
+def checks (m a b : Nat) : Bool :=
+  let q := 2*m+1
+  let x := rot (R q) (w m false m) 1
+  let y := rot (R q) (w m true m) 1
+  testL m a b false && testL m a b true && x.length==q && y.length==q && Adj x y &&
+    decide (reps q 1).Nodup && test q 1 &&
+    (a==0 || (decide (reps q 3).Nodup && test q 3)) &&
+    (b==0 || (decide (reps q 5).Nodup && test q 5))
+theorem result {m a b B : Nat} (num : arithmetic (2*m+1) a b B)
+    (cert : checks m a b = true) {f : Word → Nat} (h : Independent (2*m+1) f) :
+    pop f (words (2*m+1)) ≤ B := by
+  simp only [checks,Bool.and_eq_true,Bool.or_eq_true,beq_iff_eq,decide_eq_true_eq] at cert
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨u,v⟩,x⟩,y⟩,z⟩,nd⟩,t⟩,three⟩,five⟩ := cert
+  apply upper (R (2*m+1)) f rfl num (cycle _) h.1 (alongR h)
+    (words (2*m+1)) (perm _ (by omega)) (card _) _ _ _ _ _
+    (ladder h u) (ladder h v) (h.2 _ _ x y z)
+  · exact Nat.le_antisymm (fixedLe _ (by omega)) (fixedGe _ 1 nd t)
+  · intro ha
+    exact fixedGe _ 3 (three.resolve_left ha).1 (three.resolve_left ha).2
+  · intro hb
+    exact fixedGe _ 5 (five.resolve_left hb).1 (five.resolve_left hb).2
+end Bits
+
+
+/- Transport the list count to indexed Boolean words. -/
+namespace Bridge15
+open Bits Rot
+
+abbrev Vertex (n : Nat) := Fin n → Bool
+def overlap {n : Nat} (x y : Vertex n) : Prop :=
+  ∀ (i : Nat) (h : i+1<n), x ⟨i+1,h⟩ = y ⟨i,by omega⟩
+
+theorem same {x y : Word} (e : x=y) (i : Nat) (h : i<x.length) (k : i<y.length) :
+    x[i]=y[i] := by subst y; rfl
+
+theorem inj {n : Nat} {x y : Vertex n} (e : List.ofFn x = List.ofFn y) : x=y := by
+  funext i
+  have t := same e i.val (by rw [List.length_ofFn]; exact i.isLt) (by rw [List.length_ofFn]; exact i.isLt)
+  rw [List.getElem_ofFn,List.getElem_ofFn] at t
+  exact t
+
+theorem fromOv {n : Nat} (x y : Vertex n) :
+    (List.ofFn x).tail=(List.ofFn y).dropLast → overlap x y := by
+    intro e i hi
+    have t := same e i (by simp only [List.length_tail, List.length_ofFn];omega) (by simp only [List.length_dropLast, List.length_ofFn];omega)
+    rw [List.getElem_tail,List.getElem_dropLast,List.getElem_ofFn,List.getElem_ofFn] at t
+    exact t
+
+def Good {n : Nat} (l : List (Vertex n)) : Prop :=
+  ∀ x ∈ l, ∀ y ∈ l, x ≠ y → ¬overlap x y
+
+def ind (w : List Word) (x : Word) := if x ∈ w then 1 else (0:Nat)
+
+theorem count (w z : List Word) :
+    pop (ind w) z = (z.filter (fun x => decide (x ∈ w))).length :=
+  indicator (fun x => x ∈ w) z
+
+theorem bound {n B : Nat} (cap : ∀ {f : Word → Nat}, Independent n f → pop f (words n) ≤ B)
+    (l : List (Vertex n)) (nd : l.Nodup) (g : Good l) : l.length ≤ B := by
+  let w := l.map List.ofFn
+  have nw : w.Nodup :=
+    List.pairwise_map.mpr (List.Pairwise.imp (fun ne e => ne (inj e)) nd)
+  have he : Independent n (ind w) := by
+    constructor
+    · intro x; unfold ind; split <;> decide
+    · intro x y _ _ h
+      simp only [Adj,Bool.and_eq_true,bne_iff_ne,beq_iff_eq] at h
+      by_cases ex : x ∈ w
+      · by_cases ey : y ∈ w
+        · obtain ⟨a,ha,rfl⟩ := List.mem_map.mp ex
+          obtain ⟨b,hb,rfl⟩ := List.mem_map.mp ey
+          exact False.elim (g a ha b hb (fun e => h.1 (by rw [e])) (fromOv a b h.2))
+        · simp only [ind, ex, ↓reduceIte, ey, Nat.add_zero, Std.le_refl]
+      · simp only [ind, ex, ↓reduceIte, Nat.zero_add]; split <;> decide
+  have h := cap he
+  rw [count] at h
+  have sub : w ⊆ (words n).filter (fun x => decide (x ∈ w)) := by
+    intro x hx
+    apply List.mem_filter.mpr
+    refine ⟨(Bits.mem _ _).mpr ?_,decide_eq_true hx⟩
+    obtain ⟨a,_,rfl⟩ := List.mem_map.mp hx
+    exact List.length_ofFn
+  simpa only [w,List.length_map] using Nat.le_trans (nw.length_le_of_subset sub) h
+
+def Cap (n B : Nat) : Prop := ∀ l : List (Vertex n), l.Nodup → Good l → l.length ≤ B
+
+-- The same symbolic estimate is applied to all eight certificate pairs.
+theorem byCert (m a b B : Nat) (n : arithmetic (2*m+1) a b B)
+    (t : checks m a b = true) : Cap (2*m+1) B := bound (result n t)
+theorem all : Cap 3 3 ∧ Cap 5 13 ∧ Cap 7 55 ∧ Cap 9 227 ∧
+    Cap 11 931 ∧ Cap 13 3781 ∧ Cap 15 15289 ∧ Cap 17 61681 := by
+  refine ⟨byCert 1 0 0 3 ?_ ?_, byCert 2 0 0 13 ?_ ?_,
+    byCert 3 0 0 55 ?_ ?_, byCert 4 2 0 227 ?_ ?_,
+    byCert 5 0 0 931 ?_ ?_, byCert 6 0 0 3781 ?_ ?_,
+    byCert 7 4 2 15289 ?_ ?_, byCert 8 0 0 61681 ?_ ?_⟩
+  all_goals first | (unfold arithmetic; decide +kernel) | decide +kernel
+end Bridge15
+
+end Necklace15
+
+namespace Necklace15.Bridge15
 open OMA.S_oeis_a006946
 
-variable {n : ℕ} [NeZero n]
-
-/-- Cyclic left rotation of a binary word. -/
-def rot (u : Fin n → Bool) : Fin n → Bool := fun i => u (i + 1)
-
-lemma rot_iter (j : ℕ) (u : Fin n → Bool) (i : Fin n) :
-    rot^[j] u i = u ⟨(i.val + j) % n, Nat.mod_lt _ (NeZero.pos n)⟩ := by
-  induction j generalizing u with
-  | zero =>
-    simp only [Function.iterate_zero, id_eq, Nat.add_zero]
-    congr 1; apply Fin.ext; simp [Nat.mod_eq_of_lt i.isLt]
-  | succ j ih =>
-    rw [Function.iterate_succ_apply, ih]
-    simp only [rot]
-    congr 1
-    apply Fin.ext
-    rw [Fin.val_add, Fin.val_one', ← Nat.add_mod, Nat.add_assoc]
-
-lemma rot_iter_n (u : Fin n → Bool) : rot^[n] u = u := by
-  funext i; rw [rot_iter]; congr 1; apply Fin.ext
-  simp [Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
-
-lemma rot_injective : Function.Injective (rot : (Fin n → Bool) → (Fin n → Bool)) := by
-  intro u v h
-  funext i
-  have := congrFun h (i - 1)
-  simpa [rot] using this
-
-lemma rot_bijective : Function.Bijective (rot : (Fin n → Bool) → (Fin n → Bool)) :=
-  ⟨rot_injective, fun v => ⟨fun i => v (i - 1), by funext i; simp [rot]⟩⟩
-
-lemma shifts_rot (u : Fin n → Bool) : shiftsTo u (rot u) := by
-  intro i h
-  simp only [rot]
-  congr 1
-  apply Fin.ext
-  rw [Fin.val_add]
-  have h1 : (1 : Fin n).val = 1 := by
-    rw [Fin.val_one']; exact Nat.mod_eq_of_lt (by omega)
-  rw [h1, Nat.mod_eq_of_lt h]
-
-lemma rot_iter_comm (j : ℕ) (u : Fin n → Bool) : rot (rot^[j] u) = rot^[j] (rot u) :=
-  (Function.iterate_succ_apply' rot j u).symm.trans (Function.iterate_succ_apply rot j u)
-
-/-- In an independent set, a word and its rotation are both present only for constants. -/
-lemma no_two {S : Finset (Fin n → Bool)} (hS : isIndependent S) {u : Fin n → Bool}
-    (hu : u ∈ S) (hr : rot u ∈ S) : rot u = u := by
-  by_contra h
-  exact hS u hu (rot u) hr ⟨fun e => h e.symm, Or.inl (shifts_rot u)⟩
-
-/-- Gaps: a word and its rotation both outside S. -/
-def G (S : Finset (Fin n → Bool)) : Finset (Fin n → Bool) :=
-  Finset.univ.filter (fun u => u ∉ S ∧ rot u ∉ S)
-
-lemma card_preimage_bij {φ : (Fin n → Bool) → (Fin n → Bool)} (hφ : Function.Bijective φ)
-    (A : Finset (Fin n → Bool)) : (Finset.univ.filter (fun u => φ u ∈ A)).card = A.card := by
-  classical
-  let e := Equiv.ofBijective φ hφ
-  have : Finset.univ.filter (fun u => φ u ∈ A) = A.map e.symm.toEmbedding := by
-    ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map_equiv,
-      Equiv.symm_symm]
-    rfl
-  rw [this, Finset.card_map]
-
-/-- The gap identity: 2 |S| + |G| ≤ 2^n + (constants in S). -/
-lemma gap_identity {S : Finset (Fin n → Bool)} (hS : isIndependent S) :
-    2 * S.card + (G S).card ≤ 2 ^ n + (S.filter (fun u => rot u = u)).card := by
-  classical
-  set T := Finset.univ.filter (fun u => rot u ∈ S)
-  have hT : T.card = S.card := card_preimage_bij rot_bijective S
-  have hGc : G S = Finset.univ \ (S ∪ T) := by
-    ext u; simp [G, T]
-  have hU : (S ∪ T).card + (G S).card = 2 ^ n := by
-    rw [hGc, add_comm, Finset.card_sdiff_add_card_eq_card (Finset.subset_univ _)]
-    simp
-  have hI : S ∩ T ⊆ S.filter (fun u => rot u = u) := by
-    intro u hu
-    simp only [Finset.mem_inter, T, Finset.mem_filter, Finset.mem_univ, true_and] at hu
-    exact Finset.mem_filter.mpr ⟨hu.1, no_two hS hu.1 hu.2⟩
-  have h1 := Finset.card_union_add_card_inter S T
-  have h2 := Finset.card_le_card hI
-  omega
-
-/-- Gap count along the orbit window of u. -/
-def f (S : Finset (Fin n → Bool)) (u : Fin n → Bool) : ℕ :=
-  ((Finset.range n).filter (fun j => rot^[j] u ∈ G S)).card
-
-lemma sum_f (S : Finset (Fin n → Bool)) :
-    ∑ u, f S u = n * (G S).card := by
-  classical
-  unfold f
-  simp only [Finset.card_filter]
-  rw [Finset.sum_comm]
-  have : ∀ j ∈ Finset.range n,
-      (∑ u : Fin n → Bool, if rot^[j] u ∈ G S then 1 else 0) = (G S).card := by
-    intro j _
-    rw [← Finset.card_filter]
-    exact card_preimage_bij (rot_bijective.iterate j) (G S)
-  rw [Finset.sum_congr rfl this, Finset.sum_const, Finset.card_range, smul_eq_mul]
-
-lemma iter_ne {u : Fin n → Bool} (hnc : rot u ≠ u) (j : ℕ) :
-    rot (rot^[j] u) ≠ rot^[j] u := by
-  rw [rot_iter_comm]
-  exact fun h => hnc ((rot_bijective.iterate j).1 h)
-
-/-- Alternation: with no gap in a stretch, membership flips at each step. -/
-lemma alt {S : Finset (Fin n → Bool)} (hS : isIndependent S) {u : Fin n → Bool}
-    (hnc : rot u ≠ u) (s t : ℕ) (hno : ∀ j, s ≤ j → j < s + t → rot^[j] u ∉ G S) :
-    (rot^[s + t] u ∈ S ↔ (rot^[s] u ∈ S ↔ Even t)) := by
-  induction t with
-  | zero => simp
-  | succ t ih =>
-    have ih' := ih (fun j h1 h2 => hno j h1 (by omega))
-    have hg := hno (s + t) (by omega) (by omega)
-    set x := rot^[s + t] u
-    have hx : rot^[s + (t + 1)] u = rot x := by
-      rw [← add_assoc, Function.iterate_succ_apply']
-    have hne := iter_ne hnc (s + t)
-    have notboth : ¬ (x ∈ S ∧ rot x ∈ S) := fun h => hne (no_two hS h.1 h.2)
-    simp only [G, Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    rw [hx, Nat.even_add_one]
-    constructor
-    · intro h
-      have : x ∉ S := fun hx' => notboth ⟨hx', h⟩
-      tauto
-    · intro h
-      by_contra h'
-      exact hg ⟨by tauto, h'⟩
-
-/-- Every window of odd length p holds a gap when rot^p fixes u. -/
-lemma window {S : Finset (Fin n → Bool)} (hS : isIndependent S) {u : Fin n → Bool}
-    (hnc : rot u ≠ u) {p : ℕ} (hp : rot^[p] u = u) (hodd : ¬ Even p) (s : ℕ) :
-    ∃ j, s ≤ j ∧ j < s + p ∧ rot^[j] u ∈ G S := by
-  by_contra hc
-  push Not at hc
-  have h := alt hS hnc s p (fun j h1 h2 => hc j h1 h2)
-  rw [Function.iterate_add_apply, hp] at h
-  tauto
-
-/-- If rot^p fixes u (p odd, n = p q), the window [0, n) holds at least q gaps. -/
-lemma f_ge {S : Finset (Fin n → Bool)} (hS : isIndependent S) {u : Fin n → Bool}
-    (hnc : rot u ≠ u) {p q : ℕ} (hp : rot^[p] u = u) (hodd : ¬ Even p) (hn : n = p * q) :
-    q ≤ f S u := by
-  classical
-  have hw := fun t => window hS hnc hp hodd (p * t)
-  choose g hg1 hg2 hg3 using hw
-  unfold f
-  have : (Finset.range q).card ≤ ((Finset.range n).filter (fun j => rot^[j] u ∈ G S)).card := by
-    apply Finset.card_le_card_of_injOn g
-    · intro t ht
-      simp only [Finset.coe_range, Set.mem_Iio] at ht
-      simp only [Finset.coe_filter, Finset.mem_range, Set.mem_setOf_eq]
-      refine ⟨?_, hg3 t⟩
-      have := hg2 t
-      have : p * t + p ≤ p * q := by
-        rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left p ht
-      omega
-    · intro a _ b _ hab
-      have ha1 := hg1 a; have ha2 := hg2 a; have hb1 := hg1 b; have hb2 := hg2 b
-      by_contra hne
-      rcases Nat.lt_or_gt_of_ne hne with h | h
-      · have : p * a + p ≤ p * b := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left p h
-        omega
-      · have : p * b + p ≤ p * a := by rw [← Nat.mul_succ]; exact Nat.mul_le_mul_left p h
-        omega
-  simpa using this
-
-/-! Part 2: the explicit words of Lichiardopol's chain (n = 2m+1, 1 ≤ s ≤ m, a = n - 2s):
-V s = 0^a (01)^s, B s = 0^a (10)^s, A s = (01)^s 0^a, U s = (10)^s 0^a. -/
-
-def Vw (s : ℕ) : Fin n → Bool := fun i => decide (n - 2 * s ≤ i.val ∧ i.val % 2 = 0)
-def Bw (s : ℕ) : Fin n → Bool := fun i => decide (n - 2 * s ≤ i.val ∧ i.val % 2 = 1)
-def Aw (s : ℕ) : Fin n → Bool := fun i => decide (i.val < 2 * s ∧ i.val % 2 = 1)
-def Uw (s : ℕ) : Fin n → Bool := fun i => decide (i.val < 2 * s ∧ i.val % 2 = 0)
-def zw : Fin n → Bool := fun _ => false
-def cw (u : Fin n → Bool) : Fin n → Bool := fun i => !u i
-
-lemma modn {x : ℕ} (h : x < 2 * n) : x % n = if x < n then x else x - n := by
-  split_ifs with h1
-  · exact Nat.mod_eq_of_lt h1
-  · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-
-section chainwords
-variable {m : ℕ} (hn : n = 2 * m + 1)
-include hn
-
-lemma rot_V {s : ℕ} (hs1 : 1 ≤ s) (hs : s ≤ m) : rot (Vw s : Fin n → Bool) = Bw s := by
-  funext i
-  have hi := i.isLt
-  have e := rot_iter 1 (Vw s : Fin n → Bool) i
-  simp only [Function.iterate_one] at e
-  rw [e]
-  simp only [Vw, Bw, decide_eq_decide]
-  rw [modn (by omega)]
-  split_ifs <;> omega
-
-lemma rotA_V {s : ℕ} (hs1 : 1 ≤ s) (hs : s ≤ m) :
-    rot^[n - 2 * s] (Vw s : Fin n → Bool) = Aw s := by
-  funext i
-  have hi := i.isLt
-  rw [rot_iter]
-  simp only [Vw, Aw, decide_eq_decide]
-  rw [modn (by omega)]
-  split_ifs <;> omega
-
-lemma rotU_V {s : ℕ} (hs1 : 1 ≤ s) (hs : s ≤ m) :
-    rot^[n - 2 * s + 1] (Vw s : Fin n → Bool) = Uw s := by
-  funext i
-  have hi := i.isLt
-  rw [rot_iter]
-  simp only [Vw, Uw, decide_eq_decide]
-  rw [modn (by omega)]
-  split_ifs <;> omega
-
-lemma V_nonconst {s : ℕ} (hs1 : 1 ≤ s) (hs : s ≤ m) : rot (Vw s : Fin n → Bool) ≠ Vw s := by
-  rw [rot_V hn hs1 hs]
-  intro h
-  have := congrFun h ⟨n - 1, by omega⟩
-  simp only [Vw, Bw] at this
-  have h2 : (n - 1) % 2 = 0 := by omega
-  simp [h2] at this
-  omega
-
-lemma adj_z_V1 : deBruijnAdj (zw : Fin n → Bool) (Vw 1) := by
-  refine ⟨fun h => ?_, Or.inl ?_⟩
-  · have := congrFun h ⟨n - 1, by omega⟩
-    simp only [zw, Vw] at this
-    have h2 : (n - 1) % 2 = 0 := by omega
-    simp [h2] at this
-    omega
-  · intro i h
-    simp only [zw, Vw]
-    symm
-    simp only [decide_eq_false_iff_not]
-    omega
-
-lemma adj_U1_z : deBruijnAdj (Uw 1 : Fin n → Bool) zw := by
-  refine ⟨fun h => ?_, Or.inl ?_⟩
-  · have := congrFun h ⟨0, by omega⟩
-    simp [zw, Uw] at this
-  · intro i h
-    simp only [zw, Uw, decide_eq_false_iff_not]
-    omega
-
-lemma adj_U_A {s : ℕ} (hs1 : 2 ≤ s) (hs : s ≤ m) :
-    deBruijnAdj (Uw s : Fin n → Bool) (Aw (s - 1)) := by
-  refine ⟨fun h => ?_, Or.inl ?_⟩
-  · have := congrFun h ⟨0, by omega⟩
-    simp [Uw, Aw] at this
-    omega
-  · intro i h
-    simp only [Uw, Aw, decide_eq_decide]
-    omega
-
-lemma adj_B_V {s : ℕ} (hs1 : 2 ≤ s) (hs : s ≤ m) :
-    deBruijnAdj (Bw (s - 1) : Fin n → Bool) (Vw s) := by
-  refine ⟨fun h => ?_, Or.inl ?_⟩
-  · have := congrFun h ⟨n - 1, by omega⟩
-    simp only [Bw, Vw] at this
-    have h2 : (n - 1) % 2 = 0 := by omega
-    simp [h2] at this
-    omega
-  · intro i h
-    simp only [Bw, Vw, decide_eq_decide]
-    omega
-
-lemma adj_A_cA : deBruijnAdj (Aw m : Fin n → Bool) (cw (Aw m)) := by
-  refine ⟨fun h => ?_, Or.inl ?_⟩
-  · have := congrFun h ⟨0, by omega⟩
-    simp [Aw, cw] at this
-  · intro i h
-    simp only [Aw, cw]
-    by_cases h1 : i % 2 = 0
-    · have : i < 2 * m := by omega
-      simp [h1, this]; omega
-    · have : (i + 1) % 2 = 0 := by omega
-      simp [this]
-      constructor <;> omega
-
-end chainwords
-
-lemma mem_G_iter {S : Finset (Fin n → Bool)} (u : Fin n → Bool) (j : ℕ) :
-    rot^[j] u ∈ G S ↔ rot^[j] u ∉ S ∧ rot^[j + 1] u ∉ S := by
-  simp [G, Function.iterate_succ_apply']
-
-/-- One chain step: with a single gap on the orbit of V s, the gap pattern forces A s, B s. -/
-lemma step {S : Finset (Fin n → Bool)} (hS : isIndependent S) {m s : ℕ} (hn : n = 2 * m + 1)
-    (hs1 : 1 ≤ s) (hs : s ≤ m) (hf : f S (Vw s) = 1)
-    (hV : (Vw s : Fin n → Bool) ∉ S) (hU : (Uw s : Fin n → Bool) ∉ S) :
-    (Aw s : Fin n → Bool) ∈ S ∧ (Bw s : Fin n → Bool) ∈ S := by
-  have hnc := V_nonconst hn hs1 hs
-  obtain ⟨g, hg⟩ := Finset.card_eq_one.mp hf
-  have mem : ∀ j, j < n → rot^[j] (Vw s : Fin n → Bool) ∈ G S → j = g := by
-    intro j hj hjG
-    have : j ∈ (Finset.range n).filter (fun j => rot^[j] (Vw s : Fin n → Bool) ∈ G S) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hj, hjG⟩
-    rw [hg] at this
-    exact Finset.mem_singleton.mp this
-  have hA := rotA_V hn hs1 hs
-  have hU' := rotU_V hn hs1 hs
-  have hB := rot_V hn hs1 hs
-  have ha : n - 2 * s + 1 = (n - 2 * s) + 1 := rfl
-  constructor
-  · by_contra hAS
-    have g_a : g = n - 2 * s := by
-      symm; apply mem _ (by omega)
-      rw [mem_G_iter, hA, ← ha, hU']; exact ⟨hAS, hU⟩
-    have h := alt hS hnc (n - 2 * s + 1) (2 * s - 1) (fun j h1 h2 hj => by
-      have := mem j (by omega) hj; omega)
-    rw [show n - 2 * s + 1 + (2 * s - 1) = n by omega, rot_iter_n, hU'] at h
-    have : ¬ Even (2 * s - 1) := by rw [Nat.not_even_iff_odd]; exact ⟨s - 1, by omega⟩
-    tauto
-  · by_contra hBS
-    have g_0 : g = 0 := by
-      symm; apply mem 0 (by omega)
-      rw [mem_G_iter, Nat.zero_add, Function.iterate_one, Function.iterate_zero_apply, hB]
-      exact ⟨hV, hBS⟩
-    have h := alt hS hnc 1 (n - 2 * s) (fun j h1 h2 hj => by
-      have := mem j (by omega) hj; omega)
-    rw [show 1 + (n - 2 * s) = n - 2 * s + 1 by omega, hU', Function.iterate_one, hB] at h
-    have : ¬ Even (n - 2 * s) := by rw [Nat.not_even_iff_odd]; exact ⟨m - s, by omega⟩
-    tauto
-
-/-- Lichiardopol's chain: A s and B s lie in S for every 1 ≤ s ≤ m. -/
-lemma chain {S : Finset (Fin n → Bool)} (hS : isIndependent S) {m : ℕ} (hn : n = 2 * m + 1)
-    (hz : (zw : Fin n → Bool) ∈ S) (hf : ∀ s, 1 ≤ s → s ≤ m → f S (Vw s) = 1) :
-    ∀ s, 1 ≤ s → s ≤ m → (Aw s : Fin n → Bool) ∈ S ∧ (Bw s : Fin n → Bool) ∈ S := by
-  intro s hs1 hs
-  induction s, hs1 using Nat.le_induction with
-  | base =>
-    apply step hS hn le_rfl hs (hf 1 le_rfl hs)
-    · intro h; exact hS _ hz _ h (adj_z_V1 hn)
-    · intro h; exact hS _ h _ hz (adj_U1_z hn)
-  | succ s hs1 ih =>
-    obtain ⟨hA, hB⟩ := ih (by omega)
-    apply step hS hn (by omega) hs (hf (s + 1) (by omega) hs)
-    · intro h
-      have := adj_B_V hn (s := s + 1) (by omega) hs
-      simp only [Nat.add_sub_cancel] at this
-      exact hS _ hB _ h this
-    · intro h
-      have := adj_U_A hn (s := s + 1) (by omega) hs
-      simp only [Nat.add_sub_cancel] at this
-      exact hS _ h _ hA this
-
-/-! Part 3: complement symmetry, the contradiction, and the counting theorem. -/
-
-lemma cw_cw (u : Fin n → Bool) : cw (cw u) = u := by funext i; simp [cw]
-
-lemma cw_injective : Function.Injective (cw : (Fin n → Bool) → (Fin n → Bool)) :=
-  fun u v h => by rw [← cw_cw u, h, cw_cw]
-
-lemma rot_cw (u : Fin n → Bool) : rot (cw u) = cw (rot u) := rfl
-
-lemma rot_iter_cw (j : ℕ) (u : Fin n → Bool) : rot^[j] (cw u) = cw (rot^[j] u) := by
-  induction j generalizing u with
-  | zero => rfl
-  | succ j ih => rw [Function.iterate_succ_apply, Function.iterate_succ_apply, rot_cw, ih]
-
-lemma shifts_cw {u v : Fin n → Bool} (h : shiftsTo u v) : shiftsTo (cw u) (cw v) := by
-  intro i hi; simp only [cw]; rw [h i hi]
-
-lemma adj_cw {u v : Fin n → Bool} (h : deBruijnAdj (cw u) (cw v)) : deBruijnAdj u v := by
-  refine ⟨fun e => h.1 (by rw [e]), ?_⟩
-  rcases h.2 with h2 | h2
-  · left; have := shifts_cw h2; rwa [cw_cw, cw_cw] at this
-  · right; have := shifts_cw h2; rwa [cw_cw, cw_cw] at this
-
-def Sc (S : Finset (Fin n → Bool)) : Finset (Fin n → Bool) := S.map ⟨cw, cw_injective⟩
-
-lemma mem_Sc {S : Finset (Fin n → Bool)} {u : Fin n → Bool} : u ∈ Sc S ↔ cw u ∈ S := by
-  simp only [Sc, Finset.mem_map, Function.Embedding.coeFn_mk]
-  constructor
-  · rintro ⟨v, hv, rfl⟩; rwa [cw_cw]
-  · intro h; exact ⟨cw u, h, cw_cw u⟩
-
-lemma indep_Sc {S : Finset (Fin n → Bool)} (hS : isIndependent S) : isIndependent (Sc S) := by
-  intro u hu v hv h
-  rw [mem_Sc] at hu hv
-  apply hS _ hu _ hv
-  apply adj_cw
-  rwa [cw_cw, cw_cw]
-
-lemma f_Sc (S : Finset (Fin n → Bool)) (u : Fin n → Bool) : f (Sc S) u = f S (cw u) := by
-  unfold f
-  congr 1
-  apply Finset.filter_congr
-  intro j _
-  simp only [G, Finset.mem_filter, Finset.mem_univ, true_and, mem_Sc, rot_iter_cw, rot_cw]
-
-/-- Lichiardopol's contradiction: both constants plus single gaps on all chain orbits. -/
-lemma no_tight {S : Finset (Fin n → Bool)} (hS : isIndependent S) {m : ℕ} (hn : n = 2 * m + 1)
-    (hm : 1 ≤ m) (hz : (zw : Fin n → Bool) ∈ S) (ho : cw (zw : Fin n → Bool) ∈ S)
-    (hf : ∀ s, 1 ≤ s → s ≤ m → f S (Vw s) = 1 ∧ f S (cw (Vw s)) = 1) : False := by
-  have h1 := (chain hS hn hz (fun s a b => (hf s a b).1) m hm le_rfl).1
-  have hz' : (zw : Fin n → Bool) ∈ Sc S := mem_Sc.mpr ho
-  have h2 := (chain (indep_Sc hS) hn hz'
-    (fun s a b => by rw [f_Sc]; exact (hf s a b).2) m hm le_rfl).1
-  rw [mem_Sc] at h2
-  exact hS _ h1 _ h2 (adj_A_cA hn)
-
-lemma fixed_const {u : Fin n → Bool} (h : rot u = u) : u = zw ∨ u = cw zw := by
-  have hall : ∀ i : Fin n, u i = u 0 := by
-    intro i
-    have := congrFun (Function.iterate_fixed h i.val) 0
-    rw [rot_iter] at this
-    rw [← this]; congr 1; apply Fin.ext; simp [Nat.mod_eq_of_lt i.isLt]
-  cases h0 : u 0
-  · left; funext i; rw [hall, h0]; rfl
-  · right; funext i; rw [hall, h0]; rfl
-
-lemma rot_zw : rot (zw : Fin n → Bool) = zw := rfl
-lemma rot_ow : rot (cw zw : Fin n → Bool) = cw zw := rfl
-
-lemma zw_ne_ow : (zw : Fin n → Bool) ≠ cw zw := by
-  intro h; have := congrFun h 0; simp [zw, cw] at this
-
-lemma fix_set : Finset.univ.filter (fun u : Fin n → Bool => ¬ rot u ≠ u) = {zw, cw zw} := by
-  ext u
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not, Finset.mem_insert,
-    Finset.mem_singleton]
-  exact ⟨fixed_const, by rintro (rfl | rfl) <;> rfl⟩
-
-lemma card_nonconst :
-    (Finset.univ.filter (fun u : Fin n → Bool => rot u ≠ u)).card = 2 ^ n - 2 := by
-  classical
-  have h2 : (Finset.univ.filter (fun u : Fin n → Bool => ¬ rot u ≠ u)).card = 2 := by
-    rw [fix_set, Finset.card_pair zw_ne_ow]
-  have := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Fin n → Bool))) (fun u => rot u ≠ u)
-  simp only [Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin] at this
-  omega
-
-lemma f_const {S : Finset (Fin n → Bool)} {u : Fin n → Bool} (h : rot u = u) (hu : u ∉ S) :
-    f S u = n := by
-  unfold f
-  rw [Finset.filter_true_of_mem, Finset.card_range]
-  intro j _
-  rw [Function.iterate_fixed h, G, Finset.mem_filter]
-  exact ⟨Finset.mem_univ _, hu, by rwa [h]⟩
-
-/-- The counting theorem: 2 |S| + c ≤ 2^n + 1 from a lower bound P on orbit gaps. -/
-theorem count_bound {m c : ℕ} (hn : n = 2 * m + 1) (hm : 1 ≤ m) (P : (Fin n → Bool) → ℕ)
-    (hP : ∀ S : Finset (Fin n → Bool), isIndependent S → ∀ u, rot u ≠ u → P u ≤ f S u)
-    (hsum : n * c ≤ ∑ u ∈ Finset.univ.filter (fun u : Fin n → Bool => rot u ≠ u), P u)
-    (hsp : ∀ s, 1 ≤ s → s ≤ m → P (Vw s) = 1 ∧ P (cw (Vw s)) = 1)
-    (S : Finset (Fin n → Bool)) (hS : isIndependent S) : 2 * S.card + c ≤ 2 ^ n + 1 := by
-  classical
-  set NC := Finset.univ.filter (fun u : Fin n → Bool => rot u ≠ u)
-  set K := S.filter (fun u => rot u = u)
-  have hgap : 2 * S.card + (G S).card ≤ 2 ^ n + K.card := gap_identity hS
-  have hsf := sum_f S
-  have hsplit := Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset (Fin n → Bool))
-    (fun u => rot u ≠ u) (f S)
-  have hNC : ∑ u ∈ NC, P u ≤ ∑ u ∈ NC, f S u :=
-    Finset.sum_le_sum (fun u hu => hP S hS u (Finset.mem_filter.mp hu).2)
-  have hK : K ⊆ {zw, cw zw} := by
-    intro u hu
-    rcases fixed_const (Finset.mem_filter.mp hu).2 with h | h <;> simp [h]
-  have hKc : K.card ≤ 2 := (Finset.card_le_card hK).trans Finset.card_le_two
-  have hzK : (zw : Fin n → Bool) ∈ K ↔ (zw : Fin n → Bool) ∈ S := by
-    simp [K, Finset.mem_filter, rot_zw]
-  have hoK : (cw zw : Fin n → Bool) ∈ K ↔ (cw zw : Fin n → Bool) ∈ S := by
-    simp [K, Finset.mem_filter, rot_ow]
-  have hKcard : K.card = (if (zw : Fin n → Bool) ∈ S then 1 else 0) +
-      (if (cw zw : Fin n → Bool) ∈ S then 1 else 0) := by
-    have : K = ({zw, cw zw} : Finset (Fin n → Bool)).filter (fun u => u ∈ S) := by
-      ext u
-      simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton, K]
-      constructor
-      · rintro ⟨hu, hr⟩
-        exact ⟨fixed_const hr, hu⟩
-      · rintro ⟨h | h, hu⟩ <;> subst h <;> exact ⟨hu, rfl⟩
-    rw [this, Finset.filter_insert, Finset.filter_singleton]
-    by_cases hz : (zw : Fin n → Bool) ∈ S <;> by_cases ho : (cw zw : Fin n → Bool) ∈ S <;>
-      simp [hz, ho, zw_ne_ow]
-  have hconst : n * (2 - K.card) ≤
-      ∑ u ∈ Finset.univ.filter (fun u : Fin n → Bool => ¬ rot u ≠ u), f S u := by
-    rw [fix_set, Finset.sum_pair zw_ne_ow, hKcard]
-    by_cases hz : (zw : Fin n → Bool) ∈ S <;> by_cases ho : (cw zw : Fin n → Bool) ∈ S
-    · simp [hz, ho]
-    · rw [f_const rot_ow ho]; simp [hz, ho]
-    · rw [f_const rot_zw hz]; simp [hz, ho]
-    · rw [f_const rot_zw hz, f_const rot_ow ho]; simp [hz, ho]; omega
-  have hG : n * (c + (2 - K.card)) ≤ n * (G S).card := by
-    rw [mul_add, ← hsf, ← hsplit]
-    exact Nat.add_le_add (hsum.trans hNC) hconst
-  have hG' : c + (2 - K.card) ≤ (G S).card := Nat.le_of_mul_le_mul_left hG (by omega)
-  by_cases hk : K.card = 2
-  · have hz : (zw : Fin n → Bool) ∈ S ∧ (cw zw : Fin n → Bool) ∈ S := by
-      rw [hKcard] at hk
-      by_cases hz : (zw : Fin n → Bool) ∈ S <;> by_cases ho : (cw zw : Fin n → Bool) ∈ S <;>
-        simp [hz, ho] at hk ⊢
-    by_contra hlt
-    push Not at hlt
-    have hGc : (G S).card = c := by omega
-    have hsumeq : ∑ u ∈ NC, f S u = ∑ u ∈ NC, P u := by
-      have : ∑ u ∈ NC, f S u ≤ n * c := by
-        rw [← hGc, ← hsf, ← hsplit]; exact Nat.le_add_right _ _
-      exact le_antisymm (this.trans hsum) hNC
-    have hpt := (Finset.sum_eq_sum_iff_of_le
-      (fun u hu => hP S hS u (Finset.mem_filter.mp hu).2)).mp hsumeq.symm
-    apply no_tight hS hn hm hz.1 hz.2
-    intro s hs1 hs
-    have hv : (Vw s : Fin n → Bool) ∈ NC :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, V_nonconst hn hs1 hs⟩
-    have hcv : cw (Vw s : Fin n → Bool) ∈ NC := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
-      rw [rot_cw]; intro h; exact V_nonconst hn hs1 hs (cw_injective h)
-    exact ⟨(hpt _ hv).symm.trans (hsp s hs1 hs).1, (hpt _ hcv).symm.trans (hsp s hs1 hs).2⟩
-  · omega
-
-/-- From the counting theorem to the independence number. -/
-theorem indep_le {T : ℕ} (h : ∀ S : Finset (Fin n → Bool), isIndependent S → S.card ≤ T) :
-    indepNum n ≤ T := by
-  apply csSup_le
-  · exact ⟨0, ∅, fun u hu => absurd hu (Finset.notMem_empty u), rfl⟩
-  · rintro k ⟨S, hS, rfl⟩; exact h S hS
-
-/-! Part 4: orbit-count lower bounds. Periodic extension of a word of length d. -/
-
-def ext (d : ℕ) [NeZero d] (v : Fin d → Bool) : Fin n → Bool :=
-  fun i => v ⟨i.val % d, Nat.mod_lt _ (NeZero.pos d)⟩
-
-lemma ext_per (d : ℕ) [NeZero d] (hd : d ∣ n) (v : Fin d → Bool) :
-    rot^[d] (ext d v : Fin n → Bool) = ext d v := by
-  funext i
-  rw [rot_iter]
-  simp only [ext]
-  congr 2
-  rw [Nat.mod_mod_of_dvd _ hd, Nat.add_mod_right]
-
-lemma ext_injective (d : ℕ) [NeZero d] (hd : d ≤ n) :
-    Function.Injective (ext d : (Fin d → Bool) → (Fin n → Bool)) := by
-  intro v w h
-  funext i
-  have := congrFun h ⟨i.val, by omega⟩
-  simp only [ext, Nat.mod_eq_of_lt i.isLt] at this
-  exact this
-
-lemma ext_nonconst (d : ℕ) [NeZero d] (hd : d ≤ n) {v : Fin d → Bool} (hv : rot v ≠ v) :
-    rot (ext d v : Fin n → Bool) ≠ ext d v := by
-  intro h
-  apply hv
-  rcases fixed_const h with h1 | h1
-  · have : v = zw := ext_injective d hd (by rw [h1]; rfl)
-    rw [this]; rfl
-  · have : v = cw zw := ext_injective d hd (by rw [h1]; rfl)
-    rw [this]; rfl
-
-/-- At least 2^d - 2 non-constant words of length n are fixed by rot^d (d ∣ n). -/
-lemma card_periodic (d : ℕ) [NeZero d] (hd : d ∣ n) :
-    2 ^ d - 2 ≤ (Finset.univ.filter
-      (fun u : Fin n → Bool => rot u ≠ u ∧ rot^[d] u = u)).card := by
-  classical
-  have hdn : d ≤ n := Nat.le_of_dvd (NeZero.pos n) hd
-  rw [← card_nonconst (n := d)]
-  rw [← Finset.card_image_of_injective _ (ext_injective d hdn)]
-  apply Finset.card_le_card
-  intro u hu
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
-  obtain ⟨v, hv, rfl⟩ := hu
-  exact ⟨ext_nonconst d hdn hv, ext_per d hd v⟩
-
-lemma not_both {u : Fin n → Bool} {p q k : ℕ} (hp : rot^[p] u = u) (hq : rot^[q] u = u)
-    (hk : k * p = q + 1) : rot u = u := by
-  have h1 : rot^[k * p] u = u := by
-    rw [mul_comm, Function.iterate_mul]; exact Function.iterate_fixed hp k
-  rw [hk, Function.iterate_succ_apply', hq] at h1
-  exact h1
-
-/-- Prime-order case: one gap per non-constant orbit. -/
-theorem prime_case {m c : ℕ} (hn : n = 2 * m + 1) (hm : 1 ≤ m) (hc : n * c ≤ 2 ^ n - 2)
-    (S : Finset (Fin n → Bool)) (hS : isIndependent S) : 2 * S.card + c ≤ 2 ^ n + 1 := by
-  apply count_bound hn hm (fun _ => 1) _ _ (fun _ _ _ => ⟨rfl, rfl⟩) S hS
-  · intro S hS u hu
-    exact f_ge hS hu (rot_iter_n u) (by rw [Nat.not_even_iff_odd]; exact ⟨m, hn⟩)
-      (Nat.mul_one n).symm
-  · rw [Finset.sum_const, smul_eq_mul, mul_one, card_nonconst]; exact hc
-
-/-- Composite odd order n = p q = r t with proper divisors p, r: orbits of period p and r
-carry extra gaps. -/
-theorem composite_case {m c p q r t : ℕ} (hn : n = 2 * m + 1) (hm : 1 ≤ m)
-    [NeZero p] [NeZero r] (hpq : n = p * q) (hrt : n = r * t)
-    (hboth : ∀ u : Fin n → Bool, rot^[p] u = u → rot^[r] u = u → rot u = u)
-    (hp : ¬ Even p) (hr : ¬ Even r) (hq : 1 ≤ q) (ht : 1 ≤ t)
-    (hc : n * c ≤ (2 ^ n - 2) + (q - 1) * (2 ^ p - 2) + (t - 1) * (2 ^ r - 2))
-    (hsp : ∀ s, 1 ≤ s → s ≤ m →
-      rot^[p] (Vw s : Fin n → Bool) ≠ Vw s ∧ rot^[r] (Vw s : Fin n → Bool) ≠ Vw s ∧
-      rot^[p] (cw (Vw s) : Fin n → Bool) ≠ cw (Vw s) ∧
-      rot^[r] (cw (Vw s) : Fin n → Bool) ≠ cw (Vw s))
-    (S : Finset (Fin n → Bool)) (hS : isIndependent S) : 2 * S.card + c ≤ 2 ^ n + 1 := by
-  classical
-  let P : (Fin n → Bool) → ℕ := fun u =>
-    if rot^[p] u = u then q else if rot^[r] u = u then t else 1
-  apply count_bound hn hm P _ _ _ S hS
-  · intro S hS u hu
-    have hodd : ¬ Even n := by rw [Nat.not_even_iff_odd]; exact ⟨m, hn⟩
-    simp only [P]
-    split_ifs with h1 h2
-    · exact f_ge hS hu h1 hp hpq
-    · exact f_ge hS hu h2 hr hrt
-    · exact f_ge hS hu (rot_iter_n u) hodd (Nat.mul_one n).symm
-  · set NC := Finset.univ.filter (fun u : Fin n → Bool => rot u ≠ u)
-    have hpt : ∀ u ∈ NC, 1 + (q - 1) * (if rot^[p] u = u then 1 else 0) +
-        (t - 1) * (if rot^[r] u = u then 1 else 0) ≤ P u := by
-      intro u hu
-      have hnc := (Finset.mem_filter.mp hu).2
-      simp only [P]
-      by_cases h1 : rot^[p] u = u <;> by_cases h2 : rot^[r] u = u
-      · exact absurd (hboth u h1 h2) hnc
-      · simp [h1, h2]; omega
-      · simp [h1, h2]; omega
-      · simp [h1, h2]
-    have hs := Finset.sum_le_sum hpt
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-      Finset.sum_boole, Finset.sum_boole, Finset.sum_const, smul_eq_mul, mul_one,
-      card_nonconst, Finset.filter_filter, Finset.filter_filter] at hs
-    have hP1 := card_periodic p (n := n) ⟨q, hpq⟩
-    have hR1 := card_periodic r (n := n) ⟨t, hrt⟩
-    simp only [Nat.cast_id] at hs
-    have e1 := Nat.mul_le_mul_left (q - 1) hP1
-    have e2 := Nat.mul_le_mul_left (t - 1) hR1
-    omega
-  · intro s hs1 hs
-    obtain ⟨a1, a2, a3, a4⟩ := hsp s hs1 hs
-    simp [P, a1, a2, a3, a4]
-
-end A006946H1
-
-open OMA.S_oeis_a006946 A006946H1 in
-theorem A006946H1_all_bounds :
-    indepNum 3 ≤ 3 ∧ indepNum 5 ≤ 13 ∧ indepNum 7 ≤ 55 ∧ indepNum 9 ≤ 227 ∧
-    indepNum 11 ≤ 931 ∧ indepNum 13 ≤ 3781 ∧ indepNum 15 ≤ 15289 ∧ indepNum 17 ≤ 61681 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · apply indep_le; intro S hS
-    have := prime_case (n := 3) (m := 1) (c := 2) rfl le_rfl (by norm_num) S hS
-    norm_num at this; omega
-  · apply indep_le; intro S hS
-    have := prime_case (n := 5) (m := 2) (c := 6) rfl (by norm_num) (by norm_num) S hS
-    norm_num at this; omega
-  · apply indep_le; intro S hS
-    have := prime_case (n := 7) (m := 3) (c := 18) rfl (by norm_num) (by norm_num) S hS
-    norm_num at this; omega
-  · apply indep_le; intro S hS
-    have := composite_case (n := 9) (m := 4) (c := 58) (p := 3) (q := 3) (r := 1) (t := 9)
-      rfl (by norm_num) rfl rfl (fun u _ h => by simpa using h) (by decide) (by decide) (by norm_num) (by norm_num)
-      (by norm_num) (by
-        intro s hs1 hs
-        interval_cases s <;> decide) S hS
-    norm_num at this; omega
-  · apply indep_le; intro S hS
-    have := prime_case (n := 11) (m := 5) (c := 186) rfl (by norm_num) (by norm_num) S hS
-    norm_num at this; omega
-  · apply indep_le; intro S hS
-    have := prime_case (n := 13) (m := 6) (c := 630) rfl (by norm_num) (by norm_num) S hS
-    norm_num at this; omega
-  · apply indep_le; intro S hS
-    have := composite_case (n := 15) (m := 7) (c := 2190) (p := 3) (q := 5) (r := 5) (t := 3)
-      rfl (by norm_num) rfl rfl (fun u h1 h2 => not_both h1 h2 (k := 2) (by norm_num)) (by decide) (by decide) (by norm_num) (by norm_num)
-      (by norm_num) (by
-        intro s hs1 hs
-        interval_cases s <;> decide) S hS
-    norm_num at this; omega
-  · apply indep_le; intro S hS
-    have := prime_case (n := 17) (m := 8) (c := 7710) rfl (by norm_num) (by norm_num) S hS
-    norm_num at this; omega
-
-theorem OMA.solution : OMA.R_oeis_a006946_R2_H2_R1.H1 := A006946H1_all_bounds
+theorem toOfficial {n B : Nat} (cap : Cap n B) : indepNum n ≤ B := by
+  unfold indepNum
+  apply csSup_le'
+  intro k hk
+  obtain ⟨S, hS, rfl⟩ := hk
+  rw [← Finset.length_toList]
+  apply cap S.toList S.nodup_toList
+  intro x hx y hy ne step
+  exact hS x (Finset.mem_toList.mp hx) y (Finset.mem_toList.mp hy) ⟨ne, Or.inl step⟩
+
+end Necklace15.Bridge15
+
+open Necklace15.Bridge15 in
+theorem OMA.solution : OMA.R_oeis_a006946_R2_H2_R1.H1 := by
+  obtain ⟨a,b,c,d,e,f,g,h⟩ := Necklace15.Bridge15.all
+  exact ⟨toOfficial a, toOfficial b, toOfficial c, toOfficial d,
+    toOfficial e, toOfficial f, toOfficial g, toOfficial h⟩

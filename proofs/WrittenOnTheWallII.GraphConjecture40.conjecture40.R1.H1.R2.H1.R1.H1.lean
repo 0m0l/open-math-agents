@@ -1,5 +1,11 @@
 import OMAReductions.R_WrittenOnTheWallII_GraphConjecture40_conjecture40_R1_H1_R2_H1_R1
 import Mathlib
+open Finset renaming univ → 𝒜,biUnion_subset_biUnion_of_subset_left → 𝒞,card_le_card → 𝒢,disjoint_left → 𝒥,mem_insert → 𝒦,mem_filter → 𝒩,mem_singleton → 𝒪,mem_erase → 𝒬,mem_biUnion → 𝒯,card_insert_of_notMem → 𝒰,mem_coe → 𝒱,subset_union_left → 𝒲,mem_inter → 𝒳,card_union_of_disjoint → 𝒴,mem_union → 𝒵,card_union_add_card_inter → 𝒶,card_erase_of_mem → 𝒷,mem_univ → 𝒸,mem_of_mem_erase → 𝒹,ne_of_mem_erase → 𝒻,card_pair → 𝒽,mem_insert_self → 𝒾,mem_union_left → 𝒿,card_pos → 𝓀,subset_union_right → 𝓂,mem_sdiff → 𝓃,mem_insert_of_mem → 𝓅,mem_union_right → 𝓆,mem_image → 𝓇,insert_eq_of_mem → 𝓈,card_insert_le → 𝓊,card_image_of_injective → 𝓋,disjoint_union_right → 𝓍,two_lt_card → 𝓎,card_singleton → 𝓏,erase_subset → 𝓑,disjoint_iff_inter_eq_empty → 𝓒,not_nonempty_iff_eq_empty → 𝓓,disjoint_union_left → 𝓔,mem_singleton_self → 𝓖,subset_insert → 𝓘,card_le_one → 𝓚,card_univ → 𝓜,singleton_injective → 𝓩,sdiff_subset → 𝓪,notMem_empty → 𝓫,nonempty_of_ne_empty → 𝓬,mem_map → 𝓭,mem_compl → 𝓮,inter_subset_left → 𝓯,inter_subset_inter → 𝓰,insert_erase_subset → 𝓱,induction_on → 𝓲,filter_subset → 𝓳,filter_false_of_mem → 𝓴,filter_congr → 𝓵,disjoint_singleton → 𝓶,card_sdiff_of_subset → 𝓷,card_sdiff_add_card → 𝓸,card_map → 𝓹,card_le_univ → 𝓺,card_le_two → 𝓻,card_eq_three → 𝓼,card_empty → 𝓽,card_compl → 𝓾
+open Fintype renaming card → 𝓁,card_subtype_lt → 𝓗,one_lt_card_iff → 𝓥,card_subtype → 𝓦,card_prod → 𝓧,card_bool → 𝓨
+open Function renaming Injective → 𝓌
+open List renaming mem_toFinset → 𝓉,toFinset_reverse → 𝓙,nodup_cons → 𝓠,mem_cons → 𝓢,toFinset_append → 𝓿,tail_cons → 𝔀,nodup_reverse → 𝔁,nodup_append → 𝔂,mem_reverse → 𝔃,mem_cons_of_mem → 𝔄
+open Set renaming mem_singleton_iff → 𝓐,ncard_coe_finset → 𝓛
+
 
 /-!
 # Step `R1.H1.R2.H1.R1.H1` of Written on the Wall II - Conjecture 40
@@ -25,36 +31,36 @@ def dl (F : T → Finset B) (z : B) (s : T) : T → Finset B :=
   fun t => (F t).filter (fun w => ¬ (w = z ∧ t = s))
 
 theorem mem_dl (F : T → Finset B) (z : B) (s t : T) (w : B) :
-    w ∈ dl F z s t ↔ w ∈ F t ∧ ¬ (w = z ∧ t = s) := Finset.mem_filter
+    w ∈ dl F z s t ↔ w ∈ F t ∧ ¬ (w = z ∧ t = s) := 𝒩                
 
 theorem dl_sub (F : T → Finset B) (z : B) (s t : T) : dl F z s t ⊆ F t :=
-  Finset.filter_subset _ _
+  𝓳                    _ _
 
 theorem biU_mono (F G : T → Finset B) (h : ∀ t, F t ⊆ G t) (X : Finset T) :
     X.biUnion F ⊆ X.biUnion G := by
   intro w hw
-  obtain ⟨t, ht, hwt⟩ := Finset.mem_biUnion.mp hw
-  exact Finset.mem_biUnion.mpr ⟨t, ht, h t hwt⟩
+  obtain ⟨t, ht, hwt⟩ := 𝒯.mp                  hw
+  exact 𝒯.mpr                  ⟨t, ht, h t hwt⟩
 
 theorem biU_dl_sup (F : T → Finset B) (z : B) (s : T) (X : Finset T) :
     X.biUnion F ⊆ insert z (X.biUnion (dl F z s)) := by
   intro w hw
   by_cases hwz : w = z
-  · rw [hwz]; exact Finset.mem_insert_self _ _
-  · apply Finset.mem_insert_of_mem
-    obtain ⟨t, ht, hwt⟩ := Finset.mem_biUnion.mp hw
-    exact Finset.mem_biUnion.mpr ⟨t, ht, (mem_dl F z s t w).mpr ⟨hwt, fun e => hwz e.1⟩⟩
+  · rw [hwz]; exact 𝒾                      _ _
+  · apply 𝓅                       
+    obtain ⟨t, ht, hwt⟩ := 𝒯.mp                  hw
+    exact 𝒯.mpr                  ⟨t, ht, (mem_dl F z s t w).mpr ⟨hwt, fun e => hwz e.1⟩⟩
 
 theorem biU_sup_v (A C : T → Finset B) (v : B) (hlost : ∀ t, A t ⊆ insert v (C t))
     (X : Finset T) : X.biUnion A ⊆ insert v (X.biUnion C) := by
   intro w hw
-  obtain ⟨t, ht, hwt⟩ := Finset.mem_biUnion.mp hw
-  rcases Finset.mem_insert.mp (hlost t hwt) with h | h
-  · rw [h]; exact Finset.mem_insert_self _ _
-  · exact Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨t, ht, h⟩)
+  obtain ⟨t, ht, hwt⟩ := 𝒯.mp                  hw
+  rcases 𝒦.mp                 (hlost t hwt) with h | h
+  · rw [h]; exact 𝒾                      _ _
+  · exact 𝓅                        (𝒯.mpr                  ⟨t, ht, h⟩)
 
 theorem mem_biU {F : T → Finset B} {X : Finset T} {t : T} {w : B} (ht : t ∈ X) (hw : w ∈ F t) :
-    w ∈ X.biUnion F := Finset.mem_biUnion.mpr ⟨t, ht, hw⟩
+    w ∈ X.biUnion F := 𝒯.mpr                  ⟨t, ht, hw⟩
 
 /-- A failed single deletion: witness tight set. -/
 theorem wit (F : T → Finset B)
@@ -64,16 +70,16 @@ theorem wit (F : T → Finset B)
   push Not at h
   obtain ⟨X, hX, hlt⟩ := h
   have h1 := hF X hX
-  have h2 := Finset.card_le_card (biU_dl_sup F z s X)
-  have h3 := Finset.card_insert_le z (X.biUnion (dl F z s))
+  have h2 := 𝒢                   (biU_dl_sup F z s X)
+  have h3 := 𝓊                     z (X.biUnion (dl F z s))
   have hsub := biU_mono (dl F z s) F (dl_sub F z s) X
   have hex : ∃ w ∈ X.biUnion F, w ∉ X.biUnion (dl F z s) := by
     by_contra hno
     push Not at hno
-    have := Finset.card_le_card (fun w hw => hno w hw)
+    have := 𝒢                   (fun w hw => hno w hw)
     omega
   obtain ⟨w, hw, hwn⟩ := hex
-  obtain ⟨t, ht, hwt⟩ := Finset.mem_biUnion.mp hw
+  obtain ⟨t, ht, hwt⟩ := 𝒯.mp                  hw
   have hts : w = z ∧ t = s := by
     by_contra hc
     exact hwn (mem_biU ht ((mem_dl F z s t w).mpr ⟨hwt, hc⟩))
@@ -92,13 +98,13 @@ theorem not_lc_of_wit (F : T → Finset B) (z : B) (s : T) (hz : z ∈ F s) (W :
   have h1 := hL W ⟨s, hs⟩
   have hsub : W.biUnion (dl F z s) ⊆ (W.biUnion F).erase z := by
     intro w hw
-    obtain ⟨t, ht, hwt⟩ := Finset.mem_biUnion.mp hw
+    obtain ⟨t, ht, hwt⟩ := 𝒯.mp                  hw
     rw [mem_dl] at hwt
-    refine Finset.mem_erase.mpr ⟨?_, mem_biU ht hwt.1⟩
+    refine 𝒬.mpr                ⟨?_, mem_biU ht hwt.1⟩
     rintro rfl
     exact hwt.2 ⟨rfl, hu t ht hwt.1⟩
-  have h2 := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem (mem_biU hs hz)] at h2
+  have h2 := 𝒢                   hsub
+  rw [𝒷                        (mem_biU hs hz)] at h2
   omega
 
 /-- Submodularity of `|F(·)|`. -/
@@ -106,8 +112,8 @@ theorem submod (F : T → Finset B) (X Y : Finset T) :
     ((X ∪ Y).biUnion F).card + ((X ∩ Y).biUnion F).card ≤
       (X.biUnion F).card + (Y.biUnion F).card := by
   rw [biUnion_union_eq]
-  have h1 := Finset.card_union_add_card_inter (X.biUnion F) (Y.biUnion F)
-  have h2 := Finset.card_le_card (biUnion_inter_sub F X Y)
+  have h1 := 𝒶                                (X.biUnion F) (Y.biUnion F)
+  have h2 := 𝒢                   (biUnion_inter_sub F X Y)
   omega
 
 /-- Strict submodularity with a common element missing from the meet. -/
@@ -115,18 +121,18 @@ theorem SM (F : T → Finset B)
     (hF : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion F).card) (X Y : Finset T)
     (hne : (X ∩ Y).Nonempty) (e : B) (hX : e ∈ X.biUnion F) (hY : e ∈ Y.biUnion F)
     (hn : e ∉ (X ∩ Y).biUnion F) : X.card + Y.card + 3 ≤ (X.biUnion F).card + (Y.biUnion F).card := by
-  have h1 := hF (X ∪ Y) (hne.mono (Finset.inter_subset_left.trans Finset.subset_union_left))
+  have h1 := hF (X ∪ Y) (hne.mono (𝓯.trans                        𝒲                       ))
   have h2 := hF (X ∩ Y) hne
   rw [biUnion_union_eq] at h1
-  have h3 := Finset.card_union_add_card_inter (X.biUnion F) (Y.biUnion F)
+  have h3 := 𝒶                                (X.biUnion F) (Y.biUnion F)
   have hsub : (X ∩ Y).biUnion F ⊆ (X.biUnion F ∩ Y.biUnion F).erase e := by
     intro w hw
-    refine Finset.mem_erase.mpr ⟨?_, biUnion_inter_sub F X Y hw⟩
+    refine 𝒬.mpr                ⟨?_, biUnion_inter_sub F X Y hw⟩
     rintro rfl; exact hn hw
-  have h4 := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem (Finset.mem_inter.mpr ⟨hX, hY⟩)] at h4
-  have h5 := Finset.card_union_add_card_inter X Y
-  have h6 : 0 < (X.biUnion F ∩ Y.biUnion F).card := Finset.card_pos.mpr ⟨e, Finset.mem_inter.mpr ⟨hX, hY⟩⟩
+  have h4 := 𝒢                   hsub
+  rw [𝒷                        (𝒳.mpr                ⟨hX, hY⟩)] at h4
+  have h5 := 𝒶                                X Y
+  have h6 : 0 < (X.biUnion F ∩ Y.biUnion F).card := 𝓀.mpr               ⟨e, 𝒳.mpr                ⟨hX, hY⟩⟩
   omega
 
 /-- Two disjoint tight sets sharing `e`: their neighbourhoods meet only in `e`. -/
@@ -136,43 +142,43 @@ theorem meet_only (F : T → Finset B)
     (hY : (Y.biUnion F).card ≤ Y.card + 1) (e : B) (heX : e ∈ X.biUnion F)
     (heY : e ∈ Y.biUnion F) (w : B) (hwX : w ∈ X.biUnion F) (hwY : w ∈ Y.biUnion F) : w = e := by
   by_contra hwe
-  have h1 := hF (X ∪ Y) (hXn.mono Finset.subset_union_left)
-  rw [biUnion_union_eq, Finset.card_union_of_disjoint hd] at h1
-  have h3 := Finset.card_union_add_card_inter (X.biUnion F) (Y.biUnion F)
+  have h1 := hF (X ∪ Y) (hXn.mono 𝒲                       )
+  rw [biUnion_union_eq, 𝒴                             hd] at h1
+  have h3 := 𝒶                                (X.biUnion F) (Y.biUnion F)
   have hsub : ({e, w} : Finset B) ⊆ X.biUnion F ∩ Y.biUnion F := by
     intro u hu
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    simp only [𝒦                , 𝒪                   ] at hu
     rcases hu with rfl | rfl
-    · exact Finset.mem_inter.mpr ⟨heX, heY⟩
-    · exact Finset.mem_inter.mpr ⟨hwX, hwY⟩
-  have h4 := Finset.card_le_card hsub
-  rw [Finset.card_pair (Ne.symm hwe)] at h4
+    · exact 𝒳.mpr                ⟨heX, heY⟩
+    · exact 𝒳.mpr                ⟨hwX, hwY⟩
+  have h4 := 𝒢                   hsub
+  rw [𝒽                (Ne.symm hwe)] at h4
   omega
 
 /-- Union bound with a common element. -/
 theorem union_le (F : T → Finset B) (X Y : Finset T) (e : B) (heX : e ∈ X.biUnion F)
     (heY : e ∈ Y.biUnion F) : ((X ∪ Y).biUnion F).card + 1 ≤ (X.biUnion F).card + (Y.biUnion F).card := by
   rw [biUnion_union_eq]
-  have h3 := Finset.card_union_add_card_inter (X.biUnion F) (Y.biUnion F)
-  have h6 : 0 < (X.biUnion F ∩ Y.biUnion F).card := Finset.card_pos.mpr ⟨e, Finset.mem_inter.mpr ⟨heX, heY⟩⟩
+  have h3 := 𝒶                                (X.biUnion F) (Y.biUnion F)
+  have h6 : 0 < (X.biUnion F ∩ Y.biUnion F).card := 𝓀.mpr               ⟨e, 𝒳.mpr                ⟨heX, heY⟩⟩
   omega
 
 /-- Packing bound from HP. -/
 theorem PACK (A : T → Finset B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (Q : Finset T) (R : Finset B) (hR : R ⊆ Q.biUnion A) (hpk : ∀ t ∈ Q, (A t ∩ R).card ≤ 1) :
     Q.card + R.card ≤ (Q.biUnion A).card := by
   classical
-  have hQ : Q ⊆ Finset.univ.filter (fun t => (A t \ (Q.biUnion A \ R)).card ≤ 1) := by
+  have hQ : Q ⊆ 𝒜.filter           (fun t => (A t \ (Q.biUnion A \ R)).card ≤ 1) := by
     intro t ht
-    refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_trans (Finset.card_le_card ?_) (hpk t ht)⟩
+    refine 𝒩.mpr                 ⟨𝒸               _, le_trans (𝒢                   ?_) (hpk t ht)⟩
     intro w hw
-    rw [Finset.mem_sdiff, Finset.mem_sdiff, not_and, not_not] at hw
-    exact Finset.mem_inter.mpr ⟨hw.1, hw.2 (mem_biU ht hw.1)⟩
-  have h1 := Finset.card_le_card hQ
+    rw [𝓃               , 𝓃               , not_and, not_not] at hw
+    exact 𝒳.mpr                ⟨hw.1, hw.2 (mem_biU ht hw.1)⟩
+  have h1 := 𝒢                   hQ
   have h2 := h (Q.biUnion A \ R)
-  rw [Finset.card_sdiff_of_subset hR] at h2
-  have := Finset.card_le_card hR
+  rw [𝓷                           hR] at h2
+  have := 𝒢                   hR
   omega
 
 /-- Packing criterion: no set of `Q` contains two distinct elements of `R`. -/
@@ -180,15 +186,15 @@ theorem pack_of (A : T → Finset B) (Q : Finset T) (R : Finset B)
     (hp : ∀ t ∈ Q, ∀ p ∈ R, ∀ q ∈ R, p ∈ A t → q ∈ A t → p = q) :
     ∀ t ∈ Q, (A t ∩ R).card ≤ 1 := by
   intro t ht
-  rw [Finset.card_le_one]
+  rw [𝓚                 ]
   intro p hp' q hq'
-  rw [Finset.mem_inter] at hp' hq'
+  rw [𝒳               ] at hp' hq'
   exact hp t ht p hp'.2 q hq'.2 hp'.1 hq'.1
 
 /-- RF2 (general `v`): under HP for `A`, if `C ⊆ A` has LC and `A(X) ⊆ C(X) + v`, and `x ≠ v`
 lies in three sets of `C`, deleting `x` from one of them keeps LC. -/
 theorem rf2 (A C : T → Finset B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (hC : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion C).card)
     (hsub : ∀ t, C t ⊆ A t) (v : B) (hlost : ∀ t, A t ⊆ insert v (C t)) (x : B) (hxv : x ≠ v)
     (s1 s2 s3 : T) (h12 : s1 ≠ s2) (h13 : s1 ≠ s3) (h23 : s2 ≠ s3)
@@ -216,12 +222,12 @@ theorem rf2 (A C : T → Finset B)
       (Wj.biUnion C).card ≤ Wj.card + 1 → (∀ t ∈ Wi, x ∈ C t → t = si) →
       (∀ t ∈ Wj, x ∈ C t → t = sj) → x ∈ Wi.biUnion C → x ∈ Wj.biUnion C → Disjoint Wi Wj := by
     intro Wi Wj si sj hij bi bj ci cj mi mj
-    rw [Finset.disjoint_iff_inter_eq_empty, ← Finset.not_nonempty_iff_eq_empty]
+    rw [𝓒                                 , ← 𝓓                               ]
     intro hne
     have hn : x ∉ (Wi ∩ Wj).biUnion C := by
       intro hm
-      obtain ⟨t, ht, hxt⟩ := Finset.mem_biUnion.mp hm
-      rw [Finset.mem_inter] at ht
+      obtain ⟨t, ht, hxt⟩ := 𝒯.mp                  hm
+      rw [𝒳               ] at ht
       exact hij ((ci t ht.1 hxt).symm.trans (cj t ht.2 hxt))
     have := SM C hC Wi Wj hne x mi mj hn
     omega
@@ -233,21 +239,21 @@ theorem rf2 (A C : T → Finset B)
   have o23 := meet_only C hC W2 W3 d23 ⟨s2, a2⟩ b2 b3 x m2 m3
   set Q := W1 ∪ W2 ∪ W3 with hQ
   have hQc : Q.card = W1.card + W2.card + W3.card := by
-    rw [hQ, Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr ⟨d13, d23⟩),
-      Finset.card_union_of_disjoint d12]
+    rw [hQ, 𝒴                             (𝓔.mpr                          ⟨d13, d23⟩),
+      𝒴                             d12]
   have hCQ : (Q.biUnion C).card ≤ Q.card + 1 := by
     have u1 := union_le C W1 W2 x m1 m2
-    have u2 := union_le C (W1 ∪ W2) W3 x (by rw [biUnion_union_eq]; exact Finset.mem_union_left _ m1) m3
+    have u2 := union_le C (W1 ∪ W2) W3 x (by rw [biUnion_union_eq]; exact 𝒿                     _ m1) m3
     rw [← hQ] at u2
     omega
   have hAQ : (Q.biUnion A).card ≤ (Q.biUnion C).card + 1 :=
-    (Finset.card_le_card (biU_sup_v A C v hlost Q)).trans (Finset.card_insert_le _ _)
-  have inQ1 : W1 ⊆ Q := Finset.subset_union_left.trans Finset.subset_union_left
-  have inQ2 : W2 ⊆ Q := Finset.subset_union_right.trans Finset.subset_union_left
-  have inQ3 : W3 ⊆ Q := Finset.subset_union_right
+    (𝒢                   (biU_sup_v A C v hlost Q)).trans (𝓊                     _ _)
+  have inQ1 : W1 ⊆ Q := 𝒲.trans                        𝒲                       
+  have inQ2 : W2 ⊆ Q := 𝓂.trans                         𝒲                       
+  have inQ3 : W3 ⊆ Q := 𝓂                        
   have parts : ∀ t ∈ Q, t ∈ W1 ∨ t ∈ W2 ∨ t ∈ W3 := by
     intro t ht
-    rw [hQ, Finset.mem_union, Finset.mem_union] at ht
+    rw [hQ, 𝒵               , 𝒵               ] at ht
     tauto
   -- an element of `C(W)` other than `x`
   have other : ∀ (W : Finset T) (s : T), s ∈ W → (W.biUnion C).card ≤ W.card + 1 →
@@ -256,10 +262,10 @@ theorem rf2 (A C : T → Finset B)
     have := hC W ⟨s, hs⟩
     by_contra hno
     push Not at hno
-    have hs1 : W.biUnion C ⊆ {x} := fun y hy => Finset.mem_singleton.mpr (hno y hy)
-    have := Finset.card_le_card hs1
-    rw [Finset.card_singleton] at this
-    have := Finset.card_pos.mpr ⟨s, hs⟩
+    have hs1 : W.biUnion C ⊆ {x} := fun y hy => 𝒪.mpr                    (hno y hy)
+    have := 𝒢                   hs1
+    rw [𝓏                    ] at this
+    have := 𝓀.mpr               ⟨s, hs⟩
     omega
   have hCA : ∀ (W : Finset T), W.biUnion C ⊆ W.biUnion A := fun W => biU_mono C A hsub W
   -- the location of a non-`v` element of `A t` for `t ∈ Q`
@@ -267,7 +273,7 @@ theorem rf2 (A C : T → Finset B)
       (y ∈ W1.biUnion C ∧ t ∈ W1) ∨ (y ∈ W2.biUnion C ∧ t ∈ W2) ∨ (y ∈ W3.biUnion C ∧ t ∈ W3) := by
     intro t ht y hyv hyt
     have hyC : y ∈ C t := by
-      rcases Finset.mem_insert.mp (hlost t hyt) with e | e
+      rcases 𝒦.mp                 (hlost t hyt) with e | e
       · exact absurd e hyv
       · exact e
     rcases parts t ht with h1 | h1 | h1
@@ -294,14 +300,14 @@ theorem rf2 (A C : T → Finset B)
     have e23 : y2 ≠ y3 := fun e => n2 (o23 y2 k2 (e ▸ k3))
     have hR : ({y1, y2, y3} : Finset B) ⊆ Q.biUnion A := by
       intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      simp only [𝒦                , 𝒪                   ] at hw
       rcases hw with rfl | rfl | rfl
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ1 (hCA W1 k1)
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ2 (hCA W2 k2)
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ3 (hCA W3 k3)
+      · exact 𝒞                                            A inQ1 (hCA W1 k1)
+      · exact 𝒞                                            A inQ2 (hCA W2 k2)
+      · exact 𝒞                                            A inQ3 (hCA W3 k3)
     have hpk := pack_of A Q {y1, y2, y3} (by
       intro t ht p hp q hq hpt hqt
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [𝒦                , 𝒪                   ] at hp hq
       have lp := loc t ht p (by rcases hp with rfl | rfl | rfl <;> assumption) hpt
       have lq := loc t ht q (by rcases hq with rfl | rfl | rfl <;> assumption) hqt
       rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;>
@@ -315,35 +321,35 @@ theorem rf2 (A C : T → Finset B)
         | exact absurd (o12 _ k1 lq1) n1 | exact absurd (o13 _ k1 lq1) n1
         | exact absurd (o21 _ k2 lq1) n2 | exact absurd (o23 _ k2 lq1) n2
         | exact absurd (o31 _ k3 lq1) n3 | exact absurd (o32 _ k3 lq1) n3
-        | exact absurd (Finset.disjoint_left.mp d12 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d12 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lq2 lp2) id)
+        | exact absurd (𝒥.mp                    d12 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d13 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d23 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d12 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d13 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d23 lq2 lp2) id)
     have hP := PACK A h Q {y1, y2, y3} hR hpk
     have h3 : ({y1, y2, y3} : Finset B).card = 3 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_pair e23]
+      rw [𝒰                           , 𝒽                e23]
       simp [e12, e13]
     omega
   · obtain ⟨y1, k1, n1, v1⟩ := P1
     obtain ⟨y2, k2, n2, v2⟩ := P2
     have hv3 := vin W3 s3 a3 b3 P3
-    have hvQ : v ∈ Q.biUnion C := Finset.biUnion_subset_biUnion_of_subset_left C inQ3 hv3
+    have hvQ : v ∈ Q.biUnion C := 𝒞                                            C inQ3 hv3
     have hAQ' : (Q.biUnion A).card ≤ (Q.biUnion C).card := by
-      have := Finset.card_le_card (biU_sup_v A C v hlost Q)
-      rw [Finset.insert_eq_of_mem hvQ] at this
+      have := 𝒢                   (biU_sup_v A C v hlost Q)
+      rw [𝓈                       hvQ] at this
       exact this
     have e12 : y1 ≠ y2 := fun e => n1 (o12 y1 k1 (e ▸ k2))
     have hR : ({y1, y2} : Finset B) ⊆ Q.biUnion A := by
       intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      simp only [𝒦                , 𝒪                   ] at hw
       rcases hw with rfl | rfl
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ1 (hCA W1 k1)
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ2 (hCA W2 k2)
+      · exact 𝒞                                            A inQ1 (hCA W1 k1)
+      · exact 𝒞                                            A inQ2 (hCA W2 k2)
     have hpk := pack_of A Q {y1, y2} (by
       intro t ht p hp q hq hpt hqt
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [𝒦                , 𝒪                   ] at hp hq
       have lp := loc t ht p (by rcases hp with rfl | rfl <;> assumption) hpt
       have lq := loc t ht q (by rcases hq with rfl | rfl <;> assumption) hqt
       rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
@@ -357,33 +363,33 @@ theorem rf2 (A C : T → Finset B)
         | exact absurd (o12 _ k1 lq1) n1 | exact absurd (o13 _ k1 lq1) n1
         | exact absurd (o21 _ k2 lq1) n2 | exact absurd (o23 _ k2 lq1) n2
         | exact absurd (o31 _ k3 lq1) n3 | exact absurd (o32 _ k3 lq1) n3
-        | exact absurd (Finset.disjoint_left.mp d12 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d12 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lq2 lp2) id)
+        | exact absurd (𝒥.mp                    d12 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d13 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d23 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d12 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d13 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d23 lq2 lp2) id)
     have hP := PACK A h Q {y1, y2} hR hpk
-    rw [Finset.card_pair e12] at hP
+    rw [𝒽                e12] at hP
     omega
   · obtain ⟨y1, k1, n1, v1⟩ := P1
     obtain ⟨y3, k3, n3, v3⟩ := P3
     have hv2 := vin W2 s2 a2 b2 P2
-    have hvQ : v ∈ Q.biUnion C := Finset.biUnion_subset_biUnion_of_subset_left C inQ2 hv2
+    have hvQ : v ∈ Q.biUnion C := 𝒞                                            C inQ2 hv2
     have hAQ' : (Q.biUnion A).card ≤ (Q.biUnion C).card := by
-      have := Finset.card_le_card (biU_sup_v A C v hlost Q)
-      rw [Finset.insert_eq_of_mem hvQ] at this
+      have := 𝒢                   (biU_sup_v A C v hlost Q)
+      rw [𝓈                       hvQ] at this
       exact this
     have e13 : y1 ≠ y3 := fun e => n1 (o13 y1 k1 (e ▸ k3))
     have hR : ({y1, y3} : Finset B) ⊆ Q.biUnion A := by
       intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      simp only [𝒦                , 𝒪                   ] at hw
       rcases hw with rfl | rfl
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ1 (hCA W1 k1)
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ3 (hCA W3 k3)
+      · exact 𝒞                                            A inQ1 (hCA W1 k1)
+      · exact 𝒞                                            A inQ3 (hCA W3 k3)
     have hpk := pack_of A Q {y1, y3} (by
       intro t ht p hp q hq hpt hqt
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [𝒦                , 𝒪                   ] at hp hq
       have lp := loc t ht p (by rcases hp with rfl | rfl <;> assumption) hpt
       have lq := loc t ht q (by rcases hq with rfl | rfl <;> assumption) hqt
       rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
@@ -397,34 +403,34 @@ theorem rf2 (A C : T → Finset B)
         | exact absurd (o12 _ k1 lq1) n1 | exact absurd (o13 _ k1 lq1) n1
         | exact absurd (o21 _ k2 lq1) n2 | exact absurd (o23 _ k2 lq1) n2
         | exact absurd (o31 _ k3 lq1) n3 | exact absurd (o32 _ k3 lq1) n3
-        | exact absurd (Finset.disjoint_left.mp d12 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d12 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lq2 lp2) id)
+        | exact absurd (𝒥.mp                    d12 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d13 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d23 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d12 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d13 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d23 lq2 lp2) id)
     have hP := PACK A h Q {y1, y3} hR hpk
-    rw [Finset.card_pair e13] at hP
+    rw [𝒽                e13] at hP
     omega
   · exact absurd (o23 v (vin W2 s2 a2 b2 P2) (vin W3 s3 a3 b3 P3)).symm hxv
   · obtain ⟨y2, k2, n2, v2⟩ := P2
     obtain ⟨y3, k3, n3, v3⟩ := P3
     have hv1 := vin W1 s1 a1 b1 P1
-    have hvQ : v ∈ Q.biUnion C := Finset.biUnion_subset_biUnion_of_subset_left C inQ1 hv1
+    have hvQ : v ∈ Q.biUnion C := 𝒞                                            C inQ1 hv1
     have hAQ' : (Q.biUnion A).card ≤ (Q.biUnion C).card := by
-      have := Finset.card_le_card (biU_sup_v A C v hlost Q)
-      rw [Finset.insert_eq_of_mem hvQ] at this
+      have := 𝒢                   (biU_sup_v A C v hlost Q)
+      rw [𝓈                       hvQ] at this
       exact this
     have e23 : y2 ≠ y3 := fun e => n2 (o23 y2 k2 (e ▸ k3))
     have hR : ({y2, y3} : Finset B) ⊆ Q.biUnion A := by
       intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      simp only [𝒦                , 𝒪                   ] at hw
       rcases hw with rfl | rfl
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ2 (hCA W2 k2)
-      · exact Finset.biUnion_subset_biUnion_of_subset_left A inQ3 (hCA W3 k3)
+      · exact 𝒞                                            A inQ2 (hCA W2 k2)
+      · exact 𝒞                                            A inQ3 (hCA W3 k3)
     have hpk := pack_of A Q {y2, y3} (by
       intro t ht p hp q hq hpt hqt
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [𝒦                , 𝒪                   ] at hp hq
       have lp := loc t ht p (by rcases hp with rfl | rfl <;> assumption) hpt
       have lq := loc t ht q (by rcases hq with rfl | rfl <;> assumption) hqt
       rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;>
@@ -438,14 +444,14 @@ theorem rf2 (A C : T → Finset B)
         | exact absurd (o12 _ k1 lq1) n1 | exact absurd (o13 _ k1 lq1) n1
         | exact absurd (o21 _ k2 lq1) n2 | exact absurd (o23 _ k2 lq1) n2
         | exact absurd (o31 _ k3 lq1) n3 | exact absurd (o32 _ k3 lq1) n3
-        | exact absurd (Finset.disjoint_left.mp d12 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lp2 lq2) id
-        | exact absurd (Finset.disjoint_left.mp d12 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d13 lq2 lp2) id
-        | exact absurd (Finset.disjoint_left.mp d23 lq2 lp2) id)
+        | exact absurd (𝒥.mp                    d12 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d13 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d23 lp2 lq2) id
+        | exact absurd (𝒥.mp                    d12 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d13 lq2 lp2) id
+        | exact absurd (𝒥.mp                    d23 lq2 lp2) id)
     have hP := PACK A h Q {y2, y3} hR hpk
-    rw [Finset.card_pair e23] at hP
+    rw [𝒽                e23] at hP
     omega
   · exact absurd (o13 v (vin W1 s1 a1 b1 P1) (vin W3 s3 a3 b3 P3)).symm hxv
   · exact absurd (o12 v (vin W1 s1 a1 b1 P1) (vin W2 s2 a2 b2 P2)).symm hxv
@@ -458,12 +464,12 @@ theorem disj_of (F : T → Finset B)
     (a b : T) (hab : a ≠ b) (heX : e ∈ X.biUnion F) (heY : e ∈ Y.biUnion F)
     (huX : ∀ t ∈ X, e ∈ F t → t = a) (huY : ∀ t ∈ Y, e ∈ F t → t = b)
     (hc : (X.biUnion F).card + (Y.biUnion F).card ≤ X.card + Y.card + 2) : Disjoint X Y := by
-  rw [Finset.disjoint_iff_inter_eq_empty, ← Finset.not_nonempty_iff_eq_empty]
+  rw [𝓒                                 , ← 𝓓                               ]
   intro hne
   have hn : e ∉ (X ∩ Y).biUnion F := by
     intro hm
-    obtain ⟨t, ht, het⟩ := Finset.mem_biUnion.mp hm
-    rw [Finset.mem_inter] at ht
+    obtain ⟨t, ht, het⟩ := 𝒯.mp                  hm
+    rw [𝒳               ] at ht
     exact hab ((huX t ht.1 het).symm.trans (huY t ht.2 het))
   have := SM F hF X Y hne e heX heY hn
   omega
@@ -488,7 +494,7 @@ theorem lost_both (C : T → Finset B) (x y : B) (hxy : x ≠ y) (s r : T) (hyr 
     by_contra hn
     have hsub : W.biUnion C ⊆ W.biUnion (dl C x s) := by
       intro w hw
-      obtain ⟨t, ht, hwt⟩ := Finset.mem_biUnion.mp hw
+      obtain ⟨t, ht, hwt⟩ := 𝒯.mp                  hw
       by_cases hc : w = x ∧ t = s
       · obtain ⟨rfl, rfl⟩ := hc
         have : ∃ t' ∈ W, w ∈ C t' ∧ t' ≠ t := by
@@ -498,10 +504,10 @@ theorem lost_both (C : T → Finset B) (x y : B) (hxy : x ≠ y) (s r : T) (hyr 
         obtain ⟨t', ht', hx', hne⟩ := this
         exact mem_biU ht' ((mem_dl C w t t' w).mpr ⟨hx', fun e => hne e.2⟩)
       · exact mem_biU ht ((mem_dl C x s t w).mpr ⟨hwt, hc⟩)
-    exact not_lc_of_wit C y r hyr W hrW ((Finset.card_le_card hsub).trans hW) yu hgr
+    exact not_lc_of_wit C y r hyr W hrW ((𝒢                   hsub).trans hW) yu hgr
   refine ⟨hxs.1, hxs.2, yu, ?_⟩
-  have := Finset.card_le_card (biU_dl_sup C x s W)
-  have := Finset.card_insert_le x (W.biUnion (dl C x s))
+  have := 𝒢                   (biU_dl_sup C x s W)
+  have := 𝓊                     x (W.biUnion (dl C x s))
   omega
 
 /-- Claim A: a good `x`-set and two good `y`-sets; one of the two joint deletions keeps LC. -/
@@ -526,12 +532,12 @@ theorem claimA (C : T → Finset B)
   have hy1 : y ∈ dl C x s r := (mem_dl C x s r y).mpr ⟨hyr, fun e => hxy e.1.symm⟩
   have hy2 : y ∈ dl C x s r' := (mem_dl C x s r' y).mpr ⟨hyr', fun e => hxy e.1.symm⟩
   have hd := disj_of (dl C x s) hgs W W' y r r' hrr (mem_biU a1 hy1) (mem_biU a2 hy2) c1 c2 (by omega)
-  exact Finset.disjoint_left.mp hd s1 s2
+  exact 𝒥.mp                    hd s1 s2
 
 
 /-- Core of the unique case of GL2 (after normalisation): `X2`, `Y2` dirty, `a ∈ C(X3) - {x,y}`. -/
 theorem uniq_core (A C : T → Finset B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (hC : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion C).card)
     (hsub : ∀ t, C t ⊆ A t) (v : B) (hlost : ∀ t, A t ⊆ insert v (C t)) (sv : T)
     (hvs : ∀ t, v ∈ A t → v ∉ C t → t = sv) (x y : B) (hxy : x ≠ y)
@@ -549,75 +555,75 @@ theorem uniq_core (A C : T → Finset B)
   -- the dirty sets contain `sv`
   have sv_of : ∀ X : Finset T, v ∈ X.biUnion A → v ∉ X.biUnion C → sv ∈ X := by
     intro X hA hCn
-    obtain ⟨t, ht, hvt⟩ := Finset.mem_biUnion.mp hA
+    obtain ⟨t, ht, hvt⟩ := 𝒯.mp                  hA
     have := hvs t hvt (fun hc => hCn (mem_biU ht hc))
     exact this ▸ ht
   have svX := sv_of X2 dirX.1 dirX.2
   have svY := sv_of Y2 dirY.1 dirY.2
   have hPc : ((X2 ∪ X3).biUnion C).card ≤ (X2 ∪ X3).card + 1 := by
     have := union_le C X2 X3 x (mem_biU x2s hx2) hxX3
-    rw [Finset.card_union_of_disjoint dX]
+    rw [𝒴                             dX]
     omega
   have hRc : ((Y2 ∪ Y3).biUnion C).card ≤ (Y2 ∪ Y3).card + 1 := by
     have := union_le C Y2 Y3 y (mem_biU y2r hy2) hyY3
-    rw [Finset.card_union_of_disjoint dY]
+    rw [𝒴                             dY]
     omega
   set P := X2 ∪ X3 with hP
   set R := Y2 ∪ Y3 with hR
   set N := P ∪ R with hN
   have hPR : (P ∩ R).Nonempty :=
-    ⟨sv, Finset.mem_inter.mpr ⟨Finset.mem_union_left _ svX, Finset.mem_union_left _ svY⟩⟩
+    ⟨sv, 𝒳.mpr                ⟨𝒿                     _ svX, 𝒿                     _ svY⟩⟩
   have hNc : (N.biUnion C).card ≤ N.card + 1 := by
     have h1 := submod C P R
     have h2 := hC (P ∩ R) hPR
-    have h3 := Finset.card_union_add_card_inter P R
+    have h3 := 𝒶                                P R
     rw [← hN] at h1 h3
     omega
   have dZN : Disjoint Z N := by
     rw [hN, hP, hR]
-    exact Finset.disjoint_union_right.mpr ⟨Finset.disjoint_union_right.mpr ⟨dZX2, dZX3⟩,
-      Finset.disjoint_union_right.mpr ⟨dZY2, dZY3⟩⟩
-  have X2N : X2 ⊆ N := Finset.subset_union_left.trans Finset.subset_union_left
-  have X3N : X3 ⊆ N := Finset.subset_union_right.trans Finset.subset_union_left
-  have Y2N : Y2 ⊆ N := Finset.subset_union_left.trans Finset.subset_union_right
+    exact 𝓍.mpr                           ⟨𝓍.mpr                           ⟨dZX2, dZX3⟩,
+      𝓍.mpr                           ⟨dZY2, dZY3⟩⟩
+  have X2N : X2 ⊆ N := 𝒲.trans                        𝒲                       
+  have X3N : X3 ⊆ N := 𝓂.trans                         𝒲                       
+  have Y2N : Y2 ⊆ N := 𝒲.trans                        𝓂                        
   have xZ : x ∈ Z.biUnion C := mem_biU zs hx1
   have yZ : y ∈ Z.biUnion C := mem_biU zr hy1
   have xN : x ∈ N.biUnion C := mem_biU (X2N x2s) hx2
   have yN : y ∈ N.biUnion C := mem_biU (Y2N y2r) hy2
   set Q := Z ∪ N with hQ
-  have hQc : Q.card = Z.card + N.card := by rw [hQ, Finset.card_union_of_disjoint dZN]
+  have hQc : Q.card = Z.card + N.card := by rw [hQ, 𝒴                             dZN]
   have hZne : Z.Nonempty := ⟨s1, zs⟩
-  have hLQ := hC Q (hZne.mono Finset.subset_union_left)
+  have hLQ := hC Q (hZne.mono 𝒲                       )
   have hCQ : Q.biUnion C = Z.biUnion C ∪ N.biUnion C := by rw [hQ, biUnion_union_eq]
-  have hi := Finset.card_union_add_card_inter (Z.biUnion C) (N.biUnion C)
+  have hi := 𝒶                                (Z.biUnion C) (N.biUnion C)
   have hxy2 : ({x, y} : Finset B) ⊆ Z.biUnion C ∩ N.biUnion C := by
     intro w hw
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+    simp only [𝒦                , 𝒪                   ] at hw
     rcases hw with rfl | rfl
-    · exact Finset.mem_inter.mpr ⟨xZ, xN⟩
-    · exact Finset.mem_inter.mpr ⟨yZ, yN⟩
-  have hc2 := Finset.card_le_card hxy2
-  rw [Finset.card_pair hxy] at hc2
+    · exact 𝒳.mpr                ⟨xZ, xN⟩
+    · exact 𝒳.mpr                ⟨yZ, yN⟩
+  have hc2 := 𝒢                   hxy2
+  rw [𝒽                hxy] at hc2
   have ZN : ∀ w ∈ Z.biUnion C, w ∈ N.biUnion C → w = x ∨ w = y := by
     intro w hwZ hwN
     by_contra hw
     push Not at hw
     have hs3 : ({w, x, y} : Finset B) ⊆ Z.biUnion C ∩ N.biUnion C := by
       intro u hu
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+      simp only [𝒦                , 𝒪                   ] at hu
       rcases hu with rfl | rfl | rfl
-      · exact Finset.mem_inter.mpr ⟨hwZ, hwN⟩
-      · exact Finset.mem_inter.mpr ⟨xZ, xN⟩
-      · exact Finset.mem_inter.mpr ⟨yZ, yN⟩
-    have h3 := Finset.card_le_card hs3
-    rw [Finset.card_insert_of_notMem (by simp [hw.1, hw.2]), Finset.card_pair hxy] at h3
+      · exact 𝒳.mpr                ⟨hwZ, hwN⟩
+      · exact 𝒳.mpr                ⟨xZ, xN⟩
+      · exact 𝒳.mpr                ⟨yZ, yN⟩
+    have h3 := 𝒢                   hs3
+    rw [𝒰                            (by simp [hw.1, hw.2]), 𝒽                hxy] at h3
     rw [hCQ] at hLQ
     omega
   have hCQc : (Q.biUnion C).card ≤ Q.card + 1 := by rw [hCQ]; omega
   have hAQ : (Q.biUnion A).card ≤ (Q.biUnion C).card + 1 :=
-    (Finset.card_le_card (biU_sup_v A C v hlost Q)).trans (Finset.card_insert_le _ _)
+    (𝒢                   (biU_sup_v A C v hlost Q)).trans (𝓊                     _ _)
   -- the element `a`
-  have aN : a ∈ N.biUnion C := Finset.biUnion_subset_biUnion_of_subset_left C X3N haX
+  have aN : a ∈ N.biUnion C := 𝒞                                            C X3N haX
   have aZ : a ∉ Z.biUnion C := fun hm => by
     rcases ZN a hm aN with e | e
     · exact hax e
@@ -630,10 +636,10 @@ theorem uniq_core (A C : T → Finset B)
     have hs : Z.biUnion C ⊆ {x, y} := by
       intro w hw
       by_cases hwx : w = x
-      · rw [hwx]; exact Finset.mem_insert_self _ _
-      · rw [hno w hw hwx]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-    have := Finset.card_le_card hs
-    have := Finset.card_le_two (a := x) (b := y)
+      · rw [hwx]; exact 𝒾                      _ _
+      · rw [hno w hw hwx]; exact 𝓅                        (𝓖                         _)
+    have := 𝒢                   hs
+    have := 𝓻                  (a := x) (b := y)
     have := hZne.card_pos
     omega
   have zN : z ∉ N.biUnion C := fun hm => by
@@ -642,7 +648,7 @@ theorem uniq_core (A C : T → Finset B)
     · exact hzy e
   have hza : z ≠ a := fun e => aZ (e ▸ hzZ)
   -- localisation of `z` and `a` in the sets of `Q`
-  have tZN : ∀ t ∈ Q, t ∈ Z ∨ t ∈ N := fun t ht => Finset.mem_union.mp (hQ ▸ ht)
+  have tZN : ∀ t ∈ Q, t ∈ Z ∨ t ∈ N := fun t ht => 𝒵.mp                (hQ ▸ ht)
   have zloc : ∀ t ∈ Q, z ∈ C t → t ∈ Z := by
     intro t ht hzt
     rcases tZN t ht with h1 | h1
@@ -659,13 +665,13 @@ theorem uniq_core (A C : T → Finset B)
     · exact Or.inl hc
     · exact Or.inr (hvs t hvt hc)
   have svN : sv ∈ N := X2N svX
-  have svZ : sv ∉ Z := fun hm => Finset.disjoint_left.mp dZN hm svN
+  have svZ : sv ∉ Z := fun hm => 𝒥.mp                    dZN hm svN
   have aC_sv : a ∉ C sv := fun hm => aX2 (mem_biU svX hm)
   -- no set of `Q` contains both `z` and `a`
   have za : ∀ t ∈ Q, z ∈ A t → a ∈ A t → False := by
     intro t ht hzt hat
-    rcases Finset.mem_insert.mp (hlost t hzt) with ez | hzC <;>
-      rcases Finset.mem_insert.mp (hlost t hat) with ea | haC
+    rcases 𝒦.mp                 (hlost t hzt) with ez | hzC <;>
+      rcases 𝒦.mp                 (hlost t hat) with ea | haC
     · exact hza (ez.trans ea.symm)
     · -- z = v
       have htN := aloc t ht haC
@@ -681,18 +687,18 @@ theorem uniq_core (A C : T → Finset B)
         · exact hax (ea.trans e)
         · exact hay (ea.trans e)
       · exact svZ (hsv ▸ htZ)
-    · exact Finset.disjoint_left.mp dZN (zloc t ht hzC) (aloc t ht haC)
+    · exact 𝒥.mp                    dZN (zloc t ht hzC) (aloc t ht haC)
   have zQ : z ∈ Q.biUnion A :=
-    Finset.biUnion_subset_biUnion_of_subset_left A Finset.subset_union_left (biU_mono C A hsub Z hzZ)
+    𝒞                                            A 𝒲                        (biU_mono C A hsub Z hzZ)
   have aQ : a ∈ Q.biUnion A :=
-    Finset.biUnion_subset_biUnion_of_subset_left A Finset.subset_union_right (biU_mono C A hsub N aN)
+    𝒞                                            A 𝓂                         (biU_mono C A hsub N aN)
   by_cases hvQ : v ∈ Q.biUnion C
   · have hAQ' : (Q.biUnion A).card ≤ (Q.biUnion C).card := by
-      have := Finset.card_le_card (biU_sup_v A C v hlost Q)
-      rwa [Finset.insert_eq_of_mem hvQ] at this
+      have := 𝒢                   (biU_sup_v A C v hlost Q)
+      rwa [𝓈                       hvQ] at this
     have hpk := pack_of A Q {z, a} (by
       intro t ht p hp q hq hpt hqt
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [𝒦                , 𝒪                   ] at hp hq
       rcases hp with rfl | rfl <;> rcases hq with rfl | rfl
       · rfl
       · exact (za t ht hpt hqt).elim
@@ -700,17 +706,17 @@ theorem uniq_core (A C : T → Finset B)
       · rfl)
     have hR2 : ({z, a} : Finset B) ⊆ Q.biUnion A := by
       intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      simp only [𝒦                , 𝒪                   ] at hw
       rcases hw with rfl | rfl
       · exact zQ
       · exact aQ
     have hPk := PACK A h Q {z, a} hR2 hpk
-    rw [Finset.card_pair hza] at hPk
+    rw [𝒽                hza] at hPk
     omega
-  · have hzv : z ≠ v := fun e => hvQ (e ▸ (hCQ ▸ Finset.mem_union_left _ hzZ))
-    have hav : a ≠ v := fun e => hvQ (e ▸ (hCQ ▸ Finset.mem_union_right _ aN))
+  · have hzv : z ≠ v := fun e => hvQ (e ▸ (hCQ ▸ 𝒿                     _ hzZ))
+    have hav : a ≠ v := fun e => hvQ (e ▸ (hCQ ▸ 𝓆                      _ aN))
     have vQ : v ∈ Q.biUnion A :=
-      Finset.biUnion_subset_biUnion_of_subset_left A (X2N.trans Finset.subset_union_right) dirX.1
+      𝒞                                            A (X2N.trans 𝓂                        ) dirX.1
     have vsv : ∀ t ∈ Q, v ∈ A t → t = sv := by
       intro t ht hvt
       rcases vloc t ht hvt with hvC | hsv
@@ -718,17 +724,17 @@ theorem uniq_core (A C : T → Finset B)
       · exact hsv
     have hpk := pack_of A Q {z, a, v} (by
       intro t ht p hp q hq hpt hqt
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq
+      simp only [𝒦                , 𝒪                   ] at hp hq
       have zv : z ∈ A t → v ∈ A t → False := by
         intro hzt hvt
         have e := vsv t ht hvt
-        rcases Finset.mem_insert.mp (hlost t hzt) with ez | hzC
+        rcases 𝒦.mp                 (hlost t hzt) with ez | hzC
         · exact hzv ez
         · exact svZ (e ▸ zloc t ht hzC)
       have av : a ∈ A t → v ∈ A t → False := by
         intro hat hvt
         have e := vsv t ht hvt
-        rcases Finset.mem_insert.mp (hlost t hat) with ea | haC
+        rcases 𝒦.mp                 (hlost t hat) with ea | haC
         · exact hav ea
         · exact aC_sv (e ▸ haC)
       rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;>
@@ -739,19 +745,19 @@ theorem uniq_core (A C : T → Finset B)
         | exact (av hpt hqt).elim | exact (av hqt hpt).elim)
     have hR3 : ({z, a, v} : Finset B) ⊆ Q.biUnion A := by
       intro w hw
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hw
+      simp only [𝒦                , 𝒪                   ] at hw
       rcases hw with rfl | rfl | rfl
       · exact zQ
       · exact aQ
       · exact vQ
     have hPk := PACK A h Q {z, a, v} hR3 hpk
-    rw [Finset.card_insert_of_notMem (by simp [hza, hzv]), Finset.card_pair hav] at hPk
+    rw [𝒰                            (by simp [hza, hzv]), 𝒽                hav] at hPk
     omega
 
 
 /-- Unique case after normalisation (`X2`, `Y2` dirty). -/
 theorem uniq_mid (A C : T → Finset B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (hC : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion C).card)
     (hsub : ∀ t, C t ⊆ A t) (v : B) (hlost : ∀ t, A t ⊆ insert v (C t)) (sv : T)
     (hvs : ∀ t, v ∈ A t → v ∉ C t → t = sv) (x y : B) (hxy : x ≠ y)
@@ -782,51 +788,51 @@ theorem uniq_mid (A C : T → Finset B)
   push Not at ha hb
   have sv_of : ∀ X : Finset T, v ∈ X.biUnion A → v ∉ X.biUnion C → sv ∈ X := by
     intro X hA hCn
-    obtain ⟨t, ht, hvt⟩ := Finset.mem_biUnion.mp hA
+    obtain ⟨t, ht, hvt⟩ := 𝒯.mp                  hA
     have := hvs t hvt (fun hc => hCn (mem_biU ht hc))
     exact this ▸ ht
   have svX := sv_of X2 dirX.1 dirX.2
   have svY := sv_of Y2 dirY.1 dirY.2
   have hMc : ((X2 ∪ Y2).biUnion C).card ≤ (X2 ∪ Y2).card + 1 := by
     have h1 := submod C X2 Y2
-    have h2 := hC (X2 ∩ Y2) ⟨sv, Finset.mem_inter.mpr ⟨svX, svY⟩⟩
-    have h3 := Finset.card_union_add_card_inter X2 Y2
+    have h2 := hC (X2 ∩ Y2) ⟨sv, 𝒳.mpr                ⟨svX, svY⟩⟩
+    have h3 := 𝒶                                X2 Y2
     omega
   have hsubM : ((X2 ∪ Y2) ∪ X3).biUnion C ⊆ (X2 ∪ Y2).biUnion C := by
     intro w hw
-    rw [biUnion_union_eq, Finset.mem_union] at hw
+    rw [biUnion_union_eq, 𝒵               ] at hw
     rcases hw with hw | hw
     · exact hw
     · by_cases hwx : w = x
-      · rw [hwx, biUnion_union_eq]; exact Finset.mem_union_left _ (mem_biU x2s hx2)
-      · rw [ha w hw hwx, biUnion_union_eq]; exact Finset.mem_union_right _ (mem_biU y2r hy2)
+      · rw [hwx, biUnion_union_eq]; exact 𝒿                     _ (mem_biU x2s hx2)
+      · rw [ha w hw hwx, biUnion_union_eq]; exact 𝓆                      _ (mem_biU y2r hy2)
   have hs3M : s3 ∈ X2 ∪ Y2 := by
     by_contra hn
     have hss : insert s3 (X2 ∪ Y2) ⊆ (X2 ∪ Y2) ∪ X3 := by
       intro t ht
-      rcases Finset.mem_insert.mp ht with rfl | ht
-      · exact Finset.mem_union_right _ x3s
-      · exact Finset.mem_union_left _ ht
-    have h1 := Finset.card_le_card hss
-    rw [Finset.card_insert_of_notMem hn] at h1
-    have h2 := hC ((X2 ∪ Y2) ∪ X3) ⟨s3, Finset.mem_union_right _ x3s⟩
-    have h3 := Finset.card_le_card hsubM
+      rcases 𝒦.mp                 ht with rfl | ht
+      · exact 𝓆                      _ x3s
+      · exact 𝒿                     _ ht
+    have h1 := 𝒢                   hss
+    rw [𝒰                            hn] at h1
+    have h2 := hC ((X2 ∪ Y2) ∪ X3) ⟨s3, 𝓆                      _ x3s⟩
+    have h3 := 𝒢                   hsubM
     omega
   have hs3Y : s3 ∈ Y2 := by
-    rcases Finset.mem_union.mp hs3M with h1 | h1
-    · exact absurd x3s (Finset.disjoint_left.mp dX h1)
+    rcases 𝒵.mp                hs3M with h1 | h1
+    · exact absurd x3s (𝒥.mp                    dX h1)
     · exact h1
   have hxY3 : x ∈ Y3.biUnion C := by
     by_contra hn
     have hs : Y3.biUnion C ⊆ {y} := by
       intro w hw
       rcases eq_or_ne w y with e | e
-      · exact Finset.mem_singleton.mpr e
+      · exact 𝒪.mpr                    e
       · exact absurd ((hb w hw e) ▸ hw) hn
-    have h1 := Finset.card_le_card hs
+    have h1 := 𝒢                   hs
     have h2 := hC Y3 ⟨r3, y3r⟩
-    have h3 := Finset.card_pos.mpr ⟨r3, y3r⟩
-    rw [Finset.card_singleton] at h1
+    have h3 := 𝓀.mpr               ⟨r3, y3r⟩
+    rw [𝓏                    ] at h1
     omega
   exact hxy (oY x (mem_biU hs3Y hx3) hxY3)
 
@@ -836,19 +842,19 @@ theorem lost_card (C : T → Finset B) (e : B) (a : T) (Z : Finset T) (ha : a �
     (Z.biUnion (dl C e a)).card + 1 ≤ (Z.biUnion C).card := by
   have hsub : Z.biUnion (dl C e a) ⊆ (Z.biUnion C).erase e := by
     intro w hw
-    obtain ⟨t, ht, hwt⟩ := Finset.mem_biUnion.mp hw
+    obtain ⟨t, ht, hwt⟩ := 𝒯.mp                  hw
     rw [mem_dl] at hwt
-    refine Finset.mem_erase.mpr ⟨?_, mem_biU ht hwt.1⟩
+    refine 𝒬.mpr                ⟨?_, mem_biU ht hwt.1⟩
     rintro rfl
     exact hwt.2 ⟨rfl, hu t ht hwt.1⟩
-  have := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem (mem_biU ha he)] at this
-  have := Finset.card_pos.mpr ⟨e, mem_biU ha he⟩
+  have := 𝒢                   hsub
+  rw [𝒷                        (mem_biU ha he)] at this
+  have := 𝓀.mpr               ⟨e, mem_biU ha he⟩
   omega
 
 /-- The unique case of GL2 is contradictory. -/
 theorem uniq (A C : T → Finset B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (hC : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion C).card)
     (hsub : ∀ t, C t ⊆ A t) (v : B) (hlost : ∀ t, A t ⊆ insert v (C t)) (sv : T)
     (hvs : ∀ t, v ∈ A t → v ∉ C t → t = sv) (x y : B) (hxy : x ≠ y)
@@ -879,9 +885,9 @@ theorem uniq (A C : T → Finset B)
   have ydl : ∀ t, y ∈ C t → y ∈ dl C x s1 t := fun t hyt => (mem_dl C x s1 t y).mpr ⟨hyt, fun e => hxy e.1.symm⟩
   have xdl : ∀ t, x ∈ C t → x ∈ dl C y r1 t := fun t hxt => (mem_dl C y r1 t x).mpr ⟨hxt, fun e => hxy e.1⟩
   have dlsx : ∀ W : Finset T, (W.biUnion (dl C x s1)).card ≤ (W.biUnion C).card :=
-    fun W => Finset.card_le_card (biU_mono _ _ (dl_sub C x s1) W)
+    fun W => 𝒢                   (biU_mono _ _ (dl_sub C x s1) W)
   have dlsy : ∀ W : Finset T, (W.biUnion (dl C y r1)).card ≤ (W.biUnion C).card :=
-    fun W => Finset.card_le_card (biU_mono _ _ (dl_sub C y r1) W)
+    fun W => 𝒢                   (biU_mono _ _ (dl_sub C y r1) W)
   have dZY : ∀ (Y : Finset T) (r : T), r1 ≠ r → r ∈ Y → y ∈ C r → (Y.biUnion C).card ≤ Y.card + 1 →
       (∀ t ∈ Y, y ∈ C t → t = r) → Disjoint Z Y := by
     intro Y r hr hrY hyr hYc hYu
@@ -906,23 +912,23 @@ theorem uniq (A C : T → Finset B)
     intro X t ht hc hcl
     have hs : X.biUnion A ⊆ X.biUnion C := by
       intro w hw
-      rcases Finset.mem_insert.mp (biU_sup_v A C v hlost X hw) with e | e
+      rcases 𝒦.mp                 (biU_sup_v A C v hlost X hw) with e | e
       · by_contra hn
         exact hcl ⟨e ▸ hw, e ▸ hn⟩
       · exact e
-    exact ⟨⟨t, ht⟩, le_antisymm ((Finset.card_le_card hs).trans hc) (lc_of_hp A h X ⟨t, ht⟩)⟩
+    exact ⟨⟨t, ht⟩, le_antisymm ((𝒢                   hs).trans hc) (lc_of_hp A h X ⟨t, ht⟩)⟩
   have hdX : (v ∈ X2.biUnion A ∧ v ∉ X2.biUnion C) ∨ (v ∈ X3.biUnion A ∧ v ∉ X3.biUnion C) := by
     by_contra hn
     push Not at hn
     have hd := lemma_LT A h X2 X3 (ct X2 s2 x2s x2c (fun hh => hh.2 (hn.1 hh.1)))
       (ct X3 s3 x3s x3c (fun hh => hh.2 (hn.2 hh.1))) dX
-    exact Finset.disjoint_left.mp hd (mem_biU x2s (hsub s2 hx2)) (mem_biU x3s (hsub s3 hx3))
+    exact 𝒥.mp                    hd (mem_biU x2s (hsub s2 hx2)) (mem_biU x3s (hsub s3 hx3))
   have hdY : (v ∈ Y2.biUnion A ∧ v ∉ Y2.biUnion C) ∨ (v ∈ Y3.biUnion A ∧ v ∉ Y3.biUnion C) := by
     by_contra hn
     push Not at hn
     have hd := lemma_LT A h Y2 Y3 (ct Y2 r2 y2r y2c (fun hh => hh.2 (hn.1 hh.1)))
       (ct Y3 r3 y3r y3c (fun hh => hh.2 (hn.2 hh.1))) dY
-    exact Finset.disjoint_left.mp hd (mem_biU y2r (hsub r2 hy2)) (mem_biU y3r (hsub r3 hy3))
+    exact 𝒥.mp                    hd (mem_biU y2r (hsub r2 hy2)) (mem_biU y3r (hsub r3 hy3))
   have oX' : ∀ w ∈ X3.biUnion C, w ∈ X2.biUnion C → w = x := fun w a b => oX w b a
   have oY' : ∀ w ∈ Y3.biUnion C, w ∈ Y2.biUnion C → w = y := fun w a b => oY w b a
   rcases hdX with dx | dx <;> rcases hdY with dy | dy
@@ -938,7 +944,7 @@ theorem uniq (A C : T → Finset B)
 
 /-- The unique case, from the failures. -/
 theorem uniq_wrap (A C : T → Finset B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (hC : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion C).card)
     (hsub : ∀ t, C t ⊆ A t) (v : B) (hlost : ∀ t, A t ⊆ insert v (C t)) (sv : T)
     (hvs : ∀ t, v ∈ A t → v ∉ C t → t = sv) (x y : B) (hxy : x ≠ y)
@@ -966,7 +972,7 @@ theorem uniq_wrap (A C : T → Finset B)
 
 /-- GL2 joint deletion: one deleted occurrence of each of `x`, `y` keeps LC. -/
 theorem gl2_joint (A C : T → Finset B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (hC : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion C).card)
     (hsub : ∀ t, C t ⊆ A t) (v : B) (hlost : ∀ t, A t ⊆ insert v (C t)) (sv : T)
     (hvs : ∀ t, v ∈ A t → v ∉ C t → t = sv) (x y : B) (hxy : x ≠ y) (hxv : x ≠ v) (hyv : y ≠ v)
@@ -1060,32 +1066,32 @@ theorem gl2_joint (A C : T → Finset B)
 
 omit [DecidableEq T] in
 theorem mult_sub (D A : T → Finset B) (hs : ∀ t, D t ⊆ A t) (b : B) :
-    (Finset.univ.filter (fun t => b ∈ D t)).card ≤ (Finset.univ.filter (fun t => b ∈ A t)).card := by
-  apply Finset.card_le_card
+    (𝒜.filter           (fun t => b ∈ D t)).card ≤ (𝒜.filter           (fun t => b ∈ A t)).card := by
+  apply 𝒢                  
   intro t ht
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢
+  simp only [𝒩                , 𝒸              , true_and] at ht ⊢
   exact hs t ht
 
 theorem mult_dl (F : T → Finset B) (z : B) (s : T) (hz : z ∈ F s) :
-    (Finset.univ.filter (fun t => z ∈ dl F z s t)).card + 1 ≤
-      (Finset.univ.filter (fun t => z ∈ F t)).card := by
-  have hsub : Finset.univ.filter (fun t => z ∈ dl F z s t) ⊆
-      (Finset.univ.filter (fun t => z ∈ F t)).erase s := by
+    (𝒜.filter           (fun t => z ∈ dl F z s t)).card + 1 ≤
+      (𝒜.filter           (fun t => z ∈ F t)).card := by
+  have hsub : 𝒜.filter           (fun t => z ∈ dl F z s t) ⊆
+      (𝒜.filter           (fun t => z ∈ F t)).erase s := by
     intro t ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, mem_dl] at ht
-    refine Finset.mem_erase.mpr ⟨fun e => ht.2 e, ?_⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒩                , 𝒸              , true_and, mem_dl] at ht
+    refine 𝒬.mpr                ⟨fun e => ht.2 e, ?_⟩
+    simp only [𝒩                , 𝒸              , true_and]
     exact ht.1
-  have := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem (by simp [hz])] at this
-  have : 0 < (Finset.univ.filter (fun t => z ∈ F t)).card := Finset.card_pos.mpr ⟨s, by simp [hz]⟩
+  have := 𝒢                   hsub
+  rw [𝒷                        (by simp [hz])] at this
+  have : 0 < (𝒜.filter           (fun t => z ∈ F t)).card := 𝓀.mpr               ⟨s, by simp [hz]⟩
   omega
 
 omit [DecidableEq T] in
-theorem three_of (A : T → Finset B) (x : B) (h3 : (Finset.univ.filter (fun t => x ∈ A t)).card = 3) :
+theorem three_of (A : T → Finset B) (x : B) (h3 : (𝒜.filter           (fun t => x ∈ A t)).card = 3) :
     ∃ s1 s2 s3, s1 ≠ s2 ∧ s1 ≠ s3 ∧ s2 ≠ s3 ∧ x ∈ A s1 ∧ x ∈ A s2 ∧ x ∈ A s3 := by
   classical
-  obtain ⟨s1, s2, s3, h12, h13, h23, he⟩ := Finset.card_eq_three.mp h3
+  obtain ⟨s1, s2, s3, h12, h13, h23, he⟩ := 𝓼.mp                    h3
   have m : ∀ t, t ∈ ({s1, s2, s3} : Finset T) → x ∈ A t := by
     intro t ht
     rw [← he] at ht
@@ -1095,21 +1101,21 @@ theorem three_of (A : T → Finset B) (x : B) (h3 : (Finset.univ.filter (fun t =
 /-- A subfamily with LC and element multiplicities at most two (one at `v`) gives P1 at `v`. -/
 theorem finish (A D : T → Finset B) (hs : ∀ t, D t ⊆ A t)
     (hD : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion D).card)
-    (hdeg : ∀ b, (Finset.univ.filter (fun t => b ∈ D t)).card ≤ 2) (v : B)
-    (hv : (Finset.univ.filter (fun t => v ∈ D t)).card ≤ 1) :
+    (hdeg : ∀ b, (𝒜.filter           (fun t => b ∈ D t)).card ≤ 2) (v : B)
+    (hv : (𝒜.filter           (fun t => v ∈ D t)).card ≤ 1) :
     ∃ e : T → B × B, (∀ t, (e t).1 ∈ A t ∧ (e t).2 ∈ A t ∧ (e t).1 ≠ (e t).2) ∧
       (∀ lcX : Finset _, lcX.Nonempty → lcX.card + 1 ≤
         (lcX.biUnion ((fun prt => ({(e prt).1, (e prt).2} : Finset B)))).card) ∧
-      (∀ x, (Finset.univ.filter (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
-      (Finset.univ.filter (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
+      (∀ x, (𝒜.filter           (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
+      (𝒜.filter           (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
   obtain ⟨e, he, hL⟩ := lovasz_pairs _ D le_rfl hD
-  have hdm : ∀ b, (Finset.univ.filter (fun t => b ∈ ({(e t).1, (e t).2} : Finset B))).card ≤
-      (Finset.univ.filter (fun t => b ∈ D t)).card := by
+  have hdm : ∀ b, (𝒜.filter           (fun t => b ∈ ({(e t).1, (e t).2} : Finset B))).card ≤
+      (𝒜.filter           (fun t => b ∈ D t)).card := by
     intro b
-    apply Finset.card_le_card
+    apply 𝒢                  
     intro t ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-      Finset.mem_singleton] at ht ⊢
+    simp only [𝒩                , 𝒸              , true_and, 𝒦                ,
+      𝒪                   ] at ht ⊢
     rcases ht with rfl | rfl
     · exact (he t).1
     · exact (he t).2.1
@@ -1118,7 +1124,7 @@ theorem finish (A D : T → Finset B) (hs : ∀ t, D t ⊆ A t)
 
 
 omit [DecidableEq T] in
-theorem two_sets (A : T → Finset B) (v : B) (t0 : T) (hm : (Finset.univ.filter (fun t => v ∈ A t)).card ≤ 2) (ht0 : v ∈ A t0) :
+theorem two_sets (A : T → Finset B) (v : B) (t0 : T) (hm : (𝒜.filter           (fun t => v ∈ A t)).card ≤ 2) (ht0 : v ∈ A t0) :
     ∃ sv, ∀ t, v ∈ A t → t = t0 ∨ t = sv := by
   classical
   by_cases hex : ∃ t', v ∈ A t' ∧ t' ≠ t0
@@ -1126,70 +1132,70 @@ theorem two_sets (A : T → Finset B) (v : B) (t0 : T) (hm : (Finset.univ.filter
     refine ⟨t', fun t ht => ?_⟩
     by_contra hc
     push Not at hc
-    have hs : ({t0, t', t} : Finset T) ⊆ Finset.univ.filter (fun t => v ∈ A t) := by
+    have hs : ({t0, t', t} : Finset T) ⊆ 𝒜.filter           (fun t => v ∈ A t) := by
       intro u hu
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+      simp only [𝒦                , 𝒪                   ] at hu
       rcases hu with rfl | rfl | rfl <;> simp [*]
     have h3 : ({t0, t', t} : Finset T).card = 3 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_pair (Ne.symm hc.2)]
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      rw [𝒰                           , 𝒽                (Ne.symm hc.2)]
+      simp only [𝒦                , 𝒪                   , not_or]
       exact ⟨Ne.symm hne, Ne.symm hc.1⟩
-    have := Finset.card_le_card hs
+    have := 𝒢                   hs
     omega
   · push Not at hex
     exact ⟨t0, fun t ht => Or.inl (hex t ht)⟩
 
 /-- GL2 from a prepared family `C` (`v` reduced to one set). -/
-theorem gl2_D (A C : T → Finset B) (h : (∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)) (x0 x1 v : B)
-    (hdeg : ∀ b, b ≠ x0 → b ≠ x1 → (Finset.univ.filter (fun t => b ∈ A t)).card ≤ 2)
-    (hx0 : (Finset.univ.filter (fun t => x0 ∈ A t)).card ≤ 3) (hx1 : (Finset.univ.filter (fun t => x1 ∈ A t)).card ≤ 3)
+theorem gl2_D (A C : T → Finset B) (h : (∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)) (x0 x1 v : B)
+    (hdeg : ∀ b, b ≠ x0 → b ≠ x1 → (𝒜.filter           (fun t => b ∈ A t)).card ≤ 2)
+    (hx0 : (𝒜.filter           (fun t => x0 ∈ A t)).card ≤ 3) (hx1 : (𝒜.filter           (fun t => x1 ∈ A t)).card ≤ 3)
     (hsub : ∀ t, C t ⊆ A t) (hlost : ∀ t, A t ⊆ insert v (C t))
     (hC : ∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion C).card)
-    (hvC : (Finset.univ.filter (fun t => v ∈ C t)).card ≤ 1)
-    (hsv : x0 ≠ v → x1 ≠ v → x0 ≠ x1 → (Finset.univ.filter (fun t => x0 ∈ A t)).card = 3 →
+    (hvC : (𝒜.filter           (fun t => v ∈ C t)).card ≤ 1)
+    (hsv : x0 ≠ v → x1 ≠ v → x0 ≠ x1 → (𝒜.filter           (fun t => x0 ∈ A t)).card = 3 →
       ∃ sv, ∀ t, v ∈ A t → v ∉ C t → t = sv) :
     ∃ e : T → B × B, (∀ t, (e t).1 ∈ A t ∧ (e t).2 ∈ A t ∧ (e t).1 ≠ (e t).2) ∧
       (∀ lcX : Finset _, lcX.Nonempty → lcX.card + 1 ≤
         (lcX.biUnion ((fun prt => ({(e prt).1, (e prt).2} : Finset B)))).card) ∧
-      (∀ x, (Finset.univ.filter (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
-      (Finset.univ.filter (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
+      (∀ x, (𝒜.filter           (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
+      (𝒜.filter           (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
   classical
-  have mC : ∀ b, b ≠ v → (Finset.univ.filter (fun t => b ∈ C t)).card = (Finset.univ.filter (fun t => b ∈ A t)).card := by
+  have mC : ∀ b, b ≠ v → (𝒜.filter           (fun t => b ∈ C t)).card = (𝒜.filter           (fun t => b ∈ A t)).card := by
     intro b hb
     congr 1
-    apply Finset.filter_congr
+    apply 𝓵                  
     intro t _
     constructor
     · exact fun hbt => hsub t hbt
     · intro hbt
-      rcases Finset.mem_insert.mp (hlost t hbt) with e | e
+      rcases 𝒦.mp                 (hlost t hbt) with e | e
       · exact absurd e hb
       · exact e
   have fin : ∀ D : T → Finset B, (∀ t, D t ⊆ C t) →
       (∀ X : Finset T, X.Nonempty → X.card + 1 ≤ (X.biUnion D).card) →
-      (∀ b, (Finset.univ.filter (fun t => b ∈ D t)).card ≤ 2) → ∃ e : T → B × B, (∀ t, (e t).1 ∈ A t ∧ (e t).2 ∈ A t ∧ (e t).1 ≠ (e t).2) ∧
+      (∀ b, (𝒜.filter           (fun t => b ∈ D t)).card ≤ 2) → ∃ e : T → B × B, (∀ t, (e t).1 ∈ A t ∧ (e t).2 ∈ A t ∧ (e t).1 ≠ (e t).2) ∧
       (∀ lcX : Finset _, lcX.Nonempty → lcX.card + 1 ≤
         (lcX.biUnion ((fun prt => ({(e prt).1, (e prt).2} : Finset B)))).card) ∧
-      (∀ x, (Finset.univ.filter (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
-      (Finset.univ.filter (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
+      (∀ x, (𝒜.filter           (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
+      (𝒜.filter           (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
     intro D hDC hD hDd
     exact finish A D (fun t => (hDC t).trans (hsub t)) hD hDd v
       ((mult_sub D C hDC v).trans hvC)
-  have gen : ∀ D : T → Finset B, (∀ t, D t ⊆ C t) → ∀ b, b ≠ x0 → b ≠ x1 → (Finset.univ.filter (fun t => b ∈ D t)).card ≤ 2 := by
+  have gen : ∀ D : T → Finset B, (∀ t, D t ⊆ C t) → ∀ b, b ≠ x0 → b ≠ x1 → (𝒜.filter           (fun t => b ∈ D t)).card ≤ 2 := by
     intro D hDC b h0 h1
     by_cases hbv : b = v
     · subst hbv; have := (mult_sub D C hDC b).trans hvC; omega
     · exact (mult_sub D C hDC b).trans ((mC b hbv).le.trans (hdeg b h0 h1))
-  have small : ∀ D : T → Finset B, (∀ t, D t ⊆ C t) → ∀ b, ¬ (b ≠ v ∧ (Finset.univ.filter (fun t => b ∈ A t)).card = 3) →
-      (Finset.univ.filter (fun t => b ∈ A t)).card ≤ 3 → (Finset.univ.filter (fun t => b ∈ D t)).card ≤ 2 := by
+  have small : ∀ D : T → Finset B, (∀ t, D t ⊆ C t) → ∀ b, ¬ (b ≠ v ∧ (𝒜.filter           (fun t => b ∈ A t)).card = 3) →
+      (𝒜.filter           (fun t => b ∈ A t)).card ≤ 3 → (𝒜.filter           (fun t => b ∈ D t)).card ≤ 2 := by
     intro D hDC b hn h3
     by_cases hbv : b = v
     · subst hbv; have := (mult_sub D C hDC b).trans hvC; omega
     · have := (mult_sub D C hDC b).trans (mC b hbv).le
-      have : (Finset.univ.filter (fun t => b ∈ A t)).card ≠ 3 := fun e => hn ⟨hbv, e⟩
+      have : (𝒜.filter           (fun t => b ∈ A t)).card ≠ 3 := fun e => hn ⟨hbv, e⟩
       omega
-  by_cases p0 : x0 ≠ v ∧ (Finset.univ.filter (fun t => x0 ∈ A t)).card = 3 <;>
-    by_cases p1 : x1 ≠ v ∧ x1 ≠ x0 ∧ (Finset.univ.filter (fun t => x1 ∈ A t)).card = 3
+  by_cases p0 : x0 ≠ v ∧ (𝒜.filter           (fun t => x0 ∈ A t)).card = 3 <;>
+    by_cases p1 : x1 ≠ v ∧ x1 ≠ x0 ∧ (𝒜.filter           (fun t => x1 ∈ A t)).card = 3
   · -- both exceptional elements have multiplicity three
     obtain ⟨s1, s2, s3, a12, a13, a23, m1, m2, m3⟩ := three_of C x0 ((mC x0 p0.1).trans p0.2)
     obtain ⟨r1, r2, r3, b12, b13, b23, n1, n2, n3⟩ := three_of C x1 ((mC x1 p1.1).trans p1.2.2)
@@ -1255,14 +1261,14 @@ theorem gl2_D (A C : T → Finset B) (h : (∀ hpS : Finset B, (Finset.univ.filt
 
 /-- Theorem GL2: HP, every element in at most two sets except two elements in at most three sets
 each ⟹ P1. -/
-theorem theorem_GL2 (A : T → Finset B) (h : (∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)) (x0 x1 : B)
-    (hdeg : ∀ b, b ≠ x0 → b ≠ x1 → (Finset.univ.filter (fun t => b ∈ A t)).card ≤ 2)
-    (hx0 : (Finset.univ.filter (fun t => x0 ∈ A t)).card ≤ 3) (hx1 : (Finset.univ.filter (fun t => x1 ∈ A t)).card ≤ 3) (v : B) :
+theorem theorem_GL2 (A : T → Finset B) (h : (∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)) (x0 x1 : B)
+    (hdeg : ∀ b, b ≠ x0 → b ≠ x1 → (𝒜.filter           (fun t => b ∈ A t)).card ≤ 2)
+    (hx0 : (𝒜.filter           (fun t => x0 ∈ A t)).card ≤ 3) (hx1 : (𝒜.filter           (fun t => x1 ∈ A t)).card ≤ 3) (v : B) :
     ∃ e : T → B × B, (∀ t, (e t).1 ∈ A t ∧ (e t).2 ∈ A t ∧ (e t).1 ≠ (e t).2) ∧
       (∀ lcX : Finset _, lcX.Nonempty → lcX.card + 1 ≤
         (lcX.biUnion ((fun prt => ({(e prt).1, (e prt).2} : Finset B)))).card) ∧
-      (∀ x, (Finset.univ.filter (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
-      (Finset.univ.filter (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
+      (∀ x, (𝒜.filter           (fun t => x ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 2) ∧
+      (𝒜.filter           (fun t => v ∈ ({(e t).1, (e t).2} : Finset B))).card ≤ 1 := by
   classical
   by_cases hv : ∃ t, v ∈ A t
   · obtain ⟨t0, ht0, hL⟩ := theorem_RF1 A h v hv
@@ -1270,20 +1276,20 @@ theorem theorem_GL2 (A : T → Finset B) (h : (∀ hpS : Finset B, (Finset.univ.
     · intro t
       by_cases ht : t = t0
       · simp [ht]
-      · simp only [ht, if_false]; exact Finset.erase_subset _ _
+      · simp only [ht, if_false]; exact 𝓑                   _ _
     · intro t
       by_cases ht : t = t0
-      · simp only [ht, if_true]; exact Finset.subset_insert _ _
-      · simp only [ht, if_false]; exact Finset.insert_erase_subset _ _
+      · simp only [ht, if_true]; exact 𝓘                    _ _
+      · simp only [ht, if_false]; exact 𝓱                          _ _
     · exact hL
-    · have hs : Finset.univ.filter (fun t => v ∈ (fun kpt => if kpt = t0 then A kpt else (A kpt).erase v) t) ⊆ {t0} := by
+    · have hs : 𝒜.filter           (fun t => v ∈ (fun kpt => if kpt = t0 then A kpt else (A kpt).erase v) t) ⊆ {t0} := by
         intro t ht
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht
+        simp only [𝒩                , 𝒸              , true_and] at ht
         by_contra hne
-        rw [Finset.mem_singleton] at hne
+        rw [𝒪                   ] at hne
         simp [hne] at ht
-      have := Finset.card_le_card hs
-      rwa [Finset.card_singleton] at this
+      have := 𝒢                   hs
+      rwa [𝓏                    ] at this
     · intro h0 h1 _ _
       obtain ⟨sv, hsv⟩ := two_sets A v t0 (hdeg v (Ne.symm h0) (Ne.symm h1)) ht0
       refine ⟨sv, fun t hvt hvn => ?_⟩
@@ -1291,10 +1297,10 @@ theorem theorem_GL2 (A : T → Finset B) (h : (∀ hpS : Finset B, (Finset.univ.
       · subst e; simp [hvt] at hvn
       · exact e
   · push Not at hv
-    apply gl2_D A A h x0 x1 v hdeg hx0 hx1 (fun _ => subset_rfl) (fun _ => Finset.subset_insert _ _)
+    apply gl2_D A A h x0 x1 v hdeg hx0 hx1 (fun _ => subset_rfl) (fun _ => 𝓘                    _ _)
       (lc_of_hp A h)
-    · have : Finset.univ.filter (fun t => v ∈ A t) = ∅ := by
-        apply Finset.filter_false_of_mem; intro t _; exact hv t
+    · have : 𝒜.filter           (fun t => v ∈ A t) = ∅ := by
+        apply 𝓴                         ; intro t _; exact hv t
       rw [this]; simp
     · intro _ _ _ h3
       obtain ⟨s1, -, -, -, -, -, -, -, -⟩ := three_of A x0 h3
@@ -1313,50 +1319,50 @@ def BLat {T : Type} (A : T → Finset B) (b : B) : Prop :=
     b ∈ A blt3 → ∃ blp : T → Prop, (∀ bls bls2, blp bls → ¬ blp bls2 → A bls ∩ A bls2 ⊆ {b}) ∧
       ¬ ((blp blt1 ↔ blp blt2) ∧ (blp blt1 ↔ blp blt3))
 
-theorem blat_mono {T T' : Type} (A : T → Finset B) (f : T' → T) (hf : Function.Injective f)
+theorem blat_mono {T T' : Type} (A : T → Finset B) (f : T' → T) (hf : 𝓌                  f)
     (A' : T' → Finset B) (hA' : ∀ t, A' t ⊆ A (f t)) (b : B) (hb : BLat A b) : BLat A' b := by
   intro t1 t2 t3 h12 h13 h23 hb1 hb2 hb3
   obtain ⟨p, hsep, hns⟩ := hb (f t1) (f t2) (f t3) (fun e => h12 (hf e)) (fun e => h13 (hf e))
     (fun e => h23 (hf e)) (hA' _ hb1) (hA' _ hb2) (hA' _ hb3)
   refine ⟨fun s => p (f s), fun s s' hs hs' => ?_, hns⟩
-  exact (Finset.inter_subset_inter (hA' s) (hA' s')).trans (hsep _ _ hs hs')
+  exact (𝓰                         (hA' s) (hA' s')).trans (hsep _ _ hs hs')
 
 theorem mult_mono {T T' : Type} [Fintype T] [Fintype T'] (A : T → Finset B) (f : T' → T)
-    (hf : Function.Injective f) (A' : T' → Finset B) (hA' : ∀ t, A' t ⊆ A (f t)) (b : B) :
-    (Finset.univ.filter (fun t => b ∈ A' t)).card ≤ (Finset.univ.filter (fun t => b ∈ A t)).card := by
+    (hf : 𝓌                  f) (A' : T' → Finset B) (hA' : ∀ t, A' t ⊆ A (f t)) (b : B) :
+    (𝒜.filter           (fun t => b ∈ A' t)).card ≤ (𝒜.filter           (fun t => b ∈ A t)).card := by
   classical
-  have hsub : (Finset.univ.filter (fun t => b ∈ A' t)).map ⟨f, hf⟩ ⊆
-      Finset.univ.filter (fun t => b ∈ A t) := by
+  have hsub : (𝒜.filter           (fun t => b ∈ A' t)).map ⟨f, hf⟩ ⊆
+      𝒜.filter           (fun t => b ∈ A t) := by
     intro t ht
-    obtain ⟨t', ht', rfl⟩ := Finset.mem_map.mp ht
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht' ⊢
+    obtain ⟨t', ht', rfl⟩ := 𝓭.mp              ht
+    simp only [𝒩                , 𝒸              , true_and] at ht' ⊢
     exact hA' t' ht'
-  have := Finset.card_le_card hsub
-  rwa [Finset.card_map] at this
+  have := 𝒢                   hsub
+  rwa [𝓹              ] at this
 
 /-- Theorem BL2: HP, the block condition at every element except `x0`, `x1`, and these two in at
 most three sets each ⟹ P1. -/
 theorem theorem_BL2 (x0 x1 : B) : ∀ (n : ℕ) (T : Type) [Fintype T] [DecidableEq T] (A : T → Finset B),
-    Fintype.card T = n →
-    (∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card) →
+    𝓁            T = n →
+    (∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card) →
     (∀ b : B, b ≠ x0 → b ≠ x1 → BLat A b) →
-    (Finset.univ.filter (fun t => x0 ∈ A t)).card ≤ 3 →
-    (Finset.univ.filter (fun t => x1 ∈ A t)).card ≤ 3 →
+    (𝒜.filter           (fun t => x0 ∈ A t)).card ≤ 3 →
+    (𝒜.filter           (fun t => x1 ∈ A t)).card ≤ 3 →
     (∀ p1w, (∃ p1e : _ → _ × _, (∀ p1t, (p1e p1t).1 ∈ A p1t ∧ (p1e p1t).2 ∈ A p1t ∧
       (p1e p1t).1 ≠ (p1e p1t).2) ∧ (∀ lcX : Finset _, lcX.Nonempty → lcX.card + 1 ≤
       (lcX.biUnion ((fun prt => ({(p1e prt).1, (p1e prt).2} : Finset B)))).card) ∧
-      (∀ p1x, (Finset.univ.filter (fun p1t => p1x ∈ ({(p1e p1t).1, (p1e p1t).2} : Finset B))).card
+      (∀ p1x, (𝒜.filter           (fun p1t => p1x ∈ ({(p1e p1t).1, (p1e p1t).2} : Finset B))).card
         ≤ 2) ∧
-      (Finset.univ.filter (fun p1t => p1w ∈ ({(p1e p1t).1, (p1e p1t).2} : Finset B))).card ≤ 1)) := by
+      (𝒜.filter           (fun p1t => p1w ∈ ({(p1e p1t).1, (p1e p1t).2} : Finset B))).card ≤ 1)) := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
   intro T _ _ A hn hHP hbl hx0 hx1
   classical
-  by_cases hsplit : ∃ b, b ≠ x0 ∧ b ≠ x1 ∧ 2 < (Finset.univ.filter (fun t => b ∈ A t)).card
+  by_cases hsplit : ∃ b, b ≠ x0 ∧ b ≠ x1 ∧ 2 < (𝒜.filter           (fun t => b ∈ A t)).card
   · obtain ⟨b, hb0, hb1, hb⟩ := hsplit
-    obtain ⟨t1, ht1, t2, ht2, t3, ht3, h12, h13, h23⟩ := Finset.two_lt_card.mp hb
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ht1 ht2 ht3
+    obtain ⟨t1, ht1, t2, ht2, t3, ht3, h12, h13, h23⟩ := 𝓎.mp                  hb
+    simp only [𝒩                , 𝒸              , true_and] at ht1 ht2 ht3
     obtain ⟨p, hsep, hns⟩ := hbl b hb0 hb1 t1 t2 t3 h12 h13 h23 ht1 ht2 ht3
     have hboth : (∃ s, p s) ∧ (∃ s, ¬ p s) := by
       by_cases hp1 : p t1
@@ -1371,23 +1377,23 @@ theorem theorem_BL2 (x0 x1 : B) : ∀ (n : ℕ) (T : Type) [Fintype T] [Decidabl
           · exact ⟨⟨t3, hp3⟩, ⟨t1, hp1⟩⟩
           · exact absurd ⟨iff_of_false hp1 hp2, iff_of_false hp1 hp3⟩ hns
     obtain ⟨⟨s1, hs1⟩, ⟨s2, hs2⟩⟩ := hboth
-    have c1 : Fintype.card {t // p t} < n := hn ▸ Fintype.card_subtype_lt hs2
-    have c2 : Fintype.card {t // ¬ p t} < n := hn ▸ Fintype.card_subtype_lt (not_not.mpr hs1)
+    have c1 : 𝓁            {t // p t} < n := hn ▸ 𝓗                       hs2
+    have c2 : 𝓁            {t // ¬ p t} < n := hn ▸ 𝓗                       (not_not.mpr hs1)
     have v1 := Subtype.val_injective (p := p)
     have v2 := Subtype.val_injective (p := fun t => ¬ p t)
-    have inh : ∀ (T' : Type) [Fintype T'] (f : T' → T), Function.Injective f →
+    have inh : ∀ (T' : Type) [Fintype T'] (f : T' → T), 𝓌                  f →
         ∀ A' : T' → Finset B, (∀ t, A' t ⊆ A (f t)) →
         (∀ b : B, b ≠ x0 → b ≠ x1 → BLat A' b) ∧
-        (Finset.univ.filter (fun t => x0 ∈ A' t)).card ≤ 3 ∧
-        (Finset.univ.filter (fun t => x1 ∈ A' t)).card ≤ 3 := by
+        (𝒜.filter           (fun t => x0 ∈ A' t)).card ≤ 3 ∧
+        (𝒜.filter           (fun t => x1 ∈ A' t)).card ≤ 3 := by
       intro T' _ f hf A' hA'
       exact ⟨fun b h0 h1 => blat_mono A f hf A' hA' b (hbl b h0 h1),
         (mult_mono A f hf A' hA' x0).trans hx0, (mult_mono A f hf A' hA' x1).trans hx1⟩
     have i1m := inh {t // p t} Subtype.val v1 (fun t => (A t.1).erase b)
-      (fun t => Finset.erase_subset _ _)
+      (fun t => 𝓑                   _ _)
     have i1p := inh {t // p t} Subtype.val v1 (fun t => A t.1) (fun t => subset_rfl)
     have i2m := inh {t // ¬ p t} Subtype.val v2 (fun t => (A t.1).erase b)
-      (fun t => Finset.erase_subset _ _)
+      (fun t => 𝓑                   _ _)
     have i2p := inh {t // ¬ p t} Subtype.val v2 (fun t => A t.1) (fun t => subset_rfl)
     exact theorem_CE A hHP b p hsep
       (fun hm => ih _ c1 {t // p t} _ rfl hm i1m.1 i1m.2.1 i1m.2.2)
@@ -1400,13 +1406,13 @@ theorem theorem_BL2 (x0 x1 : B) : ∀ (n : ℕ) (T : Type) [Fintype T] [Decidabl
 
 /-- Theorem BL2 in the graph form of the R3 statement. -/
 theorem BL2_R3form {T : Type} [Fintype T] [DecidableEq T] (A : T → Finset B) (x0 x1 : B)
-    (h : ∀ hpS : Finset B, (Finset.univ.filter (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
+    (h : ∀ hpS : Finset B, (𝒜.filter           (fun hpt => (A hpt \ hpS).card ≤ 1)).card ≤ hpS.card)
     (hbl : ∀ b : B, b ≠ x0 → b ≠ x1 → BLat A b)
-    (hx0 : (Finset.univ.filter (fun t => x0 ∈ A t)).card ≤ 3)
-    (hx1 : (Finset.univ.filter (fun t => x1 ∈ A t)).card ≤ 3) (v : B) :
+    (hx0 : (𝒜.filter           (fun t => x0 ∈ A t)).card ≤ 3)
+    (hx1 : (𝒜.filter           (fun t => x1 ∈ A t)).card ≤ 3) (v : B) :
     ∃ e : T → B × B,
       (∀ t : T, (e t).1 ∈ A t ∧ (e t).2 ∈ A t ∧ (e t).1 ≠ (e t).2) ∧
-      Function.Injective (fun t : T => s((e t).1, (e t).2)) ∧
+      𝓌                  (fun t : T => s((e t).1, (e t).2)) ∧
       (SimpleGraph.fromRel (fun x y : B => ∃ t : T, e t = (x, y))).IsAcyclic ∧
       (∀ x a b c : B,
         (SimpleGraph.fromRel (fun x y : B => ∃ t : T, e t = (x, y))).Adj x a →
@@ -1441,10 +1447,10 @@ private lemma isAcyclic_of_all_adj_eq {W : Type*} (H : SimpleGraph W) (r : W)
       | nil => simp at hlen
       | @cons _ z _ h3 c3 =>
         have hnd : (x :: y :: c3.support).Nodup := hc.support_nodup
-        rw [List.nodup_cons] at hnd
+        rw [𝓠              ] at hnd
         have hx_not : x ∉ y :: c3.support := hnd.1
         have hy_nd : (y :: c3.support).Nodup := hnd.2
-        rw [List.nodup_cons] at hy_nd
+        rw [𝓠              ] at hy_nd
         have hy_not : y ∉ c3.support := hy_nd.1
         have hz_mem : z ∈ c3.support := c3.start_mem_support
         have hu_mem : u ∈ c3.support := c3.end_mem_support
@@ -1454,27 +1460,27 @@ private lemma isAcyclic_of_all_adj_eq {W : Type*} (H : SimpleGraph W) (r : W)
           · exact hy_not hu_mem
         · rcases hstar y z h3 with hyx | rfl
           · exact H.ne_of_adj h2 hyx.symm
-          · exact hx_not (List.mem_cons_of_mem _ hz_mem)
+          · exact hx_not (𝔄                    _ hz_mem)
 
 private lemma indep_add_one_le_forest {W : Type*} [Fintype W] [DecidableEq W]
-    (H : SimpleGraph W) (hconn : H.Connected) (hn : 1 < Fintype.card W)
+    (H : SimpleGraph W) (hconn : H.Connected) (hn : 1 < 𝓁            W)
     (I : Finset W) (hind : ∀ x ∈ I, ∀ y ∈ I, ¬ H.Adj x y) :
     I.card + 1 ≤ H.largestInducedForestSize := by
   obtain ⟨w, hw⟩ : ∃ w : W, w ∉ I := by
     by_contra hall
     push Not at hall
-    obtain ⟨x, y, hxy⟩ := Fintype.one_lt_card_iff.mp hn
+    obtain ⟨x, y, hxy⟩ := 𝓥.mp                       hn
     obtain ⟨p⟩ := hconn.preconnected x y
     cases p with
     | nil => exact hxy rfl
     | @cons _ z _ hxz _ => exact hind x (hall x) z (hall z) hxz
   let T : Finset W := insert w I
-  have hTcard : T.card = I.card + 1 := Finset.card_insert_of_notMem hw
+  have hTcard : T.card = I.card + 1 := 𝒰                            hw
   have hTacyc : (H.induce (T : Set W)).IsAcyclic := by
-    apply isAcyclic_of_all_adj_eq (H.induce (T : Set W)) ⟨w, Finset.mem_insert_self w I⟩
+    apply isAcyclic_of_all_adj_eq (H.induce (T : Set W)) ⟨w, 𝒾                      w I⟩
     intro a b hadj
-    have ha : a.val = w ∨ a.val ∈ I := Finset.mem_insert.mp a.prop
-    have hb : b.val = w ∨ b.val ∈ I := Finset.mem_insert.mp b.prop
+    have ha : a.val = w ∨ a.val ∈ I := 𝒦.mp                 a.prop
+    have hb : b.val = w ∨ b.val ∈ I := 𝒦.mp                 b.prop
     rcases ha with haw | haI
     · exact Or.inl (Subtype.ext haw)
     · rcases hb with hbw | hbI
@@ -1482,7 +1488,7 @@ private lemma indep_add_one_le_forest {W : Type*} [Fintype W] [DecidableEq W]
       · exact (hind a.val haI b.val hbI hadj).elim
   unfold SimpleGraph.largestInducedForestSize
   apply le_csSup
-  · exact ⟨Fintype.card W, fun n ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩
+  · exact ⟨𝓁            W, fun n ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩
   · exact ⟨T, hTacyc, hTcard⟩
 
 private lemma ncvr_exists_acyclic_card_eq {α : Type*} [Fintype α] [DecidableEq α]
@@ -1492,9 +1498,9 @@ private lemma ncvr_exists_acyclic_card_eq {α : Type*} [Fintype α] [DecidableEq
   have hne : { n | ∃ s : Finset α, (G.induce (s : Set α)).IsAcyclic ∧ s.card = n }.Nonempty := by
     refine ⟨0, ∅, ?_, rfl⟩
     intro u
-    exact False.elim (Finset.notMem_empty u.1 u.2)
+    exact False.elim (𝓫                   u.1 u.2)
   have hbdd : BddAbove { n | ∃ s : Finset α, (G.induce (s : Set α)).IsAcyclic ∧ s.card = n } :=
-    ⟨Fintype.card α, fun _ ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩
+    ⟨𝓁            α, fun _ ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩
   exact Nat.sSup_mem hne hbdd
 
 private lemma ncvr_card_le_largestInducedForestSize {α : Type*} [Fintype α] [DecidableEq α]
@@ -1502,7 +1508,7 @@ private lemma ncvr_card_le_largestInducedForestSize {α : Type*} [Fintype α] [D
     F.card ≤ G.largestInducedForestSize := by
   unfold SimpleGraph.largestInducedForestSize
   apply le_csSup
-  · exact ⟨Fintype.card α, fun _ ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩
+  · exact ⟨𝓁            α, fun _ ⟨t, _, ht⟩ => ht ▸ t.card_le_univ⟩
   · exact ⟨F, hF, rfl⟩
 
 private lemma r2_isPathCover_mono {V : Type*} [Fintype V] [DecidableEq V]
@@ -1539,7 +1545,7 @@ private lemma p1_path_interior {V : Type*} {G : SimpleGraph V} {u v : V} (p : G.
     simpa using hx
   | @cons u w v h q ih =>
     rw [Walk.cons_isPath_iff] at hp
-    rw [Walk.support_cons, List.mem_cons] at hx
+    rw [Walk.support_cons, 𝓢            ] at hx
     rcases hx with hxu | hx
     · exact Or.inl hxu
     · rcases ih hp.1 hx with hxw | hxv | h3
@@ -1550,7 +1556,7 @@ private lemma p1_path_interior {V : Type*} {G : SimpleGraph V} {u v : V} (p : G.
           refine Or.inr (Or.inr ⟨u, w', ?_, h.symm, h'⟩)
           intro huw
           apply hp.2
-          rw [Walk.support_cons, List.mem_cons]
+          rw [Walk.support_cons, 𝓢            ]
           right
           rw [huw]
           exact q'.start_mem_support
@@ -1569,7 +1575,7 @@ private lemma p1_path_to_end {V : Type*} [DecidableEq V] {G : SimpleGraph V} {u 
     ∃ (z : V) (q : G.Walk z x), q.IsPath ∧ q.support.toFinset = p.support.toFinset := by
   rcases p1_path_interior p hp x hx with rfl | rfl | ⟨a, b, hab, ha, hb⟩
   · refine ⟨v, p.reverse, hp.reverse, ?_⟩
-    rw [Walk.support_reverse, List.toFinset_reverse]
+    rw [Walk.support_reverse, 𝓙                    ]
   · exact ⟨u, p, hp, rfl⟩
   · exact (hab (hdeg a b ha hb)).elim
 
@@ -1581,33 +1587,33 @@ private lemma p1_linear_forest_cover {V : Type*} [Fintype V] [DecidableEq V]
     (hbr : ∀ x y, s(x, y) ∈ E →
       ¬ (fromEdgeSet ((E.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x y) :
     ∃ P : Finset (Finset V),
-      (fromEdgeSet (E : Set (Sym2 V))).IsPathCover P ∧ P.card + E.card = Fintype.card V := by
+      (fromEdgeSet (E : Set (Sym2 V))).IsPathCover P ∧ P.card + E.card = 𝓁            V := by
   suffices hmain : ∀ E' : Finset (Sym2 V), E' ⊆ E → ∃ P : Finset (Finset V),
-      (fromEdgeSet (E' : Set (Sym2 V))).IsPathCover P ∧ P.card + E'.card = Fintype.card V from
+      (fromEdgeSet (E' : Set (Sym2 V))).IsPathCover P ∧ P.card + E'.card = 𝓁            V from
     hmain E (Finset.Subset.refl E)
   intro E'
-  induction E' using Finset.induction_on with
+  induction E' using 𝓲                   with
   | empty =>
     intro _
-    refine ⟨Finset.univ.image (fun x : V => ({x} : Finset V)), ⟨?_, ?_, ?_⟩, ?_⟩
+    refine ⟨𝒜.image           (fun x : V => ({x} : Finset V)), ⟨?_, ?_, ?_⟩, ?_⟩
     · intro s1 hs1 s2 hs2 hne_s
-      rcases Finset.mem_image.mp hs1 with ⟨x1, _, rfl⟩
-      rcases Finset.mem_image.mp hs2 with ⟨x2, _, rfl⟩
-      rw [Finset.disjoint_singleton]
+      rcases 𝓇.mp                hs1 with ⟨x1, _, rfl⟩
+      rcases 𝓇.mp                hs2 with ⟨x2, _, rfl⟩
+      rw [𝓶                        ]
       intro hx
       exact hne_s (by rw [hx])
     · intro x _
-      rw [Finset.mem_biUnion]
-      exact ⟨{x}, Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩, Finset.mem_singleton_self x⟩
+      rw [𝒯                 ]
+      exact ⟨{x}, 𝓇.mpr                ⟨x, 𝒸               x, rfl⟩, 𝓖                         x⟩
     · intro s hs
-      rcases Finset.mem_image.mp hs with ⟨x, _, rfl⟩
+      rcases 𝓇.mp                hs with ⟨x, _, rfl⟩
       exact ⟨x, x, Walk.nil, Walk.IsPath.nil, by simp⟩
-    · rw [Finset.card_image_of_injective _ Finset.singleton_injective, Finset.card_empty,
-        Finset.card_univ, Nat.add_zero]
+    · rw [𝓋                              _ 𝓩                         , 𝓽                ,
+        𝓜               , Nat.add_zero]
   | @insert e E0 he ih =>
     intro hsub
-    have hE0 : E0 ⊆ E := fun z hz => hsub (Finset.mem_insert_of_mem hz)
-    have heE : e ∈ E := hsub (Finset.mem_insert_self e E0)
+    have hE0 : E0 ⊆ E := fun z hz => hsub (𝓅                        hz)
+    have heE : e ∈ E := hsub (𝒾                      e E0)
     obtain ⟨P0, hP0, hcard0⟩ := ih hE0
     obtain ⟨hdisj, hcov, hpaths⟩ := hP0
     induction e using Sym2.ind with
@@ -1617,25 +1623,25 @@ private lemma p1_linear_forest_cover {V : Type*} [Fintype V] [DecidableEq V]
         fromEdgeSet ((insert s(x, y) E0 : Finset (Sym2 V)) : Set (Sym2 V)) := by
       apply fromEdgeSet_mono
       intro z hz
-      exact Finset.mem_coe.mpr (Finset.mem_insert_of_mem (Finset.mem_coe.mp hz))
+      exact 𝒱.mpr              (𝓅                        (𝒱.mp              hz))
     have hadj : (fromEdgeSet ((insert s(x, y) E0 : Finset (Sym2 V)) : Set (Sym2 V))).Adj x y := by
       rw [fromEdgeSet_adj]
-      exact ⟨Finset.mem_coe.mpr (Finset.mem_insert_self _ _), hxy⟩
+      exact ⟨𝒱.mpr              (𝒾                      _ _), hxy⟩
     have hnr : ¬ (fromEdgeSet (E0 : Set (Sym2 V))).Reachable x y := by
       intro hr
       apply hbr x y heE
       refine hr.mono (fromEdgeSet_mono ?_)
       intro z hz
-      rw [Finset.mem_coe, Finset.mem_erase]
-      refine ⟨?_, hE0 (Finset.mem_coe.mp hz)⟩
+      rw [𝒱             , 𝒬               ]
+      refine ⟨?_, hE0 (𝒱.mp              hz)⟩
       rintro rfl
-      exact he (Finset.mem_coe.mp hz)
+      exact he (𝒱.mp              hz)
     have hdx : ∀ a b, (fromEdgeSet (E0 : Set (Sym2 V))).Adj x a →
         (fromEdgeSet (E0 : Set (Sym2 V))).Adj x b → a = b := by
       intro a b ha hb
       rw [fromEdgeSet_adj] at ha hb
-      have ha' : s(x, a) ∈ E0 := Finset.mem_coe.mp ha.1
-      have hb' : s(x, b) ∈ E0 := Finset.mem_coe.mp hb.1
+      have ha' : s(x, a) ∈ E0 := 𝒱.mp              ha.1
+      have hb' : s(x, b) ∈ E0 := 𝒱.mp              hb.1
       rcases hdeg x a b y (hE0 ha') (hE0 hb') heE with h | h | h
       · exact h
       · exact (he (h ▸ ha')).elim
@@ -1644,8 +1650,8 @@ private lemma p1_linear_forest_cover {V : Type*} [Fintype V] [DecidableEq V]
         (fromEdgeSet (E0 : Set (Sym2 V))).Adj y b → a = b := by
       intro a b ha hb
       rw [fromEdgeSet_adj] at ha hb
-      have ha' : s(y, a) ∈ E0 := Finset.mem_coe.mp ha.1
-      have hb' : s(y, b) ∈ E0 := Finset.mem_coe.mp hb.1
+      have ha' : s(y, a) ∈ E0 := 𝒱.mp              ha.1
+      have hb' : s(y, b) ∈ E0 := 𝒱.mp              hb.1
       have heE' : s(y, x) ∈ E := Sym2.eq_swap ▸ heE
       have he' : s(y, x) ∉ E0 := Sym2.eq_swap ▸ he
       rcases hdeg y a b x (hE0 ha') (hE0 hb') heE' with h | h | h
@@ -1653,27 +1659,27 @@ private lemma p1_linear_forest_cover {V : Type*} [Fintype V] [DecidableEq V]
       · exact (he' (h ▸ ha')).elim
       · exact (he' (h ▸ hb')).elim
     obtain ⟨s1, hs1P, hxs1⟩ : ∃ s ∈ P0, x ∈ s := by
-      have := hcov (Finset.mem_univ x)
-      rw [Finset.mem_biUnion] at this
+      have := hcov (𝒸               x)
+      rw [𝒯                 ] at this
       exact this
     obtain ⟨s2, hs2P, hys2⟩ : ∃ s ∈ P0, y ∈ s := by
-      have := hcov (Finset.mem_univ y)
-      rw [Finset.mem_biUnion] at this
+      have := hcov (𝒸               y)
+      rw [𝒯                 ] at this
       exact this
     obtain ⟨u1, v1, p1, hp1, hs1eq⟩ := hpaths s1 hs1P
     obtain ⟨u2, v2, p2, hp2, hs2eq⟩ := hpaths s2 hs2P
     have hx1 : x ∈ p1.support := by
       rw [hs1eq] at hxs1
-      exact List.mem_toFinset.mp hxs1
+      exact 𝓉.mp                 hxs1
     have hy2 : y ∈ p2.support := by
       rw [hs2eq] at hys2
-      exact List.mem_toFinset.mp hys2
+      exact 𝓉.mp                 hys2
     have hs12 : s1 ≠ s2 := by
       intro h
       apply hnr
       have hy1 : y ∈ p1.support := by
         rw [← h, hs1eq] at hys2
-        exact List.mem_toFinset.mp hys2
+        exact 𝓉.mp                 hys2
       exact p1_reachable_of_mem_support p1 hx1 hy1
     have hd12 : Disjoint s1 s2 := hdisj s1 hs1P s2 hs2P hs12
     obtain ⟨z1, q1, hq1, hq1s⟩ := p1_path_to_end p1 hp1 x hx1 hdx
@@ -1682,67 +1688,67 @@ private lemma p1_linear_forest_cover {V : Type*} [Fintype V] [DecidableEq V]
     rw [← hs2eq] at hq2s
     let w := (q1.mapLe hle).append (Walk.cons hadj (q2.mapLe hle).reverse)
     have hwsupp : w.support = q1.support ++ q2.support.reverse := by
-      simp only [w, Walk.support_append, Walk.support_cons, List.tail_cons, Walk.support_reverse,
+      simp only [w, Walk.support_append, Walk.support_cons, 𝔀             , Walk.support_reverse,
         Walk.support_mapLe_eq_support]
     have hwpath : w.IsPath := by
-      rw [Walk.isPath_def, hwsupp, List.nodup_append]
-      refine ⟨hq1.support_nodup, List.nodup_reverse.mpr hq2.support_nodup, ?_⟩
+      rw [Walk.isPath_def, hwsupp, 𝔂                ]
+      refine ⟨hq1.support_nodup, 𝔁.mpr                  hq2.support_nodup, ?_⟩
       intro a ha b hb hab
       subst hab
       have h1 : a ∈ s1 := by
         rw [← hq1s]
-        exact List.mem_toFinset.mpr ha
+        exact 𝓉.mpr                 ha
       have h2 : a ∈ s2 := by
         rw [← hq2s]
-        exact List.mem_toFinset.mpr (List.mem_reverse.mp hb)
-      exact Finset.disjoint_left.mp hd12 h1 h2
+        exact 𝓉.mpr                 (𝔃.mp                hb)
+      exact 𝒥.mp                    hd12 h1 h2
     have hwfin : s1 ∪ s2 = w.support.toFinset := by
-      rw [hwsupp, List.toFinset_append, List.toFinset_reverse, hq1s, hq2s]
-    have hs2P' : s2 ∈ P0.erase s1 := Finset.mem_erase.mpr ⟨fun h => hs12 h.symm, hs2P⟩
+      rw [hwsupp, 𝓿                   , 𝓙                    , hq1s, hq2s]
+    have hs2P' : s2 ∈ P0.erase s1 := 𝒬.mpr                ⟨fun h => hs12 h.symm, hs2P⟩
     have hnew : s1 ∪ s2 ∉ (P0.erase s1).erase s2 := by
       intro h
-      have h3 := Finset.mem_erase.mp h
-      have h4 := Finset.mem_erase.mp h3.2
+      have h3 := 𝒬.mp                h
+      have h4 := 𝒬.mp                h3.2
       have hd := hdisj (s1 ∪ s2) h4.2 s1 hs1P h4.1
-      exact Finset.disjoint_left.mp hd (Finset.mem_union_left _ hxs1) hxs1
+      exact 𝒥.mp                    hd (𝒿                     _ hxs1) hxs1
     refine ⟨insert (s1 ∪ s2) ((P0.erase s1).erase s2), ⟨?_, ?_, ?_⟩, ?_⟩
     · have hkey : ∀ t ∈ (P0.erase s1).erase s2, Disjoint (s1 ∪ s2) t := by
         intro t ht
-        have h3 := Finset.mem_erase.mp ht
-        have h4 := Finset.mem_erase.mp h3.2
-        rw [Finset.disjoint_union_left]
+        have h3 := 𝒬.mp                ht
+        have h4 := 𝒬.mp                h3.2
+        rw [𝓔                         ]
         exact ⟨hdisj s1 hs1P t h4.2 (Ne.symm h4.1), hdisj s2 hs2P t h4.2 (Ne.symm h3.1)⟩
       intro t1 ht1 t2 ht2 hne
-      rcases Finset.mem_insert.mp ht1 with rfl | ht1'
-      · rcases Finset.mem_insert.mp ht2 with rfl | ht2'
+      rcases 𝒦.mp                 ht1 with rfl | ht1'
+      · rcases 𝒦.mp                 ht2 with rfl | ht2'
         · exact (hne rfl).elim
         · exact hkey t2 ht2'
-      · rcases Finset.mem_insert.mp ht2 with rfl | ht2'
+      · rcases 𝒦.mp                 ht2 with rfl | ht2'
         · exact (hkey t1 ht1').symm
-        · exact hdisj t1 (Finset.mem_erase.mp (Finset.mem_erase.mp ht1').2).2 t2
-            (Finset.mem_erase.mp (Finset.mem_erase.mp ht2').2).2 hne
+        · exact hdisj t1 (𝒬.mp                (𝒬.mp                ht1').2).2 t2
+            (𝒬.mp                (𝒬.mp                ht2').2).2 hne
     · intro a _
-      have := hcov (Finset.mem_univ a)
-      rw [Finset.mem_biUnion] at this ⊢
+      have := hcov (𝒸               a)
+      rw [𝒯                 ] at this ⊢
       obtain ⟨t, htP, hat⟩ := this
       by_cases ht1 : t = s1
-      · exact ⟨s1 ∪ s2, Finset.mem_insert_self _ _, Finset.mem_union_left _ (ht1 ▸ hat)⟩
+      · exact ⟨s1 ∪ s2, 𝒾                      _ _, 𝒿                     _ (ht1 ▸ hat)⟩
       · by_cases ht2 : t = s2
-        · exact ⟨s1 ∪ s2, Finset.mem_insert_self _ _, Finset.mem_union_right _ (ht2 ▸ hat)⟩
-        · exact ⟨t, Finset.mem_insert_of_mem
-            (Finset.mem_erase.mpr ⟨ht2, Finset.mem_erase.mpr ⟨ht1, htP⟩⟩), hat⟩
+        · exact ⟨s1 ∪ s2, 𝒾                      _ _, 𝓆                      _ (ht2 ▸ hat)⟩
+        · exact ⟨t, 𝓅                       
+            (𝒬.mpr                ⟨ht2, 𝒬.mpr                ⟨ht1, htP⟩⟩), hat⟩
     · intro t ht
-      rcases Finset.mem_insert.mp ht with rfl | ht'
+      rcases 𝒦.mp                 ht with rfl | ht'
       · exact ⟨z1, z2, w, hwpath, hwfin⟩
-      · obtain ⟨a, b, p, hp, hpe⟩ := hpaths t (Finset.mem_erase.mp (Finset.mem_erase.mp ht').2).2
+      · obtain ⟨a, b, p, hp, hpe⟩ := hpaths t (𝒬.mp                (𝒬.mp                ht').2).2
         refine ⟨a, b, p.mapLe hle, hp.mapLe hle, ?_⟩
         rw [Walk.support_mapLe_eq_support]
         exact hpe
-    · rw [Finset.card_insert_of_notMem hnew, Finset.card_erase_of_mem hs2P',
-        Finset.card_erase_of_mem hs1P, Finset.card_insert_of_notMem he]
-      have h1 : 0 < P0.card := Finset.card_pos.mpr ⟨s1, hs1P⟩
-      have h2 : 0 < (P0.erase s1).card := Finset.card_pos.mpr ⟨s2, hs2P'⟩
-      rw [Finset.card_erase_of_mem hs1P] at h2
+    · rw [𝒰                            hnew, 𝒷                        hs2P',
+        𝒷                        hs1P, 𝒰                            he]
+      have h1 : 0 < P0.card := 𝓀.mpr               ⟨s1, hs1P⟩
+      have h2 : 0 < (P0.erase s1).card := 𝓀.mpr               ⟨s2, hs2P'⟩
+      rw [𝒷                        hs1P] at h2
       omega
 
 /-- Exchange: adding to a subforest an independent set of vertices each having at most one
@@ -1760,7 +1766,7 @@ private lemma p1_exchange_acyclic {V : Type*} [DecidableEq V] (G : SimpleGraph V
     intro u w hu hadj hreach
     have hGw : G.Adj u.1 w.1 := hadj
     have hwR : w.1 ∈ R := by
-      rcases Finset.mem_union.mp (Finset.mem_coe.mp w.2) with h | h
+      rcases 𝒵.mp                (𝒱.mp              w.2) with h | h
       · exact h
       · exact (hDind u.1 hu w.1 h hGw).elim
     obtain ⟨p⟩ := hreach
@@ -1770,12 +1776,12 @@ private lemma p1_exchange_acyclic {V : Type*} [DecidableEq V] (G : SimpleGraph V
       rw [deleteEdges_adj] at h
       have hGz : G.Adj u.1 z.1 := h.1
       have hzR : z.1 ∈ R := by
-        rcases Finset.mem_union.mp (Finset.mem_coe.mp z.2) with h' | h'
+        rcases 𝒵.mp                (𝒱.mp              z.2) with h' | h'
         · exact h'
         · exact (hDind u.1 hu z.1 h' hGz).elim
       have hzw : z.1 = w.1 := hD1 u.1 hu z.1 hzR w.1 hwR hGz hGw
       apply h.2
-      rw [Set.mem_singleton_iff, Subtype.ext hzw]
+      rw [𝓐                    , Subtype.ext hzw]
   intro u w hadj
   rw [isBridge_iff]
   by_cases hu : u.1 ∈ D
@@ -1785,8 +1791,8 @@ private lemma p1_exchange_acyclic {V : Type*} [DecidableEq V] (G : SimpleGraph V
     apply hleaf w u hw hadj.symm
     rw [Sym2.eq_swap]
     exact hreach.symm
-  have huR : u.1 ∈ R := (Finset.mem_union.mp (Finset.mem_coe.mp u.2)).resolve_right hu
-  have hwR : w.1 ∈ R := (Finset.mem_union.mp (Finset.mem_coe.mp w.2)).resolve_right hw
+  have huR : u.1 ∈ R := (𝒵.mp                (𝒱.mp              u.2)).resolve_right hu
+  have hwR : w.1 ∈ R := (𝒵.mp                (𝒱.mp              w.2)).resolve_right hw
   have huU : u.1 ∈ U := hRU huR
   have hwU : w.1 ∈ U := hRU hwR
   intro hreach
@@ -1804,9 +1810,9 @@ private lemma p1_exchange_acyclic {V : Type*} [DecidableEq V] (G : SimpleGraph V
   have key : ∀ y y' : ((R ∪ D : Finset V) : Set V), G.Adj y.1 y'.1 → y.1 ∉ U → y'.1 ∈ U →
       ψ y = ψ y' := by
     intro y y' hyy hy hy'
-    have hyD : y.1 ∈ D := (Finset.mem_union.mp (Finset.mem_coe.mp y.2)).resolve_left
+    have hyD : y.1 ∈ D := (𝒵.mp                (𝒱.mp              y.2)).resolve_left
       (fun h => hy (hRU h))
-    have hy'R : y'.1 ∈ R := (Finset.mem_union.mp (Finset.mem_coe.mp y'.2)).resolve_right
+    have hy'R : y'.1 ∈ R := (𝒵.mp                (𝒱.mp              y'.2)).resolve_right
       (fun h => hDU _ h hy')
     have hex : ∃ a, a ∈ R ∧ G.Adj y.1 a := ⟨y'.1, hy'R, hyy⟩
     rw [hψU y' hy']
@@ -1829,7 +1835,7 @@ private lemma p1_exchange_acyclic {V : Type*} [DecidableEq V] (G : SimpleGraph V
       refine ⟨hG', ?_⟩
       intro hmem
       apply hne
-      rw [Set.mem_singleton_iff, Sym2.eq_iff] at hmem ⊢
+      rw [𝓐                    , Sym2.eq_iff] at hmem ⊢
       rcases hmem with ⟨h1, h2⟩ | ⟨h1, h2⟩
       · exact Or.inl ⟨Subtype.ext (Subtype.mk.inj h1), Subtype.ext (Subtype.mk.inj h2)⟩
       · exact Or.inr ⟨Subtype.ext (Subtype.mk.inj h1), Subtype.ext (Subtype.mk.inj h2)⟩
@@ -1839,9 +1845,9 @@ private lemma p1_exchange_acyclic {V : Type*} [DecidableEq V] (G : SimpleGraph V
     · left
       exact key z z' hG' hz hz'
     · exfalso
-      have hzD : z.1 ∈ D := (Finset.mem_union.mp (Finset.mem_coe.mp z.2)).resolve_left
+      have hzD : z.1 ∈ D := (𝒵.mp                (𝒱.mp              z.2)).resolve_left
         (fun h => hz (hRU h))
-      have hz'D : z'.1 ∈ D := (Finset.mem_union.mp (Finset.mem_coe.mp z'.2)).resolve_left
+      have hz'D : z'.1 ∈ D := (𝒵.mp                (𝒱.mp              z'.2)).resolve_left
         (fun h => hz' (hRU h))
       exact hDind _ hzD _ hz'D hG'
 
@@ -1853,35 +1859,35 @@ private lemma p1_hp {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (U : Finset V) (hU : (G.induce (U : Set V)).IsAcyclic)
     (hmax : ∀ W : Finset V, (G.induce (W : Set V)).IsAcyclic → W.card ≤ U.card) (i : κ)
     (S : Finset V) :
-    (Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+    (𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
       ((U.filter (fun x => G.Adj t.1 x)) \ S).card ≤ 1)).card ≤ S.card := by
-  obtain ⟨D, hD⟩ : ∃ D : Finset V, D = (Finset.univ.filter
+  obtain ⟨D, hD⟩ : ∃ D : Finset V, D = (𝒜.filter          
       (fun t : {t : V // t ∉ U ∧ c t = i} =>
         ((U.filter (fun x => G.Adj t.1 x)) \ S).card ≤ 1)).image Subtype.val := ⟨_, rfl⟩
-  have hDcard : D.card = (Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+  have hDcard : D.card = (𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
       ((U.filter (fun x => G.Adj t.1 x)) \ S).card ≤ 1)).card := by
     rw [hD]
-    exact Finset.card_image_of_injective _ Subtype.val_injective
+    exact 𝓋                              _ Subtype.val_injective
   have hmem : ∀ d ∈ D, d ∉ U ∧ c d = i ∧ ((U.filter (fun x => G.Adj d x)) \ S).card ≤ 1 := by
     intro d hd
-    rw [hD, Finset.mem_image] at hd
+    rw [hD, 𝓇               ] at hd
     obtain ⟨t, ht, rfl⟩ := hd
-    exact ⟨t.2.1, t.2.2, (Finset.mem_filter.mp ht).2⟩
-  have hac := p1_exchange_acyclic G U (U \ S) D hU Finset.sdiff_subset
+    exact ⟨t.2.1, t.2.2, (𝒩.mp                 ht).2⟩
+  have hac := p1_exchange_acyclic G U (U \ S) D hU 𝓪                  
     (fun d hd => (hmem d hd).1)
     (fun d hd d' hd' hadj => hc d d' hadj ((hmem d hd).2.1.trans (hmem d' hd').2.1.symm))
-    (fun d hd a ha b hb hda hdb => Finset.card_le_one.mp (hmem d hd).2.2 a
-      (Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp ha).1, hda⟩,
-        (Finset.mem_sdiff.mp ha).2⟩) b
-      (Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hb).1, hdb⟩,
-        (Finset.mem_sdiff.mp hb).2⟩))
+    (fun d hd a ha b hb hda hdb => 𝓚.mp                  (hmem d hd).2.2 a
+      (𝓃.mpr                ⟨𝒩.mpr                 ⟨(𝓃.mp                ha).1, hda⟩,
+        (𝓃.mp                ha).2⟩) b
+      (𝓃.mpr                ⟨𝒩.mpr                 ⟨(𝓃.mp                hb).1, hdb⟩,
+        (𝓃.mp                hb).2⟩))
   have h1 := hmax _ hac
   have hdisj : Disjoint (U \ S) D :=
-    Finset.disjoint_left.mpr (fun x hx hxD => (hmem x hxD).1 (Finset.mem_sdiff.mp hx).1)
-  rw [Finset.card_union_of_disjoint hdisj] at h1
+    𝒥.mpr                    (fun x hx hxD => (hmem x hxD).1 (𝓃.mp                hx).1)
+  rw [𝒴                             hdisj] at h1
   have h2 : U.card ≤ (U \ S).card + S.card := by
-    rw [Finset.card_sdiff_add_card]
-    exact Finset.card_le_card Finset.subset_union_left
+    rw [𝓸                         ]
+    exact 𝒢                   𝒲                       
   rw [← hDcard]
   omega
 
@@ -1907,33 +1913,33 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     ∃ E : Finset (Sym2 V),
       (∀ p q, s(p, q) ∈ E →
         G.Adj p q ∧ ((p ∉ U ∧ c p = i ∧ q ∈ U) ∨ (q ∉ U ∧ c q = i ∧ p ∈ U))) ∧
-      E.card = 2 * (Finset.univ.filter (fun z : V => z ∉ U ∧ c z = i)).card ∧
+      E.card = 2 * (𝒜.filter           (fun z : V => z ∉ U ∧ c z = i)).card ∧
       (∀ x p q r, s(x, p) ∈ E → s(x, q) ∈ E → s(x, r) ∈ E → p = q ∨ p = r ∨ q = r) ∧
       (∀ p q, s(v, p) ∈ E → s(v, q) ∈ E → p = q) ∧
       (∀ x y, s(x, y) ∈ E →
         ¬ (fromEdgeSet ((E.erase s(x, y) : Finset (Sym2 V)) : Set (Sym2 V))).Reachable x y) := by
   classical
-  have hdeg0 : (Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+  have hdeg0 : (𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
       x0 ∈ U.filter (fun x => G.Adj t.1 x))).card ≤ 3 := by
     by_contra hbig
     push Not at hbig
-    obtain ⟨s0, hs0⟩ : (Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
-        x0 ∈ U.filter (fun x => G.Adj t.1 x))).Nonempty := Finset.card_pos.mp (by omega)
-    have hlt : 2 < ((Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+    obtain ⟨s0, hs0⟩ : (𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
+        x0 ∈ U.filter (fun x => G.Adj t.1 x))).Nonempty := 𝓀.mp               (by omega)
+    have hlt : 2 < ((𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
         x0 ∈ U.filter (fun x => G.Adj t.1 x))).erase s0).card := by
-      rw [Finset.card_erase_of_mem hs0]; omega
-    obtain ⟨s1, hs1, s2, hs2, s3, hs3, h12, h13, h23⟩ := Finset.two_lt_card.mp hlt
-    have adj : ∀ s ∈ Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+      rw [𝒷                        hs0]; omega
+    obtain ⟨s1, hs1, s2, hs2, s3, hs3, h12, h13, h23⟩ := 𝓎.mp                  hlt
+    have adj : ∀ s ∈ 𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
         x0 ∈ U.filter (fun x => G.Adj t.1 x)), G.Adj x0 s.1 := by
       intro s hs
-      exact ((Finset.mem_filter.mp (Finset.mem_filter.mp hs).2).2).symm
-    have e1 := Finset.ne_of_mem_erase hs1
-    have e2 := Finset.ne_of_mem_erase hs2
-    have e3 := Finset.ne_of_mem_erase hs3
-    have f1 := Finset.mem_of_mem_erase hs1
-    have f2 := Finset.mem_of_mem_erase hs2
-    have f3 := Finset.mem_of_mem_erase hs3
-    rcases hx0 (Finset.mem_filter.mp (Finset.mem_filter.mp hs0).2).1 s0.1 s1.1 s2.1 s3.1 s0.2.1 s1.2.1 s2.2.1 s3.2.1 (adj s0 hs0) (adj s1 f1)
+      exact ((𝒩.mp                 (𝒩.mp                 hs).2).2).symm
+    have e1 := 𝒻                      hs1
+    have e2 := 𝒻                      hs2
+    have e3 := 𝒻                      hs3
+    have f1 := 𝒹                       hs1
+    have f2 := 𝒹                       hs2
+    have f3 := 𝒹                       hs3
+    rcases hx0 (𝒩.mp                 (𝒩.mp                 hs0).2).1 s0.1 s1.1 s2.1 s3.1 s0.2.1 s1.2.1 s2.2.1 s3.2.1 (adj s0 hs0) (adj s1 f1)
       (adj s2 f2) (adj s3 f3) with h | h | h | h | h | h
     · exact e1 (Subtype.ext h).symm
     · exact e2 (Subtype.ext h).symm
@@ -1941,27 +1947,27 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     · exact h12 (Subtype.ext h)
     · exact h13 (Subtype.ext h)
     · exact h23 (Subtype.ext h)
-  have hdeg0' : (Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+  have hdeg0' : (𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
       x0' ∈ U.filter (fun x => G.Adj t.1 x))).card ≤ 3 := by
     by_contra hbig
     push Not at hbig
-    obtain ⟨s0, hs0⟩ : (Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
-        x0' ∈ U.filter (fun x => G.Adj t.1 x))).Nonempty := Finset.card_pos.mp (by omega)
-    have hlt : 2 < ((Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+    obtain ⟨s0, hs0⟩ : (𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
+        x0' ∈ U.filter (fun x => G.Adj t.1 x))).Nonempty := 𝓀.mp               (by omega)
+    have hlt : 2 < ((𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
         x0' ∈ U.filter (fun x => G.Adj t.1 x))).erase s0).card := by
-      rw [Finset.card_erase_of_mem hs0]; omega
-    obtain ⟨s1, hs1, s2, hs2, s3, hs3, h12, h13, h23⟩ := Finset.two_lt_card.mp hlt
-    have adj : ∀ s ∈ Finset.univ.filter (fun t : {t : V // t ∉ U ∧ c t = i} =>
+      rw [𝒷                        hs0]; omega
+    obtain ⟨s1, hs1, s2, hs2, s3, hs3, h12, h13, h23⟩ := 𝓎.mp                  hlt
+    have adj : ∀ s ∈ 𝒜.filter           (fun t : {t : V // t ∉ U ∧ c t = i} =>
         x0' ∈ U.filter (fun x => G.Adj t.1 x)), G.Adj x0' s.1 := by
       intro s hs
-      exact ((Finset.mem_filter.mp (Finset.mem_filter.mp hs).2).2).symm
-    have e1 := Finset.ne_of_mem_erase hs1
-    have e2 := Finset.ne_of_mem_erase hs2
-    have e3 := Finset.ne_of_mem_erase hs3
-    have f1 := Finset.mem_of_mem_erase hs1
-    have f2 := Finset.mem_of_mem_erase hs2
-    have f3 := Finset.mem_of_mem_erase hs3
-    rcases hx0' (Finset.mem_filter.mp (Finset.mem_filter.mp hs0).2).1 s0.1 s1.1 s2.1 s3.1 s0.2.1 s1.2.1 s2.2.1 s3.2.1 (adj s0 hs0) (adj s1 f1)
+      exact ((𝒩.mp                 (𝒩.mp                 hs).2).2).symm
+    have e1 := 𝒻                      hs1
+    have e2 := 𝒻                      hs2
+    have e3 := 𝒻                      hs3
+    have f1 := 𝒹                       hs1
+    have f2 := 𝒹                       hs2
+    have f3 := 𝒹                       hs3
+    rcases hx0' (𝒩.mp                 (𝒩.mp                 hs0).2).1 s0.1 s1.1 s2.1 s3.1 s0.2.1 s1.2.1 s2.2.1 s3.2.1 (adj s0 hs0) (adj s1 f1)
       (adj s2 f2) (adj s3 f3) with h | h | h | h | h | h
     · exact e1 (Subtype.ext h).symm
     · exact e2 (Subtype.ext h).symm
@@ -1973,18 +1979,18 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (fun t : {t : V // t ∉ U ∧ c t = i} => U.filter (fun x => G.Adj t.1 x)) x0 x0'
     (p1_hp G c hc U hU hmax i) (by
       intro b hbx0 hbx0' t1 t2 t3 h12 h13 h23 hb1 hb2 hb3
-      have m1 : b ∈ U ∧ G.Adj t1.1 b := Finset.mem_filter.mp hb1
-      have m2 : b ∈ U ∧ G.Adj t2.1 b := Finset.mem_filter.mp hb2
-      have m3 : b ∈ U ∧ G.Adj t3.1 b := Finset.mem_filter.mp hb3
+      have m1 : b ∈ U ∧ G.Adj t1.1 b := 𝒩.mp                 hb1
+      have m2 : b ∈ U ∧ G.Adj t2.1 b := 𝒩.mp                 hb2
+      have m3 : b ∈ U ∧ G.Adj t3.1 b := 𝒩.mp                 hb3
       have hcb : c b ≠ i := fun e => hc t1.1 b m1.2 (t1.2.2.trans e.symm)
       obtain ⟨p, hsep, hns⟩ := hBLG b m1.1 hbx0 hbx0' hcb t1.1 t2.1 t3.1 t1.2.1 t2.2.1 t3.2.1
         (fun h => h12 (Subtype.ext h)) (fun h => h13 (Subtype.ext h)) (fun h => h23 (Subtype.ext h))
         m1.2.symm m2.2.symm m3.2.symm
       refine ⟨fun s => p s.1, fun s s' hs hs' => ?_, hns⟩
       intro z hz
-      have z1 : z ∈ U ∧ G.Adj s.1 z := Finset.mem_filter.mp (Finset.mem_inter.mp hz).1
-      have z2 : z ∈ U ∧ G.Adj s'.1 z := Finset.mem_filter.mp (Finset.mem_inter.mp hz).2
-      exact Finset.mem_singleton.mpr (hsep s.1 s'.1 s.2.1 s'.2.1 hs hs' z z1.1 z1.2 z2.2)) hdeg0 hdeg0' v
+      have z1 : z ∈ U ∧ G.Adj s.1 z := 𝒩.mp                 (𝒳.mp                hz).1
+      have z2 : z ∈ U ∧ G.Adj s'.1 z := 𝒩.mp                 (𝒳.mp                hz).2
+      exact 𝒪.mpr                    (hsep s.1 s'.1 s.2.1 s'.2.1 hs hs' z z1.1 z1.2 z2.2)) hdeg0 hdeg0' v
   obtain ⟨Pg, hPg⟩ : ∃ Pg : SimpleGraph V, Pg = SimpleGraph.fromRel
       (fun x y : V => ∃ t : {t : V // t ∉ U ∧ c t = i}, e t = (x, y)) := ⟨_, rfl⟩
   rw [← hPg] at hacyc hdeg hv
@@ -1992,13 +1998,13 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   have hXU : ∀ t k, X t k ∈ U := by
     intro t k
     cases k
-    · exact (Finset.mem_filter.mp (he1 t).2.1).1
-    · exact (Finset.mem_filter.mp (he1 t).1).1
+    · exact (𝒩.mp                 (he1 t).2.1).1
+    · exact (𝒩.mp                 (he1 t).1).1
   have hXadj : ∀ t k, G.Adj t.1 (X t k) := by
     intro t k
     cases k
-    · exact (Finset.mem_filter.mp (he1 t).2.1).2
-    · exact (Finset.mem_filter.mp (he1 t).1).2
+    · exact (𝒩.mp                 (he1 t).2.1).2
+    · exact (𝒩.mp                 (he1 t).1).2
   have hXne : ∀ t k, X t k ≠ X t (!k) := by
     intro t k
     cases k
@@ -2021,13 +2027,13 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     apply hinj
     show s((e t).1, (e t).2) = s((e t').1, (e t').2)
     rw [← hXs t k, ← hXs t' k', h1, h2]
-  obtain ⟨E, hEdef⟩ : ∃ E : Finset (Sym2 V), E = (Finset.univ :
+  obtain ⟨E, hEdef⟩ : ∃ E : Finset (Sym2 V), E = (𝒜           :
       Finset ({t : V // t ∉ U ∧ c t = i} × Bool)).image
         (fun tk => s(tk.1.1, X tk.1 tk.2)) := ⟨_, rfl⟩
   have hE : ∀ p q, s(p, q) ∈ E → ∃ t k, (p = t.1 ∧ q = X t k) ∨ (q = t.1 ∧ p = X t k) := by
     intro p q h
     rw [hEdef] at h
-    obtain ⟨⟨t, k⟩, _, htk⟩ := Finset.mem_image.mp h
+    obtain ⟨⟨t, k⟩, _, htk⟩ := 𝓇.mp                h
     rw [Sym2.eq_iff] at htk
     rcases htk with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · exact ⟨t, k, Or.inl ⟨h1.symm, h2.symm⟩⟩
@@ -2048,8 +2054,8 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     obtain ⟨t, k, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := hE p q h
     · exact ⟨hXadj t k, Or.inl ⟨t.2.1, t.2.2, hXU t k⟩⟩
     · exact ⟨(hXadj t k).symm, Or.inr ⟨t.2.1, t.2.2, hXU t k⟩⟩
-  · rw [hEdef, Finset.card_image_of_injective, Finset.card_univ, Fintype.card_prod,
-      Fintype.card_bool, Fintype.card_subtype, Nat.mul_comm]
+  · rw [hEdef, 𝓋                             , 𝓜               , 𝓧                ,
+      𝓨                , 𝓦                   , Nat.mul_comm]
     rintro ⟨t, k⟩ ⟨t', k'⟩ h
     simp only at h
     rw [Sym2.eq_iff] at h
@@ -2134,7 +2140,7 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
             rw [deleteEdges_adj]
             refine ⟨hXP t true, ?_⟩
             intro hmem
-            rw [Set.mem_singleton_iff] at hmem
+            rw [𝓐                    ] at hmem
             apply ht
             apply hinj
             show s((e t).1, (e t).2) = s((e t0).1, (e t0).2)
@@ -2148,7 +2154,7 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
       intro p q hpq
       rw [fromEdgeSet_adj] at hpq
       obtain ⟨hmem, _⟩ := hpq
-      rw [Finset.mem_coe, Finset.mem_erase] at hmem
+      rw [𝒱             , 𝒬               ] at hmem
       obtain ⟨hne2, hin⟩ := hmem
       obtain ⟨t, k, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩ := hE p q hin
       · apply hkey t k
@@ -2173,7 +2179,7 @@ private lemma p1_side {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
 forest with `2 (n - f) + 1` edges, hence a path cover with `2 f - n - 1` paths, as soon as the
 outside neighbourhoods of `U` are in the block class. -/
 private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    (hconn : G.Connected) (hn : 1 < Fintype.card V) (c : V → Fin 2)
+    (hconn : G.Connected) (hn : 1 < 𝓁            V) (c : V → Fin 2)
     (hc : ∀ u w, G.Adj u w → c u ≠ c w) (U : Finset V) (hU : (G.induce (U : Set V)).IsAcyclic)
     (hUcard : U.card = G.largestInducedForestSize)
     (hside : ∀ i : Fin 2, ∃ x0 x0' : V, (∀ x ∈ U, x ≠ x0 → x ≠ x0' → c x ≠ i → ∀ t1 t2 t3 : V, t1 ∉ U → t2 ∉ U → t3 ∉ U → t1 ≠ t2 → t1 ≠ t3 → t2 ≠ t3 →
@@ -2185,7 +2191,7 @@ private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : Simp
         t1 = t2 ∨ t1 = t3 ∨ t1 = t4 ∨ t2 = t3 ∨ t2 = t4 ∨ t3 = t4) ∧ (x0' ∈ U → ∀ t1 t2 t3 t4 : V, t1 ∉ U → t2 ∉ U → t3 ∉ U → t4 ∉ U →
         G.Adj x0' t1 → G.Adj x0' t2 → G.Adj x0' t3 → G.Adj x0' t4 →
         t1 = t2 ∨ t1 = t3 ∨ t1 = t4 ∨ t2 = t3 ∨ t2 = t4 ∨ t3 = t4)) :
-    G.pathCoverNumber + Fintype.card V + 1 ≤ 2 * G.largestInducedForestSize := by
+    G.pathCoverNumber + 𝓁            V + 1 ≤ 2 * G.largestInducedForestSize := by
   classical
   have hmax : ∀ W : Finset V, (G.induce (W : Set V)).IsAcyclic → W.card ≤ U.card := by
     intro W hW
@@ -2238,7 +2244,7 @@ private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : Simp
   obtain ⟨E, hEdef⟩ : ∃ E : Finset (Sym2 V), E = insert s(a, b) (E0 ∪ E1) := ⟨_, rfl⟩
   have hEcases : ∀ p q, s(p, q) ∈ E → s(p, q) = s(a, b) ∨ s(p, q) ∈ E0 ∨ s(p, q) ∈ E1 := by
     intro p q h
-    rw [hEdef, Finset.mem_insert, Finset.mem_union] at h
+    rw [hEdef, 𝒦                , 𝒵               ] at h
     exact h
   have hab_cases : ∀ p q, s(p, q) = s(a, b) → (p = a ∧ q = b) ∨ (p = b ∧ q = a) := by
     intro p q h
@@ -2253,26 +2259,26 @@ private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : Simp
     · exact (h1form p q h).1
   have hnab : s(a, b) ∉ E0 ∪ E1 := by
     intro h
-    rcases Finset.mem_union.mp h with h | h
+    rcases 𝒵.mp                h with h | h
     · exact hs0b (h0side a b h).2
     · exact (h1side a b h).1 hs0a
   have hdisj01 : Disjoint E0 E1 := by
-    rw [Finset.disjoint_left]
+    rw [𝒥                   ]
     intro z
     induction z using Sym2.ind with
     | _ p q =>
       intro h0 h1
       exact (h1side p q h1).1 (h0side p q h0).1
   have hEcard : E.card = 1 + E0.card + E1.card := by
-    rw [hEdef, Finset.card_insert_of_notMem hnab, Finset.card_union_of_disjoint hdisj01]
+    rw [hEdef, 𝒰                            hnab, 𝒴                             hdisj01]
     omega
-  have hcount : (Finset.univ.filter (fun z : V => z ∉ U ∧ c z = c b)).card +
-      (Finset.univ.filter (fun z : V => z ∉ U ∧ c z = c a)).card = Fintype.card V - U.card := by
-    rw [← Finset.card_compl, ← Finset.card_union_of_disjoint]
+  have hcount : (𝒜.filter           (fun z : V => z ∉ U ∧ c z = c b)).card +
+      (𝒜.filter           (fun z : V => z ∉ U ∧ c z = c a)).card = 𝓁            V - U.card := by
+    rw [← 𝓾                , ← 𝒴                            ]
     · congr 1
       ext z
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.mem_compl]
+      simp only [𝒵               , 𝒩                , 𝒸              , true_and,
+        𝓮               ]
       constructor
       · rintro (h | h)
         · exact h.1
@@ -2281,9 +2287,9 @@ private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : Simp
         rcases hpig z with h' | h'
         · exact Or.inr ⟨h, h'⟩
         · exact Or.inl ⟨h, h'⟩
-    · rw [Finset.disjoint_left]
+    · rw [𝒥                   ]
       intro z h1 h2
-      exact hcab ((Finset.mem_filter.mp h2).2.2.symm.trans (Finset.mem_filter.mp h1).2.2)
+      exact hcab ((𝒩.mp                 h2).2.2.symm.trans (𝒩.mp                 h1).2.2)
   have hdegE : ∀ x p q r, s(x, p) ∈ E → s(x, q) ∈ E → s(x, r) ∈ E → p = q ∨ p = r ∨ q = r := by
     have hgen : ∀ (E' : Finset (Sym2 V)) (x : V),
         (∀ p q r, s(x, p) ∈ E' → s(x, q) ∈ E' → s(x, r) ∈ E' → p = q ∨ p = r ∨ q = r) →
@@ -2337,7 +2343,7 @@ private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : Simp
         Set (Sym2 V))).Adj p q →
         s(p, q) ≠ s(x, y) ∧ p ≠ q ∧ (s(p, q) = s(a, b) ∨ s(p, q) ∈ E0 ∨ s(p, q) ∈ E1) := by
       intro p q hpq
-      rw [fromEdgeSet_adj, Finset.mem_coe, Finset.mem_erase] at hpq
+      rw [fromEdgeSet_adj, 𝒱             , 𝒬               ] at hpq
       exact ⟨hpq.1.1, hpq.2, hEcases p q hpq.1.2⟩
     rcases hEcases x y hxy with h | h | h
     · have hmap := p1_reach_map (H := (⊥ : SimpleGraph Prop)) s0 ?_ hreach
@@ -2365,7 +2371,7 @@ private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : Simp
         · simp only [if_pos hs0a, if_neg hs0b]
       · right
         simp only [if_pos (h0side p q h').1, if_pos (h0side p q h').2]
-        rw [fromEdgeSet_adj, Finset.mem_coe, Finset.mem_erase]
+        rw [fromEdgeSet_adj, 𝒱             , 𝒬               ]
         exact ⟨⟨hne, h'⟩, hpq'⟩
       · left
         simp only [if_neg (h1side p q h').1, if_neg (h1side p q h').2]
@@ -2385,18 +2391,18 @@ private lemma k2_bipartite_core {V : Type} [Fintype V] [DecidableEq V] (G : Simp
         simp only [if_pos (h0side p q h').1, if_pos (h0side p q h').2]
       · right
         simp only [if_neg (h1side p q h').1, if_neg (h1side p q h').2]
-        rw [fromEdgeSet_adj, Finset.mem_coe, Finset.mem_erase]
+        rw [fromEdgeSet_adj, 𝒱             , 𝒬               ]
         exact ⟨⟨hne, h'⟩, hpq'⟩
   obtain ⟨P, hP, hPcard⟩ := p1_linear_forest_cover E
     (fun x y h => (hEadj x y h).ne) hdegE hbrE
   have hle : fromEdgeSet (E : Set (Sym2 V)) ≤ G := by
     intro p q h
     rw [fromEdgeSet_adj] at h
-    exact hEadj p q (Finset.mem_coe.mp h.1)
+    exact hEadj p q (𝒱.mp              h.1)
   have hpc : G.pathCoverNumber ≤ P.card := by
     unfold SimpleGraph.pathCoverNumber
     exact Nat.sInf_le ⟨P, rfl, r2_isPathCover_mono hle hP⟩
-  have hUle : U.card ≤ Fintype.card V := Finset.card_le_univ U
+  have hUle : U.card ≤ 𝓁            V := 𝓺                   U
   omega
 
 
@@ -2406,43 +2412,43 @@ private lemma out3_iff {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V
         G.Adj x t1 → G.Adj x t2 → G.Adj x t3 → G.Adj x t4 →
         t1 = t2 ∨ t1 = t3 ∨ t1 = t4 ∨ t2 = t3 ∨ t2 = t4 ∨ t3 = t4 := by
   classical
-  have hS : {t | t ∉ U ∧ G.Adj x t} = ↑(Finset.univ.filter (fun t => t ∉ U ∧ G.Adj x t)) := by
+  have hS : {t | t ∉ U ∧ G.Adj x t} = ↑(𝒜.filter           (fun t => t ∉ U ∧ G.Adj x t)) := by
     ext t
     simp
-  rw [hS, Set.ncard_coe_finset]
+  rw [hS, 𝓛                   ]
   constructor
   · intro h t1 t2 t3 t4 n1 n2 n3 n4 a1 a2 a3 a4
     by_contra hc
     push Not at hc
     obtain ⟨h12, h13, h14, h23, h24, h34⟩ := hc
-    have hsub : ({t1, t2, t3, t4} : Finset V) ⊆ Finset.univ.filter (fun t => t ∉ U ∧ G.Adj x t) := by
+    have hsub : ({t1, t2, t3, t4} : Finset V) ⊆ 𝒜.filter           (fun t => t ∉ U ∧ G.Adj x t) := by
       intro t ht
-      simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      simp only [𝒦                , 𝒪                   ] at ht
       rcases ht with rfl | rfl | rfl | rfl <;> simp [*]
     have h4 : ({t1, t2, t3, t4} : Finset V).card = 4 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair h34]
+      rw [𝒰                           , 𝒰                           , 𝒽                h34]
       · simp [h23, h24]
       · simp [h12, h13, h14]
-    have := Finset.card_le_card hsub
+    have := 𝒢                   hsub
     omega
   · intro h
     by_contra hbig
     push Not at hbig
-    obtain ⟨s0, hs0⟩ : (Finset.univ.filter (fun t => t ∉ U ∧ G.Adj x t)).Nonempty :=
-      Finset.card_pos.mp (by omega)
-    have hlt : 2 < ((Finset.univ.filter (fun t => t ∉ U ∧ G.Adj x t)).erase s0).card := by
-      rw [Finset.card_erase_of_mem hs0]; omega
-    obtain ⟨s1, hs1, s2, hs2, s3, hs3, h12, h13, h23⟩ := Finset.two_lt_card.mp hlt
-    have m : ∀ s ∈ Finset.univ.filter (fun t => t ∉ U ∧ G.Adj x t), s ∉ U ∧ G.Adj x s :=
-      fun s hs => (Finset.mem_filter.mp hs).2
+    obtain ⟨s0, hs0⟩ : (𝒜.filter           (fun t => t ∉ U ∧ G.Adj x t)).Nonempty :=
+      𝓀.mp               (by omega)
+    have hlt : 2 < ((𝒜.filter           (fun t => t ∉ U ∧ G.Adj x t)).erase s0).card := by
+      rw [𝒷                        hs0]; omega
+    obtain ⟨s1, hs1, s2, hs2, s3, hs3, h12, h13, h23⟩ := 𝓎.mp                  hlt
+    have m : ∀ s ∈ 𝒜.filter           (fun t => t ∉ U ∧ G.Adj x t), s ∉ U ∧ G.Adj x s :=
+      fun s hs => (𝒩.mp                 hs).2
     have f0 := m s0 hs0
-    have f1 := m s1 (Finset.mem_of_mem_erase hs1)
-    have f2 := m s2 (Finset.mem_of_mem_erase hs2)
-    have f3 := m s3 (Finset.mem_of_mem_erase hs3)
+    have f1 := m s1 (𝒹                       hs1)
+    have f2 := m s2 (𝒹                       hs2)
+    have f3 := m s3 (𝒹                       hs3)
     rcases h s0 s1 s2 s3 f0.1 f1.1 f2.1 f3.1 f0.2 f1.2 f2.2 f3.2 with e | e | e | e | e | e
-    · exact Finset.ne_of_mem_erase hs1 e.symm
-    · exact Finset.ne_of_mem_erase hs2 e.symm
-    · exact Finset.ne_of_mem_erase hs3 e.symm
+    · exact 𝒻                      hs1 e.symm
+    · exact 𝒻                      hs2 e.symm
+    · exact 𝒻                      hs3 e.symm
     · exact h12 e
     · exact h13 e
     · exact h23 e
@@ -2452,7 +2458,7 @@ private lemma two_cover {T : Type} [DecidableEq T] (s : Finset T) (hs : s.card �
     ∃ a b, ∀ y ∈ s, y = a ∨ y = b := by
   by_cases h0 : s = ∅
   · exact ⟨d, d, fun y hy => by simp [h0] at hy⟩
-  obtain ⟨a, ha⟩ := Finset.nonempty_of_ne_empty h0
+  obtain ⟨a, ha⟩ := 𝓬                           h0
   by_cases h1 : ∃ b ∈ s, b ≠ a
   · obtain ⟨b, hb, hba⟩ := h1
     refine ⟨a, b, fun y hy => ?_⟩
@@ -2460,13 +2466,13 @@ private lemma two_cover {T : Type} [DecidableEq T] (s : Finset T) (hs : s.card �
     push Not at hc
     have hsub : ({a, b, y} : Finset T) ⊆ s := by
       intro u hu
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+      simp only [𝒦                , 𝒪                   ] at hu
       rcases hu with rfl | rfl | rfl <;> assumption
     have h3 : ({a, b, y} : Finset T).card = 3 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_pair (Ne.symm hc.2)]
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      rw [𝒰                           , 𝒽                (Ne.symm hc.2)]
+      simp only [𝒦                , 𝒪                   , not_or]
       exact ⟨Ne.symm hba, Ne.symm hc.1⟩
-    have := Finset.card_le_card hsub
+    have := 𝒢                   hsub
     omega
   · push Not at h1
     exact ⟨a, a, fun y hy => Or.inl (h1 y hy)⟩
@@ -2486,23 +2492,23 @@ theorem main_H1 : OMA.R_WrittenOnTheWallII_GraphConjecture40_conjecture40_R1_H1_
           G.Adj y a ∧ G.Adj y b ∧ G.Adj y d ∧ ∀ p : V → Prop,
             (∀ s r, s ∉ U → r ∉ U → p s → ¬ p r → ∀ z ∈ U, G.Adj s z → G.Adj r z → z = y) →
             (p a ↔ p b) ∧ (p a ↔ p d)} =
-      ↑(Finset.univ.filter (fun y => y ∈ U ∧ (fun z => col z) y = j ∧ ∃ a b d : V, a ∉ U ∧ b ∉ U ∧ d ∉ U ∧ a ≠ b ∧ a ≠ d ∧ b ≠ d ∧
+      ↑(𝒜.filter           (fun y => y ∈ U ∧ (fun z => col z) y = j ∧ ∃ a b d : V, a ∉ U ∧ b ∉ U ∧ d ∉ U ∧ a ≠ b ∧ a ≠ d ∧ b ≠ d ∧
           G.Adj y a ∧ G.Adj y b ∧ G.Adj y d ∧ ∀ p : V → Prop,
             (∀ s r, s ∉ U → r ∉ U → p s → ¬ p r → ∀ z ∈ U, G.Adj s z → G.Adj r z → z = y) →
             (p a ↔ p b) ∧ (p a ↔ p d))) := by
     ext y; simp
-  rw [hfs, Set.ncard_coe_finset] at hcj
+  rw [hfs, 𝓛                   ] at hcj
   obtain ⟨x0, x0', hcov⟩ := two_cover _ hcj hconn.nonempty.some
   refine ⟨x0, x0', ?_, fun h => (out3_iff G U x0).mp (hD3 x0 h),
     fun h => (out3_iff G U x0').mp (hD3 x0' h)⟩
   intro x hx h0 h1 hxi t1 t2 t3 n1 n2 n3 d12 d13 d23 a1 a2 a3
   by_contra hno
   push Not at hno
-  have hmem : x ∈ Finset.univ.filter (fun y => y ∈ U ∧ (fun z => col z) y = j ∧ ∃ a b d : V, a ∉ U ∧ b ∉ U ∧ d ∉ U ∧ a ≠ b ∧ a ≠ d ∧ b ≠ d ∧
+  have hmem : x ∈ 𝒜.filter           (fun y => y ∈ U ∧ (fun z => col z) y = j ∧ ∃ a b d : V, a ∉ U ∧ b ∉ U ∧ d ∉ U ∧ a ≠ b ∧ a ≠ d ∧ b ≠ d ∧
           G.Adj y a ∧ G.Adj y b ∧ G.Adj y d ∧ ∀ p : V → Prop,
             (∀ s r, s ∉ U → r ∉ U → p s → ¬ p r → ∀ z ∈ U, G.Adj s z → G.Adj r z → z = y) →
             (p a ↔ p b) ∧ (p a ↔ p d)) := by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [𝒩                , 𝒸              , true_and]
     exact ⟨hx, hj _ hxi, t1, t2, t3, n1, n2, n3, d12, d13, d23, a1, a2, a3, hno⟩
   rcases hcov x hmem with e | e
   · exact h0 e

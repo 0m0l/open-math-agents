@@ -1,310 +1,306 @@
 import OMAStatements.S_mo_238755
 
-open scoped ContDiff Matrix
+namespace OMA.CE
 
-namespace OMA.Counterexample238755
+open MeasureTheory Metric
+open scoped ContDiff
 
-open OMA.S_mo_238755 MeasureTheory Metric Set
+noncomputable def q (u : ℝ) : ℝ := -(Real.smoothTransition (32 * u - 1) * Real.sqrt u)
 
-noncomputable def profile (t : ℝ) : ℝ := Real.smoothTransition (1 - 4 * t)
+lemma q_contDiff : ContDiff ℝ ∞ q := by
+  rw [contDiff_iff_contDiffAt]
+  intro u
+  rcases lt_or_ge 0 u with hu | hu
+  · unfold q
+    apply ContDiffAt.neg
+    apply ContDiffAt.mul
+    · exact (Real.smoothTransition.contDiff.comp (by fun_prop)).contDiffAt
+    · exact Real.contDiffAt_sqrt hu.ne'
+  · have : q =ᶠ[nhds u] fun _ => 0 := by
+      have : Set.Iio (1/32 : ℝ) ∈ nhds u := Iio_mem_nhds (by linarith)
+      filter_upwards [this] with v hv
+      simp only [Set.mem_Iio] at hv
+      unfold q
+      rw [Real.smoothTransition.zero_of_nonpos (by linarith)]
+      simp
+    exact (contDiffAt_const).congr_of_eventuallyEq this
 
-lemma profile_smooth : ContDiff ℝ ∞ profile :=
-  Real.smoothTransition.contDiff.comp (by fun_prop : ContDiff ℝ ∞ fun t : ℝ => 1 - 4 * t)
+lemma q_eq (u : ℝ) (h : 1/16 ≤ u) : q u = -Real.sqrt u := by
+  unfold q
+  rw [Real.smoothTransition.one_of_one_le (by linarith)]
+  simp
 
-noncomputable def primitive (t : ℝ) : ℝ := ∫ s in (0 : ℝ)..t, profile s
+noncomputable def φ (z : ℝ) : ℝ := z + q (z ^ 2)
 
-lemma primitive_derivative (t : ℝ) : HasDerivAt primitive (profile t) t := by
-  have hc := profile_smooth.continuous
-  exact intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable _ _)
-    hc.aestronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
+lemma φ_contDiff : ContDiff ℝ ∞ φ := by
+  unfold φ
+  exact contDiff_id.add (q_contDiff.comp (by fun_prop))
 
-lemma primitive_smooth : ContDiff ℝ ∞ primitive := by
-  refine contDiff_infty_iff_deriv.mpr ⟨fun t => (primitive_derivative t).differentiableAt, ?_⟩
-  rw [show deriv primitive = profile from funext fun t => (primitive_derivative t).deriv]
-  exact profile_smooth
-
-lemma profile_deriv_smooth : ContDiff ℝ ∞ (deriv profile) :=
-  (contDiff_infty_iff_deriv.mp profile_smooth).2
-
-lemma profile_deriv_bounded : ∃ C : ℝ, ∀ t, |deriv profile t| ≤ C := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc (α := ℝ) (a := 0) (b := (1 / 4 : ℝ))).exists_bound_of_continuousOn
-    profile_deriv_smooth.continuous.continuousOn
-  have hC0 : 0 ≤ C := (norm_nonneg (deriv profile 0)).trans (hC 0 ⟨le_rfl, by norm_num⟩)
-  refine ⟨C, fun t => ?_⟩
-  by_cases ht : t ∈ Icc (0 : ℝ) (1 / 4)
-  · simpa only [Real.norm_eq_abs] using hC t ht
-  have hzero : deriv profile t = 0 := by
-    rcases lt_or_ge t 0 with ht0 | ht0
-    · have he : profile =ᶠ[nhds t] (fun _ : ℝ => (1 : ℝ)) := by
-        filter_upwards [Iio_mem_nhds ht0] with s hs
-        exact Real.smoothTransition.one_of_one_le (by change s < 0 at hs; linarith)
-      simpa using he.deriv_eq
-    · have ht1 : 1 / 4 < t := lt_of_not_ge (fun hs => ht ⟨ht0, hs⟩)
-      have he : profile =ᶠ[nhds t] (fun _ : ℝ => (0 : ℝ)) := by
-        filter_upwards [Ioi_mem_nhds ht1] with s hs
-        exact Real.smoothTransition.zero_of_nonpos (by change 1 / 4 < s at hs; linarith)
-      simpa using he.deriv_eq
-  simpa [hzero] using hC0
-
-noncomputable def coefficient (ε t : ℝ) : ℝ := ε / 2 * deriv profile t
-
-lemma exists_coefficient : ∃ ε : ℝ, 0 < ε ∧ ∀ t, |coefficient ε t| < 1 := by
-  obtain ⟨C, hC⟩ := profile_deriv_bounded
-  let D := max C 1
-  have hD : 0 < D := zero_lt_one.trans_le (le_max_right _ _)
-  refine ⟨D⁻¹, inv_pos.mpr hD, fun t => ?_⟩
-  rw [coefficient, abs_mul, abs_of_pos (half_pos (inv_pos.mpr hD))]
-  have ht : |deriv profile t| ≤ D := (hC t).trans (le_max_left _ _)
-  calc
-    D⁻¹ / 2 * |deriv profile t| ≤ D⁻¹ / 2 * D :=
-      mul_le_mul_of_nonneg_left ht (half_pos (inv_pos.mpr hD)).le
-    _ = 1 / 2 := by field_simp
-    _ < 1 := by norm_num
-
-noncomputable def metric (a : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![1, -a, 0; -a, 1, 0; 0, 0, 1 - a ^ 2]
-
-noncomputable def conductivity (a : ℝ) : Matrix (Fin 3) (Fin 3) ℝ :=
-  !![1, a, 0; a, 1, 0; 0, 0, 1]
-
-lemma metric_symm (a : ℝ) (i j : Fin 3) : metric a i j = metric a j i := by
-  fin_cases i <;> fin_cases j <;> rfl
-
-lemma factor_pos {a : ℝ} (ha : |a| < 1) : 0 < 1 - a ^ 2 := by
-  obtain ⟨hl, hr⟩ := abs_lt.mp ha
-  nlinarith [mul_pos (show 0 < 1 - a by linarith) (show 0 < 1 + a by linarith)]
-
-lemma metric_posDef {a : ℝ} (ha : |a| < 1) : (metric a).PosDef := by
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos (Matrix.IsHermitian.ext fun i j => ?_) ?_
-  · simpa only [star_trivial] using metric_symm a j i
-  intro v hv
-  have hq : star v ⬝ᵥ (metric a *ᵥ v) =
-      (v 0 - a * v 1) ^ 2 + (1 - a ^ 2) * ((v 1) ^ 2 + (v 2) ^ 2) := by
-    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_three, metric]
-    ring
-  rw [hq]
-  by_cases h1 : v 1 = 0
-  · by_cases h2 : v 2 = 0
-    · have h0 : v 0 ≠ 0 := by
-        intro hz
-        apply hv
-        funext i
-        fin_cases i <;> assumption
-      simpa [h1, h2] using sq_pos_of_ne_zero h0
-    · exact add_pos_of_nonneg_of_pos (sq_nonneg _)
-        (mul_pos (factor_pos ha) (by simpa [h1] using sq_pos_of_ne_zero h2))
-  · exact add_pos_of_nonneg_of_pos (sq_nonneg _)
-      (mul_pos (factor_pos ha) (add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero h1) (sq_nonneg _)))
-
-lemma metric_det (a : ℝ) : (metric a).det = (1 - a ^ 2) ^ 2 := by
-  rw [Matrix.det_fin_three]
-  simp [metric]
+lemma φ_zero (z : ℝ) (h1 : 1/4 < z) (h2 : z < 1/2) : φ z = 0 := by
+  unfold φ
+  rw [q_eq _ (by nlinarith), Real.sqrt_sq (by linarith)]
   ring
 
-lemma metric_mul_conductivity (a : ℝ) :
-    metric a * conductivity a = (1 - a ^ 2) • (1 : Matrix (Fin 3) (Fin 3) ℝ) := by
+lemma deriv_φ_zero (z : ℝ) (h1 : 1/4 < z) (h2 : z < 1/2) : deriv φ z = 0 := by
+  have : φ =ᶠ[nhds z] fun _ => 0 := by
+    filter_upwards [Ioo_mem_nhds h1 h2] with v hv
+    exact φ_zero v hv.1 hv.2
+  rw [this.deriv_eq]
+  simp
+
+noncomputable def a (z : ℝ) : ℝ := -(deriv (deriv φ) z) / 2
+
+lemma dφ_contDiff : ContDiff ℝ ∞ (deriv φ) := φ_contDiff.iterate_deriv 1
+
+lemma ddφ_contDiff : ContDiff ℝ ∞ (deriv (deriv φ)) := φ_contDiff.iterate_deriv 2
+
+lemma a_contDiff : ContDiff ℝ ∞ a := by
+  unfold a
+  exact (ddφ_contDiff.neg).div_const _
+
+
+abbrev E3 := OMA.S_mo_238755.E 3
+
+lemma line (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (u : E3 → F) (x v : E3)
+    (hu : DifferentiableAt ℝ u x) : fderiv ℝ u x v = deriv (fun t : ℝ => u (x + t • v)) 0 := by
+  have h1 : HasDerivAt (fun t : ℝ => x + t • v) v 0 := by
+    simpa using ((hasDerivAt_id (0:ℝ)).smul_const v).const_add x
+  have h2 : HasFDerivAt u (fderiv ℝ u x) (x + (0:ℝ) • v) := by simpa using hu.hasFDerivAt
+  exact ((h2.comp_hasDerivAt (0:ℝ) h1).deriv).symm
+
+lemma diff_coord (i : Fin 3) : Differentiable ℝ (fun y : E3 => y i) := by fun_prop
+
+lemma cd_coord (i : Fin 3) : ContDiff ℝ ∞ (fun y : E3 => y i) := by fun_prop
+
+noncomputable def e2 : E3 := EuclideanSpace.single (2 : Fin 3) (1:ℝ)
+
+noncomputable def w (y : E3) : E3 := y + (y 0 * y 1 + φ (y 2) - y 2) • e2
+
+lemma w_apply (y : E3) : w y 0 = y 0 ∧ w y 1 = y 1 ∧ w y 2 = y 0 * y 1 + φ (y 2) := by
+  simp [w, e2]
+
+open OMA.S_mo_238755 in
+lemma pd_coord (i j : Fin 3) (x : E3) :
+    partialDeriv i (fun y : E3 => y j) x = if j = i then 1 else 0 := by
+  unfold partialDeriv
+  have : (fun y : E3 => y j) = fun y => (EuclideanSpace.proj j : E3 →L[ℝ] ℝ) y := rfl
+  rw [this, ContinuousLinearMap.fderiv]
+  simp
+
+open OMA.S_mo_238755 in
+lemma pd_comp2 (i : Fin 3) (G : ℝ → ℝ) (hG : Differentiable ℝ G) (x : E3) :
+    partialDeriv i (fun y : E3 => G (y 2)) x = if (2:Fin 3) = i then deriv G (x 2) else 0 := by
+  unfold partialDeriv
+  have h1 : HasFDerivAt (fun y : E3 => y 2) (EuclideanSpace.proj (2:Fin 3) : E3 →L[ℝ] ℝ) x :=
+    (EuclideanSpace.proj (2:Fin 3) : E3 →L[ℝ] ℝ).hasFDerivAt
+  have h2 := (hG (x 2)).hasDerivAt.comp_hasFDerivAt x h1
+  rw [show (fun y : E3 => G (y 2)) = G ∘ fun y : E3 => y 2 from rfl, h2.fderiv]
+  simp
+
+open OMA.S_mo_238755 in
+lemma pd_add (i : Fin 3) (u v : E3 → ℝ) (x : E3) (hu : DifferentiableAt ℝ u x)
+    (hv : DifferentiableAt ℝ v x) :
+    partialDeriv i (fun y => u y + v y) x = partialDeriv i u x + partialDeriv i v x := by
+  unfold partialDeriv
+  rw [show (fun y => u y + v y) = u + v from rfl, (hu.hasFDerivAt.add hv.hasFDerivAt).fderiv]
+  rfl
+
+open OMA.S_mo_238755 in
+lemma pd_mul (i : Fin 3) (u v : E3 → ℝ) (x : E3) (hu : DifferentiableAt ℝ u x)
+    (hv : DifferentiableAt ℝ v x) :
+    partialDeriv i (fun y => u y * v y) x = u x * partialDeriv i v x + v x * partialDeriv i u x := by
+  unfold partialDeriv
+  rw [show (fun y => u y * v y) = u * v from rfl, (hu.hasFDerivAt.mul hv.hasFDerivAt).fderiv]
+  simp
+
+open OMA.S_mo_238755 in
+lemma pd_comp2' (i : Fin 3) (u : E3 → ℝ) (G : ℝ → ℝ) (hG : Differentiable ℝ G) (hu : ∀ y, u y = G (y 2)) (x : E3) :
+    partialDeriv i u x = if (2:Fin 3) = i then deriv G (x 2) else 0 := by
+  rw [show u = fun y => G (y 2) from funext hu]; exact pd_comp2 i G hG x
+
+open OMA.S_mo_238755 in
+lemma pdU2 (j : Fin 3) (y : E3) : partialDeriv j (fun y : E3 => y 0 * y 1 + φ (y 2)) y =
+    if j = 0 then y 1 else if j = 1 then y 0 else deriv φ (y 2) := by
+  have hφ : Differentiable ℝ φ := φ_contDiff.differentiable (by simp)
+  rw [pd_add j _ _ y (by fun_prop) (by fun_prop),
+    pd_mul j _ _ y (by fun_prop) (by fun_prop), pd_coord, pd_coord, pd_comp2 _ _ hφ]
+  fin_cases j <;> simp
+
+open OMA.S_mo_238755 in
+@[simp] lemma pd_const (i : Fin 3) (c : ℝ) (x : E3) : partialDeriv i (fun _ : E3 => c) x = 0 := by
+  simp [partialDeriv]
+
+def gM (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![1 + t^2, -t, 0; -t, 1, 0; 0, 0, 1]
+def Hm (t : ℝ) : Matrix (Fin 3) (Fin 3) ℝ := !![1, t, 0; t, 1 + t^2, 0; 0, 0, 1]
+
+noncomputable def gg : Fin 3 → Fin 3 → E3 → ℝ := fun i j y => gM (a (y 2)) i j
+
+open OMA.S_mo_238755 in
+lemma mm (y : E3) : metricMatrix gg y = gM (a (y 2)) := by
+  ext i j; rfl
+
+lemma det_gM (t : ℝ) : (gM t).det = 1 := by
+  simp [Matrix.det_fin_three, gM]; ring
+
+lemma inv_gM (t : ℝ) : (gM t)⁻¹ = Hm t := by
+  apply Matrix.inv_eq_right_inv
   ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [Matrix.mul_apply, Fin.sum_univ_three, metric, conductivity] <;> ring
+  fin_cases i <;> fin_cases j <;> simp [gM, Hm, Matrix.mul_apply, Fin.sum_univ_three] <;> ring
 
-lemma scaled_inverse {a : ℝ} (ha : |a| < 1) (i j : Fin 3) :
-    Real.sqrt (metric a).det * (metric a)⁻¹ i j = conductivity a i j := by
-  have hd := factor_pos ha
-  have hi : (metric a)⁻¹ = (1 - a ^ 2)⁻¹ • conductivity a := by
-    apply Matrix.inv_eq_right_inv
-    rw [Matrix.mul_smul, metric_mul_conductivity, smul_smul, inv_mul_cancel₀ hd.ne', one_smul]
-  rw [metric_det, Real.sqrt_sq hd.le, hi, Matrix.smul_apply, smul_eq_mul, ← mul_assoc,
-    mul_inv_cancel₀ hd.ne', one_mul]
+lemma posDef_gM (t : ℝ) : (gM t).PosDef := by
+  rw [Matrix.posDef_iff_dotProduct_mulVec]
+  refine ⟨?_, ?_⟩
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp [gM]
+  · intro x hx
+    simp [gM, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+    by_contra hc
+    apply hx
+    have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (t * x 0 - x 1), sq_nonneg (x 2)]
+    have h1 : x 1 = 0 := by
+      rw [h0] at hc; nlinarith [sq_nonneg (x 1), sq_nonneg (x 2)]
+    have h2 : x 2 = 0 := by
+      rw [h0, h1] at hc; nlinarith [sq_nonneg (x 2)]
+    ext i; fin_cases i <;> simp [h0, h1, h2]
 
-noncomputable abbrev coordinate (i : Fin 3) : E 3 →L[ℝ] ℝ := EuclideanSpace.proj i
+lemma a_diff : Differentiable ℝ a := a_contDiff.differentiable (by simp)
+lemma φ_diff : Differentiable ℝ φ := φ_contDiff.differentiable (by simp)
+lemma dφ_diff : Differentiable ℝ (deriv φ) := dφ_contDiff.differentiable (by simp)
 
-@[local simp] lemma coordinate_apply (i : Fin 3) (x : E 3) : coordinate i x = x i := rfl
+open OMA.S_mo_238755 in
+lemma harm (x : E3) (k : Fin 3) : scaledLaplaceBeltrami gg (fun y => w y k) x = 0 := by
+  unfold scaledLaplaceBeltrami
+  simp only [mm, det_gM, inv_gM, Real.sqrt_one, one_mul]
+  have ha := a_diff
+  have hφ := φ_diff
+  have hdφ := dφ_diff
+  fin_cases k
+  · have : (fun y => w y 0) = fun y : E3 => y 0 := funext fun y => (w_apply y).1
+    simp only [Fin.zero_eta, Fin.isValue, this, pd_coord]
+    simp [Fin.sum_univ_three, Hm, pd_comp2 _ _ ha]
+  · have : (fun y => w y 1) = fun y : E3 => y 1 := funext fun y => (w_apply y).2.1
+    simp only [Fin.mk_one, Fin.isValue, this, pd_coord]
+    simp [Fin.sum_univ_three, Hm, pd_comp2 _ _ ha]
+    rw [pd_comp2' 1 _ (fun t => 1 + a t ^ 2) (by fun_prop) (fun y => rfl)]
+    simp
+  · have : (fun y => w y 2) = fun y : E3 => y 0 * y 1 + φ (y 2) := funext fun y => (w_apply y).2.2
+    simp only [Fin.reduceFinMk, Fin.isValue, this]
+    simp only [pdU2]
+    simp [Fin.sum_univ_three, Hm]
+    rw [pd_add 0 _ _ x, pd_mul 0 _ _ x, pd_add 1 _ _ x, pd_mul 1 _ _ x, pd_mul 1 _ _ x,
+      pd_coord, pd_coord, pd_coord, pd_coord, pd_comp2 _ _ ha, pd_comp2 _ _ ha, pd_comp2 _ _ hdφ,
+      pd_comp2' 1 _ (fun t => 1 + a t ^ 2) (by fun_prop) (fun y => rfl)]
+    · simp [a]
+    all_goals fun_prop
 
-noncomputable def directional (i : Fin 3) (u : E 3 → ℝ) (x : E 3) : ℝ :=
-  fderiv ℝ u x (EuclideanSpace.single i 1)
+lemma hasFDeriv_shear (k : E3 → ℝ) (y : E3) (hk : DifferentiableAt ℝ k y) :
+    HasFDerivAt (fun y => y + k y • e2) (ContinuousLinearMap.id ℝ E3 + (fderiv ℝ k y).smulRight e2) y :=
+  (hasFDerivAt_id y).add (hk.hasFDerivAt.smul_const e2)
 
-lemma directional_coordinate (i j : Fin 3) (x : E 3) :
-    directional j (fun y : E 3 => y i) x = if i = j then 1 else 0 := by
-  change directional j (coordinate i) x = _
-  rw [directional, (coordinate i).hasFDerivAt.fderiv]
-  exact PiLp.single_apply 2 ℝ j 1 i
+lemma det_shear (L : E3 →L[ℝ] ℝ) :
+    LinearMap.det (((ContinuousLinearMap.id ℝ E3 + L.smulRight e2) : E3 →L[ℝ] E3) : E3 →ₗ[ℝ] E3)
+      = 1 + L e2 := by
+  rw [← LinearMap.det_toMatrix (EuclideanSpace.basisFun (Fin 3) ℝ).toBasis]
+  rw [Matrix.det_fin_three]
+  simp [LinearMap.toMatrix_apply, e2]
 
-noncomputable def coefficients (ε : ℝ) (i j : Fin 3) (x : E 3) : ℝ :=
-  metric (coefficient ε (x 2)) i j
 
-lemma coefficients_smooth (ε : ℝ) (i j : Fin 3) : ContDiff ℝ ∞ (coefficients ε i j) := by
-  have h : ContDiff ℝ ∞ (fun x : E 3 => coefficient ε (x 2)) :=
-    contDiff_const.mul (profile_deriv_smooth.comp (coordinate 2).contDiff)
-  fin_cases i <;> fin_cases j <;>
-    first | exact contDiff_const | exact h.neg | exact contDiff_const.sub (h.pow 2)
+noncomputable def kw (y : E3) : ℝ := y 0 * y 1 + φ (y 2) - y 2
+noncomputable def kf (y : E3) : ℝ := y 0 * y 1 + q (1 - y 0 ^ 2 - y 1 ^ 2)
+noncomputable def f (y : E3) : E3 := y + kf y • e2
 
-noncomputable def shear (u : E 3 → ℝ) (x : E 3) : E 3 := WithLp.toLp 2 ![x 0, x 1, u x]
+lemma kw_cd : ContDiff ℝ ∞ kw := by
+  have := φ_contDiff
+  unfold kw; fun_prop
 
-lemma shear_first (u : E 3 → ℝ) (x : E 3) : shear u x 0 = x 0 := rfl
-lemma shear_second (u : E 3 → ℝ) (x : E 3) : shear u x 1 = x 1 := rfl
-lemma shear_third (u : E 3 → ℝ) (x : E 3) : shear u x 2 = u x := rfl
+lemma kf_cd : ContDiff ℝ ∞ kf := by
+  have := q_contDiff
+  unfold kf; fun_prop
 
-lemma shear_smooth {u : E 3 → ℝ} (hu : ContDiff ℝ ∞ u) : ContDiff ℝ ∞ (shear u) := by
-  refine contDiff_piLp' 2 (fun i => ?_)
-  fin_cases i
-  · exact (coordinate 0).contDiff
-  · exact (coordinate 1).contDiff
-  · exact hu
+lemma w_cd : ContDiff ℝ ∞ w := by
+  have := kw_cd
+  show ContDiff ℝ ∞ (fun y => y + kw y • e2)
+  fun_prop
 
-lemma shear_det {u : E 3 → ℝ} (hu : ContDiff ℝ ∞ u) (x : E 3) :
-    LinearMap.det (fderiv ℝ (shear u) x).toLinearMap = directional 2 u x := by
-  let b := PiLp.basisFun 2 ℝ (Fin 3)
-  have hentry (i j : Fin 3) :
-      LinearMap.toMatrix b b (fderiv ℝ (shear u) x).toLinearMap i j =
-        directional j (fun y => shear u y i) x := by
-    rw [LinearMap.toMatrix_apply]
-    change (fderiv ℝ (shear u) x (b j)) i = _
-    rw [show b j = EuclideanSpace.single j 1 from PiLp.basisFun_apply _ _ _ _]
-    have h := (coordinate i).hasFDerivAt.comp x ((shear_smooth hu).differentiable
-      (by simp) x).hasFDerivAt
-    change _ = directional j ((coordinate i) ∘ shear u) x
-    rw [directional, h.fderiv]
-    rfl
-  rw [← LinearMap.det_toMatrix b, Matrix.det_fin_three]
-  norm_num [hentry, shear_first, shear_second, shear_third, directional_coordinate, Fin.ext_iff]
+lemma f_cd : ContDiff ℝ ∞ f := by
+  have := kf_cd
+  unfold f; fun_prop
 
-noncomputable def height (ε : ℝ) (x : E 3) : ℝ := -(x 0 * x 1) + ε * primitive (x 2)
+lemma kw_e2 (y : E3) : fderiv ℝ kw y e2 = deriv φ (y 2) - 1 := by
+  have h := pd_add 2 (fun y : E3 => y 0 * y 1 + φ (y 2)) (fun y => - y 2) y
+    (by have := φ_diff; fun_prop) (by fun_prop)
+  have e : kw = fun y : E3 => (y 0 * y 1 + φ (y 2)) + - y 2 := by
+    funext y; unfold kw; ring
+  rw [e]
+  have h2 : OMA.S_mo_238755.partialDeriv 2 (fun y : E3 => - y 2) y = -1 := by
+    rw [pd_comp2' 2 _ (fun t => -t) (by fun_prop) (fun y => rfl)]
+    simp
+  unfold OMA.S_mo_238755.partialDeriv at h h2
+  unfold e2
+  rw [h, h2]
+  have := pdU2 2 y
+  unfold OMA.S_mo_238755.partialDeriv at this
+  rw [this]; simp; ring
 
-noncomputable def correction (ε : ℝ) (x : E 3) : ℝ := ε / 4 * (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 - 1)
+lemma kf_e2 (y : E3) : fderiv ℝ kf y e2 = 0 := by
+  rw [line ℝ kf y e2 (kf_cd.differentiable (by simp) y)]
+  have : (fun t : ℝ => kf (y + t • e2)) = fun _ => kf y := by
+    funext t; simp [kf, e2]
+  rw [this]; simp
 
-lemma height_smooth (ε : ℝ) : ContDiff ℝ ∞ (height ε) :=
-  ((coordinate 0).contDiff.mul (coordinate 1).contDiff).neg.add
-    (contDiff_const.mul (primitive_smooth.comp (coordinate 2).contDiff))
-
-lemma correction_smooth (ε : ℝ) : ContDiff ℝ ∞ (correction ε) :=
-  contDiff_const.mul ((((coordinate 0).contDiff.pow 2).add
-    ((coordinate 1).contDiff.pow 2)).add ((coordinate 2).contDiff.pow 2) |>.sub contDiff_const)
-
-lemma directional_height (ε : ℝ) (i : Fin 3) (x : E 3) :
-    directional i (height ε) x = ![-x 1, -x 0, ε * profile (x 2)] i := by
-  have h := (((coordinate 0).hasFDerivAt (x := x)).mul
-    ((coordinate 1).hasFDerivAt (x := x))).neg.add
-    (((primitive_derivative (x 2)).comp_hasFDerivAt x (coordinate 2).hasFDerivAt).const_mul ε)
-  change HasFDerivAt (height ε) _ x at h
-  rw [directional, h.fderiv]
-  fin_cases i <;>
-    simp [smul_eq_mul]
-
-lemma directional_corrected_height (ε : ℝ) (x : E 3) :
-    directional 2 (fun y => height ε y + correction ε y) x =
-      ε * profile (x 2) + ε * x 2 / 2 := by
-  have hd0 := (height_smooth ε).differentiable (by simp) x
-  have h0 := ((coordinate 0).hasFDerivAt (x := x)).pow 2
-  have h1 := ((coordinate 1).hasFDerivAt (x := x)).pow 2
-  have h2 := ((coordinate 2).hasFDerivAt (x := x)).pow 2
-  have hc := (((h0.add h1).add h2).sub_const 1).const_mul (ε / 4)
-  change HasFDerivAt (correction ε) _ x at hc
-  have hd := hd0.hasFDerivAt.add hc
-  change HasFDerivAt (fun y => height ε y + correction ε y) _ x at hd
-  rw [directional, hd.fderiv, add_apply]
-  change directional 2 (height ε) x + _ = _
-  rw [directional_height]
-  simp [smul_eq_mul]
+lemma sphere_eq (y : E3) (hy : y ∈ sphere (0:E3) 1) : w y = f y := by
+  have h := EuclideanSpace.real_norm_sq_eq y
+  rw [mem_sphere_zero_iff_norm.mp hy] at h
+  simp [Fin.sum_univ_three] at h
+  show y + kw y • e2 = y + kf y • e2
+  congr 2
+  unfold kw kf φ
+  rw [show 1 - y 0 ^ 2 - y 1 ^ 2 = y 2 ^ 2 by linarith]
   ring
 
-lemma flux (ε : ℝ) (hε : ∀ t, |coefficient ε t| < 1) (i k : Fin 3) :
-    (fun y => Real.sqrt (metricMatrix (coefficients ε) y).det *
-      ∑ j : Fin 3, (metricMatrix (coefficients ε) y)⁻¹ i j *
-        directional j (fun z => shear (height ε) z k) y) =
-    (fun y => (![![1, coefficient ε (y 2), 0], ![coefficient ε (y 2), 1, 0],
-      ![-y 1 - coefficient ε (y 2) * y 0, -y 0 - coefficient ε (y 2) * y 1,
-        ε * profile (y 2)]] : Fin 3 → Fin 3 → ℝ) k i) := by
-  funext y
-  have hm : metricMatrix (coefficients ε) y = metric (coefficient ε (y 2)) := rfl
-  rw [Finset.mul_sum]
-  simp only [← mul_assoc, hm, scaled_inverse (hε (y 2)), Fin.sum_univ_three]
-  fin_cases k <;> fin_cases i <;>
-    simp [shear, directional_coordinate, directional_height, conductivity] <;> ring
+lemma det_w (y : E3) (h1 : 1/4 < y 2) (h2 : y 2 < 1/2) :
+    LinearMap.det ((fderiv ℝ w y : E3 →L[ℝ] E3) : E3 →ₗ[ℝ] E3) = 0 := by
+  rw [show w = fun y => y + kw y • e2 from rfl, (hasFDeriv_shear kw y (kw_cd.differentiable (by simp) y)).fderiv, det_shear, kw_e2,
+    deriv_φ_zero _ h1 h2]
+  ring
 
-lemma harmonic (ε : ℝ) (hε : ∀ t, |coefficient ε t| < 1) (x : E 3) (k : Fin 3) :
-    scaledLaplaceBeltrami (coefficients ε) (fun y => shear (height ε) y k) x = 0 := by
-  change (∑ i : Fin 3, directional i (fun y =>
-    Real.sqrt (metricMatrix (coefficients ε) y).det *
-      ∑ j : Fin 3, (metricMatrix (coefficients ε) y)⁻¹ i j *
-        directional j (fun z => shear (height ε) z k) y) x) = 0
-  simp_rw [flux ε hε]
-  rw [Fin.sum_univ_three]
-  have hcoef := ((profile_deriv_smooth.differentiable (by simp) (x 2)).hasDerivAt
-    |>.const_mul (ε / 2)).comp_hasFDerivAt x (coordinate 2).hasFDerivAt
-  change HasFDerivAt (fun y : E 3 => coefficient ε (y 2)) _ x at hcoef
-  have hp := ((profile_smooth.differentiable (by simp) (x 2)).hasDerivAt
-    |>.const_mul ε).comp_hasFDerivAt x (coordinate 2).hasFDerivAt
-  have hs0 := ((coordinate 1).hasFDerivAt (x := x)).neg.sub
-    (hcoef.mul (coordinate 0).hasFDerivAt)
-  have hs1 := ((coordinate 0).hasFDerivAt (x := x)).neg.sub
-    (hcoef.mul (coordinate 1).hasFDerivAt)
-  change HasFDerivAt (fun y => ε * profile (y 2)) _ x at hp
-  change HasFDerivAt (fun y => -y 1 - coefficient ε (y 2) * y 0) _ x at hs0
-  change HasFDerivAt (fun y => -y 0 - coefficient ε (y 2) * y 1) _ x at hs1
-  fin_cases k
-  · change directional 0 (fun _ => 1) x +
-      directional 1 (fun y => coefficient ε (y 2)) x + directional 2 (fun _ => 0) x = 0
-    simp [directional, hcoef.fderiv]
-  · change directional 0 (fun y => coefficient ε (y 2)) x +
-      directional 1 (fun _ => 1) x + directional 2 (fun _ => 0) x = 0
-    simp [directional, hcoef.fderiv]
-  · change directional 0 (fun y => -y 1 - coefficient ε (y 2) * y 0) x +
-      directional 1 (fun y => -y 0 - coefficient ε (y 2) * y 1) x +
-      directional 2 (fun y => ε * profile (y 2)) x = 0
-    unfold directional
-    rw [hs0.fderiv, hs1.fderiv, hp.fderiv]
-    simp [coefficient, smul_eq_mul]
-    ring
+lemma det_f (y : E3) :
+    0 < LinearMap.det ((fderiv ℝ f y : E3 →L[ℝ] E3) : E3 →ₗ[ℝ] E3) := by
+  rw [show f = fun y => y + kf y • e2 from rfl, (hasFDeriv_shear kf y (kf_cd.differentiable (by simp) y)).fderiv, det_shear, kf_e2]
+  norm_num
 
-lemma corrected_pos {ε : ℝ} (hε : 0 < ε) {x : E 3} (hx : x ∈ closedBall 0 1) :
-    0 < LinearMap.det (fderiv ℝ (shear (fun y => height ε y + correction ε y)) x).toLinearMap := by
-  rw [shear_det ((height_smooth ε).add (correction_smooth ε)), directional_corrected_height]
-  rcases le_or_gt (x 2) 0 with hz | hz
-  · have hbound : |x 2| ≤ 1 :=
-      (PiLp.norm_apply_le x 2).trans (mem_closedBall_zero_iff.mp hx)
-    have hlow := (abs_le.mp hbound).1
-    have hprofile : profile (x 2) = 1 := Real.smoothTransition.one_of_one_le (by linarith)
-    rw [hprofile]
-    nlinarith [mul_nonneg hε.le (show 0 ≤ x 2 + 1 by linarith)]
-  · exact add_pos_of_nonneg_of_pos
-      (mul_nonneg hε.le (Real.smoothTransition.nonneg _)) (div_pos (mul_pos hε hz) two_pos)
+lemma gg_cd (i j : Fin 3) : ContDiff ℝ ∞ (gg i j) := by
+  have := a_contDiff
+  fin_cases i <;> fin_cases j <;> (show ContDiff ℝ ∞ (fun y : E3 => gM (a (y 2)) _ _); simp [gM]; try fun_prop)
 
-lemma agrees (ε : ℝ) (x : E 3) (hx : x ∈ sphere 0 1) :
-    shear (height ε) x = shear (fun y => height ε y + correction ε y) x := by
-  have hn := mem_sphere_zero_iff_norm.mp hx
-  have hsq := EuclideanSpace.real_norm_sq_eq x
-  rw [hn, Fin.sum_univ_three, one_pow] at hsq
-  simp [shear, correction, ← hsq]
+lemma gg_symm (i j : Fin 3) (x : E3) : gg i j x = gg j i x := by
+  fin_cases i <;> fin_cases j <;> simp [gg, gM]
 
-lemma positive_singular_volume (ε : ℝ) :
-    0 < volume {x : E 3 | x ∈ ball (0 : E 3) 1 ∧
-      LinearMap.det (fderiv ℝ (shear (height ε)) x).toLinearMap = 0} := by
-  let U : Set (E 3) := ball 0 1 ∩ (coordinate 2) ⁻¹' Ioi (1 / 4)
-  have hU : IsOpen U := isOpen_ball.inter (isOpen_Ioi.preimage (coordinate 2).continuous)
-  have hne : U.Nonempty := by
-    refine ⟨EuclideanSpace.single 2 (1 / 2), ?_, ?_⟩
-    · rw [mem_ball_zero_iff, PiLp.norm_single]
-      norm_num
-    · change 1 / 4 < EuclideanSpace.single 2 (1 / 2 : ℝ) (2 : Fin 3)
-      norm_num [PiLp.single_apply]
-  refine (hU.measure_pos volume hne).trans_le (measure_mono fun x hx => ⟨hx.1, ?_⟩)
-  have hz : 1 / 4 < x 2 := hx.2
-  rw [shear_det (height_smooth ε), directional_height]
-  have hz' : profile (x 2) = 0 := Real.smoothTransition.zero_of_nonpos (by linarith)
-  simp [hz']
+end OMA.CE
 
-end OMA.Counterexample238755
-
-open OMA.Counterexample238755
-
+open OMA.CE Metric MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_238755.main) := by
   intro h
-  obtain ⟨ε, hε, hcoef⟩ := exists_coefficient
-  have hw := shear_smooth (height_smooth ε)
-  have hz := h 3 (coefficients ε) (shear (fun y => height ε y + correction ε y))
-    (shear (height ε)) (coefficients_smooth ε) (fun i j x => metric_symm _ i j)
-    (fun x _ => metric_posDef (hcoef (x 2)))
-    (shear_smooth ((height_smooth ε).add (correction_smooth ε)))
-    (fun _ hx => corrected_pos hε hx) hw.continuous.continuousOn
-    (hw.of_le (by decide : (2 : ℕ∞ω) ≤ ∞)).contDiffOn (fun x _ k => harmonic ε hcoef x k) (agrees ε)
-  exact (ne_of_gt (OMA.Counterexample238755.positive_singular_volume ε)) hz
+  have H := h 3 gg f w gg_cd gg_symm (fun x _ => by rw [mm]; exact posDef_gM _) f_cd
+    (fun x _ => det_f x) w_cd.continuous.continuousOn (by simpa using contDiffOn_infty.mp (w_cd.contDiffOn (s := ball (0:E3) 1)) 2)
+    (fun x _ k => harm x k) (fun x hx => sphere_eq x hx)
+  set c : E3 := EuclideanSpace.single 2 (3/8 : ℝ)
+  have hsub : ball c (1/16) ⊆ {x : E3 | x ∈ ball (0 : E3) 1 ∧
+      LinearMap.det ((fderiv ℝ w x : E3 →L[ℝ] E3) : E3 →ₗ[ℝ] E3) = 0} := by
+    intro y hy
+    rw [mem_ball] at hy
+    have hc : ‖c‖ = 3/8 := by simp [c]
+    have h2 : |y 2 - 3/8| < 1/16 := by
+      have := PiLp.norm_apply_le (y - c) 2
+      have e : (y - c) 2 = y 2 - 3/8 := by simp [c]
+      rw [e] at this
+      rw [dist_eq_norm] at hy
+      rw [← Real.norm_eq_abs]; linarith
+    rw [abs_lt] at h2
+    refine ⟨?_, det_w y (by linarith) (by linarith)⟩
+    rw [mem_ball, dist_zero_right]
+    have := norm_le_norm_add_norm_sub' y c
+    rw [dist_eq_norm] at hy
+    linarith
+  have hpos := measure_ball_pos (volume : Measure E3) c (by norm_num : (0:ℝ) < 1/16)
+  exact hpos.ne' (le_antisymm (H ▸ measure_mono hsub) bot_le)

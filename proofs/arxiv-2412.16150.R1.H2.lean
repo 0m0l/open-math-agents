@@ -1,186 +1,129 @@
 import OMAReductions.R_arxiv_2412_16150_R1
 
-/-!
-Symmetry of the quasi-isometry relation of mapping tori.
-
-The Cayley graph is connected, so the word distance is attained by a path. It is then
-symmetric and satisfies the triangle inequality. A coarse inverse of the given map is a
-choice of a point whose image is `C`-close.
--/
-
 open OMA.S_arxiv_2412_16150
 
-namespace OMA.QISymm
+namespace TorusPaths
 
-variable {r : ℕ}
+variable {r : ℕ} {φ : MulAut (Fiber r)} {x y z : TorusVertex r} {m n : ℕ}
 
-/-- There is a path of length `k` from `x` to `y`. -/
-def PathLen (φ : MulAut (Fiber r)) (x y : TorusVertex r) (k : ℕ) : Prop :=
-  ∃ v : ℕ → TorusVertex r, v 0 = x ∧ v k = y ∧
-    ∀ i < k, TorusAdjacent φ (v i) (v (i+1))
+def Path (φ : MulAut (Fiber r)) (x y : TorusVertex r) (n : ℕ) : Prop :=
+  ∃ v : ℕ → TorusVertex r, v 0 = x ∧ v n = y ∧
+    ∀ i < n, TorusAdjacent φ (v i) (v (i+1))
 
-theorem adj_symm {φ : MulAut (Fiber r)} {x y : TorusVertex r}
-    (h : TorusAdjacent φ x y) : TorusAdjacent φ y x := by
-  rcases h with ⟨h1, h2⟩ | ⟨h1, s, e, h2⟩
-  · exact Or.inl ⟨h1.symm, h2.symm⟩
-  · refine Or.inr ⟨h1.symm, s, !e, ?_⟩
-    rw [h2, ← h1]
-    cases e <;> simp
-
-theorem path_refl (φ : MulAut (Fiber r)) (x : TorusVertex r) : PathLen φ x x 0 :=
-  ⟨fun _ => x, rfl, rfl, fun i hi => absurd hi (Nat.not_lt_zero i)⟩
-
-theorem path_step {φ : MulAut (Fiber r)} {x y : TorusVertex r}
-    (h : TorusAdjacent φ x y) : PathLen φ x y 1 := by
-  refine ⟨fun i => if i = 0 then x else y, by simp, by simp, ?_⟩
-  intro i hi
-  have hi0 : i = 0 := by omega
-  rw [hi0]
-  simpa using h
-
-theorem path_trans {φ : MulAut (Fiber r)} {x y z : TorusVertex r} {a b : ℕ}
-    (h1 : PathLen φ x y a) (h2 : PathLen φ y z b) : PathLen φ x z (a + b) := by
-  obtain ⟨v, v0, va, hv⟩ := h1
-  obtain ⟨w, w0, wb, hw⟩ := h2
-  refine ⟨fun i => if i ≤ a then v i else w (i - a), ?_, ?_, ?_⟩
-  · simp [v0]
-  · dsimp only
-    by_cases h : a + b ≤ a
-    · have hb : b = 0 := by omega
-      rw [if_pos h, hb, Nat.add_zero, va, ← w0, ← wb, hb]
-    · rw [if_neg h, Nat.add_sub_cancel_left]
-      exact wb
+theorem join (a : Path φ x y m) (b : Path φ y z n) : Path φ x z (m+n) := by
+  obtain ⟨v,hv,he,hstep⟩ := a
+  obtain ⟨w,hw,hf,hstep'⟩ := b
+  let u := fun i : ℕ => if i < m then v i else w (i-m)
+  have l (i : ℕ) (hi : i ≤ m) : u i = v i := by
+    rcases hi.eq_or_lt with rfl | h
+    · simp [u,hw,he]
+    · simp [u,h]
+  have p (i : ℕ) (hi : m ≤ i) : u i = w (i-m) := by simp [u,not_lt.mpr hi]
+  refine ⟨u, (l 0 (by omega)).trans hv, ?_, ?_⟩
+  · rw [p _ (by omega), Nat.add_sub_cancel_left, hf]
   · intro i hi
-    dsimp only
-    by_cases h : i + 1 ≤ a
-    · have h' : i ≤ a := by omega
-      rw [if_pos h, if_pos h']
-      exact hv i (by omega)
-    · by_cases h' : i ≤ a
-      · have hia : i = a := by omega
-        have e1 : v i = w 0 := by rw [hia, va, w0]
-        have e2 : i + 1 - a = 0 + 1 := by omega
-        rw [if_pos h', if_neg h, e1, e2]
-        exact hw 0 (by omega)
-      · have e2 : i + 1 - a = (i - a) + 1 := by omega
-        rw [if_neg h', if_neg h, e2]
-        exact hw (i - a) (by omega)
+    by_cases h : i < m
+    · rw [l _ h.le, l _ h]
+      exact hstep i h
+    · rw [p _ (by omega), p _ (by omega), show i+1-m = i-m+1 by omega]
+      exact hstep' _ (by omega)
 
-theorem path_symm {φ : MulAut (Fiber r)} {x y : TorusVertex r} {k : ℕ}
-    (h : PathLen φ x y k) : PathLen φ y x k := by
-  obtain ⟨v, v0, vk, hv⟩ := h
-  refine ⟨fun i => v (k - i), by simpa using vk, by simpa using v0, ?_⟩
+theorem edge_symm (h : TorusAdjacent φ x y) : TorusAdjacent φ y x := by
+  rcases h with ⟨e, h⟩ | ⟨e,s,b,h⟩
+  · exact Or.inl ⟨e.symm,h.symm⟩
+  · refine Or.inr ⟨e.symm,s,!b,?_⟩
+    cases b <;> simp [h, ← e]
+
+theorem rev (a : Path φ x y m) : Path φ y x m := by
+  obtain ⟨v,hv,he,hstep⟩ := a
+  refine ⟨fun i => v (m-i), by simpa using he, by simpa using hv, ?_⟩
   intro i hi
-  dsimp only
-  have key := adj_symm (hv (k - (i+1)) (by omega))
-  have e : k - (i+1) + 1 = k - i := by omega
-  rwa [e] at key
+  have h := edge_symm (hstep (m-(i+1)) (by omega))
+  rwa [show m-(i+1)+1 = m-i by omega] at h
 
-/-- Reachability in the Cayley graph. -/
-def Reach (φ : MulAut (Fiber r)) (x y : TorusVertex r) : Prop := ∃ k, PathLen φ x y k
+def Reach (φ : MulAut (Fiber r)) (x y : TorusVertex r) : Prop := ∃ m, Path φ x y m
 
-theorem reach_refl (φ : MulAut (Fiber r)) (x : TorusVertex r) : Reach φ x x :=
-  ⟨0, path_refl φ x⟩
+theorem stay : Reach φ x x :=
+  ⟨0, fun _ => x, rfl, rfl, fun _ h => False.elim (Nat.not_lt_zero _ h)⟩
 
-theorem reach_step {φ : MulAut (Fiber r)} {x y : TorusVertex r}
-    (h : TorusAdjacent φ x y) : Reach φ x y := ⟨1, path_step h⟩
+theorem edge (h : TorusAdjacent φ x y) : Reach φ x y := by
+  refine ⟨1, fun i => if i = 0 then x else y, rfl, rfl, ?_⟩
+  intro i hi
+  obtain rfl : i = 0 := by omega
+  exact h
 
-theorem reach_trans {φ : MulAut (Fiber r)} {x y z : TorusVertex r}
-    (h1 : Reach φ x y) (h2 : Reach φ y z) : Reach φ x z := by
-  obtain ⟨a, ha⟩ := h1
-  obtain ⟨b, hb⟩ := h2
-  exact ⟨a + b, path_trans ha hb⟩
+theorem chain (a : Reach φ x y) (b : Reach φ y z) : Reach φ x z := by
+  obtain ⟨_,a⟩ := a
+  obtain ⟨_,b⟩ := b
+  exact ⟨_,join a b⟩
 
-theorem reach_symm {φ : MulAut (Fiber r)} {x y : TorusVertex r}
-    (h : Reach φ x y) : Reach φ y x := by
-  obtain ⟨a, ha⟩ := h
-  exact ⟨a, path_symm ha⟩
+theorem vertical (φ : MulAut (Fiber r)) (a : Fiber r) (k : ℤ) :
+    Reach φ (a,0) (a,k) := by
+  refine Int.induction_on k stay ?_ ?_
+  · intro j h
+    exact chain h (edge (Or.inl ⟨rfl, Or.inl (by simp)⟩))
+  · intro j h
+    exact chain h (edge (Or.inl ⟨rfl, Or.inr (by simp)⟩))
 
-theorem reach_level (φ : MulAut (Fiber r)) (g : Fiber r) (k : ℤ) :
-    Reach φ (g, 0) (g, k) := by
-  induction k using Int.induction_on with
-  | zero => exact reach_refl φ _
-  | succ i ih =>
-    refine reach_trans ih (reach_step (Or.inl ⟨rfl, Or.inl ?_⟩))
-    rfl
-  | pred i ih =>
-    refine reach_trans ih (reach_step (Or.inl ⟨rfl, Or.inr ?_⟩))
-    show (-(i:ℤ)) = (-(i:ℤ) - 1) + 1
-    omega
+theorem horizontal (φ : MulAut (Fiber r)) (w : Fiber r) :
+    ∀ a, Reach φ (a,0) (a*w,0) := by
+  refine FreeGroup.induction_on w ?_ ?_ ?_ ?_
+  · intro a
+    simpa using (stay (φ := φ) (x := (a,0)))
+  · intro s a
+    exact edge (Or.inr ⟨rfl,s,true,by simp⟩)
+  · intro s _ a
+    exact edge (Or.inr ⟨rfl,s,false,by simp⟩)
+  · intro u v h k a
+    simpa [mul_assoc] using chain (h a) (k (a*u))
 
-theorem reach_word (φ : MulAut (Fiber r)) (w : Fiber r) :
-    ∀ g : Fiber r, Reach φ (g, 0) (g * w, 0) := by
-  induction w using FreeGroup.induction_on with
-  | C1 =>
-    intro g
-    rw [mul_one]
-    exact reach_refl φ _
-  | of s =>
-    intro g
-    refine reach_step (Or.inr ⟨rfl, s, true, ?_⟩)
-    show g * FreeGroup.of s = g * (φ ^ (0:ℤ)) (if true = true then FreeGroup.of s else (FreeGroup.of s)⁻¹)
-    simp
-  | inv_of s _ =>
-    intro g
-    refine reach_step (Or.inr ⟨rfl, s, false, ?_⟩)
-    show g * (FreeGroup.of s)⁻¹ = g * (φ ^ (0:ℤ)) (if false = true then FreeGroup.of s else (FreeGroup.of s)⁻¹)
-    simp
-  | mul x y hx hy =>
-    intro g
-    have h := reach_trans (hx g) (hy (g * x))
-    rwa [mul_assoc] at h
+theorem connected (φ : MulAut (Fiber r)) (x y : TorusVertex r) : Reach φ x y := by
+  obtain ⟨a,i⟩ := x
+  obtain ⟨b,j⟩ := y
+  obtain ⟨m,h⟩ := vertical φ a i
+  have h0 : Reach φ (a,0) (b,0) := by simpa using horizontal φ (a⁻¹*b) a
+  exact chain ⟨m,rev h⟩ (chain h0 (vertical φ b j))
 
-theorem reach_all (φ : MulAut (Fiber r)) (x y : TorusVertex r) : Reach φ x y := by
-  obtain ⟨g, k⟩ := x
-  obtain ⟨g', k'⟩ := y
-  have h1 : Reach φ (g, k) (g, 0) := reach_symm (reach_level φ g k)
-  have h2 : Reach φ (g, 0) (g * (g⁻¹ * g'), 0) := reach_word φ (g⁻¹ * g') g
-  rw [mul_inv_cancel_left] at h2
-  exact reach_trans h1 (reach_trans h2 (reach_level φ g' k'))
+theorem shortest (φ : MulAut (Fiber r)) (x y : TorusVertex r) :
+    Path φ x y (torusDist φ x y) :=
+  Nat.sInf_mem (s := {k | Path φ x y k}) (connected φ x y)
 
-theorem dist_path (φ : MulAut (Fiber r)) (x y : TorusVertex r) :
-    PathLen φ x y (torusDist φ x y) :=
-  Nat.sInf_mem (s := {k : ℕ | PathLen φ x y k}) (reach_all φ x y)
+theorem back (φ : MulAut (Fiber r)) (x y : TorusVertex r) :
+    torusDist φ x y ≤ torusDist φ y x :=
+  Nat.sInf_le (s := {k | Path φ x y k}) (rev (shortest φ y x))
 
-theorem dist_le {φ : MulAut (Fiber r)} {x y : TorusVertex r} {k : ℕ}
-    (h : PathLen φ x y k) : torusDist φ x y ≤ k :=
-  Nat.sInf_le (s := {k : ℕ | PathLen φ x y k}) h
-
-theorem dist_triangle (φ : MulAut (Fiber r)) (x y z : TorusVertex r) :
+theorem triangle (φ : MulAut (Fiber r)) (x y z : TorusVertex r) :
     torusDist φ x z ≤ torusDist φ x y + torusDist φ y z :=
-  dist_le (path_trans (dist_path φ x y) (dist_path φ y z))
+  Nat.sInf_le (s := {k | Path φ x z k}) (join (shortest φ x y) (shortest φ y z))
 
-theorem dist_comm (φ : MulAut (Fiber r)) (x y : TorusVertex r) :
-    torusDist φ x y = torusDist φ y x :=
-  le_antisymm (dist_le (path_symm (dist_path φ y x))) (dist_le (path_symm (dist_path φ x y)))
+end TorusPaths
 
-end OMA.QISymm
-
-open OMA.QISymm in
+open TorusPaths in
 theorem OMA.solution : OMA.R_arxiv_2412_16150_R1.H2 := by
-  unfold OMA.R_arxiv_2412_16150_R1.H2 OMA.S_arxiv_2412_16150.MappingToriQuasiIsometric
-  rintro r s - - φ ψ ⟨f, K, C, hK, hf, hsurj⟩
-  choose g hg using hsurj
-  refine ⟨g, K, 2 * K * C + 3 * C, hK, ?_, ?_⟩
-  · intro y y'
-    have a1 := (hf (g y) (g y')).1
-    have a2 := (hf (g y) (g y')).2
-    have b1 := hg y
-    have b2 := hg y'
-    have c1 := dist_comm ψ y (f (g y))
-    have c2 := dist_comm ψ y' (f (g y'))
-    have t1 := dist_triangle ψ (f (g y)) y (f (g y'))
-    have t2 := dist_triangle ψ y y' (f (g y'))
-    have t3 := dist_triangle ψ y (f (g y)) y'
-    have t4 := dist_triangle ψ (f (g y)) (f (g y')) y'
-    have hD : torusDist ψ (f (g y)) (f (g y')) ≤ torusDist ψ y y' + 2 * C := by omega
-    have hKD := Nat.mul_le_mul_left K hD
+  rintro r s _ _ φ ψ ⟨f,K,C,hK,hf,hs⟩
+  choose g hg using hs
+  refine ⟨g,K, K*(C+C) + C+C+C,hK,?_,?_⟩
+  · intro x y
     constructor
-    · nlinarith [Nat.zero_le (K * C)]
-    · nlinarith [Nat.zero_le (K * C)]
+    · have h := triangle ψ x (f (g x)) y
+      have h' := triangle ψ (f (g x)) (f (g y)) y
+      have hy := (back ψ (f (g y)) y).trans (hg y)
+      have hxy := (hf (g x) (g y)).2
+      have hx := hg x
+      omega
+    · have h : torusDist ψ (f (g x)) (f (g y)) ≤ torusDist ψ x y + (C+C) := by
+        have a := triangle ψ (f (g x)) x (f (g y))
+        have b := triangle ψ x y (f (g y))
+        have c := (back ψ (f (g x)) x).trans (hg x)
+        have d := hg y
+        omega
+      have e := Nat.mul_le_mul_left K h
+      rw [Nat.mul_add] at e
+      have d := (hf (g x) (g y)).1
+      omega
   · intro x
     refine ⟨f x, ?_⟩
-    have a1 := (hf x (g (f x))).1
-    have b1 := hg (f x)
-    have hKD := Nat.mul_le_mul_left K b1
-    nlinarith [Nat.zero_le (K * C)]
+    have a := (hf x (g (f x))).1
+    have b := Nat.mul_le_mul_left K (hg (f x))
+    rw [Nat.mul_add]
+    omega

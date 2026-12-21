@@ -17,6 +17,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a298267.main := by
        push_cast at this
        linarith)
     | norm_num [a]
-  · intro n hn
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    exact h k
+  · grind

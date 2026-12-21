@@ -1,27 +1,21 @@
 import OMAStatements.S_mo_201838
 import Mathlib
-
-open CategoryTheory CategoryTheory.Limits OMA.S_mo_201838 OMA.S_mo_201838.Vertex
-
-namespace OMA.H_mo_201838
+open CategoryTheory CategoryTheory.Limits
+open OMA.S_mo_201838 OMA.S_mo_201838.Vertex
+namespace Solution
+lemma noPath (p : Quiver.Path C P) : False := by
+  cases p with
+  | cons p e =>
+    have h := e.down
+    simp at h
 
 def ca : Quiver.Path C A := Quiver.Hom.toPath ⟨Or.inl ⟨Or.inr rfl, Or.inl rfl⟩⟩
-
 def cb : Quiver.Path C B := Quiver.Hom.toPath ⟨Or.inl ⟨Or.inr rfl, Or.inr rfl⟩⟩
-
-theorem path_to_P : ∀ x : Vertex, Quiver.Path x P → x = P := by
-  intro x p
-  cases p with
-  | nil => rfl
-  | cons q e =>
-    rcases e with ⟨⟨_, h | h⟩ | ⟨_, h⟩⟩ <;> cases h
-
-end OMA.H_mo_201838
-
+end Solution
 theorem OMA.solution : type_of% @OMA.S_mo_201838.main := by
-  intro r ⟨hl⟩
-  let f := hl.lift (BinaryFan.mk ((CategoryTheory.Quotient.functor r).map OMA.H_mo_201838.ca)
-    ((CategoryTheory.Quotient.functor r).map OMA.H_mo_201838.cb))
-  obtain ⟨g, -⟩ := (CategoryTheory.Quotient.functor r).map_surjective f
-  have := OMA.H_mo_201838.path_to_P C g
-  cases this
+  intro r ⟨h⟩
+  let f := h.lift (BinaryFan.mk ((CategoryTheory.Quotient.functor r).map Solution.ca)
+    ((CategoryTheory.Quotient.functor r).map Solution.cb))
+  change Quot _ at f
+  induction f using Quot.inductionOn with
+  | h p => exact Solution.noPath p

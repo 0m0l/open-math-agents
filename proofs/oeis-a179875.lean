@@ -37,20 +37,18 @@ private theorem multiples {n d : ℕ} (hd : 0 < d) (f : ℕ → ℚ) :
     have h := Finset.mem_Icc.mp hj
     apply Finset.mem_filter.mpr
     refine ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, dvd_mul_right _ _⟩
-    · exact Nat.succ_le_of_lt (Nat.mul_pos hd (by omega))
+    · nlinarith
     · simpa [Nat.mul_comm] using (Nat.le_div_iff_mul_le hd).mp h.2
   · intro a ha b hb he
-    exact Nat.eq_of_mul_eq_mul_left hd he
+    aesop
   · intro x hx
     obtain ⟨hx, ⟨j, h⟩⟩ := Finset.mem_filter.mp hx
     have hx' := Finset.mem_Icc.mp hx
     rw [h] at hx'
     refine ⟨j, Finset.mem_Icc.mpr ⟨?_, ?_⟩, h.symm⟩
-    · by_contra! hj
-      have hj0 : j = 0 := by omega
-      simp [hj0] at hx'
+    · grind
     · apply (Nat.le_div_iff_mul_le hd).mpr
-      simpa [Nat.mul_comm] using hx'.2
+      grind
 
 private theorem mob_power {n : ℕ} (hn : n ≠ 0) (e : ℕ) :
     (∑ x ∈ residues n, (x : ℚ)^e) =
@@ -90,20 +88,8 @@ private theorem residues_card {n : ℕ} (hn : 1 < n) : (residues n).card = n.tot
   simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_range]
   rw [Nat.coprime_comm (m := n) (n := x)]
   constructor
-  · rintro ⟨⟨hx, hle⟩, hcop⟩
-    have h : x ≠ n := by
-      intro h
-      subst x
-      have he : n = 1 := by simpa using hcop
-      omega
-    exact ⟨by omega, hcop⟩
-  · rintro ⟨hlt, hcop⟩
-    have hx : x ≠ 0 := by
-      intro h
-      subst x
-      have he : n = 1 := by simpa using hcop
-      omega
-    exact ⟨⟨by omega, hlt.le⟩, hcop⟩
+  · grind
+  · grind
 
 private theorem mu_totient {n : ℕ} (hn : 1 < n) :
     (∑ d ∈ n.divisors, mu d * ((n / d : ℕ) : ℚ)) = (n.totient : ℚ) := by
@@ -142,7 +128,7 @@ private theorem first_moment {n : ℕ} (hn : 1 < n) :
       apply Finset.sum_congr rfl
       intro d hd
       have hc := mul_quotient hd
-      linear_combination (mu d * (((n/d : ℕ) : ℚ)+1) / 2) * hc
+      grind
     _ = _ := by
       rw [← Finset.mul_sum, Finset.sum_add_distrib, mu_totient hn, mu_sum, if_neg (by omega)]
       ring
@@ -217,17 +203,15 @@ private theorem mu_ratio {n : ℕ} (hn : 0 < n) :
     apply Finset.prod_ne_zero_iff.mpr
     intro p he
     exact_mod_cast Nat.sub_ne_zero_of_lt (Nat.prime_of_mem_primeFactors he).one_lt
-  have hq : ((n / radical n : ℕ) : ℚ) ≠ 0 := by
-    exact_mod_cast (quotient_pos hn).ne'
+  have hq : ((n / radical n : ℕ) : ℚ) ≠ 0 := by aesop
   field_simp
 
 private theorem mean_formula {n : ℕ} (hn : 1 < n) :
     mean n = (2*(n : ℚ) + correction n)/3 := by
   unfold mean
   rw [first_moment hn, second_moment hn, ← mu_ratio (by omega : 0 < n)]
-  have ht : (n.totient : ℚ) ≠ 0 := by
-    exact_mod_cast (Nat.totient_pos.mpr (by omega : 0 < n)).ne'
-  have hz : (n : ℚ) ≠ 0 := by exact_mod_cast (by omega : n ≠ 0)
+  have ht : (n.totient : ℚ) ≠ 0 := by positivity
+  have hz : (n : ℚ) ≠ 0 := by simp_all
   field_simp
   ring
 
@@ -251,7 +235,7 @@ private theorem correction_endpoint {n : ℕ} (hn : 0 < n) (z : ℤ) (hz : z = 1
     have hc := (div_eq_iff hq.ne').mp h
     have hm : |mu (radical n)| ≤ 1 := by
       exact_mod_cast (ArithmeticFunction.abs_moebius_le_one (n := radical n))
-    have hzQ : |(z : ℚ)| = 1 := by rcases hz with h | h <;> norm_num [h]
+    have hzQ : |(z : ℚ)| = 1 := by aesop
     rw [hc, abs_mul, hzQ, one_mul, abs_of_nonneg hq.le] at hm
     have hqone := le_antisymm hm hq1
     have hnq : n / radical n = 1 := by exact_mod_cast hqone
@@ -260,9 +244,7 @@ private theorem correction_endpoint {n : ℕ} (hn : 0 < n) (z : ℤ) (hz : z = 1
     rw [hqone, mul_one, hrad] at hc
     exact_mod_cast hc
   · intro h
-    have hmu : ArithmeticFunction.moebius n ≠ 0 := by
-      rw [h]
-      rcases hz with hz | hz <;> simp [hz]
+    have hmu : ArithmeticFunction.moebius n ≠ 0 := by omega
     have hsf := ArithmeticFunction.moebius_ne_zero_iff_squarefree.mp hmu
     have hrad := Nat.dvd_antisymm radical_dvd_self (hsf.isRadical.dvd_radical hn.ne')
     simp [correction, mu, hrad, Nat.div_self hn, h]
@@ -281,8 +263,8 @@ theorem formula (k : ℕ) (hk : 0 < k) :
   · intro he
     have hc := (correction_range hk).2
     have hd := (correction_range (by omega : 0 < k+1)).1
-    have h1 : correction k = 1 := by linarith only [he, hc, hd]
-    have h2 : correction (k+1) = -1 := by linarith only [he, hc, hd]
+    have h1 : correction k = 1 := by grind
+    have h2 : correction (k+1) = -1 := by grind
     exact ⟨(correction_endpoint hk 1 (Or.inl rfl)).mp (by simpa using h1),
       (correction_endpoint (by omega) (-1) (Or.inr rfl)).mp (by simpa using h2)⟩
   · rintro ⟨h1, h2⟩

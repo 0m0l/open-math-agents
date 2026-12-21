@@ -89,13 +89,8 @@ theorem mem_terms_iff (n m : ℕ) : m ∈ terms n ↔ ∃ i ≤ n, a i = m := by
   | succ n ih =>
     rw [terms_succ_a,List.mem_append,List.mem_singleton,ih]
     constructor
-    · rintro (⟨i,hi,rfl⟩|rfl)
-      · exact ⟨i,by omega,rfl⟩
-      · exact ⟨n+1,le_rfl,rfl⟩
-    · rintro ⟨i,hi,rfl⟩
-      rcases eq_or_lt_of_le hi with rfl|hlt
-      · exact Or.inr rfl
-      · exact Or.inl ⟨i,by omega,rfl⟩
+    · grind
+    · grind
 
 theorem a_nodvd {i j : ℕ} (h : i<j) : ¬ a i ∣ a j := by
   obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
@@ -129,13 +124,8 @@ theorem bern_nat (p s : ℕ) :
   | succ s ih =>
       simp only [pow_succ]
       calc
-        (p+(s+1))*(p^s*p) ≤ ((p+s)*p^s)*(p+1) := by
-          rw [show (p+(s+1))*(p^s*p) = ((p+(s+1))*p)*p^s by ring,
-              show ((p+s)*p^s)*(p+1) = ((p+s)*(p+1))*p^s by ring]
-          exact Nat.mul_le_mul_right _ (by nlinarith)
-        _ ≤ p*((p+1)^s*(p+1)) := by
-          rw [← Nat.mul_assoc]
-          exact Nat.mul_le_mul_right _ ih
+        (p+(s+1))*(p^s*p) ≤ ((p+s)*p^s)*(p+1) := by grind
+        _ ≤ p*((p+1)^s*(p+1)) := by nlinarith
 
 theorem bounded {p L m : ℕ} (hp : p.Prime) (hm : 0 < m)
     (hl : ∀ q, q.Prime → q < p → m.factorization q ≤ L)
@@ -152,14 +142,7 @@ theorem bounded {p L m : ℕ} (hp : p.Prime) (hm : 0 < m)
   let a := ∏ q ∈ A, q ^ (e q)
   let c := ∏ q ∈ B, q ^ (e q)
   have hhS : ∀ q ∈ S, q.Prime := fun q h => Nat.prime_of_mem_primeFactors h
-  have hadd : (S.filter (fun q => ¬ q < p)).filter (· ≠ p) = B := by
-    ext q
-    simp only [B, mem_filter]
-    constructor
-    · rintro ⟨⟨hm, h1⟩,h2⟩
-      exact ⟨hm,by omega⟩
-    · rintro ⟨hm, h1⟩
-      exact ⟨⟨hm,by omega⟩,by omega⟩
+  have hadd : (S.filter (fun q => ¬ q < p)).filter (· ≠ p) = B := by grind
   have hsing : (S.filter (fun q => ¬ q < p)).filter (· = p) =
       if p ∈ S then {p} else ∅ := by
     split <;> rename_i hP <;> ext q <;> simp_all [Finset.mem_filter]
@@ -167,12 +150,7 @@ theorem bounded {p L m : ℕ} (hp : p.Prime) (hm : 0 < m)
   have hezero : p ∉ S → e p = 0 := by
     intro hh
     exact Finsupp.notMem_support_iff.mp hh
-  have hsum_eq : ∑ q ∈ (S.filter (fun q => ¬ q < p)).filter (· = p), e q = k := by
-    rw [hsing]
-    split
-    · simp [k]
-    · rename_i h
-      simp [k,hezero h]
+  have hsum_eq : ∑ q ∈ (S.filter (fun q => ¬ q < p)).filter (· = p), e q = k := by grind
   have hprod_eq : ∏ q ∈ (S.filter (fun q => ¬ q < p)).filter (· = p), q ^ (e q) = p^k := by
     rw [hsing]
     split
@@ -191,9 +169,7 @@ theorem bounded {p L m : ℕ} (hp : p.Prime) (hm : 0 < m)
     rw [← Finset.prod_filter_mul_prod_filter_not S (· < p),
         ← Finset.prod_filter_mul_prod_filter_not (S.filter (fun q => ¬ q < p)) (· = p),
         hprod_eq, hadd]
-  have ha : 1 ≤ a := by
-    apply Nat.one_le_iff_ne_zero.mpr
-    exact Finset.prod_ne_zero_iff.mpr (fun q hq => pow_ne_zero _ (hhS q (mem_filter.mp hq).1).ne_zero)
+  have ha : 1 ≤ a := by grind
   have hsprod : (p+1)^s ≤ c := by
     change (p+1)^(∑ q ∈ B, e q) ≤ c
     have H (s : Finset ℕ) : (p+1)^(∑ q ∈ s, e q) = ∏ q ∈ s, (p+1)^(e q) := by
@@ -215,10 +191,7 @@ theorem bounded {p L m : ℕ} (hp : p.Prime) (hm : 0 < m)
         exact Finset.card_le_card fun q hq => mem_range.mpr (mem_filter.mp hq).2
   have hbc : a*c ≤ p^(v+s) := by
     refine Nat.le_of_mul_le_mul_right ?_ (pow_pos hp.pos k)
-    calc
-      a*c*p^k = m := by rw [hprod]; ring
-      _ ≤ p ^ Ω m := hb
-      _ = p^(v+s)*p^k := by rw [hg, ← pow_add]; congr 1; omega
+    grind
   have hb1 : (p+1)^s ≤ p^(v+s) := hsprod.trans (by
     calc
       c ≤ a*c := by nth_rw 1 [← one_mul c]; exact Nat.mul_le_mul_right _ ha
@@ -255,10 +228,8 @@ private lemma uniform_witness (f : ℕ → ℕ) (p : ℕ)
     · obtain ⟨k,hk⟩ := H p (by omega) hp
       refine ⟨max N (k+1), fun q hq hqp => ?_⟩
       by_cases he : q=p
-      · subst q
-        exact ⟨k, (Nat.lt_succ_self _).trans_le (le_max_right _ _), hk⟩
-      · obtain ⟨j,hj,heq⟩ := hN q (by omega) hqp
-        exact ⟨j,hj.trans_le (le_max_left _ _),heq⟩
+      · grind
+      · grind
     · refine ⟨N, fun q hq hqp => hN q ?_ hqp⟩
       by_contra! ht
       have he : q=p := by omega
@@ -286,7 +257,7 @@ lemma pure_prime_power (f : ℕ → ℕ) (degree : ∀ n, cardFactors (f n) = n+
       obtain ⟨k,_,he⟩ := (Nat.dvd_prime_pow hp).mp hi
       have hei : i+1 = k := (degree i).symm.trans
         (he ▸ cardFactors_apply_prime_pow hp (k:=k))
-      exact hnone i (by simpa only [hei] using he)
+      grind
     obtain ⟨N,hN⟩ := uniform_witness f p ih
     obtain ⟨B,hB⟩ := bound p hp N
     have hparts (n : ℕ) : ∃ b, ∃ k, f (n+N) = b*p^k ∧ b ≤ B := by
@@ -304,11 +275,7 @@ lemma pure_prime_power (f : ℕ → ℕ) (degree : ∀ n, cardFactors (f n) = n+
       refine Function.Injective.of_lt_imp_ne ?_
       intro i j hij he
       have heb : b i = b j := congrArg Fin.val he
-      have hbpos : (b i) ≠ 0 := by
-        intro hz
-        have hz' := hprod i
-        rw [hz, zero_mul] at hz'
-        exact (hpos _).ne' hz'
+      have hbpos : (b i) ≠ 0 := by grind
       have hdegree (n : ℕ) (hbn : b n ≠ 0) : n+N+1 = cardFactors (b n) + k n := by
         rw [← degree (n+N), hprod n,
           cardFactors_mul hbn (pow_ne_zero _ hp.ne_zero), cardFactors_apply_prime_pow hp]
@@ -330,15 +297,15 @@ open scoped ArithmeticFunction.Omega
 
 private lemma omega_dvd_le {x y : ℕ} (hy : 0 < y) (h : x ∣ y) : Ω x ≤ Ω y := by
   obtain ⟨z,hz⟩ := h
-  have hx : x ≠ 0 := by rintro rfl; simp at hz; omega
-  have hzp : z ≠ 0 := by rintro rfl; simp at hz; omega
+  have hx : x ≠ 0 := by grind
+  have hzp : z ≠ 0 := by grind
   rw [hz, cardFactors_mul hx hzp]
   omega
 
 private lemma omega_dvd_lt {x y : ℕ} (hy : 0 < y) (h : x ∣ y) (hne : x ≠ y) :
     Ω x < Ω y := by
   obtain ⟨z,hz⟩ := h
-  have hx : x ≠ 0 := by rintro rfl; simp at hz; omega
+  have hx : x ≠ 0 := by grind
   have hzp : 1 < z := by
     by_contra! hh
     have h : z = 0 ∨ z = 1 := by omega

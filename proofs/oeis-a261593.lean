@@ -12,6 +12,15 @@ import Mathlib.Data.Nat.ModEq
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Order.WellQuasiOrder
 import Mathlib.Tactic
+open Bool renaming or_eq_true → 𝓑,and_eq_true → 𝓵
+open Finset renaming card_le_card → 𝒸,card_insert_of_notMem → 𝓁,mem_add → 𝓊,mem_image → 𝓍,range → 𝓙,single_le_sum → 𝓢,mem_singleton → 𝓣,toFinset_bitIndices_sum_two_pow → 𝓥,sum_insert → 𝓬,sum_range_succ → 𝓿,mem_product → 𝔀,mem_insert → 𝔇,mem_range → 𝔊,mem_erase → 𝔍,sum_toFinset_bitIndices_two_pow → 𝔜,sum_singleton → 𝔞,sum_sdiff → 𝔟,sum_le_sum → 𝔡,sum_eq_zero → 𝔢,sum_congr → 𝔣,sum_add_distrib → 𝔤,one_lt_card → 𝔥,mem_union_right → 𝔦,mem_union_left → 𝔧,mem_union → 𝔨,mem_sdiff → 𝔩,max'_mem → 𝔪,le_max' → 𝔫,disjoint_left → 𝔬,card_union_of_disjoint → 𝔭,card_singleton → 𝔮,card_sdiff_of_subset → 𝔯,card_image_of_injective → 𝔰,card_erase_of_mem → 𝔱,card → 𝔲
+open Finset.HasAntidiagonal renaming mem_antidiagonal → 𝓐,antidiagonal → 𝔁
+open Function renaming comp_def → 𝓒
+open List renaming nodup_cons → 𝒥,sum_cons → 𝒦,map_cons → 𝒩,map_nil → 𝒬,sum_nil → 𝒰,mem_toFinset → 𝒲,toFinset_card_of_nodup → 𝒴,mem_cons → 𝒻,not_mem_nil → 𝒾,finRange → 𝓀,mem_range → 𝓅,all_eq_true → 𝓆,mem_map → 𝓋,mem_flatMap → 𝓏,range → 𝓓,sum_toFinset → 𝓖,map_map → 𝓯,flatMap_cons → 𝓰,mem_iff_get → 𝓳,length_cons → 𝓴,sum_append → 𝓷,map_append → 𝓸,nodup_finRange → 𝔄,length_append → 𝔉,mem_finRange → 𝔎,length_map → 𝔐,perm_cons_erase → 𝔳,pairwise_iff_get → 𝔴,map_get_finRange → 𝔵,length_nil → 𝔶,inj_on_of_nodup_map → 𝔷,flatMap_map → 𝔸,append_assoc → 𝔹
+open Nat renaming exists_eq_two_pow_mul_odd → 𝒜,odd_iff → 𝒢,pos_of_ne_zero → 𝒪,pow_le_pow_right → 𝒯,ne_of_gt → 𝒳,mul_le_mul_left → 𝒵,one_lt_pow → 𝒶,mod_eq_of_lt → 𝒷,strong_induction_on → 𝒹,mul_le_mul_right → 𝒽,modEq_zero_iff_dvd → 𝓂,digits_length_le_iff → 𝓇,mod_two_eq_one_iff_testBit_zero → 𝓈,mod_add_div → 𝓉,dvd_prime_pow → 𝓌,mod_lt → 𝓔,mul_pos → 𝓗,prime_two → 𝓘,digits → 𝓛,div_lt_self → 𝓜,digits_def' → 𝓠,add_mod → 𝓦,dvd_add_iff_left → 𝓧,lt_two_pow_self → 𝓩,le_of_dvd → 𝓫,sub_add_cancel → 𝓭,mem_bitIndices → 𝓮,le_of_lt → 𝓱,zero_le → 𝓶,add_lt_add_of_lt_of_le → 𝓼,eq_of_mul_eq_mul_left → 𝓽,add_mul_mod_self_left → 𝓾,pow_lt_pow_right → 𝔂,bitIndices_nodup → 𝔃,digits_base_mul → 𝔈,add_sub_of_le → 𝔏,zero_mod → 𝔑
+open Polynomial renaming mem_support_iff → 𝒞,C_mul_X_pow_eq_monomial → 𝒱,monomial → 𝒿,coeff_monomial → 𝓃,eval_eq_sum_range → 𝓎,coeff_add → 𝓚,leadingCoeff_ne_zero → 𝓨,notMem_support_iff → 𝓪,coeff_mul → 𝓹,eval_pow → 𝓺,eval_add → 𝓻,le_natDegree_of_ne_zero → 𝔒,eval_mul → 𝔓,eval_monomial → 𝔔,eval_X → 𝔖,eval_C → 𝔗,X_mul_divX_add → 𝔘
+open Set renaming infinite_of_forall_exists_gt → 𝓲
+
 
 section
 /-! Elementary binary-weight lemmas from the A261593 finiteness argument. -/
@@ -22,16 +31,16 @@ open OMA.S_oeis_a261593
 
 private theorem weight_rec {n : ℕ} (hn : 0<n) : s2 n=n%2+s2 (n/2) := by
   unfold s2
-  rw [Nat.digits_def' (by decide : 1<2) hn,List.sum_cons]
+  rw [𝓠               (by decide : 1<2) hn,𝒦            ]
 
 theorem weight_zero_iff (n : ℕ) : s2 n=0 ↔ n=0 := by
   constructor
   · intro h
-    induction n using Nat.strong_induction_on with
+    induction n using 𝒹                       with
     | h n ih =>
       by_contra hn
-      have H := weight_rec (Nat.pos_of_ne_zero hn)
-      have hdiv : n/2<n := Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide)
+      have H := weight_rec (𝒪                  hn)
+      have hdiv : n/2<n := 𝓜               (𝒪                  hn) (by decide)
       have hz := ih (n/2) hdiv (by omega)
       omega
   · rintro rfl
@@ -44,12 +53,12 @@ private theorem weight_pow_two (e : ℕ) : s2 (2^e)=1 := by
     have hp : 0<(2:ℕ)^e := by positivity
     rw [pow_succ']
     unfold s2 at ih ⊢
-    rw [Nat.digits_base_mul (by decide : 1<2) hp,List.sum_cons,zero_add,ih]
+    rw [𝔈                   (by decide : 1<2) hp,𝒦            ,zero_add,ih]
 
 theorem weight_one_iff (n : ℕ) : s2 n=1 ↔ ∃ e : ℕ, n=2^e := by
   constructor
   · intro h
-    induction n using Nat.strong_induction_on with
+    induction n using 𝒹                       with
     | h n ih =>
       have hn : 0<n := by
         by_contra! H
@@ -57,7 +66,7 @@ theorem weight_one_iff (n : ℕ) : s2 n=1 ↔ ∃ e : ℕ, n=2^e := by
         contradiction
       have Hr := weight_rec hn
       by_cases he : n%2=0
-      · obtain ⟨e,hh⟩ := ih (n/2) (Nat.div_lt_self hn (by decide)) (by omega)
+      · obtain ⟨e,hh⟩ := ih (n/2) (𝓜               hn (by decide)) (by omega)
         refine ⟨e+1,?_⟩
         rw [pow_succ]
         omega
@@ -72,8 +81,8 @@ theorem weight_mul_one_iff (a b : ℕ) : s2 (a*b)=1 ↔ s2 a=1 ∧ s2 b=1 := by
     obtain ⟨e,he⟩ := (weight_one_iff (a*b)).mp h
     have hl : a∣2^e := he ▸ dvd_mul_right a b
     have hr : b∣2^e := he ▸ dvd_mul_left b a
-    obtain ⟨u,_,hu⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hl
-    obtain ⟨v,_,hv⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hr
+    obtain ⟨u,_,hu⟩ := (𝓌                 𝓘            ).mp hl
+    obtain ⟨v,_,hv⟩ := (𝓌                 𝓘            ).mp hr
     exact ⟨(weight_one_iff a).mpr ⟨u,hu⟩,(weight_one_iff b).mpr ⟨v,hv⟩⟩
   · rintro ⟨ha,hb⟩
     obtain ⟨u,rfl⟩ := (weight_one_iff a).mp ha
@@ -95,7 +104,7 @@ theorem odd_square_weight_two_iff {n : ℕ} (ho : Odd n) : s2 (n^2)=2 ↔ n=3 :=
   constructor
   · intro h
     have hodd : Odd (n^2) := ho.pow
-    have hmod := Nat.odd_iff.mp hodd
+    have hmod := 𝒢.mp           hodd
     have hp : 0<n^2 := by omega
     have H := weight_rec hp
     obtain ⟨e,he⟩ := (weight_one_iff (n^2/2)).mp (by omega)
@@ -104,8 +113,8 @@ theorem odd_square_weight_two_iff {n : ℕ} (ho : Odd n) : s2 (n^2)=2 ↔ n=3 :=
     have hprod : (2*m)*(2*m+2)=2^(e+1) := by nlinarith only [heq]
     have hl : 2*m∣2^(e+1) := hprod ▸ dvd_mul_right (2*m) (2*m+2)
     have hr : 2*m+2∣2^(e+1) := hprod ▸ dvd_mul_left (2*m+2) (2*m)
-    obtain ⟨u,_,hu⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hl
-    obtain ⟨v,_,hv⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hr
+    obtain ⟨u,_,hu⟩ := (𝓌                 𝓘            ).mp hl
+    obtain ⟨v,_,hv⟩ := (𝓌                 𝓘            ).mp hr
     have hm : m≠0 := by
       rintro rfl
       have HH : (2:ℕ)^(e+1)>0 := by positivity
@@ -133,10 +142,10 @@ theorem separated_weight {x y t : ℕ} (hx : x<2^t) :
     s2 (x+2^t*y)=s2 x+s2 y := by
   by_cases hy : y=0
   · simp [hy,s2]
-  have hl := (Nat.digits_length_le_iff (by decide : 1<2) x).2 hx
+  have hl := (𝓇                        (by decide : 1<2) x).2 hx
   have H := Nat.digits_append_zeroes_append_digits (b:=2) (n:=x) (m:=y)
-    (k:=t-(Nat.digits 2 x).length) (by decide) (Nat.pos_of_ne_zero hy)
-  rw [show (Nat.digits 2 x).length+(t-(Nat.digits 2 x).length)=t by omega] at H
+    (k:=t-(𝓛          2 x).length) (by decide) (𝒪                  hy)
+  rw [show (𝓛          2 x).length+(t-(𝓛          2 x).length)=t by omega] at H
   unfold s2
   rw [←H]
   simp
@@ -145,7 +154,7 @@ theorem double_weight (x : ℕ) : s2 (2*x)=s2 x := by
   by_cases hx : x=0
   · simp [hx]
   unfold s2
-  rw [Nat.digits_base_mul (by decide : 1<2) (Nat.pos_of_ne_zero hx),List.sum_cons,zero_add]
+  rw [𝔈                   (by decide : 1<2) (𝒪                  hx),𝒦            ,zero_add]
 
 theorem separated_square {a b t : ℕ} (ha : a^2<2^t) (hc : 2*a*b<2^t) :
     s2 ((a+2^t*b)^2)=s2 (a^2)+s2 (a*b)+s2 (b^2) := by
@@ -156,16 +165,16 @@ theorem separated_square {a b t : ℕ} (ha : a^2<2^t) (hc : 2*a*b<2^t) :
 theorem pair_implies_infinite {a b k : ℕ} (ha : Odd a) (hb : 0<b)
     (hin : s2 a+s2 b=k) (hout : s2 (a^2)+s2 (a*b)+s2 (b^2)=k) :
     {n : ℕ | Odd n ∧ s2 n=k ∧ s2 (n^2)=k}.Infinite := by
-  apply Set.infinite_of_forall_exists_gt
+  apply 𝓲                               
   intro N
   let q := N+a+a^2+2*a*b
   let t := q+1
-  have ht : t<2^t := Nat.lt_two_pow_self
+  have ht : t<2^t := 𝓩                  
   have h₁ : a<2^t := by dsimp [t,q] at *; omega
   have h₂ : a^2<2^t := by dsimp [t,q] at *; omega
   have h₃ : 2*a*b<2^t := by dsimp [t,q] at *; omega
   have hn : N<2^t := by dsimp [t,q] at *; omega
-  have hmul := Nat.mul_le_mul_left (2^t) (show 1≤b by omega)
+  have hmul := 𝒵                   (2^t) (show 1≤b by omega)
   refine ⟨a+2^t*b,⟨?_,(separated_weight h₁).trans hin,(separated_square h₂ h₃).trans hout⟩,by omega⟩
   obtain ⟨m,hm⟩ := ha
   refine ⟨m+2^q*b,?_⟩
@@ -198,7 +207,7 @@ private theorem product_weights {x y : ℕ} (hx : 0<x) (hy : 0<y) :
     (s2 x=1 → s2 (x*y)=s2 y) ∧ (s2 y=1 → s2 (x*y)=s2 x) := by
   refine ⟨?_,weight_mul_one_iff x y,fun h => weight_mul_of_one h y,?_⟩
   · have h := (weight_zero_iff (x*y)).1
-    have p : 0<x*y := Nat.mul_pos hx hy
+    have p : 0<x*y := 𝓗           hx hy
     omega
   · intro h
     simpa [mul_comm] using weight_mul_of_one h x
@@ -254,7 +263,7 @@ theorem odd_weight_one_iff {x : ℕ} (hx : Odd x) : s2 x=1 ↔ x=1 := by
     | zero => rfl
     | succ e =>
       rw [pow_succ] at hx
-      have H := Nat.odd_iff.mp hx
+      have H := 𝒢.mp           hx
       omega
   · rintro rfl
     decide
@@ -268,10 +277,10 @@ private theorem unequal_shifts {u v a b : ℕ} (huv : u<v) (ha : Odd a) (hb : Od
     refine ⟨j+2^t*b,?_⟩
     rw [hj,pow_succ]
     ring
-  have hap := Nat.odd_iff.mp ha
-  have hbp := Nat.odd_iff.mp hb
+  have hap := 𝒢.mp           ha
+  have hbp := 𝒢.mp           hb
   have powpos : 0<(2:ℕ)^(t+1) := by positivity
-  have pos := Nat.mul_pos powpos (show 0<b by omega)
+  have pos := 𝓗           powpos (show 0<b by omega)
   intro h
   have H := (odd_weight_one_iff ho).mp h
   omega
@@ -346,17 +355,17 @@ open A261593Weight OMA.S_oeis_a261593
 
 def clusterShapes (L : ℕ) : ℕ → List ℕ
   | 0 => [1]
-  | j+1 => (List.range L).flatMap fun i => (clusterShapes L j).map fun x => 1+2^(i+1)*x
+  | j+1 => (𝓓          L).flatMap fun i => (clusterShapes L j).map fun x => 1+2^(i+1)*x
 
 private theorem prepend_mem {L i j x : ℕ} (hi : i < L) (hx : x ∈ clusterShapes L j) :
     1+2^(i+1)*x ∈ clusterShapes L (j+1) := by
-  exact List.mem_flatMap.mpr ⟨i,List.mem_range.mpr hi,List.mem_map.mpr ⟨x,hx,rfl⟩⟩
+  exact 𝓏.mpr                ⟨i,𝓅.mpr              hi,𝓋.mpr            ⟨x,hx,rfl⟩⟩
 
 private theorem shifted_odd (x i : ℕ) : Odd (1+2^(i+1)*x) := by
   exact ⟨2^i*x,by rw [pow_succ]; ring⟩
 
 private theorem shift_weight (x i : ℕ) : s2 (1+2^(i+1)*x)=1+s2 x := by
-  rw [separated_weight (Nat.one_lt_pow (by omega : i+1≠0) (by decide : 1<2))]
+  rw [separated_weight (𝒶              (by omega : i+1≠0) (by decide : 1<2))]
   rfl
 
 /-- The first cluster is a listed shape. If a suffix remains, it starts beyond
@@ -377,7 +386,7 @@ theorem first_cluster (L m b : ℕ) (hb : Odd b) (hw : s2 b=m+1) :
       rw [hn] at hw
       have : s2 1=1 := by decide
       omega
-    obtain ⟨i,y,hy,ey⟩ := Nat.exists_eq_two_pow_mul_odd nz
+    obtain ⟨i,y,hy,ey⟩ := 𝒜                             nz
     have eb : b=1+2^(i+1)*y := by rw [hn,ey,pow_succ]; ring
     rw [eb,shift_weight] at hw
     by_cases gap : i < L
@@ -387,18 +396,18 @@ theorem first_cluster (L m b : ℕ) (hb : Odd b) (hw : s2 b=m+1) :
       rcases E with rfl | ⟨t,z,oz,sp,ez⟩
       · exact Or.inl eb
       · refine Or.inr ⟨i+1+t,z,oz,?_,?_⟩
-        · have pw : 2 ≤ (2:ℕ)^(i+1) := Nat.one_lt_pow (by omega) (by decide)
+        · have pw : 2 ≤ (2:ℕ)^(i+1) := 𝒶              (by omega) (by decide)
           have E : (1+2^(i+1)*x)+1 ≤ 2^(i+1)*(x+1) := by nlinarith only [pw]
           calc
-            _ ≤ 2^L*(2^(i+1)*(x+1)) := Nat.mul_le_mul_left _ E
+            _ ≤ 2^L*(2^(i+1)*(x+1)) := 𝒵                   _ E
             _ = 2^(i+1)*(2^L*(x+1)) := by ring
-            _ ≤ 2^(i+1)*2^t := Nat.mul_le_mul_left _ sp
+            _ ≤ 2^(i+1)*2^t := 𝒵                   _ sp
             _ = _ := (pow_add _ _ _).symm
         · rw [eb,ez,pow_add (2:ℕ) (i+1) t]
           ring
     · refine ⟨0,1,by omega,by simp [clusterShapes],by decide,by decide,Or.inr ⟨i+1,y,hy,?_,eb⟩⟩
       rw [show (1:ℕ)+1=2 by decide,←pow_succ]
-      exact Nat.pow_le_pow_right (by decide) (by omega)
+      exact 𝒯                    (by decide) (by omega)
 
 end A261593Cluster
 end
@@ -423,11 +432,11 @@ private theorem reduce_binomial_dvd (h s : ℕ) :
     rw [pow_add,←two_sq_identity h]
     ring
   rw [E]
-  exact (Nat.dvd_add_iff_left (dvd_mul_right _ _)).symm
+  exact (𝓧                    (dvd_mul_right _ _)).symm
 
 theorem binomial_dvd_exponent {h r : ℕ} (hh : 0<h) (D : 2^h+1 ∣ 1+2^r) :
     ∃ j : ℕ, r=(2*j+1)*h := by
-  induction r using Nat.strong_induction_on with
+  induction r using 𝒹                       with
   | h r ih =>
     by_cases hr : 2*h≤r
     · let s := r-2*h
@@ -438,8 +447,8 @@ theorem binomial_dvd_exponent {h r : ℕ} (hh : 0<h) (D : 2^h+1 ∣ 1+2^r) :
       ring
     have hlo : h≤r := by
       by_contra! bad
-      have P := Nat.pow_lt_pow_right (by decide : 1<2) bad
-      have Q := Nat.le_of_dvd (by positivity : 0<1+2^r) D
+      have P := 𝔂                    (by decide : 1<2) bad
+      have Q := 𝓫             (by positivity : 0<1+2^r) D
       omega
     let t := r-h
     have hrt : r=h+t := by dsimp [t]; omega
@@ -453,9 +462,9 @@ theorem binomial_dvd_exponent {h r : ℕ} (hh : 0<h) (D : 2^h+1 ∣ 1+2^r) :
     rw [show 2^r+2^t-(1+2^r)=2^t-1 by omega] at hd
     have htz : t=0 := by
       by_contra hn
-      have H := Nat.one_lt_pow hn (by decide : 1<2)
-      have Q := Nat.le_of_dvd (by omega : 0<2^t-1) hd
-      have P := Nat.pow_lt_pow_right (by decide : 1<2) ht
+      have H := 𝒶              hn (by decide : 1<2)
+      have Q := 𝓫             (by omega : 0<2^t-1) hd
+      have P := 𝔂                    (by decide : 1<2) ht
       omega
     exact ⟨0,by omega⟩
 
@@ -494,11 +503,11 @@ theorem alternating_quotient_weight {h : ℕ} (hh : 0<h) (j : ℕ) :
   | zero => simpa [alternatingQuotient] using (show s2 1=1 by decide)
   | succ j ih =>
     have H := alternating_quotient_mul h j
-    have P := Nat.one_lt_pow (Nat.ne_of_gt hh) (by decide : 1<2)
+    have P := 𝒶              (𝒳            hh) (by decide : 1<2)
     have Qpos := alternating_quotient_pos h j
     have hsep : alternatingQuotient h j<2^((2*j+1)*h) := by
       nlinarith only [H,P,Qpos,
-        Nat.mul_le_mul_right (alternatingQuotient h j) (show 3≤2^h+1 by omega)]
+        𝒽                    (alternatingQuotient h j) (show 3≤2^h+1 by omega)]
     rw [alternatingQuotient,separated_weight hsep,ih,mersenne_weight]
     ring
 
@@ -508,11 +517,11 @@ theorem odd_binomial_weight_two {h b : ℕ} (hh : 0<h) (hb : Odd b)
   obtain ⟨t,ht⟩ : ∃ t, h=t+1 := ⟨h-1,by omega⟩
   have ho : Odd (2^h+1) := ⟨2^t,by rw [ht,pow_succ]; ring⟩
   let n := (2^h+1)*b
-  have hn := Nat.odd_iff.mp (ho.mul hb)
+  have hn := 𝒢.mp           (ho.mul hb)
   have hpos : 0<n := by dsimp [n]; omega
   have hrec : s2 n=n%2+s2 (n/2) := by
     unfold s2
-    rw [Nat.digits_def' (by decide : 1<2) hpos,List.sum_cons]
+    rw [𝓠               (by decide : 1<2) hpos,𝒦            ]
   have hw' : s2 n=2 := hw
   change n%2=1 at hn
   obtain ⟨e,he⟩ := (weight_one_iff (n/2)).mp (by omega)
@@ -522,7 +531,7 @@ theorem odd_binomial_weight_two {h b : ℕ} (hh : 0<h) (hb : Odd b)
   have Eq : b=alternatingQuotient h j := by
     have E := alternating_quotient_mul h j
     rw [←hj,←H] at E
-    exact Nat.eq_of_mul_eq_mul_left (by positivity) E.symm
+    exact 𝓽                         (by positivity) E.symm
   exact ⟨j,Eq,Eq ▸ alternating_quotient_weight hh j⟩
 
 end A261593Weight
@@ -544,7 +553,7 @@ theorem weight_product_ge_two {a b : ℕ} (ha : 1 < s2 a) (hb : 0<b) : 2 ≤ s2 
     by_contra! h
     obtain rfl : a=0 := by omega
     contradiction
-  have P := weight_pos_of_pos (Nat.mul_pos pa hb)
+  have P := weight_pos_of_pos (𝓗           pa hb)
   have H := (weight_mul_one_iff a b).mp
   omega
 
@@ -568,9 +577,9 @@ theorem three_ap_nine_heavy_ends {a b c : ℕ} (ha : 0<a) (hb : 0<b) (hc : 0<c)
   have ua : s2 (a^2)=2 := by omega
   have zc : s2 (c^2)=2 := by omega
   have m1 : s2 (b^2+2*a*c)=1 := by omega
-  obtain ⟨i,A,hAo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt ha)
-  obtain ⟨j,B,hBo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hb)
-  obtain ⟨k,C,hCo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hc)
+  obtain ⟨i,A,hAo,rfl⟩ := 𝒜                             (𝒳            ha)
+  obtain ⟨j,B,hBo,rfl⟩ := 𝒜                             (𝒳            hb)
+  obtain ⟨k,C,hCo,rfl⟩ := 𝒜                             (𝒳            hc)
   rw [square_weight_shift] at ua zc
   have A3 := (odd_square_weight_two_iff hAo).1 ua
   have C3 := (odd_square_weight_two_iff hCo).1 zc
@@ -584,7 +593,7 @@ private theorem shift_683_nine (x y : ℕ) : s2 (2^x*683^2+2^y*9)≠2 := by
     have e : y=x+d := by dsimp [d]; omega
     rw [e,pow_add,show 2^x*683^2+(2^x*2^d)*9=2^x*(683^2+2^d*9) by ring,weight_shift]
     by_cases hd : 19≤d
-    · have P := Nat.pow_le_pow_right (by decide : 0<2) hd
+    · have P := 𝒯                    (by decide : 0<2) hd
       rw [separated_weight (show 683^2<2^d by omega)]
       decide
     · interval_cases d <;> decide +kernel
@@ -592,7 +601,7 @@ private theorem shift_683_nine (x y : ℕ) : s2 (2^x*683^2+2^y*9)≠2 := by
     have e : x=y+d := by dsimp [d]; omega
     rw [e,pow_add,show (2^y*2^d)*683^2+2^y*9=2^y*(9+2^d*683^2) by ring,weight_shift]
     by_cases hd : 4≤d
-    · have P := Nat.pow_le_pow_right (by decide : 0<2) hd
+    · have P := 𝒯                    (by decide : 0<2) hd
       rw [separated_weight (show 9<2^d by omega)]
       decide
     · interval_cases d <;> decide +kernel
@@ -600,9 +609,9 @@ private theorem shift_683_nine (x y : ℕ) : s2 (2^x*683^2+2^y*9)≠2 := by
 theorem three_ap_ten_both_square_two {a b c : ℕ} (ha : 0<a) (hb : 0<b) (hc : 0<c)
     (hin : s2 a+s2 b+s2 c=10) (ua : s2 (a^2)=2) (zc : s2 (c^2)=2)
     (hout : s2 (a^2)+s2 (a*b)+s2 (b^2+2*a*c)+s2 (b*c)+s2 (c^2)=10) : False := by
-  obtain ⟨i,A,hAo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt ha)
-  obtain ⟨j,B,hBo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hb)
-  obtain ⟨k,C,hCo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hc)
+  obtain ⟨i,A,hAo,rfl⟩ := 𝒜                             (𝒳            ha)
+  obtain ⟨j,B,hBo,rfl⟩ := 𝒜                             (𝒳            hb)
+  obtain ⟨k,C,hCo,rfl⟩ := 𝒜                             (𝒳            hc)
   rw [square_weight_shift] at ua zc
   obtain rfl : A=3 := (odd_square_weight_two_iff hAo).mp ua
   obtain rfl : C=3 := (odd_square_weight_two_iff hCo).mp zc
@@ -610,7 +619,7 @@ theorem three_ap_ten_both_square_two {a b c : ℕ} (ha : 0<a) (hb : 0<b) (hc : 0
   simp only [square_weight_shift,product_weight_shift,show s2 (3^2)=2 by decide,
     mul_comm B 3] at hout
   have u3 : s2 3=2 := by decide
-  have bpos : 0<B := by have H := Nat.odd_iff.mp hBo; omega
+  have bpos : 0<B := by have H := 𝒢.mp           hBo; omega
   have v := weight_product_ge_two (show 1 < s2 3 by decide) bpos
   have mpos := weight_pos_of_pos (show 0<(2^j*B)^2+2*(2^i*3)*(2^k*3) by positivity)
   have vw : s2 ((2^1+1)*B)=2 := by change s2 (3*B)=2; omega
@@ -639,8 +648,8 @@ open A261593Weight OMA.S_oeis_a261593
 
 private theorem separation {a L h x : ℕ} (pa : 0 < a) (ha : a < 2^L)
     (sp : 2^L*(x+1) ≤ 2^h) : x < 2^h ∧ a*x < 2^h := by
-  have ap := Nat.mul_le_mul_right x (Nat.le_of_lt ha)
-  have xp := Nat.mul_le_mul_right x (show 1 ≤ a by omega)
+  have ap := 𝒽                    x (𝓱            ha)
+  have xp := 𝒽                    x (show 1 ≤ a by omega)
   have p : 0 < (2:ℕ)^L := by positivity
   rw [mul_add,mul_one] at sp
   rw [one_mul] at xp
@@ -660,7 +669,7 @@ theorem at_most_two_clusters {a L b m : ℕ} (wa : 2 ≤ s2 a) (ha : a < 2^L)
   · have : i=m := by omega
     exact Or.inl (this ▸ hx)
   have ⟨sx,ax⟩ := separation pa ha sp
-  have py : 0 < y := by have := Nat.odd_iff.mp oy; omega
+  have py : 0 < y := by have := 𝒢.mp           oy; omega
   have wy : 0 < s2 y := by have := (weight_zero_iff y).mp; omega
   rw [eb,separated_weight sx] at hw
   rw [eb,piece_product ax] at hs
@@ -670,9 +679,9 @@ theorem at_most_two_clusters {a L b m : ℕ} (wa : 2 ≤ s2 a) (ha : a < 2^L)
     exact Or.inr ⟨i,j,x,y,h,by omega,hx,ht,ax,eb⟩
   · have ⟨_,at'⟩ := separation pa ha sg
     rw [ey,piece_product at'] at hs
-    have px : 0 < x := by have := Nat.odd_iff.mp ox; omega
-    have pt : 0 < t := by have := Nat.odd_iff.mp ot; omega
-    have pz : 0 < z := by have := Nat.odd_iff.mp oz; omega
+    have px : 0 < x := by have := 𝒢.mp           ox; omega
+    have pt : 0 < t := by have := 𝒢.mp           ot; omega
+    have pz : 0 < z := by have := 𝒢.mp           oz; omega
     have X := weight_product_ge_two wa px
     have T := weight_product_ge_two wa pt
     have Z := weight_product_ge_two wa pz
@@ -692,14 +701,14 @@ theorem half_weight (n : ℕ) : s2 n=n%2+s2 (n/2) := by
   by_cases hn : n=0
   · subst n; decide
   · unfold s2
-    rw [Nat.digits_def' (by decide : 1<2) (Nat.pos_of_ne_zero hn),List.sum_cons]
+    rw [𝓠               (by decide : 1<2) (𝒪                  hn),𝒦            ]
 
 theorem weight_succ_le (n : ℕ) : s2 (n+1) ≤ s2 n+1 := by
-  induction n using Nat.strong_induction_on with
+  induction n using 𝒹                       with
   | h n ih =>
     by_cases hn : n=0
     · subst n; decide
-    have I := ih (n/2) (Nat.div_lt_self (Nat.pos_of_ne_zero hn) (by decide))
+    have I := ih (n/2) (𝓜               (𝒪                  hn) (by decide))
     have H := half_weight n
     have K := half_weight (n+1)
     by_cases E : n%2=0
@@ -710,7 +719,7 @@ theorem weight_succ_le (n : ℕ) : s2 (n+1) ≤ s2 n+1 := by
 
 theorem weight_add_le (a b : ℕ) : s2 (a+b) ≤ s2 a+s2 b := by
   generalize hs : a+b=s
-  induction s using Nat.strong_induction_on generalizing a b with
+  induction s using 𝒹                       generalizing a b with
   | h s ih =>
     by_cases hz : s=0
     · obtain rfl : a=0 := by omega
@@ -729,11 +738,11 @@ theorem weight_add_le (a b : ℕ) : s2 (a+b) ≤ s2 a+s2 b := by
       omega
 
 theorem weight_mul_le (a b : ℕ) : s2 (a*b) ≤ s2 a*s2 b := by
-  induction a using Nat.strong_induction_on with
+  induction a using 𝒹                       with
   | h a ih =>
     by_cases hz : a=0
     · subst a; simp [show s2 0=0 by decide]
-    have I := ih (a/2) (Nat.div_lt_self (Nat.pos_of_ne_zero hz) (by decide))
+    have I := ih (a/2) (𝓜               (𝒪                  hz) (by decide))
     have H := half_weight a
     by_cases E : a%2=0
     · have he : a*b=2*((a/2)*b) := by
@@ -778,7 +787,7 @@ theorem complement_weight_equation {a u t : ℕ} (hu : 0<u) (he : a+u=2^t) :
   rwa [show 2^t-1-(u-1)=a by omega] at H
 
 theorem weight_pred_of_odd {u : ℕ} (hu : Odd u) : s2 (u-1)+1=s2 u := by
-  have hm := Nat.odd_iff.mp hu
+  have hm := 𝒢.mp           hu
   have H := half_weight u
   have K := half_weight (u-1)
   rw [show (u-1)/2=u/2 by omega] at K
@@ -800,7 +809,7 @@ theorem weight_bit_indices (n : ℕ) : s2 n=n.bitIndices.length := by
   | bit b n ih =>
     cases b
     · simpa [Nat.bit_false,double_weight] using ih
-    · rw [Nat.bit_true,Nat.bitIndices_two_mul_add_one,List.length_cons,List.length_map]
+    · rw [Nat.bit_true,Nat.bitIndices_two_mul_add_one,𝓴               ,𝔐              ]
       change s2 (2*n+1)=n.bitIndices.length+1
       have H := half_weight (2*n+1)
       rw [show (2*n+1)/2=n by omega,show (2*n+1)%2=1 by omega,ih] at H
@@ -809,14 +818,14 @@ theorem weight_bit_indices (n : ℕ) : s2 n=n.bitIndices.length := by
 theorem weight_of_distinct_powers (L : List ℕ) (hL : L.Nodup) :
     s2 ((L.map fun i => 2^i).sum)=L.length := by
   let v : ℕ := (L.map fun i => 2^i).sum
-  have E : ∑ i ∈ L.toFinset, 2^i=v := List.sum_toFinset _ hL
-  have Q := Finset.toFinset_bitIndices_sum_two_pow L.toFinset
+  have E : ∑ i ∈ L.toFinset, 2^i=v := 𝓖                 _ hL
+  have Q := 𝓥                                      L.toFinset
   rw [E] at Q
   calc
     s2 v = v.bitIndices.length := weight_bit_indices v
-    _ = v.bitIndices.toFinset.card := (List.toFinset_card_of_nodup Nat.bitIndices_nodup).symm
-    _ = L.toFinset.card := congrArg Finset.card Q
-    _ = L.length := List.toFinset_card_of_nodup hL
+    _ = v.bitIndices.toFinset.card := (𝒴                           𝔃                   ).symm
+    _ = L.toFinset.card := congrArg 𝔲           Q
+    _ = L.length := 𝒴                           hL
 
 inductive Tree (ι : Type*) where
   | leaf (index : ι)
@@ -845,7 +854,7 @@ theorem sum_value (E : ι→ℕ) (t : Tree ι) (ht : t.valid E) :
   | leaf x => simp [labels,exponent]
   | join a b ia ib =>
     obtain ⟨ha,hb,he⟩ := ht
-    simp only [labels,List.map_append,List.sum_append,ia ha,ib hb,exponent,pow_succ]
+    simp only [labels,𝓸              ,𝓷              ,ia ha,ib hb,exponent,pow_succ]
     rw [←he]
     omega
 
@@ -861,9 +870,9 @@ private theorem distinct_or_split {α : Type*} (f : α→ℕ) (L : List α)
   | nil => simp at h
   | cons x xs ih =>
     by_cases H : f x∈xs.map f
-    · obtain ⟨y,hy,he⟩ := List.mem_map.mp H
-      exact ⟨x,y,xs.erase y,(List.perm_cons_erase hy).cons x,he.symm⟩
-    · have hd : ¬(xs.map f).Nodup := fun hn => h (List.nodup_cons.mpr ⟨H,hn⟩)
+    · obtain ⟨y,hy,he⟩ := 𝓋.mp            H
+      exact ⟨x,y,xs.erase y,(𝔳                    hy).cons x,he.symm⟩
+    · have hd : ¬(xs.map f).Nodup := fun hn => h (𝒥.mpr               ⟨H,hn⟩)
       obtain ⟨a,b,L,hp,he⟩ := ih hd
       refine ⟨a,b,x::L,(hp.cons x).trans ?_,he⟩
       exact (List.Perm.swap a x (b::L)).trans ((List.Perm.swap b x L).cons a)
@@ -872,7 +881,7 @@ private theorem normalize (E : ι→ℕ) (ts : List (Tree ι)) (ht : ∀ t∈ts,
     ∃ us : List (Tree ι), (us.flatMap Tree.labels).Perm (ts.flatMap Tree.labels) ∧
       (∀ t∈us, t.valid E) ∧ (us.map (Tree.exponent E)).Nodup := by
   generalize H : ts.length=n
-  induction n using Nat.strong_induction_on generalizing ts with
+  induction n using 𝒹                       generalizing ts with
   | h n ih =>
     by_cases hn : (ts.map (Tree.exponent E)).Nodup
     · exact ⟨ts,List.Perm.refl _,ht,hn⟩
@@ -881,16 +890,16 @@ private theorem normalize (E : ι→ℕ) (ts : List (Tree ι)) (ht : ∀ t∈ts,
     have hparts : (∀ t∈a::b::tail, t.valid E) := fun t hi => ht t (hp.mem_iff.mpr hi)
     have hva : ∀ t∈vs, t.valid E := by
       intro t ht'
-      rcases List.mem_cons.mp ht' with rfl|hh
+      rcases 𝒻.mp             ht' with rfl|hh
       · exact ⟨hparts _ (by simp),hparts _ (by simp),he⟩
       · exact hparts t (by simp [hh])
     have hshort : vs.length<n := by
       have heq := hp.length_eq
-      simp only [vs,List.length_cons] at *
+      simp only [vs,𝓴               ] at *
       omega
     obtain ⟨us,hu,hvalid,hdis⟩ := ih vs.length hshort vs hva rfl
     refine ⟨us,hu.trans ?_,hvalid,hdis⟩
-    simpa [vs,Tree.labels,List.append_assoc] using (hp.flatMap_right Tree.labels).symm
+    simpa [vs,Tree.labels,𝔹                ] using (hp.flatMap_right Tree.labels).symm
 
 private theorem forest_value (E : ι→ℕ) (ts : List (Tree ι)) (ht : ∀ t∈ts, t.valid E) :
     ((ts.flatMap Tree.labels).map fun i => (2:ℕ)^(E i)).sum =
@@ -898,7 +907,7 @@ private theorem forest_value (E : ι→ℕ) (ts : List (Tree ι)) (ht : ∀ t∈
   induction ts with
   | nil => rfl
   | cons t ts ih =>
-    simp only [List.flatMap_cons,List.map_append,List.sum_append,List.map_cons,List.sum_cons]
+    simp only [𝓰                ,𝓸              ,𝓷              ,𝒩            ,𝒦            ]
     rw [t.sum_value E (ht _ (by simp)),ih (fun a ha => ht a (by simp [ha]))]
 
 theorem forest_weight (E : ι→ℕ) {L : List ι} {ts : List (Tree ι)}
@@ -906,7 +915,7 @@ theorem forest_weight (E : ι→ℕ) {L : List ι} {ts : List (Tree ι)}
     (hn : (ts.map (Tree.exponent E)).Nodup) :
     s2 ((L.map fun i => (2:ℕ)^(E i)).sum)=ts.length := by
   have H := (hp.map (fun i => (2:ℕ)^(E i))).sum_eq
-  rw [←H,forest_value E ts ht,weight_of_distinct_powers _ hn,List.length_map]
+  rw [←H,forest_value E ts ht,weight_of_distinct_powers _ hn,𝔐              ]
 
 theorem weight_iff_carry_forest (E : ι→ℕ) (L : List ι) (k : ℕ) :
     s2 ((L.map fun i => (2:ℕ)^(E i)).sum)=k ↔
@@ -916,9 +925,9 @@ theorem weight_iff_carry_forest (E : ι→ℕ) (L : List ι) (k : ℕ) :
   · intro H
     obtain ⟨ts,hp,ht,hn⟩ := normalize E (L.map Tree.leaf) (by
       intro t hmem
-      obtain ⟨i,_,rfl⟩ := List.mem_map.mp hmem
+      obtain ⟨i,_,rfl⟩ := 𝓋.mp            hmem
       trivial)
-    have hl : (ts.flatMap Tree.labels).Perm L := by simpa [List.flatMap_map,Tree.labels] using hp
+    have hl : (ts.flatMap Tree.labels).Perm L := by simpa [𝔸               ,Tree.labels] using hp
     exact ⟨ts,hl,ht,hn,(forest_weight E hl ht hn).symm.trans H⟩
   · rintro ⟨ts,hp,ht,hn,rfl⟩
     exact forest_weight E hp ht hn
@@ -934,12 +943,12 @@ namespace A261593Cluster
 
 open A261593Weight A261593Carry OMA.S_oeis_a261593
 
-def splitLimit (a x y : ℕ) : ℕ := (Nat.digits 2 (max (a*x) (max (x^2) (2*x*y)))).length
+def splitLimit (a x y : ℕ) : ℕ := (𝓛          2 (max (a*x) (max (x^2) (2*x*y)))).length
 
 private theorem splitLimit_bounds (a x y : ℕ) :
     a*x < 2^(splitLimit a x y) ∧ x^2 < 2^(splitLimit a x y) ∧ 2*x*y < 2^(splitLimit a x y) := by
   let N := max (a*x) (max (x^2) (2*x*y))
-  have H : N < 2^(splitLimit a x y) := (Nat.digits_length_le_iff (by decide : 1<2) N).mp le_rfl
+  have H : N < 2^(splitLimit a x y) := (𝓇                        (by decide : 1<2) N).mp le_rfl
   dsimp only [N] at H
   omega
 
@@ -947,12 +956,12 @@ def good (a k b : ℕ) : Bool := decide (s2 (a^2)+s2 (a*b)+s2 (b^2)≠k)
 
 def splitGood (a k x y : ℕ) : Bool :=
   decide (k < s2 (a^2)+s2 (a*x)+s2 (a*y)+3) ||
-    (List.range (splitLimit a x y + 1)).all fun h =>
+    (𝓓          (splitLimit a x y + 1)).all fun h =>
       decide (2^h ≤ a*x) || good a k (x+2^h*y)
 
 def verifies (a k L m : ℕ) : Bool :=
   (clusterShapes L m).all (good a k) &&
-    (List.range m).all fun i =>
+    (𝓓          m).all fun i =>
       (clusterShapes L i).all fun x =>
         (clusterShapes L (m-i-1)).all fun y => splitGood a k x y
 
@@ -961,7 +970,7 @@ private theorem split_good_sound {a k x y h : ℕ} (H : splitGood a k x y=true)
     s2 (a^2)+s2 (a*(x+2^h*y))+s2 ((x+2^h*y)^2)≠k := by
   intro eq
   rw [piece_product ha] at eq
-  simp only [splitGood,Bool.or_eq_true,decide_eq_true_eq,List.all_eq_true,List.mem_range] at H
+  simp only [splitGood,𝓑              ,decide_eq_true_eq,𝓆               ,𝓅             ] at H
   rcases H with bad | table
   · omega
   let t := splitLimit a x y
@@ -974,7 +983,7 @@ private theorem split_good_sound {a k x y h : ℕ} (H : splitGood a k x y=true)
     change a*x < 2^t at ax
     change x^2 < 2^t at xx
     change 2*x*y < 2^t at xy
-    have hp : (2:ℕ)^t ≤ 2^h := Nat.pow_le_pow_right (by decide) (by omega)
+    have hp : (2:ℕ)^t ≤ 2^h := 𝒯                    (by decide) (by omega)
     rcases table t (by change t < t+1; omega) with bad | ok
     · omega
     · simp only [good,decide_eq_true_eq,piece_product ax,separated_square xx xy] at ok
@@ -984,7 +993,7 @@ private theorem split_good_sound {a k x y h : ℕ} (H : splitGood a k x y=true)
 theorem verifies_sound {a k L m b : ℕ} (H : verifies a k L m=true) (wa : 2 ≤ s2 a)
     (al : a < 2^L) (hb : Odd b) (wb : s2 b=m+1) (pr : s2 (a*b) ≤ 5)
     (sq : 3 ≤ s2 (b^2)) : s2 (a^2)+s2 (a*b)+s2 (b^2)≠k := by
-  simp only [verifies,Bool.and_eq_true,List.all_eq_true,List.mem_range] at H
+  simp only [verifies,𝓵               ,𝓆               ,𝓅             ] at H
   rcases at_most_two_clusters wa al hb wb pr with one | ⟨i,j,x,y,h,ij,hx,hy,sep,rfl⟩
   · simpa only [good,decide_eq_true_eq] using H.1 b one
   · have J : m-i-1=j := by omega
@@ -1039,7 +1048,7 @@ private theorem power_signed_residue (h j : ℕ) :
     simpa using base.mul base
   let r := j%(2*h)
   let q := j/(2*h)
-  have decomp : r+2*h*q=j := Nat.mod_add_div _ _
+  have decomp : r+2*h*q=j := 𝓉               _ _
   have reduce : (2:ℤ)^j ≡ (2:ℤ)^r [ZMOD (2:ℤ)^h+1] := by
     calc
       (2:ℤ)^j = (2:ℤ)^r*((2:ℤ)^(2*h))^q := by rw [←decomp,pow_add,pow_mul]
@@ -1049,7 +1058,7 @@ private theorem power_signed_residue (h j : ℕ) :
   change (2:ℤ)^r ≡ (if r<h then 2^r else -(2^(r-h))) [ZMOD (2:ℤ)^h+1]
   split_ifs with hr
   · rfl
-  · have eq : (2:ℤ)^r=2^h*2^(r-h) := by rw [←pow_add,Nat.add_sub_of_le (by omega : h≤r)]
+  · have eq : (2:ℤ)^r=2^h*2^(r-h) := by rw [←pow_add,𝔏                 (by omega : h≤r)]
     rw [eq]
     simpa only [neg_one_mul] using base.mul_right ((2:ℤ)^(r-h))
 
@@ -1070,8 +1079,8 @@ private theorem narrow_multiple {M z : ℤ} (hM : 0 < M) (lo : -M<z) (hi : z≤M
 private theorem half_bound {h r : ℕ} (hr : r<h) :
     0<(2:ℤ)^r ∧ (2:ℤ)^r≤(2:ℤ)^(h-1) ∧ (2:ℤ)^h=2*(2:ℤ)^(h-1) := by
   refine ⟨by positivity,?_,?_⟩
-  · exact_mod_cast Nat.pow_le_pow_right (by decide : 0<2) (show r≤h-1 by omega)
-  · rw [←pow_succ' (2:ℤ) (h-1),Nat.sub_add_cancel (by omega : 1≤h)]
+  · exact_mod_cast 𝒯                    (by decide : 0<2) (show r≤h-1 by omega)
+  · rw [←pow_succ' (2:ℤ) (h-1),𝓭                  (by omega : 1≤h)]
 
 private theorem pow_inj {u v : ℕ} (e : (2:ℤ)^u=2^v) : u=v := by
   apply (Nat.pow_right_inj (by decide : 1<2)).mp
@@ -1116,8 +1125,8 @@ theorem trinomial_residue_classes {h u v : ℕ} (hh : 2≤h)
     (u%(2*h)=0 ∧ v%(2*h)=h+1) ∨ (u%(2*h)=h+1 ∧ v%(2*h)=0) := by
   let r := u%(2*h)
   let s := v%(2*h)
-  have hr : r<2*h := Nat.mod_lt _ (by omega)
-  have hs : s<2*h := Nat.mod_lt _ (by omega)
+  have hr : r<2*h := 𝓔          _ (by omega)
+  have hs : s<2*h := 𝓔          _ (by omega)
   have DZ : (2:ℤ)^h+1 ∣ 1+2^u+2^v := by exact_mod_cast D
   have E := ((power_signed_residue h u).add_left 1).add (power_signed_residue h v)
   have B := Int.modEq_zero_iff_dvd.mp (E.symm.trans DZ.modEq_zero_int)
@@ -1144,8 +1153,8 @@ open OMA.S_oeis_a261593
 
 theorem weight_low_bits (a L : ℕ) : s2 (a%2^L) ≤ s2 a := by
   have p : 0<(2:ℕ)^L := by positivity
-  have H := separated_weight (Nat.mod_lt a p) (y:=a/2^L)
-  rw [Nat.mod_add_div] at H
+  have H := separated_weight (𝓔          a p) (y:=a/2^L)
+  rw [𝓉              ] at H
   omega
 
 theorem product_inverse_low_bits {a b r L inverse : ℕ} (hr : L≤r) (hu : inverse<2^L)
@@ -1153,13 +1162,13 @@ theorem product_inverse_low_bits {a b r L inverse : ℕ} (hr : L≤r) (hu : inve
     s2 inverse ≤ s2 a := by
   have hd : a*b ≡ 1 [MOD 2^L] := by
     change (a*b)%2^L=1%2^L
-    rw [he,show r=L+(r-L) by omega,pow_add,Nat.add_mul_mod_self_left]
+    rw [he,show r=L+(r-L) by omega,pow_add,𝓾                        ]
   have hm : a ≡ inverse [MOD 2^L] := by
     calc
       a ≡ a*(b*inverse) [MOD 2^L] := by simpa only [mul_one] using hi.symm.mul_left a
       _ ≡ inverse [MOD 2^L] := by simpa only [mul_assoc,one_mul] using hd.mul_right inverse
   change a%2^L=inverse%2^L at hm
-  rw [Nat.mod_eq_of_lt hu] at hm
+  rw [𝒷                hu] at hm
   rw [←hm]
   exact weight_low_bits a L
 
@@ -1214,23 +1223,23 @@ namespace A261593Residual
 open OMA.S_oeis_a261593 A261593Weight
 
 private theorem pow_zero_mod {r s : ℕ} (h : r ≤ s) :
-    (2:ℕ)^s ≡ 0 [MOD 2^r] := Nat.modEq_zero_iff_dvd.mpr (pow_dvd_pow _ h)
+    (2:ℕ)^s ≡ 0 [MOD 2^r] := 𝓂.mpr                      (pow_dvd_pow _ h)
 
 private theorem quotient_low_weight {a b q L : ℕ} (ho : Odd a) (hq : q < 2^L)
     (he : a*b ≡ a*q [MOD 2^L]) : s2 q ≤ s2 b := by
   have H := Nat.ModEq.cancel_left_of_coprime (ho.coprime_two_left.pow_left L) he
   change b%2^L=q%2^L at H
-  rw [Nat.mod_eq_of_lt hq] at H
+  rw [𝒷                hq] at H
   rw [←H]
   exact weight_low_bits b L
 
 private theorem shifted_mersenne (h d : ℕ) (hd : 0 < d) :
     s2 (1+2^d*(2^h-1))=1+h := by
-  rw [separated_weight (Nat.one_lt_pow (Nat.ne_of_gt hd) (by decide : 1 < 2)),mersenne_weight]
+  rw [separated_weight (𝒶              (𝒳            hd) (by decide : 1 < 2)),mersenne_weight]
   rfl
 
 private theorem bin_weight {h : ℕ} (hh : 0 < h) : s2 (1+2^h)=2 := by
-  have H := separated_weight (y:=1) (Nat.one_lt_pow (Nat.ne_of_gt hh) (by decide : 1 < 2))
+  have H := separated_weight (y:=1) (𝒶              (𝒳            hh) (by decide : 1 < 2))
   simpa only [mul_one,show s2 1=1 by decide] using H
 
 private theorem algebra_one (z : ℕ) (hz : 1 < z) :
@@ -1254,7 +1263,7 @@ private theorem algebra_three (z : ℕ) (hz : 1 < z) :
 private theorem prefix_bound {a b c q r s : ℕ} (ha : 2 ≤ a) (ho : Odd a) (hc : c < 2^r)
     (hrs : r ≤ s) (he : a*b=c+2^s) (hq : a*q=c+2^r) : s2 q ≤ s2 b := by
   have pos : q < 2^r := by
-    have H := Nat.mul_le_mul_right q ha
+    have H := 𝒽                    q ha
     omega
   have h1 := (pow_zero_mod hrs).add_left c
   have h2 := (pow_zero_mod (s:=r) (by omega : r ≤ r)).add_left c
@@ -1266,7 +1275,7 @@ theorem trinomial_eight_root_exponent {h u v b : ℕ} (hh : 2 ≤ h) (hu : 0 < u
     (he : (2^h+1)*b=1+2^u+2^v) (hb : s2 b=8) : h ≤ 7 := by
   by_contra! large
   let z := (2:ℕ)^h
-  have hz : 1 < z := Nat.one_lt_pow (by omega) (by decide)
+  have hz : 1 < z := 𝒶              (by omega) (by decide)
   have de : h=(h-1)+1 := by omega
   have zz : z=2*2^(h-1) := by change 2^h=_; conv_lhs => rw [de,pow_succ']
   have odd : Odd (z+1) := ⟨2^(h-1),by omega⟩
@@ -1289,16 +1298,16 @@ theorem trinomial_eight_root_exponent {h u v b : ℕ} (hh : 2 ≤ h) (hu : 0 < u
     have L := quotient_low_weight odd (show q < 2^(2*h) by rw [eq2]; exact I.2) (cm.trans cq.symm)
     have W : s2 q=1+h := shifted_mersenne h h (by omega)
     omega
-  rw [Nat.mod_eq_of_lt uSmall] at classes
+  rw [𝒷                uSmall] at classes
   rcases classes with ⟨ua,va⟩|⟨ua,_⟩|⟨ua,va⟩
   · let r := (h-1)+2*h
     let q := 1+2^(h-1)*(z-1)
     have rle : r ≤ v := by
-      have H := Nat.mod_add_div v (2*h)
+      have H := 𝓉               v (2*h)
       rw [va] at H
       by_cases E : v/(2*h)=0
       · rw [E,mul_zero] at H; omega
-      · have Q := Nat.mul_le_mul_left (2*h) (Nat.pos_of_ne_zero E)
+      · have Q := 𝒵                   (2*h) (𝒪                  E)
         dsimp [r]; omega
     have eqr : (2:ℕ)^r=2^(h-1)*z^2 := by
       dsimp [r,z]
@@ -1309,9 +1318,9 @@ theorem trinomial_eight_root_exponent {h u v b : ℕ} (hh : 2 ≤ h) (hu : 0 < u
       rw [zz]
       exact algebra_two _ (by positivity)
     have cc : 1+2^(h-1)<2^r := by
-      have R := Nat.pow_le_pow_right (by decide : 0 < 2) (show h ≤ r by dsimp [r]; omega)
+      have R := 𝒯                    (by decide : 0 < 2) (show h ≤ r by dsimp [r]; omega)
       change z ≤ 2^r at R
-      have p := Nat.one_lt_pow (show h-1≠0 by omega) (by decide : 1 < 2)
+      have p := 𝒶              (show h-1≠0 by omega) (by decide : 1 < 2)
       omega
     rw [ua] at he
     have L := prefix_bound A2 odd cc rle he Q
@@ -1319,18 +1328,18 @@ theorem trinomial_eight_root_exponent {h u v b : ℕ} (hh : 2 ≤ h) (hu : 0 < u
     omega
   · omega
   · have v2 : v=2*h ∨ 4*h ≤ v := by
-      have E := Nat.mod_add_div v (2*h)
+      have E := 𝓉               v (2*h)
       rw [va,zero_add] at E
       by_cases p : v/(2*h)≤1
       · interval_cases t : v/(2*h) <;> simp [t] at E <;> omega
-      · have Q := Nat.mul_le_mul_left (2*h) (show 2 ≤ v/(2*h) by omega)
+      · have Q := 𝒵                   (2*h) (show 2 ≤ v/(2*h) by omega)
         omega
     rw [ua] at he
     have eu : (2:ℕ)^(h+1)=2*z := by rw [pow_succ']
     have e2 : (2:ℕ)^(2*h)=z^2 := by rw [mul_comm,pow_mul]
     rcases v2 with small|high
     · have B : b=1+z := by
-        apply Nat.eq_of_mul_eq_mul_left (by positivity : 0 < z+1)
+        apply 𝓽                         (by positivity : 0 < z+1)
         rw [he,small,eu,e2]; ring
       have K : s2 (1+z)=2 := bin_weight (by omega : 0 < h)
       rw [B] at hb
@@ -1340,9 +1349,9 @@ theorem trinomial_eight_root_exponent {h u v b : ℕ} (hh : 2 ≤ h) (hu : 0 < u
       have I := algebra_three z hz
       have Q : (z+1)*q=1+2^(h+1)+2^(4*h) := by rw [eu,e4]; exact I.1
       have cc : 1+2^(h+1)<2^(4*h) := by
-        have R := Nat.pow_le_pow_right (by decide : 0 < 2) (show h+2 ≤ 4*h by omega)
+        have R := 𝒯                    (by decide : 0 < 2) (show h+2 ≤ 4*h by omega)
         rw [show h+2=(h+1)+1 by omega,pow_succ (2:ℕ) (h+1)] at R
-        have P : 1<(2:ℕ)^(h+1) := Nat.one_lt_pow (by omega) (by decide)
+        have P : 1<(2:ℕ)^(h+1) := 𝒶              (by omega) (by decide)
         omega
       have L := prefix_bound A2 odd cc high he Q
       have W : s2 q=2+h := by
@@ -1411,7 +1420,7 @@ theorem trinomial_small_exclusion {h u v b : ℕ} (hh : 2 ≤ h) (hl : h ≤ 7) 
   have I22 : a*inverse25 h ≡ 1 [MOD 2^22] := hI22
   have I25 : a*inverse25 h ≡ 1 [MOD 2^25] := hI25
   have P : ∀ {r t : ℕ}, r ≤ t → (2:ℕ)^t ≡ 0 [MOD 2^r] :=
-    fun hrt => Nat.modEq_zero_iff_dvd.mpr (pow_dvd_pow _ hrt)
+    fun hrt => 𝓂.mpr                      (pow_dvd_pow _ hrt)
   have U : u < 22 := by
     by_contra! hn
     have Q : a*b ≡ 1 [MOD 2^22] := by
@@ -1426,14 +1435,14 @@ theorem trinomial_small_exclusion {h u v b : ℕ} (hh : 2 ≤ h) (hl : h ≤ 7) 
   have nd : ¬a∣1+2^u := by
     intro d
     have dp := (Nat.dvd_add_iff_right d).mpr DV
-    obtain ⟨j,_,hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp dp
-    have hPow : 1 < (2:ℕ)^h := Nat.one_lt_pow (by omega) (by decide)
+    obtain ⟨j,_,hj⟩ := (𝓌                 𝓘            ).mp dp
+    have hPow : 1 < (2:ℕ)^h := 𝒶              (by omega) (by decide)
     have oa : Odd a := by
       refine ⟨2^(h-1),?_⟩
       dsimp only [a]
-      rw [show (2:ℕ)^h=2^(h-1)*2 by rw [←pow_succ,Nat.sub_add_cancel (by omega : 1 ≤ h)]]
+      rw [show (2:ℕ)^h=2^(h-1)*2 by rw [←pow_succ,𝓭                  (by omega : 1 ≤ h)]]
       ring
-    have mo := Nat.odd_iff.mp oa
+    have mo := 𝒢.mp           oa
     cases j with
     | zero => change a=1 at hj; dsimp [a] at hj; omega
     | succ j => rw [pow_succ] at hj; omega
@@ -1466,19 +1475,19 @@ open OMA.S_oeis_a261593 A261593Weight Polynomial
 def coefficientWeight (P : ℕ[X]) : ℕ := P.sum fun _ a => s2 a
 
 private theorem packed_blocks (f : ℕ→ℕ) (t n : ℕ) (hf : ∀ i<n, f i<2^t) :
-    (∑ i ∈ Finset.range n, f i*2^(t*i))<2^(t*n) ∧
-    s2 (∑ i ∈ Finset.range n, f i*2^(t*i))=∑ i ∈ Finset.range n, s2 (f i) := by
+    (∑ i ∈ 𝓙            n, f i*2^(t*i))<2^(t*n) ∧
+    s2 (∑ i ∈ 𝓙            n, f i*2^(t*i))=∑ i ∈ 𝓙            n, s2 (f i) := by
   induction n with
   | zero => simp [show s2 0=0 by decide]
   | succ n ih =>
     obtain ⟨hbound,hweight⟩ := ih (fun i hi => hf i (by omega))
     have fn : f n<2^t := hf n (by omega)
-    let S := ∑ i ∈ Finset.range n, f i*2^(t*i)
+    let S := ∑ i ∈ 𝓙            n, f i*2^(t*i)
     let M := (2:ℕ)^(t*n)
     have small : S<M := hbound
     have term : S+f n*M<(f n+1)*M := by rw [add_mul,one_mul]; omega
-    have big := Nat.mul_le_mul_right M (show f n+1≤2^t by omega)
-    rw [Finset.sum_range_succ,Finset.sum_range_succ (f:=fun i => s2 (f i))]
+    have big := 𝒽                    M (show f n+1≤2^t by omega)
+    rw [𝓿                    ,𝓿                     (f:=fun i => s2 (f i))]
     constructor
     · change S+f n*M<2^(t*(n+1))
       rw [show t*(n+1)=t+t*n by ring,pow_add]
@@ -1487,16 +1496,16 @@ private theorem packed_blocks (f : ℕ→ℕ) (t n : ℕ) (hf : ∀ i<n, f i<2^t
 
 theorem weight_eval (P : ℕ[X]) (t : ℕ) (ht : P.eval 1≤t) :
     s2 (P.eval (2^t))=coefficientWeight P := by
-  have H : P.eval 1=∑ i ∈ Finset.range (P.natDegree+1),P.coeff i := by
-    simp [Polynomial.eval_eq_sum_range]
+  have H : P.eval 1=∑ i ∈ 𝓙            (P.natDegree+1),P.coeff i := by
+    simp [𝓎                           ]
   have hh : ∀ i<P.natDegree+1,P.coeff i<2^t := by
     intro i hi
-    have L := Finset.single_le_sum (f:=P.coeff) (fun j _ => Nat.zero_le (P.coeff j))
-      (Finset.mem_range.mpr hi)
-    have pt := Nat.lt_two_pow_self (n:=t)
+    have L := 𝓢                    (f:=P.coeff) (fun j _ => 𝓶           (P.coeff j))
+      (𝔊.mpr                hi)
+    have pt := 𝓩                   (n:=t)
     omega
   have Q := (packed_blocks P.coeff t (P.natDegree+1) hh).2
-  rw [Polynomial.eval_eq_sum_range,coefficientWeight,P.sum_over_range (fun _ => (by decide : s2 0=0))]
+  rw [𝓎                           ,coefficientWeight,P.sum_over_range (fun _ => (by decide : s2 0=0))]
   simpa only [pow_mul] using Q
 
 theorem weight_pair_of_ray (P : ℕ[X]) (k : ℕ)
@@ -1506,7 +1515,7 @@ theorem weight_pair_of_ray (P : ℕ[X]) (k : ℕ)
   obtain ⟨ha,hb⟩ := H t
   have hu := weight_eval P t (by dsimp [t]; omega)
   have hv := weight_eval (P^2) t (by dsimp [t]; omega)
-  rw [Polynomial.eval_pow] at hv
+  rw [𝓺                  ] at hv
   exact ⟨hu.symm.trans ha,hv.symm.trans hb⟩
 
 end A261593Polynomial
@@ -1522,43 +1531,43 @@ open scoped Pointwise
 
 theorem add_mem_square_support {P : ℕ[X]} {i j : ℕ} (hi : i∈P.support) (hj : j∈P.support) :
     i+j∈(P^2).support := by
-  apply Polynomial.mem_support_iff.mpr
-  rw [pow_two,Polynomial.coeff_mul]
-  have Q := Finset.single_le_sum (f:=fun ij : ℕ×ℕ => P.coeff ij.1*P.coeff ij.2)
-    (fun ij _ => Nat.zero_le _) (show (i,j)∈Finset.HasAntidiagonal.antidiagonal (i+j) from Finset.HasAntidiagonal.mem_antidiagonal.mpr rfl)
-  have A := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp hi)
-  have B := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp hj)
-  exact Nat.ne_of_gt ((Nat.mul_pos A B).trans_le Q)
+  apply 𝒞.mpr                         
+  rw [pow_two,𝓹                   ]
+  have Q := 𝓢                    (f:=fun ij : ℕ×ℕ => P.coeff ij.1*P.coeff ij.2)
+    (fun ij _ => 𝓶           _) (show (i,j)∈𝔁                                   (i+j) from 𝓐.mpr                                       rfl)
+  have A := 𝒪                  (𝒞.mp                          hi)
+  have B := 𝒪                  (𝒞.mp                          hj)
+  exact 𝒳            ((𝓗           A B).trans_le Q)
 
 theorem square_support (P : ℕ[X]) : (P^2).support=P.support+P.support := by
   ext n
   constructor
   · intro hn
     by_contra bad
-    apply Polynomial.mem_support_iff.mp hn
-    rw [pow_two,Polynomial.coeff_mul]
-    apply Finset.sum_eq_zero
+    apply 𝒞.mp                          hn
+    rw [pow_two,𝓹                   ]
+    apply 𝔢                 
     rintro ⟨i,j⟩ hij
     by_cases h : i∈P.support
-    · have H : j∉P.support := fun hj => bad (Finset.mem_add.mpr ⟨i,h,j,hj,Finset.HasAntidiagonal.mem_antidiagonal.mp hij⟩)
-      simp [Polynomial.notMem_support_iff.mp H]
-    · simp [Polynomial.notMem_support_iff.mp h]
+    · have H : j∉P.support := fun hj => bad (𝓊.mpr              ⟨i,h,j,hj,𝓐.mp                                       hij⟩)
+      simp [𝓪.mp                             H]
+    · simp [𝓪.mp                             h]
   · rintro h
-    obtain ⟨i,hi,j,hj,rfl⟩ := Finset.mem_add.mp h
+    obtain ⟨i,hi,j,hj,rfl⟩ := 𝓊.mp              h
     exact add_mem_square_support hi hj
 
 theorem subset_weight_bound (P : ℕ[X]) (S : Finset ℕ) (hs : S⊆P.support) :
     S.card≤∑ i ∈ S, s2 (P.coeff i) := by
   calc
     S.card = ∑ _i ∈ S, 1 := by simp
-    _ ≤ _ := Finset.sum_le_sum fun i hi =>
-      weight_pos_of_pos (Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (hs hi)))
+    _ ≤ _ := 𝔡                 fun i hi =>
+      weight_pos_of_pos (𝒪                  (𝒞.mp                          (hs hi)))
 
 theorem coefficient_budget (P : ℕ[X]) (S : Finset ℕ) (hs : S⊆P.support) :
     (∑ i ∈ S, s2 (P.coeff i))+(P.support.card-S.card)≤coefficientWeight P := by
-  have H := subset_weight_bound P (P.support\S) (fun i hi => (Finset.mem_sdiff.mp hi).1)
-  rw [Finset.card_sdiff_of_subset hs] at H
-  have E := Finset.sum_sdiff (f:=fun i => s2 (P.coeff i)) hs
+  have H := subset_weight_bound P (P.support\S) (fun i hi => (𝔩.mp                hi).1)
+  rw [𝔯                           hs] at H
+  have E := 𝔟                (f:=fun i => s2 (P.coeff i)) hs
   change _ ≤ ∑ i ∈ P.support, s2 (P.coeff i)
   omega
 
@@ -1566,37 +1575,37 @@ theorem sumset_card_lower (S : Finset ℕ) (hz : 0∈S) :
     2*S.card-1≤(S+S).card := by
   let m := S.max' ⟨0,hz⟩
   let T := (S.erase 0).image (fun i => m+i)
-  have hm : m∈S := Finset.max'_mem _ _
+  have hm : m∈S := 𝔪               _ _
   have dis : Disjoint S T := by
-    apply Finset.disjoint_left.mpr
+    apply 𝔬.mpr                   
     intro a ha hat
-    obtain ⟨i,hi,e⟩ := Finset.mem_image.mp hat
-    have nz := (Finset.mem_erase.mp hi).1
-    have bound : a ≤ m := Finset.le_max' _ _ ha
+    obtain ⟨i,hi,e⟩ := 𝓍.mp                hat
+    have nz := (𝔍.mp                hi).1
+    have bound : a ≤ m := 𝔫              _ _ ha
     omega
   have sub : S∪T⊆S+S := by
     intro a ha
-    rcases Finset.mem_union.mp ha with h|h
-    · exact Finset.mem_add.mpr ⟨0,hz,a,h,zero_add a⟩
-    · obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp h
-      exact Finset.mem_add.mpr ⟨m,hm,i,(Finset.mem_erase.mp hi).2,rfl⟩
-  have H := Finset.card_le_card sub
-  rw [Finset.card_union_of_disjoint dis] at H
+    rcases 𝔨.mp                ha with h|h
+    · exact 𝓊.mpr              ⟨0,hz,a,h,zero_add a⟩
+    · obtain ⟨i,hi,rfl⟩ := 𝓍.mp                h
+      exact 𝓊.mpr              ⟨m,hm,i,(𝔍.mp                hi).2,rfl⟩
+  have H := 𝒸                   sub
+  rw [𝔭                             dis] at H
   have ht : T.card=S.card-1 := by
     rw [show T=(S.erase 0).image (fun i => m+i) from rfl,
-      Finset.card_image_of_injective _ (fun a b h => Nat.add_left_cancel h),Finset.card_erase_of_mem hz]
+      𝔰                              _ (fun a b h => Nat.add_left_cancel h),𝔱                        hz]
   omega
 
 theorem witness_support_range {P : ℕ[X]} (hp : 0<P.natDegree) (h0 : Odd (P.coeff 0))
     (hs : coefficientWeight (P^2)≤10) : 2≤P.support.card ∧ P.support.card≤5 := by
-  have zpos := Nat.odd_iff.mp h0
-  have hz : 0∈P.support := Polynomial.mem_support_iff.mpr (by omega)
+  have zpos := 𝒢.mp           h0
+  have hz : 0∈P.support := 𝒞.mpr                          (by omega)
   have P0 : P≠0 := by rintro rfl; simp at hp
-  have hd : P.natDegree∈P.support := Polynomial.mem_support_iff.mpr (Polynomial.leadingCoeff_ne_zero.mpr P0)
+  have hd : P.natDegree∈P.support := 𝒞.mpr                          (𝓨.mpr                               P0)
   have lb := sumset_card_lower P.support hz
   rw [←square_support P] at lb
   have ub : (P^2).support.card≤coefficientWeight (P^2) := subset_weight_bound _ _ (fun _ h => h)
-  exact ⟨Finset.one_lt_card.mpr ⟨0,hz,P.natDegree,hd,(Nat.ne_of_gt hp).symm⟩,by omega⟩
+  exact ⟨𝔥.mpr                  ⟨0,hz,P.natDegree,hd,(𝒳            hp).symm⟩,by omega⟩
 
 end A261593Polynomial
 end
@@ -1686,30 +1695,30 @@ open OMA.S_oeis_a261593 A261593Weight A261593Carry A261593Polynomial
 theorem odd_weight_three_form {n : ℕ} (ho : Odd n) (hw : s2 n=3) :
     ∃ u v : ℕ, 0 < u ∧ u < v ∧ n=1+2^u+2^v := by
   let S := n.bitIndices.toFinset
-  have card : S.card=3 := (List.toFinset_card_of_nodup Nat.bitIndices_nodup).trans ((weight_bit_indices n).symm.trans hw)
-  have hz : 0∈S := List.mem_toFinset.mpr (Nat.mem_bitIndices.mpr
-    (Nat.mod_two_eq_one_iff_testBit_zero.mp (Nat.odd_iff.mp ho)))
+  have card : S.card=3 := (𝒴                           𝔃                   ).trans ((weight_bit_indices n).symm.trans hw)
+  have hz : 0∈S := 𝒲.mpr                 (𝓮.mpr                 
+    (𝓈.mp                                   (𝒢.mp           ho)))
   obtain ⟨u,v,hu,hv,he⟩ := support_3_ordered S card hz
   refine ⟨u,v,hu,hv,?_⟩
   calc
-    n = ∑ i ∈ S, 2^i := (Finset.sum_toFinset_bitIndices_two_pow n).symm
+    n = ∑ i ∈ S, 2^i := (𝔜                                      n).symm
     _ = _ := by
-      rw [he,List.sum_toFinset _ (show ([0,u,v] : List ℕ).Nodup by simp [List.nodup_cons]; omega)]
-      simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,pow_zero,add_zero]
+      rw [he,𝓖                 _ (show ([0,u,v] : List ℕ).Nodup by simp [𝒥              ]; omega)]
+      simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,pow_zero,add_zero]
       omega
 
 theorem binomial_eight_residual {h b : ℕ} (hh : 2≤h) (hb : Odd b) (wb : s2 b=8)
     (wv : s2 ((2^h+1)*b)=3) : s2 (b^2)≠4 := by
   have ho : Odd (2^h+1) := by
     refine ⟨2^(h-1),?_⟩
-    rw [show (2:ℕ)^h=2^(h-1)*2 by rw [←pow_succ,Nat.sub_add_cancel (by omega : 1≤h)]]
+    rw [show (2:ℕ)^h=2^(h-1)*2 by rw [←pow_succ,𝓭                  (by omega : 1≤h)]]
     ring
   obtain ⟨u,v,hu,huv,he⟩ := odd_weight_three_form (ho.mul hb) wv
   exact trinomial_small_exclusion hh (trinomial_eight_root_exponent hh hu huv he wb) hu huv he wb
 
 theorem binomial_square_weight {h : ℕ} (hh : 2≤h) : s2 ((2^h+1)^2)=3 := by
-  have U := weight_of_distinct_powers [0,h+1,h+h] (by simp [List.nodup_cons]; omega)
-  simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,pow_zero,List.length_cons,List.length_nil] at U
+  have U := weight_of_distinct_powers [0,h+1,h+h] (by simp [𝒥              ]; omega)
+  simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,pow_zero,𝓴               ,𝔶              ] at U
   rw [show ((2:ℕ)^h+1)^2=1+(2^(h+1)+2^(h+h)) by rw [pow_succ (2:ℕ) h,pow_add]; ring]
   exact U
 
@@ -1733,7 +1742,7 @@ theorem Tree.depth_lt_labels (t : Tree ι) : t.depth<t.labels.length := by
   induction t with
   | leaf x => simp [depth,labels]
   | join a b ha hb =>
-    simp only [depth,labels,List.length_append]
+    simp only [depth,labels,𝔉                 ]
     omega
 
 def treeChoices [DecidableEq ι] (S : Finset ι) : ℕ→Finset (Tree ι)
@@ -1746,17 +1755,17 @@ theorem mem_treeChoices [DecidableEq ι] (S : Finset ι) (n : ℕ) (t : Tree ι)
   induction n generalizing t with
   | zero =>
     cases t with
-    | leaf i => exact Finset.mem_image.mpr ⟨i,hl i (by simp [Tree.labels]),rfl⟩
+    | leaf i => exact 𝓍.mpr                ⟨i,hl i (by simp [Tree.labels]),rfl⟩
     | join a b => simp [Tree.depth] at hn
   | succ n ih =>
     cases t with
     | leaf i =>
-      exact Finset.mem_union_left _ (ih _ (by simp [Tree.depth]) hl)
+      exact 𝔧                     _ (ih _ (by simp [Tree.depth]) hl)
     | join a b =>
       simp only [Tree.depth] at hn
       have ha := ih a (by omega) (fun i hi => hl i (by simp [Tree.labels,hi]))
       have hb := ih b (by omega) (fun i hi => hl i (by simp [Tree.labels,hi]))
-      exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨(a,b),Finset.mem_product.mpr ⟨ha,hb⟩,rfl⟩)
+      exact 𝔦                      _ (𝓍.mpr                ⟨(a,b),𝔀.mpr                  ⟨ha,hb⟩,rfl⟩)
 
 def listChoices {α : Type*} [DecidableEq α] (S : Finset α) : ℕ→Finset (List α)
   | 0 => {[]}
@@ -1769,7 +1778,7 @@ theorem mem_listChoices {α : Type*} [DecidableEq α] (S : Finset α) (L : List 
   | cons a L ih =>
     have ha := h a (by simp)
     have hL := ih (fun x hx => h x (by simp [hx]))
-    exact Finset.mem_image.mpr ⟨(a,L),Finset.mem_product.mpr ⟨ha,hL⟩,rfl⟩
+    exact 𝓍.mpr                ⟨(a,L),𝔀.mpr                  ⟨ha,hL⟩,rfl⟩
 
 def forestChoices [DecidableEq ι] (L : List ι) (k : ℕ) : Finset (List (Tree ι)) :=
   listChoices (treeChoices L.toFinset L.length) k
@@ -1779,8 +1788,8 @@ private theorem labels_length_le {ts : List (Tree ι)} {t : Tree ι} (ht : t∈t
   induction ts with
   | nil => contradiction
   | cons s ts ih =>
-    simp only [List.flatMap_cons,List.length_append]
-    rcases List.mem_cons.mp ht with E|H
+    simp only [𝓰                ,𝔉                 ]
+    rcases 𝒻.mp             ht with E|H
     · rw [E]; omega
     · exact Nat.le_add_left_of_le (ih H)
 
@@ -1793,8 +1802,8 @@ theorem mem_forestChoices [DecidableEq ι] (L : List ι) (ts : List (Tree ι))
     rw [h.length_eq] at hh
     exact t.depth_lt_labels.le.trans hh
   · intro i hi
-    apply List.mem_toFinset.mpr
-    exact h.mem_iff.mp (List.mem_flatMap.mpr ⟨t,ht,hi⟩)
+    apply 𝒲.mpr                
+    exact h.mem_iff.mp (𝓏.mpr                ⟨t,ht,hi⟩)
 
 def certificate (E : ι→ℕ) (L : List ι) (k : ℕ) (ts : List (Tree ι)) : Prop :=
   (ts.flatMap Tree.labels).Perm L ∧ (∀ t∈ts, t.valid E) ∧
@@ -1874,10 +1883,10 @@ theorem certificate_ray {ts : List (Tree ι)} {E V : ι→ℕ} {L : List ι} {k 
     simp only [Tree.exponent_ray,one_mul] at G
     have H : V a.first≤V b.first := by omega
     rw [Tree.exponent_ray,Tree.exponent_ray]
-    exact Nat.add_lt_add_of_lt_of_le h (Nat.mul_le_mul_left t H)
+    exact 𝓼                          h (𝒵                   t H)
   apply (List.Nodup.of_map _ hn).map_on
   intro a ha b hb he
-  apply List.inj_on_of_nodup_map hn ha hb
+  apply 𝔷                        hn ha hb
   rcases lt_trichotomy (a.exponent E) (b.exponent E) with H|H|H
   · exact ((strict a b ha hb H).ne he).elim
   · exact H
@@ -1907,13 +1916,13 @@ theorem infinite_power_sum_ray {α ν : Type*} [Finite ι] [DecidableEq ι] [Fin
   let V : ι→ℕ := fun i => E y i-E x i
   have eq : ray (E x) V 1=E y := by
     funext i
-    simpa only [ray,V,one_mul] using (Nat.add_sub_of_le (hs.2.1 i))
+    simpa only [ray,V,one_mul] using (𝔏                 (hs.2.1 i))
   have G : ∀ a∈ts, ∀ b∈ts, b.exponent (E x)-a.exponent (E x) ≤
       b.exponent (ray (E x) V 1)-a.exponent (ray (E x) V 1) := by
     rw [eq]
     intro a ha b hb
-    obtain ⟨i,rfl⟩ := List.mem_iff_get.mp ha
-    obtain ⟨j,rfl⟩ := List.mem_iff_get.mp hb
+    obtain ⟨i,rfl⟩ := 𝓳.mp                ha
+    obtain ⟨j,rfl⟩ := 𝓳.mp                hb
     exact hs.2.2 (i,j)
   have R := certificate_ray hx.2 (by rw [eq]; exact hy.2) G t
   exact (weight_iff_carry_forest (ray (E x) V t) L k).mpr ⟨ts,R⟩
@@ -1929,10 +1938,10 @@ namespace A261593Carry
 open OMA.S_oeis_a261593
 
 def sparseNumber {m : ℕ} (x : Fin m→ℕ) : ℕ :=
-  (((List.finRange m).map x).map fun i => 2^i).sum
+  (((𝓀             m).map x).map fun i => 2^i).sum
 
 def squareLabels (m : ℕ) : List (Fin m × Fin m) :=
-  (List.finRange m).flatMap (fun i => (List.finRange m).map (fun j => (i,j)))
+  (𝓀             m).flatMap (fun i => (𝓀             m).map (fun j => (i,j)))
 
 private theorem cross_sum {ι : Type*} (L M : List ι) (x : ι→ℕ) :
     ((L.flatMap (fun a => M.map (fun b => (a,b)))).map
@@ -1942,46 +1951,46 @@ private theorem cross_sum {ι : Type*} (L M : List ι) (x : ι→ℕ) :
     induction M with
     | nil => simp
     | cons b M ih =>
-      simp only [List.map_cons,List.sum_cons]
+      simp only [𝒩            ,𝒦            ]
       rw [ih,pow_add,mul_add]
   induction L with
   | nil => simp
   | cons a L ih =>
-    simp only [List.flatMap_cons,List.map_append,List.sum_append,List.map_cons,List.sum_cons,add_mul,ih]
-    simpa only [List.map_map,Function.comp_def] using
+    simp only [𝓰                ,𝓸              ,𝓷              ,𝒩            ,𝒦            ,add_mul,ih]
+    simpa only [𝓯           ,𝓒                ] using
       congrArg (fun z => z+(L.map (fun i => 2^(x i))).sum*(M.map (fun i => 2^(x i))).sum) (row a)
 
 theorem square_expansion {m : ℕ} (x : Fin m→ℕ) :
     ((squareLabels m).map (fun p => (2:ℕ)^(x p.1+x p.2))).sum=(sparseNumber x)^2 := by
-  simpa [squareLabels,sparseNumber,pow_two,List.map_map,Function.comp_def] using
-    cross_sum (List.finRange m) (List.finRange m) x
+  simpa [squareLabels,sparseNumber,pow_two,𝓯           ,𝓒                ] using
+    cross_sum (𝓀             m) (𝓀             m) x
 
 theorem sparse_weight {m : ℕ} {x : Fin m→ℕ} (hx : StrictMono x) : s2 (sparseNumber x)=m := by
-  rw [sparseNumber,weight_of_distinct_powers _ ((List.nodup_finRange m).map hx.injective)]
+  rw [sparseNumber,weight_of_distinct_powers _ ((𝔄                   m).map hx.injective)]
   simp
 
 theorem sparse_odd {k : ℕ} {x : Fin (k+1)→ℕ} (hx : StrictMono x) (hz : x 0=0) : Odd (sparseNumber x) := by
-  let L := (List.finRange (k+1)).map x
-  have nd : L.Nodup := (List.nodup_finRange _).map hx.injective
-  have E : ∑ i ∈ L.toFinset, 2^i=sparseNumber x := List.sum_toFinset _ nd
-  have Q := Finset.toFinset_bitIndices_sum_two_pow L.toFinset
+  let L := (𝓀             (k+1)).map x
+  have nd : L.Nodup := (𝔄                   _).map hx.injective
+  have E : ∑ i ∈ L.toFinset, 2^i=sparseNumber x := 𝓖                 _ nd
+  have Q := 𝓥                                      L.toFinset
   rw [E] at Q
-  apply Nat.odd_iff.mpr
-  apply Nat.mod_two_eq_one_iff_testBit_zero.mpr
-  apply Nat.mem_bitIndices.mp
-  apply List.mem_toFinset.mp
+  apply 𝒢.mpr          
+  apply 𝓈.mpr                                  
+  apply 𝓮.mp                 
+  apply 𝒲.mp                
   rw [Q]
-  exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨0,List.mem_finRange _,hz⟩)
+  exact 𝒲.mpr                 (𝓋.mpr            ⟨0,𝔎                 _,hz⟩)
 
 private theorem realize_indices {m : ℕ} (n : ℕ) (hn : Odd n) (hm : n.bitIndices.length=m) :
     ∃ x : Fin m→ℕ, StrictMono x ∧ (∃ i, x i=0) ∧ sparseNumber x=n := by
   subst m
   refine ⟨n.bitIndices.get,?_,?_,?_⟩
   · intro i j hij
-    exact List.pairwise_iff_get.mp Nat.bitIndices_sorted.pairwise i j hij
-  · apply List.mem_iff_get.mp
-    exact Nat.mem_bitIndices.mpr (Nat.mod_two_eq_one_iff_testBit_zero.mp (Nat.odd_iff.mp hn))
-  · rw [sparseNumber,List.map_get_finRange,Nat.sum_map_two_pow_bitIndices]
+    exact 𝔴.mp                     Nat.bitIndices_sorted.pairwise i j hij
+  · apply 𝓳.mp               
+    exact 𝓮.mpr                  (𝓈.mp                                   (𝒢.mp           hn))
+  · rw [sparseNumber,𝔵                    ,Nat.sum_map_two_pow_bitIndices]
 
 theorem original_infinite_square_ray {k : ℕ}
     (H : {n : ℕ | Odd n ∧ s2 n=k+1 ∧ s2 (n^2)=k+1}.Infinite) :
@@ -2029,7 +2038,7 @@ theorem original_infinite_square_ray {k : ℕ}
   intro t
   have hm : StrictMono (ray x v t) := by
     intro i j hij
-    exact Nat.add_lt_add_of_lt_of_le (hx.1 hij) (Nat.mul_le_mul_left t (hmono hij.le))
+    exact 𝓼                          (hx.1 hij) (𝒵                   t (hmono hij.le))
   have hz : ray x v t 0=0 := by simp [ray,hx.2.1,vz]
   refine ⟨sparse_odd hm hz,sparse_weight hm,?_⟩
   rw [←square_expansion]
@@ -2058,46 +2067,46 @@ namespace A261593Polynomial
 open OMA.S_oeis_a261593 A261593Carry Polynomial
 
 private noncomputable def slopePolynomial {ι : Type*} (L : List ι) (x v : ι→ℕ) : ℕ[X] :=
-  (L.map fun i => Polynomial.monomial (v i) (2^(x i))).sum
+  (L.map fun i => 𝒿                   (v i) (2^(x i))).sum
 
 private theorem eval_slopePolynomial {ι : Type*} (L : List ι) (x v : ι→ℕ) (t : ℕ) :
     (slopePolynomial L x v).eval (2^t)=(L.map (fun i => 2^(x i+t*v i))).sum := by
   induction L with
   | nil => simp [slopePolynomial]
   | cons a L ih =>
-    change (Polynomial.monomial (v a) (2^(x a))+slopePolynomial L x v).eval (2^t)=_
-    rw [Polynomial.eval_add,Polynomial.eval_monomial,ih,List.map_cons,List.sum_cons,pow_add,pow_mul]
+    change (𝒿                   (v a) (2^(x a))+slopePolynomial L x v).eval (2^t)=_
+    rw [𝓻                  ,𝔔                       ,ih,𝒩            ,𝒦            ,pow_add,pow_mul]
 
 private theorem slope_coeff_pos {ι : Type*} (L : List ι) (x v : ι→ℕ) (i : ι) (hi : i∈L) :
     0<(slopePolynomial L x v).coeff (v i) := by
   induction L with
   | nil => contradiction
   | cons a L ih =>
-    change 0<(Polynomial.monomial (v a) (2^(x a))+slopePolynomial L x v).coeff (v i)
-    rw [Polynomial.coeff_add]
-    rcases List.mem_cons.mp hi with rfl|h
-    · rw [Polynomial.coeff_monomial]
+    change 0<(𝒿                   (v a) (2^(x a))+slopePolynomial L x v).coeff (v i)
+    rw [𝓚                   ]
+    rcases 𝒻.mp             hi with rfl|h
+    · rw [𝓃                        ]
       simp
     · have H := ih h
       omega
 
 private theorem odd_eval_double (P : ℕ[X]) (B : ℕ) : Odd (P.eval (2*B)) ↔ Odd (P.coeff 0) := by
-  have E := congrArg (fun Q : ℕ[X] => Q.eval (2*B)) (Polynomial.X_mul_divX_add P)
-  simp only [Polynomial.eval_add,Polynomial.eval_mul,Polynomial.eval_C,Polynomial.eval_X] at E
+  have E := congrArg (fun Q : ℕ[X] => Q.eval (2*B)) (𝔘                         P)
+  simp only [𝓻                  ,𝔓                  ,𝔗                ,𝔖                ] at E
   rw [←E,show 2*B*(P.divX.eval (2*B))=2*(B*(P.divX.eval (2*B))) by ring,
-    Nat.odd_iff,Nat.odd_iff]
+    𝒢          ,𝒢          ]
   omega
 
 private theorem eval_ge_base {P : ℕ[X]} (hP : 0<P.natDegree) {B : ℕ} (hB : 0<B) : B≤P.eval B := by
   have p0 : P≠0 := by rintro rfl; simp at hP
-  have lc : 0<P.coeff P.natDegree := Nat.pos_of_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr p0)
-  have hp := Nat.pow_le_pow_right hB (show 1≤P.natDegree by omega)
+  have lc : 0<P.coeff P.natDegree := 𝒪                  (𝓨.mpr                               p0)
+  have hp := 𝒯                    hB (show 1≤P.natDegree by omega)
   rw [pow_one] at hp
-  have hm := Nat.mul_le_mul_right (B^P.natDegree) (show 1≤P.coeff P.natDegree by omega)
+  have hm := 𝒽                    (B^P.natDegree) (show 1≤P.coeff P.natDegree by omega)
   rw [one_mul] at hm
-  have hs := Finset.single_le_sum (f:=fun i => P.coeff i*B^i) (fun j _ => Nat.zero_le _)
-    (Finset.mem_range.mpr (Nat.lt_succ_self P.natDegree))
-  rw [Polynomial.eval_eq_sum_range]
+  have hs := 𝓢                    (f:=fun i => P.coeff i*B^i) (fun j _ => 𝓶           _)
+    (𝔊.mpr                (Nat.lt_succ_self P.natDegree))
+  rw [𝓎                           ]
   exact hp.trans (hm.trans hs)
 
 theorem original_infinite_iff_polynomial {k : ℕ} :
@@ -2107,31 +2116,31 @@ theorem original_infinite_iff_polynomial {k : ℕ} :
   constructor
   · intro H
     obtain ⟨x,v,_,_,_,_,hv,hall⟩ := original_infinite_square_ray H
-    let P := slopePolynomial (List.finRange (k+1)) x v
+    let P := slopePolynomial (𝓀             (k+1)) x v
     have E (t : ℕ) : P.eval (2^t)=sparseNumber (ray x v t) := by
-      simpa [P,sparseNumber,ray,List.map_map,Function.comp_def] using
-        eval_slopePolynomial (List.finRange (k+1)) x v t
+      simpa [P,sparseNumber,ray,𝓯           ,𝓒                ] using
+        eval_slopePolynomial (𝓀             (k+1)) x v t
     have pos : ∃ i, 0<v i := by
       by_contra! hn
       exact hv (funext fun i => (Nat.eq_zero_of_le_zero (hn i)))
     obtain ⟨i,hi⟩ := pos
-    have hc := slope_coeff_pos (List.finRange (k+1)) x v i (List.mem_finRange i)
-    have hd : 0<P.natDegree := hi.trans_le (Polynomial.le_natDegree_of_ne_zero (Nat.ne_of_gt hc))
+    have hc := slope_coeff_pos (𝓀             (k+1)) x v i (𝔎                 i)
+    have hd : 0<P.natDegree := hi.trans_le (𝔒                                  (𝒳            hc))
     have ho : Odd (P.eval (2^1)) := (E 1) ▸ (hall 1).1
     refine ⟨P,hd,(odd_eval_double P 1).mp ho,weight_pair_of_ray P (k+1) ?_⟩
     intro t
     rw [E]
     exact (hall t).2
   · rintro ⟨P,hp,ho,hk,hs⟩
-    apply Set.infinite_of_forall_exists_gt
+    apply 𝓲                               
     intro N
     let u := N+P.eval 1+(P^2).eval 1
     let t := u+1
-    have H := Nat.lt_two_pow_self (n:=t)
+    have H := 𝓩                   (n:=t)
     have ht : N<2^t := by dsimp only [t,u] at *; omega
     have K := weight_eval P t (by dsimp only [u,t]; omega)
     have J := weight_eval (P^2) t (by dsimp only [u,t]; omega)
-    rw [Polynomial.eval_pow] at J
+    rw [𝓺                  ] at J
     refine ⟨P.eval (2^t),⟨?_,K.trans hk,J.trans hs⟩,ht.trans_le (eval_ge_base hp (by positivity))⟩
     rw [show t=u+1 from rfl,pow_succ']
     exact (odd_eval_double P (2^u)).mpr ho
@@ -2147,10 +2156,10 @@ namespace A261593Polynomial
 open OMA.S_oeis_a261593 Polynomial
 
 noncomputable def monomialList (L : List (ℕ×ℕ)) : ℕ[X] :=
-  (L.map fun p => Polynomial.monomial p.1 p.2).sum
+  (L.map fun p => 𝒿                   p.1 p.2).sum
 
 theorem monomialList_cons (p : ℕ×ℕ) (L : List (ℕ×ℕ)) :
-    monomialList (p::L)=Polynomial.monomial p.1 p.2+monomialList L := rfl
+    monomialList (p::L)=𝒿                   p.1 p.2+monomialList L := rfl
 
 theorem coefficientWeight_add_separate (P Q : ℕ[X])
     (sep : ∀ i, P.coeff i=0 ∨ Q.coeff i=0) :
@@ -2160,10 +2169,10 @@ theorem coefficientWeight_add_separate (P Q : ℕ[X])
   unfold coefficientWeight
   rw [(P+Q).sum_over_range' z n (by dsimp [n]; omega),
     P.sum_over_range' z n (by dsimp [n]; omega),Q.sum_over_range' z n (by dsimp [n]; omega),
-    ←Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+    ←𝔤                     ]
+  apply 𝔣                rfl
   intro i _
-  rw [Polynomial.coeff_add]
+  rw [𝓚                   ]
   rcases sep i with h|h <;> simp [h,show s2 0=0 by decide]
 
 private theorem coeff_off_list {i : ℕ} (L : List (ℕ×ℕ)) (h : i∉L.map Prod.fst) :
@@ -2171,8 +2180,8 @@ private theorem coeff_off_list {i : ℕ} (L : List (ℕ×ℕ)) (h : i∉L.map Pr
   induction L with
   | nil => simp [monomialList]
   | cons a L ih =>
-    simp only [List.map_cons,List.mem_cons,not_or] at h
-    rw [monomialList_cons,Polynomial.coeff_add,Polynomial.coeff_monomial,ih h.2]
+    simp only [𝒩            ,𝒻            ,not_or] at h
+    rw [monomialList_cons,𝓚                   ,𝓃                        ,ih h.2]
     simp [h.1,Ne.symm h.1]
 
 theorem coefficientWeight_monomialList (L : List (ℕ×ℕ)) (h : (L.map Prod.fst).Nodup) :
@@ -2180,7 +2189,7 @@ theorem coefficientWeight_monomialList (L : List (ℕ×ℕ)) (h : (L.map Prod.fs
   induction L with
   | nil => simp [monomialList,coefficientWeight]
   | cons p L ih =>
-    obtain ⟨hn,ht⟩ := List.nodup_cons.mp h
+    obtain ⟨hn,ht⟩ := 𝒥.mp               h
     rw [monomialList_cons,coefficientWeight_add_separate,ih ht]
     · simp [coefficientWeight,show s2 0=0 by decide]
     · intro i
@@ -2188,7 +2197,7 @@ theorem coefficientWeight_monomialList (L : List (ℕ×ℕ)) (h : (L.map Prod.fs
       · subst i
         exact Or.inr (coeff_off_list L hn)
       · left
-        simp [Polynomial.coeff_monomial,he,Ne.symm he]
+        simp [𝓃                        ,he,Ne.symm he]
 
 end A261593Polynomial
 end
@@ -2232,9 +2241,9 @@ theorem four_block_core {A B C m n p k : ℕ}
     (P : p=1 → s2 (C^2+B)=1)
     (hk : k=9 ∨ k=10) (hin : s2 A+s2 B+s2 C+1=k)
     (hout : s2 (A^2)+s2 (A*B)+m+n+p+s2 C+1=k) : False := by
-  have apos : 0 < A := by have H := Nat.odd_iff.mp hA; omega
-  have bpos : 0 < B := by have H := Nat.odd_iff.mp hB; omega
-  have cpos : 0 < C := by have H := Nat.odd_iff.mp hC; omega
+  have apos : 0 < A := by have H := 𝒢.mp           hA; omega
+  have bpos : 0 < B := by have H := 𝒢.mp           hB; omega
+  have cpos : 0 < C := by have H := 𝒢.mp           hC; omega
   have wc := weight_pos_of_pos cpos
   have V := weight_product_ge_two wa bpos
   have U := weight_product_ge_two wa apos
@@ -2302,18 +2311,18 @@ private theorem four_left_heavy {a b c d k : ℕ}
     (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
     (hA : 1 < s2 a) (hD : s2 d=1) (hk : k=9 ∨ k=10)
     (hin : s2 a+s2 b+s2 c+s2 d=k) (hout : fourAPWeight a b c d=k) : False := by
-  obtain ⟨i,A,hAo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt ha)
-  obtain ⟨j,B,hBo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hb)
-  obtain ⟨l,C,hCo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hc)
-  obtain ⟨q,D,hDo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hd)
+  obtain ⟨i,A,hAo,rfl⟩ := 𝒜                             (𝒳            ha)
+  obtain ⟨j,B,hBo,rfl⟩ := 𝒜                             (𝒳            hb)
+  obtain ⟨l,C,hCo,rfl⟩ := 𝒜                             (𝒳            hc)
+  obtain ⟨q,D,hDo,rfl⟩ := 𝒜                             (𝒳            hd)
   rw [weight_shift] at hD
   obtain rfl : D=1 := (odd_weight_one_iff hDo).mp hD
   let m := s2 ((2^j*B)^2+2*(2^i*A)*(2^l*C))
   let n := s2 ((2^i*A)*(2^q*1)+(2^j*B)*(2^l*C))
   let p := s2 ((2^l*C)^2+2*(2^j*B)*(2^q*1))
-  have hpA : 0 < A := by have H := Nat.odd_iff.mp hAo; omega
-  have hpB : 0 < B := by have H := Nat.odd_iff.mp hBo; omega
-  have hpC : 0 < C := by have H := Nat.odd_iff.mp hCo; omega
+  have hpA : 0 < A := by have H := 𝒢.mp           hAo; omega
+  have hpB : 0 < B := by have H := 𝒢.mp           hBo; omega
+  have hpC : 0 < C := by have H := 𝒢.mp           hCo; omega
   have pm : 0 < m := weight_pos_of_pos (by positivity)
   have pn : 0 < n := weight_pos_of_pos (by positivity)
   have pp : 0 < p := weight_pos_of_pos (by positivity)
@@ -2418,11 +2427,11 @@ open OMA.S_oeis_a261593
 
 theorem odd_weight_two_form {n : ℕ} (ho : Odd n) (hw : s2 n=2) :
     ∃ r : ℕ, n=1+2^r := by
-  have hm := Nat.odd_iff.mp ho
+  have hm := 𝒢.mp           ho
   have hn : 0<n := by omega
   have hr : s2 n=n%2+s2 (n/2) := by
     unfold s2
-    rw [Nat.digits_def' (by decide : 1<2) hn,List.sum_cons]
+    rw [𝓠               (by decide : 1<2) hn,𝒦            ]
   obtain ⟨r,h⟩ := (weight_one_iff _).mp (show s2 (n/2)=1 by omega)
   exact ⟨r+1,by rw [pow_succ (2:ℕ) r]; omega⟩
 
@@ -2452,9 +2461,9 @@ theorem three_ap_ten_square_three_two {a b c : ℕ} (ha : 0<a) (hb : 0<b) (hc : 
   have wa : s2 (a*b)=2 := by omega
   have wb : s2 (b*c)=2 := by omega
   have wm : s2 (b^2+2*a*c)=1 := by omega
-  obtain ⟨u,A,hAo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt ha)
-  obtain ⟨v,B,hBo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hb)
-  obtain ⟨w,C,hCo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hc)
+  obtain ⟨u,A,hAo,rfl⟩ := 𝒜                             (𝒳            ha)
+  obtain ⟨v,B,hBo,rfl⟩ := 𝒜                             (𝒳            hb)
+  obtain ⟨w,C,hCo,rfl⟩ := 𝒜                             (𝒳            hc)
   rw [square_weight_shift] at ua zc
   obtain rfl : C=3 := (odd_square_weight_two_iff hCo).mp zc
   simp only [weight_shift,show s2 3=2 by decide] at hin hA hB
@@ -2523,7 +2532,7 @@ private theorem centered_square_simple {A B : ℕ} (hA : Odd A) (hB : Odd B)
     (hm : s2 (B^2+A)=1) (eq : s2 A=s2 (A^2)+s2 (A*B)+1) : False := by
   obtain ⟨t,ht⟩ := (weight_one_iff _).mp hm
   have H := complement_weight_equation (show 0<B^2 by
-    have := Nat.odd_iff.mp hB
+    have := 𝒢.mp           hB
     exact pow_pos (by omega) _) ((add_comm A (B^2)).trans ht)
   have K := weight_pred_of_odd (u:=B^2) hB.pow
   have Q := weight_mul_le B B
@@ -2535,11 +2544,11 @@ private theorem centered_square_simple {A B : ℕ} (hA : Odd A) (hB : Odd B)
     · have E' : s2 B=3 := by omega
       rw [E'] at Q
       omega
-  have P := Nat.pow_le_pow_right (by decide : 0<2) T
+  have P := 𝒯                    (by decide : 0<2) T
   have Bsmall : B<128 := by
     by_contra! hn
     have L := Nat.pow_le_pow_left hn 2
-    have O := Nat.odd_iff.mp hA
+    have O := 𝒢.mp           hA
     omega
   have E : 2^t-B^2=A := by omega
   have F := centered_table ⟨t,by omega⟩ ⟨B,Bsmall⟩
@@ -2554,14 +2563,14 @@ private theorem centered_square_double {A B : ℕ} (hA : Odd A) (hB : Odd B)
     by_contra! hz
     have z : h=0 := by omega
     rw [z] at hh
-    have O := Nat.odd_iff.mp hB
+    have O := 𝒢.mp           hB
     norm_num at hh
     omega
   have W : s2 ((2^h+1)*A)=2 := by rw [add_comm (2^h) 1,←hh,mul_comm]; exact vw
   obtain ⟨j,hj,hwt⟩ := odd_binomial_weight_two ph hA W
   have prod : j*h=6 := by omega
-  have lh : h≤6 := Nat.le_of_dvd (by decide) ⟨j,by rw [←prod]; ring⟩
-  have lj : j≤6 := Nat.le_of_dvd (by decide) ⟨h,prod.symm⟩
+  have lh : h≤6 := 𝓫             (by decide) ⟨j,by rw [←prod]; ring⟩
+  have lj : j≤6 := 𝓫             (by decide) ⟨h,prod.symm⟩
   have chk : ∀ i l : Fin 7, (l:ℕ)*(i:ℕ)=6 → s2 ((alternatingQuotient i l)^2)≠3 := by
     decide +kernel
   exact chk ⟨h,by omega⟩ ⟨j,by omega⟩ prod (hj ▸ us)
@@ -2575,9 +2584,9 @@ private theorem three_ap_one_simple {a b c k : ℕ} (ha : 0<a) (hb : 0<b) (hc : 
   have v := weight_product_ge_two hA hb
   rw [←pow_two] at u
   have m := weight_pos_of_pos (show 0<b^2+2*a*c by positivity)
-  obtain ⟨i,A,hAo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt ha)
-  obtain ⟨j,B,hBo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hb)
-  obtain ⟨l,C,hCo,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hc)
+  obtain ⟨i,A,hAo,rfl⟩ := 𝒜                             (𝒳            ha)
+  obtain ⟨j,B,hBo,rfl⟩ := 𝒜                             (𝒳            hb)
+  obtain ⟨l,C,hCo,rfl⟩ := 𝒜                             (𝒳            hc)
   rw [weight_shift] at hC
   obtain rfl : C=1 := (odd_weight_one_iff hCo).mp hC
   let M := s2 ((2^j*B)^2+2*(2^i*A)*(2^l*1))
@@ -2636,8 +2645,8 @@ open OMA.S_oeis_a261593 A261593Weight Polynomial
 theorem polynomial_of_support_list (P : ℕ[X]) (L : List ℕ) (hn : L.Nodup)
     (hs : L.toFinset=P.support) : P=monomialList (L.map fun i => (i,P.coeff i)) := by
   calc
-    P = ∑ i ∈ P.support, Polynomial.monomial i (P.coeff i) := P.as_sum_support
-    _ = _ := by rw [←hs,List.sum_toFinset _ hn]; simp [monomialList,List.map_map,Function.comp_def]
+    P = ∑ i ∈ P.support, 𝒿                   i (P.coeff i) := P.as_sum_support
+    _ = _ := by rw [←hs,𝓖                 _ hn]; simp [monomialList,𝓯           ,𝓒                ]
 
 noncomputable def four_ap_polynomial (s a b c d : ℕ) : ℕ[X] := monomialList [(0,a), (s,b), (s*2,c), (s*3,d)]
 
@@ -2645,15 +2654,15 @@ theorem four_ap_polynomial_weights (s a b c d : ℕ) (hs : 0 < s) :
     coefficientWeight (four_ap_polynomial s a b c d)=s2 a+s2 b+s2 c+s2 d ∧
     coefficientWeight ((four_ap_polynomial s a b c d)^2)=fourAPWeight a b c d := by
   have square : (four_ap_polynomial s a b c d)^2=monomialList [(0,a^2), (s,2*(a*b)), (s*2,b^2+2*a*c), (s*3,2*(a*d+b*c)), (s*4,c^2+2*b*d), (s*5,2*(c*d)), (s*6,d^2)] := by
-    simp only [four_ap_polynomial,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [four_ap_polynomial,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   constructor
-  · rw [four_ap_polynomial,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+  · rw [four_ap_polynomial,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
     omega
-  · rw [square,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,double_weight,fourAPWeight,fourHoleWeight]
+  · rw [square,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,double_weight,fourAPWeight,fourHoleWeight]
     omega
 
 noncomputable def four_hole_polynomial (s a b c d : ℕ) : ℕ[X] := monomialList [(0,a), (s,b), (s*2,c), (s*4,d)]
@@ -2662,15 +2671,15 @@ theorem four_hole_polynomial_weights (s a b c d : ℕ) (hs : 0 < s) :
     coefficientWeight (four_hole_polynomial s a b c d)=s2 a+s2 b+s2 c+s2 d ∧
     coefficientWeight ((four_hole_polynomial s a b c d)^2)=fourHoleWeight a b c d := by
   have square : (four_hole_polynomial s a b c d)^2=monomialList [(0,a^2), (s,2*(a*b)), (s*2,b^2+2*a*c), (s*3,2*(b*c)), (s*4,c^2+2*a*d), (s*5,2*(b*d)), (s*6,2*(c*d)), (s*8,d^2)] := by
-    simp only [four_hole_polynomial,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [four_hole_polynomial,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   constructor
-  · rw [four_hole_polynomial,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+  · rw [four_hole_polynomial,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
     omega
-  · rw [square,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,double_weight,fourAPWeight,fourHoleWeight]
+  · rw [square,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,double_weight,fourAPWeight,fourHoleWeight]
     omega
 
 noncomputable def four_hole_reflected_polynomial (s a b c d : ℕ) : ℕ[X] := monomialList [(s*4,a), (s*3,b), (s*2,c), (0,d)]
@@ -2679,15 +2688,15 @@ theorem four_hole_reflected_polynomial_weights (s a b c d : ℕ) (hs : 0 < s) :
     coefficientWeight (four_hole_reflected_polynomial s a b c d)=s2 a+s2 b+s2 c+s2 d ∧
     coefficientWeight ((four_hole_reflected_polynomial s a b c d)^2)=fourHoleWeight a b c d := by
   have square : (four_hole_reflected_polynomial s a b c d)^2=monomialList [(s*8,a^2), (s*7,2*(a*b)), (s*6,b^2+2*a*c), (s*5,2*(b*c)), (s*4,c^2+2*a*d), (s*3,2*(b*d)), (s*2,2*(c*d)), (0,d^2)] := by
-    simp only [four_hole_reflected_polynomial,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [four_hole_reflected_polynomial,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   constructor
-  · rw [four_hole_reflected_polynomial,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+  · rw [four_hole_reflected_polynomial,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
     omega
-  · rw [square,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,double_weight,fourAPWeight,fourHoleWeight]
+  · rw [square,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,double_weight,fourAPWeight,fourHoleWeight]
     omega
 
 noncomputable def three_ap_polynomial (s a b c : ℕ) : ℕ[X] := monomialList [(0,a), (s,b), (s*2,c)]
@@ -2696,15 +2705,15 @@ theorem three_ap_polynomial_weights (s a b c : ℕ) (hs : 0 < s) :
     coefficientWeight (three_ap_polynomial s a b c)=s2 a+s2 b+s2 c ∧
     coefficientWeight ((three_ap_polynomial s a b c)^2)=s2 (a^2)+s2 (a*b)+s2 (b^2+2*a*c)+s2 (b*c)+s2 (c^2) := by
   have square : (three_ap_polynomial s a b c)^2=monomialList [(0,a^2), (s,2*(a*b)), (s*2,b^2+2*a*c), (s*3,2*(b*c)), (s*4,c^2)] := by
-    simp only [three_ap_polynomial,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [three_ap_polynomial,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   constructor
-  · rw [three_ap_polynomial,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+  · rw [three_ap_polynomial,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
     omega
-  · rw [square,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,double_weight,fourAPWeight,fourHoleWeight]
+  · rw [square,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,double_weight,fourAPWeight,fourHoleWeight]
     omega
 
 end A261593Polynomial
@@ -2720,8 +2729,8 @@ open OMA.S_oeis_a261593 A261593Weight Polynomial
 theorem two_support_pair {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
     (hc : P.support.card=2) (hw : coefficientWeight P=k) (hs : coefficientWeight (P^2)=k) :
     ∃ a b : ℕ, Odd a ∧ Odd b ∧ s2 a+s2 b=k ∧ s2 (a^2)+s2 (a*b)+s2 (b^2)=k := by
-  have zp := Nat.odd_iff.mp h0
-  have hz : 0∈P.support := Polynomial.mem_support_iff.mpr (by omega)
+  have zp := 𝒢.mp           h0
+  have hz : 0∈P.support := 𝒞.mpr                          (by omega)
   obtain ⟨x,hx,hz',hm,hsurj⟩ := ordered_support (k:=1) P.support hc hz
   let u := x 1
   have hu : 0 < u := by
@@ -2742,22 +2751,22 @@ theorem two_support_pair {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
       fin_cases i <;> simp [u,hz']
   let a := P.coeff 0
   let b := P.coeff u
-  have bp : 0 < b := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (hm 1))
+  have bp : 0 < b := 𝒪                  (𝒞.mp                          (hm 1))
   have PE : P=monomialList [(0,a),(u,b)] := by
-    simpa only [List.map_cons,List.map_nil,a,b] using polynomial_of_support_list P [0,u]
-      (by simp [List.nodup_cons]; omega) he
+    simpa only [𝒩            ,𝒬           ,a,b] using polynomial_of_support_list P [0,u]
+      (by simp [𝒥              ]; omega) he
   have SQ : (monomialList [(0,a),(u,b)])^2=monomialList [(0,a^2),(u,2*(a*b)),(u+u,b^2)] := by
-    simp only [monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_add,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_add,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   rw [PE] at hw hs
   rw [SQ] at hs
-  have W := coefficientWeight_monomialList [(0,a),(u,b)] (by simp [List.nodup_cons]; omega)
-  have Q := coefficientWeight_monomialList [(0,a^2),(u,2*(a*b)),(u+u,b^2)] (by simp [List.nodup_cons]; omega)
-  simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,double_weight] at W Q
+  have W := coefficientWeight_monomialList [(0,a),(u,b)] (by simp [𝒥              ]; omega)
+  have Q := coefficientWeight_monomialList [(0,a^2),(u,2*(a*b)),(u+u,b^2)] (by simp [𝒥              ]; omega)
+  simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,double_weight] at W Q
   have hin : s2 a+s2 b=k := by omega
   have hout : s2 (a^2)+s2 (a*b)+s2 (b^2)=k := by omega
-  obtain ⟨j,B,hBo,hB⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt bp)
+  obtain ⟨j,B,hBo,hB⟩ := 𝒜                             (𝒳            bp)
   rw [hB,weight_shift] at hin
   rw [hB,square_weight_shift,show a*(2^j*B)=2^j*(a*B) by ring,weight_shift] at hout
   exact ⟨a,B,h0,hBo,hin,hout⟩
@@ -2778,30 +2787,30 @@ private theorem three_raw_nonap {u v a b c : ℕ} (hu : 0 < u) (hv : u < v) (hna
   dsimp only
   have E : (monomialList [(0,a),(u,b),(v,c)])^2=monomialList
       [(0,a^2),(u,2*(a*b)),(v,2*(a*c)),(u+u,b^2),(u+v,2*(b*c)),(v+v,c^2)] := by
-    simp only [monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_add,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_add,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
-  rw [E,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-  simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,double_weight]
+  rw [E,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+  simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,double_weight]
   omega
 
 theorem three_support_impossible {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
     (hc : P.support.card=3) (hk : k=9 ∨ k=10) (hw : coefficientWeight P=k)
     (hs : coefficientWeight (P^2)=k) : False := by
-  have zp := Nat.odd_iff.mp h0
-  have hz : 0∈P.support := Polynomial.mem_support_iff.mpr (by omega)
+  have zp := 𝒢.mp           h0
+  have hz : 0∈P.support := 𝒞.mpr                          (by omega)
   obtain ⟨u,v,hu,hv,H⟩ := support_3_ordered P.support hc hz
   let a := P.coeff 0
   let b := P.coeff u
   let c := P.coeff v
-  have ha : 0 < a := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp hz)
-  have hb : 0 < b := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show u∈P.support by rw [H]; simp))
-  have hcp : 0 < c := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show v∈P.support by rw [H]; simp))
+  have ha : 0 < a := 𝒪                  (𝒞.mp                          hz)
+  have hb : 0 < b := 𝒪                  (𝒞.mp                          (show u∈P.support by rw [H]; simp))
+  have hcp : 0 < c := 𝒪                  (𝒞.mp                          (show v∈P.support by rw [H]; simp))
   have PE : P=monomialList [(0,a),(u,b),(v,c)] := by
-    simpa only [List.map_cons,List.map_nil,a,b,c] using polynomial_of_support_list P
-      [0,u,v] (by simp [List.nodup_cons]; omega) H.symm
+    simpa only [𝒩            ,𝒬           ,a,b,c] using polynomial_of_support_list P
+      [0,u,v] (by simp [𝒥              ]; omega) H.symm
   rw [PE] at hw hs
-  have Win := coefficientWeight_monomialList [(0,a),(u,b),(v,c)] (by simp [List.nodup_cons]; omega)
+  have Win := coefficientWeight_monomialList [(0,a),(u,b),(v,c)] (by simp [𝒥              ]; omega)
   change coefficientWeight (monomialList [(0,a),(u,b),(v,c)])=s2 a+(s2 b+(s2 c+0)) at Win
   have hin : s2 a+s2 b+s2 c=k := by omega
   by_cases He : v=u*2
@@ -2824,14 +2833,14 @@ def supportSums (s : List ℕ) : Finset ℕ := (s.flatMap fun x => s.map (x + ·
 
 private theorem mem_supportSums {s : List ℕ} {x y : ℕ} (hx : x∈s) (hy : y∈s) :
     x+y∈supportSums s := by
-  exact List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨x,hx,List.mem_map.mpr ⟨y,hy,rfl⟩⟩)
+  exact 𝒲.mpr                 (𝓏.mpr                ⟨x,hx,𝓋.mpr            ⟨y,hy,rfl⟩⟩)
 
 private theorem excess4_2 {a b c : ℕ}
     (hc : (supportSums [0, a, b, c]).card≤8)
     (hnd : ([0, a, b, c, (a + b), (a + c), (b + b), (b + c), (c + c)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, c, (a + b), (a + c), (b + b), (b + c), (c + c)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=0) (y:=0) (by simp) (by simp))
@@ -2843,8 +2852,8 @@ private theorem excess4_2 {a b c : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=b) (y:=b) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=b) (y:=c) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=c) (y:=c) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 9 ≤ _ at hbound
   omega
 
@@ -2853,7 +2862,7 @@ private theorem excess4_4 {a b c : ℕ}
     (hnd : ([0, a, b, c, (a + a), (a + b), (a + c), (b + c), (c + c)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, c, (a + a), (a + b), (a + c), (b + c), (c + c)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=0) (y:=0) (by simp) (by simp))
@@ -2865,8 +2874,8 @@ private theorem excess4_4 {a b c : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=a) (y:=c) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=b) (y:=c) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=c) (y:=c) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 9 ≤ _ at hbound
   omega
 
@@ -2875,7 +2884,7 @@ private theorem excess4_5 {a b c : ℕ}
     (hnd : ([0, a, b, (a + a), (a + b), (a + c), (b + b), (b + c), (c + c)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, (a + a), (a + b), (a + c), (b + b), (b + c), (c + c)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=0) (y:=0) (by simp) (by simp))
@@ -2887,8 +2896,8 @@ private theorem excess4_5 {a b c : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=b) (y:=b) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=b) (y:=c) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c]) (x:=c) (y:=c) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 9 ≤ _ at hbound
   omega
 
@@ -2908,7 +2917,7 @@ theorem four_support_shapes {a b c : ℕ}
       ·
         exfalso
         apply excess4_2 hc
-        simp [List.nodup_cons]
+        simp [𝒥              ]
         omega
   ·
     by_cases h0_1 : (a + c) = (b + b)
@@ -2923,12 +2932,12 @@ theorem four_support_shapes {a b c : ℕ}
         ·
           exfalso
           apply excess4_4 hc
-          simp [List.nodup_cons]
+          simp [𝒥              ]
           omega
     ·
       exfalso
       apply excess4_5 hc
-      simp [List.nodup_cons]
+      simp [𝒥              ]
       omega
 
 private theorem excess5_2 {a b c d : ℕ}
@@ -2936,7 +2945,7 @@ private theorem excess5_2 {a b c d : ℕ}
     (hnd : ([0, a, b, c, d, (a + c), (a + d), (b + c), (b + d), (c + d), (d + d)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, c, d, (a + c), (a + d), (b + c), (b + d), (c + d), (d + d)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c, d]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=0) (y:=0) (by simp) (by simp))
@@ -2950,8 +2959,8 @@ private theorem excess5_2 {a b c d : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=b) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=c) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=d) (y:=d) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 11 ≤ _ at hbound
   omega
 
@@ -2960,7 +2969,7 @@ private theorem excess5_3 {a b c d : ℕ}
     (hnd : ([0, a, b, c, (a + a), (a + c), (b + b), (b + c), (b + d), (c + d), (d + d)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, c, (a + a), (a + c), (b + b), (b + c), (b + d), (c + d), (d + d)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c, d]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=0) (y:=0) (by simp) (by simp))
@@ -2974,8 +2983,8 @@ private theorem excess5_3 {a b c d : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=b) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=c) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=d) (y:=d) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 11 ≤ _ at hbound
   omega
 
@@ -2984,7 +2993,7 @@ private theorem excess5_5 {a b c d : ℕ}
     (hnd : ([0, a, b, c, d, (a + b), (a + c), (a + d), (b + d), (c + d), (d + d)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, c, d, (a + b), (a + c), (a + d), (b + d), (c + d), (d + d)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c, d]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=0) (y:=0) (by simp) (by simp))
@@ -2998,8 +3007,8 @@ private theorem excess5_5 {a b c d : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=b) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=c) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=d) (y:=d) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 11 ≤ _ at hbound
   omega
 
@@ -3008,7 +3017,7 @@ private theorem excess5_6 {a b c d : ℕ}
     (hnd : ([0, a, b, (a + b), (a + c), (a + d), (b + b), (b + d), (c + c), (c + d), (d + d)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, (a + b), (a + c), (a + d), (b + b), (b + d), (c + c), (c + d), (d + d)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c, d]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=0) (y:=0) (by simp) (by simp))
@@ -3022,8 +3031,8 @@ private theorem excess5_6 {a b c d : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=c) (y:=c) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=c) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=d) (y:=d) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 11 ≤ _ at hbound
   omega
 
@@ -3032,7 +3041,7 @@ private theorem excess5_7 {a b c d : ℕ}
     (hnd : ([0, a, b, c, (a + b), (a + c), (a + d), (b + c), (b + d), (c + d), (d + d)] : List ℕ).Nodup) : False := by
   have hs : ([0, a, b, c, (a + b), (a + c), (a + d), (b + c), (b + d), (c + d), (d + d)] : List ℕ).toFinset ⊆ (supportSums [0, a, b, c, d]) := by
     intro x hx
-    simp only [List.mem_toFinset,List.mem_cons,List.not_mem_nil,or_false] at hx
+    simp only [𝒲                ,𝒻            ,𝒾               ,or_false] at hx
     rcases hx with he | he | he | he | he | he | he | he | he | he | he
     all_goals rw [he]
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=0) (y:=0) (by simp) (by simp))
@@ -3046,8 +3055,8 @@ private theorem excess5_7 {a b c d : ℕ}
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=b) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=c) (y:=d) (by simp) (by simp))
     · simpa only [zero_add] using (mem_supportSums (s:=[0, a, b, c, d]) (x:=d) (y:=d) (by simp) (by simp))
-  have hbound := Finset.card_le_card hs
-  rw [List.toFinset_card_of_nodup hnd] at hbound
+  have hbound := 𝒸                   hs
+  rw [𝒴                           hnd] at hbound
   change 11 ≤ _ at hbound
   omega
 
@@ -3070,12 +3079,12 @@ theorem five_support_shapes {a b c d : ℕ}
         ·
           exfalso
           apply excess5_2 hc
-          simp [List.nodup_cons]
+          simp [𝒥              ]
           omega
     ·
       exfalso
       apply excess5_3 hc
-      simp [List.nodup_cons]
+      simp [𝒥              ]
       omega
   ·
     by_cases h0_1 : (a + d) = (b + c)
@@ -3092,17 +3101,17 @@ theorem five_support_shapes {a b c d : ℕ}
           ·
             exfalso
             apply excess5_5 hc
-            simp [List.nodup_cons]
+            simp [𝒥              ]
             omega
       ·
         exfalso
         apply excess5_6 hc
-        simp [List.nodup_cons]
+        simp [𝒥              ]
         omega
     ·
       exfalso
       apply excess5_7 hc
-      simp [List.nodup_cons]
+      simp [𝒥              ]
       omega
 
 end A261593Weight
@@ -3120,19 +3129,19 @@ theorem list_sumset (L : List ℕ) : supportSums L=L.toFinset+L.toFinset := by
   ext n
   constructor
   · intro h
-    obtain ⟨a,ha,hb⟩ := List.mem_flatMap.mp (List.mem_toFinset.mp h)
-    obtain ⟨b,hb,he⟩ := List.mem_map.mp hb
-    exact Finset.mem_add.mpr ⟨a,List.mem_toFinset.mpr ha,b,List.mem_toFinset.mpr hb,he⟩
+    obtain ⟨a,ha,hb⟩ := 𝓏.mp                (𝒲.mp                 h)
+    obtain ⟨b,hb,he⟩ := 𝓋.mp            hb
+    exact 𝓊.mpr              ⟨a,𝒲.mpr                 ha,b,𝒲.mpr                 hb,he⟩
   · intro h
-    obtain ⟨a,ha,b,hb,rfl⟩ := Finset.mem_add.mp h
-    exact List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨a,List.mem_toFinset.mp ha,
-      List.mem_map.mpr ⟨b,List.mem_toFinset.mp hb,rfl⟩⟩)
+    obtain ⟨a,ha,b,hb,rfl⟩ := 𝓊.mp              h
+    exact 𝒲.mpr                 (𝓏.mpr                ⟨a,𝒲.mp                 ha,
+      𝓋.mpr            ⟨b,𝒲.mp                 hb,rfl⟩⟩)
 
 theorem coeff_monomialList (L : List (ℕ×ℕ)) (n : ℕ) : (monomialList L).coeff n=
     (L.map (fun p => if p.1=n then p.2 else 0)).sum := by
   induction L with
   | nil => simp [monomialList]
-  | cons a L ih => simp [monomialList_cons,Polynomial.coeff_monomial,ih]
+  | cons a L ih => simp [monomialList_cons,𝓃                        ,ih]
 
 noncomputable def fourMonomials (u v w a b c d : ℕ) := monomialList [(0,a),(u,b),(v,c),(w,d)]
 
@@ -3142,8 +3151,8 @@ private noncomputable def rawFourSquare (u v w a b c d : ℕ) := monomialList [
 
 private theorem raw_square (u v w a b c d : ℕ) :
     (fourMonomials u v w a b c d)^2=rawFourSquare u v w a b c d := by
-  simp only [fourMonomials,rawFourSquare,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-    ←Polynomial.C_mul_X_pow_eq_monomial,pow_add,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+  simp only [fourMonomials,rawFourSquare,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+    ←𝒱                                 ,pow_add,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
   ring
 
 private theorem four_outer_coeffs {u v w : ℕ} (h0 : 0<u) (h1 : u<v) (h2 : v<w) (a b c d : ℕ) :
@@ -3151,7 +3160,7 @@ private theorem four_outer_coeffs {u v w : ℕ} (h0 : 0<u) (h1 : u<v) (h2 : v<w)
     Q.coeff 0=a^2 ∧ Q.coeff u=2*(a*b) ∧ Q.coeff (v+w)=2*(c*d) ∧ Q.coeff (w+w)=d^2 := by
   dsimp only
   rw [raw_square]
-  simp only [rawFourSquare,coeff_monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+  simp only [rawFourSquare,coeff_monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ]
   simp (disch := omega) only [if_pos,if_neg,if_true,add_zero,zero_add] <;> simp
 
 theorem four_outer_budget {u v w a b c d k : ℕ} (h0 : 0<u) (h1 : u<v) (h2 : v<w)
@@ -3162,8 +3171,8 @@ theorem four_outer_budget {u v w a b c d k : ℕ} (h0 : 0<u) (h1 : u<v) (h2 : v<
   let S := ( [0,u,v,w] : List ℕ).toFinset
   have sp : P.support=S := by
     ext j
-    rw [Polynomial.mem_support_iff]
-    simp only [P,fourMonomials,coeff_monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil]
+    rw [𝒞                         ]
+    simp only [P,fourMonomials,coeff_monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ]
     simp [S]
     omega
   have sq : (P^2).support=supportSums [0,u,v,w] := by rw [square_support,sp,list_sumset]
@@ -3175,7 +3184,7 @@ theorem four_outer_budget {u v w a b c d k : ℕ} (h0 : 0<u) (h1 : u<v) (h2 : v<
   change (P^2).coeff (w+w)=d^2 at e3
   have sub : T⊆(P^2).support := by
     intro i hi
-    apply Polynomial.mem_support_iff.mpr
+    apply 𝒞.mpr                         
     simp [T] at hi
     rcases hi with rfl|rfl|rfl|rfl
     · rw [e0]; positivity
@@ -3183,24 +3192,24 @@ theorem four_outer_budget {u v w a b c d k : ℕ} (h0 : 0<u) (h1 : u<v) (h2 : v<
     · rw [e2]; positivity
     · rw [e3]; positivity
   have n0 : (0:ℕ)∉({u,v+w,w+w} : Finset ℕ) := by
-    simp only [Finset.mem_insert,Finset.mem_singleton]; omega
+    simp only [𝔇                ,𝓣                   ]; omega
   have n1 : u∉({v+w,w+w} : Finset ℕ) := by
-    simp only [Finset.mem_insert,Finset.mem_singleton]; omega
+    simp only [𝔇                ,𝓣                   ]; omega
   have n2 : v+w∉({w+w} : Finset ℕ) := by
-    simp only [Finset.mem_singleton]; omega
+    simp only [𝓣                   ]; omega
   have tcard : T.card=4 := by
     dsimp only [T]
-    rw [Finset.card_insert_of_notMem n0,Finset.card_insert_of_notMem n1,Finset.card_insert_of_notMem n2,
-      Finset.card_singleton]
+    rw [𝓁                            n0,𝓁                            n1,𝓁                            n2,
+      𝔮                    ]
   have budget := coefficient_budget (P^2) T sub
   have Ts : (∑ i ∈ T,s2 ((P^2).coeff i))=s2 (a^2)+s2 (a*b)+s2 (c*d)+s2 (d^2) := by
     dsimp only [T]
-    rw [Finset.sum_insert n0,Finset.sum_insert n1,Finset.sum_insert n2,Finset.sum_singleton,
+    rw [𝓬                 n0,𝓬                 n1,𝓬                 n2,𝔞                   ,
       e0,e1,e2,e3,double_weight,double_weight]
     omega
   rw [Ts,tcard,sq] at budget
   have hCard : 4=S.card := by
-    simp [S,Finset.card_insert_of_notMem,show 0≠u by omega,show 0≠v by omega,show 0≠w by omega,
+    simp [S,𝓁                           ,show 0≠u by omega,show 0≠v by omega,show 0≠w by omega,
       show u≠v by omega,show u≠w by omega,show v≠w by omega]
   have L := sumset_card_lower S (show 0∈S by simp [S])
   rw [←hCard] at L
@@ -3225,22 +3234,22 @@ open OMA.S_oeis_a261593 A261593Weight Polynomial
 theorem four_support_impossible {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
     (hc : P.support.card=4) (hk : k=9 ∨ k=10) (hw : coefficientWeight P=k)
     (hs : coefficientWeight (P^2)=k) : False := by
-  have zp := Nat.odd_iff.mp h0
-  have hz : 0∈P.support := Polynomial.mem_support_iff.mpr (by omega)
+  have zp := 𝒢.mp           h0
+  have hz : 0∈P.support := 𝒞.mpr                          (by omega)
   obtain ⟨u,v,w,hu,hv,hw',H⟩ := support_4_ordered P.support hc hz
   let a := P.coeff 0
   let b := P.coeff u
   let c := P.coeff v
   let d := P.coeff w
-  have ha : 0 < a := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp hz)
-  have hb : 0 < b := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show u∈P.support by rw [H]; simp))
-  have hcp : 0 < c := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show v∈P.support by rw [H]; simp))
-  have hd : 0 < d := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show w∈P.support by rw [H]; simp))
+  have ha : 0 < a := 𝒪                  (𝒞.mp                          hz)
+  have hb : 0 < b := 𝒪                  (𝒞.mp                          (show u∈P.support by rw [H]; simp))
+  have hcp : 0 < c := 𝒪                  (𝒞.mp                          (show v∈P.support by rw [H]; simp))
+  have hd : 0 < d := 𝒪                  (𝒞.mp                          (show w∈P.support by rw [H]; simp))
   have PE : P=fourMonomials u v w a b c d := by
-    simpa only [fourMonomials,List.map_cons,List.map_nil,a,b,c,d] using polynomial_of_support_list P
-      [0,u,v,w] (by simp [List.nodup_cons]; omega) H.symm
+    simpa only [fourMonomials,𝒩            ,𝒬           ,a,b,c,d] using polynomial_of_support_list P
+      [0,u,v,w] (by simp [𝒥              ]; omega) H.symm
   rw [PE] at hw hs
-  have Win := coefficientWeight_monomialList [(0,a),(u,b),(v,c),(w,d)] (by simp [List.nodup_cons]; omega)
+  have Win := coefficientWeight_monomialList [(0,a),(u,b),(v,c),(w,d)] (by simp [𝒥              ]; omega)
   change coefficientWeight (fourMonomials u v w a b c d)=s2 a+(s2 b+(s2 c+(s2 d+0))) at Win
   have hin : s2 a+s2 b+s2 c+s2 d=k := by omega
   have bd := four_outer_budget hu hv hw' ha hb hcp hd hin hs
@@ -3259,7 +3268,7 @@ theorem four_support_impossible {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
     have eq : four_hole_reflected_polynomial s d c b a=fourMonomials u v w a b c d := by
       simp only [four_hole_reflected_polynomial,fourMonomials,
         show s*2=u by dsimp [s]; omega,show s*3=v by dsimp [s]; omega,show s*4=w by dsimp [s]; omega,
-        monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+        monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
       ac_rfl
     have Q := (four_hole_reflected_polynomial_weights s d c b a (by dsimp [s]; omega)).2
     rw [eq] at Q
@@ -3375,7 +3384,7 @@ private theorem weight_double_power_product (a b : ℕ) : s2 (2*2^a*2^b)=1 := by
 theorem five_ap_outer_powers_impossible (a b c d e u k : ℕ) (hu : Odd u)
     (hk : k=9 ∨ k=10) (hin : s2 u+4=k)
     (hout : fiveSquareWeight (2^a) (2^b) (2^c*u) (2^d) (2^e)=k) : False := by
-  have up : 0 < u := by have := Nat.odd_iff.mp hu; omega
+  have up : 0 < u := by have := 𝒢.mp           hu; omega
   let w2 := s2 ((2^b)^2+2*2^a*(2^c*u))
   let w3 := s2 (2*2^a*2^d+2*2^b*(2^c*u))
   let w4 := s2 ((2^c*u)^2+2*2^a*2^e+2*2^b*2^d)
@@ -3518,7 +3527,7 @@ private theorem all_four_outer_simple {A B C D E k : ℕ} (hc : 0 < C)
   obtain ⟨b,rfl⟩ := (weight_one_iff B).1 hb
   obtain ⟨d,rfl⟩ := (weight_one_iff D).1 hd
   obtain ⟨e,rfl⟩ := (weight_one_iff E).1 he
-  obtain ⟨c,u,hu,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hc)
+  obtain ⟨c,u,hu,rfl⟩ := 𝒜                             (𝒳            hc)
   rw [ha,hb,weight_shift,hd,he] at hin
   exact five_ap_outer_powers_impossible a b c d e u k hu hk (by omega) hout
 
@@ -3551,8 +3560,8 @@ private theorem one_outer_exception {A B C D E k : ℕ}
   obtain ⟨a,rfl⟩ := (weight_one_iff A).1 aSimple
   obtain ⟨d,rfl⟩ := (weight_one_iff D).1 dSimple
   obtain ⟨e,rfl⟩ := (weight_one_iff E).1 eSimple
-  obtain ⟨b,u,hu,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hb)
-  obtain ⟨c,v,hv,rfl⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt hc)
+  obtain ⟨b,u,hu,rfl⟩ := 𝒜                             (𝒳            hb)
+  obtain ⟨c,v,hv,rfl⟩ := 𝒜                             (𝒳            hc)
   rw [weight_shift] at wb wc
   exact five_ap_one_exception_core a b c d e u v hu hv wb wc h2 h5 h6
 
@@ -3647,15 +3656,15 @@ theorem five_ap_polynomial_weights (s a b c d e : ℕ) (hs : 0 < s) :
     coefficientWeight (five_ap_polynomial s a b c d e)=s2 a+s2 b+s2 c+s2 d+s2 e ∧
     coefficientWeight ((five_ap_polynomial s a b c d e)^2)=fiveSquareWeight a b c d e := by
   have square : (five_ap_polynomial s a b c d e)^2=monomialList [(0,a^2), (s,2*a*b), (s*2,b^2+2*a*c), (s*3,2*a*d+2*b*c), (s*4,c^2+2*a*e+2*b*d), (s*5,2*b*e+2*c*d), (s*6,d^2+2*c*e), (s*7,2*d*e), (s*8,e^2)] := by
-    simp only [five_ap_polynomial,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [five_ap_polynomial,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   constructor
-  · rw [five_ap_polynomial,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+  · rw [five_ap_polynomial,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
     omega
-  · rw [square,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,fiveSquareWeight,double_weight]
+  · rw [square,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,fiveSquareWeight,double_weight]
     omega
 
 noncomputable def five_hole_polynomial (s a b c d e : ℕ) : ℕ[X] := monomialList [(0,a), (s,b), (s*2,c), (s*3,d), (s*5,e)]
@@ -3664,15 +3673,15 @@ theorem five_hole_polynomial_weights (s a b c d e : ℕ) (hs : 0 < s) :
     coefficientWeight (five_hole_polynomial s a b c d e)=s2 a+s2 b+s2 c+s2 d+s2 e ∧
     coefficientWeight ((five_hole_polynomial s a b c d e)^2)=fiveHoleWeight a b c d e := by
   have square : (five_hole_polynomial s a b c d e)^2=monomialList [(0,a^2), (s,2*(a*b)), (s*2,b^2+2*a*c), (s*3,2*(a*d+b*c)), (s*4,c^2+2*b*d), (s*5,2*(a*e+c*d)), (s*6,d^2+2*b*e), (s*7,2*(c*e)), (s*8,2*(d*e)), (s*10,e^2)] := by
-    simp only [five_hole_polynomial,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [five_hole_polynomial,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   constructor
-  · rw [five_hole_polynomial,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+  · rw [five_hole_polynomial,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
     omega
-  · rw [square,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,fiveHoleWeight,double_weight]
+  · rw [square,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,fiveHoleWeight,double_weight]
     omega
 
 noncomputable def five_hole_reflected_polynomial (s a b c d e : ℕ) : ℕ[X] := monomialList [(s*5,a), (s*4,b), (s*3,c), (s*2,d), (0,e)]
@@ -3681,15 +3690,15 @@ theorem five_hole_reflected_polynomial_weights (s a b c d e : ℕ) (hs : 0 < s) 
     coefficientWeight (five_hole_reflected_polynomial s a b c d e)=s2 a+s2 b+s2 c+s2 d+s2 e ∧
     coefficientWeight ((five_hole_reflected_polynomial s a b c d e)^2)=fiveHoleWeight a b c d e := by
   have square : (five_hole_reflected_polynomial s a b c d e)^2=monomialList [(s*10,a^2), (s*9,2*(a*b)), (s*8,b^2+2*a*c), (s*7,2*(a*d+b*c)), (s*6,c^2+2*b*d), (s*5,2*(a*e+c*d)), (s*4,d^2+2*b*e), (s*3,2*(c*e)), (s*2,2*(d*e)), (0,e^2)] := by
-    simp only [five_hole_reflected_polynomial,monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
-      ←Polynomial.C_mul_X_pow_eq_monomial,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
+    simp only [five_hole_reflected_polynomial,monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,
+      ←𝒱                                 ,pow_mul,pow_zero,mul_one,add_zero,map_pow,map_add,map_mul,map_ofNat]
     ring
   constructor
-  · rw [five_hole_reflected_polynomial,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+  · rw [five_hole_reflected_polynomial,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
     omega
-  · rw [square,coefficientWeight_monomialList _ (by simp [List.nodup_cons]; omega)]
-    simp only [List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero,fiveHoleWeight,double_weight]
+  · rw [square,coefficientWeight_monomialList _ (by simp [𝒥              ]; omega)]
+    simp only [𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero,fiveHoleWeight,double_weight]
     omega
 
 end A261593Polynomial
@@ -3705,8 +3714,8 @@ open OMA.S_oeis_a261593 A261593Weight Polynomial
 theorem five_support_impossible {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
     (hc : P.support.card=5) (hk : k=9 ∨ k=10) (hw : coefficientWeight P=k)
     (hs : coefficientWeight (P^2)=k) : False := by
-  have zp := Nat.odd_iff.mp h0
-  have hz : 0∈P.support := Polynomial.mem_support_iff.mpr (by omega)
+  have zp := 𝒢.mp           h0
+  have hz : 0∈P.support := 𝒞.mpr                          (by omega)
   obtain ⟨u,v,w,z,hu,hv,hw',hz',H⟩ := support_5_ordered P.support hc hz
   have bd : (P^2).support.card≤coefficientWeight (P^2) := subset_weight_bound _ _ (fun _ h => h)
   rw [square_support,H,←list_sumset] at bd
@@ -3715,17 +3724,17 @@ theorem five_support_impossible {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
   let c := P.coeff v
   let d := P.coeff w
   let e := P.coeff z
-  have ha : 0 < a := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp hz)
-  have hb : 0 < b := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show u∈P.support by rw [H]; simp))
-  have hcp : 0 < c := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show v∈P.support by rw [H]; simp))
-  have hd : 0 < d := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show w∈P.support by rw [H]; simp))
-  have he : 0 < e := Nat.pos_of_ne_zero (Polynomial.mem_support_iff.mp (show z∈P.support by rw [H]; simp))
+  have ha : 0 < a := 𝒪                  (𝒞.mp                          hz)
+  have hb : 0 < b := 𝒪                  (𝒞.mp                          (show u∈P.support by rw [H]; simp))
+  have hcp : 0 < c := 𝒪                  (𝒞.mp                          (show v∈P.support by rw [H]; simp))
+  have hd : 0 < d := 𝒪                  (𝒞.mp                          (show w∈P.support by rw [H]; simp))
+  have he : 0 < e := 𝒪                  (𝒞.mp                          (show z∈P.support by rw [H]; simp))
   let R := monomialList [(0,a),(u,b),(v,c),(w,d),(z,e)]
   have PE : P=R := by
-    simpa only [R,List.map_cons,List.map_nil,a,b,c,d,e] using polynomial_of_support_list P
-      [0,u,v,w,z] (by simp [List.nodup_cons]; omega) H.symm
+    simpa only [R,𝒩            ,𝒬           ,a,b,c,d,e] using polynomial_of_support_list P
+      [0,u,v,w,z] (by simp [𝒥              ]; omega) H.symm
   have win := coefficientWeight_monomialList [(0,a),(u,b),(v,c),(w,d),(z,e)]
-    (by simp [List.nodup_cons]; omega)
+    (by simp [𝒥              ]; omega)
   change coefficientWeight R=s2 a+(s2 b+(s2 c+(s2 d+(s2 e+0)))) at win
   have bound : (supportSums [0,u,v,w,z]).card≤10 := by omega
   rw [PE] at hw hs
@@ -3746,7 +3755,7 @@ theorem five_support_impossible {P : ℕ[X]} {k : ℕ} (h0 : Odd (P.coeff 0))
       simp only [five_hole_reflected_polynomial,R,
         show s*2=u by dsimp [s]; omega,show s*3=v by dsimp [s]; omega,
         show s*4=w by dsimp [s]; omega,show s*5=z by dsimp [s]; omega,
-        monomialList,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
+        monomialList,𝒩            ,𝒬           ,𝒦            ,𝒰           ,add_zero]
       ac_rfl
     have Q := (five_hole_reflected_polynomial_weights s e d c b a (by dsimp [s]; omega)).2
     rw [eq] at Q
@@ -3777,7 +3786,7 @@ theorem original_infinite_iff_two_factors {k : ℕ} (hk : k=9 ∨ k=10) :
     have F5 : P.support.card≠5 := fun hc => five_support_impossible h0 hc hk hw hs
     exact two_support_pair h0 (by omega) hw hs
   · rintro ⟨a,b,ha,hb,hin,hout⟩
-    have hp := Nat.odd_iff.mp hb
+    have hp := 𝒢.mp           hb
     exact pair_implies_infinite ha (by omega) hin hout
 
 end A261593Polynomial
@@ -3806,8 +3815,8 @@ private theorem swap_pair {a b k : ℕ} (H : FactorWitness k a b) : FactorWitnes
 private theorem factor_sizes {a b k : ℕ} (H : FactorWitness k a b) :
     2 ≤ s2 a ∧ 2 ≤ s2 b ∧ 2 ≤ s2 (a^2) ∧ 2 ≤ s2 (a*b) ∧ 2 ≤ s2 (b^2) := by
   obtain ⟨ha,hb,hi,ho⟩ := H
-  have pa : 0 < a := by have := Nat.odd_iff.mp ha; omega
-  have pb : 0 < b := by have := Nat.odd_iff.mp hb; omega
+  have pa : 0 < a := by have := 𝒢.mp           ha; omega
+  have pb : 0 < b := by have := 𝒢.mp           hb; omega
   have za := (weight_zero_iff a).mp
   have zb := (weight_zero_iff b).mp
   have ua := (odd_weight_one_iff ha).mp
@@ -3831,12 +3840,12 @@ private theorem factor_sizes {a b k : ℕ} (H : FactorWitness k a b) :
 
 private theorem residual_bin_weight {h : ℕ} (hh : 2 ≤ h) : s2 (2^h+1)=2 := by
   have H := separated_weight (y:=1)
-    (Nat.one_lt_pow (by omega : h≠0) (by decide : 1 < 2))
+    (𝒶              (by omega : h≠0) (by decide : 1 < 2))
   simpa only [mul_one,show s2 1=1 by decide,add_comm 1 (2^h)] using H
 
 private theorem large_root_square {b : ℕ} (C : OddSquareThreeClassification)
     (hb : Odd b) (wb : 5 ≤ s2 b) : 4 ≤ s2 (b^2) := by
-  have p : 0 < b := by have := Nat.odd_iff.mp hb; omega
+  have p : 0 < b := by have := 𝒢.mp           hb; omega
   have bound : 2 ≤ s2 (b^2) := by
     simpa only [pow_two] using weight_product_ge_two (by omega : 1 < s2 b) p
   by_contra! h
@@ -3900,7 +3909,7 @@ open A261593Weight A261593Cluster OMA.S_oeis_a261593
 
 private theorem square_at_least_three {b : ℕ} (hb : Odd b) (wb : 5 ≤ s2 b) :
     3 ≤ s2 (b^2) := by
-  have pb : 0 < b := by have := Nat.odd_iff.mp hb; omega
+  have pb : 0 < b := by have := 𝒢.mp           hb; omega
   have lb : 2 ≤ s2 (b^2) := by
     simpa only [pow_two] using weight_product_ge_two (by omega : 1 < s2 b) pb
   by_contra! small
@@ -3963,8 +3972,8 @@ private theorem swap_pair {a b k : ℕ} (H : FactorWitness k a b) : FactorWitnes
 private theorem factor_sizes {a b k : ℕ} (H : FactorWitness k a b) :
     2 ≤ s2 a ∧ 2 ≤ s2 b ∧ 2 ≤ s2 (a^2) ∧ 2 ≤ s2 (a*b) ∧ 2 ≤ s2 (b^2) := by
   obtain ⟨ha,hb,hi,ho⟩ := H
-  have pa : 0 < a := by have := Nat.odd_iff.mp ha; omega
-  have pb : 0 < b := by have := Nat.odd_iff.mp hb; omega
+  have pa : 0 < a := by have := 𝒢.mp           ha; omega
+  have pb : 0 < b := by have := 𝒢.mp           hb; omega
   have za := (weight_zero_iff a).mp
   have zb := (weight_zero_iff b).mp
   have ua := (odd_weight_one_iff ha).mp
@@ -3988,12 +3997,12 @@ private theorem factor_sizes {a b k : ℕ} (H : FactorWitness k a b) :
 
 private theorem bin_weight {h : ℕ} (hh : 2 ≤ h) : s2 (2^h+1)=2 := by
   have H := separated_weight (y:=1)
-    (Nat.one_lt_pow (by omega : h≠0) (by decide : 1 < 2))
+    (𝒶              (by omega : h≠0) (by decide : 1 < 2))
   simpa only [mul_one,show s2 1=1 by decide,add_comm 1 (2^h)] using H
 
 private theorem large_root_square {b : ℕ} (C : RestrictedOddSquareThreeClassification)
     (hb : Odd b) (upper : s2 b ≤ 8) (wb : 5 ≤ s2 b) : 4 ≤ s2 (b^2) := by
-  have p : 0 < b := by have := Nat.odd_iff.mp hb; omega
+  have p : 0 < b := by have := 𝒢.mp           hb; omega
   have bound : 2 ≤ s2 (b^2) := by
     simpa only [pow_two] using weight_product_ge_two (by omega : 1 < s2 b) p
   by_contra! h
@@ -4075,21 +4084,21 @@ theorem peel_two (u v : ℕ) (hp : 0 < u+v) :
     ∃ t U V : ℕ, u=2^t*U ∧ v=2^t*V ∧ (Odd U ∨ Odd V) := by
   by_cases zu : u=0
   · subst u
-    obtain ⟨t,V,ov,ev⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : v≠0)
+    obtain ⟨t,V,ov,ev⟩ := 𝒜                             (by omega : v≠0)
     exact ⟨t,0,V,by simp,ev,Or.inr ov⟩
   by_cases zv : v=0
   · subst v
-    obtain ⟨t,U,ou,eu⟩ := Nat.exists_eq_two_pow_mul_odd zu
+    obtain ⟨t,U,ou,eu⟩ := 𝒜                             zu
     exact ⟨t,U,0,eu,by simp,Or.inl ou⟩
-  obtain ⟨i,U,ou,eu⟩ := Nat.exists_eq_two_pow_mul_odd zu
-  obtain ⟨j,V,ov,ev⟩ := Nat.exists_eq_two_pow_mul_odd zv
+  obtain ⟨i,U,ou,eu⟩ := 𝒜                             zu
+  obtain ⟨j,V,ov,ev⟩ := 𝒜                             zv
   by_cases ij : i ≤ j
   · exact ⟨i,U,2^(j-i)*V,eu,by rw [ev,←mul_assoc,←pow_add,show i+(j-i)=j by omega],Or.inl ou⟩
   · exact ⟨j,2^(i-j)*U,V,by rw [eu,←mul_assoc,←pow_add,show j+(i-j)=i by omega],ev,Or.inr ov⟩
 
 theorem subtract_bits (x j U : ℕ) :
     x+2^j*U=(x+2^j*(U%2))+2^(j+1)*(U/2) := by
-  have E := congrArg (fun q : ℕ => 2^j*q) (Nat.mod_add_div U 2)
+  have E := congrArg (fun q : ℕ => 2^j*q) (𝓉               U 2)
   rw [pow_succ]
   nlinarith only [E]
 
@@ -4097,7 +4106,7 @@ private theorem residue_weight {U s : ℕ} (os : Odd U) (hs : 0 < s) :
     Odd (U%2^s) := by
   have dvd : (2:ℕ)∣2^s := by
     simpa only [pow_one] using pow_dvd_pow 2 (by omega : 1 ≤ s)
-  exact Nat.odd_iff.mpr (by rw [Nat.mod_mod_of_dvd _ dvd]; exact Nat.odd_iff.mp os)
+  exact 𝒢.mpr           (by rw [Nat.mod_mod_of_dvd _ dvd]; exact 𝒢.mp           os)
 
 /-- Both factors have the same first positive bit, at s, and s+3 is at most
 their total weight. Higher input bits are wholly contained in the suffixes. -/
@@ -4120,31 +4129,31 @@ theorem bounded_seed {a b r : ℕ} (oa : Odd a) (ob : Odd b) (na : 1 < a) (nb : 
     by_contra! h
     rw [show V=0 by omega,mul_zero,add_zero] at eb
     omega
-  have pw : 1 < (2:ℕ)^s := Nat.one_lt_pow (by omega) (by decide)
+  have pw : 1 < (2:ℕ)^s := 𝒶              (by omega) (by decide)
   have mul : 2^s*(U+V+2^s*(U*V))=2^r := by
     rw [ea,eb] at eq
     nlinarith only [eq]
   have R : s+s < r := by
     by_contra! h
-    have H := Nat.pow_le_pow_right (by decide : 0 < 2) h
+    have H := 𝒯                    (by decide : 0 < 2) h
     rw [pow_add] at H
-    have pUV : 1 ≤ U*V := Nat.mul_pos pu pv
-    have K := Nat.mul_le_mul_left (2^s*2^s) pUV
+    have pUV : 1 ≤ U*V := 𝓗           pu pv
+    have K := 𝒵                   (2^s*2^s) pUV
     simp only [mul_one] at K
-    have pU := Nat.mul_pos (by omega : 0 < (2:ℕ)^s) pu
-    nlinarith only [H,K,mul,pU,Nat.zero_le (2^s*V)]
+    have pU := 𝓗           (by omega : 0 < (2:ℕ)^s) pu
+    nlinarith only [H,K,mul,pU,𝓶           (2^s*V)]
   obtain ⟨d,hd⟩ : ∃ d, r=s+(s+d) := ⟨r-(s+s),by omega⟩
   rw [hd,pow_add (2:ℕ) s (s+d)] at mul
   have cm := mul_left_cancel₀ (by positivity : (2:ℕ)^s≠0) mul
   rw [pow_add (2:ℕ) s d] at cm
   have dv : (2:ℕ)^s∣U+V := by
     have D : 2^s ∣ U+V+2^s*(U*V) := ⟨2^d,cm⟩
-    exact (Nat.dvd_add_iff_left (dvd_mul_right (2^s) (U*V))).mpr D
-  have lo := Nat.modEq_zero_iff_dvd.mpr dv
+    exact (𝓧                    (dvd_mul_right (2^s) (U*V))).mpr D
+  have lo := 𝓂.mpr                      dv
   change (U+V)%2^s=0%2^s at lo
-  rw [Nat.add_mod,Nat.zero_mod] at lo
-  have lu := Nat.mod_lt U (by positivity : 0 < (2:ℕ)^s)
-  have lv := Nat.mod_lt V (by positivity : 0 < (2:ℕ)^s)
+  rw [𝓦          ,𝔑           ] at lo
+  have lu := 𝓔          U (by positivity : 0 < (2:ℕ)^s)
+  have lv := 𝓔          V (by positivity : 0 < (2:ℕ)^s)
   have du : (2:ℕ)∣2^s := by
     simpa only [pow_one] using pow_dvd_pow 2 (show 1 ≤ s by omega)
   have evenUV := dvd_trans du dv
@@ -4152,16 +4161,16 @@ theorem bounded_seed {a b r : ℕ} (oa : Odd a) (ob : Odd b) (na : 1 < a) (nb : 
   have ou : Odd U := by
     rcases od with h|h
     · exact h
-    · exact Nat.odd_iff.mpr (by have := Nat.odd_iff.mp h; omega)
-  have ov : Odd V := Nat.odd_iff.mpr (by have := Nat.odd_iff.mp ou; omega)
+    · exact 𝒢.mpr           (by have := 𝒢.mp           h; omega)
+  have ov : Odd V := 𝒢.mpr           (by have := 𝒢.mp           ou; omega)
   have ou' := residue_weight ou hs
   have ov' := residue_weight ov hs
-  have posu := Nat.odd_iff.mp ou'
-  have posv := Nat.odd_iff.mp ov'
+  have posu := 𝒢.mp           ou'
+  have posv := 𝒢.mp           ov'
   have sum : U%2^s+V%2^s=2^s := by
     by_cases h : U%2^s+V%2^s < 2^s
-    · rw [Nat.mod_eq_of_lt h] at lo; omega
-    · rw [Nat.mod_eq_sub_mod (by omega),Nat.mod_eq_of_lt (by omega)] at lo; omega
+    · rw [𝒷                h] at lo; omega
+    · rw [Nat.mod_eq_sub_mod (by omega),𝒷                (by omega)] at lo; omega
   have C := complement_weight_equation (by omega : 0 < V%2^s) sum
   have D := weight_pred_of_odd ov'
   have X := weight_low_bits U s
@@ -4172,8 +4181,8 @@ theorem bounded_seed {a b r : ℕ} (oa : Odd a) (ob : Odd b) (na : 1 < a) (nb : 
   rw [←eb] at wb
   have w1 : s2 1=1 := by decide
   refine ⟨s,U/2,V/2,hs,by omega,?_,?_⟩
-  · rw [ea,subtract_bits 1 s U,Nat.odd_iff.mp ou,mul_one]
-  · rw [eb,subtract_bits 1 s V,Nat.odd_iff.mp ov,mul_one]
+  · rw [ea,subtract_bits 1 s U,𝒢.mp           ou,mul_one]
+  · rw [eb,subtract_bits 1 s V,𝒢.mp           ov,mul_one]
 
 end A261593Product
 end
@@ -4185,14 +4194,14 @@ namespace A261593Product
 
 open A261593Weight OMA.S_oeis_a261593
 
-def bitLen (n : ℕ) : ℕ := (Nat.digits 2 n).length
+def bitLen (n : ℕ) : ℕ := (𝓛          2 n).length
 
 private theorem extension_mod (x q u : ℕ) : x+q*u ≡ x [MOD q] := by
   change (x+q*u)%q=x%q
-  simp [Nat.add_mod]
+  simp [𝓦          ]
 
 private theorem pure_mod {r j : ℕ} (h : j ≤ r) : (1+2^r : ℕ) ≡ 1 [MOD 2^j] := by
-  simpa only [add_zero] using (Nat.modEq_zero_iff_dvd.mpr (pow_dvd_pow (2:ℕ) h)).add_left 1
+  simpa only [add_zero] using (𝓂.mpr                      (pow_dvd_pow (2:ℕ) h)).add_left 1
 
 private theorem refinement_mod {a b x y u v q r j : ℕ} (eq : a*b=1+2^r)
     (ea : a=x+q*u) (eb : b=y+q*v) (eq' : q=2^j) (jr : j ≤ r) :
@@ -4215,30 +4224,30 @@ theorem next_bit {a b x y p U V r : ℕ} (eq : a*b=1+2^r) (px : 1 < x) (py : 1 <
   have B : b=y+2^j*v := by rw [eb,ev]; dsimp [j]; rw [pow_add,mul_assoc]
   have oa : 1 ≤ a := by omega
   have ob : 1 ≤ b := by omega
-  have ab1 : a ≤ a*b := by simpa only [mul_one] using Nat.mul_le_mul_left a ob
-  have ab2 : b ≤ a*b := by simpa only [one_mul] using Nat.mul_le_mul_right b oa
+  have ab1 : a ≤ a*b := by simpa only [mul_one] using 𝒵                   a ob
+  have ab2 : b ≤ a*b := by simpa only [one_mul] using 𝒽                    b oa
   have bigger : 2^j < 2^r := by
     rcases od with h|h
-    · have H := Nat.odd_iff.mp h
-      have Q := Nat.mul_le_mul_left (2^j) (show 1 ≤ u by omega)
+    · have H := 𝒢.mp           h
+      have Q := 𝒵                   (2^j) (show 1 ≤ u by omega)
       rw [mul_one] at Q
       omega
-    · have H := Nat.odd_iff.mp h
-      have Q := Nat.mul_le_mul_left (2^j) (show 1 ≤ v by omega)
+    · have H := 𝒢.mp           h
+      have Q := 𝒵                   (2^j) (show 1 ≤ v by omega)
       rw [mul_one] at Q
       omega
   have jr : j < r := by
     by_contra! h
-    have H := Nat.pow_le_pow_right (by decide : 0 < 2) h
+    have H := 𝒯                    (by decide : 0 < 2) h
     omega
-  have MM := refinement_mod eq A B rfl (Nat.le_of_lt jr)
-  have len : x*y < 2^bitLen (x*y) := (Nat.digits_length_le_iff (by decide : 1<2) (x*y)).mp le_rfl
+  have MM := refinement_mod eq A B rfl (𝓱            jr)
+  have len : x*y < 2^bitLen (x*y) := (𝓇                        (by decide : 1<2) (x*y)).mp le_rfl
   have bound : j < bitLen (x*y) := by
     by_contra! h
-    have hp := Nat.pow_le_pow_right (by decide : 0 < 2) h
+    have hp := 𝒯                    (by decide : 0 < 2) h
     have hxy : 1 < x*y := by nlinarith
     change x*y % 2^j=1 % 2^j at MM
-    rw [Nat.mod_eq_of_lt (by omega),Nat.mod_eq_of_lt (by omega)] at MM
+    rw [𝒷                (by omega),𝒷                (by omega)] at MM
     omega
   let e := u%2
   let f := v%2
@@ -4246,10 +4255,10 @@ theorem next_bit {a b x y p U V r : ℕ} (eq : a*b=1+2^r) (px : 1 < x) (py : 1 <
   have B' : b=(y+2^j*f)+2^(j+1)*(v/2) := B.trans (subtract_bits y j v)
   refine ⟨j,e,f,u/2,v/2,jp,bound,by dsimp [e]; omega,by dsimp [f]; omega,?_,A',B',?_⟩
   · dsimp [e,f]
-    rcases od with h|h <;> have := Nat.odd_iff.mp h <;> omega
+    rcases od with h|h <;> have := 𝒢.mp           h <;> omega
   · have H := refinement_mod eq A' B' rfl (show j+1 ≤ r by omega)
     change (x+2^j*e)*(y+2^j*f) % 2^(j+1)=1 % 2^(j+1) at H
-    rwa [Nat.mod_eq_of_lt (Nat.one_lt_pow (by omega : j+1≠0) (by decide : 1 < 2))] at H
+    rwa [𝒷                (𝒶              (by omega : j+1≠0) (by decide : 1 < 2))] at H
 
 end A261593Product
 end
@@ -4269,7 +4278,7 @@ def choices : List (ℕ×ℕ) := [(0,1),(1,0),(1,1)]
 def search : ℕ → ℕ → ℕ → ℕ → ℕ → Bool
   | 0,k,_,x,y => endpoint k x y
   | d+1,k,p,x,y => endpoint k x y && (decide (k ≤ s2 x+s2 y) ||
-      (List.range (bitLen (x*y))).all fun j =>
+      (𝓓          (bitLen (x*y))).all fun j =>
         decide (j < p) || choices.all fun ef =>
           let X := x+2^j*ef.1
           let Y := y+2^j*ef.2
@@ -4294,7 +4303,7 @@ private theorem next_weight {x j e : ℕ} (h : x < 2^j) (e1 : e ≤ 1) :
 
 private theorem next_size {x j e : ℕ} (h : x < 2^j) (e1 : e ≤ 1) :
     x+2^j*e < 2^(j+1) := by
-  have E := Nat.mul_le_mul_left (2^j) e1
+  have E := 𝒵                   (2^j) e1
   rw [mul_one] at E
   rw [pow_succ]
   omega
@@ -4313,7 +4322,7 @@ theorem search_sound {a b k r : ℕ} (eq : a*b=1+2^r) (wp : s2 (a*b)=2)
     · exact H.elim (· wi) (fun h => h.elim (· wp) (· wo))
     · omega
   | succ d ih =>
-    simp only [search,Bool.and_eq_true,Bool.or_eq_true,List.all_eq_true,List.mem_range,
+    simp only [search,𝓵               ,𝓑              ,𝓆               ,𝓅             ,
       decide_eq_true_eq] at H
     obtain ⟨en,fr⟩ := H
     simp only [endpoint,decide_eq_true_eq] at en
@@ -4325,7 +4334,7 @@ theorem search_sound {a b k r : ℕ} (eq : a*b=1+2^r) (wp : s2 (a*b)=2)
     have next := ((fr.resolve_left (by omega)) j lim).resolve_left (by omega)
     have H' := next (e,f) mem
     change (x+2^j*e)*(y+2^j*f)%2^(j+1)≠1 ∨ search d k (j+1) (x+2^j*e) (y+2^j*f)=true at H'
-    have pow := Nat.pow_le_pow_right (by decide : 0 < 2) jp
+    have pow := 𝒯                    (by decide : 0 < 2) jp
     have X := lt_of_lt_of_le wx pow
     have Y := lt_of_lt_of_le wy pow
     apply ih (H'.resolve_left (by omega)) (by omega) (by omega) (next_size X le) (next_size Y lf) A B
@@ -4333,7 +4342,7 @@ theorem search_sound {a b k r : ℕ} (eq : a*b=1+2^r) (wp : s2 (a*b)=2)
     omega
 
 def productCertificate (k : ℕ) : Bool :=
-  (List.range k).all fun s =>
+  (𝓓          k).all fun s =>
     decide (s=0 ∨ k < s+3) || search (k-4) k (s+1) (1+2^s) (1+2^s)
 
 theorem product_certificate_sound {a b k : ℕ} (H : productCertificate k=true)
@@ -4342,9 +4351,9 @@ theorem product_certificate_sound {a b k : ℕ} (H : productCertificate k=true)
   intro wo
   obtain ⟨r,eq⟩ := odd_weight_two_form (oa.mul ob) wp
   obtain ⟨s,A,B,sp,sb,ea,eb⟩ := bounded_seed oa ob na nb eq
-  simp only [productCertificate,List.all_eq_true,List.mem_range,Bool.or_eq_true,decide_eq_true_eq] at H
+  simp only [productCertificate,𝓆               ,𝓅             ,𝓑              ,decide_eq_true_eq] at H
   have F := (H s (by omega)).resolve_left (by omega)
-  have pow : 1 < (2:ℕ)^s := Nat.one_lt_pow (by omega) (by decide)
+  have pow : 1 < (2:ℕ)^s := 𝒶              (by omega) (by decide)
   have bound : 1+2^s < 2^(s+1) := by rw [pow_succ]; omega
   have W : s2 (1+2^s)=2 := by
     simpa only [mul_one,show s2 1=1 by decide] using separated_weight (y:=1) pow
@@ -4377,8 +4386,8 @@ open OMA.S_oeis_a261593 A261593Weight A261593Product
 
 private theorem nonunit_factor {a b k : ℕ} (ha : Odd a) (hb : Odd b)
     (hi : s2 a+s2 b=k) (ho : s2 (a^2)+s2 (a*b)+s2 (b^2)=k) : 1 < a ∧ 1 < b := by
-  have pa : 0 < a := by have := Nat.odd_iff.mp ha; omega
-  have pb : 0 < b := by have := Nat.odd_iff.mp hb; omega
+  have pa : 0 < a := by have := 𝒢.mp           ha; omega
+  have pb : 0 < b := by have := 𝒢.mp           hb; omega
   constructor
   · by_contra! h
     obtain rfl : a=1 := by omega
@@ -4450,28 +4459,28 @@ block forced by a three-bit square consists entirely of ones. -/
 theorem sparse_seed_bound {t c : ℕ} (ht : 0 < t) (oc : Odd c) (nc : 1 < c)
     (hsq : s2 ((1+2^(t+1)*c)^2)=3) : t+2 ≤ s2 (1+2^(t+1)*c) := by
   let z := (2:ℕ)^t
-  have pz : 1 < z := Nat.one_lt_pow (by omega) (by decide)
+  have pz : 1 < z := 𝒶              (by omega) (by decide)
   have Q : (1+2^(t+1)*c)^2=1+2^(t+2)*(c+z*c^2) := by
     dsimp only [z]
     rw [show t+2=(t+1)+1 by omega,pow_succ (2:ℕ) (t+1),pow_succ (2:ℕ) t]
     ring
-  rw [Q,separated_weight (Nat.one_lt_pow (by omega : t+2≠0) (by decide : 1<2))] at hsq
+  rw [Q,separated_weight (𝒶              (by omega : t+2≠0) (by decide : 1<2))] at hsq
   have w1 : s2 1=1 := by decide
   obtain ⟨e,H⟩ := odd_weight_two_form (odd_shift (d:=c^2) ht oc) (by change s2 (c+z*c^2)=2; omega)
   change c+z*c^2=1+2^e at H
   have square : 1 ≤ c^2 := by nlinarith
-  have le := Nat.mul_le_mul_left z square
+  have le := 𝒵                   z square
   rw [mul_one] at le
   have te : t ≤ e := by
     by_contra! h
-    have hp := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_lt h)
+    have hp := 𝒯                    (by decide : 0 < 2) (𝓱            h)
     change 2^e ≤ z at hp
     omega
   have D : z∣2^e := pow_dvd_pow 2 te
   have cd : z∣c-1 := by
     have E : c-1+z*c^2=2^e := by omega
     rw [←E] at D
-    exact (Nat.dvd_add_iff_left (dvd_mul_right _ _)).mpr D
+    exact (𝓧                    (dvd_mul_right _ _)).mpr D
   obtain ⟨d,ed⟩ := cd
   have ec : c=1+z*d := by omega
   have pd : 0 < d := by
@@ -4484,32 +4493,32 @@ theorem sparse_seed_bound {t c : ℕ} (ht : 0 < t) (oc : Odd c) (nc : 1 < c)
   have hc' : z*(d+c^2)=z*2^(e-t) := by rw [←ez,mul_add,←ed]; omega
   have hc := mul_left_cancel₀ (by omega : z≠0) hc'
   have zl : z ≤ c := by
-    have P := Nat.mul_le_mul_left z (show 1 ≤ d by omega)
+    have P := 𝒵                   z (show 1 ≤ d by omega)
     rw [mul_one] at P
     omega
   have cs : c ≤ c^2 := by nlinarith
   have tt : t ≤ e-t := by
     by_contra! h
-    have hp := Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_of_lt h)
+    have hp := 𝒯                    (by decide : 0 < 2) (𝓱            h)
     change 2^(e-t) ≤ z at hp
     omega
   have dv : z∣d+c^2 := hc ▸ pow_dvd_pow 2 tt
-  have cm : c ≡ 1 [MOD z] := by rw [ec]; simp [Nat.ModEq,Nat.add_mod]
+  have cm : c ≡ 1 [MOD z] := by rw [ec]; simp [Nat.ModEq,𝓦          ]
   have rem := (cm.pow 2).add_left d
   simp only [one_pow] at rem
-  have zero := rem.symm.trans (Nat.modEq_zero_iff_dvd.mpr dv)
+  have zero := rem.symm.trans (𝓂.mpr                      dv)
   change (d+1)%z=0%z at zero
-  rw [Nat.add_mod,Nat.mod_eq_of_lt pz,Nat.zero_mod] at zero
-  have rd := Nat.mod_lt d (by omega : 0 < z)
+  rw [𝓦          ,𝒷                pz,𝔑           ] at zero
+  have rd := 𝓔          d (by omega : 0 < z)
   have e' : d%z=z-1 := by
     by_contra! hn
-    rw [Nat.mod_eq_of_lt (by omega)] at zero
+    rw [𝒷                (by omega)] at zero
     omega
   have wd := weight_low_bits d t
   change s2 (d%z) ≤ s2 d at wd
   rw [e',show s2 (z-1)=t from mersenne_weight t] at wd
   have wc : s2 c=1+s2 d := by rw [ec,separated_weight pz,w1]
-  rw [separated_weight (Nat.one_lt_pow (by omega : t+1≠0) (by decide : 1<2)),w1,wc]
+  rw [separated_weight (𝒶              (by omega : t+1≠0) (by decide : 1<2)),w1,wc]
   omega
 
 end A261593SparseSquare
@@ -4520,7 +4529,7 @@ namespace A261593SparseSquare
 
 open A261593Weight OMA.S_oeis_a261593
 
-def bitLen (n : ℕ) : ℕ := (Nat.digits 2 n).length
+def bitLen (n : ℕ) : ℕ := (𝓛          2 n).length
 
 private theorem square_extension (x j b : ℕ) :
     (x+2^(j+1)*b)^2 ≡ x^2 [MOD 2^(j+2)] := by
@@ -4528,7 +4537,7 @@ private theorem square_extension (x j b : ℕ) :
     rw [show j+2=(j+1)+1 by omega,pow_succ (2:ℕ) (j+1),pow_succ (2:ℕ) j]
     ring
   rw [E]
-  simp [Nat.ModEq,Nat.add_mod]
+  simp [Nat.ModEq,𝓦          ]
 
 private theorem fresh_bit {x j : ℕ} (ox : Odd x) (hj : 2 ≤ j) (hx : x^2 < 2^j) :
     (x+2^j)^2 % 2^(j+2) = x^2+2^(j+1) := by
@@ -4538,7 +4547,7 @@ private theorem fresh_bit {x j : ℕ} (ox : Odd x) (hj : 2 ≤ j) (hx : x^2 < 2^
   have E : (x+2^j)^2=x^2+2^(j+1)+2^(j+2)*(b+2^(j-2)) := by
     rw [mul_add,q,show j+2=(j+1)+1 by omega,pow_succ (2:ℕ) (j+1),pow_succ (2:ℕ) j,eb]
     ring
-  rw [E,Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt]
+  rw [E,𝓾                        ,𝒷               ]
   rw [show j+2=(j+1)+1 by omega,pow_succ (2:ℕ) (j+1),pow_succ (2:ℕ) j]
   omega
 
@@ -4546,7 +4555,7 @@ theorem next_square_bit {n x p u : ℕ} (en : n=x+2^p*u) (pu : 0 < u)
     (pp : 2 ≤ p) (ox : Odd x) (px : 1 < x) (ws : s2 (n^2)=3) :
     ∃ j v, p ≤ j ∧ j < bitLen (x^2) ∧ n=(x+2^j)+2^(j+1)*v ∧
       s2 ((x+2^j)^2 % 2^(j+2)) ≤ 2 := by
-  obtain ⟨t,b,ob,eb⟩ := Nat.exists_eq_two_pow_mul_odd (Nat.ne_of_gt pu)
+  obtain ⟨t,b,ob,eb⟩ := 𝒜                             (𝒳            pu)
   obtain ⟨v,ev⟩ := ob
   let j := p+t
   have pj : p ≤ j := by dsimp [j]; omega
@@ -4559,11 +4568,11 @@ theorem next_square_bit {n x p u : ℕ} (en : n=x+2^p*u) (pu : 0 < u)
   have xl : 2^j ≤ n := by omega
   have xx := Nat.mul_le_mul xl xl
   have jd : j+2 ≤ j+j := by omega
-  have pw := Nat.pow_le_pow_right (by decide : 0 < 2) jd
+  have pw := 𝒯                    (by decide : 0 < 2) jd
   have E : 2^(j+2) ≤ n^2 := by rw [pow_add (2:ℕ) j j] at pw; simpa only [pow_two] using le_trans pw xx
   have qpos := Nat.div_pos E (by positivity : 0 < (2:ℕ)^(j+2))
-  have wh := separated_weight (Nat.mod_lt (n^2) (by positivity : 0 < (2:ℕ)^(j+2))) (y:=n^2/2^(j+2))
-  rw [Nat.mod_add_div,ws] at wh
+  have wh := separated_weight (𝓔          (n^2) (by positivity : 0 < (2:ℕ)^(j+2))) (y:=n^2/2^(j+2))
+  rw [𝓉              ,ws] at wh
   have wz := (weight_zero_iff (n^2/2^(j+2))).mp
   have eql := square_extension (x+2^j) j v
   rw [←N] at eql
@@ -4571,10 +4580,10 @@ theorem next_square_bit {n x p u : ℕ} (en : n=x+2^p*u) (pu : 0 < u)
   have low : s2 ((x+2^j)^2%2^(j+2)) ≤ 2 := by rw [←eql]; omega
   refine ⟨j,v,pj,?_,N,low⟩
   by_contra! high
-  have H : x^2 < 2^bitLen (x^2) := (Nat.digits_length_le_iff (by decide : 1<2) _).mp le_rfl
-  have hx := lt_of_lt_of_le H (Nat.pow_le_pow_right (by decide : 0 < 2) high)
+  have H : x^2 < 2^bitLen (x^2) := (𝓇                        (by decide : 1<2) _).mp le_rfl
+  have hx := lt_of_lt_of_le H (𝒯                    (by decide : 0 < 2) high)
   rw [fresh_bit ox hj hx] at low
-  have hv : x^2 < 2^(j+1) := lt_of_lt_of_le hx (Nat.pow_le_pow_right (by decide) (by omega))
+  have hv : x^2 < 2^(j+1) := lt_of_lt_of_le hx (𝒯                    (by decide) (by omega))
   have nw := separated_weight (y:=1) hv
   rw [mul_one,show s2 1=1 by decide] at nw
   have odd_sq := (odd_weight_one_iff (ox.pow : Odd (x^2))).mp
@@ -4597,7 +4606,7 @@ def terminal (x : ℕ) : Bool := decide (s2 x ≤ 2 ∨ s2 (x^2)≠3 ∨ x=7 ∨
 
 def search : ℕ → ℕ → ℕ → Bool
   | 0,_,x => terminal x
-  | d+1,p,x => terminal x && (List.range (bitLen (x^2))).all fun j =>
+  | d+1,p,x => terminal x && (𝓓          (bitLen (x^2))).all fun j =>
       decide (j < p ∨ 2 < s2 ((x+2^j)^2%2^(j+2))) || search d (j+1) (x+2^j)
 
 private theorem search_sound {n : ℕ} (sq : s2 (n^2)=3) (big : 2 < s2 n) {d p x u : ℕ}
@@ -4613,7 +4622,7 @@ private theorem search_sound {n : ℕ} (sq : s2 (n^2)=3) (big : 2 < s2 n) {d p x
     simp only [terminal,decide_eq_true_eq] at H
     exact (H.resolve_left (by omega)).resolve_left (by omega)
   | succ d ih =>
-    simp only [search,Bool.and_eq_true,Bool.or_eq_true,List.all_eq_true,List.mem_range,
+    simp only [search,𝓵               ,𝓑              ,𝓆               ,𝓅             ,
       decide_eq_true_eq] at H
     obtain ⟨fin,tab⟩ := H
     by_cases zu : u=0
@@ -4623,7 +4632,7 @@ private theorem search_sound {n : ℕ} (sq : s2 (n^2)=3) (big : 2 < s2 n) {d p x
       exact (fin.resolve_left (by omega)).resolve_left (by omega)
     obtain ⟨j,v,jp,lim,N,low⟩ := next_square_bit en (by omega) pp ox xp sq
     have check := (tab j lim).resolve_left (by omega)
-    have sz := lt_of_lt_of_le hx (Nat.pow_le_pow_right (by decide : 0 < 2) jp)
+    have sz := lt_of_lt_of_le hx (𝒯                    (by decide : 0 < 2) jp)
     have wk := separated_weight (y:=1) sz
     rw [mul_one,show s2 1=1 by decide] at wk
     have od : Odd (x+2^j) := by
@@ -4632,7 +4641,7 @@ private theorem search_sound {n : ℕ} (sq : s2 (n^2)=3) (big : 2 < s2 n) {d p x
       exact ⟨b+2^t,by rw [eb,et,pow_succ]; ring⟩
     exact ih check N (by omega) od (by omega) (by rw [pow_succ]; omega) (by omega)
 
-def table : Bool := (List.range 8).all fun s => decide (s=0) || search 6 (s+1) (1+2^s)
+def table : Bool := (𝓓          8).all fun s => decide (s=0) || search 6 (s+1) (1+2^s)
 
 private theorem table_verified : table=true := by decide +kernel
 
@@ -4645,11 +4654,11 @@ theorem restricted_square_three (n : ℕ) (on : Odd n) (small : s2 n ≤ 8) (sq 
     rw [z,mul_zero,zero_add] at eu
     rw [eu] at sq
     contradiction
-  obtain ⟨t,c,oc,ec⟩ := Nat.exists_eq_two_pow_mul_odd pu
+  obtain ⟨t,c,oc,ec⟩ := 𝒜                             pu
   let s := t+1
   have p : 0 < s := by dsimp only [s]; omega
   have en : n=1+2^s*c := by rw [eu,ec]; dsimp only [s]; rw [pow_succ]; ring
-  have pw : 1 < (2:ℕ)^s := Nat.one_lt_pow (by omega) (by decide)
+  have pw : 1 < (2:ℕ)^s := 𝒶              (by omega) (by decide)
   by_cases unit : c=1
   · rw [unit,mul_one] at en
     have s2' : 2 ≤ s := by
@@ -4657,7 +4666,7 @@ theorem restricted_square_three (n : ℕ) (on : Odd n) (small : s2 n ≤ 8) (sq 
       rw [en,show s=1 by omega] at sq
       contradiction
     exact Or.inr (Or.inr ⟨s,s2',en.trans (add_comm _ _)⟩)
-  have pc : 1 < c := by have := Nat.odd_iff.mp oc; omega
+  have pc : 1 < c := by have := 𝒢.mp           oc; omega
   have cap : s < 8 := by
     by_cases h : t=0
     · dsimp only [s]; omega
@@ -4673,7 +4682,7 @@ theorem restricted_square_three (n : ℕ) (on : Odd n) (small : s2 n ≤ 8) (sq 
   have w1 : s2 1=1 := by decide
   have big : 2 < s2 n := by rw [en,separated_weight pw,w1]; omega
   have base := table_verified
-  simp only [table,List.all_eq_true,List.mem_range,Bool.or_eq_true,decide_eq_true_eq] at base
+  simp only [table,𝓆               ,𝓅             ,𝓑              ,decide_eq_true_eq] at base
   have ok := (base s cap).resolve_left (by omega)
   obtain ⟨v,ev⟩ := oc
   have N : n=(1+2^s)+2^(s+1)*v := by rw [en,ev,pow_succ]; ring
@@ -4723,7 +4732,7 @@ theorem fifteen_family (h : ℕ) (hh : 59 ≤ h) :
     let n := 524289 + 2^h * 275414254593
     Odd n ∧ s2 n = 15 ∧ s2 (n^2) = 15 := by
   dsimp only
-  have bound : (2 : ℕ)^59 ≤ 2^h := Nat.pow_le_pow_right (by decide) hh
+  have bound : (2 : ℕ)^59 ≤ 2^h := 𝒯                    (by decide) hh
   have h0 : 524289 < 2^h := lt_of_lt_of_le (by decide) bound
   have h1 : 524289^2 < 2^h := lt_of_lt_of_le (by decide) bound
   have h2 : 2*524289*275414254593 < 2^h := lt_of_lt_of_le (by decide) bound

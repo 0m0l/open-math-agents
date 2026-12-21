@@ -1,230 +1,222 @@
 import OMAReductions.R_arxiv_2005_05505_R1
+import Mathlib
 
-namespace ThueMorseSquareFree
+namespace OMA.P_arxiv_2005_05505_R1_H1
 
-/-- The Thue–Morse binary sequence `t(2n) = t(n)`, `t(2n + 1) = !t(n)`. -/
-def tm : ℕ → Bool
-  | 0 => false
-  | n + 1 =>
-    if (n + 1) % 2 = 0 then tm ((n + 1) / 2) else !(tm ((n + 1) / 2))
+open OMA.S_arxiv_2005_05505
 
-lemma tm_two_mul (n : ℕ) : tm (2 * n) = tm n := by
-  cases n with
-  | zero => rfl
-  | succ m =>
-    have h1 : 2 * (m + 1) = (2 * m + 1) + 1 := by omega
-    rw [h1, tm]
-    have hmod : ((2 * m + 1) + 1) % 2 = 0 := by omega
-    have hdiv : ((2 * m + 1) + 1) / 2 = m + 1 := by omega
-    rw [if_pos hmod, hdiv]
+private def tm (n : ℕ) : Bool :=
+  if n = 0 then false
+  else if n % 2 = 1 then !(tm (n / 2))
+  else tm (n / 2)
+termination_by n
+decreasing_by all_goals omega
 
-lemma tm_two_mul_add_one (n : ℕ) : tm (2 * n + 1) = !(tm n) := by
+private lemma tm_even (k : ℕ) : tm (2 * k) = tm k := by
+  by_cases hk : k = 0
+  · subst hk; rfl
+  · rw [tm]
+    have h1 : 2 * k ≠ 0 := by omega
+    have h3 : 2 * k / 2 = k := by omega
+    simp [h1, h3]
+
+private lemma tm_odd (k : ℕ) : tm (2 * k + 1) = !(tm k) := by
   rw [tm]
-  have hmod : (2 * n + 1) % 2 ≠ 0 := by omega
-  have hdiv : (2 * n + 1) / 2 = n := by omega
-  rw [if_neg hmod, hdiv]
+  have h2 : (2 * k + 1) % 2 = 1 := by omega
+  have h3 : (2 * k + 1) / 2 = k := by omega
+  simp [h2, h3]
 
-/-- No three consecutive entries of Thue–Morse are equal. -/
-lemma tm_no_triple (a : ℕ) : ¬ (tm a = tm (a + 1) ∧ tm (a + 1) = tm (a + 2)) := by
-  rintro ⟨h1, h2⟩
-  rcases Nat.even_or_odd' a with ⟨m, rfl | rfl⟩
-  · rw [tm_two_mul, tm_two_mul_add_one] at h1
-    cases h : tm m <;> simp [h] at h1
-  · have ha1 : 2 * m + 1 + 1 = 2 * (m + 1) := by omega
-    have ha2 : 2 * m + 1 + 2 = 2 * (m + 1) + 1 := by omega
-    rw [ha1, ha2, tm_two_mul, tm_two_mul_add_one] at h2
-    cases h : tm (m + 1) <;> simp [h] at h2
+private lemma tm_even_ne (k : ℕ) : tm (2 * k) ≠ tm (2 * k + 1) := by
+  rw [tm_even, tm_odd]
+  cases tm k <;> decide
 
-/-- Helper for odd `k ≥ 5`: an even start `2s` matching odd `2t + 1` on two consecutive
-positions forces `tm t = tm (t + 1)`. -/
-lemma tm_eq_succ_of_shift {s t : ℕ}
-    (h0 : tm (2 * s) = tm (2 * t + 1))
-    (h1 : tm (2 * s + 1) = tm (2 * t + 2)) :
-    tm t = tm (t + 1) := by
-  have h2 : 2 * t + 2 = 2 * (t + 1) := by omega
-  rw [tm_two_mul, tm_two_mul_add_one] at h0
-  rw [h2, tm_two_mul_add_one, tm_two_mul] at h1
-  cases ht : tm t <;> cases hs : tm s <;> simp_all
+private lemma tm_four (k : ℕ) : tm (4 * k + 1) = tm (4 * k + 2) := by
+  have h1 : 4 * k + 1 = 2 * (2 * k) + 1 := by omega
+  have h2 : 4 * k + 2 = 2 * (2 * k + 1) := by omega
+  rw [h1, h2, tm_odd, tm_even, tm_even, tm_odd]
 
-/-- The Thue–Morse sequence is overlap-free. -/
-theorem tm_overlap_free :
-    ∀ (k : ℕ), 1 ≤ k → ∀ (i : ℕ), ¬ (∀ j ≤ k, tm (i + j) = tm (i + k + j)) := by
-  intro k
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    intro hk i hov
-    rcases Nat.even_or_odd' k with ⟨m, rfl | rfl⟩
-    · -- Even period `k = 2 * m`
-      have hm1 : 1 ≤ m := by omega
-      have hmlt : m < 2 * m := by omega
-      rcases Nat.even_or_odd' i with ⟨r, rfl | rfl⟩
-      · apply ih m hmlt hm1 r
-        intro s hs
-        have h := hov (2 * s) (by omega)
-        have h1 : 2 * r + 2 * s = 2 * (r + s) := by omega
-        have h2 : 2 * r + 2 * m + 2 * s = 2 * (r + m + s) := by omega
-        rw [h1, h2, tm_two_mul, tm_two_mul] at h
-        exact h
-      · apply ih m hmlt hm1 r
-        intro s hs
-        have h := hov (2 * s) (by omega)
-        have h1 : 2 * r + 1 + 2 * s = 2 * (r + s) + 1 := by omega
-        have h2 : 2 * r + 1 + 2 * m + 2 * s = 2 * (r + m + s) + 1 := by omega
-        rw [h1, h2, tm_two_mul_add_one, tm_two_mul_add_one] at h
-        exact Bool.not_inj h
-    · -- Odd period `k = 2 * m + 1`
-      by_cases hm0 : m = 0
-      · subst hm0
-        have h0 := hov 0 (by omega)
-        have h1 := hov 1 (by omega)
-        exact tm_no_triple i ⟨by simpa using h0, by simpa [Nat.add_assoc] using h1⟩
-      · by_cases hm1 : m = 1
-        · -- `k = 3`
-          subst hm1
-          have h0 := hov 0 (by omega)
-          have h1 := hov 1 (by omega)
-          have h2 := hov 2 (by omega)
-          have h3 := hov 3 (by omega)
-          rcases Nat.even_or_odd' i with ⟨r, rfl | rfl⟩
-          · -- `i = 2 * r`
-            have e0 : tm (2 * r) = tm (2 * (r + 1) + 1) := by simpa [show 2 * r + 3 = 2 * (r + 1) + 1 by omega] using h0
-            have e1 : tm (2 * r + 1) = tm (2 * (r + 2)) := by simpa [show 2 * r + 3 + 1 = 2 * (r + 2) by omega] using h1
-            have e2 : tm (2 * (r + 1)) = tm (2 * (r + 2) + 1) := by
-              simpa [show 2 * r + 2 = 2 * (r + 1) by omega, show 2 * r + 3 + 2 = 2 * (r + 2) + 1 by omega] using h2
-            rw [tm_two_mul, tm_two_mul_add_one] at e0 e2
-            rw [tm_two_mul_add_one, tm_two_mul] at e1
-            cases hr : tm r <;> cases hr1 : tm (r + 1) <;> cases hr2 : tm (r + 2) <;>
-              simp [hr, hr1, hr2] at e0 e1 e2
-          · -- `i = 2 * r + 1`
-            have e0 : tm (2 * r + 1) = tm (2 * (r + 2)) := by
-              simpa [show 2 * r + 1 + 3 = 2 * (r + 2) by omega] using h0
-            have e1 : tm (2 * (r + 1)) = tm (2 * (r + 2) + 1) := by
-              simpa [show 2 * r + 1 + 1 = 2 * (r + 1) by omega, show 2 * r + 1 + 3 + 1 = 2 * (r + 2) + 1 by omega] using h1
-            have e2 : tm (2 * (r + 1) + 1) = tm (2 * (r + 3)) := by
-              simpa [show 2 * r + 1 + 2 = 2 * (r + 1) + 1 by omega, show 2 * r + 1 + 3 + 2 = 2 * (r + 3) by omega] using h2
-            have e3 : tm (2 * (r + 2)) = tm (2 * (r + 3) + 1) := by
-              rw [show 2 * (r + 2) = 2 * r + 1 + 3 by omega,
-                  show 2 * (r + 3) + 1 = 2 * r + 1 + 3 + 3 by omega]
-              exact h3
-            rw [tm_two_mul_add_one, tm_two_mul] at e0 e2
-            rw [tm_two_mul, tm_two_mul_add_one] at e1 e3
-            cases hr : tm r <;> cases hr1 : tm (r + 1) <;> cases hr2 : tm (r + 2) <;> cases hr3 : tm (r + 3) <;>
-              simp [hr, hr1, hr2, hr3] at e0 e1 e2 e3
-        · -- `m ≥ 2`, so `k = 2 * m + 1 ≥ 5`
-          have hm2 : 2 ≤ m := by omega
-          rcases Nat.even_or_odd' i with ⟨r, rfl | rfl⟩
-          · -- `i = 2 * r`, take `j = 0, 1, 2, 3`
-            have ha := tm_eq_succ_of_shift (s := r) (t := r + m)
-              (by simpa [show 2 * r + (2 * m + 1) = 2 * (r + m) + 1 by omega] using hov 0 (by omega))
-              (by simpa [show 2 * r + (2 * m + 1) + 1 = 2 * (r + m) + 2 by omega] using hov 1 (by omega))
-            have hb := tm_eq_succ_of_shift (s := r + 1) (t := r + m + 1)
-              (by simpa [show 2 * r + 2 = 2 * (r + 1) by omega,
-                show 2 * r + (2 * m + 1) + 2 = 2 * (r + m + 1) + 1 by omega] using hov 2 (by omega))
-              (by simpa [show 2 * r + 3 = 2 * (r + 1) + 1 by omega,
-                show 2 * r + (2 * m + 1) + 3 = 2 * (r + m + 1) + 2 by omega] using hov 3 (by omega))
-            exact tm_no_triple (r + m) ⟨ha, hb⟩
-          · -- `i = 2 * r + 1`, take `j = 1, 2, 3, 4`
-            have ha := tm_eq_succ_of_shift (s := r + 1) (t := r + m + 1)
-              (by simpa [show 2 * r + 1 + 1 = 2 * (r + 1) by omega,
-                show 2 * r + 1 + (2 * m + 1) + 1 = 2 * (r + m + 1) + 1 by omega] using hov 1 (by omega))
-              (by simpa [show 2 * r + 1 + 2 = 2 * (r + 1) + 1 by omega,
-                show 2 * r + 1 + (2 * m + 1) + 2 = 2 * (r + m + 1) + 2 by omega] using hov 2 (by omega))
-            have hb := tm_eq_succ_of_shift (s := r + 2) (t := r + m + 2)
-              (by simpa [show 2 * r + 1 + 3 = 2 * (r + 2) by omega,
-                show 2 * r + 1 + (2 * m + 1) + 3 = 2 * (r + m + 2) + 1 by omega] using hov 3 (by omega))
-              (by simpa [show 2 * r + 1 + 4 = 2 * (r + 2) + 1 by omega,
-                show 2 * r + 1 + (2 * m + 1) + 4 = 2 * (r + m + 2) + 2 by omega] using hov 4 (by omega))
-            exact tm_no_triple (r + m + 1) ⟨ha, hb⟩
+private lemma tm_no_overlap :
+    ∀ L, 1 ≤ L → ∀ i, ¬ (∀ m ≤ L, tm (i + m) = tm (i + L + m)) := by
+  intro L
+  induction L using Nat.strong_induction_on with
+  | h L ih =>
+    intro hL i h
+    by_cases hL1 : L = 1
+    · subst hL1
+      have h0 : tm i = tm (i + 1) := by simpa using h 0 (by omega)
+      have h1 : tm (i + 1) = tm (i + 2) := by simpa [Nat.add_assoc] using h 1 (by omega)
+      rcases Nat.even_or_odd i with ⟨k, rfl⟩ | ⟨k, rfl⟩
+      · have he : k + k = 2 * k := by omega
+        rw [he] at h0
+        exact tm_even_ne k h0
+      · have he1 : 2 * k + 1 + 1 = 2 * (k + 1) := by omega
+        have he2 : 2 * k + 1 + 2 = 2 * (k + 1) + 1 := by omega
+        rw [he1, he2] at h1
+        exact tm_even_ne (k + 1) h1
+    · by_cases hLeven : L % 2 = 0
+      · obtain ⟨L', rfl⟩ : ∃ L', L = 2 * L' := ⟨L / 2, by omega⟩
+        have hL'lt : L' < 2 * L' := by omega
+        have hL'pos : 1 ≤ L' := by omega
+        rcases Nat.even_or_odd i with ⟨i', hi'⟩ | ⟨i', hi'⟩
+        · have hi : i = 2 * i' := by omega
+          subst hi
+          apply ih L' hL'lt hL'pos i'
+          intro m' hm'
+          have hm := h (2 * m') (by omega)
+          have e1 : 2 * i' + 2 * m' = 2 * (i' + m') := by omega
+          have e2 : 2 * i' + 2 * L' + 2 * m' = 2 * (i' + L' + m') := by omega
+          rw [e1, e2, tm_even, tm_even] at hm
+          exact hm
+        · subst hi'
+          apply ih L' hL'lt hL'pos i'
+          intro m' hm'
+          by_cases hm0 : m' = 0
+          · subst hm0
+            have h0 := h 0 (by omega)
+            have e1 : 2 * i' + 1 + 0 = 2 * i' + 1 := by omega
+            have e2 : 2 * i' + 1 + 2 * L' + 0 = 2 * (i' + L') + 1 := by omega
+            rw [e1, e2, tm_odd, tm_odd] at h0
+            simpa using h0
+          · have hm := h (2 * m' - 1) (by omega)
+            have e1 : 2 * i' + 1 + (2 * m' - 1) = 2 * (i' + m') := by omega
+            have e2 : 2 * i' + 1 + 2 * L' + (2 * m' - 1) = 2 * (i' + L' + m') := by omega
+            rw [e1, e2, tm_even, tm_even] at hm
+            exact hm
+      · have hL3 : 3 ≤ L := by omega
+        have halt_low : ∀ t < L, tm (i + t) ≠ tm (i + t + 1) := by
+          intro t ht
+          have h1 := h t (by omega)
+          have h2 := h (t + 1) (by omega)
+          have h2' : tm (i + t + 1) = tm (i + L + t + 1) := by
+            simpa [Nat.add_assoc] using h2
+          by_cases he : (i + t) % 2 = 0
+          · have e1 : i + t = 2 * ((i + t) / 2) := by omega
+            rw [e1]
+            exact tm_even_ne ((i + t) / 2)
+          · have e1 : i + L + t = 2 * ((i + L + t) / 2) := by omega
+            rw [h1, h2', e1]
+            exact tm_even_ne ((i + L + t) / 2)
+        have halt : ∀ t < 2 * L, tm (i + t) ≠ tm (i + t + 1) := by
+          intro t ht
+          by_cases htl : t < L
+          · exact halt_low t htl
+          · have hs : t - L < L := by omega
+            have h1 := h (t - L) (by omega)
+            have h2 := h (t - L + 1) (by omega)
+            have e1 : i + L + (t - L) = i + t := by omega
+            have e2 : i + L + (t - L + 1) = i + t + 1 := by omega
+            have e3 : i + (t - L + 1) = i + (t - L) + 1 := by omega
+            rw [e1] at h1
+            rw [e2, e3] at h2
+            rw [← h1, ← h2]
+            exact halt_low (t - L) hs
+        let k := (i + 2) / 4
+        let t := 4 * k + 1 - i
+        have ht : t < 2 * L := by omega
+        have e1 : i + t = 4 * k + 1 := by omega
+        have hne := halt t ht
+        rw [e1] at hne
+        exact hne (tm_four k)
 
-/-- 4-letter sliding-window encoding of Thue–Morse: `w(n) = (tm n, tm (n + 1))`. -/
-def w4 (n : ℕ) : Fin 4 :=
-  ⟨(if tm n then 2 else 0) + (if tm (n + 1) then 1 else 0), by split_ifs <;> omega⟩
+private def val (n : ℕ) : ℕ :=
+  (tm (n + 1)).toNat + 1 - (tm n).toNat
 
-lemma w4_eq_iff {a b : ℕ} : w4 a = w4 b ↔ tm a = tm b ∧ tm (a + 1) = tm (b + 1) := by
-  constructor
-  · intro h
-    have hv := congrArg Fin.val h
-    simp only [w4] at hv
-    cases ha0 : tm a <;> cases ha1 : tm (a + 1) <;> cases hb0 : tm b <;> cases hb1 : tm (b + 1) <;>
-      simp [ha0, ha1, hb0, hb1] at hv ⊢
-  · rintro ⟨h0, h1⟩
-    apply Fin.ext
-    simp [w4, h0, h1]
+private lemma val_diff_int (n : ℕ) :
+    (val n : ℤ) - 1 = ((tm (n + 1)).toNat : ℤ) - ((tm n).toNat : ℤ) := by
+  unfold val
+  cases tm n <;> cases tm (n + 1) <;> decide
 
-/-- The 4-letter word `w4` is square-free. -/
-theorem w4_square_free {i k : ℕ} (hk : 1 ≤ k) :
-    ¬ (∀ j < k, w4 (i + j) = w4 (i + k + j)) := by
-  intro hsq
-  apply tm_overlap_free k hk i
-  intro j hj
-  by_cases hlt : j < k
-  · exact (w4_eq_iff.mp (hsq j hlt)).1
-  · have hjeq : j = k := by omega
-    rw [hjeq]
-    have hlast := (w4_eq_iff.mp (hsq (k - 1) (by omega))).2
-    have h1 : i + (k - 1) + 1 = i + k := by omega
-    have h2 : i + k + (k - 1) + 1 = i + k + k := by omega
-    rw [h1, h2] at hlast
-    exact hlast
+private def w (n : ℕ) : Fin 4 :=
+  ⟨val n, by unfold val; cases tm n <;> cases tm (n + 1) <;> decide⟩
 
-end ThueMorseSquareFree
+private lemma telescope {L i : ℕ} (h : ∀ j < L, val (i + j) = val (i + L + j)) :
+    ∀ m ≤ L, ((tm (i + m)).toNat : ℤ) - ((tm i).toNat : ℤ) =
+      ((tm (i + L + m)).toNat : ℤ) - ((tm (i + L)).toNat : ℤ) := by
+  intro m
+  induction m with
+  | zero =>
+    intro _
+    simp
+  | succ m ihm =>
+    intro hm
+    have ih := ihm (by omega)
+    have hv := h m (by omega)
+    have hvi : (val (i + m) : ℤ) - 1 = (val (i + L + m) : ℤ) - 1 := by omega
+    rw [val_diff_int, val_diff_int] at hvi
+    have e1 : i + (m + 1) = i + m + 1 := by omega
+    have e2 : i + L + (m + 1) = i + L + m + 1 := by omega
+    rw [e1, e2]
+    omega
+
+private lemma w_squarefree (L : ℕ) (hL : 1 ≤ L) (i : ℕ) :
+    ¬ (∀ j < L, w (i + j) = w (i + L + j)) := by
+  intro hw
+  have hv : ∀ j < L, val (i + j) = val (i + L + j) := by
+    intro j hj
+    exact congrArg Fin.val (hw j hj)
+  have ht := telescope hv
+  have htop := ht L le_rfl
+  have hbase : ((tm (i + L)).toNat : ℤ) = ((tm i).toNat : ℤ) := by
+    cases h1 : tm i <;> cases h2 : tm (i + L) <;> cases h3 : tm (i + L + L) <;>
+      simp_all
+  apply tm_no_overlap L hL i
+  intro m hm
+  have htm := ht m hm
+  rw [hbase] at htm
+  have heq : ((tm (i + m)).toNat : ℤ) = ((tm (i + L + m)).toNat : ℤ) := by omega
+  cases h1 : tm (i + m) <;> cases h2 : tm (i + L + m) <;> simp_all
+
+end OMA.P_arxiv_2005_05505_R1_H1
 
 theorem OMA.solution : OMA.R_arxiv_2005_05505_R1.H1 := by
-  intro p hsq
-  rcases hsq with ⟨a, b, c, hb_ne, rfl⟩
-  refine ⟨ThueMorseSquareFree.w4, ?_⟩
+  open OMA.S_arxiv_2005_05505 OMA.P_arxiv_2005_05505_R1_H1 in
+  rintro p ⟨a, b, c, hb, rfl⟩
+  refine ⟨w, ?_⟩
   rintro ⟨h, hne, i, hocc⟩
-  let A := a.flatMap h
-  let B := b.flatMap h
-  let C := c.flatMap h
-  have hB_pos : 1 ≤ B.length := by
-    cases b with
-    | nil => exact (hb_ne rfl).elim
-    | cons x bs =>
-      have hx_mem : x ∈ a ++ (x :: bs) ++ (x :: bs) ++ c := by simp
-      have hx_ne : h x ≠ [] := hne x hx_mem
-      have hlen : 0 < (h x).length := List.length_pos_of_ne_nil hx_ne
-      simp only [B, List.flatMap_cons, List.length_append]
-      omega
-  have hflat : (a ++ b ++ b ++ c).flatMap h = A ++ B ++ B ++ C := by
-    simp [A, B, C, List.flatMap_append]
-  apply ThueMorseSquareFree.w4_square_free (i := i + A.length) (k := B.length) hB_pos
+  set A := a.flatMap h
+  set u := b.flatMap h
+  set C := c.flatMap h
+  have hflat : (a ++ b ++ b ++ c).flatMap h = A ++ u ++ u ++ C := by
+    simp [A, u, C, List.flatMap_append]
+  have hu_pos : 1 ≤ u.length := by
+    rcases List.exists_mem_of_ne_nil b hb with ⟨x, hx⟩
+    have hx_mem : x ∈ a ++ b ++ b ++ c := by simp [hx]
+    have hxn : h x ≠ [] := hne x hx_mem
+    have hu_ne : u ≠ [] := by
+      intro hu0
+      have hsub : ∀ y ∈ h x, y ∈ u := fun y hy => List.mem_flatMap.mpr ⟨x, hx, hy⟩
+      rcases List.exists_mem_of_ne_nil (h x) hxn with ⟨y, hy⟩
+      have := hsub y hy
+      simp [hu0] at this
+    exact List.length_pos_iff.mpr hu_ne
+  apply w_squarefree u.length hu_pos (i + A.length)
   intro j hj
-  have hlen_eq : ((a ++ b ++ b ++ c).flatMap h).length = A.length + B.length + B.length + C.length := by
-    rw [hflat]
-    simp [Nat.add_assoc]
-  have hidx1 : A.length + j < ((a ++ b ++ b ++ c).flatMap h).length := by omega
-  have hidx2 : A.length + B.length + j < ((a ++ b ++ b ++ c).flatMap h).length := by omega
-  have hget1 : ThueMorseSquareFree.w4 (i + (A.length + j)) =
-      ((a ++ b ++ b ++ c).flatMap h)[A.length + j] := by
-    have := congrArg (fun l : List (Fin 4) => l[A.length + j]?) hocc
-    simp only [List.getElem?_ofFn, hidx1, ↓reduceDIte, List.getElem?_eq_getElem] at this
-    exact Option.some.inj this
-  have hget2 : ThueMorseSquareFree.w4 (i + (A.length + B.length + j)) =
-      ((a ++ b ++ b ++ c).flatMap h)[A.length + B.length + j] := by
-    have := congrArg (fun l : List (Fin 4) => l[A.length + B.length + j]?) hocc
-    simp only [List.getElem?_ofFn, hidx2, ↓reduceDIte, List.getElem?_eq_getElem] at this
-    exact Option.some.inj this
-  have hB1 : ((a ++ b ++ b ++ c).flatMap h)[A.length + j] = B[j] := by
-    have : ((a ++ b ++ b ++ c).flatMap h)[A.length + j]? = some B[j] := by
-      rw [hflat, List.append_assoc, List.append_assoc]
-      rw [List.getElem?_append_right (by omega)]
-      simp only [Nat.add_sub_cancel_left]
-      rw [List.getElem?_append_left hj, List.getElem?_eq_getElem hj]
-    rw [List.getElem?_eq_getElem hidx1] at this
-    exact Option.some.inj this
-  have hB2 : ((a ++ b ++ b ++ c).flatMap h)[A.length + B.length + j] = B[j] := by
-    have : ((a ++ b ++ b ++ c).flatMap h)[A.length + B.length + j]? = some B[j] := by
-      rw [hflat, List.append_assoc]
-      rw [List.getElem?_append_right (by simp)]
-      have hsub : A.length + B.length + j - (A ++ B).length = j := by simp
-      rw [hsub, List.getElem?_append_left hj, List.getElem?_eq_getElem hj]
-    rw [List.getElem?_eq_getElem hidx2] at this
-    exact Option.some.inj this
-  calc ThueMorseSquareFree.w4 (i + A.length + j)
-      = ThueMorseSquareFree.w4 (i + (A.length + j)) := by ring_nf
-    _ = ((a ++ b ++ b ++ c).flatMap h)[A.length + j] := hget1
-    _ = B[j] := hB1
-    _ = ((a ++ b ++ b ++ c).flatMap h)[A.length + B.length + j] := hB2.symm
-    _ = ThueMorseSquareFree.w4 (i + (A.length + B.length + j)) := hget2.symm
-    _ = ThueMorseSquareFree.w4 (i + A.length + B.length + j) := by ring_nf
+  have hidx1 : A.length + j < ((a ++ b ++ b ++ c).flatMap h).length := by
+    rw [hflat]; simp; omega
+  have hidx2 : A.length + u.length + j < ((a ++ b ++ b ++ c).flatMap h).length := by
+    rw [hflat]; simp; omega
+  have get1 := congrArg (fun l => l[A.length + j]?) hocc
+  have get2 := congrArg (fun l => l[A.length + u.length + j]?) hocc
+  rw [List.getElem?_eq_getElem (by simpa using hidx1),
+      List.getElem?_eq_getElem hidx1] at get1
+  rw [List.getElem?_eq_getElem (by simpa using hidx2),
+      List.getElem?_eq_getElem hidx2] at get2
+  simp only [List.getElem_ofFn, Option.some.injEq] at get1 get2
+  have rhs1 : ((a ++ b ++ b ++ c).flatMap h)[A.length + j]'hidx1 = u[j]'hj := by
+    simp only [hflat]
+    rw [List.getElem_append_left (by simp; omega),
+        List.getElem_append_left (by simp; omega),
+        List.getElem_append_right (by omega)]
+    congr 1
+    omega
+  have rhs2 : ((a ++ b ++ b ++ c).flatMap h)[A.length + u.length + j]'hidx2 = u[j]'hj := by
+    simp only [hflat]
+    rw [List.getElem_append_left (by simp; omega),
+        List.getElem_append_right (by simp)]
+    congr 1
+    simp
+  rw [rhs1] at get1
+  rw [rhs2] at get2
+  have e1 : i + A.length + j = i + (A.length + j) := by omega
+  have e2 : i + A.length + u.length + j = i + (A.length + u.length + j) := by omega
+  rw [e1, e2, get1, get2]

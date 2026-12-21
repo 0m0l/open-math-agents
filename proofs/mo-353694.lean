@@ -1,77 +1,64 @@
 import OMAStatements.S_mo_353694
-import Mathlib
 
-namespace OMA.MO353694
-
-theorem left_unit {A ι : Type*} [NonUnitalRing A] (e : ι → A) (hid : ∀ i, e i * e i = e i)
-    (horth : ∀ i j, i ≠ j → e i * e j = 0) (S : Finset ι) (i : ι) (hi : i ∈ S) :
-    e i * (∑ j ∈ S, e j) = e i := by
-  classical
-  rw [Finset.mul_sum, Finset.sum_eq_single i (fun j _ hj => horth i j (Ne.symm hj))
-    (fun h => absurd hi h), hid]
-
-theorem right_unit {A ι : Type*} [NonUnitalRing A] (e : ι → A) (hid : ∀ i, e i * e i = e i)
-    (horth : ∀ i j, i ≠ j → e i * e j = 0) (S : Finset ι) (i : ι) (hi : i ∈ S) :
-    (∑ j ∈ S, e j) * e i = e i := by
-  classical
-  rw [Finset.sum_mul, Finset.sum_eq_single i (fun j _ hj => horth j i hj)
-    (fun h => absurd hi h), hid]
-
-end OMA.MO353694
-
-open OMA.S_mo_353694 OMA.MO353694 in
+open OMA.S_mo_353694 in
 theorem OMA.solution : type_of% @OMA.S_mo_353694.main := by
-  intro A ι _ e hprim horth
+  intro A ι _ e hp horth
   classical
-  have hid : ∀ i, e i * e i = e i := fun i => (hprim i).1
+  have idem : ∀ i, e i * e i = e i := fun i => (hp i).1
+  have hR : ∀ (u : Finset ι) i, i ∈ u → e i * (∑ j ∈ u, e j) = e i := by
+    intro u i hi
+    rw [Finset.mul_sum, Finset.sum_eq_single i]
+    · exact idem i
+    · intro j _ hj; exact horth i j (Ne.symm hj)
+    · intro h; exact absurd hi h
+  have hL : ∀ (u : Finset ι) i, i ∈ u → (∑ j ∈ u, e j) * e i = e i := by
+    intro u i hi
+    rw [Finset.sum_mul, Finset.sum_eq_single i]
+    · exact idem i
+    · intro j _ hj; exact horth j i hj
+    · intro h; exact absurd hi h
   constructor
-  · rintro ⟨⟨hL, _⟩, ⟨hR, _⟩⟩ a
-    obtain ⟨s, f, hf, hfs⟩ := hL a
-    obtain ⟨t, g, hg, hgt⟩ := hR a
+  · rintro ⟨⟨hl, _⟩, ⟨hr, _⟩⟩ a
+    obtain ⟨s, f, hf, hs⟩ := hl a
+    obtain ⟨t, g, hg, ht⟩ := hr a
     refine ⟨s ∪ t, ?_, ?_⟩
-    · conv_lhs => rw [← hgt]
-      conv_rhs => rw [← hgt]
+    · conv_rhs => rw [← ht]
+      conv_lhs => rw [← ht]
       rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i hi
-      obtain ⟨x, hx⟩ := hg i hi
-      rw [hx, ← mul_assoc, right_unit e hid horth _ i (Finset.mem_union_right _ hi)]
-    · conv_lhs => rw [← hfs]
-      conv_rhs => rw [← hfs]
+      refine Finset.sum_congr rfl fun i hi => ?_
+      obtain ⟨b, hb⟩ := hg i hi
+      rw [hb, ← mul_assoc, hL _ i (Finset.mem_union_right _ hi)]
+    · conv_rhs => rw [← hs]
+      conv_lhs => rw [← hs]
       rw [Finset.sum_mul]
-      apply Finset.sum_congr rfl
-      intro i hi
-      obtain ⟨x, hx⟩ := hf i hi
-      rw [hx, mul_assoc, left_unit e hid horth _ i (Finset.mem_union_left _ hi)]
-  · intro h
-    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-    · intro a
-      obtain ⟨s, h1, h2⟩ := h a
+      refine Finset.sum_congr rfl fun i hi => ?_
+      obtain ⟨b, hb⟩ := hf i hi
+      rw [hb, mul_assoc, hR _ i (Finset.mem_union_left _ hi)]
+  · intro H
+    refine ⟨⟨fun a => ?_, ?_⟩, ⟨fun a => ?_, ?_⟩⟩
+    · obtain ⟨s, h1, h2⟩ := H a
       refine ⟨s, fun i => a * e i, fun i _ => ⟨a, rfl⟩, ?_⟩
       rw [← Finset.mul_sum, h2]
-    · intro s f hf hsum i hi
-      have key : (∑ j ∈ s, f j) * e i = f i := by
-        rw [Finset.sum_mul, Finset.sum_eq_single i]
-        · obtain ⟨x, hx⟩ := hf i hi
-          rw [hx, mul_assoc, hid]
-        · intro j hj hji
-          obtain ⟨x, hx⟩ := hf j hj
-          rw [hx, mul_assoc, horth j i hji, mul_zero]
-        · intro h'; exact absurd hi h'
-      rw [hsum, zero_mul] at key
-      exact key.symm
-    · intro a
-      obtain ⟨s, h1, h2⟩ := h a
+    · intro s f hf hs j hj
+      have : (∑ i ∈ s, f i) * e j = f j := by
+        rw [Finset.sum_mul, Finset.sum_eq_single j]
+        · obtain ⟨b, hb⟩ := hf j hj
+          rw [hb, mul_assoc, idem]
+        · intro i hi hij
+          obtain ⟨b, hb⟩ := hf i hi
+          rw [hb, mul_assoc, horth i j hij, mul_zero]
+        · intro h; exact absurd hj h
+      rw [← this, hs, zero_mul]
+    · obtain ⟨s, h1, h2⟩ := H a
       refine ⟨s, fun i => e i * a, fun i _ => ⟨a, rfl⟩, ?_⟩
       rw [← Finset.sum_mul, h1]
-    · intro s f hf hsum i hi
-      have key : e i * (∑ j ∈ s, f j) = f i := by
-        rw [Finset.mul_sum, Finset.sum_eq_single i]
-        · obtain ⟨x, hx⟩ := hf i hi
-          rw [hx, ← mul_assoc, hid]
-        · intro j hj hji
-          obtain ⟨x, hx⟩ := hf j hj
-          rw [hx, ← mul_assoc, horth i j (Ne.symm hji), zero_mul]
-        · intro h'; exact absurd hi h'
-      rw [hsum, mul_zero] at key
-      exact key.symm
+    · intro s f hf hs j hj
+      have : e j * (∑ i ∈ s, f i) = f j := by
+        rw [Finset.mul_sum, Finset.sum_eq_single j]
+        · obtain ⟨b, hb⟩ := hf j hj
+          rw [hb, ← mul_assoc, idem]
+        · intro i hi hij
+          obtain ⟨b, hb⟩ := hf i hi
+          rw [hb, ← mul_assoc, horth j i (Ne.symm hij), zero_mul]
+        · intro h; exact absurd hj h
+      rw [← this, hs, mul_zero]
