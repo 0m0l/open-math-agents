@@ -176,24 +176,39 @@ jobs:
           PGUSER: postgres
           PGPASSWORD: writer-test
         run: |
+          # merger_core runs the fake-store tests once. Run the queue tests only after 037.
+          # Without 035, the publisher limit test and (after 037) the large claim test skip.
+          credit_test() {
+            PGDATABASE=$1 OMA_TEST_HANDOFF_DB=1 python3 -I - "$2" BulkAcknowledgementStoreTest "${@:3}" <<'PY'
+          import sys, unittest
+          sys.path.insert(0, 'tests')
+          expected_skips = int(sys.argv.pop(1))
+          result = unittest.main('test_writer_credit', exit=False).result
+          if not result.wasSuccessful():
+              sys.exit(1)
+          skipped = len(result.skipped)
+          if skipped == result.testsRun or skipped != expected_skips:
+              sys.exit(f'Credit tests skipped {skipped} of {result.testsRun} (expected {expected_skips})')
+          PY
+          }
           # 028 alone first: the tools keep working before 035 is applied.
           createdb writer_admission_028
           psql -Xq -v ON_ERROR_STOP=1 -d writer_admission_028 -f supabase/pending-review/028_merger_handoff.sql
           PGDATABASE=writer_admission_028 OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
           # C1b: the bulk acknowledgement and claim size on the real 028 store (and on 035 below)
-          PGDATABASE=writer_admission_028 OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
+          credit_test writer_admission_028 1
           # C1b round 7: the bulk path's queue (037) on 028, then on 035 below
           psql -Xq -1 -v ON_ERROR_STOP=1 -d writer_admission_028 -f supabase/pending-review/037_credit_queue.sql
-          PGDATABASE=writer_admission_028 OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
+          credit_test writer_admission_028 2 CreditQueueStoreTest
           for db in writer_admission writer_shadow writer_publish publisher_shadow publisher_e2e publisher_e2e_lanes publisher_recheck; do
             createdb "$db"
             psql -Xq -v ON_ERROR_STOP=1 -d "$db" -f supabase/pending-review/028_merger_handoff.sql
             psql -Xq -1 -v ON_ERROR_STOP=1 -d "$db" -f supabase/pending-review/035_publisher.sql
           done
           PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
-          PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
+          credit_test writer_admission 0
           psql -Xq -1 -v ON_ERROR_STOP=1 -d writer_admission -f supabase/pending-review/037_credit_queue.sql
-          PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_credit.py
+          credit_test writer_admission 0 CreditQueueStoreTest
           PGDATABASE=writer_admission OMA_TEST_HANDOFF_DB=1 python3 -I tests/test_writer_admission.py
           PGDATABASE=writer_shadow OMA_TEST_HANDOFF_DB=1 bash tests/test_writer_admission_shadow.sh
           PGDATABASE=writer_publish OMA_TEST_WRITER_LIFECYCLE_DB=1 python3 -I tests/test_writer_publish.py
