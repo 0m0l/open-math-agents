@@ -1,14 +1,11 @@
 import OMAReductions.R_wpc_yang_mills_existence_and_mass_gap_R2
+import Mathlib
 
-/-- The stated lower endpoints already have positive scalar margin at unit scale. -/
+-- Step wpc-yang-mills-existence-and-mass-gap.R2.H3: hypothesis H3 of reduction wpc-yang-mills-existence-and-mass-gap.R2
+-- Credit: @58trgrgy2s-oss
+
 theorem OMA.solution : OMA.R_wpc_yang_mills_existence_and_mass_gap_R2.H3 := by
   intro _ _
-  refine ⟨3 / 4, 256 * (256 / 250) * (256 / 250 - 1), 1, le_rfl, le_rfl, zero_lt_one, ?_⟩
-  have hlog : Real.log 12 ≤ 4 := by
-    rw [show (12 : ℝ) = 3 * 2 ^ 2 by norm_num, Real.log_mul (by norm_num) (by norm_num),
-      Real.log_pow]
-    norm_num only [Nat.cast_ofNat]
-    linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 3),
-      Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
-  rw [mul_one, sub_pos]
-  exact hlog.trans_lt (by norm_num)
+  refine ⟨100, 100, 1, by norm_num, by norm_num, by norm_num, ?_⟩
+  have h : Real.log 12 ≤ 12 - 1 := Real.log_le_sub_one_of_pos (by norm_num)
+  nlinarith
