@@ -11,11 +11,13 @@ Matomäki–Radziwiłł (arXiv:1501.04585), we:
    the regime `T ≥ X` inside `main`.
 2. For `1 ≤ T ≤ X`, partition `[-T, T]` into three measurable frequency regions using the
    dyadic prime blocks `Q_{j,v}(t) = ∑_{p ∈ [P_j, Q_j] ∩ [e^v, e^{v+1}]} f(p) p^{-(1+it)}`:
-   - (`H1`) **Scale-1 small region `T₁`**: all dyadic prime blocks at scale `1` satisfy
-     `‖Q_{1,v}(t)‖ ≤ e^{-v/12}` (handled by Ramaré factorization + MVT).
+   - (`H1`) **Scale-1 small region `T₁`**: all fine prime blocks at scale `1` satisfy
+     `‖Q_{1,v}(t)‖ ≤ e^{-v/(8 H_1)}` where `H_j = max 1 ⌈j² P₁^{1/12} / (log Q₁)^{1/3}⌉₊`
+     (handled by Ramaré factorization + MVT).
    - (`H2`) **Intermediate small region `T₂`**: scale `1` has a large block, while some
-     higher active scale `j ≥ 2` has all blocks small (handled by Ramaré at scale `j` +
-     large-values moment bound at scale `j - 1`).
+     higher active scale `j ≥ 2` has all blocks satisfying `‖Q_{j,v}(t)‖ ≤ e^{-α_j v/H_j}`
+     with `α_j = 1/6 - 1/(24 j)` (handled by Ramaré at scale `j` + large-values moment bound
+     at scale `j - 1`).
    - (`H3`) **Residual large region `T₃`**: every active scale `j` has a large prime block
      (handled by Halász's theorem + Halász–Montgomery large-values estimate).
 -/
@@ -41,9 +43,9 @@ private def typicalSet (X P₁ Q₁ : ℝ) : Set ℕ :=
   {n | X ≤ n ∧ (n : ℝ) ≤ 2 * X ∧ ∀ j : ℕ, activeScale X Q₁ j →
     ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ Pscale P₁ Q₁ j ≤ p ∧ (p : ℝ) ≤ Qscale Q₁ j}
 
-/-- Subdivision parameter `H_j = max 1 ⌈P_j^{1/12}⌉₊` for fine prime blocks at scale `j`. -/
+/-- Subdivision parameter `H_j = max 1 ⌈j² P₁^{1/12} / (log Q₁)^{1/3}⌉₊` for fine prime blocks at scale `j`. -/
 private noncomputable def Hscale (P₁ Q₁ : ℝ) (j : ℕ) : ℕ :=
-  max 1 ⌈Pscale P₁ Q₁ j ^ (1 / 12 : ℝ)⌉₊
+  max 1 ⌈(j : ℝ) ^ 2 * (P₁ ^ (1 / 12 : ℝ) / Real.log Q₁ ^ (1 / 3 : ℝ))⌉₊
 
 /-- Fine prime-scale Dirichlet polynomial `Q_{j,v}(t)` on `[P_j, Q_j] ∩ [e^{v/H_j}, e^{(v+1)/H_j})`. -/
 private noncomputable def primeBlock (P₁ Q₁ : ℝ) (f : ℕ → ℂ) (j v : ℕ) (t : ℝ) : ℂ :=
@@ -54,10 +56,11 @@ private noncomputable def primeBlock (P₁ Q₁ : ℝ) (f : ℕ → ℂ) (j v : 
     f p * (p : ℂ) ^ (-(1 + Complex.I * t))
 
 /-- Scale `j` is small at frequency `t` if every fine prime block satisfies
-`‖Q_{j,v}(t)‖ ≤ e^{-v / (6 H_j)} / √H_j`. -/
+`‖Q_{j,v}(t)‖ ≤ e^{-α_j v / H_j}` with `α_j = 1/6 - 1/(24 j)`. -/
 private def smallScale (P₁ Q₁ : ℝ) (f : ℕ → ℂ) (j : ℕ) (t : ℝ) : Prop :=
   let H : ℝ := (Hscale P₁ Q₁ j : ℝ)
-  ∀ v : ℕ, ‖primeBlock P₁ Q₁ f j v t‖ ≤ Real.exp (-(v : ℝ) / (6 * H)) / Real.sqrt H
+  ∀ v : ℕ, ‖primeBlock P₁ Q₁ f j v t‖ ≤
+    Real.exp (-((1 / 6 : ℝ) - 1 / (24 * (j : ℝ))) * (v : ℝ) / H)
 
 /-- Region `T₁`: scale `1` is small. -/
 private def T1 (P₁ Q₁ : ℝ) (f : ℕ → ℂ) : Set ℝ :=
@@ -79,12 +82,12 @@ def H1 : Prop :=
     let Q : ℕ → ℝ := fun j => if j = 1 then Q₁ else Real.exp ((j : ℝ) ^ (4 * j + 2) * Real.log Q₁ ^ j)
     let S : Set ℕ := {n | X ≤ n ∧ (n : ℝ) ≤ 2 * X ∧ ∀ j : ℕ, 1 ≤ j → Q j ≤ Real.exp (Real.sqrt (Real.log X)) →
       ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ P j ≤ p ∧ (p : ℝ) ≤ Q j}
-    let H : ℝ := (max 1 ⌈P₁ ^ (1 / 12 : ℝ)⌉₊ : ℕ)
+    let H : ℝ := (max 1 ⌈P₁ ^ (1 / 12 : ℝ) / Real.log Q₁ ^ (1 / 3 : ℝ)⌉₊ : ℕ)
     ∀ f : ℕ → ℂ, f 1 = 1 → (∀ m n : ℕ, f (m * n) = f m * f n) → (∀ n : ℕ, ‖f n‖ ≤ 1) →
     ∫ t in Set.Ioc (-T) T ∩ {t | ∀ v : ℕ,
         ‖∑ p ∈ (Finset.Icc ⌈P₁⌉₊ ⌊Q₁⌋₊).filter (fun p : ℕ => p.Prime ∧
             Real.exp ((v : ℝ) / H) ≤ (p : ℝ) ∧ (p : ℝ) < Real.exp (((v + 1 : ℕ) : ℝ) / H)),
-          f p * (p : ℂ) ^ (-(1 + Complex.I * t))‖ ≤ Real.exp (-(v : ℝ) / (6 * H)) / Real.sqrt H},
+          f p * (p : ℂ) ^ (-(1 + Complex.I * t))‖ ≤ Real.exp (-(v : ℝ) / (8 * H))},
         ‖∑ n ∈ Finset.Icc ⌈X⌉₊ ⌊2 * X⌋₊, S.indicator f n * (n : ℂ) ^ (-(1 + Complex.I * t))‖ ^ 2 ≤
       C * (T / (X / Q₁) + 1) * (Real.log Q₁ ^ (1 / 3 : ℝ) / P₁ ^ (1 / 12 : ℝ) +
         1 / Real.log X ^ (1 / 50 : ℝ))
@@ -98,10 +101,10 @@ def H2 : Prop :=
     let S : Set ℕ := {n | X ≤ n ∧ (n : ℝ) ≤ 2 * X ∧ ∀ j : ℕ, 1 ≤ j → Q j ≤ Real.exp (Real.sqrt (Real.log X)) →
       ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ P j ≤ p ∧ (p : ℝ) ≤ Q j}
     let sm : (ℕ → ℂ) → ℕ → ℝ → Prop := fun f j t =>
-      let H : ℝ := (max 1 ⌈P j ^ (1 / 12 : ℝ)⌉₊ : ℕ)
+      let H : ℝ := (max 1 ⌈(j : ℝ) ^ 2 * (P₁ ^ (1 / 12 : ℝ) / Real.log Q₁ ^ (1 / 3 : ℝ))⌉₊ : ℕ)
       ∀ v : ℕ, ‖∑ p ∈ (Finset.Icc ⌈P j⌉₊ ⌊Q j⌋₊).filter (fun p : ℕ => p.Prime ∧
           Real.exp ((v : ℝ) / H) ≤ (p : ℝ) ∧ (p : ℝ) < Real.exp (((v + 1 : ℕ) : ℝ) / H)),
-        f p * (p : ℂ) ^ (-(1 + Complex.I * t))‖ ≤ Real.exp (-(v : ℝ) / (6 * H)) / Real.sqrt H
+        f p * (p : ℂ) ^ (-(1 + Complex.I * t))‖ ≤ Real.exp (-((1 / 6 : ℝ) - 1 / (24 * (j : ℝ))) * (v : ℝ) / H)
     ∀ f : ℕ → ℂ, f 1 = 1 → (∀ m n : ℕ, f (m * n) = f m * f n) → (∀ n : ℕ, ‖f n‖ ≤ 1) →
     ∫ t in Set.Ioc (-T) T ∩ {t | ¬ sm f 1 t ∧ ∃ j : ℕ, 1 ≤ j ∧ Q j ≤ Real.exp (Real.sqrt (Real.log X)) ∧ sm f j t},
         ‖∑ n ∈ Finset.Icc ⌈X⌉₊ ⌊2 * X⌋₊, S.indicator f n * (n : ℂ) ^ (-(1 + Complex.I * t))‖ ^ 2 ≤
@@ -118,10 +121,10 @@ def H3 : Prop :=
     let S : Set ℕ := {n | X ≤ n ∧ (n : ℝ) ≤ 2 * X ∧ ∀ j : ℕ, 1 ≤ j → Q j ≤ Real.exp (Real.sqrt (Real.log X)) →
       ∃ p : ℕ, p.Prime ∧ p ∣ n ∧ P j ≤ p ∧ (p : ℝ) ≤ Q j}
     let sm : (ℕ → ℂ) → ℕ → ℝ → Prop := fun f j t =>
-      let H : ℝ := (max 1 ⌈P j ^ (1 / 12 : ℝ)⌉₊ : ℕ)
+      let H : ℝ := (max 1 ⌈(j : ℝ) ^ 2 * (P₁ ^ (1 / 12 : ℝ) / Real.log Q₁ ^ (1 / 3 : ℝ))⌉₊ : ℕ)
       ∀ v : ℕ, ‖∑ p ∈ (Finset.Icc ⌈P j⌉₊ ⌊Q j⌋₊).filter (fun p : ℕ => p.Prime ∧
           Real.exp ((v : ℝ) / H) ≤ (p : ℝ) ∧ (p : ℝ) < Real.exp (((v + 1 : ℕ) : ℝ) / H)),
-        f p * (p : ℂ) ^ (-(1 + Complex.I * t))‖ ≤ Real.exp (-(v : ℝ) / (6 * H)) / Real.sqrt H
+        f p * (p : ℂ) ^ (-(1 + Complex.I * t))‖ ≤ Real.exp (-((1 / 6 : ℝ) - 1 / (24 * (j : ℝ))) * (v : ℝ) / H)
     ∀ f : ℕ → ℂ, f 1 = 1 → (∀ m n : ℕ, f (m * n) = f m * f n) → (∀ n : ℕ, ‖f n‖ ≤ 1) →
     ∀ M : ℝ, 1 ≤ M →
     (∀ t : ℝ, |t| ≤ X → M ≤ ∑ p ∈ (Finset.Icc 1 ⌊X⌋₊).filter Nat.Prime,
@@ -155,7 +158,7 @@ private lemma measurableSet_smallScale (P₁ Q₁ : ℝ) (f : ℕ → ℂ) (j : 
     MeasurableSet {t : ℝ | smallScale P₁ Q₁ f j t} := by
   have heq : {t : ℝ | smallScale P₁ Q₁ f j t} =
       ⋂ v : ℕ, {t : ℝ | ‖primeBlock P₁ Q₁ f j v t‖ ≤
-        Real.exp (-(v : ℝ) / (6 * (Hscale P₁ Q₁ j : ℝ))) / Real.sqrt (Hscale P₁ Q₁ j : ℝ)} := by
+        Real.exp (-((1 / 6 : ℝ) - 1 / (24 * (j : ℝ))) * (v : ℝ) / (Hscale P₁ Q₁ j : ℝ))} := by
     ext t; simp [smallScale]
   rw [heq]
   exact MeasurableSet.iInter fun v =>
@@ -753,7 +756,14 @@ theorem main : H1 → H2 → H3 →
           1 / Real.log X ^ (1 / 50 : ℝ)) := by
       refine (le_of_eq ?_).trans hb1
       exact setIntegral_congr_set (Filter.Eventually.of_forall fun t => by
-        simp only [T1, smallScale, primeBlock, Hscale, Pscale, Qscale, ↓reduceIte])
+        simp only [T1, smallScale, primeBlock, Hscale, Pscale, Qscale, ↓reduceIte,
+          Nat.cast_one, one_pow, one_mul, Set.mem_inter_iff, Set.mem_setOf_eq, eq_iff_iff]
+        refine and_congr_right fun _ => forall_congr' fun v => ?_
+        have hcoef : -((1 / 6 : ℝ) - 1 / (24 * 1)) * (v : ℝ) /
+            ((max 1 ⌈P₁ ^ (1 / 12 : ℝ) / Real.log Q₁ ^ (1 / 3 : ℝ)⌉₊ : ℕ) : ℝ) =
+            -(v : ℝ) / (8 * ((max 1 ⌈P₁ ^ (1 / 12 : ℝ) / Real.log Q₁ ^ (1 / 3 : ℝ)⌉₊ : ℕ) : ℝ)) := by
+          ring
+        rw [hcoef])
     have hb2' : ∫ t in Set.Ioc (-T) T ∩ T2 X P₁ Q₁ f, G t ≤
         C₂ * (T / (X / Q₁) + 1) * (Real.log Q₁ ^ (1 / 3 : ℝ) / P₁ ^ (1 / 12 : ℝ) +
           1 / Real.log X ^ (1 / 50 : ℝ)) := by
