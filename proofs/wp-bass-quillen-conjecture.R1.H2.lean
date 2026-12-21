@@ -15,6 +15,13 @@ import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Tactic.NoncommRing
+open Algebra renaming algebraMapSubmonoid → 𝒿,smul_def → 𝓠
+open Finset renaming sum_congr → 𝒪,mul_sum → 𝒹,sum_eq_single → 𝒾,univ → 𝓁,mem_univ → 𝓇,le_sup → 𝓌,sum_eq_zero → 𝓎,sum_mul → 𝓑,mem_attach → 𝓒,mul_prod_erase → 𝓓,sum_apply → 𝓙,mem_range → 𝓚,sum_add_distrib → 𝓦,smul_sum → 𝓩,sum_insert → 𝓺,sum_comm → 𝓻,range → 𝓼,induction_on → 𝓽
+open Function.RightInverse renaming surjective → 𝓘
+open Matrix renaming ext → 𝒥,map_apply → 𝒦,mul_assoc → 𝒩,one_apply → 𝒰,smul_apply → 𝒲,mul_apply → 𝒳,mulVec_mulVec → 𝓂,mulVec_smul → 𝓍,mul_one → 𝓐,sub_apply → 𝓔,zero_apply → 𝓗,mulVec_add → 𝓜,of → 𝓥,add_apply → 𝓨,mulVec → 𝓪,toLin'_toMatrix' → 𝓸,toLin' → 𝓹
+open Nat renaming sub_add_cancel → 𝒸
+open Polynomial renaming C → 𝒜,evalRingHom → 𝒞,mapRingHom → 𝒢,X → 𝒬,eval → 𝒯,coeff_zero_eq_eval_zero → 𝒱,ringHom_ext → 𝒴,C_mul → 𝒵,coe_mapRingHom → 𝒶,map_C → 𝒷,coeff_monomial → 𝒻,notMem_support_iff → 𝒽,finsetSum_coeff → 𝓀,map_monomial → 𝓃,map_mul → 𝓅,coeff_C_mul → 𝓆,eval_map → 𝓈,map_sum → 𝓉,map_map → 𝓊,C_mul_X_pow_eq_monomial → 𝓋,coeff_zero → 𝓏,monomial → 𝓖,coeff_eq_zero_of_natDegree_lt → 𝓛,map → 𝓢,induction_on' → 𝓣,C_pow → 𝓧,map_X → 𝓬,isLocalization → 𝓭,ext → 𝓮,eval_mul → 𝓯,eval_add → 𝓰,eval_X → 𝓱,coeff_map → 𝓲,coeff_add → 𝓳,coeff_X_mul → 𝓴,coe_evalRingHom → 𝓵,X_mul_divX_add → 𝓶
+
 
 -- Proof of wp-bass-quillen-conjecture.R1.H2 (Univariate Quillen Patching Theorem)
 -- Credit: @tongenspace
@@ -94,8 +101,8 @@ private lemma matrix_map_sub_one {α β : Type*} [Ring α] [Ring β] {k : ℕ}
   have hfsub : ∀ x y, f (x - y) = f x - f y := fun x y => by
     have h : f (x - y) + f y = f x := by rw [← hfadd, sub_add_cancel]
     exact eq_sub_of_add_eq h
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.sub_apply, Matrix.one_apply, hfsub]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝓔               , 𝒰               , hfsub]
   split_ifs <;> simp [hf0, hf1]
 
 private lemma matrix_map_one_sub {α β : Type*} [Ring α] [Ring β] {k : ℕ}
@@ -107,14 +114,14 @@ private lemma matrix_map_one_sub {α β : Type*} [Ring α] [Ring β] {k : ℕ}
   have hfsub : ∀ x y, f (x - y) = f x - f y := fun x y => by
     have h : f (x - y) + f y = f x := by rw [← hfadd, sub_add_cancel]
     exact eq_sub_of_add_eq h
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.sub_apply, Matrix.one_apply, hfsub]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝓔               , 𝒰               , hfsub]
   split_ifs <;> simp [hf0, hf1]
 
 private lemma matrix_map_mul {R T : Type*} [Semiring R] [Semiring T] {k : ℕ} (f : R →+* T)
     (M N : Matrix (Fin k) (Fin k) R) : (M * N).map f = M.map f * N.map f := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, map_mul]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝒳               , map_sum, map_mul]
 
 private lemma matrix_idem_map {R T : Type*} [Ring R] [Ring T] {k : ℕ}
     {f : R → T} (hf1 : f 1 = 1) (hfadd : ∀ x y, f (x + y) = f x + f y)
@@ -125,38 +132,38 @@ private lemma matrix_idem_map {R T : Type*} [Ring R] [Ring T] {k : ℕ}
     have h := hfadd 0 0; rw [add_zero] at h
     exact add_right_cancel (h.symm.trans (zero_add (f 0)).symm)
   have hmul : ∀ A B : Matrix (Fin k) (Fin k) R, (A * B).map f = A.map f * B.map f := by
-    intro A B; apply Matrix.ext; intro i j
-    simp only [Matrix.map_apply, Matrix.mul_apply]
+    intro A B; apply 𝒥         ; intro i j
+    simp only [𝒦               , 𝒳               ]
     have hsum : ∀ (s : Finset (Fin k)) (g : Fin k → R),
         f (∑ t ∈ s, g t) = ∑ t ∈ s, f (g t) := by
       intro s g
       classical
-      induction s using Finset.induction_on with
+      induction s using 𝓽                   with
       | empty => simp [hf0]
-      | insert a s ha ih => simp [Finset.sum_insert ha, hfadd, ih]
+      | insert a s ha ih => simp [𝓺                 ha, hfadd, ih]
     rw [hsum]
-    exact Finset.sum_congr rfl fun t _ => hfmul _ _
+    exact 𝒪                rfl fun t _ => hfmul _ _
   have hadd : ∀ A B : Matrix (Fin k) (Fin k) R, (A + B).map f = A.map f + B.map f :=
-    fun A B => Matrix.ext fun i j => hfadd _ _
+    fun A B => 𝒥          fun i j => hfadd _ _
   conv_lhs => rw [hM]
   rw [hadd, matrix_map_one_sub hf1 hfadd, hmul, hmul]
 
 private lemma matrix_smul_mul_left {R : Type*} [CommSemiring R] {k : ℕ} (c : R)
     (M N : Matrix (Fin k) (Fin k) R) : (c • M) * N = c • (M * N) := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
+  apply 𝒥         ; intro i j
+  simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             , mul_assoc]
 
 private lemma matrix_mul_smul_right {R : Type*} [CommSemiring R] {k : ℕ} (c : R)
     (M N : Matrix (Fin k) (Fin k) R) : M * (c • N) = c • (M * N) := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun t _ => by ring
+  apply 𝒥         ; intro i j
+  simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             ]
+  refine 𝒪                rfl fun t _ => by ring
 
 private lemma mul_X_cancel {R : Type*} [Semiring R] {p q : Polynomial R}
-    (h : Polynomial.X * p = Polynomial.X * q) : p = q := by
+    (h : 𝒬            * p = 𝒬            * q) : p = q := by
   ext d
   have := congrArg (fun r => r.coeff (d + 1)) h
-  simpa only [Polynomial.coeff_X_mul] using this
+  simpa only [𝓴                     ] using this
 
 end IdempotentHelpers
 
@@ -166,102 +173,102 @@ variable {S : Type*} [CommRing S]
 
 /-- `addY : S[X] →+* S[X][Y]` sends `f(X)` to `f(X + Y)`. -/
 noncomputable def addY : Polynomial S →+* Polynomial (Polynomial S) :=
-  Polynomial.eval₂RingHom (Polynomial.C.comp Polynomial.C) (Polynomial.C Polynomial.X + Polynomial.X)
+  Polynomial.eval₂RingHom (𝒜.comp            𝒜           ) (𝒜            𝒬            + 𝒬           )
 
 /-- `scaleY s : S[X][Y] →+* S[X][Y]` sends `f(X, Y)` to `f(X, s * Y)`. -/
 noncomputable def scaleY (s : S) : Polynomial (Polynomial S) →+* Polynomial (Polynomial S) :=
-  Polynomial.eval₂RingHom Polynomial.C (Polynomial.C (Polynomial.C s) * Polynomial.X)
+  Polynomial.eval₂RingHom 𝒜            (𝒜            (𝒜            s) * 𝒬           )
 
 /-- `evalXY p q : S[X][Y] →+* S[T]` sends `f(X, Y)` to `f(p(T), q(T))`. -/
 noncomputable def evalXY (p q : Polynomial S) : Polynomial (Polynomial S) →+* Polynomial S :=
-  Polynomial.eval₂RingHom (Polynomial.eval₂RingHom Polynomial.C p) q
+  Polynomial.eval₂RingHom (Polynomial.eval₂RingHom 𝒜            p) q
 
 private lemma eval0_comp_addY :
-    (Polynomial.evalRingHom (0 : Polynomial S)).comp (addY (S := S)) = RingHom.id _ := by
-  apply Polynomial.ringHom_ext
+    (𝒞                      (0 : Polynomial S)).comp (addY (S := S)) = RingHom.id _ := by
+  apply 𝒴                     
   · intro a; simp [addY]
   · simp [addY]
 
 private lemma eval0_comp_C :
-    (Polynomial.evalRingHom (0 : Polynomial S)).comp Polynomial.C = RingHom.id _ := by
-  apply Polynomial.ringHom_ext
+    (𝒞                      (0 : Polynomial S)).comp 𝒜            = RingHom.id _ := by
+  apply 𝒴                     
   · intro a; simp
   · simp
 
 private lemma scaleY_C (s : S) (p : Polynomial S) :
-    scaleY s (Polynomial.C p) = Polynomial.C p := by
+    scaleY s (𝒜            p) = 𝒜            p := by
   simp [scaleY]
 
 private lemma scaleY_X (s : S) :
-    scaleY s Polynomial.X = Polynomial.C (Polynomial.C s) * Polynomial.X := by
+    scaleY s 𝒬            = 𝒜            (𝒜            s) * 𝒬            := by
   simp [scaleY]
 
 private lemma scaleY_comp_scaleY (a b : S) :
     (scaleY a).comp (scaleY b) = scaleY (a * b) := by
-  apply Polynomial.ringHom_ext
+  apply 𝒴                     
   · intro p
-    change scaleY a (scaleY b (Polynomial.C p)) = scaleY (a * b) (Polynomial.C p)
+    change scaleY a (scaleY b (𝒜            p)) = scaleY (a * b) (𝒜            p)
     rw [scaleY_C, scaleY_C, scaleY_C]
-  · change scaleY a (scaleY b Polynomial.X) = scaleY (a * b) Polynomial.X
+  · change scaleY a (scaleY b 𝒬           ) = scaleY (a * b) 𝒬           
     rw [scaleY_X, map_mul, scaleY_C, scaleY_X, scaleY_X, map_mul, map_mul]
     ring
 
 private lemma coeff_scaleY (s : S) (q : Polynomial (Polynomial S)) (d : ℕ) :
-    (scaleY s q).coeff d = (Polynomial.C s) ^ d * q.coeff d := by
-  induction q using Polynomial.induction_on' with
+    (scaleY s q).coeff d = (𝒜            s) ^ d * q.coeff d := by
+  induction q using 𝓣                        with
   | add p₁ p₂ ih₁ ih₂ =>
-    simp [map_add, Polynomial.coeff_add, ih₁, ih₂, mul_add]
+    simp [map_add, 𝓳                   , ih₁, ih₂, mul_add]
   | monomial n c =>
-    rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow, scaleY_C, scaleY_X, mul_pow,
-      ← Polynomial.C_pow, ← mul_assoc, mul_comm (Polynomial.C c), ← Polynomial.C_mul,
-      Polynomial.C_mul_X_pow_eq_monomial, Polynomial.C_mul_X_pow_eq_monomial,
-      Polynomial.coeff_monomial, Polynomial.coeff_monomial]
+    rw [← 𝓋                                 , map_mul, map_pow, scaleY_C, scaleY_X, mul_pow,
+      ← 𝓧               , ← mul_assoc, mul_comm (𝒜            c), ← 𝒵               ,
+      𝓋                                 , 𝓋                                 ,
+      𝒻                        , 𝒻                        ]
     split_ifs with h
     · subst h; rfl
     · simp
 
 private lemma scaleY_zero_of_killed (s : S) (K : ℕ) (q : Polynomial (Polynomial S))
-    (h0 : q.coeff 0 = 0) (hk : ∀ d, Polynomial.C (s ^ K) * q.coeff d = 0) :
+    (h0 : q.coeff 0 = 0) (hk : ∀ d, 𝒜            (s ^ K) * q.coeff d = 0) :
     scaleY (s ^ K) q = 0 := by
   ext d
-  rw [coeff_scaleY, Polynomial.coeff_zero]
+  rw [coeff_scaleY, 𝓏                    ]
   cases d with
   | zero => simp [h0]
   | succ d =>
-    rw [pow_succ, mul_assoc, ← Polynomial.C_pow, hk (d + 1), mul_zero]
+    rw [pow_succ, mul_assoc, ← 𝓧               , hk (d + 1), mul_zero]
 
 private lemma map_comp_scaleY {T : Type*} [CommRing T] (φ : S →+* T) (s : S) :
-    (Polynomial.mapRingHom (Polynomial.mapRingHom φ)).comp (scaleY s) =
-      (scaleY (φ s)).comp (Polynomial.mapRingHom (Polynomial.mapRingHom φ)) := by
-  apply Polynomial.ringHom_ext
+    (𝒢                     (𝒢                     φ)).comp (scaleY s) =
+      (scaleY (φ s)).comp (𝒢                     (𝒢                     φ)) := by
+  apply 𝒴                     
   · intro p
-    change (scaleY s (Polynomial.C p)).map (Polynomial.mapRingHom φ) =
-      scaleY (φ s) ((Polynomial.C p).map (Polynomial.mapRingHom φ))
-    rw [scaleY_C, Polynomial.map_C, scaleY_C]
-  · change (scaleY s Polynomial.X).map (Polynomial.mapRingHom φ) =
-      scaleY (φ s) (Polynomial.X.map (Polynomial.mapRingHom φ))
-    rw [scaleY_X, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_X, scaleY_X]
+    change (scaleY s (𝒜            p)).map (𝒢                     φ) =
+      scaleY (φ s) ((𝒜            p).map (𝒢                     φ))
+    rw [scaleY_C, 𝒷               , scaleY_C]
+  · change (scaleY s 𝒬           ).map (𝒢                     φ) =
+      scaleY (φ s) (𝒬.map            (𝒢                     φ))
+    rw [scaleY_X, 𝓅                 , 𝒷               , 𝓬               , scaleY_X]
     simp
 
 private lemma evalXY_comp_C (p q : Polynomial S) :
-    (evalXY p q).comp Polynomial.C = Polynomial.eval₂RingHom Polynomial.C p := by
-  apply Polynomial.ringHom_ext
+    (evalXY p q).comp 𝒜            = Polynomial.eval₂RingHom 𝒜            p := by
+  apply 𝒴                     
   · intro a; simp [evalXY]
   · simp [evalXY]
 
 private lemma evalXY_comp_scaleY_addY (s : S) (p q : Polynomial S) :
     (evalXY p q).comp ((scaleY s).comp addY) =
-      Polynomial.eval₂RingHom Polynomial.C (p + Polynomial.C s * q) := by
-  apply Polynomial.ringHom_ext
+      Polynomial.eval₂RingHom 𝒜            (p + 𝒜            s * q) := by
+  apply 𝒴                     
   · intro a; simp [evalXY, scaleY, addY]
   · simp [evalXY, scaleY, addY]
 
 private lemma map_comp_evalXY {T : Type*} [CommRing T] (φ : S →+* T) (p q : Polynomial S) :
-    (Polynomial.mapRingHom φ).comp (evalXY p q) =
-      (evalXY (p.map φ) (q.map φ)).comp (Polynomial.mapRingHom (Polynomial.mapRingHom φ)) := by
-  apply Polynomial.ringHom_ext
+    (𝒢                     φ).comp (evalXY p q) =
+      (evalXY (p.map φ) (q.map φ)).comp (𝒢                     (𝒢                     φ)) := by
+  apply 𝒴                     
   · intro r
-    induction r using Polynomial.induction_on' with
+    induction r using 𝓣                        with
     | add r₁ r₂ ih₁ ih₂ => simp [evalXY, map_add] at ih₁ ih₂ ⊢; rw [ih₁, ih₂]
     | monomial n c => simp [evalXY]
   · simp [evalXY]
@@ -283,7 +290,7 @@ private lemma away_exists_pow_mul (x : Localization.Away s) :
 private lemma poly_away_exists_pow_mul (p : Polynomial (Localization.Away s)) :
     ∃ (n : ℕ) (p₀ : Polynomial S),
       p₀.map (algebraMap S (Localization.Away s)) =
-        Polynomial.C (algebraMap S (Localization.Away s) (s ^ n)) * p := by
+        𝒜            (algebraMap S (Localization.Away s) (s ^ n)) * p := by
   classical
   have hcoeff : ∀ d ∈ p.support, ∃ (n : ℕ) (a : S),
       algebraMap S (Localization.Away s) a =
@@ -293,24 +300,24 @@ private lemma poly_away_exists_pow_mul (p : Polynomial (Localization.Away s)) :
   let N : ℕ := p.support.sup fun d => if h : d ∈ p.support then nf d h else 0
   let p₀ : Polynomial S :=
     ∑ d ∈ p.support.attach,
-      Polynomial.monomial d.1 (s ^ (N - nf d.1 d.2) * af d.1 d.2)
+      𝓖                   d.1 (s ^ (N - nf d.1 d.2) * af d.1 d.2)
   refine ⟨N, p₀, ?_⟩
   ext d
-  simp only [p₀, Polynomial.map_sum, Polynomial.finsetSum_coeff, Polynomial.map_monomial,
-    Polynomial.coeff_monomial, Polynomial.coeff_C_mul]
+  simp only [p₀, 𝓉                 , 𝓀                         , 𝓃                      ,
+    𝒻                        , 𝓆                     ]
   by_cases hd : d ∈ p.support
-  · rw [Finset.sum_eq_single ⟨d, hd⟩]
+  · rw [𝒾                    ⟨d, hd⟩]
     · simp only [↓reduceIte]
       have hle : nf d hd ≤ N := by
-        have h1 := Finset.le_sup (f := fun k => if h : k ∈ p.support then nf k h else 0) hd
+        have h1 := 𝓌             (f := fun k => if h : k ∈ p.support then nf k h else 0) hd
         rwa [dif_pos hd] at h1
-      rw [map_mul, haf d hd, ← mul_assoc, ← map_mul, ← pow_add, Nat.sub_add_cancel hle]
+      rw [map_mul, haf d hd, ← mul_assoc, ← map_mul, ← pow_add, 𝒸                  hle]
     · intro b _ hb
       have : b.1 ≠ d := fun h => hb (Subtype.ext h)
       simp [this]
-    · intro h; exact False.elim (h (Finset.mem_attach _ _))
-  · rw [Finset.sum_eq_zero]
-    · have : p.coeff d = 0 := Polynomial.notMem_support_iff.mp hd
+    · intro h; exact False.elim (h (𝓒                 _ _))
+  · rw [𝓎                 ]
+    · have : p.coeff d = 0 := 𝒽.mp                             hd
       simp [this]
     · intro b _
       have : b.1 ≠ d := fun h => hd (h ▸ b.2)
@@ -318,36 +325,36 @@ private lemma poly_away_exists_pow_mul (p : Polynomial (Localization.Away s)) :
 
 private lemma poly2_away_exists_pow_mul (q : Polynomial (Polynomial (Localization.Away s))) :
     ∃ (n : ℕ) (q₀ : Polynomial (Polynomial S)),
-      q₀.map (Polynomial.mapRingHom (algebraMap S (Localization.Away s))) =
-        Polynomial.C (Polynomial.C (algebraMap S (Localization.Away s) (s ^ n))) * q := by
+      q₀.map (𝒢                     (algebraMap S (Localization.Away s))) =
+        𝒜            (𝒜            (algebraMap S (Localization.Away s) (s ^ n))) * q := by
   classical
   have hcoeff : ∀ d ∈ q.support, ∃ (n : ℕ) (p₀ : Polynomial S),
       p₀.map (algebraMap S (Localization.Away s)) =
-        Polynomial.C (algebraMap S (Localization.Away s) (s ^ n)) * q.coeff d := fun d _ =>
+        𝒜            (algebraMap S (Localization.Away s) (s ^ n)) * q.coeff d := fun d _ =>
     poly_away_exists_pow_mul s (q.coeff d)
   choose nf pf hpf using hcoeff
   let N : ℕ := q.support.sup fun d => if h : d ∈ q.support then nf d h else 0
   let q₀ : Polynomial (Polynomial S) :=
     ∑ d ∈ q.support.attach,
-      Polynomial.monomial d.1 (Polynomial.C (s ^ (N - nf d.1 d.2)) * pf d.1 d.2)
+      𝓖                   d.1 (𝒜            (s ^ (N - nf d.1 d.2)) * pf d.1 d.2)
   refine ⟨N, q₀, ?_⟩
-  apply Polynomial.ext; intro d
-  simp only [q₀, Polynomial.map_sum, Polynomial.finsetSum_coeff, Polynomial.map_monomial,
-    Polynomial.coeff_monomial, Polynomial.coeff_C_mul]
+  apply 𝓮             ; intro d
+  simp only [q₀, 𝓉                 , 𝓀                         , 𝓃                      ,
+    𝒻                        , 𝓆                     ]
   by_cases hd : d ∈ q.support
-  · rw [Finset.sum_eq_single ⟨d, hd⟩]
-    · simp only [↓reduceIte, Polynomial.coe_mapRingHom]
+  · rw [𝒾                    ⟨d, hd⟩]
+    · simp only [↓reduceIte, 𝒶                        ]
       have hle : nf d hd ≤ N := by
-        have h1 := Finset.le_sup (f := fun k => if h : k ∈ q.support then nf k h else 0) hd
+        have h1 := 𝓌             (f := fun k => if h : k ∈ q.support then nf k h else 0) hd
         rwa [dif_pos hd] at h1
-      rw [Polynomial.map_mul, Polynomial.map_C, hpf d hd, ← mul_assoc, ← Polynomial.C_mul,
-        ← map_mul, ← pow_add, Nat.sub_add_cancel hle]
+      rw [𝓅                 , 𝒷               , hpf d hd, ← mul_assoc, ← 𝒵               ,
+        ← map_mul, ← pow_add, 𝒸                  hle]
     · intro b _ hb
       have : b.1 ≠ d := fun h => hb (Subtype.ext h)
       simp [this]
-    · intro h; exact False.elim (h (Finset.mem_attach _ _))
-  · rw [Finset.sum_eq_zero]
-    · have : q.coeff d = 0 := Polynomial.notMem_support_iff.mp hd
+    · intro h; exact False.elim (h (𝓒                 _ _))
+  · rw [𝓎                 ]
+    · have : q.coeff d = 0 := 𝒽.mp                             hd
       simp [this]
     · intro b _
       have : b.1 ≠ d := fun h => hd (h ▸ b.2)
@@ -356,31 +363,31 @@ private lemma poly2_away_exists_pow_mul (q : Polynomial (Polynomial (Localizatio
 private lemma mat_poly2_away_exists_pow_mul {k : ℕ}
     (C : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s)))) :
     ∃ (n : ℕ) (D : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S))),
-      D.map (Polynomial.mapRingHom (Polynomial.mapRingHom (algebraMap S (Localization.Away s)))) =
-        (Polynomial.C (Polynomial.C (algebraMap S (Localization.Away s) (s ^ n)))) • C := by
+      D.map (𝒢                     (𝒢                     (algebraMap S (Localization.Away s)))) =
+        (𝒜            (𝒜            (algebraMap S (Localization.Away s) (s ^ n)))) • C := by
   classical
   have hentry : ∀ (i j : Fin k), ∃ (n : ℕ) (q₀ : Polynomial (Polynomial S)),
-      q₀.map (Polynomial.mapRingHom (algebraMap S (Localization.Away s))) =
-        Polynomial.C (Polynomial.C (algebraMap S (Localization.Away s) (s ^ n))) * C i j :=
+      q₀.map (𝒢                     (algebraMap S (Localization.Away s))) =
+        𝒜            (𝒜            (algebraMap S (Localization.Away s) (s ^ n))) * C i j :=
     fun i j => poly2_away_exists_pow_mul s (C i j)
   choose nf qf hqf using hentry
-  let N : ℕ := Finset.univ.sup fun p : Fin k × Fin k => nf p.1 p.2
+  let N : ℕ := 𝓁.sup           fun p : Fin k × Fin k => nf p.1 p.2
   let D : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S)) :=
-    Matrix.of fun i j => Polynomial.C (Polynomial.C (s ^ (N - nf i j))) * qf i j
+    𝓥         fun i j => 𝒜            (𝒜            (s ^ (N - nf i j))) * qf i j
   refine ⟨N, D, ?_⟩
-  apply Matrix.ext; intro i j
-  have hle : nf i j ≤ N := Finset.le_sup (f := fun p : Fin k × Fin k => nf p.1 p.2)
-    (Finset.mem_univ (i, j))
-  change (Polynomial.C (Polynomial.C (s ^ (N - nf i j))) * qf i j).map
-    (Polynomial.mapRingHom (algebraMap S (Localization.Away s))) =
-    Polynomial.C (Polynomial.C (algebraMap S (Localization.Away s) (s ^ N))) * C i j
-  rw [Polynomial.map_mul, Polynomial.map_C, Polynomial.coe_mapRingHom, Polynomial.map_C,
-    hqf i j, ← mul_assoc, ← Polynomial.C_mul, ← Polynomial.C_mul, ← map_mul, ← pow_add,
-    Nat.sub_add_cancel hle]
+  apply 𝒥         ; intro i j
+  have hle : nf i j ≤ N := 𝓌             (f := fun p : Fin k × Fin k => nf p.1 p.2)
+    (𝓇               (i, j))
+  change (𝒜            (𝒜            (s ^ (N - nf i j))) * qf i j).map
+    (𝒢                     (algebraMap S (Localization.Away s))) =
+    𝒜            (𝒜            (algebraMap S (Localization.Away s) (s ^ N))) * C i j
+  rw [𝓅                 , 𝒷               , 𝒶                        , 𝒷               ,
+    hqf i j, ← mul_assoc, ← 𝒵               , ← 𝒵               , ← map_mul, ← pow_add,
+    𝒸                  hle]
 
 private lemma poly_away_zero_exists_pow (p : Polynomial S)
     (hp : p.map (algebraMap S (Localization.Away s)) = 0) :
-    ∃ K : ℕ, Polynomial.C (s ^ K) * p = 0 := by
+    ∃ K : ℕ, 𝒜            (s ^ K) * p = 0 := by
   classical
   have hcoeff : ∀ d ∈ p.support, ∃ K : ℕ, s ^ K * p.coeff d = 0 := by
     intro d _
@@ -394,19 +401,19 @@ private lemma poly_away_zero_exists_pow (p : Polynomial S)
   let K : ℕ := p.support.sup fun d => if h : d ∈ p.support then Kf d h else 0
   refine ⟨K, ?_⟩
   ext d
-  rw [Polynomial.coeff_C_mul, Polynomial.coeff_zero]
+  rw [𝓆                     , 𝓏                    ]
   by_cases hd : d ∈ p.support
   · have hle : Kf d hd ≤ K := by
-      have h1 := Finset.le_sup (f := fun m => if h : m ∈ p.support then Kf m h else 0) hd
+      have h1 := 𝓌             (f := fun m => if h : m ∈ p.support then Kf m h else 0) hd
       rwa [dif_pos hd] at h1
-    rw [← Nat.sub_add_cancel hle, pow_add, mul_assoc, hKf d hd, mul_zero]
-  · rw [Polynomial.notMem_support_iff.mp hd, mul_zero]
+    rw [← 𝒸                  hle, pow_add, mul_assoc, hKf d hd, mul_zero]
+  · rw [𝒽.mp                             hd, mul_zero]
 
 private lemma poly2_away_zero_exists_pow (q : Polynomial (Polynomial S))
-    (hq : q.map (Polynomial.mapRingHom (algebraMap S (Localization.Away s))) = 0) :
-    ∃ K : ℕ, ∀ d, Polynomial.C (s ^ K) * q.coeff d = 0 := by
+    (hq : q.map (𝒢                     (algebraMap S (Localization.Away s))) = 0) :
+    ∃ K : ℕ, ∀ d, 𝒜            (s ^ K) * q.coeff d = 0 := by
   classical
-  have hcoeff : ∀ d ∈ q.support, ∃ K : ℕ, Polynomial.C (s ^ K) * q.coeff d = 0 := by
+  have hcoeff : ∀ d ∈ q.support, ∃ K : ℕ, 𝒜            (s ^ K) * q.coeff d = 0 := by
     intro d _
     have h0 : (q.coeff d).map (algebraMap S (Localization.Away s)) = 0 := by
       have := congrArg (fun r => r.coeff d) hq
@@ -417,10 +424,10 @@ private lemma poly2_away_zero_exists_pow (q : Polynomial (Polynomial S))
   refine ⟨K, fun d => ?_⟩
   by_cases hd : d ∈ q.support
   · have hle : Kf d hd ≤ K := by
-      have h1 := Finset.le_sup (f := fun m => if h : m ∈ q.support then Kf m h else 0) hd
+      have h1 := 𝓌             (f := fun m => if h : m ∈ q.support then Kf m h else 0) hd
       rwa [dif_pos hd] at h1
-    rw [← Nat.sub_add_cancel hle, pow_add, Polynomial.C_mul, mul_assoc, hKf d hd, mul_zero]
-  · rw [Polynomial.notMem_support_iff.mp hd, mul_zero]
+    rw [← 𝒸                  hle, pow_add, 𝒵               , mul_assoc, hKf d hd, mul_zero]
+  · rw [𝒽.mp                             hd, mul_zero]
 
 /-- Single-matrix denominator-clearing step for `quillen_matrix_lift`:
 given `Ψ ∈ Mat_k(S_s[X][Y])` with `Ψ(X, 0) = 1` and `eLXY * (Ψ - 1) * eLXY = Ψ - 1`,
@@ -428,101 +435,101 @@ construct `N : ℕ` and `E ∈ Mat_k(S[X][Y])` with `E(X, 0) = 1`, `eXY * (E - 1
 and `E.map φ₂ = Ψ.map (scaleY (φ (s ^ N)))`. -/
 private lemma lift_one_poly2_matrix {k : ℕ} (e : Matrix (Fin k) (Fin k) S) (he : e * e = e)
     (Ψ : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s))))
-    (hΨ0 : (Ψ - 1).map (Polynomial.evalRingHom 0) = 0)
-    (hΨe : let eLXY := e.map (Polynomial.C.comp (Polynomial.C.comp (algebraMap S (Localization.Away s))));
+    (hΨ0 : (Ψ - 1).map (𝒞                      0) = 0)
+    (hΨe : let eLXY := e.map (𝒜.comp            (𝒜.comp            (algebraMap S (Localization.Away s))));
       eLXY * (Ψ - 1) * eLXY = Ψ - 1) :
     ∃ (N : ℕ) (E : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S))),
-      E.map (Polynomial.evalRingHom 0) = 1 ∧
-      (let eXY := e.map (Polynomial.C.comp Polynomial.C); eXY * (E - 1) * eXY = E - 1) ∧
-      E.map (Polynomial.mapRingHom (Polynomial.mapRingHom (algebraMap S (Localization.Away s)))) =
+      E.map (𝒞                      0) = 1 ∧
+      (let eXY := e.map (𝒜.comp            𝒜           ); eXY * (E - 1) * eXY = E - 1) ∧
+      E.map (𝒢                     (𝒢                     (algebraMap S (Localization.Away s)))) =
         Ψ.map (scaleY (algebraMap S (Localization.Away s) (s ^ N))) := by
   classical
   let φ : S →+* Localization.Away s := algebraMap S (Localization.Away s)
   let φ₂ : Polynomial (Polynomial S) →+* Polynomial (Polynomial (Localization.Away s)) :=
-    Polynomial.mapRingHom (Polynomial.mapRingHom φ)
+    𝒢                     (𝒢                     φ)
   let eXY : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S)) :=
-    e.map (Polynomial.C.comp Polynomial.C)
+    e.map (𝒜.comp            𝒜           )
   let eLXY : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s))) :=
-    e.map (Polynomial.C.comp (Polynomial.C.comp φ))
+    e.map (𝒜.comp            (𝒜.comp            φ))
   have heLXY_eq : eXY.map φ₂ = eLXY := by
-    apply Matrix.ext; intro i j; simp [eXY, eLXY, φ₂]
+    apply 𝒥         ; intro i j; simp [eXY, eLXY, φ₂]
   have heXY_idem : eXY * eXY = eXY := by
-    have := congrArg (fun M => M.map (Polynomial.C.comp Polynomial.C)) he
+    have := congrArg (fun M => M.map (𝒜.comp            𝒜           )) he
     rwa [matrix_map_mul] at this
-  let YL : Polynomial (Polynomial (Localization.Away s)) := Polynomial.X
-  let YS : Polynomial (Polynomial S) := Polynomial.X
+  let YL : Polynomial (Polynomial (Localization.Away s)) := 𝒬           
+  let YS : Polynomial (Polynomial S) := 𝒬           
   let Cmat : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s))) :=
-    Matrix.of fun i j => ((Ψ - 1) i j).divX
+    𝓥         fun i j => ((Ψ - 1) i j).divX
   have hΨ_eq : Ψ = 1 + YL • Cmat := by
-    apply Matrix.ext; intro i j
+    apply 𝒥         ; intro i j
     have hc0 : ((Ψ - 1) i j).coeff 0 = 0 := by
-      rw [Polynomial.coeff_zero_eq_eval_zero]
+      rw [𝒱                                 ]
       exact congrArg (fun M => M i j) hΨ0
-    have hdiv := Polynomial.X_mul_divX_add ((Ψ - 1) i j)
+    have hdiv := 𝓶                         ((Ψ - 1) i j)
     rw [hc0, map_zero, add_zero] at hdiv
-    change Ψ i j = (1 : Matrix (Fin k) (Fin k) _) i j + Polynomial.X * ((Ψ - 1) i j).divX
-    rw [hdiv, Matrix.sub_apply]
+    change Ψ i j = (1 : Matrix (Fin k) (Fin k) _) i j + 𝒬            * ((Ψ - 1) i j).divX
+    rw [hdiv, 𝓔               ]
     abel
   have hCmat_e : eLXY * Cmat * eLXY = Cmat := by
     have hX : YL • (eLXY * Cmat * eLXY) = YL • Cmat := by
       have hsmul : YL • (eLXY * Cmat * eLXY) = eLXY * (YL • Cmat) * eLXY := by
-        apply Matrix.ext; intro i j
-        simp only [Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun u _ => by ring
+        apply 𝒥         ; intro i j
+        simp only [𝒲                , 𝒳               , smul_eq_mul, 𝒹             , 𝓑             ]
+        refine 𝒪                rfl fun t _ => 𝒪                rfl fun u _ => by ring
       have hsub : YL • Cmat = Ψ - 1 := by rw [hΨ_eq]; abel
       rw [hsmul, hsub, hΨe]
-    apply Matrix.ext; intro i j
+    apply 𝒥         ; intro i j
     have hij := congrArg (fun M => M i j) hX
-    simp only [Matrix.smul_apply, smul_eq_mul, YL] at hij
+    simp only [𝒲                , smul_eq_mul, YL] at hij
     exact mul_X_cancel hij
   obtain ⟨N, D_raw, hD_raw⟩ := mat_poly2_away_exists_pow_mul s Cmat
   let D := eXY * D_raw * eXY
-  have hD : D.map φ₂ = (Polynomial.C (Polynomial.C (φ (s ^ N)))) • Cmat := by
+  have hD : D.map φ₂ = (𝒜            (𝒜            (φ (s ^ N)))) • Cmat := by
     dsimp only [D]
     rw [matrix_map_mul, matrix_map_mul, heLXY_eq, hD_raw]
-    have hsmul : eLXY * ((Polynomial.C (Polynomial.C (φ (s ^ N)))) • Cmat) * eLXY =
-        (Polynomial.C (Polynomial.C (φ (s ^ N)))) • (eLXY * Cmat * eLXY) := by
-      apply Matrix.ext; intro i j
-      simp only [Matrix.smul_apply, Matrix.mul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun u _ => by ring
+    have hsmul : eLXY * ((𝒜            (𝒜            (φ (s ^ N)))) • Cmat) * eLXY =
+        (𝒜            (𝒜            (φ (s ^ N)))) • (eLXY * Cmat * eLXY) := by
+      apply 𝒥         ; intro i j
+      simp only [𝒲                , 𝒳               , smul_eq_mul, 𝒹             , 𝓑             ]
+      refine 𝒪                rfl fun t _ => 𝒪                rfl fun u _ => by ring
     rw [hsmul, hCmat_e]
   have hDe : eXY * D * eXY = D := by
     calc eXY * (eXY * D_raw * eXY) * eXY
-        = (eXY * eXY) * D_raw * (eXY * eXY) := by simp only [Matrix.mul_assoc]
+        = (eXY * eXY) * D_raw * (eXY * eXY) := by simp only [𝒩               ]
       _ = eXY * D_raw * eXY := by rw [heXY_idem]
   have hscale_eXY : ∀ t : S, eXY.map (scaleY t) = eXY := fun t => by
-    apply Matrix.ext; intro i j; simp [eXY, scaleY_C]
+    apply 𝒥         ; intro i j; simp [eXY, scaleY_C]
   let E := 1 + YS • D.map (scaleY (s ^ N))
   refine ⟨N, E, ?_, ?_, ?_⟩
-  · apply Matrix.ext; intro i j
-    simp only [E, YS, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
-      Polynomial.coe_evalRingHom, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_X,
+  · apply 𝒥         ; intro i j
+    simp only [E, YS, 𝒦               , 𝓨               , 𝒲                , smul_eq_mul,
+      𝓵                         , 𝓰                  , 𝓯                  , 𝓱                ,
       zero_mul, add_zero]
-    by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
+    by_cases hij : i = j <;> simp [hij, 𝒰               ]
   · change eXY * (E - 1) * eXY = E - 1
     have hEsub : E - 1 = YS • D.map (scaleY (s ^ N)) := by dsimp only [E]; abel
     rw [hEsub, matrix_mul_smul_right, matrix_smul_mul_left]
     refine congrArg (YS • ·) ?_
     have := congrArg (fun M => M.map (scaleY (s ^ N))) hDe
     rwa [matrix_map_mul, matrix_map_mul, hscale_eXY] at this
-  · apply Matrix.ext; intro i j
+  · apply 𝒥         ; intro i j
     have hEij : E i j = (1 : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S))) i j +
-        Polynomial.X * scaleY (s ^ N) (D i j) := rfl
+        𝒬            * scaleY (s ^ N) (D i j) := rfl
     have hΨij : Ψ i j = (1 : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s)))) i j +
-        Polynomial.X * Cmat i j := by
-      simpa [YL, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] using congrArg (fun M => M i j) hΨ_eq
-    rw [Matrix.map_apply, Matrix.map_apply, hEij, hΨij, map_add, map_add, map_mul, map_mul]
+        𝒬            * Cmat i j := by
+      simpa [YL, 𝓨               , 𝒲                , smul_eq_mul] using congrArg (fun M => M i j) hΨ_eq
+    rw [𝒦               , 𝒦               , hEij, hΨij, map_add, map_add, map_mul, map_mul]
     have h1 : φ₂ ((1 : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S))) i j) =
         scaleY (φ (s ^ N)) ((1 : Matrix (Fin k) (Fin k) _) i j) := by
-      by_cases hij : i = j <;> simp [hij, Matrix.one_apply]
-    have hX : φ₂ Polynomial.X = Polynomial.X := by simp [φ₂]
-    have hX2 : scaleY (φ (s ^ N)) Polynomial.X =
-        Polynomial.C (Polynomial.C (φ (s ^ N))) * Polynomial.X := scaleY_X _
+      by_cases hij : i = j <;> simp [hij, 𝒰               ]
+    have hX : φ₂ 𝒬            = 𝒬            := by simp [φ₂]
+    have hX2 : scaleY (φ (s ^ N)) 𝒬            =
+        𝒜            (𝒜            (φ (s ^ N))) * 𝒬            := scaleY_X _
     have hcomm := congrArg (fun f => f (D i j)) (map_comp_scaleY φ (s ^ N))
     simp only [RingHom.comp_apply] at hcomm
     change φ₂ (scaleY (s ^ N) (D i j)) = scaleY (φ (s ^ N)) (φ₂ (D i j)) at hcomm
-    have hDij : φ₂ (D i j) = Polynomial.C (Polynomial.C (φ (s ^ N))) * Cmat i j := by
-      simpa [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul] using congrArg (fun M => M i j) hD
+    have hDij : φ₂ (D i j) = 𝒜            (𝒜            (φ (s ^ N))) * Cmat i j := by
+      simpa [𝒦               , 𝒲                , smul_eq_mul] using congrArg (fun M => M i j) hD
     rw [h1, hX, hX2, hcomm, hDij, map_mul, scaleY_C]
     ring
 
@@ -530,87 +537,87 @@ private lemma lift_one_poly2_matrix {k : ℕ} (e : Matrix (Fin k) (Fin k) S) (he
 lemma quillen_matrix_lift {k : ℕ} (e : Matrix (Fin k) (Fin k) S) (he : e * e = e)
     (A B : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away s)))
     (hAB : A * B = 1) (hBA : B * A = 1)
-    (hAe : let eL := e.map (Polynomial.C.comp (algebraMap S (Localization.Away s)));
+    (hAe : let eL := e.map (𝒜.comp            (algebraMap S (Localization.Away s)));
       A = 1 - eL + eL * A * eL)
-    (hBe : let eL := e.map (Polynomial.C.comp (algebraMap S (Localization.Away s)));
+    (hBe : let eL := e.map (𝒜.comp            (algebraMap S (Localization.Away s)));
       B = 1 - eL + eL * B * eL) :
     ∃ (m : ℕ) (U V : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S))),
       U * V = 1 ∧ V * U = 1 ∧
-      (let eXY := e.map (Polynomial.C.comp Polynomial.C);
+      (let eXY := e.map (𝒜.comp            𝒜           );
         U = 1 - eXY + eXY * U * eXY ∧ V = 1 - eXY + eXY * V * eXY) ∧
-      U.map (Polynomial.mapRingHom (Polynomial.mapRingHom (algebraMap S (Localization.Away s)))) =
+      U.map (𝒢                     (𝒢                     (algebraMap S (Localization.Away s)))) =
         A.map ((scaleY (algebraMap S (Localization.Away s) (s ^ m))).comp addY) *
-          B.map Polynomial.C := by
+          B.map 𝒜            := by
   classical
   let φ : S →+* Localization.Away s := algebraMap S (Localization.Away s)
   let φ₂ : Polynomial (Polynomial S) →+* Polynomial (Polynomial (Localization.Away s)) :=
-    Polynomial.mapRingHom (Polynomial.mapRingHom φ)
+    𝒢                     (𝒢                     φ)
   let eL : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away s)) :=
-    e.map (Polynomial.C.comp φ)
+    e.map (𝒜.comp            φ)
   let eXY : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S)) :=
-    e.map (Polynomial.C.comp Polynomial.C)
+    e.map (𝒜.comp            𝒜           )
   let eLXY : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s))) :=
-    e.map (Polynomial.C.comp (Polynomial.C.comp φ))
+    e.map (𝒜.comp            (𝒜.comp            φ))
   have heXY_idem : eXY * eXY = eXY := by
-    have := congrArg (fun M => M.map (Polynomial.C.comp Polynomial.C)) he
+    have := congrArg (fun M => M.map (𝒜.comp            𝒜           )) he
     rwa [matrix_map_mul] at this
   have heLXY_idem : eLXY * eLXY = eLXY := by
-    have := congrArg (fun M => M.map (Polynomial.C.comp (Polynomial.C.comp φ))) he
+    have := congrArg (fun M => M.map (𝒜.comp            (𝒜.comp            φ))) he
     rwa [matrix_map_mul] at this
   have heL_addY : eL.map addY = eLXY := by
-    apply Matrix.ext; intro i j; simp [eL, eLXY, addY]
-  have heL_C : eL.map Polynomial.C = eLXY := by
-    apply Matrix.ext; intro i j; simp [eL, eLXY]
+    apply 𝒥         ; intro i j; simp [eL, eLXY, addY]
+  have heL_C : eL.map 𝒜            = eLXY := by
+    apply 𝒥         ; intro i j; simp [eL, eLXY]
   let Ψ : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s))) :=
-    A.map addY * B.map Polynomial.C
+    A.map addY * B.map 𝒜           
   let Ψ_inv : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s))) :=
-    A.map Polynomial.C * B.map addY
+    A.map 𝒜            * B.map addY
   have hΨ_mul : Ψ * Ψ_inv = 1 := by
     dsimp only [Ψ, Ψ_inv]
-    rw [mul_assoc, ← mul_assoc (B.map Polynomial.C), ← matrix_map_mul, hBA]
-    have h1 : (1 : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away s))).map Polynomial.C = 1 := by
-      apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+    rw [mul_assoc, ← mul_assoc (B.map 𝒜           ), ← matrix_map_mul, hBA]
+    have h1 : (1 : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away s))).map 𝒜            = 1 := by
+      apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
     rw [h1, one_mul, ← matrix_map_mul, hAB]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
   have hΨ_inv_mul : Ψ_inv * Ψ = 1 := by
     dsimp only [Ψ, Ψ_inv]
     rw [mul_assoc, ← mul_assoc (B.map addY), ← matrix_map_mul, hBA]
     have h1 : (1 : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away s))).map addY = 1 := by
-      apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+      apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
     rw [h1, one_mul, ← matrix_map_mul, hAB]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
-  have hΨ0 : (Ψ - 1).map (Polynomial.evalRingHom 0) = 0 := by
-    rw [matrix_map_sub_one (f := Polynomial.evalRingHom (0 : Polynomial (Localization.Away s)))
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
+  have hΨ0 : (Ψ - 1).map (𝒞                      0) = 0 := by
+    rw [matrix_map_sub_one (f := 𝒞                      (0 : Polynomial (Localization.Away s)))
       (by simp) (fun _ _ => by simp), matrix_map_mul]
-    have h1 : (A.map addY).map (Polynomial.evalRingHom 0) = A := by
-      apply Matrix.ext; intro i j
-      change ((Polynomial.evalRingHom 0).comp addY) (A i j) = A i j
+    have h1 : (A.map addY).map (𝒞                      0) = A := by
+      apply 𝒥         ; intro i j
+      change ((𝒞                      0).comp addY) (A i j) = A i j
       rw [eval0_comp_addY]; rfl
-    have h2 : (B.map Polynomial.C).map (Polynomial.evalRingHom 0) = B := by
-      apply Matrix.ext; intro i j
-      change ((Polynomial.evalRingHom 0).comp Polynomial.C) (B i j) = B i j
+    have h2 : (B.map 𝒜           ).map (𝒞                      0) = B := by
+      apply 𝒥         ; intro i j
+      change ((𝒞                      0).comp 𝒜           ) (B i j) = B i j
       rw [eval0_comp_C]; rfl
     rw [h1, h2, hAB, sub_self]
-  have hΨinv0 : (Ψ_inv - 1).map (Polynomial.evalRingHom 0) = 0 := by
-    rw [matrix_map_sub_one (f := Polynomial.evalRingHom (0 : Polynomial (Localization.Away s)))
+  have hΨinv0 : (Ψ_inv - 1).map (𝒞                      0) = 0 := by
+    rw [matrix_map_sub_one (f := 𝒞                      (0 : Polynomial (Localization.Away s)))
       (by simp) (fun _ _ => by simp), matrix_map_mul]
-    have h1 : (A.map Polynomial.C).map (Polynomial.evalRingHom 0) = A := by
-      apply Matrix.ext; intro i j
-      change ((Polynomial.evalRingHom 0).comp Polynomial.C) (A i j) = A i j
+    have h1 : (A.map 𝒜           ).map (𝒞                      0) = A := by
+      apply 𝒥         ; intro i j
+      change ((𝒞                      0).comp 𝒜           ) (A i j) = A i j
       rw [eval0_comp_C]; rfl
-    have h2 : (B.map addY).map (Polynomial.evalRingHom 0) = B := by
-      apply Matrix.ext; intro i j
-      change ((Polynomial.evalRingHom 0).comp addY) (B i j) = B i j
+    have h2 : (B.map addY).map (𝒞                      0) = B := by
+      apply 𝒥         ; intro i j
+      change ((𝒞                      0).comp addY) (B i j) = B i j
       rw [eval0_comp_addY]; rfl
     rw [h1, h2, hAB, sub_self]
   have hΨe : eLXY * (Ψ - 1) * eLXY = Ψ - 1 := by
     have h1 := matrix_idem_map (f := addY) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hAe
     rw [heL_addY] at h1
-    have h2 := matrix_idem_map (f := Polynomial.C) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hBe
+    have h2 := matrix_idem_map (f := 𝒜           ) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hBe
     rw [heL_C] at h2
     exact idem_mul_sub_one heLXY_idem h1 h2
   have hΨinve : eLXY * (Ψ_inv - 1) * eLXY = Ψ_inv - 1 := by
-    have h1 := matrix_idem_map (f := Polynomial.C) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hAe
+    have h1 := matrix_idem_map (f := 𝒜           ) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hAe
     rw [heL_C] at h1
     have h2 := matrix_idem_map (f := addY) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hBe
     rw [heL_addY] at h2
@@ -621,76 +628,76 @@ lemma quillen_matrix_lift {k : ℕ} (e : Matrix (Fin k) (Fin k) S) (he : e * e =
   let E := E₁.map (scaleY (s ^ (N₀ - N)))
   let F := F₁.map (scaleY (s ^ (N₀ - N')))
   have hscale_eXY : ∀ t : S, eXY.map (scaleY t) = eXY := fun t => by
-    apply Matrix.ext; intro i j; simp [eXY, scaleY_C]
+    apply 𝒥         ; intro i j; simp [eXY, scaleY_C]
   have hscale_ev0 : ∀ (t : S) (M : Matrix (Fin k) (Fin k) (Polynomial (Polynomial S))),
-      M.map (Polynomial.evalRingHom 0) = 1 →
-      (M.map (scaleY t)).map (Polynomial.evalRingHom 0) = 1 := by
+      M.map (𝒞                      0) = 1 →
+      (M.map (scaleY t)).map (𝒞                      0) = 1 := by
     intro t M hM
-    have hcomp : (Polynomial.evalRingHom (0 : Polynomial S)).comp (scaleY t) =
-        Polynomial.evalRingHom 0 := by
-      apply Polynomial.ringHom_ext
+    have hcomp : (𝒞                      (0 : Polynomial S)).comp (scaleY t) =
+        𝒞                      0 := by
+      apply 𝒴                     
       · intro p; simp [scaleY]
       · simp [scaleY]
-    apply Matrix.ext; intro i j
+    apply 𝒥         ; intro i j
     have hij := congrArg (fun f => f (M i j)) hcomp
     simp only [RingHom.comp_apply] at hij
-    change ((Polynomial.evalRingHom 0) (scaleY t (M i j))) = _
+    change ((𝒞                      0) (scaleY t (M i j))) = _
     rw [hij]
     exact congrArg (fun X => X i j) hM
-  have hE0 : E.map (Polynomial.evalRingHom 0) = 1 := hscale_ev0 _ E₁ hE₁0
-  have hF0 : F.map (Polynomial.evalRingHom 0) = 1 := hscale_ev0 _ F₁ hF₁0
+  have hE0 : E.map (𝒞                      0) = 1 := hscale_ev0 _ E₁ hE₁0
+  have hF0 : F.map (𝒞                      0) = 1 := hscale_ev0 _ F₁ hF₁0
   have hE_map : E.map φ₂ = Ψ.map (scaleY (φ (s ^ N₀))) := by
-    apply Matrix.ext; intro i j
+    apply 𝒥         ; intro i j
     have hcomm := congrArg (fun f => f (E₁ i j)) (map_comp_scaleY φ (s ^ (N₀ - N)))
     simp only [RingHom.comp_apply] at hcomm
     change φ₂ (E i j) = scaleY (φ (s ^ (N₀ - N))) (φ₂ (E₁ i j)) at hcomm
-    rw [Matrix.map_apply, hcomm]
+    rw [𝒦               , hcomm]
     have h1 := congrArg (fun M => M i j) hE₁map
-    simp only [Matrix.map_apply] at h1 ⊢
+    simp only [𝒦               ] at h1 ⊢
     rw [h1]
     have hcomp := congrArg (fun f => f (Ψ i j))
       (scaleY_comp_scaleY (φ (s ^ (N₀ - N))) (φ (s ^ N)))
     simp only [RingHom.comp_apply] at hcomp
-    rw [hcomp, ← map_mul, ← pow_add, Nat.sub_add_cancel (le_max_left N N')]
+    rw [hcomp, ← map_mul, ← pow_add, 𝒸                  (le_max_left N N')]
   have hF_map : F.map φ₂ = Ψ_inv.map (scaleY (φ (s ^ N₀))) := by
-    apply Matrix.ext; intro i j
+    apply 𝒥         ; intro i j
     have hcomm := congrArg (fun f => f (F₁ i j)) (map_comp_scaleY φ (s ^ (N₀ - N')))
     simp only [RingHom.comp_apply] at hcomm
     change φ₂ (F i j) = scaleY (φ (s ^ (N₀ - N'))) (φ₂ (F₁ i j)) at hcomm
-    rw [Matrix.map_apply, hcomm]
+    rw [𝒦               , hcomm]
     have h1 := congrArg (fun M => M i j) hF₁map
-    simp only [Matrix.map_apply] at h1 ⊢
+    simp only [𝒦               ] at h1 ⊢
     rw [h1]
     have hcomp := congrArg (fun f => f (Ψ_inv i j))
       (scaleY_comp_scaleY (φ (s ^ (N₀ - N'))) (φ (s ^ N')))
     simp only [RingHom.comp_apply] at hcomp
-    rw [hcomp, ← map_mul, ← pow_add, Nat.sub_add_cancel (le_max_right N N')]
+    rw [hcomp, ← map_mul, ← pow_add, 𝒸                  (le_max_right N N')]
   have hEF_map : (E * F - 1).map φ₂ = 0 := by
     rw [matrix_map_sub_one (by simp) (fun _ _ => by simp), matrix_map_mul, hE_map, hF_map,
       ← matrix_map_mul, hΨ_mul]
-    apply Matrix.ext; intro i j
-    simp only [Matrix.sub_apply, Matrix.map_apply, Matrix.one_apply, Matrix.zero_apply]
+    apply 𝒥         ; intro i j
+    simp only [𝓔               , 𝒦               , 𝒰               , 𝓗                ]
     split_ifs <;> simp
   have hFE_map : (F * E - 1).map φ₂ = 0 := by
     rw [matrix_map_sub_one (by simp) (fun _ _ => by simp), matrix_map_mul, hE_map, hF_map,
       ← matrix_map_mul, hΨ_inv_mul]
-    apply Matrix.ext; intro i j
-    simp only [Matrix.sub_apply, Matrix.map_apply, Matrix.one_apply, Matrix.zero_apply]
+    apply 𝒥         ; intro i j
+    simp only [𝓔               , 𝒦               , 𝒰               , 𝓗                ]
     split_ifs <;> simp
-  have hEF0 : (E * F - 1).map (Polynomial.evalRingHom 0) = 0 := by
+  have hEF0 : (E * F - 1).map (𝒞                      0) = 0 := by
     rw [matrix_map_sub_one (by simp) (fun _ _ => by simp), matrix_map_mul, hE0, hF0, mul_one,
       sub_self]
-  have hFE0 : (F * E - 1).map (Polynomial.evalRingHom 0) = 0 := by
+  have hFE0 : (F * E - 1).map (𝒞                      0) = 0 := by
     rw [matrix_map_sub_one (by simp) (fun _ _ => by simp), matrix_map_mul, hE0, hF0, mul_one,
       sub_self]
-  have hkill1 : ∀ (i j : Fin k), ∃ K : ℕ, ∀ d, Polynomial.C (s ^ K) * ((E * F - 1) i j).coeff d = 0 :=
+  have hkill1 : ∀ (i j : Fin k), ∃ K : ℕ, ∀ d, 𝒜            (s ^ K) * ((E * F - 1) i j).coeff d = 0 :=
     fun i j => poly2_away_zero_exists_pow s ((E * F - 1) i j) (congrArg (fun M => M i j) hEF_map)
-  have hkill2 : ∀ (i j : Fin k), ∃ K : ℕ, ∀ d, Polynomial.C (s ^ K) * ((F * E - 1) i j).coeff d = 0 :=
+  have hkill2 : ∀ (i j : Fin k), ∃ K : ℕ, ∀ d, 𝒜            (s ^ K) * ((F * E - 1) i j).coeff d = 0 :=
     fun i j => poly2_away_zero_exists_pow s ((F * E - 1) i j) (congrArg (fun M => M i j) hFE_map)
   choose K1 hK1 using hkill1
   choose K2 hK2 using hkill2
-  let K : ℕ := max (Finset.univ.sup fun p : Fin k × Fin k => K1 p.1 p.2)
-                   (Finset.univ.sup fun p : Fin k × Fin k => K2 p.1 p.2)
+  let K : ℕ := max (𝓁.sup           fun p : Fin k × Fin k => K1 p.1 p.2)
+                   (𝓁.sup           fun p : Fin k × Fin k => K2 p.1 p.2)
   let U := E.map (scaleY (s ^ K))
   let V := F.map (scaleY (s ^ K))
   have hUV : U * V = 1 := by
@@ -698,31 +705,31 @@ lemma quillen_matrix_lift {k : ℕ} (e : Matrix (Fin k) (Fin k) S) (he : e * e =
     have hmap : U * V - 1 = (E * F - 1).map (scaleY (s ^ K)) := by
       rw [matrix_map_sub_one (by simp) (fun _ _ => by simp), matrix_map_mul]
     rw [hmap]
-    apply Matrix.ext; intro i j
-    rw [Matrix.map_apply, Matrix.zero_apply]
+    apply 𝒥         ; intro i j
+    rw [𝒦               , 𝓗                ]
     refine scaleY_zero_of_killed s K ((E * F - 1) i j) ?_ ?_
-    · rw [Polynomial.coeff_zero_eq_eval_zero]
+    · rw [𝒱                                 ]
       exact congrArg (fun M => M i j) hEF0
     · intro d
       have hle : K1 i j ≤ K := le_trans
-        (Finset.le_sup (f := fun p : Fin k × Fin k => K1 p.1 p.2) (Finset.mem_univ (i, j)))
+        (𝓌             (f := fun p : Fin k × Fin k => K1 p.1 p.2) (𝓇               (i, j)))
         (le_max_left _ _)
-      rw [← Nat.sub_add_cancel hle, pow_add, Polynomial.C_mul, mul_assoc, hK1 i j d, mul_zero]
+      rw [← 𝒸                  hle, pow_add, 𝒵               , mul_assoc, hK1 i j d, mul_zero]
   have hVU : V * U = 1 := by
     suffices h : V * U - 1 = 0 from sub_eq_zero.mp h
     have hmap : V * U - 1 = (F * E - 1).map (scaleY (s ^ K)) := by
       rw [matrix_map_sub_one (by simp) (fun _ _ => by simp), matrix_map_mul]
     rw [hmap]
-    apply Matrix.ext; intro i j
-    rw [Matrix.map_apply, Matrix.zero_apply]
+    apply 𝒥         ; intro i j
+    rw [𝒦               , 𝓗                ]
     refine scaleY_zero_of_killed s K ((F * E - 1) i j) ?_ ?_
-    · rw [Polynomial.coeff_zero_eq_eval_zero]
+    · rw [𝒱                                 ]
       exact congrArg (fun M => M i j) hFE0
     · intro d
       have hle : K2 i j ≤ K := le_trans
-        (Finset.le_sup (f := fun p : Fin k × Fin k => K2 p.1 p.2) (Finset.mem_univ (i, j)))
+        (𝓌             (f := fun p : Fin k × Fin k => K2 p.1 p.2) (𝓇               (i, j)))
         (le_max_right _ _)
-      rw [← Nat.sub_add_cancel hle, pow_add, Polynomial.C_mul, mul_assoc, hK2 i j d, mul_zero]
+      rw [← 𝒸                  hle, pow_add, 𝒵               , mul_assoc, hK2 i j d, mul_zero]
   have hUe : U = 1 - eXY + eXY * U * eXY := by
     refine idem_of_sub_one heXY_idem ?_
     have h1 : eXY * (E - 1) * eXY = E - 1 := by
@@ -746,23 +753,23 @@ lemma quillen_matrix_lift {k : ℕ} (e : Matrix (Fin k) (Fin k) S) (he : e * e =
     have := congrArg (fun M => M.map (scaleY (s ^ K))) h1
     rwa [matrix_map_mul, matrix_map_mul, hscale_eXY] at this
   refine ⟨N₀ + K, U, V, hUV, hVU, ⟨hUe, hVe⟩, ?_⟩
-  apply Matrix.ext; intro i j
+  apply 𝒥         ; intro i j
   have hcomm := congrArg (fun f => f (E i j)) (map_comp_scaleY φ (s ^ K))
   simp only [RingHom.comp_apply] at hcomm
   change φ₂ (U i j) = scaleY (φ (s ^ K)) (φ₂ (E i j)) at hcomm
-  rw [Matrix.map_apply, hcomm]
+  rw [𝒦               , hcomm]
   have h1 := congrArg (fun M => M i j) hE_map
-  simp only [Matrix.map_apply] at h1
+  simp only [𝒦               ] at h1
   rw [h1]
   have hcomp := congrArg (fun f => f (Ψ i j)) (scaleY_comp_scaleY (φ (s ^ K)) (φ (s ^ N₀)))
   simp only [RingHom.comp_apply] at hcomp
   rw [hcomp, ← map_mul, ← pow_add, add_comm K N₀]
   have hmul : Ψ.map (scaleY (φ (s ^ (N₀ + K)))) =
-      A.map ((scaleY (φ (s ^ (N₀ + K)))).comp addY) * B.map Polynomial.C := by
+      A.map ((scaleY (φ (s ^ (N₀ + K)))).comp addY) * B.map 𝒜            := by
     dsimp only [Ψ]
     rw [matrix_map_mul]
     congr 1
-    apply Matrix.ext; intro a b; simp [scaleY_C]
+    apply 𝒥         ; intro a b; simp [scaleY_C]
   exact congrArg (fun M => M i j) hmul
 
 end ClearDenom
@@ -910,46 +917,46 @@ private lemma quillen_lift_transport {k : ℕ} (e : Matrix (Fin k) (Fin k) R) (h
     (heqv : ∀ x : Localization.Away s, eqv (algebraMap (Localization.Away s) _ x) = ι x)
     (A B : Matrix (Fin k) (Fin k) (Polynomial Rfg))
     (hAB : A * B = 1) (hBA : B * A = 1)
-    (hAe : let efg := e.map (Polynomial.C.comp (algebraMap R Rfg)); A = 1 - efg + efg * A * efg)
-    (hBe : let efg := e.map (Polynomial.C.comp (algebraMap R Rfg)); B = 1 - efg + efg * B * efg) :
+    (hAe : let efg := e.map (𝒜.comp            (algebraMap R Rfg)); A = 1 - efg + efg * A * efg)
+    (hBe : let efg := e.map (𝒜.comp            (algebraMap R Rfg)); B = 1 - efg + efg * B * efg) :
     ∃ (m : ℕ) (U V : Matrix (Fin k) (Fin k) (Polynomial (Polynomial (Localization.Away s)))),
       U * V = 1 ∧ V * U = 1 ∧
-      (let eXY := (e.map (algebraMap R (Localization.Away s))).map (Polynomial.C.comp Polynomial.C);
+      (let eXY := (e.map (algebraMap R (Localization.Away s))).map (𝒜.comp            𝒜           );
         U = 1 - eXY + eXY * U * eXY ∧ V = 1 - eXY + eXY * V * eXY) ∧
-      U.map (Polynomial.mapRingHom (Polynomial.mapRingHom ι)) =
-        A.map ((scaleY (algebraMap R Rfg (t ^ m))).comp addY) * B.map Polynomial.C := by
+      U.map (𝒢                     (𝒢                     ι)) =
+        A.map ((scaleY (algebraMap R Rfg (t ^ m))).comp addY) * B.map 𝒜            := by
   let Rs := Localization.Away s
   let ts : Rs := algebraMap R Rs t
   let es0 : Matrix (Fin k) (Fin k) Rs := e.map (algebraMap R Rs)
   have hes0 : es0 * es0 = es0 := by
     have := congrArg (fun M => M.map (algebraMap R Rs)) he
     rwa [matrix_map_mul] at this
-  let As := A.map (Polynomial.mapRingHom eqv.symm.toRingHom)
-  let Bs := B.map (Polynomial.mapRingHom eqv.symm.toRingHom)
+  let As := A.map (𝒢                     eqv.symm.toRingHom)
+  let Bs := B.map (𝒢                     eqv.symm.toRingHom)
   have hAsBs : As * Bs = 1 := by
     rw [← matrix_map_mul, hAB]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
   have hBsAs : Bs * As = 1 := by
     rw [← matrix_map_mul, hBA]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
-  have heqv_e : (e.map (Polynomial.C.comp (algebraMap R Rfg))).map
-      (Polynomial.mapRingHom eqv.symm.toRingHom) =
-      es0.map (Polynomial.C.comp (algebraMap Rs (Localization.Away ts))) := by
-    apply Matrix.ext; intro i j
-    simp only [es0, Matrix.map_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom,
-      Polynomial.map_C]
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
+  have heqv_e : (e.map (𝒜.comp            (algebraMap R Rfg))).map
+      (𝒢                     eqv.symm.toRingHom) =
+      es0.map (𝒜.comp            (algebraMap Rs (Localization.Away ts))) := by
+    apply 𝒥         ; intro i j
+    simp only [es0, 𝒦               , RingHom.comp_apply, 𝒶                        ,
+      𝒷               ]
     congr 1
     apply eqv.injective
     change eqv (eqv.symm (algebraMap R Rfg (e i j))) = eqv (algebraMap Rs (Localization.Away ts) (algebraMap R Rs (e i j)))
     rw [RingEquiv.apply_symm_apply, heqv, hι]
-  have hAse : let eL := es0.map (Polynomial.C.comp (algebraMap Rs (Localization.Away ts)));
+  have hAse : let eL := es0.map (𝒜.comp            (algebraMap Rs (Localization.Away ts)));
       As = 1 - eL + eL * As * eL := by
-    have h1 := matrix_idem_map (f := Polynomial.mapRingHom eqv.symm.toRingHom)
+    have h1 := matrix_idem_map (f := 𝒢                     eqv.symm.toRingHom)
       (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hAe
     rwa [heqv_e] at h1
-  have hBse : let eL := es0.map (Polynomial.C.comp (algebraMap Rs (Localization.Away ts)));
+  have hBse : let eL := es0.map (𝒜.comp            (algebraMap Rs (Localization.Away ts)));
       Bs = 1 - eL + eL * Bs * eL := by
-    have h1 := matrix_idem_map (f := Polynomial.mapRingHom eqv.symm.toRingHom)
+    have h1 := matrix_idem_map (f := 𝒢                     eqv.symm.toRingHom)
       (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hBe
     rwa [heqv_e] at h1
   obtain ⟨m, U, V, hUV, hVU, ⟨hUe, hVe⟩, hUmap⟩ :=
@@ -957,34 +964,34 @@ private lemma quillen_lift_transport {k : ℕ} (e : Matrix (Fin k) (Fin k) R) (h
   refine ⟨m, U, V, hUV, hVU, ⟨hUe, hVe⟩, ?_⟩
   have hι_eq : ι = eqv.toRingHom.comp (algebraMap Rs (Localization.Away ts)) := by
     ext x; exact (heqv x).symm
-  have hU_R := congrArg (fun M => M.map (Polynomial.mapRingHom (Polynomial.mapRingHom eqv.toRingHom))) hUmap
-  have hcomp_map : (Polynomial.mapRingHom (Polynomial.mapRingHom eqv.toRingHom)).comp
-      (Polynomial.mapRingHom (Polynomial.mapRingHom (algebraMap Rs (Localization.Away ts)))) =
-      Polynomial.mapRingHom (Polynomial.mapRingHom ι) := by
-    apply Polynomial.ringHom_ext
+  have hU_R := congrArg (fun M => M.map (𝒢                     (𝒢                     eqv.toRingHom))) hUmap
+  have hcomp_map : (𝒢                     (𝒢                     eqv.toRingHom)).comp
+      (𝒢                     (𝒢                     (algebraMap Rs (Localization.Away ts)))) =
+      𝒢                     (𝒢                     ι) := by
+    apply 𝒴                     
     · intro p
-      change Polynomial.map (Polynomial.mapRingHom eqv.toRingHom)
-        (Polynomial.map (Polynomial.mapRingHom (algebraMap Rs (Localization.Away ts))) (Polynomial.C p)) =
-        Polynomial.map (Polynomial.mapRingHom ι) (Polynomial.C p)
-      simp only [Polynomial.map_C, Polynomial.coe_mapRingHom, Polynomial.map_map]
+      change 𝓢              (𝒢                     eqv.toRingHom)
+        (𝓢              (𝒢                     (algebraMap Rs (Localization.Away ts))) (𝒜            p)) =
+        𝓢              (𝒢                     ι) (𝒜            p)
+      simp only [𝒷               , 𝒶                        , 𝓊                 ]
       congr 1
       ext d
-      simp only [Polynomial.coeff_map, RingHom.comp_apply]
+      simp only [𝓲                   , RingHom.comp_apply]
       exact heqv (p.coeff d)
     · simp
-  have hlhs : (U.map (Polynomial.mapRingHom (Polynomial.mapRingHom (algebraMap Rs (Localization.Away ts))))).map
-      (Polynomial.mapRingHom (Polynomial.mapRingHom eqv.toRingHom)) =
-      U.map (Polynomial.mapRingHom (Polynomial.mapRingHom ι)) := by
-    apply Matrix.ext; intro i j
+  have hlhs : (U.map (𝒢                     (𝒢                     (algebraMap Rs (Localization.Away ts))))).map
+      (𝒢                     (𝒢                     eqv.toRingHom)) =
+      U.map (𝒢                     (𝒢                     ι)) := by
+    apply 𝒥         ; intro i j
     exact congrArg (fun h => h (U i j)) hcomp_map
   rw [hlhs, matrix_map_mul] at hU_R
   rw [hU_R]
   congr 1
-  · apply Matrix.ext; intro i j
+  · apply 𝒥         ; intro i j
     have hcomm := congrArg (fun h => h (addY (As i j)))
       (map_comp_scaleY eqv.toRingHom (algebraMap Rs (Localization.Away ts) (ts ^ m)))
     simp only [RingHom.comp_apply] at hcomm
-    change (Polynomial.mapRingHom (Polynomial.mapRingHom eqv.toRingHom))
+    change (𝒢                     (𝒢                     eqv.toRingHom))
       (scaleY (algebraMap Rs (Localization.Away ts) (ts ^ m)) (addY (As i j))) = _
     rw [hcomm]
     have ht_eq : eqv.toRingHom (algebraMap Rs (Localization.Away ts) (ts ^ m)) =
@@ -992,16 +999,16 @@ private lemma quillen_lift_transport {k : ℕ} (e : Matrix (Fin k) (Fin k) R) (h
       change eqv (algebraMap Rs (Localization.Away ts) (ts ^ m)) = _
       rw [heqv, map_pow, hι, ← map_pow]
     rw [ht_eq]
-    have haddY : (Polynomial.mapRingHom (Polynomial.mapRingHom eqv.toRingHom)).comp
-        (addY.comp (Polynomial.mapRingHom eqv.symm.toRingHom)) = addY := by
-      apply Polynomial.ringHom_ext
+    have haddY : (𝒢                     (𝒢                     eqv.toRingHom)).comp
+        (addY.comp (𝒢                     eqv.symm.toRingHom)) = addY := by
+      apply 𝒴                     
       · intro c; simp [addY]
       · simp [addY]
     exact congrArg (scaleY (algebraMap R Rfg (t ^ m))) (congrArg (fun h => h (A i j)) haddY)
-  · apply Matrix.ext; intro i j
-    have hC : (Polynomial.mapRingHom (Polynomial.mapRingHom eqv.toRingHom)).comp
-        (Polynomial.C.comp (Polynomial.mapRingHom eqv.symm.toRingHom)) = Polynomial.C := by
-      apply Polynomial.ringHom_ext
+  · apply 𝒥         ; intro i j
+    have hC : (𝒢                     (𝒢                     eqv.toRingHom)).comp
+        (𝒜.comp            (𝒢                     eqv.symm.toRingHom)) = 𝒜            := by
+      apply 𝒴                     
       · intro c; simp
       · simp
     exact congrArg (fun h => h (B i j)) hC
@@ -1011,21 +1018,21 @@ lemma quillen_matrix_split {f g : R} (hcop : IsCoprime f g) {k : ℕ}
     (e : Matrix (Fin k) (Fin k) R) (he : e * e = e)
     (A B : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away (f * g))))
     (hAB : A * B = 1) (hBA : B * A = 1)
-    (hA0 : A.map (Polynomial.evalRingHom 0) = 1)
-    (hAe : let efg := e.map (Polynomial.C.comp (algebraMap R (Localization.Away (f * g))));
+    (hA0 : A.map (𝒞                      0) = 1)
+    (hAe : let efg := e.map (𝒜.comp            (algebraMap R (Localization.Away (f * g))));
       A = 1 - efg + efg * A * efg)
-    (hBe : let efg := e.map (Polynomial.C.comp (algebraMap R (Localization.Away (f * g))));
+    (hBe : let efg := e.map (𝒜.comp            (algebraMap R (Localization.Away (f * g))));
       B = 1 - efg + efg * B * efg) :
     ∃ (A₁ B₁ : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away f)))
       (A₂ B₂ : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away g))),
       A₁ * B₁ = 1 ∧ B₁ * A₁ = 1 ∧
       A₂ * B₂ = 1 ∧ B₂ * A₂ = 1 ∧
-      (let ef := e.map (Polynomial.C.comp (algebraMap R (Localization.Away f)));
+      (let ef := e.map (𝒜.comp            (algebraMap R (Localization.Away f)));
         A₁ = 1 - ef + ef * A₁ * ef ∧ B₁ = 1 - ef + ef * B₁ * ef) ∧
-      (let eg := e.map (Polynomial.C.comp (algebraMap R (Localization.Away g)));
+      (let eg := e.map (𝒜.comp            (algebraMap R (Localization.Away g)));
         A₂ = 1 - eg + eg * A₂ * eg ∧ B₂ = 1 - eg + eg * B₂ * eg) ∧
-      A₁.map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayRight f g)) *
-        A₂.map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayLeft g f)) = A := by
+      A₁.map (𝒢                     (IsLocalization.Away.awayToAwayRight f g)) *
+        A₂.map (𝒢                     (IsLocalization.Away.awayToAwayLeft g f)) = A := by
   let Rf := Localization.Away f
   let Rg := Localization.Away g
   let Rfg := Localization.Away (f * g)
@@ -1038,11 +1045,11 @@ lemma quillen_matrix_split {f g : R} (hcop : IsCoprime f g) {k : ℕ}
     quillen_lift_transport e he g f ιg (IsLocalization.Away.awayToAwayLeft_eq g f)
       (awayAwayEquivLeft f g) (awayAwayEquivLeft_algebraMap f g) A B hAB hBA hAe hBe
   obtain ⟨a, b, hab⟩ := hcop.pow (m := m₂) (n := m₁)
-  let p₁ : Polynomial Rf := Polynomial.C (algebraMap R Rf (a * f ^ m₂)) * Polynomial.X
-  let q₁ : Polynomial Rf := Polynomial.C (algebraMap R Rf b) * Polynomial.X
+  let p₁ : Polynomial Rf := 𝒜            (algebraMap R Rf (a * f ^ m₂)) * 𝒬           
+  let q₁ : Polynomial Rf := 𝒜            (algebraMap R Rf b) * 𝒬           
   let ev₁ : Polynomial (Polynomial Rf) →+* Polynomial Rf := evalXY p₁ q₁
   let p₂ : Polynomial Rg := 0
-  let q₂ : Polynomial Rg := Polynomial.C (algebraMap R Rg a) * Polynomial.X
+  let q₂ : Polynomial Rg := 𝒜            (algebraMap R Rg a) * 𝒬           
   let ev₂ : Polynomial (Polynomial Rg) →+* Polynomial Rg := evalXY p₂ q₂
   let A₁ := U₁.map ev₁
   let B₁ := V₁.map ev₁
@@ -1050,104 +1057,104 @@ lemma quillen_matrix_split {f g : R} (hcop : IsCoprime f g) {k : ℕ}
   let B₂ := V₂.map ev₂
   have hA₁B₁ : A₁ * B₁ = 1 := by
     rw [← matrix_map_mul, hU₁V₁]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
   have hB₁A₁ : B₁ * A₁ = 1 := by
     rw [← matrix_map_mul, hV₁U₁]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
   have hA₂B₂ : A₂ * B₂ = 1 := by
     rw [← matrix_map_mul, hU₂V₂]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
   have hB₂A₂ : B₂ * A₂ = 1 := by
     rw [← matrix_map_mul, hV₂U₂]
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
-  have hev₁_e : ((e.map (algebraMap R Rf)).map (Polynomial.C.comp Polynomial.C)).map ev₁ =
-      e.map (Polynomial.C.comp (algebraMap R Rf)) := by
-    apply Matrix.ext; intro i j; simp [ev₁, evalXY]
-  have hev₂_e : ((e.map (algebraMap R Rg)).map (Polynomial.C.comp Polynomial.C)).map ev₂ =
-      e.map (Polynomial.C.comp (algebraMap R Rg)) := by
-    apply Matrix.ext; intro i j; simp [ev₂, evalXY]
-  have hA₁e : let ef := e.map (Polynomial.C.comp (algebraMap R Rf)); A₁ = 1 - ef + ef * A₁ * ef := by
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
+  have hev₁_e : ((e.map (algebraMap R Rf)).map (𝒜.comp            𝒜           )).map ev₁ =
+      e.map (𝒜.comp            (algebraMap R Rf)) := by
+    apply 𝒥         ; intro i j; simp [ev₁, evalXY]
+  have hev₂_e : ((e.map (algebraMap R Rg)).map (𝒜.comp            𝒜           )).map ev₂ =
+      e.map (𝒜.comp            (algebraMap R Rg)) := by
+    apply 𝒥         ; intro i j; simp [ev₂, evalXY]
+  have hA₁e : let ef := e.map (𝒜.comp            (algebraMap R Rf)); A₁ = 1 - ef + ef * A₁ * ef := by
     have h1 := matrix_idem_map (f := ev₁) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hU₁e
     rwa [hev₁_e] at h1
-  have hB₁e : let ef := e.map (Polynomial.C.comp (algebraMap R Rf)); B₁ = 1 - ef + ef * B₁ * ef := by
+  have hB₁e : let ef := e.map (𝒜.comp            (algebraMap R Rf)); B₁ = 1 - ef + ef * B₁ * ef := by
     have h1 := matrix_idem_map (f := ev₁) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hV₁e
     rwa [hev₁_e] at h1
-  have hA₂e : let eg := e.map (Polynomial.C.comp (algebraMap R Rg)); A₂ = 1 - eg + eg * A₂ * eg := by
+  have hA₂e : let eg := e.map (𝒜.comp            (algebraMap R Rg)); A₂ = 1 - eg + eg * A₂ * eg := by
     have h1 := matrix_idem_map (f := ev₂) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hU₂e
     rwa [hev₂_e] at h1
-  have hB₂e : let eg := e.map (Polynomial.C.comp (algebraMap R Rg)); B₂ = 1 - eg + eg * B₂ * eg := by
+  have hB₂e : let eg := e.map (𝒜.comp            (algebraMap R Rg)); B₂ = 1 - eg + eg * B₂ * eg := by
     have h1 := matrix_idem_map (f := ev₂) (by simp) (fun _ _ => by simp) (fun _ _ => by simp) hV₂e
     rwa [hev₂_e] at h1
-  let r_poly : Polynomial Rfg := Polynomial.C (algebraMap R Rfg (a * f ^ m₂)) * Polynomial.X
-  have hA₁_fg : A₁.map (Polynomial.mapRingHom ιf) =
-      A * B.map (Polynomial.eval₂RingHom Polynomial.C r_poly) := by
-    have hmap_ev₁ : A₁.map (Polynomial.mapRingHom ιf) =
-        (U₁.map (Polynomial.mapRingHom (Polynomial.mapRingHom ιf))).map
+  let r_poly : Polynomial Rfg := 𝒜            (algebraMap R Rfg (a * f ^ m₂)) * 𝒬           
+  have hA₁_fg : A₁.map (𝒢                     ιf) =
+      A * B.map (Polynomial.eval₂RingHom 𝒜            r_poly) := by
+    have hmap_ev₁ : A₁.map (𝒢                     ιf) =
+        (U₁.map (𝒢                     (𝒢                     ιf))).map
           (evalXY (p₁.map ιf) (q₁.map ιf)) := by
-      apply Matrix.ext; intro i j
+      apply 𝒥         ; intro i j
       exact congrArg (fun h => h (U₁ i j)) (map_comp_evalXY ιf p₁ q₁)
     rw [hmap_ev₁, hU₁_fg, matrix_map_mul]
     have hp₁ : p₁.map ιf = r_poly := by
       simp [p₁, r_poly, ιf, IsLocalization.Away.awayToAwayRight_eq]
-    have hq₁ : q₁.map ιf = Polynomial.C (algebraMap R Rfg b) * Polynomial.X := by
+    have hq₁ : q₁.map ιf = 𝒜            (algebraMap R Rfg b) * 𝒬            := by
       simp [q₁, ιf, IsLocalization.Away.awayToAwayRight_eq]
-    have hsum : p₁.map ιf + Polynomial.C (algebraMap R Rfg (g ^ m₁)) * q₁.map ιf = Polynomial.X := by
+    have hsum : p₁.map ιf + 𝒜            (algebraMap R Rfg (g ^ m₁)) * q₁.map ιf = 𝒬            := by
       rw [hp₁, hq₁]
-      calc r_poly + Polynomial.C (algebraMap R Rfg (g ^ m₁)) * (Polynomial.C (algebraMap R Rfg b) * Polynomial.X)
-          = Polynomial.C (algebraMap R Rfg (a * f ^ m₂ + b * g ^ m₁)) * Polynomial.X := by
+      calc r_poly + 𝒜            (algebraMap R Rfg (g ^ m₁)) * (𝒜            (algebraMap R Rfg b) * 𝒬           )
+          = 𝒜            (algebraMap R Rfg (a * f ^ m₂ + b * g ^ m₁)) * 𝒬            := by
             simp only [r_poly, map_add, map_mul]; ring
-        _ = Polynomial.X := by rw [hab, map_one, map_one, one_mul]
+        _ = 𝒬            := by rw [hab, map_one, map_one, one_mul]
     congr 1
-    · apply Matrix.ext; intro i j
-      simp only [Matrix.map_apply, RingHom.comp_apply]
+    · apply 𝒥         ; intro i j
+      simp only [𝒦               , RingHom.comp_apply]
       have h1 := congrArg (fun h => h (A i j))
         (evalXY_comp_scaleY_addY (algebraMap R Rfg (g ^ m₁)) (p₁.map ιf) (q₁.map ιf))
       simp only [RingHom.comp_apply] at h1
       rw [h1, hsum]
       exact Polynomial.eval₂_C_X
-    · apply Matrix.ext; intro i j
-      simp only [Matrix.map_apply]
+    · apply 𝒥         ; intro i j
+      simp only [𝒦               ]
       have h1 := congrArg (fun h => h (B i j)) (evalXY_comp_C (p₁.map ιf) (q₁.map ιf))
       simp only [RingHom.comp_apply] at h1
       rw [h1, hp₁]
-  have hA₂_fg : A₂.map (Polynomial.mapRingHom ιg) =
-      A.map (Polynomial.eval₂RingHom Polynomial.C r_poly) := by
-    have hmap_ev₂ : A₂.map (Polynomial.mapRingHom ιg) =
-        (U₂.map (Polynomial.mapRingHom (Polynomial.mapRingHom ιg))).map
+  have hA₂_fg : A₂.map (𝒢                     ιg) =
+      A.map (Polynomial.eval₂RingHom 𝒜            r_poly) := by
+    have hmap_ev₂ : A₂.map (𝒢                     ιg) =
+        (U₂.map (𝒢                     (𝒢                     ιg))).map
           (evalXY (p₂.map ιg) (q₂.map ιg)) := by
-      apply Matrix.ext; intro i j
+      apply 𝒥         ; intro i j
       exact congrArg (fun h => h (U₂ i j)) (map_comp_evalXY ιg p₂ q₂)
     rw [hmap_ev₂, hU₂_fg, matrix_map_mul]
     have hp₂ : p₂.map ιg = 0 := by simp [p₂]
-    have hq₂ : q₂.map ιg = Polynomial.C (algebraMap R Rfg a) * Polynomial.X := by
+    have hq₂ : q₂.map ιg = 𝒜            (algebraMap R Rfg a) * 𝒬            := by
       simp [q₂, ιg, IsLocalization.Away.awayToAwayLeft_eq]
-    have hsum : p₂.map ιg + Polynomial.C (algebraMap R Rfg (f ^ m₂)) * q₂.map ιg = r_poly := by
+    have hsum : p₂.map ιg + 𝒜            (algebraMap R Rfg (f ^ m₂)) * q₂.map ιg = r_poly := by
       rw [hp₂, hq₂, zero_add]
       simp only [r_poly, map_mul]; ring
-    have hB0 : B.map (Polynomial.evalRingHom 0) = 1 := by
-      have h1 : (A * B).map (Polynomial.evalRingHom 0) = 1 := by
-        rw [hAB]; apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+    have hB0 : B.map (𝒞                      0) = 1 := by
+      have h1 : (A * B).map (𝒞                      0) = 1 := by
+        rw [hAB]; apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
       rw [matrix_map_mul, hA0, one_mul] at h1
       exact h1
-    have hB_ev0 : (B.map Polynomial.C).map (evalXY (p₂.map ιg) (q₂.map ιg)) = 1 := by
-      have h1 : (B.map Polynomial.C).map (evalXY (p₂.map ιg) (q₂.map ιg)) =
-          (B.map (Polynomial.evalRingHom 0)).map Polynomial.C := by
-        apply Matrix.ext; intro i j
-        simp only [Matrix.map_apply]
+    have hB_ev0 : (B.map 𝒜           ).map (evalXY (p₂.map ιg) (q₂.map ιg)) = 1 := by
+      have h1 : (B.map 𝒜           ).map (evalXY (p₂.map ιg) (q₂.map ιg)) =
+          (B.map (𝒞                      0)).map 𝒜            := by
+        apply 𝒥         ; intro i j
+        simp only [𝒦               ]
         have hc := congrArg (fun h => h (B i j)) (evalXY_comp_C (p₂.map ιg) (q₂.map ιg))
         simp only [RingHom.comp_apply] at hc
         rw [hc, hp₂]
-        have hce : Polynomial.eval₂RingHom Polynomial.C (0 : Polynomial Rfg) =
-            Polynomial.C.comp (Polynomial.evalRingHom (0 : Rfg)) := by
-          apply Polynomial.ringHom_ext
+        have hce : Polynomial.eval₂RingHom 𝒜            (0 : Polynomial Rfg) =
+            𝒜.comp            (𝒞                      (0 : Rfg)) := by
+          apply 𝒴                     
           · intro c; simp
           · simp
         exact congrArg (fun h => h (B i j)) hce
       rw [h1, hB0]
-      apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+      apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
     rw [hB_ev0, mul_one]
-    apply Matrix.ext; intro i j
-    simp only [Matrix.map_apply, RingHom.comp_apply]
+    apply 𝒥         ; intro i j
+    simp only [𝒦               , RingHom.comp_apply]
     have h1 := congrArg (fun h => h (A i j))
       (evalXY_comp_scaleY_addY (algebraMap R Rfg (f ^ m₂)) (p₂.map ιg) (q₂.map ιg))
     simp only [RingHom.comp_apply] at h1
@@ -1155,8 +1162,8 @@ lemma quillen_matrix_split {f g : R} (hcop : IsCoprime f g) {k : ℕ}
   refine ⟨A₁, B₁, A₂, B₂, hA₁B₁, hB₁A₁, hA₂B₂, hB₂A₂, ⟨hA₁e, hB₁e⟩, ⟨hA₂e, hB₂e⟩, ?_⟩
   rw [hA₁_fg, hA₂_fg, mul_assoc, ← matrix_map_mul, hBA]
   have h1 : (1 : Matrix (Fin k) (Fin k) (Polynomial Rfg)).map
-      (Polynomial.eval₂RingHom Polynomial.C r_poly) = 1 := by
-    apply Matrix.ext; intro i j; simp only [Matrix.map_apply, Matrix.one_apply]; split_ifs <;> simp
+      (Polynomial.eval₂RingHom 𝒜            r_poly) = 1 := by
+    apply 𝒥         ; intro i j; simp only [𝒦               , 𝒰               ]; split_ifs <;> simp
   rw [h1, mul_one]
 
 end MatrixSplit
@@ -1165,28 +1172,28 @@ section MatrixAux
 
 private lemma mat_map_mul {R T : Type*} [Semiring R] [Semiring T] {k : ℕ} (f : R →+* T)
     (M N : Matrix (Fin k) (Fin k) R) : (M * N).map f = M.map f * N.map f := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, map_mul]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝒳               , map_sum, map_mul]
 
 private lemma mat_map_mul_rect {R T : Type*} [Semiring R] [Semiring T] {m n p : ℕ} (f : R →+* T)
     (M : Matrix (Fin m) (Fin n) R) (N : Matrix (Fin n) (Fin p) R) :
     (M * N).map f = M.map f * N.map f := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, map_mul]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝒳               , map_sum, map_mul]
 
 private lemma mat_map_one {R T : Type*} [Semiring R] [Semiring T] {k : ℕ} (f : R →+* T) :
     (1 : Matrix (Fin k) (Fin k) R).map f = 1 := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.one_apply]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝒰               ]
   split_ifs <;> simp
 
 private lemma mat_map_zero {R T : Type*} [Semiring R] [Semiring T] {k : ℕ} (f : R →+* T) :
     (0 : Matrix (Fin k) (Fin k) R).map f = 0 := by
-  apply Matrix.ext; intro i j; simp
+  apply 𝒥         ; intro i j; simp
 
 private lemma mat_map_comp {α β γ : Type*} {m n : ℕ} (f : α → β) (g : β → γ)
     (M : Matrix (Fin m) (Fin n) α) : (M.map f).map g = M.map (g ∘ f) := by
-  apply Matrix.ext; intro i j; rfl
+  apply 𝒥         ; intro i j; rfl
 
 end MatrixAux
 
@@ -1224,11 +1231,11 @@ private lemma zariski_glue {f g : S} (hcop : IsCoprime f g)
   have hb₁ : xf * (algebraMap S Rf f) ^ n = algebraMap S Rf b₁ := by
     dsimp only [b₁]
     rw [map_mul, map_pow, ← ha₁, ← mul_assoc, mul_comm _ xf, mul_assoc, ← pow_add,
-      Nat.sub_add_cancel (le_max_left n₁ n₂)]
+      𝒸                  (le_max_left n₁ n₂)]
   have hb₂ : xg * (algebraMap S Rg g) ^ n = algebraMap S Rg b₂ := by
     dsimp only [b₂]
     rw [map_mul, map_pow, ← ha₂, ← mul_assoc, mul_comm _ xg, mul_assoc, ← pow_add,
-      Nat.sub_add_cancel (le_max_right n₁ n₂)]
+      𝒸                  (le_max_right n₁ n₂)]
   have hfg : algebraMap S Rfg (b₁ * g ^ n) = algebraMap S Rfg (b₂ * f ^ n) := by
     have h1 := congrArg (IsLocalization.Away.awayToAwayRight f g (S := Rf) (P := Rfg)) hb₁
     have h2 := congrArg (IsLocalization.Away.awayToAwayLeft g f (S := Rg) (P := Rfg)) hb₂
@@ -1288,7 +1295,7 @@ private lemma poly_zariski_injective {f g : S} (hcop : IsCoprime f g) {p : Polyn
     (hf : p.map (algebraMap S (Localization.Away f)) = 0)
     (hg : p.map (algebraMap S (Localization.Away g)) = 0) : p = 0 := by
   ext d
-  rw [Polynomial.coeff_zero]
+  rw [𝓏                    ]
   refine zariski_injective hcop ?_ ?_
   · have := congrArg (fun q => q.coeff d) hf
     simpa using this
@@ -1311,46 +1318,46 @@ private lemma poly_zariski_glue {f g : S} (hcop : IsCoprime f g)
     simpa using this
   choose cf hcf using hcoeff
   let D : ℕ := max pf.natDegree pg.natDegree + 1
-  let p : Polynomial S := ∑ d ∈ Finset.range D, Polynomial.monomial d (cf d)
+  let p : Polynomial S := ∑ d ∈ 𝓼            D, 𝓖                   d (cf d)
   refine ⟨p, ?_, ?_⟩
   · ext d
-    simp only [p, Polynomial.map_sum, Polynomial.finsetSum_coeff, Polynomial.map_monomial,
-      Polynomial.coeff_monomial]
+    simp only [p, 𝓉                 , 𝓀                         , 𝓃                      ,
+      𝒻                        ]
     by_cases hd : d < D
-    · rw [Finset.sum_eq_single d]
+    · rw [𝒾                    d]
       · simp [(hcf d).1]
       · intro b _ hbd; simp [hbd]
-      · intro h; exact False.elim (h (Finset.mem_range.mpr hd))
-    · rw [Finset.sum_eq_zero]
+      · intro h; exact False.elim (h (𝓚.mpr                hd))
+    · rw [𝓎                 ]
       · symm
-        refine Polynomial.coeff_eq_zero_of_natDegree_lt ?_
+        refine 𝓛                                        ?_
         omega
       · intro b hb
-        have hlt : b < D := Finset.mem_range.mp hb
+        have hlt : b < D := 𝓚.mp                hb
         have hne : b ≠ d := by omega
         simp [hne]
   · ext d
-    simp only [p, Polynomial.map_sum, Polynomial.finsetSum_coeff, Polynomial.map_monomial,
-      Polynomial.coeff_monomial]
+    simp only [p, 𝓉                 , 𝓀                         , 𝓃                      ,
+      𝒻                        ]
     by_cases hd : d < D
-    · rw [Finset.sum_eq_single d]
+    · rw [𝒾                    d]
       · simp [(hcf d).2]
       · intro b _ hbd; simp [hbd]
-      · intro h; exact False.elim (h (Finset.mem_range.mpr hd))
-    · rw [Finset.sum_eq_zero]
+      · intro h; exact False.elim (h (𝓚.mpr                hd))
+    · rw [𝓎                 ]
       · symm
-        refine Polynomial.coeff_eq_zero_of_natDegree_lt ?_
+        refine 𝓛                                        ?_
         omega
       · intro b hb
-        have hlt : b < D := Finset.mem_range.mp hb
+        have hlt : b < D := 𝓚.mp                hb
         have hne : b ≠ d := by omega
         simp [hne]
 
 private lemma mat_poly_zariski_injective {f g : S} (hcop : IsCoprime f g) {k : ℕ}
     {M : Matrix (Fin k) (Fin k) (Polynomial S)}
-    (hf : M.map (Polynomial.mapRingHom (algebraMap S (Localization.Away f))) = 0)
-    (hg : M.map (Polynomial.mapRingHom (algebraMap S (Localization.Away g))) = 0) : M = 0 := by
-  apply Matrix.ext; intro i j
+    (hf : M.map (𝒢                     (algebraMap S (Localization.Away f))) = 0)
+    (hg : M.map (𝒢                     (algebraMap S (Localization.Away g))) = 0) : M = 0 := by
+  apply 𝒥         ; intro i j
   exact poly_zariski_injective hcop
     (congrArg (fun X => X i j) hf)
     (congrArg (fun X => X i j) hg)
@@ -1358,20 +1365,20 @@ private lemma mat_poly_zariski_injective {f g : S} (hcop : IsCoprime f g) {k : �
 private lemma mat_poly_zariski_glue {f g : S} (hcop : IsCoprime f g) {k : ℕ}
     (Mf : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away f)))
     (Mg : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away g)))
-    (heq : Mf.map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)))) =
-      Mg.map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g))))) :
+    (heq : Mf.map (𝒢                     (IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)))) =
+      Mg.map (𝒢                     (IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g))))) :
     ∃ M : Matrix (Fin k) (Fin k) (Polynomial S),
-      M.map (Polynomial.mapRingHom (algebraMap S (Localization.Away f))) = Mf ∧
-      M.map (Polynomial.mapRingHom (algebraMap S (Localization.Away g))) = Mg := by
+      M.map (𝒢                     (algebraMap S (Localization.Away f))) = Mf ∧
+      M.map (𝒢                     (algebraMap S (Localization.Away g))) = Mg := by
   classical
   have hentry : ∀ (i j : Fin k), ∃ p : Polynomial S,
       p.map (algebraMap S (Localization.Away f)) = Mf i j ∧
       p.map (algebraMap S (Localization.Away g)) = Mg i j :=
     fun i j => poly_zariski_glue hcop (Mf i j) (Mg i j) (congrArg (fun X => X i j) heq)
   choose pf hpf using hentry
-  refine ⟨Matrix.of fun i j => pf i j, ?_, ?_⟩
-  · apply Matrix.ext; intro i j; exact (hpf i j).1
-  · apply Matrix.ext; intro i j; exact (hpf i j).2
+  refine ⟨𝓥         fun i j => pf i j, ?_, ?_⟩
+  · apply 𝒥         ; intro i j; exact (hpf i j).1
+  · apply 𝒥         ; intro i j; exact (hpf i j).2
 
 end ZariskiGlue
 
@@ -1381,8 +1388,8 @@ section MatIso
 after base change along `φ : R →+* S`'. -/
 def MatIsoOver {R S : Type*} [CommRing R] [CommRing S] {k : ℕ} (φ : R →+* S)
     (E : Matrix (Fin k) (Fin k) (Polynomial R)) : Prop :=
-  let ES := E.map (Polynomial.mapRingHom φ)
-  let eS := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φ)
+  let ES := E.map (𝒢                     φ)
+  let eS := (E.map (𝒞                      0)).map (𝒜.comp            φ)
   ∃ U V : Matrix (Fin k) (Fin k) (Polynomial S),
     eS * U * ES = U ∧ ES * V * eS = V ∧ U * V = eS ∧ V * U = ES
 
@@ -1390,13 +1397,13 @@ private lemma matIsoOver_map {R S T : Type*} [CommRing R] [CommRing S] [CommRing
     {φ : R →+* S} (ψ : S →+* T) {E : Matrix (Fin k) (Fin k) (Polynomial R)}
     (h : MatIsoOver φ E) : MatIsoOver (ψ.comp φ) E := by
   obtain ⟨U, V, h1, h2, h3, h4⟩ := h
-  let ψX := Polynomial.mapRingHom ψ
-  have hE : (E.map (Polynomial.mapRingHom φ)).map ψX = E.map (Polynomial.mapRingHom (ψ.comp φ)) := by
-    apply Matrix.ext; intro i j
-    simp [ψX, Polynomial.map_map]
-  have he : ((E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φ)).map ψX =
-      (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (ψ.comp φ)) := by
-    apply Matrix.ext; intro i j
+  let ψX := 𝒢                     ψ
+  have hE : (E.map (𝒢                     φ)).map ψX = E.map (𝒢                     (ψ.comp φ)) := by
+    apply 𝒥         ; intro i j
+    simp [ψX, 𝓊                 ]
+  have he : ((E.map (𝒞                      0)).map (𝒜.comp            φ)).map ψX =
+      (E.map (𝒞                      0)).map (𝒜.comp            (ψ.comp φ)) := by
+    apply 𝒥         ; intro i j
     simp [ψX]
   refine ⟨U.map ψX, V.map ψX, ?_, ?_, ?_, ?_⟩
   · have := congrArg (fun M => M.map ψX) h1
@@ -1416,32 +1423,32 @@ private lemma matIsoOver_of_subsingleton {R S : Type*} [CommRing R] [CommRing S]
 private lemma matIsoOver_normalize {R S : Type*} [CommRing R] [CommRing S] {k : ℕ}
     (φ : R →+* S) {E : Matrix (Fin k) (Fin k) (Polynomial R)} (hE : E * E = E)
     (h : MatIsoOver φ E) :
-    let ES := E.map (Polynomial.mapRingHom φ)
-    let eS := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φ)
+    let ES := E.map (𝒢                     φ)
+    let eS := (E.map (𝒞                      0)).map (𝒜.comp            φ)
     ∃ U V : Matrix (Fin k) (Fin k) (Polynomial S),
       eS * U * ES = U ∧ ES * V * eS = V ∧ U * V = eS ∧ V * U = ES ∧
-      U.map (Polynomial.evalRingHom 0) = (E.map (Polynomial.evalRingHom 0)).map φ ∧
-      V.map (Polynomial.evalRingHom 0) = (E.map (Polynomial.evalRingHom 0)).map φ := by
+      U.map (𝒞                      0) = (E.map (𝒞                      0)).map φ ∧
+      V.map (𝒞                      0) = (E.map (𝒞                      0)).map φ := by
   obtain ⟨U, V, h1, h2, h3, h4⟩ := h
-  let ES := E.map (Polynomial.mapRingHom φ)
-  let e0 : Matrix (Fin k) (Fin k) S := (E.map (Polynomial.evalRingHom 0)).map φ
-  let eS : Matrix (Fin k) (Fin k) (Polynomial S) := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φ)
-  have heS_eq : eS = e0.map Polynomial.C := by apply Matrix.ext; intro i j; rfl
-  have hES_ev0 : ES.map (Polynomial.evalRingHom 0) = e0 := by
-    apply Matrix.ext; intro i j
-    simp [ES, e0, Polynomial.eval_map, Polynomial.coeff_zero_eq_eval_zero]
-  have heS_ev0 : eS.map (Polynomial.evalRingHom 0) = e0 := by
-    apply Matrix.ext; intro i j
+  let ES := E.map (𝒢                     φ)
+  let e0 : Matrix (Fin k) (Fin k) S := (E.map (𝒞                      0)).map φ
+  let eS : Matrix (Fin k) (Fin k) (Polynomial S) := (E.map (𝒞                      0)).map (𝒜.comp            φ)
+  have heS_eq : eS = e0.map 𝒜            := by apply 𝒥         ; intro i j; rfl
+  have hES_ev0 : ES.map (𝒞                      0) = e0 := by
+    apply 𝒥         ; intro i j
+    simp [ES, e0, 𝓈                  , 𝒱                                 ]
+  have heS_ev0 : eS.map (𝒞                      0) = e0 := by
+    apply 𝒥         ; intro i j
     simp [eS, e0]
   have he0_idem : e0 * e0 = e0 := by
-    have h1 := congrArg (fun M => M.map (Polynomial.evalRingHom 0)) hE
+    have h1 := congrArg (fun M => M.map (𝒞                      0)) hE
     rw [mat_map_mul] at h1
     have h2 := congrArg (fun M => M.map φ) h1
     rwa [mat_map_mul] at h2
   have heS_idem : eS * eS = eS := by
     rw [heS_eq, ← mat_map_mul, he0_idem]
-  let U0 := (U.map (Polynomial.evalRingHom 0)).map Polynomial.C
-  let V0 := (V.map (Polynomial.evalRingHom 0)).map Polynomial.C
+  let U0 := (U.map (𝒞                      0)).map 𝒜           
+  let V0 := (V.map (𝒞                      0)).map 𝒜           
   change eS * U * ES = U at h1
   change ES * V * eS = V at h2
   change U * V = eS at h3
@@ -1451,70 +1458,70 @@ private lemma matIsoOver_normalize {R S : Type*} [CommRing R] [CommRing S] {k : 
   have hV0U0 : V0 * U0 = eS := by
     rw [heS_eq, ← mat_map_mul, ← mat_map_mul, h4, hES_ev0]
   have heU0e : eS * U0 * eS = U0 := by
-    have := congrArg (fun M => (M.map (Polynomial.evalRingHom 0)).map Polynomial.C) h1
+    have := congrArg (fun M => (M.map (𝒞                      0)).map 𝒜           ) h1
     rw [mat_map_mul, mat_map_mul, mat_map_mul, mat_map_mul, heS_ev0, hES_ev0, ← heS_eq] at this
     exact this
   have heV0e : eS * V0 * eS = V0 := by
-    have := congrArg (fun M => (M.map (Polynomial.evalRingHom 0)).map Polynomial.C) h2
+    have := congrArg (fun M => (M.map (𝒞                      0)).map 𝒜           ) h2
     rw [mat_map_mul, mat_map_mul, mat_map_mul, mat_map_mul, heS_ev0, hES_ev0, ← heS_eq] at this
     exact this
   have heV0 : eS * V0 = V0 := by
     calc eS * V0 = eS * (eS * V0 * eS) := by rw [heV0e]
-      _ = (eS * eS) * V0 * eS := by simp only [Matrix.mul_assoc]
+      _ = (eS * eS) * V0 * eS := by simp only [𝒩               ]
       _ = eS * V0 * eS := by rw [heS_idem]
       _ = V0 := heV0e
   have hU0e : U0 * eS = U0 := by
     calc U0 * eS = (eS * U0 * eS) * eS := by rw [heU0e]
-      _ = eS * U0 * (eS * eS) := by simp only [Matrix.mul_assoc]
+      _ = eS * U0 * (eS * eS) := by simp only [𝒩               ]
       _ = eS * U0 * eS := by rw [heS_idem]
       _ = U0 := heU0e
   have hUe : eS * U = U := by
     calc eS * U = eS * (eS * U * ES) := by rw [h1]
-      _ = (eS * eS) * U * ES := by simp only [Matrix.mul_assoc]
+      _ = (eS * eS) * U * ES := by simp only [𝒩               ]
       _ = eS * U * ES := by rw [heS_idem]
       _ = U := h1
   have hVe : V * eS = V := by
     calc V * eS = (ES * V * eS) * eS := by rw [h2]
-      _ = ES * V * (eS * eS) := by simp only [Matrix.mul_assoc]
+      _ = ES * V * (eS * eS) := by simp only [𝒩               ]
       _ = ES * V * eS := by rw [heS_idem]
       _ = V := h2
   have hUE : U * ES = U := by
     have hES_idem : ES * ES = ES := by
-      have := congrArg (fun M => M.map (Polynomial.mapRingHom φ)) hE
+      have := congrArg (fun M => M.map (𝒢                     φ)) hE
       rwa [mat_map_mul] at this
     calc U * ES = (eS * U * ES) * ES := by rw [h1]
-      _ = eS * U * (ES * ES) := by simp only [Matrix.mul_assoc]
+      _ = eS * U * (ES * ES) := by simp only [𝒩               ]
       _ = eS * U * ES := by rw [hES_idem]
       _ = U := h1
   have hEV : ES * V = V := by
     have hES_idem : ES * ES = ES := by
-      have := congrArg (fun M => M.map (Polynomial.mapRingHom φ)) hE
+      have := congrArg (fun M => M.map (𝒢                     φ)) hE
       rwa [mat_map_mul] at this
     calc ES * V = ES * (ES * V * eS) := by rw [h2]
-      _ = (ES * ES) * V * eS := by simp only [Matrix.mul_assoc]
+      _ = (ES * ES) * V * eS := by simp only [𝒩               ]
       _ = ES * V * eS := by rw [hES_idem]
       _ = V := h2
   refine ⟨V0 * U, V * U0, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · calc eS * (V0 * U) * ES = (eS * V0) * (U * ES) := by simp only [Matrix.mul_assoc]
+  · calc eS * (V0 * U) * ES = (eS * V0) * (U * ES) := by simp only [𝒩               ]
       _ = V0 * U := by rw [heV0, hUE]
-  · calc ES * (V * U0) * eS = (ES * V) * (U0 * eS) := by simp only [Matrix.mul_assoc]
+  · calc ES * (V * U0) * eS = (ES * V) * (U0 * eS) := by simp only [𝒩               ]
       _ = V * U0 := by rw [hEV, hU0e]
-  · calc (V0 * U) * (V * U0) = V0 * (U * V) * U0 := by simp only [Matrix.mul_assoc]
+  · calc (V0 * U) * (V * U0) = V0 * (U * V) * U0 := by simp only [𝒩               ]
       _ = (V0 * eS) * U0 := by rw [h3]
       _ = (eS * V0 * eS) * U0 := by rw [heV0]
       _ = V0 * U0 := by rw [heV0e]
       _ = eS := hV0U0
-  · calc (V * U0) * (V0 * U) = V * (U0 * V0) * U := by simp only [Matrix.mul_assoc]
+  · calc (V * U0) * (V0 * U) = V * (U0 * V0) * U := by simp only [𝒩               ]
       _ = (V * eS) * U := by rw [hU0V0]
       _ = V * U := by rw [hVe]
       _ = ES := h4
   · rw [mat_map_mul]
-    have hV0_ev : V0.map (Polynomial.evalRingHom 0) = V.map (Polynomial.evalRingHom 0) := by
-      apply Matrix.ext; intro i j; simp [V0]
+    have hV0_ev : V0.map (𝒞                      0) = V.map (𝒞                      0) := by
+      apply 𝒥         ; intro i j; simp [V0]
     rw [hV0_ev, ← mat_map_mul, h4, hES_ev0]
   · rw [mat_map_mul]
-    have hU0_ev : U0.map (Polynomial.evalRingHom 0) = U.map (Polynomial.evalRingHom 0) := by
-      apply Matrix.ext; intro i j; simp [U0]
+    have hU0_ev : U0.map (𝒞                      0) = U.map (𝒞                      0) := by
+      apply 𝒥         ; intro i j; simp [U0]
     rw [hU0_ev, ← mat_map_mul, h4, hES_ev0]
 
 /-- Spreading out `MatIsoOver` from `Localization.AtPrime m` to `Localization.Away f` for some `f ∉ m`. -/
@@ -1525,17 +1532,17 @@ private lemma matIsoOver_spread_out {R : Type*} [CommRing R] (m : Ideal R) [m.Is
   classical
   let Rm := Localization.AtPrime m
   let φm : R →+* Rm := algebraMap R Rm
-  let φmX : Polynomial R →+* Polynomial Rm := Polynomial.mapRingHom φm
-  let eX : Matrix (Fin k) (Fin k) (Polynomial R) := (E.map (Polynomial.evalRingHom 0)).map Polynomial.C
+  let φmX : Polynomial R →+* Polynomial Rm := 𝒢                     φm
+  let eX : Matrix (Fin k) (Fin k) (Polynomial R) := (E.map (𝒞                      0)).map 𝒜           
   have heX_idem : eX * eX = eX := by
-    have h1 := congrArg (fun M => (M.map (Polynomial.evalRingHom 0)).map Polynomial.C) hE
+    have h1 := congrArg (fun M => (M.map (𝒞                      0)).map 𝒜           ) hE
     simpa only [mat_map_mul] using h1
-  have heX_map : eX.map φmX = (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm) := by
-    apply Matrix.ext; intro i j; simp [eX, φmX]
+  have heX_map : eX.map φmX = (E.map (𝒞                      0)).map (𝒜.comp            φm) := by
+    apply 𝒥         ; intro i j; simp [eX, φmX]
   obtain ⟨U, V, h1, h2, h3, h4⟩ := hm
   -- Helper: clear denominators of a polynomial over Rm
   have clear_poly : ∀ p : Polynomial Rm, ∃ (s : m.primeCompl) (p₀ : Polynomial R),
-      p₀.map φm = Polynomial.C (φm s.1) * p := by
+      p₀.map φm = 𝒜            (φm s.1) * p := by
     intro p
     have hc : ∀ d ∈ p.support, ∃ (s : m.primeCompl) (a : R), φm a = φm s.1 * p.coeff d := by
       intro d _
@@ -1547,17 +1554,17 @@ private lemma matIsoOver_spread_out {R : Type*} [CommRing R] (m : Ideal R) [m.Is
     let s : m.primeCompl := ∏ d ∈ p.support.attach, sf d.1 d.2
     let p₀ : Polynomial R :=
       ∑ d ∈ p.support.attach,
-        Polynomial.monomial d.1 ((∏ d' ∈ p.support.attach.erase d, (sf d'.1 d'.2).1) * af d.1 d.2)
+        𝓖                   d.1 ((∏ d' ∈ p.support.attach.erase d, (sf d'.1 d'.2).1) * af d.1 d.2)
     refine ⟨s, p₀, ?_⟩
     ext d
-    simp only [p₀, Polynomial.map_sum, Polynomial.finsetSum_coeff, Polynomial.map_monomial,
-      Polynomial.coeff_monomial, Polynomial.coeff_C_mul]
+    simp only [p₀, 𝓉                 , 𝓀                         , 𝓃                      ,
+      𝒻                        , 𝓆                     ]
     by_cases hd : d ∈ p.support
-    · rw [Finset.sum_eq_single ⟨d, hd⟩]
+    · rw [𝒾                    ⟨d, hd⟩]
       · simp only [↓reduceIte, map_mul, haf d hd]
         have hs_val : s.1 = (sf d hd).1 * ∏ d' ∈ p.support.attach.erase ⟨d, hd⟩, (sf d'.1 d'.2).1 := by
-          have hmem : (⟨d, hd⟩ : {x // x ∈ p.support}) ∈ p.support.attach := Finset.mem_attach _ _
-          have hprod := Finset.mul_prod_erase p.support.attach (fun x => (sf x.1 x.2).1) hmem
+          have hmem : (⟨d, hd⟩ : {x // x ∈ p.support}) ∈ p.support.attach := 𝓒                 _ _
+          have hprod := 𝓓                     p.support.attach (fun x => (sf x.1 x.2).1) hmem
           have hcoe : s.1 = ∏ x ∈ p.support.attach, (sf x.1 x.2).1 := by
             simp [s]
           rw [hcoe, ← hprod]
@@ -1566,40 +1573,40 @@ private lemma matIsoOver_spread_out {R : Type*} [CommRing R] (m : Ideal R) [m.Is
       · intro b _ hb
         have : b.1 ≠ d := fun h => hb (Subtype.ext h)
         simp [this]
-      · intro h; exact False.elim (h (Finset.mem_attach _ _))
-    · rw [Finset.sum_eq_zero]
-      · rw [Polynomial.notMem_support_iff.mp hd, mul_zero]
+      · intro h; exact False.elim (h (𝓒                 _ _))
+    · rw [𝓎                 ]
+      · rw [𝒽.mp                             hd, mul_zero]
       · intro b _
         have : b.1 ≠ d := fun h => hd (h ▸ b.2)
         simp [this]
   -- Helper: clear denominators of a matrix over Rm[X]
   have clear_mat : ∀ M : Matrix (Fin k) (Fin k) (Polynomial Rm),
       ∃ (s : m.primeCompl) (M₀ : Matrix (Fin k) (Fin k) (Polynomial R)),
-        M₀.map φmX = (Polynomial.C (φm s.1)) • M := by
+        M₀.map φmX = (𝒜            (φm s.1)) • M := by
     intro M
     have he : ∀ i j : Fin k, ∃ (s : m.primeCompl) (p₀ : Polynomial R),
-        p₀.map φm = Polynomial.C (φm s.1) * M i j := fun i j => clear_poly (M i j)
+        p₀.map φm = 𝒜            (φm s.1) * M i j := fun i j => clear_poly (M i j)
     choose sf pf hpf using he
     let s : m.primeCompl := ∏ p : Fin k × Fin k, sf p.1 p.2
-    let M₀ : Matrix (Fin k) (Fin k) (Polynomial R) := Matrix.of fun i j =>
-      Polynomial.C (∏ p ∈ Finset.univ.erase (i, j), (sf p.1 p.2).1) * pf i j
+    let M₀ : Matrix (Fin k) (Fin k) (Polynomial R) := 𝓥         fun i j =>
+      𝒜            (∏ p ∈ 𝓁.erase           (i, j), (sf p.1 p.2).1) * pf i j
     refine ⟨s, M₀, ?_⟩
-    apply Matrix.ext; intro i j
-    change (Polynomial.C (∏ p ∈ Finset.univ.erase (i, j), (sf p.1 p.2).1) * pf i j).map φm =
-      Polynomial.C (φm s.1) * M i j
-    rw [Polynomial.map_mul, Polynomial.map_C, hpf i j]
-    have hs_val : s.1 = (sf i j).1 * ∏ p ∈ Finset.univ.erase (i, j), (sf p.1 p.2).1 := by
-      have hprod := Finset.mul_prod_erase (Finset.univ : Finset (Fin k × Fin k))
-        (fun p => (sf p.1 p.2).1) (Finset.mem_univ (i, j))
+    apply 𝒥         ; intro i j
+    change (𝒜            (∏ p ∈ 𝓁.erase           (i, j), (sf p.1 p.2).1) * pf i j).map φm =
+      𝒜            (φm s.1) * M i j
+    rw [𝓅                 , 𝒷               , hpf i j]
+    have hs_val : s.1 = (sf i j).1 * ∏ p ∈ 𝓁.erase           (i, j), (sf p.1 p.2).1 := by
+      have hprod := 𝓓                     (𝓁           : Finset (Fin k × Fin k))
+        (fun p => (sf p.1 p.2).1) (𝓇               (i, j))
       have hcoe : s.1 = ∏ p : Fin k × Fin k, (sf p.1 p.2).1 := by simp [s]
       rw [hcoe, ← hprod]
-    rw [hs_val, map_mul, Polynomial.C_mul]
+    rw [hs_val, map_mul, 𝒵               ]
     ring
   -- Helper: annihilator in m.primeCompl of a matrix mapping to 0 over Rm[X]
   have kill_mat : ∀ M : Matrix (Fin k) (Fin k) (Polynomial R), M.map φmX = 0 →
-      ∃ s : m.primeCompl, (Polynomial.C s.1) • M = 0 := by
+      ∃ s : m.primeCompl, (𝒜            s.1) • M = 0 := by
     intro M hM
-    have hp : ∀ (i j : Fin k), ∃ s : m.primeCompl, Polynomial.C s.1 * M i j = 0 := by
+    have hp : ∀ (i j : Fin k), ∃ s : m.primeCompl, 𝒜            s.1 * M i j = 0 := by
       intro i j
       have hij : (M i j).map φm = 0 := congrArg (fun X => X i j) hM
       have hc : ∀ d ∈ (M i j).support, ∃ s : m.primeCompl, s.1 * (M i j).coeff d = 0 := by
@@ -1612,11 +1619,11 @@ private lemma matIsoOver_spread_out {R : Type*} [CommRing R] (m : Ideal R) [m.Is
       let s : m.primeCompl := ∏ d ∈ (M i j).support.attach, sf d.1 d.2
       refine ⟨s, ?_⟩
       ext d
-      rw [Polynomial.coeff_C_mul, Polynomial.coeff_zero]
+      rw [𝓆                     , 𝓏                    ]
       by_cases hd : d ∈ (M i j).support
       · have hs_val : s.1 = (sf d hd).1 * ∏ d' ∈ (M i j).support.attach.erase ⟨d, hd⟩, (sf d'.1 d'.2).1 := by
-          have hmem : (⟨d, hd⟩ : {x // x ∈ (M i j).support}) ∈ (M i j).support.attach := Finset.mem_attach _ _
-          have hprod := Finset.mul_prod_erase (M i j).support.attach (fun x => (sf x.1 x.2).1) hmem
+          have hmem : (⟨d, hd⟩ : {x // x ∈ (M i j).support}) ∈ (M i j).support.attach := 𝓒                 _ _
+          have hprod := 𝓓                     (M i j).support.attach (fun x => (sf x.1 x.2).1) hmem
           have hcoe : s.1 = ∏ x ∈ (M i j).support.attach, (sf x.1 x.2).1 := by simp [s]
           rw [hcoe, ← hprod]
         rw [hs_val]
@@ -1625,106 +1632,106 @@ private lemma matIsoOver_spread_out {R : Type*} [CommRing R] (m : Ideal R) [m.Is
             = (∏ d' ∈ (M i j).support.attach.erase ⟨d, hd⟩, (sf d'.1 d'.2).1) *
               ((sf d hd).1 * (M i j).coeff d) := by ring
           _ = 0 := by rw [hsf d hd, mul_zero]
-      · rw [Polynomial.notMem_support_iff.mp hd, mul_zero]
+      · rw [𝒽.mp                             hd, mul_zero]
     choose sf hsf using hp
     let s : m.primeCompl := ∏ p : Fin k × Fin k, sf p.1 p.2
     refine ⟨s, ?_⟩
-    apply Matrix.ext; intro i j
-    change Polynomial.C s.1 * M i j = 0
-    have hs_val : s.1 = (sf i j).1 * ∏ p ∈ Finset.univ.erase (i, j), (sf p.1 p.2).1 := by
-      have hprod := Finset.mul_prod_erase (Finset.univ : Finset (Fin k × Fin k))
-        (fun p => (sf p.1 p.2).1) (Finset.mem_univ (i, j))
+    apply 𝒥         ; intro i j
+    change 𝒜            s.1 * M i j = 0
+    have hs_val : s.1 = (sf i j).1 * ∏ p ∈ 𝓁.erase           (i, j), (sf p.1 p.2).1 := by
+      have hprod := 𝓓                     (𝓁           : Finset (Fin k × Fin k))
+        (fun p => (sf p.1 p.2).1) (𝓇               (i, j))
       have hcoe : s.1 = ∏ p : Fin k × Fin k, (sf p.1 p.2).1 := by simp [s]
       rw [hcoe, ← hprod]
-    rw [hs_val, Polynomial.C_mul]
-    calc Polynomial.C (sf i j).1 * Polynomial.C (∏ p ∈ Finset.univ.erase (i, j), (sf p.1 p.2).1) *
+    rw [hs_val, 𝒵               ]
+    calc 𝒜            (sf i j).1 * 𝒜            (∏ p ∈ 𝓁.erase           (i, j), (sf p.1 p.2).1) *
           M i j
-        = Polynomial.C (∏ p ∈ Finset.univ.erase (i, j), (sf p.1 p.2).1) *
-          (Polynomial.C (sf i j).1 * M i j) := by ring
+        = 𝒜            (∏ p ∈ 𝓁.erase           (i, j), (sf p.1 p.2).1) *
+          (𝒜            (sf i j).1 * M i j) := by ring
       _ = 0 := by rw [hsf i j, mul_zero]
   obtain ⟨s₁, U_raw, hU_raw⟩ := clear_mat U
   obtain ⟨s₂, V_raw, hV_raw⟩ := clear_mat V
   let s : m.primeCompl := s₁ * s₂
-  let U₀ := eX * ((Polynomial.C s₂.1) • U_raw) * E
-  let V₀ := E * ((Polynomial.C s₁.1) • V_raw) * eX
+  let U₀ := eX * ((𝒜            s₂.1) • U_raw) * E
+  let V₀ := E * ((𝒜            s₁.1) • V_raw) * eX
   have hU₀_e : eX * U₀ * E = U₀ := by
-    calc eX * (eX * ((Polynomial.C s₂.1) • U_raw) * E) * E
-        = (eX * eX) * ((Polynomial.C s₂.1) • U_raw) * (E * E) := by simp only [Matrix.mul_assoc]
+    calc eX * (eX * ((𝒜            s₂.1) • U_raw) * E) * E
+        = (eX * eX) * ((𝒜            s₂.1) • U_raw) * (E * E) := by simp only [𝒩               ]
       _ = U₀ := by rw [heX_idem, hE]
   have hV₀_e : E * V₀ * eX = V₀ := by
-    calc E * (E * ((Polynomial.C s₁.1) • V_raw) * eX) * eX
-        = (E * E) * ((Polynomial.C s₁.1) • V_raw) * (eX * eX) := by simp only [Matrix.mul_assoc]
+    calc E * (E * ((𝒜            s₁.1) • V_raw) * eX) * eX
+        = (E * E) * ((𝒜            s₁.1) • V_raw) * (eX * eX) := by simp only [𝒩               ]
       _ = V₀ := by rw [hE, heX_idem]
-  have hU₀_map : U₀.map φmX = (Polynomial.C (φm s.1)) • U := by
+  have hU₀_map : U₀.map φmX = (𝒜            (φm s.1)) • U := by
     dsimp only [U₀, s]
     rw [mat_map_mul, mat_map_mul, heX_map]
-    have hsm : ((Polynomial.C s₂.1) • U_raw).map φmX = (Polynomial.C (φm (s₁.1 * s₂.1))) • U := by
-      apply Matrix.ext; intro i j
-      have hUij : (U_raw i j).map φm = Polynomial.C (φm s₁.1) * U i j :=
+    have hsm : ((𝒜            s₂.1) • U_raw).map φmX = (𝒜            (φm (s₁.1 * s₂.1))) • U := by
+      apply 𝒥         ; intro i j
+      have hUij : (U_raw i j).map φm = 𝒜            (φm s₁.1) * U i j :=
         congrArg (fun X => X i j) hU_raw
-      change (Polynomial.C s₂.1 * U_raw i j).map φm = Polynomial.C (φm (s₁.1 * s₂.1)) * U i j
-      rw [Polynomial.map_mul, Polynomial.map_C, hUij, map_mul, Polynomial.C_mul]
+      change (𝒜            s₂.1 * U_raw i j).map φm = 𝒜            (φm (s₁.1 * s₂.1)) * U i j
+      rw [𝓅                 , 𝒷               , hUij, map_mul, 𝒵               ]
       ring
     rw [hsm]
-    have hpull : (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm) *
-        (Polynomial.C (φm (s₁.1 * s₂.1))) • U * E.map φmX =
-        (Polynomial.C (φm (s₁.1 * s₂.1))) •
-          ((E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm) * U * E.map φmX) := by
-      apply Matrix.ext; intro i j
-      simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun u _ => by ring
+    have hpull : (E.map (𝒞                      0)).map (𝒜.comp            φm) *
+        (𝒜            (φm (s₁.1 * s₂.1))) • U * E.map φmX =
+        (𝒜            (φm (s₁.1 * s₂.1))) •
+          ((E.map (𝒞                      0)).map (𝒜.comp            φm) * U * E.map φmX) := by
+      apply 𝒥         ; intro i j
+      simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             , 𝓑             ]
+      refine 𝒪                rfl fun t _ => 𝒪                rfl fun u _ => by ring
     rw [hpull, h1]
     rfl
-  have hV₀_map : V₀.map φmX = (Polynomial.C (φm s.1)) • V := by
+  have hV₀_map : V₀.map φmX = (𝒜            (φm s.1)) • V := by
     dsimp only [V₀, s]
     rw [mat_map_mul, mat_map_mul, heX_map]
-    have hsm : ((Polynomial.C s₁.1) • V_raw).map φmX = (Polynomial.C (φm (s₁.1 * s₂.1))) • V := by
-      apply Matrix.ext; intro i j
-      have hVij : (V_raw i j).map φm = Polynomial.C (φm s₂.1) * V i j :=
+    have hsm : ((𝒜            s₁.1) • V_raw).map φmX = (𝒜            (φm (s₁.1 * s₂.1))) • V := by
+      apply 𝒥         ; intro i j
+      have hVij : (V_raw i j).map φm = 𝒜            (φm s₂.1) * V i j :=
         congrArg (fun X => X i j) hV_raw
-      change (Polynomial.C s₁.1 * V_raw i j).map φm = Polynomial.C (φm (s₁.1 * s₂.1)) * V i j
-      rw [Polynomial.map_mul, Polynomial.map_C, hVij, map_mul, Polynomial.C_mul]
+      change (𝒜            s₁.1 * V_raw i j).map φm = 𝒜            (φm (s₁.1 * s₂.1)) * V i j
+      rw [𝓅                 , 𝒷               , hVij, map_mul, 𝒵               ]
       ring
     rw [hsm]
-    have hpull : E.map φmX * (Polynomial.C (φm (s₁.1 * s₂.1))) • V *
-        (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm) =
-        (Polynomial.C (φm (s₁.1 * s₂.1))) •
-          (E.map φmX * V * (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm)) := by
-      apply Matrix.ext; intro i j
-      simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun u _ => by ring
+    have hpull : E.map φmX * (𝒜            (φm (s₁.1 * s₂.1))) • V *
+        (E.map (𝒞                      0)).map (𝒜.comp            φm) =
+        (𝒜            (φm (s₁.1 * s₂.1))) •
+          (E.map φmX * V * (E.map (𝒞                      0)).map (𝒜.comp            φm)) := by
+      apply 𝒥         ; intro i j
+      simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             , 𝓑             ]
+      refine 𝒪                rfl fun t _ => 𝒪                rfl fun u _ => by ring
     rw [hpull, h2]
     rfl
-  let D₁ := U₀ * V₀ - (Polynomial.C (s.1 * s.1)) • eX
-  let D₂ := V₀ * U₀ - (Polynomial.C (s.1 * s.1)) • E
+  let D₁ := U₀ * V₀ - (𝒜            (s.1 * s.1)) • eX
+  let D₂ := V₀ * U₀ - (𝒜            (s.1 * s.1)) • E
   have hD₁_map : D₁.map φmX = 0 := by
-    apply Matrix.ext; intro i j
-    have hmul : (U₀ * V₀).map φmX = (Polynomial.C (φm (s.1 * s.1))) • (U * V) := by
+    apply 𝒥         ; intro i j
+    have hmul : (U₀ * V₀).map φmX = (𝒜            (φm (s.1 * s.1))) • (U * V) := by
       rw [mat_map_mul, hU₀_map, hV₀_map]
-      apply Matrix.ext; intro a b
-      simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, map_mul]
-      refine Finset.sum_congr rfl fun t _ => by ring
-    change φmX ((U₀ * V₀) i j - Polynomial.C (s.1 * s.1) * eX i j) = 0
+      apply 𝒥         ; intro a b
+      simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             , map_mul]
+      refine 𝒪                rfl fun t _ => by ring
+    change φmX ((U₀ * V₀) i j - 𝒜            (s.1 * s.1) * eX i j) = 0
     rw [map_sub]
-    have h1' : φmX ((U₀ * V₀) i j) = Polynomial.C (φm (s.1 * s.1)) * (U * V) i j :=
+    have h1' : φmX ((U₀ * V₀) i j) = 𝒜            (φm (s.1 * s.1)) * (U * V) i j :=
       congrArg (fun X => X i j) hmul
-    have h2' : φmX (Polynomial.C (s.1 * s.1) * eX i j) =
-        Polynomial.C (φm (s.1 * s.1)) * (eX.map φmX) i j := by
+    have h2' : φmX (𝒜            (s.1 * s.1) * eX i j) =
+        𝒜            (φm (s.1 * s.1)) * (eX.map φmX) i j := by
       simp [φmX]
     rw [h1', h2', heX_map, h3, sub_self]
   have hD₂_map : D₂.map φmX = 0 := by
-    apply Matrix.ext; intro i j
-    have hmul : (V₀ * U₀).map φmX = (Polynomial.C (φm (s.1 * s.1))) • (V * U) := by
+    apply 𝒥         ; intro i j
+    have hmul : (V₀ * U₀).map φmX = (𝒜            (φm (s.1 * s.1))) • (V * U) := by
       rw [mat_map_mul, hU₀_map, hV₀_map]
-      apply Matrix.ext; intro a b
-      simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, map_mul]
-      refine Finset.sum_congr rfl fun t _ => by ring
-    change φmX ((V₀ * U₀) i j - Polynomial.C (s.1 * s.1) * E i j) = 0
+      apply 𝒥         ; intro a b
+      simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             , map_mul]
+      refine 𝒪                rfl fun t _ => by ring
+    change φmX ((V₀ * U₀) i j - 𝒜            (s.1 * s.1) * E i j) = 0
     rw [map_sub]
-    have h1' : φmX ((V₀ * U₀) i j) = Polynomial.C (φm (s.1 * s.1)) * (V * U) i j :=
+    have h1' : φmX ((V₀ * U₀) i j) = 𝒜            (φm (s.1 * s.1)) * (V * U) i j :=
       congrArg (fun X => X i j) hmul
-    have h2' : φmX (Polynomial.C (s.1 * s.1) * E i j) =
-        Polynomial.C (φm (s.1 * s.1)) * (E.map φmX) i j := by
+    have h2' : φmX (𝒜            (s.1 * s.1) * E i j) =
+        𝒜            (φm (s.1 * s.1)) * (E.map φmX) i j := by
       simp [φmX]
     rw [h1', h2', h4, sub_self]
   obtain ⟨t₁, ht₁⟩ := kill_mat D₁ hD₁_map
@@ -1733,7 +1740,7 @@ private lemma matIsoOver_spread_out {R : Type*} [CommRing R] (m : Ideal R) [m.Is
   refine ⟨fsub.1, fsub.2, ?_⟩
   let Rf := Localization.Away fsub.1
   let φf : R →+* Rf := algebraMap R Rf
-  let φfX : Polynomial R →+* Polynomial Rf := Polynomial.mapRingHom φf
+  let φfX : Polynomial R →+* Polynomial Rf := 𝒢                     φf
   have hsu : IsUnit (φf s.1) := by
     refine IsLocalization.Away.isUnit_of_dvd fsub.1 ?_
     exact ⟨t₁.1 * t₂.1, by change s.1 * t₁.1 * t₂.1 = s.1 * (t₁.1 * t₂.1); ring⟩
@@ -1747,81 +1754,81 @@ private lemma matIsoOver_spread_out {R : Type*} [CommRing R] (m : Ideal R) [m.Is
   have hsinv : sinv * φf s.1 = 1 := by
     change (↑(hsu.unit⁻¹) : Rf) * ↑hsu.unit = 1
     rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-  let Uf := (Polynomial.C sinv) • U₀.map φfX
-  let Vf := (Polynomial.C sinv) • V₀.map φfX
-  have heX_f : eX.map φfX = (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf) := by
-    apply Matrix.ext; intro i j; simp [eX, φfX]
+  let Uf := (𝒜            sinv) • U₀.map φfX
+  let Vf := (𝒜            sinv) • V₀.map φfX
+  have heX_f : eX.map φfX = (E.map (𝒞                      0)).map (𝒜.comp            φf) := by
+    apply 𝒥         ; intro i j; simp [eX, φfX]
   refine ⟨Uf, Vf, ?_, ?_, ?_, ?_⟩
   · have h1' := congrArg (fun M => M.map φfX) hU₀_e
     rw [mat_map_mul, mat_map_mul, heX_f] at h1'
     dsimp only [Uf]
-    have hpull : (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf) *
-        ((Polynomial.C sinv) • U₀.map φfX) * E.map φfX =
-        (Polynomial.C sinv) •
-          ((E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf) * U₀.map φfX * E.map φfX) := by
-      apply Matrix.ext; intro i j
-      simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun u _ => by ring
+    have hpull : (E.map (𝒞                      0)).map (𝒜.comp            φf) *
+        ((𝒜            sinv) • U₀.map φfX) * E.map φfX =
+        (𝒜            sinv) •
+          ((E.map (𝒞                      0)).map (𝒜.comp            φf) * U₀.map φfX * E.map φfX) := by
+      apply 𝒥         ; intro i j
+      simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             , 𝓑             ]
+      refine 𝒪                rfl fun t _ => 𝒪                rfl fun u _ => by ring
     rw [hpull, h1']
   · have h2' := congrArg (fun M => M.map φfX) hV₀_e
     rw [mat_map_mul, mat_map_mul, heX_f] at h2'
     dsimp only [Vf]
-    have hpull : E.map φfX * ((Polynomial.C sinv) • V₀.map φfX) *
-        (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf) =
-        (Polynomial.C sinv) •
-          (E.map φfX * V₀.map φfX * (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf)) := by
-      apply Matrix.ext; intro i j
-      simp only [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun t _ => Finset.sum_congr rfl fun u _ => by ring
+    have hpull : E.map φfX * ((𝒜            sinv) • V₀.map φfX) *
+        (E.map (𝒞                      0)).map (𝒜.comp            φf) =
+        (𝒜            sinv) •
+          (E.map φfX * V₀.map φfX * (E.map (𝒞                      0)).map (𝒜.comp            φf)) := by
+      apply 𝒥         ; intro i j
+      simp only [𝒳               , 𝒲                , smul_eq_mul, 𝒹             , 𝓑             ]
+      refine 𝒪                rfl fun t _ => 𝒪                rfl fun u _ => by ring
     rw [hpull, h2']
-  · apply Matrix.ext; intro i j
-    have hkill : Polynomial.C (φf t₁.1) * φfX (D₁ i j) = 0 := by
+  · apply 𝒥         ; intro i j
+    have hkill : 𝒜            (φf t₁.1) * φfX (D₁ i j) = 0 := by
       have := congrArg (fun M => φfX (M i j)) ht₁
       simpa [φfX] using this
     have hD1f : φfX (D₁ i j) = 0 := by
-      have hu : IsUnit (Polynomial.C (φf t₁.1)) := ht₁u.map Polynomial.C
+      have hu : IsUnit (𝒜            (φf t₁.1)) := ht₁u.map 𝒜           
       exact hu.mul_right_injective (by simpa using hkill)
     have hUVij : (U₀.map φfX * V₀.map φfX) i j =
-        Polynomial.C (φf (s.1 * s.1)) * (eX.map φfX) i j := by
-      have hsub : φfX ((U₀ * V₀) i j) - φfX (Polynomial.C (s.1 * s.1) * eX i j) = 0 := by
+        𝒜            (φf (s.1 * s.1)) * (eX.map φfX) i j := by
+      have hsub : φfX ((U₀ * V₀) i j) - φfX (𝒜            (s.1 * s.1) * eX i j) = 0 := by
         simpa [D₁, map_sub] using hD1f
       have heq := sub_eq_zero.mp hsub
       rw [← mat_map_mul]
       simpa [φfX] using heq
-    have hlhs : (Uf * Vf) i j = (Polynomial.C sinv * Polynomial.C sinv) * (U₀.map φfX * V₀.map φfX) i j := by
-      simp only [Uf, Vf, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun t _ => by ring
-    rw [hlhs, hUVij, heX_f, map_mul, Polynomial.C_mul]
-    calc Polynomial.C sinv * Polynomial.C sinv *
-          (Polynomial.C (φf s.1) * Polynomial.C (φf s.1) *
-            ((E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf)) i j)
-        = (Polynomial.C (sinv * φf s.1)) * (Polynomial.C (sinv * φf s.1)) *
-            ((E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf)) i j := by
-          simp only [Polynomial.C_mul]; ring
-      _ = ((E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φf)) i j := by
+    have hlhs : (Uf * Vf) i j = (𝒜            sinv * 𝒜            sinv) * (U₀.map φfX * V₀.map φfX) i j := by
+      simp only [Uf, Vf, 𝒳               , 𝒲                , smul_eq_mul, 𝒹             ]
+      refine 𝒪                rfl fun t _ => by ring
+    rw [hlhs, hUVij, heX_f, map_mul, 𝒵               ]
+    calc 𝒜            sinv * 𝒜            sinv *
+          (𝒜            (φf s.1) * 𝒜            (φf s.1) *
+            ((E.map (𝒞                      0)).map (𝒜.comp            φf)) i j)
+        = (𝒜            (sinv * φf s.1)) * (𝒜            (sinv * φf s.1)) *
+            ((E.map (𝒞                      0)).map (𝒜.comp            φf)) i j := by
+          simp only [𝒵               ]; ring
+      _ = ((E.map (𝒞                      0)).map (𝒜.comp            φf)) i j := by
           rw [hsinv, map_one, one_mul, one_mul]
-  · apply Matrix.ext; intro i j
-    have hkill : Polynomial.C (φf t₂.1) * φfX (D₂ i j) = 0 := by
+  · apply 𝒥         ; intro i j
+    have hkill : 𝒜            (φf t₂.1) * φfX (D₂ i j) = 0 := by
       have := congrArg (fun M => φfX (M i j)) ht₂
       simpa [φfX] using this
     have hD2f : φfX (D₂ i j) = 0 := by
-      have hu : IsUnit (Polynomial.C (φf t₂.1)) := ht₂u.map Polynomial.C
+      have hu : IsUnit (𝒜            (φf t₂.1)) := ht₂u.map 𝒜           
       exact hu.mul_right_injective (by simpa using hkill)
     have hVUij : (V₀.map φfX * U₀.map φfX) i j =
-        Polynomial.C (φf (s.1 * s.1)) * (E.map φfX) i j := by
-      have hsub : φfX ((V₀ * U₀) i j) - φfX (Polynomial.C (s.1 * s.1) * E i j) = 0 := by
+        𝒜            (φf (s.1 * s.1)) * (E.map φfX) i j := by
+      have hsub : φfX ((V₀ * U₀) i j) - φfX (𝒜            (s.1 * s.1) * E i j) = 0 := by
         simpa [D₂, map_sub] using hD2f
       have heq := sub_eq_zero.mp hsub
       rw [← mat_map_mul]
       simpa [φfX] using heq
-    have hlhs : (Vf * Uf) i j = (Polynomial.C sinv * Polynomial.C sinv) * (V₀.map φfX * U₀.map φfX) i j := by
-      simp only [Uf, Vf, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun t _ => by ring
-    rw [hlhs, hVUij, map_mul, Polynomial.C_mul]
-    calc Polynomial.C sinv * Polynomial.C sinv *
-          (Polynomial.C (φf s.1) * Polynomial.C (φf s.1) * (E.map φfX) i j)
-        = (Polynomial.C (sinv * φf s.1)) * (Polynomial.C (sinv * φf s.1)) * (E.map φfX) i j := by
-          simp only [Polynomial.C_mul]; ring
+    have hlhs : (Vf * Uf) i j = (𝒜            sinv * 𝒜            sinv) * (V₀.map φfX * U₀.map φfX) i j := by
+      simp only [Uf, Vf, 𝒳               , 𝒲                , smul_eq_mul, 𝒹             ]
+      refine 𝒪                rfl fun t _ => by ring
+    rw [hlhs, hVUij, map_mul, 𝒵               ]
+    calc 𝒜            sinv * 𝒜            sinv *
+          (𝒜            (φf s.1) * 𝒜            (φf s.1) * (E.map φfX) i j)
+        = (𝒜            (sinv * φf s.1)) * (𝒜            (sinv * φf s.1)) * (E.map φfX) i j := by
+          simp only [𝒵               ]; ring
       _ = (E.map φfX) i j := by rw [hsinv, map_one, one_mul, one_mul]
 
 end MatIso
@@ -1829,13 +1836,13 @@ end MatIso
 private lemma bridge_mat_map_mul_rect {R T : Type*} [Semiring R] [Semiring T] {m n p : ℕ} (f : R →+* T)
     (M : Matrix (Fin m) (Fin n) R) (N : Matrix (Fin n) (Fin p) R) :
     (M * N).map f = M.map f * N.map f := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.mul_apply, map_sum, map_mul]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝒳               , map_sum, map_mul]
 
 private lemma bridge_mat_map_one {R T : Type*} [Semiring R] [Semiring T] {k : ℕ} (f : R →+* T) :
     (1 : Matrix (Fin k) (Fin k) R).map f = 1 := by
-  apply Matrix.ext; intro i j
-  simp only [Matrix.map_apply, Matrix.one_apply]
+  apply 𝒥         ; intro i j
+  simp only [𝒦               , 𝒰               ]
   split_ifs <;> simp
 
 private noncomputable def finTensorEquiv (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
@@ -1847,7 +1854,7 @@ private noncomputable def finTensorEquiv (R S : Type*) [CommRing R] [CommRing S]
             map_add' := fun w₁ w₂ => by funext i; simp [mul_add]
             map_smul' := fun r w => by
               funext i
-              simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Algebra.smul_def, map_mul]
+              simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, 𝓠               , map_mul]
               ring }
         map_add' := fun s₁ s₂ => by apply LinearMap.ext; intro w; funext i; simp [add_mul]
         map_smul' := fun a s => by
@@ -1857,10 +1864,10 @@ private noncomputable def finTensorEquiv (R S : Type*) [CommRing R] [CommRing S]
   let toF : (Fin k → S) →ₗ[S] (S ⊗[R] (Fin k → R)) :=
     { toFun := fun v => ∑ i : Fin k, v i ⊗ₜ[R] Pi.single i (1 : R)
       map_add' := fun v w => by
-        simp only [Pi.add_apply, TensorProduct.add_tmul, Finset.sum_add_distrib]
+        simp only [Pi.add_apply, TensorProduct.add_tmul, 𝓦                     ]
       map_smul' := fun a v => by
-        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, 𝓩              ]
+        refine 𝒪                rfl fun i _ => ?_
         rw [TensorProduct.smul_tmul']
         rfl }
   LinearEquiv.ofLinearMap toF invF
@@ -1874,11 +1881,11 @@ private noncomputable def finTensorEquiv (R S : Type*) [CommRing R] [CommRing S]
         rw [hinv]
         change ∑ i : Fin k, (s * algebraMap R S (w i)) ⊗ₜ[R] Pi.single i (1 : R) = s ⊗ₜ[R] w
         have hw : w = ∑ i : Fin k, w i • Pi.single i (1 : R) := by
-          funext j; simp [Finset.sum_apply, Pi.single_apply]
+          funext j; simp [𝓙               , Pi.single_apply]
         calc ∑ i : Fin k, (s * algebraMap R S (w i)) ⊗ₜ[R] Pi.single i (1 : R)
             = ∑ i : Fin k, s ⊗ₜ[R] (w i • Pi.single i (1 : R)) := by
-              refine Finset.sum_congr rfl fun i _ => ?_
-              rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def, mul_comm]
+              refine 𝒪                rfl fun i _ => ?_
+              rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', 𝓠               , mul_comm]
           _ = s ⊗ₜ[R] (∑ i : Fin k, w i • Pi.single i (1 : R)) := by rw [TensorProduct.tmul_sum]
           _ = s ⊗ₜ[R] w := by rw [← hw]
       | add x y ihx ihy =>
@@ -1887,7 +1894,7 @@ private noncomputable def finTensorEquiv (R S : Type*) [CommRing R] [CommRing S]
     (by
       apply LinearMap.ext; intro v; funext j
       change (invF (∑ i : Fin k, v i ⊗ₜ[R] Pi.single i (1 : R))) j = v j
-      rw [map_sum, Finset.sum_apply, Finset.sum_eq_single j]
+      rw [map_sum, 𝓙               , 𝒾                    j]
       · have h1 : invF (v j ⊗ₜ[R] (Pi.single j (1 : R) : Fin k → R)) =
             fun i => v j * algebraMap R S ((Pi.single j (1 : R) : Fin k → R) i) := rfl
         rw [h1]; simp
@@ -1895,7 +1902,7 @@ private noncomputable def finTensorEquiv (R S : Type*) [CommRing R] [CommRing S]
         have h1 : invF (v i ⊗ₜ[R] (Pi.single i (1 : R) : Fin k → R)) =
             fun t => v i * algebraMap R S ((Pi.single i (1 : R) : Fin k → R) t) := rfl
         rw [h1]; simp [Pi.single_eq_of_ne (Ne.symm hij)]
-      · intro h; exact False.elim (h (Finset.mem_univ j)))
+      · intro h; exact False.elim (h (𝓇               j)))
 
 private lemma finTensorEquiv_symm_tmul (R S : Type*) [CommRing R] [CommRing S] [Algebra R S]
     (k : ℕ) (s : S) (w : Fin k → R) (i : Fin k) :
@@ -1909,12 +1916,12 @@ lemma matIsoOver_atPrime_of_free {R : Type} [CommRing R]
     (ι : P →ₗ[Polynomial R] (Fin k → Polynomial R))
     (hπι : π ∘ₗ ι = LinearMap.id)
     (m : Ideal R) [m.IsMaximal]
-    (hfree : Module.Free (Localization (Algebra.algebraMapSubmonoid (Polynomial R) m.primeCompl))
-      (LocalizedModule (Algebra.algebraMapSubmonoid (Polynomial R) m.primeCompl) P)) :
+    (hfree : Module.Free (Localization (𝒿                           (Polynomial R) m.primeCompl))
+      (LocalizedModule (𝒿                           (Polynomial R) m.primeCompl) P)) :
     let E : Matrix (Fin k) (Fin k) (Polynomial R) := LinearMap.toMatrix' (ι ∘ₗ π)
     let φm := algebraMap R (Localization.AtPrime m)
-    let Em := E.map (Polynomial.mapRingHom φm)
-    let em := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm)
+    let Em := E.map (𝒢                     φm)
+    let em := (E.map (𝒞                      0)).map (𝒜.comp            φm)
     ∃ U V : Matrix (Fin k) (Fin k) (Polynomial (Localization.AtPrime m)),
       em * U * Em = U ∧ Em * V * em = V ∧ U * V = em ∧ V * U = Em := by
   classical
@@ -1922,15 +1929,15 @@ lemma matIsoOver_atPrime_of_free {R : Type} [CommRing R]
   let Rm := Localization.AtPrime m
   let RmX := Polynomial Rm
   let φm : R →+* Rm := algebraMap R Rm
-  let φmX : Polynomial R →+* RmX := Polynomial.mapRingHom φm
-  let Sm : Submonoid (Polynomial R) := Algebra.algebraMapSubmonoid (Polynomial R) m.primeCompl
+  let φmX : Polynomial R →+* RmX := 𝒢                     φm
+  let Sm : Submonoid (Polynomial R) := 𝒿                           (Polynomial R) m.primeCompl
   let Lm := Localization Sm
   let Pm := LocalizedModule Sm P
   let _ : Algebra (Polynomial R) RmX := φmX.toAlgebra
-  have hSm : Sm = m.primeCompl.map Polynomial.C := rfl
+  have hSm : Sm = m.primeCompl.map 𝒜            := rfl
   have _ : IsLocalization Sm RmX := by
     rw [hSm]
-    exact Polynomial.isLocalization m.primeCompl Rm
+    exact 𝓭                         m.primeCompl Rm
   let eAlg : Lm ≃ₐ[Polynomial R] RmX := IsLocalization.algEquiv Sm Lm RmX
   let eqP : Pm ≃ₗ[Lm] (Lm ⊗[Polynomial R] P) := LocalizedModule.equivTensorProduct Sm P
   let eqF : (Fin k → Lm) ≃ₗ[Lm] (Lm ⊗[Polynomial R] (Fin k → Polynomial R)) :=
@@ -1948,24 +1955,24 @@ lemma matIsoOver_atPrime_of_free {R : Type} [CommRing R]
       exact h1
     rw [hcomp, LinearEquiv.symm_apply_apply]
   have hιmπm_mat : LinearMap.toMatrix' (ιm ∘ₗ πm) = E.map (algebraMap (Polynomial R) Lm) := by
-    apply Matrix.ext; intro i j
-    rw [LinearMap.toMatrix'_apply, Matrix.map_apply]
+    apply 𝒥         ; intro i j
+    rw [LinearMap.toMatrix'_apply, 𝒦               ]
     change (eqF.symm ((ι.baseChange Lm) (eqP (eqP.symm ((π.baseChange Lm) (eqF (Pi.single j 1))))))) i =
       algebraMap (Polynomial R) Lm (E i j)
     rw [LinearEquiv.apply_symm_apply]
     have hF : eqF (Pi.single j (1 : Lm)) = (1 : Lm) ⊗ₜ[Polynomial R] Pi.single j (1 : Polynomial R) := by
       change ∑ t : Fin k, (Pi.single j (1 : Lm) t) ⊗ₜ[Polynomial R] Pi.single t (1 : Polynomial R) = _
-      rw [Finset.sum_eq_single j]
+      rw [𝒾                    j]
       · simp
       · intro t _ htj; simp [Pi.single_eq_of_ne htj]
-      · intro h; exact False.elim (h (Finset.mem_univ j))
+      · intro h; exact False.elim (h (𝓇               j))
     rw [hF]
     change (eqF.symm ((1 : Lm) ⊗ₜ[Polynomial R] ι (π (Pi.single j (1 : Polynomial R))))) i = _
     rw [finTensorEquiv_symm_tmul, one_mul]
     rfl
   -- Pm is finite and free over Lm, so Pm ≃ₗ[Lm] (Fin r → Lm)
   have _ : Module.Finite Lm Pm :=
-    Module.Finite.of_surjective πm (Function.RightInverse.surjective (LinearMap.congr_fun hπmιm))
+    Module.Finite.of_surjective πm (𝓘                                (LinearMap.congr_fun hπmιm))
   let b := Module.Free.chooseBasis Lm Pm
   let ι_b := Module.Free.ChooseBasisIndex Lm Pm
   let eFin : ι_b ≃ Fin (Fintype.card ι_b) := Fintype.equivFin ι_b
@@ -1991,36 +1998,36 @@ lemma matIsoOver_atPrime_of_free {R : Type} [CommRing R]
       bridge_mat_map_one]
   have hHG : H * G = E.map φmX := by
     rw [← bridge_mat_map_mul_rect, ← LinearMap.toMatrix'_comp, hhg, hιmπm_mat]
-    apply Matrix.ext; intro i j
-    simp only [Matrix.map_apply]
+    apply 𝒥         ; intro i j
+    simp only [𝒦               ]
     exact eAlg.commutes (E i j)
   -- Evaluate at X = 0 to get G₀, H₀ over RmX
-  let evC : RmX →+* RmX := Polynomial.C.comp (Polynomial.evalRingHom (0 : Rm))
+  let evC : RmX →+* RmX := 𝒜.comp            (𝒞                      (0 : Rm))
   let G₀ : Matrix (Fin r) (Fin k) RmX := G.map evC
   let H₀ : Matrix (Fin k) (Fin r) RmX := H.map evC
   have hG₀H₀ : G₀ * H₀ = 1 := by
     rw [← bridge_mat_map_mul_rect, hGH, bridge_mat_map_one]
-  have hH₀G₀ : H₀ * G₀ = (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm) := by
+  have hH₀G₀ : H₀ * G₀ = (E.map (𝒞                      0)).map (𝒜.comp            φm) := by
     rw [← bridge_mat_map_mul_rect, hHG]
-    apply Matrix.ext; intro i j
-    simp only [evC, φmX, Matrix.map_apply, RingHom.comp_apply]
+    apply 𝒥         ; intro i j
+    simp only [evC, φmX, 𝒦               , RingHom.comp_apply]
     congr 1
-    change Polynomial.eval 0 ((E i j).map φm) = φm (Polynomial.eval 0 (E i j))
-    rw [Polynomial.eval_map, Polynomial.eval₂_at_zero, Polynomial.coeff_zero_eq_eval_zero]
+    change 𝒯               0 ((E i j).map φm) = φm (𝒯               0 (E i j))
+    rw [𝓈                  , Polynomial.eval₂_at_zero, 𝒱                                 ]
   refine ⟨H₀ * G, H * G₀, ?_, ?_, ?_, ?_⟩
-  · calc (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm) * (H₀ * G) * E.map φmX
+  · calc (E.map (𝒞                      0)).map (𝒜.comp            φm) * (H₀ * G) * E.map φmX
         = (H₀ * G₀) * (H₀ * G) * (H * G) := by rw [hH₀G₀, hHG]
-      _ = H₀ * (G₀ * H₀) * (G * H) * G := by simp only [Matrix.mul_assoc]
-      _ = H₀ * G := by rw [hG₀H₀, hGH, Matrix.mul_one, Matrix.mul_one]
-  · calc E.map φmX * (H * G₀) * (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm)
+      _ = H₀ * (G₀ * H₀) * (G * H) * G := by simp only [𝒩               ]
+      _ = H₀ * G := by rw [hG₀H₀, hGH, 𝓐             , 𝓐             ]
+  · calc E.map φmX * (H * G₀) * (E.map (𝒞                      0)).map (𝒜.comp            φm)
         = (H * G) * (H * G₀) * (H₀ * G₀) := by rw [hH₀G₀, hHG]
-      _ = H * (G * H) * (G₀ * H₀) * G₀ := by simp only [Matrix.mul_assoc]
-      _ = H * G₀ := by rw [hGH, hG₀H₀, Matrix.mul_one, Matrix.mul_one]
-  · calc (H₀ * G) * (H * G₀) = H₀ * (G * H) * G₀ := by simp only [Matrix.mul_assoc]
-      _ = H₀ * G₀ := by rw [hGH, Matrix.mul_one]
-      _ = (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp φm) := hH₀G₀
-  · calc (H * G₀) * (H₀ * G) = H * (G₀ * H₀) * G := by simp only [Matrix.mul_assoc]
-      _ = H * G := by rw [hG₀H₀, Matrix.mul_one]
+      _ = H * (G * H) * (G₀ * H₀) * G₀ := by simp only [𝒩               ]
+      _ = H * G₀ := by rw [hGH, hG₀H₀, 𝓐             , 𝓐             ]
+  · calc (H₀ * G) * (H * G₀) = H₀ * (G * H) * G₀ := by simp only [𝒩               ]
+      _ = H₀ * G₀ := by rw [hGH, 𝓐             ]
+      _ = (E.map (𝒞                      0)).map (𝒜.comp            φm) := hH₀G₀
+  · calc (H * G₀) * (H₀ * G) = H * (G₀ * H₀) * G := by simp only [𝒩               ]
+      _ = H * G := by rw [hG₀H₀, 𝓐             ]
       _ = E.map φmX := hHG
 
 /-- Bridge 2: if `P` is a direct summand of `R[X]^k` with idempotent matrix `E`, and `E` is
@@ -2032,7 +2039,7 @@ lemma module_equiv_of_matIsoOver {R : Type} [CommRing R]
     (ι : P →ₗ[Polynomial R] (Fin k → Polynomial R))
     (hπι : π ∘ₗ ι = LinearMap.id)
     (hiso : let E : Matrix (Fin k) (Fin k) (Polynomial R) := LinearMap.toMatrix' (ι ∘ₗ π)
-      let eX := (E.map (Polynomial.evalRingHom 0)).map Polynomial.C
+      let eX := (E.map (𝒞                      0)).map 𝒜           
       ∃ U V : Matrix (Fin k) (Fin k) (Polynomial R),
         eX * U * E = U ∧ E * V * eX = V ∧ U * V = eX ∧ V * U = E) :
     ∃ (M : Type) (_ : AddCommGroup M) (_ : Module R M),
@@ -2050,29 +2057,29 @@ lemma module_equiv_of_matIsoOver {R : Type} [CommRing R]
     simp only [LinearMap.comp_apply, LinearMap.id_apply] at this
     rw [this]
   have hE_mulVec : ∀ v : Fin k → Polynomial R, E *ᵥ v = ι (π v) := fun v => by
-    have := LinearMap.congr_fun (Matrix.toLin'_toMatrix' (ι ∘ₗ π)) v
+    have := LinearMap.congr_fun (𝓸                       (ι ∘ₗ π)) v
     exact this
-  let e : Matrix (Fin k) (Fin k) R := E.map (Polynomial.evalRingHom 0)
+  let e : Matrix (Fin k) (Fin k) R := E.map (𝒞                      0)
   have he : e * e = e := by
-    have := congrArg (fun M => M.map (Polynomial.evalRingHom 0)) hE
+    have := congrArg (fun M => M.map (𝒞                      0)) hE
     rwa [bridge_mat_map_mul_rect] at this
-  let eX : Matrix (Fin k) (Fin k) (Polynomial R) := e.map Polynomial.C
+  let eX : Matrix (Fin k) (Fin k) (Polynomial R) := e.map 𝒜           
   have heX : eX * eX = eX := by
-    have := congrArg (fun M => M.map Polynomial.C) he
+    have := congrArg (fun M => M.map 𝒜           ) he
     rwa [bridge_mat_map_mul_rect] at this
-  let M : Type := LinearMap.range (Matrix.toLin' e)
+  let M : Type := LinearMap.range (𝓹             e)
   let π₀ : (Fin k → R) →ₗ[R] M :=
     { toFun := fun v => ⟨e *ᵥ v, v, rfl⟩
-      map_add' := fun v w => Subtype.ext (Matrix.mulVec_add e v w)
-      map_smul' := fun r v => Subtype.ext (Matrix.mulVec_smul e r v) }
+      map_add' := fun v w => Subtype.ext (𝓜                 e v w)
+      map_smul' := fun r v => Subtype.ext (𝓍                  e r v) }
   let ι₀ : M →ₗ[R] (Fin k → R) := Submodule.subtype _
   have hπ₀ι₀ : π₀ ∘ₗ ι₀ = LinearMap.id := by
     ext ⟨_, v, rfl⟩ i
     change (e *ᵥ (e *ᵥ v)) i = (e *ᵥ v) i
-    rw [Matrix.mulVec_mulVec, he]
+    rw [𝓂                   , he]
   have hMproj : Module.Projective R M := Module.Projective.of_split ι₀ π₀ hπ₀ι₀
   have hMfin : Module.Finite R M :=
-    Module.Finite.of_surjective π₀ (Function.RightInverse.surjective (LinearMap.congr_fun hπ₀ι₀))
+    Module.Finite.of_surjective π₀ (𝓘                                (LinearMap.congr_fun hπ₀ι₀))
   obtain ⟨U, V, h1, h2, h3, h4⟩ := hiso
   change eX * U * E = U at h1
   change E * V * eX = V at h2
@@ -2080,43 +2087,43 @@ lemma module_equiv_of_matIsoOver {R : Type} [CommRing R]
   change V * U = E at h4
   have heXU : eX * U = U := by
     calc eX * U = eX * (eX * U * E) := by rw [h1]
-      _ = (eX * eX) * U * E := by simp only [Matrix.mul_assoc]
+      _ = (eX * eX) * U * E := by simp only [𝒩               ]
       _ = eX * U * E := by rw [heX]
       _ = U := h1
   have hUE : U * E = U := by
     calc U * E = (eX * U * E) * E := by rw [h1]
-      _ = eX * U * (E * E) := by simp only [Matrix.mul_assoc]
+      _ = eX * U * (E * E) := by simp only [𝒩               ]
       _ = eX * U * E := by rw [hE]
       _ = U := h1
   let toF : P →ₗ[Polynomial R] (Polynomial R ⊗[R] M) :=
     { toFun := fun x => ∑ i : Fin k, ((U *ᵥ ι x) i) ⊗ₜ[R] π₀ (Pi.single i 1)
       map_add' := fun x y => by
-        simp only [map_add, Matrix.mulVec_add, Pi.add_apply, TensorProduct.add_tmul,
-          Finset.sum_add_distrib]
+        simp only [map_add, 𝓜                , Pi.add_apply, TensorProduct.add_tmul,
+          𝓦                     ]
       map_smul' := fun p x => by
-        simp only [map_smul, Matrix.mulVec_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
-          Finset.smul_sum]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [map_smul, 𝓍                 , Pi.smul_apply, smul_eq_mul, RingHom.id_apply,
+          𝓩              ]
+        refine 𝒪                rfl fun i _ => ?_
         rw [TensorProduct.smul_tmul']
         rfl }
-  let _ : Module R P := Module.compHom P Polynomial.C
+  let _ : Module R P := Module.compHom P 𝒜           
   have _ : IsScalarTower R (Polynomial R) P :=
     IsScalarTower.of_algebraMap_smul fun _ _ => rfl
   let invF : (Polynomial R ⊗[R] M) →ₗ[Polynomial R] P :=
     TensorProduct.AlgebraTensorModule.lift
       { toFun := fun p =>
-          { toFun := fun m => π (p • (V *ᵥ (fun j => Polynomial.C (m.1 j))))
+          { toFun := fun m => π (p • (V *ᵥ (fun j => 𝒜            (m.1 j))))
             map_add' := fun m₁ m₂ => by
-              have hC : (fun j => Polynomial.C ((m₁ + m₂).1 j)) =
-                  (fun j => Polynomial.C (m₁.1 j)) + (fun j => Polynomial.C (m₂.1 j)) := by
-                funext j; change Polynomial.C (m₁.1 j + m₂.1 j) = _; exact map_add Polynomial.C _ _
-              rw [hC, Matrix.mulVec_add, smul_add, map_add]
+              have hC : (fun j => 𝒜            ((m₁ + m₂).1 j)) =
+                  (fun j => 𝒜            (m₁.1 j)) + (fun j => 𝒜            (m₂.1 j)) := by
+                funext j; change 𝒜            (m₁.1 j + m₂.1 j) = _; exact map_add 𝒜            _ _
+              rw [hC, 𝓜                , smul_add, map_add]
             map_smul' := fun r m => by
-              have hC : (fun j => Polynomial.C ((r • m).1 j)) =
-                  Polynomial.C r • (fun j => Polynomial.C (m.1 j)) := by
-                funext j; change Polynomial.C (r * m.1 j) = Polynomial.C r * Polynomial.C (m.1 j)
-                exact map_mul Polynomial.C r (m.1 j)
-              rw [hC, Matrix.mulVec_smul, smul_comm, map_smul]
+              have hC : (fun j => 𝒜            ((r • m).1 j)) =
+                  𝒜            r • (fun j => 𝒜            (m.1 j)) := by
+                funext j; change 𝒜            (r * m.1 j) = 𝒜            r * 𝒜            (m.1 j)
+                exact map_mul 𝒜            r (m.1 j)
+              rw [hC, 𝓍                 , smul_comm, map_smul]
               rfl }
         map_add' := fun p q => by apply LinearMap.ext; intro m; simp [add_smul, map_add]
         map_smul' := fun a p => by
@@ -2127,36 +2134,36 @@ lemma module_equiv_of_matIsoOver {R : Type} [CommRing R]
     induction t using TensorProduct.induction_on with
     | zero => simp
     | tmul p m =>
-      change toF (π (p • (V *ᵥ (fun j => Polynomial.C (m.1 j))))) = p ⊗ₜ[R] m
-      have hvec : U *ᵥ ι (π (p • (V *ᵥ (fun j => Polynomial.C (m.1 j))))) =
-          p • (fun j => Polynomial.C (m.1 j)) := by
-        rw [← hE_mulVec, Matrix.mulVec_smul, Matrix.mulVec_smul, Matrix.mulVec_mulVec,
-          Matrix.mulVec_mulVec, hUE, h3]
+      change toF (π (p • (V *ᵥ (fun j => 𝒜            (m.1 j))))) = p ⊗ₜ[R] m
+      have hvec : U *ᵥ ι (π (p • (V *ᵥ (fun j => 𝒜            (m.1 j))))) =
+          p • (fun j => 𝒜            (m.1 j)) := by
+        rw [← hE_mulVec, 𝓍                 , 𝓍                 , 𝓂                   ,
+          𝓂                   , hUE, h3]
         congr 1
         obtain ⟨v, hv⟩ := m.2
         funext i
         have hm_eq : e *ᵥ m.1 = m.1 := by
           rw [← hv]
           change e *ᵥ (e *ᵥ v) = e *ᵥ v
-          rw [Matrix.mulVec_mulVec, he]
-        calc (eX *ᵥ (fun j => Polynomial.C (m.1 j))) i
-            = ∑ j : Fin k, Polynomial.C (e i j) * Polynomial.C (m.1 j) := rfl
-          _ = Polynomial.C (∑ j : Fin k, e i j * m.1 j) := by simp [map_sum, map_mul]
-          _ = Polynomial.C ((e *ᵥ m.1) i) := rfl
-          _ = Polynomial.C (m.1 i) := by rw [hm_eq]
+          rw [𝓂                   , he]
+        calc (eX *ᵥ (fun j => 𝒜            (m.1 j))) i
+            = ∑ j : Fin k, 𝒜            (e i j) * 𝒜            (m.1 j) := rfl
+          _ = 𝒜            (∑ j : Fin k, e i j * m.1 j) := by simp [map_sum, map_mul]
+          _ = 𝒜            ((e *ᵥ m.1) i) := rfl
+          _ = 𝒜            (m.1 i) := by rw [hm_eq]
       dsimp only [toF, LinearMap.coe_mk, AddHom.coe_mk]
       rw [hvec]
-      calc ∑ i : Fin k, (p * Polynomial.C (m.1 i)) ⊗ₜ[R] π₀ (Pi.single i 1)
+      calc ∑ i : Fin k, (p * 𝒜            (m.1 i)) ⊗ₜ[R] π₀ (Pi.single i 1)
           = ∑ i : Fin k, p ⊗ₜ[R] (m.1 i • π₀ (Pi.single i 1)) := by
-            refine Finset.sum_congr rfl fun i _ => ?_
-            rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', Algebra.smul_def, mul_comm]
+            refine 𝒪                rfl fun i _ => ?_
+            rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', 𝓠               , mul_comm]
             rfl
         _ = p ⊗ₜ[R] (∑ i : Fin k, m.1 i • π₀ (Pi.single i 1)) := by rw [TensorProduct.tmul_sum]
         _ = p ⊗ₜ[R] π₀ (∑ i : Fin k, m.1 i • Pi.single i 1) := by simp [map_sum, map_smul]
         _ = p ⊗ₜ[R] m := by
           congr 1
           have hsum : (∑ i : Fin k, m.1 i • Pi.single i (1 : R)) = m.1 := by
-            ext j; simp [Finset.sum_apply, Pi.single_apply]
+            ext j; simp [𝓙               , Pi.single_apply]
           rw [hsum]
           exact LinearMap.congr_fun hπ₀ι₀ m
     | add x y ihx ihy => simp [map_add, ihx, ihy]
@@ -2164,25 +2171,25 @@ lemma module_equiv_of_matIsoOver {R : Type} [CommRing R]
     change invF (∑ i : Fin k, ((U *ᵥ ι x) i) ⊗ₜ[R] π₀ (Pi.single i 1)) = x
     rw [map_sum]
     have hterm : ∀ i : Fin k, invF (((U *ᵥ ι x) i) ⊗ₜ[R] π₀ (Pi.single i 1)) =
-        π ((U *ᵥ ι x) i • (V *ᵥ fun j => Polynomial.C ((π₀ (Pi.single i 1)).1 j))) := fun _ => rfl
+        π ((U *ᵥ ι x) i • (V *ᵥ fun j => 𝒜            ((π₀ (Pi.single i 1)).1 j))) := fun _ => rfl
     simp_rw [hterm]
     rw [← map_sum]
-    have hsum : (∑ i : Fin k, (U *ᵥ ι x) i • (V *ᵥ fun j => Polynomial.C ((π₀ (Pi.single i 1)).1 j))) =
+    have hsum : (∑ i : Fin k, (U *ᵥ ι x) i • (V *ᵥ fun j => 𝒜            ((π₀ (Pi.single i 1)).1 j))) =
         E *ᵥ ι x := by
       funext r
-      have hcol : ∀ i j : Fin k, Polynomial.C ((π₀ (Pi.single i 1)).1 j) = eX j i := by
+      have hcol : ∀ i j : Fin k, 𝒜            ((π₀ (Pi.single i 1)).1 j) = eX j i := by
         intro i j
-        change Polynomial.C ((e *ᵥ Pi.single i 1) j) = Polynomial.C (e j i)
+        change 𝒜            ((e *ᵥ Pi.single i 1) j) = 𝒜            (e j i)
         congr 1
-        simp [Matrix.mulVec, dotProduct, Pi.single_apply]
-      simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct, hcol]
+        simp [𝓪            , dotProduct, Pi.single_apply]
+      simp only [𝓙               , Pi.smul_apply, smul_eq_mul, 𝓪            , dotProduct, hcol]
       calc ∑ i : Fin k, (U *ᵥ ι x) i * ∑ j : Fin k, V r j * eX j i
           = ∑ j : Fin k, V r j * ∑ i : Fin k, eX j i * (U *ᵥ ι x) i := by
-            simp_rw [Finset.mul_sum]
-            rw [Finset.sum_comm]
-            refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+            simp_rw [𝒹             ]
+            rw [𝓻              ]
+            refine 𝒪                rfl fun j _ => 𝒪                rfl fun i _ => by ring
         _ = (V *ᵥ (eX *ᵥ (U *ᵥ ι x))) r := rfl
-        _ = ((V * (eX * U)) *ᵥ ι x) r := by rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc]
+        _ = ((V * (eX * U)) *ᵥ ι x) r := by rw [𝓂                   , 𝓂                   , 𝒩               ]
         _ = (E *ᵥ ι x) r := by rw [heXU, h4]
     rw [hsum, hE_mulVec]
     have h1 := LinearMap.congr_fun hπι x
@@ -2193,9 +2200,9 @@ section PatchingFinale
 
 private lemma evalRingHom_zero_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (p : Polynomial R) :
-    Polynomial.evalRingHom 0 (p.map f) = f (Polynomial.evalRingHom 0 p) := by
-  change Polynomial.eval 0 (p.map f) = f (Polynomial.eval 0 p)
-  rw [Polynomial.eval_map, Polynomial.eval₂_at_zero, Polynomial.coeff_zero_eq_eval_zero]
+    𝒞                      0 (p.map f) = f (𝒞                      0 p) := by
+  change 𝒯               0 (p.map f) = f (𝒯               0 p)
+  rw [𝓈                  , Polynomial.eval₂_at_zero, 𝒱                                 ]
 
 private lemma idem_transition_props {α : Type*} [Ring α] {e E u₁ v₁ u₂ v₂ : α}
     (he : e * e = e)
@@ -2267,52 +2274,52 @@ private lemma matIsoOver_glue_of_split {R : Type*} [CommRing R] {f g : R} (hcop 
     {k : ℕ} (E : Matrix (Fin k) (Fin k) (Polynomial R)) (hE : E * E = E)
     (Uf Vf A₁ B₁ : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away f)))
     (Ug Vg A₂ B₂ : Matrix (Fin k) (Fin k) (Polynomial (Localization.Away g)))
-    (hUf1 : (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away f))) *
-      Uf * E.map (Polynomial.mapRingHom (algebraMap R (Localization.Away f))) = Uf)
-    (hVf1 : E.map (Polynomial.mapRingHom (algebraMap R (Localization.Away f))) * Vf *
-      (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away f))) = Vf)
-    (hUfVf : Uf * Vf = (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away f))))
-    (hVfUf : Vf * Uf = E.map (Polynomial.mapRingHom (algebraMap R (Localization.Away f))))
-    (hUg1 : (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away g))) *
-      Ug * E.map (Polynomial.mapRingHom (algebraMap R (Localization.Away g))) = Ug)
-    (hVg1 : E.map (Polynomial.mapRingHom (algebraMap R (Localization.Away g))) * Vg *
-      (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away g))) = Vg)
-    (hUgVg : Ug * Vg = (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away g))))
-    (hVgUg : Vg * Ug = E.map (Polynomial.mapRingHom (algebraMap R (Localization.Away g))))
+    (hUf1 : (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away f))) *
+      Uf * E.map (𝒢                     (algebraMap R (Localization.Away f))) = Uf)
+    (hVf1 : E.map (𝒢                     (algebraMap R (Localization.Away f))) * Vf *
+      (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away f))) = Vf)
+    (hUfVf : Uf * Vf = (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away f))))
+    (hVfUf : Vf * Uf = E.map (𝒢                     (algebraMap R (Localization.Away f))))
+    (hUg1 : (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away g))) *
+      Ug * E.map (𝒢                     (algebraMap R (Localization.Away g))) = Ug)
+    (hVg1 : E.map (𝒢                     (algebraMap R (Localization.Away g))) * Vg *
+      (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away g))) = Vg)
+    (hUgVg : Ug * Vg = (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away g))))
+    (hVgUg : Vg * Ug = E.map (𝒢                     (algebraMap R (Localization.Away g))))
     (hA₁B₁ : A₁ * B₁ = 1) (hB₁A₁ : B₁ * A₁ = 1)
     (hA₂B₂ : A₂ * B₂ = 1) (hB₂A₂ : B₂ * A₂ = 1)
-    (hA₁e : let ef := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away f)));
+    (hA₁e : let ef := (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away f)));
       A₁ = 1 - ef + ef * A₁ * ef)
-    (hB₁e : let ef := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away f)));
+    (hB₁e : let ef := (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away f)));
       B₁ = 1 - ef + ef * B₁ * ef)
-    (hA₂e : let eg := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away g)));
+    (hA₂e : let eg := (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away g)));
       A₂ = 1 - eg + eg * A₂ * eg)
-    (hB₂e : let eg := (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away g)));
+    (hB₂e : let eg := (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away g)));
       B₂ = 1 - eg + eg * B₂ * eg)
-    (hU_eq : (B₁ * Uf).map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)))) =
-      (A₂ * Ug).map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g)))))
-    (hV_eq : (Vf * A₁).map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)))) =
-      (Vg * B₂).map (Polynomial.mapRingHom (IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g))))) :
+    (hU_eq : (B₁ * Uf).map (𝒢                     (IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)))) =
+      (A₂ * Ug).map (𝒢                     (IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g)))))
+    (hV_eq : (Vf * A₁).map (𝒢                     (IsLocalization.Away.awayToAwayRight f g (P := Localization.Away (f * g)))) =
+      (Vg * B₂).map (𝒢                     (IsLocalization.Away.awayToAwayLeft g f (P := Localization.Away (f * g))))) :
     MatIsoOver (RingHom.id R) E := by
   let Rf := Localization.Away f
   let Rg := Localization.Away g
   let φf : R →+* Rf := algebraMap R Rf
   let φg : R →+* Rg := algebraMap R Rg
-  let φfX := Polynomial.mapRingHom φf
-  let φgX := Polynomial.mapRingHom φg
-  let e_mat : Matrix (Fin k) (Fin k) R := E.map (Polynomial.evalRingHom 0)
+  let φfX := 𝒢                     φf
+  let φgX := 𝒢                     φg
+  let e_mat : Matrix (Fin k) (Fin k) R := E.map (𝒞                      0)
   have he_mat : e_mat * e_mat = e_mat := by
-    have := congrArg (fun M => M.map (Polynomial.evalRingHom 0)) hE
+    have := congrArg (fun M => M.map (𝒞                      0)) hE
     rwa [matrix_map_mul] at this
-  let ef := e_mat.map (Polynomial.C.comp φf)
-  let eg := e_mat.map (Polynomial.C.comp φg)
+  let ef := e_mat.map (𝒜.comp            φf)
+  let eg := e_mat.map (𝒜.comp            φg)
   let Ef := E.map φfX
   let Eg := E.map φgX
   have hef_idem : ef * ef = ef := by
-    have := congrArg (fun M => M.map (Polynomial.C.comp φf)) he_mat
+    have := congrArg (fun M => M.map (𝒜.comp            φf)) he_mat
     rwa [matrix_map_mul] at this
   have heg_idem : eg * eg = eg := by
-    have := congrArg (fun M => M.map (Polynomial.C.comp φg)) he_mat
+    have := congrArg (fun M => M.map (𝒜.comp            φg)) he_mat
     rwa [matrix_map_mul] at this
   change ef * Uf * Ef = Uf at hUf1
   change Ef * Vf * ef = Vf at hVf1
@@ -2337,53 +2344,53 @@ private lemma matIsoOver_glue_of_split {R : Type*} [CommRing R] {f g : R} (hcop 
   have hA₂c : eg * A₂ = A₂ * eg := (idem_comm_and_fix heg_idem hA₂e).1
   have hB₂c : eg * B₂ = B₂ * eg := (idem_comm_and_fix heg_idem hB₂e).1
   have hU₁1 : ef * U₁ * Ef = U₁ := by
-    calc ef * (B₁ * Uf) * Ef = (ef * B₁) * Uf * Ef := by simp only [Matrix.mul_assoc]
-      _ = B₁ * (ef * Uf * Ef) := by rw [hB₁c]; simp only [Matrix.mul_assoc]
+    calc ef * (B₁ * Uf) * Ef = (ef * B₁) * Uf * Ef := by simp only [𝒩               ]
+      _ = B₁ * (ef * Uf * Ef) := by rw [hB₁c]; simp only [𝒩               ]
       _ = B₁ * Uf := by rw [hUf1]
   have hV₁1 : Ef * V₁ * ef = V₁ := by
-    calc Ef * (Vf * A₁) * ef = Ef * Vf * (A₁ * ef) := by simp only [Matrix.mul_assoc]
-      _ = (Ef * Vf * ef) * A₁ := by rw [← hA₁c]; simp only [Matrix.mul_assoc]
+    calc Ef * (Vf * A₁) * ef = Ef * Vf * (A₁ * ef) := by simp only [𝒩               ]
+      _ = (Ef * Vf * ef) * A₁ := by rw [← hA₁c]; simp only [𝒩               ]
       _ = Vf * A₁ := by rw [hVf1]
   have hU₁V₁ : U₁ * V₁ = ef := by
-    calc (B₁ * Uf) * (Vf * A₁) = B₁ * (Uf * Vf) * A₁ := by simp only [Matrix.mul_assoc]
-      _ = B₁ * (ef * A₁) := by rw [hUfVf]; simp only [Matrix.mul_assoc]
-      _ = (B₁ * A₁) * ef := by rw [hA₁c]; simp only [Matrix.mul_assoc]
+    calc (B₁ * Uf) * (Vf * A₁) = B₁ * (Uf * Vf) * A₁ := by simp only [𝒩               ]
+      _ = B₁ * (ef * A₁) := by rw [hUfVf]; simp only [𝒩               ]
+      _ = (B₁ * A₁) * ef := by rw [hA₁c]; simp only [𝒩               ]
       _ = ef := by rw [hB₁A₁, one_mul]
   have hV₁U₁ : V₁ * U₁ = Ef := by
-    calc (Vf * A₁) * (B₁ * Uf) = Vf * (A₁ * B₁) * Uf := by simp only [Matrix.mul_assoc]
+    calc (Vf * A₁) * (B₁ * Uf) = Vf * (A₁ * B₁) * Uf := by simp only [𝒩               ]
       _ = Ef := by rw [hA₁B₁, mul_one, hVfUf]
   have hU₂1 : eg * U₂ * Eg = U₂ := by
-    calc eg * (A₂ * Ug) * Eg = (eg * A₂) * Ug * Eg := by simp only [Matrix.mul_assoc]
-      _ = A₂ * (eg * Ug * Eg) := by rw [hA₂c]; simp only [Matrix.mul_assoc]
+    calc eg * (A₂ * Ug) * Eg = (eg * A₂) * Ug * Eg := by simp only [𝒩               ]
+      _ = A₂ * (eg * Ug * Eg) := by rw [hA₂c]; simp only [𝒩               ]
       _ = A₂ * Ug := by rw [hUg1]
   have hV₂1 : Eg * V₂ * eg = V₂ := by
-    calc Eg * (Vg * B₂) * eg = Eg * Vg * (B₂ * eg) := by simp only [Matrix.mul_assoc]
-      _ = (Eg * Vg * eg) * B₂ := by rw [← hB₂c]; simp only [Matrix.mul_assoc]
+    calc Eg * (Vg * B₂) * eg = Eg * Vg * (B₂ * eg) := by simp only [𝒩               ]
+      _ = (Eg * Vg * eg) * B₂ := by rw [← hB₂c]; simp only [𝒩               ]
       _ = Vg * B₂ := by rw [hVg1]
   have hU₂V₂ : U₂ * V₂ = eg := by
-    calc (A₂ * Ug) * (Vg * B₂) = A₂ * (Ug * Vg) * B₂ := by simp only [Matrix.mul_assoc]
-      _ = A₂ * (eg * B₂) := by rw [hUgVg]; simp only [Matrix.mul_assoc]
-      _ = (A₂ * B₂) * eg := by rw [hB₂c]; simp only [Matrix.mul_assoc]
+    calc (A₂ * Ug) * (Vg * B₂) = A₂ * (Ug * Vg) * B₂ := by simp only [𝒩               ]
+      _ = A₂ * (eg * B₂) := by rw [hUgVg]; simp only [𝒩               ]
+      _ = (A₂ * B₂) * eg := by rw [hB₂c]; simp only [𝒩               ]
       _ = eg := by rw [hA₂B₂, one_mul]
   have hV₂U₂ : V₂ * U₂ = Eg := by
-    calc (Vg * B₂) * (A₂ * Ug) = Vg * (B₂ * A₂) * Ug := by simp only [Matrix.mul_assoc]
+    calc (Vg * B₂) * (A₂ * Ug) = Vg * (B₂ * A₂) * Ug := by simp only [𝒩               ]
       _ = Eg := by rw [hB₂A₂, mul_one, hVgUg]
-  let eR := e_mat.map (Polynomial.C.comp (RingHom.id R))
-  let ER := E.map (Polynomial.mapRingHom (RingHom.id R))
+  let eR := e_mat.map (𝒜.comp            (RingHom.id R))
+  let ER := E.map (𝒢                     (RingHom.id R))
   have hER_f : ER.map φfX = Ef := by
-    apply Matrix.ext; intro i j; simp [ER, Ef, φfX]
+    apply 𝒥         ; intro i j; simp [ER, Ef, φfX]
   have hER_g : ER.map φgX = Eg := by
-    apply Matrix.ext; intro i j; simp [ER, Eg, φgX]
+    apply 𝒥         ; intro i j; simp [ER, Eg, φgX]
   have heR_f : eR.map φfX = ef := by
-    apply Matrix.ext; intro i j; simp [eR, ef, φfX]
+    apply 𝒥         ; intro i j; simp [eR, ef, φfX]
   have heR_g : eR.map φgX = eg := by
-    apply Matrix.ext; intro i j; simp [eR, eg, φgX]
+    apply 𝒥         ; intro i j; simp [eR, eg, φgX]
   have hmat_sub_f : ∀ (X Y : Matrix (Fin k) (Fin k) (Polynomial R)),
       (X - Y).map φfX = X.map φfX - Y.map φfX :=
-    fun X Y => Matrix.ext fun i j => map_sub φfX _ _
+    fun X Y => 𝒥          fun i j => map_sub φfX _ _
   have hmat_sub_g : ∀ (X Y : Matrix (Fin k) (Fin k) (Polynomial R)),
       (X - Y).map φgX = X.map φgX - Y.map φgX :=
-    fun X Y => Matrix.ext fun i j => map_sub φgX _ _
+    fun X Y => 𝒥          fun i j => map_sub φgX _ _
   refine ⟨U, V, ?_, ?_, ?_, ?_⟩
   · change eR * U * ER = U
     apply sub_eq_zero.mp
@@ -2417,16 +2424,16 @@ private lemma matIsoOver_glue_of_split {R : Type*} [CommRing R] {f g : R} (hcop 
 private lemma eval0_transition_one {S : Type*} [CommRing S] {k : ℕ}
     {e0 : Matrix (Fin k) (Fin k) S} (he0 : e0 * e0 = e0)
     {U V : Matrix (Fin k) (Fin k) (Polynomial S)}
-    (hU : U.map (Polynomial.evalRingHom 0) = e0)
-    (hV : V.map (Polynomial.evalRingHom 0) = e0) :
-    (1 - e0.map Polynomial.C + U * V).map (Polynomial.evalRingHom 0) = 1 := by
-  have heC : (e0.map Polynomial.C).map (Polynomial.evalRingHom 0) = e0 := by
-    apply Matrix.ext; intro i j; simp
-  have hadd : (1 - e0.map Polynomial.C + U * V).map (Polynomial.evalRingHom 0) =
-      (1 - e0.map Polynomial.C).map (Polynomial.evalRingHom 0) +
-        (U * V).map (Polynomial.evalRingHom 0) :=
-    Matrix.ext fun i j => map_add (Polynomial.evalRingHom 0) _ _
-  rw [hadd, matrix_map_one_sub (f := Polynomial.evalRingHom (0 : S)) (by simp)
+    (hU : U.map (𝒞                      0) = e0)
+    (hV : V.map (𝒞                      0) = e0) :
+    (1 - e0.map 𝒜            + U * V).map (𝒞                      0) = 1 := by
+  have heC : (e0.map 𝒜           ).map (𝒞                      0) = e0 := by
+    apply 𝒥         ; intro i j; simp
+  have hadd : (1 - e0.map 𝒜            + U * V).map (𝒞                      0) =
+      (1 - e0.map 𝒜           ).map (𝒞                      0) +
+        (U * V).map (𝒞                      0) :=
+    𝒥          fun i j => map_add (𝒞                      0) _ _
+  rw [hadd, matrix_map_one_sub (f := 𝒞                      (0 : S)) (by simp)
     (fun _ _ => by simp), matrix_map_mul, heC, hU, hV, he0]
   abel
 
@@ -2443,47 +2450,47 @@ private lemma matIsoOver_of_coprime {R : Type*} [CommRing R] {f g : R} (hcop : I
   let φfg : R →+* Rfg := algebraMap R Rfg
   let ιf : Rf →+* Rfg := IsLocalization.Away.awayToAwayRight f g
   let ιg : Rg →+* Rfg := IsLocalization.Away.awayToAwayLeft g f
-  let φfX := Polynomial.mapRingHom φf
-  let φgX := Polynomial.mapRingHom φg
-  let φfgX := Polynomial.mapRingHom φfg
-  let ιfX := Polynomial.mapRingHom ιf
-  let ιgX := Polynomial.mapRingHom ιg
-  let e_mat : Matrix (Fin k) (Fin k) R := E.map (Polynomial.evalRingHom 0)
+  let φfX := 𝒢                     φf
+  let φgX := 𝒢                     φg
+  let φfgX := 𝒢                     φfg
+  let ιfX := 𝒢                     ιf
+  let ιgX := 𝒢                     ιg
+  let e_mat : Matrix (Fin k) (Fin k) R := E.map (𝒞                      0)
   have he_mat : e_mat * e_mat = e_mat := by
-    have := congrArg (fun M => M.map (Polynomial.evalRingHom 0)) hE
+    have := congrArg (fun M => M.map (𝒞                      0)) hE
     rwa [matrix_map_mul] at this
-  let ef := e_mat.map (Polynomial.C.comp φf)
-  let eg := e_mat.map (Polynomial.C.comp φg)
-  let efg := e_mat.map (Polynomial.C.comp φfg)
+  let ef := e_mat.map (𝒜.comp            φf)
+  let eg := e_mat.map (𝒜.comp            φg)
+  let efg := e_mat.map (𝒜.comp            φfg)
   let Ef := E.map φfX
   let Eg := E.map φgX
   let Efg := E.map φfgX
   have hefg_idem : efg * efg = efg := by
-    have := congrArg (fun M => M.map (Polynomial.C.comp φfg)) he_mat
+    have := congrArg (fun M => M.map (𝒜.comp            φfg)) he_mat
     rwa [matrix_map_mul] at this
   have hEfg_idem : Efg * Efg = Efg := by
     have := congrArg (fun M => M.map φfgX) hE
     rwa [matrix_map_mul] at this
   have hEf_ιf : Ef.map ιfX = Efg := by
-    apply Matrix.ext; intro i j
-    simp only [Ef, Efg, φfX, φfgX, ιfX, Matrix.map_apply, Polynomial.coe_mapRingHom,
-      Polynomial.map_map]
+    apply 𝒥         ; intro i j
+    simp only [Ef, Efg, φfX, φfgX, ιfX, 𝒦               , 𝒶                        ,
+      𝓊                 ]
     congr 1; ext r; exact IsLocalization.Away.awayToAwayRight_eq (S := Rf) (P := Rfg) f g r
   have hEg_ιg : Eg.map ιgX = Efg := by
-    apply Matrix.ext; intro i j
-    simp only [Eg, Efg, φgX, φfgX, ιgX, Matrix.map_apply, Polynomial.coe_mapRingHom,
-      Polynomial.map_map]
+    apply 𝒥         ; intro i j
+    simp only [Eg, Efg, φgX, φfgX, ιgX, 𝒦               , 𝒶                        ,
+      𝓊                 ]
     congr 1; ext r; exact IsLocalization.Away.awayToAwayLeft_eq (S := Rg) (P := Rfg) g f r
   have hef_ιf : ef.map ιfX = efg := by
-    apply Matrix.ext; intro i j
-    simp only [ef, efg, ιfX, Matrix.map_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom,
-      Polynomial.map_C]
-    exact congrArg Polynomial.C (IsLocalization.Away.awayToAwayRight_eq (S := Rf) (P := Rfg) f g (e_mat i j))
+    apply 𝒥         ; intro i j
+    simp only [ef, efg, ιfX, 𝒦               , RingHom.comp_apply, 𝒶                        ,
+      𝒷               ]
+    exact congrArg 𝒜            (IsLocalization.Away.awayToAwayRight_eq (S := Rf) (P := Rfg) f g (e_mat i j))
   have heg_ιg : eg.map ιgX = efg := by
-    apply Matrix.ext; intro i j
-    simp only [eg, efg, ιgX, Matrix.map_apply, RingHom.comp_apply, Polynomial.coe_mapRingHom,
-      Polynomial.map_C]
-    exact congrArg Polynomial.C (IsLocalization.Away.awayToAwayLeft_eq (S := Rg) (P := Rfg) g f (e_mat i j))
+    apply 𝒥         ; intro i j
+    simp only [eg, efg, ιgX, 𝒦               , RingHom.comp_apply, 𝒶                        ,
+      𝒷               ]
+    exact congrArg 𝒜            (IsLocalization.Away.awayToAwayLeft_eq (S := Rg) (P := Rfg) g f (e_mat i j))
   obtain ⟨Uf, Vf, hUf1, hVf1, hUfVf, hVfUf, hUf0, _⟩ := matIsoOver_normalize φf hE hf
   obtain ⟨Ug, Vg, hUg1, hVg1, hUgVg, hVgUg, _, hVg0⟩ := matIsoOver_normalize φg hE hg
   change ef * Uf * Ef = Uf at hUf1
@@ -2528,24 +2535,24 @@ private lemma matIsoOver_of_coprime {R : Type*} [CommRing R] {f g : R} (hcop : I
   let B := 1 - efg + Ug' * Vf'
   obtain ⟨hAB, hBA, hAe, hBe, hAUg', hVg'B⟩ := idem_transition_props hefg_idem
     hUf'e hUf'E hVf'E hVf'e hUg'e hUg'E hVg'E hVg'e hUf'Vf' hVf'Uf' hUg'Vg' hVg'Ug'
-  have hA0 : A.map (Polynomial.evalRingHom 0) = 1 := by
+  have hA0 : A.map (𝒞                      0) = 1 := by
     let e0 := e_mat.map φfg
     have he0_idem : e0 * e0 = e0 := by
       have := congrArg (fun M => M.map φfg) he_mat
       rwa [matrix_map_mul] at this
-    have hUf'0 : Uf'.map (Polynomial.evalRingHom 0) = e0 := by
-      apply Matrix.ext; intro i j
-      have h1 : Polynomial.evalRingHom 0 (Uf i j) = φf (e_mat i j) := congrArg (fun M => M i j) hUf0
-      change Polynomial.evalRingHom 0 ((Uf i j).map ιf) = φfg (e_mat i j)
+    have hUf'0 : Uf'.map (𝒞                      0) = e0 := by
+      apply 𝒥         ; intro i j
+      have h1 : 𝒞                      0 (Uf i j) = φf (e_mat i j) := congrArg (fun M => M i j) hUf0
+      change 𝒞                      0 ((Uf i j).map ιf) = φfg (e_mat i j)
       rw [evalRingHom_zero_map, h1]
       exact IsLocalization.Away.awayToAwayRight_eq (S := Rf) (P := Rfg) f g (e_mat i j)
-    have hVg'0 : Vg'.map (Polynomial.evalRingHom 0) = e0 := by
-      apply Matrix.ext; intro i j
-      have h1 : Polynomial.evalRingHom 0 (Vg i j) = φg (e_mat i j) := congrArg (fun M => M i j) hVg0
-      change Polynomial.evalRingHom 0 ((Vg i j).map ιg) = φfg (e_mat i j)
+    have hVg'0 : Vg'.map (𝒞                      0) = e0 := by
+      apply 𝒥         ; intro i j
+      have h1 : 𝒞                      0 (Vg i j) = φg (e_mat i j) := congrArg (fun M => M i j) hVg0
+      change 𝒞                      0 ((Vg i j).map ιg) = φfg (e_mat i j)
       rw [evalRingHom_zero_map, h1]
       exact IsLocalization.Away.awayToAwayLeft_eq (S := Rg) (P := Rfg) g f (e_mat i j)
-    have hefg_eq : efg = e0.map Polynomial.C := by apply Matrix.ext; intro i j; rfl
+    have hefg_eq : efg = e0.map 𝒜            := by apply 𝒥         ; intro i j; rfl
     dsimp only [A]
     rw [hefg_eq]
     exact eval0_transition_one he0_idem hUf'0 hVg'0
@@ -2557,7 +2564,7 @@ private lemma matIsoOver_of_coprime {R : Type*} [CommRing R] {f g : R} (hcop : I
       rw [← matrix_map_mul, hB₁A₁, mat_map_one]
     calc B₁.map ιfX * Uf' = B₁.map ιfX * (A * Ug') := by rw [hAUg']
       _ = B₁.map ιfX * (A₁.map ιfX * A₂.map ιgX * Ug') := by rw [← hsplit]
-      _ = (B₁.map ιfX * A₁.map ιfX) * (A₂.map ιgX * Ug') := by simp only [Matrix.mul_assoc]
+      _ = (B₁.map ιfX * A₁.map ιfX) * (A₂.map ιgX * Ug') := by simp only [𝒩               ]
       _ = A₂.map ιgX * Ug' := by rw [hB₁A₁', one_mul]
   have hV_eq : (Vf * A₁).map ιfX = (Vg * B₂).map ιgX := by
     rw [matrix_map_mul, matrix_map_mul]
@@ -2571,14 +2578,14 @@ private lemma matIsoOver_of_coprime {R : Type*} [CommRing R] {f g : R} (hcop : I
       have hAB' : A * (B₂.map ιgX * B₁.map ιfX) = 1 := by
         rw [← hsplit]
         calc (A₁.map ιfX * A₂.map ιgX) * (B₂.map ιgX * B₁.map ιfX)
-            = A₁.map ιfX * (A₂.map ιgX * B₂.map ιgX) * B₁.map ιfX := by simp only [Matrix.mul_assoc]
+            = A₁.map ιfX * (A₂.map ιgX * B₂.map ιgX) * B₁.map ιfX := by simp only [𝒩               ]
           _ = 1 := by rw [hA₂B₂', mul_one, hA₁B₁']
       calc B₂.map ιgX * B₁.map ιfX = (B * A) * (B₂.map ιgX * B₁.map ιfX) := by rw [hBA, one_mul]
-        _ = B * (A * (B₂.map ιgX * B₁.map ιfX)) := by simp only [Matrix.mul_assoc]
+        _ = B * (A * (B₂.map ιgX * B₁.map ιfX)) := by simp only [𝒩               ]
         _ = B := by rw [hAB', mul_one]
     calc Vf' * A₁.map ιfX = (Vg' * B) * A₁.map ιfX := by rw [hVg'B]
       _ = Vg' * (B₂.map ιgX * B₁.map ιfX) * A₁.map ιfX := by rw [← hB_split]
-      _ = Vg' * B₂.map ιgX * (B₁.map ιfX * A₁.map ιfX) := by simp only [Matrix.mul_assoc]
+      _ = Vg' * B₂.map ιgX * (B₁.map ιfX * A₁.map ιfX) := by simp only [𝒩               ]
       _ = Vg' * B₂.map ιgX := by rw [hB₁A₁', mul_one]
   exact matIsoOver_glue_of_split hcop E hE Uf Vf A₁ B₁ Ug Vg A₂ B₂
     hUf1 hVf1 hUfVf hVfUf hUg1 hVg1 hUgVg hVgUg hA₁B₁ hB₁A₁ hA₂B₂ hB₂A₂
@@ -2591,9 +2598,9 @@ private lemma matIsoOver_add {R : Type*} [CommRing R] {k : ℕ}
     MatIsoOver (algebraMap R (Localization.Away (f + g))) E := by
   let R' := Localization.Away (f + g)
   let φ : R →+* R' := algebraMap R R'
-  let E' : Matrix (Fin k) (Fin k) (Polynomial R') := E.map (Polynomial.mapRingHom φ)
+  let E' : Matrix (Fin k) (Fin k) (Polynomial R') := E.map (𝒢                     φ)
   have hE' : E' * E' = E' := by
-    have := congrArg (fun M => M.map (Polynomial.mapRingHom φ)) hE
+    have := congrArg (fun M => M.map (𝒢                     φ)) hE
     rwa [matrix_map_mul] at this
   let f' : R' := φ f
   let g' : R' := φ g
@@ -2625,20 +2632,20 @@ private lemma matIsoOver_add {R : Type*} [CommRing R] {k : ℕ}
     have h1 := matIsoOver_map ψ hx
     rw [hcomp] at h1
     obtain ⟨U, V, hu1, hv1, huv, hvu⟩ := h1
-    have hE'eq : E'.map (Polynomial.mapRingHom (algebraMap R' (Localization.Away (φ x)))) =
-        E.map (Polynomial.mapRingHom ((algebraMap R' (Localization.Away (φ x))).comp φ)) := by
-      apply Matrix.ext; intro i j; simp [E', Polynomial.map_map]
-    have he'eq : (E'.map (Polynomial.evalRingHom 0)).map
-        (Polynomial.C.comp (algebraMap R' (Localization.Away (φ x)))) =
-        (E.map (Polynomial.evalRingHom 0)).map
-        (Polynomial.C.comp ((algebraMap R' (Localization.Away (φ x))).comp φ)) := by
-      apply Matrix.ext; intro i j
-      simp only [E', Matrix.map_apply, RingHom.comp_apply]
+    have hE'eq : E'.map (𝒢                     (algebraMap R' (Localization.Away (φ x)))) =
+        E.map (𝒢                     ((algebraMap R' (Localization.Away (φ x))).comp φ)) := by
+      apply 𝒥         ; intro i j; simp [E', 𝓊                 ]
+    have he'eq : (E'.map (𝒞                      0)).map
+        (𝒜.comp            (algebraMap R' (Localization.Away (φ x)))) =
+        (E.map (𝒞                      0)).map
+        (𝒜.comp            ((algebraMap R' (Localization.Away (φ x))).comp φ)) := by
+      apply 𝒥         ; intro i j
+      simp only [E', 𝒦               , RingHom.comp_apply]
       congr 1
-      change (algebraMap R' (Localization.Away (φ x))) (Polynomial.eval 0 ((E i j).map φ)) =
-        (algebraMap R' (Localization.Away (φ x))) (φ (Polynomial.eval 0 (E i j)))
+      change (algebraMap R' (Localization.Away (φ x))) (𝒯               0 ((E i j).map φ)) =
+        (algebraMap R' (Localization.Away (φ x))) (φ (𝒯               0 (E i j)))
       congr 1
-      rw [Polynomial.eval_map, Polynomial.eval₂_at_zero, Polynomial.coeff_zero_eq_eval_zero]
+      rw [𝓈                  , Polynomial.eval₂_at_zero, 𝒱                                 ]
     refine ⟨U, V, ?_, ?_, ?_, ?_⟩
     · rw [hE'eq, he'eq]; exact hu1
     · rw [hE'eq, he'eq]; exact hv1
@@ -2646,16 +2653,16 @@ private lemma matIsoOver_add {R : Type*} [CommRing R] {k : ℕ}
     · rw [hE'eq]; exact hvu
   have hR' := matIsoOver_of_coprime hcop' E' hE' (transport hf) (transport hg)
   obtain ⟨U, V, hu1, hv1, huv, hvu⟩ := hR'
-  have hE'id : E'.map (Polynomial.mapRingHom (RingHom.id R')) =
-      E.map (Polynomial.mapRingHom (algebraMap R (Localization.Away (f + g)))) := by
-    apply Matrix.ext; intro i j; simp [E', φ]; rfl
-  have he'id : (E'.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (RingHom.id R')) =
-      (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (algebraMap R (Localization.Away (f + g)))) := by
-    apply Matrix.ext; intro i j
-    simp only [E', Matrix.map_apply, RingHom.comp_apply, RingHom.id_apply]
+  have hE'id : E'.map (𝒢                     (RingHom.id R')) =
+      E.map (𝒢                     (algebraMap R (Localization.Away (f + g)))) := by
+    apply 𝒥         ; intro i j; simp [E', φ]; rfl
+  have he'id : (E'.map (𝒞                      0)).map (𝒜.comp            (RingHom.id R')) =
+      (E.map (𝒞                      0)).map (𝒜.comp            (algebraMap R (Localization.Away (f + g)))) := by
+    apply 𝒥         ; intro i j
+    simp only [E', 𝒦               , RingHom.comp_apply, RingHom.id_apply]
     congr 1
-    change Polynomial.eval 0 ((E i j).map φ) = φ (Polynomial.eval 0 (E i j))
-    rw [Polynomial.eval_map, Polynomial.eval₂_at_zero, Polynomial.coeff_zero_eq_eval_zero]
+    change 𝒯               0 ((E i j).map φ) = φ (𝒯               0 (E i j))
+    rw [𝓈                  , Polynomial.eval₂_at_zero, 𝒱                                 ]
   refine ⟨U, V, ?_, ?_, ?_, ?_⟩
   · rw [hE'id, he'id] at hu1; exact hu1
   · rw [hE'id, he'id] at hv1; exact hv1
@@ -2706,8 +2713,8 @@ lemma univariate_quillen_patching :
       (P : Type) [AddCommGroup P] [Module (Polynomial R) P]
       [Module.Finite (Polynomial R) P] [Module.Projective (Polynomial R) P],
       (∀ (m : Ideal R) [m.IsMaximal],
-        Module.Free (Localization (Algebra.algebraMapSubmonoid (Polynomial R) m.primeCompl))
-          (LocalizedModule (Algebra.algebraMapSubmonoid (Polynomial R) m.primeCompl) P)) →
+        Module.Free (Localization (𝒿                           (Polynomial R) m.primeCompl))
+          (LocalizedModule (𝒿                           (Polynomial R) m.primeCompl) P)) →
       ∃ (M : Type) (_ : AddCommGroup M) (_ : Module R M),
         Module.Finite R M ∧ Module.Projective R M ∧
         Nonempty (P ≃ₗ[Polynomial R] Polynomial R ⊗[R] M) := by
@@ -2726,11 +2733,11 @@ lemma univariate_quillen_patching :
   have hglobal : MatIsoOver (RingHom.id R) E :=
     matIsoOver_id_of_local E hE fun m _ => matIsoOver_atPrime_of_free P π ι hπι m (hloc m)
   obtain ⟨U, V, h1, h2, h3, h4⟩ := hglobal
-  have hEid : E.map (Polynomial.mapRingHom (RingHom.id R)) = E := by
-    apply Matrix.ext; intro i j; simp
-  have heid : (E.map (Polynomial.evalRingHom 0)).map (Polynomial.C.comp (RingHom.id R)) =
-      (E.map (Polynomial.evalRingHom 0)).map Polynomial.C := by
-    apply Matrix.ext; intro i j; rfl
+  have hEid : E.map (𝒢                     (RingHom.id R)) = E := by
+    apply 𝒥         ; intro i j; simp
+  have heid : (E.map (𝒞                      0)).map (𝒜.comp            (RingHom.id R)) =
+      (E.map (𝒞                      0)).map 𝒜            := by
+    apply 𝒥         ; intro i j; rfl
   rw [hEid, heid] at h1 h2
   rw [heid] at h3
   rw [hEid] at h4

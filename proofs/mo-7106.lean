@@ -25,10 +25,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_7106.main := by
       simpa only [hExp] using Complex.hasStrictDerivAt_exp (e.symm z)
     have hs := (e.hasStrictDerivAt_symm hz hz₀ hd).hasDerivAt
     exact ⟨hs, by rw [hs.deriv, mul_inv_cancel₀ hz₀]⟩
-  · intro w
-    refine ⟨w + 2 * (Real.pi : ℂ) * Complex.I, ?_, Complex.exp_periodic w⟩
-    intro h
-    have hPeriod : (2 : ℂ) * (Real.pi : ℂ) * Complex.I = 0 :=
-      add_left_cancel (h.trans (add_zero w).symm)
-    exact (mul_ne_zero (mul_ne_zero (by norm_num)
-      (Complex.ofReal_ne_zero.mpr Real.pi_ne_zero)) Complex.I_ne_zero) hPeriod
+  · exact fun w => ⟨w + 2 * (Real.pi : ℂ) * Complex.I, by simp [Real.pi_ne_zero], Complex.exp_periodic w⟩

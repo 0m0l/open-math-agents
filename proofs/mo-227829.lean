@@ -1,30 +1,30 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_227829
 
-namespace OMA227829Disproof
+namespace OMA.Work
 
-open OMA.S_mo_227829
+theorem discrete_uncountable_obstruction (G : Type*) [Group G]
+    [TopologicalSpace G] [DiscreteTopology G] [Uncountable G] :
+    ¬ OMA.S_mo_227829.ApproximableByDiscreteSubgroups G := by
+  rintro ⟨H, _, hcount, _, _, hdense⟩
+  have hUnion : (⋃ n, (H n : Set G)).Countable :=
+    Set.countable_iUnion hcount
+  have hClosed : IsClosed (⋃ n, (H n : Set G)) :=
+    isClosed_discrete _
+  have hFull : (⋃ n, (H n : Set G)) = Set.univ :=
+    hClosed.closure_eq.symm.trans hdense.closure_eq
+  rw [hFull] at hUnion
+  exact Set.not_countable_univ hUnion
 
-private lemma disproof_main : ¬ (type_of% @OMA.S_mo_227829.main) := by
-  intro hmain
-  let G := Multiplicative ℝ
-  let _ : TopologicalSpace G := ⊥
-  have : DiscreteTopology G := ⟨rfl⟩
-  have : IsTopologicalGroup G := inferInstance
-  have : LocallyCompactSpace G := inferInstance
-  have : TopologicalSpace.MetrizableSpace G := inferInstance
-  obtain ⟨H, _, hcount, _, _, hdense⟩ := hmain G
-  have huniv : (⋃ n, (H n : Set G)) = Set.univ := by
-    rw [← Dense.closure_eq hdense]
-    exact (IsClosed.closure_eq (isClosed_discrete (s := ⋃ n, (H n : Set G)))).symm
-  have hcount_univ : (Set.univ : Set G).Countable := by
-    rw [← huniv]
-    exact Set.countable_iUnion hcount
-  have hcount_G : Countable G := Set.countable_univ_iff.mp hcount_univ
-  have hcount_R : Countable ℝ :=
-    Function.Injective.countable (f := Multiplicative.ofAdd) Multiplicative.ofAdd.injective
-  exact not_countable hcount_R
+end OMA.Work
 
-end OMA227829Disproof
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227829.main) :=
-  OMA227829Disproof.disproof_main
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227829.main) := by
+  classical
+  intro h
+  letI : TopologicalSpace (Multiplicative ℝ) := ⊥
+  letI : DiscreteTopology (Multiplicative ℝ) := ⟨rfl⟩
+  letI : Uncountable (Multiplicative ℝ) := by
+    change Uncountable ℝ
+    infer_instance
+  exact OMA.Work.discrete_uncountable_obstruction (Multiplicative ℝ)
+    (h (Multiplicative ℝ))

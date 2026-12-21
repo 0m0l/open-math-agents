@@ -1,8 +1,8 @@
 import OMAStatements.S_mo_296077
-import Mathlib
 
-/-! Proof of mo-296077 from Mathlib. -/
+-- Problem: Krull intersection theorem over a Noetherian local ring
+-- Upstream: statements/mo-296077.lean (declaration OMA.S_mo_296077.main)
+-- Credit: @pankajarm
 
-theorem OMA.solution : type_of% @OMA.S_mo_296077.main := by
-  intro R M _ _ _ _ _ _ I hI
-  exact Ideal.iInf_pow_smul_eq_bot_of_isLocalRing I hI
+theorem OMA.solution : type_of% @OMA.S_mo_296077.main :=
+  fun _ _ _ _ _ _ _ _ I hI => I.iInf_pow_smul_eq_bot_of_isLocalRing hI

@@ -1,0 +1,4 @@
+import OMAReductions.R_RiemannHypothesis_beurling_nyman_criterion_rhs_R2
+
+theorem OMA.solution : OMA.R_RiemannHypothesis_beurling_nyman_criterion_rhs_R2.H1 :=
+  OMA.R_RiemannHypothesis_beurling_nyman_criterion_rhs_R2.upper_step_lift

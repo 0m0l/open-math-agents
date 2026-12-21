@@ -27,6 +27,12 @@ noncomputable def C (f : ZMod p → ℝ) (u v : ZMod p) : ℝ := ∑ s : ZMod p,
 noncomputable def D (ξ : ZMod p → ZMod p) (u v : ZMod p) : ℂ :=
   ∑ h : ZMod p, ZMod.stdAddChar (u * (ξ h - ξ (h + v)))
 
+noncomputable def N (ξ : ZMod p → ZMod p) : ℝ :=
+  ((univ.filter (fun t : ZMod p × ZMod p × ZMod p =>
+    ξ t.2.1 + ξ (t.2.2 + t.1) = ξ (t.2.1 + t.1) + ξ t.2.2)).card : ℝ)
+noncomputable def Q (ξ : ZMod p → ZMod p) : ℝ :=
+  (((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
+    (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧ ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℝ)
 lemma ae (f : ZMod p → ℝ) (ξ : ZMod p → ZMod p) :
     ((Ssum f ξ : ℝ) : ℂ) = ∑ u : ZMod p, ∑ x : ZMod p, ((f x * f (x - u) : ℝ) : ℂ) * G f ξ u x := by
   rw [Ssum, Complex.ofReal_sum]
@@ -136,10 +142,9 @@ lemma bl (f : ZMod p → ℝ) (hf : ∀ x, |f x| ≤ 1) (ξ : ZMod p → ZMod p)
         gcongr
 
 lemma sc (ξ : ZMod p → ZMod p) :
-    ∑ u : ZMod p, ∑ v : ZMod p, ‖D ξ u v‖ ^ 2 = (p : ℝ) *
-      ((univ.filter (fun t : ZMod p × ZMod p × ZMod p =>
-        ξ t.2.1 + ξ (t.2.2 + t.1) = ξ (t.2.1 + t.1) + ξ t.2.2)).card : ℝ) := by
+    ∑ u : ZMod p, ∑ v : ZMod p, ‖D ξ u v‖ ^ 2 = (p : ℝ) * N ξ := by
   classical
+  unfold N
   apply Complex.ofReal_injective
   simp_rw [Complex.ofReal_sum]
   simp_rw [sn, D, map_sum, ← AddChar.map_neg_eq_conj, sum_mul_sum,
@@ -167,23 +172,16 @@ lemma sc (ξ : ZMod p → ZMod p) :
     sum_congr rfl fun h' _ => ?_
   split_ifs <;> simp
 
-lemma cl (ξ : ZMod p → ZMod p) :
-    (univ.filter (fun t : ZMod p × ZMod p × ZMod p =>
-        ξ t.2.1 + ξ (t.2.2 + t.1) = ξ (t.2.1 + t.1) + ξ t.2.2)).card ≤
-      ((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
-            (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
-              ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card := by
-  refine card_le_card_of_injOn (fun t => (t.2.1, t.2.2 + t.1, t.2.1 + t.1, t.2.2)) ?_ ?_
+lemma cl (ξ : ZMod p → ZMod p) : N ξ ≤ Q ξ := by
+  unfold N Q
+  refine Nat.cast_le.2 (card_le_card_of_injOn (fun t => (t.2.1, t.2.2 + t.1, t.2.1 + t.1, t.2.2)) ?_ ?_)
   · intro t ht
     simp only [coe_filter, mem_univ, true_and, Set.mem_ofPred_eq] at ht ⊢
     exact ⟨by ring, ht⟩
   · intro t _ t' _ htt
     simp only [Prod.mk.injEq] at htt
     obtain ⟨h1, h2, h3, h4⟩ := htt
-    have e1 : t.1 = t'.1 := by
-      have := h3; rw [h1] at this; exact add_left_cancel this
-    exact Prod.ext e1 (Prod.ext h1 h4)
-
+    exact Prod.ext (by simpa [h1] using h3) (Prod.ext h1 h4)
 end W
 
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H1_R2_H2_R1.H1 := by
@@ -199,30 +197,18 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H1
   have hA2 := W.cd (fun u x => ‖W.G f ξ u x‖)
   have hB := W.bl f hf ξ
   rw [W.sc] at hB
-  have hNQ := (Nat.cast_le (α := ℝ)).2 (W.cl ξ)
+  have hNQ := W.cl ξ
   generalize W.Ssum f ξ = S at hS hA
   generalize ∑ u : ZMod p, ∑ x : ZMod p, ‖W.G f ξ u x‖ = A at hA hA2
   generalize ∑ u : ZMod p, ∑ x : ZMod p, ‖W.G f ξ u x‖ ^ 2 = T at hA2 hB
-  generalize ((((univ : Finset (ZMod p × ZMod p × ZMod p)).filter (fun t : ZMod p × ZMod p × ZMod p =>
-        ξ t.2.1 + ξ (t.2.2 + t.1) = ξ (t.2.1 + t.1) + ξ t.2.2)).card : ℕ) : ℝ) = N at hB hNQ
-  generalize ((((univ : Finset (ZMod p × ZMod p × ZMod p × ZMod p)).filter
-            (fun q => q.1 + q.2.1 = q.2.2.1 + q.2.2.2 ∧
-              ξ q.1 + ξ q.2.1 = ξ q.2.2.1 + ξ q.2.2.2)).card : ℕ) : ℝ) = Q at hNQ ⊢
   have hS0 : 0 ≤ (p : ℝ) ^ 3 * θ := by positivity
   have h1 : S ^ 2 ≤ (p : ℝ) ^ 2 * T :=
     (pow_le_pow_left₀ (hS0.trans hS) hA 2).trans hA2
-  have h2 : S ^ 4 ≤ (p : ℝ) ^ 9 * Q := by
-    have h3 : (S ^ 2) ^ 2 ≤ ((p : ℝ) ^ 2 * T) ^ 2 := pow_le_pow_left₀ (by positivity) h1 2
-    calc S ^ 4 = (S ^ 2) ^ 2 := by ring
-      _ ≤ ((p : ℝ) ^ 2 * T) ^ 2 := h3
-      _ = (p : ℝ) ^ 4 * T ^ 2 := by ring
-      _ ≤ (p : ℝ) ^ 4 * ((p : ℝ) ^ 4 * ((p : ℝ) * N)) := by gcongr
-      _ ≤ (p : ℝ) ^ 4 * ((p : ℝ) ^ 4 * ((p : ℝ) * Q)) := by gcongr
-      _ = (p : ℝ) ^ 9 * Q := by ring
-  have h4 : ((p : ℝ) ^ 3 * θ) ^ 4 ≤ S ^ 4 := pow_le_pow_left₀ hS0 hS 4
-  have h5 : (p : ℝ) ^ 9 * ((1 / 8) ^ 32 * α ^ 128 * (p : ℝ) ^ 3) ≤ (p : ℝ) ^ 9 * Q := by
-    calc (p : ℝ) ^ 9 * ((1 / 8) ^ 32 * α ^ 128 * (p : ℝ) ^ 3) = ((p : ℝ) ^ 3 * θ) ^ 4 := by
-          rw [hθdef]; ring
-      _ ≤ S ^ 4 := h4
-      _ ≤ _ := h2
-  exact le_of_mul_le_mul_left h5 (by positivity)
+  have h2 : S ^ 4 ≤ (p : ℝ) ^ 9 * W.Q ξ := by
+    nlinarith [pow_le_pow_left₀ (by positivity) h1 2,
+      mul_le_mul_of_nonneg_left hB (by positivity : (0 : ℝ) ≤ (p : ℝ) ^ 4),
+      mul_le_mul_of_nonneg_left hNQ (by positivity : (0 : ℝ) ≤ (p : ℝ) ^ 9)]
+  have h4 := pow_le_pow_left₀ hS0 hS 4
+  rw [hθdef] at h4
+  exact le_of_mul_le_mul_left (by nlinarith : (p : ℝ) ^ 9 * ((1 / 8) ^ 32 * α ^ 128 * (p : ℝ) ^ 3)
+    ≤ (p : ℝ) ^ 9 * W.Q ξ) (by positivity)

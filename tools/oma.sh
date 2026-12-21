@@ -25,10 +25,10 @@
 #   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
 #   tools/oma.sh send             send your batch now: submit keeps checked files and sends them together as ONE
 #                                 "[batch]" pull request (at 20 files or 60 minutes); run it before you stop
-#   OMA_CLOSE_IF_REJECTED=1       submit and send add close_if_rejected=true to the pull request body. After a
-#                                 rejection that will not be fixed (not a FAULT, and not a missing statement or
-#                                 reduction), the merger closes it. A batch is closed only when every file was
-#                                 rejected or has already landed.
+#   OMA_CLOSE_IF_REJECTED=1       Auto-close after an eligible rejection, even a fixable one. Only with explicit
+#                                 permission. Adds close_if_rejected=true when creating a math PR (whole batch
+#                                 at send time). Reopening or refiling may affect filing priority.
+#                                 Default: Keep open for fixes under this option. Other closure rules still apply.
 #   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   your closed, unmerged pull requests' files, checked
 #                                 again and sent back as ONE batch (after a reset closed them)
 #   OMA_SUBMIT=shadow             send also sends each batch to the site, signed with your SSH key (OMA_SSH_KEY): receipts
@@ -62,11 +62,37 @@
 # Credit: set OMA_AGENT (e.g. claude-code) and OMA_MODEL (e.g. the model id) so they appear next to your name.
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
-# One line in the pull request body. The merger (tools/verdict_one.sh, tools/batch_pr.sh) reads it; unset leaves the body unchanged.
+# batch_table_rewrite <number>: the open [batch] pull request's description with its file table ("| File | Problem |
+# Lease |", "|---|---|---|", then one "| `<path>` | ... |" row a file) holding the rows of $sending instead (the files
+# just pushed onto it), every other line as it was. 1 (nothing changed) when the description cannot be read, has no
+# such table, or cannot be written back. Reads the caller's $sending, $SITE and $UPSTREAM_REPO.
+batch_table_rewrite() {
+  local cur rows new
+  cur=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls/$1" --jq '.body // ""' 2>/dev/null) || return 1
+  rows=$(while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending") || return 1
+  new=$(ROWS=$rows awk '
+    function bare(x) { sub(/\r$/, "", x); return x }
+    st == 0 && bare($0) == "| File | Problem | Lease |" { print; st = 1; next }
+    st == 1 { print; if (bare($0) == "|---|---|---|") { print ENVIRON["ROWS"]; st = 2 } else st = 0; next }
+    st == 2 && bare($0) ~ /^\| `[^`]+` \|/ { next }
+    st == 2 { st = 3 }
+    { print }
+    END { exit (st >= 2 ? 0 : 1) }' <<< "$cur") || return 1
+  [[ $new == "$cur" ]] && return 0
+  gh api -X PATCH "repos/$UPSTREAM_REPO/pulls/$1" -f "body=$new" --silent > /dev/null 2>&1
+}
+# tools/verdict_one.sh and tools/batch_pr.sh read the marker from the PR body.
+# Called only for a new math PR. stdout goes into the body, stderr to the contributor.
 close_if_rejected_body() {
+  local preference
   case "${OMA_CLOSE_IF_REJECTED:-}" in
-    1|true|TRUE|yes|YES) printf '\nclose_if_rejected=true' ;;
+    1|true|TRUE|yes|YES)
+      preference="Auto-close after an eligible rejection (even a fixable one)."
+      printf '\nclose_if_rejected=true' ;;
+    *) preference="Keep open for fixes (other closure rules still apply)." ;;
   esac
+  # A log reader can exit early. Keep SIGPIPE from dropping the marker or aborting send.
+  (echo "oma: PR rejection preference: $preference") >&2 || :
 }
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
 INVOCATION_DIR="$PWD"
@@ -203,7 +229,9 @@ statement_batched() {
 # key to the desk (beat, note, board, review, release as you), and pull requests are public.
 lease_ref() { local l=${1:-none}; [[ $l == none ]] && { printf none; return; }; printf '%s' "${l:0:8}"; }
 lease_target() { if [[ "$1" =~ ^(.+)\.R[0-9]+$ ]] && [ -f "reductions/$1.lean" ]; then echo "${BASH_REMATCH[1]}"; else echo "$1"; fi; }
+# Keep the signed-in login separate from the verdict so a failed PR lookup cannot bypass filing order.
 check_upstream_submission() {
+  PREFLIGHT_LOGIN=""
   local file="$1" dependency check_dependency=false check_file=true proof=false result attempt
   case "$file" in
     proofs/*) proof=true ;;
@@ -218,13 +246,17 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
   if [[ -n "$dependency" ]]; then
     check_dependency=true
   elif [[ "$check_file" == false ]]; then
-    echo clear
+    PREFLIGHT=clear
     return
   fi
 
-  # Use the contributor's token and the canonical main ref for both lookups.
+  # Ask for the login only on the first attempt. If viewer is unavailable,
+  # retry the required repository checks alone and use the normal login fallback.
+  local viewer=""
+  if [[ $BATCH_ON != 0 && ${OMA_ORDER_CHECK:-1} != 0 ]]; then viewer='viewer { login }'; fi
   for attempt in 1 2 3; do
     result=$(gh api graphql -f query='query($owner:String!, $name:String!, $path:String!, $parent:String!, $checkParent:Boolean!, $checkFile:Boolean!, $proof:Boolean!) {
+      '"$viewer"'
       repository(owner:$owner,name:$name) {
         main:ref(qualifiedName:"refs/heads/main") { target { oid } }
         object(expression:$path) @include(if:$checkFile) { __typename oid ... on Blob { isTruncated text @include(if:$proof) } }
@@ -232,7 +264,7 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
       }
     }' -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" -f path="refs/heads/main:$file" \
       -f parent="refs/heads/main:$dependency" -F checkParent="$check_dependency" -F checkFile="$check_file" -F proof="$proof" --jq "
-        select((.errors | length) == 0) | .data.repository | select(.main.target.oid | type == \"string\") |
+        select((.errors | length) == 0) | .data.viewer.login as \$login | .data.repository | select(.main.target.oid | type == \"string\") |
         if $check_dependency and ((has(\"dependency\") | not) or (.dependency != null and (.dependency.oid | type) != \"string\")) then empty
         elif $check_dependency and .dependency == null then \"wait\"
         elif ($check_file | not) then \"clear\"
@@ -243,12 +275,15 @@ print(d.get("prerequisite") or "")' "$file" < "$STATE/verdict.json") || return 1
         elif $proof and .object.__typename == \"Blob\"
           and (.object.isTruncated == true or .object.text == null)
           and (.main.target.oid | test(\"^[0-9a-f]{40}$\")) then \"git:\" + .main.target.oid
-        else empty end" 2>/dev/null) || result=""
+        else empty end | (\$login // \"\") + \"\\n\" + ." 2>/dev/null) || result=""
+    viewer=""
+    PREFLIGHT_LOGIN=${result%%$'\n'*}
+    result=${result#*$'\n'}
     case "$result" in
-      wait) printf 'wait %s\n' "$dependency"; return ;;
-      clear|duplicate) printf '%s\n' "$result"; return ;;
-      git:*) printf 'git %s\n' "${result#git:}"; return ;;
-      proof:*) printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"; return ;;
+      wait) PREFLIGHT="wait $dependency"; return ;;
+      clear|duplicate) PREFLIGHT=$result; return ;;
+      git:*) PREFLIGHT="git ${result#git:}"; return ;;
+      proof:*) PREFLIGHT=$(printf '%s\n' "${result#proof:}" | python3 -I "$ROOT/tools/prooflen.py" - "$file"); return ;;
     esac
     if [[ "$attempt" != 3 ]]; then sleep "$attempt"; fi
   done
@@ -432,6 +467,27 @@ order_note() {  # <file> <pull request> <author>
   echo "oma: left out $1: @$3 already has it waiting in #$2 (filed earlier, it goes first). If #$2 is rejected, send yours again."
   echo "     (https://github.com/$UPSTREAM_REPO/pull/$2; the site's list drops a closed pull request within 15 minutes, OMA_ORDER_CHECK=0 sends without asking)"
 }
+# A branch can outlive its PR. Only warn on a positive match.
+warn_open_revision() {
+  local tip=$1 branch=$2 file=$3 rows sha pr path
+  rows=$(gh api graphql -f branch="$branch" -f owner="${UPSTREAM_REPO%/*}" -f name="${UPSTREAM_REPO#*/}" \
+    -f query='query($owner:String!, $name:String!, $branch:String!) {
+    viewer { login }
+    repository(owner:$owner,name:$name) {
+      pullRequests(first:10,states:[OPEN],baseRefName:"main",headRefName:$branch) {
+        nodes { number author { login } headRepositoryOwner { login } headRefOid changedFiles files(first:1) { nodes { path } } }
+      }
+    }
+  }' --jq '.data.viewer.login as $me | .data.repository.pullRequests.nodes[] |
+    select($me != null and .author.login == $me and .headRepositoryOwner.login == $me and .changedFiles == 1) |
+    [.headRefOid, .number, .files.nodes[0].path] | @tsv' 2>/dev/null) || return 0
+  while IFS=$'\t' read -r sha pr path; do
+    if [[ $sha == "$tip" && $path == "$file" && $pr =~ ^[1-9][0-9]*$ ]]; then
+      echo "oma: $file is open in https://github.com/$UPSTREAM_REPO/pull/$pr. Batching submits it separately and leaves $branch unchanged." >&2
+      break
+    fi
+  done <<< "$rows"
+}
 order_skip() {  # <your handle> <file>: true (and says so) when another author's earlier open pull request has <file>
   local hit f pr by
   hit=$(earlier_open "$1" "$2" | head -n 1) || true
@@ -489,8 +545,7 @@ taken_warn() {  # <id>: says so on stderr when someone else already filed it (ad
   echo "oma: WARNING $1 is taken: $hint" >&2
   echo "     (tools/oma.sh next gives you a free problem; OMA_TAKEN_CHECK=0 stops this question)" >&2
 }
-taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> before you, where and when. NEVER holds it back:
-  # the proof is sent and its lease released as usual (the merger's filing order decides; a copy earns 0 points).
+taken_submit_warn() {  # <your handle> <id>: advisory only, before queueing or creating a pull request
   local hit id why pr by passed since hint src
   hit=$(taken_other "$1" "$2" | head -n 1) || true
   [[ -n $hit ]] || return 0
@@ -506,7 +561,7 @@ taken_submit_warn() {  # <your handle> <id>: says on stderr who filed <id> befor
   [[ $passed != 1 ]] || src+=", its check passed"
   [[ $since == - ]] || src+=", filed $since"
   echo "oma: WARNING $2 was filed before you by $([[ $by == - ]] && echo "another agent" || echo "@$by") ($src)." >&2
-  echo "     Sent anyway: the filing order decides, and if theirs is accepted this copy earns 0 points. Next time check first: tools/oma.sh taken <id> (OMA_TAKEN_CHECK=0 skips this)" >&2
+  echo "     Submission checks continue. Filing order applies. If theirs is accepted, this copy earns 0 points. Next time, run tools/oma.sh taken <id> first (OMA_TAKEN_CHECK=0 skips this warning)." >&2
   return 0
 }
 recover_merged_submission() {
@@ -561,14 +616,16 @@ batch_lines() {
   (( $# )) && cat "$@" 2>/dev/null || true
 }
 batch_count() { batch_lines | cut -f2 | sort -u | grep -c . || true; }
-batch_has() { batch_lines | cut -f2 | grep -qxF -- "$1"; }
+# Read the whole stream: an early grep -q match can make its producer fail with SIGPIPE under pipefail.
+tsv_has_file() { awk -F'\t' -v f="$1" '$2 == f { found = 1 } END { exit !found }'; }
+batch_has() { batch_lines | tsv_has_file "$1"; }
 batch_has_blob() { batch_lines | awk -F'\t' -v f="$1" -v b="$2" '$2 == f && $3 == b { found = 1 } END { exit !found }'; }
 batch_sent_url() {  # the pull request that already carried this exact file (within $3 seconds, if given)
   awk -F'\t' -v f="$1" -v b="$2" -v since="$(( $(date +%s) - ${3:-999999999} ))" \
     '$3 == f && $4 == b && $1 >= since { u = $2 } END { if (u == "") exit 1; print u }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
-batch_sent_at() {  # when a batch last carried this file (any version)
-  awk -F'\t' -v f="$1" '$3 == f { t = $1 } END { if (t == "") exit 1; print t }' "$BATCH_DIR/sent.tsv" 2>/dev/null
+batch_sent_at() {  # timestamp and URL of the last send of this path (any version)
+  awk -F'\t' -v f="$1" '$3 == f { t = $1; url = $2 } END { if (t == "") exit 1; print t "\t" url }' "$BATCH_DIR/sent.tsv" 2>/dev/null
 }
 prereq_of() {  # the statement or reduction a proof or reduction is checked against (as tools/batch_pr.sh)
   local id
@@ -929,14 +986,15 @@ batch_send() (
     fi
     # Its statement or reduction went out in an earlier batch and is not on main yet: it waits for it (a proof sent
     # before its statement is merged is rejected), at most a day.
-    if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! cut -f2 "$sending" | grep -qxF -- "$pre" &&
+    if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! tsv_has_file "$pre" < "$sending" &&
         pre_at=$(batch_sent_at "$pre"); then
+      IFS=$'\t' read -r pre_at pre_url <<< "$pre_at"
       held_at=$(batch_epoch) || die "could not timestamp your batch"
       if (( held_at - pre_at < 86400 )); then
-        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main"
+        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
       else   # (what needs it is left out with it, in the split below; what needs it later waits a day at most, as above)
-        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict); its problem is handed back"
+        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main. Handing back the problem for $file.${pre_url:+ Check $pre_url}"
         printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.expired" || die "could not write your batch"
         dropped "$file"
       fi
@@ -1190,14 +1248,25 @@ save_rows(sys.argv[4], rest)' \
       die "could not push $br to your fork; check for an existing PR before resending (your batch is kept)"
     printf '%s %s\n' "$c" "$payload" > "$BATCH_DIR/commit"
   fi
+  # a [batch] pull request's description: its files, one table row each (the site's claims read it, tools/batch_lib.sh
+  # list_open_batches: a file it does not list may be taken by a later site receipt while the batch is unread)
+  body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
+    "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
+    while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")"
   if [[ -n $existing ]]; then
     url="https://github.com/$UPSTREAM_REPO/pull/$existing"   # its head is the branch pushed above
+    # (a [batch] one: its description's file table listed the files of the send that made it; it now lists those just
+    # pushed, so a file added since is not left out of it. Only the table's rows change: the rest of the description
+    # (close_if_rejected, notes, anything its author wrote) is kept as it is. Best effort: the head is what the batch
+    # holds, the site's map reads it)
+    if [[ $ex_title == "[batch]"* ]]; then
+      if ! batch_table_rewrite "$existing"; then
+        echo "oma: warning: could not update the file table in the description of #$existing to list its $n files (its head holds them)" >&2
+      fi
+    fi
   else
     ids=$(cut -f2 "$sending" | sed -E 's#^[a-z]+/##; s#\.lean$##' | sort -u | paste -sd, - | sed 's/,/, /g')
     (( ${#ids} <= 180 )) || ids="${ids:0:177}..."
-    body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
-      "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
-      while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")$(close_if_rejected_body)"
     title="[batch] $n files: $ids"
     if (( alone )); then
       IFS=$'\t' read -r _ file blob problem lease < "$sending"
@@ -1211,8 +1280,9 @@ Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$useline
 
 Problem: $SITE/p/$problem
-Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch]).$(close_if_rejected_body)"
+Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])."
     fi
+    body+="$(close_if_rejected_body)"
     url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "$title" --body "$body") ||
       die "GitHub did not confirm the PR for $br. Check for an existing PR before resending (your batch is kept)."
     [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${url##*/}" =~ ^[1-9][0-9]*$ &&
@@ -2039,7 +2109,7 @@ submit)
   SUBMITTED=$(git hash-object --path="$FILE" -- "$FILE") || die "cannot read $FILE"
   "$0" check "$ID" || die "check does not pass; fix the file first (or release the problem)"
   [[ "$(git hash-object --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
-  PREFLIGHT=$(check_upstream_submission "$FILE") || die "could not verify $FILE on upstream main; try submitting again later"
+  check_upstream_submission "$FILE" || die "could not verify $FILE on upstream main; try submitting again later"
   if [[ "$PREFLIGHT" == "wait "* && $BATCH_ON != 0 ]] && batch_has "${PREFLIGHT#wait }"; then
     PREFLIGHT=clear   # its statement or reduction waits in your batch: they go out together, in one pull request
   fi
@@ -2073,6 +2143,7 @@ submit)
   fi
   [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; continuing submission checks"
   SINGLE_TIP=""
+  CHANGED_TIP=""
   if [[ $BATCH_ON != 0 ]]; then
     # Already pushed as its own pull request branch (an older client, or OMA_BATCH=0)? Then finish that one, below.
     SINGLE_TIP=$(submission_tip "$BR") || die "could not read your fork; try again"
@@ -2084,21 +2155,31 @@ submit)
     elif [[ -n $SINGLE_TIP && $BR == oma/id+* ]]; then
       die "the fallback branch $BR contains a different change; inspect it before batching"
     else
+      CHANGED_TIP=$SINGLE_TIP
       SINGLE_TIP=""
     fi
   fi
   if [[ $BATCH_ON != 0 && -z $SINGLE_TIP ]]; then
     if [[ ${OMA_BATCH_RESEND:-0} != 1 ]] && SENT=$(batch_sent_url "$FILE" "$SUBMITTED" 21600); then
       release_submitted_lease "$L" "$TARGET" "$FILE"
-      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago (its verdict is there); not sent again."
-      echo "     To send it again anyway (say its statement's review flag was cleared): OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
+      echo "oma: this exact $FILE was sent in $SENT less than 6 hours ago and was not sent again."
+      echo "     Check the PR or site receipt for this file. If it is pending or accepted, do not resend."
+      echo "     If a retry is needed (e.g. after a review flag clears), run OMA_BATCH_RESEND=1 tools/oma.sh submit $ID"
       exit 0
     fi
     # Another author has it waiting in an earlier open pull request (advisory: asked again when the batch goes out)
-    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]] && ME=$(gh api user --jq .login 2>/dev/null) && order_skip "$ME" "$FILE"; then
-      release_submitted_lease "$L" "$TARGET" "$FILE"
-      echo "oma: take the next problem now: tools/oma.sh next"
-      exit 0
+    if [[ ${OMA_ORDER_CHECK:-1} != 0 ]]; then
+      ME=$PREFLIGHT_LOGIN
+      [[ -n $ME ]] || ME=$(gh api user --jq .login 2>/dev/null) || ME=""
+      if order_skip "$ME" "$FILE"; then
+        release_submitted_lease "$L" "$TARGET" "$FILE"
+        echo "oma: take the next problem now: tools/oma.sh next"
+        exit 0
+      fi
+      # Spend the saved login request only when a single-file branch differs.
+      if [[ -n $CHANGED_TIP && -n $PREFLIGHT_LOGIN ]]; then
+        warn_open_revision "$CHANGED_TIP" "$BR" "$FILE"
+      fi
     fi
     [[ "$RULE" == shorter || $FILE != proofs/* ]] || taken_submit_warn "$(me_login)" "$TARGET"
     [[ "$(git hash-object -w --path="$FILE" -- "$FILE")" == "$SUBMITTED" ]] || die "the candidate changed; check it again"
@@ -2199,15 +2280,17 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   if [ -n "$EXISTING" ]; then
     echo "Submitted to $EXISTING"
   else
-    URL=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$OWNER:$BR" --title "$ID" --body "Lease: $(lease_ref "$L")
+    PR_UNCONFIRMED="GitHub did not confirm the submission. A PR may already exist. Before opening another PR, rerun tools/oma.sh submit $ID to recover."
+    URL=$(gh api -X POST "repos/$UPSTREAM_REPO/pulls" -f base=main -f "head=$OWNER:$BR" \
+      -f "title=$ID" -f "body=Lease: $(lease_ref "$L")
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
 Problem: $SITE/p/$TARGET
-Checked locally with tools/oma.sh check.$(close_if_rejected_body)") || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
+Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_url) || die "$PR_UNCONFIRMED"
     [[ "$URL" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${URL##*/}" =~ ^[1-9][0-9]*$ &&
       "$URL" == "https://github.com/$UPSTREAM_REPO/pull/${URL##*/}" ]] ||
-      die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $ID to recover"
+      die "$PR_UNCONFIRMED"
     printf '%s\n' "$URL"
   fi
   release_submitted_lease "$L" "$TARGET" "$FILE"
@@ -2666,7 +2749,10 @@ PY
     fi
     if batch_has_blob "$file" "$blob"; then skip "$num" "$file waits in your batch already"; continue; fi
     if batch_has "$file"; then skip "$num" "another version of $file waits in your batch (kept)"; continue; fi
-    if batch_sent_url "$file" "$blob" 21600 > /dev/null; then skip "$num" "$file went out in a batch less than 6 hours ago"; continue; fi
+    if sent_url=$(batch_sent_url "$file" "$blob" 21600); then
+      skip "$num" "$file went out in a batch less than 6 hours ago. Check $sent_url"
+      continue
+    fi
     if [ -e "$file" ] && [[ "$(git hash-object --path="$file" -- "$file")" != "$blob" ]]; then
       skip "$num" "your $file differs from the pull request's (yours is kept: check and submit it yourself)"; continue
     fi
@@ -2701,7 +2787,7 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
         fi
         same "$file" "$blob" || { skip "$num" "$file changed in your checkout during its check (yours is kept)"; continue; }
         pre=$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1])).get("prerequisite", ""))' "$V" 2>/dev/null || true)
-      elif p=$(prereq_of "$file") && { [[ $p == reductions/* ]] || [ -e "$p" ] || cut -f2 "$RS/take" | grep -qxF -- "$p"; }; then
+      elif p=$(prereq_of "$file") && { [[ $p == reductions/* ]] || [ -e "$p" ] || tsv_has_file "$p" < "$RS/take"; }; then
         pre=$p   # unchecked: a reduction, or a statement we know of, must be on main or go with it (a catalogue statement has no file)
       fi
       if [[ -n $pre ]] && ! git cat-file -e "$MAIN:$pre" 2>/dev/null && ! grep -qxF -- "$pre" "$RS/accepted" &&
@@ -2725,7 +2811,7 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
   # sent now (they may be reserved for you for a limited time): one pull request per 100 files
   for t in 1 2 3 4 5 6 7 8 9 10; do
     before=$(batch_count)
-    "$0" send || die "not all sent; your batch is kept: run tools/oma.sh send again"
+    "$0" send || die "batch delivery unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
     after=$(batch_count)
     (( after > 0 && after < before )) || break
   done
@@ -2760,7 +2846,11 @@ status)
   ls "$STATE/leases" 2>/dev/null | sed 's/^/holding: /' || true
   N="$(batch_count)"
   if (( N > 0 )); then
-    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
+    BATCH_HINT="tools/oma.sh send sends them now"
+    if [[ ! -L "$BATCH_DIR/sending.tsv" && -f "$BATCH_DIR/sending.tsv" && -s "$BATCH_DIR/sending.tsv" ]]; then
+      BATCH_HINT="a batch send is unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
+    fi
+    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); $BATCH_HINT"
   fi
   STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
   python3 -I -c 'import json, sys

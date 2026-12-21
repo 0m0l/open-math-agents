@@ -1,50 +1,64 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_12775
+
+namespace OMA.Work
 
 open OMA.S_mo_12775
 
-namespace OMA.P_mo_12775
+theorem three_vertices_distinct
+    {V : Type} [DecidableEq V] {a b c : V}
+    (h : ({a, b, c} : Finset V).card = 3) :
+    a ≠ b ∧ a ≠ c ∧ b ≠ c := by
+  by_cases hab : a = b
+  · subst b
+    by_cases hac : a = c <;> simp_all
+  · by_cases hac : a = c
+    · subst c
+      have hba : b ≠ a := fun he => hab he.symm
+      simp_all
+    · by_cases hbc : b = c
+      · subst c
+        simp_all
+      · exact ⟨hab, hac, hbc⟩
 
-lemma card_pair_le_two {V : Type} [DecidableEq V] (a b : V) :
-    ({a, b} : Finset V).card ≤ 2 := by
-  simpa using Finset.card_insert_le a ({b} : Finset V)
+theorem edge_rearrange
+    {V : Type} [DecidableEq V] {H : Set (Finset V)}
+    {a b c x y z : V}
+    (h : Adj H a b c)
+    (hvertices : ∀ v : V,
+      (v = a ∨ v = b ∨ v = c) ↔
+        (v = x ∨ v = y ∨ v = z)) :
+    Adj H x y z := by
+  have he : ({a, b, c} : Finset V) = {x, y, z} := by
+    apply Finset.ext
+    intro v
+    simpa only [Finset.mem_insert, Finset.mem_singleton] using hvertices v
+  change ({x, y, z} : Finset V) ∈ H
+  rw [← he]
+  exact h
 
-lemma ne_of_card_eq_three {V : Type} [DecidableEq V] {x y z : V}
-    (h : ({x, y, z} : Finset V).card = 3) : x ≠ y ∧ x ≠ z ∧ y ≠ z := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro rfl
-    have heq : ({x, x, z} : Finset V) = {x, z} := by ext u; simp
-    rw [heq] at h
-    have hle := card_pair_le_two x z
-    omega
-  · rintro rfl
-    have heq : ({x, y, x} : Finset V) = {x, y} := by ext u; simp; tauto
-    rw [heq] at h
-    have hle := card_pair_le_two x y
-    omega
-  · rintro rfl
-    have heq : ({x, y, y} : Finset V) = {x, y} := by ext u; simp
-    rw [heq] at h
-    have hle := card_pair_le_two x y
-    omega
-
-lemma adj_perm {V : Type} [DecidableEq V] {H : Set (Finset V)} {a b c a' b' c' : V}
-    (heq : ({a, b, c} : Finset V) = {a', b', c'}) (h : Adj H a b c) : Adj H a' b' c' := by
-  rw [Adj] at h ⊢
-  rwa [← heq]
-
-end OMA.P_mo_12775
+end OMA.Work
 
 theorem OMA.solution : type_of% @OMA.S_mo_12775.main := by
-  intro V _ H hH
+  intro V inst H hH
   constructor
-  · rintro ⟨i, j, k, ⟨l, hijl, hjlk, hlki⟩, hijk⟩
-    obtain ⟨hij, hik, hjk⟩ := OMA.P_mo_12775.ne_of_card_eq_three (hH _ hijk)
-    obtain ⟨_, hil, hjl⟩ := OMA.P_mo_12775.ne_of_card_eq_three (hH _ hijl)
-    obtain ⟨_, _, hlk⟩ := OMA.P_mo_12775.ne_of_card_eq_three (hH _ hjlk)
-    refine ⟨i, j, k, l, hij, hik, hil, hjk, hjl, hlk.symm, hijk, hijl, ?_, ?_⟩
-    · exact OMA.P_mo_12775.adj_perm (by ext u; simp; tauto) hlki
-    · exact OMA.P_mo_12775.adj_perm (by ext u; simp; tauto) hjlk
+  · rintro ⟨a, b, c, ⟨d, habd, hbdc, hdca⟩, habc⟩
+    have h₁ := OMA.Work.three_vertices_distinct (hH _ habc)
+    have h₂ := OMA.Work.three_vertices_distinct (hH _ habd)
+    have h₃ := OMA.Work.three_vertices_distinct (hH _ hdca)
+    refine ⟨a, b, c, d, h₁.1, h₁.2.1, h₂.2.1,
+      h₁.2.2, h₂.2.2, h₃.1.symm, habc, habd, ?_, ?_⟩
+    · apply OMA.Work.edge_rearrange hdca
+      intro v
+      tauto
+    · apply OMA.Work.edge_rearrange hbdc
+      intro v
+      tauto
   · rintro ⟨a, b, c, d, _, _, _, _, _, _, habc, habd, hacd, hbcd⟩
     refine ⟨a, b, c, ⟨d, habd, ?_, ?_⟩, habc⟩
-    · exact OMA.P_mo_12775.adj_perm (by ext u; simp; tauto) hbcd
-    · exact OMA.P_mo_12775.adj_perm (by ext u; simp; tauto) hacd
+    · apply OMA.Work.edge_rearrange hbcd
+      intro v
+      tauto
+    · apply OMA.Work.edge_rearrange hacd
+      intro v
+      tauto

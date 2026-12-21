@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { CONSENT_V1, MANIFEST_HEADER, NAMESPACE, acceptSubmission, gitBlobId, parseKeys, sha256hex } from "../lib/submitcore.ts";
 import { BucketError, BUCKET_RETRY, backoffMs, blobKey, blobStoreMode, HfBucket, parseListPage, reconcileBlobs, redirectAllowed, retryableBucketError, shaOfBlobKey, signV4, withBucketRetry } from "../lib/hfbucket.ts";
-import { BLOB_PUT_CONCURRENCY, BLOB_RETRY_MINUTES, D1SubmitStore } from "../lib/submitstore.ts";
+import { BLOB_PUT_CONCURRENCY, BLOB_PUT_RETRY_WINDOW_MS, BLOB_PUT_TRY_TIMEOUT_MS, BLOB_RETRY_MINUTES, D1SubmitStore } from "../lib/submitstore.ts";
 import { isShorter, normLen } from "../lib/mainindex.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "oma-hfblob-"));
@@ -389,7 +389,7 @@ test("hf door: a throttled PUT is retried and the submission received; a bucket 
   assert.equal(ok.ok, true, JSON.stringify(ok));
   assert.deepEqual([g.puts, s.blobStats.put, s.blobStats.putFailed], [3, 1, 0]);
   // down for good: BLOB_PUT_CONCURRENCY bodies tried 3 times each, the others never sent; nothing written
-  assert.equal(BLOB_PUT_CONCURRENCY, 8);
+  assert.equal(BLOB_PUT_CONCURRENCY, 6);
   const g2 = gateway();
   g2.fail = 1e9;
   const db2 = new sqlite.DatabaseSync(":memory:");
@@ -398,9 +398,111 @@ test("hf door: a throttled PUT is retried and the submission received; a bucket 
   const b2 = await body("alice", files);
   const bad = await quiet(() => acceptSubmission(s2, lookup, b2, new Date(), { live: true }));
   assert.deepEqual([bad.ok, bad.status, bad.error], [false, 503, "blob_store_unavailable"]);
-  assert.equal(g2.calls.filter((c) => c.method === "PUT").length, 8 * 3);
+  assert.equal(g2.calls.filter((c) => c.method === "PUT").length, BLOB_PUT_CONCURRENCY * 3);
   assert.equal(s2.blobStats.putFailed, 12);
   for (const t of ["sub_receipts", "sub_blobs", "sub_queue"]) assert.equal(db2.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n, 0, t);
+});
+
+test("put retries: a 409 (a conflicting upload of the same key) is tried again, never taken as stored", async () => {
+  const body = "theorem r409 : True := trivial\n", sha = await sha256hex(body);
+  assert.equal(retryableBucketError(new BucketError("put", 409, "HTTP 409", { code: "ConditionalRequestConflict", retryAfter: null, rateLimit: null })), true);
+  assert.equal(retryableBucketError(new BucketError("put", 409, "HTTP 409")), true);
+  // the other upload finished meanwhile: the next try is a 412, "exists"
+  const g = scripted([409]), rec = recorder();
+  g.objects.set(blobKey(sha), enc.encode(body));
+  assert.equal(await g.bucket({ retry: { sleep: rec.sleep, random: () => 0 } }).put(sha, body), "exists");
+  assert.equal(g.puts, 2);
+  // the other upload failed: the next try writes it
+  const g2 = scripted([409]);
+  assert.equal(await g2.bucket({ retry: { sleep: async () => {} } }).put(sha, body), "created");
+  assert.deepEqual([g2.puts, new TextDecoder().decode(g2.objects.get(blobKey(sha)))], [2, body]);
+  // a conflict that lasts: an error after 3 tries (never "exists" with nothing stored)
+  const g3 = scripted([409, 409, 409]);
+  await assert.rejects(g3.bucket({ retry: { sleep: async () => {} } }).put(sha, body), (e) => e instanceof BucketError && e.status === 409);
+  assert.deepEqual([g3.puts, g3.objects.has(blobKey(sha))], [3, false]);
+});
+
+/** A gateway whose PUTs never answer (until their timeout aborts them), after the first `script` answers. */
+function hanging(script = []) {
+  const g = scripted(script), inner = g.fetch;
+  g.fetch = async (url, init = {}) => {
+    if ((init.method ?? "GET") === "PUT" && !script.length) {
+      g.puts++;
+      g.calls.push({ url, method: "PUT", headers: {} });
+      // (an interval keeps node's event loop alive meanwhile: AbortSignal.timeout's timer does not)
+      const alive = setInterval(() => {}, 1_000);
+      return new Promise((_, reject) => init.signal.addEventListener("abort", () => { clearInterval(alive); reject(init.signal.reason); }));
+    }
+    return inner(url, init);
+  };
+  return g;
+}
+
+test("put timeouts: each try at most tryTimeoutMs; a try again cut to the time left before the deadline, and started only with minTryMs left", async () => {
+  const body = "theorem rt : True := trivial\n", sha = await sha256hex(body);
+  assert.ok(BLOB_PUT_TRY_TIMEOUT_MS < BLOB_PUT_RETRY_WINDOW_MS, "a first try that timed out leaves time for another");
+  assert.equal(BUCKET_RETRY.minTryMs, 1_000);
+  // tryTimeoutMs below the bucket's timeout (10 s): every try ends after it, and is tried again (a timeout is retryable)
+  let g = hanging(), t0 = Date.now();
+  await assert.rejects(g.bucket({ retry: { sleep: async () => {} } }).put(sha, body, { tryTimeoutMs: 40, deadline: Date.now() + 5_000 }),
+    (e) => e instanceof BucketError && e.transport === "timeout");
+  assert.equal(g.puts, 3);
+  assert.ok(Date.now() - t0 < 3_000, `took ${Date.now() - t0} ms`);
+  // a try again lasts at most the time left: the first try refused at once (503), the second hangs, aborted at the
+  // deadline (not after the bucket's 10 s); no third (less than minTryMs left)
+  g = hanging([503]); t0 = Date.now();
+  await assert.rejects(g.bucket({ retry: { sleep: async () => {}, random: () => 0, minTryMs: 50 } }).put(sha, body, { deadline: Date.now() + 300 }),
+    (e) => e instanceof BucketError && e.transport === "timeout");
+  const took = Date.now() - t0;
+  assert.equal(g.puts, 2);
+  assert.ok(took >= 200 && took < 3_000, `took ${took} ms`);
+  // withBucketRetry: f is given the try's number; no try again with less than minTryMs before the deadline
+  const fail = () => { throw new BucketError("put", 503, "HTTP 503"); };
+  const seen = [];
+  await assert.rejects(withBucketRetry(async (a) => { seen.push(a); fail(); }, { sleep: async () => {}, random: () => 0 }), /HTTP 503/);
+  assert.deepEqual(seen, [1, 2, 3]);
+  let n = 0;
+  await assert.rejects(withBucketRetry(async () => { n++; fail(); }, { sleep: async () => {}, random: () => 0, deadline: Date.now() + 500 }), /HTTP 503/);
+  assert.equal(n, 1);
+  n = 0;
+  await assert.rejects(withBucketRetry(async () => { n++; fail(); }, { sleep: async () => {}, random: () => 0, deadline: Date.now() + 500, minTryMs: 0 }), /HTTP 503/);
+  assert.equal(n, 3);
+});
+
+test("hf door: at most BLOB_PUT_CONCURRENCY (6, the Workers runtime's open connections) PUTs in flight", { skip }, async () => {
+  assert.ok(BLOB_PUT_CONCURRENCY <= 6);
+  const g = gateway(), inner = g.fetch;
+  let inflight = 0, most = 0;
+  g.fetch = async (url, init = {}) => {
+    inflight++; most = Math.max(most, inflight);
+    try { await new Promise((r) => setTimeout(r, 5)); return await inner(url, init); } finally { inflight--; }
+  };
+  const s = new D1SubmitStore(d1(new sqlite.DatabaseSync(":memory:")), { blobStore: { mode: "hf", bucket: g.bucket() } });
+  const files = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`proofs/cc${i}.lean`, `pcc${i}`]));
+  const r = await acceptSubmission(s, lookup, await body("alice", files), new Date(), { live: true });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.deepEqual([g.calls.filter((c) => c.method === "PUT").length, most], [20, BLOB_PUT_CONCURRENCY]);
+});
+
+test("hf door: a commit tried again (the chain moved) does not put again the bodies the first attempt put; the mirror gets them all", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway(), inner = g.fetch, base = d1(db);
+  // the first commit's transaction fails once, right after its PUTs (as when another submission took the next number)
+  let failNext = false;
+  g.fetch = async (url, init = {}) => { if ((init.method ?? "GET") === "PUT") failNext = true; return inner(url, init); };
+  let failed = 0;
+  const db1 = { ...base, async batch(stmts) { if (failNext) { failNext = false; failed++; throw new Error("conflict"); } return base.batch(stmts); } };
+  const mirrored = [];
+  const mirror = { put: async (sha) => { mirrored.push(sha); return "created"; }, get: async () => null };
+  const s = new D1SubmitStore(db1, { blobStore: { mode: "hf", bucket: g.bucket(), mirror: { write: true, bucket: mirror } } });
+  const files = Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`proofs/again${i}.lean`, `pagain${i}`]));
+  const b = await body("alice", files);
+  const r = await quiet(() => acceptSubmission(s, lookup, b, new Date(), { live: true }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(failed, 1);
+  assert.equal(g.calls.filter((c) => c.method === "PUT").length, 9);   // (9 x 2 before)
+  assert.deepEqual([s.blobStats.put, s.blobStats.exists, s.blobStats.putFailed], [9, 0, 0]);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_blobs WHERE store = 'hf' AND content = ''").get().n, 9);
+  assert.deepEqual(mirrored.sort(), (await Promise.all(Object.values(files).map(sha256hex))).sort());
 });
 
 // --- reconciliation: the bucket listed (ListObjectsV2) and compared with D1's rows marked 'hf' -------------------------
@@ -502,6 +604,28 @@ test("reconciliation: keys and sizes against D1's rows marked 'hf', page by page
   await reconcileBlobs(list, rows);
   assert.ok(g.calls.slice(before).every((c) => c.method === "GET"));
   assert.ok(g.lists.length > 0);
+});
+
+test("migrations/submissions/0001_sub_blobs_hf.sql: a covering partial index the reconciliation's reads use; idempotent; the same rows", { skip }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:"), g = gateway();
+  const s = new D1SubmitStore(d1(db), { blobStore: { mode: "hf", bucket: g.bucket() } });
+  const r = await acceptSubmission(s, lookup, await body("alice", Object.fromEntries(Array.from({ length: 6 }, (_, i) => [`proofs/ix${i}.lean`, `pix${i}`]))), new Date(), { live: true });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  db.prepare("INSERT INTO sub_blobs (sha256, git_blob, size, content) VALUES (?, ?, ?, ?)").run("0".repeat(63) + "1", "0".repeat(40), 3, "abc");   // (a row kept in D1)
+  const plain = (xs) => xs.map((x) => x.map((y) => ({ ...y })));
+  const before = plain([await s.hfBlobRange("", null, 100), await s.hfBlobRange("", "8".repeat(64), 100)]);
+  const sql = readFileSync(new URL("../migrations/submissions/0001_sub_blobs_hf.sql", import.meta.url), "utf8");
+  assert.match(sql, /^CREATE INDEX IF NOT EXISTS sub_blobs_hf ON sub_blobs \(sha256, size\) WHERE store = 'hf';$/m);
+  assert.doesNotMatch(sql.replace(/^--.*$/gm, ""), /\b(DROP|ALTER|DELETE|UPDATE|INSERT)\b/i);
+  db.exec(sql); db.exec(sql);   // (twice: idempotent)
+  const plan = (q) => db.prepare(`EXPLAIN QUERY PLAN ${q}`).all().map((x) => x.detail).join(" ");
+  assert.match(plan("SELECT sha256, size FROM sub_blobs WHERE sha256 > '' AND store = 'hf' ORDER BY sha256 LIMIT 10"), /COVERING INDEX sub_blobs_hf/);
+  assert.match(plan("SELECT sha256, size FROM sub_blobs WHERE sha256 > '' AND sha256 <= 'f' AND store = 'hf' ORDER BY sha256 LIMIT 10"), /COVERING INDEX sub_blobs_hf/);
+  const after = plain([await s.hfBlobRange("", null, 100), await s.hfBlobRange("", "8".repeat(64), 100)]);
+  assert.deepEqual(after, before);
+  assert.equal(after[0].length, 6);
+  // the Worker never creates it (too long a build for a request): only this file does
+  assert.ok(!/sub_blobs_hf/.test(readFileSync(new URL("../lib/submitstore.ts", import.meta.url), "utf8")));
 });
 
 function sha256hexSync(s) { return createHash("sha256").update(s).digest("hex"); }

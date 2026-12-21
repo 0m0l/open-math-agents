@@ -1,4 +1,14 @@
 import FormalConjectures.ErdosProblems.«578»
+open ENNReal renaming ofReal → 𝔟,tendsto_ofReal → 𝔵,ofReal_pow → 𝔶,ofReal_one → 𝔷,ofReal_ofNat → 𝔸,ofReal_natCast → 𝔹,ofReal_inv_of_pos → 𝔾,ofReal_div_of_pos → 𝕀,ofReal_coe_nnreal → 𝕁,inv_pow → 𝕂
+open Filter.Eventually renaming of_forall → 𝒾
+open Finset renaming mem_filter → 𝒜,sum_congr → 𝒢,range → 𝒥,univ → 𝒦,sum_le_sum → 𝒪,mem_powerset → 𝒯,mem_biUnion → 𝒰,mem_range → 𝒱,mem_univ → 𝒴,mem_image → 𝒵,mem_sdiff → 𝒶,disjoint_left → 𝒷,mem_powersetCard → 𝒸,sum_le_sum_of_subset_of_nonneg → 𝒻,mul_sum → 𝒽,filter_subset → 𝒿,prod_div_distrib → 𝓀,card_univ → 𝓂,prod_pos → 𝓅,card_le_card → 𝓆,sum_filter_add_sum_filter_not → 𝓉,prod_mul_distrib → 𝓋,card_eq_sum_card_fiberwise → 𝓍,sum_filter → 𝓎,card_union_of_disjoint → 𝓐,sum_comm → 𝓑,card_le_card_of_injOn → 𝓒,card_le_univ → 𝓓,card_biUnion → 𝓔,mem_map → 𝓗,mem_Icc → 𝓘,card_powersetCard → 𝓚,sum_const → 𝓜,mem_union → 𝓠,sum_tsub_distrib → 𝓢,Icc → 𝓣,card_filter_powersetCard_subset → 𝓨,prod_const → 𝓯,card_equiv → 𝓰,sum_fiberwise_of_maps_to → 𝓳,mem_sigma → 𝓴,card_image_of_injective → 𝓵,card_insert_of_notMem → 𝓸,sum_mul → 𝓻,prod_pow_eq_pow_sum → 𝓼,inter_subset_left → 𝓿,not_disjoint_iff → 𝔁,sum_add_distrib → 𝔂,card_image_iff → 𝔄,card_filter_le → 𝔅,card_powerset → 𝔈,union_subset → 𝔍,prod_one_add → 𝔎,prod_le_prod → 𝔏,sum_eq_zero → 𝔔,card_eq_one → 𝔖,sum_subset → 𝔚,card_sigma → 𝔛,card_sdiff → 𝔜,ext_iff → 𝔣,union_subset_iff → 𝕃,sum_product → 𝕄,sum_powerset_insert → 𝕆,sum_insert → 𝕊,sum_image → 𝕌,sum_fiberwise → 𝕍,sum_eq_single → 𝕎,sum_div → 𝕏,sum_boole → 𝕐,sum_biUnion → 𝕒,sum_attach → 𝕓,subset_inter → 𝕔,subset_insert → 𝕕,sdiff_union_of_subset → 𝕖,sdiff_empty → 𝕗,prod_range_add → 𝕘,prod_congr → 𝕙,not_nonempty_iff_eq_empty → 𝕚,mem_toList → 𝕛,mem_sym2_iff → 𝕜,mem_product → 𝕝,mem_inter → 𝕞,mem_insert_self → 𝕟,mem_compl → 𝕠,mem_coe → 𝕡,map_map → 𝕢,map_inter → 𝕣,inter_univ → 𝕤,inter_subset_right → 𝕥,insert_subset → 𝕦,induction → 𝕧,ext → 𝕨,erase → 𝕩,eq_univ_of_card → 𝕪,coe_filter → 𝕫,card_union_le → 𝕬,card_union → 𝕭,card_sdiff_of_subset → 𝕮,card_range → 𝕯,card_pos → 𝕰,card_map → 𝕱,card_biUnion_le → 𝕲,card_attach → 𝕳
+open Fintype renaming card → 𝒞,card_coe → 𝓇,card_sigma → 𝓖,ofFinite → 𝓛,card_congr → 𝓬,one_lt_card_iff_nontrivial → 𝓭,card_fin → 𝓲,card_pi → 𝓶,card_pos_iff → 𝔃,card_prod → 𝔒,card_perm → 𝔓,card_pos → 𝔙,card_subtype_le → 𝔯,card_subtype_compl → 𝔰,card_set → 𝔱,card_le_of_injective → 𝔲,card_fun → 𝔳,card_compl_set → 𝔴
+open Function renaming Injective → 𝓪,update → 𝔘,comp_def → 𝔭,comp_apply → 𝔮
+open List renaming mem_map → 𝔇,mem_toFinset → 𝔞,toFinset_append → 𝖃,mem_cons → 𝖄,get_of_mem → 𝖅
+open Nat renaming choose → 𝒬,card_eq_fintype_card → 𝒲,cast_sub → 𝒳,factorial_mul_descFactorial → 𝒹,sub_pos_of_lt → 𝓁,factorial → 𝓃,card → 𝓊,cast_nonneg → 𝓌,choose_pos → 𝓏,sub_le → 𝓙,cast_pow → 𝓦,cast_mul → 𝓧,descFactorial_pos → 𝓩,choose_two_right → 𝓫,pow_le_pow_left → 𝓮,sub_add_cancel → 𝓱,descFactorial_eq_prod_range → 𝓷,le_induction → 𝓹,lt_succ_iff → 𝓽,cast_ofNat → 𝔀,mul_comm → 𝔉,one_le_iff_ne_zero → 𝔊,le_div_iff_mul_le → 𝔑,sub_le_sub_right → 𝔗,div_le_self → 𝔦,cast_choose → 𝔧,sub_sub → 𝔫
+open Real renaming exp → 𝒩,sqrt → 𝓈,exp_pos → 𝓥,exp_le_exp → 𝓺,log → 𝔐,exp_nat_mul → 𝔢,sq_sqrt → 𝔨,exp_add → 𝔩,tendsto_exp_atBot → 𝕵,summable_pow_div_factorial → 𝕶,sqrt_one → 𝕷,sqrt_nonneg → 𝕸,sqrt_lt' → 𝕹,sqrt_le_sqrt → 𝕺,pi_gt_three → 𝕻,one_sub_le_exp_neg → 𝕼,one_le_sqrt → 𝕽,log_neg → 𝕾,exp_one_lt_three → 𝕿,exp_log → 𝖀,exp_le_one_iff → 𝖁,continuous_exp → 𝖂
+open Set renaming ncard_eq_toFinset_card' → 𝓾,mem_ofPred_eq → 𝔡,mem_toFinset → 𝔥
+
 
 /-
 The core of this file (namespace E578P) is adapted from the formalization of Erdős Problem 578
@@ -25,33 +35,33 @@ abbrev cubeGraph (d : ℕ) : SimpleGraph (CubeVertex d) where
   symm := ⟨fun x y h ↦ by simpa [hammingDist_comm] using h⟩
   loopless := ⟨fun x h ↦ by simp [hammingDist] at h⟩
 
-theorem card_cubeVertex (d : ℕ) : Fintype.card (CubeVertex d) = 2 ^ d := by
+theorem card_cubeVertex (d : ℕ) : 𝒞            (CubeVertex d) = 2 ^ d := by
   simp [CubeVertex]
 
 /-- The neighbours of a cube vertex are obtained by flipping one coordinate. -/
 theorem cube_neighborFinset (d : ℕ) (v : CubeVertex d) :
     (cubeGraph d).neighborFinset v =
-      Finset.univ.image (fun i ↦ Function.update v i (v i + 1)) := by
+      𝒦.image           (fun i ↦ 𝔘               v i (v i + 1)) := by
   ext w
-  simp only [mem_neighborFinset, Finset.mem_image, Finset.mem_univ, true_and]
+  simp only [mem_neighborFinset, 𝒵               , 𝒴              , true_and]
   constructor <;> intro h <;> simp_all +decide only [hammingDist, ne_eq]
-  · obtain ⟨i, hi⟩ := Finset.card_eq_one.mp h
+  · obtain ⟨i, hi⟩ := 𝔖.mp                  h
     use i
     ext j
-    by_cases hj : j = i <;> simp_all +decide [Finset.ext_iff]
+    by_cases hj : j = i <;> simp_all +decide [𝔣             ]
     · cases Fin.exists_fin_two.mp ⟨v i, rfl⟩ <;>
         cases Fin.exists_fin_two.mp ⟨w i, rfl⟩ <;>
         specialize hi i <;> simp_all +decide [ZMod]
     · specialize hi j
       aesop
   · obtain ⟨i, rfl⟩ := h
-    rw [Finset.card_eq_one]
+    rw [𝔖                 ]
     use i
     ext j
     by_cases hj : j = i <;> simp +decide [hj]
 
 theorem cube_degree (d : ℕ) (v : CubeVertex d) : (cubeGraph d).degree v = d := by
-  rw [SimpleGraph.degree, cube_neighborFinset, Finset.card_image_of_injective]
+  rw [SimpleGraph.degree, cube_neighborFinset, 𝓵                             ]
   · simp
   · intro i j h
     replace h := congr_fun h i
@@ -68,7 +78,7 @@ theorem cube_card_edges (d : ℕ) :
 
 /-- The number of simple graphs on a finite labelled vertex type. -/
 theorem card_simpleGraph {V : Type*} [Fintype V] [DecidableEq V] :
-    Fintype.card (SimpleGraph V) = 2 ^ (Fintype.card V).choose 2 := by
+    𝒞            (SimpleGraph V) = 2 ^ (𝒞            V).choose 2 := by
   let edgeSetEquiv : SimpleGraph V ≃ Set {e : Sym2 V // ¬e.IsDiag} :=
     { toFun := fun G ↦ {e | e.1 ∈ G.edgeSet}
       invFun := fun S ↦
@@ -105,7 +115,7 @@ theorem card_simpleGraph {V : Type*} [Fintype V] [DecidableEq V] :
           · rintro ⟨h, hs⟩
             convert hs
           · exact fun hs ↦ ⟨he, hs⟩ }
-  rw [Fintype.card_congr edgeSetEquiv, Fintype.card_set,
+  rw [𝓬                  edgeSetEquiv, 𝔱               ,
     Sym2.card_subtype_not_diag]
 
 /-- The finite universe of possible edges on a labelled vertex type. -/
@@ -113,7 +123,7 @@ def allEdges (V : Type*) [Fintype V] [DecidableEq V] : Finset (Sym2 V) :=
   (⊤ : SimpleGraph V).edgeFinset
 
 theorem card_allEdges (V : Type*) [Fintype V] [DecidableEq V] :
-    (allEdges V).card = (Fintype.card V).choose 2 := by
+    (allEdges V).card = (𝒞            V).choose 2 := by
   exact SimpleGraph.card_edgeFinset_top_eq_card_choose_two
 
 /-- Convert a finite set of unordered pairs into the graph having precisely
@@ -123,7 +133,7 @@ def graphOfEdges {V : Type*} [DecidableEq V] (S : Finset (Sym2 V)) : SimpleGraph
 
 noncomputable instance graphOfEdgesEdgeSetFintype {V : Type*} [Fintype V]
     [DecidableEq V] (S : Finset (Sym2 V)) : Fintype (graphOfEdges S).edgeSet :=
-  Fintype.ofFinite _
+  𝓛                _
 
 /-- Relabel a finite edge set by a permutation of its vertices. -/
 def permutedEdges {V : Type*} [DecidableEq V]
@@ -147,7 +157,7 @@ def cubePattern (d : ℕ) (σ : Equiv.Perm (CubeVertex d)) :
 theorem cubePattern_subset_allEdges (d : ℕ) (σ : Equiv.Perm (CubeVertex d)) :
     cubePattern d σ ⊆ allEdges (CubeVertex d) := by
   intro e he
-  rw [cubePattern, permutedEdges, Finset.mem_map] at he
+  rw [cubePattern, permutedEdges, 𝓗             ] at he
   obtain ⟨e', he', rfl⟩ := he
   rw [allEdges, SimpleGraph.mem_edgeFinset]
   have hnd : ¬e'.IsDiag := by
@@ -160,7 +170,7 @@ theorem cubePattern_subset_allEdges (d : ℕ) (σ : Equiv.Perm (CubeVertex d)) :
 noncomputable def copyMultiplicity (d : ℕ)
     (S : Finset (Sym2 (CubeVertex d))) : ℕ := by
   classical
-  exact ((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+  exact ((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
     fun σ ↦ cubePattern d σ ⊆ S).card
 
 /-- A positive relabelling count gives an actual (not necessarily induced)
@@ -169,9 +179,9 @@ theorem cube_isContained_graphOfEdges_of_copyMultiplicity_pos (d : ℕ)
     {S : Finset (Sym2 (CubeVertex d))} (hpos : 0 < copyMultiplicity d S) :
     cubeGraph d ⊑ graphOfEdges S := by
   classical
-  rw [copyMultiplicity, Finset.card_pos] at hpos
+  rw [copyMultiplicity, 𝕰              ] at hpos
   obtain ⟨σ, hσ⟩ := hpos
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hσ
+  simp only [𝒜                , 𝒴              , true_and] at hσ
   refine ⟨{ toHom :=
               { toFun := σ
                 map_rel' := ?_ }
@@ -181,7 +191,7 @@ theorem cube_isContained_graphOfEdges_of_copyMultiplicity_pos (d : ℕ)
   constructor
   · have he : s(x, y) ∈ (cubeGraph d).edgeFinset := by simpa using hxy
     have hmap : s(σ x, σ y) ∈ cubePattern d σ := by
-      rw [cubePattern, permutedEdges, Finset.mem_map]
+      rw [cubePattern, permutedEdges, 𝓗             ]
       exact ⟨s(x, y), he, by simp⟩
     exact hσ hmap
   · exact σ.injective.ne ((cubeGraph d).ne_of_adj hxy)
@@ -193,41 +203,41 @@ def fixedEdgeSamples (d M : ℕ) :
 
 @[simp] theorem card_fixedEdgeSamples (d M : ℕ) :
     (fixedEdgeSamples d M).card =
-      Nat.choose ((2 ^ d).choose 2) M := by
-  simp [fixedEdgeSamples, Finset.card_powersetCard, card_allEdges]
+      𝒬          ((2 ^ d).choose 2) M := by
+  simp [fixedEdgeSamples, 𝓚                       , card_allEdges]
 
 /-- Double-counting incidences between fixed-size samples and relabelled
 cubes gives the exact first moment. -/
 theorem sum_copyMultiplicity (d M : ℕ)
     (hM : d * 2 ^ (d - 1) ≤ M) :
     (∑ S ∈ fixedEdgeSamples d M, copyMultiplicity d S) =
-      Fintype.card (Equiv.Perm (CubeVertex d)) *
-        Nat.choose ((2 ^ d).choose 2 - d * 2 ^ (d - 1))
+      𝒞            (Equiv.Perm (CubeVertex d)) *
+        𝒬          ((2 ^ d).choose 2 - d * 2 ^ (d - 1))
           (M - d * 2 ^ (d - 1)) := by
   classical
-  let P : Finset (Equiv.Perm (CubeVertex d)) := Finset.univ
+  let P : Finset (Equiv.Perm (CubeVertex d)) := 𝒦          
   have hcard (σ : Equiv.Perm (CubeVertex d)) :
       ((fixedEdgeSamples d M).filter fun S ↦ cubePattern d σ ⊆ S).card =
-        Nat.choose ((2 ^ d).choose 2 - d * 2 ^ (d - 1))
+        𝒬          ((2 ^ d).choose 2 - d * 2 ^ (d - 1))
           (M - d * 2 ^ (d - 1)) := by
     rw [fixedEdgeSamples]
     simpa [card_allEdges, card_cubeVertex] using
-      Finset.card_filter_powersetCard_subset
+      𝓨                                     
         (cubePattern d σ) (allEdges (CubeVertex d)) M
         (cubePattern_subset_allEdges d σ) (by simpa using hM)
   calc
     (∑ S ∈ fixedEdgeSamples d M, copyMultiplicity d S) =
         ∑ S ∈ fixedEdgeSamples d M,
           ∑ σ ∈ P, if cubePattern d σ ⊆ S then 1 else 0 := by
-            apply Finset.sum_congr rfl
+            apply 𝒢                rfl
             intro S hS
             simp [copyMultiplicity, P]
     _ = ∑ σ ∈ P, ∑ S ∈ fixedEdgeSamples d M,
           if cubePattern d σ ⊆ S then 1 else 0 := by
-            exact Finset.sum_comm
+            exact 𝓑              
     _ = ∑ σ ∈ P,
           ((fixedEdgeSamples d M).filter fun S ↦ cubePattern d σ ⊆ S).card := by
-            apply Finset.sum_congr rfl
+            apply 𝒢                rfl
             intro σ hσ
             simp
     _ = _ := by simp [hcard, P]
@@ -240,32 +250,32 @@ theorem sum_sq_copyMultiplicity (d M : ℕ)
     (∑ S ∈ fixedEdgeSamples d M, (copyMultiplicity d S) ^ 2) =
       ∑ σ : Equiv.Perm (CubeVertex d),
         ∑ τ : Equiv.Perm (CubeVertex d),
-          Nat.choose
+          𝒬         
             ((2 ^ d).choose 2 - (cubePattern d σ ∪ cubePattern d τ).card)
             (M - (cubePattern d σ ∪ cubePattern d τ).card) := by
   classical
-  let P : Finset (Equiv.Perm (CubeVertex d)) := Finset.univ
+  let P : Finset (Equiv.Perm (CubeVertex d)) := 𝒦          
   have hunion_sub (σ τ : Equiv.Perm (CubeVertex d)) :
       cubePattern d σ ∪ cubePattern d τ ⊆ allEdges (CubeVertex d) :=
-    Finset.union_subset (cubePattern_subset_allEdges d σ)
+    𝔍                   (cubePattern_subset_allEdges d σ)
       (cubePattern_subset_allEdges d τ)
   have hunion_card (σ τ : Equiv.Perm (CubeVertex d)) :
       (cubePattern d σ ∪ cubePattern d τ).card ≤ M := by
     calc
       (cubePattern d σ ∪ cubePattern d τ).card ≤
           (cubePattern d σ).card + (cubePattern d τ).card :=
-        Finset.card_union_le (cubePattern d σ) (cubePattern d τ)
+        𝕬                    (cubePattern d σ) (cubePattern d τ)
       _ = 2 * (d * 2 ^ (d - 1)) := by simp [two_mul]
       _ ≤ M := hM
   have hcard (σ τ : Equiv.Perm (CubeVertex d)) :
       ((fixedEdgeSamples d M).filter fun S ↦
           cubePattern d σ ∪ cubePattern d τ ⊆ S).card =
-        Nat.choose
+        𝒬         
           ((2 ^ d).choose 2 - (cubePattern d σ ∪ cubePattern d τ).card)
           (M - (cubePattern d σ ∪ cubePattern d τ).card) := by
     rw [fixedEdgeSamples]
     simpa [card_allEdges, card_cubeVertex] using
-      Finset.card_filter_powersetCard_subset
+      𝓨                                     
         (cubePattern d σ ∪ cubePattern d τ) (allEdges (CubeVertex d)) M
         (hunion_sub σ τ) (hunion_card σ τ)
   have hsq (S : Finset (Sym2 (CubeVertex d))) :
@@ -277,35 +287,35 @@ theorem sum_sq_copyMultiplicity (d M : ℕ)
         (∑ τ ∈ P, if A σ ∧ A τ then 1 else 0) =
           if A σ then (P.filter A).card else 0 := by
       by_cases hσ : A σ
-      · simpa [hσ] using (Finset.sum_boole (R := ℕ) A P)
+      · simpa [hσ] using (𝕐                (R := ℕ) A P)
       · simp [hσ]
     change (P.filter A).card ^ 2 =
       ∑ σ ∈ P, ∑ τ ∈ P, if A σ ∧ A τ then 1 else 0
     simp_rw [hinner]
-    rw [← Finset.sum_filter A]
+    rw [← 𝓎                 A]
     simp [pow_two]
   calc
     (∑ S ∈ fixedEdgeSamples d M, (copyMultiplicity d S) ^ 2) =
         ∑ S ∈ fixedEdgeSamples d M,
           ∑ σ ∈ P, ∑ τ ∈ P,
             if cubePattern d σ ⊆ S ∧ cubePattern d τ ⊆ S then 1 else 0 := by
-              apply Finset.sum_congr rfl
+              apply 𝒢                rfl
               intro S hS
               exact hsq S
     _ = ∑ σ ∈ P, ∑ τ ∈ P, ∑ S ∈ fixedEdgeSamples d M,
           if cubePattern d σ ⊆ S ∧ cubePattern d τ ⊆ S then 1 else 0 := by
-            rw [Finset.sum_comm]
-            apply Finset.sum_congr rfl
+            rw [𝓑              ]
+            apply 𝒢                rfl
             intro σ hσ
-            rw [Finset.sum_comm]
+            rw [𝓑              ]
     _ = ∑ σ ∈ P, ∑ τ ∈ P,
           ((fixedEdgeSamples d M).filter fun S ↦
             cubePattern d σ ∪ cubePattern d τ ⊆ S).card := by
-              apply Finset.sum_congr rfl
+              apply 𝒢                rfl
               intro σ hσ
-              apply Finset.sum_congr rfl
+              apply 𝒢                rfl
               intro τ hτ
-              simp [Finset.union_subset_iff]
+              simp [𝕃                      ]
     _ = _ := by simp [hcard, P]
 
 /-! ## The finite second-moment inequality -/
@@ -320,16 +330,16 @@ theorem sq_sum_natCast_le_card_pos_mul_sum_sq
   classical
   let T := S.filter fun i ↦ 0 < R i
   have hsum : (∑ i ∈ T, (R i : ℝ)) = ∑ i ∈ S, (R i : ℝ) := by
-    apply Finset.sum_subset (Finset.filter_subset _ _)
+    apply 𝔚                 (𝒿                    _ _)
     intro i hiS hiT
-    simp only [Finset.mem_filter, hiS, true_and, not_lt] at hiT
+    simp only [𝒜                , hiS, true_and, not_lt] at hiT
     have hi : R i = 0 := by omega
     simp [hi]
   have hsumSq : (∑ i ∈ T, (R i : ℝ) ^ 2) =
       ∑ i ∈ S, (R i : ℝ) ^ 2 := by
-    apply Finset.sum_subset (Finset.filter_subset _ _)
+    apply 𝔚                 (𝒿                    _ _)
     intro i hiS hiT
-    simp only [Finset.mem_filter, hiS, true_and, not_lt] at hiT
+    simp only [𝒜                , hiS, true_and, not_lt] at hiT
     have hi : R i = 0 := by omega
     simp [hi]
   calc
@@ -356,7 +366,7 @@ theorem fixedSuccessProbability_le_one (d M : ℕ)
   rw [fixedSuccessProbability, div_le_one (by exact_mod_cast hsamples)]
   unfold fixedSuccessCount
   exact_mod_cast
-    (Finset.card_filter_le (s := fixedEdgeSamples d M)
+    (𝔅                     (s := fixedEdgeSamples d M)
       (p := fun S ↦ cubeGraph d ⊑ graphOfEdges S))
 
 theorem positive_copyMultiplicity_card_le_fixedSuccessCount (d M : ℕ) :
@@ -364,9 +374,9 @@ theorem positive_copyMultiplicity_card_le_fixedSuccessCount (d M : ℕ) :
       fixedSuccessCount d M := by
   classical
   unfold fixedSuccessCount
-  apply Finset.card_le_card
+  apply 𝓆                  
   intro S hS
-  simp only [Finset.mem_filter] at hS ⊢
+  simp only [𝒜                ] at hS ⊢
   exact ⟨hS.1, cube_isContained_graphOfEdges_of_copyMultiplicity_pos d hS.2⟩
 
 /-- Finite Paley--Zygmund: the normalized first and second moments give a
@@ -419,13 +429,13 @@ theorem card_union_cubePattern (d : ℕ)
     (σ τ : Equiv.Perm (CubeVertex d)) :
     (cubePattern d σ ∪ cubePattern d τ).card =
       2 * (d * 2 ^ (d - 1)) - overlapCard d σ τ := by
-  rw [Finset.card_union]
+  rw [𝕭                ]
   simp [overlapCard, two_mul]
 
 theorem permutedEdges_mul {V : Type*} [DecidableEq V]
     (σ τ : Equiv.Perm V) (S : Finset (Sym2 V)) :
     permutedEdges (σ * τ) S = permutedEdges σ (permutedEdges τ S) := by
-  simp only [permutedEdges, Finset.map_map]
+  simp only [permutedEdges, 𝕢             ]
   congr 1
   ext e
   induction e using Sym2.inductionOn with
@@ -440,7 +450,7 @@ theorem permutedEdges_mul {V : Type*} [DecidableEq V]
 theorem permutedEdges_inter {V : Type*} [DecidableEq V]
     (σ : Equiv.Perm V) (S T : Finset (Sym2 V)) :
     permutedEdges σ (S ∩ T) = permutedEdges σ S ∩ permutedEdges σ T := by
-  exact Finset.map_inter S T
+  exact 𝕣                S T
 
 @[simp] theorem cubePattern_one (d : ℕ) :
     cubePattern d (1 : Equiv.Perm (CubeVertex d)) = (cubeGraph d).edgeFinset := by
@@ -463,7 +473,7 @@ theorem sum_overlap_pow_independent (d : ℕ)
     (∑ τ : Equiv.Perm (CubeVertex d), c ^ overlapCard d σ τ) =
         ∑ τ : Equiv.Perm (CubeVertex d),
           c ^ overlapCard d 1 ((Equiv.mulLeft σ⁻¹) τ) := by
-            apply Finset.sum_congr rfl
+            apply 𝒢                rfl
             intro τ hτ
             rw [overlapCard_eq_relative]
             rfl
@@ -479,10 +489,10 @@ theorem sum_overlap_pow_eq_subgraph_sum (d : ℕ)
         (1 + a) ^ overlapCard d σ τ) =
       ∑ F ∈ (cubePattern d σ).powerset,
         a ^ F.card *
-          (((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+          (((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
             fun τ ↦ F ⊆ cubePattern d τ).card : ℝ) := by
   classical
-  let P : Finset (Equiv.Perm (CubeVertex d)) := Finset.univ
+  let P : Finset (Equiv.Perm (CubeVertex d)) := 𝒦          
   have hexpand (τ : Equiv.Perm (CubeVertex d)) :
       (1 + a) ^ overlapCard d σ τ =
         ∑ F ∈ (cubePattern d σ).powerset,
@@ -493,43 +503,43 @@ theorem sum_overlap_pow_eq_subgraph_sum (d : ℕ)
             simp [overlapCard]
       _ = ∑ F ∈ (cubePattern d σ ∩ cubePattern d τ).powerset,
           a ^ F.card := by
-            rw [Finset.prod_one_add]
-            apply Finset.sum_congr rfl
+            rw [𝔎                  ]
+            apply 𝒢                rfl
             intro F hF
             simp
       _ = ∑ F ∈ (cubePattern d σ).powerset,
           if F ⊆ cubePattern d τ then a ^ F.card else 0 := by
-            rw [← Finset.sum_filter (fun F ↦ F ⊆ cubePattern d τ)]
+            rw [← 𝓎                 (fun F ↦ F ⊆ cubePattern d τ)]
             have hfilter :
                 ((cubePattern d σ).powerset.filter fun F ↦
                     F ⊆ cubePattern d τ) =
                   (cubePattern d σ ∩ cubePattern d τ).powerset := by
               ext F
-              simp only [Finset.mem_filter, Finset.mem_powerset]
+              simp only [𝒜                , 𝒯                  ]
               constructor
               · rintro ⟨hFσ, hFτ⟩
-                exact Finset.subset_inter hFσ hFτ
+                exact 𝕔                   hFσ hFτ
               · intro hF
-                exact ⟨hF.trans Finset.inter_subset_left,
-                  hF.trans Finset.inter_subset_right⟩
+                exact ⟨hF.trans 𝓿                       ,
+                  hF.trans 𝕥                        ⟩
             rw [hfilter]
   calc
     (∑ τ : Equiv.Perm (CubeVertex d),
         (1 + a) ^ overlapCard d σ τ) =
       ∑ τ ∈ P, ∑ F ∈ (cubePattern d σ).powerset,
         if F ⊆ cubePattern d τ then a ^ F.card else 0 := by
-          apply Finset.sum_congr rfl
+          apply 𝒢                rfl
           intro τ hτ
           exact hexpand τ
     _ = ∑ F ∈ (cubePattern d σ).powerset, ∑ τ ∈ P,
         if F ⊆ cubePattern d τ then a ^ F.card else 0 := by
-          exact Finset.sum_comm
+          exact 𝓑              
     _ = ∑ F ∈ (cubePattern d σ).powerset,
         a ^ F.card *
           ((P.filter fun τ ↦ F ⊆ cubePattern d τ).card : ℝ) := by
-          apply Finset.sum_congr rfl
+          apply 𝒢                rfl
           intro F hF
-          rw [← Finset.sum_filter (fun τ ↦ F ⊆ cubePattern d τ)]
+          rw [← 𝓎                 (fun τ ↦ F ⊆ cubePattern d τ)]
           simp [mul_comm]
     _ = _ := by rfl
 
@@ -560,21 +570,21 @@ noncomputable def overlapCore {V : Type*} [DecidableEq V]
 theorem isolatedEdges_subset {V : Type*} [DecidableEq V]
     (F : Finset (Sym2 V)) : isolatedEdges F ⊆ F := by
   classical
-  exact Finset.filter_subset _ _
+  exact 𝒿                    _ _
 
 theorem overlapCore_union_isolatedEdges {V : Type*} [DecidableEq V]
     (F : Finset (Sym2 V)) :
     overlapCore F ∪ isolatedEdges F = F := by
   classical
-  rw [overlapCore, Finset.sdiff_union_of_subset (isolatedEdges_subset F)]
+  rw [overlapCore, 𝕖                            (isolatedEdges_subset F)]
 
 theorem disjoint_overlapCore_isolatedEdges {V : Type*} [DecidableEq V]
     (F : Finset (Sym2 V)) :
     Disjoint (overlapCore F) (isolatedEdges F) := by
   classical
-  rw [Finset.disjoint_left]
+  rw [𝒷                   ]
   intro e he he'
-  exact (Finset.mem_sdiff.mp he).2 he'
+  exact (𝒶.mp                he).2 he'
 
 theorem isolatedEdges_pairwiseDisjoint {V : Type*} [DecidableEq V]
     (F : Finset (Sym2 V)) :
@@ -582,36 +592,36 @@ theorem isolatedEdges_pairwiseDisjoint {V : Type*} [DecidableEq V]
       Sym2.toFinset := by
   classical
   intro e he f hf hef
-  simp only [isolatedEdges, Finset.mem_coe, Finset.mem_filter] at he hf
+  simp only [isolatedEdges, 𝕡             , 𝒜                ] at he hf
   exact he.2.2 f hf.1 hef.symm
 
 theorem edgeSupport_disjoint_core_isolated {V : Type*} [DecidableEq V]
     (F : Finset (Sym2 V)) :
     Disjoint (edgeSupport (overlapCore F)) (edgeSupport (isolatedEdges F)) := by
   classical
-  rw [Finset.disjoint_left]
+  rw [𝒷                   ]
   intro v hvCore hvIso
-  simp only [edgeSupport, Finset.mem_biUnion] at hvCore hvIso
+  simp only [edgeSupport, 𝒰                 ] at hvCore hvIso
   obtain ⟨e, heCore, hve⟩ := hvCore
   obtain ⟨f, hfIso, hvf⟩ := hvIso
   have hef : e ≠ f := by
     intro h
     subst f
-    exact Finset.disjoint_left.mp (disjoint_overlapCore_isolatedEdges F) heCore hfIso
-  have hf := (Finset.mem_filter.mp hfIso).2.2 e
-    ((Finset.mem_sdiff.mp heCore).1) hef
-  exact (Finset.disjoint_left.mp hf) hvf hve
+    exact 𝒷.mp                    (disjoint_overlapCore_isolatedEdges F) heCore hfIso
+  have hf := (𝒜.mp                 hfIso).2.2 e
+    ((𝒶.mp                heCore).1) hef
+  exact (𝒷.mp                    hf) hvf hve
 
 theorem edgeSupport_isolatedEdges_card {V : Type*} [DecidableEq V]
     {F : Finset (Sym2 V)}
     (hdiag : ∀ e ∈ F, ¬e.IsDiag) :
     (edgeSupport (isolatedEdges F)).card = 2 * (isolatedEdges F).card := by
   classical
-  rw [edgeSupport, Finset.card_biUnion (isolatedEdges_pairwiseDisjoint F)]
+  rw [edgeSupport, 𝓔                   (isolatedEdges_pairwiseDisjoint F)]
   calc
     (∑ e ∈ isolatedEdges F, e.toFinset.card) =
         ∑ _e ∈ isolatedEdges F, 2 := by
-          apply Finset.sum_congr rfl
+          apply 𝒢                rfl
           intro e he
           rw [Sym2.card_toFinset_of_not_isDiag]
           exact hdiag e (isolatedEdges_subset F he)
@@ -620,28 +630,28 @@ theorem edgeSupport_isolatedEdges_card {V : Type*} [DecidableEq V]
 /-! ## Asymptotic arithmetic for the cube -/
 
 theorem abs_sqrt_three_div_two_lt_one :
-    |Real.sqrt 3 / 2| < (1 : ℝ) := by
-  rw [abs_of_nonneg (div_nonneg (Real.sqrt_nonneg _) (by norm_num))]
+    |𝓈         3 / 2| < (1 : ℝ) := by
+  rw [abs_of_nonneg (div_nonneg (𝕸                _) (by norm_num))]
   rw [div_lt_one (by norm_num)]
-  exact (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
+  exact (𝕹             (by norm_num)).2 (by norm_num)
 
 /-- Every fixed polynomial is dominated by the geometric factor
 `(√3 / 2)^d`. -/
 theorem polynomial_mul_sqrt_three_div_two_pow_tendsto_zero (k : ℕ) :
-    Tendsto (fun d : ℕ ↦ (d : ℝ) ^ k * (Real.sqrt 3 / 2) ^ d)
+    Tendsto (fun d : ℕ ↦ (d : ℝ) ^ k * (𝓈         3 / 2) ^ d)
       atTop (nhds 0) := by
   have h := isLittleO_pow_const_mul_const_pow_const_pow_of_norm_lt
-    (R := ℝ) k (r₁ := Real.sqrt 3 / 2) (r₂ := 1)
+    (R := ℝ) k (r₁ := 𝓈         3 / 2) (r₂ := 1)
       abs_sqrt_three_div_two_lt_one
   simpa using h.tendsto_div_nhds_zero
 
 theorem three_pow_half_le_sqrt_three_pow (m : ℕ) :
-    (3 : ℝ) ^ (m / 2) ≤ (Real.sqrt 3) ^ m := by
-  have hsquare : (Real.sqrt 3) ^ 2 = (3 : ℝ) :=
-    Real.sq_sqrt (by norm_num)
-  have hsqrt : 1 ≤ Real.sqrt 3 := by
-    rw [← Real.sqrt_one]
-    exact Real.sqrt_le_sqrt (by norm_num)
+    (3 : ℝ) ^ (m / 2) ≤ (𝓈         3) ^ m := by
+  have hsquare : (𝓈         3) ^ 2 = (3 : ℝ) :=
+    𝔨            (by norm_num)
+  have hsqrt : 1 ≤ 𝓈         3 := by
+    rw [← 𝕷            ]
+    exact 𝕺                 (by norm_num)
   obtain hmod | hmod : m % 2 = 0 ∨ m % 2 = 1 := by omega
   · have hm : m = 2 * (m / 2) := by omega
     rw [hm, pow_mul, hsquare]
@@ -657,43 +667,43 @@ theorem three_pow_half_le_sqrt_three_pow (m : ℕ) :
 /-- The probability that `k` prescribed edges occur in an `M`-edge subset
 of an `N`-edge universe, written as a falling product. -/
 noncomputable def fallingProbability (N M k : ℕ) : ℝ :=
-  ∏ i ∈ Finset.range k,
+  ∏ i ∈ 𝒥            k,
     ((M - i : ℕ) : ℝ) / ((N - i : ℕ) : ℝ)
 
 theorem choose_ratio_eq_fallingProbability {N M k : ℕ}
     (hkM : k ≤ M) (hMN : M ≤ N) :
-    (Nat.choose (N - k) (M - k) : ℝ) / Nat.choose N M =
+    (𝒬          (N - k) (M - k) : ℝ) / 𝒬          N M =
       fallingProbability N M k := by
-  have hMkNk : M - k ≤ N - k := Nat.sub_le_sub_right hMN k
+  have hMkNk : M - k ≤ N - k := 𝔗                    hMN k
   have hMN' : N - M = (N - k) - (M - k) := by omega
-  rw [Nat.cast_choose ℝ hMkNk, Nat.cast_choose ℝ hMN]
+  rw [𝔧               ℝ hMkNk, 𝔧               ℝ hMN]
   rw [hMN']
   have hMfac : (M.factorial : ℝ) =
       ((M - k).factorial : ℝ) * (M.descFactorial k : ℝ) := by
     norm_cast
-    exact (Nat.factorial_mul_descFactorial hkM).symm
+    exact (𝒹                               hkM).symm
   have hNfac : (N.factorial : ℝ) =
       ((N - k).factorial : ℝ) * (N.descFactorial k : ℝ) := by
     norm_cast
-    exact (Nat.factorial_mul_descFactorial (hkM.trans hMN)).symm
+    exact (𝒹                               (hkM.trans hMN)).symm
   rw [hMfac, hNfac]
   field_simp
-  rw [Nat.descFactorial_eq_prod_range, Nat.descFactorial_eq_prod_range]
+  rw [𝓷                              , 𝓷                              ]
   simp only [Nat.cast_prod]
-  rw [← Finset.prod_div_distrib]
+  rw [← 𝓀                      ]
   rfl
 
 theorem fallingProbability_add (N M k j : ℕ) :
     fallingProbability N M (k + j) =
       fallingProbability N M k *
         fallingProbability (N - k) (M - k) j := by
-  simp [fallingProbability, Finset.prod_range_add, Nat.sub_sub,
+  simp [fallingProbability, 𝕘                    , 𝔫          ,
     div_eq_mul_inv]
 
 /-- The factor recovered when `j` common edges reduce a union of size `k`
 to size `k-j`. -/
 noncomputable def recoveryProbability (N M k j : ℕ) : ℝ :=
-  ∏ i ∈ Finset.range j,
+  ∏ i ∈ 𝒥            j,
     ((N - ((k - j) + i) : ℕ) : ℝ) /
       ((M - ((k - j) + i) : ℕ) : ℝ)
 
@@ -701,22 +711,22 @@ theorem fallingProbability_sub_eq_mul_recovery {N M k j : ℕ}
     (hj : j ≤ k) (hkM : k ≤ M) (hMN : M ≤ N) :
     fallingProbability N M (k - j) =
       fallingProbability N M k * recoveryProbability N M k j := by
-  have hq : k - j + j = k := Nat.sub_add_cancel hj
+  have hq : k - j + j = k := 𝓱                  hj
   have hpos :
       0 < fallingProbability (N - (k - j)) (M - (k - j)) j := by
-    apply Finset.prod_pos
+    apply 𝓅              
     intro i hi
-    simp only [Finset.mem_range] at hi
+    simp only [𝒱               ] at hi
     apply div_pos <;> norm_cast <;> omega
   have hadd := fallingProbability_add N M (k - j) j
   rw [hq] at hadd
   have hinv :
       (fallingProbability (N - (k - j)) (M - (k - j)) j)⁻¹ =
         recoveryProbability N M k j := by
-    rw [fallingProbability, recoveryProbability, Finset.prod_div_distrib,
+    rw [fallingProbability, recoveryProbability, 𝓀                      ,
       inv_div]
-    rw [← Finset.prod_div_distrib]
-    apply Finset.prod_congr rfl
+    rw [← 𝓀                      ]
+    apply 𝕙                 rfl
     intro i hi
     congr 2 <;> omega
   rw [← hinv]
@@ -742,12 +752,12 @@ theorem sub_div_sub_le_sub_div_sub {N M k r : ℕ}
   have hrN : r ≤ N := hrM.trans hMN
   have hkN : k ≤ N := hkM.le.trans hMN
   have hden : (0 : ℝ) < (M - r : ℕ) := by
-    exact_mod_cast Nat.sub_pos_of_lt (hrk.trans_lt hkM)
+    exact_mod_cast 𝓁                 (hrk.trans_lt hkM)
   have hden' : (0 : ℝ) < (M - k : ℕ) := by
-    exact_mod_cast Nat.sub_pos_of_lt hkM
+    exact_mod_cast 𝓁                 hkM
   rw [div_le_div_iff₀ hden hden']
-  rw [Nat.cast_sub hrN, Nat.cast_sub hkM.le, Nat.cast_sub hkN,
-    Nat.cast_sub hrM]
+  rw [𝒳            hrN, 𝒳            hkM.le, 𝒳            hkN,
+    𝒳            hrM]
   have hMNreal : (M : ℝ) ≤ N := by exact_mod_cast hMN
   have hrkreal : (r : ℝ) ≤ k := by exact_mod_cast hrk
   nlinarith [mul_nonneg (sub_nonneg.mpr hMNreal)
@@ -759,16 +769,16 @@ theorem recoveryProbability_le_pow {N M k j : ℕ}
       (((N - k : ℕ) : ℝ) / (M - k : ℕ)) ^ j := by
   rw [recoveryProbability]
   have hconst :
-      (∏ _i ∈ Finset.range j,
+      (∏ _i ∈ 𝒥            j,
         ((N - k : ℕ) : ℝ) / (M - k : ℕ)) =
       (((N - k : ℕ) : ℝ) / (M - k : ℕ)) ^ j := by
         simp [div_pow]
   rw [← hconst]
-  apply Finset.prod_le_prod
+  apply 𝔏                  
   · intro i hi
     positivity
   · intro i hi
-    simp only [Finset.mem_range] at hi
+    simp only [𝒱               ] at hi
     apply sub_div_sub_le_sub_div_sub
     · omega
     · exact hkM
@@ -780,7 +790,7 @@ noncomputable def backgroundProbability (N M e : ℕ) : ℝ :=
   fallingProbability N M (2 * e) / (fallingProbability N M e) ^ 2
 
 noncomputable def backgroundProduct (N M e : ℕ) : ℝ :=
-  ∏ i ∈ Finset.range e,
+  ∏ i ∈ 𝒥            e,
     (((M - e - i : ℕ) : ℝ) * ((N - i : ℕ) : ℝ)) /
       (((N - e - i : ℕ) : ℝ) * ((M - i : ℕ) : ℝ))
 
@@ -790,51 +800,51 @@ theorem backgroundProbability_eq_product {N M e : ℕ}
   have heM : e ≤ M := by omega
   have heN : e ≤ N := heM.trans hMN
   have hp : 0 < fallingProbability N M e := by
-    apply Finset.prod_pos
+    apply 𝓅              
     intro i hi
-    simp only [Finset.mem_range] at hi
+    simp only [𝒱               ] at hi
     apply div_pos <;> norm_cast <;> omega
   rw [backgroundProbability, show 2 * e = e + e by omega,
     fallingProbability_add]
   rw [pow_two]
   field_simp
   rw [fallingProbability, fallingProbability, backgroundProduct,
-    Finset.prod_div_distrib, Finset.prod_div_distrib]
-  simp only [Nat.sub_sub]
+    𝓀                      , 𝓀                      ]
+  simp only [𝔫          ]
   have hprod :
-      (∏ i ∈ Finset.range e,
+      (∏ i ∈ 𝒥            e,
         (((M - (e + i) : ℕ) : ℝ) * ((N - i : ℕ) : ℝ)) /
           (((N - (e + i) : ℕ) : ℝ) * ((M - i : ℕ) : ℝ))) =
-        ((∏ i ∈ Finset.range e, ((M - (e + i) : ℕ) : ℝ)) *
-          ∏ i ∈ Finset.range e, ((N - i : ℕ) : ℝ)) /
-          ((∏ i ∈ Finset.range e, ((N - (e + i) : ℕ) : ℝ)) *
-          ∏ i ∈ Finset.range e, ((M - i : ℕ) : ℝ)) := by
-            rw [Finset.prod_div_distrib, Finset.prod_mul_distrib,
-              Finset.prod_mul_distrib]
-  have hM2 : 0 < (∏ i ∈ Finset.range e,
+        ((∏ i ∈ 𝒥            e, ((M - (e + i) : ℕ) : ℝ)) *
+          ∏ i ∈ 𝒥            e, ((N - i : ℕ) : ℝ)) /
+          ((∏ i ∈ 𝒥            e, ((N - (e + i) : ℕ) : ℝ)) *
+          ∏ i ∈ 𝒥            e, ((M - i : ℕ) : ℝ)) := by
+            rw [𝓀                      , 𝓋                      ,
+              𝓋                      ]
+  have hM2 : 0 < (∏ i ∈ 𝒥            e,
       ((M - (e + i) : ℕ) : ℝ)) := by
-    apply Finset.prod_pos
+    apply 𝓅              
     intro i hi
-    simp only [Finset.mem_range] at hi
-    exact_mod_cast Nat.sub_pos_of_lt (by omega : e + i < M)
-  have hN2 : 0 < (∏ i ∈ Finset.range e,
+    simp only [𝒱               ] at hi
+    exact_mod_cast 𝓁                 (by omega : e + i < M)
+  have hN2 : 0 < (∏ i ∈ 𝒥            e,
       ((N - (e + i) : ℕ) : ℝ)) := by
-    apply Finset.prod_pos
+    apply 𝓅              
     intro i hi
-    simp only [Finset.mem_range] at hi
-    exact_mod_cast Nat.sub_pos_of_lt (by omega : e + i < N)
-  have hM1 : 0 < (∏ i ∈ Finset.range e,
+    simp only [𝒱               ] at hi
+    exact_mod_cast 𝓁                 (by omega : e + i < N)
+  have hM1 : 0 < (∏ i ∈ 𝒥            e,
       ((M - i : ℕ) : ℝ)) := by
-    apply Finset.prod_pos
+    apply 𝓅              
     intro i hi
-    simp only [Finset.mem_range] at hi
-    exact_mod_cast Nat.sub_pos_of_lt (by omega : i < M)
-  have hN1 : 0 < (∏ i ∈ Finset.range e,
+    simp only [𝒱               ] at hi
+    exact_mod_cast 𝓁                 (by omega : i < M)
+  have hN1 : 0 < (∏ i ∈ 𝒥            e,
       ((N - i : ℕ) : ℝ)) := by
-    apply Finset.prod_pos
+    apply 𝓅              
     intro i hi
-    simp only [Finset.mem_range] at hi
-    exact_mod_cast Nat.sub_pos_of_lt (by omega : i < N)
+    simp only [𝒱               ] at hi
+    exact_mod_cast 𝓁                 (by omega : i < N)
   rw [hprod]
   field_simp [ne_of_gt hM2, ne_of_gt hN2, ne_of_gt hM1, ne_of_gt hN1]
 
@@ -843,24 +853,24 @@ second moment. -/
 theorem backgroundProduct_le_exp {N M e : ℕ}
     (he : 0 < e) (h2eM : 2 * e ≤ M) (hMN : M ≤ N) :
     backgroundProduct N M e ≤
-      Real.exp (-((e : ℝ) ^ 2 * (N - M : ℕ) /
+      𝒩        (-((e : ℝ) ^ 2 * (N - M : ℕ) /
         ((N : ℝ) * M))) := by
   have hM : 0 < M := by omega
   have hN : 0 < N := hM.trans_le hMN
   let x₀ : ℝ := (e : ℝ) * (N - M : ℕ) / ((N : ℝ) * M)
   rw [backgroundProduct]
   calc
-    (∏ i ∈ Finset.range e,
+    (∏ i ∈ 𝒥            e,
       (((M - e - i : ℕ) : ℝ) * ((N - i : ℕ) : ℝ)) /
         (((N - e - i : ℕ) : ℝ) * ((M - i : ℕ) : ℝ))) ≤
-        ∏ _i ∈ Finset.range e, Real.exp (-x₀) := by
-          apply Finset.prod_le_prod
+        ∏ _i ∈ 𝒥            e, 𝒩        (-x₀) := by
+          apply 𝔏                  
           · intro i hi
             exact div_nonneg
-              (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
-              (mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
+              (mul_nonneg (𝓌               _) (𝓌               _))
+              (mul_nonneg (𝓌               _) (𝓌               _))
           · intro i hi
-            simp only [Finset.mem_range] at hi
+            simp only [𝒱               ] at hi
             have heiM : e + i < M := by omega
             have heiN : e + i < N := heiM.trans_le hMN
             have hiM : i < M := by omega
@@ -870,7 +880,7 @@ theorem backgroundProduct_le_exp {N M e : ℕ}
             have hden :
                 0 < (((N - e - i : ℕ) : ℝ) * (M - i : ℕ)) :=
               mul_pos (by exact_mod_cast (show 0 < N - e - i by omega))
-                (by exact_mod_cast Nat.sub_pos_of_lt hiM)
+                (by exact_mod_cast 𝓁                 hiM)
             have hden₀ : 0 < (N : ℝ) * M := by positivity
             have hden_le :
                 (((N - e - i : ℕ) : ℝ) * (M - i : ℕ)) ≤
@@ -889,20 +899,20 @@ theorem backgroundProduct_le_exp {N M e : ℕ}
               dsimp [xi]
               rw [div_eq_iff (ne_of_gt hden), sub_mul, one_mul,
                 div_mul_cancel₀ _ (ne_of_gt hden)]
-              rw [Nat.cast_sub (by omega : i ≤ M - e),
-                Nat.cast_sub (by omega : e ≤ M),
-                Nat.cast_sub (by omega : i ≤ M),
-                Nat.cast_sub (by omega : i ≤ N - e),
-                Nat.cast_sub (by omega : e ≤ N),
-                Nat.cast_sub (by omega : i ≤ N),
-                Nat.cast_sub hMN]
+              rw [𝒳            (by omega : i ≤ M - e),
+                𝒳            (by omega : e ≤ M),
+                𝒳            (by omega : i ≤ M),
+                𝒳            (by omega : i ≤ N - e),
+                𝒳            (by omega : e ≤ N),
+                𝒳            (by omega : i ≤ N),
+                𝒳            hMN]
               ring
             rw [hfactor]
-            exact (Real.one_sub_le_exp_neg xi).trans
-              (Real.exp_le_exp.mpr (neg_le_neg hx))
-    _ = Real.exp (-((e : ℝ) ^ 2 * (N - M : ℕ) /
+            exact (𝕼                       xi).trans
+              (𝓺.mpr               (neg_le_neg hx))
+    _ = 𝒩        (-((e : ℝ) ^ 2 * (N - M : ℕ) /
         ((N : ℝ) * M))) := by
-      rw [Finset.prod_const, Finset.card_range, ← Real.exp_nat_mul]
+      rw [𝓯                , 𝕯                , ← 𝔢               ]
       congr 1
       dsimp [x₀]
       ring
@@ -922,7 +932,7 @@ def comparisonLayer (d : ℕ) : ℕ :=
 
 lemma eight_mul_add_one_lt_two_pow {d : ℕ} (hd : 6 ≤ d) :
     8 * d + 1 < 2 ^ d := by
-  induction d, hd using Nat.le_induction with
+  induction d, hd using 𝓹                with
   | base => norm_num
   | succ d hd ih =>
       rw [pow_succ]
@@ -930,7 +940,7 @@ lemma eight_mul_add_one_lt_two_pow {d : ℕ} (hd : 6 ≤ d) :
 
 lemma sixteen_mul_add_one_lt_two_pow {d : ℕ} (hd : 8 ≤ d) :
     16 * d + 1 < 2 ^ d := by
-  induction d, hd using Nat.le_induction with
+  induction d, hd using 𝓹                with
   | base => norm_num
   | succ d hd ih =>
       rw [pow_succ]
@@ -944,11 +954,11 @@ lemma two_mul_cubeEdgeCount (d : ℕ) :
 
 lemma ambientEdgeCount_eq (d : ℕ) :
     ambientEdgeCount d = 2 ^ d * (2 ^ d - 1) / 2 := by
-  rw [ambientEdgeCount, Nat.choose_two_right]
+  rw [ambientEdgeCount, 𝓫                   ]
 
 lemma ambientEdgeCount_eq_mul {d : ℕ} (hd : 0 < d) :
     ambientEdgeCount d = 2 ^ (d - 1) * (2 ^ d - 1) := by
-  rw [ambientEdgeCount, Nat.choose_two_right]
+  rw [ambientEdgeCount, 𝓫                   ]
   have hpow : 2 ^ d = 2 ^ (d - 1) * 2 := by
     conv_lhs => rw [show d = (d - 1) + 1 by omega, pow_succ]
   calc
@@ -989,7 +999,7 @@ lemma comparisonLayer_conditions {d : ℕ} (hd : 8 ≤ d) :
   constructor
   · rw [comparisonLayer, two_mul_cubeEdgeCount]
     omega
-  · exact (Nat.sub_le _ _).trans (Nat.div_le_self _ _)
+  · exact (𝓙          _ _).trans (𝔦               _ _)
 
 lemma cubeEdgeCount_pos {d : ℕ} (hd : 0 < d) :
     0 < cubeEdgeCount d := by
@@ -1015,29 +1025,29 @@ theorem card_upPairs [DecidableEq α] (U : Finset α) (P : Finset α → Prop)
     {k : ℕ} (_hk : k ≤ U.card) :
     (upPairs U P k).card = (upwardLayer U P k).card * (U.card - k) := by
   classical
-  rw [upPairs, Finset.card_sigma]
+  rw [upPairs, 𝔛                ]
   calc
     (∑ S ∈ upwardLayer U P k, (U \ S).card) =
         ∑ _S ∈ upwardLayer U P k, (U.card - k) := by
-          apply Finset.sum_congr rfl
+          apply 𝒢                rfl
           intro S hS
-          have hSpow := (Finset.mem_filter.mp hS).1
-          have hsub := (Finset.mem_powersetCard.mp hSpow).1
-          have hcard := (Finset.mem_powersetCard.mp hSpow).2
-          rw [Finset.card_sdiff_of_subset hsub, hcard]
+          have hSpow := (𝒜.mp                 hS).1
+          have hsub := (𝒸.mp                       hSpow).1
+          have hcard := (𝒸.mp                       hSpow).2
+          rw [𝕮                           hsub, hcard]
     _ = _ := by simp
 
 theorem card_downPairs [DecidableEq α] (U : Finset α) (P : Finset α → Prop)
     (k : ℕ) :
     (downPairs U P k).card = (upwardLayer U P (k + 1)).card * (k + 1) := by
   classical
-  rw [downPairs, Finset.card_sigma]
+  rw [downPairs, 𝔛                ]
   calc
     (∑ T ∈ upwardLayer U P (k + 1), T.card) =
         ∑ _T ∈ upwardLayer U P (k + 1), (k + 1) := by
-          apply Finset.sum_congr rfl
+          apply 𝒢                rfl
           intro T hT
-          exact (Finset.mem_powersetCard.mp (Finset.mem_filter.mp hT).1).2
+          exact (𝒸.mp                       (𝒜.mp                 hT).1).2
     _ = _ := by simp
 
 theorem upwardLayer_mul_card_sub_le_succ
@@ -1053,41 +1063,41 @@ theorem upwardLayer_mul_card_sub_le_succ
     intro x hx
     change x ∈ upPairs U P k at hx
     change f x ∈ downPairs U P k
-    rw [upPairs, Finset.mem_sigma] at hx
-    rw [downPairs, Finset.mem_sigma]
+    rw [upPairs, 𝓴               ] at hx
+    rw [downPairs, 𝓴               ]
     rcases x with ⟨S, e⟩
     dsimp [f]
-    simp only [upwardLayer, Finset.mem_filter,
-      Finset.mem_powersetCard, Finset.mem_sdiff] at hx ⊢
+    simp only [upwardLayer, 𝒜                ,
+      𝒸                      , 𝒶               ] at hx ⊢
     refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
-    · exact Finset.insert_subset hx.2.1 hx.1.1.1
+    · exact 𝕦                    hx.2.1 hx.1.1.1
     · simp [hx.1.1.2, hx.2.2]
-    · exact hP (Finset.subset_insert _ _) hx.1.2
-    · exact Finset.mem_insert_self _ _
+    · exact hP (𝕕                    _ _) hx.1.2
+    · exact 𝕟                      _ _
   have hinj : Set.InjOn f (upPairs U P k) := by
     intro x hx y hy heq
     change x ∈ upPairs U P k at hx
     change y ∈ upPairs U P k at hy
-    rw [upPairs, Finset.mem_sigma] at hx hy
+    rw [upPairs, 𝓴               ] at hx hy
     rcases x with ⟨S, e⟩
     rcases y with ⟨T, f'⟩
     dsimp [f] at heq
-    simp only [upwardLayer, Finset.mem_filter,
-      Finset.mem_powersetCard, Finset.mem_sdiff] at hx hy
+    simp only [upwardLayer, 𝒜                ,
+      𝒸                      , 𝒶               ] at hx hy
     have hef : e = f' := by exact congr_arg Sigma.snd heq
     subst f'
     have hST : insert e S = insert e T := by exact congr_arg Sigma.fst heq
-    have herase := congr_arg (Finset.erase · e) hST
+    have herase := congr_arg (𝕩            · e) hST
     simp [hx.2.2, hy.2.2] at herase
     subst T
     rfl
-  have hcard := Finset.card_le_card_of_injOn f hmaps hinj
+  have hcard := 𝓒                            f hmaps hinj
   rw [card_upPairs U P hk.le, card_downPairs] at hcard
   exact hcard
 
 noncomputable def upwardLayerProbability [DecidableEq α]
     (U : Finset α) (P : Finset α → Prop) (k : ℕ) : ℝ :=
-  (upwardLayer U P k).card / Nat.choose U.card k
+  (upwardLayer U P k).card / 𝒬          U.card k
 
 theorem upwardLayerProbability_le_succ
     [DecidableEq α] (U : Finset α) (P : Finset α → Prop)
@@ -1097,32 +1107,32 @@ theorem upwardLayerProbability_le_succ
   classical
   have hcount := upwardLayer_mul_card_sub_le_succ U P hP hk
   have hchoose := Nat.choose_succ_right_eq U.card k
-  have hC : (0 : ℝ) < Nat.choose U.card k := by
-    exact_mod_cast Nat.choose_pos hk.le
-  have hD : (0 : ℝ) < Nat.choose U.card (k + 1) := by
-    exact_mod_cast Nat.choose_pos hk
+  have hC : (0 : ℝ) < 𝒬          U.card k := by
+    exact_mod_cast 𝓏              hk.le
+  have hD : (0 : ℝ) < 𝒬          U.card (k + 1) := by
+    exact_mod_cast 𝓏              hk
   have hx : (0 : ℝ) < ((U.card - k : ℕ) : ℝ) := by
-    exact_mod_cast Nat.sub_pos_of_lt hk
+    exact_mod_cast 𝓁                 hk
   have hcount' :
       ((upwardLayer U P k).card : ℝ) * ((U.card - k : ℕ) : ℝ) ≤
         ((upwardLayer U P (k + 1)).card : ℝ) * ((k + 1 : ℕ) : ℝ) := by
     exact_mod_cast hcount
   have hchoose' :
-      (Nat.choose U.card (k + 1) : ℝ) * ((k + 1 : ℕ) : ℝ) =
-        (Nat.choose U.card k : ℝ) * ((U.card - k : ℕ) : ℝ) := by
+      (𝒬          U.card (k + 1) : ℝ) * ((k + 1 : ℕ) : ℝ) =
+        (𝒬          U.card k : ℝ) * ((U.card - k : ℕ) : ℝ) := by
     exact_mod_cast hchoose
   rw [upwardLayerProbability, upwardLayerProbability,
     div_le_div_iff₀ hC hD]
   calc
-    ((upwardLayer U P k).card : ℝ) * Nat.choose U.card (k + 1) =
+    ((upwardLayer U P k).card : ℝ) * 𝒬          U.card (k + 1) =
         (((upwardLayer U P k).card : ℝ) * ((U.card - k : ℕ) : ℝ)) *
-          (Nat.choose U.card (k + 1) : ℝ) / ((U.card - k : ℕ) : ℝ) := by
+          (𝒬          U.card (k + 1) : ℝ) / ((U.card - k : ℕ) : ℝ) := by
             field_simp
     _ ≤ (((upwardLayer U P (k + 1)).card : ℝ) * ((k + 1 : ℕ) : ℝ)) *
-          (Nat.choose U.card (k + 1) : ℝ) / ((U.card - k : ℕ) : ℝ) := by
+          (𝒬          U.card (k + 1) : ℝ) / ((U.card - k : ℕ) : ℝ) := by
             gcongr
     _ = ((upwardLayer U P (k + 1)).card : ℝ) *
-          Nat.choose U.card k := by
+          𝒬          U.card k := by
             rw [mul_assoc, mul_comm ((k + 1 : ℕ) : ℝ), hchoose']
             field_simp
 
@@ -1132,7 +1142,7 @@ theorem upwardLayerProbability_mono
     {k l : ℕ} (hkl : k ≤ l) (hl : l ≤ U.card) :
     upwardLayerProbability U P k ≤ upwardLayerProbability U P l := by
   classical
-  induction l, hkl using Nat.le_induction with
+  induction l, hkl using 𝓹                with
   | base => exact le_rfl
   | succ l hkl ih =>
       exact ih (Nat.le_of_succ_le hl) |>.trans
@@ -1157,7 +1167,7 @@ theorem fixedSuccessProbability_eq_upwardLayerProbability (d M : ℕ) :
   classical
   simp only [fixedSuccessProbability, upwardLayerProbability,
     fixedSuccessCount, upwardLayer, fixedEdgeSamples, card_allEdges,
-    card_cubeVertex, Finset.card_powersetCard]
+    card_cubeVertex, 𝓚                       ]
 
 theorem fixedSuccessProbability_mono (d : ℕ) {M K : ℕ}
     (hMK : M ≤ K) (hK : K ≤ ambientEdgeCount d) :
@@ -1182,15 +1192,15 @@ theorem sum_powerset_doubled_deviation_sq
         ((2 : ℝ) * S.card - U.card) ^ 2) =
       (U.card : ℝ) * 2 ^ U.card := by
   classical
-  induction U using Finset.induction with
+  induction U using 𝕧                with
   | empty => simp
   | @insert a U ha ih =>
-      rw [Finset.sum_powerset_insert ha]
-      simp only [Finset.card_insert_of_notMem ha]
+      rw [𝕆                          ha]
+      simp only [𝓸                            ha]
       have hcard (S : Finset α) (hS : S ∈ U.powerset) :
           (insert a S).card = S.card + 1 := by
-        rw [Finset.card_insert_of_notMem]
-        exact fun haS => ha ((Finset.mem_powerset.mp hS) haS)
+        rw [𝓸                           ]
+        exact fun haS => ha ((𝒯.mp                   hS) haS)
       calc
         (∑ S ∈ U.powerset,
             ((2 : ℝ) * S.card - ((U.card + 1 : ℕ) : ℝ)) ^ 2) +
@@ -1198,8 +1208,8 @@ theorem sum_powerset_doubled_deviation_sq
               ((2 : ℝ) * (insert a S).card - ((U.card + 1 : ℕ) : ℝ)) ^ 2 =
           ∑ S ∈ U.powerset,
             (2 * ((2 : ℝ) * S.card - U.card) ^ 2 + 2) := by
-              rw [← Finset.sum_add_distrib]
-              apply Finset.sum_congr rfl
+              rw [← 𝔂                     ]
+              apply 𝒢                rfl
               intro S hS
               rw [hcard S hS]
               push_cast
@@ -1207,10 +1217,10 @@ theorem sum_powerset_doubled_deviation_sq
         _ = 2 * (∑ S ∈ U.powerset,
               ((2 : ℝ) * S.card - U.card) ^ 2) +
             2 * (U.powerset.card : ℝ) := by
-              simp_rw [Finset.sum_add_distrib, Finset.mul_sum]
+              simp_rw [𝔂                     , 𝒽             ]
               simp [mul_comm]
         _ = 2 * ((U.card : ℝ) * 2 ^ U.card) + 2 * 2 ^ U.card := by
-              rw [ih, Finset.card_powerset]
+              rw [ih, 𝔈                   ]
               norm_cast
         _ = ((U.card + 1 : ℕ) : ℝ) * 2 ^ (U.card + 1) := by
               push_cast
@@ -1234,16 +1244,16 @@ theorem card_lowCardSubsets_mul_sq_le
         ∑ _S ∈ lowCardSubsets U m, (a : ℝ) ^ 2 := by simp
     _ ≤ ∑ S ∈ lowCardSubsets U m,
         ((2 : ℝ) * S.card - U.card) ^ 2 := by
-          apply Finset.sum_le_sum
+          apply 𝒪                
           intro S hS
-          have hSm : S.card < m := (Finset.mem_filter.mp hS).2
+          have hSm : S.card < m := (𝒜.mp                 hS).2
           have hnat : 2 * S.card + a ≤ U.card := by omega
           have hreal : (2 : ℝ) * S.card + a ≤ U.card := by exact_mod_cast hnat
           nlinarith [sq_nonneg ((2 : ℝ) * S.card - U.card + a)]
     _ ≤ ∑ S ∈ U.powerset,
         ((2 : ℝ) * S.card - U.card) ^ 2 := by
-          apply Finset.sum_le_sum_of_subset_of_nonneg
-          · exact Finset.filter_subset _ _
+          apply 𝒻                                    
+          · exact 𝒿                    _ _
           · intro S hS hSlow
             positivity
     _ = _ := sum_powerset_doubled_deviation_sq U
@@ -1294,7 +1304,7 @@ theorem ambient_div_four_cube_sq_le_inv_sq {d : ℕ} (hd : 0 < d) :
   have hN : (ambientEdgeCount d : ℝ) ≤ (2 ^ d : ℕ) ^ 2 := by
     norm_cast
     rw [ambientEdgeCount_eq]
-    exact Nat.div_le_of_le_mul (by nlinarith [Nat.sub_le (2 ^ d) 1])
+    exact Nat.div_le_of_le_mul (by nlinarith [𝓙          (2 ^ d) 1])
   have heq : ((4 * cubeEdgeCount d : ℕ) : ℝ) =
       2 * (d : ℝ) * (2 ^ d : ℕ) := by
     norm_cast
@@ -1311,11 +1321,11 @@ theorem lowEdgeProbability_le_inv_sq {d : ℕ} (hd : 8 ≤ d) :
 theorem lowEdgeProbability_tendsto_zero :
     Tendsto lowEdgeProbability atTop (nhds 0) := by
   apply squeeze_zero'
-  · exact Filter.Eventually.of_forall fun d =>
-      div_nonneg (Nat.cast_nonneg _) (by positivity)
+  · exact 𝒾                           fun d =>
+      div_nonneg (𝓌               _) (by positivity)
   · filter_upwards [eventually_ge_atTop 8] with d hd
     exact lowEdgeProbability_le_inv_sq hd
-  · simpa [one_div, Function.comp_def] using
+  · simpa [one_div, 𝔭                ] using
       tendsto_inv_atTop_zero.comp
         ((tendsto_pow_atTop (α := ℝ) (by norm_num : (2 : ℕ) ≠ 0)).comp
           tendsto_natCast_atTop_atTop)
@@ -1323,7 +1333,7 @@ theorem lowEdgeProbability_tendsto_zero :
 /-- Number of labelled host graphs which contain a copy of `Q_d`. -/
 noncomputable def successCount (d : ℕ) : ℕ := by
   classical
-  exact ((Finset.univ : Finset (SimpleGraph (CubeVertex d))).filter
+  exact ((𝒦           : Finset (SimpleGraph (CubeVertex d))).filter
     fun G ↦ cubeGraph d ⊑ G).card
 
 /-- Exact probability that `G(2^d, 1/2)` contains `Q_d`.
@@ -1332,7 +1342,7 @@ Every labelled simple graph has the same probability in the independent
 half-edge model, so this finite ratio is the binomial random-graph
 probability without any measure-theoretic encoding choices. -/
 noncomputable def successProbability (d : ℕ) : ℝ :=
-  (successCount d : ℝ) / (Fintype.card (SimpleGraph (CubeVertex d)) : ℝ)
+  (successCount d : ℝ) / (𝒞            (SimpleGraph (CubeVertex d)) : ℝ)
 
 theorem successProbability_eq (d : ℕ) :
     successProbability d =
@@ -1346,7 +1356,7 @@ theorem successProbability_le_one (d : ℕ) : successProbability d ≤ 1 := by
   apply (div_le_one (by positivity)).2
   norm_cast
   unfold successCount
-  exact Finset.card_filter_le _ _
+  exact 𝔅                     _ _
 
 /-! ## Exact transfer from graphs to edge subsets -/
 
@@ -1358,15 +1368,15 @@ noncomputable def finiteEdges {V : Type*} [Fintype V] [DecidableEq V]
 theorem finiteEdges_subset_allEdges {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) : finiteEdges G ⊆ allEdges V := by
   classical
-  exact Finset.filter_subset _ _
+  exact 𝒿                    _ _
 
 theorem graphOfEdges_finiteEdges {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) : graphOfEdges (finiteEdges G) = G := by
   classical
   ext v w
   simp only [graphOfEdges, finiteEdges, allEdges, edgeFinset_top, Set.toFinset_compl,
-    Finset.coe_filter, Finset.mem_compl, Set.mem_toFinset, Sym2.mem_diagSet, fromEdgeSet_adj,
-    Set.mem_ofPred_eq, Sym2.mk_isDiag_iff, mem_edgeSet, ne_eq]
+    𝕫                , 𝕠               , 𝔥               , Sym2.mem_diagSet, fromEdgeSet_adj,
+    𝔡                , Sym2.mk_isDiag_iff, mem_edgeSet, ne_eq]
   exact ⟨fun h => h.1.2, fun h => ⟨⟨G.ne_of_adj h, h⟩, G.ne_of_adj h⟩⟩
 
 theorem finiteEdges_graphOfEdges {V : Type*} [Fintype V] [DecidableEq V]
@@ -1374,7 +1384,7 @@ theorem finiteEdges_graphOfEdges {V : Type*} [Fintype V] [DecidableEq V]
     finiteEdges (graphOfEdges S) = S := by
   classical
   ext e
-  simp only [finiteEdges, Finset.mem_filter]
+  simp only [finiteEdges, 𝒜                ]
   constructor
   · rintro ⟨heAll, heGraph⟩
     have hpair : e ∈ S ∧ ¬e.IsDiag := by
@@ -1416,8 +1426,8 @@ noncomputable def successEdgeSetSubtypeEquiv (d : ℕ) :
         S ⊆ allEdges (CubeVertex d)} // cubeGraph d ⊑ graphOfEdges S.1} ≃
       {S // S ∈ (allEdges (CubeVertex d)).powerset ∧
         cubeGraph d ⊑ graphOfEdges S} where
-  toFun S := ⟨S.1.1, Finset.mem_powerset.mpr S.1.2, S.2⟩
-  invFun S := ⟨⟨S.1, (Finset.mem_powerset.mp S.2.1)⟩, S.2.2⟩
+  toFun S := ⟨S.1.1, 𝒯.mpr                   S.1.2, S.2⟩
+  invFun S := ⟨⟨S.1, (𝒯.mp                   S.2.1)⟩, S.2.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 
@@ -1430,7 +1440,7 @@ noncomputable def successEdgeSets (d : ℕ) :
 noncomputable def successGraphs (d : ℕ) :
     Finset (SimpleGraph (CubeVertex d)) := by
   classical
-  exact (Finset.univ : Finset (SimpleGraph (CubeVertex d))).filter fun G =>
+  exact (𝒦           : Finset (SimpleGraph (CubeVertex d))).filter fun G =>
     cubeGraph d ⊑ G
 
 noncomputable def successGraphFilterEquiv (d : ℕ) :
@@ -1438,9 +1448,9 @@ noncomputable def successGraphFilterEquiv (d : ℕ) :
       {G : SimpleGraph (CubeVertex d) // cubeGraph d ⊑ G} := by
   classical
   refine
-    { toFun := fun G => ⟨G.1, (Finset.mem_filter.mp G.2).2⟩
+    { toFun := fun G => ⟨G.1, (𝒜.mp                 G.2).2⟩
       invFun := fun G => ⟨G.1,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, G.2⟩⟩
+        𝒜.mpr                 ⟨𝒴               _, G.2⟩⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 
@@ -1450,8 +1460,8 @@ noncomputable def successEdgeFilterEquiv (d : ℕ) :
         cubeGraph d ⊑ graphOfEdges S} := by
   classical
   refine
-    { toFun := fun S => ⟨S.1, Finset.mem_filter.mp S.2⟩
-      invFun := fun S => ⟨S.1, Finset.mem_filter.mpr S.2⟩
+    { toFun := fun S => ⟨S.1, 𝒜.mp                 S.2⟩
+      invFun := fun S => ⟨S.1, 𝒜.mpr                 S.2⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
 
@@ -1459,35 +1469,35 @@ theorem successCount_eq_successEdgeSet_card (d : ℕ) :
     successCount d = (successEdgeSets d).card := by
   classical
   calc
-    successCount d = Fintype.card ↥(successGraphs d) := by
-      change (successGraphs d).card = Fintype.card ↥(successGraphs d)
-      exact (Fintype.card_coe _).symm
-    _ = Fintype.card ↥(successEdgeSets d) := Fintype.card_congr
+    successCount d = 𝒞            ↥(successGraphs d) := by
+      change (successGraphs d).card = 𝒞            ↥(successGraphs d)
+      exact (𝓇                _).symm
+    _ = 𝒞            ↥(successEdgeSets d) := 𝓬                 
       ((successGraphFilterEquiv d).trans
         ((successGraphEquiv d).trans
           ((successEdgeSetSubtypeEquiv d).trans (successEdgeFilterEquiv d).symm)))
-    _ = (successEdgeSets d).card := Fintype.card_coe _
+    _ = (successEdgeSets d).card := 𝓇                _
 
 theorem successEdgeSets_card_eq_sum_layers (d : ℕ) :
     (successEdgeSets d).card =
-      ∑ K ∈ Finset.range (ambientEdgeCount d + 1), fixedSuccessCount d K := by
+      ∑ K ∈ 𝒥            (ambientEdgeCount d + 1), fixedSuccessCount d K := by
   classical
   have hmaps : ∀ S ∈ successEdgeSets d,
-      S.card ∈ Finset.range (ambientEdgeCount d + 1) := by
+      S.card ∈ 𝒥            (ambientEdgeCount d + 1) := by
     intro S hS
     have hpow : S ∈ (allEdges (CubeVertex d)).powerset :=
-      (Finset.mem_filter.mp hS).1
-    have hsub := Finset.mem_powerset.mp hpow
-    rw [Finset.mem_range, Nat.lt_succ_iff]
+      (𝒜.mp                 hS).1
+    have hsub := 𝒯.mp                   hpow
+    rw [𝒱               , 𝓽              ]
     simpa [ambientEdgeCount, card_allEdges, card_cubeVertex] using
-      Finset.card_le_card hsub
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]
-  apply Finset.sum_congr rfl
+      𝓆                   hsub
+  rw [𝓍                                 hmaps]
+  apply 𝒢                rfl
   intro K hK
   congr 1
   ext S
-  simp only [Finset.mem_filter, successEdgeSets,
-    fixedEdgeSamples, Finset.mem_powersetCard]
+  simp only [𝒜                , successEdgeSets,
+    fixedEdgeSamples, 𝒸                      ]
   aesop
 
 noncomputable def highCardSubsets [DecidableEq α]
@@ -1498,20 +1508,20 @@ noncomputable def highCardSubsets [DecidableEq α]
 theorem card_highCardSubsets_eq_sum_choose
     {α : Type*} [DecidableEq α] (U : Finset α) (m : ℕ) :
     (highCardSubsets U m).card =
-      ∑ K ∈ Finset.Icc m U.card, Nat.choose U.card K := by
+      ∑ K ∈ 𝓣          m U.card, 𝒬          U.card K := by
   classical
-  have hmaps : ∀ S ∈ highCardSubsets U m, S.card ∈ Finset.Icc m U.card := by
+  have hmaps : ∀ S ∈ highCardSubsets U m, S.card ∈ 𝓣          m U.card := by
     intro S hS
-    have hs := Finset.mem_filter.mp hS
-    exact Finset.mem_Icc.mpr ⟨hs.2, Finset.card_le_card (Finset.mem_powerset.mp hs.1)⟩
-  rw [Finset.card_eq_sum_card_fiberwise hmaps]
-  apply Finset.sum_congr rfl
+    have hs := 𝒜.mp                 hS
+    exact 𝓘.mpr              ⟨hs.2, 𝓆                   (𝒯.mp                   hs.1)⟩
+  rw [𝓍                                 hmaps]
+  apply 𝒢                rfl
   intro K hK
-  rw [← Finset.card_powersetCard]
+  rw [← 𝓚                       ]
   congr 1
   ext S
-  simp only [Finset.mem_filter, highCardSubsets, Finset.mem_powersetCard]
-  have hKm : m ≤ K := (Finset.mem_Icc.mp hK).1
+  simp only [𝒜                , highCardSubsets, 𝒸                      ]
+  have hKm : m ≤ K := (𝓘.mp              hK).1
   aesop
 
 theorem successEdgeSets_card_ge_fixed_mul_high (d M : ℕ)
@@ -1524,42 +1534,42 @@ theorem successEdgeSets_card_ge_fixed_mul_high (d M : ℕ)
   have hUN : (allEdges (CubeVertex d)).card = N := by
     simp [N, ambientEdgeCount, card_allEdges]
   have hsumSub :
-      (∑ K ∈ Finset.Icc M N, (fixedSuccessCount d K : ℝ)) ≤
-        ∑ K ∈ Finset.range (N + 1), (fixedSuccessCount d K : ℝ) := by
-    apply Finset.sum_le_sum_of_subset_of_nonneg
+      (∑ K ∈ 𝓣          M N, (fixedSuccessCount d K : ℝ)) ≤
+        ∑ K ∈ 𝒥            (N + 1), (fixedSuccessCount d K : ℝ) := by
+    apply 𝒻                                    
     · intro K hK
-      rw [Finset.mem_range, Nat.lt_succ_iff]
-      exact (Finset.mem_Icc.mp hK).2
+      rw [𝒱               , 𝓽              ]
+      exact (𝓘.mp              hK).2
     · intro K hK hKIcc
       positivity
-  have hterm (K : ℕ) (hK : K ∈ Finset.Icc M N) :
-      fixedSuccessProbability d M * Nat.choose N K ≤ fixedSuccessCount d K := by
-    have hMK := (Finset.mem_Icc.mp hK).1
-    have hKN := (Finset.mem_Icc.mp hK).2
+  have hterm (K : ℕ) (hK : K ∈ 𝓣          M N) :
+      fixedSuccessProbability d M * 𝒬          N K ≤ fixedSuccessCount d K := by
+    have hMK := (𝓘.mp              hK).1
+    have hKN := (𝓘.mp              hK).2
     have hmono := fixedSuccessProbability_mono d hMK hKN
-    have hchoose : (0 : ℝ) < Nat.choose N K := by
-      exact_mod_cast Nat.choose_pos hKN
-    have heq : fixedSuccessProbability d K * Nat.choose N K =
+    have hchoose : (0 : ℝ) < 𝒬          N K := by
+      exact_mod_cast 𝓏              hKN
+    have heq : fixedSuccessProbability d K * 𝒬          N K =
         fixedSuccessCount d K := by
       rw [fixedSuccessProbability, card_fixedEdgeSamples]
-      change (fixedSuccessCount d K : ℝ) / Nat.choose N K * Nat.choose N K = _
+      change (fixedSuccessCount d K : ℝ) / 𝒬          N K * 𝒬          N K = _
       field_simp
     calc
-      fixedSuccessProbability d M * Nat.choose N K ≤
-          fixedSuccessProbability d K * Nat.choose N K :=
+      fixedSuccessProbability d M * 𝒬          N K ≤
+          fixedSuccessProbability d K * 𝒬          N K :=
         mul_le_mul_of_nonneg_right hmono hchoose.le
       _ = _ := heq
   calc
     fixedSuccessProbability d M *
         ((highCardSubsets (allEdges (CubeVertex d)) M).card : ℝ) =
-      ∑ K ∈ Finset.Icc M N,
-        fixedSuccessProbability d M * Nat.choose N K := by
+      ∑ K ∈ 𝓣          M N,
+        fixedSuccessProbability d M * 𝒬          N K := by
           rw [card_highCardSubsets_eq_sum_choose, hUN]
           simp only [Nat.cast_sum]
-          rw [Finset.mul_sum]
-    _ ≤ ∑ K ∈ Finset.Icc M N, (fixedSuccessCount d K : ℝ) := by
-      exact Finset.sum_le_sum fun K hK => hterm K hK
-    _ ≤ ∑ K ∈ Finset.range (N + 1), (fixedSuccessCount d K : ℝ) := hsumSub
+          rw [𝒽             ]
+    _ ≤ ∑ K ∈ 𝓣          M N, (fixedSuccessCount d K : ℝ) := by
+      exact 𝒪                 fun K hK => hterm K hK
+    _ ≤ ∑ K ∈ 𝒥            (N + 1), (fixedSuccessCount d K : ℝ) := hsumSub
     _ = (successEdgeSets d).card := by
       exact_mod_cast (successEdgeSets_card_eq_sum_layers d).symm
 
@@ -1568,20 +1578,20 @@ theorem card_highCardSubsets_add_lowCardSubsets
     (highCardSubsets U m).card + (lowCardSubsets U m).card = 2 ^ U.card := by
   classical
   have hdis : Disjoint (highCardSubsets U m) (lowCardSubsets U m) := by
-    rw [Finset.disjoint_left]
+    rw [𝒷                   ]
     intro S hhigh hlow
-    have hh := (Finset.mem_filter.mp hhigh).2
-    have hl := (Finset.mem_filter.mp hlow).2
+    have hh := (𝒜.mp                 hhigh).2
+    have hl := (𝒜.mp                 hlow).2
     omega
   have hunion : highCardSubsets U m ∪ lowCardSubsets U m = U.powerset := by
     ext S
-    simp only [highCardSubsets, lowCardSubsets, Finset.mem_union,
-      Finset.mem_filter]
+    simp only [highCardSubsets, lowCardSubsets, 𝓠               ,
+      𝒜                ]
     constructor
     · rintro (h | h) <;> exact h.1
     · intro h
       exact if hm : m ≤ S.card then Or.inl ⟨h, hm⟩ else Or.inr ⟨h, by omega⟩
-  rw [← Finset.card_union_of_disjoint hdis, hunion, Finset.card_powerset]
+  rw [← 𝓐                             hdis, hunion, 𝔈                   ]
 
 theorem highEdgeRatio_eq_one_sub_low (d : ℕ) :
     ((highCardSubsets (allEdges (CubeVertex d)) (comparisonLayer d)).card : ℝ) /
@@ -1614,7 +1624,7 @@ theorem fixed_mul_one_sub_low_le_successProbability (d : ℕ) :
     fixedSuccessProbability d (comparisonLayer d) * (1 - lowEdgeProbability d) ≤
       successProbability d := by
   have hM : comparisonLayer d ≤ ambientEdgeCount d :=
-    (Nat.sub_le _ _).trans (Nat.div_le_self _ _)
+    (𝓙          _ _).trans (𝔦               _ _)
   have hcount := successEdgeSets_card_ge_fixed_mul_high d (comparisonLayer d) hM
   have hpow : (0 : ℝ) < 2 ^ ambientEdgeCount d := by positivity
   rw [successProbability_eq_successEdgeRatio, ← highEdgeRatio_eq_one_sub_low]
@@ -1665,7 +1675,7 @@ relabelled cube copies. -/
 noncomputable def overlapAverage (d : ℕ) (c : ℝ) : ℝ :=
   (∑ σ : Equiv.Perm (CubeVertex d),
       ∑ τ : Equiv.Perm (CubeVertex d), c ^ overlapCard d σ τ) /
-    (Fintype.card (Equiv.Perm (CubeVertex d)) : ℝ) ^ 2
+    (𝒞            (Equiv.Perm (CubeVertex d)) : ℝ) ^ 2
 
 /-- Exact finite reduction of the fixed-layer second moment.  The first
 factor is the overlap-independent background product; each recovered common
@@ -1683,37 +1693,37 @@ theorem fixedMomentRatio_le_background_mul_overlapAverage
   classical
   let N := (2 ^ d).choose 2
   let e := d * 2 ^ (d - 1)
-  let P := Fintype.card (Equiv.Perm (CubeVertex d))
+  let P := 𝒞            (Equiv.Perm (CubeVertex d))
   let p₁ := fallingProbability N M e
   let c : ℝ := ((N - 2 * e : ℕ) : ℝ) / (M - 2 * e : ℕ)
   have heM : e ≤ M := by omega
   have heN : e ≤ N := heM.trans hMN
   have h2eN : 2 * e ≤ N := h2eM.le.trans hMN
-  have hMNchoose : 0 < Nat.choose N M := Nat.choose_pos hMN
-  have hP : 0 < P := Fintype.card_pos
+  have hMNchoose : 0 < 𝒬          N M := 𝓏              hMN
+  have hP : 0 < P := 𝔙               
   have hp₁ : 0 < p₁ := by
     dsimp [p₁]
-    apply Finset.prod_pos
+    apply 𝓅              
     intro i hi
-    simp only [Finset.mem_range] at hi
+    simp only [𝒱               ] at hi
     apply div_pos <;> norm_cast <;> omega
   have hfirstNat := sum_copyMultiplicity d M heM
   have hfirst :
       (∑ S ∈ fixedEdgeSamples d M, (copyMultiplicity d S : ℝ)) =
-        (P : ℝ) * Nat.choose (N - e) (M - e) := by
+        (P : ℝ) * 𝒬          (N - e) (M - e) := by
     dsimp [P, N, e]
     exact_mod_cast hfirstNat
   have hchooseOne :
-      (Nat.choose (N - e) (M - e) : ℝ) =
-        Nat.choose N M * p₁ := by
+      (𝒬          (N - e) (M - e) : ℝ) =
+        𝒬          N M * p₁ := by
     have h := choose_ratio_eq_fallingProbability heM hMN
     dsimp [p₁] at h ⊢
-    rw [div_eq_iff (by positivity : (Nat.choose N M : ℝ) ≠ 0)] at h
+    rw [div_eq_iff (by positivity : (𝒬          N M : ℝ) ≠ 0)] at h
     nlinarith
   have hsecondNat := sum_sq_copyMultiplicity d M h2eM.le
   have hsecond :
       (∑ S ∈ fixedEdgeSamples d M, (copyMultiplicity d S : ℝ) ^ 2) =
-        (Nat.choose N M : ℝ) *
+        (𝒬          N M : ℝ) *
           ∑ σ : Equiv.Perm (CubeVertex d),
             ∑ τ : Equiv.Perm (CubeVertex d),
               fallingProbability N M (2 * e - overlapCard d σ τ) := by
@@ -1721,23 +1731,23 @@ theorem fixedMomentRatio_le_background_mul_overlapAverage
         (∑ S ∈ fixedEdgeSamples d M, (copyMultiplicity d S : ℝ) ^ 2) =
           ∑ σ : Equiv.Perm (CubeVertex d),
             ∑ τ : Equiv.Perm (CubeVertex d),
-              (Nat.choose
+              (𝒬         
                 (N - (cubePattern d σ ∪ cubePattern d τ).card)
                 (M - (cubePattern d σ ∪ cubePattern d τ).card) : ℝ) := by
       exact_mod_cast hsecondNat
     rw [hcast]
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [𝒽             ]
+    apply 𝒢                rfl
     intro σ hσ
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [𝒽             ]
+    apply 𝒢                rfl
     intro τ hτ
     rw [card_union_cubePattern]
     have hunionM : 2 * e - overlapCard d σ τ ≤ M := by omega
     have hunionN : 2 * e - overlapCard d σ τ ≤ N :=
       hunionM.trans hMN
     have h := choose_ratio_eq_fallingProbability hunionM hMN
-    rw [div_eq_iff (by positivity : (Nat.choose N M : ℝ) ≠ 0)] at h
+    rw [div_eq_iff (by positivity : (𝒬          N M : ℝ) ≠ 0)] at h
     simpa [N, e, mul_comm] using h
   have hoverlap_le (σ τ : Equiv.Perm (CubeVertex d)) :
       fallingProbability N M (2 * e - overlapCard d σ τ) ≤
@@ -1745,7 +1755,7 @@ theorem fixedMomentRatio_le_background_mul_overlapAverage
     have hj : overlapCard d σ τ ≤ 2 * e := by
       calc
         overlapCard d σ τ ≤ (cubePattern d σ).card :=
-          Finset.card_le_card Finset.inter_subset_left
+          𝓆                   𝓿                       
         _ = e := card_cubePattern d σ
         _ ≤ 2 * e := by omega
     rw [fallingProbability_sub_eq_mul_recovery hj h2eM.le hMN]
@@ -1753,9 +1763,9 @@ theorem fixedMomentRatio_le_background_mul_overlapAverage
       (recoveryProbability_le_pow hj (by omega) hMN)
       (le_of_lt (by
         dsimp [fallingProbability]
-        apply Finset.prod_pos
+        apply 𝓅              
         intro i hi
-        simp only [Finset.mem_range] at hi
+        simp only [𝒱               ] at hi
         apply div_pos <;> norm_cast <;> omega))
   rw [fixedMomentRatio, overlapAverage]
   rw [card_fixedEdgeSamples, hfirst, hchooseOne, hsecond]
@@ -1771,35 +1781,35 @@ theorem fixedMomentRatio_le_background_mul_overlapAverage
             ∑ τ : Equiv.Perm (CubeVertex d),
               ((((2 ^ d).choose 2 - 2 * (d * 2 ^ (d - 1)) : ℕ) : ℝ) /
                 (M - 2 * (d * 2 ^ (d - 1)) : ℕ)) ^ overlapCard d σ τ := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_le_sum
+    rw [𝒽             ]
+    apply 𝒪                
     intro σ hσ
-    rw [Finset.mul_sum]
-    exact Finset.sum_le_sum fun τ hτ ↦ hoverlap_le σ τ
+    rw [𝒽             ]
+    exact 𝒪                 fun τ hτ ↦ hoverlap_le σ τ
   have hbg :
       fallingProbability ((2 ^ d).choose 2) M
           (2 * (d * 2 ^ (d - 1))) /
         fallingProbability ((2 ^ d).choose 2) M (d * 2 ^ (d - 1)) ^ 2 =
       backgroundProbability ((2 ^ d).choose 2) M (d * 2 ^ (d - 1)) := rfl
-  have hchoosepos : (0 : ℝ) < Nat.choose ((2 ^ d).choose 2) M := by
+  have hchoosepos : (0 : ℝ) < 𝒬          ((2 ^ d).choose 2) M := by
     exact_mod_cast hMNchoose
-  have hPpos : (0 : ℝ) < Fintype.card (Equiv.Perm (CubeVertex d)) := by
+  have hPpos : (0 : ℝ) < 𝒞            (Equiv.Perm (CubeVertex d)) := by
     exact_mod_cast hP
   calc
-    ((Nat.choose ((2 ^ d).choose 2) M : ℝ) *
-          ((Nat.choose ((2 ^ d).choose 2) M : ℝ) *
+    ((𝒬          ((2 ^ d).choose 2) M : ℝ) *
+          ((𝒬          ((2 ^ d).choose 2) M : ℝ) *
             ∑ σ : Equiv.Perm (CubeVertex d),
               ∑ τ : Equiv.Perm (CubeVertex d),
                 fallingProbability ((2 ^ d).choose 2) M
                   (2 * (d * 2 ^ (d - 1)) - overlapCard d σ τ))) /
-        ((Fintype.card (Equiv.Perm (CubeVertex d)) : ℝ) *
-          ((Nat.choose ((2 ^ d).choose 2) M : ℝ) *
+        ((𝒞            (Equiv.Perm (CubeVertex d)) : ℝ) *
+          ((𝒬          ((2 ^ d).choose 2) M : ℝ) *
             fallingProbability ((2 ^ d).choose 2) M (d * 2 ^ (d - 1)))) ^ 2 =
       (∑ σ : Equiv.Perm (CubeVertex d),
         ∑ τ : Equiv.Perm (CubeVertex d),
           fallingProbability ((2 ^ d).choose 2) M
             (2 * (d * 2 ^ (d - 1)) - overlapCard d σ τ)) /
-        ((Fintype.card (Equiv.Perm (CubeVertex d)) : ℝ) ^ 2 *
+        ((𝒞            (Equiv.Perm (CubeVertex d)) : ℝ) ^ 2 *
           fallingProbability ((2 ^ d).choose 2) M (d * 2 ^ (d - 1)) ^ 2) := by
             field_simp
     _ ≤ (fallingProbability ((2 ^ d).choose 2) M
@@ -1808,7 +1818,7 @@ theorem fixedMomentRatio_le_background_mul_overlapAverage
               ∑ τ : Equiv.Perm (CubeVertex d),
                 ((((2 ^ d).choose 2 - 2 * (d * 2 ^ (d - 1)) : ℕ) : ℝ) /
                   (M - 2 * (d * 2 ^ (d - 1)) : ℕ)) ^ overlapCard d σ τ) /
-        ((Fintype.card (Equiv.Perm (CubeVertex d)) : ℝ) ^ 2 *
+        ((𝒞            (Equiv.Perm (CubeVertex d)) : ℝ) ^ 2 *
           fallingProbability ((2 ^ d).choose 2) M (d * 2 ^ (d - 1)) ^ 2) := by
             exact div_le_div_of_nonneg_right hsum (by positivity)
     _ = _ := by
@@ -1836,7 +1846,7 @@ theorem sum_card_finsetWalkLength_cube (d l : ℕ) (u : CubeVertex d) :
   induction l generalizing u with
   | zero =>
       classical
-      rw [Finset.sum_eq_single u]
+      rw [𝕎                    u]
       · simp [SimpleGraph.finsetWalkLength]
       · intro v hv hvu
         simp [SimpleGraph.finsetWalkLength, Ne.symm hvu]
@@ -1845,16 +1855,16 @@ theorem sum_card_finsetWalkLength_cube (d l : ℕ) (u : CubeVertex d) :
       simp only [SimpleGraph.finsetWalkLength]
       calc
         (∑ v : CubeVertex d,
-            ((Finset.univ.biUnion fun w : (cubeGraph d).neighborSet u =>
+            ((𝒦.biUnion           fun w : (cubeGraph d).neighborSet u =>
               ((cubeGraph d).finsetWalkLength l w v).map
                 ⟨fun p => Walk.cons w.property p, fun _ _ h => by
                   cases h
                   rfl⟩)).card) =
             ∑ v : CubeVertex d, ∑ w : (cubeGraph d).neighborSet u,
               ((cubeGraph d).finsetWalkLength l w v).card := by
-                apply Finset.sum_congr rfl
+                apply 𝒢                rfl
                 intro v hv
-                rw [Finset.card_biUnion]
+                rw [𝓔                  ]
                 · simp
                 · intro w hw z hz hwz
                   change Disjoint
@@ -1864,9 +1874,9 @@ theorem sum_card_finsetWalkLength_cube (d l : ℕ) (u : CubeVertex d) :
                     (((cubeGraph d).finsetWalkLength l (z : CubeVertex d) v).map
                       ⟨fun p => Walk.cons (show (cubeGraph d).Adj u z from z.property) p,
                         fun _ _ h => by cases h; rfl⟩)
-                  rw [Finset.disjoint_left]
+                  rw [𝒷                   ]
                   intro p hp hp'
-                  simp only [Finset.mem_map] at hp hp'
+                  simp only [𝓗             ] at hp hp'
                   obtain ⟨p₁, hp₁, h₁⟩ := hp
                   obtain ⟨p₂, hp₂, h₂⟩ := hp'
                   subst p
@@ -1876,24 +1886,24 @@ theorem sum_card_finsetWalkLength_cube (d l : ℕ) (u : CubeVertex d) :
         _ = ∑ w : (cubeGraph d).neighborSet u,
               ∑ v : CubeVertex d,
                 ((cubeGraph d).finsetWalkLength l w v).card := by
-              rw [Finset.sum_comm]
+              rw [𝓑              ]
         _ = ∑ _w : (cubeGraph d).neighborSet u, d ^ l := by
-              apply Finset.sum_congr rfl
+              apply 𝒢                rfl
               intro w hw
               exact ih w
         _ = d ^ (l + 1) := by
-              rw [Finset.sum_const, Finset.card_univ]
+              rw [𝓜               , 𝓂               ]
               rw [SimpleGraph.card_neighborSet_eq_degree, cube_degree]
-              simp [pow_succ, Nat.mul_comm]
+              simp [pow_succ, 𝔉           ]
 
 /-! ## Closed covering walks in connected graphs -/
 
 theorem connected_exists_covering_closedWalk :
     ∀ n : ℕ, ∀ (V : Type*) [Fintype V] [DecidableEq V]
       (G : SimpleGraph V),
-      Fintype.card V = n → G.Connected →
+      𝒞            V = n → G.Connected →
         ∃ u : V, ∃ p : G.Walk u u,
-          p.support.toFinset = Finset.univ ∧ p.length = 2 * (n - 1) := by
+          p.support.toFinset = 𝒦           ∧ p.length = 2 * (n - 1) := by
   classical
   intro n
   induction n using Nat.strong_induction_on with
@@ -1901,14 +1911,14 @@ theorem connected_exists_covering_closedWalk :
       intro V _ _ G hcard hconn
       have hnpos : 0 < n := by
         rw [← hcard]
-        exact Fintype.card_pos_iff.mpr hconn.nonempty
+        exact 𝔃.mpr                    hconn.nonempty
       by_cases hn : n = 1
       · let u : V := Classical.choice hconn.nonempty
         refine ⟨u, .nil, ?_, by simp [hn]⟩
-        apply Finset.eq_univ_of_card
+        apply 𝕪                     
         simpa using (hcard.trans hn).symm
       · have hn2 : 2 ≤ n := by omega
-        let : Nontrivial V := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+        let : Nontrivial V := 𝓭.mp                                  (by omega)
         obtain ⟨v, hvconn⟩ :=
           hconn.exists_connected_induce_compl_singleton_of_finite_nontrivial
         obtain ⟨z, hzv⟩ := exists_ne v
@@ -1918,9 +1928,9 @@ theorem connected_exists_covering_closedWalk :
         obtain ⟨w, hw⟩ := G.degree_pos_iff_nonempty.mp hdeg
         have hwAdj : G.Adj v w := hw
         let V' : Set V := ({v} : Set V)ᶜ
-        have hcard' : Fintype.card V' = n - 1 := by
-          change Fintype.card ↑(({v} : Set V)ᶜ) = n - 1
-          rw [Fintype.card_compl_set ({v} : Set V)]
+        have hcard' : 𝒞            V' = n - 1 := by
+          change 𝒞            ↑(({v} : Set V)ᶜ) = n - 1
+          rw [𝔴                      ({v} : Set V)]
           simp [hcard]
         obtain ⟨u', p', hp'supp, hp'len⟩ :=
           ih (n - 1) (by omega) V' (G.induce ({v} : Set V)ᶜ) hcard' hvconn
@@ -1937,8 +1947,8 @@ theorem connected_exists_covering_closedWalk :
         let p : G.Walk (w : V) w := excursion.append q
         refine ⟨w, p, ?_, ?_⟩
         · ext x
-          simp only [p, Walk.support_append, List.toFinset_append,
-            Finset.mem_union, Finset.mem_univ, iff_true]
+          simp only [p, Walk.support_append, 𝖃                   ,
+            𝓠               , 𝒴              , iff_true]
           by_cases hx : x = v
           · subst x
             left
@@ -1956,13 +1966,13 @@ theorem connected_exists_covering_closedWalk :
               have hxq : x ∈ q.support := by
                 change x ∈ (pr.map (Embedding.induce _).toHom).support
                 rw [Walk.support_map]
-                exact List.mem_map.mpr
+                exact 𝔇.mpr           
                   ⟨(⟨x, by simpa [V'] using hx⟩ : V'), hx', rfl⟩
               have hcons : w :: q.support.tail = q.support := by
                 simp
               rw [← hcons] at hxq
-              simpa only [List.mem_toFinset] using
-                (List.mem_cons.mp hxq).resolve_left hxw
+              simpa only [𝔞                ] using
+                (𝖄.mp             hxq).resolve_left hxw
         · have hqLen : q.length = p'.length := by
             change (pr.map (Embedding.induce _).toHom).length = p'.length
             rw [Walk.length_map]
@@ -1982,23 +1992,23 @@ abbrev CubeWalkLength (d l : ℕ) :=
     {p : (cubeGraph d).Walk u v // p.length = l}
 
 theorem card_cubeWalkLength (d l : ℕ) :
-    Fintype.card (CubeWalkLength d l) = 2 ^ d * d ^ l := by
+    𝒞            (CubeWalkLength d l) = 2 ^ d * d ^ l := by
   classical
-  rw [Fintype.card_sigma]
+  rw [𝓖                 ]
   calc
     (∑ u : CubeVertex d,
-        Fintype.card (Σ v : CubeVertex d,
+        𝒞            (Σ v : CubeVertex d,
           {p : (cubeGraph d).Walk u v // p.length = l})) =
       ∑ u : CubeVertex d, ∑ v : CubeVertex d,
         ((cubeGraph d).finsetWalkLength l u v).card := by
-          apply Finset.sum_congr rfl
+          apply 𝒢                rfl
           intro u hu
-          rw [Fintype.card_sigma]
-          apply Finset.sum_congr rfl
+          rw [𝓖                 ]
+          apply 𝒢                rfl
           intro v hv
           exact (SimpleGraph.card_set_walk_length_eq (cubeGraph d) u v l)
     _ = ∑ _u : CubeVertex d, d ^ l := by
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro u hu
       exact sum_card_finsetWalkLength_cube d l u
     _ = 2 ^ d * d ^ l := by simp
@@ -2008,16 +2018,16 @@ abbrev CubeWalkTuple (d r : ℕ) (c : Composition r) :=
   ∀ i : Fin c.length, CubeWalkLength d (2 * c.blocksFun i)
 
 theorem card_cubeWalkTuple (d r : ℕ) (c : Composition r) :
-    Fintype.card (CubeWalkTuple d r c) =
+    𝒞            (CubeWalkTuple d r c) =
       (2 ^ d) ^ c.length * d ^ (2 * r) := by
   classical
-  rw [Fintype.card_pi]
+  rw [𝓶              ]
   simp_rw [card_cubeWalkLength]
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-    Finset.prod_pow_eq_pow_sum]
-  simp only [Fintype.card_fin]
+  rw [𝓋                      , 𝓯                , 𝓂               ,
+    𝓼                         ]
+  simp only [𝓲               ]
   congr 1
-  rw [← Finset.mul_sum, c.sum_blocksFun]
+  rw [← 𝒽             , c.sum_blocksFun]
 
 /-- All component-covering certificates with total rank `r` and exactly
 `k` components. -/
@@ -2025,35 +2035,35 @@ abbrev CubeWalkCoverCertificate (d r k : ℕ) :=
   Σ c : {c : Composition r // c.length = k}, CubeWalkTuple d r c.1
 
 theorem card_cubeWalkCoverCertificate_le (d r k : ℕ) :
-    Fintype.card (CubeWalkCoverCertificate d r k) ≤
+    𝒞            (CubeWalkCoverCertificate d r k) ≤
       2 ^ r * (2 ^ d) ^ k * d ^ (2 * r) := by
   classical
   let C : ℕ := (2 ^ d) ^ k * d ^ (2 * r)
   calc
-    Fintype.card (CubeWalkCoverCertificate d r k) =
+    𝒞            (CubeWalkCoverCertificate d r k) =
         ∑ c : {c : Composition r // c.length = k},
-          Fintype.card (CubeWalkTuple d r c.1) := by
-            rw [Fintype.card_sigma]
+          𝒞            (CubeWalkTuple d r c.1) := by
+            rw [𝓖                 ]
     _ = ∑ _c : {c : Composition r // c.length = k}, C := by
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro c hc
       rw [card_cubeWalkTuple, c.property]
-    _ = Fintype.card {c : Composition r // c.length = k} * C := by
+    _ = 𝒞            {c : Composition r // c.length = k} * C := by
       simp [mul_comm]
-    _ ≤ Fintype.card (Composition r) * C := by
+    _ ≤ 𝒞            (Composition r) * C := by
       gcongr
-      exact Fintype.card_subtype_le _
+      exact 𝔯                       _
     _ ≤ 2 ^ r * C := by
       gcongr
       rw [composition_card]
-      exact Nat.pow_le_pow_right (by omega) (Nat.sub_le r 1)
+      exact Nat.pow_le_pow_right (by omega) (𝓙          r 1)
     _ = _ := by simp [C, mul_assoc]
 
 /-- The union of the vertex supports of a covering certificate. -/
 noncomputable def CubeWalkCoverCertificate.support {d r k : ℕ}
     (z : CubeWalkCoverCertificate d r k) : Finset (CubeVertex d) := by
   classical
-  exact Finset.univ.biUnion fun i : Fin z.1.1.1.length =>
+  exact 𝒦.biUnion           fun i : Fin z.1.1.1.length =>
     z.2 i |>.2.2.1.support.toFinset
 
 end E578P
@@ -2085,7 +2095,7 @@ noncomputable def permutationCopyOfSubset (d : ℕ)
         have hePerm : s(x.1, y.1) ∈ cubePattern d σ⁻¹ := hσ heF
         have heMap : s(σ x.1, σ y.1) ∈
             permutedEdges σ (cubePattern d σ⁻¹) := by
-          rw [permutedEdges, Finset.mem_map]
+          rw [permutedEdges, 𝓗             ]
           exact ⟨s(x.1, y.1), hePerm, by simp⟩
         rw [cubePattern, ← permutedEdges_mul] at heMap
         simpa using heMap }
@@ -2095,9 +2105,9 @@ noncomputable def permutationCopyOfSubset (d : ℕ)
 the containment condition. -/
 theorem card_perms_subset_cubePattern_eq_inverse (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d))) :
-    ((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
+    ((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
         F ⊆ cubePattern d σ).card =
-      ((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
+      ((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
         F ⊆ cubePattern d σ⁻¹).card := by
   classical
   let e : Equiv.Perm (Equiv.Perm (CubeVertex d)) :=
@@ -2105,7 +2115,7 @@ theorem card_perms_subset_cubePattern_eq_inverse (d : ℕ)
       invFun := fun σ => σ⁻¹
       left_inv := inv_inv
       right_inv := inv_inv }
-  apply Finset.card_equiv e
+  apply 𝓰                 e
   intro σ
   simp [e]
 
@@ -2121,7 +2131,7 @@ open scoped BigOperators SimpleGraph
 noncomputable instance connectedComponentVertexFintype
     {V : Type*} [Finite V] {G : SimpleGraph V}
     (c : G.ConnectedComponent) : Fintype c :=
-  Fintype.ofFinite c
+  𝓛                c
 
 def connectedComponentEquivSupp {V : Type*} {G : SimpleGraph V}
     (c : G.ConnectedComponent) : c ≃ c.supp where
@@ -2132,34 +2142,34 @@ def connectedComponentEquivSupp {V : Type*} {G : SimpleGraph V}
 
 theorem sum_card_connectedComponent_supp {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
-    (∑ c : G.ConnectedComponent, Fintype.card c) = Fintype.card V := by
+    (∑ c : G.ConnectedComponent, 𝒞            c) = 𝒞            V := by
   classical
   have hpair :
-      ((Finset.univ : Finset G.ConnectedComponent) : Set G.ConnectedComponent).PairwiseDisjoint
+      ((𝒦           : Finset G.ConnectedComponent) : Set G.ConnectedComponent).PairwiseDisjoint
         (fun c => c.supp.toFinset) := by
     intro c hc c' hc' hcc'
     exact Set.disjoint_toFinset.mpr
       (SimpleGraph.pairwise_disjoint_supp_connectedComponent G hcc')
   have hunion :
-      (Finset.univ : Finset G.ConnectedComponent).biUnion
-        (fun c => c.supp.toFinset) = (Finset.univ : Finset V) := by
+      (𝒦           : Finset G.ConnectedComponent).biUnion
+        (fun c => c.supp.toFinset) = (𝒦           : Finset V) := by
     ext v
-    simp only [Finset.mem_biUnion, Finset.mem_univ, Set.mem_toFinset,
+    simp only [𝒰                 , 𝒴              , 𝔥               ,
       true_and]
     exact ⟨fun _ => trivial, fun _ =>
       ⟨G.connectedComponentMk v, ConnectedComponent.connectedComponentMk_mem⟩⟩
   calc
-    (∑ c : G.ConnectedComponent, Fintype.card c) =
+    (∑ c : G.ConnectedComponent, 𝒞            c) =
         ∑ c : G.ConnectedComponent, c.supp.toFinset.card := by
-          apply Finset.sum_congr rfl
+          apply 𝒢                rfl
           intro c hc
-          exact (Fintype.card_congr (connectedComponentEquivSupp c)).trans
+          exact (𝓬                  (connectedComponentEquivSupp c)).trans
             ((Set.fintypeCard_eq_ncard c.supp).trans
-              (Set.ncard_eq_toFinset_card' c.supp))
-    _ = ((Finset.univ : Finset G.ConnectedComponent).biUnion
+              (𝓾                           c.supp))
+    _ = ((𝒦           : Finset G.ConnectedComponent).biUnion
         fun c => c.supp.toFinset).card :=
-      (Finset.card_biUnion hpair).symm
-    _ = Fintype.card V := by rw [hunion, Finset.card_univ]
+      (𝓔                   hpair).symm
+    _ = 𝒞            V := by rw [hunion, 𝓂               ]
 
 end E578P
 
@@ -2173,40 +2183,40 @@ open scoped BigOperators SimpleGraph
 
 theorem card_perms_fixing_finset {α : Type*} [Fintype α] [DecidableEq α]
     (S : Finset α) :
-    ((Finset.univ : Finset (Equiv.Perm α)).filter fun σ =>
-        ∀ x ∈ S, σ x = x).card = Nat.factorial (Fintype.card α - S.card) := by
+    ((𝒦           : Finset (Equiv.Perm α)).filter fun σ =>
+        ∀ x ∈ S, σ x = x).card = 𝓃             (𝒞            α - S.card) := by
   classical
   let T : Finset (Equiv.Perm α) :=
-    (Finset.univ : Finset (Equiv.Perm {x : α // x ∉ S})).image
+    (𝒦           : Finset (Equiv.Perm {x : α // x ∉ S})).image
       Equiv.Perm.ofSubtype
   have hT : T =
-      (Finset.univ : Finset (Equiv.Perm α)).filter fun σ =>
+      (𝒦           : Finset (Equiv.Perm α)).filter fun σ =>
         ∀ x ∈ S, σ x = x := by
     ext σ
-    simp only [T, Finset.mem_image, Finset.mem_univ, true_and,
-      Finset.mem_filter]
+    simp only [T, 𝒵               , 𝒴              , true_and,
+      𝒜                ]
     constructor
     · rintro ⟨τ, rfl⟩ x hx
       exact Equiv.Perm.ofSubtype_apply_of_not_mem τ (by simpa)
     · intro hfix
       have hsupp : (σ.support : Set α) ⊆ {x | x ∉ S} := by
         intro x hx
-        simpa only [Set.mem_ofPred_eq] using fun hxS =>
+        simpa only [𝔡                ] using fun hxS =>
           (Equiv.Perm.mem_support.mp hx) (hfix x hxS)
       rw [← Equiv.Perm.mem_range_ofSubtype_iff] at hsupp
       obtain ⟨τ, hτ⟩ := hsupp
       exact ⟨τ, hτ⟩
   rw [← hT]
-  rw [Finset.card_image_iff.mpr Equiv.Perm.ofSubtype_injective.injOn,
-    Finset.card_univ, Fintype.card_perm]
+  rw [𝔄.mpr                     Equiv.Perm.ofSubtype_injective.injOn,
+    𝓂               , 𝔓                ]
   congr 1
-  rw [Fintype.card_subtype_compl]
+  rw [𝔰                         ]
   simp
 
 theorem card_perms_agreeing_on_finset {α : Type*} [Fintype α]
     [DecidableEq α] (S : Finset α) (σ₀ : Equiv.Perm α) :
-    ((Finset.univ : Finset (Equiv.Perm α)).filter fun σ =>
-        ∀ x ∈ S, σ x = σ₀ x).card = Nat.factorial (Fintype.card α - S.card) := by
+    ((𝒦           : Finset (Equiv.Perm α)).filter fun σ =>
+        ∀ x ∈ S, σ x = σ₀ x).card = 𝓃             (𝒞            α - S.card) := by
   classical
   let e : Equiv.Perm α ≃ Equiv.Perm α := Equiv.mulLeft σ₀⁻¹
   have he (σ : Equiv.Perm α) :
@@ -2219,19 +2229,19 @@ theorem card_perms_agreeing_on_finset {α : Type*} [Fintype α]
       have hx' := h x hx
       simpa [e] using congr_arg σ₀ hx'
   calc
-    ((Finset.univ : Finset (Equiv.Perm α)).filter fun σ =>
+    ((𝒦           : Finset (Equiv.Perm α)).filter fun σ =>
         ∀ x ∈ S, σ x = σ₀ x).card =
-      ((Finset.univ : Finset (Equiv.Perm α)).filter fun σ =>
+      ((𝒦           : Finset (Equiv.Perm α)).filter fun σ =>
         ∀ x ∈ S, e σ x = x).card := by
           congr 1
           ext σ
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [𝒜                , 𝒴              , true_and]
           exact he σ
-    _ = ((Finset.univ : Finset (Equiv.Perm α)).filter fun τ =>
+    _ = ((𝒦           : Finset (Equiv.Perm α)).filter fun τ =>
         ∀ x ∈ S, τ x = x).card := by
-          apply Finset.card_equiv e
+          apply 𝓰                 e
           intro σ
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [𝒜                , 𝒴              , true_and]
     _ = _ := card_perms_fixing_finset S
 
 end E578P
@@ -2247,7 +2257,7 @@ open scoped BigOperators SimpleGraph
 noncomputable def ambientSetFinset {V : Type*} [Fintype V]
     (S : Set V) : Finset V := by
   classical
-  exact Finset.univ.filter fun v => v ∈ S
+  exact 𝒦.filter           fun v => v ∈ S
 
 @[simp] theorem mem_ambientSetFinset {V : Type*} [Fintype V]
     {S : Set V} {v : V} : v ∈ ambientSetFinset S ↔ v ∈ S := by
@@ -2260,7 +2270,7 @@ theorem support_graphOfEdges_eq_edgeSupport {V : Type*} [Fintype V]
     ambientSetFinset (graphOfEdges F).support = edgeSupport F := by
   classical
   ext v
-  simp only [mem_ambientSetFinset, edgeSupport, Finset.mem_biUnion]
+  simp only [mem_ambientSetFinset, edgeSupport, 𝒰                 ]
   constructor
   · intro hv
     rw [SimpleGraph.mem_support] at hv
@@ -2287,7 +2297,7 @@ theorem supportComponent_supp_subset_edgeSupport {V : Type*} [Fintype V]
     {c : (graphOfEdges F).ConnectedComponent} (hc : c ∈ supportComponents F) :
     ambientSetFinset c.supp ⊆ edgeSupport F := by
   classical
-  rw [supportComponents, Finset.mem_image] at hc
+  rw [supportComponents, 𝒵               ] at hc
   obtain ⟨v, hvF, rfl⟩ := hc
   intro x hx
   have hvSupport : v ∈ (graphOfEdges F).support := by
@@ -2312,13 +2322,13 @@ theorem biUnion_supportComponents_eq_edgeSupport {V : Type*} [Fintype V]
   classical
   apply Finset.Subset.antisymm
   · intro v hv
-    simp only [Finset.mem_biUnion] at hv
+    simp only [𝒰                 ] at hv
     obtain ⟨c, hc, hvc⟩ := hv
     exact supportComponent_supp_subset_edgeSupport hdiag hc hvc
   · intro v hv
-    simp only [Finset.mem_biUnion]
+    simp only [𝒰                 ]
     refine ⟨(graphOfEdges F).connectedComponentMk v, ?_, ?_⟩
-    · rw [supportComponents, Finset.mem_image]
+    · rw [supportComponents, 𝒵               ]
       exact ⟨v, hv, rfl⟩
     · rw [mem_ambientSetFinset]
       exact ConnectedComponent.connectedComponentMk_mem
@@ -2331,7 +2341,7 @@ theorem supportComponents_pairwiseDisjoint {V : Type*} [Fintype V]
   classical
   intro c hc c' hc' hcc'
   change Disjoint (ambientSetFinset c.supp) (ambientSetFinset c'.supp)
-  rw [Finset.disjoint_left]
+  rw [𝒷                   ]
   intro v hvc hvc'
   rw [mem_ambientSetFinset] at hvc hvc'
   exact Set.disjoint_left.mp
@@ -2344,7 +2354,7 @@ theorem sum_card_supportComponents {V : Type*} [Fintype V]
     (∑ c ∈ supportComponents F, (ambientSetFinset c.supp).card) =
       (edgeSupport F).card := by
   classical
-  rw [← Finset.card_biUnion (supportComponents_pairwiseDisjoint F),
+  rw [← 𝓔                   (supportComponents_pairwiseDisjoint F),
     biUnion_supportComponents_eq_edgeSupport hdiag]
 
 theorem supportComponent_connected_in_cube (d : ℕ)
@@ -2364,7 +2374,7 @@ theorem card_union_sym2_toFinset_eq_three {V : Type*} [DecidableEq V]
     (hinter : ¬Disjoint e.toFinset f.toFinset) :
     (e.toFinset ∪ f.toFinset).card = 3 := by
   classical
-  obtain ⟨x, hxe, hxf⟩ := Finset.not_disjoint_iff.mp hinter
+  obtain ⟨x, hxe, hxf⟩ := 𝔁.mp                       hinter
   rw [Sym2.mem_toFinset, Sym2.mem_iff_exists] at hxe hxf
   obtain ⟨y, rfl⟩ := hxe
   obtain ⟨z, rfl⟩ := hxf
@@ -2402,11 +2412,11 @@ theorem overlapCore_hasNoIsolatedEdge {V : Type*} [DecidableEq V]
     (F : Finset (Sym2 V)) {e : Sym2 V} (he : e ∈ overlapCore F) :
     ¬IsIsolatedEdge (overlapCore F) e := by
   classical
-  have heF : e ∈ F := (Finset.mem_sdiff.mp he).1
+  have heF : e ∈ F := (𝒶.mp                he).1
   have hnotIsoF : ¬IsIsolatedEdge F e := by
     intro heIso
-    exact (Finset.mem_sdiff.mp he).2
-      (Finset.mem_filter.mpr ⟨heF, heIso⟩)
+    exact (𝒶.mp                he).2
+      (𝒜.mpr                 ⟨heF, heIso⟩)
   intro heIsoCore
   have hex : ∃ f ∈ F, f ≠ e ∧ ¬Disjoint e.toFinset f.toFinset := by
     unfold IsIsolatedEdge at hnotIsoF
@@ -2415,9 +2425,9 @@ theorem overlapCore_hasNoIsolatedEdge {V : Type*} [DecidableEq V]
   obtain ⟨f, hfF, hfe, hndis⟩ := hex
   have hfNotIso : f ∉ isolatedEdges F := by
     intro hfIso
-    have hfprop := (Finset.mem_filter.mp hfIso).2
+    have hfprop := (𝒜.mp                 hfIso).2
     exact hndis (hfprop.2 e heF hfe.symm).symm
-  have hfCore : f ∈ overlapCore F := Finset.mem_sdiff.mpr ⟨hfF, hfNotIso⟩
+  have hfCore : f ∈ overlapCore F := 𝒶.mpr                ⟨hfF, hfNotIso⟩
   exact hndis (heIsoCore.2 f hfCore hfe)
 
 end E578P
@@ -2439,11 +2449,11 @@ theorem cube_induce_degree_le (d : ℕ) (S : Finset (CubeVertex d))
     fun w => ⟨w.1.1, w.2⟩
   calc
     ((cubeGraph d).induce (S : Set (CubeVertex d))).degree v =
-        Fintype.card
+        𝒞           
           (((cubeGraph d).induce (S : Set (CubeVertex d))).neighborSet v) := by
             rw [SimpleGraph.card_neighborSet_eq_degree]
-    _ ≤ Fintype.card ((cubeGraph d).neighborSet (v : CubeVertex d)) :=
-      Fintype.card_le_of_injective f (fun x y h => by
+    _ ≤ 𝒞            ((cubeGraph d).neighborSet (v : CubeVertex d)) :=
+      𝔲                            f (fun x y h => by
         have hval : (x.1.1 : CubeVertex d) = y.1.1 :=
           congr_arg
             (fun z : (cubeGraph d).neighborSet (v : CubeVertex d) =>
@@ -2462,23 +2472,23 @@ theorem two_mul_card_edges_induce_cube_le (d : ℕ)
       (d + 4) * (S.card - 2) := by
   classical
   let H := (cubeGraph d).induce (S : Set (CubeVertex d))
-  have hcard : Fintype.card S = S.card := Fintype.card_coe _
+  have hcard : 𝒞            S = S.card := 𝓇                _
   have hdeg : 2 * H.edgeFinset.card ≤ d * S.card := by
     rw [← H.sum_degrees_eq_twice_card_edges]
     calc
       (∑ v : S, H.degree v) ≤ ∑ _v : S, d := by
-        exact Finset.sum_le_sum fun v _ => cube_induce_degree_le d S v
+        exact 𝒪                 fun v _ => cube_induce_degree_le d S v
       _ = d * S.card := by simp [mul_comm]
   have hcomplete : 2 * H.edgeFinset.card ≤ S.card * (S.card - 1) := by
     calc
-      2 * H.edgeFinset.card ≤ 2 * (Fintype.card S).choose 2 := by
+      2 * H.edgeFinset.card ≤ 2 * (𝒞            S).choose 2 := by
         gcongr
         exact H.card_edgeFinset_le_card_choose_two
       _ = S.card * (S.card - 1) := by
-        rw [hcard, mul_comm 2, Nat.choose_two_right,
+        rw [hcard, mul_comm 2, 𝓫                   ,
           Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self S.card)]
-  have hsub_two : S.card - 2 + 2 = S.card := Nat.sub_add_cancel (by omega)
-  have hsub_one : S.card - 1 + 1 = S.card := Nat.sub_add_cancel (by omega)
+  have hsub_two : S.card - 2 + 2 = S.card := 𝓱                  (by omega)
+  have hsub_one : S.card - 1 + 1 = S.card := 𝓱                  (by omega)
   by_cases hsmall : d + 4 ≤ 2 * S.card
   · exact hdeg.trans (by nlinarith)
   · exact hcomplete.trans (by nlinarith)
@@ -2499,7 +2509,7 @@ theorem connectedCubeSet_exists_covering_walk (d : ℕ)
     ∃ z : CubeWalkLength d (2 * (S.card - 1)),
       z.2.2.1.support.toFinset = S := by
   classical
-  have hcardSubtype : Fintype.card S = S.card := Fintype.card_coe S
+  have hcardSubtype : 𝒞            S = S.card := 𝓇                S
   obtain ⟨u, p, hpsupp, hplen⟩ :=
     connected_exists_covering_closedWalk S.card S
       ((cubeGraph d).induce (S : Set (CubeVertex d))) hcardSubtype hconn
@@ -2513,7 +2523,7 @@ theorem connectedCubeSet_exists_covering_walk (d : ℕ)
     ext x
     change x ∈ (p.map (Embedding.induce _).toHom).support.toFinset ↔ x ∈ S
     rw [Walk.support_map]
-    simp only [List.mem_toFinset, List.mem_map]
+    simp only [𝔞                , 𝔇           ]
     constructor
     · rintro ⟨y, hy, rfl⟩
       exact y.property
@@ -2543,7 +2553,7 @@ noncomputable def overlapSupportGraph (d : ℕ)
 /-- Number of nontrivial connected components of an overlap edge set. -/
 noncomputable def overlapComponentCount (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d))) : ℕ :=
-  Nat.card (overlapSupportGraph d F).ConnectedComponent
+  𝓊        (overlapSupportGraph d F).ConnectedComponent
 
 end E578P
 
@@ -2554,10 +2564,10 @@ open Filter Function SimpleGraph
 open scoped BigOperators SimpleGraph
 
 def cubeStep (d : ℕ) (v : CubeVertex d) (i : Fin d) : CubeVertex d :=
-  Function.update v i (v i + 1)
+  𝔘               v i (v i + 1)
 
 theorem cubeStep_injective (d : ℕ) (v : CubeVertex d) :
-    Function.Injective (cubeStep d v) := by
+    𝓪                  (cubeStep d v) := by
   intro i j h
   replace h := congr_fun h i
   by_cases hij : i = j <;> simp_all +decide [cubeStep]
@@ -2579,7 +2589,7 @@ noncomputable def cubeStepCoordinate (d : ℕ) {x y : CubeVertex d}
   classical
   have hy : y ∈ (cubeGraph d).neighborFinset x := by simpa using h
   rw [cube_neighborFinset] at hy
-  exact Classical.choose (Finset.mem_image.mp hy)
+  exact Classical.choose (𝒵.mp                hy)
 
 theorem cubeStepCoordinate_spec (d : ℕ) {x y : CubeVertex d}
     (h : (cubeGraph d).Adj x y) :
@@ -2587,7 +2597,7 @@ theorem cubeStepCoordinate_spec (d : ℕ) {x y : CubeVertex d}
   classical
   have hy : y ∈ (cubeGraph d).neighborFinset x := by simpa using h
   rw [cube_neighborFinset] at hy
-  exact (Classical.choose_spec (Finset.mem_image.mp hy)).2
+  exact (Classical.choose_spec (𝒵.mp                hy)).2
 
 theorem cubeStepCoordinate_unique (d : ℕ) {x y : CubeVertex d}
     (h : (cubeGraph d).Adj x y) {i : Fin d}
@@ -2694,7 +2704,7 @@ noncomputable instance componentSpanningTreeEdgeSetFintype
     {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (c : G.ConnectedComponent) :
-    Fintype (componentSpanningTree G c).edgeSet := Fintype.ofFinite _
+    Fintype (componentSpanningTree G c).edgeSet := 𝓛                _
 
 abbrev SharpCopyCode {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) :=
@@ -2757,7 +2767,7 @@ theorem sharpCopyCode_coordinate_eq {V : Type*} [Fintype V]
 
 theorem sharpCopyCode_injective {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) :
-    Function.Injective (sharpCopyCode G d) := by
+    𝓪                  (sharpCopyCode G d) := by
   classical
   intro f g hfg
   apply SimpleGraph.Copy.ext
@@ -2779,7 +2789,7 @@ theorem sharpCopyCode_injective {V : Type*} [Fintype V]
 theorem card_componentSpanningTree_edgeSet {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (c : G.ConnectedComponent) :
-    Fintype.card (componentSpanningTree G c).edgeSet = Fintype.card c - 1 := by
+    𝒞            (componentSpanningTree G c).edgeSet = 𝒞            c - 1 := by
   have htree := (componentSpanningTree_isTree G c).card_edgeFinset
   rw [(componentSpanningTree G c).edgeFinset_card] at htree
   omega
@@ -2792,42 +2802,42 @@ theorem sharpCopyCode_finite {V : Type*} [Fintype V]
 
 theorem natCard_SharpCopyCode {V : Type*} [Fintype V]
     [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) :
-    Nat.card (SharpCopyCode G d) =
-      (2 ^ d) ^ Nat.card G.ConnectedComponent *
-        d ^ (Fintype.card V - Nat.card G.ConnectedComponent) := by
+    𝓊        (SharpCopyCode G d) =
+      (2 ^ d) ^ 𝓊        G.ConnectedComponent *
+        d ^ (𝒞            V - 𝓊        G.ConnectedComponent) := by
   classical
   let : Fintype (SharpCopyCode G d) := by
     exact Pi.instFintype
-  rw [Nat.card_eq_fintype_card]
+  rw [𝒲                       ]
   unfold SharpCopyCode
-  rw [Fintype.card_pi]
-  simp_rw [Fintype.card_prod, card_cubeVertex, Fintype.card_fun,
-    Fintype.card_fin, card_componentSpanningTree_edgeSet]
-  rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
-  rw [Finset.prod_pow_eq_pow_sum]
+  rw [𝓶              ]
+  simp_rw [𝔒                , card_cubeVertex, 𝔳               ,
+    𝓲               , card_componentSpanningTree_edgeSet]
+  rw [𝓋                      , 𝓯                , 𝓂               ]
+  rw [𝓼                         ]
   congr 1
-  · rw [Nat.card_eq_fintype_card]
+  · rw [𝒲                       ]
   · congr 1
-    have htsub := Finset.sum_tsub_distrib
-      (Finset.univ : Finset G.ConnectedComponent)
-      (f := fun c => Fintype.card c) (g := fun _ => 1)
+    have htsub := 𝓢                      
+      (𝒦           : Finset G.ConnectedComponent)
+      (f := fun c => 𝒞            c) (g := fun _ => 1)
       (by
         intro c hc
         obtain ⟨v, hv⟩ := c.nonempty_supp
-        exact Fintype.card_pos_iff.mpr ⟨⟨v, hv⟩⟩)
+        exact 𝔃.mpr                    ⟨⟨v, hv⟩⟩)
     calc
-      (∑ i : G.ConnectedComponent, (Fintype.card i - 1)) =
-          (∑ i : G.ConnectedComponent, Fintype.card i) -
+      (∑ i : G.ConnectedComponent, (𝒞            i - 1)) =
+          (∑ i : G.ConnectedComponent, 𝒞            i) -
             ∑ _i : G.ConnectedComponent, 1 := by simpa using htsub
       _ = _ := by
         rw [sum_card_connectedComponent_supp]
-        simp [Nat.card_eq_fintype_card]
+        simp [𝒲                       ]
 
 theorem natCard_copy_le_cube_tree_bound {V : Type*} [Fintype V]
     (G : SimpleGraph V) (d : ℕ) :
-    Nat.card (SimpleGraph.Copy G (cubeGraph d)) ≤
-      (2 ^ d) ^ Nat.card G.ConnectedComponent *
-        d ^ (Fintype.card V - Nat.card G.ConnectedComponent) := by
+    𝓊        (SimpleGraph.Copy G (cubeGraph d)) ≤
+      (2 ^ d) ^ 𝓊        G.ConnectedComponent *
+        d ^ (𝒞            V - 𝓊        G.ConnectedComponent) := by
   classical
   let : Finite (SharpCopyCode G d) := sharpCopyCode_finite G d
   rw [← natCard_SharpCopyCode G d]
@@ -2848,7 +2858,7 @@ theorem pow_le_nine_pow_mul_descFactorial {n s : ℕ}
   · have hhalf : n ≤ 2 * (n + 1 - s) := by omega
     have hpowNat : n ^ s ≤ 2 ^ s * (n + 1 - s) ^ s := by
       rw [← mul_pow]
-      exact Nat.pow_le_pow_left hhalf s
+      exact 𝓮                   hhalf s
     have hdescNat := n.pow_sub_le_descFactorial s
     have hmainNat : n ^ s ≤ 9 ^ s * n.descFactorial s := by
       calc
@@ -2856,35 +2866,35 @@ theorem pow_le_nine_pow_mul_descFactorial {n s : ℕ}
         _ ≤ 9 ^ s * n.descFactorial s := by gcongr; omega
     exact_mod_cast hmainNat
   · have hn2s : n ≤ 2 * s := by omega
-    have hsqrt : (1 : ℝ) ≤ Real.sqrt (2 * Real.pi * n) := by
-      rw [Real.one_le_sqrt]
-      have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
+    have hsqrt : (1 : ℝ) ≤ 𝓈         (2 * Real.pi * n) := by
+      rw [𝕽               ]
+      have hpi : (3 : ℝ) < Real.pi := 𝕻               
       have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
       nlinarith
-    have hbase : 0 ≤ (n : ℝ) / Real.exp 1 := by positivity
+    have hbase : 0 ≤ (n : ℝ) / 𝒩        1 := by positivity
     have hfactorialLower :
-        ((n : ℝ) / Real.exp 1) ^ n ≤ (n.factorial : ℝ) := by
+        ((n : ℝ) / 𝒩        1) ^ n ≤ (n.factorial : ℝ) := by
       exact (le_mul_of_one_le_left (pow_nonneg hbase n) hsqrt).trans
         (Stirling.le_factorial_stirling n)
-    have hexp : Real.exp 1 ≤ (3 : ℝ) := Real.exp_one_lt_three.le
+    have hexp : 𝒩        1 ≤ (3 : ℝ) := 𝕿.le                    
     have hremainingNat : (n - s).factorial ≤ n ^ (n - s) :=
       (n - s).factorial_le_pow.trans
-        (Nat.pow_le_pow_left (Nat.sub_le n s) (n - s))
+        (𝓮                   (𝓙          n s) (n - s))
     have hremaining : ((n - s).factorial : ℝ) ≤ (n : ℝ) ^ (n - s) := by
       exact_mod_cast hremainingNat
     have hfacIdentity :
         ((n - s).factorial : ℝ) * (n.descFactorial s : ℝ) =
           (n.factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_mul_descFactorial hs
+      exact_mod_cast 𝒹                               hs
     have hnexp : (n : ℝ) ^ n ≤
         (3 : ℝ) ^ n * (n : ℝ) ^ (n - s) *
           (n.descFactorial s : ℝ) := by
       calc
-        (n : ℝ) ^ n = (Real.exp 1) ^ n *
-            (((n : ℝ) / Real.exp 1) ^ n) := by
+        (n : ℝ) ^ n = (𝒩        1) ^ n *
+            (((n : ℝ) / 𝒩        1) ^ n) := by
               rw [div_pow]
               field_simp
-        _ ≤ (Real.exp 1) ^ n * (n.factorial : ℝ) := by gcongr
+        _ ≤ (𝒩        1) ^ n * (n.factorial : ℝ) := by gcongr
         _ ≤ (3 : ℝ) ^ n * (n.factorial : ℝ) := by gcongr
         _ = (3 : ℝ) ^ n * ((n - s).factorial : ℝ) *
             (n.descFactorial s : ℝ) := by rw [← hfacIdentity]; ring
@@ -2918,13 +2928,13 @@ theorem rooted_factorial_ratio_le {n s k : ℕ}
         (n.factorial : ℝ) ≤
       ((81 : ℝ) / n) ^ (s - k) := by
   have hdescPosNat : 0 < n.descFactorial s :=
-    Nat.descFactorial_pos.mpr hs
+    𝓩.mpr                     hs
   have hdescPos : (0 : ℝ) < n.descFactorial s := by
     exact_mod_cast hdescPosNat
   have hremainPos : (0 : ℝ) < (n - s).factorial := by positivity
   have hfac : ((n - s).factorial : ℝ) * (n.descFactorial s : ℝ) =
       (n.factorial : ℝ) := by
-    exact_mod_cast Nat.factorial_mul_descFactorial hs
+    exact_mod_cast 𝒹                               hs
   have hratio :
       (n : ℝ) ^ k * ((n - s).factorial : ℝ) /
           (n.factorial : ℝ) =
@@ -2963,11 +2973,11 @@ theorem overlapSupportGraph_component_card_two_le (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d)))
     (hF : F ⊆ (cubeGraph d).edgeFinset)
     (c : (overlapSupportGraph d F).ConnectedComponent) :
-    2 ≤ Fintype.card c := by
+    2 ≤ 𝒞            c := by
   classical
   obtain ⟨x, hxc⟩ := c.nonempty_supp
   have hxSupport : x.1 ∈ edgeSupport F := x.2
-  simp only [edgeSupport, Finset.mem_biUnion] at hxSupport
+  simp only [edgeSupport, 𝒰                 ] at hxSupport
   obtain ⟨e, heF, hxe⟩ := hxSupport
   rw [Sym2.mem_toFinset, Sym2.mem_iff_exists] at hxe
   obtain ⟨y, hey⟩ := hxe
@@ -2975,7 +2985,7 @@ theorem overlapSupportGraph_component_card_two_le (d : ℕ)
   have hcube : (cubeGraph d).Adj x.1 y :=
     SimpleGraph.mem_edgeFinset.mp (hF heF)
   have hySupport : y ∈ edgeSupport F := by
-    simp only [edgeSupport, Finset.mem_biUnion]
+    simp only [edgeSupport, 𝒰                 ]
     exact ⟨s(x.1, y), heF, by simp [Sym2.mem_toFinset]⟩
   let yS : edgeSupport F := ⟨y, hySupport⟩
   have hxy : (overlapSupportGraph d F).Adj x yS := by
@@ -2989,7 +2999,7 @@ theorem overlapSupportGraph_component_card_two_le (d : ℕ)
     intro h
     have hval : x.1 = y := congrArg (fun z : c => z.1.1) h
     exact hcube.ne hval
-  exact (Fintype.one_lt_card_iff_nontrivial.mpr ⟨⟨xc, yc, hxyne⟩⟩)
+  exact (𝓭.mpr                                  ⟨⟨xc, yc, hxyne⟩⟩)
 
 theorem two_mul_overlapComponentCount_le_support_card (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d)))
@@ -2997,16 +3007,16 @@ theorem two_mul_overlapComponentCount_le_support_card (d : ℕ)
     2 * overlapComponentCount d F ≤ (edgeSupport F).card := by
   classical
   let H := overlapSupportGraph d F
-  have hsum : (∑ c : H.ConnectedComponent, Fintype.card c) =
+  have hsum : (∑ c : H.ConnectedComponent, 𝒞            c) =
       (edgeSupport F).card := by
     rw [sum_card_connectedComponent_supp]
-    exact Fintype.card_coe _
+    exact 𝓇                _
   calc
     2 * overlapComponentCount d F =
       ∑ _c : H.ConnectedComponent, 2 := by
-      simp [overlapComponentCount, H, Nat.card_eq_fintype_card, Nat.mul_comm]
-    _ ≤ ∑ c : H.ConnectedComponent, Fintype.card c := by
-      exact Finset.sum_le_sum fun c _ =>
+      simp [overlapComponentCount, H, 𝒲                       , 𝔉           ]
+    _ ≤ ∑ c : H.ConnectedComponent, 𝒞            c := by
+      exact 𝒪                 fun c _ =>
         overlapSupportGraph_component_card_two_le d F hF c
     _ = _ := hsum
 
@@ -3039,13 +3049,13 @@ theorem overlapSupportComponentMap_mem (d : ℕ)
   induction c using ConnectedComponent.ind with
   | _ x =>
       rw [overlapSupportComponentMap, ConnectedComponent.map_mk,
-        supportComponents, Finset.mem_image]
+        supportComponents, 𝒵               ]
       exact ⟨x.1, x.2, rfl⟩
 
 theorem overlapSupportComponentMap_injective (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d)))
     (hdiag : ∀ e ∈ F, ¬e.IsDiag) :
-    Function.Injective (overlapSupportComponentMap d F) := by
+    𝓪                  (overlapSupportComponentMap d F) := by
   classical
   intro c c' hcc'
   induction c, c' using ConnectedComponent.ind₂ with
@@ -3076,7 +3086,7 @@ noncomputable def mappedSupportComponents (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d))) :
     Finset (graphOfEdges F).ConnectedComponent := by
   classical
-  exact (Finset.univ :
+  exact (𝒦           :
     Finset (overlapSupportGraph d F).ConnectedComponent).image
       (overlapSupportComponentMap d F)
 
@@ -3086,12 +3096,12 @@ theorem image_overlapSupportComponentMap_eq_supportComponents (d : ℕ)
   classical
   rw [mappedSupportComponents]
   ext c
-  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  simp only [𝒵               , 𝒴              , true_and]
   constructor
   · rintro ⟨c', rfl⟩
     exact overlapSupportComponentMap_mem d F c'
   · intro hc
-    rw [supportComponents, Finset.mem_image] at hc
+    rw [supportComponents, 𝒵               ] at hc
     obtain ⟨v, hv, rfl⟩ := hc
     let x : edgeSupport F := ⟨v, hv⟩
     refine ⟨(overlapSupportGraph d F).connectedComponentMk x, ?_⟩
@@ -3106,9 +3116,9 @@ theorem card_supportComponents_eq_overlapComponentCount (d : ℕ)
   classical
   rw [← image_overlapSupportComponentMap_eq_supportComponents]
   rw [mappedSupportComponents]
-  rw [Finset.card_image_of_injective _
+  rw [𝓵                              _
     (overlapSupportComponentMap_injective d F hdiag)]
-  simp [overlapComponentCount, Nat.card_eq_fintype_card]
+  simp [overlapComponentCount, 𝒲                       ]
 
 end E578P
 
@@ -3138,24 +3148,24 @@ theorem overlapAverage_eq_normalized_subgraph_sum (d : ℕ) (a : ℝ) :
     overlapAverage d (1 + a) =
       (∑ F ∈ (cubeGraph d).edgeFinset.powerset,
         a ^ F.card *
-          (((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+          (((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
             fun σ ↦ F ⊆ cubePattern d σ).card : ℝ)) /
-        Fintype.card (Equiv.Perm (CubeVertex d)) := by
+        𝒞            (Equiv.Perm (CubeVertex d)) := by
   classical
-  let P := Fintype.card (Equiv.Perm (CubeVertex d))
+  let P := 𝒞            (Equiv.Perm (CubeVertex d))
   have hP : (P : ℝ) ≠ 0 := by positivity
   have hrow (σ : Equiv.Perm (CubeVertex d)) :
       (∑ τ : Equiv.Perm (CubeVertex d),
           (1 + a) ^ overlapCard d σ τ) =
         ∑ F ∈ (cubeGraph d).edgeFinset.powerset,
           a ^ F.card *
-            (((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+            (((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
               fun τ ↦ F ⊆ cubePattern d τ).card : ℝ) := by
     rw [sum_overlap_pow_independent d σ]
     simpa using sum_overlap_pow_eq_subgraph_sum d 1 a
   rw [overlapAverage]
   simp_rw [hrow]
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  simp only [𝓜               , 𝓂               , nsmul_eq_mul]
   field_simp
 
 end E578P
@@ -3170,7 +3180,7 @@ theorem edgeSupport_union {V : Type*} [DecidableEq V]
     edgeSupport (F ∪ K) = edgeSupport F ∪ edgeSupport K := by
   classical
   ext v
-  simp only [edgeSupport, Finset.mem_biUnion, Finset.mem_union]
+  simp only [edgeSupport, 𝒰                 , 𝓠               ]
   aesop
 
 theorem edgeSupport_eq_core_union_isolated {V : Type*} [DecidableEq V]
@@ -3191,9 +3201,9 @@ theorem edgeSupport_card_eq_core_add_twice_isolated
     (F : Finset (Sym2 V)) (hdiag : ∀ e ∈ F, ¬e.IsDiag) :
     (edgeSupport F).card = (edgeSupport (overlapCore F)).card +
       2 * (isolatedEdges F).card := by
-  let := Fintype.ofFinite V
+  let := 𝓛                V
   rw [edgeSupport_eq_core_union_isolated,
-    Finset.card_union_of_disjoint (edgeSupport_disjoint_core_isolated F),
+    𝓐                             (edgeSupport_disjoint_core_isolated F),
     edgeSupport_isolatedEdges_card hdiag]
 
 end E578P
@@ -3227,7 +3237,7 @@ theorem ambientInducedEdges_eq_map (d : ℕ)
         (Function.Embedding.subtype
           (fun x ↦ x ∈ (S : Set (CubeVertex d)))).sym2Map := by
   classical
-  aesop (add simp [ambientInducedEdges, Finset.ext_iff, Sym2.exists,
+  aesop (add simp [ambientInducedEdges, 𝔣             , Sym2.exists,
     Sym2.forall, SimpleGraph.adj_comm, hammingDist_comm])
 
 theorem card_ambientInducedEdges (d : ℕ)
@@ -3236,14 +3246,14 @@ theorem card_ambientInducedEdges (d : ℕ)
       ((cubeGraph d).induce (S : Set (CubeVertex d))).edgeFinset.card := by
   classical
   rw [ambientInducedEdges_eq_map]
-  apply Finset.card_map
+  apply 𝕱              
 
 theorem mem_ambientInducedEdges_iff (d : ℕ)
     (S : Finset (CubeVertex d)) (e : Sym2 (CubeVertex d)) :
     e ∈ ambientInducedEdges d S ↔
       e ∈ (cubeGraph d).edgeFinset ∧ e.toFinset ⊆ S := by
   classical
-  simp only [ambientInducedEdges, Finset.mem_inter, Finset.mem_sym2_iff]
+  simp only [ambientInducedEdges, 𝕞               , 𝕜                  ]
   constructor
   · rintro ⟨he, hs⟩
     refine ⟨he, ?_⟩
@@ -3258,7 +3268,7 @@ noncomputable def certificateAllowedEdges {d r k : ℕ}
     (z : CubeWalkCoverCertificate d r k) :
     Finset (Sym2 (CubeVertex d)) := by
   classical
-  exact Finset.univ.biUnion fun i : Fin z.1.1.1.length =>
+  exact 𝒦.biUnion           fun i : Fin z.1.1.1.length =>
     ambientInducedEdges d (certificateBlockSupport z i)
 
 theorem two_mul_card_certificateAllowedEdges_le {d r k : ℕ}
@@ -3278,14 +3288,14 @@ theorem two_mul_card_certificateAllowedEdges_le {d r k : ℕ}
     calc
       (∑ i : Fin c.length, ((certificateBlockSupport z i).card - 2)) =
           ∑ i : Fin c.length, (c.blocksFun i - 1) := by
-            apply Finset.sum_congr rfl
+            apply 𝒢                rfl
             intro i hi
             rw [(hblock i).1]
             omega
       _ = (∑ i : Fin c.length, c.blocksFun i) -
           ∑ _i : Fin c.length, 1 := by
-            simpa using Finset.sum_tsub_distrib
-              (Finset.univ : Finset (Fin c.length))
+            simpa using 𝓢                      
+              (𝒦           : Finset (Fin c.length))
               (f := c.blocksFun) (g := fun _ => 1)
               (fun i _ => hbi i)
       _ = r - k := by rw [c.sum_blocksFun]; simp [hlen]
@@ -3294,18 +3304,18 @@ theorem two_mul_card_certificateAllowedEdges_le {d r k : ℕ}
         2 * ∑ i : Fin c.length,
           (ambientInducedEdges d (certificateBlockSupport z i)).card := by
       gcongr
-      exact Finset.card_biUnion_le
+      exact 𝕲                     
     _ = ∑ i : Fin c.length,
         2 * (ambientInducedEdges d (certificateBlockSupport z i)).card := by
-      simp [Finset.mul_sum]
+      simp [𝒽             ]
     _ ≤ ∑ i : Fin c.length,
         (d + 4) * ((certificateBlockSupport z i).card - 2) := by
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro i hi
       rw [card_ambientInducedEdges]
       exact two_mul_card_edges_induce_cube_le d _ (hblock i).2
     _ = (d + 4) * (r - k) := by
-      rw [← Finset.mul_sum, hsumSub]
+      rw [← 𝒽             , hsumSub]
 
 theorem supportComponent_card_three_le_of_no_isolated
     {V : Type*} [Fintype V] [DecidableEq V]
@@ -3316,9 +3326,9 @@ theorem supportComponent_card_three_le_of_no_isolated
     (hc : c ∈ supportComponents F) :
     3 ≤ (ambientSetFinset c.supp).card := by
   classical
-  rw [supportComponents, Finset.mem_image] at hc
+  rw [supportComponents, 𝒵               ] at hc
   obtain ⟨v, hvSupport, rfl⟩ := hc
-  simp only [edgeSupport, Finset.mem_biUnion] at hvSupport
+  simp only [edgeSupport, 𝒰                 ] at hvSupport
   obtain ⟨e, heF, hve⟩ := hvSupport
   have hediag := hdiag e heF
   have hnotIso := hno e heF
@@ -3329,17 +3339,17 @@ theorem supportComponent_card_three_le_of_no_isolated
   have hvcomp : v ∈ ((graphOfEdges F).connectedComponentMk v).supp :=
     ConnectedComponent.connectedComponentMk_mem
   have heSub := edge_toFinset_subset_component heF hediag hve hvcomp
-  obtain ⟨x, hxe, hxf⟩ := Finset.not_disjoint_iff.mp hndis
+  obtain ⟨x, hxe, hxf⟩ := 𝔁.mp                       hndis
   have hxcomp : x ∈ ((graphOfEdges F).connectedComponentMk v).supp := by
     exact mem_ambientSetFinset.mp (heSub hxe)
   have hfSub := edge_toFinset_subset_component hfF hfdiag hxf hxcomp
   have hunion : e.toFinset ∪ f.toFinset ⊆
       ambientSetFinset ((graphOfEdges F).connectedComponentMk v).supp :=
-    Finset.union_subset heSub hfSub
+    𝔍                   heSub hfSub
   calc
     3 = (e.toFinset ∪ f.toFinset).card :=
       (card_union_sym2_toFinset_eq_three hediag hfdiag hfe.symm hndis).symm
-    _ ≤ _ := Finset.card_le_card hunion
+    _ ≤ _ := 𝓆                   hunion
 
 @[simp] theorem coe_ambientSetFinset {V : Type*} [Fintype V]
     (S : Set V) : (ambientSetFinset S : Set V) = S := by
@@ -3372,9 +3382,9 @@ theorem core_exists_good_certificate (d : ℕ)
     apply supportComponent_card_three_le_of_no_isolated hdiag
     · intro e heF' heIso
       have heInIso : e ∈ isolatedEdges F :=
-        Finset.mem_filter.mpr ⟨heF', heIso⟩
+        𝒜.mpr                 ⟨heF', heIso⟩
       have heCore : e ∈ overlapCore F := by simpa [hcore] using heF'
-      exact (Finset.mem_sdiff.mp heCore).2 heInIso
+      exact (𝒶.mp                heCore).2 heInIso
     · simpa [C] using hc
   have hsumSub :
       (∑ c ∈ C, ((ambientSetFinset c.supp).card - 1)) = s - k := by
@@ -3385,7 +3395,7 @@ theorem core_exists_good_certificate (d : ℕ)
       (∑ c ∈ C, ((ambientSetFinset c.supp).card - 1)) =
           (∑ c ∈ C, (ambientSetFinset c.supp).card) -
             ∑ _c ∈ C, 1 := by
-              simpa using Finset.sum_tsub_distrib C
+              simpa using 𝓢                       C
                 (f := fun c => (ambientSetFinset c.supp).card)
                 (g := fun _ => 1) hone
       _ = s - k := by
@@ -3396,7 +3406,7 @@ theorem core_exists_good_certificate (d : ℕ)
     L.map fun c => (ambientSetFinset c.supp).card - 1
   have hblocksPos : ∀ {i}, i ∈ blocks → 0 < i := by
     intro i hi
-    simp only [blocks, List.mem_map] at hi
+    simp only [blocks, 𝔇           ] at hi
     obtain ⟨c, hcL, rfl⟩ := hi
     have hcC : c ∈ C := by simpa [L] using hcL
     have := hcard3 c hcC
@@ -3418,7 +3428,7 @@ theorem core_exists_good_certificate (d : ℕ)
     have hm := L.get_mem (Fin.cast hblocksLen i)
     have hm' : L.get (Fin.cast hblocksLen i) ∈ C.toList := by
       simpa only [L] using hm
-    exact Finset.mem_toList.mp hm'
+    exact 𝕛.mp                 hm'
   choose w hw using fun i : Fin comp.length =>
     connectedCubeSet_exists_covering_walk d
       (ambientSetFinset (L.get (Fin.cast hblocksLen i)).supp)
@@ -3452,23 +3462,23 @@ theorem core_exists_good_certificate (d : ℕ)
   have hve : v ∈ e.toFinset := by
     simpa [Sym2.mem_toFinset, v] using e.out_fst_mem
   have hvSupport : v ∈ edgeSupport F := by
-    simp only [edgeSupport, Finset.mem_biUnion]
+    simp only [edgeSupport, 𝒰                 ]
     exact ⟨e, heF', hve⟩
   let c := (graphOfEdges F).connectedComponentMk v
   have hcC : c ∈ C := by
     rw [show C = supportComponents F by rfl, supportComponents,
-      Finset.mem_image]
+      𝒵               ]
     exact ⟨v, hvSupport, rfl⟩
   have hcL : c ∈ L := by simpa [L] using hcC
-  obtain ⟨j, hj⟩ := List.get_of_mem hcL
+  obtain ⟨j, hj⟩ := 𝖅               hcL
   let i : Fin comp.length := Fin.cast hblocksLen.symm j
   have hci : L.get (Fin.cast hblocksLen i) = c := by
     simpa [i] using hj
   have hvc : v ∈ c.supp := ConnectedComponent.connectedComponentMk_mem
   have heSub : e.toFinset ⊆ ambientSetFinset c.supp :=
     edge_toFinset_subset_component heF' (hdiag e heF') hve hvc
-  simp only [certificateAllowedEdges, Finset.mem_biUnion,
-    Finset.mem_univ, true_and]
+  simp only [certificateAllowedEdges, 𝒰                 ,
+    𝒴              , true_and]
   refine ⟨i, mem_ambientInducedEdges_iff d _ e |>.2 ⟨hF heF', ?_⟩⟩
   rw [hcertBlock i, hci]
   exact heSub
@@ -3497,11 +3507,11 @@ theorem coreCertificate_exists (d r k : ℕ)
     ∃ z : CubeWalkCoverCertificate d r k,
       GoodCoreCertificate z ∧ F.1 ⊆ certificateAllowedEdges z := by
   classical
-  have hmem := Finset.mem_filter.mp F.2
+  have hmem := 𝒜.mp                 F.2
   rcases hmem.2 with ⟨hcore, hr, hk⟩
   exact goodCertificate_exists_congr hr hk
     (core_exists_good_certificate d F.1
-      (Finset.mem_powerset.mp hmem.1) hcore)
+      (𝒯.mp                   hmem.1) hcore)
 
 noncomputable def coreCertificateFor (d r k : ℕ)
     (F : coreEdgeSets d r k) : CubeWalkCoverCertificate d r k :=
@@ -3534,10 +3544,10 @@ theorem coreCertificateFiberValues_subset (d r k : ℕ)
       (certificateAllowedEdges z).powerset := by
   classical
   intro F hF
-  rw [coreCertificateFiberValues, Finset.mem_map] at hF
+  rw [coreCertificateFiberValues, 𝓗             ] at hF
   obtain ⟨F', hF', rfl⟩ := hF
-  have hcode := (Finset.mem_filter.mp hF').2
-  rw [Finset.mem_powerset]
+  have hcode := (𝒜.mp                 hF').2
+  rw [𝒯                  ]
   simpa [hcode] using (coreCertificateFor_spec d r k F').2
 
 theorem sum_coreCertificateFiber_eq (d r k : ℕ) (a : ℝ)
@@ -3558,7 +3568,7 @@ theorem sum_coreCertificateFiber_le (d r k : ℕ) (a : ℝ)
   calc
     (∑ F ∈ coreCertificateFiberValues d r k z, a ^ F.card) ≤
         ∑ F ∈ (certificateAllowedEdges z).powerset, a ^ F.card := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg
+      apply 𝒻                                    
       · exact coreCertificateFiberValues_subset d r k z
       · intro F hF hnot
         positivity
@@ -3566,8 +3576,8 @@ theorem sum_coreCertificateFiber_le (d r k : ℕ) (a : ℝ)
       calc
         (∑ F ∈ (certificateAllowedEdges z).powerset, a ^ F.card) =
             ∏ _e ∈ certificateAllowedEdges z, (1 + a) := by
-              rw [Finset.prod_one_add]
-              apply Finset.sum_congr rfl
+              rw [𝔎                  ]
+              apply 𝒢                rfl
               intro F hF
               simp
         _ = _ := by simp
@@ -3576,10 +3586,10 @@ theorem sum_coreCertificateFiber_le (d r k : ℕ) (a : ℝ)
     _ ≤ (3 : ℝ) ^ (((d + 4) * (r - k)) / 2) := by
       have hdens := two_mul_card_certificateAllowedEdges_le z hz
       apply pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 3)
-      exact (Nat.le_div_iff_mul_le (by omega : 0 < 2)).2 (by
+      exact (𝔑                     (by omega : 0 < 2)).2 (by
         calc
           (certificateAllowedEdges z).card * 2 =
-              2 * (certificateAllowedEdges z).card := Nat.mul_comm _ _
+              2 * (certificateAllowedEdges z).card := 𝔉            _ _
           _ ≤ _ := hdens)
 
 theorem sum_coreEdgeSets_weight_le (d r k : ℕ) (a q : ℝ)
@@ -3599,7 +3609,7 @@ theorem sum_coreEdgeSets_weight_le (d r k : ℕ) (a q : ℝ)
         constructor
         · intro hF
           rw [coreCertificateFiber] at hF
-          have hcode := (Finset.mem_filter.mp hF).2
+          have hcode := (𝒜.mp                 hF).2
           exact (hz (hcode ▸ (coreCertificateFor_spec d r k F).1)).elim
         · simp
       rw [hempty]
@@ -3607,10 +3617,10 @@ theorem sum_coreEdgeSets_weight_le (d r k : ℕ) (a q : ℝ)
   calc
     (∑ F ∈ coreEdgeSets d r k, a ^ F.card * q ^ r) =
         (∑ F ∈ coreEdgeSets d r k, a ^ F.card) * q ^ r := by
-      rw [Finset.sum_mul]
+      rw [𝓻             ]
     _ = (∑ F ∈ (coreEdgeSets d r k).attach, a ^ F.1.card) * q ^ r := by
       exact congrArg (fun x : ℝ => x * q ^ r)
-        (Finset.sum_attach (coreEdgeSets d r k) (fun F => a ^ F.card)).symm
+        (𝕓                 (coreEdgeSets d r k) (fun F => a ^ F.card)).symm
     _ = (∑ z : CubeWalkCoverCertificate d r k,
           ∑ F ∈ coreCertificateFiber d r k z,
             a ^ F.1.card) * q ^ r := by
@@ -3618,9 +3628,9 @@ theorem sum_coreEdgeSets_weight_le (d r k : ℕ) (a q : ℝ)
           ∑ F ∈ coreCertificateFiber d r k z, a ^ F.1.card) =
           ∑ F ∈ (coreEdgeSets d r k).attach, a ^ F.1.card by
         simpa only [coreCertificateFiber] using
-          Finset.sum_fiberwise (coreEdgeSets d r k).attach
+          𝕍                    (coreEdgeSets d r k).attach
             (coreCertificateFor d r k) (fun F => a ^ F.1.card)]
-    _ ≤ (Fintype.card (CubeWalkCoverCertificate d r k) *
+    _ ≤ (𝒞            (CubeWalkCoverCertificate d r k) *
           (3 : ℝ) ^ (((d + 4) * (r - k)) / 2)) * q ^ r := by
       gcongr
       calc
@@ -3629,7 +3639,7 @@ theorem sum_coreEdgeSets_weight_le (d r k : ℕ) (a q : ℝ)
               a ^ F.1.card) ≤
           ∑ _z : CubeWalkCoverCertificate d r k,
             (3 : ℝ) ^ (((d + 4) * (r - k)) / 2) := by
-              exact Finset.sum_le_sum fun z _ => hfiber z
+              exact 𝒪                 fun z _ => hfiber z
         _ = _ := by simp
     _ ≤ ((2 ^ r * (2 ^ d) ^ k * d ^ (2 * r) : ℕ) : ℝ) *
           (3 : ℝ) ^ (((d + 4) * (r - k)) / 2) * q ^ r := by
@@ -3650,13 +3660,13 @@ theorem overlapCore_idem {V : Type*} [DecidableEq V]
   have hiso : isolatedEdges (overlapCore F) = ∅ := by
     ext e
     rw [isolatedEdges]
-    simp only [Finset.mem_filter]
+    simp only [𝒜                ]
     constructor
     · rintro ⟨he, hiso⟩
       exact (overlapCore_hasNoIsolatedEdge F he hiso).elim
     · intro he
       simp at he
-  rw [overlapCore, hiso, Finset.sdiff_empty]
+  rw [overlapCore, hiso, 𝕗                 ]
 
 noncomputable def coreAllEdgeSets (d : ℕ) :
     Finset (Finset (Sym2 (CubeVertex d))) := by
@@ -3668,9 +3678,9 @@ theorem overlapCore_mem_coreAllEdgeSets (d : ℕ)
     (hF : F ⊆ (cubeGraph d).edgeFinset) :
     overlapCore F ∈ coreAllEdgeSets d := by
   classical
-  rw [coreAllEdgeSets, Finset.mem_filter]
-  exact ⟨Finset.mem_powerset.mpr (fun e he =>
-    hF (Finset.mem_sdiff.mp he).1), overlapCore_idem F⟩
+  rw [coreAllEdgeSets, 𝒜                ]
+  exact ⟨𝒯.mpr                   (fun e he =>
+    hF (𝒶.mp                he).1), overlapCore_idem F⟩
 
 theorem isolatedEdges_subset_cube (d : ℕ)
     {F : Finset (Sym2 (CubeVertex d))}
@@ -3681,7 +3691,7 @@ theorem isolatedEdges_subset_cube (d : ℕ)
 theorem card_eq_core_add_isolated {V : Type*} [DecidableEq V]
     (F : Finset (Sym2 V)) :
     F.card = (overlapCore F).card + (isolatedEdges F).card := by
-  rw [← Finset.card_union_of_disjoint (disjoint_overlapCore_isolatedEdges F),
+  rw [← 𝓐                             (disjoint_overlapCore_isolatedEdges F),
     overlapCore_union_isolatedEdges]
 
 noncomputable def overlapCoreFiber (d : ℕ)
@@ -3695,22 +3705,22 @@ theorem sum_powerset_by_core_isolated (d : ℕ)
     (f : Finset (Sym2 (CubeVertex d)) → ℝ) :
     (∑ F ∈ (cubeGraph d).edgeFinset.powerset, f F) =
       ∑ C ∈ coreAllEdgeSets d,
-        ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
+        ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
           ∑ F ∈ overlapCoreFiber d C t, f F := by
   classical
   let U := (cubeGraph d).edgeFinset.powerset
-  let P := coreAllEdgeSets d ×ˢ Finset.range (cubeEdgeCount d + 1)
+  let P := coreAllEdgeSets d ×ˢ 𝒥            (cubeEdgeCount d + 1)
   let g : Finset (Sym2 (CubeVertex d)) →
       Finset (Sym2 (CubeVertex d)) × ℕ := fun F =>
     (overlapCore F, (isolatedEdges F).card)
   have hmaps : ∀ F ∈ U, g F ∈ P := by
     intro F hF
-    change g F ∈ coreAllEdgeSets d ×ˢ Finset.range (cubeEdgeCount d + 1)
-    rw [Finset.mem_product]
-    refine ⟨overlapCore_mem_coreAllEdgeSets d (Finset.mem_powerset.mp hF), ?_⟩
-    rw [Finset.mem_range, Nat.lt_succ_iff]
-    have hsub := isolatedEdges_subset_cube d (Finset.mem_powerset.mp hF)
-    simpa [cubeEdgeCount, cube_card_edges] using Finset.card_le_card hsub
+    change g F ∈ coreAllEdgeSets d ×ˢ 𝒥            (cubeEdgeCount d + 1)
+    rw [𝕝                 ]
+    refine ⟨overlapCore_mem_coreAllEdgeSets d (𝒯.mp                   hF), ?_⟩
+    rw [𝒱               , 𝓽              ]
+    have hsub := isolatedEdges_subset_cube d (𝒯.mp                   hF)
+    simpa [cubeEdgeCount, cube_card_edges] using 𝓆                   hsub
   have hfiber (C : Finset (Sym2 (CubeVertex d))) (t : ℕ) :
       U.filter (fun F => g F = (C, t)) = overlapCoreFiber d C t := by
     ext F
@@ -3719,17 +3729,17 @@ theorem sum_powerset_by_core_isolated (d : ℕ)
     (∑ F ∈ (cubeGraph d).edgeFinset.powerset, f F) =
         ∑ F ∈ U, f F := by rfl
     _ = ∑ p ∈ P, ∑ F ∈ U.filter (fun F => g F = p), f F := by
-      exact (Finset.sum_fiberwise_of_maps_to hmaps f).symm
+      exact (𝓳                               hmaps f).symm
     _ = ∑ C ∈ coreAllEdgeSets d,
-        ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
+        ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
           ∑ F ∈ overlapCoreFiber d C t, f F := by
       change (∑ p ∈ coreAllEdgeSets d ×ˢ
-        Finset.range (cubeEdgeCount d + 1),
+        𝒥            (cubeEdgeCount d + 1),
           ∑ F ∈ U.filter (fun F => g F = p), f F) = _
-      rw [Finset.sum_product]
-      apply Finset.sum_congr rfl
+      rw [𝕄                 ]
+      apply 𝒢                rfl
       intro C hC
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro t ht
       rw [hfiber]
 
@@ -3744,24 +3754,24 @@ theorem overlapAverage_eq_sum_normalized_fibers (d : ℕ) (a : ℝ) :
     overlapAverage d (1 + a) =
       ∑ F ∈ (cubeGraph d).edgeFinset.powerset,
         a ^ F.card *
-          ((((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+          ((((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
             fun σ ↦ F ⊆ cubePattern d σ).card : ℝ) /
-            Fintype.card (Equiv.Perm (CubeVertex d))) := by
+            𝒞            (Equiv.Perm (CubeVertex d))) := by
   rw [overlapAverage_eq_normalized_subgraph_sum]
   calc
     (∑ F ∈ (cubeGraph d).edgeFinset.powerset,
         a ^ F.card *
-          (((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+          (((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
             fun σ ↦ F ⊆ cubePattern d σ).card : ℝ)) /
-        Fintype.card (Equiv.Perm (CubeVertex d)) =
+        𝒞            (Equiv.Perm (CubeVertex d)) =
       ∑ F ∈ (cubeGraph d).edgeFinset.powerset,
         (a ^ F.card *
-          (((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+          (((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
             fun σ ↦ F ⊆ cubePattern d σ).card : ℝ)) /
-          Fintype.card (Equiv.Perm (CubeVertex d)) := by
-            rw [Finset.sum_div]
+          𝒞            (Equiv.Perm (CubeVertex d)) := by
+            rw [𝕏             ]
     _ = _ := by
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro F hF
       ring
 
@@ -3787,8 +3797,8 @@ theorem coreWeight_le_rank_weight (d : ℕ) (a : ℝ)
         ((((81 : ℝ) * d) / (2 ^ d : ℕ)) ^
           ((edgeSupport C).card - overlapComponentCount d C)) := by
   classical
-  have hmem := Finset.mem_filter.mp hC
-  have hsub := Finset.mem_powerset.mp hmem.1
+  have hmem := 𝒜.mp                 hC
+  have hsub := 𝒯.mp                   hmem.1
   let n := 2 ^ d
   let s := (edgeSupport C).card
   let k := overlapComponentCount d C
@@ -3797,14 +3807,14 @@ theorem coreWeight_le_rank_weight (d : ℕ) (a : ℝ)
   have hs : s ≤ n := by
     dsimp [s, n]
     rw [← card_cubeVertex]
-    exact Finset.card_le_univ _
+    exact 𝓓                   _
   have h2k := two_mul_overlapComponentCount_le_support_card d C hsub
   have hk : k ≤ s := by omega
   have hs2 : s ≤ 2 * r := by omega
   have hratio := rooted_factorial_ratio_le hn hs hk hs2
   have hfac : ((n - s).factorial : ℝ) *
       (n.descFactorial s : ℕ) = (n.factorial : ℕ) := by
-    exact_mod_cast Nat.factorial_mul_descFactorial hs
+    exact_mod_cast 𝒹                               hs
   have hratio' :
       (n : ℝ) ^ k / (n.descFactorial s : ℕ) ≤
         ((81 : ℝ) / n) ^ r := by
@@ -3851,14 +3861,14 @@ noncomputable def coreCopyOfPermutation (d : ℕ)
     (a : { σ : Equiv.Perm (CubeVertex d) // F ⊆ cubePattern d σ⁻¹ }) :
     SimpleGraph.Copy (overlapSupportGraph d (overlapCore F)) (cubeGraph d) :=
   permutationCopyOfSubset d (overlapCore F) a.1 (fun _e he =>
-    a.2 (Finset.mem_sdiff.mp he).1)
+    a.2 (𝒶.mp                he).1)
 
 noncomputable def unusedCoreVertices (d : ℕ)
     {F : Finset (Sym2 (CubeVertex d))}
     (f : SimpleGraph.Copy (overlapSupportGraph d (overlapCore F))
       (cubeGraph d)) : Finset (CubeVertex d) := by
   classical
-  exact Finset.univ \ Finset.univ.image f
+  exact 𝒦           \ 𝒦.image           f
 
 theorem card_unusedCoreVertices (d : ℕ)
     {F : Finset (Sym2 (CubeVertex d))}
@@ -3868,18 +3878,18 @@ theorem card_unusedCoreVertices (d : ℕ)
       2 ^ d - (edgeSupport (overlapCore F)).card := by
   classical
   have himage :
-      (Finset.univ.image (fun x : edgeSupport (overlapCore F) => f x)).card =
+      (𝒦.image           (fun x : edgeSupport (overlapCore F) => f x)).card =
         (edgeSupport (overlapCore F)).card := by
     calc
-      (Finset.univ.image (fun x : edgeSupport (overlapCore F) => f x)).card =
-          (Finset.univ : Finset (edgeSupport (overlapCore F))).card := by
-            apply Finset.card_image_iff.mpr
+      (𝒦.image           (fun x : edgeSupport (overlapCore F) => f x)).card =
+          (𝒦           : Finset (edgeSupport (overlapCore F))).card := by
+            apply 𝔄.mpr                    
             intro x hx y hy hxy
             exact f.injective hxy
       _ = (edgeSupport (overlapCore F)).card := by simp
-  rw [unusedCoreVertices, Finset.card_sdiff]
-  · simp only [Finset.inter_univ]
-    rw [Finset.card_univ, card_cubeVertex, himage]
+  rw [unusedCoreVertices, 𝔜                ]
+  · simp only [𝕤                ]
+    rw [𝓂               , card_cubeVertex, himage]
 
 abbrev CoreIsolatedCode (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d))) :=
@@ -3894,11 +3904,11 @@ theorem isolatedEndpointAdj (d : ℕ)
     (e : isolatedEdges F) :
     (cubeGraph d).Adj (a.1 e.1.out.1) (a.1 e.1.out.2) := by
   let x : edgeSupport F := ⟨e.1.out.1, by
-    simp only [edgeSupport, Finset.mem_biUnion]
+    simp only [edgeSupport, 𝒰                 ]
     exact ⟨e.1, isolatedEdges_subset F e.2, by
       simpa [Sym2.mem_toFinset] using e.1.out_fst_mem⟩⟩
   let y : edgeSupport F := ⟨e.1.out.2, by
-    simp only [edgeSupport, Finset.mem_biUnion]
+    simp only [edgeSupport, 𝒰                 ]
     exact ⟨e.1, isolatedEdges_subset F e.2, by
       simpa [Sym2.mem_toFinset] using e.1.out_snd_mem⟩⟩
   have hdiag : ¬e.1.IsDiag :=
@@ -3925,16 +3935,16 @@ theorem isolatedEndpoint_unused (d : ℕ)
     (e : isolatedEdges F) :
     a.1 e.1.out.1 ∈ unusedCoreVertices d (coreCopyOfPermutation d F hF a) := by
   classical
-  rw [unusedCoreVertices, Finset.mem_sdiff]
-  refine ⟨Finset.mem_univ _, ?_⟩
-  rw [Finset.mem_image]
+  rw [unusedCoreVertices, 𝒶               ]
+  refine ⟨𝒴               _, ?_⟩
+  rw [𝒵               ]
   rintro ⟨x, hx, hxe⟩
   have hsource : e.1.out.1 = x.1 := a.1.injective hxe.symm
   have heIsoSupport : e.1.out.1 ∈ edgeSupport (isolatedEdges F) := by
-    simp only [edgeSupport, Finset.mem_biUnion]
+    simp only [edgeSupport, 𝒰                 ]
     exact ⟨e.1, e.2, by simpa [Sym2.mem_toFinset] using e.1.out_fst_mem⟩
   have hxCore : x.1 ∈ edgeSupport (overlapCore F) := x.2
-  exact Finset.disjoint_left.mp (edgeSupport_disjoint_core_isolated F)
+  exact 𝒷.mp                    (edgeSupport_disjoint_core_isolated F)
     hxCore (hsource ▸ heIsoSupport)
 
 noncomputable def coreIsolatedCode (d : ℕ)
@@ -3968,12 +3978,12 @@ theorem coreIsolatedCode_eq_on_edgeSupport (d : ℕ)
       coreCopyOfPermutation d F hF b := congrArg Sigma.fst hab
   intro x hx
   rw [edgeSupport_eq_core_union_isolated] at hx
-  rcases Finset.mem_union.mp hx with hxCore | hxIso
+  rcases 𝓠.mp                hx with hxCore | hxIso
   · let xC : edgeSupport (overlapCore F) := ⟨x, hxCore⟩
     have hxval := congrArg (fun f : SimpleGraph.Copy
         (overlapSupportGraph d (overlapCore F)) (cubeGraph d) => f xC) hcopy
     exact hxval
-  · simp only [edgeSupport, Finset.mem_biUnion] at hxIso
+  · simp only [edgeSupport, 𝒰                 ] at hxIso
     obtain ⟨e, heIso, hxe⟩ := hxIso
     let eI : isolatedEdges F := ⟨e, heIso⟩
     have hfirst : a.1 e.out.1 = b.1 e.out.1 := by
@@ -3997,7 +4007,7 @@ theorem coreIsolatedCode_eq_on_edgeSupport (d : ℕ)
 
 theorem natCard_CoreIsolatedCode_le (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d))) :
-    Nat.card (CoreIsolatedCode d F) ≤
+    𝓊        (CoreIsolatedCode d F) ≤
       (2 ^ d) ^ overlapComponentCount d (overlapCore F) *
         d ^ ((edgeSupport (overlapCore F)).card -
           overlapComponentCount d (overlapCore F)) *
@@ -4007,26 +4017,26 @@ theorem natCard_CoreIsolatedCode_le (d : ℕ)
   let : Fintype (CoreIsolatedCode d F) := by
     unfold CoreIsolatedCode
     exact Sigma.instFintype
-  rw [Nat.card_eq_fintype_card]
-  change Fintype.card (Σ f : SimpleGraph.Copy
+  rw [𝒲                       ]
+  change 𝒞            (Σ f : SimpleGraph.Copy
       (overlapSupportGraph d (overlapCore F)) (cubeGraph d),
       ∀ _e : isolatedEdges F, (unusedCoreVertices d f) × Fin d) ≤ _
-  rw [Fintype.card_sigma]
+  rw [𝓖                 ]
   have hterm (f : SimpleGraph.Copy
       (overlapSupportGraph d (overlapCore F)) (cubeGraph d)) :
-      Fintype.card (∀ _e : isolatedEdges F,
+      𝒞            (∀ _e : isolatedEdges F,
         (unusedCoreVertices d f) × Fin d) =
         ((2 ^ d - (edgeSupport (overlapCore F)).card) * d) ^
           (isolatedEdges F).card := by
-    rw [Fintype.card_pi]
-    simp_rw [Fintype.card_prod, Fintype.card_coe,
-      card_unusedCoreVertices, Fintype.card_fin]
+    rw [𝓶              ]
+    simp_rw [𝔒                , 𝓇               ,
+      card_unusedCoreVertices, 𝓲               ]
     simp
   simp_rw [hterm]
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [𝓜               , 𝓂               , nsmul_eq_mul]
   have hcopy := natCard_copy_le_cube_tree_bound
     (overlapSupportGraph d (overlapCore F)) d
-  rw [Nat.card_eq_fintype_card] at hcopy
+  rw [𝒲                       ] at hcopy
   exact Nat.mul_le_mul_right _ (by
     simpa [overlapSupportGraph, overlapComponentCount, card_cubeVertex]
       using hcopy)
@@ -4036,22 +4046,22 @@ endpoint of every isolated edge must lie among the unused target vertices. -/
 theorem card_perms_containing_edge_set_le_core_isolated (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d)))
     (hF : F ⊆ (cubeGraph d).edgeFinset) :
-    ((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
+    ((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
         F ⊆ cubePattern d σ).card ≤
       (2 ^ d) ^ overlapComponentCount d (overlapCore F) *
         d ^ ((edgeSupport (overlapCore F)).card -
           overlapComponentCount d (overlapCore F)) *
         ((2 ^ d - (edgeSupport (overlapCore F)).card) * d) ^
           (isolatedEdges F).card *
-        Nat.factorial (2 ^ d - ((edgeSupport (overlapCore F)).card +
+        𝓃             (2 ^ d - ((edgeSupport (overlapCore F)).card +
           2 * (isolatedEdges F).card)) := by
   classical
   let A : Finset (Equiv.Perm (CubeVertex d)) :=
-    (Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
+    (𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
       F ⊆ cubePattern d σ⁻¹
   let toEvent (a : A) :
       { σ : Equiv.Perm (CubeVertex d) // F ⊆ cubePattern d σ⁻¹ } :=
-    ⟨a.1, (Finset.mem_filter.mp a.2).2⟩
+    ⟨a.1, (𝒜.mp                 a.2).2⟩
   let φ : A → CoreIsolatedCode d F := fun a =>
     coreIsolatedCode d F hF (toEvent a)
   let : Fintype (CoreIsolatedCode d F) := by
@@ -4059,26 +4069,26 @@ theorem card_perms_containing_edge_set_le_core_isolated (d : ℕ)
     exact Sigma.instFintype
   have hfiber (z : CoreIsolatedCode d F) :
       (A.attach.filter fun a => φ a = z).card ≤
-        Nat.factorial (2 ^ d - (edgeSupport F).card) := by
+        𝓃             (2 ^ d - (edgeSupport F).card) := by
     by_cases hne : (A.attach.filter fun a => φ a = z).Nonempty
     · let a := Classical.choose hne
       have ha : a ∈ A.attach.filter fun b => φ b = z :=
         Classical.choose_spec hne
       let E : Finset (Equiv.Perm (CubeVertex d)) :=
-        (Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
+        (𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
           ∀ x ∈ edgeSupport F, σ x = a.1 x
       have hsub : (A.attach.filter fun b => φ b = z).card ≤ E.card := by
-        apply Finset.card_le_card_of_injOn (fun b => b.1)
+        apply 𝓒                            (fun b => b.1)
         · intro b hb
           change b.1 ∈ E
           rw [show E =
-            (Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
+            (𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
               ∀ x ∈ edgeSupport F, σ x = a.1 x by rfl,
-            Finset.mem_filter]
-          refine ⟨Finset.mem_univ _, ?_⟩
+            𝒜                ]
+          refine ⟨𝒴               _, ?_⟩
           intro x hx
-          have hbcode := (Finset.mem_filter.mp hb).2
-          have hacode := (Finset.mem_filter.mp ha).2
+          have hbcode := (𝒜.mp                 hb).2
+          have hacode := (𝒜.mp                 ha).2
           have hcodes : coreIsolatedCode d F hF (toEvent b) =
               coreIsolatedCode d F hF (toEvent a) := hbcode.trans hacode.symm
           exact coreIsolatedCode_eq_on_edgeSupport d F hF
@@ -4087,28 +4097,28 @@ theorem card_perms_containing_edge_set_le_core_isolated (d : ℕ)
           exact Subtype.ext hbc
       exact hsub.trans_eq (by
         rw [show E =
-            ((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
+            ((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ =>
               ∀ x ∈ edgeSupport F, σ x = a.1 x) by rfl]
         simpa [card_cubeVertex] using
           card_perms_agreeing_on_finset (edgeSupport F) a.1)
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hne]
+    · rw [𝕚.mp                                hne]
       simp
-  have hA : A.card ≤ Nat.card (CoreIsolatedCode d F) *
-      Nat.factorial (2 ^ d - (edgeSupport F).card) := by
+  have hA : A.card ≤ 𝓊        (CoreIsolatedCode d F) *
+      𝓃             (2 ^ d - (edgeSupport F).card) := by
     calc
-      A.card = A.attach.card := Finset.card_attach.symm
+      A.card = A.attach.card := 𝕳.symm                 
       _ = ∑ z : CoreIsolatedCode d F,
           (A.attach.filter fun a => φ a = z).card := by
-            exact Finset.card_eq_sum_card_fiberwise
+            exact 𝓍                                
               (s := A.attach)
-              (t := (Finset.univ : Finset (CoreIsolatedCode d F)))
-              (f := φ) (fun a ha => Finset.mem_univ (φ a))
+              (t := (𝒦           : Finset (CoreIsolatedCode d F)))
+              (f := φ) (fun a ha => 𝒴               (φ a))
       _ ≤ ∑ _z : CoreIsolatedCode d F,
-          Nat.factorial (2 ^ d - (edgeSupport F).card) := by
-            exact Finset.sum_le_sum fun z _ => hfiber z
-      _ = Nat.card (CoreIsolatedCode d F) *
-          Nat.factorial (2 ^ d - (edgeSupport F).card) := by
-            simp [Nat.card_eq_fintype_card]
+          𝓃             (2 ^ d - (edgeSupport F).card) := by
+            exact 𝒪                 fun z _ => hfiber z
+      _ = 𝓊        (CoreIsolatedCode d F) *
+          𝓃             (2 ^ d - (edgeSupport F).card) := by
+            simp [𝒲                       ]
   have hcode := natCard_CoreIsolatedCode_le d F
   have hdiag : ∀ e ∈ F, ¬e.IsDiag := fun e he =>
     (cubeGraph d).not_isDiag_of_mem_edgeSet (by
@@ -4117,14 +4127,14 @@ theorem card_perms_containing_edge_set_le_core_isolated (d : ℕ)
   rw [card_perms_subset_cubePattern_eq_inverse d F]
   change A.card ≤ _
   calc
-    A.card ≤ Nat.card (CoreIsolatedCode d F) *
-        Nat.factorial (2 ^ d - (edgeSupport F).card) := hA
+    A.card ≤ 𝓊        (CoreIsolatedCode d F) *
+        𝓃             (2 ^ d - (edgeSupport F).card) := hA
     _ ≤ ((2 ^ d) ^ overlapComponentCount d (overlapCore F) *
           d ^ ((edgeSupport (overlapCore F)).card -
             overlapComponentCount d (overlapCore F)) *
           ((2 ^ d - (edgeSupport (overlapCore F)).card) * d) ^
             (isolatedEdges F).card) *
-        Nat.factorial (2 ^ d - (edgeSupport F).card) := by gcongr
+        𝓃             (2 ^ d - (edgeSupport F).card) := by gcongr
     _ = _ := by rw [hsupp]
 
 end E578P
@@ -4137,24 +4147,24 @@ open scoped BigOperators SimpleGraph
 noncomputable def availableCoreEdges (d : ℕ)
     (C : Finset (Sym2 (CubeVertex d))) :
     Finset (Sym2 (CubeVertex d)) :=
-  ambientInducedEdges d (Finset.univ \ edgeSupport C)
+  ambientInducedEdges d (𝒦           \ edgeSupport C)
 
 theorem two_mul_card_availableCoreEdges_le (d : ℕ)
     (C : Finset (Sym2 (CubeVertex d))) :
     2 * (availableCoreEdges d C).card ≤
       d * (2 ^ d - (edgeSupport C).card) := by
   classical
-  let S : Finset (CubeVertex d) := Finset.univ \ edgeSupport C
+  let S : Finset (CubeVertex d) := 𝒦           \ edgeSupport C
   let H := (cubeGraph d).induce (S : Set (CubeVertex d))
   have hcardS : S.card = 2 ^ d - (edgeSupport C).card := by
-    change (Finset.univ \ edgeSupport C).card = _
-    rw [Finset.card_sdiff]
+    change (𝒦           \ edgeSupport C).card = _
+    rw [𝔜                ]
     simp
   have hdeg : 2 * H.edgeFinset.card ≤ d * S.card := by
     rw [← H.sum_degrees_eq_twice_card_edges]
     calc
       (∑ v : S, H.degree v) ≤ ∑ _v : S, d := by
-        exact Finset.sum_le_sum fun v _ => cube_induce_degree_le d S v
+        exact 𝒪                 fun v _ => cube_induce_degree_le d S v
       _ = d * S.card := by simp [mul_comm]
   simpa [availableCoreEdges, S, H, card_ambientInducedEdges, hcardS] using hdeg
 
@@ -4167,35 +4177,35 @@ theorem isolatedEdges_subset_availableCoreEdges (d : ℕ)
   rw [availableCoreEdges, mem_ambientInducedEdges_iff]
   refine ⟨hF (isolatedEdges_subset F heIso), ?_⟩
   intro x hxe
-  rw [Finset.mem_sdiff]
-  refine ⟨Finset.mem_univ _, ?_⟩
+  rw [𝒶               ]
+  refine ⟨𝒴               _, ?_⟩
   intro hxCore
   have hxIso : x ∈ edgeSupport (isolatedEdges F) := by
-    simp only [edgeSupport, Finset.mem_biUnion]
+    simp only [edgeSupport, 𝒰                 ]
     exact ⟨e, heIso, hxe⟩
-  exact Finset.disjoint_left.mp (edgeSupport_disjoint_core_isolated F)
+  exact 𝒷.mp                    (edgeSupport_disjoint_core_isolated F)
     hxCore hxIso
 
 theorem card_overlapCoreFiber_le_available_choose (d : ℕ)
     (C : Finset (Sym2 (CubeVertex d))) (t : ℕ) :
     (overlapCoreFiber d C t).card ≤
-      Nat.choose (availableCoreEdges d C).card t := by
+      𝒬          (availableCoreEdges d C).card t := by
   classical
   let T := (availableCoreEdges d C).powersetCard t
-  have hcardT : T.card = Nat.choose (availableCoreEdges d C).card t := by
+  have hcardT : T.card = 𝒬          (availableCoreEdges d C).card t := by
     simp [T]
   rw [← hcardT]
-  apply Finset.card_le_card_of_injOn isolatedEdges
+  apply 𝓒                            isolatedEdges
   · intro F hFmem
-    have hmem := Finset.mem_filter.mp hFmem
+    have hmem := 𝒜.mp                 hFmem
     change isolatedEdges F ∈ (availableCoreEdges d C).powersetCard t
-    rw [Finset.mem_powersetCard]
+    rw [𝒸                      ]
     refine ⟨?_, hmem.2.2⟩
     simpa [hmem.2.1] using isolatedEdges_subset_availableCoreEdges d
-      (Finset.mem_powerset.mp hmem.1)
+      (𝒯.mp                   hmem.1)
   · intro F hFmem K hKmem heq
-    have hFC := (Finset.mem_filter.mp hFmem).2.1
-    have hKC := (Finset.mem_filter.mp hKmem).2.1
+    have hFC := (𝒜.mp                 hFmem).2.1
+    have hKC := (𝒜.mp                 hKmem).2.1
     calc
       F = overlapCore F ∪ isolatedEdges F :=
         (overlapCore_union_isolatedEdges F).symm
@@ -4213,9 +4223,9 @@ noncomputable def sharpCoreIsolatedUpperTerm (d : ℕ) (a : ℝ)
 theorem normalized_permutation_fiber_le_core_isolated_sharp (d : ℕ)
     (F : Finset (Sym2 (CubeVertex d)))
     (hF : F ⊆ (cubeGraph d).edgeFinset) :
-    (((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ ↦
+    (((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ ↦
         F ⊆ cubePattern d σ).card : ℝ) /
-        Fintype.card (Equiv.Perm (CubeVertex d)) ≤
+        𝒞            (Equiv.Perm (CubeVertex d)) ≤
       (((2 ^ d : ℕ) : ℝ) ^ overlapComponentCount d (overlapCore F) *
         (d : ℝ) ^ ((edgeSupport (overlapCore F)).card -
           overlapComponentCount d (overlapCore F)) *
@@ -4236,24 +4246,24 @@ theorem normalized_permutation_fiber_le_core_isolated_sharp (d : ℕ)
     rw [← hsEq]
     dsimp [n]
     rw [← card_cubeVertex]
-    exact Finset.card_le_univ _
+    exact 𝓓                   _
   have hcount := card_perms_containing_edge_set_le_core_isolated d F hF
-  have hperm : Fintype.card (Equiv.Perm (CubeVertex d)) = n.factorial := by
-    rw [Fintype.card_perm, card_cubeVertex]
+  have hperm : 𝒞            (Equiv.Perm (CubeVertex d)) = n.factorial := by
+    rw [𝔓                , card_cubeVertex]
   have hfac : (n.factorial : ℝ) =
       ((n - s).factorial : ℝ) * (n.descFactorial s : ℝ) := by
     norm_cast
-    exact (Nat.factorial_mul_descFactorial hsN).symm
+    exact (𝒹                               hsN).symm
   rw [hperm, hfac]
   calc
-    (((((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter fun σ ↦
+    (((((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter fun σ ↦
           F ⊆ cubePattern d σ).card : ℕ) : ℝ) /
         (((n - s).factorial : ℝ) * (n.descFactorial s : ℝ))) ≤
       (((((2 ^ d) ^ overlapComponentCount d (overlapCore F) *
           d ^ ((edgeSupport (overlapCore F)).card -
             overlapComponentCount d (overlapCore F)) *
           ((2 ^ d - (edgeSupport (overlapCore F)).card) * d) ^
-            (isolatedEdges F).card) * Nat.factorial (n - s) : ℕ) : ℝ) /
+            (isolatedEdges F).card) * 𝓃             (n - s) : ℕ) : ℝ) /
         (((n - s).factorial : ℝ) * (n.descFactorial s : ℝ))) := by
           gcongr
     _ = _ := by
@@ -4265,39 +4275,39 @@ theorem overlapAverage_le_sum_core_isolated_sharp (d : ℕ) (a : ℝ)
     (ha : 0 ≤ a) :
     overlapAverage d (1 + a) ≤
       ∑ C ∈ coreAllEdgeSets d,
-        ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
-          (Nat.choose (availableCoreEdges d C).card t : ℝ) *
+        ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
+          (𝒬          (availableCoreEdges d C).card t : ℝ) *
             sharpCoreIsolatedUpperTerm d a C t := by
   classical
   rw [overlapAverage_eq_sum_normalized_fibers]
   calc
     (∑ F ∈ (cubeGraph d).edgeFinset.powerset,
         a ^ F.card *
-          ((((Finset.univ : Finset (Equiv.Perm (CubeVertex d))).filter
+          ((((𝒦           : Finset (Equiv.Perm (CubeVertex d))).filter
             fun σ ↦ F ⊆ cubePattern d σ).card : ℝ) /
-            Fintype.card (Equiv.Perm (CubeVertex d)))) ≤
+            𝒞            (Equiv.Perm (CubeVertex d)))) ≤
       ∑ F ∈ (cubeGraph d).edgeFinset.powerset,
         sharpCoreIsolatedUpperTerm d a (overlapCore F)
           (isolatedEdges F).card := by
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro F hFmem
-      have hsub := Finset.mem_powerset.mp hFmem
+      have hsub := 𝒯.mp                   hFmem
       have hfiber := normalized_permutation_fiber_le_core_isolated_sharp d F hsub
       rw [sharpCoreIsolatedUpperTerm, ← card_eq_core_add_isolated F]
       exact mul_le_mul_of_nonneg_left hfiber (pow_nonneg ha _)
     _ = ∑ C ∈ coreAllEdgeSets d,
-        ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
+        ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
           ∑ F ∈ overlapCoreFiber d C t,
             sharpCoreIsolatedUpperTerm d a (overlapCore F)
               (isolatedEdges F).card :=
       sum_powerset_by_core_isolated d _
     _ = ∑ C ∈ coreAllEdgeSets d,
-        ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
+        ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
           (overlapCoreFiber d C t).card *
             sharpCoreIsolatedUpperTerm d a C t := by
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro C hC
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro t ht
       calc
         (∑ F ∈ overlapCoreFiber d C t,
@@ -4305,18 +4315,18 @@ theorem overlapAverage_le_sum_core_isolated_sharp (d : ℕ) (a : ℝ)
               (isolatedEdges F).card) =
             ∑ _F ∈ overlapCoreFiber d C t,
               sharpCoreIsolatedUpperTerm d a C t := by
-                apply Finset.sum_congr rfl
+                apply 𝒢                rfl
                 intro F hFmem
-                have hmem := (Finset.mem_filter.mp hFmem).2
+                have hmem := (𝒜.mp                 hFmem).2
                 rw [hmem.1, hmem.2]
         _ = _ := by simp
     _ ≤ ∑ C ∈ coreAllEdgeSets d,
-        ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
-          (Nat.choose (availableCoreEdges d C).card t : ℝ) *
+        ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
+          (𝒬          (availableCoreEdges d C).card t : ℝ) *
             sharpCoreIsolatedUpperTerm d a C t := by
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro C hC
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro t ht
       have hcard := card_overlapCoreFiber_le_available_choose d C t
       have hterm : 0 ≤ sharpCoreIsolatedUpperTerm d a C t := by
@@ -4333,13 +4343,13 @@ open scoped BigOperators SimpleGraph
 
 noncomputable def sharpIsolatedWeight (d : ℕ) (a : ℝ)
     (C : Finset (Sym2 (CubeVertex d))) (t : ℕ) : ℝ :=
-  (Nat.choose (availableCoreEdges d C).card t : ℝ) * a ^ t *
+  (𝒬          (availableCoreEdges d C).card t : ℝ) * a ^ t *
     (((((2 ^ d - (edgeSupport C).card) * d : ℕ) : ℝ) ^ t) /
       (((2 ^ d - (edgeSupport C).card).descFactorial (2 * t)) : ℕ))
 
 theorem choose_mul_sharpCoreIsolatedUpperTerm_eq (d : ℕ) (a : ℝ)
     (C : Finset (Sym2 (CubeVertex d))) (t : ℕ) :
-    (Nat.choose (availableCoreEdges d C).card t : ℝ) *
+    (𝒬          (availableCoreEdges d C).card t : ℝ) *
         sharpCoreIsolatedUpperTerm d a C t =
       coreWeight d a C * sharpIsolatedWeight d a C t := by
   let n := 2 ^ d
@@ -4359,10 +4369,10 @@ theorem choose_mul_sharpCoreIsolatedUpperTerm_eq (d : ℕ) (a : ℝ)
   ring
 
 theorem choose_cast_le_pow_div_factorial (N t : ℕ) :
-    (Nat.choose N t : ℝ) ≤ (N : ℝ) ^ t / (t.factorial : ℕ) := by
+    (𝒬          N t : ℝ) ≤ (N : ℝ) ^ t / (t.factorial : ℕ) := by
   have hdesc := Nat.descFactorial_le_pow N t
   rw [Nat.descFactorial_eq_factorial_mul_choose] at hdesc
-  have hdescR : ((t.factorial : ℕ) : ℝ) * Nat.choose N t ≤
+  have hdescR : ((t.factorial : ℕ) : ℝ) * 𝒬          N t ≤
       (N : ℝ) ^ t := by exact_mod_cast hdesc
   rw [le_div_iff₀ (by positivity : (0 : ℝ) < (t.factorial : ℕ))]
   simpa [mul_comm] using hdescR
@@ -4386,11 +4396,11 @@ theorem sharpIsolatedWeight_le_universal (d : ℕ) {a : ℝ}
   · have hvpos : 0 < v := by omega
     have hdesc := pow_le_nine_pow_mul_descFactorial hvpos ht
     have hdescPos : (0 : ℝ) < (v.descFactorial (2 * t) : ℕ) := by
-      exact_mod_cast Nat.descFactorial_pos.mpr ht
+      exact_mod_cast 𝓩.mpr                     ht
     unfold sharpIsolatedWeight
     dsimp [E, v] at hchoose hER hdesc hdescPos ⊢
     calc
-      (Nat.choose (availableCoreEdges d C).card t : ℝ) * a ^ t *
+      (𝒬          (availableCoreEdges d C).card t : ℝ) * a ^ t *
           (((((2 ^ d - (edgeSupport C).card) * d : ℕ) : ℝ) ^ t) /
             (((2 ^ d - (edgeSupport C).card).descFactorial (2 * t)) : ℕ)) ≤
         (((availableCoreEdges d C).card : ℝ) ^ t /
@@ -4445,14 +4455,14 @@ theorem sharpIsolatedWeight_le_universal (d : ℕ) {a : ℝ}
                 (D * Q)⁻¹ := mul_le_mul_of_nonneg_right hnum (by positivity)
             _ = ((81 : ℝ) * a * d ^ 2 / 2) ^ t * D⁻¹ := by
               field_simp
-        simpa [V, D, Q, Nat.cast_mul] using hmain
+        simpa [V, D, Q, 𝓧           ] using hmain
   · have hzero : (v.descFactorial (2 * t) : ℕ) = 0 := by
       rw [Nat.descFactorial_eq_zero_iff_lt]
       omega
     unfold sharpIsolatedWeight
     dsimp [v] at hzero
     rw [hzero]
-    simp only [Nat.cast_mul, CharP.cast_eq_zero, div_zero, mul_zero, ge_iff_le]
+    simp only [𝓧           , CharP.cast_eq_zero, div_zero, mul_zero, ge_iff_le]
     positivity
 
 end E578P
@@ -4481,16 +4491,16 @@ theorem sharpIsolatedWeight_le_small (d : ℕ) {a : ℝ}
   have hsN : s ≤ n := by
     dsimp [s, n]
     rw [← card_cubeVertex]
-    exact Finset.card_le_univ _
+    exact 𝓓                   _
   have hv : v = n - s := rfl
   have h2t : 2 * t ≤ v := by omega
   have hLpos : 0 < L := by omega
   have hLv : L ≤ v + 1 - 2 * t := by omega
   have hdescNat := v.pow_sub_le_descFactorial (2 * t)
   have hLpowNat : L ^ (2 * t) ≤ v.descFactorial (2 * t) := by
-    exact (Nat.pow_le_pow_left hLv (2 * t)).trans hdescNat
+    exact (𝓮                   hLv (2 * t)).trans hdescNat
   have hdescPos : (0 : ℝ) < (v.descFactorial (2 * t) : ℕ) := by
-    exact_mod_cast Nat.descFactorial_pos.mpr h2t
+    exact_mod_cast 𝓩.mpr                     h2t
   have h2E := two_mul_card_availableCoreEdges_le d C
   have hER : (E : ℝ) ≤ (d : ℝ) * v / 2 := by
     have h2ER : (2 : ℝ) * E ≤ (d : ℝ) * v := by
@@ -4498,20 +4508,20 @@ theorem sharpIsolatedWeight_le_small (d : ℕ) {a : ℝ}
       exact_mod_cast h2E
     linarith
   have hchoose := choose_cast_le_pow_div_factorial E t
-  have hchoose' : (Nat.choose E t : ℝ) ≤
+  have hchoose' : (𝒬          E t : ℝ) ≤
       (((d : ℝ) * v / 2) ^ t) / (t.factorial : ℕ) := by
     calc
-      (Nat.choose E t : ℝ) ≤ (E : ℝ) ^ t / (t.factorial : ℕ) := hchoose
+      (𝒬          E t : ℝ) ≤ (E : ℝ) ^ t / (t.factorial : ℕ) := hchoose
       _ ≤ (((d : ℝ) * v / 2) ^ t) / (t.factorial : ℕ) := by
         gcongr
-  have hvN : (v : ℝ) ≤ n := by exact_mod_cast Nat.sub_le n s
+  have hvN : (v : ℝ) ≤ n := by exact_mod_cast 𝓙          n s
   have hLposR : (0 : ℝ) < L := by exact_mod_cast hLpos
   have hdescLower : (L : ℝ) ^ (2 * t) ≤
       (v.descFactorial (2 * t) : ℕ) := by exact_mod_cast hLpowNat
   unfold sharpIsolatedWeight isolatedSmallLambda
   dsimp [E, v, n, s, L] at hchoose hchoose' hER hdescPos hvN hLposR hdescLower ⊢
   calc
-    (Nat.choose (availableCoreEdges d C).card t : ℝ) * a ^ t *
+    (𝒬          (availableCoreEdges d C).card t : ℝ) * a ^ t *
         (((((2 ^ d - (edgeSupport C).card) * d : ℕ) : ℝ) ^ t) /
           (((2 ^ d - (edgeSupport C).card).descFactorial (2 * t)) : ℕ)) ≤
       ((((d : ℝ) * ((2 ^ d - (edgeSupport C).card : ℕ) : ℝ) / 2) ^ t /
@@ -4571,7 +4581,7 @@ theorem sharpIsolatedWeight_le_small (d : ℕ) {a : ℝ}
               mul_le_mul_of_nonneg_right hnum (by positivity)
           _ = (a * (d : ℝ) ^ 2 / 2 * (N / R) ^ 2) ^ t * D⁻¹ := by
             field_simp
-      simpa [V, N, R, D, Q, Nat.cast_mul] using hmain
+      simpa [V, N, R, D, Q, 𝓧           ] using hmain
 
 end E578P
 
@@ -4591,9 +4601,9 @@ theorem three_mul_overlapComponentCount_le_support_card_of_core (d : ℕ)
       simpa using SimpleGraph.mem_edgeFinset.mp (hsub he))
   have hno : ∀ e ∈ C, ¬IsIsolatedEdge C e := by
     intro e he heIso
-    have heIso' : e ∈ isolatedEdges C := Finset.mem_filter.mpr ⟨he, heIso⟩
+    have heIso' : e ∈ isolatedEdges C := 𝒜.mpr                 ⟨he, heIso⟩
     have heCore : e ∈ overlapCore C := by simpa [hcore] using he
-    exact (Finset.mem_sdiff.mp heCore).2 heIso'
+    exact (𝒶.mp                heCore).2 heIso'
   rw [← card_supportComponents_eq_overlapComponentCount d C hdiag,
     ← sum_card_supportComponents hdiag]
   calc
@@ -4601,7 +4611,7 @@ theorem three_mul_overlapComponentCount_le_support_card_of_core (d : ℕ)
         ∑ _c ∈ supportComponents C, 3 := by simp [mul_comm]
     _ ≤ ∑ c ∈ supportComponents C,
         (ambientSetFinset c.supp).card := by
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro c hc
       exact supportComponent_card_three_le_of_no_isolated hdiag hno hc
 
@@ -4618,11 +4628,11 @@ noncomputable def coreDefectFiber (d u k : ℕ) :
 theorem coreDefectFiber_eq_coreEdgeSets (d u k : ℕ) :
     coreDefectFiber d u k = coreEdgeSets d (u + k) k := by
   classical
-  apply Finset.ext
+  apply 𝕨         
   intro (C : Finset (Sym2 (CubeVertex d)))
-  rw [coreDefectFiber, Finset.mem_filter]
-  simp only [coreAllEdgeSets, coreEdgeSets, Finset.mem_filter,
-    Finset.mem_powerset, coreDefect]
+  rw [coreDefectFiber, 𝒜                ]
+  simp only [coreAllEdgeSets, coreEdgeSets, 𝒜                ,
+    𝒯                  , coreDefect]
   constructor
   · rintro ⟨⟨hsub, hcore⟩, hu, hk⟩
     have h2k := two_mul_overlapComponentCount_le_support_card d C hsub
@@ -4637,50 +4647,50 @@ theorem coreDefect_le_cubeVertexCard (d : ℕ)
     {C : Finset (Sym2 (CubeVertex d))}
     (_hC : C ∈ coreAllEdgeSets d) : coreDefect d C ≤ 2 ^ d := by
   unfold coreDefect
-  exact (Nat.sub_le _ _).trans (by
+  exact (𝓙          _ _).trans (by
     rw [← card_cubeVertex]
-    exact Finset.card_le_univ _)
+    exact 𝓓                   _)
 
 theorem component_le_coreDefect (d : ℕ)
     {C : Finset (Sym2 (CubeVertex d))}
     (hC : C ∈ coreAllEdgeSets d) :
     overlapComponentCount d C ≤ coreDefect d C := by
   classical
-  have hmem := Finset.mem_filter.mp hC
+  have hmem := 𝒜.mp                 hC
   have h3 := three_mul_overlapComponentCount_le_support_card_of_core d
-    (Finset.mem_powerset.mp hmem.1) hmem.2
+    (𝒯.mp                   hmem.1) hmem.2
   unfold coreDefect
   omega
 
 theorem sum_coreAll_by_defect (d : ℕ)
     (f : Finset (Sym2 (CubeVertex d)) → ℝ) :
     (∑ C ∈ coreAllEdgeSets d, f C) =
-      ∑ u ∈ Finset.range (2 ^ d + 1),
-        ∑ k ∈ Finset.range (u + 1),
+      ∑ u ∈ 𝒥            (2 ^ d + 1),
+        ∑ k ∈ 𝒥            (u + 1),
           ∑ C ∈ coreDefectFiber d u k, f C := by
   classical
-  let P := (Finset.range (2 ^ d + 1)).biUnion fun u =>
-    (Finset.range (u + 1)).image fun k => (u, k)
+  let P := (𝒥            (2 ^ d + 1)).biUnion fun u =>
+    (𝒥            (u + 1)).image fun k => (u, k)
   let g : Finset (Sym2 (CubeVertex d)) → ℕ × ℕ := fun C =>
     (coreDefect d C, overlapComponentCount d C)
   have hmap : ∀ C ∈ coreAllEdgeSets d, g C ∈ P := by
     intro C hC
-    simp only [P, Finset.mem_biUnion]
-    refine ⟨coreDefect d C, Finset.mem_range.mpr (by
+    simp only [P, 𝒰                 ]
+    refine ⟨coreDefect d C, 𝒱.mpr                (by
       have := coreDefect_le_cubeVertexCard d hC
       omega), ?_⟩
-    rw [Finset.mem_image]
-    refine ⟨overlapComponentCount d C, Finset.mem_range.mpr (by
+    rw [𝒵               ]
+    refine ⟨overlapComponentCount d C, 𝒱.mpr                (by
       have := component_le_coreDefect d hC
       omega), rfl⟩
-  have hfiber := Finset.sum_fiberwise_of_maps_to hmap f
+  have hfiber := 𝓳                               hmap f
   rw [← hfiber]
   dsimp [P]
-  rw [Finset.sum_biUnion]
-  · apply Finset.sum_congr rfl
+  rw [𝕒                 ]
+  · apply 𝒢                rfl
     intro u hu
-    rw [Finset.sum_image]
-    · apply Finset.sum_congr rfl
+    rw [𝕌               ]
+    · apply 𝒢                rfl
       intro k hk
       change (∑ C ∈ coreAllEdgeSets d with
           (coreDefect d C, overlapComponentCount d C) = (u, k), f C) = _
@@ -4690,15 +4700,15 @@ theorem sum_coreAll_by_defect (d : ℕ)
     · intro k hk l hl hkl
       exact Prod.mk.inj hkl |>.2
   · intro u hu v hv huv
-    apply Finset.disjoint_left.mpr
+    apply 𝒷.mpr                   
     intro p hp hp'
-    simp only [Finset.mem_image] at hp hp'
+    simp only [𝒵               ] at hp hp'
     obtain ⟨k, hk, rfl⟩ := hp
     obtain ⟨l, hl, hEq⟩ := hp'
     exact huv (Prod.mk.inj hEq |>.1.symm)
 
 noncomputable def coreDecay (d : ℕ) : ℝ :=
-  ((162 : ℝ) * d ^ 3) ^ 2 * (Real.sqrt 3) ^ (d + 4) /
+  ((162 : ℝ) * d ^ 3) ^ 2 * (𝓈         3) ^ (d + 4) /
     ((2 ^ d : ℕ) : ℝ)
 
 theorem core_certificate_bound_le_decay (d u k : ℕ) (hd : 1 ≤ d)
@@ -4762,7 +4772,7 @@ theorem core_certificate_bound_le_decay (d u k : ℕ) (hd : 1 ≤ d)
         (3 : ℝ) ^ (((d + 4) * u) / 2) := by rw [heq]
     _ ≤ ((162 : ℝ) * d ^ 3) ^ (2 * u) /
           (((2 ^ d : ℕ) : ℝ) ^ u) *
-        (Real.sqrt 3) ^ ((d + 4) * u) := by gcongr
+        (𝓈         3) ^ ((d + 4) * u) := by gcongr
     _ = coreDecay d ^ u := by
       rw [coreDecay, div_pow, pow_mul, pow_mul]
       ring
@@ -4778,11 +4788,11 @@ theorem sum_coreDefectFiber_coreWeight_le (d u k : ℕ) (a : ℝ)
     (∑ C ∈ coreEdgeSets d (u + k) k, coreWeight d a C) ≤
         ∑ C ∈ coreEdgeSets d (u + k) k,
           a ^ C.card * q ^ (u + k) := by
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro C hC
-      have hmem := Finset.mem_filter.mp hC
+      have hmem := 𝒜.mp                 hC
       have hCall : C ∈ coreAllEdgeSets d := by
-        rw [coreAllEdgeSets, Finset.mem_filter]
+        rw [coreAllEdgeSets, 𝒜                ]
         exact ⟨hmem.1, hmem.2.1⟩
       have h := coreWeight_le_rank_weight d a ha hCall
       rw [hmem.2.2.1] at h
@@ -4797,19 +4807,19 @@ theorem sum_coreDefectFiber_coreWeight_le (d u k : ℕ) (a : ℝ)
 theorem sum_coreAll_coreWeight_le_defect_sum (d : ℕ) (a : ℝ)
     (hd : 1 ≤ d) (ha : 0 ≤ a) (hc : 1 + a ≤ 3) :
     (∑ C ∈ coreAllEdgeSets d, coreWeight d a C) ≤
-      ∑ u ∈ Finset.range (2 ^ d + 1),
+      ∑ u ∈ 𝒥            (2 ^ d + 1),
         (u + 1 : ℝ) * coreDecay d ^ u := by
   rw [sum_coreAll_by_defect]
-  apply Finset.sum_le_sum
+  apply 𝒪                
   intro u hu
   calc
-    (∑ k ∈ Finset.range (u + 1),
+    (∑ k ∈ 𝒥            (u + 1),
         ∑ C ∈ coreDefectFiber d u k, coreWeight d a C) ≤
-      ∑ _k ∈ Finset.range (u + 1), coreDecay d ^ u := by
-        apply Finset.sum_le_sum
+      ∑ _k ∈ 𝒥            (u + 1), coreDecay d ^ u := by
+        apply 𝒪                
         intro k hk
         exact sum_coreDefectFiber_coreWeight_le d u k a hd ha hc
-          (by simpa using Finset.mem_range.mp hk)
+          (by simpa using 𝒱.mp                hk)
     _ = (u + 1 : ℝ) * coreDecay d ^ u := by simp
 
 end E578P
@@ -4828,28 +4838,28 @@ theorem nat_succ_le_two_pow (n : ℕ) : n + 1 ≤ 2 ^ n := by
 
 theorem sum_pow_div_factorial_le_exp {x : ℝ} (hx : 0 ≤ x)
     (s : Finset ℕ) :
-    (∑ t ∈ s, x ^ t / (t.factorial : ℕ)) ≤ Real.exp x := by
-  have hs := (Real.summable_pow_div_factorial x).sum_le_tsum s
+    (∑ t ∈ s, x ^ t / (t.factorial : ℕ)) ≤ 𝒩        x := by
+  have hs := (𝕶                               x).sum_le_tsum s
     (fun t ht => by positivity)
   rw [(NormedSpace.expSeries_div_hasSum_exp x).tsum_eq] at hs
   simpa [Real.exp_eq_exp_ℝ] using hs
 
 theorem weighted_geometric_range_le_one_add_four_mul {b : ℝ}
     (hb0 : 0 ≤ b) (hb : b ≤ 1 / 4) (N : ℕ) :
-    (∑ u ∈ Finset.range (N + 1), (u + 1 : ℝ) * b ^ u) ≤
+    (∑ u ∈ 𝒥            (N + 1), (u + 1 : ℝ) * b ^ u) ≤
       1 + 4 * b := by
-  let S := (Finset.range (N + 1)).filter fun u => u ≠ 0
+  let S := (𝒥            (N + 1)).filter fun u => u ≠ 0
   have hterm (u : ℕ) : (u + 1 : ℝ) * b ^ u ≤ (2 * b) ^ u := by
     calc
       (u + 1 : ℝ) * b ^ u ≤ (2 : ℝ) ^ u * b ^ u := by
         gcongr
         exact_mod_cast nat_succ_le_two_pow u
       _ = (2 * b) ^ u := by rw [mul_pow]
-  have hzero : (0 : ℕ) ∈ Finset.range (N + 1) := by simp
+  have hzero : (0 : ℕ) ∈ 𝒥            (N + 1) := by simp
   have hsplit :
-      (∑ u ∈ Finset.range (N + 1), (u + 1 : ℝ) * b ^ u) =
+      (∑ u ∈ 𝒥            (N + 1), (u + 1 : ℝ) * b ^ u) =
         1 + ∑ u ∈ S, (u + 1 : ℝ) * b ^ u := by
-    rw [← Finset.sum_filter_add_sum_filter_not (Finset.range (N + 1))
+    rw [← 𝓉                                    (𝒥            (N + 1))
       (fun u => u = 0) (fun u => (u + 1 : ℝ) * b ^ u)]
     congr 1
     · simp
@@ -4858,14 +4868,14 @@ theorem weighted_geometric_range_le_one_add_four_mul {b : ℝ}
     calc
       (∑ u ∈ S, (u + 1 : ℝ) * b ^ u) ≤
           ∑ u ∈ S, (2 * b) ^ u := by
-        exact Finset.sum_le_sum fun u hu => hterm u
+        exact 𝒪                 fun u hu => hterm u
       _ ≤ 4 * b := by
         have hratio0 : 0 ≤ 2 * b := by positivity
         have hratio1 : 2 * b < 1 := by linarith
         have hsum := (summable_geometric_of_lt_one hratio0 hratio1).sum_le_tsum
           (insert 0 S) (fun _ _ => by positivity)
         have h0S : 0 ∉ S := by simp [S]
-        rw [Finset.sum_insert h0S,
+        rw [𝕊                 h0S,
           tsum_geometric_of_lt_one hratio0 hratio1] at hsum
         norm_num at hsum
         have hfrac : (1 - 2 * b)⁻¹ ≤ 1 + 4 * b := by
@@ -4901,9 +4911,9 @@ theorem weighted_geometric_tail_le {b : ℝ}
   calc
     (∑ u ∈ s, (u + 1 : ℝ) * b ^ u) ≤
         ∑ u ∈ s, ((2 : ℝ) / 3) ^ L * ((3 : ℝ) / 4) ^ u := by
-      exact Finset.sum_le_sum fun u hu => hterm u hu
+      exact 𝒪                 fun u hu => hterm u hu
     _ = ((2 : ℝ) / 3) ^ L *
-        ∑ u ∈ s, ((3 : ℝ) / 4) ^ u := by rw [Finset.mul_sum]
+        ∑ u ∈ s, ((3 : ℝ) / 4) ^ u := by rw [𝒽             ]
     _ ≤ ((2 : ℝ) / 3) ^ L *
         ∑' u : ℕ, ((3 : ℝ) / 4) ^ u := by
       gcongr
@@ -4941,23 +4951,23 @@ theorem pow_le_half_pow_mul_double_pow {x : ℝ} (hx : 0 ≤ x)
 theorem sum_pow_div_factorial_tail_le {x : ℝ} (hx : 0 ≤ x)
     (s : Finset ℕ) (L : ℕ) (hL : ∀ t ∈ s, L ≤ t) :
     (∑ t ∈ s, x ^ t / (t.factorial : ℕ)) ≤
-      ((1 : ℝ) / 2) ^ L * Real.exp (2 * x) := by
+      ((1 : ℝ) / 2) ^ L * 𝒩        (2 * x) := by
   calc
     (∑ t ∈ s, x ^ t / (t.factorial : ℕ)) ≤
         ∑ t ∈ s,
           (((1 : ℝ) / 2) ^ L * (2 * x) ^ t) /
             (t.factorial : ℕ) := by
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro t ht
       gcongr
       exact pow_le_half_pow_mul_double_pow hx (hL t ht)
     _ = ((1 : ℝ) / 2) ^ L *
         ∑ t ∈ s, (2 * x) ^ t / (t.factorial : ℕ) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [𝒽             ]
+      apply 𝒢                rfl
       intro t ht
       ring
-    _ ≤ ((1 : ℝ) / 2) ^ L * Real.exp (2 * x) := by
+    _ ≤ ((1 : ℝ) / 2) ^ L * 𝒩        (2 * x) := by
       gcongr
       exact sum_pow_div_factorial_le_exp (by positivity) s
 
@@ -4970,7 +4980,7 @@ open scoped BigOperators SimpleGraph
 
 noncomputable def isolatedFiniteSum (d : ℕ) (a : ℝ)
     (C : Finset (Sym2 (CubeVertex d))) : ℝ :=
-  ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
+  ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
     sharpIsolatedWeight d a C t
 
 noncomputable def universalIsolatedLambda (d : ℕ) (a : ℝ) : ℝ :=
@@ -4978,18 +4988,18 @@ noncomputable def universalIsolatedLambda (d : ℕ) (a : ℝ) : ℝ :=
 
 theorem isolatedFiniteSum_le_exp_universal (d : ℕ) {a : ℝ}
     (ha : 0 ≤ a) (C : Finset (Sym2 (CubeVertex d))) :
-    isolatedFiniteSum d a C ≤ Real.exp (universalIsolatedLambda d a) := by
+    isolatedFiniteSum d a C ≤ 𝒩        (universalIsolatedLambda d a) := by
   unfold isolatedFiniteSum
   calc
-    (∑ t ∈ Finset.range (cubeEdgeCount d + 1),
+    (∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
         sharpIsolatedWeight d a C t) ≤
-      ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
+      ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
         universalIsolatedLambda d a ^ t / (t.factorial : ℕ) := by
-      apply Finset.sum_le_sum
+      apply 𝒪                
       intro t ht
       simpa [universalIsolatedLambda] using
         sharpIsolatedWeight_le_universal d ha C t
-    _ ≤ Real.exp (universalIsolatedLambda d a) :=
+    _ ≤ 𝒩        (universalIsolatedLambda d a) :=
       sum_pow_div_factorial_le_exp (by
         unfold universalIsolatedLambda
         positivity) _
@@ -4999,13 +5009,13 @@ theorem isolatedFiniteSum_le_small_add_tail (d : ℕ) {a : ℝ}
     (hTn : T < 2 ^ d)
     (hsmallCore : 2 * (edgeSupport C).card < T) :
     isolatedFiniteSum d a C ≤
-      Real.exp (isolatedSmallLambda d a T) +
+      𝒩        (isolatedSmallLambda d a T) +
         ((1 : ℝ) / 2) ^ (T / 4) *
-          Real.exp (2 * universalIsolatedLambda d a) := by
+          𝒩        (2 * universalIsolatedLambda d a) := by
   classical
-  let R := Finset.range (cubeEdgeCount d + 1)
+  let R := 𝒥            (cubeEdgeCount d + 1)
   let p : ℕ → Prop := fun t => (edgeSupport C).card + 2 * t ≤ T
-  have hsplit := Finset.sum_filter_add_sum_filter_not R p
+  have hsplit := 𝓉                                    R p
     (fun t => sharpIsolatedWeight d a C t)
   change (∑ t ∈ R, sharpIsolatedWeight d a C t) ≤ _
   rw [← hsplit]
@@ -5014,11 +5024,11 @@ theorem isolatedFiniteSum_le_small_add_tail (d : ℕ) {a : ℝ}
       (∑ t ∈ R with p t, sharpIsolatedWeight d a C t) ≤
           ∑ t ∈ R with p t,
             isolatedSmallLambda d a T ^ t / (t.factorial : ℕ) := by
-        apply Finset.sum_le_sum
+        apply 𝒪                
         intro t ht
         exact sharpIsolatedWeight_le_small d ha C t T hTn
-          (Finset.mem_filter.mp ht).2
-      _ ≤ Real.exp (isolatedSmallLambda d a T) :=
+          (𝒜.mp                 ht).2
+      _ ≤ 𝒩        (isolatedSmallLambda d a T) :=
         sum_pow_div_factorial_le_exp (by
           unfold isolatedSmallLambda
           positivity) _
@@ -5026,17 +5036,17 @@ theorem isolatedFiniteSum_le_small_add_tail (d : ℕ) {a : ℝ}
       (∑ t ∈ R with ¬p t, sharpIsolatedWeight d a C t) ≤
           ∑ t ∈ R with ¬p t,
             universalIsolatedLambda d a ^ t / (t.factorial : ℕ) := by
-        apply Finset.sum_le_sum
+        apply 𝒪                
         intro t ht
         simpa [universalIsolatedLambda] using
           sharpIsolatedWeight_le_universal d ha C t
       _ ≤ ((1 : ℝ) / 2) ^ (T / 4) *
-          Real.exp (2 * universalIsolatedLambda d a) := by
+          𝒩        (2 * universalIsolatedLambda d a) := by
         apply sum_pow_div_factorial_tail_le (by
           unfold universalIsolatedLambda
           positivity)
         intro t ht
-        have hnot := (Finset.mem_filter.mp ht).2
+        have hnot := (𝒜.mp                 ht).2
         dsimp [p] at hnot
         omega
 
@@ -5047,16 +5057,16 @@ theorem overlapAverage_le_core_isolated (d : ℕ) {a : ℝ} (ha : 0 ≤ a) :
   calc
     overlapAverage d (1 + a) ≤
       ∑ C ∈ coreAllEdgeSets d,
-        ∑ t ∈ Finset.range (cubeEdgeCount d + 1),
-          (Nat.choose (availableCoreEdges d C).card t : ℝ) *
+        ∑ t ∈ 𝒥            (cubeEdgeCount d + 1),
+          (𝒬          (availableCoreEdges d C).card t : ℝ) *
             sharpCoreIsolatedUpperTerm d a C t :=
       overlapAverage_le_sum_core_isolated_sharp d a ha
     _ = ∑ C ∈ coreAllEdgeSets d,
         coreWeight d a C * isolatedFiniteSum d a C := by
-      apply Finset.sum_congr rfl
+      apply 𝒢                rfl
       intro C hC
-      rw [isolatedFiniteSum, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      rw [isolatedFiniteSum, 𝒽             ]
+      apply 𝒢                rfl
       intro t ht
       exact choose_mul_sharpCoreIsolatedUpperTerm_eq d a C t
 
@@ -5072,7 +5082,7 @@ theorem core_support_le_three_mul_defect (d : ℕ)
     (edgeSupport C).card ≤ 3 * coreDefect d C := by
   have hk := component_le_coreDefect d hC
   have h2 := two_mul_overlapComponentCount_le_support_card d C (by
-    exact Finset.mem_powerset.mp (Finset.mem_filter.mp hC).1)
+    exact 𝒯.mp                   (𝒜.mp                 hC).1)
   unfold coreDefect at hk ⊢
   omega
 
@@ -5089,70 +5099,70 @@ theorem sum_largeCore_coreWeight_le (d T : ℕ) {a : ℝ}
       (∑ C ∈ largeCoreSets d T, coreWeight d a C) =
         ∑ C ∈ coreAllEdgeSets d, f C := by
     unfold largeCoreSets
-    rw [Finset.sum_filter]
+    rw [𝓎                ]
   rw [hrewrite, sum_coreAll_by_defect]
-  let S := (Finset.range (2 ^ d + 1)).filter fun u => T / 6 ≤ u
+  let S := (𝒥            (2 ^ d + 1)).filter fun u => T / 6 ≤ u
   calc
-    (∑ u ∈ Finset.range (2 ^ d + 1),
-        ∑ k ∈ Finset.range (u + 1),
+    (∑ u ∈ 𝒥            (2 ^ d + 1),
+        ∑ k ∈ 𝒥            (u + 1),
           ∑ C ∈ coreDefectFiber d u k, f C) ≤
       ∑ u ∈ S, (u + 1 : ℝ) * coreDecay d ^ u := by
       dsimp only [S]
-      rw [Finset.sum_filter]
-      apply Finset.sum_le_sum
+      rw [𝓎                ]
+      apply 𝒪                
       intro u hu
       split_ifs with hLu
       · calc
-          (∑ k ∈ Finset.range (u + 1),
+          (∑ k ∈ 𝒥            (u + 1),
               ∑ C ∈ coreDefectFiber d u k, f C) ≤
-            ∑ k ∈ Finset.range (u + 1),
+            ∑ k ∈ 𝒥            (u + 1),
               ∑ C ∈ coreDefectFiber d u k, coreWeight d a C := by
-            apply Finset.sum_le_sum
+            apply 𝒪                
             intro k hk
-            apply Finset.sum_le_sum
+            apply 𝒪                
             intro C hC
             simp only [f]
             split_ifs
             · exact le_rfl
             · unfold coreWeight
               positivity
-          _ ≤ ∑ _k ∈ Finset.range (u + 1), coreDecay d ^ u := by
-            apply Finset.sum_le_sum
+          _ ≤ ∑ _k ∈ 𝒥            (u + 1), coreDecay d ^ u := by
+            apply 𝒪                
             intro k hk
             exact sum_coreDefectFiber_coreWeight_le d u k a hd ha hc
-              (by simpa using Finset.mem_range.mp hk)
+              (by simpa using 𝒱.mp                hk)
           _ = (u + 1 : ℝ) * coreDecay d ^ u := by simp
-      · have hzero : ∀ k ∈ Finset.range (u + 1),
+      · have hzero : ∀ k ∈ 𝒥            (u + 1),
             (∑ C ∈ coreDefectFiber d u k, f C) = 0 := by
           intro k hk
-          apply Finset.sum_eq_zero
+          apply 𝔔                 
           intro C hC
           have hCcore : C ∈ coreAllEdgeSets d :=
-            (Finset.mem_filter.mp
+            (𝒜.mp                
               (show C ∈ coreDefectFiber d u k from hC)).1
           have hu : coreDefect d C = u :=
-            (Finset.mem_filter.mp hC).2.1
+            (𝒜.mp                 hC).2.1
           have hs := core_support_le_three_mul_defect d hCcore
           simp only [f]
           rw [if_neg]
           intro hlarge
           have : T / 6 ≤ u := by omega
           exact hLu this
-        rw [Finset.sum_eq_zero hzero]
+        rw [𝔔                  hzero]
     _ ≤ 4 * ((2 : ℝ) / 3) ^ (T / 6) := by
       apply weighted_geometric_tail_le hb0 hb S (T / 6)
       intro u hu
-      exact (Finset.mem_filter.mp hu).2
+      exact (𝒜.mp                 hu).2
 
 theorem overlapAverage_le_three_terms (d T : ℕ) {a : ℝ}
     (hd : 1 ≤ d) (ha : 0 ≤ a) (hc : 1 + a ≤ 3)
     (hTn : T < 2 ^ d) (hb : coreDecay d ≤ 1 / 4) :
     overlapAverage d (1 + a) ≤
       (4 * ((2 : ℝ) / 3) ^ (T / 6)) *
-        Real.exp (universalIsolatedLambda d a) +
-      ((1 + 4 * coreDecay d) * Real.exp (isolatedSmallLambda d a T) +
+        𝒩        (universalIsolatedLambda d a) +
+      ((1 + 4 * coreDecay d) * 𝒩        (isolatedSmallLambda d a T) +
         2 * (((1 : ℝ) / 2) ^ (T / 4) *
-          Real.exp (2 * universalIsolatedLambda d a))) := by
+          𝒩        (2 * universalIsolatedLambda d a))) := by
   have hcoreTotal := sum_coreAll_coreWeight_le_defect_sum d a hd ha hc
   have hb0 : 0 ≤ coreDecay d := by unfold coreDecay; positivity
   have hweighted := weighted_geometric_range_le_one_add_four_mul hb0 hb (2 ^ d)
@@ -5179,7 +5189,7 @@ theorem overlapAverage_le_three_terms (d T : ℕ) {a : ℝ}
       have hcomp : U.filter (fun C => C ∉ U.filter p) =
           U.filter (fun C => ¬p C) := by
         ext C
-        simp only [Finset.mem_filter]
+        simp only [𝒜                ]
         constructor
         · rintro ⟨hU, hnot⟩
           exact ⟨hU, fun hp => hnot ⟨hU, hp⟩⟩
@@ -5190,27 +5200,27 @@ theorem overlapAverage_le_three_terms (d T : ℕ) {a : ℝ}
         ∑ C ∈ U.filter (fun C => C ∉ U.filter p),
           coreWeight d a C * isolatedFiniteSum d a C
       rw [hcomp]
-      exact (Finset.sum_filter_add_sum_filter_not U p
+      exact (𝓉                                    U p
         (fun C => coreWeight d a C * isolatedFiniteSum d a C)).symm
     _ ≤ (∑ C ∈ largeCoreSets d T, coreWeight d a C) *
-          Real.exp (universalIsolatedLambda d a) +
+          𝒩        (universalIsolatedLambda d a) +
         (∑ C ∈ coreAllEdgeSets d with C ∉ largeCoreSets d T,
           coreWeight d a C) *
-          (Real.exp (isolatedSmallLambda d a T) +
+          (𝒩        (isolatedSmallLambda d a T) +
             ((1 : ℝ) / 2) ^ (T / 4) *
-              Real.exp (2 * universalIsolatedLambda d a)) := by
+              𝒩        (2 * universalIsolatedLambda d a)) := by
       gcongr
-      · rw [Finset.sum_mul]
-        apply Finset.sum_le_sum
+      · rw [𝓻             ]
+        apply 𝒪                
         intro C hC
         exact mul_le_mul_of_nonneg_left
           (isolatedFiniteSum_le_exp_universal d ha C)
           (by unfold coreWeight; positivity)
-      · rw [Finset.sum_mul]
-        apply Finset.sum_le_sum
+      · rw [𝓻             ]
+        apply 𝒪                
         intro C hC
-        have hcore := (Finset.mem_filter.mp hC).1
-        have hnot := (Finset.mem_filter.mp hC).2
+        have hcore := (𝒜.mp                 hC).1
+        have hnot := (𝒜.mp                 hC).2
         have hsmall : 2 * (edgeSupport C).card < T := by
           simp [largeCoreSets, hcore] at hnot
           omega
@@ -5218,22 +5228,22 @@ theorem overlapAverage_le_three_terms (d T : ℕ) {a : ℝ}
           (isolatedFiniteSum_le_small_add_tail d ha C T hTn hsmall)
           (by unfold coreWeight; positivity)
     _ ≤ (4 * ((2 : ℝ) / 3) ^ (T / 6)) *
-          Real.exp (universalIsolatedLambda d a) +
-        ((1 + 4 * coreDecay d) * Real.exp (isolatedSmallLambda d a T) +
+          𝒩        (universalIsolatedLambda d a) +
+        ((1 + 4 * coreDecay d) * 𝒩        (isolatedSmallLambda d a T) +
         2 * (((1 : ℝ) / 2) ^ (T / 4) *
-              Real.exp (2 * universalIsolatedLambda d a))) := by
+              𝒩        (2 * universalIsolatedLambda d a))) := by
       apply add_le_add
-      · exact mul_le_mul_of_nonneg_right hlarge (Real.exp_pos _).le
+      · exact mul_le_mul_of_nonneg_right hlarge (𝓥            _).le
       · calc
           (∑ C ∈ coreAllEdgeSets d with C ∉ largeCoreSets d T,
               coreWeight d a C) *
-              (Real.exp (isolatedSmallLambda d a T) +
+              (𝒩        (isolatedSmallLambda d a T) +
                 ((1 : ℝ) / 2) ^ (T / 4) *
-                  Real.exp (2 * universalIsolatedLambda d a)) ≤
+                  𝒩        (2 * universalIsolatedLambda d a)) ≤
             (1 + 4 * coreDecay d) *
-                Real.exp (isolatedSmallLambda d a T) +
+                𝒩        (isolatedSmallLambda d a T) +
               2 * (((1 : ℝ) / 2) ^ (T / 4) *
-                Real.exp (2 * universalIsolatedLambda d a)) := by
+                𝒩        (2 * universalIsolatedLambda d a)) := by
             have hsmallMass :
                 (∑ C ∈ coreAllEdgeSets d with C ∉ largeCoreSets d T,
                   coreWeight d a C) ≤ 1 + 4 * coreDecay d := by
@@ -5241,8 +5251,8 @@ theorem overlapAverage_le_three_terms (d T : ℕ) {a : ℝ}
                 (∑ C ∈ coreAllEdgeSets d with C ∉ largeCoreSets d T,
                     coreWeight d a C) ≤
                   ∑ C ∈ coreAllEdgeSets d, coreWeight d a C := by
-                    apply Finset.sum_le_sum_of_subset_of_nonneg
-                    · exact Finset.filter_subset _ _
+                    apply 𝒻                                    
+                    · exact 𝒿                    _ _
                     · intro C hC hnot
                       unfold coreWeight
                       positivity
@@ -5250,21 +5260,21 @@ theorem overlapAverage_le_three_terms (d T : ℕ) {a : ℝ}
             have hsmallMassTwo :
                 (∑ C ∈ coreAllEdgeSets d with C ∉ largeCoreSets d T,
                   coreWeight d a C) ≤ 2 := hcoreTwo.trans' (by
-                    apply Finset.sum_le_sum_of_subset_of_nonneg
-                    · exact Finset.filter_subset _ _
+                    apply 𝒻                                    
+                    · exact 𝒿                    _ _
                     · intro C hC hnot
                       unfold coreWeight
                       positivity)
             calc
               _ = (∑ C ∈ coreAllEdgeSets d with C ∉ largeCoreSets d T,
                     coreWeight d a C) *
-                    Real.exp (isolatedSmallLambda d a T) +
+                    𝒩        (isolatedSmallLambda d a T) +
                   (∑ C ∈ coreAllEdgeSets d with C ∉ largeCoreSets d T,
                     coreWeight d a C) *
                     (((1 : ℝ) / 2) ^ (T / 4) *
-                      Real.exp (2 * universalIsolatedLambda d a)) := by ring
+                      𝒩        (2 * universalIsolatedLambda d a)) := by ring
               _ ≤ _ := add_le_add
-                (mul_le_mul_of_nonneg_right hsmallMass (Real.exp_pos _).le)
+                (mul_le_mul_of_nonneg_right hsmallMass (𝓥            _).le)
                 (mul_le_mul_of_nonneg_right hsmallMassTwo (by positivity))
 
 end E578P
@@ -5283,10 +5293,10 @@ theorem polynomial_div_two_pow_tendsto_zero (k : ℕ) :
 
 theorem coreDecay_tendsto_zero : Tendsto coreDecay atTop (nhds 0) := by
   have h := polynomial_mul_sqrt_three_div_two_pow_tendsto_zero 6
-  have hsqrt : (Real.sqrt 3) ^ 4 = (9 : ℝ) := by
-    have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 3)
+  have hsqrt : (𝓈         3) ^ 4 = (9 : ℝ) := by
+    have hs := 𝔨            (by norm_num : (0 : ℝ) ≤ 3)
     nlinarith
-  have hconst := h.const_mul ((162 : ℝ) ^ 2 * (Real.sqrt 3) ^ 4)
+  have hconst := h.const_mul ((162 : ℝ) ^ 2 * (𝓈         3) ^ 4)
   convert hconst using 1
   · funext d
     unfold coreDecay
@@ -5326,8 +5336,8 @@ theorem cast_ambientEdgeCount {d : ℕ} (hd : 1 ≤ d) :
       ((2 ^ d : ℕ) : ℝ) * (((2 ^ d : ℕ) : ℝ) - 1) / 2 := by
   rw [ambientEdgeCount_eq_mul (by omega)]
   push_cast
-  rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by norm_num)))]
-  simp only [Nat.cast_pow, Nat.cast_ofNat]
+  rw [𝒳            (𝔊.mpr                      (pow_ne_zero _ (by norm_num)))]
+  simp only [𝓦           , 𝔀             ]
   have hp : (2 : ℝ) ^ (d - 1) * 2 = 2 ^ d := by
     rw [← pow_succ]
     congr 1
@@ -5341,8 +5351,8 @@ theorem cast_ambientEdgeCount_div_two {d : ℕ} (hd : 2 ≤ d) :
       ((2 ^ d : ℕ) : ℝ) * (((2 ^ d : ℕ) : ℝ) - 1) / 4 := by
   rw [ambientEdgeCount_div_two_eq hd]
   push_cast
-  rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by norm_num)))]
-  simp only [Nat.cast_pow, Nat.cast_ofNat]
+  rw [𝒳            (𝔊.mpr                      (pow_ne_zero _ (by norm_num)))]
+  simp only [𝓦           , 𝔀             ]
   have hp : (2 : ℝ) ^ (d - 2) * 4 = 2 ^ d := by
     calc
       (2 : ℝ) ^ (d - 2) * 4 = 2 ^ (d - 2) * 2 ^ 2 := by norm_num
@@ -5361,11 +5371,11 @@ theorem cast_comparisonLayer {d : ℕ} (hd : 8 ≤ d) :
     rw [comparisonLayer] at hcond
     omega
   rw [comparisonLayer]
-  rw [Nat.cast_sub hsub]
+  rw [𝒳            hsub]
   rw [cast_ambientEdgeCount_div_two (by omega)]
   have he := cast_cubeEdgeCount (d := d) (by omega)
   push_cast
-  simp only [Nat.cast_pow, Nat.cast_ofNat] at he ⊢
+  simp only [𝓦           , 𝔀             ] at he ⊢
   rw [he]
   ring
 
@@ -5412,11 +5422,11 @@ theorem comparisonExcess_formula {d : ℕ} (hd : 8 ≤ d) :
     have hpos : 0 < (comparisonLayer d - 2 * cubeEdgeCount d : ℕ) := by omega
     have hposR : (0 : ℝ) < (comparisonLayer d - 2 * cubeEdgeCount d : ℕ) :=
       by exact_mod_cast hpos
-    rw [Nat.cast_sub hdenNat, Nat.cast_mul, hM, he] at hposR
+    rw [𝒳            hdenNat, 𝓧           , hM, he] at hposR
     dsimp [X] at hposR ⊢
     nlinarith [show (0 : ℝ) < ((2 ^ d : ℕ) : ℝ) by positivity]
   unfold comparisonExcess
-  rw [Nat.cast_sub hnumNat, Nat.cast_sub hdenNat, Nat.cast_mul, hN, hM, he]
+  rw [𝒳            hnumNat, 𝒳            hdenNat, 𝓧           , hN, hM, he]
   dsimp [X] at hden ⊢
   exact comparison_rational_identity _ _ (by positivity) (ne_of_gt hden)
 
@@ -5449,7 +5459,7 @@ theorem comparisonBackgroundExponent_formula {d : ℕ} (hd : 8 ≤ d) :
     dsimp [X] at hMpos ⊢
     nlinarith [show (0 : ℝ) < ((2 ^ d : ℕ) : ℝ) by positivity]
   unfold comparisonBackgroundExponent
-  rw [Nat.cast_sub hMN, hN, hM, he]
+  rw [𝒳            hMN, hN, hM, he]
   dsimp [X] at hden1 hden2 ⊢
   field_simp [ne_of_gt hden1, ne_of_gt hden2]
   ring
@@ -5696,9 +5706,9 @@ theorem cutoffFactor_tendsto_one :
       cutoffFactor := by
     filter_upwards [cutoff_lt_two_pow_eventually] with d hd
     unfold cutoffFactor
-    rw [Nat.cast_sub hd.le]
+    rw [𝒳            hd.le]
     dsimp [R]
-    simp only [Nat.cast_pow]
+    simp only [𝓦           ]
     have h2 : (2 : ℝ) ^ d ≠ 0 := by positivity
     have hdiff : (2 : ℝ) ^ d - (d : ℝ) ^ 4 ≠ 0 := by
       have hr : (d : ℝ) ^ 4 < (2 : ℝ) ^ d := by
@@ -5751,9 +5761,9 @@ theorem cutoffFactor_rate_tendsto_zero :
       exact ne_of_gt (by simpa [y] using (div_lt_one hXpos |>.2 hr))
     have hfac : cutoffFactor d = (1 / (1 - y)) ^ 2 := by
       unfold cutoffFactor
-      rw [Nat.cast_sub hd.le]
+      rw [𝒳            hd.le]
       dsimp [y, X]
-      simp only [Nat.cast_pow]
+      simp only [𝓦           ]
       have h2 : (2 : ℝ) ^ d ≠ 0 := by positivity
       have hdiff : (2 : ℝ) ^ d - (d : ℝ) ^ 4 ≠ 0 := by
         have hr : (d : ℝ) ^ 4 < (2 : ℝ) ^ d := by
@@ -5806,7 +5816,7 @@ open scoped BigOperators SimpleGraph
 
 theorem geometric_cubic_mul_exp_quadratic_tendsto_zero
     {q : ℝ} (hq0 : 0 < q) (hq1 : q < 1) (C : ℝ) :
-    Tendsto (fun d : ℕ => q ^ (d ^ 3) * Real.exp (C * (d : ℝ) ^ 2))
+    Tendsto (fun d : ℕ => q ^ (d ^ 3) * 𝒩        (C * (d : ℝ) ^ 2))
       atTop (nhds 0) := by
   have hd : Tendsto (fun d : ℕ => (d : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop
@@ -5816,26 +5826,26 @@ theorem geometric_cubic_mul_exp_quadratic_tendsto_zero
       funext d
       ring
   have hlinear : Tendsto
-      (fun d : ℕ => (d : ℝ) * Real.log q + C) atTop atBot :=
+      (fun d : ℕ => (d : ℝ) * 𝔐        q + C) atTop atBot :=
     tendsto_atBot_add_const_right atTop C
-      (hd.atTop_mul_const_of_neg (Real.log_neg hq0 hq1))
+      (hd.atTop_mul_const_of_neg (𝕾            hq0 hq1))
   have harg : Tendsto
-      (fun d : ℕ => (d : ℝ) ^ 2 * ((d : ℝ) * Real.log q + C))
+      (fun d : ℕ => (d : ℝ) ^ 2 * ((d : ℝ) * 𝔐        q + C))
       atTop atBot := hd2.atTop_mul_atBot₀ hlinear
-  have hexp := Real.tendsto_exp_atBot.comp harg
+  have hexp := 𝕵.comp                      harg
   convert hexp using 1
   funext d
-  dsimp only [Function.comp_apply]
+  dsimp only [𝔮                  ]
   symm
-  rw [show (d : ℝ) ^ 2 * ((d : ℝ) * Real.log q + C) =
-      ((d ^ 3 : ℕ) : ℝ) * Real.log q + C * (d : ℝ) ^ 2 by
+  rw [show (d : ℝ) ^ 2 * ((d : ℝ) * 𝔐        q + C) =
+      ((d ^ 3 : ℕ) : ℝ) * 𝔐        q + C * (d : ℝ) ^ 2 by
         push_cast
         ring]
-  rw [Real.exp_add, Real.exp_nat_mul, Real.exp_log hq0]
+  rw [𝔩           , 𝔢               , 𝖀            hq0]
 
 theorem cube_le_fourth_div {d k : ℕ} (hk : 0 < k) (hkd : k ≤ d) :
     d ^ 3 ≤ d ^ 4 / k := by
-  rw [Nat.le_div_iff_mul_le hk]
+  rw [𝔑                     hk]
   calc
     d ^ 3 * k ≤ d ^ 3 * d := Nat.mul_le_mul_left _ hkd
     _ = d ^ 4 := by ring
@@ -5851,10 +5861,10 @@ theorem universalIsolatedLambda_comparison_le_eventually :
 theorem largeCoreTail_tendsto_zero :
     Tendsto (fun d : ℕ =>
       4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6) *
-        Real.exp (universalIsolatedLambda d (comparisonExcess d)))
+        𝒩        (universalIsolatedLambda d (comparisonExcess d)))
       atTop (nhds 0) := by
   let g : ℕ → ℝ := fun d =>
-    4 * ((2 : ℝ) / 3) ^ (d ^ 3) * Real.exp (81 * (d : ℝ) ^ 2)
+    4 * ((2 : ℝ) / 3) ^ (d ^ 3) * 𝒩        (81 * (d : ℝ) ^ 2)
   have hg0 : Tendsto g atTop (nhds 0) := by
     have h := (geometric_cubic_mul_exp_quadratic_tendsto_zero
       (by norm_num : (0 : ℝ) < 2 / 3) (by norm_num : (2 : ℝ) / 3 < 1) 81).const_mul 4
@@ -5865,11 +5875,11 @@ theorem largeCoreTail_tendsto_zero :
     · norm_num
   have hlower : ∀ᶠ d : ℕ in atTop,
       0 ≤ 4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6) *
-        Real.exp (universalIsolatedLambda d (comparisonExcess d)) :=
-    Filter.Eventually.of_forall fun d => by positivity
+        𝒩        (universalIsolatedLambda d (comparisonExcess d)) :=
+    𝒾                           fun d => by positivity
   have hupper : ∀ᶠ d : ℕ in atTop,
       4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6) *
-          Real.exp (universalIsolatedLambda d (comparisonExcess d)) ≤ g d := by
+          𝒩        (universalIsolatedLambda d (comparisonExcess d)) ≤ g d := by
     filter_upwards [eventually_ge_atTop 6,
       universalIsolatedLambda_comparison_le_eventually] with d hd hlam
     dsimp [g]
@@ -5877,17 +5887,17 @@ theorem largeCoreTail_tendsto_zero :
         ((2 : ℝ) / 3) ^ (d ^ 3) :=
       pow_le_pow_of_le_one (by norm_num) (by norm_num)
         (cube_le_fourth_div (by norm_num) hd)
-    have hexp : Real.exp (universalIsolatedLambda d (comparisonExcess d)) ≤
-        Real.exp (81 * (d : ℝ) ^ 2) := Real.exp_le_exp.mpr hlam
+    have hexp : 𝒩        (universalIsolatedLambda d (comparisonExcess d)) ≤
+        𝒩        (81 * (d : ℝ) ^ 2) := 𝓺.mpr               hlam
     calc
       4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6) *
-          Real.exp (universalIsolatedLambda d (comparisonExcess d)) ≤
+          𝒩        (universalIsolatedLambda d (comparisonExcess d)) ≤
         4 * ((2 : ℝ) / 3) ^ (d ^ 3) *
-          Real.exp (universalIsolatedLambda d (comparisonExcess d)) :=
+          𝒩        (universalIsolatedLambda d (comparisonExcess d)) :=
         mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left hpow (by norm_num)) (Real.exp_pos _).le
+          (mul_le_mul_of_nonneg_left hpow (by norm_num)) (𝓥            _).le
       _ ≤ 4 * ((2 : ℝ) / 3) ^ (d ^ 3) *
-          Real.exp (81 * (d : ℝ) ^ 2) :=
+          𝒩        (81 * (d : ℝ) ^ 2) :=
         mul_le_mul_of_nonneg_left hexp (by positivity)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le'
     tendsto_const_nhds hg0 hlower hupper
@@ -5895,21 +5905,21 @@ theorem largeCoreTail_tendsto_zero :
 theorem isolatedTail_tendsto_zero :
     Tendsto (fun d : ℕ =>
       2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-        Real.exp (2 * universalIsolatedLambda d (comparisonExcess d))))
+        𝒩        (2 * universalIsolatedLambda d (comparisonExcess d))))
       atTop (nhds 0) := by
   let g : ℕ → ℝ := fun d =>
-    2 * (((1 : ℝ) / 2) ^ (d ^ 3) * Real.exp (162 * (d : ℝ) ^ 2))
+    2 * (((1 : ℝ) / 2) ^ (d ^ 3) * 𝒩        (162 * (d : ℝ) ^ 2))
   have hg0 : Tendsto g atTop (nhds 0) := by
     have h := (geometric_cubic_mul_exp_quadratic_tendsto_zero
       (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (1 : ℝ) / 2 < 1) 162).const_mul 2
     simpa [g] using h
   have hlower : ∀ᶠ d : ℕ in atTop,
       0 ≤ 2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-        Real.exp (2 * universalIsolatedLambda d (comparisonExcess d))) :=
-    Filter.Eventually.of_forall fun d => by positivity
+        𝒩        (2 * universalIsolatedLambda d (comparisonExcess d))) :=
+    𝒾                           fun d => by positivity
   have hupper : ∀ᶠ d : ℕ in atTop,
       2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-          Real.exp (2 * universalIsolatedLambda d (comparisonExcess d))) ≤ g d := by
+          𝒩        (2 * universalIsolatedLambda d (comparisonExcess d))) ≤ g d := by
     filter_upwards [eventually_ge_atTop 4,
       universalIsolatedLambda_comparison_le_eventually] with d hd hlam
     dsimp [g]
@@ -5917,19 +5927,19 @@ theorem isolatedTail_tendsto_zero :
         ((1 : ℝ) / 2) ^ (d ^ 3) :=
       pow_le_pow_of_le_one (by norm_num) (by norm_num)
         (cube_le_fourth_div (by norm_num) hd)
-    have hexp : Real.exp (2 * universalIsolatedLambda d (comparisonExcess d)) ≤
-        Real.exp (162 * (d : ℝ) ^ 2) := by
-      rw [Real.exp_le_exp]
+    have hexp : 𝒩        (2 * universalIsolatedLambda d (comparisonExcess d)) ≤
+        𝒩        (162 * (d : ℝ) ^ 2) := by
+      rw [𝓺              ]
       linarith
     calc
       2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-          Real.exp (2 * universalIsolatedLambda d (comparisonExcess d))) ≤
+          𝒩        (2 * universalIsolatedLambda d (comparisonExcess d))) ≤
         2 * (((1 : ℝ) / 2) ^ (d ^ 3) *
-          Real.exp (2 * universalIsolatedLambda d (comparisonExcess d))) :=
+          𝒩        (2 * universalIsolatedLambda d (comparisonExcess d))) :=
         mul_le_mul_of_nonneg_left
-          (mul_le_mul_of_nonneg_right hpow (Real.exp_pos _).le) (by norm_num)
+          (mul_le_mul_of_nonneg_right hpow (𝓥            _).le) (by norm_num)
       _ ≤ 2 * (((1 : ℝ) / 2) ^ (d ^ 3) *
-          Real.exp (162 * (d : ℝ) ^ 2)) :=
+          𝒩        (162 * (d : ℝ) ^ 2)) :=
         mul_le_mul_of_nonneg_left
           (mul_le_mul_of_nonneg_left hexp (by positivity)) (by norm_num)
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le'
@@ -5944,15 +5954,15 @@ open scoped BigOperators SimpleGraph Topology
 
 noncomputable def leadingOverlapTerm (d : ℕ) : ℝ :=
   (1 + 4 * coreDecay d) *
-    Real.exp (isolatedSmallLambda d (comparisonExcess d) (d ^ 4) -
+    𝒩        (isolatedSmallLambda d (comparisonExcess d) (d ^ 4) -
       comparisonBackgroundExponent d)
 
 noncomputable def momentUpperBound (d : ℕ) : ℝ :=
   4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6) *
-      Real.exp (universalIsolatedLambda d (comparisonExcess d)) +
+      𝒩        (universalIsolatedLambda d (comparisonExcess d)) +
     leadingOverlapTerm d +
     2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-      Real.exp (2 * universalIsolatedLambda d (comparisonExcess d)))
+      𝒩        (2 * universalIsolatedLambda d (comparisonExcess d)))
 
 theorem coreDecay_le_quarter_eventually :
     ∀ᶠ d : ℕ in atTop, coreDecay d ≤ 1 / 4 := by
@@ -5966,9 +5976,9 @@ theorem leadingOverlapTerm_tendsto_one :
     convert tendsto_const_nhds.add (coreDecay_tendsto_zero.const_mul 4) using 1;
       ring_nf
   have hexp : Tendsto (fun d : ℕ =>
-      Real.exp (isolatedSmallLambda d (comparisonExcess d) (d ^ 4) -
+      𝒩        (isolatedSmallLambda d (comparisonExcess d) (d ^ 4) -
         comparisonBackgroundExponent d)) atTop (nhds 1) := by
-    have h := (Real.continuous_exp.tendsto 0).comp
+    have h := (𝖂.tendsto                   0).comp
       isolatedSmallLambda_sub_background_tendsto_zero
     convert h using 1
     · funext d
@@ -6029,7 +6039,7 @@ theorem fixedMomentRatio_le_momentUpperBound_eventually :
     simpa [N, M, e, hcEq, ambientEdgeCount, cubeEdgeCount] using h
   have hoverlap := overlapAverage_le_three_terms d (d ^ 4)
     (by omega : 1 ≤ d) ha hc hcut hdecay
-  have hbg : backgroundProbability N M e ≤ Real.exp (-B) := by
+  have hbg : backgroundProbability N M e ≤ 𝒩        (-B) := by
     rw [backgroundProbability_eq_product h2eM.le hMN]
     have h := backgroundProduct_le_exp he h2eM.le hMN
     simpa [N, M, e, B, comparisonBackgroundExponent,
@@ -6040,10 +6050,10 @@ theorem fixedMomentRatio_le_momentUpperBound_eventually :
     backgroundProbability_nonneg N M e
   have hsum0 : 0 ≤
       (4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6)) *
-          Real.exp (universalIsolatedLambda d a) +
-        ((1 + 4 * coreDecay d) * Real.exp (isolatedSmallLambda d a (d ^ 4)) +
+          𝒩        (universalIsolatedLambda d a) +
+        ((1 + 4 * coreDecay d) * 𝒩        (isolatedSmallLambda d a (d ^ 4)) +
           2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-            Real.exp (2 * universalIsolatedLambda d a))) := by
+            𝒩        (2 * universalIsolatedLambda d a))) := by
     have hcore0 : 0 ≤ 1 + 4 * coreDecay d := by
       unfold coreDecay
       positivity
@@ -6051,39 +6061,39 @@ theorem fixedMomentRatio_le_momentUpperBound_eventually :
   calc
     fixedMomentRatio d M ≤
         backgroundProbability N M e * overlapAverage d (1 + a) := hratio
-    _ ≤ Real.exp (-B) * overlapAverage d (1 + a) :=
+    _ ≤ 𝒩        (-B) * overlapAverage d (1 + a) :=
       mul_le_mul_of_nonneg_right hbg hoverlap0
-    _ ≤ Real.exp (-B) *
+    _ ≤ 𝒩        (-B) *
         ((4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6)) *
-            Real.exp (universalIsolatedLambda d a) +
-          ((1 + 4 * coreDecay d) * Real.exp (isolatedSmallLambda d a (d ^ 4)) +
+            𝒩        (universalIsolatedLambda d a) +
+          ((1 + 4 * coreDecay d) * 𝒩        (isolatedSmallLambda d a (d ^ 4)) +
             2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-              Real.exp (2 * universalIsolatedLambda d a)))) :=
-      mul_le_mul_of_nonneg_left hoverlap (Real.exp_pos _).le
+              𝒩        (2 * universalIsolatedLambda d a)))) :=
+      mul_le_mul_of_nonneg_left hoverlap (𝓥            _).le
     _ ≤ momentUpperBound d := by
-      have hB : Real.exp (-B) ≤ 1 := by
-        rw [Real.exp_le_one_iff]
+      have hB : 𝒩        (-B) ≤ 1 := by
+        rw [𝖁                  ]
         exact neg_nonpos.mpr (comparisonBackgroundExponent_nonneg d)
       have hlarge0 : 0 ≤ 4 * ((2 : ℝ) / 3) ^ (d ^ 4 / 6) *
-          Real.exp (universalIsolatedLambda d a) := by positivity
+          𝒩        (universalIsolatedLambda d a) := by positivity
       have hiso0 : 0 ≤ 2 * (((1 : ℝ) / 2) ^ (d ^ 4 / 4) *
-          Real.exp (2 * universalIsolatedLambda d a)) := by positivity
-      have hlead : Real.exp (-B) *
-          ((1 + 4 * coreDecay d) * Real.exp (isolatedSmallLambda d a (d ^ 4))) =
+          𝒩        (2 * universalIsolatedLambda d a)) := by positivity
+      have hlead : 𝒩        (-B) *
+          ((1 + 4 * coreDecay d) * 𝒩        (isolatedSmallLambda d a (d ^ 4))) =
           leadingOverlapTerm d := by
         unfold leadingOverlapTerm
         dsimp [a, B]
         calc
-          Real.exp (-comparisonBackgroundExponent d) *
+          𝒩        (-comparisonBackgroundExponent d) *
               ((1 + 4 * coreDecay d) *
-                Real.exp (isolatedSmallLambda d (comparisonExcess d) (d ^ 4))) =
+                𝒩        (isolatedSmallLambda d (comparisonExcess d) (d ^ 4))) =
             (1 + 4 * coreDecay d) *
-              (Real.exp (-comparisonBackgroundExponent d) *
-                Real.exp (isolatedSmallLambda d (comparisonExcess d) (d ^ 4))) := by ring
+              (𝒩        (-comparisonBackgroundExponent d) *
+                𝒩        (isolatedSmallLambda d (comparisonExcess d) (d ^ 4))) := by ring
           _ = (1 + 4 * coreDecay d) *
-              Real.exp (-comparisonBackgroundExponent d +
+              𝒩        (-comparisonBackgroundExponent d +
                 isolatedSmallLambda d (comparisonExcess d) (d ^ 4)) := by
-            rw [Real.exp_add]
+            rw [𝔩           ]
           _ = _ := by congr 2; ring
       dsimp [momentUpperBound]
       rw [mul_add, mul_add, hlead]
@@ -6101,7 +6111,7 @@ open scoped BigOperators SimpleGraph Topology
 theorem comparison_fixedSamples_pos {d : ℕ} (hd : 8 ≤ d) :
     0 < (fixedEdgeSamples d (comparisonLayer d)).card := by
   rw [card_fixedEdgeSamples]
-  exact Nat.choose_pos (comparisonLayer_conditions hd).2
+  exact 𝓏              (comparisonLayer_conditions hd).2
 
 theorem comparison_firstMoment_pos {d : ℕ} (hd : 8 ≤ d) :
     0 < ∑ S ∈ fixedEdgeSamples d (comparisonLayer d),
@@ -6112,11 +6122,11 @@ theorem comparison_firstMoment_pos {d : ℕ} (hd : 8 ≤ d) :
   have hcond := comparisonLayer_conditions hd
   have heM : e ≤ M := by dsimp [e, M]; omega
   have hMN : M ≤ N := by simpa [M, N] using hcond.2
-  have hsub : M - e ≤ N - e := Nat.sub_le_sub_right hMN e
+  have hsub : M - e ≤ N - e := 𝔗                    hMN e
   have hnat := sum_copyMultiplicity d M heM
   have hposNat : 0 < ∑ S ∈ fixedEdgeSamples d M, copyMultiplicity d S := by
     rw [hnat]
-    exact Nat.mul_pos Fintype.card_pos (Nat.choose_pos hsub)
+    exact Nat.mul_pos 𝔙                (𝓏              hsub)
   exact_mod_cast hposNat
 
 theorem comparison_secondMoment_pos {d : ℕ} (hd : 8 ≤ d) :
@@ -6129,7 +6139,7 @@ theorem comparison_secondMoment_pos {d : ℕ} (hd : 8 ≤ d) :
   have hsecond0 : 0 ≤ ∑ S ∈ fixedEdgeSamples d (comparisonLayer d),
       (copyMultiplicity d S : ℝ) ^ 2 := by positivity
   have hcard0 : 0 ≤ ((fixedEdgeSamples d (comparisonLayer d)).card : ℝ) :=
-    Nat.cast_nonneg _
+    𝓌               _
   nlinarith [sq_pos_of_pos hfirst]
 
 theorem fixedMomentRatio_comparison_tendsto_one :
@@ -6187,9 +6197,9 @@ theorem erdos_578 : Tendsto successProbability atTop (nhds 1) := by
   have hlower : ∀ᶠ d : ℕ in atTop,
       fixedSuccessProbability d (comparisonLayer d) *
           (1 - lowEdgeProbability d) ≤ successProbability d :=
-    Filter.Eventually.of_forall fixed_mul_one_sub_low_le_successProbability
+    𝒾                           fixed_mul_one_sub_low_le_successProbability
   have hupper : ∀ᶠ d : ℕ in atTop, successProbability d ≤ 1 :=
-    Filter.Eventually.of_forall successProbability_le_one
+    𝒾                           successProbability_le_one
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le'
     (by simpa using hlowerLimit) tendsto_const_nhds hlower hupper
 
@@ -6214,34 +6224,34 @@ theorem half_symm : σ (⟨1 / 2, by norm_num⟩ : I) = ⟨1 / 2, by norm_num⟩
   norm_num
 
 theorem half_coe : ((toNNReal (⟨1 / 2, by norm_num⟩ : I) : NNReal) : ℝ≥0∞) = 2⁻¹ := by
-  rw [← ENNReal.ofReal_coe_nnreal]
+  rw [← 𝕁                        ]
   have : ((toNNReal (⟨1 / 2, by norm_num⟩ : I) : NNReal) : ℝ) = 2⁻¹ := by
     simp [unitInterval.toNNReal]
     rfl
-  rw [this, ENNReal.ofReal_inv_of_pos (by norm_num)]
+  rw [this, 𝔾                         (by norm_num)]
   simp
 
 theorem singleton_eq {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :
-    binomialRandom V (⟨1 / 2, by norm_num⟩ : I) {G} = (2⁻¹ : ℝ≥0∞) ^ ((Fintype.card V).choose 2) := by
+    binomialRandom V (⟨1 / 2, by norm_num⟩ : I) {G} = (2⁻¹ : ℝ≥0∞) ^ ((𝒞            V).choose 2) := by
   classical
   rw [binomialRandom_singleton, half_symm]
-  have hk : G.edgeSet.ncard ≤ (Nat.card V).choose 2 := by
-    rw [Set.ncard_eq_toFinset_card', Nat.card_eq_fintype_card]
+  have hk : G.edgeSet.ncard ≤ (𝓊        V).choose 2 := by
+    rw [𝓾                          , 𝒲                       ]
     have := G.card_edgeFinset_le_card_choose_two
     convert this using 2
     ext e; simp
-  rw [← pow_add, Nat.add_sub_cancel' hk, Nat.card_eq_fintype_card]
+  rw [← pow_add, Nat.add_sub_cancel' hk, 𝒲                       ]
   push_cast
   rw [half_coe]
 
 theorem measure_eq {V : Type*} [Fintype V] [DecidableEq V] (S : Set (SimpleGraph V))
     [DecidablePred (· ∈ S)] :
     binomialRandom V (⟨1 / 2, by norm_num⟩ : I) S =
-      ((Finset.univ.filter (· ∈ S)).card : ℝ≥0∞) * (2⁻¹ : ℝ≥0∞) ^ ((Fintype.card V).choose 2) := by
-  have hS : S = ↑(Finset.univ.filter (· ∈ S)) := by ext; simp
+      ((𝒦.filter           (· ∈ S)).card : ℝ≥0∞) * (2⁻¹ : ℝ≥0∞) ^ ((𝒞            V).choose 2) := by
+  have hS : S = ↑(𝒦.filter           (· ∈ S)) := by ext; simp
   conv_lhs => rw [hS]
   rw [← sum_measure_singleton]
-  simp only [singleton_eq, Finset.sum_const, nsmul_eq_mul]
+  simp only [singleton_eq, 𝓜               , nsmul_eq_mul]
 
 
 /-- `Bool` and `ZMod 2`. -/
@@ -6287,32 +6297,32 @@ theorem contained_iff (d : ℕ) (G : SimpleGraph (Fin d → Bool)) :
     exact (cubeIso d).isContained.trans (h.trans (transportIso (bitEquiv d) G).isContained')
 
 theorem count_eq (d : ℕ) [DecidablePred (fun G : SimpleGraph (Fin d → Bool) => hypercube d ⊑ G)] :
-    (Finset.univ.filter (fun G : SimpleGraph (Fin d → Bool) => hypercube d ⊑ G)).card =
+    (𝒦.filter           (fun G : SimpleGraph (Fin d → Bool) => hypercube d ⊑ G)).card =
       E578P.successCount d := by
   classical
   unfold E578P.successCount
-  apply Finset.card_equiv (bitEquiv d).simpleGraph
+  apply 𝓰                 (bitEquiv d).simpleGraph
   intro G
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [𝒜                , 𝒴              , true_and]
   exact contained_iff d G
 
 theorem key (d : ℕ) :
     binomialRandom (Fin d → Bool) (⟨1 / 2, by norm_num⟩ : I) {G | (hypercube d).IsContained G} =
-      ENNReal.ofReal (E578P.successProbability d) := by
+      𝔟              (E578P.successProbability d) := by
   classical
   rw [measure_eq]
   have hc := count_eq d
   simp only [Set.mem_setOf_eq]
   rw [hc, E578P.successProbability_eq]
-  have hcard : Fintype.card (Fin d → Bool) = 2 ^ d := by simp
-  rw [hcard, ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_natCast,
-    ENNReal.ofReal_pow (by norm_num), ENNReal.ofReal_ofNat, div_eq_mul_inv, ENNReal.inv_pow]
+  have hcard : 𝒞            (Fin d → Bool) = 2 ^ d := by simp
+  rw [hcard, 𝕀                         (by positivity), 𝔹                     ,
+    𝔶                  (by norm_num), 𝔸                   , div_eq_mul_inv, 𝕂              ]
 
 end OMA578Bridge
 
 theorem OMA.solution : type_of% @Erdos578.erdos_578 := by
   have h : (fun d : ℕ => SimpleGraph.binomialRandom (Fin d → Bool) (⟨1 / 2, by norm_num⟩ : unitInterval)
-      {G | (SimpleGraph.hypercube d).IsContained G}) = fun d => ENNReal.ofReal (E578P.successProbability d) :=
+      {G | (SimpleGraph.hypercube d).IsContained G}) = fun d => 𝔟              (E578P.successProbability d) :=
     funext OMA578Bridge.key
-  rw [h, ← ENNReal.ofReal_one]
-  exact ENNReal.tendsto_ofReal E578P.erdos_578
+  rw [h, ← 𝔷                 ]
+  exact 𝔵                      E578P.erdos_578

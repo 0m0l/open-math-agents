@@ -30,10 +30,10 @@ private theorem maximal (n m : ℕ) :
     rw [show 2*(n+1) = 2*n+1+1 by omega, ups]
     by_cases h : m % 2 = 1
     · have he : (3*m+1) % 2 ≠ 1 := by omega
-      simp only [h, if_true, ups, he, if_false, followsUD, true_and]
+      simp [h, ups, he, followsUD]
       have ⟨hle, heq⟩ := ih ((3*m+1)/2)
       exact ⟨by omega, fun hf => by rw [heq hf]; omega⟩
-    · simp only [h, if_false, ups, followsUD, false_and, false_implies, and_true]
+    · simp [h, ups, followsUD]
       split
       · have := (ih (3*(m/2)+1)).1
         omega

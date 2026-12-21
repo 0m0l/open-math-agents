@@ -1,58 +1,31 @@
 import OMAStatements.S_mo_308827
-open OMA.S_mo_308827
-open MeasureTheory ProbabilityTheory
-
-lemma squares308827 (n : ℕ) (hn : 0 < n) :
-    ¬ ∃ k : ℕ, k ^ 2 = n ^ 2 + 1 := by
-  rintro ⟨k, hk⟩
-  rcases le_or_gt k n with h | h
-  · have hm := Nat.mul_le_mul h h
-    simp only [pow_two] at hk
-    omega
-  · have hs : n + 1 ≤ k := by omega
-    have hm := Nat.mul_le_mul hs hs
-    nlinarith
-
-lemma divergent308827 : ¬ Summable (fun n : ℕ => (n : ℝ) / ((n : ℝ)^2 + 1)) := by
-  intro h
-  have hcompare (n : ℕ) : (n : ℝ)⁻¹ / 2 ≤ (n : ℝ) / ((n : ℝ)^2 + 1) := by
-    cases n with
-    | zero => norm_num
-    | succ n =>
-      have hn : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
-        exact_mod_cast (show 1 ≤ n + 1 by omega)
-      have hpos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by linarith
-      rw [inv_eq_one_div, div_div]
-      apply (div_le_div_iff₀ (by positivity) (by positivity)).2
-      nlinarith [sq_nonneg (((n + 1 : ℕ) : ℝ) - 1)]
-  have hh : Summable (fun n : ℕ => (n : ℝ)⁻¹ / 2) :=
-    h.of_nonneg_of_le (fun n => by positivity) hcompare
-  apply Real.not_summable_natCast_inv
-  have heq : (fun n : ℕ => ((n : ℝ)⁻¹ / 2) * 2) =
-      (fun n : ℕ => (n : ℝ)⁻¹) := by
-    funext n
-    exact div_mul_cancel₀ _ (by norm_num)
-  rw [← heq]
-  exact hh.mul_right (2 : ℝ)
-
-lemma bc308827 (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (s : ℕ → Set Ω) (hs : ∀ n, MeasurableSet (s n)) (hi : iIndepSet s μ)
-    (ht : ∑' n, μ (s n) = ⊤) : μ (Filter.limsup s Filter.atTop) = 1 := by
-  exact measure_limsup_eq_one hs hi ht
-
-lemma ennreal308827 (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n)
-    (hs : ¬ Summable f) : ∑' n, ENNReal.ofReal (f n) = ⊤ := by
-  have ht : ¬ (∑' n, ENNReal.ofReal (f n)) < ⊤ := by
-    intro ht
-    apply hs
-    have hh : Summable (fun n => (ENNReal.ofReal (f n)).toReal) := by
-      exact ENNReal.summable_toReal (ne_of_lt ht)
-    simpa [ENNReal.toReal_ofReal, hf] using hh
-  exact top_unique (not_lt.mp ht)
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_308827.main := by
-  refine ⟨squares308827, divergent308827, ?_⟩
-  intro Ω _ μ _ s hs hi hp
-  apply bc308827 Ω μ s hs hi
-  simp only [hp]
-  exact ennreal308827 _ (fun n => by positivity) divergent308827
+  have hns : ¬ Summable (fun n : ℕ => (n : ℝ) / ((n : ℝ)^2 + 1)) := by
+    intro hs
+    have h2 : Summable (fun n : ℕ => (1 / 2 : ℝ) * (1 / (n : ℝ))) := by
+      refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) hs
+      rcases Nat.eq_zero_or_pos n with rfl | hn
+      · simp
+      · have hn' : (1:ℝ) ≤ n := by exact_mod_cast hn
+        have e : (1 / 2 : ℝ) * (1 / (n : ℝ)) = 1 / (2 * n) := by field_simp
+        rw [e, div_le_div_iff₀ (by positivity) (by positivity)]
+        nlinarith
+    have := h2.mul_left 2
+    simp only [← mul_assoc] at this
+    norm_num at this
+    exact Real.not_summable_one_div_natCast (by simpa using this)
+  refine ⟨fun n hn => ?_, hns, fun Ω _ μ _ s hsm hind hμ => ?_⟩
+  · rintro ⟨k, hk⟩
+    have h1 : n < k := by nlinarith
+    have h2 : k < n + 1 := by nlinarith
+    omega
+  · apply ProbabilityTheory.measure_limsup_eq_one hsm hind
+    simp only [hμ]
+    by_contra hne
+    apply hns
+    have := ENNReal.tsum_coe_ne_top_iff_summable.mp hne
+    have := NNReal.summable_coe.mpr this
+    refine this.congr (fun n => ?_)
+    simp only [Real.coe_toNNReal _ (by positivity : (0:ℝ) ≤ (n : ℝ) / ((n : ℝ)^2 + 1))]
