@@ -179,7 +179,7 @@ theorem scan_fails {p t : ℕ} (h : scanPair p t=false) {a u : ℕ}
 def Verified (p a b : ℕ) : Prop :=
   ∀ t : ℕ, a≤t → t<b → scanPair p t=false → False
 
-theorem confirm (p a b : ℕ) (h : scanT p a (b-a)=true) : Verified p a b := by
+theorem confirm {p a : ℕ} (b : ℕ) (h : scanT p a (b-a)=true := by decide +kernel) : Verified p a b := by
   intro t ha hb ht
   exact Bool.false_ne_true ((scan_fails ht ha (by omega : t<a+(b-a))).symm.trans h)
 
@@ -193,787 +193,787 @@ theorem combine {p a b c : ℕ} (hl : Verified p a b) (hr : Verified p b c) :
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c3_1 : Verified 3 1 5 :=
-  (confirm 3 1 5 (by decide +kernel))
+  (confirm 5)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c5_2 : Verified 5 2 8 :=
-  (combine (confirm 5 2 5 (by decide +kernel)) (confirm 5 5 8 (by decide +kernel)))
+  (combine (confirm 5) (confirm 8))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c7_3 : Verified 7 3 11 :=
-  (combine (confirm 7 3 7 (by decide +kernel)) (combine (confirm 7 7 9 (by decide +kernel)) (confirm 7 9 11 (by decide +kernel))))
+  (combine (confirm 7) (combine (confirm 9) (confirm 11)))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c11_5 : Verified 11 5 17 :=
-  (combine (confirm 11 5 11 (by decide +kernel)) (combine (confirm 11 11 12 (by decide +kernel)) (confirm 11 12 17 (by decide +kernel))))
+  (combine (confirm 11) (combine (confirm 12) (confirm 17)))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c13_6 : Verified 13 6 20 :=
-  (combine (combine (confirm 13 6 12 (by decide +kernel)) (confirm 13 12 13 (by decide +kernel))) (combine (confirm 13 13 14 (by decide +kernel)) (confirm 13 14 20 (by decide +kernel))))
+  (combine (combine (confirm 12) (confirm 13)) (combine (confirm 14) (confirm 20)))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c17_8 : Verified 17 8 26 :=
-  (combine (combine (confirm 17 8 14 (by decide +kernel)) (confirm 17 14 17 (by decide +kernel))) (combine (confirm 17 17 18 (by decide +kernel)) (confirm 17 18 26 (by decide +kernel))))
+  (combine (combine (confirm 14) (confirm 17)) (combine (confirm 18) (confirm 26)))
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 4096 in
 theorem c19_9 : Verified 19 9 29 :=
-  (combine (combine (confirm 19 9 15 (by decide +kernel)) (confirm 19 15 18 (by decide +kernel))) (combine (confirm 19 18 19 (by decide +kernel)) (combine (confirm 19 19 20 (by decide +kernel)) (confirm 19 20 29 (by decide +kernel)))))
+  (combine (combine (confirm 15) (confirm 18)) (combine (confirm 19) (combine (confirm 20) (confirm 29))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c23_11 : Verified 23 11 35 :=
-  (combine (combine (confirm 23 11 17 (by decide +kernel)) (combine (confirm 23 17 20 (by decide +kernel)) (confirm 23 20 23 (by decide +kernel)))) (combine (confirm 23 23 24 (by decide +kernel)) (combine (confirm 23 24 29 (by decide +kernel)) (confirm 23 29 35 (by decide +kernel)))))
+  (combine (combine (confirm 17) (combine (confirm 20) (confirm 23))) (combine (confirm 24) (combine (confirm 29) (confirm 35))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c29_14 : Verified 29 14 30 :=
-  (combine (combine (confirm 29 14 20 (by decide +kernel)) (combine (confirm 29 20 23 (by decide +kernel)) (confirm 29 23 26 (by decide +kernel)))) (combine (confirm 29 26 28 (by decide +kernel)) (combine (confirm 29 28 29 (by decide +kernel)) (confirm 29 29 30 (by decide +kernel)))))
+  (combine (combine (confirm 20) (combine (confirm 23) (confirm 26))) (combine (confirm 28) (combine (confirm 29) (confirm 30))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c29_30 : Verified 29 30 44 :=
-  (combine (confirm 29 30 32 (by decide +kernel)) (confirm 29 32 44 (by decide +kernel)))
+  (combine (confirm 32) (confirm 44))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c31_15 : Verified 31 15 32 :=
-  (combine (combine (confirm 31 15 21 (by decide +kernel)) (combine (confirm 31 21 24 (by decide +kernel)) (confirm 31 24 27 (by decide +kernel)))) (combine (confirm 31 27 29 (by decide +kernel)) (combine (confirm 31 29 31 (by decide +kernel)) (confirm 31 31 32 (by decide +kernel)))))
+  (combine (combine (confirm 21) (combine (confirm 24) (confirm 27))) (combine (confirm 29) (combine (confirm 31) (confirm 32))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c31_32 : Verified 31 32 47 :=
-  (combine (confirm 31 32 34 (by decide +kernel)) (combine (confirm 31 34 46 (by decide +kernel)) (confirm 31 46 47 (by decide +kernel))))
+  (combine (confirm 34) (combine (confirm 46) (confirm 47)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c37_18 : Verified 37 18 36 :=
-  (combine (combine (confirm 37 18 24 (by decide +kernel)) (combine (confirm 37 24 27 (by decide +kernel)) (confirm 37 27 30 (by decide +kernel)))) (combine (confirm 37 30 32 (by decide +kernel)) (combine (confirm 37 32 34 (by decide +kernel)) (confirm 37 34 36 (by decide +kernel)))))
+  (combine (combine (confirm 24) (combine (confirm 27) (confirm 30))) (combine (confirm 32) (combine (confirm 34) (confirm 36))))
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 4096 in
 theorem c37_36 : Verified 37 36 56 :=
-  (combine (combine (confirm 37 36 37 (by decide +kernel)) (confirm 37 37 38 (by decide +kernel))) (combine (confirm 37 38 39 (by decide +kernel)) (combine (confirm 37 39 43 (by decide +kernel)) (confirm 37 43 56 (by decide +kernel)))))
+  (combine (combine (confirm 37) (confirm 38)) (combine (confirm 39) (combine (confirm 43) (confirm 56))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c41_20 : Verified 41 20 38 :=
-  (combine (combine (confirm 41 20 26 (by decide +kernel)) (combine (confirm 41 26 29 (by decide +kernel)) (confirm 41 29 32 (by decide +kernel)))) (combine (confirm 41 32 34 (by decide +kernel)) (combine (confirm 41 34 36 (by decide +kernel)) (confirm 41 36 38 (by decide +kernel)))))
+  (combine (combine (confirm 26) (combine (confirm 29) (confirm 32))) (combine (confirm 34) (combine (confirm 36) (confirm 38))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c41_38 : Verified 41 38 58 :=
-  (combine (combine (confirm 41 38 40 (by decide +kernel)) (combine (confirm 41 40 41 (by decide +kernel)) (confirm 41 41 42 (by decide +kernel)))) (combine (confirm 41 42 43 (by decide +kernel)) (combine (confirm 41 43 46 (by decide +kernel)) (confirm 41 46 58 (by decide +kernel)))))
+  (combine (combine (confirm 40) (combine (confirm 41) (confirm 42))) (combine (confirm 43) (combine (confirm 46) (confirm 58))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c41_58 : Verified 41 58 62 :=
-  (confirm 41 58 62 (by decide +kernel))
+  (confirm 62)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c43_21 : Verified 43 21 39 :=
-  (combine (combine (confirm 43 21 27 (by decide +kernel)) (combine (confirm 43 27 30 (by decide +kernel)) (confirm 43 30 33 (by decide +kernel)))) (combine (confirm 43 33 35 (by decide +kernel)) (combine (confirm 43 35 37 (by decide +kernel)) (confirm 43 37 39 (by decide +kernel)))))
+  (combine (combine (confirm 27) (combine (confirm 30) (confirm 33))) (combine (confirm 35) (combine (confirm 37) (confirm 39))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c43_39 : Verified 43 39 48 :=
-  (combine (combine (confirm 43 39 41 (by decide +kernel)) (combine (confirm 43 41 42 (by decide +kernel)) (confirm 43 42 43 (by decide +kernel)))) (combine (confirm 43 43 44 (by decide +kernel)) (combine (confirm 43 44 45 (by decide +kernel)) (confirm 43 45 48 (by decide +kernel)))))
+  (combine (combine (confirm 41) (combine (confirm 42) (confirm 43))) (combine (confirm 44) (combine (confirm 45) (confirm 48))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c43_48 : Verified 43 48 65 :=
-  (combine (confirm 43 48 59 (by decide +kernel)) (confirm 43 59 65 (by decide +kernel)))
+  (combine (confirm 59) (confirm 65))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c47_23 : Verified 47 23 40 :=
-  (combine (combine (confirm 47 23 29 (by decide +kernel)) (combine (confirm 47 29 32 (by decide +kernel)) (confirm 47 32 34 (by decide +kernel)))) (combine (confirm 47 34 36 (by decide +kernel)) (combine (confirm 47 36 38 (by decide +kernel)) (confirm 47 38 40 (by decide +kernel)))))
+  (combine (combine (confirm 29) (combine (confirm 32) (confirm 34))) (combine (confirm 36) (combine (confirm 38) (confirm 40))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c47_40 : Verified 47 40 48 :=
-  (combine (combine (confirm 47 40 42 (by decide +kernel)) (combine (confirm 47 42 44 (by decide +kernel)) (confirm 47 44 45 (by decide +kernel)))) (combine (confirm 47 45 46 (by decide +kernel)) (combine (confirm 47 46 47 (by decide +kernel)) (confirm 47 47 48 (by decide +kernel)))))
+  (combine (combine (confirm 42) (combine (confirm 44) (confirm 45))) (combine (confirm 46) (combine (confirm 47) (confirm 48))))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c47_48 : Verified 47 48 71 :=
-  (combine (combine (confirm 47 48 49 (by decide +kernel)) (confirm 47 49 51 (by decide +kernel))) (combine (confirm 47 51 57 (by decide +kernel)) (confirm 47 57 71 (by decide +kernel))))
+  (combine (combine (confirm 49) (confirm 51)) (combine (confirm 57) (confirm 71)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c53_26 : Verified 53 26 43 :=
-  (combine (combine (confirm 53 26 32 (by decide +kernel)) (combine (confirm 53 32 35 (by decide +kernel)) (confirm 53 35 37 (by decide +kernel)))) (combine (confirm 53 37 39 (by decide +kernel)) (combine (confirm 53 39 41 (by decide +kernel)) (confirm 53 41 43 (by decide +kernel)))))
+  (combine (combine (confirm 32) (combine (confirm 35) (confirm 37))) (combine (confirm 39) (combine (confirm 41) (confirm 43))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c53_43 : Verified 53 43 64 :=
-  (combine (combine (confirm 53 43 46 (by decide +kernel)) (combine (confirm 53 46 50 (by decide +kernel)) (confirm 53 50 53 (by decide +kernel)))) (combine (confirm 53 53 55 (by decide +kernel)) (combine (confirm 53 55 58 (by decide +kernel)) (confirm 53 58 64 (by decide +kernel)))))
+  (combine (combine (confirm 46) (combine (confirm 50) (confirm 53))) (combine (confirm 55) (combine (confirm 58) (confirm 64))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c53_64 : Verified 53 64 80 :=
-  (confirm 53 64 80 (by decide +kernel))
+  (confirm 80)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c59_29 : Verified 59 29 50 :=
-  (combine (combine (confirm 59 29 35 (by decide +kernel)) (combine (confirm 59 35 38 (by decide +kernel)) (confirm 59 38 40 (by decide +kernel)))) (combine (confirm 59 40 42 (by decide +kernel)) (combine (confirm 59 42 45 (by decide +kernel)) (confirm 59 45 50 (by decide +kernel)))))
+  (combine (combine (confirm 35) (combine (confirm 38) (confirm 40))) (combine (confirm 42) (combine (confirm 45) (confirm 50))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c59_50 : Verified 59 50 84 :=
-  (combine (combine (confirm 59 50 54 (by decide +kernel)) (combine (confirm 59 54 58 (by decide +kernel)) (confirm 59 58 61 (by decide +kernel)))) (combine (confirm 59 61 64 (by decide +kernel)) (combine (confirm 59 64 70 (by decide +kernel)) (confirm 59 70 84 (by decide +kernel)))))
+  (combine (combine (confirm 54) (combine (confirm 58) (confirm 61))) (combine (confirm 64) (combine (confirm 70) (confirm 84))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c59_84 : Verified 59 84 89 :=
-  (confirm 59 84 89 (by decide +kernel))
+  (confirm 89)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c61_30 : Verified 61 30 53 :=
-  (combine (combine (confirm 61 30 36 (by decide +kernel)) (combine (confirm 61 36 39 (by decide +kernel)) (confirm 61 39 41 (by decide +kernel)))) (combine (confirm 61 41 43 (by decide +kernel)) (combine (confirm 61 43 48 (by decide +kernel)) (confirm 61 48 53 (by decide +kernel)))))
+  (combine (combine (confirm 36) (combine (confirm 39) (confirm 41))) (combine (confirm 43) (combine (confirm 48) (confirm 53))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c61_53 : Verified 61 53 85 :=
-  (combine (combine (confirm 61 53 57 (by decide +kernel)) (combine (confirm 61 57 60 (by decide +kernel)) (confirm 61 60 63 (by decide +kernel)))) (combine (confirm 61 63 66 (by decide +kernel)) (combine (confirm 61 66 72 (by decide +kernel)) (confirm 61 72 85 (by decide +kernel)))))
+  (combine (combine (confirm 57) (combine (confirm 60) (confirm 63))) (combine (confirm 66) (combine (confirm 72) (confirm 85))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c61_85 : Verified 61 85 92 :=
-  (confirm 61 85 92 (by decide +kernel))
+  (confirm 92)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c67_33 : Verified 67 33 58 :=
-  (combine (combine (confirm 67 33 39 (by decide +kernel)) (combine (confirm 67 39 41 (by decide +kernel)) (confirm 67 41 44 (by decide +kernel)))) (combine (confirm 67 44 49 (by decide +kernel)) (combine (confirm 67 49 54 (by decide +kernel)) (confirm 67 54 58 (by decide +kernel)))))
+  (combine (combine (confirm 39) (combine (confirm 41) (confirm 44))) (combine (confirm 49) (combine (confirm 54) (confirm 58))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c67_58 : Verified 67 58 84 :=
-  (combine (combine (confirm 67 58 62 (by decide +kernel)) (combine (confirm 67 62 65 (by decide +kernel)) (confirm 67 65 68 (by decide +kernel)))) (combine (confirm 67 68 71 (by decide +kernel)) (combine (confirm 67 71 76 (by decide +kernel)) (confirm 67 76 84 (by decide +kernel)))))
+  (combine (combine (confirm 62) (combine (confirm 65) (confirm 68))) (combine (confirm 71) (combine (confirm 76) (confirm 84))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c67_84 : Verified 67 84 101 :=
-  (confirm 67 84 101 (by decide +kernel))
+  (confirm 101)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c71_35 : Verified 71 35 60 :=
-  (combine (combine (confirm 71 35 40 (by decide +kernel)) (combine (confirm 71 40 42 (by decide +kernel)) (confirm 71 42 46 (by decide +kernel)))) (combine (confirm 71 46 51 (by decide +kernel)) (combine (confirm 71 51 56 (by decide +kernel)) (confirm 71 56 60 (by decide +kernel)))))
+  (combine (combine (confirm 40) (combine (confirm 42) (confirm 46))) (combine (confirm 51) (combine (confirm 56) (confirm 60))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c71_60 : Verified 71 60 82 :=
-  (combine (combine (confirm 71 60 64 (by decide +kernel)) (combine (confirm 71 64 68 (by decide +kernel)) (confirm 71 68 71 (by decide +kernel)))) (combine (confirm 71 71 73 (by decide +kernel)) (combine (confirm 71 73 77 (by decide +kernel)) (confirm 71 77 82 (by decide +kernel)))))
+  (combine (combine (confirm 64) (combine (confirm 68) (confirm 71))) (combine (confirm 73) (combine (confirm 77) (confirm 82))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c71_82 : Verified 71 82 107 :=
-  (combine (confirm 71 82 92 (by decide +kernel)) (confirm 71 92 107 (by decide +kernel)))
+  (combine (confirm 92) (confirm 107))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c73_36 : Verified 73 36 63 :=
-  (combine (combine (confirm 73 36 41 (by decide +kernel)) (combine (confirm 73 41 45 (by decide +kernel)) (confirm 73 45 50 (by decide +kernel)))) (combine (confirm 73 50 55 (by decide +kernel)) (combine (confirm 73 55 59 (by decide +kernel)) (confirm 73 59 63 (by decide +kernel)))))
+  (combine (combine (confirm 41) (combine (confirm 45) (confirm 50))) (combine (confirm 55) (combine (confirm 59) (confirm 63))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c73_63 : Verified 73 63 84 :=
-  (combine (combine (confirm 73 63 67 (by decide +kernel)) (combine (confirm 73 67 70 (by decide +kernel)) (confirm 73 70 73 (by decide +kernel)))) (combine (confirm 73 73 75 (by decide +kernel)) (combine (confirm 73 75 79 (by decide +kernel)) (confirm 73 79 84 (by decide +kernel)))))
+  (combine (combine (confirm 67) (combine (confirm 70) (confirm 73))) (combine (confirm 75) (combine (confirm 79) (confirm 84))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c73_84 : Verified 73 84 110 :=
-  (combine (confirm 73 84 95 (by decide +kernel)) (confirm 73 95 110 (by decide +kernel)))
+  (combine (confirm 95) (confirm 110))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c79_39 : Verified 79 39 69 :=
-  (combine (combine (confirm 79 39 47 (by decide +kernel)) (combine (confirm 79 47 52 (by decide +kernel)) (confirm 79 52 57 (by decide +kernel)))) (combine (confirm 79 57 61 (by decide +kernel)) (combine (confirm 79 61 65 (by decide +kernel)) (confirm 79 65 69 (by decide +kernel)))))
+  (combine (combine (confirm 47) (combine (confirm 52) (confirm 57))) (combine (confirm 61) (combine (confirm 65) (confirm 69))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c79_69 : Verified 79 69 92 :=
-  (combine (combine (confirm 79 69 73 (by decide +kernel)) (combine (confirm 79 73 76 (by decide +kernel)) (confirm 79 76 79 (by decide +kernel)))) (combine (confirm 79 79 81 (by decide +kernel)) (combine (confirm 79 81 85 (by decide +kernel)) (confirm 79 85 92 (by decide +kernel)))))
+  (combine (combine (confirm 73) (combine (confirm 76) (confirm 79))) (combine (confirm 81) (combine (confirm 85) (confirm 92))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c79_92 : Verified 79 92 119 :=
-  (combine (confirm 79 92 105 (by decide +kernel)) (confirm 79 105 119 (by decide +kernel)))
+  (combine (confirm 105) (confirm 119))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c83_41 : Verified 83 41 72 :=
-  (combine (combine (confirm 83 41 50 (by decide +kernel)) (combine (confirm 83 50 55 (by decide +kernel)) (confirm 83 55 60 (by decide +kernel)))) (combine (confirm 83 60 64 (by decide +kernel)) (combine (confirm 83 64 68 (by decide +kernel)) (confirm 83 68 72 (by decide +kernel)))))
+  (combine (combine (confirm 50) (combine (confirm 55) (confirm 60))) (combine (confirm 64) (combine (confirm 68) (confirm 72))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c83_72 : Verified 83 72 98 :=
-  (combine (combine (confirm 83 72 76 (by decide +kernel)) (combine (confirm 83 76 79 (by decide +kernel)) (confirm 83 79 83 (by decide +kernel)))) (combine (confirm 83 83 85 (by decide +kernel)) (combine (confirm 83 85 90 (by decide +kernel)) (confirm 83 90 98 (by decide +kernel)))))
+  (combine (combine (confirm 76) (combine (confirm 79) (confirm 83))) (combine (confirm 85) (combine (confirm 90) (confirm 98))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c83_98 : Verified 83 98 125 :=
-  (combine (confirm 83 98 116 (by decide +kernel)) (confirm 83 116 125 (by decide +kernel)))
+  (combine (confirm 116) (confirm 125))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c89_44 : Verified 89 44 75 :=
-  (combine (combine (confirm 89 44 53 (by decide +kernel)) (combine (confirm 89 53 58 (by decide +kernel)) (confirm 89 58 63 (by decide +kernel)))) (combine (confirm 89 63 67 (by decide +kernel)) (combine (confirm 89 67 71 (by decide +kernel)) (confirm 89 71 75 (by decide +kernel)))))
+  (combine (combine (confirm 53) (combine (confirm 58) (confirm 63))) (combine (confirm 67) (combine (confirm 71) (confirm 75))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c89_75 : Verified 89 75 102 :=
-  (combine (combine (confirm 89 75 79 (by decide +kernel)) (combine (confirm 89 79 83 (by decide +kernel)) (confirm 89 83 87 (by decide +kernel)))) (combine (confirm 89 87 90 (by decide +kernel)) (combine (confirm 89 90 94 (by decide +kernel)) (confirm 89 94 102 (by decide +kernel)))))
+  (combine (combine (confirm 79) (combine (confirm 83) (confirm 87))) (combine (confirm 90) (combine (confirm 94) (confirm 102))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c89_102 : Verified 89 102 134 :=
-  (combine (confirm 89 102 117 (by decide +kernel)) (confirm 89 117 134 (by decide +kernel)))
+  (combine (confirm 117) (confirm 134))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c97_48 : Verified 97 48 77 :=
-  (combine (combine (confirm 97 48 56 (by decide +kernel)) (combine (confirm 97 56 61 (by decide +kernel)) (confirm 97 61 65 (by decide +kernel)))) (combine (confirm 97 65 69 (by decide +kernel)) (combine (confirm 97 69 73 (by decide +kernel)) (confirm 97 73 77 (by decide +kernel)))))
+  (combine (combine (confirm 56) (combine (confirm 61) (confirm 65))) (combine (confirm 69) (combine (confirm 73) (confirm 77))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c97_77 : Verified 97 77 99 :=
-  (combine (combine (confirm 97 77 81 (by decide +kernel)) (combine (confirm 97 81 85 (by decide +kernel)) (confirm 97 85 89 (by decide +kernel)))) (combine (confirm 97 89 93 (by decide +kernel)) (combine (confirm 97 93 96 (by decide +kernel)) (confirm 97 96 99 (by decide +kernel)))))
+  (combine (combine (confirm 81) (combine (confirm 85) (confirm 89))) (combine (confirm 93) (combine (confirm 96) (confirm 99))))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c97_99 : Verified 97 99 146 :=
-  (combine (combine (confirm 97 99 104 (by decide +kernel)) (confirm 97 104 115 (by decide +kernel))) (combine (confirm 97 115 141 (by decide +kernel)) (confirm 97 141 146 (by decide +kernel))))
+  (combine (combine (confirm 104) (confirm 115)) (combine (confirm 141) (confirm 146)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c101_50 : Verified 101 50 79 :=
-  (combine (combine (confirm 101 50 58 (by decide +kernel)) (combine (confirm 101 58 63 (by decide +kernel)) (confirm 101 63 67 (by decide +kernel)))) (combine (confirm 101 67 71 (by decide +kernel)) (combine (confirm 101 71 75 (by decide +kernel)) (confirm 101 75 79 (by decide +kernel)))))
+  (combine (combine (confirm 58) (combine (confirm 63) (confirm 67))) (combine (confirm 71) (combine (confirm 75) (confirm 79))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c101_79 : Verified 101 79 102 :=
-  (combine (combine (confirm 101 79 84 (by decide +kernel)) (combine (confirm 101 84 88 (by decide +kernel)) (confirm 101 88 92 (by decide +kernel)))) (combine (confirm 101 92 96 (by decide +kernel)) (combine (confirm 101 96 99 (by decide +kernel)) (confirm 101 99 102 (by decide +kernel)))))
+  (combine (combine (confirm 84) (combine (confirm 88) (confirm 92))) (combine (confirm 96) (combine (confirm 99) (confirm 102))))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c101_102 : Verified 101 102 152 :=
-  (combine (combine (confirm 101 102 105 (by decide +kernel)) (confirm 101 105 114 (by decide +kernel))) (combine (confirm 101 114 131 (by decide +kernel)) (confirm 101 131 152 (by decide +kernel))))
+  (combine (combine (confirm 105) (confirm 114)) (combine (confirm 131) (confirm 152)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c103_51 : Verified 103 51 80 :=
-  (combine (combine (confirm 103 51 59 (by decide +kernel)) (combine (confirm 103 59 64 (by decide +kernel)) (confirm 103 64 68 (by decide +kernel)))) (combine (confirm 103 68 72 (by decide +kernel)) (combine (confirm 103 72 76 (by decide +kernel)) (confirm 103 76 80 (by decide +kernel)))))
+  (combine (combine (confirm 59) (combine (confirm 64) (confirm 68))) (combine (confirm 72) (combine (confirm 76) (confirm 80))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c103_80 : Verified 103 80 103 :=
-  (combine (combine (confirm 103 80 85 (by decide +kernel)) (combine (confirm 103 85 89 (by decide +kernel)) (confirm 103 89 93 (by decide +kernel)))) (combine (confirm 103 93 97 (by decide +kernel)) (combine (confirm 103 97 100 (by decide +kernel)) (confirm 103 100 103 (by decide +kernel)))))
+  (combine (combine (confirm 85) (combine (confirm 89) (confirm 93))) (combine (confirm 97) (combine (confirm 100) (confirm 103))))
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 4096 in
 theorem c103_103 : Verified 103 103 155 :=
-  (combine (combine (confirm 103 103 105 (by decide +kernel)) (confirm 103 105 110 (by decide +kernel))) (combine (confirm 103 110 121 (by decide +kernel)) (combine (confirm 103 121 147 (by decide +kernel)) (confirm 103 147 155 (by decide +kernel)))))
+  (combine (combine (confirm 105) (confirm 110)) (combine (confirm 121) (combine (confirm 147) (confirm 155))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c107_53 : Verified 107 53 83 :=
-  (combine (combine (confirm 107 53 61 (by decide +kernel)) (combine (confirm 107 61 66 (by decide +kernel)) (confirm 107 66 70 (by decide +kernel)))) (combine (confirm 107 70 74 (by decide +kernel)) (combine (confirm 107 74 78 (by decide +kernel)) (confirm 107 78 83 (by decide +kernel)))))
+  (combine (combine (confirm 61) (combine (confirm 66) (confirm 70))) (combine (confirm 74) (combine (confirm 78) (confirm 83))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c107_83 : Verified 107 83 105 :=
-  (combine (combine (confirm 107 83 87 (by decide +kernel)) (combine (confirm 107 87 91 (by decide +kernel)) (confirm 107 91 95 (by decide +kernel)))) (combine (confirm 107 95 99 (by decide +kernel)) (combine (confirm 107 99 102 (by decide +kernel)) (confirm 107 102 105 (by decide +kernel)))))
+  (combine (combine (confirm 87) (combine (confirm 91) (confirm 95))) (combine (confirm 99) (combine (confirm 102) (confirm 105))))
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 4096 in
 theorem c107_105 : Verified 107 105 161 :=
-  (combine (combine (confirm 107 105 108 (by decide +kernel)) (confirm 107 108 111 (by decide +kernel))) (combine (confirm 107 111 120 (by decide +kernel)) (combine (confirm 107 120 138 (by decide +kernel)) (confirm 107 138 161 (by decide +kernel)))))
+  (combine (combine (confirm 108) (confirm 111)) (combine (confirm 120) (combine (confirm 138) (confirm 161))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c109_54 : Verified 109 54 84 :=
-  (combine (combine (confirm 109 54 62 (by decide +kernel)) (combine (confirm 109 62 67 (by decide +kernel)) (confirm 109 67 71 (by decide +kernel)))) (combine (confirm 109 71 75 (by decide +kernel)) (combine (confirm 109 75 79 (by decide +kernel)) (confirm 109 79 84 (by decide +kernel)))))
+  (combine (combine (confirm 62) (combine (confirm 67) (confirm 71))) (combine (confirm 75) (combine (confirm 79) (confirm 84))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c109_84 : Verified 109 84 106 :=
-  (combine (combine (confirm 109 84 88 (by decide +kernel)) (combine (confirm 109 88 92 (by decide +kernel)) (confirm 109 92 96 (by decide +kernel)))) (combine (confirm 109 96 100 (by decide +kernel)) (combine (confirm 109 100 103 (by decide +kernel)) (confirm 109 103 106 (by decide +kernel)))))
+  (combine (combine (confirm 88) (combine (confirm 92) (confirm 96))) (combine (confirm 100) (combine (confirm 103) (confirm 106))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c109_106 : Verified 109 106 164 :=
-  (combine (combine (confirm 109 106 109 (by decide +kernel)) (combine (confirm 109 109 111 (by decide +kernel)) (confirm 109 111 115 (by decide +kernel)))) (combine (confirm 109 115 126 (by decide +kernel)) (combine (confirm 109 126 155 (by decide +kernel)) (confirm 109 155 164 (by decide +kernel)))))
+  (combine (combine (confirm 109) (combine (confirm 111) (confirm 115))) (combine (confirm 126) (combine (confirm 155) (confirm 164))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c113_56 : Verified 113 56 87 :=
-  (combine (combine (confirm 113 56 64 (by decide +kernel)) (combine (confirm 113 64 69 (by decide +kernel)) (confirm 113 69 73 (by decide +kernel)))) (combine (confirm 113 73 77 (by decide +kernel)) (combine (confirm 113 77 82 (by decide +kernel)) (confirm 113 82 87 (by decide +kernel)))))
+  (combine (combine (confirm 64) (combine (confirm 69) (confirm 73))) (combine (confirm 77) (combine (confirm 82) (confirm 87))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c113_87 : Verified 113 87 109 :=
-  (combine (combine (confirm 113 87 91 (by decide +kernel)) (combine (confirm 113 91 95 (by decide +kernel)) (confirm 113 95 99 (by decide +kernel)))) (combine (confirm 113 99 103 (by decide +kernel)) (combine (confirm 113 103 106 (by decide +kernel)) (confirm 113 106 109 (by decide +kernel)))))
+  (combine (combine (confirm 91) (combine (confirm 95) (confirm 99))) (combine (confirm 103) (combine (confirm 106) (confirm 109))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c113_109 : Verified 113 109 170 :=
-  (combine (combine (confirm 113 109 112 (by decide +kernel)) (combine (confirm 113 112 114 (by decide +kernel)) (confirm 113 114 117 (by decide +kernel)))) (combine (confirm 113 117 125 (by decide +kernel)) (combine (confirm 113 125 144 (by decide +kernel)) (confirm 113 144 170 (by decide +kernel)))))
+  (combine (combine (confirm 112) (combine (confirm 114) (confirm 117))) (combine (confirm 125) (combine (confirm 144) (confirm 170))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c127_63 : Verified 127 63 95 :=
-  (combine (combine (confirm 127 63 71 (by decide +kernel)) (combine (confirm 127 71 76 (by decide +kernel)) (confirm 127 76 81 (by decide +kernel)))) (combine (confirm 127 81 86 (by decide +kernel)) (combine (confirm 127 86 91 (by decide +kernel)) (confirm 127 91 95 (by decide +kernel)))))
+  (combine (combine (confirm 71) (combine (confirm 76) (confirm 81))) (combine (confirm 86) (combine (confirm 91) (confirm 95))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c127_95 : Verified 127 95 118 :=
-  (combine (combine (confirm 127 95 99 (by decide +kernel)) (combine (confirm 127 99 103 (by decide +kernel)) (confirm 127 103 107 (by decide +kernel)))) (combine (confirm 127 107 111 (by decide +kernel)) (combine (confirm 127 111 115 (by decide +kernel)) (confirm 127 115 118 (by decide +kernel)))))
+  (combine (combine (confirm 99) (combine (confirm 103) (confirm 107))) (combine (confirm 111) (combine (confirm 115) (confirm 118))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c127_118 : Verified 127 118 147 :=
-  (combine (combine (confirm 127 118 121 (by decide +kernel)) (combine (confirm 127 121 124 (by decide +kernel)) (confirm 127 124 127 (by decide +kernel)))) (combine (confirm 127 127 129 (by decide +kernel)) (combine (confirm 127 129 133 (by decide +kernel)) (confirm 127 133 147 (by decide +kernel)))))
+  (combine (combine (confirm 121) (combine (confirm 124) (confirm 127))) (combine (confirm 129) (combine (confirm 133) (confirm 147))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c127_147 : Verified 127 147 191 :=
-  (combine (confirm 127 147 183 (by decide +kernel)) (confirm 127 183 191 (by decide +kernel)))
+  (combine (confirm 183) (confirm 191))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c131_65 : Verified 131 65 96 :=
-  (combine (combine (confirm 131 65 73 (by decide +kernel)) (combine (confirm 131 73 78 (by decide +kernel)) (confirm 131 78 83 (by decide +kernel)))) (combine (confirm 131 83 88 (by decide +kernel)) (combine (confirm 131 88 92 (by decide +kernel)) (confirm 131 92 96 (by decide +kernel)))))
+  (combine (combine (confirm 73) (combine (confirm 78) (confirm 83))) (combine (confirm 88) (combine (confirm 92) (confirm 96))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c131_96 : Verified 131 96 120 :=
-  (combine (combine (confirm 131 96 100 (by decide +kernel)) (combine (confirm 131 100 104 (by decide +kernel)) (confirm 131 104 108 (by decide +kernel)))) (combine (confirm 131 108 112 (by decide +kernel)) (combine (confirm 131 112 116 (by decide +kernel)) (confirm 131 116 120 (by decide +kernel)))))
+  (combine (combine (confirm 100) (combine (confirm 104) (confirm 108))) (combine (confirm 112) (combine (confirm 116) (confirm 120))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c131_120 : Verified 131 120 145 :=
-  (combine (combine (confirm 131 120 123 (by decide +kernel)) (combine (confirm 131 123 126 (by decide +kernel)) (confirm 131 126 129 (by decide +kernel)))) (combine (confirm 131 129 132 (by decide +kernel)) (combine (confirm 131 132 135 (by decide +kernel)) (confirm 131 135 145 (by decide +kernel)))))
+  (combine (combine (confirm 123) (combine (confirm 126) (confirm 129))) (combine (confirm 132) (combine (confirm 135) (confirm 145))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c131_145 : Verified 131 145 197 :=
-  (combine (confirm 131 145 171 (by decide +kernel)) (confirm 131 171 197 (by decide +kernel)))
+  (combine (confirm 171) (confirm 197))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c137_68 : Verified 137 68 99 :=
-  (combine (combine (confirm 137 68 76 (by decide +kernel)) (combine (confirm 137 76 81 (by decide +kernel)) (confirm 137 81 86 (by decide +kernel)))) (combine (confirm 137 86 91 (by decide +kernel)) (combine (confirm 137 91 95 (by decide +kernel)) (confirm 137 95 99 (by decide +kernel)))))
+  (combine (combine (confirm 76) (combine (confirm 81) (confirm 86))) (combine (confirm 91) (combine (confirm 95) (confirm 99))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c137_99 : Verified 137 99 123 :=
-  (combine (combine (confirm 137 99 103 (by decide +kernel)) (combine (confirm 137 103 107 (by decide +kernel)) (confirm 137 107 111 (by decide +kernel)))) (combine (confirm 137 111 115 (by decide +kernel)) (combine (confirm 137 115 119 (by decide +kernel)) (confirm 137 119 123 (by decide +kernel)))))
+  (combine (combine (confirm 103) (combine (confirm 107) (confirm 111))) (combine (confirm 115) (combine (confirm 119) (confirm 123))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c137_123 : Verified 137 123 152 :=
-  (combine (combine (confirm 137 123 127 (by decide +kernel)) (combine (confirm 137 127 131 (by decide +kernel)) (confirm 137 131 135 (by decide +kernel)))) (combine (confirm 137 135 138 (by decide +kernel)) (combine (confirm 137 138 141 (by decide +kernel)) (confirm 137 141 152 (by decide +kernel)))))
+  (combine (combine (confirm 127) (combine (confirm 131) (confirm 135))) (combine (confirm 138) (combine (confirm 141) (confirm 152))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c137_152 : Verified 137 152 206 :=
-  (combine (confirm 137 152 182 (by decide +kernel)) (confirm 137 182 206 (by decide +kernel)))
+  (combine (confirm 182) (confirm 206))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c139_69 : Verified 139 69 100 :=
-  (combine (combine (confirm 139 69 77 (by decide +kernel)) (combine (confirm 139 77 82 (by decide +kernel)) (confirm 139 82 87 (by decide +kernel)))) (combine (confirm 139 87 92 (by decide +kernel)) (combine (confirm 139 92 96 (by decide +kernel)) (confirm 139 96 100 (by decide +kernel)))))
+  (combine (combine (confirm 77) (combine (confirm 82) (confirm 87))) (combine (confirm 92) (combine (confirm 96) (confirm 100))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c139_100 : Verified 139 100 124 :=
-  (combine (combine (confirm 139 100 104 (by decide +kernel)) (combine (confirm 139 104 108 (by decide +kernel)) (confirm 139 108 112 (by decide +kernel)))) (combine (confirm 139 112 116 (by decide +kernel)) (combine (confirm 139 116 120 (by decide +kernel)) (confirm 139 120 124 (by decide +kernel)))))
+  (combine (combine (confirm 104) (combine (confirm 108) (confirm 112))) (combine (confirm 116) (combine (confirm 120) (confirm 124))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c139_124 : Verified 139 124 161 :=
-  (combine (combine (confirm 139 124 129 (by decide +kernel)) (combine (confirm 139 129 134 (by decide +kernel)) (confirm 139 134 139 (by decide +kernel)))) (combine (confirm 139 139 141 (by decide +kernel)) (combine (confirm 139 141 145 (by decide +kernel)) (confirm 139 145 161 (by decide +kernel)))))
+  (combine (combine (confirm 129) (combine (confirm 134) (confirm 139))) (combine (confirm 141) (combine (confirm 145) (confirm 161))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c139_161 : Verified 139 161 209 :=
-  (combine (confirm 139 161 199 (by decide +kernel)) (confirm 139 199 209 (by decide +kernel)))
+  (combine (confirm 199) (confirm 209))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c149_74 : Verified 149 74 104 :=
-  (combine (combine (confirm 149 74 82 (by decide +kernel)) (combine (confirm 149 82 87 (by decide +kernel)) (confirm 149 87 92 (by decide +kernel)))) (combine (confirm 149 92 96 (by decide +kernel)) (combine (confirm 149 96 100 (by decide +kernel)) (confirm 149 100 104 (by decide +kernel)))))
+  (combine (combine (confirm 82) (combine (confirm 87) (confirm 92))) (combine (confirm 96) (combine (confirm 100) (confirm 104))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c149_104 : Verified 149 104 151 :=
-  (combine (combine (confirm 149 104 108 (by decide +kernel)) (combine (confirm 149 108 112 (by decide +kernel)) (confirm 149 112 116 (by decide +kernel)))) (combine (confirm 149 116 120 (by decide +kernel)) (combine (confirm 149 120 148 (by decide +kernel)) (confirm 149 148 151 (by decide +kernel)))))
+  (combine (combine (confirm 108) (combine (confirm 112) (confirm 116))) (combine (confirm 120) (combine (confirm 148) (confirm 151))))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c149_151 : Verified 149 151 224 :=
-  (combine (combine (confirm 149 151 156 (by decide +kernel)) (confirm 149 156 175 (by decide +kernel))) (combine (confirm 149 175 216 (by decide +kernel)) (confirm 149 216 224 (by decide +kernel))))
+  (combine (combine (confirm 156) (confirm 175)) (combine (confirm 216) (confirm 224)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c151_75 : Verified 151 75 105 :=
-  (combine (combine (confirm 151 75 83 (by decide +kernel)) (combine (confirm 151 83 88 (by decide +kernel)) (confirm 151 88 93 (by decide +kernel)))) (combine (confirm 151 93 97 (by decide +kernel)) (combine (confirm 151 97 101 (by decide +kernel)) (confirm 151 101 105 (by decide +kernel)))))
+  (combine (combine (confirm 83) (combine (confirm 88) (confirm 93))) (combine (confirm 97) (combine (confirm 101) (confirm 105))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c151_105 : Verified 151 105 155 :=
-  (combine (combine (confirm 151 105 109 (by decide +kernel)) (combine (confirm 151 109 113 (by decide +kernel)) (confirm 151 113 117 (by decide +kernel)))) (combine (confirm 151 117 122 (by decide +kernel)) (combine (confirm 151 122 152 (by decide +kernel)) (confirm 151 152 155 (by decide +kernel)))))
+  (combine (combine (confirm 109) (combine (confirm 113) (confirm 117))) (combine (confirm 122) (combine (confirm 152) (confirm 155))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c151_155 : Verified 151 155 227 :=
-  (combine (confirm 151 155 166 (by decide +kernel)) (combine (confirm 151 166 196 (by decide +kernel)) (confirm 151 196 227 (by decide +kernel))))
+  (combine (confirm 166) (combine (confirm 196) (confirm 227)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c157_78 : Verified 157 78 108 :=
-  (combine (combine (confirm 157 78 86 (by decide +kernel)) (combine (confirm 157 86 91 (by decide +kernel)) (confirm 157 91 96 (by decide +kernel)))) (combine (confirm 157 96 100 (by decide +kernel)) (combine (confirm 157 100 104 (by decide +kernel)) (confirm 157 104 108 (by decide +kernel)))))
+  (combine (combine (confirm 86) (combine (confirm 91) (confirm 96))) (combine (confirm 100) (combine (confirm 104) (confirm 108))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c157_108 : Verified 157 108 194 :=
-  (combine (combine (confirm 157 108 112 (by decide +kernel)) (combine (confirm 157 112 116 (by decide +kernel)) (confirm 157 116 125 (by decide +kernel)))) (combine (confirm 157 125 160 (by decide +kernel)) (combine (confirm 157 160 168 (by decide +kernel)) (confirm 157 168 194 (by decide +kernel)))))
+  (combine (combine (confirm 112) (combine (confirm 116) (confirm 125))) (combine (confirm 160) (combine (confirm 168) (confirm 194))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c157_194 : Verified 157 194 236 :=
-  (confirm 157 194 236 (by decide +kernel))
+  (confirm 236)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c163_81 : Verified 163 81 110 :=
-  (combine (combine (confirm 163 81 88 (by decide +kernel)) (combine (confirm 163 88 93 (by decide +kernel)) (confirm 163 93 98 (by decide +kernel)))) (combine (confirm 163 98 102 (by decide +kernel)) (combine (confirm 163 102 106 (by decide +kernel)) (confirm 163 106 110 (by decide +kernel)))))
+  (combine (combine (confirm 88) (combine (confirm 93) (confirm 98))) (combine (confirm 102) (combine (confirm 106) (confirm 110))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c163_110 : Verified 163 110 215 :=
-  (combine (combine (confirm 163 110 114 (by decide +kernel)) (combine (confirm 163 114 118 (by decide +kernel)) (confirm 163 118 164 (by decide +kernel)))) (combine (confirm 163 164 168 (by decide +kernel)) (combine (confirm 163 168 182 (by decide +kernel)) (confirm 163 182 215 (by decide +kernel)))))
+  (combine (combine (confirm 114) (combine (confirm 118) (confirm 164))) (combine (confirm 168) (combine (confirm 182) (confirm 215))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c163_215 : Verified 163 215 245 :=
-  (confirm 163 215 245 (by decide +kernel))
+  (confirm 245)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c167_83 : Verified 167 83 112 :=
-  (combine (combine (confirm 167 83 90 (by decide +kernel)) (combine (confirm 167 90 95 (by decide +kernel)) (confirm 167 95 100 (by decide +kernel)))) (combine (confirm 167 100 104 (by decide +kernel)) (combine (confirm 167 104 108 (by decide +kernel)) (confirm 167 108 112 (by decide +kernel)))))
+  (combine (combine (confirm 90) (combine (confirm 95) (confirm 100))) (combine (confirm 104) (combine (confirm 108) (confirm 112))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c167_112 : Verified 167 112 247 :=
-  (combine (combine (confirm 167 112 116 (by decide +kernel)) (combine (confirm 167 116 167 (by decide +kernel)) (confirm 167 167 170 (by decide +kernel)))) (combine (confirm 167 170 178 (by decide +kernel)) (combine (confirm 167 178 203 (by decide +kernel)) (confirm 167 203 247 (by decide +kernel)))))
+  (combine (combine (confirm 116) (combine (confirm 167) (confirm 170))) (combine (confirm 178) (combine (confirm 203) (confirm 247))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c167_247 : Verified 167 247 251 :=
-  (confirm 167 247 251 (by decide +kernel))
+  (confirm 251)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c173_86 : Verified 173 86 115 :=
-  (combine (combine (confirm 173 86 93 (by decide +kernel)) (combine (confirm 173 93 98 (by decide +kernel)) (confirm 173 98 103 (by decide +kernel)))) (combine (confirm 173 103 107 (by decide +kernel)) (combine (confirm 173 107 111 (by decide +kernel)) (confirm 173 111 115 (by decide +kernel)))))
+  (combine (combine (confirm 93) (combine (confirm 98) (confirm 103))) (combine (confirm 107) (combine (confirm 111) (confirm 115))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c173_115 : Verified 173 115 260 :=
-  (combine (combine (confirm 173 115 173 (by decide +kernel)) (combine (confirm 173 173 176 (by decide +kernel)) (confirm 173 176 184 (by decide +kernel)))) (combine (confirm 173 184 208 (by decide +kernel)) (combine (confirm 173 208 250 (by decide +kernel)) (confirm 173 250 260 (by decide +kernel)))))
+  (combine (combine (confirm 173) (combine (confirm 176) (confirm 184))) (combine (confirm 208) (combine (confirm 250) (confirm 260))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c179_89 : Verified 179 89 117 :=
-  (combine (combine (confirm 179 89 96 (by decide +kernel)) (combine (confirm 179 96 101 (by decide +kernel)) (confirm 179 101 105 (by decide +kernel)))) (combine (confirm 179 105 109 (by decide +kernel)) (combine (confirm 179 109 113 (by decide +kernel)) (confirm 179 113 117 (by decide +kernel)))))
+  (combine (combine (confirm 96) (combine (confirm 101) (confirm 105))) (combine (confirm 109) (combine (confirm 113) (confirm 117))))
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 4096 in
 theorem c179_117 : Verified 179 117 269 :=
-  (combine (combine (confirm 179 117 181 (by decide +kernel)) (confirm 179 181 186 (by decide +kernel))) (combine (confirm 179 186 203 (by decide +kernel)) (combine (confirm 179 203 238 (by decide +kernel)) (confirm 179 238 269 (by decide +kernel)))))
+  (combine (combine (confirm 181) (confirm 186)) (combine (confirm 203) (combine (confirm 238) (confirm 269))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c181_90 : Verified 181 90 169 :=
-  (combine (combine (confirm 181 90 97 (by decide +kernel)) (combine (confirm 181 97 102 (by decide +kernel)) (confirm 181 102 106 (by decide +kernel)))) (combine (confirm 181 106 110 (by decide +kernel)) (combine (confirm 181 110 114 (by decide +kernel)) (confirm 181 114 169 (by decide +kernel)))))
+  (combine (combine (confirm 97) (combine (confirm 102) (confirm 106))) (combine (confirm 110) (combine (confirm 114) (confirm 169))))
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 4096 in
 theorem c181_169 : Verified 181 169 272 :=
-  (combine (combine (confirm 181 169 184 (by decide +kernel)) (confirm 181 184 191 (by decide +kernel))) (combine (confirm 181 191 212 (by decide +kernel)) (combine (confirm 181 212 252 (by decide +kernel)) (confirm 181 252 272 (by decide +kernel)))))
+  (combine (combine (confirm 184) (confirm 191)) (combine (confirm 212) (combine (confirm 252) (confirm 272))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c191_95 : Verified 191 95 194 :=
-  (combine (combine (confirm 191 95 102 (by decide +kernel)) (combine (confirm 191 102 107 (by decide +kernel)) (confirm 191 107 111 (by decide +kernel)))) (combine (confirm 191 111 115 (by decide +kernel)) (combine (confirm 191 115 191 (by decide +kernel)) (confirm 191 191 194 (by decide +kernel)))))
+  (combine (combine (confirm 102) (combine (confirm 107) (confirm 111))) (combine (confirm 115) (combine (confirm 191) (confirm 194))))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c191_194 : Verified 191 194 287 :=
-  (combine (combine (confirm 191 194 201 (by decide +kernel)) (confirm 191 201 221 (by decide +kernel))) (combine (confirm 191 221 259 (by decide +kernel)) (confirm 191 259 287 (by decide +kernel))))
+  (combine (combine (confirm 201) (confirm 221)) (combine (confirm 259) (confirm 287)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c193_96 : Verified 193 96 198 :=
-  (combine (combine (confirm 193 96 103 (by decide +kernel)) (combine (confirm 193 103 108 (by decide +kernel)) (confirm 193 108 112 (by decide +kernel)))) (combine (confirm 193 112 116 (by decide +kernel)) (combine (confirm 193 116 194 (by decide +kernel)) (confirm 193 194 198 (by decide +kernel)))))
+  (combine (combine (confirm 103) (combine (confirm 108) (confirm 112))) (combine (confirm 116) (combine (confirm 194) (confirm 198))))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c193_198 : Verified 193 198 290 :=
-  (combine (combine (confirm 193 198 210 (by decide +kernel)) (confirm 193 210 238 (by decide +kernel))) (combine (confirm 193 238 282 (by decide +kernel)) (confirm 193 282 290 (by decide +kernel))))
+  (combine (combine (confirm 210) (confirm 238)) (combine (confirm 282) (confirm 290)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c197_98 : Verified 197 98 207 :=
-  (combine (combine (confirm 197 98 105 (by decide +kernel)) (combine (confirm 197 105 110 (by decide +kernel)) (confirm 197 110 114 (by decide +kernel)))) (combine (confirm 197 114 197 (by decide +kernel)) (combine (confirm 197 197 200 (by decide +kernel)) (confirm 197 200 207 (by decide +kernel)))))
+  (combine (combine (confirm 105) (combine (confirm 110) (confirm 114))) (combine (confirm 197) (combine (confirm 200) (confirm 207))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c197_207 : Verified 197 207 296 :=
-  (combine (confirm 197 207 227 (by decide +kernel)) (combine (confirm 197 227 264 (by decide +kernel)) (confirm 197 264 296 (by decide +kernel))))
+  (combine (confirm 227) (combine (confirm 264) (confirm 296)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c199_99 : Verified 199 99 209 :=
-  (combine (combine (confirm 199 99 106 (by decide +kernel)) (combine (confirm 199 106 111 (by decide +kernel)) (confirm 199 111 115 (by decide +kernel)))) (combine (confirm 199 115 199 (by decide +kernel)) (combine (confirm 199 199 202 (by decide +kernel)) (confirm 199 202 209 (by decide +kernel)))))
+  (combine (combine (confirm 106) (combine (confirm 111) (confirm 115))) (combine (confirm 199) (combine (confirm 202) (confirm 209))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c199_209 : Verified 199 209 299 :=
-  (combine (confirm 199 209 229 (by decide +kernel)) (combine (confirm 199 229 265 (by decide +kernel)) (confirm 199 265 299 (by decide +kernel))))
+  (combine (confirm 229) (combine (confirm 265) (confirm 299)))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c211_105 : Verified 211 105 256 :=
-  (combine (combine (confirm 211 105 112 (by decide +kernel)) (combine (confirm 211 112 123 (by decide +kernel)) (confirm 211 123 213 (by decide +kernel)))) (combine (confirm 211 213 217 (by decide +kernel)) (combine (confirm 211 217 229 (by decide +kernel)) (confirm 211 229 256 (by decide +kernel)))))
+  (combine (combine (confirm 112) (combine (confirm 123) (confirm 213))) (combine (confirm 217) (combine (confirm 229) (confirm 256))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c211_256 : Verified 211 256 317 :=
-  (combine (confirm 211 256 298 (by decide +kernel)) (confirm 211 298 317 (by decide +kernel)))
+  (combine (confirm 298) (confirm 317))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c223_111 : Verified 223 111 305 :=
-  (combine (combine (confirm 223 111 181 (by decide +kernel)) (combine (confirm 223 181 225 (by decide +kernel)) (confirm 223 225 229 (by decide +kernel)))) (combine (confirm 223 229 240 (by decide +kernel)) (combine (confirm 223 240 265 (by decide +kernel)) (confirm 223 265 305 (by decide +kernel)))))
+  (combine (combine (confirm 181) (combine (confirm 225) (confirm 229))) (combine (confirm 240) (combine (confirm 265) (confirm 305))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c223_305 : Verified 223 305 335 :=
-  (confirm 223 305 335 (by decide +kernel))
+  (confirm 335)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c227_113 : Verified 227 113 326 :=
-  (combine (combine (confirm 227 113 227 (by decide +kernel)) (combine (confirm 227 227 230 (by decide +kernel)) (confirm 227 230 236 (by decide +kernel)))) (combine (confirm 227 236 252 (by decide +kernel)) (combine (confirm 227 252 282 (by decide +kernel)) (confirm 227 282 326 (by decide +kernel)))))
+  (combine (combine (confirm 227) (combine (confirm 230) (confirm 236))) (combine (confirm 252) (combine (confirm 282) (confirm 326))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c227_326 : Verified 227 326 341 :=
-  (confirm 227 326 341 (by decide +kernel))
+  (confirm 341)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c229_114 : Verified 229 114 321 :=
-  (combine (combine (confirm 229 114 229 (by decide +kernel)) (combine (confirm 229 229 232 (by decide +kernel)) (confirm 229 232 237 (by decide +kernel)))) (combine (confirm 229 237 251 (by decide +kernel)) (combine (confirm 229 251 279 (by decide +kernel)) (confirm 229 279 321 (by decide +kernel)))))
+  (combine (combine (confirm 229) (combine (confirm 232) (confirm 237))) (combine (confirm 251) (combine (confirm 279) (confirm 321))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c229_321 : Verified 229 321 344 :=
-  (confirm 229 321 344 (by decide +kernel))
+  (confirm 344)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c233_116 : Verified 233 116 339 :=
-  (combine (combine (confirm 233 116 234 (by decide +kernel)) (combine (confirm 233 234 237 (by decide +kernel)) (confirm 233 237 244 (by decide +kernel)))) (combine (confirm 233 244 262 (by decide +kernel)) (combine (confirm 233 262 294 (by decide +kernel)) (confirm 233 294 339 (by decide +kernel)))))
+  (combine (combine (confirm 234) (combine (confirm 237) (confirm 244))) (combine (confirm 262) (combine (confirm 294) (confirm 339))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c233_339 : Verified 233 339 350 :=
-  (confirm 233 339 350 (by decide +kernel))
+  (confirm 350)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c239_119 : Verified 239 119 342 :=
-  (combine (combine (confirm 239 119 240 (by decide +kernel)) (combine (confirm 239 240 243 (by decide +kernel)) (confirm 239 243 250 (by decide +kernel)))) (combine (confirm 239 250 267 (by decide +kernel)) (combine (confirm 239 267 298 (by decide +kernel)) (confirm 239 298 342 (by decide +kernel)))))
+  (combine (combine (confirm 240) (combine (confirm 243) (confirm 250))) (combine (confirm 267) (combine (confirm 298) (confirm 342))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c239_342 : Verified 239 342 359 :=
-  (confirm 239 342 359 (by decide +kernel))
+  (confirm 359)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c241_120 : Verified 241 120 344 :=
-  (combine (combine (confirm 241 120 242 (by decide +kernel)) (combine (confirm 241 242 245 (by decide +kernel)) (confirm 241 245 252 (by decide +kernel)))) (combine (confirm 241 252 269 (by decide +kernel)) (combine (confirm 241 269 300 (by decide +kernel)) (confirm 241 300 344 (by decide +kernel)))))
+  (combine (combine (confirm 242) (combine (confirm 245) (confirm 252))) (combine (confirm 269) (combine (confirm 300) (confirm 344))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c241_344 : Verified 241 344 362 :=
-  (confirm 241 344 362 (by decide +kernel))
+  (confirm 362)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c251_125 : Verified 251 125 345 :=
-  (combine (combine (confirm 251 125 252 (by decide +kernel)) (combine (confirm 251 252 255 (by decide +kernel)) (confirm 251 255 261 (by decide +kernel)))) (combine (confirm 251 261 276 (by decide +kernel)) (combine (confirm 251 276 304 (by decide +kernel)) (confirm 251 304 345 (by decide +kernel)))))
+  (combine (combine (confirm 252) (combine (confirm 255) (confirm 261))) (combine (confirm 276) (combine (confirm 304) (confirm 345))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c251_345 : Verified 251 345 377 :=
-  (confirm 251 345 377 (by decide +kernel))
+  (confirm 377)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c257_128 : Verified 257 128 351 :=
-  (combine (combine (confirm 257 128 258 (by decide +kernel)) (combine (confirm 257 258 261 (by decide +kernel)) (confirm 257 261 267 (by decide +kernel)))) (combine (confirm 257 267 282 (by decide +kernel)) (combine (confirm 257 282 310 (by decide +kernel)) (confirm 257 310 351 (by decide +kernel)))))
+  (combine (combine (confirm 258) (combine (confirm 261) (confirm 267))) (combine (confirm 282) (combine (confirm 310) (confirm 351))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c257_351 : Verified 257 351 386 :=
-  (confirm 257 351 386 (by decide +kernel))
+  (confirm 386)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c263_131 : Verified 263 131 352 :=
-  (combine (combine (confirm 263 131 264 (by decide +kernel)) (combine (confirm 263 264 267 (by decide +kernel)) (confirm 263 267 273 (by decide +kernel)))) (combine (confirm 263 273 287 (by decide +kernel)) (combine (confirm 263 287 313 (by decide +kernel)) (confirm 263 313 352 (by decide +kernel)))))
+  (combine (combine (confirm 264) (combine (confirm 267) (confirm 273))) (combine (confirm 287) (combine (confirm 313) (confirm 352))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c263_352 : Verified 263 352 395 :=
-  (confirm 263 352 395 (by decide +kernel))
+  (confirm 395)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c269_134 : Verified 269 134 357 :=
-  (combine (combine (confirm 269 134 270 (by decide +kernel)) (combine (confirm 269 270 273 (by decide +kernel)) (confirm 269 273 279 (by decide +kernel)))) (combine (confirm 269 279 293 (by decide +kernel)) (combine (confirm 269 293 319 (by decide +kernel)) (confirm 269 319 357 (by decide +kernel)))))
+  (combine (combine (confirm 270) (combine (confirm 273) (confirm 279))) (combine (confirm 293) (combine (confirm 319) (confirm 357))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c269_357 : Verified 269 357 404 :=
-  (confirm 269 357 404 (by decide +kernel))
+  (confirm 404)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c271_135 : Verified 271 135 341 :=
-  (combine (combine (confirm 271 135 272 (by decide +kernel)) (combine (confirm 271 272 274 (by decide +kernel)) (confirm 271 274 278 (by decide +kernel)))) (combine (confirm 271 278 288 (by decide +kernel)) (combine (confirm 271 288 308 (by decide +kernel)) (confirm 271 308 341 (by decide +kernel)))))
+  (combine (combine (confirm 272) (combine (confirm 274) (confirm 278))) (combine (confirm 288) (combine (confirm 308) (confirm 341))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c271_341 : Verified 271 341 407 :=
-  (combine (confirm 271 341 386 (by decide +kernel)) (confirm 271 386 407 (by decide +kernel)))
+  (combine (confirm 386) (confirm 407))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c277_138 : Verified 277 138 346 :=
-  (combine (combine (confirm 277 138 278 (by decide +kernel)) (combine (confirm 277 278 280 (by decide +kernel)) (confirm 277 280 284 (by decide +kernel)))) (combine (confirm 277 284 294 (by decide +kernel)) (combine (confirm 277 294 314 (by decide +kernel)) (confirm 277 314 346 (by decide +kernel)))))
+  (combine (combine (confirm 278) (combine (confirm 280) (confirm 284))) (combine (confirm 294) (combine (confirm 314) (confirm 346))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c277_346 : Verified 277 346 416 :=
-  (combine (confirm 277 346 390 (by decide +kernel)) (confirm 277 390 416 (by decide +kernel)))
+  (combine (confirm 390) (confirm 416))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c281_140 : Verified 281 140 350 :=
-  (combine (combine (confirm 281 140 282 (by decide +kernel)) (combine (confirm 281 282 284 (by decide +kernel)) (confirm 281 284 288 (by decide +kernel)))) (combine (confirm 281 288 298 (by decide +kernel)) (combine (confirm 281 298 318 (by decide +kernel)) (confirm 281 318 350 (by decide +kernel)))))
+  (combine (combine (confirm 282) (combine (confirm 284) (confirm 288))) (combine (confirm 298) (combine (confirm 318) (confirm 350))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c281_350 : Verified 281 350 422 :=
-  (combine (confirm 281 350 394 (by decide +kernel)) (confirm 281 394 422 (by decide +kernel)))
+  (combine (confirm 394) (confirm 422))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c283_141 : Verified 283 141 352 :=
-  (combine (combine (confirm 283 141 284 (by decide +kernel)) (combine (confirm 283 284 286 (by decide +kernel)) (confirm 283 286 290 (by decide +kernel)))) (combine (confirm 283 290 300 (by decide +kernel)) (combine (confirm 283 300 320 (by decide +kernel)) (confirm 283 320 352 (by decide +kernel)))))
+  (combine (combine (confirm 284) (combine (confirm 286) (confirm 290))) (combine (confirm 300) (combine (confirm 320) (confirm 352))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c283_352 : Verified 283 352 425 :=
-  (combine (confirm 283 352 395 (by decide +kernel)) (confirm 283 395 425 (by decide +kernel)))
+  (combine (confirm 395) (confirm 425))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c293_146 : Verified 293 146 357 :=
-  (combine (combine (confirm 293 146 294 (by decide +kernel)) (combine (confirm 293 294 296 (by decide +kernel)) (confirm 293 296 300 (by decide +kernel)))) (combine (confirm 293 300 309 (by decide +kernel)) (combine (confirm 293 309 327 (by decide +kernel)) (confirm 293 327 357 (by decide +kernel)))))
+  (combine (combine (confirm 294) (combine (confirm 296) (confirm 300))) (combine (confirm 309) (combine (confirm 327) (confirm 357))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c293_357 : Verified 293 357 440 :=
-  (combine (confirm 293 357 398 (by decide +kernel)) (confirm 293 398 440 (by decide +kernel)))
+  (combine (confirm 398) (confirm 440))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c307_153 : Verified 307 153 360 :=
-  (combine (combine (confirm 307 153 308 (by decide +kernel)) (combine (confirm 307 308 310 (by decide +kernel)) (confirm 307 310 313 (by decide +kernel)))) (combine (confirm 307 313 320 (by decide +kernel)) (combine (confirm 307 320 335 (by decide +kernel)) (confirm 307 335 360 (by decide +kernel)))))
+  (combine (combine (confirm 308) (combine (confirm 310) (confirm 313))) (combine (confirm 320) (combine (confirm 335) (confirm 360))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c307_360 : Verified 307 360 461 :=
-  (combine (confirm 307 360 397 (by decide +kernel)) (confirm 307 397 461 (by decide +kernel)))
+  (combine (confirm 397) (confirm 461))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c311_155 : Verified 311 155 364 :=
-  (combine (combine (confirm 311 155 312 (by decide +kernel)) (combine (confirm 311 312 314 (by decide +kernel)) (confirm 311 314 317 (by decide +kernel)))) (combine (confirm 311 317 324 (by decide +kernel)) (combine (confirm 311 324 339 (by decide +kernel)) (confirm 311 339 364 (by decide +kernel)))))
+  (combine (combine (confirm 312) (combine (confirm 314) (confirm 317))) (combine (confirm 324) (combine (confirm 339) (confirm 364))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c311_364 : Verified 311 364 467 :=
-  (combine (confirm 311 364 400 (by decide +kernel)) (confirm 311 400 467 (by decide +kernel)))
+  (combine (confirm 400) (confirm 467))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c313_156 : Verified 313 156 364 :=
-  (combine (combine (confirm 313 156 314 (by decide +kernel)) (combine (confirm 313 314 316 (by decide +kernel)) (confirm 313 316 319 (by decide +kernel)))) (combine (confirm 313 319 326 (by decide +kernel)) (combine (confirm 313 326 340 (by decide +kernel)) (confirm 313 340 364 (by decide +kernel)))))
+  (combine (combine (confirm 314) (combine (confirm 316) (confirm 319))) (combine (confirm 326) (combine (confirm 340) (confirm 364))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c313_364 : Verified 313 364 470 :=
-  (combine (confirm 313 364 399 (by decide +kernel)) (confirm 313 399 470 (by decide +kernel)))
+  (combine (confirm 399) (confirm 470))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c317_158 : Verified 317 158 368 :=
-  (combine (combine (confirm 317 158 318 (by decide +kernel)) (combine (confirm 317 318 320 (by decide +kernel)) (confirm 317 320 323 (by decide +kernel)))) (combine (confirm 317 323 330 (by decide +kernel)) (combine (confirm 317 330 344 (by decide +kernel)) (confirm 317 344 368 (by decide +kernel)))))
+  (combine (combine (confirm 318) (combine (confirm 320) (confirm 323))) (combine (confirm 330) (combine (confirm 344) (confirm 368))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c317_368 : Verified 317 368 476 :=
-  (combine (confirm 317 368 403 (by decide +kernel)) (confirm 317 403 476 (by decide +kernel)))
+  (combine (confirm 403) (confirm 476))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c331_165 : Verified 331 165 380 :=
-  (combine (combine (confirm 331 165 332 (by decide +kernel)) (combine (confirm 331 332 334 (by decide +kernel)) (confirm 331 334 337 (by decide +kernel)))) (combine (confirm 331 337 344 (by decide +kernel)) (combine (confirm 331 344 357 (by decide +kernel)) (confirm 331 357 380 (by decide +kernel)))))
+  (combine (combine (confirm 332) (combine (confirm 334) (confirm 337))) (combine (confirm 344) (combine (confirm 357) (confirm 380))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c331_380 : Verified 331 380 497 :=
-  (combine (confirm 331 380 413 (by decide +kernel)) (confirm 331 413 497 (by decide +kernel)))
+  (combine (confirm 413) (confirm 497))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c337_168 : Verified 337 168 382 :=
-  (combine (combine (confirm 337 168 338 (by decide +kernel)) (combine (confirm 337 338 340 (by decide +kernel)) (confirm 337 340 343 (by decide +kernel)))) (combine (confirm 337 343 349 (by decide +kernel)) (combine (confirm 337 349 361 (by decide +kernel)) (confirm 337 361 382 (by decide +kernel)))))
+  (combine (combine (confirm 338) (combine (confirm 340) (confirm 343))) (combine (confirm 349) (combine (confirm 361) (confirm 382))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c337_382 : Verified 337 382 506 :=
-  (combine (confirm 337 382 413 (by decide +kernel)) (confirm 337 413 506 (by decide +kernel)))
+  (combine (confirm 413) (confirm 506))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c347_173 : Verified 347 173 392 :=
-  (combine (combine (confirm 347 173 348 (by decide +kernel)) (combine (confirm 347 348 350 (by decide +kernel)) (confirm 347 350 353 (by decide +kernel)))) (combine (confirm 347 353 359 (by decide +kernel)) (combine (confirm 347 359 371 (by decide +kernel)) (confirm 347 371 392 (by decide +kernel)))))
+  (combine (combine (confirm 348) (combine (confirm 350) (confirm 353))) (combine (confirm 359) (combine (confirm 371) (confirm 392))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c347_392 : Verified 347 392 512 :=
-  (combine (confirm 347 392 423 (by decide +kernel)) (confirm 347 423 512 (by decide +kernel)))
+  (combine (confirm 423) (confirm 512))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c349_174 : Verified 349 174 394 :=
-  (combine (combine (confirm 349 174 350 (by decide +kernel)) (combine (confirm 349 350 352 (by decide +kernel)) (confirm 349 352 355 (by decide +kernel)))) (combine (confirm 349 355 361 (by decide +kernel)) (combine (confirm 349 361 373 (by decide +kernel)) (confirm 349 373 394 (by decide +kernel)))))
+  (combine (combine (confirm 350) (combine (confirm 352) (confirm 355))) (combine (confirm 361) (combine (confirm 373) (confirm 394))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c349_394 : Verified 349 394 512 :=
-  (combine (confirm 349 394 426 (by decide +kernel)) (confirm 349 426 512 (by decide +kernel)))
+  (combine (confirm 426) (confirm 512))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c353_176 : Verified 353 176 397 :=
-  (combine (combine (confirm 353 176 354 (by decide +kernel)) (combine (confirm 353 354 356 (by decide +kernel)) (confirm 353 356 359 (by decide +kernel)))) (combine (confirm 353 359 365 (by decide +kernel)) (combine (confirm 353 365 377 (by decide +kernel)) (confirm 353 377 397 (by decide +kernel)))))
+  (combine (combine (confirm 354) (combine (confirm 356) (confirm 359))) (combine (confirm 365) (combine (confirm 377) (confirm 397))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c353_397 : Verified 353 397 512 :=
-  (combine (confirm 353 397 442 (by decide +kernel)) (confirm 353 442 512 (by decide +kernel)))
+  (combine (confirm 442) (confirm 512))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c359_179 : Verified 359 179 403 :=
-  (combine (combine (confirm 359 179 360 (by decide +kernel)) (combine (confirm 359 360 362 (by decide +kernel)) (confirm 359 362 365 (by decide +kernel)))) (combine (confirm 359 365 371 (by decide +kernel)) (combine (confirm 359 371 383 (by decide +kernel)) (confirm 359 383 403 (by decide +kernel)))))
+  (combine (combine (confirm 360) (combine (confirm 362) (confirm 365))) (combine (confirm 371) (combine (confirm 383) (confirm 403))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c359_403 : Verified 359 403 512 :=
-  (combine (confirm 359 403 485 (by decide +kernel)) (confirm 359 485 512 (by decide +kernel)))
+  (combine (confirm 485) (confirm 512))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c367_183 : Verified 367 183 409 :=
-  (combine (combine (confirm 367 183 368 (by decide +kernel)) (combine (confirm 367 368 370 (by decide +kernel)) (confirm 367 370 373 (by decide +kernel)))) (combine (confirm 367 373 379 (by decide +kernel)) (combine (confirm 367 379 390 (by decide +kernel)) (confirm 367 390 409 (by decide +kernel)))))
+  (combine (combine (confirm 368) (combine (confirm 370) (confirm 373))) (combine (confirm 379) (combine (confirm 390) (confirm 409))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c367_409 : Verified 367 409 512 :=
-  (confirm 367 409 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c373_186 : Verified 373 186 415 :=
-  (combine (combine (confirm 373 186 374 (by decide +kernel)) (combine (confirm 373 374 376 (by decide +kernel)) (confirm 373 376 379 (by decide +kernel)))) (combine (confirm 373 379 385 (by decide +kernel)) (combine (confirm 373 385 396 (by decide +kernel)) (confirm 373 396 415 (by decide +kernel)))))
+  (combine (combine (confirm 374) (combine (confirm 376) (confirm 379))) (combine (confirm 385) (combine (confirm 396) (confirm 415))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c373_415 : Verified 373 415 512 :=
-  (confirm 373 415 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c379_189 : Verified 379 189 410 :=
-  (combine (combine (confirm 379 189 380 (by decide +kernel)) (combine (confirm 379 380 382 (by decide +kernel)) (confirm 379 382 384 (by decide +kernel)))) (combine (confirm 379 384 388 (by decide +kernel)) (combine (confirm 379 388 396 (by decide +kernel)) (confirm 379 396 410 (by decide +kernel)))))
+  (combine (combine (confirm 380) (combine (confirm 382) (confirm 384))) (combine (confirm 388) (combine (confirm 396) (confirm 410))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c379_410 : Verified 379 410 512 :=
-  (combine (confirm 379 410 502 (by decide +kernel)) (confirm 379 502 512 (by decide +kernel)))
+  (combine (confirm 502) (confirm 512))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c383_191 : Verified 383 191 414 :=
-  (combine (combine (confirm 383 191 384 (by decide +kernel)) (combine (confirm 383 384 386 (by decide +kernel)) (confirm 383 386 388 (by decide +kernel)))) (combine (confirm 383 388 392 (by decide +kernel)) (combine (confirm 383 392 400 (by decide +kernel)) (confirm 383 400 414 (by decide +kernel)))))
+  (combine (combine (confirm 384) (combine (confirm 386) (confirm 388))) (combine (confirm 392) (combine (confirm 400) (confirm 414))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c383_414 : Verified 383 414 512 :=
-  (confirm 383 414 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c389_194 : Verified 389 194 420 :=
-  (combine (combine (confirm 389 194 390 (by decide +kernel)) (combine (confirm 389 390 392 (by decide +kernel)) (confirm 389 392 394 (by decide +kernel)))) (combine (confirm 389 394 398 (by decide +kernel)) (combine (confirm 389 398 406 (by decide +kernel)) (confirm 389 406 420 (by decide +kernel)))))
+  (combine (combine (confirm 390) (combine (confirm 392) (confirm 394))) (combine (confirm 398) (combine (confirm 406) (confirm 420))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c389_420 : Verified 389 420 512 :=
-  (confirm 389 420 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c397_198 : Verified 397 198 458 :=
-  (combine (combine (confirm 397 198 398 (by decide +kernel)) (combine (confirm 397 398 400 (by decide +kernel)) (confirm 397 400 402 (by decide +kernel)))) (combine (confirm 397 402 406 (by decide +kernel)) (combine (confirm 397 406 414 (by decide +kernel)) (confirm 397 414 458 (by decide +kernel)))))
+  (combine (combine (confirm 398) (combine (confirm 400) (confirm 402))) (combine (confirm 406) (combine (confirm 414) (confirm 458))))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c397_458 : Verified 397 458 512 :=
-  (confirm 397 458 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c401_200 : Verified 401 200 512 :=
-  (combine (combine (confirm 401 200 402 (by decide +kernel)) (combine (confirm 401 402 404 (by decide +kernel)) (confirm 401 404 406 (by decide +kernel)))) (combine (confirm 401 406 410 (by decide +kernel)) (combine (confirm 401 410 418 (by decide +kernel)) (confirm 401 418 512 (by decide +kernel)))))
+  (combine (combine (confirm 402) (combine (confirm 404) (confirm 406))) (combine (confirm 410) (combine (confirm 418) (confirm 512))))
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 4096 in
 theorem c409_204 : Verified 409 204 512 :=
-  (combine (combine (confirm 409 204 410 (by decide +kernel)) (combine (confirm 409 410 412 (by decide +kernel)) (confirm 409 412 414 (by decide +kernel)))) (combine (confirm 409 414 418 (by decide +kernel)) (combine (confirm 409 418 425 (by decide +kernel)) (confirm 409 425 512 (by decide +kernel)))))
+  (combine (combine (confirm 410) (combine (confirm 412) (confirm 414))) (combine (confirm 418) (combine (confirm 425) (confirm 512))))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c419_209 : Verified 419 209 512 :=
-  (combine (combine (confirm 419 209 420 (by decide +kernel)) (confirm 419 420 422 (by decide +kernel))) (combine (confirm 419 422 424 (by decide +kernel)) (confirm 419 424 512 (by decide +kernel))))
+  (combine (combine (confirm 420) (confirm 422)) (combine (confirm 424) (confirm 512)))
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 4096 in
 theorem c421_210 : Verified 421 210 512 :=
-  (combine (combine (confirm 421 210 422 (by decide +kernel)) (confirm 421 422 424 (by decide +kernel))) (combine (confirm 421 424 474 (by decide +kernel)) (confirm 421 474 512 (by decide +kernel))))
+  (combine (combine (confirm 422) (confirm 424)) (combine (confirm 474) (confirm 512)))
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c431_215 : Verified 431 215 512 :=
-  (confirm 431 215 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c433_216 : Verified 433 216 512 :=
-  (confirm 433 216 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c439_219 : Verified 439 219 512 :=
-  (confirm 439 219 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c443_221 : Verified 443 221 512 :=
-  (confirm 443 221 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c449_224 : Verified 449 224 512 :=
-  (confirm 449 224 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c457_228 : Verified 457 228 512 :=
-  (confirm 457 228 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c461_230 : Verified 461 230 512 :=
-  (confirm 461 230 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c463_231 : Verified 463 231 512 :=
-  (confirm 463 231 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c467_233 : Verified 467 233 512 :=
-  (confirm 467 233 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c479_239 : Verified 479 239 512 :=
-  (confirm 479 239 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c487_243 : Verified 487 243 512 :=
-  (confirm 487 243 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c491_245 : Verified 491 245 512 :=
-  (confirm 491 245 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c499_249 : Verified 499 249 512 :=
-  (confirm 499 249 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c503_251 : Verified 503 251 512 :=
-  (confirm 503 251 512 (by decide +kernel))
+  (confirm 512)
 set_option maxHeartbeats 1500000 in
 set_option maxRecDepth 4096 in
 theorem c509_254 : Verified 509 254 512 :=
-  (confirm 509 254 512 (by decide +kernel))
+  (confirm 512)
 
 theorem trim_ok {p M r e : ℕ} (hp : 0<p) (hm : p^e<M) (he : e<r)
     (l i : ℕ) : e<trim p M l r i := by
