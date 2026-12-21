@@ -62,6 +62,7 @@ jobs:
           bash tests/test_git_merge_prefetch.sh
           bash tests/test_git_merge_push_clock.sh
           bash tests/test_git_merge_race_retry.sh
+          bash tests/test_git_merge_negotiate.sh
           bash tests/test_git_merge_intake.sh
       - name: Backlog checkout reuse, credit owed before the merge, graceful stop
         run: bash tests/test_backlog_checkout.sh && bash tests/test_backlog_pass_credit.sh
