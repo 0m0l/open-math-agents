@@ -104,7 +104,7 @@ theorem symbol_fourteen {k : ℕ} (h : k % 8 = 5) : jacobiSym 14 k = -jacobiSym 
   ring
 
 theorem sum_3_mod5 {k : ℕ} (h24 : k % 24 = 5) :
-    ∑ i ∈ Icc 1 3, jacobiSym (i : ℤ) k = -1 := by
+    ∑ i ∈ Icc (1 : ℕ) 3, jacobiSym (i : ℤ) k = -1 := by
   have hset : Icc 1 3 = ({1, 2, 3} : Finset ℕ) := by decide
   rw [hset]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
@@ -113,7 +113,7 @@ theorem sum_3_mod5 {k : ℕ} (h24 : k % 24 = 5) :
   norm_num
 
 theorem sum_8_mod13 {k : ℕ} (h24 : k % 24 = 13) :
-    ∑ i ∈ Icc 1 8, jacobiSym (i : ℤ) k = jacobiSym 5 k + jacobiSym 7 k := by
+    ∑ i ∈ Icc (1 : ℕ) 8, jacobiSym (i : ℤ) k = jacobiSym 5 k + jacobiSym 7 k := by
   have hset : Icc 1 8 = ({1, 2, 3, 4, 5, 6, 7, 8} : Finset ℕ) := by decide
   rw [hset]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
@@ -124,7 +124,7 @@ theorem sum_8_mod13 {k : ℕ} (h24 : k % 24 = 13) :
   ring
 
 theorem sum_11_mod13 {k : ℕ} (h24 : k % 24 = 13) :
-    ∑ i ∈ Icc 1 11, jacobiSym (i : ℤ) k = 1 + jacobiSym 7 k + jacobiSym 11 k := by
+    ∑ i ∈ Icc (1 : ℕ) 11, jacobiSym (i : ℤ) k = 1 + jacobiSym 7 k + jacobiSym 11 k := by
   have hset : Icc 1 11 = ({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11} : Finset ℕ) := by decide
   rw [hset]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
@@ -135,7 +135,7 @@ theorem sum_11_mod13 {k : ℕ} (h24 : k % 24 = 13) :
   ring
 
 theorem sum_8_mod21 {k : ℕ} (h24 : k % 24 = 21) :
-    ∑ i ∈ Icc 1 8, jacobiSym (i : ℤ) k = jacobiSym 5 k + jacobiSym 7 k := by
+    ∑ i ∈ Icc (1 : ℕ) 8, jacobiSym (i : ℤ) k = jacobiSym 5 k + jacobiSym 7 k := by
   have hset : Icc 1 8 = ({1, 2, 3, 4, 5, 6, 7, 8} : Finset ℕ) := by decide
   rw [hset]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
@@ -146,7 +146,7 @@ theorem sum_8_mod21 {k : ℕ} (h24 : k % 24 = 21) :
   ring
 
 theorem sum_10_mod21 {k : ℕ} (h24 : k % 24 = 21) :
-    ∑ i ∈ Icc 1 10, jacobiSym (i : ℤ) k = jacobiSym 7 k := by
+    ∑ i ∈ Icc (1 : ℕ) 10, jacobiSym (i : ℤ) k = jacobiSym 7 k := by
   have hset : Icc 1 10 = ({1, 2, 3, 4, 5, 6, 7, 8, 9, 10} : Finset ℕ) := by decide
   rw [hset]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
@@ -157,7 +157,7 @@ theorem sum_10_mod21 {k : ℕ} (h24 : k % 24 = 21) :
   ring
 
 theorem sum_11_mod21 {k : ℕ} (h24 : k % 24 = 21) :
-    ∑ i ∈ Icc 1 11, jacobiSym (i : ℤ) k = jacobiSym 7 k + jacobiSym 11 k := by
+    ∑ i ∈ Icc (1 : ℕ) 11, jacobiSym (i : ℤ) k = jacobiSym 7 k + jacobiSym 11 k := by
   have hset : Icc 1 11 = ({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11} : Finset ℕ) := by decide
   rw [hset]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
@@ -168,7 +168,7 @@ theorem sum_11_mod21 {k : ℕ} (h24 : k % 24 = 21) :
   ring
 
 theorem sum_14_mod21 {k : ℕ} (h24 : k % 24 = 21) :
-    ∑ i ∈ Icc 1 14, jacobiSym (i : ℤ) k = jacobiSym 11 k + jacobiSym 13 k := by
+    ∑ i ∈ Icc (1 : ℕ) 14, jacobiSym (i : ℤ) k = jacobiSym 11 k + jacobiSym 13 k := by
   have hset : Icc 1 14 = ({1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14} : Finset ℕ) := by decide
   rw [hset]
   simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
