@@ -644,6 +644,8 @@ batch_keepalive() {
 # The queue stays compatible with old clients and "recover". A successful POST
 # consumes only matching live receipts. Save the exact signed manifest before
 # the first byte goes out, so an interrupted POST can be looked up by id.
+# Only the site knows the current accepted proof. A Git length comparison
+# against an older main must never discard files from this queue.
 batch_send() (
   umask 077
   batch_lock; trap batch_unlock EXIT

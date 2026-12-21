@@ -149,7 +149,7 @@ jobs:
           WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
           ACCEPT: ${{ vars.SITE_REMOTE_ACCEPT || 'check' }}
           SECOND_TRY: ${{ vars.SITE_SECOND_TRY || '1' }}
-          URL: ${{ vars.LEANFAST_URL || '' }}
+          URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
           CHECKS_HERE: ${{ (inputs.pr || inputs.dry_run) && '1' || '' }}
         run: |
@@ -165,7 +165,7 @@ jobs:
             echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}): a pull request's run and a dry run check a [batch] pull request with Lean on this runner, which it must never do: run it on a GitHub-hosted runner"; exit 1
           fi
           if [[ $WAVES != 1 || $ACCEPT != land || $SECOND_TRY == 0 || -z $URL || -z $KEYS ]]; then
-            echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}) needs the checking server in land mode (variables SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL; secrets LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing checked"; exit 1
+            echo "::error title=batch-pr::SITE_NO_LOCAL_LEAN=1 (runner: ${KIND:-unknown}) needs the checking server in land mode (variables SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_SITE_URL or LEANFAST_URL; secrets LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing checked"; exit 1
           fi
           echo "SITE_NO_LOCAL_LEAN=1: no Lean on this runner; [batch] pull requests are left to a hosted runner, the site's claims go to the checking server"
       - name: The site lane asked for
@@ -504,7 +504,7 @@ jobs:
           # the remote checking server for the site's claims (tools/site_batch.sh "remote"): off unless the repository
           # variable SITE_REMOTE_WAVES is 1 and the three LEANFAST_* are set; SITE_REMOTE_ACCEPT check|land, SITE_REMOTE_FAULT
           # defer|local (variables; defaults check, defer). SITE_NO_LOCAL_LEAN: from the first step (the job's environment)
-          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
@@ -533,6 +533,9 @@ jobs:
           # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
           SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
           SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
+          # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
+          # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
+          SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
@@ -927,11 +930,11 @@ jobs:
       - name: The checking server (the split has no Lean)
         env:
           WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
-          URL: ${{ vars.LEANFAST_URL || '' }}
+          URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           KEYS: ${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}
         run: |
           if [[ $WAVES != 1 || -z $URL || -z $KEYS ]]; then
-            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
+            echo "::error title=Site lane split::SITE_SPLIT=claim has no Lean and needs the checking server: variable SITE_REMOTE_WAVES=1 (now '${WAVES:0:20}'), variable LEANFAST_SITE_URL or LEANFAST_URL ($([[ -n $URL ]] && echo set || echo unset)), secrets LEANFAST_KEY_ID and LEANFAST_SECRET ($([[ -n $KEYS ]] && echo set || echo 'one or both unset')): nothing claimed. Set them, or unset SITE_LANE_SPLIT so the lanes run in the hosted batch job"
             exit 9
           fi
           echo "the checking server is set up (SITE_REMOTE_WAVES=1, LEANFAST_URL and keys set)"
@@ -989,7 +992,7 @@ jobs:
           REPO: ${{ github.repository }}
           BATCH_LIST_SHARE: ${{ vars.BATCH_LIST_SHARE || '1' }}   # (as the batch job's)
           BATCH_HEADS_SHARE: ${{ vars.BATCH_HEADS_SHARE || '0' }}   # (as the batch job's)
-          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}
@@ -1196,7 +1199,7 @@ jobs:
           NEEDLOC: ${{ needs.site_claim.outputs.needloc }}
           CORR: ${{ needs.site_claim.outputs.correlation }}
           LANDED: ${{ needs.site_claim.outputs.landed }}
-          LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
+          LEANFAST_URL: ${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_KEY_ID }}
           LEANFAST_SECRET: ${{ secrets.LEANFAST_SECRET }}
           SITE_REMOTE_WAVES: ${{ vars.SITE_REMOTE_WAVES || '0' }}

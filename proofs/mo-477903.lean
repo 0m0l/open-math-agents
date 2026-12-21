@@ -1,131 +1,149 @@
 import OMAStatements.S_mo_477903
+import Mathlib
+
+-- Problem: mo-477903
+-- Upstream: https://mathoverflow.net/questions/477903
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
 
 open OMA.S_mo_477903
+namespace OMA.Aux_mo_477903
 
-private lemma ω_cube {ω : ℂ} (hω : ω ^ 2 + ω + 1 = 0) : ω ^ 3 = 1 := by
-  linear_combination (ω - 1) * hω
+noncomputable section
 
-private lemma inv_coords {ω : ℂ} (hω : ω ^ 2 + ω + 1 = 0) (u₀ u₁ u₂ : ℂ) :
-    let p : ℂ × ℂ × ℂ :=
-      ((u₀ + u₁ + u₂) / 3, (u₀ + ω ^ 2 * u₁ + ω * u₂) / 3, (u₀ + ω * u₁ + ω ^ 2 * u₂) / 3)
-    p.1 + p.2.1 + p.2.2 = u₀ ∧
-    p.1 + ω * p.2.1 + ω ^ 2 * p.2.2 = u₁ ∧
-    p.1 + ω ^ 2 * p.2.1 + ω * p.2.2 = u₂ := by
+abbrev P := ℂ × ℂ × ℂ
+def A (r : ℂ) (p : P) := p.1 + r * p.2.1 + r ^ 2 * p.2.2
+def B (r : ℂ) (p : P) := p.1 + r ^ 2 * p.2.1 + r * p.2.2
+def T (p : P) := p.1 + p.2.1 + p.2.2
+def invF (r a b t : ℂ) : P :=
+  ((t+a+b)/3, (t+r^2*a+r*b)/3, (t+r*a+r^2*b)/3)
+
+variable {r : ℂ} (h : r^2 + r + 1 = 0)
+include h
+
+lemma cube : r^3 = 1 := by
+  linear_combination (r-1)*h
+
+lemma back (p : P) : invF r (A r p) (B r p) (T p) = p := by
+  rcases p with ⟨x,y,z⟩
+  simp only [invF, A, B, T, Prod.mk.injEq]
   refine ⟨?_, ?_, ?_⟩
-  · linear_combination (u₁ / 3 + u₂ / 3) * hω
-  · linear_combination (u₀ + 2 * (ω - 1) * u₁ + (ω ^ 2 - ω + 1) * u₂) / 3 * hω
-  · linear_combination (u₀ + (ω ^ 2 - ω + 1) * u₁ + 2 * (ω - 1) * u₂) / 3 * hω
+  · linear_combination (y+z)/3*h
+  · linear_combination ((x+2*(r-1)*y+(r^2-r+1)*z)/3)*h
+  · linear_combination ((x+2*(r-1)*z+(r^2-r+1)*y)/3)*h
 
-private lemma eq_of_u_eq {ω : ℂ} (hω : ω ^ 2 + ω + 1 = 0) (p q : ℂ × ℂ × ℂ)
-    (h0 : p.1 + p.2.1 + p.2.2 = q.1 + q.2.1 + q.2.2)
-    (h1 : p.1 + ω * p.2.1 + ω ^ 2 * p.2.2 = q.1 + ω * q.2.1 + ω ^ 2 * q.2.2)
-    (h2 : p.1 + ω ^ 2 * p.2.1 + ω * p.2.2 = q.1 + ω ^ 2 * q.2.1 + ω * q.2.2) :
-    p = q := by
-  rcases p with ⟨a, b, c⟩
-  rcases q with ⟨a', b', c'⟩
-  simp only [Prod.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩
-  · linear_combination (h0 + h1 + h2 - (b - b' + c - c') * hω) / 3
-  · linear_combination (h0 + ω ^ 2 * h1 + ω * h2 -
-      ((a - a') + 2 * (ω - 1) * (b - b') + (ω ^ 2 - ω + 1) * (c - c')) * hω) / 3
-  · linear_combination (h0 + ω * h1 + ω ^ 2 * h2 -
-      ((a - a') + (ω ^ 2 - ω + 1) * (b - b') + 2 * (ω - 1) * (c - c')) * hω) / 3
+lemma onto (a b t : ℂ) :
+    quotientMap r (invF r a b t) = (a^3,b^3,a*b,t) := by
+  have ha : A r (invF r a b t) = a := by
+    unfold A invF
+    dsimp
+    linear_combination ((t+2*(r-1)*a+(r^2-r+1)*b)/3)*h
+  have hb : B r (invF r a b t) = b := by
+    unfold B invF
+    dsimp
+    linear_combination ((t+2*(r-1)*b+(r^2-r+1)*a)/3)*h
+  have ht : T (invF r a b t) = t := by
+    unfold T invF
+    dsimp
+    linear_combination (a+b)/3*h
+  let p := invF r a b t
+  change (A r p ^ 3, B r p ^ 3, A r p * B r p, T p) = _
+  unfold p
+  rw [ha,hb,ht]
 
-private lemma cube_eq_cases {ω a b : ℂ} (hω : ω ^ 2 + ω + 1 = 0) (h : a ^ 3 = b ^ 3) :
-    a = b ∨ a = ω * b ∨ a = ω ^ 2 * b := by
-  have hfac : (a - b) * (a - ω * b) * (a - ω ^ 2 * b) = 0 := by
-    linear_combination h - (a ^ 2 * b - a * b ^ 2 * ω + b ^ 3 * (ω - 1)) * hω
-  rcases mul_eq_zero.mp hfac with h12 | h3
-  · rcases mul_eq_zero.mp h12 with h1 | h2
-    · exact Or.inl (sub_eq_zero.mp h1)
-    · exact Or.inr (Or.inl (sub_eq_zero.mp h2))
-  · exact Or.inr (Or.inr (sub_eq_zero.mp h3))
+lemma shiftA (p : P) : A r (cycShift p) = r^2 * A r p := by
+  simp only [A, cycShift]
+  linear_combination -(p.2.1+r*p.2.2)*(cube h)
+
+lemma shiftB (p : P) : B r (cycShift p) = r * B r p := by
+  simp only [B, cycShift]
+  linear_combination -p.2.1*(cube h)
+
+lemma invariant (p : P) : quotientMap r (cycShift p) = quotientMap r p := by
+  change (A r (cycShift p) ^ 3, B r (cycShift p) ^ 3,
+    A r (cycShift p) * B r (cycShift p), T (cycShift p)) =
+    (A r p ^ 3, B r p ^ 3, A r p * B r p, T p)
+  rw [shiftA h, shiftB h, mul_pow, mul_pow, pow_right_comm r 2 3, cube h]
+  simp only [one_pow, one_mul, Prod.mk.injEq, true_and, T, cycShift]
+  constructor
+  · linear_combination A r p * B r p * (cube h)
+  · ring
+
+lemma roots {x y : ℂ} (e : x^3 = y^3) :
+    x = y ∨ x = r*y ∨ x = r^2*y := by
+  have f : (x-y)*(x-r*y)*(x-r^2*y) = 0 := by
+    linear_combination e + (x-y)*(-x*y+(r-1)*y^2)*h
+  simp only [mul_eq_zero, sub_eq_zero] at f
+  tauto
+
+end
+end OMA.Aux_mo_477903
+
+open OMA.Aux_mo_477903
 
 theorem OMA.solution : type_of% @OMA.S_mo_477903.main := by
-  intro ω hω
-  have hω3 : ω ^ 3 = 1 := ω_cube hω
-  have hshift1 : ∀ r : ℂ × ℂ × ℂ,
-      (cycShift r).1 + (cycShift r).2.1 + (cycShift r).2.2 = r.1 + r.2.1 + r.2.2 ∧
-      (cycShift r).1 + ω * (cycShift r).2.1 + ω ^ 2 * (cycShift r).2.2 =
-        ω ^ 2 * (r.1 + ω * r.2.1 + ω ^ 2 * r.2.2) ∧
-      (cycShift r).1 + ω ^ 2 * (cycShift r).2.1 + ω * (cycShift r).2.2 =
-        ω * (r.1 + ω ^ 2 * r.2.1 + ω * r.2.2) := by
-    intro ⟨a, b, c⟩
-    simp only [cycShift]
-    refine ⟨by ring, ?_, ?_⟩
-    · linear_combination -(b + ω * c) * (ω - 1) * hω
-    · linear_combination -b * (ω - 1) * hω
-  have hshift : ∀ p : ℂ × ℂ × ℂ, quotientMap ω (cycShift p) = quotientMap ω p := by
-    intro p
-    obtain ⟨h0, h1, h2⟩ := hshift1 p
-    simp only [quotientMap, h0, h1, h2, Prod.mk.injEq]
-    refine ⟨?_, ?_, ?_, trivial⟩
-    · rw [mul_pow, show (ω ^ 2) ^ 3 = (ω ^ 3) ^ 2 by ring, hω3, one_pow, one_mul]
-    · rw [mul_pow, hω3, one_mul]
-    · linear_combination (p.1 + ω * p.2.1 + ω ^ 2 * p.2.2) *
-        (p.1 + ω ^ 2 * p.2.1 + ω * p.2.2) * (ω - 1) * hω
-  refine ⟨hshift, ?_, ?_⟩
+  intro r h
+  refine ⟨invariant h, ?_, ?_⟩
   · intro x y z w
     constructor
-    · rintro ⟨p, hp⟩
-      simp only [quotientMap, Prod.mk.injEq] at hp
-      rcases hp with ⟨rfl, rfl, rfl, rfl⟩
-      ring
-    · intro hxy
-      obtain ⟨u₁, u₂, hu1, hu2, hu12⟩ : ∃ u₁ u₂ : ℂ, u₁ ^ 3 = x ∧ u₂ ^ 3 = y ∧ u₁ * u₂ = z := by
-        by_cases hx : x = 0
-        · subst hx
-          have hz : z = 0 := eq_zero_of_pow_eq_zero (by simpa using hxy.symm : z ^ 3 = 0)
-          obtain ⟨u₂, hu2⟩ := IsAlgClosed.exists_pow_nat_eq y (by norm_num : 0 < 3)
-          exact ⟨0, u₂, by simp, hu2, by simp [hz]⟩
-        · obtain ⟨u₁, hu1⟩ := IsAlgClosed.exists_pow_nat_eq x (by norm_num : 0 < 3)
-          have hu1_ne : u₁ ≠ 0 := by
-            intro h0; subst h0; exact hx (by simpa using hu1.symm)
-          refine ⟨u₁, z / u₁, hu1, ?_, mul_div_cancel₀ z hu1_ne⟩
-          rw [div_pow, hu1, ← hxy, mul_div_cancel_left₀ y hx]
-      let p : ℂ × ℂ × ℂ :=
-        ((w + u₁ + u₂) / 3, (w + ω ^ 2 * u₁ + ω * u₂) / 3, (w + ω * u₁ + ω ^ 2 * u₂) / 3)
-      obtain ⟨h0, h1, h2⟩ := inv_coords hω w u₁ u₂
-      refine ⟨p, ?_⟩
-      simp only [quotientMap, p, h0, h1, h2, hu1, hu2, hu12]
+    · rintro ⟨p, e⟩
+      simp only [quotientMap, Prod.mk.injEq] at e
+      rcases e with ⟨rfl,rfl,rfl,rfl⟩
+      exact (mul_pow _ _ 3).symm
+    · intro e
+      by_cases hx : x = 0
+      · subst x
+        rw [zero_mul] at e
+        have hz : z = 0 := by simpa using e.symm
+        obtain ⟨b,hb⟩ := IsAlgClosed.exists_pow_nat_eq y (show 0 < 3 by decide)
+        exact ⟨invF r 0 b w, by rw [onto h, hb, hz]; norm_num⟩
+      · obtain ⟨a,ha⟩ := IsAlgClosed.exists_pow_nat_eq x (show 0 < 3 by decide)
+        have hn : a ≠ 0 := by
+          intro he
+          apply hx
+          rw [← ha, he]
+          norm_num
+        refine ⟨invF r a (z/a) w, ?_⟩
+        rw [onto h, div_pow, ha, ← e, mul_div_cancel_left₀ _ hx, mul_div_cancel₀ _ hn]
   · intro p q
     constructor
-    · intro hEq
-      simp only [quotientMap, Prod.mk.injEq] at hEq
-      rcases hEq with ⟨h1, h2, h12, h0⟩
-      obtain ⟨hs0, hs1, hs2⟩ := hshift1 p
-      obtain ⟨hss0, hss1, hss2⟩ := hshift1 (cycShift p)
-      by_cases hp1 : p.1 + ω * p.2.1 + ω ^ 2 * p.2.2 = 0
-      · have hq1 : q.1 + ω * q.2.1 + ω ^ 2 * q.2.2 = 0 :=
-          eq_zero_of_pow_eq_zero (by rw [← h1, hp1]; ring : (q.1 + ω * q.2.1 + ω ^ 2 * q.2.2) ^ 3 = 0)
-        rcases cube_eq_cases hω h2.symm with hc | hc | hc
-        · left
-          exact eq_of_u_eq hω q p h0.symm (by rw [hq1, hp1]) hc
-        · right; left
-          exact eq_of_u_eq hω q (cycShift p) (by rw [hs0, h0]) (by rw [hs1, hq1, hp1]; ring) (by rw [hs2, hc])
+    · intro e
+      have coords (s : P) (hs : quotientMap r s = quotientMap r q) :
+          A r q ^ 3 = A r s ^ 3 ∧ B r q ^ 3 = B r s ^ 3 ∧
+          A r q * B r q = A r s * B r s ∧ T q = T s := by
+        simpa only [quotientMap, Prod.mk.injEq, A, B, T] using hs.symm
+      have eqOf (s : P) (hs : quotientMap r s = quotientMap r q)
+          (m : (A r q = 0 ∧ B r q = B r s) ∨ (A r q ≠ 0 ∧ A r q = A r s)) :
+          q = s := by
+        obtain ⟨ha, _, hab, ht⟩ := coords s hs
+        have both : A r q = A r s ∧ B r q = B r s := by
+          rcases m with ⟨hz,hb⟩ | ⟨hn,he⟩
+          · rw [hz] at ha ⊢
+            exact ⟨by symm; simpa using ha.symm, hb⟩
+          · rw [← he] at hab
+            exact ⟨he, mul_left_cancel₀ hn hab⟩
+        calc
+          q = invF r (A r q) (B r q) (T q) := (back h q).symm
+          _ = invF r (A r s) (B r s) (T s) := by rw [both.1,both.2,ht]
+          _ = s := back h s
+      have e₁ := (invariant h p).trans e
+      have e₂ := (invariant h (cycShift p)).trans e₁
+      by_cases hz : A r q = 0
+      · rcases roots h (coords p e).2.1 with m | m | m
+        · exact Or.inl (eqOf p e (.inl ⟨hz,m⟩))
+        · exact Or.inr (.inl (eqOf _ e₁ (.inl ⟨hz, by rw [shiftB h, m]⟩)))
         · right; right
-          exact eq_of_u_eq hω q (cycShift (cycShift p)) (by rw [hss0, hs0, h0])
-            (by rw [hss1, hs1, hq1, hp1]; ring) (by rw [hss2, hs2, hc]; ring)
-      · rcases cube_eq_cases hω h1.symm with hc | hc | hc
-        · have hc2 : q.1 + ω ^ 2 * q.2.1 + ω * q.2.2 = p.1 + ω ^ 2 * p.2.1 + ω * p.2.2 :=
-            mul_left_cancel₀ hp1 (by linear_combination -h12 - (q.1 + ω ^ 2 * q.2.1 + ω * q.2.2) * hc)
+          apply eqOf _ e₂
           left
-          exact eq_of_u_eq hω q p h0.symm hc hc2
-        · have hc2 : q.1 + ω ^ 2 * q.2.1 + ω * q.2.2 = ω ^ 2 * (p.1 + ω ^ 2 * p.2.1 + ω * p.2.2) := by
-            apply mul_left_cancel₀ hp1
-            linear_combination -ω ^ 2 * h12 - ω ^ 2 * (q.1 + ω ^ 2 * q.2.1 + ω * q.2.2) * hc -
-              (p.1 + ω * p.2.1 + ω ^ 2 * p.2.2) * (q.1 + ω ^ 2 * q.2.1 + ω * q.2.2) * (ω - 1) * hω
-          right; right
-          exact eq_of_u_eq hω q (cycShift (cycShift p)) (by rw [hss0, hs0, h0])
-            (by rw [hss1, hs1, hc]; linear_combination -(p.1 + ω * p.2.1 + ω ^ 2 * p.2.2) * ω * (ω - 1) * hω)
-            (by rw [hss2, hs2, hc2]; ring)
-        · have hc2 : q.1 + ω ^ 2 * q.2.1 + ω * q.2.2 = ω * (p.1 + ω ^ 2 * p.2.1 + ω * p.2.2) := by
-            apply mul_left_cancel₀ hp1
-            linear_combination -ω * h12 - ω * (q.1 + ω ^ 2 * q.2.1 + ω * q.2.2) * hc -
-              (p.1 + ω * p.2.1 + ω ^ 2 * p.2.2) * (q.1 + ω ^ 2 * q.2.1 + ω * q.2.2) * (ω - 1) * hω
-          right; left
-          exact eq_of_u_eq hω q (cycShift p) (by rw [hs0, h0]) (by rw [hs1, hc]) (by rw [hs2, hc2])
-    · rintro (rfl | rfl | rfl)
-      · rfl
-      · exact (hshift p).symm
-      · rw [hshift, hshift]
+          exact ⟨hz, by rw [shiftB h, shiftB h, m, pow_two, mul_assoc]⟩
+      · rcases roots h (coords p e).1 with m | m | m
+        · exact Or.inl (eqOf p e (.inr ⟨hz,m⟩))
+        · right; right
+          apply eqOf _ e₂
+          right
+          refine ⟨hz, ?_⟩
+          rw [shiftA h, shiftA h, m]
+          linear_combination -r * A r p * (cube h)
+        · exact Or.inr (.inl (eqOf _ e₁ (.inr ⟨hz, by rw [shiftA h, m]⟩)))
+    · rintro (rfl | rfl | rfl) <;> simp only [invariant h]

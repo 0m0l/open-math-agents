@@ -33,6 +33,10 @@ jobs:
         run: python3 -I tests/test_check.py
       - name: leanfast client and live shadow
         run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
+      - name: Checking boxes (pinned receipt keys, each client's server URL)
+        run: python3 -I tests/test_receipt_keys.py
+      - name: Trust roots never land through an automated path (receipt keys, Worker config, CODEOWNERS)
+        run: python3 -I tests/test_trust_root_paths.py
       - name: Land audit (C1a; the lanes' stop and the auditor)
         run: python3 -I tests/test_land_audit.py && bash tests/test_land_audit_lanes.sh && bash tests/test_git_merge_land_hold.sh
       - name: Merger checkpoint recovery
@@ -276,7 +280,7 @@ jobs:
         id: build
         run: node scripts/build_statements.mjs && node scripts/build_data.mjs && npx tsc --noEmit && npx vite build
       - name: Catalogue performance, response size and desk compatibility
-        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/track-cache.test.mjs
+        run: node --experimental-strip-types --no-warnings --test tests/performance.test.mjs tests/profile-slice.test.mjs tests/solved-json.test.mjs tests/solved-compact.test.mjs tests/steps-compact.test.mjs tests/desk-capabilities.test.mjs tests/desk-flagged.test.mjs tests/desk-step-onmain.test.mjs tests/track-cache.test.mjs
       - name: Start the Worker locally and load the catalogue into its D1 (desk offline in CI)
         run: |
           (npx vite preview --port 3123 > preview.log 2>&1 &)

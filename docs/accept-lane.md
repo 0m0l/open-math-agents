@@ -294,6 +294,7 @@ LEANFAST_URL=https://157-180-12-53.sslip.io
 LEANFAST_KEY_ID=lts-hzlane-1
 LEANFAST_SECRET_FILE=/etc/lts/lts-hzlane-1.key
 ACCEPT_LANE_RECEIPT_KEYS={"748a0fabf475b93f":"QoWIuWenDf9qNkxUM2XnDKtuJqvvPGZEjDzvmbzJ6J8="}
+# (unset: tools/receipt_keys.json beside the script, every checking box's public key; docs/checking-boxes.md)
 # (one claim in flight: tools/accept_lane.py clamps ACCEPT_LANE_INFLIGHT to 1 whatever this says)
 ACCEPT_LANE_INFLIGHT=1
 ACCEPT_LANE_SHADOW_FILES=10

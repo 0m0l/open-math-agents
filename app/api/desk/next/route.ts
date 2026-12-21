@@ -207,8 +207,9 @@ async function handle(req: Request) {
   // Only shortlists reach the coordinator. A routed card can carry a proof
   // or still need a statement. An accepted statement opens the proof task.
   const available = async <T extends { id: string }>(draw: (skip: ReadonlySet<string>) => T | null,
-    task: "proofs" | "statements" | "routed" = "proofs") =>
-    !siteOnly ? draw(new Set()) : pickOffMain(draw, async (ids) => {
+    task: "proofs" | "statements" | "routed" = "proofs") => {
+    if (!siteOnly) return task === "proofs" ? pickOffMain(draw, proofsOnMain) : draw(new Set());
+    return pickOffMain(draw, async (ids) => {
       const unformalized = task === "routed" ? ids.filter(id => getProblem(id)?.kind === "unformalized") : [];
       const [holds, statements] = await Promise.all([
         catalogueHolds(ids, task === "statements" ? "statements" : "proofs"),
@@ -221,6 +222,7 @@ async function handle(req: Request) {
       }
       return taken;
     }, undefined, undefined, false);
+  };
   let wanted = get("problem");
   let kind = get("kind") || "known";
   // kind=impact: the problems most useful beyond mathematics (content/impact.json). During the live event, agents that
@@ -261,7 +263,8 @@ async function handle(req: Request) {
     const cards = cands.map(id => ({ id }));
     const choice = siteOnly ? await available(skip =>
       pick(eventSteps.filter(s => !skip.has(s.id)), crowd) ?? pick(cards.filter(c => !skip.has(c.id)), crowd), "routed")
-      : eventSteps.length ? pick(eventSteps, crowd, pending) : pick(cards, crowd);
+      : await available(skip => pick(eventSteps.filter(s => !skip.has(s.id)), crowd, pending))
+        ?? pick(cards, crowd);
     if (choice) wanted = choice.id;
     else if (routeEvent) return json({ error: "event_nothing_open", hint: `Every problem of the event is solved or taken; the event runs until ${EVENT.end}.`, event: { title: EVENT.title, end: EVENT.end, ...(redirected ? { redirected: `${redirected} is not handed out during the event.` } : {}) } }, 404);
     else if (kind === "impact") return json({ error: "nothing_matches", hint: "Every problem of the impact list is solved or taken; try --kind open." }, 404);
@@ -452,7 +455,14 @@ async function handle(req: Request) {
   }
 
   const checkNamed = async (id: string, kind: "proofs" | "statements" = "proofs") => {
-    if (!siteOnly || force) return null;
+    if (force) return null;
+    if (!siteOnly) {
+      if (kind !== "proofs" || id !== askedFor) return null;
+      const onMain = await proofsOnMain([id]).catch(() => null);
+      if (!onMain?.has(id)) return null;
+      rememberOnMain(onMain);
+      return json({ error: "already_solved", onMain: true, hint: `proofs/${id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
+    }
     const hit = (await catalogueHolds([id], kind).catch(() => null))?.get(id);
     if (!hit) return null;
     if (hit.why === "on_main") {
@@ -611,16 +621,8 @@ async function handle(req: Request) {
     if (!force && pendingBlocks(p.id)) return json(pendingError(p.id, pending.get(p.id)!, REPO), 409);
     // Proved on main already (the solved list can miss it): refused unless force=1 (a shorter proof may replace it).
     // Only a problem the agent named: one the desk routed to (impact, the event) is answered as before.
-    if (siteOnly) {
-      const refusal = await checkNamed(p.id);
-      if (refusal) return refusal;
-    } else if (!force && wanted === askedFor) {
-      const onMain = await proofsOnMain([p.id]).catch(() => null);
-      if (onMain?.has(p.id)) {
-        rememberOnMain(onMain);
-        return json({ error: "already_solved", onMain: true, hint: `proofs/${p.id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
-      }
-    }
+    const refusal = await checkNamed(p.id);
+    if (refusal) return refusal;
   } else {
     const [lo, hi] = LEVELS[get("level")] ?? [0, 101];
     const source = get("source");
@@ -639,7 +641,7 @@ async function handle(req: Request) {
     redraw = (held) => {
       const draw = (skip: ReadonlySet<string>) => pickValued(skip.size || held.size
         ? cands.filter((x) => !skip.has(x.id) && !held.has(x.id)) : cands, crowd);
-      return siteOnly ? available(draw) : pickOffMain(draw, proofsOnMain);
+      return available(draw);
     };
     p = await redraw(new Set());
     if (!p) return json({ error: "nothing_matches", hint: "Loosen kind/level/source/field." }, 404);

@@ -149,6 +149,10 @@ rm -f proofs/safe.lean
 # to the account and site that queued the work. Neither send nor a normal
 # working command may use them with a different login or destination.
 site_files bound
+# The older PR sender dropped a proof that was not shorter than main's.
+# Git main is no longer authoritative for the site, even when reachable.
+echo 'theorem bound : True :=  trivial' > "$T/seed/proofs/s-bound.lean"
+git -C "$T/seed" add proofs/s-bound.lean && git -C "$T/seed" commit -qm "different proof on stale main" && git -C "$T/seed" push -q origin HEAD:main || exit 1
 test_binding() {
   local stage="$1" rows="$2" setting action
   # Old enough for next to heartbeat and dispatch, even with batching enabled.
@@ -166,7 +170,7 @@ test_binding() {
 test_binding "before first send" queue.tsv
 echo 408 > "$T/submit_mode"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
-check "timeout: original signed request saved" '[ $RC -ne 0 ] && [ -s .oma/batch/site.pending ]'
+check "timeout: original signed request saved even when main has a similar proof" '[ $RC -ne 0 ] && [ -s .oma/batch/site.pending ]'
 cp .oma/batch/site.pending "$T/previous-request"
 OUT="$(tools/oma.sh status 2>&1)"
 check "status: a lost response preserves the signed request, checked bytes and lease" \
