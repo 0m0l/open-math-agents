@@ -205,6 +205,18 @@ export function mainIndexMaxAgeMs(): number {
   return Number.isSafeInteger(v) && v > 0 && v <= 86_400_000 ? v : MAIN_INDEX_MAX_AGE_MS;
 }
 /**
+ * The desk fails closed (lib/deskonmain.ts DeskUnknown, 21 Dec 2026): it never hands out a problem it could not check
+ * against main and the site's queue. The Worker variable DESK_FAIL_OPEN = "1" brings back the old behaviour (handing out
+ * unchecked work while the index or the queue cannot answer). Anything else, or unset: fail closed.
+ */
+export function deskFailOpen(): boolean {
+  return String((env as unknown as { DESK_FAIL_OPEN?: unknown }).DESK_FAIL_OPEN ?? "").trim() === "1";
+}
+/** The door's own switch (cloudflare.config.ts): SUBMIT_FAIL_OPEN = "1" receipts what it could not check, as before 21 Dec. */
+export function submitFailOpen(): boolean {
+  return String((env as unknown as { SUBMIT_FAIL_OPEN?: unknown }).SUBMIT_FAIL_OPEN ?? "").trim() === "1";
+}
+/**
  * The receipt log's high-water mark in DESK_KV (lib/submitcore.ts kvSeqMark): written after each submission that
  * receipted files (SUBMIT_SEQ_MARK_EVERY, 1: or at most once per that many receipts; a variable kept, like the ones
  * above, in cloudflare.config.ts); while D1's last receipt number is below it, no receipt is issued (a restored

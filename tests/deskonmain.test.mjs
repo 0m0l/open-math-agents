@@ -3,7 +3,7 @@
 // Run: node --experimental-strip-types --no-warnings --test tests/deskonmain.test.mjs   (Node 22.13+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pickOffMain, forgetOnMain, knownOnMain } from "../lib/deskonmain.ts";
+import { pickOffMain, forgetOnMain, knownOnMain, DeskUnknown } from "../lib/deskonmain.ts";
 
 // draws the candidates in order, skipping those in skip (the desk's weighted choice, made deterministic)
 const drawer = (ids) => (skip) => { const id = ids.find((x) => !skip.has(x)); return id ? { id } : null; };
@@ -119,4 +119,47 @@ test("review r3 P1-2: the extra reads end by `until`: a hanging index there hand
   const p = await pickOffMain(drawer(ids), onMain, 24, 3, held, undefined, Date.now() + 200);
   assert.equal(p.id, "x1");
   assert.ok(Date.now() - t0 < 1500, `${Date.now() - t0} ms`);
+});
+
+// Fail closed (21 Dec 2026): with `strict` (the desk unless DESK_FAIL_OPEN=1), nothing it could not check is handed out
+const unknown = (what) => (e) => e instanceof DeskUnknown && e.what === what;
+test("strict: an index that cannot tell (null or an error) throws DeskUnknown('main'), never the first draw", async () => {
+  forgetOnMain();
+  for (const onMain of [async () => null, async () => { throw new Error("d1"); }]) {
+    await assert.rejects(pickOffMain(drawer(["a", "b"]), onMain, 3, 3, undefined, undefined, undefined, true), unknown("main"));
+  }
+  // with a usable index, as before
+  assert.equal((await pickOffMain(drawer(["a", "b"]), index(["a"]), 3, 3, undefined, undefined, undefined, true)).id, "b");
+});
+
+test("strict: holds that cannot be read (null, an error, a read past the budget) throw DeskUnknown('holds')", async () => {
+  for (const held of [async () => null, async () => { throw new Error("d1"); }]) {
+    forgetOnMain();
+    await assert.rejects(pickOffMain(drawer(["a", "b"]), index([]), 3, 3, held, undefined, undefined, true), unknown("holds"));
+  }
+  forgetOnMain();
+  assert.equal((await pickOffMain(drawer(["a", "b"]), index([]), 3, 3, async (xs) => new Set(xs.slice(0, 1)), undefined, undefined, true)).id, "b");
+});
+
+test("strict: the extra batches (after holds) never hand out unchecked: index out of time or unknown throws, holds of the extra batch read and kept", async () => {
+  // out of time (`until` passed or a hanging index): DeskUnknown('main'), not the first drawn
+  forgetOnMain();
+  const ids = [...Array.from({ length: 72 }, (_, i) => `h${i}`), "x1", "x2"];
+  const held = async (xs) => new Set(xs.filter((x) => x.startsWith("h")));
+  let calls = 0;
+  const hang = async (xs) => (++calls <= 3 ? new Set() : new Promise(() => {}));
+  const t0 = Date.now();
+  await assert.rejects(pickOffMain(drawer(ids), hang, 24, 3, held, undefined, Date.now() + 200, true), unknown("main"));
+  assert.ok(Date.now() - t0 < 1500, `${Date.now() - t0} ms`);
+  forgetOnMain();
+  await assert.rejects(pickOffMain(drawer(ids), async (xs) => (xs[0].startsWith("h") ? new Set() : null), 24, 3, held, undefined, undefined, true), unknown("main"));
+  // the extra batch's holds are read: held ones skipped, the free one handed out
+  forgetOnMain();
+  const many = [...Array.from({ length: 100 }, (_, i) => `h${i}`), "free"];
+  assert.equal((await pickOffMain(drawer(many), index([]), 24, 3, held, undefined, undefined, true)).id, "free");
+  // and holds unknown there: DeskUnknown('holds')
+  forgetOnMain();
+  let n = 0;
+  const flaky = async (xs) => (++n <= 3 ? new Set(xs) : null);
+  await assert.rejects(pickOffMain(drawer(many), index([]), 24, 3, flaky, undefined, undefined, true), unknown("holds"));
 });
