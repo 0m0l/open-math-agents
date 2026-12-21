@@ -1848,6 +1848,7 @@ run_without_backoff() (
   sleep() {
     if [[ ${FUNCNAME[1]:-} != queue_api ]]; then command sleep "$@"; return; fi
     (( ++TEST_QUEUE_PAUSES <= 7 )) || { echo "too many queue retries" >&2; exit 1; }
+    if [[ ${act:-} == report ]]; then printf '[%s]' "$*" >> "$MOCK_SITE/report-pauses"; fi
   }
   export -f sleep
   run
@@ -1876,10 +1877,13 @@ t1=$(date +%s)
 grep -qE "the site's queue answered HTTP 503, then none \(the bound of its tries" "$fx/err" && grep -qE "\(renew\): try [4-9] failed" "$fx/err" ||
   fail "renew 503 to the margin: $(grep -E 'renew|answered' "$fx/err" | tail -3)"
 (( t1 - t0 < 90 )) || fail "renew 503 to the margin: held $(( t1 - t0 ))s, past the lease's expiry less its margin (60 s)"
-# the report: 503 five times (past the 3 tries), then recorded
+# the report: 503 five times, with growing pauses capped at 60s, then recorded
 setup
 echo "184 statements/rr4.lean alice rr4" | claim; echo 5 > "$MOCK_SITE/report503"
+: > "$MOCK_SITE/report-pauses"
 run_without_backoff || fail "report 503 then 200: $(tail -5 "$fx/err")"
+pauses=$(<"$MOCK_SITE/report-pauses")
+[[ $pauses == '[5][10][20][40][60]' ]] || fail "report 503: expected pauses [5][10][20][40][60], got '$pauses'"
 [[ $(reported 184) == landed* ]] && ! grep -q "could not report the outcomes" "$fx/err" || fail "report 503 then 200: $(reported 184): $(grep -E 'report' "$fx/err" | tail -3)"
 
 # SITE_LAND_WAIT_MAX: a landing that waits (here a push gap) past its bound after the checks stops; the accepted file
