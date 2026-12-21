@@ -31,11 +31,11 @@ const STUBS = {
     const go = (f) => { S().queueReads = (S().queueReads ?? 0) + 1; if (S().queueHang) return new Promise(() => {}); if (S().queueDown) return Promise.reject(new Error("down")); return Promise.resolve(f()); };
     const q = () => Object.entries(S().queue ?? {});
     export const submitStore = () => ({
-      deskFinalHolds: (acc) => go(() => ({ holds: new Map(q().filter(([, e]) => e.accepted || e.checked)), truncated: false })),
+      deskFinalHolds: (acc) => go(() => ({ holds: new Map(q().filter(([, e]) => e.accepted || e.checked)), truncated: S().truncated === true })),
       receiptSeqAtOrAfter: () => go(() => 1),
       deskWindowHolds: (paths, from, since) => go(() => new Map(paths.filter((p) => { const e = S().queue?.[p]; return e && !e.accepted && !e.checked && e.receivedAt >= since; })
         .map((p) => [p, [S().queue[p]]]))),
-    }), submitLive = async () => S().live !== false;`,
+    }), submitLive = async () => S().live !== false, deskFailOpen = () => S().failOpen === true;`,
   "@/lib/edgecache": `export const cachedJSON = async (key, ttl, f) => f();`,
   "@/lib/acceptholds": `export const acceptHolds = async () => true;`,
   "@/lib/biology-openprs": `export const getOpenPrs = async () => new Map();`,
@@ -54,7 +54,8 @@ const STUBS = {
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
     export const getElsewhereReports = async () => ({}), getLiveMap = async () => new Map();
-    export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
+    export const getStats = async () => { const d = globalThis.__deskStub.statsDelay; if (d) await new Promise((r) => setTimeout(r, d));
+      return { solved: globalThis.__deskStub.solved }; };
     export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h;`,
@@ -94,7 +95,7 @@ const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 // queue: id -> its earliest outstanding receipt; every other knob back to its default
 const reset = (queue = {}, extra = {}) => {
   forgetOnMain(); forgetDeskHolds();
-  state.onMain = []; state.live = true; state.queueDown = false; state.queueHang = false; state.capped = []; state.queueReads = 0;
+  state.onMain = []; state.live = true; state.queueDown = false; state.queueHang = false; state.capped = []; state.queueReads = 0; state.failOpen = false; state.statsDelay = 0; state.truncated = false;
   state.queue = Object.fromEntries(Object.entries(queue).map(([id, e]) => [`proofs/${id}.lean`, e]));
   Object.assign(state, extra);
 };
@@ -184,16 +185,57 @@ test("catalogue problems: named and held, 409; drawn by kind, the held one skipp
   }
 });
 
-test("fails open: the queue not live, its read failing, or its read hanging (r1 P1-A: within the request's budget) hands out as before", async () => {
-  for (const extra of [{ live: false }, { queueDown: true }, { queueHang: true }]) {
+test("DESK_FAIL_OPEN=1: the queue not live, its read failing, or its read hanging (r1 P1-A: within the request's budget) hands out as before", async () => {
+  for (const extra of [{ live: false, failOpen: true }, { queueDown: true, failOpen: true }, { queueHang: true, failOpen: true }]) {
     reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, extra);
     assert.equal((await ask(`problem=${STEP_A}`)).status, 200, JSON.stringify(extra));
     assert.equal((await ask("kind=step")).status, 200, JSON.stringify(extra));
   }
 });
 
+test("fail closed (21 Dec): the queue's read failing or hanging = 503 queue_holds_unavailable (Retry-After 30), named or drawn; a site in shadow mode holds nothing (desk-fail-closed r1 P1-D)", async () => {
+  for (const extra of [{ queueDown: true }, { queueHang: true }]) {
+    reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, extra);
+    const t0 = Date.now();
+    for (const q of [`problem=${STEP_A}`, "kind=step"]) {
+      const r = await ask(q);
+      assert.equal(r.status, 503, JSON.stringify(extra) + q);
+      assert.equal(r.body.error, "queue_holds_unavailable");
+    }
+    assert.ok(Date.now() - t0 < 8000, `took ${Date.now() - t0} ms`);
+  }
+  // shadow mode: the queue holds nothing, the desk hands out (both, receipts and all, as when nothing waits)
+  reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { live: false });
+  assert.equal((await ask(`problem=${STEP_A}`)).status, 200);
+  assert.equal((await ask("kind=step")).status, 200);
+});
+
+test("r4 (the 20,001st pending mirror): a truncated read of the final holds is \"cannot tell\": 503 queue_holds_unavailable, named or drawn; DESK_FAIL_OPEN=1 hands out", async () => {
+  reset({ [STEP_A]: { ...recent(), accepted: true }, [STEP_B]: recent("other-2", 8) }, { truncated: true });
+  for (const q of [`problem=${STEP_A}`, `problem=${STEP_B}`, "kind=step"]) {
+    reset({ [STEP_A]: { ...recent(), accepted: true }, [STEP_B]: recent("other-2", 8) }, { truncated: true });
+    const r = await ask(q);
+    assert.equal(r.status, 503, q + " " + JSON.stringify(r.body));
+    assert.equal(r.body.error, "queue_holds_unavailable", q);
+  }
+  // the same queue read whole: A held (409), B handed out, as before
+  reset({ [STEP_A]: { ...recent(), accepted: true } });
+  assert.equal((await ask(`problem=${STEP_A}`)).status, 409);
+  assert.equal((await ask(`problem=${STEP_B}`)).status, 200);
+  reset({ [STEP_A]: { ...recent(), accepted: true } }, { truncated: true, failOpen: true });
+  assert.equal((await ask(`problem=${STEP_B}`)).status, 200);
+});
+
+test("desk-fail-closed r1 P1-C: the queue's budget starts at the first queue check: slow stats before it (1,600 ms) still get a checked handout, not a 503", async () => {
+  reset({ [STEP_A]: recent() }, { statsDelay: 1600 });
+  const r = await ask("kind=step");
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.problem.id, STEP_B, "STEP_A held: skipped");
+  assert.ok(state.queueReads > 0, "the queue was asked");
+});
+
 test("r1 P1-A: a hanging queue answers within the budget, and the request stops reading it", async () => {
-  reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { queueHang: true });
+  reset({ [STEP_A]: recent(), [STEP_B]: recent("other-2", 8) }, { queueHang: true, failOpen: true });
   const t0 = Date.now();
   const r = await ask("kind=step");
   assert.equal(r.status, 200);

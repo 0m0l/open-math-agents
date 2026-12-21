@@ -814,14 +814,21 @@ PY
     { echo "oma: OMA_SUBMIT: ssh-keygen could not sign with $key; sending the pull request"; exit 1; }
   python3 -I -c 'import json, sys
 d = sys.argv[1]
+# the site refuses an exact copy of main, already_on_main, and answers 503 main_index_unavailable when it cannot
+# check against main, only to a client that says it handles both (lib/submitcore.ts doorAccepts)
+accepts = ["already_on_main", "main_index_unavailable"]
 json.dump({"manifest": open(d + "/manifest", encoding="utf-8", newline="").read(), "signature": open(d + "/manifest.sig").read(),
-           "files": json.load(open(d + "/files.json", encoding="utf-8"))}, open(d + "/body.json", "w", encoding="utf-8"), ensure_ascii=False)' "$d" || exit 1
+           "files": json.load(open(d + "/files.json", encoding="utf-8")), "accepts": accepts}, open(d + "/body.json", "w", encoding="utf-8"), ensure_ascii=False)' "$d" || exit 1
   # the site reads at most SUBMIT_BODY_MAX bytes (lib/submitcore.ts: 8 MB of files, the manifest and 2 MB): a body that
   # JSON's escaping made larger (a file of mostly newlines or backslashes) goes by pull request, as a 413 would
   if (( $(wc -c < "$d/body.json") > ${OMA_SITE_BODY_MAX:-10064000} )); then
     echo "oma: OMA_SUBMIT: the request would be larger than the site reads; sending the pull request"; exit 1
   fi
   code=$(curl -sS -m 120 -o "$d/out.json" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @"$d/body.json" "$SITE/api/submit" 2> /dev/null) || code=000
+  # the site could not check the files against main (fail closed, nothing received): kept, sent again later, never by PR
+  if [ "$code" = 503 ] && grep -q '"main_index_unavailable"' "$d/out.json" 2>/dev/null; then
+    echo "oma: the site cannot check against main right now (nothing received); your batch is kept and sent again at a later submit or next"; exit 11
+  fi
   if [ "$code" != 200 ]; then
     echo "oma: the site answered HTTP $code ($(head -c 160 "$d/out.json" 2>/dev/null | tr -d '\n')); sending the pull request"; exit 1
   fi
@@ -836,7 +843,8 @@ print("oma: the site receipted %d files (submission %s, %s mode)%s" % (len(o.get
 open(sys.argv[3], "w").write(o["submission"])
 # taken for good (live): a file with a receipt; one identical to an earlier receipt of it by someone else at that path
 # that LANDED ("identical_to_an_earlier_receipt": theirs came first and is on main); or "already_received", your own
-# earlier receipt of it, still queued or landed. One identical to a receipt by someone else that is only QUEUED
+# earlier receipt of it, still queued or landed; or "already_on_main" (the site refused it: these exact bytes, or this
+# statement or reduction, are on main already; it can never land, so it is neither sent again nor sent by pull request). One identical to a receipt by someone else that is only QUEUED
 # ("identical_to_a_queued_receipt") is not taken yet: that receipt may still be rejected, which frees the file, so it
 # waits here and is sent again later (site.later: path and receipt). The site counts only live receipts that are queued
 # or landed: a shadow-mode receipt, or a rejected one, takes nothing (sent again, a file the site rejected gets a new
@@ -845,7 +853,7 @@ open(sys.argv[3], "w").write(o["submission"])
 # (site.hints: path, reason, mainCommit) are printed by batch_send only once upstream main confirms them (site_hints).
 sent = [l.split("\t")[0] for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
 rej = o.get("rejected", [])
-done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received")}
+done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received", "already_on_main")}
 later = {r["path"]: r.get("receipt", "") for r in rej if r.get("reason") == "identical_to_a_queued_receipt" and r["path"] not in done}
 open(sys.argv[5], "w", encoding="utf-8").write("".join(p + "\n" for p in sent if p not in done and p not in later))
 open(sys.argv[6], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, later[p]) for p in sent if p in later))
@@ -1103,6 +1111,8 @@ save_rows(sys.argv[4], rest)' \
   if (( n == 0 )); then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: nothing left to send in your batch"; exit 0; fi
   if [[ ${OMA_SUBMIT:-} == site || ${OMA_SUBMIT:-} == shadow ]]; then
     rc=0; site_send "$sending" || rc=$?
+    # 11: the site could not check against main (503, nothing received): the batch stays (sending.tsv), no pull request
+    [[ $rc == 11 ]] && die "batch kept: the site will check it against main at the next send"
     if [[ $rc == 10 || ( $rc == 0 && ${OMA_SUBMIT} == shadow ) ]]; then
       echo "oma: shadow receipts do not confirm live delivery. A PR is still needed."
     fi
