@@ -1,5 +1,5 @@
 import OMAReductions.R_oeis_a093811_R2_H1_R1
-/- A decimal divisor sieve for A093811
+/-! A decimal divisor sieve for A093811
    Credit: @jmillertasirio
 
 Partition the divisors d of n into two classes at 1000. In the first class
@@ -11,6 +11,7 @@ fixed pattern appends each possible last digit, including zero.
 Within a block we pack consecutive indices into base 2^32. Even if all
 1998 contributions occurred in one column, their sum would be less than
 2^31. This leaves one bit to test the bound on every column at once.
+Adding 22 before the comparison gives the sharp gap, attained at 998.
 The general lemmas justify these operations. Only the final finite list
 of block checks uses large integer computation in the kernel. -/
 
@@ -62,7 +63,7 @@ def total (s len : Nat) : Nat → Nat
   | m+1 => Nat.add (total s len m) (Nat.add (small s len (m+1)) (large s len (m+1)))
 
 def valid (s len : Nat) : Bool :=
-  Nat.beq (Nat.land (Nat.add (total s len 999) (copies 32 (Nat.sub 2147483648 s) len))
+  Nat.beq (Nat.land (Nat.add (total s len 999) (copies 32 (Nat.sub 2147483670 s) len))
     (copies 32 2147483648 len)) 0
 
 
@@ -473,7 +474,7 @@ lemma mask_cell {len x i : ℕ} (h : x < (4294967296 : ℕ)) (hi : i < len) :
     cell (copies 32 x len) i = x := by
   simpa using copies_ok (k:=1) (by decide) h len i hi 0 (by decide)
 
-def Good (a b : ℕ) : Prop := ∀ n, a ≤ n → n < b → digitProductSum n < n
+def Good (a b : ℕ) : Prop := ∀ n, a ≤ n → n < b → digitProductSum n + 22 < n
 
 lemma block (s len : ℕ) (hp : 0 < s) (hsz : s+len ≤ 1000000)
     (ok : valid s len = true) : Good s (s+len) := by
@@ -482,7 +483,7 @@ lemma block (s len : ℕ) (hp : 0 < s) (hsz : s+len ≤ 1000000)
   have hi : i < len := by omega
   have coeff := covers hp hsz i hi
   let a := total s len 999
-  let b := copies 32 ((2147483648 : ℕ)-s) len
+  let b := copies 32 ((2147483670 : ℕ)-s) len
   let mask := copies 32 (2147483648 : ℕ) len
   have hz : (a+b) &&& mask = 0 := Nat.eq_of_beq_eq_true ok
   have low := congrArg (fun x : ℕ => x.testBit (32*i+31)) hz
@@ -492,11 +493,11 @@ lemma block (s len : ℕ) (hp : 0 < s) (hsz : s+len ≤ 1000000)
     Bool.and_true] at low
   have val (j : ℕ) (hj : j ≤ i) : cell a j + cell b j < (4294967296 : ℕ) := by
     have t : cell a j ≤ 2000000*999 := (total_spec hsz (le_refl 999) j (by omega)).1
-    have m : cell b j = (2147483648 : ℕ)-s := mask_cell (by omega) (by omega)
+    have m : cell b j = (2147483670 : ℕ)-s := mask_cell (by omega) (by omega)
     omega
-  rw [cell_add a b i val,show cell b i = (2147483648 : ℕ)-s from mask_cell (by omega) hi,
+  rw [cell_add a b i val,show cell b i = (2147483670 : ℕ)-s from mask_cell (by omega) hi,
       Nat.testBit_eq_decide_div_mod_eq,decide_eq_false_iff_not] at low
-  have e : cell b i = (2147483648 : ℕ)-s := mask_cell (by omega) hi
+  have e : cell b i = (2147483670 : ℕ)-s := mask_cell (by omega) hi
   have u := val i le_rfl
   change digitProductSum (s+i) ≤ cell a i at coeff
   norm_num at low
@@ -519,762 +520,784 @@ private theorem b0 : Good 799 888 :=
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b1 : Good 888 996 :=
-  block 888 108 (by decide) (by decide) (by decide +kernel)
+private theorem b1 : Good 888 988 :=
+  block 888 100 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b2 : Good 996 1584 :=
-  block 996 588 (by decide) (by decide) (by decide +kernel)
+private theorem b2 : Good 988 998 :=
+  block 988 10 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b3 : Good 1584 1998 :=
+private theorem b3 : Good 998 1584 :=
+  block 998 586 (by decide) (by decide) (by decide +kernel)
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 0 in
+private theorem b4 : Good 1584 1998 :=
   block 1584 414 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b4 : Good 1998 2988 :=
+private theorem b5 : Good 1998 2988 :=
   block 1998 990 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b5 : Good 2988 3996 :=
+private theorem b6 : Good 2988 3996 :=
   block 2988 1008 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b6 : Good 3996 5796 :=
-  block 3996 1800 (by decide) (by decide) (by decide +kernel)
+private theorem b7 : Good 3996 4998 :=
+  block 3996 1002 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b7 : Good 5796 7996 :=
-  block 5796 2200 (by decide) (by decide) (by decide +kernel)
+private theorem b8 : Good 4998 5988 :=
+  block 4998 990 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b8 : Good 7996 9996 :=
+private theorem b9 : Good 5988 7996 :=
+  block 5988 2008 (by decide) (by decide) (by decide +kernel)
+
+set_option maxRecDepth 40000 in
+set_option maxHeartbeats 0 in
+private theorem b10 : Good 7996 9996 :=
   block 7996 2000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b9 : Good 9996 15996 :=
+private theorem b11 : Good 9996 15996 :=
   block 9996 6000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b10 : Good 15996 22996 :=
+private theorem b12 : Good 15996 22996 :=
   block 15996 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b11 : Good 22996 29988 :=
+private theorem b13 : Good 22996 29988 :=
   block 22996 6992 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b12 : Good 29988 36988 :=
+private theorem b14 : Good 29988 36988 :=
   block 29988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b13 : Good 36988 43988 :=
+private theorem b15 : Good 36988 43988 :=
   block 36988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b14 : Good 43988 50988 :=
+private theorem b16 : Good 43988 50988 :=
   block 43988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b15 : Good 50988 57988 :=
+private theorem b17 : Good 50988 57988 :=
   block 50988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b16 : Good 57988 64988 :=
+private theorem b18 : Good 57988 64988 :=
   block 57988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b17 : Good 64988 71988 :=
+private theorem b19 : Good 64988 71988 :=
   block 64988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b18 : Good 71988 78988 :=
+private theorem b20 : Good 71988 78988 :=
   block 71988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b19 : Good 78988 85988 :=
+private theorem b21 : Good 78988 85988 :=
   block 78988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b20 : Good 85988 92988 :=
+private theorem b22 : Good 85988 92988 :=
   block 85988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b21 : Good 92988 99988 :=
+private theorem b23 : Good 92988 99988 :=
   block 92988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b22 : Good 99988 106988 :=
+private theorem b24 : Good 99988 106988 :=
   block 99988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b23 : Good 106988 113988 :=
+private theorem b25 : Good 106988 113988 :=
   block 106988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b24 : Good 113988 120988 :=
+private theorem b26 : Good 113988 120988 :=
   block 113988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b25 : Good 120988 127988 :=
+private theorem b27 : Good 120988 127988 :=
   block 120988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b26 : Good 127988 134988 :=
+private theorem b28 : Good 127988 134988 :=
   block 127988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b27 : Good 134988 141988 :=
+private theorem b29 : Good 134988 141988 :=
   block 134988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b28 : Good 141988 148988 :=
+private theorem b30 : Good 141988 148988 :=
   block 141988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b29 : Good 148988 155988 :=
+private theorem b31 : Good 148988 155988 :=
   block 148988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b30 : Good 155988 162988 :=
+private theorem b32 : Good 155988 162988 :=
   block 155988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b31 : Good 162988 169988 :=
+private theorem b33 : Good 162988 169988 :=
   block 162988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b32 : Good 169988 176988 :=
+private theorem b34 : Good 169988 176988 :=
   block 169988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b33 : Good 176988 183988 :=
+private theorem b35 : Good 176988 183988 :=
   block 176988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b34 : Good 183988 190988 :=
+private theorem b36 : Good 183988 190988 :=
   block 183988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b35 : Good 190988 197988 :=
+private theorem b37 : Good 190988 197988 :=
   block 190988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b36 : Good 197988 204988 :=
+private theorem b38 : Good 197988 204988 :=
   block 197988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b37 : Good 204988 211988 :=
+private theorem b39 : Good 204988 211988 :=
   block 204988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b38 : Good 211988 218988 :=
+private theorem b40 : Good 211988 218988 :=
   block 211988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b39 : Good 218988 225988 :=
+private theorem b41 : Good 218988 225988 :=
   block 218988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b40 : Good 225988 232988 :=
+private theorem b42 : Good 225988 232988 :=
   block 225988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b41 : Good 232988 239988 :=
+private theorem b43 : Good 232988 239988 :=
   block 232988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b42 : Good 239988 246988 :=
+private theorem b44 : Good 239988 246988 :=
   block 239988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b43 : Good 246988 253988 :=
+private theorem b45 : Good 246988 253988 :=
   block 246988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b44 : Good 253988 260988 :=
+private theorem b46 : Good 253988 260988 :=
   block 253988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b45 : Good 260988 267988 :=
+private theorem b47 : Good 260988 267988 :=
   block 260988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b46 : Good 267988 274988 :=
+private theorem b48 : Good 267988 274988 :=
   block 267988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b47 : Good 274988 281988 :=
+private theorem b49 : Good 274988 281988 :=
   block 274988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b48 : Good 281988 288988 :=
+private theorem b50 : Good 281988 288988 :=
   block 281988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b49 : Good 288988 295988 :=
+private theorem b51 : Good 288988 295988 :=
   block 288988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b50 : Good 295988 302988 :=
+private theorem b52 : Good 295988 302988 :=
   block 295988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b51 : Good 302988 309988 :=
+private theorem b53 : Good 302988 309988 :=
   block 302988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b52 : Good 309988 316988 :=
+private theorem b54 : Good 309988 316988 :=
   block 309988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b53 : Good 316988 323988 :=
+private theorem b55 : Good 316988 323988 :=
   block 316988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b54 : Good 323988 330988 :=
+private theorem b56 : Good 323988 330988 :=
   block 323988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b55 : Good 330988 337988 :=
+private theorem b57 : Good 330988 337988 :=
   block 330988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b56 : Good 337988 344988 :=
+private theorem b58 : Good 337988 344988 :=
   block 337988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b57 : Good 344988 351988 :=
+private theorem b59 : Good 344988 351988 :=
   block 344988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b58 : Good 351988 358988 :=
+private theorem b60 : Good 351988 358988 :=
   block 351988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b59 : Good 358988 365988 :=
+private theorem b61 : Good 358988 365988 :=
   block 358988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b60 : Good 365988 372988 :=
+private theorem b62 : Good 365988 372988 :=
   block 365988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b61 : Good 372988 379988 :=
+private theorem b63 : Good 372988 379988 :=
   block 372988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b62 : Good 379988 386988 :=
+private theorem b64 : Good 379988 386988 :=
   block 379988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b63 : Good 386988 393988 :=
+private theorem b65 : Good 386988 393988 :=
   block 386988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b64 : Good 393988 400988 :=
+private theorem b66 : Good 393988 400988 :=
   block 393988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b65 : Good 400988 407988 :=
+private theorem b67 : Good 400988 407988 :=
   block 400988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b66 : Good 407988 414988 :=
+private theorem b68 : Good 407988 414988 :=
   block 407988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b67 : Good 414988 421988 :=
+private theorem b69 : Good 414988 421988 :=
   block 414988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b68 : Good 421988 428988 :=
+private theorem b70 : Good 421988 428988 :=
   block 421988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b69 : Good 428988 435988 :=
+private theorem b71 : Good 428988 435988 :=
   block 428988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b70 : Good 435988 442988 :=
+private theorem b72 : Good 435988 442988 :=
   block 435988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b71 : Good 442988 449988 :=
+private theorem b73 : Good 442988 449988 :=
   block 442988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b72 : Good 449988 456988 :=
+private theorem b74 : Good 449988 456988 :=
   block 449988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b73 : Good 456988 463988 :=
+private theorem b75 : Good 456988 463988 :=
   block 456988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b74 : Good 463988 470988 :=
+private theorem b76 : Good 463988 470988 :=
   block 463988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b75 : Good 470988 477988 :=
+private theorem b77 : Good 470988 477988 :=
   block 470988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b76 : Good 477988 484988 :=
+private theorem b78 : Good 477988 484988 :=
   block 477988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b77 : Good 484988 491988 :=
+private theorem b79 : Good 484988 491988 :=
   block 484988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b78 : Good 491988 498988 :=
+private theorem b80 : Good 491988 498988 :=
   block 491988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b79 : Good 498988 505988 :=
+private theorem b81 : Good 498988 505988 :=
   block 498988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b80 : Good 505988 512988 :=
+private theorem b82 : Good 505988 512988 :=
   block 505988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b81 : Good 512988 519988 :=
+private theorem b83 : Good 512988 519988 :=
   block 512988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b82 : Good 519988 526988 :=
+private theorem b84 : Good 519988 526988 :=
   block 519988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b83 : Good 526988 533988 :=
+private theorem b85 : Good 526988 533988 :=
   block 526988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b84 : Good 533988 540988 :=
+private theorem b86 : Good 533988 540988 :=
   block 533988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b85 : Good 540988 547988 :=
+private theorem b87 : Good 540988 547988 :=
   block 540988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b86 : Good 547988 554988 :=
+private theorem b88 : Good 547988 554988 :=
   block 547988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b87 : Good 554988 561988 :=
+private theorem b89 : Good 554988 561988 :=
   block 554988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b88 : Good 561988 568988 :=
+private theorem b90 : Good 561988 568988 :=
   block 561988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b89 : Good 568988 575988 :=
+private theorem b91 : Good 568988 575988 :=
   block 568988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b90 : Good 575988 582988 :=
+private theorem b92 : Good 575988 582988 :=
   block 575988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b91 : Good 582988 589988 :=
+private theorem b93 : Good 582988 589988 :=
   block 582988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b92 : Good 589988 596988 :=
+private theorem b94 : Good 589988 596988 :=
   block 589988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b93 : Good 596988 603988 :=
+private theorem b95 : Good 596988 603988 :=
   block 596988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b94 : Good 603988 610988 :=
+private theorem b96 : Good 603988 610988 :=
   block 603988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b95 : Good 610988 617988 :=
+private theorem b97 : Good 610988 617988 :=
   block 610988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b96 : Good 617988 624988 :=
+private theorem b98 : Good 617988 624988 :=
   block 617988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b97 : Good 624988 631988 :=
+private theorem b99 : Good 624988 631988 :=
   block 624988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b98 : Good 631988 638988 :=
+private theorem b100 : Good 631988 638988 :=
   block 631988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b99 : Good 638988 645988 :=
+private theorem b101 : Good 638988 645988 :=
   block 638988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b100 : Good 645988 652988 :=
+private theorem b102 : Good 645988 652988 :=
   block 645988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b101 : Good 652988 659988 :=
+private theorem b103 : Good 652988 659988 :=
   block 652988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b102 : Good 659988 666988 :=
+private theorem b104 : Good 659988 666988 :=
   block 659988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b103 : Good 666988 673988 :=
+private theorem b105 : Good 666988 673988 :=
   block 666988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b104 : Good 673988 680988 :=
+private theorem b106 : Good 673988 680988 :=
   block 673988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b105 : Good 680988 687988 :=
+private theorem b107 : Good 680988 687988 :=
   block 680988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b106 : Good 687988 694988 :=
+private theorem b108 : Good 687988 694988 :=
   block 687988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b107 : Good 694988 701988 :=
+private theorem b109 : Good 694988 701988 :=
   block 694988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b108 : Good 701988 708988 :=
+private theorem b110 : Good 701988 708988 :=
   block 701988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b109 : Good 708988 715988 :=
+private theorem b111 : Good 708988 715988 :=
   block 708988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b110 : Good 715988 722988 :=
+private theorem b112 : Good 715988 722988 :=
   block 715988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b111 : Good 722988 729988 :=
+private theorem b113 : Good 722988 729988 :=
   block 722988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b112 : Good 729988 736988 :=
+private theorem b114 : Good 729988 736988 :=
   block 729988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b113 : Good 736988 743988 :=
+private theorem b115 : Good 736988 743988 :=
   block 736988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b114 : Good 743988 750988 :=
+private theorem b116 : Good 743988 750988 :=
   block 743988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b115 : Good 750988 757988 :=
+private theorem b117 : Good 750988 757988 :=
   block 750988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b116 : Good 757988 764988 :=
+private theorem b118 : Good 757988 764988 :=
   block 757988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b117 : Good 764988 771988 :=
+private theorem b119 : Good 764988 771988 :=
   block 764988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b118 : Good 771988 778988 :=
+private theorem b120 : Good 771988 778988 :=
   block 771988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b119 : Good 778988 785988 :=
+private theorem b121 : Good 778988 785988 :=
   block 778988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b120 : Good 785988 792988 :=
+private theorem b122 : Good 785988 792988 :=
   block 785988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b121 : Good 792988 799988 :=
+private theorem b123 : Good 792988 799988 :=
   block 792988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b122 : Good 799988 806988 :=
+private theorem b124 : Good 799988 806988 :=
   block 799988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b123 : Good 806988 813988 :=
+private theorem b125 : Good 806988 813988 :=
   block 806988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b124 : Good 813988 820988 :=
+private theorem b126 : Good 813988 820988 :=
   block 813988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b125 : Good 820988 827988 :=
+private theorem b127 : Good 820988 827988 :=
   block 820988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b126 : Good 827988 834988 :=
+private theorem b128 : Good 827988 834988 :=
   block 827988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b127 : Good 834988 841988 :=
+private theorem b129 : Good 834988 841988 :=
   block 834988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b128 : Good 841988 848988 :=
+private theorem b130 : Good 841988 848988 :=
   block 841988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b129 : Good 848988 855988 :=
+private theorem b131 : Good 848988 855988 :=
   block 848988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b130 : Good 855988 862988 :=
+private theorem b132 : Good 855988 862988 :=
   block 855988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b131 : Good 862988 869988 :=
+private theorem b133 : Good 862988 869988 :=
   block 862988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b132 : Good 869988 876988 :=
+private theorem b134 : Good 869988 876988 :=
   block 869988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b133 : Good 876988 883988 :=
+private theorem b135 : Good 876988 883988 :=
   block 876988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b134 : Good 883988 890988 :=
+private theorem b136 : Good 883988 890988 :=
   block 883988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b135 : Good 890988 897988 :=
+private theorem b137 : Good 890988 897988 :=
   block 890988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b136 : Good 897988 904988 :=
+private theorem b138 : Good 897988 904988 :=
   block 897988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b137 : Good 904988 911988 :=
+private theorem b139 : Good 904988 911988 :=
   block 904988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b138 : Good 911988 918988 :=
+private theorem b140 : Good 911988 918988 :=
   block 911988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b139 : Good 918988 925988 :=
+private theorem b141 : Good 918988 925988 :=
   block 918988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b140 : Good 925988 932988 :=
+private theorem b142 : Good 925988 932988 :=
   block 925988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b141 : Good 932988 939988 :=
+private theorem b143 : Good 932988 939988 :=
   block 932988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b142 : Good 939988 946988 :=
+private theorem b144 : Good 939988 946988 :=
   block 939988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b143 : Good 946988 953988 :=
+private theorem b145 : Good 946988 953988 :=
   block 946988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b144 : Good 953988 960988 :=
+private theorem b146 : Good 953988 960988 :=
   block 953988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b145 : Good 960988 967988 :=
+private theorem b147 : Good 960988 967988 :=
   block 960988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b146 : Good 967988 974988 :=
+private theorem b148 : Good 967988 974988 :=
   block 967988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b147 : Good 974988 981988 :=
+private theorem b149 : Good 974988 981988 :=
   block 974988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b148 : Good 981988 988988 :=
+private theorem b150 : Good 981988 988988 :=
   block 981988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b149 : Good 988988 995988 :=
+private theorem b151 : Good 988988 995988 :=
   block 988988 7000 (by decide) (by decide) (by decide +kernel)
 
 set_option maxRecDepth 40000 in
 set_option maxHeartbeats 0 in
-private theorem b150 : Good 995988 1000000 :=
+private theorem b152 : Good 995988 1000000 :=
   block 995988 4012 (by decide) (by decide) (by decide +kernel)
 
 theorem interval : Good 799 1000000 :=
-  (cat (cat (cat (cat (cat (cat (cat b0 b1) (cat b2 b3)) (cat (cat b4 b5) (cat b6 (cat b7 b8)))) (cat (cat (cat b9 b10) (cat b11 b12)) (cat (cat b13 b14) (cat b15 (cat b16 b17))))) (cat (cat (cat (cat b18 b19) (cat b20 b21)) (cat (cat b22 b23) (cat b24 (cat b25 b26)))) (cat (cat (cat b27 b28) (cat b29 (cat b30 b31))) (cat (cat b32 b33) (cat b34 (cat b35 b36))))))
-    (cat (cat (cat (cat (cat b37 b38) (cat b39 b40)) (cat (cat b41 b42) (cat b43 (cat b44 b45)))) (cat (cat (cat b46 b47) (cat b48 (cat b49 b50))) (cat (cat b51 b52) (cat b53 (cat b54 b55))))) (cat (cat (cat (cat b56 b57) (cat b58 b59)) (cat (cat b60 b61) (cat b62 (cat b63 b64)))) (cat (cat (cat b65 b66) (cat b67 (cat b68 b69))) (cat (cat b70 b71) (cat b72 (cat b73 b74)))))))
-    (cat (cat (cat (cat (cat (cat b75 b76) (cat b77 b78)) (cat (cat b79 b80) (cat b81 (cat b82 b83)))) (cat (cat (cat b84 b85) (cat b86 (cat b87 b88))) (cat (cat b89 b90) (cat b91 (cat b92 b93))))) (cat (cat (cat (cat b94 b95) (cat b96 b97)) (cat (cat b98 b99) (cat b100 (cat b101 b102)))) (cat (cat (cat b103 b104) (cat b105 (cat b106 b107))) (cat (cat b108 b109) (cat b110 (cat b111 b112))))))
-    (cat (cat (cat (cat (cat b113 b114) (cat b115 b116)) (cat (cat b117 b118) (cat b119 (cat b120 b121)))) (cat (cat (cat b122 b123) (cat b124 (cat b125 b126))) (cat (cat b127 b128) (cat b129 (cat b130 b131))))) (cat (cat (cat (cat b132 b133) (cat b134 b135)) (cat (cat b136 b137) (cat b138 (cat b139 b140)))) (cat (cat (cat b141 b142) (cat b143 (cat b144 b145))) (cat (cat b146 b147) (cat b148 (cat b149 b150))))))))
+  (cat (cat (cat (cat (cat (cat (cat b0 b1) (cat b2 b3)) (cat (cat b4 b5) (cat b6 (cat b7 b8)))) (cat (cat (cat b9 b10) (cat b11 (cat b12 b13))) (cat (cat b14 b15) (cat b16 (cat b17 b18))))) (cat (cat (cat (cat b19 b20) (cat b21 b22)) (cat (cat b23 b24) (cat b25 (cat b26 b27)))) (cat (cat (cat b28 b29) (cat b30 (cat b31 b32))) (cat (cat b33 b34) (cat b35 (cat b36 b37))))))
+    (cat (cat (cat (cat (cat b38 b39) (cat b40 b41)) (cat (cat b42 b43) (cat b44 (cat b45 b46)))) (cat (cat (cat b47 b48) (cat b49 (cat b50 b51))) (cat (cat b52 b53) (cat b54 (cat b55 b56))))) (cat (cat (cat (cat b57 b58) (cat b59 b60)) (cat (cat b61 b62) (cat b63 (cat b64 b65)))) (cat (cat (cat b66 b67) (cat b68 (cat b69 b70))) (cat (cat b71 b72) (cat b73 (cat b74 b75)))))))
+    (cat (cat (cat (cat (cat (cat b76 b77) (cat b78 b79)) (cat (cat b80 b81) (cat b82 (cat b83 b84)))) (cat (cat (cat b85 b86) (cat b87 (cat b88 b89))) (cat (cat b90 b91) (cat b92 (cat b93 b94))))) (cat (cat (cat (cat b95 b96) (cat b97 b98)) (cat (cat b99 b100) (cat b101 (cat b102 b103)))) (cat (cat (cat b104 b105) (cat b106 (cat b107 b108))) (cat (cat b109 b110) (cat b111 (cat b112 b113))))))
+    (cat (cat (cat (cat (cat b114 b115) (cat b116 b117)) (cat (cat b118 b119) (cat b120 (cat b121 b122)))) (cat (cat (cat b123 b124) (cat b125 (cat b126 b127))) (cat (cat b128 b129) (cat b130 (cat b131 b132))))) (cat (cat (cat (cat b133 b134) (cat b135 (cat b136 b137))) (cat (cat b138 b139) (cat b140 (cat b141 b142)))) (cat (cat (cat b143 b144) (cat b145 (cat b146 b147))) (cat (cat b148 b149) (cat b150 (cat b151 b152))))))))
+
+/- The best uniform additive margin in this interval is 23. -/
+set_option maxHeartbeats 0 in
+theorem sharp : IsLeast {g : ℕ | ∃ n, 799 ≤ n ∧ n < 1000000 ∧
+    g = n - digitProductSum n} 23 := by
+  constructor
+  · refine ⟨998, by decide, by decide, ?_⟩
+    decide +kernel
+  · rintro _ ⟨n, hn, hu, rfl⟩
+    have h := interval n hn hu
+    omega
 
 end DivisorSieve093811
 
 theorem OMA.solution : OMA.R_oeis_a093811_R2_H1_R1.H1 := by
   intro n hn hu
-  exact DivisorSieve093811.interval n hn hu
+  have h := DivisorSieve093811.interval n hn hu
+  omega
