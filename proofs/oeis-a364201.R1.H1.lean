@@ -27,12 +27,12 @@ theorem OMA.digits_length_of_bounds {K q : ℕ} (h1 : 2 ^ K ≤ q) (h2 : q < 2 ^
   have a1 : K < (digits 2 q).length := by
     by_contra hcon
     rw [not_lt] at hcon
-    have := pow_le_pow_right (by norm_num : 0 < 2) hcon
+    have := Nat.pow_le_pow_right (by norm_num : 0 < 2) hcon
     omega
   have a2 : (digits 2 q).length < K + 2 := by
     by_contra hcon
     rw [not_lt] at hcon
-    have h3 := pow_le_pow_right (by norm_num : 0 < 2) hcon
+    have h3 := Nat.pow_le_pow_right (by norm_num : 0 < 2) hcon
     have e : 2 ^ (K + 2) = 2 * 2 ^ (K + 1) := by rw [pow_succ]; ring
     omega
   omega
@@ -64,7 +64,7 @@ theorem OMA.construct (S t P M : ℕ) (ht : 0 < t) (hS : t ≤ S) (htP : t < P) 
   have e4 : (D + 1) * M = D * M + M := by ring
   have hupper : q < 2 * M := by
     have h3 : D * q < D * (2 * M) := by omega
-    exact lt_of_mul_lt_mul_left h3
+    exact Nat.lt_of_mul_lt_mul_left h3
   have hlower : M ≤ q := by
     by_contra hcon
     rw [not_le] at hcon
@@ -124,13 +124,13 @@ theorem OMA.solution : OMA.R_oeis_a364201_R1.H1 := by
         rintro rfl
         simp at hcon
       have h3 := base_pow_length_digits_le 2 r (by norm_num) hr0
-      have h4 := pow_le_pow_right (by norm_num : 0 < 2) (succ_le_of_lt hcon)
+      have h4 := Nat.pow_le_pow_right (by norm_num : 0 < 2) (Nat.succ_le_of_lt hcon)
       rw [pow_succ] at h4
       omega
     have hd2 : digits 2 m =
         digits 2 r ++ replicate (j - (digits 2 r).length) 0 ++ digits 2 q := by
       rw [digits_append_zeroes_append_digits (by norm_num : 1 < 2) hqpos,
-        add_sub_cancel' hrlen, hm]
+        Nat.add_sub_cancel' hrlen, hm]
     refine ⟨m, by omega, ?_, ?_⟩
     · intro hmem
       have := hmax m hmem
