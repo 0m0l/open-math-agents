@@ -7,7 +7,7 @@ namespace OMA.P_a144406H3
 
 theorem key : ∀ k n : ℕ, k ≤ n → boundedComps (n + 1) k = boundedComps n k := by
   intro k
-  induction k using strong_induction_on with
+  induction k using Nat.strong_induction_on with
   | _ k ih =>
     intro n hk
     cases k with
@@ -66,7 +66,7 @@ theorem card_rec (m k : ℕ) :
   rw [icc_range]
   apply sum_congr rfl
   intro i _
-  rw [dif_pos (by omega), card_image_of_injective _ List.cons_injective]
+  rw [dif_pos (by omega), Finset.card_image_of_injective _ List.cons_injective]
   congr 3
   omega
 
@@ -125,7 +125,7 @@ theorem F_rec (j : ℕ) : F j = Cz j j + ∑ i ∈ range j, F i := by
   unfold F
   rw [count_rec, show min (j + 1) (j + 1) = j + 1 from min_self _, sum_add_distrib,
     sum_ite_eq' (range (j + 1)) 0 (fun i => Cz (j + 1) (j - i))]
-  simp only [mem_range, succ_pos, if_true, sub_zero]
+  simp only [Finset.mem_range, Nat.succ_pos, if_true, Nat.sub_zero]
   have hc : Cz (j + 1) j = Cz j j := by unfold Cz; rw [keyN j (j + 1) (by omega)]
   rw [hc]
   congr 1
@@ -142,7 +142,7 @@ theorem F_rec (j : ℕ) : F j = Cz j j + ∑ i ∈ range j, F i := by
 
 theorem D_eq_F (n : ℕ) : ∀ j, j ≤ n → D n j = F j := by
   intro j
-  induction j using strong_induction_on with
+  induction j using Nat.strong_induction_on with
   | _ j ih =>
     intro hj
     rw [D_rec n j hj, F_rec j]
