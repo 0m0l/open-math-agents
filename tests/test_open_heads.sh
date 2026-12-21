@@ -398,14 +398,19 @@ printf '401\tproofs/s1.lean\n402\tproofs/s2.lean\n404\tproofs/s4.lean\n' > "$T/q
 echo proofs/s1.lean > "$T/need18"
 cat > "$T/bin/git" <<SH
 #!/usr/bin/env bash
+# Only the hung process can confirm that timeout sent TERM. Exiting 124 alone must fail.
+hang18() {
+  trap 'echo "\$1" > "$T/term18"; exit 0' TERM
+  sleep 200
+}
 case " \$* " in
   *" ls-remote "*"refs/pull/*/head"*) echo x >> "$T/full" ;;
   *" ls-remote "*"--tags"*) echo x >> "$T/tagls" ;;
   *" fetch "*"refs/pull/"*) echo x >> "$T/byname"; echo "\$*" >> "$T/byname.args"
-    [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && sleep 200
-    [[ -e "$T/hang405" && " \$* " == *"refs/pull/405/head:"* ]] && exec sleep 200
-    [[ -e "$T/hang401one" && " \$* " == *"refs/pull/401/head:"* && " \$* " != *"refs/pull/998/"* ]] && exec sleep 200 ;;
-  *" merge-base "*) [[ -e "$T/slowmb" ]] && exec sleep 200 ;;
+    [[ -e "$T/hang18" && " \$* " == *"refs/pull/401/head:"* ]] && hang18 401
+    [[ -e "$T/hang405" && " \$* " == *"refs/pull/405/head:"* ]] && hang18 405
+    [[ -e "$T/hang401one" && " \$* " == *"refs/pull/401/head:"* && " \$* " != *"refs/pull/998/"* ]] && hang18 solo401 ;;
+  *" merge-base "*) [[ -e "$T/slowmb" ]] && hang18 merge-base ;;
 esac
 exec $rg "\$@"
 SH
@@ -425,20 +430,19 @@ timed_map18() (
     else echo "$start18"; echo $(( start18 + 20 )) > "$clock18"; fi
   }
   timeout() {
-    local op="" seconds rc
+    local seconds rc
     local -a opts=()
     case " $* " in
-      *" merge-base "*) [[ -e $T/slowmb ]] && op=merge-base ;;
-      *" fetch "*"refs/pull/401/head:"*)
-        [[ -e $T/hang18 ]] && op=401
-        [[ -e $T/hang401one && $* != *refs/pull/998/* ]] && op=solo401 ;;
-      *" fetch "*"refs/pull/405/head:"*) [[ -e $T/hang405 ]] && op=405 ;;
-    esac
-    if [[ -z $op ]]; then command timeout "$@"; return; fi
+      *" merge-base "*) [[ -e $T/slowmb ]] ;;
+      *" fetch "*"refs/pull/401/head:"*) [[ -e $T/hang18 || ( -e $T/hang401one && $* != *refs/pull/998/* ) ]] ;;
+      *" fetch "*"refs/pull/405/head:"*) [[ -e $T/hang405 ]] ;;
+      *) false ;;
+    esac || { command timeout "$@"; return; }
     if [[ $1 == -k ]]; then opts=("$1" "$2"); shift 2; fi
     seconds=$1; shift
+    : > "$T/term18"
     command timeout "${opts[@]}" 1 "$@"; rc=$?
-    echo "$op $seconds $rc" >> "$calls18"
+    echo "$(<"$T/term18") $seconds $rc" >> "$calls18"
     echo $(( $(<"$clock18") + seconds )) > "$clock18"
     return "$rc"
   }
