@@ -37,7 +37,7 @@ theorem div_of_lt {a i k : ℕ} (ha : 0 < a) (hi : i < a) : (i + a * k) / a = k 
 theorem rect_pattern (a b : ℕ) (ha : 0 < a) : IsPattern (a * b) (rect a b) := by
   refine ⟨?_, ?_, fun _ => ⟨false, false, false⟩,
     fun j => (((a * (j.val / a) : ℕ) : ℤ), ((b * (j.val % a) : ℕ) : ℤ)), ?_, ?_, ?_⟩
-  · rw [rect, card_image_of_injective]
+  · rw [rect, Finset.card_image_of_injective]
     · simp
     · rintro ⟨i, j⟩ ⟨i', j'⟩ h
       simp only [Prod.mk.injEq, cast_inj] at h
