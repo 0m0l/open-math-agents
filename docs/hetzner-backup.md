@@ -65,7 +65,7 @@ node tools/hetzner/admin.mjs "$NEW_DB" intake "$MIGRATION_SEQ" "$MIGRATION_HASH"
 node tools/hetzner/admin.mjs "$NEW_DB" activate "$LIVE_SEQ" "$LIVE_HASH"
 ```
 
-The last command resumes a previously activated pool. For a restored writer that never activated, replace it with `activate "$ACTIVE" "$ACTIVE_SHA" "$PRS_SHA" "$LIVE_SEQ" "$LIVE_HASH"` after the [full first activation checks](hetzner-export.md#identity-continuity). For an ordinary checking pause with intake still live, run only the resume command with a fresh independent head.
+The last command resumes a previously activated pool. For a restored writer that never activated, replace it with `activate "$ACTIVE" "$ACTIVE_SHA" "$PRS_SHA" "$FULL_PRS" "$FULL_PRS_SHA" "$LIVE_SEQ" "$LIVE_HASH"` after the [full first activation checks](hetzner-export.md#identity-continuity). For an ordinary checking pause with intake still live, run only the resume command with a fresh independent head.
 
 `verify` checks the chain and can accept a historical prefix. Each restart command separately requires the exact current sequence and hash in its write transaction. The operator must authenticate the witness. If the head moves, investigate and repeat with fresh evidence. If activation fails after intake opens, keep all routes isolated. Run `pause` and `stop-intake` on the replacement before investigating.
 

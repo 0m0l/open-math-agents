@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { audit, digest, manageKeys, open, requireThat, set, setting } from "./store.mjs";
+import { coverage, ingest, replaceKeyRoster } from "./import.mjs";
 import { register, reviewStatement } from "./pool.mjs";
 import { openReader, transaction } from "./sqlite.mjs";
 import { checkContinuity } from "./continuity.mjs";
@@ -121,7 +122,18 @@ function requireLiveHead(db, action, args) {
   audit(db, "live_head", { action, seq: tip.seq, hash: tip.hash });
 }
 
+// Do the large comparison before taking the write lock. Only the importer can
+// append to hz_imports. Activation checks the row count and final import digest
+// again under the lock, so a concurrent import cannot slip past the comparison.
+function verifyInventory(db, path, sha256) {
+  const reader = openReader(db.location());
+  try { return coverage(reader, path, sha256); }
+  finally { reader.close(); }
+}
+
 export function control(db, action, args = []) {
+  const inventory = action === "activate" && args.length >= 5 && !setting(db, "activated")
+    ? verifyInventory(db, args[3], args[4]) : null;
   return transaction(db, () => {
     const [arg] = args;
     switch (action) {
@@ -181,8 +193,10 @@ export function control(db, action, args = []) {
         } else {
           // A promoted writer can be backed up during the initial PR import.
           if (db.prepare("SELECT 1 FROM hz_audit WHERE action='backup_paused' LIMIT 1").get())
-            requireLiveHead(db, action, args.slice(3));
-          else requireThat(args.length === 3, "identity_continuity_required");
+            requireLiveHead(db, action, args.slice(5));
+          else requireThat(args.length === 5, "identity_continuity_required");
+          requireThat(inventory && inventory.rows === db.prepare("SELECT count(*) n FROM hz_imports").get().n,
+            "need_full_inventory_and_digest");
           const [file, sha256, pr] = args;
           requireThat(setting(db, "promoted") && setting(db, "approved_roster") &&
             pr === setting(db, "pr") && freshRoster(db), "identity_continuity_required");
@@ -190,7 +204,7 @@ export function control(db, action, args = []) {
           const approved = JSON.parse(setting(db, "approved_roster"));
           requireThat(approved.every(([id, handle]) => people.get(id) === handle), "approved_roster_shrank");
           requireThat(result.ok && freshRoster(db), "identity_continuity_required");
-          audit(db, "activation_continuity", { ...result, pr, keys: setting(db, "keys") });
+          audit(db, "activation_continuity", { ...result, inventory, pr, keys: setting(db, "keys") });
         }
         set(db,"activated","1");
         set(db,"pool","live");
@@ -231,14 +245,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const { syncTail } = await import("./tail.mjs");
       await syncTail(db, ...args);
     } else if (action === "refresh-keys") {
-      const { replaceKeyRoster } = await import("./import.mjs");
-      console.log(JSON.stringify(replaceKeyRoster(db, args[0], args[1], true)));
+      const result = replaceKeyRoster(db, args[0], args[1], true);
+      console.log(JSON.stringify(result));
+      if (result.conflicts) process.exitCode = 2;
     } else if (action === "continuity") {
       const result = verifyContinuity(db, ...args);
       console.log(JSON.stringify(result));
       if (!result.ok) process.exitCode = 1;
     } else if (action === "import") {
-      const { ingest } = await import("./import.mjs");
       console.log(await ingest(db, ...args));
     } else if (action === "history") {
       requireThat(args.length === 2 || args.length === 3 && args[2] === "final");
@@ -247,7 +261,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     else if (action === "reviews") reviews(db, args);
     else if (action === "coverage") {
       requireThat(args.length === 2, "need_full_inventory_and_digest");
-      const { coverage } = await import("./import.mjs");
       console.log(JSON.stringify(coverage(db, ...args)));
     } else if (action === "links") {
       db.exec("BEGIN");

@@ -19,7 +19,7 @@ const encode = rows => rows.map(row => JSON.stringify(row) + "\n").join("");
 async function setup(t) {
   const dir = mkdtempSync(join(tmpdir(), "oma-continuity-"));
   const file = join(dir, "approved.ndjson");
-  const { db, store } = await open(":memory:", true);
+  const { db, store } = await open(join(dir, "test.sqlite"), true);
   t.after(() => { db.close(); rmSync(dir, { recursive:true, force:true }); });
   const check = rows => {
     const data = encode(rows);
@@ -142,12 +142,35 @@ async function activation(t, author) {
     path:"proofs/b.lean", content, sha256:digest(content), gitBlob:await gitBlobId(Buffer.from(content)) }]);
   writeFileSync(file, data);
   await ingest(db, "pr", file, digest(data));
-  function activate(rows, pr = digest(data), witness = []) {
+  const inventory = file + ".full";
+  writeFileSync(inventory, data);
+  function activate(rows, pr = digest(data), witness = [], full = [inventory, digest(data)]) {
     writeFileSync(file, encode(rows));
-    control(db, "activate", [file, digest(encode(rows)), pr, ...witness]);
+    control(db, "activate", [file, digest(encode(rows)), pr, ...full, ...witness]);
   }
-  return { db, key, activate, submit };
+  return { db, key, activate, submit, inventory, data };
 }
+
+test("first activation checks every imported PR against the independent complete export", async t => {
+  const { db, activate, inventory, data } = await activation(t, alice);
+  const check = (body, sha = digest(body)) => {
+    writeFileSync(inventory, body);
+    activate([alice], undefined, [], [inventory, sha]);
+  };
+  assert.throws(() => activate([alice], undefined, [], []), /identity_continuity_required/);
+  assert.throws(() => check("", digest(data)), /checksum_mismatch/);
+  assert.throws(() => check(""), /stale_import/);
+  assert.throws(() => check(data.replace("imported", "changed")), /missing_or_changed_filing/);
+  assert.equal(setting(db, "activated"), undefined);
+  // A later empty import changes the final digest without changing coverage.
+  writeFileSync(inventory, "");
+  await ingest(db, "pr", inventory, digest(""));
+  writeFileSync(inventory, data);
+  assert.throws(() => activate([alice]), /identity_continuity_required/);
+  activate([alice], digest(""));
+  const audit = db.prepare("SELECT detail FROM hz_audit WHERE action='activation_continuity'").get();
+  assert.deepEqual(JSON.parse(audit.detail).inventory, { rows:1, sha256:digest(data) });
+});
 
 test("first activation requires the final export and current key evidence, recovery does not repeat it", async t => {
   const { db, activate } = await activation(t, alice);

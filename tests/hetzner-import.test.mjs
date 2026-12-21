@@ -262,6 +262,50 @@ test("an atomic refresh tracks rotations and removals, never local revocation or
   assert.equal(siteKey(db, "Bearer " + token).handle, "Alice");
 });
 
+test("SSH transfers block neither unrelated withdrawals nor rotations and never rebind", async t => {
+  for (const reverse of [false, true]) for (const revoked of [false, true]) {
+    const { db, load, refresh } = await setup(t);
+    const alice = { ...keys, observedAt: Date.now() - 3000 };
+    const bob = { ...alice, userId: 8, handle:"Bob", keys:["ssh-ed25519 AQID"] };
+    const eve = { ...alice, userId: 9, handle:"Eve", keys:["ssh-ed25519 AQIF"] };
+    await load("keys", [alice, bob, eve]);
+    set(db, "promoted", "verified");
+    const {keys:list, token} = manageKeys(db, {...alice, action:"create"});
+    if (revoked) manageKeys(db, {...alice, action:"revoke", id:list.find(k => k.type === "ssh").id});
+    let tick = alice.observedAt;
+    const run = rows => {
+      tick++;
+      return refresh((reverse ? rows.reverse() : rows).map(row => ({...row, observedAt:tick})));
+    };
+    const transferred = {...bob, keys:[...bob.keys, ...alice.keys]};
+    const rotated = {...eve, keys:["ssh-ed25519 AQIG"]};
+    for (const owner of [{...alice, keys:undefined, unavailable:true}, {...alice, keys:[]}, {...alice, keys:[]}]) {
+      assert.equal(run([owner, transferred, rotated]).conflicts, 1);
+      assert.equal(setting(db, "keys_at"), "0");
+      assert.deepEqual(sshKeys(db, "Alice"), []);
+      assert.deepEqual(sshKeys(db, "Bob"), [Buffer.from("AQID", "base64")]);
+      assert.deepEqual(sshKeys(db, "Eve"), [Buffer.from("AQIG", "base64")]);
+      assert.equal(siteKey(db, "Bearer " + token).handle, "Alice");
+      assert.deepEqual(manageKeys(db, {...alice, action:"list"}).keys.map(k => k.type), ["site"]);
+    }
+    run([alice, bob, rotated]);
+    assert.equal(Number(setting(db, "keys_at")), tick);
+    assert.equal(sshKeys(db, "Alice").length, revoked ? 0 : 1);
+  }
+});
+
+test("a new disputed key has no winner by import order", async t => {
+  const { db, load, refresh } = await setup(t);
+  const a = { ...keys, observedAt: Date.now() - 3000 }, b = { ...a, userId:8, handle:"Bob" };
+  await assert.rejects(load("keys", [a,b]), /identity_conflict/);
+  await load("keys", [{...a,keys:[]}, {...b,keys:[]}]);
+  const observedAt = a.observedAt + 1;
+  assert.equal(refresh([{...a, observedAt},{...b, observedAt}]).conflicts, 1);
+  assert.deepEqual(sshKeys(db, "Alice"), []);
+  assert.deepEqual(sshKeys(db, "Bob"), []);
+  assert.equal(db.prepare("SELECT count(*) n FROM hz_keys").get().n, 0);
+});
+
 test("an interrupted live PR import keeps key removal and paused recovery available", async t => {
   const f = await setup(t, true);
   const { db, store, load, refresh } = f;
@@ -373,4 +417,43 @@ test("owner compares every preactivation PR filing with a fresh full inventory w
   assert.match(check([first, fallback, unrelated]), /missing_or_changed_filing/);
   set(f.db, "activated", "1");
   assert.match(check([first, fallback, unrelated]), /need_completed_paused_import/);
+});
+
+test("a local revocation made during withdrawal survives reinstatement", async t => {
+  const {db,load,refresh} = await setup(t);
+  const a = {...keys,observedAt:Date.now()-4000};
+  await load("keys",[a]);
+  const id = manageKeys(db,{action:"list",...a}).keys[0].id;
+  refresh([{...a,keys:[],observedAt:a.observedAt+1}]);
+  manageKeys(db,{...a,id,action:"revoke"});
+  for(let i=2;i<4;i++) refresh([{...a,observedAt:a.observedAt+i}]);
+  assert.deepEqual(sshKeys(db,a.handle),[]);
+});
+
+for(const prior of [true,false]) for(const includeMissing of [true,false])
+test("unresolved disputed key stays withheld prior="+prior+" outage="+includeMissing, async t => {
+  const {db,load,refresh} = await setup(t);
+  const a = {...keys,observedAt:Date.now()-4000}, b={...a,userId:8,handle:"Bob"};
+  const third = {...a, userId:9, handle:"Eve", keys:["ssh-ed25519 AQID"]};
+  await load("keys",[prior ? a : {...a,keys:[]},{...b,keys:[]},third]);
+  set(db,"promoted","1");
+  let tick=a.observedAt;
+  const run = rows => { ++tick; return refresh(rows.map(r=>({...r,observedAt:tick}))); };
+  assert.equal(run([a,b,third]).conflicts,1);
+  assert.deepEqual(sshKeys(db,a.handle),[]);
+  assert.deepEqual(sshKeys(db,b.handle),[]);
+  const missing = includeMissing ? [{...b,unavailable:true,keys:undefined}] : [];
+  assert.equal(run([{...a,keys:[]}, ...missing, third]).conflicts,1);
+  assert.equal(run([a, ...missing,third]).conflicts,1);
+  assert.deepEqual(sshKeys(db,a.handle),[]);
+  assert.deepEqual(sshKeys(db,b.handle),[]);
+  assert.equal(setting(db,"keys_at"),"0");
+  assert.equal(sshKeys(db,third.handle).length,1);
+  const other = {...a, userId:10, handle:"Carol"};
+  assert.equal(run([other,a,...missing,third]).conflicts,1);
+  assert.deepEqual(sshKeys(db,other.handle),[]);
+  assert.equal(run([a,{...b,keys:[]},third]).conflicts,1);
+  run([a,{...b,keys:[]},third,{...other,keys:[]}]);
+  assert.equal(sshKeys(db,a.handle).length,1);
+  assert.equal(Number(setting(db,"keys_at")),tick);
 });

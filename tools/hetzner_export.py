@@ -332,13 +332,14 @@ def read_users(handles, *, partial=False):
 
 def account_keys(user, handle, expected, observed_at, refresh):
     row = dict(kind='keys', handle=handle, userId=expected, observedAt=observed_at)
-    valid = (isinstance(user, dict) and identity(user.get('login'), user.get('databaseId'))
-             and user['login'].lower() == handle.lower())
-    if not valid or user['databaseId'] != expected:
+    valid = isinstance(user, dict) and identity(user.get('login'), user.get('databaseId'))
+    same_login = valid and user['login'].lower() == handle.lower()
+    same_id = valid and user['databaseId'] == expected
+    if not same_login or not same_id:
         if refresh is None:
             raise ValueError(f'{handle}: identity changed')
-        if valid:
-            # Positive evidence of reassignment. Never adopt the new owner's keys.
+        if same_login or same_id:
+            # Confirmed reassignment or rename. Never move keys between identities.
             refresh['mismatched'] += 1
             return row | dict(keys=[])
         return row | dict(unavailable=True)

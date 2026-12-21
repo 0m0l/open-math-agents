@@ -191,6 +191,32 @@ function fingerprints(db, file, expected) {
   } finally { closeSync(fd); }
 }
 
+// A disputed key stays inactive until one snapshot resolves every claim.
+// Missing accounts and failed lookups cannot transfer authority.
+function resolveKeyClaims(db, holds, changes, verified) {
+  const unresolved = [];
+  for (const [hash, { ids, credential }] of holds) {
+    if (ids.every(id => verified.has(id))) continue;
+    requireThat(changes, "incomplete_key_roster");
+    if (!credential) {
+      unresolved.push([hash, ids]);
+      continue;
+    }
+    const { user_id } = db.prepare("SELECT user_id FROM hz_keys WHERE credential=?").get(credential);
+    const parties = changes.conflicts.get(credential) ?? new Set([user_id]);
+    for (const id of ids) parties.add(id);
+    changes.conflicts.set(credential, parties);
+  }
+  for (const [credential, ids] of changes?.conflicts ?? []) {
+    unresolved.push([digest(credential), [...ids]]);
+    // No prior binding means no claimant can win by appearing first.
+    db.prepare(changes.added.has(credential) ? "DELETE FROM hz_keys WHERE credential=?" :
+      "UPDATE hz_keys SET type='ssh-held' WHERE credential=? AND type='ssh' AND revoked_at IS NULL").run(credential);
+  }
+  if (holds.size || unresolved.length) set(db, "ssh_holds", JSON.stringify(unresolved));
+  return unresolved.length;
+}
+
 // A key snapshot is much smaller than the catalogue. Commit additions,
 // removals and its validity window together, including during live refresh.
 export function replaceKeyRoster(db, file, expected, refresh = false) {
@@ -203,7 +229,9 @@ export function replaceKeyRoster(db, file, expected, refresh = false) {
         ? setting(db, "keys") : !setting(db, "promoted") && setting(db, "intake") !== "live" &&
           !setting(db, "activated") && setting(db, "pool") !== "live"), "import_closed");
       const now = Date.now(), previous = Number(setting(db, "keys_through") ?? 0);
-      const seen = new Set();
+      const seen = new Set(), verified = new Set();
+      const holds = new Map(JSON.parse(setting(db, "ssh_holds") ?? "[]").map(([hash, ids]) => [hash, { ids }]));
+      const changes = refresh ? { added: new Set(), conflicts: new Map(), holds } : null;
       let oldest = now, newest = 0, unavailable = 0;
       for (const line of records(fd, expected)) {
         const row = JSON.parse(line);
@@ -218,7 +246,10 @@ export function replaceKeyRoster(db, file, expected, refresh = false) {
           requireThat(refresh && row.keys === undefined, "invalid_unavailable_account");
           account(db, row.handle, row.userId);
           unavailable++;
-        } else importKeys(db, row);
+        } else {
+          importKeys(db, row, changes);
+          verified.add(row.userId);
+        }
       }
       requireThat(seen.size > unavailable, "empty_or_short_import");
       requireThat(oldest > previous || setting(db, "keys") === expected, "key_snapshot_rollback");
@@ -228,8 +259,10 @@ export function replaceKeyRoster(db, file, expected, refresh = false) {
       for (const { user_id } of db.prepare(prior).iterate())
         requireThat(seen.has(user_id), "incomplete_key_roster");
       const result = { kind:"keys", rows:seen.size, sha256:expected, unavailable };
+      const conflicts = resolveKeyClaims(db, holds, changes, verified);
+      if (conflicts) result.conflicts = conflicts;
       set(db, "keys", expected);
-      set(db, "keys_at", unavailable ? 0 : oldest);
+      set(db, "keys_at", unavailable || result.conflicts ? 0 : oldest);
       set(db, "keys_through", newest);
       audit(db, refresh ? "refresh" : "import", result);
       return result;

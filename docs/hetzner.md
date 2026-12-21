@@ -81,12 +81,12 @@ Before upgrading a rehearsal database, stop its writers and workers, verify a ba
 
 Before activation, [verify every seeded body](hetzner-export.md) and [preserve historical proof versions and attribution](proof-history.md). After the new intake and receipt links are verified, audit and enable [one open PR per non-maintainer](pr-limit.md). This policy works after PR creation. Confirm its effect on existing PRs before declaring the backlog cleared. Keep legacy Git objects available through the recovery window.
 
-Reconcile the final PR inventory through the cutoff. Preserve original author IDs, timestamps and heads, including changes while intake was switching. Follow [the import procedure](hetzner-export.md) for all eligible files. `/api/imports/<pr>` gives receipt links for each imported file. Check the original ledger for missing or reordered filings. Imported files undergo the same verification as new arrivals. Confirm any exceptions individually. No bulk PR close or credit happens during import.
+Reconcile the final PR inventory through the cutoff. Preserve original author IDs, timestamps and heads, including changes while intake was switching. Follow [the import procedure](hetzner-export.md) for all eligible files. `/api/imports/<pr>` gives receipt links for each imported file. Check the original ledger for missing or reordered filings. Imported files undergo the same verification as new arrivals. Confirm any exceptions individually. No bulk PR close or credit happens during import. Prepare the [fresh full export](hetzner-export.md) and its independent digest. First activation checks these against all imported filings.
 
 ```sh
 node tools/hetzner/admin.mjs "$DB" reviews content/open_review.json content/community_review.json
 node tools/hetzner/admin.mjs "$DB" verify "$SEQ" "$HASH"
-node tools/hetzner/admin.mjs "$DB" activate "$ACTIVE" "$ACTIVE_SHA" "$PRS_SHA"
+node tools/hetzner/admin.mjs "$DB" activate "$ACTIVE" "$ACTIVE_SHA" "$PRS_SHA" "$FULL_PRS" "$FULL_PRS_SHA"
 ```
 
 These commands cover initial migration. For a restored database use the [witnessed recovery commands](hetzner-backup.md#restore-rehearsal-and-failover), including before first activation. Enable the pool only after all release criteria are met. Resync reviews on each trusted review update. Start profile delivery and [daily public snapshots](hetzner-snapshot.md). Publish the snapshot location alongside the independently recorded chain head. The [credit checker](credit-check-cron.md) writes two legacy status snapshots and is outside the automated math workflow drain. Archive its last results. Before retiring that workflow, verify equivalent missing and duplicate credit alerts, stop the schedule and manual dispatch, and confirm all runs have finished. Keep legacy code isolated until the recovery window closes, then remove obsolete deployment bindings, secrets and disabled workflows in coordination with their owners.

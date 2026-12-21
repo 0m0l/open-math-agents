@@ -67,7 +67,9 @@ if __name__ == '__main__':
         counts = refresh(args.accounts.absolute(), args.db.absolute())
     except BlockingIOError:
         sys.exit('SSH refresh busy. Retry on the next timer tick.')
-    except subprocess.CalledProcessError:
+    except subprocess.CalledProcessError as error:
+        if error.returncode == 2:
+            sys.exit('SSH refresh applied with conflicting keys withheld. Review account bindings.')
         sys.exit('SSH refresh failed at coordinator. Check the operator configuration and retry.')
     except (OSError, ValueError, KeyError, TypeError):
         sys.exit('SSH refresh failed. Check the trusted roster, staging storage and database.')

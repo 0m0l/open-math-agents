@@ -225,7 +225,7 @@ export function account(db, handle, userId) {
     "identity_conflict", 409);
 }
 
-export function importKeys(db, { handle, userId, keys, observedAt = Date.now() }) {
+export function importKeys(db, { handle, userId, keys, observedAt = Date.now() }, refresh) {
   account(db, handle, userId);
   requireThat(Array.isArray(keys) && keys.every(k => typeof k === "string" && !k.includes("\n")));
   const parsed = parseKeys(keys.join("\n"));
@@ -235,14 +235,24 @@ export function importKeys(db, { handle, userId, keys, observedAt = Date.now() }
   db.prepare("INSERT OR REPLACE INTO hz_ssh_freshness VALUES (?,?)").run(userId, observedAt);
   const at = new Date().toISOString();
   for (const credential of approved) {
-    db.prepare("INSERT OR IGNORE INTO hz_keys VALUES (?,?,'ssh',?,?,NULL)").run(random(), userId, credential, at);
-    requireThat(db.prepare("SELECT 1 FROM hz_keys WHERE credential=? AND user_id=?").get(credential, userId),
-      "identity_conflict", 409);
+    const held = refresh?.holds.size && refresh.holds.get(digest(credential));
+    if (held) held.credential = credential;
+    const old = db.prepare("SELECT user_id,type FROM hz_keys WHERE credential=?").get(credential);
+    if (!old) {
+      db.prepare("INSERT INTO hz_keys VALUES (?,?,'ssh',?,?,NULL)").run(random(), userId, credential, at);
+      refresh?.added.add(credential);
+    } else if (old.user_id !== userId) {
+      requireThat(refresh, "identity_conflict", 409);
+      if (!refresh.conflicts.has(credential)) refresh.conflicts.set(credential, new Set([old.user_id]));
+      refresh.conflicts.get(credential).add(userId);
+    } else if (old.type === "ssh-held") {
+      db.prepare("UPDATE hz_keys SET type='ssh' WHERE credential=?").run(credential);
+    }
   }
   for (const key of db.prepare("SELECT * FROM hz_keys WHERE user_id=? AND type='ssh' AND revoked_at IS NULL").all(userId)) {
-    // Only local revocation is permanent. A removed remote key may return
-    // in a later authoritative snapshot. Never clear a local tombstone.
-    if (!approved.has(key.credential)) db.prepare("DELETE FROM hz_keys WHERE id=?").run(key.id);
+    // Reserve the binding across withdrawals. Only this owner can regain
+    // the key, and a local revocation is never cleared.
+    if (!approved.has(key.credential)) db.prepare("UPDATE hz_keys SET type='ssh-held' WHERE id=?").run(key.id);
   }
 }
 
@@ -250,7 +260,7 @@ export function manageKeys(db, { action, userId, handle, id }) {
   return transaction(db, () => {
     account(db, handle, userId);
     const list = () => db.prepare(`SELECT id, type, created_at AS createdAt, credential FROM hz_keys
-      WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at`).all(userId)
+      WHERE user_id=? AND type IN ('ssh','site') AND revoked_at IS NULL ORDER BY created_at`).all(userId)
       .map(({credential, ...k}) => k.type === "site" ? k : { ...k,
         fingerprint: "SHA256:" + createHash("sha256").update(Buffer.from(credential, "base64")).digest("base64").replace(/=+$/, "") });
     const at = new Date().toISOString();

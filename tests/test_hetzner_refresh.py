@@ -51,6 +51,9 @@ for alias, handle in aliases:
     if mode == 'outage': sys.exit(1)
     if mode == 'unscoped': errors.append(dict(message='fixture-secret'))
     if uid == 1 and mode == 'reassigned': uid = 999
+    if mode == 'move':
+        keys = [] if uid == 1 else [dict(key='ssh-ed25519 AAAA')]
+        count = len(keys)
     if mode == 'mixed':
         if uid == 1: errors.append(dict(path=[alias, 'publicKeys']))
         if uid == 2: keys, count = [dict(key='ssh-ed25519 AAAB fixture-secret')], 1
@@ -139,11 +142,13 @@ if Path('mode').read_text() == 'rejected': sys.exit(1)
         db = sqlite3.connect(self.db)
         self.addCleanup(db.close)
         for mode, owners in [('ok', [1]), ('outage', [1]), ('mixed', [1, 2]), ('reassigned', []),
-                             ('ok', [1]), ('removed', [])]:
+                             ('ok', [1]), ('move', []), ('removed', []), ('move', []), ('ok', [1])]:
             result = self.invoke(mode)
             if mode in ('mixed', 'reassigned'):
                 self.assertIn('applied', result.stderr)
-            actual = db.execute('SELECT user_id FROM hz_keys ORDER BY user_id')
+            if mode == 'move':
+                self.assertIn('conflicting keys withheld', result.stderr)
+            actual = db.execute("SELECT user_id FROM hz_keys WHERE type='ssh' AND revoked_at IS NULL ORDER BY user_id")
             self.assertEqual([row[0] for row in actual], owners)
         self.assertFalse(db.execute('SELECT 1 FROM hz_accounts WHERE user_id=999').fetchone())
 
@@ -156,9 +161,10 @@ if Path('mode').read_text() == 'rejected': sys.exit(1)
                 self.assertNotIn('user', result.stderr.lower())
                 counts = json.loads(result.stderr[result.stderr.index('{'):])
                 uid = {'graphql': 3, 'graphql-second': 103}.get(mode, 105)
-                unavailable = list(range(101, 106)) if mode == 'error' else ([] if mode == 'changed' else [uid])
+                mismatch = mode in ('changed', 'renamed')
+                unavailable = list(range(101, 106)) if mode == 'error' else ([] if mismatch else [uid])
                 self.assertEqual(counts, dict(accounts=105, unavailable=len(unavailable),
-                                             mismatched=int(mode == 'changed')))
+                                             mismatched=int(mismatch)))
                 rows = [json.loads(line) for line in self.called.read_text().splitlines()]
                 self.called.unlink()
                 self.assertEqual([row['userId'] for row in rows], list(range(1, 106)))
@@ -168,7 +174,7 @@ if Path('mode').read_text() == 'rejected': sys.exit(1)
                 affected = rows[uid - 1]
                 self.assertIs(type(affected.pop('observedAt')), int)
                 self.assertEqual(affected, dict(kind='keys', handle=f'User{uid:03}', userId=uid) |
-                                 (dict(keys=[]) if mode == 'changed' else dict(unavailable=True)))
+                                 (dict(keys=[]) if mismatch else dict(unavailable=True)))
 
     def test_no_updates(self):
         for mode in ('outage', 'unscoped', 'roster'):
