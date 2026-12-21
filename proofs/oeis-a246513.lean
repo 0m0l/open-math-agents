@@ -467,10 +467,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a246513.main := by
   intro n hn
   have hsum := OEISA246513Proof.sum_eq_Q6 hn
   rcases OEISA246513Proof.six_dvd_Q6 hn with ⟨q, hq⟩
-  have hdivZ : (n : ℤ) ^ 2 ∣ 4 * ∑ k ∈ range n, (k : ℤ) * OEISA246513Proof.bZ k := by
+  have hdivZ : (n : ℤ) ^ 2 ∣ 4 * ∑ k ∈ Finset.range n, (k : ℤ) * OEISA246513Proof.bZ k := by
     refine ⟨q, ?_⟩
     rw [hq] at hsum
     linarith
-  have hcast : ((n ^ 2 : ℕ) : ℤ) ∣ ((4 * ∑ k ∈ range n, k * OMA.S_oeis_a246513.b k : ℕ) : ℤ) := by
+  have hcast : ((n ^ 2 : ℕ) : ℤ) ∣ ((4 * ∑ k ∈ Finset.range n, k * OMA.S_oeis_a246513.b k : ℕ) : ℤ) := by
     simpa [OEISA246513Proof.bZ] using hdivZ
   exact Int.natCast_dvd_natCast.mp hcast
