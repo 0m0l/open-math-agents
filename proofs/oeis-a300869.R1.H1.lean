@@ -69,7 +69,7 @@ theorem L5 : ∀ (q s k : ℕ), 2 ≤ s → 2 ≤ k → (∑ i ∈ range 3, q ^ 
   rw [OMA.R_oeis_a300869_R1.S_two, hsize,
     sum_range_succ, sum_range_succ, hlast] at h
   by_cases hle : q ≤ s ^ k
-  · have hsq : q ^ 2 ≤ (s ^ k) ^ 2 := pow_le_pow_left hle 2
+  · have hsq : q ^ 2 ≤ (s ^ k) ^ 2 := Nat.pow_le_pow_left hle 2
     omega
   · omega
 
@@ -119,11 +119,11 @@ theorem L8 : ∀ (q s k : ℕ), q.Prime → s.Prime → 2 ≤ k → q = s ^ k + 
     obtain ⟨j, hj⟩ : ∃ j : ℕ, k = 2 + j := ⟨k - 2, by omega⟩
     have hspos : 0 < s := hs.one_lt.le
     have hj1 : 1 ≤ s ^ j := pow_pos hspos j
-    have hs4 : 4 ≤ s ^ 2 := pow_le_pow_left hs.two_le 2
+    have hs4 : 4 ≤ s ^ 2 := Nat.pow_le_pow_left hs.two_le 2
     rw [hj, pow_add]
     calc
       4 = 4 * 1 := by rfl
-      _ ≤ s ^ 2 * s ^ j := mul_le_mul hs4 hj1
+      _ ≤ s ^ 2 * s ^ j := Nat.mul_le_mul hs4 hj1
   have hqodd : Odd q := by
     rcases hq.eq_two_or_odd' with h | h
     · omega
