@@ -1,726 +1,650 @@
 import OMAStatements.S_mo_444467
-import Mathlib
+import Mathlib.Analysis.Analytic.Binomial
+import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
+import Mathlib.MeasureTheory.Integral.Gamma
+import Mathlib.MeasureTheory.Measure.DiracProba
+import Mathlib.MeasureTheory.Measure.Prokhorov
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
-open Set Real MeasureTheory Filter
-open scoped ENNReal NNReal FourierTransform Topology BigOperators
-namespace PowerExponentialOrder
+open Filter MeasureTheory Set
+open scoped Topology FourierTransform NNReal ENNReal
 
-private abbrev UnitInterval := Icc (0 : ℝ) 1
+namespace PowerExponentialOrdering
 
-private noncomputable def sibuyaWeight (d : ℝ) (n : ℕ) : ℝ :=
-  -(Ring.choose d (n + 1) * (-1 : ℝ) ^ (n + 1))
+-- Compactify the nonnegative rates using the coordinate s = exp(-rate).
+private abbrev UnitI := Set.Icc (0 : ℝ) 1
+private abbrev Pos := Set.Ioi (0 : ℝ)
 
-private lemma sibuyaWeight_nonneg {d : ℝ} (hd : 0 ≤ d) (hd' : d ≤ 1) (n : ℕ) :
-    0 ≤ sibuyaWeight d n := by
-  rw [sibuyaWeight, Ring.choose_eq_smul, smul_eq_mul,
-    Polynomial.descPochhammer_smeval_eq_ascPochhammer, Polynomial.ascPochhammer_smeval_cast,
-    Polynomial.ascPochhammer_smeval_eq_eval]
-  rw [← descPochhammer_eval_eq_ascPochhammer, descPochhammer_eval_eq_prod_range, Finset.prod_range_succ']
-  simp only [Nat.cast_zero, sub_zero, pow_succ, mul_neg_one]
-  rw [show -((↑(n + 1).factorial : ℝ)⁻¹ * ((∏ i ∈ Finset.range n, (d - ↑(i + 1))) * d) *
-        -(-1 : ℝ) ^ n) =
-      (↑(n + 1).factorial : ℝ)⁻¹ * d *
-        ((∏ i ∈ Finset.range n, (d - ↑(i + 1))) * (-1 : ℝ) ^ n) by ring]
-  refine mul_nonneg (by positivity) ?_
-  have hh : (∏ _i ∈ Finset.range n, (-1 : ℝ)) = (-1 : ℝ) ^ n := by simp
-  rw [← hh, ← Finset.prod_mul_distrib]
-  refine Finset.prod_nonneg fun i _ => ?_
-  push_cast
-  nlinarith [Nat.cast_nonneg (α := ℝ) i]
+private noncomputable def laplace (μ : ProbabilityMeasure UnitI) (u : Pos) : ℝ :=
+  ∫ s, (s : ℝ) ^ (u : ℝ) ∂(μ : Measure UnitI)
 
-private lemma sibuya_series (d : ℝ) {z : ℝ} (hz : 0 ≤ z) (hz' : z < 1) :
-    HasSum (fun n => sibuyaWeight d n * z ^ (n + 1)) (1 - (1 - z) ^ d) := by
-  have hzball : -z ∈ Metric.eball (0 : ℝ) 1 := by
-    rw [Metric.mem_eball, edist_dist, Real.dist_eq]
-    simpa [abs_of_nonneg hz, sub_zero] using
-      (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).2 hz'
-  have h := (Real.one_add_rpow_hasFPowerSeriesOnBall_zero (a := d)).hasSum hzball
-  have h' : HasSum (fun n => Ring.choose d n * (-z) ^ n) ((1 - z) ^ d) := by
-    have he : (fun n => (binomialSeries ℝ d n) (fun _ => -z)) =
-        (fun n => Ring.choose d n * (-z) ^ n) := by
-      funext n
-      rw [binomialSeries_apply]
-      simp [List.prod_ofFn, Finset.prod_const, smul_eq_mul]
-    simpa only [he, zero_add, sub_eq_add_neg] using h
-  have hs : HasSum (fun n => Ring.choose d (n + 1) * (-z) ^ (n + 1))
-      ((1 - z) ^ d - 1) := by
-    simpa using (hasSum_nat_add_iff' (f := fun n => Ring.choose d n * (-z) ^ n) 1).2 h'
-  have he : (fun n => sibuyaWeight d n * z ^ (n + 1)) =
-      -(fun n => Ring.choose d (n + 1) * (-z) ^ (n + 1)) := by
-    funext n
-    simp only [sibuyaWeight, Pi.neg_apply, neg_mul, mul_assoc, ← mul_pow, neg_one_mul, one_mul]
-  rw [he, ← neg_sub]
-  exact hs.neg
+private noncomputable def mixtures : Set (Pos → ℝ) := Set.range laplace
 
-private lemma sibuya_sum {d : ℝ} (hd : 0 < d) (hd' : d ≤ 1) :
-    HasSum (sibuyaWeight d) 1 := by
-  have hn := sibuyaWeight_nonneg hd.le hd'
-  have hb : ∀ s : Finset ℕ, ∑ n ∈ s, sibuyaWeight d n ≤ 1 := by
-    intro s
-    have hc : ContinuousAt (fun z : ℝ => ∑ n ∈ s, sibuyaWeight d n * z ^ (n + 1)) 1 :=
-      (by fun_prop : Continuous (fun z : ℝ => ∑ n ∈ s, sibuyaWeight d n * z ^ (n + 1))).continuousAt
-    have ht := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Iio (1 : ℝ)))
-    have hh : ∑ n ∈ s, sibuyaWeight d n * (1 : ℝ) ^ (n + 1) ≤ 1 := by
-      refine le_of_tendsto ht ?_
-      filter_upwards [self_mem_nhdsWithin, (nhdsWithin_le_nhds (s := Iio (1 : ℝ)))
-        (Ioi_mem_nhds zero_lt_one)] with z hz hz₀
-      have hz' : z < 1 := hz
-      have hs := sibuya_series d hz₀.le hz'
-      calc
-        _ ≤ 1 - (1 - z) ^ d := by
-          rw [← hs.tsum_eq]
-          exact hs.summable.sum_le_tsum s (fun n _ => mul_nonneg (hn n) (pow_nonneg hz₀.le _))
-        _ ≤ 1 := by have := Real.rpow_nonneg (sub_nonneg.mpr hz'.le) d; linarith
-    simpa using hh
-  have hs := summable_of_sum_le (fun n => hn n) hb
-  convert hs.hasSum using 1
-  symm
-  apply le_antisymm (hs.tsum_le_of_sum_le hb)
-  ·
-    have ht : Tendsto (fun z : ℝ => 1 - (1 - z) ^ d) (𝓝[<] 1) (𝓝 1) := by
-      have hg : Tendsto (fun z : ℝ => 1 - z) (𝓝[<] 1) (𝓝 0) := by
-        have hh : ContinuousWithinAt (fun z : ℝ => 1 - z) (Iio 1) 1 :=
-          (by fun_prop : Continuous (fun z : ℝ => 1 - z)).continuousWithinAt
-        simpa using hh.tendsto
-      have h := (continuousAt_rpow_const 0 d (Or.inr hd.le)).tendsto.comp hg
-      simpa [Function.comp_def, Real.zero_rpow hd.ne'] using tendsto_const_nhds.sub h
-    refine le_of_tendsto ht ?_
-    filter_upwards [self_mem_nhdsWithin, (nhdsWithin_le_nhds (s := Iio (1 : ℝ))) (Ioi_mem_nhds zero_lt_one)] with z hz hz₀
-    have hz' : z < 1 := hz
-    have hs' := sibuya_series d (le_of_lt hz₀) hz'
-    rw [← hs'.tsum_eq]
-    exact hs'.summable.tsum_le_tsum (fun n => by
-      calc
-        _ ≤ sibuyaWeight d n * 1 :=
-          mul_le_mul_of_nonneg_left (pow_le_one₀ (le_of_lt hz₀) hz'.le) (hn n)
-        _ = _ := mul_one _) hs
+private theorem powerContinuous (u : Pos) : Continuous (fun s : UnitI => (s : ℝ) ^ (u : ℝ)) :=
+  continuous_subtype_val.rpow_const fun _ => Or.inr u.property.le
 
-private abbrev Positive := Ioi (0 : ℝ)
+private theorem mixtures_closed : IsClosed mixtures := by
+  apply (isCompact_range (f := laplace) ?_).isClosed
+  exact continuous_pi fun u => ProbabilityMeasure.continuous_integral_continuousMap
+    (⟨_, powerContinuous u⟩ : C(UnitI, ℝ))
 
-private def unitOne : UnitInterval := ⟨1, by simp⟩
+private theorem mixtures_limit {f : ℕ → Pos → ℝ} {g : Pos → ℝ}
+    (hf : ∀ n, f n ∈ mixtures) (hg : ∀ u, Tendsto (fun n => f n u) atTop (𝓝 (g u))) :
+    g ∈ mixtures :=
+  mixtures_closed.mem_of_tendsto (tendsto_pi_nhds.mpr hg) (.of_forall hf)
 
-private def unitMul (z : UnitInterval × UnitInterval) : UnitInterval :=
-  ⟨(z.1 : ℝ) * (z.2 : ℝ), mul_nonneg z.1.2.1 z.2.2.1,
-    mul_le_one₀ z.1.2.2 z.2.2.1 z.2.2.2⟩
+private theorem mixtures_one : (fun _ => 1) ∈ mixtures := by
+  refine ⟨diracProba ⟨1, by simp⟩, ?_⟩
+  funext u
+  simp [laplace, diracProba]
 
-private lemma unitMul_measurable : Measurable unitMul := by
-  apply Measurable.subtype_mk
-  fun_prop
+private theorem mixtures_mul {f g : Pos → ℝ} (hf : f ∈ mixtures) (hg : g ∈ mixtures) :
+    f * g ∈ mixtures := by
+  obtain ⟨μ, rfl⟩ := hf
+  obtain ⟨ν, rfl⟩ := hg
+  let mulI (s : UnitI × UnitI) : UnitI :=
+    ⟨(s.1 : ℝ) * (s.2 : ℝ),
+      mul_nonneg s.1.property.1 s.2.property.1,
+      mul_le_one₀ s.1.property.2 s.2.property.1 s.2.property.2⟩
+  have hm : Measurable mulI := by
+    exact (measurable_subtype_coe.comp measurable_fst |>.mul
+      (measurable_subtype_coe.comp measurable_snd)).subtype_mk
+  let ρ : ProbabilityMeasure (UnitI × UnitI) :=
+    ⟨(μ : Measure UnitI).prod (ν : Measure UnitI), inferInstance⟩
+  refine ⟨ρ.map hm.aemeasurable, ?_⟩
+  funext u
+  unfold laplace
+  rw [ProbabilityMeasure.toMeasure_map, integral_map hm.aemeasurable (powerContinuous u).aestronglyMeasurable]
+  change (∫ s, ((s.1 : ℝ) * (s.2 : ℝ)) ^ (u : ℝ)
+    ∂((μ : Measure UnitI).prod (ν : Measure UnitI))) = _
+  calc
+    _ = ∫ s : UnitI × UnitI, (s.1 : ℝ) ^ (u : ℝ) * (s.2 : ℝ) ^ (u : ℝ)
+        ∂((μ : Measure UnitI).prod (ν : Measure UnitI)) := by
+      apply integral_congr_ae
+      exact .of_forall fun s => Real.mul_rpow s.1.property.1 s.2.property.1
+    _ = _ := by
+      rw [Pi.mul_apply]
+      exact integral_prod_mul (μ := (μ : Measure UnitI)) (ν := (ν : Measure UnitI))
+        (fun s => (s : ℝ) ^ (u : ℝ)) (fun s => (s : ℝ) ^ (u : ℝ))
 
-private noncomputable def powerLaw (μ : Measure UnitInterval) : ℕ → Measure UnitInterval
-  | 0 => Measure.dirac unitOne
-  | n + 1 => ((powerLaw μ n).prod μ).map unitMul
-
-private lemma powerLaw_prob (μ : Measure UnitInterval) [IsProbabilityMeasure μ] (n : ℕ) :
-    IsProbabilityMeasure (powerLaw μ n) := by
+private theorem mixtures_pow {f : Pos → ℝ} (hf : f ∈ mixtures) (n : ℕ) :
+    (fun u => f u ^ n) ∈ mixtures := by
   induction n with
-  | zero => unfold powerLaw; infer_instance
+  | zero => simpa using mixtures_one
   | succ n ih =>
-    letI := ih
-    unfold powerLaw
-    exact Measure.isProbabilityMeasure_map unitMul_measurable.aemeasurable
+    have h := mixtures_mul ih hf
+    change (fun u => f u ^ n * f u) ∈ mixtures at h
+    simpa [pow_succ] using h
 
-private lemma powerLaw_moment (μ : Measure UnitInterval) [IsProbabilityMeasure μ]
-    (t : ℝ) (n : ℕ) :
-    (∫ z : UnitInterval, (z : ℝ) ^ t ∂powerLaw μ n) =
-      (∫ z : UnitInterval, (z : ℝ) ^ t ∂μ) ^ n := by
-  have hm : Measurable (fun z : UnitInterval => (z : ℝ) ^ t) := by fun_prop
+private theorem mixtures_finite (n : ℕ) (w : ℕ → ℝ) (s : ℕ → UnitI)
+    (hw : ∀ i, 0 ≤ w i) (hW : ∑ i ∈ Finset.range n, w i ≤ 1) :
+    (fun u : Pos => ∑ i ∈ Finset.range n, w i * (s i : ℝ) ^ (u : ℝ)) ∈ mixtures := by
+  let δ (i : ℕ) : Measure UnitI := ENNReal.ofReal (w i) • Measure.dirac (s i)
+  let d := ENNReal.ofReal (1 - ∑ i ∈ Finset.range n, w i)
+  let μ := d • Measure.dirac (⟨0, by simp⟩ : UnitI) + ∑ i ∈ Finset.range n, δ i
+  have hmass : μ univ = 1 := by
+    simp only [μ, δ, d, Measure.add_apply, Measure.finsetSum_apply,
+      Measure.smul_apply, Measure.dirac_apply_of_mem (mem_univ _), smul_eq_mul, mul_one]
+    rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ => hw i),
+        ← ENNReal.ofReal_add (sub_nonneg.mpr hW) (Finset.sum_nonneg (fun i _ => hw i))]
+    simp
+  refine ⟨⟨μ, ⟨hmass⟩⟩, ?_⟩
+  funext u
+  change (∫ z : UnitI, (z : ℝ) ^ (u : ℝ) ∂μ) = _
+  have hdirac (z : UnitI) (c : ℝ≥0∞) (hc : c ≠ ∞) :
+      Integrable (fun a : UnitI => (a : ℝ) ^ (u : ℝ)) (c • Measure.dirac z) :=
+    (integrable_dirac (by simp)).smul_measure hc
+  have hi (i : ℕ) : Integrable (fun a : UnitI => (a : ℝ) ^ (u : ℝ)) (δ i) :=
+    hdirac _ _ ENNReal.ofReal_ne_top
+  rw [integral_add_measure (hdirac _ _ ENNReal.ofReal_ne_top)
+    (integrable_finsetSum_measure.2 fun i _ => hi i), integral_finsetSum_measure (fun i _ => hi i)]
+  simp [δ, integral_smul_measure, integral_dirac, Real.zero_rpow u.property.ne', hw]
+
+private theorem choose_sign {r : ℝ} (hr : r ≤ 1) (n : ℕ) :
+    0 ≤ (-1 : ℝ) ^ n * Ring.choose (r - 1) n := by
   induction n with
-  | zero => simp [powerLaw, unitOne]
+  | zero => simp
   | succ n ih =>
-    letI := powerLaw_prob μ n
-    rw [powerLaw, integral_map unitMul_measurable.aemeasurable hm.aestronglyMeasurable]
-    change (∫ z : UnitInterval × UnitInterval, ((z.1 : ℝ) * (z.2 : ℝ)) ^ t
-      ∂(powerLaw μ n).prod μ) = _
-    have hh (z : UnitInterval × UnitInterval) :
-        ((z.1 : ℝ) * (z.2 : ℝ)) ^ t = (z.1 : ℝ) ^ t * (z.2 : ℝ) ^ t :=
-      Real.mul_rpow z.1.2.1 z.2.2.1
-    simp_rw [hh]
-    rw [integral_prod_mul (fun z : UnitInterval => (z : ℝ) ^ t)
-      (fun z : UnitInterval => (z : ℝ) ^ t), ih, pow_succ]
+    have h := Ring.choose_smul_choose (r - 1) (n := n + 1) (k := n) (Nat.le_succ n)
+    rw [Nat.choose_succ_self_right, nsmul_eq_mul, Nat.add_sub_cancel_left,
+      Ring.choose_one_right] at h
+    apply nonneg_of_mul_nonneg_right (a := ((n + 1 : ℕ) : ℝ)) _ (by positivity)
+    calc
+      _ = (1 - r + n) * ((-1 : ℝ) ^ n * Ring.choose (r - 1) n) := by
+        rw [pow_succ]
+        linear_combination -((-1 : ℝ) ^ n) * h
+      _ ≥ 0 := mul_nonneg (by linarith [Nat.cast_nonneg (α := ℝ) n]) ih
 
-private noncomputable def sibuyaPoint (c : ℝ) (hc : 0 ≤ c) (n : ℕ) : UnitInterval :=
-  ⟨exp (-c * (n + 1 : ℕ)), (exp_pos _).le,
-    exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc) (by positivity))⟩
+private noncomputable def weight (r : ℝ) (i : ℕ) : ℝ :=
+  (-1 : ℝ) ^ i * Ring.choose r (i + 1)
 
-private noncomputable def sibuyaLaw (d c : ℝ) (hc : 0 ≤ c) : Measure UnitInterval :=
-  Measure.sum fun n => ENNReal.ofReal (sibuyaWeight d n) • Measure.dirac (sibuyaPoint c hc n)
+private theorem weight_nonneg {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (i : ℕ) :
+    0 ≤ weight r i := by
+  have h := Ring.choose_smul_choose r (n := i + 1) (k := 1) (by omega)
+  rw [Nat.choose_one_right, nsmul_eq_mul, Ring.choose_one_right, Nat.add_sub_cancel,
+    Nat.cast_one] at h
+  unfold weight
+  have hmul : 0 ≤ r * ((-1 : ℝ) ^ i * Ring.choose (r - 1) i) :=
+    mul_nonneg hr (choose_sign hr' i)
+  have heq : r * ((-1 : ℝ) ^ i * Ring.choose (r - 1) i) =
+      ((i + 1 : ℕ) : ℝ) * ((-1 : ℝ) ^ i * Ring.choose r (i + 1)) := by
+    linear_combination -((-1 : ℝ) ^ i) * h
+  rw [heq] at hmul
+  exact nonneg_of_mul_nonneg_right hmul (by positivity)
 
-private lemma sibuyaLaw_prob {d c : ℝ} (hd : 0 < d) (hd' : d ≤ 1) (hc : 0 ≤ c) :
-    IsProbabilityMeasure (sibuyaLaw d c hc) :=
-  (sibuya_sum hd hd').isProbabilityMeasure_sum_dirac (sibuyaWeight_nonneg hd.le hd')
+private theorem weight_sum (r : ℝ) (n : ℕ) :
+    ∑ i ∈ Finset.range n, weight r i = 1 - (-1 : ℝ) ^ n * Ring.choose (r - 1) n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, weight, pow_succ]
+    have h := Ring.choose_succ_succ (r - 1) n
+    rw [sub_add_cancel] at h
+    rw [h]
+    ring
 
-private lemma sibuyaLaw_moment {d c t : ℝ} (hd : 0 < d) (hd' : d ≤ 1)
-    (hc : 0 < c) (ht : 0 < t) :
-    (∫ z : UnitInterval, (z : ℝ) ^ t ∂sibuyaLaw d c hc.le) =
-      1 - (1 - exp (-(t * c))) ^ d := by
-  rw [sibuyaLaw, integral_sum_dirac (fun _ => ENNReal.ofReal_ne_top)]
-  have h := sibuya_series d (exp_pos (-(t * c))).le
-    (exp_lt_one_iff.mpr (neg_neg_of_pos (mul_pos ht hc)))
-  rw [← h.tsum_eq]
-  congr with n
-  rw [ENNReal.toReal_ofReal (sibuyaWeight_nonneg hd.le hd' n), smul_eq_mul, sibuyaPoint,
-    ← Real.exp_mul, ← Real.exp_nat_mul]
-  push_cast
-  congr 2
+-- The binomial coefficients of 1 - (1 - z)^r are nonnegative for 0 ≤ r ≤ 1.
+private theorem binomial_mixture {r d : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (hd : 0 < d) :
+    (fun u : Pos => 1 - (1 - Real.exp (-d * u)) ^ r) ∈ mixtures := by
+  let atom (i : ℕ) : UnitI :=
+    ⟨Real.exp (-d * (i + 1)), (Real.exp_pos _).le, Real.exp_le_one_iff.mpr
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hd.le) (by positivity))⟩
+  refine mixtures_limit
+    (fun n => mixtures_finite n (weight r) atom (weight_nonneg hr hr') ?_) ?_
+  · rw [weight_sum]
+    linarith [choose_sign hr' n]
+  intro u
+  let z := Real.exp (-d * (u : ℝ))
+  have hz : z ∈ Ioo (0 : ℝ) 1 := ⟨Real.exp_pos _, Real.exp_lt_one_iff.mpr (mul_neg_of_neg_of_pos (neg_lt_zero.mpr hd) u.property)⟩
+  have hball : -z ∈ Metric.eball (0 : ℝ) 1 := by
+    rw [Metric.mem_eball, edist_dist, dist_zero_right, Real.norm_eq_abs, abs_neg,
+      abs_of_pos hz.1]
+    simpa using (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).2 hz.2
+  have hsum := (Real.one_add_rpow_hasFPowerSeriesOnBall_zero (a := r)).hasSum hball
+  simp only [zero_add, binomialSeries_apply, List.prod_ofFn, Finset.prod_const,
+    Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hsum
+  have ht : HasSum (fun i : ℕ => Ring.choose r (i + 1) * (-z) ^ (i + 1))
+      ((1 + -z) ^ r - 1) := by
+    apply (hasSum_nat_add_iff (f := fun i : ℕ => Ring.choose r i * (-z) ^ i) 1).2
+    simpa using hsum
+  have hlimit : Tendsto (fun n => ∑ i ∈ Finset.range n,
+      -(Ring.choose r (i + 1) * (-z) ^ (i + 1))) atTop (𝓝 (1 - (1 - z) ^ r)) := by
+    simpa [neg_sub, sub_eq_add_neg] using ht.neg.tendsto_sum_nat
+  apply hlimit.congr
+  intro n
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hzpow : (atom i : ℝ) ^ (u : ℝ) = z ^ (i + 1) := by
+    change Real.exp (-d * (↑i + 1)) ^ (u : ℝ) = _
+    rw [Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp, ← Real.exp_nat_mul]
+    push_cast
+    congr 1
+    ring
+  rw [hzpow, weight, neg_eq_neg_one_mul z, mul_pow, pow_succ (-1 : ℝ)]
   ring
 
-private lemma stable_approximation {d t : ℝ} (hd : 0 < d) (ht : 0 < t) :
-    Tendsto (fun n : ℕ => (1 - (1 - exp (-(t * ((n : ℝ) ^ (-(1 / d)))))) ^ d) ^ n)
-      atTop (𝓝 (exp (-(t ^ d)))) := by
-  let c : ℕ → ℝ := fun n => (n : ℝ) ^ (-(1 / d))
-  let u : ℕ → ℝ := fun n => t * c n
-  have hc : Tendsto c atTop (𝓝 0) :=
-    (tendsto_rpow_neg_atTop (one_div_pos.mpr hd)).comp tendsto_natCast_atTop_atTop
-  have hu₀ : Tendsto u atTop (𝓝 0) := by
-    simpa [u] using hc.const_mul t
-  have he : ∀ᶠ n in atTop, 0 < u n := by
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    exact mul_pos ht (rpow_pos_of_pos (by exact_mod_cast (Nat.zero_lt_of_lt hn)) _)
-  have hu : Tendsto u atTop (𝓝[>] 0) :=
-    tendsto_nhdsWithin_iff.mpr ⟨hu₀, he⟩
-  have hs : Tendsto (fun x : ℝ => (1 - exp (-x)) / x) (𝓝[>] 0) (𝓝 1) := by
-    have h : HasDerivAt (fun x : ℝ => 1 - exp (-x)) 1 0 := by
-      simpa using (((hasDerivAt_exp (- (0 : ℝ))).comp 0
-        (hasDerivAt_id (0 : ℝ)).neg).const_sub 1)
-    simpa [Function.comp_def, div_eq_inv_mul] using h.tendsto_slope_zero_right
-  have hratio : Tendsto (fun n => ((1 - exp (-u n)) / u n) ^ d) atTop (𝓝 1) := by
-    simpa [Function.comp_def] using (continuousAt_rpow_const 1 d (Or.inr hd.le)).tendsto.comp (hs.comp hu)
-  have hprod : Tendsto (fun n : ℕ => (n : ℝ) * (-(1 - exp (-u n)) ^ d)) atTop (𝓝 (-(t ^ d))) := by
-    have hh : Tendsto (fun n => -(t ^ d) * ((1 - exp (-u n)) / u n) ^ d)
-        atTop (𝓝 (-(t ^ d))) := by simpa using hratio.const_mul (-(t ^ d))
-    apply hh.congr' 
-    filter_upwards [eventually_ge_atTop 1, he] with n hn hu'
-    have hn' : 0 < (n : ℝ) := by exact_mod_cast (Nat.zero_lt_of_lt hn)
-    have he' : 0 ≤ 1 - exp (-u n) := sub_nonneg.mpr (exp_le_one_iff.mpr (by linarith))
-    have huu : (u n) ^ d = t ^ d * (n : ℝ)⁻¹ := by
-      dsimp [u, c]
-      rw [Real.mul_rpow ht.le (Real.rpow_nonneg hn'.le _), ← Real.rpow_mul hn'.le,
-        show -(1 / d) * d = -1 by field_simp, rpow_neg_one]
-    rw [Real.div_rpow he' hu'.le, huu]
-    have ht' : t ^ d ≠ 0 := (rpow_pos_of_pos ht _).ne'
-    field_simp
-  simpa [u, c, sub_eq_add_neg] using Real.tendsto_one_add_pow_exp_of_tendsto hprod
+private theorem exp_power_mixture {r c : ℝ} (hr : 0 < r) (hr' : r ≤ 1) (hc : 0 < c) :
+    (fun u : Pos => Real.exp (-c * (u : ℝ) ^ r)) ∈ mixtures := by
+  let d (n : ℕ) : ℝ := (c / ((n : ℝ) + 1)) ^ (1 / r)
+  have hd (n : ℕ) : 0 < d n := Real.rpow_pos_of_pos (div_pos hc (by positivity)) _
+  have hdz : Tendsto d atTop (𝓝 0) := by
+    unfold d
+    have h := (tendsto_const_div_atTop_nhds_zero_nat c).comp (tendsto_add_atTop_nat 1)
+    have ht : Tendsto (fun n : ℕ => c / ((n : ℝ) + 1)) atTop (𝓝 0) := by
+      simpa [Function.comp_def, Nat.cast_add] using h
+    have h0 := ht.rpow_const (p := 1 / r) (Or.inr (one_div_nonneg.mpr hr.le))
+    rwa [Real.zero_rpow (one_div_pos.mpr hr).ne'] at h0
+  refine mixtures_limit
+    (fun n => mixtures_pow (binomial_mixture hr.le hr' (hd n)) n) ?_
+  intro u
+  have ht : Tendsto (fun n => (1 - Real.exp (-d n * (u : ℝ))) / d n) atTop (𝓝 (u : ℝ)) := by
+    have hder :
+        HasDerivAt (fun x : ℝ => 1 - Real.exp (-x * (u : ℝ))) (u : ℝ) 0 := by
+      simpa [Function.comp_def] using
+        (((Real.hasDerivAt_exp (-0 * (u : ℝ))).comp 0
+          ((hasDerivAt_neg (0 : ℝ)).mul_const (u : ℝ))).const_sub 1)
+    have hp : Tendsto d atTop (𝓝[≠] 0) :=
+      tendsto_nhdsWithin_iff.mpr ⟨hdz, .of_forall fun n => (hd n).ne'⟩
+    simpa [Function.comp_def, slope_def_field] using hder.tendsto_slope.comp hp
+  have hc' : Tendsto (fun n : ℕ => (n : ℝ) * (c / ((n : ℝ) + 1))) atTop (𝓝 c) := by
+    have h := (tendsto_const_div_atTop_nhds_zero_nat c).comp (tendsto_add_atTop_nat 1)
+    convert tendsto_const_nhds.sub h using 1
+    · ext n
+      simp only [Function.comp_apply, Nat.cast_add, Nat.cast_one]
+      field_simp
+      ring
+    · simp
+  have hrpow : Tendsto (fun n => ((1 - Real.exp (-d n * (u : ℝ))) / d n) ^ r)
+      atTop (𝓝 ((u : ℝ) ^ r)) :=
+    ht.rpow_const (Or.inl u.property.ne')
+  simp only [sub_eq_add_neg]
+  apply Real.tendsto_one_add_pow_exp_of_tendsto
+  convert (hc'.mul hrpow).neg using 1
+  ext n
+  change (n : ℝ) * -(1 - Real.exp (-d n * (u : ℝ))) ^ r = _
+  rw [Real.div_rpow (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg
+    (neg_nonpos.mpr (hd n).le) u.property.le))) (hd n).le]
+  have heq : d n ^ r = c / ((n : ℝ) + 1) := by
+    unfold d
+    rw [← Real.rpow_mul (by positivity), one_div_mul_cancel hr.ne', Real.rpow_one]
+  rw [heq]
+  field_simp
+  ring
 
-private lemma stable_compact {d : ℝ} (hd : 0 < d) (hd' : d ≤ 1) :
-    ∃ μ : ProbabilityMeasure UnitInterval, ∀ t : ℝ, 0 < t →
-      (∫ z : UnitInterval, (z : ℝ) ^ t ∂(μ : Measure UnitInterval)) = exp (-(t ^ d)) := by
-  let c : ℕ → ℝ := fun n => (n : ℝ) ^ (-(1 / d))
-  have hc (n : ℕ) : 0 ≤ c n := Real.rpow_nonneg (Nat.cast_nonneg n) _
-  let laws (n : ℕ) : ProbabilityMeasure UnitInterval :=
-    haveI := sibuyaLaw_prob hd hd' (hc n)
-    ⟨powerLaw (sibuyaLaw d (c n) (hc n)) n, powerLaw_prob _ n⟩
-  obtain ⟨μ, φ, hφ, hlim⟩ := CompactSpace.tendsto_subseq laws
-  refine ⟨μ, fun t ht => ?_⟩
-  let f : BoundedContinuousFunction UnitInterval ℝ := BoundedContinuousFunction.mkOfCompact
-    ⟨fun z => (z : ℝ) ^ t, (Real.continuous_rpow_const ht.le).comp continuous_subtype_val⟩
-  apply tendsto_nhds_unique ((ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hlim) f)
-  refine ((stable_approximation hd ht).comp hφ.tendsto_atTop).congr' ?_
-  filter_upwards [hφ.tendsto_atTop.eventually (eventually_ge_atTop (1 : ℕ))] with n hn
-  have hc' : 0 < c (φ n) := rpow_pos_of_pos (by exact_mod_cast Nat.zero_lt_of_lt hn) _
-  change _ = ∫ z : UnitInterval, (z : ℝ) ^ t ∂powerLaw (sibuyaLaw d (c (φ n)) _) (φ n)
-  letI := sibuyaLaw_prob hd hd' (hc (φ n))
-  rw [powerLaw_moment, sibuyaLaw_moment hd hd' hc' ht]
-  rfl
+open OMA.S_mo_444467
 
-private lemma stable_positive {d : ℝ} (hd : 0 < d) (hd' : d ≤ 1) :
-    ∃ μ : Measure Positive, IsProbabilityMeasure μ ∧ ∀ t : ℝ, 0 ≤ t →
-      (∫ z : Positive, exp (-t * (z : ℝ)) ∂μ) = exp (-(t ^ d)) := by
-  obtain ⟨limitLaw, hl⟩ := stable_compact hd hd'
-  let μ : Measure UnitInterval := limitLaw
-  let s : Set UnitInterval := {z | 0 < (z : ℝ)}
-  let r : Set UnitInterval := {z | (z : ℝ) = 1}
-  have hsm : MeasurableSet s := measurable_subtype_coe measurableSet_Ioi
-  have hrm : MeasurableSet r := measurable_subtype_coe (measurableSet_singleton 1)
-  have hm (t : ℝ) : Measurable (fun z : UnitInterval => (z : ℝ) ^ t) := by fun_prop
-  have hi (t : ℝ) (ht : 0 < t) : Integrable (fun z : UnitInterval => (z : ℝ) ^ t) μ :=
-    (integrable_const (1 : ℝ)).mono' (hm t).aestronglyMeasurable
-      (ae_of_all _ fun z => by
-        rw [Real.norm_of_nonneg (rpow_nonneg z.2.1 _)]
-        exact rpow_le_one z.2.1 z.2.2 ht.le)
-  have hle (t : ℝ) (ht : 0 < t) : exp (-(t ^ d)) ≤ μ.real s := by
-    rw [← hl t ht, ← integral_indicator_one hsm]
-    refine integral_mono (hi t ht) ((integrable_const _).indicator hsm) fun z => ?_
-    by_cases hz : z ∈ s
-    · rw [indicator_of_mem hz]
-      exact rpow_le_one z.2.1 z.2.2 ht.le
-    · have hz₀ : (z : ℝ) = 0 := le_antisymm (le_of_not_gt hz) z.2.1
-      rw [indicator_of_notMem hz, hz₀, zero_rpow ht.ne']
-  have hge (t : ℝ) (ht : 0 < t) : μ.real r ≤ exp (-(t ^ d)) := by
-    rw [← hl t ht, ← integral_indicator_one hrm]
-    refine integral_mono ((integrable_const _).indicator hrm) (hi t ht) fun z => ?_
-    by_cases hz : z ∈ r
-    · rw [indicator_of_mem hz, show (z : ℝ) = 1 from hz, one_rpow]
-      exact le_rfl
-    · rw [indicator_of_notMem hz]
-      exact rpow_nonneg z.2.1 _
-  have hs₁ : 1 ≤ μ.real s := by
-    have h : Tendsto (fun t : ℝ => exp (-(t ^ d))) (𝓝[>] 0) (𝓝 1) := by
-      have hh : ContinuousAt (fun t : ℝ => exp (-(t ^ d))) 0 :=
-        continuous_exp.continuousAt.comp (continuousAt_rpow_const 0 d (Or.inr hd.le)).neg
-      simpa [zero_rpow hd.ne'] using hh.tendsto.mono_left
-        (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
-    apply le_of_tendsto h
-    exact eventually_nhdsWithin_of_forall (fun t ht => hle t ht)
-  have hr₀ : μ.real r ≤ 0 := by
-    apply ge_of_tendsto (tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp (tendsto_rpow_atTop hd)))
-    filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
-    exact hge t (zero_lt_one.trans_le ht)
-  have hs : ∀ᵐ z : UnitInterval ∂μ, 0 < (z : ℝ) := by
-    apply (mem_ae_iff_prob_eq_one hsm).2
-    apply le_antisymm (prob_le_one)
-    exact (ENNReal.toReal_le_toReal (by simp) (measure_ne_top _ _)).1
-      (by simpa [measureReal_def] using hs₁)
-  have hr : ∀ᵐ z : UnitInterval ∂μ, (z : ℝ) ≠ 1 := by
-    simp only [ae_iff, not_not]
-    change μ r = 0
-    have hzero : (μ r).toReal = 0 := le_antisymm hr₀ ENNReal.toReal_nonneg
-    rw [← ENNReal.ofReal_toReal (measure_ne_top μ r), hzero, ENNReal.ofReal_zero]
-  let g (z : UnitInterval) : Positive :=
-    ⟨if h : 0 < (z : ℝ) ∧ (z : ℝ) < 1 then -log (z : ℝ) else 1,
-      by split_ifs with h; exacts [neg_pos.mpr (log_neg h.1 h.2), (show (0 : ℝ) < 1 from zero_lt_one)]⟩
-  have hg : Measurable g := by
-    apply Measurable.subtype_mk
-    apply Measurable.ite (MeasurableSet.inter hsm (measurable_subtype_coe measurableSet_Iio))
-      (measurable_log.comp measurable_subtype_coe).neg measurable_const
-  refine ⟨μ.map g, Measure.isProbabilityMeasure_map hg.aemeasurable, ?_⟩
-  intro t ht
-  rcases ht.eq_or_lt with rfl | ht
-  · haveI := Measure.isProbabilityMeasure_map (μ := μ) hg.aemeasurable
-    simp [zero_rpow hd.ne']
-  rw [integral_map hg.aemeasurable (by fun_prop), ← hl t ht]
-  apply integral_congr_ae
-  filter_upwards [hs, hr] with z hz hz'
-  have h : 0 < (z : ℝ) ∧ (z : ℝ) < 1 := ⟨hz, lt_of_le_of_ne z.2.2 hz'⟩
-  rw [show (g z : ℝ) = -log (z : ℝ) by simp [g, h]]
-  rw [Real.rpow_def_of_pos hz]
+private noncomputable def gammaRatio (a : ℝ) : ℝ := Real.Gamma (1 / a) / Real.Gamma (3 / a)
+
+private theorem gammaRatio_pos {a : ℝ} (ha : 0 < a) : 0 < gammaRatio a :=
+  div_pos (Real.Gamma_pos_of_pos (by positivity)) (Real.Gamma_pos_of_pos (by positivity))
+
+private noncomputable def rate (a : ℝ) : ℝ := (gammaRatio a) ^ (-a / 2)
+
+private theorem rate_pos {a : ℝ} (ha : 0 < a) : 0 < rate a :=
+  Real.rpow_pos_of_pos (gammaRatio_pos ha) _
+
+private noncomputable def coeff (a : ℝ) : ℝ :=
+  a / 2 / (Real.sqrt (gammaRatio a) * Real.Gamma (1 / a))
+
+private theorem coeff_pos {a : ℝ} (ha : 0 < a) : 0 < coeff a :=
+  div_pos (by positivity) (mul_pos (Real.sqrt_pos.2 (gammaRatio_pos ha))
+    (Real.Gamma_pos_of_pos (by positivity)))
+
+private noncomputable def kernel (a c x : ℝ) : ℝ := Real.exp (-(c * |x| ^ a))
+
+private theorem density_eq {a : ℝ} (ha : 0 < a) (x : ℝ) :
+    density a x = coeff a * kernel a (rate a) x := by
+  have h1 : 0 < Real.Gamma (1 / a) := Real.Gamma_pos_of_pos (by positivity)
+  have h3 : 0 < Real.Gamma (3 / a) := Real.Gamma_pos_of_pos (by positivity)
+  rw [density, coeff, kernel, rate, show -a / 2 = -(a / 2) by ring,
+    Real.rpow_neg (gammaRatio_pos ha).le]
+  change a / 2 * (Real.sqrt (Real.Gamma (3 / a)) / _ ) * _ = _
+  have hs : Real.Gamma (1 / a) ^ (3 / 2 : ℝ) =
+      Real.sqrt (Real.Gamma (1 / a)) * Real.Gamma (1 / a) := by
+    rw [show (3 / 2 : ℝ) = 1 / 2 + 1 by norm_num, Real.rpow_add h1, Real.rpow_one,
+      Real.sqrt_eq_rpow]
+  rw [hs, gammaRatio, Real.sqrt_div h1.le]
+  have h1s := (Real.sqrt_pos.2 h1).ne'
+  have h3s := (Real.sqrt_pos.2 h3).ne'
   congr 1
-  ring
-
-open OMA.S_mo_444467 (density transform)
-
-private lemma even_integral {f : ℝ → ℝ} (hf : Function.Even f)
-    (hi : IntegrableOn f (Ioi (0 : ℝ))) :
-    Integrable f ∧ (∫ x, f x) = 2 * ∫ x in Ioi (0 : ℝ), f x := by
-  have hn : IntegrableOn f (Iic (0 : ℝ)) := by
-    have he : (fun x => f (-x)) = f := funext hf
-    have hi' : IntegrableOn f (Ici (0 : ℝ)) := (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr hi
-    have hn' : IntegrableOn f (Ici (-(0 : ℝ))) := by simpa only [neg_zero] using hi'
-    have hh := hn'.comp_neg_Iic (c := 0)
-    rwa [he] at hh
-  have h : Integrable f := by
-    have hu := hi.union hn
-    rwa [show Ioi (0 : ℝ) ∪ Iic 0 = univ by ext; simp, integrableOn_univ] at hu
-  refine ⟨h, ?_⟩
-  rw [← integral_add_compl measurableSet_Ioi h, compl_Ioi]
-  have he : (∫ x in Ioi (0 : ℝ), f x) = ∫ x in Iic (0 : ℝ), f x := by
-    have he' : (fun x : ℝ => f (-x)) = f := funext hf
-    simpa only [he', neg_zero] using (integral_comp_neg_Ioi 0 f)
-  rw [← he, two_mul]
-
-private noncomputable def precision (a : ℝ) : ℝ :=
-  (Gamma (1 / a) / Gamma (3 / a)) ^ (-(a / 2))
-
-private noncomputable def amplitude (a : ℝ) : ℝ :=
-  a / 2 * (sqrt (Gamma (3 / a)) / Gamma (1 / a) ^ (3 / 2 : ℝ))
-
-private lemma precision_pos {a : ℝ} (ha : 0 < a) : 0 < precision a := by
-  unfold precision
-  exact rpow_pos_of_pos (div_pos (Gamma_pos_of_pos (by positivity))
-    (Gamma_pos_of_pos (by positivity))) _
-
-private lemma amplitude_pos {a : ℝ} (ha : 0 < a) : 0 < amplitude a := by
-  have h₁ := Gamma_pos_of_pos (show 0 < 1 / a by positivity)
-  have h₃ := Gamma_pos_of_pos (show 0 < 3 / a by positivity)
-  unfold amplitude
-  positivity
-
-private lemma density_eq_kernel {a : ℝ} (ha : 0 < a) (x : ℝ) :
-    density a x = amplitude a * exp (-precision a * |x| ^ a) := by
-  have h := div_pos (Gamma_pos_of_pos (show 0 < 1 / a by positivity))
-    (Gamma_pos_of_pos (show 0 < 3 / a by positivity))
-  unfold density amplitude precision
-  dsimp only
-  rw [Real.rpow_neg h.le]
-  congr 2
-  ring
-
-private lemma density_measurable {a : ℝ} (ha : 0 < a) : Measurable (density a) := by
-  have he : density a = fun x => amplitude a * exp (-precision a * |x| ^ a) :=
-    funext (density_eq_kernel ha)
-  rw [he]
-  fun_prop
-
-private lemma density_pos {a : ℝ} (ha : 0 < a) (x : ℝ) : 0 < density a x := by
-  rw [density_eq_kernel ha]
-  exact mul_pos (amplitude_pos ha) (exp_pos _)
-
-private lemma density_moment {a q : ℝ} (ha : 0 < a) (hq : -1 < q) :
-    Integrable (fun x => |x| ^ q * density a x) ∧
-      (∫ x, |x| ^ q * density a x) =
-        2 * amplitude a * precision a ^ (-(q + 1) / a) * (1 / a) *
-          Gamma ((q + 1) / a) := by
-  simp_rw [density_eq_kernel ha]
-  have hi : IntegrableOn (fun x : ℝ => |x| ^ q * (amplitude a * exp (-precision a * |x| ^ a)))
-      (Ioi 0) := by
-    apply Integrable.congr ((integrableOn_rpow_mul_exp_neg_mul_rpow hq ha (precision_pos ha)).const_mul
-      (amplitude a))
-    refine ae_restrict_of_forall_mem measurableSet_Ioi fun x (hx : 0 < x) => ?_
-    dsimp only
-    rw [abs_of_pos hx]
+  · field_simp
+  · congr 1
     ring
-  obtain ⟨hf, he⟩ := even_integral (fun x => by simp [abs_neg]) hi
-  refine ⟨hf, he.trans ?_⟩
-  have hs : (∫ x in Ioi (0 : ℝ), |x| ^ q * (amplitude a * exp (-precision a * |x| ^ a))) =
-      ∫ x in Ioi (0 : ℝ), amplitude a * (x ^ q * exp (-precision a * x ^ a)) := by
-    apply setIntegral_congr_fun measurableSet_Ioi
-    intro x (hx : 0 < x)
-    dsimp only
-    rw [abs_of_pos hx]
-    ring
-  rw [hs, integral_const_mul, integral_rpow_mul_exp_neg_mul_rpow ha hq (precision_pos ha)]
-  ring
 
-private lemma density_moment_simplify {a q : ℝ} (ha : 0 < a) :
-    2 * amplitude a * precision a ^ (-(q + 1) / a) * (1 / a) * Gamma ((q + 1) / a) =
-      Gamma ((q + 1) / a) / Gamma (1 / a) *
-        (Gamma (1 / a) / Gamma (3 / a)) ^ (q / 2) := by
-  have h₁ := Gamma_pos_of_pos (show 0 < 1 / a by positivity)
-  have h₃ := Gamma_pos_of_pos (show 0 < 3 / a by positivity)
-  have he : -(a / 2) * (-(q + 1) / a) = 1 / 2 + q / 2 := by
+private theorem integrable_moment_kernel {a c q : ℝ} (ha : 0 < a) (hc : 0 < c)
+    (hq : -1 < q) : Integrable (fun x : ℝ => |x| ^ q * kernel a c x) := by
+  let f (x : ℝ) := |x| ^ q * kernel a c x
+  have hI : IntegrableOn f (Ioi 0) := by
+    refine (integrableOn_rpow_mul_exp_neg_mul_rpow hq ha hc).congr_fun ?_ measurableSet_Ioi
+    intro x hx
+    simp [f, kernel, abs_of_pos (show 0 < x from hx), neg_mul]
+  have hN : IntegrableOn f (Iic 0) := by
+    have he : MeasurableEmbedding (fun x : ℝ => -x) :=
+      (Homeomorph.neg ℝ).measurableEmbedding
+    rw [← Measure.map_neg_eq_self (volume : Measure ℝ), he.integrableOn_map_iff]
+    have hC : IntegrableOn f (Ici 0) := by
+      rwa [integrableOn_Ici_iff_integrableOn_Ioi]
+    simpa [Function.comp_def, f, kernel, neg_preimage, neg_Iic] using hC
+  apply integrableOn_univ.mp
+  rw [← Iic_union_Ioi (a := (0 : ℝ)), integrableOn_union]
+  exact ⟨hN, hI⟩
+
+private theorem integral_moment_kernel {a c q : ℝ} (ha : 0 < a) (hc : 0 < c)
+    (hq : -1 < q) :
+    (∫ x : ℝ, |x| ^ q * kernel a c x) =
+      2 * (c ^ (-(q + 1) / a) * (1 / a) * Real.Gamma ((q + 1) / a)) := by
+  simp only [kernel]
+  rw [integral_comp_abs (f := fun x => x ^ q * Real.exp (-(c * x ^ a)))]
+  have h := congrArg (fun x : ℝ => 2 * x) (integral_rpow_mul_exp_neg_mul_rpow ha hq hc)
+  simpa only [neg_mul] using h
+
+private theorem density_moment_integrable {a : ℝ} (ha : 0 < a) {q : ℝ} (hq : -1 < q) :
+    Integrable (fun x : ℝ => |x| ^ q * density a x) := by
+  simp_rw [density_eq ha, mul_left_comm _ (coeff a)]
+  exact (integrable_moment_kernel ha (rate_pos ha) hq).const_mul _
+
+private theorem mass_variance {a : ℝ} (ha : 0 < a) :
+    (∫ x : ℝ, density a x) = 1 ∧ (∫ x : ℝ, x ^ 2 * density a x) = 1 := by
+  have h1 : 0 < Real.Gamma (1 / a) := Real.Gamma_pos_of_pos (by positivity)
+  have h3 : 0 < Real.Gamma (3 / a) := Real.Gamma_pos_of_pos (by positivity)
+  have hR := gammaRatio_pos ha
+  have hs := (Real.sqrt_pos.2 hR).ne'
+  have moment (q : ℝ) (hq : -1 < q) :
+      (∫ x : ℝ, |x| ^ q * density a x) =
+        (gammaRatio a) ^ ((q + 1) / 2) * Real.Gamma ((q + 1) / a) /
+          (Real.sqrt (gammaRatio a) * Real.Gamma (1 / a)) := by
+    simp_rw [density_eq ha, mul_left_comm _ (coeff a)]
+    rw [integral_const_mul, integral_moment_kernel ha (rate_pos ha) hq,
+      rate, ← Real.rpow_mul hR.le,
+      show (-a / 2) * (-(q + 1) / a) = (q + 1) / 2 by field_simp]
+    unfold coeff
     field_simp
-    <;> ring
-  rw [precision, ← Real.rpow_mul (div_nonneg h₁.le h₃.le), he,
-    Real.rpow_add (div_pos h₁ h₃), Real.div_rpow h₁.le h₃.le,
-    amplitude, Real.sqrt_eq_rpow]
-  rw [show (3 / 2 : ℝ) = (1 / 2 : ℝ) + 1 by norm_num, Real.rpow_add h₁, Real.rpow_one]
-  have h₁' : 0 < Gamma (1 / a) ^ (1 / 2 : ℝ) := by positivity
-  have h₃' : 0 < Gamma (3 / a) ^ (1 / 2 : ℝ) := by positivity
-  field_simp
-  <;> ring
+  constructor
+  · have hm := moment 0 (by norm_num)
+    simp only [Real.rpow_zero, one_mul, zero_add, ← Real.sqrt_eq_rpow] at hm
+    rw [div_self (mul_ne_zero hs h1.ne')] at hm
+    exact hm
+  · have hm := moment 2 (by norm_num)
+    rw [show ((2 : ℝ) + 1) / 2 = 1 / 2 + 1 by norm_num, Real.rpow_add hR,
+      Real.rpow_one, ← Real.sqrt_eq_rpow] at hm
+    norm_num only [Nat.reduceAdd, Real.rpow_two, sq_abs] at hm
+    have hquot : Real.sqrt (gammaRatio a) * gammaRatio a * Real.Gamma (3 / a) /
+        (Real.sqrt (gammaRatio a) * Real.Gamma (1 / a)) = 1 := by
+      unfold gammaRatio
+      field_simp
+    have harg : (2 : ℝ) + 1 = 3 := by norm_num
+    simpa only [harg, Real.rpow_two, sq_abs, hquot] using hm
 
-private lemma density_mass {a : ℝ} (ha : 0 < a) :
-    Integrable (density a) ∧ (∫ x, density a x) = 1 := by
-  have h := density_moment ha (q := 0) (by norm_num)
-  rw [density_moment_simplify ha] at h
-  have hp : 0 < Gamma a⁻¹ := Gamma_pos_of_pos (inv_pos.mpr ha)
-  simpa [hp.ne'] using h
+private theorem density_integrable {a : ℝ} (ha : 0 < a) :
+    Integrable (density a) := by
+  simpa using density_moment_integrable ha (q := 0) (by norm_num)
 
-private lemma density_variance {a : ℝ} (ha : 0 < a) :
-    Integrable (fun x => x ^ 2 * density a x) ∧ (∫ x, x ^ 2 * density a x) = 1 := by
-  have h := density_moment ha (q := 2) (by norm_num)
-  rw [density_moment_simplify ha] at h
-  have h₁ := Gamma_pos_of_pos (show 0 < 1 / a by positivity)
-  have h₃ := Gamma_pos_of_pos (show 0 < 3 / a by positivity)
-  norm_num at h
-  try simp only [sq_abs] at h
-  refine ⟨h.1, h.2.trans ?_⟩
-  field_simp
-  <;> ring
+private theorem density_nonneg {a : ℝ} (ha : 0 < a) (x : ℝ) :
+    0 ≤ density a x := by
+  rw [density_eq ha, kernel]
+  exact mul_nonneg (coeff_pos ha).le (Real.exp_nonneg _)
 
-private noncomputable def cosineKernel (ω x : ℝ) : ℝ := cos (-2 * π * (x * ω))
+private theorem density_continuous {a : ℝ} (ha : 0 < a) : Continuous (density a) := by
+  rw [show density a = (fun x => coeff a * Real.exp (-(rate a * |x| ^ a))) by
+    exact funext (density_eq ha)]
+  exact continuous_const.mul
+    (Real.continuous_exp.comp ((continuous_const.mul
+      (continuous_abs.rpow_const fun _ => Or.inr ha.le)).neg))
 
-private lemma real_fourier {f : ℝ → ℝ} (hf : Integrable f) (ω : ℝ) :
-    (𝓕 (fun x => (f x : ℂ)) ω).re = ∫ x, cosineKernel ω x * f x := by
-  rw [Real.fourier_eq']
+private noncomputable def wave (w x : ℝ) : ℝ := Real.cos (2 * Real.pi * x * w)
+
+private theorem wave_bound (w x : ℝ) : ‖wave w x‖ ≤ 1 :=
+  Real.abs_cos_le_one _
+
+private theorem transform_eq {a : ℝ} (ha : 0 < a) (w : ℝ) :
+    transform a w = ∫ x : ℝ, density a x * wave w x := by
+  rw [transform, Real.fourier_real_eq_integral_exp_smul]
   have hi : Integrable (fun x : ℝ =>
-      Complex.exp (↑(-2 * π * inner ℝ x ω) * Complex.I) • (f x : ℂ)) := by
-    apply hf.norm.mono' (by
-      have hm : Continuous (fun x : ℝ => Complex.exp (↑(-2 * π * inner ℝ x ω) * Complex.I)) := by
-        simp only [Real.inner_apply]; fun_prop
-      simp only [smul_eq_mul]
-      exact hm.aestronglyMeasurable.mul (hf.ofReal (𝕜 := ℂ)).aestronglyMeasurable)
-    filter_upwards with x
-    simp [norm_smul, Complex.norm_exp]
+      Complex.exp (↑(-2 * Real.pi * x * w) * Complex.I) • (density a x : ℂ)) := by
+    have harg : Continuous (fun x : ℝ => -2 * Real.pi * x * w) := by fun_prop
+    have hexp := Complex.continuous_exp.comp ((Complex.continuous_ofReal.comp harg).mul
+      (continuous_const : Continuous (fun _ : ℝ => Complex.I)))
+    apply (density_integrable ha).mono
+      (hexp.smul (Complex.continuous_ofReal.comp (density_continuous ha))).aestronglyMeasurable
+    exact .of_forall fun x => by simp [Complex.norm_exp, Complex.mul_re]
   change Complex.reCLM (∫ x : ℝ, _) = _
   rw [← Complex.reCLM.integral_comp_comm hi]
-  apply integral_congr_ae
-  filter_upwards with x
-  simp [cosineKernel, smul_eq_mul, Complex.mul_re, Complex.exp_re, Real.inner_apply,
-    mul_comm x ω]
+  congr 1
+  funext x
+  simp [wave, smul_eq_mul, Complex.mul_re, Complex.exp_re, Complex.mul_im, Real.cos_neg,
+    mul_comm, mul_left_comm]
 
-private lemma cosine_bound (ω x : ℝ) : ‖cosineKernel ω x‖ ≤ 1 := by
-  exact abs_cos_le_one _
-
-private lemma gaussian_transform (ω : ℝ) :
-    transform 2 ω = exp (-(π ^ 2 / precision 2) * ω ^ 2) := by
-  have hp := precision_pos (a := 2) two_pos
-  have hd (x : ℝ) : density 2 x = amplitude 2 * exp (-precision 2 * x ^ 2) := by
-    rw [density_eq_kernel two_pos, Real.rpow_two, sq_abs]
-  have hmass := (density_mass (a := 2) two_pos).2
-  simp_rw [hd] at hmass
-  rw [integral_const_mul, integral_gaussian] at hmass
-  unfold transform
-  rw [Real.fourier_eq']
-  have he :
-      (fun x : ℝ => Complex.exp (↑(-2 * π * inner ℝ x ω) * Complex.I) • (density 2 x : ℂ)) =
-        fun x : ℝ => (amplitude 2 : ℂ) *
-          (Complex.exp (Complex.I * (↑(-2 * π * ω) : ℂ) * (x : ℂ)) *
-            Complex.exp (-(precision 2 : ℂ) * (x : ℂ) ^ 2)) := by
-    funext x
-    rw [hd]
-    simp only [Real.inner_apply, smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_exp,
-      Complex.ofReal_neg, Complex.ofReal_ofNat, Complex.ofReal_pow]
-    ring_nf
-  rw [he, integral_const_mul, fourierIntegral_gaussian (b := (precision 2 : ℂ)) (by simpa)]
-  have hsqrt : ((π : ℂ) / (precision 2 : ℂ)) ^ (1 / 2 : ℂ) =
-      (sqrt (π / precision 2) : ℂ) := by
-    rw [sqrt_eq_rpow, Complex.ofReal_cpow (by positivity)]
-    push_cast
-    rfl
-  rw [hsqrt]
-  have hexp : -(↑(-2 * π * ω) : ℂ) ^ 2 / (4 * (precision 2 : ℂ)) =
-      ((-(π ^ 2 / precision 2) * ω ^ 2 : ℝ) : ℂ) := by
-    push_cast
-    ring
-  rw [hexp, ← Complex.ofReal_exp, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
-    Complex.ofReal_re, ← mul_assoc, hmass, one_mul]
-
-private lemma product_integrable {A : Type*} [MeasurableSpace A] {μ : Measure A} [SFinite μ]
-    {k : ℝ → A → ℝ} (hm : Measurable (Function.uncurry k))
-    (hn : ∀ x u, 0 ≤ k x u) (hi : ∀ x, Integrable (k x) μ)
-    (hh : Integrable (fun x => ∫ u, k x u ∂μ)) :
-    Integrable (Function.uncurry k) (volume.prod μ) := by
-  refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨ae_of_all _ hi, ?_⟩
-  simpa only [Function.uncurry, Real.norm_of_nonneg (hn _ _)] using hh
-
-private lemma integral_scaled {f : ℝ → ℝ} (hf : Integrable f) {s : ℝ} (hs : 0 < s) :
-    Integrable (fun x => s * f (s * x)) ∧
-      (∫ x, s * f (s * x)) = ∫ x, f x := by
-  refine ⟨((integrable_comp_mul_left_iff f hs.ne').2 hf).const_mul s, ?_⟩
-  rw [integral_const_mul, Measure.integral_comp_mul_left, abs_of_pos (inv_pos.mpr hs),
-    smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hs.ne', one_mul]
-
-private lemma scaled_moment {f : ℝ → ℝ} {s w : ℝ} (hs : 0 < s) :
-    (∫ x, x ^ 2 * (w * (s * f (s * x)))) =
-      w * (s ^ 2)⁻¹ * ∫ x, x ^ 2 * f x := by
+private theorem transform_bound {a : ℝ} (ha : 0 < a) (w : ℝ) :
+    ‖transform a w‖ ≤ 1 := by
+  rw [transform_eq ha]
   calc
-    _ = ∫ x, (w * (s ^ 2)⁻¹) * (s * ((s * x) ^ 2 * f (s * x))) := by
-      apply integral_congr_ae
-      filter_upwards with x
-      field_simp
-      <;> ring
-    _ = _ := by
-      rw [integral_const_mul, integral_const_mul, Measure.integral_comp_mul_left
-        (fun x => x ^ 2 * f x), abs_of_pos (inv_pos.mpr hs), smul_eq_mul]
-      field_simp
+    _ ≤ ∫ x : ℝ, ‖density a x * wave w x‖ := norm_integral_le_integral_norm _
+    _ ≤ ∫ x : ℝ, density a x := by
+      have hm : ∀ x, ‖density a x * wave w x‖ ≤ density a x := fun x => by
+        rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg (density_nonneg ha x)]
+        exact mul_le_of_le_one_right (density_nonneg ha x) (wave_bound w x)
+      refine integral_mono ((density_integrable ha).mono' ?_ (.of_forall fun x => by simpa using hm x))
+        (density_integrable ha) hm
+      exact ((density_continuous ha).mul (show Continuous (wave w) by unfold wave; fun_prop)).norm.aestronglyMeasurable
+    _ = 1 := (mass_variance ha).1
 
-private lemma scale_transfer {A : Type*} [MeasurableSpace A] {μ : Measure A}
-    [IsProbabilityMeasure μ] {a b : ℝ} (ha : 0 < a) (hb : 0 < b)
-    {s w : A → ℝ} (hs : ∀ u, 0 < s u) (hw : ∀ u, 0 ≤ w u)
-    (hsm : Measurable s) (hwm : Measurable w)
-    (hi : ∀ x, Integrable (fun u => w u * (s u * density b (s u * x))) μ)
-    (he : ∀ x, density a x = ∫ u, w u * (s u * density b (s u * x)) ∂μ) :
-    ∃ ν : Measure A, IsProbabilityMeasure ν ∧
-      Integrable (fun u => (s u ^ 2)⁻¹) ν ∧
-      (∫ u, (s u ^ 2)⁻¹ ∂ν) = 1 ∧
-      ∀ ω, transform a ω = ∫ u, transform b (ω / s u) ∂ν := by
-  let k (x : ℝ) (u : A) := w u * (s u * density b (s u * x))
-  have hk (x : ℝ) (u : A) : 0 ≤ k x u :=
-    mul_nonneg (hw u) (mul_nonneg (hs u).le (density_pos hb _).le)
-  have hkm : Measurable (Function.uncurry k) := by
-    have hd := density_measurable hb
-    unfold k Function.uncurry
-    fun_prop
-  have hprod : Integrable (Function.uncurry k) (volume.prod μ) :=
-    product_integrable hkm hk hi ((density_mass ha).1.congr (ae_of_all _ he))
-  have hw₀ (u : A) : (∫ x, k x u) = w u := by
-    rw [show (fun x => k x u) = (fun x => w u * (s u * density b (s u * x))) from rfl,
-      integral_const_mul, (integral_scaled (density_mass hb).1 (hs u)).2,
-      (density_mass hb).2, mul_one]
-  have hwi : Integrable w μ := hprod.swap.integral_prod_left.congr
-    (ae_of_all _ hw₀)
-  have hw₁ : (∫ u, w u ∂μ) = 1 := by
-    simp_rw [← hw₀]
-    rw [← integral_integral_swap hprod]
-    have hk' : ∀ x, (∫ u, k x u ∂μ) = density a x := fun x => (he x).symm
-    simp_rw [hk']
-    exact (density_mass ha).2
-  let ν := μ.withDensity (fun u => ENNReal.ofReal (w u))
-  have hν : IsProbabilityMeasure ν := by
-    constructor
-    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-      ← ofReal_integral_eq_lintegral_ofReal hwi (ae_of_all _ hw), hw₁, ENNReal.ofReal_one]
-  have hd (f : A → ℝ) : (∫ u, f u ∂ν) = ∫ u, w u * f u ∂μ := by
-    rw [integral_withDensity_eq_integral_toReal_smul (hwm.ennreal_ofReal) (ae_of_all _ fun _ =>
-      ENNReal.ofReal_lt_top)]
-    simp_rw [ENNReal.toReal_ofReal (hw _), smul_eq_mul]
-  let m (x : ℝ) (u : A) := x ^ 2 * k x u
-  have hm (x : ℝ) : (∫ u, m x u ∂μ) = x ^ 2 * density a x := by
-    rw [show (fun u => m x u) = (fun u => x ^ 2 * k x u) from rfl, integral_const_mul, ← he]
-  have hmprod : Integrable (Function.uncurry m) (volume.prod μ) := by
-    refine product_integrable (by unfold m Function.uncurry; fun_prop)
-      (fun x u => mul_nonneg (sq_nonneg x) (hk x u))
-      (fun x => (hi x).const_mul _) ((density_variance ha).1.congr (ae_of_all _ fun x => (hm x).symm))
-  have hm₀ (u : A) : (∫ x, m x u) = w u * (s u ^ 2)⁻¹ := by
-    change (∫ x, x ^ 2 * (w u * (s u * density b (s u * x)))) = _
-    rw [scaled_moment (hs u), (density_variance hb).2, mul_one]
-  have hm₁ : (∫ u, (s u ^ 2)⁻¹ ∂ν) = 1 := by
-    rw [hd]
-    simp_rw [← hm₀]
-    rw [← integral_integral_swap hmprod]
-    simp_rw [hm]
-    exact (density_variance ha).2
-  have hmi : Integrable (fun u => (s u ^ 2)⁻¹) ν := by
-    by_contra hn
-    rw [integral_undef hn] at hm₁
-    exact zero_ne_one hm₁
-  refine ⟨ν, hν, hmi, hm₁, fun ω => ?_⟩
-  let kω (x : ℝ) (u : A) := cosineKernel ω x * k x u
-  have hωprod : Integrable (Function.uncurry kω) (volume.prod μ) := by
-    apply hprod.mono'
-    · unfold kω Function.uncurry
-      have hc : Measurable (cosineKernel ω) := by unfold cosineKernel; fun_prop
-      exact ((hc.comp measurable_fst).mul hkm).aestronglyMeasurable
-    · refine ae_of_all _ fun z => ?_
-      dsimp [kω, Function.uncurry]
-      rw [abs_mul, abs_of_nonneg (hk z.1 z.2)]
-      exact mul_le_of_le_one_left (hk z.1 z.2) (cosine_bound ω z.1)
-  have hω (u : A) : (∫ x, kω x u) = w u * transform b (ω / s u) := by
-    rw [show (fun x => kω x u) =
-        (fun x => w u * (s u * (cosineKernel (ω / s u) (s u * x) * density b (s u * x)))) by
-      funext x
-      have h := (hs u).ne'
-      unfold kω k cosineKernel
-      rw [show s u * x * (ω / s u) = x * ω by field_simp <;> ring]
-      ring]
-    rw [integral_const_mul, MeasureTheory.integral_const_mul,
-      Measure.integral_comp_mul_left (fun x => cosineKernel (ω / s u) x * density b x),
-      abs_of_pos (inv_pos.mpr (hs u)), smul_eq_mul, ← mul_assoc (s u),
-      mul_inv_cancel₀ (hs u).ne', one_mul, ← real_fourier (density_mass hb).1]
-    rfl
-  rw [hd, show transform a ω = ∫ x, cosineKernel ω x * density a x from
-    real_fourier (density_mass ha).1 ω]
-  simp_rw [← hω]
-  rw [← integral_integral_swap hωprod]
-  apply integral_congr_ae
-  filter_upwards with x
-  simp only [kω, integral_const_mul]
-  rw [he x]
+private theorem transform_continuous {a : ℝ} (ha : 0 < a) : Continuous (transform a) := by
+  have hi : Integrable (fun x : ℝ => (density a x : ℂ)) :=
+    (density_integrable ha).mono
+      (Complex.continuous_ofReal.comp (density_continuous ha)).aestronglyMeasurable
+      (.of_forall fun x => (Complex.norm_real (density a x)).le)
+  unfold transform
+  exact Complex.continuous_re.comp
+    (VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
+      (innerSL ℝ).continuous₂ hi)
 
-
-private lemma exp_integrable_nonpos {A : Type*} [MeasurableSpace A] {μ : Measure A}
-    [IsFiniteMeasure μ] {f : A → ℝ} (hm : Measurable f) (hn : ∀ u, f u ≤ 0) :
-    Integrable (fun u => exp (f u)) μ :=
-  (integrable_const (1 : ℝ)).mono' (continuous_exp.measurable.comp hm).aestronglyMeasurable
-    (ae_of_all _ fun u => by rw [Real.norm_of_nonneg (exp_pos _).le]; exact exp_le_one_iff.mpr (hn u))
-
-private lemma density_scale_mixture {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
-    ∃ ν : Measure Positive, IsProbabilityMeasure ν ∧
-      ∃ s : Positive → ℝ, Measurable s ∧ (∀ u, 0 < s u) ∧
-        Integrable (fun u => (s u ^ 2)⁻¹) ν ∧ (∫ u, (s u ^ 2)⁻¹ ∂ν) = 1 ∧
-        ∀ ω, transform a ω = ∫ u, transform b (ω / s u) ∂ν := by
-  have hb : 0 < b := ha.trans_le hab
-  let d := a / b
-  have hd : 0 < d := div_pos ha hb
-  have hd' : d ≤ 1 := (div_le_one hb).mpr hab
-  obtain ⟨μ, hμ, hLap⟩ := stable_positive hd hd'
-  let s (u : Positive) : ℝ :=
-    (precision a ^ (1 / d) * (u : ℝ) / precision b) ^ (1 / b)
-  have hpa := precision_pos ha
-  have hpb := precision_pos hb
-  have hs (u : Positive) : 0 < s u :=
-    rpow_pos_of_pos (div_pos (mul_pos (rpow_pos_of_pos hpa _) u.2) hpb) _
-  have hsm : Measurable s := by unfold s; fun_prop
-  let w (u : Positive) : ℝ := amplitude a / (amplitude b * s u)
-  have hwa := amplitude_pos ha
-  have hwb := amplitude_pos hb
-  have hw (u : Positive) : 0 ≤ w u := (div_pos hwa (mul_pos hwb (hs u))).le
-  have hwm : Measurable w := by unfold w; fun_prop
-  let t (x : ℝ) : ℝ := precision a ^ (1 / d) * |x| ^ b
-  have ht (x : ℝ) : 0 ≤ t x :=
-    mul_nonneg (rpow_nonneg hpa.le _) (rpow_nonneg (abs_nonneg _) _)
-  have hpow (x : ℝ) : t x ^ d = precision a * |x| ^ a := by
-    unfold t
-    rw [Real.mul_rpow (rpow_nonneg hpa.le _) (rpow_nonneg (abs_nonneg _) _),
-      ← Real.rpow_mul hpa.le, ← Real.rpow_mul (abs_nonneg _),
-      one_div_mul_cancel hd.ne', rpow_one]
-    rw [show b * d = a by dsimp [d]; field_simp]
-  have hk (x : ℝ) (u : Positive) :
-      w u * (s u * density b (s u * x)) = amplitude a * exp (-t x * (u : ℝ)) := by
-    have hpow' : precision b * |s u * x| ^ b = t x * (u : ℝ) := by
-      rw [abs_mul, abs_of_pos (hs u), Real.mul_rpow (hs u).le (abs_nonneg _)]
-      unfold s t
-      rw [← Real.rpow_mul (div_nonneg (mul_nonneg (rpow_nonneg hpa.le _) u.2.le) hpb.le),
-        one_div_mul_cancel hb.ne', rpow_one]
-      field_simp
-      <;> ring
-    rw [density_eq_kernel hb, neg_mul, hpow', ← neg_mul]
-    unfold w
-    field_simp [(hs u).ne', hwb.ne']
-    <;> ring
-  have hi (x : ℝ) : Integrable (fun u => w u * (s u * density b (s u * x))) μ := by
-    simp_rw [hk]
-    apply Integrable.const_mul
-    apply exp_integrable_nonpos (by fun_prop)
-    exact fun u => mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (ht x)) u.2.le
-  have he (x : ℝ) : density a x = ∫ u, w u * (s u * density b (s u * x)) ∂μ := by
-    simp_rw [hk]
-    rw [integral_const_mul, hLap _ (ht x), hpow, density_eq_kernel ha, neg_mul]
-  obtain ⟨ν, hν, hni, hn₁, hfourier⟩ := scale_transfer ha hb hs hw hsm hwm hi he
-  exact ⟨ν, hν, s, hsm, hs, hni, hn₁, hfourier⟩
-
-private lemma exp_mean_bound {A : Type*} [MeasurableSpace A] {μ : Measure A}
-    [IsProbabilityMeasure μ] {w : A → ℝ} (hi : Integrable w μ)
-    (hn : ∀ u, 0 ≤ w u) (hmean : (∫ u, w u ∂μ) = 1)
-    {c : ℝ} (hc : 0 ≤ c) :
-    exp (-c) ≤ ∫ u, exp (-c * w u) ∂μ := by
-  have hf : Integrable (fun u => -c * w u) μ := hi.const_mul _
-  have hg : Integrable (fun u => exp (-c * w u)) μ := by
-    apply (integrable_const (1 : ℝ)).mono' (continuous_exp.comp_aestronglyMeasurable hf.1)
-    refine ae_of_all _ fun u => ?_
-    rw [Real.norm_of_nonneg (exp_pos _).le]
-    exact exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hc) (hn u))
-  have h := convexOn_exp.map_integral_le continuous_exp.continuousOn isClosed_univ
-    (ae_of_all μ fun _ => mem_univ _) hf hg
-  rwa [integral_const_mul, hmean, mul_one] at h
-
-private lemma ordering {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb₂ : b ≤ 2) (ω : ℝ) :
-    transform b ω ≤ transform a ω := by
+-- Weight the mixing law by the mass of each component before normalizing it.
+private theorem mixture_integrate {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    ∃ (ν : ProbabilityMeasure UnitI) (σ : UnitI → ℝ),
+      Measurable σ ∧ (∀ s, 0 ≤ σ s) ∧
+      Integrable (fun s => σ s ^ 2) (ν : Measure UnitI) ∧
+      (∫ s, σ s ^ 2 ∂(ν : Measure UnitI)) = 1 ∧
+      ∀ w, transform a w = ∫ s, transform b (σ s * w) ∂(ν : Measure UnitI) := by
   have hb := ha.trans_le hab
-  obtain ⟨μ, hμ, s, hsm, hs, hsi, hmean, haF⟩ := density_scale_mixture ha hab
-  obtain ⟨ν, hν, r, hrm, hr, _, _, hbF⟩ := density_scale_mixture hb hb₂
-  let c : ℝ := π ^ 2 / precision 2 * ω ^ 2
-  have hc : 0 ≤ c := mul_nonneg (div_nonneg (sq_nonneg _) (precision_pos two_pos).le) (sq_nonneg _)
-  let w (u : Positive) : ℝ := (s u ^ 2)⁻¹
-  let k (v : Positive) : ℝ := c * (r v ^ 2)⁻¹
-  have hwm : Measurable w := by unfold w; fun_prop
-  have hkm : Measurable k := by unfold k; fun_prop
-  have hk (v : Positive) : 0 ≤ k v := mul_nonneg hc (inv_nonneg.mpr (sq_nonneg _))
-  have hw (u : Positive) : 0 ≤ w u := inv_nonneg.mpr (sq_nonneg _)
-  have hF (u : Positive) : transform b (ω / s u) =
-      ∫ v, exp (-k v * w u) ∂ν := by
-    rw [hbF]
+  obtain ⟨μ, hμ⟩ := exp_power_mixture (div_pos ha hb) (div_le_one₀ hb |>.2 hab) (rate_pos ha)
+  let κ (s : UnitI) (x : ℝ) : ℝ := coeff a * (s : ℝ) ^ (|x| ^ b)
+  have hκ (s : UnitI) (x : ℝ) : 0 ≤ κ s x :=
+    mul_nonneg (coeff_pos ha).le (Real.rpow_nonneg s.property.1 _)
+  have κm : Measurable (fun p : ℝ × UnitI => κ p.2 p.1) := by
+    unfold κ
+    fun_prop
+  have κb (x : ℝ) : Integrable (fun s : UnitI => κ s x) (μ : Measure UnitI) := by
+    apply Integrable.of_bound (κm.comp measurable_prodMk_left).aestronglyMeasurable (coeff a)
+    exact .of_forall fun s => by
+      change ‖κ s x‖ ≤ _
+      rw [Real.norm_eq_abs, abs_of_nonneg (hκ s x)]
+      exact mul_le_of_le_one_right (coeff_pos ha).le
+        (Real.rpow_le_one s.property.1 s.property.2 (Real.rpow_nonneg (abs_nonneg _) _))
+  have κavg : (fun x : ℝ => ∫ s, κ s x ∂(μ : Measure UnitI)) =ᵐ[volume] density a := by
+    filter_upwards [(volume : Measure ℝ).ae_ne 0] with x hx
+    have hpos := Real.rpow_pos_of_pos (abs_pos.2 hx) b
+    have h := congr_fun hμ (⟨|x| ^ b, hpos⟩ : Pos)
+    simp only [κ, integral_const_mul, density_eq ha]
+    change coeff a * (laplace μ ⟨|x| ^ b, hpos⟩) = _
+    rw [h]
+    simp only [kernel]
+    rw [← Real.rpow_mul (abs_nonneg x), mul_div_cancel₀ _ hb.ne', neg_mul]
+  let m (s : UnitI) := ∫ x, κ s x
+  let σ (s : UnitI) := (rate b / -Real.log (s : ℝ)) ^ (1 / b)
+  have σm : Measurable σ := by unfold σ; fun_prop
+  have σn (s : UnitI) : 0 ≤ σ s :=
+    Real.rpow_nonneg (div_nonneg (rate_pos hb).le
+      (neg_nonneg.mpr (Real.log_nonpos s.property.1 s.property.2))) _
+  have hjoint (g : ℝ → ℝ) (hg : Measurable g)
+      (hgi : Integrable (fun x => density a x * g x)) :
+      Integrable (fun p : ℝ × UnitI => κ p.2 p.1 * g p.1) (volume.prod (μ : Measure UnitI)) := by
+    have hf : Measurable (fun p : ℝ × UnitI => κ p.2 p.1 * g p.1) :=
+      κm.mul (hg.comp measurable_fst)
+    apply (integrable_prod_iff hf.aestronglyMeasurable).2
+    refine ⟨.of_forall (fun x => (κb x).mul_const (g x)), hgi.norm.congr ?_⟩
+    filter_upwards [κavg] with x hx
+    simp only [norm_mul, Real.norm_eq_abs]
+    simp_rw [abs_of_nonneg (hκ _ x), integral_mul_const, hx,
+      abs_of_nonneg (density_nonneg ha x)]
+  have hj0 : Integrable (fun p : ℝ × UnitI => κ p.2 p.1) (volume.prod (μ : Measure UnitI)) := by
+    simpa using hjoint (fun _ => 1) measurable_const (by simpa using density_integrable ha)
+  have hm : Measurable m := by
+    exact (κm.comp measurable_swap).stronglyMeasurable.integral_prod_right'.measurable
+  have hmn (s : UnitI) : 0 ≤ m s := integral_nonneg (hκ s)
+  have hmass : (∫ s, m s ∂(μ : Measure UnitI)) = 1 := by
+    rw [← integral_integral_swap (f := fun x s => κ s x) hj0]
+    exact (integral_congr_ae κavg).trans (mass_variance ha).1
+  let M (s : UnitI) : ℝ≥0 := ⟨m s, hmn s⟩
+  have hM : Measurable M := hm.subtype_mk
+  let νMeasure := (μ : Measure UnitI).withDensity fun s => (M s : ℝ≥0∞)
+  have hprob : IsProbabilityMeasure νMeasure := by
+    constructor
+    change (μ : Measure UnitI).withDensity (fun s => (M s : ℝ≥0∞)) univ = 1
+    rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
+    have h := integral_eq_lintegral_of_nonneg_ae
+      (.of_forall hmn) hm.aestronglyMeasurable (μ := (μ : Measure UnitI))
+    rw [hmass] at h
+    have hbdd : (∫⁻ s, ENNReal.ofReal (m s) ∂(μ : Measure UnitI)) ≠ ∞ := by
+      intro htop
+      rw [htop, ENNReal.toReal_top] at h
+      exact one_ne_zero h
+    simp_rw [show ∀ s, (M s : ℝ≥0∞) = ENNReal.ofReal (m s) from fun s => by
+      change (M s : ℝ≥0∞) = ENNReal.ofReal ((M s : ℝ≥0) : ℝ)
+      simp]
+    rw [← ENNReal.ofReal_toReal hbdd, ← h]
+    simp
+  have hne : ∀ᵐ s : UnitI ∂(μ : Measure UnitI), (s : ℝ) ≠ 1 := by
+    filter_upwards [hj0.prod_left_ae] with s hs he
+    have : Integrable (fun _ : ℝ => coeff a) := by simpa [κ, he] using hs
+    have hfinite := (integrable_const_iff_isFiniteMeasure (coeff_pos ha).ne').1 this
+    exact hfinite.measure_univ_lt_top.ne Real.volume_univ
+  have hchange (g : ℝ → ℝ) :
+      ∀ᵐ s ∂(μ : Measure UnitI),
+        (∫ x, κ s x * g x) = m s * ∫ x, density b x * g (σ s * x) := by
+    filter_upwards [hne] with s hs
+    by_cases hz : (s : ℝ) = 0
+    · have hzero (g : ℝ → ℝ) : (∫ x, κ s x * g x) = 0 := by
+        apply integral_eq_zero_of_ae
+        filter_upwards [(volume : Measure ℝ).ae_ne 0] with x hx
+        simp [κ, hz, Real.zero_rpow (Real.rpow_pos_of_pos (abs_pos.2 hx) b).ne']
+      have hh := hzero (fun _ => 1)
+      simp only [mul_one] at hh
+      rw [hzero, show m s = 0 from hh, zero_mul]
+    have hs0 := lt_of_le_of_ne s.property.1 (Ne.symm hz)
+    have hs1 := lt_of_le_of_ne s.property.2 hs
+    have ht : 0 < -Real.log (s : ℝ) := neg_pos.mpr (Real.log_neg hs0 hs1)
+    have hσ : 0 < σ s := Real.rpow_pos_of_pos (div_pos (rate_pos hb) ht) _
+    have hσb : σ s ^ b = rate b / -Real.log (s : ℝ) := by
+      unfold σ
+      rw [← Real.rpow_mul (div_pos (rate_pos hb) ht).le, one_div_mul_cancel hb.ne', Real.rpow_one]
+    have hκscale (x : ℝ) : κ s (σ s * x) = (coeff a / coeff b) * density b x := by
+      change coeff a * (s : ℝ) ^ (|σ s * x| ^ b) = _
+      rw [Real.rpow_def_of_pos hs0, density_eq hb, kernel,
+        abs_mul, abs_of_pos hσ, Real.mul_rpow hσ.le (abs_nonneg x), hσb]
+      have hlog : Real.log (s : ℝ) ≠ 0 := (Real.log_neg hs0 hs1).ne
+      rw [show Real.log (s : ℝ) * (rate b / -Real.log (s : ℝ) * |x| ^ b) =
+        -(rate b * |x| ^ b) by field_simp [hlog]]
+      field_simp [(coeff_pos hb).ne']
+    have hsubst (g : ℝ → ℝ) : (∫ x, κ s x * g x) =
+        (σ s * (coeff a / coeff b)) * ∫ x, density b x * g (σ s * x) := by
+      have he := Measure.integral_comp_mul_left (fun x => κ s x * g x) (σ s)
+      simp only [abs_inv, abs_of_pos hσ, smul_eq_mul, hκscale, mul_assoc, integral_const_mul] at he
+      calc
+        _ = σ s * ((σ s)⁻¹ * ∫ x, κ s x * g x) := by
+          rw [← mul_assoc, mul_inv_cancel₀ hσ.ne', one_mul]
+        _ = _ := by rw [← he, ← mul_assoc]
+    have hm' := hsubst (fun _ => 1)
+    simp only [mul_one, (mass_variance hb).1] at hm'
+    rw [hsubst, show m s = σ s * (coeff a / coeff b) from hm']
+  have huse (g : ℝ → ℝ) (hg : Measurable g)
+      (hgi : Integrable (fun x => density a x * g x)) :
+      Integrable (fun s => ∫ x, density b x * g (σ s * x)) νMeasure ∧
+      (∫ x, density a x * g x) =
+        ∫ s, (∫ x, density b x * g (σ s * x)) ∂νMeasure := by
+    have hj := hjoint g hg hgi
+    constructor
+    · apply (integrable_withDensity_iff_integrable_coe_smul hM).2
+      exact hj.integral_prod_right.congr (hchange g)
+    · rw [integral_withDensity_eq_integral_smul hM]
+      calc
+        _ = ∫ x, ∫ s, κ s x * g x ∂(μ : Measure UnitI) := by
+          apply integral_congr_ae
+          filter_upwards [κavg] with x hx
+          rw [integral_mul_const, hx]
+        _ = ∫ s, (∫ x : ℝ, κ s x * g x) ∂(μ : Measure UnitI) := integral_integral_swap hj
+        _ = _ := integral_congr_ae (hchange g)
+  have hg2 : Integrable (fun x : ℝ => density a x * x ^ 2) := by
+    simpa [sq_abs, Real.rpow_two, mul_comm] using
+      density_moment_integrable ha (q := 2) (by norm_num)
+  have h2 := huse (fun x => x ^ 2) (by fun_prop) hg2
+  simp_rw [mul_pow, mul_left_comm _ (σ _ ^ 2), integral_const_mul,
+    mul_comm (density b _), (mass_variance hb).2, mul_one] at h2
+  refine ⟨⟨νMeasure, hprob⟩, σ, σm, σn, h2.1, ?_, ?_⟩
+  · change (∫ s, σ s ^ 2 ∂νMeasure) = 1
+    rw [← h2.2]
+    simpa [mul_comm] using (mass_variance ha).2
+  · intro w
+    simp_rw [transform_eq ha, transform_eq hb]
+    have hw : Integrable (fun x => density a x * wave w x) :=
+      (density_integrable ha).mono'
+        ((density_continuous ha).mul (show Continuous (wave w) by unfold wave; fun_prop)).aestronglyMeasurable
+        (.of_forall fun x => by
+          rw [norm_mul, Real.norm_eq_abs, abs_of_nonneg (density_nonneg ha x)]
+          exact mul_le_of_le_one_right (density_nonneg ha x) (wave_bound w x))
+    have he := (huse (wave w) (by unfold wave; fun_prop) hw).2
+    change (∫ x, density a x * wave w x) =
+      ∫ s, (∫ x : ℝ, density b x * wave (σ s * w) x) ∂νMeasure
+    rw [he]
     apply integral_congr_ae
-    filter_upwards with v
-    rw [gaussian_transform]
-    congr 1
-    dsimp [k, c, w]
-    ring
-  have hF₀ : transform b ω = ∫ v, exp (-k v) ∂ν := by
-    rw [hbF]
-    apply integral_congr_ae
-    filter_upwards with v
-    rw [gaussian_transform]
-    congr 1
-    dsimp [k, c]
-    ring
-  rw [haF, hF₀]
-  simp_rw [hF]
-  rw [integral_integral_swap (f := fun u v => exp (-k v * w u)) (by
-    apply exp_integrable_nonpos (by fun_prop)
-    exact fun z => mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (hk z.2)) (hw z.1))]
-  apply integral_mono
-  · exact exp_integrable_nonpos hkm.neg (fun v => neg_nonpos.mpr (hk v))
-  · have hi : Integrable (Function.uncurry fun (v u : Positive) => exp (-k v * w u))
-        (ν.prod μ) := by
-      apply exp_integrable_nonpos (by fun_prop)
-      exact fun z => mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (hk z.1)) (hw z.2)
-    exact hi.integral_prod_left
-  · exact fun v => exp_mean_bound hsi hw hmean (hk v)
+    refine .of_forall fun s => integral_congr_ae (.of_forall fun x => ?_)
+    simp only [wave]
+    rw [show 2 * Real.pi * (σ s * x) * w = 2 * Real.pi * x * (σ s * w) by ring]
 
-end PowerExponentialOrder
+private theorem gaussian_transform (w : ℝ) :
+    transform 2 w = (coeff 2 / Real.sqrt (rate 2 / Real.pi)) *
+      Real.exp (-(Real.pi / (rate 2 / Real.pi)) * w ^ 2) := by
+  have hrate := rate_pos (a := 2) (by norm_num)
+  have hp : 0 < rate 2 / Real.pi := div_pos hrate Real.pi_pos
+  have hπ := fourier_gaussian_pi (b := ((rate 2 / Real.pi : ℝ) : ℂ)) (by simpa using hp)
+  have hfun : (fun x : ℝ => (density 2 x : ℂ)) =
+      (coeff 2 : ℂ) • (fun x : ℝ => Complex.exp (-Real.pi * (↑(rate 2 / Real.pi) : ℂ) * x ^ 2)) := by
+    funext x
+    rw [density_eq (by norm_num : (0 : ℝ) < 2), kernel, Real.rpow_two, sq_abs]
+    simp only [Complex.ofReal_mul, Complex.ofReal_exp, Complex.ofReal_neg, Complex.ofReal_pow,
+      Pi.smul_apply, smul_eq_mul]
+    congr 2
+    push_cast
+    field_simp [Real.pi_ne_zero]
+  have hsmul (f : ℝ → ℂ) (c : ℂ) : 𝓕 (c • f) = c • 𝓕 f :=
+    VectorFourier.fourierIntegral_const_smul _ _ _ _ _
+  rw [transform, hfun, hsmul, hπ]
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [show (↑(rate 2 / Real.pi) : ℂ) ^ (1 / 2 : ℂ) =
+      (Real.sqrt (rate 2 / Real.pi) : ℂ) by
+    rw [Real.sqrt_eq_rpow, Complex.ofReal_cpow hp.le]
+    norm_num]
+  norm_cast
+  simp [div_eq_mul_inv, mul_assoc]
+
+private theorem square_transform_convex {a : ℝ} (ha : 0 < a) (ha2 : a ≤ 2) (w : ℝ) :
+    ConvexOn ℝ (Ici (0 : ℝ)) (fun v => transform a (Real.sqrt v * w)) := by
+  obtain ⟨ν, σ, hσm, hσn, -, -, hν⟩ := mixture_integrate ha ha2
+  refine ⟨convex_Ici _, ?_⟩
+  intro x hx y hy u v hu hv huv
+  have hpos : 0 ≤ u * x + v * y :=
+    add_nonneg (mul_nonneg hu (show 0 ≤ x from hx)) (mul_nonneg hv (show 0 ≤ y from hy))
+  simp only [hν, smul_eq_mul]
+  rw [← integral_const_mul, ← integral_const_mul]
+  have hi (r d : ℝ) :
+      Integrable (fun s => d * transform 2 (σ s * (Real.sqrt r * w))) (ν : Measure UnitI) :=
+    (Integrable.of_bound ((transform_continuous (by norm_num)).measurable.comp
+      (hσm.mul_const _)).aestronglyMeasurable 1 (.of_forall fun s => transform_bound (by norm_num) _)).const_mul _
+  rw [← integral_add (hi x u) (hi y v)]
+  refine integral_mono (by simpa using hi (u * x + v * y) 1) ((hi x u).add (hi y v)) ?_
+  intro s
+  let c := -(Real.pi / (rate 2 / Real.pi)) * σ s ^ 2 * w ^ 2
+  have hf (z : ℝ) (hz : 0 ≤ z) : transform 2 (σ s * (Real.sqrt z * w)) =
+      (coeff 2 / Real.sqrt (rate 2 / Real.pi)) * Real.exp (c * z) := by
+    rw [gaussian_transform, mul_pow, mul_pow, Real.sq_sqrt hz]
+    congr 2
+    unfold c
+    ring
+  dsimp only
+  rw [hf _ hpos, hf x hx, hf y hy]
+  have he := convexOn_exp.2 (mem_univ (c * x)) (mem_univ (c * y)) hu hv huv
+  simp only [smul_eq_mul] at he
+  rw [show u * (c * x) + v * (c * y) = c * (u * x + v * y) by ring] at he
+  have h := mul_le_mul_of_nonneg_left he (show 0 ≤ coeff 2 / Real.sqrt (rate 2 / Real.pi) from
+    div_nonneg (coeff_pos (by norm_num)).le (Real.sqrt_nonneg _))
+  calc
+    _ ≤ (coeff 2 / Real.sqrt (rate 2 / Real.pi)) *
+        (u * Real.exp (c * x) + v * Real.exp (c * y)) := h
+    _ = _ := by ring
+
+end PowerExponentialOrdering
+
+open OMA.S_mo_444467 PowerExponentialOrdering
 
 theorem OMA.solution : type_of% @OMA.S_mo_444467.main := by
-  intro a b ha hab hb ω
-  exact PowerExponentialOrder.ordering ha hab hb ω
+  intro a b ha hab hb w
+  obtain ⟨ν, σ, hσm, hσn, hσi, hσ, hw⟩ := mixture_integrate ha hab
+  have hb0 := ha.trans_le hab
+  have hcont : Continuous (fun v => transform b (Real.sqrt v * w)) :=
+    (transform_continuous hb0).comp (Real.continuous_sqrt.mul_const w)
+  have hi : Integrable ((fun v => transform b (Real.sqrt v * w)) ∘ fun s => σ s ^ 2)
+      (ν : Measure UnitI) :=
+    Integrable.of_bound (hcont.measurable.comp (hσm.pow_const 2)).aestronglyMeasurable 1
+      (.of_forall fun s => transform_bound hb0 _)
+  have hj := (square_transform_convex hb0 hb w).map_integral_le hcont.continuousOn
+    isClosed_Ici (.of_forall fun s => sq_nonneg (σ s)) hσi hi
+  rw [hσ, Real.sqrt_one, one_mul] at hj
+  simpa only [Function.comp_apply, Real.sqrt_sq (hσn _), ← hw] using hj
+
