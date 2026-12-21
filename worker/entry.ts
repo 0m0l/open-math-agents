@@ -164,8 +164,16 @@ export default {
   // (no body, key or header in it) and the next minute tries again.
   // Then, once an hour while SUBMIT_BLOB_RECONCILE is "1", the bucket's listing compared with D1 (read-only; lib/submitenv.ts
   // runBlobReconcile): counts logged.
-  async scheduled(controller: unknown, _env: unknown, _ctx: ExecutionContext): Promise<void> {
+  // And at minutes :x1 and :x6, while the Worker secret PHYSICS_DISPATCH_TOKEN is set, the physics workflows started with
+  // workflow_dispatch (lib/physicsclock.ts): GitHub's own schedule starts only a few of their runs.
+  async scheduled(controller: unknown, env: unknown, _ctx: ExecutionContext): Promise<void> {
     const at = Number((controller as { scheduledTime?: unknown } | null)?.scheduledTime) || Date.now();
+    try {
+      const { runPhysicsDispatch } = await import("../lib/physicsclock");
+      await runPhysicsDispatch(env as Parameters<typeof runPhysicsDispatch>[0], at);
+    } catch (e) {
+      console.error({ event: "physics_dispatch_error", error: String(e).slice(0, 300) });
+    }
     try {
       const { runBlobBackfill } = await import("../lib/submitenv");
       await runBlobBackfill();
