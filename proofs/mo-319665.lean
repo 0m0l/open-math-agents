@@ -1,23 +1,43 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_319665
-import Mathlib
+
+namespace OMA.Work
+
+noncomputable def nonzeroIndicator : Polynomial ℚ →* ℕ := by
+  classical
+  exact
+    { toFun := fun p => if p = 0 then 0 else 1
+      map_one' := by simp
+      map_mul' := by
+        intro p q
+        by_cases hp : p = 0 <;> by_cases hq : q = 0 <;>
+          simp [mul_eq_zero, hp, hq] }
+
+theorem nonzeroIndicator_of_unit (p : Polynomial ℚ)
+    (h : IsUnit (Polynomial.eval 0 p)) : IsUnit (nonzeroIndicator p) := by
+  classical
+  have hp : p ≠ 0 := by
+    intro hp
+    subst p
+    simpa using h
+  simp [nonzeroIndicator, hp]
+
+theorem nonzeroIndicator_distinguishes :
+    nonzeroIndicator (0 : Polynomial ℚ) ≠ nonzeroIndicator Polynomial.X := by
+  classical
+  simp [nonzeroIndicator]
+
+end OMA.Work
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_319665.main) := by
   intro h
-  let F : Polynomial ℚ →* Multiplicative ℕ∞ :=
-    { toFun := fun p => Multiplicative.ofAdd p.trailingDegree
-      map_one' := by simp
-      map_mul' := fun p q => by rw [Polynomial.trailingDegree_mul, ofAdd_add] }
-  obtain ⟨G, hG⟩ := h ℚ (Multiplicative ℕ∞) F (fun p hp => by
-    have : p.trailingDegree = 0 := Polynomial.trailingDegree_eq_zero.mpr (by
-      rw [Polynomial.coeff_zero_eq_eval_zero]; exact hp.ne_zero)
-    show IsUnit (Multiplicative.ofAdd p.trailingDegree)
-    rw [this, ofAdd_zero]; exact isUnit_one)
-  have h1 := congrArg (fun φ => φ Polynomial.X) hG
-  have h2 := congrArg (fun φ => φ (Polynomial.X ^ 2)) hG
-  simp only [MonoidHom.coe_comp, Function.comp_apply, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_coe, Polynomial.coe_evalRingHom, Polynomial.eval_X, Polynomial.eval_pow,
-    MonoidHom.coe_mk, OneHom.coe_mk, F, Polynomial.trailingDegree_X,
-    Polynomial.trailingDegree_X_pow] at h1 h2
-  rw [zero_pow two_ne_zero, h1] at h2
-  have := congrArg Multiplicative.toAdd h2
-  simp at this
+  obtain ⟨G, hG⟩ :=
+    h ℚ ℕ OMA.Work.nonzeroIndicator OMA.Work.nonzeroIndicator_of_unit
+  apply OMA.Work.nonzeroIndicator_distinguishes
+  have hzero := DFunLike.congr_fun hG (0 : Polynomial ℚ)
+  have hvar := DFunLike.congr_fun hG (Polynomial.X : Polynomial ℚ)
+  have hzero' : G 0 = OMA.Work.nonzeroIndicator (0 : Polynomial ℚ) := by
+    simpa using hzero
+  have hvar' : G 0 = OMA.Work.nonzeroIndicator Polynomial.X := by
+    simpa using hvar
+  exact hzero'.symm.trans hvar'
