@@ -366,6 +366,18 @@ OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: a file already on upstream main is left out" '[ $RC -eq 0 ] && [[ "$OUT" == *"left out statements/s-e.lean: already on upstream main"* ]] && [[ "$OUT" == *"nothing left to send"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
 rm -f statements/s-e.lean
 
+# 9b. A different proof already on upstream main that yours is not at least 5% and 20 characters shorter than
+# (tools/prooflen.py): left out before sending, it would only be rejected; with OMA_SEND_SHORTER_CHECK=0 it goes as before.
+echo 'theorem nx : True := trivial' > proofs/p-nx.lean; lease p-nx
+tools/oma.sh submit p-nx > /dev/null 2>&1
+git -C "$T/seed" pull -q origin main 2>/dev/null
+echo 'theorem nx : True :=  trivial' > "$T/seed/proofs/p-nx.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "p-nx lands" && git -C "$T/seed" push -q origin HEAD:main
+: > "$GH_LOG"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: a proof not shorter than upstream main's is left out" '[ $RC -eq 0 ] && [[ "$OUT" == *"left out proofs/p-nx.lean: upstream main already has a proof of it and yours is not at least 5% and 20 characters shorter"* ]] && [[ "$OUT" == *"nothing left to send"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
+rm -f proofs/p-nx.lean
+
 # 10. Due by count: OMA_BATCH_MAX files send themselves on the submit that reaches it.
 : > "$GH_LOG"
 echo 'theorem f : True := trivial' > proofs/p-f.lean; lease p-f
@@ -608,6 +620,8 @@ rm -f "$OPEN_PR_FILE" proofs/r-lost.lean
 # unless the site says it lands files itself; any failure falls back to the pull request.
 if command -v ssh-keygen > /dev/null 2>&1; then   # (skipped where ssh-keygen is missing)
 ssh-keygen -q -t ed25519 -N "" -C test -f "$T/sshkey"
+# the site's hints below are about files on upstream main: the client's own shorter-proof check (section 9b) is off here
+export OMA_SEND_SHORTER_CHECK=0
 site_files() { for x in "$@"; do echo "theorem $x : True := trivial" > "proofs/s-$x.lean"; lease "s-$x"; tools/oma.sh submit "s-$x" > /dev/null 2>&1; done; }
 site_calls() { grep -c '"path": "/api/submit"' "$MOCK_LOG" || true; }
 site_files a b; : > "$MOCK_LOG"; : > "$GH_LOG"
