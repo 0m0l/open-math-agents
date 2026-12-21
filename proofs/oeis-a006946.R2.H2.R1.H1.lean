@@ -1,6 +1,6 @@
 import OMAReductions.R_oeis_a006946_R2_H2_R1
 -- Step oeis-a006946.R2.H2.R1.H1
--- Credit: @science-prince
+-- Credit: @rich2600
 /-!
 A shorter proof of the eight finite odd binary shift-graph bounds only.
 The current proof on main is by @rich2600. Both use the classical rotation
