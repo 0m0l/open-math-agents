@@ -1,40 +1,48 @@
 import OMAStatements.S_mo_415363
-import Mathlib
 
-open CategoryTheory
+-- Credit: @menelikbaye-digitalmethod
+
+open CategoryTheory Opposite OMA.S_mo_415363
+
+universe u
+
+private abbrev point (Z : (Type u)ᵒᵖ) (z : Z.unop) : Z ⟶ op (PUnit : Type u) :=
+  (TypeCat.ofHom (fun _ : PUnit => z)).op
+
+private def evalPoint (Z : (Type u)ᵒᵖ) : (Z ⟶ op (PUnit : Type u)) ≃ Z.unop where
+  toFun a := a.unop PUnit.unit
+  invFun := point Z
+  left_inv a := by
+    apply Quiver.Hom.unop_inj
+    ext t
+    cases t
+    rfl
+  right_inv _ := rfl
 
 theorem OMA.solution : type_of% @OMA.S_mo_415363.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · intro C _ X h
-    obtain ⟨Y, f, i, -, -⟩ := h X (Set (Σ Y : C, (Y ⟶ X))) (fun _ => 𝟙 X)
-    apply Function.cantor_injective (fun t => (⟨Y, i.symm t⟩ : Σ Y : C, (Y ⟶ X)))
-    intro s t hst
-    exact i.symm.injective (eq_of_heq (Sigma.mk.inj hst).2)
-  · intro A Y' f'
-    refine ⟨Opposite.op Y', (TypeCat.ofHom (fun y => (f' y).unop PUnit.unit : Y' → A.unop)).op,
-      { toFun := fun a => a.unop PUnit.unit
-        invFun := fun y => (TypeCat.ofHom (fun _ => y : PUnit → Y')).op
-        left_inv := fun a => by
-          apply Quiver.Hom.unop_inj
-          ext p
-          rfl
-        right_inv := fun y => rfl }, ?_, ?_⟩
+    let S := Σ A : C, A ⟶ X
+    obtain ⟨Y, _, i, _⟩ := h X (Set S) (fun _ => 𝟙 X)
+    exact Function.cantor_injective (fun t => (⟨Y, i.symm t⟩ : S))
+      (fun _ _ e => i.symm.injective (Sigma.mk.inj_iff.mp e).2.eq)
+  · intro A B f'
+    let f : A ⟶ op B := (TypeCat.ofHom (fun b => evalPoint A (f' b))).op
+    refine ⟨op B, f, evalPoint (op B), ?_, ?_⟩
     · intro a
-      apply Quiver.Hom.unop_inj
-      ext p
+      apply (evalPoint A).injective
       rfl
-    · intro Z g v' hv
-      refine ⟨(TypeCat.ofHom (fun z => (v' (TypeCat.ofHom (fun _ => z : PUnit → Z.unop)).op).unop PUnit.unit : Z.unop → Y')).op, ⟨?_, ?_⟩, ?_⟩
+    · intro Z g v' h
+      let v : op B ⟶ Z := (TypeCat.ofHom (fun z => evalPoint (op B) (v' (point Z z)))).op
+      refine ⟨v, ⟨?_, ?_⟩, ?_⟩
       · apply Quiver.Hom.unop_inj
         ext z
-        have := congrArg (fun k => k.unop PUnit.unit) (hv (TypeCat.ofHom (fun _ => z : PUnit → Z.unop)).op)
-        exact this
+        exact congrArg (evalPoint A) (h (point Z z))
       · intro a
-        apply Quiver.Hom.unop_inj
-        ext p
+        obtain ⟨z, rfl⟩ := (evalPoint Z).symm.surjective a
+        apply (evalPoint (op B)).injective
         rfl
-      · rintro w ⟨-, hw⟩
+      · intro v₁ hv
         apply Quiver.Hom.unop_inj
         ext z
-        have := congrArg (fun k => k.unop PUnit.unit) (hw (TypeCat.ofHom (fun _ => z : PUnit → Z.unop)).op)
-        exact this.symm
+        exact (congrArg (evalPoint (op B)) (hv.2 (point Z z))).symm

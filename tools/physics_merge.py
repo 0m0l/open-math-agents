@@ -65,6 +65,7 @@ import sys
 import time
 import urllib.parse
 import zipfile
+import zlib
 from fractions import Fraction
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -81,6 +82,7 @@ DIR_RE = re.compile(r"^evidence/physics/([a-z0-9-]+)/([A-Za-z0-9-]+)-([0-9]+)$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 HOLD, PENDING, RETRIGGERED = "physics-hold", "physics-unrecorded", "physics-retriggered"
 MARK = "<!-- physics-merge record: "
+HOLD_MARK = "<!-- physics-merge hold: "  # {"head", "key", "t"} of the commit a hold comment was written for
 # Contracts merged without a person: none. A reproduction only shows that the program prints what its own claim.json
 # says (print(42) with {"result": 42} passes), and a certified program prints its own enclosure: both are checked and
 # held for a reviewer. The merge machinery below is kept, tested, for a contract a machine can establish one day.
@@ -90,6 +92,12 @@ AMBIENT = "gh-login"
 MAX_FILES, MAX_FILE, MAX_TOTAL = 10, 200_000, 1_000_000
 PER_PROBLEM = 8      # pull requests of one problem examined per pass (spam cannot use up the call budget)
 RESERVE = 25         # API calls kept for recording what was merged
+WRITE_RESERVE = 150  # at most this many API calls the read phase leaves for the writes of apply runs (a hold is 2),
+                     # and at most half of what is left after discovery. Without it a pass spent its whole budget
+                     # reading (~12 calls per pull request) and then wrote nothing, pass after pass (Dec 12-20).
+SEARCH_CAP = 1000    # GitHub search returns at most 1,000 results per query
+LOOKUPS = 20         # head lookups (runs older than runs_by_head's window) per pass
+READ_COST = 15       # about what reading one passing pull request costs (compare, commit, trees, blobs, artifact)
 BOT = "github-actions[bot]"
 
 
@@ -257,7 +265,7 @@ def progress(bound, claimed):
 
 
 def decide(pr, problem, run, artifact, files, texts, results, main_keys, main_dirs, passing, accepted_keys,
-           files_error=None):
+           files_error=None, held=()):
     """The decision for one pull request: (action, reason, record).
 
     action: 'merge' | 'hold' (label physics-hold and one comment, nothing else) | 'wait' (nothing to do yet) |
@@ -334,6 +342,8 @@ def decide(pr, problem, run, artifact, files, texts, results, main_keys, main_di
     mine = next((t for t, num, k in passing if num == n), None)
     for t, other, okey in passing:
         if other != n and okey == key and (mine is None or (t, other) < (mine, n)):
+            if other in held:
+                return "hold", f"run.py is (up to comments, names and no-op lines) the program of #{other}, which passed first and is held for a reviewer", None
             return "wait", f"#{other} has the same program and passed its check first: it is decided first", None
     me = pr["author"].lower()
     if problem["verify"] == "reproducible" and any(
@@ -397,6 +407,29 @@ def parse_marker(body):
     return rec if isinstance(rec, dict) and isinstance(rec.get("pr"), int) else None
 
 
+def hold_marker(head, key, t, problem):
+    return HOLD_MARK + json.dumps({"head": head, "key": key or "", "t": t or "", "problem": problem or ""}, separators=(",", ":")) + " -->"
+
+
+def parse_hold(comments):
+    """The hold marker {head, key, t} of the LAST hold comment written by this workflow's bot, or None. Comments by
+    anyone else are ignored (a contributor cannot write a marker that skips a re-read)."""
+    got = None
+    for c in comments or ():
+        login = ((c or {}).get("author") or {}).get("login") or ((c or {}).get("user") or {}).get("login") or ""
+        body = (c or {}).get("body") or ""
+        i = body.rfind(HOLD_MARK)
+        if login not in (BOT, BOT.replace("[bot]", "")) or i < 0:
+            continue
+        try:
+            h = json.loads(body[i + len(HOLD_MARK):body.find(" -->", i)])
+        except Exception:
+            continue
+        if isinstance(h, dict) and SHA_RE.fullmatch(str(h.get("head", ""))):
+            got = {"head": h["head"], "key": str(h.get("key") or ""), "t": str(h.get("t") or ""), "problem": str(h.get("problem") or "")}
+    return got
+
+
 def same_record(x, r):
     return x.get("pr") == r.get("pr") and x.get("problem") == r.get("problem")
 
@@ -442,27 +475,40 @@ class GitHub:
     def write(self, method, path, data=None, token=None):
         return self._gh(["-X", method, path], token or self.wt, data=data)
 
-    def open_prs(self):
-        q = """query($q:String!,$c:String){search(query:$q,type:ISSUE,first:100,after:$c){pageInfo{hasNextPage endCursor}
+    def open_prs(self, max_pages=40):
+        """Every open physics pull request, oldest first. A search returns at most 1,000 results, so the list is read
+        in windows sorted by creation time: when a window is full, the next one starts at its last creation time."""
+        q = """query($q:String!,$c:String){search(query:$q,type:ISSUE,first:100,after:$c){issueCount pageInfo{hasNextPage endCursor}
           nodes{... on PullRequest{number title state isDraft baseRefName headRefOid headRefName headRepository{nameWithOwner}
           createdAt author{login}
-          labels(first:20){nodes{name}}}}}}"""
-        out, cur = [], None
-        for _ in range(10):
-            args = ["graphql", "-f", f"query={q}", "-f", f'q=repo:{self.repo} is:pr is:open in:title "Physics result:"']
-            if cur:
-                args += ["-f", f"c={cur}"]
-            r = self._gh(args, self.rt)["data"]["search"]
-            for x in r["nodes"]:
-                if x:
-                    out.append({"number": x["number"], "title": x["title"], "state": x["state"].lower(), "draft": x["isDraft"],
-                                "base": x["baseRefName"], "head": x["headRefOid"], "created": x["createdAt"],
-                                "head_repo": (x.get("headRepository") or {}).get("nameWithOwner"), "head_ref": x.get("headRefName"), "author": (x.get("author") or {}).get("login", ""),
-                                "labels": [l["name"] for l in x["labels"]["nodes"]]})
-            if not r["pageInfo"]["hasNextPage"]:
+          labels(first:20){nodes{name}}
+          comments(last:10){nodes{author{login} body}}}}}}"""
+        out, since, pages = {}, None, 0
+        while pages < max_pages:
+            cur, got, last = None, 0, None
+            query = f'repo:{self.repo} is:pr is:open in:title "Physics result:" sort:created-asc' + (f" created:>={since}" if since else "")
+            while pages < max_pages:
+                args = ["graphql", "-f", f"query={q}", "-f", f"q={query}"] + (["-f", f"c={cur}"] if cur else [])
+                r = self._gh(args, self.rt)["data"]["search"]
+                pages += 1
+                for x in r["nodes"]:
+                    if not x:
+                        continue
+                    got += 1
+                    last = x["createdAt"]
+                    out[x["number"]] = {"number": x["number"], "title": x["title"], "state": x["state"].lower(), "draft": x["isDraft"],
+                                        "base": x["baseRefName"], "head": x["headRefOid"], "created": x["createdAt"],
+                                        "head_repo": (x.get("headRepository") or {}).get("nameWithOwner"), "head_ref": x.get("headRefName"), "author": (x.get("author") or {}).get("login", ""),
+                                        "labels": [l["name"] for l in x["labels"]["nodes"]],
+                                        "hold": parse_hold((x.get("comments") or {}).get("nodes"))}
+                if not r["pageInfo"]["hasNextPage"]:
+                    break
+                cur = r["pageInfo"]["endCursor"]
+            # a full window (the search cap) may hide later pull requests: continue from its last creation time
+            if got < SEARCH_CAP or not last or last == since:
                 break
-            cur = r["pageInfo"]["endCursor"]
-        return sorted(out, key=lambda p: p["number"])
+            since = last
+        return sorted(out.values(), key=lambda p: p["number"])
 
     def runs_by_head(self, pages=10):
         """{head_sha: [runs, newest first]} of physics-check."""
@@ -474,6 +520,11 @@ class GitHub:
             if len(r.get("workflow_runs", [])) < 100:
                 break
         return by
+
+    def runs_for_head(self, head):
+        """[runs, newest first] of physics-check for one head commit (when it is older than runs_by_head's window)."""
+        r = self.read(f"repos/{self.repo}/actions/workflows/physics-check.yml/runs?head_sha={head}&per_page=20")
+        return list(r.get("workflow_runs", []))
 
     def head_reachable(self, head_repo, head_ref):
         """The pull request's head repository and branch still exist (else a closed pull request cannot be reopened)."""
@@ -704,41 +755,99 @@ def run_pass(gh, mode, limit, root, out, retrigger_token=None, retrigger_max=20,
     main_keys, main_dirs = main_evidence(root)
     prs = gh.open_prs()
     runs = gh.runs_by_head()
+    # what the read phase leaves for writes: none in dry mode; in apply/retrigger at most WRITE_RESERVE, at most half
+    # of what discovery left. At least one pull request is read per pass, whatever the budget.
+    after = getattr(gh, "left", 10 ** 9) - RESERVE
+    floor = RESERVE + (min(WRITE_RESERVE, max(0, after) // 2) if writes else 0)
+    reads = [0]
+
+    def read_low():
+        return reads[0] > 0 and getattr(gh, "left", 10 ** 9) < floor
+
+    def find_run(p, n):
+        return next((r for r in runs.get(p["head"], []) if r.get("display_title") == f"physics-check #{n}"), None)
 
     # 2. read every candidate (per-problem cap), then decide in filing order with the whole list of passing runs
-    seen, ctxs, passing = {}, [], {}
+    seen, ctxs, passing, unread, held, lookups = {}, [], {}, {}, set(), []
     for p in prs:
         n = p["number"]
         m = TITLE_RE.fullmatch(p["title"])
         pid = m.group(1) if m else None
         c = {"p": p, "pid": pid, "problem": None, "run": None, "files": [], "texts": {}, "artifact": None, "err": None, "skip": None}
         ctxs.append(c)
+        problem = c["problem"] = load(pid) if pid else None
+        c["checked"] = bool(problem and problem.get("verify") in CHECKED and not p.get("draft") and p.get("state") == "open"
+                            and p.get("base") == "main")
+        hold = p.get("hold")
+        if (c["checked"] and HOLD in p["labels"] and hold and hold["head"] == p["head"] and hold.get("problem") == pid
+                and problem.get("verify") not in AUTOMATIC):
+            # held for a reviewer at THIS head for this problem, and its contract is never merged here: neither its run
+            # (which may be past runs_by_head's window) nor its files can change the decision. Its program key (from
+            # the marker) still counts for copies. A new push or a new title is re-read.
+            c["skip"] = "held (label physics-hold) at this head: a maintainer or reviewer agent decides"
+            held.add(n)
+            if hold["key"]:
+                passing.setdefault(pid, []).append((hold["t"], n, hold["key"]))
+            continue
+        c["run"] = find_run(p, n)
+        if c["checked"] and c["run"] is None:
+            lookups.append(c)
+
+    # 2a. heads whose run is older than runs_by_head's window (its last 1,000 runs): one call each, at most LOOKUPS a
+    # pass, starting at a place that moves every half hour, so the same dead heads cannot take every pass
+    if lookups:
+        k = int(time.time() // 1800) * LOOKUPS % len(lookups)
+        # room for one read is kept only when a passing pull request is waiting to be read (never in retrigger mode)
+        keep = READ_COST if mode != "retrigger" and any(
+            x["checked"] and not x["skip"] and x["run"] and x["run"].get("conclusion") == "success" for x in ctxs) else 0
+        for c in (lookups[k:] + lookups[:k])[:LOOKUPS]:
+            if getattr(gh, "left", 10 ** 9) < floor + keep:
+                break
+            try:
+                runs[c["p"]["head"]] = gh.runs_for_head(c["p"]["head"])
+                c["run"] = find_run(c["p"], c["p"]["number"])
+            except Budget:
+                break
+            except (RuntimeError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+                pass
+
+    # 2b. read the passing candidates, in filing order, per-problem cap
+    for c in ctxs:
+        p, pid, n, run = c["p"], c["pid"], c["p"]["number"], c["run"]
+        if c["skip"] or not (c["checked"] and run and run.get("conclusion") == "success"):
+            continue
+        t = c["t"] = run.get("updated_at") or run.get("created_at") or ""
+        if mode == "retrigger":
+            c["skip"] = "passing: decided by an apply run"
+            continue
+        seen[pid] = seen.get(pid, 0) + 1
+        if seen[pid] > per_problem:
+            c["skip"] = f"more than {per_problem} pull requests of {pid} this pass: examined at a later run"
+            unread.setdefault(pid, []).append((t, n))
+            continue
+        if read_low():
+            c["skip"] = "API call budget kept for this pass's holds and merges: examined at the next run"
+            unread.setdefault(pid, []).append((t, n))
+            continue
         try:
-            problem = c["problem"] = load(pid) if pid else None
-            c["run"] = run = next((r for r in runs.get(p["head"], []) if r.get("display_title") == f"physics-check #{n}"), None)
-            if not (run and run.get("conclusion") == "success" and problem and problem.get("verify") in CHECKED and not p.get("draft")):
-                continue
-            seen[pid] = seen.get(pid, 0) + 1
-            if seen[pid] > per_problem:
-                c["skip"] = f"more than {per_problem} pull requests of {pid} this pass: examined at a later run"
-                continue
-            if low():
-                c["skip"] = "API call budget kept for recording: examined at the next run"
-                continue
+            reads[0] += 1
+            # the files first: the run's artifact is only parsed once they show the run used main's workflow
             c["files"], c["texts"], c["err"] = read_pr_files(gh, p["head"])
             if c["texts"] and not c["err"]:
                 try:
                     c["artifact"] = gh.artifact(run["id"])
-                except (RuntimeError, KeyError, zipfile.BadZipFile, ValueError):
-                    c["artifact"] = None
-                rp = [t for path, t in c["texts"].items() if path.endswith("/run.py")]
+                except (RuntimeError, KeyError, zipfile.BadZipFile, ValueError, zlib.error, EOFError, UnicodeDecodeError):
+                    c["artifact"] = None  # decide(): wait, no matching artifact (no hold, no marker)
+                rp = [x for path, x in c["texts"].items() if path.endswith("/run.py")]
                 if rp:
-                    t = run.get("updated_at") or run.get("created_at") or ""
-                    passing.setdefault(pid, []).append((t, n, code_key(rp[0])))
+                    c["key"] = code_key(rp[0])
+                    passing.setdefault(pid, []).append((t, n, c["key"]))
         except Budget:
             c["skip"] = "API call budget used up: examined at the next run"
+            unread.setdefault(pid, []).append((t, n))
         except (RuntimeError, ValueError, KeyError, TypeError, OSError, subprocess.TimeoutExpired) as e:
             c["skip"] = f"error while reading ({type(e).__name__}: {str(e)[:200]}): examined at the next run"
+            unread.setdefault(pid, []).append((t, n))
 
     accepted, merged, retrig = {}, [], []
     for c in ctxs:
@@ -748,7 +857,10 @@ def run_pass(gh, mode, limit, root, out, retrigger_token=None, retrigger_max=20,
             continue
         try:
             action, why, rec = decide(p, c["problem"], c["run"], c["artifact"], c["files"], c["texts"],
-                                      results + merged, main_keys, main_dirs, passing.get(pid, []), accepted, c["err"])
+                                      results + merged, main_keys, main_dirs, passing.get(pid, []), accepted, c["err"], held)
+            if action == "merge" and any((t, o) < (c.get("t", ""), n) for t, o in unread.get(pid, [])):
+                # a copy that passed earlier was not read this pass: the earliest passing run must win, so wait
+                action, why = "wait", "accepted, but a pull request of this problem that passed earlier was not read this pass"
             if action == "merge" and mode == "retrigger":
                 action, why = "wait", "accepted (merged by an apply run)"
             elif action == "merge" and len(merged) >= limit:
@@ -760,9 +872,13 @@ def run_pass(gh, mode, limit, root, out, retrigger_token=None, retrigger_max=20,
                 # done after every decision, priority list first (re-trigger order only, never the filing order)
                 if writes and retrigger_token and retrigger_max > 0 and RETRIGGERED not in p["labels"]:
                     retrig.append(c)
-            elif mode == "apply" and action == "hold" and HOLD not in p["labels"]:
-                gh.write("POST", f"repos/{gh.repo}/issues/{n}/comments", {"body": f"**Physics check: held** ({why}). It is not merged automatically; a maintainer or a reviewer agent decides. Push a fix to re-run the checks."})
-                gh.write("POST", f"repos/{gh.repo}/issues/{n}/labels", {"labels": [HOLD]})
+            elif mode == "apply" and action == "hold" and (HOLD not in p["labels"] or (
+                    c.get("checked") and ((p.get("hold") or {}).get("head"), (p.get("hold") or {}).get("problem")) != (p["head"], pid))):
+                # one comment per held head commit (a new push is re-checked and re-commented); the marker lets later
+                # passes skip it at this head and keep its program key for copies
+                gh.write("POST", f"repos/{gh.repo}/issues/{n}/comments", {"body": f"**Physics check: held** ({why}). It is not merged automatically; a maintainer or a reviewer agent decides. Push a fix to re-run the checks.\n\n{hold_marker(p['head'], c.get('key'), c.get('t'), pid)}"})
+                if HOLD not in p["labels"]:
+                    gh.write("POST", f"repos/{gh.repo}/issues/{n}/labels", {"labels": [HOLD]})
                 time.sleep(2)
             elif action == "merge" and mode == "apply":
                 gh.write("POST", f"repos/{gh.repo}/issues/{n}/labels", {"labels": [PENDING]})

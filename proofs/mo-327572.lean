@@ -1,222 +1,209 @@
 import OMAStatements.S_mo_327572
-import Mathlib
+open OMA.S_mo_327572
+open Filter Topology
+open scoped ENNReal
+namespace LegendreProof
 
-namespace H327572
+noncomputable def b (n : ℕ) : ℂ := Ring.choose (-1 / 2 : ℂ) n
 
-open Nat Filter Topology
+noncomputable def c (n : ℕ) : ℂ := b n ^ 2
 
-noncomputable def a (n : ℕ) : ℂ := (Ring.choose (-1 / 2 : ℂ) n) ^ 2
+lemma b_succ (n : ℕ) : ((n : ℂ) + 1) * b (n + 1) = (-1 / 2 - n) * b n := by
+  let r : ℂ := -1 / 2
+  have hn := Ring.descPochhammer_eq_factorial_smul_choose r n
+  have hs := Ring.descPochhammer_eq_factorial_smul_choose r (n + 1)
+  rw [descPochhammer_succ_right, Polynomial.smeval_mul, Polynomial.smeval_sub,
+    Polynomial.smeval_X, Polynomial.smeval_natCast, hn] at hs
+  simp only [pow_one, pow_zero, nsmul_eq_mul, Nat.factorial_succ, Nat.cast_mul,
+    Nat.cast_add, Nat.cast_one, mul_one] at hs
+  have hf : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+  change ((n : ℂ) + 1) * Ring.choose r (n + 1) = (r - n) * Ring.choose r n
+  apply mul_left_cancel₀ hf
+  linear_combination -hs
 
-theorem choose_rec (r : ℂ) (n : ℕ) :
-    Ring.choose r (n + 1) * ((n : ℂ) + 1) = Ring.choose r n * (r - n) := by
-  rw [Ring.choose_eq_smul, Ring.choose_eq_smul, descPochhammer_succ_right,
-    Polynomial.smeval_mul, Polynomial.smeval_sub, Polynomial.smeval_X]
-  simp only [smul_eq_mul, Polynomial.smeval_natCast, npow_one, npow_zero]
-  rw [Nat.factorial_succ]
-  push_cast
-  have h1 : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  have h2 : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-  field_simp
-  simp
+lemma c_succ (n : ℕ) :
+    4 * ((n : ℂ) + 1) ^ 2 * c (n + 1) = (2 * (n : ℂ) + 1) ^ 2 * c n := by
+  unfold c
+  linear_combination 4 * (((n : ℂ) + 1) * b (n + 1) + (-1 / 2 - n) * b n) * b_succ n
 
-theorem a_rec (n : ℕ) : 4 * ((n : ℂ) + 1) ^ 2 * a (n + 1) = (2 * n + 1) ^ 2 * a n := by
-  unfold a
-  have h := choose_rec (-1 / 2 : ℂ) n
-  have : (Ring.choose (-1 / 2 : ℂ) (n + 1) * ((n : ℂ) + 1)) ^ 2 =
-      (Ring.choose (-1 / 2 : ℂ) n * (-1 / 2 - n)) ^ 2 := by rw [h]
-  linear_combination 4 * this
-
-theorem norm_choose_le (n : ℕ) : ‖Ring.choose (-1 / 2 : ℂ) n‖ ≤ 1 := by
+lemma b_bound (n : ℕ) : ‖b n‖ ≤ 1 := by
   induction n with
-  | zero => simp
+  | zero => simp [b]
   | succ n ih =>
-    have h := choose_rec (-1 / 2 : ℂ) n
-    have h2 : ((n : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-    have e : Ring.choose (-1 / 2 : ℂ) (n + 1) =
-        Ring.choose (-1 / 2 : ℂ) n * (-1 / 2 - n) / ((n : ℂ) + 1) := by
-      rw [← h]; field_simp
-    rw [e, norm_div, norm_mul]
-    have hn1 : ‖((n : ℂ) + 1)‖ = (n : ℝ) + 1 := by
-      have : ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
-      rw [this, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    have hn2 : ‖(-1 / 2 - (n : ℂ))‖ = (n : ℝ) + 1 / 2 := by
-      have : (-1 / 2 - (n : ℂ)) = ((-(n + 1 / 2) : ℝ) : ℂ) := by push_cast; ring
-      rw [this, Complex.norm_real, Real.norm_eq_abs, abs_neg, abs_of_pos (by positivity)]
-    rw [hn1, hn2, div_le_one (by positivity)]
-    have : ‖Ring.choose (-1 / 2 : ℂ) n‖ * ((n : ℝ) + 1 / 2) ≤ 1 * ((n : ℝ) + 1 / 2) :=
-      mul_le_mul_of_nonneg_right ih (by positivity)
-    linarith
+    have h := congrArg (fun z : ℂ => ‖z‖) (b_succ n)
+    rw [norm_mul, norm_mul] at h
+    have h₁ : ‖(n : ℂ) + 1‖ = (n : ℝ) + 1 := by
+      rw [← Complex.ofReal_natCast, ← Complex.ofReal_one, ← Complex.ofReal_add,
+        Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have h₂ : ‖(-1 / 2 : ℂ) - n‖ = 1 / 2 + (n : ℝ) := by
+      have hz : (-1 / 2 : ℂ) - n = ((-(1 / 2 + (n : ℝ)) : ℝ) : ℂ) := by
+        push_cast
+        ring
+      rw [hz, Complex.norm_real, Real.norm_eq_abs, abs_neg, abs_of_nonneg (by positivity)]
+    rw [h₁, h₂] at h
+    have hm := mul_le_mul_of_nonneg_left ih (show 0 ≤ 1 / 2 + (n : ℝ) by positivity)
+    have hc : ((n : ℝ) + 1) * ‖b (n + 1)‖ ≤ ((n : ℝ) + 1) * 1 := by linarith
+    exact le_of_mul_le_mul_left hc (by positivity)
 
-theorem norm_a_le (n : ℕ) : ‖a n‖ ≤ 1 := by
-  unfold a
-  rw [norm_pow]
-  exact pow_le_one₀ (norm_nonneg _) (norm_choose_le n)
-
-noncomputable def ps : FormalMultilinearSeries ℂ ℂ ℂ := FormalMultilinearSeries.ofScalars ℂ a
-
-theorem omega_eq : OMA.S_mo_327572.Omega1 = ps.sum := by
-  funext z
-  unfold OMA.S_mo_327572.Omega1 FormalMultilinearSeries.sum ps
-  congr 1
-  funext n
-  rw [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
-  rfl
-
-theorem radius_pos : 0 < ps.radius := by
-  have h : ((1 / 2 : NNReal) : ENNReal) ≤ ps.radius := by
-    apply FormalMultilinearSeries.le_radius_of_bound _ 1
+lemma omegaSeries : HasFPowerSeriesAt Omega1 (FormalMultilinearSeries.ofScalars ℂ c) 0 := by
+  let p := FormalMultilinearSeries.ofScalars ℂ c
+  have hr : (1 : ℝ≥0∞) ≤ p.radius := by
+    have h := p.le_radius_of_bound 1 (r := 1)
+    apply h
     intro n
-    unfold ps
-    rw [FormalMultilinearSeries.ofScalars_norm]
-    have h1 := norm_a_le n
-    have h2 : ((1 / 2 : NNReal) : ℝ) ^ n ≤ 1 := by
-      apply pow_le_one₀ (by positivity); norm_num
-    have h3 : (0:ℝ) ≤ ((1 / 2 : NNReal) : ℝ) ^ n := by positivity
-    nlinarith [norm_nonneg (a n)]
-  refine lt_of_lt_of_le ?_ h
-  norm_num
+    simp only [NNReal.coe_one, one_pow, mul_one, p, FormalMultilinearSeries.ofScalars_norm,
+      c, norm_pow]
+    nlinarith [b_bound n, norm_nonneg (b n),
+      mul_le_mul_of_nonneg_left (b_bound n) (norm_nonneg (b n))]
+  have hp := p.hasFPowerSeriesOnBall (lt_of_lt_of_le zero_lt_one hr)
+  have he : p.sum = Omega1 := by
+    funext z
+    simp only [p, FormalMultilinearSeries.sum, FormalMultilinearSeries.ofScalars_apply_eq,
+      smul_eq_mul, Omega1, c, b]
+  rw [← he]
+  exact hp.hasFPowerSeriesAt
 
-theorem hasFPS : HasFPowerSeriesOnBall OMA.S_mo_327572.Omega1 ps 0 ps.radius := by
-  rw [omega_eq]; exact ps.hasFPowerSeriesOnBall radius_pos
+lemma series_jet {f : ℂ → ℂ} {a : ℕ → ℂ}
+    (h : HasFPowerSeriesAt f (FormalMultilinearSeries.ofScalars ℂ a) 0) (n : ℕ) :
+    iteratedDeriv n f 0 = (n.factorial : ℂ) * a n := by
+  have hp := h.eq_formalMultilinearSeries h.analyticAt.hasFPowerSeriesAt
+  have hq := congrArg (fun p : FormalMultilinearSeries ℂ ℂ ℂ => p n (fun _ => 1)) hp
+  simp only [FormalMultilinearSeries.ofScalars_apply_eq, one_pow, smul_eq_mul, mul_one] at hq
+  have hn : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
+  rw [mul_comm]
+  exact (div_eq_iff hn).mp hq.symm
 
-theorem iter_omega (k : ℕ) : iteratedDeriv k OMA.S_mo_327572.Omega1 0 = k ! * a k := by
-  rw [iteratedDeriv_eq_iteratedFDeriv, ← hasFPS.factorial_smul (1 : ℂ) k]
-  unfold ps
-  rw [FormalMultilinearSeries.ofScalars_apply_eq, one_pow, smul_eq_mul, mul_one, nsmul_eq_mul]
+noncomputable def A (z : ℂ) : ℂ := 4 * z * (1 - z)
 
-theorem analytic_omega : AnalyticAt ℂ OMA.S_mo_327572.Omega1 0 := hasFPS.analyticAt
+noncomputable def B (z : ℂ) : ℂ := 4 * (1 - 2 * z)
 
-noncomputable def Eop (F : ℂ → ℂ) : ℂ → ℂ := fun z =>
-  4 * z * (1 - z) * deriv (deriv F) z + 4 * (1 - 2 * z) * deriv F z - F z
+noncomputable def ode (f : ℂ → ℂ) (z : ℂ) : ℂ :=
+  A z * deriv (deriv f) z + B z * deriv f z - f z
 
-theorem iter_zmul (g : ℂ → ℂ) (hg : AnalyticAt ℂ g 0) (k : ℕ) :
-    iteratedDeriv k (fun z => z * g z) 0 = k * iteratedDeriv (k - 1) g 0 := by
-  have hid : ContDiffAt ℂ k (fun z : ℂ => z) 0 := contDiffAt_id
-  rw [iteratedDeriv_fun_mul hid hg.contDiffAt]
-  simp only [iteratedDeriv_fun_id_zero]
-  rcases k with _ | k
-  · simp
-  · rw [Finset.sum_eq_single 1]
-    · simp
-    · intro b _ hb; simp [hb]
-    · intro h; simp at h
+noncomputable def jetExpr (f : ℂ → ℂ) (n : ℕ) (z : ℂ) : ℂ :=
+  A z * iteratedDeriv (n + 2) f z +
+    ((n : ℂ) + 1) * (B z * iteratedDeriv (n + 1) f z) -
+    (2 * (n : ℂ) + 1) ^ 2 * iteratedDeriv n f z
 
-theorem iter_E (F : ℂ → ℂ) (hF : AnalyticAt ℂ F 0) (k : ℕ) :
-    iteratedDeriv k (Eop F) 0 =
-      4 * ((k : ℂ) + 1) * iteratedDeriv (k + 1) F 0 - (2 * k + 1) ^ 2 * iteratedDeriv k F 0 := by
-  have h1 := hF.deriv
-  have h2 := h1.deriv
-  have hz2 : AnalyticAt ℂ (fun z => z * deriv (deriv F) z) 0 := analyticAt_id.mul h2
-  have hzz2 : AnalyticAt ℂ (fun z => z * (z * deriv (deriv F) z)) 0 := analyticAt_id.mul hz2
-  have hz1 : AnalyticAt ℂ (fun z => z * deriv F z) 0 := analyticAt_id.mul h1
-  have e : Eop F = fun z => ((4 * (z * deriv (deriv F) z) - 4 * (z * (z * deriv (deriv F) z))) +
-      (4 * deriv F z - 8 * (z * deriv F z))) - F z := by
-    funext z; unfold Eop; ring
-  rw [e]
-  have A1 : AnalyticAt ℂ (fun z => 4 * (z * deriv (deriv F) z)) 0 := analyticAt_const.mul hz2
-  have A2 : AnalyticAt ℂ (fun z => 4 * (z * (z * deriv (deriv F) z))) 0 :=
-    analyticAt_const.mul hzz2
-  have A3 : AnalyticAt ℂ (fun z => 4 * deriv F z) 0 := analyticAt_const.mul h1
-  have A4 : AnalyticAt ℂ (fun z => 8 * (z * deriv F z)) 0 := analyticAt_const.mul hz1
-  have B1 : AnalyticAt ℂ
-      (fun z => 4 * (z * deriv (deriv F) z) - 4 * (z * (z * deriv (deriv F) z))) 0 := A1.sub A2
-  have B2 : AnalyticAt ℂ (fun z => 4 * deriv F z - 8 * (z * deriv F z)) 0 := A3.sub A4
-  have B3 : AnalyticAt ℂ (fun z => (4 * (z * deriv (deriv F) z) - 4 * (z * (z * deriv (deriv F) z)))
-      + (4 * deriv F z - 8 * (z * deriv F z))) 0 := B1.add B2
-  rw [iteratedDeriv_fun_sub B3.contDiffAt hF.contDiffAt,
-    iteratedDeriv_fun_add B1.contDiffAt B2.contDiffAt,
-    iteratedDeriv_fun_sub A1.contDiffAt A2.contDiffAt,
-    iteratedDeriv_fun_sub A3.contDiffAt A4.contDiffAt,
-    iteratedDeriv_const_mul _ hz2.contDiffAt, iteratedDeriv_const_mul _ hzz2.contDiffAt,
-    iteratedDeriv_const_mul _ h1.contDiffAt, iteratedDeriv_const_mul _ hz1.contDiffAt,
-    iter_zmul _ h2, iter_zmul _ hz2, iter_zmul _ h1]
-  rcases k with _ | _ | k
-  · simp [iteratedDeriv_succ']
-  · simp only [iter_zmul _ h2, iteratedDeriv_succ']
-    simp
-    ring
-  · rw [iter_zmul _ h2]
-    have e1 : k + 2 - 1 - 1 = k := by omega
-    have e2 : k + 2 - 1 = k + 1 := by omega
-    rw [e1, e2]
-    have r1 : iteratedDeriv k (deriv (deriv F)) 0 = iteratedDeriv (k + 2) F 0 := by
-      simp only [iteratedDeriv_succ']
-    have r2 : iteratedDeriv (k + 1) (deriv (deriv F)) 0 = iteratedDeriv (k + 3) F 0 := by
-      simp only [iteratedDeriv_succ']
-    have r3 : iteratedDeriv (k + 2) (deriv F) 0 = iteratedDeriv (k + 3) F 0 := by
-      simp only [iteratedDeriv_succ']
-    have r4 : iteratedDeriv (k + 1) (deriv F) 0 = iteratedDeriv (k + 2) F 0 := by
-      simp only [iteratedDeriv_succ']
-    rw [r1, r2, r3, r4]
-    push_cast
-    ring
+lemma A_deriv (z : ℂ) : HasDerivAt A (B z) z := by
+  have hd := ((hasDerivAt_id z).const_mul (4 : ℂ)).mul
+    ((hasDerivAt_const z (1 : ℂ)).sub (hasDerivAt_id z))
+  rw [show B z = 4 * 1 * (1 - z) + 4 * z * (0 - 1) by unfold B; ring]
+  exact hd
 
-theorem zero_of_iter (H : ℂ → ℂ) (hH : AnalyticAt ℂ H 0) (h : ∀ k, iteratedDeriv k H 0 = 0) :
-    ∀ᶠ z in 𝓝 0, H z = 0 := by
-  obtain ⟨r, hr, hA⟩ := hH.exists_ball_analyticOnNhd
-  filter_upwards [Metric.ball_mem_nhds 0 hr] with z hz
-  rw [← Complex.taylorSeries_eq_on_ball' hz hA.differentiableOn]
-  simp [h]
+lemma B_deriv (z : ℂ) : HasDerivAt B (-8) z := by
+  have hd := ((hasDerivAt_const z (1 : ℂ)).sub ((hasDerivAt_id z).const_mul (2 : ℂ))).const_mul
+    (4 : ℂ)
+  rw [show (-8 : ℂ) = 4 * (0 - 2 * 1) by norm_num]
+  exact hd
 
-theorem iter_eq_of_E (F : ℂ → ℂ) (hF : AnalyticAt ℂ F 0) (hE : ∀ᶠ z in 𝓝 0, Eop F z = 0)
-    (k : ℕ) : 4 * ((k : ℂ) + 1) * iteratedDeriv (k + 1) F 0 =
-      (2 * k + 1) ^ 2 * iteratedDeriv k F 0 := by
-  have h0 : iteratedDeriv k (Eop F) 0 = 0 := by
-    rw [Filter.EventuallyEq.iteratedDeriv_eq k (f := Eop F) (g := fun _ => (0:ℂ)) hE]
-    simp
-  rw [iter_E F hF k] at h0
-  linear_combination h0
+lemma jet_analytic {f : ℂ → ℂ} {z : ℂ} (ha : AnalyticAt ℂ f z) (n : ℕ) :
+    AnalyticAt ℂ (iteratedDeriv n f) z := by
+  induction n with
+  | zero => simpa only [iteratedDeriv_zero] using ha
+  | succ n ih =>
+    rw [iteratedDeriv_succ]
+    exact ih.deriv
 
-theorem E_omega : ∀ᶠ z in 𝓝 0, Eop OMA.S_mo_327572.Omega1 z = 0 := by
-  have hA : AnalyticAt ℂ (Eop OMA.S_mo_327572.Omega1) 0 := by
-    have h1 := analytic_omega.deriv
-    have h2 := h1.deriv
-    unfold Eop
-    exact ((((analyticAt_const.mul analyticAt_id).mul (analyticAt_const.sub analyticAt_id)).mul
-      h2).add ((analyticAt_const.mul (analyticAt_const.sub (analyticAt_const.mul analyticAt_id))).mul
-      h1)).sub analytic_omega
-  apply zero_of_iter _ hA
-  intro k
-  rw [iter_E _ analytic_omega k, iter_omega, iter_omega]
-  have := a_rec k
-  rw [Nat.factorial_succ]
-  push_cast
-  linear_combination (k ! : ℂ) * this
+lemma jet_deriv {f : ℂ → ℂ} {z : ℂ} (ha : AnalyticAt ℂ f z) (n : ℕ) :
+    HasDerivAt (iteratedDeriv n f) (iteratedDeriv (n + 1) f z) z := by
+  rw [iteratedDeriv_succ]
+  exact (jet_analytic ha n).differentiableAt.hasDerivAt
 
-theorem main_proof :
-    (AnalyticAt ℂ OMA.S_mo_327572.Omega1 0 ∧ OMA.S_mo_327572.Omega1 0 = 1 ∧
-      ∀ᶠ z in nhds (0 : ℂ),
-        4 * z * (1 - z) * deriv (deriv OMA.S_mo_327572.Omega1) z +
-          4 * (1 - 2 * z) * deriv OMA.S_mo_327572.Omega1 z - OMA.S_mo_327572.Omega1 z = 0) ∧
-    ∀ G : ℂ → ℂ, AnalyticAt ℂ G 0 → G 0 = 1 →
-      (∀ᶠ z in nhds (0 : ℂ),
-        4 * z * (1 - z) * deriv (deriv G) z + 4 * (1 - 2 * z) * deriv G z - G z = 0) →
-      ∀ᶠ z in nhds (0 : ℂ), G z = OMA.S_mo_327572.Omega1 z := by
-  have hO0 : OMA.S_mo_327572.Omega1 0 = 1 := by
-    have := iter_omega 0
-    simp only [iteratedDeriv_zero, Nat.factorial_zero, Nat.cast_one, one_mul] at this
-    rw [this]; simp [a]
-  refine ⟨⟨analytic_omega, hO0, E_omega⟩, ?_⟩
-  intro G hG hG0 hGE
-  have hGE' : ∀ᶠ z in 𝓝 0, Eop G z = 0 := hGE
-  have hk : ∀ k, iteratedDeriv k G 0 = iteratedDeriv k OMA.S_mo_327572.Omega1 0 := by
-    intro k
-    induction k with
-    | zero => simp [hG0, hO0]
-    | succ k ih =>
-      have a1 := iter_eq_of_E G hG hGE' k
-      have a2 := iter_eq_of_E _ analytic_omega E_omega k
-      have hne : 4 * ((k : ℂ) + 1) ≠ 0 := by
-        have : ((k : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero k
-        exact mul_ne_zero (by norm_num) this
-      apply mul_left_cancel₀ hne
-      rw [a1, a2, ih]
-  have hD := zero_of_iter (fun z => G z - OMA.S_mo_327572.Omega1 z) (hG.sub analytic_omega)
-    (fun k => by
-      rw [iteratedDeriv_fun_sub hG.contDiffAt analytic_omega.contDiffAt, hk k, sub_self])
-  filter_upwards [hD] with z hz
-  exact sub_eq_zero.mp hz
+lemma jetExpr_deriv {f : ℂ → ℂ} {z : ℂ} (ha : AnalyticAt ℂ f z) (n : ℕ) :
+    HasDerivAt (jetExpr f n) (jetExpr f (n + 1) z) z := by
+  have hd := (((A_deriv z).mul (jet_deriv ha (n + 2))).add
+      (((B_deriv z).mul (jet_deriv ha (n + 1))).const_mul ((n : ℂ) + 1))).sub
+      ((jet_deriv ha n).const_mul ((2 * (n : ℂ) + 1) ^ 2))
+  rw [show jetExpr f (n + 1) z =
+      B z * iteratedDeriv (n + 2) f z + A z * iteratedDeriv (n + 2 + 1) f z +
+        ((n : ℂ) + 1) * (-8 * iteratedDeriv (n + 1) f z + B z * iteratedDeriv (n + 1 + 1) f z) -
+        (2 * (n : ℂ) + 1) ^ 2 * iteratedDeriv (n + 1) f z by
+    simp only [jetExpr, Nat.cast_add, Nat.cast_one]
+    ring]
+  exact hd
 
-end H327572
+lemma ode_jet_eventually {f : ℂ → ℂ} (ha : AnalyticAt ℂ f 0) (n : ℕ) :
+    iteratedDeriv n (ode f) =ᶠ[𝓝 0] jetExpr f n := by
+  induction n with
+  | zero =>
+    have h₁ : iteratedDeriv 1 f = deriv f := by
+      rw [show 1 = 0 + 1 from rfl, iteratedDeriv_succ, iteratedDeriv_zero]
+    have h₂ : iteratedDeriv 2 f = deriv (deriv f) := by
+      rw [show 2 = 1 + 1 from rfl, iteratedDeriv_succ, h₁]
+    apply Filter.Eventually.of_forall
+    intro z
+    simp [ode, jetExpr, iteratedDeriv_zero, h₁, h₂]
+  | succ n ih =>
+    rw [iteratedDeriv_succ]
+    filter_upwards [ih.deriv, ha.eventually_analyticAt] with z hz hza
+    exact hz.trans (jetExpr_deriv hza n).deriv
 
-theorem OMA.solution : type_of% @OMA.S_mo_327572.main := H327572.main_proof
+lemma ode_jet {f : ℂ → ℂ} (ha : AnalyticAt ℂ f 0) (n : ℕ) :
+    iteratedDeriv n (ode f) 0 =
+      4 * ((n : ℂ) + 1) * iteratedDeriv (n + 1) f 0 -
+        (2 * (n : ℂ) + 1) ^ 2 * iteratedDeriv n f 0 := by
+  rw [(ode_jet_eventually ha n).eq_of_nhds]
+  simp [jetExpr, A, B]
+  ring
+
+lemma ode_analytic {f : ℂ → ℂ} (ha : AnalyticAt ℂ f 0) : AnalyticAt ℂ (ode f) 0 := by
+  have hz : AnalyticAt ℂ (fun z : ℂ => z) 0 := analyticAt_id
+  have h₁ : AnalyticAt ℂ (fun _ : ℂ => (1 : ℂ)) 0 := analyticAt_const
+  have h₂ : AnalyticAt ℂ (fun _ : ℂ => (2 : ℂ)) 0 := analyticAt_const
+  have h₄ : AnalyticAt ℂ (fun _ : ℂ => (4 : ℂ)) 0 := analyticAt_const
+  have hA : AnalyticAt ℂ A 0 := (h₄.mul hz).mul (h₁.sub hz)
+  have hB : AnalyticAt ℂ B 0 := h₄.mul (h₁.sub (h₂.mul hz))
+  exact ((hA.mul ha.deriv.deriv).add (hB.mul ha.deriv)).sub ha
+
+lemma eq_of_jets {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0)
+    (hj : ∀ n : ℕ, iteratedDeriv n f 0 = iteratedDeriv n g 0) :
+    f =ᶠ[𝓝 0] g := by
+  have hs : (fun n : ℕ => iteratedDeriv n g 0 / (n.factorial : ℂ)) =
+      (fun n : ℕ => iteratedDeriv n f 0 / (n.factorial : ℂ)) := by
+    funext n
+    rw [hj n]
+  have hgs := hg.hasFPowerSeriesAt
+  rw [hs] at hgs
+  obtain ⟨r, hr⟩ := hf.hasFPowerSeriesAt
+  obtain ⟨s, hs⟩ := hgs
+  filter_upwards [Metric.eball_mem_nhds (0 : ℂ) hr.r_pos,
+    Metric.eball_mem_nhds (0 : ℂ) hs.r_pos] with z hzr hzs
+  simpa only [zero_add] using (hr.sum hzr).trans (hs.sum hzs).symm
+
+lemma omega_zero : Omega1 0 = 1 := by
+  simpa [iteratedDeriv_zero, c, b] using series_jet omegaSeries 0
+
+lemma omega_ode : ode Omega1 =ᶠ[𝓝 0] (fun _ => 0) := by
+  have ha := omegaSeries.analyticAt
+  have hz : AnalyticAt ℂ (fun _ : ℂ => (0 : ℂ)) 0 := analyticAt_const
+  apply eq_of_jets (ode_analytic ha) hz
+  intro n
+  rw [iteratedDeriv_const, ite_self, ode_jet ha n, series_jet omegaSeries (n + 1),
+    series_jet omegaSeries n, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  linear_combination (n.factorial : ℂ) * c_succ n
+
+lemma ode_unique {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0)
+    (hval : f 0 = g 0) (hfode : ode f =ᶠ[𝓝 0] (fun _ => 0))
+    (hgode : ode g =ᶠ[𝓝 0] (fun _ => 0)) : f =ᶠ[𝓝 0] g := by
+  apply eq_of_jets hf hg
+  intro n
+  induction n with
+  | zero => simpa only [iteratedDeriv_zero] using hval
+  | succ n ih =>
+    have h := (hfode.trans hgode.symm).iteratedDeriv n |>.eq_of_nhds
+    rw [ode_jet hf n, ode_jet hg n, ih] at h
+    have hc : (4 : ℂ) * ((n : ℂ) + 1) ≠ 0 := by
+      apply mul_ne_zero (by norm_num)
+      exact_mod_cast n.succ_ne_zero
+    apply mul_left_cancel₀ hc
+    linear_combination h
+
+end LegendreProof
+
+open LegendreProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_327572.main := by
+  refine ⟨⟨omegaSeries.analyticAt, omega_zero, omega_ode⟩, ?_⟩
+  intro G hG hG0 hGode
+  exact ode_unique hG omegaSeries.analyticAt (hG0.trans omega_zero.symm) hGode omega_ode

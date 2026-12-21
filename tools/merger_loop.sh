@@ -209,6 +209,9 @@ source "$ROOT/base/tools/merger_order.sh" || exit 1
 source "$ROOT/base/tools/merger_pick.sh" || exit 1
 source "$ROOT/base/tools/merger_batch_dispatch.sh" || exit 1
 source "$ROOT/base/tools/merger_backoff.sh" || exit 1
+# The merger's own check on hz1 (repository variable MERGER_CHECK: off by default, shadow, hz1; tools/merger_hz1.sh).
+# Off, or missing on an older main: nothing changes.
+if [[ -r "$ROOT/base/tools/merger_hz1.sh" ]] && source "$ROOT/base/tools/merger_hz1.sh"; then merger_hz1_setup; fi
 # Intake batch (switch .github/merger-intake): reviews read from one GraphQL query per 32 queued pull requests and the
 # dispatcher's own main; a token bucket slows admissions on 429/gitmon. Missing on an older main: nothing changes.
 if [[ -r "$ROOT/base/tools/merger_intake.sh" ]]; then source "$ROOT/base/tools/merger_intake.sh" || exit 1; fi
@@ -537,6 +540,42 @@ configure_durable_writer() {
   if [[ -n ${OMA_WRITER_PG_URL:-} && ( -n $owner || ${WRITER_REQUESTED:-0} == 1 ) ]]; then
     export OMA_DEDICATED_WRITER_STORE=1
   fi
+}
+
+# The start's restore of the dedicated writer's reviews (tools/writer_admission.py restore: three store reads, then the
+# journal files). A refusal (exit 3: the store and the saved files really disagree, or a configuration or usage error
+# no retry can fix) is final. Any other failure (a store, network or file error) is retried with backoff for at most
+# MERGER_RESTORE_RETRY (300) s and never past 10 minutes before END: one database blip no longer ends a restart in
+# place. The restore is idempotent, so a retry after a partial run is safe.
+# Round 3: the budget is checked before each attempt, and each attempt runs under timeout with what is left of it, so
+# a hung or slow restore cannot pass the cap and the caller still saves the state. A timeout (124, or 137 after the
+# kill) is a transient failure: retried while budget remains, final when none does. No budget, no attempt.
+# Round 4: the 5 s KILL grace (timeout -k 5) is inside the budget too, so a child that ignores TERM is still killed by
+# stop: an attempt starts only with more than 5 s left and is given 5 s less; a retry is not slept for when no attempt
+# could follow it (the same >= as configure_durable_writer's deadline check).
+restore_durable_writer() {
+  local rc=0 delay=5 now stop left
+  now=$(date -u +%s); stop=$(( now + ${MERGER_RESTORE_RETRY:-300} ))
+  (( stop <= END - 600 )) || stop=$(( END - 600 ))
+  while :; do
+    left=$(( stop - $(date -u +%s) ))
+    if (( left <= 5 )); then
+      echo 'merger: durable writer restore: no time left before the deadline, giving up' >&2
+      return 1
+    fi
+    left=$(( left - 5 ))
+    rc=0; timeout -k 5 "$left" python3 -I "$ROOT/base/tools/writer_admission.py" restore "$ROOT" ${MERGER_RESUME:+--resume} || rc=$?
+    (( rc )) || return 0
+    if (( rc == 3 )); then echo 'merger: durable writer restore refused' >&2; return 1; fi
+    if (( rc == 124 || rc == 137 )); then echo "merger: durable writer restore timed out after ${left}s" >&2; fi
+    if (( $(date -u +%s) + delay + 5 >= stop )); then
+      echo "merger: durable writer restore still failing (exit $rc), giving up" >&2
+      return 1
+    fi
+    echo "merger: durable writer restore failed (exit $rc); retrying in ${delay}s" >&2
+    sleep "$delay"
+    delay=$(( delay * 2 > 60 ? 60 : delay * 2 ))
+  done
 }
 
 # The merger's state (the queue, what was given, refused merges to retry, credits to resend) is pushed every 5 minutes
@@ -1405,6 +1444,8 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   ( cd "$W" && VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
       OMA_SITE_YIELD_DIR="$ROOT/siteyield" OMA_FAILFAST_FILE="$ROOT/gh-failfast.tsv" OMA_GITREAD_FILE="$ROOT/git-reads.tsv" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
+  # MERGER_CHECK shadow or hz1: check-proof's verdict for this head, for the comparison with hz1's (tools/merger_hz1.sh)
+  if declare -F merger_hz1_note_checkproof >/dev/null; then merger_hz1_note_checkproof "$PR" "$SHA" "$W" "$MODE" || :; fi
   # GitHub health for the dispatcher's back-off (tools/merger_backoff.sh)
   if declare -F github_backoff_record >/dev/null; then github_backoff_record "$RC" "$W/log.txt" || true; fi
   local OUTCOME FLAGGED_ID=""
@@ -1521,7 +1562,11 @@ fi
 if [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 ]]; then
   # Restarted in place, review-rows/ holds the files the previous version left, which the dispatcher may have rewritten
   # with a later queue form of a stored review (tools/writer_admission.py restore_request): --resume restores those.
-  python3 -I "$ROOT/base/tools/writer_admission.py" restore "$ROOT" ${MERGER_RESUME:+--resume} || exit 1
+  if ! restore_durable_writer; then
+    # Restarted in place, the state is this job's own (saved before the exec): save it again before the exit (as above).
+    if [[ -n ${MERGER_RESUME:-} ]]; then state_save || echo "merger: state save failed" >&2; fi
+    exit 1
+  fi
   load_durable_writer_hints
 fi
 LAST_WRITER_SNAPSHOT=0
@@ -1877,7 +1922,8 @@ pending_poll() {
 pending_poll & PNPID=$!
 fast_poll & FPID=$!
 slow_poll & SPPID=$!
-stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" 2>/dev/null; }
+if declare -F merger_hz1_start >/dev/null; then merger_hz1_start; fi   # (MERGER_CHECK shadow or hz1 with its key only)
+stop_pollers() { kill "$FPID" "$SPPID" "$PNPID" 2>/dev/null; wait "$FPID" "$SPPID" "$PNPID" 2>/dev/null; if declare -F merger_hz1_stop >/dev/null; then merger_hz1_stop; fi; }
 mapfile -t QL < <(awk 'NF' queue.tsv); QI=0; LAST_MERGE=0; LAST_QSAVE=0; LATE_RESTART=0
 while [ "$(date -u +%s)" -lt "$END" ]; do
   NOW=$(date -u +%s)
@@ -2076,7 +2122,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
   BUSY=$RUNNING_REVIEWS
-  echo "$BUSY" > "$ROOT/busy"
+  echo "$BUSY" > "$ROOT/busy.new" && mv "$ROOT/busy.new" "$ROOT/busy"
   resyncing_slots > "$ROOT/resyncing.new" && mv "$ROOT/resyncing.new" "$ROOT/resyncing"
   if (( HANDOFF_LIMIT > 0 || WRITER_WAITING > 0 )) && (( NOW - ${LAST_HANDOFF_LOG:-0} >= 15 )); then
     LAST_HANDOFF_LOG=$NOW
@@ -2108,4 +2154,5 @@ backlog_pass_stop "final drain" $(( END + ${MERGER_FINAL_DRAIN_AFTER_END:-1350} 
 printf '%s\n' "${QL[@]:$QI}" | awk 'NF' > queue.tsv; state_save || restart_log "merger: could not save the state at the shutdown"
 echo stop > "$ROOT/ledger_loop.id"; kill "$LLOOP" 2>/dev/null; timeout -k 5 120 bash "$ROOT/base/tools/ledger_post.sh" once   # last lines
 wait "$LLOOP" 2>/dev/null
+if declare -F merger_hz1_summary >/dev/null; then merger_hz1_summary || :; fi   # (MERGER_CHECK shadow or hz1 only)
 echo "merger: time is up; the next scheduled run takes over"

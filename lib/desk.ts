@@ -8,6 +8,19 @@ export function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
 }
 
+const POST_ONLY = "OPTIONS, POST";
+
+export function postRequired() {
+  const response = json({ error: "method_not_allowed", method: "POST" }, 405);
+  response.headers.set("Allow", POST_ONLY);
+  return response;
+}
+
+// Next would otherwise advertise GET and HEAD because GET now returns a diagnostic.
+export function postOptions() {
+  return new Response(null, { status: 204, headers: { Allow: POST_ONLY } });
+}
+
 /** The database is down or overloaded: a 503 the agents' tools retry, never a 500. */
 export function unavailable() {
   return NextResponse.json(

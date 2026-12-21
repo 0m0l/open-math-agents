@@ -29,10 +29,9 @@ theorem three_pal (g n : ℕ) (hg : 2 ≤ g) (hn : n < g * (g + 1)) :
   have ha : n / (g + 1) < g := (Nat.div_lt_iff_lt_mul (by omega)).mpr hn
   obtain ⟨q, m, hq, hm, hsum⟩ : ∃ q m, q < g ∧ m < g + 1 ∧ q * (g + 1) + m = n :=
     ⟨n / (g + 1), n % (g + 1), ha, Nat.mod_lt _ (by omega), Nat.div_add_mod' n (g + 1)⟩
-  have hmin : min m (g - 1) + (m - min m (g - 1)) = m := by omega
   refine ⟨q * (g + 1), min m (g - 1), m - min m (g - 1), pal_rep g q hg hq,
     pal_lt g _ (by omega), pal_lt g _ (by omega), ?_⟩
-  rw [add_assoc, hmin, hsum]
+  omega
 
 end OMA.P_Green95_three_palindromes_R1_H2_R2_H2
 

@@ -1,1126 +1,987 @@
 import OMAStatements.S_mo_331122
-import Mathlib.SetTheory.Ordinal.FundamentalSequence
+import Mathlib.SetTheory.Ordinal.Family
 
-/-!
-# Proof of MathOverflow 331122: Ramsey theorem for p-chains in well-founded trees
+-- Problem: Coloring triples in trees
+-- Upstream: formal-conjectures statements/mo-331122.lean:0 (declaration OMA.S_mo_331122.main)
+-- Credit: @nnkostov (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-We prove the asymmetric ordinal Ramsey property `RamseyProp p k α` for all `p, k : ℕ` (`0 < k`)
-and `α : Fin k → Ordinal.{0}` by outer induction on `p : ℕ` and inner well-founded induction on
-`α : Fin k → Ordinal.{0}` under the strict coordinatewise order `CoordLt`:
-- Base case `p = 0`: `ChainOfSize P 0` is a singleton, so `Q = Set.univ \ treeDeriv P Set.univ (α c)`
-  has exact rank `α c` and is monochromatic.
-- Inductive step `p → p + 1`:
-  1. If `α i = 0`, take `Q = ∅`.
-  2. If `α i = λ` is a limit ordinal, pick a fundamental sequence `g : Iio κ → Iio λ` (`κ = λ.cof.ord`),
-     construct a strictly increasing majorant `η : Iio κ → Ordinal.{0}` with limit `μ = ⨆ η`,
-     choose a maximal node `r ∈ treeDeriv P Set.univ μ`, extract pairwise distinct immediate children
-     `ch ι` of `r` with strictly increasing subtree ranks `> η ι` via well-founded recursion on `Iio κ`,
-     and union the resulting pairwise incomparable monochromatic subtrees.
-  3. If every `α i = β i + 1` is a successor ordinal, let `γ i` be the inner IH bound for
-     `Function.update α i (β i)` and let `ζ₀` be the outer IH bound for `p` with `γ`. For a tree `P`
-     of rank `≥ ζ₀ + 1`, pick `r ∈ treeDeriv P Set.univ ζ₀`, induce a `p`-chain coloring on
-     `D = {x : P // r < x}` via `s ↦ f (insert r s)`, apply outer IH to obtain `D' ⊆ D` of rank `γ i`
-     monochromatic of color `i`, and apply inner IH to `D'`: either color `j ≠ i` of rank `α j`,
-     or color `i` of rank `β i` which extends via `insert r Q'` to rank `β i + 1 = α i`.
--/
+namespace OMA.P_mo_331122
 
-namespace MO331122Proof
+open OMA.S_mo_331122
+open scoped Classical
 
-open OMA.S_mo_331122 Order Set Cardinal
+/-! ### Section 1: Hessenberg-style strictly monotone ordinal addition -/
 
-section BasicDeriv
+/-- Recursive natural sum on `Ordinal.{0}`, strictly monotone in both arguments. -/
+noncomputable def nadd (a b : Ordinal.{0}) : Ordinal.{0} :=
+  max (⨆ x : Set.Iio a, nadd x.1 b + 1) (⨆ y : Set.Iio b, nadd a y.1 + 1)
+termination_by (a, b)
+decreasing_by
+  · exact Prod.Lex.left _ _ x.2
+  · exact Prod.Lex.right _ y.2
 
-variable {P : Type} [PartialOrder P]
+private lemma nadd_lt_nadd_right {a' a : Ordinal.{0}} (h : a' < a) (b : Ordinal.{0}) :
+    nadd a' b < nadd a b := by
+  have h1 : nadd a' b < nadd a' b + 1 := Order.lt_succ (nadd a' b)
+  have h2 : nadd a' b + 1 ≤ ⨆ x : Set.Iio a, nadd x.1 b + 1 :=
+    Ordinal.le_iSup (fun x : Set.Iio a => nadd x.1 b + 1) ⟨a', h⟩
+  have h3 : (⨆ x : Set.Iio a, nadd x.1 b + 1) ≤ nadd a b := by
+    conv_rhs => rw [nadd]
+    exact le_max_left _ _
+  exact lt_of_lt_of_le h1 (le_trans h2 h3)
 
-private lemma treeDeriv_zero (Q : Set P) : treeDeriv P Q 0 = Q := by
-  unfold treeDeriv
-  exact Ordinal.limitRecOn_zero _ _ _
+private lemma nadd_lt_nadd_left (a : Ordinal.{0}) {b' b : Ordinal.{0}} (h : b' < b) :
+    nadd a b' < nadd a b := by
+  have h1 : nadd a b' < nadd a b' + 1 := Order.lt_succ (nadd a b')
+  have h2 : nadd a b' + 1 ≤ ⨆ y : Set.Iio b, nadd a y.1 + 1 :=
+    Ordinal.le_iSup (fun y : Set.Iio b => nadd a y.1 + 1) ⟨b', h⟩
+  have h3 : (⨆ y : Set.Iio b, nadd a y.1 + 1) ≤ nadd a b := by
+    conv_rhs => rw [nadd]
+    exact le_max_right _ _
+  exact lt_of_lt_of_le h1 (le_trans h2 h3)
 
-private lemma treeDeriv_add_one (Q : Set P) (ξ : Ordinal.{0}) :
+private lemma nadd_le_nadd_right {a' a : Ordinal.{0}} (h : a' ≤ a) (b : Ordinal.{0}) :
+    nadd a' b ≤ nadd a b := by
+  rcases lt_or_eq_of_le h with hlt | rfl
+  · exact le_of_lt (nadd_lt_nadd_right hlt b)
+  · exact le_rfl
+
+private lemma nadd_le_nadd_left (a : Ordinal.{0}) {b' b : Ordinal.{0}} (h : b' ≤ b) :
+    nadd a b' ≤ nadd a b := by
+  rcases lt_or_eq_of_le h with hlt | rfl
+  · exact le_of_lt (nadd_lt_nadd_left a hlt)
+  · exact le_rfl
+
+private lemma nadd_lt_nadd_of_lt_of_le {a' a b' b : Ordinal.{0}}
+    (ha : a' < a) (hb : b' ≤ b) : nadd a' b' < nadd a b :=
+  lt_of_le_of_lt (nadd_le_nadd_left a' hb) (nadd_lt_nadd_right ha b)
+
+private lemma nadd_lt_nadd_of_le_of_lt {a' a b' b : Ordinal.{0}}
+    (ha : a' ≤ a) (hb : b' < b) : nadd a' b' < nadd a b :=
+  lt_of_le_of_lt (nadd_le_nadd_right ha b') (nadd_lt_nadd_left a hb)
+
+/-- `k`-fold natural sum of `ξ` (equals `ξ` for `k = 1`). -/
+noncomputable def naddMul : ℕ → Ordinal.{0} → Ordinal.{0}
+  | 0, _ => 0
+  | 1, ξ => ξ
+  | m + 2, ξ => nadd (naddMul (m + 1) ξ) ξ
+
+/-! ### Section 2: Theory of `treeDeriv`, `treeRank`, and `nodeRank` -/
+
+/-- Well-foundedness of a subset `Q ⊆ P` in the sense of `treeDeriv`. -/
+def IsWF (P : Type) [PartialOrder P] (Q : Set P) : Prop :=
+  ∃ η : Ordinal.{0}, treeDeriv P Q η = ∅
+
+private lemma treeDeriv_zero (P : Type) [PartialOrder P] (Q : Set P) :
+    treeDeriv P Q 0 = Q := by
+  simp [treeDeriv]
+
+private lemma treeDeriv_add_one (P : Type) [PartialOrder P] (Q : Set P) (ξ : Ordinal.{0}) :
     treeDeriv P Q (ξ + 1) =
       treeDeriv P Q ξ \ {x ∈ treeDeriv P Q ξ | ∀ y ∈ treeDeriv P Q ξ, x ≤ y → y = x} := by
   unfold treeDeriv
-  exact Ordinal.limitRecOn_add_one ξ _ _ _
+  rw [Ordinal.limitRecOn_add_one]
 
-private lemma treeDeriv_limit (Q : Set P) {o : Ordinal.{0}} (ho : Order.IsSuccLimit o) :
+private lemma treeDeriv_limit (P : Type) [PartialOrder P] (Q : Set P) {o : Ordinal.{0}}
+    (ho : Order.IsSuccLimit o) :
     treeDeriv P Q o = ⋂ (ζ : Ordinal.{0}) (_ : ζ < o), treeDeriv P Q ζ := by
   unfold treeDeriv
-  exact Ordinal.limitRecOn_limit o _ _ _ ho
+  rw [Ordinal.limitRecOn_limit _ _ _ _ ho]
 
-private lemma treeDeriv_subset_of_le (Q : Set P) {ξ η : Ordinal.{0}} (h : ξ ≤ η) :
-    treeDeriv P Q η ⊆ treeDeriv P Q ξ := by
-  induction η using Ordinal.limitRecOn generalizing ξ with
-  | zero =>
-    have h0 : ξ = 0 := le_antisymm h bot_le
-    subst h0
-    exact Subset.rfl
-  | add_one o ih =>
-    rcases lt_or_eq_of_le h with hlt | rfl
-    · have hle : ξ ≤ o := Order.le_of_lt_add_one hlt
-      rw [treeDeriv_add_one]
-      exact sdiff_subset.trans (ih hle)
-    · exact Subset.rfl
-  | limit o ho ih =>
-    rcases lt_or_eq_of_le h with hlt | rfl
-    · rw [treeDeriv_limit Q ho]
-      intro x hx
-      simp only [mem_iInter] at hx
-      exact hx ξ hlt
-    · exact Subset.rfl
+private lemma mem_treeDeriv_add_one {P : Type} [PartialOrder P] {Q : Set P} {ξ : Ordinal.{0}}
+    {x : P} :
+    x ∈ treeDeriv P Q (ξ + 1) ↔
+      x ∈ treeDeriv P Q ξ ∧ ∃ y ∈ treeDeriv P Q ξ, x < y := by
+  rw [treeDeriv_add_one]
+  constructor
+  · rintro ⟨hx, hnot⟩
+    refine ⟨hx, ?_⟩
+    by_contra hno
+    push Not at hno
+    apply hnot
+    refine ⟨hx, fun y hy hle => ?_⟩
+    rcases eq_or_lt_of_le hle with rfl | hlt
+    · rfl
+    · exact absurd hlt (hno y hy)
+  · rintro ⟨hx, y, hy, hlt⟩
+    refine ⟨hx, fun ⟨_, hmax⟩ => ne_of_lt hlt (hmax y hy (le_of_lt hlt)).symm⟩
 
-private lemma treeDeriv_subset_self (Q : Set P) (ξ : Ordinal.{0}) :
-    treeDeriv P Q ξ ⊆ Q := by
-  simpa [treeDeriv_zero] using treeDeriv_subset_of_le Q (bot_le : (0 : Ordinal.{0}) ≤ ξ)
-
-private lemma treeDeriv_mono {Q₁ Q₂ : Set P} (hQ : Q₁ ⊆ Q₂) (ξ : Ordinal.{0}) :
-    treeDeriv P Q₁ ξ ⊆ treeDeriv P Q₂ ξ := by
+private lemma treeDeriv_mono_set {P : Type} [PartialOrder P] {Q R : Set P} (hQR : Q ⊆ R)
+    (ξ : Ordinal.{0}) : treeDeriv P Q ξ ⊆ treeDeriv P R ξ := by
   induction ξ using Ordinal.limitRecOn with
   | zero =>
-    simpa [treeDeriv_zero] using hQ
-  | add_one o ih =>
-    rw [treeDeriv_add_one, treeDeriv_add_one]
-    intro x ⟨hx, hnotmax⟩
-    refine ⟨ih hx, ?_⟩
-    simp only [mem_ofPred_eq, not_and, not_forall] at hnotmax ⊢
-    intro _
-    obtain ⟨y, hy, hxy, hne⟩ := hnotmax hx
-    exact ⟨y, ih hy, hxy, hne⟩
-  | limit o ho ih =>
-    rw [treeDeriv_limit Q₁ ho, treeDeriv_limit Q₂ ho]
+    rw [treeDeriv_zero, treeDeriv_zero]
+    exact hQR
+  | add_one α ih =>
     intro x hx
-    simp only [mem_iInter] at hx ⊢
+    rw [mem_treeDeriv_add_one] at hx ⊢
+    rcases hx with ⟨hxα, y, hyα, hxy⟩
+    exact ⟨ih hxα, y, ih hyα, hxy⟩
+  | limit o ho ih =>
+    rw [treeDeriv_limit _ _ ho, treeDeriv_limit _ _ ho]
+    intro x hx
+    simp only [Set.mem_iInter] at hx ⊢
     intro ζ hζ
     exact ih ζ hζ (hx ζ hζ)
 
-private lemma wf_of_subset {Q₁ Q₂ : Set P} (hQ₂ : ∃ η : Ordinal.{0}, treeDeriv P Q₂ η = ∅)
-    (hsub : Q₁ ⊆ Q₂) : ∃ η : Ordinal.{0}, treeDeriv P Q₁ η = ∅ := by
-  obtain ⟨η, hη⟩ := hQ₂
-  refine ⟨η, eq_empty_of_subset_empty ?_⟩
-  rw [← hη]
-  exact treeDeriv_mono hsub η
+private lemma treeDeriv_antitone {P : Type} [PartialOrder P] (Q : Set P)
+    {α β : Ordinal.{0}} (h : α ≤ β) : treeDeriv P Q β ⊆ treeDeriv P Q α := by
+  induction β using Ordinal.limitRecOn with
+  | zero =>
+    have hα : α = 0 := le_antisymm h (zero_le : 0 ≤ α)
+    subst hα
+    exact subset_rfl
+  | add_one γ ih =>
+    rcases eq_or_lt_of_le h with rfl | hlt
+    · exact subset_rfl
+    · have hαγ : α ≤ γ := Order.lt_add_one_iff.mp hlt
+      intro x hx
+      exact ih hαγ (mem_treeDeriv_add_one.mp hx).1
+  | limit o ho ih =>
+    rcases eq_or_lt_of_le h with rfl | hlt
+    · exact subset_rfl
+    · rw [treeDeriv_limit _ _ ho]
+      intro x hx
+      simp only [Set.mem_iInter] at hx
+      exact hx α hlt
 
-private lemma treeDeriv_eq_empty_iff {Q : Set P} (hQ : ∃ η : Ordinal.{0}, treeDeriv P Q η = ∅)
-    {ξ : Ordinal.{0}} : treeDeriv P Q ξ = ∅ ↔ treeRank P Q ≤ ξ := by
+private lemma treeDeriv_subset_self {P : Type} [PartialOrder P] (Q : Set P) (ξ : Ordinal.{0}) :
+    treeDeriv P Q ξ ⊆ Q := by
+  simpa [treeDeriv_zero] using treeDeriv_antitone Q (zero_le : 0 ≤ ξ)
+
+private lemma isWF_mono {P : Type} [PartialOrder P] {Q R : Set P} (hQR : Q ⊆ R)
+    (hR : IsWF P R) : IsWF P Q := by
+  rcases hR with ⟨η, hη⟩
+  refine ⟨η, Set.subset_eq_empty ?_ hη⟩
+  exact treeDeriv_mono_set hQR η
+
+private lemma treeDeriv_treeRank {P : Type} [PartialOrder P] {Q : Set P} (hWF : IsWF P Q) :
+    treeDeriv P Q (treeRank P Q) = ∅ :=
+  csInf_mem hWF
+
+private lemma treeRank_le_iff {P : Type} [PartialOrder P] {Q : Set P} (hWF : IsWF P Q)
+    {ξ : Ordinal.{0}} : treeRank P Q ≤ ξ ↔ treeDeriv P Q ξ = ∅ := by
   constructor
-  · intro hξ
-    exact csInf_le' hξ
   · intro hle
-    have hmem : treeRank P Q ∈ {η : Ordinal.{0} | treeDeriv P Q η = ∅} :=
-      csInf_mem hQ
-    exact eq_empty_of_subset_empty (hmem ▸ treeDeriv_subset_of_le Q hle)
+    exact Set.subset_eq_empty (treeDeriv_antitone Q hle) (treeDeriv_treeRank hWF)
+  · intro hEmpty
+    exact csInf_le' hEmpty
 
-private lemma treeDeriv_nonempty_iff {Q : Set P} (hQ : ∃ η : Ordinal.{0}, treeDeriv P Q η = ∅)
-    {ξ : Ordinal.{0}} : (treeDeriv P Q ξ).Nonempty ↔ ξ < treeRank P Q := by
-  rw [nonempty_iff_ne_empty, ne_eq, treeDeriv_eq_empty_iff hQ, not_le]
+private lemma lt_treeRank_iff {P : Type} [PartialOrder P] {Q : Set P} (hWF : IsWF P Q)
+    {ξ : Ordinal.{0}} : ξ < treeRank P Q ↔ (treeDeriv P Q ξ).Nonempty := by
+  rw [← not_le, treeRank_le_iff hWF, Set.nonempty_iff_ne_empty]
 
-private lemma treeRank_eq_of_iff {Q : Set P} (hQ : ∃ η : Ordinal.{0}, treeDeriv P Q η = ∅)
-    {ξ : Ordinal.{0}} (hempty : treeDeriv P Q ξ = ∅)
-    (hne : ∀ σ < ξ, (treeDeriv P Q σ).Nonempty) : treeRank P Q = ξ := by
+private lemma treeRank_mono {P : Type} [PartialOrder P] {Q R : Set P} (hQR : Q ⊆ R)
+    (hR : IsWF P R) : treeRank P Q ≤ treeRank P R := by
+  rw [treeRank_le_iff (isWF_mono hQR hR)]
+  exact Set.subset_eq_empty (treeDeriv_mono_set hQR (treeRank P R)) (treeDeriv_treeRank hR)
+
+private lemma treeDeriv_empty (P : Type) [PartialOrder P] (ξ : Ordinal.{0}) :
+    treeDeriv P (∅ : Set P) ξ = ∅ :=
+  Set.subset_eq_empty (treeDeriv_subset_self ∅ ξ) rfl
+
+private lemma isWF_empty (P : Type) [PartialOrder P] : IsWF P (∅ : Set P) :=
+  ⟨0, treeDeriv_zero P ∅⟩
+
+private lemma treeRank_empty (P : Type) [PartialOrder P] : treeRank P (∅ : Set P) = 0 :=
+  le_antisymm ((treeRank_le_iff (isWF_empty P)).mpr (treeDeriv_zero P ∅)) zero_le
+
+/-- If `W` is upward closed inside `Q`, intersecting with `W` commutes with `treeDeriv`. -/
+private lemma treeDeriv_inter_upward {P : Type} [PartialOrder P] (Q W : Set P)
+    (hW : ∀ x ∈ Q, x ∈ W → ∀ y ∈ Q, x ≤ y → y ∈ W) (ξ : Ordinal.{0}) :
+    treeDeriv P (Q ∩ W) ξ = treeDeriv P Q ξ ∩ W := by
+  induction ξ using Ordinal.limitRecOn with
+  | zero =>
+    rw [treeDeriv_zero, treeDeriv_zero]
+  | add_one α ih =>
+    ext x
+    rw [mem_treeDeriv_add_one, Set.mem_inter_iff, mem_treeDeriv_add_one, ih]
+    constructor
+    · rintro ⟨⟨hxα, hxW⟩, y, ⟨hyα, _⟩, hxy⟩
+      exact ⟨⟨hxα, y, hyα, hxy⟩, hxW⟩
+    · rintro ⟨⟨hxα, y, hyα, hxy⟩, hxW⟩
+      have hxQ : x ∈ Q := treeDeriv_subset_self Q α hxα
+      have hyQ : y ∈ Q := treeDeriv_subset_self Q α hyα
+      exact ⟨⟨hxα, hxW⟩, y, ⟨hyα, hW x hxQ hxW y hyQ (le_of_lt hxy)⟩, hxy⟩
+  | limit o ho ih =>
+    ext x
+    rw [treeDeriv_limit _ _ ho, Set.mem_inter_iff, treeDeriv_limit _ _ ho]
+    simp only [Set.mem_iInter]
+    constructor
+    · intro h
+      have h0 : (0 : Ordinal.{0}) < o := ho.pos
+      have hxW : x ∈ W := by
+        have := h 0 h0
+        rw [ih 0 h0] at this
+        exact this.2
+      exact ⟨fun ζ hζ => (ih ζ hζ ▸ h ζ hζ).1, hxW⟩
+    · rintro ⟨h, hxW⟩ ζ hζ
+      rw [ih ζ hζ]
+      exact ⟨h ζ hζ, hxW⟩
+
+/-- The rank of the strict upper cone of `x` in `Q`. -/
+noncomputable def nodeRank (P : Type) [PartialOrder P] (Q : Set P) (x : P) : Ordinal.{0} :=
+  treeRank P (Q ∩ {y : P | x < y})
+
+private lemma mem_treeDeriv_iff_le_nodeRank {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) {x : P} (hx : x ∈ Q) (ξ : Ordinal.{0}) :
+    x ∈ treeDeriv P Q ξ ↔ ξ ≤ nodeRank P Q x := by
+  induction ξ using Ordinal.limitRecOn with
+  | zero =>
+    rw [treeDeriv_zero]
+    exact ⟨fun _ => zero_le, fun _ => hx⟩
+  | add_one α ih =>
+    rw [mem_treeDeriv_add_one, Order.add_one_le_iff]
+    have hWFx : IsWF P (Q ∩ {y : P | x < y}) := isWF_mono Set.inter_subset_left hWF
+    have hup : treeDeriv P (Q ∩ {y : P | x < y}) α = treeDeriv P Q α ∩ {y : P | x < y} :=
+      treeDeriv_inter_upward Q {y : P | x < y}
+        (fun a _ ha b _ hab => lt_of_lt_of_le ha hab) α
+    constructor
+    · rintro ⟨_, y, hyα, hxy⟩
+      change α < treeRank P (Q ∩ {y : P | x < y})
+      rw [lt_treeRank_iff hWFx, hup]
+      exact ⟨y, hyα, hxy⟩
+    · intro hlt
+      refine ⟨ih.mpr (le_of_lt hlt), ?_⟩
+      change α < treeRank P (Q ∩ {y : P | x < y}) at hlt
+      rw [lt_treeRank_iff hWFx, hup] at hlt
+      rcases hlt with ⟨y, hyα, hxy⟩
+      exact ⟨y, hyα, hxy⟩
+  | limit o ho ih =>
+    rw [treeDeriv_limit _ _ ho]
+    simp only [Set.mem_iInter]
+    constructor
+    · intro h
+      by_contra hlt
+      push Not at hlt
+      have hsucc : nodeRank P Q x + 1 < o := ho.add_one_lt hlt
+      have hle : nodeRank P Q x + 1 ≤ nodeRank P Q x :=
+        (ih (nodeRank P Q x + 1) hsucc).mp (h (nodeRank P Q x + 1) hsucc)
+      exact not_lt_of_ge hle (Order.lt_succ _)
+    · intro hle ζ hζ
+      exact (ih ζ hζ).mpr (le_trans (le_of_lt hζ) hle)
+
+private lemma nodeRank_lt_of_lt {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) {x y : P} (hx : x ∈ Q) (hy : y ∈ Q) (hxy : x < y) :
+    nodeRank P Q y < nodeRank P Q x := by
+  have hyMem : y ∈ treeDeriv P Q (nodeRank P Q y) :=
+    (mem_treeDeriv_iff_le_nodeRank hWF hy _).mpr le_rfl
+  have hxMem : x ∈ treeDeriv P Q (nodeRank P Q y + 1) := by
+    rw [mem_treeDeriv_add_one]
+    have hxMem0 : x ∈ treeDeriv P Q (nodeRank P Q y) := by
+      have : treeRank P (Q ∩ {z | y < z}) ≤ treeRank P (Q ∩ {z | x < z}) :=
+        treeRank_mono (fun z ⟨hzQ, hyz⟩ => ⟨hzQ, lt_trans hxy hyz⟩)
+          (isWF_mono Set.inter_subset_left hWF)
+      exact (mem_treeDeriv_iff_le_nodeRank hWF hx _).mpr this
+    exact ⟨hxMem0, y, hyMem, hxy⟩
+  exact Order.add_one_le_iff.mp ((mem_treeDeriv_iff_le_nodeRank hWF hx _).mp hxMem)
+
+private lemma wf_gt_of_isWF {P : Type} [PartialOrder P] {Q : Set P} (hWF : IsWF P Q) :
+    WellFounded (fun a b : Q => b.1 < a.1) := by
+  have hsub : Subrelation (fun a b : Q => b.1 < a.1)
+      (InvImage (· < ·) (fun a : Q => nodeRank P Q a.1)) := by
+    intro a b hab
+    exact nodeRank_lt_of_lt hWF b.2 a.2 hab
+  exact Subrelation.wf hsub (InvImage.wf _ wellFounded_lt)
+
+private lemma treeRank_eq_iSup_nodeRank {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) :
+    treeRank P Q = ⨆ x : Q, (nodeRank P Q x.1 + 1) := by
   apply le_antisymm
-  · exact (treeDeriv_eq_empty_iff hQ).mp hempty
+  · rw [treeRank_le_iff hWF]
+    ext x
+    simp only [Set.mem_empty_iff_false, iff_false]
+    intro hx
+    have hxQ : x ∈ Q := treeDeriv_subset_self Q _ hx
+    have hle : (⨆ y : Q, (nodeRank P Q y.1 + 1)) ≤ nodeRank P Q x :=
+      (mem_treeDeriv_iff_le_nodeRank hWF hxQ _).mp hx
+    have hge : nodeRank P Q x + 1 ≤ ⨆ y : Q, (nodeRank P Q y.1 + 1) :=
+      Ordinal.le_iSup (fun y : Q => nodeRank P Q y.1 + 1) ⟨x, hxQ⟩
+    exact not_lt_of_ge (le_trans hge hle) (Order.lt_succ _)
+  · rw [Ordinal.iSup_le_iff]
+    rintro ⟨x, hxQ⟩
+    rw [Order.add_one_le_iff, lt_treeRank_iff hWF]
+    exact ⟨x, (mem_treeDeriv_iff_le_nodeRank hWF hxQ _).mpr le_rfl⟩
+
+private lemma nodeRank_inter_upper {P : Type} [PartialOrder P] (Q : Set P) {x y : P}
+    (hxy : x < y) :
+    nodeRank P (Q ∩ {z : P | x < z}) y = nodeRank P Q y := by
+  unfold nodeRank
+  congr 1
+  ext z
+  simp only [Set.mem_inter_iff, Set.mem_ofPred_eq]
+  exact ⟨fun ⟨⟨hzQ, _⟩, hyz⟩ => ⟨hzQ, hyz⟩, fun ⟨hzQ, hyz⟩ => ⟨⟨hzQ, lt_trans hxy hyz⟩, hyz⟩⟩
+
+private lemma nodeRank_eq_iSup {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) (x : P) :
+    nodeRank P Q x = ⨆ y : ↥(Q ∩ {z : P | x < z}), (nodeRank P Q y.1 + 1) := by
+  have hWFx : IsWF P (Q ∩ {z : P | x < z}) := isWF_mono Set.inter_subset_left hWF
+  calc nodeRank P Q x
+      = treeRank P (Q ∩ {z : P | x < z}) := rfl
+    _ = ⨆ y : ↥(Q ∩ {z : P | x < z}), (nodeRank P (Q ∩ {z : P | x < z}) y.1 + 1) :=
+          treeRank_eq_iSup_nodeRank hWFx
+    _ = ⨆ y : ↥(Q ∩ {z : P | x < z}), (nodeRank P Q y.1 + 1) := by
+          congr 1
+          ext y
+          rw [nodeRank_inter_upper Q y.2.2]
+
+private lemma nodeRank_le_treeRank {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) (x : P) : nodeRank P Q x ≤ treeRank P Q :=
+  treeRank_mono Set.inter_subset_left hWF
+
+private lemma nodeRank_lt_treeRank_of_mem {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) {x : P} (hx : x ∈ Q) : nodeRank P Q x < treeRank P Q := by
+  rw [lt_treeRank_iff hWF]
+  exact ⟨x, (mem_treeDeriv_iff_le_nodeRank hWF hx _).mpr le_rfl⟩
+
+private lemma nodeRank_antitone_pt {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) {x y : P} (hxy : x ≤ y) : nodeRank P Q y ≤ nodeRank P Q x :=
+  treeRank_mono (fun _ ⟨hzQ, hyz⟩ => ⟨hzQ, lt_of_le_of_lt hxy hyz⟩)
+    (isWF_mono Set.inter_subset_left hWF)
+
+/-- Subadditivity of `treeRank` under binary union via the natural sum `nadd`. -/
+private lemma treeRank_union_le_nadd {P : Type} [PartialOrder P] {A B : Set P}
+    (hWF : IsWF P (A ∪ B)) :
+    treeRank P (A ∪ B) ≤ nadd (treeRank P A) (treeRank P B) := by
+  have hWFA : IsWF P A := isWF_mono Set.subset_union_left hWF
+  have hWFB : IsWF P B := isWF_mono Set.subset_union_right hWF
+  have hnode : ∀ x : ↥(A ∪ B),
+      nodeRank P (A ∪ B) x.1 ≤ nadd (nodeRank P A x.1) (nodeRank P B x.1) := by
+    intro x
+    induction x using (wf_gt_of_isWF hWF).induction with
+    | h x ih =>
+      rw [nodeRank_eq_iSup hWF x.1, Ordinal.iSup_le_iff]
+      rintro ⟨y, hyAB, hxy⟩
+      rw [Order.add_one_le_iff]
+      have hih := ih ⟨y, hyAB⟩ hxy
+      rcases hyAB with hyA | hyB
+      · have hA : nodeRank P A y < nodeRank P A x.1 := by
+          have h1 : nodeRank P (A ∩ {z | x.1 < z}) y < treeRank P (A ∩ {z | x.1 < z}) :=
+            nodeRank_lt_treeRank_of_mem (isWF_mono Set.inter_subset_left hWFA) ⟨hyA, hxy⟩
+          rwa [nodeRank_inter_upper A hxy] at h1
+        have hB : nodeRank P B y ≤ nodeRank P B x.1 := nodeRank_antitone_pt hWFB (le_of_lt hxy)
+        exact lt_of_le_of_lt hih (nadd_lt_nadd_of_lt_of_le hA hB)
+      · have hA : nodeRank P A y ≤ nodeRank P A x.1 := nodeRank_antitone_pt hWFA (le_of_lt hxy)
+        have hB : nodeRank P B y < nodeRank P B x.1 := by
+          have h1 : nodeRank P (B ∩ {z | x.1 < z}) y < treeRank P (B ∩ {z | x.1 < z}) :=
+            nodeRank_lt_treeRank_of_mem (isWF_mono Set.inter_subset_left hWFB) ⟨hyB, hxy⟩
+          rwa [nodeRank_inter_upper B hxy] at h1
+        exact lt_of_le_of_lt hih (nadd_lt_nadd_of_le_of_lt hA hB)
+  rw [treeRank_eq_iSup_nodeRank hWF, Ordinal.iSup_le_iff]
+  rintro ⟨x, hxAB⟩
+  rw [Order.add_one_le_iff]
+  have hx := hnode ⟨x, hxAB⟩
+  rcases hxAB with hxA | hxB
+  · exact lt_of_le_of_lt hx
+      (nadd_lt_nadd_of_lt_of_le (nodeRank_lt_treeRank_of_mem hWFA hxA) (nodeRank_le_treeRank hWFB x))
+  · exact lt_of_le_of_lt hx
+      (nadd_lt_nadd_of_le_of_lt (nodeRank_le_treeRank hWFA x) (nodeRank_lt_treeRank_of_mem hWFB hxB))
+
+/-- Pruning a well-founded subset `Q` of rank `≥ ξ` to a subset of exact rank `ξ`. -/
+private lemma exists_subset_treeRank_eq {P : Type} [PartialOrder P] {Q : Set P}
+    (hWF : IsWF P Q) {ξ : Ordinal.{0}} (hξ : ξ ≤ treeRank P Q) :
+    ∃ Q' : Set P, Q' ⊆ Q ∧ IsWF P Q' ∧ treeRank P Q' = ξ := by
+  let W : Set P := (treeDeriv P Q ξ)ᶜ
+  have hW : ∀ x ∈ Q, x ∈ W → ∀ y ∈ Q, x ≤ y → y ∈ W := by
+    intro x hxQ hxW y hyQ hxy hyD
+    apply hxW
+    rcases eq_or_lt_of_le hxy with rfl | hlt
+    · exact hyD
+    · have hle : ξ ≤ nodeRank P Q y := (mem_treeDeriv_iff_le_nodeRank hWF hyQ ξ).mp hyD
+      have hlt' : nodeRank P Q y < nodeRank P Q x := nodeRank_lt_of_lt hWF hxQ hyQ hlt
+      exact (mem_treeDeriv_iff_le_nodeRank hWF hxQ ξ).mpr (le_trans hle (le_of_lt hlt'))
+  let Q' : Set P := Q ∩ W
+  have hQ'sub : Q' ⊆ Q := Set.inter_subset_left
+  have hWF' : IsWF P Q' := isWF_mono hQ'sub hWF
+  have hderiv : ∀ α : Ordinal.{0}, treeDeriv P Q' α = treeDeriv P Q α ∩ W :=
+    treeDeriv_inter_upward Q W hW
+  refine ⟨Q', hQ'sub, hWF', le_antisymm ?_ ?_⟩
+  · rw [treeRank_le_iff hWF', hderiv ξ]
+    exact Set.inter_compl_self _
   · by_contra hlt
     push Not at hlt
-    exact ((treeDeriv_nonempty_iff hQ).mp (hne (treeRank P Q) hlt)).ne rfl
+    have hα : treeRank P Q' < treeRank P Q := lt_of_lt_of_le hlt hξ
+    have hne : (treeDeriv P Q (treeRank P Q')).Nonempty := (lt_treeRank_iff hWF).mp hα
+    let T : Set Q := {a : Q | a.1 ∈ treeDeriv P Q (treeRank P Q')}
+    have hTne : T.Nonempty := by
+      rcases hne with ⟨x, hx⟩
+      exact ⟨⟨x, treeDeriv_subset_self Q _ hx⟩, hx⟩
+    have hmin := (wf_gt_of_isWF hWF).has_min T hTne
+    rcases hmin with ⟨⟨x, hxQ⟩, hxD, hxmax⟩
+    have hxnotSucc : x ∉ treeDeriv P Q (treeRank P Q' + 1) := by
+      intro hsucc
+      rcases (mem_treeDeriv_add_one.mp hsucc).2 with ⟨y, hyD, hxy⟩
+      exact hxmax ⟨y, treeDeriv_subset_self Q _ hyD⟩ hyD hxy
+    have hxW : x ∈ W := by
+      intro hxξ
+      have hle : treeRank P Q' + 1 ≤ ξ := Order.add_one_le_iff.mpr hlt
+      exact hxnotSucc (treeDeriv_antitone Q hle hxξ)
+    have hxQ' : x ∈ treeDeriv P Q' (treeRank P Q') := by
+      rw [hderiv]
+      exact ⟨hxD, hxW⟩
+    rw [treeDeriv_treeRank hWF'] at hxQ'
+    exact hxQ'
 
-private lemma treeDeriv_eq_of_eq_add_one (Q : Set P) {ξ : Ordinal.{0}}
-    (heq : treeDeriv P Q (ξ + 1) = treeDeriv P Q ξ) :
-    ∀ η : Ordinal.{0}, ξ ≤ η → treeDeriv P Q η = treeDeriv P Q ξ := by
-  intro η hle
-  induction η using Ordinal.limitRecOn with
-  | zero =>
-    have h0 : ξ = 0 := le_antisymm hle bot_le
-    subst h0; rfl
-  | add_one o ih =>
-    rcases lt_or_eq_of_le hle with hlt | rfl
-    · have ho : ξ ≤ o := Order.le_of_lt_add_one hlt
-      have ho_eq := ih ho
-      rw [treeDeriv_add_one, ho_eq, ← treeDeriv_add_one, heq]
-    · rfl
-  | limit o ho ih =>
-    rcases lt_or_eq_of_le hle with hlt | rfl
-    · apply Subset.antisymm
-      · exact treeDeriv_subset_of_le Q hlt.le
-      · rw [treeDeriv_limit Q ho]
-        intro x hx
-        simp only [mem_iInter]
-        intro ζ hζ
-        rcases le_total ζ ξ with hζξ | hξζ
-        · exact treeDeriv_subset_of_le Q hζξ hx
-        · rw [ih ζ hζ hξζ]; exact hx
-    · rfl
+/-! ### Section 3: Minimal elements and pairwise incomparable cones in `IsTree P` -/
 
-private lemma exists_maximal_treeDeriv {Q : Set P} (hQ : ∃ η : Ordinal.{0}, treeDeriv P Q η = ∅)
-    {ξ : Ordinal.{0}} (hne : (treeDeriv P Q ξ).Nonempty) :
-    ∃ r ∈ treeDeriv P Q ξ, ∀ y ∈ treeDeriv P Q ξ, r ≤ y → y = r := by
-  by_contra hno
-  push Not at hno
-  have heq : treeDeriv P Q (ξ + 1) = treeDeriv P Q ξ := by
-    rw [treeDeriv_add_one]
-    ext x
-    simp only [Set.mem_sdiff, mem_ofPred_eq, not_and, not_forall, and_iff_left_iff_imp]
-    intro hx _
-    obtain ⟨y, hy, hxy, hne'⟩ := hno x hx
-    exact ⟨y, hy, hxy, hne'⟩
-  obtain ⟨η, hη⟩ := hQ
-  have hmax : treeDeriv P Q (max ξ η) = treeDeriv P Q ξ :=
-    treeDeriv_eq_of_eq_add_one Q heq (max ξ η) (le_max_left ξ η)
-  have hempty : treeDeriv P Q (max ξ η) = ∅ :=
-    eq_empty_of_subset_empty (hη ▸ treeDeriv_subset_of_le Q (le_max_right ξ η))
-  rw [hmax] at hempty
-  exact hne.ne_empty hempty
-
-private lemma treeDeriv_univ_downward_closed {ξ : Ordinal.{0}} {x y : P}
-    (hy : y ∈ treeDeriv P Set.univ ξ) (hxy : x ≤ y) : x ∈ treeDeriv P Set.univ ξ := by
-  induction ξ using Ordinal.limitRecOn with
-  | zero =>
-    simp [treeDeriv_zero]
-  | add_one o ih =>
-    rw [treeDeriv_add_one] at hy ⊢
-    rcases eq_or_lt_of_le hxy with rfl | hlt
-    · exact hy
-    · refine ⟨ih hy.1, ?_⟩
-      simp only [mem_ofPred_eq, not_and, not_forall]
-      intro _
-      exact ⟨y, hy.1, hlt.le, hlt.ne'⟩
-  | limit o ho ih =>
-    rw [treeDeriv_limit Set.univ ho] at hy ⊢
-    simp only [mem_iInter] at hy ⊢
-    intro ζ hζ
-    exact ih ζ hζ (hy ζ hζ)
-
-private lemma treeDeriv_upward_closed {U : Set P}
-    (hU : ∀ x ∈ U, ∀ y : P, x ≤ y → y ∈ U) (ξ : Ordinal.{0}) :
-    treeDeriv P U ξ = treeDeriv P Set.univ ξ ∩ U := by
-  induction ξ using Ordinal.limitRecOn with
-  | zero =>
-    simp [treeDeriv_zero]
-  | add_one o ih =>
-    rw [treeDeriv_add_one, treeDeriv_add_one, ih]
-    ext x
-    simp only [Set.mem_sdiff, mem_inter_iff, mem_ofPred_eq, not_and, not_forall]
-    constructor
-    · rintro ⟨⟨hxP, hxU⟩, hnot⟩
-      refine ⟨⟨hxP, fun _ => ?_⟩, hxU⟩
-      obtain ⟨y, ⟨hyP, _⟩, hxy, hne⟩ := hnot ⟨hxP, hxU⟩
-      exact ⟨y, hyP, hxy, hne⟩
-    · rintro ⟨⟨hxP, hnot⟩, hxU⟩
-      refine ⟨⟨hxP, hxU⟩, fun _ => ?_⟩
-      obtain ⟨y, hyP, hxy, hne⟩ := hnot hxP
-      exact ⟨y, ⟨hyP, hU x hxU y hxy⟩, hxy, hne⟩
-  | limit o ho ih =>
-    rw [treeDeriv_limit U ho, treeDeriv_limit Set.univ ho]
-    ext x
-    simp only [mem_iInter, mem_inter_iff]
-    constructor
-    · intro hx
-      have h0 : (0 : Ordinal.{0}) < o := ho.bot_lt
-      have hx0 : x ∈ treeDeriv P Set.univ 0 ∩ U := ih 0 h0 ▸ hx 0 h0
-      exact ⟨fun ζ hζ => (ih ζ hζ ▸ hx ζ hζ).1, hx0.2⟩
-    · rintro ⟨hxP, hxU⟩ ζ hζ
-      rw [ih ζ hζ]
-      exact ⟨hxP ζ hζ, hxU⟩
-
-private lemma treeRank_compl_treeDeriv (hP : ∃ η : Ordinal.{0}, treeDeriv P Set.univ η = ∅)
-    {ξ : Ordinal.{0}} (hξ : ξ ≤ treeRank P Set.univ) :
-    let Q : Set P := Set.univ \ treeDeriv P Set.univ ξ
-    (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧ treeRank P Q = ξ := by
-  intro Q
-  have hQ_up : ∀ x ∈ Q, ∀ y : P, x ≤ y → y ∈ Q := by
-    intro x hx y hxy
-    refine ⟨mem_univ y, fun hy => hx.2 (treeDeriv_univ_downward_closed hy hxy)⟩
-  have hderiv : ∀ σ : Ordinal.{0}, treeDeriv P Q σ = treeDeriv P Set.univ σ \ treeDeriv P Set.univ ξ := by
-    intro σ
-    rw [treeDeriv_upward_closed hQ_up σ]
-    ext x
-    simp [Q]
-  have hempty : treeDeriv P Q ξ = ∅ := by
-    rw [hderiv ξ, sdiff_self]
-  have hQwf : ∃ η : Ordinal.{0}, treeDeriv P Q η = ∅ := ⟨ξ, hempty⟩
-  refine ⟨hQwf, treeRank_eq_of_iff hQwf hempty fun σ hσ => ?_⟩
-  have hne : (treeDeriv P Set.univ σ).Nonempty :=
-    (treeDeriv_nonempty_iff hP).mpr (hσ.trans_le hξ)
-  obtain ⟨r, hr, hrmax⟩ := exists_maximal_treeDeriv hP hne
-  refine ⟨r, ?_⟩
-  rw [hderiv σ]
-  refine ⟨hr, fun hrξ => ?_⟩
-  have hr1 : r ∈ treeDeriv P Set.univ (σ + 1) :=
-    treeDeriv_subset_of_le Set.univ (Order.add_one_le_of_lt hσ) hrξ
-  rw [treeDeriv_add_one] at hr1
-  exact hr1.2 ⟨hr, hrmax⟩
-
-private lemma treeDeriv_insert_root_inter {Q' : Set P} {r : P} (hr : ∀ y ∈ Q', r < y)
-    (σ : Ordinal.{0}) : treeDeriv P (insert r Q') σ ∩ Q' = treeDeriv P Q' σ := by
-  induction σ using Ordinal.limitRecOn with
-  | zero =>
-    rw [treeDeriv_zero, treeDeriv_zero]
-    ext x
-    simp only [mem_inter_iff, mem_insert_iff, and_iff_right_iff_imp]
-    intro hx; exact Or.inr hx
-  | add_one o ih =>
-    rw [treeDeriv_add_one, treeDeriv_add_one]
-    ext x
-    simp only [mem_inter_iff, Set.mem_sdiff, mem_ofPred_eq, not_and, not_forall]
-    constructor
-    · rintro ⟨⟨hxo, hnot⟩, hxQ⟩
-      have hx' : x ∈ treeDeriv P Q' o := ih ▸ ⟨hxo, hxQ⟩
-      refine ⟨hx', fun _ => ?_⟩
-      obtain ⟨y, hyo, hxy, hne⟩ := hnot hxo
-      have hyQ : y ∈ Q' := by
-        have hy_ins : y ∈ insert r Q' := treeDeriv_subset_self _ o hyo
-        rcases mem_insert_iff.mp hy_ins with hyr | hyQ
-        · rw [hyr] at hxy
-          exact absurd (lt_of_lt_of_le (hr x hxQ) hxy) (lt_irrefl r)
-        · exact hyQ
-      exact ⟨y, ih ▸ ⟨hyo, hyQ⟩, hxy, hne⟩
-    · rintro ⟨hx', hnot⟩
-      have hxQ : x ∈ Q' := treeDeriv_subset_self Q' o hx'
-      have hxo : x ∈ treeDeriv P (insert r Q') o := (ih ▸ hx').1
-      refine ⟨⟨hxo, fun _ => ?_⟩, hxQ⟩
-      obtain ⟨y, hy', hxy, hne⟩ := hnot hx'
-      exact ⟨y, (ih ▸ hy').1, hxy, hne⟩
-  | limit o ho ih =>
-    rw [treeDeriv_limit (insert r Q') ho, treeDeriv_limit Q' ho]
-    ext x
-    simp only [mem_inter_iff, mem_iInter]
-    constructor
-    · rintro ⟨hx, hxQ⟩ ζ hζ
-      rw [← ih ζ hζ]
-      exact ⟨hx ζ hζ, hxQ⟩
-    · intro hx
-      have h0 : (0 : Ordinal.{0}) < o := ho.bot_lt
-      have hxQ : x ∈ Q' := treeDeriv_subset_self Q' 0 (hx 0 h0)
-      refine ⟨fun ζ hζ => ?_, hxQ⟩
-      exact (ih ζ hζ ▸ hx ζ hζ).1
-
-private lemma mem_treeDeriv_insert_root {Q' : Set P} {r : P} (hr : ∀ y ∈ Q', r < y)
-    (hQ' : ∃ η : Ordinal.{0}, treeDeriv P Q' η = ∅) :
-    ∀ σ : Ordinal.{0}, σ ≤ treeRank P Q' → r ∈ treeDeriv P (insert r Q') σ := by
-  intro σ hσ
-  induction σ using Ordinal.limitRecOn with
-  | zero =>
-    rw [treeDeriv_zero]; exact mem_insert r Q'
-  | add_one o ih =>
-    have ho_lt : o < treeRank P Q' := lt_of_lt_of_le (Order.lt_succ o) hσ
-    have hro : r ∈ treeDeriv P (insert r Q') o := ih ho_lt.le
-    obtain ⟨y, hy⟩ := (treeDeriv_nonempty_iff hQ').mpr ho_lt
-    have hyQ : y ∈ Q' := treeDeriv_subset_self Q' o hy
-    have hyo : y ∈ treeDeriv P (insert r Q') o :=
-      (treeDeriv_insert_root_inter hr o ▸ hy).1
-    rw [treeDeriv_add_one]
-    refine ⟨hro, ?_⟩
-    simp only [mem_ofPred_eq, not_and, not_forall]
-    intro _
-    exact ⟨y, hyo, (hr y hyQ).le, (hr y hyQ).ne'⟩
-  | limit o ho ih =>
-    rw [treeDeriv_limit (insert r Q') ho]
-    simp only [mem_iInter]
-    intro ζ hζ
-    exact ih ζ hζ (hζ.le.trans hσ)
-
-private lemma treeRank_insert_root {Q' : Set P} {r : P} (hr : ∀ y ∈ Q', r < y)
-    (hQ' : ∃ η : Ordinal.{0}, treeDeriv P Q' η = ∅) :
-    (∃ η : Ordinal.{0}, treeDeriv P (insert r Q') η = ∅) ∧
-      treeRank P (insert r Q') = treeRank P Q' + 1 := by
-  set α := treeRank P Q'
-  have hQ'_empty : treeDeriv P Q' α = ∅ := (treeDeriv_eq_empty_iff hQ').mpr le_rfl
-  have hrα : r ∈ treeDeriv P (insert r Q') α := mem_treeDeriv_insert_root hr hQ' α le_rfl
-  have hα_eq : treeDeriv P (insert r Q') α = {r} := by
-    ext x
-    simp only [mem_singleton_iff]
-    constructor
-    · intro hx
-      have hx_ins : x ∈ insert r Q' := treeDeriv_subset_self _ α hx
-      rcases mem_insert_iff.mp hx_ins with rfl | hxQ
-      · rfl
-      · have : x ∈ treeDeriv P Q' α := treeDeriv_insert_root_inter hr α ▸ ⟨hx, hxQ⟩
-        rw [hQ'_empty] at this
-        exact False.elim this
-    · rintro rfl; exact hrα
-  have hempty : treeDeriv P (insert r Q') (α + 1) = ∅ := by
-    rw [treeDeriv_add_one, hα_eq]
-    ext x
-    simp only [Set.mem_sdiff, mem_singleton_iff, mem_ofPred_eq, mem_empty_iff_false, iff_false]
-    rintro ⟨rfl, hnot⟩
-    exact hnot ⟨rfl, fun y hy _ => hy⟩
-  have hwf : ∃ η : Ordinal.{0}, treeDeriv P (insert r Q') η = ∅ := ⟨α + 1, hempty⟩
-  refine ⟨hwf, treeRank_eq_of_iff hwf hempty fun σ hσ => ?_⟩
-  exact ⟨r, mem_treeDeriv_insert_root hr hQ' σ (Order.le_of_lt_add_one hσ)⟩
-
-private lemma treeDeriv_iUnion_incomp {ι : Type*} (F : ι → Set P)
-    (hincomp : ∀ a b : ι, a ≠ b → ∀ x ∈ F a, ∀ y ∈ F b, ¬ (x ≤ y)) (σ : Ordinal.{0}) :
-    treeDeriv P (⋃ i, F i) σ = ⋃ i, treeDeriv P (F i) σ := by
-  have hdisj : ∀ a b : ι, a ≠ b → ∀ x, x ∈ F a → x ∉ F b :=
-    fun a b hab x hxa hxb => hincomp a b hab x hxa x hxb le_rfl
-  induction σ using Ordinal.limitRecOn with
-  | zero =>
-    simp [treeDeriv_zero]
-  | add_one o ih =>
-    rw [treeDeriv_add_one, ih]
-    ext x
-    simp only [Set.mem_sdiff, mem_iUnion, mem_ofPred_eq, not_and, not_forall]
-    constructor
-    · rintro ⟨⟨i, hxi⟩, hnot⟩
-      refine ⟨i, ?_⟩
-      rw [treeDeriv_add_one]
-      refine ⟨hxi, ?_⟩
-      simp only [mem_ofPred_eq, not_and, not_forall]
-      intro _
-      obtain ⟨y, ⟨j, hyj⟩, hxy, hne⟩ := hnot ⟨i, hxi⟩
-      have hij : i = j := by
-        by_contra hne_ij
-        exact hincomp i j hne_ij x (treeDeriv_subset_self _ o hxi) y (treeDeriv_subset_self _ o hyj) hxy
-      subst hij
-      exact ⟨y, hyj, hxy, hne⟩
-    · rintro ⟨i, hxi⟩
-      rw [treeDeriv_add_one] at hxi
-      refine ⟨⟨i, hxi.1⟩, fun _ => ?_⟩
-      have hnot := hxi.2
-      simp only [mem_ofPred_eq, not_and, not_forall] at hnot
-      obtain ⟨y, hyi, hxy, hne⟩ := hnot hxi.1
-      exact ⟨y, ⟨i, hyi⟩, hxy, hne⟩
-  | limit o ho ih =>
-    rw [treeDeriv_limit (⋃ i, F i) ho]
-    ext x
-    simp only [mem_iInter, mem_iUnion]
-    constructor
-    · intro hx
-      have h0 : (0 : Ordinal.{0}) < o := ho.bot_lt
-      have hx0 : x ∈ ⋃ i, treeDeriv P (F i) 0 := ih 0 h0 ▸ hx 0 h0
-      rw [mem_iUnion] at hx0
-      obtain ⟨i, hxi0⟩ := hx0
-      have hxiF : x ∈ F i := treeDeriv_subset_self _ 0 hxi0
-      refine ⟨i, ?_⟩
-      rw [treeDeriv_limit (F i) ho]
-      simp only [mem_iInter]
-      intro ζ hζ
-      have hxζ : x ∈ ⋃ j, treeDeriv P (F j) ζ := ih ζ hζ ▸ hx ζ hζ
-      rw [mem_iUnion] at hxζ
-      obtain ⟨j, hxj⟩ := hxζ
-      have hij : i = j := by
-        by_contra hne_ij
-        exact hdisj i j hne_ij x hxiF (treeDeriv_subset_self _ ζ hxj)
-      subst hij
-      exact hxj
-    · rintro ⟨i, hxi⟩ ζ hζ
-      rw [treeDeriv_limit (F i) ho] at hxi
-      simp only [mem_iInter] at hxi
-      rw [ih ζ hζ]
-      exact mem_iUnion.mpr ⟨i, hxi ζ hζ⟩
-
-private lemma treeRank_iUnion_incomp {ι : Type*} (F : ι → Set P)
-    (hincomp : ∀ a b : ι, a ≠ b → ∀ x ∈ F a, ∀ y ∈ F b, ¬ (x ≤ y))
-    {limOrd : Ordinal.{0}} (g : ι → Ordinal.{0})
-    (hFwf : ∀ i, ∃ η : Ordinal.{0}, treeDeriv P (F i) η = ∅)
-    (hFrank : ∀ i, treeRank P (F i) = g i)
-    (hg_lt : ∀ i, g i ≤ limOrd)
-    (hg_cof : ∀ σ < limOrd, ∃ i, σ < g i) :
-    (∃ η : Ordinal.{0}, treeDeriv P (⋃ i, F i) η = ∅) ∧
-      treeRank P (⋃ i, F i) = limOrd := by
-  have hempty : treeDeriv P (⋃ i, F i) limOrd = ∅ := by
-    rw [treeDeriv_iUnion_incomp F hincomp limOrd]
-    ext x
-    simp only [mem_iUnion, mem_empty_iff_false, iff_false, not_exists]
-    intro i hxi
-    have hle : treeRank P (F i) ≤ limOrd := hFrank i ▸ hg_lt i
-    rw [(treeDeriv_eq_empty_iff (hFwf i)).mpr hle] at hxi
-    exact hxi
-  have hwf : ∃ η : Ordinal.{0}, treeDeriv P (⋃ i, F i) η = ∅ := ⟨limOrd, hempty⟩
-  refine ⟨hwf, treeRank_eq_of_iff hwf hempty fun σ hσ => ?_⟩
-  obtain ⟨i, hi⟩ := hg_cof σ hσ
-  have hne : (treeDeriv P (F i) σ).Nonempty :=
-    (treeDeriv_nonempty_iff (hFwf i)).mpr (hFrank i ▸ hi)
-  obtain ⟨x, hx⟩ := hne
-  refine ⟨x, ?_⟩
-  rw [treeDeriv_iUnion_incomp F hincomp σ]
-  exact mem_iUnion.mpr ⟨i, hx⟩
-
-end BasicDeriv
-
-section SubtypeTransfer
-
-variable {P : Type} [PartialOrder P]
-
-private lemma isTree_subtype (hP : IsTree P) (S : Set P) : IsTree {x : P // x ∈ S} := by
-  intro t
-  refine ⟨?_, fun a b ha hb => hP t.1 |>.2 a.1 b.1 ha hb⟩
-  have hfin : {s : P | s ≤ t.1}.Finite := (hP t.1).1
-  refine Finite.of_finite_image (f := Subtype.val) ?_ Subtype.val_injective.injOn
-  refine hfin.subset ?_
-  rintro x ⟨s, hs, rfl⟩
-  exact hs
-
-private lemma treeDeriv_subtype_image (S : Set P) (T : Set {x : P // x ∈ S}) (σ : Ordinal.{0}) :
-    Subtype.val '' treeDeriv {x : P // x ∈ S} T σ = treeDeriv P (Subtype.val '' T) σ := by
-  induction σ using Ordinal.limitRecOn with
-  | zero =>
-    rw [treeDeriv_zero, treeDeriv_zero]
-  | add_one o ih =>
-    rw [treeDeriv_add_one, treeDeriv_add_one, ← ih]
-    ext x
-    simp only [mem_image, Set.mem_sdiff, mem_ofPred_eq, not_and, not_forall]
-    constructor
-    · rintro ⟨a, ⟨ha, hnot⟩, rfl⟩
-      refine ⟨⟨a, ha, rfl⟩, fun _ => ?_⟩
-      obtain ⟨b, hb, hab, hne⟩ := hnot ha
-      exact ⟨b.1, ⟨b, hb, rfl⟩, hab, fun h => hne (Subtype.ext h)⟩
-    · rintro ⟨⟨a, ha, rfl⟩, hnot⟩
-      refine ⟨a, ⟨ha, fun _ => ?_⟩, rfl⟩
-      obtain ⟨y, ⟨b, hb, rfl⟩, hab, hne⟩ := hnot ⟨a, ha, rfl⟩
-      exact ⟨b, hb, hab, fun h => hne (congrArg Subtype.val h)⟩
-  | limit o ho ih =>
-    rw [treeDeriv_limit T ho, treeDeriv_limit (Subtype.val '' T) ho]
-    ext x
-    simp only [mem_image, mem_iInter]
-    constructor
-    · rintro ⟨a, ha, rfl⟩ ζ hζ
-      rw [← ih ζ hζ]
-      exact ⟨a, ha ζ hζ, rfl⟩
-    · intro hx
-      have h0 : (0 : Ordinal.{0}) < o := ho.bot_lt
-      have hx0 : x ∈ Subtype.val '' treeDeriv {x : P // x ∈ S} T 0 := ih 0 h0 ▸ hx 0 h0
-      obtain ⟨a, _, rfl⟩ := hx0
-      refine ⟨a, fun ζ hζ => ?_, rfl⟩
-      have hxζ : a.1 ∈ Subtype.val '' treeDeriv {x : P // x ∈ S} T ζ := ih ζ hζ ▸ hx ζ hζ
-      obtain ⟨b, hb, hba⟩ := hxζ
-      have heq : b = a := Subtype.ext hba
-      exact heq ▸ hb
-
-private lemma wf_subtype_iff (S : Set P) (T : Set {x : P // x ∈ S}) :
-    (∃ η : Ordinal.{0}, treeDeriv {x : P // x ∈ S} T η = ∅) ↔
-      (∃ η : Ordinal.{0}, treeDeriv P (Subtype.val '' T) η = ∅) := by
-  constructor <;> rintro ⟨η, hη⟩ <;> refine ⟨η, ?_⟩
-  · rw [← treeDeriv_subtype_image, hη, image_empty]
-  · rw [← image_eq_empty (f := Subtype.val), treeDeriv_subtype_image, hη]
-
-private lemma treeRank_subtype_eq (S : Set P) (T : Set {x : P // x ∈ S}) :
-    treeRank {x : P // x ∈ S} T = treeRank P (Subtype.val '' T) := by
-  unfold treeRank
-  congr 1
-  ext ξ
-  simp only [mem_ofPred_eq]
-  rw [← treeDeriv_subtype_image, image_eq_empty]
-
-private lemma treeRank_subtype_univ (S : Set P) :
-    treeRank {x : P // x ∈ S} Set.univ = treeRank P S := by
-  rw [treeRank_subtype_eq]
-  congr 1
-  ext x
-  simp
-
-private def mapChainSubtype {S : Set P} {p : ℕ} (s : ChainOfSize {x : P // x ∈ S} p) :
-    ChainOfSize P p :=
-  ⟨s.1.map ⟨Subtype.val, Subtype.val_injective⟩, by
-    refine ⟨by simpa using s.2.1, ?_⟩
-    intro x hx y hy
-    rw [Finset.mem_map] at hx hy
-    obtain ⟨a, ha, rfl⟩ := hx
-    obtain ⟨b, hb, rfl⟩ := hy
-    exact s.2.2 a ha b hb⟩
-
-private lemma liftChainSubtype {S : Set P} {p : ℕ} (t : ChainOfSize P p)
-    (ht : (↑t.1 : Set P) ⊆ S) :
-    ∃ s : ChainOfSize {x : P // x ∈ S} p, mapChainSubtype s = t := by
-  let emb : {a : P // a ∈ t.1} ↪ {x : P // x ∈ S} :=
-    ⟨fun a => ⟨a.1, ht a.2⟩, fun a b h => Subtype.ext (congrArg (Subtype.val : {x : P // x ∈ S} → P) h)⟩
-  let sfin : Finset {x : P // x ∈ S} := t.1.attach.map emb
-  have hcard : sfin.card = p := by
-    simp [sfin, t.2.1]
-  have hlin : ∀ a ∈ sfin, ∀ b ∈ sfin, a ≤ b ∨ b ≤ a := by
+private lemma exists_min_le {P : Type} [PartialOrder P] (hTree : IsTree P) (S : Set P)
+    {x : P} (hx : x ∈ S) :
+    ∃ c ∈ S, c ≤ x ∧ ∀ y ∈ S, y ≤ c → y = c := by
+  have hfin : {s : P | s ∈ S ∧ s ≤ x}.Finite :=
+    (hTree x).1.subset (fun _ hs => hs.2)
+  let F : Finset P := hfin.toFinset
+  have hxF : x ∈ F := hfin.mem_toFinset.mpr ⟨hx, le_rfl⟩
+  have hlin : ∀ a ∈ F, ∀ b ∈ F, a ≤ b ∨ b ≤ a := by
     intro a ha b hb
-    simp only [sfin, emb, Finset.mem_map, Finset.mem_attach, true_and] at ha hb
-    obtain ⟨x, rfl⟩ := ha
-    obtain ⟨y, rfl⟩ := hb
-    exact t.2.2 x.1 x.2 y.1 y.2
-  refine ⟨⟨sfin, hcard, hlin⟩, ?_⟩
-  apply Subtype.ext
-  ext x
-  simp only [mapChainSubtype, Finset.mem_map, Function.Embedding.coeFn_mk]
-  constructor
-  · rintro ⟨a, ha, rfl⟩
-    simp only [sfin, emb, Finset.mem_map, Finset.mem_attach, true_and] at ha
-    obtain ⟨y, rfl⟩ := ha
-    exact y.2
-  · intro hx
-    exact ⟨⟨x, ht hx⟩, Finset.mem_map.mpr ⟨⟨x, hx⟩, Finset.mem_attach _ _, rfl⟩, rfl⟩
+    exact (hTree x).2 a b (hfin.mem_toFinset.mp ha).2 (hfin.mem_toFinset.mp hb).2
+  have hmin : ∀ (A : Finset P), A.Nonempty → (∀ a ∈ A, ∀ b ∈ A, a ≤ b ∨ b ≤ a) →
+      ∃ m ∈ A, ∀ b ∈ A, m ≤ b := by
+    intro A
+    induction A using Finset.induction_on with
+    | empty => intro h; exact absurd h Finset.not_nonempty_empty
+    | @insert a s ha ih =>
+      intro _ hlinA
+      rcases s.eq_empty_or_nonempty with rfl | hsne
+      · exact ⟨a, Finset.mem_singleton_self a, fun b hb => (Finset.mem_singleton.mp hb) ▸ le_rfl⟩
+      · have hlins : ∀ u ∈ s, ∀ v ∈ s, u ≤ v ∨ v ≤ u :=
+          fun u hu v hv => hlinA u (Finset.mem_insert_of_mem hu) v (Finset.mem_insert_of_mem hv)
+        rcases ih hsne hlins with ⟨m, hm, hmle⟩
+        rcases hlinA a (Finset.mem_insert_self a s) m (Finset.mem_insert_of_mem hm) with h | h
+        · refine ⟨a, Finset.mem_insert_self a s, fun b hb => ?_⟩
+          rcases Finset.mem_insert.mp hb with rfl | hbs
+          · exact le_rfl
+          · exact le_trans h (hmle b hbs)
+        · refine ⟨m, Finset.mem_insert_of_mem hm, fun b hb => ?_⟩
+          rcases Finset.mem_insert.mp hb with rfl | hbs
+          · exact h
+          · exact hmle b hbs
+  rcases hmin F ⟨x, hxF⟩ hlin with ⟨c, hcF, hcle⟩
+  have hcS : c ∈ S := (hfin.mem_toFinset.mp hcF).1
+  have hcx : c ≤ x := (hfin.mem_toFinset.mp hcF).2
+  refine ⟨c, hcS, hcx, fun y hyS hyc => ?_⟩
+  have hyF : y ∈ F := hfin.mem_toFinset.mpr ⟨hyS, le_trans hyc hcx⟩
+  exact le_antisymm hyc (hcle y hyF)
 
-end SubtypeTransfer
+private lemma min_cone_unique {P : Type} [PartialOrder P] (hTree : IsTree P) (S : Set P)
+    {c₁ c₂ x y : P} (hc₁ : c₁ ∈ S) (hmin₁ : ∀ z ∈ S, z ≤ c₁ → z = c₁)
+    (hc₂ : c₂ ∈ S) (hmin₂ : ∀ z ∈ S, z ≤ c₂ → z = c₂)
+    (h1 : c₁ ≤ x) (h2 : c₂ ≤ y) (hxy : x ≤ y) : c₁ = c₂ := by
+  rcases (hTree y).2 c₁ c₂ (le_trans h1 hxy) h2 with h | h
+  · exact hmin₂ c₁ hc₁ h
+  · exact (hmin₁ c₂ hc₂ h).symm
 
-section ImmediateChildren
+private lemma treeRank_closedCone {P : Type} [PartialOrder P] {S : Set P}
+    (hWF : IsWF P S) {c : P} (hc : c ∈ S) :
+    treeRank P (S ∩ {y : P | c ≤ y}) = nodeRank P S c + 1 := by
+  have hWFc : IsWF P (S ∩ {y : P | c ≤ y}) := isWF_mono Set.inter_subset_left hWF
+  have hup : ∀ ξ : Ordinal.{0},
+      treeDeriv P (S ∩ {y : P | c ≤ y}) ξ = treeDeriv P S ξ ∩ {y : P | c ≤ y} :=
+    treeDeriv_inter_upward S {y : P | c ≤ y} (fun _ _ ha _ _ hab => le_trans ha hab)
+  apply le_antisymm
+  · rw [treeRank_le_iff hWFc, hup]
+    ext y
+    simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and]
+    intro hyD hcy
+    have hyS : y ∈ S := treeDeriv_subset_self S _ hyD
+    have hle : nodeRank P S c + 1 ≤ nodeRank P S y :=
+      (mem_treeDeriv_iff_le_nodeRank hWF hyS _).mp hyD
+    have hge : nodeRank P S y ≤ nodeRank P S c := nodeRank_antitone_pt hWF hcy
+    exact not_lt_of_ge (le_trans hle hge) (Order.lt_succ _)
+  · rw [Order.add_one_le_iff, lt_treeRank_iff hWFc, hup]
+    exact ⟨c, (mem_treeDeriv_iff_le_nodeRank hWF hc _).mpr le_rfl, le_rfl⟩
 
-variable {P : Type} [PartialOrder P]
+/-! ### Section 4: Iteration function `phi` and the Ramsey ordinal bound -/
 
-private def ImmChild (r c : P) : Prop :=
-  r < c ∧ ∀ z : P, r < z → z ≤ c → z = c
+/-- Continuous strictly increasing ordinal tower built from a step function `R`. -/
+noncomputable def phi (R : Ordinal.{0} → Ordinal.{0}) (δ : Ordinal.{0}) : Ordinal.{0} :=
+  Ordinal.limitRecOn δ
+    0
+    (fun _ prev => max (R prev + 1) (prev + 1))
+    (fun o _ f => ⨆ β : Set.Iio o, f β.1 β.2)
 
-private lemma finset_exists_min_of_linear {s : Finset P} (hne : s.Nonempty)
-    (hlin : ∀ a ∈ s, ∀ b ∈ s, a ≤ b ∨ b ≤ a) :
-    ∃ m ∈ s, ∀ x ∈ s, m ≤ x := by
-  classical
-  induction s using Finset.induction with
+private lemma phi_zero (R : Ordinal.{0} → Ordinal.{0}) : phi R 0 = 0 := by
+  simp [phi]
+
+private lemma phi_add_one (R : Ordinal.{0} → Ordinal.{0}) (δ : Ordinal.{0}) :
+    phi R (δ + 1) = max (R (phi R δ) + 1) (phi R δ + 1) := by
+  unfold phi
+  rw [Ordinal.limitRecOn_add_one]
+
+private lemma phi_limit (R : Ordinal.{0} → Ordinal.{0}) {o : Ordinal.{0}}
+    (ho : Order.IsSuccLimit o) :
+    phi R o = ⨆ β : Set.Iio o, phi R β.1 := by
+  unfold phi
+  rw [Ordinal.limitRecOn_limit _ _ _ _ ho]
+
+private lemma phi_strictMono (R : Ordinal.{0} → Ordinal.{0}) : StrictMono (phi R) := by
+  intro α β hαβ
+  induction β using Ordinal.limitRecOn with
+  | zero => exact absurd hαβ (not_lt_of_ge zero_le)
+  | add_one γ ih =>
+    rw [phi_add_one]
+    have hle : α ≤ γ := Order.lt_add_one_iff.mp hαβ
+    have h1 : phi R α ≤ phi R γ := by
+      rcases lt_or_eq_of_le hle with h | rfl
+      · exact le_of_lt (ih h)
+      · exact le_rfl
+    exact lt_of_le_of_lt h1 (lt_of_lt_of_le (Order.lt_succ _) (le_max_right _ _))
+  | limit o ho ih =>
+    rw [phi_limit R ho]
+    have h1 : α + 1 < o := ho.add_one_lt hαβ
+    have h2 : phi R α < phi R (α + 1) := ih (α + 1) h1 (Order.lt_succ α)
+    exact lt_of_lt_of_le h2 (Ordinal.le_iSup (fun β : Set.Iio o => phi R β.1) ⟨α + 1, h1⟩)
+
+private lemma phi_mono (R : Ordinal.{0} → Ordinal.{0}) : Monotone (phi R) :=
+  (phi_strictMono R).monotone
+
+private lemma phi_isSuccLimit (R : Ordinal.{0} → Ordinal.{0}) {o : Ordinal.{0}}
+    (ho : Order.IsSuccLimit o) : Order.IsSuccLimit (phi R o) := by
+  refine ⟨?_, ?_⟩
+  · intro h0
+    have hpos : (0 : Ordinal.{0}) < o := ho.pos
+    have hlt : phi R 0 < phi R o := phi_strictMono R hpos
+    rw [phi_zero] at hlt
+    exact h0.not_lt hlt
+  · intro η hη
+    have hηlt : η < phi R o := hη.lt
+    rw [phi_limit R ho, Ordinal.lt_iSup_iff] at hηlt
+    rcases hηlt with ⟨⟨β, hβo⟩, hηβ⟩
+    have hβ1 : β + 1 < o := ho.add_one_lt hβo
+    have hlt2 : phi R β < phi R (β + 1) := phi_strictMono R (Order.lt_succ β)
+    have hle3 : phi R (β + 1) ≤ phi R o := by
+      rw [phi_limit R ho]
+      exact Ordinal.le_iSup (fun γ : Set.Iio o => phi R γ.1) ⟨β + 1, hβ1⟩
+    exact hη.2 hηβ (lt_of_lt_of_le hlt2 hle3)
+
+/-- Master Ramsey ordinal bound `ramseyOrd p k ξ`. -/
+noncomputable def ramseyOrd : ℕ → ℕ → Ordinal.{0} → Ordinal.{0}
+  | 0, _, ξ => ξ
+  | 1, k, ξ => naddMul k ξ
+  | p + 2, k, ξ => phi (ramseyOrd (p + 1) k) (naddMul k ξ)
+
+/-! ### Section 5: Chain decomposition and Ramsey theorems on subsets -/
+
+/-- Every nonempty finite chain has a unique minimum element. -/
+private lemma chain_exists_min {P : Type} [PartialOrder P] {s : Finset P}
+    (hne : s.Nonempty) (hlin : ∀ x ∈ s, ∀ y ∈ s, x ≤ y ∨ y ≤ x) :
+    ∃ x ∈ s, ∀ y ∈ s, x ≤ y := by
+  induction s using Finset.induction_on with
   | empty => exact absurd hne Finset.not_nonempty_empty
-  | @insert a s ha ih =>
-    by_cases hs : s.Nonempty
-    · obtain ⟨m, hm, hmin⟩ := ih hs fun x hx y hy =>
-        hlin x (Finset.mem_insert_of_mem hx) y (Finset.mem_insert_of_mem hy)
-      rcases hlin a (Finset.mem_insert_self a s) m (Finset.mem_insert_of_mem hm) with ham | hma
-      · refine ⟨a, Finset.mem_insert_self a s, fun x hx => ?_⟩
-        rcases Finset.mem_insert.mp hx with rfl | hxs
+  | @insert a t ha ih =>
+    rcases t.eq_empty_or_nonempty with rfl | htne
+    · exact ⟨a, Finset.mem_singleton_self a, fun y hy => (Finset.mem_singleton.mp hy) ▸ le_rfl⟩
+    · have hlint : ∀ u ∈ t, ∀ v ∈ t, u ≤ v ∨ v ≤ u :=
+        fun u hu v hv => hlin u (Finset.mem_insert_of_mem hu) v (Finset.mem_insert_of_mem hv)
+      rcases ih htne hlint with ⟨m, hm, hmle⟩
+      rcases hlin a (Finset.mem_insert_self a t) m (Finset.mem_insert_of_mem hm) with h | h
+      · refine ⟨a, Finset.mem_insert_self a t, fun y hy => ?_⟩
+        rcases Finset.mem_insert.mp hy with rfl | hyt
         · exact le_rfl
-        · exact ham.trans (hmin x hxs)
-      · refine ⟨m, Finset.mem_insert_of_mem hm, fun x hx => ?_⟩
-        rcases Finset.mem_insert.mp hx with rfl | hxs
-        · exact hma
-        · exact hmin x hxs
-    · rw [Finset.not_nonempty_iff_eq_empty] at hs
-      subst hs
-      exact ⟨a, Finset.mem_singleton_self a, fun x hx => by
-        rw [Finset.mem_singleton.mp hx]⟩
+        · exact le_trans h (hmle y hyt)
+      · refine ⟨m, Finset.mem_insert_of_mem hm, fun y hy => ?_⟩
+        rcases Finset.mem_insert.mp hy with rfl | hyt
+        · exact h
+        · exact hmle y hyt
 
-private lemma exists_unique_immChild (hP : IsTree P) {r y : P} (hry : r < y) :
-    ∃! c : P, ImmChild r c ∧ c ≤ y := by
-  classical
-  let A : Set P := {s : P | r < s ∧ s ≤ y}
-  have hAfin : A.Finite := (hP y).1.subset fun s hs => hs.2
-  have hAne : hAfin.toFinset.Nonempty := ⟨y, hAfin.mem_toFinset.mpr ⟨hry, le_rfl⟩⟩
-  have hAlin : ∀ a ∈ hAfin.toFinset, ∀ b ∈ hAfin.toFinset, a ≤ b ∨ b ≤ a := by
-    intro a ha b hb
-    exact (hP y).2 a b (hAfin.mem_toFinset.mp ha).2 (hAfin.mem_toFinset.mp hb).2
-  obtain ⟨c, hcA, hcmin⟩ := finset_exists_min_of_linear hAne hAlin
-  have hcA' : r < c ∧ c ≤ y := hAfin.mem_toFinset.mp hcA
-  refine ⟨c, ⟨⟨hcA'.1, fun z hrz hzc => ?_⟩, hcA'.2⟩, ?_⟩
-  · have hzA : z ∈ hAfin.toFinset := hAfin.mem_toFinset.mpr ⟨hrz, hzc.trans hcA'.2⟩
-    exact le_antisymm hzc (hcmin z hzA)
-  · rintro c' ⟨⟨hrc', hc'imm⟩, hc'y⟩
-    have hc'A : c' ∈ hAfin.toFinset := hAfin.mem_toFinset.mpr ⟨hrc', hc'y⟩
-    exact (hc'imm c hcA'.1 (hcmin c' hc'A)).symm
-
-private lemma immChild_incomp (hP : IsTree P) {r c₁ c₂ x y : P}
-    (hc₁ : ImmChild r c₁) (hc₂ : ImmChild r c₂) (hne : c₁ ≠ c₂)
-    (hx : c₁ ≤ x) (hy : c₂ ≤ y) : ¬ (x ≤ y) := by
-  intro hxy
-  have h1 : c₁ ≤ y := hx.trans hxy
-  have huniq := exists_unique_immChild hP (lt_of_lt_of_le hc₁.1 h1)
-  have heq : c₁ = c₂ := huniq.unique ⟨hc₁, h1⟩ ⟨hc₂, hy⟩
-  exact hne heq
-
-private lemma immChild_subtree_rank_lt (hPwf : ∃ η : Ordinal.{0}, treeDeriv P Set.univ η = ∅)
-    {μ : Ordinal.{0}} (hμ : Order.IsSuccLimit μ) {r : P}
-    (hrmax : ∀ y ∈ treeDeriv P Set.univ μ, r ≤ y → y = r)
-    {c : P} (hc : ImmChild r c) : treeRank P {y : P | c ≤ y} < μ := by
-  have hU_up : ∀ x ∈ {y : P | c ≤ y}, ∀ z : P, x ≤ z → z ∈ {y : P | c ≤ y} :=
-    fun _ hx _ hxz => hx.trans hxz
-  have hc_not : c ∉ treeDeriv P Set.univ μ := fun hcμ =>
-    hc.1.ne' (hrmax c hcμ hc.1.le)
-  have hempty : treeDeriv P {y : P | c ≤ y} μ = ∅ := by
-    rw [treeDeriv_upward_closed hU_up μ]
-    ext y
-    simp only [mem_inter_iff, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_and]
-    intro hyμ hcy
-    exact hc_not (treeDeriv_univ_downward_closed hyμ hcy)
-  have hUwf : ∃ η : Ordinal.{0}, treeDeriv P {y : P | c ≤ y} η = ∅ := ⟨μ, hempty⟩
-  have hle : treeRank P {y : P | c ≤ y} ≤ μ := (treeDeriv_eq_empty_iff hUwf).mp hempty
-  have hsplit : {y : P | c ≤ y} = insert c {y : P | c < y} := by
-    ext y
-    simp only [mem_ofPred_eq, mem_insert_iff, le_iff_eq_or_lt, eq_comm]
-  have hDwf : ∃ η : Ordinal.{0}, treeDeriv P {y : P | c < y} η = ∅ :=
-    wf_of_subset hPwf (subset_univ _)
-  have hsucc : treeRank P {y : P | c ≤ y} = treeRank P {y : P | c < y} + 1 := by
-    rw [hsplit]
-    exact (treeRank_insert_root (fun _ hy => hy) hDwf).2
-  apply lt_of_le_of_ne hle
-  intro heq
-  rw [← heq, hsucc] at hμ
-  exact Order.not_isSuccLimit_succ _ hμ
-
-private lemma exists_immChild_rank_gt (hP : IsTree P)
-    (hPwf : ∃ η : Ordinal.{0}, treeDeriv P Set.univ η = ∅)
-    {μ : Ordinal.{0}} (hμ : Order.IsSuccLimit μ) {r : P}
-    (hr : r ∈ treeDeriv P Set.univ μ) {γ : Ordinal.{0}} (hγ : γ < μ) :
-    ∃ c : P, ImmChild r c ∧ γ < treeRank P {y : P | c ≤ y} := by
-  have hγ1 : γ + 1 < μ := hμ.succ_lt hγ
-  have hr1 : r ∈ treeDeriv P Set.univ (γ + 1) :=
-    treeDeriv_subset_of_le Set.univ hγ1.le hr
-  rw [treeDeriv_add_one] at hr1
-  have hnot := hr1.2
-  simp only [mem_ofPred_eq, not_and, not_forall] at hnot
-  obtain ⟨y, hyγ, hry, hne⟩ := hnot hr1.1
-  have hry_lt : r < y := lt_of_le_of_ne hry (Ne.symm hne)
-  obtain ⟨c, ⟨hc, hcy⟩, _⟩ := exists_unique_immChild hP hry_lt
-  have hcγ : c ∈ treeDeriv P Set.univ γ := treeDeriv_univ_downward_closed hyγ hcy
-  have hU_up : ∀ x ∈ {z : P | c ≤ z}, ∀ z : P, x ≤ z → z ∈ {z : P | c ≤ z} :=
-    fun _ hx _ hxz => hx.trans hxz
-  have hUwf : ∃ η : Ordinal.{0}, treeDeriv P {z : P | c ≤ z} η = ∅ :=
-    wf_of_subset hPwf (subset_univ _)
-  refine ⟨c, hc, (treeDeriv_nonempty_iff hUwf).mp ?_⟩
-  rw [treeDeriv_upward_closed hU_up γ]
-  exact ⟨c, hcγ, le_rfl⟩
-
-end ImmediateChildren
-
-section MainInduction
-
-private def RamseyProp (p k : ℕ) (α : Fin k → Ordinal.{0}) : Prop :=
-  ∃ ζ : Ordinal.{0},
-    ∀ (P : Type) [PartialOrder P], IsTree P →
-      (∃ η : Ordinal.{0}, treeDeriv P Set.univ η = ∅) →
-      ζ ≤ treeRank P Set.univ →
-      ∀ f : ChainOfSize P p → Fin k,
-        ∃ (c : Fin k) (Q : Set P),
-          (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧
-          treeRank P Q = α c ∧
-          ∀ s : ChainOfSize P p, (↑s.1 : Set P) ⊆ Q → f s = c
-
-private def CoordLt {k : ℕ} (α β : Fin k → Ordinal.{0}) : Prop :=
-  (∀ j : Fin k, α j ≤ β j) ∧ ∃ i : Fin k, α i < β i
-
-private lemma coordLt_update {k : ℕ} (α : Fin k → Ordinal.{0}) (i : Fin k)
-    {γ : Ordinal.{0}} (hγ : γ < α i) : CoordLt (Function.update α i γ) α := by
-  refine ⟨fun j => ?_, i, ?_⟩
-  · by_cases hji : j = i
-    · subst hji; simpa using hγ.le
-    · simp [Function.update_of_ne hji]
-  · simpa using hγ
-
-private lemma wf_coordLt (k : ℕ) : WellFounded (@CoordLt k) := by
-  induction k with
-  | zero =>
-    refine ⟨fun α => Acc.intro α fun β hβ => ?_⟩
-    obtain ⟨_, i, _⟩ := hβ
-    exact Fin.elim0 i
-  | succ k ih =>
-    let R := InvImage (Prod.Lex (· < ·) (@CoordLt k)) (fun α : Fin (k + 1) → Ordinal.{0} =>
-      (α 0, Fin.tail α))
-    have hR : WellFounded R :=
-      InvImage.wf _ (WellFounded.prod_lex (wellFounded_lt (α := Ordinal.{0})) ih)
-    refine Subrelation.wf (r := R) (fun {α β} h => ?_) hR
-    rcases lt_or_eq_of_le (h.1 0) with h0 | h0
-    · exact Prod.Lex.left _ _ h0
-    · change Prod.Lex (· < ·) (@CoordLt k) (α 0, Fin.tail α) (β 0, Fin.tail β)
-      rw [h0]
-      refine Prod.Lex.right _ ⟨fun j => h.1 j.succ, ?_⟩
-      obtain ⟨i, hi⟩ := h.2
-      refine Fin.cases ?_ (fun j hj => ⟨j, hj⟩) i hi
-      intro hlt0
-      exact absurd h0 hlt0.ne
-
-private lemma ramseyProp_zero (k : ℕ) (_hk : 0 < k) (α : Fin k → Ordinal.{0}) :
-    RamseyProp 0 k α := by
-  refine ⟨Finset.univ.sup α, ?_⟩
-  intro P _ _ hPwf hrank f
-  let s0 : ChainOfSize P 0 := ⟨∅, by simp⟩
-  let c : Fin k := f s0
-  have hle : α c ≤ treeRank P Set.univ :=
-    (Finset.le_sup (f := α) (Finset.mem_univ c)).trans hrank
-  obtain ⟨hQwf, hQrank⟩ := treeRank_compl_treeDeriv hPwf hle
-  refine ⟨c, Set.univ \ treeDeriv P Set.univ (α c), hQwf, hQrank, fun s _ => ?_⟩
-  have hs_eq : s = s0 := by
-    apply Subtype.ext
-    exact Finset.card_eq_zero.mp s.2.1
-  rw [hs_eq]
-
-private lemma ramseyProp_succ_step (p k : ℕ) (_hk : 0 < k)
-    (hprev : ∀ β : Fin k → Ordinal.{0}, RamseyProp p k β) :
-    ∀ α : Fin k → Ordinal.{0}, RamseyProp (p + 1) k α := by
-  intro α
-  induction α using (wf_coordLt k).induction with
-  | h α ih =>
-    by_cases hzero : ∃ i : Fin k, α i = 0
-    · obtain ⟨i, hi⟩ := hzero
-      refine ⟨0, fun P _ _ _ _ _ => ?_⟩
-      have hempty : treeDeriv P (∅ : Set P) 0 = ∅ := treeDeriv_zero ∅
-      have hwf : ∃ η : Ordinal.{0}, treeDeriv P (∅ : Set P) η = ∅ := ⟨0, hempty⟩
-      have hrank : treeRank P (∅ : Set P) = 0 :=
-        treeRank_eq_of_iff hwf hempty fun σ hσ => absurd hσ (not_lt_of_ge bot_le)
-      refine ⟨i, ∅, hwf, hrank.trans hi.symm, fun s hs => ?_⟩
-      have hne : s.1.Nonempty := Finset.card_pos.mp (by rw [s.2.1]; omega)
-      obtain ⟨x, hx⟩ := hne
-      exact False.elim (hs hx)
-    · by_cases hlim : ∃ i : Fin k, Order.IsSuccLimit (α i)
-      · obtain ⟨i, hlim_i⟩ := hlim
-        set limOrd : Ordinal.{0} := α i
-        set κ : Ordinal.{0} := limOrd.cof.ord
-        have hκ_lim : Order.IsSuccLimit κ := by
-          rw [← Ordinal.one_lt_cof_iff, Ordinal.cof_ord_cof, Ordinal.one_lt_cof_iff]
-          exact hlim_i
-        obtain ⟨g, hg⟩ := Ordinal.exists_isFundamentalSeq (o := limOrd) (a := κ) rfl
-        have hζ_exists : ∀ ι : Iio κ, ∃ ζ : Ordinal.{0},
-            ∀ (P : Type) [PartialOrder P], IsTree P →
-              (∃ η : Ordinal.{0}, treeDeriv P Set.univ η = ∅) →
-              ζ ≤ treeRank P Set.univ →
-              ∀ f : ChainOfSize P (p + 1) → Fin k,
-                ∃ (c : Fin k) (Q : Set P),
-                  (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧
-                  treeRank P Q = Function.update α i (g ι).1 c ∧
-                  ∀ s : ChainOfSize P (p + 1), (↑s.1 : Set P) ⊆ Q → f s = c :=
-          fun ι => ih (Function.update α i (g ι).1) (coordLt_update α i (g ι).2)
-        let ζ_seq : Iio κ → Ordinal.{0} := fun ι => Classical.choose (hζ_exists ι)
-        have hζ_spec : ∀ ι : Iio κ,
-            ∀ (P : Type) [PartialOrder P], IsTree P →
-              (∃ η : Ordinal.{0}, treeDeriv P Set.univ η = ∅) →
-              ζ_seq ι ≤ treeRank P Set.univ →
-              ∀ f : ChainOfSize P (p + 1) → Fin k,
-                ∃ (c : Fin k) (Q : Set P),
-                  (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧
-                  treeRank P Q = Function.update α i (g ι).1 c ∧
-                  ∀ s : ChainOfSize P (p + 1), (↑s.1 : Set P) ⊆ Q → f s = c :=
-          fun ι => Classical.choose_spec (hζ_exists ι)
-        let η_seq : Iio κ → Ordinal.{0} := fun ι =>
-          (⨆ (ι' : {j : Iio κ // j ≤ ι}), ζ_seq ι'.1) + ι.1
-        have hsmall_le : ∀ ι : Iio κ, Small.{0} {j : Iio κ // j ≤ ι} := by
-          intro ι
-          exact small_of_injective (β := Iio κ) (f := Subtype.val) Subtype.val_injective
-        have hη_strictMono : StrictMono η_seq := by
-          intro ι₁ ι₂ hlt
-          have h1 : (⨆ (ι' : {j : Iio κ // j ≤ ι₁}), ζ_seq ι'.1) ≤
-              ⨆ (ι' : {j : Iio κ // j ≤ ι₂}), ζ_seq ι'.1 := by
-            have := hsmall_le ι₁
-            have := hsmall_le ι₂
-            rw [Ordinal.iSup_le_iff]
-            intro ⟨j, hj⟩
-            exact Ordinal.le_iSup (fun x : {j : Iio κ // j ≤ ι₂} => ζ_seq x.1) ⟨j, hj.trans hlt.le⟩
-          exact add_lt_add_of_le_of_lt h1 (show ι₁.1 < ι₂.1 from hlt)
-        have hζ_le_η : ∀ ι : Iio κ, ζ_seq ι ≤ η_seq ι := by
-          intro ι
-          have := hsmall_le ι
-          have h1 : ζ_seq ι ≤ ⨆ (ι' : {j : Iio κ // j ≤ ι}), ζ_seq ι'.1 :=
-            Ordinal.le_iSup (fun x : {j : Iio κ // j ≤ ι} => ζ_seq x.1) ⟨ι, le_rfl⟩
-          exact h1.trans le_self_add
-        set μ : Ordinal.{0} := ⨆ ι : Iio κ, η_seq ι
-        have hμ_cof : μ.cof = limOrd.cof := by
-          rw [Ordinal.cof_iSup_Iio hη_strictMono hκ_lim.isSuccPrelimit]
-          exact Ordinal.cof_ord_cof limOrd
-        have hμ_lim : Order.IsSuccLimit μ := by
-          rw [← Ordinal.one_lt_cof_iff, hμ_cof, Ordinal.one_lt_cof_iff]
-          exact hlim_i
-        have hη_lt_μ : ∀ ι : Iio κ, η_seq ι < μ := by
-          intro ι
-          have hnext : ι.1 + 1 < κ := hκ_lim.succ_lt ι.2
-          have h1 : η_seq ι < η_seq ⟨ι.1 + 1, hnext⟩ := hη_strictMono (Order.lt_succ ι.1)
-          exact h1.trans_le (Ordinal.le_iSup η_seq ⟨ι.1 + 1, hnext⟩)
-        refine ⟨μ + 1, fun P _ hP hPwf hrank f => ?_⟩
-        have hPμ_ne : (treeDeriv P Set.univ μ).Nonempty :=
-          (treeDeriv_nonempty_iff hPwf).mpr (lt_of_lt_of_le (Order.lt_succ μ) hrank)
-        obtain ⟨r, hrμ, hrmax⟩ := exists_maximal_treeDeriv hPwf hPμ_ne
-        let Ch := {c : P // ImmChild r c}
-        have hch_lt : ∀ c : Ch, treeRank P {y : P | c.1 ≤ y} < μ :=
-          fun c => immChild_subtree_rank_lt hPwf hμ_lim hrmax c.2
-        have hch_gt : ∀ γ < μ, ∃ c : Ch, γ < treeRank P {y : P | c.1 ≤ y} := by
-          intro γ hγ
-          obtain ⟨c, hc, hgt⟩ := exists_immChild_rank_gt hP hPwf hμ_lim hrμ hγ
-          exact ⟨⟨c, hc⟩, hgt⟩
-        have hcard_lt : ∀ ι : Iio κ,
-            Cardinal.lift.{0} #({j : Iio κ // j < ι}) < (Ordinal.lift.{1} μ).cof := by
-          intro ι
-          have heq_card : #({j : Iio κ // j < ι}) = #(Iio ι.1) := by
-            refine Cardinal.mk_congr
-              ⟨fun x => ⟨x.1.1, x.2⟩,
-               fun x => ⟨⟨x.1, show x.1 < κ from lt_trans x.2 ι.2⟩, x.2⟩,
-               fun _ => rfl, fun _ => rfl⟩
-          rw [heq_card, Cardinal.mk_Iio_ordinal, ← Ordinal.lift_cof, hμ_cof,
-            Cardinal.lift_lift, Cardinal.lift_lt]
-          exact Cardinal.lt_ord.mp ι.2
-        let ch : Iio κ → Ch :=
-          WellFounded.fix (wellFounded_lt (α := Iio κ)) fun ι rec =>
-            let prev : Ordinal.{0} := ⨆ (j : {j : Iio κ // j < ι}),
-              treeRank P {y : P | (rec j.1 j.2).1 ≤ y}
-            have hprev_lt : prev < μ :=
-              Ordinal.lift_iSup_lt_of_lt_cof (hcard_lt ι) fun j => hch_lt (rec j.1 j.2)
-            Classical.choose (hch_gt (max (η_seq ι) prev) (max_lt (hη_lt_μ ι) hprev_lt))
-        have hch_spec : ∀ ι : Iio κ,
-            max (η_seq ι)
-              (⨆ (j : {j : Iio κ // j < ι}), treeRank P {y : P | (ch j.1).1 ≤ y}) <
-              treeRank P {y : P | (ch ι).1 ≤ y} := by
-          intro ι
-          have hbound : max (η_seq ι)
-              (⨆ (j : {j : Iio κ // j < ι}), treeRank P {y : P | (ch j.1).1 ≤ y}) < μ :=
-            max_lt (hη_lt_μ ι)
-              (Ordinal.lift_iSup_lt_of_lt_cof (hcard_lt ι) fun j => hch_lt (ch j.1))
-          have hfix : ch ι = Classical.choose (hch_gt _ hbound) := by
-            conv_lhs => unfold ch
-            rw [WellFounded.fix_eq]
-          rw [hfix]
-          exact Classical.choose_spec (hch_gt _ hbound)
-        have hch_rank_strictMono : StrictMono (fun ι : Iio κ => treeRank P {y : P | (ch ι).1 ≤ y}) := by
-          intro ι₁ ι₂ hlt
-          have hsmall_lt : Small.{0} {j : Iio κ // j < ι₂} :=
-            small_of_injective (β := Iio κ) (f := Subtype.val) Subtype.val_injective
-          have h1 : treeRank P {y : P | (ch ι₁).1 ≤ y} ≤
-              ⨆ (j : {j : Iio κ // j < ι₂}), treeRank P {y : P | (ch j.1).1 ≤ y} :=
-            Ordinal.le_iSup (fun j : {j : Iio κ // j < ι₂} => treeRank P {y : P | (ch j.1).1 ≤ y}) ⟨ι₁, hlt⟩
-          exact lt_of_le_of_lt (h1.trans (le_max_right _ _)) (hch_spec ι₂)
-        have hch_inj : Function.Injective ch := by
-          intro ι₁ ι₂ h
-          by_contra hne
-          rcases lt_or_gt_of_ne hne with hlt | hgt
-          · exact (hch_rank_strictMono hlt).ne (congrArg (fun c : Ch => treeRank P {y : P | c.1 ≤ y}) h)
-          · exact (hch_rank_strictMono hgt).ne' (congrArg (fun c : Ch => treeRank P {y : P | c.1 ≤ y}) h)
-        have hsub_ih : ∀ ι : Iio κ,
-            ∃ (c : Fin k) (Q : Set P),
-              Q ⊆ {y : P | (ch ι).1 ≤ y} ∧
-              (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧
-              treeRank P Q = Function.update α i (g ι).1 c ∧
-              ∀ s : ChainOfSize P (p + 1), (↑s.1 : Set P) ⊆ Q → f s = c := by
-          intro ι
-          set S : Set P := {y : P | (ch ι).1 ≤ y}
-          have hSwf : ∃ η : Ordinal.{0}, treeDeriv {x : P // x ∈ S} Set.univ η = ∅ := by
-            rw [wf_subtype_iff]
-            have : Subtype.val '' (Set.univ : Set {x : P // x ∈ S}) = S := by ext x; simp
-            rw [this]
-            exact wf_of_subset hPwf (subset_univ S)
-          have hSrank : ζ_seq ι ≤ treeRank {x : P // x ∈ S} Set.univ := by
-            rw [treeRank_subtype_univ]
-            exact (hζ_le_η ι).trans ((le_max_left _ _).trans (hch_spec ι).le)
-          obtain ⟨c, Qsub, hQsub_wf, hQsub_rank, hQsub_mono⟩ :=
-            hζ_spec ι {x : P // x ∈ S} (isTree_subtype hP S) hSwf hSrank
-              (fun s => f (mapChainSubtype s))
-          refine ⟨c, Subtype.val '' Qsub, ?_, (wf_subtype_iff S Qsub).mp hQsub_wf,
-            (treeRank_subtype_eq S Qsub).symm.trans hQsub_rank, ?_⟩
-          · rintro _ ⟨a, _, rfl⟩; exact a.2
-          · intro t ht
-            have htS : (↑t.1 : Set P) ⊆ S := ht.trans (by rintro _ ⟨a, _, rfl⟩; exact a.2)
-            obtain ⟨s, hs⟩ := liftChainSubtype t htS
-            have hsQ : (↑s.1 : Set {x : P // x ∈ S}) ⊆ Qsub := by
-              intro a ha
-              have ha' : a.1 ∈ (↑t.1 : Set P) := by
-                rw [← hs]
-                exact Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a, ha, rfl⟩)
-              obtain ⟨b, hbQ, hba⟩ := ht ha'
-              exact (Subtype.ext hba) ▸ hbQ
-            rw [← hs]
-            exact hQsub_mono s hsQ
-        by_cases hother : ∃ (ι : Iio κ) (c : Fin k) (Q : Set P), c ≠ i ∧
-            (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧
-            treeRank P Q = α c ∧
-            ∀ s : ChainOfSize P (p + 1), (↑s.1 : Set P) ⊆ Q → f s = c
-        · obtain ⟨_, c, Q, _, hQwf, hQrank, hQmono⟩ := hother
-          exact ⟨c, Q, hQwf, hQrank, hQmono⟩
-        · have hall_i : ∀ ι : Iio κ, ∃ Q : Set P,
-              Q ⊆ {y : P | (ch ι).1 ≤ y} ∧
-              (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧
-              treeRank P Q = (g ι).1 ∧
-              ∀ s : ChainOfSize P (p + 1), (↑s.1 : Set P) ⊆ Q → f s = i := by
-            intro ι
-            obtain ⟨c, Q, hQsub, hQwf, hQrank, hQmono⟩ := hsub_ih ι
-            by_cases hci : c = i
-            · subst hci
-              simp only [Function.update_self] at hQrank
-              exact ⟨Q, hQsub, hQwf, hQrank, hQmono⟩
-            · simp only [Function.update_of_ne hci] at hQrank
-              exact absurd ⟨ι, c, Q, hci, hQwf, hQrank, hQmono⟩ hother
-          let Q_seq : Iio κ → Set P := fun ι => Classical.choose (hall_i ι)
-          have hQ_sub : ∀ ι, Q_seq ι ⊆ {y : P | (ch ι).1 ≤ y} :=
-            fun ι => (Classical.choose_spec (hall_i ι)).1
-          have hQ_wf : ∀ ι, ∃ η : Ordinal.{0}, treeDeriv P (Q_seq ι) η = ∅ :=
-            fun ι => (Classical.choose_spec (hall_i ι)).2.1
-          have hQ_rank : ∀ ι, treeRank P (Q_seq ι) = (g ι).1 :=
-            fun ι => (Classical.choose_spec (hall_i ι)).2.2.1
-          have hQ_mono : ∀ ι, ∀ s : ChainOfSize P (p + 1), (↑s.1 : Set P) ⊆ Q_seq ι → f s = i :=
-            fun ι => (Classical.choose_spec (hall_i ι)).2.2.2
-          have hincomp : ∀ a b : Iio κ, a ≠ b → ∀ x ∈ Q_seq a, ∀ y ∈ Q_seq b, ¬ (x ≤ y) := by
-            intro a b hab x hx y hy
-            have hne_ch : (ch a).1 ≠ (ch b).1 := fun h => hab (hch_inj (Subtype.ext h))
-            exact immChild_incomp hP (ch a).2 (ch b).2 hne_ch (hQ_sub a hx) (hQ_sub b hy)
-          have hgcof : ∀ σ < limOrd, ∃ ι : Iio κ, σ < (g ι).1 := by
-            intro σ hσ
-            have hσ1 : σ + 1 < limOrd := hlim_i.succ_lt hσ
-            obtain ⟨_, ⟨ι, rfl⟩, hle⟩ := hg.isCofinal_range ⟨σ + 1, hσ1⟩
-            exact ⟨ι, lt_of_lt_of_le (Order.lt_succ σ) hle⟩
-          obtain ⟨hUwf, hUrank⟩ := treeRank_iUnion_incomp Q_seq hincomp (fun ι => (g ι).1)
-            hQ_wf hQ_rank (fun ι => (g ι).2.le) hgcof
-          refine ⟨i, ⋃ ι : Iio κ, Q_seq ι, hUwf, hUrank, fun s hs => ?_⟩
-          have hne : s.1.Nonempty := Finset.card_pos.mp (by rw [s.2.1]; omega)
-          obtain ⟨x, hx⟩ := hne
-          obtain ⟨ι0, hx0⟩ := mem_iUnion.mp (hs hx)
-          apply hQ_mono ι0 s
-          intro y hy
-          obtain ⟨ι1, hy1⟩ := mem_iUnion.mp (hs hy)
-          have heq : ι1 = ι0 := by
-            by_contra hne_ι
-            rcases s.2.2 x hx y hy with hxy | hyx
-            · exact hincomp ι0 ι1 (Ne.symm hne_ι) x hx0 y hy1 hxy
-            · exact hincomp ι1 ι0 hne_ι y hy1 x hx0 hyx
-          exact heq ▸ hy1
-      · have hsucc_all : ∀ i : Fin k, ∃ β : Ordinal.{0}, α i = β + 1 := by
-          intro i
-          rcases Ordinal.zero_or_succ_or_isSuccLimit (α i) with h0 | ⟨β, hβ⟩ | hlimi
-          · exact absurd ⟨i, h0⟩ hzero
-          · exact ⟨β, hβ.symm⟩
-          · exact absurd ⟨i, hlimi⟩ hlim
-        let β : Fin k → Ordinal.{0} := fun i => Classical.choose (hsucc_all i)
-        have hα_eq : ∀ i : Fin k, α i = β i + 1 := fun i => Classical.choose_spec (hsucc_all i)
-        have hγ_exists : ∀ i : Fin k, RamseyProp (p + 1) k (Function.update α i (β i)) := by
-          intro i
-          apply ih
-          apply coordLt_update
-          rw [hα_eq i]
-          exact Order.lt_succ (β i)
-        let γ : Fin k → Ordinal.{0} := fun i => Classical.choose (hγ_exists i)
-        have hγ_spec : ∀ i : Fin k,
-            ∀ (P : Type) [PartialOrder P], IsTree P →
-              (∃ η : Ordinal.{0}, treeDeriv P Set.univ η = ∅) →
-              γ i ≤ treeRank P Set.univ →
-              ∀ f : ChainOfSize P (p + 1) → Fin k,
-                ∃ (c : Fin k) (Q : Set P),
-                  (∃ η : Ordinal.{0}, treeDeriv P Q η = ∅) ∧
-                  treeRank P Q = Function.update α i (β i) c ∧
-                  ∀ s : ChainOfSize P (p + 1), (↑s.1 : Set P) ⊆ Q → f s = c :=
-          fun i => Classical.choose_spec (hγ_exists i)
-        obtain ⟨ζ0, hζ0⟩ := hprev γ
-        refine ⟨ζ0 + 1, fun P _ hP hPwf hrank f => ?_⟩
-        classical
-        have hne_ζ0 : (treeDeriv P Set.univ ζ0).Nonempty :=
-          (treeDeriv_nonempty_iff hPwf).mpr (lt_of_lt_of_le (Order.lt_succ ζ0) hrank)
-        obtain ⟨r, hrζ0⟩ := hne_ζ0
-        let Dset : Set P := {x : P | r < x}
-        let Uset : Set P := {x : P | r ≤ x}
-        have hU_up : ∀ x ∈ Uset, ∀ y : P, x ≤ y → y ∈ Uset :=
-          fun _ hx _ hxy => hx.trans hxy
-        have hUwf : ∃ η : Ordinal.{0}, treeDeriv P Uset η = ∅ :=
-          wf_of_subset hPwf (subset_univ Uset)
-        have hDwf_P : ∃ η : Ordinal.{0}, treeDeriv P Dset η = ∅ :=
-          wf_of_subset hPwf (subset_univ Dset)
-        have hU_rank_gt : ζ0 < treeRank P Uset := by
-          apply (treeDeriv_nonempty_iff hUwf).mp
-          rw [treeDeriv_upward_closed hU_up ζ0]
-          exact ⟨r, hrζ0, le_rfl⟩
-        have hU_split : Uset = insert r Dset := by
+/-- Vertex-coloring (`p = 1`) pigeonhole theorem for `treeRank`. -/
+private lemma vertex_coloring_ramsey {P : Type} [PartialOrder P] {S : Set P} (hWF : IsWF P S)
+    {k : ℕ} (hk : 0 < k) (ξ : Ordinal.{0}) (hS : naddMul k ξ ≤ treeRank P S)
+    (c : P → Fin k) :
+    ∃ i : Fin k, ξ ≤ treeRank P (S ∩ {x : P | c x = i}) := by
+  by_contra hall
+  push Not at hall
+  have hbound : ∀ (m : ℕ) (hm : 0 < m) (A : Fin m → Set P),
+      IsWF P (⋃ i : Fin m, A i) →
+      (∀ i : Fin m, treeRank P (A i) < ξ) →
+      treeRank P (⋃ i : Fin m, A i) < naddMul m ξ := by
+    intro m
+    induction m with
+    | zero => intro hm; exact absurd hm (Nat.lt_irrefl 0)
+    | succ m ih =>
+      intro _ A hWFA hlt
+      cases m with
+      | zero =>
+        have hEq : (⋃ i : Fin 1, A i) = A 0 := by
           ext x
-          simp only [Uset, Dset, mem_ofPred_eq, mem_insert_iff, le_iff_eq_or_lt, eq_comm]
-        have hU_rank_eq : treeRank P Uset = treeRank P Dset + 1 := by
-          rw [hU_split]
-          exact (treeRank_insert_root (fun _ hy => hy) hDwf_P).2
-        have hDrank_P : ζ0 ≤ treeRank P Dset := by
-          rw [hU_rank_eq] at hU_rank_gt
-          exact Order.le_of_lt_add_one hU_rank_gt
-        have hDwf : ∃ η : Ordinal.{0}, treeDeriv {x : P // x ∈ Dset} Set.univ η = ∅ := by
-          rw [wf_subtype_iff]
-          have : Subtype.val '' (Set.univ : Set {x : P // x ∈ Dset}) = Dset := by ext x; simp
-          rw [this]; exact hDwf_P
-        have hDrank : ζ0 ≤ treeRank {x : P // x ∈ Dset} Set.univ := by
-          rw [treeRank_subtype_univ]; exact hDrank_P
-        let liftInsert : ChainOfSize {x : P // x ∈ Dset} p → ChainOfSize P (p + 1) := fun s =>
-          let sm : Finset P := s.1.map ⟨Subtype.val, Subtype.val_injective⟩
-          have hr_not : r ∉ sm := by
-            intro hmem
-            rw [Finset.mem_map] at hmem
-            obtain ⟨a, _, ha⟩ := hmem
-            exact a.2.ne' ha
-          ⟨insert r sm, by
-            refine ⟨by rw [Finset.card_insert_of_notMem hr_not]; simp [sm, s.2.1], ?_⟩
-            intro x hx y hy
-            rcases Finset.mem_insert.mp hx with rfl | hx'
-            · rcases Finset.mem_insert.mp hy with rfl | hy'
-              · exact Or.inl le_rfl
-              · rw [Finset.mem_map] at hy'
-                obtain ⟨b, _, rfl⟩ := hy'
-                exact Or.inl b.2.le
-            · rcases Finset.mem_insert.mp hy with rfl | hy'
-              · rw [Finset.mem_map] at hx'
-                obtain ⟨a, _, rfl⟩ := hx'
-                exact Or.inr a.2.le
-              · rw [Finset.mem_map] at hx' hy'
-                obtain ⟨a, ha, rfl⟩ := hx'
-                obtain ⟨b, hb, rfl⟩ := hy'
-                exact s.2.2 a ha b hb⟩
-        obtain ⟨i, D'sub, hD'wf_sub, hD'rank_sub, hD'mono⟩ :=
-          hζ0 {x : P // x ∈ Dset} (isTree_subtype hP Dset) hDwf hDrank (fun s => f (liftInsert s))
-        let D'set : Set P := Subtype.val '' D'sub
-        have hD'sub_D : D'set ⊆ Dset := by rintro _ ⟨a, _, rfl⟩; exact a.2
-        have hD'wf_P : ∃ η : Ordinal.{0}, treeDeriv P D'set η = ∅ :=
-          (wf_subtype_iff Dset D'sub).mp hD'wf_sub
-        have hD'rank_P : treeRank P D'set = γ i :=
-          (treeRank_subtype_eq Dset D'sub).symm.trans hD'rank_sub
-        have hD'wf_type : ∃ η : Ordinal.{0}, treeDeriv {x : P // x ∈ D'set} Set.univ η = ∅ := by
-          rw [wf_subtype_iff]
-          have : Subtype.val '' (Set.univ : Set {x : P // x ∈ D'set}) = D'set := by ext x; simp
-          rw [this]; exact hD'wf_P
-        have hD'rank_type : γ i ≤ treeRank {x : P // x ∈ D'set} Set.univ := by
-          rw [treeRank_subtype_univ, hD'rank_P]
-        obtain ⟨j, Q'sub, hQ'wf_sub, hQ'rank_sub, hQ'mono⟩ :=
-          hγ_spec i {x : P // x ∈ D'set} (isTree_subtype hP D'set) hD'wf_type hD'rank_type
-            (fun s => f (mapChainSubtype s))
-        let Q' : Set P := Subtype.val '' Q'sub
-        have hQ'_sub_D' : Q' ⊆ D'set := by rintro _ ⟨a, _, rfl⟩; exact a.2
-        have hQ'_wf : ∃ η : Ordinal.{0}, treeDeriv P Q' η = ∅ :=
-          (wf_subtype_iff D'set Q'sub).mp hQ'wf_sub
-        have hQ'_rank : treeRank P Q' = Function.update α i (β i) j :=
-          (treeRank_subtype_eq D'set Q'sub).symm.trans hQ'rank_sub
-        have hQ'_mono : ∀ t : ChainOfSize P (p + 1), (↑t.1 : Set P) ⊆ Q' → f t = j := by
-          intro t ht
-          obtain ⟨s, hs⟩ := liftChainSubtype t (ht.trans hQ'_sub_D')
-          have hsQ : (↑s.1 : Set {x : P // x ∈ D'set}) ⊆ Q'sub := by
-            intro a ha
-            have ha' : a.1 ∈ (↑t.1 : Set P) := by
-              rw [← hs]
-              exact Finset.mem_coe.mpr (Finset.mem_map.mpr ⟨a, ha, rfl⟩)
-            obtain ⟨b, hbQ, hba⟩ := ht ha'
-            exact (Subtype.ext hba) ▸ hbQ
-          rw [← hs]
-          exact hQ'mono s hsQ
-        by_cases hji : j = i
-        · subst hji
-          simp only [Function.update_self] at hQ'_rank
-          have hr_lt_Q' : ∀ y ∈ Q', r < y := fun y hy => hD'sub_D (hQ'_sub_D' hy)
-          obtain ⟨hQwf, hQrank⟩ := treeRank_insert_root hr_lt_Q' hQ'_wf
-          refine ⟨j, insert r Q', hQwf, ?_, ?_⟩
-          · rw [hQrank, hQ'_rank, hα_eq j]
-          · intro t ht
-            by_cases hrt : r ∈ t.1
-            · let ter : Finset P := t.1.erase r
-              have hter_sub : (↑ter : Set P) ⊆ Q' := by
-                intro x hx
-                have hmem : x ∈ t.1 ∧ x ≠ r := by
-                  rw [Finset.mem_coe, Finset.mem_erase] at hx
-                  exact ⟨hx.2, hx.1⟩
-                rcases mem_insert_iff.mp (ht hmem.1) with rfl | hxQ
-                · exact absurd rfl hmem.2
-                · exact hxQ
-              have hter_card : ter.card = p := by
-                have := Finset.card_erase_of_mem hrt
-                rw [t.2.1] at this
-                simpa [ter] using this
-              let tc : ChainOfSize P p := ⟨ter, hter_card, fun x hx y hy =>
-                t.2.2 x (Finset.mem_of_mem_erase hx) y (Finset.mem_of_mem_erase hy)⟩
-              obtain ⟨s, hs⟩ := liftChainSubtype (S := Dset) tc (hter_sub.trans (hQ'_sub_D'.trans hD'sub_D))
-              have hs_sub : (↑s.1 : Set {x : P // x ∈ Dset}) ⊆ D'sub := by
-                intro a ha
-                have ha_tc : a.1 ∈ ter := by
-                  have hmap : a.1 ∈ (mapChainSubtype s).1 :=
-                    Finset.mem_map.mpr ⟨a, ha, rfl⟩
-                  rw [hs] at hmap
-                  exact hmap
-                obtain ⟨b, hb, hba⟩ := hQ'_sub_D' (hter_sub (Finset.mem_coe.mpr ha_tc))
-                exact (Subtype.ext hba) ▸ hb
-              have heq_chain : liftInsert s = t := by
-                apply Subtype.ext
-                change insert r (s.1.map ⟨Subtype.val, Subtype.val_injective⟩) = t.1
-                have hsm : s.1.map ⟨Subtype.val, Subtype.val_injective⟩ = ter :=
-                  congrArg Subtype.val hs
-                rw [hsm]
-                exact Finset.insert_erase hrt
-              rw [← heq_chain]
-              exact hD'mono s hs_sub
-            · apply hQ'_mono t
-              intro x hx
-              rcases mem_insert_iff.mp (ht hx) with rfl | hxQ
-              · exact absurd hx hrt
-              · exact hxQ
-        · simp only [Function.update_of_ne hji] at hQ'_rank
-          exact ⟨j, Q', hQ'_wf, hQ'_rank, hQ'_mono⟩
+          simp only [Set.mem_iUnion]
+          exact ⟨fun ⟨i, hi⟩ => (Fin.eq_zero i) ▸ hi, fun h => ⟨0, h⟩⟩
+        rw [hEq]
+        exact hlt 0
+      | succ m' =>
+        let U₁ : Set P := ⋃ j : Fin (m' + 1), A j.castSucc
+        let U₂ : Set P := A (Fin.last (m' + 1))
+        have hEq : (⋃ i : Fin (m' + 2), A i) = U₁ ∪ U₂ := by
+          ext x
+          simp only [Set.mem_iUnion, Set.mem_union, U₁, U₂]
+          constructor
+          · rintro ⟨i, hi⟩
+            revert hi
+            refine Fin.lastCases (fun hi => Or.inr hi) (fun j hi => Or.inl ⟨j, hi⟩) i
+          · rintro (⟨j, hj⟩ | hlast)
+            · exact ⟨j.castSucc, hj⟩
+            · exact ⟨Fin.last _, hlast⟩
+        rw [hEq] at hWFA ⊢
+        have h1 : treeRank P U₁ < naddMul (m' + 1) ξ :=
+          ih (Nat.succ_pos m') (fun j => A j.castSucc)
+            (isWF_mono Set.subset_union_left hWFA) (fun j => hlt j.castSucc)
+        have h2 : treeRank P U₂ < ξ := hlt (Fin.last _)
+        have hle : treeRank P (U₁ ∪ U₂) ≤ nadd (treeRank P U₁) (treeRank P U₂) :=
+          treeRank_union_le_nadd hWFA
+        exact lt_of_le_of_lt hle (nadd_lt_nadd_of_lt_of_le h1 (le_of_lt h2))
+  have hcov : (⋃ i : Fin k, S ∩ {x : P | c x = i}) = S := by
+    ext x
+    simp only [Set.mem_iUnion, Set.mem_inter_iff, Set.mem_ofPred_eq]
+    exact ⟨fun ⟨_, hxS, _⟩ => hxS, fun hxS => ⟨c x, hxS, rfl⟩⟩
+  have hWFA : IsWF P (⋃ i : Fin k, S ∩ {x : P | c x = i}) := by
+    rw [hcov]
+    exact hWF
+  have hlt := hbound k hk (fun i => S ∩ {x : P | c x = i}) hWFA hall
+  rw [hcov] at hlt
+  exact not_lt_of_ge hS hlt
 
-private lemma ramseyProp_all (p k : ℕ) (hk : 0 < k) (α : Fin k → Ordinal.{0}) :
-    RamseyProp p k α := by
-  induction p generalizing α with
-  | zero => exact ramseyProp_zero k hk α
-  | succ p ih => exact ramseyProp_succ_step p k hk ih α
+/-- Step-down homogenization lemma: assuming the Ramsey property for `p`-chains (`p ≥ 1`),
+any coloring of `(p + 1)`-chains on a tree of rank `≥ phi R δ` admits a subset `H` of rank `≥ δ`
+on which the color of every `(p + 1)`-chain depends only on its minimum element. -/
+private lemma homogenize_step {p k : ℕ} (hk : 0 < k)
+    (R : Ordinal.{0} → Ordinal.{0})
+    (hIH : ∀ (ξ : Ordinal.{0}) (P : Type) [PartialOrder P] (_ : IsTree P) (S : Set P),
+      IsWF P S → R ξ ≤ treeRank P S →
+      ∀ f : ChainOfSize P p → Fin k,
+        ∃ Q : Set P, Q ⊆ S ∧ ξ ≤ treeRank P Q ∧
+          ∃ c : Fin k, ∀ s : ChainOfSize P p, (↑s.1 : Set P) ⊆ Q → f s = c)
+    (δ : Ordinal.{0}) :
+    ∀ (P : Type) [PartialOrder P] (_ : IsTree P) (S : Set P),
+      IsWF P S → phi R δ ≤ treeRank P S →
+      ∀ f : ChainOfSize P (p + 1) → Fin k,
+        ∃ (H : Set P) (g : P → Fin k), H ⊆ S ∧ δ ≤ treeRank P H ∧
+          ∀ (x : P), x ∈ H →
+            ∀ (t : ChainOfSize P (p + 1)),
+              (↑t.1 : Set P) ⊆ H → x ∈ t.1 → (∀ y ∈ t.1, x ≤ y) → f t = g x := by
+  induction δ using Ordinal.limitRecOn with
+  | zero =>
+    intro P _ _ S _ _ _
+    exact ⟨∅, fun _ => ⟨0, hk⟩, Set.empty_subset S, zero_le,
+      fun _ hx => False.elim hx⟩
+  | add_one δ' ih =>
+    intro P _ hTree S hWF hS f
+    have hRlt : R (phi R δ') < treeRank P S := by
+      have h1 : R (phi R δ') + 1 ≤ phi R (δ' + 1) := by
+        rw [phi_add_one]
+        exact le_max_left _ _
+      exact Order.add_one_le_iff.mp (le_trans h1 hS)
+    have hne : (treeDeriv P S (R (phi R δ'))).Nonempty := (lt_treeRank_iff hWF).mp hRlt
+    rcases hne with ⟨x, hxD⟩
+    have hxS : x ∈ S := treeDeriv_subset_self S _ hxD
+    have hxRank : R (phi R δ') ≤ treeRank P (S ∩ {y : P | x < y}) :=
+      (mem_treeDeriv_iff_le_nodeRank hWF hxS _).mp hxD
+    have hWFx : IsWF P (S ∩ {y : P | x < y}) := isWF_mono Set.inter_subset_left hWF
+    let fx : ChainOfSize P p → Fin k := fun s =>
+      if h : ∀ y ∈ s.1, x < y then
+        f ⟨insert x s.1, by
+          have hxnot : x ∉ s.1 := fun hx => lt_irrefl x (h x hx)
+          refine ⟨by rw [Finset.card_insert_of_notMem hxnot, s.2.1], ?_⟩
+          intro a ha b hb
+          rcases Finset.mem_insert.mp ha with rfl | has <;>
+            rcases Finset.mem_insert.mp hb with rfl | hbs
+          · exact Or.inl le_rfl
+          · exact Or.inl (le_of_lt (h b hbs))
+          · exact Or.inr (le_of_lt (h a has))
+          · exact s.2.2 a has b hbs⟩
+      else ⟨0, hk⟩
+    rcases hIH (phi R δ') P hTree (S ∩ {y : P | x < y}) hWFx hxRank fx with
+      ⟨V, hVsub, hVrank, c₀, hc₀⟩
+    have hWFV : IsWF P V := isWF_mono hVsub hWFx
+    rcases ih P hTree V hWFV hVrank f with ⟨H', g', hH'sub, hH'rank, hg'⟩
+    let H : Set P := insert x H'
+    let g : P → Fin k := fun z => if z = x then c₀ else g' z
+    have hHsub : H ⊆ S := Set.insert_subset hxS (Set.Subset.trans hH'sub (Set.Subset.trans hVsub Set.inter_subset_left))
+    have hWFH : IsWF P H := isWF_mono hHsub hWF
+    have hH'gt : ∀ y ∈ H', x < y := fun y hy => (hVsub (hH'sub hy)).2
+    have hHrank : δ' + 1 ≤ treeRank P H := by
+      rw [Order.add_one_le_iff]
+      have hsub : H' ⊆ H ∩ {y : P | x < y} := fun y hy => ⟨Or.inr hy, hH'gt y hy⟩
+      have h1 : δ' ≤ nodeRank P H x :=
+        le_trans hH'rank (treeRank_mono hsub (isWF_mono Set.inter_subset_left hWFH))
+      exact lt_of_le_of_lt h1 (nodeRank_lt_treeRank_of_mem hWFH (Or.inl rfl))
+    refine ⟨H, g, hHsub, hHrank, ?_⟩
+    intro z hzH t htH hzt hzmin
+    rcases Set.mem_insert_iff.mp hzH with hzx | hzH'
+    · subst hzx
+      simp only [g, ↓reduceIte]
+      let sFin : Finset P := t.1.erase z
+      have hsCard : sFin.card = p := by
+        rw [Finset.card_erase_of_mem hzt, t.2.1]
+        rfl
+      have hsLin : ∀ a ∈ sFin, ∀ b ∈ sFin, a ≤ b ∨ b ≤ a :=
+        fun a ha b hb => t.2.2 a (Finset.mem_of_mem_erase ha) b (Finset.mem_of_mem_erase hb)
+      let s : ChainOfSize P p := ⟨sFin, hsCard, hsLin⟩
+      have hsSubV : (↑s.1 : Set P) ⊆ V := by
+        intro y hy
+        have hyFin : y ∈ t.1.erase z := Finset.mem_coe.mp hy
+        have hyne : y ≠ z := Finset.ne_of_mem_erase hyFin
+        have hyt : y ∈ t.1 := Finset.mem_of_mem_erase hyFin
+        have hyH : y ∈ H := htH (Finset.mem_coe.mpr hyt)
+        rcases Set.mem_insert_iff.mp hyH with rfl | hyH'
+        · exact absurd rfl hyne
+        · exact hH'sub hyH'
+      have hsGt : ∀ y ∈ s.1, z < y := fun y hy => (hVsub (hsSubV (Finset.mem_coe.mpr hy))).2
+      have hfx : fx s = c₀ := hc₀ s hsSubV
+      have hfxDef : fx s = f ⟨insert z s.1, by
+          have hxnot : z ∉ s.1 := fun hx => lt_irrefl z (hsGt z hx)
+          refine ⟨by rw [Finset.card_insert_of_notMem hxnot, s.2.1], ?_⟩
+          intro a ha b hb
+          rcases Finset.mem_insert.mp ha with rfl | has <;>
+            rcases Finset.mem_insert.mp hb with rfl | hbs
+          · exact Or.inl le_rfl
+          · exact Or.inl (le_of_lt (hsGt b hbs))
+          · exact Or.inr (le_of_lt (hsGt a has))
+          · exact s.2.2 a has b hbs⟩ := dif_pos hsGt
+      have htEq : t = ⟨insert z s.1, by
+          have hxnot : z ∉ s.1 := fun hx => lt_irrefl z (hsGt z hx)
+          refine ⟨by rw [Finset.card_insert_of_notMem hxnot, s.2.1], ?_⟩
+          intro a ha b hb
+          rcases Finset.mem_insert.mp ha with rfl | has <;>
+            rcases Finset.mem_insert.mp hb with rfl | hbs
+          · exact Or.inl le_rfl
+          · exact Or.inl (le_of_lt (hsGt b hbs))
+          · exact Or.inr (le_of_lt (hsGt a has))
+          · exact s.2.2 a has b hbs⟩ := by
+        apply Subtype.ext
+        exact (Finset.insert_erase hzt).symm
+      rw [htEq, ← hfxDef, hfx]
+    · have hzx : z ≠ x := ne_of_gt (hH'gt z hzH')
+      simp only [g, hzx, ↓reduceIte]
+      have htH' : (↑t.1 : Set P) ⊆ H' := by
+        intro y hy
+        have hyt : y ∈ t.1 := Finset.mem_coe.mp hy
+        have hyH : y ∈ H := htH hy
+        rcases Set.mem_insert_iff.mp hyH with hyx | hyH'
+        · rw [hyx] at hyt
+          exact absurd (le_antisymm (hzmin x hyt) (le_of_lt (hH'gt z hzH'))) hzx
+        · exact hyH'
+      exact hg' z hzH' t htH' hzt hzmin
+  | limit o ho ih =>
+    intro P _ hTree S hWF hS f
+    let Λ : Ordinal.{0} := phi R o
+    have hΛlim : Order.IsSuccLimit Λ := phi_isSuccLimit R ho
+    -- Reduce to a subset S₀ ⊆ S of rank ≥ Λ whose elements all have nodeRank < Λ.
+    have hRed : ∃ S₀ : Set P, S₀ ⊆ S ∧ Λ ≤ treeRank P S₀ ∧ ∀ z ∈ S₀, nodeRank P S₀ z < Λ := by
+      let A : Set P := {x ∈ S | Λ ≤ nodeRank P S x}
+      by_cases hAne : A.Nonempty
+      · let T : Set S := {a : S | a.1 ∈ A}
+        have hTne : T.Nonempty := by
+          rcases hAne with ⟨x, hxS, hxΛ⟩
+          exact ⟨⟨x, hxS⟩, hxS, hxΛ⟩
+        rcases (wf_gt_of_isWF hWF).has_min T hTne with ⟨⟨r₀, hr₀S⟩, hr₀A, hr₀max⟩
+        refine ⟨S ∩ {y : P | r₀ < y}, Set.inter_subset_left, hr₀A.2, ?_⟩
+        intro z ⟨hzS, hr₀z⟩
+        rw [nodeRank_inter_upper S hr₀z]
+        by_contra hge
+        push Not at hge
+        exact hr₀max ⟨z, hzS⟩ ⟨hzS, hge⟩ hr₀z
+      · rw [Set.not_nonempty_iff_eq_empty] at hAne
+        refine ⟨S, subset_rfl, hS, ?_⟩
+        intro z hzS
+        by_contra hge
+        push Not at hge
+        have : z ∈ A := ⟨hzS, hge⟩
+        rw [hAne] at this
+        exact this
+    rcases hRed with ⟨S₀, hS₀sub, hS₀rank, hS₀lt⟩
+    have hWFS₀ : IsWF P S₀ := isWF_mono hS₀sub hWF
+    -- Minimal elements M of S₀ partition S₀ into pairwise incomparable cones S_c.
+    let M : Set P := {c ∈ S₀ | ∀ y ∈ S₀, y ≤ c → y = c}
+    let cone (c : P) : Set P := S₀ ∩ {y : P | c ≤ y}
+    have hconeRank : ∀ c ∈ M, treeRank P (cone c) < Λ := by
+      intro c hcM
+      rw [treeRank_closedCone hWFS₀ hcM.1]
+      exact hΛlim.add_one_lt (hS₀lt c hcM.1)
+    -- For each c ∈ M, pick the largest α < o with phi R α ≤ treeRank P (cone c).
+    have hexAlpha : ∀ c : M, ∃ α : Ordinal.{0}, α < o ∧ phi R α ≤ treeRank P (cone c.1) ∧
+        ∀ β : Ordinal.{0}, β < o → phi R β ≤ treeRank P (cone c.1) → β ≤ α := by
+      intro c
+      have hltΛ : treeRank P (cone c.1) < ⨆ β : Set.Iio o, phi R β.1 := by
+        rw [← phi_limit R ho]
+        exact hconeRank c.1 c.2
+      rw [Ordinal.lt_iSup_iff] at hltΛ
+      let B : Set Ordinal.{0} := {γ : Ordinal.{0} | treeRank P (cone c.1) < phi R γ}
+      have hBne : B.Nonempty := by
+        rcases hltΛ with ⟨⟨γ, _⟩, hγ⟩
+        exact ⟨γ, hγ⟩
+      let γ₀ : Ordinal.{0} := sInf B
+      have hγ₀B : γ₀ ∈ B := csInf_mem hBne
+      have hγ₀lt : γ₀ < o := by
+        rcases hltΛ with ⟨⟨γ, hγo⟩, hγ⟩
+        exact lt_of_le_of_lt (csInf_le' hγ) hγo
+      have hγ₀ne0 : γ₀ ≠ 0 := by
+        intro h0
+        have hlt0 : treeRank P (cone c.1) < phi R 0 := h0 ▸ hγ₀B
+        rw [phi_zero] at hlt0
+        exact not_lt_of_ge zero_le hlt0
+      have hγ₀notLim : ¬ Order.IsSuccLimit γ₀ := by
+        intro hlim
+        have hle : phi R γ₀ ≤ treeRank P (cone c.1) := by
+          rw [phi_limit R hlim, Ordinal.iSup_le_iff]
+          rintro ⟨β, hβlt⟩
+          by_contra hgt
+          push Not at hgt
+          have hleB : γ₀ ≤ β := csInf_le' (s := B) hgt
+          exact not_lt_of_ge hleB hβlt
+        exact not_lt_of_ge hle hγ₀B
+      -- Hence γ₀ is a successor ordinal α + 1.
+      have hsuccAux : ∀ γ : Ordinal.{0}, γ ≠ 0 → ¬ Order.IsSuccLimit γ →
+          ∃ α : Ordinal.{0}, γ = α + 1 := by
+        intro γ
+        induction γ using Ordinal.limitRecOn with
+        | zero => intro h; exact absurd rfl h
+        | add_one α _ => intro _ _; exact ⟨α, rfl⟩
+        | limit l hl _ => intro _ hnl; exact absurd hl hnl
+      have hsucc : ∃ α : Ordinal.{0}, γ₀ = α + 1 := hsuccAux γ₀ hγ₀ne0 hγ₀notLim
+      rcases hsucc with ⟨α, hαeq⟩
+      have hαlt : α < o := lt_trans (hαeq ▸ Order.lt_succ α) hγ₀lt
+      have hαle : phi R α ≤ treeRank P (cone c.1) := by
+        by_contra hgt
+        push Not at hgt
+        have : γ₀ ≤ α := csInf_le' hgt
+        rw [hαeq] at this
+        exact not_lt_of_ge this (Order.lt_succ α)
+      refine ⟨α, hαlt, hαle, fun β _ hβ => ?_⟩
+      by_contra hgt
+      push Not at hgt
+      have hγ₀le : γ₀ ≤ β := by
+        rw [hαeq]
+        exact Order.add_one_le_iff.mpr hgt
+      have hlt1 : treeRank P (cone c.1) < phi R γ₀ := hγ₀B
+      have hle2 : phi R γ₀ ≤ phi R β := phi_mono R hγ₀le
+      exact not_lt_of_ge hβ (lt_of_lt_of_le hlt1 hle2)
+    -- Apply the inner IH to each cone c ∈ M at its target α(c) < o.
+    let alpha (c : M) : Ordinal.{0} := Classical.choose (hexAlpha c)
+    have halpha_spec (c : M) := Classical.choose_spec (hexAlpha c)
+    have hconeSol : ∀ c : M,
+        ∃ (Hc : Set P) (gc : P → Fin k),
+          Hc ⊆ cone c.1 ∧ alpha c ≤ treeRank P Hc ∧
+          ∀ x ∈ Hc, ∀ t : ChainOfSize P (p + 1),
+            (↑t.1 : Set P) ⊆ Hc → x ∈ t.1 → (∀ y ∈ t.1, x ≤ y) → f t = gc x := by
+      intro c
+      have hWFc : IsWF P (cone c.1) := isWF_mono Set.inter_subset_left hWFS₀
+      exact ih (alpha c) (halpha_spec c).1 P hTree (cone c.1) hWFc (halpha_spec c).2.1 f
+    let Hc (c : M) : Set P := Classical.choose (hconeSol c)
+    let gc (c : M) : P → Fin k := Classical.choose (Classical.choose_spec (hconeSol c))
+    have hHc_spec (c : M) := Classical.choose_spec (Classical.choose_spec (hconeSol c))
+    let H : Set P := ⋃ c : M, Hc c
+    have hHsub : H ⊆ S := by
+      intro x hx
+      rcases Set.mem_iUnion.mp hx with ⟨c, hxc⟩
+      exact hS₀sub ((hHc_spec c).1 hxc).1
+    have hWFH : IsWF P H := isWF_mono hHsub hWF
+    -- Verify treeRank P H ≥ o by showing every β < o is ≤ alpha c for some c ∈ M.
+    have hHrank : o ≤ treeRank P H := by
+      by_contra hlt
+      push Not at hlt
+      have hβo : treeRank P H + 1 < o := ho.add_one_lt hlt
+      have hphiLt : phi R (treeRank P H + 1) < Λ := phi_strictMono R hβo
+      have hneS₀ : (treeDeriv P S₀ (phi R (treeRank P H + 1))).Nonempty :=
+        (lt_treeRank_iff hWFS₀).mp (lt_of_lt_of_le hphiLt hS₀rank)
+      rcases hneS₀ with ⟨z, hzD⟩
+      have hzS₀ : z ∈ S₀ := treeDeriv_subset_self S₀ _ hzD
+      rcases exists_min_le hTree S₀ hzS₀ with ⟨c, hcS₀, hcz, hcmin⟩
+      let cM : M := ⟨c, hcS₀, hcmin⟩
+      have hphiLeCone : phi R (treeRank P H + 1) ≤ treeRank P (cone c) := by
+        have h1 : phi R (treeRank P H + 1) ≤ nodeRank P S₀ z :=
+          (mem_treeDeriv_iff_le_nodeRank hWFS₀ hzS₀ _).mp hzD
+        have h2 : nodeRank P S₀ z ≤ nodeRank P S₀ c := nodeRank_antitone_pt hWFS₀ hcz
+        rw [treeRank_closedCone hWFS₀ hcS₀]
+        exact le_trans (le_trans h1 h2) (le_of_lt (Order.lt_succ _))
+      have hleAlpha : treeRank P H + 1 ≤ alpha cM :=
+        (halpha_spec cM).2.2 (treeRank P H + 1) hβo hphiLeCone
+      have hleH : alpha cM ≤ treeRank P H :=
+        le_trans (hHc_spec cM).2.1 (treeRank_mono (Set.subset_iUnion Hc cM) hWFH)
+      exact not_lt_of_ge (le_trans hleAlpha hleH) (Order.lt_succ _)
+    -- Define the global vertex coloring g on H using uniqueness of the cone containing x.
+    let g : P → Fin k := fun x =>
+      if h : ∃ c : M, x ∈ Hc c then gc (Classical.choose h) x else ⟨0, hk⟩
+    refine ⟨H, g, hHsub, hHrank, ?_⟩
+    intro x hxH t htH hxt hxmin
+    have hxEx : ∃ c : M, x ∈ Hc c := Set.mem_iUnion.mp hxH
+    let c₀ : M := Classical.choose hxEx
+    have hxc₀ : x ∈ Hc c₀ := Classical.choose_spec hxEx
+    have hgEq : g x = gc c₀ x := dif_pos hxEx
+    rw [hgEq]
+    have htSub : (↑t.1 : Set P) ⊆ Hc c₀ := by
+      intro y hy
+      have hyt : y ∈ t.1 := Finset.mem_coe.mp hy
+      have hyH : y ∈ H := htH hy
+      rcases Set.mem_iUnion.mp hyH with ⟨c₁, hyc₁⟩
+      have hcEq : c₀ = c₁ := by
+        apply Subtype.ext
+        exact min_cone_unique hTree S₀ c₀.2.1 c₀.2.2 c₁.2.1 c₁.2.2
+          ((hHc_spec c₀).1 hxc₀).2 ((hHc_spec c₁).1 hyc₁).2 (hxmin y hyt)
+      exact hcEq ▸ hyc₁
+    exact (hHc_spec c₀).2.2 x hxc₀ t htSub hxt hxmin
 
-end MainInduction
+/-- Master Ramsey theorem for `p`-chains on arbitrary well-founded subsets `S ⊆ P`. -/
+private lemma ramsey_subset (p k : ℕ) (hk : 0 < k) :
+    ∀ (ξ : Ordinal.{0}) (P : Type) [PartialOrder P] (_ : IsTree P) (S : Set P),
+      IsWF P S → ramseyOrd p k ξ ≤ treeRank P S →
+      ∀ f : ChainOfSize P p → Fin k,
+        ∃ Q : Set P, Q ⊆ S ∧ ξ ≤ treeRank P Q ∧
+          ∃ c : Fin k, ∀ s : ChainOfSize P p, (↑s.1 : Set P) ⊆ Q → f s = c := by
+  induction p with
+  | zero =>
+    intro ξ P _ _ S _ hS f
+    let s₀ : ChainOfSize P 0 := ⟨∅, rfl, fun _ hx => False.elim (Finset.notMem_empty _ hx)⟩
+    refine ⟨S, subset_rfl, hS, f s₀, fun s _ => ?_⟩
+    have hsEq : s = s₀ := by
+      apply Subtype.ext
+      exact Finset.card_eq_zero.mp s.2.1
+    rw [hsEq]
+  | succ p ih =>
+    cases p with
+    | zero =>
+      -- Base case p = 1: vertex coloring via natural-sum pigeonhole.
+      intro ξ P _ _ S hWF hS f
+      let vertColor : P → Fin k := fun x =>
+        f ⟨{x}, Finset.card_singleton x, fun a ha b hb => by
+          rw [Finset.mem_singleton.mp ha, Finset.mem_singleton.mp hb]
+          exact Or.inl le_rfl⟩
+      rcases vertex_coloring_ramsey hWF hk ξ hS vertColor with ⟨c₀, hc₀⟩
+      refine ⟨S ∩ {x : P | vertColor x = c₀}, Set.inter_subset_left, hc₀, c₀, ?_⟩
+      intro s hsSub
+      rcases Finset.card_eq_one.mp s.2.1 with ⟨x, hxEq⟩
+      have hxMem : x ∈ S ∩ {y : P | vertColor y = c₀} :=
+        hsSub (Finset.mem_coe.mpr (hxEq ▸ Finset.mem_singleton_self x))
+      have hsEq : s = ⟨{x}, Finset.card_singleton x, fun a ha b hb => by
+          rw [Finset.mem_singleton.mp ha, Finset.mem_singleton.mp hb]
+          exact Or.inl le_rfl⟩ := Subtype.ext hxEq
+      rw [hsEq]
+      exact hxMem.2
+    | succ p' =>
+      -- Inductive step p' + 2: homogenize to bottom element, then apply p = 1.
+      intro ξ P _ hTree S hWF hS f
+      rcases homogenize_step hk (ramseyOrd (p' + 1) k) ih (naddMul k ξ) P hTree S hWF hS f with
+        ⟨H, g, hHsub, hHrank, hg⟩
+      have hWFH : IsWF P H := isWF_mono hHsub hWF
+      rcases vertex_coloring_ramsey hWFH hk ξ hHrank g with ⟨c₀, hc₀⟩
+      refine ⟨H ∩ {x : P | g x = c₀}, Set.Subset.trans Set.inter_subset_left hHsub, hc₀, c₀, ?_⟩
+      intro t htSub
+      have htNe : t.1.Nonempty := Finset.card_pos.mp (by rw [t.2.1]; exact Nat.succ_pos _)
+      rcases chain_exists_min htNe t.2.2 with ⟨x, hxt, hxmin⟩
+      have hxMem : x ∈ H ∩ {y : P | g y = c₀} := htSub (Finset.mem_coe.mpr hxt)
+      have hft : f t = g x :=
+        hg x hxMem.1 t (Set.Subset.trans htSub Set.inter_subset_left) hxt hxmin
+      rw [hft, hxMem.2]
 
-end MO331122Proof
+end OMA.P_mo_331122
 
 theorem OMA.solution : type_of% @OMA.S_mo_331122.main := by
   intro ξ p k hk
-  obtain ⟨ζ, hζ⟩ := MO331122Proof.ramseyProp_all p k hk (fun _ => ξ)
-  refine ⟨ζ, fun P _ hP hPwf hrank f => ?_⟩
-  obtain ⟨c, Q, hQwf, hQrank, hQmono⟩ := hζ P hP hPwf hrank f
-  exact ⟨Q, hQwf, hQrank, c, hQmono⟩
+  refine ⟨OMA.P_mo_331122.ramseyOrd p k ξ, ?_⟩
+  intro P _ hTree hWF hRank f
+  rcases OMA.P_mo_331122.ramsey_subset p k hk ξ P hTree Set.univ hWF hRank f with
+    ⟨Q, _, hQrank, c, hc⟩
+  have hWFQ : OMA.P_mo_331122.IsWF P Q :=
+    OMA.P_mo_331122.isWF_mono (Set.subset_univ Q) hWF
+  rcases OMA.P_mo_331122.exists_subset_treeRank_eq hWFQ hQrank with
+    ⟨Q', hQ'sub, hWFQ', hQ'rank⟩
+  exact ⟨Q', hWFQ', hQ'rank, c, fun s hs => hc s (Set.Subset.trans hs hQ'sub)⟩

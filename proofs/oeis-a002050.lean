@@ -2,6 +2,8 @@ import OMAStatements.S_oeis_a002050
 import Mathlib
 
 /-!
+Shortens the existing proof by @rexmhall09.
+
 Modulo m, ordered partitions into j blocks contribute zero once j is
 at least m, because the block-ordering factor is j factorial. The
 binomial transforms of the remaining block counts satisfy a triangular
@@ -92,23 +94,17 @@ lemma eventual_power (m x n : ℕ) (hm : 0 < m) (hn : m ≤ n) :
     x ^ (n + m.totient) ≡ x ^ n [MOD m] := by
   rw [Nat.modEq_iff_dvd, Int.natCast_dvd, Nat.dvd_iff_prime_pow_dvd_dvd]
   intro p k hp hpm
-  have hlocal : x ^ (n + m.totient) ≡ x ^ n [MOD p ^ k] := by
-    by_cases hpx : p ∣ x
-    · have hk : k ≤ n := by
-        have hle : p ^ k ≤ m := Nat.le_of_dvd hm hpm
-        have htwo : 2 ^ k ≤ p ^ k := Nat.pow_le_pow_left hp.two_le _
-        have hlt := Nat.lt_two_pow_self (n := k)
-        omega
-      have hd (r : ℕ) (hr : k ≤ r) : p ^ k ∣ x ^ r :=
-        (pow_dvd_pow p hr).trans (pow_dvd_pow_of_dvd hpx r)
-      exact (Nat.modEq_zero_iff_dvd.mpr (hd _ (by omega))).trans
-        (Nat.modEq_zero_iff_dvd.mpr (hd _ hk)).symm
-    · have hc : x.Coprime (p ^ k) := (hp.coprime_iff_not_dvd.mpr hpx).symm.pow_right _
-      obtain ⟨q, hq⟩ := Nat.totient_dvd_of_dvd hpm
-      rw [pow_add, hq, pow_mul]
-      have he := (Nat.ModEq.pow_totient hc).pow q
-      simpa using (Nat.ModEq.refl (x ^ n)).mul he
-  exact Int.natCast_dvd.mp (Nat.modEq_iff_dvd.mp hlocal)
+  rw [← Int.natCast_dvd, ← Nat.modEq_iff_dvd]
+  by_cases hpx : p ∣ x
+  · have hk : k ≤ n := Nat.lt_two_pow_self.le.trans <|
+      (Nat.pow_le_pow_left hp.two_le k).trans <| (Nat.le_of_dvd hm hpm).trans hn
+    have hd (r : ℕ) (hr : k ≤ r) : x ^ r ≡ 0 [MOD p ^ k] :=
+      Nat.modEq_zero_iff_dvd.mpr ((pow_dvd_pow p hr).trans (pow_dvd_pow_of_dvd hpx r))
+    exact (hd _ (by omega)).trans (hd _ hk).symm
+  · obtain ⟨q, hq⟩ := Nat.totient_dvd_of_dvd hpm
+    rw [pow_add, hq, pow_mul]
+    have hc := (hp.coprime_iff_not_dvd.mpr hpx).symm.pow_right k
+    simpa using (Nat.ModEq.refl (x ^ n)).mul ((Nat.ModEq.pow_totient hc).pow q)
 
 /-- Unit diagonal lets us recover the eventual period of every transformed block count. -/
 lemma transform_period (m n : ℕ) (hm : 0 < m) (hn : m ≤ n) (j : ℕ) :
@@ -117,8 +113,8 @@ lemma transform_period (m n : ℕ) (hm : 0 < m) (hn : m ≤ n) (j : ℕ) :
   | h j ih =>
     have h₁ := congrArg (fun z : ℕ => (z : ZMod m)) (triangular (n + m.totient) j)
     have h₂ := congrArg (fun z : ℕ => (z : ZMod m)) (triangular n j)
-    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_sum, Nat.cast_mul] at h₁ h₂
-    simp only [sum_range_succ, Nat.choose_self, Nat.cast_one, one_mul] at h₁ h₂
+    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_sum, Nat.cast_mul,
+      sum_range_succ, Nat.choose_self, one_mul] at h₁ h₂
     have hs : (∑ i ∈ range j, (j.choose i : ZMod m) * transformed (n + m.totient) i) =
         ∑ i ∈ range j, (j.choose i : ZMod m) * transformed n i := by
       apply sum_congr rfl
@@ -131,20 +127,16 @@ lemma transform_period (m n : ℕ) (hm : 0 < m) (hn : m ≤ n) (j : ℕ) :
 /-- The factorial cuts the sum off at m fixed block counts. -/
 lemma truncate (m n : ℕ) (hm : 0 < m) :
     (orderedBell n : ZMod m) = ∑ j ∈ range m, (weighted n j : ZMod m) := by
-  simp only [orderedBell, weighted, Nat.cast_sum, Nat.cast_mul]
-  let f : ℕ → ZMod m := fun j => (j.factorial : ZMod m) * Nat.stirlingSecond n j
+  simp only [orderedBell, Nat.cast_sum]
+  let f : ℕ → ZMod m := fun j => weighted n j
   change (∑ j ∈ range (n + 1), f j) = ∑ j ∈ range m, f j
-  have h₁ : (∑ j ∈ range (n + 1), f j) = ∑ j ∈ range (max (n + 1) m), f j := by
-    apply sum_subset (range_mono (le_max_left _ _))
-    intro j hj hjn
-    have hj' : n < j := by simpa [Nat.lt_succ_iff] using hjn
-    simp [f, Nat.stirlingSecond_eq_zero_of_lt hj']
-  have h₂ : (∑ j ∈ range m, f j) = ∑ j ∈ range (max (n + 1) m), f j := by
-    apply sum_subset (range_mono (le_max_right _ _))
-    intro j hj hjm
-    have hd : m ∣ j.factorial := Nat.dvd_factorial hm (by simpa using hjm)
-    simp [f, (ZMod.natCast_eq_zero_iff _ _).mpr hd]
-  exact h₁.trans h₂.symm
+  refine (sum_subset (range_mono (le_max_left _ m)) ?_).trans
+    (sum_subset (range_mono (le_max_right (n+1) _)) ?_).symm
+  · intro j _ hj
+    simp [f, weighted, Nat.stirlingSecond_eq_zero_of_lt (by simpa using hj : n < j)]
+  · intro j _ hj
+    simp [f, weighted, (ZMod.natCast_eq_zero_iff _ _).mpr
+      (Nat.dvd_factorial hm (by simpa using hj))]
 
 /-- After truncation the sequence is the sum of the transformed block counts. -/
 lemma cast_sequence (m n : ℕ) (hm : 0 < m) :

@@ -6,8 +6,6 @@ import OMAStatements.S_oeis_a273767
 Source: https://oeis.org/A273767 (OEIS Foundation, CC BY-SA 4.0).
 Robert Price submitted the sequence. Lars Blomberg conjectured the rule
 equivalences and closed form, and Colin Barker gave the recurrence and
-generating function. The upstream Lean statement was submitted by @jleguina.
-Proof: @grp06.
 -/
 
 namespace OMA.S_oeis_a273767
@@ -238,53 +236,24 @@ private theorem recurrence (n : ℕ) (hn : 5 < n) :
   rwa [show n - 3 + 3 = n by omega, show n - 3 + 2 = n - 1 by omega,
     show n - 3 + 1 = n - 2 by omega] at h
 
-private theorem small_zero : a 0 = 1 := (a_specializes 0).trans (count_initial 0 0 (by decide))
-private theorem small_one : a 1 = 4 := (a_specializes 1).trans (count_initial 0 1 (by decide))
-private theorem small_two : a 2 = 48 := (a_specializes 2).trans (count_initial 0 2 (by decide))
-
-set_option maxHeartbeats 4000000 in
-private theorem generating :
-    A = (1 - 3 * X + 34 * X ^ 2 - 63 * X ^ 3 + 26 * X ^ 4 + 8 * X ^ 5) *
-      ((1 - X) * (1 - 2 * X) * (1 - 4 * X))⁻¹ := by
-  let D : ℚ⟦X⟧ := (1 - X) * (1 - 2 * X) * (1 - 4 * X)
-  let N : ℚ⟦X⟧ := 1 - 3 * X + 34 * X ^ 2 - 63 * X ^ 3 + 26 * X ^ 4 + 8 * X ^ 5
-  change A = N * D⁻¹
-  have hD : A * D = A - C 7 * (A * X ^ 1) + C 14 * (A * X ^ 2) -
-      C 8 * (A * X ^ 3) := by
-    simp only [D, map_ofNat, pow_one]
-    ring
-  have hN : N = 1 - C 3 * X ^ 1 + C 34 * X ^ 2 - C 63 * X ^ 3 +
-      C 26 * X ^ 4 + C 8 * X ^ 5 := by
-    simp only [N, map_ofNat, pow_one]
-  have hprod : A * D = N := by
-    apply PowerSeries.ext
-    intro n
-    rw [hD, hN]
-    simp only [map_sub, map_add, coeff_C_mul_X_pow]
-    simp only [coeff_C_mul, coeff_mul_X_pow', coeff_one, A, coeff_mk]
-    by_cases hn : n < 6
-    · have h3 : (a 3 : ℚ) = 225 := by rw [form ℚ 3 (by decide)] <;> norm_num
-      have h4 : (a 4 : ℚ) = 961 := by rw [form ℚ 4 (by decide)] <;> norm_num
-      have h5 : (a 5 : ℚ) = 3969 := by rw [form ℚ 5 (by decide)] <;> norm_num
-      interval_cases n <;>
-        norm_num only [small_zero, small_one, small_two, h3, h4, h5, if_true, if_false]
-    · have h := recurrence_at (fun k => (a k : ℚ)) (form ℚ) (n - 3) (by omega)
-      rw [show n - 3 + 3 = n by omega, show n - 3 + 2 = n - 1 by omega,
-        show n - 3 + 1 = n - 2 by omega] at h
-      simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-        if_pos (show 3 ≤ n by omega), if_neg (show n ≠ 0 by omega),
-        if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 2 by omega),
-        if_neg (show n ≠ 3 by omega), if_neg (show n ≠ 4 by omega),
-        if_neg (show n ≠ 5 by omega)]
-      linarith only [h]
-  have hD0 : constantCoeff D ≠ 0 := by simp [D]
-  calc
-    A = (A * D) * D⁻¹ := by rw [mul_assoc, PowerSeries.mul_inv_cancel D hD0, mul_one]
-    _ = N * D⁻¹ := by rw [hprod]
+private theorem a0 : a 0 = 1 := (a_specializes 0).trans (count_initial 0 0 (by decide))
+private theorem a1 : a 1 = 4 := (a_specializes 1).trans (count_initial 0 1 (by decide))
+private theorem a2 : a 2 = 48 := (a_specializes 2).trans (count_initial 0 2 (by decide))
 
 end OMA.S_oeis_a273767
 
-open OMA.S_oeis_a273767 in
+open OMA.S_oeis_a273767 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273767.main := by
-  exact ⟨same_counts 1, same_counts 2, same_counts 3, same_counts 4, same_counts 5,
-    fun n hn => form ℚ n (by omega), recurrence, generating⟩
+  refine ⟨same_counts 1, same_counts 2, same_counts 3, same_counts 4, same_counts 5,
+    fun n hn => form ℚ n (by omega), recurrence, ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 - 2 * X) * (1 - 4 * X) : ℚ⟦X⟧) = 1 - 7 * X ^ 1 + 14 * X ^ 2 - 8 * X ^ 3 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, A, coeff_mk]
+  rcases Nat.lt_or_ge n 6 with hn | hn
+  · interval_cases n <;> norm_num only [a0, a1, a2, form ℚ 3 (by decide), form ℚ 4 (by decide), form ℚ 5 (by decide), if_true, if_false]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have h := recurrence (m + 6) (by omega)
+    simp only [Nat.reduceSubDiff, Nat.reduceLeDiff, Nat.reduceEqDiff, ↓reduceIte] at h ⊢
+    qify at h
+    linear_combination h

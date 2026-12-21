@@ -1,125 +1,77 @@
 import OMAStatements.S_mo_297175
 import Mathlib
 
-/-!
-# Disproof of mo-297175: Backward heat mild solution leaves L²(ℝ)
+open MeasureTheory Set OMA.S_mo_297175
 
-Tests `F s ξ := if s ∈ Ioc 0 1 then exp (-ξ^2) else 0`, which is jointly measurable, even in `ξ`,
-in `L²(ℝ)` at every time `s`, and in `L²([0, ∞); L²(ℝ))`. At `t = 2`, the mild formula
-`∫ s in 0..2, exp ((2 - s) * ξ^2) * F s ξ` equals `∫ s in Ioc 0 1, exp ((1 - s) * ξ^2) ≥ 1`
-for every `ξ : ℝ`, so `(mild F 2)^2 ≥ 1` everywhere and cannot agree a.e. with any `U : Lp ℝ 2 volume`.
--/
+noncomputable def OMA.mo297175_F (s ξ : ℝ) : ℝ := (Icc (0:ℝ) 1).indicator 1 s * (1 + ξ ^ 2)⁻¹
 
-namespace OMA.P_mo_297175
+theorem OMA.mo297175_g_memLp : MemLp (fun ξ : ℝ => (1 + ξ ^ 2)⁻¹) 2 volume := by
+  rw [memLp_two_iff_integrable_sq (by fun_prop)]
+  refine integrable_inv_one_add_sq.mono' (by fun_prop) (Filter.Eventually.of_forall fun ξ => ?_)
+  have h0 : 0 < 1 + ξ ^ 2 := by positivity
+  have h1 : (1 + ξ ^ 2)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by nlinarith)
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), sq]
+  have h2 : 0 ≤ (1 + ξ ^ 2)⁻¹ := by positivity
+  nlinarith
 
-open OMA.S_mo_297175 MeasureTheory Set
+theorem OMA.mo297175_lower (ξ : ℝ) : 1 / 2 ≤ mild OMA.mo297175_F 1 ξ := by
+  unfold mild
+  have hcongr : (∫ s in (0:ℝ)..1, Real.exp ((1 - s) * ξ ^ 2) * OMA.mo297175_F s ξ) =
+      ∫ s in (0:ℝ)..1, Real.exp ((1 - s) * ξ ^ 2) * (1 + ξ ^ 2)⁻¹ := by
+    apply intervalIntegral.integral_congr
+    intro s hs
+    rw [uIcc_of_le zero_le_one] at hs
+    simp [OMA.mo297175_F, hs]
+  rw [hcongr]
+  have hmono : (∫ s in (0:ℝ)..1, (1 - s)) ≤ ∫ s in (0:ℝ)..1, Real.exp ((1 - s) * ξ ^ 2) * (1 + ξ ^ 2)⁻¹ := by
+    apply intervalIntegral.integral_mono_on zero_le_one
+    · exact (continuous_const.sub continuous_id).intervalIntegrable _ _
+    · exact (by fun_prop : Continuous fun s : ℝ => Real.exp ((1 - s) * ξ ^ 2) * (1 + ξ ^ 2)⁻¹).intervalIntegrable _ _
+    · intro s hs
+      have h0 : 0 < 1 + ξ ^ 2 := by positivity
+      rw [← div_eq_mul_inv, le_div_iff₀ h0]
+      have := Real.add_one_le_exp ((1 - s) * ξ ^ 2)
+      nlinarith [hs.1, hs.2, sq_nonneg ξ]
+  have hval : (∫ s in (0:ℝ)..1, (1 - s)) = 1 / 2 := by
+    rw [intervalIntegral.integral_sub (by simp) (by simp)]
+    simp; norm_num
+  linarith
 
-private noncomputable def F0 (s ξ : ℝ) : ℝ :=
-  if s ∈ Ioc (0 : ℝ) 1 then Real.exp (-ξ ^ 2) else 0
-
-private lemma F0_meas : Measurable (Function.uncurry F0) := by
-  have hset : MeasurableSet (Ioc (0 : ℝ) 1 ×ˢ (univ : Set ℝ)) :=
-    measurableSet_Ioc.prod MeasurableSet.univ
-  have hcont : Continuous (fun p : ℝ × ℝ => Real.exp (-p.2 ^ 2)) :=
-    Real.continuous_exp.comp (continuous_snd.pow 2).neg
-  have heq : Function.uncurry F0 =
-      (Ioc (0 : ℝ) 1 ×ˢ (univ : Set ℝ)).indicator (fun p : ℝ × ℝ => Real.exp (-p.2 ^ 2)) := by
-    ext ⟨s, ξ⟩
-    simp [F0, Set.indicator, mem_prod]
-  rw [heq]
-  exact hcont.measurable.indicator hset
-
-private lemma memLp_gauss : MemLp (fun ξ : ℝ => Real.exp (-ξ ^ 2)) 2 (volume : Measure ℝ) := by
-  have hmeas : AEStronglyMeasurable (fun ξ : ℝ => Real.exp (-ξ ^ 2)) volume :=
-    (Real.continuous_exp.comp (continuous_id.pow 2).neg).aestronglyMeasurable
-  rw [memLp_two_iff_integrable_sq hmeas]
-  have hint : Integrable (fun ξ : ℝ => Real.exp (-2 * ξ ^ 2)) volume :=
-    integrable_exp_neg_mul_sq (by norm_num)
-  refine hint.congr (Filter.Eventually.of_forall fun ξ => ?_)
-  dsimp only
-  rw [sq (Real.exp (-ξ ^ 2)), ← Real.exp_add]
-  congr 1
-  ring
-
-theorem disproof_main : ¬ (type_of% @OMA.S_mo_297175.main) := by
-  intro hmain
-  have heven : ∀ s ξ, F0 s (-ξ) = F0 s ξ := fun s ξ => by simp [F0]
-  have hmem_s : ∀ s, MemLp (F0 s) 2 volume := by
-    intro s
-    by_cases hs : s ∈ Ioc (0 : ℝ) 1
-    · rw [show F0 s = fun ξ => Real.exp (-ξ ^ 2) from funext fun ξ => if_pos hs]
-      exact memLp_gauss
-    · rw [show F0 s = 0 from funext fun ξ => if_neg hs]
-      exact MemLp.zero
-  have hmem_time : MemLp (fun s => (eLpNorm (F0 s) 2 volume).toReal) 2
-      (volume.restrict (Ici 0)) := by
-    let C : ℝ := (eLpNorm (fun ξ : ℝ => Real.exp (-ξ ^ 2)) 2 volume).toReal
-    have heq : (fun s => (eLpNorm (F0 s) 2 volume).toReal) =
-        (Ioc (0 : ℝ) 1).indicator (fun _ => C) := by
-      ext s
-      by_cases hs : s ∈ Ioc (0 : ℝ) 1
-      · rw [show F0 s = fun ξ => Real.exp (-ξ ^ 2) from funext fun ξ => if_pos hs,
-          Set.indicator_of_mem hs]
-      · rw [show F0 s = 0 from funext fun ξ => if_neg hs, eLpNorm_zero, ENNReal.toReal_zero,
-          Set.indicator_of_notMem hs]
-    rw [heq]
-    have hfin : (volume.restrict (Ici (0 : ℝ))) (Ioc (0 : ℝ) 1) < ⊤ :=
-      lt_of_le_of_lt (Measure.restrict_apply_le _ _) (by simp [Real.volume_Ioc])
-    exact memLp_indicator_const 2 measurableSet_Ioc C (Or.inr hfin.ne)
-  obtain ⟨U, hU, _⟩ := hmain F0 F0_meas heven hmem_s hmem_time 2 (by norm_num)
-  have hmem_mild : MemLp (mild F0 2) 2 volume := (Lp.memLp U).ae_eq hU
-  have hint_sq : Integrable (fun ξ : ℝ => (mild F0 2 ξ) ^ 2) volume :=
-    (memLp_two_iff_integrable_sq hmem_mild.aestronglyMeasurable).mp hmem_mild
-  have hge_one : ∀ ξ : ℝ, 1 ≤ mild F0 2 ξ := by
-    intro ξ
-    have hcont : Continuous (fun s : ℝ => Real.exp ((2 - s) * ξ ^ 2) * Real.exp (-ξ ^ 2)) :=
-      (Real.continuous_exp.comp ((continuous_const.sub continuous_id).mul continuous_const)).mul
-        continuous_const
-    have hint_g : IntegrableOn (fun s : ℝ => Real.exp ((2 - s) * ξ ^ 2) * Real.exp (-ξ ^ 2))
-        (Ioc 0 1) volume :=
-      hcont.continuousOn.integrableOn_Icc.mono_set Ioc_subset_Icc_self
-    have heq_int : mild F0 2 ξ =
-        ∫ s in Ioc (0 : ℝ) 1, Real.exp ((2 - s) * ξ ^ 2) * Real.exp (-ξ ^ 2) := by
-      rw [mild, intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 2)]
-      have heq_ind : (fun s : ℝ => Real.exp ((2 - s) * ξ ^ 2) * F0 s ξ) =
-          (Ioc (0 : ℝ) 1).indicator (fun s : ℝ => Real.exp ((2 - s) * ξ ^ 2) * Real.exp (-ξ ^ 2)) := by
-        ext s
-        by_cases hs : s ∈ Ioc (0 : ℝ) 1
-        · simp [F0, hs]
-        · simp [F0, hs]
-      rw [heq_ind, setIntegral_indicator measurableSet_Ioc]
-      have hinter : Ioc (0 : ℝ) 2 ∩ Ioc (0 : ℝ) 1 = Ioc (0 : ℝ) 1 :=
-        inter_eq_right.mpr (Ioc_subset_Ioc_right (by norm_num))
-      rw [hinter]
-    rw [heq_int]
-    have h1_int : IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Ioc 0 1) volume :=
-      integrableOn_const (hs := by simp [Real.volume_Ioc])
-    have h1_val : ∫ _ in Ioc (0 : ℝ) 1, (1 : ℝ) = 1 := by
-      rw [setIntegral_const]
-      simp
-    conv_lhs => rw [← h1_val]
-    refine setIntegral_mono_on h1_int hint_g measurableSet_Ioc fun s hs => ?_
-    rw [← Real.exp_add]
-    refine Real.one_le_exp ?_
-    have hs1 : s ≤ 1 := hs.2
-    have hnn : 0 ≤ 1 - s := sub_nonneg.mpr hs1
-    calc 0 ≤ (1 - s) * ξ ^ 2 := mul_nonneg hnn (sq_nonneg ξ)
-      _ = (2 - s) * ξ ^ 2 + (-ξ ^ 2) := by ring
-  have hnot : ¬ Integrable (fun ξ : ℝ => (mild F0 2 ξ) ^ 2) volume := by
-    intro h
-    have hconst : Integrable (fun _ : ℝ => (1 : ℝ)) volume := by
-      refine h.mono' (aestronglyMeasurable_const) (Filter.Eventually.of_forall fun ξ => ?_)
-      have h1 : 1 ≤ mild F0 2 ξ := hge_one ξ
-      have hsq : (1 : ℝ) ≤ (mild F0 2 ξ) ^ 2 := by nlinarith
-      simpa using hsq
-    rw [integrable_const_iff] at hconst
-    rcases hconst with h0 | hfin
-    · exact one_ne_zero h0
-    · have htop : (volume : Measure ℝ) univ < ⊤ := hfin.measure_univ_lt_top
-      rw [Real.volume_univ] at htop
-      exact lt_irrefl _ htop
-  exact hnot hint_sq
-
-end OMA.P_mo_297175
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_297175.main) := OMA.P_mo_297175.disproof_main
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_297175.main) := by
+  intro h
+  have hmeas : Measurable (Function.uncurry OMA.mo297175_F) := by
+    unfold Function.uncurry OMA.mo297175_F
+    apply Measurable.mul
+    · exact (measurable_one.indicator measurableSet_Icc).comp measurable_fst
+    · fun_prop
+  have heven : ∀ s ξ, OMA.mo297175_F s (-ξ) = OMA.mo297175_F s ξ := by
+    intro s ξ; simp [OMA.mo297175_F]
+  have hF : ∀ s, OMA.mo297175_F s = (Icc (0:ℝ) 1).indicator (1 : ℝ → ℝ) s • fun ξ : ℝ => (1 + ξ ^ 2)⁻¹ := by
+    intro s; ext ξ; simp [OMA.mo297175_F]
+  have hLp : ∀ s, MemLp (OMA.mo297175_F s) 2 volume := by
+    intro s; rw [hF]; exact OMA.mo297175_g_memLp.const_smul _
+  have hnorm : (fun s => (eLpNorm (OMA.mo297175_F s) 2 volume).toReal) =
+      (Icc (0:ℝ) 1).indicator (fun _ => (eLpNorm (fun ξ : ℝ => (1 + ξ ^ 2)⁻¹) 2 volume).toReal) := by
+    ext s
+    by_cases hs : s ∈ Icc (0:ℝ) 1
+    · rw [hF, indicator_of_mem hs, indicator_of_mem hs]; simp
+    · rw [hF, indicator_of_notMem hs, indicator_of_notMem hs]; simp
+  have hL2 : MemLp (fun s => (eLpNorm (OMA.mo297175_F s) 2 volume).toReal) 2 (volume.restrict (Ici 0)) := by
+    rw [hnorm]
+    apply memLp_indicator_const 2 measurableSet_Icc
+    right
+    rw [Measure.restrict_apply measurableSet_Icc]
+    exact ((measure_mono inter_subset_left).trans_lt (by simp)).ne
+  obtain ⟨U, hU, -⟩ := h OMA.mo297175_F hmeas heven hLp hL2 1 one_pos
+  have hm : MemLp (mild OMA.mo297175_F 1) 2 volume := (Lp.memLp U).ae_eq hU
+  have hint := hm.integrable_sq
+  have hc : Integrable (fun _ : ℝ => (1 / 4 : ℝ)) volume := by
+    refine hint.mono' (by fun_prop) (Filter.Eventually.of_forall fun ξ => ?_)
+    have := OMA.mo297175_lower ξ
+    rw [Real.norm_eq_abs, abs_of_pos (by norm_num)]
+    nlinarith
+  rw [integrable_const_iff] at hc
+  rcases hc with hc | hc
+  · norm_num at hc
+  · have := hc.measure_univ_lt_top
+    simp at this

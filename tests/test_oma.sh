@@ -220,6 +220,7 @@ git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: PR body has Lease, Agent, Model" 'grep -q "Lease: 22222222" "$GH_LOG" && grep -q "Agent: claude-code" "$GH_LOG" && grep -q "Model: test-model" "$GH_LOG"'
 check "submit: the PR body carries only the lease's first 8 characters (it is public; the whole lease is a credential)" 'grep -q "^Lease: 22222222$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
 check "submit: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
+check "new PR defaults to keeping open for fixes" '[[ "$OUT" == *"Keep open for fixes"* ]]'
 check "submit: PR title is the id" 'grep -qx "$PID" "$GH_LOG"'
 BR="oma/$PID"
 check "submit: pushed a branch with exactly that file" '[ "$(git --git-dir="$T/origin.git" diff --name-only main "$BR" 2>/dev/null)" = "proofs/$PID.lean" ]'
@@ -287,7 +288,7 @@ taken_sent() {  # the proof went out as usual and its lease was released as subm
 order_case tk-other; taken_reply "$id" submitted someone-else; : > "$TAKEN_LOG"
 OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "taken: a lease of another author released as submitted only warns, naming the source and time; the proof is sent" \
-  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Sent anyway"* ]] && taken_sent'
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Submission checks continue."* && "$OUT" != *"Sent anyway"* ]] && taken_sent'
 check "taken: one question, for that problem, as you, with a 10 s limit" \
   '[ "$(grep -c . "$TAKEN_LOG")" = 1 ] && grep -q -- "-m 10 " "$TAKEN_LOG" && grep -q "/api/desk/taken?ids=$id&by=tester" "$TAKEN_LOG"'
 order_case tk-site; taken_reply "$id" site someone-else
@@ -337,8 +338,9 @@ for outcome in created long-created missing closed merged merged-on-main merged-
   echo 22222222-2222-2222-2222-222222222222 > ".oma/leases/$id"
   OUT=$(CREATE_TIMEOUT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
   tip=$(git --git-dir="$T/origin.git" rev-parse "$branch")
-  check "submit ($outcome): the timeout leaves a pushed candidate and active lease" \
-    '[[ $RC != 0 && "$OUT" == *"HTTP 502"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
+  check "submit ($outcome): the timeout explains recovery and keeps the pushed candidate and lease" \
+    '[[ $RC != 0 && "$OUT" == *"HTTP 502"*"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* &&
+       "$OUT" != *"pull request creation failed"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
   index=$(git write-tree)
   : > "$GH_LOG"
   if [[ $outcome == created || $outcome == long-created ]]; then
@@ -413,8 +415,8 @@ for outcome in created long-created missing closed merged merged-on-main merged-
     check "submit: an empty history response does not open a duplicate" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
     OUT=$(EMPTY_CREATE_RESULT=1 tools/oma.sh submit "$id" 2>&1); RC=$?
-    check "submit: a create response without a PR URL keeps the lease" \
-      '[[ $RC != 0 && "$OUT" == *"did not confirm"* && -f ".oma/leases/$id" ]]'
+    check "submit: a missing PR URL gives recovery advice and keeps the lease" \
+      '[[ $RC != 0 && "$OUT" == *"did not confirm"*"A PR may already exist"*"tools/oma.sh submit $id "* && -f ".oma/leases/$id" ]]'
     OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
     check "submit: opens the missing PR from the existing head" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG"'
   fi
