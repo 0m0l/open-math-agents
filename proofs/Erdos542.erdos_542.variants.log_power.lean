@@ -30,23 +30,23 @@ lemma card_Icc_filter_dvd_le_div (y d : ℕ) (hd : 0 < d) :
         ≤ (Finset.Icc 1 (y / d)).card := by
           refine card_le_card_of_injOn
             (s := (Finset.Icc 1 y).filter fun n => d ∣ n)
-            (t := Icc 1 (y / d))
+            (t := Finset.Icc 1 (y / d))
             (fun n : ℕ => n / d) ?_ ?_
           · intro n hn
-            have hn' : n ∈ (Icc 1 y).filter fun n => d ∣ n := by
+            have hn' : n ∈ (Finset.Icc 1 y).filter fun n => d ∣ n := by
               simpa using hn
             rw [mem_filter] at hn'
             have hnIcc := Finset.mem_Icc.mp hn'.1
             have hdn : d ∣ n := hn'.2
-            have htarget : n / d ∈ Icc 1 (y / d) := by
-              rw [mem_Icc]
+            have htarget : n / d ∈ Finset.Icc 1 (y / d) := by
+              rw [Finset.mem_Icc]
               refine ⟨?_, Nat.div_le_div_right hnIcc.2⟩
               exact Nat.succ_le_of_lt (Nat.div_pos (Nat.le_of_dvd hnIcc.1 hdn) hd)
             simpa using htarget
           · intro a ha b hb hab
-            have ha' : a ∈ (Icc 1 y).filter fun n => d ∣ n := by
+            have ha' : a ∈ (Finset.Icc 1 y).filter fun n => d ∣ n := by
               simpa using ha
-            have hb' : b ∈ (Icc 1 y).filter fun n => d ∣ n := by
+            have hb' : b ∈ (Finset.Icc 1 y).filter fun n => d ∣ n := by
               simpa using hb
             rw [mem_filter] at ha'
             rw [mem_filter] at hb'
@@ -309,31 +309,31 @@ lemma omegaPower_eq_sum_divisors (z : ℝ) {n : ℕ} (hn : n ≠ 0) :
   exact h.symm
 
 lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
-    (∑ m ∈ Icc 1 N, z ^ Ω m) ≤
-      (N : ℝ) * ∑ d ∈ Icc 1 N, oI z d / (d : ℝ) := by
+    (∑ m ∈ Finset.Icc 1 N, z ^ Ω m) ≤
+      (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ) := by
   classical
   calc
-    (∑ m ∈ Icc 1 N, z ^ Ω m) =
-        ∑ m ∈ Icc 1 N, ∑ d ∈ m.divisors, oI z d := by
+    (∑ m ∈ Finset.Icc 1 N, z ^ Ω m) =
+        ∑ m ∈ Finset.Icc 1 N, ∑ d ∈ m.divisors, oI z d := by
       apply sum_congr rfl
       intro m hm
       exact omegaPower_eq_sum_divisors z (by
         have := (Finset.mem_Icc.mp hm).1
         omega)
-    _ ≤ ∑ m ∈ Icc 1 N,
+    _ ≤ ∑ m ∈ Finset.Icc 1 N,
         ∑ d ∈ (Finset.Icc 1 N).filter (fun d => d ∣ m), oI z d := by
       apply sum_le_sum
       intro m hm
       apply sum_le_sum_of_subset_of_nonneg
       · intro d hd
-        rw [mem_filter, mem_Icc]
+        rw [mem_filter, Finset.mem_Icc]
         have hd' := Nat.mem_divisors.mp hd
         have hmpos : 0 < m := by omega
         exact ⟨⟨Nat.succ_le_iff.mpr (Nat.pos_of_mem_divisors hd),
           (Nat.le_of_dvd hmpos hd'.1).trans (Finset.mem_Icc.mp hm).2⟩, hd'.1⟩
       · intro d hd hnot
         exact omegaIncrement_nonneg z hz d
-    _ = ∑ d ∈ Icc 1 N,
+    _ = ∑ d ∈ Finset.Icc 1 N,
         (((Finset.Icc 1 N).filter fun m => d ∣ m).card : ℝ) * oI z d := by
       simp_rw [sum_filter]
       rw [sum_comm]
@@ -341,7 +341,7 @@ lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
       intro d hd
       rw [← sum_filter]
       simp [sum_const, nsmul_eq_mul]
-    _ ≤ ∑ d ∈ Icc 1 N, ((N : ℝ) / d) * oI z d := by
+    _ ≤ ∑ d ∈ Finset.Icc 1 N, ((N : ℝ) / d) * oI z d := by
       apply sum_le_sum
       intro d hd
       have hdpos : 0 < d := lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hd).1
@@ -349,7 +349,7 @@ lemma omega_weighted_sum_le_increment_recip (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
       have hcardR : (((Finset.Icc 1 N).filter fun m => d ∣ m).card : ℝ) ≤
           (N : ℝ) / d := (Nat.cast_le.mpr hcard).trans Nat.cast_div_le
       exact mul_le_mul_of_nonneg_right hcardR (omegaIncrement_nonneg z hz d)
-    _ = (N : ℝ) * ∑ d ∈ Icc 1 N, oI z d / (d : ℝ) := by
+    _ = (N : ℝ) * ∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ) := by
       rw [mul_sum]
       apply sum_congr rfl
       intro d hd
@@ -390,11 +390,11 @@ lemma incrementDiv_nonneg (z : ℝ) (hz : 1 ≤ z) (n : ℕ) : 0 ≤ iD z n := b
   exact div_nonneg (omegaIncrement_nonneg z hz n) (by positivity)
 
 lemma increment_recip_le_factorial_divisors (N : ℕ) (z : ℝ) (hz : 1 ≤ z) :
-    (∑ d ∈ Icc 1 N, oI z d / (d : ℝ)) ≤
+    (∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ)) ≤
       ∑ d ∈ N.factorial.divisors, iD z d := by
   calc
-    (∑ d ∈ Icc 1 N, oI z d / (d : ℝ)) =
-        ∑ d ∈ Icc 1 N, iD z d := by
+    (∑ d ∈ Finset.Icc 1 N, oI z d / (d : ℝ)) =
+        ∑ d ∈ Finset.Icc 1 N, iD z d := by
       apply sum_congr rfl
       intro d hd
       rw [incrementDiv_apply]
@@ -591,15 +591,15 @@ lemma factorial_prime_reciprocal_mertens :
 
 theorem omega_weighted_sum_bound :
     ∃ C : ℝ, ∀ N : ℕ, 2 ≤ N →
-      (∑ m ∈ Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
+      (∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
         32 * (N : ℝ) * exp ((11 : ℝ) / 200 *
           (log (log (N : ℝ)) + C)) := by
   obtain ⟨C, hC⟩ := factorial_prime_reciprocal_mertens
   refine ⟨C, ?_⟩
   intro N hN
   calc
-    (∑ m ∈ Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
-        (N : ℝ) * ∑ d ∈ Icc 1 N,
+    (∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
+        (N : ℝ) * ∑ d ∈ Finset.Icc 1 N,
           oI ((21 : ℝ) / 20) d / (d : ℝ) :=
       omega_weighted_sum_le_increment_recip N _ (by norm_num)
     _ ≤ (N : ℝ) * ∑ d ∈ N.factorial.divisors,
@@ -758,8 +758,8 @@ lemma uncovered_power_bound {n b : ℕ}
         have hclt : c < b := by
           dsimp [c]
           exact Nat.div_lt_self (by omega) (by omega)
-        have hcIcc : c ∈ Icc 1 n := by
-          rw [mem_Icc]
+        have hcIcc : c ∈ Finset.Icc 1 n := by
+          rw [Finset.mem_Icc]
           exact ⟨hcpos, (Nat.le_of_dvd (by omega) ⟨p, hceq.symm⟩).trans hbIcc.2⟩
         have hcUncovered : c ∈ uncovered n (minimalThresholdSet n) := by
           rw [uncovered, mem_filter]
@@ -863,10 +863,10 @@ lemma uncovered_card_le_low_add_high (t : ℕ) :
   let B := 2 ^ (cE t - 2 ^ t)
   let H := highOmegaUpTo (cA t) (5 * t)
   have hsub : uncovered (cA t) (constructionFamily t) ⊆
-      Icc 1 B ∪ H := by
+      Finset.Icc 1 B ∪ H := by
     intro b hb
     by_cases hΩ : Ω b ≤ 5 * t
-    · rw [mem_union]
+    · rw [Finset.mem_union]
       exact Or.inl (Finset.mem_Icc.mpr
         ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hb).1).1,
           lowOmega_uncovered_le hb hΩ⟩)
@@ -881,7 +881,7 @@ lemma uncovered_card_le_low_add_high (t : ℕ) :
 
 lemma highOmega_card_weight_le (N K : ℕ) :
     ((highOmegaUpTo N K).card : ℝ) * ((21 : ℝ) / 20) ^ (K + 1) ≤
-      ∑ m ∈ Icc 1 N, ((21 : ℝ) / 20) ^ Ω m := by
+      ∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m := by
   calc
     ((highOmegaUpTo N K).card : ℝ) * ((21 : ℝ) / 20) ^ (K + 1) =
         ∑ m ∈ highOmegaUpTo N K, ((21 : ℝ) / 20) ^ (K + 1) := by simp
@@ -889,7 +889,7 @@ lemma highOmega_card_weight_le (N K : ℕ) :
       apply sum_le_sum
       intro m hm
       exact pow_le_pow_right₀ (by norm_num) (Finset.mem_filter.mp hm).2
-    _ ≤ ∑ m ∈ Icc 1 N, ((21 : ℝ) / 20) ^ Ω m := by
+    _ ≤ ∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m := by
       apply sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
       intro m hm hnot
       positivity
@@ -920,7 +920,7 @@ lemma log_log_constructionAmbient_le (t : ℕ) :
 
 lemma highOmega_density_le_geometric (C : ℝ)
     (hC : ∀ N : ℕ, 2 ≤ N →
-      (∑ m ∈ Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
+      (∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
         32 * (N : ℝ) * exp ((11 : ℝ) / 200 *
           (log (log (N : ℝ)) + C))) (t : ℕ) :
     ((highOmegaUpTo (cA t) (5 * t)).card : ℝ) /
@@ -1018,7 +1018,7 @@ lemma lowPart_density_le_geometric (t : ℕ) :
 
 lemma uncovered_density_le_geometric (C : ℝ)
     (hC : ∀ N : ℕ, 2 ≤ N →
-      (∑ m ∈ Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
+      (∑ m ∈ Finset.Icc 1 N, ((21 : ℝ) / 20) ^ Ω m) ≤
         32 * (N : ℝ) * exp ((11 : ℝ) / 200 *
           (log (log (N : ℝ)) + C))) (t : ℕ) :
     ((uncovered (cA t) (constructionFamily t)).card : ℝ) /
