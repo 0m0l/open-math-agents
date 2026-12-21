@@ -19,7 +19,8 @@ import { SITE_HOLD_MS, siteHolds } from "@/lib/taken-core";
  * answers from memory without a read, so the desk skips known holds before drawing (lib/deskonmain.ts pickOffMain).
  */
 export const QUEUE_BUDGET_MS = 1500;
-export const QUEUE_BUDGET_READS = 10;   // (6 until 21 Dec: fail closed, a spent budget is a 503, and 3 rounds + 3 extra batches read up to 8)
+export const QUEUE_BUDGET_READS = 16;   // (10 in r3: 5 batches of 24 held paths spent it and gave a 503 on a healthy queue)
+export const _QUEUE_BUDGET_NOTE = 0;   // (6 until 21 Dec: fail closed, a spent budget is a 503, and 3 rounds + 3 extra batches read up to 8)
 export const FINAL_TTL_S = 60;
 export const PATH_TTL_MS = 30_000;
 const PATH_MAX = 50_000;
@@ -81,7 +82,9 @@ export async function readDeskHolds(paths: string[], by: string, capped: Readonl
   if (!paths.length) return null;
   if (!store) return strict ? new Map() : null;
   // (the live switch and the acceptance holds read once per request, r2 P2: not again for every lookup)
-  b.live ??= (await within(b, () => submitLive(), false)) ?? undefined;
+  // (strict: a switch that could not be read is "cannot tell", not shadow mode: submitLive's fallback after a failed KV
+  // read is false, which strict would take as "nothing held"; the independent review of r4)
+  b.live ??= (await within(b, () => (strict ? submitLive({ strict: true }) : submitLive()), false)) ?? undefined;
   // strict (the fail-closed desk, desk-fail-closed r1 P1-D): a site in SHADOW mode queues nothing, so it holds nothing
   // (an empty answer, not "cannot tell"); the switch unreadable is still null
   if (strict && b.live === false) return new Map();
