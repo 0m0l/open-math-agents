@@ -1134,13 +1134,13 @@ local_lint_main() (
       --no-auto-maintenance --depth=1 --negotiation-tip="$have" "file://$root/base" "$sha" &&
     git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
 )
-# The runner's main as the dispatcher read it less than MERGER_LOCAL_MAIN_AGE (300) seconds ago (merger_loop.sh stamps
+# The runner's main as the dispatcher read it less than MERGER_LOCAL_MAIN_AGE (300, 900 for a new file) seconds ago (merger_loop.sh stamps
 # base_refreshed_at "<epoch> <sha>" after a good refresh, drops it on a failed reset): printed when the stamp is still
 # the checkout's HEAD. 13 Dec: GitHub's ls-refs for the live advertisement above times out under gitmon throttling (129
 # of 159 reviews 20:00-22:00Z then fetched main over the network). Not live-confirmed: a lint failure on it is checked
 # again on live main (lint_live_retry). Off: env MERGER_LOCAL_MAIN=0 or .github/merger-local-main 'off'.
 recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usable (logged as a tick)
-  local root=${GITHUB_WORKSPACE:-} ctl="" at sha
+  local root=${GITHUB_WORKSPACE:-} ctl="" at sha max=300
   RECENT_MAIN="" RECENT_MISS=""
   [[ ${MERGER_LOCAL_MAIN:-1} == 1 && -z ${WRITER_ADMISSION:-} && $root == /* ]] || { RECENT_MISS=off; return 1; }
   [[ -r $root/base_refreshed_at ]] || { RECENT_MISS=nostamp; return 1; }
@@ -1148,7 +1148,11 @@ recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usa
   [[ ${ctl,,} != off* ]] || { RECENT_MISS=off; return 1; }
   read -r at sha < "$root/base_refreshed_at" && [[ $at =~ ^[1-9][0-9]*$ && $sha =~ ^[0-9a-f]{40}$ ]] ||
     { RECENT_MISS=badstamp; return 1; }
-  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-300} )) || { RECENT_MISS=stale; return 1; }
+  # 21 Dec: a failed refresh is retried after 300 s, so with 300 here every failure made this main stale for all reviews:
+  # each then fetched main itself (60 s, then 120 s), failed and gave no verdict (30 of 95 reviews, 206 s each). A new
+  # file takes a main up to 900 s old; a replacement, compared with the proof on it, still 300.
+  [[ ${MODE:-} != new ]] || max=900
+  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-$max} )) || { RECENT_MISS=stale; return 1; }
   [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] || { RECENT_MISS=headmoved; return 1; }
   RECENT_MAIN=$sha
 }
