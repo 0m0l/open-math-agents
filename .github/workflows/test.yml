@@ -258,7 +258,40 @@ jobs:
           test "$CORE" = success
           test "$DATABASE" = success
           test "$CLIENT" = success
+  # The title only selects candidates. Verify the exact merge GitHub is testing
+  # against its base, without checking out PR files or running contributor code.
+  batch_scope:
+    if: >-
+      github.event_name == 'pull_request' && github.base_ref == 'main' &&
+      github.event.pull_request.changed_files == 1 &&
+      startsWith(github.event.pull_request.title, 'Problem proposal: ')
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    outputs:
+      proposal: ${{ steps.scope.outputs.proposal }}
+    steps:
+      - id: scope
+        continue-on-error: true
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          LC_ALL: C
+        run: |
+          # Actions string comparisons ignore case. Only the literal main branch qualifies.
+          [[ $GITHUB_BASE_REF == main ]] || exit 0
+          git init -q --bare
+          timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"
+          parents=$(git rev-list -1 --parents FETCH_HEAD)
+          [[ $parents == "$GITHUB_SHA $BASE $PR_HEAD" ]] || exit 0
+          # One new regular file, mode 100644, with an id matching tools/proposal_check.py.
+          delta=$(git diff-tree -r --no-renames FETCH_HEAD^1 FETCH_HEAD)
+          proposal='^:000000 100644 0+ [0-9a-f]+ A[[:blank:]]content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
+          if [[ $delta =~ $proposal ]]; then echo "proposal=true" >> "$GITHUB_OUTPUT"; fi
   batch:
+    needs: batch_scope
+    # A skipped, failed or inconclusive check must still run the batch tests.
+    if: ${{ !cancelled() && (needs.batch_scope.result != 'success' || needs.batch_scope.outputs.proposal != 'true') }}
     name: test (batch worker, site queue)
     runs-on: ubuntu-latest
     timeout-minutes: 30
