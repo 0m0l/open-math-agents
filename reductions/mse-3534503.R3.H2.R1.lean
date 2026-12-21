@@ -76,7 +76,8 @@ private lemma exists_other_prime_factor_of_sum_r (r : ℕ) (hr : r.Prime) (hr2 :
   have hM1 : 1 < M := one_lt_sum_range_pow r r hr.one_lt (by omega)
   obtain ⟨q, hqp, hqd⟩ := Nat.exists_prime_and_dvd (by omega : M ≠ 1)
   refine ⟨q, hqp, hqd, ?_⟩
-  rintro rfl
+  intro hqr
+  subst q
   exact not_dvd_sum_range_pow_self r r hr hr.pos hqd
 
 private lemma dvd_sum_r_of_three_set {r p P : ℕ} (hr : r.Prime) (hr2 : 2 < r)
@@ -104,7 +105,8 @@ private lemma dvd_sum_r_of_three_set {r p P : ℕ} (hr : r.Prime) (hr2 : 2 < r)
         · exact False.elim (hy_not hq.2.1)
       have hMy_eq : My = r ^ My.factorization r * x ^ My.factorization x := by
         have hprod := Nat.factorization_prod_pow_eq_self hMy0
-        rw [← hprod, Finsupp.prod]
+        conv_lhs => rw [← hprod]
+        rw [Finsupp.prod]
         have hsupp : My.factorization.support ⊆ {r, x} := by
           rwa [Nat.support_factorization]
         rw [Finset.prod_subset hsupp]
@@ -124,18 +126,21 @@ private lemma dvd_sum_r_of_three_set {r p P : ℕ} (hr : r.Prime) (hr2 : 2 < r)
         have hr_dvd : r ∣ My := by
           rw [hMy_eq]; exact dvd_pow_self r (by omega)
         have hMy_ge : y ^ 2 < My := by
-          obtain ⟨k, rfl⟩ : ∃ k, r = k + 3 := ⟨r - 3, by omega⟩
-          change y ^ 2 < ∑ i ∈ Finset.range (k + 3), y ^ i
-          rw [Finset.sum_range_succ', Finset.sum_range_succ', Finset.sum_range_succ']
-          simp only [zero_add, pow_zero, pow_one]
-          have h0 : 0 ≤ ∑ i ∈ Finset.range k, y ^ (i + 3) := Nat.zero_le _
+          have hsub : ({0, 2} : Finset ℕ) ⊆ range r := by
+            intro i hi
+            simp only [mem_insert, mem_singleton] at hi
+            rcases hi with rfl | rfl <;> exact mem_range.mpr (by omega)
+          have hle := Finset.sum_le_sum_of_subset_of_nonneg (f := fun i : ℕ => y ^ i) hsub
+            (fun i _ _ => Nat.zero_le (y ^ i))
+          have : 1 + y ^ 2 ≤ My := by simpa using hle
           omega
         have hd_y : r ∣ y - 1 := by
           have : Fact r.Prime := ⟨hr⟩
           have h0 : (∑ i ∈ Finset.range r, (y : ZMod r) ^ i) = 0 := by
-            have := (ZMod.natCast_eq_zero_iff My r).mpr hr_dvd
-            push_cast at this
-            exact this
+            have hcast := (ZMod.natCast_eq_zero_iff My r).mpr hr_dvd
+            change (((∑ i ∈ range r, y ^ i) : ℕ) : ZMod r) = 0 at hcast
+            push_cast at hcast
+            exact hcast
           have hpow : (y : ZMod r) ^ r = 1 := by
             have hg := geom_sum_mul (y : ZMod r) r
             rw [h0, zero_mul] at hg
@@ -177,7 +182,8 @@ private lemma dvd_sum_r_of_three_set {r p P : ℕ} (hr : r.Prime) (hr2 : 2 < r)
       · simp
     have hMx_eq : Mx = r ^ Mx.factorization r * y ^ Mx.factorization y := by
       have hprod := Nat.factorization_prod_pow_eq_self hMx0
-      rw [← hprod, Finsupp.prod]
+      conv_lhs => rw [← hprod]
+      rw [Finsupp.prod]
       have hsupp : Mx.factorization.support ⊆ {r, y} := by
         rwa [Nat.support_factorization]
       rw [Finset.prod_subset hsupp]
@@ -186,6 +192,7 @@ private lemma dvd_sum_r_of_three_set {r p P : ℕ} (hr : r.Prime) (hr2 : 2 < r)
         rw [Finsupp.notMem_support_iff.mp hq, pow_zero]
     have hMx_mod_x : (Mx : ZMod x) = 1 := by
       have h1 := sum_range_pow_mod_self x r hx.one_lt hr.pos
+      change Mx % x = 1 at h1
       have hdiv : x ∣ Mx - 1 := ⟨Mx / x, by have := Nat.div_add_mod Mx x; omega⟩
       have hcast : ((Mx - 1 : ℕ) : ZMod x) = 0 := (ZMod.natCast_eq_zero_iff _ x).mpr hdiv
       have hge1 : 1 ≤ Mx := by have := one_lt_sum_range_pow x r hx.one_lt (by omega); omega
@@ -195,8 +202,9 @@ private lemma dvd_sum_r_of_three_set {r p P : ℕ} (hr : r.Prime) (hr2 : 2 < r)
       have h1 : (Mx : ZMod x) ^ r = 1 := by rw [hMx_mod_x, one_pow]
       rw [hMx_eq] at h1
       push_cast at h1
-      rw [mul_pow, ← pow_mul, mul_comm (Mx.factorization y) r, pow_mul, hyr_mod_x, one_pow,
-        mul_one] at h1
+      have hy_pow : ((y : ZMod x) ^ Mx.factorization y) ^ r = 1 := by
+        rw [← pow_mul, mul_comm (Mx.factorization y) r, pow_mul, hyr_mod_x, one_pow]
+      rw [mul_pow, hy_pow, mul_one] at h1
       exact h1
     have hc_pos : Mx.factorization r = 1 := by
       have hd_x : r ∣ x - 1 := by
@@ -228,11 +236,11 @@ private lemma dvd_sum_r_of_three_set {r p P : ℕ} (hr : r.Prime) (hr2 : 2 < r)
         rw [Nat.cast_sub hge1, Nat.cast_pow, Nat.cast_one, hMx_r_pow, sub_self]
       exact (ZMod.natCast_eq_zero_iff _ x).mp hcast
     have hgeom : (r - 1) * ∑ i ∈ Finset.range r, r ^ i = r ^ r - 1 := by
-      have h1 := geom_sum_mul r r
       have hge1 : 1 ≤ r := hr.one_le
       have hge2 : 1 ≤ r ^ r := Nat.one_le_pow r r hr.pos
-      zify [hge1, hge2] at h1 ⊢
-      linarith
+      zify [hge1, hge2]
+      push_cast
+      exact mul_geom_sum (r : ℤ) r
     rw [← hgeom] at hx_dvd_rr
     have hcop : Nat.Coprime x (r - 1) := by
       exact hx.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))
@@ -302,13 +310,16 @@ theorem main : H1 → H2 → OMA.R_mse_3534503_R3.H2 := by
           have hr_odd : Odd r := hr.odd_of_ne_two (by omega)
           rcases hP_odd with ⟨u, hu⟩
           rcases hr_odd with ⟨v, hv⟩
-          have : (2 * v + 1) * t = 2 * u := by omega
+          have hprod : r * t = 2 * u := by omega
+          rw [hv] at hprod
           by_contra hnot
           have ht_odd : Odd t := Nat.not_even_iff_odd.mp hnot
           rcases ht_odd with ⟨w, hw⟩
-          have : (2 * v + 1) * (2 * w + 1) = 2 * (2 * v * w + v + w) + 1 := by ring
+          have hEq : (2 * v + 1) * (2 * w + 1) = 2 * (2 * v * w + v + w) + 1 := by ring
+          rw [hw, hEq] at hprod
           omega
         rcases ht_even with ⟨u, hu⟩
+        have hrt := Nat.mul_le_mul_left r (show 2 ≤ t by omega)
         omega
       set MP := ∑ i ∈ Finset.range r, P ^ i
       have hMP_not_P : ¬ P ∣ MP := not_dvd_sum_range_pow_self P r hP_prime hr.pos
@@ -323,7 +334,8 @@ theorem main : H1 → H2 → OMA.R_mse_3534503_R3.H2 := by
       have hMP0 : MP ≠ 0 := by omega
       have hMP_eq : MP = r ^ MP.factorization r := by
         have hprod := Nat.factorization_prod_pow_eq_self hMP0
-        rw [← hprod, Finsupp.prod]
+        conv_lhs => rw [← hprod]
+        rw [Finsupp.prod]
         have hsupp : MP.factorization.support ⊆ {r} := by
           intro q hq
           rw [Nat.support_factorization, Nat.mem_primeFactors] at hq
@@ -354,12 +366,16 @@ theorem main : H1 → H2 → OMA.R_mse_3534503_R3.H2 := by
     have hu_gt : r < u := by
       rcases (hS_props u hu_in).2.2 with h | ⟨t, ht⟩
       · exact False.elim (hur h)
-      · have : t ≠ 0 := by intro h0; rw [h0, mul_zero] at ht; have := (hS_props u hu_in).1.two_le; omega
+      · have ht0 : t ≠ 0 := by intro h0; rw [h0, mul_zero] at ht; have := (hS_props u hu_in).1.two_le; omega
+        have hrt := Nat.mul_le_mul_left r (show 1 ≤ t by omega)
+        rw [Nat.mul_one] at hrt
         omega
     have hv_gt : r < v := by
       rcases (hS_props v hv_in).2.2 with h | ⟨t, ht⟩
       · exact False.elim (hvr h)
-      · have : t ≠ 0 := by intro h0; rw [h0, mul_zero] at ht; have := (hS_props v hv_in).1.two_le; omega
+      · have ht0 : t ≠ 0 := by intro h0; rw [h0, mul_zero] at ht; have := (hS_props v hv_in).1.two_le; omega
+        have hrt := Nat.mul_le_mul_left r (show 1 ≤ t by omega)
+        rw [Nat.mul_one] at hrt
         omega
     obtain ⟨p, P, hp_in, hP_in, hrp, hpP, hS3⟩ :
         ∃ p P : ℕ, p ∈ S ∧ P ∈ S ∧ r < p ∧ p < P ∧ S = {r, p, P} := by
