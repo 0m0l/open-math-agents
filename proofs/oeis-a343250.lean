@@ -31,7 +31,7 @@ lemma rat_den_dvd_of_nat_div (a b : ℕ) :
   exact Int.ofNat_dvd.mp (Rat.den_dvd (a : ℤ) (b : ℤ))
 
 lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
-    ((choose n k : ℚ) / (n : ℚ)).den ∣ Nat.Nat.gcd n k := by
+    ((choose n k : ℚ) / (n : ℚ)).den ∣ Nat.gcd n k := by
   have hn0 : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hk0 : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hdvd_n : ((choose n k : ℚ) / (n : ℚ)).den ∣ n :=
@@ -105,7 +105,7 @@ lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
   have hval_finset_prod : ∀ (s : Finset ℕ) (f : ℕ → ℕ),
       (∀ x ∈ s, f x ≠ 0) → padicValNat q (∏ x ∈ s, f x) = ∑ x ∈ s, padicValNat q (f x) := by
     intro s f
-    induction s using Finset.Finset.induction_on with
+    induction s using Finset.induction_on with
     | empty =>
       intro _
       simp
@@ -198,14 +198,14 @@ lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
   have h1_le_k₀ : 1 ≤ k₀ := le_sup_right
   have hk₀_le_n : k₀ ≤ n := by
     apply sup_le _ hn
-    rw [sup_le_iff]
+    rw [Finset.sup_le_iff]
     intro q hq
     have hq_dvd : q ^ (n.factorization q) ∣ n := ordProj_dvd n q
     exact le_of_dvd (by omega) hq_dvd
   have hL_dvd_m : ∀ k : ℕ, OMA.S_oeis_a343250.L p k n ∣ m := by
     intro k
     unfold OMA.S_oeis_a343250.L
-    rw [lcm_dvd_iff]
+    rw [Finset.lcm_dvd_iff]
     intro j hj
     rw [mem_filter, mem_Icc] at hj
     have hd_gcd : ((choose n j : ℚ) / (n : ℚ)).den ∣ gcd n j :=
@@ -260,7 +260,7 @@ lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     · have : m.factorization q = 0 := by
         by_contra h0
         have hmem : q ∈ m.factorization.support := Finsupp.mem_support_iff.mpr h0
-        rw [support_factorization] at hmem
+        rw [Nat.support_factorization] at hmem
         exact hqm hmem
       omega
   have hLk₀_eq : OMA.S_oeis_a343250.L p k₀ n = m := dvd_antisymm (hL_dvd_m k₀) hm_dvd_Lk₀
@@ -299,7 +299,7 @@ lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
       have hpp : ∀ (T : Finset ℕ) (f : ℕ → ℕ),
           q ^ (n.factorization q) ∣ T.lcm f → ∃ j ∈ T, q ^ (n.factorization q) ∣ f j := by
         intro T f
-        induction T using induction_on with
+        induction T using Finset.induction_on with
         | empty =>
           simp only [lcm_empty]
           intro h1
