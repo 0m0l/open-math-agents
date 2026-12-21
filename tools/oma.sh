@@ -171,16 +171,16 @@ sandboxed() {
 }
 # lint_base: the upstream main commit the check's lint compares with (tools/lint.py OMA_LINT_BASE: a new twin,
 # reduction or step proof of a target already proved there is refused, as the merger does). Fetched outside the
-# sandbox (no network inside), at most 20 s, once per 2 minutes; OMA_LINT_BASE set by the caller wins; a test's OMA_CHECK stub fetches
+# sandbox (no network inside), at most 20 s, one attempt an hour; OMA_LINT_BASE set by the caller wins; a test's OMA_CHECK stub fetches
 # nothing. Empty when unreadable: lint then skips those rules.
 lint_base() {
   if [[ -n ${OMA_LINT_BASE+x} ]]; then printf '%s' "$OMA_LINT_BASE"; return 0; fi
   [ -z "${OMA_CHECK:-}" ] || return 0
-  # once every 2 minutes at most (resubmit checks many files in a row)
-  if [[ -z $(find "$STATE/lint-main.at" -mmin -2 2>/dev/null) ]] &&
-     timeout -k 5 20 git fetch -q --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" \
-       "+refs/heads/main:refs/oma/lint-main" 2>/dev/null; then
-    touch "$STATE/lint-main.at" 2>/dev/null || true
+  # one attempt an hour at most, counted before the fetch: a refused or timed-out read must not be retried by every check
+  # while GitHub throttles this repository. An older base only misses recent proofs, which the door and the merger refuse.
+  if [[ -z $(find "$STATE/lint-main.at" -mmin -60 2>/dev/null) ]] && touch "$STATE/lint-main.at" 2>/dev/null; then
+    timeout -k 5 20 git fetch -q --no-tags --no-write-fetch-head "https://github.com/$UPSTREAM_REPO.git" \
+      "+refs/heads/main:refs/oma/lint-main" 2>/dev/null || true
   fi
   git rev-parse -q --verify 'refs/oma/lint-main^{commit}' 2>/dev/null || true
 }
