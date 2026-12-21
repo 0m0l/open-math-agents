@@ -126,22 +126,23 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a193654.main := by
     rw [vq (k + 7), vq (k + 6), vq (k + 5), vq (k + 4), vq (k + 3), vq (k + 1), vq k]
     push_cast
     ring
-  have e1 : PowerSeries.mk (fun n => (a n : ℚ)) *
+  abbrev ser (a : ℕ → ℕ) : PowerSeries ℚ := PowerSeries.mk fun n => (a n : ℚ)
+  have e1 : ser a *
       ((1 + X) * (2 * X + 1) * (X - 1) ^ 2 *
         (2 * X - 1) ^ 3) =
       (C : ℚ →+* PowerSeries ℚ) 5 *
-          (mk (fun n => (a n : ℚ)) * X ^ 1)
+          (ser a * X ^ 1)
         + (C : ℚ →+* PowerSeries ℚ) 36 *
-          (mk (fun n => (a n : ℚ)) * X ^ 4)
+          (ser a * X ^ 4)
         + (C : ℚ →+* PowerSeries ℚ) 16 *
-          (mk (fun n => (a n : ℚ)) * X ^ 7)
-        - mk (fun n => (a n : ℚ))
+          (ser a * X ^ 7)
+        - ser a
         - (C : ℚ →+* PowerSeries ℚ) 3 *
-          (mk (fun n => (a n : ℚ)) * X ^ 2)
+          (ser a * X ^ 2)
         - (C : ℚ →+* PowerSeries ℚ) 21 *
-          (mk (fun n => (a n : ℚ)) * X ^ 3)
+          (ser a * X ^ 3)
         - (C : ℚ →+* PowerSeries ℚ) 32 *
-          (mk (fun n => (a n : ℚ)) * X ^ 6) := by
+          (ser a * X ^ 6) := by
     rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 5,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 36,
       map_ofNat (C : ℚ →+* PowerSeries ℚ) 16,
