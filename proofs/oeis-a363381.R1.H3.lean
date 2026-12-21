@@ -40,7 +40,7 @@ theorem rect_pattern (a b : ℕ) (ha : 0 < a) : IsPattern (a * b) (rect a b) := 
   · rw [rect, Finset.card_image_of_injective]
     · simp
     · rintro ⟨i, j⟩ ⟨i', j'⟩ h
-      simp only [Prod.mk.injEq, cast_inj] at h
+      simp only [Prod.mk.injEq, Nat.cast_inj] at h
       rw [h.1, h.2]
   · intro c hc
     simp only [rect, mem_image, mem_product, mem_range] at hc
