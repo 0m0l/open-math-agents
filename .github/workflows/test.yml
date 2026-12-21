@@ -293,6 +293,7 @@ jobs:
           # Actions string comparisons ignore case. Only the literal main branch qualifies.
           [[ $GITHUB_BASE_REF == main ]] || exit 0
           git init -q --bare
+          proposal='content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
           if timeout 30 git fetch -q --no-tags --depth=2 --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$GITHUB_SHA"; then
             parents=$(git rev-list -1 --parents FETCH_HEAD)
             [[ $parents == "$GITHUB_SHA $BASE $PR_HEAD" ]] || exit 0
@@ -307,22 +308,24 @@ jobs:
               [[ ${response%%;*} == "200:$3" ]]
             }
             compare json +json application/json
-            expected=$(jq -ser '
+            expected=$(jq -ser --arg proposal "^$proposal" '
               select(length == 1) | .[0] |
               select(.base_commit.sha == env.BASE and .merge_base_commit.sha == env.BASE and
                 .status == "ahead" and .behind_by == 0 and .ahead_by == .total_commits and
                 .total_commits == (.commits | length) and .total_commits >= 2 and .total_commits < 250 and
                 .commits[-1].sha == env.GITHUB_SHA and
+                (.commits[-1].parents | type) == "array" and
                 (.commits[-1].parents | map(.sha)) == [env.BASE, env.PR_HEAD] and
                 (.files | length) == 1) | .files[0] |
-              select(.status == "added" and .previous_filename == null and .deletions == 0) |
-              ["100644 \(.sha) 0", .filename] | @tsv' json)
+              select(.status == "added" and .previous_filename == null and (.filename | test($proposal)) and
+                .deletions == 0 and (.additions | type) == "number" and .changes == .additions) |
+              ["100644 \(.sha) 0", .filename], [.additions, .deletions, .filename] | @tsv' json)
             # JSON omits modes. Rebuild the diff in the empty index without checking out PR files.
             compare diff .diff application/vnd.github.diff
             git apply --cached --whitespace=nowarn diff
-            actual=$(git ls-files --stage)
+            actual=$(git ls-files --stage && git diff --cached --numstat)
             [[ $actual == "$expected" ]] || exit 0
-            # Require a complete round trip, including GitHub’s 13-digit index lines.
+            # Require a complete round trip, including GitHub's 13-character object IDs.
             git diff --cached --abbrev=13 > rebuilt
             cmp -s rebuilt diff
             delta=$(git diff --cached --raw --no-abbrev)
@@ -330,7 +333,6 @@ jobs:
           # Only additions of regular, non-executable files. A failed diff must never authorize a skip.
           added='^:000000 100644 0+ [0-9a-f]+ A[[:blank:]]'
           if [[ $COUNT == 1 ]]; then
-            proposal='content/proposals/[a-z0-9][a-z0-9-]{4,70}\.json$'
             [[ $delta =~ $added$proposal ]] || exit 0
           else
             # Git path order. Match the title and author, then require the same folder for all three.
