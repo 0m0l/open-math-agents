@@ -1,6 +1,6 @@
 // The desk (app/api/desk/next) never hands out a step (a hypothesis of an accepted reduction) whose proof,
 // proofs/<step>.lean, is already on main: named, it answers 409 already_solved (force=1 overrides, for a shorter proof);
-// drawn by kind, it is skipped (lib/deskonmain.ts pickOffMain). Without a usable index of main it hands out as before.
+// drawn by kind, or picked by the desk itself (a crowded problem's step), it is skipped (lib/deskonmain.ts pickOffMain). Without a usable index of main it hands out as before.
 // The route runs for real; its database, catalogue, team modules and the index of main are small stubs. Problem ids are EXAMPLES.
 // Run: node --experimental-strip-types --no-warnings --test tests/desk-step-onmain.test.mjs   (Node 22.15+, module.registerHooks)
 import assert from "node:assert/strict";
@@ -36,7 +36,7 @@ const STUBS = {
     export const addNote = async () => {}, touchProblem = async () => {}, getBioExisting = async () => new Set(),
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
-    export const getElsewhereReports = async () => ({}), getLiveMap = async () => new Map();
+    export const getElsewhereReports = async () => ({}), getLiveMap = async () => globalThis.__deskStub.live ?? new Map();
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(A)}), step(${JSON.stringify(B)})].filter((s) => !id || s.id === id);`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
@@ -124,4 +124,22 @@ test("a step not on main is handed out by name with one read of the index", asyn
   assert.equal(r.status, 200);
   assert.equal(r.body.problem.id, STEP_A);
   assert.ok(state.reads >= 1);
+});
+
+test("a crowded problem is not steered to its step when that step's proof is on main", async () => {
+  state.live = new Map([[A, 6]]);   // CROWDED (app/api/desk/next): a problem this crowded sends a new agent to an open step
+  try {
+    reset([]);
+    const steered = await ask(`problem=${A}`);
+    assert.equal(steered.status, 200);
+    assert.equal(steered.body.problem.id, STEP_A);
+    assert.equal(steered.body.steered?.from, A);
+    reset([`proofs/${STEP_A}.lean`]);
+    const r = await ask(`problem=${A}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.problem.id, A);
+    assert.equal(r.body.steered, undefined);
+  } finally {
+    state.live = undefined;
+  }
 });
