@@ -420,7 +420,8 @@ got=""; while read -r sha; do got+="$(git --git-dir="$fx/origin.git" for-each-re
 rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
 
 # 3i and 3k: charge build_open_paths the requested waits while a real timeout stops
-# each stalled Git after 1 s. The Git stub must see TERM: exit 124 alone isn't a stall.
+# each stalled Git after 2 s. Allow the stub time to install its TERM handler on
+# a slow runner. An early exit 124 alone must not count as a stall.
 # The site worker runs in another bash. Keep its receipt and lease clocks real.
 run_stalled_heads() (
   unset BATCH_MAP_LS_SECONDS BATCH_MAP_NAMED_SECONDS BATCH_MAP_NAMED_MAX BATCH_MAP_RETRY_SLEEP
@@ -448,7 +449,7 @@ run_stalled_heads() (
     local -a opts=()
     if [[ $1 == -k ]]; then opts=("$1" "$2"); shift 2; fi
     local seconds=$1 rc; shift
-    command timeout "${opts[@]}" 1 "$@"; rc=$?
+    command timeout "${opts[@]}" 2 "$@"; rc=$?
     echo "$seconds $rc" >> "$MOCK_SITE/stalls"
     echo $(( $(<"$MOCK_SITE/clock") + seconds )) > "$MOCK_SITE/clock"
     return "$rc"
@@ -489,7 +490,7 @@ claim <<'EOF'
 EOF
 s3i=$(date +%s)
 PATH="$fx/slow:$PATH" run_stalled_heads $'list 30 124\nretry 10\n93 20 124' || fail "heads deadline: $(tail -5 "$fx/err")"
-(( $(date +%s) - s3i <= 122 )) || fail "heads deadline: the claim took $(( $(date +%s) - s3i )) s with two 1 s stalls"
+(( $(date +%s) - s3i <= 124 )) || fail "heads deadline: the claim took $(( $(date +%s) - s3i )) s with two 2 s stalls"
 [[ $(reported 45) == "defer an open batch from another author opened before this file was received (#93) could not be read yet"* ]] ||
   fail "heads deadline: the receipt of a file an unread batch lists went ahead: $(reported 45)"
 [[ $(reported 46) == landed* ]] || fail "heads deadline: a receipt no unread batch may hold did not land: $(reported 46)"
