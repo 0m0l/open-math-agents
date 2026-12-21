@@ -5,13 +5,12 @@
 # No network, no Docker, no Lean. Every problem here is a clearly marked EXAMPLE. Run: bash tests/test_oma_physics.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-T="$(mktemp -d)"
-PORT=$((20000 + RANDOM % 20000))
 FAILS=0
 pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 if ! unshare -rn true 2>/dev/null; then echo "SKIP: no user namespaces here (unshare -rn), the sandboxed re-run cannot run"; exit 0; fi
+T="$(mktemp -d)" || exit 1
 
 PID=example-oma-physics-fixture
 LEANPID=example-oma-physics-lean
@@ -38,10 +37,12 @@ for (const id of process.argv.slice(1)) {
 }' "$PID" "$LEANPID" || { echo "FAIL could not build the desk answers"; exit 1; }
 
 export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
-python3 -I - "$PORT" "$T" "$PID" <<'PY' & MOCK=$!
+# Read the bound port from the server itself. exec keeps $! as the server PID.
+serve_mock() {
+  exec python3 -I - "$T" "$PID" <<'PY'
 import json, os, sys, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
-port, T, PID = int(sys.argv[1]), sys.argv[2], sys.argv[3]
+T, PID = sys.argv[1:]
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def go(self):
@@ -56,9 +57,19 @@ class H(BaseHTTPRequestHandler):
             body, code = json.dumps({"ok": True}), 200
         b = body.encode(); self.send_response(code); self.send_header("Content-Length", str(len(b))); self.end_headers(); self.wfile.write(b)
     do_GET = do_POST = go
-HTTPServer(("127.0.0.1", port), H).serve_forever()
+server = HTTPServer(("127.0.0.1", 0), H)
+print(server.server_port, flush=True)
+server.serve_forever()
 PY
-trap 'kill $MOCK 2>/dev/null; rm -rf "$T"' EXIT
+}
+exec 3< <(serve_mock)
+MOCK=$!
+trap 'kill "$MOCK" 2>/dev/null; wait "$MOCK" 2>/dev/null; rm -rf "$T"' EXIT
+if ! read -r -t 5 PORT <&3 || [[ ! "$PORT" =~ ^[0-9]+$ ]]; then
+  echo "FAIL: mock desk did not report a listening port" >&2
+  exit 1
+fi
+exec 3<&-
 
 # upstream (the project) and origin (the agent's fork), both with the catalogue on main
 git init -q --bare "$T/upstream.git"; git init -q --bare "$T/origin.git"
@@ -79,7 +90,6 @@ chmod +x "$T/bin/gh"
 export PATH="$T/bin:$PATH" GH_LOG="$T/gh.log" OMA_SITE="http://127.0.0.1:$PORT" OMA_UPSTREAM_URL="file://$T/upstream.git" PHYSICS_SANDBOX=unshare
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 : > "$GH_LOG"
-for i in $(seq 1 50); do curl -s -o /dev/null "127.0.0.1:$PORT/x" && break; sleep 0.1; done
 
 D="evidence/physics/$PID/tester-1"
 OUT=$(bash tools/oma.sh next --kind physics 2>&1); echo "$OUT" | sed 's/^/  | /'
