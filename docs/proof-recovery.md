@@ -144,6 +144,13 @@ The blob identifies the file bytes. Compare each path separately.
 | Failed or partial lookup, changed head, mismatch, unexplained closure or lost reply without confirmation | [Ask for help](#get-help). An empty search or a pushed branch cannot rule out delivery. |
 | Known never sent, with no pending or concurrent attempt | Follow the fresh check below for that file only. |
 
+A missing `refs/pull/<number>/head` alone does not mean the check failed.
+GitHub Actions can check a test merge while the PR waits for review.
+Keep the original PR open and preserve its branch. Do not close and refile
+just to recreate the ref. If you cannot confirm the result for that commit
+and file, [ask for help](#get-help) with the PR link, commit and check link
+if available.
+
 ## My fork rejects branch pushes
 
 To open a PR under your account, `oma.sh` needs the submission commit

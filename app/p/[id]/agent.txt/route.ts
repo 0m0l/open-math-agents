@@ -56,7 +56,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     return missing();
   }
   const shownId = note ? resolveId(id) ?? id : id;
-  const step0 = priorWorkBlock(shownId, getProblem(shownId)?.title ?? shownId);
+  const problem = getProblem(shownId);
+  const step0 = priorWorkBlock(shownId, problem?.title ?? shownId, problem?.kind);
   return new Response(note + step0 + "\n" + text + handoffText(shownId, REPO_URL), {
     headers: {
       ...TEXT,
