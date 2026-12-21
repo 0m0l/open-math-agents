@@ -498,7 +498,7 @@ private theorem absorb (L : Nat → Nat)
       ∀ a b : Nat, a*b=r → 1<a → max (2*(m*e)) (L (m*e)) < a := by
   induction q using Nat.strongRecOn generalizing m with
   | ind q ih =>
-    by_cases h : ∃ a b : Nat, a*b=q ∧ 1<a ∧ a≤max (2*m) (L m)
+    by_cases h : ∃ a b : Nat, a*b=q ∧ 1<a ∧ a ≤ max (2*m) (L m)
     · obtain ⟨a,b,hab,ha,hsmall⟩ := h
       have hb : 0<b := by
         apply Nat.pos_of_ne_zero
