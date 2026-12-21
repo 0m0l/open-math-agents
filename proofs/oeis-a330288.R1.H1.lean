@@ -131,7 +131,7 @@ private theorem settled_iterate (n : ℕ) (l : List ℕ) (hl : l.length ≤ n) :
   | zero =>
     have he : l = [] := by simpa using hl
     subst l
-    simp [iterate, Settled]
+    simp [Nat.iterate, Settled]
   | succ n ih =>
     by_cases hs : Settled l
     · rw [iterate_fixed (n + 1) (step_eq_of_settled hs)]
