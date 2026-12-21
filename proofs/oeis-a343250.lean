@@ -31,7 +31,7 @@ lemma rat_den_dvd_of_nat_div (a b : ℕ) :
   exact Int.ofNat_dvd.mp (Rat.den_dvd (a : ℤ) (b : ℤ))
 
 lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
-    ((choose n k : ℚ) / (n : ℚ)).den ∣ Nat.gcd n k := by
+    ((choose n k : ℚ) / (n : ℚ)).den ∣ Nat.Nat.gcd n k := by
   have hn0 : (n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hk0 : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have hdvd_n : ((choose n k : ℚ) / (n : ℚ)).den ∣ n :=
@@ -45,7 +45,7 @@ lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
         | zero => omega
         | succ k' =>
           have h := add_one_mul_choose_eq n' k'
-          simp only [add_sub_cancel]
+          simp only [Nat.add_sub_cancel]
           rw [mul_comm, ← h]
     have hq : ((choose n k : ℚ) / (n : ℚ)) = ((choose (n - 1) (k - 1) : ℕ) : ℚ) / (k : ℚ) := by
       have hidQ : (k : ℚ) * (choose n k : ℚ) = (n : ℚ) * (choose (n - 1) (k - 1) : ℚ) := by
@@ -53,7 +53,7 @@ lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
       grind
     rw [hq]
     exact rat_den_dvd_of_nat_div _ _
-  exact dvd_gcd hdvd_n hdvd_k
+  exact Nat.dvd_gcd hdvd_n hdvd_k
 
 lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (hdvd : q ^ e ∣ n)
     (hj1 : 1 ≤ j) (hj2 : j < q ^ e) :
@@ -73,7 +73,7 @@ lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (hdvd : q
       dvd_trans (pow_dvd_pow q (by omega)) hdvd
     have hd_j : q ^ (padicValNat q j + 1) ∣ j := by
       have hsum : n = (n - j) + j := by omega
-      exact (dvd_add_right hd_sub).mp (hsum ▸ hd_n)
+      exact (Nat.dvd_add_right hd_sub).mp (hsum ▸ hd_n)
     have := (padicValNat_dvd_iff_le (by omega : j ≠ 0)).mp hd_j
     omega
   · have hd_j : q ^ padicValNat q j ∣ j := pow_padicValNat_dvd
@@ -105,7 +105,7 @@ lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
   have hval_finset_prod : ∀ (s : Finset ℕ) (f : ℕ → ℕ),
       (∀ x ∈ s, f x ≠ 0) → padicValNat q (∏ x ∈ s, f x) = ∑ x ∈ s, padicValNat q (f x) := by
     intro s f
-    induction s using Finset.induction_on with
+    induction s using Finset.Finset.induction_on with
     | empty =>
       intro _
       simp
@@ -148,7 +148,7 @@ lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 ≤ n)
       | zero => omega
       | succ k' =>
         have h1 := add_one_mul_choose_eq n' k'
-        simp only [add_sub_cancel]
+        simp only [Nat.add_sub_cancel]
         rw [mul_comm, ← h1]
   have hq_eq : ((choose n (q ^ e) : ℚ) / (n : ℚ)) =
       ((choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) / ((q ^ e : ℕ) : ℚ) := by
@@ -187,7 +187,7 @@ lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
   set k₀ := OMA.S_oeis_a343250.maxOtherPrimePow p n
   set m := n / p ^ (n.factorization p)
   have hpe_dvd : p ^ (n.factorization p) ∣ n := ordProj_dvd n p
-  have hm_mul : m * p ^ (n.factorization p) = n := div_mul_cancel hpe_dvd
+  have hm_mul : m * p ^ (n.factorization p) = n := Nat.div_mul_cancel hpe_dvd
   have hm_pos : 1 ≤ m := by grind
   have hp_ndvd_m : ¬ p ∣ m := by
     have : Fact p.Prime := ⟨hp⟩
