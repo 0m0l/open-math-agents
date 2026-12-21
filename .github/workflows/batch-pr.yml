@@ -533,6 +533,9 @@ jobs:
           # (variables; defaults 60 and 1200 to clear the identical-blob backlog; 5 and 180 were the old defaults)
           SITE_PURGE_ROUNDS: ${{ vars.SITE_PURGE_ROUNDS || '60' }}
           SITE_PURGE_SECONDS: ${{ vars.SITE_PURGE_SECONDS || '1200' }}
+          # how often shard 0 starts the site's main sync and the purge after it (tools/batch_pr.sh maybe_main_sync; variable,
+          # minutes, 5 to 1440; empty: BATCH_SWEEP_MINUTES' 120, as before, when it went with the credit sweep)
+          SITE_MAIN_SYNC_MINUTES: ${{ vars.SITE_MAIN_SYNC_MINUTES || '' }}
           BATCH_BLOCKERS_FIRST: ${{ vars.BATCH_BLOCKERS_FIRST || '1' }}   # (0: blockers first off, tools/batch_pr.sh)
           # a batch landing's wait for the merger's turn, at most (tools/batch_lib.sh land_yield_capped; variable, 0: the 90 waits' cap alone, as before)
           BATCH_LAND_YIELD_CAP: ${{ vars.BATCH_LAND_YIELD_CAP || '600' }}
