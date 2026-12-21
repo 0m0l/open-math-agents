@@ -154,7 +154,7 @@ export function takenByOther(t: Taken | undefined, me: string): TakenRow | null 
  * does not hand out the other (desk next), and /api/desk/taken says so. [listed id, its twin]; both directions apply.
  * The list lives in data/twins.json, shared with tools/lint.py (a new proof of one twin is refused once the other is on main).
  */
-export const TWINS: readonly (readonly [string, string])[] = (TWINS_FILE as { pairs: [string, string][] }).pairs;
+export const TWINS: readonly (readonly [string, string])[] = (TWINS_FILE as unknown as { pairs: [string, string][] }).pairs;
 const TWIN = new Map<string, string>(TWINS.flatMap(([a, b]) => [[a, b], [b, a]] as [string, string][]));
 /** The other listing of the same problem, if the catalogue has one. */
 export const twinOf = (id: string) => TWIN.get(id);
