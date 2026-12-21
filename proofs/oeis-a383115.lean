@@ -34,7 +34,7 @@ private lemma le_lo {m d : ℕ} (hm : 0 < m) (hd : d ∣ m) (hsq : d * d ≤ m) 
   exact le_sup (f := id) hmem
 
 private lemma lo_mul_hi {m : ℕ} (hm : 0 < m) : lo m * hi m = m :=
-  Nat.Nat.mul_div_cancel' (lo_dvd hm)
+  Nat.mul_div_cancel' (lo_dvd hm)
 
 private lemma sum_a_eq_card (N : ℕ) :
     ∑ n ∈ Icc 1 N, a n =
@@ -312,7 +312,7 @@ private lemma card_lower_bound (N : ℕ) :
     have hd1_eq : d₁ = d₂ := by
       rw [← hlo1, heq, hlo2]
     have hd1_pos : 0 < d₁ := by nlinarith only [hk1, hd1]
-    have he1_eq : e₁ = e₂ := Nat.Nat.eq_of_mul_eq_mul_left hd1_pos (by simpa [hd1_eq] using heq)
+    have he1_eq : e₁ = e₂ := Nat.eq_of_mul_eq_mul_left hd1_pos (by simpa [hd1_eq] using heq)
     exact Prod.ext hd1_eq he1_eq
 
 private lemma rpow_three_halves_eq_sqrt_cube (N : ℕ) :
