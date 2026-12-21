@@ -234,7 +234,7 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
         have h1 : (a' + 1 + 16) * (a' + 1 + 16 - 1) = (a' + 1) * a' + 2 * (8 * (2 * a' + 17)) := by
           rw [show a' + 1 + 16 - 1 = a' + 16 by omega]; ring
         rw [show a' + 1 + 16 - 1 = a' + 16 by omega] at h1 ⊢
-        rw [h1, Nat.add_mul_div_left _ _ (by decide : 0 < 2), Nat.add_mul_mod_self_left]
+        rw [Nat.add_sub_cancel, h1, Nat.add_mul_div_left _ _ (by decide : 0 < 2), Nat.add_mul_mod_self_left]
     have hTri_shift : ∀ a : ℕ, ((a + 16) * (a + 16 + 1) / 2) % 8 = (a * (a + 1) / 2) % 8 := by
       intro a
       have h1 : (a + 16) * (a + 16 + 1) = a * (a + 1) + 2 * (8 * (2 * a + 17)) := by ring
@@ -295,7 +295,7 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       intro a; have := htri_mod a; omega
     have hTri_mod4 : ∀ a : ℕ, (a * (a + 1) / 2) % 4 = ((a % 16) * ((a % 16) + 1) / 2) % 4 := by
       intro a; have := hTri_mod a; omega
-    rw [sub_zero, h2m ((K - 1) * (K - 1 - 1) / 2), h2m ((K - 1) * (K - 1 + 1) / 2),
+    rw [Nat.sub_zero, h2m ((K - 1) * (K - 1 - 1) / 2), h2m ((K - 1) * (K - 1 + 1) / 2),
         h4m ((K - 2) * (K - 2 - 1) / 2), h4m ((K - 2) * (K - 2 + 1) / 2),
         h8m ((K - 3) * (K - 3 - 1) / 2), h8m ((K - 3) * (K - 3 + 1) / 2),
         htri_mod (K - 1), hTri_mod (K - 1), htri_mod (K - 2), hTri_mod (K - 2),
