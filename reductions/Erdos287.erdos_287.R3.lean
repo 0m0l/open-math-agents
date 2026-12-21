@@ -117,7 +117,7 @@ lemma harmonic_window (k : ℕ) (hk : 2 ≤ k) (s : Fin k → ℕ)
         apply Finset.sum_congr rfl
         intro i _
         have hi := bounds i
-        have he : t i + 1 = s i := by unfold t; omega
+        have he : (t i).succ = s i := by unfold t; omega
         unfold f
         rw [← Nat.cast_succ, he]
       _ = ∑ n ∈ Finset.univ.image t, f n := (Finset.sum_image inj.injOn).symm
@@ -134,7 +134,7 @@ lemma harmonic_window (k : ℕ) (hk : 2 ≤ k) (s : Fin k → ℕ)
         rw [inv_div]
         apply le_of_eq
         field_simp
-        <;> ring
+        ring
       _ = g b - g a := by
         rw [Finset.sum_Ico_eq_sub _ hab, Finset.sum_range_sub, Finset.sum_range_sub]
         ring
