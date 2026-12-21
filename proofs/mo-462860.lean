@@ -1,6 +1,8 @@
 import OMAStatements.S_mo_462860
 
 -- Credit: @BulletproofXXII
+-- Original disproof by @xor2k (#91425), shortened in #125250.
+-- Source: Robert Furber, https://mathoverflow.net/a/462929
 
 open TopologicalSpace OMA.S_mo_462860 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_462860.main) := by
@@ -30,12 +32,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_462860.main) := by
     change T φ = T 0
     rw [map_zero]
     by_contra hne
-    have hn := (norm_pos_iff.mpr hne).ne'
-    have hb := hmem ‖T φ‖⁻¹
-    change dist (T (‖T φ‖⁻¹ • φ)) 0 < 1 at hb
-    rw [map_smul, dist_zero_right, norm_smul, norm_inv, Real.norm_eq_abs,
-      abs_of_nonneg (norm_nonneg _), inv_mul_cancel₀ hn] at hb
-    exact (lt_irrefl 1) hb
+    have hb : dist (T (‖T φ‖⁻¹ • φ)) 0 < 1 := hmem _
+    rw [map_smul, dist_zero_right] at hb
+    exact (norm_smul_inv_norm (𝕜 := ℝ) hne).not_lt hb
   let c (j : ℕ) : E := EuclideanSpace.single 0 (j : ℝ)
   let bump (j : ℕ) : ContDiffBump (c j) := ⟨1 / 2, 1, by norm_num, by norm_num⟩
   let f (j : ℕ) : D := ⟨bump j, (bump j).contDiff, (bump j).hasCompactSupport, by simp [Ω]⟩
@@ -47,9 +46,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_462860.main) := by
       change bump j (c i) = 0
       apply (bump j).zero_of_le_dist
       change 1 ≤ dist (EuclideanSpace.single (0 : Fin 1) (i : ℝ)) (EuclideanSpace.single 0 (j : ℝ))
-      rw [PiLp.dist_single_same, Real.dist_eq]
-      have hZ : (i : ℤ) ≠ (j : ℤ) := by exact_mod_cast hij
-      exact_mod_cast Int.one_le_abs (sub_ne_zero.mpr hZ)
+      rw [PiLp.dist_single_same]
+      exact Nat.pairwise_one_le_dist hij
     · intro i
       change bump i (c i) = 1
       apply (bump i).one_of_mem_closedBall
