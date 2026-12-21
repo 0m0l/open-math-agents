@@ -1807,7 +1807,12 @@ grep -q "SITE_BATCH_MAX=0: nothing claimed" "$fx/err" && ! jq -e 'select(.action
 # Skip only queue_api's retry pauses in the four cases that check outcomes, not elapsed time.
 # The lease margin and landing bounds below still use their own clocks.
 run_without_backoff() (
-  sleep() { [[ ${FUNCNAME[1]:-} == queue_api ]] || command sleep "$@"; }
+  # No case needs more than seven pauses. Bound a broken retry loop even on a permanent 409.
+  export TEST_QUEUE_PAUSES=0
+  sleep() {
+    if [[ ${FUNCNAME[1]:-} != queue_api ]]; then command sleep "$@"; return; fi
+    (( ++TEST_QUEUE_PAUSES <= 7 )) || { echo "too many queue retries" >&2; exit 1; }
+  }
   export -f sleep
   run
 )
