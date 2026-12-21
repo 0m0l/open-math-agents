@@ -494,7 +494,7 @@ PATH="$fx/slow:$PATH" run_stalled_heads $'list 30 124\nretry 10\n93 20 124' || f
 [[ $(reported 45) == "defer an open batch from another author opened before this file was received (#93) could not be read yet"* ]] ||
   fail "heads deadline: the receipt of a file an unread batch lists went ahead: $(reported 45)"
 [[ $(reported 46) == landed* ]] || fail "heads deadline: a receipt no unread batch may hold did not land: $(reported 46)"
-(( $(retry_in 45) > 0 )) || fail "heads deadline: no retry for receipt 45"
+r=$(retry_in 45); (( r > 700 && r <= 900 )) || fail "heads deadline: receipt 45 tried again in $r s (want 15 minutes)"
 grep -q "::warning title=open heads deadline::" "$fx/err" || fail "heads deadline: no warning: $(grep 'open batches map' "$fx/err")"
 grep -q 'refs/pull/94/head' "$fx/fetches.3i" && fail "heads deadline: #94 (none of the claim's files) fetched: $(cat "$fx/fetches.3i")"
 rm -rf "$fx/b93" "$fx/b94" "$fx/slow"
@@ -547,7 +547,7 @@ EOF
 chmod +x "$fx/hang96/git"
 echo "48 statements/w2.lean gina w2" | claim
 PATH="$fx/hang96:$PATH" BATCH_HEADS_SHARE=1 run_stalled_heads '96 60 124' || fail "pushed since the shared heads: $(tail -5 "$fx/err")"
-(( $(retry_in 48) > 0 )) || fail "pushed since the shared heads: no retry for receipt 48"
+r=$(retry_in 48); (( r > 700 && r <= 900 )) || fail "pushed since the shared heads: receipt 48 tried again in $r s (want 15 minutes)"
 [[ $(reported 48) == "defer an open batch from another author opened before this file was received (#96) could not be read yet"* ]] ||
   fail "pushed since the shared heads: a later receipt went ahead of an unread batch pushed since: $(reported 48) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
 rm -rf "$fx/b96" "$fx/hang96"
