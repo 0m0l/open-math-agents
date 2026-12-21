@@ -882,6 +882,11 @@ export interface QueueStore {
   releaseQuarantine(seq: number, now: Date): Promise<number[]>;
   /** For each path, the earliest receipt not yet landed or rejected, from a handle other than `by`. */
   earliestOutstanding(paths: string[], by: string, withAccepted?: boolean): Promise<Map<string, { seq: number; handle: string; receivedAt: string; accepted?: true }>>;
+  /** The desk's holds (B(2), lib/deskholds.ts): the shared set of final ones (credited at acceptance, or accepted by the
+   * checking server and still open), the window's start, and per path and handle the earliest receipt of the window. */
+  deskFinalHolds(withAccepted: boolean, limit?: number): Promise<{ holds: Map<string, DeskHold>; truncated: boolean }>;
+  receiptSeqAtOrAfter(since: string): Promise<number>;
+  deskWindowHolds(paths: string[], fromSeq: number, since: string): Promise<Map<string, { seq: number; handle: string; receivedAt: string }[]>>;
   /** For each path, the earliest receipt not yet landed or rejected and ("other") the earliest from another handle. */
   /** The open batches (pull request numbers) that queued receipts wait behind, most receipts first. */
   blockingBatches(limit: number): Promise<{ pr: number; files: number; authors: number }[]>;
@@ -939,6 +944,8 @@ export async function earliestView(store: Pick<QueueStore, "earliestOutstanding"
  * 200 paths would make a long key.
  */
 export const EARLIEST_TTL = 20;
+/** A receipt that keeps a problem from an asker (QueueStore.deskHolds; lib/taken-core.ts siteHolds decides). */
+export type DeskHold = { seq: number; handle: string; receivedAt: string; accepted?: true; checked?: true };
 /** POST /api/queue {action: "blockers"}: cached this many seconds (one read of the deferred receipts for every batch job). */
 export const BLOCKERS_TTL = 300;
 /** At most this many blocking batches in the view (tools/batch_pr.sh reads them all). */
