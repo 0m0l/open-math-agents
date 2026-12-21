@@ -131,130 +131,12 @@ def countBlock (b : Nat) : Bool := (List.range 500).all (fun i => enough (500 * 
 
 def semiBlock (b : Nat) : Bool := (List.range 500).all (fun i => !semiFlag (500 * b + i) || semiB (500 * b + i))
 
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
-theorem countBlock_0 : countBlock 0 = true := by
-  decide +kernel
-
+theorem countBlocks : ∀ b < 10, countBlock b = true := by decide +kernel
+set_option maxHeartbeats 10000000 in
 set_option maxRecDepth 40000 in
-theorem countBlock_1 : countBlock 1 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_2 : countBlock 2 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_3 : countBlock 3 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_4 : countBlock 4 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_5 : countBlock 5 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_6 : countBlock 6 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_7 : countBlock 7 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_8 : countBlock 8 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem countBlock_9 : countBlock 9 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_0 : semiBlock 0 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_1 : semiBlock 1 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_2 : semiBlock 2 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_3 : semiBlock 3 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_4 : semiBlock 4 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_5 : semiBlock 5 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_6 : semiBlock 6 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_7 : semiBlock 7 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_8 : semiBlock 8 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_9 : semiBlock 9 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_10 : semiBlock 10 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_11 : semiBlock 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_12 : semiBlock 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_13 : semiBlock 13 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_14 : semiBlock 14 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_15 : semiBlock 15 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_16 : semiBlock 16 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_17 : semiBlock 17 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_18 : semiBlock 18 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_19 : semiBlock 19 = true := by
-  decide +kernel
-
-set_option maxRecDepth 40000 in
-theorem semiBlock_20 : semiBlock 20 = true := by
-  decide +kernel
-
+theorem semiBlocks : ∀ b < 21, semiBlock b = true := by decide +kernel
 set_option maxRecDepth 40000 in
 theorem smallCheck : (List.range 106).all (fun k => decide (smallCount (2 * k) ≠ 12)) = true := by
   decide +kernel
@@ -268,48 +150,9 @@ theorem candidates_good {p : ℕ} (hp : p ∈ candidates) : p.Prime ∧ p ≠ 2 
   rcases Bool.and_eq_true_iff.mp hp' with ⟨hprime, htwo⟩
   exact ⟨primeB_sound hprime, of_decide_eq_true htwo⟩
 
-theorem countBlocks (b : Fin 10) : countBlock b.val = true := by
-  rcases b with ⟨b, hb⟩
-  interval_cases b
-  · exact countBlock_0
-  · exact countBlock_1
-  · exact countBlock_2
-  · exact countBlock_3
-  · exact countBlock_4
-  · exact countBlock_5
-  · exact countBlock_6
-  · exact countBlock_7
-  · exact countBlock_8
-  · exact countBlock_9
-
-theorem semiBlocks (b : Fin 21) : semiBlock b.val = true := by
-  rcases b with ⟨b, hb⟩
-  interval_cases b
-  · exact semiBlock_0
-  · exact semiBlock_1
-  · exact semiBlock_2
-  · exact semiBlock_3
-  · exact semiBlock_4
-  · exact semiBlock_5
-  · exact semiBlock_6
-  · exact semiBlock_7
-  · exact semiBlock_8
-  · exact semiBlock_9
-  · exact semiBlock_10
-  · exact semiBlock_11
-  · exact semiBlock_12
-  · exact semiBlock_13
-  · exact semiBlock_14
-  · exact semiBlock_15
-  · exact semiBlock_16
-  · exact semiBlock_17
-  · exact semiBlock_18
-  · exact semiBlock_19
-  · exact semiBlock_20
-
 theorem countCheck {k : ℕ} (hk : 0 < k) (hmax : k ≤ 5000) :
     enough k = true := by
-  have hb := countBlocks ⟨(k - 1) / 500, by omega⟩
+  have hb := countBlocks ((k - 1) / 500) (by omega)
   have hi : (k - 1) % 500 ∈ List.range 500 :=
     List.mem_range.mpr (Nat.mod_lt _ (by decide))
   have hc := List.all_eq_true.mp hb ((k - 1) % 500) hi
@@ -319,7 +162,7 @@ theorem countCheck {k : ℕ} (hk : 0 < k) (hmax : k ≤ 5000) :
 theorem semiFlag_sound {n : ℕ} (hn : n ≤ 10000) (h : semiFlag n = true) :
     ArithmeticFunction.cardFactors n = 2 := by
   apply semiB_sound
-  have hb := semiBlocks ⟨n / 500, by omega⟩
+  have hb := semiBlocks (n / 500) (by omega)
   have hi : n % 500 ∈ List.range 500 :=
     List.mem_range.mpr (Nat.mod_lt _ (by decide))
   have hc := List.all_eq_true.mp hb (n % 500) hi
