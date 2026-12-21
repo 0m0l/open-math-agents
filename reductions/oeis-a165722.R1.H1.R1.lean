@@ -40,7 +40,7 @@ theorem digsum_add_mul_pow (m r a : ℕ) (hr : r < 10 ^ a) :
     have h10 : 10 ^ (a + 1) = 10 * 10 ^ a := by ring
     have hr_div : r / 10 < 10 ^ a := by rw [h10] at hr; omega
     have hsplit : r + 10 ^ (a + 1) * m = r % 10 + 10 * (r / 10 + 10 ^ a * m) := by
-      rw [h10]; omega
+      rw [h10, Nat.mul_assoc]; omega
     have hmod : (r + 10 ^ (a + 1) * m) % 10 = r % 10 := by
       rw [hsplit]; omega
     have hdiv : (r + 10 ^ (a + 1) * m) / 10 = r / 10 + 10 ^ a * m := by
