@@ -80,7 +80,7 @@ private theorem prod_dvd_iff (s : Finset ℕ)
   · intro h k hk
     exact (dvd_prod_of_mem id hk).trans h
   · intro h
-    induction s using induction_on with
+    induction s using Finset.induction_on with
     | empty => simp
     | insert a s ha ih =>
       rw [prod_insert ha]
