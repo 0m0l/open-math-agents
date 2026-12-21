@@ -45,13 +45,13 @@ private lemma one_add_2X_pow (m : ℕ) :
         ((choose m 2 : ℕ) : PS) + (m : PS) := by
       have : choose (m + 1) 2 = choose m 2 + m := by
         rw [choose_succ_succ, choose_one_right, add_comm]
-      rw [this, cast_add]
+      rw [this, Nat.cast_add]
     have hch3 : ((choose (m + 1) 3 : ℕ) : PS) =
         ((choose m 3 : ℕ) : PS) + ((choose m 2 : ℕ) : PS) := by
       have : choose (m + 1) 3 = choose m 3 + choose m 2 := by
         rw [choose_succ_succ, add_comm]
-      rw [this, cast_add]
-    rw [hch2, hch3, cast_succ]
+      rw [this, Nat.cast_add]
+    rw [hch2, hch3, Nat.cast_succ]
     calc ((1 : PS) + 2 * (m : PS) * X +
             4 * ((choose m 2 : ℕ) : PS) * X ^ 2 +
             8 * ((choose m 3 : ℕ) : PS) * X ^ 3) * (1 + 2 * X)
@@ -70,7 +70,7 @@ private lemma A0_pow (m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [pow_succ, ih, A0, cast_succ]
+    rw [pow_succ, ih, A0, Nat.cast_succ]
     have hX : (1 + 2 * X) ^ m * (8 * u) = 8 * u := by
       rw [one_add_2X_pow]
       calc (1 + 2 * ↑m * X + 4 * ↑(m.choose 2) * X ^ 2 +
@@ -137,7 +137,7 @@ private lemma choose3_mod2_periodic (z : ℕ) :
 
 private lemma choose3_mod2_eq (z : ℕ) :
     choose z 3 % 2 = choose (z % 4) 3 % 2 := by
-  induction z using strong_induction_on with
+  induction z using Nat.strong_induction_on with
   | h z ih =>
     by_cases hz : z < 4
     · rw [mod_eq_of_lt hz]
@@ -149,7 +149,7 @@ private lemma choose2_mod4_periodic (z : ℕ) :
     choose (z + 8) 2 % 4 = choose z 2 % 4 := by
   have h1 : choose (z + 8) 2 = choose z 2 + 8 * z + 28 := by
     have h2 : ∀ m : ℕ, 2 * choose m 2 = m * (m - 1) := by
-      intro m; rw [choose_two_right]; exact mul_div_cancel' (even_mul_pred_self m).two_dvd
+      intro m; rw [choose_two_right]; exact Nat.mul_div_cancel' (even_mul_pred_self m).two_dvd
     have ha := h2 (z + 8)
     have hb := h2 z
     cases z with
@@ -162,7 +162,7 @@ private lemma choose2_mod4_periodic (z : ℕ) :
 
 private lemma choose2_mod4_eq (z : ℕ) :
     choose z 2 % 4 = choose (z % 8) 2 % 4 := by
-  induction z using strong_induction_on with
+  induction z using Nat.strong_induction_on with
   | h z ih =>
     by_cases hz : z < 8
     · rw [mod_eq_of_lt hz]
@@ -233,16 +233,17 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       | succ a' =>
         have h1 : (a' + 1 + 16) * (a' + 1 + 16 - 1) = (a' + 1) * a' + 2 * (8 * (2 * a' + 17)) := by
           rw [show a' + 1 + 16 - 1 = a' + 16 by omega]; ring
-        rw [add_sub_cancel, h1, add_mul_div_left _ _ (by decide : 0 < 2), add_mul_mod_self_left]
+        rw [show a' + 1 + 16 - 1 = a' + 16 by omega] at h1 ⊢
+        rw [h1, Nat.add_mul_div_left _ _ (by decide : 0 < 2), Nat.add_mul_mod_self_left]
     have hTri_shift : ∀ a : ℕ, ((a + 16) * (a + 16 + 1) / 2) % 8 = (a * (a + 1) / 2) % 8 := by
       intro a
       have h1 : (a + 16) * (a + 16 + 1) = a * (a + 1) + 2 * (8 * (2 * a + 17)) := by ring
-      rw [h1, add_mul_div_left _ _ (by decide : 0 < 2), add_mul_mod_self_left]
+      rw [h1, Nat.add_mul_div_left _ _ (by decide : 0 < 2), Nat.add_mul_mod_self_left]
     have h2m : ∀ m : ℕ, (2 : R) * (m : R) = 2 * ((m % 8 : ℕ) : R) := by
       intro m
       have hq : (m : R) = 8 * ((m / 8 : ℕ) : R) + ((m % 8 : ℕ) : R) := by
-        have := congrArg (cast (R := R)) (div_add_mod m 8).symm
-        simpa [cast_add, cast_mul] using this
+        have := congrArg (Nat.cast (R := R)) (div_add_mod m 8).symm
+        simpa [Nat.cast_add, Nat.cast_mul] using this
       rw [hq, mul_add, ← mul_assoc]
       have h16z : (2 : R) * 8 = 0 := by decide
       rw [h16z, zero_mul, zero_add]
@@ -251,8 +252,8 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       intro m
       have hq : (choose m 2 : R) =
           4 * ((choose m 2 / 4 : ℕ) : R) + ((choose m 2 % 4 : ℕ) : R) := by
-        have := congrArg (cast (R := R)) (div_add_mod (choose m 2) 4).symm
-        simpa [cast_add, cast_mul] using this
+        have := congrArg (Nat.cast (R := R)) (div_add_mod (choose m 2) 4).symm
+        simpa [Nat.cast_add, Nat.cast_mul] using this
       rw [hq, mul_add, ← mul_assoc]
       have h16z : (4 : R) * 4 = 0 := by decide
       rw [h16z, zero_mul, zero_add, choose2_mod4_eq]
@@ -261,8 +262,8 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       intro m
       have hq : (choose m 3 : R) =
           2 * ((choose m 3 / 2 : ℕ) : R) + ((choose m 3 % 2 : ℕ) : R) := by
-        have := congrArg (cast (R := R)) (div_add_mod (choose m 3) 2).symm
-        simpa [cast_add, cast_mul] using this
+        have := congrArg (Nat.cast (R := R)) (div_add_mod (choose m 3) 2).symm
+        simpa [Nat.cast_add, Nat.cast_mul] using this
       rw [hq, mul_add, ← mul_assoc]
       have h16z : (8 : R) * 2 = 0 := by decide
       rw [h16z, zero_mul, zero_add, choose3_mod2_eq]
@@ -294,7 +295,7 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       intro a; have := htri_mod a; omega
     have hTri_mod4 : ∀ a : ℕ, (a * (a + 1) / 2) % 4 = ((a % 16) * ((a % 16) + 1) / 2) % 4 := by
       intro a; have := hTri_mod a; omega
-    rw [h2m ((K - 1) * (K - 1 - 1) / 2), h2m ((K - 1) * (K - 1 + 1) / 2),
+    rw [sub_zero, h2m ((K - 1) * (K - 1 - 1) / 2), h2m ((K - 1) * (K - 1 + 1) / 2),
         h4m ((K - 2) * (K - 2 - 1) / 2), h4m ((K - 2) * (K - 2 + 1) / 2),
         h8m ((K - 3) * (K - 3 - 1) / 2), h8m ((K - 3) * (K - 3 + 1) / 2),
         htri_mod (K - 1), hTri_mod (K - 1), htri_mod (K - 2), hTri_mod (K - 2),
@@ -352,12 +353,12 @@ private lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
           rw [pow_succ, pow_mul, hsq1, one_pow, one_mul]
         rw [h1]; revert x; decide
     rw [mul_assoc (8 : R), mul_assoc (8 : R), h8neg, ← mul_assoc, ← mul_assoc,
-        ← add_mul, ← mul_add, ← cast_add]
+        ← add_mul, ← mul_add, ← Nat.cast_add]
     have hsum_tri : n * (n - 1) / 2 + n * (n + 1) / 2 = n * n := by
       cases n with
       | zero => simp
       | succ n' =>
-        simp only [add_sub_cancel]
+        rw [show n' + 1 - 1 = n' by omega]
         have he1 : 2 ∣ (n' + 1) * n' := (even_mul_pred_self (n' + 1)).two_dvd
         have he2 : 2 ∣ (n' + 1) * (n' + 1 + 1) := by
           rcases even_or_odd n' with ⟨j, rfl⟩ | ⟨j, rfl⟩
@@ -365,14 +366,14 @@ private lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
           · exact ⟨(j + 1) * (2 * j + 3), by ring⟩
         rcases he1 with ⟨a, ha⟩
         rcases he2 with ⟨b, hb⟩
-        rw [ha, hb, mul_div_cancel_left _ (by decide), mul_div_cancel_left _ (by decide)]
+        rw [ha, hb, Nat.mul_div_cancel_left _ (by decide), Nat.mul_div_cancel_left _ (by decide)]
         nlinarith
     rw [hsum_tri]
     have h8n : (8 : R) * ((n * n : ℕ) : R) = if n % 2 = 1 then 8 else 0 := by
       have hq : ((n * n : ℕ) : R) =
           2 * (((n * n) / 2 : ℕ) : R) + (((n * n) % 2 : ℕ) : R) := by
-        have := congrArg (cast (R := R)) (div_add_mod (n * n) 2).symm
-        simpa [cast_add, cast_mul] using this
+        have := congrArg (Nat.cast (R := R)) (div_add_mod (n * n) 2).symm
+        simpa [Nat.cast_add, Nat.cast_mul] using this
       rw [hq, mul_add, ← mul_assoc]
       have h16z : (8 : R) * 2 = 0 := by decide
       rw [h16z, zero_mul, zero_add]
@@ -433,8 +434,8 @@ private lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
       rw [hsum_cnt, sum_const, card_range, nsmul_eq_mul]
       have hq : ((K / 2 - 1 : ℕ) : R) =
           2 * (((K / 2 - 1) / 2 : ℕ) : R) + (((K / 2 - 1) % 2 : ℕ) : R) := by
-        have := congrArg (cast (R := R)) (div_add_mod (K / 2 - 1) 2).symm
-        simpa [cast_add, cast_mul] using this
+        have := congrArg (Nat.cast (R := R)) (div_add_mod (K / 2 - 1) 2).symm
+        simpa [Nat.cast_add, Nat.cast_mul] using this
       rw [hq, add_mul, mul_assoc, mul_comm _ (8 : R), ← mul_assoc]
       have h16z : (2 : R) * 8 = 0 := by decide
       rw [h16z, zero_mul, zero_add]
@@ -444,10 +445,10 @@ private lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
 
 theorem solution : type_of% @OMA.S_oeis_a337912.main := by
   intro A hA0 hEq
-  let φ : PowerSeries ℤ →+* PS := map (Int.castRingHom (R))
-  let a16 : PS := φ A
+  let f : PowerSeries ℤ →+* PS := map (Int.castRingHom (R))
+  let a16 : PS := f A
   have ha16_0 : constantCoeff a16 = 1 := by
-    dsimp only [a16, φ]
+    dsimp only [a16, f]
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_map,
         coeff_zero_eq_constantCoeff, hA0, map_one]
   have ha16_eq : ∀ k : ℕ, 1 ≤ k →
@@ -460,11 +461,11 @@ theorem solution : type_of% @OMA.S_oeis_a337912.main := by
     rw [if_neg (by omega), map_zero, map_sum] at h
     rw [← h]
     refine sum_congr rfl fun n _ => ?_
-    have hmap : φ (X ^ n * A ^ (n * (n - 1) / 2) +
+    have hmap : f (X ^ n * A ^ (n * (n - 1) / 2) +
         (-X) ^ n * A ^ (n * (n + 1) / 2)) =
         X ^ n * a16 ^ (n * (n - 1) / 2) +
           (-X) ^ n * a16 ^ (n * (n + 1) / 2) := by
-      dsimp only [a16, φ]
+      dsimp only [a16, f]
       simp only [map_add, map_mul, map_pow, map_neg, map_X]
     rw [← hmap, coeff_map]
   have hA0_eq : ∀ k : ℕ, 1 ≤ k →
@@ -503,7 +504,7 @@ theorem solution : type_of% @OMA.S_oeis_a337912.main := by
       rw [ihe p.1 (by omega), hfg p.2 (by omega)]
   have ha16_eq_A0 : a16 = A0 := by
     ext m
-    induction m using strong_induction_on with
+    induction m using Nat.strong_induction_on with
     | h m ih =>
       cases m with
       | zero => rw [coeff_zero_eq_constantCoeff, ha16_0, A0_const]
@@ -568,7 +569,7 @@ theorem solution : type_of% @OMA.S_oeis_a337912.main := by
   · intro n hn
     have h0 : ((coeff (2 * n) A : ℤ) : R) = 0 := by
       have h1 : ((coeff (2 * n) A : ℤ) : R) = coeff (2 * n) A0 := by
-        rw [← ha16_eq_A0]; dsimp only [a16, φ]; rw [coeff_map]; rfl
+        rw [← ha16_eq_A0]; dsimp only [a16, f]; rw [coeff_map]; rfl
       rw [h1, A0, map_add, map_add, coeff_one, if_neg (by omega), zero_add,
           show (2 : PS) = C 2 by rw [map_ofNat], coeff_C_mul,
           coeff_X, if_neg (by omega), mul_zero, zero_add,
@@ -581,7 +582,7 @@ theorem solution : type_of% @OMA.S_oeis_a337912.main := by
   · intro n hn
     have h8 : ((coeff (2 * n + 1) A : ℤ) : R) = 8 := by
       have h1 : ((coeff (2 * n + 1) A : ℤ) : R) = coeff (2 * n + 1) A0 := by
-        rw [← ha16_eq_A0]; dsimp only [a16, φ]; rw [coeff_map]; rfl
+        rw [← ha16_eq_A0]; dsimp only [a16, f]; rw [coeff_map]; rfl
       rw [h1, A0, map_add, map_add, coeff_one, if_neg (by omega), zero_add,
           show (2 : PS) = C 2 by rw [map_ofNat], coeff_C_mul,
           coeff_X, if_neg (by omega), mul_zero, zero_add,
