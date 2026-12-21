@@ -1,6 +1,8 @@
 import OMAReductions.R_TarskiExponentialFunctionProblem_isDecidable_completeTheory_realExp_of_realSchanuelConjecture_R1
 import Mathlib.Data.Fin.Tuple.Take
 
+open Primrec Encodable
+
 
 /-! Exact computable recognition of the pinned sentence codes for Macintyre–Wilkie. -/
 
@@ -19,31 +21,31 @@ abbrev TermSymbol (k : ℕ) := (Empty ⊕ Fin k) ⊕ FuncSymbol
 abbrev FormulaSymbol := (Σ k, Term k) ⊕ (RelSymbol ⊕ ℕ)
 
 def termTokens {k : ℕ} (t : Term k) : List ℕ :=
-  t.listEncode.map Encodable.encode
+  t.listEncode.map encode
 
-def formulaTokens {k : ℕ} (φ : L.BoundedFormula Empty k) : List ℕ :=
-  φ.listEncode.map Encodable.encode
+def ft {k : ℕ} (φ : L.BoundedFormula Empty k) : List ℕ :=
+  φ.listEncode.map encode
 
 theorem encode_list_map_encode {α : Type*} [Encodable α] (l : List α) :
-    Encodable.encode (l.map Encodable.encode) = Encodable.encode l := by
+    encode (l.map encode) = encode l := by
   induction l with
   | nil => rfl
   | cons a l ih =>
-    simp only [List.map_cons, Encodable.encode_list_cons, Encodable.encode_nat, ih]
+    simp only [List.map_cons, encode_list_cons, encode_nat, ih]
 
 theorem term_encode_eq_tokens {k : ℕ} (t : Term k) :
-    Encodable.encode t = Encodable.encode (termTokens t) := by
-  change Encodable.encode t.listEncode = Encodable.encode (termTokens t)
+    encode t = encode (termTokens t) := by
+  change encode t.listEncode = encode (termTokens t)
   exact (encode_list_map_encode _).symm
 
 theorem formula_encode_eq_tokens {k : ℕ} (φ : L.BoundedFormula Empty k) :
-    Encodable.encode φ = Encodable.encode (formulaTokens φ) := by
-  change Encodable.encode φ.listEncode = Encodable.encode (formulaTokens φ)
+    encode φ = encode (ft φ) := by
+  change encode φ.listEncode = encode (ft φ)
   exact (encode_list_map_encode _).symm
 
 theorem sentence_code_iff_tokens (n : ℕ) :
-    (∃ φ : L.Sentence, Encodable.encode φ = n) ↔
-      ∃ φ : L.Sentence, formulaTokens φ = Denumerable.ofNat (List ℕ) n := by
+    (∃ φ : L.Sentence, encode φ = n) ↔
+      ∃ φ : L.Sentence, ft φ = Denumerable.ofNat (List ℕ) n := by
   constructor
   · rintro ⟨φ, hφ⟩
     refine ⟨φ, ?_⟩
@@ -54,31 +56,31 @@ theorem sentence_code_iff_tokens (n : ℕ) :
 
 /-- A computable recognizer on raw token lists gives exactly the desired recognizable range. -/
 theorem computable_sentence_range_of_checker {check : List ℕ → Bool} (hcheck : Computable check)
-    (hexact : ∀ l : List ℕ, check l = true ↔ ∃ φ : L.Sentence, formulaTokens φ = l) :
-    ComputablePred (fun n : ℕ => ∃ φ : L.Sentence, Encodable.encode φ = n) := by
+    (hexact : ∀ l : List ℕ, check l = true ↔ ∃ φ : L.Sentence, ft φ = l) :
+    ComputablePred (fun n : ℕ => ∃ φ : L.Sentence, encode φ = n) := by
   apply ComputablePred.computable_iff.mpr
   refine ⟨check ∘ Denumerable.ofNat (List ℕ), hcheck.comp (Computable.ofNat _), ?_⟩
   funext n
   exact propext ((sentence_code_iff_tokens n).trans (hexact _).symm)
 
 theorem encode_term_variable {k : ℕ} (i : Fin k) :
-    Encodable.encode (Sum.inl (Sum.inr i) : TermSymbol k) = 4 * (i : ℕ) + 2 := by
+    encode (Sum.inl (Sum.inr i) : TermSymbol k) = 4 * (i : ℕ) + 2 := by
   change 2 * (2 * (i : ℕ) + 1) = _
   omega
 
 theorem encode_formula_term (k : ℕ) (t : Term k) :
-    Encodable.encode (Sum.inl ⟨k, t⟩ : FormulaSymbol) =
-      2 * Nat.pair k (Encodable.encode (termTokens t)) := by
-  change 2 * Nat.pair k (Encodable.encode t) = _
+    encode (Sum.inl ⟨k, t⟩ : FormulaSymbol) =
+      2 * Nat.pair k (encode (termTokens t)) := by
+  change 2 * Nat.pair k (encode t) = _
   rw [term_encode_eq_tokens]
 
 theorem encode_formula_marker (n : ℕ) :
-    Encodable.encode (Sum.inr (Sum.inr n) : FormulaSymbol) = 4 * n + 3 := by
+    encode (Sum.inr (Sum.inr n) : FormulaSymbol) = 4 * n + 3 := by
   change 2 * (2 * n + 1) + 1 = _
   omega
 
 theorem relation_token_info (r : RelSymbol) :
-    r.1 = 2 ∧ Encodable.encode (Sum.inr (Sum.inl r) : FormulaSymbol) = 13 := by
+    r.1 = 2 ∧ encode (Sum.inr (Sum.inl r) : FormulaSymbol) = 13 := by
   obtain ⟨n, r⟩ := r
   rcases r with r | (r | r)
   · exact isEmptyElim r
@@ -99,7 +101,7 @@ def termArity (k c : ℕ) : Option ℕ :=
   else none
 
 theorem termArity_encode {k : ℕ} (s : TermSymbol k) :
-    termArity k (Encodable.encode s) = some (symbolArity s) := by
+    termArity k (encode s) = some (symbolArity s) := by
   rcases s with (v | i) | ⟨n, f⟩
   · exact isEmptyElim v
   · rw [encode_term_variable]
@@ -118,7 +120,7 @@ theorem termArity_encode {k : ℕ} (s : TermSymbol k) :
 
 theorem termArity_eq_some {k c a : ℕ} :
     termArity k c = some a ↔
-      ∃ s : TermSymbol k, Encodable.encode s = c ∧ symbolArity s = a := by
+      ∃ s : TermSymbol k, encode s = c ∧ symbolArity s = a := by
   constructor
   · intro h
     unfold termArity at h
@@ -154,17 +156,17 @@ theorem termArity_eq_some {k c a : ℕ} :
 
 theorem termArity_primrec : Primrec₂ termArity := by
   let c : ℕ × ℕ → ℕ := Prod.snd
-  have hc : Primrec c := Primrec.snd
+  have hc : Primrec c := snd
   have hEq (n : ℕ) : PrimrecPred (fun p => c p = n) :=
-    Primrec.eq.comp hc (Primrec.const n)
+    Primrec.eq.comp hc (const n)
   have hRem : PrimrecPred (fun p => c p % 4 = 2) :=
-    Primrec.eq.comp (Primrec.nat_mod.comp hc (Primrec.const 4)) (Primrec.const 2)
+    Primrec.eq.comp (Primrec.nat_mod.comp hc (const 4)) (const 2)
   have hDiv : PrimrecPred (fun p : ℕ × ℕ => c p / 4 < p.1) :=
-    Primrec.nat_lt.comp (Primrec.nat_div.comp hc (Primrec.const 4)) Primrec.fst
-  exact Primrec.to₂ (Primrec.ite ((hEq 1).or (hEq 5)) (Primrec.const (some 2))
-    (Primrec.ite ((hEq 3).or (hEq 9)) (Primrec.const (some 1))
-      (Primrec.ite ((hEq 13).or (hEq 17)) (Primrec.const (some 0))
-        (Primrec.ite (hRem.and hDiv) (Primrec.const (some 0)) (Primrec.const none)))))
+    nat_lt.comp (Primrec.nat_div.comp hc (const 4)) fst
+  exact to₂ (ite ((hEq 1).or (hEq 5)) (const (some 2))
+    (ite ((hEq 3).or (hEq 9)) (const (some 1))
+      (ite ((hEq 13).or (hEq 17)) (const (some 0))
+        (ite (hRem.and hDiv) (const (some 0)) (const none)))))
 
 end TarskiMWSentenceCodes
 
@@ -186,29 +188,29 @@ def termCount (k : ℕ) (l : List ℕ) : Option ℕ :=
 theorem advance_primrec : Primrec (fun p : ℕ × (ℕ × Option ℕ) => advance p.1 p.2.1 p.2.2) := by
   let a : (ℕ × (ℕ × Option ℕ)) × ℕ → ℕ := Prod.snd
   let size : ((ℕ × (ℕ × Option ℕ)) × ℕ) × ℕ → ℕ := Prod.snd
-  have ha : Primrec a := Primrec.snd
-  have hsize : Primrec size := Primrec.snd
+  have ha : Primrec a := snd
+  have hsize : Primrec size := snd
   have hle : PrimrecPred (fun p => a p.1 ≤ size p) :=
-    Primrec.nat_le.comp (ha.comp Primrec.fst) hsize
+    nat_le.comp (ha.comp fst) hsize
   have hC : Primrec (fun p => if a p.1 ≤ size p then some (size p - a p.1 + 1) else none) :=
-    Primrec.ite hle
-      (Primrec.option_some.comp (Primrec.succ.comp (Primrec.nat_sub.comp hsize (ha.comp Primrec.fst))))
-      (Primrec.const none)
-  exact Primrec.option_bind (termArity_primrec.comp Primrec.fst (Primrec.fst.comp Primrec.snd))
-    (Primrec.to₂ (Primrec.option_bind (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)) (Primrec.to₂ hC)))
+    ite hle
+      (option_some.comp (Primrec.succ.comp (Primrec.nat_sub.comp hsize (ha.comp fst))))
+      (const none)
+  exact option_bind (termArity_primrec.comp fst (fst.comp snd))
+    (to₂ (option_bind (snd.comp (snd.comp fst)) (to₂ hC)))
 
 theorem termCount_primrec : Primrec₂ termCount := by
   change Primrec₂ (fun k (l : List ℕ) => l.foldr (advance k) (some 0))
-  exact Primrec.to₂ (Primrec.list_foldr Primrec.snd (Primrec.const (some 0))
-    (Primrec.to₂ (advance_primrec.comp (Primrec.pair (Primrec.fst.comp Primrec.fst) Primrec.snd))))
+  exact to₂ (Primrec.list_foldr snd (const (some 0))
+    (to₂ (advance_primrec.comp (pair (fst.comp fst) snd))))
 
 theorem termTokens_var {k : ℕ} (x : Empty ⊕ Fin k) :
     termTokens (Language.Term.var x : TarskiMWSentenceCodes.Term k) =
-      [Encodable.encode (Sum.inl x : TermSymbol k)] := rfl
+      [encode (Sum.inl x : TermSymbol k)] := rfl
 
 theorem termTokens_func {k a : ℕ} (f : L.Functions a) (ts : Fin a → TarskiMWSentenceCodes.Term k) :
     termTokens (Language.Term.func f ts) =
-      Encodable.encode (Sum.inr ⟨a, f⟩ : TermSymbol k) ::
+      encode (Sum.inr ⟨a, f⟩ : TermSymbol k) ::
         (List.finRange a).flatMap (fun i => termTokens (ts i)) := by
   simp [termTokens, Language.Term.listEncode, List.map_flatMap]
 
@@ -217,7 +219,7 @@ theorem count_append_term {k : ℕ} (t : TarskiMWSentenceCodes.Term k) (l : List
   induction t generalizing l n with
   | var x =>
     rw [termTokens_var]
-    change advance k (Encodable.encode (Sum.inl x : TermSymbol k)) (termCount k l) = some (n + 1)
+    change advance k (encode (Sum.inl x : TermSymbol k)) (termCount k l) = some (n + 1)
     simp only [advance, termArity_encode, symbolArity, hl, Option.bind_some, Nat.zero_le,
       if_pos, Nat.sub_zero]
   | @func a f ts ih =>
@@ -229,7 +231,7 @@ theorem count_append_term {k : ℕ} (t : TarskiMWSentenceCodes.Term k) (l : List
         rw [List.flatMap_cons, List.append_assoc]
         simpa only [List.length_cons, Nat.add_assoc] using ih x _ hx
     rw [termTokens_func, List.cons_append]
-    change advance k (Encodable.encode (Sum.inr ⟨a, f⟩ : TermSymbol k))
+    change advance k (encode (Sum.inr ⟨a, f⟩ : TermSymbol k))
       (termCount k ((List.finRange a).flatMap (fun i => termTokens (ts i)) ++ l)) = some (n + 1)
     rw [hArgs, List.length_finRange]
     simp only [advance, termArity_encode, symbolArity, Option.bind_some]
@@ -288,13 +290,13 @@ def checkTermCode (k n : ℕ) : Bool :=
 
 theorem checkTermCode_primrec : Primrec₂ checkTermCode := by
   change Primrec₂ (fun k n => decide (termCount k (Denumerable.ofNat (List ℕ) n) = some 1))
-  exact Primrec.to₂ ((Primrec.eq.comp
-    (termCount_primrec.comp Primrec.fst ((Primrec.ofNat _).comp Primrec.snd))
-    (Primrec.const (some 1))).decide)
+  exact to₂ ((Primrec.eq.comp
+    (termCount_primrec.comp fst ((Primrec.ofNat _).comp snd))
+    (const (some 1))).decide)
 
 theorem checkTermCode_iff (k n : ℕ) :
     checkTermCode k n = true ↔
-      ∃ t : TarskiMWSentenceCodes.Term k, Encodable.encode t = n := by
+      ∃ t : TarskiMWSentenceCodes.Term k, encode t = n := by
   simp only [checkTermCode, decide_eq_true_eq]
   constructor
   · intro h
@@ -360,13 +362,13 @@ theorem scan_primrec {σ : Type*} [Primcodable σ] (base : σ)
   let advance (p : ℕ × (List ℕ × Roll σ)) : Roll σ :=
     (step p, p.2.2.1, p.2.2.2.1, p.2.2.2.2.1)
   have hRoll : Primrec (fun p : ℕ × (List ℕ × Roll σ) => p.2.2) :=
-    Primrec.snd.comp Primrec.snd
+    snd.comp snd
   have hAdvance : Primrec advance :=
-    Primrec.pair hStep (Primrec.pair (Primrec.fst.comp hRoll)
-      (Primrec.pair (Primrec.fst.comp (Primrec.snd.comp hRoll))
-        (Primrec.fst.comp (Primrec.snd.comp (Primrec.snd.comp hRoll)))))
-  refine (Primrec.list_rec Primrec.id (Primrec.const (base, base, base, base))
-    (Primrec.to₂ (hAdvance.comp Primrec.snd))).of_eq ?_
+    pair hStep (pair (fst.comp hRoll)
+      (pair (fst.comp (snd.comp hRoll))
+        (fst.comp (snd.comp (snd.comp hRoll)))))
+  refine (Primrec.list_rec Primrec.id (const (base, base, base, base))
+    (to₂ (hAdvance.comp snd))).of_eq ?_
   intro l
   change List.rec (base, base, base, base) (fun c l r => advance (c, l, r)) l =
     scan base step l
@@ -380,7 +382,7 @@ theorem scan_primrec {σ : Type*} [Primcodable σ] (base : σ)
 theorem parse_primrec {σ : Type*} [Primcodable σ] (base : σ)
     {step : ℕ × (List ℕ × Roll σ) → σ} (hStep : Primrec step) :
     Primrec (parse base step) :=
-  Primrec.fst.comp (scan_primrec base hStep)
+  fst.comp (scan_primrec base hStep)
 
 end TarskiMWFormulaLookback
 
@@ -393,46 +395,46 @@ namespace TarskiMWFormulaSyntax
 open FirstOrder FirstOrder.Language TarskiMWSentenceCodes
 
 def rawTerm (k : ℕ) (t : Term k) : ℕ :=
-  2 * Nat.pair k (Encodable.encode t)
+  2 * Nat.pair k (encode t)
 
 def rawMark (k : ℕ) : ℕ :=
   4 * k + 3
 
 private theorem encode_term_symbol (k : ℕ) (t : Term k) :
-    Encodable.encode (Sum.inl ⟨k, t⟩ : FormulaSymbol) = rawTerm k t :=
+    encode (Sum.inl ⟨k, t⟩ : FormulaSymbol) = rawTerm k t :=
   rfl
 
 private theorem encode_marker_symbol (k : ℕ) :
-    Encodable.encode (Sum.inr (Sum.inr k) : FormulaSymbol) = rawMark k :=
+    encode (Sum.inr (Sum.inr k) : FormulaSymbol) = rawMark k :=
   encode_formula_marker k
 
 theorem tokens_falsum (k : ℕ) :
-    formulaTokens (BoundedFormula.falsum : L.BoundedFormula Empty k) = [rawMark (k + 2)] := by
-  simp only [formulaTokens, BoundedFormula.listEncode, List.map_cons, List.map_nil,
+    ft (BoundedFormula.falsum : L.BoundedFormula Empty k) = [rawMark (k + 2)] := by
+  simp only [ft, BoundedFormula.listEncode, List.map_cons, List.map_nil,
     encode_marker_symbol]
 
 theorem tokens_equal {k : ℕ} (t u : Term k) :
-    formulaTokens (BoundedFormula.equal t u) = [rawTerm k t, rawTerm k u] := by
-  simp only [formulaTokens, BoundedFormula.listEncode, List.map_cons, List.map_nil,
+    ft (BoundedFormula.equal t u) = [rawTerm k t, rawTerm k u] := by
+  simp only [ft, BoundedFormula.listEncode, List.map_cons, List.map_nil,
     encode_term_symbol]
 
 theorem tokens_rel {k : ℕ} (R : L.Relations 2) (ts : Fin 2 → Term k) :
-    formulaTokens (BoundedFormula.rel R ts) =
+    ft (BoundedFormula.rel R ts) =
       [13, rawMark k, rawTerm k (ts 0), rawTerm k (ts 1)] := by
   have hRel := (relation_token_info (⟨2, R⟩ : RelSymbol)).2
-  change [Encodable.encode (Sum.inr (Sum.inl ⟨2, R⟩) : FormulaSymbol),
-    Encodable.encode (Sum.inr (Sum.inr k) : FormulaSymbol),
+  change [encode (Sum.inr (Sum.inl ⟨2, R⟩) : FormulaSymbol),
+    encode (Sum.inr (Sum.inr k) : FormulaSymbol),
     rawTerm k (ts 0), rawTerm k (ts 1)] = _
   rw [hRel, encode_marker_symbol]
 
 theorem tokens_imp {k : ℕ} (φ ψ : L.BoundedFormula Empty k) :
-    formulaTokens (.imp φ ψ) = rawMark 0 :: (formulaTokens φ ++ formulaTokens ψ) := by
-  simp only [formulaTokens, BoundedFormula.listEncode, List.cons_append, List.map_cons,
+    ft (.imp φ ψ) = rawMark 0 :: (ft φ ++ ft ψ) := by
+  simp only [ft, BoundedFormula.listEncode, List.cons_append, List.map_cons,
     List.map_append, encode_marker_symbol]
 
 theorem tokens_all {k : ℕ} (φ : L.BoundedFormula Empty (k + 1)) :
-    formulaTokens (.all φ) = rawMark 1 :: formulaTokens φ := by
-  simp only [formulaTokens, BoundedFormula.listEncode, List.map_cons, encode_marker_symbol]
+    ft (.all φ) = rawMark 1 :: ft φ := by
+  simp only [ft, BoundedFormula.listEncode, List.map_cons, encode_marker_symbol]
 
 end TarskiMWFormulaSyntax
 
@@ -458,7 +460,7 @@ def termDepth (c : ℕ) : Option ℕ :=
 def markerDepth (c : ℕ) : Option ℕ :=
   if c % 4 = 3 then some (c / 4) else none
 
-def commonDepth (a b : Option ℕ) : Option ℕ :=
+def cde (a b : Option ℕ) : Option ℕ :=
   a.bind fun n => if b = some n then some n else none
 
 def pushDepth (a : Option ℕ) (r : CtxStack) : CtxStack :=
@@ -471,7 +473,7 @@ def impStack (l : List ℕ) : CtxStack :=
 def allStack (l : List ℕ) : CtxStack :=
   l.head?.bind fun n => if 0 < n then some ((n - 1) :: l.tail) else none
 
-def markerStep (n : ℕ) (r : CtxStack) : CtxStack :=
+def mst (n : ℕ) (r : CtxStack) : CtxStack :=
   if n = 0 then r.bind impStack
   else if n = 1 then r.bind allStack
   else pushDepth (some (n - 2)) r
@@ -489,125 +491,125 @@ def formulaStep (p : ParseInput) : CtxStack :=
   let l := p.2.1
   let r := p.2.2
   if c % 2 = 0 then
-    pushDepth (commonDepth (termDepth c) (termAt 0 l)) r.2.1
+    pushDepth (cde (termDepth c) (termAt 0 l)) r.2.1
   else if c = 13 then
-    pushDepth (commonDepth (commonDepth (markAt l) (termAt 1 l)) (termAt 2 l)) r.2.2.2
-  else (markerDepth c).bind fun m => markerStep m r.1
+    pushDepth (cde (cde (markAt l) (termAt 1 l)) (termAt 2 l)) r.2.2.2
+  else (markerDepth c).bind fun m => mst m r.1
 
-def parseCtx (l : List ℕ) : CtxStack :=
+def pc (l : List ℕ) : CtxStack :=
   parse (some []) formulaStep l
 
 theorem termDepth_primrec : Primrec termDepth := by
   have hEven : PrimrecPred (fun c : ℕ => c % 2 = 0) :=
-    Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 2)) (Primrec.const 0)
+    Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (const 2)) (const 0)
   let p (c : ℕ) := (c / 2).unpair
-  have hp : Primrec p := Primrec.unpair.comp (Primrec.nat_div.comp Primrec.id (Primrec.const 2))
-  exact Primrec.ite hEven
-    (Primrec.cond (checkTermCode_primrec.comp (Primrec.fst.comp hp) (Primrec.snd.comp hp))
-      (Primrec.option_some.comp (Primrec.fst.comp hp)) (Primrec.const none)) (Primrec.const none)
+  have hp : Primrec p := Primrec.unpair.comp (Primrec.nat_div.comp Primrec.id (const 2))
+  exact ite hEven
+    (Primrec.cond (checkTermCode_primrec.comp (fst.comp hp) (snd.comp hp))
+      (option_some.comp (fst.comp hp)) (const none)) (const none)
 
 theorem markerDepth_primrec : Primrec markerDepth := by
   have hMark : PrimrecPred (fun c : ℕ => c % 4 = 3) :=
-    Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (Primrec.const 4)) (Primrec.const 3)
-  exact Primrec.ite hMark
-    (Primrec.option_some.comp (Primrec.nat_div.comp Primrec.id (Primrec.const 4)))
-    (Primrec.const none)
+    Primrec.eq.comp (Primrec.nat_mod.comp Primrec.id (const 4)) (const 3)
+  exact ite hMark
+    (option_some.comp (Primrec.nat_div.comp Primrec.id (const 4)))
+    (const none)
 
-theorem commonDepth_primrec : Primrec₂ commonDepth := by
+theorem commonDepth_primrec : Primrec₂ cde := by
   change Primrec₂ (fun a b : Option ℕ => a.bind fun n => if b = some n then some n else none)
-  exact Primrec.to₂ (Primrec.option_bind Primrec.fst (Primrec.to₂
-    (Primrec.ite (Primrec.eq.comp (Primrec.snd.comp Primrec.fst)
-      (Primrec.option_some.comp Primrec.snd)) (Primrec.option_some.comp Primrec.snd) (Primrec.const none))))
+  exact to₂ (option_bind fst (to₂
+    (ite (Primrec.eq.comp (snd.comp fst)
+      (option_some.comp snd)) (option_some.comp snd) (const none))))
 
 theorem pushDepth_primrec : Primrec₂ pushDepth := by
   change Primrec₂ (fun a : Option ℕ => fun r : CtxStack => a.bind fun n => r.map (List.cons n))
-  exact Primrec.to₂ (Primrec.option_bind Primrec.fst (Primrec.to₂
-    (Primrec.option_map (Primrec.snd.comp Primrec.fst)
-      (Primrec.list_cons.comp (Primrec.snd.comp Primrec.fst) Primrec.snd).to₂)))
+  exact to₂ (option_bind fst (to₂
+    (option_map (snd.comp fst)
+      (list_cons.comp (snd.comp fst) snd).to₂)))
 
 theorem impStack_primrec : Primrec impStack := by
   change Primrec (fun l : List ℕ => l.head?.bind fun a => l.tail.head?.bind fun b =>
     if a = b then some (a :: l.tail.tail) else none)
   have hTail : Primrec (fun p : (List ℕ × ℕ) × ℕ => p.1.1.tail.tail) :=
-    Primrec.list_tail.comp (Primrec.list_tail.comp (Primrec.fst.comp Primrec.fst))
+    Primrec.list_tail.comp (Primrec.list_tail.comp (fst.comp fst))
   have hBody : Primrec (fun p : (List ℕ × ℕ) × ℕ =>
       if p.1.2 = p.2 then some (p.1.2 :: p.1.1.tail.tail) else none) :=
-    Primrec.ite (Primrec.eq.comp (Primrec.snd.comp Primrec.fst) Primrec.snd)
-      (Primrec.option_some.comp (Primrec.list_cons.comp (Primrec.snd.comp Primrec.fst) hTail))
-      (Primrec.const none)
-  exact Primrec.option_bind Primrec.list_head? (Primrec.to₂
-    (Primrec.option_bind (Primrec.list_head?.comp (Primrec.list_tail.comp Primrec.fst)) (Primrec.to₂ hBody)))
+    ite (Primrec.eq.comp (snd.comp fst) snd)
+      (option_some.comp (list_cons.comp (snd.comp fst) hTail))
+      (const none)
+  exact option_bind Primrec.list_head? (to₂
+    (option_bind (Primrec.list_head?.comp (Primrec.list_tail.comp fst)) (to₂ hBody)))
 
 theorem allStack_primrec : Primrec allStack := by
   change Primrec (fun l : List ℕ => l.head?.bind fun n => if 0 < n then some ((n - 1) :: l.tail) else none)
   have hsub : Primrec (fun p : List ℕ × ℕ => p.2 - 1) :=
-    Primrec.nat_sub.comp Primrec.snd (Primrec.const 1)
-  exact Primrec.option_bind Primrec.list_head? (Primrec.to₂
-    (Primrec.ite (Primrec.nat_lt.comp (Primrec.const 0) Primrec.snd)
-      (Primrec.option_some.comp (Primrec.list_cons.comp hsub (Primrec.list_tail.comp Primrec.fst)))
-      (Primrec.const none)))
+    Primrec.nat_sub.comp snd (const 1)
+  exact option_bind Primrec.list_head? (to₂
+    (ite (nat_lt.comp (const 0) snd)
+      (option_some.comp (list_cons.comp hsub (Primrec.list_tail.comp fst)))
+      (const none)))
 
-theorem markerStep_primrec : Primrec₂ markerStep := by
+theorem markerStep_primrec : Primrec₂ mst := by
   change Primrec₂ (fun n : ℕ => fun r : CtxStack =>
     if n = 0 then r.bind impStack
     else if n = 1 then r.bind allStack else pushDepth (some (n - 2)) r)
-  exact Primrec.to₂
-    (Primrec.ite (Primrec.eq.comp Primrec.fst (Primrec.const 0))
-      ((Primrec.option_bind₁ impStack_primrec).comp Primrec.snd)
-      (Primrec.ite (Primrec.eq.comp Primrec.fst (Primrec.const 1))
-        ((Primrec.option_bind₁ allStack_primrec).comp Primrec.snd)
+  exact to₂
+    (ite (Primrec.eq.comp fst (const 0))
+      ((Primrec.option_bind₁ impStack_primrec).comp snd)
+      (ite (Primrec.eq.comp fst (const 1))
+        ((Primrec.option_bind₁ allStack_primrec).comp snd)
         (pushDepth_primrec.comp
-          (Primrec.option_some.comp (Primrec.nat_sub.comp Primrec.fst (Primrec.const 2))) Primrec.snd)))
+          (option_some.comp (Primrec.nat_sub.comp fst (const 2))) snd)))
 
 theorem markAt_primrec : Primrec markAt :=
   (Primrec.option_bind₁ markerDepth_primrec).comp Primrec.list_head?
 
 theorem termAt_primrec (i : ℕ) : Primrec (termAt i) :=
-  (Primrec.option_bind₁ termDepth_primrec).comp (Primrec.list_getElem?.comp Primrec.id (Primrec.const i))
+  (Primrec.option_bind₁ termDepth_primrec).comp (Primrec.list_getElem?.comp Primrec.id (const i))
 
 theorem formulaStep_primrec : Primrec formulaStep := by
   let c (p : ParseInput) := p.1
   let l (p : ParseInput) := p.2.1
   let r (p : ParseInput) := p.2.2
-  have hc : Primrec c := Primrec.fst
-  have hl : Primrec l := Primrec.fst.comp Primrec.snd
-  have hr : Primrec r := Primrec.snd.comp Primrec.snd
-  have r1 : Primrec (fun p => (r p).1) := Primrec.fst.comp hr
-  have r2 : Primrec (fun p => (r p).2.1) := Primrec.fst.comp (Primrec.snd.comp hr)
-  have r4 : Primrec (fun p => (r p).2.2.2) := Primrec.snd.comp (Primrec.snd.comp (Primrec.snd.comp hr))
+  have hc : Primrec c := fst
+  have hl : Primrec l := fst.comp snd
+  have hr : Primrec r := snd.comp snd
+  have r1 : Primrec (fun p => (r p).1) := fst.comp hr
+  have r2 : Primrec (fun p => (r p).2.1) := fst.comp (snd.comp hr)
+  have r4 : Primrec (fun p => (r p).2.2.2) := snd.comp (snd.comp (snd.comp hr))
   have hTerm (i : ℕ) : Primrec (fun p => termAt i (l p)) := (termAt_primrec i).comp hl
-  have hRel : Primrec (fun p => commonDepth (commonDepth (markAt (l p)) (termAt 1 (l p))) (termAt 2 (l p))) :=
+  have hRel : Primrec (fun p => cde (cde (markAt (l p)) (termAt 1 (l p))) (termAt 2 (l p))) :=
     commonDepth_primrec.comp
       (commonDepth_primrec.comp (markAt_primrec.comp hl) (hTerm 1)) (hTerm 2)
   have hEven : PrimrecPred (fun p => c p % 2 = 0) :=
-    Primrec.eq.comp (Primrec.nat_mod.comp hc (Primrec.const 2)) (Primrec.const 0)
-  exact Primrec.ite hEven
+    Primrec.eq.comp (Primrec.nat_mod.comp hc (const 2)) (const 0)
+  exact ite hEven
     (pushDepth_primrec.comp (commonDepth_primrec.comp (termDepth_primrec.comp hc) (hTerm 0)) r2)
-    (Primrec.ite (Primrec.eq.comp hc (Primrec.const 13))
+    (ite (Primrec.eq.comp hc (const 13))
       (pushDepth_primrec.comp hRel r4)
-      (Primrec.option_bind (markerDepth_primrec.comp hc)
-        (markerStep_primrec.comp Primrec.snd (r1.comp Primrec.fst)).to₂))
+      (option_bind (markerDepth_primrec.comp hc)
+        (markerStep_primrec.comp snd (r1.comp fst)).to₂))
 
-theorem parseCtx_primrec : Primrec parseCtx :=
+theorem parseCtx_primrec : Primrec pc :=
   parse_primrec (some []) formulaStep_primrec
 
-theorem parseCtx_nil : parseCtx [] = some [] := rfl
+theorem parseCtx_nil : pc [] = some [] := rfl
 
 theorem parseCtx_cons (c : ℕ) (l : List ℕ) :
-    parseCtx (c :: l) =
-      formulaStep (c, l, (parseCtx l, parseCtx (l.drop 1), parseCtx (l.drop 2), parseCtx (l.drop 3))) :=
+    pc (c :: l) =
+      formulaStep (c, l, (pc l, pc (l.drop 1), pc (l.drop 2), pc (l.drop 3))) :=
   parse_cons (some []) formulaStep c l
 
 theorem termDepth_encode {k : ℕ} (t : TarskiMWSentenceCodes.Term k) :
-    termDepth (2 * Nat.pair k (Encodable.encode t)) = some k := by
-  have hmod : (2 * Nat.pair k (Encodable.encode t)) % 2 = 0 := by omega
-  have hdiv : (2 * Nat.pair k (Encodable.encode t)) / 2 = Nat.pair k (Encodable.encode t) := by omega
-  have hcheck := (checkTermCode_iff k (Encodable.encode t)).mpr ⟨t, rfl⟩
+    termDepth (2 * Nat.pair k (encode t)) = some k := by
+  have hmod : (2 * Nat.pair k (encode t)) % 2 = 0 := by omega
+  have hdiv : (2 * Nat.pair k (encode t)) / 2 = Nat.pair k (encode t) := by omega
+  have hcheck := (checkTermCode_iff k (encode t)).mpr ⟨t, rfl⟩
   simp only [termDepth, hmod, if_pos, hdiv, Nat.unpair_pair, hcheck, Bool.cond_true]
 
 theorem termDepth_eq_some {c k : ℕ} :
     termDepth c = some k ↔
-      ∃ t : TarskiMWSentenceCodes.Term k, c = 2 * Nat.pair k (Encodable.encode t) := by
+      ∃ t : TarskiMWSentenceCodes.Term k, c = 2 * Nat.pair k (encode t) := by
   constructor
   · intro h
     unfold termDepth at h
@@ -645,18 +647,18 @@ theorem markerDepth_eq_some {c k : ℕ} :
       apply hc
       omega
 
-@[simp] theorem commonDepth_some (k : ℕ) : commonDepth (some k) (some k) = some k := by
-  simp [commonDepth]
+@[simp] theorem commonDepth_some (k : ℕ) : cde (some k) (some k) = some k := by
+  simp [cde]
 
 theorem commonDepth_eq_some {a b : Option ℕ} {k : ℕ} :
-    commonDepth a b = some k ↔ a = some k ∧ b = some k := by
+    cde a b = some k ↔ a = some k ∧ b = some k := by
   cases a with
-  | none => simp [commonDepth]
+  | none => simp [cde]
   | some d =>
     by_cases hb : b = some d
     · subst b
-      simp [commonDepth]
-    · simp only [commonDepth, Option.bind_some, if_neg hb, reduceCtorEq, false_iff, not_and,
+      simp [cde]
+    · simp only [cde, Option.bind_some, if_neg hb, reduceCtorEq, false_iff, not_and,
         Option.some.injEq]
       intro h
       exact fun e => hb (e.trans (congrArg some h.symm))
@@ -666,21 +668,21 @@ theorem pushDepth_eq_some {a : Option ℕ} {r : CtxStack} {out : List ℕ} :
   cases a <;> cases r <;> simp [pushDepth, eq_comm]
 
 theorem parseCtx_equal {k : ℕ} (t u : TarskiMWSentenceCodes.Term k) (l : List ℕ) :
-    parseCtx ((2 * Nat.pair k (Encodable.encode t)) :: (2 * Nat.pair k (Encodable.encode u)) :: l) =
-      (parseCtx l).map (List.cons k) := by
+    pc ((2 * Nat.pair k (encode t)) :: (2 * Nat.pair k (encode u)) :: l) =
+      (pc l).map (List.cons k) := by
   rw [parseCtx_cons]
-  have he : (2 * Nat.pair k (Encodable.encode t)) % 2 = 0 := by omega
+  have he : (2 * Nat.pair k (encode t)) % 2 = 0 := by omega
   simp [formulaStep, he, termDepth_encode, termAt, pushDepth]
 
 theorem parseCtx_relation {k : ℕ} (t u : TarskiMWSentenceCodes.Term k) (l : List ℕ) :
-    parseCtx (13 :: (4 * k + 3) :: (2 * Nat.pair k (Encodable.encode t)) ::
-      (2 * Nat.pair k (Encodable.encode u)) :: l) = (parseCtx l).map (List.cons k) := by
+    pc (13 :: (4 * k + 3) :: (2 * Nat.pair k (encode t)) ::
+      (2 * Nat.pair k (encode u)) :: l) = (pc l).map (List.cons k) := by
   rw [parseCtx_cons]
   have hm : markerDepth (4 * k + 3) = some k := markerDepth_eq_some.mpr rfl
   simp [formulaStep, termAt, markAt, hm, termDepth_encode, pushDepth]
 
 theorem parseCtx_marker (k : ℕ) (l : List ℕ) :
-    parseCtx ((4 * k + 3) :: l) = markerStep k (parseCtx l) := by
+    pc ((4 * k + 3) :: l) = mst k (pc l) := by
   rw [parseCtx_cons]
   have hEven : ¬ (4 * k + 3) % 2 = 0 := by omega
   have hRel : 4 * k + 3 ≠ 13 := by omega
@@ -698,39 +700,39 @@ open FirstOrder FirstOrder.Language TarskiMWSentenceCodes
 open TarskiMWFormulaParser TarskiMWFormulaSyntax
 
 theorem count_append_formula {k : ℕ} (f : L.BoundedFormula Empty k) (l : List ℕ)
-    {rest : List ℕ} (hr : parseCtx l = some rest) :
-    parseCtx (formulaTokens f ++ l) = some (k :: rest) := by
+    {rest : List ℕ} (hr : pc l = some rest) :
+    pc (ft f ++ l) = some (k :: rest) := by
   induction f generalizing l rest with
   | @falsum n =>
     rw [tokens_falsum]
-    change parseCtx ((4 * (n + 2) + 3) :: l) = _
+    change pc ((4 * (n + 2) + 3) :: l) = _
     rw [parseCtx_marker, hr]
     have hone : n + 2 ≠ 1 := by omega
-    simp [markerStep, pushDepth, hone]
+    simp [mst, pushDepth, hone]
   | @equal n t u =>
     rw [tokens_equal]
-    change parseCtx (rawTerm n t :: rawTerm n u :: l) = _
+    change pc (rawTerm n t :: rawTerm n u :: l) = _
     simpa only [rawTerm, hr, Option.map_some] using parseCtx_equal t u l
   | @rel n a R ts =>
     have ha := (relation_token_info (⟨a, R⟩ : RelSymbol)).1
     change a = 2 at ha
     subst a
     rw [tokens_rel]
-    change parseCtx (13 :: rawMark n :: rawTerm n (ts 0) :: rawTerm n (ts 1) :: l) = _
+    change pc (13 :: rawMark n :: rawTerm n (ts 0) :: rawTerm n (ts 1) :: l) = _
     simpa only [rawMark, rawTerm, hr, Option.map_some] using parseCtx_relation (ts 0) (ts 1) l
   | @imp n f g ihf ihg =>
     rw [tokens_imp, List.cons_append, List.append_assoc]
-    change parseCtx ((4 * 0 + 3) :: (formulaTokens f ++ (formulaTokens g ++ l))) = _
+    change pc ((4 * 0 + 3) :: (ft f ++ (ft g ++ l))) = _
     rw [parseCtx_marker, ihf _ (ihg l hr)]
-    simp [markerStep, impStack]
+    simp [mst, impStack]
   | @all n f ih =>
     rw [tokens_all, List.cons_append]
-    change parseCtx ((4 * 1 + 3) :: (formulaTokens f ++ l)) = _
+    change pc ((4 * 1 + 3) :: (ft f ++ l)) = _
     rw [parseCtx_marker, ih l hr]
-    simp [markerStep, allStack]
+    simp [mst, allStack]
 
 theorem count_formula {k : ℕ} (f : L.BoundedFormula Empty k) :
-    parseCtx (formulaTokens f) = some [k] := by
+    pc (ft f) = some [k] := by
   simpa only [List.append_nil] using count_append_formula f [] parseCtx_nil
 
 end TarskiMWFormulaCompleteness
@@ -749,12 +751,12 @@ abbrev PackedFormula := Σ k, L.BoundedFormula Empty k
 def depths (fs : List PackedFormula) : List ℕ :=
   fs.map Sigma.fst
 
-def forestTokens (fs : List PackedFormula) : List ℕ :=
-  fs.flatMap fun f => formulaTokens f.2
+def ftk (fs : List PackedFormula) : List ℕ :=
+  fs.flatMap fun f => ft f.2
 
 private theorem impStack_forest {fs : List PackedFormula} {ctx : List ℕ}
     (h : impStack (depths fs) = some ctx) :
-    ∃ gs : List PackedFormula, depths gs = ctx ∧ forestTokens gs = rawMark 0 :: forestTokens fs := by
+    ∃ gs : List PackedFormula, depths gs = ctx ∧ ftk gs = rawMark 0 :: ftk fs := by
   rcases fs with _ | ⟨⟨i, f⟩, fs⟩
   · simp [depths, impStack] at h
   rcases fs with _ | ⟨⟨j, g⟩, fs⟩
@@ -763,12 +765,12 @@ private theorem impStack_forest {fs : List PackedFormula} {ctx : List ℕ}
   · subst j
     have hctx : i :: depths fs = ctx := by simpa [depths, impStack] using h
     refine ⟨⟨i, f.imp g⟩ :: fs, hctx, ?_⟩
-    simp [forestTokens, tokens_imp, List.append_assoc]
+    simp [ftk, tokens_imp, List.append_assoc]
   · simp [depths, impStack, hij] at h
 
 private theorem allStack_forest {fs : List PackedFormula} {ctx : List ℕ}
     (h : allStack (depths fs) = some ctx) :
-    ∃ gs : List PackedFormula, depths gs = ctx ∧ forestTokens gs = rawMark 1 :: forestTokens fs := by
+    ∃ gs : List PackedFormula, depths gs = ctx ∧ ftk gs = rawMark 1 :: ftk fs := by
   rcases fs with _ | ⟨⟨i, f⟩, fs⟩
   · simp [depths, allStack] at h
   cases i with
@@ -776,27 +778,27 @@ private theorem allStack_forest {fs : List PackedFormula} {ctx : List ℕ}
   | succ i =>
     have hctx : i :: depths fs = ctx := by simpa [depths, allStack] using h
     refine ⟨⟨i, f.all⟩ :: fs, hctx, ?_⟩
-    simp [forestTokens, tokens_all]
+    simp [ftk, tokens_all]
 
 private theorem markerStep_forest (m : ℕ) (fs : List PackedFormula) {ctx : List ℕ}
-    (h : markerStep m (some (depths fs)) = some ctx) :
-    ∃ gs : List PackedFormula, depths gs = ctx ∧ forestTokens gs = rawMark m :: forestTokens fs := by
+    (h : mst m (some (depths fs)) = some ctx) :
+    ∃ gs : List PackedFormula, depths gs = ctx ∧ ftk gs = rawMark m :: ftk fs := by
   cases m with
-  | zero => exact impStack_forest (by simpa [markerStep] using h)
+  | zero => exact impStack_forest (by simpa [mst] using h)
   | succ m =>
     cases m with
-    | zero => exact allStack_forest (by simpa [markerStep] using h)
+    | zero => exact allStack_forest (by simpa [mst] using h)
     | succ m =>
-      have hctx : m :: depths fs = ctx := by simp [markerStep, pushDepth] at h; exact h
-      exact ⟨⟨m, .falsum⟩ :: fs, hctx, by simp [forestTokens, tokens_falsum]⟩
+      have hctx : m :: depths fs = ctx := by simp [mst, pushDepth] at h; exact h
+      exact ⟨⟨m, .falsum⟩ :: fs, hctx, by simp [ftk, tokens_falsum]⟩
 
 private theorem parseCtx_empty_on_marker_failure (m : ℕ) :
-    markerStep m none = none := by unfold markerStep; split_ifs <;> rfl
+    mst m none = none := by unfold mst; split_ifs <;> rfl
 
 /-- A successful arithmetic parse witnesses exactly a forest of bounded formulas
 with the returned depths. Every input token is accounted for. -/
-theorem parseCtx_sound {l : List ℕ} {ctx : List ℕ} (h : parseCtx l = some ctx) :
-    ∃ fs : List PackedFormula, depths fs = ctx ∧ forestTokens fs = l := by
+theorem parseCtx_sound {l : List ℕ} {ctx : List ℕ} (h : pc l = some ctx) :
+    ∃ fs : List PackedFormula, depths fs = ctx ∧ ftk fs = l := by
   induction hlen : l.length using Nat.strong_induction_on generalizing l ctx with
   | _ n ih =>
     cases l with
@@ -805,30 +807,30 @@ theorem parseCtx_sound {l : List ℕ} {ctx : List ℕ} (h : parseCtx l = some ct
       exact ⟨[], hz, rfl⟩
     | cons c l =>
       have hsmall (r : List ℕ) (hr : r.length < (c :: l).length) {ds : List ℕ}
-          (hp : parseCtx r = some ds) :
-          ∃ fs : List PackedFormula, depths fs = ds ∧ forestTokens fs = r :=
+          (hp : pc r = some ds) :
+          ∃ fs : List PackedFormula, depths fs = ds ∧ ftk fs = r :=
         ih r.length (hlen ▸ hr) hp rfl
       rw [parseCtx_cons] at h
       by_cases hEven : c % 2 = 0
-      · have hp : pushDepth (commonDepth (termDepth c) (termAt 0 l))
-            (parseCtx (l.drop 1)) = some ctx := by simpa only [formulaStep, if_pos hEven] using h
+      · have hp : pushDepth (cde (termDepth c) (termAt 0 l))
+            (pc (l.drop 1)) = some ctx := by simpa only [formulaStep, if_pos hEven] using h
         obtain ⟨k, ds, hh, hParse, rfl⟩ := pushDepth_eq_some.mp hp
         obtain ⟨hc, hd⟩ := commonDepth_eq_some.mp hh
         cases l with
         | nil => simp [termAt] at hd
         | cons d r =>
-          change parseCtx r = some ds at hParse
+          change pc r = some ds at hParse
           have hd' : termDepth d = some k := by simpa [termAt] using hd
           obtain ⟨t, ht⟩ := termDepth_eq_some.mp hc
           obtain ⟨u, hu⟩ := termDepth_eq_some.mp hd'
           obtain ⟨fs, hds, hfs⟩ := hsmall r (by simp only [List.length_cons]; omega) hParse
           refine ⟨⟨k, .equal t u⟩ :: fs, ?_, ?_⟩
           · simp [depths, ← hds]
-          · change fs.flatMap (fun f => formulaTokens f.2) = r at hfs
-            simp [forestTokens, tokens_equal, hfs, rawTerm, ht, hu]
+          · change fs.flatMap (fun f => ft f.2) = r at hfs
+            simp [ftk, tokens_equal, hfs, rawTerm, ht, hu]
       · by_cases hRel : c = 13
-        · have hp : pushDepth (commonDepth (commonDepth (markAt l) (termAt 1 l)) (termAt 2 l))
-                (parseCtx (l.drop 3)) = some ctx := by
+        · have hp : pushDepth (cde (cde (markAt l) (termAt 1 l)) (termAt 2 l))
+                (pc (l.drop 3)) = some ctx := by
               simpa only [formulaStep, if_neg hEven, if_pos hRel] using h
           obtain ⟨k, ds, hh, hParse, rfl⟩ := pushDepth_eq_some.mp hp
           obtain ⟨hh', hu⟩ := commonDepth_eq_some.mp hh
@@ -842,7 +844,7 @@ theorem parseCtx_sound {l : List ℕ} {ctx : List ℕ} (h : parseCtx l = some ct
               cases l with
               | nil => simp [termAt] at hu
               | cons f r =>
-                change parseCtx r = some ds at hParse
+                change pc r = some ds at hParse
                 have hm' : markerDepth d = some k := by simpa [markAt] using hm
                 have ht' : termDepth e = some k := by simpa [termAt] using ht
                 have hu' : termDepth f = some k := by simpa [termAt] using hu
@@ -856,25 +858,25 @@ theorem parseCtx_sound {l : List ℕ} {ctx : List ℕ} (h : parseCtx l = some ct
                 · simp [depths, ← hds]
                 · have h0 : ts 0 = t := rfl
                   have h1 : ts 1 = u := rfl
-                  change fs.flatMap (fun f => formulaTokens f.2) = r at hfs
-                  simp [forestTokens, tokens_rel, h0, h1, hRel, hMark, ht, hu, hfs, rawTerm, rawMark]
-        · have hp : (markerDepth c).bind (fun m => markerStep m (parseCtx l)) = some ctx := by
+                  change fs.flatMap (fun f => ft f.2) = r at hfs
+                  simp [ftk, tokens_rel, h0, h1, hRel, hMark, ht, hu, hfs, rawTerm, rawMark]
+        · have hp : (markerDepth c).bind (fun m => mst m (pc l)) = some ctx := by
             simpa only [formulaStep, if_neg hEven, if_neg hRel] using h
           cases hMark : markerDepth c with
           | none => simp [hMark] at hp
           | some m =>
             have hc := markerDepth_eq_some.mp hMark
-            cases hSub : parseCtx l with
+            cases hSub : pc l with
             | none => simp [hMark, hSub, parseCtx_empty_on_marker_failure] at hp
             | some ds =>
-              have hs : markerStep m (some ds) = some ctx := by simpa [hMark, hSub] using hp
+              have hs : mst m (some ds) = some ctx := by simpa [hMark, hSub] using hp
               obtain ⟨fs, hd, hf⟩ := hsmall l (by simp) hSub
               rw [← hd] at hs
               obtain ⟨gs, hg, hCode⟩ := markerStep_forest m fs hs
               exact ⟨gs, hg, by simpa only [hf, rawMark, ← hc] using hCode⟩
 
-theorem sentence_of_parseCtx {l : List ℕ} (h : parseCtx l = some [0]) :
-    ∃ φ : L.Sentence, formulaTokens φ = l := by
+theorem sentence_of_parseCtx {l : List ℕ} (h : pc l = some [0]) :
+    ∃ φ : L.Sentence, ft φ = l := by
   obtain ⟨fs, hd, hf⟩ := parseCtx_sound h
   have hl : fs.length = 1 := by
     have hlen := congrArg List.length hd
@@ -882,7 +884,7 @@ theorem sentence_of_parseCtx {l : List ℕ} (h : parseCtx l = some [0]) :
   obtain ⟨⟨k, φ⟩, rfl⟩ := List.length_eq_one_iff.mp hl
   have hk : k = 0 := by simpa [depths] using hd
   subst k
-  exact ⟨φ, by simpa [forestTokens] using hf⟩
+  exact ⟨φ, by simpa [ftk] using hf⟩
 
 end TarskiMWFormulaSoundness
 
@@ -894,9 +896,9 @@ namespace TarskiMWSentenceCodes
 open TarskiMWFormulaParser TarskiMWFormulaSoundness TarskiMWFormulaCompleteness
 
 theorem computable_sentence_range :
-    ComputablePred (fun n : ℕ => ∃ φ : L.Sentence, Encodable.encode φ = n) := by
-  let check (l : List ℕ) := decide (parseCtx l = some [0])
-  have hcheck : Primrec check := (Primrec.eq.comp parseCtx_primrec (Primrec.const (some [0]))).decide
+    ComputablePred (fun n : ℕ => ∃ φ : L.Sentence, encode φ = n) := by
+  let check (l : List ℕ) := decide (pc l = some [0])
+  have hcheck : Primrec check := (Primrec.eq.comp parseCtx_primrec (const (some [0]))).decide
   apply computable_sentence_range_of_checker hcheck.to_comp
   intro l
   simp only [check, decide_eq_true_eq]
