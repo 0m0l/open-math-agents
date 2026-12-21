@@ -23,7 +23,7 @@ lemma good_ofDigits : ∀ L : List ℕ, (∀ d ∈ L, 6 ≤ d ∧ d < 10) → go
         rw [pow_succ] at hi
         omega
       have hg := hL i hv
-      rw [pow_succ', ← div_div_eq_div_mul]
+      rw [pow_succ', ← Nat.div_div_eq_div_mul]
       have h10 : (d + 10 * ofDigits 10 L) / 10 = ofDigits 10 L := by omega
       rw [h10]
       exact hg
@@ -61,7 +61,7 @@ theorem solution : ∀ n : ℕ, 5 ≤ n →
   set t := 10 ^ (j + 2) with ht
   have h3 := OMA.R_oeis_a379603_R1.three_dvd_five_pow_add_one (j + 2)
   set k := (5 * 10 ^ (j + 2) + 1) / 3 with hk
-  have hk3 : 3 * k = 5 * t + 1 := by rw [hk, ht]; exact mul_div_cancel' h3
+  have hk3 : 3 * k = 5 * t + 1 := by rw [hk, ht]; exact Nat.mul_div_cancel' h3
   have ht100 : 100 ≤ t := by
     rw [ht, pow_add]
     have : 1 ≤ 10 ^ j := one_le_pow _ _ (by norm_num)
