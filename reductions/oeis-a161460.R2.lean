@@ -101,7 +101,7 @@ lemma card_divisors_eq_two_iff_prime {n : ℕ} :
       intro x hx
       simp only [Finset.mem_insert, Finset.mem_singleton] at hx
       rw [Nat.mem_divisors]
-      rcases hx with rfl | rfl
+      rcases hx with h | h <;> subst x
       · exact ⟨one_dvd n, hn0⟩
       · exact ⟨dvd_refl n, hn0⟩
     have hcard : ({1, n} : Finset ℕ).card = 2 := by
