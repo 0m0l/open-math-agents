@@ -63,7 +63,7 @@ lemma sum_square_nines (m : ℕ) (hm : 1 ≤ m) :
     have hs := sum_digits_ofDigits_eq_sum (b := 10) (l := L.length)
       (by decide : 1 < 10) (L := L) ⟨rfl, hL⟩
     rw [hvalue] at hs
-    simp only [L, sum_append, sum_cons, sum_replicate, nsmul_eq_mul] at hs
+    simp only [L, sum_append, sum_cons, sum_replicate, Nat.nsmul_eq_mul] at hs
     omega
 
 end A234429Digits
@@ -84,8 +84,8 @@ lemma residue_coprime (m : ℕ) :
   have hpos : 0 < A := by dsimp [A]; positivity
   have hr9 : r % 9 = 2 := residue_mod_nine m
   have hc9 : Coprime r 9 := by
-    change gcd r 9 = 1
-    rw [gcd_comm, gcd_rec, hr9]
+    change Nat.gcd r 9 = 1
+    rw [Nat.gcd_comm, Nat.gcd_rec, hr9]
     decide
   have hbase : Coprime (A - 1) A :=
     (coprime_self_sub_left (by omega : 1 ≤ A)).mpr (by simp)
