@@ -7,31 +7,31 @@ namespace OMA.P_oeis_a337912
 open OMA.S_oeis_a337912 Nat Finset
 open PowerSeries
 
-private abbrev R := ZMod 16
+abbrev R := ZMod 16
 
-private abbrev PS := PowerSeries R
+abbrev PS := PowerSeries R
 
-private def u : PS :=
+def u : PS :=
   mk fun m => if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0
 
-private lemma coeff_u (m : ℕ) :
+lemma coeff_u (m : ℕ) :
     coeff m u = if m = 2 ∨ (3 ≤ m ∧ m % 2 = 1) then 1 else 0 := by
   simp [u]
 
-private noncomputable def A0 : PS :=
+noncomputable def A0 : PS :=
   1 + 2 * X + 8 * u
 
-private lemma A0_const : constantCoeff A0 = 1 := by
+lemma A0_const : constantCoeff A0 = 1 := by
   have hu0 : constantCoeff u = 0 := by
     rw [← coeff_zero_eq_constantCoeff_apply, coeff_u]; decide
   rw [A0, map_add, map_add, map_one, map_mul, constantCoeff_X, mul_zero, add_zero,
       map_mul, hu0, mul_zero, add_zero]
 
-private lemma zmod16_ps_16 : (16 : PS) = 0 := by
+lemma zmod16_ps_16 : (16 : PS) = 0 := by
   have h : (16 : R) = 0 := by decide
   rw [← map_ofNat (C (R := R)), h, map_zero]
 
-private lemma one_add_2X_pow (m : ℕ) :
+lemma one_add_2X_pow (m : ℕ) :
     ((1 : PS) + 2 * X) ^ m =
       1 + (2 * (m : PS)) * X +
       (4 * ((choose m 2 : ℕ) : PS)) * X ^ 2 +
@@ -64,7 +64,7 @@ private lemma one_add_2X_pow (m : ℕ) :
             8 * (((choose m 3 : ℕ) : PS) + ((choose m 2 : ℕ) : PS)) * X ^ 3 := by
             rw [h16, zero_mul, add_zero]
 
-private lemma A0_pow (m : ℕ) :
+lemma A0_pow (m : ℕ) :
     A0 ^ m = (1 + 2 * X) ^ m + 8 * (m : PS) * u := by
   have h16 := zmod16_ps_16
   induction m with
@@ -86,7 +86,7 @@ private lemma A0_pow (m : ℕ) :
             rw [← pow_succ, hX, h16, zero_mul]
       _ = (1 + 2 * X) ^ (m + 1) + 8 * (↑m + 1) * u := by ring
 
-private lemma coeff_one_add_2X_pow (m d : ℕ) :
+lemma coeff_one_add_2X_pow (m d : ℕ) :
     coeff d (((1 : PS) + 2 * X) ^ m) =
       if d = 0 then 1
       else if d = 1 then 2 * (m : R)
@@ -111,7 +111,7 @@ private lemma coeff_one_add_2X_pow (m d : ℕ) :
       coeff_C_mul, coeff_X, hC, hC]
   rcases d with _ | _ | _ | _ | d' <;> simp
 
-private lemma choose3_mod2_periodic (z : ℕ) :
+lemma choose3_mod2_periodic (z : ℕ) :
     choose (z + 4) 3 % 2 = choose z 3 % 2 := by
   have h6 : ∀ m : ℕ, 6 * choose m 3 = m * (m - 1) * (m - 2) := by
     intro m
@@ -135,7 +135,7 @@ private lemma choose3_mod2_periodic (z : ℕ) :
     rw [show z' + 1 + 1 + 4 = z' + 6 by omega, show z' + 1 + 1 = z' + 2 by omega, h2]
     omega
 
-private lemma choose3_mod2_eq (z : ℕ) :
+lemma choose3_mod2_eq (z : ℕ) :
     choose z 3 % 2 = choose (z % 4) 3 % 2 := by
   induction z using Nat.strong_induction_on with
   | h z ih =>
@@ -145,7 +145,7 @@ private lemma choose3_mod2_eq (z : ℕ) :
       rw [show z - 4 + 4 = z by omega] at h1
       rw [h1, ih (z - 4) (by omega), show (z - 4) % 4 = z % 4 by omega]
 
-private lemma choose2_mod4_periodic (z : ℕ) :
+lemma choose2_mod4_periodic (z : ℕ) :
     choose (z + 8) 2 % 4 = choose z 2 % 4 := by
   have h1 : choose (z + 8) 2 = choose z 2 + 8 * z + 28 := by
     have h2 : ∀ m : ℕ, 2 * choose m 2 = m * (m - 1) := by
@@ -160,7 +160,7 @@ private lemma choose2_mod4_periodic (z : ℕ) :
       omega
   omega
 
-private lemma choose2_mod4_eq (z : ℕ) :
+lemma choose2_mod4_eq (z : ℕ) :
     choose z 2 % 4 = choose (z % 8) 2 % 4 := by
   induction z using Nat.strong_induction_on with
   | h z ih =>
@@ -170,7 +170,7 @@ private lemma choose2_mod4_eq (z : ℕ) :
       rw [show z - 8 + 8 = z by omega] at h1
       rw [h1, ih (z - 8) (by omega), show (z - 8) % 8 = z % 8 by omega]
 
-private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
+lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     (∑ n ∈ range (k + 1),
       coeff k
         (X ^ n * (1 + 2 * X) ^ (n * (n - 1) / 2) +
@@ -316,7 +316,7 @@ private lemma poly_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     generalize K % 16 = r at hlt
     interval_cases r <;> decide
 
-private lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
+lemma u_sum_mod16 (k : ℕ) (hk : 1 ≤ k) :
     (∑ n ∈ range (k + 1),
       coeff k
         (X ^ n * (8 * ((n * (n - 1) / 2 : ℕ) : PS) * u) +
