@@ -200,16 +200,17 @@ lemma card_dvd_le (q s L α : ℕ) (hq : 0 < q) :
   have hcard := card_le_card_of_injOn (fun u => (u + α) / q) hmaps hinj
   rw [card_Icc] at hcard
   have key : (s + L + α) / q ≤ (s + α) / q + L / q + 1 := by
-    have e1 := Nat.div_add_mod (s + α) q
-    have e2 := Nat.div_add_mod L q
-    have e3 := Nat.mul_div_le (s + L + α) q
-    have r1 := Nat.mod_lt (s + α) hq
-    have r2 := Nat.mod_lt L hq
+    have e1 := div_add_mod (s + α) q
+    have e2 := div_add_mod L q
+    have e3 := mul_div_le (s + L + α) q
+    have r1 := mod_lt (s + α) hq
+    have r2 := mod_lt L hq
     by_contra hcon
     have hcon' : (s + α) / q + L / q + 2 ≤ (s + L + α) / q := by omega
     have hm := Nat.mul_le_mul (le_refl q) hcon'
     rw [Nat.mul_add, Nat.mul_add] at hm
     omega
+  have := Nat.zero_le (L / q)
   omega
 
 lemma card_nsf_le (s L α M : ℕ) (hX : s + L + α ≤ (2 * M + 3) * (2 * M + 3)) :
@@ -466,6 +467,7 @@ lemma no_missing (m : ℕ) (hodd : Odd m) (hnever : ∀ n, 1 ≤ n → a n ≠ m
 /-! ## The three parts -/
 
 lemma a_surj (m : ℕ) (hm : Odd m) : ∃ n, 1 ≤ n ∧ a n = m := by
+  classical
   by_contra hcon
   have hex : ∃ m, Odd m ∧ ∀ n, 1 ≤ n → a n ≠ m :=
     ⟨m, hm, fun n hn h => hcon ⟨n, hn, h⟩⟩
