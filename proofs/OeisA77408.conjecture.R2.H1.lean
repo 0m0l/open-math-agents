@@ -5,7 +5,7 @@ open OeisA77408 Nat List
 
 theorem OMAH1.dsh (s X j : ℕ) (hs : s < 3) : (s + 3 * X) / 3 ^ (j + 1) % 3 = X / 3 ^ j % 3 := by
   have : (s + 3 * X) / 3 = X := by omega
-  rw [pow_succ', ← div_div_eq_div_mul, this]
+  rw [pow_succ', ← Nat.div_div_eq_div_mul, this]
 
 theorem OMAH1.dX (SM s n j : ℕ) (hj : j < n) : (SM + 3 ^ n * s) / 3 ^ j % 3 = SM / 3 ^ j % 3 := by
   obtain ⟨t, rfl⟩ : ∃ t, n = j + 1 + t := ⟨n - j - 1, by omega⟩
@@ -16,15 +16,15 @@ theorem OMAH1.dX (SM s n j : ℕ) (hj : j < n) : (SM + 3 ^ n * s) / 3 ^ j % 3 = 
 theorem dig_eq (S i : ℕ) : (digits 3 S).getD i 0 = S / 3 ^ i % 3 := by
   induction i generalizing S with
   | zero =>
-    rcases eq_zero_or_pos S with rfl | h
+    rcases Nat.eq_zero_or_pos S with rfl | h
     · simp
     · rw [digits_def' (by norm_num) h]; simp
   | succ i ih =>
-    rcases eq_zero_or_pos S with rfl | h
+    rcases Nat.eq_zero_or_pos S with rfl | h
     · simp
     · rw [digits_def' (by norm_num) h]
       simp only [getD_cons_succ]
-      rw [ih, div_div_eq_div_mul, ← pow_succ']
+      rw [ih, Nat.div_div_eq_div_mul, ← pow_succ']
 
 theorem key : ∀ k : ℕ, ∀ L : List ℕ, L.length = k → (∀ x ∈ L, x < 3) →
     ofDigits 3 L + ofDigits 3 L.reverse < 3 ^ k →
@@ -32,7 +32,7 @@ theorem key : ∀ k : ℕ, ∀ L : List ℕ, L.length = k → (∀ x ∈ L, x < 
         = (ofDigits 3 L + ofDigits 3 L.reverse) / 3 ^ (k - 1 - i) % 3) →
     ∀ i < k, L.getD i 0 + L.reverse.getD i 0 < 3 := by
   intro k
-  induction k using strong_induction_on with
+  induction k using Nat.strong_induction_on with
   | _ k ih =>
   intro L hL hlt hS hpal
   match k, L, hL with
@@ -99,7 +99,7 @@ theorem key : ∀ k : ℕ, ∀ L : List ℕ, L.length = k → (∀ x ∈ L, x < 
       rw [hX, OMAH1.dX SM s n j hj, OMAH1.dX SM s n (n - 1 - j) (by omega)] at h1
       exact h1)
     intro i hi
-    rcases eq_zero_or_pos i with rfl | hi0
+    rcases Nat.eq_zero_or_pos i with rfl | hi0
     · simp; omega
     by_cases hin : i = n + 1
     · subst hin; simp [hMl]; omega
