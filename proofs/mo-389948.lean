@@ -1087,16 +1087,24 @@ instance affHesseRing_isDomain [CharZero L] : IsDomain (AffHesseRing L) := by
         exact mem_nonZeroDivisors_of_ne_zero (pow_ne_zero n (hesseVar_ne_zero L 0)))
   exact hinj.isDomain _
 
+end Algebra
+
 /-! ### Base change isomorphism `AffHesseRing K ⊗[K] L ≃+* AffHesseRing L` -/
 
 /-- Base change of the affine Fermat cubic along any field homomorphism `φ : K →+* L`. -/
 noncomputable def affHesseTensorEquiv {K L : Type u} [Field K] [Field L] (φ : K →+* L) :
     letI : Algebra K L := φ.toAlgebra
     TensorProduct K (AffHesseRing K) L ≃+* AffHesseRing L := by
+  letI : CommRing (AffHesseRing K) := Ideal.Quotient.commRing (affHesseIdeal K)
+  letI : CommRing (AffHesseRing L) := Ideal.Quotient.commRing (affHesseIdeal L)
+  letI : Algebra K (AffHesseRing K) := Ideal.Quotient.algebra K
   letI : Algebra K L := φ.toAlgebra
   letI : Algebra K (AffHesseRing L) := Algebra.compHom (AffHesseRing L) φ
   haveI : IsScalarTower K K (AffHesseRing L) :=
-    ⟨fun a b x ↦ by simp [Algebra.smul_def, mul_assoc]⟩
+    ⟨fun a b x ↦ by
+      obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
+      change affHesseMk L ((a * b) • p) = affHesseMk L (a • (b • p))
+      rw [mul_smul]⟩
   let mapK : AffHesseRing K →ₐ[K] AffHesseRing L :=
     { toRingHom := Ideal.Quotient.lift (affHesseIdeal K)
         ((affHesseMk L).comp (MvPolynomial.map φ))
@@ -1142,7 +1150,8 @@ noncomputable def affHesseTensorEquiv {K L : Type u} [Field K] [Field L] (φ : K
               Algebra.TensorProduct.tmul_pow, one_pow, TensorProduct.add_tmul]
             rfl
           rw [htmul, h0, TensorProduct.zero_tmul]
-        rw [hc, zero_mul])
+        rw [hc]
+        exact @zero_mul (TensorProduct K (AffHesseRing K) L) _ _)
   refine
     { toFun := toFun
       invFun := invFun
@@ -1166,7 +1175,11 @@ noncomputable def affHesseTensorEquiv {K L : Type u} [Field K] [Field L] (φ : K
           rw [hK, hL, ← map_mul, ← map_mul]
         rw [h1]
         have h2 : invFun (affHesseMk L (C (φ c * b))) = (1 : AffHesseRing K) ⊗ₜ[K] (φ c * b) := by
-          simp [invFun, Algebra.TensorProduct.includeRight_apply]
+          change MvPolynomial.eval₂Hom
+            (Algebra.TensorProduct.includeRight (R := K) (A := AffHesseRing K) (B := L)).toRingHom
+            (fun j : Fin 2 ↦ (affHesseMk K (X j)) ⊗ₜ[K] (1 : L)) (C (φ c * b)) = _
+          rw [MvPolynomial.eval₂Hom_C]
+          rfl
         rw [h2]
         have hsmul : c • (1 : AffHesseRing K) = affHesseMk K (C c) := by
           rw [Algebra.smul_def, mul_one]; rfl
@@ -1185,13 +1198,20 @@ noncomputable def affHesseTensorEquiv {K L : Type u} [Field K] [Field L] (φ : K
           rw [Algebra.TensorProduct.lift_tmul]
           simp [mapK, mapL]
         rw [hX]
-        simp [invFun]
+        change MvPolynomial.eval₂Hom
+          (Algebra.TensorProduct.includeRight (R := K) (A := AffHesseRing K) (B := L)).toRingHom
+          (fun j : Fin 2 ↦ (affHesseMk K (X j)) ⊗ₜ[K] (1 : L)) (X j) = _
+        exact MvPolynomial.eval₂Hom_X' _ _ j
   · intro y
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective y
     induction p using MvPolynomial.induction_on with
     | C c =>
       have h1 : invFun (affHesseMk L (C c)) = (1 : AffHesseRing K) ⊗ₜ[K] c := by
-        simp [invFun, Algebra.TensorProduct.includeRight_apply]
+        change MvPolynomial.eval₂Hom
+          (Algebra.TensorProduct.includeRight (R := K) (A := AffHesseRing K) (B := L)).toRingHom
+          (fun j : Fin 2 ↦ (affHesseMk K (X j)) ⊗ₜ[K] (1 : L)) (C c) = _
+        rw [MvPolynomial.eval₂Hom_C]
+        rfl
       rw [h1]
       change (Algebra.TensorProduct.lift mapK mapL _) ((1 : AffHesseRing K) ⊗ₜ[K] c) = _
       rw [Algebra.TensorProduct.lift_tmul, map_one, one_mul]
@@ -1202,13 +1222,14 @@ noncomputable def affHesseTensorEquiv {K L : Type u} [Field K] [Field L] (φ : K
       rw [map_mul, map_mul, map_mul, hp]
       congr 1
       have h1 : invFun (affHesseMk L (X j)) = (affHesseMk K (X j)) ⊗ₜ[K] (1 : L) := by
-        simp [invFun]
+        change MvPolynomial.eval₂Hom
+          (Algebra.TensorProduct.includeRight (R := K) (A := AffHesseRing K) (B := L)).toRingHom
+          (fun j : Fin 2 ↦ (affHesseMk K (X j)) ⊗ₜ[K] (1 : L)) (X j) = _
+        exact MvPolynomial.eval₂Hom_X' _ _ j
       rw [h1]
       change (Algebra.TensorProduct.lift mapK mapL _) ((affHesseMk K (X j)) ⊗ₜ[K] (1 : L)) = _
       rw [Algebra.TensorProduct.lift_tmul]
       simp [mapK, mapL]
-
-end Algebra
 
 section Geometry
 
