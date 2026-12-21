@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import unittest.mock
 import zipfile
 from fractions import Fraction as F
 
@@ -177,6 +178,57 @@ with tempfile.TemporaryDirectory() as d:
     _, err = pm.apply_record({"results": []}, dict(c, interval=["0.9", "0.1"]), d)
     ok(err and "interval" in err, "record: a reversed interval is refused")
 
+
+# A pinned folder lookup must get the same complete REST listing on either route.
+folder = f"evidence/physics/{PID}/alice-1"
+entry = {"path": "run.py", "mode": "100644", "type": "blob", "sha": SHA, "size": 20}
+listing = {"sha": SHA2, "truncated": False, "tree": [entry]}
+commit = {"oid": SHA, "file": {"oid": SHA2, "type": "tree", "mode": 0o40000}}
+direct = {"data": {"repository": {"object": commit}}}
+walk = [{"tree": {"sha": SHA2}}] + [
+    dict(listing, tree=[{"type": "tree", "mode": "040000", "path": part, "sha": SHA2}]) for part in folder.split("/")
+] + [listing]
+
+
+def replies(*items):
+    return unittest.mock.patch.object(pm.subprocess, "run", side_effect=[
+        subprocess.CompletedProcess([], 0, stdout=json.dumps(item).encode()) for item in items])
+
+
+with replies(direct, listing) as requests:
+    client = pm.GitHub("o/r", "write", "read")
+    got = client.tree_at(SHA, folder)
+    first, last = requests.call_args_list
+    ok(got == {"run.py": entry} and client.left == 398 and first.args[0][2] == "graphql"
+       and json.loads(first.kwargs["input"])["variables"] == {"owner": "o", "repo": "r", "head": SHA, "folder": folder}
+       and last.args[0][2] == f"repos/o/r/git/trees/{SHA2}" and all(c.kwargs["env"]["GH_TOKEN"] == "read" for c in (first, last)),
+       "tree: two budgeted reads at the pinned head, including the complete REST listing")
+
+for bad in (dict(direct, errors=[{"message": "partial"}]), {"data": None},
+            {"data": {"repository": {"object": dict(commit, file=None)}}},
+            {"data": {"repository": {"object": dict(commit, file=dict(commit["file"], mode=0o120000))}}},
+            {"data": {"repository": {"object": dict(commit, oid=SHA2)}}}):
+    with replies(bad, *walk, *walk):
+        client = pm.GitHub("o/r", "t")
+        ok(client.tree_at(SHA, folder) == client.tree_at(SHA, folder) == got and client.left == 387,
+           "tree: ambiguous lookup falls back once, then uses REST for the pass")
+
+for bad in (dict(listing, truncated=True), dict(listing, sha=SHA), dict(listing, tree=[]),
+            dict(listing, tree=[dict(entry, size=None)]), dict(listing, tree=[entry, entry])):
+    with replies(direct, bad):
+        try:
+            pm.GitHub("o/r", "t").tree_at(SHA, folder)
+            ok(False, "tree: incomplete listing must defer")
+        except RuntimeError:
+            ok(True, "tree: incomplete listing defers instead of reporting missing files")
+
+with replies({"data": None}) as requests:
+    client = pm.GitHub("o/r", "t", max_calls=1)
+    try:
+        client.tree_at(SHA, folder)
+        ok(False, "tree: fallback must respect the budget")
+    except pm.Budget:
+        ok(client.left == 0 and requests.call_count == 1, "tree: no unbudgeted fallback request")
 
 # --- one pass with a fake GitHub -----------------------------------------------------------------------------------
 
