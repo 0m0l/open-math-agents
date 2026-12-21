@@ -79,10 +79,10 @@ private lemma harmonic_two_pow_ge (k : ℕ) :
 private lemma sum_exc_le_two_mul_odd (Y : ℕ) :
     (∑ n ∈ @filter ℕ
       (fun n => 1 ≤ n ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1)
-      (fun _ => propDecidable _) (range Y), (1 : ℚ) / n) ≤
+      (fun _ => Classical.propDecidable _) (range Y), (1 : ℚ) / n) ≤
     2 * ∑ m ∈ @filter ℕ
       (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
-      (fun _ => propDecidable _) (range Y), (1 : ℚ) / m := by
+      (fun _ => Classical.propDecidable _) (range Y), (1 : ℚ) / m := by
   classical
   let S : Finset ℕ := (range Y).filter
     (fun n => 1 ≤ n ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1)
@@ -90,11 +90,11 @@ private lemma sum_exc_le_two_mul_odd (Y : ℕ) :
     (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
   have hS_eq : @filter ℕ
       (fun n => 1 ≤ n ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] n = 1)
-      (fun _ => propDecidable _) (range Y) = S := by
+      (fun _ => Classical.propDecidable _) (range Y) = S := by
     ext x; simp only [S, mem_filter]
   have hO_eq : @filter ℕ
       (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
-      (fun _ => propDecidable _) (range Y) = O := by
+      (fun _ => Classical.propDecidable _) (range Y) = O := by
     ext x; simp only [O, mem_filter]
   rw [hS_eq, hO_eq]
   have hsplit : ∑ n ∈ S, (1 : ℚ) / n =
@@ -167,7 +167,7 @@ theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R4_H2_R1
   have h3 : (4 : ℚ) * (d : ℚ) *
       (∑ m ∈ @filter ℕ
         (fun m => Odd m ∧ 5 ≤ m ∧ ¬ ∃ t : ℕ, CollatzConjecture.collatzStep^[t] m = 1)
-        (fun _ => propDecidable _) (range (2 ^ k)), (1 : ℚ) / m) ≤ (k : ℚ) := by
+        (fun _ => Classical.propDecidable _) (range (2 ^ k)), (1 : ℚ) / m) ≤ (k : ℚ) := by
     simpa [Nat.cast_mul, Nat.cast_ofNat] using hbound
   have hd0 : (0 : ℚ) ≤ (d : ℚ) := Nat.cast_nonneg d
   nlinarith
