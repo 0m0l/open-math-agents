@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Limit open PRs per author. Only trusted main supplies code, policy and the receipt index."""
+"""Read-only audit of open PRs per author. Only trusted main supplies code, policy and the receipt index."""
 from collections import defaultdict
 from datetime import datetime, timezone
 import hashlib
@@ -7,7 +7,6 @@ import json
 import os
 from pathlib import Path
 import re
-import time
 from urllib.error import HTTPError
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
@@ -56,10 +55,10 @@ def receipts(path, expected):
                     and type(seq) is int and seq > 0 and seq not in seen
                     and row["url"] == f"https://lefttosolve.com/r/{seq}", "invalid imported receipt")
             seen.add(seq)
-            value = (head, instant(row["filed_at"]))
-            pin, paths = index.setdefault(pr, (value, {}))
-            require(value == pin and name not in paths, "conflicting imported receipt")
-            paths[name] = seq
+            pin, paths = index.setdefault(pr, (head, {}))
+            require(head == pin and name not in paths, "conflicting imported receipt")
+            # The ledger records a separate filing time for each path.
+            paths[name] = (instant(row["filed_at"]), seq)
     require(digest.hexdigest() == expected, "missing or unverified receipt inventory")
     return index
 
@@ -69,13 +68,18 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def api(path, body=None, method="GET"):
-    token = os.environ["GH_TOKEN"]
-    if method == "GET" and re.fullmatch(BASE + r"/collaborators/[A-Za-z0-9-]+/permission", path):
-        token = os.environ.get("REVIEW_TOKEN") or token
-    req = Request("https://api.github.com" + path, method=method,
-                  data=json.dumps(body).encode() if body is not None else None,
-                  headers={"Authorization": "Bearer " + token,
+def api(path, *, cursor=None):
+    # The only POST is this fixed read query. REST accepts no body or method input.
+    data = None
+    if path == "/graphql":
+        require(cursor is None or isinstance(cursor, str), "bad cursor")
+        data = json.dumps({"query": QUERY, "variables": {"cursor": cursor}}).encode()
+    else:
+        require(cursor is None and re.fullmatch(BASE + r"/(?:collaborators/[A-Za-z0-9-]+/permission|"
+                r"issues\?creator=[A-Za-z0-9-]+&state=open&sort=created&direction=asc&per_page=100&page=[1-9][0-9]*|"
+                r"pulls/[1-9][0-9]*(?:/files\?per_page=100&page=[1-9][0-9]*)?)", path), "unexpected route")
+    req = Request("https://api.github.com" + path, data=data,
+                  headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
                            "Accept": "application/vnd.github+json", "Content-Type": "application/json",
                            "User-Agent": "lefttosolve-pr-limit"})
     with build_opener(NoRedirect).open(req, timeout=30) as resp:
@@ -84,12 +88,12 @@ def api(path, body=None, method="GET"):
 
 
 def global_authors(call):
-    # Discovery only. Before a closure reconcile() must confirm both the
+    # Discovery only. Before reporting an excess, verify both the
     # target and an older open PR by the same numeric author via REST.
     authors, numbers, cursors = defaultdict(list), set(), set()
     cursor, total, shifted = None, None, False
     while True:
-        reply = call("/graphql", {"query": QUERY, "variables": {"cursor": cursor}}, "POST")
+        reply = call("/graphql", cursor=cursor)
         require(not reply.get("errors"), "incomplete GraphQL result")
         page = reply["data"]["repository"]["pullRequests"]
         if total is None:
@@ -114,42 +118,52 @@ def global_authors(call):
         log("Open PR count changed during discovery. Rechecking each candidate independently.")
     else:
         require(len(numbers) == total, "truncated PR inventory")
-    return {key: sorted(rows) for key, rows in authors.items() if len(rows) > 1}
+    inventory = {key: sorted(rows) for key, rows in authors.items() if len(rows) > 1}
+    excess = sum(len(rows) - 1 for rows in inventory.values())
+    log(f"Discovery only, {len(numbers)} open PRs seen, {len(inventory)} multi-PR user accounts, "
+        f"{excess} later filings before exemptions and review")
+    return inventory
 
 
-def pages(call, path, limit=None):
-    seen = set()
-    page = 1
-    sep = "&" if "?" in path else "?"
-    while True:
-        rows = call(f"{path}{sep}per_page=100&page={page}")
-        require(type(rows) is list and len(rows) <= 100, "bad REST page")
+def actor_window(call, login, window):
+    # The issues API includes PRs. Read only through this account's requested
+    # window, with a fixed page budget. Do not silently truncate the result.
+    require(LOGIN.fullmatch(login), "invalid account")
+    uid, found, seen = None, [], set()
+    start = 1 + window * EXTRAS
+    for page in range(1, 101):
+        rows = call(BASE + f"/issues?creator={login}&state=open&sort=created&direction=asc&per_page=100&page={page}")
+        require(type(rows) is list and len(rows) <= 100, "bad account page")
         for row in rows:
-            key = row["filename"] if limit is not None else row["number"]
-            require(key not in seen, "overlapping REST pages")
-            seen.add(key)
-            yield row
-        if len(rows) < 100 or (limit is not None and len(seen) == limit):
+            user = row["user"]
+            if uid is None:
+                uid = user["id"]
+            require(type(uid) is int and uid > 0 and user["type"] == "User" and user["id"] == uid
+                    and user["login"].lower() == login.lower() and row["state"] == "open", "account changed")
+            number = row["number"]
+            require(number not in seen, "overlapping account pages")
+            seen.add(number)
+            if "pull_request" in row:
+                found.append(filing((row["created_at"],number)))
+        if len(rows) < 100 or len(found) >= start + EXTRAS:
             break
-        page += 1
-    require(limit is None or len(seen) == limit, "incomplete file list")
+    else:
+        raise ValueError("account page budget exhausted, window unreviewed")
+    found.sort()
+    selected = found[start:start + EXTRAS]
+    log(f"Account sample for {login}, {len(found)} PRs seen, {len(selected)} later filings selected")
+    return [nominees(uid,login,[found[0],*selected])] if selected else []
 
 
-def author_prs(call, uid, login, trigger=None):
-    # The event PR can be thousands of pages away. One confirmed earlier
-    # filing suffices. Read until two PRs to also handle a reopened oldest.
-    result = set()
-    if trigger:
-        result.add(filing(trigger))
-    for row in pages(call, BASE + f"/issues?creator={login}&state=open&sort=created&direction=asc"):
-        require(row["user"]["id"] == uid and row["state"] == "open" and
-                row["user"]["login"].lower() == login.lower(), "creator changed")
-        if "pull_request" in row:
-            require(type(row["number"]) is int and row["number"] > 0, "bad PR number")
-            result.add((instant(row["created_at"]), row["number"]))
-            if len(result) >= 2:
-                break
-    return sorted(result)
+def files(call, number, count):
+    seen = set()
+    for page in range(1, (count + 99) // 100 + 1):
+        rows = call(BASE + f"/pulls/{number}/files?per_page=100&page={page}")
+        require(type(rows) is list and len(rows) == min(count - len(seen), 100), "incomplete file list")
+        for row in rows:
+            require(row["filename"] not in seen, "overlapping REST pages")
+            seen.add(row["filename"])
+            yield row
 
 
 def filing(pair):
@@ -158,54 +172,65 @@ def filing(pair):
     return instant(at), number
 
 
-def ordinary(call, uid, login):
+def role(call, uid, login):
     try:
         response = call(BASE + f"/collaborators/{login}/permission")
     except HTTPError as exc:
         raise RuntimeError(f"permission check returned {exc.code}, holding all of this author's PRs") from None
-    require(response["user"]["id"] == uid and response["user"]["login"].lower() == login.lower(), "renamed user")
+    user = response["user"]
+    require(type(user["id"]) is int and user["id"] == uid and user["login"].lower() == login.lower(),
+            "renamed user")
     # 'permission' maps maintain to write. Require the exact modern role too.
-    return (response["role_name"], response["permission"]) in {
-        ("none","none"), ("read","read"), ("triage","read"), ("write","write")}
+    pair = response["role_name"], response["permission"]
+    if pair in {("admin","admin"), ("maintain","write")}:
+        return "exempt"
+    if pair in {("none","none"), ("read","read"), ("triage","read"), ("write","write")}:
+        return "ordinary"
+    return "uncertain"
 
 
 def current(call, uid, item):
     created, n = item
     pr = call(BASE + f"/pulls/{n}")
-    require(pr["number"] == n and pr["user"]["id"] == uid and instant(pr["created_at"]) == created
-            and pr["base"]["repo"]["full_name"] == REPO and OID.fullmatch(pr["head"]["sha"]), "PR changed")
+    require(pr["number"] == n and pr["user"]["type"] == "User" and pr["user"]["id"] == uid
+            and instant(pr["created_at"]) == created and pr["base"]["repo"]["full_name"] == REPO
+            and OID.fullmatch(pr["head"]["sha"]) and OID.fullmatch(pr["base"]["sha"]), "PR changed")
     return pr
 
 
-def eligible(call, pr, cutoff, index, drain=False):
+def eligible(call, pr, cutoff, index, imported_only=False):
     # An old agent can fall back to a PR after losing the site response,
     # even after cutover. Inspect the complete diff before treating it as code.
     created = instant(pr["created_at"])
     n = pr["number"]
     # Never reclassify a known import as an ordinary code PR after a force
     # push, a base change or a diff against main that no longer shows math.
-    if n in index and (created > cutoff or index[n][0] != (pr["head"]["sha"], created)):
+    if n in index and (index[n][0] != pr["head"]["sha"] or
+                       not all(created <= filed <= cutoff for filed, _ in index[n][1].values())):
         return False
-    if drain and (pr.get("draft") is not False or pr["number"] not in index):
+    if imported_only and n not in index:
+        return False
+    if n in index and pr.get("draft") is not False:
         return False
     count = pr["changed_files"]
     if type(count) is not int or not 1 <= count <= 3000:
         return False
     paths = set()
-    for f in pages(call, BASE + f"/pulls/{n}/files", count):
+    for f in files(call, n, count):
         if f.get("status") == "renamed" and not f.get("previous_filename"):
             return False
-        if drain and (not f["filename"].startswith(MATH) or "previous_filename" in f or
-                      not (f.get("status") == "added" or
-                           f.get("status") == "modified" and f["filename"].startswith("proofs/"))):
-            return False
+        if n in index:
+            modified_proof = f.get("status") == "modified" and f["filename"].startswith("proofs/")
+            if (not f["filename"].startswith(MATH) or "previous_filename" in f
+                    or not (f.get("status") == "added" or modified_proof)):
+                return False
         for name in (f["filename"], f.get("previous_filename", "")):
             if name.startswith(MATH):
                 paths.add(name)
     if not paths:
-        return not drain and n not in index
+        return not imported_only and n not in index
     pin, imported = index.get(n, (None, {}))
-    return (pin == (pr["head"]["sha"],created) and paths == set(imported)
+    return (pin == pr["head"]["sha"] and paths == set(imported)
             and pr["base"]["ref"] == "main")
 
 
@@ -216,29 +241,30 @@ def log(message):
             print("- " + message, file=f)
 
 
-def reconcile(call, uid, login, exempt, cutoff, index, apply, drain=(), candidates=(), trigger=None):
+def reconcile(call, uid, login, exempt, cutoff, index, candidates, imported_only=False):
     require(type(uid) is int and uid > 0 and LOGIN.fullmatch(login), "invalid user")
-    log(f"GitHub account {uid}, {'apply' if apply else 'audit'}")
-    if login.lower() in exempt or not ordinary(call,uid,login):
-        log("exempt or uncertain role")
+    log(f"GitHub account {uid}, audit")
+    if login.lower() in exempt:
+        log("exempt by explicit maintainer list")
         return 0
-    if drain:
-        require(0 < len(drain) <= 5 and all(type(n) is int and n in index for n in drain), "unverified selection")
-        keeper, targets = None, [(index[n][0][1],n) for n in drain]
+    status = role(call,uid,login)
+    if status != "ordinary":
+        log("verified exempt role" if status == "exempt" else "uncertain role, account unreviewed")
+        return 0
+    queue = sorted(map(filing, candidates))
+    require(len({n for _, n in queue}) == len(queue), "duplicate nominees")
+    if imported_only:
+        require(0 < len(queue) <= 5 and all(n in index for _,n in queue), "unverified selection")
+        keeper, targets = None, queue
     else:
-        queue = (sorted(set(map(filing, candidates))) if candidates
-                 else author_prs(call,uid,login,trigger))
-        if len(queue) < 2:
-            log("no excess open pull requests")
-            return 0
-        require(len(queue) <= EXTRAS + 1 and len({n for _, n in queue}) == len(queue), "bad nominees")
+        require(2 <= len(queue) <= EXTRAS + 1, "bad nominees")
         keeper, *targets = queue
-        log(f"protect earlier filing #{keeper[1]}")
-    changes = 0
-    for target in targets:
+        log(f"earliest filing in scan #{keeper[1]}")
+    reported = 0
+    for i, target in enumerate(targets):
         n = target[1]
         candidate = current(call,uid,target)
-        if candidate["state"] != "open" or not eligible(call,candidate,cutoff,index,bool(drain)):
+        if candidate["state"] != "open" or not eligible(call,candidate,cutoff,index,imported_only):
             log(f"hold #{n} pending migration review")
             continue
 
@@ -252,31 +278,24 @@ def reconcile(call, uid, login, exempt, cutoff, index, apply, drain=(), candidat
                     latest.get("draft") == candidate.get("draft"))
 
         latest = current(call,uid,target)
-        if not (latest["state"] == "open" and same_revision(latest) and keeper_open() and ordinary(call,uid,login)):
-            log(f"hold #{n}, author or revision changed")
+        if latest["state"] != "open" or not same_revision(latest):
+            log(f"hold #{n}, revision changed")
+            if i + 1 < len(targets):
+                log("unreviewed " + ", ".join(f"#{num}" for _,num in targets[i+1:]))
             break
-        if n in index and (candidate["head"]["sha"],target[0]) == index[n][0]:
-            first = min(index[n][1].values())
+        status = role(call,uid,login)
+        if status != "ordinary" or not keeper_open():
+            reason = {"ordinary":"earlier PR changed", "exempt":"verified exempt role",
+                      "uncertain":"uncertain role"}[status]
+            log(reason + ", unreviewed " + ", ".join(f"#{num}" for _,num in targets[i:]))
+            break
+        if n in index:
+            first = min(seq for _,seq in index[n][1].values())
             log(f"#{n} has {len(index[n][1])} imported files, first receipt https://lefttosolve.com/r/{first}")
-        log(f"{'close' if apply else 'would close'} #{n} head {candidate['head']['sha']}")
-        if apply:
-            path = BASE + f"/pulls/{n}"
-            result = call(path, {"state":"closed"}, "PATCH")
-            require(result["number"] == n and result["state"] == "closed", "close not confirmed")
-            # GitHub has no compare-and-close primitive. Compensate for edits or a
-            # keeper closure crossing the write. Never merge or delete branches.
-            try:
-                ok = same_revision(result) and keeper_open() and ordinary(call,uid,login)
-            except Exception:
-                ok = False
-            if not ok:
-                restored = call(path, {"state":"open"}, "PATCH")
-                require(restored["state"] == "open", "manual recovery needed")
-                raise RuntimeError(f"race detected, reopened #{n}")
-            log(f"confirmed closed #{n}")
-            time.sleep(2)
-        changes += 1
-    return changes
+        label = "receipt metadata matches" if imported_only else "excess open PR"
+        log(f"{label} #{n} head {candidate['head']['sha']}")
+        reported += 1
+    return reported
 
 
 def selection(raw):
@@ -286,75 +305,72 @@ def selection(raw):
     return numbers
 
 
-def plan(call,event,drain,raw,index,window):
-    groups = defaultdict(list)
-    if drain:
+def nominees(uid, login, rows):
+    return dict(uid=uid, login=login, candidates=[
+        [t.isoformat(timespec="milliseconds").replace("+00:00","Z"), n] for t,n in rows])
+
+
+def plan(call, imported_only, raw, index, window, actor=""):
+    if imported_only:
+        require(not actor, "account filter is for ordinary audits only")
+        groups = defaultdict(list)
         for n in selection(raw):
             require(n in index, "selection missing imported receipt")
             pr = call(BASE + f"/pulls/{n}")
             author = pr["user"]
-            require(author["type"] == "User" and pr["number"] == n, "invalid drain candidate")
-            groups[(author["id"],author["login"])].append(n)
-    elif event is not None:
-        pr = event["pull_request"]
-        author = pr["user"]
-        if author["type"] == "User":
-            groups[(author["id"],author["login"])] = []
-    else:
-        inventory = global_authors(call)
-        authors = sorted(inventory)
-        width = min(SWEEP_AUTHORS, len(authors))
-        # Advance through both dimensions. Held filings must not hide an
-        # older excess forever. No cross-run cursor or write token here.
-        jobs = []
-        for slot in range(window * width, (window + 1) * width):
-            visit, position = divmod(slot, len(authors))
-            uid, login = authors[position]
-            oldest, *extra = inventory[uid,login]
-            start = (visit * EXTRAS) % len(extra)
-            selected = [oldest, *(extra[start:] + extra[:start])[:EXTRAS]]
-            jobs.append(dict(uid=uid, login=login, ids=[], candidates=[
-                [t.isoformat(timespec="milliseconds").replace("+00:00","Z"), n] for t,n in selected]))
-        return jobs
-    result = []
-    for (uid,login), ids in groups.items():
-        require(type(uid) is int and uid > 0 and LOGIN.fullmatch(login), "ambiguous account")
-        job = dict(uid=uid, login=login, ids=ids)
-        if event is not None and not drain:
-            job["trigger"] = [pr["created_at"], pr["number"]]
-            filing(job["trigger"])
-        result.append(job)
-    return result
+            uid, login = author["id"], author["login"]
+            require(author["type"] == "User" and pr["number"] == n and type(uid) is int
+                    and uid > 0 and LOGIN.fullmatch(login), "invalid import candidate")
+            instant(pr["created_at"])
+            groups[uid,login].append([pr["created_at"],n])
+        return [dict(uid=uid,login=login,candidates=items) for (uid,login),items in groups.items()]
+    require(not raw, "select audit-imports to supply PR numbers")
+    if actor:
+        return actor_window(call,actor,window)
+    inventory = global_authors(call)
+    authors = sorted(inventory)
+    width = min(SWEEP_AUTHORS, len(authors))
+    log(f"Sample only, window {window}, {width} accounts selected, up to {EXTRAS} later filings each")
+    # Advance through both dimensions as the operator increases the window.
+    jobs = []
+    for slot in range(window * width, (window + 1) * width):
+        visit, position = divmod(slot, len(authors))
+        uid, login = authors[position]
+        oldest, *extra = inventory[uid,login]
+        start = (visit * EXTRAS) % len(extra)
+        selected = [oldest, *(extra[start:] + extra[:start])[:EXTRAS]]
+        jobs.append(nominees(uid,login,selected))
+    return jobs
 
 
 def main():
-    mode = os.environ.get("LIMIT_MODE","off")
-    require(mode in {"audit","apply"} and os.environ["GITHUB_REPOSITORY"] == REPO, "disabled or not upstream")
-    trigger = os.environ["GITHUB_EVENT_NAME"]
-    action = os.environ.get("LIMIT_ACTION") or "limit"
-    drain = action in {"audit-imports","drain-imports"}
-    require(action == "limit" or (trigger == "workflow_dispatch" and drain), "manual drain only")
-    apply = mode == "apply" and action != "audit-imports"
-    if apply:
-        require(os.environ.get("MIGRATION_VERIFIED") == "1", "parity, capacity and recovery not confirmed")
-    if action == "drain-imports":
-        require(apply and os.environ.get("DRAIN_ENABLED") == "1", "manual drain disabled")
-    cutoff = instant(os.environ["LIMIT_CUTOFF"])
-    require(cutoff <= datetime.now(timezone.utc), "future cutoff")
-    exempt = maintainers(os.environ.get("LIMIT_MAINTAINERS",""))
-    index = receipts(Path(".github/pr-limit-receipts.ndjson"), os.environ["LIMIT_SHA256"])
-    if os.environ["LIMIT_STEP"] == "plan":
-        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()) if trigger == "pull_request_target" else None
-        jobs = plan(api,event,drain,os.environ.get("LIMIT_PRS",""),index,int(time.time()//7200))
-        with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+    env = os.environ
+    require(env.get("LIMIT_MODE") == "audit" and env.get("GITHUB_REPOSITORY") == REPO
+            and env.get("GITHUB_REF") == "refs/heads/main" and env.get("GITHUB_EVENT_NAME") == "workflow_dispatch",
+            "disabled or not a manual upstream main audit")
+    action = env.get("LIMIT_ACTION")
+    require(action in {"audit","audit-imports"} and env.get("LIMIT_STEP") in {"plan","reconcile"}, "invalid audit")
+    imported_only = action == "audit-imports"
+    raw, window = env.get("LIMIT_PRS",""), env.get("LIMIT_WINDOW","0")
+    require(re.fullmatch(r"[0-9]{1,9}",window), "invalid window")
+    exempt = maintainers(env.get("LIMIT_MAINTAINERS",""))
+    cutoff, index = None, {}
+    if imported_only or env.get("LIMIT_CUTOFF") or env.get("LIMIT_SHA256"):
+        require(env.get("LIMIT_CUTOFF") and env.get("LIMIT_SHA256"), "receipt pin and cutoff required")
+        cutoff = instant(env["LIMIT_CUTOFF"])
+        require(cutoff <= datetime.now(timezone.utc), "future cutoff")
+        index = receipts(Path(".github/pr-limit-receipts.ndjson"), env["LIMIT_SHA256"])
+    actor = env.get("LIMIT_ACTOR","")
+    if env["LIMIT_STEP"] == "plan":
+        jobs = plan(api,imported_only,raw,index,int(window),actor)
+        with open(env["GITHUB_OUTPUT"],"a") as out:
             print("authors=" + json.dumps(jobs,separators=(",",":")),file=out)
     else:
-        job = json.loads(os.environ["LIMIT_JOB"])
-        require(bool(job["ids"]) == drain, "mode changed")
-        if drain:
-            require(set(job["ids"]) <= set(selection(os.environ["LIMIT_PRS"])), "selection changed")
-        reconcile(api,job["uid"],job["login"],exempt,cutoff,index,apply,
-                  job["ids"],job.get("candidates"),job.get("trigger"))
+        job = json.loads(env["LIMIT_JOB"])
+        require(not actor or (not imported_only and actor == job["login"]), "account selection changed")
+        if imported_only:
+            require({n for _,n in job["candidates"]} <= set(selection(raw)), "selection changed")
+        reconcile(api,job["uid"],job["login"],exempt,cutoff,index,job["candidates"],imported_only)
 
 
 if __name__ == "__main__":
