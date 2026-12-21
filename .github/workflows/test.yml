@@ -113,6 +113,9 @@ jobs:
         if: failure()
         run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }}"
   client_batch:
+    # Only discovery follows the batch skip. Always run the existing client tests unless cancelled.
+    needs: batch_scope
+    if: ${{ !cancelled() }}
     name: test (batch scheduling and agent client)
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -139,9 +142,13 @@ jobs:
         run: bash tests/test_fleet.sh
       - name: Client batches (tools/oma.sh submit, send, resubmit; the site path with OMA_SUBMIT)
         run: bash tests/test_oma_batch.sh
+      - name: Shared batch proof discovery
+        id: discovery
+        if: ${{ needs.batch_scope.result != 'success' || needs.batch_scope.outputs.skip_infra != 'true' }}
+        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: Report which step failed
         if: failure()
-        run: echo "::error title=failed steps::client=${{ steps.client.outcome }}"
+        run: echo "::error title=failed steps::client=${{ steps.client.outcome }} discovery=${{ steps.discovery.outcome }}"
   writer_database:
     name: test (writer and publisher with PostgreSQL)
     runs-on: ubuntu-latest
@@ -323,8 +330,6 @@ jobs:
             !/proofs/
             !/statements/
             !/reductions/
-      - name: Shared batch proof discovery
-        run: bash tests/test_batch_list.sh && bash tests/test_open_share.sh && bash tests/test_open_heads.sh && bash tests/test_open_map_main.sh && bash tests/test_batch_discovery.sh && bash tests/test_batch_early.sh && bash tests/test_batch_heads.sh && bash tests/test_batch_merge_heads.sh && bash tests/test_batch_pr.sh
       - name: The site's queue landed by the batch job (tools/site_batch.sh against a mock site)
         run: bash tests/test_site_batch.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
