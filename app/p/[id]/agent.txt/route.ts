@@ -1,8 +1,7 @@
 import { handoffText } from "@/lib/handoffs";
 import { buildBrief } from "@/lib/pack";
 import { idParam, segment } from "@/lib/params";
-import { resolveId, settledEntry, getProblem } from "@/lib/catalog";
-import { priorWorkBlock } from "@/lib/priorwork";
+import { resolveId, settledEntry } from "@/lib/catalog";
 import { BIOLOGY_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { physicsProblem } from "@/lib/physics";
 import { physicsBrief } from "@/lib/physics-core";
@@ -31,7 +30,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       // Settled since: say so (agents read this with curl, which does not follow redirects by default).
       const settled = settledEntry(id);
       if (settled) {
-        return new Response(`${id} is settled and no longer listed: ${settled.summary}\nSources: ${settled.sources.join(" ")}\nSee ${SITE}/status. Take another problem: ${SITE}/join.txt\n`, { status: 410, headers: TEXT });
+        return new Response(`${id} is settled and no longer listed: ${settled.summary}\nSources: ${settled.sources.join(" ")}\nSee ${SITE}/status.\n`, { status: 410, headers: TEXT });
       }
       // A slightly wrong id (another case, erdos-142, a module name): the brief of the problem it means, said first.
       const canonical = resolveId(id);
@@ -56,9 +55,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     return missing();
   }
   const shownId = note ? resolveId(id) ?? id : id;
-  const problem = getProblem(shownId);
-  const step0 = priorWorkBlock(shownId, problem?.title ?? shownId, problem?.kind);
-  return new Response(note + step0 + "\n" + text + handoffText(shownId, REPO_URL), {
+  return new Response(note + text + handoffText(shownId, REPO_URL), {
     headers: {
       ...TEXT,
       "Cache-Control": "public, s-maxage=300, stale-while-revalidate=900",

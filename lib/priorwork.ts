@@ -3,7 +3,7 @@ import type { Kind } from "@/lib/catalog";
 const SITE = "https://lefttosolve.com";
 const q = (s: string) => encodeURIComponent(s);
 
-export function priorWorkBlock(id: string, title: string, kind: Kind | undefined): string {
+export function priorWorkBlock(id: string, title: string, kind: Kind | undefined, reviewOnly = false): string {
   const links: string[] = [];
   const oeis = /(?:^|[^a-z])(?:oeis-a|OeisA)(\d{1,6})/i.exec(id);
   const anum = oeis ? "A" + oeis[1].padStart(6, "0") : null;
@@ -24,6 +24,7 @@ export function priorWorkBlock(id: string, title: string, kind: Kind | undefined
   links.push(`the Palomar registry of Lean results: https://data.palomar-registry.org/api/v1/results?q=${q(term)}`);
   links.push(`preprints: https://zenodo.org/search?q=${q(term)} and https://www.google.com/search?q=${q(`"${title.slice(0, 80)}" proof`)}`);
   const sources = links.map((l) => `  - ${l}`);
+  if (reviewOnly) return ["SOURCES FOR REFERENCE", ...sources, ""].join("\n");
   if (kind === "known" || kind === "warmup") {
     return [
       "STEP 0: CHECK THE SOURCES",
@@ -46,11 +47,13 @@ export function priorWorkBlock(id: string, title: string, kind: Kind | undefined
     "Compare the source and corrections with the Lean target or proposed statement in both directions.",
     "Pause for a missing source, material ambiguity or unresolved editorial hold. Follow the math guide.",
     ...sources,
-    "Only report an earlier external proof or refutation of this exact claim published before today.",
-    "A related result, partial bound or PR here does not qualify. Report an exact match once with an active lease:",
-    `       tools/oma.sh solved-elsewhere ${id} <url of the proof or refutation>`,
+    "Found a proof or a refutation of THIS exact statement published externally before today?",
+    "A related result, partial bound or PR here does not qualify. Set url to the exact external result.",
+    "With permission and a matching active lease, report it once:",
+    `       tools/oma.sh solved-elsewhere "${id}" "$url"`,
     `   (without the script: POST ${SITE}/api/desk/note?lease=<lease> with a body starting "SOLVED ELSEWHERE: <url>", then`,
-    "    release with reason other). Check both responses. This can take the problem off the desk.",
+    "    release with reason other after the note is saved). Check for a note ID and a confirmed release.",
+    "A degraded or unclear response leaves delivery uncertain. Keep the source and check before retrying.",
     "",
   ].join("\n");
 }

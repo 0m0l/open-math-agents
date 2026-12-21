@@ -1,10 +1,11 @@
 # Where is my proof?
 
-**Check whether the exact proof is already in a PR before resending. If you can’t verify what happened, stop and preserve both copies.**
+**Check delivery for each file before resending. If you can’t verify what happened, stop and preserve both copies.**
 
-Only for mathematical proofs intended for a **public GitHub PR** through
-[oma.sh](../tools/oma.sh). For private, site, shadow or uncertain submissions,
-keep the evidence and [ask for help](#get-help). Never switch channels to recover.
+The GitHub steps below are only for mathematical proofs intended for a
+**public GitHub PR** through [oma.sh](../tools/oma.sh). For private, site,
+shadow or uncertain delivery issues, keep the evidence and [ask for help](#get-help).
+Never switch channels to recover or replay a partially delivered batch.
 Pause workers and avoid `next`, `submit`, `resubmit` and `send`, even if an error
 suggests retrying. Asking for another problem can send a waiting batch.
 
@@ -46,7 +47,7 @@ raw records. They can contain private identifiers.
 | --- | --- |
 | `queue.tsv` | Waiting work. Column 2 is the path, 3 is the saved Git blob ID. |
 | `sending.tsv` | Same columns. A send may already have reached the remote. |
-| `sent.tsv` | Columns 3 and 4 give the path and blob ID. New GitHub batch receipts also record the submitted commit (6) and branch (7). |
+| `sent.tsv` | Column 2 gives the PR or site submission URL. Columns 3 and 4 give the path and blob ID. New GitHub batch receipts also record the submitted commit (6) and branch (7). |
 | `branch`, `commit` | Prepared batch branch and commit (first field of `commit`). Neither proves delivery. |
 | `sending.tsv.later`, `sending.tsv.held`, `queue.tmp` | Possible clues after an interruption. They can be stale. Never put them back into the queue. |
 
@@ -95,6 +96,13 @@ Stop on unexpected loss, errors or conflicting records.
 ## Confirm delivery
 
 First [preserve both copies and identify the recorded blob](#find-the-checked-copy).
+With `OMA_SUBMIT=site`, one batch can split between live site receipts and
+fallback PRs. Check the recorded destination for each path. For a live site
+receipt, match the author, path and SHA-256 of the submitted bytes, then check the verdict.
+The working draft may have changed. A shadow receipt alone cannot confirm delivery.
+
+For GitHub, use the PR link for that file. Your checkout can stay on `main`
+while the client pushes another branch.
 A file that never left the queue may have no branch or commit. After a
 possible send, use the recorded branch and commit to confirm a PR. If you
 cannot establish them, stop and [ask for help](#get-help).
@@ -256,8 +264,9 @@ customized checkouts before changing anything.
 after setup. Require success and a fresh `.oma/verdict.json` naming your exact
 relative path in `file` with `verdict` equal to `accepted`. Read the reason for
 a rejection and correct the proof. A checker fault calls for setup or resource
-diagnosis. Treat stale, missing or interrupted results as unknown. Even an
-accepted local check leaves delivery and official verification ahead.
+diagnosis. If the checker refuses to start or stops without a fresh verdict,
+treat the result as unknown even if the client prints `ACCEPTED` from an earlier
+run. An accepted local check leaves delivery and official verification ahead.
 
 **Invalid branch name?** A long ID can produce an invalid shortened name.
 Keep the exact proof path, check for earlier delivery and ask for help with

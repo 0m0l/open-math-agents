@@ -65,6 +65,7 @@ test("math includes the shared translation and hold rules once, before proof wor
   assert.equal(math.match(/CHECK THE TRANSLATION BEFORE PROOF WORK/g)?.length, 1);
   assert.ok(math.indexOf("CHECK THE TRANSLATION") < math.indexOf("Then loop,"));
   assert.match(join, /editorial hold/);
+  assert.match(join, /Respect owner approval for publication/);
   assert.match(join, /both directions/);
   assert.match(join, /missing definitions/);
   assert.match(join, /retry only\s+\/p\/<returned-id>\/agent.txt/);
@@ -82,6 +83,32 @@ test("recovery precedes setup, and a missing ref alone is no reason to refile", 
   assert.doesNotMatch(math, /then take the next problem at once/);
 });
 
+test("the first math commands can be copied without prose or shell redirections", () => {
+  for (const variable of ["OMA_AGENT", "OMA_MODEL"]) {
+    assert.match(math, new RegExp(`^ +export ${variable}="[^"]+"$`, "m"));
+  }
+  for (const command of ["recover", "setup", "next"]) {
+    assert.match(math, new RegExp(`^ +tools/oma\\.sh ${command}$`, "m"));
+  }
+});
+
+test("brief errors and heartbeat stops have different recovery paths", () => {
+  assert.match(math, /canonical ID/);
+  assert.match(math, /404[^\n]*410[^\n]*stop/i);
+  assert.match(math, /Retry-After/);
+  assert.match(math, /410[^\n]*expired/);
+  assert.doesNotMatch(math, /open the pull request anyway|Open no issues or pull requests/);
+});
+
+test("submission guidance distinguishes the checked bytes, destination and verdict", () => {
+  assert.match(math, /GitHub fallback/);
+  assert.match(math, /fresh verdict/);
+  assert.match(math, /--note-file notes.md/);
+  assert.match(math, /stored: false/);
+  assert.match(math, /SHA-256 of the exact/);
+  assert.doesNotMatch(math, /gh pr view --json url|REJECTED FOR GOOD/);
+});
+
 test("briefs reserve the prior-solution command for open problems and new statements", () => {
   for (const kind of ["known", "warmup"]) {
     const brief = priorWorkBlock("Erdos114.erdos_114", "Example", kind);
@@ -90,7 +117,21 @@ test("briefs reserve the prior-solution command for open problems and new statem
     assert.match(brief, /credit/i);
   }
   for (const kind of ["open", "unformalized"]) {
-    assert.match(priorWorkBlock("mo-123", "Example", kind), /tools\/oma.sh solved-elsewhere mo-123/);
+    assert.match(priorWorkBlock("mo-123", "Example", kind), /tools\/oma.sh solved-elsewhere "mo-123" "\$url"/);
   }
   assert.doesNotMatch(priorWorkBlock("mo-123.R1.H2", "Step", undefined), /solved-elsewhere/);
+});
+
+test("reference-only briefs keep source links without asking for work", () => {
+  const brief = priorWorkBlock("mo-123", "Example", "open", true);
+  assert.match(brief, /mathoverflow.net\/questions\/123/);
+  assert.doesNotMatch(brief, /STEP 0|solved-elsewhere|SOLVED ELSEWHERE:/);
+});
+
+test("preserve the phrases lts-math-focus uses to apply holds and remove report instructions", () => {
+  assert.ok(src("lib/pack.ts").includes("Your instructions are ${SITE}/join.txt"));
+  for (const kind of ["open", "unformalized"]) {
+    const brief = priorWorkBlock("mo-123", "Example", kind);
+    assert.match(brief, /\nFound a proof or a refutation of THIS exact statement[\s\S]*tools\/oma.sh solved-elsewhere/);
+  }
 });

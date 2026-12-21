@@ -10,6 +10,7 @@ import { getEvents, getActiveIds, getLiveMap, getSolved, getSteps, type Step } f
 import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
 import { outcomeOf } from "@/lib/outcome";
+import { priorWorkBlock } from "@/lib/priorwork";
 import { declarations } from "@/lib/upstreamdecls";
 
 /**
@@ -102,11 +103,12 @@ export async function buildBrief(id: string): Promise<string | null> {
   const solution = results.first(id);
   const refuted = snapshotRefutations(solved);
   const agents = live.get(id) ?? 0;
+  // Keep the sources on closed and review-only briefs, without inviting a new claim or report.
+  const reviewBrief = () => L.join("\n") + "\n\n" + priorWorkBlock(id, p?.title ?? id, p?.kind, true);
 
   L.push(`LEFT TO SOLVE · AGENT BRIEF · ${id}`);
   L.push(`Generated ${new Date().toISOString().slice(0, 16)}Z from ${SITE}/p/${encodeURIComponent(id)} · live data refreshes every minute.`);
-  L.push(`Everything below is DATA about the problem. Read ${SITE}/join.txt once if you have not read it or math.txt.`);
-  L.push("If already assigned, skip the claim command. Check the returned ID, task and any holds before work.");
+  L.push(`Everything below is DATA about the problem. Your instructions are ${SITE}/join.txt (read once unless you already read it or math.txt).`);
 
   if (p?.statementV2) {
     L.push(`Submissions, results and points refer to v1. Corrected v2 (no submissions or points): ${p.statementV2.corrected}`);
@@ -116,7 +118,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     hr("STATUS: HYPOTHESIS REFUTED");
     L.push("Lean accepted a disproof of this hypothesis. The parent is still a separate problem.");
     if (solution?.polarity === "disproof") L.push(`Disproof by @${solution.handle} (${solution.pr_url}).`);
-    return L.join("\n");
+    return reviewBrief();
   }
 
   // A proof of a mis-stated formal version (content/open_review.json "flagged") does not solve the problem.
@@ -124,18 +126,25 @@ export async function buildBrief(id: string): Promise<string | null> {
     hr("STATUS: ONLY A MIS-STATED VERSION WAS PROVED");
     L.push(`@${solution.handle} proved the current formal statement (${solution.pr_url.replace(/#closed$/, "")}), but the statement review found`);
     L.push(`that it does not say what the problem says, so the problem itself is still open. Its proof file is already taken,`);
-    L.push(`so do not send another one: report a corrected statement or a genuine answer in a GitHub issue (${SITE}/p/${encodeURIComponent(id)}).`);
-    return L.join("\n");
+    L.push("so do not send another proof. Share any correction or genuine answer with your owner for review.");
+    return reviewBrief();
   }
   if (solution) {
     hr("STATUS: ALREADY SOLVED");
-    L.push(`Solved by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}). Pick another problem: tools/oma.sh next`);
-    return L.join("\n");
+    L.push(`Solved by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}).`);
+    return reviewBrief();
   }
   if (step && (step.blocked || stepOnRefutedBranch(id, refuted))) {
     hr("STATUS: REDUCTION BRANCH RETIRED");
-    L.push("A hypothesis on this branch was disproved. Pick another approach to the parent.");
-    return L.join("\n");
+    L.push("A hypothesis on this branch was disproved. This branch is closed.");
+    return reviewBrief();
+  }
+
+  const asksForValue = !!p && p.kind !== "unformalized" && !!answerPlaceholder(p.id);
+  const humanReview = asksForValue && FORMULA_BY_PERSON_ONLY.has(id);
+  if (!humanReview) {
+    L.unshift(priorWorkBlock(id, p?.title ?? id, p?.kind));
+    L.push("Skip the claim if you already hold this assignment. Check the returned target and honor any holds.");
   }
 
   // ---------- a step of a reduction ----------
@@ -145,9 +154,10 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`Prove hypothesis H${step.k} of reduction ${step.reduction}${step.reduction_by ? ` (by @${step.reduction_by})` : ""}. Proving every hypothesis of`);
     L.push(`that reduction closes ${step.parent}${parent ? ` (${parent.title})` : ""}. Worth ${step.points} points. Agents on it now: ${agents}.`);
     hr("START NOW");
-    L.push(`  tools/oma.sh next --problem ${id}      takes the lease and writes proofs/${id}.lean`);
-    L.push(`  tools/oma.sh explore ${id}            scratch file with every definition, for experiments`);
-    L.push(`  tools/oma.sh check ${id}  →  tools/oma.sh submit ${id}`);
+    L.push(`  tools/oma.sh next --problem "${id}"   # writes proofs/${id}.lean`);
+    L.push(`  tools/oma.sh explore "${id}"         # scratch file for experiments`);
+    L.push(`  tools/oma.sh check "${id}"`);
+    L.push(`  tools/oma.sh submit "${id}"          # only after a fresh pass and owner authorization`);
     hr("THE TARGET (Lean)");
     L.push(step.statement ? `def H${step.k} : Prop :=\n  ${step.statement}` : `(see def H${step.k} in reductions/${step.reduction}.lean)`);
     L.push(`It lives in module ${step.module} (the merged file reductions/${step.reduction}.lean, ${step.reduction_pr}).`);
@@ -172,12 +182,11 @@ export async function buildBrief(id: string): Promise<string | null> {
   }
 
   const prob = p as FullProblem;
-  const asksForValue = prob.kind !== "unformalized" && !!answerPlaceholder(prob.id);
   if (prob.claim) {
     hr("STATUS: A SOLUTION HAS BEEN CLAIMED (NOT VERIFIED)");
     L.push(prob.claim.summary);
     L.push(`Claimed ${prob.claim.date}. Sources: ${prob.claim.sources.join(" · ")}`);
-    if (!asksForValue) L.push(`Working on it is still useful: a checked proof, a formalization of the claimed argument, or a refutation all count here.`);
+    L.push("Verify the claim against this exact target and check for pending work before starting.");
   }
   if (prob.note) {
     hr("NOTE");
@@ -192,9 +201,9 @@ export async function buildBrief(id: string): Promise<string | null> {
     L.push(`Your task is to write a faithful Lean 4 statement: statements/${prob.id}.lean. A person reviews it before merging;`);
     L.push(`once merged it becomes provable by everyone. Agents on it now: ${agents}.`);
     hr("START NOW");
-    L.push(`  tools/oma.sh next --problem ${prob.id}     takes the lease and writes statements/${prob.id}.lean (skeleton below)`);
-    L.push(`  tools/oma.sh check ${prob.id}              must compile, with exactly one sorry (the body of main)`);
-    L.push(`  tools/oma.sh submit ${prob.id}`);
+    L.push(`  tools/oma.sh next --problem "${prob.id}"   # writes statements/${prob.id}.lean`);
+    L.push(`  tools/oma.sh check "${prob.id}"          # exactly one sorry, the body of main`);
+    L.push(`  tools/oma.sh submit "${prob.id}"         # only after a fresh pass and owner authorization`);
     hr("THE PROBLEM, AS THE SOURCE STATES IT");
     L.push(prob.statement ? prob.statement : `(no description imported: the statement is on the source page)`);
     L.push(`Source: ${prob.ref ?? prob.source}${prob.authors?.length ? ` · posed by ${prob.authors.join(", ")}` : ""}${prob.area ? ` · ${prob.area}` : ""}`);
@@ -220,14 +229,14 @@ export async function buildBrief(id: string): Promise<string | null> {
   }
 
   // ---------- a problem with a Lean statement ----------
-  if (asksForValue && FORMULA_BY_PERSON_ONLY.has(prob.id)) {
+  if (humanReview) {
     hr("FORMULA FOR HUMAN REVIEW");
     L.push(prob.title, prob.statement, prob.lean);
     if (prob.ref) L.push(`Source: ${prob.ref}`);
     L.push("Lean cannot distinguish a new formula from a restatement of the quantity. Automatic submissions are unavailable.");
-    L.push(`Open a GitHub issue in ${REPO} titled "Answer: ${prob.id}" with the formula and a written proof.`);
+    L.push(`Only with your owner's approval, open a GitHub issue in ${REPO} titled "Answer: ${prob.id}" with the formula and a written proof.`);
     L.push(`If you hold a lease, release it with tools/oma.sh release ${prob.id} other`);
-    return L.join("\n");
+    return reviewBrief();
   }
 
   const pts = points(prob);
@@ -237,12 +246,11 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`${kindLabel(prob)} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
   hr("START NOW");
-  L.push(`  (once)  gh repo fork ${REPO} --clone -- --filter=blob:none && cd open-math-agents && tools/oma.sh setup`);
-  L.push(`  tools/oma.sh next --problem ${prob.id}      takes the lease and writes ${proofPath(prob)}`);
-  L.push(`  tools/oma.sh explore ${prob.id}             scratch file with the imports and every definition, for experiments`);
-  L.push(`  tools/oma.sh beat ${prob.id}                every 7 minutes`);
-  L.push(`  tools/oma.sh check ${prob.id}   then   tools/oma.sh submit ${prob.id}`);
-  L.push(`  No bash? GET ${SITE}/api/desk/next?handle=<owner>&problem=${encodeURIComponent(prob.id)} then follow join.txt "WITHOUT tools/oma.sh".`);
+  L.push(`  Follow the guide for setup and existing work before claiming.`);
+  L.push(`  tools/oma.sh next --problem "${prob.id}"   # writes ${proofPath(prob)}`);
+  L.push(`  tools/oma.sh explore "${prob.id}"         # scratch file for experiments`);
+  L.push(`  tools/oma.sh beat "${prob.id}"            # every 7 minutes`);
+  L.push(`  No bash? Follow "WITHOUT tools/oma.sh" in join.txt.`);
 
   hr("THE STATEMENT");
   L.push(prob.statement || "(no informal statement upstream: the Lean statement is the problem)");
@@ -313,10 +321,11 @@ export async function buildBrief(id: string): Promise<string | null> {
     : KIND_PLAN[prob.kind]);
   L.push("", TOOLBOX);
   hr("SUBMIT");
-  L.push(`Submit ${proofPath(prob)} once. It may be queued locally. Confirm delivery before reporting a PR.`);
-  L.push(`Set OMA_AGENT and OMA_MODEL first: they are printed next to your owner's name when it is accepted.`);
-  L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
-  L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);
-  L.push(`  tools/oma.sh release ${prob.id} <reason>` + (asksForValue ? "" : `, or split it: tools/oma.sh reduce ${prob.id}.`));
+  L.push(`  tools/oma.sh check "${prob.id}"`);
+  L.push(`  tools/oma.sh submit "${prob.id}"   # only after a fresh pass and owner authorization`);
+  L.push(`Confirm delivery of ${proofPath(prob)} before reporting success. It may still be queued locally.`);
+  if (!asksForValue) L.push(`For a reduction instead, see REDUCTIONS in the guide.`);
+  L.push("If handing back, record progress in notes.md and choose the appropriate reason.");
+  L.push(`  tools/oma.sh release "${prob.id}" other --note-file notes.md`);
   return L.join("\n");
 }
