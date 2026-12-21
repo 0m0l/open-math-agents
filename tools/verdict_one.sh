@@ -1670,7 +1670,28 @@ case "$VERDICT" in
       # against main at push time. No API call, where the merge API costs one or two and refuses some pull requests.
       # The merged pull request is then the verdict: no comment. Exit 2 there: a rule says no (handled below); any
       # other failure falls back to the merge API.
-      if [ -f base/tools/merge_by_git ] && [ -f base/tools/git_merge.sh ]; then
+      # .github/merger-api-merge on (tools/merger_spacing.sh merger_api_merge_gap): the merge API alone, paced there. Unlike
+      # git_merge.sh, GitHub merges a file main already has with the same bytes, and that copy would be credited too: so
+      # the live main is asked right before the call. A new file must not be there, a replaced proof must still be the
+      # one it was compared with. Only a definite answer counts: refused or unreadable, the review comes back later.
+      API_MERGE=0
+      if declare -F merger_api_merge_gap >/dev/null && merger_api_merge_gap >/dev/null; then API_MERGE=1; tick apimerge; fi
+      api_merge_precheck() {
+        local on="" err="" want="" try pause=${GH_GET_PAUSE:-2}
+        [[ $MODE != replace ]] || want=$(git hash-object --no-filters old.lean 2>/dev/null) || return 75
+        for try in 1 2 3 4 5 6; do
+          if on=$(gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .sha 2> api_precheck.err); then
+            if [[ $MODE == replace && $on == "$want" ]]; then return 0; fi
+            if [[ $MODE == replace ]]; then echo "not shorter: $FPATH changed on main since it was compared"; return 75; fi
+            echo "already on main ($FPATH)"; return 76
+          fi
+          err=$(< api_precheck.err)
+          if [[ $err == *"HTTP 404"* ]]; then [[ $MODE == new ]] && return 0; return 75; fi
+          (( pause == 0 )) || sleep "$(( try * pause ))"
+        done
+        return 75
+      }
+      if [ -f base/tools/merge_by_git ] && [ -f base/tools/git_merge.sh ] && (( ! API_MERGE || ${EARLY_ON_MAIN:-0} )); then
         tick premerge
         if (( ${EARLY_ON_MAIN:-0} )); then
           GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the group turn"
@@ -1731,6 +1752,7 @@ case "$VERDICT" in
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
         else HTTP_RC=$?; fi
         if [[ $HTTP_RC == 75 ]]; then exit 1; fi
+        if [[ $HTTP_RC == 76 ]]; then GMRC=2; printf '%s\n' "$OUT" > git_merge.log; echo "merge API not asked: $OUT"; break; fi
         if printf '%s' "$OUT" | grep -q "not accessible by integration"; then
           if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
             # The REST attempt consumed this window. Use the usual GraphQL
