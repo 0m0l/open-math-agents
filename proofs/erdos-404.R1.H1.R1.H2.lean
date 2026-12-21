@@ -21,7 +21,7 @@ private lemma subset_sums_card (p : ℕ) (hp : p.Prime) (w : ℕ → ZMod p) :
     ∀ T : Finset ℕ, (∀ i ∈ T, w i ≠ 0) →
       min p (T.card + 1) ≤ (T.powerset.image (fun S => ∑ i ∈ S, w i)).card := by
   intro T
-  induction T using induction_on with
+  induction T using Finset.induction_on with
   | empty =>
     intro _
     simp
@@ -112,7 +112,7 @@ theorem OMA.solution : OMA.R_erdos_404_R1_H1_R1.H2 := by
       rw [← hval i hi]
       exact pow_padicValNat_dvd
     rw [hq i]
-    exact (mul_div_cancel' hdvd).symm
+    exact (Nat.mul_div_cancel' hdvd).symm
   have hw : ∀ i ∈ Ico a ((j + 1) * p), ((q i : ℕ) : ZMod p) ≠ 0 := by
     intro i hi h0
     have hpd : p ∣ q i := (ZMod.natCast_eq_zero_iff _ _).1 h0
