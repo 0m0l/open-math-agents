@@ -80,7 +80,8 @@ private lemma odd_sigma_imp_sq_or_two_mul_sq {m : ℕ} (hm : m ≠ 0)
     congr 1
     omega
   have hm_eq : m = 2 ^ (m.factorization 2) * u ^ 2 := by
-    rw [hu_sq, ← hm_prod]
+    rw [hu_sq]
+    conv_lhs => rw [← hm_prod]
     by_cases h2 : 2 ∈ m.primeFactors
     · exact (Finset.mul_prod_erase m.primeFactors (fun p => p ^ m.factorization p) h2).symm
     · have hf2 : m.factorization 2 = 0 := by
@@ -112,7 +113,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a007497_R1_H1_R1.H2 := by
   have ha_eq : a n = ArithmeticFunction.sigma 1 (a (n - 1)) := by
     have hsplit : n = (n - 2) + 2 := by omega
     have hprev : n - 1 = (n - 2) + 1 := by omega
-    rw [hsplit, hprev]
+    rw [hprev]
+    conv_lhs => rw [hsplit]
     rfl
   rw [ha_eq] at hodd ⊢
   obtain ⟨k, hk, hform⟩ := odd_sigma_imp_sq_or_two_mul_sq (a_pos (n - 1)).ne' hodd
