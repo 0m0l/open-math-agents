@@ -363,7 +363,7 @@ export async function verifyChain(rs: Receipt[], prev: { seq: number; hash: stri
 export type Blob = { sha256: string; gitBlob: string; size: number; content: string };
 export type SubmissionRow = {
   id: string; handle: string; receivedAt: string; agent: string; model: string; manifest: string; signature: string;
-  keyType: string; files: number; accepted: number; state: "shadow" | "live"; rejected: { path: string; reason: string; receipt?: number }[];
+  keyType: string; files: number; accepted: number; state: "shadow" | "live"; rejected: { path: string; reason: string; receipt?: number; mainCommit?: string }[];
 };
 /** (the index of main, lib/mainindex.ts, is optional: a store without it, or without a fresh one, refuses nothing by it) */
 export interface SubmitStore extends Partial<MainIndexReader> {
@@ -561,6 +561,9 @@ export type MainView = {
   normLen(src: string): number;
   /** lib/mainindex.ts isShorter (tools/prooflen.py shorter): a proof of length `next` replaces one of length `cur`. */
   isShorter(cur: number, next: number): boolean;
+  /** false: older than the hints' age (MAIN_INDEX_MAX_AGE_MS) though young enough for the door's refusals (deadOnMain):
+   * refusals only, no hints. Absent: both. */
+  fresh?: boolean;
 };
 /** The door's reader of main: one snapshot for these paths (null: no usable index). */
 export type MainReader = (paths: string[]) => Promise<MainView | null>;
@@ -582,9 +585,13 @@ export type MainHint = { path: string; reason: OnMainReason; mainCommit: string 
  */
 export async function mainHints(main: MainReader | undefined, files: { path: string; gitBlob: string; content: string }[]): Promise<MainHint[]> {
   if (!main || !files.length) return [];
+  return hintsFrom(await readMain(main, files.map((f) => f.path)), files);
+}
+/** mainHints on a snapshot already read (the door reads ONE per submission: receipt). */
+export function hintsFrom(view: MainView | null, files: { path: string; gitBlob: string; content: string }[]): MainHint[] {
+  if (!files.length) return [];
   try {
-    const view = await main([...new Set(files.map((f) => f.path))]);
-    if (!view || typeof view.commit !== "string" || !view.commit) return [];
+    if (!view || view.fresh === false || typeof view.commit !== "string" || !view.commit) return [];
     const out: MainHint[] = [];
     for (const f of files) {
       const m = view.files.get(f.path);
@@ -599,11 +606,40 @@ export async function mainHints(main: MainReader | undefined, files: { path: str
   }
 }
 
+/**
+ * The door's REFUSALS on main (21 Dec 2026, owner's call: no duplicate enters the queue; Julian's review 21 Dec):
+ *  - proofs/: an EXACT copy (main has these bytes at that path: the batch job's first rule, "already on main"), never
+ *    another version: a shorter proof may replace main's (the 5%/20-character rule stays the batch job's);
+ *  - statements/ and reductions/ (and any other path): the path is on main, whatever the bytes (only a proof is ever
+ *    replaced).
+ * A refused file is not receipted (no receipt, no place in the chain, nothing queued): it comes back in `rejected` with
+ * reason already_on_main and the main commit, as an identical earlier receipt does; the rest of the submission is
+ * receipted as before (a submission refused whole is still a 200 with every file in `rejected`: tools/oma.sh sends a
+ * pull request for any other status). Live mode only. Keys: `${sha256} ${path}`.
+ */
+export function deadOnMain(view: MainView | null, files: { path: string; gitBlob: string; sha256: string }[]): { keys: Set<string>; commit: string } {
+  const keys = new Set<string>();
+  if (!view || typeof view.commit !== "string" || !view.commit) return { keys, commit: "" };
+  for (const f of files) {
+    const on = view.files.get(f.path);
+    if (on && (on.blob === f.gitBlob || !f.path.startsWith("proofs/"))) keys.add(`${f.sha256} ${f.path}`);
+  }
+  return { keys, commit: view.commit };
+}
+/** One snapshot of the site's copy of main for these paths (null: none usable, or any error). */
+async function readMain(main: MainReader | undefined, paths: string[]): Promise<MainView | null> {
+  if (!main || !paths.length) return null;
+  try { return await main([...new Set(paths)]); } catch { return null; }
+}
+
 /** Everything the door checks, then the receipts. `files` maps each path to its content (UTF-8 text). */
 export async function acceptSubmission(
   store: SubmitStore, keys: KeyLookup,
   body: { manifest?: unknown; signature?: unknown; files?: unknown }, now = new Date(),
-  opts: { live?: boolean; guard?: RestoreGuard; siteBytesPerDay?: number; dbMaxBytes?: number; seqMark?: SeqMark; main?: MainReader } = {},
+  opts: { live?: boolean; guard?: RestoreGuard; siteBytesPerDay?: number; dbMaxBytes?: number; seqMark?: SeqMark; main?: MainReader;
+    /** fail closed (21 Dec): in live mode, with `main` given, no usable copy of main = 503 main_index_unavailable (nothing
+     * received) instead of receipting files it could not check */
+    mainRequired?: boolean } = {},
 ): Promise<SubmitResult> {
   // live (phase 2, the site's switch): the receipted files are queued for the batch job, which checks and lands them and
   // credits their authors; shadow: receipted only (the sender's pull request does the rest)
@@ -688,7 +724,7 @@ export async function acceptSubmission(
   if (reserved === "in_progress") return fail(409, "in_progress", "another request with this nonce is being received; wait for its answer (a new manifest needs a new nonce)");
   let committed = false;
   try {
-    const out = await receipt(store, m, body.manifest, body.signature, sig, blobs, id, hold, mode, now, opts.guard, opts.seqMark, opts.main);
+    const out = await receipt(store, m, body.manifest, body.signature, sig, blobs, id, hold, mode, now, opts.guard, opts.seqMark, opts.main, opts.mainRequired);
     committed = out.ok;
     return out;
   } finally {
@@ -699,7 +735,7 @@ export async function acceptSubmission(
 
 async function receipt(
   store: SubmitStore, m: Manifest, manifest: string, signature: string, sig: SshSig, blobs: Blob[], id: string, hold: Hold,
-  mode: "shadow" | "live", now: Date, guard?: RestoreGuard, seqMark?: SeqMark, main?: MainReader,
+  mode: "shadow" | "live", now: Date, guard?: RestoreGuard, seqMark?: SeqMark, main?: MainReader, mainRequired = false,
 ): Promise<SubmitResult> {
   // first come, first receipted: a file (the same bytes at the same path) with a live receipt still queued or landed is
   // taken. Decided again on every attempt, and the claims are written in the same transaction as the receipts, so two
@@ -712,13 +748,22 @@ async function receipt(
   };
   // the bodies the bucket took during this request: an attempt after a moved chain does not put them again
   const inBucket = new Set<string>();
+  // the site's copy of main, ONE snapshot for the whole submission, read before any receipt (never per attempt): exact
+  // copies of main refused (deadOnMain, live mode only), the rest hinted once receipted (mainHints)
+  const view = await readMain(main, m.files.map((f) => f.path));
+  if (mode === "live" && main && mainRequired && !view) {
+    return fail(503, "main_index_unavailable", "the site could not check these files against main just now, so it received nothing rather than queue a copy of a solved problem; send again in a minute (nothing was received)");
+  }
+  const dead = mode === "live" ? deadOnMain(view, m.files) : { keys: new Set<string>(), commit: "" };
   for (let attempt = 0; attempt < 6; attempt++) {
     const firsts = await store.firstReceipts(m.files.map((f) => ({ sha256: f.sha256, path: f.path })), { handle: m.handle, live: mode === "live" });
     const rejected: SubmissionRow["rejected"] = [];
     const fresh: { f: ManifestFile; blob: Blob }[] = [];
     m.files.forEach((f, i) => {
       const first = firsts.get(`${f.sha256} ${f.path}`);
-      if (!first) fresh.push({ f, blob: blobs[i] });
+      // (an earlier receipt of it keeps its answer; with none, an exact copy of main is refused: deadOnMain)
+      if (!first && dead.keys.has(`${f.sha256} ${f.path}`)) rejected.push({ path: f.path, reason: "already_on_main", mainCommit: dead.commit });
+      else if (!first) fresh.push({ f, blob: blobs[i] });
       else if (first.handle.toLowerCase() === m.handle.toLowerCase()) rejected.push({ path: f.path, reason: "already_received", receipt: first.seq });
       // another author's: landed, the file is theirs for good; only queued, it may still be rejected (filed early, a
       // missing statement...), which frees the file: then this sender's copy is receivable, so the client keeps it and
@@ -766,7 +811,7 @@ async function receipt(
       // they keep their receipt and their place.)
       // mainHints: receipted files the site's copy of main says cannot land (advisory: they are receipted and queued like
       // any other; the job-confirmed purge or the lane rejects them), read once the receipts are stored
-      const hints = await mainHints(main, fresh.map(({ f, blob }) => ({ path: f.path, gitBlob: f.gitBlob, content: blob.content })));
+      const hints = hintsFrom(view, fresh.map(({ f, blob }) => ({ path: f.path, gitBlob: f.gitBlob, content: blob.content })));
       return { ok: true, status: 200, mode, submission: id, receipts: receipts.map((r) => ({ seq: r.seq, path: r.path, sha256: r.sha256, entryHash: r.entryHash })), rejected, ...(hints.length ? { mainHints: hints } : {}) };
     }
     await new Promise((res) => setTimeout(res, 20 + Math.random() * 80 * (attempt + 1)));
@@ -1016,7 +1061,7 @@ export const PROTOCOL = {
   sign: `ssh-keygen -Y sign -f <a key on https://github.com/<handle>.keys> -n ${NAMESPACE} manifest  (Ed25519, ECDSA or RSA with SHA-2; not sk- security keys)`,
   post: "POST /api/submit with JSON {manifest, signature (the armored text), files: {<path>: <UTF-8 content>}}",
   receipts: "GET /api/receipts?after=<seq>&limit=<n>: each receipt's line and SHA-256; each line names the hash before it",
-  rejected: "files not receipted, each with a reason: already_received (your own live receipt of these bytes at this path, queued or landed); identical_to_an_earlier_receipt (another author's, landed: taken for good); identical_to_a_queued_receipt (another author's, still queued: not taken yet; send it again later, and it is receipted if theirs is rejected)",
+  rejected: "files not receipted, each with a reason: already_received (your own live receipt of these bytes at this path, queued or landed); identical_to_an_earlier_receipt (another author's, landed: taken for good); identical_to_a_queued_receipt (another author's, still queued: not taken yet; send it again later, and it is receipted if theirs is rejected); already_on_main (with mainCommit: main has these exact bytes at this path, or has this statement or reduction already: it can never land, so it is not receipted; take another problem). A 503 main_index_unavailable means the site could not check against main: nothing was received, send again in a minute",
   mainHints: "advisory only, never a refusal: [{path, reason, mainCommit}] for receipted files that the site's copy of main (at mainCommit, recent) says cannot land: already_on_main (main has this path: these same bytes, or a statement or reduction, which is never replaced) or not_shorter (main has a proof at this path and yours is not at least 5% and 20 characters shorter, comments and spaces not counted, tools/prooflen.py: the batch job's shortest-proof rule). The files are receipted and queued like any other; the batch job rejects them, before any claim once it confirms them on main as it fetches it, or when it claims them. tools/oma.sh prints such a hint only when upstream main, fetched after this answer, confirms it",
   status: "GET /api/submissions/<id> (or /r/<seq>): the signed manifest and its signature (check them with ssh-keygen -Y verify; the SHA-256 of the signature's decoded bytes is each receipt's sig digest) and each receipt's state once live: queued, landed (with the commit on main) or rejected (with the reason)",
   limits: { ...LIMITS, bodyBytes: SUBMIT_BODY_MAX },
