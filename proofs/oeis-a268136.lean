@@ -8,13 +8,13 @@ open OMA.S_oeis_a268136 Nat Finset
 
 /-! ### Part 1: Every `a245769 n` is an odd integer -/
 
-private lemma catalan_dvd_central (m : ℕ) : (m + 1) ∣ choose (2 * m) m := by
+lemma catalan_dvd_central (m : ℕ) : (m + 1) ∣ choose (2 * m) m := by
   exact succ_dvd_centralBinom m
 
-private lemma a245769_term_even {n j : ℕ} (hj : 1 ≤ j) :
+lemma a245769_term_even {n j : ℕ} (hj : 1 ≤ j) :
     ∃ t : ℤ,
       (choose n j : ℚ) * (choose (n + j) j : ℚ) / (2 * (j : ℚ) - 1) = (2 * t : ℚ) := by
-  obtain ⟨m, rfl⟩ := exists_eq_add_of_le hj
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hj
   -- j = 1 + m = m + 1
   rcases catalan_dvd_central m with ⟨c, hc⟩
   -- Show C(n, m+1) * C(n+m+1, m+1) = (2*m + 1) * (2 * C(n+m+1, 2*m+2) * c)
@@ -27,7 +27,7 @@ private lemma a245769_term_even {n j : ℕ} (hj : 1 ≤ j) :
       linear_combination hcb
     have h := choose_mul (n := n + (m + 1)) (k := 2 * (m + 1))
       (s := m + 1) (by omega)
-    rw [hc', add_sub_cancel, show 2 * (m + 1) - (m + 1) = m + 1 by omega] at h
+    rw [hc', Nat.add_sub_cancel, show 2 * (m + 1) - (m + 1) = m + 1 by omega] at h
     rw [show n + (m + 1) = n + m + 1 by omega,
       show 2 * (m + 1) = 2 * m + 2 by omega] at h
     simpa only [add_assoc, mul_assoc, mul_left_comm, mul_comm] using h.symm
@@ -40,7 +40,7 @@ private lemma a245769_term_even {n j : ℕ} (hj : 1 ≤ j) :
     exact_mod_cast hnat
   rw [hq]; push_cast; ring
 
-private lemma a245769_is_odd_int (n : ℕ) : ∃ z : ℤ, Odd z ∧ a245769 n = (z : ℚ) := by
+lemma a245769_is_odd_int (n : ℕ) : ∃ z : ℤ, Odd z ∧ a245769 n = (z : ℚ) := by
   unfold a245769
   rw [sum_range_succ']
   have h0 : (choose n 0 : ℚ) * (choose (n + 0) 0 : ℚ) / (2 * ((0 : ℕ) : ℚ) - 1) = -1 := by
@@ -60,11 +60,11 @@ private lemma a245769_is_odd_int (n : ℕ) : ∃ z : ℤ, Odd z ∧ a245769 n = 
 
 /-! ### Part 2: Four-term recurrence for `a245769` via Zeilberger certificate -/
 
-private def descPoch (x : ℚ) : ℕ → ℚ
+def descPoch (x : ℚ) : ℕ → ℚ
   | 0 => 1
   | r + 1 => descPoch x r * (x - r)
 
-private lemma descPoch_shift (x : ℚ) (r : ℕ) :
+lemma descPoch_shift (x : ℚ) (r : ℕ) :
     descPoch (x + 1) r * (x + 1 - r) = (x + 1) * descPoch x r := by
   induction r with
   | zero => simp [descPoch]
@@ -73,7 +73,7 @@ private lemma descPoch_shift (x : ℚ) (r : ℕ) :
     have h1 : x + 1 - (k : ℚ) = x + 1 - (k : ℚ) := rfl
     linear_combination (x - (k : ℚ)) * ih
 
-private lemma choose_mul_fact_eq_descPoch (m r : ℕ) :
+lemma choose_mul_fact_eq_descPoch (m r : ℕ) :
     (choose m r : ℚ) * (r.factorial : ℚ) = descPoch (m : ℚ) r := by
   induction m generalizing r with
   | zero =>
@@ -105,13 +105,13 @@ private lemma choose_mul_fact_eq_descPoch (m r : ℕ) :
       rw [hfac] at h1
       linear_combination h1 + ((k : ℚ) + 1) * h2 + hdp3
 
-private lemma choose_eq_descPoch (m r : ℕ) :
+lemma choose_eq_descPoch (m r : ℕ) :
     (choose m r : ℚ) = descPoch (m : ℚ) r / (r.factorial : ℚ) := by
   have hne : (r.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (factorial_ne_zero r)
   rw [eq_div_iff hne]
   exact choose_mul_fact_eq_descPoch m r
 
-private lemma choose_succ_left_rat (m r : ℕ) :
+lemma choose_succ_left_rat (m r : ℕ) :
     ((m : ℚ) + 1) * (choose m r : ℚ) = ((m : ℚ) + 1 - r) * (choose (m + 1) r : ℚ) := by
   rw [choose_eq_descPoch, choose_eq_descPoch]
   have hne : (r.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (factorial_ne_zero r)
@@ -119,7 +119,7 @@ private lemma choose_succ_left_rat (m r : ℕ) :
   field_simp [hne]
   linarith [descPoch_shift (m : ℚ) r]
 
-private lemma choose_succ_both_rat (m r : ℕ) :
+lemma choose_succ_both_rat (m r : ℕ) :
     ((r : ℚ) + 1) * (choose (m + 1) (r + 1) : ℚ) = ((m : ℚ) + 1) * (choose m r : ℚ) := by
   have h := add_one_mul_choose_eq m r
   have hq : ((m + 1 : ℕ) : ℚ) * (choose m r : ℚ) =
@@ -128,26 +128,26 @@ private lemma choose_succ_both_rat (m r : ℕ) :
   push_cast at hq
   linarith
 
-private def Fterm (n k : ℕ) : ℚ :=
+def Fterm (n k : ℕ) : ℚ :=
   (choose n k : ℚ) * (choose (n + k) k : ℚ) / (2 * (k : ℚ) - 1)
 
-private def Gterm (n k : ℕ) : ℚ :=
+def Gterm (n k : ℕ) : ℚ :=
   if k = 0 then 0
   else 4 * (choose (n + 2) (k - 1) : ℚ) * (choose (n + k) (k - 1) : ℚ)
 
-private lemma zeilberger_step (n k : ℕ) :
+lemma zeilberger_step (n k : ℕ) :
     ((n : ℚ) + 1) * Fterm n k - (7 * (n : ℚ) + 15) * Fterm (n + 1) k +
       (7 * (n : ℚ) + 13) * Fterm (n + 2) k - ((n : ℚ) + 3) * Fterm (n + 3) k =
     Gterm n (k + 1) - Gterm n k := by
   cases k with
   | zero =>
     simp only [Fterm, Gterm, choose_zero_right, cast_zero, cast_one, add_zero,
-      mul_zero, zero_sub, mul_one, ↓reduceIte, add_eq_zero_iff, one_ne_zero, and_false,
-      add_sub_cancel]
+      mul_zero, zero_sub, mul_one, ↓reduceIte, Nat.add_eq_zero_iff, one_ne_zero, and_false,
+      Nat.add_sub_cancel]
     ring
   | succ j =>
-    simp only [Fterm, Gterm, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
-      add_sub_cancel]
+    simp only [Fterm, Gterm, Nat.Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
+      Nat.add_sub_cancel]
     -- Relate all C(n+a, j+1) to A = C(n+3, j+1), and all C(n+a+j+1, j+1) to B = C(n+j+1, j)!
     set A : ℚ := (choose (n + 3) (j + 1) : ℚ)
     set B : ℚ := (choose (n + j + 1) j : ℚ)
@@ -224,7 +224,7 @@ private lemma zeilberger_step (n k : ℕ) :
     field_simp [hn1, hn2, hn3, hj1, h2j]
     ring
 
-private lemma a245769_sum_range_ge {n N : ℕ} (h : n + 1 ≤ N) :
+lemma a245769_sum_range_ge {n N : ℕ} (h : n + 1 ≤ N) :
     a245769 n = ∑ k ∈ range N, Fterm n k := by
   unfold a245769 Fterm
   rw [sum_subset (range_mono h)]
@@ -233,7 +233,7 @@ private lemma a245769_sum_range_ge {n N : ℕ} (h : n + 1 ≤ N) :
   rw [choose_eq_zero_of_lt hgt]
   simp
 
-private lemma a245769_rec (n : ℕ) :
+lemma a245769_rec (n : ℕ) :
     ((n : ℚ) + 1) * a245769 n - (7 * (n : ℚ) + 15) * a245769 (n + 1) +
       (7 * (n : ℚ) + 13) * a245769 (n + 2) - ((n : ℚ) + 3) * a245769 (n + 3) = 0 := by
   rw [a245769_sum_range_ge (show n + 1 ≤ n + 4 by omega),
@@ -249,22 +249,22 @@ private lemma a245769_rec (n : ℕ) :
   rw [hcongr, sum_range_sub (Gterm n) (n + 4)]
   have h0 : Gterm n 0 = 0 := by simp [Gterm]
   have htop : Gterm n (n + 4) = 0 := by
-    simp only [Gterm, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, ↓reduceIte,
+    simp only [Gterm, Nat.Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, ↓reduceIte,
       show n + 4 - 1 = n + 3 by omega, choose_eq_zero_of_lt (show n + 2 < n + 3 by omega),
       cast_zero, mul_zero, zero_mul]
   rw [h0, htop, sub_self]
 
 /-! ### Part 3: Creative telescoping quadratic form and odd-integrality -/
 
-private def Hform (n : ℚ) (u v w : ℚ) : ℚ :=
+def Hform (n : ℚ) (u v w : ℚ) : ℚ :=
   (-n - n ^ 2) * u ^ 2 + (2 - 12 * n - 8 * n ^ 2) * v ^ 2 + (-1 - 2 * n - n ^ 2) * w ^ 2 +
     (7 + 15 * n + 8 * n ^ 2) * (u * v) + (-3 - 9 * n - 6 * n ^ 2) * (u * w) +
     (1 + 9 * n + 8 * n ^ 2) * (v * w)
 
-private lemma sum_sq_eq_Hform (n : ℕ) (hn : 1 ≤ n) :
+lemma sum_sq_eq_Hform (n : ℕ) (hn : 1 ≤ n) :
     6 * ∑ k ∈ range n, (a245769 k) ^ 2 =
       (n : ℚ) * Hform (n : ℚ) (a245769 (n - 1)) (a245769 n) (a245769 (n + 1)) := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hn
+  obtain ⟨m, rfl⟩ := Nat.Nat.exists_eq_add_of_le hn
   -- n = 1 + m
   induction m with
   | zero =>
