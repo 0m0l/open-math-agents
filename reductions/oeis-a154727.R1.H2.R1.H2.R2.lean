@@ -11,9 +11,9 @@ import Mathlib.Tactic.Ring
 -- Credit: @0thomas
 
 /-!
-For N = 2n let q = N - p, with p prime below n. Keep complements with all
-prime factors greater than N^(1/400). On the ordered list L of logarithms
-of those factors, with repetitions, take the alternating subset sum
+For N = 2n let q = N - p, with p an odd prime below n. Keep squarefree
+complements with all prime factors greater than N^(1/400). On the ordered
+list L of the logarithms of those factors, take the alternating subset sum
 of the positive part of 0.496 log N minus the subset sum.
 
 H1 asks for a lower bound with the Liouville multiplier 1 - lambda(q).
@@ -24,9 +24,9 @@ In H2, fix the first four factors (two for triples). For each sublist of
 the remaining factors, pair it with the complementary sublist. Do all
 cancellation within the first block and within the pair before taking
 the positive part. This can only decrease the upper bound. In particular
-there is no assumption on the sign of a truncated divisor sum. The
-complementation takes place on positions, so no squarefree convention
-or correction for prime powers is required.
+there is no assumption on the sign of a truncated divisor sum. The identity
+on positions works even with repeated factors. The estimates exclude
+repetitions because high prime powers can have large sublist weights.
 -/
 
 namespace OMA.R_oeis_a154727_R1_H2_R1_H2_R2
@@ -39,7 +39,8 @@ def H1 : Prop :=
     let N := 2*n
     let B := (207:ℝ)/200 * (n:ℝ) / Real.log N *
       ∏ r ∈ n.primeFactors.filter (fun r => 2 < r), ((r:ℝ)-1) / ((r:ℝ)-2)
-    let S := ((range n).filter Nat.Prime).filter (fun p => N < ((N-p).minFac ^ 200)^2)
+    let S := ((range n).filter Nat.Prime).filter (fun p =>
+      2 < p ∧ (N-p).primeFactorsList.Nodup ∧ N < ((N-p).minFac ^ 200)^2)
     let L := fun p : ℕ => (N-p).primeFactorsList.map (fun r : ℕ => Real.log (r:ℝ))
     let f := fun z : ℝ => max (62/125 * Real.log N - z) 0
     B < ∑ p ∈ S, (1 - (-1:ℝ)^(L p).length) *
@@ -51,7 +52,8 @@ def H2 : Prop :=
     let N := 2*n
     let B := (207:ℝ)/200 * (n:ℝ) / Real.log N *
       ∏ r ∈ n.primeFactors.filter (fun r => 2 < r), ((r:ℝ)-1) / ((r:ℝ)-2)
-    let S := ((range n).filter Nat.Prime).filter (fun p => N < ((N-p).minFac ^ 200)^2)
+    let S := ((range n).filter Nat.Prime).filter (fun p =>
+      2 < p ∧ (N-p).primeFactorsList.Nodup ∧ N < ((N-p).minFac ^ 200)^2)
     let L := fun p : ℕ => (N-p).primeFactorsList.map (fun r : ℕ => Real.log (r:ℝ))
     let f := fun z : ℝ => max (62/125 * Real.log N - z) 0
     (∑ p ∈ S,
@@ -208,7 +210,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a154727_R1_H2_R1.H2 := by
   let N := 2*n
   let B := (207:ℝ)/200 * (n:ℝ) / Real.log N *
     ∏ r ∈ n.primeFactors.filter (fun r => 2 < r), ((r:ℝ)-1) / ((r:ℝ)-2)
-  let S := ((range n).filter Nat.Prime).filter (fun p => N < ((N-p).minFac ^ 200)^2)
+  let S := ((range n).filter Nat.Prime).filter (fun p =>
+      2 < p ∧ (N-p).primeFactorsList.Nodup ∧ N < ((N-p).minFac ^ 200)^2)
   have hs : S ⊆ (range n).filter Nat.Prime := filter_subset _ _
   exact force_pair n S hs (fun r => Real.log (r:ℝ))
     (fun z : ℝ => max (62/125 * Real.log N - z) 0) B (low n hn) (high n hn)
