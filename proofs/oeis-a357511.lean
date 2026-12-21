@@ -335,7 +335,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a357511.main := by
   obtain ⟨c, hc⟩ : ∃ c : ℕ → ℕ, ∀ k ∈ Icc 1 (p - 1), k * c k = (p - 1).factorial :=
     ⟨fun k => (p - 1).factorial / k, fun k hk => by
       simp only [mem_Icc] at hk
-      exact Nat.Nat.mul_div_cancel' (dvd_factorial (by omega) hk.2)⟩
+      exact Nat.mul_div_cancel' (dvd_factorial (by omega) hk.2)⟩
   -- `p^2` divides `sum c_k * b_k^2`
   have hS : ((p : ℤ) ^ 2) ∣ ∑ k ∈ Icc 1 (p - 1), (c k : ℤ) * (b k) ^ 2 := by
     have hz := sum_zmod_zero hp hp7 b (fun k hk => by
