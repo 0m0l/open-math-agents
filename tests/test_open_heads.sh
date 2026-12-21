@@ -412,6 +412,39 @@ SH
 map18() {  # $1 ws, $2 out, $3 queue: build_open_paths for a site claim (the paths of $T/need18)
   WS=$1 BATCH_MAP_KEEP=$1.keep build_open_paths "$3" "$2" "$T/need18" 2> "$2.log"
 }
+# $4 is the expected operation and timeout in seconds. Simulate 20 s of setup, then charge
+# the requested timeout while a real timeout stops the hung git after 1 s. Files
+# carry the clock and the observed call out of command substitutions (notably merge-base).
+timed_map18() (
+  local clock18=$2.clock calls18=$2.calls start18
+  : > "$calls18"
+  start18=$(date +%s)
+  date() {
+    if [[ ${1:-} != +%s ]]; then command date "$@"
+    elif [[ -s $clock18 ]]; then cat "$clock18"
+    else echo "$start18"; echo $(( start18 + 20 )) > "$clock18"; fi
+  }
+  timeout() {
+    local op="" seconds rc
+    local -a opts=()
+    case " $* " in
+      *" merge-base "*) [[ -e $T/slowmb ]] && op=merge-base ;;
+      *" fetch "*"refs/pull/401/head:"*)
+        [[ -e $T/hang18 ]] && op=401
+        [[ -e $T/hang401one && $* != *refs/pull/998/* ]] && op=solo401 ;;
+      *" fetch "*"refs/pull/405/head:"*) [[ -e $T/hang405 ]] && op=405 ;;
+    esac
+    if [[ -z $op ]]; then command timeout "$@"; return; fi
+    if [[ $1 == -k ]]; then opts=("$1" "$2"); shift 2; fi
+    seconds=$1; shift
+    command timeout "${opts[@]}" 1 "$@"; rc=$?
+    echo "$op $seconds $rc" >> "$calls18"
+    echo $(( $(<"$clock18") + seconds )) > "$clock18"
+    return "$rc"
+  }
+  map18 "$1" "$2" "$3" || return 1
+  [[ $(<"$calls18") == "$4 124" ]] || { echo "expected one timeout ($4 124), got $(<"$calls18")" >&2; return 1; }
+)
 clear_tags; put_heads "$(now)"; noupd; rm -f "$T/byname.args"; f0=$(full)
 mkws "$T/ws18"
 map18 "$T/ws18" "$T/m18" "$T/q18" || fail "18: map failed: $(cat "$T/m18.log")"
@@ -444,9 +477,9 @@ SITE_HEADS_READ_SECONDS=0 map18 "$T/ws18c" "$T/m18c" "$T/q18" || fail "18c: map 
 # its description lists (tools/site_batch.sh .missing); a warning
 printf '401\tproofs/s1.lean\n402\tproofs/s2.lean\n403\tproofs/s3.lean\n404\tproofs/s4.lean\n' > "$T/q18d.paths"; cp "$T/q18" "$T/q18d"
 clear_tags; put_heads "$(now)"; touch "$T/hang18"; f0=$(full); mkws "$T/ws18d"; s0=$(now)
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18d" "$T/m18d" "$T/q18d" || fail "18d: map failed: $(cat "$T/m18d.log")"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18d" "$T/m18d" "$T/q18d" "401 40" || fail "18d: map failed: $(cat "$T/m18d.log")"
 rm -f "$T/hang18"; e18=$(( $(now) - s0 ))
-(( e18 <= 75 )) || fail "18d: $e18 s for a 60 s deadline"
+(( e18 <= 16 )) || fail "18d: $e18 s with a 1 s hang"
 [[ $(full) == "$f0" ]] || fail "18d: listed here ($(( $(full) - f0 )))"
 [[ ! -s $T/m18d && $(sort -n "$T/m18d.missing" | tr '\n' ' ') == "401 402 403 404 " && -e $T/m18d.partial ]] ||
   fail "18d: map $(files "$T/m18d"), missing $(cat "$T/m18d.missing" | tr '\n' ' ')"
@@ -519,8 +552,8 @@ grep -q "0 read again by name (new or updated since)" "$T/m18f.log" || fail "18f
 printf '%s\n' "401 eve 2026-12-05T00:00:00Z" "405 ivy 2026-12-05T00:00:04Z" > "$T/q18g"; printf '401\tproofs/s1.lean\n405\tproofs/s5.lean\n' > "$T/q18g.paths"
 clear_tags; put_heads_list "$(now)" "$h401	refs/pull/401/head" "$v1	refs/pull/405/head"; noupd; pulls_sha "405:$(now):$v2" > "$T/pulls.json"
 touch "$T/hang18" "$T/hang405"; mkws "$T/ws18g"; s0=$(now)
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18g" "$T/m18g" "$T/q18g" || fail "18g: map failed: $(cat "$T/m18g.log")"
-rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18g: $e18 s for a 60 s deadline"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18g" "$T/m18g" "$T/q18g" "405 40" || fail "18g: map failed: $(cat "$T/m18g.log")"
+rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 21 )) || fail "18g: $e18 s with a 1 s hang"
 [[ $(sort -n "$T/m18g.missing" | tr '\n' ' ') == "401 405 " && $(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ') == "405 " ]] ||
   fail "18g: missing '$(cat "$T/m18g.missing" | tr '\n' ' ')', moved '$(cat "$T/m18g.moved" 2>/dev/null | tr '\n' ' ')'"
 # 18g2. the moved batch not the last unread one: #401 pushed since the shared heads (its head.sha not the one they
@@ -528,7 +561,7 @@ rm -f "$T/hang18" "$T/hang405"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail 
 # pipefail when the last unread batch was not moved, and the whole map failed)
 clear_tags; put_heads_list "$(now)" "$v1	refs/pull/401/head" "$v2	refs/pull/405/head"; noupd; pulls_sha "401:$(now):$h401" > "$T/pulls.json"
 touch "$T/hang18" "$T/hang405"; mkws "$T/ws18g2"
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18g2" "$T/m18g2" "$T/q18g" || fail "18g2: map failed (the moved batch not the last unread): $(cat "$T/m18g2.log")"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18g2" "$T/m18g2" "$T/q18g" "401 40" || fail "18g2: map failed (the moved batch not the last unread): $(cat "$T/m18g2.log")"
 rm -f "$T/hang18" "$T/hang405"
 [[ $(tail -1 "$T/m18g2.missing") != 401 ]] || fail "18g2: #401 the last unread batch, the case not tested: '$(cat "$T/m18g2.missing" | tr '\n' ' ')'"
 [[ $(sort -n "$T/m18g2.missing" | tr '\n' ' ') == "401 405 " && $(cat "$T/m18g2.moved" 2>/dev/null | tr '\n' ' ') == "401 " ]] ||
@@ -538,8 +571,8 @@ rm -f "$T/hang18" "$T/hang405"
 # each merge-base hangs, the claim's map still ends by SITE_HEADS_READ_SECONDS (60), every batch unread (was: 60 s each)
 clear_tags; put_heads_list "$(now)" "$h401	refs/pull/401/head" "$h402	refs/pull/402/head" "$h403	refs/pull/403/head" "$h404	refs/pull/404/head"
 noupd; rm -f "$T/byname.args"; mkws "$T/ws18h"; touch "$T/slowmb"; s0=$(now)
-SITE_HEADS_READ_SECONDS=60 map18 "$T/ws18h" "$T/m18h" "$T/q18" || fail "18h: map failed: $(cat "$T/m18h.log")"
-rm -f "$T/slowmb"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18h: $e18 s for a 60 s deadline (the heads read past it)"
+SITE_HEADS_READ_SECONDS=60 timed_map18 "$T/ws18h" "$T/m18h" "$T/q18" "merge-base 40" || fail "18h: map failed: $(cat "$T/m18h.log")"
+rm -f "$T/slowmb"; e18=$(( $(now) - s0 )); (( e18 <= 21 )) || fail "18h: $e18 s with a 1 s hang (the heads read past it)"
 [[ $(sort -n "$T/m18h.missing" | tr '\n' ' ') == "401 402 403 404 " && -e $T/m18h.partial ]] || fail "18h: missing '$(cat "$T/m18h.missing" | tr '\n' ' ')'"
 [[ $(head -1 "$T/byname.args" | grep -oE 'refs/pull/[0-9]+/head:' | sort | tr '\n' ' ') == "refs/pull/401/head: refs/pull/403/head: " ]] ||
   fail "18h: the first fetch mixes the claim's batches with the others: $(head -1 "$T/byname.args")"
@@ -548,7 +581,7 @@ rm -f "$T/slowmb"; e18=$(( $(now) - s0 )); (( e18 <= 80 )) || fail "18h: $e18 s 
 git -C "$T/origin.git" update-ref -d refs/pull/998/head 2>/dev/null
 printf '%s\n' "998 dan 2026-12-05T00:00:00Z" "401 eve 2026-12-05T00:00:01Z" > "$T/q18i"; printf '401\tproofs/s1.lean\n' > "$T/q18i.paths"
 clear_tags; put_heads_list "$(now)" "$h402	refs/pull/402/head"; noupd; touch "$T/hang401one"; f0=$(full); mkws "$T/ws18i"
-SITE_HEADS_READ_SECONDS=120 map18 "$T/ws18i" "$T/m18i" "$T/q18i" || fail "18i: map failed: $(cat "$T/m18i.log")"
+SITE_HEADS_READ_SECONDS=120 timed_map18 "$T/ws18i" "$T/m18i" "$T/q18i" "solo401 60" || fail "18i: map failed: $(cat "$T/m18i.log")"
 rm -f "$T/hang401one"
 [[ $(full) == "$f0" ]] || fail "18i: listed here after a fetch one at a time timed out ($(( $(full) - f0 )))"
 grep -qx 401 "$T/m18i.missing" && grep -qx 998 "$T/m18i.nohead" || fail "18i: missing '$(cat "$T/m18i.missing" | tr '\n' ' ')', nohead '$(cat "$T/m18i.nohead" | tr '\n' ' ')'"
