@@ -3,95 +3,93 @@ import Mathlib
 
 open OMA.S_arxiv_2503_13191
 
-namespace OMA.P_arxiv_2503_13191
-
-variable {E : Type} [Fintype E] [DecidableEq E] {d : ℕ}
-
-/-- Unnormalized weight. -/
-noncomputable def w (β : Fin d → ℝ) (s : (E → Bool) → Fin d → ℝ) (x : E → Bool) : ℝ :=
-  Real.exp (∑ i, β i * s x i)
-
-/-- The summand of the Stein operator for edge `m`. -/
-noncomputable def T (β : Fin d → ℝ) (s : (E → Bool) → Fin d → ℝ) (f : (E → Bool) → ℝ)
-    (x : E → Bool) (m : E) : ℝ :=
-  sigmoid (∑ i, β i * (s (Function.update x m true) i - s (Function.update x m false) i)) *
-      (f (Function.update x m true) - f (Function.update x m false)) +
-    f (Function.update x m false) - f x
-
-theorem sigmoid_eq (L1 L0 : ℝ) :
-    sigmoid (L1 - L0) = Real.exp L1 / (Real.exp L1 + Real.exp L0) := by
+private lemma sigmoid_eq_exp_div (a b : ℝ) :
+    sigmoid (a - b) = Real.exp a / (Real.exp a + Real.exp b) := by
   unfold sigmoid
-  rw [neg_sub, Real.exp_sub]
-  have h1 := Real.exp_pos L1
-  have h0 := Real.exp_pos L0
+  have ha : 0 < Real.exp a := Real.exp_pos a
+  have hb : 0 < Real.exp b := Real.exp_pos b
+  have h1 : Real.exp (-(a - b)) = Real.exp b / Real.exp a := by
+    rw [show -(a - b) = b - a by ring, Real.exp_sub]
+  rw [h1]
   field_simp
 
-theorem pair_zero (β : Fin d → ℝ) (s : (E → Bool) → Fin d → ℝ) (f : (E → Bool) → ℝ)
+private lemma flip_involutive {E : Type} [DecidableEq E] (m : E) :
+    Function.Involutive (fun x : E → Bool => Function.update x m (!x m)) := by
+  intro x
+  funext k
+  by_cases h : k = m
+  · subst h
+    simp
+  · simp [h]
+
+private lemma update_flip {E : Type} [DecidableEq E] (m : E) (x : E → Bool) (b : Bool) :
+    Function.update (Function.update x m (!x m)) m b = Function.update x m b := by
+  simp
+
+private lemma term_add_flip {E : Type} [DecidableEq E] {d : ℕ}
+    (β : Fin d → ℝ) (s : (E → Bool) → Fin d → ℝ) (f : (E → Bool) → ℝ)
     (m : E) (x : E → Bool) :
-    w β s x * T β s f x m +
-      w β s (Function.update x m (!x m)) * T β s f (Function.update x m (!x m)) m = 0 := by
-  have e1 : ∀ b : Bool, Function.update (Function.update x m (!x m)) m b = Function.update x m b :=
-    fun b => Function.update_idem _ _ _
-  simp only [T, e1]
-  have hsum : ∀ y : E → Bool, ∑ i, β i * (s (Function.update y m true) i -
-      s (Function.update y m false) i) =
-      (∑ i, β i * s (Function.update y m true) i) - ∑ i, β i * s (Function.update y m false) i := by
-    intro y; rw [← Finset.sum_sub_distrib]; congr 1; funext i; ring
-  rw [hsum, sigmoid_eq]
-  set a := Real.exp (∑ i, β i * s (Function.update x m true) i)
-  set b := Real.exp (∑ i, β i * s (Function.update x m false) i)
-  have ha : 0 < a := Real.exp_pos _
-  have hb : 0 < b := Real.exp_pos _
+    let g := fun y : E → Bool =>
+      Real.exp (∑ i, β i * s y i) *
+        (sigmoid (∑ i, β i * (s (Function.update y m true) i - s (Function.update y m false) i)) *
+            (f (Function.update y m true) - f (Function.update y m false)) +
+          f (Function.update y m false) - f y)
+    g x + g (Function.update x m (!x m)) = 0 := by
+  intro g
+  dsimp only [g]
+  rw [update_flip, update_flip]
+  set x1 := Function.update x m true with hx1_def
+  set x0 := Function.update x m false with hx0_def
+  set a := ∑ i, β i * s x1 i with ha_def
+  set b := ∑ i, β i * s x0 i with hb_def
+  have hdiff : ∑ i, β i * (s x1 i - s x0 i) = a - b := by
+    simp only [ha_def, hb_def, mul_sub, Finset.sum_sub_distrib]
+  have hsig : sigmoid (a - b) = Real.exp a / (Real.exp a + Real.exp b) :=
+    sigmoid_eq_exp_div a b
+  have hpos : Real.exp a + Real.exp b ≠ 0 := ne_of_gt (add_pos (Real.exp_pos a) (Real.exp_pos b))
+  rw [hdiff, hsig]
   cases hx : x m
-  · -- x is the `false` configuration
-    have hx0 : Function.update x m false = x := by
-      rw [Function.update_eq_self_iff]; exact hx.symm
-    have wx : w β s x = b := by simp only [w, b, hx0]
-    have wfx : w β s (Function.update x m (!false)) = a := by simp [w, a]
-    rw [wx, wfx, Bool.not_false]
-    rw [hx0]
+  · have h1 : Function.update x m (!false) = x1 := by
+      simp [hx1_def]
+    have h0 : x = x0 := by
+      funext k
+      by_cases hk : k = m
+      · subst hk; simp [hx0_def, hx]
+      · simp [hx0_def, hk]
+    rw [h1, h0, ← ha_def, ← hb_def]
     field_simp
     ring
-  · have hx1 : Function.update x m true = x := by
-      rw [Function.update_eq_self_iff]; exact hx.symm
-    have wx : w β s x = a := by simp only [w, a, hx1]
-    have wfx : w β s (Function.update x m (!true)) = b := by simp [w, b]
-    rw [wx, wfx, Bool.not_true]
-    rw [hx1]
+  · have h0 : Function.update x m (!true) = x0 := by
+      simp [hx0_def]
+    have h1 : x = x1 := by
+      funext k
+      by_cases hk : k = m
+      · subst hk; simp [hx1_def, hx]
+      · simp [hx1_def, hk]
+    rw [h0, h1, ← ha_def, ← hb_def]
     field_simp
     ring
 
-theorem edge_zero (β : Fin d → ℝ) (s : (E → Bool) → Fin d → ℝ) (f : (E → Bool) → ℝ) (m : E) :
-    ∑ x : E → Bool, w β s x * T β s f x m = 0 := by
-  let flip : (E → Bool) ≃ (E → Bool) :=
-    { toFun := fun x => Function.update x m (!x m)
-      invFun := fun x => Function.update x m (!x m)
-      left_inv := fun x => by
-        simp only [Function.update_self, Bool.not_not, Function.update_idem,
-          Function.update_eq_self]
-      right_inv := fun x => by
-        simp only [Function.update_self, Bool.not_not, Function.update_idem,
-          Function.update_eq_self] }
-  have h1 : ∑ x : E → Bool, w β s x * T β s f x m =
-      ∑ x : E → Bool, w β s (flip x) * T β s f (flip x) m :=
-    (Equiv.sum_comp flip (fun x => w β s x * T β s f x m)).symm
-  have h2 : ∑ x : E → Bool, (w β s x * T β s f x m + w β s (flip x) * T β s f (flip x) m) = 0 :=
-    Finset.sum_eq_zero fun x _ => pair_zero β s f m x
-  rw [Finset.sum_add_distrib, ← h1] at h2
-  linarith
-
-end OMA.P_arxiv_2503_13191
-
-open OMA.P_arxiv_2503_13191 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2503_13191.main := by
   intro E _ _ d β s f
-  have : ∀ x : E → Bool, ergmDensity β s x * steinOp β s f x =
-      (∑ y : E → Bool, Real.exp (∑ i, β i * s y i))⁻¹ * ∑ m : E, w β s x * T β s f x m := by
-    intro x
-    unfold ergmDensity steinOp
-    rw [Finset.mul_sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => ?_
-    simp only [w, T]
-    ring
-  rw [Finset.sum_congr rfl fun x _ => this x, ← Finset.mul_sum, Finset.sum_comm]
-  rw [Finset.sum_eq_zero fun m _ => edge_zero β s f m, mul_zero]
+  unfold ergmDensity steinOp
+  simp_rw [div_mul_eq_mul_div, ← Finset.sum_div]
+  rw [div_eq_zero_iff]
+  left
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  apply Finset.sum_eq_zero
+  intro m _
+  set g : (E → Bool) → ℝ := fun y =>
+    Real.exp (∑ i, β i * s y i) *
+      (sigmoid (∑ i, β i * (s (Function.update y m true) i - s (Function.update y m false) i)) *
+          (f (Function.update y m true) - f (Function.update y m false)) +
+        f (Function.update y m false) - f y)
+  have hsum : ∑ x : E → Bool, g x = ∑ x : E → Bool, g (Function.update x m (!x m)) := by
+    exact (Equiv.sum_comp (flip_involutive m).toPerm g).symm
+  have hzero : ∑ x : E → Bool, (g x + g (Function.update x m (!x m))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro x _
+    exact term_add_flip β s f m x
+  rw [Finset.sum_add_distrib, ← hsum] at hzero
+  linarith
