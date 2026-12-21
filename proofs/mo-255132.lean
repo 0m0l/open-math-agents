@@ -4,8 +4,11 @@ open Finset Real
 
 -- Problem: On Fourier coefficients of nonnegative function
 -- Upstream: formal-conjectures statements/mo-255132.lean:0 (declaration OMA.S_mo_255132.main)
+-- Credit: @survexman (#86288) and @Pascallisch (#112838) for the preceding proofs.
+-- Original template line from #112838
 -- Credit: @<your GitHub handle> (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+-- Source: https://mathoverflow.net/questions/255132
+-- The bound 3 is due to fedja, https://mathoverflow.net/questions/255132#comment628145_255132.
 
 namespace OMA.Aux255132
 
@@ -14,35 +17,18 @@ open MeasureTheory
 theorem trig {ι : Type} (s : Finset ι) (u : ι → ℝ) (φ : ℝ) :
     ∑ k ∈ s, ∑ j ∈ s, cos (u j - u k + φ) =
       cos φ * ((∑ j ∈ s, cos (u j)) ^ 2 + (∑ j ∈ s, sin (u j)) ^ 2) := by
-  have h : ∀ j k, cos (u j - u k + φ) =
-      cos φ * (cos (u j) * cos (u k)) + cos φ * (sin (u j) * sin (u k))
-        - sin φ * (sin (u j) * cos (u k)) + sin φ * (cos (u j) * sin (u k)) := by
-    intro j k
-    rw [cos_add, cos_sub, sin_sub]; ring
-  have inner : ∀ k, ∑ j ∈ s, cos (u j - u k + φ) =
-      cos φ * ((∑ j ∈ s, cos (u j)) * cos (u k))
-        + cos φ * ((∑ j ∈ s, sin (u j)) * sin (u k))
-        - sin φ * ((∑ j ∈ s, sin (u j)) * cos (u k))
-        + sin φ * ((∑ j ∈ s, cos (u j)) * sin (u k)) := by
-    intro k
-    simp only [h, sum_add_distrib, sum_sub_distrib, mul_sum, sum_mul]
-  simp only [inner, sum_add_distrib, sum_sub_distrib, ← mul_sum]
+  simp only [cos_add, cos_sub, sin_sub, sum_add_distrib, sum_sub_distrib, ← sum_mul, ← mul_sum]
   ring
 
 theorem trig_le {ι : Type} (s : Finset ι) (u : ι → ℝ) (φ : ℝ) :
     ∑ k ∈ s, ∑ j ∈ s, cos (u j - u k + φ) ≤ ∑ k ∈ s, ∑ j ∈ s, cos (u j - u k + 0) := by
   rw [trig, trig, cos_zero, one_mul]
-  have hP : 0 ≤ (∑ j ∈ s, cos (u j)) ^ 2 + (∑ j ∈ s, sin (u j)) ^ 2 := by positivity
-  nlinarith [cos_le_one φ]
+  exact mul_le_of_le_one_left (by positivity) (cos_le_one φ)
 
 theorem range_shift (f : ℤ → ℝ) (M : ℕ) (b : ℤ) :
     ∑ j ∈ range M, f ((j : ℤ) + b) = ∑ x ∈ Finset.Ico b (b + M), f x := by
-  refine sum_nbij' (fun j => (j : ℤ) + b) (fun x => (x - b).toNat) ?_ ?_ ?_ ?_ ?_
-  · intro j hj; simp only [Finset.mem_range] at hj; simp only [Finset.mem_Ico]; omega
-  · intro x hx; simp only [Finset.mem_Ico] at hx; simp only [Finset.mem_range]; omega
-  · intro j hj; simp
-  · intro x hx; simp only [Finset.mem_Ico] at hx; show ((x - b).toNat : ℤ) + b = x; omega
-  · intro j hj; rfl
+  rw [Int.Ico_eq_finset_map, sum_map, show (b + M - b).toNat = M by omega]
+  exact sum_congr rfl fun j _ => congrArg f (add_comm (j : ℤ) b)
 
 theorem key (F : ℝ → ℝ) (hF : IntervalIntegrable F volume 0 1) (hpos : ∀ x, 0 ≤ F x)
     (g : ℤ → ℝ) (hg : ∀ m : ℤ, g m = ∫ x in (0:ℝ)..1, F x * Real.cos (2 * Real.pi * m * x))
@@ -52,26 +38,13 @@ theorem key (F : ℝ → ℝ) (hF : IntervalIntegrable F volume 0 1) (hpos : ∀
   have hint : ∀ m : ℤ, IntervalIntegrable (fun x => F x * Real.cos (2 * Real.pi * m * x)) volume 0 1 := by
     intro m
     exact hF.mul_continuousOn (by fun_prop)
-  -- analytic inequality
-  have hint2 : ∀ (a : ℤ) (k : ℕ), IntervalIntegrable (fun x => ∑ j ∈ range M,
-      F x * Real.cos (2 * Real.pi * (((j:ℤ) - k + a : ℤ) : ℝ) * x)) volume 0 1 := by
-    intro a k
-    have h2 : (fun x => ∑ j ∈ range M,
-        F x * Real.cos (2 * Real.pi * (((j:ℤ) - k + a : ℤ) : ℝ) * x)) =
-        ∑ j ∈ Finset.range M, (fun x => F x * Real.cos (2 * Real.pi * (((j:ℤ) - k + a : ℤ) : ℝ) * x)) := by
-      ext x; rw [Finset.sum_apply]
-    rw [h2]
-    exact IntervalIntegrable.sum _ (fun j _ => hint _)
-  have hint3 : ∀ (a : ℤ), IntervalIntegrable (fun x => ∑ k ∈ range M, ∑ j ∈ range M,
-      F x * Real.cos (2 * Real.pi * (((j:ℤ) - k + a : ℤ) : ℝ) * x)) volume 0 1 := by
-    intro a
-    have h2 : (fun x => ∑ k ∈ range M, ∑ j ∈ range M,
-        F x * Real.cos (2 * Real.pi * (((j:ℤ) - k + a : ℤ) : ℝ) * x)) =
-        ∑ k ∈ range M, (fun x => ∑ j ∈ range M,
-          F x * Real.cos (2 * Real.pi * (((j:ℤ) - k + a : ℤ) : ℝ) * x)) := by
-      ext x; rw [Finset.sum_apply]
-    rw [h2]
-    exact IntervalIntegrable.sum _ (fun k _ => hint2 a k)
+  -- Apply the same integrability argument to the inner and outer sums.
+  have sumInt {f : ℕ → ℝ → ℝ} (h : ∀ j, IntervalIntegrable (f j) volume 0 1) :
+      IntervalIntegrable (fun x => ∑ j ∈ range M, f j x) volume 0 1 :=
+    ⟨integrable_finsetSum _ (f := f) (fun j _ => (h j).1),
+     integrable_finsetSum _ (f := f) (fun j _ => (h j).2)⟩
+  have hint2 (a : ℤ) (k : ℕ) := sumInt (fun j => hint ((j : ℤ) - k + a))
+  have hint3 (a : ℤ) := sumInt (hint2 a)
   have hU : ∀ a : ℤ, ∑ k ∈ range M, ∑ j ∈ range M, g ((j:ℤ) - k + a) =
       ∫ x in (0:ℝ)..1, ∑ k ∈ range M, ∑ j ∈ range M,
         F x * Real.cos (2 * Real.pi * (((j:ℤ) - k + a : ℤ) : ℝ) * x) := by
@@ -100,12 +73,8 @@ theorem key (F : ℝ → ℝ) (hF : IntervalIntegrable F volume 0 1) (hpos : ∀
     refine sum_congr rfl (fun j _ => ?_)
     congr 1; ring
   have hS : ∑ l ∈ Finset.Icc (-(N:ℤ)) N, g (l + μ) = ∑ x ∈ Finset.Icc (μ - N) (μ + N), g x := by
-    refine sum_nbij' (fun l => l + μ) (fun x => x - μ) ?_ ?_ ?_ ?_ ?_
-    · intro l hl; simp only [mem_Icc] at hl ⊢; omega
-    · intro l hl; simp only [mem_Icc] at hl ⊢; omega
-    · intro l hl; simp
-    · intro l hl; simp
-    · intro l hl; rfl
+    rw [sub_eq_add_neg, ← map_add_left_Icc, sum_map]
+    exact sum_congr rfl fun l _ => congrArg g (add_comm l μ)
   have hB : ∀ k ∈ range M, ∑ l ∈ Finset.Icc (-(N:ℤ)) N, g (l + μ) ≤
       ∑ j ∈ range M, g ((j:ℤ) - k + (μ - N)) + ∑ j ∈ range M, g ((j:ℤ) - k + (μ - N + M))
         + ∑ j ∈ range M, g ((j:ℤ) - k + (μ - N + 2 * M)) := by
