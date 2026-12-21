@@ -38,11 +38,11 @@ export BATCH_LIST_SHARE=0
 # seconds (CASE_SECONDS, each case alone on a 4-vCPU box; longest first, each to the least loaded shard; a case not listed counts 20 s), so every case
 # (a new one too) is in exactly one shard and the shards take about the same time. TEST_CASES="3 7b 41": only those.
 # Neither set: every case, in order. Each shard has its own mock servers, ports and files (fx), so shards can run at once.
-CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:6 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
+CASE_SECONDS="1:3 2:15 3:4 4:5 5:22 6:40 7:3 8:2 7b:8 9:2 10:7 11:44 12:12 13:1 14:45 15:4 16:12 17:8 18:2 19:2 20:4 21:9 22:3 23:15
 24:10 25:2 26:77 27:7 28:10 29:10 30:2 31:2 32:4 33:3 34:2 35:2 36:11 37:43 38:3 39:11 40:12 41:111 42:3 43:4 44:2
 45:51 46:7 47:43 48:2 49:5 50:76 51:9 52:10 53:17 54:9 55:21 56:66 57:2 58:16 59:13 60:8 61:3 62:17 63:15 64:13 65:21
 66:1 67:9 68:12 69:3 71:61 72:6 73:5 74:4 75:2 76:5 77:8 78:3 79:1 80:3 71b:172 71c:71 70:5 81:11 82:6 83:31 84:3
-85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3"
+85:64 86:83 87:3 88:73 89:30 90:80 91:55 92:8 93:10 94:15 95:2 96:12 97:2 98:20 99:30 99e:40 100:20 101:20 102:5 103:30 103b:25 103c:20 103d:12 103e:2 103f:40 103g:3 103h:3 105:60 106:15"
 # The case ids, from this file's own guards (a guard that is not `if want <id>; then` at a line's start is no case)
 ALLCASES=" $(awk '/^if want [^;[:space:]]+; then/ { c = $3; sub(/;$/, "", c); printf "%s ", c }' "$0") "
 [[ $ALLCASES =~ [^[:space:]] ]] || { echo "no cases found in $0" >&2; exit 2; }
@@ -146,6 +146,10 @@ export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost
 export BATCH_LIST_GAP=0 BATCH_LIST_RETRY_SLEEP=0 SITE_LIST_RETRY_SECONDS=0
 export LEANFAST_URL="http://127.0.0.1:$LPORT" LEANFAST_KEY_ID=test-key LEANFAST_SECRET=$MOCK_LF_SECRET SITE_REMOTE_WAVES=1
+# These loopback tests use short synthetic deadlines to exercise dispatch after a claim.
+export SITE_CLAIM_REMOTE_MIN=0
+# (the send margin, SITE_REMOTE_SEND_MARGIN: off in every case but 106, whose waits are seconds long)
+export SITE_REMOTE_SEND_MARGIN=0
 up=0
 for _ in $(seq 1 50); do
   kill -0 "$MOCK" 2>/dev/null && kill -0 "$MOCKLF" 2>/dev/null || break   # (a mock that could not bind its port: gone)
@@ -379,6 +383,40 @@ SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_
 [[ $(reported 67) == landed* && $(reported 68) == landed* && $(reported 69) == landed* ]] || fail "6d: the ladder did not land: $(reported 67) / $(reported 68) / $(reported 69)"
 mapfile -t ct < <(git --git-dir="$fx/origin.git" log --reverse --format=%ct "$main0..main")
 (( ${#ct[@]} >= 3 && ct[1] - ct[0] >= 4 )) || fail "6d: ${#ct[@]} landing commits, the first two $(( ${ct[1]:-0} - ${ct[0]:-0} )) s apart (want 3, >= 4)"
+# (6f) the lane's overlap, SITE_CHECKED_FILE (21 Dec 03:35-04:03Z: a lane in a ladder sent the checking server nothing
+# for 27 min, its next claim held until the whole ladder landed): the same ladder; the claim says its checks are over
+# (the marker) as soon as nothing is on the server and the files left only wait for a link to land, before the
+# ladder's second landing, and the ladder still lands whole. SITE_LANE_CHECKED_EARLY=0: the marker after the checks
+# only, as before (after the last landing commit's time); SITE_REMOTE_FAULT=local (a file may be checked here): never early
+setup
+printf '%s\n' "167/sH statements/c9.lean alice s-c9" "168/sH reductions/c9.R1.lean alice r-c9" "169/sH proofs/c9.R1.H1.lean alice p-c9" | claim
+rm -f "$fx/ck"; SITE_CHECKED_FILE="$fx/ck" SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6f: $(tail -5 "$fx/err")"
+[[ $(reported 167) == landed* && $(reported 168) == landed* && $(reported 169) == landed* ]] || fail "6f: the ladder did not land: $(reported 167) / $(reported 168) / $(reported 169)"
+grep -q "the lane's overlap: nothing on the checking server, 2 files wait only for a prerequisite of this claim to land" "$fx/err" || fail "6f: not marked early: $(grep -i overlap "$fx/err" | head -3)"
+(( $(grep -c "its checks are over for the lane" "$fx/err") == 1 )) || fail "6f: marked more than once"
+el=$(grep -n "its checks are over for the lane" "$fx/err" | head -1 | cut -d: -f1); wl=$(grep -n "wave: landing" "$fx/err" | sed -n 2p | cut -d: -f1)
+[[ $el =~ ^[0-9]+$ && $wl =~ ^[0-9]+$ ]] && (( el < wl )) || fail "6f: the marker came after the ladder's second wave (lines $el / $wl)"
+[[ -e $fx/ck ]] || fail "6f: no marker"
+mapfile -t ct < <(git --git-dir="$fx/origin.git" log --reverse --format=%ct "$main0..main")
+(( ${#ct[@]} >= 3 && $(stat -c %Y "$fx/ck") <= ct[1] )) || fail "6f: the marker ($(stat -c %Y "$fx/ck")) not before the ladder's second landing (${ct[1]:-none}): the end's mark rewrote it?"
+# (after the mark nothing is checked here (LCE1 P1): the ladder's last link fails the server's lint, which would be checked
+# here: it goes back for a hosted runner (needsLocal) instead, unchecked; the first two links land)
+setup
+printf '%s\n' "167/sH statements/c9.lean alice s-c9" "168/sH reductions/c9.R1.lean alice r-c9" "169/sH proofs/c9.R1.H1.lean alice lintbad-c9" | claim
+rm -f "$fx/ck"; SITE_CHECKED_FILE="$fx/ck" SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 run || fail "6f lint: $(tail -5 "$fx/err")"
+grep -q "its checks are over for the lane" "$fx/err" || fail "6f lint: not marked early"
+[[ $(reported 167) == landed* && $(reported 168) == landed* ]] || fail "6f lint: $(reported 167) / $(reported 168)"
+[[ $(reported 169) == "defer needs hosted runner: the checking server's lint failed"* && $(nl 169) == 1 && $(local_checks) == 0 ]] ||
+  fail "6f lint: after the mark: $(reported 169) needsLocal $(nl 169), local $(local_checks)"
+grep -q "this claim said its checks were over (r_checked_early): the checks here do not start" "$fx/err" || fail "6f lint: run_phases not stopped"
+for v in "SITE_LANE_CHECKED_EARLY=0" "SITE_REMOTE_FAULT=local"; do
+  setup
+  printf '%s\n' "167/sH statements/c9.lean alice s-c9" "168/sH reductions/c9.R1.lean alice r-c9" "169/sH proofs/c9.R1.H1.lean alice p-c9" | claim
+  rm -f "$fx/ck"; env "$v" SITE_CHECKED_FILE="$fx/ck" SITE_REMOTE_ACCEPT=land BATCH_WAVE_SECONDS=3600 SITE_WAVE_MIN_SECONDS=3600 SITE_DEPWAIT_MIN_SECONDS=5 bash -c 'RC=0; WS="$1/ws" BC="$1/bc" LANES=2 bash "$1/repo/tools/site_batch.sh" > "$1/out" 2> "$1/err" || RC=$?; exit $(( RC == 6 ? 0 : RC ))' _ "$fx" || fail "6f $v: $(tail -5 "$fx/err")"
+  [[ $(reported 169) == landed* ]] || fail "6f $v: the ladder did not land: $(reported 169)"
+  ! grep -q "its checks are over for the lane" "$fx/err" || fail "6f $v: marked early"
+  [[ -e $fx/ck ]] || fail "6f $v: no marker at the end"
+done
 # (6e) a minimum that outlasts the wait or the run: the sleep for it is cut at the time left (r_budget: the wait's
 # end, SITE_REMOTE_WAIT_MAX; the run's deadline less SITE_REMOTE_TAIL), so the claim ends on time: the accepted
 # statement lands at the end, its dependents not sent go back, not landed
@@ -1033,7 +1071,19 @@ echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/see
 echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
 SITE_REMOTE_ACCEPT=land SITE_REMOTE_MIN_PART=1 run || fail "7 own path: $(tail -5 "$fx/err")"
 [[ $(reported 522) == landed* && $(jq -s '.[-1].oma_commit' "$MOCK_LF/posts.log") == "\"$main0\"" ]] || fail "7 own path: $(reported 522), sent on $(jq -s -c '[.[].oma_commit]' "$MOCK_LF/posts.log")"
-[[ $(reported 523) == "defer its own path on the main the checking server checked it against is not the one this claim meant: checked again" ]] || fail "7 own path: $(reported 523)"
+# (20 Dec: 523 waits for room until 522's verdict, read against the newer main: that main holds its path, so it is never
+# sent again after the 429, r_moved: back keeping its place, no slot spent on a verdict this claim could not take)
+[[ $(reported 523) == "defer proofs/s2.lean changed on main after this claim began: tried again on main as it is" &&
+   $(jq -s '[.[] | select(any(.files[]; .id == "s523"))] | length' "$MOCK_LF/posts.log") == 1 ]] ||
+  fail "7 own path, the newer main known before it is sent: $(reported 523), posts $(jq -c '[.files[].id]' "$MOCK_LF/posts.log" | tr '\n' ' ')"
+# (sent before that main is known here, both in one part: the server's rejection against it is weighed against START,
+# so checked again, never rejected)
+setup
+printf '%s\n' "524 statements/w524.lean alice w524" "525 proofs/s2.lean bob rejectme-s2" | claim
+echo "theorem s2 : True := trivial" > "$fx/seed/proofs/s2.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm other-lane
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"; git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+SITE_REMOTE_ACCEPT=land run || fail "7 own path, one part: $(tail -5 "$fx/err")"
+[[ $(reported 525) == "defer its own path on the main the checking server checked it against is not the one this claim meant: checked again" ]] || fail "7 own path, one part: $(reported 525)"
 
 # --- round 5 of the reviews (RESPONSES.md "Round 5"): one case per behavioural fix -------------------------------------
 
@@ -1809,6 +1859,10 @@ printf '%s\n' "883 proofs/s2.lean alice p-s2" "884 statements/e8.lean erin fine-
 SITE_DEADLINE=$(( $(date +%s) + 150 )) SITE_CHECK_MAX=20 SITE_REMOTE_TRY_TIMEOUT=60 SITE_REMOTE_TAIL=5 BATCH_WAVE_SECONDS=2 \
   SITE_REMOTE_ACCEPT=land run || fail "real lapse: $(tail -5 "$fx/err")"
 grep -q "the claim holds nothing any more (its lease lapsed): nothing lands" "$fx/err" && [[ $(local_checks) == 0 && $(site_commits) == 0 ]] ||
+  fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
+
+fi
+
 # 88c. (renew-retry review, P1) A wave on a runner with no land_until (no time kept for checks here: no deadline):
 # its renewal is never held past its 3 tries by the lease's retries (QA_UNTIL is for the landing after the checks
 # only), so a site 503 does not stop the remote loop's polls, sends and waves for up to an hour.
@@ -1822,9 +1876,6 @@ grep -q "wave" "$fx/err" || fail "88c: no wave ran: $(tail -5 "$fx/err")"
 (( $(grep -c . "$MOCK_SITE/renew503.log" 2>/dev/null || echo 0) >= 3 )) || fail "88c: the wave's renewal never answered 503"
 ! grep -qE "\(renew\): try [4-9] failed" "$fx/err" || fail "88c: a renewal in a wave was held past its 3 tries: $(grep -E 'renew' "$fx/err" | tail -3)"
 (( t1 - t0 < 120 )) || fail "88c: the run took $(( t1 - t0 ))s"
-
-fi
-  fail "real lapse: local $(local_checks), $(site_commits) commits: $(grep -E 'wave|lapse' "$fx/err" | tail -3)"
 
 fi
 # 89. (Guillaume, 8 Dec, the rented runner's first run: its three accepts were shorter proofs, all sent back for a hosted
@@ -2771,6 +2822,81 @@ if want 103e; then
   recheck_outbox_send 1 && ! recheck_outbox_pending || { echo "recheck_outbox_send: kept after 200"; FAILS=1; }
   rm -rf "$r"; exit "$FAILS"
 ) || fail "103e: the lane's functions (above)"
+
+fi
+# 105. (20 Dec, hz1: of its 255 site verdicts in the 16:47Z hour, 85 "a step needs its reduction merged", 43 "already
+# proved") No slot is spent on a known verdict. (a) A step proof, and a reduction of a step, whose reduction is neither
+# on main nor in the claim: never sent, nothing checked here; deferred (block: a week at most, then rejected, saying
+# so). A step proof whose reduction is on main: sent and landed. (b) A proof that replaces one on main and is not
+# shorter by the shortest-proof rule (tools/prooflen.py): rejected before any check, in the stock check's words; a
+# shorter one is sent. Without prooflen.py in the tools tree (every other case): sent, as before. (c) A file sent after
+# a wave, whose own path reached main (someone else's commit) after the claim began, main as fetched here by the wave
+# holding it: not sent, back keeping its place.
+if want 105; then
+pmsg="its prerequisite reductions/q1.R1.lean is not on main yet: tried again once it is"
+setup
+mkdir -p "$fx/seed/reductions"; echo "r-q4" > "$fx/seed/reductions/q4.R1.lean"
+git -C "$fx/seed" add -A; GIT_COMMITTER_DATE="2026-11-01T00:00:01Z" git -C "$fx/seed" commit -qm q4; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+printf '%s\n' "1051 proofs/q1.R1.H1.lean alice p-q1" "1052 proofs/s2.lean bob p-s2" "1053 reductions/q3.R1.H1.R1.lean carol r-q3" \
+  "1054 proofs/q2.R1.H1.lean dave p-q2" "1055 proofs/q4.R1.H1.lean erin p-q4" | claim; old 1054
+SITE_REMOTE_ACCEPT=land run || fail "105a: $(tail -5 "$fx/err")"
+[[ $(reported 1051) == "defer $pmsg" && $(reported 1053) == "defer its prerequisite reductions/q3.R1.lean is not on main yet: tried again once it is" ]] ||
+  fail "105a: $(reported 1051) / $(reported 1053)"
+[[ $(reported 1054) == "rejected its prerequisite reductions/q2.R1.lean is not on main yet: tried again once it is (waited a week)" ]] || fail "105a, a week: $(reported 1054)"
+[[ $(reported 1052) == landed* && $(reported 1055) == landed* && $(local_checks) == 0 ]] || fail "105a: $(reported 1052) / $(reported 1055), local $(local_checks)"
+[[ $(jq -r '.files[].id' "$MOCK_LF/posts.log" | sort | tr '\n' ' ') == "s1052 s1055 " ]] || fail "105a: sent $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ')"
+# (b)
+setup; cp "$here/tools/prooflen.py" "$fx/repo/tools/"
+echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"; echo "theorem s3 : True := by trivial -- a long proof" > "$fx/seed/proofs/s3.lean"
+git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm p23; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+printf '%s\n' "1056 proofs/s2.lean alice theorem s2 : True := by   trivial" "1057 proofs/s3.lean bob p-s3" | claim
+SITE_REMOTE_ACCEPT=land run || fail "105b: $(tail -5 "$fx/err")"
+[[ $(reported 1056) == "rejected already proved: proofs/s2.lean is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: 25, current: 25); otherwise take another problem" ]] ||
+  fail "105b: $(reported 1056)"
+[[ $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ') == "s1057 " ]] || fail "105b: sent $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ')"
+grep -q "proofs/s2.lean (receipt 1056): not shorter than the proof on main (25, main's 25): rejected before any check" "$fx/err" || fail "105b: no log line"
+# (c)
+setup
+printf '%s\n' "1058/s1058 statements/n4.lean alice n4" "1059/s1058 proofs/n4.lean alice p-n4" | claim
+echo "someone's p-n4" > "$fx/seed/proofs/n4.lean"; git -C "$fx/seed" add -A; git -C "$fx/seed" commit -qm n4p
+echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+SITE_REMOTE_ACCEPT=land run || fail "105c: $(tail -5 "$fx/err")"
+[[ $(reported 1058) == landed* && $(reported 1059) == "defer proofs/n4.lean changed on main after this claim began: tried again on main as it is" ]] ||
+  fail "105c: $(reported 1058) / $(reported 1059)"
+[[ $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' ') == "s1058 " && $(local_checks) == 0 ]] || fail "105c: sent $(jq -r '.files[].id' "$MOCK_LF/posts.log" | tr '\n' ' '), local $(local_checks)"
+
+fi
+# 106. The send margin (20 Dec, 20:04:02Z: a part sent ~16 min before the wait's end waited in hz1's queue and 19 of
+# its 40 files were cut, hz1's work on them lost). (a) A fixed margin longer than the wait: nothing is sent, the files
+# keep their place (no try used, no infra deferral) and the claim ends at once, not at the wait's end. (b) auto: the
+# server's queue (queued_all = limit 120 less room 3 = 117) times 13 s plus 180 s (1701 s) is more than a 600 s wait:
+# nothing sent; with 1 s a queued file (297 s, raised to 300) under it: sent, landed. (c) check mode: no margin.
+# (a) also: exit 7 (backs off, SM1 review P2).
+if want 106; then
+setup
+printf '%s\n' "1061 proofs/s2.lean alice p-s2" "1062 proofs/s3.lean bob p-s3" | claim
+t0=$(date +%s); SITE_REMOTE_SEND_MARGIN=30 SITE_REMOTE_WAIT_MAX=10 SITE_REMOTE_ACCEPT=land run
+(( $(date +%s) - t0 < 8 )) || fail "106a: the claim ran $(( $(date +%s) - t0 )) s (want: ends at once, not at the wait's end)"
+(( $(posts) == 0 && $(local_checks) == 0 )) || fail "106a: posts $(posts), local $(local_checks)"
+(( RC == 7 )) || fail "106a: exit $RC (want 7: the lane backs off instead of claiming again at once into the margin)"
+smsg="defer not sent: too near the end of the wait for the checking server to check it in time (send margin): tried again"
+[[ $(reported 1061) == "$smsg" && $(reported 1062) == "$smsg" ]] || fail "106a: $(reported 1061) / $(reported 1062)"
+grep -q "files not sent: .*under the send margin (30s" "$fx/err" || fail "106a: no log line: $(grep -i margin "$fx/err")"
+# (b)
+setup; echo 3 > "$MOCK_LF/room"
+printf '%s\n' "1063 proofs/s2.lean alice p-s2" "1064 proofs/s3.lean bob p-s3" | claim
+SITE_REMOTE_SEND_MARGIN=auto SITE_REMOTE_WAIT_MAX=600 SITE_REMOTE_ACCEPT=land run
+(( $(posts) == 0 )) && [[ $(reported 1063) == "$smsg" ]] && grep -q "under the send margin (1701s: queue 117)" "$fx/err" ||
+  fail "106b: posts $(posts), $(reported 1063): $(grep -i margin "$fx/err")"
+setup; echo 3 > "$MOCK_LF/room"
+printf '%s\n' "1065 proofs/s2.lean alice p-s2" "1066 proofs/s3.lean bob p-s3" | claim
+(unset SITE_REMOTE_SEND_MARGIN; SITE_REMOTE_SEND_FILE_SECONDS=1 SITE_REMOTE_WAIT_MAX=600 SITE_REMOTE_ACCEPT=land run) || fail "106b, 300 s: $(tail -5 "$fx/err")"
+(( $(posts) == 1 )) && [[ $(reported 1065) == landed* && $(reported 1066) == landed* ]] || fail "106b, 300 s: posts $(posts), $(reported 1065) / $(reported 1066)"
+# (c)
+setup; echo 3 > "$MOCK_LF/room"
+printf '%s\n' "1067 proofs/s2.lean alice p-s2" | claim
+(unset SITE_REMOTE_SEND_MARGIN; run) || fail "106c: $(tail -5 "$fx/err")"
+(( $(posts) == 1 )) && [[ $(reported 1067) == landed* ]] || fail "106c: check mode: posts $(posts), $(reported 1067)"
 
 fi
 case_done

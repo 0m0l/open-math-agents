@@ -35,6 +35,21 @@ import { announcedClaims } from "@/lib/claims";
 import UseCases, { hasUseCases } from "@/components/UseCases";
 
 export const revalidate = 180;
+
+// generateMetadata and the page both need the full problem: one D1 read for the two (and for a re-render of the same
+// page within a few seconds in this isolate), instead of one each. The statement and references change only when the
+// catalogue is rebuilt, so a copy at most FULL_TTL old is the same data. Bounded: expired entries are dropped.
+const FULL_TTL = 10_000;
+const fullRecent = new Map<string, { at: number; p: ReturnType<typeof getFull> }>();
+function getFullOnce(id: string): ReturnType<typeof getFull> {
+  const now = Date.now();
+  const hit = fullRecent.get(id);
+  if (hit && now - hit.at < FULL_TTL) return hit.p;
+  if (fullRecent.size >= 256) for (const [k, v] of fullRecent) if (now - v.at >= FULL_TTL) fullRecent.delete(k);
+  const p = getFull(id);
+  if (fullRecent.size < 256) fullRecent.set(id, { at: now, p });
+  return p;
+}
 export const dynamicParams = true;
 export function generateStaticParams() { return []; }
 
@@ -49,7 +64,7 @@ function pageDescription(p: Problem & { statement: string }, max = 160) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const id = idParam((await params).id);
   if (!id) return {};
-  const p = await getFull(id);
+  const p = await getFullOnce(id);
   // The title and statement in plain Unicode (texPlain), not raw TeX: "$\sum 1/p$" in a search result reads as noise.
   if (p) return { title: shortTitle(texPlain(p.title)), description: pageDescription(p), alternates: { canonical: `/p/${encodeURIComponent(p.id)}` } };
   const st = parseStep(id);
@@ -118,7 +133,7 @@ export default async function ProblemPage({ params }: Props) {
   if (phys && PHYSICS_ENABLED && physicsProblem(phys[1])) redirect(`/physics/p/${encodeURIComponent(phys[1])}`);
   const id = idParam(raw);
   if (!id) notFound();
-  const p = await getFull(id);
+  const p = await getFullOnce(id);
   const isStep = !p && STEP_RE.test(id);
   if (!p && !isStep) {
     // A reduction id (X.R1, as the feed lists "split it into steps"): its page is the page of what it splits.

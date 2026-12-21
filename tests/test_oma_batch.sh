@@ -271,7 +271,8 @@ rm -f proofs/p-z.lean proofs/p-r.lean .oma/leases/p-z .oma/leases/p-r
 
 # 5. status shows the batch; next tells the desk this client batches, and does not send a batch that is not due.
 OUT="$(tools/oma.sh status 2>&1)"
-check "status: lists the waiting files" '[[ "$OUT" == *"batch: 3 files waiting"* ]]'
+check "status: a queued batch still offers to send now" \
+  '[[ "$OUT" == *"batch: 3 files waiting"*"tools/oma.sh send sends them now"* && "$OUT" != *"unconfirmed"* ]]'
 : > "$MOCK_LOG"; : > "$GH_LOG"
 OUT="$(tools/oma.sh next --problem q1 2>&1)"; RC=$?
 check "next: tells the desk it batches" 'grep -q "\"batch\": \"1\"" "$MOCK_LOG"'
@@ -313,7 +314,9 @@ BR2=$(cat .oma/batch/branch 2>/dev/null)
 check "send: a failed creation keeps the batch and its branch" '[ $RC -ne 0 ] && [[ "$OUT" == *"your batch is kept"* ]] && grep -q p-b .oma/batch/sending.tsv && git --git-dir="$T/origin.git" rev-parse -q --verify "refs/heads/$BR2" >/dev/null'
 echo 'theorem c : True := trivial' > proofs/p-c.lean; lease p-c
 tools/oma.sh submit p-c > /dev/null 2>&1
-check "submit: counts the unconfirmed batch too" '[ "$(tools/oma.sh status | grep -o "batch: [0-9]* files")" = "batch: 2 files" ]'
+OUT="$(tools/oma.sh status 2>&1)"
+check "status: a mixed batch lists both files and advises checking before retrying" \
+  '[[ "$OUT" == *"batch: 2 files waiting (proofs/p-b.lean proofs/p-c.lean)"*"unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send"* && "$OUT" != *"send sends them now"* ]]'
 # A stale cleanup must preserve a replacement. A broken lock for the other
 # problem must not turn a confirmed pull request into a retry.
 lease p-c replacement
@@ -362,6 +365,18 @@ git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "s-e lands" && git -C "$T
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: a file already on upstream main is left out" '[ $RC -eq 0 ] && [[ "$OUT" == *"left out statements/s-e.lean: already on upstream main"* ]] && [[ "$OUT" == *"nothing left to send"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
 rm -f statements/s-e.lean
+
+# 9b. A different proof already on upstream main that yours is not at least 5% and 20 characters shorter than
+# (tools/prooflen.py): left out before sending, it would only be rejected; with OMA_SEND_SHORTER_CHECK=0 it goes as before.
+echo 'theorem nx : True := trivial' > proofs/p-nx.lean; lease p-nx
+tools/oma.sh submit p-nx > /dev/null 2>&1
+git -C "$T/seed" pull -q origin main 2>/dev/null
+echo 'theorem nx : True :=  trivial' > "$T/seed/proofs/p-nx.lean"
+git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "p-nx lands" && git -C "$T/seed" push -q origin HEAD:main
+: > "$GH_LOG"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: a proof not shorter than upstream main's is left out" '[ $RC -eq 0 ] && [[ "$OUT" == *"left out proofs/p-nx.lean: upstream main already has a proof of it and yours is not at least 5% and 20 characters shorter"* ]] && [[ "$OUT" == *"nothing left to send"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
+rm -f proofs/p-nx.lean
 
 # 10. Due by count: OMA_BATCH_MAX files send themselves on the submit that reaches it.
 : > "$GH_LOG"
@@ -590,10 +605,23 @@ OUT="$(tools/oma.sh resubmit 2>&1)"; RC=$?
 check "resubmit: nothing closed says so" '[ $RC -eq 0 ] && [[ "$OUT" == *"no closed, unmerged pull request of yours"* ]]'
 rm -f proofs/r-7.lean proofs/r-1.lean proofs/r-2.lean statements/r-2.lean proofs/r-bad.lean proofs/r-8.lean
 
+# GitHub opened the PR but its response was lost during resubmit.
+pr_head 111 proofs/r-lost.lean 'theorem lost : True := trivial'
+echo '{"total_count":1,"incomplete_results":false,"items":[{"number":111,"title":"r-lost"}]}' > "$T/lost.json"
+OUT="$(SEARCH_FILE="$T/lost.json" CREATE_LOST=1 PR_NUMBER=193 tools/oma.sh resubmit 2>&1)"; RC=$?
+check "resubmit: check for delivery before retrying an unconfirmed send" \
+  '[[ $RC != 0 && "$OUT" == *"HTTP 502"*"batch delivery unconfirmed"*"existing PR or live site receipt before"*"tools/oma.sh send"* && "$OUT" != *"run tools/oma.sh send again"* ]]'
+: > "$GH_LOG"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "resubmit: retry finds the original PR without creating another" '[[ $RC == 0 && "$OUT" == *"/pull/193"* && ! -s "$GH_LOG" ]]'
+rm -f "$OPEN_PR_FILE" proofs/r-lost.lean
+
 # 21. OMA_SUBMIT: the batch also goes to the site, signed with the owner's SSH key; the pull request still goes out
 # unless the site says it lands files itself; any failure falls back to the pull request.
 if command -v ssh-keygen > /dev/null 2>&1; then   # (skipped where ssh-keygen is missing)
 ssh-keygen -q -t ed25519 -N "" -C test -f "$T/sshkey"
+# the site's hints below are about files on upstream main: the client's own shorter-proof check (section 9b) is off here
+export OMA_SEND_SHORTER_CHECK=0
 site_files() { for x in "$@"; do echo "theorem $x : True := trivial" > "proofs/s-$x.lean"; lease "s-$x"; tools/oma.sh submit "s-$x" > /dev/null 2>&1; done; }
 site_calls() { grep -c '"path": "/api/submit"' "$MOCK_LOG" || true; }
 site_files a b; : > "$MOCK_LOG"; : > "$GH_LOG"
@@ -887,6 +915,9 @@ OUT="$(CREATE_LOST=1 PR_NUMBER=140 tools/oma.sh send 2>&1)"; RC=$?
 BRL=$(cat .oma/batch/branch); TIPL=$(tip_of "$BRL")
 check "lost answer: the send fails and keeps the batch; GitHub has #140 titled p-la" \
   '[ $RC -ne 0 ] && grep -q p-la .oma/batch/sending.tsv && [ "$(cat "$T/open-pr")" = "$(printf "140\tp-la\ttester:%s" "$BRL")" ]'
+OUT="$(tools/oma.sh status 2>&1)"
+check "status: a lost response alone does not prompt an immediate resend" \
+  '[[ "$OUT" == *"proofs/p-la.lean"*"unconfirmed"*"existing PR or live site receipt"* && "$OUT" != *"send sends them now"* ]]'
 check "recover: recognizes the prepared branch and commit from a real lost response" \
   '[[ "$(tools/oma.sh recover)" == *"sending record $BRL $TIPL"* ]]'
 echo 'theorem lb : True := trivial' > proofs/p-lb.lean; lease p-lb; tools/oma.sh submit p-lb > /dev/null 2>&1

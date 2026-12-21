@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_384007
-import Mathlib.Tactic.Linarith
-import Mathlib.Algebra.CharP.Basic
+import Mathlib
 
 open OMA.S_mo_384007
 
@@ -19,12 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_384007.main := by
           have : (4 : K) = 2 * 2 := by ring
           rw [this]
           exact mul_ne_zero h2 h2
-        have h4eq : (4 : K) * (b01 ^ 2 - b00 * b11) = 0 := by
-          calc
-            (4 : K) * (b01 ^ 2 - b00 * b11)
-                = (2 * b01) ^ 2 - 4 * b00 * b11 := by ring
-            _ = 0 := h
-        exact sub_eq_zero.mp ((mul_eq_zero.mp h4eq).resolve_left h4)
+        exact mul_left_cancel₀ h4 (by linear_combination h)
       by_cases hb : b00 = 0
       · subst b00
         have hb01 : b01 = 0 := sq_eq_zero_iff.mp (by simpa using hdet)
@@ -38,17 +32,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_384007.main := by
       have hv' : b01 * u + b11 * v = 0 := (mul_eq_zero.mp h₂).resolve_left h2
       have hdet : b01 ^ 2 - b00 * b11 = 0 := by
         rcases huv with hu | hv
-        · have hprod : (b01 ^ 2 - b00 * b11) * u =
-              b01 * (b01 * u + b11 * v) - b11 * (b00 * u + b01 * v) := by ring
-          rw [hv', hu', mul_zero, mul_zero, sub_zero] at hprod
-          exact (mul_eq_zero.mp hprod).resolve_right hu
-        · have hprod : (b01 ^ 2 - b00 * b11) * v =
-              b01 * (b00 * u + b01 * v) - b00 * (b01 * u + b11 * v) := by ring
-          rw [hu', hv', mul_zero, mul_zero, sub_zero] at hprod
-          exact (mul_eq_zero.mp hprod).resolve_right hv
-      calc
-        (2 * b01) ^ 2 - 4 * b00 * b11 = 4 * (b01 ^ 2 - b00 * b11) := by ring
-        _ = 0 := by rw [hdet, mul_zero]
+        · exact (mul_eq_zero.mp (by linear_combination b01 * hv' - b11 * hu' :
+            (b01 ^ 2 - b00 * b11) * u = 0)).resolve_right hu
+        · exact (mul_eq_zero.mp (by linear_combination b01 * hu' - b00 * hv' :
+            (b01 ^ 2 - b00 * b11) * v = 0)).resolve_right hv
+      linear_combination 4 * hdet
   · intro K _ α β γ δ f
     unfold binCubicDisc gl2ActCubic
     ring

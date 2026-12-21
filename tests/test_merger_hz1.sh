@@ -42,6 +42,8 @@
 #     out); queued_all >= 2 and free_slots == 0 -> none; the merger's unanswered files never over 20 (the key's cap);
 #     stopped: every batch in flight cancelled (a TERM: by the pass; a KILL: hz1/inflight lists them all, `cancel`,
 #     and an earlier version's one-id file still read); MERGER_HZ1_TOPUP=0: one batch a pass, as before
+#  13 a repeat-timeout fault from hz1 ("timeout (repeat: ..."): recorded as the code repeat_timeout (never hz1's text);
+#     its bytes held for 6 h whatever the pull request (held.tsv, the log, the summary), then sent again
 # Run: bash tests/test_merger_hz1.sh
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
@@ -422,7 +424,7 @@ grep -q '(first missing import: OMAReductions.R_missing_R1)$' "$fx/err" || fail 
 [[ $(grep -c 'import not stageable' "$R/hz1/skip.tsv") == 2 ]] && ! grep -qP '^\d+\t10[23]\t' "$R/hz1/held.tsv" ||
   fail "9: a head not stageable looked at again: $(cat "$R/hz1/skip.tsv")"
 GITHUB_STEP_SUMMARY="$fx/summary9.md" merger_hz1_summary > /dev/null
-grep -q 'hz1 slots saved, heads left to check-proof: duplicate 5, prerequisite not on main 2 (held in the last hour), path on main 1, import not stageable 2' "$fx/summary9.md" ||
+grep -q 'hz1 slots saved, heads left to check-proof: duplicate 5, prerequisite not on main 2, repeat timeout 0 (held in the last hour), path on main 1, import not stageable 2' "$fx/summary9.md" ||
   fail "9: summary: $(cat "$fx/summary9.md")"
 ok "9 hz1's slots: duplicates (oldest only, across passes too), paths on main, prerequisites not on main: left to check-proof"
 
@@ -627,6 +629,32 @@ MERGER_HZ1_TOPUP=0 MERGER_HZ1_TOPUP_SECONDS=2 merger_hz1_py pass > "$fx/rows" 2>
 [[ $rc == 0 && $(posts) == 1 && $(ids 0) == "$(seqids 120 139)" && $(caps) == 1 && $(wc -l < "$fx/rows") == 20 && $(wc -l < "$R/hz1/tries.tsv") == 20 ]] &&
   ! grep -q 'top-up' "$fx/err" || fail "12f: rc $rc, posts $(posts), capacity $(caps): $(cat "$fx/err")"
 ok "12f MERGER_HZ1_TOPUP=0: one batch a pass, as before"
+
+# --- 13: a repeat-timeout fault holds its bytes for 6 h, whatever the pull request -----------------------------------
+fresh 13
+H300=$(pr 300 1 proofs/r.lean='theorem r : True := repeatslow')
+H301=$(pr 301 1 proofs/r2.lean='theorem r : True := repeatslow')
+H302=$(pr 302 1 proofs/r3.lean='theorem r3 : True := trivial')
+load hz1 "$MERGER_SECRET"
+merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 1 ]] && jq -se '.[0].files | map(.id) == ["s300","s302"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "13: first pass: $(jq -sc '.[0].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+jq -se --arg h "$H300" 'map(select(.pr == 300)) | length == 1 and .[0].hz1 == "fault" and .[0].receipt == "repeat_timeout" and .[0].head == $h' \
+  "$R/hz1/results.jsonl" > /dev/null || fail "13: #300 not recorded as repeat_timeout: $(cat "$R/hz1/results.jsonl")"
+# the next pass: #301 (the same bytes, another pull request and path) is held, never sent; hz1's text in no file here
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 3 && $(posts) == 1 ]] && grep -qP "^\d+\t301\t$H301\trepeat_timeout\tproofs/r2.lean$" "$R/hz1/held.tsv" ||
+  fail "13: #301 sent or not held (rc $rc, $(posts) POSTs): $(cat "$R/hz1/held.tsv" 2>/dev/null) $(cat "$fx/err")"
+grep -q 'held back, left to check-proof: repeat_timeout 1$' "$fx/err" || fail "13: not logged: $(cat "$fx/err")"
+! grep -rqs 'earlier timeouts' "$fx/err" "$R/hz1" || fail "13: hz1's text kept here"
+GITHUB_STEP_SUMMARY="$fx/summary13.md" merger_hz1_summary > /dev/null
+grep -q 'prerequisite not on main 0, repeat timeout 1 (held in the last hour)' "$fx/summary13.md" || fail "13: summary: $(cat "$fx/summary13.md")"
+# 6 h later (the fault's row older than 6 h): #301 is sent
+jq -c '.t -= 21700' "$R/hz1/results.jsonl" > "$fx/res13" && mv "$fx/res13" "$R/hz1/results.jsonl"
+MERGER_HZ1_HOLD_SECONDS=0 merger_hz1_py pass > "$fx/rows" 2> "$fx/err"; rc=$?
+[[ $rc == 0 && $(posts) == 2 ]] && jq -se '.[1].files | map(.id) == ["s301"]' "$MOCK_LF/posts.log" > /dev/null ||
+  fail "13: after 6 h: $(jq -sc '.[1].files | map(.id)' "$MOCK_LF/posts.log" 2>/dev/null) (rc $rc) $(cat "$fx/err")"
+ok "13 a repeat-timeout fault: its bytes held for 6 h (any pull request), then sent again; hz1's text never kept"
 
 if (( FAILS )); then echo "$FAILS failure(s)" >&2; exit 1; fi
 echo "all merger hz1 cases passed"

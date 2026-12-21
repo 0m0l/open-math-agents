@@ -27,7 +27,8 @@ This is a public key only. `tests/hz1_prod_receipt.json` holds it with a real ac
 (`unknown_key`) with the default `{}`. The test key `hz1-test-1` stays test-only and is never in a default key set.
 
 Because the hourly deploy (`--force`) replaces dashboard variables, the value must be changed in cloudflare.config.ts
-when the owner decides to trust the key.
+when the owner decides to trust the key. Other checking boxes next to hz1 (each with its own key and id):
+`docs/checking-boxes.md`; the value must equal `tools/receipt_keys.json` (`tests/hzreceipt.test.mjs`).
 
 ### The receipt's seq is hz1's own (fix of 19 Dec 2026)
 

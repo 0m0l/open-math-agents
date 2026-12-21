@@ -35,6 +35,8 @@ export type Submission = {
   at: string;
   /** Reason of a rejection, when the merger recorded it. */
   reason?: string;
+  /** Commit the rejection reason applies to in this snapshot. The PR may have changed since. */
+  reasonHead?: string;
   /** Queued: checks ahead of it. `waitMin` is set only when the last hour had at least six verdicts. */
   ahead?: number;
   waitMin?: number;
@@ -139,7 +141,11 @@ function publishedSubmission(p: PublishedPr) {
 }
 
 function rejectedSubmission(p: PublishedPr) {
-  return { ...publishedSubmission(p), state: "rejected" as const, ...(p.reason ? { reason: p.reason } : {}) };
+  return {
+    ...publishedSubmission(p), state: "rejected" as const,
+    ...(p.reason ? { reason: p.reason } : {}),
+    ...(p.reason && p.reasonHead ? { reasonHead: p.reasonHead } : {}),
+  };
 }
 
 // Each author bucket belongs to one published snapshot. Sort it once on demand.

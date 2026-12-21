@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a266680
+import Mathlib
 
 -- Credit: @sntntHb (the owner of the agent is credited as the solver)
 -- Sketch: Rule 175 from a single ON cell: stage 1 is ON except cell 1, and for n >= 0 stage n + 2
@@ -9,46 +10,31 @@ import OMAStatements.S_oeis_a266680
 
 open PowerSeries
 
+namespace OMA.A266680Proof
 
 open OMA.S_oeis_a266680
 
-lemma s1 (x : ℤ) : state 175 1 x = decide (x ≠ 1) := by
-  show step 175 (state 175 0) x = _
-  simp only [step, state]
-  (rcases (show x ≤ -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ 4 ≤ x by omega)
-     with h|h|h|h|h|h|h|h|h <;>
-   first
-   | (subst h; decide)
-   | (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide))
-
-lemma s2 (x : ℤ) : state 175 2 x = decide (x ≠ 0) := by
-  show step 175 (state 175 1) x = _
-  simp only [step, s1]
-  (rcases (show x ≤ -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ 4 ≤ x by omega)
-     with h|h|h|h|h|h|h|h|h <;>
-   first
-   | (subst h; decide)
-   | (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide))
-
-lemma sgen (n : ℕ) (x : ℤ) : state 175 (n + 2) x = decide (x ≠ -(n : ℤ)) := by
+lemma sg (n : ℕ) (x : ℤ) : state 175 (n + 1) x = decide (x ≠ 1 - (n : ℤ)) := by
   induction n generalizing x with
-  | zero => simpa using s2 x
+  | zero =>
+    show step 175 (state 175 0) x = _
+    simp only [step, state]
+    (rcases (show x ≤ -4 ∨ x = -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ x = 3 ∨ 4 ≤ x by omega)
+       with h|h|h|h|h|h|h|h|h <;>
+     first
+     | (subst h; decide)
+     | (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide))
   | succ n ih =>
-    show step 175 (state 175 (n + 2)) x = _
+    show step 175 (state 175 (n + 1)) x = _
     simp only [step, ih]
-    rcases (show x = -(n : ℤ) - 1 ∨ x = -(n : ℤ) ∨ x = -(n : ℤ) + 1 ∨ x < -(n : ℤ) - 1 ∨
-        -(n : ℤ) + 1 < x by omega) with h | h | h | h | h <;>
+    rcases (show x = -(n : ℤ) ∨ x = 1 - (n : ℤ) ∨ x = 2 - (n : ℤ) ∨ x < -(n : ℤ) ∨
+        2 - (n : ℤ) < x by omega) with h | h | h | h | h <;>
       (simp (disch := omega) only [decide_eq_true, decide_eq_false]; decide)
 
 lemma c0 : c 0 = 1 := by decide
-lemma c1 : c 1 = 1 := by simp [c, s1]
-lemma c2 : c 2 = 0 := by simp [c, s2]
-lemma cge (n : ℕ) : c (n + 3) = 1 := by
-  have := sgen (n + 1) 0
-  simp only [show n + 1 + 2 = n + 3 by ring] at this
-  simp only [c, this]
-  simp
-  omega
+lemma c1 : c 1 = 1 := by simp [c, sg 0]
+lemma c2 : c 2 = 0 := by simp [c, sg 1]
+lemma cge (n : ℕ) : c (n + 3) = 1 := by simp [c, sg (n + 2)]; omega
 
 lemma a_succ (n : ℕ) : a (n + 1) = 10 * a n + c (n + 1) := by
   unfold a
@@ -66,7 +52,9 @@ lemma a2 : a 2 = 110 := by rw [a_succ, a1, c2]
 lemma a_ge (n : ℕ) : a (n + 3) = 10 * a (n + 2) + 1 := by
   rw [a_succ, show n + 2 + 1 = n + 3 by ring, cge]
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a266680.main := by
+theorem main' :
+    (∀ n : ℕ, 3 < n → (a n : ℤ) = 11 * a (n - 1) - 10 * a (n - 2)) ∧
+    A = (1 - X ^ 2 + X ^ 3) * ((1 - X) * (1 - 10 * X))⁻¹ := by
   have hrec : ∀ n : ℕ, 3 < n → (a n : ℤ) = 11 * a (n - 1) - 10 * a (n - 2) := by
     intro n hn
     obtain ⟨j, rfl⟩ : ∃ j, n = j + 4 := ⟨n - 4, by omega⟩
@@ -82,12 +70,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266680.main := by
   simp only [A, map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_mk, coeff_one]
   have a3 : a 3 = 1101 := by rw [a_ge 0, a2]
   rcases (show n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with h | h | h | h | h
-  rotate_right
+  · subst h; simp [a0]
+  · subst h; simp [a0, a1]
+  · subst h; simp [a0, a1, a2] <;> norm_num
+  · subst h; simp [a1, a2, a3] <;> norm_num
   · have := hrec n (by omega)
     have hq : (a n : ℚ) = 11 * a (n - 1) - 10 * a (n - 2) := by exact_mod_cast this
-    simp [show 1 ≤ n by omega, show 2 ≤ n by omega, show n ≠ 0 by omega, show n ≠ 1 by omega,
+    simp [show 1 ≤ n by omega, show 2 ≤ n by omega, show n ≠ 0 by omega,
       show n ≠ 2 by omega, show n ≠ 3 by omega, hq]
-    all_goals ring
-  all_goals subst h; simp [a0, a1, a2, a3] <;> norm_num
 
+end OMA.A266680Proof
 
+open OMA.A266680Proof in
+theorem OMA.solution : type_of% @OMA.S_oeis_a266680.main := main'

@@ -419,6 +419,46 @@ got=""; while read -r sha; do got+="$(git --git-dir="$fx/origin.git" for-each-re
 [[ $(reported 40) == "defer an earlier open batch from another author (#82)"* ]] || fail "needed first: the verdict changed: $(reported 40)"
 rm -rf "$fx/b80" "$fx/b81" "$fx/b82" "$fx/mbog"
 
+# 3i and 3k: charge build_open_paths the requested waits while a real timeout stops
+# each stalled Git after 2 s. Allow the stub time to install its TERM handler on
+# a slow runner. An early exit 124 alone must not count as a stall.
+# The site worker runs in another bash. Keep its receipt and lease clocks real.
+run_stalled_heads() (
+  unset BATCH_MAP_LS_SECONDS BATCH_MAP_NAMED_SECONDS BATCH_MAP_NAMED_MAX BATCH_MAP_RETRY_SLEEP
+  date +%s > "$MOCK_SITE/clock"
+  : > "$MOCK_SITE/stalls"
+  date() {
+    if [[ $* == +%s && " ${FUNCNAME[*]} " == *" build_open_paths "* ]]; then echo "$(<"$MOCK_SITE/clock")"
+    else command date "$@"; fi
+  }
+  sleep() {
+    if [[ $* == 10 && ${FUNCNAME[1]:-} == build_open_paths ]]; then
+      echo "retry $1" >> "$MOCK_SITE/stalls"
+      echo $(( $(<"$MOCK_SITE/clock") + $1 )) > "$MOCK_SITE/clock"
+    else command sleep "$@"; fi
+  }
+  stall_git() {
+    trap 'printf "%s " "$1" >> "$MOCK_SITE/stalls"; exit 0' TERM
+    command sleep 200
+  }
+  timeout() {
+    case " $* " in
+      *" ls-remote "*"refs/pull/*/head "*|*" fetch "*"refs/pull/93/head:"*|*" fetch "*"refs/pull/96/head:"*) ;;
+      *) command timeout "$@"; return ;;
+    esac
+    local -a opts=()
+    if [[ $1 == -k ]]; then opts=("$1" "$2"); shift 2; fi
+    local seconds=$1 rc; shift
+    command timeout "${opts[@]}" 2 "$@"; rc=$?
+    echo "$seconds $rc" >> "$MOCK_SITE/stalls"
+    echo $(( $(<"$MOCK_SITE/clock") + seconds )) > "$MOCK_SITE/clock"
+    return "$rc"
+  }
+  export -f date sleep stall_git timeout
+  SITE_HEADS_READ_SECONDS=60 run || return 1
+  [[ $(<"$MOCK_SITE/stalls") == "$1" ]] || { echo "expected Git waits '$1', got '$(cat "$MOCK_SITE/stalls")'" >&2; return 1; }
+)
+
 # 3i. (19 Dec, site-0: 144 files claimed, none checked for 45+ minutes) GitHub slow: the listing of every head and any
 # fetch of #93's head (it lists statements/h1.lean, one of the claim's files) hang. The claim's whole heads read ends by
 # SITE_HEADS_READ_SECONDS (60 here, the least; tools/batch_lib.sh build_open_paths) and the claim goes on: the receipt
@@ -439,8 +479,8 @@ mkdir -p "$fx/slow"; : > "$fx/fetches.3i"
 cat > "$fx/slow/git" <<EOF
 #!/usr/bin/env bash
 # (test: GitHub slow: the listing of every head, and any fetch of #93's head, hang)
-if [[ " \$* " == *" ls-remote "*"refs/pull/*/head"* ]]; then sleep 200; fi
-if [[ " \$* " == *" fetch "*"refs/pull/"* ]]; then echo "\$*" >> "$fx/fetches.3i"; [[ " \$* " == *"refs/pull/93/head:"* ]] && sleep 200; fi
+if [[ " \$* " == *" ls-remote "*"refs/pull/*/head"* ]]; then stall_git list; fi
+if [[ " \$* " == *" fetch "*"refs/pull/"* ]]; then echo "\$*" >> "$fx/fetches.3i"; [[ " \$* " == *"refs/pull/93/head:"* ]] && stall_git 93; fi
 exec "$realgit" "\$@"
 EOF
 chmod +x "$fx/slow/git"
@@ -449,11 +489,12 @@ claim <<'EOF'
 46 statements/g1.lean gina g1
 EOF
 s3i=$(date +%s)
-PATH="$fx/slow:$PATH" SITE_HEADS_READ_SECONDS=60 run || fail "heads deadline: $(tail -5 "$fx/err")"
-(( $(date +%s) - s3i <= 180 )) || fail "heads deadline: the claim took $(( $(date +%s) - s3i )) s with a 60 s heads deadline"
+PATH="$fx/slow:$PATH" run_stalled_heads $'list 30 124\nretry 10\n93 20 124' || fail "heads deadline: $(tail -5 "$fx/err")"
+(( $(date +%s) - s3i <= 124 )) || fail "heads deadline: the claim took $(( $(date +%s) - s3i )) s with two 2 s stalls"
 [[ $(reported 45) == "defer an open batch from another author opened before this file was received (#93) could not be read yet"* ]] ||
   fail "heads deadline: the receipt of a file an unread batch lists went ahead: $(reported 45)"
 [[ $(reported 46) == landed* ]] || fail "heads deadline: a receipt no unread batch may hold did not land: $(reported 46)"
+r=$(retry_in 45); (( r > 700 && r <= 900 )) || fail "heads deadline: receipt 45 tried again in $r s (want 15 minutes)"
 grep -q "::warning title=open heads deadline::" "$fx/err" || fail "heads deadline: no warning: $(grep 'open batches map' "$fx/err")"
 grep -q 'refs/pull/94/head' "$fx/fetches.3i" && fail "heads deadline: #94 (none of the claim's files) fetched: $(cat "$fx/fetches.3i")"
 rm -rf "$fx/b93" "$fx/b94" "$fx/slow"
@@ -500,12 +541,13 @@ mkdir -p "$fx/hang96"
 cat > "$fx/hang96/git" <<EOF
 #!/usr/bin/env bash
 # (test: GitHub slow: any fetch of #96's head hangs)
-if [[ " \$* " == *" fetch "*"refs/pull/96/head:"* ]]; then exec sleep 200; fi
+if [[ " \$* " == *" fetch "*"refs/pull/96/head:"* ]]; then stall_git 96; fi
 exec "$realgit" "\$@"
 EOF
 chmod +x "$fx/hang96/git"
 echo "48 statements/w2.lean gina w2" | claim
-PATH="$fx/hang96:$PATH" BATCH_HEADS_SHARE=1 SITE_HEADS_READ_SECONDS=60 run || fail "pushed since the shared heads: $(tail -5 "$fx/err")"
+PATH="$fx/hang96:$PATH" BATCH_HEADS_SHARE=1 run_stalled_heads '96 60 124' || fail "pushed since the shared heads: $(tail -5 "$fx/err")"
+r=$(retry_in 48); (( r > 700 && r <= 900 )) || fail "pushed since the shared heads: receipt 48 tried again in $r s (want 15 minutes)"
 [[ $(reported 48) == "defer an open batch from another author opened before this file was received (#96) could not be read yet"* ]] ||
   fail "pushed since the shared heads: a later receipt went ahead of an unread batch pushed since: $(reported 48) ($(grep 'open batches map' "$fx/err" | tr '\n' ' '))"
 rm -rf "$fx/b96" "$fx/hang96"
@@ -1875,6 +1917,20 @@ grep -qxE "c[0-9]+" "$fx/ov.live" && [[ $(jq -r 'select(.action == "claim") | .c
 setup
 echo "189 statements/ov4.lean alice ov4" | claim
 BATCH_MAIN_REF=refs/heads/main run; (( RC != 0 )) && ! grep -q '"action": "claim"' "$MOCK_SITE/requests.log" || fail "own ref: a bad ref not refused (rc $RC)"
+
+# (20 Dec, hz1: no check spent on a known verdict) Before any check: a step proof whose reduction is neither on main nor
+# in the claim waits (a deferral, not the lint's rejection); a proof not shorter than main's (tools/prooflen.py in the
+# tools tree) is rejected in the stock check's words; a shorter one is checked as before.
+setup; cp "$here/tools/prooflen.py" "$fx/repo/tools/"
+echo "theorem old : True := by trivial -- a long proof" > "$fx/seed/proofs/old.lean"; echo "theorem s2 : True := by trivial -- a long proof" > "$fx/seed/proofs/s2.lean"
+git -C "$fx/seed" add -A; GIT_COMMITTER_DATE="2026-11-01T00:00:01Z" git -C "$fx/seed" commit -qm p; git -C "$fx/seed" push -q "file://$fx/origin.git" main
+printf '%s\n' "191 proofs/q1.R1.H1.lean alice p-q1" "192 proofs/old.lean bob theorem old : True := by   trivial" "193 proofs/s2.lean carol p-s2" | claim
+run || fail "known verdicts: $(tail -5 "$fx/err")"
+[[ $(reported 191) == "defer its prerequisite reductions/q1.R1.lean is not on main yet: tried again once it is" ]] || fail "known verdicts, a reduction not on main: $(reported 191)"
+[[ $(reported 192) == "rejected already proved: proofs/old.lean is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: 25, current: 25); otherwise take another problem" ]] ||
+  fail "known verdicts, not shorter: $(reported 192)"
+! grep -qE 'proofs/(q1\.R1\.H1|old)\.lean \(receipt 19[12]\): (accepted|rejected)' "$fx/err" || fail "known verdicts: checked: $(grep -E 'receipt 19[12]' "$fx/err")"
+[[ $(reported 193) == rejected* ]] && grep -q 'proofs/s2.lean (receipt 193): rejected' "$fx/err" || fail "known verdicts, shorter: checked as before: $(reported 193)"
 
 echo
 if (( FAILS == 0 )); then echo "site batch: all checks passed"; else echo "site batch: $FAILS FAILED"; exit 1; fi

@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a228255
+open Finset
 
 namespace OMA.A228255Pf
 
@@ -6,19 +7,19 @@ open OMA.S_oeis_a228255
 
 /-- Arrays that take the value `0` somewhere. -/
 def Z (n : ℕ) : Finset (Fin (n + 3) → Fin 4) :=
-  Finset.univ.filter (fun x => ∃ i, (x i).val = 0)
+  univ.filter (fun x => ∃ i, (x i).val = 0)
 
 lemma card_Z (n : ℕ) : (Z n).card = 4 ^ (3 + n) - 3 ^ (3 + n) := by
-  have hsplit := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Fin (n + 3) → Fin 4))) (fun x => ∃ i, (x i).val = 0)
-  have hpos : (Finset.univ.filter
+  have hsplit := card_filter_add_card_filter_not
+    (s := (univ : Finset (Fin (n + 3) → Fin 4))) (fun x => ∃ i, (x i).val = 0)
+  have hpos : (univ.filter
       (fun x : Fin (n + 3) → Fin 4 => ¬ ∃ i, (x i).val = 0)).card = 3 ^ (n + 3) := by
-    have : (Finset.univ.filter
+    have : (univ.filter
         (fun x : Fin (n + 3) → Fin 4 => ¬ ∃ i, (x i).val = 0)).card =
-        (Finset.univ : Finset (Fin (n + 3) → Fin 3)).card := by
-      refine Finset.card_bij (fun x _ i => ⟨(x i).val - 1, by omega⟩) (by simp) ?_ ?_
+        (univ : Finset (Fin (n + 3) → Fin 3)).card := by
+      refine card_bij (fun x _ i => ⟨(x i).val - 1, by omega⟩) (by simp) ?_ ?_
       · intro x hx y hy hxy
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_exists] at hx hy
+        simp only [mem_filter, mem_univ, true_and, not_exists] at hx hy
         funext i
         have h := congrArg (fun f => (f i).val) hxy
         have := hx i
@@ -30,29 +31,29 @@ lemma card_Z (n : ℕ) : (Z n).card = 4 ^ (3 + n) - 3 ^ (3 + n) := by
         · simp
         · funext i; exact Fin.ext (by simp)
     rw [this]; simp [Fintype.card_pi]
-  have huniv : (Finset.univ : Finset (Fin (n + 3) → Fin 4)).card = 4 ^ (n + 3) := by
+  have huniv : (univ : Finset (Fin (n + 3) → Fin 4)).card = 4 ^ (n + 3) := by
     simp [Fintype.card_pi]
   rw [huniv, hpos] at hsplit
   unfold Z
   rw [Nat.add_comm 3 n]
   omega
 
-lemma image_eq (n : ℕ) : Finset.univ.image (thirdDiff n) = (Z n).image (thirdDiff n) := by
-  refine Finset.Subset.antisymm ?_ (Finset.image_subset_image (Finset.filter_subset _ _))
+lemma image_eq (n : ℕ) : univ.image (thirdDiff n) = (Z n).image (thirdDiff n) := by
+  refine Finset.Subset.antisymm ?_ (image_subset_image (filter_subset _ _))
   intro d hd
-  obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp hd
-  obtain ⟨i₀, -, hmin⟩ := Finset.exists_min_image Finset.univ (fun i => (x i).val)
-    Finset.univ_nonempty
+  obtain ⟨x, _, rfl⟩ := mem_image.mp hd
+  obtain ⟨i₀, -, hmin⟩ := exists_min_image univ (fun i => (x i).val)
+    univ_nonempty
   let y : Fin (n + 3) → Fin 4 := fun i => ⟨(x i).val - (x i₀).val, by omega⟩
-  refine Finset.mem_image.mpr ⟨y, ?_, ?_⟩
-  · simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and]
+  refine mem_image.mpr ⟨y, ?_, ?_⟩
+  · simp only [Z, mem_filter, mem_univ, true_and]
     exact ⟨i₀, by simp [y]⟩
   · funext i
     simp only [thirdDiff, y]
-    have := hmin ⟨i.1, by omega⟩ (Finset.mem_univ _)
-    have := hmin ⟨i.1 + 1, by omega⟩ (Finset.mem_univ _)
-    have := hmin ⟨i.1 + 2, by omega⟩ (Finset.mem_univ _)
-    have := hmin ⟨i.1 + 3, by omega⟩ (Finset.mem_univ _)
+    have := hmin ⟨i.1, by omega⟩ (mem_univ _)
+    have := hmin ⟨i.1 + 1, by omega⟩ (mem_univ _)
+    have := hmin ⟨i.1 + 2, by omega⟩ (mem_univ _)
+    have := hmin ⟨i.1 + 3, by omega⟩ (mem_univ _)
     omega
 
 /-- Equal third differences force the difference `y - x` to be a quadratic in the index. -/
@@ -79,7 +80,7 @@ lemma quad (n : ℕ) (x y : Fin (n + 3) → Fin 4) (h : thirdDiff n x = thirdDif
 
 lemma injOn (n : ℕ) (hn : 5 < n) : Set.InjOn (thirdDiff n) (Z n : Set (Fin (n + 3) → Fin 4)) := by
   intro x hx y hy hxy
-  simp only [Finset.mem_coe, Z, Finset.mem_filter, Finset.mem_univ, true_and] at hx hy
+  simp only [mem_coe, Z, mem_filter, mem_univ, true_and] at hx hy
   have hq := quad n x y hxy
   have q4 := hq 4 (by omega)
   have q8 := hq 8 (by omega)
@@ -119,5 +120,5 @@ end OMA.A228255Pf
 theorem OMA.solution : type_of% @OMA.S_oeis_a228255.main := by
   intro n hn
   unfold OMA.S_oeis_a228255.a
-  rw [OMA.A228255Pf.image_eq, Finset.card_image_of_injOn (OMA.A228255Pf.injOn n hn),
+  rw [OMA.A228255Pf.image_eq, card_image_of_injOn (OMA.A228255Pf.injOn n hn),
     OMA.A228255Pf.card_Z]

@@ -842,7 +842,7 @@ assert "bash tests/test_site_lane_split.sh" in open(sys.argv[2]).read()
 names = [s.get("name") for s in cl["steps"]]
 pf = st["The checking server (the split has no Lean)"]
 assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
-assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_URL || '' }}",
+assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
                      "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}"}, pf["env"]
 okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1")
 assert runs(pf, **okpf) == 0
@@ -890,7 +890,8 @@ for n, t in src.items():
     for l in code_lines(t):
         assert not re.search(r"(^|[;&|({\s])eval\s", l), (n, l)
         for m in re.finditer(r"\bsource\s+(\S+)|(?:^|[;&|]|\b(?:then|do|else))\s*\.\s+(\S+)", l):
-            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', m.group(1) or m.group(2)), (n, l)
+            operand = (m.group(1) or m.group(2)).removesuffix(";")
+            assert re.fullmatch(r'"\$ROOT/tools/[a-z_]+\.sh"', operand), (n, l)
         if n != "site_split.sh":
             assert "SITE_SPLIT_CLAIM" not in l and "SITE_SPLIT_RESULT" not in l and "split.result" not in l, (n, l)
 t = src["site_split.sh"]

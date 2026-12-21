@@ -32,41 +32,30 @@ theorem solution_main : type_of% @OMA.S_arxiv_2103_11947.main := by
   set c : ℂ := ((2 * Real.pi * θ : ℝ) : ℂ) with hc
   set w : ℂ := Complex.exp (c * Complex.I) with hw
   set v : ℂ := Complex.exp (-c * Complex.I) with hv
-  have hwre : (c * Complex.I).re = 0 := by simp [hc]
-  have hvre : (-c * Complex.I).re = 0 := by simp [hc]
-  have hnw : ‖(q : ℂ) * w‖ < 1 := by rw [hw, norm_qexp q _ hwre]; exact hq
-  have hnv : ‖(q : ℂ) * v‖ < 1 := by rw [hv, norm_qexp q _ hvre]; exact hq
+  have hnw : ‖(q : ℂ) * w‖ < 1 := by rwa [hw, norm_qexp q _ (by simp [hc])]
+  have hnv : ‖(q : ℂ) * v‖ < 1 := by rwa [hv, norm_qexp q _ (by simp [hc])]
   have hs1 : Summable fun n : ℕ => spectralTerm q θ (n : ℤ) := by
     simp_rw [term_nat]
     exact summable_geometric_of_norm_lt_one hnw
   have hs2 : Summable fun n : ℕ => spectralTerm q θ (-((n : ℤ) + 1)) := by
-    simp_rw [term_neg]
-    simp_rw [pow_succ]
+    simp_rw [term_neg, pow_succ]
     exact (summable_geometric_of_norm_lt_one hnv).mul_right _
   have e1 : (∑' n : ℕ, spectralTerm q θ (n : ℤ)) = (1 - q * w)⁻¹ := by
-    have : (fun n : ℕ => spectralTerm q θ (n : ℤ)) = fun n => ((q : ℂ) * w) ^ n := by
-      funext n; rw [term_nat]
-    rw [this, tsum_geometric_of_norm_lt_one hnw]
+    simp_rw [term_nat]
+    exact tsum_geometric_of_norm_lt_one hnw
   have e2 : (∑' n : ℕ, spectralTerm q θ (-((n : ℤ) + 1))) = q * v * (1 - q * v)⁻¹ := by
-    have : (fun n : ℕ => spectralTerm q θ (-((n : ℤ) + 1))) =
-        fun n => ((q : ℂ) * v) * ((q : ℂ) * v) ^ n := by
-      funext n; rw [term_neg, pow_succ']
-    rw [this, tsum_mul_left, tsum_geometric_of_norm_lt_one hnv]
+    simp_rw [term_neg, pow_succ']
+    rw [tsum_mul_left, tsum_geometric_of_norm_lt_one hnv]
   rw [tsum_of_nat_of_neg_add_one hs1 hs2, e1, e2]
   have hwv : w * v = 1 := by
     rw [hw, hv, ← Complex.exp_add]; ring_nf; exact Complex.exp_zero
   have hcos : 2 * ((Real.cos (2 * Real.pi * θ) : ℝ) : ℂ) = w + v := by
     rw [Complex.ofReal_cos, ← hc, hw, hv, Complex.two_cos]
-  have h1 : (1 : ℂ) - q * w ≠ 0 := by
-    intro h
-    have : (q : ℂ) * w = 1 := by linear_combination -h
-    rw [this, norm_one] at hnw
-    exact lt_irrefl _ hnw
-  have h2 : (1 : ℂ) - q * v ≠ 0 := by
-    intro h
-    have : (q : ℂ) * v = 1 := by linear_combination -h
-    rw [this, norm_one] at hnv
-    exact lt_irrefl _ hnv
+  have hne : ∀ z : ℂ, ‖z‖ < 1 → 1 - z ≠ 0 := fun z hz h => by
+    rw [show z = 1 by linear_combination -h, norm_one] at hz
+    exact lt_irrefl _ hz
+  have h1 : (1 : ℂ) - q * w ≠ 0 := hne _ hnw
+  have h2 : (1 : ℂ) - q * v ≠ 0 := hne _ hnv
   have hden : (1 : ℂ) - 2 * q * ((Real.cos (2 * Real.pi * θ) : ℝ) : ℂ) + (q : ℂ) ^ 2
       = (1 - q * w) * (1 - q * v) := by
     linear_combination (-(q : ℂ)) * hcos - (q : ℂ) ^ 2 * hwv

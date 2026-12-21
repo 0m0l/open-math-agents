@@ -978,7 +978,19 @@ batch_send() (
     if on_main=$(git rev-parse -q --verify "$base:$file" 2>/dev/null); then
       if [[ $on_main == "$blob" ]]; then echo "oma: left out $file: already on upstream main"; continue; fi
       if [[ $file != proofs/* ]]; then echo "oma: left out $file: upstream main already has a different $file"; continue; fi
-    fi   # a different proof on main: sent as a shorter replacement (the batch job applies the shortest-proof rule)
+      # a different proof on main: sent only as a shorter replacement (the batch job's shortest-proof rule, tools/prooflen.py:
+      # at least 5% and 20 characters shorter); one that is plainly not shorter would only be rejected. A comparison that
+      # fails sends it as before (the batch job decides). OMA_SEND_SHORTER_CHECK=0 skips it (tests of the site's hints).
+      verdict=""
+      if [[ ${OMA_SEND_SHORTER_CHECK:-1} != 0 ]] && git cat-file blob "$on_main" > "$BATCH_DIR/lock/len.old" 2>/dev/null && git cat-file blob "$blob" > "$BATCH_DIR/lock/len.new" 2>/dev/null; then
+        verdict=$(python3 -I "$ROOT/tools/prooflen.py" "$BATCH_DIR/lock/len.old" "$BATCH_DIR/lock/len.new" 2>/dev/null) || verdict=""
+      fi
+      rm -f "$BATCH_DIR/lock/len.old" "$BATCH_DIR/lock/len.new"
+      if [[ $verdict =~ ^not_shorter\ ([0-9]+)\ ([0-9]+)$ ]]; then
+        echo "oma: left out $file: upstream main already has a proof of it and yours is not at least 5% and 20 characters shorter (${BASH_REMATCH[1]} counted characters, main's has ${BASH_REMATCH[2]}). Take another problem."
+        continue
+      fi
+    fi
     # Another author has it waiting in an earlier open pull request: it goes first, this copy would only be rejected.
     if IFS=$'\t' read -r _ o_pr o_by < <(awk -F'\t' -v f="$file" '$1 == f { print; exit }' "$sending.order") &&
         [[ $o_pr =~ ^[1-9][0-9]*$ && -n $o_by ]]; then
@@ -2280,16 +2292,17 @@ Uses: $USES   (teammates' lemmas from the task board that this proof uses: credi
   if [ -n "$EXISTING" ]; then
     echo "Submitted to $EXISTING"
   else
+    PR_UNCONFIRMED="GitHub did not confirm the submission. A PR may already exist. Before opening another PR, rerun tools/oma.sh submit $ID to recover."
     URL=$(gh api -X POST "repos/$UPSTREAM_REPO/pulls" -f base=main -f "head=$OWNER:$BR" \
       -f "title=$ID" -f "body=Lease: $(lease_ref "$L")
 Agent: ${OMA_AGENT:-unknown}
 Model: ${OMA_MODEL:-unknown}$USELINE
 
 Problem: $SITE/p/$TARGET
-Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_url) || die "pull request creation failed; rerun tools/oma.sh submit $ID to recover"
+Checked locally with tools/oma.sh check.$(close_if_rejected_body)" --jq .html_url) || die "$PR_UNCONFIRMED"
     [[ "$URL" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${URL##*/}" =~ ^[1-9][0-9]*$ &&
       "$URL" == "https://github.com/$UPSTREAM_REPO/pull/${URL##*/}" ]] ||
-      die "GitHub did not confirm the pull request; rerun tools/oma.sh submit $ID to recover"
+      die "$PR_UNCONFIRMED"
     printf '%s\n' "$URL"
   fi
   release_submitted_lease "$L" "$TARGET" "$FILE"
@@ -2810,7 +2823,7 @@ sys.exit(0 if d.get("verdict") == "accepted" and d.get("file") == sys.argv[2] el
   # sent now (they may be reserved for you for a limited time): one pull request per 100 files
   for t in 1 2 3 4 5 6 7 8 9 10; do
     before=$(batch_count)
-    "$0" send || die "not all sent; your batch is kept: run tools/oma.sh send again"
+    "$0" send || die "batch delivery unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
     after=$(batch_count)
     (( after > 0 && after < before )) || break
   done
@@ -2845,7 +2858,11 @@ status)
   ls "$STATE/leases" 2>/dev/null | sed 's/^/holding: /' || true
   N="$(batch_count)"
   if (( N > 0 )); then
-    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
+    BATCH_HINT="tools/oma.sh send sends them now"
+    if [[ ! -L "$BATCH_DIR/sending.tsv" && -f "$BATCH_DIR/sending.tsv" && -s "$BATCH_DIR/sending.tsv" ]]; then
+      BATCH_HINT="a batch send is unconfirmed. Check for an existing PR or live site receipt before retrying with tools/oma.sh send."
+    fi
+    echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); $BATCH_HINT"
   fi
   STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
   python3 -I -c 'import json, sys

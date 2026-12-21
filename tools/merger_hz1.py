@@ -246,7 +246,7 @@ def prune_held(cfg, now=None):
     for line in lines:
         r = line.split("\t")
         if (len(r) == 5 and re.fullmatch(r"[1-9][0-9]{0,11}", r[0]) and int(r[0]) >= since and re.fullmatch(r"[1-9][0-9]{0,8}", r[1])
-                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite") and PATH_RE.fullmatch(r[4])):
+                and HEX40.fullmatch(r[2]) and r[3] in ("duplicate", "prerequisite", "repeat_timeout") and PATH_RE.fullmatch(r[4])):
             keep.append(line)
     if len(keep) != len(lines):
         write_atomic(path, "".join(k + "\n" for k in keep).encode())
@@ -265,6 +265,23 @@ def accepted_open(cfg):
         if isinstance(r.get("sha256"), str):
             by_sha.setdefault(r["sha256"], set()).add(pr)
     return by_path, by_sha
+
+
+REPEAT_TIMEOUT_HOLD = 6 * 3600   # (hz1 counts its repeat timeouts on the same input over 6 h)
+_REPEAT_TIMEOUT = re.compile(r"\s*timeout \(repeat\b")
+
+
+def repeat_timeouts(cfg, now=None):
+    """{sha256} of the bytes hz1 answered with a repeat-timeout fault ("timeout (repeat: N earlier timeouts on this input
+    within 6 h)", recorded here as the code repeat_timeout) in the last 6 h: held back (hz1 mode) for those 6 h, whatever
+    the pull request, as the bytes of an open accept are; check-proof decides them meanwhile."""
+    since = (now or time.time()) - REPEAT_TIMEOUT_HOLD
+    out = set()
+    for r in jsonl(cfg.p("results.jsonl")):
+        if (r.get("hz1") == "fault" and r.get("receipt") == "repeat_timeout" and isinstance(r.get("sha256"), str)
+                and isinstance(r.get("t"), int) and r["t"] >= since):
+            out.add(r["sha256"])
+    return out
 
 
 # --- a file's prerequisites (its header's imports of the merged libraries), as tools/oma_stage.lean reads them ---------
@@ -875,6 +892,7 @@ def do_pass(cfg) -> int:
     # each is left to check-proof. Shadow mode samples check-proof's heads as they are.
     dedupe = cfg.mode == "hz1"
     acc_path, acc_sha = accepted_open(cfg) if dedupe else ({}, {})
+    slow_sha = repeat_timeouts(cfg) if dedupe else set()
     n_held, first_missing = {}, []
 
     def held_log():
@@ -954,8 +972,12 @@ def do_pass(cfg) -> int:
             append(cfg.p("skip.tsv"), f"{pr}\t{h}\tnot UTF-8")
             continue
         if dedupe:
-            if acc_sha.get(hashlib.sha256(data).hexdigest(), set()) - {pr}:
+            digest = hashlib.sha256(data).hexdigest()
+            if acc_sha.get(digest, set()) - {pr}:
                 hold(pr, h, "duplicate", path)
+                continue
+            if digest in slow_sha:
+                hold(pr, h, "repeat_timeout", path)   # (hz1 timed these bytes out again and again: not sent for 6 h)
                 continue
             need = oma_imports(text)
             if any(key is None for _, key in need):
@@ -1091,6 +1113,8 @@ def do_pass(cfg) -> int:
             klass = "rejected"
         else:
             klass = "fault"
+            if isinstance(res.get("reason"), str) and _REPEAT_TIMEOUT.match(res["reason"]):
+                why = "repeat_timeout"   # (a code only, never hz1's text: these bytes are held for 6 h, repeat_timeouts)
         record(sid, res, klass, why, rec, now)
 
     last_settle = [time.time()]
@@ -1225,7 +1249,8 @@ def do_summary(cfg) -> int:
     on_main = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "path on main"}
     unstageable = {(r[0], r[1]) for r in tsv(cfg.p("skip.tsv"), 3) if r[2] == "import not stageable"}
     print(f"hz1 slots saved, heads left to check-proof: duplicate {len(hd.get('duplicate', ()))}, "
-          f"prerequisite not on main {len(hd.get('prerequisite', ()))} (held in the last hour), path on main {len(on_main)}, "
+          f"prerequisite not on main {len(hd.get('prerequisite', ()))}, repeat timeout {len(hd.get('repeat_timeout', ()))} "
+          f"(held in the last hour), path on main {len(on_main)}, "
           f"import not stageable {len(unstageable)}\n")
     print(f"Compared with check-proof: {len(ps)} heads\n")
     print("| kind | heads |\n|---|---|")

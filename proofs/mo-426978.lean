@@ -64,15 +64,9 @@ theorem bound (k : ℕ) (z : ℂ) (hz : ‖z‖ ≤ 1) :
   induction k with
   | zero => simp [evP, evQ, rs]; norm_num
   | succ k ih =>
-    rw [evP_succ, evQ_succ, parallelogram_law_with_norm ℂ, norm_mul, norm_pow]
-    have hw : ‖z‖ ^ (2 ^ k) ≤ 1 := pow_le_one₀ (norm_nonneg _) hz
-    have hq : (‖z‖ ^ (2 ^ k) * ‖evQ k z‖) ^ 2 ≤ ‖evQ k z‖ ^ 2 := by
-      rw [mul_pow]
-      have h0 : 0 ≤ ‖z‖ ^ (2 ^ k) := pow_nonneg (norm_nonneg _) _
-      have : (‖z‖ ^ (2 ^ k)) ^ 2 ≤ 1 := pow_le_one₀ (pow_nonneg h0 0 |>.trans_eq' rfl |> fun _ => h0) hw
-      nlinarith [sq_nonneg ‖evQ k z‖]
-    rw [pow_succ 2 (k + 1)]
-    nlinarith
+    rw [evP_succ, evQ_succ, parallelogram_law_with_norm ℂ, norm_mul, norm_pow, pow_succ 2 (k + 1)]
+    nlinarith [pow_le_pow_left₀ (by positivity) (mul_le_of_le_one_left (norm_nonneg (evQ k z))
+      (pow_le_one₀ (norm_nonneg z) hz : ‖z‖ ^ 2 ^ k ≤ 1)) 2]
 
 end OMA.P_mo_426978
 
@@ -81,28 +75,15 @@ open OMA.P_mo_426978
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_426978.main) := by
   rintro ⟨C, hC, h⟩
   obtain ⟨m, hm⟩ : ∃ m : ℕ, C + 1 < (2 : ℝ) ^ m := pow_unbounded_of_one_lt (C + 1) one_lt_two
-  set k := 2 * m + 1 with hk
-  have hpos : 0 < 2 ^ k := by positivity
-  have hM : ∀ z : ℂ, ‖z‖ ≤ 1 →
-      ‖∑ j ∈ Finset.range ((2 ^ k - 1) + 1), (rs k).1 j * z ^ j‖ ≤ (2 : ℝ) ^ (m + 1) := by
-    intro z hz
+  have hpos : 0 < 2 ^ (2 * m + 1) := by positivity
+  have h1 := h (2 ^ (2 * m + 1) - 1) (rs (2 * m + 1)).1 _ fun z hz => by
     rw [Nat.sub_add_cancel hpos]
-    have hb := bound k z hz
-    have hk2 : (2 : ℝ) ^ (k + 1) = ((2 : ℝ) ^ (m + 1)) ^ 2 := by
-      rw [← pow_mul, hk]; ring_nf
-    have hP : ‖evP k z‖ ^ 2 ≤ ((2 : ℝ) ^ (m + 1)) ^ 2 := by
-      nlinarith [sq_nonneg ‖evQ k z‖]
+    have hP : ‖evP (2 * m + 1) z‖ ^ 2 ≤ ((2 : ℝ) ^ (m + 1)) ^ 2 := by
+      nlinarith [bound (2 * m + 1) z hz, sq_nonneg ‖evQ (2 * m + 1) z‖, show (2 : ℝ) ^ (2 * m + 1 + 1) = ((2 : ℝ) ^ (m + 1)) ^ 2 by rw [← pow_mul]; ring_nf]
     exact (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hP
-  have h1 := h (2 ^ k - 1) (rs k).1 _ hM
-  have hsum : ∑ j ∈ Finset.Icc 1 (2 ^ k - 1), ‖(rs k).1 j‖ = ((2 ^ k - 1 : ℕ) : ℝ) := by
-    rw [Finset.sum_congr rfl (fun j _ => (norm_rs k j).1)]
-    simp
-  rw [hsum] at h1
-  have hcast : ((2 ^ k - 1 : ℕ) : ℝ) = (2 : ℝ) ^ k - 1 := by
-    rw [Nat.cast_sub (Nat.one_le_two_pow), Nat.cast_pow]; norm_num
-  rw [hcast] at h1
-  have e1 : (2 : ℝ) ^ k = 2 * ((2 : ℝ) ^ m) ^ 2 := by rw [hk]; ring
-  have e2 : (2 : ℝ) ^ (m + 1) = 2 * (2 : ℝ) ^ m := by ring
-  rw [e1, e2] at h1
-  have ht : (0 : ℝ) < 2 ^ m := by positivity
-  nlinarith [mul_pos (sub_pos.2 hm) ht]
+  simp only [(norm_rs _ _).1, Finset.sum_const, Nat.card_Icc, nsmul_eq_mul, mul_one, Nat.add_sub_cancel] at h1
+  rw [Nat.cast_sub (Nat.one_le_two_pow)] at h1
+  have e1 : (2 : ℝ) ^ (2 * m + 1) = 2 * ((2 : ℝ) ^ m) ^ 2 := by ring
+  push_cast at h1
+  rw [e1, pow_succ (2 : ℝ) m] at h1
+  nlinarith [mul_pos (sub_pos.2 hm) (by positivity : (0 : ℝ) < 2 ^ m)]

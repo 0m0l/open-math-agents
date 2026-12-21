@@ -12,10 +12,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_384373.main) := by
   have nonneg (i) : 0 ≤ F i := by
     unfold F outgoing
     split
-    · apply le_of_lt (pos _ _ _)
-      intro he
-      have hc := congrArg Fin.val (q.injective he)
-      simp at hc
+    · grind
     · exact le_rfl
   -- In each suffix, reserve one vertex whose farthest-path edge is uncharged.
   have suffix (s : Finset (Fin (n+1))) (hz : z ∉ s) :
@@ -25,23 +22,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_384373.main) := by
     | insert a s ltAll ih =>
       have ha : a ∉ s := fun h => (lt_irrefl a) (ltAll a h)
       obtain ⟨r, hr, bound⟩ := ih (fun h => hz (mem_insert_of_mem h))
-      have har : a < r := by
-        rcases hr with rfl | h
-        · exact lt_of_le_of_ne (Fin.le_last a) (fun h => hz (h ▸ mem_insert_self a s))
-        · exact ltAll _ h
+      have har : a < r := by grind
       have lo := near a r har
       change N a ≤ _ at lo
       rw [sum_insert ha, sum_insert ha]
       rcases lt_or_gt_of_ne (e.injective.ne har.ne) with hf | hf
-      · have hi := far (e a) (e r) hf
-        rw [align, align] at hi
-        change _ ≤ F a at hi
-        refine ⟨r, hr.imp_right (fun h => mem_insert_of_mem h), ?_⟩
-        linarith
-      · have hi := far (e r) (e a) hf
-        rw [align, align, symm (p r) (p a)] at hi
-        change _ ≤ F r at hi
-        exact ⟨a, Or.inr (mem_insert_self _ _), by linarith⟩
+      · grind
+      · grind
   obtain ⟨r, _, h⟩ := suffix (univ.erase z) (notMem_erase _ _)
   have hn : N z = 0 := by simp [N, outgoing, z]
   have hn' := sum_erase_add (s := univ) N (mem_univ z)

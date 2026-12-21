@@ -1,461 +1,303 @@
 import OMAStatements.S_mo_255539
 import Mathlib
 
-namespace OMA_Proof_255539
+namespace OMA.P_mo_255539
 
-open OMA.S_mo_255539 MeasureTheory Filter Topology NNReal
+open MeasureTheory Filter Topology NNReal Set
+open OMA.S_mo_255539
 
-lemma nhdsLT_neBot_of_pos {t : ℝ≥0} (ht : 0 < t) : (𝓝[<] t).NeBot := by
-  rw [nhdsWithin_neBot]
-  intro s hs
-  rw [Metric.mem_nhds_iff] at hs
-  obtain ⟨ε, hε, hball⟩ := hs
-  let δ : ℝ := min (t : ℝ) ε / 2
-  have hδ_pos : 0 < δ := by
-    have : 0 < (t : ℝ) := ht
-    positivity
-  let x : ℝ≥0 := ⟨(t : ℝ) - δ, by
-    have : δ ≤ (t : ℝ) / 2 := div_le_div_of_nonneg_right (min_le_left _ _) (by norm_num)
-    have : 0 < (t : ℝ) := ht
-    linarith⟩
-  refine ⟨x, hball ?_, ?_⟩
-  · rw [Metric.mem_ball, NNReal.dist_eq]
-    have hx : (x : ℝ) = (t : ℝ) - δ := rfl
-    rw [hx, show (t : ℝ) - δ - (t : ℝ) = -δ by ring, abs_neg, abs_of_pos hδ_pos]
-    have : δ ≤ ε / 2 := div_le_div_of_nonneg_right (min_le_right _ _) (by norm_num)
+/-- Local oscillation bound at a point: near `a` the oscillation is at most the jump at `a`
+plus `ε`. -/
+lemma local_osc {f : ℝ≥0 → ℝ} (hf : IsCadlag f) (a : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
+    ∃ η > 0, ∀ s ∈ Metric.ball a η, ∀ t ∈ Metric.ball a η,
+      |f s - f t| ≤ |f a - Function.leftLim f a| + ε := by
+  obtain ⟨hr, l, hl⟩ := hf a
+  have h1 : ∀ᶠ s in 𝓝[<] a, |f s - Function.leftLim f a| < ε / 2 := by
+    rcases eq_or_neBot (𝓝[<] a) with hbot | hne
+    · rw [hbot]; exact Filter.eventually_bot
+    · have hll : Function.leftLim f a = l := leftLim_eq_of_tendsto hl
+      rw [hll]
+      have h := Metric.tendsto_nhds.1 hl (ε / 2) (half_pos hε)
+      simpa [Real.dist_eq] using h
+  have h2 : ∀ᶠ s in 𝓝[≥] a, |f s - f a| < ε / 2 := by
+    have h := Metric.tendsto_nhds.1 hr (ε / 2) (half_pos hε)
+    simpa [Real.dist_eq] using h
+  have h3 : ∀ᶠ s in 𝓝 a, (s < a ∧ |f s - Function.leftLim f a| < ε / 2) ∨
+      (a ≤ s ∧ |f s - f a| < ε / 2) := by
+    rw [← nhdsLT_sup_nhdsGE a, Filter.eventually_sup]
+    constructor
+    · filter_upwards [h1, self_mem_nhdsWithin] with s hs hs'
+      exact Or.inl ⟨hs', hs⟩
+    · filter_upwards [h2, self_mem_nhdsWithin] with s hs hs'
+      exact Or.inr ⟨hs', hs⟩
+  obtain ⟨η, hη, hball⟩ := Metric.eventually_nhds_iff.1 h3
+  refine ⟨η, hη, fun s hs t ht => ?_⟩
+  have hs' := hball (Metric.mem_ball.1 hs)
+  have ht' := hball (Metric.mem_ball.1 ht)
+  have e1 := abs_nonneg (f a - Function.leftLim f a)
+  have e2 := le_abs_self (f a - Function.leftLim f a)
+  have e3 := neg_abs_le (f a - Function.leftLim f a)
+  rcases hs' with ⟨_, hs'⟩ | ⟨_, hs'⟩ <;> rcases ht' with ⟨_, ht'⟩ | ⟨_, ht'⟩ <;>
+  · rw [abs_lt] at hs' ht'
+    rw [abs_le]
+    constructor <;> linarith
+
+/-- A càdlàg path is bounded on `[0,1]`. -/
+lemma bdd_on {f : ℝ≥0 → ℝ} (hf : IsCadlag f) : ∃ C, ∀ s : ℝ≥0, s ≤ 1 → |f s| ≤ C := by
+  have key : ∃ C, ∀ s ∈ Icc (0 : ℝ≥0) 1, |f s| ≤ C := by
+    refine isCompact_Icc.induction_on (p := fun S => ∃ C, ∀ s ∈ S, |f s| ≤ C) ⟨0, by simp⟩
+      ?_ ?_ ?_
+    · rintro S T hST ⟨C, hC⟩
+      exact ⟨C, fun s hs => hC s (hST hs)⟩
+    · rintro S T ⟨C, hC⟩ ⟨C', hC'⟩
+      refine ⟨max C C', fun s hs => ?_⟩
+      rcases hs with hs | hs
+      · exact (hC s hs).trans (le_max_left _ _)
+      · exact (hC' s hs).trans (le_max_right _ _)
+    · intro a _
+      obtain ⟨η, hη, h⟩ := local_osc hf a one_pos
+      refine ⟨Metric.ball a η, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds a hη),
+        |f a| + (|f a - Function.leftLim f a| + 1), fun s hs => ?_⟩
+      have h1 := h s hs a (Metric.mem_ball_self hη)
+      have h2 := abs_sub_abs_le_abs_sub (f s) (f a)
+      linarith
+  obtain ⟨C, hC⟩ := key
+  exact ⟨C, fun s hs => hC s ⟨zero_le, hs⟩⟩
+
+/-- Triangle inequality in the form used below. -/
+lemma abs_sub_le_add (x y : ℝ) : |x - y| ≤ |x| + |y| := by
+  have := abs_add_le x (-y)
+  rwa [abs_neg, ← sub_eq_add_neg] at this
+
+lemma jump_le {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {C : ℝ} (hC : ∀ s : ℝ≥0, s ≤ 1 → |f s| ≤ C)
+    (t : ℝ≥0) (ht : t ≤ 1) : |f t - Function.leftLim f t| ≤ 2 * C := by
+  have hC0 : 0 ≤ C := (abs_nonneg _).trans (hC t ht)
+  rcases eq_or_neBot (𝓝[<] t) with hbot | hne
+  · rw [leftLim_eq_of_eq_bot f hbot]
+    simp only [sub_self, abs_zero]
     linarith
-  · show (x : ℝ) < (t : ℝ)
-    have hx : (x : ℝ) = (t : ℝ) - δ := rfl
-    linarith
-
-lemma leftLim_zero (f : ℝ≥0 → ℝ) : Function.leftLim f 0 = f 0 := by
-  apply leftLim_eq_of_eq_bot
-  have h : Set.Iio (0 : ℝ≥0) = ∅ := by ext x; simp
-  rw [nhdsWithin, h, Filter.principal_empty, inf_bot_eq]
-
-lemma cadlag_local_osc {f : ℝ≥0 → ℝ} (hf : IsCadlag f) (t : ℝ≥0) (η : ℝ) (hη : 0 < η) :
-    ∃ r : ℝ, 0 < r ∧
-      (∀ s : ℝ≥0, t ≤ s → dist s t < r → |f s - f t| < η) ∧
-      (∀ s : ℝ≥0, s < t → dist s t < r → |f s - Function.leftLim f t| < η) := by
-  have hrc := (hf t).1
-  rw [Metric.continuousWithinAt_iff] at hrc
-  obtain ⟨r₁, hr₁_pos, hr₁⟩ := hrc η hη
-  by_cases ht0 : t = 0
-  · refine ⟨r₁, hr₁_pos, ?_, ?_⟩
-    · intro s hts hdist
-      simpa [Real.dist_eq] using hr₁ hts hdist
-    · intro s hst; subst ht0; exact absurd hst (not_lt_of_ge zero_le)
-  · have ht_pos : 0 < t := pos_iff_ne_zero.mpr ht0
-    have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_pos ht_pos
-    obtain ⟨l, hl⟩ := (hf t).2
-    have hleq : Function.leftLim f t = l := leftLim_eq_of_tendsto hl
-    rw [Metric.tendsto_nhdsWithin_nhds] at hl
-    obtain ⟨r₂, hr₂_pos, hr₂⟩ := hl η hη
-    refine ⟨min r₁ r₂, lt_min hr₁_pos hr₂_pos, ?_, ?_⟩
-    · intro s hts hdist
-      simpa [Real.dist_eq] using hr₁ hts (lt_of_lt_of_le hdist (min_le_left _ _))
-    · intro s hst hdist
-      rw [hleq]
-      simpa [Real.dist_eq] using hr₂ hst (lt_of_lt_of_le hdist (min_le_right _ _))
-
-lemma cadlag_bdd_Icc {f : ℝ≥0 → ℝ} (hf : IsCadlag f) :
-    ∃ B : ℝ, 0 ≤ B ∧ ∀ s : ℝ≥0, s ≤ 1 → |f s| ≤ B := by
-  have hloc : ∀ t : ℝ≥0, ∃ r > 0, ∃ M : ℝ, ∀ s ∈ Metric.ball t r, |f s| ≤ M := by
-    intro t
-    obtain ⟨r, hr_pos, hr1, hr2⟩ := cadlag_local_osc hf t 1 zero_lt_one
-    refine ⟨r, hr_pos, max (|f t| + 1) (|Function.leftLim f t| + 1), fun s hs => ?_⟩
-    rw [Metric.mem_ball] at hs
-    by_cases hts : t ≤ s
-    · have h1 := hr1 s hts hs
-      have htri : |f s| ≤ |f s - f t| + |f t| := by
-        calc |f s| = |(f s - f t) + f t| := by ring_nf
-          _ ≤ |f s - f t| + |f t| := abs_add_le _ _
-      exact le_trans (by linarith) (le_max_left _ _)
-    · have hst : s < t := not_le.mp hts
-      have h2 := hr2 s hst hs
-      have htri : |f s| ≤ |f s - Function.leftLim f t| + |Function.leftLim f t| := by
-        calc |f s| = |(f s - Function.leftLim f t) + Function.leftLim f t| := by ring_nf
-          _ ≤ |f s - Function.leftLim f t| + |Function.leftLim f t| := abs_add_le _ _
-      exact le_trans (by linarith) (le_max_right _ _)
-  choose r hr_pos M hM using hloc
-  have hcov : Set.Icc (0 : ℝ≥0) 1 ⊆ ⋃ t ∈ Set.Icc (0 : ℝ≥0) 1, Metric.ball t (r t) := by
-    intro t ht
-    exact Set.mem_biUnion ht (Metric.mem_ball_self (hr_pos t))
-  obtain ⟨F, -, hFfin, hFcov⟩ := isCompact_Icc.elim_finite_subcover_image
-    (fun t _ => Metric.isOpen_ball) hcov
-  let Fs : Finset ℝ≥0 := hFfin.toFinset
-  have hFs_ne : Fs.Nonempty := by
-    have h0 : (0 : ℝ≥0) ∈ Set.Icc (0 : ℝ≥0) 1 := ⟨le_rfl, zero_le_one⟩
-    obtain ⟨t, htF, -⟩ := Set.mem_iUnion₂.mp (hFcov h0)
-    exact ⟨t, hFfin.mem_toFinset.mpr htF⟩
-  let B : ℝ := max 0 (Fs.sup' hFs_ne M)
-  refine ⟨B, le_max_left _ _, fun s hs => ?_⟩
-  have hsI : s ∈ Set.Icc (0 : ℝ≥0) 1 := ⟨zero_le, hs⟩
-  obtain ⟨t, htF, hst⟩ := Set.mem_iUnion₂.mp (hFcov hsI)
-  calc |f s| ≤ M t := hM t s hst
-    _ ≤ Fs.sup' hFs_ne M := Finset.le_sup' M (hFfin.mem_toFinset.mpr htF)
-    _ ≤ B := le_max_right _ _
-
-lemma cadlag_leftLim_bdd {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {B : ℝ}
-    (hB : ∀ s : ℝ≥0, s ≤ 1 → |f s| ≤ B) (t : ℝ≥0) (ht : t ≤ 1) :
-    |Function.leftLim f t| ≤ B := by
-  by_cases ht0 : t = 0
-  · subst ht0; rw [leftLim_zero]; exact hB 0 zero_le_one
-  · have ht_pos : 0 < t := pos_iff_ne_zero.mpr ht0
-    have : (𝓝[<] t).NeBot := nhdsLT_neBot_of_pos ht_pos
-    obtain ⟨l, hl⟩ := (hf t).2
+  · obtain ⟨_, l, hl⟩ := hf t
     rw [leftLim_eq_of_tendsto hl]
-    have habs : Tendsto (fun s => |f s|) (𝓝[<] t) (𝓝 |l|) := hl.abs
-    have hle : ∀ᶠ s in 𝓝[<] t, |f s| ≤ B := by
+    have hl' : |l| ≤ C := by
+      refine le_of_tendsto hl.abs ?_
       filter_upwards [self_mem_nhdsWithin] with s hs
-      exact hB s (le_trans (le_of_lt hs) ht)
-    exact le_of_tendsto habs hle
+      exact hC s ((le_of_lt hs).trans ht)
+    have := abs_sub_le_add (f t) l
+    linarith [hC t ht]
 
-lemma cadlag_supJump_bddAbove {f : ℝ≥0 → ℝ} (hf : IsCadlag f) :
+lemma bdd_jump {f : ℝ≥0 → ℝ} (hf : IsCadlag f) :
     BddAbove {r : ℝ | ∃ t : ℝ≥0, t ≤ 1 ∧ r = |f t - Function.leftLim f t|} := by
-  obtain ⟨B, -, hB⟩ := cadlag_bdd_Icc hf
-  refine ⟨2 * B, ?_⟩
-  rintro _ ⟨t, ht, rfl⟩
-  have h1 := hB t ht
-  have h2 := cadlag_leftLim_bdd hf hB t ht
-  calc |f t - Function.leftLim f t| ≤ |f t| + |Function.leftLim f t| := abs_sub _ _
-    _ ≤ 2 * B := by linarith
+  obtain ⟨C, hC⟩ := bdd_on hf
+  refine ⟨2 * C, ?_⟩
+  rintro r ⟨t, ht, rfl⟩
+  exact jump_le hf hC t ht
 
-lemma cadlag_modulus_bddAbove {f : ℝ≥0 → ℝ} (hf : IsCadlag f) (δ : ℝ) :
+lemma bdd_mod {f : ℝ≥0 → ℝ} (hf : IsCadlag f) (δ : ℝ) :
     BddAbove {r : ℝ | ∃ s₁ s₂ : ℝ≥0, s₁ ≤ 1 ∧ s₂ ≤ 1 ∧ |(s₁ : ℝ) - (s₂ : ℝ)| < δ ∧
       r = |f s₁ - f s₂|} := by
-  obtain ⟨B, -, hB⟩ := cadlag_bdd_Icc hf
-  refine ⟨2 * B, ?_⟩
-  rintro _ ⟨s₁, s₂, h1, h2, -, rfl⟩
-  calc |f s₁ - f s₂| ≤ |f s₁| + |f s₂| := abs_sub _ _
-    _ ≤ 2 * B := by linarith [hB s₁ h1, hB s₂ h2]
+  obtain ⟨C, hC⟩ := bdd_on hf
+  refine ⟨2 * C, ?_⟩
+  rintro r ⟨s, t, hs, ht, -, rfl⟩
+  have := abs_sub_le_add (f s) (f t)
+  linarith [hC s hs, hC t ht]
 
-lemma cadlag_supJump_nonneg {f : ℝ≥0 → ℝ} (hf : IsCadlag f) : 0 ≤ supJump f := by
-  unfold supJump
-  refine le_csSup (cadlag_supJump_bddAbove hf) ?_
-  exact ⟨0, zero_le_one, by rw [leftLim_zero, sub_self, abs_zero]⟩
+lemma ne_mod (f : ℝ≥0 → ℝ) {δ : ℝ} (hδ : 0 < δ) :
+    {r : ℝ | ∃ s₁ s₂ : ℝ≥0, s₁ ≤ 1 ∧ s₂ ≤ 1 ∧ |(s₁ : ℝ) - (s₂ : ℝ)| < δ ∧
+      r = |f s₁ - f s₂|}.Nonempty :=
+  ⟨0, 0, 0, zero_le_one, zero_le_one, by simpa using hδ, by simp⟩
 
-lemma cadlag_modulus_nonneg {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {δ : ℝ} (hδ : 0 < δ) :
-    0 ≤ modulus f δ := by
-  unfold modulus
-  refine le_csSup (cadlag_modulus_bddAbove hf δ) ?_
-  exact ⟨0, 0, zero_le_one, zero_le_one, by simpa using hδ, by simp⟩
+/-- The deterministic lemma: for small `δ` the modulus is at most the largest jump plus `ε`. -/
+lemma mod_le {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, modulus f δ ≤ supJump f + ε := by
+  choose η hη h using fun a => local_osc hf a hε
+  obtain ⟨δ, hδ, hL⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := (0 : ℝ≥0)) (b := 1))
+    (c := fun a : Icc (0 : ℝ≥0) 1 => Metric.ball a.1 (η a.1)) (fun _ => Metric.isOpen_ball)
+    (fun x hx => mem_iUnion.2 ⟨⟨x, hx⟩, Metric.mem_ball_self (hη x)⟩)
+  refine ⟨δ, hδ, ?_⟩
+  refine csSup_le (ne_mod f hδ) ?_
+  rintro r ⟨s, t, hs, ht, hst, rfl⟩
+  obtain ⟨a, ha⟩ := hL s ⟨zero_le, hs⟩
+  have h1 : s ∈ Metric.ball a.1 (η a.1) := ha (Metric.mem_ball_self hδ)
+  have h2 : t ∈ Metric.ball a.1 (η a.1) :=
+    ha (by rw [Metric.mem_ball, NNReal.dist_eq, abs_sub_comm]; exact hst)
+  have h3 := h a.1 s h1 t h2
+  have h4 : |f a.1 - Function.leftLim f a.1| ≤ supJump f :=
+    le_csSup (bdd_jump hf) ⟨a.1, a.2.2, rfl⟩
+  linarith
 
-lemma cadlag_modulus_mono {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {δ₁ δ₂ : ℝ}
-    (hδ₁ : 0 < δ₁) (hle : δ₁ ≤ δ₂) : modulus f δ₁ ≤ modulus f δ₂ := by
-  unfold modulus
-  refine csSup_le_csSup (cadlag_modulus_bddAbove hf δ₂)
-    ⟨0, 0, 0, zero_le_one, zero_le_one, by simpa using hδ₁, by simp⟩ ?_
-  rintro r ⟨s₁, s₂, h1, h2, hlt, rfl⟩
-  exact ⟨s₁, s₂, h1, h2, lt_of_lt_of_le hlt hle, rfl⟩
+lemma mod_mono {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {δ δ' : ℝ} (hδ : 0 < δ) (h : δ ≤ δ') :
+    modulus f δ ≤ modulus f δ' := by
+  refine csSup_le_csSup (bdd_mod hf δ') (ne_mod f hδ) ?_
+  rintro r ⟨s, t, hs, ht, hst, rfl⟩
+  exact ⟨s, t, hs, ht, hst.trans_le h, rfl⟩
 
-lemma cadlag_modulus_le_of_supJump_lt {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {ε : ℝ}
-    (hε : 0 < ε) (hj : supJump f < ε) :
-    ∃ δ : ℝ, 0 < δ ∧ modulus f δ ≤ 2 * ε := by
-  have hj_pt : ∀ t : ℝ≥0, t ≤ 1 → |f t - Function.leftLim f t| < ε := by
-    intro t ht
-    have hle : |f t - Function.leftLim f t| ≤ supJump f :=
-      le_csSup (cadlag_supJump_bddAbove hf) ⟨t, ht, rfl⟩
-    linarith
-  have hloc : ∀ t : ℝ≥0, t ∈ Set.Icc (0 : ℝ≥0) 1 →
-      ∃ r : ℝ, 0 < r ∧ ∀ s₁ s₂ : ℝ≥0, s₁ ∈ Metric.ball t r → s₂ ∈ Metric.ball t r →
-        |f s₁ - f s₂| ≤ 2 * ε := by
-    intro t ht
-    obtain ⟨r, hr_pos, hr1, hr2⟩ := cadlag_local_osc hf t (ε / 2) (by linarith)
-    refine ⟨r, hr_pos, fun s₁ s₂ hs₁ hs₂ => ?_⟩
-    rw [Metric.mem_ball] at hs₁ hs₂
-    have hjt : |f t - Function.leftLim f t| < ε := hj_pt t ht.2
-    by_cases h1 : t ≤ s₁ <;> by_cases h2 : t ≤ s₂
-    · have a1 := hr1 s₁ h1 hs₁
-      have a2 := hr1 s₂ h2 hs₂
-      have htri : |f s₁ - f s₂| ≤ |f s₁ - f t| + |f s₂ - f t| := by
-        calc |f s₁ - f s₂| = |(f s₁ - f t) - (f s₂ - f t)| := by ring_nf
-          _ ≤ |f s₁ - f t| + |f s₂ - f t| := abs_sub _ _
-      linarith
-    · have a1 := hr1 s₁ h1 hs₁
-      have a2 := hr2 s₂ (not_le.mp h2) hs₂
-      have htri : |f s₁ - f s₂| ≤ |f s₁ - f t| + |f t - Function.leftLim f t| +
-          |f s₂ - Function.leftLim f t| := by
-        calc |f s₁ - f s₂| = |((f s₁ - f t) + (f t - Function.leftLim f t)) -
-              (f s₂ - Function.leftLim f t)| := by ring_nf
-          _ ≤ |(f s₁ - f t) + (f t - Function.leftLim f t)| + |f s₂ - Function.leftLim f t| :=
-            abs_sub _ _
-          _ ≤ |f s₁ - f t| + |f t - Function.leftLim f t| + |f s₂ - Function.leftLim f t| := by
-            linarith [abs_add_le (f s₁ - f t) (f t - Function.leftLim f t)]
-      linarith
-    · have a1 := hr2 s₁ (not_le.mp h1) hs₁
-      have a2 := hr1 s₂ h2 hs₂
-      have htri : |f s₁ - f s₂| ≤ |f s₁ - Function.leftLim f t| + |f t - Function.leftLim f t| +
-          |f s₂ - f t| := by
-        calc |f s₁ - f s₂| = |((f s₁ - Function.leftLim f t) - (f t - Function.leftLim f t)) -
-              (f s₂ - f t)| := by ring_nf
-          _ ≤ |(f s₁ - Function.leftLim f t) - (f t - Function.leftLim f t)| + |f s₂ - f t| :=
-            abs_sub _ _
-          _ ≤ |f s₁ - Function.leftLim f t| + |f t - Function.leftLim f t| + |f s₂ - f t| := by
-            linarith [abs_sub (f s₁ - Function.leftLim f t) (f t - Function.leftLim f t)]
-      linarith
-    · have a1 := hr2 s₁ (not_le.mp h1) hs₁
-      have a2 := hr2 s₂ (not_le.mp h2) hs₂
-      have htri : |f s₁ - f s₂| ≤ |f s₁ - Function.leftLim f t| + |f s₂ - Function.leftLim f t| := by
-        calc |f s₁ - f s₂| = |(f s₁ - Function.leftLim f t) - (f s₂ - Function.leftLim f t)| := by
-              ring_nf
-          _ ≤ |f s₁ - Function.leftLim f t| + |f s₂ - Function.leftLim f t| := abs_sub _ _
-      linarith
-  choose r hr_pos hosc using hloc
-  let U : {t : ℝ≥0 // t ∈ Set.Icc (0 : ℝ≥0) 1} → Set ℝ≥0 :=
-    fun t => Metric.ball t.1 (r t.1 t.2)
-  have hcov : Set.Icc (0 : ℝ≥0) 1 ⊆ ⋃ t : {t : ℝ≥0 // t ∈ Set.Icc (0 : ℝ≥0) 1}, U t := by
-    intro t ht
-    exact Set.mem_iUnion.mpr ⟨⟨t, ht⟩, Metric.mem_ball_self (hr_pos t ht)⟩
-  obtain ⟨δ, hδ_pos, hleb⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
-    (fun t => Metric.isOpen_ball) hcov
-  refine ⟨δ, hδ_pos, ?_⟩
-  unfold modulus
-  refine csSup_le ⟨0, 0, 0, zero_le_one, zero_le_one, by simpa using hδ_pos, by simp⟩ ?_
-  rintro _ ⟨s₁, s₂, h1, h2, hlt, rfl⟩
-  obtain ⟨t, htball⟩ := hleb s₁ ⟨zero_le, h1⟩
-  have hs₁_in : s₁ ∈ Metric.ball t.1 (r t.1 t.2) := htball (Metric.mem_ball_self hδ_pos)
-  have hs₂_in : s₂ ∈ Metric.ball t.1 (r t.1 t.2) := by
-    apply htball
-    rw [Metric.mem_ball, NNReal.dist_eq, abs_sub_comm]
-    exact hlt
-  exact hosc t.1 t.2 s₁ s₂ hs₁_in hs₂_in
+/-- Approximation from the right inside `[0,1]` by points of a countable set. -/
+lemma approx {f : ℝ≥0 → ℝ} {D : Set ℝ≥0} (hD : Dense D) {s : ℝ≥0} (hs : s ≤ 1)
+    (hr : ContinuousWithinAt f (Ici s) s) {ε η : ℝ} (hε : 0 < ε) (hη : 0 < η) :
+    ∃ s' ∈ insert (1 : ℝ≥0) (D ∩ Iic 1), dist s' s < η ∧ |f s' - f s| < ε := by
+  rcases hs.eq_or_lt with rfl | hlt
+  · exact ⟨1, mem_insert _ _, by simpa using hη, by simpa using hε⟩
+  · have h1 : {x | |f x - f s| < ε} ∈ 𝓝[≥] s := by
+      have h : ∀ᶠ x in 𝓝[≥] s, |f x - f s| < ε := by
+        simpa [Real.dist_eq] using Metric.tendsto_nhds.1 hr ε hε
+      exact h
+    have h2 : Metric.ball s η ∈ 𝓝[≥] s :=
+      mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds s hη)
+    have h3 : Iic (1 : ℝ≥0) ∈ 𝓝[≥] s := mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds hlt)
+    obtain ⟨u, hu, hsub⟩ := mem_nhdsGE_iff_exists_Ico_subset.1 (inter_mem (inter_mem h1 h2) h3)
+    obtain ⟨z, hzD, hz⟩ := hD.exists_between hu
+    have hz' := hsub ⟨hz.1.le, hz.2⟩
+    exact ⟨z, mem_insert_of_mem _ ⟨hzD, hz'.2⟩, hz'.1.2, hz'.1.1⟩
 
-lemma modulus_gt_iff_rat {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {δ c : ℝ} (hδ : 0 < δ) :
-    c < modulus f δ ↔
-      ∃ p : ℚ × ℚ, 0 ≤ p.1 ∧ p.1 ≤ 1 ∧ 0 ≤ p.2 ∧ p.2 ≤ 1 ∧
-        |(p.1 : ℝ) - (p.2 : ℝ)| < δ ∧
-        c < |f (Real.toNNReal (p.1 : ℝ)) - f (Real.toNNReal (p.2 : ℝ))| := by
+lemma lt_mod_iff {f : ℝ≥0 → ℝ} (hf : IsCadlag f) {D : Set ℝ≥0} (hD : Dense D) {δ : ℝ}
+    (hδ : 0 < δ) (c : ℝ) :
+    c < modulus f δ ↔ ∃ s ∈ insert (1 : ℝ≥0) (D ∩ Iic 1), ∃ t ∈ insert (1 : ℝ≥0) (D ∩ Iic 1),
+      |(s : ℝ) - (t : ℝ)| < δ ∧ c < |f s - f t| := by
+  have hD1 : ∀ s ∈ insert (1 : ℝ≥0) (D ∩ Iic 1), s ≤ 1 := by
+    rintro s (rfl | ⟨-, h⟩)
+    exacts [le_rfl, h]
   constructor
-  · intro hlt
-    have hne : {r : ℝ | ∃ s₁ s₂ : ℝ≥0, s₁ ≤ 1 ∧ s₂ ≤ 1 ∧ |(s₁ : ℝ) - (s₂ : ℝ)| < δ ∧
-        r = |f s₁ - f s₂|}.Nonempty :=
-      ⟨0, 0, 0, zero_le_one, zero_le_one, by simpa using hδ, by simp⟩
-    obtain ⟨r, ⟨s₁, s₂, h1, h2, hdist, rfl⟩, hcr⟩ :=
-      (lt_csSup_iff (cadlag_modulus_bddAbove hf δ) hne).mp hlt
-    let η : ℝ := (|f s₁ - f s₂| - c) / 2
-    have hη_pos : 0 < η := by dsimp [η]; linarith
-    let gap : ℝ := (δ - |(s₁ : ℝ) - (s₂ : ℝ)|) / 2
-    have hgap_pos : 0 < gap := by dsimp [gap]; linarith
-    have happrox : ∀ s : ℝ≥0, s ≤ 1 → ∃ q : ℚ, 0 ≤ q ∧ q ≤ 1 ∧
-        |(q : ℝ) - (s : ℝ)| < gap ∧ |f (Real.toNNReal (q : ℝ)) - f s| < η := by
-      intro s hs
-      by_cases hs1 : s = 1
-      · refine ⟨1, by norm_num, le_rfl, ?_, ?_⟩
-        · subst hs1; simpa using hgap_pos
-        · subst hs1
-          have : Real.toNNReal ((1 : ℚ) : ℝ) = 1 := by simp
-          rw [this, sub_self, abs_zero]; exact hη_pos
-      · have hslt : (s : ℝ) < 1 := by
-          exact_mod_cast lt_of_le_of_ne hs hs1
-        obtain ⟨r, hr_pos, hr1, -⟩ := cadlag_local_osc hf s η hη_pos
-        have hupper : (s : ℝ) < min 1 ((s : ℝ) + min r gap) := by
-          rw [lt_min_iff]
-          exact ⟨hslt, by linarith [lt_min hr_pos hgap_pos]⟩
-        obtain ⟨q, hsq, hqu⟩ := exists_rat_btwn hupper
-        have hq0 : (0 : ℝ) ≤ (q : ℝ) := le_trans s.2 (le_of_lt hsq)
-        have hq1 : (q : ℝ) ≤ 1 := le_of_lt (lt_of_lt_of_le hqu (min_le_left _ _))
-        have hq_diff : (q : ℝ) - (s : ℝ) < min r gap := by
-          linarith [lt_of_lt_of_le hqu (min_le_right _ _)]
-        have hq_nn : (Real.toNNReal (q : ℝ) : ℝ) = (q : ℝ) := Real.coe_toNNReal _ hq0
-        refine ⟨q, by exact_mod_cast hq0, by exact_mod_cast hq1, ?_, ?_⟩
-        · rw [abs_of_pos (by linarith)]
-          exact lt_of_lt_of_le hq_diff (min_le_right _ _)
-        · apply hr1 (Real.toNNReal (q : ℝ))
-          · show (s : ℝ) ≤ (Real.toNNReal (q : ℝ) : ℝ)
-            rw [hq_nn]; exact le_of_lt hsq
-          · rw [NNReal.dist_eq, hq_nn, abs_of_pos (by linarith)]
-            exact lt_of_lt_of_le hq_diff (min_le_left _ _)
-    obtain ⟨q₁, hq1_0, hq1_1, hq1_d, hq1_f⟩ := happrox s₁ h1
-    obtain ⟨q₂, hq2_0, hq2_1, hq2_d, hq2_f⟩ := happrox s₂ h2
-    refine ⟨(q₁, q₂), hq1_0, hq1_1, hq2_0, hq2_1, ?_, ?_⟩
-    · have htri : |(q₁ : ℝ) - (q₂ : ℝ)| ≤ |(q₁ : ℝ) - (s₁ : ℝ)| + |(s₁ : ℝ) - (s₂ : ℝ)| +
-          |(q₂ : ℝ) - (s₂ : ℝ)| := by
-        calc |(q₁ : ℝ) - (q₂ : ℝ)| = |((q₁ : ℝ) - (s₁ : ℝ)) + ((s₁ : ℝ) - (s₂ : ℝ)) -
-              ((q₂ : ℝ) - (s₂ : ℝ))| := by ring_nf
-          _ ≤ |((q₁ : ℝ) - (s₁ : ℝ)) + ((s₁ : ℝ) - (s₂ : ℝ))| + |(q₂ : ℝ) - (s₂ : ℝ)| :=
-            abs_sub _ _
-          _ ≤ |(q₁ : ℝ) - (s₁ : ℝ)| + |(s₁ : ℝ) - (s₂ : ℝ)| + |(q₂ : ℝ) - (s₂ : ℝ)| := by
-            linarith [abs_add_le ((q₁ : ℝ) - (s₁ : ℝ)) ((s₁ : ℝ) - (s₂ : ℝ))]
-      dsimp [gap] at hq1_d hq2_d
+  · intro h
+    obtain ⟨r, ⟨s, t, hs, ht, hst, rfl⟩, hr⟩ := (lt_csSup_iff (bdd_mod hf δ) (ne_mod f hδ)).1 h
+    obtain ⟨s', hs'D, hs'1, hs'2⟩ := approx hD hs (hf s).1 (ε := (|f s - f t| - c) / 2)
+      (η := (δ - |(s : ℝ) - (t : ℝ)|) / 2) (by linarith) (by linarith)
+    obtain ⟨t', ht'D, ht'1, ht'2⟩ := approx hD ht (hf t).1 (ε := (|f s - f t| - c) / 2)
+      (η := (δ - |(s : ℝ) - (t : ℝ)|) / 2) (by linarith) (by linarith)
+    refine ⟨s', hs'D, t', ht'D, ?_, ?_⟩
+    · rw [NNReal.dist_eq] at hs'1 ht'1
+      have e : (s' : ℝ) - (t' : ℝ) = ((s' : ℝ) - s + (s - t)) - (t' - t) := by ring
+      rw [e]
+      have g1 := abs_sub_le_add ((s' : ℝ) - s + (s - t)) (t' - t)
+      have g2 := abs_add_le ((s' : ℝ) - s) (s - t)
       linarith
-    · have htri : |f s₁ - f s₂| ≤ |f (Real.toNNReal (q₁ : ℝ)) - f s₁| +
-          |f (Real.toNNReal (q₁ : ℝ)) - f (Real.toNNReal (q₂ : ℝ))| +
-          |f (Real.toNNReal (q₂ : ℝ)) - f s₂| := by
-        calc |f s₁ - f s₂| = |-(f (Real.toNNReal (q₁ : ℝ)) - f s₁) +
-              (f (Real.toNNReal (q₁ : ℝ)) - f (Real.toNNReal (q₂ : ℝ))) +
-              (f (Real.toNNReal (q₂ : ℝ)) - f s₂)| := by ring_nf
-          _ ≤ |-(f (Real.toNNReal (q₁ : ℝ)) - f s₁) +
-              (f (Real.toNNReal (q₁ : ℝ)) - f (Real.toNNReal (q₂ : ℝ)))| +
-              |f (Real.toNNReal (q₂ : ℝ)) - f s₂| := abs_add_le _ _
-          _ ≤ |-(f (Real.toNNReal (q₁ : ℝ)) - f s₁)| +
-              |f (Real.toNNReal (q₁ : ℝ)) - f (Real.toNNReal (q₂ : ℝ))| +
-              |f (Real.toNNReal (q₂ : ℝ)) - f s₂| := by
-            linarith [abs_add_le (-(f (Real.toNNReal (q₁ : ℝ)) - f s₁))
-              (f (Real.toNNReal (q₁ : ℝ)) - f (Real.toNNReal (q₂ : ℝ)))]
-          _ = |f (Real.toNNReal (q₁ : ℝ)) - f s₁| +
-              |f (Real.toNNReal (q₁ : ℝ)) - f (Real.toNNReal (q₂ : ℝ))| +
-              |f (Real.toNNReal (q₂ : ℝ)) - f s₂| := by rw [abs_neg]
-      dsimp [η] at hq1_f hq2_f
+    · have e : f s - f t = ((f s' - f t') - (f s' - f s)) + (f t' - f t) := by ring
+      have g1 := abs_add_le ((f s' - f t') - (f s' - f s)) (f t' - f t)
+      have g2 := abs_sub_le_add (f s' - f t') (f s' - f s)
+      rw [← e] at g1
       linarith
-  · rintro ⟨⟨q₁, q₂⟩, h1_0, h1_1, h2_0, h2_1, hdist, hcf⟩
-    have hq1_0r : (0 : ℝ) ≤ (q₁ : ℝ) := by exact_mod_cast h1_0
-    have hq2_0r : (0 : ℝ) ≤ (q₂ : ℝ) := by exact_mod_cast h2_0
-    have hle : |f (Real.toNNReal (q₁ : ℝ)) - f (Real.toNNReal (q₂ : ℝ))| ≤ modulus f δ := by
-      refine le_csSup (cadlag_modulus_bddAbove hf δ) ?_
-      refine ⟨Real.toNNReal (q₁ : ℝ), Real.toNNReal (q₂ : ℝ), ?_, ?_, ?_, rfl⟩
-      · show (Real.toNNReal (q₁ : ℝ) : ℝ) ≤ 1
-        rw [Real.coe_toNNReal _ hq1_0r]; exact_mod_cast h1_1
-      · show (Real.toNNReal (q₂ : ℝ) : ℝ) ≤ 1
-        rw [Real.coe_toNNReal _ hq2_0r]; exact_mod_cast h2_1
-      · rw [Real.coe_toNNReal _ hq1_0r, Real.coe_toNNReal _ hq2_0r]
-        exact hdist
-    linarith
+  · rintro ⟨s, hs, t, ht, hst, hc⟩
+    exact hc.trans_le (le_csSup (bdd_mod hf δ) ⟨s, t, hD1 s hs, hD1 t ht, hst, rfl⟩)
 
-lemma measurableSet_modulus_gt {Ω : Type*} [MeasurableSpace Ω]
-    (Y : Ω → ℝ≥0 → ℝ) (hmeas : ∀ t : ℝ≥0, Measurable fun ω => Y ω t)
-    (hcad : ∀ ω : Ω, IsCadlag (Y ω)) (δ c : ℝ) (hδ : 0 < δ) :
-    MeasurableSet {ω : Ω | c < modulus (Y ω) δ} := by
-  let I := {p : ℚ × ℚ // 0 ≤ p.1 ∧ p.1 ≤ 1 ∧ 0 ≤ p.2 ∧ p.2 ≤ 1 ∧ |(p.1 : ℝ) - (p.2 : ℝ)| < δ}
-  have heq : {ω : Ω | c < modulus (Y ω) δ} =
-      ⋃ p : I, {ω : Ω | c < |Y ω (Real.toNNReal (p.1.1 : ℝ)) - Y ω (Real.toNNReal (p.1.2 : ℝ))|} := by
+/-- The events `{c < w(Y, δ)}` are measurable for a càdlàg process `Y`. -/
+lemma meas_set {Ω : Type*} [MeasurableSpace Ω] {Y : Ω → ℝ≥0 → ℝ}
+    (hm : ∀ t, Measurable fun ω => Y ω t) (hc : ∀ ω, IsCadlag (Y ω)) {δ : ℝ} (hδ : 0 < δ)
+    (c : ℝ) : MeasurableSet {ω | c < modulus (Y ω) δ} := by
+  obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
+  have hcount : (insert (1 : ℝ≥0) (D ∩ Iic 1)).Countable := (hDc.mono inter_subset_left).insert 1
+  have hset : {ω | c < modulus (Y ω) δ} = ⋃ s ∈ insert (1 : ℝ≥0) (D ∩ Iic 1),
+      ⋃ t ∈ insert (1 : ℝ≥0) (D ∩ Iic 1),
+        {ω | |(s : ℝ) - (t : ℝ)| < δ ∧ c < |Y ω s - Y ω t|} := by
     ext ω
-    simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
-    rw [modulus_gt_iff_rat (hcad ω) hδ]
-    constructor
-    · rintro ⟨p, h1, h2, h3, h4, h5, h6⟩; exact ⟨⟨p, h1, h2, h3, h4, h5⟩, h6⟩
-    · rintro ⟨⟨p, h1, h2, h3, h4, h5⟩, h6⟩; exact ⟨p, h1, h2, h3, h4, h5, h6⟩
-  rw [heq]
-  refine MeasurableSet.iUnion (fun p => ?_)
-  have hm : Measurable (fun ω => |Y ω (Real.toNNReal (p.1.1 : ℝ)) - Y ω (Real.toNNReal (p.1.2 : ℝ))|) :=
-    ((hmeas _).sub (hmeas _)).abs
-  exact measurableSet_lt measurable_const hm
+    simp only [Set.mem_ofPred_eq, mem_iUnion, exists_prop]
+    exact lt_mod_iff (hc ω) hD hδ c
+  rw [hset]
+  refine MeasurableSet.biUnion hcount fun s _ => MeasurableSet.biUnion hcount fun t _ => ?_
+  by_cases hst : |(s : ℝ) - (t : ℝ)| < δ
+  · simp only [hst, true_and]
+    exact measurableSet_lt measurable_const
+      (continuous_abs.measurable.comp ((hm s).sub (hm t)))
+  · simp [hst]
 
-lemma main_proof : type_of% @OMA.S_mo_255539.main := by
-  intro Ω _ P _ X hmeas hcad hjump
-  let A : ℕ → ℕ → ℕ → Set Ω :=
-    fun n j k => {ω | 2 / ((j : ℝ) + 1) < modulus (X n ω) (1 / ((k : ℝ) + 1))}
-  have hA_meas : ∀ n j k, MeasurableSet (A n j k) :=
-    fun n j k => measurableSet_modulus_gt (X n) (hmeas n) (hcad n) _ _ (by positivity)
-  have hA_anti : ∀ n j, Antitone (A n j) := by
-    intro n j k₁ k₂ hle ω hω
-    have hδ : 1 / ((k₂ : ℝ) + 1) ≤ 1 / ((k₁ : ℝ) + 1) := by
-      apply one_div_le_one_div_of_le (by positivity)
-      have : (k₁ : ℝ) ≤ (k₂ : ℝ) := by exact_mod_cast hle
+lemma mod_nonneg (f : ℝ≥0 → ℝ) (δ : ℝ) : 0 ≤ modulus f δ := by
+  refine Real.sSup_nonneg ?_
+  rintro r ⟨_, _, _, _, _, rfl⟩
+  exact abs_nonneg _
+
+end OMA.P_mo_255539
+
+open MeasureTheory Filter Topology NNReal Set OMA.S_mo_255539 OMA.P_mo_255539
+
+theorem OMA.solution : type_of% @OMA.S_mo_255539.main := by
+  intro Ω _ P _ X hm hc hJ
+  let B : ℕ → ℕ → ℕ → Set Ω := fun n m k =>
+    {ω | 1 / ((m : ℝ) + 1) < modulus (X n ω) (1 / ((k : ℝ) + 1))}
+  let C : ℕ → ℕ → Set Ω := fun n m =>
+    {ω | ENNReal.ofReal (1 / (2 * ((m : ℝ) + 1))) ≤ edist (supJump (X n ω)) 0}
+  have hBm : ∀ n m k, MeasurableSet (B n m k) := fun n m k =>
+    meas_set (hm n) (hc n) (by positivity) _
+  have hBanti : ∀ n m, Antitone (B n m) := by
+    intro n m k k' hkk' ω hω
+    have hkk : (k : ℝ) ≤ (k' : ℝ) := by exact_mod_cast hkk'
+    exact lt_of_lt_of_le hω (mod_mono (hc n ω) (by positivity)
+      (one_div_le_one_div_of_le (by positivity) (by linarith)))
+  have hBC : ∀ n m, ⋂ k, B n m k ⊆ C n m := by
+    intro n m ω hω
+    rw [mem_iInter] at hω
+    obtain ⟨δ, hδ, hle⟩ := mod_le (hc n ω) (ε := 1 / (2 * ((m : ℝ) + 1))) (by positivity)
+    obtain ⟨k, hk⟩ := exists_nat_one_div_lt hδ
+    have h1 : 1 / ((m : ℝ) + 1) < modulus (X n ω) (1 / ((k : ℝ) + 1)) := hω k
+    have h2 := mod_mono (hc n ω) (δ := 1 / ((k : ℝ) + 1)) (by positivity) hk.le
+    have h3 : 1 / (2 * ((m : ℝ) + 1)) ≤ supJump (X n ω) := by
+      have e : 1 / ((m : ℝ) + 1) = 1 / (2 * ((m : ℝ) + 1)) + 1 / (2 * ((m : ℝ) + 1)) := by
+        field_simp
+        ring
       linarith
-    have hmono := cadlag_modulus_mono (hcad n ω) (by positivity : (0 : ℝ) < 1 / ((k₂ : ℝ) + 1)) hδ
-    exact lt_of_lt_of_le hω hmono
-  have hInter_sub : ∀ n j, (⋂ k : ℕ, A n j k) ⊆ {ω | 1 / ((j : ℝ) + 1) ≤ supJump (X n ω)} := by
-    intro n j ω hω
-    by_contra hlt
-    simp only [Set.mem_ofPred_eq, not_le] at hlt
-    obtain ⟨δ, hδ_pos, hmod⟩ := cadlag_modulus_le_of_supJump_lt (hcad n ω) (by positivity) hlt
-    obtain ⟨k, hk⟩ := exists_nat_gt (1 / δ)
-    have hkd : 1 / ((k : ℝ) + 1) ≤ δ := by
-      rw [div_le_iff₀ (by positivity)]
-      have : 1 < δ * (k : ℝ) := by have := (div_lt_iff₀ hδ_pos).mp hk; linarith
-      nlinarith
-    have hmono := cadlag_modulus_mono (hcad n ω) (by positivity : (0 : ℝ) < 1 / ((k : ℝ) + 1)) hkd
-    have hmem : 2 / ((j : ℝ) + 1) < modulus (X n ω) (1 / ((k : ℝ) + 1)) := Set.mem_iInter.mp hω k
-    rw [mul_one_div] at hmod
-    linarith
-  have hexists_K : ∀ n j : ℕ, ∃ K : ℕ,
-      P.real (A n j K) ≤ P.real {ω | 1 / ((j : ℝ) + 1) ≤ supJump (X n ω)} + 1 / ((n : ℝ) + 1) := by
-    intro n j
-    have htend : Tendsto (fun k => P (A n j k)) atTop (𝓝 (P (⋂ k, A n j k))) :=
-      tendsto_measure_iInter_atTop (fun k => (hA_meas n j k).nullMeasurableSet) (hA_anti n j)
-        ⟨0, measure_ne_top P _⟩
-    have htend_real : Tendsto (fun k => P.real (A n j k)) atTop (𝓝 (P.real (⋂ k, A n j k))) := by
-      have h1 := (ENNReal.continuousAt_toReal (measure_ne_top P (⋂ k, A n j k))).tendsto.comp htend
-      simpa [measureReal_def, Function.comp_def] using h1
-    have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-    rw [Metric.tendsto_atTop] at htend_real
-    obtain ⟨K, hK⟩ := htend_real (1 / ((n : ℝ) + 1)) hpos
-    refine ⟨K, ?_⟩
-    have hdist := hK K le_rfl
-    rw [Real.dist_eq] at hdist
-    have hsub : P.real (⋂ k, A n j k) ≤ P.real {ω | 1 / ((j : ℝ) + 1) ≤ supJump (X n ω)} :=
-      measureReal_mono (hInter_sub n j)
-    linarith [(abs_lt.mp hdist).2]
-  choose K hK using hexists_K
-  let g : ℕ → ℝ := fun n =>
-    min (1 / ((n : ℝ) + 1))
-      ((Finset.range (n + 1)).inf' ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ n)⟩
-        (fun j => 1 / ((K n j : ℝ) + 1)))
-  have hg_pos : ∀ n : ℕ, 0 < g n := by
+    show ENNReal.ofReal _ ≤ edist (supJump (X n ω)) 0
+    rw [edist_dist, Real.dist_eq, sub_zero]
+    exact ENNReal.ofReal_le_ofReal (h3.trans (le_abs_self _))
+  have hex : ∀ n, ∃ k, ∀ m ≤ n,
+      P (B n m k) ≤ P (C n m) + ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
     intro n
-    apply lt_min (by positivity)
-    obtain ⟨j, -, hj⟩ := Finset.exists_mem_eq_inf'
-      (⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ n)⟩ : (Finset.range (n + 1)).Nonempty)
-      (fun j => (1 : ℝ) / ((K n j : ℝ) + 1))
-    rw [hj]
-    positivity
-  have hg_le_inv : ∀ n : ℕ, g n ≤ 1 / ((n : ℝ) + 1) := fun n => min_le_left _ _
-  have hg_le_K : ∀ n j : ℕ, j ≤ n → g n ≤ 1 / ((K n j : ℝ) + 1) := by
-    intro n j hjn
-    refine le_trans (min_le_right _ _) ?_
-    exact Finset.inf'_le _ (Finset.mem_range.mpr (by omega))
-  let h : ℕ → ℝ := Nat.rec (g 0) (fun n prev => min (prev / 2) (g (n + 1)))
-  have hh_zero : h 0 = g 0 := rfl
-  have hh_succ : ∀ n : ℕ, h (n + 1) = min (h n / 2) (g (n + 1)) := fun _ => rfl
-  have hh_pos : ∀ n : ℕ, 0 < h n := by
+    have hev : ∀ m, ∀ᶠ k in atTop,
+        P (B n m k) < P (C n m) + ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
+      intro m
+      have ht := tendsto_measure_iInter_atTop (μ := P)
+        (fun k => (hBm n m k).nullMeasurableSet) (hBanti n m) ⟨0, measure_ne_top P _⟩
+      have hlt : P (⋂ k, B n m k) < P (C n m) + ENNReal.ofReal (1 / ((n : ℝ) + 1)) := by
+        calc P (⋂ k, B n m k) ≤ P (C n m) := measure_mono (hBC n m)
+          _ < _ := ENNReal.lt_add_right (measure_ne_top P _)
+            (by simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le]; positivity)
+      exact ht.eventually_lt_const hlt
+    have hall := (Filter.eventually_all_finset (Finset.range (n + 1))).2 (fun m _ => hev m)
+    obtain ⟨k, hk⟩ := hall.exists
+    exact ⟨k, fun m hmn => (hk m (Finset.mem_range.2 (Nat.lt_succ_of_le hmn))).le⟩
+  choose k hk using hex
+  let K : ℕ → ℕ := fun n => n + ∑ i ∈ Finset.range (n + 1), k i
+  have hKk : ∀ n, k n ≤ K n := by
     intro n
-    induction n with
-    | zero => rw [hh_zero]; exact hg_pos 0
-    | succ n ih => rw [hh_succ]; exact lt_min (by linarith) (hg_pos (n + 1))
-  have hh_le_g : ∀ n : ℕ, h n ≤ g n := by
-    intro n
-    cases n with
-    | zero => rw [hh_zero]
-    | succ n => rw [hh_succ]; exact min_le_right _ _
-  have hh_anti : StrictAnti h := by
-    refine strictAnti_nat_of_succ_lt (fun n => ?_)
-    rw [hh_succ]
-    have h1 := min_le_left (h n / 2) (g (n + 1))
-    linarith [hh_pos n]
-  have hh_tendsto : Tendsto h atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    exact squeeze_zero (fun n => le_of_lt (hh_pos n)) (fun n => le_trans (hh_le_g n) (hg_le_inv n)) h1
-  refine ⟨h, hh_pos, hh_anti, hh_tendsto, ?_⟩
-  rw [tendstoInMeasure_iff_measureReal_norm] at hjump ⊢
-  intro ε hε
-  obtain ⟨j, hj⟩ := exists_nat_gt (2 / ε)
-  have hjε : 2 / ((j : ℝ) + 1) < ε := by
-    rw [div_lt_iff₀ (by positivity)]
-    have : 2 < ε * (j : ℝ) := by have := (div_lt_iff₀ hε).mp hj; linarith
-    nlinarith
-  have hjump_j := hjump (1 / ((j : ℝ) + 1)) (by positivity)
-  have hbound : ∀ n ≥ j,
-      P.real {ω | ε ≤ ‖modulus (X n ω) (h n) - 0‖} ≤
-        P.real {ω | 1 / ((j : ℝ) + 1) ≤ ‖supJump (X n ω) - 0‖} + 1 / ((n : ℝ) + 1) := by
-    intro n hnj
-    have hsub1 : {ω | ε ≤ ‖modulus (X n ω) (h n) - 0‖} ⊆ A n j (K n j) := by
-      intro ω hω
-      simp only [Set.mem_ofPred_eq, sub_zero, Real.norm_eq_abs] at hω
-      rw [abs_of_nonneg (cadlag_modulus_nonneg (hcad n ω) (hh_pos n))] at hω
-      have hhn : h n ≤ 1 / ((K n j : ℝ) + 1) := le_trans (hh_le_g n) (hg_le_K n j hnj)
-      have hmono := cadlag_modulus_mono (hcad n ω) (hh_pos n) hhn
-      exact lt_of_lt_of_le (lt_of_lt_of_le hjε hω) hmono
-    have heq_jump : {ω | 1 / ((j : ℝ) + 1) ≤ supJump (X n ω)} =
-        {ω | 1 / ((j : ℝ) + 1) ≤ ‖supJump (X n ω) - 0‖} := by
-      ext ω
-      simp only [Set.mem_ofPred_eq, sub_zero, Real.norm_eq_abs,
-        abs_of_nonneg (cadlag_supJump_nonneg (hcad n ω))]
-    calc P.real {ω | ε ≤ ‖modulus (X n ω) (h n) - 0‖}
-        ≤ P.real (A n j (K n j)) := measureReal_mono hsub1
-      _ ≤ P.real {ω | 1 / ((j : ℝ) + 1) ≤ supJump (X n ω)} + 1 / ((n : ℝ) + 1) := hK n j
-      _ = P.real {ω | 1 / ((j : ℝ) + 1) ≤ ‖supJump (X n ω) - 0‖} + 1 / ((n : ℝ) + 1) := by
-          rw [heq_jump]
-  have hrhs_tend : Tendsto (fun n : ℕ =>
-      P.real {ω | 1 / ((j : ℝ) + 1) ≤ ‖supJump (X n ω) - 0‖} + 1 / ((n : ℝ) + 1)) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    simpa using hjump_j.add h1
-  exact squeeze_zero' (Eventually.of_forall (fun n => measureReal_nonneg))
-    (eventually_atTop.mpr ⟨j, hbound⟩) hrhs_tend
-
-end OMA_Proof_255539
-
-theorem OMA.solution : type_of% @OMA.S_mo_255539.main := OMA_Proof_255539.main_proof
-
+    have := Finset.single_le_sum (f := k) (fun i _ => Nat.zero_le _)
+      (Finset.self_mem_range_succ n)
+    exact this.trans (Nat.le_add_left _ _)
+  have hKmono : StrictMono K := by
+    refine strictMono_nat_of_lt_succ fun n => ?_
+    show n + ∑ i ∈ Finset.range (n + 1), k i < n + 1 + ∑ i ∈ Finset.range (n + 1 + 1), k i
+    rw [Finset.sum_range_succ _ (n + 1)]
+    omega
+  have hKn : ∀ n, n ≤ K n := fun n => Nat.le_add_right _ _
+  refine ⟨fun n => 1 / ((K n : ℝ) + 1), fun n => by positivity, ?_, ?_, ?_⟩
+  · intro a b hab
+    have h1 : (K a : ℝ) < (K b : ℝ) := by exact_mod_cast hKmono hab
+    show 1 / ((K b : ℝ) + 1) < 1 / ((K a : ℝ) + 1)
+    exact one_div_lt_one_div_of_lt (by positivity) (by linarith)
+  · refine squeeze_zero (fun n => by positivity) (fun n => ?_)
+      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+    have h1 : (n : ℝ) ≤ (K n : ℝ) := by exact_mod_cast hKn n
+    exact one_div_le_one_div_of_le (by positivity) (by linarith)
+  · intro ε hε
+    obtain ⟨m, hmε⟩ : ∃ m : ℕ, ENNReal.ofReal (1 / ((m : ℝ) + 1)) < ε := by
+      rcases eq_or_ne ε ⊤ with rfl | hne
+      · exact ⟨0, ENNReal.ofReal_lt_top⟩
+      · obtain ⟨m, hm⟩ := exists_nat_one_div_lt (ENNReal.toReal_pos hε.ne' hne)
+        exact ⟨m, (ENNReal.ofReal_lt_iff_lt_toReal (by positivity) hne).2 hm⟩
+    have hJm : Tendsto (fun n => P (C n m)) atTop (𝓝 0) :=
+      hJ (ENNReal.ofReal (1 / (2 * ((m : ℝ) + 1))))
+        (by simp only [ENNReal.ofReal_pos]; positivity)
+    have hn : Tendsto (fun n : ℕ => ENNReal.ofReal (1 / ((n : ℝ) + 1))) atTop (𝓝 0) := by
+      have h := ENNReal.tendsto_ofReal (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+      simpa using h
+    have hsum : Tendsto (fun n => P (C n m) + ENNReal.ofReal (1 / ((n : ℝ) + 1))) atTop
+        (𝓝 0) := by
+      simpa using hJm.add hn
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hsum
+      (Eventually.of_forall fun _ => zero_le) ?_
+    filter_upwards [eventually_ge_atTop m] with n hmn
+    refine (measure_mono ?_).trans (hk n m hmn)
+    intro ω hω
+    have hω' : ε ≤ edist (modulus (X n ω) (1 / ((K n : ℝ) + 1))) 0 := hω
+    have h3 : 0 ≤ modulus (X n ω) (1 / ((K n : ℝ) + 1)) := mod_nonneg _ _
+    rw [edist_dist, Real.dist_eq, sub_zero, abs_of_nonneg h3] at hω'
+    have h2 := (ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)).1 (hmε.trans_le hω')
+    have h4 : (k n : ℝ) ≤ (K n : ℝ) := by exact_mod_cast hKk n
+    show 1 / ((m : ℝ) + 1) < modulus (X n ω) (1 / ((k n : ℝ) + 1))
+    exact h2.trans_le (mod_mono (hc n ω) (by positivity)
+      (one_div_le_one_div_of_le (by positivity) (by linarith)))

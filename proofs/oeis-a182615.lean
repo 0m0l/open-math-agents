@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a182615
+open Real
 
 namespace OMA.S_oeis_a182615
 
@@ -11,7 +12,7 @@ def Ln : ℕ → ℕ
   | 1 => 1
   | k + 2 => Ln (k + 1) + Ln k
 
-lemma Ln_cast (k : ℕ) : (Ln k : ℝ) = Real.goldenRatio ^ k + Real.goldenConj ^ k := by
+lemma Ln_cast (k : ℕ) : (Ln k : ℝ) = goldenRatio ^ k + goldenConj ^ k := by
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     rcases k with _ | _ | k
@@ -19,25 +20,25 @@ lemma Ln_cast (k : ℕ) : (Ln k : ℝ) = Real.goldenRatio ^ k + Real.goldenConj 
     · norm_num [Ln]
     · rw [Ln]
       push_cast
-      rw [ih (k + 1) (by omega), ih k (by omega), pow_add Real.goldenRatio k 2,
-        pow_add Real.goldenConj k 2, Real.goldenRatio_sq, Real.goldenConj_sq]
+      rw [ih (k + 1) (by omega), ih k (by omega), pow_add goldenRatio k 2,
+        pow_add goldenConj k 2, goldenRatio_sq, goldenConj_sq]
       ring
 
-lemma r_eq : (1 + Real.sqrt 5) / 2 = Real.goldenRatio := rfl
+lemma r_eq : (1 + √ 5) / 2 = goldenRatio := rfl
 
 /-- The defining set, as two inequalities. -/
 lemma mem_iff (n k : ℕ) :
-    ⌊(k : ℝ) / ((1 + Real.sqrt 5) / 2) ^ n⌋ = n ↔
-      (n : ℝ) * Real.goldenRatio ^ n ≤ k ∧ (k : ℝ) < (n + 1) * Real.goldenRatio ^ n := by
-  have hr : 0 < Real.goldenRatio ^ n := pow_pos Real.goldenRatio_pos n
+    ⌊(k : ℝ) / ((1 + √ 5) / 2) ^ n⌋ = n ↔
+      (n : ℝ) * goldenRatio ^ n ≤ k ∧ (k : ℝ) < (n + 1) * goldenRatio ^ n := by
+  have hr : 0 < goldenRatio ^ n := pow_pos goldenRatio_pos n
   rw [r_eq, Int.floor_eq_iff, le_div_iff₀ hr, div_lt_iff₀ hr]
   push_cast
   rfl
 
 /-- A candidate m with n r^n <= m < (n + 1) r^n < m + 1 is the value. -/
-lemma a_eq_of (n m : ℕ) (h1 : (n : ℝ) * Real.goldenRatio ^ n ≤ m)
-    (h2 : (m : ℝ) < (n + 1) * Real.goldenRatio ^ n)
-    (h3 : ((n : ℝ) + 1) * Real.goldenRatio ^ n < m + 1) : a n = m := by
+lemma a_eq_of (n m : ℕ) (h1 : (n : ℝ) * goldenRatio ^ n ≤ m)
+    (h2 : (m : ℝ) < (n + 1) * goldenRatio ^ n)
+    (h3 : ((n : ℝ) + 1) * goldenRatio ^ n < m + 1) : a n = m := by
   unfold a
   apply IsGreatest.csSup_eq
   refine ⟨(mem_iff n m).2 ⟨h1, h2⟩, fun k hk => ?_⟩
@@ -46,48 +47,48 @@ lemma a_eq_of (n m : ℕ) (h1 : (n : ℝ) * Real.goldenRatio ^ n ≤ m)
   have : k < m + 1 := by exact_mod_cast this
   omega
 
-lemma t_pos : 0 < -Real.goldenConj := by linarith [Real.goldenConj_neg]
+lemma t_pos : 0 < -goldenConj := by linarith [goldenConj_neg]
 
-lemma t_lt : -Real.goldenConj < 5 / 8 := by
-  have h5 : Real.sqrt 5 < 9 / 4 := by
-    rw [Real.sqrt_lt' (by norm_num)]
+lemma t_lt : -goldenConj < 5 / 8 := by
+  have h5 : √ 5 < 9 / 4 := by
+    rw [sqrt_lt' (by norm_num)]
     norm_num
-  show -((1 - Real.sqrt 5) / 2) < 5 / 8
+  show -((1 - √ 5) / 2) < 5 / 8
   linarith
 
 /-- (n + 1) |psi|^n < 1 for n >= 3. -/
-lemma small (n : ℕ) (hn : 3 ≤ n) : ((n : ℝ) + 1) * (-Real.goldenConj) ^ n < 1 := by
+lemma small (n : ℕ) (hn : 3 ≤ n) : ((n : ℝ) + 1) * (-goldenConj) ^ n < 1 := by
   have ht := t_pos
   have ht2 := t_lt
-  have hsq : (-Real.goldenConj) ^ 2 = 1 - (-Real.goldenConj) := by
-    have := Real.goldenConj_sq
+  have hsq : (-goldenConj) ^ 2 = 1 - (-goldenConj) := by
+    have := goldenConj_sq
     nlinarith
   induction n, hn using Nat.le_induction with
   | base =>
-    have h3 : (-Real.goldenConj) ^ 3 = 2 * (-Real.goldenConj) - 1 := by
-      have : (-Real.goldenConj) ^ 3 = (-Real.goldenConj) * (-Real.goldenConj) ^ 2 := by ring
+    have h3 : (-goldenConj) ^ 3 = 2 * (-goldenConj) - 1 := by
+      have : (-goldenConj) ^ 3 = (-goldenConj) * (-goldenConj) ^ 2 := by ring
       rw [this, hsq]
       nlinarith [hsq]
     rw [h3]
     push_cast
     linarith
   | succ n hn ih =>
-    have hpow : 0 < (-Real.goldenConj) ^ n := pow_pos ht n
-    have hstep : ((n : ℝ) + 2) * (-Real.goldenConj) ≤ (n : ℝ) + 1 := by
+    have hpow : 0 < (-goldenConj) ^ n := pow_pos ht n
+    have hstep : ((n : ℝ) + 2) * (-goldenConj) ≤ (n : ℝ) + 1 := by
       have : (3 : ℝ) ≤ n := by exact_mod_cast hn
       nlinarith
-    have : (((n + 1 : ℕ) : ℝ) + 1) * (-Real.goldenConj) ^ (n + 1) =
-        ((n : ℝ) + 2) * (-Real.goldenConj) * (-Real.goldenConj) ^ n := by
+    have : (((n + 1 : ℕ) : ℝ) + 1) * (-goldenConj) ^ (n + 1) =
+        ((n : ℝ) + 2) * (-goldenConj) * (-goldenConj) ^ n := by
       push_cast
       ring
     rw [this]
-    calc ((n : ℝ) + 2) * (-Real.goldenConj) * (-Real.goldenConj) ^ n
-        ≤ ((n : ℝ) + 1) * (-Real.goldenConj) ^ n := by
+    calc ((n : ℝ) + 2) * (-goldenConj) * (-goldenConj) ^ n
+        ≤ ((n : ℝ) + 1) * (-goldenConj) ^ n := by
           exact mul_le_mul_of_nonneg_right hstep hpow.le
       _ < 1 := ih
 
-lemma phi_pow_ge_one (n : ℕ) : 1 ≤ Real.goldenRatio ^ n :=
-  one_le_pow₀ Real.one_lt_goldenRatio.le
+lemma phi_pow_ge_one (n : ℕ) : 1 ≤ goldenRatio ^ n :=
+  one_le_pow₀ one_lt_goldenRatio.le
 
 /-- The closed form: a(n) = (n + 1) L(n) - [n even] for n >= 3. -/
 lemma closed (n : ℕ) (hn : 3 ≤ n) :
@@ -99,30 +100,30 @@ lemma closed (n : ℕ) (hn : 3 ≤ n) :
     have : (1 : ℝ) ≤ Ln n := by
       rw [hL]
       rcases Nat.even_or_odd n with he | ho
-      · have := he.pow_pos (ne_of_lt Real.goldenConj_neg)
+      · have := he.pow_pos (ne_of_lt goldenConj_neg)
         linarith
-      · have hneg : Real.goldenConj ^ n = -((-Real.goldenConj) ^ n) := by
+      · have hneg : goldenConj ^ n = -((-goldenConj) ^ n) := by
           rw [neg_pow, ho.neg_one_pow]; ring
         have hn1 : (1 : ℝ) ≤ n + 1 := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-        have : (-Real.goldenConj) ^ n < 1 := by
-          have h0 : 0 < (-Real.goldenConj) ^ n := pow_pos t_pos n
+        have : (-goldenConj) ^ n < 1 := by
+          have h0 : 0 < (-goldenConj) ^ n := pow_pos t_pos n
           nlinarith
         -- phi^n >= phi^3 > 2 for n >= 3
-        have hφ3 : 2 < Real.goldenRatio ^ n := by
-          have h3 : Real.goldenRatio ^ 3 ≤ Real.goldenRatio ^ n :=
-            pow_le_pow_right₀ Real.one_lt_goldenRatio.le hn
-          have : Real.goldenRatio ^ 3 = 2 * Real.goldenRatio + 1 := by
-            have := Real.goldenRatio_sq
-            have e : Real.goldenRatio ^ 3 = Real.goldenRatio * Real.goldenRatio ^ 2 := by ring
+        have hφ3 : 2 < goldenRatio ^ n := by
+          have h3 : goldenRatio ^ 3 ≤ goldenRatio ^ n :=
+            pow_le_pow_right₀ one_lt_goldenRatio.le hn
+          have : goldenRatio ^ 3 = 2 * goldenRatio + 1 := by
+            have := goldenRatio_sq
+            have e : goldenRatio ^ 3 = goldenRatio * goldenRatio ^ 2 := by ring
             rw [e, this]; nlinarith [this]
-          linarith [Real.one_lt_goldenRatio]
+          linarith [one_lt_goldenRatio]
         linarith
     exact_mod_cast this
   have hNpos : 1 ≤ (n + 1) * Ln n := by nlinarith
   rcases Nat.even_or_odd n with he | ho
   · rw [if_pos (Nat.even_iff.mp he)]
-    have hpos : 0 < Real.goldenConj ^ n := he.pow_pos (ne_of_lt Real.goldenConj_neg)
-    have heq : Real.goldenConj ^ n = (-Real.goldenConj) ^ n := by
+    have hpos : 0 < goldenConj ^ n := he.pow_pos (ne_of_lt goldenConj_neg)
+    have heq : goldenConj ^ n = (-goldenConj) ^ n := by
       rw [neg_pow, he.neg_one_pow]; ring
     have hcast : (((n + 1) * Ln n - 1 : ℕ) : ℝ) = ((n : ℝ) + 1) * Ln n - 1 := by
       rw [Nat.cast_sub hNpos]; push_cast; ring
@@ -131,9 +132,9 @@ lemma closed (n : ℕ) (hn : 3 ≤ n) :
     · rw [hcast, hL]; nlinarith
     · rw [hcast, hL]; nlinarith
   · rw [if_neg (by rw [Nat.odd_iff] at ho; omega)]
-    have heq : Real.goldenConj ^ n = -((-Real.goldenConj) ^ n) := by
+    have heq : goldenConj ^ n = -((-goldenConj) ^ n) := by
       rw [neg_pow, ho.neg_one_pow]; ring
-    have h0 : 0 < (-Real.goldenConj) ^ n := pow_pos t_pos n
+    have h0 : 0 < (-goldenConj) ^ n := pow_pos t_pos n
     have hcast : (((n + 1) * Ln n : ℕ) : ℝ) = ((n : ℝ) + 1) * Ln n := by push_cast; ring
     apply a_eq_of
     · rw [hcast, hL]; nlinarith
@@ -141,19 +142,19 @@ lemma closed (n : ℕ) (hn : 3 ≤ n) :
     · rw [hcast, hL]; nlinarith
 
 lemma a_one : a 1 = 3 := by
-  have h5 : 2 < Real.sqrt 5 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have h5' : Real.sqrt 5 < 3 := by
-    rw [Real.sqrt_lt' (by norm_num)]; norm_num
-  apply a_eq_of <;> simp only [pow_one, Real.goldenRatio] <;> push_cast <;> linarith
+  have h5 : 2 < √ 5 := by
+    rw [lt_sqrt (by norm_num)]; norm_num
+  have h5' : √ 5 < 3 := by
+    rw [sqrt_lt' (by norm_num)]; norm_num
+  apply a_eq_of <;> simp only [pow_one, goldenRatio] <;> push_cast <;> linarith
 
 lemma a_two : a 2 = 7 := by
-  have h5 : 2 < Real.sqrt 5 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have h5' : Real.sqrt 5 < 9 / 4 := by
-    rw [Real.sqrt_lt' (by norm_num)]; norm_num
-  have hsq : Real.goldenRatio ^ 2 = (3 + Real.sqrt 5) / 2 := by
-    rw [Real.goldenRatio_sq]; simp only [Real.goldenRatio]; ring
+  have h5 : 2 < √ 5 := by
+    rw [lt_sqrt (by norm_num)]; norm_num
+  have h5' : √ 5 < 9 / 4 := by
+    rw [sqrt_lt' (by norm_num)]; norm_num
+  have hsq : goldenRatio ^ 2 = (3 + √ 5) / 2 := by
+    rw [goldenRatio_sq]; simp only [goldenRatio]; ring
   apply a_eq_of <;> rw [hsq] <;> push_cast <;> linarith
 
 /-- The closed form in Q, with the parity written through (-1)^n. -/
@@ -167,24 +168,24 @@ lemma closedQ (n : ℕ) (hn : 3 ≤ n) :
         have hL := Ln_cast n
         rw [this] at hL
         rcases Nat.even_or_odd n with he | ho
-        · have := he.pow_pos (ne_of_lt Real.goldenConj_neg)
-          have := pow_pos Real.goldenRatio_pos n
+        · have := he.pow_pos (ne_of_lt goldenConj_neg)
+          have := pow_pos goldenRatio_pos n
           push_cast at hL; linarith
         · have h1 := phi_pow_ge_one n
-          have h2 : -1 < Real.goldenConj ^ n := by
-            have : (-Real.goldenConj) ^ n < 1 :=
-              pow_lt_one₀ t_pos.le (by linarith [Real.neg_one_lt_goldenConj]) (by omega)
-            have heq : Real.goldenConj ^ n = -((-Real.goldenConj) ^ n) := by
+          have h2 : -1 < goldenConj ^ n := by
+            have : (-goldenConj) ^ n < 1 :=
+              pow_lt_one₀ t_pos.le (by linarith [neg_one_lt_goldenConj]) (by omega)
+            have heq : goldenConj ^ n = -((-goldenConj) ^ n) := by
               rw [neg_pow, ho.neg_one_pow]; ring
             linarith
-          have h3 : 2 < Real.goldenRatio ^ n := by
-            have h3 : Real.goldenRatio ^ 3 ≤ Real.goldenRatio ^ n :=
-              pow_le_pow_right₀ Real.one_lt_goldenRatio.le hn
-            have : Real.goldenRatio ^ 3 = 2 * Real.goldenRatio + 1 := by
-              have := Real.goldenRatio_sq
-              have e : Real.goldenRatio ^ 3 = Real.goldenRatio * Real.goldenRatio ^ 2 := by ring
+          have h3 : 2 < goldenRatio ^ n := by
+            have h3 : goldenRatio ^ 3 ≤ goldenRatio ^ n :=
+              pow_le_pow_right₀ one_lt_goldenRatio.le hn
+            have : goldenRatio ^ 3 = 2 * goldenRatio + 1 := by
+              have := goldenRatio_sq
+              have e : goldenRatio ^ 3 = goldenRatio * goldenRatio ^ 2 := by ring
               rw [e, this]; nlinarith [this]
-            linarith [Real.one_lt_goldenRatio]
+            linarith [one_lt_goldenRatio]
           push_cast at hL; linarith
       · exact h0
     nlinarith
