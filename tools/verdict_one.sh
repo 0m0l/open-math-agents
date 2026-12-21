@@ -1773,7 +1773,6 @@ case "$VERDICT" in
         intake_live
         gh pr ready "$PR" --repo "$REPO" || true
       fi
-      MERGE_API_TRIES=2
       # As git_merge.sh: the pull request's title on one line, never the contributor's commit subject and body.
       API_MSG=()
       if (( API_MERGE )); then
@@ -1781,6 +1780,7 @@ case "$VERDICT" in
         API_MSG=(-f "commit_title=${API_TITLE:-$FPATH} (#$PR)")
         (( ${#LAND_API_MSG[@]} )) || API_MSG+=(-f "commit_message=Merged by the merger.")
       fi
+      MERGE_API_TRIES=2
       for (( TRY = 1; TRY <= MERGE_API_TRIES; TRY++ )); do
         if [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${OMA_ORDER_ROW:-} &&
               -e ${OMA_ORDER_ROW%/*}/.graphql-merge/${OMA_ORDER_ROW##*/} ]]; then
@@ -1794,7 +1794,7 @@ case "$VERDICT" in
                 # REST first (its answer carries the merge commit and it spares the small GraphQL budget); when it answers
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
         HTTP_RC=0; land_api_recheck
-        if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" "${API_MSG[@]}" "${LAND_API_MSG[@]}" 2>&1)"; then
+        if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" "${LAND_API_MSG[@]}" "${API_MSG[@]}" 2>&1)"; then
           [[ $FPATH == proofs/* ]] || jq -e '.merged == true' <<< "$OUT" >/dev/null 2>&1 || publication_ok=0
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
         else HTTP_RC=$?; fi
