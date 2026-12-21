@@ -15,7 +15,7 @@ open Filter MeasureTheory Set Function Real Complex
 open scoped Topology
 open OMA.S_mo_366816
 
-private noncomputable def a : ℝ := sqrt 3 / 2
+private noncomputable def a : ℝ := Real.sqrt 3 / 2
 
 private lemma a_pos : 0 < a := by
   unfold a
@@ -112,7 +112,7 @@ private lemma local_limit :
       simpa only [comp_def, ofReal_zero] using
         Complex.continuous_ofReal.continuousAt.tendsto.comp hdiv
     have hc : Continuous fun u : ℂ =>
-        exp (-(t : ℂ) ^ 2 * (6 * saddle ^ 2 + 4 * saddle * u + u ^ 2)) := by
+        Complex.exp (-(t : ℂ) ^ 2 * (6 * saddle ^ 2 + 4 * saddle * u + u ^ 2)) := by
       fun_prop
     simpa [quad, comp_def, neg_mul, mul_comm] using
       hc.continuousAt.tendsto.comp hzero
@@ -236,7 +236,7 @@ private lemma normalized_kernel {r : ℝ} (hr : 0 < r) (t : ℝ) :
     rw [saddle_eq]
     push_cast
     ring
-  rw [ofReal_exp, horiz, kernel, hz, phase, ← exp_add, ← exp_add]
+  rw [ofReal_exp, horiz, kernel, hz, phase, ← Complex.exp_add, ← exp_add]
   congr 1
   unfold quad
   push_cast
