@@ -1462,6 +1462,8 @@ if [[ $1 == 60 && ! -e $MOCK_SITE/released ]]; then
   done
   exit 1
 fi
+# exec keeps this PID. A removed renewal.pid alone cannot prove the timer stopped.
+if [[ $1 == 60 ]]; then echo "$$" > "$MOCK_SITE/timer.pid"; fi
 exec /bin/sleep "$@"
 EOF
 chmod +x "$fx/renew/sleep"
@@ -1469,9 +1471,9 @@ cat > "$fx/check-slow.sh" <<EOF
 #!/usr/bin/env bash
 echo '{"check": "begin"}' >> "$MOCK_SITE/requests.log"
 touch "$MOCK_SITE/checking"
-for i in {1..200}; do
+for i in {1..600}; do
   grep -q '"action": "renew"' "$MOCK_SITE/requests.log" && break
-  command sleep 0.05
+  command sleep 0.1
 done
 echo '{"check": "done"}' >> "$MOCK_SITE/requests.log"
 exec bash "$fx/check.sh" "\$@"
@@ -1485,6 +1487,9 @@ awk '/"check": "begin"/ { c = 1 } c && /"action": "renew"/ { r = 1 } /"check": "
 [[ $(reported 101) == landed* ]] || fail "slow checks: $(reported 101)"
 command sleep 2; n=$(grep -c '"action": "renew"' "$MOCK_SITE/requests.log"); command sleep 2
 [[ $(grep -c '"action": "renew"' "$MOCK_SITE/requests.log") == "$n" ]] || fail "the renewal outlived the run"
+if [[ -s $MOCK_SITE/timer.pid ]] && ps -p "$(<"$MOCK_SITE/timer.pid")" -o stat= | grep -q '^[^Z]'; then
+  fail "a live renewal timer outlasted the run"
+fi
 (( n <= 4 )) || fail "renewed $n times during a single slow check"
 # a value that is not a whole number of seconds is not taken (else a renewal loop with no pause)
 echo "102 statements/slow2.lean alice slow2" | claim
@@ -1497,7 +1502,7 @@ grep -qF 'ao="$BC/api.$BASHPID.out"' "$here/tools/site_batch.sh" || fail "queue_
 # (SITE_CHECK_MAX), the files checked are still pushed and reported, the others go back in their place (no keep); and
 # with no time for a claim's checks, nothing is claimed.
 setup
-cat > "$fx/check-15.sh" <<EOF
+cat > "$fx/check-deadline.sh" <<EOF
 #!/usr/bin/env bash
 echo "\$3" >> "$MOCK_SITE/checked"
 exec bash "$fx/check.sh" "\$@"
@@ -1506,14 +1511,16 @@ claim <<'EOF'
 141 statements/dl.lean alice dl
 142 proofs/s2.lean bob proof-of-s2
 EOF
-# Charge 15 s to the first check only. Keep the clock local to this run.
+# Allow 120 s for slow setup. Charge 125 s once the checker starts, leaving at most
+# 175 s to land 141, five seconds short of another 180 s check. Keep the unrelated
+# pre-claim main sync out of this window as it was with the shorter deadline.
 (
   date() {
-    if [[ $* == +%s && -e $MOCK_SITE/checked ]]; then echo "$(( $(command date +%s) + 15 ))"
+    if [[ $* == +%s && -e $MOCK_SITE/checked ]]; then echo "$(( $(command date +%s) + 125 ))"
     else command date "$@"; fi
   }
   export -f date
-  CHECK="$fx/check-15.sh" SITE_DEADLINE=$(( $(date +%s) + 40 )) SITE_CHECK_MAX=30 run
+  CHECK="$fx/check-deadline.sh" SITE_DEADLINE=$(( $(date +%s) + 300 )) SITE_CHECK_MAX=180 SITE_MAIN_SYNC_SECONDS=0 run
 ) || fail "deadline: $(tail -5 "$fx/err")"
 [[ $(reported 141) == landed* ]] || fail "deadline: a file checked in time was not landed: $(reported 141)"
 [[ $(reported 142) == "defer the run's deadline came before this file was checked"* ]] || fail "deadline: $(reported 142)"
