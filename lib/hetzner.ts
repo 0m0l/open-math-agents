@@ -95,6 +95,7 @@ export async function submissionIngress(req: Request, binding: Binding, legacy: 
 
 type DeskFiling = { seq: number; handle: string; receivedAt: string };
 type CatalogueStatus = {
+  deskReady?: boolean;
   accepted: string[];
   earliest?: Record<string, DeskFiling>;
   window?: Record<string, DeskFiling[]>;

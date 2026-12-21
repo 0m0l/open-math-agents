@@ -182,12 +182,15 @@ test("site-only tools show pending receipts and skip held files without any lega
   const origin = process.env.OMA_HETZNER_ORIGIN;
   process.env.OMA_HETZNER_ORIGIN = "https://example.invalid";
   const mocks = {
-    "@/lib/hetzner": `export const catalogueStatus = async paths => ({
+    "@/lib/hetzner": `export const catalogueStatus = async (paths, by, proof) => ({
+      deskReady: true,
       accepted: ["proofs/done.lean", "statements/stated.lean"].filter(p => paths.includes(p)),
-      earliest: paths.includes("proofs/busy.lean")
-        ? { "proofs/busy.lean": { seq: 12, handle: "bob", receivedAt: new Date().toISOString() } } : {},
+      earliest: {},
+      window: proof && by === "" && paths.includes("proofs/busy.lean")
+        ? { "proofs/busy.lean": [{ seq: 12, handle: "bob", receivedAt: new Date(Date.now() - 3*3600_000).toISOString() }] } : {},
     });`,
-    "@/lib/pendingprs": `export const getPending = async () => { throw new Error("legacy PR index read"); };`,
+    "@/lib/pendingprs": `export const deskSubmissionCaps = async () => new Set(),
+      getPending = async () => { throw new Error("legacy PR index read"); };`,
     "@/lib/db": `export const getStats = async () => ({ solved: [] }), getLiveMap = async () => new Map(), getSolution = async () => null;`,
     "@/lib/catalog": `export const search = async ({ kind }) => {
       const ids = kind === "open" ? ["done", "busy", "open"] : ["stated", "unstated"];

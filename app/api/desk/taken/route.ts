@@ -31,8 +31,8 @@ const ID_RE = /^[A-Za-z0-9_.'-]{1,200}$/;
  *    In site-only mode, the accepted catalogue is final. Incomplete reads are never cached.
  * ADVISORY: clients warn on it (tools/oma.sh brief, explore, submit, taken) and never refuse to send.
  * twin: the same problem listed twice in the catalogue (lib/taken-core.ts TWINS): taken through its other listing.
- * Your own filings never count. FAIL OPEN: when a source cannot be read it adds nothing (sources lists those read).
- * Public data, cached 60 seconds. Read-only: it takes no lease and changes nothing.
+ * Your own filings never count. The legacy view lists available sources and caches for 60 seconds.
+ * The migrated view returns 503 on an incomplete lookup and never caches. Neither view takes a lease.
  */
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
@@ -47,9 +47,9 @@ export async function GET(req: Request) {
       return NextResponse.json({ by, sources: ["catalogue", "queue"], taken: Object.fromEntries(held) },
         { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
     } catch {
-      // Advisory only. An outage must neither resurrect a stale PR hold nor cache a false negative.
+      // Keep the advisory envelope, but distinguish unavailable from a known vacancy.
       return NextResponse.json({ by, sources: [], taken: {} },
-        { headers: { "Cache-Control": "no-store", "Access-Control-Allow-Origin": "*" } });
+        { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "30", "Access-Control-Allow-Origin": "*" } });
     }
   }
   const sources: string[] = [];

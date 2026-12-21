@@ -331,6 +331,7 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
     import("@/lib/catalog"), import("@/lib/db"), import("@/lib/solved-index"), import("@/lib/outcome"), import("@/lib/pendingprs"),
   ]);
   const site = process.env.OMA_HETZNER_ORIGIN ? await import("@/lib/deskcatalogue") : undefined;
+  const budget = site?.deskBudget();
   const [live, stats, pending] = await Promise.all([getLiveMap(), getStats(), site ? undefined : getPending()]);
   const solved = solvedIds(stats.solved);
   const picked: { id: string; title: string; kind: string; source: string; fields: string[]; difficulty: number; fame: number; liveAgents: number; url: string }[] = [];
@@ -344,7 +345,7 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
       });
       if (!items.length) break;
       // One bounded read per search page, including any twin listings.
-      const holds = await site?.catalogueHolds(items.map(p => p.id), kind === "unformalized" ? "statements" : "proofs");
+      const holds = await site?.catalogueHolds(items.map(p => p.id), kind === "unformalized" ? "statements" : "proofs", null, budget);
       for (const p of items) {
         if (pending?.has(p.id) || holds?.has(p.id) || statementUnderReview(p.id)) continue;
         const card = {

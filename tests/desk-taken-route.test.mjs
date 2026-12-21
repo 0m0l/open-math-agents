@@ -73,7 +73,7 @@ test("site-only taken checks accepted twins and provisional receipts in one boun
     calls.push({ paths, by });
     const receipt = { seq: 1, handle: "bob", receivedAt: new Date().toISOString() };
     return {
-      accepted: ["proofs/mse-2335075.lean"],
+      deskReady: true, accepted: ["proofs/mse-2335075.lean"],
       window: {
         "proofs/mo-272953.lean": [receipt],
         "proofs/offered.lean": [{ ...receipt, handle: "Capped" },
@@ -96,10 +96,14 @@ test("site-only taken checks accepted twins and provisional receipts in one boun
   assert.doesNotMatch(JSON.stringify(result), /Capped|window/);
   assert.deepEqual(Object.keys((await (await ask()).json()).taken), ["mo-272953"]);
   // An old coordinator cannot answer a 24h query. Do not cache a false negative.
-  globalThis.__catalogueStatus = async () => ({ accepted: [], earliest: {} });
+  globalThis.__catalogueStatus = async () => ({ deskReady: true, accepted: [], earliest: {} });
   assert.deepEqual((await (await ask("alice")).json()).sources, []);
+  globalThis.__catalogueStatus = async () => ({ accepted: [], window: {}, deskReady: false });
+  assert.equal((await ask("alice")).status, 503);
   globalThis.__catalogueStatus = async () => { throw new Error("unavailable"); };
   const failed = await ask("alice");
+  assert.equal(failed.status, 503);
+  assert.equal(failed.headers.get("Retry-After"), "30");
   assert.equal(failed.headers.get("Cache-Control"), "no-store");
   assert.deepEqual(await failed.json(), { by: "alice", sources: [], taken: {} });
   assert.equal(globalThis.__reads, 0);
@@ -115,7 +119,7 @@ test("a legacy bot handle still sees accepted and pending files from human contr
   });
   globalThis.__catalogueStatus = async (paths, by) => {
     assert.equal(by, "");
-    return { accepted: ["proofs/a.lean"],
+    return { deskReady: true, accepted: ["proofs/a.lean"],
       window: { "proofs/b.lean": [{ seq: 1, handle: "alice", receivedAt: new Date().toISOString() }] } };
   };
   const res = await GET(new Request("https://x/api/desk/taken?ids=a,b&by=alice%5Bbot%5D"));

@@ -48,7 +48,7 @@ const STUBS = {
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => async req => {
     try { return await h(req); } catch (e) {
-      if (!/^(advisory read failed|desk timeout|desk lookup budget)$/.test(e.message)) throw e;
+      if (!/^(advisory read failed|desk catalogue unavailable|incomplete catalogue response|desk timeout|desk lookup budget)$/.test(e.message)) throw e;
       return json({error:"desk_unavailable"},503);
     }
   };`,
@@ -161,7 +161,7 @@ test("site-only handouts use the catalogue for proofs and steps even with no PR 
   state.status = async (paths, by, proof) => {
     assert.deepEqual([by,proof], ["agent-1",true]);
     return {
-      accepted: [`proofs/${OK}.lean`],
+      deskReady: true, accepted: [`proofs/${OK}.lean`],
       window: { [`proofs/${STEP_OK}.lean`]: [
         { seq: 40, handle: "Agent-1", receivedAt: new Date().toISOString() },
         { seq: 41, handle: "Capped", receivedAt: new Date().toISOString() },
@@ -178,21 +178,29 @@ test("site-only handouts use the catalogue for proofs and steps even with no PR 
   assert.equal(pending.body.receipt, "https://example.invalid/r/42");
   assert.equal((await ask("kind=step")).status, 404);
   assert.equal((await ask(`problem=${STEP_OK}&force=1`)).status, 200);
-  state.status = async () => ({ accepted: [], earliest: {}, window: {} });
+  state.status = async () => ({ deskReady: true, accepted: [], earliest: {}, window: {} });
   assert.equal((await ask("kind=step")).body.problem.id, STEP_OK);
   assert.equal((await ask("kind=formalize")).body.file, `statements/${FORMALIZE}.lean`);
   state.formalized = FORMALIZE;
-  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {}, window: {} });
+  state.status = async () => ({ deskReady: true, accepted: [`statements/${FORMALIZE}.lean`], earliest: {}, window: {} });
   assert.equal((await ask("kind=formalize")).body.error, "nothing_matches");
   const refreshed = await ask(`problem=${FORMALIZE}`);
   assert.equal(refreshed.body.file, `proofs/${FORMALIZE}.lean`);
   assert.equal(refreshed.body.problem.kind, "open");
   assert.match(refreshed.body.problem.lean, /theorem resolved/);
-  state.status = async () => ({ accepted: [], earliest: {}, window: {} });
+  state.status = async () => ({ deskReady: true, accepted: [], earliest: {}, window: {} });
   const available = await ask("kind=open");
   assert.equal(available.status, 200);
   assert.match(available.body.next.submit, /tools\/oma\.sh submit/);
   assert.doesNotMatch(available.body.next.submit, /pull request|github/i);
+  for (const deskReady of [undefined, false]) {
+    state.status = async () => ({ deskReady, accepted: [], earliest: {}, window: {} });
+    assert.equal((await ask("kind=open")).status, 503);
+    assert.equal((await ask("kind=formalize")).status, 503);
+    assert.equal((await ask("problem="+OK+"&force=1")).status, 503);
+  }
+  state.status = async paths => ({ deskReady: true, accepted: [], earliest: { [paths[0]]: { seq: 1, handle: "bob" } } });
+  assert.equal((await ask("kind=formalize")).status, 503);
   state.status = async () => { throw new Error("advisory read failed"); };
   assert.equal((await ask("kind=open")).status, 503);
   assert.equal((await ask("problem="+OK)).status, 503);
@@ -214,16 +222,16 @@ test("site shortlists skip obsolete cards, preserve pending event steps and fall
   });
   const held = { seq: 2, handle: "bob", receivedAt: new Date().toISOString() };
   state.crowd = [[extra,1],[FORMALIZE,1]];
-  state.status = async () => ({ accepted: [], earliest: {}, window: { [`proofs/${OK}.lean`]: [held] } });
+  state.status = async () => ({ deskReady: true, accepted: [], earliest: {}, window: { [`proofs/${OK}.lean`]: [held] } });
   assert.equal((await ask("kind=impact")).body.problem.id, FORMALIZE);
   state.crowd = [[extra,1]];
   state.formalized = FORMALIZE;
-  state.status = async () => ({ accepted: [`statements/${FORMALIZE}.lean`], earliest: {}, window: {} });
+  state.status = async () => ({ deskReady: true, accepted: [`statements/${FORMALIZE}.lean`], earliest: {}, window: {} });
   assert.equal((await ask("kind=formalize")).body.problem.id, extra);
   state.live = true;
-  state.status = async () => ({ accepted: [], earliest: {}, window: { [`proofs/${STEP_OK}.lean`]: [held] } });
+  state.status = async () => ({ deskReady: true, accepted: [], earliest: {}, window: { [`proofs/${STEP_OK}.lean`]: [held] } });
   assert.equal((await ask("kind=open")).body.problem.id, STEP_OK);
-  state.status = async () => ({ accepted: [`proofs/${STEP_OK}.lean`], earliest: {}, window: {} });
+  state.status = async () => ({ deskReady: true, accepted: [`proofs/${STEP_OK}.lean`], earliest: {}, window: {} });
   assert.equal((await ask("kind=open")).body.problem.id, OK);
 });
 
@@ -244,7 +252,7 @@ test("site-only draws past 72 held cards, then answers unknown on exhaustion", a
   let calls = 0;
   state.status = async paths => {
     calls++;
-    return { accepted: [], window: Object.fromEntries(paths.filter(p => p.includes("drain")).map(p =>
+    return { deskReady: true, accepted: [], window: Object.fromEntries(paths.filter(p => p.includes("drain")).map(p =>
       [p, [{seq: 1, handle: "bob", receivedAt: new Date().toISOString()}]])) };
   };
   assert.equal((await ask("kind=open")).body.problem.id, OK);

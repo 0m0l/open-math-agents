@@ -522,3 +522,37 @@ test("site-only proof scan budget counts own and repeated pending filings before
     assert.deepEqual(await result.json(), { error:"desk_busy" });
   }
 });
+
+test("Desk readiness requires activation and live intake on the same snapshot as the rows", async t => {
+  const { db, store, load } = await setup(t);
+  const proof = await file();
+  await load("catalogue", [{ kind:"catalogue", commit, ...proof }]);
+  const api = handler({ db, store });
+  const check = async ready => {
+    for (const deskProofs of [true, false]) {
+      const result = await api(new Request("https://site.test/api/catalogue/status", {
+        method:"POST", body:JSON.stringify({ paths:[proof.path], deskProofs }),
+      }));
+      assert.equal(result.status, 200);
+      const body = await result.json();
+      assert.equal(body.deskReady, ready);
+      assert.deepEqual(body.accepted, [proof.path]); // ordinary status remains readable
+      assert.equal(db.isTransaction, false);
+    }
+  };
+  await check(false);
+  set(db, "intake", "live");
+  set(db, "promoted", "verified");
+  await check(false);
+  set(db, "activated", "1");
+  await check(true);
+  for (const key of ["loading", "handoff"]) {
+    set(db, key, "in_progress");
+    await check(false);
+    db.prepare("DELETE FROM hz_settings WHERE k=?").run(key);
+  }
+  set(db, "intake", "paused");
+  await check(false);
+  set(db, "intake", "live");
+  await check(true);
+});

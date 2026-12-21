@@ -530,8 +530,8 @@ async function handle(req: Request) {
   }
 
   const checkNamed = async (id: string, kind: "proofs" | "statements" = "proofs") => {
-    if (force) return null;
     if (!siteOnly) {
+      if (force) return null;
       if (kind !== "proofs" || id !== askedFor) return null;
       const onMain = await proofsOnMain([id]).catch(() => null);
       if (!onMain?.has(id)) return siteHeldResponse(id, handleName, qb, eventExempt(id));
@@ -539,7 +539,8 @@ async function handle(req: Request) {
       return json({ error: "already_solved", onMain: true, hint: `proofs/${id}.lean is already on main. Pick another problem; to send a shorter proof (at least 5% and 20 characters shorter), ask again with force=1.` }, 409);
     }
     const hit = (await catalogueHolds([id], kind, kind === "proofs" ? handleName : "", budget)).get(id);
-    if (!hit) return null;
+    // A shorter-proof override still requires an authoritative Desk read.
+    if (force || !hit) return null;
     if (hit.why === "on_main") {
       return json({ error: kind === "proofs" ? "already_solved" : "not_found_or_already_formalized", hint: hit.hint }, 409);
     }

@@ -184,6 +184,19 @@ function guardWrites(db) {
         WHEN 'site-key-v1' THEN k.type='site' AND NEW.signature='site-key-v1 ' || k.id
         ELSE k.type='ssh' AND keys_current(NEW.handle) AND k.credential=ssh_credential(NEW.signature) END);
   END`);
+  // The public seed has no receipt that existing clients could acknowledge.
+  // ReceiptStore inserts each live claim before its single queue insert. Record
+  // a real terminal receipt instead, so no work, claim or credit survives.
+  db.exec(`CREATE TEMP TRIGGER IF NOT EXISTS reject_seed_copy BEFORE INSERT ON main.sub_queue
+    WHEN NEW.state='queued' AND EXISTS(
+      SELECT 1 FROM sub_taken t CROSS JOIN hz_catalogue c ON c.path=t.path AND c.generation=0
+      WHERE t.seq=NEW.seq AND c.sha256=t.sha256)
+    BEGIN
+      INSERT INTO sub_queue(seq,submission,state,reason,updated_at)
+        VALUES(NEW.seq,NEW.submission,'rejected','already_accepted',NEW.updated_at);
+      DELETE FROM sub_taken WHERE seq=NEW.seq;
+      SELECT RAISE(IGNORE);
+    END`);
 }
 
 export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes = 500_000_000_000,
@@ -232,10 +245,17 @@ export function handler({ db, store }, { enrollmentKey, handoffKey, dbMaxBytes =
         }
         if (path === "/api/catalogue/status") {
           const { paths, by, deskProofs } = await read(req, 50_000);
-          if (deskProofs === true) return json(proofHolds(db, paths, by));
-          // Ignore expired holds before selecting the earliest desk filing.
-          // The public queue and worker priority still include the full backlog.
-          return json(status(db, paths, by, new Date(Date.now() - SUBMIT_HOLD_MS).toISOString()));
+          // Promotion starts live intake before the backlog has been reconciled.
+          // Pin the activation check and the queried rows to one read snapshot.
+          db.exec("BEGIN");
+          try {
+            const deskReady = setting(db, "activated") === "1" && setting(db, "intake") === "live" &&
+              !setting(db, "handoff") && !setting(db, "loading");
+            // Ignore expired holds here. Public priority still includes the full backlog.
+            const rows = deskProofs === true ? proofHolds(db, paths, by)
+              : status(db, paths, by, new Date(Date.now() - SUBMIT_HOLD_MS).toISOString());
+            return json({ ...rows, deskReady });
+          } finally { db.exec("ROLLBACK"); }
         }
         const action = /^\/api\/pool\/(claim|renew|verdict|release)$/.exec(path);
         if (action) return json(pool(db, auth, action[1], await read(req)));

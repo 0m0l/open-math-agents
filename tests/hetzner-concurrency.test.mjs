@@ -10,10 +10,10 @@ async function setup(t) {
   set(db, "intake", "live");
   const api = handler(svc);
   const content = "fixture", hash = await gitBlobId(Buffer.from(content));
-  return { ...svc, submit(i, size = 1) {
+  return { ...svc, api, submit(i, size = 1, prefix = i) {
     const handle = "user" + i;
     const { token } = manageKeys(db, { action: "create", userId: i, handle });
-    const paths = Array.from({ length: size }, (_, j) => `proofs/A${i}_${j}.lean`).sort();
+    const paths = Array.from({ length: size }, (_, j) => `proofs/A${prefix}_${j}.lean`).sort();
     const manifest = [MANIFEST_HEADER, "handle " + handle, "agent agent", "model model",
       "time " + new Date().toISOString().slice(0,19) + "Z", "nonce " + random(), "consent " + CONSENT_V1,
       ...paths.map(path => ["file", path, hash, digest(content)].join(" ")), ""].join("\n");
@@ -59,4 +59,44 @@ test("bounded FIFO releases on failure and refuses overflow without retaining a 
   assert.deepEqual(order, Array.from({ length: 31 }, (_, i) => i));
   assert.equal((await submit(2)).status, 200);
   assert.equal((await store.head()).seq, 1);
+});
+
+test("exact seed copies get a terminal receipt without checker work, claims or credit", async t => {
+  const { db, store, submit, api } = await setup(t);
+  const seed = async (path, body) => {
+    db.prepare("INSERT INTO sub_blobs(sha256,git_blob,size,content) VALUES (?,?,?,?)")
+      .run(digest(body), await gitBlobId(Buffer.from(body)), body.length, body);
+    db.prepare("INSERT INTO hz_catalogue(path,sha256,generation) VALUES (?,?,0)").run(path, digest(body));
+  };
+  await seed("proofs/A1_0.lean", "fixture");
+  await seed("proofs/A1_1.lean", "a substantially longer incumbent proof body");
+  const reply = await (await submit(1, 3)).json();
+  assert.deepEqual(reply.receipts.map(r => r.seq), [1,2,3]);
+  const get = async path => (await api(new Request("https://site.test" + path))).json();
+  const saved = await get("/api/submissions/" + reply.submission);
+  assert.deepEqual(saved.receipts.map(r => r.state), ["rejected","queued","queued"]);
+  assert.equal(saved.receipts[0].reason, "already_accepted");
+  assert.equal((await get("/r/1")).handle, "user1");
+  const queue = await get("/api/queue");
+  assert.deepEqual(queue.counts, { rejected: 1, queued: 2 });
+  assert.equal(queue.creditPending, 0);
+  for (const table of ["hz_pending","sub_taken"])
+    assert.deepEqual(db.prepare("SELECT seq FROM " + table + " ORDER BY seq").all().map(r => r.seq), [2,3]);
+  assert.ok(await verifyChain(await store.receiptsAfter(0, 3)));
+  const other = await (await submit(2, 2, 1)).json();
+  assert.deepEqual(other.rejected, [{ path: "proofs/A1_1.lean", reason: "identical_to_a_queued_receipt", receipt: 2 }]);
+  assert.equal((await get("/r/4")).state, "rejected");
+});
+
+test("a claim predating the seed keeps its receipt and priority", async t => {
+  const { db, submit } = await setup(t);
+  await submit(1);
+  db.exec("INSERT INTO hz_catalogue(path,sha256,generation) SELECT path,sha256,0 FROM sub_receipts");
+  const duplicate = async i => (await (await submit(i, 1, 1)).json()).rejected[0];
+  assert.equal((await duplicate(1)).reason, "already_received");
+  assert.equal((await duplicate(2)).reason, "identical_to_a_queued_receipt");
+  assert.equal(db.prepare("SELECT seq FROM hz_pending").get().seq, 1);
+  db.exec("UPDATE sub_queue SET state='landed' WHERE seq=1; DELETE FROM hz_pending");
+  assert.deepEqual(await duplicate(3), { path: "proofs/A1_0.lean", reason: "identical_to_an_earlier_receipt", receipt: 1 });
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_receipts").get().n, 1);
 });
