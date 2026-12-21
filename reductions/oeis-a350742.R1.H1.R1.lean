@@ -10,7 +10,7 @@ Target (`OMA.R_oeis_a350742_R1.H1`):
 1. **5-bit shallow-halving bound (`shallow_32`)**: For any natural `n` with `n % 32 ≠ 0`
    (i.e. `v₂(n) ≤ 4`), we prove `n ≤ 16 * ordCompl[2] n` directly from
    `OMA.R_oeis_a350742_R1.halve` and `OMA.R_oeis_a350742_R1.stop`.
-2. **Unconditional elimination of 75% of all `H1` events**: Whenever `16 * B ≤ s.2` and
+2. **Unconditional elimination when the sum is not divisible by 32**: Whenever `16 * B ≤ s.2` and
    `(s.1 + (s.2 + 1)^2) % 32 ≠ 0` (covering both `v₂ = 3` and `v₂ = 4`), we have
    `16 * B ≤ s.2 ≤ (s.2 + 1)^2 ≤ s.1 + (s.2 + 1)^2 ≤ 16 * ordCompl[2] (s.1 + (s.2 + 1)^2)`,
    so `B ≤ ordCompl[2] (s.1 + (s.2 + 1)^2)` unconditionally!
@@ -71,8 +71,9 @@ theorem main : H1 → H2 → OMA.R_oeis_a350742_R1.H1 := by
   obtain ⟨K1, hK1⟩ := h1 B
   obtain ⟨K2, hK2⟩ := h2 B
   refine ⟨max (max K1 K2) (16 * B), ?_⟩
-  intro t hs h7 h4
-  dsimp only at hs h7 h4 ⊢
+  intro t
+  dsimp only
+  intro hs h7 h4
   by_cases h32 : ((step^[t] (1, 0)).1 + ((step^[t] (1, 0)).2 + 1) ^ 2) % 32 = 0
   · by_cases h8 : (step^[t] (1, 0)).2 % 8 = 0
     · exact hK1 t (by omega) h8 h32
