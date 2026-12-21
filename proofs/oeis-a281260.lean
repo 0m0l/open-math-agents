@@ -9,7 +9,7 @@ theorem c_rec (n : ℕ) :
     ∑ i ∈ range (n + 1), nar (n + 1) (i + 1) * c (i + 1) = if n = 0 then 1 else 0 := by
   rw [Finset.sum_range_succ]
   have h1 : nar (n + 1) (n + 1) = 1 := by
-    simp [nar, Nat.choose_symm (by omega : n ≤ n + 1)]
+    simp [nar, Nat.choose_symm (by omega : n ≤ n + 1)] <;> positivity
   have h2 : c (n + 1) = (if n = 0 then 1 else 0)
       - ∑ i : Fin n, nar (n + 1) (i.val + 1) * c (i.val + 1) := by
     rw [c]
