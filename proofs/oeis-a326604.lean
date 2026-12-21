@@ -31,7 +31,7 @@ private lemma isInt_sum {ι : Type*} (s : Finset ι) (f : ι → ℚ)
     (hf : ∀ i ∈ s, ∃ z : ℤ, f i = (z : ℚ)) :
     ∃ z : ℤ, ∑ i ∈ s, f i = (z : ℚ) := by
   classical
-  induction s using induction_on with
+  induction s using Finset.induction_on with
   | empty => exact ⟨0, by simp⟩
   | insert a s ha ih =>
     rw [sum_insert ha]
