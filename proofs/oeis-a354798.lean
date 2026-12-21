@@ -1,4 +1,10 @@
 import OMAStatements.S_oeis_a354798
+open Bool renaming false_eq_true → 𝒥,eq_false_iff → 𝒦,false_ne_true → 𝒪,not_false → 𝒬,not_true → 𝒯,and_eq_true → 𝓇,not_eq_true' → 𝓏,and_eq_false_iff → 𝓭,false_and → 𝓵,and_false → 𝓶,and_true → 𝓹,true_eq_false → 𝔟,or_eq_true → 𝔡
+open Finset renaming mem_singleton → 𝒜,mem_insert → 𝒞,range → 𝒱,mem_range → 𝒲,mem_sdiff → 𝒳,mem_Ico → 𝒵,mem_union → 𝒶,sum_le_sum_of_subset → 𝒷,disjoint_left → 𝒸,eq_empty_iff_forall_notMem → 𝒻,mem_erase → 𝒾,disjoint_of_subset_right → 𝓂,disjoint_singleton_left → 𝓆,mem_biUnion → 𝓋,empty_union → 𝓌,mem_inter → 𝓐,sum_pair → 𝓑,sum_singleton → 𝓖,subset_empty → 𝓘,sdiff_subset → 𝓙,union_comm → 𝓜,mem_filter → 𝓠,disjoint_union_right → 𝓣,disjoint_union_left → 𝓥,le_sup → 𝓧,range_add_one → 𝓩,erase_eq_self → 𝓪,notMem_empty → 𝓫,erase_subset → 𝓬,sum_union → 𝓰,insert_eq → 𝓱,le_max' → 𝓳,union_sdiff_of_subset → 𝓽,union_sdiff_cancel_left → 𝓾,sum_insert → 𝓿,sum_empty → 𝔀,subset_union_right → 𝔁,subset_union_left → 𝔂,sdiff_eq_empty_iff_subset → 𝔃,range_zero → 𝔄,pair_comm → 𝔅,not_nonempty_iff_eq_empty → 𝔇,mem_union_left → 𝔈,max'_mem → 𝔉,insert_erase → 𝔊,insert_comm → 𝔍,disjoint_singleton_right → 𝔎,disjoint_of_subset_left → 𝔏,biUnion_insert → 𝔐,add_sum_erase → 𝔑,Ico → 𝔒
+open Finset.Subset renaming refl → 𝒢,trans → 𝒽
+open List renaming mem_toFinset → 𝒹,all_eq_true → 𝒿,toFinset_cons → 𝓍,mem_sublists → 𝓎,contains_eq_mem → 𝓗,mem_cons → 𝓚,mem_range → 𝓦,range → 𝓯,foldr_cons → 𝓴,finRange → 𝓸,mem_map → 𝓺,toFinset_nil → 𝔓,range_succ → 𝔔,not_mem_nil → 𝔖,mem_finRange → 𝔗,mem_filter → 𝔘,mem_cons_self → 𝔙,mem_cons_of_mem → 𝔚,map_singleton → 𝔛,map_append → 𝔜,foldl_cons → 𝔞
+open Nat renaming pow_le_pow_right → 𝒩,lt_succ_iff_lt_or_eq → 𝒰,mod_lt → 𝒴,ne_of_lt → 𝓀,lt_succ_self → 𝓁,one_le_pow → 𝓃,testBit_eq_decide_div_mod_eq → 𝓅,zero_testBit → 𝓈,testBit_land → 𝓉,eq_of_testBit_eq → 𝓊,strong_induction_on → 𝓒,testBit_lt_two_pow → 𝓓,even_or_odd → 𝓔,testBit_two_pow → 𝓛,even_iff → 𝓢,count → 𝓨,pow_lt_pow_right → 𝓮,lt_succ_of_lt → 𝓲,count_succ → 𝓷
+
 
 namespace BinaryTwoUp
 
@@ -56,30 +62,30 @@ lemma Term.bits_eq_toFinset (t : Term) : t.bits = t.bitsList.toFinset := by
 
 lemma Term.val_eq_toNat {t : Term} (ht : t.wf) : t.val = toNat t.bits := by
   cases t with
-  | zero => simp only [Term.val, toNat, Term.bits, Finset.sum_empty]
-  | one e => simp only [Term.val, toNat, Term.bits, Finset.sum_singleton]
+  | zero => simp only [Term.val, toNat, Term.bits, 𝔀               ]
+  | one e => simp only [Term.val, toNat, Term.bits, 𝓖                   ]
   | two e f =>
     simp only [Term.wf] at ht
-    simp only [Term.val, toNat, Term.bits, Finset.sum_pair (Nat.ne_of_lt ht)]
+    simp only [Term.val, toNat, Term.bits, 𝓑               (𝓀            ht)]
 
-private lemma toNat_range_spec : ∀ K : ℕ, ∀ B : Finset ℕ, B ⊆ Finset.range K →
+private lemma toNat_range_spec : ∀ K : ℕ, ∀ B : Finset ℕ, B ⊆ 𝒱            K →
     toNat B < 2 ^ K ∧ ∀ j : ℕ, (toNat B).testBit j = decide (j ∈ B)
   | 0, B, hB => by
-    have hE : B = ∅ := Finset.subset_empty.mp (by simpa only [Finset.range_zero] using hB)
+    have hE : B = ∅ := 𝓘.mp                   (by simpa only [𝔄                ] using hB)
     subst hE
     simp [toNat]
   | K + 1, B, hB => by
     let B' := B.erase K
-    have hB' : B' ⊆ Finset.range K := by
+    have hB' : B' ⊆ 𝒱            K := by
       intro x hx
-      rw [Finset.mem_erase] at hx
-      have := Finset.mem_range.mp (hB hx.2)
-      exact Finset.mem_range.mpr (by omega)
+      rw [𝒾               ] at hx
+      have := 𝒲.mp                (hB hx.2)
+      exact 𝒲.mpr                (by omega)
     obtain ⟨hlt', hbit'⟩ := toNat_range_spec K B' hB'
     by_cases hK : K ∈ B
     · have hsum : toNat B = toNat B' + 2 ^ K := by
         unfold toNat
-        rw [← Finset.add_sum_erase B (fun i => 2 ^ i) hK]
+        rw [← 𝔑                    B (fun i => 2 ^ i) hK]
         ring
       refine ⟨?_, ?_⟩
       · rw [hsum, pow_succ']
@@ -88,36 +94,36 @@ private lemma toNat_range_spec : ∀ K : ℕ, ∀ B : Finset ℕ, B ⊆ Finset.r
         rcases lt_trichotomy j K with hj | rfl | hj
         · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_lt hj
           have hd' : K = j + (d + 1) := by omega
-          rw [hsum, hd', Nat.testBit_eq_decide_div_mod_eq]
+          rw [hsum, hd', 𝓅                               ]
           have hpow : 2 ^ (j + (d + 1)) = 2 ^ j * (2 * 2 ^ d) := by ring
           rw [hpow, Nat.add_mul_div_left _ _ (by positivity), Nat.add_mul_mod_self_left]
-          rw [← Nat.testBit_eq_decide_div_mod_eq, hbit']
-          simp only [B', Finset.mem_erase, Nat.ne_of_lt hj, ne_eq, not_false_eq_true, true_and]
+          rw [← 𝓅                               , hbit']
+          simp only [B', 𝒾               , 𝓀            hj, ne_eq, not_false_eq_true, true_and]
         · have hdiv : (toNat B' + 2 ^ j) / 2 ^ j = 1 := by
             rw [Nat.add_div_right _ (by positivity), Nat.div_eq_of_lt hlt']
-          rw [hsum, Nat.testBit_eq_decide_div_mod_eq, hdiv]
+          rw [hsum, 𝓅                               , hdiv]
           simp only [Nat.one_mod, decide_true, hK]
-        · have hge : 2 ^ (K + 1) ≤ 2 ^ j := Nat.pow_le_pow_right (by decide) hj
+        · have hge : 2 ^ (K + 1) ≤ 2 ^ j := 𝒩                    (by decide) hj
           have hltj : toNat B < 2 ^ j := by rw [hsum, pow_succ'] at *; omega
-          rw [Nat.testBit_lt_two_pow hltj]
+          rw [𝓓                      hltj]
           have hnot : j ∉ B := fun h => by
-            have := Finset.mem_range.mp (hB h)
+            have := 𝒲.mp                (hB h)
             omega
           simp only [hnot, decide_false]
-    · have hEq : B = B' := (Finset.erase_eq_self.mpr hK).symm
+    · have hEq : B = B' := (𝓪.mpr                    hK).symm
       rw [hEq]
-      refine ⟨lt_trans hlt' (Nat.pow_lt_pow_right (by decide) (Nat.lt_succ_self K)), ?_⟩
+      refine ⟨lt_trans hlt' (𝓮                    (by decide) (𝓁                K)), ?_⟩
       intro j
       exact hbit' j
 
 lemma toNat_lt_two_pow {B : Finset ℕ} {K : ℕ} (h : ∀ b ∈ B, b < K) : toNat B < 2 ^ K :=
-  (toNat_range_spec K B fun _ hx => Finset.mem_range.mpr (h _ hx)).1
+  (toNat_range_spec K B fun _ hx => 𝒲.mpr                (h _ hx)).1
 
 lemma testBit_toNat (B : Finset ℕ) (j : ℕ) : (toNat B).testBit j = decide (j ∈ B) := by
   let K := B.sup id + 1
-  have hB : B ⊆ Finset.range K := fun x hx => by
-    have : x ≤ B.sup id := Finset.le_sup (f := id) hx
-    exact Finset.mem_range.mpr (by omega)
+  have hB : B ⊆ 𝒱            K := fun x hx => by
+    have : x ≤ B.sup id := 𝓧             (f := id) hx
+    exact 𝒲.mpr                (by omega)
   exact (toNat_range_spec K B hB).2 j
 
 lemma toNat_inj {B₁ B₂ : Finset ℕ} : toNat B₁ = toNat B₂ ↔ B₁ = B₂ := by
@@ -131,76 +137,76 @@ lemma toNat_inj {B₁ B₂ : Finset ℕ} : toNat B₁ = toNat B₂ ↔ B₁ = B�
 
 lemma toNat_land_eq_zero {B₁ B₂ : Finset ℕ} :
     toNat B₁ &&& toNat B₂ = 0 ↔ Disjoint B₁ B₂ := by
-  rw [Finset.disjoint_left]
+  rw [𝒸                   ]
   constructor
   · intro h i hi1 hi2
     have hbit := congrArg (fun x => x.testBit i) h
-    simp only [Nat.testBit_land, Nat.zero_testBit, testBit_toNat, Bool.and_eq_false_iff,
+    simp only [𝓉               , 𝓈               , testBit_toNat, 𝓭                    ,
       decide_eq_false_iff_not] at hbit
     rcases hbit with h1 | h2
     · exact h1 hi1
     · exact h2 hi2
   · intro h
-    apply Nat.eq_of_testBit_eq
+    apply 𝓊                   
     intro i
-    simp only [Nat.testBit_land, Nat.zero_testBit, testBit_toNat, Bool.and_eq_false_iff,
+    simp only [𝓉               , 𝓈               , testBit_toNat, 𝓭                    ,
       decide_eq_false_iff_not]
     by_cases hi1 : i ∈ B₁
     · exact Or.inr (h hi1)
     · exact Or.inl hi1
 
 lemma toNat_eq_pow_iff {B : Finset ℕ} {r : ℕ} : toNat B = 2 ^ r ↔ B = {r} := by
-  have hr : 2 ^ r = toNat {r} := by simp only [toNat, Finset.sum_singleton]
+  have hr : 2 ^ r = toNat {r} := by simp only [toNat, 𝓖                   ]
   rw [hr, toNat_inj]
 
 lemma mem_filter_range_disjoint_of_land {m z : ℕ} (hm : m < 2 ^ z)
     {W : Finset ℕ} (hdisj : ∀ b ∈ W, m &&& 2 ^ b = 0) :
-    let B := (Finset.range z).filter (fun i => m.testBit i = true)
-    toNat B = m ∧ B ⊆ Finset.range z \ W := by
+    let B := (𝒱            z).filter (fun i => m.testBit i = true)
+    toNat B = m ∧ B ⊆ 𝒱            z \ W := by
   intro B
   refine ⟨?_, ?_⟩
-  · apply Nat.eq_of_testBit_eq
+  · apply 𝓊                   
     intro j
     rw [testBit_toNat]
     by_cases hj : j < z
-    · simp only [B, Finset.mem_filter, Finset.mem_range, hj, true_and]
+    · simp only [B, 𝓠                , 𝒲               , hj, true_and]
       cases m.testBit j <;> decide
     · have hm' : m.testBit j = false :=
-        Nat.testBit_lt_two_pow (lt_of_lt_of_le hm (Nat.pow_le_pow_right (by decide) (by omega)))
+        𝓓                      (lt_of_lt_of_le hm (𝒩                    (by decide) (by omega)))
       have hnot : j ∉ B := fun h => by
-        rw [Finset.mem_filter, Finset.mem_range] at h; omega
+        rw [𝓠                , 𝒲               ] at h; omega
       simp only [hnot, decide_false, hm']
   · intro b hb
-    rw [Finset.mem_filter, Finset.mem_range] at hb
-    rw [Finset.mem_sdiff, Finset.mem_range]
+    rw [𝓠                , 𝒲               ] at hb
+    rw [𝒳               , 𝒲               ]
     refine ⟨hb.1, fun hbW => ?_⟩
     have hbit := congrArg (fun x => x.testBit b) (hdisj b hbW)
-    simp only [Nat.testBit_land, Nat.zero_testBit, Nat.testBit_two_pow, decide_true,
-      Bool.and_true] at hbit
+    simp only [𝓉               , 𝓈               , 𝓛                  , decide_true,
+      𝓹            ] at hbit
     rw [hb.2] at hbit
-    exact Bool.false_ne_true hbit.symm
+    exact 𝒪                  hbit.symm
 
 lemma subset_sdiff_of_window_land {N m z : ℕ} (hm : m < 2 ^ z) {A : ℕ → Term}
     (hwf : ∀ k, k < N → (A k).wf) {Widx : Finset ℕ}
     (hWin : ∀ k ∈ Widx, k < N)
     (hperp : ∀ k ∈ Widx, m &&& (A k).val = 0) :
-    ∃ B, toNat B = m ∧ B ⊆ Finset.range z \ Widx.biUnion (fun k => (A k).bits) := by
+    ∃ B, toNat B = m ∧ B ⊆ 𝒱            z \ Widx.biUnion (fun k => (A k).bits) := by
   have h1 := mem_filter_range_disjoint_of_land hm (W := Widx.biUnion (fun k => (A k).bits)) ?_
   · exact ⟨_, h1.1, h1.2⟩
   · intro b hb
-    rw [Finset.mem_biUnion] at hb
+    rw [𝓋                 ] at hb
     rcases hb with ⟨k, hk, hbk⟩
     have hp := hperp k hk
     rw [(A k).val_eq_toNat (hwf k (hWin k hk))] at hp
-    apply Nat.eq_of_testBit_eq
+    apply 𝓊                   
     intro j
     have hj := congrArg (fun x => x.testBit j) hp
-    simp only [Nat.testBit_land, Nat.zero_testBit, testBit_toNat, Nat.testBit_two_pow] at hj ⊢
+    simp only [𝓉               , 𝓈               , testBit_toNat, 𝓛                  ] at hj ⊢
     by_cases hjb : j = b
     · subst hjb
-      simp only [hbk, decide_true, Bool.and_true] at hj
-      simp only [hj, decide_true, Bool.false_and]
-    · simp only [decide_eq_false (Ne.symm hjb), Bool.and_false]
+      simp only [hbk, decide_true, 𝓹            ] at hj
+      simp only [hj, decide_true, 𝓵             ]
+    · simp only [decide_eq_false (Ne.symm hjb), 𝓶             ]
 
 /-- Base terms `0..96` for OEIS A354169. -/
 def baseTerms : List Term := [
@@ -288,7 +294,7 @@ decreasing_by
 
 def T0 : ℕ → Term
   | 0 => .zero
-  | n + 1 => chunk (n / 12) ⟨n % 12, Nat.mod_lt n (by decide)⟩
+  | n + 1 => chunk (n / 12) ⟨n % 12, 𝒴          n (by decide)⟩
 
 lemma T0_base {t : ℕ} (ht : t ≤ 96) : T0 t = baseTerms.getD t .zero := by
   cases t with
@@ -407,19 +413,19 @@ lemma chunkStruct_last_lt {c : ℕ} (_hc : 2 ≤ c) (hs : ChunkStruct c) :
     (chunk c 10).maxBit < (chunk c 11).maxBit ∧ (chunk c 11) = .one (zStart c + 7) := by
   rcases hs with ⟨hwf, hbound, hshape, _⟩
   by_cases hxu : isXU c = true
-  · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hshape
+  · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hshape
     rw [hshape.2.2.2.2.2.2.1, hshape.2.2.2.2.2.2.2.1]
     constructor
     · simp only [Term.maxBit]; omega
     · rfl
-  · have hxuf : isXU c = false := Bool.eq_false_iff.mpr hxu
-    simp only [hxuf, Bool.not_false, ↓reduceIte] at hshape
+  · have hxuf : isXU c = false := 𝒦.mpr                 hxu
+    simp only [hxuf, 𝒬             , ↓reduceIte] at hshape
     have h10wf := (hwf 10).1
     have h10ne := (hwf 10).2
     have h10not := hshape.2.2.2.2.2.2.2.2.2.2.2
     rcases chunk_wf_bits_two h10wf h10ne h10not with ⟨x, y, h10, hxy, _, hmax⟩
-    have hy : y < zStart c := hbound 10 y (by rw [h10]; simp only [Term.bits, Finset.mem_insert,
-      Finset.mem_singleton, or_true]) h10not
+    have hy : y < zStart c := hbound 10 y (by rw [h10]; simp only [Term.bits, 𝒞                ,
+      𝒜                   , or_true]) h10not
     rw [hshape.2.2.2.2.2.2.2.1]
     constructor
     · rw [hmax]; simp only [Term.maxBit]; omega
@@ -428,8 +434,8 @@ lemma chunkStruct_last_lt {c : ℕ} (_hc : 2 ≤ c) (hs : ChunkStruct c) :
 def checkBaseChunkBool (c : ℕ) : Bool :=
   let r := zStart c
   let ch := baseChunk c
-  let wfOk := (List.finRange 12).all fun i => (ch i).wfBool && decide (ch i ≠ .zero)
-  let boundOk := (List.finRange 12).all fun i =>
+  let wfOk := (𝓸             12).all fun i => (ch i).wfBool && decide (ch i ≠ .zero)
+  let boundOk := (𝓸             12).all fun i =>
     if (ch i).isOne then true else (ch i).bitsList.all fun b => decide (b < r)
   let shapeOk :=
     if !isXU c then
@@ -455,8 +461,8 @@ lemma baseChunk_wf_ne (t : Term) (h : t.wfBool = true ∧ decide (t ≠ .zero) =
 private lemma chunkStruct_base (c : ℕ) (_hc2 : 2 ≤ c) (hc8 : c < 8) : ChunkStruct c := by
   have hmem : c ∈ [2, 3, 4, 5, 6, 7] := by
     rcases (by omega : c = 2 ∨ c = 3 ∨ c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7) with h | h | h | h | h | h <;> simp [h]
-  have hok : checkBaseChunkBool c = true := (List.all_eq_true.mp checkBaseChunk_ok) c hmem
-  simp only [checkBaseChunkBool, Bool.and_eq_true, List.all_eq_true, List.mem_finRange,
+  have hok : checkBaseChunkBool c = true := (𝒿.mp                checkBaseChunk_ok) c hmem
+  simp only [checkBaseChunkBool, 𝓇               , 𝒿               , 𝔗                ,
     forall_true_left, decide_eq_true_eq] at hok
   rcases hok with ⟨⟨hwf, hbound⟩, hshape⟩
   unfold ChunkStruct
@@ -466,16 +472,16 @@ private lemma chunkStruct_base (c : ℕ) (_hc2 : 2 ≤ c) (hc8 : c < 8) : ChunkS
     exact baseChunk_wf_ne _ ⟨h'.1, decide_eq_true h'.2⟩
   · have hb' := hbound i
     rw [hnot, if_neg (by decide)] at hb'
-    rw [List.all_eq_true] at hb'
-    rw [Term.bits_eq_toFinset, List.mem_toFinset] at hb
+    rw [𝒿               ] at hb'
+    rw [Term.bits_eq_toFinset, 𝒹                ] at hb
     exact decide_eq_true_eq.mp (hb' b hb)
   · by_cases hxu : isXU c = true
-    · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hshape ⊢
-      simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hshape
+    · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hshape ⊢
+      simp only [𝓇               , beq_iff_eq, 𝓏                ] at hshape
       tauto
-    · have hxuf : isXU c = false := Bool.eq_false_iff.mpr hxu
-      simp only [hxuf, Bool.not_false, ↓reduceIte] at hshape ⊢
-      simp only [Bool.and_eq_true, beq_iff_eq, Bool.not_eq_true'] at hshape
+    · have hxuf : isXU c = false := 𝒦.mpr                 hxu
+      simp only [hxuf, 𝒬             , ↓reduceIte] at hshape ⊢
+      simp only [𝓇               , beq_iff_eq, 𝓏                ] at hshape
       tauto
   · have hc57 : c = 5 ∨ c = 7 := by
       rcases (by omega : c = 4 ∨ c = 5 ∨ c = 6 ∨ c = 7) with rfl | rfl | rfl | rfl <;>
@@ -494,7 +500,7 @@ private lemma chunkStruct_base (c : ℕ) (_hc2 : 2 ≤ c) (hc8 : c < 8) : ChunkS
 
 lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
   intro c
-  induction c using Nat.strong_induction_on with
+  induction c using 𝓒                       with
   | h c ih =>
     intro hc2
     by_cases hc8 : c < 8
@@ -509,25 +515,25 @@ lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
       have hzpm1 : zStart (p - 1) + 7 < zStart (2 * p) := by unfold zStart; omega
       have hz_prev : ∀ b ∈ (chunk (p - 1) 10).bits ∪ (chunk (p - 1) 11).bits, b < zStart (2 * p) := by
         intro b hb
-        rcases Finset.mem_union.mp hb with hb10 | hb11
+        rcases 𝒶.mp                hb with hb10 | hb11
         · have hlt := ih_prev.2.1 10 b hb10
           by_cases h10 : (chunk (p - 1) 10).isOne = true
           · have hxu_p1 : isXU (p - 1) = true := by
               by_cases hx : isXU (p - 1) = true
               · exact hx
               · have hs := ih_prev.2.2.1
-                simp only [Bool.eq_false_iff.mpr hx, Bool.not_false, ↓reduceIte] at hs
+                simp only [𝒦.mpr                 hx, 𝒬             , ↓reduceIte] at hs
                 rw [hs.2.2.2.2.2.2.2.2.2.2.2] at h10
                 cases h10
             have hs := ih_prev.2.2.1
-            simp only [hxu_p1, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hs
+            simp only [hxu_p1, 𝒯            , 𝒥                 , ↓reduceIte] at hs
             rw [hs.2.2.2.2.2.2.1] at hb10
-            simp only [Term.bits, Finset.mem_singleton] at hb10
+            simp only [Term.bits, 𝒜                   ] at hb10
             subst hb10; unfold zStart; omega
-          · have hlt' := hlt (Bool.eq_false_iff.mpr h10)
+          · have hlt' := hlt (𝒦.mpr                 h10)
             unfold zStart at hlt' ⊢; omega
         · rw [hprev_last.2] at hb11
-          simp only [Term.bits, Finset.mem_singleton] at hb11
+          simp only [Term.bits, 𝒜                   ] at hb11
           subst hb11; exact hzpm1
       have hzp_odd : zStart (2 * p + 1) = zStart (2 * p) + 8 := by unfold zStart; omega
       rcases Nat.mod_two_eq_zero_or_one c with hceven | hcodd
@@ -535,36 +541,36 @@ lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
         rw [hcp]
         unfold ChunkStruct
         rw [stepChunk_even hp4, isXU_even (by omega : 2 ≤ p)]
-        simp only [stepChunk, Bool.not_false]
+        simp only [stepChunk, 𝒬             ]
         have h0 : ∃ b c0, chunk p 0 = .two b c0 ∧ b < c0 ∧ c0 < zStart p := by
           have hn : (chunk p 0).isOne = false := by
             by_cases hxu : isXU p = true
-            · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.1
-            · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.1
+            · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.1
+            · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.1
           rcases chunk_wf_bits_two (hp_wf 0).1 (hp_wf 0).2 hn with ⟨b, c0, h0, hbc, _⟩
-          exact ⟨b, c0, h0, hbc, hp_bound 0 c0 (by rw [h0]; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn⟩
+          exact ⟨b, c0, h0, hbc, hp_bound 0 c0 (by rw [h0]; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn⟩
         have h4 : ∃ e f, chunk p 4 = .two e f ∧ e < f ∧ f < zStart p := by
           have hn : (chunk p 4).isOne = false := by
             by_cases hxu : isXU p = true
-            · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.2.1
-            · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.2.1
+            · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.2.1
+            · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hp_shape; exact hp_shape.2.2.2.2.2.2.2.2.2.1
           rcases chunk_wf_bits_two (hp_wf 4).1 (hp_wf 4).2 hn with ⟨e, f, h4', hef, _⟩
-          exact ⟨e, f, h4', hef, hp_bound 4 f (by rw [h4']; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn⟩
+          exact ⟨e, f, h4', hef, hp_bound 4 f (by rw [h4']; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn⟩
         have h1 : chunk p 1 = .one (zStart p) := by
           by_cases hxu : isXU p = true
-          · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hp_shape; exact hp_shape.1
-          · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hp_shape; exact hp_shape.1
+          · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hp_shape; exact hp_shape.1
+          · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hp_shape; exact hp_shape.1
         rcases h0 with ⟨b, c0, h0eq, hbc, hc0lt⟩
         rcases h4 with ⟨e, f, h4eq, hef, hflt⟩
         have hu_lt_v : (chunk (p - 1) 10).maxBit < (chunk (p - 1) 11).maxBit := hprev_last.1
         have hu_lt_z : (chunk (p - 1) 10).maxBit < zStart (2 * p) := by
           have hm : (chunk (p - 1) 10).maxBit ∈ (chunk (p - 1) 10).bits := by
-            cases h10 : chunk (p - 1) 10 <;> simp only [Term.maxBit, Term.bits, Finset.mem_singleton,
-              Finset.mem_insert, or_true, Finset.notMem_empty]
+            cases h10 : chunk (p - 1) 10 <;> simp only [Term.maxBit, Term.bits, 𝒜                   ,
+              𝒞                , or_true, 𝓫                  ]
             · exfalso; exact (ih_prev.1 10).2 h10
-          exact hz_prev _ (Finset.mem_union_left _ hm)
+          exact hz_prev _ (𝔈                     _ hm)
         have hv_lt_z : (chunk (p - 1) 11).maxBit < zStart (2 * p) := by
           rw [hprev_last.2]; simp only [Term.maxBit]; exact hzpm1
         have hzp_le : zStart p + 2 < zStart (2 * p) := by unfold zStart; omega
@@ -577,8 +583,8 @@ lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
               not_false_eq_true, and_true] <;>
             omega
         · fin_cases i <;>
-            simp only [step6, Term.fstBit, Term.maxBit, Term.isOne, Term.bits, Finset.mem_insert,
-              Finset.mem_singleton] at hbit hnot <;>
+            simp only [step6, Term.fstBit, Term.maxBit, Term.isOne, Term.bits, 𝒞                ,
+              𝒜                   ] at hbit hnot <;>
             (try cases hnot) <;>
             (try rcases hbit with rfl | rfl) <;>
             omega
@@ -589,18 +595,18 @@ lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
         rw [stepChunk_odd hp4, isXU_odd (by omega : 2 ≤ p)]
         simp only [stepChunk]
         by_cases hxu : isXU p = true
-        · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-          simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hp_shape
+        · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte]
+          simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hp_shape
           rcases hp_shape with ⟨h1, h2, h3, h5, h7, h9, h10, h11, hn0, hn4, hn6, hn8⟩
           rcases chunk_wf_bits_two (hp_wf 4).1 (hp_wf 4).2 hn4 with ⟨e, f, h4eq, hef, _⟩
           rcases chunk_wf_bits_two (hp_wf 6).1 (hp_wf 6).2 hn6 with ⟨fg0, g, h6eq, hfg0, _⟩
           rcases chunk_wf_bits_two (hp_wf 8).1 (hp_wf 8).2 hn8 with ⟨hbit', ibit, h8eq, hhi, _⟩
-          have hflt : f < zStart p := hp_bound 4 f (by rw [h4eq]; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn4
-          have hglt : g < zStart p := hp_bound 6 g (by rw [h6eq]; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn6
-          have hilt : ibit < zStart p := hp_bound 8 ibit (by rw [h8eq]; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn8
+          have hflt : f < zStart p := hp_bound 4 f (by rw [h4eq]; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn4
+          have hglt : g < zStart p := hp_bound 6 g (by rw [h6eq]; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn6
+          have hilt : ibit < zStart p := hp_bound 8 ibit (by rw [h8eq]; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn8
           obtain ⟨hgi, hgh, hanc, hs1⟩ := hp_anc hp4 hxu
           rw [h6eq, h8eq] at hgi hgh
           simp only [Term.maxBit, Term.fstBit] at hgi hgh
@@ -612,7 +618,7 @@ lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
               omega
           · fin_cases i <;>
               simp only [h4eq, h5, h6eq, h7, h8eq, h9, Term.isOne, Term.bits, Term.fstBit, Term.maxBit,
-                Finset.mem_insert, Finset.mem_singleton] at hbit hnot <;>
+                𝒞                , 𝒜                   ] at hbit hnot <;>
               (try cases hnot) <;>
               (try rcases hbit with rfl | rfl) <;>
               omega
@@ -623,23 +629,23 @@ lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
               have hT : T0 (12 * p + 9) = chunk p 8 := by simpa using T0_chunk_eq p 8
               rw [hT, h8eq]
               simp only [Term.bits]
-              exact Finset.pair_comm hbit' ibit
+              exact 𝔅                hbit' ibit
             · refine ⟨12 * p + 10, by omega, ?_⟩
               have hT : T0 (12 * p + 10) = chunk p 9 := by simpa using T0_chunk_eq p 9
               rw [hT, h9]
-        · have hxuf : isXU p = false := Bool.eq_false_iff.mpr hxu
-          simp only [hxuf, Bool.not_false, ↓reduceIte]
-          simp only [hxuf, Bool.not_false, ↓reduceIte] at hp_shape
+        · have hxuf : isXU p = false := 𝒦.mpr                 hxu
+          simp only [hxuf, 𝒬             , ↓reduceIte]
+          simp only [hxuf, 𝒬             , ↓reduceIte] at hp_shape
           rcases hp_shape with ⟨h1, h2, h3, h5, h7, h8, h9, h11, hn0, hn4, hn6, hn10⟩
           rcases chunk_wf_bits_two (hp_wf 4).1 (hp_wf 4).2 hn4 with ⟨e, f, h4eq, hef, _⟩
           rcases chunk_wf_bits_two (hp_wf 6).1 (hp_wf 6).2 hn6 with ⟨b2, c2, h6eq, hbc2, _⟩
           rcases chunk_wf_bits_two (hp_wf 10).1 (hp_wf 10).2 hn10 with ⟨e2, f2, h10eq, hef2, _⟩
-          have hflt : f < zStart p := hp_bound 4 f (by rw [h4eq]; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn4
-          have hc2lt : c2 < zStart p := hp_bound 6 c2 (by rw [h6eq]; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn6
-          have hf2lt : f2 < zStart p := hp_bound 10 f2 (by rw [h10eq]; simp only [Term.bits, Finset.mem_insert,
-            Finset.mem_singleton, or_true]) hn10
+          have hflt : f < zStart p := hp_bound 4 f (by rw [h4eq]; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn4
+          have hc2lt : c2 < zStart p := hp_bound 6 c2 (by rw [h6eq]; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn6
+          have hf2lt : f2 < zStart p := hp_bound 10 f2 (by rw [h10eq]; simp only [Term.bits, 𝒞                ,
+            𝒜                   , or_true]) hn10
           have hzp_lt : zStart p + 7 < zStart (2 * p + 1) := by unfold zStart; omega
           refine ⟨fun i => ?_, fun i bit hbit hnot => ?_, ?_, fun _ h => by simp at h⟩
           · fin_cases i <;>
@@ -648,13 +654,13 @@ lemma chunkStruct_all : ∀ c : ℕ, 2 ≤ c → ChunkStruct c := by
               omega
           · fin_cases i <;>
               simp only [step6, h4eq, h5, h6eq, h7, h10eq, Term.isOne, Term.bits, Term.fstBit, Term.maxBit,
-                Finset.mem_insert, Finset.mem_singleton] at hbit hnot <;>
+                𝒞                , 𝒜                   ] at hbit hnot <;>
               (try cases hnot) <;>
               (try rcases hbit with rfl | rfl) <;>
               omega
           · simp only [step6, hzp_odd, Term.isOne, and_self]
 
-def windowIdx (t : ℕ) : Finset ℕ := Finset.Ico ((t + 1) / 2) t
+def windowIdx (t : ℕ) : Finset ℕ := 𝔒          ((t + 1) / 2) t
 
 def windowBits (t : ℕ) : Finset ℕ := (windowIdx t).biUnion (fun k => (T0 k).bits)
 
@@ -665,24 +671,24 @@ lemma windowIdx_one : windowIdx 1 = ∅ := by simp [windowIdx]
 lemma windowIdx_succ_odd {t : ℕ} (_ht : 0 < t) (_hodd : t % 2 = 1) :
     windowIdx (t + 1) = insert t (windowIdx t) := by
   ext x
-  simp only [windowIdx, Finset.mem_insert, Finset.mem_Ico]
+  simp only [windowIdx, 𝒞                , 𝒵             ]
   omega
 
 lemma windowIdx_succ_even {t : ℕ} (_ht : 0 < t) (_heven : t % 2 = 0) :
     windowIdx (t + 1) = (insert t (windowIdx t)).erase (t / 2) := by
   ext x
-  simp only [windowIdx, Finset.mem_erase, Finset.mem_insert, Finset.mem_Ico]
+  simp only [windowIdx, 𝒾               , 𝒞                , 𝒵             ]
   omega
 
 lemma windowBits_succ_odd {t : ℕ} (ht : 0 < t) (hodd : t % 2 = 1) :
     windowBits (t + 1) = windowBits t ∪ (T0 t).bits := by
   unfold windowBits
-  rw [windowIdx_succ_odd ht hodd, Finset.biUnion_insert, Finset.union_comm]
+  rw [windowIdx_succ_odd ht hodd, 𝔐                    , 𝓜                ]
 
 lemma windowBits_succ_even_union {t : ℕ} (ht : 0 < t) (heven : t % 2 = 0) :
     windowBits t ∪ (T0 t).bits = windowBits (t + 1) ∪ (T0 (t / 2)).bits := by
   ext b
-  simp only [windowBits, Finset.mem_union, Finset.mem_biUnion, windowIdx, Finset.mem_Ico]
+  simp only [windowBits, 𝒶               , 𝓋                 , windowIdx, 𝒵             ]
   constructor
   · rintro (⟨k, ⟨hk1, hk2⟩, hbk⟩ | hbt)
     · by_cases hk : k = t / 2
@@ -698,7 +704,7 @@ lemma windowBits_succ_even_union {t : ℕ} (ht : 0 < t) (heven : t % 2 = 0) :
 private lemma disjoint_biUnion_left_iff {α β : Type*} [DecidableEq β] {s : Finset α}
     {f : α → Finset β} {u : Finset β} :
     Disjoint (s.biUnion f) u ↔ ∀ i ∈ s, Disjoint (f i) u := by
-  simp only [Finset.disjoint_left, Finset.mem_biUnion]
+  simp only [𝒸                   , 𝓋                 ]
   exact ⟨fun h i hi x hxi hxu => h ⟨i, hi, hxi⟩ hxu, fun h x ⟨i, hi, hxi⟩ hxu => h i hi hxi hxu⟩
 
 private lemma disjoint_biUnion_right_iff {α β : Type*} [DecidableEq β] {u : Finset β}
@@ -726,7 +732,7 @@ structure InvUpTo (N : ℕ) : Prop where
   oneValLt : ∀ s < N, ∀ y, T0 s = .one y → ∀ j < s, ∀ b ∈ (T0 j).bits, b < y
   windowPerp : ∀ k < N, ∀ s ∈ windowIdx k, Disjoint (T0 s).bits (T0 k).bits
   windowDisj : ∀ i ∈ windowIdx N, ∀ j ∈ windowIdx N, i ≠ j → Disjoint (T0 i).bits (T0 j).bits
-  partUnion : windowBits N ∪ (stateBefore N).2 = Finset.range (stateBefore N).1
+  partUnion : windowBits N ∪ (stateBefore N).2 = 𝒱            (stateBefore N).1
   partDisj : Disjoint (windowBits N) (stateBefore N).2
   least : ∀ k < N, IsLeast
     {m : ℕ | (∀ j < k, m ≠ (T0 j).val) ∧ ∀ j, (k + 1) / 2 ≤ j → j < k → m &&& (T0 j).val = 0}
@@ -740,18 +746,18 @@ lemma InvUpTo_zero : InvUpTo 0 := by
   · simp [windowBits, windowIdx, stateBefore]
 
 private lemma range_sdiff_windowBits {N : ℕ} (h : InvUpTo N) :
-    Finset.range (stateBefore N).1 \ windowBits N = (stateBefore N).2 := by
-  rw [← h.partUnion, Finset.union_sdiff_cancel_left h.partDisj]
+    𝒱            (stateBefore N).1 \ windowBits N = (stateBefore N).2 := by
+  rw [← h.partUnion, 𝓾                              h.partDisj]
 
 private lemma windowBits_subset_range {N : ℕ} (h : InvUpTo N) :
-    windowBits N ⊆ Finset.range (stateBefore N).1 := by
+    windowBits N ⊆ 𝒱            (stateBefore N).1 := by
   rw [← h.partUnion]
-  exact Finset.subset_union_left
+  exact 𝔂                       
 
 private lemma stateBefore_F_subset_range {N : ℕ} (h : InvUpTo N) :
-    (stateBefore N).2 ⊆ Finset.range (stateBefore N).1 := by
+    (stateBefore N).2 ⊆ 𝒱            (stateBefore N).1 := by
   rw [← h.partUnion]
-  exact Finset.subset_union_right
+  exact 𝔁                        
 
 lemma step_one {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t)
     (hT : T0 t = .one (stateBefore t).1)
@@ -763,56 +769,56 @@ lemma step_one {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t)
   have hTwf : (T0 t).wf := by rw [hT]; trivial
   have hTbits : (T0 t).bits = {z} := by rw [hT]; rfl
   have hz_not_w : z ∉ windowBits t := fun hmem => by
-    have := Finset.mem_range.mp (windowBits_subset_range ih hmem)
+    have := 𝒲.mp                (windowBits_subset_range ih hmem)
     omega
   have hz_not_F : z ∉ F := fun hmem => by
-    have := Finset.mem_range.mp (stateBefore_F_subset_range ih hmem)
+    have := 𝒲.mp                (stateBefore_F_subset_range ih hmem)
     omega
   have hdisj_t_w : Disjoint (T0 t).bits (windowBits t) := by
-    rw [hTbits, Finset.disjoint_singleton_left]
+    rw [hTbits, 𝓆                             ]
     exact hz_not_w
   have hwin_t_disj_t : ∀ i ∈ windowIdx t, Disjoint (T0 i).bits (T0 t).bits := by
     have hw := hdisj_t_w.symm
     unfold windowBits at hw
     exact disjoint_biUnion_left_iff.mp hw
   have hdisj_t_F : Disjoint (T0 t).bits F := by
-    rw [hTbits, Finset.disjoint_singleton_left]
+    rw [hTbits, 𝓆                             ]
     exact hz_not_F
   have hz_next : (stateBefore (t + 1)).1 = z + 1 := by
     rw [stateBefore, nextState]; dsimp only; rw [hT]
   have hwf_next : ∀ k < t + 1, (T0 k).wf := fun k hk => by
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
+    rcases 𝒰.mp                        hk with hlt | hkt
     · exact ih.wf k hlt
     · rw [hkt]; exact hTwf
   have hbitsLt_next : ∀ k < t + 1, ∀ b ∈ (T0 k).bits, b < (stateBefore (t + 1)).1 := by
     rw [hz_next]
     intro k hk b hb
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
-    · exact lt_trans (ih.bitsLt k hlt b hb) (Nat.lt_succ_self z)
-    · rw [hkt, hTbits, Finset.mem_singleton] at hb; omega
+    rcases 𝒰.mp                        hk with hlt | hkt
+    · exact lt_trans (ih.bitsLt k hlt b hb) (𝓁                z)
+    · rw [hkt, hTbits, 𝒜                   ] at hb; omega
   have hones_next : ∀ e < (stateBefore (t + 1)).1, ∃ k < t + 1, T0 k = .one e := by
     rw [hz_next]
     intro e he
-    rcases Nat.lt_succ_iff_lt_or_eq.mp he with hlt | hez
+    rcases 𝒰.mp                        he with hlt | hez
     · rcases ih.onesCover e hlt with ⟨k, hk, hke⟩
-      exact ⟨k, Nat.lt_succ_of_lt hk, hke⟩
-    · rw [hez]; exact ⟨t, Nat.lt_succ_self t, hT⟩
+      exact ⟨k, 𝓲                 hk, hke⟩
+    · rw [hez]; exact ⟨t, 𝓁                t, hT⟩
   have honeVal_next : ∀ s < t + 1, ∀ y, T0 s = .one y → ∀ j < s, ∀ b ∈ (T0 j).bits, b < y := by
     intro s hs y hsy j hj b hb
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hs with hlt | hst
+    rcases 𝒰.mp                        hs with hlt | hst
     · exact ih.oneValLt s hlt y hsy j hj b hb
     · rw [hst] at hsy hj
       rw [hT] at hsy; injection hsy with hy; rw [← hy]
       exact ih.bitsLt j hj b hb
   have hperp_next : ∀ k < t + 1, ∀ s ∈ windowIdx k, Disjoint (T0 s).bits (T0 k).bits := by
     intro k hk s hs
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
+    rcases 𝒰.mp                        hk with hlt | hkt
     · exact ih.windowPerp k hlt s hs
     · rw [hkt] at hs ⊢
       exact hwin_t_disj_t s hs
   have hpart_and_win :
       (∀ i ∈ windowIdx (t + 1), ∀ j ∈ windowIdx (t + 1), i ≠ j → Disjoint (T0 i).bits (T0 j).bits) ∧
-      (windowBits (t + 1) ∪ (stateBefore (t + 1)).2 = Finset.range (stateBefore (t + 1)).1) ∧
+      (windowBits (t + 1) ∪ (stateBefore (t + 1)).2 = 𝒱            (stateBefore (t + 1)).1) ∧
       Disjoint (windowBits (t + 1)) (stateBefore (t + 1)).2 := by
     rw [hz_next]
     by_cases hodd : t % 2 = 1
@@ -821,7 +827,7 @@ lemma step_one {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t)
       rw [hF_next, windowBits_succ_odd ht hodd]
       refine ⟨?_, ?_, ?_⟩
       · intro i hi j hj hne
-        rw [windowIdx_succ_odd ht hodd, Finset.mem_insert] at hi hj
+        rw [windowIdx_succ_odd ht hodd, 𝒞                ] at hi hj
         rcases hi with hit | hi <;> rcases hj with hjt | hj
         · exact False.elim (hne (by rw [hit, hjt]))
         · rw [hit]; exact (hwin_t_disj_t j hj).symm
@@ -829,27 +835,27 @@ lemma step_one {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t)
         · exact ih.windowDisj i hi j hj hne
       · calc (windowBits t ∪ (T0 t).bits) ∪ F
             = (windowBits t ∪ F) ∪ (T0 t).bits := by ac_rfl
-          _ = Finset.range z ∪ {z} := by rw [ih.partUnion, hTbits]
-          _ = Finset.range (z + 1) := by
-            rw [Finset.range_add_one, Finset.insert_eq, Finset.union_comm]
-      · rw [Finset.disjoint_union_left]
+          _ = 𝒱            z ∪ {z} := by rw [ih.partUnion, hTbits]
+          _ = 𝒱            (z + 1) := by
+            rw [𝓩                   , 𝓱               , 𝓜                ]
+      · rw [𝓥                         ]
         exact ⟨ih.partDisj, hdisj_t_F⟩
     · have heven : t % 2 = 0 := by omega
       have hF_next : (stateBefore (t + 1)).2 = F ∪ (T0 (t / 2)).bits := by
         rw [stateBefore, nextState]; dsimp only; rw [hT, if_pos ⟨ht, heven⟩]
       have hhalf_in : t / 2 ∈ windowIdx t := by
-        simp only [windowIdx, Finset.mem_Ico]; omega
+        simp only [windowIdx, 𝒵             ]; omega
       have hdisj_half_F : Disjoint (T0 (t / 2)).bits F :=
         disjoint_biUnion_left_iff.mp ih.partDisj (t / 2) hhalf_in
       have hwin_sub : windowIdx (t + 1) ⊆ insert t (windowIdx t) := by
         rw [windowIdx_succ_even ht heven]
-        exact Finset.erase_subset _ _
+        exact 𝓬                   _ _
       have hdisj_win_next : ∀ i ∈ windowIdx (t + 1), ∀ j ∈ windowIdx (t + 1), i ≠ j →
           Disjoint (T0 i).bits (T0 j).bits := by
         intro i hi j hj hne
         have hi' := hwin_sub hi
         have hj' := hwin_sub hj
-        rw [Finset.mem_insert] at hi' hj'
+        rw [𝒞                ] at hi' hj'
         rcases hi' with hit | hi' <;> rcases hj' with hjt | hj'
         · exact False.elim (hne (by rw [hit, hjt]))
         · rw [hit]; exact (hwin_t_disj_t j hj').symm
@@ -860,10 +866,10 @@ lemma step_one {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t)
         rw [disjoint_biUnion_left_iff]
         intro j hj
         have hj_not : j ≠ t / 2 := by
-          rw [windowIdx_succ_even ht heven, Finset.mem_erase] at hj
+          rw [windowIdx_succ_even ht heven, 𝒾               ] at hj
           exact hj.1
         have hj' := hwin_sub hj
-        rw [Finset.mem_insert] at hj'
+        rw [𝒞                ] at hj'
         rcases hj' with hjt | hj'
         · rw [hjt]; exact (hwin_t_disj_t (t / 2) hhalf_in).symm
         · exact ih.windowDisj j hj' (t / 2) hhalf_in hj_not
@@ -872,24 +878,24 @@ lemma step_one {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t)
         rw [disjoint_biUnion_left_iff]
         intro j hj
         have hj' := hwin_sub hj
-        rw [Finset.mem_insert] at hj'
+        rw [𝒞                ] at hj'
         rcases hj' with hjt | hj'
         · rw [hjt]; exact hdisj_t_F
         · exact disjoint_biUnion_left_iff.mp ih.partDisj j hj'
       rw [hF_next]
-      refine ⟨hdisj_win_next, ?_, Finset.disjoint_union_right.mpr ⟨hdisj_wnext_F, hdisj_wnext_half⟩⟩
+      refine ⟨hdisj_win_next, ?_, 𝓣.mpr                           ⟨hdisj_wnext_F, hdisj_wnext_half⟩⟩
       calc windowBits (t + 1) ∪ (F ∪ (T0 (t / 2)).bits)
           = (windowBits (t + 1) ∪ (T0 (t / 2)).bits) ∪ F := by ac_rfl
         _ = (windowBits t ∪ (T0 t).bits) ∪ F := by rw [windowBits_succ_even_union ht heven]
         _ = (windowBits t ∪ F) ∪ (T0 t).bits := by ac_rfl
-        _ = Finset.range z ∪ {z} := by rw [ih.partUnion, hTbits]
-        _ = Finset.range (z + 1) := by
-          rw [Finset.range_add_one, Finset.insert_eq, Finset.union_comm]
+        _ = 𝒱            z ∪ {z} := by rw [ih.partUnion, hTbits]
+        _ = 𝒱            (z + 1) := by
+          rw [𝓩                   , 𝓱               , 𝓜                ]
   have hleast_next : ∀ k < t + 1, IsLeast
       {m : ℕ | (∀ j < k, m ≠ (T0 j).val) ∧ ∀ j, (k + 1) / 2 ≤ j → j < k → m &&& (T0 j).val = 0}
       (T0 k).val := by
     intro k hk
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
+    rcases 𝒰.mp                        hk with hlt | hkt
     · exact ih.least k hlt
     · rw [hkt]
       have hval : (T0 t).val = 2 ^ z := by rw [hT, Term.val]
@@ -899,19 +905,19 @@ lemma step_one {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t)
         have h2 : toNat (T0 j).bits < 2 ^ z := toNat_lt_two_pow (ih.bitsLt j hj)
         omega
       · intro j hj1 hj2
-        have hwin : j ∈ windowIdx t := Finset.mem_Ico.mpr ⟨hj1, hj2⟩
+        have hwin : j ∈ windowIdx t := 𝒵.mpr              ⟨hj1, hj2⟩
         rw [hval, (T0 j).val_eq_toNat (ih.wf j hj2)]
         have h2z : 2 ^ z = toNat ({z} : Finset ℕ) := by simp [toNat]
-        rw [h2z, toNat_land_eq_zero, Finset.disjoint_singleton_left]
-        exact fun hmem => hz_not_w (Finset.mem_biUnion.mpr ⟨j, hwin, hmem⟩)
+        rw [h2z, toNat_land_eq_zero, 𝓆                             ]
+        exact fun hmem => hz_not_w (𝓋.mpr                  ⟨j, hwin, hmem⟩)
       · intro m ⟨hm_ne, hm_perp⟩
         by_contra hlt
         have hm_lt : m < 2 ^ z := by omega
         have hsub := subset_sdiff_of_window_land hm_lt ih.wf
-          (Widx := windowIdx t) (fun j hj => (Finset.mem_Ico.mp hj).2)
-          (fun j hj => hm_perp j (Finset.mem_Ico.mp hj).1 (Finset.mem_Ico.mp hj).2)
+          (Widx := windowIdx t) (fun j hj => (𝒵.mp              hj).2)
+          (fun j hj => hm_perp j (𝒵.mp              hj).1 (𝒵.mp              hj).2)
         rcases hsub with ⟨B, hB_val, hB_sub⟩
-        change B ⊆ Finset.range (stateBefore t).1 \ windowBits t at hB_sub
+        change B ⊆ 𝒱            (stateBefore t).1 \ windowBits t at hB_sub
         rw [range_sdiff_windowBits ih] at hB_sub
         rcases hF B hB_sub (by rw [hB_val]; exact hm_lt) with ⟨j, hj, hj_val⟩
         exact hm_ne j hj (by rw [← hB_val, hj_val])
@@ -929,16 +935,16 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
   set F := (stateBefore t).2 with hf_def
   have hTwf : (T0 t).wf := by rw [hT, Term.wf]; exact hxy
   have hTbits : (T0 t).bits = {x, y} := by rw [hT]; rfl
-  have hy_lt_z : y < z := Finset.mem_range.mp (stateBefore_F_subset_range ih hyF)
+  have hy_lt_z : y < z := 𝒲.mp                (stateBefore_F_subset_range ih hyF)
   have hx_lt_z : x < z := lt_trans hxy hy_lt_z
   have hsub_F : {x, y} ⊆ F := by
     intro b hb
-    rcases Finset.mem_insert.mp hb with rfl | hb
+    rcases 𝒞.mp                 hb with rfl | hb
     · exact hxF
-    · rw [Finset.mem_singleton.mp hb]; exact hyF
+    · rw [𝒜.mp                    hb]; exact hyF
   have hdisj_t_w : Disjoint (T0 t).bits (windowBits t) := by
     rw [hTbits]
-    exact Finset.disjoint_of_subset_left hsub_F ih.partDisj.symm
+    exact 𝔏                              hsub_F ih.partDisj.symm
   have hwin_t_disj_t : ∀ i ∈ windowIdx t, Disjoint (T0 i).bits (T0 t).bits := by
     have hw := hdisj_t_w.symm
     unfold windowBits at hw
@@ -946,43 +952,43 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
   have hz_next : (stateBefore (t + 1)).1 = z := by
     rw [stateBefore, nextState]; dsimp only; rw [hT]
   have hwf_next : ∀ k < t + 1, (T0 k).wf := fun k hk => by
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
+    rcases 𝒰.mp                        hk with hlt | hkt
     · exact ih.wf k hlt
     · rw [hkt]; exact hTwf
   have hbitsLt_next : ∀ k < t + 1, ∀ b ∈ (T0 k).bits, b < (stateBefore (t + 1)).1 := by
     rw [hz_next]
     intro k hk b hb
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
+    rcases 𝒰.mp                        hk with hlt | hkt
     · exact ih.bitsLt k hlt b hb
     · rw [hkt, hTbits] at hb
-      rcases Finset.mem_insert.mp hb with rfl | hb
+      rcases 𝒞.mp                 hb with rfl | hb
       · exact hx_lt_z
-      · rw [Finset.mem_singleton.mp hb]; exact hy_lt_z
+      · rw [𝒜.mp                    hb]; exact hy_lt_z
   have hones_next : ∀ e < (stateBefore (t + 1)).1, ∃ k < t + 1, T0 k = .one e := by
     rw [hz_next]
     intro e he
     rcases ih.onesCover e he with ⟨k, hk, hke⟩
-    exact ⟨k, Nat.lt_succ_of_lt hk, hke⟩
+    exact ⟨k, 𝓲                 hk, hke⟩
   have honeVal_next : ∀ s < t + 1, ∀ y', T0 s = .one y' → ∀ j < s, ∀ b ∈ (T0 j).bits, b < y' := by
     intro s hs y' hsy' j hj b hb
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hs with hlt | hst
+    rcases 𝒰.mp                        hs with hlt | hst
     · exact ih.oneValLt s hlt y' hsy' j hj b hb
     · rw [hst, hT] at hsy'; cases hsy'
   have hperp_next : ∀ k < t + 1, ∀ s ∈ windowIdx k, Disjoint (T0 s).bits (T0 k).bits := by
     intro k hk s hs
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
+    rcases 𝒰.mp                        hk with hlt | hkt
     · exact ih.windowPerp k hlt s hs
     · rw [hkt] at hs ⊢
       exact hwin_t_disj_t s hs
   have hFsdiff_union : (T0 t).bits ∪ (F \ {x, y}) = F := by
-    rw [hTbits]; exact Finset.union_sdiff_of_subset hsub_F
+    rw [hTbits]; exact 𝓽                            hsub_F
   have hdisj_t_Fsdiff : Disjoint (T0 t).bits (F \ {x, y}) := by
-    rw [hTbits, Finset.disjoint_left]
+    rw [hTbits, 𝒸                   ]
     intro a ha hb
-    exact (Finset.mem_sdiff.mp hb).2 ha
+    exact (𝒳.mp                hb).2 ha
   have hpart_and_win :
       (∀ i ∈ windowIdx (t + 1), ∀ j ∈ windowIdx (t + 1), i ≠ j → Disjoint (T0 i).bits (T0 j).bits) ∧
-      (windowBits (t + 1) ∪ (stateBefore (t + 1)).2 = Finset.range (stateBefore (t + 1)).1) ∧
+      (windowBits (t + 1) ∪ (stateBefore (t + 1)).2 = 𝒱            (stateBefore (t + 1)).1) ∧
       Disjoint (windowBits (t + 1)) (stateBefore (t + 1)).2 := by
     rw [hz_next]
     by_cases hodd : t % 2 = 1
@@ -991,7 +997,7 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
       rw [hF_next, windowBits_succ_odd ht hodd]
       refine ⟨?_, ?_, ?_⟩
       · intro i hi j hj hne
-        rw [windowIdx_succ_odd ht hodd, Finset.mem_insert] at hi hj
+        rw [windowIdx_succ_odd ht hodd, 𝒞                ] at hi hj
         rcases hi with hit | hi <;> rcases hj with hjt | hj
         · exact False.elim (hne (by rw [hit, hjt]))
         · rw [hit]; exact (hwin_t_disj_t j hj).symm
@@ -1000,26 +1006,26 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
       · calc (windowBits t ∪ (T0 t).bits) ∪ (F \ {x, y})
             = windowBits t ∪ ((T0 t).bits ∪ (F \ {x, y})) := by ac_rfl
           _ = windowBits t ∪ F := by rw [hFsdiff_union]
-          _ = Finset.range z := ih.partUnion
-      · rw [Finset.disjoint_union_left]
-        exact ⟨Finset.disjoint_of_subset_right Finset.sdiff_subset ih.partDisj, hdisj_t_Fsdiff⟩
+          _ = 𝒱            z := ih.partUnion
+      · rw [𝓥                         ]
+        exact ⟨𝓂                               𝓙                   ih.partDisj, hdisj_t_Fsdiff⟩
     · have heven : t % 2 = 0 := by omega
       have hF_next : (stateBefore (t + 1)).2 = (F \ {x, y}) ∪ (T0 (t / 2)).bits := by
         rw [stateBefore, nextState]; dsimp only; rw [hT, if_pos ⟨ht, heven⟩]
       have hhalf_in : t / 2 ∈ windowIdx t := by
-        simp only [windowIdx, Finset.mem_Ico]; omega
+        simp only [windowIdx, 𝒵             ]; omega
       have hdisj_half_F : Disjoint (T0 (t / 2)).bits (F \ {x, y}) :=
-        Finset.disjoint_of_subset_right Finset.sdiff_subset
+        𝓂                               𝓙                  
           (disjoint_biUnion_left_iff.mp ih.partDisj (t / 2) hhalf_in)
       have hwin_sub : windowIdx (t + 1) ⊆ insert t (windowIdx t) := by
         rw [windowIdx_succ_even ht heven]
-        exact Finset.erase_subset _ _
+        exact 𝓬                   _ _
       have hdisj_win_next : ∀ i ∈ windowIdx (t + 1), ∀ j ∈ windowIdx (t + 1), i ≠ j →
           Disjoint (T0 i).bits (T0 j).bits := by
         intro i hi j hj hne
         have hi' := hwin_sub hi
         have hj' := hwin_sub hj
-        rw [Finset.mem_insert] at hi' hj'
+        rw [𝒞                ] at hi' hj'
         rcases hi' with hit | hi' <;> rcases hj' with hjt | hj'
         · exact False.elim (hne (by rw [hit, hjt]))
         · rw [hit]; exact (hwin_t_disj_t j hj').symm
@@ -1030,10 +1036,10 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
         rw [disjoint_biUnion_left_iff]
         intro j hj
         have hj_not : j ≠ t / 2 := by
-          rw [windowIdx_succ_even ht heven, Finset.mem_erase] at hj
+          rw [windowIdx_succ_even ht heven, 𝒾               ] at hj
           exact hj.1
         have hj' := hwin_sub hj
-        rw [Finset.mem_insert] at hj'
+        rw [𝒞                ] at hj'
         rcases hj' with hjt | hj'
         · rw [hjt]; exact (hwin_t_disj_t (t / 2) hhalf_in).symm
         · exact ih.windowDisj j hj' (t / 2) hhalf_in hj_not
@@ -1042,24 +1048,24 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
         rw [disjoint_biUnion_left_iff]
         intro j hj
         have hj' := hwin_sub hj
-        rw [Finset.mem_insert] at hj'
+        rw [𝒞                ] at hj'
         rcases hj' with hjt | hj'
         · rw [hjt]; exact hdisj_t_Fsdiff
-        · exact Finset.disjoint_of_subset_right Finset.sdiff_subset
+        · exact 𝓂                               𝓙                  
             (disjoint_biUnion_left_iff.mp ih.partDisj j hj')
       rw [hF_next]
-      refine ⟨hdisj_win_next, ?_, Finset.disjoint_union_right.mpr ⟨hdisj_wnext_F, hdisj_wnext_half⟩⟩
+      refine ⟨hdisj_win_next, ?_, 𝓣.mpr                           ⟨hdisj_wnext_F, hdisj_wnext_half⟩⟩
       calc windowBits (t + 1) ∪ ((F \ {x, y}) ∪ (T0 (t / 2)).bits)
           = (windowBits (t + 1) ∪ (T0 (t / 2)).bits) ∪ (F \ {x, y}) := by ac_rfl
         _ = (windowBits t ∪ (T0 t).bits) ∪ (F \ {x, y}) := by rw [windowBits_succ_even_union ht heven]
         _ = windowBits t ∪ ((T0 t).bits ∪ (F \ {x, y})) := by ac_rfl
         _ = windowBits t ∪ F := by rw [hFsdiff_union]
-        _ = Finset.range z := ih.partUnion
+        _ = 𝒱            z := ih.partUnion
   have hleast_next : ∀ k < t + 1, IsLeast
       {m : ℕ | (∀ j < k, m ≠ (T0 j).val) ∧ ∀ j, (k + 1) / 2 ≤ j → j < k → m &&& (T0 j).val = 0}
       (T0 k).val := by
     intro k hk
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hk with hlt | hkt
+    rcases 𝒰.mp                        hk with hlt | hkt
     · exact ih.least k hlt
     · rw [hkt]
       have hval : (T0 t).val = 2 ^ x + 2 ^ y := by rw [hT, Term.val]
@@ -1067,12 +1073,12 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
         rw [(T0 t).val_eq_toNat hTwf]
         exact toNat_lt_two_pow (fun b hb => by
           rw [hTbits] at hb
-          rcases Finset.mem_insert.mp hb with rfl | hb
+          rcases 𝒞.mp                 hb with rfl | hb
           · exact hx_lt_z
-          · rw [Finset.mem_singleton.mp hb]; exact hy_lt_z)
+          · rw [𝒜.mp                    hb]; exact hy_lt_z)
       refine ⟨⟨fun j hj => hval ▸ (hunused j hj).symm, ?_⟩, ?_⟩
       · intro j hj1 hj2
-        have hwin : j ∈ windowIdx t := Finset.mem_Ico.mpr ⟨hj1, hj2⟩
+        have hwin : j ∈ windowIdx t := 𝒵.mpr              ⟨hj1, hj2⟩
         rw [(T0 t).val_eq_toNat hTwf, (T0 j).val_eq_toNat (ih.wf j hj2), toNat_land_eq_zero]
         exact (hwin_t_disj_t j hwin).symm
       · intro m ⟨hm_ne, hm_perp⟩
@@ -1080,10 +1086,10 @@ lemma step_two {t : ℕ} (ih : InvUpTo t) (ht : 1 ≤ t) {x y : ℕ}
         have hm_lt : m < 2 ^ x + 2 ^ y := by omega
         have hm_lt_z : m < 2 ^ z := by omega
         have hsub := subset_sdiff_of_window_land hm_lt_z ih.wf
-          (Widx := windowIdx t) (fun j hj => (Finset.mem_Ico.mp hj).2)
-          (fun j hj => hm_perp j (Finset.mem_Ico.mp hj).1 (Finset.mem_Ico.mp hj).2)
+          (Widx := windowIdx t) (fun j hj => (𝒵.mp              hj).2)
+          (fun j hj => hm_perp j (𝒵.mp              hj).1 (𝒵.mp              hj).2)
         rcases hsub with ⟨B, hB_val, hB_sub⟩
-        change B ⊆ Finset.range (stateBefore t).1 \ windowBits t at hB_sub
+        change B ⊆ 𝒱            (stateBefore t).1 \ windowBits t at hB_sub
         rw [range_sdiff_windowBits ih] at hB_sub
         rcases hF B hB_sub (by rw [hB_val]; exact hm_lt) with ⟨j, hj, hj_val⟩
         exact hm_ne j hj (by rw [← hB_val, hj_val])
@@ -1102,18 +1108,18 @@ lemma toFinset_insertSorted (x : ℕ) (l : List ℕ) :
     unfold insertSorted
     split_ifs with h1 h2
     · simp
-    · subst h2; ext y; simp only [List.mem_toFinset, List.mem_cons, Finset.mem_insert]; tauto
-    · rw [List.toFinset_cons, ih, List.toFinset_cons]
-      exact (Finset.insert_comm x a t.toFinset).symm
+    · subst h2; ext y; simp only [𝒹                , 𝓚            , 𝒞                ]; tauto
+    · rw [𝓍                 , ih, 𝓍                 ]
+      exact (𝔍                  x a t.toFinset).symm
 
 lemma toFinset_foldl_insertSorted (L init : List ℕ) :
     (L.foldl (fun acc x => insertSorted x acc) init).toFinset = init.toFinset ∪ L.toFinset := by
   induction L generalizing init with
   | nil => simp
   | cons a t ih =>
-    rw [List.foldl_cons, ih, toFinset_insertSorted, List.toFinset_cons]
+    rw [𝔞              , ih, toFinset_insertSorted, 𝓍                 ]
     ext x
-    simp only [Finset.mem_union, Finset.mem_insert]
+    simp only [𝒶               , 𝒞                ]
     tauto
 
 lemma exists_sublist_toFinset (L : List ℕ) :
@@ -1121,25 +1127,25 @@ lemma exists_sublist_toFinset (L : List ℕ) :
   induction L with
   | nil =>
     intro B hB
-    simp only [List.toFinset_nil, Finset.subset_empty] at hB
+    simp only [𝔓                , 𝓘                  ] at hB
     subst hB
     exact ⟨[], by simp, rfl⟩
   | cons a t ih =>
     intro B hB
     have hsub : B.erase a ⊆ t.toFinset := by
       intro y hy
-      rw [Finset.mem_erase] at hy
-      have := List.mem_toFinset.mp (hB hy.2)
-      rw [List.mem_cons] at this
-      exact List.mem_toFinset.mpr (this.resolve_left hy.1)
+      rw [𝒾               ] at hy
+      have := 𝒹.mp                 (hB hy.2)
+      rw [𝓚            ] at this
+      exact 𝒹.mpr                 (this.resolve_left hy.1)
     rcases ih (B.erase a) hsub with ⟨B'_L, hB'_mem, hB'_fin⟩
     by_cases ha : a ∈ B
     · refine ⟨a :: B'_L, ?_, ?_⟩
-      · exact List.mem_sublists.mpr (List.Sublist.cons_cons a (List.mem_sublists.mp hB'_mem))
-      · rw [List.toFinset_cons, hB'_fin, Finset.insert_erase ha]
+      · exact 𝓎.mpr                 (List.Sublist.cons_cons a (𝓎.mp                 hB'_mem))
+      · rw [𝓍                 , hB'_fin, 𝔊                   ha]
     · refine ⟨B'_L, ?_, ?_⟩
-      · exact List.mem_sublists.mpr (List.Sublist.cons a (List.mem_sublists.mp hB'_mem))
-      · rw [hB'_fin, Finset.erase_eq_self.mpr ha]
+      · exact 𝓎.mpr                 (List.Sublist.cons a (𝓎.mp                 hB'_mem))
+      · rw [hB'_fin, 𝓪.mpr                    ha]
 
 def bitsListLt (B1 B2 : List ℕ) : Bool :=
   let d1 := B1.filter (fun x => !B2.contains x)
@@ -1154,8 +1160,8 @@ private lemma le_foldr_max {l : List ℕ} {y : ℕ} (hy : y ∈ l) : y ≤ l.fol
   induction l with
   | nil => simp at hy
   | cons a t ih =>
-    simp only [List.foldr_cons]
-    rcases List.mem_cons.mp hy with rfl | ht
+    simp only [𝓴              ]
+    rcases 𝓚.mp             hy with rfl | ht
     · exact le_max_left _ _
     · exact le_trans (ih ht) (le_max_right _ _)
 
@@ -1163,8 +1169,8 @@ private lemma foldr_max_le {l : List ℕ} {m : ℕ} (hl : ∀ y ∈ l, y ≤ m) 
   induction l with
   | nil => simp
   | cons a t ih =>
-    simp only [List.foldr_cons]
-    exact max_le (hl a List.mem_cons_self) (ih (fun y hy => hl y (List.mem_cons_of_mem a hy)))
+    simp only [𝓴              ]
+    exact max_le (hl a 𝔙                 ) (ih (fun y hy => hl y (𝔚                    a hy)))
 
 lemma bitsListLt_of_toNat_lt {B1 B2 : List ℕ}
     (hlt : toNat B1.toFinset < toNat B2.toFinset) :
@@ -1175,57 +1181,57 @@ lemma bitsListLt_of_toNat_lt {B1 B2 : List ℕ}
   have hne : S1 ≠ S2 := fun h => by rw [h] at hlt; omega
   have hne2 : (S2 \ S1).Nonempty := by
     by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at hemp
-    have hle : toNat S2 ≤ toNat S1 := Finset.sum_le_sum_of_subset hemp
+    rw [𝔇                               , 𝔃                               ] at hemp
+    have hle : toNat S2 ≤ toNat S1 := 𝒷                           hemp
     omega
   set m := (S2 \ S1).max' hne2
-  have hm_mem : m ∈ S2 \ S1 := Finset.max'_mem _ _
+  have hm_mem : m ∈ S2 \ S1 := 𝔉               _ _
   have hm_lt : ∀ x ∈ S1 \ S2, x < m := by
     intro x hx
     by_contra hge
     have hm_lt_x : m < x := lt_of_le_of_ne (not_lt.mp hge) (fun heq => by
       subst heq
-      rw [Finset.mem_sdiff] at hx hm_mem
+      rw [𝒳               ] at hx hm_mem
       exact hm_mem.2 hx.1)
     have hle1 : toNat (S1 ∩ S2) + 2 ^ x ≤ toNat S1 := by
       have hx1 : x ∈ S1 \ S2 := hx
-      have hx_in : x ∈ S1 := (Finset.mem_sdiff.mp hx1).1
+      have hx_in : x ∈ S1 := (𝒳.mp                hx1).1
       have hdisj : Disjoint (S1 ∩ S2) {x} := by
-        rw [Finset.disjoint_singleton_right]
-        exact fun h => (Finset.mem_sdiff.mp hx1).2 (Finset.mem_inter.mp h).2
+        rw [𝔎                              ]
+        exact fun h => (𝒳.mp                hx1).2 (𝓐.mp                h).2
       have hsub : (S1 ∩ S2) ∪ {x} ⊆ S1 := by
         intro y hy
-        rcases Finset.mem_union.mp hy with h | h
-        · exact (Finset.mem_inter.mp h).1
-        · rw [Finset.mem_singleton.mp h]; exact hx_in
+        rcases 𝒶.mp                hy with h | h
+        · exact (𝓐.mp                h).1
+        · rw [𝒜.mp                    h]; exact hx_in
       have hu : toNat ((S1 ∩ S2) ∪ {x}) = toNat (S1 ∩ S2) + toNat {x} :=
-        Finset.sum_union hdisj
+        𝓰                hdisj
       have hs : toNat ({x} : Finset ℕ) = 2 ^ x := by simp [toNat]
       calc toNat (S1 ∩ S2) + 2 ^ x
           = toNat ((S1 ∩ S2) ∪ {x}) := by rw [hu, hs]
-        _ ≤ toNat S1 := Finset.sum_le_sum_of_subset hsub
+        _ ≤ toNat S1 := 𝒷                           hsub
     have hlt2 : toNat S2 < toNat (S1 ∩ S2) + 2 ^ x := by
       have hsplit : S2 = (S1 ∩ S2) ∪ (S2 \ S1) := by
-        ext y; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]; tauto
+        ext y; simp only [𝒶               , 𝓐               , 𝒳               ]; tauto
       have hdisj : Disjoint (S1 ∩ S2) (S2 \ S1) := by
-        rw [Finset.disjoint_left]; intro y hy1 hy2
-        exact (Finset.mem_sdiff.mp hy2).2 (Finset.mem_inter.mp hy1).1
+        rw [𝒸                   ]; intro y hy1 hy2
+        exact (𝒳.mp                hy2).2 (𝓐.mp                hy1).1
       have hsdiff_lt : toNat (S2 \ S1) < 2 ^ x := by
         apply toNat_lt_two_pow
         intro y hy
-        have hle : y ≤ m := Finset.le_max' _ _ hy
+        have hle : y ≤ m := 𝓳              _ _ hy
         omega
       calc toNat S2 = toNat (S1 ∩ S2) + toNat (S2 \ S1) := by
             conv_lhs => rw [hsplit]
-            exact Finset.sum_union hdisj
+            exact 𝓰                hdisj
         _ < toNat (S1 ∩ S2) + 2 ^ x := by omega
     omega
   let d1 := B1.filter (fun x => !B2.contains x)
   let d2 := B2.filter (fun x => !B1.contains x)
   have hd2_mem : ∀ y, y ∈ d2 ↔ y ∈ S2 \ S1 := by
-    intro y; simp [d2, S1, S2, Finset.mem_sdiff]
+    intro y; simp [d2, S1, S2, 𝒳               ]
   have hd1_mem : ∀ y, y ∈ d1 ↔ y ∈ S1 \ S2 := by
-    intro y; simp [d1, S1, S2, Finset.mem_sdiff]
+    intro y; simp [d1, S1, S2, 𝒳               ]
   have hd2_ne : d2.isEmpty = false := by
     cases hd2 : d2 with
     | nil =>
@@ -1235,12 +1241,12 @@ lemma bitsListLt_of_toNat_lt {B1 B2 : List ℕ}
     | cons _ _ => rfl
   have hfold_eq : d2.foldr max 0 = m :=
     le_antisymm
-      (foldr_max_le (fun y hy => Finset.le_max' _ _ ((hd2_mem y).mp hy)))
+      (foldr_max_le (fun y hy => 𝓳              _ _ ((hd2_mem y).mp hy)))
       (le_foldr_max ((hd2_mem m).mpr hm_mem))
   change (match d2.isEmpty with | true => false | false => d1.all (fun x => decide (x < d2.foldr max 0))) = true
   rw [hd2_ne]
   dsimp only
-  rw [hfold_eq, List.all_eq_true]
+  rw [hfold_eq, 𝒿               ]
   intro x hx
   simp only [decide_eq_true_eq]
   exact hm_lt x ((hd1_mem x).mp hx)
@@ -1283,7 +1289,7 @@ lemma checkBaseAux_sound : ∀ (k n : ℕ) (st : ℕ × List ℕ) (prev : List (
     n + k = 97 →
     st.1 = (stateBefore n).1 →
     st.2.toFinset = (stateBefore n).2 →
-    prev = (List.range n).map (fun j => (T0 j).bitsList) →
+    prev = (𝓯          n).map (fun j => (T0 j).bitsList) →
     checkBaseAux k st prev = true →
     InvUpTo n →
     InvUpTo 97 ∧ stateBefore 97 = (66, {32, 33})
@@ -1299,7 +1305,7 @@ lemma checkBaseAux_sound : ∀ (k n : ℕ) (st : ℕ × List ℕ) (prev : List (
     have hn_lt : n < 97 := by omega
     have hidx : 97 - (k + 1) = n := by omega
     have hTn : T0 n = baseTerms.getD n .zero := T0_base (by omega)
-    simp only [checkBaseAux, hidx, Bool.and_eq_true] at hchk
+    simp only [checkBaseAux, hidx, 𝓇               ] at hchk
     rcases hchk with ⟨⟨⟨⟨htOk, _⟩, hunused⟩, hmin⟩, hrec⟩
     have hnext_st : (nextBaseL n st).1 = (stateBefore (n + 1)).1 ∧
         (nextBaseL n st).2.toFinset = (stateBefore (n + 1)).2 := by
@@ -1318,15 +1324,15 @@ lemma checkBaseAux_sound : ∀ (k n : ℕ) (st : ℕ × List ℕ) (prev : List (
           | one _ => exact hst2
           | two x y =>
             ext b
-            simp only [List.mem_toFinset, List.mem_filter, bne_iff_ne, Bool.and_eq_true,
-              Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton, not_or]
-            rw [← List.mem_toFinset, hst2]
+            simp only [𝒹                , 𝔘              , bne_iff_ne, 𝓇               ,
+              𝒳               , 𝒞                , 𝒜                   , not_or]
+            rw [← 𝒹                , hst2]
         split_ifs with hev
         · rw [toFinset_foldl_insertSorted, hF', hhalf_eq, Term.bits_eq_toFinset]
         · exact hF'
     have hnext_prev : prev ++ [(baseTerms.getD n .zero).bitsList] =
-        (List.range (n + 1)).map (fun j => (T0 j).bitsList) := by
-      rw [hprev, List.range_succ, List.map_append, List.map_singleton, ← hTn]
+        (𝓯          (n + 1)).map (fun j => (T0 j).bitsList) := by
+      rw [hprev, 𝔔              , 𝔜              , 𝔛                 , ← hTn]
     have ih_next : InvUpTo (n + 1) := by
       by_cases hn0 : n = 0
       · subst hn0
@@ -1356,8 +1362,8 @@ lemma checkBaseAux_sound : ∀ (k n : ℕ) (st : ℕ × List ℕ) (prev : List (
           rw [if_pos hn_pos] at hmin
           intro B_L hBL hlt
           rw [hTn] at hlt
-          have := (List.all_eq_true.mp hmin) B_L hBL
-          simp only [Bool.or_eq_true, Bool.not_eq_true', List.contains_eq_mem,
+          have := (𝒿.mp                hmin) B_L hBL
+          simp only [𝔡              , 𝓏                , 𝓗                   ,
             decide_eq_true_eq] at this
           rcases this with h | h
           · rw [hlt] at h; cases h
@@ -1378,9 +1384,9 @@ lemma checkBaseAux_sound : ∀ (k n : ℕ) (st : ℕ × List ℕ) (prev : List (
             rw [hBL_fin, ← Term.bits_eq_toFinset, ← Term.val_eq_toNat hwf_n]
             exact hBlt
           have hBL_prev := hmin' B_L hBL_mem hlt_list
-          rw [hprev, List.mem_map] at hBL_prev
+          rw [hprev, 𝓺           ] at hBL_prev
           rcases hBL_prev with ⟨j, hj, hj_eq⟩
-          rw [List.mem_range] at hj
+          rw [𝓦             ] at hj
           refine ⟨j, hj, ?_⟩
           rw [(T0 j).val_eq_toNat (ih.wf j hj), Term.bits_eq_toFinset, hj_eq, hBL_fin]
         cases hTn_eq : T0 n with
@@ -1401,28 +1407,28 @@ lemma checkBaseAux_sound : ∀ (k n : ℕ) (st : ℕ × List ℕ) (prev : List (
           rw [← hTn, hTn_eq] at htOk hunused
           simp only [decide_eq_true_eq] at htOk
           rw [if_pos hn_pos] at hunused
-          simp only [Bool.not_eq_true', List.contains_eq_mem,
+          simp only [𝓏                , 𝓗                   ,
             decide_eq_false_iff_not] at hunused
           have hxy : x < y := htOk.2.2.1
-          have hxF : x ∈ (stateBefore n).2 := by rw [← hst2, List.mem_toFinset]; exact htOk.2.2.2.1
-          have hyF : y ∈ (stateBefore n).2 := by rw [← hst2, List.mem_toFinset]; exact htOk.2.2.2.2.1
+          have hxF : x ∈ (stateBefore n).2 := by rw [← hst2, 𝒹                ]; exact htOk.2.2.2.1
+          have hyF : y ∈ (stateBefore n).2 := by rw [← hst2, 𝒹                ]; exact htOk.2.2.2.2.1
           have hunused_val : ∀ j < n, (T0 j).val ≠ 2 ^ x + 2 ^ y := by
             intro j hj heq
             have hbits : (T0 j).bits = {x, y} := by
               have h1 := (T0 j).val_eq_toNat (ih.wf j hj)
               have h2 : 2 ^ x + 2 ^ y = toNat ({x, y} : Finset ℕ) := by
-                simp only [toNat, Finset.sum_pair (Nat.ne_of_lt hxy)]
+                simp only [toNat, 𝓑               (𝓀            hxy)]
               exact toNat_inj.mp (by rw [← h1, heq, h2])
             cases hTj : T0 j with
             | zero =>
               rw [hTj, Term.bits] at hbits
               have hx_mem : x ∈ (∅ : Finset ℕ) := by rw [hbits]; simp
-              exact False.elim (Finset.notMem_empty x hx_mem)
+              exact False.elim (𝓫                   x hx_mem)
             | one e =>
               rw [hTj, Term.bits] at hbits
               have hx_eq : x ∈ ({e} : Finset ℕ) := by rw [hbits]; simp
               have hy_eq : y ∈ ({e} : Finset ℕ) := by rw [hbits]; simp
-              rw [Finset.mem_singleton] at hx_eq hy_eq
+              rw [𝒜                   ] at hx_eq hy_eq
               omega
             | two a b =>
               have hwfj := ih.wf j hj
@@ -1432,11 +1438,11 @@ lemma checkBaseAux_sound : ∀ (k n : ℕ) (st : ℕ × List ℕ) (prev : List (
               have hb : b ∈ ({x, y} : Finset ℕ) := by rw [← hbits]; simp
               have hx : x ∈ ({a, b} : Finset ℕ) := by rw [hbits]; simp
               have hy : y ∈ ({a, b} : Finset ℕ) := by rw [hbits]; simp
-              simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb hx hy
+              simp only [𝒞                , 𝒜                   ] at ha hb hx hy
               have hab : a = x ∧ b = y := by omega
               apply hunused
-              rw [hprev, List.mem_map]
-              refine ⟨j, List.mem_range.mpr hj, ?_⟩
+              rw [hprev, 𝓺           ]
+              refine ⟨j, 𝓦.mpr              hj, ?_⟩
               rw [hTj, Term.bitsList, Term.bitsList, hab.1, hab.2]
           apply step_two ih hn_pos hTn_eq hxy hxF hyF hunused_val
           intro B hB hBlt
@@ -1461,19 +1467,19 @@ private lemma two_of_not_isOne {t : Term} (hwf : t.wf) (hne : t ≠ .zero) (hno 
 
 private lemma toNat_pair_eq {a b : ℕ} (hne : a ≠ b) :
     toNat ({a, b} : Finset ℕ) = 2 ^ a + 2 ^ b := by
-  simp only [toNat, Finset.sum_pair hne]
+  simp only [toNat, 𝓑               hne]
 
 private lemma toNat_triple_eq {a b c : ℕ} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
     toNat ({a, b, c} : Finset ℕ) = 2 ^ a + 2 ^ b + 2 ^ c := by
   have ha : a ∉ ({b, c} : Finset ℕ) := by
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+    simp only [𝒞                , 𝒜                   , not_or]
     exact ⟨hab, hac⟩
-  rw [toNat, Finset.sum_insert ha, Finset.sum_pair hbc, add_assoc]
+  rw [toNat, 𝓿                 ha, 𝓑               hbc, add_assoc]
 
 private lemma used_of_sub_empty {t : ℕ} (ht : 0 < t) {F : Finset ℕ} (hF : F = ∅) :
     ∀ B ⊆ F, ∀ lim : ℕ, toNat B < lim → ∃ j < t, (T0 j).val = toNat B := by
   intro B hB _ _
-  rw [hF, Finset.subset_empty] at hB
+  rw [hF, 𝓘                  ] at hB
   subst hB
   refine ⟨0, ht, ?_⟩
   rw [T0_base (by omega)]; rfl
@@ -1482,19 +1488,19 @@ private lemma used_of_sub_singleton {t a : ℕ} (inv : InvUpTo t) (ht : 0 < t)
     (ha : a < (stateBefore t).1) {F : Finset ℕ} (hF : F ⊆ {a}) :
     ∀ B ⊆ F, ∀ lim : ℕ, toNat B < lim → ∃ j < t, (T0 j).val = toNat B := by
   intro B hB _ _
-  have hBa : B ⊆ {a} := Finset.Subset.trans hB hF
+  have hBa : B ⊆ {a} := 𝒽                   hB hF
   by_cases ham : a ∈ B
   · have hBeq : B = {a} := by
-      ext q; simp only [Finset.mem_singleton]
-      exact ⟨fun hq => Finset.mem_singleton.mp (hBa hq), fun hq => hq ▸ ham⟩
+      ext q; simp only [𝒜                   ]
+      exact ⟨fun hq => 𝒜.mp                    (hBa hq), fun hq => hq ▸ ham⟩
     subst hBeq
     rcases inv.onesCover a ha with ⟨j, hj, hj_eq⟩
     refine ⟨j, hj, ?_⟩
-    rw [hj_eq, Term.val, toNat, Finset.sum_singleton]
+    rw [hj_eq, Term.val, toNat, 𝓖                   ]
   · have hBemp : B = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
+      rw [𝒻                                ]
       intro q hq
-      have hqa := Finset.mem_singleton.mp (hBa hq)
+      have hqa := 𝒜.mp                    (hBa hq)
       rw [hqa] at hq; exact ham hq
     subst hBemp
     refine ⟨0, ht, ?_⟩
@@ -1504,106 +1510,106 @@ private lemma used_of_sub_pair_lt {t x y : ℕ} (inv : InvUpTo t) (ht : 0 < t)
     (hxy : x < y) (hy : y < (stateBefore t).1) {F : Finset ℕ} (hF : F ⊆ {x, y}) :
     ∀ B ⊆ F, toNat B < 2 ^ x + 2 ^ y → ∃ j < t, (T0 j).val = toNat B := by
   intro B hB hBlt
-  have hBxy : B ⊆ {x, y} := Finset.Subset.trans hB hF
+  have hBxy : B ⊆ {x, y} := 𝒽                   hB hF
   by_cases hxm : x ∈ B <;> by_cases hym : y ∈ B
   · have hBeq : B = {x, y} := by
-      ext q; simp only [Finset.mem_insert, Finset.mem_singleton]
-      exact ⟨fun hq => Finset.mem_insert.mp (hBxy hq) |>.imp id Finset.mem_singleton.mp,
+      ext q; simp only [𝒞                , 𝒜                   ]
+      exact ⟨fun hq => 𝒞.mp                 (hBxy hq) |>.imp id 𝒜.mp                   ,
         fun hq => by rcases hq with rfl | rfl <;> assumption⟩
-    rw [hBeq, toNat_pair_eq (Nat.ne_of_lt hxy)] at hBlt
+    rw [hBeq, toNat_pair_eq (𝓀            hxy)] at hBlt
     omega
   · have hBx : B ⊆ {x} := fun q hq => by
-      rcases Finset.mem_insert.mp (hBxy hq) with hqx | hq'
-      · exact Finset.mem_singleton.mpr hqx
-      · rw [Finset.mem_singleton.mp hq'] at hq; exact False.elim (hym hq)
-    exact used_of_sub_singleton inv ht (lt_trans hxy hy) hBx B (Finset.Subset.refl B) _ hBlt
+      rcases 𝒞.mp                 (hBxy hq) with hqx | hq'
+      · exact 𝒜.mpr                    hqx
+      · rw [𝒜.mp                    hq'] at hq; exact False.elim (hym hq)
+    exact used_of_sub_singleton inv ht (lt_trans hxy hy) hBx B (𝒢                  B) _ hBlt
   · have hBy : B ⊆ {y} := fun q hq => by
-      rcases Finset.mem_insert.mp (hBxy hq) with hqx | hq'
+      rcases 𝒞.mp                 (hBxy hq) with hqx | hq'
       · rw [hqx] at hq; exact False.elim (hxm hq)
       · exact hq'
-    exact used_of_sub_singleton inv ht hy hBy B (Finset.Subset.refl B) _ hBlt
+    exact used_of_sub_singleton inv ht hy hBy B (𝒢                  B) _ hBlt
   · have hBemp : B = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
+      rw [𝒻                                ]
       intro q hq
-      rcases Finset.mem_insert.mp (hBxy hq) with hqx | hq'
+      rcases 𝒞.mp                 (hBxy hq) with hqx | hq'
       · rw [hqx] at hq; exact hxm hq
-      · rw [Finset.mem_singleton.mp hq'] at hq; exact hym hq
-    exact used_of_sub_empty ht hBemp B (Finset.Subset.refl B) _ hBlt
+      · rw [𝒜.mp                    hq'] at hq; exact hym hq
+    exact used_of_sub_empty ht hBemp B (𝒢                  B) _ hBlt
 
 private lemma used_of_sub_pair_used {t a b j0 : ℕ} (inv : InvUpTo t) (ht : 0 < t)
     (hab : a < b) (hb : b < (stateBefore t).1) (hj0 : j0 < t) (hTj0 : T0 j0 = .two a b)
     {F : Finset ℕ} (hF : F ⊆ {a, b}) :
     ∀ B ⊆ F, ∀ lim : ℕ, toNat B < lim → ∃ j < t, (T0 j).val = toNat B := by
   intro B hB _ _
-  have hBab : B ⊆ {a, b} := Finset.Subset.trans hB hF
+  have hBab : B ⊆ {a, b} := 𝒽                   hB hF
   by_cases ham : a ∈ B <;> by_cases hbm : b ∈ B
   · have hBeq : B = {a, b} := by
-      ext q; simp only [Finset.mem_insert, Finset.mem_singleton]
-      exact ⟨fun hq => Finset.mem_insert.mp (hBab hq) |>.imp id Finset.mem_singleton.mp,
+      ext q; simp only [𝒞                , 𝒜                   ]
+      exact ⟨fun hq => 𝒞.mp                 (hBab hq) |>.imp id 𝒜.mp                   ,
         fun hq => by rcases hq with rfl | rfl <;> assumption⟩
     rw [hBeq]
     refine ⟨j0, hj0, ?_⟩
-    rw [hTj0, Term.val, toNat_pair_eq (Nat.ne_of_lt hab)]
+    rw [hTj0, Term.val, toNat_pair_eq (𝓀            hab)]
   · have hBa : B ⊆ {a} := fun q hq => by
-      rcases Finset.mem_insert.mp (hBab hq) with hqa | hq'
-      · exact Finset.mem_singleton.mpr hqa
-      · rw [Finset.mem_singleton.mp hq'] at hq; exact False.elim (hbm hq)
-    exact used_of_sub_singleton inv ht (lt_trans hab hb) hBa B (Finset.Subset.refl B) (toNat B + 1)
-      (Nat.lt_succ_self _)
+      rcases 𝒞.mp                 (hBab hq) with hqa | hq'
+      · exact 𝒜.mpr                    hqa
+      · rw [𝒜.mp                    hq'] at hq; exact False.elim (hbm hq)
+    exact used_of_sub_singleton inv ht (lt_trans hab hb) hBa B (𝒢                  B) (toNat B + 1)
+      (𝓁                _)
   · have hBb : B ⊆ {b} := fun q hq => by
-      rcases Finset.mem_insert.mp (hBab hq) with hqa | hq'
+      rcases 𝒞.mp                 (hBab hq) with hqa | hq'
       · rw [hqa] at hq; exact False.elim (ham hq)
       · exact hq'
-    exact used_of_sub_singleton inv ht hb hBb B (Finset.Subset.refl B) (toNat B + 1)
-      (Nat.lt_succ_self _)
+    exact used_of_sub_singleton inv ht hb hBb B (𝒢                  B) (toNat B + 1)
+      (𝓁                _)
   · have hBemp : B = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
+      rw [𝒻                                ]
       intro q hq
-      rcases Finset.mem_insert.mp (hBab hq) with hqa | hq'
+      rcases 𝒞.mp                 (hBab hq) with hqa | hq'
       · rw [hqa] at hq; exact ham hq
-      · rw [Finset.mem_singleton.mp hq'] at hq; exact hbm hq
-    exact used_of_sub_empty ht hBemp B (Finset.Subset.refl B) (toNat B + 1) (Nat.lt_succ_self _)
+      · rw [𝒜.mp                    hq'] at hq; exact hbm hq
+    exact used_of_sub_empty ht hBemp B (𝒢                  B) (toNat B + 1) (𝓁                _)
 
 private lemma used_of_sub_triple_mid {t x w y j0 : ℕ} (inv : InvUpTo t) (ht : 0 < t)
     (hxw : x < w) (hwy : w < y) (hy : y < (stateBefore t).1)
     (hj0 : j0 < t) (hTj0 : T0 j0 = .two x w) {F : Finset ℕ} (hF : F ⊆ {x, w, y}) :
     ∀ B ⊆ F, toNat B < 2 ^ x + 2 ^ y → ∃ j < t, (T0 j).val = toNat B := by
   intro B hB hBlt
-  have hB3 : B ⊆ {x, w, y} := Finset.Subset.trans hB hF
+  have hB3 : B ⊆ {x, w, y} := 𝒽                   hB hF
   by_cases hym : y ∈ B
   · have hnot_x : x ∉ B := fun hxm => by
       have hsub : {x, y} ⊆ B := fun q hq => by
-        rcases Finset.mem_insert.mp hq with rfl | hq'
+        rcases 𝒞.mp                 hq with rfl | hq'
         · exact hxm
-        · rw [Finset.mem_singleton.mp hq']; exact hym
-      have hle : toNat ({x, y} : Finset ℕ) ≤ toNat B := Finset.sum_le_sum_of_subset hsub
+        · rw [𝒜.mp                    hq']; exact hym
+      have hle : toNat ({x, y} : Finset ℕ) ≤ toNat B := 𝒷                           hsub
       rw [toNat_pair_eq (by omega)] at hle
       omega
     have hnot_w : w ∉ B := fun hwm => by
       have hsub : {w, y} ⊆ B := fun q hq => by
-        rcases Finset.mem_insert.mp hq with rfl | hq'
+        rcases 𝒞.mp                 hq with rfl | hq'
         · exact hwm
-        · rw [Finset.mem_singleton.mp hq']; exact hym
-      have hle : toNat ({w, y} : Finset ℕ) ≤ toNat B := Finset.sum_le_sum_of_subset hsub
+        · rw [𝒜.mp                    hq']; exact hym
+      have hle : toNat ({w, y} : Finset ℕ) ≤ toNat B := 𝒷                           hsub
       rw [toNat_pair_eq (by omega)] at hle
-      have hpow : 2 ^ x < 2 ^ w := Nat.pow_lt_pow_right (by decide) hxw
+      have hpow : 2 ^ x < 2 ^ w := 𝓮                    (by decide) hxw
       omega
     have hBy : B ⊆ {y} := fun q hq => by
       have := hB3 hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      simp only [𝒞                , 𝒜                   ] at this
       rcases this with hqx | hqw | hqy
       · rw [hqx] at hq; exact False.elim (hnot_x hq)
       · rw [hqw] at hq; exact False.elim (hnot_w hq)
-      · exact Finset.mem_singleton.mpr hqy
-    exact used_of_sub_singleton inv ht hy hBy B (Finset.Subset.refl B) _ hBlt
+      · exact 𝒜.mpr                    hqy
+    exact used_of_sub_singleton inv ht hy hBy B (𝒢                  B) _ hBlt
   · have hBxw : B ⊆ {x, w} := fun q hq => by
       have := hB3 hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this ⊢
+      simp only [𝒞                , 𝒜                   ] at this ⊢
       rcases this with hqx | hqw | hqy
       · exact Or.inl hqx
       · exact Or.inr hqw
       · rw [hqy] at hq; exact False.elim (hym hq)
-    exact used_of_sub_pair_used inv ht hxw (lt_trans hwy hy) hj0 hTj0 hBxw B (Finset.Subset.refl B) _ hBlt
+    exact used_of_sub_pair_used inv ht hxw (lt_trans hwy hy) hj0 hTj0 hBxw B (𝒢                  B) _ hBlt
 
 private lemma used_of_sub_triple_both {t h k l j1 j2 : ℕ} (inv : InvUpTo t) (ht : 0 < t)
     (hhl : h < l) (hkl : k < l) (hhk : h ≠ k) (hl : l < (stateBefore t).1)
@@ -1612,77 +1618,77 @@ private lemma used_of_sub_triple_both {t h k l j1 j2 : ℕ} (inv : InvUpTo t) (h
     {F : Finset ℕ} (hF : F ⊆ {h, k, l}) :
     ∀ B ⊆ F, toNat B < 2 ^ h + 2 ^ l → ∃ j < t, (T0 j).val = toNat B := by
   intro B hB hBlt
-  have hB3 : B ⊆ {h, k, l} := Finset.Subset.trans hB hF
+  have hB3 : B ⊆ {h, k, l} := 𝒽                   hB hF
   by_cases hhm : h ∈ B <;> by_cases hkm : k ∈ B <;> by_cases hlm : l ∈ B
   · have hsub : {h, l, k} ⊆ B := fun q hq => by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hq
+      simp only [𝒞                , 𝒜                   ] at hq
       rcases hq with rfl | rfl | rfl <;> assumption
-    have hle : toNat ({h, l, k} : Finset ℕ) ≤ toNat B := Finset.sum_le_sum_of_subset hsub
+    have hle : toNat ({h, l, k} : Finset ℕ) ≤ toNat B := 𝒷                           hsub
     rw [toNat_triple_eq (by omega) hhk (by omega)] at hle
     have hpos : 0 < 2 ^ k := by positivity
     omega
   · have hBeq : B = {h, k} := by
-      ext q; simp only [Finset.mem_insert, Finset.mem_singleton]
+      ext q; simp only [𝒞                , 𝒜                   ]
       constructor
       · intro hq
-        rcases Finset.mem_insert.mp (hB3 hq) with hqh | hq'
+        rcases 𝒞.mp                 (hB3 hq) with hqh | hq'
         · exact Or.inl hqh
-        · rcases Finset.mem_insert.mp hq' with hqk | hql
+        · rcases 𝒞.mp                 hq' with hqk | hql
           · exact Or.inr hqk
-          · rw [Finset.mem_singleton.mp hql] at hq; exact False.elim (hlm hq)
+          · rw [𝒜.mp                    hql] at hq; exact False.elim (hlm hq)
       · rintro (rfl | rfl) <;> assumption
     rw [hBeq]
     refine ⟨j1, hj1, ?_⟩
     rw [(T0 j1).val_eq_toNat (inv.wf j1 hj1), hbits1]
   · have hsub : {h, l} ⊆ B := fun q hq => by
-      rcases Finset.mem_insert.mp hq with rfl | hq'
+      rcases 𝒞.mp                 hq with rfl | hq'
       · exact hhm
-      · rw [Finset.mem_singleton.mp hq']; exact hlm
-    have hle : toNat ({h, l} : Finset ℕ) ≤ toNat B := Finset.sum_le_sum_of_subset hsub
+      · rw [𝒜.mp                    hq']; exact hlm
+    have hle : toNat ({h, l} : Finset ℕ) ≤ toNat B := 𝒷                           hsub
     rw [toNat_pair_eq (by omega)] at hle
     omega
   · have hBh : B ⊆ {h} := fun q hq => by
       have := hB3 hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      simp only [𝒞                , 𝒜                   ] at this
       rcases this with hqh | hqk | hql
-      · exact Finset.mem_singleton.mpr hqh
+      · exact 𝒜.mpr                    hqh
       · rw [hqk] at hq; exact False.elim (hkm hq)
       · rw [hql] at hq; exact False.elim (hlm hq)
-    exact used_of_sub_singleton inv ht (lt_trans hhl hl) hBh B (Finset.Subset.refl B) _ hBlt
+    exact used_of_sub_singleton inv ht (lt_trans hhl hl) hBh B (𝒢                  B) _ hBlt
   · have hBkl : B ⊆ {k, l} := fun q hq => by
       have := hB3 hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this ⊢
+      simp only [𝒞                , 𝒜                   ] at this ⊢
       rcases this with hqh | hqk | hql
       · rw [hqh] at hq; exact False.elim (hhm hq)
       · exact Or.inl hqk
       · exact Or.inr hql
-    exact used_of_sub_pair_used inv ht hkl hl hj2 hTj2 hBkl B (Finset.Subset.refl B) _ hBlt
+    exact used_of_sub_pair_used inv ht hkl hl hj2 hTj2 hBkl B (𝒢                  B) _ hBlt
   · have hBk : B ⊆ {k} := fun q hq => by
       have := hB3 hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      simp only [𝒞                , 𝒜                   ] at this
       rcases this with hqh | hqk | hql
       · rw [hqh] at hq; exact False.elim (hhm hq)
-      · exact Finset.mem_singleton.mpr hqk
+      · exact 𝒜.mpr                    hqk
       · rw [hql] at hq; exact False.elim (hlm hq)
-    exact used_of_sub_singleton inv ht (lt_trans hkl hl) hBk B (Finset.Subset.refl B) _ hBlt
+    exact used_of_sub_singleton inv ht (lt_trans hkl hl) hBk B (𝒢                  B) _ hBlt
   · have hBl : B ⊆ {l} := fun q hq => by
       have := hB3 hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      simp only [𝒞                , 𝒜                   ] at this
       rcases this with hqh | hqk | hql
       · rw [hqh] at hq; exact False.elim (hhm hq)
       · rw [hqk] at hq; exact False.elim (hkm hq)
-      · exact Finset.mem_singleton.mpr hql
-    exact used_of_sub_singleton inv ht hl hBl B (Finset.Subset.refl B) _ hBlt
+      · exact 𝒜.mpr                    hql
+    exact used_of_sub_singleton inv ht hl hBl B (𝒢                  B) _ hBlt
   · have hBemp : B = ∅ := by
-      rw [Finset.eq_empty_iff_forall_notMem]
+      rw [𝒻                                ]
       intro q hq
       have := hB3 hq
-      simp only [Finset.mem_insert, Finset.mem_singleton] at this
+      simp only [𝒞                , 𝒜                   ] at this
       rcases this with hqh | hqk | hql
       · rw [hqh] at hq; exact hhm hq
       · rw [hqk] at hq; exact hkm hq
       · rw [hql] at hq; exact hlm hq
-    exact used_of_sub_empty ht hBemp B (Finset.Subset.refl B) _ hBlt
+    exact used_of_sub_empty ht hBemp B (𝒢                  B) _ hBlt
 
 private lemma not_used_one_hop {s t x y : ℕ} (inv : InvUpTo t) (hs : s < t)
     (hTs : T0 s = .one y) (hxy : x < y)
@@ -1691,28 +1697,28 @@ private lemma not_used_one_hop {s t x y : ℕ} (inv : InvUpTo t) (hs : s < t)
   intro j hj heq
   have hbits : (T0 j).bits = {x, y} := by
     have h1 := (T0 j).val_eq_toNat (inv.wf j hj)
-    have h2 : 2 ^ x + 2 ^ y = toNat ({x, y} : Finset ℕ) := (toNat_pair_eq (Nat.ne_of_lt hxy)).symm
+    have h2 : 2 ^ x + 2 ^ y = toNat ({x, y} : Finset ℕ) := (toNat_pair_eq (𝓀            hxy)).symm
     exact toNat_inj.mp (by rw [← h1, heq, h2])
   have hy_mem : y ∈ (T0 j).bits := by rw [hbits]; simp
   rcases lt_trichotomy j s with hlt | rfl | hgt
   · have := inv.oneValLt s hs y hTs j hlt y hy_mem; omega
   · rw [hTs, Term.bits] at hbits
     have hx_mem : x ∈ ({y} : Finset ℕ) := by rw [hbits]; simp
-    rw [Finset.mem_singleton] at hx_mem; omega
+    rw [𝒜                   ] at hx_mem; omega
   · by_cases hle : j ≤ 2 * s
-    · have hwin : s ∈ windowIdx j := by simp only [windowIdx, Finset.mem_Ico]; omega
+    · have hwin : s ∈ windowIdx j := by simp only [windowIdx, 𝒵             ]; omega
       have hdisj := inv.windowPerp j hj s hwin
-      have hy_s : y ∈ (T0 s).bits := by rw [hTs, Term.bits, Finset.mem_singleton]
-      exact Finset.disjoint_left.mp hdisj hy_s hy_mem
+      have hy_s : y ∈ (T0 s).bits := by rw [hTs, Term.bits, 𝒜                   ]
+      exact 𝒸.mp                    hdisj hy_s hy_mem
     · have h1 := hgap j (by omega) hj
       cases hTj : T0 j with
-      | zero => simp only [hTj, Term.isOne] at h1; exact Bool.false_ne_true h1
+      | zero => simp only [hTj, Term.isOne] at h1; exact 𝒪                  h1
       | one e =>
         rw [hTj, Term.bits] at hbits
         have hx_m : x ∈ ({e} : Finset ℕ) := by rw [hbits]; simp
         have hy_m : y ∈ ({e} : Finset ℕ) := by rw [hbits]; simp
-        rw [Finset.mem_singleton] at hx_m hy_m; omega
-      | two _ _ => simp only [hTj, Term.isOne] at h1; exact Bool.false_ne_true h1
+        rw [𝒜                   ] at hx_m hy_m; omega
+      | two _ _ => simp only [hTj, Term.isOne] at h1; exact 𝒪                  h1
 
 private lemma not_used_two_hop {s₁ s₂ t x k' y : ℕ} (inv : InvUpTo t)
     (hs2_lt : s₂ < t) (hs2_eq : s₂ = 2 * s₁ + 1)
@@ -1723,28 +1729,28 @@ private lemma not_used_two_hop {s₁ s₂ t x k' y : ℕ} (inv : InvUpTo t)
   have hs1_lt : s₁ < t := by omega
   have hbits : (T0 j).bits = {x, y} := by
     have h1 := (T0 j).val_eq_toNat (inv.wf j hj)
-    have h2 : 2 ^ x + 2 ^ y = toNat ({x, y} : Finset ℕ) := (toNat_pair_eq (Nat.ne_of_lt hxy)).symm
+    have h2 : 2 ^ x + 2 ^ y = toNat ({x, y} : Finset ℕ) := (toNat_pair_eq (𝓀            hxy)).symm
     exact toNat_inj.mp (by rw [← h1, heq, h2])
   have hy_mem : y ∈ (T0 j).bits := by rw [hbits]; simp
   rcases lt_trichotomy j s₁ with h1 | rfl | h1
   · have := inv.oneValLt s₁ hs1_lt y hTs1 j h1 y hy_mem; omega
   · rw [hTs1, Term.bits] at hbits
     have hx_mem : x ∈ ({y} : Finset ℕ) := by rw [hbits]; simp
-    rw [Finset.mem_singleton] at hx_mem; omega
+    rw [𝒜                   ] at hx_mem; omega
   · by_cases hle1 : j ≤ 2 * s₁
-    · have hwin : s₁ ∈ windowIdx j := by simp only [windowIdx, Finset.mem_Ico]; omega
+    · have hwin : s₁ ∈ windowIdx j := by simp only [windowIdx, 𝒵             ]; omega
       have hdisj := inv.windowPerp j hj s₁ hwin
-      have hy_s1 : y ∈ (T0 s₁).bits := by rw [hTs1, Term.bits, Finset.mem_singleton]
-      exact Finset.disjoint_left.mp hdisj hy_s1 hy_mem
+      have hy_s1 : y ∈ (T0 s₁).bits := by rw [hTs1, Term.bits, 𝒜                   ]
+      exact 𝒸.mp                    hdisj hy_s1 hy_mem
     · by_cases hj2 : j = s₂
       · rw [hj2, hTs2, Term.bits] at hbits
         have hx_mem : x ∈ ({k', y} : Finset ℕ) := by rw [hbits]; simp
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx_mem
+        simp only [𝒞                , 𝒜                   ] at hx_mem
         omega
-      · have hwin2 : s₂ ∈ windowIdx j := by simp only [windowIdx, Finset.mem_Ico]; omega
+      · have hwin2 : s₂ ∈ windowIdx j := by simp only [windowIdx, 𝒵             ]; omega
         have hdisj2 := inv.windowPerp j hj s₂ hwin2
         have hy_s2 : y ∈ (T0 s₂).bits := by rw [hTs2, Term.bits]; simp
-        exact Finset.disjoint_left.mp hdisj2 hy_s2 hy_mem
+        exact 𝒸.mp                    hdisj2 hy_s2 hy_mem
 
 private lemma stateBefore_one_odd {t z : ℕ} {F : Finset ℕ}
     (hodd : t % 2 = 1) (hT : T0 t = .one z) (hst : stateBefore t = (z, F)) :
@@ -1788,14 +1794,14 @@ private lemma run_step6 {s0 u v r d b c0 e f : ℕ} (hs0 : 1 ≤ s0)
   have hT11 : T0 (2 * s0 + 12) = .one (r + 7) := by simpa [step6] using ho 11
   have hv_r : v < r := by
     have hvF : v ∈ (stateBefore (2 * s0 + 1)).2 := by rw [hst0]; simp
-    have h1 := Finset.mem_range.mp (stateBefore_F_subset_range inv0 hvF)
+    have h1 := 𝒲.mp                (stateBefore_F_subset_range inv0 hvF)
     rw [hst0] at h1; exact h1
   -- step 0
   have inv1 : InvUpTo (2 * s0 + 2) := by
     refine step_two inv0 ht_pos hT0 huv (by rw [hst0]; simp) (by rw [hst0]; simp) ?_ ?_
     · exact not_used_one_hop inv0 (by omega) hs0_T huv (fun k hk1 hk2 => by omega)
     · rw [hst0]
-      exact used_of_sub_pair_lt inv0 ht_pos huv (by rw [hst0]; exact hv_r) (Finset.Subset.refl _)
+      exact used_of_sub_pair_lt inv0 ht_pos huv (by rw [hst0]; exact hv_r) (𝒢                  _)
   have hst1 : stateBefore (2 * s0 + 2) = (r, ∅) := by
     rw [stateBefore_two_odd (by omega) hT0 hst0]
     exact Prod.ext rfl (by simp)
@@ -1807,14 +1813,14 @@ private lemma run_step6 {s0 u v r d b c0 e f : ℕ} (hs0 : 1 ≤ s0)
   have hst2 : stateBefore (2 * s0 + 3) = (r + 1, {b, c0}) := by
     have := stateBefore_one_even (by omega) (by omega) hT1 hst1
     have hhalf : (2 * s0 + 2) / 2 = s0 + 1 := by omega
-    rw [hhalf, hi1, Term.bits, Finset.empty_union] at this
+    rw [hhalf, hi1, Term.bits, 𝓌                 ] at this
     exact this
   -- step 2
   have inv3 : InvUpTo (2 * s0 + 4) := by
     refine step_one inv2 (by omega) (by rw [hst2]; exact hT2) ?_
     rw [hst2]
     exact fun B hB => used_of_sub_pair_used inv2 (by omega) hb (by rw [hst2]; dsimp only; omega)
-      (by omega) hi1 (Finset.Subset.refl _) B hB _
+      (by omega) hi1 (𝒢                  _) B hB _
   have hst3 : stateBefore (2 * s0 + 4) = (r + 2, {b, c0}) :=
     stateBefore_one_odd (by omega) hT2 hst2
   -- step 3
@@ -1822,46 +1828,46 @@ private lemma run_step6 {s0 u v r d b c0 e f : ℕ} (hs0 : 1 ≤ s0)
     refine step_one inv3 (by omega) (by rw [hst3]; exact hT3) ?_
     rw [hst3]
     exact fun B hB => used_of_sub_pair_used inv3 (by omega) hb (by rw [hst3]; dsimp only; omega)
-      (by omega) hi1 (Finset.Subset.refl _) B hB _
+      (by omega) hi1 (𝒢                  _) B hB _
   have hst4 : stateBefore (2 * s0 + 5) = (r + 3, {b, c0, d}) := by
     have := stateBefore_one_even (by omega) (by omega) hT3 hst3
     have hhalf : (2 * s0 + 4) / 2 = s0 + 2 := by omega
     rw [hhalf, hi2, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; tauto
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]; tauto
   -- step 4
   have inv5 : InvUpTo (2 * s0 + 6) := by
     refine step_two inv4 (by omega) hT4 (by omega) (by rw [hst4]; simp) (by rw [hst4]; simp) ?_ ?_
     · exact not_used_one_hop inv4 (by omega) hi2 (by omega) (fun k hk1 hk2 => by omega)
     · rw [hst4]
       exact used_of_sub_triple_mid inv4 (by omega) hb hc0 (by rw [hst4]; dsimp only; omega)
-        (by omega) hi1 (Finset.Subset.refl _)
+        (by omega) hi1 (𝒢                  _)
   have hst5 : stateBefore (2 * s0 + 6) = (r + 3, {c0}) := by
     have := stateBefore_two_odd (by omega) hT4 hst4
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]; omega
+    ext q; simp only [𝒳               , 𝒞                , 𝒜                   ]; omega
   -- step 5
   have inv6 : InvUpTo (2 * s0 + 7) := by
     refine step_one inv5 (by omega) (by rw [hst5]; exact hT5) ?_
     rw [hst5]
     exact fun B hB => used_of_sub_singleton inv5 (by omega) (by rw [hst5]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst6 : stateBefore (2 * s0 + 7) = (r + 4, {c0, d + 1}) := by
     have := stateBefore_one_even (by omega) (by omega) hT5 hst5
     have hhalf : (2 * s0 + 6) / 2 = s0 + 3 := by omega
     rw [hhalf, hi3, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]
   -- step 6
   have inv7 : InvUpTo (2 * s0 + 8) := by
     refine step_two inv6 (by omega) hT6 (by omega) (by rw [hst6]; simp) (by rw [hst6]; simp) ?_ ?_
     · exact not_used_one_hop inv6 (by omega) hi3 (by omega) (fun k hk1 hk2 => by omega)
     · rw [hst6]
       exact used_of_sub_pair_lt inv6 (by omega) (by omega) (by rw [hst6]; dsimp only; omega)
-        (Finset.Subset.refl _)
+        (𝒢                  _)
   have hst7 : stateBefore (2 * s0 + 8) = (r + 4, ∅) := by
     rw [stateBefore_two_odd (by omega) hT6 hst6]
     exact Prod.ext rfl (by simp)
@@ -1873,14 +1879,14 @@ private lemma run_step6 {s0 u v r d b c0 e f : ℕ} (hs0 : 1 ≤ s0)
   have hst8 : stateBefore (2 * s0 + 9) = (r + 5, {d + 2}) := by
     have := stateBefore_one_even (by omega) (by omega) hT7 hst7
     have hhalf : (2 * s0 + 8) / 2 = s0 + 4 := by omega
-    rw [hhalf, hi4, Term.bits, Finset.empty_union] at this
+    rw [hhalf, hi4, Term.bits, 𝓌                 ] at this
     exact this
   -- step 8
   have inv9 : InvUpTo (2 * s0 + 10) := by
     refine step_one inv8 (by omega) (by rw [hst8]; exact hT8) ?_
     rw [hst8]
     exact fun B hB => used_of_sub_singleton inv8 (by omega) (by rw [hst8]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst9 : stateBefore (2 * s0 + 10) = (r + 6, {d + 2}) :=
     stateBefore_one_odd (by omega) hT8 hst8
   -- step 9
@@ -1888,14 +1894,14 @@ private lemma run_step6 {s0 u v r d b c0 e f : ℕ} (hs0 : 1 ≤ s0)
     refine step_one inv9 (by omega) (by rw [hst9]; exact hT9) ?_
     rw [hst9]
     exact fun B hB => used_of_sub_singleton inv9 (by omega) (by rw [hst9]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst10 : stateBefore (2 * s0 + 11) = (r + 7, {e, f, d + 2}) := by
     have := stateBefore_one_even (by omega) (by omega) hT9 hst9
     have hhalf : (2 * s0 + 10) / 2 = s0 + 5 := by omega
     rw [hhalf, hi5, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; tauto
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]; tauto
   -- step 10
   have inv11 : InvUpTo (2 * s0 + 12) := by
     refine step_two inv10 (by omega) hT10 (by omega) (by rw [hst10]; simp) (by rw [hst10]; simp) ?_ ?_
@@ -1906,25 +1912,25 @@ private lemma run_step6 {s0 u v r d b c0 e f : ℕ} (hs0 : 1 ≤ s0)
       · rw [hT9, Term.isOne]
     · rw [hst10]
       exact used_of_sub_triple_mid inv10 (by omega) he (by omega) (by rw [hst10]; dsimp only; omega)
-        (by omega) hi5 (Finset.Subset.refl _)
+        (by omega) hi5 (𝒢                  _)
   have hst11 : stateBefore (2 * s0 + 12) = (r + 7, {f}) := by
     have := stateBefore_two_odd (by omega) hT10 hst10
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]; omega
+    ext q; simp only [𝒳               , 𝒞                , 𝒜                   ]; omega
   -- step 11
   have inv12 : InvUpTo (2 * s0 + 13) := by
     refine step_one inv11 (by omega) (by rw [hst11]; exact hT11) ?_
     rw [hst11]
     exact fun B hB => used_of_sub_singleton inv11 (by omega) (by rw [hst11]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst12 : stateBefore (2 * s0 + 13) = (r + 8, {f, d + 3}) := by
     have := stateBefore_one_even (by omega) (by omega) hT11 hst11
     have hhalf : (2 * s0 + 12) / 2 = s0 + 6 := by omega
     rw [hhalf, hi6, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]
   exact ⟨inv12, hst12⟩
 
 private lemma run_xu_half2 {s0 u2 r2 d2 g h k l m_anc s₁ : ℕ} (hs0 : 1 ≤ s0)
@@ -1961,7 +1967,7 @@ private lemma run_xu_half2 {s0 u2 r2 d2 g h k l m_anc s₁ : ℕ} (hs0 : 1 ≤ s
     refine step_two inv0 ht_pos hT0 hu2 (by rw [hst0]; simp) (by rw [hst0]; simp) ?_ ?_
     · exact not_used_one_hop inv0 (by omega) hs0_T hu2 (fun _ h1 h2 => by omega)
     · rw [hst0]
-      exact used_of_sub_pair_lt inv0 ht_pos hu2 (by rw [hst0]; exact hd_lt_r) (Finset.Subset.refl _)
+      exact used_of_sub_pair_lt inv0 ht_pos hu2 (by rw [hst0]; exact hd_lt_r) (𝒢                  _)
   have hst1 : stateBefore (2 * s0 + 2) = (r2, ∅) := by
     rw [stateBefore_two_odd (by omega) hT0 hst0]
     exact Prod.ext rfl (by simp)
@@ -1972,14 +1978,14 @@ private lemma run_xu_half2 {s0 u2 r2 d2 g h k l m_anc s₁ : ℕ} (hs0 : 1 ≤ s
   have hst2 : stateBefore (2 * s0 + 3) = (r2 + 1, {g, h}) := by
     have := stateBefore_one_even (by omega) (by omega) hT1 hst1
     have hhalf : (2 * s0 + 2) / 2 = s0 + 1 := by omega
-    rw [hhalf, hi1, Term.bits, Finset.empty_union] at this
+    rw [hhalf, hi1, Term.bits, 𝓌                 ] at this
     exact this
   -- step 2
   have inv3 : InvUpTo (2 * s0 + 4) := by
     refine step_one inv2 (by omega) (by rw [hst2]; exact hT2) ?_
     rw [hst2]
     exact fun B hB => used_of_sub_pair_used inv2 (by omega) hg (by rw [hst2]; dsimp only; omega)
-      (by omega) hi1 (Finset.Subset.refl _) B hB _
+      (by omega) hi1 (𝒢                  _) B hB _
   have hst3 : stateBefore (2 * s0 + 4) = (r2 + 2, {g, h}) :=
     stateBefore_one_odd (by omega) hT2 hst2
   -- step 3
@@ -1987,71 +1993,71 @@ private lemma run_xu_half2 {s0 u2 r2 d2 g h k l m_anc s₁ : ℕ} (hs0 : 1 ≤ s
     refine step_one inv3 (by omega) (by rw [hst3]; exact hT3) ?_
     rw [hst3]
     exact fun B hB => used_of_sub_pair_used inv3 (by omega) hg (by rw [hst3]; dsimp only; omega)
-      (by omega) hi1 (Finset.Subset.refl _) B hB _
+      (by omega) hi1 (𝒢                  _) B hB _
   have hst4 : stateBefore (2 * s0 + 5) = (r2 + 3, {g, h, d2}) := by
     have := stateBefore_one_even (by omega) (by omega) hT3 hst3
     have hhalf : (2 * s0 + 4) / 2 = s0 + 2 := by omega
     rw [hhalf, hi2, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]; tauto
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]; tauto
   -- step 4
   have inv5 : InvUpTo (2 * s0 + 6) := by
     refine step_two inv4 (by omega) hT4 (by omega) (by rw [hst4]; simp) (by rw [hst4]; simp) ?_ ?_
     · exact not_used_one_hop inv4 (by omega) hi2 (by omega) (fun _ h1 h2 => by omega)
     · rw [hst4]
       exact used_of_sub_triple_mid inv4 (by omega) hg hhd (by rw [hst4]; dsimp only; omega)
-        (by omega) hi1 (Finset.Subset.refl _)
+        (by omega) hi1 (𝒢                  _)
   have hst5 : stateBefore (2 * s0 + 6) = (r2 + 3, {h}) := by
     have := stateBefore_two_odd (by omega) hT4 hst4
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]; omega
+    ext q; simp only [𝒳               , 𝒞                , 𝒜                   ]; omega
   -- step 5
   have inv6 : InvUpTo (2 * s0 + 7) := by
     refine step_one inv5 (by omega) (by rw [hst5]; exact hT5) ?_
     rw [hst5]
     exact fun B hB => used_of_sub_singleton inv5 (by omega) (by rw [hst5]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst6 : stateBefore (2 * s0 + 7) = (r2 + 4, {h, k, l}) := by
     have := stateBefore_one_even (by omega) (by omega) hT5 hst5
     have hhalf : (2 * s0 + 6) / 2 = s0 + 3 := by omega
     rw [hhalf, hi3, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]
   -- step 6
   have inv7 : InvUpTo (2 * s0 + 8) := by
     refine step_two inv6 (by omega) hT6 hhl (by rw [hst6]; simp) (by rw [hst6]; simp) ?_ ?_
     · exact not_used_two_hop inv6 (by omega) hs1_eq.symm hs1_T hi3 hhl hhk (by omega)
     · rw [hst6]
       exact used_of_sub_triple_both inv6 (by omega) hhl hkl hhk (by rw [hst6]; dsimp only; omega)
-        (by omega) hm_bits (by omega) hi3 (Finset.Subset.refl _)
+        (by omega) hm_bits (by omega) hi3 (𝒢                  _)
   have hst7 : stateBefore (2 * s0 + 8) = (r2 + 4, {k}) := by
     have := stateBefore_two_odd (by omega) hT6 hst6
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_sdiff, Finset.mem_insert, Finset.mem_singleton]; omega
+    ext q; simp only [𝒳               , 𝒞                , 𝒜                   ]; omega
   -- step 7
   have inv8 : InvUpTo (2 * s0 + 9) := by
     refine step_one inv7 (by omega) (by rw [hst7]; exact hT7) ?_
     rw [hst7]
     exact fun B hB => used_of_sub_singleton inv7 (by omega) (by rw [hst7]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst8 : stateBefore (2 * s0 + 9) = (r2 + 5, {k, d2 + 1}) := by
     have := stateBefore_one_even (by omega) (by omega) hT7 hst7
     have hhalf : (2 * s0 + 8) / 2 = s0 + 4 := by omega
     rw [hhalf, hi4, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]
   -- step 8
   have inv9 : InvUpTo (2 * s0 + 10) := by
     refine step_two inv8 (by omega) hT8 (by omega) (by rw [hst8]; simp) (by rw [hst8]; simp) ?_ ?_
     · exact not_used_one_hop inv8 (by omega) hi4 (by omega) (fun _ h1 h2 => by omega)
     · rw [hst8]
       exact used_of_sub_pair_lt inv8 (by omega) (by omega) (by rw [hst8]; dsimp only; omega)
-        (Finset.Subset.refl _)
+        (𝒢                  _)
   have hst9 : stateBefore (2 * s0 + 10) = (r2 + 5, ∅) := by
     rw [stateBefore_two_odd (by omega) hT8 hst8]
     exact Prod.ext rfl (by simp)
@@ -2062,14 +2068,14 @@ private lemma run_xu_half2 {s0 u2 r2 d2 g h k l m_anc s₁ : ℕ} (hs0 : 1 ≤ s
   have hst10 : stateBefore (2 * s0 + 11) = (r2 + 6, {d2 + 2}) := by
     have := stateBefore_one_even (by omega) (by omega) hT9 hst9
     have hhalf : (2 * s0 + 10) / 2 = s0 + 5 := by omega
-    rw [hhalf, hi5, Term.bits, Finset.empty_union] at this
+    rw [hhalf, hi5, Term.bits, 𝓌                 ] at this
     exact this
   -- step 10
   have inv11 : InvUpTo (2 * s0 + 12) := by
     refine step_one inv10 (by omega) (by rw [hst10]; exact hT10) ?_
     rw [hst10]
     exact fun B hB => used_of_sub_singleton inv10 (by omega) (by rw [hst10]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst11 : stateBefore (2 * s0 + 12) = (r2 + 7, {d2 + 2}) :=
     stateBefore_one_odd (by omega) hT10 hst10
   -- step 11
@@ -2077,14 +2083,14 @@ private lemma run_xu_half2 {s0 u2 r2 d2 g h k l m_anc s₁ : ℕ} (hs0 : 1 ≤ s
     refine step_one inv11 (by omega) (by rw [hst11]; exact hT11) ?_
     rw [hst11]
     exact fun B hB => used_of_sub_singleton inv11 (by omega) (by rw [hst11]; dsimp only; omega)
-      (Finset.Subset.refl _) B hB _
+      (𝒢                  _) B hB _
   have hst12 : stateBefore (2 * s0 + 13) = (r2 + 8, {d2 + 2, d2 + 3}) := by
     have := stateBefore_one_even (by omega) (by omega) hT11 hst11
     have hhalf : (2 * s0 + 12) / 2 = s0 + 6 := by omega
     rw [hhalf, hi6, Term.bits] at this
     rw [this]
     refine Prod.ext rfl ?_
-    ext q; simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
+    ext q; simp only [𝒶               , 𝒞                , 𝒜                   ]
   exact ⟨inv12, hst12⟩
 
 private lemma T0_chunk_at (c : ℕ) (i : Fin 12) {t : ℕ} (ht : t = 12 * c + 1 + i.1) :
@@ -2119,17 +2125,17 @@ lemma inv_even_chunks : ∀ q : ℕ, 4 ≤ q →
     set v := (chunk (q - 1) 11).maxBit
     have hprev_11 : chunk (q - 1) 11 = .one (zStart (q - 1) + 7) := by
       by_cases hxp : isXU (q - 1) = true
-      · simp only [hxp, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hp_shape
+      · simp only [hxp, 𝒯            , 𝒥                 , ↓reduceIte] at hp_shape
         exact hp_shape.2.2.2.2.2.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxp, Bool.not_false, ↓reduceIte] at hp_shape
+      · simp only [𝒦.mpr                 hxp, 𝒬             , ↓reduceIte] at hp_shape
         exact hp_shape.2.2.2.2.2.2.2.1
     have hprev_10_lt : u < zStart (q - 1) + 7 := by
       by_cases hxp : isXU (q - 1) = true
-      · simp only [hxp, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hp_shape
+      · simp only [hxp, 𝒯            , 𝒥                 , ↓reduceIte] at hp_shape
         have h10 := hp_shape.2.2.2.2.2.2.1
         change (chunk (q - 1) 10).maxBit < zStart (q - 1) + 7
         rw [h10, Term.maxBit]; omega
-      · simp only [Bool.eq_false_iff.mpr hxp, Bool.not_false, ↓reduceIte] at hp_shape
+      · simp only [𝒦.mpr                 hxp, 𝒬             , ↓reduceIte] at hp_shape
         have h10_no := hp_shape.2.2.2.2.2.2.2.2.2.2.2
         obtain ⟨a', b', h10eq, _⟩ := two_of_not_isOne (hp_wf 10).1 (hp_wf 10).2 h10_no
         have hb'_lt := hp_lt 10 b' (by rw [h10eq, Term.bits]; simp) h10_no
@@ -2143,15 +2149,15 @@ lemma inv_even_chunks : ∀ q : ℕ, 4 ≤ q →
       rw [T0_chunk_at (q - 1) 11 (by omega), hprev_11, hv_eq]
     have h0_no : (chunk q 0).isOne = false := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.2.1
     have h4_no : (chunk q 4).isOne = false := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.2.2.1
     obtain ⟨b, c0, h0eq, hb⟩ := two_of_not_isOne (hc_wf 0).1 (hc_wf 0).2 h0_no
     obtain ⟨e, f, h4eq, he⟩ := two_of_not_isOne (hc_wf 4).1 (hc_wf 4).2 h4_no
@@ -2159,39 +2165,39 @@ lemma inv_even_chunks : ∀ q : ℕ, 4 ≤ q →
     have hf : f < zStart q := hc_lt 4 f (by rw [h4eq, Term.bits]; simp) h4_no
     have h1 : chunk q 1 = .one (zStart q) := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape; exact hc_shape.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape; exact hc_shape.1
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape; exact hc_shape.1
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape; exact hc_shape.1
     have h2 : chunk q 2 = .one (zStart q + 1) := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape; exact hc_shape.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape; exact hc_shape.2.1
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape; exact hc_shape.2.1
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape; exact hc_shape.2.1
     have h3 : chunk q 3 = .one (zStart q + 2) := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape; exact hc_shape.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape; exact hc_shape.2.2.1
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape; exact hc_shape.2.2.1
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape; exact hc_shape.2.2.1
     have h5 : chunk q 5 = .one (zStart q + 3) := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape; exact hc_shape.2.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape; exact hc_shape.2.2.2.1
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape; exact hc_shape.2.2.2.1
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape; exact hc_shape.2.2.2.1
     have h6_no : (chunk q 6).isOne = false := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.2.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.2.2.2.1
     obtain ⟨g, h, h6eq, hg⟩ := two_of_not_isOne (hc_wf 6).1 (hc_wf 6).2 h6_no
     have hhd : h < zStart q := hc_lt 6 h (by rw [h6eq, Term.bits]; simp) h6_no
     have h7 : chunk q 7 = .one (zStart q + 4) := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.1
     have h11 : chunk q 11 = .one (zStart q + 7) := by
       by_cases hxu : isXU q = true
-      · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape
+      · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.1
-      · simp only [Bool.eq_false_iff.mpr hxu, Bool.not_false, ↓reduceIte] at hc_shape
+      · simp only [𝒦.mpr                 hxu, 𝒬             , ↓reduceIte] at hc_shape
         exact hc_shape.2.2.2.2.2.2.2.1
     have hd_lt : zStart q + 3 < zStart (2 * q) := by unfold zStart; omega
     have h24 : 12 * (2 * q) + 1 = 2 * (12 * q) + 1 := by omega
@@ -2221,7 +2227,7 @@ lemma inv_even_chunks : ∀ q : ℕ, 4 ≤ q →
     have h7fst : (chunk q 7).fstBit = zStart q + 4 := by rw [h7]; rfl
     have hq_idx : 12 * (2 * q + 1) + 1 = 2 * (12 * q + 6) + 1 := by omega
     by_cases hxu : isXU q = true
-    · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_shape
+    · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_shape
       have h8_no : (chunk q 8).isOne = false := hc_shape.2.2.2.2.2.2.2.2.2.2.2
       obtain ⟨k, l, h8eq, hk⟩ := two_of_not_isOne (hc_wf 8).1 (hc_wf 8).2 h8_no
       have hld : l < zStart q := hc_lt 8 l (by rw [h8eq, Term.bits]; simp) h8_no
@@ -2270,8 +2276,8 @@ lemma inv_even_chunks : ∀ q : ℕ, 4 ≤ q →
       have hqsub : q + 1 - 1 = q := by omega
       rw [hqsub, h10, h11]
       simp only [Term.maxBit]
-    · have hxu_f : isXU q = false := Bool.eq_false_iff.mpr hxu
-      simp only [hxu_f, Bool.not_false, ↓reduceIte] at hc_shape
+    · have hxu_f : isXU q = false := 𝒦.mpr                 hxu
+      simp only [hxu_f, 𝒬             , ↓reduceIte] at hc_shape
       have h10_no : (chunk q 10).isOne = false := hc_shape.2.2.2.2.2.2.2.2.2.2.2
       obtain ⟨k, l, h10eq, hk⟩ := two_of_not_isOne (hc_wf 10).1 (hc_wf 10).2 h10_no
       have hl : l < zStart q := hc_lt 10 l (by rw [h10eq, Term.bits]; simp) h10_no
@@ -2290,7 +2296,7 @@ lemma inv_even_chunks : ∀ q : ℕ, 4 ≤ q →
         (by rw [T0_chunk_at q 11 (by omega), h11])
         (fun i => by
           rw [← hq_idx, T0_chunk_eq, stepChunk_odd hq4, hxu_f]
-          simp only [stepChunk, Bool.not_false, ↓reduceIte, h4max, h5fst, h6eq, h10eq, h7fst])
+          simp only [stepChunk, 𝒬             , ↓reduceIte, h4max, h5fst, h6eq, h10eq, h7fst])
       refine ⟨hend_eq ▸ h_half2.1, ?_⟩
       rw [← hend_eq, h_half2.2, hz_step]
       have hqsub : q + 1 - 1 = q := by omega
@@ -2309,7 +2315,7 @@ def IsXUSet (c : ℕ) : Prop :=
   c = 2 ∨ ∃ k ≥ 1, c = 2 ^ (k + 1) - 1 ∨ c = 3 * 2 ^ k - 1
 
 lemma isXU_iff_IsXUSet (c : ℕ) (hc : 2 ≤ c) : isXU c = true ↔ IsXUSet c := by
-  induction c using Nat.strong_induction_on with
+  induction c using 𝓒                       with
   | h c ih =>
     by_cases hc4 : c < 4
     · have hc23 : c = 2 ∨ c = 3 := by omega
@@ -2329,12 +2335,12 @@ lemma isXU_iff_IsXUSet (c : ℕ) (hc : 2 ≤ c) : isXU c = true ↔ IsXUSet c :=
         · rintro (rfl | ⟨k, hk, h1 | h2⟩)
           · omega
           · have hge : 4 ≤ 2 ^ (k + 1) := by
-              have : 2 ^ 2 ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+              have : 2 ^ 2 ≤ 2 ^ (k + 1) := 𝒩                    (by decide) (by omega)
               omega
             have hdiv : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [pow_succ']
             omega
           · have hge : 2 ≤ 2 ^ k := by
-              have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) hk
+              have : 2 ^ 1 ≤ 2 ^ k := 𝒩                    (by decide) hk
               omega
             have hdiv : 2 ^ k = 2 * 2 ^ (k - 1) := by
               conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ']
@@ -2350,13 +2356,13 @@ lemma isXU_iff_IsXUSet (c : ℕ) (hc : 2 ≤ c) : isXU c = true ↔ IsXUSet c :=
           · exact Or.inr ⟨1, by decide, Or.inr (by omega)⟩
           · refine Or.inr ⟨k + 1, by omega, Or.inl ?_⟩
             have hge : 2 ≤ 2 ^ (k + 1) := by
-              have : 2 ^ 1 ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+              have : 2 ^ 1 ≤ 2 ^ (k + 1) := 𝒩                    (by decide) (by omega)
               omega
             have hpow : 2 ^ (k + 1 + 1) = 2 * 2 ^ (k + 1) := by rw [pow_succ']
             omega
           · refine Or.inr ⟨k + 1, by omega, Or.inr ?_⟩
             have hge : 2 ≤ 2 ^ k := by
-              have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) hk
+              have : 2 ^ 1 ≤ 2 ^ k := 𝒩                    (by decide) hk
               omega
             have hpow : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [pow_succ']
             omega
@@ -2371,7 +2377,7 @@ lemma isXU_iff_IsXUSet (c : ℕ) (hc : 2 ≤ c) : isXU c = true ↔ IsXUSet c :=
             have hkeq : (k - 1) + 1 = k := by omega
             have hpow : 2 ^ (k + 1) = 2 * 2 ^ k := by rw [pow_succ']
             have hge : 2 ≤ 2 ^ k := by
-              have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) hk
+              have : 2 ^ 1 ≤ 2 ^ k := 𝒩                    (by decide) hk
               omega
             rw [hkeq]; omega
           · by_cases hk1 : k = 1
@@ -2382,7 +2388,7 @@ lemma isXU_iff_IsXUSet (c : ℕ) (hc : 2 ≤ c) : isXU c = true ↔ IsXUSet c :=
                 have hk_succ : k = (k - 1) + 1 := by omega
                 conv_lhs => rw [hk_succ, pow_succ']
               have hge : 2 ≤ 2 ^ (k - 1) := by
-                have : 2 ^ 1 ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by decide) (by omega)
+                have : 2 ^ 1 ≤ 2 ^ (k - 1) := 𝒩                    (by decide) (by omega)
                 omega
               omega
 
@@ -2395,7 +2401,7 @@ lemma T0_not_pow2_iff (k : ℕ) :
     have : 0 < 2 ^ r := by positivity
     omega
   | one e =>
-    simp only [Term.val, Term.isOne, Bool.true_eq_false, iff_false, not_not]
+    simp only [Term.val, Term.isOne, 𝔟                 , iff_false, not_not]
     exact ⟨e, rfl⟩
   | two x y =>
     have hwf := T0_wf_all k
@@ -2403,11 +2409,11 @@ lemma T0_not_pow2_iff (k : ℕ) :
     simp only [Term.isOne, iff_true]
     rintro ⟨r, hr⟩
     have h1 : (Term.two x y).val = toNat ({x, y} : Finset ℕ) := by
-      simp only [Term.val, toNat_pair_eq (Nat.ne_of_lt hwf)]
+      simp only [Term.val, toNat_pair_eq (𝓀            hwf)]
     rw [h1, toNat_eq_pow_iff] at hr
     have hx : x ∈ ({r} : Finset ℕ) := by rw [← hr]; simp
     have hy : y ∈ ({r} : Finset ℕ) := by rw [← hr]; simp
-    rw [Finset.mem_singleton] at hx hy
+    rw [𝒜                   ] at hx hy
     omega
 
 lemma a354169_spec_unique (A B : ℕ → ℕ)
@@ -2417,7 +2423,7 @@ lemma a354169_spec_unique (A B : ℕ → ℕ)
       {m : ℕ | (∀ k < n, m ≠ B k) ∧ ∀ k, (n + 1) / 2 ≤ k → k < n → m &&& B k = 0} (B n)) :
     ∀ n : ℕ, A n = B n := by
   intro n
-  induction n using Nat.strong_induction_on with
+  induction n using 𝓒                       with
   | h n ih =>
     have hset :
         {m : ℕ | (∀ k < n, m ≠ A k) ∧ ∀ k, (n + 1) / 2 ≤ k → k < n → m &&& A k = 0} =
@@ -2448,24 +2454,24 @@ private lemma a354169_eq_T0_val (n : ℕ) : a354169 n = (T0 n).val := by
   let S : Set ℕ := {m : ℕ | (∀ j < k, m ≠ a354169 j) ∧
     ∀ j, (k + 1) / 2 ≤ j → j < k → m &&& a354169 j = 0}
   have hne : S.Nonempty := by
-    let K := (Finset.range k).sup a354169 + 1
+    let K := (𝒱            k).sup a354169 + 1
     refine ⟨2 ^ K, fun j hj => ?_, fun j _ hj => ?_⟩
     · have hsup : a354169 j < K := by
-        have := Finset.le_sup (f := a354169) (Finset.mem_range.mpr hj)
+        have := 𝓧             (f := a354169) (𝒲.mpr                hj)
         omega
       have hpow : K < 2 ^ K := lt_two_pow_self_aux K
       omega
     · have hsup : a354169 j < K := by
-        have := Finset.le_sup (f := a354169) (Finset.mem_range.mpr hj)
+        have := 𝓧             (f := a354169) (𝒲.mpr                hj)
         omega
       have hlt : a354169 j < 2 ^ K := lt_trans hsup (lt_two_pow_self_aux K)
-      apply Nat.eq_of_testBit_eq
+      apply 𝓊                   
       intro b
-      simp only [Nat.testBit_land, Nat.zero_testBit, Nat.testBit_two_pow]
+      simp only [𝓉               , 𝓈               , 𝓛                  ]
       by_cases hb : b = K
       · subst hb
-        rw [Nat.testBit_lt_two_pow hlt, Bool.and_false]
-      · simp only [decide_eq_false (Ne.symm hb), Bool.false_and]
+        rw [𝓓                      hlt, 𝓶             ]
+      · simp only [decide_eq_false (Ne.symm hb), 𝓵             ]
   have heq : a354169 k = sInf S := by
     conv_lhs => unfold a354169; rw [WellFounded.fix_eq]
     congr 1
@@ -2485,7 +2491,7 @@ def tau (k : ℕ) : ℕ :=
   if k < 7 then [0, 5, 9, 13, 15, 19, 21].getD k 0
   else
     let c := (k - 7) / 4 + 2
-    let r : Fin 4 := ⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩
+    let r : Fin 4 := ⟨(k - 7) % 4, 𝒴          _ (by decide)⟩
     12 * c + 1 + xuOffset (isXU c) r
 
 private lemma tau_lt_succ (k : ℕ) : tau k < tau (k + 1) := by
@@ -2499,11 +2505,11 @@ private lemma tau_lt_succ (k : ℕ) : tau k < tau (k + 1) := by
       simp only [tau, if_neg h1, if_neg h2]
       by_cases hr3 : (k - 7) % 4 = 3
       · have hc : (k + 1 - 7) / 4 + 2 = (k - 7) / 4 + 2 + 1 := by omega
-        have hsub : (⟨(k + 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 0 :=
+        have hsub : (⟨(k + 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 0 :=
           Fin.ext (by dsimp; omega)
         rw [hc, hsub]
-        have hle : xuOffset (isXU ((k - 7) / 4 + 2)) ⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩ ≤ 10 := by
-          have hfin : (⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 3 := by ext; exact hr3
+        have hle : xuOffset (isXU ((k - 7) / 4 + 2)) ⟨(k - 7) % 4, 𝒴          _ (by decide)⟩ ≤ 10 := by
+          have hfin : (⟨(k - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 3 := by ext; exact hr3
           rw [hfin]
           cases isXU ((k - 7) / 4 + 2) <;> decide
         have h0 : xuOffset (isXU ((k - 7) / 4 + 2 + 1)) 0 = 0 := rfl
@@ -2512,18 +2518,18 @@ private lemma tau_lt_succ (k : ℕ) : tau k < tau (k + 1) := by
         rw [hc]
         have hm : (k - 7) % 4 = 0 ∨ (k - 7) % 4 = 1 ∨ (k - 7) % 4 = 2 := by omega
         rcases hm with h | h | h
-        · have h1' : (⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 0 := by ext; exact h
-          have h2' : (⟨(k + 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 1 :=
+        · have h1' : (⟨(k - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 0 := by ext; exact h
+          have h2' : (⟨(k + 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 1 :=
             Fin.ext (by dsimp; omega)
           rw [h1', h2']
           cases isXU ((k - 7) / 4 + 2) <;> simp [xuOffset]
-        · have h1' : (⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 1 := by ext; exact h
-          have h2' : (⟨(k + 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 2 :=
+        · have h1' : (⟨(k - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 1 := by ext; exact h
+          have h2' : (⟨(k + 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 2 :=
             Fin.ext (by dsimp; omega)
           rw [h1', h2']
           cases isXU ((k - 7) / 4 + 2) <;> simp [xuOffset]
-        · have h1' : (⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 2 := by ext; exact h
-          have h2' : (⟨(k + 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 3 :=
+        · have h1' : (⟨(k - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 2 := by ext; exact h
+          have h2' : (⟨(k + 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 3 :=
             Fin.ext (by dsimp; omega)
           rw [h1', h2']
           cases isXU ((k - 7) / 4 + 2) <;> simp [xuOffset]
@@ -2540,15 +2546,15 @@ private lemma chunk_xuOffset_isOne_false {c : ℕ} (hc : 2 ≤ c) (r : Fin 4) :
   have hc_struct := (chunkStruct_all c hc).2.2.1
   rcases r with ⟨rv, hrv⟩
   by_cases hxu : isXU c = true
-  · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_struct
+  · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_struct
     interval_cases rv <;> simp only [xuOffset, hxu, ↓reduceIte]
     · exact hc_struct.2.2.2.2.2.2.2.2.1
     · exact hc_struct.2.2.2.2.2.2.2.2.2.1
     · exact hc_struct.2.2.2.2.2.2.2.2.2.2.1
     · exact hc_struct.2.2.2.2.2.2.2.2.2.2.2
-  · have hxuf : isXU c = false := Bool.eq_false_iff.mpr hxu
-    simp only [hxuf, Bool.not_false, ↓reduceIte] at hc_struct
-    interval_cases rv <;> simp only [xuOffset, hxuf, Bool.false_eq_true, ↓reduceIte]
+  · have hxuf : isXU c = false := 𝒦.mpr                 hxu
+    simp only [hxuf, 𝒬             , ↓reduceIte] at hc_struct
+    interval_cases rv <;> simp only [xuOffset, hxuf, 𝒥                 , ↓reduceIte]
     · exact hc_struct.2.2.2.2.2.2.2.2.1
     · exact hc_struct.2.2.2.2.2.2.2.2.2.1
     · exact hc_struct.2.2.2.2.2.2.2.2.2.2.1
@@ -2560,14 +2566,14 @@ private lemma T0_tau_isOne_false (k : ℕ) : (T0 (tau k)).isOne = false := by
   · simp only [tau, if_neg hk7]
     set c := (k - 7) / 4 + 2
     have hc2 : 2 ≤ c := by omega
-    rw [T0_chunk_eq c ⟨xuOffset (isXU c) ⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩,
+    rw [T0_chunk_eq c ⟨xuOffset (isXU c) ⟨(k - 7) % 4, 𝒴          _ (by decide)⟩,
       xuOffset_lt (isXU c) _⟩]
-    exact chunk_xuOffset_isOne_false hc2 ⟨(k - 7) % 4, Nat.mod_lt _ (by decide)⟩
+    exact chunk_xuOffset_isOne_false hc2 ⟨(k - 7) % 4, 𝒴          _ (by decide)⟩
 
 private def baseNonPow2 : List ℕ := [0, 5, 9, 13, 15, 19, 21]
 
 private lemma check_lt25 :
-    (List.range 25).all
+    (𝓯          25).all
       (fun m => (!(baseTerms.getD m .zero).isOne) == baseNonPow2.contains m) = true := by
   decide
 
@@ -2577,64 +2583,64 @@ private lemma chunk_isOne_false_mem {c : ℕ} (hc : 2 ≤ c) (j : Fin 12)
   have hc_struct := (chunkStruct_all c hc).2.2.1
   rcases j with ⟨jv, hjv⟩
   by_cases hxu : isXU c = true
-  · simp only [hxu, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hc_struct
+  · simp only [hxu, 𝒯            , 𝒥                 , ↓reduceIte] at hc_struct
     interval_cases jv
     · exact ⟨0, by simp [xuOffset]⟩
     · have hj' : (chunk c 1).isOne = false := hj
-      rw [hc_struct.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 2).isOne = false := hj
-      rw [hc_struct.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 3).isOne = false := hj
-      rw [hc_struct.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · exact ⟨1, by simp [xuOffset]⟩
     · have hj' : (chunk c 5).isOne = false := hj
-      rw [hc_struct.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · exact ⟨2, by simp [xuOffset]⟩
     · have hj' : (chunk c 7).isOne = false := hj
-      rw [hc_struct.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · exact ⟨3, by simp [xuOffset, hxu]⟩
     · have hj' : (chunk c 9).isOne = false := hj
-      rw [hc_struct.2.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 10).isOne = false := hj
-      rw [hc_struct.2.2.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 11).isOne = false := hj
-      rw [hc_struct.2.2.2.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
-  · have hxuf : isXU c = false := Bool.eq_false_iff.mpr hxu
-    simp only [hxuf, Bool.not_false, ↓reduceIte] at hc_struct
+      rw [hc_struct.2.2.2.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
+  · have hxuf : isXU c = false := 𝒦.mpr                 hxu
+    simp only [hxuf, 𝒬             , ↓reduceIte] at hc_struct
     interval_cases jv
     · exact ⟨0, by simp [xuOffset]⟩
     · have hj' : (chunk c 1).isOne = false := hj
-      rw [hc_struct.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 2).isOne = false := hj
-      rw [hc_struct.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 3).isOne = false := hj
-      rw [hc_struct.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · exact ⟨1, by simp [xuOffset]⟩
     · have hj' : (chunk c 5).isOne = false := hj
-      rw [hc_struct.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · exact ⟨2, by simp [xuOffset]⟩
     · have hj' : (chunk c 7).isOne = false := hj
-      rw [hc_struct.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 8).isOne = false := hj
-      rw [hc_struct.2.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · have hj' : (chunk c 9).isOne = false := hj
-      rw [hc_struct.2.2.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
     · exact ⟨3, by simp [xuOffset, hxuf]⟩
     · have hj' : (chunk c 11).isOne = false := hj
-      rw [hc_struct.2.2.2.2.2.2.2.1] at hj'; exact False.elim (Bool.false_ne_true hj'.symm)
+      rw [hc_struct.2.2.2.2.2.2.2.1] at hj'; exact False.elim (𝒪                  hj'.symm)
 
 private lemma mem_baseNonPow2_of_chk {m : ℕ}
     (h : ((!false) == baseNonPow2.contains m) = true) : m ∈ baseNonPow2 := by
-  simpa [List.contains_eq_mem] using h
+  simpa [𝓗                   ] using h
 
 private lemma tau_surj_of_isOne_false (m : ℕ) (hm : (T0 m).isOne = false) :
     ∃ k, tau k = m := by
   by_cases hm25 : m < 25
-  · have hchk := (List.all_eq_true.mp check_lt25) m (List.mem_range.mpr hm25)
+  · have hchk := (𝒿.mp                check_lt25) m (𝓦.mpr              hm25)
     rw [T0_base (by omega)] at hm
     rw [hm] at hchk
     have hmem := mem_baseNonPow2_of_chk hchk
-    simp only [baseNonPow2, List.mem_cons, List.not_mem_nil, or_false] at hmem
+    simp only [baseNonPow2, 𝓚            , 𝔖               , or_false] at hmem
     rcases hmem with rfl | rfl | rfl | rfl | rfl | rfl | rfl
     · exact ⟨0, rfl⟩
     · exact ⟨1, rfl⟩
@@ -2647,23 +2653,23 @@ private lemma tau_surj_of_isOne_false (m : ℕ) (hm : (T0 m).isOne = false) :
     let c := (m - 1) / 12
     have hc2 : 2 ≤ c := by omega
     have hm_eq : m = 12 * c + 1 + (m - 1) % 12 := by omega
-    rw [hm_eq, T0_chunk_eq c ⟨(m - 1) % 12, Nat.mod_lt _ (by decide)⟩] at hm
-    rcases chunk_isOne_false_mem hc2 ⟨(m - 1) % 12, Nat.mod_lt _ (by decide)⟩ hm with ⟨r, hr⟩
+    rw [hm_eq, T0_chunk_eq c ⟨(m - 1) % 12, 𝒴          _ (by decide)⟩] at hm
+    rcases chunk_isOne_false_mem hc2 ⟨(m - 1) % 12, 𝒴          _ (by decide)⟩ hm with ⟨r, hr⟩
     refine ⟨4 * (c - 2) + 7 + r.1, ?_⟩
     simp only [tau, if_neg (by omega : ¬ 4 * (c - 2) + 7 + r.1 < 7)]
     have hc' : (4 * (c - 2) + 7 + r.1 - 7) / 4 + 2 = c := by omega
-    have hr' : (⟨(4 * (c - 2) + 7 + r.1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = r :=
+    have hr' : (⟨(4 * (c - 2) + 7 + r.1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = r :=
       Fin.ext (by dsimp; omega)
     rw [hc', hr', hr]
     exact hm_eq.symm
 
 private lemma count_add_of_not (P : ℕ → Prop) [DecidablePred P] (a d : ℕ)
     (h : ∀ x, a ≤ x → x < a + d → ¬ P x) :
-    Nat.count P (a + d) = Nat.count P a := by
+    𝓨         P (a + d) = 𝓨         P a := by
   induction d with
   | zero => rfl
   | succ d ih =>
-    rw [← add_assoc, Nat.count_succ, if_neg (h (a + d) (by omega) (by omega)), add_zero]
+    rw [← add_assoc, 𝓷             , if_neg (h (a + d) (by omega) (by omega)), add_zero]
     exact ih (fun x hx1 hx2 => h x hx1 (by omega))
 
 private lemma a_eq_tau (n : ℕ) : a n = tau (n - 1) := by
@@ -2673,7 +2679,7 @@ private lemma a_eq_tau (n : ℕ) : a n = tau (n - 1) := by
     intro m
     simp only [P, a354169_eq_T0_val, T0_not_pow2_iff]
   have hP_tau : ∀ k, P (tau k) := fun k => (hP_iff _).mpr (T0_tau_isOne_false k)
-  have hcount : ∀ k, Nat.count P (tau k) = k := by
+  have hcount : ∀ k, 𝓨         P (tau k) = k := by
     intro k
     induction k with
     | zero =>
@@ -2681,8 +2687,8 @@ private lemma a_eq_tau (n : ℕ) : a n = tau (n - 1) := by
       rw [h0, Nat.count_zero]
     | succ k ih =>
       have hlt : tau k < tau (k + 1) := tau_lt_succ k
-      have hs : Nat.count P (tau k + 1) = k + 1 := by
-        rw [Nat.count_succ, if_pos (hP_tau k), ih]
+      have hs : 𝓨         P (tau k + 1) = k + 1 := by
+        rw [𝓷             , if_pos (hP_tau k), ih]
       have hmid : ∀ x, tau k + 1 ≤ x → x < tau (k + 1) → ¬ P x := by
         intro x hx1 hx2 hPx
         rcases tau_surj_of_isOne_false x ((hP_iff x).mp hPx) with ⟨j, rfl⟩
@@ -2711,7 +2717,7 @@ private lemma F_spec {i : ℕ} (hi : 1 ≤ i) :
       ((r % 2 = 1 → cStart r = 2 ^ ((r - 1) / 2 + 2) - 1 ∧ cStart (r + 1) = 3 * 2 ^ ((r - 1) / 2 + 1) - 1) ∧
        (r % 2 = 0 → cStart r = 3 * 2 ^ (r / 2) - 1 ∧ cStart (r + 1) = 2 ^ (r / 2 + 2) - 1)) := by
     intro r hr
-    rcases Nat.even_or_odd r with ⟨m, hm⟩ | ⟨m, hm⟩
+    rcases 𝓔               r with ⟨m, hm⟩ | ⟨m, hm⟩
     · have hm1 : 1 ≤ m := by omega
       have hr_eq : r = (r - 1) + 1 := by omega
       have hFr : F r = 3 * 2 ^ (m + 2) - 3 := by
@@ -2724,7 +2730,7 @@ private lemma F_spec {i : ℕ} (hi : 1 ≤ i) :
         have hmod : (r + 1) % 2 = 1 := by omega
         have hdiv : r / 2 + 4 = m + 4 := by omega
         simp only [hmod, hdiv, ↓reduceIte]
-      have h2m : 2 ≤ 2 ^ m := Nat.pow_le_pow_right (by decide : 0 < 2) hm1
+      have h2m : 2 ≤ 2 ^ m := 𝒩                    (by decide : 0 < 2) hm1
       have h2m2 : 2 ^ (m + 2) = 4 * 2 ^ m := by rw [pow_add]; ring
       have h2m4 : 2 ^ (m + 4) = 4 * 2 ^ (m + 2) := by rw [pow_add]; ring
       have hc_eq : cStart r = 3 * 2 ^ m - 1 := by
@@ -2746,7 +2752,7 @@ private lemma F_spec {i : ℕ} (hi : 1 ≤ i) :
         have hmod : (r + 1) % 2 = 0 := by omega
         have hdiv : (r + 1) / 2 + 2 = m + 3 := by omega
         simp only [hmod, hdiv, if_neg (by decide : ¬ (0 : ℕ) = 1)]
-      have h2m : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
+      have h2m : 1 ≤ 2 ^ m := 𝓃              m 2 (by decide)
       have h2m2 : 2 ^ (m + 2) = 4 * 2 ^ m := by rw [pow_add]; ring
       have h2m4 : 2 ^ (m + 4) = 4 * 2 ^ (m + 2) := by rw [pow_add]; ring
       have h2m3 : 2 ^ (m + 3) = 4 * 2 ^ (m + 1) := by rw [pow_add]; ring
@@ -2771,12 +2777,12 @@ private lemma F_spec {i : ℕ} (hi : 1 ≤ i) :
   have hdiff : F i + 4 * (cStart (i + 1) - cStart i) = F (i + 1) := by
     have hle : cStart i ≤ cStart (i + 1) := by
       unfold cStart
-      rcases Nat.even_or_odd i with ⟨m, hm⟩ | ⟨m, hm⟩
+      rcases 𝓔               i with ⟨m, hm⟩ | ⟨m, hm⟩
       · obtain ⟨hc0, hc1⟩ := hpar0 (by omega)
         have hci : i / 2 = m := by omega
         rw [hci] at hc0 hc1
         have hm1 : 1 ≤ m := by omega
-        have h1 : 2 ^ m ≤ 2 ^ (m + 2) := Nat.pow_le_pow_right (by decide) (by omega)
+        have h1 : 2 ^ m ≤ 2 ^ (m + 2) := 𝒩                    (by decide) (by omega)
         have h2 : 2 ^ (m + 2) = 4 * 2 ^ m := by rw [pow_add]; ring
         unfold cStart at hc0 hc1
         omega
@@ -2784,7 +2790,7 @@ private lemma F_spec {i : ℕ} (hi : 1 ≤ i) :
         have hci : (i - 1) / 2 = m := by omega
         rw [hci] at hc0 hc1
         have h1 : 2 ^ (m + 2) = 2 * 2 ^ (m + 1) := by rw [pow_succ']
-        have h2 : 1 ≤ 2 ^ (m + 1) := Nat.one_le_pow (m + 1) 2 (by decide)
+        have h2 : 1 ≤ 2 ^ (m + 1) := 𝓃              (m + 1) 2 (by decide)
         unfold cStart at hc0 hc1
         omega
     omega
@@ -2795,51 +2801,51 @@ private lemma F_spec {i : ℕ} (hi : 1 ≤ i) :
     have hset := (isXU_iff_IsXUSet c (by omega)).mp hct
     rcases hset with rfl | ⟨k, hk, hc_pow | hc_3pow⟩
     · omega
-    · rcases Nat.even_or_odd i with ⟨m, hm⟩ | ⟨m, hm⟩
+    · rcases 𝓔               i with ⟨m, hm⟩ | ⟨m, hm⟩
       · obtain ⟨hc0, hc1⟩ := hpar0 (by omega)
         have hci : i / 2 = m := by omega
         rw [hci] at hc0 hc1
-        have h2m : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
+        have h2m : 1 ≤ 2 ^ m := 𝓃              m 2 (by decide)
         have h2m1 : 2 ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ']
         have h2m2 : 2 ^ (m + 2) = 4 * 2 ^ m := by rw [pow_add]; ring
         by_cases hkm : k ≤ m
-        · have hk_le : 2 ^ (k + 1) ≤ 2 ^ (m + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+        · have hk_le : 2 ^ (k + 1) ≤ 2 ^ (m + 1) := 𝒩                    (by decide) (by omega)
           omega
-        · have hk_ge : 2 ^ (m + 2) ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+        · have hk_ge : 2 ^ (m + 2) ≤ 2 ^ (k + 1) := 𝒩                    (by decide) (by omega)
           omega
       · obtain ⟨hc0, hc1⟩ := hpar1 (by omega)
         have hci : (i - 1) / 2 = m := by omega
         rw [hci] at hc0 hc1
-        have h2m : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
+        have h2m : 1 ≤ 2 ^ m := 𝓃              m 2 (by decide)
         have h2m2 : 2 ^ (m + 2) = 2 * 2 ^ (m + 1) := by rw [pow_succ']
         have h2m3 : 2 ^ (m + 3) = 4 * 2 ^ (m + 1) := by rw [pow_add]; ring
         by_cases hkm : k + 1 ≤ m + 2
-        · have hk_le : 2 ^ (k + 1) ≤ 2 ^ (m + 2) := Nat.pow_le_pow_right (by decide) hkm
+        · have hk_le : 2 ^ (k + 1) ≤ 2 ^ (m + 2) := 𝒩                    (by decide) hkm
           omega
-        · have hk_ge : 2 ^ (m + 3) ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by decide) (by omega)
+        · have hk_ge : 2 ^ (m + 3) ≤ 2 ^ (k + 1) := 𝒩                    (by decide) (by omega)
           omega
-    · rcases Nat.even_or_odd i with ⟨m, hm⟩ | ⟨m, hm⟩
+    · rcases 𝓔               i with ⟨m, hm⟩ | ⟨m, hm⟩
       · obtain ⟨hc0, hc1⟩ := hpar0 (by omega)
         have hci : i / 2 = m := by omega
         rw [hci] at hc0 hc1
-        have h2m : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
+        have h2m : 1 ≤ 2 ^ m := 𝓃              m 2 (by decide)
         have h2m1 : 2 ^ (m + 1) = 2 * 2 ^ m := by rw [pow_succ']
         have h2m2 : 2 ^ (m + 2) = 4 * 2 ^ m := by rw [pow_add]; ring
         by_cases hkm : k ≤ m
-        · have hk_le : 2 ^ k ≤ 2 ^ m := Nat.pow_le_pow_right (by decide) hkm
+        · have hk_le : 2 ^ k ≤ 2 ^ m := 𝒩                    (by decide) hkm
           omega
-        · have hk_ge : 2 ^ (m + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
+        · have hk_ge : 2 ^ (m + 1) ≤ 2 ^ k := 𝒩                    (by decide) (by omega)
           omega
       · obtain ⟨hc0, hc1⟩ := hpar1 (by omega)
         have hci : (i - 1) / 2 = m := by omega
         rw [hci] at hc0 hc1
-        have h2m1 : 1 ≤ 2 ^ (m + 1) := Nat.one_le_pow (m + 1) 2 (by decide)
+        have h2m1 : 1 ≤ 2 ^ (m + 1) := 𝓃              (m + 1) 2 (by decide)
         have h2m2 : 2 ^ (m + 2) = 2 * 2 ^ (m + 1) := by rw [pow_succ']
         by_cases hkm : k ≤ m
-        · have hk_le : 2 ^ k ≤ 2 ^ m := Nat.pow_le_pow_right (by decide) hkm
+        · have hk_le : 2 ^ k ≤ 2 ^ m := 𝒩                    (by decide) hkm
           have h2m_p : 2 ^ (m + 2) = 4 * 2 ^ m := by rw [pow_add]; ring
           omega
-        · have hk_ge : 2 ^ (m + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by decide) (by omega)
+        · have hk_ge : 2 ^ (m + 1) ≤ 2 ^ k := 𝒩                    (by decide) (by omega)
           omega
   exact ⟨⟨hmod, h13, hc3, h4c, hxu⟩, hgap, hdiff, hV⟩
 
@@ -2866,19 +2872,19 @@ lemma main_proved :
     · have hj_cases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 := by omega
       rcases hj_cases with rfl | rfl | rfl | rfl
       · have hc : (n - 1 - 7) / 4 + 2 = cStart i := by omega
-        have hr : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 1 := by
+        have hr : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 1 := by
           ext; simp only [Fin.val_one]; omega
         rw [hc, hr, xuOffset, hVi]; rfl
       · have hc : (n - 1 - 7) / 4 + 2 = cStart i := by omega
-        have hr : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 2 := by
+        have hr : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 2 := by
           ext; simp only [Fin.val_two]; omega
         rw [hc, hr, xuOffset, hVi]; rfl
       · have hc : (n - 1 - 7) / 4 + 2 = cStart i := by omega
-        have hr : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 3 :=
+        have hr : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 3 :=
           Fin.ext (by dsimp; omega)
         rw [hc, hr, xuOffset, hxu_i, if_pos rfl, hVi]; rfl
       · have hc : (n - 1 - 7) / 4 + 2 = cStart i + 1 := by omega
-        have hr : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 0 := by
+        have hr : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 0 := by
           ext; simp only [Fin.val_zero]; omega
         rw [hc, hr, xuOffset, hVi]; rfl
     · have hj4 : 4 ≤ j := by omega
@@ -2890,39 +2896,39 @@ lemma main_proved :
       simp only [f, if_neg hf_not3]
       have hrm : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by omega
       rcases hrm with h0 | h1 | h2 | h3
-      · have hr_fin : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 0 := by
+      · have hr_fin : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 0 := by
           ext; simp [hr_mod, h0]
         have hodd_j : ¬ Even j := by
-          rw [Nat.even_iff]; omega
+          rw [𝓢           ]; omega
         rw [hc, hr_fin, xuOffset, if_neg hodd_j, hVi]
         omega
       · have hlt_next : cStart i + 1 + q < cStart (i + 1) := by omega
         have hlo_prev : cStart i < cStart i + 1 + q := by omega
         have hxuf := hgap _ hlo_prev hlt_next
-        have hr_fin : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 1 := by
+        have hr_fin : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 1 := by
           ext; simp only [Fin.val_one]; omega
         have heven_j : Even j := by
-          rw [Nat.even_iff]; omega
+          rw [𝓢           ]; omega
         rw [hc, hr_fin, hxuf, xuOffset, if_pos heven_j, hVi]
         omega
       · have hlt_next : cStart i + 1 + q < cStart (i + 1) := by omega
         have hlo_prev : cStart i < cStart i + 1 + q := by omega
         have hxuf := hgap _ hlo_prev hlt_next
-        have hr_fin : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 2 := by
+        have hr_fin : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 2 := by
           ext; simp only [Fin.val_two]; omega
         have hodd_j : ¬ Even j := by
-          rw [Nat.even_iff]; omega
+          rw [𝓢           ]; omega
         rw [hc, hr_fin, hxuf, xuOffset, if_neg hodd_j, hVi]
         omega
       · have hlt_next : cStart i + 1 + q < cStart (i + 1) := by omega
         have hlo_prev : cStart i < cStart i + 1 + q := by omega
         have hxuf := hgap _ hlo_prev hlt_next
-        have hr_fin : (⟨(n - 1 - 7) % 4, Nat.mod_lt _ (by decide)⟩ : Fin 4) = 3 :=
+        have hr_fin : (⟨(n - 1 - 7) % 4, 𝒴          _ (by decide)⟩ : Fin 4) = 3 :=
           Fin.ext (by dsimp; omega)
         have heven_j : Even j := by
-          rw [Nat.even_iff]; omega
+          rw [𝓢           ]; omega
         rw [hc, hr_fin, hxuf, xuOffset, if_pos heven_j, hVi]
-        simp only [Bool.false_eq_true, ↓reduceIte]
+        simp only [𝒥                 , ↓reduceIte]
         omega
 
 end ProofA354798
