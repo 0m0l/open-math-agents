@@ -62,7 +62,7 @@ private lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
         | zero => omega
         | succ k' =>
           have h := add_one_mul_choose_eq n' k'
-          simp only [add_sub_cancel]
+          simp only [Nat.add_sub_cancel]
           rw [mul_comm, ← h]
     have hq : ((choose n k : ℚ) / (n : ℚ)) = ((choose (n - 1) (k - 1) : ℕ) : ℚ) / (k : ℚ) := by
       have hidQ : (k : ℚ) * (choose n k : ℚ) = (n : ℚ) * (choose (n - 1) (k - 1) : ℚ) := by
@@ -70,7 +70,7 @@ private lemma den_choose_div_dvd_gcd {n k : ℕ} (hn : 1 ≤ n) (hk : 1 ≤ k) :
       rw [div_eq_div_iff hn0 hk0, mul_comm, hidQ, mul_comm]
     rw [hq]
     exact rat_den_dvd_of_nat_div _ _
-  exact dvd_gcd hdvd_n hdvd_k
+  exact Nat.dvd_gcd hdvd_n hdvd_k
 
 private lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (hdvd : q ^ e ∣ n)
     (hj1 : 1 ≤ j) (hj2 : j < q ^ e) :
@@ -90,7 +90,7 @@ private lemma padicValNat_sub_eq {q e n j : ℕ} (hq : q.Prime) (hn : 1 ≤ n) (
       dvd_trans (pow_dvd_pow q (by omega)) hdvd
     have hd_j : q ^ (padicValNat q j + 1) ∣ j := by
       have hsum : n = (n - j) + j := by omega
-      exact (dvd_add_right hd_sub).mp (hsum ▸ hd_n)
+      exact (Nat.dvd_add_right hd_sub).mp (hsum ▸ hd_n)
     have := (padicValNat_dvd_iff_le (by omega : j ≠ 0)).mp hd_j
     omega
   · have hd_j : q ^ padicValNat q j ∣ j := pow_padicValNat_dvd
@@ -122,7 +122,7 @@ private lemma not_dvd_choose_pred_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1
   have hval_finset_prod : ∀ (s : Finset ℕ) (f : ℕ → ℕ),
       (∀ x ∈ s, f x ≠ 0) → padicValNat q (∏ x ∈ s, f x) = ∑ x ∈ s, padicValNat q (f x) := by
     intro s f
-    induction s using Finset.induction_on with
+    induction s using Finset.Finset.induction_on with
     | empty =>
       intro _
       simp
@@ -166,7 +166,7 @@ private lemma den_choose_div_at_prime_pow {q e n : ℕ} (hq : q.Prime) (hn : 1 �
       | zero => omega
       | succ k' =>
         have h1 := add_one_mul_choose_eq n' k'
-        simp only [add_sub_cancel]
+        simp only [Nat.add_sub_cancel]
         rw [mul_comm, ← h1]
   have hq_eq : ((choose n (q ^ e) : ℚ) / (n : ℚ)) =
       ((choose (n - 1) (q ^ e - 1) : ℕ) : ℚ) / ((q ^ e : ℕ) : ℚ) := by
@@ -191,7 +191,7 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
   set k₀ := A343249Proof.maxOtherPrimePow p n
   set m := n / p ^ (n.factorization p)
   have hpe_dvd : p ^ (n.factorization p) ∣ n := ordProj_dvd n p
-  have hm_mul : m * p ^ (n.factorization p) = n := div_mul_cancel hpe_dvd
+  have hm_mul : m * p ^ (n.factorization p) = n := Nat.div_mul_cancel hpe_dvd
   have hm_pos : 1 ≤ m := by
     by_contra! h0
     have hm0 : m = 0 := Nat.lt_one_iff.mp h0
@@ -226,7 +226,7 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     have hd_n : ((choose n j : ℚ) / (n : ℚ)).den ∣ n :=
       dvd_trans hd_gcd (gcd_dvd_left n j)
     have hd_j : ((choose n j : ℚ) / (n : ℚ)).den ∣ j :=
-      dvd_trans hd_gcd (gcd_dvd_right n j)
+      dvd_trans hd_gcd (Nat.gcd_dvd_right n j)
     have hcop_p : Coprime ((choose n j : ℚ) / (n : ℚ)).den (p ^ (n.factorization p)) := by
       apply Nat.Coprime.pow_right
       rw [coprime_comm, hp.coprime_iff_not_dvd]
@@ -348,7 +348,7 @@ private lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     obtain ⟨j, hj, hjd⟩ := hex
     rw [mem_filter, mem_Icc] at hj
     have hd_j : q ^ (n.factorization q) ∣ j :=
-      dvd_trans hjd (dvd_trans (den_choose_div_dvd_gcd hn hj.1.1) (gcd_dvd_right n j))
+      dvd_trans hjd (dvd_trans (den_choose_div_dvd_gcd hn hj.1.1) (Nat.gcd_dvd_right n j))
     have := le_of_dvd (by omega) hd_j
     omega
   exact hnot_dvd hqe_dvd_L
