@@ -69,7 +69,7 @@ theorem det_hankel_double_ne_zero {K : Type*} [Field K] (s : ℕ → K) (m : ℕ
   let A : Matrix (Fin m) (Fin m) K := Matrix.of fun i j => s (i.val + j.val)
   let B : Matrix (Fin m) (Fin m) K := Matrix.of fun i j => s (m + i.val + j.val)
   let C : Matrix (Fin m) (Fin m) K := Matrix.of fun i j => s (2 * m + i.val + j.val)
-  letI : Invertible A := Matrix.invertibleOfIsUnitDet (isUnit_iff_ne_zero.mpr h1)
+  letI : Invertible A := Matrix.invertibleOfIsUnitDet A (isUnit_iff_ne_zero.mpr h1)
   have heq : Matrix.reindex (finSumFinEquiv (m := m) (n := m)).symm
       (finSumFinEquiv (m := m) (n := m)).symm
       (Matrix.of fun i j : Fin (m + m) => s (i.val + j.val)) =
@@ -84,6 +84,25 @@ theorem det_hankel_double_ne_zero {K : Type*} [Field K] (s : ℕ → K) (m : ℕ
 
 theorem main : H1 → H2 → OMA.R_oeis_a259782_R1.H2 := by
   intro h1 h2
-  exact det_hankel_double_ne_zero _ 12283 h1 h2
+  let s : ℕ → ZMod 3 :=
+    let copies := fun (w p n : ℕ) => Nat.rec w (fun k a => a ||| (a <<< (3*(p <<< k)))) n
+    let span := fun (s : ℕ) => (1 <<< (3*s))-1
+    let mask := fun (i : ℕ) => let s := 1 <<< i; copies ((span s) <<< (3*s)) (2*s) (18-(i+1))
+    let full := span 262144
+    let ones := copies 1 1 18
+    let swaps := (List.range 17).reverse.map fun i =>
+      let a := mask i; let b := mask (i+1)
+      (full ^^^ (a ^^^ b), a &&& (full ^^^ b), b &&& (full ^^^ a), 1 <<< i)
+    let flips := [0,9].map fun i => (full ^^^ mask i, mask i, 1 <<< i)
+    let move := fun i j => (mask i &&& mask j, (1 <<< i)+(1 <<< j))
+    let moves := (List.range 8).map (fun i => move (i+1) 9) ++ (List.range 8).map (fun i => move (9+i+1) 0)
+    let advance := fun (w : ℕ) =>
+      let u := swaps.foldl (fun z (a,b,c,s) =>
+        (z &&& a) ||| ((z &&& b) <<< (3*s)) ||| ((z &&& c) >>> (3*s))) w
+      let v := flips.foldl (fun z (a,b,s) => ((z &&& a) <<< (3*s)) ||| ((z &&& b) >>> (3*s))) u
+      moves.foldl (fun z (m,s) => let q := z + ((z &&& m) >>> (3*s))
+                                  q - 3*(((q+ones) &&& (ones <<< 2)) >>> 2)) v
+    fun i => ((advance^[i] 1 % 8 : ℕ) : ZMod 3)
+  exact det_hankel_double_ne_zero s 12283 h1 h2
 
 end OMA.R_oeis_a259782_R1_H2_R1
