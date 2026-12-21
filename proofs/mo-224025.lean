@@ -16,12 +16,8 @@ lemma balances : ∃ t, t ∈ Set.Icc (5 : ℝ) 15 ∧ balance t = 0 := by
     unfold balance near far
     fun_prop
   have h5 : 0 ≤ balance 5 := by
-    have h20 := Real.sq_sqrt (by norm_num : 0 ≤ (20 : ℝ))
-    have h80 := Real.sq_sqrt (by norm_num : 0 ≤ (80 : ℝ))
-    have hp : Real.sqrt 20 ≤ 14 / 3 := by
-      nlinarith [sq_nonneg (Real.sqrt 20 - 14 / 3)]
-    have hq : Real.sqrt 80 ≤ 28 / 3 := by
-      nlinarith [sq_nonneg (Real.sqrt 80 - 28 / 3)]
+    have hp : Real.sqrt 20 ≤ 14 / 3 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
+    have hq : Real.sqrt 80 ≤ 28 / 3 := Real.sqrt_le_iff.2 ⟨by norm_num, by norm_num⟩
     norm_num [balance, near, far]
     linarith
   have h15 : balance 15 ≤ 0 := by
@@ -67,14 +63,8 @@ lemma not_concyclic {t : ℝ} (ht : 5 ≤ t) (heq : balance t = 0) :
   simp [hx, hy] at h0 h4
   have ht' : t = 5 := by nlinarith [sq_nonneg (t - 5)]
   subst t
-  have h20 := Real.sq_sqrt (by norm_num : 0 ≤ (20 : ℝ))
-  have h80 := Real.sq_sqrt (by norm_num : 0 ≤ (80 : ℝ))
-  have hp : Real.sqrt 20 < 14 / 3 := by
-    by_contra! hh
-    nlinarith [mul_nonneg (sub_nonneg.mpr hh) (Real.sqrt_nonneg 20)]
-  have hq : Real.sqrt 80 < 28 / 3 := by
-    by_contra! hh
-    nlinarith [mul_nonneg (sub_nonneg.mpr hh) (Real.sqrt_nonneg 80)]
+  have hp : Real.sqrt 20 < 14 / 3 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
+  have hq : Real.sqrt 80 < 28 / 3 := (Real.sqrt_lt' (by norm_num)).2 (by norm_num)
   norm_num [balance, near, far] at heq
   linarith
 

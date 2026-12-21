@@ -448,7 +448,7 @@ batch_unlock() {
 # One identity per outstanding batch. Keep the old five-column records readable
 # by recover. Publish the binding under the lock BEFORE publishing the first
 # queue row, even when signing or delivery is deferred until a later invocation.
-batch_identity() {  # check | add | send | release
+batch_identity() {  # check | add | send | final | release
   local owner
   owner=${2:-$(site_handle)} || return 1
   python3 -I -c '
@@ -476,7 +476,7 @@ try:
         record = json.loads(journal.read_bytes())
         if record["base"] != base or not same_owner(record["handle"]):
             sys.exit(error)
-    if binding.exists() and (active or mode == "release"):
+    if binding.exists() and (active or mode in ("final", "release")):
         saved = json.loads(binding.read_bytes())
         if not isinstance(saved, dict) or saved.keys() != identity.keys() or saved["base"] != base or not same_owner(saved["handle"]):
             sys.exit(error)
@@ -560,6 +560,10 @@ try:
     data.decode("utf-8")
 except UnicodeDecodeError:
     sys.exit("oma: only UTF-8 Lean files can be submitted")' "$1" || die "could not queue $1"
+  # Finish interrupted receipt bookkeeping before binding a new batch.
+  if [[ -e $BATCH_DIR/site.pending && ! -s $BATCH_DIR/sending.tsv && ! -s $BATCH_DIR/queue.tsv ]]; then
+    batch_send_locked || exit 1
+  fi
   # Stage in our lock so a rejected read neither leaves nor overwrites recovery evidence.
   batch_read add "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" <<< "$3"$'\t'"$4" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/lock/queue.tmp" &&
     printf '%s\t%s\t%s\t%s\t%s\n' "$queued_at" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/lock/queue.tmp" || die "could not write the batch"
@@ -649,11 +653,18 @@ batch_keepalive() {
 batch_send() (
   umask 077
   batch_lock; trap batch_unlock EXIT
+  batch_send_locked
+)
+batch_send_locked() (
+  local mode=send
   batch_read send "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" > "$BATCH_DIR/lock/rows" ||
     die "could not read your batch"
-  [ -s "$BATCH_DIR/lock/rows" ] || { echo "oma: no file waits in your batch"; exit 0; }
+  if [[ ! -s $BATCH_DIR/lock/rows ]]; then
+    [[ -e $BATCH_DIR/site.pending || -L $BATCH_DIR/site.pending ]] || { echo "oma: no file waits in your batch"; exit 0; }
+    mode=final
+  fi
   owner=$(site_handle) || exit 1
-  batch_identity send "$owner" || exit 1
+  batch_identity "$mode" "$owner" || exit 1
   rc=0
   OMA_SITE_KEY="$site_key" python3 -I - "$SITE" "$owner" <<'PY' || rc=$?
 import hashlib, http.client, json, os, random, re, secrets, subprocess, sys, tempfile, time
@@ -779,18 +790,18 @@ def prepare(rows):
     replace(journal, json.dumps(record))
     return record
 
-def post(record, files, sid, resume):
-    def lookup():
-        status, result, _ = request("/api/submissions/" + sid)
-        if status == 404:
-            return None
-        if status != 200 or result.get("id") != sid or result.get("manifest") != record["manifest"]:
-            stop("could not confirm the prior submission " + sid)
-        return dict(ok=True, mode=result["state"], submission=sid,
-                    receipts=result["receipts"], rejected=result["rejected"])
+def lookup(record, sid):
+    status, result, _ = request("/api/submissions/" + sid)
+    if status == 404:
+        return None
+    if status != 200 or result.get("id") != sid or result.get("manifest") != record["manifest"]:
+        stop("could not confirm the prior submission " + sid)
+    return dict(ok=True, mode=result["state"], submission=sid,
+                receipts=result["receipts"], rejected=result["rejected"])
 
+def post(record, files, sid, resume):
     if resume:
-        known = lookup()
+        known = lookup(record, sid)
         if known:
             return known
         if time.time() - record["at"] > 840:
@@ -810,7 +821,7 @@ def post(record, files, sid, resume):
         if status == 200:
             return reply
         if status == 409 and reply == "replay":
-            known = lookup()
+            known = lookup(record, sid)
             if known:
                 return known
         if status in (400, 401, 403, 413):
@@ -861,6 +872,32 @@ def send():
     # Preserve the nonce of an uncertain send even if a newer draft arrived.
     # Older clients may have left both sending.tsv and queue.tsv behind.
     rows = (lock / "rows").read_text(encoding="utf-8").splitlines()
+    if not rows:
+        # The final save can leave an empty sending.tsv before journal.unlink().
+        # Never retry a POST without queue rows. Require the exact live record.
+        record = json.loads(journal.read_text())
+        lines = record["manifest"].splitlines()
+        if (not sending.is_file() or not 8 <= len(lines) <= 207 or lines[1] != "handle " + record["handle"]
+                or not re.fullmatch("[0-9a-f]{32}", record["nonce"]) or lines[5] != "nonce " + record["nonce"]):
+            stop("inconsistent final journal")
+        files = {}
+        for line in lines[7:]:
+            tag, path, blob, digest = line.split()
+            if tag != "file" or not re.fullmatch("[0-9a-f]{40}", blob) or path in files:
+                stop("invalid final journal")
+            data = content((None, path, blob, None, None))
+            if sha(data) != digest:
+                stop("incorrect final digest")
+            files[path] = data.decode()
+        sid = sha((record["handle"] + " " + record["nonce"]).encode())[:24]
+        reply = lookup(record, sid)
+        if (not reply or reply["mode"] != "live" or sorted(files) != sorted(record["paths"])
+                or len(confirm(reply, files, sid)) != len(files)):
+            stop("unconfirmed final delivery")
+        journal.unlink()
+        sending.unlink()
+        print("oma: confirmed the previous delivery " + sid)
+        return
     pending = {(row[1], row[2]): row for row in (line.split("\t") for line in rows)}
     def save():
         replace(sending, "".join("\t".join(row) + "\n" for row in pending.values()))

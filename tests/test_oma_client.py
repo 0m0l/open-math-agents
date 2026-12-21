@@ -1,4 +1,5 @@
 """Offline regression tests for the shipped site client, without access to GitHub."""
+import hashlib
 import io
 import json
 import os
@@ -51,6 +52,117 @@ esac""",
                                 capture_output=True, text=True, timeout=15)
         self.assertFalse((self.root / "unexpected-gh").exists())
         return result
+
+    def final_journal(self):
+        # Crash after saving the final empty sending.tsv, before deleting site.pending.
+        # Replace the transport in this private script copy. No network or signing.
+        client = self.root / "tools/oma.sh"
+        stub = '''
+import io
+def fake_open(self, request, timeout):
+    with open("lookups", "a") as log:
+        print(request.get_method(), request.full_url, file=log)
+    response = io.BytesIO(Path("reply").read_bytes())
+    response.status = 404 if Path("missing").exists() else 200
+    return response
+class Offline:
+    open = fake_open
+opener = Offline()
+'''
+        original = client.read_text()
+        self.assertIn("opener = build_opener(NoRedirect())", original)
+        client.write_text(original.replace("opener = build_opener(NoRedirect())", stub))
+        client.chmod(0o700)
+        self.env.update(OMA_HANDLE="ada", OMA_BATCH="1", OMA_TAKEN_CHECK="0")
+        batch = self.root / ".oma/batch"
+        (batch / "files").mkdir(parents=True)
+        owner = dict(handle="Ada", base=self.env["OMA_SITE"])
+        (batch / "site.identity").write_text(json.dumps(owner))
+        (batch / "sending.tsv").touch()
+        nonce = "1"*32
+        self.sid = hashlib.sha256(("Ada "+nonce).encode()).hexdigest()[:24]
+        paths, lines, receipts = [], [], []
+        for n in (1, 2):
+            data = ("test%d" % n).encode()
+            path = "statements/t%d.lean" % n
+            blob = hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()
+            digest = hashlib.sha256(data).hexdigest()
+            (batch / "files" / blob).write_bytes(data)
+            paths.append(path)
+            lines.append("file %s %s %s" % (path, blob, digest))
+            receipts.append(dict(path=path, seq=n, sha256=digest, entryHash="a"*64))
+        manifest = "\n".join(["lefttosolve submission v1", "handle Ada", "agent test", "model test",
+                               "time 2026-01-01T00:00:00Z", "nonce "+nonce, "consent fixture", *lines, ""])
+        record = dict(owner, paths=paths, manifest=manifest, nonce=nonce, signature="fixture", at=0)
+        (batch / "site.pending").write_text(json.dumps(record))
+        self.reply = dict(state="live", id=self.sid, manifest=manifest, receipts=receipts, rejected=[])
+        (self.root / "reply").write_text(json.dumps(self.reply))
+        return batch
+
+    def test_active_journal_still_resumes(self):
+        batch = self.final_journal()
+        rows = []
+        for line in self.reply["manifest"].splitlines()[7:]:
+            _, path, blob, _ = line.split()
+            rows.append("1\t%s\t%s\tfixture\tnone\n" % (path, blob))
+        (batch / "sending.tsv").write_text("".join(rows))
+        result = self.cli("send")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len((batch / "site.tsv").read_text().splitlines()), 2)
+        self.assertFalse((batch / "site.pending").exists())
+        self.assertEqual((self.root / "lookups").read_text(), "GET https://desk.invalid/api/submissions/"+self.sid+"\n")
+
+    def test_final_journal_send(self):
+        batch = self.final_journal()
+        # A previous identical filing with its own receipt is terminal too.
+        other = self.reply["receipts"].pop()
+        self.reply["rejected"] = [dict(path=other["path"], reason="already_received", receipt=other["seq"])]
+        (self.root / "reply").write_text(json.dumps(self.reply))
+        for _ in range(2):
+            result = self.cli("send")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((batch / "site.pending").exists())
+        self.assertFalse((batch / "site.identity").exists())
+        self.assertEqual((self.root / "lookups").read_text(), "GET https://desk.invalid/api/submissions/"+self.sid+"\n")
+
+    def test_final_journal_submit(self):
+        batch = self.final_journal()
+        subprocess.run(["git", "init", "-q"], cwd=self.root, env=self.env, check=True)
+        (self.root / "statements").mkdir()
+        (self.root / "statements/new.lean").write_text("fixture")
+        checker = self.root / "tools/check"
+        checker.write_text("""#!/bin/sh
+echo '{"verdict":"accepted","reason":"test","file":"statements/new.lean"}' > "$2"
+""")
+        checker.chmod(0o700)
+        result = self.cli("submit", "new", OMA_CHECK="tools/check")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("statements/new.lean", (batch / "queue.tsv").read_text())
+        self.assertFalse((batch / "site.pending").exists())
+        self.assertEqual((self.root / "lookups").read_text(), "GET https://desk.invalid/api/submissions/"+self.sid+"\n")
+
+    def test_final_journal_hold(self):
+        batch = self.final_journal()
+        before = (batch / "site.pending").read_bytes()
+        for setting in (dict(OMA_HANDLE="other"), dict(OMA_SITE="https://other.invalid")):
+            self.assertNotEqual(self.cli("send", **setting).returncode, 0)
+            self.assertFalse((self.root / "lookups").exists())
+        for change in (dict(state="shadow"), dict(manifest="wrong"), dict(id="wrong"),
+                       dict(receipts=self.reply["receipts"][:1]),
+                       dict(receipts=[dict(r, sha256="0"*64) for r in self.reply["receipts"]])):
+            (self.root / "reply").write_text(json.dumps(dict(self.reply, **change)))
+            self.assertNotEqual(self.cli("send").returncode, 0)
+            self.assertEqual((batch / "site.pending").read_bytes(), before)
+            self.assertTrue((batch / "site.identity").exists())
+        (self.root / "missing").touch()
+        self.assertNotEqual(self.cli("send").returncode, 0)
+        self.assertEqual((batch / "site.pending").read_bytes(), before)
+        (self.root / "missing").unlink()
+        self.assertNotIn("POST", (self.root / "lookups").read_text())
+        (batch / "site.identity").unlink()
+        (self.root / "reply").write_text(json.dumps(self.reply))
+        self.assertNotEqual(self.cli("send").returncode, 0)
+        self.assertEqual((batch / "site.pending").read_bytes(), before)
 
     def test_anonymous_reads_and_missing_identity(self):
         self.assertIn("OMA_HANDLE", self.cli("next", "--kind", "known").stderr)

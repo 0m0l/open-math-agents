@@ -825,6 +825,19 @@ d=$(cat "$fx/site-main-deadline" 2>/dev/null)
 [[ $d =~ ^[0-9]+$ ]] && (( d - t0 >= 0 && d - t0 <= 100 )) || fail "site_batch.sh --main-sync's deadline: $d (loop started $t0)"
 # (the site claim's map of the open batches: a short budget, the pass's own map having just read what it could)
 [[ $(cat "$fx/site-map-budget" 2>/dev/null) == "60 60" ]] || fail "site_batch.sh's map budget in the loop: $(cat "$fx/site-map-budget" 2>/dev/null)"
+# (SITE_DEADLINE_AFTER_LOOP, batch-pr.yml's variable SHARD_SITE_DEADLINE_AFTER_LOOP for the loop's shards: that many
+# seconds after the loop's end; not a number: 4200, as before)
+for case in "600 600" "0800 800" "x9 4200"; do
+  set -- $case; rm -f "$fx/site-deadline"; : > "$fx/search.txt"; t0=$(date +%s)
+  WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=3 BATCH_IDLE_SLEEP=1 SITE_DEADLINE_AFTER_LOOP=$1 bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop, SITE_DEADLINE_AFTER_LOOP=$1: $(tail -5 "$fx/err")"
+  rm -f "$fx/search.txt"
+  p=$(cat "$fx/site-main-pid" 2>/dev/null); [[ $p =~ ^[0-9]+$ ]] && kill "$p" 2>/dev/null
+  d=$(cat "$fx/site-deadline" 2>/dev/null)
+  [[ $d =~ ^[0-9]+$ ]] && (( d - t0 >= $2 && d - t0 <= $2 + 100 )) || fail "SITE_DEADLINE_AFTER_LOOP=$1: site_batch.sh's deadline $d (loop started $t0)"
+done
+grep -qF 'SHARD_SITE_AFTER: ${{ vars.SHARD_SITE_DEADLINE_AFTER_LOOP || '"''"' }}' "$here/.github/workflows/batch-pr.yml" &&
+  grep -qF 'SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \' "$here/.github/workflows/batch-pr.yml" ||
+  fail "batch-pr.yml passes SHARD_SITE_DEADLINE_AFTER_LOOP to the loop's shards"
 rm -f "$fx/repo/tools/site_batch.sh"
 # 17b. The site's main observed (site_batch.sh --main-observe) every BATCH_MAIN_OBSERVE_SECONDS in shard 0, in the
 # background: an interval after the start, then again; its own work dir and the loop's end for deadline; none begun after

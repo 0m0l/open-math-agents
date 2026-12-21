@@ -255,7 +255,8 @@ else
 # directory $BC.site.<slot>, and the ref it fetches main into, refs/batch/main-s<slot>, BATCH_MAIN_REF, so a slower
 # fetch of one never moves the other's main back), with markers named by the claim's number in the lane, never reused
 # ($BC.ov/<n>.checked, .landed, .rc, .pid, .log). A claim starts only when none runs, or when the one running has ended
-# its checks (<n>.checked: it is landing), so at most two at once: one checking, one landing. Each is a process of its
+# its checks (<n>.checked: it is landing, or only lands a ladder's links, tools/site_batch_remote.sh r_checked_early,
+# still sending the links' dependents), so at most two at once: one checking, one landing. Each is a process of its
 # own, with its own lease renewals (tools/site_batch.sh renews its claim while it lives, whatever the other does). Each
 # is told the marker of the claim before it (SITE_LAND_AFTER: <n-1>.landed, written by tools/site_batch.sh once its
 # landing is over, and by the slot's shell when the claim ends, however it ended, or by this loop when neither the

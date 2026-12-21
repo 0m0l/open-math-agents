@@ -20,20 +20,19 @@ private theorem digits_bound (m b : ℕ) (hm : 0 < m) (hb : 10 ≤ b) :
     by_cases hs : m < 10
     · unfold readBase
       rw [Nat.digits_of_lt 10 m (by omega) hs, Nat.log_of_lt hs]
-      simpa [Nat.ofDigits] using (And.intro (show 1 ≤ m by omega) hs)
+      tauto
     · have hq : 0 < m/10 := by omega
       obtain ⟨hl,hu⟩ := ih (m/10) (by omega) hq
       have eqn : readBase m b = m%10 + b*readBase (m/10) b := by
         unfold readBase
-        rw [Nat.digits_eq_cons_digits_div (by decide : 1<10) (by omega : m ≠ 0), Nat.ofDigits_cons]
+        aesop
       rw [eqn, Nat.log_of_one_lt_of_le (by decide : 1<10) (by omega : 10 ≤ m), pow_succ']
       have hl' := Nat.mul_le_mul_left b hl
       have hu' := Nat.mul_le_mul_left b (Nat.succ_le_of_lt hu)
       rw [Nat.mul_succ] at hu'
       constructor
       · omega
-      · rw [← Nat.mul_assoc, Nat.mul_comm 10 b, Nat.mul_assoc]
-        omega
+      · grind
 
 private theorem base_le (m b : ℕ) (hm : 10 ≤ m) (hb : 10 ≤ b) : b ≤ readBase m b := by
   have hd : 1 ≤ Nat.log 10 m := Nat.le_log_of_pow_le (by decide) (by simpa using hm)
@@ -54,7 +53,7 @@ private theorem initial_upper (r : ℕ) (hr : r ≤ 90) (b : ℕ) (hb : 10 ≤ b
       ascending (r+1) b = ascending r (readBase (10+r) b) := rfl
       _ ≤ 10^r*readBase (10+r) b := ih (by omega) _ (hb.trans (base_le _ _ hi hb))
       _ ≤ 10^r*(10*b) := Nat.mul_le_mul_left _ hu.le
-      _ = 10^(r+1)*b := by rw [pow_succ, Nat.mul_assoc]
+      _ = 10^(r+1)*b := by grind
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
@@ -75,10 +74,7 @@ private theorem product_bounds (r : ℕ) (hr : 90 ≤ r) :
     let d := Nat.log 10 (10+r)
     have hd : 2 ≤ d := Nat.le_log_of_pow_le (by decide) (by change 100 ≤ 10+r; omega)
     have hD' : 2 ≤ d*D := le_trans hd (by simpa using Nat.mul_le_mul_left d hD)
-    have start : 10 ≤ descending r 10 := by
-      have h := Nat.pow_le_pow_right (by decide : 0 < (10:ℕ)^48) hD
-      rw [pow_one] at h
-      exact le_trans (by decide : 10 ≤ (10:ℕ)^48) (h.trans hg)
+    have start : 10 ≤ descending r 10 := by grind
     refine ⟨d*D, by omega, fun _ => hD', ?_, ?_⟩
     · intro b hb
       let v := readBase (10+r) b
@@ -108,7 +104,7 @@ theorem compare_orders (r : ℕ) : ascending r 10 ≤ descending r 10 := by
     change 10^90*(10^2)^D ≤ ((10:ℕ)^48)^D
     rw [← pow_mul, ← pow_add, ← pow_mul]
     exact Nat.pow_le_pow_right (by decide) (by omega)
-  exact (ha 10 (by decide)).trans (h.trans hg)
+  grind
 
 end DungeonComparison
 
