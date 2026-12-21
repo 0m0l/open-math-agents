@@ -51,6 +51,7 @@ private lemma three_dvd_sigma_101_pow {k : ℕ} (hk : k % 4 = 1) :
     simp only [h101_neg]
     obtain ⟨t, ht⟩ : ∃ t, k + 1 = 2 * t := ⟨(k + 1) / 2, by omega⟩
     rw [ht]
+    clear ht
     induction t with
     | zero => simp
     | succ s ih =>
@@ -66,7 +67,7 @@ private lemma mul_sigma_dvd_of_exact_squares {m : ℕ}
     9 ∣ σ 1 (m ^ 2) := by
   have hp13 : Nat.Prime 13 := by norm_num
   have hp307 : Nat.Prime 307 := by norm_num
-  have hcop_13_307 : Nat.Coprime 13 307 := by norm_num
+  have hcop_13_307 : Nat.Coprime 13 307 := by decide
   have hm_13_307 : 13 * 307 ∣ m := hcop_13_307.mul_dvd_of_dvd_of_dvd h13 h307
   rcases hm_13_307 with ⟨r, hr⟩
   have hnot13_r : ¬ 13 ∣ r := by
@@ -97,9 +98,10 @@ private lemma mul_sigma_dvd_of_exact_squares {m : ℕ}
     rw [ArithmeticFunction.sigma_one_apply_prime_pow hp307]
     refine ⟨31519, ?_⟩
     norm_num [Finset.sum_range_succ]
-  have h9 : 3 * 3 ∣ σ 1 (13 ^ 2) * σ 1 (307 ^ 2) := mul_dvd_mul hs13 hs307
-  rw [← mul_assoc]
-  exact dvd_mul_of_dvd_left h9 _
+  have h_pair (A B C : ℕ) (ha : 3 ∣ A) (hb : 3 ∣ B) : 9 ∣ A * (B * C) := by
+    rw [← mul_assoc]
+    exact dvd_mul_of_dvd_left (mul_dvd_mul ha hb) C
+  exact h_pair (σ 1 (13 ^ 2)) (σ 1 (307 ^ 2)) (σ 1 (r ^ 2)) hs13 hs307
 
 /-- Higher prime power branch (`9 ∣ m ∨ 289 ∣ m`) with `k % 20 ≠ 9`. -/
 def H1 : Prop :=
@@ -129,7 +131,7 @@ theorem main : H1 → H2 → OMA.R_mse_468037_R1_H2_R1_H2_R2.H1 := by
       rw [← hsig_mul]; exact dvd_mul_of_dvd_left h5sig _
     have hp5 : Nat.Prime 5 := by norm_num
     have h5n : 5 ∣ 101 ^ k * m ^ 2 :=
-      (by norm_num : Nat.Coprime 5 2).dvd_of_dvd_mul_left h5prod
+      (by decide : Nat.Coprime 5 2).dvd_of_dvd_mul_left h5prod
     rcases hp5.dvd_mul.mp h5n with h5_101 | h5_m2
     · have : 5 ∣ 101 := hp5.dvd_of_dvd_pow h5_101
       omega
@@ -150,9 +152,9 @@ theorem main : H1 → H2 → OMA.R_mse_468037_R1_H2_R1_H2_R2.H1 := by
         rw [← hsig_mul]
         exact mul_dvd_mul h3_101 h9_m2
       have h27_n : 27 ∣ 101 ^ k * m ^ 2 :=
-        (by norm_num : Nat.Coprime 27 2).dvd_of_dvd_mul_left h27
+        (by decide : Nat.Coprime 27 2).dvd_of_dvd_mul_left h27
       have hcop_27_101 : Nat.Coprime 27 (101 ^ k) :=
-        (by norm_num : Nat.Coprime 27 101).pow_right k
+        (by decide : Nat.Coprime 27 101).pow_right k
       have h27_m2 : 27 ∣ m ^ 2 := hcop_27_101.dvd_of_dvd_mul_left h27_n
       have h9_m : 9 ∣ m := by
         have h3_m : 3 ∣ m := dvd_trans (by norm_num : 3 ∣ 51) h51
