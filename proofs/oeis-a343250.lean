@@ -208,12 +208,12 @@ lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     rw [Finset.lcm_dvd_iff]
     intro j hj
     rw [mem_filter, mem_Icc] at hj
-    have hd_gcd : ((choose n j : ℚ) / (n : ℚ)).den ∣ gcd n j :=
+    have hd_gcd : ((choose n j : ℚ) / (n : ℚ)).den ∣ Nat.gcd n j :=
       den_choose_div_dvd_gcd hn hj.1.1
     have hd_n : ((choose n j : ℚ) / (n : ℚ)).den ∣ n :=
       dvd_trans hd_gcd (gcd_dvd_left n j)
     have hd_j : ((choose n j : ℚ) / (n : ℚ)).den ∣ j :=
-      dvd_trans hd_gcd (gcd_dvd_right n j)
+      dvd_trans hd_gcd (Nat.gcd_dvd_right n j)
     have hcop_p : Coprime ((choose n j : ℚ) / (n : ℚ)).den (p ^ (n.factorization p)) := by
       apply Nat.Coprime.pow_right
       rw [coprime_comm, hp.coprime_iff_not_dvd]
@@ -324,7 +324,7 @@ lemma solve_prime (p : ℕ) (hp : p.Prime) : ∀ n : ℕ, 1 ≤ n →
     obtain ⟨j, hj, hjd⟩ := hex
     rw [mem_filter, mem_Icc] at hj
     have hd_j : q ^ (n.factorization q) ∣ j :=
-      dvd_trans hjd (dvd_trans (den_choose_div_dvd_gcd hn hj.1.1) (gcd_dvd_right n j))
+      dvd_trans hjd (dvd_trans (den_choose_div_dvd_gcd hn hj.1.1) (Nat.gcd_dvd_right n j))
     have := le_of_dvd (by omega) hd_j
     omega
   exact hnot_dvd hqe_dvd_L
