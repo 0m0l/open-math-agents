@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a041243
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/ce9b04c0978e9495a1c9a96ac874e1ca5bec1d4a/proofs/oeis-a041243.lean
 open GenContFract OMA.S_oeis_a041243 Int
 
 def nxt (x : ℤ × ℤ) : ℤ × ℤ :=
@@ -61,17 +62,18 @@ theorem ap (n : ℕ) : a n = (p n).1 ∧ a (n + 1) = (p n).2 := by
   | zero => simp [a, p, first_den_eq (hs 0)]
   | succ n ih => exact ⟨ih.2, (dens_recurrence (hs (n + 1)) ih.1 ih.2).trans (by simp [p])⟩
 
-theorem Z (n : ℕ) : (p (n + 32)).1 = 5177198 * (p (n + 16)).1 - (p n).1 ∧
-    (p (n + 33)).1 = 5177198 * (p (n + 17)).1 - (p (n + 1)).1 := by
-  induction n with
-  | zero => set_option maxRecDepth 9999 in decide
-  | succ n ih =>
-    have r : ∀ m, (p (m + 2)).1 = pq (m + 2) * (p (m + 1)).1 + (p m).1 := fun _ => rfl
-    have h : ∀ m, pq (m + 17) = pq (m + 1) := fun m => by simp only [pq, sp]
-    have a : pq (n + 16 + 2) = pq (n + 2) := h (n + 1)
-    refine ⟨ih.2, ?_⟩
-    linear_combination r (n + 32) - 5177198 * r (n + 16) + r n + ih.1 + pq (n + 2) * ih.2 +
-      (p (n + 33)).1 * ((h (n + 17)).trans a) - 5177198 * (p (n + 17)).1 * a
+-- Periodicity makes all three denominators obey the same second-order
+-- recursion, so the initial two identities propagate together.
+set_option maxRecDepth 9999 in
+theorem Z (n : ℕ) :
+    (p (n + 32)).1 = 5177198 * (p (n + 16)).1 - (p n).1 := by
+  induction n using Nat.twoStepInduction with
+  | zero | one => decide
+  | more n h₀ h₁ =>
+    have r (m) : (p (m + 2)).1 = pq (m + 2) * (p (m + 1)).1 + (p m).1 := rfl
+    have h (m) : pq (m + 17) = pq (m + 1) := by simp only [pq, sp]
+    rw [r (n + 32), r (n + 16), r n, h (n + 17), h (n + 1), h₁, h₀]
+    ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a041243.main := fun n => by
-  rw [(ap _).1, (ap _).1, (ap n).1]; exact_mod_cast (Z n).1
+  rw [(ap _).1, (ap _).1, (ap n).1]; exact_mod_cast Z n
