@@ -1,24 +1,28 @@
 import OMAStatements.S_mo_253296
 import Mathlib
 
-/-- Left/right multiplication by a permutation matrix reindexes rows/columns, so both claims reduce to entrywise comparisons of 0/1 adjacency entries. -/
+-- Problem: mo-253296
+-- Upstream: https://mathoverflow.net/questions/253296
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
+
+
+
 theorem OMA.solution : type_of% @OMA.S_mo_253296.main := by
-  intro V R _ _ _ _ G _ σ P
-  have hP : P = σ.toPEquiv.toMatrix := rfl
-  have hPt : P.transpose = (σ⁻¹).toPEquiv.toMatrix := Matrix.transpose_permMatrix σ
+  intro V R _ _ _ _ G _ σ
+  dsimp only
   constructor
-  · rw [hPt, hP, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
-    ext i j
-    simp [SimpleGraph.adjMatrix_apply, Equiv.Perm.inv_def]
-  · rw [hP, PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+  · rw [Matrix.transpose_permMatrix, Equiv.Perm.permMatrix, Equiv.Perm.permMatrix,
+      PEquiv.toMatrix_toPEquiv_mul, PEquiv.mul_toMatrix_toPEquiv]
+    rfl
+  · rw [Equiv.Perm.permMatrix, PEquiv.toMatrix_toPEquiv_mul,
+      PEquiv.mul_toMatrix_toPEquiv]
     constructor
     · intro h u v
-      have := congrFun (congrFun h u) (σ v)
-      simp only [Matrix.submatrix_apply, id, SimpleGraph.adjMatrix_apply, Equiv.symm_apply_apply] at this
-      by_cases h1 : G.Adj (σ u) (σ v) <;> by_cases h2 : G.Adj u v <;> simp [h1, h2] at this ⊢
+      have e := congrArg (fun M : Matrix V V R => M u (σ v)) h
+      simp only [Matrix.submatrix_apply, id_eq, Equiv.symm_apply_apply,
+        SimpleGraph.adjMatrix_apply] at e
+      by_cases a : G.Adj u v <;> by_cases b : G.Adj (σ u) (σ v) <;> simp [a, b] at e ⊢
     · intro h
-      ext i j
-      simp only [Matrix.submatrix_apply, id, SimpleGraph.adjMatrix_apply]
-      have := h i (σ.symm j)
-      rw [Equiv.apply_symm_apply] at this
-      simp [this]
+      ext u v
+      simp only [Matrix.submatrix_apply, id_eq, SimpleGraph.adjMatrix_apply]
+      simp only [h u (σ.symm v), Equiv.apply_symm_apply]
