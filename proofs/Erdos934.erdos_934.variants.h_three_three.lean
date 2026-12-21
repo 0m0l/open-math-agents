@@ -1,6 +1,15 @@
 import FormalConjectures.ErdosProblems.«934»
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
+open Finset renaming mem_filter → 𝒜,mem_erase → 𝒞,mem_sdiff → 𝒢,mem_biUnion → 𝒥,card_pos → 𝒩,card_le_one_iff → 𝒪,mem_union → 𝒬,mem_of_mem_erase → 𝒯,card_le_card → 𝒰,univ → 𝒱,disjoint_left → 𝒲,card_erase_of_mem → 𝒳,mem_union_left → 𝒵,card_union_of_disjoint → 𝒶,mem_singleton → 𝒷,eq_of_subset_of_card_le → 𝒸,sum_le_sum → 𝒹,mem_image → 𝒻,sum_const_nat → 𝒽,eq_empty_iff_forall_notMem → 𝒾,mem_union_right → 𝓀,mem_univ → 𝓁,sum_congr → 𝓂,card_eq_two → 𝓃,card_eq_one → 𝓅,card_union_le → 𝓆,card_biUnion → 𝓈,mem_image_of_mem → 𝓉,sum_add_distrib → 𝓊,card_biUnion_le → 𝓋,card_image_le → 𝓐,mem_sigma → 𝓑,card_bij → 𝓓,subset_univ → 𝓔,card_singleton → 𝓖,sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow → 𝓗,notMem_erase → 𝓚,mem_singleton_self → 𝓜,mem_insert_of_mem → 𝓢,card_univ → 𝓣,card_eq_sum_ones → 𝓥,mem_insert_self → 𝓦,card_insert_le → 𝓧,card_eq_one_iff_existsUnique → 𝓨,card_sdiff_add_card_eq_card → 𝓩,card_empty → 𝓪,card_image_of_injective → 𝓬,sum_eq_single_of_mem → 𝓭,card_sdiff_of_subset → 𝓮,disjoint_union_left → 𝓱,bipartiteBelow → 𝓶,bipartiteAbove → 𝓷,single_le_sum → 𝓹,filter_subset → 𝓺,card_eq_zero → 𝓼,sum_subset → 𝓾,mem_insert → 𝓿,card_sigma → 𝔀,sum_union → 𝔁,range → 𝔃,union_empty → 𝔉,sum_singleton → 𝔊,sum_range_zero → 𝔍,sum_range_succ → 𝔎,sum_finset_coe → 𝔏,sum_erase_add → 𝔐,sum_eq_zero_iff_of_nonneg → 𝔑,sum_eq_zero → 𝔒,sum_const → 𝔓,sum_comm → 𝔔,sdiff_subset → 𝔖,notMem_empty → 𝔗,mem_range → 𝔘,mem_inter → 𝔙,insert_subset_iff → 𝔚,ext → 𝔛,eq_univ_iff_forall → 𝔜,card_union_add_card_inter → 𝔞,card_image_iff → 𝔟,card_filter_add_card_filter_not → 𝔡,card_filter → 𝔢
+open Fintype renaming bijective_iff_injective_and_card → 𝒦,card → 𝒿,card_fin → 𝓫,card_coe → 𝔇
+open Function renaming Injective → 𝒴,Involutive → 𝓵,Bijective → 𝓸
+open List renaming contains_iff_mem → 𝓍,mem_toFinset → 𝓎,not_mem_nil → 𝓒,mem_cons → 𝓘,nodup_ofFn → 𝓯,mem_append → 𝓰,mem_map → 𝔅,toFinset_card_of_nodup → 𝔤,ofFn_zero → 𝔥,ofFn_cons → 𝔦,nodup_nil → 𝔧,nodup_cons → 𝔨,mem_filterMap → 𝔩,any_eq_true → 𝔪
+open Matrix renaming cons_val_zero' → 𝓳,cons_val_succ' → 𝓴,vecCons → 𝔈
+open Nat renaming cast_one → 𝓌,cast_add → 𝓛,eq_zero_of_not_pos → 𝓻,zero_le → 𝓽,add_le_add → 𝔄
+open Option.some renaming injEq → 𝓲
+open Set renaming ncard_coe_finset → 𝓇,mem_singleton_iff → 𝓏,eq_empty_iff_forall_notMem → 𝓙,mem_insert_iff → 𝓠,mem_toFinset → 𝔂
+
 
 /-! A breadth-first count excludes triangles and four-cycles. The remaining 16-vertex configurations reduce to finite templates, and the subdivided Heawood graph attains 22 edges. Theorem 2 of https://arxiv.org/abs/2103.11898. -/
 
@@ -29,27 +38,27 @@ private def secondLayer (u v : V) : Finset V :=
 
 private theorem erase_roots_card (u v : V) (huv : G.Adj u v) :
     ((G.neighborFinset u).erase v).card = G.degree u - 1 := by
-  rw [Finset.card_erase_of_mem ((G.mem_neighborFinset u v).2 huv), G.card_neighborFinset_eq_degree]
+  rw [𝒳                        ((G.mem_neighborFinset u v).2 huv), G.card_neighborFinset_eq_degree]
 
 private theorem outside_degree_card {x p : V} {S : Finset V}
     (hp : p ∈ S) (hxp : G.Adj x p) :
     (G.neighborFinset x \ S).card ≤ G.degree x - 1 := by
   have hs : G.neighborFinset x \ S ⊆ (G.neighborFinset x).erase p := by
     intro y hy
-    obtain ⟨hyN, hyS⟩ := Finset.mem_sdiff.mp hy
-    exact Finset.mem_erase.mpr ⟨fun h => hyS (h.symm ▸ hp), hyN⟩
-  exact (Finset.card_le_card hs).trans_eq (erase_roots_card G x p hxp)
+    obtain ⟨hyN, hyS⟩ := 𝒢.mp                hy
+    exact 𝒞.mpr                ⟨fun h => hyS (h.symm ▸ hp), hyN⟩
+  exact (𝒰                   hs).trans_eq (erase_roots_card G x p hxp)
 
 private theorem firstLayer_parent {u v x : V} (hx : x ∈ firstLayer G u v) :
     ∃ p ∈ ({u,v} : Finset V), G.Adj x p := by
-  rcases Finset.mem_union.mp hx with hx | hx
-  · exact ⟨u, by simp, ((G.mem_neighborFinset u x).mp (Finset.mem_of_mem_erase hx)).symm⟩
-  · exact ⟨v, by simp, ((G.mem_neighborFinset v x).mp (Finset.mem_of_mem_erase hx)).symm⟩
+  rcases 𝒬.mp                hx with hx | hx
+  · exact ⟨u, by simp, ((G.mem_neighborFinset u x).mp (𝒯                       hx)).symm⟩
+  · exact ⟨v, by simp, ((G.mem_neighborFinset v x).mp (𝒯                       hx)).symm⟩
 
 private theorem secondLayer_parent {u v x : V} (hx : x ∈ secondLayer G u v) :
     ∃ p ∈ firstLayer G u v, G.Adj x p := by
-  obtain ⟨p, hp, hx'⟩ := Finset.mem_biUnion.mp hx
-  have hN := (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp hx').1).1
+  obtain ⟨p, hp, hx'⟩ := 𝒥.mp                  hx
+  have hN := (𝒢.mp                (𝒢.mp                hx').1).1
   exact ⟨p, hp, ((G.mem_neighborFinset p x).mp hN).symm⟩
 
 private theorem close_vertex_in_layers {u v r z : V} (hr : r ∈ ({u,v} : Finset V))
@@ -64,9 +73,9 @@ private theorem close_vertex_in_layers {u v r z : V} (hr : r ∈ ({u,v} : Finset
       have hbv : b ≠ v := fun h => hb (by simp [h])
       have hm : a = u ∨ a = v := by simpa using ha
       rcases hm with rfl | rfl
-      · exact Finset.mem_union_left _ (Finset.mem_erase.mpr
+      · exact 𝒵                     _ (𝒞.mpr               
           ⟨hbv, (G.mem_neighborFinset _ _).2 hab⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_erase.mpr
+      · exact 𝓀                      _ (𝒞.mpr               
           ⟨hbu, (G.mem_neighborFinset _ _).2 hab⟩)
   have hreach : G.Reachable r z := reachable_of_edist_ne_top (hz.trans_le le_top).ne
   obtain ⟨p, hp⟩ := hreach.exists_walk_length_eq_edist
@@ -91,8 +100,8 @@ private theorem close_vertex_in_layers {u v r z : V} (hr : r ∈ ({u,v} : Finset
         · exact Or.inl hw₀
         · by_cases hw₁ : w ∈ firstLayer G u v
           · exact Or.inr (Or.inl hw₁)
-          · exact Or.inr (Or.inr (Finset.mem_biUnion.mpr ⟨y, hy,
-              Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr
+          · exact Or.inr (Or.inr (𝒥.mpr                  ⟨y, hy,
+              𝒢.mpr                ⟨𝒢.mpr               
                 ⟨(G.mem_neighborFinset _ _).2 hyw, hw₀⟩, hw₁⟩⟩))
 
 omit [Fintype V] [LinearOrder V] [DecidableRel G.Adj] in
@@ -103,7 +112,7 @@ private theorem no_far_edges_near_either_root {u v x y : V}
   apply h
   refine ⟨u, v, x, y, huv, hxy, ?_⟩
   intro a ha b hb
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+  simp only [𝓠                 , 𝓏                    ] at ha hb
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
   · exact hn.1
   · exact hn.2.1
@@ -126,20 +135,20 @@ private theorem union_image_lt_of_shared_value {α β γ : Type*}
     ext c
     constructor
     · intro hc
-      obtain ⟨a, ha, hca⟩ := Finset.mem_biUnion.mp hc
-      obtain ⟨b, hb, hbc⟩ := Finset.mem_image.mp hca
-      exact Finset.mem_image.mpr ⟨⟨a,b⟩, Finset.mem_sigma.mpr ⟨ha,hb⟩, hbc⟩
+      obtain ⟨a, ha, hca⟩ := 𝒥.mp                  hc
+      obtain ⟨b, hb, hbc⟩ := 𝒻.mp                hca
+      exact 𝒻.mpr                ⟨⟨a,b⟩, 𝓑.mpr                ⟨ha,hb⟩, hbc⟩
     · intro hc
-      obtain ⟨p, hp, hpc⟩ := Finset.mem_image.mp hc
-      obtain ⟨ha,hb⟩ := Finset.mem_sigma.mp hp
-      exact Finset.mem_biUnion.mpr ⟨p.1, ha, Finset.mem_image.mpr ⟨p.2,hb,hpc⟩⟩
-  rw [hu, ← Finset.card_sigma]
+      obtain ⟨p, hp, hpc⟩ := 𝒻.mp                hc
+      obtain ⟨ha,hb⟩ := 𝓑.mp                hp
+      exact 𝒥.mpr                  ⟨p.1, ha, 𝒻.mpr                ⟨p.2,hb,hpc⟩⟩
+  rw [hu, ← 𝔀                ]
   change (P.image project).card < P.card
-  apply lt_of_le_of_ne Finset.card_image_le
+  apply lt_of_le_of_ne 𝓐                   
   intro he
-  have hinj := Finset.card_image_iff.mp he
+  have hinj := 𝔟.mp                     he
   have hEq : (⟨i,x⟩ : Σ _ : α, β) = ⟨j,y⟩ := hinj
-    (Finset.mem_sigma.mpr ⟨hi,hx⟩) (Finset.mem_sigma.mpr ⟨hj,hy⟩) hxy
+    (𝓑.mpr                ⟨hi,hx⟩) (𝓑.mpr                ⟨hj,hy⟩) hxy
   exact hij (congrArg Sigma.fst hEq)
 
 end CubicEdgeLayers
@@ -169,51 +178,51 @@ private theorem edge_root_bound_with_deficit {u v : V} (huv : G.Adj u v)
     rcases hh with rfl | rfl
     · by_cases hy : y = v
       · subst y
-        exact Finset.mem_insert_self _ _
-      · exact Finset.mem_insert_of_mem (Finset.mem_union_left _
-          (Finset.mem_image_of_mem _ (Finset.mem_erase.mpr ⟨hy, (G.mem_neighborFinset _ _).2 hxy⟩)))
+        exact 𝓦                      _ _
+      · exact 𝓢                        (𝒵                     _
+          (𝓉                       _ (𝒞.mpr                ⟨hy, (G.mem_neighborFinset _ _).2 hxy⟩)))
     · by_cases hy : y = u
       · subst y
         rw [Sym2.eq_swap]
-        exact Finset.mem_insert_self _ _
-      · exact Finset.mem_insert_of_mem (Finset.mem_union_right _
-          (Finset.mem_image_of_mem _ (Finset.mem_erase.mpr ⟨hy, (G.mem_neighborFinset _ _).2 hxy⟩)))
+        exact 𝓦                      _ _
+      · exact 𝓢                        (𝓀                      _
+          (𝓉                       _ (𝒞.mpr                ⟨hy, (G.mem_neighborFinset _ _).2 hxy⟩)))
   have h₁ {x y : V} (hx : x ∈ firstLayer G u v) (hxy : G.Adj x y) : s(x,y) ∈ E₀ ∪ E₁ := by
     have hmem {a b : V} (ha : a ∈ firstLayer G u v) (hab : G.Adj a b)
         (hb : b ∉ B) (hord : b ∉ firstLayer G u v ∨ a < b) : s(a,b) ∈ E₁ :=
-      Finset.mem_biUnion.mpr ⟨a, ha, Finset.mem_image_of_mem _
-        (Finset.mem_filter.mpr ⟨Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).2 hab, hb⟩, hord⟩)⟩
+      𝒥.mpr                  ⟨a, ha, 𝓉                       _
+        (𝒜.mpr                 ⟨𝒢.mpr                ⟨(G.mem_neighborFinset _ _).2 hab, hb⟩, hord⟩)⟩
     by_cases hy : y ∈ B
-    · exact Finset.mem_union_left _ (Sym2.eq_swap ▸ h₀ hy hxy.symm)
-    · apply Finset.mem_union_right
+    · exact 𝒵                     _ (Sym2.eq_swap ▸ h₀ hy hxy.symm)
+    · apply 𝓀                     
       by_cases hy' : y ∈ firstLayer G u v
       · by_cases hlt : x < y
         · exact hmem hx hxy hy (Or.inr hlt)
         · have hx' : x ∉ B := by
             intro hxB
             have hxuv : x = u ∨ x = v := by simpa [B] using hxB
-            rcases Finset.mem_union.mp hx with hu | hv
+            rcases 𝒬.mp                hx with hu | hv
             · rcases hxuv with rfl | rfl
-              · exact ((G.mem_neighborFinset _ _).1 (Finset.mem_of_mem_erase hu)).ne rfl
-              · exact Finset.notMem_erase _ _ hu
+              · exact ((G.mem_neighborFinset _ _).1 (𝒯                       hu)).ne rfl
+              · exact 𝓚                   _ _ hu
             · rcases hxuv with rfl | rfl
-              · exact Finset.notMem_erase _ _ hv
-              · exact ((G.mem_neighborFinset _ _).1 (Finset.mem_of_mem_erase hv)).ne rfl
+              · exact 𝓚                   _ _ hv
+              · exact ((G.mem_neighborFinset _ _).1 (𝒯                       hv)).ne rfl
           have hlt' : y < x := lt_of_le_of_ne (le_of_not_gt hlt) hxy.ne.symm
           exact Sym2.eq_swap ▸ hmem hy' hxy.symm hx' (Or.inr hlt')
       · exact hmem hx hxy hy (Or.inl hy')
   have h₂ {x y : V} (hx : x ∈ secondLayer G u v) (hxy : G.Adj x y) :
       s(x,y) ∈ (E₀ ∪ E₁) ∪ E₂ := by
     by_cases hy : y ∈ firstLayer G u v
-    · exact Finset.mem_union_left _ (Sym2.eq_swap ▸ h₁ hy hxy.symm)
-    · exact Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨x, hx, Finset.mem_image_of_mem _
-        (Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).2 hxy, hy⟩)⟩)
+    · exact 𝒵                     _ (Sym2.eq_swap ▸ h₁ hy hxy.symm)
+    · exact 𝓀                      _ (𝒥.mpr                  ⟨x, hx, 𝓉                       _
+        (𝒢.mpr                ⟨(G.mem_neighborFinset _ _).2 hxy, hy⟩)⟩)
   have cover {x y : V} (hxy : G.Adj x y)
       (hx : x ∈ B ∨ x ∈ firstLayer G u v ∨ x ∈ secondLayer G u v) :
       s(x,y) ∈ (E₀ ∪ E₁) ∪ E₂ := by
     rcases hx with hx | hx | hx
-    · exact Finset.mem_union_left _ (Finset.mem_union_left _ (h₀ hx hxy))
-    · exact Finset.mem_union_left _ (h₁ hx hxy)
+    · exact 𝒵                     _ (𝒵                     _ (h₀ hx hxy))
+    · exact 𝒵                     _ (h₁ hx hxy)
     · exact h₂ hx hxy
   have hall : G.edgeFinset ⊆ (E₀ ∪ E₁) ∪ E₂ := by
     intro e he
@@ -226,35 +235,35 @@ private theorem edge_root_bound_with_deficit {u v : V} (huv : G.Adj u v)
       · exact cover hxy (close_vertex_in_layers G (by simp [B] : v ∈ B) hvx)
       · exact Sym2.eq_swap ▸ cover hxy.symm (close_vertex_in_layers G (by simp [B] : v ∈ B) hvy)
   have hc₀ : E₀.card ≤ U.card + W.card + 1 :=
-    (Finset.card_insert_le _ _).trans
-      (Nat.add_le_add_right ((Finset.card_union_le _ _).trans
-        (Nat.add_le_add Finset.card_image_le Finset.card_image_le)) _)
+    (𝓧                     _ _).trans
+      (Nat.add_le_add_right ((𝓆                    _ _).trans
+        (𝔄              𝓐                    𝓐                   )) _)
   have hc₁ : E₁.card ≤ ∑ x ∈ firstLayer G u v, (firstEdgesOut G u v x).card :=
-    (Finset.card_biUnion_le).trans (Finset.sum_le_sum (fun _ _ => Finset.card_image_le))
+    (𝓋                     ).trans (𝒹                 (fun _ _ => 𝓐                   ))
   have hlast : (∑ x ∈ secondLayer G u v, (G.neighborFinset x \ firstLayer G u v).card) ≤
       2 * (secondLayer G u v).card := by
     calc
       _ ≤ ∑ _ ∈ secondLayer G u v, 2 := by
-        refine Finset.sum_le_sum (fun x hx => ?_)
+        refine 𝒹                 (fun x hx => ?_)
         obtain ⟨p, hp, hxp⟩ := secondLayer_parent G hx
         exact (outside_degree_card G hp hxp).trans (by have hd' := hd x; omega)
       _ = _ := by simp [mul_comm]
   have hc₂ : E₂.card ≤ 2 * (secondLayer G u v).card :=
-    Finset.card_biUnion_le.trans ((Finset.sum_le_sum (fun _ _ => Finset.card_image_le)).trans hlast)
+    𝓋.trans                      ((𝒹                 (fun _ _ => 𝓐                   )).trans hlast)
   have hU : U.card = G.degree u - 1 := erase_roots_card G u v huv
   have hW : W.card = G.degree v - 1 := erase_roots_card G v u huv.symm
-  have htot := (Finset.card_le_card hall).trans (Finset.card_union_le _ _)
-  have h01 := Finset.card_union_le E₀ E₁
+  have htot := (𝒰                   hall).trans (𝓆                    _ _)
+  have h01 := 𝓆                    E₀ E₁
   constructor
   · omega
   · rintro ⟨a, ha, b, hb, hab⟩
     have hout {x : V} (hx : x ∈ secondLayer G u v) : x ∉ firstLayer G u v := by
-      obtain ⟨_, _, hmem⟩ := Finset.mem_biUnion.mp hx
-      exact (Finset.mem_sdiff.mp hmem).2
+      obtain ⟨_, _, hmem⟩ := 𝒥.mp                  hx
+      exact (𝒢.mp                hmem).2
     have hba : b ∈ G.neighborFinset a \ firstLayer G u v :=
-      Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).2 hab, hout hb⟩
+      𝒢.mpr                ⟨(G.mem_neighborFinset _ _).2 hab, hout hb⟩
     have hab' : a ∈ G.neighborFinset b \ firstLayer G u v :=
-      Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset _ _).2 hab.symm, hout ha⟩
+      𝒢.mpr                ⟨(G.mem_neighborFinset _ _).2 hab.symm, hout ha⟩
     have hlt : E₂.card <
         ∑ x ∈ secondLayer G u v, (G.neighborFinset x \ firstLayer G u v).card :=
       union_image_lt_of_shared_value (secondLayer G u v)
@@ -279,7 +288,7 @@ variable (G : SimpleGraph V) [DecidableRel G.Adj]
 private theorem firstLayer_card_le {u v : V} (huv : G.Adj u v) :
     (firstLayer G u v).card ≤ (G.degree u - 1) + (G.degree v - 1) := by
   unfold firstLayer
-  refine (Finset.card_union_le _ _).trans ?_
+  refine (𝓆                    _ _).trans ?_
   rw [erase_roots_card G u v huv, erase_roots_card G v u huv.symm]
 
 private theorem firstOut_card_le {u v x : V} (hx : x ∈ firstLayer G u v) :
@@ -291,7 +300,7 @@ private theorem firstOut_sum_le {u v : V} (hd : ∀ x, G.degree x ≤ 3) :
     (∑ x ∈ firstLayer G u v, (firstOut G u v x).card) ≤ 2 * (firstLayer G u v).card := by
   calc
     _ ≤ ∑ _ ∈ firstLayer G u v, 2 := by
-      refine Finset.sum_le_sum (fun x hx => (firstOut_card_le G hx).trans ?_)
+      refine 𝒹                 (fun x hx => (firstOut_card_le G hx).trans ?_)
       have he := hd x
       omega
     _ = _ := by simp [mul_comm]
@@ -299,13 +308,13 @@ private theorem firstOut_sum_le {u v : V} (hd : ∀ x, G.degree x ≤ 3) :
 private theorem firstEdgesOut_sum_le (u v : V) :
     (∑ x ∈ firstLayer G u v, (firstEdgesOut G u v x).card) ≤
       ∑ x ∈ firstLayer G u v, (firstOut G u v x).card :=
-  Finset.sum_le_sum (fun _ _ => Finset.card_le_card (Finset.filter_subset _ _))
+  𝒹                 (fun _ _ => 𝒰                   (𝓺                    _ _))
 
 private theorem secondLayer_card_le (u v : V) :
     (secondLayer G u v).card ≤ ∑ x ∈ firstLayer G u v, (firstOut G u v x).card := by
   unfold secondLayer
-  exact Finset.card_biUnion_le.trans (Finset.sum_le_sum (fun _ _ =>
-    Finset.card_le_card (Finset.sdiff_subset)))
+  exact 𝓋.trans                      (𝒹                 (fun _ _ =>
+    𝒰                   (𝔖                  )))
 
 private theorem edge_root_bound_simple {u v : V} (huv : G.Adj u v)
     (hd : ∀ x, G.degree x ≤ 3) (h : ¬ Erdos934.HasFarEdges G 3) :
@@ -329,9 +338,9 @@ private theorem degree_three_of_incident {u v : V} (huv : G.Adj u v)
 private theorem active_order_eq_sixteen_or_eighteen
     (hd : ∀ x, G.degree x ≤ 3) (h : ¬ Erdos934.HasFarEdges G 3)
     (hn : 23 ≤ G.edgeFinset.card) :
-    (Finset.univ.filter (fun x => 0 < G.degree x)).card = 16 ∨
-      (Finset.univ.filter (fun x => 0 < G.degree x)).card = 18 := by
-  obtain ⟨e, he⟩ := Finset.card_pos.mp (show 0 < G.edgeFinset.card by omega)
+    (𝒱.filter           (fun x => 0 < G.degree x)).card = 16 ∨
+      (𝒱.filter           (fun x => 0 < G.degree x)).card = 18 := by
+  obtain ⟨e, he⟩ := 𝒩.mp               (show 0 < G.edgeFinset.card by omega)
   have hm : G.edgeFinset.card ≤ 29 := by
     induction e using Sym2.inductionOn with
     | _ u v =>
@@ -340,16 +349,16 @@ private theorem active_order_eq_sixteen_or_eighteen
       have hu := hd u
       have hv := hd v
       omega
-  let S := Finset.univ.filter (fun x => 0 < G.degree x)
+  let S := 𝒱.filter           (fun x => 0 < G.degree x)
   have hdeg (x : V) (hx : x ∈ S) : G.degree x = 3 := by
-    have hp := (Finset.mem_filter.mp hx).2
+    have hp := (𝒜.mp                 hx).2
     rw [← G.card_neighborFinset_eq_degree] at hp
-    obtain ⟨y, hy⟩ := Finset.card_pos.mp hp
+    obtain ⟨y, hy⟩ := 𝒩.mp               hp
     exact degree_three_of_incident G ((G.mem_neighborFinset _ _).mp hy) hd h hn
   have hsum : ∑ x, G.degree x = 3 * S.card := by
-    rw [← Finset.sum_subset (Finset.subset_univ S) (fun x _ hx =>
-      Nat.eq_zero_of_not_pos (fun hx' => hx (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx'⟩)))]
-    rw [Finset.sum_congr rfl hdeg]
+    rw [← 𝓾                 (𝓔                  S) (fun x _ hx =>
+      𝓻                      (fun hx' => hx (𝒜.mpr                 ⟨𝓁               _, hx'⟩)))]
+    rw [𝓂                rfl hdeg]
     simp [mul_comm]
   have hhand := G.sum_degrees_eq_twice_card_edges
   change S.card = 16 ∨ S.card = 18
@@ -370,11 +379,11 @@ private theorem triangle_bounds_edges {u v w : V}
   let B := (G.neighborFinset v).erase u
   let S := firstLayer G u v
   have hwA : w ∈ A :=
-    Finset.mem_erase.mpr ⟨hvw.ne.symm, (G.mem_neighborFinset _ _).2 huw⟩
+    𝒞.mpr                ⟨hvw.ne.symm, (G.mem_neighborFinset _ _).2 huw⟩
   have hwB : w ∈ B :=
-    Finset.mem_erase.mpr ⟨huw.ne.symm, (G.mem_neighborFinset _ _).2 hvw⟩
-  have hw : w ∈ S := Finset.mem_union_left _ hwA
-  have hdiv : 0 < (A ∩ B).card := Finset.card_pos.2 ⟨w, Finset.mem_inter.mpr ⟨hwA, hwB⟩⟩
+    𝒞.mpr                ⟨huw.ne.symm, (G.mem_neighborFinset _ _).2 hvw⟩
+  have hw : w ∈ S := 𝒵                     _ hwA
+  have hdiv : 0 < (A ∩ B).card := 𝒩.2               ⟨w, 𝔙.mpr                ⟨hwA, hwB⟩⟩
   have hu := hd u
   have hv := hd v
   have hwdeg := hd w
@@ -382,7 +391,7 @@ private theorem triangle_bounds_edges {u v w : V}
   have hBc : B.card = G.degree v - 1 := erase_roots_card G v u huv.symm
   have hcard : S.card ≤ 3 := by
     change (A ∪ B).card ≤ 3
-    have hab := Finset.card_union_add_card_inter A B
+    have hab := 𝔞                                A B
     omega
   have hwu : u ∈ G.neighborFinset w := (G.mem_neighborFinset _ _).2 huw.symm
   have hwv : v ∈ G.neighborFinset w := (G.mem_neighborFinset _ _).2 hvw.symm
@@ -391,18 +400,18 @@ private theorem triangle_bounds_edges {u v w : V}
       ext x
       simp [firstOut]
       tauto
-    rw [hset, Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨huv.ne.symm, hwv⟩),
-      Finset.card_erase_of_mem hwu, G.card_neighborFinset_eq_degree]
+    rw [hset, 𝒳                        (𝒞.mpr                ⟨huv.ne.symm, hwv⟩),
+      𝒳                        hwu, G.card_neighborFinset_eq_degree]
     omega
   have hout : (∑ x ∈ S, (firstOut G u v x).card) ≤ 5 := by
     have hrest : (∑ x ∈ S.erase w, (firstOut G u v x).card) ≤ 2 * (S.card - 1) := by
       calc
         _ ≤ ∑ _ ∈ S.erase w, 2 := by
-          refine Finset.sum_le_sum (fun x hx => (firstOut_card_le G (Finset.mem_of_mem_erase hx)).trans ?_)
+          refine 𝒹                 (fun x hx => (firstOut_card_le G (𝒯                       hx)).trans ?_)
           have he := hd x
           omega
-        _ = _ := by simp [Finset.card_erase_of_mem hw, mul_comm]
-    rw [← Finset.sum_erase_add _ _ hw]
+        _ = _ := by simp [𝒳                        hw, mul_comm]
+    rw [← 𝔐                    _ _ hw]
     omega
   have hm := edge_root_bound G huv hd h
   have hE₁ := firstEdgesOut_sum_le G u v
@@ -421,13 +430,13 @@ private theorem firstLayer_avoids_roots {u v x : V} (hx : x ∈ firstLayer G u v
     x ∉ ({u,v} : Finset V) := by
   intro hr
   have hr' : x = u ∨ x = v := by simpa using hr
-  rcases Finset.mem_union.mp hx with ha | hb
+  rcases 𝒬.mp                hx with ha | hb
   · rcases hr' with rfl | rfl
-    · exact ((G.mem_neighborFinset _ _).1 (Finset.mem_of_mem_erase ha)).ne rfl
-    · exact Finset.notMem_erase _ _ ha
+    · exact ((G.mem_neighborFinset _ _).1 (𝒯                       ha)).ne rfl
+    · exact 𝓚                   _ _ ha
   · rcases hr' with rfl | rfl
-    · exact Finset.notMem_erase _ _ hb
-    · exact ((G.mem_neighborFinset _ _).1 (Finset.mem_of_mem_erase hb)).ne rfl
+    · exact 𝓚                   _ _ hb
+    · exact ((G.mem_neighborFinset _ _).1 (𝒯                       hb)).ne rfl
 
 private def ascending (S : Finset V) (x : V) : Finset V :=
   S.filter fun y => G.Adj x y ∧ x < y
@@ -438,9 +447,9 @@ private def descending (S : Finset V) (x : V) : Finset V :=
 omit [Fintype V] in
 private theorem ascending_sum_eq_descending_sum (S : Finset V) :
     (∑ x ∈ S, (ascending G S x).card) = ∑ x ∈ S, (descending G S x).card := by
-  simp only [ascending, descending, Finset.card_filter]
-  conv_lhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun x _ => Finset.sum_congr rfl (fun y _ => ?_))
+  simp only [ascending, descending, 𝔢                 ]
+  conv_lhs => rw [𝔔              ]
+  refine 𝓂                rfl (fun x _ => 𝓂                rfl (fun y _ => ?_))
   exact if_congr ⟨fun h => ⟨h.1.symm, h.2⟩, fun h => ⟨h.1.symm, h.2⟩⟩ rfl rfl
 
 private theorem firstOut_partition (u v x : V) :
@@ -461,15 +470,15 @@ private theorem firstOut_partition (u v x : V) :
       · simp [firstOut, secondOut, ascending, descending, ha, G.mem_neighborFinset]
     · simp [firstOut, secondOut, ascending, descending, S, hy]
   have hda : Disjoint (secondOut G u v x) (ascending G S x) :=
-    Finset.disjoint_left.2 (fun _ hs ha =>
-      (Finset.mem_sdiff.mp hs).2 (Finset.mem_filter.mp ha).1)
+    𝒲.2                    (fun _ hs ha =>
+      (𝒢.mp                hs).2 (𝒜.mp                 ha).1)
   have hdd : Disjoint (secondOut G u v x ∪ ascending G S x) (descending G S x) := by
-    refine Finset.disjoint_left.2 (fun y hy hd => ?_)
-    obtain ⟨hyS, hAdj, hlt⟩ := Finset.mem_filter.mp hd
-    rcases Finset.mem_union.mp hy with h₂ | h₁
-    · exact (Finset.mem_sdiff.mp h₂).2 hyS
-    · exact hlt.not_gt (Finset.mem_filter.mp h₁).2.2
-  rw [heq, Finset.card_union_of_disjoint hdd, Finset.card_union_of_disjoint hda]
+    refine 𝒲.2                    (fun y hy hd => ?_)
+    obtain ⟨hyS, hAdj, hlt⟩ := 𝒜.mp                 hd
+    rcases 𝒬.mp                hy with h₂ | h₁
+    · exact (𝒢.mp                h₂).2 hyS
+    · exact hlt.not_gt (𝒜.mp                 h₁).2.2
+  rw [heq, 𝒶                             hdd, 𝒶                             hda]
 
 private theorem firstEdgesOut_partition (u v x : V) :
     (firstEdgesOut G u v x).card = (secondOut G u v x).card +
@@ -481,9 +490,9 @@ private theorem firstEdgesOut_partition (u v x : V) :
     · have hB := firstLayer_avoids_roots G hy
       simp [firstEdgesOut, firstOut, secondOut, ascending, S, hy, hB, G.mem_neighborFinset]
     · simp [firstEdgesOut, firstOut, secondOut, ascending, S, hy]
-  rw [heq, Finset.card_union_of_disjoint]
-  exact Finset.disjoint_left.2 (fun _ hs ha =>
-    (Finset.mem_sdiff.mp hs).2 (Finset.mem_filter.mp ha).1)
+  rw [heq, 𝒶                            ]
+  exact 𝒲.2                    (fun _ hs ha =>
+    (𝒢.mp                hs).2 (𝒜.mp                 ha).1)
 
 private theorem first_layer_counting {u v : V} (huv : G.Adj u v)
     (hd : ∀ x, G.degree x ≤ 3) (h : ¬ Erdos934.HasFarEdges G 3) :
@@ -497,12 +506,12 @@ private theorem first_layer_counting {u v : V} (huv : G.Adj u v)
   let K := ∑ x ∈ S, (ascending G S x).card
   let T := ∑ x ∈ S, (secondOut G u v x).card
   have hp : (∑ x ∈ S, (firstOut G u v x).card) = T + K + K := by
-    simp_rw [firstOut_partition G u v, Finset.sum_add_distrib]
+    simp_rw [firstOut_partition G u v, 𝓊                     ]
     rw [← ascending_sum_eq_descending_sum G S]
   have he : (∑ x ∈ S, (firstEdgesOut G u v x).card) = T + K := by
-    simp_rw [firstEdgesOut_partition G u v, Finset.sum_add_distrib]
+    simp_rw [firstEdgesOut_partition G u v, 𝓊                     ]
     rfl
-  have ht : (secondLayer G u v).card ≤ T := Finset.card_biUnion_le
+  have ht : (secondLayer G u v).card ≤ T := 𝓋                     
   have hc := firstLayer_card_le G huv
   have hU := hd u
   have hV := hd v
@@ -540,12 +549,12 @@ private theorem lower_bound_twenty_three_of_witness
     intro n G hdeg he
     by_contra hn
     have hdeg' (v : Fin n) : G.degree v ≤ 3 := by
-      simpa only [← G.coe_neighborFinset, Set.ncard_coe_finset, G.card_neighborFinset_eq_degree]
+      simpa only [← G.coe_neighborFinset, 𝓇                   , G.card_neighborFinset_eq_degree]
         using hdeg v
     have heq : G.edgeFinset.card = G.edgeSet.ncard := by
-      rw [← Set.ncard_coe_finset, SimpleGraph.coe_edgeFinset]
+      rw [← 𝓇                   , SimpleGraph.coe_edgeFinset]
     rw [← heq] at he
-    obtain ⟨e, hE⟩ := Finset.card_pos.mp (show 0 < G.edgeFinset.card by omega)
+    obtain ⟨e, hE⟩ := 𝒩.mp               (show 0 < G.edgeFinset.card by omega)
     induction e using Sym2.inductionOn with
     | _ x y =>
       have hxy : G.Adj x y := SimpleGraph.mem_edgeFinset.mp hE
@@ -572,13 +581,13 @@ private theorem mem_firstLayer_iff {u v x : V} :
   constructor
   · intro h
     refine ⟨firstLayer_avoids_roots G h, ?_⟩
-    rcases Finset.mem_union.mp h with h | h
-    · exact Or.inl ((G.mem_neighborFinset u x).mp (Finset.mem_of_mem_erase h))
-    · exact Or.inr ((G.mem_neighborFinset v x).mp (Finset.mem_of_mem_erase h))
+    rcases 𝒬.mp                h with h | h
+    · exact Or.inl ((G.mem_neighborFinset u x).mp (𝒯                       h))
+    · exact Or.inr ((G.mem_neighborFinset v x).mp (𝒯                       h))
   · rintro ⟨h, hu | hv⟩
-    · exact Finset.mem_union_left _ (Finset.mem_erase.mpr
+    · exact 𝒵                     _ (𝒞.mpr               
         ⟨fun he => h (by simp [he]), (G.mem_neighborFinset u x).mpr hu⟩)
-    · exact Finset.mem_union_right _ (Finset.mem_erase.mpr
+    · exact 𝓀                      _ (𝒞.mpr               
         ⟨fun he => h (by simp [he]), (G.mem_neighborFinset v x).mpr hv⟩)
 
 private theorem mem_secondLayer_iff {u v x : V} :
@@ -586,13 +595,13 @@ private theorem mem_secondLayer_iff {u v x : V} :
       x ∉ firstLayer G u v ∧ ∃ p ∈ firstLayer G u v, G.Adj p x := by
   constructor
   · intro hx
-    obtain ⟨p, hp, hx'⟩ := Finset.mem_biUnion.mp hx
-    obtain ⟨hx₁, hx₂⟩ := Finset.mem_sdiff.mp hx'
-    obtain ⟨hxp, hx₀⟩ := Finset.mem_sdiff.mp hx₁
+    obtain ⟨p, hp, hx'⟩ := 𝒥.mp                  hx
+    obtain ⟨hx₁, hx₂⟩ := 𝒢.mp                hx'
+    obtain ⟨hxp, hx₀⟩ := 𝒢.mp                hx₁
     exact ⟨hx₀, hx₂, p, hp, (G.mem_neighborFinset p x).mp hxp⟩
   · rintro ⟨hx₀, hx₁, p, hp, hpx⟩
-    exact Finset.mem_biUnion.mpr ⟨p, hp, Finset.mem_sdiff.mpr
-      ⟨Finset.mem_sdiff.mpr ⟨(G.mem_neighborFinset p x).mpr hpx, hx₀⟩, hx₁⟩⟩
+    exact 𝒥.mpr                  ⟨p, hp, 𝒢.mpr               
+      ⟨𝒢.mpr                ⟨(G.mem_neighborFinset p x).mpr hpx, hx₀⟩, hx₁⟩⟩
 
 private def outsideLayers (u v x : V) : Prop :=
   x ∉ ({u,v} : Finset V) ∧ x ∉ firstLayer G u v ∧ x ∉ secondLayer G u v
@@ -629,7 +638,7 @@ private theorem unique_first_parent_of_saturation {u v x a b : V}
   by_contra hab
   have hmem {y : V} (h : G.Adj y x) : x ∈ secondOut G u v y := by
     obtain ⟨h₀,h₁,_⟩ := (mem_secondLayer_iff G).1 hx
-    exact Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr
+    exact 𝒢.mpr                ⟨𝒢.mpr               
       ⟨(G.mem_neighborFinset y x).2 h, h₀⟩, h₁⟩
   have hlt := union_image_lt_of_shared_value (firstLayer G u v)
     (secondOut G u v) (fun _ x => x) ha hb hab (hmem hax) (hmem hbx) rfl
@@ -643,7 +652,7 @@ private theorem saturated_second_independent {u v : V}
   intro hxy
   obtain ⟨hk, ht, hcard, _, _⟩ := (first_layer_counting G huv hd h).2 hm hK
   have he : (∑ x ∈ firstLayer G u v, (firstEdgesOut G u v x).card) = 7 := by
-    simp_rw [firstEdgesOut_partition G u v, Finset.sum_add_distrib]
+    simp_rw [firstEdgesOut_partition G u v, 𝓊                     ]
     omega
   have hdef := (edge_root_bound_with_deficit G huv hd h).2 ⟨x,hx,y,hy,hxy⟩
   change G.edgeFinset.card + 1 ≤ 1 + (G.degree u - 1) + (G.degree v - 1) +
@@ -664,16 +673,16 @@ theorem internal_edge_eq_of_ascending_sum_le_one (S : Finset V) {a b c d : V}
     (hcd : G.Adj c d) (h : (∑ x ∈ S, (ascending G S x).card) ≤ 1) :
     s(a, b) = s(c, d) := by
   let E : Finset (Σ _ : V, V) := S.sigma (ascending G S)
-  have hE : E.card ≤ 1 := by simpa only [E, Finset.card_sigma] using h
+  have hE : E.card ≤ 1 := by simpa only [E, 𝔀                ] using h
   have represent {x y : V} (hx : x ∈ S) (hy : y ∈ S) (hxy : G.Adj x y) :
       ∃ z ∈ E, s(z.1, z.2) = s(x, y) := by
     rcases lt_or_gt_of_ne hxy.ne with hlt | hlt
-    · exact ⟨⟨x, y⟩, Finset.mem_sigma.2 ⟨hx, Finset.mem_filter.2 ⟨hy, hxy, hlt⟩⟩, rfl⟩
-    · exact ⟨⟨y, x⟩, Finset.mem_sigma.2 ⟨hy, Finset.mem_filter.2 ⟨hx, hxy.symm, hlt⟩⟩,
+    · exact ⟨⟨x, y⟩, 𝓑.2                ⟨hx, 𝒜.2                 ⟨hy, hxy, hlt⟩⟩, rfl⟩
+    · exact ⟨⟨y, x⟩, 𝓑.2                ⟨hy, 𝒜.2                 ⟨hx, hxy.symm, hlt⟩⟩,
         Sym2.eq_swap⟩
   obtain ⟨e, he, heq⟩ := represent ha hb hab
   obtain ⟨f, hf, hfq⟩ := represent hc hd hcd
-  have hef := Finset.card_le_one_iff.1 hE he hf
+  have hef := 𝒪.1                      hE he hf
   exact heq.symm.trans (hef ▸ hfq)
 
 variable [Fintype V]
@@ -681,8 +690,8 @@ variable [Fintype V]
 theorem four_cycle_opposite_mem_firstLayer {u v c d : V}
     (hvc : G.Adj v c) (hdu : G.Adj d u) (hcu : c ≠ u) (hdv : d ≠ v) :
     c ∈ firstLayer G u v ∧ d ∈ firstLayer G u v :=
-  ⟨Finset.mem_union.2 (Or.inr (Finset.mem_erase.2 ⟨hcu, (G.mem_neighborFinset v c).2 hvc⟩)),
-    Finset.mem_union.2 (Or.inl (Finset.mem_erase.2 ⟨hdv, (G.mem_neighborFinset u d).2 hdu.symm⟩))⟩
+  ⟨𝒬.2                (Or.inr (𝒞.2                ⟨hcu, (G.mem_neighborFinset v c).2 hvc⟩)),
+    𝒬.2                (Or.inl (𝒞.2                ⟨hdv, (G.mem_neighborFinset u d).2 hdu.symm⟩))⟩
 
 theorem four_cycle_opposite_eq_of_ascending_sum_le_one {u v c d e f : V}
     (hvc : G.Adj v c) (hcd : G.Adj c d) (hdu : G.Adj d u) (hcu : c ≠ u) (hdv : d ≠ v)
@@ -740,7 +749,7 @@ private theorem OMA.four_cycle_forced_adj {V : Type*} {G : SimpleGraph V}
     apply hFar
     refine ⟨v, c, α, x, hvc, hαx, ?_⟩
     intro u hu w hw
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hu hw
+    simp only [𝓠                 , 𝓏                    ] at hu hw
     rcases hu with rfl | rfl <;> rcases hw with rfl | rfl
     · exact OMA.three_le_edist_of_no_common hvα
     · exact OMA.three_le_edist_of_no_common hvx
@@ -750,7 +759,7 @@ private theorem OMA.four_cycle_forced_adj {V : Type*} {G : SimpleGraph V}
   · exact (hcx.1 he).elim
   · exact (hcx.2 ha).elim
   · have hw : w ∈ G.commonNeighbors c x := G.mem_commonNeighbors.mpr ⟨hcw, hxw⟩
-    have he : w = c' := Set.mem_singleton_iff.mp (hunique hw)
+    have he : w = c' := 𝓏.mp                     (hunique hw)
     exact he ▸ hxw.symm
 
 namespace CubicEdgeLayers
@@ -761,16 +770,16 @@ variable (G : SimpleGraph V) [DecidableRel G.Adj]
 private theorem edge_count_at_least_twenty_four
     (hd : ∀ x, G.degree x ≤ 3) (h : ¬ Erdos934.HasFarEdges G 3)
     (hn : 23 ≤ G.edgeFinset.card) : 24 ≤ G.edgeFinset.card := by
-  let S := Finset.univ.filter (fun x => 0 < G.degree x)
+  let S := 𝒱.filter           (fun x => 0 < G.degree x)
   have hdeg (x : V) (hx : x ∈ S) : G.degree x = 3 := by
-    have hp := (Finset.mem_filter.mp hx).2
+    have hp := (𝒜.mp                 hx).2
     rw [← G.card_neighborFinset_eq_degree] at hp
-    obtain ⟨y, hy⟩ := Finset.card_pos.mp hp
+    obtain ⟨y, hy⟩ := 𝒩.mp               hp
     exact degree_three_of_incident G ((G.mem_neighborFinset _ _).mp hy) hd h hn
   have hsum : ∑ x, G.degree x = 3 * S.card := by
-    rw [← Finset.sum_subset (Finset.subset_univ S) (fun x _ hx =>
-      Nat.eq_zero_of_not_pos (fun hx' => hx (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx'⟩)))]
-    rw [Finset.sum_congr rfl hdeg]
+    rw [← 𝓾                 (𝓔                  S) (fun x _ hx =>
+      𝓻                      (fun hx' => hx (𝒜.mpr                 ⟨𝓁               _, hx'⟩)))]
+    rw [𝓂                rfl hdeg]
     simp [mul_comm]
   have hhand := G.sum_degrees_eq_twice_card_edges
   omega
@@ -781,9 +790,9 @@ private theorem internal_edge_count_pos (S : Finset V) {a b : V}
     1 ≤ ∑ x ∈ S, (ascending G S x).card := by
   have step {x y : V} (hx : x ∈ S) (hy : y ∈ S) (hxy : G.Adj x y) (hlt : x < y) :
       1 ≤ ∑ z ∈ S, (ascending G S z).card := by
-    have hmem : y ∈ ascending G S x := Finset.mem_filter.mpr ⟨hy,hxy,hlt⟩
-    have hpos : 1 ≤ (ascending G S x).card := Finset.card_pos.mpr ⟨y,hmem⟩
-    exact hpos.trans (Finset.single_le_sum (f := fun z => (ascending G S z).card) (fun _ _ => Nat.zero_le _) hx)
+    have hmem : y ∈ ascending G S x := 𝒜.mpr                 ⟨hy,hxy,hlt⟩
+    have hpos : 1 ≤ (ascending G S x).card := 𝒩.mpr               ⟨y,hmem⟩
+    exact hpos.trans (𝓹                    (f := fun z => (ascending G S z).card) (fun _ _ => 𝓽           _) hx)
   rcases lt_or_gt_of_ne hab.ne with hlt | hlt
   · exact step ha hb hab hlt
   · exact step hb ha hab.symm hlt
@@ -792,24 +801,24 @@ private theorem cubic_neighbors_besides_one {x a : V} (hxa : G.Adj x a) (hdeg : 
     ∃ b c, b ≠ c ∧ b ≠ a ∧ c ≠ a ∧ G.Adj x b ∧ G.Adj x c := by
   have hc : ((G.neighborFinset x).erase a).card = 2 := by
     rw [erase_roots_card G x a hxa, hdeg]
-  obtain ⟨b,c,hbc,heq⟩ := Finset.card_eq_two.mp hc
+  obtain ⟨b,c,hbc,heq⟩ := 𝓃.mp                  hc
   have hb : b ∈ (G.neighborFinset x).erase a := by rw [heq]; simp
   have hc' : c ∈ (G.neighborFinset x).erase a := by rw [heq]; simp
-  obtain ⟨hba,hbN⟩ := Finset.mem_erase.mp hb
-  obtain ⟨hca,hcN⟩ := Finset.mem_erase.mp hc'
+  obtain ⟨hba,hbN⟩ := 𝒞.mp                hb
+  obtain ⟨hca,hcN⟩ := 𝒞.mp                hc'
   exact ⟨b,c,hbc,hba,hca,(G.mem_neighborFinset _ _).mp hbN,(G.mem_neighborFinset _ _).mp hcN⟩
 
 private theorem cubic_neighbors_besides_two {x a b : V}
     (hxa : G.Adj x a) (hxb : G.Adj x b) (hab : a ≠ b) (hdeg : G.degree x = 3) :
     ∃ c, G.Adj x c ∧ c ≠ a ∧ c ≠ b ∧ ∀ y, G.Adj x y → y = a ∨ y = b ∨ y = c := by
   have hb : b ∈ (G.neighborFinset x).erase a :=
-    Finset.mem_erase.mpr ⟨hab.symm, (G.mem_neighborFinset _ _).mpr hxb⟩
+    𝒞.mpr                ⟨hab.symm, (G.mem_neighborFinset _ _).mpr hxb⟩
   have hN : (((G.neighborFinset x).erase a).erase b).card = 1 := by
-    rw [Finset.card_erase_of_mem hb, erase_roots_card G x a hxa, hdeg]
-  obtain ⟨c,hc⟩ := Finset.card_eq_one.mp hN
+    rw [𝒳                        hb, erase_roots_card G x a hxa, hdeg]
+  obtain ⟨c,hc⟩ := 𝓅.mp                  hN
   have hcm : c ∈ ((G.neighborFinset x).erase a).erase b := by rw [hc]; simp
-  obtain ⟨hcb,hcm'⟩ := Finset.mem_erase.mp hcm
-  obtain ⟨hca,hcN⟩ := Finset.mem_erase.mp hcm'
+  obtain ⟨hcb,hcm'⟩ := 𝒞.mp                hcm
+  obtain ⟨hca,hcN⟩ := 𝒞.mp                hcm'
   refine ⟨c, (G.mem_neighborFinset _ _).mp hcN, hca, hcb, ?_⟩
   intro y hy
   by_cases hya : y = a
@@ -817,9 +826,9 @@ private theorem cubic_neighbors_besides_two {x a b : V}
   by_cases hyb : y = b
   · exact Or.inr (Or.inl hyb)
   have hym : y ∈ ((G.neighborFinset x).erase a).erase b :=
-    Finset.mem_erase.mpr ⟨hyb,Finset.mem_erase.mpr ⟨hya,(G.mem_neighborFinset _ _).mpr hy⟩⟩
+    𝒞.mpr                ⟨hyb,𝒞.mpr                ⟨hya,(G.mem_neighborFinset _ _).mpr hy⟩⟩
   rw [hc] at hym
-  exact Or.inr (Or.inr (Finset.mem_singleton.mp hym))
+  exact Or.inr (Or.inr (𝒷.mp                    hym))
 
 end CubicEdgeLayers
 
@@ -908,7 +917,7 @@ private theorem no_four_cycle_of_many_edges {u v c d : V}
       outside_only_adj_second G hfar huv hy hyz
     have hvx : v ≠ x ∧ ¬ G.Adj v x ∧ G.commonNeighbors v x = ∅ := by
       refine ⟨fun h => (hTin hx).1 (h ▸ hvR), hRnoT hvR hx, ?_⟩
-      apply Set.eq_empty_iff_forall_notMem.mpr
+      apply 𝓙.mpr                             
       intro z hz
       obtain ⟨hvz,hxz⟩ := G.mem_commonNeighbors.mp hz
       rcases child_neighbors hx hax hxz with rfl | hzo
@@ -916,13 +925,13 @@ private theorem no_four_cycle_of_many_edges {u v c d : V}
       · exact (hVnear hvz).elim hzo.1 hzo.2.1
     have hvy : v ≠ y ∧ ¬ G.Adj v y ∧ G.commonNeighbors v y = ∅ := by
       refine ⟨fun h => hy.1 (h ▸ hvR), fun h => (hTin (hyN h.symm)).1 hvR, ?_⟩
-      apply Set.eq_empty_iff_forall_notMem.mpr
+      apply 𝓙.mpr                             
       intro z hz
       obtain ⟨hvz,hyz⟩ := G.mem_commonNeighbors.mp hz
       exact (hVnear hvz).elim (hTin (hyN hyz)).1 (hTin (hyN hyz)).2
     have hcx : c ≠ x ∧ ¬ G.Adj c x ∧ G.commonNeighbors c x = ∅ := by
       refine ⟨fun h => (hTin hx).2 (h ▸ hcS), hCnear hx hax, ?_⟩
-      apply Set.eq_empty_iff_forall_notMem.mpr
+      apply 𝓙.mpr                             
       intro z hz
       obtain ⟨hcz,hxz⟩ := G.mem_commonNeighbors.mp hz
       rcases child_neighbors hx hax hxz with rfl | hzo
@@ -950,24 +959,24 @@ private theorem no_four_cycle_of_many_edges {u v c d : V}
       erase_roots_card G c' c hcc'.symm, hdeg hcc'.symm]
   have same_children {x : V} (hx : x ∈ T) (hax : G.Adj a x) :
       (G.neighborFinset x).erase a = P := by
-    apply Finset.eq_of_subset_of_card_le
+    apply 𝒸                             
     · intro y hy
-      obtain ⟨hya,hyx⟩ := Finset.mem_erase.mp hy
+      obtain ⟨hya,hyx⟩ := 𝒞.mp                hy
       have hxy := (G.mem_neighborFinset x y).mp hyx
       have hyo := (child_neighbors hx hax hxy).resolve_left hya
       have hc'y := force hx hax hxy hyo
-      exact Finset.mem_erase.mpr ⟨fun he => hyo.2.1 (he.symm ▸ hcS),
+      exact 𝒞.mpr                ⟨fun he => hyo.2.1 (he.symm ▸ hcS),
         (G.mem_neighborFinset c' y).mpr hc'y⟩
     · rw [hP, erase_roots_card G x a hax.symm, hdeg hax.symm]
   have ha₀Children := same_children ha₀T haa₀
   have ha₁Children := same_children ha₁T haa₁
-  obtain ⟨x,y,hxy,hPair⟩ := Finset.card_eq_two.mp hP
+  obtain ⟨x,y,hxy,hPair⟩ := 𝓃.mp                  hP
   have hxP : x ∈ P := by rw [hPair]; simp
   have hyP : y ∈ P := by rw [hPair]; simp
   have hChild {w z : V} (hw : (G.neighborFinset w).erase a = P) (hz : z ∈ P) :
       z ≠ a ∧ G.Adj w z := by
     rw [← hw] at hz
-    exact ⟨(Finset.mem_erase.mp hz).1, (G.mem_neighborFinset w z).mp (Finset.mem_of_mem_erase hz)⟩
+    exact ⟨(𝒞.mp                hz).1, (G.mem_neighborFinset w z).mp (𝒯                       hz)⟩
   obtain ⟨hxa,ha₀x⟩ := hChild ha₀Children hxP
   obtain ⟨hya,ha₀y⟩ := hChild ha₀Children hyP
   obtain ⟨_,ha₁x⟩ := hChild ha₁Children hxP
@@ -1008,20 +1017,20 @@ private lemma geodesic_step {V : Type} {G : SimpleGraph V} {x z : V} {k : ℕ}
       have hlen : p.length = k := by omega
       exact hlen ▸ p.edist_le
     · have he := edist_step (z := z) hxy
-      rw [h, Nat.cast_add, Nat.cast_one, add_comm (k : ℕ∞)] at he
+      rw [h, 𝓛           , 𝓌           , add_comm (k : ℕ∞)] at he
       exact (ENat.add_le_add_iff_left (by simp : (1 : ℕ∞) ≠ ⊤)).mp he
 
 private lemma edist_eq_of_le_step {a : ℕ∞} {i : ℕ}
     (ha : a ≤ (i : ℕ∞)) (hb : ((i + 1 : ℕ) : ℕ∞) ≤ a + 1) : a = i := by
   apply le_antisymm ha
   exact (ENat.add_le_add_iff_right (by simp : (1 : ℕ∞) ≠ ⊤)).mp
-    (by simpa only [Nat.cast_add, Nat.cast_one] using hb)
+    (by simpa only [𝓛           , 𝓌           ] using hb)
 
 private lemma edist_eq_previous {a : ℕ∞} {i : ℕ}
     (ha : a < ((i + 1 : ℕ) : ℕ∞)) (hb : ((i + 1 : ℕ) : ℕ∞) ≤ a + 1) : a = i := by
   apply edist_eq_of_le_step _ hb
   exact (ENat.lt_add_one_iff (ENat.natCast_ne_top i)).mp
-    (by simpa only [Nat.cast_add, Nat.cast_one] using ha)
+    (by simpa only [𝓛           , 𝓌           ] using ha)
 
 section Paths
 
@@ -1069,14 +1078,14 @@ private lemma paths_pos (i : ℕ) {x : V} (hx : G.edist r x = (i : ℕ∞)) :
     have hyr : G.edist r y = i := (edist_comm (G := G) (u := r) (v := y)).trans hy
     have hyMem := (mem_neighborsAt G r).mpr ⟨hxy, hyr⟩
     rw [paths_succ]
-    exact (ih hyr).trans_le (Finset.single_le_sum (fun _ _ => Nat.zero_le _) hyMem)
+    exact (ih hyr).trans_le (𝓹                    (fun _ _ => 𝓽           _) hyMem)
 
 private lemma predecessors_le_paths (i : ℕ) (x : V) :
     (neighborsAt G r x i).card ≤ paths G r (i + 1) x := by
   rw [paths_succ]
   calc
     _ = ∑ y ∈ neighborsAt G r x i, 1 := by simp
-    _ ≤ _ := Finset.sum_le_sum fun _ hy =>
+    _ ≤ _ := 𝒹                 fun _ hy =>
       paths_pos G r i ((mem_neighborsAt G r).mp hy).2
 
 private noncomputable def firstNeighbors (i : ℕ) (x : V) : Finset V := by
@@ -1094,8 +1103,8 @@ private lemma firstNeighbors_le_paths (i : ℕ) {x : V} (hx : G.edist r x = ((i 
   | zero =>
     have hsub : firstNeighbors G r 0 x ⊆ {x} := by
       intro u hu
-      exact Finset.mem_singleton.mpr (edist_eq_zero_iff.mp ((mem_firstNeighbors G r).mp hu).2)
-    exact (Finset.card_le_card hsub).trans (by simpa only [Finset.card_singleton] using Nat.succ_le_of_lt (paths_pos G r 1 hx))
+      exact 𝒷.mpr                    (edist_eq_zero_iff.mp ((mem_firstNeighbors G r).mp hu).2)
+    exact (𝒰                   hsub).trans (by simpa only [𝓖                    ] using Nat.succ_le_of_lt (paths_pos G r 1 hx))
   | succ i ih =>
     have hsub : firstNeighbors G r (i + 1) x ⊆
         (neighborsAt G r x (i + 1)).biUnion (firstNeighbors G r i) := by
@@ -1104,15 +1113,15 @@ private lemma firstNeighbors_le_paths (i : ℕ) {x : V} (hx : G.edist r x = ((i 
       obtain ⟨y, hxy, hyu⟩ := geodesic_step ((edist_comm (G := G) (u := x) (v := u)).trans hux)
       have hry : G.edist r y ≤ ((i + 1 : ℕ) : ℕ∞) := by
         simpa only [edist_eq_one_iff_adj.mpr hru, (edist_comm (G := G) (u := u) (v := y)).trans hyu,
-          Nat.cast_add, Nat.cast_one, add_comm (1 : ℕ∞)] using
+          𝓛           , 𝓌           , add_comm (1 : ℕ∞)] using
           (G.edist_triangle (u := r) (v := u) (w := y))
       have hyr : G.edist r y = ((i + 1 : ℕ) : ℕ∞) :=
         edist_eq_of_le_step hry (hx ▸ edist_step_right (r := r) hxy)
-      exact Finset.mem_biUnion.mpr ⟨y, (mem_neighborsAt G r).mpr ⟨hxy, hyr⟩,
+      exact 𝒥.mpr                  ⟨y, (mem_neighborsAt G r).mpr ⟨hxy, hyr⟩,
         (mem_firstNeighbors G r).mpr ⟨hru, (edist_comm (G := G) (u := u) (v := y)).trans hyu⟩⟩
     rw [paths_succ]
-    exact (Finset.card_le_card hsub).trans (Finset.card_biUnion_le.trans
-      (Finset.sum_le_sum fun _ hy => ih ((mem_neighborsAt G r).mp hy).2))
+    exact (𝒰                   hsub).trans (𝓋.trans                     
+      (𝒹                 fun _ hy => ih ((mem_neighborsAt G r).mp hy).2))
 
 end Paths
 
@@ -1129,7 +1138,7 @@ private lemma first_neighbor_close {k : ℕ} {u x y : V}
   apply h
   refine ⟨r, u, x, y, hru, hxy, ?_⟩
   intro a ha b hb
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at ha hb
+  simp only [𝓠                 , 𝓏                    ] at ha hb
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
   · exact hx
   · exact hy
@@ -1141,11 +1150,11 @@ private lemma root_close_of_first_close {k : ℕ} {u x : V} (hru : G.Adj r u)
     (hux : G.edist u x < ((k + 1 : ℕ) : ℕ∞)) :
     G.edist r x ≤ ((k + 1 : ℕ) : ℕ∞) := by
   have hu : G.edist u x ≤ (k : ℕ∞) := ENat.lt_natCast_add_one_iff.mp
-    (by simpa only [Nat.cast_add, Nat.cast_one] using hux)
+    (by simpa only [𝓛           , 𝓌           ] using hux)
   calc
     _ ≤ 1 + G.edist u x := edist_step hru
     _ ≤ 1 + (k : ℕ∞) := by gcongr
-    _ = _ := by simp only [Nat.cast_add, Nat.cast_one, add_comm]
+    _ = _ := by simp only [𝓛           , 𝓌           , add_comm]
 
 omit [Fintype V] [DecidableRel G.Adj] in
 private lemma every_edge_near_root {k : ℕ} {x y : V}
@@ -1167,16 +1176,16 @@ private lemma root_neighbors_covered [DecidableEq V] {k : ℕ} {x y : V}
       (huv : G.edist u v < ((k + 1 : ℕ) : ℕ∞)) : G.edist u v = (k : ℕ∞) :=
     edist_eq_previous huv (by simpa only [add_comm] using hv.trans (edist_step hru))
   rcases first_neighbor_close G r h hru hxy hx hy with hc | hc
-  · exact Finset.mem_union_left _ ((mem_firstNeighbors G r).mpr ⟨hru, eqdist hx hc⟩)
-  · exact Finset.mem_union_right _ ((mem_firstNeighbors G r).mpr ⟨hru, eqdist hy hc⟩)
+  · exact 𝒵                     _ ((mem_firstNeighbors G r).mpr ⟨hru, eqdist hx hc⟩)
+  · exact 𝓀                      _ ((mem_firstNeighbors G r).mpr ⟨hru, eqdist hy hc⟩)
 
 private lemma boundary_cover [DecidableEq V] {k : ℕ} {x y : V}
     (h : ¬ Erdos934.HasFarEdges G (k + 1)) (hxy : G.Adj x y)
     (hx : G.edist r x = ((k + 1 : ℕ) : ℕ∞)) (hy : G.edist r y = ((k + 1 : ℕ) : ℕ∞)) :
     G.degree r ≤ paths G r (k + 1) x + paths G r (k + 1) y := by
   rw [← G.card_neighborFinset_eq_degree]
-  exact (Finset.card_le_card (root_neighbors_covered G r h hxy hx.ge hy.ge)).trans
-    ((Finset.card_union_le _ _).trans (Nat.add_le_add
+  exact (𝒰                   (root_neighbors_covered G r h hxy hx.ge hy.ge)).trans
+    ((𝓆                    _ _).trans (𝔄             
       (firstNeighbors_le_paths G r k hx) (firstNeighbors_le_paths G r k hy)))
 
 private lemma boundary_to_outside [DecidableEq V] {k : ℕ} {x y : V}
@@ -1184,7 +1193,7 @@ private lemma boundary_to_outside [DecidableEq V] {k : ℕ} {x y : V}
     (hx : G.edist r x = ((k + 1 : ℕ) : ℕ∞)) (hy : ((k + 1 : ℕ) : ℕ∞) < G.edist r y) :
     G.degree r ≤ paths G r (k + 1) x := by
   have hempty : firstNeighbors G r k y = ∅ := by
-    apply Finset.eq_empty_iff_forall_notMem.mpr
+    apply 𝒾.mpr                                
     intro u hu
     obtain ⟨hru,huy⟩ := (mem_firstNeighbors G r).mp hu
     have hnear : G.edist u y < ((k + 1 : ℕ) : ℕ∞) := by
@@ -1192,9 +1201,9 @@ private lemma boundary_to_outside [DecidableEq V] {k : ℕ} {x y : V}
       exact ENat.natCast_lt_natCast.mpr (Nat.lt_succ_self k)
     exact hy.not_ge (root_close_of_first_close G r hru hnear)
   have hs := root_neighbors_covered G r h hxy hx.ge hy.le
-  rw [hempty, Finset.union_empty] at hs
+  rw [hempty, 𝔉                 ] at hs
   rw [← G.card_neighborFinset_eq_degree]
-  exact (Finset.card_le_card hs).trans (firstNeighbors_le_paths G r k hx)
+  exact (𝒰                   hs).trans (firstNeighbors_le_paths G r k hx)
 
 end Boundary
 
@@ -1214,7 +1223,7 @@ omit [DecidableRel G.Adj] in
 private lemma layer_zero : layer G r 0 = {r} := by
   classical
   ext x
-  simp only [mem_layer, Nat.cast_zero, edist_eq_zero_iff, Finset.mem_singleton]
+  simp only [mem_layer, Nat.cast_zero, edist_eq_zero_iff, 𝒷                   ]
   exact eq_comm
 
 private lemma layer_one : layer G r 1 = G.neighborFinset r := by
@@ -1232,7 +1241,7 @@ private lemma paths_one_eq {x : V} (hx : G.edist r x = 1) : paths G r 1 x = 1 :=
   have hN : neighborsAt G r x 0 = {r} := by
     rw [neighbors_layer_eq_filter, layer_zero]
     simp [(edist_eq_one_iff_adj.mp hx).symm]
-  rw [show (1 : ℕ) = 0 + 1 by rfl, paths_succ, hN, Finset.sum_singleton]
+  rw [show (1 : ℕ) = 0 + 1 by rfl, paths_succ, hN, 𝔊                   ]
   exact paths_zero G r r (by simp)
 
 private lemma paths_two_eq (h4 : NoFourCycle G) {x : V} (hx : G.edist r x = 2) :
@@ -1242,7 +1251,7 @@ private lemma paths_two_eq (h4 : NoFourCycle G) {x : V} (hx : G.edist r x = 2) :
     rintro rfl
     simp at hx
   have hcard : (neighborsAt G r x 1).card ≤ 1 := by
-    apply Finset.card_le_one_iff.mpr
+    apply 𝒪.mpr                     
     intro y z hy hz
     obtain ⟨hyx,hry⟩ := (mem_neighborsAt G r).mp hy
     obtain ⟨hzx,hrz⟩ := (mem_neighborsAt G r).mp hz
@@ -1250,33 +1259,33 @@ private lemma paths_two_eq (h4 : NoFourCycle G) {x : V} (hx : G.edist r x = 2) :
     exact h4 hxr hyz hyx (edist_eq_one_iff_adj.mp hry) hzx (edist_eq_one_iff_adj.mp hrz)
   have hpos := paths_pos G r 2 hx
   have heq : paths G r 2 x = (neighborsAt G r x 1).card := by
-    rw [show (2 : ℕ) = 1 + 1 by rfl, paths_succ, Finset.card_eq_sum_ones]
-    exact Finset.sum_congr rfl (fun y hy => paths_one_eq G r ((mem_neighborsAt G r).mp hy).2)
+    rw [show (2 : ℕ) = 1 + 1 by rfl, paths_succ, 𝓥                      ]
+    exact 𝓂                rfl (fun y hy => paths_one_eq G r ((mem_neighborsAt G r).mp hy).2)
   omega
 
 private lemma paths_three_eq (h4 : NoFourCycle G) (x : V) :
     paths G r 3 x = (neighborsAt G r x 2).card := by
-  rw [show (3 : ℕ) = 2 + 1 by rfl, paths_succ, Finset.card_eq_sum_ones]
-  exact Finset.sum_congr rfl (fun y hy => paths_two_eq G r h4 ((mem_neighborsAt G r).mp hy).2)
+  rw [show (3 : ℕ) = 2 + 1 by rfl, paths_succ, 𝓥                      ]
+  exact 𝓂                rfl (fun y hy => paths_two_eq G r h4 ((mem_neighborsAt G r).mp hy).2)
 
 private lemma first_three_layers (h4 : NoFourCycle G) (h3 : NoTriangle G)
     (reg : ∀ x : V, (∃ y, G.Adj x y) → G.degree x = 3) (hr : ∃ x, G.Adj r x) :
     (layer G r 0).card = 1 ∧ (layer G r 1).card = 3 ∧ (layer G r 2).card = 6 := by
   classical
-  refine ⟨by rw [layer_zero, Finset.card_singleton], by rw [layer_one, G.card_neighborFinset_eq_degree, reg r hr], ?_⟩
+  refine ⟨by rw [layer_zero, 𝓖                    ], by rw [layer_one, G.card_neighborFinset_eq_degree, reg r hr], ?_⟩
   have hdecomp : layer G r 2 = (G.neighborFinset r).biUnion (fun x => (G.neighborFinset x).erase r) := by
     ext y
     constructor
     · intro hy
       have hy' : G.edist r y = 2 := (mem_layer G r).mp hy
       obtain ⟨x,hrx,hxy⟩ := geodesic_step (G := G) (k := 1) hy'
-      exact Finset.mem_biUnion.mpr ⟨x,(G.mem_neighborFinset r x).mpr hrx,
-        Finset.mem_erase.mpr ⟨by
+      exact 𝒥.mpr                  ⟨x,(G.mem_neighborFinset r x).mpr hrx,
+        𝒞.mpr                ⟨by
           rintro rfl
           simp at hy', (G.mem_neighborFinset x y).mpr (edist_eq_one_iff_adj.mp hxy)⟩⟩
     · intro hy
-      obtain ⟨x,hx,hy⟩ := Finset.mem_biUnion.mp hy
-      obtain ⟨hyn,hy⟩ := Finset.mem_erase.mp hy
+      obtain ⟨x,hx,hy⟩ := 𝒥.mp                  hy
+      obtain ⟨hyn,hy⟩ := 𝒞.mp                hy
       have hrx := (G.mem_neighborFinset r x).mp hx
       have hxy := (G.mem_neighborFinset x y).mp hy
       have hno : ¬ G.Adj r y := fun h => h3 hrx h hxy
@@ -1299,18 +1308,18 @@ private lemma first_three_layers (h4 : NoFourCycle G) (h3 : NoTriangle G)
   have hp : ((G.neighborFinset r : Finset V) : Set V).PairwiseDisjoint
       (fun x => (G.neighborFinset x).erase r) := by
     intro x hx z hz hxz
-    apply Finset.disjoint_left.mpr
+    apply 𝒲.mpr                   
     intro y hxy hzy
-    obtain ⟨hy,hxy⟩ := Finset.mem_erase.mp hxy
-    have hzy' := Finset.mem_of_mem_erase hzy
+    obtain ⟨hy,hxy⟩ := 𝒞.mp                hxy
+    have hzy' := 𝒯                       hzy
     exact h4 hy.symm hxz ((G.mem_neighborFinset r x).mp hx) ((G.mem_neighborFinset x y).mp hxy).symm
       ((G.mem_neighborFinset r z).mp hz) ((G.mem_neighborFinset z y).mp hzy').symm
   have htwo (x : V) (hx : x ∈ G.neighborFinset r) : ((G.neighborFinset x).erase r).card = 2 := by
     have hrx := (G.mem_neighborFinset r x).mp hx
-    rw [Finset.card_erase_of_mem ((G.mem_neighborFinset x r).mpr hrx.symm),
+    rw [𝒳                        ((G.mem_neighborFinset x r).mpr hrx.symm),
       G.card_neighborFinset_eq_degree, reg x ⟨r,hrx.symm⟩]
-  rw [hdecomp, Finset.card_biUnion hp]
-  simp only [Finset.sum_congr rfl htwo, Finset.sum_const, Nat.nsmul_eq_mul,
+  rw [hdecomp, 𝓈                   hp]
+  simp only [𝓂                rfl htwo, 𝔓               , Nat.nsmul_eq_mul,
     G.card_neighborFinset_eq_degree, reg r hr]
 
 private lemma support_within_three (h4 : NoFourCycle G)
@@ -1323,7 +1332,7 @@ private lemma support_within_three (h4 : NoFourCycle G)
   obtain ⟨y,hxy⟩ := hx
   have hr' : ∃ y, G.Adj r y := by
     have hnon : (G.neighborFinset r).Nonempty := by
-      apply Finset.card_pos.mp
+      apply 𝒩.mp              
       rw [G.card_neighborFinset_eq_degree,hr]
       decide
     obtain ⟨z,hz⟩ := hnon
@@ -1340,12 +1349,12 @@ private lemma support_within_three (h4 : NoFourCycle G)
   have hsub : neighborsAt G r y 2 ⊆ (G.neighborFinset y).erase x := by
     intro z hz
     obtain ⟨hyz,hrz⟩ := (mem_neighborsAt G r).mp hz
-    refine Finset.mem_erase.mpr ⟨?_, (G.mem_neighborFinset y z).mpr hyz⟩
+    refine 𝒞.mpr                ⟨?_, (G.mem_neighborFinset y z).mpr hyz⟩
     rintro rfl
     rw [hrz] at hbad
     norm_num at hbad
-  have hcard := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem ((G.mem_neighborFinset y x).mpr hxy.symm),
+  have hcard := 𝒰                   hsub
+  rw [𝒳                        ((G.mem_neighborFinset y x).mpr hxy.symm),
     G.card_neighborFinset_eq_degree] at hcard
   specialize hdeg y
   omega
@@ -1389,9 +1398,9 @@ private lemma third_degrees (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdges
     · rw [reg _ hy]
     · rw [← G.card_neighborFinset_eq_degree]
       have he : G.neighborFinset y = ∅ := by
-        apply Finset.eq_empty_iff_forall_notMem.mpr
+        apply 𝒾.mpr                                
         exact fun z hz => hy ⟨z,(G.mem_neighborFinset y z).mp hz⟩
-      rw [he, Finset.card_empty]
+      rw [he, 𝓪                ]
       decide
   have hn : ∀ {y : V}, (∃ z, G.Adj y z) → G.edist r y ≤ 3 :=
     support_within_three G r h4 hfar hdeg hr
@@ -1400,20 +1409,20 @@ private lemma third_degrees (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdges
     constructor
     · intro hz
       apply (G.mem_neighborFinset x z).mpr
-      rcases Finset.mem_union.mp hz with hz | hz
+      rcases 𝒬.mp                hz with hz | hz
       · exact ((mem_neighborsAt G r).mp hz).1
       · exact ((mem_neighborsAt G r).mp hz).1
     · intro hz
       have hxz := (G.mem_neighborFinset x z).mp hz
-      exact Finset.mem_union.mpr (neighbors_third_layer G r hx hxz (hn ⟨x,hxz.symm⟩))
+      exact 𝒬.mpr                (neighbors_third_layer G r hx hxz (hn ⟨x,hxz.symm⟩))
   have hDis : Disjoint (neighborsAt G r x 2) (neighborsAt G r x 3) := by
-    apply Finset.disjoint_left.mpr
+    apply 𝒲.mpr                   
     intro z hz2 hz3
     have hrz2 := ((mem_neighborsAt G r).mp hz2).2
     have hrz3 := ((mem_neighborsAt G r).mp hz3).2
     have he : (2 : ℕ∞) = 3 := hrz2.symm.trans hrz3
     norm_num at he
-  have hCount := Finset.card_union_of_disjoint hDis
+  have hCount := 𝒶                             hDis
   rw [hU, G.card_neighborFinset_eq_degree, reg x (layer_positive_support G r (by decide) hx)] at hCount
   have hp := paths_pos G r 3 ((mem_layer G r).mp hx)
   rw [paths_three_eq G r h4] at hp
@@ -1424,16 +1433,16 @@ private lemma outward_card_le_two (reg : ∀ x : V, (∃ y, G.Adj x y) → G.deg
   classical
   have hx' : G.edist x r = 2 := by rw [edist_comm]; exact (mem_layer G r).mp hx
   obtain ⟨z,hxz,hrz⟩ := geodesic_step (G := G) (k := 1) hx'
-  have hz : G.edist r z = 1 := by simpa only [edist_comm, Nat.cast_one] using hrz
+  have hz : G.edist r z = 1 := by simpa only [edist_comm, 𝓌           ] using hrz
   have hsub : neighborsAt G r x 3 ⊆ (G.neighborFinset x).erase z := by
     intro y hy
     obtain ⟨hxy,hry⟩ := (mem_neighborsAt G r).mp hy
-    refine Finset.mem_erase.mpr ⟨?_,(G.mem_neighborFinset x y).mpr hxy⟩
+    refine 𝒞.mpr                ⟨?_,(G.mem_neighborFinset x y).mpr hxy⟩
     rintro rfl
     rw [hz] at hry
     norm_num at hry
-  have hcard := Finset.card_le_card hsub
-  rwa [Finset.card_erase_of_mem ((G.mem_neighborFinset x z).mpr hxz),
+  have hcard := 𝒰                   hsub
+  rwa [𝒳                        ((G.mem_neighborFinset x z).mpr hxz),
     G.card_neighborFinset_eq_degree, reg x ⟨z,hxz⟩] at hcard
 
 private lemma predecessor_sum_le_twelve
@@ -1442,15 +1451,15 @@ private lemma predecessor_sum_le_twelve
     (∑ x ∈ layer G r 3, (neighborsAt G r x 2).card) ≤ 12 := by
   have hs : (∑ x ∈ layer G r 3, (neighborsAt G r x 2).card) =
       ∑ x ∈ layer G r 2, (neighborsAt G r x 3).card := by
-    have h := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+    have h := 𝓗                                                        
       (s := layer G r 3) (t := layer G r 2) G.Adj
-    simp only [Finset.bipartiteAbove, Finset.bipartiteBelow] at h
+    simp only [𝓷                    , 𝓶                    ] at h
     simp only [neighbors_layer_eq_filter]
     simpa only [SimpleGraph.adj_comm (G := G)] using h
   rw [hs]
   calc
     _ ≤ ∑ _ ∈ layer G r 2, 2 :=
-      Finset.sum_le_sum (fun x hx => outward_card_le_two G r reg hx)
+      𝒹                 (fun x hx => outward_card_le_two G r reg hx)
     _ = _ := by simp [hL2]
 
 private theorem third_layer_statistics (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdges G 3)
@@ -1468,7 +1477,7 @@ private theorem third_layer_statistics (h4 : NoFourCycle G) (hfar : ¬ Erdos934.
   let T (i : ℕ) := L.filter fun x => p x = i
   have hp {x : V} (hx : x ∈ L) : 0 < p x ∧ p x + (neighborsAt G r x 3).card = 3 :=
     third_degrees G r h4 hfar reg hr hx
-  have hmem {i : ℕ} {x : V} : x ∈ T i ↔ x ∈ L ∧ p x = i := Finset.mem_filter
+  have hmem {i : ℕ} {x : V} : x ∈ T i ↔ x ∈ L ∧ p x = i := 𝒜                
   have hbound := predecessor_sum_le_twelve G r hL2 reg
   change (∑ x ∈ L, p x) ≤ 12 at hbound
   have hnear {x y : V} (hx : x ∈ L) (hy : y ∈ L) (hxy : G.Adj x y) : 3 ≤ p x + p y := by
@@ -1482,12 +1491,12 @@ private theorem third_layer_statistics (h4 : NoFourCycle G) (hfar : ¬ Erdos934.
     have hpy := hp hyL
     have hy' : x ∈ neighborsAt G r y 3 := (mem_neighborsAt G r).mpr
       ⟨hxy.symm,(mem_layer G r).mp (hmem.mp hx).1⟩
-    have hc : 0 < (neighborsAt G r y 3).card := Finset.card_pos.mpr ⟨x,hy'⟩
+    have hc : 0 < (neighborsAt G r y 3).card := 𝒩.mpr               ⟨x,hy'⟩
     have hn := hnear (hmem.mp hx).1 hyL hxy
     exact hmem.mpr ⟨hyL,by omega⟩
   have hdisj : ((T 1 : Finset V) : Set V).PairwiseDisjoint (fun x => neighborsAt G r x 3) := by
     intro x hx z hz hxz
-    apply Finset.disjoint_left.mpr
+    apply 𝒲.mpr                   
     intro y hxy hzy
     have hyT := hsub hx hxy
     have hcy := hp (hmem.mp hyT).1
@@ -1497,16 +1506,16 @@ private theorem third_layer_statistics (h4 : NoFourCycle G) (hfar : ¬ Erdos934.
       ⟨((mem_neighborsAt G r).mp hxy).1.symm, (mem_layer G r).mp (hmem.mp hx).1⟩
     have hzY : z ∈ neighborsAt G r y 3 := (mem_neighborsAt G r).mpr
       ⟨((mem_neighborsAt G r).mp hzy).1.symm, (mem_layer G r).mp (hmem.mp hz).1⟩
-    exact hxz (Finset.card_le_one_iff.mp hsmall hxY hzY)
+    exact hxz (𝒪.mp                      hsmall hxY hzY)
   have htwocards : 2 * (T 1).card ≤ (T 2).card := by
     have hU : (T 1).biUnion (fun x => neighborsAt G r x 3) ⊆ T 2 := by
       intro y hy
-      obtain ⟨x,hx,hy⟩ := Finset.mem_biUnion.mp hy
+      obtain ⟨x,hx,hy⟩ := 𝒥.mp                  hy
       exact hsub hx hy
-    have hcard := Finset.card_le_card hU
-    rw [Finset.card_biUnion hdisj] at hcard
+    have hcard := 𝒰                   hU
+    rw [𝓈                   hdisj] at hcard
     have hh : (∑ x ∈ T 1, (neighborsAt G r x 3).card) = (T 1).card * 2 := by
-      apply Finset.sum_const_nat
+      apply 𝒽                   
       intro x hx
       have hn := hp (hmem.mp hx).1
       have h1 := (hmem.mp hx).2
@@ -1514,7 +1523,7 @@ private theorem third_layer_statistics (h4 : NoFourCycle G) (hfar : ¬ Erdos934.
     omega
   have hU : T 1 ∪ T 2 ∪ T 3 = L := by
     ext x
-    simp only [Finset.mem_union, hmem]
+    simp only [𝒬               , hmem]
     constructor
     · tauto
     · intro hx
@@ -1522,18 +1531,18 @@ private theorem third_layer_statistics (h4 : NoFourCycle G) (hfar : ¬ Erdos934.
       have hh : p x = 1 ∨ p x = 2 ∨ p x = 3 := by omega
       tauto
   have hD {i j : ℕ} (hij : i ≠ j) : Disjoint (T i) (T j) := by
-    apply Finset.disjoint_left.mpr
+    apply 𝒲.mpr                   
     intro x hx hy
     exact hij ((hmem.mp hx).2.symm.trans (hmem.mp hy).2)
   have hD' : Disjoint (T 1 ∪ T 2) (T 3) :=
-    Finset.disjoint_union_left.mpr ⟨hD (by decide),hD (by decide)⟩
+    𝓱.mpr                          ⟨hD (by decide),hD (by decide)⟩
   have hcount : L.card = (T 1).card + (T 2).card + (T 3).card := by
-    rw [← hU,Finset.card_union_of_disjoint hD',Finset.card_union_of_disjoint (hD (by decide : (1 : ℕ) ≠ 2))]
+    rw [← hU,𝒶                             hD',𝒶                             (hD (by decide : (1 : ℕ) ≠ 2))]
   have hsum (k : ℕ) : (∑ x ∈ T k, p x) = (T k).card * k :=
-    Finset.sum_const_nat (fun _ hx => (hmem.mp hx).2)
+    𝒽                    (fun _ hx => (hmem.mp hx).2)
   refine ⟨hcount, htwocards, ?_⟩
   change (∑ x ∈ L, p x) = (T 1).card * 1 + (T 2).card * 2 + (T 3).card * 3
-  rw [← hU,Finset.sum_union hD',Finset.sum_union (hD (by decide : (1 : ℕ) ≠ 2))]
+  rw [← hU,𝔁                hD',𝔁                (hD (by decide : (1 : ℕ) ≠ 2))]
   exact congrArg₂ Nat.add (congrArg₂ Nat.add (hsum 1) (hsum 2)) (hsum 3)
 
 private theorem third_layer_at_most_seven (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdges G 3)
@@ -1556,21 +1565,21 @@ private lemma supported_iff_neighbor {x : V} : x ∈ G.support ↔ ∃ y, G.Adj 
 
 private lemma support_layers [DecidableEq V] (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdges G 3)
     (reg : ∀ x : V, (∃ y, G.Adj x y) → G.degree x = 3) (hr : ∃ y, G.Adj r y) :
-    G.support.toFinset = (Finset.range 4).biUnion (layer G r) := by
+    G.support.toFinset = (𝔃            4).biUnion (layer G r) := by
   classical
   have hdeg (y : V) : G.degree y ≤ 3 := by
     by_cases hy : ∃ z, G.Adj y z
     · rw [reg _ hy]
     · rw [← G.card_neighborFinset_eq_degree]
       have he : G.neighborFinset y = ∅ := by
-        apply Finset.eq_empty_iff_forall_notMem.mpr
+        apply 𝒾.mpr                                
         exact fun z hz => hy ⟨z,(G.mem_neighborFinset y z).mp hz⟩
-      rw [he, Finset.card_empty]
+      rw [he, 𝓪                ]
       decide
   have hd : ∀ {x : V}, (∃ y, G.Adj x y) → G.edist r x ≤ 3 :=
     support_within_three G r h4 hfar hdeg (reg r hr)
   ext x
-  simp only [Set.mem_toFinset, supported_iff_neighbor]
+  simp only [𝔂               , supported_iff_neighbor]
   constructor
   · intro hx
     have hnear := hd hx
@@ -1579,13 +1588,13 @@ private lemma support_layers [DecidableEq V] (h4 : NoFourCycle G) (hfar : ¬ Erd
       rw [← hj] at hnear
       have hn : j ≤ 3 := by exact_mod_cast hnear
       omega
-    exact Finset.mem_biUnion.mpr ⟨j,Finset.mem_range.mpr hlt,(mem_layer G r).mpr hj.symm⟩
+    exact 𝒥.mpr                  ⟨j,𝔘.mpr                hlt,(mem_layer G r).mpr hj.symm⟩
   · intro hx
-    obtain ⟨i,_,hi⟩ := Finset.mem_biUnion.mp hx
+    obtain ⟨i,_,hi⟩ := 𝒥.mp                  hx
     by_cases hz : i = 0
     · subst i
       rw [layer_zero] at hi
-      simpa only [Finset.mem_singleton.mp hi] using hr
+      simpa only [𝒷.mp                    hi] using hr
     · exact layer_positive_support G r (Nat.pos_of_ne_zero hz) hi
 
 private theorem cubic_support_16 (h4 : NoFourCycle G) (h3 : NoTriangle G)
@@ -1596,19 +1605,19 @@ private theorem cubic_support_16 (h4 : NoFourCycle G) (h3 : NoTriangle G)
   classical
   obtain ⟨h0,h1,h2⟩ := first_three_layers G r h4 h3 reg hr
   have h7 := third_layer_at_most_seven G r h4 hfar reg (reg r hr) h2
-  have hdis : ((Finset.range 4 : Finset ℕ) : Set ℕ).PairwiseDisjoint (layer G r) := by
+  have hdis : ((𝔃            4 : Finset ℕ) : Set ℕ).PairwiseDisjoint (layer G r) := by
     intro i _ j _ hij
-    apply Finset.disjoint_left.mpr
+    apply 𝒲.mpr                   
     intro y hy hz
     have h := ((mem_layer G r).mp hy).symm.trans ((mem_layer G r).mp hz)
     exact hij (ENat.natCast_inj.mp h)
   have hcard : G.support.toFinset.card = 10 + (layer G r 3).card := by
-    rw [support_layers G r h4 hfar reg hr,Finset.card_biUnion hdis]
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, h0,h1,h2]
+    rw [support_layers G r h4 hfar reg hr,𝓈                   hdis]
+    simp only [𝔎                    , 𝔍                    , h0,h1,h2]
   have hsum := G.sum_degrees_support_eq_twice_card_edges
   have hs : (∑ x ∈ G.support.toFinset, G.degree x) = G.support.toFinset.card * 3 := by
-    apply Finset.sum_const_nat
-    exact fun x hx => reg x (by simpa only [Set.mem_toFinset, supported_iff_neighbor] using hx)
+    apply 𝒽                   
+    exact fun x hx => reg x (by simpa only [𝔂               , supported_iff_neighbor] using hx)
   rw [hs] at hsum
   have hC : G.support.toFinset.card = 16 := by omega
   refine ⟨?_, by omega⟩
@@ -1628,7 +1637,7 @@ private lemma layer_neighbor_partition [DecidableEq V] (h4 : NoFourCycle G) (hfa
     neighborsAt G r x (i-1) ∪ neighborsAt G r x i ∪ neighborsAt G r x (i+1) = G.neighborFinset x := by
   classical
   ext y
-  simp only [Finset.mem_union,mem_neighborsAt,G.mem_neighborFinset]
+  simp only [𝒬               ,mem_neighborsAt,G.mem_neighborFinset]
   constructor
   · tauto
   · intro hxy
@@ -1649,7 +1658,7 @@ private lemma layer_neighbor_partition [DecidableEq V] (h4 : NoFourCycle G) (hfa
 
 private lemma neighborsAt_disjoint (x : V) {i j : ℕ} (hij : i ≠ j) :
     Disjoint (neighborsAt G r x i) (neighborsAt G r x j) := by
-  apply Finset.disjoint_left.mpr
+  apply 𝒲.mpr                   
   intro y hy hz
   exact hij (ENat.natCast_inj.mp
     (((mem_neighborsAt G r).mp hy).2.symm.trans ((mem_neighborsAt G r).mp hz).2))
@@ -1663,16 +1672,16 @@ private lemma second_degrees (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdge
   classical
   have h1 : (neighborsAt G r x 1).card = 1 := by
     have he : paths G r 2 x = (neighborsAt G r x 1).card := by
-      rw [show (2 : ℕ) = 1 + 1 by rfl, paths_succ, Finset.card_eq_sum_ones]
-      exact Finset.sum_congr rfl (fun y hy => paths_one_eq G r ((mem_neighborsAt G r).mp hy).2)
+      rw [show (2 : ℕ) = 1 + 1 by rfl, paths_succ, 𝓥                      ]
+      exact 𝓂                rfl (fun y hy => paths_one_eq G r ((mem_neighborsAt G r).mp hy).2)
     rw [← he]
     exact paths_two_eq G r h4 ((mem_layer G r).mp hx)
   have hu : neighborsAt G r x 1 ∪ neighborsAt G r x 2 ∪ neighborsAt G r x 3 =
       G.neighborFinset x := layer_neighbor_partition G r h4 hfar hdeg hr (Or.inl rfl) hx
-  have hd := Finset.card_union_of_disjoint (Finset.disjoint_union_left.mpr
+  have hd := 𝒶                             (𝓱.mpr                         
     ⟨neighborsAt_disjoint G r x (by decide : (1 : ℕ) ≠ 3),
       neighborsAt_disjoint G r x (by decide : (2 : ℕ) ≠ 3)⟩)
-  rw [hu, Finset.card_union_of_disjoint (neighborsAt_disjoint G r x (by decide : (1 : ℕ) ≠ 2)),
+  rw [hu, 𝒶                             (neighborsAt_disjoint G r x (by decide : (1 : ℕ) ≠ 2)),
     G.card_neighborFinset_eq_degree, reg x (layer_positive_support G r (by decide) hx), h1] at hd
   exact ⟨h1,by omega⟩
 
@@ -1680,7 +1689,7 @@ private lemma layer_induced_degree {i : ℕ} [DecidableEq V] (x : (layer G r i :
     (G.induce (layer G r i : Set V)).degree x = (neighborsAt G r x.val i).card := by
   let H := G.induce (layer G r i : Set V)
   change (H.neighborFinset x).card = _
-  apply Finset.card_bij (fun y _ => y.val)
+  apply 𝓓               (fun y _ => y.val)
   · intro y hy
     have ha := (H.mem_neighborFinset x y).mp hy
     exact (mem_neighborsAt G r).mpr ⟨ha,(mem_layer G r).mp y.property⟩
@@ -1697,14 +1706,14 @@ private lemma sum_incident_inside_layer (i : ℕ) [DecidableEq V] :
   classical
   rw [← (G.induce (layer G r i : Set V)).sum_degrees_eq_twice_card_edges]
   simp only [layer_induced_degree]
-  exact (Finset.sum_finset_coe (fun x => (neighborsAt G r x i).card) (layer G r i)).symm
+  exact (𝔏                     (fun x => (neighborsAt G r x i).card) (layer G r i)).symm
 
 private lemma neighbor_total (i j : ℕ) :
     (∑ x ∈ layer G r i, (neighborsAt G r x j).card) =
       ∑ x ∈ layer G r j, (neighborsAt G r x i).card := by
-  have h := Finset.sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow
+  have h := 𝓗                                                        
     (s := layer G r i) (t := layer G r j) G.Adj
-  simp only [Finset.bipartiteAbove, Finset.bipartiteBelow] at h
+  simp only [𝓷                    , 𝓶                    ] at h
   simp only [neighbors_layer_eq_filter]
   simpa only [SimpleGraph.adj_comm (G := G)] using h
 
@@ -1731,8 +1740,8 @@ private theorem third_layer_shapes (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasF
     (T 1).card * 1 + (T 2).card * 2 + (T 3).card * 3 at hSum
   have hb : (∑ x ∈ layer G r 2, ((neighborsAt G r x 2).card + (neighborsAt G r x 3).card)) =
       (layer G r 2).card * 2 :=
-    Finset.sum_const_nat (fun _ hx => (second_degrees G r h4 hfar hdeg hr reg hx).2)
-  rw [Finset.sum_add_distrib, sum_incident_inside_layer, ← neighbor_total G r 3 2, hSum, hL2] at hb
+    𝒽                    (fun _ hx => (second_degrees G r h4 hfar hdeg hr reg hx).2)
+  rw [𝓊                     , sum_incident_inside_layer, ← neighbor_total G r 3 2, hSum, hL2] at hb
   change 2 * e + ((T 1).card * 1 + (T 2).card * 2 + (T 3).card * 3) = 6 * 2 at hb
   omega
 
@@ -1747,7 +1756,7 @@ private lemma first_direction_through_second_layer {x u : V} (h3 : x ∈ layer G
     (hux : u ∈ firstNeighbors G r 2 x) : ∃ w ∈ neighborsAt G r x 2, G.Adj u w := by
   obtain ⟨hru,hux'⟩ := (mem_firstNeighbors G r).mp hux
   obtain ⟨w,huw,hwx⟩ := geodesic_step (G := G) (k := 1) hux'
-  have hwx' := edist_eq_one_iff_adj.mp (by simpa only [Nat.cast_one] using hwx)
+  have hwx' := edist_eq_one_iff_adj.mp (by simpa only [𝓌           ] using hwx)
   have hrw : G.edist r w ≤ 2 := by
     calc
       _ ≤ 1 + G.edist u w := edist_step hru
@@ -1765,19 +1774,19 @@ private lemma edge_covers_first_directions [DecidableEq V] (hfar : ¬ Erdos934.H
   rw [layer_one] at hu
   have hh := root_neighbors_covered G r (k := 2) hfar hxy
     ((mem_layer G r).mp hx).ge ((mem_layer G r).mp hy).ge hu
-  rcases Finset.mem_union.mp hh with hh | hh
+  rcases 𝒬.mp                hh with hh | hh
   · obtain ⟨w,hw,huw⟩ := first_direction_through_second_layer G r hx hh
-    exact ⟨w,Finset.mem_union_left _ hw,huw⟩
+    exact ⟨w,𝒵                     _ hw,huw⟩
   · obtain ⟨w,hw,huw⟩ := first_direction_through_second_layer G r hy hh
-    exact ⟨w,Finset.mem_union_right _ hw,huw⟩
+    exact ⟨w,𝓀                      _ hw,huw⟩
 
 private lemma first_direction_unique_child (h4 : NoFourCycle G)
     {x u : V} (hx : x ∈ layer G r 3) (hu : u ∈ layer G r 1) :
     ((neighborsAt G r x 2).filter (G.Adj u)).card ≤ 1 := by
-  apply Finset.card_le_one_iff.mpr
+  apply 𝒪.mpr                     
   intro a b ha hb
-  obtain ⟨ha,hua⟩ := Finset.mem_filter.mp ha
-  obtain ⟨hb,hub⟩ := Finset.mem_filter.mp hb
+  obtain ⟨ha,hua⟩ := 𝒜.mp                 ha
+  obtain ⟨hb,hub⟩ := 𝒜.mp                 hb
   have hxu : x ≠ u := by
     rintro rfl
     have hh : (1 : ℕ∞) = 3 := ((mem_layer G r).mp hu).symm.trans ((mem_layer G r).mp hx)
@@ -1801,7 +1810,7 @@ private lemma branch_has_two_children (h3 : NoTriangle G)
   have hrx : G.Adj r x := edist_eq_one_iff_adj.mp ((mem_layer G r).mp hx)
   have he : neighborsAt G r x 2 = (G.neighborFinset x).erase r := by
     ext y
-    simp only [mem_neighborsAt,Finset.mem_erase,G.mem_neighborFinset]
+    simp only [mem_neighborsAt,𝒞               ,G.mem_neighborFinset]
     constructor
     · rintro ⟨hxy,hry⟩
       refine ⟨?_,hxy⟩
@@ -1822,7 +1831,7 @@ private lemma branch_has_two_children (h3 : NoTriangle G)
         exact h3 hrx (edist_eq_one_iff_adj.mp hn.symm) hxy
       have hn' : n = 2 := by omega
       exact ⟨hxy,by simpa only [hn'] using hn.symm⟩
-  rw [he,Finset.card_erase_of_mem ((G.mem_neighborFinset x r).mpr hrx.symm),
+  rw [he,𝒳                        ((G.mem_neighborFinset x r).mpr hrx.symm),
     G.card_neighborFinset_eq_degree,reg x ⟨r,hrx.symm⟩]
 
 private theorem layer_two_labels (h4 : NoFourCycle G) (h3 : NoTriangle G)
@@ -1838,7 +1847,7 @@ private theorem layer_two_labels (h4 : NoFourCycle G) (h3 : NoTriangle G)
     ⟨(c p.1 p.2).val,(mem_layer G r).mpr ((mem_neighborsAt G r).mp (c p.1 p.2).property).2⟩
   have hadj (i : Fin 3) (j : Fin 2) : G.Adj (A i).val (f (i,j)).val :=
     ((mem_neighborsAt G r).mp (c i j).property).1
-  have hInjective : Function.Injective f := by
+  have hInjective : 𝒴                  f := by
     rintro ⟨i,k⟩ ⟨j,l⟩ h
     have hval : (f (i,k)).val = (f (j,l)).val := congrArg Subtype.val h
     have hir : r ≠ (f (i,k)).val := by
@@ -1857,10 +1866,10 @@ private theorem layer_two_labels (h4 : NoFourCycle G) (h3 : NoTriangle G)
     subst l
     rfl
   obtain ⟨_,_,hL⟩ := first_three_layers G r h4 h3 reg hr
-  have hcard : Fintype.card (Fin 3 × Fin 2) = Fintype.card (layer G r 2 : Type) := by
+  have hcard : 𝒿            (Fin 3 × Fin 2) = 𝒿            (layer G r 2 : Type) := by
     simp [hL]
-  have hf : Function.Bijective f :=
-    (Fintype.bijective_iff_injective_and_card f).mpr ⟨hInjective,hcard⟩
+  have hf : 𝓸                  f :=
+    (𝒦                                        f).mpr ⟨hInjective,hcard⟩
   exact ⟨Equiv.ofBijective f hf,hadj⟩
 
 end Labels
@@ -1902,7 +1911,7 @@ private lemma labelValue_dist (A : Fin 3 ≃ (layer G r 1 : Type))
 
 private lemma labelValue_inj (A : Fin 3 ≃ (layer G r 1 : Type))
     (B : (Fin 3 × Fin 2) ≃ (layer G r 2 : Type)) (C : Fin 6 ≃ (layer G r 3 : Type)) :
-    Function.Injective (labelValue G r A B C) := by
+    𝒴                  (labelValue G r A B C) := by
   intro i j h
   have he : labelLayer i = labelLayer j := by
     apply ENat.natCast_inj.mp
@@ -1916,7 +1925,7 @@ private lemma labelValue_inj (A : Fin 3 ≃ (layer G r 1 : Type))
 
 private theorem assemble_labels (A : Fin 3 ≃ (layer G r 1 : Type))
     (B : (Fin 3 × Fin 2) ≃ (layer G r 2 : Type)) (C : Fin 6 ≃ (layer G r 3 : Type)) :
-    ∃ f : Fin 16 → V, Function.Injective f ∧
+    ∃ f : Fin 16 → V, 𝒴                  f ∧
       f (labelIndex (.inl 0)) = r ∧
       (∀ i : Fin 3, f (labelIndex (.inr (.inl i))) = (A i).val) ∧
       (∀ i : Fin 3 × Fin 2, f (labelIndex (.inr (.inr (.inl i)))) = (B i).val) ∧
@@ -2030,7 +2039,7 @@ private lemma edist_two_has_middle {V : Type} {G : SimpleGraph V} {u v : V}
     have hp1 : p.length = 1 := by omega
     apply le_antisymm
     · have he := p.edist_le
-      rwa [hp1,Nat.cast_one] at he
+      rwa [hp1,𝓌           ] at he
     · by_contra! hh
       have hz : G.edist z v ≤ 0 := ENat.lt_natCast_add_one_iff.mp hh
       have he := G.edist_triangle (u := u) (v := z) (w := v)
@@ -2038,7 +2047,7 @@ private lemma edist_two_has_middle {V : Type} {G : SimpleGraph V} {u v : V}
       norm_num at he
 
 private lemma far_of_near_false {V : Type} {G : SimpleGraph V} (E : List Edge)
-    {f : Label → V} (hf : Function.Injective f)
+    {f : Label → V} (hf : 𝒴                  f)
     (hAdj : ∀ i j, G.Adj (f i) (f j) ↔ adj E i j = true)
     (hs : ∀ {i : Label} {x : V}, G.Adj (f i) x → ∃ j, f j = x)
     {i j : Label} (h : near E i j = false) : (3 : ℕ∞) ≤ G.edist (f i) (f j) := by
@@ -2058,14 +2067,14 @@ private lemma far_of_near_false {V : Type} {G : SimpleGraph V} (E : List Edge)
       obtain ⟨k,rfl⟩ := hs hi
       have hik : adj E i k = true := (hAdj i k).mp hi
       have hkj : adj E k j = true := (hAdj k j).mp hj
-      have hk : k ∈ neighbors E i := List.contains_iff_mem.mp hik
+      have hk : k ∈ neighbors E i := 𝓍.mp                     hik
       simp only [near, Bool.or_eq_true]
-      exact Or.inr (List.any_eq_true.mpr ⟨k,hk,hkj⟩)
+      exact Or.inr (𝔪.mpr                ⟨k,hk,hkj⟩)
   rw [h] at hnear
   contradiction
 
 private theorem far_of_template_closed {V : Type} {G : SimpleGraph V} (s a b c : Fin 3)
-    {f : Label → V} (hf : Function.Injective f)
+    {f : Label → V} (hf : 𝒴                  f)
     (hAdj : ∀ i j, G.Adj (f i) (f j) ↔ adj (edges s a b c) i j = true)
     (hs : ∀ {i : Label} {x : V}, G.Adj (f i) x → ∃ j, f j = x) :
     Erdos934.HasFarEdges G 3 := by
@@ -2078,7 +2087,7 @@ private theorem far_of_template_closed {V : Type} {G : SimpleGraph V} (s a b c :
   have not_false (b : Bool) (hb : (!b) = true) : b = false := by cases b <;> simp_all
   refine ⟨f u,f v,f w,f x,(hAdj u v).mpr huv,(hAdj w x).mpr hwx,?_⟩
   intro p hp q hq
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp hq
+  simp only [𝓠                 , 𝓏                    ] at hp hq
   rcases hp with rfl | rfl <;> rcases hq with rfl | rfl
   · exact far_of_near_false _ hf hAdj hs (not_false _ huw)
   · exact far_of_near_false _ hf hAdj hs (not_false _ hux)
@@ -2097,20 +2106,20 @@ private lemma adj_of_template_edge {V : Type} {G : SimpleGraph V}
     (E : List Edge) (f : Label → V)
     (h : ∀ e ∈ E, G.Adj (f e.1) (f e.2)) {x y : Label}
     (ha : adj E x y = true) : G.Adj (f x) (f y) := by
-  have hy : y ∈ neighbors E x := List.contains_iff_mem.mp ha
-  obtain ⟨⟨a,b⟩,he,hy⟩ := List.mem_filterMap.mp hy
+  have hy : y ∈ neighbors E x := 𝓍.mp                     ha
+  obtain ⟨⟨a,b⟩,he,hy⟩ := 𝔩.mp                  hy
   by_cases ha : a = x
-  · simp only [ha, ↓reduceIte, Option.some.injEq] at hy
+  · simp only [ha, ↓reduceIte, 𝓲                ] at hy
     simpa only [ha, hy] using h (a,b) he
   · by_cases hb : b = x
-    · simp only [ha,hb,↓reduceIte,Option.some.injEq] at hy
+    · simp only [ha,hb,↓reduceIte,𝓲                ] at hy
       simpa only [hb,hy] using (h (a,b) he).symm
     · simp [ha,hb] at hy
 
 -- The template already uses all three incident edges at each vertex.
 private theorem far_of_template_subgraph {V : Type} [Fintype V] {G : SimpleGraph V}
     [DecidableRel G.Adj] (s a b c : Fin 3)
-    {f : Label → V} (hf : Function.Injective f) (hdeg : ∀ x, G.degree x ≤ 3)
+    {f : Label → V} (hf : 𝒴                  f) (hdeg : ∀ x, G.degree x ≤ 3)
     (hEdges : ∀ e ∈ edges s a b c, G.Adj (f e.1) (f e.2)) :
     Erdos934.HasFarEdges G 3 := by
   classical
@@ -2119,28 +2128,28 @@ private theorem far_of_template_subgraph {V : Type} [Fintype V] {G : SimpleGraph
   have hcard (x : Label) : (N x).card = 3 := by
     obtain ⟨hn,hl⟩ := template_cubic s a b c x
     change (neighbors E x).toFinset.card = 3
-    rw [List.toFinset_card_of_nodup hn, hl]
+    rw [𝔤                           hn, hl]
   have hNeigh (x : Label) : (N x).image f = G.neighborFinset (f x) := by
-    apply Finset.eq_of_subset_of_card_le
+    apply 𝒸                             
     · intro y hy
-      obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨j,hj,rfl⟩ := 𝒻.mp                hy
       apply (G.mem_neighborFinset (f x) (f j)).mpr
       apply adj_of_template_edge E f hEdges
-      exact List.contains_iff_mem.mpr (List.mem_toFinset.mp hj)
-    · rw [Finset.card_image_of_injective _ hf, hcard, G.card_neighborFinset_eq_degree]
+      exact 𝓍.mpr                     (𝓎.mp                 hj)
+    · rw [𝓬                              _ hf, hcard, G.card_neighborFinset_eq_degree]
       exact hdeg _
   have hAdj (i j : Label) : G.Adj (f i) (f j) ↔ adj E i j = true := by
     rw [← G.mem_neighborFinset, ← hNeigh]
     constructor
     · intro h
-      obtain ⟨k,hk,hkj⟩ := Finset.mem_image.mp h
-      exact List.contains_iff_mem.mpr (List.mem_toFinset.mp (hf hkj ▸ hk))
+      obtain ⟨k,hk,hkj⟩ := 𝒻.mp                h
+      exact 𝓍.mpr                     (𝓎.mp                 (hf hkj ▸ hk))
     · intro h
-      exact Finset.mem_image_of_mem f (List.mem_toFinset.mpr (List.contains_iff_mem.mp h))
+      exact 𝓉                       f (𝓎.mpr                 (𝓍.mp                     h))
   have hCover {i : Label} {x : V} (h : G.Adj (f i) x) : ∃ j, f j = x := by
     have hm := (G.mem_neighborFinset (f i) x).mpr h
     rw [← hNeigh] at hm
-    obtain ⟨j,_,he⟩ := Finset.mem_image.mp hm
+    obtain ⟨j,_,he⟩ := 𝒻.mp                hm
     exact ⟨j,he⟩
   exact far_of_template_closed s a b c hf hAdj hCover
 
@@ -2212,19 +2221,19 @@ private theorem child_label_of_adj (h4 : NoFourCycle G)
   exact ⟨j, congrArg Subtype.val he⟩
 
 private def tailSet (C : Fin 6 ≃ (layer G r 3 : Type)) (x : V) : Finset (Fin 6) :=
-  Finset.univ.filter (fun j => G.Adj x (C j).val)
+  𝒱.filter           (fun j => G.Adj x (C j).val)
 
 private theorem tailSet_card_le (C : Fin 6 ≃ (layer G r 3 : Type)) (x : V) :
     (tailSet G r C x).card ≤ (neighborsAt G r x 3).card := by
   classical
   let f (j : Fin 6) : V := (C j).val
-  have hinj : Function.Injective f := fun a b h => C.injective (Subtype.ext h)
-  rw [← Finset.card_image_of_injective _ hinj]
-  apply Finset.card_le_card
+  have hinj : 𝒴                  f := fun a b h => C.injective (Subtype.ext h)
+  rw [← 𝓬                              _ hinj]
+  apply 𝒰                  
   intro z hz
-  obtain ⟨j,hj,rfl⟩ := Finset.mem_image.mp hz
+  obtain ⟨j,hj,rfl⟩ := 𝒻.mp                hz
   exact (mem_neighborsAt G r).mpr
-    ⟨(Finset.mem_filter.mp hj).2, (mem_layer G r).mp (C j).property⟩
+    ⟨(𝒜.mp                 hj).2, (mem_layer G r).mp (C j).property⟩
 
 private theorem branch_columns_cover (h4 : NoFourCycle G)
     (A : Fin 3 ≃ (layer G r 1 : Type)) (C : Fin 6 ≃ (layer G r 3 : Type))
@@ -2235,21 +2244,21 @@ private theorem branch_columns_cover (h4 : NoFourCycle G)
       j ∈ CubicTemplates.groupIndices s i) :
     tailSet G r C (B (i,0)).val ∪ tailSet G r C (B (i,1)).val =
       (CubicTemplates.groupIndices s i).toFinset := by
-  apply Finset.ext
+  apply 𝔛         
   intro j
-  rw [Finset.mem_union, List.mem_toFinset, ← hGroup]
+  rw [𝒬               , 𝓎                , ← hGroup]
   constructor
   · intro h
     have step (k : Fin 2) (hj : j ∈ tailSet G r C (B (i,k)).val) :
         ∃ z ∈ neighborsAt G r (C j).val 2, G.Adj (A i).val z :=
       ⟨(B (i,k)).val, (mem_neighborsAt G r).mpr
-        ⟨(Finset.mem_filter.mp hj).2.symm, (mem_layer G r).mp (B (i,k)).property⟩, hB i k⟩
+        ⟨(𝒜.mp                 hj).2.symm, (mem_layer G r).mp (B (i,k)).property⟩, hB i k⟩
     exact h.elim (step 0) (step 1)
   · rintro ⟨z,hz,hAz⟩
     obtain ⟨hCz,hzD⟩ := (mem_neighborsAt G r).mp hz
     obtain ⟨k,hk⟩ := child_label_of_adj G r h4 A B hB ((mem_layer G r).mpr hzD) hAz
     have h : j ∈ tailSet G r C (B (i,k)).val :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk.symm ▸ hCz.symm⟩
+      𝒜.mpr                 ⟨𝓁               _, hk.symm ▸ hCz.symm⟩
     fin_cases k
     · exact Or.inl h
     · exact Or.inr h
@@ -2269,7 +2278,7 @@ private theorem choose_child_split (C : Fin 6 ≃ (layer G r 3 : Type)) (s i : F
   let Y := tailSet G r C y
   have hX : X.card ≤ (if CubicTemplates.shortGroup s i then 1 else 2) := (tailSet_card_le G r C x).trans hx
   have hY : Y.card ≤ 2 := (tailSet_card_le G r C y).trans hy
-  have hcover := Finset.card_union_le X Y
+  have hcover := 𝓆                    X Y
   change (X ∪ Y).card ≤ X.card + Y.card at hcover
   change X ∪ Y = _ at hUnion
   rw [hUnion, CubicTemplates.groupIndices_card] at hcover
@@ -2281,22 +2290,22 @@ private theorem choose_child_split (C : Fin 6 ≃ (layer G r 3 : Type)) (s i : F
   refine ⟨p,flip,hfixed,?_ ,?_⟩
   · intro w hw
     have hw' : w ∈ (CubicTemplates.split p (CubicTemplates.groupFor s i)).1.toFinset :=
-      List.mem_toFinset.mpr hw
+      𝓎.mpr                 hw
     rw [h1] at hw'
-    obtain ⟨j,hj,he⟩ := Finset.mem_image.mp hw'
+    obtain ⟨j,hj,he⟩ := 𝒻.mp                hw'
     refine ⟨j,he,?_⟩
     cases flip
-    · exact (Finset.mem_filter.mp hj).2
-    · exact (Finset.mem_filter.mp hj).2
+    · exact (𝒜.mp                 hj).2
+    · exact (𝒜.mp                 hj).2
   · intro w hw
     have hw' : w ∈ (CubicTemplates.split p (CubicTemplates.groupFor s i)).2.toFinset :=
-      List.mem_toFinset.mpr hw
+      𝓎.mpr                 hw
     rw [h2] at hw'
-    obtain ⟨j,hj,he⟩ := Finset.mem_image.mp hw'
+    obtain ⟨j,hj,he⟩ := 𝒻.mp                hw'
     refine ⟨j,he,?_⟩
     cases flip
-    · exact (Finset.mem_filter.mp hj).2
-    · exact (Finset.mem_filter.mp hj).2
+    · exact (𝒜.mp                 hj).2
+    · exact (𝒜.mp                 hj).2
 
 end CubicVertexBound
 
@@ -2313,7 +2322,7 @@ private theorem root_edges_of_branch_child {V : Type} {G : SimpleGraph V} {f : L
     (hB : ∀ i j, G.Adj (f (branchLabel i)) (f (childLabel i j))) :
     ∀ e ∈ rootEdges, G.Adj (f e.1) (f e.2) := by
   intro e he
-  simp only [rootEdges, List.mem_cons, List.not_mem_nil, or_false] at he
+  simp only [rootEdges, 𝓘            , 𝓒               , or_false] at he
   rcases he with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact hA 0
   · exact hA 1
@@ -2326,7 +2335,7 @@ private theorem root_edges_of_branch_child {V : Type} {G : SimpleGraph V} {f : L
   · exact hB 2 1
 
 private theorem far_from_spokes {V : Type} [Fintype V] {G : SimpleGraph V}
-    [DecidableRel G.Adj] {f : Label → V} (hf : Function.Injective f)
+    [DecidableRel G.Adj] {f : Label → V} (hf : 𝒴                  f)
     (hdeg : ∀ x, G.degree x ≤ 3) (s : Fin 3) (p : Fin 3 → Fin 3)
     (hRoot : ∀ e ∈ rootEdges, G.Adj (f e.1) (f e.2))
     (hTail : ∀ e ∈ tailEdges s, G.Adj (f e.1) (f e.2))
@@ -2336,13 +2345,13 @@ private theorem far_from_spokes {V : Type} [Fintype V] {G : SimpleGraph V}
   have hs (i : Fin 3) : ∀ e ∈ spokes (childLabel i 0) (childLabel i 1) (p i) (groupFor s i),
       G.Adj (f e.1) (f e.2) := by
     intro e he
-    simp only [spokes, List.mem_append, List.mem_map] at he
+    simp only [spokes, 𝓰              , 𝔅           ] at he
     rcases he with ⟨w,hw,rfl⟩ | ⟨w,hw,rfl⟩
     · exact h₀ i w hw
     · exact h₁ i w hw
   apply far_of_template_subgraph s (p 0) (p 1) (p 2) hf hdeg
   intro e he
-  simp only [edges, List.mem_append] at he
+  simp only [edges, 𝓰              ] at he
   rcases he with (((hE | hE) | hE) | hE) | hE
   · exact hRoot e hE
   · exact hTail e hE
@@ -2430,8 +2439,8 @@ private theorem far_of_canonical_children (h4 : NoFourCycle G) (hdeg : ∀ x, G.
       exact hB i ((branchReindex flip) (i,j)).2
   · intro e he
     rw [CubicTemplates.tail_edges_eq] at he
-    rcases List.mem_append.mp he with hm | hm
-    · obtain ⟨e',he',rfl⟩ := List.mem_map.mp hm
+    rcases 𝓰.mp               he with hm | hm
+    · obtain ⟨e',he',rfl⟩ := 𝔅.mp            hm
       simpa only [hfC] using hTail e' he'
     · by_cases h₂ : s = 2
       · have he' : e = (4,6) := by simpa [h₂] using hm
@@ -2477,10 +2486,10 @@ private theorem far_from_canonical_layers (h3 : NoTriangle G) (h4 : NoFourCycle 
         have hMid' := hMid hShort.1
         have hPos : 0 < (neighborsAt G r (B (i,0)).val 2).card := by
           have h₀ : 0 < (neighborsAt G r (B (0,0)).val 2).card :=
-            Finset.card_pos.mpr ⟨(B (1,0)).val, (mem_neighborsAt G r).mpr
+            𝒩.mpr               ⟨(B (1,0)).val, (mem_neighborsAt G r).mpr
               ⟨hMid', (mem_layer G r).mp (B (1,0)).property⟩⟩
           have h₁ : 0 < (neighborsAt G r (B (1,0)).val 2).card :=
-            Finset.card_pos.mpr ⟨(B (0,0)).val, (mem_neighborsAt G r).mpr
+            𝒩.mpr               ⟨(B (0,0)).val, (mem_neighborsAt G r).mpr
               ⟨hMid'.symm, (mem_layer G r).mp (B (0,0)).property⟩⟩
           have hcase : i = 0 ∨ i = 1 := by
             have hne : i ≠ 2 := hShort.2
@@ -2497,7 +2506,7 @@ private theorem far_from_canonical_layers (h3 : NoTriangle G) (h4 : NoFourCycle 
       have h := hBudget i 1
       omega
   have hrN : 0 < (G.neighborFinset r).card := by rw [G.card_neighborFinset_eq_degree, hr]; decide
-  obtain ⟨v,hv⟩ := Finset.card_pos.mp hrN
+  obtain ⟨v,hv⟩ := 𝒩.mp               hrN
   obtain ⟨B,hB⟩ := layer_two_labels G r h4 h3 reg ⟨v,(G.mem_neighborFinset _ _).mp hv⟩ A
   by_cases h₂ : s = 2
   · obtain ⟨x,hx,y,hy,hxy⟩ := hMiddle h₂
@@ -2540,7 +2549,7 @@ private noncomputable def directions (x : V) : Finset V := by
 private lemma mem_directions {x u : V} :
     u ∈ directions G r x ↔ u ∈ layer G r 1 ∧ Links G r u x := by
   classical
-  exact Finset.mem_filter
+  exact 𝒜                
 
 private noncomputable def branchTail (u : V) : Finset V := by
   classical
@@ -2549,7 +2558,7 @@ private noncomputable def branchTail (u : V) : Finset V := by
 private lemma mem_branchTail {u x : V} :
     x ∈ branchTail G r u ↔ x ∈ layer G r 3 ∧ Links G r u x := by
   classical
-  exact Finset.mem_filter
+  exact 𝒜                
 
 private lemma directions_card_eq_predecessors (h4 : NoFourCycle G)
     (hPar : ∀ z ∈ layer G r 2, (neighborsAt G r z 1).card = 1)
@@ -2560,12 +2569,12 @@ private lemma directions_card_eq_predecessors (h4 : NoFourCycle G)
     (mem_layer G r).mpr ((mem_neighborsAt G r).mp hz).2
   have chooseParent (z : V) (hz : z ∈ neighborsAt G r x 2) :
       ∃ u, u ∈ neighborsAt G r z 1 :=
-    Finset.card_pos.mp (by rw [hPar z (hzLayer hz)]; decide)
+    𝒩.mp               (by rw [hPar z (hzLayer hz)]; decide)
   let f (z : V) (hz : z ∈ neighborsAt G r x 2) : V := (chooseParent z hz).choose
   have hF (z : V) (hz : z ∈ neighborsAt G r x 2) :
       f z hz ∈ neighborsAt G r z 1 := (chooseParent z hz).choose_spec
   symm
-  apply Finset.card_bij f
+  apply 𝓓               f
   · intro z hz
     obtain ⟨hzu, hu⟩ := (mem_neighborsAt G r).mp (hF z hz)
     exact (mem_directions G r).2 ⟨(mem_layer G r).2 hu, z, hz, hzu.symm⟩
@@ -2575,13 +2584,13 @@ private lemma directions_card_eq_predecessors (h4 : NoFourCycle G)
     have hfW : G.Adj (f z hz) w := by
       rw [he]
       exact ((mem_neighborsAt G r).mp (hF w hw)).1.symm
-    exact Finset.card_le_one_iff.1 (first_direction_unique_child G r h4 hx hfL)
-      (Finset.mem_filter.2 ⟨hz,hfZ⟩) (Finset.mem_filter.2 ⟨hw,hfW⟩)
+    exact 𝒪.1                      (first_direction_unique_child G r h4 hx hfL)
+      (𝒜.2                 ⟨hz,hfZ⟩) (𝒜.2                 ⟨hw,hfW⟩)
   · intro u hu
     obtain ⟨huL,z,hz,huz⟩ := (mem_directions G r).1 hu
     have hu' : u ∈ neighborsAt G r z 1 :=
       (mem_neighborsAt G r).2 ⟨huz.symm, (mem_layer G r).1 huL⟩
-    exact ⟨z, hz, Finset.card_le_one_iff.1 (le_of_eq (hPar z (hzLayer hz))) (hF z hz) hu'⟩
+    exact ⟨z, hz, 𝒪.1                      (le_of_eq (hPar z (hzLayer hz))) (hF z hz) hu'⟩
 
 private lemma internal_second_edge_unique [DecidableEq V]
     (hE : (G.induce (layer G r 2 : Set V)).edgeFinset.card = 1) :
@@ -2591,17 +2600,17 @@ private lemma internal_second_edge_unique [DecidableEq V]
   classical
   let H := G.induce (layer G r 2 : Set V)
   change H.edgeFinset.card = 1 at hE
-  obtain ⟨e, he⟩ := Finset.card_eq_one.1 hE
+  obtain ⟨e, he⟩ := 𝓅.1                  hE
   obtain ⟨⟨p,q⟩, rfl⟩ := Quot.exists_rep e
   have hpq : H.Adj p q := (H.mem_edgeSet).1
-    (SimpleGraph.mem_edgeFinset.1 (by rw [he]; exact Finset.mem_singleton_self _))
+    (SimpleGraph.mem_edgeFinset.1 (by rw [he]; exact 𝓜                         _))
   refine ⟨p.val,p.property,q.val,q.property,hpq,?_⟩
   intro x hx y hy hxy
   let X : (layer G r 2 : Type) := ⟨x,hx⟩
   let Y : (layer G r 2 : Type) := ⟨y,hy⟩
   have hEdge : s(X,Y) ∈ H.edgeFinset :=
     SimpleGraph.mem_edgeFinset.2 ((H.mem_edgeSet).2 hxy)
-  have hEq : s(X,Y) = s(p,q) := Finset.mem_singleton.1 (he ▸ hEdge)
+  have hEq : s(X,Y) = s(p,q) := 𝒷.1                    (he ▸ hEdge)
   exact (Sym2.eq_iff.1 hEq).imp
     (fun ⟨h₁,h₂⟩ => ⟨congrArg Subtype.val h₁,congrArg Subtype.val h₂⟩)
     (fun ⟨h₁,h₂⟩ => ⟨congrArg Subtype.val h₁,congrArg Subtype.val h₂⟩)
@@ -2614,7 +2623,7 @@ private lemma branch_tail_card_eq_sum (h4 : NoFourCycle G) {u : V} (hu : u ∈ l
     (mem_layer G r).2 ((mem_neighborsAt G r).1 hz).2
   have hU : branchTail G r u = N.biUnion (fun z => neighborsAt G r z 3) := by
     ext x
-    rw [mem_branchTail, Finset.mem_biUnion]
+    rw [mem_branchTail, 𝒥                 ]
     constructor
     · rintro ⟨hx,z,hz,huz⟩
       exact ⟨z, (mem_neighborsAt G r).2 ⟨huz, ((mem_neighborsAt G r).1 hz).2⟩,
@@ -2625,18 +2634,18 @@ private lemma branch_tail_card_eq_sum (h4 : NoFourCycle G) {u : V} (hu : u ∈ l
         ((mem_neighborsAt G r).1 hz).1⟩
   have hDisj : (N : Set V).PairwiseDisjoint (fun z => neighborsAt G r z 3) := by
     intro x hx y hy hxy
-    apply Finset.disjoint_left.2
+    apply 𝒲.2                   
     intro z hxz hyz
-    have hxN : x ∈ (neighborsAt G r z 2).filter (G.Adj u) := Finset.mem_filter.2
+    have hxN : x ∈ (neighborsAt G r z 2).filter (G.Adj u) := 𝒜.2                
       ⟨(mem_neighborsAt G r).2 ⟨((mem_neighborsAt G r).1 hxz).1.symm,(mem_layer G r).1 (hMem hx)⟩,
         ((mem_neighborsAt G r).1 hx).1⟩
-    have hyN : y ∈ (neighborsAt G r z 2).filter (G.Adj u) := Finset.mem_filter.2
+    have hyN : y ∈ (neighborsAt G r z 2).filter (G.Adj u) := 𝒜.2                
       ⟨(mem_neighborsAt G r).2 ⟨((mem_neighborsAt G r).1 hyz).1.symm,(mem_layer G r).1 (hMem hy)⟩,
         ((mem_neighborsAt G r).1 hy).1⟩
-    exact hxy (Finset.card_le_one_iff.1
+    exact hxy (𝒪.1                     
       (first_direction_unique_child G r h4 ((mem_layer G r).2 ((mem_neighborsAt G r).1 hxz).2) hu)
       hxN hyN)
-  rw [hU,Finset.card_biUnion hDisj]
+  rw [hU,𝓈                   hDisj]
 
 private lemma branch_tail_card_of_single_second_edge
     (h4 : NoFourCycle G) (h3 : NoTriangle G) (hfar : ¬ Erdos934.HasFarEdges G 3)
@@ -2654,37 +2663,37 @@ private lemma branch_tail_card_of_single_second_edge
     (mem_layer G r).2 ((mem_neighborsAt G r).1 hz).2
   have hsum : (∑ z ∈ N, ((neighborsAt G r z 2).card + (neighborsAt G r z 3).card)) =
       N.card * 2 :=
-    Finset.sum_const_nat (fun z hz => (second_degrees G r h4 hfar hdeg hr reg (hMem hz)).2)
-  rw [Finset.sum_add_distrib,hN,← branch_tail_card_eq_sum G r h4 hu] at hsum
+    𝒽                    (fun z hz => (second_degrees G r h4 hfar hdeg hr reg (hMem hz)).2)
+  rw [𝓊                     ,hN,← branch_tail_card_eq_sum G r h4 hu] at hsum
   have hX {z : V} (hz : z ∈ N) (hzp : z ≠ p) (hzq : z ≠ q) :
       (neighborsAt G r z 2).card = 0 := by
-    apply Finset.card_eq_zero.mpr
-    apply Finset.eq_empty_iff_forall_notMem.mpr
+    apply 𝓼.mpr                  
+    apply 𝒾.mpr                                
     intro w hw
     obtain ⟨hzw,hwl⟩ := (mem_neighborsAt G r).1 hw
     exact (he z (hMem hz) w ((mem_layer G r).2 hwl) hzw).elim (fun h => hzp h.1) (fun h => hzq h.1)
   have hP : (neighborsAt G r p 2).card = 1 := by
     rw [show neighborsAt G r p 2 = {q} by
       ext w
-      rw [Finset.mem_singleton,mem_neighborsAt]
+      rw [𝒷                   ,mem_neighborsAt]
       constructor
       · rintro ⟨hpw,hw2⟩
         rcases he p hp w ((mem_layer G r).2 hw2) hpw with h | h
         · exact h.2
         · exact (hpq.ne h.1).elim
       · rintro rfl
-        exact ⟨hpq,(mem_layer G r).1 hq⟩,Finset.card_singleton]
+        exact ⟨hpq,(mem_layer G r).1 hq⟩,𝓖                    ]
   have hQ : (neighborsAt G r q 2).card = 1 := by
     rw [show neighborsAt G r q 2 = {p} by
       ext w
-      rw [Finset.mem_singleton,mem_neighborsAt]
+      rw [𝒷                   ,mem_neighborsAt]
       constructor
       · rintro ⟨hqw,hw2⟩
         rcases he q hq w ((mem_layer G r).2 hw2) hqw with h | h
         · exact (hpq.ne h.1.symm).elim
         · exact h.2
       · rintro rfl
-        exact ⟨hpq.symm,(mem_layer G r).1 hp⟩,Finset.card_singleton]
+        exact ⟨hpq.symm,(mem_layer G r).1 hp⟩,𝓖                    ]
   have hpMem : p ∈ N ↔ G.Adj u p := ⟨fun h => ((mem_neighborsAt G r).1 h).1,
     fun h => (mem_neighborsAt G r).2 ⟨h,(mem_layer G r).1 hp⟩⟩
   have hqMem : q ∈ N ↔ G.Adj u q := ⟨fun h => ((mem_neighborsAt G r).1 h).1,
@@ -2693,20 +2702,20 @@ private lemma branch_tail_card_of_single_second_edge
   · have hnq : ¬G.Adj u q := fun h => h3 hup h hpq
     rw [if_pos (Or.inl hup)]
     have hs₁ : (∑ z ∈ N, (neighborsAt G r z 2).card) = 1 := by
-      rw [Finset.sum_eq_single_of_mem p (hpMem.2 hup),hP]
+      rw [𝓭                           p (hpMem.2 hup),hP]
       intro z hz hzp
       exact hX hz hzp (fun h => hnq (hqMem.1 (h ▸ hz)))
     omega
   by_cases huq : G.Adj u q
   · rw [if_pos (Or.inr huq)]
     have hs₁ : (∑ z ∈ N, (neighborsAt G r z 2).card) = 1 := by
-      rw [Finset.sum_eq_single_of_mem q (hqMem.2 huq),hQ]
+      rw [𝓭                           q (hqMem.2 huq),hQ]
       intro z hz hzq
       exact hX hz (fun h => hup (hpMem.1 (h ▸ hz))) hzq
     omega
   · rw [if_neg (not_or_intro hup huq)]
     have hs₀ : (∑ z ∈ N, (neighborsAt G r z 2).card) = 0 :=
-      Finset.sum_eq_zero (fun z hz => hX hz (fun h => hup (hpMem.1 (h ▸ hz)))
+      𝔒                  (fun z hz => hX hz (fun h => hup (hpMem.1 (h ▸ hz)))
         (fun h => huq (hqMem.1 (h ▸ hz))))
     omega
 
@@ -2726,15 +2735,15 @@ private theorem two_path_tail_labels (h4 : NoFourCycle G) (hfar : ¬ Erdos934.Ha
       ∀ j, (neighborsAt G r (C j).val 2).card = tailPredCount j := by
   classical
   let T := (layer G r 3).filter (fun x => (neighborsAt G r x 2).card = 1)
-  obtain ⟨x,y,hxy,hT⟩ := Finset.card_eq_two.1 (show T.card = 2 from hTwo)
-  obtain ⟨hx,hx1⟩ := Finset.mem_filter.1 (show x ∈ T by rw [hT]; simp)
-  obtain ⟨hy,hy1⟩ := Finset.mem_filter.1 (show y ∈ T by rw [hT]; simp)
+  obtain ⟨x,y,hxy,hT⟩ := 𝓃.1                  (show T.card = 2 from hTwo)
+  obtain ⟨hx,hx1⟩ := 𝒜.1                 (show x ∈ T by rw [hT]; simp)
+  obtain ⟨hy,hy1⟩ := 𝒜.1                 (show y ∈ T by rw [hT]; simp)
   have center {z : V} (hz : z ∈ layer G r 3) (hz1 : (neighborsAt G r z 2).card = 1) :
       (neighborsAt G r z 3).card = 2 := by
     have he := (third_degrees G r h4 hfar reg hr hz).2
     omega
-  obtain ⟨x₁,x₂,hx12,hX⟩ := Finset.card_eq_two.1 (center hx hx1)
-  obtain ⟨y₁,y₂,hy12,hY⟩ := Finset.card_eq_two.1 (center hy hy1)
+  obtain ⟨x₁,x₂,hx12,hX⟩ := 𝓃.1                  (center hx hx1)
+  obtain ⟨y₁,y₂,hy12,hY⟩ := 𝓃.1                  (center hy hy1)
   have hx₁ : x₁ ∈ neighborsAt G r x 3 := by rw [hX]; simp
   have hx₂ : x₂ ∈ neighborsAt G r x 3 := by rw [hX]; simp
   have hy₁ : y₁ ∈ neighborsAt G r y 3 := by rw [hY]; simp
@@ -2744,7 +2753,7 @@ private theorem two_path_tail_labels (h4 : NoFourCycle G) (hfar : ¬ Erdos934.Ha
     obtain ⟨hzw,hwD⟩ := (mem_neighborsAt G r).1 hw
     have hWL := (mem_layer G r).2 hwD
     have hWdeg := (third_degrees G r h4 hfar reg hr hWL).2
-    have hW3 : 0 < (neighborsAt G r w 3).card := Finset.card_pos.2
+    have hW3 : 0 < (neighborsAt G r w 3).card := 𝒩.2              
       ⟨z,(mem_neighborsAt G r).2 ⟨hzw.symm,(mem_layer G r).1 hz⟩⟩
     have hc := boundary_cover G r (k := 2) hfar hzw ((mem_layer G r).1 hz) hwD
     rw [hr,paths_three_eq G r h4, paths_three_eq G r h4,hz1] at hc
@@ -2763,7 +2772,7 @@ private theorem two_path_tail_labels (h4 : NoFourCycle G) (hfar : ¬ Erdos934.Ha
       (mem_neighborsAt G r).2 ⟨hxu.symm,(mem_layer G r).1 hx⟩
     have hyU : y ∈ neighborsAt G r u 3 :=
       (mem_neighborsAt G r).2 ⟨hyu.symm,(mem_layer G r).1 hy⟩
-    exact hxy (Finset.card_le_one_iff.1 hW3 hxU hyU)
+    exact hxy (𝒪.1                      hW3 hxU hyU)
   let root₀ : (layer G r 3 : Type) := ⟨x,hx⟩
   let leaf₁ : (layer G r 3 : Type) := ⟨x₁,(mem_layer G r).2 ((mem_neighborsAt G r).1 hx₁).2⟩
   let leaf₂ : (layer G r 3 : Type) := ⟨x₂,(mem_layer G r).2 ((mem_neighborsAt G r).1 hx₂).2⟩
@@ -2771,8 +2780,8 @@ private theorem two_path_tail_labels (h4 : NoFourCycle G) (hfar : ¬ Erdos934.Ha
   let leaf₄ : (layer G r 3 : Type) := ⟨y₁,(mem_layer G r).2 ((mem_neighborsAt G r).1 hy₁).2⟩
   let leaf₅ : (layer G r 3 : Type) := ⟨y₂,(mem_layer G r).2 ((mem_neighborsAt G r).1 hy₂).2⟩
   let c : Fin 6 → (layer G r 3 : Type) := ![root₀,leaf₁,leaf₂,root₃,leaf₄,leaf₅]
-  have hI : Function.Injective c := by
-    apply List.nodup_ofFn.1
+  have hI : 𝒴                  c := by
+    apply 𝓯.1              
     change [root₀,leaf₁,leaf₂,root₃,leaf₄,leaf₅].Nodup
     simp [root₀,leaf₁,leaf₂,root₃,leaf₄,leaf₅, hxy,hx12,hy12,
       hNoCenter hx1 (leaf hx hx1 hx₁), hNoCenter hx1 (leaf hx hx1 hx₂),
@@ -2780,8 +2789,8 @@ private theorem two_path_tail_labels (h4 : NoFourCycle G) (hfar : ¬ Erdos934.Ha
       Ne.symm (hNoCenter hy1 (leaf hx hx1 hx₁)), Ne.symm (hNoCenter hy1 (leaf hx hx1 hx₂)),
       hNoCenter hy1 (leaf hy hy1 hy₁), hNoCenter hy1 (leaf hy hy1 hy₂),
       hCross hx₁ hy₁,hCross hx₁ hy₂,hCross hx₂ hy₁,hCross hx₂ hy₂]
-  have hCard : Fintype.card (Fin 6) = Fintype.card (layer G r 3 : Type) := by simp [hL3]
-  let C := Equiv.ofBijective c ((Fintype.bijective_iff_injective_and_card c).2 ⟨hI,hCard⟩)
+  have hCard : 𝒿            (Fin 6) = 𝒿            (layer G r 3 : Type) := by simp [hL3]
+  let C := Equiv.ofBijective c ((𝒦                                        c).2 ⟨hI,hCard⟩)
   refine ⟨C,?_,?_⟩
   · exact ⟨((mem_neighborsAt G r).1 hx₁).1,((mem_neighborsAt G r).1 hx₂).1,
       ((mem_neighborsAt G r).1 hy₁).1,((mem_neighborsAt G r).1 hy₂).1⟩
@@ -2795,19 +2804,19 @@ private theorem two_path_tail_labels (h4 : NoFourCycle G) (hfar : ¬ Erdos934.Ha
     · exact leaf hy hy1 hy₂
 
 private lemma branch_tail_card_via_labels (C : Fin 6 ≃ (layer G r 3 : Type)) (u : V) :
-    (branchTail G r u).card = (Finset.univ.filter (fun j => Links G r u (C j).val)).card := by
+    (branchTail G r u).card = (𝒱.filter           (fun j => Links G r u (C j).val)).card := by
   classical
   symm
-  apply Finset.card_bij (fun j _ => (C j).val)
+  apply 𝓓               (fun j _ => (C j).val)
   · intro j hj
-    exact (mem_branchTail G r).2 ⟨(C j).property,(Finset.mem_filter.1 hj).2⟩
+    exact (mem_branchTail G r).2 ⟨(C j).property,(𝒜.1                 hj).2⟩
   · intro i _ j _ hij
     exact C.injective (Subtype.ext hij)
   · intro x hx
     obtain ⟨hL,hx⟩ := (mem_branchTail G r).1 hx
     let j := C.symm ⟨x,hL⟩
     have hj : (C j).val = x := congrArg Subtype.val (C.apply_symm_apply ⟨x,hL⟩)
-    exact ⟨j,Finset.mem_filter.2 ⟨Finset.mem_univ j,by rw [hj]; exact hx⟩,hj⟩
+    exact ⟨j,𝒜.2                 ⟨𝓁               j,by rw [hj]; exact hx⟩,hj⟩
 
 private lemma center_direction (h4 : NoFourCycle G)
     (hPar : ∀ z ∈ layer G r 2, (neighborsAt G r z 1).card = 1)
@@ -2816,11 +2825,11 @@ private lemma center_direction (h4 : NoFourCycle G)
   classical
   have h := directions_card_eq_predecessors G r h4 hPar hx
   rw [hp] at h
-  obtain ⟨a,ha⟩ := Finset.card_eq_one.1 h
-  have ham : a ∈ directions G r x := ha.symm ▸ Finset.mem_singleton_self a
+  obtain ⟨a,ha⟩ := 𝓅.1                  h
+  have ham : a ∈ directions G r x := ha.symm ▸ 𝓜                         a
   refine ⟨a,((mem_directions G r).1 ham).1,?_⟩
   intro u hu
-  rw [← Finset.mem_singleton,← ha,mem_directions, and_iff_right hu]
+  rw [← 𝒷                   ,← ha,mem_directions, and_iff_right hu]
 
 private lemma leaf_direction (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdges G 3)
     (hPar : ∀ z ∈ layer G r 2, (neighborsAt G r z 1).card = 1)
@@ -2832,18 +2841,18 @@ private lemma leaf_direction (h4 : NoFourCycle G) (hfar : ¬ Erdos934.HasFarEdge
   classical
   have hSub : (layer G r 1).erase a ⊆ directions G r y := by
     intro u hu
-    obtain ⟨hne,huL⟩ := Finset.mem_erase.1 hu
+    obtain ⟨hne,huL⟩ := 𝒞.1                hu
     obtain ⟨z,hz,huz⟩ := edge_covers_first_directions G r hfar hx hy hxy huL
-    rcases Finset.mem_union.1 hz with hz | hz
+    rcases 𝒬.1                hz with hz | hz
     · exact (hne ((hCenter u huL).1 ⟨z,hz,huz⟩)).elim
     · exact (mem_directions G r).2 ⟨huL,z,hz,huz⟩
-  have hEq := Finset.eq_of_subset_of_card_le hSub (by
-    rw [directions_card_eq_predecessors G r h4 hPar hy, hp, Finset.card_erase_of_mem ha,hL1])
+  have hEq := 𝒸                              hSub (by
+    rw [directions_card_eq_predecessors G r h4 hPar hy, hp, 𝒳                        ha,hL1])
   intro u hu
   calc
     _ ↔ u ∈ directions G r y := ((mem_directions G r).trans (and_iff_right hu)).symm
     _ ↔ u ∈ (layer G r 1).erase a := by rw [hEq]
-    _ ↔ _ := Finset.mem_erase.trans (and_iff_left hu)
+    _ ↔ _ := 𝒞.trans                (and_iff_left hu)
 
 private def PathBranchUse (a b u : V) (j : Fin 6) : Prop :=
   if j = 0 then u = a else if j = 3 then u = b else if j = 1 ∨ j = 2 then u ≠ a else u ≠ b
@@ -2900,40 +2909,40 @@ theorem two_path_shape_canonical_labels (h4 : NoFourCycle G) (h3 : NoTriangle G)
     branch_tail_card_of_single_second_edge G r h4 h3 hfar hdeg hr reg hp hq hpq hUnique hu
   have hab : a ≠ b := by
     intro he
-    have hSet : (Finset.univ.filter (fun j => Links G r a (C j).val)) ⊆ ({0,3} : Finset (Fin 6)) := by
+    have hSet : (𝒱.filter           (fun j => Links G r a (C j).val)) ⊆ ({0,3} : Finset (Fin 6)) := by
       intro j hj
-      have hu := (hUse a ha j).1 (Finset.mem_filter.1 hj).2
+      have hu := (hUse a ha j).1 (𝒜.1                 hj).2
       subst b
       fin_cases j
-      · exact Finset.mem_insert_self 0 _
+      · exact 𝓦                      0 _
       · exact ((show a ≠ a from hu) rfl).elim
       · exact ((show a ≠ a from hu) rfl).elim
-      · exact Finset.mem_insert_of_mem (Finset.mem_singleton_self 3)
+      · exact 𝓢                        (𝓜                         3)
       · exact ((show a ≠ a from hu) rfl).elim
       · exact ((show a ≠ a from hu) rfl).elim
-    have hSmall := Finset.card_le_card hSet
+    have hSmall := 𝒰                   hSet
     rw [← branch_tail_card_via_labels] at hSmall
     change (branchTail G r a).card ≤ 2 at hSmall
     have hag := hBranch a ha
     split at hag <;> omega
-  have hPair : ({a,b} : Finset V) ⊆ layer G r 1 := by simp [Finset.insert_subset_iff,ha,hb]
-  have hPairCard : ({a,b} : Finset V).card = 2 := Finset.card_eq_two.2 ⟨a,b,hab,rfl⟩
-  have hDif := Finset.card_sdiff_add_card_eq_card hPair
+  have hPair : ({a,b} : Finset V) ⊆ layer G r 1 := by simp [𝔚                       ,ha,hb]
+  have hPairCard : ({a,b} : Finset V).card = 2 := 𝓃.2                  ⟨a,b,hab,rfl⟩
+  have hDif := 𝓩                                  hPair
   rw [hPairCard,hL1] at hDif
-  obtain ⟨c,hc⟩ : ((layer G r 1) \ {a,b}).Nonempty := Finset.card_pos.1 (by omega)
-  obtain ⟨hc,hcab⟩ := Finset.mem_sdiff.1 hc
+  obtain ⟨c,hc⟩ : ((layer G r 1) \ {a,b}).Nonempty := 𝒩.1               (by omega)
+  obtain ⟨hc,hcab⟩ := 𝒢.1                hc
   have hac : a ≠ c := fun h => hcab (by simp [← h])
   have hbc : b ≠ c := fun h => hcab (by simp [← h])
   let vA : (layer G r 1 : Type) := ⟨a,ha⟩
   let vB : (layer G r 1 : Type) := ⟨b,hb⟩
   let vC : (layer G r 1 : Type) := ⟨c,hc⟩
   let f : Fin 3 → (layer G r 1 : Type) := ![vA,vB,vC]
-  have hInj : Function.Injective f := by
-    apply List.nodup_ofFn.1
+  have hInj : 𝒴                  f := by
+    apply 𝓯.1              
     change [vA,vB,vC].Nodup
     simp [vA,vB,vC,hab,hac,hbc]
-  have hCard : Fintype.card (Fin 3) = Fintype.card (layer G r 1 : Type) := by simp [hL1]
-  let A := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).2 ⟨hInj,hCard⟩)
+  have hCard : 𝒿            (Fin 3) = 𝒿            (layer G r 1 : Type) := by simp [hL1]
+  let A := Equiv.ofBijective f ((𝒦                                        f).2 ⟨hInj,hCard⟩)
   have hAidx (i : Fin 3) : (A i).val = a ↔ i = 0 := by
     change (A i).val = (A 0).val ↔ i = 0
     exact ⟨fun h => A.injective (Subtype.ext h), fun h => h ▸ rfl⟩
@@ -2948,7 +2957,7 @@ theorem two_path_shape_canonical_labels (h4 : NoFourCycle G) (h3 : NoTriangle G)
     rw [branch_tail_card_via_labels G r C]
     congr 1
     ext j
-    simp only [Finset.mem_filter,Finset.mem_univ,true_and,hLabels]
+    simp only [𝒜                ,𝓁              ,true_and,hLabels]
   have hEndpoint (u : V) (hu : u ∈ layer G r 1) (h : (branchTail G r u).card = 3) :
       G.Adj u p ∨ G.Adj u q := by
     by_contra hn
@@ -2960,7 +2969,7 @@ theorem two_path_shape_canonical_labels (h4 : NoFourCycle G) (h3 : NoTriangle G)
   have hOneParent {z : V} (hz : z ∈ layer G r 2) (haz : G.Adj a z) (hbz : G.Adj b z) : False := by
     have haZ : a ∈ neighborsAt G r z 1 := (mem_neighborsAt G r).2 ⟨haz.symm,(mem_layer G r).1 ha⟩
     have hbZ : b ∈ neighborsAt G r z 1 := (mem_neighborsAt G r).2 ⟨hbz.symm,(mem_layer G r).1 hb⟩
-    exact hab (Finset.card_le_one_iff.1 (le_of_eq (hPar z hz)) haZ hbZ)
+    exact hab (𝒪.1                      (le_of_eq (hPar z hz)) haZ hbZ)
   refine ⟨A,C,hC,hLabels,?_⟩
   rcases hAP with haP | haQ <;> rcases hBP with hbP | hbQ
   · exact (hOneParent hp haP hbP).elim
@@ -2975,7 +2984,7 @@ section PathEdgeShape
 
 variable {T : Type} [Fintype T] [DecidableEq T] (H : SimpleGraph T) [DecidableRel H.Adj]
 
-private theorem pathEdgeTailOrder (hcard : Fintype.card T = 6)
+private theorem pathEdgeTailOrder (hcard : 𝒿            T = 6)
     (p q : T) (hp : H.degree p = 2)
     (hsmall : ∀ x : T, x ≠ p → H.degree x ≤ 1)
     (hq : H.degree q = 0) (hpos : ∀ x : T, x ≠ q → 0 < H.degree x) :
@@ -2983,11 +2992,11 @@ private theorem pathEdgeTailOrder (hcard : Fintype.card T = 6)
       H.Adj (C 0) (C 1) ∧ H.Adj (C 0) (C 2) ∧ H.Adj (C 3) (C 4) := by
   classical
   have hp' : (H.neighborFinset p).card = 2 := (H.card_neighborFinset_eq_degree p).trans hp
-  obtain ⟨u, v, huv, hpN⟩ := Finset.card_eq_two.mp hp'
+  obtain ⟨u, v, huv, hpN⟩ := 𝓃.mp                  hp'
   have hpu : H.Adj p u := (H.mem_neighborFinset p u).mp (hpN ▸ by simp)
   have hpv : H.Adj p v := (H.mem_neighborFinset p v).mp (hpN ▸ by simp)
   have hqN : H.neighborFinset q = ∅ :=
-    Finset.card_eq_zero.mp ((H.card_neighborFinset_eq_degree q).trans hq)
+    𝓼.mp                   ((H.card_neighborFinset_eq_degree q).trans hq)
   have hq' (x : T) : ¬ H.Adj x q := by
     intro hx
     have hm := (H.mem_neighborFinset q x).mpr hx.symm
@@ -3002,16 +3011,16 @@ private theorem pathEdgeTailOrder (hcard : Fintype.card T = 6)
   have hvq : v ≠ q := fun e => hq' p (e ▸ hpv)
   let excluded : Finset T := {p, u, v, q}
   have hEx : excluded.card = 4 := by simp [excluded, hpu', hpv', hpq, huv, huq, hvq]
-  have hxExists : (Finset.univ \ excluded).Nonempty := by
-    apply Finset.card_pos.mp
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hcard, hEx]
+  have hxExists : (𝒱           \ excluded).Nonempty := by
+    apply 𝒩.mp              
+    rw [𝓮                           (𝓔                  _), 𝓣               , hcard, hEx]
     decide
   obtain ⟨x, hx⟩ := hxExists
   have ho : ∀ z ∉ excluded, z ≠ p ∧ z ≠ u ∧ z ≠ v ∧ z ≠ q := by
     intro z hz
     simpa [excluded] using hz
-  obtain ⟨hxp, hxu, hxv, hxq⟩ := ho x (Finset.mem_sdiff.mp hx).2
-  obtain ⟨y, hy⟩ := Finset.card_pos.mp ((H.card_neighborFinset_eq_degree x).symm ▸ hpos x hxq)
+  obtain ⟨hxp, hxu, hxv, hxq⟩ := ho x (𝒢.mp                hx).2
+  obtain ⟨y, hy⟩ := 𝒩.mp               ((H.card_neighborFinset_eq_degree x).symm ▸ hpos x hxq)
   have hxy : H.Adj x y := (H.mem_neighborFinset x y).mp hy
   have hyp : y ≠ p := by
     intro e
@@ -3021,23 +3030,23 @@ private theorem pathEdgeTailOrder (hcard : Fintype.card T = 6)
     intro e
     have hc : (H.neighborFinset w).card ≤ 1 :=
       (H.card_neighborFinset_eq_degree w).trans_le (hsmall w hw.ne.symm)
-    exact hxp (Finset.card_le_one_iff.mp hc
+    exact hxp (𝒪.mp                      hc
       ((H.mem_neighborFinset w x).mpr (e ▸ hxy.symm))
       ((H.mem_neighborFinset w p).mpr hw.symm))
   have hyu := hyOne hpu
   have hyv := hyOne hpv
   have hyq : y ≠ q := fun e => hq' x (e ▸ hxy)
   let f : Fin 6 → T := ![p, u, v, x, y, q]
-  have hf : Function.Injective f := by
+  have hf : 𝒴                  f := by
     intro i j he
     fin_cases i <;> fin_cases j
     all_goals try rfl
     all_goals
       exfalso
-      simp only [f, Matrix.cons_val_zero', Matrix.cons_val_succ'] at he
+      simp only [f, 𝓳                    , 𝓴                    ] at he
       solve_by_elim [Ne.symm, hxy.ne]
-  have hf' : Function.Bijective f := (Fintype.bijective_iff_injective_and_card f).mpr
-    ⟨hf, (Fintype.card_fin 6).trans hcard.symm⟩
+  have hf' : 𝓸                  f := (𝒦                                        f).mpr
+    ⟨hf, (𝓫                6).trans hcard.symm⟩
   exact ⟨Equiv.ofBijective f hf', rfl, rfl, hpu, hpv, hxy⟩
 
 end PathEdgeShape
@@ -3046,7 +3055,7 @@ section PathEdgeDirections
 
 variable {A T : Type} [Fintype A] [DecidableEq A]
 
-private theorem pathEdgeDirectionOrder (hcard : Fintype.card A = 3)
+private theorem pathEdgeDirectionOrder (hcard : 𝒿            A = 3)
     (C : Fin 6 ≃ T) (D : T → Finset A)
     (h0 : (D (C 0)).card = 1) (h1 : (D (C 1)).card = 2)
     (h2 : (D (C 2)).card = 2) (h3 : (D (C 3)).card = 2)
@@ -3054,43 +3063,43 @@ private theorem pathEdgeDirectionOrder (hcard : Fintype.card A = 3)
     (cov01 : ∀ u, u ∈ D (C 0) ∨ u ∈ D (C 1))
     (cov02 : ∀ u, u ∈ D (C 0) ∨ u ∈ D (C 2))
     (cov34 : ∀ u, u ∈ D (C 3) ∨ u ∈ D (C 4))
-    (hrow : ∀ u, (Finset.univ.filter (fun j : Fin 6 => u ∈ D (C j))).card = 4) :
+    (hrow : ∀ u, (𝒱.filter           (fun j : Fin 6 => u ∈ D (C j))).card = 4) :
     ∃ B : Fin 3 ≃ A, ∀ (i : Fin 3) (j : Fin 6),
       B i ∈ D (C j) ↔ j ∈ (![({0,3,4,5} : Finset (Fin 6)), {1,2,4,5}, {1,2,3,5}] i) := by
-  obtain ⟨a, ha⟩ := Finset.card_eq_one.mp h0
-  have hd5 : D (C 5) = Finset.univ :=
-    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) (by simp [hcard, h5])
+  obtain ⟨a, ha⟩ := 𝓅.mp                  h0
+  have hd5 : D (C 5) = 𝒱           :=
+    𝒸                              (𝓔                  _) (by simp [hcard, h5])
   have herase {S : Finset A} (hS : S.card = 2)
-      (hcov : ∀ u : A, u ∈ D (C 0) ∨ u ∈ S) : S = Finset.univ.erase a := by
+      (hcov : ∀ u : A, u ∈ D (C 0) ∨ u ∈ S) : S = 𝒱.erase           a := by
     apply Eq.symm
-    apply Finset.eq_of_subset_of_card_le
+    apply 𝒸                             
     · intro u hu
-      have hua := (Finset.mem_erase.mp hu).1
+      have hua := (𝒞.mp                hu).1
       exact (hcov u).resolve_left (by simpa [ha] using hua)
     · simp [hS, hcard]
   have hd1 := herase h1 cov01
   have hd2 := herase h2 cov02
-  let row : Finset (Fin 6) := Finset.univ.filter (fun j => a ∈ D (C j))
+  let row : Finset (Fin 6) := 𝒱.filter           (fun j => a ∈ D (C j))
   have hrow' : row = {0,3,4,5} := by
-    apply Finset.eq_of_subset_of_card_le
+    apply 𝒸                             
     · intro j hj
       have h1' : (1 : Fin 6) ∉ row := by simp [row, hd1]
       have h2' : (2 : Fin 6) ∉ row := by simp [row, hd2]
       fin_cases j <;> first | decide | exact False.elim (h1' hj) | exact False.elim (h2' hj)
     · rw [hrow a]
       decide
-  have ha3 : a ∈ D (C 3) := (Finset.mem_filter.mp (show (3 : Fin 6) ∈ row by rw [hrow']; decide)).2
-  have ha4 : a ∈ D (C 4) := (Finset.mem_filter.mp (show (4 : Fin 6) ∈ row by rw [hrow']; decide)).2
-  have homit {S : Finset A} (hS : S.card = 2) : ∃ b : A, S = Finset.univ.erase b := by
-    have hb : (Finset.univ \ S).card = 1 := by
-      rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ, hcard, hS]
-    obtain ⟨b, hb⟩ := Finset.card_eq_one.mp hb
+  have ha3 : a ∈ D (C 3) := (𝒜.mp                 (show (3 : Fin 6) ∈ row by rw [hrow']; decide)).2
+  have ha4 : a ∈ D (C 4) := (𝒜.mp                 (show (4 : Fin 6) ∈ row by rw [hrow']; decide)).2
+  have homit {S : Finset A} (hS : S.card = 2) : ∃ b : A, S = 𝒱.erase           b := by
+    have hb : (𝒱           \ S).card = 1 := by
+      rw [𝓮                           (𝓔                  _), 𝓣               , hcard, hS]
+    obtain ⟨b, hb⟩ := 𝓅.mp                  hb
     refine ⟨b, ?_⟩
     ext u
     have hh : u ∉ S ↔ u = b := by
-      simpa only [Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_singleton]
+      simpa only [𝒢               , 𝓁              , true_and, 𝒷                   ]
         using Iff.of_eq (congrArg (fun U : Finset A => u ∈ U) hb)
-    simp only [Finset.mem_erase, Finset.mem_univ, and_true]
+    simp only [𝒞               , 𝓁              , and_true]
     tauto
   obtain ⟨b, hb⟩ := homit h3
   obtain ⟨c, hc⟩ := homit h4
@@ -3100,16 +3109,16 @@ private theorem pathEdgeDirectionOrder (hcard : Fintype.card A = 3)
     intro he
     simpa [hb, hc, he] using cov34 c
   let f : Fin 3 → A := ![a, b, c]
-  have hf : Function.Injective f := by
+  have hf : 𝒴                  f := by
     intro i j he
     fin_cases i <;> fin_cases j
     all_goals try rfl
     all_goals
       exfalso
-      simp only [f, Matrix.cons_val_zero', Matrix.cons_val_succ'] at he
+      simp only [f, 𝓳                    , 𝓴                    ] at he
       solve_by_elim [Ne.symm]
-  let e := Equiv.ofBijective f ((Fintype.bijective_iff_injective_and_card f).mpr
-    ⟨hf, (Fintype.card_fin 3).trans hcard.symm⟩)
+  let e := Equiv.ofBijective f ((𝒦                                        f).mpr
+    ⟨hf, (𝓫                3).trans hcard.symm⟩)
   refine ⟨e, ?_⟩
   intro i j
   change f i ∈ D (C j) ↔ _
@@ -3132,11 +3141,11 @@ private lemma branch_tail_card_of_no_second_edge (h4 : NoFourCycle G) (h3 : NoTr
   have hs := sum_incident_inside_layer G r 2
   rw [he, Nat.mul_zero] at hs
   have hz2 (z : V) (hz : z ∈ layer G r 2) : (neighborsAt G r z 2).card = 0 :=
-    (Finset.sum_eq_zero_iff_of_nonneg (fun _ _ => Nat.zero_le _)).mp hs z hz
+    (𝔑                                (fun _ _ => 𝓽           _)).mp hs z hz
   rw [branch_tail_card_eq_sum G r h4 hu]
   calc
     _ = (neighborsAt G r u 2).card * 2 := by
-      apply Finset.sum_const_nat
+      apply 𝒽                   
       intro z hz
       have hzL := (mem_layer G r).mpr ((mem_neighborsAt G r).mp hz).2
       have hh := (second_degrees G r h4 hfar hMax hr reg hzL).2
@@ -3165,11 +3174,11 @@ private theorem pathEdgeCanonicalLabels (h4 : NoFourCycle G)
     directions_card_eq_predecessors G r h4 hPar hx
   have hB (u : V) (hu : u ∈ layer G r 1) : (branchTail G r u).card = 4 :=
     branch_tail_card_of_no_second_edge G r h4 h3 hfar hMax hr reg he hu
-  obtain ⟨p, hpS⟩ := Finset.card_eq_one.mp hx
-  obtain ⟨q, hqS⟩ := Finset.card_eq_one.mp hz
-  have hp := Finset.mem_filter.mp (show p ∈ (layer G r 3).filter
+  obtain ⟨p, hpS⟩ := 𝓅.mp                  hx
+  obtain ⟨q, hqS⟩ := 𝓅.mp                  hz
+  have hp := 𝒜.mp                 (show p ∈ (layer G r 3).filter
       (fun x => (neighborsAt G r x 2).card = 1) by simp [hpS])
-  have hq := Finset.mem_filter.mp (show q ∈ (layer G r 3).filter
+  have hq := 𝒜.mp                 (show q ∈ (layer G r 3).filter
       (fun x => (neighborsAt G r x 2).card = 3) by simp [hqS])
   let P : (layer G r 3 : Type) := ⟨p, hp.1⟩
   let Q : (layer G r 3 : Type) := ⟨q, hq.1⟩
@@ -3189,13 +3198,13 @@ private theorem pathEdgeCanonicalLabels (h4 : NoFourCycle G)
   have hpUnique (x : (layer G r 3 : Type)) (h : (neighborsAt G r x.val 2).card = 1) : x = P := by
     apply Subtype.ext
     have hm : x.val ∈ (layer G r 3).filter
-        (fun y => (neighborsAt G r y 2).card = 1) := Finset.mem_filter.mpr ⟨x.property, h⟩
-    rwa [hpS, Finset.mem_singleton] at hm
+        (fun y => (neighborsAt G r y 2).card = 1) := 𝒜.mpr                 ⟨x.property, h⟩
+    rwa [hpS, 𝒷                   ] at hm
   have hqUnique (x : (layer G r 3 : Type)) (h : (neighborsAt G r x.val 2).card = 3) : x = Q := by
     apply Subtype.ext
     have hm : x.val ∈ (layer G r 3).filter
-        (fun y => (neighborsAt G r y 2).card = 3) := Finset.mem_filter.mpr ⟨x.property, h⟩
-    rwa [hqS, Finset.mem_singleton] at hm
+        (fun y => (neighborsAt G r y 2).card = 3) := 𝒜.mpr                 ⟨x.property, h⟩
+    rwa [hqS, 𝒷                   ] at hm
   have hsmall (x : (layer G r 3 : Type)) (hxp : x ≠ P) : H.degree x ≤ 1 := by
     have ⟨h1, h2⟩ := hdeg x
     have hn : (neighborsAt G r x.val 2).card ≠ 1 := fun e => hxp (hpUnique x e)
@@ -3207,13 +3216,13 @@ private theorem pathEdgeCanonicalLabels (h4 : NoFourCycle G)
   obtain ⟨C, hc0, hc5, h01, h02, h34⟩ :=
     pathEdgeTailOrder H (by simpa using hL3) P Q hp2 hsmall hq0 hpos
   let D (x : (layer G r 3 : Type)) : Finset (layer G r 1 : Type) :=
-    Finset.univ.filter (fun u => ∃ z ∈ neighborsAt G r x.val 2, G.Adj u.val z)
+    𝒱.filter           (fun u => ∃ z ∈ neighborsAt G r x.val 2, G.Adj u.val z)
   have hmem {x : (layer G r 3 : Type)} {u : (layer G r 1 : Type)} :
       u ∈ D x ↔ ∃ z ∈ neighborsAt G r x.val 2, G.Adj u.val z := by simp [D]
   have hDcard (x : (layer G r 3 : Type)) :
       (D x).card = (neighborsAt G r x.val 2).card := by
     rw [← hD x.val x.property]
-    apply Finset.card_bij (fun u _ => u.val)
+    apply 𝓓               (fun u _ => u.val)
     · intro u hu
       exact (mem_directions G r).mpr ⟨u.property, hmem.mp hu⟩
     · intro u _ v _ he
@@ -3221,27 +3230,27 @@ private theorem pathEdgeCanonicalLabels (h4 : NoFourCycle G)
     · intro u hu
       obtain ⟨hu1, hul⟩ := (mem_directions G r).mp hu
       exact ⟨⟨u, hu1⟩, hmem.mpr hul, rfl⟩
-  have hAcard : Fintype.card (layer G r 1 : Type) = 3 := by
-    rw [Fintype.card_coe, layer_one, G.card_neighborFinset_eq_degree, hr]
+  have hAcard : 𝒿            (layer G r 1 : Type) = 3 := by
+    rw [𝔇               , layer_one, G.card_neighborFinset_eq_degree, hr]
   have hBcard (u : (layer G r 1 : Type)) :
-      (Finset.univ.filter (fun j : Fin 6 => u ∈ D (C j))).card = 4 := by
+      (𝒱.filter           (fun j : Fin 6 => u ∈ D (C j))).card = 4 := by
     rw [← hB u.val u.property]
-    apply Finset.card_bij (fun j _ => (C j).val)
+    apply 𝓓               (fun j _ => (C j).val)
     · intro j hj
-      exact (mem_branchTail G r).mpr ⟨(C j).property, hmem.mp (Finset.mem_filter.mp hj).2⟩
+      exact (mem_branchTail G r).mpr ⟨(C j).property, hmem.mp (𝒜.mp                 hj).2⟩
     · intro i _ j _ he
       exact C.injective (Subtype.ext he)
     · intro v hv
       obtain ⟨hv3, hvl⟩ := (mem_branchTail G r).mp hv
       obtain ⟨j, hj⟩ := C.surjective ⟨v, hv3⟩
-      refine ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hmem.mpr ?_⟩, congrArg Subtype.val hj⟩
+      refine ⟨j, 𝒜.mpr                 ⟨𝓁               _, hmem.mpr ?_⟩, congrArg Subtype.val hj⟩
       rw [hj]
       exact hvl
   have hcover {i j : Fin 6} (hij : H.Adj (C i) (C j)) (u : (layer G r 1 : Type)) :
       u ∈ D (C i) ∨ u ∈ D (C j) := by
     obtain ⟨z, hz, huz⟩ := edge_covers_first_directions G r hfar
       (C i).property (C j).property hij u.property
-    rcases Finset.mem_union.mp hz with hz | hz
+    rcases 𝒬.mp                hz with hz | hz
     · exact Or.inl (hmem.mpr ⟨z, hz, huz⟩)
     · exact Or.inr (hmem.mpr ⟨z, hz, huz⟩)
   have hmid (j : Fin 6) (hj0 : j ≠ 0) (hj5 : j ≠ 5) : (D (C j)).card = 2 := by
@@ -3275,7 +3284,7 @@ private noncomputable def tailDirections (x : V) : Finset V := by
 private lemma mem_tailDirections {x u : V} (hu : u ∈ layer G r 1) :
     u ∈ tailDirections G r x ↔ ∃ z ∈ neighborsAt G r x 2, G.Adj u z := by
   classical
-  simp only [tailDirections, Finset.mem_biUnion, mem_neighborsAt G r (x := _)]
+  simp only [tailDirections, 𝒥                 , mem_neighborsAt G r (x := _)]
   have hu' := (mem_layer G r).mp hu
   constructor
   · rintro ⟨z,⟨hxz,hrz⟩,hzu,_⟩
@@ -3287,7 +3296,7 @@ open scoped Classical in
 private lemma tailDirections_subset (x : V) :
     tailDirections G r x ⊆ layer G r 1 := by
   intro u hu
-  obtain ⟨_,_,hz⟩ := Finset.mem_biUnion.mp hu
+  obtain ⟨_,_,hz⟩ := 𝒥.mp                  hu
   exact (mem_layer G r).mpr ((mem_neighborsAt G r).mp hz).2
 
 private lemma tailDirections_card (h4 : NoFourCycle G)
@@ -3299,18 +3308,18 @@ private lemma tailDirections_card (h4 : NoFourCycle G)
   have hp : ((neighborsAt G r x 2 : Finset V) : Set V).PairwiseDisjoint
       (fun z => neighborsAt G r z 1) := by
     intro y hy z hz hyz
-    apply Finset.disjoint_left.mpr
+    apply 𝒲.mpr                   
     intro u huy huz
     obtain ⟨hyu,hru⟩ := (mem_neighborsAt G r).mp huy
     obtain ⟨hzu,_⟩ := (mem_neighborsAt G r).mp huz
     have hc := first_direction_unique_child G r h4 hx ((mem_layer G r).mpr hru)
-    exact hyz (Finset.card_le_one_iff.mp hc
-      (Finset.mem_filter.mpr ⟨hy,hyu.symm⟩) (Finset.mem_filter.mpr ⟨hz,hzu.symm⟩))
+    exact hyz (𝒪.mp                      hc
+      (𝒜.mpr                 ⟨hy,hyu.symm⟩) (𝒜.mpr                 ⟨hz,hzu.symm⟩))
   unfold tailDirections
-  rw [Finset.card_biUnion hp]
+  rw [𝓈                   hp]
   have h : (∑ z ∈ neighborsAt G r x 2, (neighborsAt G r z 1).card) =
       (neighborsAt G r x 2).card * 1 := by
-    apply Finset.sum_const_nat
+    apply 𝒽                   
     intro z hz
     exact (second_degrees G r h4 hfar hdeg hr reg
       ((mem_layer G r).mpr ((mem_neighborsAt G r).mp hz).2)).1
@@ -3330,21 +3339,21 @@ private lemma tails_seen_from_branch (h4 : NoFourCycle G) (h3 : NoTriangle G)
     ext x
     constructor
     · intro hx
-      obtain ⟨hx,hux⟩ := Finset.mem_filter.mp hx
+      obtain ⟨hx,hux⟩ := 𝒜.mp                 hx
       obtain ⟨z,hxz,huz⟩ := (mem_tailDirections G r hu).mp hux
       have hz := (mem_neighborsAt G r).mp hxz
-      exact Finset.mem_biUnion.mpr ⟨z,(mem_neighborsAt G r).mpr ⟨huz,hz.2⟩,
+      exact 𝒥.mpr                  ⟨z,(mem_neighborsAt G r).mpr ⟨huz,hz.2⟩,
         (mem_neighborsAt G r).mpr ⟨hz.1.symm,(mem_layer G r).mp hx⟩⟩
     · intro hx
-      obtain ⟨z,hz,hx⟩ := Finset.mem_biUnion.mp hx
+      obtain ⟨z,hz,hx⟩ := 𝒥.mp                  hx
       have hzu := (mem_neighborsAt G r).mp hz
       have hxz := (mem_neighborsAt G r).mp hx
-      exact Finset.mem_filter.mpr ⟨(mem_layer G r).mpr hxz.2,
+      exact 𝒜.mpr                 ⟨(mem_layer G r).mpr hxz.2,
         (mem_tailDirections G r hu).mpr
           ⟨z,(mem_neighborsAt G r).mpr ⟨hxz.1.symm,hzu.2⟩,hzu.1⟩⟩
   have hd : (P : Set V).PairwiseDisjoint (fun z => neighborsAt G r z 3) := by
     intro y hy z hz hyz
-    apply Finset.disjoint_left.mpr
+    apply 𝒲.mpr                   
     intro x hxy hxz
     have hym := (mem_neighborsAt G r).mp hy
     have hzm := (mem_neighborsAt G r).mp hz
@@ -3352,22 +3361,22 @@ private lemma tails_seen_from_branch (h4 : NoFourCycle G) (h3 : NoTriangle G)
     have hxz' := (mem_neighborsAt G r).mp hxz
     have hx := (mem_layer G r).mpr hxy'.2
     have hc := first_direction_unique_child G r h4 hx hu
-    exact hyz (Finset.card_le_one_iff.mp hc
-      (Finset.mem_filter.mpr ⟨(mem_neighborsAt G r).mpr ⟨hxy'.1.symm,hym.2⟩,hym.1⟩)
-      (Finset.mem_filter.mpr ⟨(mem_neighborsAt G r).mpr ⟨hxz'.1.symm,hzm.2⟩,hzm.1⟩))
+    exact hyz (𝒪.mp                      hc
+      (𝒜.mpr                 ⟨(mem_neighborsAt G r).mpr ⟨hxy'.1.symm,hym.2⟩,hym.1⟩)
+      (𝒜.mpr                 ⟨(mem_neighborsAt G r).mpr ⟨hxz'.1.symm,hzm.2⟩,hzm.1⟩))
   have hs : (∑ z ∈ P, (neighborsAt G r z 3).card) = P.card * 2 := by
-    apply Finset.sum_const_nat
+    apply 𝒽                   
     intro z hz
     have hz' := (mem_layer G r).mpr ((mem_neighborsAt G r).mp hz).2
     have h0 : neighborsAt G r z 2 = ∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
+      apply 𝒾.mpr                                
       intro w hw
       have hm := (mem_neighborsAt G r).mp hw
       exact hNo22 z hz' w ((mem_layer G r).mpr hm.2) hm.1
     have hh := (second_degrees G r h4 hfar hdeg hr reg hz').2
-    simpa only [h0,Finset.card_empty,Nat.zero_add] using hh
+    simpa only [h0,𝓪                ,Nat.zero_add] using hh
   change T.card = 4
-  rw [he,Finset.card_biUnion hd,hs]
+  rw [he,𝓈                   hd,hs]
   change (neighborsAt G r u 2).card * 2 = 4
   rw [branch_has_two_children G r h3 reg hu]
 
@@ -3392,7 +3401,7 @@ set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
 private theorem matchingOrder_checked :
     ∀ μ : Fin 6 → Fin 3,
-      (∀ a : Fin 3, (Finset.univ.filter fun i => μ i = a).card = 2) →
+      (∀ a : Fin 3, (𝒱.filter           fun i => μ i = a).card = 2) →
       (μ 0 ≠ μ 1 ∧ μ 2 ≠ μ 3 ∧ μ 4 ≠ μ 5) →
       (∀ i j : Fin 6, matchingOrder μ i = matchingOrder μ j → i = j) ∧
       (matchingOrder μ 0, matchingOrder μ 1) ∈ matchingPairs ∧
@@ -3408,28 +3417,28 @@ private def seenList (i : Fin 3) : List (Fin 6) :=
 private theorem seenList_spec : ∀ (i : Fin 3) (j : Fin 6),
     i ≠ expectedMissing j ↔ j ∈ seenList i := by decide +kernel
 
-private lemma pair_complement_exhaust {X : Type*} [Fintype X] (hX : Fintype.card X = 6)
-    (g : X → X) (hg : Function.Involutive g) (hne : ∀ x, x ≠ g x) :
+private lemma pair_complement_exhaust {X : Type*} [Fintype X] (hX : 𝒿            X = 6)
+    (g : X → X) (hg : 𝓵                   g) (hne : ∀ x, x ≠ g x) :
     ∃ q : Fin 6 ≃ X, g (q 0) = q 1 ∧ g (q 2) = q 3 ∧ g (q 4) = q 5 := by
   classical
   let small (S : Finset X) (x : X) := insert x (insert (g x) S)
   have hClosed (S : Finset X) (h : ∀ x ∈ S, g x ∈ S) (x : X) :
       ∀ y ∈ small S x, g y ∈ small S x := by
     intro y hy
-    simp only [small,Finset.mem_insert] at hy ⊢
+    simp only [small,𝓿                ] at hy ⊢
     rcases hy with rfl | rfl | hy
     · exact Or.inr (Or.inl rfl)
     · exact Or.inl (hg x)
     · exact Or.inr (Or.inr (h y hy))
   have hSmallCard (S : Finset X) (x : X) : (small S x).card ≤ S.card + 2 := by
     dsimp [small]
-    have h₁ := Finset.card_insert_le x (insert (g x) S)
-    have h₂ := Finset.card_insert_le (g x) S
+    have h₁ := 𝓧                     x (insert (g x) S)
+    have h₂ := 𝓧                     (g x) S
     omega
   have outside (S : Finset X) (hS : S.card < 6) : ∃ x, x ∉ S := by
     by_contra! hh
-    have he : S = Finset.univ := Finset.eq_univ_iff_forall.mpr hh
-    rw [he,Finset.card_univ,hX] at hS
+    have he : S = 𝒱           := 𝔜.mpr                         hh
+    rw [he,𝓣               ,hX] at hS
     omega
   have hm (S : Finset X) (hS : ∀ x ∈ S, g x ∈ S) {x : X} (hx : x ∉ S) :
       g x ∉ S := by
@@ -3448,18 +3457,18 @@ private lemma pair_complement_exhaust {X : Type*} [Fintype X] (hX : Fintype.card
   change T.card ≤ S.card + 2 at ht
   obtain ⟨z,hz⟩ := outside T (by omega)
   have hz' := hm T hT hz
-  simp only [S,T,small,Finset.mem_insert,Finset.notMem_empty,or_false,not_or] at hy hy' hz hz'
+  simp only [S,T,small,𝓿                ,𝔗                  ,or_false,not_or] at hy hy' hz hz'
   have hxy := hne x
   have hyy := hne y
   have hzz := hne z
   let q : Fin 6 → X := ![x,g x,y,g y,z,g z]
-  have hInjective : Function.Injective q := by
-    apply List.nodup_ofFn.mp
-    simp only [q, Matrix.vecCons, List.ofFn_cons, List.ofFn_zero, List.nodup_cons,
-      List.nodup_nil, List.mem_cons, List.not_mem_nil, or_false, not_or, and_true]
+  have hInjective : 𝒴                  q := by
+    apply 𝓯.mp              
+    simp only [q, 𝔈             , 𝔦             , 𝔥             , 𝔨              ,
+      𝔧             , 𝓘            , 𝓒               , or_false, not_or, and_true]
     simp_all [ne_comm]
-  have hc : Fintype.card (Fin 6) = Fintype.card X := by simp [hX]
-  let Q := Equiv.ofBijective q ((Fintype.bijective_iff_injective_and_card q).mpr ⟨hInjective,hc⟩)
+  have hc : 𝒿            (Fin 6) = 𝒿            X := by simp [hX]
+  let Q := Equiv.ofBijective q ((𝒦                                        q).mpr ⟨hInjective,hc⟩)
   exact ⟨Q,rfl,rfl,rfl⟩
 
 end MatchingRelabel
@@ -3489,16 +3498,16 @@ private theorem canonical_matching_labels (h4 : NoFourCycle G) (h3 : NoTriangle 
     let H := G.induce (layer G r 2 : Set V)
     have hAdj : H.Adj ⟨x,hx⟩ ⟨y,hy⟩ := hxy
     have hEdge : s(⟨x,hx⟩,⟨y,hy⟩) ∈ H.edgeSet := hAdj
-    have he := Finset.card_pos.mpr ⟨_, (SimpleGraph.mem_edgeFinset (G := H)).mpr hEdge⟩
+    have he := 𝒩.mpr               ⟨_, (SimpleGraph.mem_edgeFinset (G := H)).mpr hEdge⟩
     change 0 < (G.induce (layer G r 2 : Set V)).edgeFinset.card at he
     exact (Nat.ne_of_gt he) hE2
   have p2 (x : X) : (neighborsAt G r x.val 2).card = 2 := by
     have he : (layer G r 3).filter (fun x => (neighborsAt G r x 2).card = 2) = layer G r 3 :=
-      Finset.eq_of_subset_of_card_le (Finset.filter_subset _ _) (by rw [hL3,hTwo])
+      𝒸                              (𝓺                    _ _) (by rw [hL3,hTwo])
     have hx : x.val ∈ (layer G r 3).filter (fun y => (neighborsAt G r y 2).card = 2) := by
       rw [he]
       exact x.property
-    exact (Finset.mem_filter.mp hx).2
+    exact (𝒜.mp                 hx).2
   have hCount1 := (first_three_layers G r h4 h3 reg hr).2.1
   let A : Fin 3 ≃ Y := ((layer G r 1).equivFinOfCardEq hCount1).symm
   have hMate (x : X) : ∃! y : X, G.Adj x.val y.val := by
@@ -3506,22 +3515,22 @@ private theorem canonical_matching_labels (h4 : NoFourCycle G) (h3 : NoTriangle 
       have h := (third_degrees G r h4 hfar reg hhr x.property).2
       rw [p2 x] at h
       omega
-    obtain ⟨y,hy,huniq⟩ := Finset.card_eq_one_iff_existsUnique.mp h1
+    obtain ⟨y,hy,huniq⟩ := 𝓨.mp                                   h1
     obtain ⟨hxy,hry⟩ := (mem_neighborsAt G r).mp hy
     refine ⟨⟨y,(mem_layer G r).mpr hry⟩,hxy,?_⟩
     intro z hz
     exact Subtype.ext (huniq z.val ((mem_neighborsAt G r).mpr ⟨hz,(mem_layer G r).mp z.property⟩))
   let mate (x : X) : X := Classical.choose (hMate x)
   have hadj (x : X) : G.Adj x.val (mate x).val := (Classical.choose_spec (hMate x)).1
-  have hInv : Function.Involutive mate := by
+  have hInv : 𝓵                   mate := by
     intro x
     exact ((Classical.choose_spec (hMate (mate x))).2 x (hadj x).symm).symm
   have hne (x : X) : x ≠ mate x := fun h => (hadj x).ne (congrArg Subtype.val h)
-  have hX : Fintype.card X = 6 := by simp [X,hL3]
+  have hX : 𝒿            X = 6 := by simp [X,hL3]
   obtain ⟨q,h01,h23,h45⟩ := pair_complement_exhaust hX mate hInv hne
   have hEdge : ∀ i j : Fin 6, (i,j) ∈ matchingPairs → G.Adj (q i).val (q j).val := by
     intro i j hij
-    simp only [matchingPairs,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at hij
+    simp only [matchingPairs,𝓘            ,𝓒               ,or_false,Prod.mk.injEq] at hij
     rcases hij with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
     · simpa only [h01] using hadj (q 0)
     · simpa only [h01] using (hadj (q 0)).symm
@@ -3532,15 +3541,15 @@ private theorem canonical_matching_labels (h4 : NoFourCycle G) (h3 : NoTriangle 
   have missing (x : X) : ∃! u : Y, u.val ∉ tailDirections G r x.val := by
     let D := layer G r 1 \ tailDirections G r x.val
     have hc : D.card = 1 := by
-      have ht := Finset.card_sdiff_add_card_eq_card (tailDirections_subset G r x.val)
+      have ht := 𝓩                                  (tailDirections_subset G r x.val)
       change D.card + (tailDirections G r x.val).card = (layer G r 1).card at ht
       rw [hCount1,tailDirections_card G r h4 hfar hdeg hhr reg x.property,p2 x] at ht
       omega
-    obtain ⟨u,hu,huniq⟩ := Finset.card_eq_one_iff_existsUnique.mp hc
-    obtain ⟨hmem,hn⟩ := Finset.mem_sdiff.mp hu
+    obtain ⟨u,hu,huniq⟩ := 𝓨.mp                                   hc
+    obtain ⟨hmem,hn⟩ := 𝒢.mp                hu
     refine ⟨⟨u,hmem⟩,hn,?_⟩
     intro v hv
-    exact Subtype.ext (huniq v.val (Finset.mem_sdiff.mpr ⟨v.property,hv⟩))
+    exact Subtype.ext (huniq v.val (𝒢.mpr                ⟨v.property,hv⟩))
   let μ (x : X) : Fin 3 := A.symm (Classical.choose (missing x))
   have hMissing (x : X) :
       (A (μ x)).val ∉ tailDirections G r x.val := by
@@ -3563,43 +3572,43 @@ private theorem canonical_matching_labels (h4 : NoFourCycle G) (h3 : NoTriangle 
     let u := (A (μ x)).val
     have hu : u ∈ layer G r 1 := (A (μ x)).property
     obtain ⟨w,hw,huw⟩ := edge_covers_first_directions G r hfar x.property y.property hxy hu
-    rcases Finset.mem_union.mp hw with hw | hw
+    rcases 𝒬.mp                hw with hw | hw
     · exact hMissing x ((mem_tailDirections G r hu).mpr ⟨w,hw,huw⟩)
     · have h := (mem_tailDirections G r hu).mpr ⟨w,hw,huw⟩
       exact ((hSeen y (μ x)).mp h) he
   let μq (i : Fin 6) := μ (q i)
-  have hBal (a : Fin 3) : (Finset.univ.filter (fun i : Fin 6 => μq i = a)).card = 2 := by
-    let T := Finset.univ.filter (fun i : Fin 6 => ¬ μq i = a)
+  have hBal (a : Fin 3) : (𝒱.filter           (fun i : Fin 6 => μq i = a)).card = 2 := by
+    let T := 𝒱.filter           (fun i : Fin 6 => ¬ μq i = a)
     let S := (layer G r 3).filter (fun x => (A a).val ∈ tailDirections G r x)
     have hs : S.card = 4 :=
       tails_seen_from_branch G r h4 h3 hfar hdeg hhr reg hNo22 (A a).property
     have heq : T.card = S.card := by
-      apply Finset.card_bij (fun i _ => (q i).val)
+      apply 𝓓               (fun i _ => (q i).val)
       · intro i hi
-        have hn := (Finset.mem_filter.mp hi).2
-        exact Finset.mem_filter.mpr ⟨(q i).property,(hSeen (q i) a).mpr (Ne.symm hn)⟩
+        have hn := (𝒜.mp                 hi).2
+        exact 𝒜.mpr                 ⟨(q i).property,(hSeen (q i) a).mpr (Ne.symm hn)⟩
       · intro i _ j _ h
         exact q.injective (Subtype.ext h)
       · intro x hx
-        obtain ⟨hx3,hxSeen⟩ := Finset.mem_filter.mp hx
+        obtain ⟨hx3,hxSeen⟩ := 𝒜.mp                 hx
         let v : X := ⟨x,hx3⟩
-        refine ⟨q.symm v,Finset.mem_filter.mpr ⟨Finset.mem_univ _,?_⟩,?_⟩
+        refine ⟨q.symm v,𝒜.mpr                 ⟨𝓁               _,?_⟩,?_⟩
         · change μ (q (q.symm v)) ≠ a
           rw [Equiv.apply_symm_apply]
           exact Ne.symm ((hSeen v a).mp hxSeen)
         · rw [Equiv.apply_symm_apply]
-    have hc := Finset.card_filter_add_card_filter_not
-      (s := (Finset.univ : Finset (Fin 6))) (fun i => μq i = a)
-    change (Finset.univ.filter (fun i => μq i = a)).card + T.card =
-      (Finset.univ : Finset (Fin 6)).card at hc
-    rw [heq,hs,Finset.card_univ,Fintype.card_fin] at hc
+    have hc := 𝔡                                     
+      (s := (𝒱           : Finset (Fin 6))) (fun i => μq i = a)
+    change (𝒱.filter           (fun i => μq i = a)).card + T.card =
+      (𝒱           : Finset (Fin 6)).card at hc
+    rw [heq,hs,𝓣               ,𝓫               ] at hc
     omega
   have hμ : μq 0 ≠ μq 1 ∧ μq 2 ≠ μq 3 ∧ μq 4 ≠ μq 5 := by
     exact ⟨hColor _ _ (hEdge 0 1 (by decide)),hColor _ _ (hEdge 2 3 (by decide)),
       hColor _ _ (hEdge 4 5 (by decide))⟩
   obtain ⟨hInj,hAB,hAC,hBC,hLabels⟩ := matchingOrder_checked μq hBal hμ
   let B := Equiv.ofBijective (matchingOrder μq)
-    ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hInj,rfl⟩)
+    ((𝒦                                        _).mpr ⟨hInj,rfl⟩)
   let C : Fin 6 ≃ X := B.trans q
   refine ⟨A,C,hEdge _ _ hAB,hEdge _ _ hAC,hEdge _ _ hBC,?_⟩
   intro i j
@@ -3671,11 +3680,11 @@ theorem witness : ∃ G : SimpleGraph (Fin 15),
       ¬Erdos934.HasFarEdges G 3 := by
   refine ⟨graph, ?_, ?_, no_far_edges⟩
   · intro v
-    rw [← graph.coe_neighborFinset v, Set.ncard_coe_finset, SimpleGraph.card_neighborFinset_eq_degree]
+    rw [← graph.coe_neighborFinset v, 𝓇                   , SimpleGraph.card_neighborFinset_eq_degree]
     exact max_degree v
   · have h := graph.sum_degrees_eq_twice_card_edges
     rw [degree_sum] at h
-    rw [← graph.coe_edgeFinset, Set.ncard_coe_finset]
+    rw [← graph.coe_edgeFinset, 𝓇                   ]
     omega
 
 end SubdividedHeawood
@@ -3708,7 +3717,7 @@ private theorem far_of_large_subcubic {V : Type} [Fintype V] [LinearOrder V]
     intro a b x y hab hxy hax hbx hay hby
     exact CubicEdgeLayers.no_four_cycle_of_many_edges G hax hbx.symm hby hay.symm
       hab.symm hxy.symm hd hfar hm
-  obtain ⟨e,he⟩ := Finset.card_pos.mp (show 0 < G.edgeFinset.card by omega)
+  obtain ⟨e,he⟩ := 𝒩.mp               (show 0 < G.edgeFinset.card by omega)
   induction e using Sym2.inductionOn with
   | _ r v =>
     have hrv : G.Adj r v := SimpleGraph.mem_edgeFinset.mp he
@@ -3725,7 +3734,7 @@ private theorem far_of_large_subcubic {V : Type} [Fintype V] [LinearOrder V]
         (fun i j => (hInc i j).trans (matching_groups_agree i j)) ?_ ?_
       · intro e he
         change e ∈ ([(0,1),(2,3),(4,5)] : List (Fin 6 × Fin 6)) at he
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        simp only [𝓘            , 𝓒               , or_false] at he
         rcases he with rfl | rfl | rfl
         · exact h01
         · exact h23
@@ -3739,7 +3748,7 @@ private theorem far_of_large_subcubic {V : Type} [Fintype V] [LinearOrder V]
         (fun i j => (hInc i j).trans (path_edge_groups_agree i j)) ?_ ?_
       · intro e he
         change e ∈ ([(0,1),(0,2),(3,4)] : List (Fin 6 × Fin 6)) at he
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+        simp only [𝓘            , 𝓒               , or_false] at he
         rcases he with rfl | rfl | rfl
         · exact h01
         · exact h02
@@ -3754,7 +3763,7 @@ private theorem far_of_large_subcubic {V : Type} [Fintype V] [LinearOrder V]
         (fun i j => (hInc i j).trans (two_path_groups_agree i j)) ?_ (fun _ => ⟨x,hx,y,hy,hxy⟩)
       intro e he
       change e ∈ ([(0,1),(0,2),(3,4),(3,5)] : List (Fin 6 × Fin 6)) at he
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+      simp only [𝓘            , 𝓒               , or_false] at he
       rcases he with rfl | rfl | rfl | rfl
       · exact h01
       · exact h02
@@ -3769,9 +3778,9 @@ theorem OMA.solution : type_of% @Erdos934.erdos_934.variants.h_three_three := by
   · apply Erdos934.h_le
     intro n G hdeg hm
     have hd (v : Fin n) : G.degree v ≤ 3 := by
-      simpa only [← G.coe_neighborFinset, Set.ncard_coe_finset, G.card_neighborFinset_eq_degree]
+      simpa only [← G.coe_neighborFinset, 𝓇                   , G.card_neighborFinset_eq_degree]
         using hdeg v
     have hc : G.edgeFinset.card = G.edgeSet.ncard := by
-      rw [← Set.ncard_coe_finset, SimpleGraph.coe_edgeFinset]
+      rw [← 𝓇                   , SimpleGraph.coe_edgeFinset]
     exact CubicVertexBound.far_of_large_subcubic G hd (hc ▸ hm)
   · exact CubicEdgeLayers.lower_bound_twenty_three_of_witness SubdividedHeawood.witness

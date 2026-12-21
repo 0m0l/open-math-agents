@@ -68,7 +68,9 @@ Config, environment only (no secret in the environment: both keys are read from 
   LEANFAST_KEY_ID              the lane's own gateway key name (default lts-hzlane-1; no grant on any other key)
   LEANFAST_SECRET_FILE         its HMAC secret (default /etc/lts/lts-hzlane-1.key, ltslane 0400, never logged);
                                LEANFAST_SECRET is refused
-  ACCEPT_LANE_RECEIPT_KEYS     JSON key_id -> base64 raw Ed25519 public key (pinned; "{}": every accept refused here)
+  ACCEPT_LANE_RECEIPT_KEYS     JSON key_id -> base64 raw Ed25519 public key (pinned; "{}": every accept refused here);
+                               unset or blank: the committed list tools/receipt_keys.json beside this script (every
+                               checking box's public receipt key; unreadable: none, every accept refused here)
   ACCEPT_LANE_MAX_FILES (200, 1..200), ACCEPT_LANE_INFLIGHT (1; clamped to 1 in code), ACCEPT_LANE_IDLE_SECONDS (60),
   ACCEPT_LANE_ERROR_SECONDS (300), ACCEPT_LANE_WAIT_MAX (2400), ACCEPT_LANE_TRY_TIMEOUT (1800), ACCEPT_LANE_LEASE (900),
   ACCEPT_LANE_RENEW_SECONDS (600), ACCEPT_LANE_RETRY_SECONDS (900, 120..3600), ACCEPT_LANE_REJECT (auto | defer;
@@ -265,6 +267,23 @@ def parse_receipt_keys(v, allow_test=False) -> dict:
         if hashlib.sha256(b).hexdigest()[:16] == k:
             out[k] = b
     return out
+
+
+RECEIPT_KEYS_FILE = os.path.join(HERE, "receipt_keys.json")
+
+
+def pinned_receipt_keys(value, allow_test=False, default_file=RECEIPT_KEYS_FILE) -> dict:
+    """The pinned receipt keys of a client: `value` (a variable's JSON map, parse_receipt_keys) when it is set and not
+    blank ("{}" pins none), else the committed list tools/receipt_keys.json: one public key per checking box (hz1, and
+    any box added next to it), each under its own key id; production keys only (no test key, whatever allow_test).
+    A list that cannot be read pins none. A receipt is only ever taken under the key its own key_id names."""
+    if isinstance(value, str) and value.strip():
+        return parse_receipt_keys(value, allow_test=allow_test)
+    try:
+        with open(default_file, encoding="utf-8") as f:
+            return parse_receipt_keys(f.read())
+    except (OSError, UnicodeDecodeError):
+        return {}
 
 
 def _ints_only(x) -> bool:
@@ -1039,7 +1058,7 @@ def config() -> "Cfg | None":
                 errs.append("the site key file holds no token (32 characters at least)")
     except OSError:
         errs.append("the site key file (ACCEPT_LANE_SITE_KEY_FILE) cannot be read")
-    c.keys = parse_receipt_keys(e.get("ACCEPT_LANE_RECEIPT_KEYS", "{}"), allow_test=e.get("ACCEPT_LANE_ALLOW_TEST_KEYS") == "1")
+    c.keys = pinned_receipt_keys(e.get("ACCEPT_LANE_RECEIPT_KEYS"), allow_test=e.get("ACCEPT_LANE_ALLOW_TEST_KEYS") == "1")
     if not c.keys:
         errs.append("ACCEPT_LANE_RECEIPT_KEYS pins no usable key")
     c.reject = e.get("ACCEPT_LANE_REJECT", "auto").strip()
@@ -1100,7 +1119,7 @@ def main() -> int:
     stats = {"credited": 0, "given_back": 0, "rejected": 0, "would_accept": 0, "site_429": 0, "busy_pct": None, "mode": None}
     site = Site(cfg.site, cfg.site_key, stats)
     log(f"on: live {cfg.inflight} claim(s) of at most {cfg.max_files} files; shadow {cfg.shadow_files} files every "
-        f"{cfg.shadow_interval} s; {len(cfg.keys)} pinned receipt key(s); rejections {cfg.reject}; checks state "
+        f"{cfg.shadow_interval} s; {len(cfg.keys)} pinned receipt key(s) ({' '.join(sorted(cfg.keys))}); rejections {cfg.reject}; checks state "
         + ("kept" if cfg.checks.path else "in memory") + ("; new paths only (newPaths)" if cfg.new_paths else ""))
     threads = [threading.Thread(target=slot_loop, args=(cfg, site, k + 1, stats), daemon=True) for k in range(cfg.inflight)]
     for t in threads:

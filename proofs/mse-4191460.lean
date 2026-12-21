@@ -1,38 +1,28 @@
 import OMAStatements.S_mse_4191460
-import Mathlib
 
-open OMA.S_mse_4191460
+-- Shorter proof by @MMexicann. Clear denominators and bound the partial sums inductively.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9ae139deef73d7ebde1195f6d2ed68705554498a/proofs/mse-4191460.lean#L6-L38 (via LTS Wiki)
+open OMA.S_mse_4191460 ArithmeticFunction
+open scoped ArithmeticFunction.sigma
 
-open scoped ArithmeticFunction.sigma in
 theorem OMA.solution : type_of% @OMA.S_mse_4191460.main := by
-  intro p k m hp hp5
-  have hq : (5 : ℚ) ≤ p := by exact_mod_cast hp5
-  have hpos : (0 : ℚ) < (p : ℚ) ^ k := by positivity
-  have hsig : (σ 1 (p ^ k) : ℚ) = ((p : ℚ) ^ (k + 1) - 1) / ((p : ℚ) - 1) := by
-    rw [ArithmeticFunction.sigma_one_apply_prime_pow hp]
-    push_cast
-    rw [geom_sum_eq (by intro h; rw [h] at hq; norm_num at hq)]
-  have h1 : abundancy (p ^ k) < 5 / 4 := by
-    unfold abundancy
-    rw [hsig]
-    push_cast
-    rw [div_div, div_lt_iff₀ (by nlinarith)]
-    rw [pow_succ]
-    nlinarith
-  refine ⟨h1, fun hcop hm hperf => ?_⟩
-  have hmul : σ 1 (p ^ k * m ^ 2) = σ 1 (p ^ k) * σ 1 (m ^ 2) :=
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime (Nat.Coprime.pow k 2 hcop)
-  rw [hmul] at hperf
-  have hA : (0 : ℚ) < σ 1 (p ^ k) := by
-    have : 0 < σ 1 (p ^ k) := ArithmeticFunction.sigma_pos 1 _ (by positivity)
-    exact_mod_cast this
-  have hM : (0 : ℚ) < ((m ^ 2 : ℕ) : ℚ) := by positivity
-  have hperf' : (σ 1 (p ^ k) : ℚ) * σ 1 (m ^ 2) = 2 * ((p ^ k : ℕ) : ℚ) * ((m ^ 2 : ℕ) : ℚ) := by
-    have := congrArg (fun x : ℕ => (x : ℚ)) hperf
-    push_cast at this ⊢
-    linarith
-  unfold abundancy at h1 ⊢
-  rw [div_lt_iff₀ (by exact_mod_cast hpos)] at h1
-  rw [lt_div_iff₀ hM]
-  push_cast at h1 hperf' hM ⊢
-  nlinarith
+  intro p k m hp h5
+  have L : 4 * σ 1 (p ^ k) < 5 * p ^ k := by
+    rw [sigma_one_apply_prime_pow hp]
+    induction k with
+    | zero => norm_num
+    | succ k h =>
+      rw [Finset.sum_range_succ]
+      nlinarith [pow_succ p k, Nat.mul_le_mul_left (p^k) h5]
+  unfold abundancy
+  constructor
+  · rw [div_lt_div_iff₀ (by positivity) (by norm_num), mul_comm]
+    exact_mod_cast L
+  intro hc hm e
+  rw [isMultiplicative_sigma.map_mul_of_coprime (hc.pow k 2)] at e
+  rw [div_lt_div_iff₀ (by norm_num) (by positivity)]
+  have l := Nat.mul_lt_mul_of_pos_right L (sigma_pos 1 (m^2) (by positivity))
+  have g : 8 * m^2 < σ 1 (m^2) * 5 := by
+    apply lt_of_mul_lt_mul_left _ (Nat.zero_le (p^k))
+    nlinarith only [e, l]
+  exact_mod_cast g

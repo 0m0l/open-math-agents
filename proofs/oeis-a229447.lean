@@ -395,6 +395,17 @@ def dec : Fin (3 ^ 4) ≃ (Fin 4 → Fin 3) := finFunctionFinEquiv.symm
 lemma dec_val (c : Fin (3 ^ 4)) (j : Fin 4) : (dec c j : ℕ) = dg c j :=
   finFunctionFinEquiv_symm_apply_val c j
 
+lemma dg0 (c : Fin (3 ^ 4)) : dg c 0 = (dec c 0 : ℕ) := (dec_val c 0).symm
+lemma dg1 (c : Fin (3 ^ 4)) : dg c 1 = (dec c 1 : ℕ) := (dec_val c 1).symm
+lemma dg2 (c : Fin (3 ^ 4)) : dg c 2 = (dec c 2 : ℕ) := (dec_val c 2).symm
+lemma dg3 (c : Fin (3 ^ 4)) : dg c 3 = (dec c 3 : ℕ) := (dec_val c 3).symm
+
+lemma stpR_dec (τ : Fin 3 → T2) (s : Fin (3 ^ 4)) :
+    stpR τ (dec s) = ![stpT (τ 0) (dec s 0) (dec s 1), stpT (τ 1) (dec s 1) (dec s 2),
+      stpT (τ 2) (dec s 2) (dec s 3)] := by
+  funext j
+  fin_cases j <;> rfl
+
 lemma okB_iff (t : T2) (x y : Fin 3) : okB t x y = true ↔ okT t x y := by
   cases t
   · show decide ((x : ℕ) ≤ (y : ℕ)) = true ↔ (T2.z = T2.z → x ≤ y)
@@ -445,11 +456,7 @@ lemma vert_iff (r s : Fin 4 → Fin 3) :
 
 lemma hrowB_iff (c : Fin (3 ^ 4)) : hrowB c = true ↔ hrow (dec c) := by
   rw [hrow_iff]
-  have c0 : dg c 0 = (dec c 0 : ℕ) := (dec_val c 0).symm
-  have c1 : dg c 1 = (dec c 1 : ℕ) := (dec_val c 1).symm
-  have c2 : dg c 2 = (dec c 2 : ℕ) := (dec_val c 2).symm
-  have c3 : dg c 3 = (dec c 3 : ℕ) := (dec_val c 3).symm
-  simp only [hrowB, c0, c1, c2, c3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq,
+  simp only [hrowB, dg0, dg1, dg2, dg3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq,
     md_two, and_assoc]
 
 lemma vB_iff (r s : Fin (3 ^ 4)) : vB r s = true ↔ vcond (dec r) (dec s) := by
@@ -458,15 +465,7 @@ lemma vB_iff (r s : Fin (3 ^ 4)) : vB r s = true ↔ vcond (dec r) (dec s) := by
     congrArg List.ofFn (funext fun i => (dec_val c i).symm)
   unfold vB vcond
   rw [e, e, Bool.and_eq_true, lexB_iff, vert_iff]
-  have r0 : dg r 0 = (dec r 0 : ℕ) := (dec_val r 0).symm
-  have s0 : dg s 0 = (dec s 0 : ℕ) := (dec_val s 0).symm
-  have r1 : dg r 1 = (dec r 1 : ℕ) := (dec_val r 1).symm
-  have s1 : dg s 1 = (dec s 1 : ℕ) := (dec_val s 1).symm
-  have r2 : dg r 2 = (dec r 2 : ℕ) := (dec_val r 2).symm
-  have s2 : dg s 2 = (dec s 2 : ℕ) := (dec_val s 2).symm
-  have r3 : dg r 3 = (dec r 3 : ℕ) := (dec_val r 3).symm
-  have s3 : dg s 3 = (dec s 3 : ℕ) := (dec_val s 3).symm
-  simp only [r0, s0, r1, s1, r2, s2, r3, s3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, md_one,
+  simp only [dg0, dg1, dg2, dg3, Bool.and_eq_true, Bool.not_eq_true', Bool.eq_false_iff, ne_eq, md_one,
     and_assoc]
 
 lemma okR_iff (τ : Fin 3 → T2) (s : Fin 4 → Fin 3) :
@@ -492,24 +491,15 @@ lemma cnt_eq : ∀ (m : ℕ) (t0 t1 t2 : T2) (r : Fin (3 ^ 4)),
     refine Finset.sum_congr rfl (fun s _ => ?_)
     simp only [ite_band]
     simp only [mk2_eq, cnt_eq m]
-    have d0 : dg s 0 = (dec s 0 : ℕ) := (dec_val s 0).symm
-    have d1 : dg s 1 = (dec s 1 : ℕ) := (dec_val s 1).symm
-    have d2 : dg s 2 = (dec s 2 : ℕ) := (dec_val s 2).symm
-    have d3 : dg s 3 = (dec s 3 : ℕ) := (dec_val s 3).symm
-    rw [d0, d1, d2, d3]
-    simp only [stpB_eq]
-    have hst : stpR ![t0, t1, t2] (dec s) =
-        ![stpT t0 (dec s 0) (dec s 1), stpT t1 (dec s 1) (dec s 2), stpT t2 (dec s 2) (dec s 3)] := by
-      funext j
-      fin_cases j <;> rfl
+    simp only [dg0, dg1, dg2, dg3, stpB_eq]
     have hc : (hrowB s && (vB r s && (okB t0 (dec s 0) (dec s 1) && okB t1 (dec s 1) (dec s 2) && okB t2 (dec s 2) (dec s 3)))) = true ↔
           (hrow (dec s) ∧ vcond (dec r) (dec s)) ∧ okR ![t0, t1, t2] (dec s) := by
       rw [okR_iff]
       simp only [Bool.and_eq_true, vB_iff, hrowB_iff, okB_iff, and_assoc]
       try exact Iff.rfl
-    rw [hst]
+    rw [stpR_dec]
     by_cases h : (hrowB s && (vB r s && (okB t0 (dec s 0) (dec s 1) && okB t1 (dec s 1) (dec s 2) && okB t2 (dec s 2) (dec s 3)))) = true
-    · rw [if_pos h, if_pos (hc.1 h)]
+    · rw [if_pos h, if_pos (hc.1 h)]; simp
     · rw [if_neg h, if_neg (fun h' => h (hc.2 h'))]
 
 lemma cnt_succ (m : ℕ) (t0 t1 t2 : T2) (r : Fin (3 ^ 4)) :
@@ -533,21 +523,12 @@ lemma a_succ' (m : ℕ) : a (m + 1) = Sa m := by
   rw [validRows, sumL_filter, sumL_allRows, a_succ, ← Equiv.sum_comp dec]
   refine Finset.sum_congr rfl (fun s _ => ?_)
   rw [ite_band, cnt_eq]
-  have d0 : dg s 0 = (dec s 0 : ℕ) := (dec_val s 0).symm
-  have d1 : dg s 1 = (dec s 1 : ℕ) := (dec_val s 1).symm
-  have d2 : dg s 2 = (dec s 2 : ℕ) := (dec_val s 2).symm
-  have d3 : dg s 3 = (dec s 3 : ℕ) := (dec_val s 3).symm
-  rw [d0, d1, d2, d3]
-  simp only [stpB_eq]
-  have hst : stpR (fun _ => .z) (dec s) =
-      ![stpT .z (dec s 0) (dec s 1), stpT .z (dec s 1) (dec s 2), stpT .z (dec s 2) (dec s 3)] := by
-    funext j
-    fin_cases j <;> rfl
+  simp only [dg0, dg1, dg2, dg3, stpB_eq]
   have hc : (hrowB s && (okB .z (dec s 0) (dec s 1) && okB .z (dec s 1) (dec s 2) && okB .z (dec s 2) (dec s 3))) = true ↔ hrow (dec s) ∧ okR (fun _ => .z) (dec s) := by
     rw [okR_iff]
     simp only [Bool.and_eq_true, hrowB_iff, okB_iff, and_assoc]
     try exact Iff.rfl
-  rw [hst]
+  rw [stpR_dec]
   by_cases h : (hrowB s && (okB .z (dec s 0) (dec s 1) && okB .z (dec s 1) (dec s 2) && okB .z (dec s 2) (dec s 3))) = true
   · rw [if_pos h, if_pos (hc.1 h)]
   · rw [if_neg h, if_neg (fun h' => h (hc.2 h'))]
@@ -709,27 +690,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     have h := a_rel k
     have hq : (a (k + 6) : ℚ) + 10 * a (k + 4) + 5 * a (k + 2) =
         5 * (a (k + 5) : ℚ) + 10 * a (k + 3) + a (k + 1) := by exact_mod_cast h
-    simp only [show k + 6 - 1 = k + 5 by omega,
-      show k + 6 - 2 = k + 4 by omega,
-      show k + 6 - 3 = k + 3 by omega,
-      show k + 6 - 4 = k + 2 by omega,
-      show k + 6 - 5 = k + 1 by omega,
-      show ¬ k + 6 = 0 by omega,
-      show ¬ k + 5 = 0 by omega,
-      show ¬ k + 4 = 0 by omega,
-      show ¬ k + 3 = 0 by omega,
-      show ¬ k + 2 = 0 by omega,
-      show ¬ k + 1 = 0 by omega,
-      show 1 ≤ k + 6 by omega,
-      show 2 ≤ k + 6 by omega,
-      show 3 ≤ k + 6 by omega,
-      show 4 ≤ k + 6 by omega,
-      show 5 ≤ k + 6 by omega,
-      show ¬ k + 6 = 1 by omega,
-      show ¬ k + 6 = 2 by omega,
-      show ¬ k + 6 = 3 by omega,
-      show ¬ k + 6 = 4 by omega,
-      show ¬ k + 6 = 5 by omega, if_true, if_false]
+    simp
     linear_combination hq
 
 /-- Both of Barker's conjectures. -/

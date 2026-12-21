@@ -1,209 +1,140 @@
 import OMAReductions.R_oeis_a077766_R1_H2_R1
+import Mathlib.NumberTheory.ArithmeticFunction.VonMangoldt
+import Mathlib.Analysis.Complex.ExponentialBounds
 
-/-!
-# oeis-a077766.R1.H2.R1.H2
+namespace A077766MangoldtSquares
 
-Between `n²` and `(n+1)²` there is no square, and for each exponent `k ≥ 3` there is at most one
-`k`-th power (consecutive `k`-th powers above `n²` differ by more than `2n`). A non-prime `m` with
-`Λ(m) ≠ 0` is a prime power `p^k` with `k ≥ 3`, so `Λ(m) = log p ≤ (2/3) log (n+1)`, and the
-exponents are distinct and at most `log₂ ((n+1)²)`. Since `log 2 > 2/3`, the total stays below
-`2 (log (n+1))²`.
--/
+open ArithmeticFunction Finset
 
-namespace OMA.A077766Proof
 
-/-- Bernoulli-type lower bound `(p+1)^(k+1) ≥ p^(k+1) + (k+1) p^k`. -/
-theorem succ_pow_ge (p k : ℕ) : p ^ (k + 1) + (k + 1) * p ^ k ≤ (p + 1) ^ (k + 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have e : (p ^ (k + 1) + (k + 1) * p ^ k) * (p + 1)
-        = p ^ (k + 1 + 1) + (k + 1 + 1) * p ^ (k + 1) + (k + 1) * p ^ k := by ring
-    calc p ^ (k + 1 + 1) + (k + 1 + 1) * p ^ (k + 1)
-        ≤ (p ^ (k + 1) + (k + 1) * p ^ k) * (p + 1) := by rw [e]; exact Nat.le_add_right _ _
-      _ ≤ (p + 1) ^ (k + 1) * (p + 1) := Nat.mul_le_mul_right _ ih
-      _ = (p + 1) ^ (k + 1 + 1) := (pow_succ _ _).symm
+private theorem above_next_square {n p q k : ℕ} (hp : 0 < p) (hpq : p < q)
+    (hk : 2 ≤ k) (hn : n ^ 2 < p ^ k) : (n + 1) ^ 2 ≤ q ^ k := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
+  have hpow : p ^ (2 + d) ≤ (p ^ (d + 1)) ^ 2 := by
+    rw [← pow_mul]
+    exact Nat.pow_le_pow_right hp (by omega)
+  have hsmall : n < p ^ (d + 1) := by
+    by_contra! h
+    exact (not_lt_of_ge (Nat.pow_le_pow_left h 2)) (hn.trans_le hpow)
+  have hd : 0 < p ^ d := by positivity
+  calc
+    (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by ring
+    _ ≤ p ^ (2 + d) + 2 * p ^ (d + 1) + p ^ d := by omega
+    _ = (p + 1) ^ 2 * p ^ d := by
+      rw [pow_add p 2 d, pow_succ p d]
+      ring
+    _ ≤ q ^ (2 + d) := by
+      rw [pow_add q 2 d]
+      exact Nat.mul_le_mul (Nat.pow_le_pow_left hpq 2) (Nat.pow_le_pow_left hpq.le d)
 
-/-- Two `(j+1)`-th powers (`j ≥ 1`) strictly between `n²` and `(n+1)²` coincide. -/
-theorem pow_unique {n p q j : ℕ} (hj : 1 ≤ j)
-    (hp1 : n ^ 2 < p ^ (j + 1)) (hp2 : p ^ (j + 1) < (n + 1) ^ 2)
-    (hq1 : n ^ 2 < q ^ (j + 1)) (hq2 : q ^ (j + 1) < (n + 1) ^ 2) : p = q := by
-  have key : ∀ a b : ℕ, a < b → n ^ 2 < a ^ (j + 1) → b ^ (j + 1) < (n + 1) ^ 2 → False := by
-    intro a b hab ha hb
-    have ha0 : 0 < a := by
-      rcases Nat.eq_zero_or_pos a with h | h
-      · subst h
-        rw [zero_pow (Nat.succ_ne_zero j)] at ha
-        exact absurd ha (Nat.not_lt_zero _)
-      · exact h
-    have h1 : a ^ (j + 1) + (j + 1) * a ^ j ≤ b ^ (j + 1) :=
-      le_trans (succ_pow_ge a j) (Nat.pow_le_pow_left hab _)
-    have h2 : a ^ (j + 1) ≤ (a ^ j) ^ 2 := by
-      rw [← pow_mul]
-      exact Nat.pow_le_pow_right ha0 (by omega)
-    have h3 : n < a ^ j := by
-      by_contra h
-      push_neg at h
-      have h' := Nat.pow_le_pow_left h 2
-      exact absurd (lt_of_lt_of_le ha h2) (not_lt.mpr h')
-    have h4 : 2 * (n + 1) ≤ (j + 1) * a ^ j := Nat.mul_le_mul (by omega) h3
-    have h5 : (n + 1) ^ 2 = n ^ 2 + 2 * n + 1 := by ring
-    rw [h5] at hb
-    linarith
-  rcases lt_trichotomy p q with h | h | h
-  · exact (key p q h hp1 hq2).elim
-  · exact h
-  · exact (key q p h hq1 hp2).elim
+theorem primePow_interval_unique {n p q k : ℕ} (hp : 0 < p) (hq : 0 < q)
+    (hk : 2 ≤ k) (hpn : n ^ 2 < p ^ k) (hpn' : p ^ k < (n + 1) ^ 2)
+    (hqn : n ^ 2 < q ^ k) (hqn' : q ^ k < (n + 1) ^ 2) : p = q := by
+  apply le_antisymm
+  · by_contra! h
+    exact (not_lt_of_ge (above_next_square hq h hk hqn)) hpn'
+  · by_contra! h
+    exact (not_lt_of_ge (above_next_square hp h hk hpn)) hqn'
 
-/-- A non-prime prime power strictly between consecutive squares has exponent at least `3`. -/
-theorem exp_ge_three {n p k : ℕ} (hp : p.Prime) (h1 : n ^ 2 < p ^ k) (h2 : p ^ k < (n + 1) ^ 2)
-    (hnp : ¬ (p ^ k).Prime) (hpp : IsPrimePow (p ^ k)) : 3 ≤ k := by
-  rcases Nat.lt_or_ge k 3 with hk | hk
-  · interval_cases k
-    · rw [pow_zero] at hpp
-      exact absurd hpp not_isPrimePow_one
-    · rw [pow_one] at hnp
-      exact absurd hp hnp
-    · exfalso
-      have a : n < p := by
-        by_contra h
-        push_neg at h
-        exact absurd h1 (not_lt.mpr (Nat.pow_le_pow_left h 2))
-      have b : p < n + 1 := by
-        by_contra h
-        push_neg at h
-        exact absurd h2 (not_lt.mpr (Nat.pow_le_pow_left h 2))
-      omega
-  · exact hk
 
-theorem general (n : ℕ) (hn : 500 < n) (S : Finset ℕ)
-    (hS : ∀ m ∈ S, n ^ 2 < m ∧ m < (n + 1) ^ 2 ∧ ¬ m.Prime) :
-    ∑ m ∈ S, ArithmeticFunction.vonMangoldt m < 2 * (Real.log ((n : ℝ) + 1)) ^ 2 := by
+private theorem no_square_between {n a : ℕ}
+    (ha : n ^ 2 < a ^ 2) (hb : a ^ 2 < (n + 1) ^ 2) : False := by
+  have h₁ : n < a := (sq_lt_sq₀ (Nat.zero_le _) (Nat.zero_le _)).mp ha
+  have h₂ : a < n + 1 := (sq_lt_sq₀ (Nat.zero_le _) (Nat.zero_le _)).mp hb
+  omega
+
+theorem nonprime_mangoldt_bound
+    (spacing : ∀ {n p q k : ℕ}, 0 < p → 0 < q → 2 ≤ k →
+      n^2 < p^k → p^k < (n+1)^2 → n^2 < q^k → q^k < (n+1)^2 → p = q)
+    (n : ℕ) (hn : 0 < n) :
+    (∑ m ∈ (Ioo (n ^ 2) ((n + 1) ^ 2)).filter (fun m => ¬ m.Prime),
+      vonMangoldt m) < 2 * (Real.log ((n : ℝ) + 1)) ^ 2 := by
   classical
-  have hnR : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have hL0 : 0 < Real.log ((n : ℝ) + 1) := Real.log_pos (by linarith)
-  have hn2 : 1 ≤ n ^ 2 := Nat.one_le_pow _ _ (by omega)
-  -- the exponent bound `K`
-  have hKL : ((Nat.log 2 ((n + 1) ^ 2) : ℕ) : ℝ) * Real.log 2 ≤ 2 * Real.log ((n : ℝ) + 1) := by
-    have h1 : 2 ^ Nat.log 2 ((n + 1) ^ 2) ≤ (n + 1) ^ 2 := Nat.pow_log_le_self 2 (by positivity)
-    have h2 : (2 : ℝ) ^ Nat.log 2 ((n + 1) ^ 2) ≤ ((n : ℝ) + 1) ^ 2 := by exact_mod_cast h1
-    have h3 := Real.log_le_log (by positivity) h2
-    rw [Real.log_pow, Real.log_pow] at h3
-    push_cast at h3
+  let T := (Ioo (n ^ 2) ((n + 1) ^ 2)).filter (fun m => ¬ m.Prime)
+  let S := T.filter IsPrimePow
+  let L := Real.log ((n : ℝ) + 1)
+  let K := ⌊2 * L / Real.log 2⌋₊
+  have hL : 0 < L := Real.log_pos (by exact_mod_cast (Nat.lt_add_of_pos_left hn))
+  have hlog₂ : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
+  have hratio : 0 ≤ 2 * L / Real.log 2 := by positivity
+  have hsum : (∑ m ∈ S, vonMangoldt m) = ∑ m ∈ T, vonMangoldt m := by
+    apply Finset.sum_subset (filter_subset _ _)
+    intro m hm hms
+    have hnpp : ¬ IsPrimePow m := fun hp ↦ hms (Finset.mem_filter.mpr ⟨hm, hp⟩)
+    simp [vonMangoldt_apply, hnpp]
+  have hmembers (m : S) : (n^2 < (m : ℕ) ∧ (m : ℕ) < (n+1)^2) ∧
+      ¬ (m : ℕ).Prime ∧ IsPrimePow (m : ℕ) := by
+    have hm := Finset.mem_filter.mp m.property
+    have ht := Finset.mem_filter.mp hm.1
+    exact ⟨Finset.mem_Ioo.mp ht.1, ht.2, hm.2⟩
+  choose p e hp he hpow using fun m : S ↦ (isPrimePow_nat_iff (m : ℕ)).mp (hmembers m).2.2
+  have hlow (m : S) : n^2 < (p m)^e m := (hpow m).symm ▸ (hmembers m).1.1
+  have hhigh (m : S) : (p m)^e m < (n+1)^2 := (hpow m).symm ▸ (hmembers m).1.2
+  have he₃ (m : S) : 3 ≤ e m := by
+    by_contra! hex
+    have hsplit : e m = 1 ∨ e m = 2 := by have := he m; omega
+    rcases hsplit with h₁ | h₂
+    · have hpm : p m = (m : ℕ) := by simpa [h₁] using hpow m
+      exact (hmembers m).2.1 (hpm ▸ hp m)
+    · exact no_square_between (by simpa [h₂] using hlow m) (by simpa [h₂] using hhigh m)
+  have hlogpow (m : S) : (e m : ℝ) * Real.log (p m : ℝ) ≤ 2 * L := by
+    have hpowpos : (0 : ℝ) < (p m : ℝ)^e m := by
+      exact pow_pos (by exact_mod_cast (hp m).pos) _
+    have hlt : (p m : ℝ)^e m < ((n : ℝ)+1)^2 := by exact_mod_cast hhigh m
+    have hlog := Real.log_le_log hpowpos hlt.le
+    rw [Real.log_pow, Real.log_pow] at hlog
+    simpa [L] using hlog
+  have hek (m : S) : e m ≤ K := by
+    apply (Nat.le_floor_iff hratio).2
+    apply (le_div_iff₀ hlog₂).2
+    have hplog : Real.log 2 ≤ Real.log (p m : ℝ) :=
+      Real.log_le_log (by norm_num) (by exact_mod_cast (hp m).two_le)
+    exact (mul_le_mul_of_nonneg_left hplog (by positivity)).trans (hlogpow m)
+  have hwt (m : S) : vonMangoldt (m : ℕ) ≤ (2 / 3) * L := by
+    rw [← hpow m, vonMangoldt_apply_pow (he m).ne', vonMangoldt_apply_prime (hp m)]
+    have hereal : (3 : ℝ) ≤ e m := by exact_mod_cast he₃ m
+    have hplog : 0 ≤ Real.log (p m : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast (hp m).one_lt.le)
+    have hc := (mul_le_mul_of_nonneg_right hereal hplog).trans (hlogpow m)
     linarith
-  have hl2 : (2 : ℝ) / 3 < Real.log 2 := by
-    have := Real.log_two_gt_d9
-    norm_num at this ⊢
-    linarith
-  have hK23 : ((Nat.log 2 ((n + 1) ^ 2) : ℕ) : ℝ) * (2 / 3) < 2 * Real.log ((n : ℝ) + 1) := by
-    rcases Nat.eq_zero_or_pos (Nat.log 2 ((n + 1) ^ 2)) with h | h
-    · rw [h]
-      simp only [Nat.cast_zero, zero_mul]
-      linarith
-    · have hpos : (0 : ℝ) < ((Nat.log 2 ((n + 1) ^ 2) : ℕ) : ℝ) := by exact_mod_cast h
-      have := mul_lt_mul_of_pos_left hl2 hpos
-      linarith
-  -- each surviving term is at most `(2/3) log (n+1)`
-  have hterm : ∀ m ∈ S.filter IsPrimePow,
-      ArithmeticFunction.vonMangoldt m ≤ (2 / 3) * Real.log ((n : ℝ) + 1) := by
-    intro m hm
-    have hm' := Finset.mem_filter.mp hm
-    obtain ⟨h1, h2, hnp⟩ := hS m hm'.1
-    have hpp := hm'.2
-    rw [ArithmeticFunction.vonMangoldt_apply, if_pos hpp]
-    have hpk : m.minFac ^ m.factorization m.minFac = m := hpp.minFac_pow_factorization_eq
-    have hp : m.minFac.Prime := Nat.minFac_prime (by omega)
-    have hk3 : 3 ≤ m.factorization m.minFac :=
-      exp_ge_three hp (by rw [hpk]; exact h1) (by rw [hpk]; exact h2) (by rw [hpk]; exact hnp)
-        (by rw [hpk]; exact hpp)
-    have hm0 : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
-    have hlogm : Real.log (m : ℝ) < 2 * Real.log ((n : ℝ) + 1) := by
-      have hlt : (m : ℝ) < ((n : ℝ) + 1) ^ 2 := by exact_mod_cast h2
-      have h := Real.log_lt_log hm0 hlt
-      rw [Real.log_pow] at h
-      push_cast at h
-      linarith
-    have heq : Real.log (m : ℝ)
-        = (m.factorization m.minFac : ℝ) * Real.log (m.minFac : ℝ) := by
-      calc Real.log (m : ℝ)
-          = Real.log ((m.minFac : ℝ) ^ m.factorization m.minFac) := by
-            rw [← Nat.cast_pow, hpk]
-        _ = (m.factorization m.minFac : ℝ) * Real.log (m.minFac : ℝ) := Real.log_pow _ _
-    have hlogp : 0 ≤ Real.log (m.minFac : ℝ) :=
-      Real.log_nonneg (by exact_mod_cast hp.one_lt.le)
-    have hk3' : (3 : ℝ) ≤ (m.factorization m.minFac : ℝ) := by exact_mod_cast hk3
-    nlinarith [mul_nonneg (sub_nonneg.mpr hk3') hlogp]
-  -- the exponents are distinct and lie in `[3, K]`
-  have hinj : Set.InjOn (fun m : ℕ => m.factorization m.minFac) ↑(S.filter IsPrimePow) := by
-    intro a ha b hb hab
-    have ha' := Finset.mem_filter.mp (Finset.mem_coe.mp ha)
-    have hb' := Finset.mem_filter.mp (Finset.mem_coe.mp hb)
-    have hab' : a.factorization a.minFac = b.factorization b.minFac := hab
-    obtain ⟨a1, a2, anp⟩ := hS a ha'.1
-    obtain ⟨b1, b2, bnp⟩ := hS b hb'.1
-    have hpa : a.minFac ^ a.factorization a.minFac = a := ha'.2.minFac_pow_factorization_eq
-    have hpb : b.minFac ^ b.factorization b.minFac = b := hb'.2.minFac_pow_factorization_eq
-    have hpa' : a.minFac.Prime := Nat.minFac_prime (by omega)
-    have k3 : 3 ≤ a.factorization a.minFac :=
-      exp_ge_three hpa' (by rw [hpa]; exact a1) (by rw [hpa]; exact a2) (by rw [hpa]; exact anp)
-        (by rw [hpa]; exact ha'.2)
-    obtain ⟨j, hj⟩ : ∃ j, a.factorization a.minFac = j + 1 :=
-      ⟨a.factorization a.minFac - 1, by omega⟩
-    have e : a.minFac = b.minFac := by
-      apply pow_unique (n := n) (j := j) (by omega)
-      · rw [← hj, hpa]; exact a1
-      · rw [← hj, hpa]; exact a2
-      · rw [← hj, hab', hpb]; exact b1
-      · rw [← hj, hab', hpb]; exact b2
-    calc a = a.minFac ^ a.factorization a.minFac := hpa.symm
-      _ = b.minFac ^ b.factorization b.minFac := by rw [hab', e]
-      _ = b := hpb
-  have himg : (S.filter IsPrimePow).image (fun m : ℕ => m.factorization m.minFac)
-      ⊆ Finset.Icc 3 (Nat.log 2 ((n + 1) ^ 2)) := by
-    intro k hk
-    rw [Finset.mem_image] at hk
-    obtain ⟨m, hm, rfl⟩ := hk
-    have hm' := Finset.mem_filter.mp hm
-    obtain ⟨h1, h2, hnp⟩ := hS m hm'.1
-    have hpk : m.minFac ^ m.factorization m.minFac = m := hm'.2.minFac_pow_factorization_eq
-    have hp : m.minFac.Prime := Nat.minFac_prime (by omega)
-    rw [Finset.mem_Icc]
-    refine ⟨?_, ?_⟩
-    · exact exp_ge_three hp (by rw [hpk]; exact h1) (by rw [hpk]; exact h2)
-        (by rw [hpk]; exact hnp) (by rw [hpk]; exact hm'.2)
-    · apply Nat.le_log_of_pow_le (by norm_num)
-      calc 2 ^ (m.factorization m.minFac)
-          ≤ m.minFac ^ (m.factorization m.minFac) := Nat.pow_le_pow_left hp.two_le _
-        _ = m := hpk
-        _ ≤ (n + 1) ^ 2 := h2.le
-  have hcard : (S.filter IsPrimePow).card ≤ Nat.log 2 ((n + 1) ^ 2) := by
-    calc (S.filter IsPrimePow).card
-        = ((S.filter IsPrimePow).image (fun m : ℕ => m.factorization m.minFac)).card :=
-          (Finset.card_image_of_injOn hinj).symm
-      _ ≤ (Finset.Icc 3 (Nat.log 2 ((n + 1) ^ 2))).card := Finset.card_le_card himg
-      _ = Nat.log 2 ((n + 1) ^ 2) + 1 - 3 := Nat.card_Icc _ _
-      _ ≤ Nat.log 2 ((n + 1) ^ 2) := by omega
-  -- assemble
-  have hsum : ∑ m ∈ S, ArithmeticFunction.vonMangoldt m
-      = ∑ m ∈ S.filter IsPrimePow, ArithmeticFunction.vonMangoldt m :=
-    (Finset.sum_filter_of_ne (fun m _ hm =>
-      not_not.mp (fun h => hm (ArithmeticFunction.vonMangoldt_eq_zero_iff.mpr h)))).symm
-  rw [hsum]
-  have hle := Finset.sum_le_card_nsmul (S.filter IsPrimePow)
-    (fun m => ArithmeticFunction.vonMangoldt m) ((2 / 3) * Real.log ((n : ℝ) + 1)) hterm
-  rw [nsmul_eq_mul] at hle
-  have hc : ((S.filter IsPrimePow).card : ℝ) ≤ ((Nat.log 2 ((n + 1) ^ 2) : ℕ) : ℝ) := by
-    exact_mod_cast hcard
-  have hA := mul_le_mul_of_nonneg_right hc
-    (by positivity : (0 : ℝ) ≤ (2 / 3) * Real.log ((n : ℝ) + 1))
-  have hB := mul_lt_mul_of_pos_right hK23 hL0
-  nlinarith
+  have hcard : S.card ≤ K := by
+    let f : S → ↥(Icc 1 K) := fun m ↦ ⟨e m, Finset.mem_Icc.mpr ⟨he m, hek m⟩⟩
+    have hfinj : Function.Injective f := by
+      intro a b hab
+      have heq : e a = e b := congrArg Subtype.val hab
+      have hq₁ : n^2 < (p b)^e a := by simpa [heq] using hlow b
+      have hq₂ : (p b)^e a < (n+1)^2 := by simpa [heq] using hhigh b
+      have hpq := spacing (hp a).pos (hp b).pos (by have := he₃ a; omega)
+        (hlow a) (hhigh a) hq₁ hq₂
+      apply Subtype.ext
+      rw [← hpow a, ← hpow b, heq, hpq]
+    simpa using Fintype.card_le_of_injective f hfinj
+  have hcardReal : (S.card : ℝ) ≤ 2 * L / Real.log 2 :=
+    (show (S.card : ℝ) ≤ K by exact_mod_cast hcard).trans (Nat.floor_le hratio)
+  change (∑ m ∈ T, vonMangoldt m) < 2 * L^2
+  rw [← hsum]
+  calc
+    (∑ m ∈ S, vonMangoldt m) ≤ ∑ m ∈ S, (2 / 3) * L :=
+      Finset.sum_le_sum fun m hm ↦ hwt ⟨m, hm⟩
+    _ = (S.card : ℝ) * ((2 / 3) * L) := by simp [nsmul_eq_mul]
+    _ ≤ (2 * L / Real.log 2) * ((2 / 3) * L) :=
+      mul_le_mul_of_nonneg_right hcardReal (by positivity)
+    _ < 2 * L^2 := by
+      have h₂ : (2/3 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
+      calc
+        (2 * L / Real.log 2) * ((2 / 3) * L) =
+            (2 / 3 : ℝ) / Real.log 2 * (2 * L^2) := by ring
+        _ < 1 * (2 * L^2) := by
+          apply mul_lt_mul_of_pos_right _ (by positivity)
+          exact (div_lt_one hlog₂).2 h₂
+        _ = 2 * L^2 := one_mul _
 
-end OMA.A077766Proof
+theorem h2 (n : ℕ) (hn : 500 < n) :
+    (∑ m ∈ (Ioo (n ^ 2) ((n + 1) ^ 2)).filter (fun m => ¬ m.Prime),
+      vonMangoldt m) < 2 * (Real.log ((n : ℝ) + 1)) ^ 2 :=
+  nonprime_mangoldt_bound primePow_interval_unique n (by omega)
 
-theorem OMA.solution : OMA.R_oeis_a077766_R1_H2_R1.H2 := by
-  unfold OMA.R_oeis_a077766_R1_H2_R1.H2
-  intro n hn
-  exact OMA.A077766Proof.general n hn _ (fun m hm => by
-    simp only [Finset.mem_filter, Finset.mem_Ioo] at hm
-    exact ⟨hm.1.1, hm.1.2, hm.2⟩)
+end A077766MangoldtSquares
+
+
+theorem OMA.solution : OMA.R_oeis_a077766_R1_H2_R1.H2 := A077766MangoldtSquares.h2

@@ -35,46 +35,30 @@ universe u v
 def IsGraphSingleton {α : Type*} (X : SimpleGraph α) (s : α) : Prop :=
   ¬ ∃ a b : α, X.Adj a b ∧ a ≠ s ∧ b ≠ s ∧ ∀ c : α, X.Adj s c → X.Adj a c ∨ X.Adj b c
 
-lemma isGraphSingleton_iff_of_iso {α : Type*} {β : Type*}
+lemma isGraphSingleton_of_iso {α : Type*} {β : Type*}
     {X : SimpleGraph α} {Y : SimpleGraph β} (φ : X ≃g Y) (s : α) :
-    IsGraphSingleton X s ↔ IsGraphSingleton Y (φ s) := by
-  constructor
-  · intro hs ⟨a, b, hab, has, hbs, hcov⟩
-    apply hs
-    refine ⟨φ.symm a, φ.symm b, (φ.symm.map_rel_iff).mpr hab, ?_, ?_, ?_⟩
-    · intro h; apply has; simpa using congrArg φ h
-    · intro h; apply hbs; simpa using congrArg φ h
-    · intro c hsc
-      rcases hcov (φ c) (φ.map_rel_iff.mpr hsc) with hac | hbc
-      · left; exact (φ.map_rel_iff).mp (by simpa using hac)
-      · right; exact (φ.map_rel_iff).mp (by simpa using hbc)
-  · intro hs ⟨a, b, hab, has, hbs, hcov⟩
-    apply hs
-    refine ⟨φ a, φ b, φ.map_rel_iff.mpr hab, ?_, ?_, ?_⟩
-    · intro h; exact has (φ.injective h)
-    · intro h; exact hbs (φ.injective h)
-    · intro c hsc
-      have h1 : X.Adj s (φ.symm c) := (φ.map_rel_iff).mp (by simpa using hsc)
-      rcases hcov (φ.symm c) h1 with hac | hbc
-      · left; simpa using φ.map_rel_iff.mpr hac
-      · right; simpa using φ.map_rel_iff.mpr hbc
+    IsGraphSingleton X s → IsGraphSingleton Y (φ s) := by
+  intro hs ⟨a, b, hab, has, hbs, hcov⟩
+  apply hs
+  refine ⟨φ.symm a, φ.symm b, (φ.symm.map_rel_iff).mpr hab, ?_, ?_, ?_⟩
+  · intro h; apply has; simpa using congrArg φ h
+  · intro h; apply hbs; simpa using congrArg φ h
+  · intro c hsc
+    rcases hcov (φ c) (φ.map_rel_iff.mpr hsc) with hac | hbc
+    · left; exact (φ.map_rel_iff).mp (by simpa using hac)
+    · right; exact (φ.map_rel_iff).mp (by simpa using hbc)
 
 lemma singleton_connected {V : Type u} (G : SimpleGraph V) (x : V) :
-    (G.induce ({x} : Set V)).Connected := by
-  have : Nonempty ({x} : Set V) := ⟨⟨x, Set.mem_singleton x⟩⟩
-  refine ⟨fun a b => ?_⟩
-  have hab : a = b :=
-    Subtype.ext (by rw [Set.mem_singleton_iff.mp a.2, Set.mem_singleton_iff.mp b.2])
-  subst hab
-  exact Reachable.refl _
+    (G.induce ({x} : Set V)).Connected :=
+  have : Nonempty ({x} : Set V) := ⟨⟨x, rfl⟩⟩
+  ⟨fun a b => Subsingleton.elim a b ▸ Reachable.refl _⟩
 
 def singletonSet {V : Type u} (G : SimpleGraph V) (x : V) : ConnectedSets G :=
   ⟨{x}, Set.singleton_nonempty x, singleton_connected G x⟩
 
 lemma singletonSet_injective {V : Type u} (G : SimpleGraph V) :
-    Function.Injective (singletonSet G) := by
-  intro x y h
-  exact Set.singleton_eq_singleton_iff.mp (congrArg Subtype.val h)
+    Function.Injective (singletonSet G) :=
+  fun _ _ h => Set.singleton_eq_singleton_iff.mp (congrArg Subtype.val h)
 
 lemma hadwiger_adj_singleton_iff {V : Type u} (G : SimpleGraph V) (x y : V) :
     (hadwiger G).Adj (singletonSet G x) (singletonSet G y) ↔ G.Adj x y := by
@@ -196,10 +180,20 @@ lemma walk_avoid_or_last_exit {V : Type u} {G : SimpleGraph V} {A : Set V} {v : 
 
 lemma exists_last_exit {V : Type u} {G : SimpleGraph V} {A : Set V} {u v : V}
     (p : G.Walk u v) (hu : u ∈ A) (hv : v ∉ A) :
-    ∃ a ∈ A, ∃ b, ∃ hb : b ∉ A, G.Adj a b ∧ (G.induce Aᶜ).Reachable ⟨b, hb⟩ ⟨v, hv⟩ := by
-  rcases walk_avoid_or_last_exit hv p with hall | hexit
-  · exact absurd hu (hall u p.start_mem_support)
-  · exact hexit
+    ∃ a ∈ A, ∃ b, ∃ hb : b ∉ A, G.Adj a b ∧ (G.induce Aᶜ).Reachable ⟨b, hb⟩ ⟨v, hv⟩ :=
+  (walk_avoid_or_last_exit hv p).resolve_left fun h => h u p.start_mem_support hu
+
+lemma adj_comp {V : Type u} {G : SimpleGraph V} (hG : G.Connected) {v b : V}
+    (hb : b ∉ ({v} : Set V)) :
+    (hadwiger G).Adj (singletonSet G v)
+      ⟨compIn G ({v}ᶜ) b hb, ⟨b, mem_compIn_self G ({v}ᶜ) b hb⟩, compIn_connected G ({v}ᶜ) b hb⟩ := by
+  obtain ⟨p⟩ := hG.preconnected v b
+  obtain ⟨a, ha, b', hb', hab, hreach⟩ := exists_last_exit p (Set.mem_singleton v) hb
+  rw [Set.mem_singleton_iff.mp ha] at hab
+  refine ⟨?_, v, Set.mem_singleton v, b', ⟨hb', hreach.symm⟩, hab⟩
+  change Disjoint ({v} : Set V) (compIn G _ b hb)
+  rw [Set.disjoint_singleton_left]
+  exact fun hvK => hvK.1 (Set.mem_singleton v)
 
 lemma singleton_isGraphSingleton_of_mem {V : Type u} {G : SimpleGraph V} (hG : G.Connected)
     {v : V} {A B : ConnectedSets G}
@@ -222,14 +216,7 @@ lemma singleton_isGraphSingleton_of_mem {V : Type u} {G : SimpleGraph V} (hG : G
   let K : Set V := compIn G ({v}ᶜ) b₀ hb₀v
   let Ks : ConnectedSets G :=
     ⟨K, ⟨b₀, mem_compIn_self G ({v}ᶜ) b₀ hb₀v⟩, compIn_connected G ({v}ᶜ) b₀ hb₀v⟩
-  have hK_adj_v : (hadwiger G).Adj (singletonSet G v) Ks := by
-    obtain ⟨p⟩ := hG.preconnected v b₀
-    obtain ⟨a, ha, b, hb, hab, hreach⟩ := exists_last_exit p (Set.mem_singleton v) hb₀v
-    rw [Set.mem_singleton_iff.mp ha] at hab
-    refine ⟨?_, v, Set.mem_singleton v, b, ⟨hb, hreach.symm⟩, hab⟩
-    change Disjoint ({v} : Set V) K
-    rw [Set.disjoint_singleton_left]
-    exact fun hvK => hvK.1 (Set.mem_singleton v)
+  have hK_adj_v : (hadwiger G).Adj (singletonSet G v) Ks := adj_comp hG hb₀v
   have hK_not_B : ¬ (hadwiger G).Adj B Ks :=
     fun hBK => Set.disjoint_left.mp hBK.1 hb₀B (mem_compIn_self G ({v}ᶜ) b₀ hb₀v)
   have hdisjAK : Disjoint A.1 K := ((hcov Ks hK_adj_v).resolve_right hK_not_B).1
@@ -237,14 +224,7 @@ lemma singleton_isGraphSingleton_of_mem {V : Type u} {G : SimpleGraph V} (hG : G
   let C : Set V := compIn G ({v}ᶜ) w hwv'
   let Cs : ConnectedSets G :=
     ⟨C, ⟨w, mem_compIn_self G ({v}ᶜ) w hwv'⟩, compIn_connected G ({v}ᶜ) w hwv'⟩
-  have hC_adj_v : (hadwiger G).Adj (singletonSet G v) Cs := by
-    obtain ⟨p⟩ := hG.preconnected v w
-    obtain ⟨a, ha, b, hb, hab, hreach⟩ := exists_last_exit p (Set.mem_singleton v) hwv'
-    rw [Set.mem_singleton_iff.mp ha] at hab
-    refine ⟨?_, v, Set.mem_singleton v, b, ⟨hb, hreach.symm⟩, hab⟩
-    change Disjoint ({v} : Set V) C
-    rw [Set.disjoint_singleton_left]
-    exact fun hvC => hvC.1 (Set.mem_singleton v)
+  have hC_adj_v : (hadwiger G).Adj (singletonSet G v) Cs := adj_comp hG hwv'
   have hC_not_A : ¬ (hadwiger G).Adj A Cs :=
     fun hAC => Set.disjoint_left.mp hAC.1 hwA (mem_compIn_self G ({v}ᶜ) w hwv')
   obtain ⟨_, b, hbB, c, hcC, hbc⟩ := (hcov Cs hC_adj_v).resolve_left hC_not_A
@@ -272,16 +252,14 @@ lemma singleton_isGraphSingleton {V : Type u} {G : SimpleGraph V} (hG : G.Connec
       cases hq : q.1 with
       | nil => exact hva₀ rfl
       | @cons _ u _ hvu r =>
-        have hnodup : (Walk.cons hvu r).support.Nodup := hq ▸ q.2.support_nodup
-        have hvr : v ∉ r.support := (List.nodup_cons.mp hnodup).1
+        have hvr : v ∉ r.support := (List.nodup_cons.mp (hq ▸ q.2.support_nodup : (Walk.cons hvu r).support.Nodup)).1
         let Pset : Set V := {x : V | x ∈ r.support}
-        have hP_conn : (G.induce Pset).Connected := walkSupport_connected r
         obtain ⟨_, a₁, ha₁A, b₁, hb₁B, hab₁⟩ := hAB
         have hAB_conn : (G.induce (A.1 ∪ B.1)).Connected :=
           connected_induce_union_of_adj A.2.2 B.2.2 ha₁A hb₁B hab₁
         let Cset : Set V := Pset ∪ (A.1 ∪ B.1)
         have hC_conn : (G.induce Cset).Connected :=
-          connected_induce_union_of_mem hP_conn hAB_conn r.end_mem_support (Or.inl ha₀A)
+          connected_induce_union_of_mem (walkSupport_connected r) hAB_conn r.end_mem_support (Or.inl ha₀A)
         let Cs : ConnectedSets G := ⟨Cset, ⟨a₀, Or.inr (Or.inl ha₀A)⟩, hC_conn⟩
         have hvC : v ∉ Cset := by
           rintro (h1 | h2 | h3)
@@ -396,34 +374,19 @@ lemma isGraphSingleton_iff_exists_singleton {V : Type u} {G : SimpleGraph V} (hG
     have hdisj' : Disjoint A' B' :=
       Set.disjoint_image_of_injective Subtype.val_injective hdisj
     have hunion' : A' ∪ B' = S.1 := by
-      ext w
-      constructor
-      · rintro (⟨⟨u, huS⟩, _, rfl⟩ | ⟨⟨u, huS⟩, _, rfl⟩) <;> exact huS
-      · intro hwS
-        have hmem : (⟨w, hwS⟩ : S.1) ∈ A ∪ B := by rw [hunion]; trivial
-        rcases hmem with h1 | h2
-        · exact Or.inl ⟨⟨w, hwS⟩, h1, rfl⟩
-        · exact Or.inr ⟨⟨w, hwS⟩, h2, rfl⟩
+      rw [← Set.image_union, hunion, Set.image_univ, Subtype.range_coe]
     have hAB_adj : (hadwiger G).Adj As Bs :=
       ⟨hdisj', a.1, ⟨a, haA, rfl⟩, b.1, ⟨b, hbB, rfl⟩, hab⟩
-    have hAS : As ≠ S := by
-      intro h
-      have hval : A' = S.1 := congrArg Subtype.val h
-      exact Set.disjoint_left.mp hdisj' (hval.symm ▸ hzS) ⟨⟨z, hzS⟩, hzB, rfl⟩
-    have hBS : Bs ≠ S := by
-      intro h
-      have hval : B' = S.1 := congrArg Subtype.val h
-      exact Set.disjoint_left.mp hdisj' ⟨⟨x, hxS⟩, hxA, rfl⟩ (hval.symm ▸ hxS)
+    have hAS : As ≠ S := fun h =>
+      Set.disjoint_left.mp hdisj' ((Set.ext_iff.mp (congrArg Subtype.val h) z).mpr hzS) ⟨⟨z, hzS⟩, hzB, rfl⟩
+    have hBS : Bs ≠ S := fun h =>
+      Set.disjoint_left.mp hdisj' ⟨⟨x, hxS⟩, hxA, rfl⟩ ((Set.ext_iff.mp (congrArg Subtype.val h) x).mpr hxS)
     apply hS
     refine ⟨As, Bs, hAB_adj, hAS, hBS, fun C hSC => ?_⟩
     obtain ⟨hSC_disj, s, hsS, c, hcC, hsc⟩ := hSC
     rcases (hunion'.symm ▸ hsS : s ∈ A' ∪ B') with hsA | hsB
-    · left
-      refine ⟨hSC_disj.mono_left ?_, s, hsA, c, hcC, hsc⟩
-      rw [← hunion']; exact Set.subset_union_left
-    · right
-      refine ⟨hSC_disj.mono_left ?_, s, hsB, c, hcC, hsc⟩
-      rw [← hunion']; exact Set.subset_union_right
+    · exact Or.inl ⟨hSC_disj.mono_left (hunion' ▸ Set.subset_union_left), s, hsA, c, hcC, hsc⟩
+    · exact Or.inr ⟨hSC_disj.mono_left (hunion' ▸ Set.subset_union_right), s, hsB, c, hcC, hsc⟩
   · rintro ⟨v, rfl⟩
     exact singleton_isGraphSingleton hG v
 
@@ -434,10 +397,10 @@ lemma reconstruct :
   intro V W _ _ G H hG hH ⟨φ⟩
   have hfwd : ∀ x : V, ∃ y : W, φ (singletonSet G x) = singletonSet H y := fun x =>
     (isGraphSingleton_iff_exists_singleton hH _).mp
-      ((isGraphSingleton_iff_of_iso φ _).mp (singleton_isGraphSingleton hG x))
+      ((isGraphSingleton_of_iso φ _) (singleton_isGraphSingleton hG x))
   have hbwd : ∀ y : W, ∃ x : V, φ.symm (singletonSet H y) = singletonSet G x := fun y =>
     (isGraphSingleton_iff_exists_singleton hG _).mp
-      ((isGraphSingleton_iff_of_iso φ.symm _).mp (singleton_isGraphSingleton hH y))
+      ((isGraphSingleton_of_iso φ.symm _) (singleton_isGraphSingleton hH y))
   let f : V → W := fun x => Classical.choose (hfwd x)
   let g : W → V := fun y => Classical.choose (hbwd y)
   have hf : ∀ x : V, φ (singletonSet G x) = singletonSet H (f x) :=

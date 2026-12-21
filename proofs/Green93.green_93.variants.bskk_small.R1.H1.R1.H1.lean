@@ -1,5 +1,19 @@
 import OMAReductions.R_Green93_green_93_variants_bskk_small_R1_H1_R1
 import Mathlib
+open Algebra.IsAlgebraic renaming isAlgebraic → 𝓘
+open Complex renaming norm_intCast → 𝓜,norm_natCast → 𝕏
+open Finset renaming prod_congr → 𝒥,sum_le_sum → 𝒳,prod_pow → 𝒻,prod_pos → 𝒽,prod_eq_multiset_prod → 𝒾,mem_filter → 𝓀,univ → 𝓁,card_le_card → 𝓂,Iio → 𝓃,card_univ → 𝓉,prod_le_prod → 𝓎,prod_const → 𝓓,mem_insert_of_mem → 𝓔,prod_mul_distrib → 𝓗,prod_eq_zero → 𝓣,prod_filter → 𝓪,mem_product → 𝓫,sum_const → 𝓲,mem_univ → 𝓳,filter_subset_filter → 𝓷,prod_pow_eq_pow_sum → 𝓹,mem_insert_self → 𝔁,sum_eq_single → 𝔄,sum_coe_sort → 𝔎,subset_univ → 𝔑,prod_nonneg → 𝔒,sum_congr → 𝔚,sum_boole → 𝔛,prod_comm → 𝔜,mem_Iio → 𝔥,sum_sdiff_eq_sub → 𝕙,sum_mul → 𝕚,sum_le_sum_of_subset_of_nonneg → 𝕛,sum_filter_add_sum_filter_not → 𝕜,sum_eq_zero → 𝕝,single_le_sum → 𝕞,set_ncard_biUnion_le → 𝕟,range → 𝕠,prod_insert → 𝕡,prod_filter_mul_prod_filter_not → 𝕢,prod_coe_sort → 𝕣,mul_sum → 𝕤,mem_sdiff → 𝕥,mem_range → 𝕦,mem_insert → 𝕧,mem_image → 𝕨,mem_Icc → 𝕩,induction_on → 𝕪,filter_subset → 𝕫,card_singleton → 𝕬,card_range → 𝕭,card_product → 𝕮,card_insert_of_notMem → 𝕯,card_image_le → 𝕰,Icc → 𝕱
+open Fintype renaming card → 𝒦,card_fin → 𝒩,card_le_of_injective → 𝓌,sum_option → 𝓨,card_coe → 𝓰,equivFinOfCardEq → 𝓻,prod_prod_type → 𝓾,prod_sum_type → 𝔀,sum_sum_type → 𝔃,prod_sigma → 𝔍,sum_sigma → 𝔏,card_prod → 𝔐,card_fun → 𝔗,sum_prod_type → 𝕃,prod_option → 𝕄,ofFinite → 𝕆,card_subtype_compl → 𝕊,card_sigma → 𝕌,card_perm → 𝕍,card_congr → 𝕎
+open Function renaming Injective → 𝒢,comp_def → 𝓅,comp_apply → 𝓢
+open Int renaming castRingHom → 𝒜,cast_injective → 𝒪,coe_castRingHom → 𝒱,cast_natCast → 𝓙,cast_ne_zero → 𝓶,natCast_natAbs → 𝔟,cast_zero → 𝔧,cast_abs → 𝔫
+open Matrix renaming of → 𝓼,of_apply → 𝕒,mul_apply → 𝕓,det_of_isLowerTriangular → 𝕔,det_mul → 𝕕,det_matrixOfPolynomials → 𝕖,det_apply' → 𝕗,det → 𝕘
+open Multiset renaming mem_toFinset → 𝒯,map_map → 𝒷,mem_map → 𝓮,toFinset_card_of_nodup → 𝔶,toFinset_card_le → 𝔷,prod_map_pow → 𝔸,prod_map_nonneg → 𝔹,prod_add → 𝔾,one_le_prod_map → 𝕀,map_add → 𝕁,le_iff_subset → 𝕂
+open Nat renaming cast_nonneg → 𝒵,pow_le_pow_left → 𝒸,mul_le_mul → 𝒹,cast_mul → 𝓈,pow_le_pow_right → 𝓍,sqrt → 𝓑,cast_ofNat → 𝓒,mul_comm → 𝓛,cast_id → 𝓦,mul_le_mul_right → 𝓧,ceil_lt_add_one → 𝓭,sub_add_cancel → 𝓯,mem_primesLE → 𝓴,lt_succ_sqrt → 𝓵,cast_prod → 𝔂,primesLE → 𝔅,cast_pow → 𝔇,cast_pos → 𝔈,cast_one → 𝔉,cast_add → 𝔊,sqrt_le → 𝔓,odd_mul → 𝔔,le_ceil → 𝔖,add_le_add_left → 𝔙,succ_le_of_lt → 𝔣,add_sub_of_le → 𝔤,succ_le_succ → 𝔦,cast_sum → 𝔪
+open Polynomial renaming map_map → 𝒰,isCoprime_iff_aeval_ne_zero_of_isAlgClosed → 𝓊,C → 𝓋,mapRingHom → 𝓖,map_pow → 𝓠,map_X → 𝓩,map_comp → 𝓽,map_sub → 𝓿,map_id → 𝔬,map_frobenius_expand → 𝔭,map_dvd → 𝔮,map_C → 𝔯,mahlerMeasure_eq_leadingCoeff_mul_prod_roots → 𝔰,expand_eq_comp_X_pow → 𝔱,eval_comp → 𝔲,coeff_zero → 𝔳,coeff_map → 𝔴,coe_mapRingHom → 𝔵
+open Polynomial.SplittingField renaming instNormal → 𝒶
+open Real renaming log → 𝒞,log_le_log → 𝒬,log_le_sub_one_of_pos → 𝒲,log_pow → 𝒴,exp → 𝒿,log_pos → 𝓇,log_nonneg → 𝓏,log_mul → 𝓐,tendsto_log_atTop → 𝓚,sqrt → 𝓥,log_prod → 𝓬,exp_log → 𝓱,exp_le_exp → 𝓸,isLittleO_log_id_atTop → 𝓺,norm_eq_abs → 𝔡,exp_nat_mul → 𝔢,tendsto_exp_neg_atTop_nhds_zero → 𝕵,sqrt_pos → 𝕶,sqrt_eq_rpow → 𝕷,sq_sqrt → 𝕸,one_sub_inv_le_log_of_pos → 𝕹,lt_pow_iff_log_lt → 𝕺,log_exp → 𝕻,le_log_iff_exp_le → 𝕼,isLittleO_pow_log_id_atTop → 𝕽,exp_pos → 𝕾,exp_one_lt_three → 𝕿,exp_lt_exp → 𝖀,exp_add → 𝖁,circleAverage_mono_on_of_le_circle → 𝖂
+open Set renaming InjOn → 𝓆,ncard_le_ncard → 𝔞,toFinite → 𝔩
+
 
 /-!
 # The low-Mahler-measure branch for small divisors in Green93
@@ -35,7 +49,7 @@ open Polynomial
 def HasCyclotomicDivisor (p : ℤ[X]) : Prop :=
   ∃ k : ℕ, 0 < k ∧ cyclotomic k ℤ ∣ p
 lemma cyclotomic_dvd_iff_rational (k : ℕ) (p : ℤ[X]) :
-    cyclotomic k ℤ ∣ p ↔ cyclotomic k ℚ ∣ p.map (Int.castRingHom ℚ) := by
+    cyclotomic k ℤ ∣ p ↔ cyclotomic k ℚ ∣ p.map (𝒜               ℚ) := by
   rw [IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast _ _ (cyclotomic.isPrimitive k ℤ),
     map_cyclotomic_int]
 end OdlyzkoPoonen
@@ -44,128 +58,128 @@ section
 open scoped Classical
 namespace OdlyzkoPoonen
 lemma mahler_log_lower_of_parameter_budget {L k n s S B m : ℝ}
-    (hL : 1 ≤ L) (hlog : 3040 ≤ Real.log L)
+    (hL : 1 ≤ L) (hlog : 3040 ≤ 𝒞        L)
     (hk : L ≤ k) (hkup : k ≤ 2 * L)
-    (hn : L ^ 2 * Real.log L ≤ n)
+    (hn : L ^ 2 * 𝒞        L ≤ n)
     (hs : 0 ≤ s) (hsup : s ≤ 16 * L ^ 2)
-    (hS : S ≤ 256 * L ^ 4 * Real.log L)
+    (hS : S ≤ 256 * L ^ 4 * 𝒞        L)
     (hB : 0 ≤ B) (hBup : B ≤ 20 * L) (hm : 0 ≤ m)
     (hmain : k * n / 2 ≤ (k ^ 2 + k + 2 * s) * B + (k + s) * (k + S) * m) :
     1 / (18576 * L ^ 3) ≤ m := by
   have hL0 : 0 < L := by linarith
-  have hl1 : 1 ≤ Real.log L := by linarith
+  have hl1 : 1 ≤ 𝒞        L := by linarith
   have hk0 : 0 ≤ k := by linarith
   have hLsq : L ≤ L ^ 2 := by nlinarith
   have hA : k ^ 2 + k + 2 * s ≤ 38 * L ^ 2 := by
     have hk2 : k ^ 2 ≤ (2 * L) ^ 2 := pow_le_pow_left₀ hk0 hkup 2
     nlinarith
   have hks : k + s ≤ 18 * L ^ 2 := by linarith
-  have hL4 : L ≤ L ^ 4 * Real.log L := by
+  have hL4 : L ≤ L ^ 4 * 𝒞        L := by
     calc
       L = L ^ 1 := by simp
       _ ≤ L ^ 4 := pow_le_pow_right₀ hL (by norm_num)
       _ ≤ _ := le_mul_of_one_le_right (by positivity) hl1
-  have hkS : k + S ≤ 258 * L ^ 4 * Real.log L := by linarith
+  have hkS : k + S ≤ 258 * L ^ 4 * 𝒞        L := by linarith
   have hcost : (k ^ 2 + k + 2 * s) * B ≤ 760 * L ^ 3 := by
     calc
       _ ≤ (38 * L ^ 2) * (20 * L) := mul_le_mul hA hBup hB (by positivity)
       _ = _ := by ring
-  have hcoeff : (k + s) * (k + S) ≤ 4644 * L ^ 6 * Real.log L := by
+  have hcoeff : (k + s) * (k + S) ≤ 4644 * L ^ 6 * 𝒞        L := by
     calc
-      _ ≤ (k + s) * (258 * L ^ 4 * Real.log L) :=
+      _ ≤ (k + s) * (258 * L ^ 4 * 𝒞        L) :=
         mul_le_mul_of_nonneg_left hkS (by linarith)
-      _ ≤ (18 * L ^ 2) * (258 * L ^ 4 * Real.log L) :=
+      _ ≤ (18 * L ^ 2) * (258 * L ^ 4 * 𝒞        L) :=
         mul_le_mul_of_nonneg_right hks (by positivity)
       _ = _ := by ring
-  have hlower : L ^ 3 * Real.log L / 2 ≤ k * n / 2 := by
-    have hnn : 0 ≤ n := (by positivity : 0 ≤ L ^ 2 * Real.log L).trans hn
-    have h := mul_le_mul hk hn (by positivity : 0 ≤ L ^ 2 * Real.log L) hk0
+  have hlower : L ^ 3 * 𝒞        L / 2 ≤ k * n / 2 := by
+    have hnn : 0 ≤ n := (by positivity : 0 ≤ L ^ 2 * 𝒞        L).trans hn
+    have h := mul_le_mul hk hn (by positivity : 0 ≤ L ^ 2 * 𝒞        L) hk0
     nlinarith
-  have hmain' : L ^ 3 * Real.log L / 2 ≤
-      760 * L ^ 3 + (4644 * L ^ 6 * Real.log L) * m := by
+  have hmain' : L ^ 3 * 𝒞        L / 2 ≤
+      760 * L ^ 3 + (4644 * L ^ 6 * 𝒞        L) * m := by
     exact hlower.trans (hmain.trans (add_le_add hcost (mul_le_mul_of_nonneg_right hcoeff hm)))
-  have hquarter : 760 * L ^ 3 ≤ L ^ 3 * Real.log L / 4 := by
+  have hquarter : 760 * L ^ 3 ≤ L ^ 3 * 𝒞        L / 4 := by
     have h := mul_le_mul_of_nonneg_left hlog (by positivity : 0 ≤ L ^ 3)
     nlinarith
   apply (div_le_iff₀ (show 0 < 18576 * L ^ 3 by positivity)).mpr
-  apply (mul_le_mul_iff_right₀ (show 0 < L ^ 3 * Real.log L by positivity)).mp
+  apply (mul_le_mul_iff_right₀ (show 0 < L ^ 3 * 𝒞        L by positivity)).mp
   nlinarith [hmain', hquarter]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 lemma mahler_parameter_ceil_bounds {L : ℝ} (hL : 1 ≤ L)
-    (hlog : 3040 ≤ Real.log L) :
+    (hlog : 3040 ≤ 𝒞        L) :
     L ≤ (⌈L⌉₊ : ℝ) ∧ (⌈L⌉₊ : ℝ) ≤ 2 * L ∧
-      L ^ 2 * Real.log L ≤ (⌈L ^ 2 * Real.log L⌉₊ : ℝ) ∧
-      (⌈L ^ 2 * Real.log L⌉₊ : ℝ) ≤ 2 * L ^ 2 * Real.log L ∧
-      L ≤ (⌈L ^ 2 * Real.log L⌉₊ : ℝ) ∧
-      1 < (⌈L ^ 2 * Real.log L⌉₊ : ℝ) := by
+      L ^ 2 * 𝒞        L ≤ (⌈L ^ 2 * 𝒞        L⌉₊ : ℝ) ∧
+      (⌈L ^ 2 * 𝒞        L⌉₊ : ℝ) ≤ 2 * L ^ 2 * 𝒞        L ∧
+      L ≤ (⌈L ^ 2 * 𝒞        L⌉₊ : ℝ) ∧
+      1 < (⌈L ^ 2 * 𝒞        L⌉₊ : ℝ) := by
   have hL0 : 0 ≤ L := by linarith
-  have hlog1 : 1 ≤ Real.log L := by linarith
+  have hlog1 : 1 ≤ 𝒞        L := by linarith
   have hsq : L ≤ L ^ 2 := by nlinarith
-  have hscale : L ≤ L ^ 2 * Real.log L :=
+  have hscale : L ≤ L ^ 2 * 𝒞        L :=
     hsq.trans (le_mul_of_one_le_right (sq_nonneg L) hlog1)
-  have hn := Nat.le_ceil (L ^ 2 * Real.log L)
-  have hkupper := Nat.ceil_lt_add_one hL0
-  have hnupper := Nat.ceil_lt_add_one (hL0.trans hscale)
-  have hlarge : 2 ≤ L ^ 2 * Real.log L := by
+  have hn := 𝔖           (L ^ 2 * 𝒞        L)
+  have hkupper := 𝓭                   hL0
+  have hnupper := 𝓭                   (hL0.trans hscale)
+  have hlarge : 2 ≤ L ^ 2 * 𝒞        L := by
     have := mul_le_mul_of_nonneg_left hlog (sq_nonneg L)
     nlinarith
-  exact ⟨Nat.le_ceil L, by linarith, hn, by linarith,
+  exact ⟨𝔖           L, by linarith, hn, by linarith,
     hscale.trans hn, by linarith⟩
 lemma mahler_prime_scale_log_lower {L n : ℝ} (hL : 1 ≤ L)
-    (hlog : 1 ≤ Real.log L) (hn : L ^ 2 * Real.log L ≤ n) :
-    2 * Real.log L ≤ Real.log n := by
+    (hlog : 1 ≤ 𝒞        L) (hn : L ^ 2 * 𝒞        L ≤ n) :
+    2 * 𝒞        L ≤ 𝒞        n := by
   have hL0 : 0 < L := by linarith
   have hsq : L ^ 2 ≤ n := (le_mul_of_one_le_right (sq_nonneg L) hlog).trans hn
-  simpa only [Real.log_pow, Nat.cast_ofNat] using
-    Real.log_le_log (sq_pos_of_pos hL0) hsq
+  simpa only [𝒴           , 𝓒             ] using
+    𝒬               (sq_pos_of_pos hL0) hsq
 lemma mahler_prime_card_budget {L n s : ℝ} (hL : 1 ≤ L)
-    (hlog : 1 ≤ Real.log L) (hn : L ^ 2 * Real.log L ≤ n)
-    (hnup : n ≤ 2 * L ^ 2 * Real.log L)
-    (hs : s ≤ 16 * n / Real.log n) : s ≤ 16 * L ^ 2 := by
+    (hlog : 1 ≤ 𝒞        L) (hn : L ^ 2 * 𝒞        L ≤ n)
+    (hnup : n ≤ 2 * L ^ 2 * 𝒞        L)
+    (hs : s ≤ 16 * n / 𝒞        n) : s ≤ 16 * L ^ 2 := by
   have hlogn := mahler_prime_scale_log_lower hL hlog hn
-  have hpos : 0 < Real.log n := by linarith
+  have hpos : 0 < 𝒞        n := by linarith
   apply hs.trans
   apply (div_le_iff₀ hpos).mpr
   have h := mul_le_mul_of_nonneg_left hlogn (show 0 ≤ 16 * L ^ 2 by positivity)
   nlinarith
 lemma mahler_prime_sum_budget {L n s S : ℝ} (hL : 1 ≤ L)
-    (hlog : 1 ≤ Real.log L) (hnup : n ≤ 2 * L ^ 2 * Real.log L)
+    (hlog : 1 ≤ 𝒞        L) (hnup : n ≤ 2 * L ^ 2 * 𝒞        L)
     (hs : 0 ≤ s) (hsup : s ≤ 16 * L ^ 2) (hS : S ≤ s * (8 * n)) :
-    S ≤ 256 * L ^ 4 * Real.log L := by
+    S ≤ 256 * L ^ 4 * 𝒞        L := by
   calc
     S ≤ s * (8 * n) := hS
-    _ ≤ s * (8 * (2 * L ^ 2 * Real.log L)) :=
+    _ ≤ s * (8 * (2 * L ^ 2 * 𝒞        L)) :=
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hnup (by norm_num)) hs
-    _ ≤ (16 * L ^ 2) * (8 * (2 * L ^ 2 * Real.log L)) :=
+    _ ≤ (16 * L ^ 2) * (8 * (2 * L ^ 2 * 𝒞        L)) :=
       mul_le_mul_of_nonneg_right hsup (by positivity)
     _ = _ := by ring
 lemma mahler_bad_prime_log_budget {d L n : ℝ} (hd : 0 < d)
-    (hLd : Real.log d = L) (hL : 1 ≤ L) (hlog : 3040 ≤ Real.log L)
-    (hn : L ^ 2 * Real.log L ≤ n) : Real.log (2 * d ^ 4) ≤ n / 2 := by
-  rw [Real.log_mul (by norm_num) (pow_ne_zero _ hd.ne'), Real.log_pow, hLd]
-  have htwo := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+    (hLd : 𝒞        d = L) (hL : 1 ≤ L) (hlog : 3040 ≤ 𝒞        L)
+    (hn : L ^ 2 * 𝒞        L ≤ n) : 𝒞        (2 * d ^ 4) ≤ n / 2 := by
+  rw [𝓐            (by norm_num) (pow_ne_zero _ hd.ne'), 𝒴           , hLd]
+  have htwo := 𝒲                          (by norm_num : (0 : ℝ) < 2)
   have hsq : L ≤ L ^ 2 := by nlinarith
   have h := mul_le_mul_of_nonneg_left hlog (sq_nonneg L)
   norm_num at htwo ⊢
   nlinarith
 lemma mahler_node_log_budget {d L k s : ℝ} (hd : 1 ≤ d)
-    (hLd : Real.log d = L) (hL : 1 ≤ L) (hk : L ≤ k) (hkup : k ≤ 2 * L)
+    (hLd : 𝒞        d = L) (hL : 1 ≤ L) (hk : L ≤ k) (hkup : k ≤ 2 * L)
     (hs : 0 ≤ s) (hsup : s ≤ 16 * L ^ 2) :
-    0 ≤ Real.log (d * (k + s)) ∧ Real.log (d * (k + s)) ≤ 20 * L := by
+    0 ≤ 𝒞        (d * (k + s)) ∧ 𝒞        (d * (k + s)) ≤ 20 * L := by
   have hd0 : 0 < d := by linarith
   have hL0 : 0 < L := by linarith
   have hks : 1 ≤ k + s := by linarith
   have hks0 : 0 < k + s := by linarith
   have hsq : L ≤ L ^ 2 := by nlinarith
   have hksup : k + s ≤ 18 * L ^ 2 := by linarith
-  refine ⟨Real.log_nonneg (by nlinarith), ?_⟩
-  rw [Real.log_mul hd0.ne' hks0.ne', hLd]
-  have hb := Real.log_le_log hks0 hksup
-  rw [Real.log_mul (by norm_num) (pow_ne_zero _ hL0.ne'), Real.log_pow] at hb
-  have h18 := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 18)
-  have hl := Real.log_le_sub_one_of_pos hL0
+  refine ⟨𝓏               (by nlinarith), ?_⟩
+  rw [𝓐            hd0.ne' hks0.ne', hLd]
+  have hb := 𝒬               hks0 hksup
+  rw [𝓐            (by norm_num) (pow_ne_zero _ hL0.ne'), 𝒴           ] at hb
+  have h18 := 𝒲                          (by norm_num : (0 : ℝ) < 18)
+  have hl := 𝒲                          hL0
   norm_num at hb h18
   linarith
 end OdlyzkoPoonen
@@ -194,15 +208,15 @@ lemma prod_X_sub_C_factor_at {ι R : Type*} [CommRing R]
     (∏ i ∈ s, (X - C (x i))) =
       (X - C a) ^ (s.filter (fun i ↦ x i = a)).card *
         ∏ i ∈ s.filter (fun i ↦ x i ≠ a), (X - C (x i)) := by
-  conv_lhs => rw [← Finset.prod_filter_mul_prod_filter_not s (fun i ↦ x i = a)
+  conv_lhs => rw [← 𝕢                                      s (fun i ↦ x i = a)
     (fun i ↦ (X - C (x i) : R[X]))]
   congr 1
   calc
     _ = ∏ _i ∈ s.filter (fun i ↦ x i = a), (X - C a : R[X]) := by
-      apply Finset.prod_congr rfl
+      apply 𝒥                 rfl
       intro i hi
-      rw [(Finset.mem_filter.mp hi).2]
-    _ = _ := by rw [Finset.prod_const]
+      rw [(𝓀.mp                 hi).2]
+    _ = _ := by rw [𝓓                ]
 lemma hasseDeriv_prod_X_sub_C_eval_multiplicity {ι R : Type*} [CommRing R]
     (s : Finset ι) (x : ι → R) (a : R) :
     (hasseDeriv (s.filter (fun i ↦ x i = a)).card
@@ -223,9 +237,9 @@ namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators Classical
 def rootPrefixPolynomial {R : Type*} [CommRing R] {n : ℕ}
-    (x : Fin n → R) (j : Fin n) : R[X] := ∏ i ∈ Finset.Iio j, (X - C (x i))
+    (x : Fin n → R) (j : Fin n) : R[X] := ∏ i ∈ 𝓃          j, (X - C (x i))
 def rootPrefixMultiplicity {R : Type*} {n : ℕ} (x : Fin n → R) (i : Fin n) : ℕ :=
-  ((Finset.Iio i).filter (fun j ↦ x j = x i)).card
+  ((𝓃          i).filter (fun j ↦ x j = x i)).card
 def confluentVandermonde {R : Type*} [CommRing R] {n : ℕ}
     (x : Fin n → R) : Matrix (Fin n) (Fin n) R :=
   fun i j ↦ (j.val.choose (rootPrefixMultiplicity x i) : R) *
@@ -238,17 +252,17 @@ lemma rootPrefixPolynomial_natDegree {R : Type*} [CommRing R] [Nontrivial R]
   rw [rootPrefixPolynomial, natDegree_finsetProd_X_sub_C_eq_card, Fin.card_Iio]
 lemma rootPrefixMultiplicity_lt_later_count {R : Type*} {n : ℕ}
     (x : Fin n → R) {i j : Fin n} (hij : i < j) :
-    rootPrefixMultiplicity x i < ((Finset.Iio j).filter (fun k ↦ x k = x i)).card := by
-  have hi : i ∉ (Finset.Iio i).filter (fun k ↦ x k = x i) := by simp
-  have hsub : insert i ((Finset.Iio i).filter (fun k ↦ x k = x i)) ⊆
-      (Finset.Iio j).filter (fun k ↦ x k = x i) := by
+    rootPrefixMultiplicity x i < ((𝓃          j).filter (fun k ↦ x k = x i)).card := by
+  have hi : i ∉ (𝓃          i).filter (fun k ↦ x k = x i) := by simp
+  have hsub : insert i ((𝓃          i).filter (fun k ↦ x k = x i)) ⊆
+      (𝓃          j).filter (fun k ↦ x k = x i) := by
     intro k hk
-    rcases Finset.mem_insert.mp hk with rfl | hk
+    rcases 𝕧.mp                 hk with rfl | hk
     · simp [hij]
-    · obtain ⟨hk, he⟩ := Finset.mem_filter.mp hk
-      exact Finset.mem_filter.mpr ⟨Finset.mem_Iio.mpr ((Finset.mem_Iio.mp hk).trans hij), he⟩
-  have hc := Finset.card_le_card hsub
-  rw [Finset.card_insert_of_notMem hi] at hc
+    · obtain ⟨hk, he⟩ := 𝓀.mp                 hk
+      exact 𝓀.mpr                 ⟨𝔥.mpr              ((𝔥.mp              hk).trans hij), he⟩
+  have hc := 𝓂                   hsub
+  rw [𝕯                            hi] at hc
   exact hc
 lemma hasseDeriv_eval_eq_sum_fin {R : Type*} [CommRing R] (a : R) (k : ℕ)
     {n : ℕ} (P : R[X]) (hP : P.natDegree < n) :
@@ -257,21 +271,21 @@ lemma hasseDeriv_eval_eq_sum_fin {R : Type*} [CommRing R] (a : R) (k : ℕ)
   conv_lhs => rw [P.as_sum_range' n hP]
   rw [map_sum, eval_finsetSum, Fin.sum_univ_eq_sum_range
     (fun j : ℕ ↦ (j.choose k : R) * a ^ (j - k) * P.coeff j)]
-  apply Finset.sum_congr rfl
+  apply 𝔚                rfl
   intro j hj
   simp only [hasseDeriv_monomial, eval_monomial]
   ring
 lemma confluentVandermonde_mul_coefficients {R : Type*} [CommRing R] {n : ℕ}
     (x : Fin n → R) (P : Fin n → R[X]) (hP : ∀ j, (P j).natDegree < n) :
-    confluentVandermonde x * Matrix.of (fun i j : Fin n ↦ (P j).coeff i.val) =
-      Matrix.of (fun i j ↦ (hasseDeriv (rootPrefixMultiplicity x i) (P j)).eval (x i)) := by
+    confluentVandermonde x * 𝓼         (fun i j : Fin n ↦ (P j).coeff i.val) =
+      𝓼         (fun i j ↦ (hasseDeriv (rootPrefixMultiplicity x i) (P j)).eval (x i)) := by
   ext i j
-  simp only [Matrix.mul_apply, Matrix.of_apply]
+  simp only [𝕓               , 𝕒              ]
   rw [hasseDeriv_eval_eq_sum_fin _ _ _ (hP j)]
   rfl
 lemma confluentVandermonde_newton_lowerTriangular {R : Type*} [CommRing R]
     {n : ℕ} (x : Fin n → R) :
-    (Matrix.of (fun i j : Fin n ↦ (hasseDeriv (rootPrefixMultiplicity x i)
+    (𝓼         (fun i j : Fin n ↦ (hasseDeriv (rootPrefixMultiplicity x i)
       (rootPrefixPolynomial x j)).eval (x i))).IsLowerTriangular := by
   intro i j hij
   exact hasseDeriv_prod_X_sub_C_eval_eq_zero_of_lt _ _ _
@@ -279,20 +293,20 @@ lemma confluentVandermonde_newton_lowerTriangular {R : Type*} [CommRing R]
 lemma confluentVandermonde_newton_diagonal {R : Type*} [CommRing R]
     {n : ℕ} (x : Fin n → R) (i : Fin n) :
     (hasseDeriv (rootPrefixMultiplicity x i) (rootPrefixPolynomial x i)).eval (x i) =
-      ∏ j ∈ (Finset.Iio i).filter (fun j ↦ x j ≠ x i), (x i - x j) := by
+      ∏ j ∈ (𝓃          i).filter (fun j ↦ x j ≠ x i), (x i - x j) := by
   exact hasseDeriv_prod_X_sub_C_eval_multiplicity _ _ _
 lemma det_confluentVandermonde {R : Type*} [CommRing R] [Nontrivial R]
     {n : ℕ} (x : Fin n → R) :
     (confluentVandermonde x).det =
-      ∏ i : Fin n, ∏ j ∈ (Finset.Iio i).filter (fun j ↦ x j ≠ x i), (x i - x j) := by
-  have hc : (Matrix.of (fun i j : Fin n ↦ (rootPrefixPolynomial x j).coeff i.val)).det = 1 :=
-    Matrix.det_matrixOfPolynomials _ (rootPrefixPolynomial_natDegree x) (rootPrefixPolynomial_monic x)
-  have he := congrArg Matrix.det (confluentVandermonde_mul_coefficients x
+      ∏ i : Fin n, ∏ j ∈ (𝓃          i).filter (fun j ↦ x j ≠ x i), (x i - x j) := by
+  have hc : (𝓼         (fun i j : Fin n ↦ (rootPrefixPolynomial x j).coeff i.val)).det = 1 :=
+    𝕖                              _ (rootPrefixPolynomial_natDegree x) (rootPrefixPolynomial_monic x)
+  have he := congrArg 𝕘          (confluentVandermonde_mul_coefficients x
     (rootPrefixPolynomial x) (fun j ↦ (rootPrefixPolynomial_natDegree x j).trans_lt j.isLt))
-  rw [Matrix.det_mul, hc, mul_one,
-    Matrix.det_of_isLowerTriangular _ (confluentVandermonde_newton_lowerTriangular x)] at he
+  rw [𝕕             , hc, mul_one,
+    𝕔                               _ (confluentVandermonde_newton_lowerTriangular x)] at he
   rw [he]
-  exact Finset.prod_congr rfl (fun i _ ↦ confluentVandermonde_newton_diagonal x i)
+  exact 𝒥                 rfl (fun i _ ↦ confluentVandermonde_newton_diagonal x i)
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -301,20 +315,20 @@ lemma norm_det_le_factorial_mul_prod {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ)
     (b : Fin n → ℝ) (hA : ∀ i j, ‖A i j‖ ≤ b i) :
     ‖A.det‖ ≤ (n.factorial : ℝ) * ∏ i, b i := by
   classical
-  rw [Matrix.det_apply']
+  rw [𝕗                ]
   calc
     _ ≤ ∑ σ : Equiv.Perm (Fin n), ‖((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i, A (σ i) i‖ :=
       norm_sum_le _ _
     _ ≤ ∑ _σ : Equiv.Perm (Fin n), ∏ i, b i := by
-      apply Finset.sum_le_sum
+      apply 𝒳                
       intro σ hσ
       have hs : ‖((Equiv.Perm.sign σ : ℤ) : ℂ)‖ = 1 := by
         rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with hs | hs <;> simp [hs]
       rw [norm_mul, hs, one_mul, norm_prod]
       calc
-        _ ≤ ∏ i, b (σ i) := Finset.prod_le_prod (fun i _ ↦ norm_nonneg _) (fun i _ ↦ hA _ _)
+        _ ≤ ∏ i, b (σ i) := 𝓎                   (fun i _ ↦ norm_nonneg _) (fun i _ ↦ hA _ _)
         _ = _ := Equiv.prod_comp σ b
-    _ = _ := by simp [Fintype.card_perm]
+    _ = _ := by simp [𝕍                ]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -325,13 +339,13 @@ lemma norm_confluentVandermonde_entry_le {n : ℕ} (x : Fin n → ℂ) (i j : Fi
   have hc : ((j.val.choose (rootPrefixMultiplicity x i) : ℕ) : ℝ) ≤
       (n : ℝ) ^ rootPrefixMultiplicity x i := by
     exact_mod_cast (Nat.choose_le_pow j.val (rootPrefixMultiplicity x i)).trans
-      (Nat.pow_le_pow_left j.isLt.le _)
+      (𝒸                   j.isLt.le _)
   have hm : ‖x i‖ ^ (j.val - rootPrefixMultiplicity x i) ≤ (max 1 ‖x i‖) ^ n := by
     calc
       _ ≤ (max 1 ‖x i‖) ^ (j.val - rootPrefixMultiplicity x i) :=
         pow_le_pow_left₀ (norm_nonneg _) (le_max_right _ _) _
       _ ≤ _ := pow_le_pow_right₀ (le_max_left _ _) ((Nat.sub_le _ _).trans j.isLt.le)
-  simp only [confluentVandermonde, norm_mul, Complex.norm_natCast, norm_pow]
+  simp only [confluentVandermonde, norm_mul, 𝕏                   , norm_pow]
   exact mul_le_mul hc hm (by positivity) (by positivity)
 lemma norm_det_confluentVandermonde_le {n : ℕ} (x : Fin n → ℂ) :
     ‖(confluentVandermonde x).det‖ ≤
@@ -340,7 +354,7 @@ lemma norm_det_confluentVandermonde_le {n : ℕ} (x : Fin n → ℂ) :
   have h := norm_det_le_factorial_mul_prod (confluentVandermonde x)
     (fun i ↦ (n : ℝ) ^ rootPrefixMultiplicity x i * (max 1 ‖x i‖) ^ n)
     (norm_confluentVandermonde_entry_le x)
-  simpa only [Finset.prod_mul_distrib, ← Finset.prod_pow_eq_pow_sum, ← Finset.prod_pow, mul_assoc] using h
+  simpa only [𝓗                      , ← 𝓹                         , ← 𝒻              , mul_assoc] using h
 lemma norm_det_confluentVandermonde_le_power {n : ℕ} (x : Fin n → ℂ) :
     ‖(confluentVandermonde x).det‖ ≤
       (n : ℝ) ^ (n + ∑ i, rootPrefixMultiplicity x i) * (∏ i, max 1 ‖x i‖) ^ n := by
@@ -356,86 +370,86 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open scoped BigOperators Classical
 lemma card_repeated_family {ι β : Type*} [Fintype ι] [Fintype β] (w : ι → ℕ) :
-    Fintype.card (Σ t, Fin (w t) × β) = Fintype.card β * ∑ t, w t := by
-  simp only [Fintype.card_sigma, Fintype.card_prod, Fintype.card_fin]
-  rw [← Finset.sum_mul, Nat.mul_comm]
+    𝒦            (Σ t, Fin (w t) × β) = 𝒦            β * ∑ t, w t := by
+  simp only [𝕌                 , 𝔐                , 𝒩               ]
+  rw [← 𝕚             , 𝓛           ]
 lemma repeated_root_fiber_count {ι β R : Type*} [Fintype ι] [Fintype β]
     (w : ι → ℕ) (x : ι → β → R)
-    (hx : Function.Injective (fun z : ι × β ↦ x z.1 z.2)) (t : ι) (a : β) :
-    (Finset.univ.filter (fun j : (Σ t, Fin (w t) × β) ↦ x j.1 j.2.2 = x t a)).card = w t := by
+    (hx : 𝒢                  (fun z : ι × β ↦ x z.1 z.2)) (t : ι) (a : β) :
+    (𝓁.filter           (fun j : (Σ t, Fin (w t) × β) ↦ x j.1 j.2.2 = x t a)).card = w t := by
   have hxy (u : ι) (b : β) : x u b = x t a ↔ u = t ∧ b = a := by
     constructor
     · intro he
       exact Prod.mk.inj (hx he)
     · rintro ⟨rfl, rfl⟩
       rfl
-  have he := Finset.sum_boole (R := ℕ)
-    (fun j : (Σ t, Fin (w t) × β) ↦ x j.1 j.2.2 = x t a) Finset.univ
-  simp only [Nat.cast_id] at he
+  have he := 𝔛                (R := ℕ)
+    (fun j : (Σ t, Fin (w t) × β) ↦ x j.1 j.2.2 = x t a) 𝓁          
+  simp only [𝓦          ] at he
   rw [← he]
-  simp only [Fintype.sum_sigma, Fintype.sum_prod_type, hxy]
-  rw [Finset.sum_eq_single t]
+  simp only [𝔏                , 𝕃                    , hxy]
+  rw [𝔄                    t]
   · simp
   · intro u hu hut
     simp [hut]
   · simp
 lemma rootPrefixMultiplicity_repeated_le {ι β R : Type*} [Fintype ι] [Fintype β]
     (w : ι → ℕ) (x : ι → β → R)
-    (hx : Function.Injective (fun z : ι × β ↦ x z.1 z.2))
+    (hx : 𝒢                  (fun z : ι × β ↦ x z.1 z.2))
     {n : ℕ} (e : Fin n ≃ (Σ t, Fin (w t) × β)) (i : Fin n) :
     rootPrefixMultiplicity (fun j ↦ x (e j).1 (e j).2.2) i ≤ w (e i).1 := by
   have he := e.sum_comp (fun j : (Σ t, Fin (w t) × β) ↦
     if x j.1 j.2.2 = x (e i).1 (e i).2.2 then (1 : ℕ) else 0)
-  simp only [Finset.sum_boole, Nat.cast_id] at he
+  simp only [𝔛               , 𝓦          ] at he
   rw [repeated_root_fiber_count w x hx] at he
   calc
-    _ ≤ (Finset.univ.filter (fun j ↦ x (e j).1 (e j).2.2 = x (e i).1 (e i).2.2)).card :=
-      Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ _))
+    _ ≤ (𝓁.filter           (fun j ↦ x (e j).1 (e j).2.2 = x (e i).1 (e i).2.2)).card :=
+      𝓂                   (𝓷                           _ (𝔑                  _))
     _ = _ := he
 lemma sum_rootPrefixMultiplicity_repeated_le {ι β R : Type*} [Fintype ι] [Fintype β]
     (w : ι → ℕ) (x : ι → β → R)
-    (hx : Function.Injective (fun z : ι × β ↦ x z.1 z.2))
+    (hx : 𝒢                  (fun z : ι × β ↦ x z.1 z.2))
     {n : ℕ} (e : Fin n ≃ (Σ t, Fin (w t) × β)) :
     (∑ i, rootPrefixMultiplicity (fun j ↦ x (e j).1 (e j).2.2) i) ≤
-      Fintype.card β * ∑ t, w t ^ 2 := by
+      𝒦            β * ∑ t, w t ^ 2 := by
   calc
     _ ≤ ∑ i : Fin n, w (e i).1 :=
-      Finset.sum_le_sum (fun i _ ↦ rootPrefixMultiplicity_repeated_le w x hx e i)
+      𝒳                 (fun i _ ↦ rootPrefixMultiplicity_repeated_le w x hx e i)
     _ = ∑ j : (Σ t, Fin (w t) × β), w j.1 := e.sum_comp (fun j ↦ w j.1)
     _ = _ := by
-      simp only [Fintype.sum_sigma, Finset.sum_const,
-        Finset.card_univ, Fintype.card_prod, Fintype.card_fin, nsmul_eq_mul, Nat.cast_id]
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      simp only [𝔏                , 𝓲               ,
+        𝓉               , 𝔐                , 𝒩               , nsmul_eq_mul, 𝓦          ]
+      rw [𝕤             ]
+      apply 𝔚                rfl
       intro t ht
       ring
 lemma card_repeated_option_family {ι β : Type*} [Fintype ι] [Fintype β] (k : ℕ) :
-    Fintype.card (Σ t : Option ι, Fin (t.elim k (fun _ ↦ 1)) × β) =
-      Fintype.card β * (k + Fintype.card ι) := by
+    𝒦            (Σ t : Option ι, Fin (t.elim k (fun _ ↦ 1)) × β) =
+      𝒦            β * (k + 𝒦            ι) := by
   rw [card_repeated_family]
-  simp [Fintype.sum_option]
+  simp [𝓨                 ]
 end OdlyzkoPoonen
 
 open Polynomial
 namespace OdlyzkoPoonen
 noncomputable def polynomialRootPowers {R : Type*} [CommRing R]
     (p : R[X]) (k : ℕ) : R[X] :=
-  (p.map (Polynomial.C : R →+* R[X])).resultant
-    (Polynomial.C (X : R[X]) - X ^ k) p.natDegree k
+  (p.map (𝓋            : R →+* R[X])).resultant
+    (𝓋            (X : R[X]) - X ^ k) p.natDegree k
 theorem polynomialRootPowers_eq_prod_of_splits {R : Type*} [CommRing R] [IsDomain R]
     (p : R[X]) (hp : p.Splits) (k : ℕ) :
     polynomialRootPowers p k = C (p.leadingCoeff ^ k) *
       (p.roots.map (fun z ↦ X - C (z ^ k))).prod := by
-  have hs := hp.map (Polynomial.C : R →+* R[X])
+  have hs := hp.map (𝓋            : R →+* R[X])
   have hd : (C (X : R[X]) - X ^ k).natDegree ≤ k := by
     exact (natDegree_sub_le _ _).trans (by simp)
-  have h := resultant_eq_prod_eval (p.map (Polynomial.C : R →+* R[X]))
+  have h := resultant_eq_prod_eval (p.map (𝓋            : R →+* R[X]))
     (C (X : R[X]) - X ^ k) k hd hs
   rw [natDegree_map_eq_of_injective C_injective] at h
   rw [polynomialRootPowers, h]
   rw [leadingCoeff_map_of_injective C_injective,
     hp.roots_map_of_injective C_injective]
-  simp only [← map_pow, Multiset.map_map, Function.comp_apply,
+  simp only [← map_pow, 𝒷               , 𝓢                  ,
     eval_sub, eval_C, eval_pow, eval_X]
 theorem polynomialRootPowers_eq_prod (p : ℂ[X]) (k : ℕ) :
     polynomialRootPowers p k = C (p.leadingCoeff ^ k) *
@@ -448,21 +462,21 @@ theorem polynomialRootPowers_leadingCoeff_of_splits {R : Type*}
     (monic_multiset_prod_of_monic p.roots (fun z ↦ X - C (z ^ k))
       (fun z _ ↦ monic_X_sub_C (z ^ k))).leadingCoeff, mul_one]
 theorem polynomialRootPowers_map {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) (hφ : Function.Injective φ) (p : R[X]) (k : ℕ) :
+    (φ : R →+* S) (hφ : 𝒢                  φ) (p : R[X]) (k : ℕ) :
     (polynomialRootPowers p k).map φ = polynomialRootPowers (p.map φ) k := by
   unfold polynomialRootPowers
-  change (Polynomial.mapRingHom φ)
+  change (𝓖                     φ)
     ((p.map C).resultant (C (X : R[X]) - X ^ k) p.natDegree k) = _
-  rw [← resultant_map_map _ _ _ _ (Polynomial.mapRingHom φ),
+  rw [← resultant_map_map _ _ _ _ (𝓖                     φ),
     natDegree_map_eq_of_injective hφ]
-  have hc : (Polynomial.mapRingHom φ).comp (Polynomial.C : R →+* R[X]) =
-      (Polynomial.C : S →+* S[X]).comp φ := by
+  have hc : (𝓖                     φ).comp (𝓋            : R →+* R[X]) =
+      (𝓋            : S →+* S[X]).comp φ := by
     ext a
     simp
   congr 1
-  · rw [Polynomial.map_map, Polynomial.map_map, hc]
-  · simp only [Polynomial.map_sub, Polynomial.map_pow,
-      Polynomial.map_C, Polynomial.map_X, Polynomial.coe_mapRingHom]
+  · rw [𝒰                 , 𝒰                 , hc]
+  · simp only [𝓿                 , 𝓠                 ,
+      𝔯               , 𝓩               , 𝔵                        ]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -481,14 +495,14 @@ open Polynomial
 open scoped BigOperators
 lemma prod_max_norm_root_powers {β : Type*} [Fintype β] (α : β → ℂ) (r : ℕ) :
     (∏ a, max 1 ‖α a ^ r‖) = (∏ a, max 1 ‖α a‖) ^ r := by
-  simp only [max_one_norm_pow, Finset.prod_pow]
+  simp only [max_one_norm_pow, 𝒻              ]
 lemma prod_max_norm_eq_mahler_of_factorization {β : Type*} [Fintype β]
     (α : β → ℂ) {f : ℂ[X]} (hf : f = ∏ a, (X - C (α a))) :
     (∏ a, max 1 ‖α a‖) = f.mahlerMeasure := by
   rw [hf]
-  simp only [Finset.prod_eq_multiset_prod]
+  simp only [𝒾                           ]
   rw [prod_mahlerMeasure_eq_mahlerMeasure_prod]
-  simp only [Multiset.map_map, Function.comp_def, mahlerMeasure_X_sub_C]
+  simp only [𝒷               , 𝓅                , mahlerMeasure_X_sub_C]
 lemma prod_max_norm_repeated_root_powers {ι β : Type*} [Fintype ι] [Fintype β]
     (w r : ι → ℕ) (α : β → ℂ) {f : ℂ[X]}
     (hf : f = ∏ a, (X - C (α a))) {n : ℕ}
@@ -499,12 +513,12 @@ lemma prod_max_norm_repeated_root_powers {ι β : Type*} [Fintype ι] [Fintype �
     _ = ∏ j : (Σ t, Fin (w t) × β), max 1 ‖α j.2.2 ^ r j.1‖ :=
       e.prod_comp (fun j ↦ max 1 ‖α j.2.2 ^ r j.1‖)
     _ = ∏ t, (∏ a, max 1 ‖α a ^ r t‖) ^ w t := by
-      simp only [Fintype.prod_sigma, Fintype.prod_prod_type, Finset.prod_const,
-        Finset.card_univ, Fintype.card_fin]
+      simp only [𝔍                 , 𝓾                     , 𝓓                ,
+        𝓉               , 𝒩               ]
     _ = ∏ t, f.mahlerMeasure ^ (r t * w t) := by
       simp only [prod_max_norm_root_powers, prod_max_norm_eq_mahler_of_factorization α hf,
         ← pow_mul]
-    _ = _ := Finset.prod_pow_eq_pow_sum _ _ _
+    _ = _ := 𝓹                          _ _ _
 lemma prod_max_norm_option_root_powers {ι β : Type*} [Fintype ι] [Fintype β]
     (k : ℕ) (p : ι → ℕ) (α : β → ℂ) {f : ℂ[X]}
     (hf : f = ∏ a, (X - C (α a))) {n : ℕ}
@@ -513,7 +527,7 @@ lemma prod_max_norm_option_root_powers {ι β : Type*} [Fintype ι] [Fintype β]
       f.mahlerMeasure ^ (k + ∑ i, p i) := by
   rw [prod_max_norm_repeated_root_powers (fun t : Option ι ↦ t.elim k (fun _ ↦ 1))
     (fun t ↦ t.elim 1 p) α hf e]
-  simp [Fintype.sum_option]
+  simp [𝓨                 ]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -521,24 +535,24 @@ open Polynomial
 open scoped BigOperators Classical
 lemma exists_injective_complex_root_family {f : ℂ[X]} (hf : f.Monic)
     (hn : f.roots.Nodup) :
-    ∃ x : Fin f.natDegree → ℂ, Function.Injective x ∧
+    ∃ x : Fin f.natDegree → ℂ, 𝒢                  x ∧
       (∀ i, x i ∈ f.roots) ∧ f = ∏ i, (X - C (x i)) := by
   let S := f.roots.toFinset
-  have hc : Fintype.card S = f.natDegree := by
-    rw [Fintype.card_coe, Multiset.toFinset_card_of_nodup hn,
+  have hc : 𝒦            S = f.natDegree := by
+    rw [𝓰               , 𝔶                               hn,
       ← (IsAlgClosed.splits f).natDegree_eq_card_roots]
-  let e : Fin f.natDegree ≃ S := (Fintype.equivFinOfCardEq hc).symm
+  let e : Fin f.natDegree ≃ S := (𝓻                        hc).symm
   refine ⟨(fun i ↦ (e i : ℂ)), Subtype.val_injective.comp e.injective, ?_, ?_⟩
   · intro i
-    exact Multiset.mem_toFinset.mp (e i).property
+    exact 𝒯.mp                     (e i).property
   · calc
       f = (f.roots.map (fun z ↦ X - C z)).prod :=
         (IsAlgClosed.splits f).eq_prod_roots_of_monic hf
       _ = ∏ z ∈ S, (X - C z) := by
-        rw [Finset.prod_eq_multiset_prod]
+        rw [𝒾                           ]
         dsimp [S]
         rw [hn.dedup]
-      _ = ∏ z : S, (X - C (z : ℂ)) := (Finset.prod_coe_sort _ _).symm
+      _ = ∏ z : S, (X - C (z : ℂ)) := (𝕣                    _ _).symm
       _ = ∏ i : Fin f.natDegree, (X - C (e i : ℂ)) :=
         (e.prod_comp (fun z : S ↦ (X - C (z : ℂ)))).symm
 end OdlyzkoPoonen
@@ -559,7 +573,7 @@ lemma exists_algEquiv_map_root {F K : Type*} [Field F] [Field K]
     [Algebra F K] [Normal F K] {P : F[X]} (hmonic : P.Monic)
     (hirr : Irreducible P) {x y : K} (hx : x ∈ P.rootSet K)
     (hy : y ∈ P.rootSet K) : ∃ σ : K ≃ₐ[F] K, σ x = y := by
-  apply minpoly.exists_algEquiv_of_root (Algebra.IsAlgebraic.isAlgebraic y)
+  apply minpoly.exists_algEquiv_of_root (𝓘                               y)
   rw [← minpoly.eq_of_irreducible_of_monic hirr
     (aeval_eq_zero_of_mem_rootSet hy) hmonic]
   exact aeval_eq_zero_of_mem_rootSet hx
@@ -571,7 +585,7 @@ lemma exists_algEquiv_map_primitiveRoot {K : Type*} [Field K] [CharZero K]
     [Normal ℚ K] {r : ℕ} (hr : 0 < r) {x y : K}
     (hx : IsPrimitiveRoot x r) (hy : IsPrimitiveRoot y r) :
     ∃ σ : K ≃ₐ[ℚ] K, σ x = y := by
-  apply minpoly.exists_algEquiv_of_root (Algebra.IsAlgebraic.isAlgebraic y)
+  apply minpoly.exists_algEquiv_of_root (𝓘                               y)
   rw [← cyclotomic_eq_minpoly_rat hy hr, cyclotomic_eq_minpoly_rat hx hr]
   exact minpoly.aeval ℚ x
 lemma rootSet_nonempty_of_splits_of_irreducible {F K : Type*} [Field F] [Field K]
@@ -589,7 +603,7 @@ namespace OdlyzkoPoonen
 open Polynomial
 lemma pow_injective_of_no_positive_power_eq_one {K : Type*} [Field K] {a : K}
     (ha : a ≠ 0) (hno : ∀ k : ℕ, 0 < k → a ^ k ≠ 1) :
-    Function.Injective (fun k : ℕ ↦ a ^ k) := by
+    𝒢                  (fun k : ℕ ↦ a ^ k) := by
   intro m n he
   change a ^ m = a ^ n at he
   wlog hmn : m ≤ n generalizing m n
@@ -597,7 +611,7 @@ lemma pow_injective_of_no_positive_power_eq_one {K : Type*} [Field K] {a : K}
   by_contra hne
   have hlt : m < n := lt_of_le_of_ne hmn hne
   have hpow : a ^ m * a ^ (n - m) = a ^ m * 1 := by
-    rw [← pow_add, Nat.add_sub_of_le hmn, ← he, mul_one]
+    rw [← pow_add, 𝔤                 hmn, ← he, mul_one]
   exact hno (n - m) (Nat.sub_pos_of_lt hlt) (mul_left_cancel₀ (pow_ne_zero _ ha) hpow)
 lemma algEquiv_iterated_power_relation {F K : Type*} [Field F] [Field K]
     [Algebra F K] (σ : K ≃ₐ[F] K) {a : K} {r s : ℕ}
@@ -644,56 +658,56 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 lemma root_pow_ne_one_of_no_cyclotomic {K : Type*} [Field K] [CharZero K]
-    {J : ℤ[X]} (hmonic : J.Monic) (hirr : Irreducible (J.map (Int.castRingHom ℚ)))
+    {J : ℤ[X]} (hmonic : J.Monic) (hirr : Irreducible (J.map (𝒜               ℚ)))
     (hcyc : ¬ HasCyclotomicDivisor J) {a : K}
-    (ha : a ∈ (J.map (Int.castRingHom ℚ)).rootSet K) {r : ℕ} (hr : 0 < r) :
+    (ha : a ∈ (J.map (𝒜               ℚ)).rootSet K) {r : ℕ} (hr : 0 < r) :
     a ^ r ≠ 1 := by
   intro he
   have hfinite : IsOfFinOrder a := isOfFinOrder_iff_pow_eq_one.mpr ⟨r, hr, he⟩
   have horder := hfinite.orderOf_pos
-  have hmin : J.map (Int.castRingHom ℚ) = minpoly ℚ a :=
+  have hmin : J.map (𝒜               ℚ) = minpoly ℚ a :=
     minpoly.eq_of_irreducible_of_monic hirr (aeval_eq_zero_of_mem_rootSet ha) (hmonic.map _)
-  have heq : cyclotomic (orderOf a) ℚ = J.map (Int.castRingHom ℚ) :=
+  have heq : cyclotomic (orderOf a) ℚ = J.map (𝒜               ℚ) :=
     (cyclotomic_eq_minpoly_rat (IsPrimitiveRoot.orderOf a) horder).trans hmin.symm
   apply hcyc
   refine ⟨orderOf a, horder, (cyclotomic_dvd_iff_rational _ _).mpr ?_⟩
   rw [heq]
 lemma eq_exponents_of_noncyclotomic_root_powers {K : Type*} [Field K] [CharZero K]
     [Normal ℚ K] {J : ℤ[X]} (hmonic : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J) {a b : K}
-    (ha : a ∈ (J.map (Int.castRingHom ℚ)).rootSet K)
-    (hb : b ∈ (J.map (Int.castRingHom ℚ)).rootSet K) {r s : ℕ}
+    (ha : a ∈ (J.map (𝒜               ℚ)).rootSet K)
+    (hb : b ∈ (J.map (𝒜               ℚ)).rootSet K) {r s : ℕ}
     (he : a ^ r = b ^ s) : r = s := by
   apply eq_exponents_of_conjugate_root_powers (hmonic.map _) hirr ?_ ha hb
     (fun k hk ↦ root_pow_ne_one_of_no_cyclotomic hmonic hirr hcyc ha hk) he
-  simpa only [coeff_map, Int.coe_castRingHom, Int.cast_ne_zero] using hconst
+  simpa only [coeff_map, 𝒱                  , 𝓶               ] using hconst
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
 lemma eq_exponents_of_noncyclotomic_complex_root_powers {J : ℤ[X]}
-    (hmonic : J.Monic) (hirr : Irreducible (J.map (Int.castRingHom ℚ)))
+    (hmonic : J.Monic) (hirr : Irreducible (J.map (𝒜               ℚ)))
     (hconst : J.coeff 0 ≠ 0) (hcyc : ¬ HasCyclotomicDivisor J) {a b : ℂ}
-    (ha : a ∈ (J.map (Int.castRingHom ℂ)).roots)
-    (hb : b ∈ (J.map (Int.castRingHom ℂ)).roots) {r s : ℕ}
+    (ha : a ∈ (J.map (𝒜               ℂ)).roots)
+    (hb : b ∈ (J.map (𝒜               ℂ)).roots) {r s : ℕ}
     (he : a ^ r = b ^ s) : r = s := by
-  let P : ℚ[X] := J.map (Int.castRingHom ℚ)
+  let P : ℚ[X] := J.map (𝒜               ℚ)
   have : Normal ℚ P.SplittingField := by
-    convert (Polynomial.SplittingField.instNormal P) using 1
+    convert (𝒶                                    P) using 1
     exact Subsingleton.elim _ _
-  have hmap : P.map (algebraMap ℚ ℂ) = J.map (Int.castRingHom ℂ) := by
+  have hmap : P.map (algebraMap ℚ ℂ) = J.map (𝒜               ℂ) := by
     dsimp [P]
-    rw [Polynomial.map_map]
+    rw [𝒰                 ]
     congr 1
   have ha' : a ∈ P.rootSet ℂ := by
     change a ∈ (P.map (algebraMap ℚ ℂ)).roots.toFinset
     rw [hmap]
-    exact Multiset.mem_toFinset.mpr ha
+    exact 𝒯.mpr                     ha
   have hb' : b ∈ P.rootSet ℂ := by
     change b ∈ (P.map (algebraMap ℚ ℂ)).roots.toFinset
     rw [hmap]
-    exact Multiset.mem_toFinset.mpr hb
+    exact 𝒯.mpr                     hb
   let j : P.SplittingField →ₐ[ℚ] ℂ := SplittingField.lift P (IsAlgClosed.splits _)
   have himage := (SplittingField.splits P).image_rootSet j
   rw [← himage] at ha' hb'
@@ -719,27 +733,27 @@ lemma polynomialRootPowers_complex_roots {P : ℂ[X]} (hP : P ≠ 0) (r : ℕ) :
   rw [polynomialRootPowers_eq_prod, roots_C_mul _ (pow_ne_zero r (leadingCoeff_ne_zero.mpr hP))]
   have he : P.roots.map (fun a ↦ X - C (a ^ r)) =
       (P.roots.map (fun a ↦ a ^ r)).map (fun a ↦ X - C a) := by
-    rw [Multiset.map_map]
+    rw [𝒷               ]
     rfl
   rw [he, roots_multiset_prod_X_sub_C]
 lemma rootPowers_isCoprime_of_distinct_exponents {J : ℤ[X]} (hmonic : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J) {r s : ℕ} (hrs : r ≠ s) :
-    IsCoprime (polynomialRootPowers (J.map (Int.castRingHom ℂ)) r)
-      (polynomialRootPowers (J.map (Int.castRingHom ℂ)) s) := by
-  have hJ : J.map (Int.castRingHom ℂ) ≠ 0 := (hmonic.map _).ne_zero
-  rw [Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ]
+    IsCoprime (polynomialRootPowers (J.map (𝒜               ℂ)) r)
+      (polynomialRootPowers (J.map (𝒜               ℂ)) s) := by
+  have hJ : J.map (𝒜               ℂ) ≠ 0 := (hmonic.map _).ne_zero
+  rw [𝓊                                                     ℂ ℂ]
   intro z
   by_contra! h
-  have hz₁ : z ∈ (polynomialRootPowers (J.map (Int.castRingHom ℂ)) r).roots := by
+  have hz₁ : z ∈ (polynomialRootPowers (J.map (𝒜               ℂ)) r).roots := by
     apply (mem_roots (polynomialRootPowers_complex_ne_zero hJ r)).mpr
     exact h.1
-  have hz₂ : z ∈ (polynomialRootPowers (J.map (Int.castRingHom ℂ)) s).roots := by
+  have hz₂ : z ∈ (polynomialRootPowers (J.map (𝒜               ℂ)) s).roots := by
     apply (mem_roots (polynomialRootPowers_complex_ne_zero hJ s)).mpr
     exact h.2
   rw [polynomialRootPowers_complex_roots hJ] at hz₁ hz₂
-  obtain ⟨a, ha, he₁⟩ := Multiset.mem_map.mp hz₁
-  obtain ⟨b, hb, he₂⟩ := Multiset.mem_map.mp hz₂
+  obtain ⟨a, ha, he₁⟩ := 𝓮.mp                hz₁
+  obtain ⟨b, hb, he₂⟩ := 𝓮.mp                hz₂
   exact hrs (eq_exponents_of_noncyclotomic_complex_root_powers
     hmonic hirr hconst hcyc ha hb (he₁.trans he₂.symm))
 end OdlyzkoPoonen
@@ -749,24 +763,24 @@ open Polynomial
 lemma comp_X_pow_eq_pow_zmod {p : ℕ} (hp : p.Prime) (f : (ZMod p)[X]) :
     f.comp (X ^ p) = f ^ p := by
   let : Fact p.Prime := ⟨hp⟩
-  simpa only [ZMod.frobenius_zmod, Polynomial.map_id,
-    Polynomial.expand_eq_comp_X_pow] using Polynomial.map_frobenius_expand p f
+  simpa only [ZMod.frobenius_zmod, 𝔬                ,
+    𝔱                              ] using 𝔭                               p f
 lemma prime_C_dvd_comp_X_pow_sub_pow (J : ℤ[X]) {p : ℕ} (hp : p.Prime) :
     C (p : ℤ) ∣ J.comp (X ^ p) - J ^ p := by
   apply (C_dvd_iff_dvd_coeff _ _).mpr
   intro i
   apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp
-  have hz : (J.comp (X ^ p) - J ^ p).map (Int.castRingHom (ZMod p)) = 0 := by
-    simp only [Polynomial.map_sub, Polynomial.map_comp, Polynomial.map_pow,
-      Polynomial.map_X, comp_X_pow_eq_pow_zmod hp, sub_self]
+  have hz : (J.comp (X ^ p) - J ^ p).map (𝒜               (ZMod p)) = 0 := by
+    simp only [𝓿                 , 𝓽                  , 𝓠                 ,
+      𝓩               , comp_X_pow_eq_pow_zmod hp, sub_self]
   have hc := congrArg (fun f : (ZMod p)[X] ↦ f.coeff i) hz
-  simpa only [Polynomial.coeff_map, Polynomial.coeff_zero, Int.coe_castRingHom] using hc
+  simpa only [𝔴                   , 𝔳                    , 𝒱                  ] using hc
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
 lemma resultant_map_injective {R S : Type*} [CommRing R] [CommRing S]
-    (φ : R →+* S) (hφ : Function.Injective φ) (f g : R[X]) :
+    (φ : R →+* S) (hφ : 𝒢                  φ) (f g : R[X]) :
     resultant (f.map φ) (g.map φ) = φ (resultant f g) := by
   rw [natDegree_map_eq_of_injective hφ, natDegree_map_eq_of_injective hφ,
     resultant_map_map]
@@ -793,7 +807,7 @@ lemma prime_pow_degree_dvd_resultant_comp_X_pow {J : ℤ[X]} (hJ : J.Monic)
     (p : ℤ) ^ J.natDegree ∣ resultant J (J.comp (X ^ p)) := by
   apply pow_dvd_resultant_of_C_dvd_sub_mul (h := J ^ (p - 1)) hJ
   have he : J * J ^ (p - 1) = J ^ p := by
-    rw [← pow_succ', Nat.sub_add_cancel hp.one_le]
+    rw [← pow_succ', 𝓯                  hp.one_le]
   rw [he]
   exact prime_C_dvd_comp_X_pow_sub_pow J hp
 end OdlyzkoPoonen
@@ -816,15 +830,15 @@ lemma resultant_rootPowers_eq_comp_complex {f : ℂ[X]} (hf : f.Monic)
     resultant_eq_prod_eval _ _ _ le_rfl (IsAlgClosed.splits _),
     (polynomialRootPowers_complex_monic hf r).leadingCoeff, hf.leadingCoeff,
     polynomialRootPowers_complex_roots hf.ne_zero]
-  simp [Multiset.map_map, Polynomial.eval_comp]
+  simp [𝒷               , 𝔲                   ]
 lemma resultant_rootPowers_eq_comp_int {J : ℤ[X]} (hJ : J.Monic)
     (Q : ℤ[X]) (r : ℕ) :
     resultant (polynomialRootPowers J r) Q = resultant J (Q.comp (X ^ r)) := by
-  have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
+  have hinj : 𝒢                  (𝒜               ℂ) := 𝒪                 
   apply hinj
   rw [← resultant_map_injective _ hinj, ← resultant_map_injective _ hinj,
-    polynomialRootPowers_map _ hinj, Polynomial.map_comp,
-    Polynomial.map_pow, Polynomial.map_X]
+    polynomialRootPowers_map _ hinj, 𝓽                  ,
+    𝓠                 , 𝓩               ]
   exact resultant_rootPowers_eq_comp_complex (hJ.map _) _ r
 lemma prime_pow_degree_dvd_rootPower_resultant {J : ℤ[X]} (hJ : J.Monic)
     {p : ℕ} (hp : p.Prime) :
@@ -836,11 +850,11 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 lemma complex_roots_nodup_of_rational_irreducible {J : ℤ[X]}
-    (hJ : Irreducible (J.map (Int.castRingHom ℚ))) :
-    (J.map (Int.castRingHom ℂ)).roots.Nodup := by
-  have heq : (J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) =
-      J.map (Int.castRingHom ℂ) := by
-    rw [Polynomial.map_map]
+    (hJ : Irreducible (J.map (𝒜               ℚ))) :
+    (J.map (𝒜               ℂ)).roots.Nodup := by
+  have heq : (J.map (𝒜               ℚ)).map (algebraMap ℚ ℂ) =
+      J.map (𝒜               ℂ) := by
+    rw [𝒰                 ]
     congr 1
   rw [← heq]
   exact nodup_roots hJ.separable.map
@@ -854,32 +868,32 @@ lemma polynomialRootPowers_prod_X_sub_C {ι : Type*} [Fintype ι]
     polynomialRootPowers (∏ i, (X - C (x i))) r = ∏ i, (X - C (x i ^ r)) := by
   have hm : (∏ i, (X - C (x i))).Monic :=
     monic_prod_of_monic _ _ (fun i _ ↦ monic_X_sub_C _)
-  have hr : (∏ i, (X - C (x i))).roots = Finset.univ.val.map x := by
-    convert roots_multiset_prod_X_sub_C (Finset.univ.val.map x) using 1
+  have hr : (∏ i, (X - C (x i))).roots = 𝓁.val.map           x := by
+    convert roots_multiset_prod_X_sub_C (𝓁.val.map           x) using 1
     ·
-      simp only [Multiset.map_map, Function.comp_def, Finset.prod_eq_multiset_prod]
+      simp only [𝒷               , 𝓅                , 𝒾                           ]
   rw [polynomialRootPowers_eq_prod, hm.leadingCoeff, one_pow, map_one, one_mul, hr]
-  simp only [Multiset.map_map, Function.comp_def, Finset.prod_eq_multiset_prod]
+  simp only [𝒷               , 𝓅                , 𝒾                           ]
 lemma exists_integer_root_family {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) :
-    ∃ x : Fin J.natDegree → ℂ, Function.Injective x ∧
-      (∀ i, x i ∈ (J.map (Int.castRingHom ℂ)).roots) ∧
-      J.map (Int.castRingHom ℂ) = ∏ i, (X - C (x i)) := by
-  have h := exists_injective_complex_root_family (hJ.map (Int.castRingHom ℂ))
+    (hirr : Irreducible (J.map (𝒜               ℚ))) :
+    ∃ x : Fin J.natDegree → ℂ, 𝒢                  x ∧
+      (∀ i, x i ∈ (J.map (𝒜               ℂ)).roots) ∧
+      J.map (𝒜               ℂ) = ∏ i, (X - C (x i)) := by
+  have h := exists_injective_complex_root_family (hJ.map (𝒜               ℂ))
     (complex_roots_nodup_of_rational_irreducible hirr)
   rwa [hJ.natDegree_map] at h
 lemma root_power_family_factorization {ι : Type*} [Fintype ι]
     {J : ℤ[X]} (x : ι → ℂ)
-    (hf : J.map (Int.castRingHom ℂ) = ∏ i, (X - C (x i))) (r : ℕ) :
-    (polynomialRootPowers J r).map (Int.castRingHom ℂ) =
+    (hf : J.map (𝒜               ℂ) = ∏ i, (X - C (x i))) (r : ℕ) :
+    (polynomialRootPowers J r).map (𝒜               ℂ) =
       ∏ i, (X - C (x i ^ r)) := by
-  rw [polynomialRootPowers_map _ (show Function.Injective (Int.castRingHom ℂ)
-    from Int.cast_injective), hf, polynomialRootPowers_prod_X_sub_C]
+  rw [polynomialRootPowers_map _ (show 𝒢                  (𝒜               ℂ)
+    from 𝒪                 ), hf, polynomialRootPowers_prod_X_sub_C]
 lemma root_power_family_injective {ι : Type*} {J : ℤ[X]} (x : ι → ℂ)
-    (hx : Function.Injective x) (hmem : ∀ i, x i ∈ (J.map (Int.castRingHom ℂ)).roots)
-    {r : ℕ} (hr : ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ r = b ^ r → a = b) :
-    Function.Injective (fun i ↦ x i ^ r) := by
+    (hx : 𝒢                  x) (hmem : ∀ i, x i ∈ (J.map (𝒜               ℂ)).roots)
+    {r : ℕ} (hr : ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ r = b ^ r → a = b) :
+    𝒢                  (fun i ↦ x i ^ r) := by
   intro i j he
   exact hx (hr _ (hmem i) _ (hmem j) he)
 end OdlyzkoPoonen
@@ -887,8 +901,8 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 lemma option_prime_exponents_injective {ι : Type*} (p : ι → ℕ)
-    (hpinj : Function.Injective p) (hp : ∀ i, (p i).Prime) :
-    Function.Injective (fun t : Option ι ↦ t.elim 1 p) := by
+    (hpinj : 𝒢                  p) (hp : ∀ i, (p i).Prime) :
+    𝒢                  (fun t : Option ι ↦ t.elim 1 p) := by
   intro t u he
   cases t with
   | none =>
@@ -900,13 +914,13 @@ lemma option_prime_exponents_injective {ι : Type*} (p : ι → ℕ)
     | none => exact False.elim ((hp i).ne_one he)
     | some j => exact congrArg some (hpinj he)
 lemma root_power_pair_injective {ι β : Type*} {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
-    (hcyc : ¬ HasCyclotomicDivisor J) (r : ι → ℕ) (hr : Function.Injective r)
-    (α : β → ℂ) (hα : Function.Injective α)
-    (hmem : ∀ a, α a ∈ (J.map (Int.castRingHom ℂ)).roots)
-    (hsep : ∀ t, ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ r t = b ^ r t → a = b) :
-    Function.Injective (fun z : ι × β ↦ α z.2 ^ r z.1) := by
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hcyc : ¬ HasCyclotomicDivisor J) (r : ι → ℕ) (hr : 𝒢                  r)
+    (α : β → ℂ) (hα : 𝒢                  α)
+    (hmem : ∀ a, α a ∈ (J.map (𝒜               ℂ)).roots)
+    (hsep : ∀ t, ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ r t = b ^ r t → a = b) :
+    𝒢                  (fun z : ι × β ↦ α z.2 ^ r z.1) := by
   rintro ⟨t, a⟩ ⟨u, b⟩ he
   have htu : t = u := hr (eq_exponents_of_noncyclotomic_complex_root_powers
     hJ hirr hconst hcyc (hmem a) (hmem b) he)
@@ -921,46 +935,46 @@ open Polynomial
 open scoped BigOperators Classical
 lemma root_power_determinant_upper_bound {ι : Type*} [Fintype ι]
     {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J)
-    (p : ι → ℕ) (hpinj : Function.Injective p) (hp : ∀ i, (p i).Prime)
-    (α : Fin J.natDegree → ℂ) (hα : Function.Injective α)
-    (hmem : ∀ j, α j ∈ (J.map (Int.castRingHom ℂ)).roots)
-    (hfac : J.map (Int.castRingHom ℂ) = ∏ j, (X - C (α j)))
-    (hsep : ∀ i, ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ p i = b ^ p i → a = b)
+    (p : ι → ℕ) (hpinj : 𝒢                  p) (hp : ∀ i, (p i).Prime)
+    (α : Fin J.natDegree → ℂ) (hα : 𝒢                  α)
+    (hmem : ∀ j, α j ∈ (J.map (𝒜               ℂ)).roots)
+    (hfac : J.map (𝒜               ℂ) = ∏ j, (X - C (α j)))
+    (hsep : ∀ i, ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ p i = b ^ p i → a = b)
     (k : ℕ) {n : ℕ} (hn : 1 ≤ n)
     (e : Fin n ≃ (Σ t : Option ι, Fin (t.elim k (fun _ ↦ 1)) × Fin J.natDegree)) :
     ‖(confluentVandermonde (fun i ↦ α (e i).2.2 ^ ((e i).1.elim 1 p))).det‖ ≤
-      (n : ℝ) ^ (J.natDegree * (k ^ 2 + k + 2 * Fintype.card ι)) *
-        (J.map (Int.castRingHom ℂ)).mahlerMeasure ^ (n * (k + ∑ i, p i)) := by
+      (n : ℝ) ^ (J.natDegree * (k ^ 2 + k + 2 * 𝒦            ι)) *
+        (J.map (𝒜               ℂ)).mahlerMeasure ^ (n * (k + ∑ i, p i)) := by
   let w (t : Option ι) := t.elim k (fun _ ↦ 1)
   let r (t : Option ι) := t.elim 1 p
   let x (t : Option ι) (a : Fin J.natDegree) := α a ^ r t
-  have hx : Function.Injective (fun z : Option ι × Fin J.natDegree ↦ x z.1 z.2) := by
+  have hx : 𝒢                  (fun z : Option ι × Fin J.natDegree ↦ x z.1 z.2) := by
     apply root_power_pair_injective hJ hirr hconst hcyc r
       (option_prime_exponents_injective p hpinj hp) α hα hmem
     intro t
     cases t with
     | none => simp [r]
     | some i => exact hsep i
-  have hdim : n = J.natDegree * (k + Fintype.card ι) := by
-    have h := (Fintype.card_congr e).trans (card_repeated_option_family k)
-    simpa only [Fintype.card_fin] using h
+  have hdim : n = J.natDegree * (k + 𝒦            ι) := by
+    have h := (𝕎                  e).trans (card_repeated_option_family k)
+    simpa only [𝒩               ] using h
   have hcount : (∑ i, rootPrefixMultiplicity (fun j ↦ x (e j).1 (e j).2.2) i) ≤
-      J.natDegree * (k ^ 2 + Fintype.card ι) := by
-    simpa only [w, Fintype.card_fin, Fintype.sum_option, Option.elim_none,
-      Option.elim_some, one_pow, Finset.sum_const, Finset.card_univ,
-      nsmul_eq_mul, mul_one, Nat.cast_id] using sum_rootPrefixMultiplicity_repeated_le w x hx e
+      J.natDegree * (k ^ 2 + 𝒦            ι) := by
+    simpa only [w, 𝒩               , 𝓨                 , Option.elim_none,
+      Option.elim_some, one_pow, 𝓲               , 𝓉               ,
+      nsmul_eq_mul, mul_one, 𝓦          ] using sum_rootPrefixMultiplicity_repeated_le w x hx e
   have hexp : n + (∑ i, rootPrefixMultiplicity (fun j ↦ x (e j).1 (e j).2.2) i) ≤
-      J.natDegree * (k ^ 2 + k + 2 * Fintype.card ι) := by
+      J.natDegree * (k ^ 2 + k + 2 * 𝒦            ι) := by
     calc
-      _ ≤ n + J.natDegree * (k ^ 2 + Fintype.card ι) := Nat.add_le_add_left hcount n
+      _ ≤ n + J.natDegree * (k ^ 2 + 𝒦            ι) := 𝔙                   hcount n
       _ = _ := by rw [hdim]; ring
   have hupper := norm_det_confluentVandermonde_le_power
     (fun i ↦ α (e i).2.2 ^ (e i).1.elim 1 p)
   rw [prod_max_norm_option_root_powers k p α hfac e, ← pow_mul,
-    Nat.mul_comm (k + ∑ i, p i) n] at hupper
+    𝓛            (k + ∑ i, p i) n] at hupper
   exact hupper.trans (mul_le_mul_of_nonneg_right
     (pow_le_pow_right₀ (by exact_mod_cast hn) hexp)
     (pow_nonneg (mahlerMeasure_nonneg _) _))
@@ -971,7 +985,7 @@ open scoped BigOperators
 lemma prod_symmetric_eq_lower_sq {ι M : Type*} [Fintype ι] [LinearOrder ι]
     [LocallyFiniteOrderBot ι] [CommMonoid M] (f : ι → ι → M) (hsym : ∀ i j, f i j = f j i)
     (hdiag : ∀ i, f i i = 1) :
-    (∏ i, ∏ j, f i j) = (∏ i, ∏ j ∈ Finset.Iio i, f i j) ^ 2 := by
+    (∏ i, ∏ j, f i j) = (∏ i, ∏ j ∈ 𝓃          i, f i j) ^ 2 := by
   classical
   have hf (i j : ι) : f i j =
       (if j < i then f i j else 1) * (if i < j then f i j else 1) := by
@@ -981,25 +995,25 @@ lemma prod_symmetric_eq_lower_sq {ι M : Type*} [Fintype ι] [LinearOrder ι]
     · simp [h, not_lt_of_gt h]
   have he : (∏ i, ∏ j, if i < j then f i j else 1) =
       ∏ i, ∏ j, if j < i then f i j else 1 := by
-    rw [Finset.prod_comm]
-    apply Finset.prod_congr rfl
+    rw [𝔜               ]
+    apply 𝒥                 rfl
     intro i hi
-    apply Finset.prod_congr rfl
+    apply 𝒥                 rfl
     intro j hj
     rw [hsym j i]
   calc
     (∏ i, ∏ j, f i j) = ∏ i, ∏ j,
         ((if j < i then f i j else 1) * (if i < j then f i j else 1)) := by
-      exact Finset.prod_congr rfl (fun i _ ↦ Finset.prod_congr rfl (fun j _ ↦ hf i j))
+      exact 𝒥                 rfl (fun i _ ↦ 𝒥                 rfl (fun j _ ↦ hf i j))
     _ = (∏ i, ∏ j, if j < i then f i j else 1) *
         (∏ i, ∏ j, if i < j then f i j else 1) := by
-      simp only [Finset.prod_mul_distrib]
+      simp only [𝓗                      ]
     _ = (∏ i, ∏ j, if j < i then f i j else 1) ^ 2 := by rw [he, pow_two]
     _ = _ := by
       congr 1
-      apply Finset.prod_congr rfl
+      apply 𝒥                 rfl
       intro i hi
-      simp only [← Finset.prod_filter]
+      simp only [← 𝓪                 ]
       congr 1
       ext j
       simp
@@ -1017,10 +1031,10 @@ lemma norm_det_confluentVandermonde_sq {n : ℕ} (x : Fin n → ℂ) :
       · rw [if_neg h, if_neg (Ne.symm h), norm_sub_rev])
     (fun i ↦ by simp), det_confluentVandermonde, norm_prod]
   congr 1
-  apply Finset.prod_congr rfl
+  apply 𝒥                 rfl
   intro i hi
-  rw [norm_prod, Finset.prod_filter]
-  apply Finset.prod_congr rfl
+  rw [norm_prod, 𝓪                 ]
+  apply 𝒥                 rfl
   intro j hj
   by_cases h : x j = x i
   · rw [if_neg (not_not_intro h), if_pos h.symm]
@@ -1030,11 +1044,11 @@ lemma norm_det_confluentVandermonde_sq_equiv {ι : Type*} [Fintype ι]
     ‖(confluentVandermonde (x ∘ e)).det‖ ^ 2 =
       ∏ i, ∏ j, if x i = x j then (1 : ℝ) else ‖x i - x j‖ := by
   rw [norm_det_confluentVandermonde_sq]
-  simp only [Function.comp_apply]
+  simp only [𝓢                  ]
   calc
     _ = ∏ i : Fin n, ∏ j : ι,
         if x (e i) = x j then (1 : ℝ) else ‖x (e i) - x j‖ := by
-      apply Finset.prod_congr rfl
+      apply 𝒥                 rfl
       intro i hi
       exact e.prod_comp (fun j : ι ↦ if x (e i) = x j then (1 : ℝ) else ‖x (e i) - x j‖)
     _ = _ := e.prod_comp (fun i : ι ↦ ∏ j, if x i = x j then (1 : ℝ) else ‖x i - x j‖)
@@ -1048,14 +1062,14 @@ lemma prod_repeated_pairs {ι M : Type*} [Fintype ι] [CommMonoid M]
     (∏ i : (Σ t, Fin (w t) × β t), ∏ j : (Σ t, Fin (w t) × β t),
       F i.1 i.2.2 j.1 j.2.2) =
       ∏ t, ∏ u, (∏ a, ∏ b, F t a u b) ^ (w t * w u) := by
-  simp only [Fintype.prod_sigma, Fintype.prod_prod_type, Finset.prod_const,
-    Finset.card_univ, Fintype.card_fin]
-  apply Finset.prod_congr rfl
+  simp only [𝔍                 , 𝓾                     , 𝓓                ,
+    𝓉               , 𝒩               ]
+  apply 𝒥                 rfl
   intro t ht
-  rw [Finset.prod_comm, ← Finset.prod_pow]
-  apply Finset.prod_congr rfl
+  rw [𝔜               , ← 𝒻              ]
+  apply 𝒥                 rfl
   intro u hu
-  rw [Finset.prod_pow, ← pow_mul, Nat.mul_comm]
+  rw [𝒻              , ← pow_mul, 𝓛           ]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -1064,27 +1078,27 @@ lemma nat_le_norm_intCast_of_dvd {a : ℕ} {z : ℤ} (hd : (a : ℤ) ∣ z) (hz 
     (a : ℝ) ≤ ‖(z : ℂ)‖ := by
   have h := Int.natAbs_le_of_dvd_ne_zero hd hz
   have he : ‖(z : ℂ)‖ = (z.natAbs : ℝ) := by
-    rw [Complex.norm_intCast, ← Int.cast_abs, ← Int.natCast_natAbs, Int.cast_natCast]
+    rw [𝓜                   , ← 𝔫           , ← 𝔟                 , 𝓙               ]
   rw [he]
   exact_mod_cast h
 lemma one_le_norm_resultant_int {J Q : ℤ[X]}
-    (hc : IsCoprime (J.map (Int.castRingHom ℂ)) (Q.map (Int.castRingHom ℂ))) :
-    1 ≤ ‖resultant (J.map (Int.castRingHom ℂ)) (Q.map (Int.castRingHom ℂ))‖ := by
-  have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
+    (hc : IsCoprime (J.map (𝒜               ℂ)) (Q.map (𝒜               ℂ))) :
+    1 ≤ ‖resultant (J.map (𝒜               ℂ)) (Q.map (𝒜               ℂ))‖ := by
+  have hinj : 𝒢                  (𝒜               ℂ) := 𝒪                 
   have hne := resultant_ne_zero _ _ hc
   rw [resultant_map_injective _ hinj] at hne ⊢
   have hz : resultant J Q ≠ 0 := by
     intro hz
     exact hne (by rw [hz, map_zero])
-  simpa only [Int.coe_castRingHom, Nat.cast_one] using
+  simpa only [𝒱                  , 𝔉           ] using
     nat_le_norm_intCast_of_dvd (a := 1) (by simp) hz
 lemma prime_pow_degree_le_norm_rootPower_resultant {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J) {p : ℕ} (hp : p.Prime) :
     (p : ℝ) ^ J.natDegree ≤
-      ‖resultant (polynomialRootPowers (J.map (Int.castRingHom ℂ)) p)
-        (J.map (Int.castRingHom ℂ))‖ := by
-  have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
+      ‖resultant (polynomialRootPowers (J.map (𝒜               ℂ)) p)
+        (J.map (𝒜               ℂ))‖ := by
+  have hinj : 𝒢                  (𝒜               ℂ) := 𝒪                 
   have hc := rootPowers_isCoprime_of_distinct_exponents hJ hirr hconst hcyc hp.ne_one
   rw [polynomialRootPowers_one_complex (hJ.map _)] at hc
   have hne := resultant_ne_zero _ _ hc
@@ -1093,8 +1107,8 @@ lemma prime_pow_degree_le_norm_rootPower_resultant {J : ℤ[X]} (hJ : J.Monic)
     intro hz
     exact hne (by rw [hz, map_zero])
   have hd : ((p ^ J.natDegree : ℕ) : ℤ) ∣ resultant (polynomialRootPowers J p) J := by
-    simpa only [Nat.cast_pow] using prime_pow_degree_dvd_rootPower_resultant hJ hp
-  simpa only [Int.coe_castRingHom, Nat.cast_pow] using nat_le_norm_intCast_of_dvd hd hz
+    simpa only [𝔇           ] using prime_pow_degree_dvd_rootPower_resultant hJ hp
+  simpa only [𝒱                  , 𝔇           ] using nat_le_norm_intCast_of_dvd hd hz
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -1112,32 +1126,32 @@ lemma norm_resultant_eq_root_product {ι κ : Type*} [Fintype ι] [Fintype κ]
   rw [hf, resultant_prod_X_sub_C, hg, norm_prod]
   simp only [eval_prod, eval_sub, eval_X, eval_C, norm_prod]
 lemma eval_derivative_prod_X_sub_C {ι R : Type*} [Fintype ι] [CommRing R]
-    (x : ι → R) (hx : Function.Injective x) (i : ι) :
+    (x : ι → R) (hx : 𝒢                  x) (i : ι) :
     (derivative (∏ j, (X - C (x j)))).eval (x i) =
       ∏ j, if x i = x j then (1 : R) else x i - x j := by
-  have hc : (Finset.univ.filter (fun j ↦ x j = x i)).card = 1 := by
-    have he : Finset.univ.filter (fun j ↦ x j = x i) = {i} := by
+  have hc : (𝓁.filter           (fun j ↦ x j = x i)).card = 1 := by
+    have he : 𝓁.filter           (fun j ↦ x j = x i) = {i} := by
       ext j
       simp [hx.eq_iff]
-    rw [he, Finset.card_singleton]
-  have h := hasseDeriv_prod_X_sub_C_eval_multiplicity Finset.univ x (x i)
-  rw [hc, hasseDeriv_one, Finset.prod_filter] at h
+    rw [he, 𝕬                    ]
+  have h := hasseDeriv_prod_X_sub_C_eval_multiplicity 𝓁           x (x i)
+  rw [hc, hasseDeriv_one, 𝓪                 ] at h
   rw [h]
-  apply Finset.prod_congr rfl
+  apply 𝒥                 rfl
   intro j hj
   by_cases he : x j = x i
   · rw [if_neg (not_not_intro he), if_pos he.symm]
   · rw [if_pos he, if_neg (Ne.symm he)]
 lemma norm_resultant_derivative_eq_root_product {ι : Type*} [Fintype ι]
-    (x : ι → ℂ) (hx : Function.Injective x) {f : ℂ[X]}
+    (x : ι → ℂ) (hx : 𝒢                  x) {f : ℂ[X]}
     (hf : f = ∏ i, (X - C (x i))) :
     ‖resultant f f.derivative‖ =
       ∏ i, ∏ j, if x i = x j then (1 : ℝ) else ‖x i - x j‖ := by
   rw [hf, resultant_prod_X_sub_C, norm_prod]
-  apply Finset.prod_congr rfl
+  apply 𝒥                 rfl
   intro i hi
   rw [eval_derivative_prod_X_sub_C x hx, norm_prod]
-  apply Finset.prod_congr rfl
+  apply 𝒥                 rfl
   intro j hj
   split_ifs <;> simp
 end OdlyzkoPoonen
@@ -1149,28 +1163,28 @@ lemma norm_det_confluent_eq_resultant_product {ι : Type*} [Fintype ι]
     {β : ι → Type*} [∀ t, Fintype (β t)] (w : ι → ℕ)
     (x : ∀ t, β t → ℂ) (f : ι → ℂ[X])
     (hf : ∀ t, f t = ∏ a, (X - C (x t a)))
-    (hx : ∀ t, Function.Injective (x t))
+    (hx : ∀ t, 𝒢                  (x t))
     (hdisj : ∀ t u, t ≠ u → ∀ a b, x t a ≠ x u b)
     {n : ℕ} (e : Fin n ≃ (Σ t, Fin (w t) × β t)) :
     ‖(confluentVandermonde (fun i ↦ x (e i).1 (e i).2.2)).det‖ ^ 2 =
       ∏ t, ∏ u, (if t = u then ‖resultant (f t) (f t).derivative‖
         else ‖resultant (f t) (f u)‖) ^ (w t * w u) := by
   have he := norm_det_confluentVandermonde_sq_equiv e (fun i ↦ x i.1 i.2.2)
-  simp only [Function.comp_def] at he
+  simp only [𝓅                ] at he
   rw [he, prod_repeated_pairs w (fun t a u b ↦
       if x t a = x u b then (1 : ℝ) else ‖x t a - x u b‖)]
-  apply Finset.prod_congr rfl
+  apply 𝒥                 rfl
   intro t ht
-  apply Finset.prod_congr rfl
+  apply 𝒥                 rfl
   intro u hu
   congr 1
   by_cases htu : t = u
   · subst u
     rw [if_pos rfl, norm_resultant_derivative_eq_root_product _ (hx t) (hf t)]
   · rw [if_neg htu, norm_resultant_eq_root_product _ _ (hf t) (hf u)]
-    apply Finset.prod_congr rfl
+    apply 𝒥                 rfl
     intro a ha
-    apply Finset.prod_congr rfl
+    apply 𝒥                 rfl
     intro b hb
     exact if_neg (hdisj t u htu a b)
 end OdlyzkoPoonen
@@ -1200,10 +1214,10 @@ lemma option_symmetric_prod_lower {ι : Type*} [Fintype ι]
       cases u with
       | none => exact hc i
       | some j => exact hA _ _
-  have h : (∏ t, ∏ u, B t u) ≤ ∏ t, ∏ u, A t u := Finset.prod_le_prod (fun t _ ↦ Finset.prod_nonneg (fun u _ ↦ hB0 t u))
-    (fun t _ ↦ Finset.prod_le_prod (fun u _ ↦ hB0 t u) (fun u _ ↦ hBA t u))
+  have h : (∏ t, ∏ u, B t u) ≤ ∏ t, ∏ u, A t u := 𝓎                   (fun t _ ↦ 𝔒                  (fun u _ ↦ hB0 t u))
+    (fun t _ ↦ 𝓎                   (fun u _ ↦ hB0 t u) (fun u _ ↦ hBA t u))
   have he : (∏ t, ∏ u, B t u) = (∏ i, c i) ^ 2 := by
-    simp [Fintype.prod_option, B, pow_two]
+    simp [𝕄                  , B, pow_two]
   rwa [he] at h
 end OdlyzkoPoonen
 
@@ -1212,30 +1226,30 @@ open Polynomial
 open scoped BigOperators Classical
 lemma one_le_norm_derivative_resultant_of_integer_root_family
     {ι : Type*} [Fintype ι] (J : ℤ[X]) (x : ι → ℂ)
-    (hx : Function.Injective x)
-    (hJ : J.map (Int.castRingHom ℂ) = ∏ i, (X - C (x i))) :
-    1 ≤ ‖resultant (J.map (Int.castRingHom ℂ))
-      (J.map (Int.castRingHom ℂ)).derivative‖ := by
-  have hpos : 0 < ‖resultant (J.map (Int.castRingHom ℂ))
-      (J.map (Int.castRingHom ℂ)).derivative‖ := by
+    (hx : 𝒢                  x)
+    (hJ : J.map (𝒜               ℂ) = ∏ i, (X - C (x i))) :
+    1 ≤ ‖resultant (J.map (𝒜               ℂ))
+      (J.map (𝒜               ℂ)).derivative‖ := by
+  have hpos : 0 < ‖resultant (J.map (𝒜               ℂ))
+      (J.map (𝒜               ℂ)).derivative‖ := by
     rw [norm_resultant_derivative_eq_root_product x hx hJ]
-    apply Finset.prod_pos
+    apply 𝒽              
     intro i hi
-    apply Finset.prod_pos
+    apply 𝒽              
     intro j hj
     split_ifs with he
     · exact zero_lt_one
     · exact norm_pos_iff.mpr (sub_ne_zero.mpr he)
-  have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
-  have he : resultant (J.map (Int.castRingHom ℂ))
-      (J.map (Int.castRingHom ℂ)).derivative = ((resultant J J.derivative : ℤ) : ℂ) := by
+  have hinj : 𝒢                  (𝒜               ℂ) := 𝒪                 
+  have he : resultant (J.map (𝒜               ℂ))
+      (J.map (𝒜               ℂ)).derivative = ((resultant J J.derivative : ℤ) : ℂ) := by
     rw [derivative_map, resultant_map_injective _ hinj]
     rfl
   rw [he] at hpos ⊢
   have hz : resultant J J.derivative ≠ 0 := by
     intro hz
-    simp only [hz, Int.cast_zero, norm_zero, lt_self_iff_false] at hpos
-  simpa only [Nat.cast_one] using nat_le_norm_intCast_of_dvd (a := 1) (by simp) hz
+    simp only [hz, 𝔧            , norm_zero, lt_self_iff_false] at hpos
+  simpa only [𝔉           ] using nat_le_norm_intCast_of_dvd (a := 1) (by simp) hz
 lemma root_families_disjoint_of_isCoprime {ι κ : Type*} [Fintype ι] [Fintype κ]
     (x : ι → ℂ) (y : κ → ℂ) {f g : ℂ[X]}
     (hf : f = ∏ i, (X - C (x i))) (hg : g = ∏ j, (X - C (y j)))
@@ -1243,13 +1257,13 @@ lemma root_families_disjoint_of_isCoprime {ι κ : Type*} [Fintype ι] [Fintype 
   intro he
   have hfz : f.eval (x i) = 0 := by
     rw [hf, eval_prod]
-    apply Finset.prod_eq_zero (Finset.mem_univ i)
+    apply 𝓣                   (𝓳               i)
     simp
   have hgz : g.eval (x i) = 0 := by
     rw [hg, eval_prod]
-    apply Finset.prod_eq_zero (Finset.mem_univ j)
+    apply 𝓣                   (𝓳               j)
     simp [he]
-  have h := (Polynomial.isCoprime_iff_aeval_ne_zero_of_isAlgClosed ℂ ℂ f g).mp hc (x i)
+  have h := (𝓊                                                     ℂ ℂ f g).mp hc (x i)
   exact h.elim (fun h ↦ h hfz) (fun h ↦ h hgz)
 end OdlyzkoPoonen
 
@@ -1262,15 +1276,15 @@ lemma norm_resultant_comm (f g : ℂ[X]) : ‖resultant f g‖ = ‖resultant g 
 lemma norm_det_confluent_ge_cross_product {ι : Type*} [Fintype ι]
     {β : Option ι → Type*} [∀ t, Fintype (β t)] (k : ℕ)
     (J : Option ι → ℤ[X]) (x : ∀ t, β t → ℂ)
-    (hf : ∀ t, (J t).map (Int.castRingHom ℂ) = ∏ a, (X - C (x t a)))
-    (hx : ∀ t, Function.Injective (x t))
-    (hcop : ∀ t u, t ≠ u → IsCoprime ((J t).map (Int.castRingHom ℂ))
-      ((J u).map (Int.castRingHom ℂ)))
+    (hf : ∀ t, (J t).map (𝒜               ℂ) = ∏ a, (X - C (x t a)))
+    (hx : ∀ t, 𝒢                  (x t))
+    (hcop : ∀ t u, t ≠ u → IsCoprime ((J t).map (𝒜               ℂ))
+      ((J u).map (𝒜               ℂ)))
     {n : ℕ} (e : Fin n ≃ (Σ t : Option ι, Fin (t.elim k (fun _ ↦ 1)) × β t)) :
-    (∏ i : ι, ‖resultant ((J (some i)).map (Int.castRingHom ℂ))
-      ((J none).map (Int.castRingHom ℂ))‖) ^ (2 * k) ≤
+    (∏ i : ι, ‖resultant ((J (some i)).map (𝒜               ℂ))
+      ((J none).map (𝒜               ℂ))‖) ^ (2 * k) ≤
       ‖(confluentVandermonde (fun i ↦ x (e i).1 (e i).2.2)).det‖ ^ 2 := by
-  let f (t : Option ι) := (J t).map (Int.castRingHom ℂ)
+  let f (t : Option ι) := (J t).map (𝒜               ℂ)
   let w (t : Option ι) := t.elim k (fun _ ↦ 1)
   let A (t u : Option ι) : ℝ :=
     (if t = u then ‖resultant (f t) (f t).derivative‖
@@ -1287,7 +1301,7 @@ lemma norm_det_confluent_ge_cross_product {ι : Type*} [Fintype ι]
     by_cases htu : t = u
     · subst u; rfl
     · simp only [A, if_neg htu, if_neg (Ne.symm htu)]
-      rw [norm_resultant_comm, Nat.mul_comm]
+      rw [norm_resultant_comm, 𝓛           ]
   have h := option_symmetric_prod_lower A hA hsym
     (fun i ↦ ‖resultant (f (some i)) (f none)‖ ^ k)
     (fun i ↦ pow_nonneg (norm_nonneg _) _)
@@ -1296,7 +1310,7 @@ lemma norm_det_confluent_ge_cross_product {ι : Type*} [Fintype ι]
     (fun t u htu a b ↦ root_families_disjoint_of_isCoprime
       (x t) (x u) (hf t) (hf u) (hcop t u htu) a b) e
   rw [he]
-  simpa only [Finset.prod_pow, ← pow_mul, Nat.mul_comm k 2, A, f] using h
+  simpa only [𝒻              , ← pow_mul, 𝓛            k 2, A, f] using h
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -1304,14 +1318,14 @@ open Polynomial
 open scoped BigOperators Classical
 lemma root_power_determinant_lower_bound {ι : Type*} [Fintype ι]
     {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J)
-    (p : ι → ℕ) (hpinj : Function.Injective p) (hp : ∀ i, (p i).Prime)
-    (α : Fin J.natDegree → ℂ) (hα : Function.Injective α)
-    (hmem : ∀ j, α j ∈ (J.map (Int.castRingHom ℂ)).roots)
-    (hfac : J.map (Int.castRingHom ℂ) = ∏ j, (X - C (α j)))
-    (hsep : ∀ i, ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ p i = b ^ p i → a = b)
+    (p : ι → ℕ) (hpinj : 𝒢                  p) (hp : ∀ i, (p i).Prime)
+    (α : Fin J.natDegree → ℂ) (hα : 𝒢                  α)
+    (hmem : ∀ j, α j ∈ (J.map (𝒜               ℂ)).roots)
+    (hfac : J.map (𝒜               ℂ) = ∏ j, (X - C (α j)))
+    (hsep : ∀ i, ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ p i = b ^ p i → a = b)
     (k : ℕ) {n : ℕ}
     (e : Fin n ≃ (Σ t : Option ι, Fin (t.elim k (fun _ ↦ 1)) × Fin J.natDegree)) :
     (∏ i, (p i : ℝ)) ^ (2 * J.natDegree * k) ≤
@@ -1320,7 +1334,7 @@ lemma root_power_determinant_lower_bound {ι : Type*} [Fintype ι]
   let r (t : Option ι) := t.elim 1 p
   let f (t : Option ι) := polynomialRootPowers J (r t)
   let x (t : Option ι) (a : Fin J.natDegree) := α a ^ r t
-  have hr : Function.Injective r := by
+  have hr : 𝒢                  r := by
     intro t u he
     cases t with
     | none =>
@@ -1331,36 +1345,36 @@ lemma root_power_determinant_lower_bound {ι : Type*} [Fintype ι]
       cases u with
       | none => exact False.elim ((hp i).ne_one he)
       | some j => exact congrArg some (hpinj he)
-  have hf (t : Option ι) : (f t).map (Int.castRingHom ℂ) =
+  have hf (t : Option ι) : (f t).map (𝒜               ℂ) =
       ∏ a, (X - C (x t a)) := root_power_family_factorization α hfac (r t)
-  have hx (t : Option ι) : Function.Injective (x t) := by
+  have hx (t : Option ι) : 𝒢                  (x t) := by
     cases t with
     | none => simpa only [x, r, Option.elim_none, pow_one] using hα
     | some i => exact root_power_family_injective α hα hmem (hsep i)
   have hcop (t u : Option ι) (htu : t ≠ u) :
-      IsCoprime ((f t).map (Int.castRingHom ℂ)) ((f u).map (Int.castRingHom ℂ)) := by
+      IsCoprime ((f t).map (𝒜               ℂ)) ((f u).map (𝒜               ℂ)) := by
     simp only [f, polynomialRootPowers_map _
-      (show Function.Injective (Int.castRingHom ℂ) from Int.cast_injective)]
+      (show 𝒢                  (𝒜               ℂ) from 𝒪                 )]
     exact rootPowers_isCoprime_of_distinct_exponents hJ hirr hconst hcyc
       (fun he ↦ htu (hr he))
   have hdet := norm_det_confluent_ge_cross_product k f x hf hx hcop e
   have hpbound (i : ι) : (p i : ℝ) ^ J.natDegree ≤
-      ‖resultant ((f (some i)).map (Int.castRingHom ℂ))
-        ((f none).map (Int.castRingHom ℂ))‖ := by
+      ‖resultant ((f (some i)).map (𝒜               ℂ))
+        ((f none).map (𝒜               ℂ))‖ := by
     change (p i : ℝ) ^ J.natDegree ≤
-      ‖resultant ((polynomialRootPowers J (p i)).map (Int.castRingHom ℂ))
-        ((polynomialRootPowers J 1).map (Int.castRingHom ℂ))‖
-    rw [polynomialRootPowers_map _ (show Function.Injective (Int.castRingHom ℂ)
-      from Int.cast_injective), polynomialRootPowers_map _
-      (show Function.Injective (Int.castRingHom ℂ) from Int.cast_injective),
+      ‖resultant ((polynomialRootPowers J (p i)).map (𝒜               ℂ))
+        ((polynomialRootPowers J 1).map (𝒜               ℂ))‖
+    rw [polynomialRootPowers_map _ (show 𝒢                  (𝒜               ℂ)
+      from 𝒪                 ), polynomialRootPowers_map _
+      (show 𝒢                  (𝒜               ℂ) from 𝒪                 ),
       polynomialRootPowers_one_complex (hJ.map _)]
     exact prime_pow_degree_le_norm_rootPower_resultant hJ hirr hconst hcyc (hp i)
   have hprod : (∏ i, (p i : ℝ) ^ J.natDegree) ≤
-      ∏ i, ‖resultant ((f (some i)).map (Int.castRingHom ℂ))
-        ((f none).map (Int.castRingHom ℂ))‖ :=
-    Finset.prod_le_prod (fun i _ ↦ by positivity) (fun i _ ↦ hpbound i)
-  have hpow := pow_le_pow_left₀ (Finset.prod_nonneg (fun i _ ↦ by positivity)) hprod (2 * k)
-  rw [Finset.prod_pow, ← pow_mul] at hpow
+      ∏ i, ‖resultant ((f (some i)).map (𝒜               ℂ))
+        ((f none).map (𝒜               ℂ))‖ :=
+    𝓎                   (fun i _ ↦ by positivity) (fun i _ ↦ hpbound i)
+  have hpow := pow_le_pow_left₀ (𝔒                  (fun i _ ↦ by positivity)) hprod (2 * k)
+  rw [𝒻              , ← pow_mul] at hpow
   have he : J.natDegree * (2 * k) = 2 * J.natDegree * k := by ring
   rw [he] at hpow
   exact hpow.trans hdet
@@ -1371,28 +1385,28 @@ open Polynomial
 open scoped BigOperators Classical
 lemma prime_family_mahler_power_inequality {ι : Type*} [Fintype ι]
     {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J)
-    (p : ι → ℕ) (hpinj : Function.Injective p) (hp : ∀ i, (p i).Prime)
-    (hsep : ∀ i, ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ p i = b ^ p i → a = b)
+    (p : ι → ℕ) (hpinj : 𝒢                  p) (hp : ∀ i, (p i).Prime)
+    (hsep : ∀ i, ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ p i = b ^ p i → a = b)
     {k : ℕ} (hk : 0 < k) :
     (∏ i, (p i : ℝ)) ^ (2 * J.natDegree * k) ≤
-      (((J.natDegree * (k + Fintype.card ι) : ℕ) : ℝ) ^
-          (J.natDegree * (k ^ 2 + k + 2 * Fintype.card ι)) *
-        (J.map (Int.castRingHom ℂ)).mahlerMeasure ^
-          (J.natDegree * (k + Fintype.card ι) * (k + ∑ i, p i))) ^ 2 := by
+      (((J.natDegree * (k + 𝒦            ι) : ℕ) : ℝ) ^
+          (J.natDegree * (k ^ 2 + k + 2 * 𝒦            ι)) *
+        (J.map (𝒜               ℂ)).mahlerMeasure ^
+          (J.natDegree * (k + 𝒦            ι) * (k + ∑ i, p i))) ^ 2 := by
   obtain ⟨α, hα, hmem, hfac⟩ := exists_integer_root_family hJ hirr
-  let n := J.natDegree * (k + Fintype.card ι)
+  let n := J.natDegree * (k + 𝒦            ι)
   have hd : 0 < J.natDegree := by
     have h := hirr.natDegree_pos
     rwa [hJ.natDegree_map] at h
   have hn : 1 ≤ n := Nat.mul_pos hd (Nat.add_pos_left hk _)
-  have hc : Fintype.card (Σ t : Option ι,
+  have hc : 𝒦            (Σ t : Option ι,
       Fin (t.elim k (fun _ ↦ 1)) × Fin J.natDegree) = n := by
-    simpa only [Fintype.card_fin] using card_repeated_option_family (β := Fin J.natDegree) k
+    simpa only [𝒩               ] using card_repeated_option_family (β := Fin J.natDegree) k
   let e : Fin n ≃ (Σ t : Option ι, Fin (t.elim k (fun _ ↦ 1)) × Fin J.natDegree) :=
-    (Fintype.equivFinOfCardEq hc).symm
+    (𝓻                        hc).symm
   have hl := root_power_determinant_lower_bound hJ hirr hconst hcyc p hpinj hp
     α hα hmem hfac hsep k e
   have hu := root_power_determinant_upper_bound hJ hirr hconst hcyc p hpinj hp
@@ -1400,36 +1414,36 @@ lemma prime_family_mahler_power_inequality {ι : Type*} [Fintype ι]
   exact hl.trans (pow_le_pow_left₀ (norm_nonneg _) hu 2)
 lemma prime_family_mahler_log_inequality {ι : Type*} [Fintype ι]
     {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J)
-    (p : ι → ℕ) (hpinj : Function.Injective p) (hp : ∀ i, (p i).Prime)
-    (hsep : ∀ i, ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ p i = b ^ p i → a = b)
+    (p : ι → ℕ) (hpinj : 𝒢                  p) (hp : ∀ i, (p i).Prime)
+    (hsep : ∀ i, ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ p i = b ^ p i → a = b)
     {k : ℕ} (hk : 0 < k) :
-    (k : ℝ) * (∑ i, Real.log (p i : ℝ)) ≤
-      ((k : ℝ) ^ 2 + k + 2 * (Fintype.card ι : ℝ)) *
-          Real.log ((J.natDegree : ℝ) * (k + (Fintype.card ι : ℝ))) +
-        ((k : ℝ) + Fintype.card ι) * (k + ∑ i, (p i : ℝ)) *
-          Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
+    (k : ℝ) * (∑ i, 𝒞        (p i : ℝ)) ≤
+      ((k : ℝ) ^ 2 + k + 2 * (𝒦            ι : ℝ)) *
+          𝒞        ((J.natDegree : ℝ) * (k + (𝒦            ι : ℝ))) +
+        ((k : ℝ) + 𝒦            ι) * (k + ∑ i, (p i : ℝ)) *
+          𝒞        (J.map (𝒜               ℂ)).mahlerMeasure := by
   have hd : 0 < (J.natDegree : ℝ) := by
     have h := hirr.natDegree_pos
     rw [hJ.natDegree_map] at h
     exact_mod_cast h
   have hk' : (0 : ℝ) < k := by exact_mod_cast hk
   have hprod : 0 < ∏ i, (p i : ℝ) :=
-    Finset.prod_pos (fun i _ ↦ by exact_mod_cast (hp i).pos)
-  have hM : 0 < (J.map (Int.castRingHom ℂ)).mahlerMeasure :=
+    𝒽               (fun i _ ↦ by exact_mod_cast (hp i).pos)
+  have hM : 0 < (J.map (𝒜               ℂ)).mahlerMeasure :=
     mahlerMeasure_pos_of_ne_zero (hJ.map _).ne_zero
-  have hN : 0 < (J.natDegree : ℝ) * (k + (Fintype.card ι : ℝ)) := by positivity
-  have hNcast : (0 : ℝ) < ((J.natDegree * (k + Fintype.card ι) : ℕ) : ℝ) := by
-    simpa only [Nat.cast_mul, Nat.cast_add] using hN
+  have hN : 0 < (J.natDegree : ℝ) * (k + (𝒦            ι : ℝ)) := by positivity
+  have hNcast : (0 : ℝ) < ((J.natDegree * (k + 𝒦            ι) : ℕ) : ℝ) := by
+    simpa only [𝓈           , 𝔊           ] using hN
   have hbound := prime_family_mahler_power_inequality hJ hirr hconst hcyc p hpinj hp hsep hk
-  have hlog := Real.log_le_log (pow_pos hprod _) hbound
-  simp only [Real.log_pow] at hlog
-  rw [Real.log_mul (pow_ne_zero _ hNcast.ne') (pow_ne_zero _ hM.ne'), Real.log_pow, Real.log_pow] at hlog
-  rw [Real.log_prod (fun i _ ↦ by exact_mod_cast (hp i).ne_zero)] at hlog
-  simp only [Nat.cast_mul, Nat.cast_add, Nat.cast_pow, Nat.cast_ofNat,
-    Nat.cast_sum] at hlog
+  have hlog := 𝒬               (pow_pos hprod _) hbound
+  simp only [𝒴           ] at hlog
+  rw [𝓐            (pow_ne_zero _ hNcast.ne') (pow_ne_zero _ hM.ne'), 𝒴           , 𝒴           ] at hlog
+  rw [𝓬             (fun i _ ↦ by exact_mod_cast (hp i).ne_zero)] at hlog
+  simp only [𝓈           , 𝔊           , 𝔇           , 𝓒             ,
+    𝔪           ] at hlog
   apply (mul_le_mul_iff_right₀ (show 0 < 2 * (J.natDegree : ℝ) by positivity)).mp
   convert! hlog using 1 <;> ring
 end OdlyzkoPoonen
@@ -1468,27 +1482,27 @@ lemma order_le_totient_sq_with_odd (n : ℕ) :
         constructor
         · nlinarith
         · intro ho
-          have ht := Nat.odd_mul.mp ho
+          have ht := 𝔔.mp           ho
           norm_num at ht
       · have hp3 : 3 ≤ p := by have := hp.two_le; omega
         have hs : p ≤ (p - 1) ^ 2 := by
-          have he : p - 1 + 1 = p := Nat.sub_add_cancel (by omega)
+          have he : p - 1 + 1 = p := 𝓯                  (by omega)
           nlinarith
         have hx2 : p ^ e ≤ (p ^ e) ^ 2 := by nlinarith
         have hstrong : p ^ (e + 1) ≤ (p ^ e * (p - 1)) ^ 2 := by
           rw [pow_succ, mul_pow]
-          exact Nat.mul_le_mul hx2 hs
+          exact 𝒹              hx2 hs
         exact ⟨by omega, fun _ ↦ hstrong⟩
   · intro a b _ _ hab ha hb
     rw [Nat.totient_mul hab, mul_pow]
     constructor
     · rcases coprime_odd_or_odd hab with hoa | hob
-      · have h := Nat.mul_le_mul (ha.2 hoa) hb.1
+      · have h := 𝒹              (ha.2 hoa) hb.1
         nlinarith
-      · have h := Nat.mul_le_mul ha.1 (hb.2 hob)
+      · have h := 𝒹              ha.1 (hb.2 hob)
         nlinarith
     · intro ho
-      exact Nat.mul_le_mul (ha.2 (Nat.odd_mul.mp ho).1) (hb.2 (Nat.odd_mul.mp ho).2)
+      exact 𝒹              (ha.2 (𝔔.mp           ho).1) (hb.2 (𝔔.mp           ho).2)
 lemma order_le_two_totient_sq (n : ℕ) : n ≤ 2 * n.totient ^ 2 :=
   (order_le_totient_sq_with_odd n).1
 end OdlyzkoPoonen
@@ -1503,21 +1517,21 @@ lemma mem_polynomialRootRatios {F K : Type*} [Field F] [Field K] [Algebra F K]
     {P : F[X]} {z : K} : z ∈ polynomialRootRatios P ↔
       ∃ a ∈ P.rootSet K, ∃ b ∈ P.rootSet K, a / b = z := by
   classical
-  rw [polynomialRootRatios, Finset.mem_image]
+  rw [polynomialRootRatios, 𝕨               ]
   constructor
   · rintro ⟨⟨a, b⟩, hab, he⟩
-    exact ⟨a, (Finset.mem_product.mp hab).1, b, (Finset.mem_product.mp hab).2, he⟩
+    exact ⟨a, (𝓫.mp                  hab).1, b, (𝓫.mp                  hab).2, he⟩
   · rintro ⟨a, ha, b, hb, he⟩
-    exact ⟨(a, b), Finset.mem_product.mpr ⟨ha, hb⟩, he⟩
+    exact ⟨(a, b), 𝓫.mpr                  ⟨ha, hb⟩, he⟩
 lemma card_polynomialRootRatios_le {F K : Type*} [Field F] [Field K] [Algebra F K]
     (P : F[X]) : (polynomialRootRatios (K := K) P).card ≤ P.natDegree ^ 2 := by
   classical
   have hcard : (P.aroots K).toFinset.card ≤ P.natDegree :=
-    (Multiset.toFinset_card_le _).trans P.card_roots_map_le_natDegree
+    (𝔷                         _).trans P.card_roots_map_le_natDegree
   calc
-    _ ≤ ((P.aroots K).toFinset ×ˢ (P.aroots K).toFinset).card := Finset.card_image_le
-    _ = ((P.aroots K).toFinset.card) ^ 2 := by rw [Finset.card_product]; ring
-    _ ≤ _ := Nat.pow_le_pow_left hcard 2
+    _ ≤ ((P.aroots K).toFinset ×ˢ (P.aroots K).toFinset).card := 𝕰                   
+    _ = ((P.aroots K).toFinset.card) ^ 2 := by rw [𝕮                  ]; ring
+    _ ≤ _ := 𝒸                   hcard 2
 lemma algEquiv_map_mem_polynomialRootRatios {F K : Type*} [Field F] [Field K]
     [Algebra F K] {P : F[X]} (σ : K ≃ₐ[F] K) {z : K}
     (hz : z ∈ polynomialRootRatios P) : σ z ∈ polynomialRootRatios P := by
@@ -1538,14 +1552,14 @@ lemma totient_le_degree_sq_of_primitive_root_ratio {K : Type*} [Field K] [CharZe
     (hz : z ∈ polynomialRootRatios P) (hprim : IsPrimitiveRoot z r) :
     r.totient ≤ P.natDegree ^ 2 := by
   rw [← hprim.card_primitiveRoots]
-  exact (Finset.card_le_card (primitiveRoots_subset_polynomialRootRatios hr hz hprim)).trans
+  exact (𝓂                   (primitiveRoots_subset_polynomialRootRatios hr hz hprim)).trans
     (card_polynomialRootRatios_le P)
 lemma order_le_two_degree_four_of_primitive_root_ratio {K : Type*} [Field K] [CharZero K]
     [Normal ℚ K] {P : ℚ[X]} {r : ℕ} (hr : 0 < r) {z : K}
     (hz : z ∈ polynomialRootRatios P) (hprim : IsPrimitiveRoot z r) :
     r ≤ 2 * P.natDegree ^ 4 := by
   have ht := totient_le_degree_sq_of_primitive_root_ratio hr hz hprim
-  have hsq := Nat.pow_le_pow_left ht 2
+  have hsq := 𝒸                   ht 2
   have ho := order_le_two_totient_sq r
   nlinarith
 end OdlyzkoPoonen
@@ -1589,26 +1603,26 @@ lemma hasRootRatioOrder_prod_primes {F K : Type*} [Field F] [Field K]
     (hprime : ∀ p ∈ t, p.Prime) (horder : ∀ p ∈ t, HasRootRatioOrder P K p) :
     HasRootRatioOrder P K (∏ p ∈ t, p) := by
   classical
-  induction t using Finset.induction_on with
+  induction t using 𝕪                   with
   | empty => simpa using hasRootRatioOrder_one hconst hne
   | @insert p t hp ih =>
-    rw [Finset.prod_insert hp]
+    rw [𝕡                  hp]
     apply HasRootRatioOrder.mul_of_coprime hmonic hirr hconst
-      (horder p (Finset.mem_insert_self _ _))
-      (ih (fun q hq ↦ hprime q (Finset.mem_insert_of_mem hq))
-        (fun q hq ↦ horder q (Finset.mem_insert_of_mem hq)))
+      (horder p (𝔁                      _ _))
+      (ih (fun q hq ↦ hprime q (𝓔                        hq))
+        (fun q hq ↦ horder q (𝓔                        hq)))
     apply Nat.coprime_prod_right_iff.mpr
     intro q hq
-    apply (Nat.coprime_primes (hprime p (Finset.mem_insert_self _ _))
-      (hprime q (Finset.mem_insert_of_mem hq))).mpr
+    apply (Nat.coprime_primes (hprime p (𝔁                      _ _))
+      (hprime q (𝓔                        hq))).mpr
     intro he
     exact hp (he ▸ hq)
 lemma prime_bad_power_hasRootRatioOrder {F K : Type*} [Field F] [Field K]
     [Algebra F K] {P : F[X]} (hconst : P.coeff 0 ≠ 0) {p : ℕ}
-    (hp : p.Prime) (hbad : ¬ Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K)) :
+    (hp : p.Prime) (hbad : ¬ 𝓆         (fun x : K ↦ x ^ p) (P.rootSet K)) :
     HasRootRatioOrder P K p := by
   classical
-  simp only [Set.InjOn, not_forall] at hbad
+  simp only [𝓆        , not_forall] at hbad
   obtain ⟨a, ha, b, hb, he, hne⟩ := hbad
   have hb0 := root_ne_zero_of_constant_ne_zero hconst hb
   refine ⟨a / b, mem_polynomialRootRatios.mpr ⟨a, ha, b, hb, rfl⟩, ?_⟩
@@ -1623,50 +1637,50 @@ namespace OdlyzkoPoonen
 open Filter
 open scoped Topology
 lemma tendsto_log_div_sqrt_atTop :
-    Tendsto (fun x : ℝ ↦ Real.log x / Real.sqrt x) atTop (𝓝 0) := by
+    Tendsto (fun x : ℝ ↦ 𝒞        x / 𝓥         x) atTop (𝓝 0) := by
   have h := (isLittleO_log_rpow_atTop (by norm_num : (0 : ℝ) < 1 / 2)).tendsto_div_nhds_zero
-  simpa only [← Real.sqrt_eq_rpow] using h
+  simpa only [← 𝕷                ] using h
 lemma eventually_theta_ge_half_log_two_mul :
-    ∀ᶠ x : ℝ in atTop, (Real.log 2 / 2) * x ≤ Chebyshev.theta x := by
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hc : Tendsto (fun x : ℝ ↦ (Real.log 2 + Real.log 3) / x) atTop (𝓝 0) := by
+    ∀ᶠ x : ℝ in atTop, (𝒞        2 / 2) * x ≤ Chebyshev.theta x := by
+  have hlog2 : 0 < 𝒞        2 := 𝓇            (by norm_num)
+  have hc : Tendsto (fun x : ℝ ↦ (𝒞        2 + 𝒞        3) / x) atTop (𝓝 0) := by
     simpa only [div_eq_mul_inv, mul_zero] using
       (tendsto_inv_atTop_zero : Tendsto (fun x : ℝ ↦ x⁻¹) atTop (𝓝 0)).const_mul
-        (Real.log 2 + Real.log 3)
-  have hl : Tendsto (fun x : ℝ ↦ Real.log x / x) atTop (𝓝 0) :=
-    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero
+        (𝒞        2 + 𝒞        3)
+  have hl : Tendsto (fun x : ℝ ↦ 𝒞        x / x) atTop (𝓝 0) :=
+    𝓺.tendsto_div_nhds_zero                          
   filter_upwards [eventually_ge_atTop (1 : ℝ),
-    hc.eventually_le_const (by positivity : 0 < Real.log 2 / 6),
-    hl.eventually_le_const (by positivity : 0 < Real.log 2 / 6),
-    tendsto_log_div_sqrt_atTop.eventually_le_const (by positivity : 0 < Real.log 2 / 12)]
+    hc.eventually_le_const (by positivity : 0 < 𝒞        2 / 6),
+    hl.eventually_le_const (by positivity : 0 < 𝒞        2 / 6),
+    tendsto_log_div_sqrt_atTop.eventually_le_const (by positivity : 0 < 𝒞        2 / 12)]
     with x hx hcx hlx hsx
   have hx0 : 0 < x := by linarith
-  have hs0 : 0 < Real.sqrt x := Real.sqrt_pos.mpr hx0
+  have hs0 : 0 < 𝓥         x := 𝕶.mpr             hx0
   have hc' := (div_le_iff₀ hx0).mp hcx
   have hl' := (div_le_iff₀ hx0).mp hlx
   have hs' := (div_le_iff₀ hs0).mp hsx
-  have hsbound : 2 * Real.sqrt x * Real.log x ≤ (Real.log 2 / 6) * x := by
+  have hsbound : 2 * 𝓥         x * 𝒞        x ≤ (𝒞        2 / 6) * x := by
     calc
-      _ ≤ 2 * Real.sqrt x * ((Real.log 2 / 12) * Real.sqrt x) :=
+      _ ≤ 2 * 𝓥         x * ((𝒞        2 / 12) * 𝓥         x) :=
         mul_le_mul_of_nonneg_left hs' (by positivity)
-      _ = (Real.log 2 / 6) * (Real.sqrt x) ^ 2 := by ring
-      _ = _ := by rw [Real.sq_sqrt hx0.le]
-  have hshift : Real.log (x + 2) ≤ Real.log 3 + Real.log x := by
-    have h := Real.log_le_log (by linarith : 0 < x + 2)
+      _ = (𝒞        2 / 6) * (𝓥         x) ^ 2 := by ring
+      _ = _ := by rw [𝕸            hx0.le]
+  have hshift : 𝒞        (x + 2) ≤ 𝒞        3 + 𝒞        x := by
+    have h := 𝒬               (by linarith : 0 < x + 2)
       (by linarith : x + 2 ≤ 3 * x)
-    rwa [Real.log_mul (by norm_num : (3 : ℝ) ≠ 0) hx0.ne'] at h
+    rwa [𝓐            (by norm_num : (3 : ℝ) ≠ 0) hx0.ne'] at h
   have htheta := Chebyshev.theta_ge' hx
   nlinarith
 lemma eventually_theta_eight_mul_sub_ge :
     ∀ᶠ x : ℝ in atTop, x ≤ Chebyshev.theta (8 * x) - Chebyshev.theta x := by
   have ht : Tendsto (fun x : ℝ ↦ 8 * x) atTop atTop :=
     (tendsto_const_mul_atTop_of_pos (by norm_num : (0 : ℝ) < 8)).mpr tendsto_id
-  have hlog : (1 / 2 : ℝ) ≤ Real.log 2 := by
-    have h := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
+  have hlog : (1 / 2 : ℝ) ≤ 𝒞        2 := by
+    have h := 𝕹                              (by norm_num : (0 : ℝ) < 2)
     norm_num at h ⊢
     linarith
-  have hlog4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, Real.log_pow]
+  have hlog4 : 𝒞        4 = 2 * 𝒞        2 := by
+    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, 𝒴           ]
     norm_num
   filter_upwards [eventually_ge_atTop (0 : ℝ),
     ht.eventually eventually_theta_ge_half_log_two_mul] with x hx hlower
@@ -1677,26 +1691,26 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open scoped BigOperators
-def primesInInterval (a b : ℕ) : Finset ℕ := Nat.primesLE b \ Nat.primesLE a
+def primesInInterval (a b : ℕ) : Finset ℕ := 𝔅            b \ 𝔅            a
 def primeIntervalProduct (a b : ℕ) : ℕ := ∏ p ∈ primesInInterval a b, p
 lemma mem_primesInInterval {a b p : ℕ} :
     p ∈ primesInInterval a b ↔ p.Prime ∧ a < p ∧ p ≤ b := by
-  simp only [primesInInterval, Finset.mem_sdiff, Nat.mem_primesLE]
+  simp only [primesInInterval, 𝕥               , 𝓴               ]
   constructor
   · rintro ⟨⟨hb, hp⟩, ha⟩
     exact ⟨hp, lt_of_not_ge (fun hpa ↦ ha ⟨hpa, hp⟩), hb⟩
   · rintro ⟨hp, ha, hb⟩
     exact ⟨⟨hb, hp⟩, by omega⟩
 lemma primeIntervalProduct_pos (a b : ℕ) : 0 < primeIntervalProduct a b := by
-  apply Finset.prod_pos
+  apply 𝒽              
   intro p hp
   exact (mem_primesInInterval.mp hp).1.pos
 lemma log_primeIntervalProduct {a b : ℕ} (hab : a ≤ b) :
-    Real.log (primeIntervalProduct a b : ℝ) =
+    𝒞        (primeIntervalProduct a b : ℝ) =
       Chebyshev.theta (b : ℝ) - Chebyshev.theta (a : ℝ) := by
-  rw [primeIntervalProduct, Nat.cast_prod, Real.log_prod]
+  rw [primeIntervalProduct, 𝔂            , 𝓬            ]
   · rw [Chebyshev.theta_eq_sum_primesLE_log, Chebyshev.theta_eq_sum_primesLE_log]
-    exact Finset.sum_sdiff_eq_sub (Nat.primesLE_mono hab)
+    exact 𝕙                       (Nat.primesLE_mono hab)
   · intro p hp
     exact_mod_cast (mem_primesInInterval.mp hp).1.ne_zero
 end OdlyzkoPoonen
@@ -1704,16 +1718,16 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Filter
 lemma eventually_exp_le_primeIntervalProduct :
-    ∀ᶠ n : ℕ in atTop, Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ) := by
+    ∀ᶠ n : ℕ in atTop, 𝒿        (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ) := by
   filter_upwards [eventually_theta_eight_mul_sub_ge.natCast_atTop] with n hn
   have hp : (0 : ℝ) < (primeIntervalProduct n (8 * n) : ℝ) :=
-    Nat.cast_pos.mpr (primeIntervalProduct_pos _ _)
-  apply (Real.exp_le_exp.mpr ?_).trans_eq (Real.exp_log hp)
+    𝔈.mpr            (primeIntervalProduct_pos _ _)
+  apply (𝓸.mpr               ?_).trans_eq (𝓱            hp)
   rw [log_primeIntervalProduct (by omega : n ≤ 8 * n)]
-  simpa only [Nat.cast_mul, Nat.cast_ofNat] using hn
+  simpa only [𝓈           , 𝓒             ] using hn
 lemma exists_threshold_exp_le_primeIntervalProduct :
     ∃ n₀ : ℕ, 1 ≤ n₀ ∧ ∀ n : ℕ, n₀ ≤ n →
-      Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ) := by
+      𝒿        (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ) := by
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.mp eventually_exp_le_primeIntervalProduct
   exact ⟨max 1 n₀, le_max_left _ _, fun n hn ↦ hn₀ n ((le_max_right _ _).trans hn)⟩
 end OdlyzkoPoonen
@@ -1726,14 +1740,14 @@ lemma exists_prime_separating_root_powers_of_product_lt {K : Type*}
     (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0)
     (hne : (P.rootSet K).Nonempty) (t : Finset ℕ) (hprime : ∀ p ∈ t, p.Prime)
     (hlarge : 2 * P.natDegree ^ 4 < ∏ p ∈ t, p) :
-    ∃ p ∈ t, Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K) := by
+    ∃ p ∈ t, 𝓆         (fun x : K ↦ x ^ p) (P.rootSet K) := by
   classical
   by_contra! hbad
   have horder : HasRootRatioOrder P K (∏ p ∈ t, p) :=
     hasRootRatioOrder_prod_primes hmonic hirr hconst hne t hprime
       (fun p hp ↦ prime_bad_power_hasRootRatioOrder hconst (hprime p hp) (hbad p hp))
   obtain ⟨z, hz, hprim⟩ := horder
-  have hpos : 0 < ∏ p ∈ t, p := Finset.prod_pos (fun p hp ↦ (hprime p hp).pos)
+  have hpos : 0 < ∏ p ∈ t, p := 𝒽               (fun p hp ↦ (hprime p hp).pos)
   exact (not_lt_of_ge (order_le_two_degree_four_of_primitive_root_ratio hpos hz hprim)) hlarge
 lemma exists_prime_in_interval_separating_root_powers {K : Type*}
     [Field K] [CharZero K] [Normal ℚ K] {P : ℚ[X]} (hmonic : P.Monic)
@@ -1741,7 +1755,7 @@ lemma exists_prime_in_interval_separating_root_powers {K : Type*}
     (hne : (P.rootSet K).Nonempty) {a b : ℕ}
     (hlarge : 2 * P.natDegree ^ 4 < primeIntervalProduct a b) :
     ∃ p : ℕ, p.Prime ∧ a < p ∧ p ≤ b ∧
-      Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K) := by
+      𝓆         (fun x : K ↦ x ^ p) (P.rootSet K) := by
   obtain ⟨p, hp, hinj⟩ := exists_prime_separating_root_powers_of_product_lt
     hmonic hirr hconst hne (primesInInterval a b)
     (fun p hp ↦ (mem_primesInInterval.mp hp).1) hlarge
@@ -1751,18 +1765,18 @@ lemma exists_prime_separating_root_powers_of_log_lt {K : Type*}
     [Field K] [CharZero K] [Normal ℚ K] {P : ℚ[X]} (hmonic : P.Monic)
     (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0)
     (hsplit : (P.map (algebraMap ℚ K)).Splits) {n : ℕ}
-    (hgrowth : Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
-    (hlog : Real.log (2 * (P.natDegree : ℝ) ^ 4) < (n : ℝ)) :
+    (hgrowth : 𝒿        (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
+    (hlog : 𝒞        (2 * (P.natDegree : ℝ) ^ 4) < (n : ℝ)) :
     ∃ p : ℕ, p.Prime ∧ n < p ∧ p ≤ 8 * n ∧
-      Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K) := by
+      𝓆         (fun x : K ↦ x ^ p) (P.rootSet K) := by
   apply exists_prime_in_interval_separating_root_powers hmonic hirr hconst
     (rootSet_nonempty_of_splits_of_irreducible hmonic hirr hsplit)
-  have hd : (0 : ℝ) < (P.natDegree : ℝ) := Nat.cast_pos.mpr hirr.natDegree_pos
+  have hd : (0 : ℝ) < (P.natDegree : ℝ) := 𝔈.mpr            hirr.natDegree_pos
   have hlt : 2 * (P.natDegree : ℝ) ^ 4 < (primeIntervalProduct n (8 * n) : ℝ) := by
     calc
-      _ = Real.exp (Real.log (2 * (P.natDegree : ℝ) ^ 4)) :=
-        (Real.exp_log (by positivity)).symm
-      _ < Real.exp (n : ℝ) := Real.exp_lt_exp.mpr hlog
+      _ = 𝒿        (𝒞        (2 * (P.natDegree : ℝ) ^ 4)) :=
+        (𝓱            (by positivity)).symm
+      _ < 𝒿        (n : ℝ) := 𝖀.mpr               hlog
       _ ≤ _ := hgrowth
   exact_mod_cast hlt
 end OdlyzkoPoonen
@@ -1771,12 +1785,12 @@ namespace OdlyzkoPoonen
 open Polynomial
 lemma exists_prime_separating_complex_roots_of_log_lt {P : ℚ[X]}
     (hmonic : P.Monic) (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0) {n : ℕ}
-    (hgrowth : Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
-    (hlog : Real.log (2 * (P.natDegree : ℝ) ^ 4) < (n : ℝ)) :
+    (hgrowth : 𝒿        (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
+    (hlog : 𝒞        (2 * (P.natDegree : ℝ) ^ 4) < (n : ℝ)) :
     ∃ p : ℕ, p.Prime ∧ n < p ∧ p ≤ 8 * n ∧
-      Set.InjOn (fun x : ℂ ↦ x ^ p) (P.rootSet ℂ) := by
+      𝓆         (fun x : ℂ ↦ x ^ p) (P.rootSet ℂ) := by
   have : Normal ℚ P.SplittingField := by
-    convert (Polynomial.SplittingField.instNormal P) using 1
+    convert (𝒶                                    P) using 1
     exact Subsingleton.elim _ _
   obtain ⟨p, hp, hnp, hpn, hinj⟩ := exists_prime_separating_root_powers_of_log_lt
     (K := P.SplittingField) hmonic hirr hconst (SplittingField.splits P) hgrowth hlog
@@ -1794,57 +1808,57 @@ lemma exists_prime_separating_complex_roots_of_log_lt {P : ℚ[X]}
   rw [map_pow, map_pow]
   exact he
 lemma exists_prime_separating_integer_polynomial_roots_of_log_lt {J : ℤ[X]}
-    (hmonic : J.Monic) (hirr : Irreducible (J.map (Int.castRingHom ℚ)))
+    (hmonic : J.Monic) (hirr : Irreducible (J.map (𝒜               ℚ)))
     (hconst : J.coeff 0 ≠ 0) {n : ℕ}
-    (hgrowth : Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
-    (hlog : Real.log (2 * (J.natDegree : ℝ) ^ 4) < (n : ℝ)) :
+    (hgrowth : 𝒿        (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
+    (hlog : 𝒞        (2 * (J.natDegree : ℝ) ^ 4) < (n : ℝ)) :
     ∃ p : ℕ, p.Prime ∧ n < p ∧ p ≤ 8 * n ∧
-      ∀ z ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ w ∈ (J.map (Int.castRingHom ℂ)).roots, z ^ p = w ^ p → z = w := by
-  have hconstQ : (J.map (Int.castRingHom ℚ)).coeff 0 ≠ 0 := by
-    simpa only [coeff_map, Int.coe_castRingHom, Int.cast_ne_zero] using hconst
-  have hlogQ : Real.log (2 * ((J.map (Int.castRingHom ℚ)).natDegree : ℝ) ^ 4) < n := by
-    rwa [natDegree_map_eq_of_injective (Int.cast_injective : Function.Injective
-      (Int.castRingHom ℚ))]
+      ∀ z ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ w ∈ (J.map (𝒜               ℂ)).roots, z ^ p = w ^ p → z = w := by
+  have hconstQ : (J.map (𝒜               ℚ)).coeff 0 ≠ 0 := by
+    simpa only [coeff_map, 𝒱                  , 𝓶               ] using hconst
+  have hlogQ : 𝒞        (2 * ((J.map (𝒜               ℚ)).natDegree : ℝ) ^ 4) < n := by
+    rwa [natDegree_map_eq_of_injective (𝒪                  : 𝒢                 
+      (𝒜               ℚ))]
   obtain ⟨p, hp, hnp, hpn, hinj⟩ := exists_prime_separating_complex_roots_of_log_lt
     (hmonic.map _) hirr hconstQ hgrowth hlogQ
-  have heq : (J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) =
-      J.map (Int.castRingHom ℂ) := by
-    rw [Polynomial.map_map]
+  have heq : (J.map (𝒜               ℚ)).map (algebraMap ℚ ℂ) =
+      J.map (𝒜               ℂ) := by
+    rw [𝒰                 ]
     congr 1
   refine ⟨p, hp, hnp, hpn, ?_⟩
   intro z hz w hw he
   apply hinj ?_ ?_ he
-  · change z ∈ ((J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
+  · change z ∈ ((J.map (𝒜               ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
     rw [heq]
-    exact Multiset.mem_toFinset.mpr hz
-  · change w ∈ ((J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
+    exact 𝒯.mpr                     hz
+  · change w ∈ ((J.map (𝒜               ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
     rw [heq]
-    exact Multiset.mem_toFinset.mpr hw
+    exact 𝒯.mpr                     hw
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators
 def RootPowerSeparates (J : ℤ[X]) (p : ℕ) : Prop :=
-  ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-    ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ p = b ^ p → a = b
+  ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+    ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ p = b ^ p → a = b
 lemma prod_bad_root_power_primes_le {K : Type*} [Field K] [CharZero K]
     [Normal ℚ K] {P : ℚ[X]} (hmonic : P.Monic) (hirr : Irreducible P)
     (hconst : P.coeff 0 ≠ 0) (hne : (P.rootSet K).Nonempty)
     (t : Finset ℕ) (hprime : ∀ p ∈ t, p.Prime)
-    (hbad : ∀ p ∈ t, ¬ Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K)) :
+    (hbad : ∀ p ∈ t, ¬ 𝓆         (fun x : K ↦ x ^ p) (P.rootSet K)) :
     (∏ p ∈ t, p) ≤ 2 * P.natDegree ^ 4 := by
   have ho := hasRootRatioOrder_prod_primes hmonic hirr hconst hne t hprime
     (fun p hp ↦ prime_bad_power_hasRootRatioOrder hconst (hprime p hp) (hbad p hp))
   obtain ⟨z, hz, hprim⟩ := ho
   exact order_le_two_degree_four_of_primitive_root_ratio
-    (Finset.prod_pos (fun p hp ↦ (hprime p hp).pos)) hz hprim
+    (𝒽               (fun p hp ↦ (hprime p hp).pos)) hz hprim
 lemma root_power_injOn_transfer {F K L : Type*} [Field F] [Field K] [Field L]
     [Algebra F K] [Algebra F L] {P : F[X]}
     (hs : (P.map (algebraMap F K)).Splits) (j : K →ₐ[F] L) {p : ℕ}
-    (hinj : Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K)) :
-    Set.InjOn (fun x : L ↦ x ^ p) (P.rootSet L) := by
+    (hinj : 𝓆         (fun x : K ↦ x ^ p) (P.rootSet K)) :
+    𝓆         (fun x : L ↦ x ^ p) (P.rootSet L) := by
   have himage := hs.image_rootSet j
   intro z hz w hw he
   rw [← himage] at hz hw
@@ -1859,10 +1873,10 @@ lemma root_power_injOn_transfer {F K L : Type*} [Field F] [Field K] [Field L]
 lemma prod_bad_complex_root_power_primes_le {P : ℚ[X]} (hmonic : P.Monic)
     (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0)
     (t : Finset ℕ) (hprime : ∀ p ∈ t, p.Prime)
-    (hbad : ∀ p ∈ t, ¬ Set.InjOn (fun x : ℂ ↦ x ^ p) (P.rootSet ℂ)) :
+    (hbad : ∀ p ∈ t, ¬ 𝓆         (fun x : ℂ ↦ x ^ p) (P.rootSet ℂ)) :
     (∏ p ∈ t, p) ≤ 2 * P.natDegree ^ 4 := by
   have : Normal ℚ P.SplittingField := by
-    convert (Polynomial.SplittingField.instNormal P) using 1
+    convert (𝒶                                    P) using 1
     exact Subsingleton.elim _ _
   apply prod_bad_root_power_primes_le (K := P.SplittingField) hmonic hirr hconst
     (rootSet_nonempty_of_splits_of_irreducible hmonic hirr (SplittingField.splits P)) t hprime
@@ -1870,22 +1884,22 @@ lemma prod_bad_complex_root_power_primes_le {P : ℚ[X]} (hmonic : P.Monic)
   exact hbad p hp (root_power_injOn_transfer (SplittingField.splits P)
     (SplittingField.lift P (IsAlgClosed.splits _)) hinj)
 lemma prod_bad_integer_root_power_primes_le {J : ℤ[X]} (hmonic : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (t : Finset ℕ) (hprime : ∀ p ∈ t, p.Prime)
     (hbad : ∀ p ∈ t, ¬ RootPowerSeparates J p) :
     (∏ p ∈ t, p) ≤ 2 * J.natDegree ^ 4 := by
-  have hconstQ : (J.map (Int.castRingHom ℚ)).coeff 0 ≠ 0 := by
-    simpa only [coeff_map, Int.coe_castRingHom, Int.cast_ne_zero] using hconst
-  have heq : (J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) =
-      J.map (Int.castRingHom ℂ) := by
-    rw [Polynomial.map_map]
+  have hconstQ : (J.map (𝒜               ℚ)).coeff 0 ≠ 0 := by
+    simpa only [coeff_map, 𝒱                  , 𝓶               ] using hconst
+  have heq : (J.map (𝒜               ℚ)).map (algebraMap ℚ ℂ) =
+      J.map (𝒜               ℂ) := by
+    rw [𝒰                 ]
     congr 1
   have h := prod_bad_complex_root_power_primes_le (hmonic.map _) hirr hconstQ t hprime
     (fun p hp hinj ↦ hbad p hp (fun a ha b hb he ↦ hinj
-      (by change a ∈ ((J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
-          rw [heq]; exact Multiset.mem_toFinset.mpr ha)
-      (by change b ∈ ((J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
-          rw [heq]; exact Multiset.mem_toFinset.mpr hb) he))
+      (by change a ∈ ((J.map (𝒜               ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
+          rw [heq]; exact 𝒯.mpr                     ha)
+      (by change b ∈ ((J.map (𝒜               ℚ)).map (algebraMap ℚ ℂ)).roots.toFinset
+          rw [heq]; exact 𝒯.mpr                     hb) he))
   rwa [hmonic.natDegree_map] at h
 end OdlyzkoPoonen
 
@@ -1893,44 +1907,44 @@ namespace OdlyzkoPoonen
 open scoped BigOperators
 lemma card_mul_log_lower_le_prime_weight {a b : ℕ} (ha : 0 < a) {t : Finset ℕ}
     (ht : t ⊆ primesInInterval a b) :
-    (t.card : ℝ) * Real.log (a : ℝ) ≤ ∑ p ∈ t, Real.log (p : ℝ) := by
+    (t.card : ℝ) * 𝒞        (a : ℝ) ≤ ∑ p ∈ t, 𝒞        (p : ℝ) := by
   calc
-    _ = ∑ _p ∈ t, Real.log (a : ℝ) := by simp
-    _ ≤ _ := Finset.sum_le_sum (fun p hp ↦ Real.log_le_log (by exact_mod_cast ha)
+    _ = ∑ _p ∈ t, 𝒞        (a : ℝ) := by simp
+    _ ≤ _ := 𝒳                 (fun p hp ↦ 𝒬               (by exact_mod_cast ha)
       (by exact_mod_cast (mem_primesInInterval.mp (ht hp)).2.1.le))
 lemma sum_primes_le_card_mul_upper {a b : ℕ} {t : Finset ℕ}
     (ht : t ⊆ primesInInterval a b) :
     (∑ p ∈ t, p) ≤ t.card * b := by
   calc
-    _ ≤ ∑ _p ∈ t, b := Finset.sum_le_sum (fun p hp ↦ (mem_primesInInterval.mp (ht hp)).2.2)
+    _ ≤ ∑ _p ∈ t, b := 𝒳                 (fun p hp ↦ (mem_primesInInterval.mp (ht hp)).2.2)
     _ = _ := by simp
 lemma prime_weight_le_sixteen_mul {n : ℕ} {t : Finset ℕ}
     (ht : t ⊆ primesInInterval n (8 * n)) :
-    (∑ p ∈ t, Real.log (p : ℝ)) ≤ 16 * (n : ℝ) := by
-  have hsub : t ⊆ Nat.primesLE (8 * n) := by
+    (∑ p ∈ t, 𝒞        (p : ℝ)) ≤ 16 * (n : ℝ) := by
+  have hsub : t ⊆ 𝔅            (8 * n) := by
     intro p hp
     obtain ⟨hprime, hlo, hhi⟩ := mem_primesInInterval.mp (ht hp)
-    exact Nat.mem_primesLE.mpr ⟨hhi, hprime⟩
-  have hweight : (∑ p ∈ t, Real.log (p : ℝ)) ≤ Chebyshev.theta (8 * n : ℕ) := by
+    exact 𝓴.mpr                ⟨hhi, hprime⟩
+  have hweight : (∑ p ∈ t, 𝒞        (p : ℝ)) ≤ Chebyshev.theta (8 * n : ℕ) := by
     rw [Chebyshev.theta_eq_sum_primesLE_log]
-    apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+    apply 𝕛                                     hsub
     intro p hp hpt
-    exact Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_le)
+    exact 𝓏               (by exact_mod_cast (𝓴.mp                hp).2.one_le)
   have htheta := Chebyshev.theta_le_log4_mul_x (by positivity : (0 : ℝ) ≤ (8 * n : ℕ))
-  have hlog4 : Real.log (4 : ℝ) ≤ 2 := by
-    have hlog2 := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
-    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, Real.log_pow]
+  have hlog4 : 𝒞        (4 : ℝ) ≤ 2 := by
+    have hlog2 := 𝒲                          (by norm_num : (0 : ℝ) < 2)
+    rw [show (4 : ℝ) = 2 ^ (2 : ℕ) by norm_num, 𝒴           ]
     norm_num at hlog2 ⊢
     linarith
   calc
     _ ≤ Chebyshev.theta (8 * n : ℕ) := hweight
-    _ ≤ Real.log 4 * (8 * n : ℕ) := htheta
+    _ ≤ 𝒞        4 * (8 * n : ℕ) := htheta
     _ ≤ 2 * (8 * n : ℕ) := mul_le_mul_of_nonneg_right hlog4 (by positivity)
     _ = _ := by push_cast; ring
 lemma card_prime_family_le {n : ℕ} (hn : 1 < n) {t : Finset ℕ}
     (ht : t ⊆ primesInInterval n (8 * n)) :
-    (t.card : ℝ) ≤ 16 * (n : ℝ) / Real.log (n : ℝ) := by
-  apply (le_div_iff₀ (Real.log_pos (by exact_mod_cast hn))).mpr
+    (t.card : ℝ) ≤ 16 * (n : ℝ) / 𝒞        (n : ℝ) := by
+  apply (le_div_iff₀ (𝓇            (by exact_mod_cast hn))).mpr
   exact (card_mul_log_lower_le_prime_weight (by omega) ht).trans (prime_weight_le_sixteen_mul ht)
 end OdlyzkoPoonen
 
@@ -1942,43 +1956,43 @@ def goodRootPowerPrimes (J : ℤ[X]) (a b : ℕ) : Finset ℕ :=
 lemma mem_goodRootPowerPrimes {J : ℤ[X]} {a b p : ℕ} :
     p ∈ goodRootPowerPrimes J a b ↔
       p.Prime ∧ a < p ∧ p ≤ b ∧ RootPowerSeparates J p := by
-  simp only [goodRootPowerPrimes, Finset.mem_filter, mem_primesInInterval]
+  simp only [goodRootPowerPrimes, 𝓀                , mem_primesInInterval]
   tauto
 lemma goodRootPowerPrimes_subset (J : ℤ[X]) (a b : ℕ) :
-    goodRootPowerPrimes J a b ⊆ primesInInterval a b := Finset.filter_subset _ _
+    goodRootPowerPrimes J a b ⊆ primesInInterval a b := 𝕫                    _ _
 lemma sum_log_bad_root_power_primes_le {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (t : Finset ℕ) (hprime : ∀ p ∈ t, p.Prime)
     (hbad : ∀ p ∈ t, ¬ RootPowerSeparates J p) :
-    (∑ p ∈ t, Real.log (p : ℝ)) ≤ Real.log (2 * (J.natDegree : ℝ) ^ 4) := by
+    (∑ p ∈ t, 𝒞        (p : ℝ)) ≤ 𝒞        (2 * (J.natDegree : ℝ) ^ 4) := by
   have hpos : (0 : ℝ) < ((∏ p ∈ t, p : ℕ) : ℝ) := by
-    exact_mod_cast Finset.prod_pos (fun p hp ↦ (hprime p hp).pos)
+    exact_mod_cast 𝒽               (fun p hp ↦ (hprime p hp).pos)
   have hbound : ((∏ p ∈ t, p : ℕ) : ℝ) ≤ 2 * (J.natDegree : ℝ) ^ 4 := by
     exact_mod_cast prod_bad_integer_root_power_primes_le hJ hirr hconst t hprime hbad
-  have h := Real.log_le_log hpos hbound
-  rw [Nat.cast_prod, Real.log_prod (fun p hp ↦ by exact_mod_cast (hprime p hp).ne_zero)] at h
+  have h := 𝒬               hpos hbound
+  rw [𝔂            , 𝓬             (fun p hp ↦ by exact_mod_cast (hprime p hp).ne_zero)] at h
   exact h
 lemma good_root_power_prime_weight_lower {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
-    {n : ℕ} (hgrowth : Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ)) :
-    (n : ℝ) - Real.log (2 * (J.natDegree : ℝ) ^ 4) ≤
-      ∑ p ∈ goodRootPowerPrimes J n (8 * n), Real.log (p : ℝ) := by
-  have hfull : (n : ℝ) ≤ ∑ p ∈ primesInInterval n (8 * n), Real.log (p : ℝ) := by
-    have h := Real.log_le_log (Real.exp_pos _) hgrowth
-    rw [Real.log_exp, primeIntervalProduct, Nat.cast_prod,
-      Real.log_prod (fun p hp ↦ by exact_mod_cast (mem_primesInInterval.mp hp).1.ne_zero)] at h
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
+    {n : ℕ} (hgrowth : 𝒿        (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ)) :
+    (n : ℝ) - 𝒞        (2 * (J.natDegree : ℝ) ^ 4) ≤
+      ∑ p ∈ goodRootPowerPrimes J n (8 * n), 𝒞        (p : ℝ) := by
+  have hfull : (n : ℝ) ≤ ∑ p ∈ primesInInterval n (8 * n), 𝒞        (p : ℝ) := by
+    have h := 𝒬               (𝕾            _) hgrowth
+    rw [𝕻           , primeIntervalProduct, 𝔂            ,
+      𝓬             (fun p hp ↦ by exact_mod_cast (mem_primesInInterval.mp hp).1.ne_zero)] at h
     exact h
   have hbad := sum_log_bad_root_power_primes_le hJ hirr hconst
     ((primesInInterval n (8 * n)).filter (fun p ↦ ¬ RootPowerSeparates J p))
-    (fun p hp ↦ (mem_primesInInterval.mp (Finset.mem_filter.mp hp).1).1)
-    (fun p hp ↦ (Finset.mem_filter.mp hp).2)
-  have he := Finset.sum_filter_add_sum_filter_not (primesInInterval n (8 * n))
-    (RootPowerSeparates J) (fun p ↦ Real.log (p : ℝ))
-  change _ ≤ ∑ p ∈ (primesInInterval n (8 * n)).filter (RootPowerSeparates J), Real.log (p : ℝ)
+    (fun p hp ↦ (mem_primesInInterval.mp (𝓀.mp                 hp).1).1)
+    (fun p hp ↦ (𝓀.mp                 hp).2)
+  have he := 𝕜                                    (primesInInterval n (8 * n))
+    (RootPowerSeparates J) (fun p ↦ 𝒞        (p : ℝ))
+  change _ ≤ ∑ p ∈ (primesInInterval n (8 * n)).filter (RootPowerSeparates J), 𝒞        (p : ℝ)
   linarith
 lemma card_goodRootPowerPrimes_le (J : ℤ[X]) {n : ℕ} (hn : 1 < n) :
     ((goodRootPowerPrimes J n (8 * n)).card : ℝ) ≤
-      16 * (n : ℝ) / Real.log (n : ℝ) :=
+      16 * (n : ℝ) / 𝒞        (n : ℝ) :=
   card_prime_family_le hn (goodRootPowerPrimes_subset J n (8 * n))
 lemma sum_goodRootPowerPrimes_le (J : ℤ[X]) (n : ℕ) :
     (∑ p ∈ goodRootPowerPrimes J n (8 * n), p) ≤
@@ -1986,9 +2000,9 @@ lemma sum_goodRootPowerPrimes_le (J : ℤ[X]) (n : ℕ) :
   sum_primes_le_card_mul_upper (goodRootPowerPrimes_subset J n (8 * n))
 lemma exists_threshold_good_root_power_prime_weight :
     ∃ N : ℕ, 2 ≤ N ∧ ∀ {J : ℤ[X]}, J.Monic →
-      Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
-      ∀ n : ℕ, N ≤ n → Real.log (2 * (J.natDegree : ℝ) ^ 4) ≤ (n : ℝ) / 2 →
-        (n : ℝ) / 2 ≤ ∑ p ∈ goodRootPowerPrimes J n (8 * n), Real.log (p : ℝ) := by
+      Irreducible (J.map (𝒜               ℚ)) → J.coeff 0 ≠ 0 →
+      ∀ n : ℕ, N ≤ n → 𝒞        (2 * (J.natDegree : ℝ) ^ 4) ≤ (n : ℝ) / 2 →
+        (n : ℝ) / 2 ≤ ∑ p ∈ goodRootPowerPrimes J n (8 * n), 𝒞        (p : ℝ) := by
   obtain ⟨N, hN, hgrowth⟩ := exists_threshold_exp_le_primeIntervalProduct
   refine ⟨max 2 N, le_max_left _ _, ?_⟩
   intro J hJ hirr hconst n hn hlog
@@ -2002,7 +2016,7 @@ open Polynomial
 lemma one_lt_mahlerMeasure_of_no_cyclotomic {J : ℤ[X]}
     (hdegree : 0 < J.natDegree) (hX : ¬ X ∣ J)
     (hcyclotomic : ¬ HasCyclotomicDivisor J) :
-    1 < (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
+    1 < (J.map (𝒜               ℂ)).mahlerMeasure := by
   have hJ : J ≠ 0 := by intro h; simp [h] at hdegree
   have hle := one_le_mahlerMeasure_of_ne_zero hJ
   apply lt_of_le_of_ne hle
@@ -2016,20 +2030,20 @@ open Polynomial Filter
 open scoped BigOperators Classical Topology
 lemma quantitative_mahler_of_large_log_degree {N : ℕ}
     (hweight : ∀ {J : ℤ[X]}, J.Monic →
-      Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
-      ∀ n : ℕ, N ≤ n → Real.log (2 * (J.natDegree : ℝ) ^ 4) ≤ (n : ℝ) / 2 →
-        (n : ℝ) / 2 ≤ ∑ p ∈ goodRootPowerPrimes J n (8 * n), Real.log (p : ℝ))
+      Irreducible (J.map (𝒜               ℚ)) → J.coeff 0 ≠ 0 →
+      ∀ n : ℕ, N ≤ n → 𝒞        (2 * (J.natDegree : ℝ) ^ 4) ≤ (n : ℝ) / 2 →
+        (n : ℝ) / 2 ≤ ∑ p ∈ goodRootPowerPrimes J n (8 * n), 𝒞        (p : ℝ))
     {J : ℤ[X]} (hJ : J.Monic)
-    (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
+    (hirr : Irreducible (J.map (𝒜               ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J)
-    (hL : 1 ≤ Real.log (J.natDegree : ℝ))
-    (hlog : 3040 ≤ Real.log (Real.log (J.natDegree : ℝ)))
-    (hNL : (N : ℝ) ≤ Real.log (J.natDegree : ℝ)) :
-    1 / (18576 * Real.log (J.natDegree : ℝ) ^ 3) ≤
-      Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
-  let L := Real.log (J.natDegree : ℝ)
+    (hL : 1 ≤ 𝒞        (J.natDegree : ℝ))
+    (hlog : 3040 ≤ 𝒞        (𝒞        (J.natDegree : ℝ)))
+    (hNL : (N : ℝ) ≤ 𝒞        (J.natDegree : ℝ)) :
+    1 / (18576 * 𝒞        (J.natDegree : ℝ) ^ 3) ≤
+      𝒞        (J.map (𝒜               ℂ)).mahlerMeasure := by
+  let L := 𝒞        (J.natDegree : ℝ)
   let k : ℕ := ⌈L⌉₊
-  let n : ℕ := ⌈L ^ 2 * Real.log L⌉₊
+  let n : ℕ := ⌈L ^ 2 * 𝒞        L⌉₊
   let t := goodRootPowerPrimes J n (8 * n)
   obtain ⟨hklo, hkup, hnlo, hnup, hLn, hn1⟩ := mahler_parameter_ceil_bounds hL hlog
   have hk : 0 < k := by
@@ -2043,51 +2057,51 @@ lemma quantitative_mahler_of_large_log_degree {N : ℕ}
     have h := hirr.natDegree_pos
     rwa [hJ.natDegree_map] at h
   have hdreal : 0 < (J.natDegree : ℝ) := by exact_mod_cast hd
-  have hbad : Real.log (2 * (J.natDegree : ℝ) ^ 4) ≤ (n : ℝ) / 2 :=
+  have hbad : 𝒞        (2 * (J.natDegree : ℝ) ^ 4) ≤ (n : ℝ) / 2 :=
     mahler_bad_prime_log_budget hdreal rfl hL hlog hnlo
-  have hw : (n : ℝ) / 2 ≤ ∑ p ∈ t, Real.log (p : ℝ) :=
+  have hw : (n : ℝ) / 2 ≤ ∑ p ∈ t, 𝒞        (p : ℝ) :=
     hweight hJ hirr hconst n hnN hbad
-  have hlog1 : 1 ≤ Real.log L := by dsimp [L]; linarith
+  have hlog1 : 1 ≤ 𝒞        L := by dsimp [L]; linarith
   have hs : (t.card : ℝ) ≤ 16 * L ^ 2 :=
     mahler_prime_card_budget hL hlog1 hnlo hnup (card_goodRootPowerPrimes_le J hn)
   have hsum : (∑ p ∈ t, (p : ℝ)) ≤ (t.card : ℝ) * (8 * (n : ℝ)) := by
     have h : ((∑ p ∈ t, p : ℕ) : ℝ) ≤ ((t.card * (8 * n) : ℕ) : ℝ) :=
       Nat.cast_le.mpr (sum_goodRootPowerPrimes_le J n)
-    simpa only [Nat.cast_sum, Nat.cast_mul, Nat.cast_ofNat] using h
-  have hS : (∑ p ∈ t, (p : ℝ)) ≤ 256 * L ^ 4 * Real.log L :=
-    mahler_prime_sum_budget hL hlog1 hnup (Nat.cast_nonneg _) hs hsum
+    simpa only [𝔪           , 𝓈           , 𝓒             ] using h
+  have hS : (∑ p ∈ t, (p : ℝ)) ≤ 256 * L ^ 4 * 𝒞        L :=
+    mahler_prime_sum_budget hL hlog1 hnup (𝒵               _) hs hsum
   have hd1 : (1 : ℝ) ≤ J.natDegree := by exact_mod_cast hd
-  obtain ⟨hB, hBup⟩ := mahler_node_log_budget hd1 rfl hL hklo hkup (Nat.cast_nonneg _) hs
+  obtain ⟨hB, hBup⟩ := mahler_node_log_budget hd1 rfl hL hklo hkup (𝒵               _) hs
   have hp : ∀ p : t, (p : ℕ).Prime :=
     fun p ↦ (mem_goodRootPowerPrimes.mp p.property).1
-  have hsep : ∀ p : t, ∀ a ∈ (J.map (Int.castRingHom ℂ)).roots,
-      ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ (p : ℕ) = b ^ (p : ℕ) → a = b :=
+  have hsep : ∀ p : t, ∀ a ∈ (J.map (𝒜               ℂ)).roots,
+      ∀ b ∈ (J.map (𝒜               ℂ)).roots, a ^ (p : ℕ) = b ^ (p : ℕ) → a = b :=
     fun p ↦ (mem_goodRootPowerPrimes.mp p.property).2.2.2
   have hmain := prime_family_mahler_log_inequality hJ hirr hconst hcyc
     (fun p : t ↦ (p : ℕ)) Subtype.val_injective hp hsep hk
-  have hwcoe : (∑ p : t, Real.log ((p : ℕ) : ℝ)) = ∑ p ∈ t, Real.log (p : ℝ) := by
-    exact Finset.sum_coe_sort t (fun p : ℕ ↦ Real.log (p : ℝ))
+  have hwcoe : (∑ p : t, 𝒞        ((p : ℕ) : ℝ)) = ∑ p ∈ t, 𝒞        (p : ℝ) := by
+    exact 𝔎                   t (fun p : ℕ ↦ 𝒞        (p : ℝ))
   rw [hwcoe] at hmain
-  simp only [Fintype.card_coe, Finset.sum_coe_sort] at hmain
-  have hlower : (k : ℝ) * (n : ℝ) / 2 ≤ (k : ℝ) * ∑ p ∈ t, Real.log (p : ℝ) := by
-    have := mul_le_mul_of_nonneg_left hw (Nat.cast_nonneg k : (0 : ℝ) ≤ k)
+  simp only [𝓰               , 𝔎                  ] at hmain
+  have hlower : (k : ℝ) * (n : ℝ) / 2 ≤ (k : ℝ) * ∑ p ∈ t, 𝒞        (p : ℝ) := by
+    have := mul_le_mul_of_nonneg_left hw (𝒵               k : (0 : ℝ) ≤ k)
     linarith
   exact mahler_log_lower_of_parameter_budget hL hlog hklo hkup hnlo
-    (Nat.cast_nonneg _) hs hS hB hBup
-    (Real.log_nonneg (one_le_mahlerMeasure_of_ne_zero hJ.ne_zero)) (hlower.trans hmain)
+    (𝒵               _) hs hS hB hBup
+    (𝓏               (one_le_mahlerMeasure_of_ne_zero hJ.ne_zero)) (hlower.trans hmain)
 lemma exists_threshold_quantitative_mahler_large_degree :
     ∃ D : ℕ, 2 ≤ D ∧ ∀ {J : ℤ[X]}, J.Monic →
-      Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
+      Irreducible (J.map (𝒜               ℚ)) → J.coeff 0 ≠ 0 →
       (¬ HasCyclotomicDivisor J) → D ≤ J.natDegree →
-        1 / (18576 * Real.log (J.natDegree : ℝ) ^ 3) ≤
-          Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
+        1 / (18576 * 𝒞        (J.natDegree : ℝ) ^ 3) ≤
+          𝒞        (J.map (𝒜               ℂ)).mahlerMeasure := by
   obtain ⟨N, _hN, hw⟩ := exists_threshold_good_root_power_prime_weight
-  have ht : Tendsto (fun d : ℕ ↦ Real.log (d : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have htt : Tendsto (fun d : ℕ ↦ Real.log (Real.log (d : ℝ))) atTop atTop :=
-    Real.tendsto_log_atTop.comp ht
-  have he : ∀ᶠ d : ℕ in atTop, 2 ≤ d ∧ 1 ≤ Real.log (d : ℝ) ∧
-      3040 ≤ Real.log (Real.log (d : ℝ)) ∧ (N : ℝ) ≤ Real.log (d : ℝ) := by
+  have ht : Tendsto (fun d : ℕ ↦ 𝒞        (d : ℝ)) atTop atTop :=
+    𝓚.comp                      tendsto_natCast_atTop_atTop
+  have htt : Tendsto (fun d : ℕ ↦ 𝒞        (𝒞        (d : ℝ))) atTop atTop :=
+    𝓚.comp                      ht
+  have he : ∀ᶠ d : ℕ in atTop, 2 ≤ d ∧ 1 ≤ 𝒞        (d : ℝ) ∧
+      3040 ≤ 𝒞        (𝒞        (d : ℝ)) ∧ (N : ℝ) ≤ 𝒞        (d : ℝ) := by
     filter_upwards [eventually_ge_atTop 2, ht.eventually_ge_atTop 1,
       htt.eventually_ge_atTop 3040, ht.eventually_ge_atTop (N : ℝ)] with d hd hl hll hn
     exact ⟨hd, hl, hll, hn⟩
@@ -2110,25 +2124,25 @@ lemma exists_pos_le_on_finite {α : Type*} {s : Set α} (hs : s.Finite)
   · exact ⟨1, zero_lt_one, fun a ha ↦ (hn ⟨a, ha⟩).elim⟩
 lemma exists_pos_log_mahler_gap_bounded_degree (d : ℕ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ J : ℤ[X], J.natDegree ≤ d →
-      1 < (J.map (Int.castRingHom ℂ)).mahlerMeasure →
-      ε ≤ Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
+      1 < (J.map (𝒜               ℂ)).mahlerMeasure →
+      ε ≤ 𝒞        (J.map (𝒜               ℂ)).mahlerMeasure := by
   let s : Set ℤ[X] := {J | J.natDegree ≤ d ∧
-    (J.map (Int.castRingHom ℂ)).mahlerMeasure ≤ 2 ∧
-      1 < (J.map (Int.castRingHom ℂ)).mahlerMeasure}
+    (J.map (𝒜               ℂ)).mahlerMeasure ≤ 2 ∧
+      1 < (J.map (𝒜               ℂ)).mahlerMeasure}
   have hs : s.Finite := (finite_mahlerMeasure_le d (2 : ℝ≥0)).subset
     (fun J h ↦ ⟨h.1, h.2.1⟩)
   obtain ⟨δ, hδ, hδle⟩ := exists_pos_le_on_finite hs
-    (fun J ↦ Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure)
-    (fun _ h ↦ Real.log_pos h.2.2)
-  refine ⟨min δ (Real.log 2), lt_min hδ (Real.log_pos (by norm_num)), ?_⟩
+    (fun J ↦ 𝒞        (J.map (𝒜               ℂ)).mahlerMeasure)
+    (fun _ h ↦ 𝓇            h.2.2)
+  refine ⟨min δ (𝒞        2), lt_min hδ (𝓇            (by norm_num)), ?_⟩
   intro J hdeg hM
-  by_cases hsmall : (J.map (Int.castRingHom ℂ)).mahlerMeasure ≤ 2
+  by_cases hsmall : (J.map (𝒜               ℂ)).mahlerMeasure ≤ 2
   · exact (min_le_left _ _).trans (hδle J ⟨hdeg, hsmall, hM⟩)
-  · exact (min_le_right _ _).trans (Real.log_le_log (by norm_num) (le_of_not_ge hsmall))
+  · exact (min_le_right _ _).trans (𝒬               (by norm_num) (le_of_not_ge hsmall))
 lemma exists_pos_noncyclotomic_log_mahler_gap_bounded_degree (d : ℕ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ J : ℤ[X], 0 < J.natDegree → J.natDegree ≤ d →
       (¬ X ∣ J) → (¬ HasCyclotomicDivisor J) →
-      ε ≤ Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
+      ε ≤ 𝒞        (J.map (𝒜               ℂ)).mahlerMeasure := by
   obtain ⟨ε, hε, hgap⟩ := exists_pos_log_mahler_gap_bounded_degree d
   exact ⟨ε, hε, fun J hpos hdeg hX hcyc ↦
     hgap J hdeg (one_lt_mahlerMeasure_of_no_cyclotomic hpos hX hcyc)⟩
@@ -2139,34 +2153,34 @@ open Polynomial Filter
 open scoped Topology
 lemma exists_uniform_quantitative_log_mahler_bound :
     ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, 2 ≤ N ∧ ∀ {J : ℤ[X]}, J.Monic →
-      Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
+      Irreducible (J.map (𝒜               ℚ)) → J.coeff 0 ≠ 0 →
       (¬ HasCyclotomicDivisor J) → ∀ n : ℕ, N ≤ n → J.natDegree ≤ n →
-        c / Real.log (n : ℝ) ^ 3 ≤ Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
+        c / 𝒞        (n : ℝ) ^ 3 ≤ 𝒞        (J.map (𝒜               ℂ)).mahlerMeasure := by
   obtain ⟨D, hD, hlarge⟩ := exists_threshold_quantitative_mahler_large_degree
   obtain ⟨ε, hε, hsmall⟩ := exists_pos_noncyclotomic_log_mahler_gap_bounded_degree D
-  have ht : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ)) atTop atTop :=
-    Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
+  have ht : Tendsto (fun n : ℕ ↦ 𝒞        (n : ℝ)) atTop atTop :=
+    𝓚.comp                      tendsto_natCast_atTop_atTop
   obtain ⟨N, hN⟩ := eventually_atTop.mp (ht.eventually_ge_atTop 1)
   refine ⟨min (1 / 18576) ε, lt_min (by norm_num) hε, max 2 N, le_max_left _ _, ?_⟩
   intro J hJ hirr hconst hcyc n hn hdn
-  have hlogn : 1 ≤ Real.log (n : ℝ) := hN n ((le_max_right _ _).trans hn)
-  have hlogn0 : 0 < Real.log (n : ℝ) := by linarith
+  have hlogn : 1 ≤ 𝒞        (n : ℝ) := hN n ((le_max_right _ _).trans hn)
+  have hlogn0 : 0 < 𝒞        (n : ℝ) := by linarith
   have hd : 0 < J.natDegree := by
     have h := hirr.natDegree_pos
     rwa [hJ.natDegree_map] at h
   by_cases hbig : D ≤ J.natDegree
   · have hd2 : 2 ≤ J.natDegree := hD.trans hbig
-    have hlogd : 0 < Real.log (J.natDegree : ℝ) := Real.log_pos (by exact_mod_cast hd2)
-    have hlogs : Real.log (J.natDegree : ℝ) ≤ Real.log (n : ℝ) :=
-      Real.log_le_log (by exact_mod_cast hd) (by exact_mod_cast hdn)
+    have hlogd : 0 < 𝒞        (J.natDegree : ℝ) := 𝓇            (by exact_mod_cast hd2)
+    have hlogs : 𝒞        (J.natDegree : ℝ) ≤ 𝒞        (n : ℝ) :=
+      𝒬               (by exact_mod_cast hd) (by exact_mod_cast hdn)
     calc
-      min (1 / 18576) ε / Real.log (n : ℝ) ^ 3 ≤
-          (1 / 18576) / Real.log (n : ℝ) ^ 3 :=
+      min (1 / 18576) ε / 𝒞        (n : ℝ) ^ 3 ≤
+          (1 / 18576) / 𝒞        (n : ℝ) ^ 3 :=
         div_le_div_of_nonneg_right (min_le_left _ _) (by positivity)
-      _ ≤ (1 / 18576) / Real.log (J.natDegree : ℝ) ^ 3 :=
+      _ ≤ (1 / 18576) / 𝒞        (J.natDegree : ℝ) ^ 3 :=
         div_le_div_of_nonneg_left (by norm_num) (by positivity)
           (pow_le_pow_left₀ hlogd.le hlogs 3)
-      _ = 1 / (18576 * Real.log (J.natDegree : ℝ) ^ 3) := by rw [div_div]
+      _ = 1 / (18576 * 𝒞        (J.natDegree : ℝ) ^ 3) := by rw [div_div]
       _ ≤ _ := hlarge hJ hirr hconst hcyc hbig
   · have hX : ¬ X ∣ J := fun h ↦ hconst (X_dvd_iff.mp h)
     have hgap := hsmall J hd (by omega) hX hcyc
@@ -2180,42 +2194,42 @@ namespace OdlyzkoPoonen
 open Polynomial
 lemma exists_uniform_logarithmic_root_power_prime :
     ∃ C : ℝ, 0 < C ∧ ∀ J : ℤ[X], J.Monic →
-      Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
-      ∀ s : ℝ, C * (1 + Real.log (J.natDegree : ℝ)) ≤ s →
+      Irreducible (J.map (𝒜               ℚ)) → J.coeff 0 ≠ 0 →
+      ∀ s : ℝ, C * (1 + 𝒞        (J.natDegree : ℝ)) ≤ s →
       ∃ p : ℕ, p.Prime ∧ s < (p : ℝ) ∧ (p : ℝ) ≤ 16 * s ∧
-        ∀ z ∈ (J.map (Int.castRingHom ℂ)).roots,
-        ∀ w ∈ (J.map (Int.castRingHom ℂ)).roots, z ^ p = w ^ p → z = w := by
+        ∀ z ∈ (J.map (𝒜               ℂ)).roots,
+        ∀ w ∈ (J.map (𝒜               ℂ)).roots, z ^ p = w ^ p → z = w := by
   obtain ⟨n₀, hn₀, hgrowth⟩ := exists_threshold_exp_le_primeIntervalProduct
   refine ⟨max 5 (n₀ : ℝ), by positivity, ?_⟩
   intro J hmonic hirr hconst s hs
   have hdegree : 0 < J.natDegree := by
     have h := hirr.natDegree_pos
-    rw [natDegree_map_eq_of_injective (Int.cast_injective : Function.Injective
-      (Int.castRingHom ℚ))] at h
+    rw [natDegree_map_eq_of_injective (𝒪                  : 𝒢                 
+      (𝒜               ℚ))] at h
     exact h
-  have hd : (0 : ℝ) < (J.natDegree : ℝ) := Nat.cast_pos.mpr hdegree
-  have hlogd : 0 ≤ Real.log (J.natDegree : ℝ) :=
-    Real.log_nonneg (by exact_mod_cast hdegree)
+  have hd : (0 : ℝ) < (J.natDegree : ℝ) := 𝔈.mpr            hdegree
+  have hlogd : 0 ≤ 𝒞        (J.natDegree : ℝ) :=
+    𝓏               (by exact_mod_cast hdegree)
   have hC : (5 : ℝ) ≤ max 5 (n₀ : ℝ) := le_max_left _ _
   have hN : (n₀ : ℝ) ≤ max 5 (n₀ : ℝ) := le_max_right _ _
   have hsC : max 5 (n₀ : ℝ) ≤ s := by nlinarith
   have hs1 : 1 ≤ s := by linarith
   have hs0 : 0 ≤ s := by linarith
-  have hceil : s ≤ (⌈s⌉₊ : ℝ) := Nat.le_ceil s
+  have hceil : s ≤ (⌈s⌉₊ : ℝ) := 𝔖           s
   have hn : n₀ ≤ ⌈s⌉₊ := by exact_mod_cast hN.trans (hsC.trans hceil)
-  have hlog2 : Real.log 2 ≤ 1 := by
-    have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+  have hlog2 : 𝒞        2 ≤ 1 := by
+    have h := 𝒲                          (by norm_num : (0 : ℝ) < 2)
     norm_num at h
     exact h
-  have hlog : Real.log (2 * (J.natDegree : ℝ) ^ 4) < (⌈s⌉₊ : ℝ) := by
-    rw [Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (pow_ne_zero _ hd.ne'), Real.log_pow]
+  have hlog : 𝒞        (2 * (J.natDegree : ℝ) ^ 4) < (⌈s⌉₊ : ℝ) := by
+    rw [𝓐            (by norm_num : (2 : ℝ) ≠ 0) (pow_ne_zero _ hd.ne'), 𝒴           ]
     norm_num
-    nlinarith [mul_nonneg (sub_nonneg.mpr hC) (by linarith : 0 ≤ 1 + Real.log (J.natDegree : ℝ))]
+    nlinarith [mul_nonneg (sub_nonneg.mpr hC) (by linarith : 0 ≤ 1 + 𝒞        (J.natDegree : ℝ))]
   obtain ⟨p, hp, hnp, hpn, hsep⟩ :=
     exists_prime_separating_integer_polynomial_roots_of_log_lt
       hmonic hirr hconst (hgrowth _ hn) hlog
   refine ⟨p, hp, hceil.trans_lt (by exact_mod_cast hnp), ?_, hsep⟩
-  have hceilupper := Nat.ceil_lt_add_one hs0
+  have hceilupper := 𝓭                   hs0
   have hpn' : (p : ℝ) ≤ 8 * (⌈s⌉₊ : ℝ) := by exact_mod_cast hpn
   nlinarith
 end OdlyzkoPoonen
@@ -2245,34 +2259,34 @@ open scoped BigOperators Classical
 /- Specialization to the roots of a polynomial and one repeated test point. -/
 
 private lemma multiplicity_sum_le {d k : ℕ} (x : Fin d → ℂ)
-    (hx : Function.Injective x) (z : ℂ) (hz : ∀ i, x i ≠ z)
+    (hx : 𝒢                  x) (z : ℂ) (hz : ∀ i, x i ≠ z)
     (e : Fin (d + k) ≃ Fin d ⊕ Fin k) :
     (∑ i, rootPrefixMultiplicity ((Sum.elim x (fun _ : Fin k ↦ z)) ∘ e) i) ≤ d + k ^ 2 := by
   let v := Sum.elim x (fun _ : Fin k ↦ z)
   let b : Fin d ⊕ Fin k → ℕ := Sum.elim (fun _ ↦ 1) (fun _ ↦ k)
   have hcount (t : Fin d ⊕ Fin k) :
-      (Finset.univ.filter (fun j : Fin (d + k) ↦ v (e j) = v t)).card = b t := by
+      (𝓁.filter           (fun j : Fin (d + k) ↦ v (e j) = v t)).card = b t := by
     calc
       _ = ∑ j : Fin (d + k), if v (e j) = v t then 1 else 0 := by simp
       _ = ∑ j : Fin d ⊕ Fin k, if v j = v t then 1 else 0 :=
         e.sum_comp (fun j ↦ if v j = v t then 1 else 0)
       _ = _ := by
-        cases t <;> simp [v, b, Fintype.sum_sum_type, hx.eq_iff, hz, fun i ↦ (hz i).symm]
+        cases t <;> simp [v, b, 𝔃                   , hx.eq_iff, hz, fun i ↦ (hz i).symm]
   calc
     _ ≤ ∑ i : Fin (d + k), b (e i) := by
-      apply Finset.sum_le_sum
+      apply 𝒳                
       intro i _
       rw [← hcount]
-      exact Finset.card_le_card (Finset.filter_subset_filter _ (Finset.subset_univ _))
+      exact 𝓂                   (𝓷                           _ (𝔑                  _))
     _ = ∑ t : Fin d ⊕ Fin k, b t := e.sum_comp b
-    _ = _ := by simp [b, Fintype.sum_sum_type, pow_two]
+    _ = _ := by simp [b, 𝔃                   , pow_two]
 
 private lemma norm_eval_pow_le_norm_det {d k : ℕ} (q : ℤ[X]) (x : Fin d → ℂ)
-    (hx : Function.Injective x) (hQ : q.map (Int.castRingHom ℂ) = ∏ i, (X - C (x i)))
+    (hx : 𝒢                  x) (hQ : q.map (𝒜               ℂ) = ∏ i, (X - C (x i)))
     (z : ℂ) (hz : ∀ i, x i ≠ z) (e : Fin (d + k) ≃ Fin d ⊕ Fin k) :
-    ‖(q.map (Int.castRingHom ℂ)).eval z‖ ^ k ≤
+    ‖(q.map (𝒜               ℂ)).eval z‖ ^ k ≤
       ‖(confluentVandermonde ((Sum.elim x (fun _ : Fin k ↦ z)) ∘ e)).det‖ := by
-  let Q := q.map (Int.castRingHom ℂ)
+  let Q := q.map (𝒜               ℂ)
   have he : (∏ i, ‖z - x i‖) = ‖Q.eval z‖ := by
     dsimp [Q]
     simp only [hQ, eval_prod, eval_sub, eval_X, eval_C, norm_prod]
@@ -2282,9 +2296,9 @@ private lemma norm_eval_pow_le_norm_det {d k : ℕ} (q : ℤ[X]) (x : Fin d → 
   have hd := norm_resultant_derivative_eq_root_product x hx hQ
   rw [hd] at hdisc
   have hs := norm_det_confluentVandermonde_sq_equiv e (Sum.elim x (fun _ : Fin k ↦ z))
-  simp only [Fintype.prod_sum_type, Sum.elim_inl, Sum.elim_inr, hz, fun i ↦ (hz i).symm,
-    if_false, if_true, Finset.prod_const, Finset.card_univ, Fintype.card_fin, one_pow, mul_one,
-    Finset.prod_mul_distrib, Finset.prod_pow, he, her] at hs
+  simp only [𝔀                    , Sum.elim_inl, Sum.elim_inr, hz, fun i ↦ (hz i).symm,
+    if_false, if_true, 𝓓                , 𝓉               , 𝒩               , one_pow, mul_one,
+    𝓗                      , 𝒻              , he, her] at hs
   apply (sq_le_sq₀ (pow_nonneg (norm_nonneg _) _) (norm_nonneg _)).mp
   rw [hs]
   change (‖Q.eval z‖ ^ k) ^ 2 ≤ _
@@ -2293,10 +2307,10 @@ private lemma norm_eval_pow_le_norm_det {d k : ℕ} (q : ℤ[X]) (x : Fin d → 
 
 private lemma eval_power_bound {q : ℤ[X]} (hq : q.Monic) (hirr : Irreducible q)
     {k : ℕ} (hk : 0 < k) {z : ℂ} (hz : ‖z‖ = 1) :
-    ‖(q.map (Int.castRingHom ℂ)).eval z‖ ^ k ≤
+    ‖(q.map (𝒜               ℂ)).eval z‖ ^ k ≤
       ((q.natDegree + k : ℕ) : ℝ) ^ (q.natDegree + k + (q.natDegree + k ^ 2)) *
-        (q.map (Int.castRingHom ℂ)).mahlerMeasure ^ (q.natDegree + k) := by
-  let Q := q.map (Int.castRingHom ℂ)
+        (q.map (𝒜               ℂ)).mahlerMeasure ^ (q.natDegree + k) := by
+  let Q := q.map (𝒜               ℂ)
   change ‖Q.eval z‖ ^ k ≤ _ * Q.mahlerMeasure ^ _
   by_cases hzero : Q.eval z = 0
   · rw [hzero, norm_zero, zero_pow hk.ne']
@@ -2308,17 +2322,17 @@ private lemma eval_power_bound {q : ℤ[X]} (hq : q.Monic) (hirr : Irreducible q
     apply hzero
     dsimp [Q]
     rw [← hi, hfactor, eval_prod]
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
+    exact 𝓣                   (𝓳               i) (by simp)
   let e : Fin (q.natDegree + k) ≃ Fin q.natDegree ⊕ Fin k := finSumFinEquiv.symm
   let v := Sum.elim x (fun _ : Fin k ↦ z)
   have hprod : (∏ i, max 1 ‖(v ∘ e) i‖) = Q.mahlerMeasure := by
     calc
       _ = ∏ t, max 1 ‖v t‖ := e.prod_comp (fun t ↦ max 1 ‖v t‖)
       _ = _ := by
-        simpa [v, Fintype.prod_sum_type, hz] using prod_max_norm_eq_mahler_of_factorization x hfactor
+        simpa [v, 𝔀                    , hz] using prod_max_norm_eq_mahler_of_factorization x hfactor
   have hupper := norm_det_confluentVandermonde_le_power (v ∘ e)
   rw [hprod] at hupper
-  have hexponent := Nat.add_le_add_left (multiplicity_sum_le x hx z hdisj e) (q.natDegree + k)
+  have hexponent := 𝔙                   (multiplicity_sum_le x hx z hdisj e) (q.natDegree + k)
   exact (norm_eval_pow_le_norm_det q x hx hfactor z hdisj e).trans
     (hupper.trans (mul_le_mul_of_nonneg_right
       (pow_le_pow_right₀ (by exact_mod_cast (show 1 ≤ q.natDegree + k by omega)) hexponent)
@@ -2329,9 +2343,9 @@ private lemma coeff_le_of_eval_bound (Q : ℂ[X]) {B : ℝ} (hB : 0 ≤ B)
   by_cases hj : j ∈ Q.support
   · apply (sq_le_sq₀ (norm_nonneg _) hB).mp
     calc
-      _ ≤ ∑ i ∈ Q.support, ‖Q.coeff i‖ ^ 2 := Finset.single_le_sum (fun i _ ↦ sq_nonneg _) hj
+      _ ≤ ∑ i ∈ Q.support, ‖Q.coeff i‖ ^ 2 := 𝕞                    (fun i _ ↦ sq_nonneg _) hj
       _ = _ := Q.sum_sq_norm_coeff_eq_circleAverage
-      _ ≤ _ := Real.circleAverage_mono_on_of_le_circle
+      _ ≤ _ := 𝖂                                      
         ((Q.continuous.norm.pow 2).continuousOn.circleIntegrable') (fun z hz ↦
           pow_le_pow_left₀ (norm_nonneg _) (h z (by simpa [Metric.mem_sphere] using hz)) 2)
   · simpa [notMem_support_iff.mp hj] using hB
@@ -2342,7 +2356,7 @@ private lemma budget {U d : ℕ} (hU : 1 ≤ U) (hd : d ≤ U ^ 4) {M H : ℝ}
       M ^ (d + U ^ 2)) : H ≤ ((100 * U : ℕ) : ℝ) ^ (32 * U ^ 2) := by
   let B : ℝ := ((100 * U : ℕ) : ℝ)
   have hB : 1 ≤ B := by dsimp [B]; exact_mod_cast (show 1 ≤ 100 * U by omega)
-  have h24 : U ^ 2 ≤ U ^ 4 := Nat.pow_le_pow_right hU (by decide)
+  have h24 : U ^ 2 ≤ U ^ 4 := 𝓍                    hU (by decide)
   have hn : ((d + U ^ 2 : ℕ) : ℝ) ≤ B ^ 4 := by
     dsimp [B]
     exact_mod_cast (show d + U ^ 2 ≤ (100 * U) ^ 4 by rw [mul_pow]; omega)
@@ -2358,18 +2372,18 @@ private lemma budget {U d : ℕ} (hU : 1 ≤ U) (hd : d ≤ U ^ 4) {M H : ℝ}
 
 theorem exists_bound : ∃ C : ℕ, ∀ (U : ℕ) (q : ℤ[X]), 1 ≤ U → q.Monic →
     Irreducible q → q.natDegree ≤ U ^ 4 →
-    (q.map (Int.castRingHom ℂ)).mahlerMeasure ≤ ((100 * U : ℕ) : ℝ) ^ 8 →
+    (q.map (𝒜               ℂ)).mahlerMeasure ≤ ((100 * U : ℕ) : ℝ) ^ 8 →
     ∀ j : ℕ, (q.coeff j).natAbs ≤ (100 * U) ^ (C * U ^ 2) := by
   refine ⟨32, ?_⟩
   intro U q hU hq hirr hd hM j
-  let Q := q.map (Int.castRingHom ℂ)
+  let Q := q.map (𝒜               ℂ)
   have he (z : ℂ) (hz : ‖z‖ = 1) : ‖Q.eval z‖ ≤ ((100 * U : ℕ) : ℝ) ^ (32 * U ^ 2) :=
     budget hU hd Q.mahlerMeasure_nonneg hM
       (eval_power_bound hq hirr (k := U ^ 2) (by positivity) hz)
   have hc := coeff_le_of_eval_bound Q (by positivity) he j
   dsimp only [Q] at hc
-  rw [coeff_map, Int.coe_castRingHom, Complex.norm_intCast, ← Int.cast_abs,
-    ← Int.natCast_natAbs, Int.cast_natCast] at hc
+  rw [coeff_map, 𝒱                  , 𝓜                   , ← 𝔫           ,
+    ← 𝔟                 , 𝓙               ] at hc
   exact_mod_cast hc
 
 end Green93Height
@@ -2414,19 +2428,19 @@ private lemma max_one_norm_pow (z : ℂ) (p : ℕ) :
 private lemma prod_max_one_norm_mono {s t : Multiset ℂ} (hst : s ≤ t) :
     (s.map (fun z ↦ max 1 ‖z‖)).prod ≤ (t.map (fun z ↦ max 1 ‖z‖)).prod := by
   obtain ⟨u, rfl⟩ := exists_add_of_le hst
-  rw [Multiset.map_add, Multiset.prod_add]
+  rw [𝕁               , 𝔾                ]
   exact le_mul_of_one_le_right
-    (Multiset.prod_map_nonneg (fun _ _ ↦ by positivity))
-    (Multiset.one_le_prod_map (fun z _ ↦ le_max_left 1 ‖z‖))
+    (𝔹                        (fun _ _ ↦ by positivity))
+    (𝕀                        (fun z _ ↦ le_max_left 1 ‖z‖))
 
 private lemma roots_pow_le_of_dvd_expand {Q R : ℂ[X]} {p : ℕ}
     (hQ : Q ≠ 0) (hR : R ≠ 0) (hsimple : Q.roots.Nodup)
     (hsep : ∀ z ∈ Q.roots, ∀ w ∈ Q.roots, z ^ p = w ^ p → z = w)
     (hdvd : Q ∣ expand ℂ p R) :
     Q.roots.map (fun z ↦ z ^ p) ≤ R.roots := by
-  apply (Multiset.le_iff_subset (Multiset.Nodup.map_on hsep hsimple)).mpr
+  apply (𝕂                      (Multiset.Nodup.map_on hsep hsimple)).mpr
   intro a ha
-  obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.mp ha
+  obtain ⟨z, hz, rfl⟩ := 𝓮.mp                ha
   apply (mem_roots hR).mpr
   have hzero := ((mem_roots hQ).mp hz).dvd hdvd
   simpa only [IsRoot.def, expand_eval] using hzero
@@ -2442,26 +2456,26 @@ private lemma mahlerMeasure_pow_le_of_dvd_expand {Q R : ℂ[X]} (p : ℕ)
     Q.mahlerMeasure ^ p = (Q.roots.map (fun z ↦ max 1 ‖z ^ p‖)).prod := by
       rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, hQ.leadingCoeff, norm_one, one_mul]
       simp_rw [max_one_norm_pow]
-      exact Multiset.prod_map_pow.symm
+      exact 𝔸.symm                    
     _ = ((Q.roots.map (fun z ↦ z ^ p)).map (fun z ↦ max 1 ‖z‖)).prod := by
-      simp only [Multiset.map_map, Function.comp_def]
+      simp only [𝒷               , 𝓅                ]
     _ ≤ (R.roots.map (fun z ↦ max 1 ‖z‖)).prod := prod_max_one_norm_mono hle
     _ ≤ R.mahlerMeasure :=
       prod_max_one_norm_roots_le_mahlerMeasure_of_one_le_leadingCoeff hR
 
 private lemma complex_roots_nodup_of_rational_irreducible {Q : ℤ[X]}
-    (hQ : Irreducible (Q.map (Int.castRingHom ℚ))) :
-    (Q.map (Int.castRingHom ℂ)).roots.Nodup := by
-  have heq : (Q.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) =
-      Q.map (Int.castRingHom ℂ) := by
-    rw [Polynomial.map_map]
+    (hQ : Irreducible (Q.map (𝒜               ℚ))) :
+    (Q.map (𝒜               ℂ)).roots.Nodup := by
+  have heq : (Q.map (𝒜               ℚ)).map (algebraMap ℚ ℂ) =
+      Q.map (𝒜               ℂ) := by
+    rw [𝒰                 ]
     congr 1
   rw [← heq]
   exact nodup_roots hQ.separable.map
 
 private lemma one_le_norm_leadingCoeff_int_map {P : ℤ[X]} (hP : P ≠ 0) :
-    1 ≤ ‖(P.map (Int.castRingHom ℂ)).leadingCoeff‖ := by
-  rw [leadingCoeff_map_of_injective (Int.castRingHom ℂ).injective_int, eq_intCast]
+    1 ≤ ‖(P.map (𝒜               ℂ)).leadingCoeff‖ := by
+  rw [leadingCoeff_map_of_injective (𝒜               ℂ).injective_int, eq_intCast]
   norm_cast
   exact Int.one_le_abs (leadingCoeff_ne_zero.mpr hP)
 
@@ -2482,13 +2496,13 @@ private lemma coeff_monicPoly {n : ℕ} (a : Fin n → ℕ) (k : ℕ) :
   congr 1
   split
   next hk =>
-    rw [Finset.sum_eq_single (⟨k, hk⟩ : Fin n)]
+    rw [𝔄                    (⟨k, hk⟩ : Fin n)]
     · simp
     · intro i _ hi
       rw [coeff_C_mul_X_pow, if_neg (fun h => hi (Fin.ext h.symm))]
     · simp
   next hk =>
-    exact Finset.sum_eq_zero (fun i _ => by
+    exact 𝕝                  (fun i _ => by
       rw [coeff_C_mul_X_pow, if_neg (fun (h : k = (i : ℕ)) => hk (h.symm ▸ i.isLt))])
 
 private lemma coeff_monicPoly_sub {M n : ℕ} (a b : Fin n → Fin (M + 1)) (k : ℕ) :
@@ -2501,15 +2515,15 @@ private lemma coeff_monicPoly_sub {M n : ℕ} (a b : Fin n → Fin (M + 1)) (k :
 private lemma mahlerMeasure_le_of_coeff_norm_le {P : ℂ[X]} {n : ℕ}
     (hcoeff : ∀ k, ‖P.coeff k‖ ≤ 34) (hzero : ∀ k, n ≤ k → P.coeff k = 0) :
     P.mahlerMeasure ≤ (34 : ℝ) * ((n : ℝ) + 1) := by
-  have hs : P.support ⊆ Finset.range n := by
+  have hs : P.support ⊆ 𝕠            n := by
     intro k hk
-    exact Finset.mem_range.mpr
+    exact 𝕦.mpr               
       (lt_of_not_ge (fun h => (mem_support_iff.mp hk) (hzero k h)))
   have hcard : P.support.card ≤ n := by
-    simpa only [Finset.card_range] using Finset.card_le_card hs
+    simpa only [𝕭                ] using 𝓂                   hs
   calc
     _ ≤ ∑ k ∈ P.support, ‖P.coeff k‖ := P.mahlerMeasure_le_sum_norm_coeff
-    _ ≤ ∑ _k ∈ P.support, (34 : ℝ) := Finset.sum_le_sum fun k _ => hcoeff k
+    _ ≤ ∑ _k ∈ P.support, (34 : ℝ) := 𝒳                 fun k _ => hcoeff k
     _ = 34 * (P.support.card : ℝ) := by simp [mul_comm]
     _ ≤ 34 * ((n : ℝ) + 1) := by
       have hcardR : (P.support.card : ℝ) ≤ n := by exact_mod_cast hcard
@@ -2517,9 +2531,9 @@ private lemma mahlerMeasure_le_of_coeff_norm_le {P : ℂ[X]} {n : ℕ}
 
 private lemma eq_of_sparse_divisibility {M n p : ℕ} {q : ℤ[X]}
     (hM : M ≤ 33) (hp0 : 0 < p) (hq : q.Monic) (hqi : Irreducible q)
-    (hsep : ∀ z ∈ (q.map (Int.castRingHom ℂ)).roots,
-      ∀ w ∈ (q.map (Int.castRingHom ℂ)).roots, z ^ p = w ^ p → z = w)
-    (hlarge : (34 : ℝ) * ((n : ℝ) + 1) < (q.map (Int.castRingHom ℂ)).mahlerMeasure ^ p)
+    (hsep : ∀ z ∈ (q.map (𝒜               ℂ)).roots,
+      ∀ w ∈ (q.map (𝒜               ℂ)).roots, z ^ p = w ^ p → z = w)
+    (hlarge : (34 : ℝ) * ((n : ℝ) + 1) < (q.map (𝒜               ℂ)).mahlerMeasure ^ p)
     (a b : Fin n → Fin (M + 1))
     (ha : q ∣ Green93.monicPoly (fun i => (a i : ℕ)))
     (hb : q ∣ Green93.monicPoly (fun i => (b i : ℕ)))
@@ -2529,7 +2543,7 @@ private lemma eq_of_sparse_divisibility {M n p : ℕ} {q : ℤ[X]}
     Green93.monicPoly (fun i => (b i : ℕ))
   let R := contract p D
   have hcoeff (k : ℕ) :
-      (R.map (Int.castRingHom ℂ)).coeff k = (D.coeff (k * p) : ℂ) := by
+      (R.map (𝒜               ℂ)).coeff k = (D.coeff (k * p) : ℂ) := by
     rw [coeff_map, coeff_contract hp0.ne', eq_intCast]
   have hexpand : expand ℤ p R = D := by
     apply expand_contract_of_coeff_eq_zero hp0
@@ -2551,34 +2565,34 @@ private lemma eq_of_sparse_divisibility {M n p : ℕ} {q : ℤ[X]}
   have hdvd : q ∣ expand ℤ p R := by
     rw [hexpand]
     exact dvd_sub ha hb
-  have hmap : q.map (Int.castRingHom ℂ) ∣ expand ℂ p (R.map (Int.castRingHom ℂ)) := by
-    simpa only [map_expand] using Polynomial.map_dvd (Int.castRingHom ℂ) hdvd
-  have hqiQ : Irreducible (q.map (Int.castRingHom ℚ)) :=
+  have hmap : q.map (𝒜               ℂ) ∣ expand ℂ p (R.map (𝒜               ℂ)) := by
+    simpa only [map_expand] using 𝔮                  (𝒜               ℂ) hdvd
+  have hqiQ : Irreducible (q.map (𝒜               ℚ)) :=
     (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hq.isPrimitive).mp hqi
   have hlow := mahlerMeasure_pow_le_of_dvd_expand p (hq.map _)
     (one_le_norm_leadingCoeff_int_map hR)
     (complex_roots_nodup_of_rational_irreducible hqiQ) hsep hmap
-  have hupp : (R.map (Int.castRingHom ℂ)).mahlerMeasure ≤ (34 : ℝ) * ((n : ℝ) + 1) := by
+  have hupp : (R.map (𝒜               ℂ)).mahlerMeasure ≤ (34 : ℝ) * ((n : ℝ) + 1) := by
     apply mahlerMeasure_le_of_coeff_norm_le
     · intro k
-      rw [hcoeff, Complex.norm_intCast]
+      rw [hcoeff, 𝓜                   ]
       dsimp only [D]
       rw [coeff_monicPoly_sub]
       split
       next hk =>
-        rw [Int.cast_sub, Int.cast_natCast, Int.cast_natCast, abs_le]
+        rw [Int.cast_sub, 𝓙               , 𝓙               , abs_le]
         have hbound (v : Fin (M + 1)) : (v : ℕ) ≤ 33 :=
           (Nat.lt_succ_iff.mp v.isLt).trans hM
         have ha33 : ((a ⟨k * p, hk⟩ : ℕ) : ℝ) ≤ 33 := by exact_mod_cast hbound (a _)
         have hb33 : ((b ⟨k * p, hk⟩ : ℕ) : ℝ) ≤ 33 := by exact_mod_cast hbound (b _)
-        constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (a ⟨k * p, hk⟩ : ℕ),
-          Nat.cast_nonneg (α := ℝ) (b ⟨k * p, hk⟩ : ℕ)]
+        constructor <;> linarith [𝒵               (α := ℝ) (a ⟨k * p, hk⟩ : ℕ),
+          𝒵               (α := ℝ) (b ⟨k * p, hk⟩ : ℕ)]
       next => norm_num
     · intro k hk
       rw [hcoeff]
       dsimp only [D]
       have hkp : n ≤ k * p := hk.trans (Nat.le_mul_of_pos_right k hp0)
-      rw [coeff_monicPoly_sub, dif_neg (not_lt_of_ge hkp), Int.cast_zero]
+      rw [coeff_monicPoly_sub, dif_neg (not_lt_of_ge hkp), 𝔧            ]
   exact (not_lt_of_ge (hlow.trans hupp)) hlarge
 
 /-- A factor whose powered roots stay distinct and have sufficiently large Mahler
@@ -2586,48 +2600,48 @@ measure determines the coefficient vector from its coordinates outside the multi
 of the power. -/
 theorem card_le {M n u p : ℕ} {q : ℤ[X]} (hM : M ≤ 33) (hu : u ^ 8 ≤ n)
     (hp0 : 0 < p) (hpu : p ≤ u) (hq : q.Monic) (hqi : Irreducible q)
-    (hsep : ∀ z ∈ (q.map (Int.castRingHom ℂ)).roots,
-      ∀ w ∈ (q.map (Int.castRingHom ℂ)).roots, z ^ p = w ^ p → z = w)
-    (hlarge : (34 : ℝ) * ((n : ℝ) + 1) < (q.map (Int.castRingHom ℂ)).mahlerMeasure ^ p) :
+    (hsep : ∀ z ∈ (q.map (𝒜               ℂ)).roots,
+      ∀ w ∈ (q.map (𝒜               ℂ)).roots, z ^ p = w ^ p → z = w)
+    (hlarge : (34 : ℝ) * ((n : ℝ) + 1) < (q.map (𝒜               ℂ)).mahlerMeasure ^ p) :
     {a : Fin n → Fin (M + 1) | q ∣ Green93.monicPoly (fun i => (a i : ℕ))}.ncard ≤
       (M + 1) ^ (n - u ^ 7) := by
   classical
   let S := {a : Fin n → Fin (M + 1) | q ∣ Green93.monicPoly (fun i => (a i : ℕ))}
   let Fixed := {i : Fin n // ¬ p ∣ i.val}
-  have hr : Function.Injective (fun (a : S) (i : Fixed) => a.val i.val) := by
+  have hr : 𝒢                  (fun (a : S) (i : Fixed) => a.val i.val) := by
     intro a b he
     apply Subtype.ext
     exact eq_of_sparse_divisibility hM hp0 hq hqi hsep hlarge _ _ a.property b.property
       (fun i hi => congrFun he ⟨i, hi⟩)
-  have hvary : u ^ 7 ≤ Fintype.card {i : Fin n // p ∣ i.val} := by
+  have hvary : u ^ 7 ≤ 𝒦            {i : Fin n // p ∣ i.val} := by
     let e : Fin (u ^ 7) → {i : Fin n // p ∣ i.val} := fun i =>
       ⟨⟨p * i.val, calc
         p * i.val < p * u ^ 7 := Nat.mul_lt_mul_of_pos_left i.isLt hp0
-        _ ≤ u * u ^ 7 := Nat.mul_le_mul_right _ hpu
+        _ ≤ u * u ^ 7 := 𝓧                    _ hpu
         _ = u ^ 8 := (pow_succ' u 7).symm
         _ ≤ n := hu⟩, dvd_mul_right _ _⟩
-    have he : Function.Injective e := by
+    have he : 𝒢                  e := by
       intro i j hij
       apply Fin.ext
       exact Nat.eq_of_mul_eq_mul_left hp0 (congrArg (fun x => x.val.val) hij)
-    simpa only [Fintype.card_fin] using Fintype.card_le_of_injective e he
+    simpa only [𝒩               ] using 𝓌                            e he
   change S.ncard ≤ _
   rw [← Set.fintypeCard_eq_ncard]
   calc
-    _ ≤ Fintype.card (Fixed → Fin (M + 1)) := Fintype.card_le_of_injective _ hr
-    _ = (M + 1) ^ (n - Fintype.card {i : Fin n // p ∣ i.val}) := by
+    _ ≤ 𝒦            (Fixed → Fin (M + 1)) := 𝓌                            _ hr
+    _ = (M + 1) ^ (n - 𝒦            {i : Fin n // p ∣ i.val}) := by
       dsimp only [Fixed]
-      rw [Fintype.card_fun, Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_fin]
-    _ ≤ _ := Nat.pow_le_pow_right (Nat.succ_pos M) (Nat.sub_le_sub_left hvary _)
+      rw [𝔗               , 𝕊                         , 𝒩               , 𝒩               ]
+    _ ≤ _ := 𝓍                    (Nat.succ_pos M) (Nat.sub_le_sub_left hvary _)
 
 end Green93Sparse
 
-noncomputable abbrev measure (q : ℤ[X]) := (q.map (Int.castRingHom ℂ)).mahlerMeasure
+noncomputable abbrev measure (q : ℤ[X]) := (q.map (𝒜               ℂ)).mahlerMeasure
 
 private theorem measure_monic {q : ℤ[X]} (hq : q.Monic) :
-    measure q = ((q.map (Int.castRingHom ℂ)).roots.map fun z : ℂ => max (1 : ℝ) ‖z‖).prod := by
+    measure q = ((q.map (𝒜               ℂ)).roots.map fun z : ℂ => max (1 : ℝ) ‖z‖).prod := by
   unfold measure
-  rw [Polynomial.mahlerMeasure_eq_leadingCoeff_mul_prod_roots, (hq.map _).leadingCoeff,
+  rw [𝔰                                                      , (hq.map _).leadingCoeff,
     norm_one, one_mul]
 
 private def factorGrid (D H : ℕ) : Set ℤ[X] :=
@@ -2636,11 +2650,11 @@ private def factorGrid (D H : ℕ) : Set ℤ[X] :=
 private theorem factorGrid_card (D H : ℕ) :
     (factorGrid D H).Finite ∧ (factorGrid D H).ncard ≤ (2 * H + 1) ^ (D + 1) := by
   classical
-  let enc (q : factorGrid D H) : Fin (D + 1) → (Finset.Icc (-(H : ℤ)) (H : ℤ)) :=
+  let enc (q : factorGrid D H) : Fin (D + 1) → (𝕱          (-(H : ℤ)) (H : ℤ)) :=
     fun j ↦ ⟨q.val.coeff j, by
       have hj := q.property.2 j
-      exact Finset.mem_Icc.mpr (by omega)⟩
-  have henc : Function.Injective enc := by
+      exact 𝕩.mpr              (by omega)⟩
+  have henc : 𝒢                  enc := by
     intro q p h
     apply Subtype.ext
     ext j
@@ -2649,26 +2663,26 @@ private theorem factorGrid_card (D H : ℕ) :
     · rw [coeff_eq_zero_of_natDegree_lt (q.property.1.trans_lt (by omega)),
           coeff_eq_zero_of_natDegree_lt (p.property.1.trans_lt (by omega))]
   have hfinite : Finite (factorGrid D H) := Finite.of_injective _ henc
-  let : Fintype (factorGrid D H) := Fintype.ofFinite _
-  refine ⟨Set.toFinite _, ?_⟩
+  let : Fintype (factorGrid D H) := 𝕆                _
+  refine ⟨𝔩            _, ?_⟩
   rw [← Nat.card_coe_set_eq, Nat.card_eq_fintype_card]
-  refine (Fintype.card_le_of_injective _ henc).trans_eq ?_
-  simp only [Fintype.card_fun, Fintype.card_fin, Fintype.card_coe, Int.card_Icc]
+  refine (𝓌                            _ henc).trans_eq ?_
+  simp only [𝔗               , 𝒩               , 𝓰               , Int.card_Icc]
   congr 1
   omega
 
 /-- The logarithm grows more slowly than the natural parameter. -/
 private theorem logLinear (A t : ℝ) (hA : 0 < A) (ht : 0 < t) :
-    ∀ᶠ u : ℕ in atTop, Real.log (A * (u : ℝ)) ≤ t * u := by
-  have h := Real.isLittleO_log_id_atTop.comp_tendsto
+    ∀ᶠ u : ℕ in atTop, 𝒞        (A * (u : ℝ)) ≤ t * u := by
+  have h := 𝓺.comp_tendsto                          
     (tendsto_const_mul_atTop_of_pos hA |>.mpr tendsto_natCast_atTop_atTop)
   have hbound := h.bound (show 0 < t / A by positivity)
   filter_upwards [hbound] with u hu
   calc
-    _ ≤ ‖Real.log (A * (u : ℝ))‖ := le_abs_self _
+    _ ≤ ‖𝒞        (A * (u : ℝ))‖ := le_abs_self _
     _ ≤ (t / A) * ‖A * (u : ℝ)‖ := hu
     _ = t * u := by
-      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+      rw [𝔡               , abs_of_nonneg (by positivity)]
       field_simp
 
 private theorem grid_bound_eventually (C : ℕ) (ε : ℝ) (hε : 0 < ε) :
@@ -2677,11 +2691,11 @@ private theorem grid_bound_eventually (C : ℕ) (ε : ℝ) (hε : 0 < ε) :
         (ε / 2) * (2 : ℝ) ^ (u ^ 7) := by
   let A : ℝ := 128 * ((C : ℝ) + 1)
   have hA : 0 < A := by positivity
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hb := logLinear 200 (Real.log 2 / (2 * A)) (by norm_num) (by positivity)
-  have hexp : Tendsto (fun u : ℕ ↦ Real.exp (-(Real.log 2 / 2 * (u : ℝ)))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      ((tendsto_const_mul_atTop_of_pos (by positivity : 0 < Real.log 2 / 2)).mpr
+  have hlog2 : 0 < 𝒞        2 := 𝓇            (by norm_num)
+  have hb := logLinear 200 (𝒞        2 / (2 * A)) (by norm_num) (by positivity)
+  have hexp : Tendsto (fun u : ℕ ↦ 𝒿        (-(𝒞        2 / 2 * (u : ℝ)))) atTop (𝓝 0) :=
+    𝕵.comp                                   
+      ((tendsto_const_mul_atTop_of_pos (by positivity : 0 < 𝒞        2 / 2)).mpr
         tendsto_natCast_atTop_atTop)
   have hsmall := (tendsto_order.mp hexp).2 _ (show 0 < ε / 2 by linarith)
   filter_upwards [hb, hsmall, eventually_ge_atTop 1] with u hu hsmallu hu1
@@ -2690,7 +2704,7 @@ private theorem grid_bound_eventually (C : ℕ) (ε : ℝ) (hε : 0 < ε) :
   let T : ℕ := C * U ^ 2
   let D : ℕ := U ^ 4 + 1
   have huR : (1 : ℝ) ≤ u := by exact_mod_cast hu1
-  have hU : (1 : ℝ) ≤ U := by exact_mod_cast Nat.succ_le_succ (Nat.zero_le u)
+  have hU : (1 : ℝ) ≤ U := by exact_mod_cast 𝔦                (Nat.zero_le u)
   have hU2 : (U : ℝ) ≤ 2 * u := by dsimp [U]; push_cast; linarith
   have hB : 3 ≤ B := by dsimp [B, U]; push_cast; linarith
   have hBpos : 0 < B := by linarith
@@ -2715,75 +2729,75 @@ private theorem grid_bound_eventually (C : ℕ) (ε : ℝ) (hε : 0 < ε) :
       _ ≤ (2 * ((C : ℝ) + 1)) * (2 * (u : ℝ)) ^ 6 :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hU2 6) (by positivity)
       _ = A * (u : ℝ) ^ 6 := by dsimp [A]; ring
-  have hlB : Real.log B ≤ (Real.log 2 / (2 * A)) * u := by
+  have hlB : 𝒞        B ≤ (𝒞        2 / (2 * A)) * u := by
     apply le_trans _ hu
-    apply Real.log_le_log hBpos
+    apply 𝒬               hBpos
     dsimp [B]
     push_cast
     linarith
-  have hExpo : ((T + 1 : ℕ) : ℝ) * D * Real.log B ≤ (Real.log 2 / 2) * (u : ℝ) ^ 7 := by
+  have hExpo : ((T + 1 : ℕ) : ℝ) * D * 𝒞        B ≤ (𝒞        2 / 2) * (u : ℝ) ^ 7 := by
     calc
-      _ ≤ (A * (u : ℝ) ^ 6) * ((Real.log 2 / (2 * A)) * u) :=
-        mul_le_mul htD hlB (Real.log_nonneg (by linarith)) (by positivity)
-      _ = (Real.log 2 / 2) * (u : ℝ) ^ 7 := by field_simp
-  let E : ℝ := Real.log 2 / 2 * (u : ℝ) ^ 7
-  have hexpNeg : Real.exp (-E) ≤ ε / 2 := by
+      _ ≤ (A * (u : ℝ) ^ 6) * ((𝒞        2 / (2 * A)) * u) :=
+        mul_le_mul htD hlB (𝓏               (by linarith)) (by positivity)
+      _ = (𝒞        2 / 2) * (u : ℝ) ^ 7 := by field_simp
+  let E : ℝ := 𝒞        2 / 2 * (u : ℝ) ^ 7
+  have hexpNeg : 𝒿        (-E) ≤ ε / 2 := by
     have hau : (u : ℝ) ≤ (u : ℝ) ^ 7 := by
       simpa using (pow_le_pow_right₀ huR (show 1 ≤ 7 by decide))
-    refine le_trans (Real.exp_le_exp.mpr ?_) hsmallu.le
+    refine le_trans (𝓸.mpr               ?_) hsmallu.le
     dsimp [E]
     exact neg_le_neg (mul_le_mul_of_nonneg_left hau (by positivity))
   push_cast
   have hfinal : (2 * B ^ T + 1) ^ D ≤ (ε / 2) * (2 : ℝ) ^ (u ^ 7) := by
     calc
       _ ≤ (B ^ (T + 1)) ^ D := pow_le_pow_left₀ (by positivity) hstab _
-      _ = Real.exp (((T + 1 : ℕ) : ℝ) * D * Real.log B) := by
-        rw [← pow_mul, ← Nat.cast_mul, Real.exp_nat_mul, Real.exp_log hBpos]
-      _ ≤ Real.exp E := Real.exp_le_exp.mpr hExpo
-      _ = Real.exp (-E) * (2 : ℝ) ^ (u ^ 7) := by
-        have hpow2 : (2 : ℝ) ^ (u ^ 7) = Real.exp (2 * E) := by
-          rw [show 2 * E = (↑(u ^ 7) : ℝ) * Real.log 2 by dsimp [E]; push_cast; ring,
-            Real.exp_nat_mul, Real.exp_log (by norm_num : (0 : ℝ) < 2)]
-        rw [hpow2, ← Real.exp_add, show -E + 2 * E = E by ring]
+      _ = 𝒿        (((T + 1 : ℕ) : ℝ) * D * 𝒞        B) := by
+        rw [← pow_mul, ← 𝓈           , 𝔢               , 𝓱            hBpos]
+      _ ≤ 𝒿        E := 𝓸.mpr               hExpo
+      _ = 𝒿        (-E) * (2 : ℝ) ^ (u ^ 7) := by
+        have hpow2 : (2 : ℝ) ^ (u ^ 7) = 𝒿        (2 * E) := by
+          rw [show 2 * E = (↑(u ^ 7) : ℝ) * 𝒞        2 by dsimp [E]; push_cast; ring,
+            𝔢               , 𝓱            (by norm_num : (0 : ℝ) < 2)]
+        rw [hpow2, ← 𝖁           , show -E + 2 * E = E by ring]
       _ ≤ (ε / 2) * (2 : ℝ) ^ (u ^ 7) :=
         mul_le_mul_of_nonneg_right hexpNeg (by positivity)
-  simpa only [B, D, T, U, Nat.cast_mul, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one] using hfinal
+  simpa only [B, D, T, U, 𝓈           , 𝔊           , 𝓒             , 𝔉           ] using hfinal
 
 /-- Eighth-root bounds from the accepted reduction #31861. -/
 private lemma eighth_root_bounds (n : ℕ) :
-    let u := Nat.sqrt (Nat.sqrt (Nat.sqrt n))
+    let u := 𝓑        (𝓑        (𝓑        n))
     u ^ 8 ≤ n ∧ n < (u + 1) ^ 8 := by
-  let a := Nat.sqrt n
-  let b := Nat.sqrt a
-  let u := Nat.sqrt b
-  have hu1 : u * u ≤ b := Nat.sqrt_le b
-  have hu2 : b < (u + 1) * (u + 1) := Nat.lt_succ_sqrt b
-  have hb1 : b * b ≤ a := Nat.sqrt_le a
-  have hb2 : a < (b + 1) * (b + 1) := Nat.lt_succ_sqrt a
-  have ha1 : a * a ≤ n := Nat.sqrt_le n
-  have ha2 : n < (a + 1) * (a + 1) := Nat.lt_succ_sqrt n
+  let a := 𝓑        n
+  let b := 𝓑        a
+  let u := 𝓑        b
+  have hu1 : u * u ≤ b := 𝔓           b
+  have hu2 : b < (u + 1) * (u + 1) := 𝓵                b
+  have hb1 : b * b ≤ a := 𝔓           a
+  have hb2 : a < (b + 1) * (b + 1) := 𝓵                a
+  have ha1 : a * a ≤ n := 𝔓           n
+  have ha2 : n < (a + 1) * (a + 1) := 𝓵                n
   have h1 : u ^ 4 ≤ a := by
     calc u ^ 4 = (u * u) * (u * u) := by ring
-      _ ≤ b * b := Nat.mul_le_mul hu1 hu1
+      _ ≤ b * b := 𝒹              hu1 hu1
       _ ≤ a := hb1
   have h2 : a < (u + 1) ^ 4 := by
     have hb_le : b + 1 ≤ (u + 1) * (u + 1) := hu2
     calc a < (b + 1) * (b + 1) := hb2
-      _ ≤ ((u + 1) * (u + 1)) * ((u + 1) * (u + 1)) := Nat.mul_le_mul hb_le hb_le
+      _ ≤ ((u + 1) * (u + 1)) * ((u + 1) * (u + 1)) := 𝒹              hb_le hb_le
       _ = (u + 1) ^ 4 := by ring
   refine ⟨?_, ?_⟩
   · calc u ^ 8 = u ^ 4 * u ^ 4 := by ring
-      _ ≤ a * a := Nat.mul_le_mul h1 h1
+      _ ≤ a * a := 𝒹              h1 h1
       _ ≤ n := ha1
   · have ha_le : a + 1 ≤ (u + 1) ^ 4 := h2
     calc n < (a + 1) * (a + 1) := ha2
-      _ ≤ (u + 1) ^ 4 * (u + 1) ^ 4 := Nat.mul_le_mul ha_le ha_le
+      _ ≤ (u + 1) ^ 4 * (u + 1) ^ 4 := 𝒹              ha_le ha_le
       _ = (u + 1) ^ 8 := by ring
 
 private theorem measure_bound_at_scale {u n : ℕ} (hn : n < (u + 1) ^ 8) :
     34 * ((n : ℝ) + 1) ≤ ((100 * (u + 1) : ℕ) : ℝ) ^ 8 := by
-  have hn' : (n : ℝ) + 1 ≤ (↑(u + 1 : ℕ) : ℝ) ^ 8 := by exact_mod_cast Nat.succ_le_of_lt hn
-  rw [Nat.cast_mul, mul_pow]
+  have hn' : (n : ℝ) + 1 ≤ (↑(u + 1 : ℕ) : ℝ) ^ 8 := by exact_mod_cast 𝔣                 hn
+  rw [𝓈           , mul_pow]
   exact mul_le_mul (by norm_num) hn' (by positivity) (by positivity)
 
 /-- Combining the coefficient count and the count for a fixed factor. -/
@@ -2803,11 +2817,11 @@ private theorem exact_from_counts
   obtain ⟨uₑ, he⟩ := eventually_atTop.mp (grid_bound_eventually C ε hε)
   let u₀ := max 1 (max uₛ uₑ)
   refine ⟨u₀ ^ 8, fun n hn ↦ ?_⟩
-  let u := Nat.sqrt (Nat.sqrt (Nat.sqrt n))
+  let u := 𝓑        (𝓑        (𝓑        n))
   obtain ⟨hu8, hn8⟩ : u ^ 8 ≤ n ∧ n < (u + 1) ^ 8 := eighth_root_bounds n
   have hu₀ : u₀ ≤ u := by
     by_contra! hf
-    exact (not_le_of_gt hn8) ((Nat.pow_le_pow_left (Nat.succ_le_of_lt hf) 8).trans hn)
+    exact (not_le_of_gt hn8) ((𝒸                   (𝔣                 hf) 8).trans hn)
   have hu : 1 ≤ u := (le_max_left _ _).trans hu₀
   have hun7 : u ^ 7 ≤ n := (pow_le_pow_right₀ hu (by decide : 7 ≤ 8)).trans hu8
   have hn1 : 1 ≤ n := (one_le_pow₀ (n := 8) hu).trans hu8
@@ -2829,15 +2843,15 @@ private theorem exact_from_counts
   have hcount : (⋃ q ∈ hf.toFinset, divides q).ncard ≤
       (2 * B + 1) ^ (D + 1) * (M + 1) ^ (n - u ^ 7) := by
     calc
-      _ ≤ ∑ q ∈ hf.toFinset, (divides q).ncard := Finset.set_ncard_biUnion_le _ _
+      _ ≤ ∑ q ∈ hf.toFinset, (divides q).ncard := 𝕟                           _ _
       _ ≤ ∑ _q ∈ hf.toFinset, (M + 1) ^ (n - u ^ 7) :=
-        Finset.sum_le_sum fun q hq ↦ hdiv q hq
+        𝒳                 fun q hq ↦ hdiv q hq
       _ = factors.ncard * (M + 1) ^ (n - u ^ 7) := by
-        rw [Finset.sum_const, nsmul_eq_mul, Nat.cast_id, Set.ncard_eq_toFinset_card factors hf]
-      _ ≤ _ := Nat.mul_le_mul_right _ ((Set.ncard_le_ncard hfsub hgf).trans hgc)
+        rw [𝓲               , nsmul_eq_mul, 𝓦          , Set.ncard_eq_toFinset_card factors hf]
+      _ ≤ _ := 𝓧                    _ ((𝔞                  hfsub hgf).trans hgc)
   refine le_trans (b := ((⋃ q ∈ hf.toFinset, divides q).ncard : ℝ)) ?_ ?_
   · norm_cast
-    refine Set.ncard_le_ncard ?_ (Set.toFinite _)
+    refine 𝔞                  ?_ (𝔩            _)
     intro a
     rintro ⟨ha, q, hmq, hiq, -, hd, hcyclo, hsmall, hdv⟩
     have hdeg : q.natDegree ≤ D := by
@@ -2854,16 +2868,16 @@ private theorem exact_from_counts
     have hsmall' : measure q ≤ (101 : ℝ) / 100 := by rwa [measure_monic hmq]
     have hmq' : measure q ≤ ((100 * (u + 1) : ℕ) : ℝ) ^ 8 := by
       refine hsmall'.trans (le_trans (show (101 : ℝ) / 100 ≤ 34 * ((n : ℝ) + 1) by
-        nlinarith [Nat.cast_nonneg (α := ℝ) n]) (measure_bound_at_scale hn8))
+        nlinarith [𝒵               (α := ℝ) n]) (measure_bound_at_scale hn8))
     have hq : q ∈ factors :=
       ⟨⟨hdeg, hC (u + 1) q (by omega) hmq hiq hdeg hmq'⟩, hmq, hiq, hq0, hcyclo⟩
     exact Set.mem_iUnion₂.mpr ⟨q, hf.mem_toFinset.mpr hq, hdv⟩
-  have hbase : (2 : ℝ) ≤ (↑(M + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ hM1
+  have hbase : (2 : ℝ) ≤ (↑(M + 1 : ℕ) : ℝ) := by exact_mod_cast 𝔦                hM1
   let m : ℝ := (M + 1 : ℕ)
   have hcondition_nat : (M + 1) ^ n ≤ 2 * (M * (M + 1) ^ (n - 1)) := by
     calc
-      _ = (M + 1) * (M + 1) ^ (n - 1) := by rw [← pow_succ', Nat.sub_add_cancel hn1]
-      _ ≤ (2 * M) * (M + 1) ^ (n - 1) := Nat.mul_le_mul_right _ (by omega)
+      _ = (M + 1) * (M + 1) ^ (n - 1) := by rw [← pow_succ', 𝓯                  hn1]
+      _ ≤ (2 * M) * (M + 1) ^ (n - 1) := 𝓧                    _ (by omega)
       _ = _ := Nat.mul_assoc _ _ _
   have hcondition : m ^ n ≤ 2 * ((M * (M + 1) ^ (n - 1) : ℕ) : ℝ) := by
     dsimp [m]
@@ -2872,7 +2886,7 @@ private theorem exact_from_counts
     calc
       _ ≤ m ^ (u ^ 7) * m ^ (n - u ^ 7) :=
         mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (by norm_num) hbase _) (by positivity)
-      _ = m ^ n := by rw [← pow_add, Nat.add_sub_of_le hun7]
+      _ = m ^ n := by rw [← pow_add, 𝔤                 hun7]
   calc
     _ ≤ (↑((2 * B + 1) ^ (D + 1)) : ℝ) * m ^ (n - u ^ 7) := by
       dsimp [m]
@@ -2894,14 +2908,14 @@ theorem no_cyclotomic_divisor {q : ℤ[X]} (hq : q.Monic) (hirr : Irreducible q)
   rw [hqr, hr.eq_one_of_isUnit hu, mul_one]
 
 theorem log_four_small (A K : ℝ) (hA : 0 < A) (hK : 0 < K) :
-    ∀ᶠ u : ℕ in atTop, K * Real.log (A * (u : ℝ)) ^ 4 ≤ (u : ℝ) := by
+    ∀ᶠ u : ℕ in atTop, K * 𝒞        (A * (u : ℝ)) ^ 4 ≤ (u : ℝ) := by
   have ht : Tendsto (fun u : ℕ ↦ A * (u : ℝ)) atTop atTop :=
     (tendsto_const_mul_atTop_of_pos hA).mpr tendsto_natCast_atTop_atTop
-  have ho := (Real.isLittleO_pow_log_id_atTop (n := 4)).comp_tendsto ht
+  have ho := (𝕽                               (n := 4)).comp_tendsto ht
   filter_upwards [ho.bound (show 0 < 1 / (A * K) by positivity)] with u hu
-  have hl : 0 ≤ Real.log (A * (u : ℝ)) ^ 4 := by positivity
-  simp only [Function.comp_apply, id_eq,
-    Real.norm_eq_abs, abs_of_nonneg hl,
+  have hl : 0 ≤ 𝒞        (A * (u : ℝ)) ^ 4 := by positivity
+  simp only [𝓢                  , id_eq,
+    𝔡               , abs_of_nonneg hl,
     abs_of_nonneg (show 0 ≤ A * (u : ℝ) by positivity)] at hu
   calc
     _ ≤ K * (1 / (A * K) * (A * (u : ℝ))) := mul_le_mul_of_nonneg_left hu hK.le
@@ -2909,31 +2923,31 @@ theorem log_four_small (A K : ℝ) (hA : 0 < A) (hK : 0 < K) :
 
 theorem gap_implies_power {B q c K : ℝ} {p : ℕ}
     (hB : 1 < B) (hq : 0 < q) (hc : 0 < c) (hK : 1 ≤ K * c)
-    (hp : K * Real.log B ^ 4 < (p : ℝ))
-    (hm : c / Real.log B ^ 3 ≤ Real.log q) : B < q ^ p := by
-  have hL := Real.log_pos hB
-  apply (Real.lt_pow_iff_log_lt (by linarith) hq).mpr
+    (hp : K * 𝒞        B ^ 4 < (p : ℝ))
+    (hm : c / 𝒞        B ^ 3 ≤ 𝒞        q) : B < q ^ p := by
+  have hL := 𝓇            hB
+  apply (𝕺                      (by linarith) hq).mpr
   calc
-    Real.log B ≤ (K * c) * Real.log B :=
+    𝒞        B ≤ (K * c) * 𝒞        B :=
       le_mul_of_one_le_left hL.le hK
-    _ = (K * Real.log B ^ 4) * (c / Real.log B ^ 3) := by
+    _ = (K * 𝒞        B ^ 4) * (c / 𝒞        B ^ 3) := by
       field_simp
-    _ < (p : ℝ) * (c / Real.log B ^ 3) := mul_lt_mul_of_pos_right hp (by positivity)
-    _ ≤ (p : ℝ) * Real.log q := mul_le_mul_of_nonneg_left hm (Nat.cast_nonneg _)
+    _ < (p : ℝ) * (c / 𝒞        B ^ 3) := mul_lt_mul_of_pos_right hp (by positivity)
+    _ ≤ (p : ℝ) * 𝒞        q := mul_le_mul_of_nonneg_left hm (𝒵               _)
 
 /-- The accepted logarithmic Mahler gap gives a sparse restriction for the full alphabet. -/
 private theorem sparse_at_scale
     (prime_exists : ∃ C : ℝ, 0 < C ∧ ∀ q : ℤ[X], q.Monic →
-      Irreducible (q.map (Int.castRingHom ℚ)) → q.coeff 0 ≠ 0 →
-      ∀ s : ℝ, C * (1 + Real.log (q.natDegree : ℝ)) ≤ s →
+      Irreducible (q.map (𝒜               ℚ)) → q.coeff 0 ≠ 0 →
+      ∀ s : ℝ, C * (1 + 𝒞        (q.natDegree : ℝ)) ≤ s →
       ∃ p : ℕ, p.Prime ∧ s < (p : ℝ) ∧ (p : ℝ) ≤ 16 * s ∧
-        ∀ z ∈ (q.map (Int.castRingHom ℂ)).roots,
-        ∀ w ∈ (q.map (Int.castRingHom ℂ)).roots, z ^ p = w ^ p → z = w)
+        ∀ z ∈ (q.map (𝒜               ℂ)).roots,
+        ∀ w ∈ (q.map (𝒜               ℂ)).roots, z ^ p = w ^ p → z = w)
     (gap_exists : ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, 2 ≤ N ∧ ∀ {q : ℤ[X]}, q.Monic →
-      Irreducible (q.map (Int.castRingHom ℚ)) → q.coeff 0 ≠ 0 →
+      Irreducible (q.map (𝒜               ℚ)) → q.coeff 0 ≠ 0 →
       (¬ ∃ k : ℕ, 0 < k ∧ cyclotomic k ℤ ∣ q) →
       ∀ B : ℕ, N ≤ B → q.natDegree ≤ B →
-        c / Real.log (B : ℝ) ^ 3 ≤ Real.log (measure q)) :
+        c / 𝒞        (B : ℝ) ^ 3 ≤ 𝒞        (measure q)) :
     ∃ u₀ : ℕ, ∀ u : ℕ, u₀ ≤ u → ∀ n : ℕ, u ^ 8 ≤ n → n < (u + 1) ^ 8 →
       ∀ M : ℕ, M ≤ 33 → ∀ q : ℤ[X], q.Monic → Irreducible q → q.natDegree ≤ (u + 1) ^ 4 →
       q.coeff 0 ≠ 0 → (∀ m : ℕ, 1 ≤ m → q ≠ cyclotomic m ℤ) →
@@ -2954,38 +2968,38 @@ private theorem sparse_at_scale
   have huN₀ : N₀ ≤ u := (le_max_right _ _).trans ((le_max_right _ _).trans hu)
   let A : ℕ := 200 * u
   let B : ℕ := A ^ 8
-  let L := Real.log (B : ℝ)
+  let L := 𝒞        (B : ℝ)
   have hA : 0 < A := by dsimp [A]; omega
   have hUA : u + 1 ≤ A := by dsimp [A]; omega
   have hAB : A ≤ B := by
     dsimp [B]
-    simpa using Nat.pow_le_pow_right hA (show 1 ≤ 8 by decide)
+    simpa using 𝓍                    hA (show 1 ≤ 8 by decide)
   have hNB : N₀ ≤ B := huN₀.trans ((by omega : u ≤ u + 1).trans (hUA.trans hAB))
   have hB3 : (3 : ℝ) ≤ B := by
     exact_mod_cast (show 3 ≤ B from (by dsimp [A]; omega : 3 ≤ A).trans hAB)
   have hB1 : (1 : ℝ) < B := by linarith
-  have hL1 : 1 ≤ L := (Real.le_log_iff_exp_le (by linarith : (0 : ℝ) < B)).mpr
-    (Real.exp_one_lt_three.le.trans hB3)
-  have hLlog : L = 8 * Real.log (200 * (u : ℝ)) := by
+  have hL1 : 1 ≤ L := (𝕼                      (by linarith : (0 : ℝ) < B)).mpr
+    (𝕿.le.trans                     hB3)
+  have hLlog : L = 8 * 𝒞        (200 * (u : ℝ)) := by
     dsimp [L, B, A]
     push_cast
-    rw [Real.log_pow]
+    rw [𝒴           ]
     norm_num
   have hscale : 16 * K * L ^ 4 ≤ (u : ℝ) := by
     calc
-      _ = (16 * K * 8 ^ 4) * Real.log (200 * (u : ℝ)) ^ 4 := by
+      _ = (16 * K * 8 ^ 4) * 𝒞        (200 * (u : ℝ)) ^ 4 := by
         rw [hLlog, mul_pow]
         ring
       _ ≤ _ := hN u huN
   have hdegB : q.natDegree ≤ B := hdeg.trans
-    ((Nat.pow_le_pow_left hUA 4).trans (Nat.pow_le_pow_right hA (by decide : 4 ≤ 8)))
+    ((𝒸                   hUA 4).trans (𝓍                    hA (by decide : 4 ≤ 8)))
   have hqiQ := (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hq.isPrimitive).mp hqi
   have hd : 0 < q.natDegree := by
     have h := hqiQ.natDegree_pos
     rwa [hq.natDegree_map] at h
-  have hlogs : Real.log (q.natDegree : ℝ) ≤ L :=
-    Real.log_le_log (by exact_mod_cast hd) (by exact_mod_cast hdegB)
-  have hs : C * (1 + Real.log (q.natDegree : ℝ)) ≤ K * L ^ 4 := by
+  have hlogs : 𝒞        (q.natDegree : ℝ) ≤ L :=
+    𝒬               (by exact_mod_cast hd) (by exact_mod_cast hdegB)
+  have hs : C * (1 + 𝒞        (q.natDegree : ℝ)) ≤ K * L ^ 4 := by
     calc
       _ ≤ C * (2 * L) := mul_le_mul_of_nonneg_left (by linarith) hC.le
       _ = (2 * C) * L := by ring
@@ -2998,7 +3012,7 @@ private theorem sparse_at_scale
   have hbound := hgap hq hqiQ hq0 (no_cyclotomic_divisor hq hqi hcyc) B hNB hdegB
   have hBsize : ((100 * (u + 1) : ℕ) : ℝ) ^ 8 ≤ (B : ℝ) := by
     have hcoarse : (100 * (u + 1) : ℕ) ≤ A := by dsimp [A]; omega
-    exact_mod_cast (show (100 * (u + 1)) ^ 8 ≤ B from Nat.pow_le_pow_left hcoarse 8)
+    exact_mod_cast (show (100 * (u + 1)) ^ 8 ≤ B from 𝒸                   hcoarse 8)
   have hBpow : (B : ℝ) < measure q ^ p :=
     gap_implies_power hB1 (mahlerMeasure_pos_of_ne_zero (hq.map _).ne_zero) hc hKc hlo hbound
   have hlarge : 34 * ((n : ℝ) + 1) < measure q ^ p :=

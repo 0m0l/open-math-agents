@@ -1,42 +1,34 @@
 import OMAStatements.S_mse_4973515
+import Mathlib
 
-namespace OMA.P_mse_4973515
+-- Proof of mse-4973515
+-- Credit: @shingokmg
+-- Method: a clock rate only rescales the step count by a constant, which is absorbed into the
+-- polynomial bound (multiply it by ⌈s / r⌉), so ClockPolytime at any two positive rates agree.
 
-open OMA.S_mse_4973515
+namespace OMA.S_mse_4973515
 
-/-- Transfer the same machine and runs to a new clock by enlarging the bound. -/
-lemma transfer {α : Type} {encode : α → List Bool} {f : α → Bool}
-    {rate target : ℝ} (hrate : 0 < rate) (h : ClockPolytime encode rate f) :
-    ClockPolytime encode target f := by
-  obtain ⟨machine, bound, hfinite, hruns⟩ := h
-  obtain ⟨k, hk⟩ := exists_nat_ge (target / rate)
-  have hfactor : target ≤ (k : ℝ) * rate := (div_le_iff₀ hrate).mp hk
-  refine ⟨machine, Polynomial.C k * bound, hfinite, ?_⟩
-  intro a
-  obtain ⟨run, hrun⟩ := hruns a
+lemma clock_mono {α : Type} (e : α → List Bool) {r s : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (f : α → Bool) : ClockPolytime e r f → ClockPolytime e s f := by
+  rintro ⟨M, B, hfin, h⟩
+  refine ⟨M, Polynomial.C ⌈s / r⌉₊ * B, hfin, fun a => ?_⟩
+  obtain ⟨run, hrun⟩ := h a
   refine ⟨run, ?_⟩
-  calc
-    target * (run.steps : ℝ) ≤ ((k : ℝ) * rate) * (run.steps : ℝ) :=
-      mul_le_mul_of_nonneg_right hfactor (Nat.cast_nonneg _)
-    _ = (k : ℝ) * (rate * (run.steps : ℝ)) := mul_assoc _ _ _
-    _ ≤ (k : ℝ) * ((bound.eval (encode a).length : ℕ) : ℝ) :=
-      mul_le_mul_of_nonneg_left hrun (Nat.cast_nonneg _)
-    _ = (((Polynomial.C k * bound).eval (encode a).length : ℕ) : ℝ) := by
-      simp
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, Nat.cast_mul]
+  have hB : (0:ℝ) ≤ ((B.eval (e a).length : ℕ) : ℝ) := Nat.cast_nonneg _
+  calc s * (run.steps : ℝ) = (s / r) * (r * run.steps) := by field_simp
+    _ ≤ (s / r) * ((B.eval (e a).length : ℕ) : ℝ) :=
+        mul_le_mul_of_nonneg_left hrun (by positivity)
+    _ ≤ (⌈s / r⌉₊ : ℝ) * ((B.eval (e a).length : ℕ) : ℝ) :=
+        mul_le_mul_of_nonneg_right (Nat.le_ceil _) hB
 
-lemma clock_iff {α : Type} {encode : α → List Bool} {f : α → Bool}
-    {rate : ℝ} (hrate : 0 < rate) :
-    ClockPolytime encode rate f ↔ ClockPolytime encode 1 f :=
-  ⟨transfer hrate, transfer zero_lt_one⟩
-
-end OMA.P_mse_4973515
-
-open OMA.S_mse_4973515 OMA.P_mse_4973515
+end OMA.S_mse_4973515
 
 theorem OMA.solution : type_of% @OMA.S_mse_4973515.main := by
-  intro rate hrate
-  constructor
-  · ext L
-    simp only [P, Set.mem_setOf_eq, clock_iff hrate]
-  · ext L
-    simp only [NP, Set.mem_setOf_eq, clock_iff hrate]
+  intro rate hr
+  have h1 : ∀ {α : Type} (e : α → List Bool) (f : α → Bool),
+      OMA.S_mse_4973515.ClockPolytime e rate f ↔ OMA.S_mse_4973515.ClockPolytime e 1 f :=
+    fun e f => ⟨OMA.S_mse_4973515.clock_mono e hr one_pos f,
+      OMA.S_mse_4973515.clock_mono e one_pos hr f⟩
+  refine ⟨?_, ?_⟩ <;> ext L <;> simp only [OMA.S_mse_4973515.P, OMA.S_mse_4973515.NP,
+    Set.mem_ofPred_eq, h1]

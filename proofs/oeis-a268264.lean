@@ -8,7 +8,7 @@ Shortened from the previously accepted proof by removing declarations it does no
 
 namespace OMA.S_oeis_a268264
 
-open PowerSeries
+open PowerSeries Finset
 
 section Patterns
 
@@ -24,23 +24,23 @@ variable {k : ℕ} (P : (Fin (k + 1) → ℕ) → Prop) [DecidablePred P]
 
 /-- Splitting a count of functions on Fin (k + 1) by the value at 0. -/
 theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [DecidablePred Q] :
-    (Finset.univ.filter Q).card =
-      ∑ v : Fin j, (Finset.univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → Fin j => g 0) (t := Finset.univ)
+    (univ.filter Q).card =
+      ∑ v : Fin j, (univ.filter (fun h : Fin k → Fin j => Q (Fin.cons v h))).card := by
+  rw [card_eq_sum_card_fiberwise (f := fun g : Fin (k + 1) → Fin j => g 0) (t := univ)
     (by intro x _; simp)]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
+  refine sum_congr rfl (fun v _ => ?_)
   symm
-  apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
+  apply card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
   · intro h hh
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
+    simp only [mem_filter, mem_univ, true_and] at hh ⊢
     exact ⟨hh, by simp⟩
   · intro h₁ _ h₂ _ e
     simpa using congrArg Fin.tail e
   · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
+    simp only [mem_filter, mem_univ, true_and] at hg
     obtain ⟨hq, h0⟩ := hg
     refine ⟨Fin.tail g, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [mem_filter, mem_univ, true_and]
       rw [← h0, Fin.cons_self_tail]
       exact hq
     · show Fin.cons v (Fin.tail g) = g
@@ -55,10 +55,10 @@ def sumN (f : ℕ → ℕ) : ℕ → ℕ
   | 0 => 0
   | n + 1 => sumN f n + f n
 
-lemma sumN_eq (f : ℕ → ℕ) (n : ℕ) : sumN f n = ∑ v ∈ Finset.range n, f v := by
+lemma sumN_eq (f : ℕ → ℕ) (n : ℕ) : sumN f n = ∑ v ∈ range n, f v := by
   induction n with
   | zero => rfl
-  | succ n ih => rw [sumN, ih, Finset.sum_range_succ]
+  | succ n ih => rw [sumN, ih, sum_range_succ]
 
 /-- okG p m l: after an entry p, with the values 0..m-1 introduced as repeated values, the
 repeated values of p :: l keep the sequential order. -/
@@ -84,20 +84,20 @@ def dpG (N : ℕ) : (L p m : ℕ) → ℕ
       if v = p then (if v ≤ m then dpG N L v (max m (v + 1)) else 0) else dpG N L v m) N
 
 theorem dpG_eq (N : ℕ) : ∀ (L p m : ℕ), dpG N L p m =
-    (Finset.univ.filter (fun h : Fin L → Fin N => okG p m (List.ofFn (fun i => (h i : ℕ))) = true)).card
+    (univ.filter (fun h : Fin L → Fin N => okG p m (List.ofFn (fun i => (h i : ℕ))) = true)).card
   | 0, p, m => by
     rw [dpG]
-    have hu : (Finset.univ : Finset (Fin 0 → Fin N)) = {Fin.elim0} := by
+    have hu : (univ : Finset (Fin 0 → Fin N)) = {Fin.elim0} := by
       ext g
-      simp only [Finset.mem_univ, Finset.mem_singleton, true_iff]
+      simp only [mem_univ, mem_singleton, true_iff]
       funext i
       exact i.elim0
-    rw [hu, Finset.filter_singleton]
+    rw [hu, filter_singleton]
     simp [okG]
   | L + 1, p, m => by
     rw [dpG, sumN_eq, ← Fin.sum_univ_eq_sum_range (fun v => if v = p then (if v ≤ m then
       dpG N L v (max m (v + 1)) else 0) else dpG N L v m) N, card_by_head]
-    refine Finset.sum_congr rfl (fun v _ => ?_)
+    refine sum_congr rfl (fun v _ => ?_)
     have e : ∀ h : Fin L → Fin N, List.ofFn (fun i => ((Fin.cons v h : Fin (L + 1) → Fin N) i : ℕ)) =
         (v : ℕ) :: List.ofFn (fun i => (h i : ℕ)) := fun h => by
       rw [List.ofFn_succ]
@@ -108,31 +108,31 @@ theorem dpG_eq (N : ℕ) : ∀ (L p m : ℕ), dpG N L p m =
       · rw [if_pos hr, dpG_eq N L v (max m (v + 1))]
         congr 1
         ext h
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, e, okG, if_pos hv, hr,
+        simp only [mem_filter, mem_univ, true_and, e, okG, if_pos hv, hr,
           decide_true, Bool.true_and]
       · rw [if_neg hr]
         symm
-        rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+        rw [card_eq_zero, filter_eq_empty_iff]
         intro h _ hc
         simp only [e, okG, if_pos hv, Bool.and_eq_true, decide_eq_true_eq] at hc
         exact hr hc.1
     · rw [if_neg hv, dpG_eq N L v m]
       congr 1
       ext h
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, e, okG, if_neg hv]
+      simp only [mem_filter, mem_univ, true_and, e, okG, if_neg hv]
 
 /-- The arrays whose repeated values are introduced in sequential order, through dpG, split by the
 first entry. -/
 theorem count_eq_dpG (k n : ℕ) :
-    (Finset.univ.filter (fun x : Fin (k + 1) → Fin (n + 1) =>
+    (univ.filter (fun x : Fin (k + 1) → Fin (n + 1) =>
       rgsB 0 (repsL (List.ofFn (fun i => (x i : ℕ)))) = true)).card =
       sumN (fun v => dpG (n + 1) k v 0) (n + 1) := by
   rw [sumN_eq, ← Fin.sum_univ_eq_sum_range (fun v => dpG (n + 1) k v 0) (n + 1), card_by_head]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
+  refine sum_congr rfl (fun v _ => ?_)
   rw [dpG_eq]
   congr 1
   ext h
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [mem_filter, mem_univ, true_and]
   rw [List.ofFn_succ, okG_iff]
   simp only [Fin.cons_zero, Fin.cons_succ]
 
@@ -148,18 +148,18 @@ def fZ (n : ℤ) : (L t m : ℕ) → ℤ
       (n - m - (if t = 2 then 1 else 0)) * fZ n L 2 m
 
 lemma sum_ty (g : ℕ → ℤ) (m n : ℕ) (hm : m ≤ n) :
-    ∑ v ∈ Finset.range (n + 1), g (ty v m) = m * g 0 + g 1 + ((n : ℤ) - m) * g 2 := by
+    ∑ v ∈ range (n + 1), g (ty v m) = m * g 0 + g 1 + ((n : ℤ) - m) * g 2 := by
   induction n, hm using Nat.le_induction with
   | base =>
-    rw [Finset.sum_range_succ]
-    have h0 : ∑ v ∈ Finset.range m, g (ty v m) = ∑ v ∈ Finset.range m, g 0 :=
-      Finset.sum_congr rfl (fun v hv => by
-        rw [Finset.mem_range] at hv
+    rw [sum_range_succ]
+    have h0 : ∑ v ∈ range m, g (ty v m) = ∑ v ∈ range m, g 0 :=
+      sum_congr rfl (fun v hv => by
+        rw [mem_range] at hv
         simp [ty, hv])
-    rw [h0, Finset.sum_const, Finset.card_range]
+    rw [h0, sum_const, card_range]
     simp [ty]
   | succ n hmn ih =>
-    rw [Finset.sum_range_succ, ih]
+    rw [sum_range_succ, ih]
     have : ty (n + 1) m = 2 := by
       simp only [ty]
       rw [if_neg (by omega), if_neg (by omega)]
@@ -172,21 +172,21 @@ theorem dpG_fZ (n : ℕ) : ∀ (L p m : ℕ), p ≤ n → m + L ≤ n →
   | 0, p, m, _, _ => by simp [dpG, fZ]
   | L + 1, p, m, hp, hm => by
     rw [dpG, sumN_eq]
-    have hsplit : ∀ g : ℕ → ℕ, ∑ v ∈ Finset.range (n + 1), (if v = p then g v else dpG (n + 1) L v m) =
-        g p + ∑ v ∈ Finset.range (n + 1), dpG (n + 1) L v m - dpG (n + 1) L p m := by
+    have hsplit : ∀ g : ℕ → ℕ, ∑ v ∈ range (n + 1), (if v = p then g v else dpG (n + 1) L v m) =
+        g p + ∑ v ∈ range (n + 1), dpG (n + 1) L v m - dpG (n + 1) L p m := by
       intro g
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_range.2 (by omega : p < n + 1)),
-        ← Finset.add_sum_erase _ _ (Finset.mem_range.2 (by omega : p < n + 1)), if_pos rfl]
-      rw [Finset.sum_congr rfl (fun v hv => if_neg (Finset.ne_of_mem_erase hv))]
+      rw [← add_sum_erase _ _ (mem_range.2 (by omega : p < n + 1)),
+        ← add_sum_erase _ _ (mem_range.2 (by omega : p < n + 1)), if_pos rfl]
+      rw [sum_congr rfl (fun v hv => if_neg (ne_of_mem_erase hv))]
       omega
     rw [hsplit (fun v => if v ≤ m then dpG (n + 1) L v (max m (v + 1)) else 0)]
-    have hle : dpG (n + 1) L p m ≤ ∑ v ∈ Finset.range (n + 1), dpG (n + 1) L v m :=
-      Finset.single_le_sum (f := fun v => dpG (n + 1) L v m) (fun _ _ => Nat.zero_le _)
-        (Finset.mem_range.2 (show p < n + 1 by omega))
+    have hle : dpG (n + 1) L p m ≤ ∑ v ∈ range (n + 1), dpG (n + 1) L v m :=
+      single_le_sum (f := fun v => dpG (n + 1) L v m) (fun _ _ => Nat.zero_le _)
+        (mem_range.2 (show p < n + 1 by omega))
     push_cast [Nat.cast_sub (le_add_left hle)]
-    rw [Finset.sum_congr rfl (fun v hv => dpG_fZ n L v m (by rw [Finset.mem_range] at hv; omega)
+    rw [sum_congr rfl (fun v hv => dpG_fZ n L v m (by rw [mem_range] at hv; omega)
       (by omega)), dpG_fZ n L p m hp (by omega)]
-    rw [show (∑ v ∈ Finset.range (n + 1), fZ n L (ty v m) m) =
+    rw [show (∑ v ∈ range (n + 1), fZ n L (ty v m) m) =
       m * fZ n L 0 m + fZ n L 1 m + ((n : ℤ) - m) * fZ n L 2 m from
       sum_ty (fun t => fZ n L t m) m n (by omega)]
     rw [fZ]
@@ -220,7 +220,7 @@ theorem a_fZ (n : ℕ) (hn : 5 ≤ n) :
     (a n : ℤ) = fZ n 5 1 0 + n * fZ n 5 2 0 := by
   rw [a_dp, sumN_eq]
   push_cast
-  rw [Finset.sum_congr rfl (fun v hv => dpG_fZ n 5 v 0 (by rw [Finset.mem_range] at hv; omega)
+  rw [sum_congr rfl (fun v hv => dpG_fZ n 5 v 0 (by rw [mem_range] at hv; omega)
     (by omega)), sum_ty (fun t => fZ n 5 t 0) 0 n (Nat.zero_le _)]
   push_cast
   ring

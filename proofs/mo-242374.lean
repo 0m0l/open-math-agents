@@ -1,61 +1,63 @@
 import OMAStatements.S_mo_242374
 import Mathlib
-
-namespace OMA.H242374
-
-lemma key {T W : Type*} [AddCommGroup T] [Module ℝ T] [AddCommGroup W] [Module ℝ W]
-    (d : T →ₗ[ℝ] W) (hd : Function.Surjective d) (P : Submodule ℝ T) :
-    IsCompl (LinearMap.ker d) P ↔
-      ∃! s : W →ₗ[ℝ] T, d.comp s = LinearMap.id ∧ LinearMap.range s = P := by
-  have hds : ∀ s : W →ₗ[ℝ] T, d.comp s = LinearMap.id → ∀ w, d (s w) = w :=
-    fun s h w => by simpa using LinearMap.congr_fun h w
+namespace SplitProof
+ theorem splitting {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [AddCommGroup W] [Module ℝ W] (d : V →ₗ[ℝ] W)
+    (hd : Function.Surjective d) (P : Submodule ℝ V) :
+    IsCompl d.ker P ↔ ∃! s : W →ₗ[ℝ] V, d.comp s = LinearMap.id ∧ s.range = P := by
+  classical
   constructor
   · intro h
-    have hinj : Function.Injective (d.comp P.subtype) := by
-      intro a b hab
-      simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.coe_subtype] at hab
-      have h1 : (a : T) - b ∈ LinearMap.ker d := by simp [hab]
-      have h2 : (a : T) - b ∈ P := sub_mem a.2 b.2
-      have := Submodule.disjoint_def.1 h.disjoint _ h1 h2
-      exact Subtype.ext (sub_eq_zero.1 this)
-    have hsurj : Function.Surjective (d.comp P.subtype) := by
-      intro w
-      obtain ⟨x, rfl⟩ := hd w
-      have hx : x ∈ LinearMap.ker d ⊔ P := by rw [h.sup_eq_top]; trivial
-      obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 hx
-      exact ⟨⟨z, hz⟩, by simp [LinearMap.mem_ker.1 hy]⟩
-    let e := LinearEquiv.ofBijective (d.comp P.subtype) ⟨hinj, hsurj⟩
-    have he : ∀ w, d (e.symm w : T) = w := by
-      intro w
-      have := e.apply_symm_apply w
-      exact this
-    refine ⟨P.subtype.comp e.symm.toLinearMap, ⟨?_, ?_⟩, ?_⟩
-    · ext w; simp [he]
-    · rw [LinearMap.range_comp, LinearEquiv.range, Submodule.map_subtype_top]
-    · rintro s' ⟨h1, h2⟩
-      ext w
-      have hs'w : s' w ∈ P := h2 ▸ LinearMap.mem_range_self s' w
-      have k1 : s' w - (e.symm w : T) ∈ LinearMap.ker d := by
-        simp [hds s' h1, he]
-      have k2 : s' w - (e.symm w : T) ∈ P := sub_mem hs'w (e.symm w).2
-      have := Submodule.disjoint_def.1 h.disjoint _ k1 k2
-      simpa using sub_eq_zero.1 this
-  · rintro ⟨s, ⟨h1, h2⟩, _⟩
-    refine ⟨?_, ?_⟩
-    · rw [Submodule.disjoint_def]
-      intro x hk hp
-      rw [← h2] at hp
-      obtain ⟨w, rfl⟩ := hp
-      have : w = 0 := by rw [← hds s h1 w]; exact LinearMap.mem_ker.1 hk
-      simp [this]
-    · rw [codisjoint_iff, eq_top_iff]
-      intro x _
-      rw [Submodule.mem_sup]
-      refine ⟨x - s (d x), by simp [hds s h1], s (d x), h2 ▸ LinearMap.mem_range_self s _, by abel⟩
-
-theorem X : type_of% @OMA.S_mo_242374.main := by
-  intro E F _ _ _ _ _ _ _ _ _ _ I J G M _ _ _ _ _ _ _ _ _ p _ d hd P
-  exact key d hd P
-end OMA.H242374
-
-theorem OMA.solution : type_of% @OMA.S_mo_242374.main := OMA.H242374.X
+    have inj (x y : V) (hx : x ∈ P) (hy : y ∈ P) (he : d x = d y) : x = y := by
+      have hz : x - y ∈ d.ker ⊓ P := ⟨by simp [LinearMap.mem_ker, he], P.sub_mem hx hy⟩
+      have : x - y = 0 := by
+        have := h.disjoint.le_bot hz
+        simpa using this
+      exact sub_eq_zero.mp this
+    have ex (w : W) : ∃ x : V, x ∈ P ∧ d x = w := by
+      obtain ⟨v, rfl⟩ := hd w
+      have hv : v ∈ d.ker ⊔ P := by rw [h.sup_eq_top]; trivial
+      obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp hv
+      refine ⟨b, hb, ?_⟩
+      rw [← hab, map_add, (LinearMap.mem_ker.mp ha), zero_add]
+    choose f hf hd_f using ex
+    let s : W →ₗ[ℝ] V :=
+      { toFun := f
+        map_add' := fun a b => inj _ _ (hf _) (P.add_mem (hf _) (hf _)) (by simp [hd_f])
+        map_smul' := fun c a => inj _ _ (hf _) (P.smul_mem c (hf _)) (by simp [hd_f]) }
+    have hs : d.comp s = LinearMap.id := by ext w; exact hd_f w
+    have hr : s.range = P := by
+      ext v
+      constructor
+      · rintro ⟨w, rfl⟩; exact hf w
+      · intro hv
+        exact ⟨d v, inj _ _ (hf _) hv (hd_f _)⟩
+    refine ⟨s, ⟨hs, hr⟩, ?_⟩
+    intro t ht
+    ext w
+    apply inj
+    · rw [← ht.2]; exact ⟨w, rfl⟩
+    · exact hf w
+    · have ht' := LinearMap.congr_fun ht.1 w
+      exact ht'.trans (hd_f w).symm
+  · rintro ⟨s, ⟨hs, rfl⟩, _⟩
+    have hs' (w : W) : d (s w) = w := LinearMap.congr_fun hs w
+    constructor
+    · apply disjoint_iff.mpr
+      apply le_antisymm
+      · intro v hv
+        obtain ⟨w, rfl⟩ := hv.2
+        have hw : w = 0 := (hs' w).symm.trans (LinearMap.mem_ker.mp hv.1)
+        simp [hw]
+      · exact bot_le
+    · apply codisjoint_iff.mpr
+      apply le_antisymm le_top
+      intro v _
+      apply Submodule.mem_sup.mpr
+      exact ⟨v - s (d v), by simp [LinearMap.mem_ker, hs'],
+        s (d v), ⟨d v, rfl⟩, sub_add_cancel _ _⟩
+end SplitProof
+ theorem OMA.solution : type_of% @OMA.S_mo_242374.main := by
+  intros
+  apply SplitProof.splitting
+  assumption

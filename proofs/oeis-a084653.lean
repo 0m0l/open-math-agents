@@ -1,4566 +1,3211 @@
 import OMAStatements.S_oeis_a084653
-import Mathlib
+import Mathlib.Tactic.IntervalCases
+import Mathlib.NumberTheory.ArithmeticFunction.Misc
+import Mathlib.Tactic.NormNum.Prime
+import Mathlib.Data.ZMod.Basic
+import Mathlib.GroupTheory.OrderOfElement
 
-/-!
-# Counterexample to OEIS A084653
+-- Credit: @fallen-blossom
+-- A finite counterexample to the primitive-factor base-2 pseudoprime conjecture.
+-- Each finite exclusion is a Lean kernel computation of a bounded residue block.
 
-The three primes 200723, 1806499, 17663537 have orders 200722, 1806498,
-8831768 respectively at base 2. Their product is a pseudoprime. Any other
-pseudoprime divisible by one of these primes has cofactor congruent to 1
-modulo the corresponding order.
+namespace A084653
+def pow2 (m : Nat) : Nat → Nat → Nat
+  | 0, _ => 1 % m
+  | f + 1, e =>
+    let r := pow2 m f (e / 2)
+    ((if e % 2 = 0 then 1 else 2) * (r * r)) % m
 
-For the two larger primes we check the resulting progressions directly.
-For 200723 we split the cofactor at its largest divisor u at most 51.
-If the quotient is prime q, then q divides 2^(200723*u-1)-1 and belongs
-to a progression. We bound their common divisors by taking gcds with
-products of progression terms, skipping indices divisible by 3, 5 or 7
-where the window starts at a multiple of 105. Otherwise the least prime divisor of the
-quotient gives a small divisor of the cofactor. Its order at base 2
-further restricts the progression of possible pseudoprimes.
--/
-
-open OMA.S_oeis_a084653 ArithmeticFunction
-namespace Fresh
-
-theorem power_iff (p t : ℕ) :
-    (2 : ZMod p)^t = 1 ↔ p ∣ 2^t - 1 := by
-  have h : 1 ≤ (2 : ℕ)^t := Nat.one_le_pow t 2 (by decide)
-  rw [← Nat.modEq_iff_dvd' h, ← ZMod.natCast_eq_natCast_iff, eq_comm]
-  simp
-
-theorem progressions (p d m : ℕ) (hp : p.Prime) 
-    (ho : orderOf (2 : ZMod p) = d) (hs : d ∣ p - 1)
-    (hm : Psp m) (hpm : p ∣ m) : ∃ j : ℕ, 0 < j ∧ m = p * (d*j + 1) := by
-  have hx := orderOf_dvd_of_pow_eq_one ((power_iff p (m-1)).mpr (hpm.trans hm.2.2))
-  rw [ho] at hx
-  obtain ⟨k,rfl⟩ := hpm
-  have hk : 1 < k := by
-    by_contra! h
-    interval_cases k
-    · simpa using hm.1
-    · exact hm.2.1 (by simpa using hp)
-  have hp1 := hp.one_lt
-  have hm1 := hm.1
-  have hl : p*k ≡ 1 [MOD d] := ((Nat.modEq_iff_dvd' (by omega : 1 ≤ p*k)).mpr hx).symm
-  have ht : 1 ≡ p [MOD d] := (Nat.modEq_iff_dvd' (by omega)).mpr hs
-  have hu : k ≡ 1 [MOD d] := by simpa using (ht.mul_right k).trans hl
-  obtain ⟨j,hj⟩ := (Nat.modEq_iff_dvd' hk.le).mp hu.symm
-  refine ⟨j, ?_, ?_⟩
-  · by_contra! h
-    have hj0 : j = 0 := by omega
-    simp [hj0] at hj
-    omega
-  · congr 1
-    omega
-
-theorem ordP : orderOf (2 : ZMod 200723) = 200722 := by
-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide)
-  · rw [power_iff]; decide +kernel
-  intro p hp hd
-  rw [show 200722 = 2 * 100361 by rfl, hp.dvd_mul] at hd
-  rcases hd with h|h
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 2)).mp h
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 100361)).mp h
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-
-theorem ordQ : orderOf (2 : ZMod 1806499) = 1806498 := by
-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide)
-  · rw [power_iff]; decide +kernel
-  intro p hp hd
-  rw [show 1806498 = 2 * (3^2 * 100361) by rfl, hp.dvd_mul, hp.dvd_mul] at hd
-  rcases hd with h|h|h
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 2)).mp h
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 3)).mp (hp.dvd_of_dvd_pow h)
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 100361)).mp h
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-
-theorem ordR : orderOf (2 : ZMod 17663537) = 8831768 := by
-  apply orderOf_eq_of_pow_and_pow_div_prime (by decide)
-  · rw [power_iff]; decide +kernel
-  intro p hp hd
-  rw [show 8831768 = 2^3 * (11 * 100361) by rfl, hp.dvd_mul, hp.dvd_mul] at hd
-  rcases hd with h|h|h
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 2)).mp (hp.dvd_of_dvd_pow h)
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 11)).mp h
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-  · have := (Nat.prime_dvd_prime_iff_eq hp (by norm_num : Nat.Prime 100361)).mp h
-    subst p; rw [ne_eq, power_iff]; decide +kernel
-
-theorem primeP : Nat.Prime 200723 := by norm_num
-theorem primeQ : Nat.Prime 1806499 := by norm_num
-set_option maxHeartbeats 2000000 in
-theorem primeR : Nat.Prime 17663537 := by norm_num
-
-theorem count : cardFactors 6404902709465794249 = 3 := by
-  rw [show 6404902709465794249 = 200723 * (1806499 * 17663537) by rfl,
-    cardFactors_mul (by decide) (by decide), cardFactors_mul (by decide) (by decide),
-    cardFactors_apply_prime primeP, cardFactors_apply_prime primeQ, cardFactors_apply_prime primeR]
-
-theorem factors : Nat.primeFactors 6404902709465794249 = {200723, 1806499, 17663537} := by
-  rw [show 6404902709465794249 = 200723 * (1806499 * 17663537) by rfl,
-    Nat.primeFactors_mul (by decide) (by decide), Nat.primeFactors_mul (by decide) (by decide),
-    primeP.primeFactors, primeQ.primeFactors, primeR.primeFactors]
-  decide
-
-theorem witness : Psp 6404902709465794249 := by
-  refine ⟨by decide, fun h => ?_, ?_⟩
-  · have hf := cardFactors_apply_prime h
-    rw [count] at hf
-    exact (by decide : (3 : ℕ) ≠ 1) hf
-  · have hc : Nat.Coprime 200723 (1806499 * 17663537) := by decide +kernel
-    have ht : Nat.Coprime 1806499 17663537 := by decide +kernel
-    have hk (p : ℕ) (ho : orderOf (2 : ZMod p) ∣ 6404902709465794249 - 1) :
-        p ∣ 2 ^ (6404902709465794249 - 1) - 1 :=
-      (power_iff _ _).mp (orderOf_dvd_iff_pow_eq_one.mp ho)
-    exact hc.mul_dvd_of_dvd_of_dvd (hk _ (by rw [ordP]; decide +kernel))
-      (ht.mul_dvd_of_dvd_of_dvd (hk _ (by rw [ordQ]; decide +kernel))
-        (hk _ (by rw [ordR]; decide +kernel)))
-
-def directPow (m : Nat) : Bool :=
-  let e := Nat.sub m 1
-  !(Nat.beq (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.pow 2 (Nat.div e 18014398509481984)) m) 64) (Nat.land (Nat.shiftRight e 48) 63)) m) 64) (Nat.land (Nat.shiftRight e 42) 63)) m) 64) (Nat.land (Nat.shiftRight e 36) 63)) m) 64) (Nat.land (Nat.shiftRight e 30) 63)) m) 64) (Nat.land (Nat.shiftRight e 24) 63)) m) 64) (Nat.land (Nat.shiftRight e 18) 63)) m) 64) (Nat.land (Nat.shiftRight e 12) 63)) m) 64) (Nat.land (Nat.shiftRight e 6) 63)) m) 64) (Nat.land (Nat.shiftRight e 0) 63)) m) 1)
-
-def powM (m : Nat) : Bool :=
-  !(Nat.beq (Nat.mod (Nat.sub (Nat.pow 2 (Nat.mod (Nat.sub m 1) 2520)) 1)
-    (Nat.gcd m 89588474336436075)) 0) || directPow m
-
-def chunk (m d : Nat) : Nat → Bool
-  | 0 =>
-    powM (Nat.add m (Nat.mul d 0)) &&
-    powM (Nat.add m (Nat.mul d 1)) &&
-    powM (Nat.add m (Nat.mul d 2)) &&
-    powM (Nat.add m (Nat.mul d 3)) &&
-    powM (Nat.add m (Nat.mul d 4)) &&
-    powM (Nat.add m (Nat.mul d 5)) &&
-    powM (Nat.add m (Nat.mul d 6)) &&
-    powM (Nat.add m (Nat.mul d 7)) &&
-    powM (Nat.add m (Nat.mul d 8)) &&
-    powM (Nat.add m (Nat.mul d 9)) &&
-    powM (Nat.add m (Nat.mul d 10)) &&
-    powM (Nat.add m (Nat.mul d 11)) &&
-    powM (Nat.add m (Nat.mul d 12)) &&
-    powM (Nat.add m (Nat.mul d 13)) &&
-    powM (Nat.add m (Nat.mul d 14)) &&
-    powM (Nat.add m (Nat.mul d 15))
-  | l+1 => chunk m d l && chunk (Nat.add m (Nat.shiftLeft d (Nat.add l 4))) d l
-
-theorem bits (e k : ℕ) : Nat.shiftRight e k = e / 2^k := Nat.shiftRight_eq_div_pow e k
-theorem digit {m e k r : ℕ}
-    (h : r ≡ 2 ^ (e / (2^k*64)) [MOD m]) :
-    Nat.mod (Nat.shiftLeft (Nat.pow r 64) (Nat.land (Nat.shiftRight e k) 63)) m ≡
-      2^(e / 2^k) [MOD m] := by
-  rw [bits]
-  change (r^64 <<< ((e / 2^k) &&& (2^6 - 1))) % m ≡ 2^(e / 2^k) [MOD m]
-  rw [Nat.shiftLeft_eq, Nat.and_two_pow_sub_one_eq_mod]
-  rw [← Nat.div_div_eq_div_mul] at h
-  refine (Nat.mod_modEq _ _).trans (((h.pow 64).mul_right _).trans ?_)
-  rw [← pow_mul, ← pow_add, Nat.mul_comm _ 64]
-  rw [show (2:ℕ)^6 = 64 by rfl, Nat.div_add_mod]
-
-
-theorem endStep {m b : ℕ} (hm : Psp m)
-    (hc : Nat.mod b m ≡ 2^((m - 1) / 2^0) [MOD m]) :
-    (!(Nat.beq (Nat.mod b m) 1)) ≠ true := by
-  have hv : 2^(m-1) ≡ 1 [MOD m] :=
-    ((Nat.modEq_iff_dvd' (Nat.one_le_pow (m-1) 2 (by decide))).mpr hm.2.2).symm
-  change b % m ≡ 2^((m-1) / 1) [MOD m] at hc
-  rw [Nat.div_one] at hc
-  have ha := hc.trans hv
-  unfold Nat.ModEq at ha
-  rw [Nat.mod_mod, Nat.mod_eq_of_lt hm.1] at ha
-  change (!(Nat.beq (b % m) 1)) ≠ true
-  rw [ha]
-  decide
-
-theorem directExcludes (m : ℕ) (h : directPow m = true) : ¬ Psp m := by
-  intro hm
-  let e := m - 1
-  have h9 := Nat.mod_modEq (2^(e / 18014398509481984)) m
-  have h8 := digit (e := e) (k := 48) h9
-  have h7 := digit (e := e) (k := 42) h8
-  have h6 := digit (e := e) (k := 36) h7
-  have h5 := digit (e := e) (k := 30) h6
-  have h4 := digit (e := e) (k := 24) h5
-  have h3 := digit (e := e) (k := 18) h4
-  have h2 := digit (e := e) (k := 12) h3
-  have h1 := digit (e := e) (k := 6) h2
-  have h0 := digit (e := e) (k := 0) h1
-  exact endStep hm h0 h
-
-theorem asPeriod {c t : ℕ} (h : c ∣ 2^t - 1) : 2^t ≡ 1 [MOD c] :=
-  ((Nat.modEq_iff_dvd' (Nat.one_le_pow _ 2 (by decide))).mpr h).symm
-
--- First test the common divisor on which the exponent has period 2520.
-theorem excludes (m : ℕ) (h : powM m = true) : ¬ Psp m := by
-  intro hm
-  let c := Nat.gcd m 89588474336436075
-  have hc : c ∣ 2^2520 - 1 := (Nat.gcd_dvd_right _ _).trans
-    (by decide +kernel : 89588474336436075 ∣ 2^2520 - 1)
-  have hx : c ∣ 2^(m-1) - 1 := (Nat.gcd_dvd_left _ _).trans hm.2.2
-  have period : 2^2520 ≡ 1 [MOD c] :=
-    asPeriod hc
-  have full : 2^(m-1) ≡ 1 [MOD c] :=
-    ((Nat.modEq_iff_dvd' (Nat.one_le_pow _ 2 (by decide))).mpr hx).symm
-  have hr := (period.pow ((m-1)/2520)).mul_left (2^((m-1)%2520))
-  rw [← pow_mul, ← pow_add, Nat.mod_add_div, one_pow, mul_one] at hr
-  have hs : c ∣ 2^((m-1)%2520) - 1 :=
-    (Nat.modEq_iff_dvd' (Nat.one_le_pow _ 2 (by decide))).mp (full.symm.trans hr)
-  have he : Nat.mod (Nat.sub (Nat.pow 2 (Nat.mod (Nat.sub m 1) 2520)) 1)
-      (Nat.gcd m 89588474336436075) = 0 := Nat.mod_eq_zero_of_dvd hs
-  unfold powM at h
-  rw [he] at h
-  exact directExcludes m h hm
-
-def Cover (m d len : ℕ) : Prop := ∀ i < len, ¬ Psp (m + d*i)
-
-theorem link {m d a b : ℕ} (l : Cover m d a) (r : Cover (m + d*a) d b) : Cover m d (a+b) := by
-  intro i hi
-  by_cases h : i < a
-  · exact l i h
-  · have hx := r (i-a) (by omega)
-    rw [add_assoc, ← Nat.mul_add, Nat.add_sub_of_le (by omega)] at hx
-    exact hx
-
-theorem cert {m d l : ℕ} (h : chunk m d l = true) : Cover m d (16 * 2^l) := by
-  induction l generalizing m with
+theorem pow2_exact (m f e : Nat) (he : e < 2 ^ f) :
+    pow2 m f e = 2 ^ e % m := by
+  induction f generalizing e with
   | zero =>
-    simp only [chunk, Bool.and_eq_true] at h
-    intro i hi
-    change i < 16 at hi
-    apply excludes
-    interval_cases i
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.2
-    · exact h.1.1.1.1.2
-    · exact h.1.1.1.2
-    · exact h.1.1.2
-    · exact h.1.2
-    · exact h.2
-  | succ l ih =>
-    rw [chunk, Bool.and_eq_true] at h
-    have hs : Nat.shiftLeft d (Nat.add l 4) = d * (16 * 2^l) := by
-      change d <<< (l + 4) = _
-      rw [Nat.shiftLeft_eq, pow_add, Nat.mul_comm (2^l)]
-      rfl
-    rw [hs] at h
-    rw [pow_succ, ← Nat.mul_assoc, Nat.mul_two]
-    exact link (ih h.1) (ih h.2)
-
-def a2_0 : PLift (chunk 156000278506953 156000260843416 11 = true) := ⟨ by decide +kernel⟩
-def a2_1 : PLift (chunk 5111972547595562441 156000260843416 9 = true) := ⟨ by decide +kernel⟩
-def a2_2 : PLift (chunk 6389926684424826313 156000260843416 2 = true) := ⟨ by decide +kernel⟩
-def a2_3 : PLift (chunk 6399910701118804937 156000260843416 1 = true) := ⟨ by decide +kernel⟩
-
-def a1_0 : PLift (chunk 3263438637001 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_1 : PLift (chunk 106939561500526537 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_2 : PLift (chunk 213875859562416073 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_3 : PLift (chunk 320812157624305609 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_4 : PLift (chunk 427748455686195145 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_5 : PLift (chunk 534684753748084681 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_6 : PLift (chunk 641621051809974217 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_7 : PLift (chunk 748557349871863753 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_8 : PLift (chunk 855493647933753289 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_9 : PLift (chunk 962429945995642825 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_10 : PLift (chunk 1069366244057532361 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_11 : PLift (chunk 1176302542119421897 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_12 : PLift (chunk 1283238840181311433 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_13 : PLift (chunk 1390175138243200969 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_14 : PLift (chunk 1497111436305090505 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_15 : PLift (chunk 1604047734366980041 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_16 : PLift (chunk 1710984032428869577 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_17 : PLift (chunk 1817920330490759113 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_18 : PLift (chunk 1924856628552648649 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_19 : PLift (chunk 2031792926614538185 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_20 : PLift (chunk 2138729224676427721 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_21 : PLift (chunk 2245665522738317257 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_22 : PLift (chunk 2352601820800206793 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_23 : PLift (chunk 2459538118862096329 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_24 : PLift (chunk 2566474416923985865 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_25 : PLift (chunk 2673410714985875401 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_26 : PLift (chunk 2780347013047764937 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_27 : PLift (chunk 2887283311109654473 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_28 : PLift (chunk 2994219609171544009 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_29 : PLift (chunk 3101155907233433545 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_30 : PLift (chunk 3208092205295323081 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_31 : PLift (chunk 3315028503357212617 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-
-def a1_32 : PLift (chunk 3421964801419102153 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_33 : PLift (chunk 3528901099480991689 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_34 : PLift (chunk 3635837397542881225 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_35 : PLift (chunk 3742773695604770761 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_36 : PLift (chunk 3849709993666660297 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_37 : PLift (chunk 3956646291728549833 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_38 : PLift (chunk 4063582589790439369 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_39 : PLift (chunk 4170518887852328905 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_40 : PLift (chunk 4277455185914218441 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_41 : PLift (chunk 4384391483976107977 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_42 : PLift (chunk 4491327782037997513 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_43 : PLift (chunk 4598264080099887049 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_44 : PLift (chunk 4705200378161776585 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_45 : PLift (chunk 4812136676223666121 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_46 : PLift (chunk 4919072974285555657 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_47 : PLift (chunk 5026009272347445193 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_48 : PLift (chunk 5132945570409334729 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_49 : PLift (chunk 5239881868471224265 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_50 : PLift (chunk 5346818166533113801 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_51 : PLift (chunk 5453754464595003337 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_52 : PLift (chunk 5560690762656892873 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_53 : PLift (chunk 5667627060718782409 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_54 : PLift (chunk 5774563358780671945 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_55 : PLift (chunk 5881499656842561481 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_56 : PLift (chunk 5988435954904451017 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_57 : PLift (chunk 6095372252966340553 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_58 : PLift (chunk 6202308551028230089 3263436830502 11 = true) := ⟨ by decide +kernel⟩
-def a1_59 : PLift (chunk 6309244849090119625 3263436830502 10 = true) := ⟨ by decide +kernel⟩
-def a1_60 : PLift (chunk 6362712998121064393 3263436830502 9 = true) := ⟨ by decide +kernel⟩
-def a1_61 : PLift (chunk 6389447072636536777 3263436830502 8 = true) := ⟨ by decide +kernel⟩
-def a1_62 : PLift (chunk 6402814109894272969 3263436830502 5 = true) := ⟨ by decide +kernel⟩
-def a1_63 : PLift (chunk 6404484989551489993 3263436830502 3 = true) := ⟨ by decide +kernel⟩
-
-theorem result1 : Cover 3263438637001 3263436830502 1962624 :=
-  (link (link (link (link (link (link (cert a1_0.down) (cert a1_1.down)) (link (cert a1_2.down) (cert a1_3.down))) (link (link (cert a1_4.down) (cert a1_5.down)) (link (cert a1_6.down) (cert a1_7.down)))) (link (link (link (cert a1_8.down) (cert a1_9.down)) (link (cert a1_10.down) (cert a1_11.down))) (link (link (cert a1_12.down) (cert a1_13.down)) (link (cert a1_14.down) (cert a1_15.down))))) (link (link (link (link (cert a1_16.down) (cert a1_17.down)) (link (cert a1_18.down) (cert a1_19.down))) (link (link (cert a1_20.down) (cert a1_21.down)) (link (cert a1_22.down) (cert a1_23.down)))) (link (link (link (cert a1_24.down) (cert a1_25.down)) (link (cert a1_26.down) (cert a1_27.down))) (link (link (cert a1_28.down) (cert a1_29.down)) (link (cert a1_30.down) (cert a1_31.down)))))) (link (link (link (link (link (cert a1_32.down) (cert a1_33.down)) (link (cert a1_34.down) (cert a1_35.down))) (link (link (cert a1_36.down) (cert a1_37.down)) (link (cert a1_38.down) (cert a1_39.down)))) (link (link (link (cert a1_40.down) (cert a1_41.down)) (link (cert a1_42.down) (cert a1_43.down))) (link (link (cert a1_44.down) (cert a1_45.down)) (link (cert a1_46.down) (cert a1_47.down))))) (link (link (link (link (cert a1_48.down) (cert a1_49.down)) (link (cert a1_50.down) (cert a1_51.down))) (link (link (cert a1_52.down) (cert a1_53.down)) (link (cert a1_54.down) (cert a1_55.down)))) (link (link (link (cert a1_56.down) (cert a1_57.down)) (link (cert a1_58.down) (cert a1_59.down))) (link (link (cert a1_60.down) (cert a1_61.down)) (link (cert a1_62.down) (cert a1_63.down)))))))
-theorem result2 : Cover 156000278506953 156000260843416 41056 :=
-  (link (link (cert a2_0.down) (cert a2_1.down)) (link (cert a2_2.down) (cert a2_3.down)))
-
-
-theorem minimum (p d count : ℕ) (hp : p.Prime)
-    (ho : orderOf (2 : ZMod p) = d) (hs : d ∣ p - 1)
-    (hn : 6404902709465794249 = p * (d*(count+1)+1))
-    (checked : Cover (p * (d + 1)) (p*d) count)
-    (m : ℕ) (hlt : m < 6404902709465794249) (hm : Psp m) : ¬p ∣ m := by
-  intro hpm
-  obtain ⟨j, hj, he⟩ := progressions p d m hp ho hs hm hpm
-  obtain ⟨i,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hj)
-  have hi : i < count := by
-    by_contra! hl
-    rw [he,hn] at hlt
-    exact (not_lt.mpr (Nat.mul_le_mul_left p (Nat.add_le_add_right
-      (Nat.mul_le_mul_left d (Nat.succ_le_succ hl)) 1))) hlt
-  have heq : m = p * (d + 1) + p*d*i := by rw [he, Nat.succ_eq_add_one]; ring
-  exact checked i hi (heq ▸ hm)
-
-theorem finish (left : Cover 40289722729 40289522006 158971920) :
-    ¬ (∀ n : ℕ, Psp n → (∀ p ∈ n.primeFactors, ∀ m < n, Psp m → ¬ p ∣ m) →
-        cardFactors n = 2) := by
-  intro h
-  have hs := h 6404902709465794249 witness (by
-    rw [factors]
-    intro p hp
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hp
-    rcases hp with rfl | rfl | rfl
-    · exact minimum _ _ 158971920 primeP ordP (by decide) rfl left
-    · exact minimum _ _ 1962624 primeQ ordQ (by decide) rfl result1
-    · exact minimum _ _ 41056 primeR ordR (by decide) rfl result2)
-  rw [count] at hs
-  exact (by decide : (3 : ℕ) ≠ 2) hs
-
-def polynomial (x y : ℕ) : ℕ :=
-  (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 0 y)) (Nat.add x (Nat.mul 126 y))) (Nat.mul (Nat.add x (Nat.mul 250 y)) (Nat.add x (Nat.mul 372 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 492 y)) (Nat.add x (Nat.mul 610 y))) (Nat.mul (Nat.add x (Nat.mul 726 y)) (Nat.add x (Nat.mul 840 y))))) (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 952 y)) (Nat.add x (Nat.mul 1062 y))) (Nat.mul (Nat.add x (Nat.mul 1170 y)) (Nat.add x (Nat.mul 1276 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 1380 y)) (Nat.add x (Nat.mul 1482 y))) (Nat.mul (Nat.add x (Nat.mul 1582 y)) (Nat.add x (Nat.mul 1680 y)))))) (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 1776 y)) (Nat.add x (Nat.mul 1870 y))) (Nat.mul (Nat.add x (Nat.mul 1962 y)) (Nat.add x (Nat.mul 2052 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 2140 y)) (Nat.add x (Nat.mul 2226 y))) (Nat.mul (Nat.add x (Nat.mul 2310 y)) (Nat.add x (Nat.mul 2392 y))))) (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 2472 y)) (Nat.add x (Nat.mul 2550 y))) (Nat.mul (Nat.add x (Nat.mul 2626 y)) (Nat.add x (Nat.mul 2700 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 2772 y)) (Nat.add x (Nat.mul 2842 y))) (Nat.mul (Nat.add x (Nat.mul 2910 y)) (Nat.add x (Nat.mul 2976 y))))))) (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 3040 y)) (Nat.add x (Nat.mul 3102 y))) (Nat.mul (Nat.add x (Nat.mul 3162 y)) (Nat.add x (Nat.mul 3220 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 3276 y)) (Nat.add x (Nat.mul 3330 y))) (Nat.mul (Nat.add x (Nat.mul 3382 y)) (Nat.add x (Nat.mul 3432 y))))) (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 3480 y)) (Nat.add x (Nat.mul 3526 y))) (Nat.mul (Nat.add x (Nat.mul 3570 y)) (Nat.add x (Nat.mul 3612 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 3652 y)) (Nat.add x (Nat.mul 3690 y))) (Nat.mul (Nat.add x (Nat.mul 3726 y)) (Nat.add x (Nat.mul 3760 y)))))) (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 3792 y)) (Nat.add x (Nat.mul 3822 y))) (Nat.mul (Nat.add x (Nat.mul 3850 y)) (Nat.add x (Nat.mul 3876 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 3900 y)) (Nat.add x (Nat.mul 3922 y))) (Nat.mul (Nat.add x (Nat.mul 3942 y)) (Nat.add x (Nat.mul 3960 y))))) (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 3976 y)) (Nat.add x (Nat.mul 3990 y))) (Nat.mul (Nat.add x (Nat.mul 4002 y)) (Nat.add x (Nat.mul 4012 y)))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 4020 y)) (Nat.add x (Nat.mul 4026 y))) (Nat.mul (Nat.add x (Nat.mul 4030 y)) (Nat.add x (Nat.mul 4032 y))))))))
-
-set_option maxHeartbeats 3000000 in
-theorem divpoly (x y i : ℕ) (hi : i < 64) :
-    x + i * (127-i) * y ∣ polynomial x y := by
-  unfold polynomial
-  interval_cases i
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _) _)
-
-def paired (m d : ℕ) : ℕ :=
-  polynomial (Nat.mul m (Nat.add m (Nat.mul 127 d))) (Nat.mul d d)
-
-theorem divpair (m d i : ℕ) (hi : i < 128) : m + i*d ∣ paired m d := by
-  have h : (m + i*d)*(m + (127-i)*d) ∣ paired m d := by
-    unfold paired
-    have he : (m + i*d)*(m + (127-i)*d) =
-        m * (m + 127*d) + i*(127-i)*(d*d) := by
-      have ht : 127 = i + (127-i) := by omega
-      conv => rhs; lhs; rhs; rhs; lhs; rw [ht]
-      ring
-    rw [he]
-    by_cases h : i < 64
-    · exact divpoly _ _ _ h
-    · have hh := divpoly (m*(m+127*d)) (d*d) (127-i) (by omega)
-      rw [show 127-(127-i) = i by omega, Nat.mul_comm (127-i) i] at hh
-      exact hh
-  exact (dvd_mul_right _ _).trans h
-
-def window (m d : ℕ) : ℕ → ℕ
-  | 0 => paired m d
-  | l+1 => Nat.mul (window m d l)
-      (window (Nat.add m (Nat.shiftLeft d (Nat.add l 7))) d l)
-
-def blocks (m d c w : ℕ) : ℕ → ℕ
-  | 0 => Nat.mod (window m d w) c
-  | l+1 => Nat.mod (Nat.mul (blocks m d c w l)
-      (blocks (Nat.add m (Nat.shiftLeft d (Nat.add l (Nat.add w 7)))) d c w l)) c
-
-theorem divwindow (m d w i : ℕ) (hi : i < 2^(w+7)) :
-    m + i*d ∣ window m d w := by
-  induction w generalizing m i with
-  | zero => exact divpair _ _ _ hi
-  | succ w ih =>
-    rw [show w+1+7 = w+7+1 by omega, pow_succ] at hi
-    rw [window]
-    change _ ∣ window m d w * window (m + (d <<< (w+7))) d w
-    by_cases h : i < 2^(w+7)
-    · exact dvd_mul_of_dvd_left (ih m i h) _
-    · rw [Nat.shiftLeft_eq, Nat.mul_comm d]
-      have ht := ih (m + 2^(w+7)*d) (i-2^(w+7)) (by omega)
-      rw [add_assoc, ← Nat.add_mul, Nat.add_sub_of_le (by omega)] at ht
-      exact dvd_mul_of_dvd_right ht _
-
-theorem divblocks (m d c w l i : ℕ) (hi : i < 2^(l+(w+7))) (hc : m+i*d ∣ c) :
-    m+i*d ∣ blocks m d c w l := by
-  induction l generalizing m i with
-  | zero =>
-    rw [Nat.zero_add] at hi
-    exact (Nat.dvd_mod_iff hc).mpr (divwindow _ _ _ _ hi)
-  | succ l ih =>
-    rw [Nat.succ_add, pow_succ] at hi
-    rw [blocks]
-    apply (Nat.dvd_mod_iff hc).mpr
-    change _ ∣ blocks m d c w l * blocks (m + (d <<< (l+(w+7)))) d c w l
-    by_cases h : i < 2^(l+(w+7))
-    · exact dvd_mul_of_dvd_left (ih m i h hc) _
-    · rw [Nat.shiftLeft_eq, Nat.mul_comm d]
-      let a := 2^(l+(w+7))
-      have he : m + a*d + (i-a)*d = m+i*d := by
-        rw [add_assoc, ← Nat.add_mul, Nat.add_sub_of_le (show a ≤ i from Nat.le_of_not_lt h)]
-      have ht := ih (m + a*d) (i-a) (by unfold a; omega) (by rw [he]; exact hc)
-      rw [he] at ht
-      exact dvd_mul_of_dvd_right ht _
-
-def good (m d c g n : ℕ) := ∀ i < n, (m+i*d).Prime → m + i*d ∣ c → m + i*d ∣ g
-
-theorem branch {m d c g w l : ℕ}
-    (h : Nat.mod g (Nat.gcd (blocks m d c w l) c) = 0) : good m d c g (2^(l+(w+7))) := by
-  exact fun i hi _ hc => (Nat.dvd_gcd (divblocks m d c w l i hi hc) hc).trans
-    (Nat.dvd_of_mod_eq_zero h)
-
-theorem extend {m d c g a b : ℕ} (hl : good m d c g a) (hr : good (m + a*d) d c g b) :
-    good m d c g (a+b) := by
-  intro i hi
-  by_cases h : i < a
-  · exact hl _ h
-  · have hs := hr (i-a) (by omega)
-    rw [add_assoc, ← Nat.add_mul, Nat.add_sub_of_le (by omega)] at hs
-    exact hs
-
-theorem overlap {m d c g a b k : ℕ} (hl : good m d c g a) (hr : good (m + k*d) d c g b)
-    (hk : k ≤ a) : good m d c g (k+b) := by
-  intro i hi
-  by_cases h : i < k
-  · exact hl _ (h.trans_le hk)
-  · have hs := hr (i-k) (by omega)
-    rw [add_assoc, ← Nat.add_mul, Nat.add_sub_of_le (by omega)] at hs
-    exact hs
-
--- Start each window at a multiple of 3, 5 and 7. Of the 105 indices,
--- only 48 can yield primes. Pair them by reflection in the window.
-def wheelPoly (x y : ℕ) : ℕ :=
-  (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 104 y)) (Nat.mul (Nat.add x (Nat.mul 206 y)) (Nat.add x (Nat.mul 404 y)))) (Nat.mul (Nat.add x (Nat.mul 776 y)) (Nat.mul (Nat.add x (Nat.mul 1034 y)) (Nat.add x (Nat.mul 1196 y))))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 1424 y)) (Nat.mul (Nat.add x (Nat.mul 1496 y)) (Nat.add x (Nat.mul 1634 y)))) (Nat.mul (Nat.add x (Nat.mul 1826 y)) (Nat.mul (Nat.add x (Nat.mul 1886 y)) (Nat.add x (Nat.mul 2054 y)))))) (Nat.mul (Nat.mul (Nat.mul (Nat.add x (Nat.mul 2204 y)) (Nat.mul (Nat.add x (Nat.mul 2294 y)) (Nat.add x (Nat.mul 2336 y)))) (Nat.mul (Nat.add x (Nat.mul 2414 y)) (Nat.mul (Nat.add x (Nat.mul 2516 y)) (Nat.add x (Nat.mul 2546 y))))) (Nat.mul (Nat.mul (Nat.add x (Nat.mul 2624 y)) (Nat.mul (Nat.add x (Nat.mul 2666 y)) (Nat.add x (Nat.mul 2684 y)))) (Nat.mul (Nat.add x (Nat.mul 2714 y)) (Nat.mul (Nat.add x (Nat.mul 2726 y)) (Nat.add x (Nat.mul 2756 y)))))))
-
-set_option maxHeartbeats 3000000 in
-theorem wheelIndex (x y i : ℕ) (hi : i < 105) (hc : Nat.gcd i 105 = 1) :
-    x + i * (105-i) * y ∣ wheelPoly x y := by
-  unfold wheelPoly
-  interval_cases i
-  · exact False.elim ((by decide : ¬ Nat.gcd 0 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 3 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 5 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 6 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 7 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 9 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 10 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 12 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 14 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 15 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 18 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 20 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 21 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 24 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 25 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 27 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 28 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 30 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 33 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 35 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 36 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 39 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 40 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 42 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 45 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 48 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 49 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 50 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 51 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 54 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 55 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 56 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 57 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 60 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 63 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 65 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 66 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 69 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 70 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 72 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 75 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 77 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 78 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 80 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 81 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 84 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 85 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 87 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 90 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 91 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 93 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 95 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 96 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 98 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 99 105 = 1) hc)
-  · exact False.elim ((by decide : ¬ Nat.gcd 100 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _) _) _)
-  · exact False.elim ((by decide : ¬ Nat.gcd 102 105 = 1) hc)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _) _)
-  · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _) _)
-
-def wheelProduct (m d c w : ℕ) : ℕ → ℕ
-  | 0 => wheelPoly (Nat.mul m (Nat.add m (Nat.mul 105 d))) (Nat.mul d d)
-  | n+1 =>
-    let z := Nat.mul (wheelProduct m d c w n)
-      (wheelProduct (Nat.add m (Nat.shiftLeft (Nat.mul 105 d) n)) d c w n)
-    bif Nat.ble n w then z else Nat.mod z c
-
-theorem wheelDiv (m d c w n i : ℕ) (hm : 105 < m) (hm' : 105 ∣ m)
-    (hi : i < 105 * 2^n) (hp : (m+i*d).Prime) (hc : m+i*d ∣ c) :
-    m+i*d ∣ wheelProduct m d c w n := by
-  induction n generalizing m i with
-  | zero =>
-    have hi' : i < 105 := by simpa using hi
-    have he : Nat.gcd i 105 = 1 := by
-      have hu := Nat.gcd_dvd_right i 105
-      have ht : Nat.gcd i 105 ∣ m+i*d :=
-        dvd_add (hu.trans hm') (dvd_mul_of_dvd_left (Nat.gcd_dvd_left i 105) d)
-      rcases (Nat.dvd_prime hp).mp ht with h|h
-      · exact h
-      · have := Nat.le_of_dvd (by decide : 0 < 105) hu
-        omega
-    have hh : (m+i*d)*(m+(105-i)*d) ∣
-        wheelPoly (m*(m+105*d)) (d*d) := by
-      have hx : (m+i*d)*(m+(105-i)*d) =
-          m*(m+105*d) + i*(105-i)*(d*d) := by
-        have h : 105 = i + (105-i) := by omega
-        conv => rhs; lhs; rhs; rhs; lhs; rw [h]
-        ring
-      rw [hx]
-      exact wheelIndex _ _ i hi' he
-    exact (dvd_mul_right _ _).trans hh
-  | succ n ih =>
-    let a := 105 * 2^n
-    rw [pow_succ, ← mul_assoc] at hi
-    have ht : m+i*d ∣ wheelProduct m d c w n * wheelProduct (m+a*d) d c w n := by
-      by_cases h : i < a
-      · exact dvd_mul_of_dvd_left (ih m i hm hm' h hp hc) _
-      have hx : m+a*d+(i-a)*d = m+i*d := by
-        rw [add_assoc, ← Nat.add_mul, Nat.add_sub_of_le (by omega)]
-      have ha : 105 ∣ m+a*d := dvd_add hm' (dvd_mul_of_dvd_left (dvd_mul_right _ _) _)
-      have hb := ih (m+a*d) (i-a) (by omega) ha (by unfold a at *; omega)
-        (by rw [hx]; exact hp) (by rw [hx]; exact hc)
-      rw [hx] at hb
-      exact dvd_mul_of_dvd_right hb _
-    have hs : Nat.shiftLeft (Nat.mul 105 d) n = a*d := by
-      change (105*d) <<< n = a*d
-      rw [Nat.shiftLeft_eq, Nat.mul_right_comm]
-    rw [wheelProduct, hs]
-    cases Nat.ble n w
-    · exact (Nat.dvd_mod_iff hc).mpr ht
-    · exact ht
-
-theorem wheelBranch {m d c g w n : ℕ} (hm : 105 < m) (hm' : 105 ∣ m)
-    (h : Nat.mod g (Nat.gcd (wheelProduct m d c w n) c) = 0) :
-    good m d c g (105 * 2^n) := by
-  exact fun i hi hp hc => (Nat.dvd_gcd (wheelDiv m d c w n i hm hm' hi hp hc) hc).trans
-    (Nat.dvd_of_mod_eq_zero h)
-
-def K : Nat := 13372477493552802137730694707478973075249077111924625039725420082740961528278551284828276796015813181527539752988792824104161576841170718606614004916024991273932827667649317762976694850388846845885246766695024417056792411109964873116302652161774413274847634875486760316355655986853321514456545223162769857594978170273159745394056908418453710941377288018909842114696199761393094958194818952796364555607538598879051704793840139426034830786085702324408925503526119558196480836003984069137558719954346064731884316864278068816476675464140758404497328799453094965104083755300333907358786890460784613647553680495470537374341059849790345153270402888688217036859196817547278437096892402463658647299463696779426677383358307999402427728850709528225482386272312057225599453250791747547007474654805928181905824658752817376534978078632405527402899573507025949546155246193792773350395163364364480858911536040970462045306911215814804383220096747582211554527874220927850604104145580216012429989076742011921698973741675973190
-
-def leaf0 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 13) 1 then 17 else 13
-def leaf1 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 23) 1 then 29 else 23
-def leaf2 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 19) 1 then (leaf1 y) else 19
-def leaf3 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 221) 1 then (leaf2 y) else (leaf0 y)
-def leaf4 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 31) 1 then 37 else 31
-def leaf5 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 43) 1 then 47 else 43
-def leaf6 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 41) 1 then (leaf5 y) else 41
-def leaf7 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1147) 1 then (leaf6 y) else (leaf4 y)
-def leaf8 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2800733) 1 then (leaf7 y) else (leaf3 y)
-def leaf9 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 53) 1 then 59 else 53
-def leaf10 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 67) 1 then 71 else 67
-def leaf11 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 61) 1 then (leaf10 y) else 61
-def leaf12 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3127) 1 then (leaf11 y) else (leaf9 y)
-def leaf13 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 79) 1 then 83 else 79
-def leaf14 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 73) 1 then (leaf13 y) else 73
-def leaf15 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 97) 1 then 101 else 97
-def leaf16 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 89) 1 then (leaf15 y) else 89
-def leaf17 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 478661) 1 then (leaf16 y) else (leaf14 y)
-def leaf18 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 907383479) 1 then (leaf17 y) else (leaf12 y)
-def leaf19 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 266186053068611) 1 then (leaf18 y) else (leaf8 y)
-def leaf20 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 103) 1 then 107 else 103
-def leaf21 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 113) 1 then 127 else 113
-def leaf22 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 109) 1 then (leaf21 y) else 109
-def leaf23 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 11021) 1 then (leaf22 y) else (leaf20 y)
-def leaf24 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 137) 1 then 139 else 137
-def leaf25 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 131) 1 then (leaf24 y) else 131
-def leaf26 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 151) 1 then 157 else 151
-def leaf27 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 149) 1 then (leaf26 y) else 149
-def leaf28 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2494633) 1 then (leaf27 y) else (leaf25 y)
-def leaf29 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 17239698439) 1 then (leaf28 y) else (leaf23 y)
-def leaf30 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 163) 1 then 167 else 163
-def leaf31 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 179) 1 then 181 else 179
-def leaf32 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 173) 1 then (leaf31 y) else 173
-def leaf33 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 27221) 1 then (leaf32 y) else (leaf30 y)
-def leaf34 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 193) 1 then 197 else 193
-def leaf35 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 191) 1 then (leaf34 y) else 191
-def leaf36 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 211) 1 then 223 else 211
-def leaf37 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 199) 1 then (leaf36 y) else 199
-def leaf38 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 7262011) 1 then (leaf37 y) else (leaf35 y)
-def leaf39 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 152574439967) 1 then (leaf38 y) else (leaf33 y)
-def leaf40 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 151914488591452037299241) 1 then (leaf39 y) else (leaf29 y)
-def leaf41 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 100806218337011844545481955359526997) 1 then (leaf40 y) else (leaf19 y)
-def leaf42 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 227) 1 then 229 else 227
-def leaf43 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 239) 1 then 241 else 239
-def leaf44 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 233) 1 then (leaf43 y) else 233
-def leaf45 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 51983) 1 then (leaf44 y) else (leaf42 y)
-def leaf46 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 251) 1 then 257 else 251
-def leaf47 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 269) 1 then 271 else 269
-def leaf48 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 263) 1 then (leaf47 y) else 263
-def leaf49 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 64507) 1 then (leaf48 y) else (leaf46 y)
-def leaf50 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 697641334361) 1 then (leaf49 y) else (leaf45 y)
-def leaf51 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 277) 1 then 281 else 277
-def leaf52 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 293) 1 then 307 else 293
-def leaf53 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 283) 1 then (leaf52 y) else 283
-def leaf54 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 77837) 1 then (leaf53 y) else (leaf51 y)
-def leaf55 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 313) 1 then 317 else 313
-def leaf56 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 311) 1 then (leaf55 y) else 311
-def leaf57 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 337) 1 then 347 else 337
-def leaf58 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 331) 1 then (leaf57 y) else 331
-def leaf59 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 30857731) 1 then (leaf58 y) else (leaf56 y)
-def leaf60 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1981429024321) 1 then (leaf59 y) else (leaf54 y)
-def leaf61 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 862812380681998825780799) 1 then (leaf60 y) else (leaf50 y)
-def leaf62 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 349) 1 then 353 else 349
-def leaf63 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 367) 1 then 373 else 367
-def leaf64 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 359) 1 then (leaf63 y) else 359
-def leaf65 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 123197) 1 then (leaf64 y) else (leaf62 y)
-def leaf66 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 383) 1 then 389 else 383
-def leaf67 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 379) 1 then (leaf66 y) else 379
-def leaf68 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 401) 1 then 409 else 401
-def leaf69 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 397) 1 then (leaf68 y) else 397
-def leaf70 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 56466073) 1 then (leaf69 y) else (leaf67 y)
-def leaf71 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 6054377229193) 1 then (leaf70 y) else (leaf65 y)
-def leaf72 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 419) 1 then 421 else 419
-def leaf73 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 433) 1 then 439 else 433
-def leaf74 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 431) 1 then (leaf73 y) else 431
-def leaf75 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 176399) 1 then (leaf74 y) else (leaf72 y)
-def leaf76 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 449) 1 then 457 else 449
-def leaf77 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 443) 1 then (leaf76 y) else 443
-def leaf78 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 463) 1 then 467 else 463
-def leaf79 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 461) 1 then (leaf78 y) else 461
-def leaf80 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 90900499) 1 then (leaf79 y) else (leaf77 y)
-def leaf81 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 14451928543303) 1 then (leaf80 y) else (leaf75 y)
-def leaf82 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 22259492044924045978814266997) 1 then (leaf81 y) else (leaf71 y)
-def leaf83 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2041955375257838965537176697780680014924140598139541) 1 then (leaf82 y) else (leaf61 y)
-def leaf84 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 158878671786723773361486824913479104909004464482827611523576821229432066368466522603) 1 then (leaf83 y) else (leaf41 y)
-def leaf85 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 479) 1 then 487 else 479
-def leaf86 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 499) 1 then 503 else 499
-def leaf87 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 491) 1 then (leaf86 y) else 491
-def leaf88 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 233273) 1 then (leaf87 y) else (leaf85 y)
-def leaf89 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 509) 1 then 521 else 509
-def leaf90 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 541) 1 then 547 else 541
-def leaf91 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 523) 1 then (leaf90 y) else 523
-def leaf92 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 265189) 1 then (leaf91 y) else (leaf89 y)
-def leaf93 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 28748454181871) 1 then (leaf92 y) else (leaf88 y)
-def leaf94 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 557) 1 then 563 else 557
-def leaf95 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 571) 1 then 577 else 571
-def leaf96 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 569) 1 then (leaf95 y) else 569
-def leaf97 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 313591) 1 then (leaf96 y) else (leaf94 y)
-def leaf98 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 593) 1 then 599 else 593
-def leaf99 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 587) 1 then (leaf98 y) else 587
-def leaf100 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 607) 1 then 613 else 607
-def leaf101 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 601) 1 then (leaf100 y) else 601
-def leaf102 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 208506509) 1 then (leaf101 y) else (leaf99 y)
-def leaf103 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 58787877132293) 1 then (leaf102 y) else (leaf97 y)
-def leaf104 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1179930108852407842084867199) 1 then (leaf103 y) else (leaf93 y)
-def leaf105 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 617) 1 then 619 else 617
-def leaf106 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 641) 1 then 643 else 641
-def leaf107 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 631) 1 then (leaf106 y) else 631
-def leaf108 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 381923) 1 then (leaf107 y) else (leaf105 y)
-def leaf109 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 653) 1 then 659 else 653
-def leaf110 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 647) 1 then (leaf109 y) else 647
-def leaf111 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 673) 1 then 677 else 673
-def leaf112 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 661) 1 then (leaf111 y) else 661
-def leaf113 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 278421569) 1 then (leaf112 y) else (leaf110 y)
-def leaf114 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 99328568082319) 1 then (leaf113 y) else (leaf108 y)
-def leaf115 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 683) 1 then 691 else 683
-def leaf116 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 709) 1 then 719 else 709
-def leaf117 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 701) 1 then (leaf116 y) else 701
-def leaf118 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 471953) 1 then (leaf117 y) else (leaf115 y)
-def leaf119 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 733) 1 then 739 else 733
-def leaf120 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 727) 1 then (leaf119 y) else 727
-def leaf121 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 751) 1 then 757 else 751
-def leaf122 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 743) 1 then (leaf121 y) else 743
-def leaf123 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 393806449) 1 then (leaf122 y) else (leaf120 y)
-def leaf124 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 168652154886863) 1 then (leaf123 y) else (leaf118 y)
-def leaf125 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 8328796360133942477159268938791) 1 then (leaf124 y) else (leaf114 y)
-def leaf126 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3234352243146484166830895146464404889157943155478651620733) 1 then (leaf125 y) else (leaf104 y)
-def leaf127 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 761) 1 then 769 else 761
-def leaf128 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 787) 1 then 797 else 787
-def leaf129 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 773) 1 then (leaf128 y) else 773
-def leaf130 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 585209) 1 then (leaf129 y) else (leaf127 y)
-def leaf131 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 811) 1 then 821 else 811
-def leaf132 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 809) 1 then (leaf131 y) else 809
-def leaf133 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 827) 1 then 829 else 827
-def leaf134 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 823) 1 then (leaf133 y) else 823
-def leaf135 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 538657279) 1 then (leaf134 y) else (leaf132 y)
-def leaf136 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 283741946846123) 1 then (leaf135 y) else (leaf130 y)
-def leaf137 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 839) 1 then 853 else 839
-def leaf138 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 859) 1 then 863 else 859
-def leaf139 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 857) 1 then (leaf138 y) else 857
-def leaf140 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 715667) 1 then (leaf139 y) else (leaf137 y)
-def leaf141 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 881) 1 then 883 else 881
-def leaf142 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 877) 1 then (leaf141 y) else 877
-def leaf143 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 907) 1 then 911 else 907
-def leaf144 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 887) 1 then (leaf143 y) else 887
-def leaf145 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 682238471) 1 then (leaf144 y) else (leaf142 y)
-def leaf146 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 454669449217223) 1 then (leaf145 y) else (leaf140 y)
-def leaf147 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 86237459203735678600559273545453) 1 then (leaf146 y) else (leaf136 y)
-def leaf148 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 919) 1 then 929 else 919
-def leaf149 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 941) 1 then 947 else 941
-def leaf150 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 937) 1 then (leaf149 y) else 937
-def leaf151 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 853751) 1 then (leaf150 y) else (leaf148 y)
-def leaf152 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 967) 1 then 971 else 967
-def leaf153 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 953) 1 then (leaf152 y) else 953
-def leaf154 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 983) 1 then 991 else 983
-def leaf155 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 977) 1 then (leaf154 y) else 977
-def leaf156 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 894826021) 1 then (leaf155 y) else (leaf153 y)
-def leaf157 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 712870131632249) 1 then (leaf156 y) else (leaf151 y)
-def leaf158 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 997) 1 then 1009 else 997
-def leaf159 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1019) 1 then 1021 else 1019
-def leaf160 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1013) 1 then (leaf159 y) else 1013
-def leaf161 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1005973) 1 then (leaf160 y) else (leaf158 y)
-def leaf162 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1033) 1 then 1039 else 1033
-def leaf163 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1031) 1 then (leaf162 y) else 1031
-def leaf164 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1051) 1 then 1061 else 1051
-def leaf165 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1049) 1 then (leaf164 y) else 1049
-def leaf166 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1106558897) 1 then (leaf165 y) else (leaf163 y)
-def leaf167 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1060219276168951) 1 then (leaf166 y) else (leaf161 y)
-def leaf168 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 607114715153373363102161771604149) 1 then (leaf167 y) else (leaf157 y)
-def leaf169 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 19605468064707615841408744612972396334403329418049839448358449351) 1 then (leaf168 y) else (leaf147 y)
-def leaf170 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 755733907635312041370265584433191727912095535682833813054090849732692145134392772642453313178306159297503358768358981761) 1 then (leaf169 y) else (leaf126 y)
-def leaf171 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 945622869245966929207710293507354167791342574737988691614111478239165924525539677897458107811518577658236415897908255711218188706075719282044339958078765116495182474309529562056760833156359367) 1 then (leaf170 y) else (leaf84 y)
-def leaf172 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1063) 1 then 1069 else 1063
-def leaf173 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1091) 1 then 1093 else 1091
-def leaf174 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1087) 1 then (leaf173 y) else 1087
-def leaf175 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1136347) 1 then (leaf174 y) else (leaf172 y)
-def leaf176 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1097) 1 then 1103 else 1097
-def leaf177 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1117) 1 then 1123 else 1117
-def leaf178 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1109) 1 then (leaf177 y) else 1109
-def leaf179 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1209991) 1 then (leaf178 y) else (leaf176 y)
-def leaf180 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1472941255142507) 1 then (leaf179 y) else (leaf175 y)
-def leaf181 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1129) 1 then 1151 else 1129
-def leaf182 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1163) 1 then 1171 else 1163
-def leaf183 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1153) 1 then (leaf182 y) else 1153
-def leaf184 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1299479) 1 then (leaf183 y) else (leaf181 y)
-def leaf185 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1187) 1 then 1193 else 1187
-def leaf186 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1181) 1 then (leaf185 y) else 1181
-def leaf187 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1213) 1 then 1217 else 1213
-def leaf188 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1201) 1 then (leaf187 y) else 1201
-def leaf189 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1672403471) 1 then (leaf188 y) else (leaf186 y)
-def leaf190 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2040493344884551) 1 then (leaf189 y) else (leaf184 y)
-def leaf191 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2479316906635204646504091026503) 1 then (leaf190 y) else (leaf180 y)
-def leaf192 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1223) 1 then 1229 else 1223
-def leaf193 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1237) 1 then 1249 else 1237
-def leaf194 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1231) 1 then (leaf193 y) else 1231
-def leaf195 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1503067) 1 then (leaf194 y) else (leaf192 y)
-def leaf196 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1277) 1 then 1279 else 1277
-def leaf197 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1259) 1 then (leaf196 y) else 1259
-def leaf198 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1289) 1 then 1291 else 1289
-def leaf199 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1283) 1 then (leaf198 y) else 1283
-def leaf200 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2056303297) 1 then (leaf199 y) else (leaf197 y)
-def leaf201 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2858699665546201) 1 then (leaf200 y) else (leaf195 y)
-def leaf202 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1297) 1 then 1301 else 1297
-def leaf203 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1307) 1 then 1319 else 1307
-def leaf204 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1303) 1 then (leaf203 y) else 1303
-def leaf205 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1687397) 1 then (leaf204 y) else (leaf202 y)
-def leaf206 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1327) 1 then 1361 else 1327
-def leaf207 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1321) 1 then (leaf206 y) else 1321
-def leaf208 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1373) 1 then 1381 else 1373
-def leaf209 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1367) 1 then (leaf208 y) else 1367
-def leaf210 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2385788087) 1 then (leaf209 y) else (leaf207 y)
-def leaf211 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3790374062238503) 1 then (leaf210 y) else (leaf205 y)
-def leaf212 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 12550514179409645379525348134302849) 1 then (leaf211 y) else (leaf201 y)
-def leaf213 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 15000394169643302696171480658920598897900628325146119709781265523) 1 then (leaf212 y) else (leaf191 y)
-def leaf214 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1399) 1 then 1409 else 1399
-def leaf215 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1427) 1 then 1429 else 1427
-def leaf216 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1423) 1 then (leaf215 y) else 1423
-def leaf217 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1971191) 1 then (leaf216 y) else (leaf214 y)
-def leaf218 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1439) 1 then 1447 else 1439
-def leaf219 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1433) 1 then (leaf218 y) else 1433
-def leaf220 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1453) 1 then 1459 else 1453
-def leaf221 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1451) 1 then (leaf220 y) else 1451
-def leaf222 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2983839889) 1 then (leaf221 y) else (leaf219 y)
-def leaf223 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 5719918088804119) 1 then (leaf222 y) else (leaf217 y)
-def leaf224 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1471) 1 then 1481 else 1471
-def leaf225 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1487) 1 then 1489 else 1487
-def leaf226 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1483) 1 then (leaf225 y) else 1483
-def leaf227 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2178551) 1 then (leaf226 y) else (leaf224 y)
-def leaf228 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1499) 1 then 1511 else 1499
-def leaf229 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1493) 1 then (leaf228 y) else 1493
-def leaf230 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1531) 1 then 1543 else 1531
-def leaf231 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1523) 1 then (leaf230 y) else 1523
-def leaf232 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3381628577) 1 then (leaf231 y) else (leaf229 y)
-def leaf233 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 7153433571594019) 1 then (leaf232 y) else (leaf227 y)
-def leaf234 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 52499315823613481965760743592188907) 1 then (leaf233 y) else (leaf223 y)
-def leaf235 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1549) 1 then 1553 else 1549
-def leaf236 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1567) 1 then 1571 else 1567
-def leaf237 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1559) 1 then (leaf236 y) else 1559
-def leaf238 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2405597) 1 then (leaf237 y) else (leaf235 y)
-def leaf239 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1583) 1 then 1597 else 1583
-def leaf240 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1579) 1 then (leaf239 y) else 1579
-def leaf241 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1607) 1 then 1609 else 1607
-def leaf242 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1601) 1 then (leaf241 y) else 1601
-def leaf243 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3991792529) 1 then (leaf242 y) else (leaf240 y)
-def leaf244 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 9232390600875311) 1 then (leaf243 y) else (leaf238 y)
-def leaf245 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1613) 1 then 1619 else 1613
-def leaf246 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1627) 1 then 1637 else 1627
-def leaf247 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1621) 1 then (leaf246 y) else 1621
-def leaf248 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2611447) 1 then (leaf247 y) else (leaf245 y)
-def leaf249 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1663) 1 then 1667 else 1663
-def leaf250 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1657) 1 then (leaf249 y) else 1657
-def leaf251 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1693) 1 then 1697 else 1693
-def leaf252 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1669) 1 then (leaf251 y) else 1669
-def leaf253 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 4593570197) 1 then (leaf252 y) else (leaf250 y)
-def leaf254 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 11274582357260213) 1 then (leaf253 y) else (leaf248 y)
-def leaf255 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 152561652419502870721487248915027297) 1 then (leaf254 y) else (leaf244 y)
-def leaf256 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 4569146860056351802312063261597457236920492692742657212533624995066119) 1 then (leaf255 y) else (leaf234 y)
-def leaf257 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 4412765585777701181443614385738703932894291674537391998044881891377443562007910472235694632020735578483934362663473654845943309665637) 1 then (leaf256 y) else (leaf213 y)
-def leaf258 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1699) 1 then 1709 else 1699
-def leaf259 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1723) 1 then 1733 else 1723
-def leaf260 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1721) 1 then (leaf259 y) else 1721
-def leaf261 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2903591) 1 then (leaf260 y) else (leaf258 y)
-def leaf262 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1741) 1 then 1747 else 1741
-def leaf263 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1759) 1 then 1777 else 1759
-def leaf264 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1753) 1 then (leaf263 y) else 1753
-def leaf265 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3041527) 1 then (leaf264 y) else (leaf262 y)
-def leaf266 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 14921076331161449) 1 then (leaf265 y) else (leaf261 y)
-def leaf267 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1783) 1 then 1787 else 1783
-def leaf268 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1801) 1 then 1811 else 1801
-def leaf269 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1789) 1 then (leaf268 y) else 1789
-def leaf270 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3186221) 1 then (leaf269 y) else (leaf267 y)
-def leaf271 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1831) 1 then 1847 else 1831
-def leaf272 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1823) 1 then (leaf271 y) else 1823
-def leaf273 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1867) 1 then 1871 else 1867
-def leaf274 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1861) 1 then (leaf273 y) else 1861
-def leaf275 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 6165125311) 1 then (leaf274 y) else (leaf272 y)
-def leaf276 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 18591669883573459) 1 then (leaf275 y) else (leaf270 y)
-def leaf277 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 248672071147577339643853754987417) 1 then (leaf276 y) else (leaf266 y)
-def leaf278 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1873) 1 then 1877 else 1873
-def leaf279 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1889) 1 then 1901 else 1889
-def leaf280 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1879) 1 then (leaf279 y) else 1879
-def leaf281 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3515621) 1 then (leaf280 y) else (leaf278 y)
-def leaf282 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1913) 1 then 1931 else 1913
-def leaf283 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1907) 1 then (leaf282 y) else 1907
-def leaf284 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1949) 1 then 1951 else 1949
-def leaf285 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1933) 1 then (leaf284 y) else 1933
-def leaf286 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 7044463721) 1 then (leaf285 y) else (leaf283 y)
-def leaf287 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 23721541361298551) 1 then (leaf286 y) else (leaf281 y)
-def leaf288 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1973) 1 then 1979 else 1973
-def leaf289 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1993) 1 then 1997 else 1993
-def leaf290 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1987) 1 then (leaf289 y) else 1987
-def leaf291 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3904567) 1 then (leaf290 y) else (leaf288 y)
-def leaf292 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2003) 1 then 2011 else 2003
-def leaf293 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1999) 1 then (leaf292 y) else 1999
-def leaf294 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2027) 1 then 2029 else 2027
-def leaf295 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2017) 1 then (leaf294 y) else 2017
-def leaf296 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 8052037967) 1 then (leaf295 y) else (leaf293 y)
-def leaf297 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 30878493949287209) 1 then (leaf296 y) else (leaf291 y)
-def leaf298 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 1228264229837604907319423661184139657) 1 then (leaf297 y) else (leaf287 y)
-def leaf299 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 185289921744282735053814502684644587444726033907301273575048871058941) 1 then (leaf298 y) else (leaf277 y)
-def leaf300 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2039) 1 then 2053 else 2039
-def leaf301 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2069) 1 then 2081 else 2069
-def leaf302 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2063) 1 then (leaf301 y) else 2063
-def leaf303 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 4186067) 1 then (leaf302 y) else (leaf300 y)
-def leaf304 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2087) 1 then 2089 else 2087
-def leaf305 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2083) 1 then (leaf304 y) else 2083
-def leaf306 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2111) 1 then 2113 else 2111
-def leaf307 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2099) 1 then (leaf306 y) else 2099
-def leaf308 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 9081344669) 1 then (leaf307 y) else (leaf305 y)
-def leaf309 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 37182447550719169) 1 then (leaf308 y) else (leaf303 y)
-def leaf310 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2129) 1 then 2131 else 2129
-def leaf311 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2141) 1 then 2143 else 2141
-def leaf312 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2137) 1 then (leaf311 y) else 2137
-def leaf313 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 4536899) 1 then (leaf312 y) else (leaf310 y)
-def leaf314 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2161) 1 then 2179 else 2161
-def leaf315 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2153) 1 then (leaf314 y) else 2153
-def leaf316 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2207) 1 then 2213 else 2207
-def leaf317 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2203) 1 then (leaf316 y) else 2203
-def leaf318 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 10138087307) 1 then (leaf317 y) else (leaf315 y)
-def leaf319 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 44483860654409569) 1 then (leaf318 y) else (leaf313 y)
-def leaf320 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 3161464444963650868270373686958285177) 1 then (leaf319 y) else (leaf309 y)
-def leaf321 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2221) 1 then 2237 else 2221
-def leaf322 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2243) 1 then 2251 else 2243
-def leaf323 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2239) 1 then (leaf322 y) else 2239
-def leaf324 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 4968377) 1 then (leaf323 y) else (leaf321 y)
-def leaf325 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2269) 1 then 2273 else 2269
-def leaf326 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2267) 1 then (leaf325 y) else 2267
-def leaf327 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2287) 1 then 2293 else 2287
-def leaf328 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2281) 1 then (leaf327 y) else 2281
-def leaf329 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 11691909679) 1 then (leaf328 y) else (leaf326 y)
-def leaf330 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 56165988254674279) 1 then (leaf329 y) else (leaf324 y)
-def leaf331 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2297) 1 then 2309 else 2297
-def leaf332 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2333) 1 then 2339 else 2333
-def leaf333 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2311) 1 then (leaf332 y) else 2311
-def leaf334 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 5303773) 1 then (leaf333 y) else (leaf331 y)
-def leaf335 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2347) 1 then 2351 else 2347
-def leaf336 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2341) 1 then (leaf335 y) else 2341
-def leaf337 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2371) 1 then 2377 else 2371
-def leaf338 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 2357) 1 then (leaf337 y) else 2357
-def leaf339 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 12917162777) 1 then (leaf338 y) else (leaf336 y)
-def leaf340 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 66885169838978461) 1 then (leaf339 y) else (leaf334 y)
-def leaf341 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 7855147802814436318968871207133928811) 1 then (leaf340 y) else (leaf330 y)
-def leaf342 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 15340695328466470334696471959131121034324001943606396433848114082871968443) 1 then (leaf341 y) else (leaf320 y)
-def leaf343 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 469404469264524550770637440734497044399495972068340707595035023298926654342820069247896047907395929149274834007946874255581242966470470411821) 1 then (leaf342 y) else (leaf299 y)
-def leaf344 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 763901418824988543882664230177564601917835846934216811781692093545013274228182180539660172862309407115066425123759236290200399316221851405173117506408494764061596909078933917127352614570028487684679113872530138149377346374490712367005524858384627370054029128897008474888699) 1 then (leaf343 y) else (leaf257 y)
-def leaf345 (y : Nat) : Nat := bif Nat.beq (Nat.gcd y 11673434962889979150881305287345489505654691476617201129723877203202555745908776028793377137611656935517179391535935402014718570978592257139695479865225736905643873003665877772878728784089236387911855862488084010256899759090085358997662628157294879610954680637492102438994566089514038481780328977476584242187705608275494253721727261943872617012249739530139169293503450728634881832025307629252803773623494769653213513796785946432485044593771629) 1 then (leaf344 y) else (leaf171 y)
-def pf (y : Nat) : Nat :=
-  (bif Nat.beq (Nat.mod y 2) 0 then 2 else (bif Nat.beq (Nat.mod y 3) 0 then 3 else (bif Nat.beq (Nat.mod y 5) 0 then 5 else (bif Nat.beq (Nat.mod y 7) 0 then 7 else (bif Nat.beq (Nat.mod y 11) 0 then 11 else (bif Nat.beq (Nat.gcd y K) 1 then y else (leaf345 y)))))))
-
-def primeBit (a : Nat) : Bool :=
-  Nat.ble a 2377 && Nat.beq (Nat.land (Nat.shiftRight 35894961389841208524515015861341680258938172085934533087952204926360148705245331820378907547150209134502092725303610861870104295721823860298985569071235707388399570707527963504545651566173803401796309144460440413573582944486303509051564546780873990747012331690024837600757181249103663556136868160811509466776141814109785685951742063344515578726433055114134011054889009419702365353936070056761468278690393236568615509339555909860049378470100134963777664883860726959149708040600009014331207199674172637062634442547649918731022905733086104129695834811441204500023976647065074309471177266472832252610358432768947379204555525612405590379360910099582875547862453999764464610176254488796337706608277141808226927551917467820 a) 1) 1
-
-def pick (y : Nat) : Nat :=
-  bif Nat.beq (Nat.gcd y K) 1 then y else
-    let q := pf y
-    bif primeBit q && Nat.beq (Nat.mod y q) 0 then q else 1
-
-def power (s e : Nat) : Nat :=
-  (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.shiftLeft (Nat.pow (Nat.mod (Nat.pow 2 (Nat.shiftRight e 12)) s) 64) (Nat.land (Nat.shiftRight e 6) 63)) s) 64) (Nat.land (Nat.shiftRight e 0) 63)) s)
-
-def ord (s e y : Nat) : Nat → Nat
-  | 0 => bif Nat.beq y 1 then e else 0
-  | l+1 =>
-    bif Nat.beq y 1 then e else
-      let q := pick y
-      let t := Nat.div e q
-      ord s (bif Nat.beq (power s t) 1 then t else e) (Nat.div y q) l
-
-def inv (a b : Nat) : Nat → Nat
-  | 0 => 1
-  | l+1 =>
-    bif Nat.ble a 1 then 1 else
-    Nat.sub b (Nat.div (Nat.sub (Nat.mul b (inv (Nat.mod b a) a l)) 1) a)
-
-def clean (m d : Nat) : Nat → Bool
-  | 0 => Nat.ble 6404902709465794249 m
-  | l+1 =>
-    Nat.ble 6404902709465794249 m || (powM m && clean (Nat.add m d) d l)
-
-def checker (n : ℕ) : Bool :=
-  (bif Nat.ble n 47 then decide (Nat.Prime n) else Nat.beq (Nat.gcd n 258623241511168180642964355153611979969197632389120000000000) 1)
-
-theorem checker_spec (n : ℕ) (hn : n < 2378) : checker n = true ↔ Nat.Prime n := by
-  unfold checker
-  by_cases h : n ≤ 47
-  · rw [show Nat.ble n 47 = true from Nat.ble_eq.mpr h]
-    simpa only [cond_true] using (decide_eq_true_iff (p := n.Prime))
-  have h47 : Nat.ble n 47 = false := by
-    cases he : Nat.ble n 47
-    · rfl
-    · exact False.elim (h (Nat.le_of_ble_eq_true he))
-  rw [h47]
-  change Nat.beq (Nat.gcd n (Nat.factorial 47)) 1 = true ↔ Nat.Prime n
-  constructor
-  · intro hv
-    by_contra hnp
-    have hmin := Nat.minFac_prime (show n ≠ 1 by omega)
-    have hsq := Nat.minFac_sq_le_self (by omega : 0 < n) hnp
-    have hm : n.minFac ≤ 47 := by
-      by_contra! hi
-      have hl : 49 ≤ n.minFac := by
-        by_contra! ht
-        rw [show n.minFac = 48 by omega] at hmin
-        exact (by decide : ¬ Nat.Prime 48) hmin
-      have := Nat.mul_le_mul hl hl
-      rw [sq] at hsq
-      omega
-    have hd := Nat.dvd_gcd (Nat.minFac_dvd n) (Nat.dvd_factorial hmin.pos hm)
-    rw [Nat.eq_of_beq_eq_true hv] at hd
-    exact hmin.not_dvd_one hd
-  · intro hp
-    have hc := hp.coprime_iff_not_dvd.mpr (show ¬n ∣ Nat.factorial 47 by
-      rw [hp.dvd_factorial]; exact h)
-    rw [hc.gcd_eq_one]
+    have h0 : e = 0 := by simp at he; omega
+    subst e
     rfl
+  | succ f ih =>
+    have hh : e / 2 < 2 ^ f := by
+      rw [Nat.div_lt_iff_lt_mul (by decide : 0 < 2)]
+      simpa only [Nat.pow_succ] using he
+    have hm : e % 2 < 2 := Nat.mod_lt e (by decide)
+    have hbit : (if e % 2 = 0 then 1 else 2) = 2 ^ (e % 2) := by
+      rcases (show e % 2 = 0 ∨ e % 2 = 1 by omega) with h | h <;> simp [h]
+    have ht : 2 ^ e = 2 ^ (e % 2) * (2 ^ (e / 2) * 2 ^ (e / 2)) := by
+      conv => lhs; congr; rfl; rw [← Nat.mod_add_div e 2]
+      rw [Nat.pow_add, Nat.mul_comm 2 (e / 2), Nat.pow_mul, Nat.pow_succ, Nat.pow_one]
+    simp only [pow2, ih _ hh, hbit, ht]
+    have h (b : Nat) : b % m ≡ b [MOD m] := Nat.mod_mod _ _
+    exact (Nat.ModEq.refl _).mul ((h _).mul (h _))
+end A084653
 
-def cTest (i : ℕ) : Bool :=
-  checker i == primeBit i && (!primeBit i || Nat.beq (Nat.mod K i) 0)
+namespace A084653
+theorem p_prime : Nat.Prime 2318573 := by norm_num
+theorem q_prime : Nat.Prime 5796431 := by norm_num
+theorem r_prime : Nat.Prime 12752147 := by norm_num
+theorem s_prime : Nat.Prime 579643 := by norm_num
 
-def tbl (i : ℕ) : ℕ → Bool
-  | 0 => cTest i
-  | j+1 => tbl i j && tbl (Nat.add i (Nat.pow 2 j)) j
-theorem okay (i j : ℕ) (h : tbl i j = true) (n : ℕ) (lo : i ≤ n) (hi : n < i + 2^j) :
-    cTest n = true := by
-  induction j generalizing i with
-  | zero =>
-    have hn : n = i := by simp only [pow_zero] at hi; omega
-    subst n; exact h
-  | succ j ih =>
-    rw [tbl, Bool.and_eq_true] at h
-    rw [pow_succ] at hi
-    by_cases hh : n < i+2^j
-    · exact ih _ h.1 lo hh
-    · exact ih (i+2^j) h.2 (by omega) (by omega)
-set_option maxHeartbeats 3000000 in
-theorem allOK : ∀ n < 2378, cTest n = true := by
-  have h0 : tbl 0 11 = true := by decide +kernel
-  have h1 : tbl 2048 8 = true := by decide +kernel
-  have h2 : tbl 2250 7 = true := by decide +kernel
-  intro n hn
-  by_cases h : n < 2048
-  · exact okay _ _ h0 n (Nat.zero_le _) h
-  by_cases h' : n < 2304
-  · exact okay _ _ h1 n (by omega) h'
-  · exact okay _ _ h2 n (by omega) hn
+theorem mod_to_zmod (m e : Nat) (h : 2 ^ e ≡ 1 [MOD m]) : (2 : ZMod m)^e = 1 := by
+  simpa using (ZMod.natCast_eq_natCast_iff (2^e) 1 m).mpr h
 
-theorem bitsOK (n : ℕ) (hn : n < 2378) : primeBit n = true ↔ Nat.Prime n := by
-  have ht := (Bool.and_eq_true _ _).mp (allOK n hn) |>.1
-  rw [← (beq_iff_eq.mp ht : checker n = primeBit n)]
-  exact checker_spec n hn
+theorem zmod_to_mod (m e : Nat) (h : (2 : ZMod m)^e = 1) : 2 ^ e ≡ 1 [MOD m] := by
+  apply (ZMod.natCast_eq_natCast_iff (2^e) 1 m).mp
+  simpa using h
 
-theorem divK (n : ℕ) (hn : n < 2378) (hp : Nat.Prime n) : n ∣ K := by
-  have ht := (Bool.and_eq_true _ _).mp (allOK n hn) |>.2
-  rw [(bitsOK n hn).mpr hp] at ht
-  exact Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true ht)
+theorem order_test (p t : Nat) (ht : 0 < t) (h1 : 2^t ≡ 1 [MOD p])
+    (hd : ∀ d : Nat, d.Prime → d ∣ t → ¬ (2^(t/d) ≡ 1 [MOD p])) :
+    ∀ e : Nat, 2^e ≡ 1 [MOD p] → t ∣ e := by
+  intro e he
+  have ho : orderOf (2 : ZMod p) = t := by
+    apply orderOf_eq_of_pow_and_pow_div_prime ht (mod_to_zmod _ _ h1)
+    intro z hz hzd hpz
+    exact hd z hz hzd (zmod_to_mod _ _ hpz)
+  rw [← ho]
+  exact orderOf_dvd_of_pow_eq_one (mod_to_zmod _ _ he)
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 3000000 in
-theorem divFactorial : K ∣ Nat.factorial 2377 := by decide +kernel
+theorem counter_card : ArithmeticFunction.cardFactors (2318573 * 5796431 * 12752147) = 3 := by
+  rw [ArithmeticFunction.cardFactors_mul (by decide) (by decide),
+    ArithmeticFunction.cardFactors_mul (by decide) (by decide),
+    ArithmeticFunction.cardFactors_apply_prime p_prime,
+    ArithmeticFunction.cardFactors_apply_prime q_prime,
+    ArithmeticFunction.cardFactors_apply_prime r_prime]
 
-theorem prime_or_one (y : ℕ) (hy : 1 < y) (hh : y ≤ 5648819) :
-    pick y = 1 ∨ (pick y).Prime ∧ pick y ∣ y := by
-  unfold pick
-  cases hg : Nat.beq (Nat.gcd y K) 1
-  · simp only [cond_false]
-    generalize pf y = q
-    cases ht : primeBit q && Nat.beq (Nat.mod y q) 0
-    · exact Or.inl rfl
-    · obtain ⟨hq,hd⟩ := Bool.and_eq_true _ _ |>.mp ht
-      have hb : q ≤ 2377 := Nat.le_of_ble_eq_true (Bool.and_eq_true _ _ |>.mp hq).1
-      exact Or.inr ⟨(bitsOK q (by omega)).mp hq, Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hd)⟩
-  · right
-    change Nat.Prime y ∧ y ∣ y
-    refine ⟨?_, dvd_refl _⟩
-    by_contra hn
-    have hmin := Nat.minFac_prime (by omega : y ≠ 1)
-    have hsq := Nat.minFac_sq_le_self (by omega : 0 < y) hn
-    have hl : y.minFac < 2378 := by
-      by_contra! hi
-      have := Nat.mul_le_mul hi hi
-      rw [sq] at hsq
-      omega
-    have hd := Nat.dvd_gcd (Nat.minFac_dvd y) (divK _ hl hmin)
-    rw [Nat.eq_of_beq_eq_true hg] at hd
-    exact hmin.not_dvd_one hd
+end A084653
+namespace A084653
 
-theorem order_s {q m : ℕ} (hq : q.Prime) (hm : Psp m) (hd : q ∣ m) :
-    orderOf (2 : ZMod q) ∣ q-1 ∧ orderOf (2 : ZMod q) ∣ m-1 := by
-  let _ : Fact (Nat.Prime q) := ⟨hq⟩
-  have he := (power_iff q (m-1)).mpr (hd.trans hm.2.2)
-  have hz : (2 : ZMod q) ≠ 0 := by
-    intro h
-    rw [h, zero_pow (by have := hm.1; omega : m - 1 ≠ 0)] at he
-    exact zero_ne_one he
-  exact ⟨orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hz),
-    orderOf_dvd_of_pow_eq_one he⟩
+theorem pow2_iff (m e fuel : Nat) (he : e < 2^fuel) :
+    (2^e ≡ 1 [MOD m]) ↔ pow2 m fuel e = 1 % m := by
+  rw [pow2_exact _ _ _ he]
+  rfl
 
-theorem necessary {v q : ℕ} (hq : q.Prime) (hm : Psp (v*q)) : q ∣ 2^(v-1)-1 := by
-  obtain ⟨ha,hb⟩ := order_s hq hm (dvd_mul_left _ _)
-  have hv : v ≠ 0 := by
-    rintro rfl
-    simpa using hm.1
-  have he : v*q-1 = v*(q-1) + (v-1) := by
-    have ht := Nat.mul_le_mul_left v hq.one_lt.le
-    rw [Nat.mul_sub, Nat.mul_one]
-    omega
-  rw [he] at hb
-  rw [← power_iff, ← orderOf_dvd_iff_pow_eq_one]
-  exact (Nat.dvd_add_iff_right (dvd_mul_of_dvd_right ha v)).mpr hb
+theorem p_order (e : Nat) (he : 2^e ≡ 1 [MOD 2318573]) : 2318572 ∣ e := by
+  apply order_test 2318573 2318572 (by decide) ?_ ?_ e he
+  · exact (pow2_iff _ _ 24 (by decide)).mpr (by decide)
+  · intro z hp hd
+    have h : z ∈ (4 * 579643 : Nat).primeFactors := hp.mem_primeFactors hd (by decide)
+    rw [Nat.primeFactors_mul (by decide) (by decide), show (4:Nat) = 2^2 by decide, Nat.primeFactors_prime_pow (by decide) Nat.prime_two, s_prime.primeFactors,
+      Finset.mem_union, Finset.mem_singleton, Finset.mem_singleton] at h
+    rcases h with rfl | rfl
+    · exact fun h => (by decide : pow2 2318573 24 (2318572/2) ≠ 1) ((pow2_iff _ _ 24 (by decide)).mp h)
+    · exact fun h => (by decide : pow2 2318573 24 (2318572/579643) ≠ 1) ((pow2_iff _ _ 24 (by decide)).mp h)
 
-theorem factor_impossible {v d x q : ℕ}
-    (hlo : x ≤ q) (he : v*q ≡ 1 [MOD d])
-    (f : ℕ) (hu : f < x * (v*f % d)) : ¬ q ∣ f := by
-  rintro ⟨r,rfl⟩
-  have ht : v*(q*r) ≡ r [MOD d] := by
-    rw [← mul_assoc]
-    simpa using he.mul_right r
-  have hl : v*(q*r) % d ≤ r := by
-    unfold Nat.ModEq at ht
-    rw [ht]
-    exact Nat.mod_le _ _
-  exact (not_lt.mpr ((Nat.mul_le_mul_left x hl).trans (Nat.mul_le_mul_right r hlo))) hu
+theorem q_order (e : Nat) (he : 2^e ≡ 1 [MOD 5796431]) : 2898215 ∣ e := by
+  apply order_test 5796431 2898215 (by decide) ?_ ?_ e he
+  · exact (pow2_iff _ _ 24 (by decide)).mpr (by decide)
+  · intro z hp hd
+    have h : z ∈ (5 * 579643 : Nat).primeFactors := hp.mem_primeFactors hd (by decide)
+    rw [Nat.primeFactors_mul (by decide) (by decide), (show Nat.Prime 5 by norm_num).primeFactors, s_prime.primeFactors,
+      Finset.mem_union, Finset.mem_singleton, Finset.mem_singleton] at h
+    rcases h with rfl | rfl
+    · exact fun h => (by decide : pow2 5796431 24 (2898215/5) ≠ 1) ((pow2_iff _ _ 24 (by decide)).mp h)
+    · exact fun h => (by decide : pow2 5796431 24 (2898215/579643) ≠ 1) ((pow2_iff _ _ 24 (by decide)).mp h)
 
+theorem r_order (e : Nat) (he : 2^e ≡ 1 [MOD 12752147]) : 12752146 ∣ e := by
+  apply order_test 12752147 12752146 (by decide) ?_ ?_ e he
+  · exact (pow2_iff _ _ 24 (by decide)).mpr (by decide)
+  · intro z hp hd
+    have h : z ∈ (2 * 11 * 579643 : Nat).primeFactors := hp.mem_primeFactors hd (by decide)
+    rw [Nat.primeFactors_mul (by decide) (by decide), Nat.primeFactors_mul (by decide) (by decide), Nat.prime_two.primeFactors, (show Nat.Prime 11 by norm_num).primeFactors, s_prime.primeFactors,
+      Finset.mem_union, Finset.mem_union, Finset.mem_singleton, Finset.mem_singleton, Finset.mem_singleton] at h
+    rcases h with (rfl | rfl) | rfl
+    · exact fun h => (by decide : pow2 12752147 24 (12752146/2) ≠ 1) ((pow2_iff _ _ 24 (by decide)).mp h)
+    · exact fun h => (by decide : pow2 12752147 24 (12752146/11) ≠ 1) ((pow2_iff _ _ 24 (by decide)).mp h)
+    · exact fun h => (by decide : pow2 12752147 24 (12752146/579643) ≠ 1) ((pow2_iff _ _ 24 (by decide)).mp h)
 
-theorem power_spec (s e : ℕ) (hs : 1 < s) :
-    power s e = 1 ↔ orderOf (2 : ZMod s) ∣ e := by
-  have he : power s e ≡ 2^e [MOD s] := by
-    rw [power,bits]
-    have ha := Nat.mod_modEq (2^(e / 2^12)) s
-    have hb := digit (e:=e) (k:=6) ha
-    have hc := digit (e:=e) (k:=0) hb
-    simp only [pow_zero, Nat.div_one] at hc
-    exact hc
-  have ht : power s e % s = power s e := Nat.mod_mod _ _
-  rw [orderOf_dvd_iff_pow_eq_one, power_iff,
-    ← Nat.modEq_iff_dvd' (Nat.one_le_pow _ _ (by decide))]
-  unfold Nat.ModEq at *
-  rw [ht] at he
-  rw [Nat.mod_eq_of_lt hs, ← he, eq_comm]
+def N : Nat := 2318573 * 5796431 * 12752147
+theorem dvd_from_pow2 (n fuel : Nat) (hlt : n-1 < 2^fuel)
+    (hv : pow2 n fuel (n-1) = 1 % n) : n ∣ 2^(n-1)-1 := by
+  have h := (pow2_iff n (n-1) fuel hlt).mpr hv
+  exact (Nat.modEq_iff_dvd' (show 1 ≤ 2^(n-1) from Nat.pow_pos (by decide))).mp h.symm
 
-theorem ord_ok (s : ℕ) (hs : 1 < s) (a : ℕ) (_ha : 0 < a) (heta : orderOf (2 : ZMod s) = a)
-    (e y l : ℕ) (hy : 0 < y) (hh : y ≤ 5648819) (he : y ∣ e) (hu : a ∣ e) (hb : e / a ∣ y)
-    (h : ord s e y l ≠ 0) : ord s e y l = a := by
-  induction l generalizing e y with
-  | zero =>
-    rw [ord] at h ⊢
-    have hi : y = 1 := by
-      cases ht : Nat.beq y 1
-      · rw [ht] at h
-        exact False.elim (h rfl)
-      · exact Nat.eq_of_beq_eq_true ht
-    subst y
-    have hm := Nat.div_mul_cancel hu
-    rw [Nat.eq_one_of_dvd_one hb, one_mul] at hm
-    exact hm.symm
-  | succ l ih =>
-    by_cases hi : y = 1
-    · subst y
-      have hm := Nat.div_mul_cancel hu
-      rw [Nat.eq_one_of_dvd_one hb, one_mul] at hm
-      exact hm.symm
-    have hf : Nat.beq y 1 = false := by
-      cases hh' : Nat.beq y 1
-      · rfl
-      · exact False.elim (hi (Nat.eq_of_beq_eq_true hh'))
-    simp only [ord, hf, cond_false] at h ⊢
-    generalize hq : pick y = q at *
-    have hx := prime_or_one y (by omega) hh
-    rw [hq] at hx
-    have hq' : q ∣ y := hx.elim (fun ht => ht.symm ▸ one_dvd _) And.right
-    have hq0 : 0 < q := Nat.pos_of_dvd_of_pos hq' hy
-    have hqe := hq'.trans he
-    have hyy := Nat.div_pos (Nat.le_of_dvd hy hq') hq0
-    have hbound := (Nat.div_le_self y q).trans hh
-    cases ht : Nat.beq (power s (Nat.div e q)) 1
-    · rw [ht] at h
-      have hno : ¬ a ∣ e / q := by
-        intro hh'
-        rw [← heta, ← power_spec s _ hs] at hh'
-        change power s (e / q) = 1 at hh'
-        change Nat.beq (power s (e / q)) 1 = false at ht
-        rw [hh'] at ht
-        contradiction
-      have hpr : q.Prime := hx.resolve_left (by rintro rfl; rw [Nat.div_one] at hno; contradiction) |>.1
-      have hnd : ¬ q ∣ e/a := by
-        rw [Nat.dvd_div_iff_mul_dvd hu, Nat.mul_comm, ← Nat.dvd_div_iff_mul_dvd hqe]
-        exact hno
-      have hd : e / a ∣ y / q :=
-        (Nat.dvd_div_iff_mul_dvd hq').mpr ((hpr.coprime_iff_not_dvd.mpr hnd).mul_dvd_of_dvd_of_dvd hq' hb)
-      exact ih e (y/q) hyy hbound ((Nat.div_dvd_of_dvd hq').trans he) hu hd h
-    · rw [ht] at h
-      have hm := (power_spec s (e/q) hs).mp (Nat.eq_of_beq_eq_true ht)
-      rw [heta] at hm
-      have hd : e/q/a ∣ y/q := by
-        rw [Nat.dvd_div_iff_mul_dvd hq', Nat.div_div_eq_div_mul, Nat.mul_comm q a,
-          ← Nat.div_div_eq_div_mul, Nat.mul_div_cancel' ((Nat.dvd_div_iff_mul_dvd hu).mpr
-            ((Nat.mul_comm q a) ▸ (Nat.dvd_div_iff_mul_dvd hqe).mp hm))]
-        exact hb
-      have hleft : y / q ∣ e / q := by
-        rw [Nat.dvd_div_iff_mul_dvd hqe, Nat.mul_div_cancel' hq']
-        exact he
-      exact ih (e/q) (y/q) hyy hbound hleft hm hd h
+set_option maxRecDepth 4096 in
+theorem witness_div : N ∣ 2^(N-1)-1 :=
+  dvd_from_pow2 N 72 (by decide) (by decide)
 
+theorem N_factor {z : Nat} (h : z ∈ N.primeFactors) :
+    z = 2318573 ∨ z = 5796431 ∨ z = 12752147 := by
+  unfold N at h
+  rw [Nat.primeFactors_mul (by decide) (by decide), Nat.primeFactors_mul (by decide) (by decide),
+    p_prime.primeFactors, q_prime.primeFactors, r_prime.primeFactors,
+    Finset.mem_union, Finset.mem_union, Finset.mem_singleton, Finset.mem_singleton, Finset.mem_singleton] at h
+  tauto
 
-def uptoN (m d : ℕ) : ℕ → Bool
-  | 0 => clean m d 16
-  | l+1 =>
-    let e := Nat.add m (Nat.shiftLeft d (Nat.add l 4))
-    bif Nat.ble 6404902709465794249 e then uptoN m d l
-    else chunk m d l && uptoN e d l
-
-theorem clean_ok (m d k : ℕ) (hh : clean m d k = true)
-    (j : ℕ) (hn : m+d*j < 6404902709465794249) : ¬ Psp (m+d*j) := by
-  induction k generalizing m j with
-  | zero =>
-    have ht : 6404902709465794249 ≤ m := Nat.le_of_ble_eq_true hh
-    omega
-  | succ k ih =>
-    rw [clean, Bool.or_eq_true, Bool.and_eq_true] at hh
-    rcases hh with h | ⟨h,hc⟩
-    · have := Nat.le_of_ble_eq_true h
-      omega
-    cases j with
-    | zero => simpa using excludes m h
-    | succ j =>
-      rw [Nat.mul_succ, ← Nat.add_assoc, Nat.add_right_comm] at hn ⊢
-      exact ih (m+d) hc j hn
-
-theorem upto_ok (m d k : ℕ) (hh : uptoN m d k = true)
-    (j : ℕ) (hn : m+d*j < 6404902709465794249) : ¬ Psp (m+d*j) := by
-  induction k generalizing m j with
-  | zero => exact clean_ok m d 16 hh j hn
-  | succ k ih =>
-    rw [uptoN] at hh
-    have he : Nat.add m (Nat.shiftLeft d (Nat.add k 4)) = m + d * (16*2^k) := by
-      change m + (d <<< (k+4)) = _
-      rw [Nat.shiftLeft_eq, pow_add, Nat.mul_comm (2^k)]
-      rfl
-    simp only [he] at hh
-    cases ht : Nat.ble 6404902709465794249 (m + d * (16*2^k)) <;> rw [ht] at hh
-    · obtain ⟨hl,hr⟩ := (Bool.and_eq_true _ _).mp hh
-      by_cases hj : j < 16*2^k
-      · exact cert hl j hj
-      let r := 16*2^k
-      have eq : m + d*r + d*(j-r) = m+d*j := by
-        rw [Nat.add_assoc, ← Nat.mul_add, Nat.add_sub_of_le (Nat.le_of_not_lt hj)]
-      have h := ih (m+d*r) hr (j-r) (by rw [eq]; exact hn)
-      rw [eq] at h
-      exact h
-    · exact ih _ hh j hn
-
-
-theorem coprime_mod {v m d : ℕ} (hm : m ≡ 1 [MOD d]) (hv : v ∣ m) : Nat.gcd d v = 1 := by
-  have h : m ≡ 1 [MOD Nat.gcd d v] := hm.of_dvd (Nat.gcd_dvd_left d v)
-  have hk : m % Nat.gcd d v = 0 :=
-    Nat.mod_eq_zero_of_dvd ((Nat.gcd_dvd_right d v).trans hv)
-  unfold Nat.ModEq at h
-  exact Nat.eq_one_of_dvd_one (Nat.dvd_of_mod_eq_zero (h.symm.trans hk))
-
-theorem point {v m d : ℕ} (hm : m ≡ 1 [MOD d]) (hv : v ∣ m)
-    (a : ℕ) (ha : v*a % d = 1) (hl : a < d) : ∃ j : ℕ, m = v*a + v*d*j := by
-  have hg := coprime_mod hm hv
-  obtain ⟨x,rfl⟩ := hv
-  have h : v*a ≡ 1 [MOD d] := by
-    have ht : 1 < d := ha ▸ Nat.mod_lt (v*a) (show 0 < d by omega)
-    exact ha.trans (Nat.mod_eq_of_lt ht).symm
-  have hx := Nat.ModEq.cancel_left_of_coprime hg (hm.trans h.symm)
-  unfold Nat.ModEq at hx
-  rw [Nat.mod_eq_of_lt hl] at hx
-  refine ⟨x/d, ?_⟩
-  rw [Nat.mul_assoc, ← Nat.left_distrib, ← hx, Nat.mod_add_div]
-
-
-def passes (v d : ℕ) : Bool :=
-  !(Nat.beq (Nat.gcd d v) 1) ||
-    (let a := inv (Nat.mod v d) d 64
-     Nat.ble a (Nat.sub d 1) && Nat.beq (Nat.mod (Nat.mul v a) d) 1 &&
-     (let m := Nat.mul v a
-      let r := Nat.mul v d
-      Nat.ble 6404902709465794249 m ||
-       (bif Nat.ble 6404902709465794249 (Nat.add m (Nat.shiftLeft r 4))
-        then clean m r 16 else uptoN m r 15)))
-
-theorem passes_ok (v d m : ℕ) (hd : 0 < d) (h : passes v d = true) (hv : v ∣ m)
-    (he : m ≡ 1 [MOD d]) (hn : m < 6404902709465794249) : ¬Psp m := by
-  unfold passes at h
-  have hg := coprime_mod he hv
-  rw [hg] at h
-  generalize hx : inv (Nat.mod v d) d 64 = a at h
-  let r := Nat.mul v d
-  let t := Nat.mul v a
-  change (Nat.ble a (d-1) && Nat.beq (v*a % d) 1 &&
-    (Nat.ble 6404902709465794249 t ||
-      (bif Nat.ble 6404902709465794249 (Nat.add t (Nat.shiftLeft r 4))
-      then clean t r 16 else uptoN t r 15))) = true at h
-  simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq, Nat.beq_eq] at h
-  obtain ⟨⟨ha,hb⟩,hc⟩ := h
-  obtain ⟨j, hj⟩ := point he hv a hb (by omega)
-  rw [hj] at hn ⊢
-  rcases hc with hh | hh
-  · change 6404902709465794249 ≤ v*a at hh
-    omega
-  cases ht : Nat.ble 6404902709465794249 (Nat.add t (Nat.shiftLeft r 4)) <;> rw [ht] at hh
-  · simp only [cond_false] at hh
-    exact upto_ok t r 15 hh j hn
-  · simp only [cond_true] at hh
-    exact clean_ok t r 16 hh j hn
-
-def stride (o : ℕ) := Nat.mul 200722 (Nat.div o (Nat.gcd 200722 o))
-
-theorem stride_ok (o m : ℕ) (hu : 200722 ∣ m-1) (hv : o ∣ m-1) :
-    stride o ∣ m-1 := by
-  have h := Nat.lcm_dvd hu hv
-  rw [Nat.lcm_eq_mul_div] at h
-  change 200722 * (o / Nat.gcd 200722 o) ∣ m-1
-  rw [← Nat.mul_div_assoc _ (Nat.gcd_dvd_right 200722 o)]
-  exact h
-
-
-def screening (s y : ℕ) : Bool :=
-  let o := ord s y y 24
-  !(Nat.beq o 0) && passes (Nat.mul 200723 s) (stride o)
-
-theorem screening_ok {s y m : ℕ} (hs : 1 < s) (hy : 0 < y) (hu : y ≤ 5648819)
-    (ho : orderOf (2 : ZMod s) ∣ y) (hf : screening s y = true)
-    (hm : Psp m) (hv : 200723*s ∣ m) (hn : m < 6404902709465794249) : False := by
-  have ha := Nat.pos_of_dvd_of_pos ho hy
-  unfold screening at hf
-  obtain ⟨hl,hp⟩ := (Bool.and_eq_true _ _).mp hf
-  have hne : ord s y y 24 ≠ 0 := by
-    intro hz
-    rw [hz] at hl
-    contradiction
-  have ht := ord_ok s hs _ ha rfl y y 24 hy hu (dvd_refl y) ho (Nat.div_dvd_of_dvd ho) hne
-  rw [ht] at hp
-  have hd : s ∣ m := (dvd_mul_left _ _).trans hv
-  have ha' := orderOf_dvd_of_pow_eq_one ((power_iff s _).mpr (hd.trans hm.2.2))
-  have hb := (order_s primeP hm ((dvd_mul_right _ s).trans hv)).2
-  rw [ordP] at hb
-  have hm1 := hm.1
-  have he := ((Nat.modEq_iff_dvd' hm1.le).mpr (stride_ok _ _ hb ha')).symm
-  exact passes_ok _ _ _ (Nat.pos_of_dvd_of_pos (stride_ok _ _ hb ha') (by omega)) hp hv he hn hm
-
-def largeCheck (s : ℕ) : Bool :=
-  !(Nat.beq (Nat.gcd s K) 1) || screening s (Nat.sub s 1)
-
-theorem large_ok {s m : ℕ} (hs : Nat.Prime s) (hl : 2377 < s) (hu : s ≤ 5648819)
-    (hc : largeCheck s = true) (hm : Psp m) (hv : 200723*s ∣ m)
-    (hn : m < 6404902709465794249) : False := by
-  have hg := hs.coprime_iff_not_dvd.mpr (show ¬s ∣ K by
-    intro h
-    exact (not_le.mpr hl) (hs.dvd_factorial.mp (h.trans divFactorial)))
-  unfold largeCheck at hc
-  rw [hg.gcd_eq_one] at hc
-  have hd : s ∣ m := (dvd_mul_left _ _).trans hv
-  exact screening_ok (y:=s-1) hs.one_lt (by omega) (by omega) (order_s hs hm hd).1 hc hm hv hn
-
-def largeBlock (s : Nat) : Nat → Bool
-  | 0 =>
-    largeCheck (Nat.add s 1) &&
-    largeCheck (Nat.add s 3) &&
-    largeCheck (Nat.add s 5) &&
-    largeCheck (Nat.add s 7) &&
-    largeCheck (Nat.add s 9) &&
-    largeCheck (Nat.add s 11) &&
-    largeCheck (Nat.add s 13) &&
-    largeCheck (Nat.add s 15) &&
-    largeCheck (Nat.add s 17) &&
-    largeCheck (Nat.add s 19) &&
-    largeCheck (Nat.add s 21) &&
-    largeCheck (Nat.add s 23) &&
-    largeCheck (Nat.add s 25) &&
-    largeCheck (Nat.add s 27) &&
-    largeCheck (Nat.add s 29) &&
-    largeCheck (Nat.add s 31)
-  | l+1 => largeBlock s l && largeBlock (Nat.add s (Nat.shiftLeft 32 l)) l
-
-
-
-theorem block_ok (x l : ℕ) (h : largeBlock x l = true)
-    (j : ℕ) (hj : j < 16*2^l) : largeCheck (x + (2*j+1)) = true := by
-  induction l generalizing x j with
-  | zero =>
-    simp only [largeBlock, Bool.and_eq_true] at h
-    change j < 16 at hj
-    interval_cases j
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.1.2
-    · exact h.1.1.1.1.1.2
-    · exact h.1.1.1.1.2
-    · exact h.1.1.1.2
-    · exact h.1.1.2
-    · exact h.1.2
-    · exact h.2
-  | succ l ih =>
-    rw [largeBlock, Bool.and_eq_true] at h
-    rw [pow_succ] at hj
-    by_cases ht : j < 16*2^l
-    · exact ih _ h.1 _ ht
-    have he : Nat.add x (Nat.shiftLeft 32 l) = x+32*2^l := by
-      change x + (32 <<< l) = _
-      rw [Nat.shiftLeft_eq]
-    rw [he] at h
-    have hb := ih _ h.2 (j-16*2^l) (by omega)
-    rw [show x + 32 * 2^l + (2*(j-16*2^l)+1) = x + (2*j+1) by omega] at hb
-    exact hb
-
-def CoversBig (x n : ℕ) : Prop := ∀ j < n, largeCheck (x+(2*j+1)) = true
-
-theorem joinBig {x n m : ℕ} (a : CoversBig x n) (b : CoversBig (x+2*n) m) :
-    CoversBig x (n+m) := by
-  intro j hj
-  by_cases hl : j < n
-  · exact a j hl
-  have hh := b (j-n) (by omega)
-  rw [show x+2*n+(2*(j-n)+1) = x+(2*j+1) by omega] at hh
-  exact hh
-
-theorem toBig {x l : ℕ} (h : largeBlock x l = true) : CoversBig x (16*2^l) :=
-  block_ok x l h
-
-
-def marked (s : ℕ) : Bool := primeBit s || Nat.beq (Nat.land (Nat.shiftRight 37059504348747530088717770487236124650172951849832446451055628663895827255558493252672286728868903719227745713675877674177165003344144807747560426009203190477592940742842858501504240467559354833952949564958435711110176028712545210124418228985785423734383471135890980737317564670311401304607069942089720975393564697499087399124078475176200318431863385577544135657006014279786114416191672722586184159468393622229758301589520455763868269025995711106275188633198714165059102016911812773119697018202992180521579672222194428707588937172983940936096748273064257858106309094880240355160168365286064075206421640409144563644558605717433860681543292143906585975301369072201438296177374700256951049950739125486684036365476900374577148 s) 1) 1
-
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 4000000 in
-theorem products : ∀ u < 52, 0 < u → ∀ t < 52, primeBit t = true → marked (u*t) = true := by decide +kernel
-
-def Small (s n : ℕ) : Prop := ∀ i < n, marked (s+2*i) = true →
-    ∀ m < 6404902709465794249, Psp m → ¬200723*(s+2*i) ∣ m
-
-theorem together {s a b : ℕ} (ha : Small s a) (hb : Small (s+2*a) b) : Small s (a+b) := by
-  intro i hi
-  by_cases h : i < a
-  · exact ha i h
-  have ht := hb (i-a) (by omega)
-  rw [show s+2*a+2*(i-a) = s+2*i by omega] at ht
-  exact ht
-
-theorem oneCase (s y : ℕ)
-    (ok : (!marked s || (Nat.ble 2 s && Nat.ble 1 y && Nat.ble y 5648819 &&
-      Nat.beq (power s y) 1 && screening s y)) = true) : Small s 1 := by
-  intro i hi
-  have hz : i = 0 := by omega
-  subst i
-  simp only [mul_zero, add_zero]
-  intro h m hn hm hv
-  rw [h] at ok
-  simp only [Bool.not_true, Bool.false_or, Bool.and_eq_true, Nat.ble_eq, Nat.beq_eq] at ok
-  obtain ⟨⟨⟨⟨hs,hy⟩,hu⟩,ho⟩,hf⟩ := ok
-  exact screening_ok hs hy hu ((power_spec s y hs).mp ho) hf hm hv hn
-
-theorem mod_stride {s m y d : ℕ} (hs : 1 < s) (hy : 0 < y) (hmax : y ≤ 5648819)
-    (hp : power s y = 1) (hd : 0 < d)
-    (hstride : stride (ord s y y 24) = d) (hm : Psp m) (hv : 200723*s ∣ m) :
-    m ≡ 1 [MOD d] := by
-  have ho := (power_spec s y hs).mp hp
-  have hne : ord s y y 24 ≠ 0 := by
-    intro h
-    rw [h] at hstride
-    change 0 = d at hstride
-    omega
-  have ht := ord_ok s hs _ (Nat.pos_of_dvd_of_pos ho hy) rfl y y 24 hy hmax
-    (dvd_refl y) ho (Nat.div_dvd_of_dvd ho) hne
-  rw [ht] at hstride
-  have ha := orderOf_dvd_of_pow_eq_one ((power_iff s _).mpr
-    (((dvd_mul_left s 200723).trans hv).trans hm.2.2))
-  have hb := (order_s primeP hm ((dvd_mul_right _ s).trans hv)).2
-  rw [ordP] at hb
-  rw [← hstride]
-  exact ((Nat.modEq_iff_dvd' hm.1.le).mpr (stride_ok _ _ hb ha)).symm
-
-theorem wide (s y d a n : ℕ)
-    (ok : 1 < s ∧ 0 < y ∧ y ≤ 5648819 ∧ power s y = 1 ∧ 0 < d ∧
-      stride (ord s y y 24) = d ∧ 200723*s*a % d = 1 ∧ a < d ∧
-      6404902709465794249 ≤ 200723*s*a + 200723*s*d*n)
-    (h : Cover (200723*s*a) (200723*s*d) n) : Small s 1 := by
-  intro i hi
-  have hz : i = 0 := by omega
-  subst i
-  simp only [mul_zero, add_zero]
-  intro _ m hn hm hv
-  obtain ⟨hs,hy,hu,hp,hd,hr,ha,hl,hb⟩ := ok
-  have he := mod_stride hs hy hu hp hd hr hm hv
-  obtain ⟨j,hj⟩ := point he hv a ha hl
-  have hjn : j < n := by
-    by_contra! ht
-    have := Nat.mul_le_mul_left (200723*s*d) ht
-    omega
-  exact h j hjn (hj ▸ hm)
-
-theorem overlapCover {m d a b k : ℕ} (hl : Cover m d a) (hr : Cover (m+d*k) d b)
-    (hk : k ≤ a) : Cover m d (k+b) := by
-  intro i hi
-  by_cases h : i < k
-  · exact hl _ (h.trans_le hk)
-  have hx := hr (i-k) (by omega)
-  rw [add_assoc, ← Nat.mul_add, Nat.add_sub_of_le (by omega)] at hx
-  exact hx
-
-def modulusFor (e : Nat) := Nat.sub (Nat.pow 2 e) 1
-def primeGood (x d e g n : Nat) := good x d (modulusFor e) g n
-def num1 : Nat := modulusFor 200722
-def num3 : Nat := modulusFor 602168
-def num5 : Nat := modulusFor 1003614
-def num7 : Nat := modulusFor 1405060
-def num11 : Nat := modulusFor 2207952
-def num13 : Nat := modulusFor 2609398
-def num15 : Nat := modulusFor 3010844
-def num17 : Nat := modulusFor 3412290
-def num19 : Nat := modulusFor 3813736
-def num23 : Nat := modulusFor 4616628
-def num29 : Nat := modulusFor 5820966
-def num31 : Nat := modulusFor 6222412
-def num33 : Nat := modulusFor 6623858
-def num35 : Nat := modulusFor 7025304
-def num37 : Nat := modulusFor 7426750
-def num41 : Nat := modulusFor 8229642
-def num43 : Nat := modulusFor 8631088
-def num47 : Nat := modulusFor 9433980
-def num51 : Nat := modulusFor 10236872
-
-def factorSafe (v d x : ℕ) (fs : List ℕ) : Bool :=
-  fs.all fun f => decide (f < x * (v*f % d))
-
-theorem reject_gcd {v d x q : ℕ} (hq : q.Prime) (hx : x ≤ q) (he : v*q ≡ 1 [MOD d])
-    (fs : List ℕ) (h : factorSafe v d x fs = true) : ¬q ∣ fs.prod := by
-  induction fs with
-  | nil => exact hq.not_dvd_one
-  | cons f fs ih =>
-    simp only [factorSafe, List.all_cons, Bool.and_eq_true, decide_eq_true_eq] at h
-    rw [List.prod_cons, hq.dvd_mul]
-    exact not_or.mpr ⟨factor_impossible hx he f h.1, ih h.2⟩
-
-theorem locate {v d x q : ℕ} (_hd : 1 < d) (hx : x < d) (ho : v*x ≡ 1 [MOD d])
-    (he : v*q ≡ 1 [MOD d]) : q = x + q/d*d := by
-  have hat : x * (v*q) ≡ x [MOD d] := by simpa using he.mul_left x
-  have hb : v*x*q ≡ q [MOD d] := by simpa using ho.mul_right q
-  rw [mul_comm v x, mul_assoc] at hb
-  have hc := hb.symm.trans hat
-  unfold Nat.ModEq at hc
-  rw [Nat.mod_eq_of_lt hx] at hc
-  rw [← hc, Nat.mul_comm (q / d), Nat.mod_add_div]
-
-
-
-theorem stop_prime {v d x g count q e : ℕ}
-    (hx : x ≤ q) (ho : v*x ≡ 1 [MOD d])
-    (hbig : 6404902709465794249 ≤ v*(x+count*d))
-    (heq : v-1 = e) (hr : primeGood x d e g count)
-    (fs : List ℕ) (hfs : fs.prod = g) (hf : factorSafe v d x fs = true)
-    (hq : q.Prime) (hm : Psp (v*q))
-    (hn : v*q < 6404902709465794249) (he : v*q ≡ 1 [MOD d]) : False := by
-  have hg := coprime_mod he (dvd_mul_right _ _)
-  have h := Nat.ModEq.cancel_left_of_coprime hg (ho.trans he.symm)
-  obtain ⟨j,hj⟩ := (Nat.modEq_iff_dvd' hx).mp h
-  have hl : q = x+j*d := by rw [Nat.mul_comm]; omega
-  have hi : j < count := by
-    by_contra! hh
-    have hb := Nat.mul_le_mul_left v (Nat.add_le_add_left (Nat.mul_le_mul_right d hh) x)
-    rw [← hl] at hb
-    exact (not_le.mpr hn) (hbig.trans hb)
-  have ht := hr _ hi
-  rw [← hl] at ht
-  have hd := necessary hq hm
-  rw [heq] at hd
-  have hdiv := ht hq hd
-  rw [← hfs] at hdiv
-  exact reject_gcd hq hx he fs hf hdiv
-
-theorem congr_small {s y d q : ℕ}
-    (h : 1 < s ∧ 0 < y ∧ y ≤ 5648819 ∧ power s y = 1 ∧ 0 < d ∧
-      stride (ord s y y 24) = d)
-    (hm : Psp (200723*s*q)) : 200723*s*q ≡ 1 [MOD d] := by
-  obtain ⟨hs,hy,hu,hp,hd,hr⟩ := h
-  exact mod_stride hs hy hu hp hd hr hm (dvd_mul_right _ _)
-
-theorem first_lb (q : ℕ) (hq : Nat.Prime q) (hm : Psp (200723*q))
-    (he : 200723*q ≡ 1 [MOD 200722]) : 401445 ≤ q := by
-  have ht := locate (by decide : 1 < 200722) (by decide : 1 < 200722)
-    (by decide : 200723*1 ≡ 1 [MOD 200722]) he
-  have hh : q ≠ 200723 := by
-    rintro rfl
-    exact excludes (200723*200723) (by decide +kernel) hm
-  have hp := hq.one_lt
+theorem N_not_prime : ¬ N.Prime := by
+  intro h
+  have h1 := ArithmeticFunction.cardFactors_apply_prime h
+  have h2 : ArithmeticFunction.cardFactors N = 3 := counter_card
   omega
 
-def primeTail (u : ℕ) : Prop :=
-  ∀ q : ℕ, q.Prime → Psp (200723*u*q) → 200723*u*q < 6404902709465794249 → False
+end A084653
 
-set_option maxHeartbeats 2500000 in
-theorem tail1 (pr : primeGood 401445 200722 200722 602169 158971919) : primeTail 1 := by
-  intro q hq hm hn
-  have he : 200723*1*q ≡ 1 [MOD 200722] := by
-    have ht := (order_s primeP hm (dvd_mul_of_dvd_left (dvd_mul_right _ _) _)).2
-    rw [ordP] at ht
-    exact ((Nat.modEq_iff_dvd' hm.1.le).mpr ht).symm
-  have lb := first_lb q hq hm he
-  exact stop_prime (q:=q) (v:=200723*1) (d:=200722) (x:=401445) (count:=158971919) (g:=602169) (e:=200722)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 200723] (by decide +kernel) (by decide +kernel) hq hm hn he
+namespace A084653
+def leafMod (p x : Nat) : Nat := if x = p then p * p else x
 
-set_option maxHeartbeats 2500000 in
-theorem tail3 (pr : primeGood 133815 200722 602168 327678578921904309906709751479206587037581699610391360467746083462095 52990640) : primeTail 3 := by
-  intro q hq hm hn
-  have he := congr_small (s:=3) (d:=200722) (y:=2) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 200722) (by decide : 133815 < 200722) (by decide +kernel) he
-  have lb : 133815 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*3) (d:=200722) (x:=133815) (count:=52990640) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (e:=602168)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 5, 17, 29, 43, 113, 127, 43013, 172049, 1204337, 3613009, 10236857, 15656369, 15790321, 21678049, 40646341] (by decide +kernel) (by decide +kernel) hq hm hn he
+theorem leaf_dvd (p x : Nat) : leafMod p x ∣ p * x := by
+  unfold leafMod
+  split
+  · next h =>
+    simpa only [h] using (dvd_refl (p * p))
+  · exact ⟨p,Nat.mul_comm _ _⟩
 
-set_option maxHeartbeats 2500000 in
-theorem tail5 (pr : primeGood 281011 401444 1003614 5564036079 15897192) : primeTail 5 := by
-  intro q hq hm hn
-  have he := congr_small (s:=5) (d:=401444) (y:=4) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 401444) (by decide : 281011 < 401444) (by decide +kernel) he
-  have lb : 281011 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*5) (d:=401444) (x:=281011) (count:=15897192) (g:=5564036079) (e:=1003614)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 3, 7, 88318033] (by decide +kernel) (by decide +kernel) hq hm hn he
+theorem psp_mod (m : Nat) (h : m ∣ 2 ^ (m - 1) - 1) :
+    2 ^ (m - 1) ≡ 1 [MOD m] :=
+  ((Nat.modEq_iff_dvd' (show 1 ≤ 2^(m-1) from Nat.pow_pos (by decide))).mpr h).symm
 
-set_option maxHeartbeats 2500000 in
-theorem tail7 (pr : primeGood 544817 602166 1405060 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 7570091) : primeTail 7 := by
-  intro q hq hm hn
-  have he := congr_small (s:=7) (d:=602166) (y:=3) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 602166) (by decide : 544817 < 602166) (by decide +kernel) he
-  have lb : 544817 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*7) (d:=602166) (x:=544817) (count:=7570091) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (e:=1405060)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [5, 5, 11, 31, 41, 653, 863, 3449, 6521, 9781, 11411, 45641, 86201, 91373, 148331, 150287, 704161, 2982521, 3512651, 3754873, 5637481, 6744289, 7807049, 9248621, 10116433] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail9 : primeTail 9 := by
-  intro q hq hm hn
-  have he := congr_small (s:=9) (d:=602166) (y:=6) (by decide +kernel) hm
-  exact (by decide : Nat.gcd 602166 (200723*9) ≠ 1) (coprime_mod he (dvd_mul_right _ _))
-
-set_option maxHeartbeats 2500000 in
-theorem tail11 (pr : primeGood 237217 1003610 2207952 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 2890399) : primeTail 11 := by
-  intro q hq hm hn
-  have he := congr_small (s:=11) (d:=1003610) (y:=10) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 1003610) (by decide : 237217 < 1003610) (by decide +kernel) he
-  have lb : 237217 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*11) (d:=1003610) (x:=237217) (count:=2890399) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (e:=2207952)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 3, 3, 3, 7, 13, 17, 19, 19, 37, 73, 97, 109, 229, 241, 257, 433, 457, 571, 577, 673, 1217, 2053, 2153, 3229, 5381, 8209, 8609, 10223, 11299, 16141, 16417, 25309, 27361, 32377, 38737, 57457, 61333, 87211, 90289, 109441, 131101, 144667, 148961, 160969, 174763, 232417, 246241, 262657, 279073, 295363, 337327, 416413, 524287, 525313, 654209, 1022201, 1212847, 1287973, 1465129, 1717297, 2621137, 2771239, 2943937, 4037153, 4273873, 4598533, 5331043, 5519881, 6041089, 6910073, 9843787, 16191649] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail13 (pr : primeGood 293363 1204332 2609398 49668652062851824492971836759359 2038102) : primeTail 13 := by
-  intro q hq hm hn
-  have he := congr_small (s:=13) (d:=1204332) (y:=12) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 1204332) (by decide : 293363 < 1204332) (by decide +kernel) he
-  have lb : 293363 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*13) (d:=1204332) (x:=293363) (count:=2038102) (g:=49668652062851824492971836759359) (e:=2609398)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [23, 89, 683, 41863, 43691, 131071, 209311, 707983] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail15 (pr : primeGood 227485 401444 3010844 671871924338667716491545 5299064) : primeTail 15 := by
-  intro q hq hm hn
-  have he := congr_small (s:=15) (d:=401444) (y:=4) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 401444) (by decide : 227485 < 401444) (by decide +kernel) he
-  have lb : 227485 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*15) (d:=401444) (x:=227485) (count:=5299064) (g:=671871924338667716491545) (e:=3010844)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 5, 5581, 8681, 48563, 49477, 384773] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail17 (pr : primeGood 531323 802888 3412290 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 2337822) : primeTail 17 := by
-  intro q hq hm hn
-  have he := congr_small (s:=17) (d:=802888) (y:=8) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 802888) (by decide : 531323 < 802888) (by decide +kernel) he
-  have lb : 531323 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*17) (d:=802888) (x:=531323) (count:=2337822) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (e:=3412290)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 3, 7, 7, 11, 31, 43, 71, 127, 151, 211, 281, 331, 337, 5419, 29191, 86171, 106681, 122921, 152041, 487471, 664441, 1564921, 3379793, 4387231, 29898161] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail19 (pr : primeGood 834581 1806498 3813736 69723017609472315721251733595501130474784495 929660) : primeTail 19 := by
-  intro q hq hm hn
-  have he := congr_small (s:=19) (d:=1806498) (y:=18) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 1806498) (by decide : 834581 < 1806498) (by decide +kernel) he
-  have lb : 834581 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*19) (d:=1806498) (x:=834581) (count:=929660) (g:=69723017609472315721251733595501130474784495) (e:=3813736)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [5, 17, 1109, 13297, 96377, 175543, 232681, 550721, 1121297, 22882417] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail21 : primeTail 21 := by
-  intro q hq hm hn
-  have he := congr_small (s:=21) (d:=602166) (y:=6) (by decide +kernel) hm
-  exact (by decide : Nat.gcd 602166 (200723*21) ≠ 1) (coprime_mod he (dvd_mul_right _ _))
-
-set_option maxHeartbeats 2500000 in
-theorem tail23 (pr : primeGood 1998493 2207942 4616628 4095 628347) : primeTail 23 := by
-  intro q hq hm hn
-  have he := congr_small (s:=23) (d:=2207942) (y:=11) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 2207942) (by decide : 1998493 < 2207942) (by decide +kernel) he
-  have lb : 1998493 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*23) (d:=2207942) (x:=1998493) (count:=628347) (g:=4095) (e:=4616628)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 3, 5, 7, 13] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail25 : primeTail 25 := by
-  intro q hq hm hn
-  have he := congr_small (s:=25) (d:=2007220) (y:=20) (by decide +kernel) hm
-  exact (by decide : Nat.gcd 2007220 (200723*25) ≠ 1) (coprime_mod he (dvd_mul_right _ _))
-
-set_option maxHeartbeats 2500000 in
-theorem tail27 : primeTail 27 := by
-  intro q hq hm hn
-  have he := congr_small (s:=27) (d:=1806498) (y:=18) (by decide +kernel) hm
-  exact (by decide : Nat.gcd 1806498 (200723*27) ≠ 1) (coprime_mod he (dvd_mul_right _ _))
-
-set_option maxHeartbeats 2500000 in
-theorem tail29 (pr : primeGood 1142039 2810108 5820966 240873812335906593793304469028483286488770735065686626922740388674393 391557) : primeTail 29 := by
-  intro q hq hm hn
-  have he := congr_small (s:=29) (d:=2810108) (y:=28) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 2810108) (by decide : 1142039 < 2810108) (by decide +kernel) he
-  have lb : 1142039 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*29) (d:=2810108) (x:=1142039) (count:=391557) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (e:=5820966)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 3, 3, 19, 73, 1987, 5297, 7817, 23833, 25819, 55609, 101287, 142993, 228619, 601759, 728843, 867577, 1813313] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail31 (pr : primeGood 537417 1003610 6222412 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 1025625) : primeTail 31 := by
-  intro q hq hm hn
-  have he := congr_small (s:=31) (d:=1003610) (y:=5) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 1003610) (by decide : 537417 < 1003610) (by decide +kernel) he
-  have lb : 537417 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*31) (d:=1003610) (x:=537417) (count:=1025625) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (e:=6222412)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 29, 43, 107, 113, 127, 197, 743, 2969, 4793, 6361, 8387, 69431, 86257, 125791, 126989, 155821, 234809, 306689, 310283, 888917, 1246561] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail33 (pr : primeGood 413609 1003610 6623858 3 963466) : primeTail 33 := by
-  intro q hq hm hn
-  have he := congr_small (s:=33) (d:=1003610) (y:=10) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 1003610) (by decide : 413609 < 1003610) (by decide +kernel) he
-  have lb : 413609 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*33) (d:=1003610) (x:=413609) (count:=963466) (g:=3) (e:=6623858)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail35 (pr : primeGood 1072429 1204332 7025304 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 757009) : primeTail 35 := by
-  intro q hq hm hn
-  have he := congr_small (s:=35) (d:=1204332) (y:=12) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 1204332) (by decide : 1072429 < 1204332) (by decide +kernel) he
-  have lb : 1072429 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*35) (d:=1204332) (x:=1072429) (count:=757009) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (e:=7025304)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [5, 7, 13, 13, 17, 23, 23, 47, 53, 67, 79, 89, 89, 139, 157, 179, 241, 277, 313, 353, 397, 599, 683, 859, 1013, 1069, 1249, 1613, 1657, 2003, 2113, 2137, 2393, 2731, 3037, 3121, 3433, 3739, 3917, 4049, 4273, 6073, 7177, 7393, 8191, 9109, 9257, 10627, 20333, 20593, 20857, 21529, 21841, 23497, 25301, 25741, 30269, 38273, 39161, 46993, 50909, 70489, 85009, 98257, 105733, 109297, 121369, 131009, 140977, 159667, 176089, 178481, 180137, 194377, 217517, 252583, 258337, 305449, 312709, 510049, 585443, 599479, 724153, 724639, 858001, 892849, 956801, 958673, 992707, 1080817, 1131547, 1157729, 1221793, 2796203, 2873989, 3426853, 4863673, 7330753] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail37 (pr : primeGood 135623 3612996 7426750 1961664984878769445763232889026131992194455959425655514562831451186515941 238697) : primeTail 37 := by
-  intro q hq hm hn
-  have he := congr_small (s:=37) (d:=3612996) (y:=36) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 3612996) (by decide : 135623 < 3612996) (by decide +kernel) he
-  have lb : 135623 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*37) (d:=3612996) (x:=135623) (count:=238697) (g:=1961664984878769445763232889026131992194455959425655514562831451186515941) (e:=7426750)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [11, 31, 251, 601, 1801, 1831, 2441, 4051, 4271, 4871, 58441, 106751, 160711, 228751, 270841, 331841, 706151, 3861911] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail39 : primeTail 39 := by
-  intro q hq hm hn
-  have he := congr_small (s:=39) (d:=1204332) (y:=12) (by decide +kernel) hm
-  exact (by decide : Nat.gcd 1204332 (200723*39) ≠ 1) (coprime_mod he (dvd_mul_right _ _))
-
-set_option maxHeartbeats 2500000 in
-theorem tail41 (pr : primeGood 14687 2007220 8229642 63 387737) : primeTail 41 := by
-  intro q hq hm hn
-  have he := congr_small (s:=41) (d:=2007220) (y:=20) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 2007220) (by decide : 14687 < 2007220) (by decide +kernel) he
-  have lb : 14687 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*41) (d:=2007220) (x:=14687) (count:=387737) (g:=63) (e:=8229642)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 3, 7] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail43 (pr : primeGood 704861 1405054 8631088 510415223974521816987158565615 528146) : primeTail 43 := by
-  intro q hq hm hn
-  have he := congr_small (s:=43) (d:=1405054) (y:=14) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 1405054) (by decide : 704861 < 1405054) (by decide +kernel) he
-  have lb : 704861 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*43) (d:=1405054) (x:=704861) (count:=528146) (g:=510415223974521816987158565615) (e:=8631088)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 5, 17, 257, 257, 67169, 92357, 1889101, 2585969] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail45 : primeTail 45 := by
-  intro q hq hm hn
-  have he := congr_small (s:=45) (d:=1204332) (y:=12) (by decide +kernel) hm
-  exact (by decide : Nat.gcd 1204332 (200723*45) ≠ 1) (coprime_mod he (dvd_mul_right _ _))
-
-set_option maxHeartbeats 2500000 in
-theorem tail47 (pr : primeGood 2502619 4616606 9433980 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 147060) : primeTail 47 := by
-  intro q hq hm hn
-  have he := congr_small (s:=47) (d:=4616606) (y:=23) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 4616606) (by decide : 2502619 < 4616606) (by decide +kernel) he
-  have lb : 2502619 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*47) (d:=4616606) (x:=2502619) (count:=147060) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (e:=9433980)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 3, 3, 5, 5, 7, 11, 13, 19, 31, 37, 41, 61, 73, 103, 109, 137, 151, 181, 307, 331, 409, 613, 631, 919, 953, 1021, 1321, 1531, 2143, 2857, 3061, 4421, 6121, 6529, 11119, 12241, 13669, 16831, 23311, 26317, 36721, 36997, 43691, 51001, 54001, 70381, 106591, 110989, 123931, 131071, 246641, 314467, 369961] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-set_option maxHeartbeats 2500000 in
-theorem tail49 : primeTail 49 := by
-  intro q hq hm hn
-  have he := congr_small (s:=49) (d:=4215162) (y:=21) (by decide +kernel) hm
-  exact (by decide : Nat.gcd 4215162 (200723*49) ≠ 1) (coprime_mod he (dvd_mul_right _ _))
-
-set_option maxHeartbeats 2500000 in
-theorem tail51 (pr : primeGood 444737 802888 10236872 255 779274) : primeTail 51 := by
-  intro q hq hm hn
-  have he := congr_small (s:=51) (d:=802888) (y:=8) (by decide +kernel) hm
-  have hl := locate (by decide : 1 < 802888) (by decide : 444737 < 802888) (by decide +kernel) he
-  have lb : 444737 ≤ q := by omega
-  exact stop_prime (q:=q) (v:=200723*51) (d:=802888) (x:=444737) (count:=779274) (g:=255) (e:=10236872)
-    lb (by decide +kernel) (by decide +kernel) (by decide) pr
-    [3, 5, 17] (by decide +kernel) (by decide +kernel) hq hm hn he
-
-theorem divide_cases (k : ℕ) (hk : 51 < k) (hmax : k ≤ 31909161926962) :
-    (∃ u x : ℕ, 0 < u ∧ u ≤ 51 ∧ x.Prime ∧ k = u*x) ∨
-    (∃ s : ℕ, 51 < s ∧ s ≤ 2601 ∧ marked s = true ∧ s ∣ k) ∨
-    (∃ s : ℕ, 51 < s ∧ s ≤ 5648819 ∧ s.Prime ∧ s ∣ k) := by
-  let u := Nat.findGreatest (fun u => u ∣ k) 51
-  have hlu : 1 ≤ u := Nat.le_findGreatest (P := fun u => u ∣ k) (by decide : 1 ≤ 51) (one_dvd k)
-  have hhu : u ≤ 51 := Nat.findGreatest_le _
-  have hd : u ∣ k := Nat.findGreatest_spec (P := fun u => u ∣ k) (by decide : 1 ≤ 51) (one_dvd k)
-  obtain ⟨x,hx⟩ := hd
-  have hxx : 1 < x := by
-    by_contra! h
-    have hh := Nat.mul_le_mul_left u h
-    rw [Nat.mul_one] at hh
+theorem noSmaller (N p t h K : Nat) (hp : p.Prime)
+    (ht : t ∣ p - 1) (hh : h = Nat.lcm 2 t)
+    (hN : N = p * (1 + h * (K + 1)))
+    (horder : ∀ e : Nat, 2 ^ e ≡ 1 [MOD p] → t ∣ e)
+    (hcert : ∀ j : Nat, 0 < j → j ≤ K →
+      let x := 1 + h * j
+      ¬ (2 ^ (p*x-1) ≡ 1 [MOD leafMod p x])) :
+    ∀ m : Nat, m < N → 1 < m → ¬ m.Prime →
+      m ∣ 2 ^ (m - 1) - 1 → ¬ p ∣ m := by
+  intro m hm hm1 hnp hps hpd
+  obtain ⟨x,rfl⟩ := hpd
+  have hx : 1 < x := by
+    by_contra hle
+    have hx0 : x ≠ 0 := by intro hz; simp [hz] at hm1
+    have x1 : x = 1 := by omega
+    exact hnp (by simpa [x1] using hp)
+  have pm := psp_mod (p*x) hps
+  have htpx : t ∣ p*x-1 := horder _ (pm.of_dvd (dvd_mul_right p x))
+  have htpx' : t ∣ (p-1)*x := dvd_mul_of_dvd_left ht x
+  have htd : t ∣ x-1 := by
+    have H : p*x-1 - (p-1)*x = x-1 := by
+      have h0 : p * x = (p-1)*x + x := calc
+        p*x = (p-1+1)*x := by rw [Nat.sub_add_cancel hp.pos]
+        _ = _ := by simp [Nat.add_mul]
+      omega
+    simpa only [H] using Nat.dvd_sub htpx htpx'
+  have hmOdd : (p*x) % 2 ≠ 0 := by
+    intro hEven
+    have htwo : 2 ∣ p*x := Nat.dvd_of_mod_eq_zero hEven
+    have hc := (pm.of_dvd htwo)
+    have e : 0 < p*x-1 := by omega
+    have hd : 2 ∣ 2^(p*x-1) := by
+      exact dvd_pow_self 2 (Nat.ne_of_gt e)
+    have h1 := (hc.dvd_iff (dvd_refl 2)).mp hd
+    exact (by decide : ¬ 2 ∣ (1 : Nat)) h1
+  have hxd : 2 ∣ x-1 := by
+    have hno : x % 2 ≠ 0 := by
+      intro hEven
+      exact hmOdd (Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_right (Nat.dvd_of_mod_eq_zero hEven) p))
     omega
-  by_cases hp : Nat.Prime x
-  · exact Or.inl ⟨u,x,hlu,hhu,hp,hx⟩
-  let s := x.minFac
-  have hs : s.Prime := Nat.minFac_prime (by omega)
-  have hds : s ∣ x := Nat.minFac_dvd x
-  have hu : u * s ∣ k := by rw [hx]; exact Nat.mul_dvd_mul_left u hds
-  by_cases h : s ≤ 51
-  · have ht : u < u * s := by
-      have := Nat.mul_lt_mul_of_pos_left hs.one_lt hlu
-      simpa using this
-    have hnot : 51 < u*s := by
-      by_contra! hle
-      exact (not_le.mpr ht) (Nat.le_findGreatest (P := fun u => u ∣ k) hle hu)
-    exact Or.inr (Or.inl ⟨u*s,hnot,Nat.mul_le_mul hhu h,
-      products u (by omega) hlu s (by omega) ((bitsOK s (by omega)).mpr hs),hu⟩)
-  have hxk : x ≤ k := Nat.le_of_dvd (by omega) ⟨u, by rw [Nat.mul_comm x u]; exact hx⟩
-  have hsq : s^2 ≤ x := Nat.minFac_sq_le_self (by omega) hp
-  have hsmax : s ≤ 5648819 := by
-    by_contra! htt
-    have := Nat.mul_le_mul (show 5648820 ≤ s by omega) (show 5648820 ≤ s by omega)
-    rw [sq] at hsq
+  have hdiv : h ∣ x-1 := by
+    rw [hh]
+    exact Nat.lcm_dvd hxd htd
+  obtain ⟨j,hj⟩ := hdiv
+  have xj : x = 1 + h*j := by omega
+  have jpos : 0 < j := by
+    by_contra hz
+    have E : j = 0 := by omega
+    simp [E] at xj
     omega
-  exact Or.inr (Or.inr ⟨s,by omega,hsmax,hs,(dvd_mul_left s u).trans hu⟩)
+  have hjK : j ≤ K := by
+    by_contra hJ
+    have h2 : 1 + h * (K + 1) ≤ x := by
+      rw [xj]
+      exact Nat.add_le_add_left (Nat.mul_le_mul_left _ (by omega)) _
+    rw [hN] at hm
+    exact (Nat.not_le_of_gt hm) (Nat.mul_le_mul_left _ h2)
+  have pm' := pm.of_dvd (leaf_dvd p x)
+  exact hcert j jpos hjK (by simpa only [← xj] using pm')
+
+end A084653
+open OMA.S_oeis_a084653
+open A084653
+
+theorem A084653.conditionalRefutation
+    (lp : ∀ j : Nat, 0 < j → j ≤ 31880372 →
+      let x := 1 + 2318572*j
+      ¬ (2^(2318573*x-1) ≡ 1 [MOD leafMod 2318573 x]))
+    (lq : ∀ j : Nat, 0 < j → j ≤ 5100860 →
+      let x := 1 + 5796430*j
+      ¬ (2^(5796431*x-1) ≡ 1 [MOD leafMod 5796431 x]))
+    (lr : ∀ j : Nat, 0 < j → j ≤ 1053896 →
+      let x := 1 + 12752146*j
+      ¬ (2^(12752147*x-1) ≡ 1 [MOD leafMod 12752147 x])) :
+    ¬ (type_of% @OMA.S_oeis_a084653.main) := by
+  intro h
+  have hc := h N ⟨by decide, N_not_prime, witness_div⟩ (by
+    intro p hp m hm hpsp
+    rcases N_factor hp with rfl | rfl | rfl
+    · exact noSmaller N 2318573 2318572 2318572 31880372 p_prime
+        (by decide) (by decide) (by decide) p_order lp m hm hpsp.1 hpsp.2.1 hpsp.2.2
+    · exact noSmaller N 5796431 2898215 5796430 5100860 q_prime
+        (by decide) (by decide) (by decide) q_order lq m hm hpsp.1 hpsp.2.1 hpsp.2.2
+    · exact noSmaller N 12752147 12752146 12752146 1053896 r_prime
+        (by decide) (by decide) (by decide) r_order lr m hm hpsp.1 hpsp.2.1 hpsp.2.2)
+  exact (by decide : (3:Nat) ≠ 2) (counter_card.symm.trans hc)
 
 
+namespace A084653
 
-theorem reduced (hu : ∀ u, u ≤ 51 → u%2=1 → primeTail u)
-    (sm : Small 53 1275) (bg : CoversBig 2378 2823232) :
-    Cover 40289722729 40289522006 158971920 := by
-  intro i hi hm
-  let k := 200722*(i+1)+1
-  have he : 40289722729 + 40289522006*i = 200723*k := by unfold k; ring
-  rw [he] at hm
-  have hn : 200723*k < 6404902709465794249 := by unfold k; omega
-  have odd_of_dvd (s : ℕ) (hs : s ∣ k) : s%2=1 := by
-    have ht : ¬2 ∣ k := by unfold k; omega
-    have : ¬2 ∣ s := fun h => ht (h.trans hs)
+structure Sound (k d : Nat) (m : Nat → Nat) (c : Nat → Nat → Nat → Nat) : Prop where
+  dvd : ∀ (x i : Nat), i < k → x+d*i ∣ m x
+  neq : ∀ (x i a b : Nat), i < k → c x a b ≠ 0 → ¬ (a*b^i ≡ 1 [MOD x+d*i])
+
+def nextM (d : Nat) (m : Nat → Nat) (x : Nat) : Nat :=
+  m x * m (x+d)
+def nextC (d : Nat) (m : Nat → Nat) (c : Nat → Nat → Nat → Nat)
+    (x a b : Nat) : Nat :=
+  c x (a % m x) ((b*b) % m x) * c (x+d) ((a*b) % m (x+d)) ((b*b) % m (x+d))
+
+theorem evenIndex (d x j : Nat) : x + d * (2*j) = x + (2*d)*j := by
+  congr 1
+  ac_rfl
+
+theorem oddIndex (d x j : Nat) : x + d * (2*j+1) = (x+d) + (2*d)*j := by
+  rw [Nat.mul_add, Nat.mul_one]
+  calc
+    x + (d*(2*j)+d) = (x+d)+d*(2*j) := by ac_rfl
+    _ = _ := evenIndex d (x+d) j
+
+theorem pow_even (a b j : Nat) : a*b^(2*j) = a*(b*b)^j := by
+  rw [Nat.pow_mul, Nat.pow_succ, Nat.pow_one]
+
+theorem pow_odd (a b j : Nat) : a*b^(2*j+1) = (a*b)*(b*b)^j := by
+  rw [Nat.pow_succ, Nat.pow_mul, Nat.pow_succ b 1, Nat.pow_one]
+  ac_rfl
+
+theorem mod_of_dvd {x big small : Nat} (h : small ∣ big) : x % big ≡ x [MOD small] :=
+  Nat.mod_mod_of_dvd x h
+
+theorem evenProof (k d : Nat) (m : Nat → Nat) (c : Nat → Nat → Nat → Nat)
+    (w : Sound k (2*d) m c) :
+    Sound (2*k) d (nextM d m) (nextC d m c) := by
+  constructor
+  · intro x i hi
+    let j := i / 2
+    have hj : j < k := by omega
+    rcases (show i = 2*j ∨ i = 2*j+1 by omega) with e | o
+    · rw [e,evenIndex]
+      exact dvd_mul_of_dvd_left (w.dvd x j hj) _
+    · rw [o,oddIndex]
+      exact dvd_mul_of_dvd_right (w.dvd (x+d) j hj) _
+  · intro x i a b hi hc hm
+    let j := i / 2
+    have hj : j < k := by omega
+    have ha : c x (a % m x) ((b*b) % m x) ≠ 0 := by
+      intro h; exact hc (by simp [nextC,h])
+    have hb : c (x+d) ((a*b) % m (x+d)) ((b*b) % m (x+d)) ≠ 0 := by
+      intro h; exact hc (by simp [nextC,h])
+    rcases (show i = 2*j ∨ i = 2*j+1 by omega) with e | o
+    · rw [e,evenIndex,pow_even] at hm
+      have hd := w.dvd x j hj
+      exact w.neq x j _ _ hj ha (((mod_of_dvd hd).mul ((mod_of_dvd hd).pow j)).trans hm)
+    · rw [o,oddIndex,pow_odd] at hm
+      have hd := w.dvd (x+d) j hj
+      exact w.neq (x+d) j _ _ hj hb (((mod_of_dvd hd).mul ((mod_of_dvd hd).pow j)).trans hm)
+
+def baseM (d x : Nat) : Nat := (((x*(x+d))*((x+d*2)*(x+d*3)))*(((x+d*4)*(x+d*5))*((x+d*6)*(x+d*7))))
+def baseC (d x a b : Nat) : Nat := ((((a%x-1)*((a*b)%(x+d)-1))*((((a*b)*b)%(x+d*2)-1)*((((a*b)*b)*b)%(x+d*3)-1)))*(((((((a*b)*b)*b)*b)%(x+d*4)-1)*((((((a*b)*b)*b)*b)*b)%(x+d*5)-1))*((((((((a*b)*b)*b)*b)*b)*b)%(x+d*6)-1)*((((((((a*b)*b)*b)*b)*b)*b)*b)%(x+d*7)-1))))
+theorem base8 (d : Nat) : Sound 8 d (baseM d) (baseC d) := by
+  constructor
+  · intro x i hi
+    interval_cases i
+    · change x ∣ baseM d x
+      exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _)
+    · rw [Nat.mul_one]
+      exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _)
+    · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _)
+    · exact (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _)
+    · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_refl _) _) _) _)
+    · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_refl _) _) _) _)
+    · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_left (dvd_refl _) _) _) _)
+    · exact (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (dvd_refl _) _) _) _)
+  · intro x i a b hi hc h
+    interval_cases i
+    · have ht : a = a*b^0 := by simp
+      have hm : (a*b^0)%x = 1%x := h
+      have hz : a%x-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+    · have ht : (a*b) = a*b^1 := by simp
+      have hm : (a*b^1)%(x+d) = 1%(x+d) := by simpa only [Nat.ModEq,Nat.mul_one] using h
+      have hz : (a*b)%(x+d)-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+    · have ht : ((a*b)*b) = a*b^2 := by simp [Nat.pow_succ, Nat.mul_assoc]
+      have hm : (a*b^2)%(x+d*2) = 1%(x+d*2) := h
+      have hz : ((a*b)*b)%(x+d*2)-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+    · have ht : (((a*b)*b)*b) = a*b^3 := by simp [Nat.pow_succ, Nat.mul_assoc]
+      have hm : (a*b^3)%(x+d*3) = 1%(x+d*3) := h
+      have hz : (((a*b)*b)*b)%(x+d*3)-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+    · have ht : ((((a*b)*b)*b)*b) = a*b^4 := by simp [Nat.pow_succ, Nat.mul_assoc]
+      have hm : (a*b^4)%(x+d*4) = 1%(x+d*4) := h
+      have hz : ((((a*b)*b)*b)*b)%(x+d*4)-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+    · have ht : (((((a*b)*b)*b)*b)*b) = a*b^5 := by simp [Nat.pow_succ, Nat.mul_assoc]
+      have hm : (a*b^5)%(x+d*5) = 1%(x+d*5) := h
+      have hz : (((((a*b)*b)*b)*b)*b)%(x+d*5)-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+    · have ht : ((((((a*b)*b)*b)*b)*b)*b) = a*b^6 := by simp [Nat.pow_succ, Nat.mul_assoc]
+      have hm : (a*b^6)%(x+d*6) = 1%(x+d*6) := h
+      have hz : ((((((a*b)*b)*b)*b)*b)*b)%(x+d*6)-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+    · have ht : (((((((a*b)*b)*b)*b)*b)*b)*b) = a*b^7 := by simp [Nat.pow_succ, Nat.mul_assoc]
+      have hm : (a*b^7)%(x+d*7) = 1%(x+d*7) := h
+      have hz : (((((((a*b)*b)*b)*b)*b)*b)*b)%(x+d*7)-1 = 0 := by
+        rw [ht, hm]
+        exact Nat.sub_eq_zero_of_le (Nat.mod_le _ _)
+      exact hc (by simp [baseC,hz])
+
+end A084653
+namespace A084653
+
+def plainPo (m : Nat) : Nat → Nat → Nat
+  | 0, _ => 1
+  | n+1,e => Nat.mod (Nat.mul (Nat.add 1 (Nat.mod e 2)) (Nat.pow (plainPo m n (Nat.div e 2)) 2)) m
+
+theorem plain_eq (m n e : Nat) (hm : 1 < m) :
+    plainPo m n e = pow2 m n e := by
+  induction n generalizing e with
+  | zero => simp [plainPo,pow2,Nat.mod_eq_of_lt hm]
+  | succ n ih =>
+    have hbit : 1+e%2 = (if e%2=0 then 1 else 2) := by
+      have hm := Nat.mod_lt e (by decide : 0 < 2)
+      split <;> omega
+    simp only [plainPo,pow2,ih]
+    change ((1+e%2) * (pow2 m n (e/2))^2) % m = _
+    rw [hbit,Nat.pow_two]
+
+def RowGood (k p h : Nat) (c : Nat → Nat) : Prop :=
+  ∀ (x i : Nat), 1 < x → i < k → p*(x+h*i)-1 < 2^68 → c x ≠ 0 →
+    ¬ (2^(p*(x+h*i)-1) ≡ 1 [MOD x+h*i])
+
+def rootC (p h bf : Nat) (m : Nat → Nat) (c : Nat → Nat → Nat → Nat) (x : Nat) : Nat :=
+  c x (plainPo (m x) 68 (p*x-1)) (plainPo (m x) bf (p*h))
+
+theorem exponentSplit (p x h i : Nat) (hp : 0 < p) (hx : 0 < x) :
+    p*(x+h*i)-1 = (p*x-1)+(p*h)*i := by
+  have hpx : 0 < p*x := Nat.mul_pos hp hx
+  rw [Nat.mul_add,Nat.mul_assoc]
+  omega
+
+theorem powerSplit (p x h i : Nat) (hp : 0 < p) (hx : 0 < x) :
+    2^(p*(x+h*i)-1) = 2^(p*x-1)*(2^(p*h))^i := by
+  rw [exponentSplit p x h i hp hx,Nat.pow_add,Nat.pow_mul]
+
+theorem rootSound (k p h bf : Nat) (m : Nat → Nat) (c : Nat → Nat → Nat → Nat)
+    (hk : 0 < k) (hp : 0 < p) (HB : p*h < 2^bf)
+    (hmpos : ∀ x : Nat, 0 < x → 0 < m x) (w : Sound k h m c) :
+    RowGood k p h (rootC p h bf m c) := by
+  intro x i hx hi hlim hnc hcontr
+  have md : x+h*i ∣ m x := w.dvd x i hi
+  have H : x ≤ m x := Nat.le_of_dvd (hmpos _ (by omega))
+    (by simpa using w.dvd x 0 hk)
+  have hm : 1 < m x := by omega
+  have ha : p*x-1 < 2^68 := by
+    have hle := Nat.mul_le_mul_left p (Nat.le_add_right x (h*i))
     omega
-  have small (s : ℕ) (h : 51 < s) (hl : s ≤ 2601) (ht : marked s = true) (hs : s ∣ k) : False := by
-    have ho := odd_of_dvd _ hs
-    have hh := sm ((s-53)/2) (by omega)
-    rw [show 53+2*((s-53)/2)=s by omega] at hh
-    exact hh ht _ hn hm (Nat.mul_dvd_mul_left 200723 hs)
-  rcases divide_cases k (by unfold k; omega) (by unfold k; omega) with
-    ⟨u,q,_,hl,hq,heq⟩ | ⟨s,h,hl,ht,hs⟩ | ⟨s,h,hl,hp,hs⟩
-  · have ho := odd_of_dvd u ⟨q,heq⟩
-    rw [heq, ← Nat.mul_assoc] at hn hm
-    exact hu u hl ho q hq hm hn
-  · exact small s h hl ht hs
-  · by_cases hle : s ≤ 2377
-    · have ht : marked s = true := by
-        unfold marked
-        rw [(bitsOK s (by omega)).mpr hp]
-        rfl
-      exact small s h (by omega) ht hs
-    have ho := odd_of_dvd _ hs
-    have hh := bg ((s-2379)/2) (by omega)
-    rw [show 2378+(2*((s-2379)/2)+1)=s by omega] at hh
-    exact large_ok hp (by omega) hl hh hm (Nat.mul_dvd_mul_left 200723 hs) hn
+  have modA : plainPo (m x) 68 (p*x-1) ≡ 2^(p*x-1) [MOD x+h*i] := by
+    rw [plain_eq _ _ _ hm,pow2_exact _ _ _ ha]
+    exact mod_of_dvd md
+  have modB : plainPo (m x) bf (p*h) ≡ 2^(p*h) [MOD x+h*i] := by
+    rw [plain_eq _ _ _ hm,pow2_exact _ _ _ HB]
+    exact mod_of_dvd md
+  rw [powerSplit p x h i hp (by omega)] at hcontr
+  exact w.neq x i _ _ hi hnc ((modA.mul (modB.pow i)).trans hcontr)
 
-def z1_0 : PLift (good 401445 200722 num1 602169 128) := ⟨ branch (m:=401445) (d:=200722) (c:=num1) (g:=602169) (w:=0) (l:=0) (by decide +kernel)⟩
-def z1_1 : PLift (good 9433935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=9433935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_2 : PLift (good 345315504975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=345315504975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_3 : PLift (good 690621576015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=690621576015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_4 : PLift (good 1035927647055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=1035927647055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_5 : PLift (good 1381233718095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=1381233718095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_6 : PLift (good 1726539789135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=1726539789135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_7 : PLift (good 2071845860175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=2071845860175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_8 : PLift (good 2417151931215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=2417151931215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_9 : PLift (good 2762458002255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=2762458002255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_10 : PLift (good 3107764073295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=3107764073295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_11 : PLift (good 3453070144335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=3453070144335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_12 : PLift (good 3798376215375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=3798376215375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_13 : PLift (good 4143682286415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=4143682286415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_14 : PLift (good 4488988357455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=4488988357455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_15 : PLift (good 4834294428495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=4834294428495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_16 : PLift (good 5179600499535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=5179600499535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_17 : PLift (good 5524906570575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=5524906570575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_18 : PLift (good 5870212641615 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=5870212641615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_19 : PLift (good 6215518712655 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=6215518712655) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_20 : PLift (good 6560824783695 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=6560824783695) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_21 : PLift (good 6906130854735 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=6906130854735) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_22 : PLift (good 7251436925775 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=7251436925775) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_23 : PLift (good 7596742996815 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=7596742996815) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_24 : PLift (good 7942049067855 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=7942049067855) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_25 : PLift (good 8287355138895 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=8287355138895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_26 : PLift (good 8632661209935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=8632661209935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_27 : PLift (good 8977967280975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=8977967280975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_28 : PLift (good 9323273352015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=9323273352015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_29 : PLift (good 9668579423055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=9668579423055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_30 : PLift (good 10013885494095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=10013885494095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_31 : PLift (good 10359191565135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=10359191565135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_32 : PLift (good 10704497636175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=10704497636175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_33 : PLift (good 11049803707215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=11049803707215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_34 : PLift (good 11395109778255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=11395109778255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_35 : PLift (good 11740415849295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=11740415849295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_36 : PLift (good 12085721920335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=12085721920335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_37 : PLift (good 12431027991375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=12431027991375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_38 : PLift (good 12776334062415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=12776334062415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_39 : PLift (good 13121640133455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=13121640133455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_40 : PLift (good 13466946204495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=13466946204495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_41 : PLift (good 13812252275535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=13812252275535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_42 : PLift (good 14157558346575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=14157558346575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_43 : PLift (good 14502864417615 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=14502864417615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_44 : PLift (good 14848170488655 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=14848170488655) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_45 : PLift (good 15193476559695 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=15193476559695) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_46 : PLift (good 15538782630735 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=15538782630735) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_47 : PLift (good 15884088701775 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=15884088701775) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_48 : PLift (good 16229394772815 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=16229394772815) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_49 : PLift (good 16574700843855 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=16574700843855) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_50 : PLift (good 16920006914895 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=16920006914895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_51 : PLift (good 17265312985935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=17265312985935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_52 : PLift (good 17610619056975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=17610619056975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_53 : PLift (good 17955925128015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=17955925128015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_54 : PLift (good 18301231199055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=18301231199055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_55 : PLift (good 18646537270095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=18646537270095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_56 : PLift (good 18991843341135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=18991843341135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_57 : PLift (good 19337149412175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=19337149412175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_58 : PLift (good 19682455483215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=19682455483215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_59 : PLift (good 20027761554255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=20027761554255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_60 : PLift (good 20373067625295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=20373067625295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_61 : PLift (good 20718373696335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=20718373696335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_62 : PLift (good 21063679767375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=21063679767375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_63 : PLift (good 21408985838415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=21408985838415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_64 : PLift (good 21754291909455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=21754291909455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_65 : PLift (good 22099597980495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=22099597980495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_66 : PLift (good 22444904051535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=22444904051535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_67 : PLift (good 22790210122575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=22790210122575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_68 : PLift (good 23135516193615 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=23135516193615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_69 : PLift (good 23480822264655 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=23480822264655) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_70 : PLift (good 23826128335695 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=23826128335695) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_71 : PLift (good 24171434406735 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=24171434406735) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_72 : PLift (good 24516740477775 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=24516740477775) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_73 : PLift (good 24862046548815 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=24862046548815) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_74 : PLift (good 25207352619855 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=25207352619855) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_75 : PLift (good 25552658690895 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=25552658690895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_76 : PLift (good 25897964761935 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=25897964761935) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_77 : PLift (good 26243270832975 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=26243270832975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_78 : PLift (good 26588576904015 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=26588576904015) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_79 : PLift (good 26933882975055 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=26933882975055) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_80 : PLift (good 27279189046095 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=27279189046095) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_81 : PLift (good 27624495117135 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=27624495117135) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_82 : PLift (good 27969801188175 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=27969801188175) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_83 : PLift (good 28315107259215 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=28315107259215) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_84 : PLift (good 28660413330255 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=28660413330255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_85 : PLift (good 29005719401295 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=29005719401295) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_86 : PLift (good 29351025472335 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=29351025472335) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_87 : PLift (good 29696331543375 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=29696331543375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_88 : PLift (good 30041637614415 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=30041637614415) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_89 : PLift (good 30386943685455 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=30386943685455) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_90 : PLift (good 30732249756495 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=30732249756495) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_91 : PLift (good 31077555827535 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=31077555827535) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_92 : PLift (good 31422861898575 200722 num1 602169 1720320) := ⟨ wheelBranch (m:=31422861898575) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z1_93 : PLift (good 31768167969615 200722 num1 602169 430080) := ⟨ wheelBranch (m:=31768167969615) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
-def z1_94 : PLift (good 31854494487375 200722 num1 602169 215040) := ⟨ wheelBranch (m:=31854494487375) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=11) (by decide) (by decide) (by decide +kernel)⟩
-def z1_95 : PLift (good 31897657746255 200722 num1 602169 53760) := ⟨ wheelBranch (m:=31897657746255) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
-def z1_96 : PLift (good 31908448560975 200722 num1 602169 3360) := ⟨ wheelBranch (m:=31908448560975) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
-def z1_97 : PLift (good 31909122986895 200722 num1 602169 105) := ⟨ wheelBranch (m:=31909122986895) (d:=200722) (c:=num1) (g:=602169) (w:=5) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
-def z1_98 : PLift (good 31909136234547 200722 num1 602169 128) := ⟨ branch (m:=31909136234547) (d:=200722) (c:=num1) (g:=602169) (w:=0) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 8000000 in
-theorem range1 : good 401445 200722 num1 602169 158971919 :=
-  (overlap (k:=158971791) (overlap (k:=45) z1_0.down (extend (extend (extend (extend (extend (extend z1_1.down z1_2.down) (extend z1_3.down (extend z1_4.down z1_5.down))) (extend (extend z1_6.down (extend z1_7.down z1_8.down)) (extend z1_9.down (extend z1_10.down z1_11.down)))) (extend (extend (extend z1_12.down (extend z1_13.down z1_14.down)) (extend z1_15.down (extend z1_16.down z1_17.down))) (extend (extend z1_18.down (extend z1_19.down z1_20.down)) (extend z1_21.down (extend z1_22.down z1_23.down))))) (extend (extend (extend (extend z1_24.down z1_25.down) (extend z1_26.down (extend z1_27.down z1_28.down))) (extend (extend z1_29.down (extend z1_30.down z1_31.down)) (extend z1_32.down (extend z1_33.down z1_34.down)))) (extend (extend (extend z1_35.down (extend z1_36.down z1_37.down)) (extend z1_38.down (extend z1_39.down z1_40.down))) (extend (extend z1_41.down (extend z1_42.down z1_43.down)) (extend z1_44.down (extend z1_45.down z1_46.down)))))) (extend (extend (extend (extend (extend z1_47.down z1_48.down) (extend z1_49.down (extend z1_50.down z1_51.down))) (extend (extend z1_52.down (extend z1_53.down z1_54.down)) (extend z1_55.down (extend z1_56.down z1_57.down)))) (extend (extend (extend z1_58.down (extend z1_59.down z1_60.down)) (extend z1_61.down (extend z1_62.down z1_63.down))) (extend (extend z1_64.down (extend z1_65.down z1_66.down)) (extend z1_67.down (extend z1_68.down z1_69.down))))) (extend (extend (extend (extend z1_70.down z1_71.down) (extend z1_72.down (extend z1_73.down z1_74.down))) (extend (extend z1_75.down (extend z1_76.down z1_77.down)) (extend z1_78.down (extend z1_79.down z1_80.down)))) (extend (extend (extend z1_81.down (extend z1_82.down z1_83.down)) (extend z1_84.down (extend z1_85.down z1_86.down))) (extend (extend z1_87.down (extend z1_88.down z1_89.down)) (extend z1_90.down (extend z1_91.down (extend z1_92.down (extend z1_93.down (extend z1_94.down (extend z1_95.down (extend z1_96.down z1_97.down)))))))))))) (by decide)) z1_98.down (by decide))
-def z3_0 : PLift (good 133815 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 128) := ⟨ branch (m:=133815) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=0) (l:=0) (by decide +kernel)⟩
-def z3_1 : PLift (good 3144645 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3144645) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_2 : PLift (good 345309215685 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=345309215685) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_3 : PLift (good 690615286725 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=690615286725) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_4 : PLift (good 1035921357765 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=1035921357765) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_5 : PLift (good 1381227428805 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=1381227428805) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_6 : PLift (good 1726533499845 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=1726533499845) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_7 : PLift (good 2071839570885 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=2071839570885) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_8 : PLift (good 2417145641925 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=2417145641925) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_9 : PLift (good 2762451712965 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=2762451712965) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_10 : PLift (good 3107757784005 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3107757784005) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_11 : PLift (good 3453063855045 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3453063855045) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_12 : PLift (good 3798369926085 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=3798369926085) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_13 : PLift (good 4143675997125 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=4143675997125) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_14 : PLift (good 4488982068165 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=4488982068165) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_15 : PLift (good 4834288139205 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=4834288139205) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_16 : PLift (good 5179594210245 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=5179594210245) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_17 : PLift (good 5524900281285 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=5524900281285) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_18 : PLift (good 5870206352325 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=5870206352325) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_19 : PLift (good 6215512423365 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=6215512423365) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_20 : PLift (good 6560818494405 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=6560818494405) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_21 : PLift (good 6906124565445 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=6906124565445) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_22 : PLift (good 7251430636485 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=7251430636485) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_23 : PLift (good 7596736707525 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=7596736707525) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_24 : PLift (good 7942042778565 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=7942042778565) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_25 : PLift (good 8287348849605 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=8287348849605) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_26 : PLift (good 8632654920645 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=8632654920645) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_27 : PLift (good 8977960991685 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=8977960991685) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_28 : PLift (good 9323267062725 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=9323267062725) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_29 : PLift (good 9668573133765 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=9668573133765) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_30 : PLift (good 10013879204805 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 1720320) := ⟨ wheelBranch (m:=10013879204805) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z3_31 : PLift (good 10359185275845 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 860160) := ⟨ wheelBranch (m:=10359185275845) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=13) (by decide) (by decide) (by decide +kernel)⟩
-def z3_32 : PLift (good 10531838311365 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 430080) := ⟨ wheelBranch (m:=10531838311365) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
-def z3_33 : PLift (good 10618164829125 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 53760) := ⟨ wheelBranch (m:=10618164829125) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
-def z3_34 : PLift (good 10628955643845 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 26880) := ⟨ wheelBranch (m:=10628955643845) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
-def z3_35 : PLift (good 10634351051205 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 6720) := ⟨ wheelBranch (m:=10634351051205) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
-def z3_36 : PLift (good 10635699903045 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 3360) := ⟨ wheelBranch (m:=10635699903045) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=7) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
-def z3_37 : PLift (good 10636361683479 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 128) := ⟨ branch (m:=10636361683479) (d:=200722) (c:=num3) (g:=327678578921904309906709751479206587037581699610391360467746083462095) (w:=0) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 8000000 in
-theorem range3 : good 133815 200722 num3 327678578921904309906709751479206587037581699610391360467746083462095 52990640 :=
-  (overlap (k:=52990512) (overlap (k:=15) z3_0.down (extend (extend (extend (extend z3_1.down (extend z3_2.down z3_3.down)) (extend (extend z3_4.down z3_5.down) (extend z3_6.down z3_7.down))) (extend (extend (extend z3_8.down z3_9.down) (extend z3_10.down z3_11.down)) (extend (extend z3_12.down z3_13.down) (extend z3_14.down z3_15.down)))) (extend (extend (extend z3_16.down (extend z3_17.down z3_18.down)) (extend (extend z3_19.down z3_20.down) (extend z3_21.down z3_22.down))) (extend (extend (extend z3_23.down z3_24.down) (extend z3_25.down z3_26.down)) (extend (extend z3_27.down z3_28.down) (extend z3_29.down (extend z3_30.down (extend z3_31.down (extend z3_32.down (extend z3_33.down (extend z3_34.down (extend z3_35.down z3_36.down))))))))))) (by decide)) z3_37.down (by decide))
-def z5_0 : PLift (good 281011 401444 num5 5564036079 128) := ⟨ branch (m:=281011) (d:=401444) (c:=num5) (g:=5564036079) (w:=0) (l:=0) (by decide +kernel)⟩
-def z5_1 : PLift (good 18747435 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=18747435) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_2 : PLift (good 690630889515 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=690630889515) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_3 : PLift (good 1381243031595 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=1381243031595) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_4 : PLift (good 2071855173675 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=2071855173675) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_5 : PLift (good 2762467315755 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=2762467315755) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_6 : PLift (good 3453079457835 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=3453079457835) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_7 : PLift (good 4143691599915 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=4143691599915) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_8 : PLift (good 4834303741995 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=4834303741995) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_9 : PLift (good 5524915884075 401444 num5 5564036079 1720320) := ⟨ wheelBranch (m:=5524915884075) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z5_10 : PLift (good 6215528026155 401444 num5 5564036079 215040) := ⟨ wheelBranch (m:=6215528026155) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=11) (by decide) (by decide) (by decide +kernel)⟩
-def z5_11 : PLift (good 6301854543915 401444 num5 5564036079 107520) := ⟨ wheelBranch (m:=6301854543915) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
-def z5_12 : PLift (good 6345017802795 401444 num5 5564036079 53760) := ⟨ wheelBranch (m:=6345017802795) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
-def z5_13 : PLift (good 6366599432235 401444 num5 5564036079 26880) := ⟨ wheelBranch (m:=6366599432235) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
-def z5_14 : PLift (good 6377390246955 401444 num5 5564036079 6720) := ⟨ wheelBranch (m:=6377390246955) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
-def z5_15 : PLift (good 6380087950635 401444 num5 5564036079 3360) := ⟨ wheelBranch (m:=6380087950635) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
-def z5_16 : PLift (good 6381436802475 401444 num5 5564036079 840) := ⟨ wheelBranch (m:=6381436802475) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
-def z5_17 : PLift (good 6381774015435 401444 num5 5564036079 105) := ⟨ wheelBranch (m:=6381774015435) (d:=401444) (c:=num5) (g:=5564036079) (w:=7) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
-def z5_18 : PLift (good 6381781241427 401444 num5 5564036079 128) := ⟨ branch (m:=6381781241427) (d:=401444) (c:=num5) (g:=5564036079) (w:=0) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 8000000 in
-theorem range5 : good 281011 401444 num5 5564036079 15897192 :=
-  (overlap (k:=15897064) (overlap (k:=46) z5_0.down (extend (extend (extend z5_1.down z5_2.down) (extend z5_3.down z5_4.down)) (extend (extend z5_5.down z5_6.down) (extend z5_7.down (extend z5_8.down (extend z5_9.down (extend z5_10.down (extend z5_11.down (extend z5_12.down (extend z5_13.down (extend z5_14.down (extend z5_15.down (extend z5_16.down z5_17.down)))))))))))) (by decide)) z5_18.down (by decide))
-def z7_0 : PLift (good 544817 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=544817) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
-def z7_1 : PLift (good 631417360433 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=631417360433) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
-def z7_2 : PLift (good 1262834176049 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=1262834176049) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
-def z7_3 : PLift (good 1894250991665 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=1894250991665) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
-def z7_4 : PLift (good 2525667807281 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=2525667807281) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
-def z7_5 : PLift (good 3157084622897 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=3157084622897) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
-def z7_6 : PLift (good 3788501438513 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 128) := ⟨ branch (m:=3788501438513) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=0) (l:=0) (by decide +kernel)⟩
-def z7_7 : PLift (good 3788527331651 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 128) := ⟨ branch (m:=3788527331651) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=0) (l:=0) (by decide +kernel)⟩
-def z7_8 : PLift (good 3788604408899 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 512) := ⟨ branch (m:=3788604408899) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=2) (l:=0) (by decide +kernel)⟩
-def z7_9 : PLift (good 3788912717891 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 32768) := ⟨ branch (m:=3788912717891) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=1) (by decide +kernel)⟩
-def z7_10 : PLift (good 3808644493379 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 65536) := ⟨ branch (m:=3808644493379) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=2) (by decide +kernel)⟩
-def z7_11 : PLift (good 3848108044355 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 131072) := ⟨ branch (m:=3848108044355) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=3) (by decide +kernel)⟩
-def z7_12 : PLift (good 3927035146307 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 1048576) := ⟨ branch (m:=3927035146307) (d:=602166) (c:=num7) (g:=3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975) (w:=7) (l:=6) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range7 : good 544817 602166 num7 3048270853686613161831212103458172806185007873356855935777632964865690577341333322991915329534602226595802204975 7570091 :=
-  (extend (extend z7_0.down (extend z7_1.down z7_2.down)) (extend (extend z7_3.down z7_4.down) (extend z7_5.down (extend (extend (extend (extend (extend (overlap (k:=43) z7_6.down z7_7.down (by decide)) z7_8.down) z7_9.down) z7_10.down) z7_11.down) z7_12.down))))
-def z11_0 : PLift (good 237217 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 1048576) := ⟨ branch (m:=237217) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=8) (l:=5) (by decide +kernel)⟩
-def z11_1 : PLift (good 1052361596577 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 128) := ⟨ branch (m:=1052361596577) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=0) (l:=0) (by decide +kernel)⟩
-def z11_2 : PLift (good 1052392708487 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 128) := ⟨ branch (m:=1052392708487) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=0) (l:=0) (by decide +kernel)⟩
-def z11_3 : PLift (good 1052521170567 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 512) := ⟨ branch (m:=1052521170567) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=2) (l:=0) (by decide +kernel)⟩
-def z11_4 : PLift (good 1053035018887 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 2048) := ⟨ branch (m:=1053035018887) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=4) (l:=0) (by decide +kernel)⟩
-def z11_5 : PLift (good 1055090412167 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 4096) := ⟨ branch (m:=1055090412167) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=5) (l:=0) (by decide +kernel)⟩
-def z11_6 : PLift (good 1059201198727 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 262144) := ⟨ branch (m:=1059201198727) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=8) (l:=3) (by decide +kernel)⟩
-def z11_7 : PLift (good 1322291538567 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 524288) := ⟨ branch (m:=1322291538567) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=8) (l:=4) (by decide +kernel)⟩
-def z11_8 : PLift (good 1848472218247 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 1048576) := ⟨ branch (m:=1848472218247) (d:=1003610) (c:=num11) (g:=1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833) (w:=8) (l:=5) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range11 : good 237217 1003610 num11 1426057177280697242739871770988322605254974785025780269591296042002364681394143274466733279826808944254116214524094989255556113974879110733363486462580424369265137455931440975426195424218857132029863248473578928960814878567594432710299957406214880994813363644812895715632955098486725494623424959424058916750447833 2890399 :=
-  (extend z11_0.down (extend (extend (extend (extend (extend (extend (overlap (k:=31) z11_1.down z11_2.down (by decide)) z11_3.down) z11_4.down) z11_5.down) z11_6.down) z11_7.down) z11_8.down))
-def z13_0 : PLift (good 293363 1204332 num13 49668652062851824492971836759359 128) := ⟨ branch (m:=293363) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=0) (l:=0) (by decide +kernel)⟩
-def z13_1 : PLift (good 103865915 1204332 num13 49668652062851824492971836759359 256) := ⟨ branch (m:=103865915) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=1) (l:=0) (by decide +kernel)⟩
-def z13_2 : PLift (good 412174907 1204332 num13 49668652062851824492971836759359 2048) := ⟨ branch (m:=412174907) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=4) (l:=0) (by decide +kernel)⟩
-def z13_3 : PLift (good 2878646843 1204332 num13 49668652062851824492971836759359 4096) := ⟨ branch (m:=2878646843) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=5) (l:=0) (by decide +kernel)⟩
-def z13_4 : PLift (good 7811590715 1204332 num13 49668652062851824492971836759359 65536) := ⟨ branch (m:=7811590715) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=8) (l:=1) (by decide +kernel)⟩
-def z13_5 : PLift (good 86738692667 1204332 num13 49668652062851824492971836759359 131072) := ⟨ branch (m:=86738692667) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=8) (l:=2) (by decide +kernel)⟩
-def z13_6 : PLift (good 244592896571 1204332 num13 49668652062851824492971836759359 262144) := ⟨ branch (m:=244592896571) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=8) (l:=3) (by decide +kernel)⟩
-def z13_7 : PLift (good 560301304379 1204332 num13 49668652062851824492971836759359 524288) := ⟨ branch (m:=560301304379) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=8) (l:=4) (by decide +kernel)⟩
-def z13_8 : PLift (good 1191718119995 1204332 num13 49668652062851824492971836759359 1048576) := ⟨ branch (m:=1191718119995) (d:=1204332) (c:=num13) (g:=49668652062851824492971836759359) (w:=8) (l:=5) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range13 : good 293363 1204332 num13 49668652062851824492971836759359 2038102 :=
-  (extend (extend (extend (extend (extend (extend (extend (overlap (k:=86) z13_0.down z13_1.down (by decide)) z13_2.down) z13_3.down) z13_4.down) z13_5.down) z13_6.down) z13_7.down) z13_8.down)
-def z15_0 : PLift (good 227485 401444 num15 671871924338667716491545 128) := ⟨ branch (m:=227485) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=0) (l:=0) (by decide +kernel)⟩
-def z15_1 : PLift (good 34350225 401444 num15 671871924338667716491545 1720320) := ⟨ wheelBranch (m:=34350225) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z15_2 : PLift (good 690646492305 401444 num15 671871924338667716491545 1720320) := ⟨ wheelBranch (m:=690646492305) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z15_3 : PLift (good 1381258634385 401444 num15 671871924338667716491545 1720320) := ⟨ wheelBranch (m:=1381258634385) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z15_4 : PLift (good 2071870776465 401444 num15 671871924338667716491545 107520) := ⟨ wheelBranch (m:=2071870776465) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
-def z15_5 : PLift (good 2115034035345 401444 num15 671871924338667716491545 26880) := ⟨ wheelBranch (m:=2115034035345) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
-def z15_6 : PLift (good 2125824850065 401444 num15 671871924338667716491545 3360) := ⟨ wheelBranch (m:=2125824850065) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
-def z15_7 : PLift (good 2127173701905 401444 num15 671871924338667716491545 210) := ⟨ wheelBranch (m:=2127173701905) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=9) (n:=1) (by decide) (by decide) (by decide +kernel)⟩
-def z15_8 : PLift (good 2127226291069 401444 num15 671871924338667716491545 128) := ⟨ branch (m:=2127226291069) (d:=401444) (c:=num15) (g:=671871924338667716491545) (w:=0) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 8000000 in
-theorem range15 : good 227485 401444 num15 671871924338667716491545 5299064 :=
-  (overlap (k:=5298936) (overlap (k:=85) z15_0.down (extend z15_1.down (extend z15_2.down (extend z15_3.down (extend z15_4.down (extend z15_5.down (extend z15_6.down z15_7.down)))))) (by decide)) z15_8.down (by decide))
-def z17_0 : PLift (good 531323 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 128) := ⟨ branch (m:=531323) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=0) (l:=0) (by decide +kernel)⟩
-def z17_1 : PLift (good 27829515 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 1720320) := ⟨ wheelBranch (m:=27829515) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=14) (by decide) (by decide) (by decide +kernel)⟩
-def z17_2 : PLift (good 1381252113675 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 430080) := ⟨ wheelBranch (m:=1381252113675) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
-def z17_3 : PLift (good 1726558184715 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 107520) := ⟨ wheelBranch (m:=1726558184715) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
-def z17_4 : PLift (good 1812884702475 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 53760) := ⟨ wheelBranch (m:=1812884702475) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
-def z17_5 : PLift (good 1856047961355 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 13440) := ⟨ wheelBranch (m:=1856047961355) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=7) (by decide) (by decide) (by decide +kernel)⟩
-def z17_6 : PLift (good 1866838776075 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 6720) := ⟨ wheelBranch (m:=1866838776075) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
-def z17_7 : PLift (good 1872234183435 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 3360) := ⟨ wheelBranch (m:=1872234183435) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
-def z17_8 : PLift (good 1874931887115 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 1680) := ⟨ wheelBranch (m:=1874931887115) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=4) (by decide) (by decide) (by decide +kernel)⟩
-def z17_9 : PLift (good 1876280738955 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 840) := ⟨ wheelBranch (m:=1876280738955) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=9) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
-def z17_10 : PLift (good 1876906991595 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 128) := ⟨ branch (m:=1876906991595) (d:=802888) (c:=num17) (g:=355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679) (w:=0) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 8000000 in
-theorem range17 : good 531323 802888 num17 355609172004615917330218870634230969129997934719593065183539118152233197094922699326313679 2337822 :=
-  (overlap (k:=2337694) (overlap (k:=34) z17_0.down (extend z17_1.down (extend z17_2.down (extend z17_3.down (extend z17_4.down (extend z17_5.down (extend z17_6.down (extend z17_7.down (extend z17_8.down z17_9.down)))))))) (by decide)) z17_10.down (by decide))
-def z19_0 : PLift (good 834581 1806498 num19 69723017609472315721251733595501130474784495 128) := ⟨ branch (m:=834581) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=0) (l:=0) (by decide +kernel)⟩
-def z19_1 : PLift (good 224840333 1806498 num19 69723017609472315721251733595501130474784495 256) := ⟨ branch (m:=224840333) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=1) (l:=0) (by decide +kernel)⟩
-def z19_2 : PLift (good 687303821 1806498 num19 69723017609472315721251733595501130474784495 512) := ⟨ branch (m:=687303821) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=2) (l:=0) (by decide +kernel)⟩
-def z19_3 : PLift (good 1612230797 1806498 num19 69723017609472315721251733595501130474784495 1024) := ⟨ branch (m:=1612230797) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=3) (l:=0) (by decide +kernel)⟩
-def z19_4 : PLift (good 3462084749 1806498 num19 69723017609472315721251733595501130474784495 2048) := ⟨ branch (m:=3462084749) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=4) (l:=0) (by decide +kernel)⟩
-def z19_5 : PLift (good 7161792653 1806498 num19 69723017609472315721251733595501130474784495 8192) := ⟨ branch (m:=7161792653) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=6) (l:=0) (by decide +kernel)⟩
-def z19_6 : PLift (good 21960624269 1806498 num19 69723017609472315721251733595501130474784495 131072) := ⟨ branch (m:=21960624269) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=9) (l:=1) (by decide +kernel)⟩
-def z19_7 : PLift (good 258741930125 1806498 num19 69723017609472315721251733595501130474784495 262144) := ⟨ branch (m:=258741930125) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=9) (l:=2) (by decide +kernel)⟩
-def z19_8 : PLift (good 732304541837 1806498 num19 69723017609472315721251733595501130474784495 524288) := ⟨ branch (m:=732304541837) (d:=1806498) (c:=num19) (g:=69723017609472315721251733595501130474784495) (w:=9) (l:=3) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range19 : good 834581 1806498 num19 69723017609472315721251733595501130474784495 929660 :=
-  (extend (extend (extend (extend (extend (extend (extend (overlap (k:=124) z19_0.down z19_1.down (by decide)) z19_2.down) z19_3.down) z19_4.down) z19_5.down) z19_6.down) z19_7.down) z19_8.down)
-def z23_0 : PLift (good 1998493 2207942 num23 4095 128) := ⟨ branch (m:=1998493) (d:=2207942) (c:=num23) (g:=4095) (w:=0) (l:=0) (by decide +kernel)⟩
-def z23_1 : PLift (good 202921215 2207942 num23 4095 430080) := ⟨ wheelBranch (m:=202921215) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
-def z23_2 : PLift (good 949794616575 2207942 num23 4095 107520) := ⟨ wheelBranch (m:=949794616575) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
-def z23_3 : PLift (good 1187192540415 2207942 num23 4095 53760) := ⟨ wheelBranch (m:=1187192540415) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=9) (by decide) (by decide) (by decide +kernel)⟩
-def z23_4 : PLift (good 1305891502335 2207942 num23 4095 26880) := ⟨ wheelBranch (m:=1305891502335) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=8) (by decide) (by decide) (by decide +kernel)⟩
-def z23_5 : PLift (good 1365240983295 2207942 num23 4095 6720) := ⟨ wheelBranch (m:=1365240983295) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
-def z23_6 : PLift (good 1380078353535 2207942 num23 4095 1680) := ⟨ wheelBranch (m:=1380078353535) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=4) (by decide) (by decide) (by decide +kernel)⟩
-def z23_7 : PLift (good 1383787696095 2207942 num23 4095 840) := ⟨ wheelBranch (m:=1383787696095) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
-def z23_8 : PLift (good 1385642367375 2207942 num23 4095 420) := ⟨ wheelBranch (m:=1385642367375) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=2) (by decide) (by decide) (by decide +kernel)⟩
-def z23_9 : PLift (good 1386569703015 2207942 num23 4095 210) := ⟨ wheelBranch (m:=1386569703015) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=1) (by decide) (by decide) (by decide +kernel)⟩
-def z23_10 : PLift (good 1387033370835 2207942 num23 4095 105) := ⟨ wheelBranch (m:=1387033370835) (d:=2207942) (c:=num23) (g:=4095) (w:=10) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
-def z23_11 : PLift (good 1387073113791 2207942 num23 4095 128) := ⟨ branch (m:=1387073113791) (d:=2207942) (c:=num23) (g:=4095) (w:=0) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 8000000 in
-theorem range23 : good 1998493 2207942 num23 4095 628347 :=
-  (overlap (k:=628219) (overlap (k:=91) z23_0.down (extend z23_1.down (extend z23_2.down (extend z23_3.down (extend z23_4.down (extend z23_5.down (extend z23_6.down (extend z23_7.down (extend z23_8.down (extend z23_9.down z23_10.down))))))))) (by decide)) z23_11.down (by decide))
-def z29_0 : PLift (good 1142039 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 128) := ⟨ branch (m:=1142039) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=0) (l:=0) (by decide +kernel)⟩
-def z29_1 : PLift (good 15192579 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 128) := ⟨ branch (m:=15192579) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=0) (l:=0) (by decide +kernel)⟩
-def z29_2 : PLift (good 374886403 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 256) := ⟨ branch (m:=374886403) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=1) (l:=0) (by decide +kernel)⟩
-def z29_3 : PLift (good 1094274051 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 2048) := ⟨ branch (m:=1094274051) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=4) (l:=0) (by decide +kernel)⟩
-def z29_4 : PLift (good 6849375235 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 4096) := ⟨ branch (m:=6849375235) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=5) (l:=0) (by decide +kernel)⟩
-def z29_5 : PLift (good 18359577603 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 8192) := ⟨ branch (m:=18359577603) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=6) (l:=0) (by decide +kernel)⟩
-def z29_6 : PLift (good 41379982339 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 16384) := ⟨ branch (m:=41379982339) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=7) (l:=0) (by decide +kernel)⟩
-def z29_7 : PLift (good 87420791811 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 32768) := ⟨ branch (m:=87420791811) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=8) (l:=0) (by decide +kernel)⟩
-def z29_8 : PLift (good 179502410755 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 65536) := ⟨ branch (m:=179502410755) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=9) (l:=0) (by decide +kernel)⟩
-def z29_9 : PLift (good 363665648643 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 262144) := ⟨ branch (m:=363665648643) (d:=2810108) (c:=num29) (g:=240873812335906593793304469028483286488770735065686626922740388674393) (w:=9) (l:=2) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range29 : good 1142039 2810108 num29 240873812335906593793304469028483286488770735065686626922740388674393 391557 :=
-  (extend (extend (extend (extend (extend (extend (extend (extend (overlap (k:=5) z29_0.down z29_1.down (by decide)) z29_2.down) z29_3.down) z29_4.down) z29_5.down) z29_6.down) z29_7.down) z29_8.down) z29_9.down)
-def z31_0 : PLift (good 537417 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 128) := ⟨ branch (m:=537417) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=0) (l:=0) (by decide +kernel)⟩
-def z31_1 : PLift (good 89858707 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 512) := ⟨ branch (m:=89858707) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=2) (l:=0) (by decide +kernel)⟩
-def z31_2 : PLift (good 603707027 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 1024) := ⟨ branch (m:=603707027) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=3) (l:=0) (by decide +kernel)⟩
-def z31_3 : PLift (good 1631403667 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 8192) := ⟨ branch (m:=1631403667) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=6) (l:=0) (by decide +kernel)⟩
-def z31_4 : PLift (good 9852976787 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 32768) := ⟨ branch (m:=9852976787) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=8) (l:=0) (by decide +kernel)⟩
-def z31_5 : PLift (good 42739269267 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 65536) := ⟨ branch (m:=42739269267) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=9) (l:=0) (by decide +kernel)⟩
-def z31_6 : PLift (good 108511854227 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 131072) := ⟨ branch (m:=108511854227) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=10) (l:=0) (by decide +kernel)⟩
-def z31_7 : PLift (good 240057024147 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 262144) := ⟨ branch (m:=240057024147) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=10) (l:=1) (by decide +kernel)⟩
-def z31_8 : PLift (good 503147363987 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 524288) := ⟨ branch (m:=503147363987) (d:=1003610) (c:=num31) (g:=235609855425100028270597374824047979074557669706829231654433497652605887046102505839) (w:=10) (l:=2) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range31 : good 537417 1003610 num31 235609855425100028270597374824047979074557669706829231654433497652605887046102505839 1025625 :=
-  (extend (extend (extend (extend (extend (extend (extend (overlap (k:=89) z31_0.down z31_1.down (by decide)) z31_2.down) z31_3.down) z31_4.down) z31_5.down) z31_6.down) z31_7.down) z31_8.down)
-def z33_0 : PLift (good 413609 1003610 num33 3 128) := ⟨ branch (m:=413609) (d:=1003610) (c:=num33) (g:=3) (w:=0) (l:=0) (by decide +kernel)⟩
-def z33_1 : PLift (good 10449709 1003610 num33 3 128) := ⟨ branch (m:=10449709) (d:=1003610) (c:=num33) (g:=3) (w:=0) (l:=0) (by decide +kernel)⟩
-def z33_2 : PLift (good 138911789 1003610 num33 3 256) := ⟨ branch (m:=138911789) (d:=1003610) (c:=num33) (g:=3) (w:=1) (l:=0) (by decide +kernel)⟩
-def z33_3 : PLift (good 395835949 1003610 num33 3 512) := ⟨ branch (m:=395835949) (d:=1003610) (c:=num33) (g:=3) (w:=2) (l:=0) (by decide +kernel)⟩
-def z33_4 : PLift (good 909684269 1003610 num33 3 4096) := ⟨ branch (m:=909684269) (d:=1003610) (c:=num33) (g:=3) (w:=5) (l:=0) (by decide +kernel)⟩
-def z33_5 : PLift (good 5020470829 1003610 num33 3 8192) := ⟨ branch (m:=5020470829) (d:=1003610) (c:=num33) (g:=3) (w:=6) (l:=0) (by decide +kernel)⟩
-def z33_6 : PLift (good 13242043949 1003610 num33 3 32768) := ⟨ branch (m:=13242043949) (d:=1003610) (c:=num33) (g:=3) (w:=8) (l:=0) (by decide +kernel)⟩
-def z33_7 : PLift (good 46128336429 1003610 num33 3 131072) := ⟨ branch (m:=46128336429) (d:=1003610) (c:=num33) (g:=3) (w:=10) (l:=0) (by decide +kernel)⟩
-def z33_8 : PLift (good 177673506349 1003610 num33 3 262144) := ⟨ branch (m:=177673506349) (d:=1003610) (c:=num33) (g:=3) (w:=10) (l:=1) (by decide +kernel)⟩
-def z33_9 : PLift (good 440763846189 1003610 num33 3 524288) := ⟨ branch (m:=440763846189) (d:=1003610) (c:=num33) (g:=3) (w:=10) (l:=2) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range33 : good 413609 1003610 num33 3 963466 :=
-  (extend (extend (extend (extend (extend (extend (extend (extend (overlap (k:=10) z33_0.down z33_1.down (by decide)) z33_2.down) z33_3.down) z33_4.down) z33_5.down) z33_6.down) z33_7.down) z33_8.down) z33_9.down)
-def z35_0 : PLift (good 1072429 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 128) := ⟨ branch (m:=1072429) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=0) (l:=0) (by decide +kernel)⟩
-def z35_1 : PLift (good 21546073 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 256) := ⟨ branch (m:=21546073) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=1) (l:=0) (by decide +kernel)⟩
-def z35_2 : PLift (good 329855065 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 1024) := ⟨ branch (m:=329855065) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=3) (l:=0) (by decide +kernel)⟩
-def z35_3 : PLift (good 1563091033 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 2048) := ⟨ branch (m:=1563091033) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=4) (l:=0) (by decide +kernel)⟩
-def z35_4 : PLift (good 4029562969 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 32768) := ⟨ branch (m:=4029562969) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=8) (l:=0) (by decide +kernel)⟩
-def z35_5 : PLift (good 43493113945 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 65536) := ⟨ branch (m:=43493113945) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=9) (l:=0) (by decide +kernel)⟩
-def z35_6 : PLift (good 122420215897 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 131072) := ⟨ branch (m:=122420215897) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=10) (l:=0) (by decide +kernel)⟩
-def z35_7 : PLift (good 280274419801 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 524288) := ⟨ branch (m:=280274419801) (d:=1204332) (c:=num35) (g:=256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005) (w:=10) (l:=2) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range35 : good 1072429 1204332 num35 256642652315024107590680967734946363279479883931925422810256500814577020238474338508787330262991279540769662452397151424375071096288441310910683475161405732048931581537236838353591162606311855330863783454138804766453013259861097162502372300992590133950734867214144836486210873531585084259808482897028320647863880059098682830320577304530030190008009159592608029137352129361182318207102810234775560005 757009 :=
-  (extend (extend (extend (extend (extend (extend (overlap (k:=17) z35_0.down z35_1.down (by decide)) z35_2.down) z35_3.down) z35_4.down) z35_5.down) z35_6.down) z35_7.down)
-def z37_0 : PLift (good 135623 3612996 num37 1961664984878769445763232889026131992194455959425655514562831451186515941 128) := ⟨ branch (m:=135623) (d:=3612996) (c:=num37) (g:=1961664984878769445763232889026131992194455959425655514562831451186515941) (w:=0) (l:=0) (by decide +kernel)⟩
-def z37_1 : PLift (good 379500203 3612996 num37 1961664984878769445763232889026131992194455959425655514562831451186515941 1024) := ⟨ branch (m:=379500203) (d:=3612996) (c:=num37) (g:=1961664984878769445763232889026131992194455959425655514562831451186515941) (w:=3) (l:=0) (by decide +kernel)⟩
-def z37_2 : PLift (good 4079208107 3612996 num37 1961664984878769445763232889026131992194455959425655514562831451186515941 8192) := ⟨ branch (m:=4079208107) (d:=3612996) (c:=num37) (g:=1961664984878769445763232889026131992194455959425655514562831451186515941) (w:=6) (l:=0) (by decide +kernel)⟩
-def z37_3 : PLift (good 33676871339 3612996 num37 1961664984878769445763232889026131992194455959425655514562831451186515941 32768) := ⟨ branch (m:=33676871339) (d:=3612996) (c:=num37) (g:=1961664984878769445763232889026131992194455959425655514562831451186515941) (w:=8) (l:=0) (by decide +kernel)⟩
-def z37_4 : PLift (good 152067524267 3612996 num37 1961664984878769445763232889026131992194455959425655514562831451186515941 65536) := ⟨ branch (m:=152067524267) (d:=3612996) (c:=num37) (g:=1961664984878769445763232889026131992194455959425655514562831451186515941) (w:=9) (l:=0) (by decide +kernel)⟩
-def z37_5 : PLift (good 388848830123 3612996 num37 1961664984878769445763232889026131992194455959425655514562831451186515941 131072) := ⟨ branch (m:=388848830123) (d:=3612996) (c:=num37) (g:=1961664984878769445763232889026131992194455959425655514562831451186515941) (w:=10) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range37 : good 135623 3612996 num37 1961664984878769445763232889026131992194455959425655514562831451186515941 238697 :=
-  (extend (extend (extend (extend (overlap (k:=105) z37_0.down z37_1.down (by decide)) z37_2.down) z37_3.down) z37_4.down) z37_5.down)
-def z41_0 : PLift (good 14687 2007220 num41 63 128) := ⟨ branch (m:=14687) (d:=2007220) (c:=num41) (g:=63) (w:=0) (l:=0) (by decide +kernel)⟩
-def z41_1 : PLift (good 50195187 2007220 num41 63 128) := ⟨ branch (m:=50195187) (d:=2007220) (c:=num41) (g:=63) (w:=0) (l:=0) (by decide +kernel)⟩
-def z41_2 : PLift (good 307119347 2007220 num41 63 512) := ⟨ branch (m:=307119347) (d:=2007220) (c:=num41) (g:=63) (w:=2) (l:=0) (by decide +kernel)⟩
-def z41_3 : PLift (good 1334815987 2007220 num41 63 2048) := ⟨ branch (m:=1334815987) (d:=2007220) (c:=num41) (g:=63) (w:=4) (l:=0) (by decide +kernel)⟩
-def z41_4 : PLift (good 5445602547 2007220 num41 63 8192) := ⟨ branch (m:=5445602547) (d:=2007220) (c:=num41) (g:=63) (w:=6) (l:=0) (by decide +kernel)⟩
-def z41_5 : PLift (good 21888748787 2007220 num41 63 16384) := ⟨ branch (m:=21888748787) (d:=2007220) (c:=num41) (g:=63) (w:=7) (l:=0) (by decide +kernel)⟩
-def z41_6 : PLift (good 54775041267 2007220 num41 63 32768) := ⟨ branch (m:=54775041267) (d:=2007220) (c:=num41) (g:=63) (w:=8) (l:=0) (by decide +kernel)⟩
-def z41_7 : PLift (good 120547626227 2007220 num41 63 65536) := ⟨ branch (m:=120547626227) (d:=2007220) (c:=num41) (g:=63) (w:=9) (l:=0) (by decide +kernel)⟩
-def z41_8 : PLift (good 252092796147 2007220 num41 63 262144) := ⟨ branch (m:=252092796147) (d:=2007220) (c:=num41) (g:=63) (w:=10) (l:=1) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range41 : good 14687 2007220 num41 63 387737 :=
-  (extend (extend (extend (extend (extend (extend (extend (overlap (k:=25) z41_0.down z41_1.down (by decide)) z41_2.down) z41_3.down) z41_4.down) z41_5.down) z41_6.down) z41_7.down) z41_8.down)
-def z43_0 : PLift (good 704861 1405054 num43 510415223974521816987158565615 128) := ⟨ branch (m:=704861) (d:=1405054) (c:=num43) (g:=510415223974521816987158565615) (w:=0) (l:=0) (by decide +kernel)⟩
-def z43_1 : PLift (good 25995833 1405054 num43 510415223974521816987158565615 256) := ⟨ branch (m:=25995833) (d:=1405054) (c:=num43) (g:=510415223974521816987158565615) (w:=1) (l:=0) (by decide +kernel)⟩
-def z43_2 : PLift (good 385689657 1405054 num43 510415223974521816987158565615 512) := ⟨ branch (m:=385689657) (d:=1405054) (c:=num43) (g:=510415223974521816987158565615) (w:=2) (l:=0) (by decide +kernel)⟩
-def z43_3 : PLift (good 1105077305 1405054 num43 510415223974521816987158565615 1024) := ⟨ branch (m:=1105077305) (d:=1405054) (c:=num43) (g:=510415223974521816987158565615) (w:=3) (l:=0) (by decide +kernel)⟩
-def z43_4 : PLift (good 2543852601 1405054 num43 510415223974521816987158565615 2048) := ⟨ branch (m:=2543852601) (d:=1405054) (c:=num43) (g:=510415223974521816987158565615) (w:=4) (l:=0) (by decide +kernel)⟩
-def z43_5 : PLift (good 5421403193 1405054 num43 510415223974521816987158565615 524288) := ⟨ branch (m:=5421403193) (d:=1405054) (c:=num43) (g:=510415223974521816987158565615) (w:=10) (l:=2) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range43 : good 704861 1405054 num43 510415223974521816987158565615 528146 :=
-  (extend (extend (extend (extend (overlap (k:=18) z43_0.down z43_1.down (by decide)) z43_2.down) z43_3.down) z43_4.down) z43_5.down)
-def z47_0 : PLift (good 2502619 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 128) := ⟨ branch (m:=2502619) (d:=4616606) (c:=num47) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (w:=0) (l:=0) (by decide +kernel)⟩
-def z47_1 : PLift (good 538028915 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 512) := ⟨ branch (m:=538028915) (d:=4616606) (c:=num47) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (w:=2) (l:=0) (by decide +kernel)⟩
-def z47_2 : PLift (good 2901731187 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 1024) := ⟨ branch (m:=2901731187) (d:=4616606) (c:=num47) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (w:=3) (l:=0) (by decide +kernel)⟩
-def z47_3 : PLift (good 7629135731 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 2048) := ⟨ branch (m:=7629135731) (d:=4616606) (c:=num47) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (w:=4) (l:=0) (by decide +kernel)⟩
-def z47_4 : PLift (good 17083944819 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 4096) := ⟨ branch (m:=17083944819) (d:=4616606) (c:=num47) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (w:=5) (l:=0) (by decide +kernel)⟩
-def z47_5 : PLift (good 35993562995 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 8192) := ⟨ branch (m:=35993562995) (d:=4616606) (c:=num47) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (w:=6) (l:=0) (by decide +kernel)⟩
-def z47_6 : PLift (good 73812799347 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 131072) := ⟨ branch (m:=73812799347) (d:=4616606) (c:=num47) (g:=13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075) (w:=10) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 6000000 in
-theorem range47 : good 2502619 4616606 num47 13259496860554131092980405475540671870276911511476057445796123034684026762579439262294822808505107644188844999310066874543507893057949232042412883625503751383411519075 147060 :=
-  (extend (extend (extend (extend (extend (overlap (k:=116) z47_0.down z47_1.down (by decide)) z47_2.down) z47_3.down) z47_4.down) z47_5.down) z47_6.down)
-def z51_0 : PLift (good 444737 802888 num51 255 128) := ⟨ branch (m:=444737) (d:=802888) (c:=num51) (g:=255) (w:=0) (l:=0) (by decide +kernel)⟩
-def z51_1 : PLift (good 37377585 802888 num51 255 430080) := ⟨ wheelBranch (m:=37377585) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=12) (by decide) (by decide) (by decide +kernel)⟩
-def z51_2 : PLift (good 345343448625 802888 num51 255 215040) := ⟨ wheelBranch (m:=345343448625) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=11) (by decide) (by decide) (by decide +kernel)⟩
-def z51_3 : PLift (good 517996484145 802888 num51 255 107520) := ⟨ wheelBranch (m:=517996484145) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=10) (by decide) (by decide) (by decide +kernel)⟩
-def z51_4 : PLift (good 604323001905 802888 num51 255 13440) := ⟨ wheelBranch (m:=604323001905) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=7) (by decide) (by decide) (by decide +kernel)⟩
-def z51_5 : PLift (good 615113816625 802888 num51 255 6720) := ⟨ wheelBranch (m:=615113816625) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=6) (by decide) (by decide) (by decide +kernel)⟩
-def z51_6 : PLift (good 620509223985 802888 num51 255 3360) := ⟨ wheelBranch (m:=620509223985) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=5) (by decide) (by decide) (by decide +kernel)⟩
-def z51_7 : PLift (good 623206927665 802888 num51 255 1680) := ⟨ wheelBranch (m:=623206927665) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=4) (by decide) (by decide) (by decide +kernel)⟩
-def z51_8 : PLift (good 624555779505 802888 num51 255 840) := ⟨ wheelBranch (m:=624555779505) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=3) (by decide) (by decide) (by decide +kernel)⟩
-def z51_9 : PLift (good 625230205425 802888 num51 255 420) := ⟨ wheelBranch (m:=625230205425) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=2) (by decide) (by decide) (by decide +kernel)⟩
-def z51_10 : PLift (good 625567418385 802888 num51 255 105) := ⟨ wheelBranch (m:=625567418385) (d:=802888) (c:=num51) (g:=255) (w:=11) (n:=0) (by decide) (by decide) (by decide +kernel)⟩
-def z51_11 : PLift (good 625567418385 802888 num51 255 128) := ⟨ branch (m:=625567418385) (d:=802888) (c:=num51) (g:=255) (w:=0) (l:=0) (by decide +kernel)⟩
-set_option maxHeartbeats 8000000 in
-theorem range51 : good 444737 802888 num51 255 779274 :=
-  (overlap (k:=779146) (overlap (k:=46) z51_0.down (extend z51_1.down (extend z51_2.down (extend z51_3.down (extend z51_4.down (extend z51_5.down (extend z51_6.down (extend z51_7.down (extend z51_8.down (extend z51_9.down z51_10.down))))))))) (by decide)) z51_11.down (by decide))
+def wide (k h : Nat) (b : Nat → Nat) (x : Nat) := b x * b (x+k*h)
 
-def f53_0 : PLift (chunk 41538497388909 55518961324268 10=true) := ⟨ by decide +kernel⟩
-def f53_16384 : PLift (chunk 909664200834195821 55518961324268 10=true) := ⟨ by decide +kernel⟩
-def f53_32768 : PLift (chunk 1819286863171002733 55518961324268 10=true) := ⟨ by decide +kernel⟩
-def f53_49152 : PLift (chunk 2728909525507809645 55518961324268 10=true) := ⟨ by decide +kernel⟩
-def f53_65536 : PLift (chunk 3638532187844616557 55518961324268 10=true) := ⟨ by decide +kernel⟩
-def f53_81920 : PLift (chunk 4548154850181423469 55518961324268 10=true) := ⟨ by decide +kernel⟩
-def f53_98304 : PLift (chunk 5457777512518230381 55518961324268 0=true) := ⟨ by decide +kernel⟩
-def f53_98308 : PLift (chunk 5457999588363527453 55518961324268 1=true) := ⟨ by decide +kernel⟩
-def f53_98340 : PLift (chunk 5459776195125904029 55518961324268 3=true) := ⟨ by decide +kernel⟩
-def f53_98468 : PLift (chunk 5466882622175410333 55518961324268 5=true) := ⟨ by decide +kernel⟩
-def f53_98980 : PLift (chunk 5495308330373435549 55518961324268 10=true) := ⟨ by decide +kernel⟩
-def sm53 : PLift (Small 53 1) := ⟨ wide 53 52 5218772 3904611 115364 (by decide +kernel)
-  (link (link (cert f53_0.down) (link (cert f53_16384.down) (cert f53_32768.down))) (link (link (cert f53_49152.down) (cert f53_65536.down)) (link (cert f53_81920.down) (link (link (link (overlapCover (k:=4) (cert f53_98304.down) (cert f53_98308.down) (by decide)) (cert f53_98340.down)) (cert f53_98468.down)) (cert f53_98980.down)))))⟩
-def f59_0 : PLift (chunk 39806047942651 68935372152266 10=true) := ⟨ by decide +kernel⟩
-def f59_16384 : PLift (chunk 1129476943390668795 68935372152266 10=true) := ⟨ by decide +kernel⟩
-def f59_32768 : PLift (chunk 2258914080733394939 68935372152266 10=true) := ⟨ by decide +kernel⟩
-def f59_49152 : PLift (chunk 3388351218076121083 68935372152266 10=true) := ⟨ by decide +kernel⟩
-def f59_65536 : PLift (chunk 4517788355418847227 68935372152266 0=true) := ⟨ by decide +kernel⟩
-def f59_65552 : PLift (chunk 4518891321373283483 68935372152266 1=true) := ⟨ by decide +kernel⟩
-def f59_65584 : PLift (chunk 4521097253282155995 68935372152266 2=true) := ⟨ by decide +kernel⟩
-def f59_65648 : PLift (chunk 4525509117099901019 68935372152266 3=true) := ⟨ by decide +kernel⟩
-def f59_65776 : PLift (chunk 4534332844735391067 68935372152266 5=true) := ⟨ by decide +kernel⟩
-def f59_66288 : PLift (chunk 4569627755277351259 68935372152266 7=true) := ⟨ by decide +kernel⟩
-def f59_68336 : PLift (chunk 4710807397445192027 68935372152266 9=true) := ⟨ by decide +kernel⟩
-def f59_76528 : PLift (chunk 5275525966116555099 68935372152266 10=true) := ⟨ by decide +kernel⟩
-def sm59 : PLift (Small 59 1) := ⟨ wide 59 58 5820938 3361243 92912 (by decide +kernel)
-  (link (link (cert f59_0.down) (cert f59_16384.down)) (link (cert f59_32768.down) (link (cert f59_49152.down) (link (link (link (link (link (link (link (cert f59_65536.down) (cert f59_65552.down)) (cert f59_65584.down)) (cert f59_65648.down)) (cert f59_65776.down)) (cert f59_66288.down)) (cert f59_68336.down)) (cert f59_76528.down)))))⟩
-def f61_0 : PLift (chunk 8984563608061 73729825270980 10=true) := ⟨ by decide +kernel⟩
-def f61_16384 : PLift (chunk 1207998441803344381 73729825270980 10=true) := ⟨ by decide +kernel⟩
-def f61_32768 : PLift (chunk 2415987899043080701 73729825270980 10=true) := ⟨ by decide +kernel⟩
-def f61_49152 : PLift (chunk 3623977356282817021 73729825270980 10=true) := ⟨ by decide +kernel⟩
-def f61_65536 : PLift (chunk 4831966813522553341 73729825270980 0=true) := ⟨ by decide +kernel⟩
-def f61_65542 : PLift (chunk 4832409192474179221 73729825270980 0=true) := ⟨ by decide +kernel⟩
-def f61_65558 : PLift (chunk 4833588869678514901 73729825270980 2=true) := ⟨ by decide +kernel⟩
-def f61_65622 : PLift (chunk 4838307578495857621 73729825270980 4=true) := ⟨ by decide +kernel⟩
-def f61_65878 : PLift (chunk 4857182413765228501 73729825270980 5=true) := ⟨ by decide +kernel⟩
-def f61_66390 : PLift (chunk 4894932084303970261 73729825270980 8=true) := ⟨ by decide +kernel⟩
-def f61_70486 : PLift (chunk 5196929448613904341 73729825270980 10=true) := ⟨ by decide +kernel⟩
-def sm61 : PLift (Small 61 1) := ⟨ wide 61 60 6021660 733787 86870 (by decide +kernel)
-  (link (link (cert f61_0.down) (cert f61_16384.down)) (link (cert f61_32768.down) (link (cert f61_49152.down) (link (link (link (link (link (overlapCover (k:=6) (cert f61_65536.down) (cert f61_65542.down) (by decide)) (cert f61_65558.down)) (cert f61_65622.down)) (cert f61_65878.down)) (cert f61_66390.down)) (cert f61_70486.down)))))⟩
-def f65_0 : PLift (chunk 3908083835305 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_16384 : PLift (chunk 257444284216893865 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_32768 : PLift (chunk 514884660349952425 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_49152 : PLift (chunk 772325036483010985 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_65536 : PLift (chunk 1029765412616069545 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_81920 : PLift (chunk 1287205788749128105 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_98304 : PLift (chunk 1544646164882186665 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_114688 : PLift (chunk 1802086541015245225 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_131072 : PLift (chunk 2059526917148303785 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_147456 : PLift (chunk 2316967293281362345 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_163840 : PLift (chunk 2574407669414420905 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_180224 : PLift (chunk 2831848045547479465 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_196608 : PLift (chunk 3089288421680538025 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_212992 : PLift (chunk 3346728797813596585 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_229376 : PLift (chunk 3604169173946655145 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_245760 : PLift (chunk 3861609550079713705 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_262144 : PLift (chunk 4119049926212772265 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_278528 : PLift (chunk 4376490302345830825 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_294912 : PLift (chunk 4633930678478889385 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_311296 : PLift (chunk 4891371054611947945 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_327680 : PLift (chunk 5148811430745006505 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_344064 : PLift (chunk 5406251806878065065 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_360448 : PLift (chunk 5663692183011123625 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def f65_376832 : PLift (chunk 5921132559144182185 15712913582340 0=true) := ⟨ by decide +kernel⟩
-def f65_376837 : PLift (chunk 5921211123712093885 15712913582340 2=true) := ⟨ by decide +kernel⟩
-def f65_376901 : PLift (chunk 5922216750181363645 15712913582340 7=true) := ⟨ by decide +kernel⟩
-def f65_378949 : PLift (chunk 5954396797197995965 15712913582340 8=true) := ⟨ by decide +kernel⟩
-def f65_383045 : PLift (chunk 6018756891231260605 15712913582340 9=true) := ⟨ by decide +kernel⟩
-def f65_391237 : PLift (chunk 6147477079297789885 15712913582340 10=true) := ⟨ by decide +kernel⟩
-def sm65 : PLift (Small 65 1) := ⟨ wide 65 12 1204332 299539 407621 (by decide +kernel)
-  (link (link (link (link (cert f65_0.down) (link (cert f65_16384.down) (cert f65_32768.down))) (link (cert f65_49152.down) (link (cert f65_65536.down) (cert f65_81920.down)))) (link (link (cert f65_98304.down) (link (cert f65_114688.down) (cert f65_131072.down))) (link (cert f65_147456.down) (link (cert f65_163840.down) (cert f65_180224.down))))) (link (link (link (cert f65_196608.down) (link (cert f65_212992.down) (cert f65_229376.down))) (link (cert f65_245760.down) (link (cert f65_262144.down) (cert f65_278528.down)))) (link (link (cert f65_294912.down) (link (cert f65_311296.down) (cert f65_327680.down))) (link (cert f65_344064.down) (link (cert f65_360448.down) (link (link (link (link (overlapCover (k:=5) (cert f65_376832.down) (cert f65_376837.down) (by decide)) (cert f65_376901.down)) (cert f65_378949.down)) (cert f65_383045.down)) (cert f65_391237.down)))))))⟩
-def f67_0 : PLift (chunk 47783373299839 89080133155266 10=true) := ⟨ by decide +kernel⟩
-def f67_16384 : PLift (chunk 1459536684989177983 89080133155266 10=true) := ⟨ by decide +kernel⟩
-def f67_32768 : PLift (chunk 2919025586605056127 89080133155266 10=true) := ⟨ by decide +kernel⟩
-def f67_49152 : PLift (chunk 4378514488220934271 89080133155266 0=true) := ⟨ by decide +kernel⟩
-def f67_49164 : PLift (chunk 4379583449818797463 89080133155266 0=true) := ⟨ by decide +kernel⟩
-def f67_49180 : PLift (chunk 4381008731949281719 89080133155266 2=true) := ⟨ by decide +kernel⟩
-def f67_49244 : PLift (chunk 4386709860471218743 89080133155266 3=true) := ⟨ by decide +kernel⟩
-def f67_49372 : PLift (chunk 4398112117515092791 89080133155266 7=true) := ⟨ by decide +kernel⟩
-def f67_51420 : PLift (chunk 4580548230217077559 89080133155266 8=true) := ⟨ by decide +kernel⟩
-def f67_55516 : PLift (chunk 4945420455621047095 89080133155266 10=true) := ⟨ by decide +kernel⟩
-def sm67 : PLift (Small 67 1) := ⟨ wide 67 66 6623826 3553079 71900 (by decide +kernel)
-  (link (link (cert f67_0.down) (cert f67_16384.down)) (link (cert f67_32768.down) (link (link (link (link (link (overlapCover (k:=12) (cert f67_49152.down) (cert f67_49164.down) (by decide)) (cert f67_49180.down)) (cert f67_49244.down)) (cert f67_49372.down)) (cert f67_51420.down)) (cert f67_55516.down))))⟩
-def f69_0 : PLift (chunk 19419549807615 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_16384 : PLift (chunk 501037997716452351 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_32768 : PLift (chunk 1002056575883097087 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_49152 : PLift (chunk 1503075154049741823 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_65536 : PLift (chunk 2004093732216386559 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_81920 : PLift (chunk 2505112310383031295 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_98304 : PLift (chunk 3006130888549676031 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_114688 : PLift (chunk 3507149466716320767 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_131072 : PLift (chunk 4008168044882965503 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_147456 : PLift (chunk 4509186623049610239 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_163840 : PLift (chunk 5010205201216254975 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def f69_180224 : PLift (chunk 5511223779382899711 30579747202554 0=true) := ⟨ by decide +kernel⟩
-def f69_180233 : PLift (chunk 5511498997107722697 30579747202554 1=true) := ⟨ by decide +kernel⟩
-def f69_180265 : PLift (chunk 5512477549018204425 30579747202554 5=true) := ⟨ by decide +kernel⟩
-def f69_180777 : PLift (chunk 5528134379585912073 30579747202554 8=true) := ⟨ by decide +kernel⟩
-def f69_184873 : PLift (chunk 5653389024127573257 30579747202554 9=true) := ⟨ by decide +kernel⟩
-def f69_193065 : PLift (chunk 5903898313210895625 30579747202554 10=true) := ⟨ by decide +kernel⟩
-def sm69 : PLift (Small 69 1) := ⟨ wide 69 22 2207942 1402145 209449 (by decide +kernel)
-  (link (link (link (cert f69_0.down) (link (cert f69_16384.down) (cert f69_32768.down))) (link (cert f69_49152.down) (link (cert f69_65536.down) (cert f69_81920.down)))) (link (link (cert f69_98304.down) (link (cert f69_114688.down) (cert f69_131072.down))) (link (cert f69_147456.down) (link (cert f69_163840.down) (link (link (link (link (overlapCover (k:=9) (cert f69_180224.down) (cert f69_180233.down) (by decide)) (cert f69_180265.down)) (cert f69_180777.down)) (cert f69_184873.down)) (cert f69_193065.down))))))⟩
-def f71_0 : PLift (chunk 12006277758511 100119462184910 10=true) := ⟨ by decide +kernel⟩
-def f71_16384 : PLift (chunk 1640369274715323951 100119462184910 10=true) := ⟨ by decide +kernel⟩
-def f71_32768 : PLift (chunk 3280726543152889391 100119462184910 0=true) := ⟨ by decide +kernel⟩
-def f71_32773 : PLift (chunk 3281227140463813941 100119462184910 1=true) := ⟨ by decide +kernel⟩
-def f71_32805 : PLift (chunk 3284430963253731061 100119462184910 2=true) := ⟨ by decide +kernel⟩
-def f71_32869 : PLift (chunk 3290838608833565301 100119462184910 3=true) := ⟨ by decide +kernel⟩
-def f71_32997 : PLift (chunk 3303653899993233781 100119462184910 4=true) := ⟨ by decide +kernel⟩
-def f71_33253 : PLift (chunk 3329284482312570741 100119462184910 7=true) := ⟨ by decide +kernel⟩
-def f71_35301 : PLift (chunk 3534329140867266421 100119462184910 8=true) := ⟨ by decide +kernel⟩
-def f71_39397 : PLift (chunk 3944418457976657781 100119462184910 9=true) := ⟨ by decide +kernel⟩
-def f71_47589 : PLift (chunk 4764597092195440501 100119462184910 10=true) := ⟨ by decide +kernel⟩
-def sm71 : PLift (Small 71 1) := ⟨ wide 71 35 7025270 842467 63973 (by decide +kernel)
-  (link (cert f71_0.down) (link (cert f71_16384.down) (link (link (link (link (link (link (link (overlapCover (k:=5) (cert f71_32768.down) (cert f71_32773.down) (by decide)) (cert f71_32805.down)) (cert f71_32869.down)) (cert f71_32997.down)) (cert f71_33253.down)) (cert f71_35301.down)) (cert f71_39397.down)) (cert f71_47589.down))))⟩
-def f73_0 : PLift (chunk 5358506627521 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_16384 : PLift (chunk 433693376761549249 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_32768 : PLift (chunk 867381395016470977 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_49152 : PLift (chunk 1301069413271392705 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_65536 : PLift (chunk 1734757431526314433 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_81920 : PLift (chunk 2168445449781236161 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_98304 : PLift (chunk 2602133468036157889 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_114688 : PLift (chunk 3035821486291079617 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_131072 : PLift (chunk 3469509504546001345 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_147456 : PLift (chunk 3903197522800923073 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_163840 : PLift (chunk 4336885541055844801 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_180224 : PLift (chunk 4770573559310766529 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_196608 : PLift (chunk 5204261577565688257 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def f73_212992 : PLift (chunk 5637949595820609985 26470215957942 0=true) := ⟨ by decide +kernel⟩
-def f73_213007 : PLift (chunk 5638346649059979115 26470215957942 1=true) := ⟨ by decide +kernel⟩
-def f73_213039 : PLift (chunk 5639193695970633259 26470215957942 4=true) := ⟨ by decide +kernel⟩
-def f73_213295 : PLift (chunk 5645970071255866411 26470215957942 8=true) := ⟨ by decide +kernel⟩
-def f73_217391 : PLift (chunk 5754392075819596843 26470215957942 9=true) := ⟨ by decide +kernel⟩
-def f73_225583 : PLift (chunk 5971236084947057707 26470215957942 10=true) := ⟨ by decide +kernel⟩
-def sm73 : PLift (Small 73 1) := ⟨ wide 73 9 1806498 365699 241967 (by decide +kernel)
-  (link (link (link (cert f73_0.down) (link (cert f73_16384.down) (cert f73_32768.down))) (link (link (cert f73_49152.down) (cert f73_65536.down)) (link (cert f73_81920.down) (cert f73_98304.down)))) (link (link (cert f73_114688.down) (link (cert f73_131072.down) (cert f73_147456.down))) (link (link (cert f73_163840.down) (cert f73_180224.down)) (link (cert f73_196608.down) (link (link (link (link (overlapCover (k:=15) (cert f73_212992.down) (cert f73_213007.down) (by decide)) (cert f73_213039.down)) (cert f73_213295.down)) (cert f73_217391.down)) (cert f73_225583.down))))))⟩
-def f77_0 : PLift (chunk 33762619641751 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def f77_16384 : PLift (chunk 762453338090622871 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def f77_32768 : PLift (chunk 1524872913561603991 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def f77_49152 : PLift (chunk 2287292489032585111 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def f77_65536 : PLift (chunk 3049712064503566231 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def f77_81920 : PLift (chunk 3812131639974547351 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def f77_98304 : PLift (chunk 4574551215445528471 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def f77_114688 : PLift (chunk 5336970790916509591 46534397916930 0=true) := ⟨ by decide +kernel⟩
-def f77_114694 : PLift (chunk 5337249997304011171 46534397916930 1=true) := ⟨ by decide +kernel⟩
-def f77_114726 : PLift (chunk 5338739098037352931 46534397916930 3=true) := ⟨ by decide +kernel⟩
-def f77_114854 : PLift (chunk 5344695500970719971 46534397916930 4=true) := ⟨ by decide +kernel⟩
-def f77_115110 : PLift (chunk 5356608306837454051 46534397916930 7=true) := ⟨ by decide +kernel⟩
-def f77_117158 : PLift (chunk 5451910753771326691 46534397916930 8=true) := ⟨ by decide +kernel⟩
-def f77_121254 : PLift (chunk 5642515647639071971 46534397916930 10=true) := ⟨ by decide +kernel⟩
-def sm77 : PLift (Small 77 1) := ⟨ wide 77 30 3010830 2184481 137638 (by decide +kernel)
-  (link (link (link (cert f77_0.down) (cert f77_16384.down)) (link (cert f77_32768.down) (cert f77_49152.down))) (link (link (cert f77_65536.down) (cert f77_81920.down)) (link (cert f77_98304.down) (link (link (link (link (link (overlapCover (k:=6) (cert f77_114688.down) (cert f77_114694.down) (by decide)) (cert f77_114726.down)) (cert f77_114854.down)) (cert f77_115110.down)) (cert f77_117158.down)) (cert f77_121254.down)))))⟩
-def f79_0 : PLift (chunk 92867348424553 124132017300486 10=true) := ⟨ by decide +kernel⟩
-def f79_16384 : PLift (chunk 2033871838799587177 124132017300486 10=true) := ⟨ by decide +kernel⟩
-def f79_32768 : PLift (chunk 4067650810250749801 124132017300486 0=true) := ⟨ by decide +kernel⟩
-def f79_32781 : PLift (chunk 4069264526475656119 124132017300486 3=true) := ⟨ by decide +kernel⟩
-def f79_32909 : PLift (chunk 4085153424690118327 124132017300486 4=true) := ⟨ by decide +kernel⟩
-def f79_33165 : PLift (chunk 4116931221119042743 124132017300486 7=true) := ⟨ by decide +kernel⟩
-def f79_35213 : PLift (chunk 4371153592550438071 124132017300486 10=true) := ⟨ by decide +kernel⟩
-def sm79 : PLift (Small 79 1) := ⟨ wide 79 39 7828158 5856509 51597 (by decide +kernel)
-  (link (cert f79_0.down) (link (cert f79_16384.down) (link (link (link (overlapCover (k:=13) (cert f79_32768.down) (cert f79_32781.down) (by decide)) (cert f79_32909.down)) (cert f79_33165.down)) (cert f79_35213.down))))⟩
-def f83_0 : PLift (chunk 73447798817661 137105243386418 10=true) := ⟨ by decide +kernel⟩
-def f83_16384 : PLift (chunk 2246405755441890173 137105243386418 0=true) := ⟨ by decide +kernel⟩
-def f83_16395 : PLift (chunk 2247913913119140771 137105243386418 0=true) := ⟨ by decide +kernel⟩
-def f83_16411 : PLift (chunk 2250107597013323459 137105243386418 1=true) := ⟨ by decide +kernel⟩
-def f83_16443 : PLift (chunk 2254494964801688835 137105243386418 2=true) := ⟨ by decide +kernel⟩
-def f83_16507 : PLift (chunk 2263269700378419587 137105243386418 5=true) := ⟨ by decide +kernel⟩
-def f83_17019 : PLift (chunk 2333467584992265603 137105243386418 6=true) := ⟨ by decide +kernel⟩
-def f83_18043 : PLift (chunk 2473863354219957635 137105243386418 8=true) := ⟨ by decide +kernel⟩
-def f83_22139 : PLift (chunk 3035446431130725763 137105243386418 9=true) := ⟨ by decide +kernel⟩
-def f83_30331 : PLift (chunk 4158612584952262019 137105243386418 10=true) := ⟨ by decide +kernel⟩
-def sm83 : PLift (Small 83 1) := ⟨ wide 83 82 8229602 4408629 46715 (by decide +kernel)
-  (link (cert f83_0.down) (link (link (link (link (link (link (link (overlapCover (k:=11) (cert f83_16384.down) (cert f83_16395.down) (by decide)) (cert f83_16411.down)) (cert f83_16443.down)) (cert f83_16507.down)) (cert f83_17019.down)) (cert f83_18043.down)) (cert f83_22139.down)) (cert f83_30331.down)))⟩
-def f85_0 : PLift (chunk 12771778676625 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_16384 : PLift (chunk 224447971484419985 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_32768 : PLift (chunk 448883171190163345 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_49152 : PLift (chunk 673318370895906705 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_65536 : PLift (chunk 897753570601650065 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_81920 : PLift (chunk 1122188770307393425 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_98304 : PLift (chunk 1346623970013136785 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_114688 : PLift (chunk 1571059169718880145 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_131072 : PLift (chunk 1795494369424623505 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_147456 : PLift (chunk 2019929569130366865 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_163840 : PLift (chunk 2244364768836110225 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_180224 : PLift (chunk 2468799968541853585 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_196608 : PLift (chunk 2693235168247596945 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_212992 : PLift (chunk 2917670367953340305 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_229376 : PLift (chunk 3142105567659083665 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_245760 : PLift (chunk 3366540767364827025 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_262144 : PLift (chunk 3590975967070570385 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_278528 : PLift (chunk 3815411166776313745 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_294912 : PLift (chunk 4039846366482057105 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_311296 : PLift (chunk 4264281566187800465 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_327680 : PLift (chunk 4488716765893543825 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_344064 : PLift (chunk 4713151965599287185 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_360448 : PLift (chunk 4937587165305030545 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_376832 : PLift (chunk 5162022365010773905 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_393216 : PLift (chunk 5386457564716517265 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_409600 : PLift (chunk 5610892764422260625 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_425984 : PLift (chunk 5835327964128003985 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def f85_442368 : PLift (chunk 6059763163833747345 13698437482040 0=true) := ⟨ by decide +kernel⟩
-def f85_442380 : PLift (chunk 6059927545083531825 13698437482040 1=true) := ⟨ by decide +kernel⟩
-def f85_442412 : PLift (chunk 6060365895082957105 13698437482040 2=true) := ⟨ by decide +kernel⟩
-def f85_442476 : PLift (chunk 6061242595081807665 13698437482040 5=true) := ⟨ by decide +kernel⟩
-def f85_442988 : PLift (chunk 6068256195072612145 13698437482040 9=true) := ⟨ by decide +kernel⟩
-def f85_451180 : PLift (chunk 6180473794925483825 13698437482040 10=true) := ⟨ by decide +kernel⟩
-def sm85 : PLift (Small 85 1) := ⟨ wide 85 8 802888 748575 467564 (by decide +kernel)
-  (link (link (link (link (cert f85_0.down) (link (cert f85_16384.down) (cert f85_32768.down))) (link (link (cert f85_49152.down) (cert f85_65536.down)) (link (cert f85_81920.down) (cert f85_98304.down)))) (link (link (cert f85_114688.down) (link (cert f85_131072.down) (cert f85_147456.down))) (link (link (cert f85_163840.down) (cert f85_180224.down)) (link (cert f85_196608.down) (cert f85_212992.down))))) (link (link (link (cert f85_229376.down) (link (cert f85_245760.down) (cert f85_262144.down))) (link (link (cert f85_278528.down) (cert f85_294912.down)) (link (cert f85_311296.down) (cert f85_327680.down)))) (link (link (cert f85_344064.down) (link (cert f85_360448.down) (cert f85_376832.down))) (link (link (cert f85_393216.down) (cert f85_409600.down)) (link (cert f85_425984.down) (link (link (link (link (overlapCover (k:=12) (cert f85_442368.down) (cert f85_442380.down) (by decide)) (cert f85_442412.down)) (cert f85_442476.down)) (cert f85_442988.down)) (cert f85_451180.down)))))))⟩
-def f87_0 : PLift (chunk 39362863200585 49072637803308 10=true) := ⟨ by decide +kernel⟩
-def f87_16384 : PLift (chunk 804045460632598857 49072637803308 10=true) := ⟨ by decide +kernel⟩
-def f87_32768 : PLift (chunk 1608051558401997129 49072637803308 10=true) := ⟨ by decide +kernel⟩
-def f87_49152 : PLift (chunk 2412057656171395401 49072637803308 10=true) := ⟨ by decide +kernel⟩
-def f87_65536 : PLift (chunk 3216063753940793673 49072637803308 10=true) := ⟨ by decide +kernel⟩
-def f87_81920 : PLift (chunk 4020069851710191945 49072637803308 10=true) := ⟨ by decide +kernel⟩
-def f87_98304 : PLift (chunk 4824075949479590217 49072637803308 0=true) := ⟨ by decide +kernel⟩
-def f87_98311 : PLift (chunk 4824419457944213373 49072637803308 0=true) := ⟨ by decide +kernel⟩
-def f87_98327 : PLift (chunk 4825204620149066301 49072637803308 2=true) := ⟨ by decide +kernel⟩
-def f87_98391 : PLift (chunk 4828345268968478013 49072637803308 3=true) := ⟨ by decide +kernel⟩
-def f87_98519 : PLift (chunk 4834626566607301437 49072637803308 4=true) := ⟨ by decide +kernel⟩
-def f87_98775 : PLift (chunk 4847189161884948285 49072637803308 6=true) := ⟨ by decide +kernel⟩
-def f87_99799 : PLift (chunk 4897439542995535677 49072637803308 7=true) := ⟨ by decide +kernel⟩
-def f87_101847 : PLift (chunk 4997940305216710461 49072637803308 8=true) := ⟨ by decide +kernel⟩
-def f87_105943 : PLift (chunk 5198941829659060029 49072637803308 9=true) := ⟨ by decide +kernel⟩
-def f87_114135 : PLift (chunk 5600944878543759165 49072637803308 10=true) := ⟨ by decide +kernel⟩
-def sm87 : PLift (Small 87 1) := ⟨ wide 87 28 2810108 2254085 130519 (by decide +kernel)
-  (link (link (cert f87_0.down) (link (cert f87_16384.down) (cert f87_32768.down))) (link (link (cert f87_49152.down) (cert f87_65536.down)) (link (cert f87_81920.down) (link (link (link (link (link (link (link (link (overlapCover (k:=7) (cert f87_98304.down) (cert f87_98311.down) (by decide)) (cert f87_98327.down)) (cert f87_98391.down)) (cert f87_98519.down)) (cert f87_98775.down)) (cert f87_99799.down)) (cert f87_101847.down)) (cert f87_105943.down)) (cert f87_114135.down)))))⟩
-def f89_0 : PLift (chunk 30942353101331 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_16384 : PLift (chunk 646272296799932947 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_32768 : PLift (chunk 1292513651246764563 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_49152 : PLift (chunk 1938755005693596179 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_65536 : PLift (chunk 2584996360140427795 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_81920 : PLift (chunk 3231237714587259411 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_98304 : PLift (chunk 3877479069034091027 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_114688 : PLift (chunk 4523720423480922643 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def f89_131072 : PLift (chunk 5169961777927754259 39443442043874 0=true) := ⟨ by decide +kernel⟩
-def f89_131086 : PLift (chunk 5170513986116368495 39443442043874 2=true) := ⟨ by decide +kernel⟩
-def f89_131150 : PLift (chunk 5173038366407176431 39443442043874 5=true) := ⟨ by decide +kernel⟩
-def f89_131662 : PLift (chunk 5193233408733639919 39443442043874 7=true) := ⟨ by decide +kernel⟩
-def f89_133710 : PLift (chunk 5274013578039493871 39443442043874 8=true) := ⟨ by decide +kernel⟩
-def f89_137806 : PLift (chunk 5435573916651201775 39443442043874 9=true) := ⟨ by decide +kernel⟩
-def f89_145998 : PLift (chunk 5758694593874617583 39443442043874 10=true) := ⟨ by decide +kernel⟩
-def sm89 : PLift (Small 89 1) := ⟨ wide 89 11 2207942 1732073 162382 (by decide +kernel)
-  (link (link (link (cert f89_0.down) (cert f89_16384.down)) (link (cert f89_32768.down) (cert f89_49152.down))) (link (link (cert f89_65536.down) (cert f89_81920.down)) (link (cert f89_98304.down) (link (cert f89_114688.down) (link (link (link (link (link (overlapCover (k:=14) (cert f89_131072.down) (cert f89_131086.down) (by decide)) (cert f89_131150.down)) (cert f89_131662.down)) (cert f89_133710.down)) (cert f89_137806.down)) (cert f89_145998.down))))))⟩
-def f91_0 : PLift (chunk 765501118837 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_16384 : PLift (chunk 360417292087400821 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_32768 : PLift (chunk 720833818673682805 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_49152 : PLift (chunk 1081250345259964789 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_65536 : PLift (chunk 1441666871846246773 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_81920 : PLift (chunk 1802083398432528757 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_98304 : PLift (chunk 2162499925018810741 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_114688 : PLift (chunk 2522916451605092725 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_131072 : PLift (chunk 2883332978191374709 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_147456 : PLift (chunk 3243749504777656693 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_163840 : PLift (chunk 3604166031363938677 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_180224 : PLift (chunk 3964582557950220661 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_196608 : PLift (chunk 4324999084536502645 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_212992 : PLift (chunk 4685415611122784629 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_229376 : PLift (chunk 5045832137709066613 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_245760 : PLift (chunk 5406248664295348597 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def f91_262144 : PLift (chunk 5766665190881630581 21998079015276 0=true) := ⟨ by decide +kernel⟩
-def f91_262150 : PLift (chunk 5766797179355722237 21998079015276 0=true) := ⟨ by decide +kernel⟩
-def f91_262166 : PLift (chunk 5767149148619966653 21998079015276 2=true) := ⟨ by decide +kernel⟩
-def f91_262230 : PLift (chunk 5768557025676944317 21998079015276 4=true) := ⟨ by decide +kernel⟩
-def f91_262486 : PLift (chunk 5774188533904854973 21998079015276 8=true) := ⟨ by decide +kernel⟩
-def f91_266582 : PLift (chunk 5864292665551425469 21998079015276 9=true) := ⟨ by decide +kernel⟩
-def f91_274774 : PLift (chunk 6044500928844566461 21998079015276 10=true) := ⟨ by decide +kernel⟩
-def sm91 : PLift (Small 91 1) := ⟨ wide 91 12 1204332 41909 291158 (by decide +kernel)
-  (link (link (link (link (cert f91_0.down) (cert f91_16384.down)) (link (cert f91_32768.down) (cert f91_49152.down))) (link (link (cert f91_65536.down) (cert f91_81920.down)) (link (cert f91_98304.down) (cert f91_114688.down)))) (link (link (link (cert f91_131072.down) (cert f91_147456.down)) (link (cert f91_163840.down) (cert f91_180224.down))) (link (link (cert f91_196608.down) (cert f91_212992.down)) (link (cert f91_229376.down) (link (cert f91_245760.down) (link (link (link (link (link (overlapCover (k:=6) (cert f91_262144.down) (cert f91_262150.down) (by decide)) (cert f91_262166.down)) (cert f91_262230.down)) (cert f91_262486.down)) (cert f91_266582.down)) (cert f91_274774.down)))))))⟩
-def f93_0 : PLift (chunk 3344030527221 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_16384 : PLift (chunk 306951484804558581 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_32768 : PLift (chunk 613899625578589941 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_49152 : PLift (chunk 920847766352621301 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_65536 : PLift (chunk 1227795907126652661 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_81920 : PLift (chunk 1534744047900684021 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_98304 : PLift (chunk 1841692188674715381 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_114688 : PLift (chunk 2148640329448746741 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_131072 : PLift (chunk 2455588470222778101 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_147456 : PLift (chunk 2762536610996809461 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_163840 : PLift (chunk 3069484751770840821 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_180224 : PLift (chunk 3376432892544872181 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_196608 : PLift (chunk 3683381033318903541 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_212992 : PLift (chunk 3990329174092934901 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_229376 : PLift (chunk 4297277314866966261 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_245760 : PLift (chunk 4604225455640997621 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_262144 : PLift (chunk 4911173596415028981 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_278528 : PLift (chunk 5218121737189060341 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_294912 : PLift (chunk 5525069877963091701 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def f93_311296 : PLift (chunk 5832018018737123061 18734627732790 0=true) := ⟨ by decide +kernel⟩
-def f93_311299 : PLift (chunk 5832074222620321431 18734627732790 0=true) := ⟨ by decide +kernel⟩
-def f93_311315 : PLift (chunk 5832373976664046071 18734627732790 1=true) := ⟨ by decide +kernel⟩
-def f93_311347 : PLift (chunk 5832973484751495351 18734627732790 2=true) := ⟨ by decide +kernel⟩
-def f93_311411 : PLift (chunk 5834172500926393911 18734627732790 4=true) := ⟨ by decide +kernel⟩
-def f93_311667 : PLift (chunk 5838968565625988151 18734627732790 5=true) := ⟨ by decide +kernel⟩
-def f93_312179 : PLift (chunk 5848560695025176631 18734627732790 6=true) := ⟨ by decide +kernel⟩
-def f93_313203 : PLift (chunk 5867744953823553591 18734627732790 8=true) := ⟨ by decide +kernel⟩
-def f93_317299 : PLift (chunk 5944481989017061431 18734627732790 9=true) := ⟨ by decide +kernel⟩
-def f93_325491 : PLift (chunk 6097956059404077111 18734627732790 10=true) := ⟨ by decide +kernel⟩
-def sm93 : PLift (Small 93 1) := ⟨ wide 93 10 1003610 179139 341875 (by decide +kernel)
-  (link (link (link (link (cert f93_0.down) (cert f93_16384.down)) (link (cert f93_32768.down) (link (cert f93_49152.down) (cert f93_65536.down)))) (link (link (cert f93_81920.down) (cert f93_98304.down)) (link (cert f93_114688.down) (link (cert f93_131072.down) (cert f93_147456.down))))) (link (link (link (cert f93_163840.down) (cert f93_180224.down)) (link (cert f93_196608.down) (link (cert f93_212992.down) (cert f93_229376.down)))) (link (link (cert f93_245760.down) (cert f93_262144.down)) (link (cert f93_278528.down) (link (cert f93_294912.down) (link (link (link (link (link (link (link (link (overlapCover (k:=3) (cert f93_311296.down) (cert f93_311299.down) (by decide)) (cert f93_311315.down)) (cert f93_311347.down)) (cert f93_311411.down)) (cert f93_311667.down)) (cert f93_312179.down)) (cert f93_313203.down)) (cert f93_317299.down)) (cert f93_325491.down)))))))⟩
-def f95_0 : PLift (chunk 58298938543405 68895082630260 10=true) := ⟨ by decide +kernel⟩
-def f95_16384 : PLift (chunk 1128835332752723245 68895082630260 10=true) := ⟨ by decide +kernel⟩
-def f95_32768 : PLift (chunk 2257612366566903085 68895082630260 10=true) := ⟨ by decide +kernel⟩
-def f95_49152 : PLift (chunk 3386389400381082925 68895082630260 10=true) := ⟨ by decide +kernel⟩
-def f95_65536 : PLift (chunk 4515166434195262765 68895082630260 0=true) := ⟨ by decide +kernel⟩
-def f95_65542 : PLift (chunk 4515579804691044325 68895082630260 1=true) := ⟨ by decide +kernel⟩
-def f95_65574 : PLift (chunk 4517784447335212645 68895082630260 4=true) := ⟨ by decide +kernel⟩
-def f95_65830 : PLift (chunk 4535421588488559205 68895082630260 5=true) := ⟨ by decide +kernel⟩
-def f95_66342 : PLift (chunk 4570695870795252325 68895082630260 7=true) := ⟨ by decide +kernel⟩
-def f95_68390 : PLift (chunk 4711793000022024805 68895082630260 9=true) := ⟨ by decide +kernel⟩
-def f95_76582 : PLift (chunk 5276181516929114725 68895082630260 10=true) := ⟨ by decide +kernel⟩
-def sm95 : PLift (Small 95 1) := ⟨ wide 95 36 3612996 3057313 92966 (by decide +kernel)
-  (link (link (cert f95_0.down) (cert f95_16384.down)) (link (cert f95_32768.down) (link (cert f95_49152.down) (link (link (link (link (link (overlapCover (k:=6) (cert f95_65536.down) (cert f95_65542.down) (by decide)) (cert f95_65574.down)) (cert f95_65830.down)) (cert f95_66342.down)) (cert f95_68390.down)) (cert f95_76582.down)))))⟩
-def f97_0 : PLift (chunk 12127146324529 93794007229968 10=true) := ⟨ by decide +kernel⟩
-def f97_16384 : PLift (chunk 1536733141602120241 93794007229968 10=true) := ⟨ by decide +kernel⟩
-def f97_32768 : PLift (chunk 3073454156057915953 93794007229968 10=true) := ⟨ by decide +kernel⟩
-def f97_49152 : PLift (chunk 4610175170513711665 93794007229968 0=true) := ⟨ by decide +kernel⟩
-def f97_49167 : PLift (chunk 4611582080622161185 93794007229968 0=true) := ⟨ by decide +kernel⟩
-def f97_49183 : PLift (chunk 4613082784737840673 93794007229968 1=true) := ⟨ by decide +kernel⟩
-def f97_49215 : PLift (chunk 4616084192969199649 93794007229968 3=true) := ⟨ by decide +kernel⟩
-def f97_49343 : PLift (chunk 4628089825894635553 93794007229968 5=true) := ⟨ by decide +kernel⟩
-def f97_49855 : PLift (chunk 4676112357596379169 93794007229968 7=true) := ⟨ by decide +kernel⟩
-def f97_51903 : PLift (chunk 4868202484403353633 93794007229968 10=true) := ⟨ by decide +kernel⟩
-def sm97 : PLift (Small 97 1) := ⟨ wide 97 48 4817328 622859 68287 (by decide +kernel)
-  (link (link (cert f97_0.down) (cert f97_16384.down)) (link (cert f97_32768.down) (link (link (link (link (link (overlapCover (k:=15) (cert f97_49152.down) (cert f97_49167.down) (by decide)) (cert f97_49183.down)) (cert f97_49215.down)) (cert f97_49343.down)) (cert f97_49855.down)) (cert f97_51903.down))))⟩
-def f101_0 : PLift (chunk 157652899810201 203462086130300 0=true) := ⟨ by decide +kernel⟩
-def f101_7 : PLift (chunk 1581887502722301 203462086130300 0=true) := ⟨ by decide +kernel⟩
-def f101_23 : PLift (chunk 4837280880807101 203462086130300 1=true) := ⟨ by decide +kernel⟩
-def f101_55 : PLift (chunk 11348067636976701 203462086130300 2=true) := ⟨ by decide +kernel⟩
-def f101_119 : PLift (chunk 24369641149315901 203462086130300 3=true) := ⟨ by decide +kernel⟩
-def f101_247 : PLift (chunk 50412788173994301 203462086130300 5=true) := ⟨ by decide +kernel⟩
-def f101_759 : PLift (chunk 154585376272707901 203462086130300 7=true) := ⟨ by decide +kernel⟩
-def f101_2807 : PLift (chunk 571275728667562301 203462086130300 8=true) := ⟨ by decide +kernel⟩
-def f101_6903 : PLift (chunk 1404656433457271101 203462086130300 9=true) := ⟨ by decide +kernel⟩
-def f101_15095 : PLift (chunk 3071417843036688701 203462086130300 10=true) := ⟨ by decide +kernel⟩
-def sm101 : PLift (Small 101 1) := ⟨ wide 101 100 10036100 7776487 31479 (by decide +kernel)
-  (link (link (link (link (link (link (link (link (overlapCover (k:=7) (cert f101_0.down) (cert f101_7.down) (by decide)) (cert f101_23.down)) (cert f101_55.down)) (cert f101_119.down)) (cert f101_247.down)) (cert f101_759.down)) (cert f101_2807.down)) (cert f101_6903.down)) (cert f101_15095.down))⟩
-def f103_0 : PLift (chunk 92625611292517 211640859097518 0=true) := ⟨ by decide +kernel⟩
-def f103_7 : PLift (chunk 1574111624975143 211640859097518 0=true) := ⟨ by decide +kernel⟩
-def f103_23 : PLift (chunk 4960365370535431 211640859097518 1=true) := ⟨ by decide +kernel⟩
-def f103_55 : PLift (chunk 11732872861656007 211640859097518 5=true) := ⟨ by decide +kernel⟩
-def f103_567 : PLift (chunk 120092992719585223 211640859097518 6=true) := ⟨ by decide +kernel⟩
-def f103_1591 : PLift (chunk 336813232435443655 211640859097518 8=true) := ⟨ by decide +kernel⟩
-def f103_5687 : PLift (chunk 1203694191298877383 211640859097518 9=true) := ⟨ by decide +kernel⟩
-def f103_13879 : PLift (chunk 2937456109025744839 211640859097518 10=true) := ⟨ by decide +kernel⟩
-def sm103 : PLift (Small 103 1) := ⟨ wide 103 51 10236822 4480193 30263 (by decide +kernel)
-  (link (link (link (link (link (link (overlapCover (k:=7) (cert f103_0.down) (cert f103_7.down) (by decide)) (cert f103_23.down)) (cert f103_55.down)) (cert f103_567.down)) (cert f103_1591.down)) (cert f103_5687.down)) (cert f103_13879.down))⟩
-def f107_0 : PLift (chunk 3021714351173 228481879296026 0=true) := ⟨ by decide +kernel⟩
-def f107_1 : PLift (chunk 231503593647199 228481879296026 3=true) := ⟨ by decide +kernel⟩
-def f107_129 : PLift (chunk 29477184143538527 228481879296026 4=true) := ⟨ by decide +kernel⟩
-def f107_385 : PLift (chunk 87968545243321183 228481879296026 6=true) := ⟨ by decide +kernel⟩
-def f107_1409 : PLift (chunk 321933989642451807 228481879296026 7=true) := ⟨ by decide +kernel⟩
-def f107_3457 : PLift (chunk 789864878440713055 228481879296026 9=true) := ⟨ by decide +kernel⟩
-def f107_11649 : PLift (chunk 2661588433633758047 228481879296026 10=true) := ⟨ by decide +kernel⟩
-def sm107 : PLift (Small 107 1) := ⟨ wide 107 106 10638266 140693 28033 (by decide +kernel)
-  (link (link (link (link (link (overlapCover (k:=1) (cert f107_0.down) (cert f107_1.down) (by decide)) (cert f107_129.down)) (cert f107_385.down)) (cert f107_1409.down)) (cert f107_3457.down)) (cert f107_11649.down))⟩
-def f109_0 : PLift (chunk 27840059906869 79048042175772 10=true) := ⟨ by decide +kernel⟩
-def f109_16384 : PLift (chunk 1295150963067755317 79048042175772 10=true) := ⟨ by decide +kernel⟩
-def f109_32768 : PLift (chunk 2590274086075603765 79048042175772 10=true) := ⟨ by decide +kernel⟩
-def f109_49152 : PLift (chunk 3885397209083452213 79048042175772 0=true) := ⟨ by decide +kernel⟩
-def f109_49154 : PLift (chunk 3885555305167803757 79048042175772 3=true) := ⟨ by decide +kernel⟩
-def f109_49282 : PLift (chunk 3895673454566302573 79048042175772 6=true) := ⟨ by decide +kernel⟩
-def f109_50306 : PLift (chunk 3976618649754293101 79048042175772 7=true) := ⟨ by decide +kernel⟩
-def f109_52354 : PLift (chunk 4138509040130274157 79048042175772 8=true) := ⟨ by decide +kernel⟩
-def f109_56450 : PLift (chunk 4462289820882236269 79048042175772 9=true) := ⟨ by decide +kernel⟩
-def f109_64642 : PLift (chunk 5109851382386160493 79048042175772 10=true) := ⟨ by decide +kernel⟩
-def sm109 : PLift (Small 109 1) := ⟨ wide 109 36 3612996 1272467 81026 (by decide +kernel)
-  (link (link (cert f109_0.down) (cert f109_16384.down)) (link (cert f109_32768.down) (link (link (link (link (link (overlapCover (k:=2) (cert f109_49152.down) (cert f109_49154.down) (by decide)) (cert f109_49282.down)) (cert f109_50306.down)) (cert f109_52354.down)) (cert f109_56450.down)) (cert f109_64642.down))))⟩
-def f113_0 : PLift (chunk 31466116887409 63738023813492 10=true) := ⟨ by decide +kernel⟩
-def f113_16384 : PLift (chunk 1044315248277140337 63738023813492 10=true) := ⟨ by decide +kernel⟩
-def f113_32768 : PLift (chunk 2088599030437393265 63738023813492 10=true) := ⟨ by decide +kernel⟩
-def f113_49152 : PLift (chunk 3132882812597646193 63738023813492 10=true) := ⟨ by decide +kernel⟩
-def f113_65536 : PLift (chunk 4177166594757899121 63738023813492 10=true) := ⟨ by decide +kernel⟩
-def f113_81920 : PLift (chunk 5221450376918152049 63738023813492 0=true) := ⟨ by decide +kernel⟩
-def f113_81928 : PLift (chunk 5221960281108659985 63738023813492 3=true) := ⟨ by decide +kernel⟩
-def f113_82056 : PLift (chunk 5230118748156786961 63738023813492 7=true) := ⟨ by decide +kernel⟩
-def f113_84104 : PLift (chunk 5360654220926818577 63738023813492 10=true) := ⟨ by decide +kernel⟩
-def sm113 : PLift (Small 113 1) := ⟨ wide 113 28 2810108 1387291 100488 (by decide +kernel)
-  (link (link (cert f113_0.down) (link (cert f113_16384.down) (cert f113_32768.down))) (link (cert f113_49152.down) (link (cert f113_65536.down) (link (link (overlapCover (k:=8) (cert f113_81920.down) (cert f113_81928.down) (by decide)) (cert f113_82056.down)) (cert f113_84104.down)))))⟩
-def f115_0 : PLift (chunk 70385795145205 101932490675180 10=true) := ⟨ by decide +kernel⟩
-def f115_16384 : PLift (chunk 1670132313017294325 101932490675180 10=true) := ⟨ by decide +kernel⟩
-def f115_32768 : PLift (chunk 3340194240239443445 101932490675180 0=true) := ⟨ by decide +kernel⟩
-def f115_32771 : PLift (chunk 3340500037711468985 101932490675180 0=true) := ⟨ by decide +kernel⟩
-def f115_32787 : PLift (chunk 3342130957562271865 101932490675180 1=true) := ⟨ by decide +kernel⟩
-def f115_32819 : PLift (chunk 3345392797263877625 101932490675180 2=true) := ⟨ by decide +kernel⟩
-def f115_32883 : PLift (chunk 3351916476667089145 101932490675180 4=true) := ⟨ by decide +kernel⟩
-def f115_33139 : PLift (chunk 3378011194279935225 101932490675180 6=true) := ⟨ by decide +kernel⟩
-def f115_34163 : PLift (chunk 3482390064731319545 101932490675180 8=true) := ⟨ by decide +kernel⟩
-def f115_38259 : PLift (chunk 3899905546536856825 101932490675180 9=true) := ⟨ by decide +kernel⟩
-def f115_46451 : PLift (chunk 4734936510147931385 101932490675180 10=true) := ⟨ by decide +kernel⟩
-def sm115 : PLift (Small 115 1) := ⟨ wide 115 44 4415884 3049229 62835 (by decide +kernel)
-  (link (cert f115_0.down) (link (cert f115_16384.down) (link (link (link (link (link (link (link (overlapCover (k:=3) (cert f115_32768.down) (cert f115_32771.down) (by decide)) (cert f115_32787.down)) (cert f115_32819.down)) (cert f115_32883.down)) (cert f115_33139.down)) (cert f115_34163.down)) (cert f115_38259.down)) (cert f115_46451.down))))⟩
-def f119_0 : PLift (chunk 56606778619153 57533437424568 10=true) := ⟨ by decide +kernel⟩
-def f119_16384 : PLift (chunk 942684445542741265 57533437424568 10=true) := ⟨ by decide +kernel⟩
-def f119_32768 : PLift (chunk 1885312284306863377 57533437424568 10=true) := ⟨ by decide +kernel⟩
-def f119_49152 : PLift (chunk 2827940123070985489 57533437424568 10=true) := ⟨ by decide +kernel⟩
-def f119_65536 : PLift (chunk 3770567961835107601 57533437424568 10=true) := ⟨ by decide +kernel⟩
-def f119_81920 : PLift (chunk 4713195800599229713 57533437424568 0=true) := ⟨ by decide +kernel⟩
-def f119_81932 : PLift (chunk 4713886201848324529 57533437424568 0=true) := ⟨ by decide +kernel⟩
-def f119_81948 : PLift (chunk 4714806736847117617 57533437424568 2=true) := ⟨ by decide +kernel⟩
-def f119_82012 : PLift (chunk 4718488876842289969 57533437424568 3=true) := ⟨ by decide +kernel⟩
-def f119_82140 : PLift (chunk 4725853156832634673 57533437424568 5=true) := ⟨ by decide +kernel⟩
-def f119_82652 : PLift (chunk 4755310276794013489 57533437424568 8=true) := ⟨ by decide +kernel⟩
-def f119_86748 : PLift (chunk 4990967236485044017 57533437424568 9=true) := ⟨ by decide +kernel⟩
-def f119_94940 : PLift (chunk 5462281155867105073 57533437424568 10=true) := ⟨ by decide +kernel⟩
-def sm119 : PLift (Small 119 1) := ⟨ wide 119 24 2408664 2369869 111324 (by decide +kernel)
-  (link (link (cert f119_0.down) (link (cert f119_16384.down) (cert f119_32768.down))) (link (cert f119_49152.down) (link (cert f119_65536.down) (link (link (link (link (link (link (overlapCover (k:=12) (cert f119_81920.down) (cert f119_81932.down) (by decide)) (cert f119_81948.down)) (cert f119_82012.down)) (cert f119_82140.down)) (cert f119_82652.down)) (cert f119_86748.down)) (cert f119_94940.down)))))⟩
-def f123_0 : PLift (chunk 16639572789201 49556112067380 10=true) := ⟨ by decide +kernel⟩
-def f123_16384 : PLift (chunk 811943979684743121 49556112067380 10=true) := ⟨ by decide +kernel⟩
-def f123_32768 : PLift (chunk 1623871319796697041 49556112067380 10=true) := ⟨ by decide +kernel⟩
-def f123_49152 : PLift (chunk 2435798659908650961 49556112067380 10=true) := ⟨ by decide +kernel⟩
-def f123_65536 : PLift (chunk 3247726000020604881 49556112067380 10=true) := ⟨ by decide +kernel⟩
-def f123_81920 : PLift (chunk 4059653340132558801 49556112067380 10=true) := ⟨ by decide +kernel⟩
-def f123_98304 : PLift (chunk 4871580680244512721 49556112067380 0=true) := ⟨ by decide +kernel⟩
-def f123_98318 : PLift (chunk 4872274465813456041 49556112067380 0=true) := ⟨ by decide +kernel⟩
-def f123_98334 : PLift (chunk 4873067363606534121 49556112067380 2=true) := ⟨ by decide +kernel⟩
-def f123_98398 : PLift (chunk 4876238954778846441 49556112067380 3=true) := ⟨ by decide +kernel⟩
-def f123_98526 : PLift (chunk 4882582137123471081 49556112067380 7=true) := ⟨ by decide +kernel⟩
-def f123_100574 : PLift (chunk 4984073054637465321 49556112067380 8=true) := ⟨ by decide +kernel⟩
-def f123_104670 : PLift (chunk 5187054889665453801 49556112067380 9=true) := ⟨ by decide +kernel⟩
-def f123_112862 : PLift (chunk 5593018559721430761 49556112067380 10=true) := ⟨ by decide +kernel⟩
-def sm123 : PLift (Small 123 1) := ⟨ wide 123 20 2007220 673969 129246 (by decide +kernel)
-  (link (link (cert f123_0.down) (link (cert f123_16384.down) (cert f123_32768.down))) (link (link (cert f123_49152.down) (cert f123_65536.down)) (link (cert f123_81920.down) (link (link (link (link (link (link (overlapCover (k:=14) (cert f123_98304.down) (cert f123_98318.down) (by decide)) (cert f123_98334.down)) (cert f123_98398.down)) (cert f123_98526.down)) (cert f123_100574.down)) (cert f123_104670.down)) (cert f123_112862.down)))))⟩
-def f127_0 : PLift (chunk 17082757531267 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_16384 : PLift (chunk 586849119635195523 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_32768 : PLift (chunk 1173681156512859779 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_49152 : PLift (chunk 1760513193390524035 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_65536 : PLift (chunk 2347345230268188291 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_81920 : PLift (chunk 2934177267145852547 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_98304 : PLift (chunk 3521009304023516803 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_114688 : PLift (chunk 4107841340901181059 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_131072 : PLift (chunk 4694673377778845315 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def f127_147456 : PLift (chunk 5281505414656509571 35817385063334 0=true) := ⟨ by decide +kernel⟩
-def f127_147461 : PLift (chunk 5281684501581826241 35817385063334 3=true) := ⟨ by decide +kernel⟩
-def f127_147589 : PLift (chunk 5286269126869932993 35817385063334 5=true) := ⟨ by decide +kernel⟩
-def f127_148101 : PLift (chunk 5304607628022360001 35817385063334 7=true) := ⟨ by decide +kernel⟩
-def f127_150149 : PLift (chunk 5377961632632068033 35817385063334 8=true) := ⟨ by decide +kernel⟩
-def f127_154245 : PLift (chunk 5524669641851484097 35817385063334 9=true) := ⟨ by decide +kernel⟩
-def f127_162437 : PLift (chunk 5818085660290316225 35817385063334 10=true) := ⟨ by decide +kernel⟩
-def sm127 : PLift (Small 127 1) := ⟨ wide 127 7 1405054 670127 178821 (by decide +kernel)
-  (link (link (link (cert f127_0.down) (cert f127_16384.down)) (link (cert f127_32768.down) (link (cert f127_49152.down) (cert f127_65536.down)))) (link (link (cert f127_81920.down) (cert f127_98304.down)) (link (cert f127_114688.down) (link (cert f127_131072.down) (link (link (link (link (link (overlapCover (k:=5) (cert f127_147456.down) (cert f127_147461.down) (by decide)) (cert f127_147589.down)) (cert f127_148101.down)) (cert f127_150149.down)) (cert f127_154245.down)) (cert f127_162437.down))))))⟩
-def f129_0 : PLift (chunk 18210864147435 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_16384 : PLift (chunk 596091697141459947 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_32768 : PLift (chunk 1192165183418772459 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_49152 : PLift (chunk 1788238669696084971 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_65536 : PLift (chunk 2384312155973397483 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_81920 : PLift (chunk 2980385642250709995 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_98304 : PLift (chunk 3576459128528022507 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_114688 : PLift (chunk 4172532614805335019 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_131072 : PLift (chunk 4768606101082647531 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def f129_147456 : PLift (chunk 5364679587359960043 36381438371418 0=true) := ⟨ by decide +kernel⟩
-def f129_147457 : PLift (chunk 5364715968798331461 36381438371418 0=true) := ⟨ by decide +kernel⟩
-def f129_147473 : PLift (chunk 5365298071812274149 36381438371418 1=true) := ⟨ by decide +kernel⟩
-def f129_147505 : PLift (chunk 5366462277840159525 36381438371418 3=true) := ⟨ by decide +kernel⟩
-def f129_147633 : PLift (chunk 5371119101951701029 36381438371418 4=true) := ⟨ by decide +kernel⟩
-def f129_147889 : PLift (chunk 5380432750174784037 36381438371418 5=true) := ⟨ by decide +kernel⟩
-def f129_148401 : PLift (chunk 5399060046620950053 36381438371418 6=true) := ⟨ by decide +kernel⟩
-def f129_149425 : PLift (chunk 5436314639513282085 36381438371418 7=true) := ⟨ by decide +kernel⟩
-def f129_151473 : PLift (chunk 5510823825297946149 36381438371418 9=true) := ⟨ by decide +kernel⟩
-def f129_159665 : PLift (chunk 5808860568436602405 36381438371418 10=true) := ⟨ by decide +kernel⟩
-def sm129 : PLift (Small 129 1) := ⟨ wide 129 14 1405054 703305 176049 (by decide +kernel)
-  (link (link (link (cert f129_0.down) (cert f129_16384.down)) (link (cert f129_32768.down) (link (cert f129_49152.down) (cert f129_65536.down)))) (link (link (cert f129_81920.down) (cert f129_98304.down)) (link (cert f129_114688.down) (link (cert f129_131072.down) (link (link (link (link (link (link (link (link (overlapCover (k:=1) (cert f129_147456.down) (cert f129_147457.down) (by decide)) (cert f129_147473.down)) (cert f129_147505.down)) (cert f129_147633.down)) (cert f129_147889.down)) (cert f129_148401.down)) (cert f129_149425.down)) (cert f129_151473.down)) (cert f129_159665.down))))))⟩
-def f131_0 : PLift (chunk 318609540224171 343065279881090 0=true) := ⟨ by decide +kernel⟩
-def f131_13 : PLift (chunk 4778458178678341 343065279881090 1=true) := ⟨ by decide +kernel⟩
-def f131_45 : PLift (chunk 15756547134873221 343065279881090 2=true) := ⟨ by decide +kernel⟩
-def f131_109 : PLift (chunk 37712725047262981 343065279881090 3=true) := ⟨ by decide +kernel⟩
-def f131_237 : PLift (chunk 81625080872042501 343065279881090 7=true) := ⟨ by decide +kernel⟩
-def f131_2285 : PLift (chunk 784222774068514821 343065279881090 10=true) := ⟨ by decide +kernel⟩
-def sm131 : PLift (Small 131 1) := ⟨ wide 131 130 13046930 12116867 18669 (by decide +kernel)
-  (link (link (link (link (overlapCover (k:=13) (cert f131_0.down) (cert f131_13.down) (by decide)) (cert f131_45.down)) (cert f131_109.down)) (cert f131_237.down)) (cert f131_2285.down))⟩
-def f133_0 : PLift (chunk 10072380702223 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def f133_16384 : PLift (chunk 790153996050628111 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def f133_32768 : PLift (chunk 1580297919720553999 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def f133_49152 : PLift (chunk 2370441843390479887 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def f133_65536 : PLift (chunk 3160585767060405775 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def f133_81920 : PLift (chunk 3950729690730331663 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def f133_98304 : PLift (chunk 4740873614400257551 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def f133_114688 : PLift (chunk 5531017538070183439 48226557841182 0=true) := ⟨ by decide +kernel⟩
-def f133_114697 : PLift (chunk 5531451577090754077 48226557841182 2=true) := ⟨ by decide +kernel⟩
-def f133_114761 : PLift (chunk 5534538076792589725 48226557841182 3=true) := ⟨ by decide +kernel⟩
-def f133_114889 : PLift (chunk 5540711076196261021 48226557841182 5=true) := ⟨ by decide +kernel⟩
-def f133_115401 : PLift (chunk 5565403073810946205 48226557841182 6=true) := ⟨ by decide +kernel⟩
-def f133_116425 : PLift (chunk 5614787069040316573 48226557841182 10=true) := ⟨ by decide +kernel⟩
-def sm133 : PLift (Small 133 1) := ⟨ wide 133 18 1806498 377297 132809 (by decide +kernel)
-  (link (link (link (cert f133_0.down) (cert f133_16384.down)) (link (cert f133_32768.down) (cert f133_49152.down))) (link (link (cert f133_65536.down) (cert f133_81920.down)) (link (cert f133_98304.down) (link (link (link (link (overlapCover (k:=9) (cert f133_114688.down) (cert f133_114697.down) (by decide)) (cert f133_114761.down)) (cert f133_114889.down)) (cert f133_115401.down)) (cert f133_116425.down)))))⟩
-def f137_0 : PLift (chunk 72077955069457 187668593503948 10=true) := ⟨ by decide +kernel⟩
-def f137_16384 : PLift (chunk 3074834313923753489 187668593503948 0=true) := ⟨ by decide +kernel⟩
-def f137_16385 : PLift (chunk 3075021982517257437 187668593503948 0=true) := ⟨ by decide +kernel⟩
-def f137_16401 : PLift (chunk 3078024680013320605 187668593503948 2=true) := ⟨ by decide +kernel⟩
-def f137_16465 : PLift (chunk 3090035469997573277 187668593503948 4=true) := ⟨ by decide +kernel⟩
-def f137_16721 : PLift (chunk 3138078629934583965 187668593503948 6=true) := ⟨ by decide +kernel⟩
-def f137_17745 : PLift (chunk 3330251269682626717 187668593503948 10=true) := ⟨ by decide +kernel⟩
-def sm137 : PLift (Small 137 1) := ⟨ wide 137 68 6824548 2621107 34129 (by decide +kernel)
-  (link (cert f137_0.down) (link (link (link (link (overlapCover (k:=1) (cert f137_16384.down) (cert f137_16385.down) (by decide)) (cert f137_16401.down)) (cert f137_16465.down)) (cert f137_16721.down)) (cert f137_17745.down)))⟩
-def f139_0 : PLift (chunk 62529338354035 386416805559546 0=true) := ⟨ by decide +kernel⟩
-def f139_15 : PLift (chunk 5858781421747225 386416805559546 0=true) := ⟨ by decide +kernel⟩
-def f139_31 : PLift (chunk 12041450310699961 386416805559546 1=true) := ⟨ by decide +kernel⟩
-def f139_63 : PLift (chunk 24406788088605433 386416805559546 3=true) := ⟨ by decide +kernel⟩
-def f139_191 : PLift (chunk 73868139200227321 386416805559546 10=true) := ⟨ by decide +kernel⟩
-def sm139 : PLift (Small 139 1) := ⟨ wide 139 138 13849818 2241155 16575 (by decide +kernel)
-  (link (link (link (overlapCover (k:=15) (cert f139_0.down) (cert f139_15.down) (by decide)) (cert f139_31.down)) (cert f139_63.down)) (cert f139_191.down))⟩
-def f141_0 : PLift (chunk 67162633384725 130658919865458 10=true) := ⟨ by decide +kernel⟩
-def f141_16384 : PLift (chunk 2140782905709048597 130658919865458 0=true) := ⟨ by decide +kernel⟩
-def f141_16396 : PLift (chunk 2142350812747434093 130658919865458 0=true) := ⟨ by decide +kernel⟩
-def f141_16412 : PLift (chunk 2144441355465281421 130658919865458 1=true) := ⟨ by decide +kernel⟩
-def f141_16444 : PLift (chunk 2148622440900976077 130658919865458 2=true) := ⟨ by decide +kernel⟩
-def f141_16508 : PLift (chunk 2156984611772365389 130658919865458 4=true) := ⟨ by decide +kernel⟩
-def f141_16764 : PLift (chunk 2190433295257922637 130658919865458 5=true) := ⟨ by decide +kernel⟩
-def f141_17276 : PLift (chunk 2257330662229037133 130658919865458 6=true) := ⟨ by decide +kernel⟩
-def f141_18300 : PLift (chunk 2391125396171266125 130658919865458 7=true) := ⟨ by decide +kernel⟩
-def f141_20348 : PLift (chunk 2658714864055724109 130658919865458 8=true) := ⟨ by decide +kernel⟩
-def f141_24444 : PLift (chunk 3193893799824640077 130658919865458 9=true) := ⟨ by decide +kernel⟩
-def f141_32636 : PLift (chunk 4264251671362472013 130658919865458 10=true) := ⟨ by decide +kernel⟩
-def sm141 : PLift (Small 141 1) := ⟨ wide 141 46 4616606 2373075 49020 (by decide +kernel)
-  (link (cert f141_0.down) (link (link (link (link (link (link (link (link (link (overlapCover (k:=12) (cert f141_16384.down) (cert f141_16396.down) (by decide)) (cert f141_16412.down)) (cert f141_16444.down)) (cert f141_16508.down)) (cert f141_16764.down)) (cert f141_17276.down)) (cert f141_18300.down)) (cert f141_20348.down)) (cert f141_24444.down)) (cert f141_32636.down)))⟩
-def f143_0 : PLift (chunk 120183644344621 172842049405740 10=true) := ⟨ by decide +kernel⟩
-def f143_16384 : PLift (chunk 2831964321107988781 172842049405740 2=true) := ⟨ by decide +kernel⟩
-def f143_16448 : PLift (chunk 2843026212269956141 172842049405740 3=true) := ⟨ by decide +kernel⟩
-def f143_16576 : PLift (chunk 2865149994593890861 172842049405740 8=true) := ⟨ by decide +kernel⟩
-def f143_20672 : PLift (chunk 3573111028959801901 172842049405740 10=true) := ⟨ by decide +kernel⟩
-def sm143 : PLift (Small 143 1) := ⟨ wide 143 60 6021660 4187089 37056 (by decide +kernel)
-  (link (cert f143_0.down) (link (link (link (cert f143_16384.down) (cert f143_16448.down)) (cert f143_16576.down)) (cert f143_20672.down)))⟩
-def f145_0 : PLift (chunk 39362863200585 81787729672180 10=true) := ⟨ by decide +kernel⟩
-def f145_16384 : PLift (chunk 1340049525812197705 81787729672180 10=true) := ⟨ by decide +kernel⟩
-def f145_32768 : PLift (chunk 2680059688761194825 81787729672180 10=true) := ⟨ by decide +kernel⟩
-def f145_49152 : PLift (chunk 4020069851710191945 81787729672180 0=true) := ⟨ by decide +kernel⟩
-def f145_49159 : PLift (chunk 4020642365817897205 81787729672180 1=true) := ⟨ by decide +kernel⟩
-def f145_49191 : PLift (chunk 4023259573167406965 81787729672180 2=true) := ⟨ by decide +kernel⟩
-def f145_49255 : PLift (chunk 4028493987866426485 81787729672180 3=true) := ⟨ by decide +kernel⟩
-def f145_49383 : PLift (chunk 4038962817264465525 81787729672180 4=true) := ⟨ by decide +kernel⟩
-def f145_49639 : PLift (chunk 4059900476060543605 81787729672180 8=true) := ⟨ by decide +kernel⟩
-def f145_53735 : PLift (chunk 4394903016797792885 81787729672180 9=true) := ⟨ by decide +kernel⟩
-def f145_61927 : PLift (chunk 5064908098272291445 81787729672180 10=true) := ⟨ by decide +kernel⟩
-def sm145 : PLift (Small 145 1) := ⟨ wide 145 28 2810108 1352451 78311 (by decide +kernel)
-  (link (link (cert f145_0.down) (cert f145_16384.down)) (link (cert f145_32768.down) (link (link (link (link (link (link (overlapCover (k:=7) (cert f145_49152.down) (cert f145_49159.down) (by decide)) (cert f145_49191.down)) (cert f145_49255.down)) (cert f145_49383.down)) (cert f145_49639.down)) (cert f145_53735.down)) (cert f145_61927.down))))⟩
-def f151_0 : PLift (chunk 36784333792201 91255767343590 10=true) := ⟨ by decide +kernel⟩
-def f151_16384 : PLift (chunk 1495171276491170761 91255767343590 10=true) := ⟨ by decide +kernel⟩
-def f151_32768 : PLift (chunk 2990305768648549321 91255767343590 10=true) := ⟨ by decide +kernel⟩
-def f151_49152 : PLift (chunk 4485440260805927881 91255767343590 0=true) := ⟨ by decide +kernel⟩
-def f151_49162 : PLift (chunk 4486352818479363781 91255767343590 1=true) := ⟨ by decide +kernel⟩
-def f151_49194 : PLift (chunk 4489273003034358661 91255767343590 5=true) := ⟨ by decide +kernel⟩
-def f151_49706 : PLift (chunk 4535995955914276741 91255767343590 8=true) := ⟨ by decide +kernel⟩
-def f151_53802 : PLift (chunk 4909779578953621381 91255767343590 10=true) := ⟨ by decide +kernel⟩
-def sm151 : PLift (Small 151 1) := ⟨ wide 151 15 3010830 1213637 70186 (by decide +kernel)
-  (link (link (cert f151_0.down) (cert f151_16384.down)) (link (cert f151_32768.down) (link (link (link (overlapCover (k:=10) (cert f151_49152.down) (cert f151_49162.down) (by decide)) (cert f151_49194.down)) (cert f151_49706.down)) (cert f151_53802.down))))⟩
-def f157_0 : PLift (chunk 137911034027261 164461828828492 10=true) := ⟨ by decide +kernel⟩
-def f157_16384 : PLift (chunk 2694680514560040189 164461828828492 1=true) := ⟨ by decide +kernel⟩
-def f157_16416 : PLift (chunk 2699943293082551933 164461828828492 7=true) := ⟨ by decide +kernel⟩
-def f157_18464 : PLift (chunk 3036761118523303549 164461828828492 8=true) := ⟨ by decide +kernel⟩
-def f157_22560 : PLift (chunk 3710396769404806781 164461828828492 10=true) := ⟨ by decide +kernel⟩
-def sm157 : PLift (Small 157 1) := ⟨ wide 157 52 5218772 4376251 38944 (by decide +kernel)
-  (link (cert f157_0.down) (link (link (link (cert f157_16384.down) (cert f157_16416.down)) (cert f157_18464.down)) (cert f157_22560.down)))⟩
-def f161_0 : PLift (chunk 9226300740097 214058230417878 0=true) := ⟨ by decide +kernel⟩
-def f161_2 : PLift (chunk 437342761575853 214058230417878 1=true) := ⟨ by decide +kernel⟩
-def f161_34 : PLift (chunk 7287206134947949 214058230417878 2=true) := ⟨ by decide +kernel⟩
-def f161_98 : PLift (chunk 20986932881692141 214058230417878 3=true) := ⟨ by decide +kernel⟩
-def f161_226 : PLift (chunk 48386386375180525 214058230417878 6=true) := ⟨ by decide +kernel⟩
-def f161_1250 : PLift (chunk 267582014323087597 214058230417878 8=true) := ⟨ by decide +kernel⟩
-def f161_5346 : PLift (chunk 1144364526114715885 214058230417878 9=true) := ⟨ by decide +kernel⟩
-def f161_13538 : PLift (chunk 2897929549697972461 214058230417878 10=true) := ⟨ by decide +kernel⟩
-def sm161 : PLift (Small 161 1) := ⟨ wide 161 33 6623826 285499 29922 (by decide +kernel)
-  (link (link (link (link (link (link (overlapCover (k:=2) (cert f161_0.down) (cert f161_2.down) (by decide)) (cert f161_34.down)) (cert f161_98.down)) (cert f161_226.down)) (cert f161_1250.down)) (cert f161_5346.down)) (cert f161_13538.down))⟩
-def f185_0 : PLift (chunk 54672881562865 134164108279980 10=true) := ⟨ by decide +kernel⟩
-def f185_16384 : PLift (chunk 2198199422940755185 134164108279980 0=true) := ⟨ by decide +kernel⟩
-def f185_16395 : PLift (chunk 2199675228131834965 134164108279980 0=true) := ⟨ by decide +kernel⟩
-def f185_16411 : PLift (chunk 2201821853864314645 134164108279980 1=true) := ⟨ by decide +kernel⟩
-def f185_16443 : PLift (chunk 2206115105329274005 134164108279980 2=true) := ⟨ by decide +kernel⟩
-def f185_16507 : PLift (chunk 2214701608259192725 134164108279980 5=true) := ⟨ by decide +kernel⟩
-def f185_17019 : PLift (chunk 2283393631698542485 134164108279980 7=true) := ⟨ by decide +kernel⟩
-def f185_19067 : PLift (chunk 2558161725455941525 134164108279980 8=true) := ⟨ by decide +kernel⟩
-def f185_23163 : PLift (chunk 3107697912970739605 134164108279980 9=true) := ⟨ by decide +kernel⟩
-def f185_31355 : PLift (chunk 4206770288000335765 134164108279980 10=true) := ⟨ by decide +kernel⟩
-def sm185 : PLift (Small 185 1) := ⟨ wide 185 36 3612996 1472323 47739 (by decide +kernel)
-  (link (cert f185_0.down) (link (link (link (link (link (link (link (overlapCover (k:=11) (cert f185_16384.down) (cert f185_16395.down) (by decide)) (cert f185_16411.down)) (cert f185_16443.down)) (cert f185_16507.down)) (cert f185_17019.down)) (cert f185_19067.down)) (cert f185_23163.down)) (cert f185_31355.down)))⟩
-def f187_0 : PLift (chunk 18251153669441 150682812302440 10=true) := ⟨ by decide +kernel⟩
-def f187_16384 : PLift (chunk 2468805447916846401 150682812302440 0=true) := ⟨ by decide +kernel⟩
-def f187_16394 : PLift (chunk 2470312276039870801 150682812302440 5=true) := ⟨ by decide +kernel⟩
-def f187_16906 : PLift (chunk 2547461875938720081 150682812302440 6=true) := ⟨ by decide +kernel⟩
-def f187_17930 : PLift (chunk 2701761075736418641 150682812302440 9=true) := ⟨ by decide +kernel⟩
-def f187_26122 : PLift (chunk 3936154674118007121 150682812302440 10=true) := ⟨ by decide +kernel⟩
-def sm187 : PLift (Small 187 1) := ⟨ wide 187 40 4014440 486241 42506 (by decide +kernel)
-  (link (cert f187_0.down) (link (link (link (overlapCover (k:=10) (cert f187_16384.down) (cert f187_16394.down) (by decide)) (cert f187_16906.down)) (cert f187_17930.down)) (cert f187_26122.down)))⟩
-def f193_0 : PLift (chunk 291575270958145 373242131863584 0=true) := ⟨ by decide +kernel⟩
-def f193_8 : PLift (chunk 3277512325866817 373242131863584 4=true) := ⟨ by decide +kernel⟩
-def f193_264 : PLift (chunk 98827498082944321 373242131863584 5=true) := ⟨ by decide +kernel⟩
-def f193_776 : PLift (chunk 289927469597099329 373242131863584 10=true) := ⟨ by decide +kernel⟩
-def sm193 : PLift (Small 193 1) := ⟨ wide 193 96 9634656 7526555 17160 (by decide +kernel)
-  (link (link (overlapCover (k:=8) (cert f193_0.down) (cert f193_8.down) (by decide)) (cert f193_264.down)) (cert f193_776.down))⟩
-def f209_0 : PLift (chunk 306321236012341 378922954466430 0=true) := ⟨ by decide +kernel⟩
-def f209_7 : PLift (chunk 2958781917277351 378922954466430 5=true) := ⟨ by decide +kernel⟩
-def f209_519 : PLift (chunk 196967334604089511 378922954466430 10=true) := ⟨ by decide +kernel⟩
-def sm209 : PLift (Small 209 1) := ⟨ wide 209 90 9032490 7301863 16903 (by decide +kernel)
-  (link (overlapCover (k:=7) (cert f209_0.down) (cert f209_7.down) (by decide)) (cert f209_519.down))⟩
-def f215_0 : PLift (chunk 78846594766465 121271461238060 10=true) := ⟨ by decide +kernel⟩
-def f215_16384 : PLift (chunk 1986990467519141505 121271461238060 10=true) := ⟨ by decide +kernel⟩
-def f215_32768 : PLift (chunk 3973902088443516545 121271461238060 0=true) := ⟨ by decide +kernel⟩
-def f215_32782 : PLift (chunk 3975599888900849385 121271461238060 2=true) := ⟨ by decide +kernel⟩
-def f215_32846 : PLift (chunk 3983361262420085225 121271461238060 5=true) := ⟨ by decide +kernel⟩
-def f215_33358 : PLift (chunk 4045452250573971945 121271461238060 6=true) := ⟨ by decide +kernel⟩
-def f215_34382 : PLift (chunk 4169634226881745385 121271461238060 7=true) := ⟨ by decide +kernel⟩
-def f215_36430 : PLift (chunk 4417998179497292265 121271461238060 10=true) := ⟨ by decide +kernel⟩
-def sm215 : PLift (Small 215 1) := ⟨ wide 215 28 2810108 1827037 52814 (by decide +kernel)
-  (link (cert f215_0.down) (link (cert f215_16384.down) (link (link (link (link (overlapCover (k:=14) (cert f215_32768.down) (cert f215_32782.down) (by decide)) (cert f215_32846.down)) (cert f215_33358.down)) (cert f215_34382.down)) (cert f215_36430.down))))⟩
-def f217_0 : PLift (chunk 84527417369311 131142394129530 10=true) := ⟨ by decide +kernel⟩
-def f217_16384 : PLift (chunk 2148721512835588831 131142394129530 0=true) := ⟨ by decide +kernel⟩
-def f217_16391 : PLift (chunk 2149639509594495541 131142394129530 2=true) := ⟨ by decide +kernel⟩
-def f217_16455 : PLift (chunk 2158032622818785461 131142394129530 3=true) := ⟨ by decide +kernel⟩
-def f217_16583 : PLift (chunk 2174818849267365301 131142394129530 5=true) := ⟨ by decide +kernel⟩
-def f217_17095 : PLift (chunk 2241963755061684661 131142394129530 6=true) := ⟨ by decide +kernel⟩
-def f217_18119 : PLift (chunk 2376253566650323381 131142394129530 7=true) := ⟨ by decide +kernel⟩
-def f217_20167 : PLift (chunk 2644833189827600821 131142394129530 8=true) := ⟨ by decide +kernel⟩
-def f217_24263 : PLift (chunk 3181992436182155701 131142394129530 9=true) := ⟨ by decide +kernel⟩
-def f217_32455 : PLift (chunk 4256310928891265461 131142394129530 10=true) := ⟨ by decide +kernel⟩
-def sm217 : PLift (Small 217 1) := ⟨ wide 217 15 3010830 1940621 48839 (by decide +kernel)
-  (link (cert f217_0.down) (link (link (link (link (link (link (link (overlapCover (k:=7) (cert f217_16384.down) (cert f217_16391.down) (by decide)) (cert f217_16455.down)) (cert f217_16583.down)) (cert f217_17095.down)) (cert f217_18119.down)) (cert f217_20167.down)) (cert f217_24263.down)) (cert f217_32455.down)))⟩
-def f221_0 : PLift (chunk 73044903597601 106847812359912 10=true) := ⟨ by decide +kernel⟩
-def f221_16384 : PLift (chunk 1750667602608395809 106847812359912 10=true) := ⟨ by decide +kernel⟩
-def f221_32768 : PLift (chunk 3501262160313194017 106847812359912 0=true) := ⟨ by decide +kernel⟩
-def f221_32776 : PLift (chunk 3502116942812073313 106847812359912 1=true) := ⟨ by decide +kernel⟩
-def f221_32808 : PLift (chunk 3505536072807590497 106847812359912 5=true) := ⟨ by decide +kernel⟩
-def f221_33320 : PLift (chunk 3560242152735865441 106847812359912 7=true) := ⟨ by decide +kernel⟩
-def f221_35368 : PLift (chunk 3779066472448965217 106847812359912 9=true) := ⟨ by decide +kernel⟩
-def f221_43560 : PLift (chunk 4654363751301364321 106847812359912 10=true) := ⟨ by decide +kernel⟩
-def sm221 : PLift (Small 221 1) := ⟨ wide 221 24 2408664 1646647 59944 (by decide +kernel)
-  (link (cert f221_0.down) (link (cert f221_16384.down) (link (link (link (link (overlapCover (k:=8) (cert f221_32768.down) (cert f221_32776.down) (by decide)) (cert f221_32808.down)) (cert f221_33320.down)) (cert f221_35368.down)) (cert f221_43560.down))))⟩
-def f223_0 : PLift (chunk 140892458655705 332428846071506 0=true) := ⟨ by decide +kernel⟩
-def f223_3 : PLift (chunk 1138178996870223 332428846071506 2=true) := ⟨ by decide +kernel⟩
-def f223_67 : PLift (chunk 22413625145446607 332428846071506 4=true) := ⟨ by decide +kernel⟩
-def f223_323 : PLift (chunk 107515409739752143 332428846071506 5=true) := ⟨ by decide +kernel⟩
-def f223_835 : PLift (chunk 277718978928363215 332428846071506 7=true) := ⟨ by decide +kernel⟩
-def f223_2883 : PLift (chunk 958533255682807503 332428846071506 10=true) := ⟨ by decide +kernel⟩
-def sm223 : PLift (Small 223 1) := ⟨ wide 223 37 7426714 3147645 19267 (by decide +kernel)
-  (link (link (link (link (overlapCover (k:=3) (cert f223_0.down) (cert f223_3.down) (by decide)) (cert f223_67.down)) (cert f223_323.down)) (cert f223_835.down)) (cert f223_2883.down))⟩
-def f229_0 : PLift (chunk 201649057840753 350599420496212 0=true) := ⟨ by decide +kernel⟩
-def f229_12 : PLift (chunk 4408842103795297 350599420496212 0=true) := ⟨ by decide +kernel⟩
-def f229_28 : PLift (chunk 10018432831734689 350599420496212 2=true) := ⟨ by decide +kernel⟩
-def f229_92 : PLift (chunk 32456795743492257 350599420496212 4=true) := ⟨ by decide +kernel⟩
-def f229_348 : PLift (chunk 122210247390522529 350599420496212 5=true) := ⟨ by decide +kernel⟩
-def f229_860 : PLift (chunk 301717150684583073 350599420496212 6=true) := ⟨ by decide +kernel⟩
-def f229_1884 : PLift (chunk 660730957272704161 350599420496212 10=true) := ⟨ by decide +kernel⟩
-def sm229 : PLift (Small 229 1) := ⟨ wide 229 76 7627436 4386959 18268 (by decide +kernel)
-  (link (link (link (link (link (overlapCover (k:=12) (cert f229_0.down) (cert f229_12.down) (by decide)) (cert f229_28.down)) (cert f229_92.down)) (cert f229_348.down)) (cert f229_860.down)) (cert f229_1884.down))⟩
-def f233_0 : PLift (chunk 53826801600739 272236300194542 0=true) := ⟨ by decide +kernel⟩
-def f233_7 : PLift (chunk 1959480902962533 272236300194542 1=true) := ⟨ by decide +kernel⟩
-def f233_39 : PLift (chunk 10671042509187877 272236300194542 2=true) := ⟨ by decide +kernel⟩
-def f233_103 : PLift (chunk 28094165721638565 272236300194542 3=true) := ⟨ by decide +kernel⟩
-def f233_231 : PLift (chunk 62940412146539941 272236300194542 4=true) := ⟨ by decide +kernel⟩
-def f233_487 : PLift (chunk 132632904996342693 272236300194542 5=true) := ⟨ by decide +kernel⟩
-def f233_999 : PLift (chunk 272017890695948197 272236300194542 7=true) := ⟨ by decide +kernel⟩
-def f233_3047 : PLift (chunk 829557833494370213 272236300194542 8=true) := ⟨ by decide +kernel⟩
-def f233_7143 : PLift (chunk 1944637719091214245 272236300194542 10=true) := ⟨ by decide +kernel⟩
-def sm233 : PLift (Small 233 1) := ⟨ wide 233 29 5820938 1150921 23527 (by decide +kernel)
-  (link (link (link (link (link (link (link (overlapCover (k:=7) (cert f233_0.down) (cert f233_7.down) (by decide)) (cert f233_39.down)) (cert f233_103.down)) (cert f233_231.down)) (cert f233_487.down)) (cert f233_999.down)) (cert f233_3047.down)) (cert f233_7143.down))⟩
-def f241_0 : PLift (chunk 31949591151481 116517297641352 10=true) := ⟨ by decide +kernel⟩
-def f241_16384 : PLift (chunk 1909051354147062649 116517297641352 10=true) := ⟨ by decide +kernel⟩
-def f241_32768 : PLift (chunk 3818070758702973817 116517297641352 0=true) := ⟨ by decide +kernel⟩
-def f241_32778 : PLift (chunk 3819235931679387337 116517297641352 0=true) := ⟨ by decide +kernel⟩
-def f241_32794 : PLift (chunk 3821100208441648969 116517297641352 1=true) := ⟨ by decide +kernel⟩
-def f241_32826 : PLift (chunk 3824828761966172233 116517297641352 3=true) := ⟨ by decide +kernel⟩
-def f241_32954 : PLift (chunk 3839742976064265289 116517297641352 5=true) := ⟨ by decide +kernel⟩
-def f241_33466 : PLift (chunk 3899399832456637513 116517297641352 6=true) := ⟨ by decide +kernel⟩
-def f241_34490 : PLift (chunk 4018713545241381961 116517297641352 8=true) := ⟨ by decide +kernel⟩
-def f241_38586 : PLift (chunk 4495968396380359753 116517297641352 10=true) := ⟨ by decide +kernel⟩
-def sm241 : PLift (Small 241 1) := ⟨ wide 241 24 2408664 660467 54970 (by decide +kernel)
-  (link (cert f241_0.down) (link (cert f241_16384.down) (link (link (link (link (link (link (overlapCover (k:=10) (cert f241_32768.down) (cert f241_32778.down) (by decide)) (cert f241_32794.down)) (cert f241_32826.down)) (cert f241_32954.down)) (cert f241_33466.down)) (cert f241_34490.down)) (cert f241_38586.down))))⟩
-def f247_0 : PLift (chunk 154752054225769 179127214838676 10=true) := ⟨ by decide +kernel⟩
-def f247_16384 : PLift (chunk 2934975039971093353 179127214838676 0=true) := ⟨ by decide +kernel⟩
-def f247_16396 : PLift (chunk 2937124566549157465 179127214838676 1=true) := ⟨ by decide +kernel⟩
-def f247_16428 : PLift (chunk 2942856637423995097 179127214838676 3=true) := ⟨ by decide +kernel⟩
-def f247_16556 : PLift (chunk 2965784920923345625 179127214838676 4=true) := ⟨ by decide +kernel⟩
-def f247_16812 : PLift (chunk 3011641487922046681 179127214838676 5=true) := ⟨ by decide +kernel⟩
-def f247_17324 : PLift (chunk 3103354621919448793 179127214838676 7=true) := ⟨ by decide +kernel⟩
-def f247_19372 : PLift (chunk 3470207157909057241 179127214838676 10=true) := ⟨ by decide +kernel⟩
-def sm247 : PLift (Small 247 1) := ⟨ wide 247 36 3612996 3121349 35756 (by decide +kernel)
-  (link (cert f247_0.down) (link (link (link (link (link (overlapCover (k:=12) (cert f247_16384.down) (cert f247_16396.down) (by decide)) (cert f247_16428.down)) (cert f247_16556.down)) (cert f247_16812.down)) (cert f247_17324.down)) (cert f247_19372.down)))⟩
-def f251_0 : PLift (chunk 118370615854351 252816750587650 0=true) := ⟨ by decide +kernel⟩
-def f251_6 : PLift (chunk 1635271119380251 252816750587650 0=true) := ⟨ by decide +kernel⟩
-def f251_22 : PLift (chunk 5680339128782651 252816750587650 1=true) := ⟨ by decide +kernel⟩
-def f251_54 : PLift (chunk 13770475147587451 252816750587650 2=true) := ⟨ by decide +kernel⟩
-def f251_118 : PLift (chunk 29950747185197051 252816750587650 3=true) := ⟨ by decide +kernel⟩
-def f251_246 : PLift (chunk 62311291260416251 252816750587650 5=true) := ⟨ by decide +kernel⟩
-def f251_758 : PLift (chunk 191753467561293051 252816750587650 9=true) := ⟨ by decide +kernel⟩
-def f251_8950 : PLift (chunk 2262828288375321851 252816750587650 10=true) := ⟨ by decide +kernel⟩
-def sm251 : PLift (Small 251 1) := ⟨ wide 251 50 5018050 2349487 25334 (by decide +kernel)
-  (link (link (link (link (link (link (overlapCover (k:=6) (cert f251_0.down) (cert f251_6.down) (by decide)) (cert f251_22.down)) (cert f251_54.down)) (cert f251_118.down)) (cert f251_246.down)) (cert f251_758.down)) (cert f251_8950.down))⟩
-def f255_0 : PLift (chunk 12771778676625 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_16384 : PLift (chunk 673318370895906705 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_32768 : PLift (chunk 1346623970013136785 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_49152 : PLift (chunk 2019929569130366865 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_65536 : PLift (chunk 2693235168247596945 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_81920 : PLift (chunk 3366540767364827025 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_98304 : PLift (chunk 4039846366482057105 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_114688 : PLift (chunk 4713151965599287185 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def f255_131072 : PLift (chunk 5386457564716517265 41095312446120 0=true) := ⟨ by decide +kernel⟩
-def f255_131087 : PLift (chunk 5387073994403209065 41095312446120 2=true) := ⟨ by decide +kernel⟩
-def f255_131151 : PLift (chunk 5389704094399760745 41095312446120 3=true) := ⟨ by decide +kernel⟩
-def f255_131279 : PLift (chunk 5394964294392864105 41095312446120 9=true) := ⟨ by decide +kernel⟩
-def f255_139471 : PLift (chunk 5731617093951479145 41095312446120 10=true) := ⟨ by decide +kernel⟩
-def sm255 : PLift (Small 255 1) := ⟨ wide 255 8 802888 249525 155855 (by decide +kernel)
-  (link (link (link (cert f255_0.down) (cert f255_16384.down)) (link (cert f255_32768.down) (cert f255_49152.down))) (link (link (cert f255_65536.down) (cert f255_81920.down)) (link (cert f255_98304.down) (link (cert f255_114688.down) (link (link (link (overlapCover (k:=15) (cert f255_131072.down) (cert f255_131087.down) (by decide)) (cert f255_131151.down)) (cert f255_131279.down)) (cert f255_139471.down))))))⟩
-def f257_0 : PLift (chunk 37267808056273 82835257244336 10=true) := ⟨ by decide +kernel⟩
-def f257_16384 : PLift (chunk 1357210122499257297 82835257244336 10=true) := ⟨ by decide +kernel⟩
-def f257_32768 : PLift (chunk 2714382977190458321 82835257244336 10=true) := ⟨ by decide +kernel⟩
-def f257_49152 : PLift (chunk 4071555831881659345 82835257244336 0=true) := ⟨ by decide +kernel⟩
-def f257_49161 : PLift (chunk 4072301349196858369 82835257244336 5=true) := ⟨ by decide +kernel⟩
-def f257_49673 : PLift (chunk 4114713000905958401 82835257244336 6=true) := ⟨ by decide +kernel⟩
-def f257_50697 : PLift (chunk 4199536304324158465 82835257244336 7=true) := ⟨ by decide +kernel⟩
-def f257_52745 : PLift (chunk 4369182911160558593 82835257244336 9=true) := ⟨ by decide +kernel⟩
-def f257_60937 : PLift (chunk 5047769338506159105 82835257244336 10=true) := ⟨ by decide +kernel⟩
-def sm257 : PLift (Small 257 1) := ⟨ wide 257 16 1605776 722443 77321 (by decide +kernel)
-  (link (link (cert f257_0.down) (cert f257_16384.down)) (link (cert f257_32768.down) (link (link (link (link (overlapCover (k:=9) (cert f257_49152.down) (cert f257_49161.down) (by decide)) (cert f257_49673.down)) (cert f257_50697.down)) (cert f257_52745.down)) (cert f257_60937.down))))⟩
-def f259_0 : PLift (chunk 27840059906869 187829751591972 10=true) := ⟨ by decide +kernel⟩
-def f259_16384 : PLift (chunk 3077430490142776117 187829751591972 0=true) := ⟨ by decide +kernel⟩
-def f259_16388 : PLift (chunk 3078181809149144005 187829751591972 0=true) := ⟨ by decide +kernel⟩
-def f259_16404 : PLift (chunk 3081187085174615557 187829751591972 1=true) := ⟨ by decide +kernel⟩
-def f259_16436 : PLift (chunk 3087197637225558661 187829751591972 4=true) := ⟨ by decide +kernel⟩
-def f259_16692 : PLift (chunk 3135282053633103493 187829751591972 6=true) := ⟨ by decide +kernel⟩
-def f259_17716 : PLift (chunk 3327619719263282821 187829751591972 10=true) := ⟨ by decide +kernel⟩
-def sm259 : PLift (Small 259 1) := ⟨ wide 259 36 3612996 535517 34100 (by decide +kernel)
-  (link (cert f259_0.down) (link (link (link (link (overlapCover (k:=4) (cert f259_16384.down) (cert f259_16388.down) (by decide)) (cert f259_16404.down)) (cert f259_16436.down)) (cert f259_16692.down)) (cert f259_17716.down)))⟩
-def f287_0 : PLift (chunk 181826613013801 346892784471660 1=true) := ⟨ by decide +kernel⟩
-def f287_32 : PLift (chunk 11282395716106921 346892784471660 7=true) := ⟨ by decide +kernel⟩
-def f287_2080 : PLift (chunk 721718818314066601 346892784471660 10=true) := ⟨ by decide +kernel⟩
-def sm287 : PLift (Small 287 1) := ⟨ wide 287 60 6021660 3156301 18464 (by decide +kernel)
-  (link (link (cert f287_0.down) (cert f287_32.down)) (cert f287_2080.down))⟩
-def f331_0 : PLift (chunk 88153474349851 200037476759790 0=true) := ⟨ by decide +kernel⟩
-def f331_3 : PLift (chunk 688265904629221 200037476759790 0=true) := ⟨ by decide +kernel⟩
-def f331_19 : PLift (chunk 3888865532785861 200037476759790 4=true) := ⟨ by decide +kernel⟩
-def f331_275 : PLift (chunk 55098459583292101 200037476759790 6=true) := ⟨ by decide +kernel⟩
-def f331_1299 : PLift (chunk 259936835785317061 200037476759790 7=true) := ⟨ by decide +kernel⟩
-def f331_3347 : PLift (chunk 669613588189366981 200037476759790 8=true) := ⟨ by decide +kernel⟩
-def f331_7443 : PLift (chunk 1488967092997466821 200037476759790 9=true) := ⟨ by decide +kernel⟩
-def f331_15635 : PLift (chunk 3127674102613666501 200037476759790 10=true) := ⟨ by decide +kernel⟩
-def sm331 : PLift (Small 331 1) := ⟨ wide 331 30 3010830 1326827 32019 (by decide +kernel)
-  (link (link (link (link (link (link (overlapCover (k:=3) (cert f331_0.down) (cert f331_3.down) (by decide)) (cert f331_19.down)) (cert f331_275.down)) (cert f331_1299.down)) (cert f331_3347.down)) (cert f331_7443.down)) (cert f331_15635.down))⟩
-def f337_0 : PLift (chunk 247216507229539 285128947236462 0=true) := ⟨ by decide +kernel⟩
-def f337_15 : PLift (chunk 4524150715776469 285128947236462 0=true) := ⟨ by decide +kernel⟩
-def f337_31 : PLift (chunk 9086213871559861 285128947236462 1=true) := ⟨ by decide +kernel⟩
-def f337_63 : PLift (chunk 18210340183126645 285128947236462 3=true) := ⟨ by decide +kernel⟩
-def f337_191 : PLift (chunk 54706845429393781 285128947236462 4=true) := ⟨ by decide +kernel⟩
-def f337_447 : PLift (chunk 127699855921928053 285128947236462 5=true) := ⟨ by decide +kernel⟩
-def f337_959 : PLift (chunk 273685876906996597 285128947236462 6=true) := ⟨ by decide +kernel⟩
-def f337_1983 : PLift (chunk 565657918877133685 285128947236462 8=true) := ⟨ by decide +kernel⟩
-def f337_6079 : PLift (chunk 1733546086757682037 285128947236462 10=true) := ⟨ by decide +kernel⟩
-def sm337 : PLift (Small 337 1) := ⟨ wide 337 21 4215162 3654689 22463 (by decide +kernel)
-  (link (link (link (link (link (link (link (overlapCover (k:=15) (cert f337_0.down) (cert f337_15.down) (by decide)) (cert f337_31.down)) (cert f337_63.down)) (cert f337_191.down)) (cert f337_447.down)) (cert f337_959.down)) (cert f337_1983.down)) (cert f337_6079.down))⟩
-def f341_0 : PLift (chunk 47058161903731 68693635020230 10=true) := ⟨ by decide +kernel⟩
-def f341_16384 : PLift (chunk 1125523574333352051 68693635020230 10=true) := ⟨ by decide +kernel⟩
-def f341_32768 : PLift (chunk 2251000090504800371 68693635020230 10=true) := ⟨ by decide +kernel⟩
-def f341_49152 : PLift (chunk 3376476606676248691 68693635020230 10=true) := ⟨ by decide +kernel⟩
-def f341_65536 : PLift (chunk 4501953122847697011 68693635020230 0=true) := ⟨ by decide +kernel⟩
-def f341_65542 : PLift (chunk 4502365284657818391 68693635020230 0=true) := ⟨ by decide +kernel⟩
-def f341_65558 : PLift (chunk 4503464382818142071 68693635020230 1=true) := ⟨ by decide +kernel⟩
-def f341_65590 : PLift (chunk 4505662579138789431 68693635020230 6=true) := ⟨ by decide +kernel⟩
-def f341_66614 : PLift (chunk 4576004861399504951 68693635020230 7=true) := ⟨ by decide +kernel⟩
-def f341_68662 : PLift (chunk 4716689425920935991 68693635020230 9=true) := ⟨ by decide +kernel⟩
-def f341_76854 : PLift (chunk 5279427684006660151 68693635020230 10=true) := ⟨ by decide +kernel⟩
-def sm341 : PLift (Small 341 1) := ⟨ wide 341 10 1003610 687517 93238 (by decide +kernel)
-  (link (link (cert f341_0.down) (cert f341_16384.down)) (link (cert f341_32768.down) (link (cert f341_49152.down) (link (link (link (link (link (overlapCover (k:=6) (cert f341_65536.down) (cert f341_65542.down) (by decide)) (cert f341_65558.down)) (cert f341_65590.down)) (cert f341_66614.down)) (cert f341_68662.down)) (cert f341_76854.down)))))⟩
-def f345_0 : PLift (chunk 172318285820385 305797472025540 0=true) := ⟨ by decide +kernel⟩
-def f345_1 : PLift (chunk 478115757845925 305797472025540 0=true) := ⟨ by decide +kernel⟩
-def f345_17 : PLift (chunk 5370875310254565 305797472025540 2=true) := ⟨ by decide +kernel⟩
-def f345_81 : PLift (chunk 24941913519889125 305797472025540 3=true) := ⟨ by decide +kernel⟩
-def f345_209 : PLift (chunk 64083989939158245 305797472025540 4=true) := ⟨ by decide +kernel⟩
-def f345_465 : PLift (chunk 142368142777696485 305797472025540 8=true) := ⟨ by decide +kernel⟩
-def f345_4561 : PLift (chunk 1394914588194308325 305797472025540 10=true) := ⟨ by decide +kernel⟩
-def sm345 : PLift (Small 345 1) := ⟨ wide 345 44 4415884 2488371 20945 (by decide +kernel)
-  (link (link (link (link (link (overlapCover (k:=1) (cert f345_0.down) (cert f345_1.down) (by decide)) (cert f345_17.down)) (cert f345_81.down)) (cert f345_209.down)) (cert f345_465.down)) (cert f345_4561.down))⟩
-def f397_0 : PLift (chunk 130658920066181 351888685200404 0=true) := ⟨ by decide +kernel⟩
-def f397_10 : PLift (chunk 3649545772070221 351888685200404 0=true) := ⟨ by decide +kernel⟩
-def f397_26 : PLift (chunk 9279764735276685 351888685200404 4=true) := ⟨ by decide +kernel⟩
-def f397_282 : PLift (chunk 99363268146580109 351888685200404 5=true) := ⟨ by decide +kernel⟩
-def f397_794 : PLift (chunk 279530274969186957 351888685200404 6=true) := ⟨ by decide +kernel⟩
-def f397_1818 : PLift (chunk 639864288614400653 351888685200404 10=true) := ⟨ by decide +kernel⟩
-def sm397 : PLift (Small 397 1) := ⟨ wide 397 44 4415884 1639651 18202 (by decide +kernel)
-  (link (link (link (link (overlapCover (k:=10) (cert f397_0.down) (cert f397_10.down) (by decide)) (cert f397_26.down)) (cert f397_282.down)) (cert f397_794.down)) (cert f397_1818.down))⟩
-def f435_0 : PLift (chunk 39362863200585 245363189016540 0=true) := ⟨ by decide +kernel⟩
-def f435_8 : PLift (chunk 2002268375332905 245363189016540 0=true) := ⟨ by decide +kernel⟩
-def f435_24 : PLift (chunk 5928079399597545 245363189016540 1=true) := ⟨ by decide +kernel⟩
-def f435_56 : PLift (chunk 13779701448126825 245363189016540 2=true) := ⟨ by decide +kernel⟩
-def f435_120 : PLift (chunk 29482945545185385 245363189016540 3=true) := ⟨ by decide +kernel⟩
-def f435_248 : PLift (chunk 60889433739302505 245363189016540 4=true) := ⟨ by decide +kernel⟩
-def f435_504 : PLift (chunk 123702410127536745 245363189016540 6=true) := ⟨ by decide +kernel⟩
-def f435_1528 : PLift (chunk 374954315680473705 245363189016540 9=true) := ⟨ by decide +kernel⟩
-def f435_9720 : PLift (chunk 2384969560103969385 245363189016540 10=true) := ⟨ by decide +kernel⟩
-def sm435 : PLift (Small 435 1) := ⟨ wide 435 28 2810108 450817 26104 (by decide +kernel)
-  (link (link (link (link (link (link (link (overlapCover (k:=8) (cert f435_0.down) (cert f435_8.down) (by decide)) (cert f435_24.down)) (cert f435_56.down)) (cert f435_120.down)) (cert f435_248.down)) (cert f435_504.down)) (cert f435_1528.down)) (cert f435_9720.down))⟩
-def f451_0 : PLift (chunk 115751796923961 181705744247060 10=true) := ⟨ by decide +kernel⟩
-def f451_16384 : PLift (chunk 2977182665540755001 181705744247060 0=true) := ⟨ by decide +kernel⟩
-def f451_16385 : PLift (chunk 2977364371285002061 181705744247060 0=true) := ⟨ by decide +kernel⟩
-def f451_16401 : PLift (chunk 2980271663192955021 181705744247060 1=true) := ⟨ by decide +kernel⟩
-def f451_16433 : PLift (chunk 2986086247008860941 181705744247060 3=true) := ⟨ by decide +kernel⟩
-def f451_16561 : PLift (chunk 3009344582272484621 181705744247060 4=true) := ⟨ by decide +kernel⟩
-def f451_16817 : PLift (chunk 3055861252799731981 181705744247060 7=true) := ⟨ by decide +kernel⟩
-def f451_18865 : PLift (chunk 3427994617017710861 181705744247060 10=true) := ⟨ by decide +kernel⟩
-def sm451 : PLift (Small 451 1) := ⟨ wide 451 20 2007220 1278657 35249 (by decide +kernel)
-  (link (cert f451_0.down) (link (link (link (link (link (overlapCover (k:=1) (cert f451_16384.down) (cert f451_16385.down) (by decide)) (cert f451_16401.down)) (cert f451_16433.down)) (cert f451_16561.down)) (cert f451_16817.down)) (cert f451_18865.down)))⟩
-def f455_0 : PLift (chunk 66759738164665 109990395076380 10=true) := ⟨ by decide +kernel⟩
-def f455_16384 : PLift (chunk 1802149392669574585 109990395076380 10=true) := ⟨ by decide +kernel⟩
-def f455_32768 : PLift (chunk 3604232025600984505 109990395076380 0=true) := ⟨ by decide +kernel⟩
-def f455_32775 : PLift (chunk 3605001958366519165 109990395076380 0=true) := ⟨ by decide +kernel⟩
-def f455_32791 : PLift (chunk 3606761804687741245 109990395076380 1=true) := ⟨ by decide +kernel⟩
-def f455_32823 : PLift (chunk 3610281497330185405 109990395076380 2=true) := ⟨ by decide +kernel⟩
-def f455_32887 : PLift (chunk 3617320882615073725 109990395076380 4=true) := ⟨ by decide +kernel⟩
-def f455_33143 : PLift (chunk 3645478423754627005 109990395076380 5=true) := ⟨ by decide +kernel⟩
-def f455_33655 : PLift (chunk 3701793506033733565 109990395076380 9=true) := ⟨ by decide +kernel⟩
-def f455_41847 : PLift (chunk 4602834822499438525 109990395076380 10=true) := ⟨ by decide +kernel⟩
-def sm455 : PLift (Small 455 1) := ⟨ wide 455 12 1204332 730981 58231 (by decide +kernel)
-  (link (cert f455_0.down) (link (cert f455_16384.down) (link (link (link (link (link (link (overlapCover (k:=7) (cert f455_32768.down) (cert f455_32775.down) (by decide)) (cert f455_32791.down)) (cert f455_32823.down)) (cert f455_32887.down)) (cert f455_33143.down)) (cert f455_33655.down)) (cert f455_41847.down))))⟩
-def f481_0 : PLift (chunk 296168276466829 348826681527948 0=true) := ⟨ by decide +kernel⟩
-def f481_9 : PLift (chunk 3435608410218361 348826681527948 0=true) := ⟨ by decide +kernel⟩
-def f481_25 : PLift (chunk 9016835314665529 348826681527948 1=true) := ⟨ by decide +kernel⟩
-def f481_57 : PLift (chunk 20179289123559865 348826681527948 3=true) := ⟨ by decide +kernel⟩
-def f481_185 : PLift (chunk 64829104359137209 348826681527948 4=true) := ⟨ by decide +kernel⟩
-def f481_441 : PLift (chunk 154128734830291897 348826681527948 5=true) := ⟨ by decide +kernel⟩
-def f481_953 : PLift (chunk 332727995772601273 348826681527948 6=true) := ⟨ by decide +kernel⟩
-def f481_1977 : PLift (chunk 689926517657220025 348826681527948 10=true) := ⟨ by decide +kernel⟩
-def sm481 : PLift (Small 481 1) := ⟨ wide 481 36 3612996 3067583 18361 (by decide +kernel)
-  (link (link (link (link (link (link (overlapCover (k:=9) (cert f481_0.down) (cert f481_9.down) (by decide)) (cert f481_25.down)) (cert f481_57.down)) (cert f481_185.down)) (cert f481_441.down)) (cert f481_953.down)) (cert f481_1977.down))⟩
-def f595_0 : PLift (chunk 286740528317425 287667187122840 0=true) := ⟨ by decide +kernel⟩
-def f595_8 : PLift (chunk 2588078025300145 287667187122840 0=true) := ⟨ by decide +kernel⟩
-def f595_24 : PLift (chunk 7190753019265585 287667187122840 1=true) := ⟨ by decide +kernel⟩
-def f595_56 : PLift (chunk 16396103007196465 287667187122840 2=true) := ⟨ by decide +kernel⟩
-def f595_120 : PLift (chunk 34806802983058225 287667187122840 3=true) := ⟨ by decide +kernel⟩
-def f595_248 : PLift (chunk 71628202934781745 287667187122840 5=true) := ⟨ by decide +kernel⟩
-def f595_760 : PLift (chunk 218913802741675825 287667187122840 6=true) := ⟨ by decide +kernel⟩
-def f595_1784 : PLift (chunk 513485002355463985 287667187122840 8=true) := ⟨ by decide +kernel⟩
-def f595_5880 : PLift (chunk 1691769800810616625 287667187122840 10=true) := ⟨ by decide +kernel⟩
-def sm595 : PLift (Small 595 1) := ⟨ wide 595 24 2408664 2400905 22264 (by decide +kernel)
-  (link (link (link (link (link (link (link (overlapCover (k:=8) (cert f595_0.down) (cert f595_8.down) (by decide)) (cert f595_24.down)) (cert f595_56.down)) (cert f595_120.down)) (cert f595_248.down)) (cert f595_760.down)) (cert f595_1784.down)) (cert f595_5880.down))⟩
-def f645_0 : PLift (chunk 200118056004525 363814383714180 0=true) := ⟨ by decide +kernel⟩
-def f645_5 : PLift (chunk 2019189974575425 363814383714180 2=true) := ⟨ by decide +kernel⟩
-def f645_69 : PLift (chunk 25303310532282945 363814383714180 3=true) := ⟨ by decide +kernel⟩
-def f645_197 : PLift (chunk 71871551647697985 363814383714180 6=true) := ⟨ by decide +kernel⟩
-def f645_1221 : PLift (chunk 444417480571018305 363814383714180 10=true) := ⟨ by decide +kernel⟩
-def sm645 : PLift (Small 645 1) := ⟨ wide 645 28 2810108 1545715 17605 (by decide +kernel)
-  (link (link (link (overlapCover (k:=5) (cert f645_0.down) (cert f645_5.down) (by decide)) (cert f645_69.down)) (cert f645_197.down)) (cert f645_1221.down))⟩
-def f683_0 : PLift (chunk 224614085384173 302695178831078 0=true) := ⟨ by decide +kernel⟩
-def f683_7 : PLift (chunk 2343480337201719 302695178831078 1=true) := ⟨ by decide +kernel⟩
-def f683_39 : PLift (chunk 12029726059796215 302695178831078 3=true) := ⟨ by decide +kernel⟩
-def f683_167 : PLift (chunk 50774708950174199 302695178831078 5=true) := ⟨ by decide +kernel⟩
-def f683_679 : PLift (chunk 205754640511686135 302695178831078 8=true) := ⟨ by decide +kernel⟩
-def f683_4775 : PLift (chunk 1445594093003781623 302695178831078 10=true) := ⟨ by decide +kernel⟩
-def sm683 : PLift (Small 683 1) := ⟨ wide 683 22 2207942 1638397 21159 (by decide +kernel)
-  (link (link (link (link (overlapCover (k:=7) (cert f683_0.down) (cert f683_7.down) (by decide)) (cert f683_39.down)) (cert f683_167.down)) (cert f683_679.down)) (cert f683_4775.down))⟩
-def f1023_0 : PLift (chunk 115751796923961 206080905060690 0=true) := ⟨ by decide +kernel⟩
-def f1023_7 : PLift (chunk 1558318132348791 206080905060690 1=true) := ⟨ by decide +kernel⟩
-def f1023_39 : PLift (chunk 8152907094290871 206080905060690 2=true) := ⟨ by decide +kernel⟩
-def f1023_103 : PLift (chunk 21342085018175031 206080905060690 4=true) := ⟨ by decide +kernel⟩
-def f1023_359 : PLift (chunk 74098796713711671 206080905060690 7=true) := ⟨ by decide +kernel⟩
-def f1023_2407 : PLift (chunk 496152490278004791 206080905060690 8=true) := ⟨ by decide +kernel⟩
-def f1023_6503 : PLift (chunk 1340259877406591031 206080905060690 9=true) := ⟨ by decide +kernel⟩
-def f1023_14695 : PLift (chunk 3028474651663763511 206080905060690 10=true) := ⟨ by decide +kernel⟩
-def sm1023 : PLift (Small 1023 1) := ⟨ wide 1023 10 1003610 563709 31079 (by decide +kernel)
-  (link (link (link (link (link (link (overlapCover (k:=7) (cert f1023_0.down) (cert f1023_7.down) (by decide)) (cert f1023_39.down)) (cert f1023_103.down)) (cert f1023_359.down)) (cert f1023_2407.down)) (cert f1023_6503.down)) (cert f1023_14695.down))⟩
-set_option maxHeartbeats 4000000 in
-def seg53 : PLift (Small 53 32) := ⟨
-  (together (together (together (together (together sm53.down (oneCase 55 20 (by decide +kernel))) (together (oneCase 57 18 (by decide +kernel)) sm59.down)) (together (together sm61.down (oneCase 63 6 (by decide +kernel))) (together sm65.down sm67.down))) (together (together (together sm69.down sm71.down) (together sm73.down (oneCase 75 20 (by decide +kernel)))) (together (together sm77.down sm79.down) (together (oneCase 81 54 (by decide +kernel)) sm83.down)))) (together (together (together (together sm85.down sm87.down) (together sm89.down sm91.down)) (together (together sm93.down sm95.down) (together sm97.down (oneCase 99 30 (by decide +kernel))))) (together (together (together sm101.down sm103.down) (together (oneCase 105 12 (by decide +kernel)) sm107.down)) (together (together sm109.down (oneCase 111 36 (by decide +kernel))) (together sm113.down sm115.down)))))⟩
-set_option maxHeartbeats 4000000 in
-def seg117 : PLift (Small 117 32) := ⟨
-  (together (together (together (together (together (oneCase 117 12 (by decide +kernel)) sm119.down) (together (oneCase 121 110 (by decide +kernel)) sm123.down)) (together (together (oneCase 125 100 (by decide +kernel)) sm127.down) (together sm129.down sm131.down))) (together (together (together sm133.down (oneCase 135 36 (by decide +kernel))) (together sm137.down sm139.down)) (together (together sm141.down sm143.down) (together sm145.down (oneCase 147 42 (by decide +kernel)))))) (together (together (together (together (oneCase 149 148 (by decide +kernel)) sm151.down) (together (oneCase 153 24 (by decide +kernel)) (oneCase 155 20 (by decide +kernel)))) (together (together sm157.down (oneCase 159 1 (by decide +kernel))) (together sm161.down (oneCase 163 162 (by decide +kernel))))) (together (together (together (oneCase 165 20 (by decide +kernel)) (oneCase 167 83 (by decide +kernel))) (together (oneCase 169 156 (by decide +kernel)) (oneCase 171 18 (by decide +kernel)))) (together (together (oneCase 173 172 (by decide +kernel)) (oneCase 175 60 (by decide +kernel))) (together (oneCase 177 1 (by decide +kernel)) (oneCase 179 178 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg181 : PLift (Small 181 32) := ⟨
-  (together (together (together (together (together (oneCase 181 180 (by decide +kernel)) (oneCase 183 1 (by decide +kernel))) (together sm185.down sm187.down)) (together (together (oneCase 189 18 (by decide +kernel)) (oneCase 191 95 (by decide +kernel))) (together sm193.down (oneCase 195 12 (by decide +kernel))))) (together (together (together (oneCase 197 196 (by decide +kernel)) (oneCase 199 99 (by decide +kernel))) (together (oneCase 201 1 (by decide +kernel)) (oneCase 203 84 (by decide +kernel)))) (together (together (oneCase 205 20 (by decide +kernel)) (oneCase 207 66 (by decide +kernel))) (together sm209.down (oneCase 211 210 (by decide +kernel)))))) (together (together (together (together (oneCase 213 1 (by decide +kernel)) sm215.down) (together sm217.down (oneCase 219 1 (by decide +kernel)))) (together (together sm221.down sm223.down) (together (oneCase 225 60 (by decide +kernel)) (oneCase 227 226 (by decide +kernel))))) (together (together (together sm229.down (oneCase 231 30 (by decide +kernel))) (together sm233.down (oneCase 235 92 (by decide +kernel)))) (together (together (oneCase 237 1 (by decide +kernel)) (oneCase 239 119 (by decide +kernel))) (together sm241.down (oneCase 243 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg245 : PLift (Small 245 32) := ⟨
-  (together (together (together (together (together (oneCase 245 84 (by decide +kernel)) sm247.down) (together (oneCase 249 1 (by decide +kernel)) sm251.down)) (together (together (oneCase 253 110 (by decide +kernel)) sm255.down) (together sm257.down sm259.down))) (together (together (together (oneCase 261 84 (by decide +kernel)) (oneCase 263 131 (by decide +kernel))) (together (oneCase 265 1 (by decide +kernel)) (oneCase 267 1 (by decide +kernel)))) (together (together (oneCase 269 268 (by decide +kernel)) (oneCase 271 135 (by decide +kernel))) (together (oneCase 273 12 (by decide +kernel)) (oneCase 275 20 (by decide +kernel)))))) (together (together (together (together (oneCase 277 92 (by decide +kernel)) (oneCase 279 30 (by decide +kernel))) (together (oneCase 281 70 (by decide +kernel)) (oneCase 283 94 (by decide +kernel)))) (together (together (oneCase 285 36 (by decide +kernel)) sm287.down) (together (oneCase 289 136 (by decide +kernel)) (oneCase 291 1 (by decide +kernel))))) (together (together (together (oneCase 293 292 (by decide +kernel)) (oneCase 295 1 (by decide +kernel))) (together (oneCase 297 90 (by decide +kernel)) (oneCase 299 132 (by decide +kernel)))) (together (together (oneCase 301 42 (by decide +kernel)) (oneCase 303 1 (by decide +kernel))) (together (oneCase 305 1 (by decide +kernel)) (oneCase 307 102 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg309 : PLift (Small 309 32) := ⟨
-  (together (together (together (together (together (oneCase 309 1 (by decide +kernel)) (oneCase 311 155 (by decide +kernel))) (together (oneCase 313 156 (by decide +kernel)) (oneCase 315 12 (by decide +kernel)))) (together (together (oneCase 317 316 (by decide +kernel)) (oneCase 319 140 (by decide +kernel))) (together (oneCase 321 1 (by decide +kernel)) (oneCase 323 72 (by decide +kernel))))) (together (together (together (oneCase 325 60 (by decide +kernel)) (oneCase 327 1 (by decide +kernel))) (together (oneCase 329 69 (by decide +kernel)) sm331.down)) (together (together (oneCase 333 36 (by decide +kernel)) (oneCase 335 1 (by decide +kernel))) (together sm337.down (oneCase 339 1 (by decide +kernel)))))) (together (together (together (together sm341.down (oneCase 343 147 (by decide +kernel))) (together sm345.down (oneCase 347 346 (by decide +kernel)))) (together (together (oneCase 349 348 (by decide +kernel)) (oneCase 351 36 (by decide +kernel))) (together (oneCase 353 88 (by decide +kernel)) (oneCase 355 1 (by decide +kernel))))) (together (together (together (oneCase 357 24 (by decide +kernel)) (oneCase 359 179 (by decide +kernel))) (together (oneCase 361 342 (by decide +kernel)) (oneCase 363 110 (by decide +kernel)))) (together (together (oneCase 365 1 (by decide +kernel)) (oneCase 367 183 (by decide +kernel))) (together (oneCase 369 60 (by decide +kernel)) (oneCase 371 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg373 : PLift (Small 373 32) := ⟨
-  (together (together (together (together (together (oneCase 373 372 (by decide +kernel)) (oneCase 375 1 (by decide +kernel))) (together (oneCase 377 84 (by decide +kernel)) (oneCase 379 378 (by decide +kernel)))) (together (together (oneCase 381 1 (by decide +kernel)) (oneCase 383 191 (by decide +kernel))) (together (oneCase 385 60 (by decide +kernel)) (oneCase 387 42 (by decide +kernel))))) (together (together (together (oneCase 389 388 (by decide +kernel)) (oneCase 391 88 (by decide +kernel))) (together (oneCase 393 1 (by decide +kernel)) (oneCase 395 1 (by decide +kernel)))) (together (together sm397.down (oneCase 399 18 (by decide +kernel))) (together (oneCase 401 200 (by decide +kernel)) (oneCase 403 60 (by decide +kernel)))))) (together (together (together (together (oneCase 405 1 (by decide +kernel)) (oneCase 407 180 (by decide +kernel))) (together (oneCase 409 204 (by decide +kernel)) (oneCase 411 1 (by decide +kernel)))) (together (together (oneCase 413 1 (by decide +kernel)) (oneCase 415 1 (by decide +kernel))) (together (oneCase 417 1 (by decide +kernel)) (oneCase 419 418 (by decide +kernel))))) (together (together (together (oneCase 421 420 (by decide +kernel)) (oneCase 423 138 (by decide +kernel))) (together (oneCase 425 40 (by decide +kernel)) (oneCase 427 1 (by decide +kernel)))) (together (together (oneCase 429 60 (by decide +kernel)) (oneCase 431 43 (by decide +kernel))) (together (oneCase 433 72 (by decide +kernel)) sm435.down)))))⟩
-set_option maxHeartbeats 4000000 in
-def seg437 : PLift (Small 437 32) := ⟨
-  (together (together (together (together (together (oneCase 437 198 (by decide +kernel)) (oneCase 439 73 (by decide +kernel))) (together (oneCase 441 1 (by decide +kernel)) (oneCase 443 442 (by decide +kernel)))) (together (together (oneCase 445 1 (by decide +kernel)) (oneCase 447 1 (by decide +kernel))) (together (oneCase 449 224 (by decide +kernel)) sm451.down))) (together (together (together (oneCase 453 1 (by decide +kernel)) sm455.down) (together (oneCase 457 76 (by decide +kernel)) (oneCase 459 72 (by decide +kernel)))) (together (together (oneCase 461 460 (by decide +kernel)) (oneCase 463 231 (by decide +kernel))) (together (oneCase 465 20 (by decide +kernel)) (oneCase 467 466 (by decide +kernel)))))) (together (together (together (together (oneCase 469 1 (by decide +kernel)) (oneCase 471 1 (by decide +kernel))) (together (oneCase 473 70 (by decide +kernel)) (oneCase 475 180 (by decide +kernel)))) (together (together (oneCase 477 1 (by decide +kernel)) (oneCase 479 239 (by decide +kernel))) (together sm481.down (oneCase 483 66 (by decide +kernel))))) (together (together (together (oneCase 485 1 (by decide +kernel)) (oneCase 487 243 (by decide +kernel))) (together (oneCase 489 1 (by decide +kernel)) (oneCase 491 490 (by decide +kernel)))) (together (together (oneCase 493 56 (by decide +kernel)) (oneCase 495 60 (by decide +kernel))) (together (oneCase 497 1 (by decide +kernel)) (oneCase 499 166 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg501 : PLift (Small 501 32) := ⟨
-  (together (together (together (together (together (oneCase 501 1 (by decide +kernel)) (oneCase 503 251 (by decide +kernel))) (together (oneCase 505 1 (by decide +kernel)) (oneCase 507 156 (by decide +kernel)))) (together (together (oneCase 509 508 (by decide +kernel)) (oneCase 511 1 (by decide +kernel))) (together (oneCase 513 18 (by decide +kernel)) (oneCase 515 1 (by decide +kernel))))) (together (together (together (oneCase 517 230 (by decide +kernel)) (oneCase 519 1 (by decide +kernel))) (together (oneCase 521 260 (by decide +kernel)) (oneCase 523 522 (by decide +kernel)))) (together (together (oneCase 525 1 (by decide +kernel)) (oneCase 527 40 (by decide +kernel))) (together (oneCase 529 253 (by decide +kernel)) (oneCase 531 1 (by decide +kernel)))))) (together (together (together (together (oneCase 533 60 (by decide +kernel)) (oneCase 535 1 (by decide +kernel))) (together (oneCase 537 1 (by decide +kernel)) (oneCase 539 210 (by decide +kernel)))) (together (together (oneCase 541 540 (by decide +kernel)) (oneCase 543 1 (by decide +kernel))) (together (oneCase 545 1 (by decide +kernel)) (oneCase 547 546 (by decide +kernel))))) (together (together (together (oneCase 549 1 (by decide +kernel)) (oneCase 551 252 (by decide +kernel))) (together (oneCase 553 1 (by decide +kernel)) (oneCase 555 36 (by decide +kernel)))) (together (together (oneCase 557 556 (by decide +kernel)) (oneCase 559 84 (by decide +kernel))) (together (oneCase 561 40 (by decide +kernel)) (oneCase 563 562 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg565 : PLift (Small 565 32) := ⟨
-  (together (together (together (together (together (oneCase 565 1 (by decide +kernel)) (oneCase 567 1 (by decide +kernel))) (together (oneCase 569 284 (by decide +kernel)) (oneCase 571 114 (by decide +kernel)))) (together (together (oneCase 573 1 (by decide +kernel)) (oneCase 575 220 (by decide +kernel))) (together (oneCase 577 144 (by decide +kernel)) (oneCase 579 1 (by decide +kernel))))) (together (together (together (oneCase 581 1 (by decide +kernel)) (oneCase 583 1 (by decide +kernel))) (together (oneCase 585 12 (by decide +kernel)) (oneCase 587 586 (by decide +kernel)))) (together (together (oneCase 589 90 (by decide +kernel)) (oneCase 591 1 (by decide +kernel))) (together (oneCase 593 148 (by decide +kernel)) sm595.down)))) (together (together (together (together (oneCase 597 1 (by decide +kernel)) (oneCase 599 299 (by decide +kernel))) (together (oneCase 601 25 (by decide +kernel)) (oneCase 603 1 (by decide +kernel)))) (together (together (oneCase 605 1 (by decide +kernel)) (oneCase 607 303 (by decide +kernel))) (together (oneCase 609 84 (by decide +kernel)) (oneCase 611 276 (by decide +kernel))))) (together (together (together (oneCase 613 612 (by decide +kernel)) (oneCase 615 20 (by decide +kernel))) (together (oneCase 617 154 (by decide +kernel)) (oneCase 619 618 (by decide +kernel)))) (together (together (oneCase 621 198 (by decide +kernel)) (oneCase 623 1 (by decide +kernel))) (together (oneCase 625 1 (by decide +kernel)) (oneCase 627 90 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg629 : PLift (Small 629 32) := ⟨
-  (together (together (together (together (together (oneCase 629 72 (by decide +kernel)) (oneCase 631 45 (by decide +kernel))) (together (oneCase 633 1 (by decide +kernel)) (oneCase 635 1 (by decide +kernel)))) (together (together (oneCase 637 84 (by decide +kernel)) (oneCase 639 1 (by decide +kernel))) (together (oneCase 641 64 (by decide +kernel)) (oneCase 643 214 (by decide +kernel))))) (together (together (together sm645.down (oneCase 647 323 (by decide +kernel))) (together (oneCase 649 1 (by decide +kernel)) (oneCase 651 30 (by decide +kernel)))) (together (together (oneCase 653 652 (by decide +kernel)) (oneCase 655 1 (by decide +kernel))) (together (oneCase 657 1 (by decide +kernel)) (oneCase 659 658 (by decide +kernel)))))) (together (together (together (together (oneCase 661 660 (by decide +kernel)) (oneCase 663 24 (by decide +kernel))) (together (oneCase 665 36 (by decide +kernel)) (oneCase 667 308 (by decide +kernel)))) (together (together (oneCase 669 1 (by decide +kernel)) (oneCase 671 1 (by decide +kernel))) (together (oneCase 673 48 (by decide +kernel)) (oneCase 675 1 (by decide +kernel))))) (together (together (together (oneCase 677 676 (by decide +kernel)) (oneCase 679 1 (by decide +kernel))) (together (oneCase 681 1 (by decide +kernel)) sm683.down)) (together (together (oneCase 685 1 (by decide +kernel)) (oneCase 687 1 (by decide +kernel))) (together (oneCase 689 1 (by decide +kernel)) (oneCase 691 230 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg693 : PLift (Small 693 32) := ⟨
-  (together (together (together (together (together (oneCase 693 1 (by decide +kernel)) (oneCase 695 1 (by decide +kernel))) (together (oneCase 697 40 (by decide +kernel)) (oneCase 699 1 (by decide +kernel)))) (together (together (oneCase 701 700 (by decide +kernel)) (oneCase 703 36 (by decide +kernel))) (together (oneCase 705 92 (by decide +kernel)) (oneCase 707 1 (by decide +kernel))))) (together (together (together (oneCase 709 708 (by decide +kernel)) (oneCase 711 1 (by decide +kernel))) (together (oneCase 713 55 (by decide +kernel)) (oneCase 715 1 (by decide +kernel)))) (together (together (oneCase 717 1 (by decide +kernel)) (oneCase 719 359 (by decide +kernel))) (together (oneCase 721 1 (by decide +kernel)) (oneCase 723 1 (by decide +kernel)))))) (together (together (together (together (oneCase 725 140 (by decide +kernel)) (oneCase 727 121 (by decide +kernel))) (together (oneCase 729 1 (by decide +kernel)) (oneCase 731 56 (by decide +kernel)))) (together (together (oneCase 733 244 (by decide +kernel)) (oneCase 735 1 (by decide +kernel))) (together (oneCase 737 1 (by decide +kernel)) (oneCase 739 246 (by decide +kernel))))) (together (together (together (oneCase 741 36 (by decide +kernel)) (oneCase 743 371 (by decide +kernel))) (together (oneCase 745 1 (by decide +kernel)) (oneCase 747 1 (by decide +kernel)))) (together (together (oneCase 749 1 (by decide +kernel)) (oneCase 751 375 (by decide +kernel))) (together (oneCase 753 1 (by decide +kernel)) (oneCase 755 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg757 : PLift (Small 757 32) := ⟨
-  (together (together (together (together (together (oneCase 757 756 (by decide +kernel)) (oneCase 759 110 (by decide +kernel))) (together (oneCase 761 380 (by decide +kernel)) (oneCase 763 1 (by decide +kernel)))) (together (together (oneCase 765 24 (by decide +kernel)) (oneCase 767 1 (by decide +kernel))) (together (oneCase 769 384 (by decide +kernel)) (oneCase 771 1 (by decide +kernel))))) (together (together (together (oneCase 773 772 (by decide +kernel)) (oneCase 775 20 (by decide +kernel))) (together (oneCase 777 36 (by decide +kernel)) (oneCase 779 180 (by decide +kernel)))) (together (together (oneCase 781 1 (by decide +kernel)) (oneCase 783 252 (by decide +kernel))) (together (oneCase 785 1 (by decide +kernel)) (oneCase 787 786 (by decide +kernel)))))) (together (together (together (together (oneCase 789 1 (by decide +kernel)) (oneCase 791 1 (by decide +kernel))) (together (oneCase 793 1 (by decide +kernel)) (oneCase 795 1 (by decide +kernel)))) (together (together (oneCase 797 796 (by decide +kernel)) (oneCase 799 184 (by decide +kernel))) (together (oneCase 801 1 (by decide +kernel)) (oneCase 803 1 (by decide +kernel))))) (together (together (together (oneCase 805 132 (by decide +kernel)) (oneCase 807 1 (by decide +kernel))) (together (oneCase 809 404 (by decide +kernel)) (oneCase 811 270 (by decide +kernel)))) (together (together (oneCase 813 1 (by decide +kernel)) (oneCase 815 1 (by decide +kernel))) (together (oneCase 817 126 (by decide +kernel)) (oneCase 819 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg821 : PLift (Small 821 32) := ⟨
-  (together (together (together (together (together (oneCase 821 820 (by decide +kernel)) (oneCase 823 411 (by decide +kernel))) (together (oneCase 825 1 (by decide +kernel)) (oneCase 827 826 (by decide +kernel)))) (together (together (oneCase 829 828 (by decide +kernel)) (oneCase 831 1 (by decide +kernel))) (together (oneCase 833 168 (by decide +kernel)) (oneCase 835 1 (by decide +kernel))))) (together (together (together (oneCase 837 90 (by decide +kernel)) (oneCase 839 419 (by decide +kernel))) (together (oneCase 841 812 (by decide +kernel)) (oneCase 843 1 (by decide +kernel)))) (together (together (oneCase 845 1 (by decide +kernel)) (oneCase 847 1 (by decide +kernel))) (together (oneCase 849 1 (by decide +kernel)) (oneCase 851 396 (by decide +kernel)))))) (together (together (together (together (oneCase 853 852 (by decide +kernel)) (oneCase 855 36 (by decide +kernel))) (together (oneCase 857 428 (by decide +kernel)) (oneCase 859 858 (by decide +kernel)))) (together (together (oneCase 861 60 (by decide +kernel)) (oneCase 863 431 (by decide +kernel))) (together (oneCase 865 1 (by decide +kernel)) (oneCase 867 136 (by decide +kernel))))) (together (together (together (oneCase 869 1 (by decide +kernel)) (oneCase 871 1 (by decide +kernel))) (together (oneCase 873 1 (by decide +kernel)) (oneCase 875 1 (by decide +kernel)))) (together (together (oneCase 877 876 (by decide +kernel)) (oneCase 879 1 (by decide +kernel))) (together (oneCase 881 55 (by decide +kernel)) (oneCase 883 882 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg885 : PLift (Small 885 32) := ⟨
-  (together (together (together (together (together (oneCase 885 1 (by decide +kernel)) (oneCase 887 443 (by decide +kernel))) (together (oneCase 889 1 (by decide +kernel)) (oneCase 891 1 (by decide +kernel)))) (together (together (oneCase 893 414 (by decide +kernel)) (oneCase 895 1 (by decide +kernel))) (together (oneCase 897 132 (by decide +kernel)) (oneCase 899 140 (by decide +kernel))))) (together (together (together (oneCase 901 1 (by decide +kernel)) (oneCase 903 42 (by decide +kernel))) (together (oneCase 905 1 (by decide +kernel)) (oneCase 907 906 (by decide +kernel)))) (together (together (oneCase 909 1 (by decide +kernel)) (oneCase 911 91 (by decide +kernel))) (together (oneCase 913 1 (by decide +kernel)) (oneCase 915 1 (by decide +kernel)))))) (together (together (together (together (oneCase 917 1 (by decide +kernel)) (oneCase 919 153 (by decide +kernel))) (together (oneCase 921 1 (by decide +kernel)) (oneCase 923 1 (by decide +kernel)))) (together (together (oneCase 925 180 (by decide +kernel)) (oneCase 927 1 (by decide +kernel))) (together (oneCase 929 464 (by decide +kernel)) (oneCase 931 126 (by decide +kernel))))) (together (together (together (oneCase 933 1 (by decide +kernel)) (oneCase 935 1 (by decide +kernel))) (together (oneCase 937 117 (by decide +kernel)) (oneCase 939 1 (by decide +kernel)))) (together (together (oneCase 941 940 (by decide +kernel)) (oneCase 943 220 (by decide +kernel))) (together (oneCase 945 1 (by decide +kernel)) (oneCase 947 946 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg949 : PLift (Small 949 32) := ⟨
-  (together (together (together (together (together (oneCase 949 1 (by decide +kernel)) (oneCase 951 1 (by decide +kernel))) (together (oneCase 953 68 (by decide +kernel)) (oneCase 955 1 (by decide +kernel)))) (together (together (oneCase 957 140 (by decide +kernel)) (oneCase 959 1 (by decide +kernel))) (together (oneCase 961 155 (by decide +kernel)) (oneCase 963 1 (by decide +kernel))))) (together (together (together (oneCase 965 1 (by decide +kernel)) (oneCase 967 483 (by decide +kernel))) (together (oneCase 969 72 (by decide +kernel)) (oneCase 971 194 (by decide +kernel)))) (together (together (oneCase 973 1 (by decide +kernel)) (oneCase 975 1 (by decide +kernel))) (together (oneCase 977 488 (by decide +kernel)) (oneCase 979 1 (by decide +kernel)))))) (together (together (together (together (oneCase 981 1 (by decide +kernel)) (oneCase 983 491 (by decide +kernel))) (together (oneCase 985 1 (by decide +kernel)) (oneCase 987 138 (by decide +kernel)))) (together (together (oneCase 989 154 (by decide +kernel)) (oneCase 991 495 (by decide +kernel))) (together (oneCase 993 1 (by decide +kernel)) (oneCase 995 1 (by decide +kernel))))) (together (together (together (oneCase 997 332 (by decide +kernel)) (oneCase 999 36 (by decide +kernel))) (together (oneCase 1001 1 (by decide +kernel)) (oneCase 1003 1 (by decide +kernel)))) (together (together (oneCase 1005 1 (by decide +kernel)) (oneCase 1007 1 (by decide +kernel))) (together (oneCase 1009 504 (by decide +kernel)) (oneCase 1011 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1013 : PLift (Small 1013 32) := ⟨
-  (together (together (together (together (together (oneCase 1013 92 (by decide +kernel)) (oneCase 1015 84 (by decide +kernel))) (together (oneCase 1017 1 (by decide +kernel)) (oneCase 1019 1018 (by decide +kernel)))) (together (together (oneCase 1021 340 (by decide +kernel)) sm1023.down) (together (oneCase 1025 20 (by decide +kernel)) (oneCase 1027 1 (by decide +kernel))))) (together (together (together (oneCase 1029 1 (by decide +kernel)) (oneCase 1031 515 (by decide +kernel))) (together (oneCase 1033 258 (by decide +kernel)) (oneCase 1035 132 (by decide +kernel)))) (together (together (oneCase 1037 1 (by decide +kernel)) (oneCase 1039 519 (by decide +kernel))) (together (oneCase 1041 1 (by decide +kernel)) (oneCase 1043 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1045 1 (by decide +kernel)) (oneCase 1047 1 (by decide +kernel))) (together (oneCase 1049 262 (by decide +kernel)) (oneCase 1051 350 (by decide +kernel)))) (together (together (oneCase 1053 1 (by decide +kernel)) (oneCase 1055 1 (by decide +kernel))) (together (oneCase 1057 1 (by decide +kernel)) (oneCase 1059 1 (by decide +kernel))))) (together (together (together (oneCase 1061 1060 (by decide +kernel)) (oneCase 1063 531 (by decide +kernel))) (together (oneCase 1065 1 (by decide +kernel)) (oneCase 1067 1 (by decide +kernel)))) (together (together (oneCase 1069 356 (by decide +kernel)) (oneCase 1071 1 (by decide +kernel))) (together (oneCase 1073 252 (by decide +kernel)) (oneCase 1075 140 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1077 : PLift (Small 1077 32) := ⟨
-  (together (together (together (together (together (oneCase 1077 1 (by decide +kernel)) (oneCase 1079 1 (by decide +kernel))) (together (oneCase 1081 253 (by decide +kernel)) (oneCase 1083 1 (by decide +kernel)))) (together (together (oneCase 1085 60 (by decide +kernel)) (oneCase 1087 543 (by decide +kernel))) (together (oneCase 1089 1 (by decide +kernel)) (oneCase 1091 1090 (by decide +kernel))))) (together (together (together (oneCase 1093 364 (by decide +kernel)) (oneCase 1095 1 (by decide +kernel))) (together (oneCase 1097 274 (by decide +kernel)) (oneCase 1099 1 (by decide +kernel)))) (together (together (oneCase 1101 1 (by decide +kernel)) (oneCase 1103 29 (by decide +kernel))) (together (oneCase 1105 1 (by decide +kernel)) (oneCase 1107 180 (by decide +kernel)))))) (together (together (together (together (oneCase 1109 1108 (by decide +kernel)) (oneCase 1111 1 (by decide +kernel))) (together (oneCase 1113 1 (by decide +kernel)) (oneCase 1115 1 (by decide +kernel)))) (together (together (oneCase 1117 1116 (by decide +kernel)) (oneCase 1119 1 (by decide +kernel))) (together (oneCase 1121 1 (by decide +kernel)) (oneCase 1123 1122 (by decide +kernel))))) (together (together (together (oneCase 1125 1 (by decide +kernel)) (oneCase 1127 231 (by decide +kernel))) (together (oneCase 1129 564 (by decide +kernel)) (oneCase 1131 84 (by decide +kernel)))) (together (together (oneCase 1133 1 (by decide +kernel)) (oneCase 1135 1 (by decide +kernel))) (together (oneCase 1137 1 (by decide +kernel)) (oneCase 1139 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1141 : PLift (Small 1141 32) := ⟨
-  (together (together (together (together (together (oneCase 1141 1 (by decide +kernel)) (oneCase 1143 1 (by decide +kernel))) (together (oneCase 1145 1 (by decide +kernel)) (oneCase 1147 180 (by decide +kernel)))) (together (together (oneCase 1149 1 (by decide +kernel)) (oneCase 1151 575 (by decide +kernel))) (together (oneCase 1153 288 (by decide +kernel)) (oneCase 1155 1 (by decide +kernel))))) (together (together (together (oneCase 1157 1 (by decide +kernel)) (oneCase 1159 1 (by decide +kernel))) (together (oneCase 1161 126 (by decide +kernel)) (oneCase 1163 166 (by decide +kernel)))) (together (together (oneCase 1165 1 (by decide +kernel)) (oneCase 1167 1 (by decide +kernel))) (together (oneCase 1169 1 (by decide +kernel)) (oneCase 1171 1170 (by decide +kernel)))))) (together (together (together (together (oneCase 1173 88 (by decide +kernel)) (oneCase 1175 460 (by decide +kernel))) (together (oneCase 1177 1 (by decide +kernel)) (oneCase 1179 1 (by decide +kernel)))) (together (together (oneCase 1181 236 (by decide +kernel)) (oneCase 1183 1 (by decide +kernel))) (together (oneCase 1185 1 (by decide +kernel)) (oneCase 1187 1186 (by decide +kernel))))) (together (together (together (oneCase 1189 140 (by decide +kernel)) (oneCase 1191 1 (by decide +kernel))) (together (oneCase 1193 298 (by decide +kernel)) (oneCase 1195 1 (by decide +kernel)))) (together (together (oneCase 1197 1 (by decide +kernel)) (oneCase 1199 1 (by decide +kernel))) (together (oneCase 1201 300 (by decide +kernel)) (oneCase 1203 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1205 : PLift (Small 1205 32) := ⟨
-  (together (together (together (together (together (oneCase 1205 1 (by decide +kernel)) (oneCase 1207 1 (by decide +kernel))) (together (oneCase 1209 60 (by decide +kernel)) (oneCase 1211 1 (by decide +kernel)))) (together (together (oneCase 1213 1212 (by decide +kernel)) (oneCase 1215 1 (by decide +kernel))) (together (oneCase 1217 152 (by decide +kernel)) (oneCase 1219 1 (by decide +kernel))))) (together (together (together (oneCase 1221 180 (by decide +kernel)) (oneCase 1223 611 (by decide +kernel))) (together (oneCase 1225 1 (by decide +kernel)) (oneCase 1227 1 (by decide +kernel)))) (together (together (oneCase 1229 1228 (by decide +kernel)) (oneCase 1231 615 (by decide +kernel))) (together (oneCase 1233 1 (by decide +kernel)) (oneCase 1235 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1237 1236 (by decide +kernel)) (oneCase 1239 1 (by decide +kernel))) (together (oneCase 1241 1 (by decide +kernel)) (oneCase 1243 1 (by decide +kernel)))) (together (together (oneCase 1245 1 (by decide +kernel)) (oneCase 1247 28 (by decide +kernel))) (together (oneCase 1249 156 (by decide +kernel)) (oneCase 1251 1 (by decide +kernel))))) (together (together (together (oneCase 1253 1 (by decide +kernel)) (oneCase 1255 1 (by decide +kernel))) (together (oneCase 1257 1 (by decide +kernel)) (oneCase 1259 1258 (by decide +kernel)))) (together (together (oneCase 1261 1 (by decide +kernel)) (oneCase 1263 1 (by decide +kernel))) (together (oneCase 1265 1 (by decide +kernel)) (oneCase 1267 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1269 : PLift (Small 1269 32) := ⟨
-  (together (together (together (together (together (oneCase 1269 414 (by decide +kernel)) (oneCase 1271 20 (by decide +kernel))) (together (oneCase 1273 1 (by decide +kernel)) (oneCase 1275 1 (by decide +kernel)))) (together (together (oneCase 1277 1276 (by decide +kernel)) (oneCase 1279 639 (by decide +kernel))) (together (oneCase 1281 1 (by decide +kernel)) (oneCase 1283 1282 (by decide +kernel))))) (together (together (together (oneCase 1285 1 (by decide +kernel)) (oneCase 1287 1 (by decide +kernel))) (together (oneCase 1289 161 (by decide +kernel)) (oneCase 1291 1290 (by decide +kernel)))) (together (together (oneCase 1293 1 (by decide +kernel)) (oneCase 1295 36 (by decide +kernel))) (together (oneCase 1297 648 (by decide +kernel)) (oneCase 1299 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1301 1300 (by decide +kernel)) (oneCase 1303 651 (by decide +kernel))) (together (oneCase 1305 84 (by decide +kernel)) (oneCase 1307 1306 (by decide +kernel)))) (together (together (oneCase 1309 1 (by decide +kernel)) (oneCase 1311 1 (by decide +kernel))) (together (oneCase 1313 1 (by decide +kernel)) (oneCase 1315 1 (by decide +kernel))))) (together (together (together (oneCase 1317 1 (by decide +kernel)) (oneCase 1319 659 (by decide +kernel))) (together (oneCase 1321 60 (by decide +kernel)) (oneCase 1323 1 (by decide +kernel)))) (together (together (oneCase 1325 1 (by decide +kernel)) (oneCase 1327 221 (by decide +kernel))) (together (oneCase 1329 1 (by decide +kernel)) (oneCase 1331 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1333 : PLift (Small 1333 32) := ⟨
-  (together (together (together (together (together (oneCase 1333 70 (by decide +kernel)) (oneCase 1335 1 (by decide +kernel))) (together (oneCase 1337 1 (by decide +kernel)) (oneCase 1339 1 (by decide +kernel)))) (together (together (oneCase 1341 1 (by decide +kernel)) (oneCase 1343 1 (by decide +kernel))) (together (oneCase 1345 1 (by decide +kernel)) (oneCase 1347 1 (by decide +kernel))))) (together (together (together (oneCase 1349 1 (by decide +kernel)) (oneCase 1351 1 (by decide +kernel))) (together (oneCase 1353 20 (by decide +kernel)) (oneCase 1355 1 (by decide +kernel)))) (together (together (oneCase 1357 1 (by decide +kernel)) (oneCase 1359 1 (by decide +kernel))) (together (oneCase 1361 680 (by decide +kernel)) (oneCase 1363 644 (by decide +kernel)))))) (together (together (together (together (oneCase 1365 1 (by decide +kernel)) (oneCase 1367 683 (by decide +kernel))) (together (oneCase 1369 1332 (by decide +kernel)) (oneCase 1371 1 (by decide +kernel)))) (together (together (oneCase 1373 1372 (by decide +kernel)) (oneCase 1375 1 (by decide +kernel))) (together (oneCase 1377 1 (by decide +kernel)) (oneCase 1379 1 (by decide +kernel))))) (together (together (together (oneCase 1381 1380 (by decide +kernel)) (oneCase 1383 1 (by decide +kernel))) (together (oneCase 1385 1 (by decide +kernel)) (oneCase 1387 1 (by decide +kernel)))) (together (together (oneCase 1389 1 (by decide +kernel)) (oneCase 1391 1 (by decide +kernel))) (together (oneCase 1393 1 (by decide +kernel)) (oneCase 1395 60 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1397 : PLift (Small 1397 32) := ⟨
-  (together (together (together (together (together (oneCase 1397 1 (by decide +kernel)) (oneCase 1399 233 (by decide +kernel))) (together (oneCase 1401 1 (by decide +kernel)) (oneCase 1403 1 (by decide +kernel)))) (together (together (oneCase 1405 1 (by decide +kernel)) (oneCase 1407 1 (by decide +kernel))) (together (oneCase 1409 704 (by decide +kernel)) (oneCase 1411 1 (by decide +kernel))))) (together (together (together (oneCase 1413 1 (by decide +kernel)) (oneCase 1415 1 (by decide +kernel))) (together (oneCase 1417 1 (by decide +kernel)) (oneCase 1419 70 (by decide +kernel)))) (together (together (oneCase 1421 84 (by decide +kernel)) (oneCase 1423 237 (by decide +kernel))) (together (oneCase 1425 1 (by decide +kernel)) (oneCase 1427 1426 (by decide +kernel)))))) (together (together (together (together (oneCase 1429 84 (by decide +kernel)) (oneCase 1431 1 (by decide +kernel))) (together (oneCase 1433 179 (by decide +kernel)) (oneCase 1435 60 (by decide +kernel)))) (together (together (oneCase 1437 1 (by decide +kernel)) (oneCase 1439 719 (by decide +kernel))) (together (oneCase 1441 1 (by decide +kernel)) (oneCase 1443 36 (by decide +kernel))))) (together (together (together (oneCase 1445 1 (by decide +kernel)) (oneCase 1447 723 (by decide +kernel))) (together (oneCase 1449 1 (by decide +kernel)) (oneCase 1451 1450 (by decide +kernel)))) (together (together (oneCase 1453 1452 (by decide +kernel)) (oneCase 1455 1 (by decide +kernel))) (together (oneCase 1457 115 (by decide +kernel)) (oneCase 1459 486 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1461 : PLift (Small 1461 32) := ⟨
-  (together (together (together (together (together (oneCase 1461 1 (by decide +kernel)) (oneCase 1463 1 (by decide +kernel))) (together (oneCase 1465 1 (by decide +kernel)) (oneCase 1467 1 (by decide +kernel)))) (together (together (oneCase 1469 1 (by decide +kernel)) (oneCase 1471 245 (by decide +kernel))) (together (oneCase 1473 1 (by decide +kernel)) (oneCase 1475 1 (by decide +kernel))))) (together (together (together (oneCase 1477 1 (by decide +kernel)) (oneCase 1479 56 (by decide +kernel))) (together (oneCase 1481 370 (by decide +kernel)) (oneCase 1483 1482 (by decide +kernel)))) (together (together (oneCase 1485 1 (by decide +kernel)) (oneCase 1487 743 (by decide +kernel))) (together (oneCase 1489 744 (by decide +kernel)) (oneCase 1491 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1493 1492 (by decide +kernel)) (oneCase 1495 1 (by decide +kernel))) (together (oneCase 1497 1 (by decide +kernel)) (oneCase 1499 1498 (by decide +kernel)))) (together (together (oneCase 1501 1 (by decide +kernel)) (oneCase 1503 1 (by decide +kernel))) (together (oneCase 1505 84 (by decide +kernel)) (oneCase 1507 1 (by decide +kernel))))) (together (together (together (oneCase 1509 1 (by decide +kernel)) (oneCase 1511 755 (by decide +kernel))) (together (oneCase 1513 1 (by decide +kernel)) (oneCase 1515 1 (by decide +kernel)))) (together (together (oneCase 1517 180 (by decide +kernel)) (oneCase 1519 105 (by decide +kernel))) (together (oneCase 1521 1 (by decide +kernel)) (oneCase 1523 1522 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1525 : PLift (Small 1525 32) := ⟨
-  (together (together (together (together (together (oneCase 1525 1 (by decide +kernel)) (oneCase 1527 1 (by decide +kernel))) (together (oneCase 1529 1 (by decide +kernel)) (oneCase 1531 1530 (by decide +kernel)))) (together (together (oneCase 1533 1 (by decide +kernel)) (oneCase 1535 1 (by decide +kernel))) (together (oneCase 1537 1 (by decide +kernel)) (oneCase 1539 1 (by decide +kernel))))) (together (together (together (oneCase 1541 1 (by decide +kernel)) (oneCase 1543 771 (by decide +kernel))) (together (oneCase 1545 1 (by decide +kernel)) (oneCase 1547 1 (by decide +kernel)))) (together (together (oneCase 1549 1548 (by decide +kernel)) (oneCase 1551 230 (by decide +kernel))) (together (oneCase 1553 194 (by decide +kernel)) (oneCase 1555 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1557 1 (by decide +kernel)) (oneCase 1559 779 (by decide +kernel))) (together (oneCase 1561 1 (by decide +kernel)) (oneCase 1563 1 (by decide +kernel)))) (together (together (oneCase 1565 1 (by decide +kernel)) (oneCase 1567 783 (by decide +kernel))) (together (oneCase 1569 1 (by decide +kernel)) (oneCase 1571 1570 (by decide +kernel))))) (together (together (together (oneCase 1573 1 (by decide +kernel)) (oneCase 1575 1 (by decide +kernel))) (together (oneCase 1577 1 (by decide +kernel)) (oneCase 1579 526 (by decide +kernel)))) (together (together (oneCase 1581 40 (by decide +kernel)) (oneCase 1583 791 (by decide +kernel))) (together (oneCase 1585 1 (by decide +kernel)) (oneCase 1587 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1589 : PLift (Small 1589 32) := ⟨
-  (together (together (together (together (together (oneCase 1589 1 (by decide +kernel)) (oneCase 1591 252 (by decide +kernel))) (together (oneCase 1593 1 (by decide +kernel)) (oneCase 1595 1 (by decide +kernel)))) (together (together (oneCase 1597 532 (by decide +kernel)) (oneCase 1599 60 (by decide +kernel))) (together (oneCase 1601 400 (by decide +kernel)) (oneCase 1603 1 (by decide +kernel))))) (together (together (together (oneCase 1605 1 (by decide +kernel)) (oneCase 1607 803 (by decide +kernel))) (together (oneCase 1609 201 (by decide +kernel)) (oneCase 1611 1 (by decide +kernel)))) (together (together (oneCase 1613 52 (by decide +kernel)) (oneCase 1615 1 (by decide +kernel))) (together (oneCase 1617 1 (by decide +kernel)) (oneCase 1619 1618 (by decide +kernel)))))) (together (together (together (together (oneCase 1621 1620 (by decide +kernel)) (oneCase 1623 1 (by decide +kernel))) (together (oneCase 1625 1 (by decide +kernel)) (oneCase 1627 542 (by decide +kernel)))) (together (together (oneCase 1629 1 (by decide +kernel)) (oneCase 1631 1 (by decide +kernel))) (together (oneCase 1633 1 (by decide +kernel)) (oneCase 1635 1 (by decide +kernel))))) (together (together (together (oneCase 1637 1636 (by decide +kernel)) (oneCase 1639 1 (by decide +kernel))) (together (oneCase 1641 1 (by decide +kernel)) (oneCase 1643 1 (by decide +kernel)))) (together (together (oneCase 1645 276 (by decide +kernel)) (oneCase 1647 1 (by decide +kernel))) (together (oneCase 1649 1 (by decide +kernel)) (oneCase 1651 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1653 : PLift (Small 1653 32) := ⟨
-  (together (together (together (together (together (oneCase 1653 1 (by decide +kernel)) (oneCase 1655 1 (by decide +kernel))) (together (oneCase 1657 92 (by decide +kernel)) (oneCase 1659 1 (by decide +kernel)))) (together (together (oneCase 1661 1 (by decide +kernel)) (oneCase 1663 831 (by decide +kernel))) (together (oneCase 1665 36 (by decide +kernel)) (oneCase 1667 1666 (by decide +kernel))))) (together (together (together (oneCase 1669 1668 (by decide +kernel)) (oneCase 1671 1 (by decide +kernel))) (together (oneCase 1673 1 (by decide +kernel)) (oneCase 1675 1 (by decide +kernel)))) (together (together (oneCase 1677 84 (by decide +kernel)) (oneCase 1679 1 (by decide +kernel))) (together (oneCase 1681 820 (by decide +kernel)) (oneCase 1683 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1685 1 (by decide +kernel)) (oneCase 1687 1 (by decide +kernel))) (together (oneCase 1689 1 (by decide +kernel)) (oneCase 1691 1 (by decide +kernel)))) (together (together (oneCase 1693 1692 (by decide +kernel)) (oneCase 1695 1 (by decide +kernel))) (together (oneCase 1697 848 (by decide +kernel)) (oneCase 1699 566 (by decide +kernel))))) (together (together (together (oneCase 1701 1 (by decide +kernel)) (oneCase 1703 1 (by decide +kernel))) (together (oneCase 1705 1 (by decide +kernel)) (oneCase 1707 1 (by decide +kernel)))) (together (together (oneCase 1709 244 (by decide +kernel)) (oneCase 1711 1 (by decide +kernel))) (together (oneCase 1713 1 (by decide +kernel)) (oneCase 1715 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1717 : PLift (Small 1717 32) := ⟨
-  (together (together (together (together (together (oneCase 1717 1 (by decide +kernel)) (oneCase 1719 1 (by decide +kernel))) (together (oneCase 1721 215 (by decide +kernel)) (oneCase 1723 574 (by decide +kernel)))) (together (together (oneCase 1725 1 (by decide +kernel)) (oneCase 1727 1 (by decide +kernel))) (together (oneCase 1729 1 (by decide +kernel)) (oneCase 1731 1 (by decide +kernel))))) (together (together (together (oneCase 1733 1732 (by decide +kernel)) (oneCase 1735 1 (by decide +kernel))) (together (oneCase 1737 1 (by decide +kernel)) (oneCase 1739 828 (by decide +kernel)))) (together (together (oneCase 1741 1740 (by decide +kernel)) (oneCase 1743 1 (by decide +kernel))) (together (oneCase 1745 1 (by decide +kernel)) (oneCase 1747 1746 (by decide +kernel)))))) (together (together (together (together (oneCase 1749 1 (by decide +kernel)) (oneCase 1751 1 (by decide +kernel))) (together (oneCase 1753 146 (by decide +kernel)) (oneCase 1755 1 (by decide +kernel)))) (together (together (oneCase 1757 1 (by decide +kernel)) (oneCase 1759 879 (by decide +kernel))) (together (oneCase 1761 1 (by decide +kernel)) (oneCase 1763 140 (by decide +kernel))))) (together (together (together (oneCase 1765 1 (by decide +kernel)) (oneCase 1767 1 (by decide +kernel))) (together (oneCase 1769 1 (by decide +kernel)) (oneCase 1771 1 (by decide +kernel)))) (together (together (oneCase 1773 1 (by decide +kernel)) (oneCase 1775 1 (by decide +kernel))) (together (oneCase 1777 74 (by decide +kernel)) (oneCase 1779 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1781 : PLift (Small 1781 32) := ⟨
-  (together (together (together (together (together (oneCase 1781 1 (by decide +kernel)) (oneCase 1783 891 (by decide +kernel))) (together (oneCase 1785 1 (by decide +kernel)) (oneCase 1787 1786 (by decide +kernel)))) (together (together (oneCase 1789 596 (by decide +kernel)) (oneCase 1791 1 (by decide +kernel))) (together (oneCase 1793 1 (by decide +kernel)) (oneCase 1795 1 (by decide +kernel))))) (together (together (together (oneCase 1797 1 (by decide +kernel)) (oneCase 1799 1 (by decide +kernel))) (together (oneCase 1801 25 (by decide +kernel)) (oneCase 1803 1 (by decide +kernel)))) (together (together (oneCase 1805 1 (by decide +kernel)) (oneCase 1807 1 (by decide +kernel))) (together (oneCase 1809 1 (by decide +kernel)) (oneCase 1811 362 (by decide +kernel)))))) (together (together (together (together (oneCase 1813 252 (by decide +kernel)) (oneCase 1815 1 (by decide +kernel))) (together (oneCase 1817 1 (by decide +kernel)) (oneCase 1819 1 (by decide +kernel)))) (together (together (oneCase 1821 1 (by decide +kernel)) (oneCase 1823 911 (by decide +kernel))) (together (oneCase 1825 1 (by decide +kernel)) (oneCase 1827 1 (by decide +kernel))))) (together (together (together (oneCase 1829 1 (by decide +kernel)) (oneCase 1831 305 (by decide +kernel))) (together (oneCase 1833 276 (by decide +kernel)) (oneCase 1835 1 (by decide +kernel)))) (together (together (oneCase 1837 1 (by decide +kernel)) (oneCase 1839 1 (by decide +kernel))) (together (oneCase 1841 1 (by decide +kernel)) (oneCase 1843 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1845 : PLift (Small 1845 32) := ⟨
-  (together (together (together (together (together (oneCase 1845 60 (by decide +kernel)) (oneCase 1847 923 (by decide +kernel))) (together (oneCase 1849 602 (by decide +kernel)) (oneCase 1851 1 (by decide +kernel)))) (together (together (oneCase 1853 1 (by decide +kernel)) (oneCase 1855 1 (by decide +kernel))) (together (oneCase 1857 1 (by decide +kernel)) (oneCase 1859 1 (by decide +kernel))))) (together (together (together (oneCase 1861 1860 (by decide +kernel)) (oneCase 1863 1 (by decide +kernel))) (together (oneCase 1865 1 (by decide +kernel)) (oneCase 1867 1866 (by decide +kernel)))) (together (together (oneCase 1869 1 (by decide +kernel)) (oneCase 1871 935 (by decide +kernel))) (together (oneCase 1873 936 (by decide +kernel)) (oneCase 1875 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1877 1876 (by decide +kernel)) (oneCase 1879 939 (by decide +kernel))) (together (oneCase 1881 1 (by decide +kernel)) (oneCase 1883 1 (by decide +kernel)))) (together (together (oneCase 1885 1 (by decide +kernel)) (oneCase 1887 72 (by decide +kernel))) (together (oneCase 1889 472 (by decide +kernel)) (oneCase 1891 1 (by decide +kernel))))) (together (together (together (oneCase 1893 1 (by decide +kernel)) (oneCase 1895 1 (by decide +kernel))) (together (oneCase 1897 1 (by decide +kernel)) (oneCase 1899 1 (by decide +kernel)))) (together (together (oneCase 1901 1900 (by decide +kernel)) (oneCase 1903 1 (by decide +kernel))) (together (oneCase 1905 1 (by decide +kernel)) (oneCase 1907 1906 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1909 : PLift (Small 1909 32) := ⟨
-  (together (together (together (together (together (oneCase 1909 1 (by decide +kernel)) (oneCase 1911 1 (by decide +kernel))) (together (oneCase 1913 239 (by decide +kernel)) (oneCase 1915 1 (by decide +kernel)))) (together (together (oneCase 1917 1 (by decide +kernel)) (oneCase 1919 1 (by decide +kernel))) (together (oneCase 1921 1 (by decide +kernel)) (oneCase 1923 1 (by decide +kernel))))) (together (together (together (oneCase 1925 1 (by decide +kernel)) (oneCase 1927 460 (by decide +kernel))) (together (oneCase 1929 1 (by decide +kernel)) (oneCase 1931 1930 (by decide +kernel)))) (together (together (oneCase 1933 644 (by decide +kernel)) (oneCase 1935 84 (by decide +kernel))) (together (oneCase 1937 1 (by decide +kernel)) (oneCase 1939 1 (by decide +kernel)))))) (together (together (together (together (oneCase 1941 1 (by decide +kernel)) (oneCase 1943 1 (by decide +kernel))) (together (oneCase 1945 1 (by decide +kernel)) (oneCase 1947 1 (by decide +kernel)))) (together (together (oneCase 1949 1948 (by decide +kernel)) (oneCase 1951 975 (by decide +kernel))) (together (oneCase 1953 1 (by decide +kernel)) (oneCase 1955 1 (by decide +kernel))))) (together (together (together (oneCase 1957 1 (by decide +kernel)) (oneCase 1959 1 (by decide +kernel))) (together (oneCase 1961 1 (by decide +kernel)) (oneCase 1963 1 (by decide +kernel)))) (together (together (oneCase 1965 1 (by decide +kernel)) (oneCase 1967 1 (by decide +kernel))) (together (oneCase 1969 1 (by decide +kernel)) (oneCase 1971 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg1973 : PLift (Small 1973 32) := ⟨
-  (together (together (together (together (together (oneCase 1973 1972 (by decide +kernel)) (oneCase 1975 1 (by decide +kernel))) (together (oneCase 1977 1 (by decide +kernel)) (oneCase 1979 1978 (by decide +kernel)))) (together (together (oneCase 1981 1 (by decide +kernel)) (oneCase 1983 1 (by decide +kernel))) (together (oneCase 1985 1 (by decide +kernel)) (oneCase 1987 1986 (by decide +kernel))))) (together (together (together (oneCase 1989 1 (by decide +kernel)) (oneCase 1991 1 (by decide +kernel))) (together (oneCase 1993 996 (by decide +kernel)) (oneCase 1995 1 (by decide +kernel)))) (together (together (oneCase 1997 1996 (by decide +kernel)) (oneCase 1999 333 (by decide +kernel))) (together (oneCase 2001 1 (by decide +kernel)) (oneCase 2003 286 (by decide +kernel)))))) (together (together (together (together (oneCase 2005 1 (by decide +kernel)) (oneCase 2007 1 (by decide +kernel))) (together (oneCase 2009 420 (by decide +kernel)) (oneCase 2011 402 (by decide +kernel)))) (together (together (oneCase 2013 1 (by decide +kernel)) (oneCase 2015 1 (by decide +kernel))) (together (oneCase 2017 336 (by decide +kernel)) (oneCase 2019 1 (by decide +kernel))))) (together (together (together (oneCase 2021 322 (by decide +kernel)) (oneCase 2023 1 (by decide +kernel))) (together (oneCase 2025 1 (by decide +kernel)) (oneCase 2027 2026 (by decide +kernel)))) (together (together (oneCase 2029 2028 (by decide +kernel)) (oneCase 2031 1 (by decide +kernel))) (together (oneCase 2033 1 (by decide +kernel)) (oneCase 2035 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2037 : PLift (Small 2037 32) := ⟨
-  (together (together (together (together (together (oneCase 2037 1 (by decide +kernel)) (oneCase 2039 1019 (by decide +kernel))) (together (oneCase 2041 1 (by decide +kernel)) (oneCase 2043 1 (by decide +kernel)))) (together (together (oneCase 2045 1 (by decide +kernel)) (oneCase 2047 1 (by decide +kernel))) (together (oneCase 2049 1 (by decide +kernel)) (oneCase 2051 1 (by decide +kernel))))) (together (together (together (oneCase 2053 2052 (by decide +kernel)) (oneCase 2055 1 (by decide +kernel))) (together (oneCase 2057 1 (by decide +kernel)) (oneCase 2059 1 (by decide +kernel)))) (together (together (oneCase 2061 1 (by decide +kernel)) (oneCase 2063 1031 (by decide +kernel))) (together (oneCase 2065 1 (by decide +kernel)) (oneCase 2067 1 (by decide +kernel)))))) (together (together (together (together (oneCase 2069 2068 (by decide +kernel)) (oneCase 2071 1 (by decide +kernel))) (together (oneCase 2073 1 (by decide +kernel)) (oneCase 2075 1 (by decide +kernel)))) (together (together (oneCase 2077 1 (by decide +kernel)) (oneCase 2079 1 (by decide +kernel))) (together (oneCase 2081 1040 (by decide +kernel)) (oneCase 2083 2082 (by decide +kernel))))) (together (together (together (oneCase 2085 1 (by decide +kernel)) (oneCase 2087 1043 (by decide +kernel))) (together (oneCase 2089 29 (by decide +kernel)) (oneCase 2091 40 (by decide +kernel)))) (together (together (oneCase 2093 1 (by decide +kernel)) (oneCase 2095 1 (by decide +kernel))) (together (oneCase 2097 1 (by decide +kernel)) (oneCase 2099 2098 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2101 : PLift (Small 2101 32) := ⟨
-  (together (together (together (together (together (oneCase 2101 1 (by decide +kernel)) (oneCase 2103 1 (by decide +kernel))) (together (oneCase 2105 1 (by decide +kernel)) (oneCase 2107 42 (by decide +kernel)))) (together (together (oneCase 2109 1 (by decide +kernel)) (oneCase 2111 1055 (by decide +kernel))) (together (oneCase 2113 44 (by decide +kernel)) (oneCase 2115 276 (by decide +kernel))))) (together (together (together (oneCase 2117 1 (by decide +kernel)) (oneCase 2119 1 (by decide +kernel))) (together (oneCase 2121 1 (by decide +kernel)) (oneCase 2123 1 (by decide +kernel)))) (together (together (oneCase 2125 1 (by decide +kernel)) (oneCase 2127 1 (by decide +kernel))) (together (oneCase 2129 532 (by decide +kernel)) (oneCase 2131 2130 (by decide +kernel)))))) (together (together (together (together (oneCase 2133 1 (by decide +kernel)) (oneCase 2135 1 (by decide +kernel))) (together (oneCase 2137 1068 (by decide +kernel)) (oneCase 2139 1 (by decide +kernel)))) (together (together (oneCase 2141 2140 (by decide +kernel)) (oneCase 2143 51 (by decide +kernel))) (together (oneCase 2145 1 (by decide +kernel)) (oneCase 2147 1 (by decide +kernel))))) (together (together (together (oneCase 2149 1 (by decide +kernel)) (oneCase 2151 1 (by decide +kernel))) (together (oneCase 2153 1076 (by decide +kernel)) (oneCase 2155 1 (by decide +kernel)))) (together (together (oneCase 2157 1 (by decide +kernel)) (oneCase 2159 1 (by decide +kernel))) (together (oneCase 2161 1080 (by decide +kernel)) (oneCase 2163 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2165 : PLift (Small 2165 32) := ⟨
-  (together (together (together (together (together (oneCase 2165 1 (by decide +kernel)) (oneCase 2167 1 (by decide +kernel))) (together (oneCase 2169 1 (by decide +kernel)) (oneCase 2171 1 (by decide +kernel)))) (together (together (oneCase 2173 1 (by decide +kernel)) (oneCase 2175 1 (by decide +kernel))) (together (oneCase 2177 1 (by decide +kernel)) (oneCase 2179 726 (by decide +kernel))))) (together (together (together (oneCase 2181 1 (by decide +kernel)) (oneCase 2183 1 (by decide +kernel))) (together (oneCase 2185 1 (by decide +kernel)) (oneCase 2187 1 (by decide +kernel)))) (together (together (oneCase 2189 1 (by decide +kernel)) (oneCase 2191 1 (by decide +kernel))) (together (oneCase 2193 56 (by decide +kernel)) (oneCase 2195 1 (by decide +kernel)))))) (together (together (together (together (oneCase 2197 1 (by decide +kernel)) (oneCase 2199 1 (by decide +kernel))) (together (oneCase 2201 1 (by decide +kernel)) (oneCase 2203 734 (by decide +kernel)))) (together (together (oneCase 2205 1 (by decide +kernel)) (oneCase 2207 1103 (by decide +kernel))) (together (oneCase 2209 1081 (by decide +kernel)) (oneCase 2211 1 (by decide +kernel))))) (together (together (together (oneCase 2213 2212 (by decide +kernel)) (oneCase 2215 1 (by decide +kernel))) (together (oneCase 2217 1 (by decide +kernel)) (oneCase 2219 1 (by decide +kernel)))) (together (together (oneCase 2221 2220 (by decide +kernel)) (oneCase 2223 1 (by decide +kernel))) (together (oneCase 2225 1 (by decide +kernel)) (oneCase 2227 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2229 : PLift (Small 2229 32) := ⟨
-  (together (together (together (together (together (oneCase 2229 1 (by decide +kernel)) (oneCase 2231 1 (by decide +kernel))) (together (oneCase 2233 1 (by decide +kernel)) (oneCase 2235 1 (by decide +kernel)))) (together (together (oneCase 2237 2236 (by decide +kernel)) (oneCase 2239 1119 (by decide +kernel))) (together (oneCase 2241 1 (by decide +kernel)) (oneCase 2243 2242 (by decide +kernel))))) (together (together (together (oneCase 2245 1 (by decide +kernel)) (oneCase 2247 1 (by decide +kernel))) (together (oneCase 2249 1 (by decide +kernel)) (oneCase 2251 750 (by decide +kernel)))) (together (together (oneCase 2253 1 (by decide +kernel)) (oneCase 2255 1 (by decide +kernel))) (together (oneCase 2257 1 (by decide +kernel)) (oneCase 2259 1 (by decide +kernel)))))) (together (together (together (together (oneCase 2261 1 (by decide +kernel)) (oneCase 2263 1 (by decide +kernel))) (together (oneCase 2265 1 (by decide +kernel)) (oneCase 2267 2266 (by decide +kernel)))) (together (together (oneCase 2269 2268 (by decide +kernel)) (oneCase 2271 1 (by decide +kernel))) (together (oneCase 2273 568 (by decide +kernel)) (oneCase 2275 1 (by decide +kernel))))) (together (together (together (oneCase 2277 1 (by decide +kernel)) (oneCase 2279 1 (by decide +kernel))) (together (oneCase 2281 190 (by decide +kernel)) (oneCase 2283 1 (by decide +kernel)))) (together (together (oneCase 2285 1 (by decide +kernel)) (oneCase 2287 381 (by decide +kernel))) (together (oneCase 2289 1 (by decide +kernel)) (oneCase 2291 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2293 : PLift (Small 2293 32) := ⟨
-  (together (together (together (together (together (oneCase 2293 2292 (by decide +kernel)) (oneCase 2295 1 (by decide +kernel))) (together (oneCase 2297 1148 (by decide +kernel)) (oneCase 2299 1 (by decide +kernel)))) (together (together (oneCase 2301 1 (by decide +kernel)) (oneCase 2303 483 (by decide +kernel))) (together (oneCase 2305 1 (by decide +kernel)) (oneCase 2307 1 (by decide +kernel))))) (together (together (together (oneCase 2309 2308 (by decide +kernel)) (oneCase 2311 1155 (by decide +kernel))) (together (oneCase 2313 1 (by decide +kernel)) (oneCase 2315 1 (by decide +kernel)))) (together (together (oneCase 2317 1 (by decide +kernel)) (oneCase 2319 1 (by decide +kernel))) (together (oneCase 2321 1 (by decide +kernel)) (oneCase 2323 1 (by decide +kernel)))))) (together (together (together (together (oneCase 2325 1 (by decide +kernel)) (oneCase 2327 1 (by decide +kernel))) (together (oneCase 2329 1 (by decide +kernel)) (oneCase 2331 1 (by decide +kernel)))) (together (together (oneCase 2333 2332 (by decide +kernel)) (oneCase 2335 1 (by decide +kernel))) (together (oneCase 2337 1 (by decide +kernel)) (oneCase 2339 2338 (by decide +kernel))))) (together (together (together (oneCase 2341 780 (by decide +kernel)) (oneCase 2343 1 (by decide +kernel))) (together (oneCase 2345 1 (by decide +kernel)) (oneCase 2347 782 (by decide +kernel)))) (together (together (oneCase 2349 1 (by decide +kernel)) (oneCase 2351 47 (by decide +kernel))) (together (oneCase 2353 1 (by decide +kernel)) (oneCase 2355 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2357 : PLift (Small 2357 32) := ⟨
-  (together (together (together (together (together (oneCase 2357 2356 (by decide +kernel)) (oneCase 2359 1 (by decide +kernel))) (together (oneCase 2361 1 (by decide +kernel)) (oneCase 2363 1 (by decide +kernel)))) (together (together (oneCase 2365 1 (by decide +kernel)) (oneCase 2367 1 (by decide +kernel))) (together (oneCase 2369 1 (by decide +kernel)) (oneCase 2371 2370 (by decide +kernel))))) (together (together (together (oneCase 2373 1 (by decide +kernel)) (oneCase 2375 1 (by decide +kernel))) (together (oneCase 2377 1188 (by decide +kernel)) (oneCase 2379 1 (by decide +kernel)))) (together (together (oneCase 2381 1 (by decide +kernel)) (oneCase 2383 1 (by decide +kernel))) (together (oneCase 2385 1 (by decide +kernel)) (oneCase 2387 1 (by decide +kernel)))))) (together (together (together (together (oneCase 2389 1 (by decide +kernel)) (oneCase 2391 1 (by decide +kernel))) (together (oneCase 2393 1 (by decide +kernel)) (oneCase 2395 1 (by decide +kernel)))) (together (together (oneCase 2397 184 (by decide +kernel)) (oneCase 2399 1 (by decide +kernel))) (together (oneCase 2401 1 (by decide +kernel)) (oneCase 2403 1 (by decide +kernel))))) (together (together (together (oneCase 2405 1 (by decide +kernel)) (oneCase 2407 1 (by decide +kernel))) (together (oneCase 2409 1 (by decide +kernel)) (oneCase 2411 1 (by decide +kernel)))) (together (together (oneCase 2413 1 (by decide +kernel)) (oneCase 2415 1 (by decide +kernel))) (together (oneCase 2417 1 (by decide +kernel)) (oneCase 2419 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2421 : PLift (Small 2421 32) := ⟨
-  (together (together (together (together (together (oneCase 2421 1 (by decide +kernel)) (oneCase 2423 1 (by decide +kernel))) (together (oneCase 2425 1 (by decide +kernel)) (oneCase 2427 1 (by decide +kernel)))) (together (together (oneCase 2429 1 (by decide +kernel)) (oneCase 2431 1 (by decide +kernel))) (together (oneCase 2433 1 (by decide +kernel)) (oneCase 2435 1 (by decide +kernel))))) (together (together (together (oneCase 2437 1 (by decide +kernel)) (oneCase 2439 1 (by decide +kernel))) (together (oneCase 2441 1 (by decide +kernel)) (oneCase 2443 1 (by decide +kernel)))) (together (together (oneCase 2445 1 (by decide +kernel)) (oneCase 2447 1 (by decide +kernel))) (together (oneCase 2449 1 (by decide +kernel)) (oneCase 2451 1 (by decide +kernel)))))) (together (together (together (together (oneCase 2453 1 (by decide +kernel)) (oneCase 2455 1 (by decide +kernel))) (together (oneCase 2457 1 (by decide +kernel)) (oneCase 2459 1 (by decide +kernel)))) (together (together (oneCase 2461 1 (by decide +kernel)) (oneCase 2463 1 (by decide +kernel))) (together (oneCase 2465 1 (by decide +kernel)) (oneCase 2467 1 (by decide +kernel))))) (together (together (together (oneCase 2469 1 (by decide +kernel)) (oneCase 2471 1 (by decide +kernel))) (together (oneCase 2473 1 (by decide +kernel)) (oneCase 2475 1 (by decide +kernel)))) (together (together (oneCase 2477 1 (by decide +kernel)) (oneCase 2479 1 (by decide +kernel))) (together (oneCase 2481 1 (by decide +kernel)) (oneCase 2483 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2485 : PLift (Small 2485 32) := ⟨
-  (together (together (together (together (together (oneCase 2485 1 (by decide +kernel)) (oneCase 2487 1 (by decide +kernel))) (together (oneCase 2489 1 (by decide +kernel)) (oneCase 2491 1 (by decide +kernel)))) (together (together (oneCase 2493 1 (by decide +kernel)) (oneCase 2495 1 (by decide +kernel))) (together (oneCase 2497 1 (by decide +kernel)) (oneCase 2499 1 (by decide +kernel))))) (together (together (together (oneCase 2501 1 (by decide +kernel)) (oneCase 2503 1 (by decide +kernel))) (together (oneCase 2505 1 (by decide +kernel)) (oneCase 2507 1 (by decide +kernel)))) (together (together (oneCase 2509 1 (by decide +kernel)) (oneCase 2511 1 (by decide +kernel))) (together (oneCase 2513 1 (by decide +kernel)) (oneCase 2515 1 (by decide +kernel)))))) (together (together (together (together (oneCase 2517 1 (by decide +kernel)) (oneCase 2519 1 (by decide +kernel))) (together (oneCase 2521 1 (by decide +kernel)) (oneCase 2523 1 (by decide +kernel)))) (together (together (oneCase 2525 1 (by decide +kernel)) (oneCase 2527 1 (by decide +kernel))) (together (oneCase 2529 1 (by decide +kernel)) (oneCase 2531 1 (by decide +kernel))))) (together (together (together (oneCase 2533 1 (by decide +kernel)) (oneCase 2535 1 (by decide +kernel))) (together (oneCase 2537 1 (by decide +kernel)) (oneCase 2539 1 (by decide +kernel)))) (together (together (oneCase 2541 1 (by decide +kernel)) (oneCase 2543 1 (by decide +kernel))) (together (oneCase 2545 1 (by decide +kernel)) (oneCase 2547 1 (by decide +kernel)))))))⟩
-set_option maxHeartbeats 4000000 in
-def seg2549 : PLift (Small 2549 27) := ⟨
-  (together (together (together (together (oneCase 2549 1 (by decide +kernel)) (together (oneCase 2551 1 (by decide +kernel)) (oneCase 2553 1 (by decide +kernel)))) (together (oneCase 2555 1 (by decide +kernel)) (together (oneCase 2557 1 (by decide +kernel)) (oneCase 2559 1 (by decide +kernel))))) (together (together (oneCase 2561 1 (by decide +kernel)) (together (oneCase 2563 1 (by decide +kernel)) (oneCase 2565 1 (by decide +kernel)))) (together (together (oneCase 2567 1 (by decide +kernel)) (oneCase 2569 1 (by decide +kernel))) (together (oneCase 2571 1 (by decide +kernel)) (oneCase 2573 1 (by decide +kernel)))))) (together (together (together (oneCase 2575 1 (by decide +kernel)) (together (oneCase 2577 1 (by decide +kernel)) (oneCase 2579 1 (by decide +kernel)))) (together (together (oneCase 2581 1 (by decide +kernel)) (oneCase 2583 1 (by decide +kernel))) (together (oneCase 2585 1 (by decide +kernel)) (oneCase 2587 1 (by decide +kernel))))) (together (together (oneCase 2589 1 (by decide +kernel)) (together (oneCase 2591 1 (by decide +kernel)) (oneCase 2593 1 (by decide +kernel)))) (together (together (oneCase 2595 1 (by decide +kernel)) (oneCase 2597 1 (by decide +kernel))) (together (oneCase 2599 1 (by decide +kernel)) (oneCase 2601 1 (by decide +kernel)))))))⟩
-theorem below53 : Small 53 1275 :=
-  (together (together (together (together (together seg53.down seg117.down) (together seg181.down (together seg245.down seg309.down))) (together (together seg373.down seg437.down) (together seg501.down (together seg565.down seg629.down)))) (together (together (together seg693.down seg757.down) (together seg821.down (together seg885.down seg949.down))) (together (together seg1013.down seg1077.down) (together seg1141.down (together seg1205.down seg1269.down))))) (together (together (together (together seg1333.down seg1397.down) (together seg1461.down (together seg1525.down seg1589.down))) (together (together seg1653.down seg1717.down) (together seg1781.down (together seg1845.down seg1909.down)))) (together (together (together seg1973.down seg2037.down) (together seg2101.down (together seg2165.down seg2229.down))) (together (together seg2293.down seg2357.down) (together seg2421.down (together seg2485.down seg2549.down))))))
+theorem growSound (k p h : Nat) (b : Nat → Nat) (w : RowGood k p h b) :
+    RowGood (2*k) p h (wide k h b) := by
+  intro x i hx hi he hc hm
+  by_cases hik : i < k
+  · exact w x i hx hik he (fun hz => hc (by simp [wide,hz])) hm
+  · let z := i-k
+    have hz : z < k := by omega
+    have hz' : x+h*i = (x+k*h)+h*z := calc
+      x+h*i = x+h*(k+z) := by congr 2; omega
+      _ = _ := by rw [Nat.mul_add, Nat.mul_comm h k, Nat.add_assoc]
+    rw [hz'] at hm he
+    exact w (x+k*h) z (by omega) hz he (fun hh => hc (by simp [wide,hh])) hm
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block0 : PLift (largeBlock 2378 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block1 : PLift (largeBlock 2890 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block2 : PLift (largeBlock 3402 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block3 : PLift (largeBlock 3914 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block4 : PLift (largeBlock 4426 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block5 : PLift (largeBlock 4938 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block6 : PLift (largeBlock 5450 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block7 : PLift (largeBlock 5962 4 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block8 : PLift (largeBlock 6474 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block9 : PLift (largeBlock 10570 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block10 : PLift (largeBlock 14666 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block11 : PLift (largeBlock 18762 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block12 : PLift (largeBlock 22858 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block13 : PLift (largeBlock 26954 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block14 : PLift (largeBlock 31050 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block15 : PLift (largeBlock 35146 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block16 : PLift (largeBlock 39242 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block17 : PLift (largeBlock 43338 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block18 : PLift (largeBlock 47434 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block19 : PLift (largeBlock 51530 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block20 : PLift (largeBlock 55626 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block21 : PLift (largeBlock 59722 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block22 : PLift (largeBlock 63818 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block23 : PLift (largeBlock 67914 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block24 : PLift (largeBlock 72010 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block25 : PLift (largeBlock 76106 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block26 : PLift (largeBlock 80202 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block27 : PLift (largeBlock 84298 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block28 : PLift (largeBlock 88394 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block29 : PLift (largeBlock 92490 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block30 : PLift (largeBlock 96586 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block31 : PLift (largeBlock 100682 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block32 : PLift (largeBlock 104778 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block33 : PLift (largeBlock 108874 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block34 : PLift (largeBlock 112970 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block35 : PLift (largeBlock 117066 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block36 : PLift (largeBlock 121162 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block37 : PLift (largeBlock 125258 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block38 : PLift (largeBlock 129354 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block39 : PLift (largeBlock 133450 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block40 : PLift (largeBlock 137546 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block41 : PLift (largeBlock 153930 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block42 : PLift (largeBlock 170314 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block43 : PLift (largeBlock 186698 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block44 : PLift (largeBlock 203082 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block45 : PLift (largeBlock 219466 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block46 : PLift (largeBlock 235850 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block47 : PLift (largeBlock 252234 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block48 : PLift (largeBlock 268618 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block49 : PLift (largeBlock 285002 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block50 : PLift (largeBlock 301386 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block51 : PLift (largeBlock 317770 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block52 : PLift (largeBlock 334154 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block53 : PLift (largeBlock 350538 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block54 : PLift (largeBlock 366922 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block55 : PLift (largeBlock 383306 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block56 : PLift (largeBlock 399690 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block57 : PLift (largeBlock 416074 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block58 : PLift (largeBlock 432458 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block59 : PLift (largeBlock 448842 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block60 : PLift (largeBlock 465226 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block61 : PLift (largeBlock 481610 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block62 : PLift (largeBlock 497994 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block63 : PLift (largeBlock 514378 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block64 : PLift (largeBlock 530762 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block65 : PLift (largeBlock 547146 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block66 : PLift (largeBlock 563530 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block67 : PLift (largeBlock 579914 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block68 : PLift (largeBlock 596298 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block69 : PLift (largeBlock 612682 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block70 : PLift (largeBlock 629066 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block71 : PLift (largeBlock 645450 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block72 : PLift (largeBlock 661834 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block73 : PLift (largeBlock 678218 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block74 : PLift (largeBlock 694602 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block75 : PLift (largeBlock 710986 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block76 : PLift (largeBlock 727370 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block77 : PLift (largeBlock 743754 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block78 : PLift (largeBlock 760138 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block79 : PLift (largeBlock 776522 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block80 : PLift (largeBlock 792906 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block81 : PLift (largeBlock 809290 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block82 : PLift (largeBlock 825674 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block83 : PLift (largeBlock 842058 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block84 : PLift (largeBlock 858442 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block85 : PLift (largeBlock 874826 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block86 : PLift (largeBlock 891210 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block87 : PLift (largeBlock 907594 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block88 : PLift (largeBlock 923978 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block89 : PLift (largeBlock 940362 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block90 : PLift (largeBlock 956746 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block91 : PLift (largeBlock 973130 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block92 : PLift (largeBlock 989514 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block93 : PLift (largeBlock 1005898 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block94 : PLift (largeBlock 1022282 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block95 : PLift (largeBlock 1038666 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block96 : PLift (largeBlock 1055050 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block97 : PLift (largeBlock 1071434 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block98 : PLift (largeBlock 1087818 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block99 : PLift (largeBlock 1104202 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block100 : PLift (largeBlock 1120586 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block101 : PLift (largeBlock 1136970 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block102 : PLift (largeBlock 1153354 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block103 : PLift (largeBlock 1169738 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block104 : PLift (largeBlock 1186122 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block105 : PLift (largeBlock 1202506 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block106 : PLift (largeBlock 1218890 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block107 : PLift (largeBlock 1235274 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block108 : PLift (largeBlock 1251658 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block109 : PLift (largeBlock 1268042 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block110 : PLift (largeBlock 1284426 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block111 : PLift (largeBlock 1300810 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block112 : PLift (largeBlock 1317194 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block113 : PLift (largeBlock 1333578 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block114 : PLift (largeBlock 1349962 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block115 : PLift (largeBlock 1366346 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block116 : PLift (largeBlock 1382730 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block117 : PLift (largeBlock 1399114 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block118 : PLift (largeBlock 1415498 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block119 : PLift (largeBlock 1431882 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block120 : PLift (largeBlock 1448266 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block121 : PLift (largeBlock 1464650 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block122 : PLift (largeBlock 1481034 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block123 : PLift (largeBlock 1497418 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block124 : PLift (largeBlock 1513802 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block125 : PLift (largeBlock 1530186 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block126 : PLift (largeBlock 1546570 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block127 : PLift (largeBlock 1562954 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block128 : PLift (largeBlock 1579338 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block129 : PLift (largeBlock 1595722 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block130 : PLift (largeBlock 1612106 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block131 : PLift (largeBlock 1628490 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block132 : PLift (largeBlock 1644874 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block133 : PLift (largeBlock 1661258 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block134 : PLift (largeBlock 1677642 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block135 : PLift (largeBlock 1694026 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block136 : PLift (largeBlock 1710410 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block137 : PLift (largeBlock 1726794 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block138 : PLift (largeBlock 1743178 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block139 : PLift (largeBlock 1759562 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block140 : PLift (largeBlock 1775946 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block141 : PLift (largeBlock 1792330 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block142 : PLift (largeBlock 1808714 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block143 : PLift (largeBlock 1825098 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block144 : PLift (largeBlock 1841482 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block145 : PLift (largeBlock 1857866 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block146 : PLift (largeBlock 1874250 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block147 : PLift (largeBlock 1890634 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block148 : PLift (largeBlock 1907018 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block149 : PLift (largeBlock 1923402 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block150 : PLift (largeBlock 1939786 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block151 : PLift (largeBlock 1956170 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block152 : PLift (largeBlock 1972554 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block153 : PLift (largeBlock 1988938 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block154 : PLift (largeBlock 2005322 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block155 : PLift (largeBlock 2021706 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block156 : PLift (largeBlock 2038090 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block157 : PLift (largeBlock 2054474 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block158 : PLift (largeBlock 2070858 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block159 : PLift (largeBlock 2087242 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block160 : PLift (largeBlock 2103626 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block161 : PLift (largeBlock 2120010 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block162 : PLift (largeBlock 2136394 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block163 : PLift (largeBlock 2152778 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block164 : PLift (largeBlock 2169162 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block165 : PLift (largeBlock 2185546 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block166 : PLift (largeBlock 2201930 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block167 : PLift (largeBlock 2218314 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block168 : PLift (largeBlock 2234698 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block169 : PLift (largeBlock 2251082 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block170 : PLift (largeBlock 2267466 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block171 : PLift (largeBlock 2283850 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block172 : PLift (largeBlock 2300234 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block173 : PLift (largeBlock 2316618 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block174 : PLift (largeBlock 2333002 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block175 : PLift (largeBlock 2349386 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block176 : PLift (largeBlock 2365770 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block177 : PLift (largeBlock 2382154 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block178 : PLift (largeBlock 2398538 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block179 : PLift (largeBlock 2414922 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block180 : PLift (largeBlock 2431306 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block181 : PLift (largeBlock 2447690 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block182 : PLift (largeBlock 2464074 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block183 : PLift (largeBlock 2480458 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block184 : PLift (largeBlock 2496842 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block185 : PLift (largeBlock 2513226 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block186 : PLift (largeBlock 2529610 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block187 : PLift (largeBlock 2545994 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block188 : PLift (largeBlock 2562378 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block189 : PLift (largeBlock 2578762 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block190 : PLift (largeBlock 2595146 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block191 : PLift (largeBlock 2611530 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block192 : PLift (largeBlock 2627914 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block193 : PLift (largeBlock 2644298 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block194 : PLift (largeBlock 2660682 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block195 : PLift (largeBlock 2677066 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block196 : PLift (largeBlock 2693450 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block197 : PLift (largeBlock 2709834 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block198 : PLift (largeBlock 2726218 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block199 : PLift (largeBlock 2742602 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block200 : PLift (largeBlock 2758986 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block201 : PLift (largeBlock 2775370 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block202 : PLift (largeBlock 2791754 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block203 : PLift (largeBlock 2808138 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block204 : PLift (largeBlock 2824522 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block205 : PLift (largeBlock 2840906 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block206 : PLift (largeBlock 2857290 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block207 : PLift (largeBlock 2873674 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block208 : PLift (largeBlock 2890058 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block209 : PLift (largeBlock 2906442 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block210 : PLift (largeBlock 2922826 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block211 : PLift (largeBlock 2939210 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block212 : PLift (largeBlock 2955594 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block213 : PLift (largeBlock 2971978 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block214 : PLift (largeBlock 2988362 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block215 : PLift (largeBlock 3004746 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block216 : PLift (largeBlock 3021130 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block217 : PLift (largeBlock 3037514 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block218 : PLift (largeBlock 3053898 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block219 : PLift (largeBlock 3070282 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block220 : PLift (largeBlock 3086666 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block221 : PLift (largeBlock 3103050 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block222 : PLift (largeBlock 3119434 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block223 : PLift (largeBlock 3135818 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block224 : PLift (largeBlock 3152202 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block225 : PLift (largeBlock 3168586 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block226 : PLift (largeBlock 3184970 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block227 : PLift (largeBlock 3201354 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block228 : PLift (largeBlock 3217738 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block229 : PLift (largeBlock 3234122 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block230 : PLift (largeBlock 3250506 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block231 : PLift (largeBlock 3266890 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block232 : PLift (largeBlock 3283274 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block233 : PLift (largeBlock 3299658 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block234 : PLift (largeBlock 3316042 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block235 : PLift (largeBlock 3332426 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block236 : PLift (largeBlock 3348810 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block237 : PLift (largeBlock 3365194 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block238 : PLift (largeBlock 3381578 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block239 : PLift (largeBlock 3397962 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block240 : PLift (largeBlock 3414346 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block241 : PLift (largeBlock 3430730 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block242 : PLift (largeBlock 3447114 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block243 : PLift (largeBlock 3463498 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block244 : PLift (largeBlock 3479882 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block245 : PLift (largeBlock 3496266 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block246 : PLift (largeBlock 3512650 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block247 : PLift (largeBlock 3529034 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block248 : PLift (largeBlock 3545418 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block249 : PLift (largeBlock 3561802 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block250 : PLift (largeBlock 3578186 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block251 : PLift (largeBlock 3594570 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block252 : PLift (largeBlock 3610954 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block253 : PLift (largeBlock 3627338 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block254 : PLift (largeBlock 3643722 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block255 : PLift (largeBlock 3660106 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block256 : PLift (largeBlock 3676490 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block257 : PLift (largeBlock 3692874 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block258 : PLift (largeBlock 3709258 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block259 : PLift (largeBlock 3725642 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block260 : PLift (largeBlock 3742026 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block261 : PLift (largeBlock 3758410 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block262 : PLift (largeBlock 3774794 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block263 : PLift (largeBlock 3791178 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block264 : PLift (largeBlock 3807562 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block265 : PLift (largeBlock 3823946 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block266 : PLift (largeBlock 3840330 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block267 : PLift (largeBlock 3856714 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block268 : PLift (largeBlock 3873098 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block269 : PLift (largeBlock 3889482 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block270 : PLift (largeBlock 3905866 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block271 : PLift (largeBlock 3922250 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block272 : PLift (largeBlock 3938634 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block273 : PLift (largeBlock 3955018 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block274 : PLift (largeBlock 3971402 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block275 : PLift (largeBlock 3987786 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block276 : PLift (largeBlock 4004170 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block277 : PLift (largeBlock 4020554 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block278 : PLift (largeBlock 4036938 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block279 : PLift (largeBlock 4053322 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block280 : PLift (largeBlock 4069706 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block281 : PLift (largeBlock 4086090 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block282 : PLift (largeBlock 4102474 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block283 : PLift (largeBlock 4118858 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block284 : PLift (largeBlock 4135242 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block285 : PLift (largeBlock 4151626 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block286 : PLift (largeBlock 4168010 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block287 : PLift (largeBlock 4184394 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block288 : PLift (largeBlock 4200778 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block289 : PLift (largeBlock 4217162 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block290 : PLift (largeBlock 4233546 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block291 : PLift (largeBlock 4249930 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block292 : PLift (largeBlock 4266314 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block293 : PLift (largeBlock 4282698 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block294 : PLift (largeBlock 4299082 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block295 : PLift (largeBlock 4315466 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block296 : PLift (largeBlock 4331850 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block297 : PLift (largeBlock 4348234 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block298 : PLift (largeBlock 4364618 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block299 : PLift (largeBlock 4381002 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block300 : PLift (largeBlock 4397386 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block301 : PLift (largeBlock 4413770 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block302 : PLift (largeBlock 4430154 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block303 : PLift (largeBlock 4446538 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block304 : PLift (largeBlock 4462922 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block305 : PLift (largeBlock 4479306 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block306 : PLift (largeBlock 4495690 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block307 : PLift (largeBlock 4512074 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block308 : PLift (largeBlock 4528458 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block309 : PLift (largeBlock 4544842 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block310 : PLift (largeBlock 4561226 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block311 : PLift (largeBlock 4577610 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block312 : PLift (largeBlock 4593994 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block313 : PLift (largeBlock 4610378 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block314 : PLift (largeBlock 4626762 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block315 : PLift (largeBlock 4643146 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block316 : PLift (largeBlock 4659530 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block317 : PLift (largeBlock 4675914 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block318 : PLift (largeBlock 4692298 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block319 : PLift (largeBlock 4708682 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block320 : PLift (largeBlock 4725066 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block321 : PLift (largeBlock 4741450 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block322 : PLift (largeBlock 4757834 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block323 : PLift (largeBlock 4774218 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block324 : PLift (largeBlock 4790602 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block325 : PLift (largeBlock 4806986 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block326 : PLift (largeBlock 4823370 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block327 : PLift (largeBlock 4839754 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block328 : PLift (largeBlock 4856138 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block329 : PLift (largeBlock 4872522 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block330 : PLift (largeBlock 4888906 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block331 : PLift (largeBlock 4905290 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block332 : PLift (largeBlock 4921674 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block333 : PLift (largeBlock 4938058 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block334 : PLift (largeBlock 4954442 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block335 : PLift (largeBlock 4970826 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block336 : PLift (largeBlock 4987210 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block337 : PLift (largeBlock 5003594 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block338 : PLift (largeBlock 5019978 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block339 : PLift (largeBlock 5036362 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block340 : PLift (largeBlock 5052746 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block341 : PLift (largeBlock 5069130 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block342 : PLift (largeBlock 5085514 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block343 : PLift (largeBlock 5101898 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block344 : PLift (largeBlock 5118282 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block345 : PLift (largeBlock 5134666 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block346 : PLift (largeBlock 5151050 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block347 : PLift (largeBlock 5167434 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block348 : PLift (largeBlock 5183818 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block349 : PLift (largeBlock 5200202 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block350 : PLift (largeBlock 5216586 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block351 : PLift (largeBlock 5232970 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block352 : PLift (largeBlock 5249354 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block353 : PLift (largeBlock 5265738 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block354 : PLift (largeBlock 5282122 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block355 : PLift (largeBlock 5298506 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block356 : PLift (largeBlock 5314890 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block357 : PLift (largeBlock 5331274 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block358 : PLift (largeBlock 5347658 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block359 : PLift (largeBlock 5364042 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block360 : PLift (largeBlock 5380426 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block361 : PLift (largeBlock 5396810 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block362 : PLift (largeBlock 5413194 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block363 : PLift (largeBlock 5429578 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block364 : PLift (largeBlock 5445962 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block365 : PLift (largeBlock 5462346 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block366 : PLift (largeBlock 5478730 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block367 : PLift (largeBlock 5495114 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block368 : PLift (largeBlock 5511498 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block369 : PLift (largeBlock 5527882 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block370 : PLift (largeBlock 5544266 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block371 : PLift (largeBlock 5560650 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block372 : PLift (largeBlock 5577034 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block373 : PLift (largeBlock 5593418 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block374 : PLift (largeBlock 5609802 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block375 : PLift (largeBlock 5626186 9 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block376 : PLift (largeBlock 5642570 7 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block377 : PLift (largeBlock 5646666 6 = true) := ⟨ by decide +kernel⟩
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 8000000 in
-def block378 : PLift (largeBlock 5648714 2 = true) := ⟨ by decide +kernel⟩
-set_option maxHeartbeats 4000000 in
-theorem partBig0 : CoversBig 2378 51200 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block0.down) (toBig block1.down)) (joinBig (toBig block2.down) (toBig block3.down))) (joinBig (joinBig (toBig block4.down) (toBig block5.down)) (joinBig (toBig block6.down) (toBig block7.down)))) (joinBig (joinBig (joinBig (toBig block8.down) (toBig block9.down)) (joinBig (toBig block10.down) (toBig block11.down))) (joinBig (joinBig (toBig block12.down) (toBig block13.down)) (joinBig (toBig block14.down) (toBig block15.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block16.down) (toBig block17.down)) (joinBig (toBig block18.down) (toBig block19.down))) (joinBig (joinBig (toBig block20.down) (toBig block21.down)) (joinBig (toBig block22.down) (toBig block23.down)))) (joinBig (joinBig (joinBig (toBig block24.down) (toBig block25.down)) (joinBig (toBig block26.down) (toBig block27.down))) (joinBig (joinBig (toBig block28.down) (toBig block29.down)) (joinBig (toBig block30.down) (toBig block31.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig32 : CoversBig 104778 212992 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block32.down) (toBig block33.down)) (joinBig (toBig block34.down) (toBig block35.down))) (joinBig (joinBig (toBig block36.down) (toBig block37.down)) (joinBig (toBig block38.down) (toBig block39.down)))) (joinBig (joinBig (joinBig (toBig block40.down) (toBig block41.down)) (joinBig (toBig block42.down) (toBig block43.down))) (joinBig (joinBig (toBig block44.down) (toBig block45.down)) (joinBig (toBig block46.down) (toBig block47.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block48.down) (toBig block49.down)) (joinBig (toBig block50.down) (toBig block51.down))) (joinBig (joinBig (toBig block52.down) (toBig block53.down)) (joinBig (toBig block54.down) (toBig block55.down)))) (joinBig (joinBig (joinBig (toBig block56.down) (toBig block57.down)) (joinBig (toBig block58.down) (toBig block59.down))) (joinBig (joinBig (toBig block60.down) (toBig block61.down)) (joinBig (toBig block62.down) (toBig block63.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig64 : CoversBig 530762 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block64.down) (toBig block65.down)) (joinBig (toBig block66.down) (toBig block67.down))) (joinBig (joinBig (toBig block68.down) (toBig block69.down)) (joinBig (toBig block70.down) (toBig block71.down)))) (joinBig (joinBig (joinBig (toBig block72.down) (toBig block73.down)) (joinBig (toBig block74.down) (toBig block75.down))) (joinBig (joinBig (toBig block76.down) (toBig block77.down)) (joinBig (toBig block78.down) (toBig block79.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block80.down) (toBig block81.down)) (joinBig (toBig block82.down) (toBig block83.down))) (joinBig (joinBig (toBig block84.down) (toBig block85.down)) (joinBig (toBig block86.down) (toBig block87.down)))) (joinBig (joinBig (joinBig (toBig block88.down) (toBig block89.down)) (joinBig (toBig block90.down) (toBig block91.down))) (joinBig (joinBig (toBig block92.down) (toBig block93.down)) (joinBig (toBig block94.down) (toBig block95.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig96 : CoversBig 1055050 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block96.down) (toBig block97.down)) (joinBig (toBig block98.down) (toBig block99.down))) (joinBig (joinBig (toBig block100.down) (toBig block101.down)) (joinBig (toBig block102.down) (toBig block103.down)))) (joinBig (joinBig (joinBig (toBig block104.down) (toBig block105.down)) (joinBig (toBig block106.down) (toBig block107.down))) (joinBig (joinBig (toBig block108.down) (toBig block109.down)) (joinBig (toBig block110.down) (toBig block111.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block112.down) (toBig block113.down)) (joinBig (toBig block114.down) (toBig block115.down))) (joinBig (joinBig (toBig block116.down) (toBig block117.down)) (joinBig (toBig block118.down) (toBig block119.down)))) (joinBig (joinBig (joinBig (toBig block120.down) (toBig block121.down)) (joinBig (toBig block122.down) (toBig block123.down))) (joinBig (joinBig (toBig block124.down) (toBig block125.down)) (joinBig (toBig block126.down) (toBig block127.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig128 : CoversBig 1579338 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block128.down) (toBig block129.down)) (joinBig (toBig block130.down) (toBig block131.down))) (joinBig (joinBig (toBig block132.down) (toBig block133.down)) (joinBig (toBig block134.down) (toBig block135.down)))) (joinBig (joinBig (joinBig (toBig block136.down) (toBig block137.down)) (joinBig (toBig block138.down) (toBig block139.down))) (joinBig (joinBig (toBig block140.down) (toBig block141.down)) (joinBig (toBig block142.down) (toBig block143.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block144.down) (toBig block145.down)) (joinBig (toBig block146.down) (toBig block147.down))) (joinBig (joinBig (toBig block148.down) (toBig block149.down)) (joinBig (toBig block150.down) (toBig block151.down)))) (joinBig (joinBig (joinBig (toBig block152.down) (toBig block153.down)) (joinBig (toBig block154.down) (toBig block155.down))) (joinBig (joinBig (toBig block156.down) (toBig block157.down)) (joinBig (toBig block158.down) (toBig block159.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig160 : CoversBig 2103626 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block160.down) (toBig block161.down)) (joinBig (toBig block162.down) (toBig block163.down))) (joinBig (joinBig (toBig block164.down) (toBig block165.down)) (joinBig (toBig block166.down) (toBig block167.down)))) (joinBig (joinBig (joinBig (toBig block168.down) (toBig block169.down)) (joinBig (toBig block170.down) (toBig block171.down))) (joinBig (joinBig (toBig block172.down) (toBig block173.down)) (joinBig (toBig block174.down) (toBig block175.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block176.down) (toBig block177.down)) (joinBig (toBig block178.down) (toBig block179.down))) (joinBig (joinBig (toBig block180.down) (toBig block181.down)) (joinBig (toBig block182.down) (toBig block183.down)))) (joinBig (joinBig (joinBig (toBig block184.down) (toBig block185.down)) (joinBig (toBig block186.down) (toBig block187.down))) (joinBig (joinBig (toBig block188.down) (toBig block189.down)) (joinBig (toBig block190.down) (toBig block191.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig192 : CoversBig 2627914 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block192.down) (toBig block193.down)) (joinBig (toBig block194.down) (toBig block195.down))) (joinBig (joinBig (toBig block196.down) (toBig block197.down)) (joinBig (toBig block198.down) (toBig block199.down)))) (joinBig (joinBig (joinBig (toBig block200.down) (toBig block201.down)) (joinBig (toBig block202.down) (toBig block203.down))) (joinBig (joinBig (toBig block204.down) (toBig block205.down)) (joinBig (toBig block206.down) (toBig block207.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block208.down) (toBig block209.down)) (joinBig (toBig block210.down) (toBig block211.down))) (joinBig (joinBig (toBig block212.down) (toBig block213.down)) (joinBig (toBig block214.down) (toBig block215.down)))) (joinBig (joinBig (joinBig (toBig block216.down) (toBig block217.down)) (joinBig (toBig block218.down) (toBig block219.down))) (joinBig (joinBig (toBig block220.down) (toBig block221.down)) (joinBig (toBig block222.down) (toBig block223.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig224 : CoversBig 3152202 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block224.down) (toBig block225.down)) (joinBig (toBig block226.down) (toBig block227.down))) (joinBig (joinBig (toBig block228.down) (toBig block229.down)) (joinBig (toBig block230.down) (toBig block231.down)))) (joinBig (joinBig (joinBig (toBig block232.down) (toBig block233.down)) (joinBig (toBig block234.down) (toBig block235.down))) (joinBig (joinBig (toBig block236.down) (toBig block237.down)) (joinBig (toBig block238.down) (toBig block239.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block240.down) (toBig block241.down)) (joinBig (toBig block242.down) (toBig block243.down))) (joinBig (joinBig (toBig block244.down) (toBig block245.down)) (joinBig (toBig block246.down) (toBig block247.down)))) (joinBig (joinBig (joinBig (toBig block248.down) (toBig block249.down)) (joinBig (toBig block250.down) (toBig block251.down))) (joinBig (joinBig (toBig block252.down) (toBig block253.down)) (joinBig (toBig block254.down) (toBig block255.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig256 : CoversBig 3676490 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block256.down) (toBig block257.down)) (joinBig (toBig block258.down) (toBig block259.down))) (joinBig (joinBig (toBig block260.down) (toBig block261.down)) (joinBig (toBig block262.down) (toBig block263.down)))) (joinBig (joinBig (joinBig (toBig block264.down) (toBig block265.down)) (joinBig (toBig block266.down) (toBig block267.down))) (joinBig (joinBig (toBig block268.down) (toBig block269.down)) (joinBig (toBig block270.down) (toBig block271.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block272.down) (toBig block273.down)) (joinBig (toBig block274.down) (toBig block275.down))) (joinBig (joinBig (toBig block276.down) (toBig block277.down)) (joinBig (toBig block278.down) (toBig block279.down)))) (joinBig (joinBig (joinBig (toBig block280.down) (toBig block281.down)) (joinBig (toBig block282.down) (toBig block283.down))) (joinBig (joinBig (toBig block284.down) (toBig block285.down)) (joinBig (toBig block286.down) (toBig block287.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig288 : CoversBig 4200778 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block288.down) (toBig block289.down)) (joinBig (toBig block290.down) (toBig block291.down))) (joinBig (joinBig (toBig block292.down) (toBig block293.down)) (joinBig (toBig block294.down) (toBig block295.down)))) (joinBig (joinBig (joinBig (toBig block296.down) (toBig block297.down)) (joinBig (toBig block298.down) (toBig block299.down))) (joinBig (joinBig (toBig block300.down) (toBig block301.down)) (joinBig (toBig block302.down) (toBig block303.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block304.down) (toBig block305.down)) (joinBig (toBig block306.down) (toBig block307.down))) (joinBig (joinBig (toBig block308.down) (toBig block309.down)) (joinBig (toBig block310.down) (toBig block311.down)))) (joinBig (joinBig (joinBig (toBig block312.down) (toBig block313.down)) (joinBig (toBig block314.down) (toBig block315.down))) (joinBig (joinBig (toBig block316.down) (toBig block317.down)) (joinBig (toBig block318.down) (toBig block319.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig320 : CoversBig 4725066 262144 :=
-  (joinBig (joinBig (joinBig (joinBig (joinBig (toBig block320.down) (toBig block321.down)) (joinBig (toBig block322.down) (toBig block323.down))) (joinBig (joinBig (toBig block324.down) (toBig block325.down)) (joinBig (toBig block326.down) (toBig block327.down)))) (joinBig (joinBig (joinBig (toBig block328.down) (toBig block329.down)) (joinBig (toBig block330.down) (toBig block331.down))) (joinBig (joinBig (toBig block332.down) (toBig block333.down)) (joinBig (toBig block334.down) (toBig block335.down))))) (joinBig (joinBig (joinBig (joinBig (toBig block336.down) (toBig block337.down)) (joinBig (toBig block338.down) (toBig block339.down))) (joinBig (joinBig (toBig block340.down) (toBig block341.down)) (joinBig (toBig block342.down) (toBig block343.down)))) (joinBig (joinBig (joinBig (toBig block344.down) (toBig block345.down)) (joinBig (toBig block346.down) (toBig block347.down))) (joinBig (joinBig (toBig block348.down) (toBig block349.down)) (joinBig (toBig block350.down) (toBig block351.down))))))
-set_option maxHeartbeats 4000000 in
-theorem partBig352 : CoversBig 5249354 199744 :=
-  (joinBig (joinBig (joinBig (joinBig (toBig block352.down) (joinBig (toBig block353.down) (toBig block354.down))) (joinBig (toBig block355.down) (joinBig (toBig block356.down) (toBig block357.down)))) (joinBig (joinBig (toBig block358.down) (joinBig (toBig block359.down) (toBig block360.down))) (joinBig (joinBig (toBig block361.down) (toBig block362.down)) (joinBig (toBig block363.down) (toBig block364.down))))) (joinBig (joinBig (joinBig (toBig block365.down) (joinBig (toBig block366.down) (toBig block367.down))) (joinBig (joinBig (toBig block368.down) (toBig block369.down)) (joinBig (toBig block370.down) (toBig block371.down)))) (joinBig (joinBig (toBig block372.down) (joinBig (toBig block373.down) (toBig block374.down))) (joinBig (joinBig (toBig block375.down) (toBig block376.down)) (joinBig (toBig block377.down) (toBig block378.down))))))
-theorem allbig : CoversBig 2378 2823232 :=
-  (joinBig (joinBig (joinBig partBig0 (joinBig partBig32 partBig64)) (joinBig partBig96 (joinBig partBig128 partBig160))) (joinBig (joinBig partBig192 (joinBig partBig224 partBig256)) (joinBig partBig288 (joinBig partBig320 partBig352))))
+end A084653
+namespace A084653
+def startAt (K W i : Nat) := min (2+i*W) (K+1-W)
 
-set_option maxHeartbeats 4000000 in
-theorem allTail (u : ℕ) (hu : u ≤ 51) (ho : u%2=1) : primeTail u := by
-  have hx : ∃ j < 26, u = 2*j+1 := ⟨u/2, by omega, by omega⟩
-  obtain ⟨j,hj,rfl⟩ := hx
-  interval_cases j
-  · exact tail1 range1
-  · exact tail3 range3
-  · exact tail5 range5
-  · exact tail7 range7
-  · exact tail9
-  · exact tail11 range11
-  · exact tail13 range13
-  · exact tail15 range15
-  · exact tail17 range17
-  · exact tail19 range19
-  · exact tail21
-  · exact tail23 range23
-  · exact tail25
-  · exact tail27
-  · exact tail29 range29
-  · exact tail31 range31
-  · exact tail33 range33
-  · exact tail35 range35
-  · exact tail37 range37
-  · exact tail39
-  · exact tail41 range41
-  · exact tail43 range43
-  · exact tail45
-  · exact tail47 range47
-  · exact tail49
-  · exact tail51 range51
+theorem start_coverage (K W B j : Nat)
+    (hW : 0 < W) (hsize : W+1 ≤ K) (hbound : K-1 ≤ B*W)
+    (hj : 2 ≤ j) (hjK : j ≤ K) :
+    ∃ i, i < B ∧ 2 ≤ startAt K W i ∧ startAt K W i ≤ j ∧ j < startAt K W i + W := by
+  let i := (j-2) / W
+  have hi : i < B := (Nat.div_lt_iff_lt_mul hW).mpr (by omega)
+  have hs := Nat.mod_add_div (j-2) W
+  have hr := Nat.mod_lt (j-2) hW
+  have hiEq : W * i = i * W := Nat.mul_comm _ _
+  have lower : 2+i*W ≤ j := by change (j-2)%W + W*i = j-2 at hs; omega
+  have upper : j < 2+i*W+W := by change (j-2)%W + W*i = j-2 at hs; omega
+  refine ⟨i, hi, ?_, ?_, ?_⟩
+  · unfold startAt
+    omega
+  · exact Nat.le_trans (Nat.min_le_left _ _) lower
+  · unfold startAt
+    omega
 
-end Fresh
+def Good (ok : Nat → Bool) (K W a b : Nat) : Prop :=
+  ∀ i : Nat, a ≤ i → i < a+b → ok (startAt K W i) = false
+
+theorem goodOne {ok : Nat → Bool} {K W : Nat} (a : Nat)
+    (h : ok (startAt K W a) = false) : Good ok K W a 1 := by
+  intro i h1 h2
+  have h3 : i=a := by omega
+  exact h3 ▸ h
+
+theorem goodOneNum (ok : Nat → Bool) (K W a j : Nat)
+    (hs : startAt K W a = j) (h : ok j = false) : Good ok K W a 1 := by
+  apply goodOne a
+  rw [hs]
+  exact h
+
+theorem goodCat {ok : Nat → Bool} {K W a k l : Nat}
+    (h : Good ok K W a k) (h' : Good ok K W (a+k) l) :
+    Good ok K W a (k+l) := by
+  intro i h1 h2
+  by_cases h3 : i<a+k
+  · exact h _ h1 h3
+  · exact h' _ (by omega) (by omega)
+
+theorem blockCovers (p h W K B : Nat) (b : Nat → Nat)
+    (hw : RowGood W p h b)
+    (hb : Good (fun j => Nat.beq (b (1+h*j)) 0) K W 0 B)
+    (hh : 0<h) (hW : 0<W) (hsize : W+1 ≤ K) (hbound : K-1 ≤ B*W)
+    (hlim : p*(1+h*K)-1 < 2^68) (hj1 : ¬(2^(p*(1+h)-1) ≡ 1 [MOD leafMod p (1+h)]))
+    (hp : p=1+h) :
+    ∀ j : Nat, 0<j → j≤K →
+      let x := 1+h*j
+      ¬(2^(p*x-1) ≡ 1 [MOD leafMod p x]) := by
+  intro j hj hjK
+  by_cases e : j=1
+  · subst j
+    simpa [Nat.mul_one] using hj1
+  have h2 : 2 ≤ j := by omega
+  obtain ⟨i,hi,hs2,hs,hS⟩ := start_coverage K W B j hW hsize hbound h2 hjK
+  let z := j-startAt K W i
+  let x := 1+h*startAt K W i
+  have hz : z<W := by omega
+  have hx : 1<x := by
+    have hpos := Nat.mul_pos hh (show 0 < startAt K W i by omega)
+    change 1 < 1 + h*startAt K W i
+    omega
+  have hi0 : i < 0+B := by simpa only [Nat.zero_add] using hi
+  have bh := hb i (Nat.zero_le _) hi0
+  have hh0 : b x ≠ 0 := by
+    intro bad
+    change Nat.beq (b x) 0 = false at bh
+    rw [bad] at bh
+    contradiction
+  have hjz : startAt K W i + z = j := by omega
+  have hshift : x+h*z = 1+h*j := by
+    unfold x
+    rw [Nat.add_assoc,←Nat.mul_add,hjz]
+  have hE : p*(x+h*z)-1 < 2^68 := by
+    rw [hshift]
+    exact Nat.lt_of_le_of_lt
+      (Nat.sub_le_sub_right (Nat.mul_le_mul_left _ (Nat.add_le_add_left
+        (Nat.mul_le_mul_left _ hjK) _)) _) hlim
+  have hxp : 1+h*j ≠ p := by
+    rw [hp]
+    have hm : h*1 < h*j := Nat.mul_lt_mul_of_pos_left (by omega) hh
+    omega
+  have hg := hw x z hx hz hE hh0
+  rw [hshift] at hg
+  simpa [leafMod,hxp] using hg
+
+end A084653
+
+namespace A084653Cert
+namespace P0
+def m3 (x : Nat) : Nat := (Nat.mul (Nat.mul (Nat.mul x (Nat.add x 148388608)) (Nat.mul (Nat.add x 296777216) (Nat.add x 445165824))) (Nat.mul (Nat.mul (Nat.add x 593554432) (Nat.add x 741943040)) (Nat.mul (Nat.add x 890331648) (Nat.add x 1038720256))))
+def c3 (x a b : Nat) : Nat := (Nat.mul (Nat.mul (Nat.mul (Nat.sub (Nat.mod a x) 1) (Nat.sub (Nat.mod (Nat.mul a b) (Nat.add x 148388608)) 1)) (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul a b) b) (Nat.add x 296777216)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul a b) b) b) (Nat.add x 445165824)) 1))) (Nat.mul (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) (Nat.add x 593554432)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) (Nat.add x 741943040)) 1)) (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) b) (Nat.add x 890331648)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) b) b) (Nat.add x 1038720256)) 1))))
+def m4 (x : Nat) : Nat := Nat.mul (m3 x) (m3 (Nat.add x 74194304))
+def c4 (x a b : Nat) : Nat := Nat.mul (c3 x (Nat.mod a (m3 x)) (Nat.mod (Nat.mul b b) (m3 x))) (c3 (Nat.add x 74194304) (Nat.mod (Nat.mul a b) (m3 (Nat.add x 74194304))) (Nat.mod (Nat.mul b b) (m3 (Nat.add x 74194304))))
+def m5 (x : Nat) : Nat := Nat.mul (m4 x) (m4 (Nat.add x 37097152))
+def c5 (x a b : Nat) : Nat := Nat.mul (c4 x (Nat.mod a (m4 x)) (Nat.mod (Nat.mul b b) (m4 x))) (c4 (Nat.add x 37097152) (Nat.mod (Nat.mul a b) (m4 (Nat.add x 37097152))) (Nat.mod (Nat.mul b b) (m4 (Nat.add x 37097152))))
+def m6 (x : Nat) : Nat := Nat.mul (m5 x) (m5 (Nat.add x 18548576))
+def c6 (x a b : Nat) : Nat := Nat.mul (c5 x (Nat.mod a (m5 x)) (Nat.mod (Nat.mul b b) (m5 x))) (c5 (Nat.add x 18548576) (Nat.mod (Nat.mul a b) (m5 (Nat.add x 18548576))) (Nat.mod (Nat.mul b b) (m5 (Nat.add x 18548576))))
+def m7 (x : Nat) : Nat := Nat.mul (m6 x) (m6 (Nat.add x 9274288))
+def c7 (x a b : Nat) : Nat := Nat.mul (c6 x (Nat.mod a (m6 x)) (Nat.mod (Nat.mul b b) (m6 x))) (c6 (Nat.add x 9274288) (Nat.mod (Nat.mul a b) (m6 (Nat.add x 9274288))) (Nat.mod (Nat.mul b b) (m6 (Nat.add x 9274288))))
+def m8 (x : Nat) : Nat := Nat.mul (m7 x) (m7 (Nat.add x 4637144))
+def c8 (x a b : Nat) : Nat := Nat.mul (c7 x (Nat.mod a (m7 x)) (Nat.mod (Nat.mul b b) (m7 x))) (c7 (Nat.add x 4637144) (Nat.mod (Nat.mul a b) (m7 (Nat.add x 4637144))) (Nat.mod (Nat.mul b b) (m7 (Nat.add x 4637144))))
+def m9 (x : Nat) : Nat := Nat.mul (m8 x) (m8 (Nat.add x 2318572))
+def c9 (x a b : Nat) : Nat := Nat.mul (c8 x (Nat.mod a (m8 x)) (Nat.mod (Nat.mul b b) (m8 x))) (c8 (Nat.add x 2318572) (Nat.mod (Nat.mul a b) (m8 (Nat.add x 2318572))) (Nat.mod (Nat.mul b b) (m8 (Nat.add x 2318572))))
+def po (m : Nat) : Nat → Nat → Nat
+| 0, _ => 1
+| n+1,e => Nat.mod (Nat.mul (Nat.add 1 (Nat.mod e 2)) (Nat.pow (po m n (Nat.div e 2)) 2)) m
+def root (x : Nat) : Nat := c9 x (po (m9 x) 68 (Nat.sub (Nat.mul 2318573 x) 1)) (po (m9 x) 43 5375778437756)
+def b0 (x : Nat) : Nat := root x
+def b1 (x : Nat) : Nat := Nat.mul (b0 x) (b0 (Nat.add x 1187108864))
+def b2 (x : Nat) : Nat := Nat.mul (b1 x) (b1 (Nat.add x 2374217728))
+def b3 (x : Nat) : Nat := Nat.mul (b2 x) (b2 (Nat.add x 4748435456))
+def b4 (x : Nat) : Nat := Nat.mul (b3 x) (b3 (Nat.add x 9496870912))
+def b5 (x : Nat) : Nat := Nat.mul (b4 x) (b4 (Nat.add x 18993741824))
+def ok (j : Nat) : Bool := Nat.beq (b5 (Nat.add 1 (Nat.mul 2318572 j))) 0
+def k0 : PLift (ok 2 = false) := ⟨by decide +kernel⟩
+def k1 : PLift (ok 16386 = false) := ⟨by decide +kernel⟩
+def k2 : PLift (ok 32770 = false) := ⟨by decide +kernel⟩
+def k3 : PLift (ok 49154 = false) := ⟨by decide +kernel⟩
+def k4 : PLift (ok 65538 = false) := ⟨by decide +kernel⟩
+def k5 : PLift (ok 81922 = false) := ⟨by decide +kernel⟩
+def k6 : PLift (ok 98306 = false) := ⟨by decide +kernel⟩
+def k7 : PLift (ok 114690 = false) := ⟨by decide +kernel⟩
+def k8 : PLift (ok 131074 = false) := ⟨by decide +kernel⟩
+def k9 : PLift (ok 147458 = false) := ⟨by decide +kernel⟩
+def k10 : PLift (ok 163842 = false) := ⟨by decide +kernel⟩
+def k11 : PLift (ok 180226 = false) := ⟨by decide +kernel⟩
+def k12 : PLift (ok 196610 = false) := ⟨by decide +kernel⟩
+def k13 : PLift (ok 212994 = false) := ⟨by decide +kernel⟩
+def k14 : PLift (ok 229378 = false) := ⟨by decide +kernel⟩
+def k15 : PLift (ok 245762 = false) := ⟨by decide +kernel⟩
+def k16 : PLift (ok 262146 = false) := ⟨by decide +kernel⟩
+def k17 : PLift (ok 278530 = false) := ⟨by decide +kernel⟩
+def k18 : PLift (ok 294914 = false) := ⟨by decide +kernel⟩
+def k19 : PLift (ok 311298 = false) := ⟨by decide +kernel⟩
+def k20 : PLift (ok 327682 = false) := ⟨by decide +kernel⟩
+def k21 : PLift (ok 344066 = false) := ⟨by decide +kernel⟩
+def k22 : PLift (ok 360450 = false) := ⟨by decide +kernel⟩
+def k23 : PLift (ok 376834 = false) := ⟨by decide +kernel⟩
+def k24 : PLift (ok 393218 = false) := ⟨by decide +kernel⟩
+def k25 : PLift (ok 409602 = false) := ⟨by decide +kernel⟩
+def k26 : PLift (ok 425986 = false) := ⟨by decide +kernel⟩
+def k27 : PLift (ok 442370 = false) := ⟨by decide +kernel⟩
+def k28 : PLift (ok 458754 = false) := ⟨by decide +kernel⟩
+def k29 : PLift (ok 475138 = false) := ⟨by decide +kernel⟩
+def k30 : PLift (ok 491522 = false) := ⟨by decide +kernel⟩
+def k31 : PLift (ok 507906 = false) := ⟨by decide +kernel⟩
+def k32 : PLift (ok 524290 = false) := ⟨by decide +kernel⟩
+def k33 : PLift (ok 540674 = false) := ⟨by decide +kernel⟩
+def k34 : PLift (ok 557058 = false) := ⟨by decide +kernel⟩
+def k35 : PLift (ok 573442 = false) := ⟨by decide +kernel⟩
+def k36 : PLift (ok 589826 = false) := ⟨by decide +kernel⟩
+def k37 : PLift (ok 606210 = false) := ⟨by decide +kernel⟩
+def k38 : PLift (ok 622594 = false) := ⟨by decide +kernel⟩
+def k39 : PLift (ok 638978 = false) := ⟨by decide +kernel⟩
+def k40 : PLift (ok 655362 = false) := ⟨by decide +kernel⟩
+def k41 : PLift (ok 671746 = false) := ⟨by decide +kernel⟩
+def k42 : PLift (ok 688130 = false) := ⟨by decide +kernel⟩
+def k43 : PLift (ok 704514 = false) := ⟨by decide +kernel⟩
+def k44 : PLift (ok 720898 = false) := ⟨by decide +kernel⟩
+def k45 : PLift (ok 737282 = false) := ⟨by decide +kernel⟩
+def k46 : PLift (ok 753666 = false) := ⟨by decide +kernel⟩
+def k47 : PLift (ok 770050 = false) := ⟨by decide +kernel⟩
+def k48 : PLift (ok 786434 = false) := ⟨by decide +kernel⟩
+def k49 : PLift (ok 802818 = false) := ⟨by decide +kernel⟩
+def k50 : PLift (ok 819202 = false) := ⟨by decide +kernel⟩
+def k51 : PLift (ok 835586 = false) := ⟨by decide +kernel⟩
+def k52 : PLift (ok 851970 = false) := ⟨by decide +kernel⟩
+def k53 : PLift (ok 868354 = false) := ⟨by decide +kernel⟩
+def k54 : PLift (ok 884738 = false) := ⟨by decide +kernel⟩
+def k55 : PLift (ok 901122 = false) := ⟨by decide +kernel⟩
+def k56 : PLift (ok 917506 = false) := ⟨by decide +kernel⟩
+def k57 : PLift (ok 933890 = false) := ⟨by decide +kernel⟩
+def k58 : PLift (ok 950274 = false) := ⟨by decide +kernel⟩
+def k59 : PLift (ok 966658 = false) := ⟨by decide +kernel⟩
+def k60 : PLift (ok 983042 = false) := ⟨by decide +kernel⟩
+def k61 : PLift (ok 999426 = false) := ⟨by decide +kernel⟩
+def k62 : PLift (ok 1015810 = false) := ⟨by decide +kernel⟩
+def k63 : PLift (ok 1032194 = false) := ⟨by decide +kernel⟩
+def k64 : PLift (ok 1048578 = false) := ⟨by decide +kernel⟩
+def k65 : PLift (ok 1064962 = false) := ⟨by decide +kernel⟩
+def k66 : PLift (ok 1081346 = false) := ⟨by decide +kernel⟩
+def k67 : PLift (ok 1097730 = false) := ⟨by decide +kernel⟩
+def k68 : PLift (ok 1114114 = false) := ⟨by decide +kernel⟩
+def k69 : PLift (ok 1130498 = false) := ⟨by decide +kernel⟩
+def k70 : PLift (ok 1146882 = false) := ⟨by decide +kernel⟩
+def k71 : PLift (ok 1163266 = false) := ⟨by decide +kernel⟩
+def k72 : PLift (ok 1179650 = false) := ⟨by decide +kernel⟩
+def k73 : PLift (ok 1196034 = false) := ⟨by decide +kernel⟩
+def k74 : PLift (ok 1212418 = false) := ⟨by decide +kernel⟩
+def k75 : PLift (ok 1228802 = false) := ⟨by decide +kernel⟩
+def k76 : PLift (ok 1245186 = false) := ⟨by decide +kernel⟩
+def k77 : PLift (ok 1261570 = false) := ⟨by decide +kernel⟩
+def k78 : PLift (ok 1277954 = false) := ⟨by decide +kernel⟩
+def k79 : PLift (ok 1294338 = false) := ⟨by decide +kernel⟩
+def k80 : PLift (ok 1310722 = false) := ⟨by decide +kernel⟩
+def k81 : PLift (ok 1327106 = false) := ⟨by decide +kernel⟩
+def k82 : PLift (ok 1343490 = false) := ⟨by decide +kernel⟩
+def k83 : PLift (ok 1359874 = false) := ⟨by decide +kernel⟩
+def k84 : PLift (ok 1376258 = false) := ⟨by decide +kernel⟩
+def k85 : PLift (ok 1392642 = false) := ⟨by decide +kernel⟩
+def k86 : PLift (ok 1409026 = false) := ⟨by decide +kernel⟩
+def k87 : PLift (ok 1425410 = false) := ⟨by decide +kernel⟩
+def k88 : PLift (ok 1441794 = false) := ⟨by decide +kernel⟩
+def k89 : PLift (ok 1458178 = false) := ⟨by decide +kernel⟩
+def k90 : PLift (ok 1474562 = false) := ⟨by decide +kernel⟩
+def k91 : PLift (ok 1490946 = false) := ⟨by decide +kernel⟩
+def k92 : PLift (ok 1507330 = false) := ⟨by decide +kernel⟩
+def k93 : PLift (ok 1523714 = false) := ⟨by decide +kernel⟩
+def k94 : PLift (ok 1540098 = false) := ⟨by decide +kernel⟩
+def k95 : PLift (ok 1556482 = false) := ⟨by decide +kernel⟩
+def k96 : PLift (ok 1572866 = false) := ⟨by decide +kernel⟩
+def k97 : PLift (ok 1589250 = false) := ⟨by decide +kernel⟩
+def k98 : PLift (ok 1605634 = false) := ⟨by decide +kernel⟩
+def k99 : PLift (ok 1622018 = false) := ⟨by decide +kernel⟩
+def k100 : PLift (ok 1638402 = false) := ⟨by decide +kernel⟩
+def k101 : PLift (ok 1654786 = false) := ⟨by decide +kernel⟩
+def k102 : PLift (ok 1671170 = false) := ⟨by decide +kernel⟩
+def k103 : PLift (ok 1687554 = false) := ⟨by decide +kernel⟩
+def k104 : PLift (ok 1703938 = false) := ⟨by decide +kernel⟩
+def k105 : PLift (ok 1720322 = false) := ⟨by decide +kernel⟩
+def k106 : PLift (ok 1736706 = false) := ⟨by decide +kernel⟩
+def k107 : PLift (ok 1753090 = false) := ⟨by decide +kernel⟩
+def k108 : PLift (ok 1769474 = false) := ⟨by decide +kernel⟩
+def k109 : PLift (ok 1785858 = false) := ⟨by decide +kernel⟩
+def k110 : PLift (ok 1802242 = false) := ⟨by decide +kernel⟩
+def k111 : PLift (ok 1818626 = false) := ⟨by decide +kernel⟩
+def k112 : PLift (ok 1835010 = false) := ⟨by decide +kernel⟩
+def k113 : PLift (ok 1851394 = false) := ⟨by decide +kernel⟩
+def k114 : PLift (ok 1867778 = false) := ⟨by decide +kernel⟩
+def k115 : PLift (ok 1884162 = false) := ⟨by decide +kernel⟩
+def k116 : PLift (ok 1900546 = false) := ⟨by decide +kernel⟩
+def k117 : PLift (ok 1916930 = false) := ⟨by decide +kernel⟩
+def k118 : PLift (ok 1933314 = false) := ⟨by decide +kernel⟩
+def k119 : PLift (ok 1949698 = false) := ⟨by decide +kernel⟩
+def k120 : PLift (ok 1966082 = false) := ⟨by decide +kernel⟩
+def k121 : PLift (ok 1982466 = false) := ⟨by decide +kernel⟩
+def k122 : PLift (ok 1998850 = false) := ⟨by decide +kernel⟩
+def k123 : PLift (ok 2015234 = false) := ⟨by decide +kernel⟩
+def k124 : PLift (ok 2031618 = false) := ⟨by decide +kernel⟩
+def k125 : PLift (ok 2048002 = false) := ⟨by decide +kernel⟩
+def k126 : PLift (ok 2064386 = false) := ⟨by decide +kernel⟩
+def k127 : PLift (ok 2080770 = false) := ⟨by decide +kernel⟩
+def k128 : PLift (ok 2097154 = false) := ⟨by decide +kernel⟩
+def k129 : PLift (ok 2113538 = false) := ⟨by decide +kernel⟩
+def k130 : PLift (ok 2129922 = false) := ⟨by decide +kernel⟩
+def k131 : PLift (ok 2146306 = false) := ⟨by decide +kernel⟩
+def k132 : PLift (ok 2162690 = false) := ⟨by decide +kernel⟩
+def k133 : PLift (ok 2179074 = false) := ⟨by decide +kernel⟩
+def k134 : PLift (ok 2195458 = false) := ⟨by decide +kernel⟩
+def k135 : PLift (ok 2211842 = false) := ⟨by decide +kernel⟩
+def k136 : PLift (ok 2228226 = false) := ⟨by decide +kernel⟩
+def k137 : PLift (ok 2244610 = false) := ⟨by decide +kernel⟩
+def k138 : PLift (ok 2260994 = false) := ⟨by decide +kernel⟩
+def k139 : PLift (ok 2277378 = false) := ⟨by decide +kernel⟩
+def k140 : PLift (ok 2293762 = false) := ⟨by decide +kernel⟩
+def k141 : PLift (ok 2310146 = false) := ⟨by decide +kernel⟩
+def k142 : PLift (ok 2326530 = false) := ⟨by decide +kernel⟩
+def k143 : PLift (ok 2342914 = false) := ⟨by decide +kernel⟩
+def k144 : PLift (ok 2359298 = false) := ⟨by decide +kernel⟩
+def k145 : PLift (ok 2375682 = false) := ⟨by decide +kernel⟩
+def k146 : PLift (ok 2392066 = false) := ⟨by decide +kernel⟩
+def k147 : PLift (ok 2408450 = false) := ⟨by decide +kernel⟩
+def k148 : PLift (ok 2424834 = false) := ⟨by decide +kernel⟩
+def k149 : PLift (ok 2441218 = false) := ⟨by decide +kernel⟩
+def k150 : PLift (ok 2457602 = false) := ⟨by decide +kernel⟩
+def k151 : PLift (ok 2473986 = false) := ⟨by decide +kernel⟩
+def k152 : PLift (ok 2490370 = false) := ⟨by decide +kernel⟩
+def k153 : PLift (ok 2506754 = false) := ⟨by decide +kernel⟩
+def k154 : PLift (ok 2523138 = false) := ⟨by decide +kernel⟩
+def k155 : PLift (ok 2539522 = false) := ⟨by decide +kernel⟩
+def k156 : PLift (ok 2555906 = false) := ⟨by decide +kernel⟩
+def k157 : PLift (ok 2572290 = false) := ⟨by decide +kernel⟩
+def k158 : PLift (ok 2588674 = false) := ⟨by decide +kernel⟩
+def k159 : PLift (ok 2605058 = false) := ⟨by decide +kernel⟩
+def k160 : PLift (ok 2621442 = false) := ⟨by decide +kernel⟩
+def k161 : PLift (ok 2637826 = false) := ⟨by decide +kernel⟩
+def k162 : PLift (ok 2654210 = false) := ⟨by decide +kernel⟩
+def k163 : PLift (ok 2670594 = false) := ⟨by decide +kernel⟩
+def k164 : PLift (ok 2686978 = false) := ⟨by decide +kernel⟩
+def k165 : PLift (ok 2703362 = false) := ⟨by decide +kernel⟩
+def k166 : PLift (ok 2719746 = false) := ⟨by decide +kernel⟩
+def k167 : PLift (ok 2736130 = false) := ⟨by decide +kernel⟩
+def k168 : PLift (ok 2752514 = false) := ⟨by decide +kernel⟩
+def k169 : PLift (ok 2768898 = false) := ⟨by decide +kernel⟩
+def k170 : PLift (ok 2785282 = false) := ⟨by decide +kernel⟩
+def k171 : PLift (ok 2801666 = false) := ⟨by decide +kernel⟩
+def k172 : PLift (ok 2818050 = false) := ⟨by decide +kernel⟩
+def k173 : PLift (ok 2834434 = false) := ⟨by decide +kernel⟩
+def k174 : PLift (ok 2850818 = false) := ⟨by decide +kernel⟩
+def k175 : PLift (ok 2867202 = false) := ⟨by decide +kernel⟩
+def k176 : PLift (ok 2883586 = false) := ⟨by decide +kernel⟩
+def k177 : PLift (ok 2899970 = false) := ⟨by decide +kernel⟩
+def k178 : PLift (ok 2916354 = false) := ⟨by decide +kernel⟩
+def k179 : PLift (ok 2932738 = false) := ⟨by decide +kernel⟩
+def k180 : PLift (ok 2949122 = false) := ⟨by decide +kernel⟩
+def k181 : PLift (ok 2965506 = false) := ⟨by decide +kernel⟩
+def k182 : PLift (ok 2981890 = false) := ⟨by decide +kernel⟩
+def k183 : PLift (ok 2998274 = false) := ⟨by decide +kernel⟩
+def k184 : PLift (ok 3014658 = false) := ⟨by decide +kernel⟩
+def k185 : PLift (ok 3031042 = false) := ⟨by decide +kernel⟩
+def k186 : PLift (ok 3047426 = false) := ⟨by decide +kernel⟩
+def k187 : PLift (ok 3063810 = false) := ⟨by decide +kernel⟩
+def k188 : PLift (ok 3080194 = false) := ⟨by decide +kernel⟩
+def k189 : PLift (ok 3096578 = false) := ⟨by decide +kernel⟩
+def k190 : PLift (ok 3112962 = false) := ⟨by decide +kernel⟩
+def k191 : PLift (ok 3129346 = false) := ⟨by decide +kernel⟩
+def k192 : PLift (ok 3145730 = false) := ⟨by decide +kernel⟩
+def k193 : PLift (ok 3162114 = false) := ⟨by decide +kernel⟩
+def k194 : PLift (ok 3178498 = false) := ⟨by decide +kernel⟩
+def k195 : PLift (ok 3194882 = false) := ⟨by decide +kernel⟩
+def k196 : PLift (ok 3211266 = false) := ⟨by decide +kernel⟩
+def k197 : PLift (ok 3227650 = false) := ⟨by decide +kernel⟩
+def k198 : PLift (ok 3244034 = false) := ⟨by decide +kernel⟩
+def k199 : PLift (ok 3260418 = false) := ⟨by decide +kernel⟩
+def k200 : PLift (ok 3276802 = false) := ⟨by decide +kernel⟩
+def k201 : PLift (ok 3293186 = false) := ⟨by decide +kernel⟩
+def k202 : PLift (ok 3309570 = false) := ⟨by decide +kernel⟩
+def k203 : PLift (ok 3325954 = false) := ⟨by decide +kernel⟩
+def k204 : PLift (ok 3342338 = false) := ⟨by decide +kernel⟩
+def k205 : PLift (ok 3358722 = false) := ⟨by decide +kernel⟩
+def k206 : PLift (ok 3375106 = false) := ⟨by decide +kernel⟩
+def k207 : PLift (ok 3391490 = false) := ⟨by decide +kernel⟩
+def k208 : PLift (ok 3407874 = false) := ⟨by decide +kernel⟩
+def k209 : PLift (ok 3424258 = false) := ⟨by decide +kernel⟩
+def k210 : PLift (ok 3440642 = false) := ⟨by decide +kernel⟩
+def k211 : PLift (ok 3457026 = false) := ⟨by decide +kernel⟩
+def k212 : PLift (ok 3473410 = false) := ⟨by decide +kernel⟩
+def k213 : PLift (ok 3489794 = false) := ⟨by decide +kernel⟩
+def k214 : PLift (ok 3506178 = false) := ⟨by decide +kernel⟩
+def k215 : PLift (ok 3522562 = false) := ⟨by decide +kernel⟩
+def k216 : PLift (ok 3538946 = false) := ⟨by decide +kernel⟩
+def k217 : PLift (ok 3555330 = false) := ⟨by decide +kernel⟩
+def k218 : PLift (ok 3571714 = false) := ⟨by decide +kernel⟩
+def k219 : PLift (ok 3588098 = false) := ⟨by decide +kernel⟩
+def k220 : PLift (ok 3604482 = false) := ⟨by decide +kernel⟩
+def k221 : PLift (ok 3620866 = false) := ⟨by decide +kernel⟩
+def k222 : PLift (ok 3637250 = false) := ⟨by decide +kernel⟩
+def k223 : PLift (ok 3653634 = false) := ⟨by decide +kernel⟩
+def k224 : PLift (ok 3670018 = false) := ⟨by decide +kernel⟩
+def k225 : PLift (ok 3686402 = false) := ⟨by decide +kernel⟩
+def k226 : PLift (ok 3702786 = false) := ⟨by decide +kernel⟩
+def k227 : PLift (ok 3719170 = false) := ⟨by decide +kernel⟩
+def k228 : PLift (ok 3735554 = false) := ⟨by decide +kernel⟩
+def k229 : PLift (ok 3751938 = false) := ⟨by decide +kernel⟩
+def k230 : PLift (ok 3768322 = false) := ⟨by decide +kernel⟩
+def k231 : PLift (ok 3784706 = false) := ⟨by decide +kernel⟩
+def k232 : PLift (ok 3801090 = false) := ⟨by decide +kernel⟩
+def k233 : PLift (ok 3817474 = false) := ⟨by decide +kernel⟩
+def k234 : PLift (ok 3833858 = false) := ⟨by decide +kernel⟩
+def k235 : PLift (ok 3850242 = false) := ⟨by decide +kernel⟩
+def k236 : PLift (ok 3866626 = false) := ⟨by decide +kernel⟩
+def k237 : PLift (ok 3883010 = false) := ⟨by decide +kernel⟩
+def k238 : PLift (ok 3899394 = false) := ⟨by decide +kernel⟩
+def k239 : PLift (ok 3915778 = false) := ⟨by decide +kernel⟩
+def k240 : PLift (ok 3932162 = false) := ⟨by decide +kernel⟩
+def k241 : PLift (ok 3948546 = false) := ⟨by decide +kernel⟩
+def k242 : PLift (ok 3964930 = false) := ⟨by decide +kernel⟩
+def k243 : PLift (ok 3981314 = false) := ⟨by decide +kernel⟩
+def k244 : PLift (ok 3997698 = false) := ⟨by decide +kernel⟩
+def k245 : PLift (ok 4014082 = false) := ⟨by decide +kernel⟩
+def k246 : PLift (ok 4030466 = false) := ⟨by decide +kernel⟩
+def k247 : PLift (ok 4046850 = false) := ⟨by decide +kernel⟩
+def k248 : PLift (ok 4063234 = false) := ⟨by decide +kernel⟩
+def k249 : PLift (ok 4079618 = false) := ⟨by decide +kernel⟩
+def k250 : PLift (ok 4096002 = false) := ⟨by decide +kernel⟩
+def k251 : PLift (ok 4112386 = false) := ⟨by decide +kernel⟩
+def k252 : PLift (ok 4128770 = false) := ⟨by decide +kernel⟩
+def k253 : PLift (ok 4145154 = false) := ⟨by decide +kernel⟩
+def k254 : PLift (ok 4161538 = false) := ⟨by decide +kernel⟩
+def k255 : PLift (ok 4177922 = false) := ⟨by decide +kernel⟩
+def k256 : PLift (ok 4194306 = false) := ⟨by decide +kernel⟩
+def k257 : PLift (ok 4210690 = false) := ⟨by decide +kernel⟩
+def k258 : PLift (ok 4227074 = false) := ⟨by decide +kernel⟩
+def k259 : PLift (ok 4243458 = false) := ⟨by decide +kernel⟩
+def k260 : PLift (ok 4259842 = false) := ⟨by decide +kernel⟩
+def k261 : PLift (ok 4276226 = false) := ⟨by decide +kernel⟩
+def k262 : PLift (ok 4292610 = false) := ⟨by decide +kernel⟩
+def k263 : PLift (ok 4308994 = false) := ⟨by decide +kernel⟩
+def k264 : PLift (ok 4325378 = false) := ⟨by decide +kernel⟩
+def k265 : PLift (ok 4341762 = false) := ⟨by decide +kernel⟩
+def k266 : PLift (ok 4358146 = false) := ⟨by decide +kernel⟩
+def k267 : PLift (ok 4374530 = false) := ⟨by decide +kernel⟩
+def k268 : PLift (ok 4390914 = false) := ⟨by decide +kernel⟩
+def k269 : PLift (ok 4407298 = false) := ⟨by decide +kernel⟩
+def k270 : PLift (ok 4423682 = false) := ⟨by decide +kernel⟩
+def k271 : PLift (ok 4440066 = false) := ⟨by decide +kernel⟩
+def k272 : PLift (ok 4456450 = false) := ⟨by decide +kernel⟩
+def k273 : PLift (ok 4472834 = false) := ⟨by decide +kernel⟩
+def k274 : PLift (ok 4489218 = false) := ⟨by decide +kernel⟩
+def k275 : PLift (ok 4505602 = false) := ⟨by decide +kernel⟩
+def k276 : PLift (ok 4521986 = false) := ⟨by decide +kernel⟩
+def k277 : PLift (ok 4538370 = false) := ⟨by decide +kernel⟩
+def k278 : PLift (ok 4554754 = false) := ⟨by decide +kernel⟩
+def k279 : PLift (ok 4571138 = false) := ⟨by decide +kernel⟩
+def k280 : PLift (ok 4587522 = false) := ⟨by decide +kernel⟩
+def k281 : PLift (ok 4603906 = false) := ⟨by decide +kernel⟩
+def k282 : PLift (ok 4620290 = false) := ⟨by decide +kernel⟩
+def k283 : PLift (ok 4636674 = false) := ⟨by decide +kernel⟩
+def k284 : PLift (ok 4653058 = false) := ⟨by decide +kernel⟩
+def k285 : PLift (ok 4669442 = false) := ⟨by decide +kernel⟩
+def k286 : PLift (ok 4685826 = false) := ⟨by decide +kernel⟩
+def k287 : PLift (ok 4702210 = false) := ⟨by decide +kernel⟩
+def k288 : PLift (ok 4718594 = false) := ⟨by decide +kernel⟩
+def k289 : PLift (ok 4734978 = false) := ⟨by decide +kernel⟩
+def k290 : PLift (ok 4751362 = false) := ⟨by decide +kernel⟩
+def k291 : PLift (ok 4767746 = false) := ⟨by decide +kernel⟩
+def k292 : PLift (ok 4784130 = false) := ⟨by decide +kernel⟩
+def k293 : PLift (ok 4800514 = false) := ⟨by decide +kernel⟩
+def k294 : PLift (ok 4816898 = false) := ⟨by decide +kernel⟩
+def k295 : PLift (ok 4833282 = false) := ⟨by decide +kernel⟩
+def k296 : PLift (ok 4849666 = false) := ⟨by decide +kernel⟩
+def k297 : PLift (ok 4866050 = false) := ⟨by decide +kernel⟩
+def k298 : PLift (ok 4882434 = false) := ⟨by decide +kernel⟩
+def k299 : PLift (ok 4898818 = false) := ⟨by decide +kernel⟩
+def k300 : PLift (ok 4915202 = false) := ⟨by decide +kernel⟩
+def k301 : PLift (ok 4931586 = false) := ⟨by decide +kernel⟩
+def k302 : PLift (ok 4947970 = false) := ⟨by decide +kernel⟩
+def k303 : PLift (ok 4964354 = false) := ⟨by decide +kernel⟩
+def k304 : PLift (ok 4980738 = false) := ⟨by decide +kernel⟩
+def k305 : PLift (ok 4997122 = false) := ⟨by decide +kernel⟩
+def k306 : PLift (ok 5013506 = false) := ⟨by decide +kernel⟩
+def k307 : PLift (ok 5029890 = false) := ⟨by decide +kernel⟩
+def k308 : PLift (ok 5046274 = false) := ⟨by decide +kernel⟩
+def k309 : PLift (ok 5062658 = false) := ⟨by decide +kernel⟩
+def k310 : PLift (ok 5079042 = false) := ⟨by decide +kernel⟩
+def k311 : PLift (ok 5095426 = false) := ⟨by decide +kernel⟩
+def k312 : PLift (ok 5111810 = false) := ⟨by decide +kernel⟩
+def k313 : PLift (ok 5128194 = false) := ⟨by decide +kernel⟩
+def k314 : PLift (ok 5144578 = false) := ⟨by decide +kernel⟩
+def k315 : PLift (ok 5160962 = false) := ⟨by decide +kernel⟩
+def k316 : PLift (ok 5177346 = false) := ⟨by decide +kernel⟩
+def k317 : PLift (ok 5193730 = false) := ⟨by decide +kernel⟩
+def k318 : PLift (ok 5210114 = false) := ⟨by decide +kernel⟩
+def k319 : PLift (ok 5226498 = false) := ⟨by decide +kernel⟩
+def k320 : PLift (ok 5242882 = false) := ⟨by decide +kernel⟩
+def k321 : PLift (ok 5259266 = false) := ⟨by decide +kernel⟩
+def k322 : PLift (ok 5275650 = false) := ⟨by decide +kernel⟩
+def k323 : PLift (ok 5292034 = false) := ⟨by decide +kernel⟩
+def k324 : PLift (ok 5308418 = false) := ⟨by decide +kernel⟩
+def k325 : PLift (ok 5324802 = false) := ⟨by decide +kernel⟩
+def k326 : PLift (ok 5341186 = false) := ⟨by decide +kernel⟩
+def k327 : PLift (ok 5357570 = false) := ⟨by decide +kernel⟩
+def k328 : PLift (ok 5373954 = false) := ⟨by decide +kernel⟩
+def k329 : PLift (ok 5390338 = false) := ⟨by decide +kernel⟩
+def k330 : PLift (ok 5406722 = false) := ⟨by decide +kernel⟩
+def k331 : PLift (ok 5423106 = false) := ⟨by decide +kernel⟩
+def k332 : PLift (ok 5439490 = false) := ⟨by decide +kernel⟩
+def k333 : PLift (ok 5455874 = false) := ⟨by decide +kernel⟩
+def k334 : PLift (ok 5472258 = false) := ⟨by decide +kernel⟩
+def k335 : PLift (ok 5488642 = false) := ⟨by decide +kernel⟩
+def k336 : PLift (ok 5505026 = false) := ⟨by decide +kernel⟩
+def k337 : PLift (ok 5521410 = false) := ⟨by decide +kernel⟩
+def k338 : PLift (ok 5537794 = false) := ⟨by decide +kernel⟩
+def k339 : PLift (ok 5554178 = false) := ⟨by decide +kernel⟩
+def k340 : PLift (ok 5570562 = false) := ⟨by decide +kernel⟩
+def k341 : PLift (ok 5586946 = false) := ⟨by decide +kernel⟩
+def k342 : PLift (ok 5603330 = false) := ⟨by decide +kernel⟩
+def k343 : PLift (ok 5619714 = false) := ⟨by decide +kernel⟩
+def k344 : PLift (ok 5636098 = false) := ⟨by decide +kernel⟩
+def k345 : PLift (ok 5652482 = false) := ⟨by decide +kernel⟩
+def k346 : PLift (ok 5668866 = false) := ⟨by decide +kernel⟩
+def k347 : PLift (ok 5685250 = false) := ⟨by decide +kernel⟩
+def k348 : PLift (ok 5701634 = false) := ⟨by decide +kernel⟩
+def k349 : PLift (ok 5718018 = false) := ⟨by decide +kernel⟩
+def k350 : PLift (ok 5734402 = false) := ⟨by decide +kernel⟩
+def k351 : PLift (ok 5750786 = false) := ⟨by decide +kernel⟩
+def k352 : PLift (ok 5767170 = false) := ⟨by decide +kernel⟩
+def k353 : PLift (ok 5783554 = false) := ⟨by decide +kernel⟩
+def k354 : PLift (ok 5799938 = false) := ⟨by decide +kernel⟩
+def k355 : PLift (ok 5816322 = false) := ⟨by decide +kernel⟩
+def k356 : PLift (ok 5832706 = false) := ⟨by decide +kernel⟩
+def k357 : PLift (ok 5849090 = false) := ⟨by decide +kernel⟩
+def k358 : PLift (ok 5865474 = false) := ⟨by decide +kernel⟩
+def k359 : PLift (ok 5881858 = false) := ⟨by decide +kernel⟩
+def k360 : PLift (ok 5898242 = false) := ⟨by decide +kernel⟩
+def k361 : PLift (ok 5914626 = false) := ⟨by decide +kernel⟩
+def k362 : PLift (ok 5931010 = false) := ⟨by decide +kernel⟩
+def k363 : PLift (ok 5947394 = false) := ⟨by decide +kernel⟩
+def k364 : PLift (ok 5963778 = false) := ⟨by decide +kernel⟩
+def k365 : PLift (ok 5980162 = false) := ⟨by decide +kernel⟩
+def k366 : PLift (ok 5996546 = false) := ⟨by decide +kernel⟩
+def k367 : PLift (ok 6012930 = false) := ⟨by decide +kernel⟩
+def k368 : PLift (ok 6029314 = false) := ⟨by decide +kernel⟩
+def k369 : PLift (ok 6045698 = false) := ⟨by decide +kernel⟩
+def k370 : PLift (ok 6062082 = false) := ⟨by decide +kernel⟩
+def k371 : PLift (ok 6078466 = false) := ⟨by decide +kernel⟩
+def k372 : PLift (ok 6094850 = false) := ⟨by decide +kernel⟩
+def k373 : PLift (ok 6111234 = false) := ⟨by decide +kernel⟩
+def k374 : PLift (ok 6127618 = false) := ⟨by decide +kernel⟩
+def k375 : PLift (ok 6144002 = false) := ⟨by decide +kernel⟩
+def k376 : PLift (ok 6160386 = false) := ⟨by decide +kernel⟩
+def k377 : PLift (ok 6176770 = false) := ⟨by decide +kernel⟩
+def k378 : PLift (ok 6193154 = false) := ⟨by decide +kernel⟩
+def k379 : PLift (ok 6209538 = false) := ⟨by decide +kernel⟩
+def k380 : PLift (ok 6225922 = false) := ⟨by decide +kernel⟩
+def k381 : PLift (ok 6242306 = false) := ⟨by decide +kernel⟩
+def k382 : PLift (ok 6258690 = false) := ⟨by decide +kernel⟩
+def k383 : PLift (ok 6275074 = false) := ⟨by decide +kernel⟩
+def k384 : PLift (ok 6291458 = false) := ⟨by decide +kernel⟩
+def k385 : PLift (ok 6307842 = false) := ⟨by decide +kernel⟩
+def k386 : PLift (ok 6324226 = false) := ⟨by decide +kernel⟩
+def k387 : PLift (ok 6340610 = false) := ⟨by decide +kernel⟩
+def k388 : PLift (ok 6356994 = false) := ⟨by decide +kernel⟩
+def k389 : PLift (ok 6373378 = false) := ⟨by decide +kernel⟩
+def k390 : PLift (ok 6389762 = false) := ⟨by decide +kernel⟩
+def k391 : PLift (ok 6406146 = false) := ⟨by decide +kernel⟩
+def k392 : PLift (ok 6422530 = false) := ⟨by decide +kernel⟩
+def k393 : PLift (ok 6438914 = false) := ⟨by decide +kernel⟩
+def k394 : PLift (ok 6455298 = false) := ⟨by decide +kernel⟩
+def k395 : PLift (ok 6471682 = false) := ⟨by decide +kernel⟩
+def k396 : PLift (ok 6488066 = false) := ⟨by decide +kernel⟩
+def k397 : PLift (ok 6504450 = false) := ⟨by decide +kernel⟩
+def k398 : PLift (ok 6520834 = false) := ⟨by decide +kernel⟩
+def k399 : PLift (ok 6537218 = false) := ⟨by decide +kernel⟩
+def k400 : PLift (ok 6553602 = false) := ⟨by decide +kernel⟩
+def k401 : PLift (ok 6569986 = false) := ⟨by decide +kernel⟩
+def k402 : PLift (ok 6586370 = false) := ⟨by decide +kernel⟩
+def k403 : PLift (ok 6602754 = false) := ⟨by decide +kernel⟩
+def k404 : PLift (ok 6619138 = false) := ⟨by decide +kernel⟩
+def k405 : PLift (ok 6635522 = false) := ⟨by decide +kernel⟩
+def k406 : PLift (ok 6651906 = false) := ⟨by decide +kernel⟩
+def k407 : PLift (ok 6668290 = false) := ⟨by decide +kernel⟩
+def k408 : PLift (ok 6684674 = false) := ⟨by decide +kernel⟩
+def k409 : PLift (ok 6701058 = false) := ⟨by decide +kernel⟩
+def k410 : PLift (ok 6717442 = false) := ⟨by decide +kernel⟩
+def k411 : PLift (ok 6733826 = false) := ⟨by decide +kernel⟩
+def k412 : PLift (ok 6750210 = false) := ⟨by decide +kernel⟩
+def k413 : PLift (ok 6766594 = false) := ⟨by decide +kernel⟩
+def k414 : PLift (ok 6782978 = false) := ⟨by decide +kernel⟩
+def k415 : PLift (ok 6799362 = false) := ⟨by decide +kernel⟩
+def k416 : PLift (ok 6815746 = false) := ⟨by decide +kernel⟩
+def k417 : PLift (ok 6832130 = false) := ⟨by decide +kernel⟩
+def k418 : PLift (ok 6848514 = false) := ⟨by decide +kernel⟩
+def k419 : PLift (ok 6864898 = false) := ⟨by decide +kernel⟩
+def k420 : PLift (ok 6881282 = false) := ⟨by decide +kernel⟩
+def k421 : PLift (ok 6897666 = false) := ⟨by decide +kernel⟩
+def k422 : PLift (ok 6914050 = false) := ⟨by decide +kernel⟩
+def k423 : PLift (ok 6930434 = false) := ⟨by decide +kernel⟩
+def k424 : PLift (ok 6946818 = false) := ⟨by decide +kernel⟩
+def k425 : PLift (ok 6963202 = false) := ⟨by decide +kernel⟩
+def k426 : PLift (ok 6979586 = false) := ⟨by decide +kernel⟩
+def k427 : PLift (ok 6995970 = false) := ⟨by decide +kernel⟩
+def k428 : PLift (ok 7012354 = false) := ⟨by decide +kernel⟩
+def k429 : PLift (ok 7028738 = false) := ⟨by decide +kernel⟩
+def k430 : PLift (ok 7045122 = false) := ⟨by decide +kernel⟩
+def k431 : PLift (ok 7061506 = false) := ⟨by decide +kernel⟩
+def k432 : PLift (ok 7077890 = false) := ⟨by decide +kernel⟩
+def k433 : PLift (ok 7094274 = false) := ⟨by decide +kernel⟩
+def k434 : PLift (ok 7110658 = false) := ⟨by decide +kernel⟩
+def k435 : PLift (ok 7127042 = false) := ⟨by decide +kernel⟩
+def k436 : PLift (ok 7143426 = false) := ⟨by decide +kernel⟩
+def k437 : PLift (ok 7159810 = false) := ⟨by decide +kernel⟩
+def k438 : PLift (ok 7176194 = false) := ⟨by decide +kernel⟩
+def k439 : PLift (ok 7192578 = false) := ⟨by decide +kernel⟩
+def k440 : PLift (ok 7208962 = false) := ⟨by decide +kernel⟩
+def k441 : PLift (ok 7225346 = false) := ⟨by decide +kernel⟩
+def k442 : PLift (ok 7241730 = false) := ⟨by decide +kernel⟩
+def k443 : PLift (ok 7258114 = false) := ⟨by decide +kernel⟩
+def k444 : PLift (ok 7274498 = false) := ⟨by decide +kernel⟩
+def k445 : PLift (ok 7290882 = false) := ⟨by decide +kernel⟩
+def k446 : PLift (ok 7307266 = false) := ⟨by decide +kernel⟩
+def k447 : PLift (ok 7323650 = false) := ⟨by decide +kernel⟩
+def k448 : PLift (ok 7340034 = false) := ⟨by decide +kernel⟩
+def k449 : PLift (ok 7356418 = false) := ⟨by decide +kernel⟩
+def k450 : PLift (ok 7372802 = false) := ⟨by decide +kernel⟩
+def k451 : PLift (ok 7389186 = false) := ⟨by decide +kernel⟩
+def k452 : PLift (ok 7405570 = false) := ⟨by decide +kernel⟩
+def k453 : PLift (ok 7421954 = false) := ⟨by decide +kernel⟩
+def k454 : PLift (ok 7438338 = false) := ⟨by decide +kernel⟩
+def k455 : PLift (ok 7454722 = false) := ⟨by decide +kernel⟩
+def k456 : PLift (ok 7471106 = false) := ⟨by decide +kernel⟩
+def k457 : PLift (ok 7487490 = false) := ⟨by decide +kernel⟩
+def k458 : PLift (ok 7503874 = false) := ⟨by decide +kernel⟩
+def k459 : PLift (ok 7520258 = false) := ⟨by decide +kernel⟩
+def k460 : PLift (ok 7536642 = false) := ⟨by decide +kernel⟩
+def k461 : PLift (ok 7553026 = false) := ⟨by decide +kernel⟩
+def k462 : PLift (ok 7569410 = false) := ⟨by decide +kernel⟩
+def k463 : PLift (ok 7585794 = false) := ⟨by decide +kernel⟩
+def k464 : PLift (ok 7602178 = false) := ⟨by decide +kernel⟩
+def k465 : PLift (ok 7618562 = false) := ⟨by decide +kernel⟩
+def k466 : PLift (ok 7634946 = false) := ⟨by decide +kernel⟩
+def k467 : PLift (ok 7651330 = false) := ⟨by decide +kernel⟩
+def k468 : PLift (ok 7667714 = false) := ⟨by decide +kernel⟩
+def k469 : PLift (ok 7684098 = false) := ⟨by decide +kernel⟩
+def k470 : PLift (ok 7700482 = false) := ⟨by decide +kernel⟩
+def k471 : PLift (ok 7716866 = false) := ⟨by decide +kernel⟩
+def k472 : PLift (ok 7733250 = false) := ⟨by decide +kernel⟩
+def k473 : PLift (ok 7749634 = false) := ⟨by decide +kernel⟩
+def k474 : PLift (ok 7766018 = false) := ⟨by decide +kernel⟩
+def k475 : PLift (ok 7782402 = false) := ⟨by decide +kernel⟩
+def k476 : PLift (ok 7798786 = false) := ⟨by decide +kernel⟩
+def k477 : PLift (ok 7815170 = false) := ⟨by decide +kernel⟩
+def k478 : PLift (ok 7831554 = false) := ⟨by decide +kernel⟩
+def k479 : PLift (ok 7847938 = false) := ⟨by decide +kernel⟩
+def k480 : PLift (ok 7864322 = false) := ⟨by decide +kernel⟩
+def k481 : PLift (ok 7880706 = false) := ⟨by decide +kernel⟩
+def k482 : PLift (ok 7897090 = false) := ⟨by decide +kernel⟩
+def k483 : PLift (ok 7913474 = false) := ⟨by decide +kernel⟩
+def k484 : PLift (ok 7929858 = false) := ⟨by decide +kernel⟩
+def k485 : PLift (ok 7946242 = false) := ⟨by decide +kernel⟩
+def k486 : PLift (ok 7962626 = false) := ⟨by decide +kernel⟩
+def k487 : PLift (ok 7979010 = false) := ⟨by decide +kernel⟩
+def k488 : PLift (ok 7995394 = false) := ⟨by decide +kernel⟩
+def k489 : PLift (ok 8011778 = false) := ⟨by decide +kernel⟩
+def k490 : PLift (ok 8028162 = false) := ⟨by decide +kernel⟩
+def k491 : PLift (ok 8044546 = false) := ⟨by decide +kernel⟩
+def k492 : PLift (ok 8060930 = false) := ⟨by decide +kernel⟩
+def k493 : PLift (ok 8077314 = false) := ⟨by decide +kernel⟩
+def k494 : PLift (ok 8093698 = false) := ⟨by decide +kernel⟩
+def k495 : PLift (ok 8110082 = false) := ⟨by decide +kernel⟩
+def k496 : PLift (ok 8126466 = false) := ⟨by decide +kernel⟩
+def k497 : PLift (ok 8142850 = false) := ⟨by decide +kernel⟩
+def k498 : PLift (ok 8159234 = false) := ⟨by decide +kernel⟩
+def k499 : PLift (ok 8175618 = false) := ⟨by decide +kernel⟩
+def k500 : PLift (ok 8192002 = false) := ⟨by decide +kernel⟩
+def k501 : PLift (ok 8208386 = false) := ⟨by decide +kernel⟩
+def k502 : PLift (ok 8224770 = false) := ⟨by decide +kernel⟩
+def k503 : PLift (ok 8241154 = false) := ⟨by decide +kernel⟩
+def k504 : PLift (ok 8257538 = false) := ⟨by decide +kernel⟩
+def k505 : PLift (ok 8273922 = false) := ⟨by decide +kernel⟩
+def k506 : PLift (ok 8290306 = false) := ⟨by decide +kernel⟩
+def k507 : PLift (ok 8306690 = false) := ⟨by decide +kernel⟩
+def k508 : PLift (ok 8323074 = false) := ⟨by decide +kernel⟩
+def k509 : PLift (ok 8339458 = false) := ⟨by decide +kernel⟩
+def k510 : PLift (ok 8355842 = false) := ⟨by decide +kernel⟩
+def k511 : PLift (ok 8372226 = false) := ⟨by decide +kernel⟩
+def k512 : PLift (ok 8388610 = false) := ⟨by decide +kernel⟩
+def k513 : PLift (ok 8404994 = false) := ⟨by decide +kernel⟩
+def k514 : PLift (ok 8421378 = false) := ⟨by decide +kernel⟩
+def k515 : PLift (ok 8437762 = false) := ⟨by decide +kernel⟩
+def k516 : PLift (ok 8454146 = false) := ⟨by decide +kernel⟩
+def k517 : PLift (ok 8470530 = false) := ⟨by decide +kernel⟩
+def k518 : PLift (ok 8486914 = false) := ⟨by decide +kernel⟩
+def k519 : PLift (ok 8503298 = false) := ⟨by decide +kernel⟩
+def k520 : PLift (ok 8519682 = false) := ⟨by decide +kernel⟩
+def k521 : PLift (ok 8536066 = false) := ⟨by decide +kernel⟩
+def k522 : PLift (ok 8552450 = false) := ⟨by decide +kernel⟩
+def k523 : PLift (ok 8568834 = false) := ⟨by decide +kernel⟩
+def k524 : PLift (ok 8585218 = false) := ⟨by decide +kernel⟩
+def k525 : PLift (ok 8601602 = false) := ⟨by decide +kernel⟩
+def k526 : PLift (ok 8617986 = false) := ⟨by decide +kernel⟩
+def k527 : PLift (ok 8634370 = false) := ⟨by decide +kernel⟩
+def k528 : PLift (ok 8650754 = false) := ⟨by decide +kernel⟩
+def k529 : PLift (ok 8667138 = false) := ⟨by decide +kernel⟩
+def k530 : PLift (ok 8683522 = false) := ⟨by decide +kernel⟩
+def k531 : PLift (ok 8699906 = false) := ⟨by decide +kernel⟩
+def k532 : PLift (ok 8716290 = false) := ⟨by decide +kernel⟩
+def k533 : PLift (ok 8732674 = false) := ⟨by decide +kernel⟩
+def k534 : PLift (ok 8749058 = false) := ⟨by decide +kernel⟩
+def k535 : PLift (ok 8765442 = false) := ⟨by decide +kernel⟩
+def k536 : PLift (ok 8781826 = false) := ⟨by decide +kernel⟩
+def k537 : PLift (ok 8798210 = false) := ⟨by decide +kernel⟩
+def k538 : PLift (ok 8814594 = false) := ⟨by decide +kernel⟩
+def k539 : PLift (ok 8830978 = false) := ⟨by decide +kernel⟩
+def k540 : PLift (ok 8847362 = false) := ⟨by decide +kernel⟩
+def k541 : PLift (ok 8863746 = false) := ⟨by decide +kernel⟩
+def k542 : PLift (ok 8880130 = false) := ⟨by decide +kernel⟩
+def k543 : PLift (ok 8896514 = false) := ⟨by decide +kernel⟩
+def k544 : PLift (ok 8912898 = false) := ⟨by decide +kernel⟩
+def k545 : PLift (ok 8929282 = false) := ⟨by decide +kernel⟩
+def k546 : PLift (ok 8945666 = false) := ⟨by decide +kernel⟩
+def k547 : PLift (ok 8962050 = false) := ⟨by decide +kernel⟩
+def k548 : PLift (ok 8978434 = false) := ⟨by decide +kernel⟩
+def k549 : PLift (ok 8994818 = false) := ⟨by decide +kernel⟩
+def k550 : PLift (ok 9011202 = false) := ⟨by decide +kernel⟩
+def k551 : PLift (ok 9027586 = false) := ⟨by decide +kernel⟩
+def k552 : PLift (ok 9043970 = false) := ⟨by decide +kernel⟩
+def k553 : PLift (ok 9060354 = false) := ⟨by decide +kernel⟩
+def k554 : PLift (ok 9076738 = false) := ⟨by decide +kernel⟩
+def k555 : PLift (ok 9093122 = false) := ⟨by decide +kernel⟩
+def k556 : PLift (ok 9109506 = false) := ⟨by decide +kernel⟩
+def k557 : PLift (ok 9125890 = false) := ⟨by decide +kernel⟩
+def k558 : PLift (ok 9142274 = false) := ⟨by decide +kernel⟩
+def k559 : PLift (ok 9158658 = false) := ⟨by decide +kernel⟩
+def k560 : PLift (ok 9175042 = false) := ⟨by decide +kernel⟩
+def k561 : PLift (ok 9191426 = false) := ⟨by decide +kernel⟩
+def k562 : PLift (ok 9207810 = false) := ⟨by decide +kernel⟩
+def k563 : PLift (ok 9224194 = false) := ⟨by decide +kernel⟩
+def k564 : PLift (ok 9240578 = false) := ⟨by decide +kernel⟩
+def k565 : PLift (ok 9256962 = false) := ⟨by decide +kernel⟩
+def k566 : PLift (ok 9273346 = false) := ⟨by decide +kernel⟩
+def k567 : PLift (ok 9289730 = false) := ⟨by decide +kernel⟩
+def k568 : PLift (ok 9306114 = false) := ⟨by decide +kernel⟩
+def k569 : PLift (ok 9322498 = false) := ⟨by decide +kernel⟩
+def k570 : PLift (ok 9338882 = false) := ⟨by decide +kernel⟩
+def k571 : PLift (ok 9355266 = false) := ⟨by decide +kernel⟩
+def k572 : PLift (ok 9371650 = false) := ⟨by decide +kernel⟩
+def k573 : PLift (ok 9388034 = false) := ⟨by decide +kernel⟩
+def k574 : PLift (ok 9404418 = false) := ⟨by decide +kernel⟩
+def k575 : PLift (ok 9420802 = false) := ⟨by decide +kernel⟩
+def k576 : PLift (ok 9437186 = false) := ⟨by decide +kernel⟩
+def k577 : PLift (ok 9453570 = false) := ⟨by decide +kernel⟩
+def k578 : PLift (ok 9469954 = false) := ⟨by decide +kernel⟩
+def k579 : PLift (ok 9486338 = false) := ⟨by decide +kernel⟩
+def k580 : PLift (ok 9502722 = false) := ⟨by decide +kernel⟩
+def k581 : PLift (ok 9519106 = false) := ⟨by decide +kernel⟩
+def k582 : PLift (ok 9535490 = false) := ⟨by decide +kernel⟩
+def k583 : PLift (ok 9551874 = false) := ⟨by decide +kernel⟩
+def k584 : PLift (ok 9568258 = false) := ⟨by decide +kernel⟩
+def k585 : PLift (ok 9584642 = false) := ⟨by decide +kernel⟩
+def k586 : PLift (ok 9601026 = false) := ⟨by decide +kernel⟩
+def k587 : PLift (ok 9617410 = false) := ⟨by decide +kernel⟩
+def k588 : PLift (ok 9633794 = false) := ⟨by decide +kernel⟩
+def k589 : PLift (ok 9650178 = false) := ⟨by decide +kernel⟩
+def k590 : PLift (ok 9666562 = false) := ⟨by decide +kernel⟩
+def k591 : PLift (ok 9682946 = false) := ⟨by decide +kernel⟩
+def k592 : PLift (ok 9699330 = false) := ⟨by decide +kernel⟩
+def k593 : PLift (ok 9715714 = false) := ⟨by decide +kernel⟩
+def k594 : PLift (ok 9732098 = false) := ⟨by decide +kernel⟩
+def k595 : PLift (ok 9748482 = false) := ⟨by decide +kernel⟩
+def k596 : PLift (ok 9764866 = false) := ⟨by decide +kernel⟩
+def k597 : PLift (ok 9781250 = false) := ⟨by decide +kernel⟩
+def k598 : PLift (ok 9797634 = false) := ⟨by decide +kernel⟩
+def k599 : PLift (ok 9814018 = false) := ⟨by decide +kernel⟩
+def k600 : PLift (ok 9830402 = false) := ⟨by decide +kernel⟩
+def k601 : PLift (ok 9846786 = false) := ⟨by decide +kernel⟩
+def k602 : PLift (ok 9863170 = false) := ⟨by decide +kernel⟩
+def k603 : PLift (ok 9879554 = false) := ⟨by decide +kernel⟩
+def k604 : PLift (ok 9895938 = false) := ⟨by decide +kernel⟩
+def k605 : PLift (ok 9912322 = false) := ⟨by decide +kernel⟩
+def k606 : PLift (ok 9928706 = false) := ⟨by decide +kernel⟩
+def k607 : PLift (ok 9945090 = false) := ⟨by decide +kernel⟩
+def k608 : PLift (ok 9961474 = false) := ⟨by decide +kernel⟩
+def k609 : PLift (ok 9977858 = false) := ⟨by decide +kernel⟩
+def k610 : PLift (ok 9994242 = false) := ⟨by decide +kernel⟩
+def k611 : PLift (ok 10010626 = false) := ⟨by decide +kernel⟩
+def k612 : PLift (ok 10027010 = false) := ⟨by decide +kernel⟩
+def k613 : PLift (ok 10043394 = false) := ⟨by decide +kernel⟩
+def k614 : PLift (ok 10059778 = false) := ⟨by decide +kernel⟩
+def k615 : PLift (ok 10076162 = false) := ⟨by decide +kernel⟩
+def k616 : PLift (ok 10092546 = false) := ⟨by decide +kernel⟩
+def k617 : PLift (ok 10108930 = false) := ⟨by decide +kernel⟩
+def k618 : PLift (ok 10125314 = false) := ⟨by decide +kernel⟩
+def k619 : PLift (ok 10141698 = false) := ⟨by decide +kernel⟩
+def k620 : PLift (ok 10158082 = false) := ⟨by decide +kernel⟩
+def k621 : PLift (ok 10174466 = false) := ⟨by decide +kernel⟩
+def k622 : PLift (ok 10190850 = false) := ⟨by decide +kernel⟩
+def k623 : PLift (ok 10207234 = false) := ⟨by decide +kernel⟩
+def k624 : PLift (ok 10223618 = false) := ⟨by decide +kernel⟩
+def k625 : PLift (ok 10240002 = false) := ⟨by decide +kernel⟩
+def k626 : PLift (ok 10256386 = false) := ⟨by decide +kernel⟩
+def k627 : PLift (ok 10272770 = false) := ⟨by decide +kernel⟩
+def k628 : PLift (ok 10289154 = false) := ⟨by decide +kernel⟩
+def k629 : PLift (ok 10305538 = false) := ⟨by decide +kernel⟩
+def k630 : PLift (ok 10321922 = false) := ⟨by decide +kernel⟩
+def k631 : PLift (ok 10338306 = false) := ⟨by decide +kernel⟩
+def k632 : PLift (ok 10354690 = false) := ⟨by decide +kernel⟩
+def k633 : PLift (ok 10371074 = false) := ⟨by decide +kernel⟩
+def k634 : PLift (ok 10387458 = false) := ⟨by decide +kernel⟩
+def k635 : PLift (ok 10403842 = false) := ⟨by decide +kernel⟩
+def k636 : PLift (ok 10420226 = false) := ⟨by decide +kernel⟩
+def k637 : PLift (ok 10436610 = false) := ⟨by decide +kernel⟩
+def k638 : PLift (ok 10452994 = false) := ⟨by decide +kernel⟩
+def k639 : PLift (ok 10469378 = false) := ⟨by decide +kernel⟩
+def k640 : PLift (ok 10485762 = false) := ⟨by decide +kernel⟩
+def k641 : PLift (ok 10502146 = false) := ⟨by decide +kernel⟩
+def k642 : PLift (ok 10518530 = false) := ⟨by decide +kernel⟩
+def k643 : PLift (ok 10534914 = false) := ⟨by decide +kernel⟩
+def k644 : PLift (ok 10551298 = false) := ⟨by decide +kernel⟩
+def k645 : PLift (ok 10567682 = false) := ⟨by decide +kernel⟩
+def k646 : PLift (ok 10584066 = false) := ⟨by decide +kernel⟩
+def k647 : PLift (ok 10600450 = false) := ⟨by decide +kernel⟩
+def k648 : PLift (ok 10616834 = false) := ⟨by decide +kernel⟩
+def k649 : PLift (ok 10633218 = false) := ⟨by decide +kernel⟩
+def k650 : PLift (ok 10649602 = false) := ⟨by decide +kernel⟩
+def k651 : PLift (ok 10665986 = false) := ⟨by decide +kernel⟩
+def k652 : PLift (ok 10682370 = false) := ⟨by decide +kernel⟩
+def k653 : PLift (ok 10698754 = false) := ⟨by decide +kernel⟩
+def k654 : PLift (ok 10715138 = false) := ⟨by decide +kernel⟩
+def k655 : PLift (ok 10731522 = false) := ⟨by decide +kernel⟩
+def k656 : PLift (ok 10747906 = false) := ⟨by decide +kernel⟩
+def k657 : PLift (ok 10764290 = false) := ⟨by decide +kernel⟩
+def k658 : PLift (ok 10780674 = false) := ⟨by decide +kernel⟩
+def k659 : PLift (ok 10797058 = false) := ⟨by decide +kernel⟩
+def k660 : PLift (ok 10813442 = false) := ⟨by decide +kernel⟩
+def k661 : PLift (ok 10829826 = false) := ⟨by decide +kernel⟩
+def k662 : PLift (ok 10846210 = false) := ⟨by decide +kernel⟩
+def k663 : PLift (ok 10862594 = false) := ⟨by decide +kernel⟩
+def k664 : PLift (ok 10878978 = false) := ⟨by decide +kernel⟩
+def k665 : PLift (ok 10895362 = false) := ⟨by decide +kernel⟩
+def k666 : PLift (ok 10911746 = false) := ⟨by decide +kernel⟩
+def k667 : PLift (ok 10928130 = false) := ⟨by decide +kernel⟩
+def k668 : PLift (ok 10944514 = false) := ⟨by decide +kernel⟩
+def k669 : PLift (ok 10960898 = false) := ⟨by decide +kernel⟩
+def k670 : PLift (ok 10977282 = false) := ⟨by decide +kernel⟩
+def k671 : PLift (ok 10993666 = false) := ⟨by decide +kernel⟩
+def k672 : PLift (ok 11010050 = false) := ⟨by decide +kernel⟩
+def k673 : PLift (ok 11026434 = false) := ⟨by decide +kernel⟩
+def k674 : PLift (ok 11042818 = false) := ⟨by decide +kernel⟩
+def k675 : PLift (ok 11059202 = false) := ⟨by decide +kernel⟩
+def k676 : PLift (ok 11075586 = false) := ⟨by decide +kernel⟩
+def k677 : PLift (ok 11091970 = false) := ⟨by decide +kernel⟩
+def k678 : PLift (ok 11108354 = false) := ⟨by decide +kernel⟩
+def k679 : PLift (ok 11124738 = false) := ⟨by decide +kernel⟩
+def k680 : PLift (ok 11141122 = false) := ⟨by decide +kernel⟩
+def k681 : PLift (ok 11157506 = false) := ⟨by decide +kernel⟩
+def k682 : PLift (ok 11173890 = false) := ⟨by decide +kernel⟩
+def k683 : PLift (ok 11190274 = false) := ⟨by decide +kernel⟩
+def k684 : PLift (ok 11206658 = false) := ⟨by decide +kernel⟩
+def k685 : PLift (ok 11223042 = false) := ⟨by decide +kernel⟩
+def k686 : PLift (ok 11239426 = false) := ⟨by decide +kernel⟩
+def k687 : PLift (ok 11255810 = false) := ⟨by decide +kernel⟩
+def k688 : PLift (ok 11272194 = false) := ⟨by decide +kernel⟩
+def k689 : PLift (ok 11288578 = false) := ⟨by decide +kernel⟩
+def k690 : PLift (ok 11304962 = false) := ⟨by decide +kernel⟩
+def k691 : PLift (ok 11321346 = false) := ⟨by decide +kernel⟩
+def k692 : PLift (ok 11337730 = false) := ⟨by decide +kernel⟩
+def k693 : PLift (ok 11354114 = false) := ⟨by decide +kernel⟩
+def k694 : PLift (ok 11370498 = false) := ⟨by decide +kernel⟩
+def k695 : PLift (ok 11386882 = false) := ⟨by decide +kernel⟩
+def k696 : PLift (ok 11403266 = false) := ⟨by decide +kernel⟩
+def k697 : PLift (ok 11419650 = false) := ⟨by decide +kernel⟩
+def k698 : PLift (ok 11436034 = false) := ⟨by decide +kernel⟩
+def k699 : PLift (ok 11452418 = false) := ⟨by decide +kernel⟩
+def k700 : PLift (ok 11468802 = false) := ⟨by decide +kernel⟩
+def k701 : PLift (ok 11485186 = false) := ⟨by decide +kernel⟩
+def k702 : PLift (ok 11501570 = false) := ⟨by decide +kernel⟩
+def k703 : PLift (ok 11517954 = false) := ⟨by decide +kernel⟩
+def k704 : PLift (ok 11534338 = false) := ⟨by decide +kernel⟩
+def k705 : PLift (ok 11550722 = false) := ⟨by decide +kernel⟩
+def k706 : PLift (ok 11567106 = false) := ⟨by decide +kernel⟩
+def k707 : PLift (ok 11583490 = false) := ⟨by decide +kernel⟩
+def k708 : PLift (ok 11599874 = false) := ⟨by decide +kernel⟩
+def k709 : PLift (ok 11616258 = false) := ⟨by decide +kernel⟩
+def k710 : PLift (ok 11632642 = false) := ⟨by decide +kernel⟩
+def k711 : PLift (ok 11649026 = false) := ⟨by decide +kernel⟩
+def k712 : PLift (ok 11665410 = false) := ⟨by decide +kernel⟩
+def k713 : PLift (ok 11681794 = false) := ⟨by decide +kernel⟩
+def k714 : PLift (ok 11698178 = false) := ⟨by decide +kernel⟩
+def k715 : PLift (ok 11714562 = false) := ⟨by decide +kernel⟩
+def k716 : PLift (ok 11730946 = false) := ⟨by decide +kernel⟩
+def k717 : PLift (ok 11747330 = false) := ⟨by decide +kernel⟩
+def k718 : PLift (ok 11763714 = false) := ⟨by decide +kernel⟩
+def k719 : PLift (ok 11780098 = false) := ⟨by decide +kernel⟩
+def k720 : PLift (ok 11796482 = false) := ⟨by decide +kernel⟩
+def k721 : PLift (ok 11812866 = false) := ⟨by decide +kernel⟩
+def k722 : PLift (ok 11829250 = false) := ⟨by decide +kernel⟩
+def k723 : PLift (ok 11845634 = false) := ⟨by decide +kernel⟩
+def k724 : PLift (ok 11862018 = false) := ⟨by decide +kernel⟩
+def k725 : PLift (ok 11878402 = false) := ⟨by decide +kernel⟩
+def k726 : PLift (ok 11894786 = false) := ⟨by decide +kernel⟩
+def k727 : PLift (ok 11911170 = false) := ⟨by decide +kernel⟩
+def k728 : PLift (ok 11927554 = false) := ⟨by decide +kernel⟩
+def k729 : PLift (ok 11943938 = false) := ⟨by decide +kernel⟩
+def k730 : PLift (ok 11960322 = false) := ⟨by decide +kernel⟩
+def k731 : PLift (ok 11976706 = false) := ⟨by decide +kernel⟩
+def k732 : PLift (ok 11993090 = false) := ⟨by decide +kernel⟩
+def k733 : PLift (ok 12009474 = false) := ⟨by decide +kernel⟩
+def k734 : PLift (ok 12025858 = false) := ⟨by decide +kernel⟩
+def k735 : PLift (ok 12042242 = false) := ⟨by decide +kernel⟩
+def k736 : PLift (ok 12058626 = false) := ⟨by decide +kernel⟩
+def k737 : PLift (ok 12075010 = false) := ⟨by decide +kernel⟩
+def k738 : PLift (ok 12091394 = false) := ⟨by decide +kernel⟩
+def k739 : PLift (ok 12107778 = false) := ⟨by decide +kernel⟩
+def k740 : PLift (ok 12124162 = false) := ⟨by decide +kernel⟩
+def k741 : PLift (ok 12140546 = false) := ⟨by decide +kernel⟩
+def k742 : PLift (ok 12156930 = false) := ⟨by decide +kernel⟩
+def k743 : PLift (ok 12173314 = false) := ⟨by decide +kernel⟩
+def k744 : PLift (ok 12189698 = false) := ⟨by decide +kernel⟩
+def k745 : PLift (ok 12206082 = false) := ⟨by decide +kernel⟩
+def k746 : PLift (ok 12222466 = false) := ⟨by decide +kernel⟩
+def k747 : PLift (ok 12238850 = false) := ⟨by decide +kernel⟩
+def k748 : PLift (ok 12255234 = false) := ⟨by decide +kernel⟩
+def k749 : PLift (ok 12271618 = false) := ⟨by decide +kernel⟩
+def k750 : PLift (ok 12288002 = false) := ⟨by decide +kernel⟩
+def k751 : PLift (ok 12304386 = false) := ⟨by decide +kernel⟩
+def k752 : PLift (ok 12320770 = false) := ⟨by decide +kernel⟩
+def k753 : PLift (ok 12337154 = false) := ⟨by decide +kernel⟩
+def k754 : PLift (ok 12353538 = false) := ⟨by decide +kernel⟩
+def k755 : PLift (ok 12369922 = false) := ⟨by decide +kernel⟩
+def k756 : PLift (ok 12386306 = false) := ⟨by decide +kernel⟩
+def k757 : PLift (ok 12402690 = false) := ⟨by decide +kernel⟩
+def k758 : PLift (ok 12419074 = false) := ⟨by decide +kernel⟩
+def k759 : PLift (ok 12435458 = false) := ⟨by decide +kernel⟩
+def k760 : PLift (ok 12451842 = false) := ⟨by decide +kernel⟩
+def k761 : PLift (ok 12468226 = false) := ⟨by decide +kernel⟩
+def k762 : PLift (ok 12484610 = false) := ⟨by decide +kernel⟩
+def k763 : PLift (ok 12500994 = false) := ⟨by decide +kernel⟩
+def k764 : PLift (ok 12517378 = false) := ⟨by decide +kernel⟩
+def k765 : PLift (ok 12533762 = false) := ⟨by decide +kernel⟩
+def k766 : PLift (ok 12550146 = false) := ⟨by decide +kernel⟩
+def k767 : PLift (ok 12566530 = false) := ⟨by decide +kernel⟩
+def k768 : PLift (ok 12582914 = false) := ⟨by decide +kernel⟩
+def k769 : PLift (ok 12599298 = false) := ⟨by decide +kernel⟩
+def k770 : PLift (ok 12615682 = false) := ⟨by decide +kernel⟩
+def k771 : PLift (ok 12632066 = false) := ⟨by decide +kernel⟩
+def k772 : PLift (ok 12648450 = false) := ⟨by decide +kernel⟩
+def k773 : PLift (ok 12664834 = false) := ⟨by decide +kernel⟩
+def k774 : PLift (ok 12681218 = false) := ⟨by decide +kernel⟩
+def k775 : PLift (ok 12697602 = false) := ⟨by decide +kernel⟩
+def k776 : PLift (ok 12713986 = false) := ⟨by decide +kernel⟩
+def k777 : PLift (ok 12730370 = false) := ⟨by decide +kernel⟩
+def k778 : PLift (ok 12746754 = false) := ⟨by decide +kernel⟩
+def k779 : PLift (ok 12763138 = false) := ⟨by decide +kernel⟩
+def k780 : PLift (ok 12779522 = false) := ⟨by decide +kernel⟩
+def k781 : PLift (ok 12795906 = false) := ⟨by decide +kernel⟩
+def k782 : PLift (ok 12812290 = false) := ⟨by decide +kernel⟩
+def k783 : PLift (ok 12828674 = false) := ⟨by decide +kernel⟩
+def k784 : PLift (ok 12845058 = false) := ⟨by decide +kernel⟩
+def k785 : PLift (ok 12861442 = false) := ⟨by decide +kernel⟩
+def k786 : PLift (ok 12877826 = false) := ⟨by decide +kernel⟩
+def k787 : PLift (ok 12894210 = false) := ⟨by decide +kernel⟩
+def k788 : PLift (ok 12910594 = false) := ⟨by decide +kernel⟩
+def k789 : PLift (ok 12926978 = false) := ⟨by decide +kernel⟩
+def k790 : PLift (ok 12943362 = false) := ⟨by decide +kernel⟩
+def k791 : PLift (ok 12959746 = false) := ⟨by decide +kernel⟩
+def k792 : PLift (ok 12976130 = false) := ⟨by decide +kernel⟩
+def k793 : PLift (ok 12992514 = false) := ⟨by decide +kernel⟩
+def k794 : PLift (ok 13008898 = false) := ⟨by decide +kernel⟩
+def k795 : PLift (ok 13025282 = false) := ⟨by decide +kernel⟩
+def k796 : PLift (ok 13041666 = false) := ⟨by decide +kernel⟩
+def k797 : PLift (ok 13058050 = false) := ⟨by decide +kernel⟩
+def k798 : PLift (ok 13074434 = false) := ⟨by decide +kernel⟩
+def k799 : PLift (ok 13090818 = false) := ⟨by decide +kernel⟩
+def k800 : PLift (ok 13107202 = false) := ⟨by decide +kernel⟩
+def k801 : PLift (ok 13123586 = false) := ⟨by decide +kernel⟩
+def k802 : PLift (ok 13139970 = false) := ⟨by decide +kernel⟩
+def k803 : PLift (ok 13156354 = false) := ⟨by decide +kernel⟩
+def k804 : PLift (ok 13172738 = false) := ⟨by decide +kernel⟩
+def k805 : PLift (ok 13189122 = false) := ⟨by decide +kernel⟩
+def k806 : PLift (ok 13205506 = false) := ⟨by decide +kernel⟩
+def k807 : PLift (ok 13221890 = false) := ⟨by decide +kernel⟩
+def k808 : PLift (ok 13238274 = false) := ⟨by decide +kernel⟩
+def k809 : PLift (ok 13254658 = false) := ⟨by decide +kernel⟩
+def k810 : PLift (ok 13271042 = false) := ⟨by decide +kernel⟩
+def k811 : PLift (ok 13287426 = false) := ⟨by decide +kernel⟩
+def k812 : PLift (ok 13303810 = false) := ⟨by decide +kernel⟩
+def k813 : PLift (ok 13320194 = false) := ⟨by decide +kernel⟩
+def k814 : PLift (ok 13336578 = false) := ⟨by decide +kernel⟩
+def k815 : PLift (ok 13352962 = false) := ⟨by decide +kernel⟩
+def k816 : PLift (ok 13369346 = false) := ⟨by decide +kernel⟩
+def k817 : PLift (ok 13385730 = false) := ⟨by decide +kernel⟩
+def k818 : PLift (ok 13402114 = false) := ⟨by decide +kernel⟩
+def k819 : PLift (ok 13418498 = false) := ⟨by decide +kernel⟩
+def k820 : PLift (ok 13434882 = false) := ⟨by decide +kernel⟩
+def k821 : PLift (ok 13451266 = false) := ⟨by decide +kernel⟩
+def k822 : PLift (ok 13467650 = false) := ⟨by decide +kernel⟩
+def k823 : PLift (ok 13484034 = false) := ⟨by decide +kernel⟩
+def k824 : PLift (ok 13500418 = false) := ⟨by decide +kernel⟩
+def k825 : PLift (ok 13516802 = false) := ⟨by decide +kernel⟩
+def k826 : PLift (ok 13533186 = false) := ⟨by decide +kernel⟩
+def k827 : PLift (ok 13549570 = false) := ⟨by decide +kernel⟩
+def k828 : PLift (ok 13565954 = false) := ⟨by decide +kernel⟩
+def k829 : PLift (ok 13582338 = false) := ⟨by decide +kernel⟩
+def k830 : PLift (ok 13598722 = false) := ⟨by decide +kernel⟩
+def k831 : PLift (ok 13615106 = false) := ⟨by decide +kernel⟩
+def k832 : PLift (ok 13631490 = false) := ⟨by decide +kernel⟩
+def k833 : PLift (ok 13647874 = false) := ⟨by decide +kernel⟩
+def k834 : PLift (ok 13664258 = false) := ⟨by decide +kernel⟩
+def k835 : PLift (ok 13680642 = false) := ⟨by decide +kernel⟩
+def k836 : PLift (ok 13697026 = false) := ⟨by decide +kernel⟩
+def k837 : PLift (ok 13713410 = false) := ⟨by decide +kernel⟩
+def k838 : PLift (ok 13729794 = false) := ⟨by decide +kernel⟩
+def k839 : PLift (ok 13746178 = false) := ⟨by decide +kernel⟩
+def k840 : PLift (ok 13762562 = false) := ⟨by decide +kernel⟩
+def k841 : PLift (ok 13778946 = false) := ⟨by decide +kernel⟩
+def k842 : PLift (ok 13795330 = false) := ⟨by decide +kernel⟩
+def k843 : PLift (ok 13811714 = false) := ⟨by decide +kernel⟩
+def k844 : PLift (ok 13828098 = false) := ⟨by decide +kernel⟩
+def k845 : PLift (ok 13844482 = false) := ⟨by decide +kernel⟩
+def k846 : PLift (ok 13860866 = false) := ⟨by decide +kernel⟩
+def k847 : PLift (ok 13877250 = false) := ⟨by decide +kernel⟩
+def k848 : PLift (ok 13893634 = false) := ⟨by decide +kernel⟩
+def k849 : PLift (ok 13910018 = false) := ⟨by decide +kernel⟩
+def k850 : PLift (ok 13926402 = false) := ⟨by decide +kernel⟩
+def k851 : PLift (ok 13942786 = false) := ⟨by decide +kernel⟩
+def k852 : PLift (ok 13959170 = false) := ⟨by decide +kernel⟩
+def k853 : PLift (ok 13975554 = false) := ⟨by decide +kernel⟩
+def k854 : PLift (ok 13991938 = false) := ⟨by decide +kernel⟩
+def k855 : PLift (ok 14008322 = false) := ⟨by decide +kernel⟩
+def k856 : PLift (ok 14024706 = false) := ⟨by decide +kernel⟩
+def k857 : PLift (ok 14041090 = false) := ⟨by decide +kernel⟩
+def k858 : PLift (ok 14057474 = false) := ⟨by decide +kernel⟩
+def k859 : PLift (ok 14073858 = false) := ⟨by decide +kernel⟩
+def k860 : PLift (ok 14090242 = false) := ⟨by decide +kernel⟩
+def k861 : PLift (ok 14106626 = false) := ⟨by decide +kernel⟩
+def k862 : PLift (ok 14123010 = false) := ⟨by decide +kernel⟩
+def k863 : PLift (ok 14139394 = false) := ⟨by decide +kernel⟩
+def k864 : PLift (ok 14155778 = false) := ⟨by decide +kernel⟩
+def k865 : PLift (ok 14172162 = false) := ⟨by decide +kernel⟩
+def k866 : PLift (ok 14188546 = false) := ⟨by decide +kernel⟩
+def k867 : PLift (ok 14204930 = false) := ⟨by decide +kernel⟩
+def k868 : PLift (ok 14221314 = false) := ⟨by decide +kernel⟩
+def k869 : PLift (ok 14237698 = false) := ⟨by decide +kernel⟩
+def k870 : PLift (ok 14254082 = false) := ⟨by decide +kernel⟩
+def k871 : PLift (ok 14270466 = false) := ⟨by decide +kernel⟩
+def k872 : PLift (ok 14286850 = false) := ⟨by decide +kernel⟩
+def k873 : PLift (ok 14303234 = false) := ⟨by decide +kernel⟩
+def k874 : PLift (ok 14319618 = false) := ⟨by decide +kernel⟩
+def k875 : PLift (ok 14336002 = false) := ⟨by decide +kernel⟩
+def k876 : PLift (ok 14352386 = false) := ⟨by decide +kernel⟩
+def k877 : PLift (ok 14368770 = false) := ⟨by decide +kernel⟩
+def k878 : PLift (ok 14385154 = false) := ⟨by decide +kernel⟩
+def k879 : PLift (ok 14401538 = false) := ⟨by decide +kernel⟩
+def k880 : PLift (ok 14417922 = false) := ⟨by decide +kernel⟩
+def k881 : PLift (ok 14434306 = false) := ⟨by decide +kernel⟩
+def k882 : PLift (ok 14450690 = false) := ⟨by decide +kernel⟩
+def k883 : PLift (ok 14467074 = false) := ⟨by decide +kernel⟩
+def k884 : PLift (ok 14483458 = false) := ⟨by decide +kernel⟩
+def k885 : PLift (ok 14499842 = false) := ⟨by decide +kernel⟩
+def k886 : PLift (ok 14516226 = false) := ⟨by decide +kernel⟩
+def k887 : PLift (ok 14532610 = false) := ⟨by decide +kernel⟩
+def k888 : PLift (ok 14548994 = false) := ⟨by decide +kernel⟩
+def k889 : PLift (ok 14565378 = false) := ⟨by decide +kernel⟩
+def k890 : PLift (ok 14581762 = false) := ⟨by decide +kernel⟩
+def k891 : PLift (ok 14598146 = false) := ⟨by decide +kernel⟩
+def k892 : PLift (ok 14614530 = false) := ⟨by decide +kernel⟩
+def k893 : PLift (ok 14630914 = false) := ⟨by decide +kernel⟩
+def k894 : PLift (ok 14647298 = false) := ⟨by decide +kernel⟩
+def k895 : PLift (ok 14663682 = false) := ⟨by decide +kernel⟩
+def k896 : PLift (ok 14680066 = false) := ⟨by decide +kernel⟩
+def k897 : PLift (ok 14696450 = false) := ⟨by decide +kernel⟩
+def k898 : PLift (ok 14712834 = false) := ⟨by decide +kernel⟩
+def k899 : PLift (ok 14729218 = false) := ⟨by decide +kernel⟩
+def k900 : PLift (ok 14745602 = false) := ⟨by decide +kernel⟩
+def k901 : PLift (ok 14761986 = false) := ⟨by decide +kernel⟩
+def k902 : PLift (ok 14778370 = false) := ⟨by decide +kernel⟩
+def k903 : PLift (ok 14794754 = false) := ⟨by decide +kernel⟩
+def k904 : PLift (ok 14811138 = false) := ⟨by decide +kernel⟩
+def k905 : PLift (ok 14827522 = false) := ⟨by decide +kernel⟩
+def k906 : PLift (ok 14843906 = false) := ⟨by decide +kernel⟩
+def k907 : PLift (ok 14860290 = false) := ⟨by decide +kernel⟩
+def k908 : PLift (ok 14876674 = false) := ⟨by decide +kernel⟩
+def k909 : PLift (ok 14893058 = false) := ⟨by decide +kernel⟩
+def k910 : PLift (ok 14909442 = false) := ⟨by decide +kernel⟩
+def k911 : PLift (ok 14925826 = false) := ⟨by decide +kernel⟩
+def k912 : PLift (ok 14942210 = false) := ⟨by decide +kernel⟩
+def k913 : PLift (ok 14958594 = false) := ⟨by decide +kernel⟩
+def k914 : PLift (ok 14974978 = false) := ⟨by decide +kernel⟩
+def k915 : PLift (ok 14991362 = false) := ⟨by decide +kernel⟩
+def k916 : PLift (ok 15007746 = false) := ⟨by decide +kernel⟩
+def k917 : PLift (ok 15024130 = false) := ⟨by decide +kernel⟩
+def k918 : PLift (ok 15040514 = false) := ⟨by decide +kernel⟩
+def k919 : PLift (ok 15056898 = false) := ⟨by decide +kernel⟩
+def k920 : PLift (ok 15073282 = false) := ⟨by decide +kernel⟩
+def k921 : PLift (ok 15089666 = false) := ⟨by decide +kernel⟩
+def k922 : PLift (ok 15106050 = false) := ⟨by decide +kernel⟩
+def k923 : PLift (ok 15122434 = false) := ⟨by decide +kernel⟩
+def k924 : PLift (ok 15138818 = false) := ⟨by decide +kernel⟩
+def k925 : PLift (ok 15155202 = false) := ⟨by decide +kernel⟩
+def k926 : PLift (ok 15171586 = false) := ⟨by decide +kernel⟩
+def k927 : PLift (ok 15187970 = false) := ⟨by decide +kernel⟩
+def k928 : PLift (ok 15204354 = false) := ⟨by decide +kernel⟩
+def k929 : PLift (ok 15220738 = false) := ⟨by decide +kernel⟩
+def k930 : PLift (ok 15237122 = false) := ⟨by decide +kernel⟩
+def k931 : PLift (ok 15253506 = false) := ⟨by decide +kernel⟩
+def k932 : PLift (ok 15269890 = false) := ⟨by decide +kernel⟩
+def k933 : PLift (ok 15286274 = false) := ⟨by decide +kernel⟩
+def k934 : PLift (ok 15302658 = false) := ⟨by decide +kernel⟩
+def k935 : PLift (ok 15319042 = false) := ⟨by decide +kernel⟩
+def k936 : PLift (ok 15335426 = false) := ⟨by decide +kernel⟩
+def k937 : PLift (ok 15351810 = false) := ⟨by decide +kernel⟩
+def k938 : PLift (ok 15368194 = false) := ⟨by decide +kernel⟩
+def k939 : PLift (ok 15384578 = false) := ⟨by decide +kernel⟩
+def k940 : PLift (ok 15400962 = false) := ⟨by decide +kernel⟩
+def k941 : PLift (ok 15417346 = false) := ⟨by decide +kernel⟩
+def k942 : PLift (ok 15433730 = false) := ⟨by decide +kernel⟩
+def k943 : PLift (ok 15450114 = false) := ⟨by decide +kernel⟩
+def k944 : PLift (ok 15466498 = false) := ⟨by decide +kernel⟩
+def k945 : PLift (ok 15482882 = false) := ⟨by decide +kernel⟩
+def k946 : PLift (ok 15499266 = false) := ⟨by decide +kernel⟩
+def k947 : PLift (ok 15515650 = false) := ⟨by decide +kernel⟩
+def k948 : PLift (ok 15532034 = false) := ⟨by decide +kernel⟩
+def k949 : PLift (ok 15548418 = false) := ⟨by decide +kernel⟩
+def k950 : PLift (ok 15564802 = false) := ⟨by decide +kernel⟩
+def k951 : PLift (ok 15581186 = false) := ⟨by decide +kernel⟩
+def k952 : PLift (ok 15597570 = false) := ⟨by decide +kernel⟩
+def k953 : PLift (ok 15613954 = false) := ⟨by decide +kernel⟩
+def k954 : PLift (ok 15630338 = false) := ⟨by decide +kernel⟩
+def k955 : PLift (ok 15646722 = false) := ⟨by decide +kernel⟩
+def k956 : PLift (ok 15663106 = false) := ⟨by decide +kernel⟩
+def k957 : PLift (ok 15679490 = false) := ⟨by decide +kernel⟩
+def k958 : PLift (ok 15695874 = false) := ⟨by decide +kernel⟩
+def k959 : PLift (ok 15712258 = false) := ⟨by decide +kernel⟩
+def k960 : PLift (ok 15728642 = false) := ⟨by decide +kernel⟩
+def k961 : PLift (ok 15745026 = false) := ⟨by decide +kernel⟩
+def k962 : PLift (ok 15761410 = false) := ⟨by decide +kernel⟩
+def k963 : PLift (ok 15777794 = false) := ⟨by decide +kernel⟩
+def k964 : PLift (ok 15794178 = false) := ⟨by decide +kernel⟩
+def k965 : PLift (ok 15810562 = false) := ⟨by decide +kernel⟩
+def k966 : PLift (ok 15826946 = false) := ⟨by decide +kernel⟩
+def k967 : PLift (ok 15843330 = false) := ⟨by decide +kernel⟩
+def k968 : PLift (ok 15859714 = false) := ⟨by decide +kernel⟩
+def k969 : PLift (ok 15876098 = false) := ⟨by decide +kernel⟩
+def k970 : PLift (ok 15892482 = false) := ⟨by decide +kernel⟩
+def k971 : PLift (ok 15908866 = false) := ⟨by decide +kernel⟩
+def k972 : PLift (ok 15925250 = false) := ⟨by decide +kernel⟩
+def k973 : PLift (ok 15941634 = false) := ⟨by decide +kernel⟩
+def k974 : PLift (ok 15958018 = false) := ⟨by decide +kernel⟩
+def k975 : PLift (ok 15974402 = false) := ⟨by decide +kernel⟩
+def k976 : PLift (ok 15990786 = false) := ⟨by decide +kernel⟩
+def k977 : PLift (ok 16007170 = false) := ⟨by decide +kernel⟩
+def k978 : PLift (ok 16023554 = false) := ⟨by decide +kernel⟩
+def k979 : PLift (ok 16039938 = false) := ⟨by decide +kernel⟩
+def k980 : PLift (ok 16056322 = false) := ⟨by decide +kernel⟩
+def k981 : PLift (ok 16072706 = false) := ⟨by decide +kernel⟩
+def k982 : PLift (ok 16089090 = false) := ⟨by decide +kernel⟩
+def k983 : PLift (ok 16105474 = false) := ⟨by decide +kernel⟩
+def k984 : PLift (ok 16121858 = false) := ⟨by decide +kernel⟩
+def k985 : PLift (ok 16138242 = false) := ⟨by decide +kernel⟩
+def k986 : PLift (ok 16154626 = false) := ⟨by decide +kernel⟩
+def k987 : PLift (ok 16171010 = false) := ⟨by decide +kernel⟩
+def k988 : PLift (ok 16187394 = false) := ⟨by decide +kernel⟩
+def k989 : PLift (ok 16203778 = false) := ⟨by decide +kernel⟩
+def k990 : PLift (ok 16220162 = false) := ⟨by decide +kernel⟩
+def k991 : PLift (ok 16236546 = false) := ⟨by decide +kernel⟩
+def k992 : PLift (ok 16252930 = false) := ⟨by decide +kernel⟩
+def k993 : PLift (ok 16269314 = false) := ⟨by decide +kernel⟩
+def k994 : PLift (ok 16285698 = false) := ⟨by decide +kernel⟩
+def k995 : PLift (ok 16302082 = false) := ⟨by decide +kernel⟩
+def k996 : PLift (ok 16318466 = false) := ⟨by decide +kernel⟩
+def k997 : PLift (ok 16334850 = false) := ⟨by decide +kernel⟩
+def k998 : PLift (ok 16351234 = false) := ⟨by decide +kernel⟩
+def k999 : PLift (ok 16367618 = false) := ⟨by decide +kernel⟩
+def k1000 : PLift (ok 16384002 = false) := ⟨by decide +kernel⟩
+def k1001 : PLift (ok 16400386 = false) := ⟨by decide +kernel⟩
+def k1002 : PLift (ok 16416770 = false) := ⟨by decide +kernel⟩
+def k1003 : PLift (ok 16433154 = false) := ⟨by decide +kernel⟩
+def k1004 : PLift (ok 16449538 = false) := ⟨by decide +kernel⟩
+def k1005 : PLift (ok 16465922 = false) := ⟨by decide +kernel⟩
+def k1006 : PLift (ok 16482306 = false) := ⟨by decide +kernel⟩
+def k1007 : PLift (ok 16498690 = false) := ⟨by decide +kernel⟩
+def k1008 : PLift (ok 16515074 = false) := ⟨by decide +kernel⟩
+def k1009 : PLift (ok 16531458 = false) := ⟨by decide +kernel⟩
+def k1010 : PLift (ok 16547842 = false) := ⟨by decide +kernel⟩
+def k1011 : PLift (ok 16564226 = false) := ⟨by decide +kernel⟩
+def k1012 : PLift (ok 16580610 = false) := ⟨by decide +kernel⟩
+def k1013 : PLift (ok 16596994 = false) := ⟨by decide +kernel⟩
+def k1014 : PLift (ok 16613378 = false) := ⟨by decide +kernel⟩
+def k1015 : PLift (ok 16629762 = false) := ⟨by decide +kernel⟩
+def k1016 : PLift (ok 16646146 = false) := ⟨by decide +kernel⟩
+def k1017 : PLift (ok 16662530 = false) := ⟨by decide +kernel⟩
+def k1018 : PLift (ok 16678914 = false) := ⟨by decide +kernel⟩
+def k1019 : PLift (ok 16695298 = false) := ⟨by decide +kernel⟩
+def k1020 : PLift (ok 16711682 = false) := ⟨by decide +kernel⟩
+def k1021 : PLift (ok 16728066 = false) := ⟨by decide +kernel⟩
+def k1022 : PLift (ok 16744450 = false) := ⟨by decide +kernel⟩
+def k1023 : PLift (ok 16760834 = false) := ⟨by decide +kernel⟩
+def k1024 : PLift (ok 16777218 = false) := ⟨by decide +kernel⟩
+def k1025 : PLift (ok 16793602 = false) := ⟨by decide +kernel⟩
+def k1026 : PLift (ok 16809986 = false) := ⟨by decide +kernel⟩
+def k1027 : PLift (ok 16826370 = false) := ⟨by decide +kernel⟩
+def k1028 : PLift (ok 16842754 = false) := ⟨by decide +kernel⟩
+def k1029 : PLift (ok 16859138 = false) := ⟨by decide +kernel⟩
+def k1030 : PLift (ok 16875522 = false) := ⟨by decide +kernel⟩
+def k1031 : PLift (ok 16891906 = false) := ⟨by decide +kernel⟩
+def k1032 : PLift (ok 16908290 = false) := ⟨by decide +kernel⟩
+def k1033 : PLift (ok 16924674 = false) := ⟨by decide +kernel⟩
+def k1034 : PLift (ok 16941058 = false) := ⟨by decide +kernel⟩
+def k1035 : PLift (ok 16957442 = false) := ⟨by decide +kernel⟩
+def k1036 : PLift (ok 16973826 = false) := ⟨by decide +kernel⟩
+def k1037 : PLift (ok 16990210 = false) := ⟨by decide +kernel⟩
+def k1038 : PLift (ok 17006594 = false) := ⟨by decide +kernel⟩
+def k1039 : PLift (ok 17022978 = false) := ⟨by decide +kernel⟩
+def k1040 : PLift (ok 17039362 = false) := ⟨by decide +kernel⟩
+def k1041 : PLift (ok 17055746 = false) := ⟨by decide +kernel⟩
+def k1042 : PLift (ok 17072130 = false) := ⟨by decide +kernel⟩
+def k1043 : PLift (ok 17088514 = false) := ⟨by decide +kernel⟩
+def k1044 : PLift (ok 17104898 = false) := ⟨by decide +kernel⟩
+def k1045 : PLift (ok 17121282 = false) := ⟨by decide +kernel⟩
+def k1046 : PLift (ok 17137666 = false) := ⟨by decide +kernel⟩
+def k1047 : PLift (ok 17154050 = false) := ⟨by decide +kernel⟩
+def k1048 : PLift (ok 17170434 = false) := ⟨by decide +kernel⟩
+def k1049 : PLift (ok 17186818 = false) := ⟨by decide +kernel⟩
+def k1050 : PLift (ok 17203202 = false) := ⟨by decide +kernel⟩
+def k1051 : PLift (ok 17219586 = false) := ⟨by decide +kernel⟩
+def k1052 : PLift (ok 17235970 = false) := ⟨by decide +kernel⟩
+def k1053 : PLift (ok 17252354 = false) := ⟨by decide +kernel⟩
+def k1054 : PLift (ok 17268738 = false) := ⟨by decide +kernel⟩
+def k1055 : PLift (ok 17285122 = false) := ⟨by decide +kernel⟩
+def k1056 : PLift (ok 17301506 = false) := ⟨by decide +kernel⟩
+def k1057 : PLift (ok 17317890 = false) := ⟨by decide +kernel⟩
+def k1058 : PLift (ok 17334274 = false) := ⟨by decide +kernel⟩
+def k1059 : PLift (ok 17350658 = false) := ⟨by decide +kernel⟩
+def k1060 : PLift (ok 17367042 = false) := ⟨by decide +kernel⟩
+def k1061 : PLift (ok 17383426 = false) := ⟨by decide +kernel⟩
+def k1062 : PLift (ok 17399810 = false) := ⟨by decide +kernel⟩
+def k1063 : PLift (ok 17416194 = false) := ⟨by decide +kernel⟩
+def k1064 : PLift (ok 17432578 = false) := ⟨by decide +kernel⟩
+def k1065 : PLift (ok 17448962 = false) := ⟨by decide +kernel⟩
+def k1066 : PLift (ok 17465346 = false) := ⟨by decide +kernel⟩
+def k1067 : PLift (ok 17481730 = false) := ⟨by decide +kernel⟩
+def k1068 : PLift (ok 17498114 = false) := ⟨by decide +kernel⟩
+def k1069 : PLift (ok 17514498 = false) := ⟨by decide +kernel⟩
+def k1070 : PLift (ok 17530882 = false) := ⟨by decide +kernel⟩
+def k1071 : PLift (ok 17547266 = false) := ⟨by decide +kernel⟩
+def k1072 : PLift (ok 17563650 = false) := ⟨by decide +kernel⟩
+def k1073 : PLift (ok 17580034 = false) := ⟨by decide +kernel⟩
+def k1074 : PLift (ok 17596418 = false) := ⟨by decide +kernel⟩
+def k1075 : PLift (ok 17612802 = false) := ⟨by decide +kernel⟩
+def k1076 : PLift (ok 17629186 = false) := ⟨by decide +kernel⟩
+def k1077 : PLift (ok 17645570 = false) := ⟨by decide +kernel⟩
+def k1078 : PLift (ok 17661954 = false) := ⟨by decide +kernel⟩
+def k1079 : PLift (ok 17678338 = false) := ⟨by decide +kernel⟩
+def k1080 : PLift (ok 17694722 = false) := ⟨by decide +kernel⟩
+def k1081 : PLift (ok 17711106 = false) := ⟨by decide +kernel⟩
+def k1082 : PLift (ok 17727490 = false) := ⟨by decide +kernel⟩
+def k1083 : PLift (ok 17743874 = false) := ⟨by decide +kernel⟩
+def k1084 : PLift (ok 17760258 = false) := ⟨by decide +kernel⟩
+def k1085 : PLift (ok 17776642 = false) := ⟨by decide +kernel⟩
+def k1086 : PLift (ok 17793026 = false) := ⟨by decide +kernel⟩
+def k1087 : PLift (ok 17809410 = false) := ⟨by decide +kernel⟩
+def k1088 : PLift (ok 17825794 = false) := ⟨by decide +kernel⟩
+def k1089 : PLift (ok 17842178 = false) := ⟨by decide +kernel⟩
+def k1090 : PLift (ok 17858562 = false) := ⟨by decide +kernel⟩
+def k1091 : PLift (ok 17874946 = false) := ⟨by decide +kernel⟩
+def k1092 : PLift (ok 17891330 = false) := ⟨by decide +kernel⟩
+def k1093 : PLift (ok 17907714 = false) := ⟨by decide +kernel⟩
+def k1094 : PLift (ok 17924098 = false) := ⟨by decide +kernel⟩
+def k1095 : PLift (ok 17940482 = false) := ⟨by decide +kernel⟩
+def k1096 : PLift (ok 17956866 = false) := ⟨by decide +kernel⟩
+def k1097 : PLift (ok 17973250 = false) := ⟨by decide +kernel⟩
+def k1098 : PLift (ok 17989634 = false) := ⟨by decide +kernel⟩
+def k1099 : PLift (ok 18006018 = false) := ⟨by decide +kernel⟩
+def k1100 : PLift (ok 18022402 = false) := ⟨by decide +kernel⟩
+def k1101 : PLift (ok 18038786 = false) := ⟨by decide +kernel⟩
+def k1102 : PLift (ok 18055170 = false) := ⟨by decide +kernel⟩
+def k1103 : PLift (ok 18071554 = false) := ⟨by decide +kernel⟩
+def k1104 : PLift (ok 18087938 = false) := ⟨by decide +kernel⟩
+def k1105 : PLift (ok 18104322 = false) := ⟨by decide +kernel⟩
+def k1106 : PLift (ok 18120706 = false) := ⟨by decide +kernel⟩
+def k1107 : PLift (ok 18137090 = false) := ⟨by decide +kernel⟩
+def k1108 : PLift (ok 18153474 = false) := ⟨by decide +kernel⟩
+def k1109 : PLift (ok 18169858 = false) := ⟨by decide +kernel⟩
+def k1110 : PLift (ok 18186242 = false) := ⟨by decide +kernel⟩
+def k1111 : PLift (ok 18202626 = false) := ⟨by decide +kernel⟩
+def k1112 : PLift (ok 18219010 = false) := ⟨by decide +kernel⟩
+def k1113 : PLift (ok 18235394 = false) := ⟨by decide +kernel⟩
+def k1114 : PLift (ok 18251778 = false) := ⟨by decide +kernel⟩
+def k1115 : PLift (ok 18268162 = false) := ⟨by decide +kernel⟩
+def k1116 : PLift (ok 18284546 = false) := ⟨by decide +kernel⟩
+def k1117 : PLift (ok 18300930 = false) := ⟨by decide +kernel⟩
+def k1118 : PLift (ok 18317314 = false) := ⟨by decide +kernel⟩
+def k1119 : PLift (ok 18333698 = false) := ⟨by decide +kernel⟩
+def k1120 : PLift (ok 18350082 = false) := ⟨by decide +kernel⟩
+def k1121 : PLift (ok 18366466 = false) := ⟨by decide +kernel⟩
+def k1122 : PLift (ok 18382850 = false) := ⟨by decide +kernel⟩
+def k1123 : PLift (ok 18399234 = false) := ⟨by decide +kernel⟩
+def k1124 : PLift (ok 18415618 = false) := ⟨by decide +kernel⟩
+def k1125 : PLift (ok 18432002 = false) := ⟨by decide +kernel⟩
+def k1126 : PLift (ok 18448386 = false) := ⟨by decide +kernel⟩
+def k1127 : PLift (ok 18464770 = false) := ⟨by decide +kernel⟩
+def k1128 : PLift (ok 18481154 = false) := ⟨by decide +kernel⟩
+def k1129 : PLift (ok 18497538 = false) := ⟨by decide +kernel⟩
+def k1130 : PLift (ok 18513922 = false) := ⟨by decide +kernel⟩
+def k1131 : PLift (ok 18530306 = false) := ⟨by decide +kernel⟩
+def k1132 : PLift (ok 18546690 = false) := ⟨by decide +kernel⟩
+def k1133 : PLift (ok 18563074 = false) := ⟨by decide +kernel⟩
+def k1134 : PLift (ok 18579458 = false) := ⟨by decide +kernel⟩
+def k1135 : PLift (ok 18595842 = false) := ⟨by decide +kernel⟩
+def k1136 : PLift (ok 18612226 = false) := ⟨by decide +kernel⟩
+def k1137 : PLift (ok 18628610 = false) := ⟨by decide +kernel⟩
+def k1138 : PLift (ok 18644994 = false) := ⟨by decide +kernel⟩
+def k1139 : PLift (ok 18661378 = false) := ⟨by decide +kernel⟩
+def k1140 : PLift (ok 18677762 = false) := ⟨by decide +kernel⟩
+def k1141 : PLift (ok 18694146 = false) := ⟨by decide +kernel⟩
+def k1142 : PLift (ok 18710530 = false) := ⟨by decide +kernel⟩
+def k1143 : PLift (ok 18726914 = false) := ⟨by decide +kernel⟩
+def k1144 : PLift (ok 18743298 = false) := ⟨by decide +kernel⟩
+def k1145 : PLift (ok 18759682 = false) := ⟨by decide +kernel⟩
+def k1146 : PLift (ok 18776066 = false) := ⟨by decide +kernel⟩
+def k1147 : PLift (ok 18792450 = false) := ⟨by decide +kernel⟩
+def k1148 : PLift (ok 18808834 = false) := ⟨by decide +kernel⟩
+def k1149 : PLift (ok 18825218 = false) := ⟨by decide +kernel⟩
+def k1150 : PLift (ok 18841602 = false) := ⟨by decide +kernel⟩
+def k1151 : PLift (ok 18857986 = false) := ⟨by decide +kernel⟩
+def k1152 : PLift (ok 18874370 = false) := ⟨by decide +kernel⟩
+def k1153 : PLift (ok 18890754 = false) := ⟨by decide +kernel⟩
+def k1154 : PLift (ok 18907138 = false) := ⟨by decide +kernel⟩
+def k1155 : PLift (ok 18923522 = false) := ⟨by decide +kernel⟩
+def k1156 : PLift (ok 18939906 = false) := ⟨by decide +kernel⟩
+def k1157 : PLift (ok 18956290 = false) := ⟨by decide +kernel⟩
+def k1158 : PLift (ok 18972674 = false) := ⟨by decide +kernel⟩
+def k1159 : PLift (ok 18989058 = false) := ⟨by decide +kernel⟩
+def k1160 : PLift (ok 19005442 = false) := ⟨by decide +kernel⟩
+def k1161 : PLift (ok 19021826 = false) := ⟨by decide +kernel⟩
+def k1162 : PLift (ok 19038210 = false) := ⟨by decide +kernel⟩
+def k1163 : PLift (ok 19054594 = false) := ⟨by decide +kernel⟩
+def k1164 : PLift (ok 19070978 = false) := ⟨by decide +kernel⟩
+def k1165 : PLift (ok 19087362 = false) := ⟨by decide +kernel⟩
+def k1166 : PLift (ok 19103746 = false) := ⟨by decide +kernel⟩
+def k1167 : PLift (ok 19120130 = false) := ⟨by decide +kernel⟩
+def k1168 : PLift (ok 19136514 = false) := ⟨by decide +kernel⟩
+def k1169 : PLift (ok 19152898 = false) := ⟨by decide +kernel⟩
+def k1170 : PLift (ok 19169282 = false) := ⟨by decide +kernel⟩
+def k1171 : PLift (ok 19185666 = false) := ⟨by decide +kernel⟩
+def k1172 : PLift (ok 19202050 = false) := ⟨by decide +kernel⟩
+def k1173 : PLift (ok 19218434 = false) := ⟨by decide +kernel⟩
+def k1174 : PLift (ok 19234818 = false) := ⟨by decide +kernel⟩
+def k1175 : PLift (ok 19251202 = false) := ⟨by decide +kernel⟩
+def k1176 : PLift (ok 19267586 = false) := ⟨by decide +kernel⟩
+def k1177 : PLift (ok 19283970 = false) := ⟨by decide +kernel⟩
+def k1178 : PLift (ok 19300354 = false) := ⟨by decide +kernel⟩
+def k1179 : PLift (ok 19316738 = false) := ⟨by decide +kernel⟩
+def k1180 : PLift (ok 19333122 = false) := ⟨by decide +kernel⟩
+def k1181 : PLift (ok 19349506 = false) := ⟨by decide +kernel⟩
+def k1182 : PLift (ok 19365890 = false) := ⟨by decide +kernel⟩
+def k1183 : PLift (ok 19382274 = false) := ⟨by decide +kernel⟩
+def k1184 : PLift (ok 19398658 = false) := ⟨by decide +kernel⟩
+def k1185 : PLift (ok 19415042 = false) := ⟨by decide +kernel⟩
+def k1186 : PLift (ok 19431426 = false) := ⟨by decide +kernel⟩
+def k1187 : PLift (ok 19447810 = false) := ⟨by decide +kernel⟩
+def k1188 : PLift (ok 19464194 = false) := ⟨by decide +kernel⟩
+def k1189 : PLift (ok 19480578 = false) := ⟨by decide +kernel⟩
+def k1190 : PLift (ok 19496962 = false) := ⟨by decide +kernel⟩
+def k1191 : PLift (ok 19513346 = false) := ⟨by decide +kernel⟩
+def k1192 : PLift (ok 19529730 = false) := ⟨by decide +kernel⟩
+def k1193 : PLift (ok 19546114 = false) := ⟨by decide +kernel⟩
+def k1194 : PLift (ok 19562498 = false) := ⟨by decide +kernel⟩
+def k1195 : PLift (ok 19578882 = false) := ⟨by decide +kernel⟩
+def k1196 : PLift (ok 19595266 = false) := ⟨by decide +kernel⟩
+def k1197 : PLift (ok 19611650 = false) := ⟨by decide +kernel⟩
+def k1198 : PLift (ok 19628034 = false) := ⟨by decide +kernel⟩
+def k1199 : PLift (ok 19644418 = false) := ⟨by decide +kernel⟩
+def k1200 : PLift (ok 19660802 = false) := ⟨by decide +kernel⟩
+def k1201 : PLift (ok 19677186 = false) := ⟨by decide +kernel⟩
+def k1202 : PLift (ok 19693570 = false) := ⟨by decide +kernel⟩
+def k1203 : PLift (ok 19709954 = false) := ⟨by decide +kernel⟩
+def k1204 : PLift (ok 19726338 = false) := ⟨by decide +kernel⟩
+def k1205 : PLift (ok 19742722 = false) := ⟨by decide +kernel⟩
+def k1206 : PLift (ok 19759106 = false) := ⟨by decide +kernel⟩
+def k1207 : PLift (ok 19775490 = false) := ⟨by decide +kernel⟩
+def k1208 : PLift (ok 19791874 = false) := ⟨by decide +kernel⟩
+def k1209 : PLift (ok 19808258 = false) := ⟨by decide +kernel⟩
+def k1210 : PLift (ok 19824642 = false) := ⟨by decide +kernel⟩
+def k1211 : PLift (ok 19841026 = false) := ⟨by decide +kernel⟩
+def k1212 : PLift (ok 19857410 = false) := ⟨by decide +kernel⟩
+def k1213 : PLift (ok 19873794 = false) := ⟨by decide +kernel⟩
+def k1214 : PLift (ok 19890178 = false) := ⟨by decide +kernel⟩
+def k1215 : PLift (ok 19906562 = false) := ⟨by decide +kernel⟩
+def k1216 : PLift (ok 19922946 = false) := ⟨by decide +kernel⟩
+def k1217 : PLift (ok 19939330 = false) := ⟨by decide +kernel⟩
+def k1218 : PLift (ok 19955714 = false) := ⟨by decide +kernel⟩
+def k1219 : PLift (ok 19972098 = false) := ⟨by decide +kernel⟩
+def k1220 : PLift (ok 19988482 = false) := ⟨by decide +kernel⟩
+def k1221 : PLift (ok 20004866 = false) := ⟨by decide +kernel⟩
+def k1222 : PLift (ok 20021250 = false) := ⟨by decide +kernel⟩
+def k1223 : PLift (ok 20037634 = false) := ⟨by decide +kernel⟩
+def k1224 : PLift (ok 20054018 = false) := ⟨by decide +kernel⟩
+def k1225 : PLift (ok 20070402 = false) := ⟨by decide +kernel⟩
+def k1226 : PLift (ok 20086786 = false) := ⟨by decide +kernel⟩
+def k1227 : PLift (ok 20103170 = false) := ⟨by decide +kernel⟩
+def k1228 : PLift (ok 20119554 = false) := ⟨by decide +kernel⟩
+def k1229 : PLift (ok 20135938 = false) := ⟨by decide +kernel⟩
+def k1230 : PLift (ok 20152322 = false) := ⟨by decide +kernel⟩
+def k1231 : PLift (ok 20168706 = false) := ⟨by decide +kernel⟩
+def k1232 : PLift (ok 20185090 = false) := ⟨by decide +kernel⟩
+def k1233 : PLift (ok 20201474 = false) := ⟨by decide +kernel⟩
+def k1234 : PLift (ok 20217858 = false) := ⟨by decide +kernel⟩
+def k1235 : PLift (ok 20234242 = false) := ⟨by decide +kernel⟩
+def k1236 : PLift (ok 20250626 = false) := ⟨by decide +kernel⟩
+def k1237 : PLift (ok 20267010 = false) := ⟨by decide +kernel⟩
+def k1238 : PLift (ok 20283394 = false) := ⟨by decide +kernel⟩
+def k1239 : PLift (ok 20299778 = false) := ⟨by decide +kernel⟩
+def k1240 : PLift (ok 20316162 = false) := ⟨by decide +kernel⟩
+def k1241 : PLift (ok 20332546 = false) := ⟨by decide +kernel⟩
+def k1242 : PLift (ok 20348930 = false) := ⟨by decide +kernel⟩
+def k1243 : PLift (ok 20365314 = false) := ⟨by decide +kernel⟩
+def k1244 : PLift (ok 20381698 = false) := ⟨by decide +kernel⟩
+def k1245 : PLift (ok 20398082 = false) := ⟨by decide +kernel⟩
+def k1246 : PLift (ok 20414466 = false) := ⟨by decide +kernel⟩
+def k1247 : PLift (ok 20430850 = false) := ⟨by decide +kernel⟩
+def k1248 : PLift (ok 20447234 = false) := ⟨by decide +kernel⟩
+def k1249 : PLift (ok 20463618 = false) := ⟨by decide +kernel⟩
+def k1250 : PLift (ok 20480002 = false) := ⟨by decide +kernel⟩
+def k1251 : PLift (ok 20496386 = false) := ⟨by decide +kernel⟩
+def k1252 : PLift (ok 20512770 = false) := ⟨by decide +kernel⟩
+def k1253 : PLift (ok 20529154 = false) := ⟨by decide +kernel⟩
+def k1254 : PLift (ok 20545538 = false) := ⟨by decide +kernel⟩
+def k1255 : PLift (ok 20561922 = false) := ⟨by decide +kernel⟩
+def k1256 : PLift (ok 20578306 = false) := ⟨by decide +kernel⟩
+def k1257 : PLift (ok 20594690 = false) := ⟨by decide +kernel⟩
+def k1258 : PLift (ok 20611074 = false) := ⟨by decide +kernel⟩
+def k1259 : PLift (ok 20627458 = false) := ⟨by decide +kernel⟩
+def k1260 : PLift (ok 20643842 = false) := ⟨by decide +kernel⟩
+def k1261 : PLift (ok 20660226 = false) := ⟨by decide +kernel⟩
+def k1262 : PLift (ok 20676610 = false) := ⟨by decide +kernel⟩
+def k1263 : PLift (ok 20692994 = false) := ⟨by decide +kernel⟩
+def k1264 : PLift (ok 20709378 = false) := ⟨by decide +kernel⟩
+def k1265 : PLift (ok 20725762 = false) := ⟨by decide +kernel⟩
+def k1266 : PLift (ok 20742146 = false) := ⟨by decide +kernel⟩
+def k1267 : PLift (ok 20758530 = false) := ⟨by decide +kernel⟩
+def k1268 : PLift (ok 20774914 = false) := ⟨by decide +kernel⟩
+def k1269 : PLift (ok 20791298 = false) := ⟨by decide +kernel⟩
+def k1270 : PLift (ok 20807682 = false) := ⟨by decide +kernel⟩
+def k1271 : PLift (ok 20824066 = false) := ⟨by decide +kernel⟩
+def k1272 : PLift (ok 20840450 = false) := ⟨by decide +kernel⟩
+def k1273 : PLift (ok 20856834 = false) := ⟨by decide +kernel⟩
+def k1274 : PLift (ok 20873218 = false) := ⟨by decide +kernel⟩
+def k1275 : PLift (ok 20889602 = false) := ⟨by decide +kernel⟩
+def k1276 : PLift (ok 20905986 = false) := ⟨by decide +kernel⟩
+def k1277 : PLift (ok 20922370 = false) := ⟨by decide +kernel⟩
+def k1278 : PLift (ok 20938754 = false) := ⟨by decide +kernel⟩
+def k1279 : PLift (ok 20955138 = false) := ⟨by decide +kernel⟩
+def k1280 : PLift (ok 20971522 = false) := ⟨by decide +kernel⟩
+def k1281 : PLift (ok 20987906 = false) := ⟨by decide +kernel⟩
+def k1282 : PLift (ok 21004290 = false) := ⟨by decide +kernel⟩
+def k1283 : PLift (ok 21020674 = false) := ⟨by decide +kernel⟩
+def k1284 : PLift (ok 21037058 = false) := ⟨by decide +kernel⟩
+def k1285 : PLift (ok 21053442 = false) := ⟨by decide +kernel⟩
+def k1286 : PLift (ok 21069826 = false) := ⟨by decide +kernel⟩
+def k1287 : PLift (ok 21086210 = false) := ⟨by decide +kernel⟩
+def k1288 : PLift (ok 21102594 = false) := ⟨by decide +kernel⟩
+def k1289 : PLift (ok 21118978 = false) := ⟨by decide +kernel⟩
+def k1290 : PLift (ok 21135362 = false) := ⟨by decide +kernel⟩
+def k1291 : PLift (ok 21151746 = false) := ⟨by decide +kernel⟩
+def k1292 : PLift (ok 21168130 = false) := ⟨by decide +kernel⟩
+def k1293 : PLift (ok 21184514 = false) := ⟨by decide +kernel⟩
+def k1294 : PLift (ok 21200898 = false) := ⟨by decide +kernel⟩
+def k1295 : PLift (ok 21217282 = false) := ⟨by decide +kernel⟩
+def k1296 : PLift (ok 21233666 = false) := ⟨by decide +kernel⟩
+def k1297 : PLift (ok 21250050 = false) := ⟨by decide +kernel⟩
+def k1298 : PLift (ok 21266434 = false) := ⟨by decide +kernel⟩
+def k1299 : PLift (ok 21282818 = false) := ⟨by decide +kernel⟩
+def k1300 : PLift (ok 21299202 = false) := ⟨by decide +kernel⟩
+def k1301 : PLift (ok 21315586 = false) := ⟨by decide +kernel⟩
+def k1302 : PLift (ok 21331970 = false) := ⟨by decide +kernel⟩
+def k1303 : PLift (ok 21348354 = false) := ⟨by decide +kernel⟩
+def k1304 : PLift (ok 21364738 = false) := ⟨by decide +kernel⟩
+def k1305 : PLift (ok 21381122 = false) := ⟨by decide +kernel⟩
+def k1306 : PLift (ok 21397506 = false) := ⟨by decide +kernel⟩
+def k1307 : PLift (ok 21413890 = false) := ⟨by decide +kernel⟩
+def k1308 : PLift (ok 21430274 = false) := ⟨by decide +kernel⟩
+def k1309 : PLift (ok 21446658 = false) := ⟨by decide +kernel⟩
+def k1310 : PLift (ok 21463042 = false) := ⟨by decide +kernel⟩
+def k1311 : PLift (ok 21479426 = false) := ⟨by decide +kernel⟩
+def k1312 : PLift (ok 21495810 = false) := ⟨by decide +kernel⟩
+def k1313 : PLift (ok 21512194 = false) := ⟨by decide +kernel⟩
+def k1314 : PLift (ok 21528578 = false) := ⟨by decide +kernel⟩
+def k1315 : PLift (ok 21544962 = false) := ⟨by decide +kernel⟩
+def k1316 : PLift (ok 21561346 = false) := ⟨by decide +kernel⟩
+def k1317 : PLift (ok 21577730 = false) := ⟨by decide +kernel⟩
+def k1318 : PLift (ok 21594114 = false) := ⟨by decide +kernel⟩
+def k1319 : PLift (ok 21610498 = false) := ⟨by decide +kernel⟩
+def k1320 : PLift (ok 21626882 = false) := ⟨by decide +kernel⟩
+def k1321 : PLift (ok 21643266 = false) := ⟨by decide +kernel⟩
+def k1322 : PLift (ok 21659650 = false) := ⟨by decide +kernel⟩
+def k1323 : PLift (ok 21676034 = false) := ⟨by decide +kernel⟩
+def k1324 : PLift (ok 21692418 = false) := ⟨by decide +kernel⟩
+def k1325 : PLift (ok 21708802 = false) := ⟨by decide +kernel⟩
+def k1326 : PLift (ok 21725186 = false) := ⟨by decide +kernel⟩
+def k1327 : PLift (ok 21741570 = false) := ⟨by decide +kernel⟩
+def k1328 : PLift (ok 21757954 = false) := ⟨by decide +kernel⟩
+def k1329 : PLift (ok 21774338 = false) := ⟨by decide +kernel⟩
+def k1330 : PLift (ok 21790722 = false) := ⟨by decide +kernel⟩
+def k1331 : PLift (ok 21807106 = false) := ⟨by decide +kernel⟩
+def k1332 : PLift (ok 21823490 = false) := ⟨by decide +kernel⟩
+def k1333 : PLift (ok 21839874 = false) := ⟨by decide +kernel⟩
+def k1334 : PLift (ok 21856258 = false) := ⟨by decide +kernel⟩
+def k1335 : PLift (ok 21872642 = false) := ⟨by decide +kernel⟩
+def k1336 : PLift (ok 21889026 = false) := ⟨by decide +kernel⟩
+def k1337 : PLift (ok 21905410 = false) := ⟨by decide +kernel⟩
+def k1338 : PLift (ok 21921794 = false) := ⟨by decide +kernel⟩
+def k1339 : PLift (ok 21938178 = false) := ⟨by decide +kernel⟩
+def k1340 : PLift (ok 21954562 = false) := ⟨by decide +kernel⟩
+def k1341 : PLift (ok 21970946 = false) := ⟨by decide +kernel⟩
+def k1342 : PLift (ok 21987330 = false) := ⟨by decide +kernel⟩
+def k1343 : PLift (ok 22003714 = false) := ⟨by decide +kernel⟩
+def k1344 : PLift (ok 22020098 = false) := ⟨by decide +kernel⟩
+def k1345 : PLift (ok 22036482 = false) := ⟨by decide +kernel⟩
+def k1346 : PLift (ok 22052866 = false) := ⟨by decide +kernel⟩
+def k1347 : PLift (ok 22069250 = false) := ⟨by decide +kernel⟩
+def k1348 : PLift (ok 22085634 = false) := ⟨by decide +kernel⟩
+def k1349 : PLift (ok 22102018 = false) := ⟨by decide +kernel⟩
+def k1350 : PLift (ok 22118402 = false) := ⟨by decide +kernel⟩
+def k1351 : PLift (ok 22134786 = false) := ⟨by decide +kernel⟩
+def k1352 : PLift (ok 22151170 = false) := ⟨by decide +kernel⟩
+def k1353 : PLift (ok 22167554 = false) := ⟨by decide +kernel⟩
+def k1354 : PLift (ok 22183938 = false) := ⟨by decide +kernel⟩
+def k1355 : PLift (ok 22200322 = false) := ⟨by decide +kernel⟩
+def k1356 : PLift (ok 22216706 = false) := ⟨by decide +kernel⟩
+def k1357 : PLift (ok 22233090 = false) := ⟨by decide +kernel⟩
+def k1358 : PLift (ok 22249474 = false) := ⟨by decide +kernel⟩
+def k1359 : PLift (ok 22265858 = false) := ⟨by decide +kernel⟩
+def k1360 : PLift (ok 22282242 = false) := ⟨by decide +kernel⟩
+def k1361 : PLift (ok 22298626 = false) := ⟨by decide +kernel⟩
+def k1362 : PLift (ok 22315010 = false) := ⟨by decide +kernel⟩
+def k1363 : PLift (ok 22331394 = false) := ⟨by decide +kernel⟩
+def k1364 : PLift (ok 22347778 = false) := ⟨by decide +kernel⟩
+def k1365 : PLift (ok 22364162 = false) := ⟨by decide +kernel⟩
+def k1366 : PLift (ok 22380546 = false) := ⟨by decide +kernel⟩
+def k1367 : PLift (ok 22396930 = false) := ⟨by decide +kernel⟩
+def k1368 : PLift (ok 22413314 = false) := ⟨by decide +kernel⟩
+def k1369 : PLift (ok 22429698 = false) := ⟨by decide +kernel⟩
+def k1370 : PLift (ok 22446082 = false) := ⟨by decide +kernel⟩
+def k1371 : PLift (ok 22462466 = false) := ⟨by decide +kernel⟩
+def k1372 : PLift (ok 22478850 = false) := ⟨by decide +kernel⟩
+def k1373 : PLift (ok 22495234 = false) := ⟨by decide +kernel⟩
+def k1374 : PLift (ok 22511618 = false) := ⟨by decide +kernel⟩
+def k1375 : PLift (ok 22528002 = false) := ⟨by decide +kernel⟩
+def k1376 : PLift (ok 22544386 = false) := ⟨by decide +kernel⟩
+def k1377 : PLift (ok 22560770 = false) := ⟨by decide +kernel⟩
+def k1378 : PLift (ok 22577154 = false) := ⟨by decide +kernel⟩
+def k1379 : PLift (ok 22593538 = false) := ⟨by decide +kernel⟩
+def k1380 : PLift (ok 22609922 = false) := ⟨by decide +kernel⟩
+def k1381 : PLift (ok 22626306 = false) := ⟨by decide +kernel⟩
+def k1382 : PLift (ok 22642690 = false) := ⟨by decide +kernel⟩
+def k1383 : PLift (ok 22659074 = false) := ⟨by decide +kernel⟩
+def k1384 : PLift (ok 22675458 = false) := ⟨by decide +kernel⟩
+def k1385 : PLift (ok 22691842 = false) := ⟨by decide +kernel⟩
+def k1386 : PLift (ok 22708226 = false) := ⟨by decide +kernel⟩
+def k1387 : PLift (ok 22724610 = false) := ⟨by decide +kernel⟩
+def k1388 : PLift (ok 22740994 = false) := ⟨by decide +kernel⟩
+def k1389 : PLift (ok 22757378 = false) := ⟨by decide +kernel⟩
+def k1390 : PLift (ok 22773762 = false) := ⟨by decide +kernel⟩
+def k1391 : PLift (ok 22790146 = false) := ⟨by decide +kernel⟩
+def k1392 : PLift (ok 22806530 = false) := ⟨by decide +kernel⟩
+def k1393 : PLift (ok 22822914 = false) := ⟨by decide +kernel⟩
+def k1394 : PLift (ok 22839298 = false) := ⟨by decide +kernel⟩
+def k1395 : PLift (ok 22855682 = false) := ⟨by decide +kernel⟩
+def k1396 : PLift (ok 22872066 = false) := ⟨by decide +kernel⟩
+def k1397 : PLift (ok 22888450 = false) := ⟨by decide +kernel⟩
+def k1398 : PLift (ok 22904834 = false) := ⟨by decide +kernel⟩
+def k1399 : PLift (ok 22921218 = false) := ⟨by decide +kernel⟩
+def k1400 : PLift (ok 22937602 = false) := ⟨by decide +kernel⟩
+def k1401 : PLift (ok 22953986 = false) := ⟨by decide +kernel⟩
+def k1402 : PLift (ok 22970370 = false) := ⟨by decide +kernel⟩
+def k1403 : PLift (ok 22986754 = false) := ⟨by decide +kernel⟩
+def k1404 : PLift (ok 23003138 = false) := ⟨by decide +kernel⟩
+def k1405 : PLift (ok 23019522 = false) := ⟨by decide +kernel⟩
+def k1406 : PLift (ok 23035906 = false) := ⟨by decide +kernel⟩
+def k1407 : PLift (ok 23052290 = false) := ⟨by decide +kernel⟩
+def k1408 : PLift (ok 23068674 = false) := ⟨by decide +kernel⟩
+def k1409 : PLift (ok 23085058 = false) := ⟨by decide +kernel⟩
+def k1410 : PLift (ok 23101442 = false) := ⟨by decide +kernel⟩
+def k1411 : PLift (ok 23117826 = false) := ⟨by decide +kernel⟩
+def k1412 : PLift (ok 23134210 = false) := ⟨by decide +kernel⟩
+def k1413 : PLift (ok 23150594 = false) := ⟨by decide +kernel⟩
+def k1414 : PLift (ok 23166978 = false) := ⟨by decide +kernel⟩
+def k1415 : PLift (ok 23183362 = false) := ⟨by decide +kernel⟩
+def k1416 : PLift (ok 23199746 = false) := ⟨by decide +kernel⟩
+def k1417 : PLift (ok 23216130 = false) := ⟨by decide +kernel⟩
+def k1418 : PLift (ok 23232514 = false) := ⟨by decide +kernel⟩
+def k1419 : PLift (ok 23248898 = false) := ⟨by decide +kernel⟩
+def k1420 : PLift (ok 23265282 = false) := ⟨by decide +kernel⟩
+def k1421 : PLift (ok 23281666 = false) := ⟨by decide +kernel⟩
+def k1422 : PLift (ok 23298050 = false) := ⟨by decide +kernel⟩
+def k1423 : PLift (ok 23314434 = false) := ⟨by decide +kernel⟩
+def k1424 : PLift (ok 23330818 = false) := ⟨by decide +kernel⟩
+def k1425 : PLift (ok 23347202 = false) := ⟨by decide +kernel⟩
+def k1426 : PLift (ok 23363586 = false) := ⟨by decide +kernel⟩
+def k1427 : PLift (ok 23379970 = false) := ⟨by decide +kernel⟩
+def k1428 : PLift (ok 23396354 = false) := ⟨by decide +kernel⟩
+def k1429 : PLift (ok 23412738 = false) := ⟨by decide +kernel⟩
+def k1430 : PLift (ok 23429122 = false) := ⟨by decide +kernel⟩
+def k1431 : PLift (ok 23445506 = false) := ⟨by decide +kernel⟩
+def k1432 : PLift (ok 23461890 = false) := ⟨by decide +kernel⟩
+def k1433 : PLift (ok 23478274 = false) := ⟨by decide +kernel⟩
+def k1434 : PLift (ok 23494658 = false) := ⟨by decide +kernel⟩
+def k1435 : PLift (ok 23511042 = false) := ⟨by decide +kernel⟩
+def k1436 : PLift (ok 23527426 = false) := ⟨by decide +kernel⟩
+def k1437 : PLift (ok 23543810 = false) := ⟨by decide +kernel⟩
+def k1438 : PLift (ok 23560194 = false) := ⟨by decide +kernel⟩
+def k1439 : PLift (ok 23576578 = false) := ⟨by decide +kernel⟩
+def k1440 : PLift (ok 23592962 = false) := ⟨by decide +kernel⟩
+def k1441 : PLift (ok 23609346 = false) := ⟨by decide +kernel⟩
+def k1442 : PLift (ok 23625730 = false) := ⟨by decide +kernel⟩
+def k1443 : PLift (ok 23642114 = false) := ⟨by decide +kernel⟩
+def k1444 : PLift (ok 23658498 = false) := ⟨by decide +kernel⟩
+def k1445 : PLift (ok 23674882 = false) := ⟨by decide +kernel⟩
+def k1446 : PLift (ok 23691266 = false) := ⟨by decide +kernel⟩
+def k1447 : PLift (ok 23707650 = false) := ⟨by decide +kernel⟩
+def k1448 : PLift (ok 23724034 = false) := ⟨by decide +kernel⟩
+def k1449 : PLift (ok 23740418 = false) := ⟨by decide +kernel⟩
+def k1450 : PLift (ok 23756802 = false) := ⟨by decide +kernel⟩
+def k1451 : PLift (ok 23773186 = false) := ⟨by decide +kernel⟩
+def k1452 : PLift (ok 23789570 = false) := ⟨by decide +kernel⟩
+def k1453 : PLift (ok 23805954 = false) := ⟨by decide +kernel⟩
+def k1454 : PLift (ok 23822338 = false) := ⟨by decide +kernel⟩
+def k1455 : PLift (ok 23838722 = false) := ⟨by decide +kernel⟩
+def k1456 : PLift (ok 23855106 = false) := ⟨by decide +kernel⟩
+def k1457 : PLift (ok 23871490 = false) := ⟨by decide +kernel⟩
+def k1458 : PLift (ok 23887874 = false) := ⟨by decide +kernel⟩
+def k1459 : PLift (ok 23904258 = false) := ⟨by decide +kernel⟩
+def k1460 : PLift (ok 23920642 = false) := ⟨by decide +kernel⟩
+def k1461 : PLift (ok 23937026 = false) := ⟨by decide +kernel⟩
+def k1462 : PLift (ok 23953410 = false) := ⟨by decide +kernel⟩
+def k1463 : PLift (ok 23969794 = false) := ⟨by decide +kernel⟩
+def k1464 : PLift (ok 23986178 = false) := ⟨by decide +kernel⟩
+def k1465 : PLift (ok 24002562 = false) := ⟨by decide +kernel⟩
+def k1466 : PLift (ok 24018946 = false) := ⟨by decide +kernel⟩
+def k1467 : PLift (ok 24035330 = false) := ⟨by decide +kernel⟩
+def k1468 : PLift (ok 24051714 = false) := ⟨by decide +kernel⟩
+def k1469 : PLift (ok 24068098 = false) := ⟨by decide +kernel⟩
+def k1470 : PLift (ok 24084482 = false) := ⟨by decide +kernel⟩
+def k1471 : PLift (ok 24100866 = false) := ⟨by decide +kernel⟩
+def k1472 : PLift (ok 24117250 = false) := ⟨by decide +kernel⟩
+def k1473 : PLift (ok 24133634 = false) := ⟨by decide +kernel⟩
+def k1474 : PLift (ok 24150018 = false) := ⟨by decide +kernel⟩
+def k1475 : PLift (ok 24166402 = false) := ⟨by decide +kernel⟩
+def k1476 : PLift (ok 24182786 = false) := ⟨by decide +kernel⟩
+def k1477 : PLift (ok 24199170 = false) := ⟨by decide +kernel⟩
+def k1478 : PLift (ok 24215554 = false) := ⟨by decide +kernel⟩
+def k1479 : PLift (ok 24231938 = false) := ⟨by decide +kernel⟩
+def k1480 : PLift (ok 24248322 = false) := ⟨by decide +kernel⟩
+def k1481 : PLift (ok 24264706 = false) := ⟨by decide +kernel⟩
+def k1482 : PLift (ok 24281090 = false) := ⟨by decide +kernel⟩
+def k1483 : PLift (ok 24297474 = false) := ⟨by decide +kernel⟩
+def k1484 : PLift (ok 24313858 = false) := ⟨by decide +kernel⟩
+def k1485 : PLift (ok 24330242 = false) := ⟨by decide +kernel⟩
+def k1486 : PLift (ok 24346626 = false) := ⟨by decide +kernel⟩
+def k1487 : PLift (ok 24363010 = false) := ⟨by decide +kernel⟩
+def k1488 : PLift (ok 24379394 = false) := ⟨by decide +kernel⟩
+def k1489 : PLift (ok 24395778 = false) := ⟨by decide +kernel⟩
+def k1490 : PLift (ok 24412162 = false) := ⟨by decide +kernel⟩
+def k1491 : PLift (ok 24428546 = false) := ⟨by decide +kernel⟩
+def k1492 : PLift (ok 24444930 = false) := ⟨by decide +kernel⟩
+def k1493 : PLift (ok 24461314 = false) := ⟨by decide +kernel⟩
+def k1494 : PLift (ok 24477698 = false) := ⟨by decide +kernel⟩
+def k1495 : PLift (ok 24494082 = false) := ⟨by decide +kernel⟩
+def k1496 : PLift (ok 24510466 = false) := ⟨by decide +kernel⟩
+def k1497 : PLift (ok 24526850 = false) := ⟨by decide +kernel⟩
+def k1498 : PLift (ok 24543234 = false) := ⟨by decide +kernel⟩
+def k1499 : PLift (ok 24559618 = false) := ⟨by decide +kernel⟩
+def k1500 : PLift (ok 24576002 = false) := ⟨by decide +kernel⟩
+def k1501 : PLift (ok 24592386 = false) := ⟨by decide +kernel⟩
+def k1502 : PLift (ok 24608770 = false) := ⟨by decide +kernel⟩
+def k1503 : PLift (ok 24625154 = false) := ⟨by decide +kernel⟩
+def k1504 : PLift (ok 24641538 = false) := ⟨by decide +kernel⟩
+def k1505 : PLift (ok 24657922 = false) := ⟨by decide +kernel⟩
+def k1506 : PLift (ok 24674306 = false) := ⟨by decide +kernel⟩
+def k1507 : PLift (ok 24690690 = false) := ⟨by decide +kernel⟩
+def k1508 : PLift (ok 24707074 = false) := ⟨by decide +kernel⟩
+def k1509 : PLift (ok 24723458 = false) := ⟨by decide +kernel⟩
+def k1510 : PLift (ok 24739842 = false) := ⟨by decide +kernel⟩
+def k1511 : PLift (ok 24756226 = false) := ⟨by decide +kernel⟩
+def k1512 : PLift (ok 24772610 = false) := ⟨by decide +kernel⟩
+def k1513 : PLift (ok 24788994 = false) := ⟨by decide +kernel⟩
+def k1514 : PLift (ok 24805378 = false) := ⟨by decide +kernel⟩
+def k1515 : PLift (ok 24821762 = false) := ⟨by decide +kernel⟩
+def k1516 : PLift (ok 24838146 = false) := ⟨by decide +kernel⟩
+def k1517 : PLift (ok 24854530 = false) := ⟨by decide +kernel⟩
+def k1518 : PLift (ok 24870914 = false) := ⟨by decide +kernel⟩
+def k1519 : PLift (ok 24887298 = false) := ⟨by decide +kernel⟩
+def k1520 : PLift (ok 24903682 = false) := ⟨by decide +kernel⟩
+def k1521 : PLift (ok 24920066 = false) := ⟨by decide +kernel⟩
+def k1522 : PLift (ok 24936450 = false) := ⟨by decide +kernel⟩
+def k1523 : PLift (ok 24952834 = false) := ⟨by decide +kernel⟩
+def k1524 : PLift (ok 24969218 = false) := ⟨by decide +kernel⟩
+def k1525 : PLift (ok 24985602 = false) := ⟨by decide +kernel⟩
+def k1526 : PLift (ok 25001986 = false) := ⟨by decide +kernel⟩
+def k1527 : PLift (ok 25018370 = false) := ⟨by decide +kernel⟩
+def k1528 : PLift (ok 25034754 = false) := ⟨by decide +kernel⟩
+def k1529 : PLift (ok 25051138 = false) := ⟨by decide +kernel⟩
+def k1530 : PLift (ok 25067522 = false) := ⟨by decide +kernel⟩
+def k1531 : PLift (ok 25083906 = false) := ⟨by decide +kernel⟩
+def k1532 : PLift (ok 25100290 = false) := ⟨by decide +kernel⟩
+def k1533 : PLift (ok 25116674 = false) := ⟨by decide +kernel⟩
+def k1534 : PLift (ok 25133058 = false) := ⟨by decide +kernel⟩
+def k1535 : PLift (ok 25149442 = false) := ⟨by decide +kernel⟩
+def k1536 : PLift (ok 25165826 = false) := ⟨by decide +kernel⟩
+def k1537 : PLift (ok 25182210 = false) := ⟨by decide +kernel⟩
+def k1538 : PLift (ok 25198594 = false) := ⟨by decide +kernel⟩
+def k1539 : PLift (ok 25214978 = false) := ⟨by decide +kernel⟩
+def k1540 : PLift (ok 25231362 = false) := ⟨by decide +kernel⟩
+def k1541 : PLift (ok 25247746 = false) := ⟨by decide +kernel⟩
+def k1542 : PLift (ok 25264130 = false) := ⟨by decide +kernel⟩
+def k1543 : PLift (ok 25280514 = false) := ⟨by decide +kernel⟩
+def k1544 : PLift (ok 25296898 = false) := ⟨by decide +kernel⟩
+def k1545 : PLift (ok 25313282 = false) := ⟨by decide +kernel⟩
+def k1546 : PLift (ok 25329666 = false) := ⟨by decide +kernel⟩
+def k1547 : PLift (ok 25346050 = false) := ⟨by decide +kernel⟩
+def k1548 : PLift (ok 25362434 = false) := ⟨by decide +kernel⟩
+def k1549 : PLift (ok 25378818 = false) := ⟨by decide +kernel⟩
+def k1550 : PLift (ok 25395202 = false) := ⟨by decide +kernel⟩
+def k1551 : PLift (ok 25411586 = false) := ⟨by decide +kernel⟩
+def k1552 : PLift (ok 25427970 = false) := ⟨by decide +kernel⟩
+def k1553 : PLift (ok 25444354 = false) := ⟨by decide +kernel⟩
+def k1554 : PLift (ok 25460738 = false) := ⟨by decide +kernel⟩
+def k1555 : PLift (ok 25477122 = false) := ⟨by decide +kernel⟩
+def k1556 : PLift (ok 25493506 = false) := ⟨by decide +kernel⟩
+def k1557 : PLift (ok 25509890 = false) := ⟨by decide +kernel⟩
+def k1558 : PLift (ok 25526274 = false) := ⟨by decide +kernel⟩
+def k1559 : PLift (ok 25542658 = false) := ⟨by decide +kernel⟩
+def k1560 : PLift (ok 25559042 = false) := ⟨by decide +kernel⟩
+def k1561 : PLift (ok 25575426 = false) := ⟨by decide +kernel⟩
+def k1562 : PLift (ok 25591810 = false) := ⟨by decide +kernel⟩
+def k1563 : PLift (ok 25608194 = false) := ⟨by decide +kernel⟩
+def k1564 : PLift (ok 25624578 = false) := ⟨by decide +kernel⟩
+def k1565 : PLift (ok 25640962 = false) := ⟨by decide +kernel⟩
+def k1566 : PLift (ok 25657346 = false) := ⟨by decide +kernel⟩
+def k1567 : PLift (ok 25673730 = false) := ⟨by decide +kernel⟩
+def k1568 : PLift (ok 25690114 = false) := ⟨by decide +kernel⟩
+def k1569 : PLift (ok 25706498 = false) := ⟨by decide +kernel⟩
+def k1570 : PLift (ok 25722882 = false) := ⟨by decide +kernel⟩
+def k1571 : PLift (ok 25739266 = false) := ⟨by decide +kernel⟩
+def k1572 : PLift (ok 25755650 = false) := ⟨by decide +kernel⟩
+def k1573 : PLift (ok 25772034 = false) := ⟨by decide +kernel⟩
+def k1574 : PLift (ok 25788418 = false) := ⟨by decide +kernel⟩
+def k1575 : PLift (ok 25804802 = false) := ⟨by decide +kernel⟩
+def k1576 : PLift (ok 25821186 = false) := ⟨by decide +kernel⟩
+def k1577 : PLift (ok 25837570 = false) := ⟨by decide +kernel⟩
+def k1578 : PLift (ok 25853954 = false) := ⟨by decide +kernel⟩
+def k1579 : PLift (ok 25870338 = false) := ⟨by decide +kernel⟩
+def k1580 : PLift (ok 25886722 = false) := ⟨by decide +kernel⟩
+def k1581 : PLift (ok 25903106 = false) := ⟨by decide +kernel⟩
+def k1582 : PLift (ok 25919490 = false) := ⟨by decide +kernel⟩
+def k1583 : PLift (ok 25935874 = false) := ⟨by decide +kernel⟩
+def k1584 : PLift (ok 25952258 = false) := ⟨by decide +kernel⟩
+def k1585 : PLift (ok 25968642 = false) := ⟨by decide +kernel⟩
+def k1586 : PLift (ok 25985026 = false) := ⟨by decide +kernel⟩
+def k1587 : PLift (ok 26001410 = false) := ⟨by decide +kernel⟩
+def k1588 : PLift (ok 26017794 = false) := ⟨by decide +kernel⟩
+def k1589 : PLift (ok 26034178 = false) := ⟨by decide +kernel⟩
+def k1590 : PLift (ok 26050562 = false) := ⟨by decide +kernel⟩
+def k1591 : PLift (ok 26066946 = false) := ⟨by decide +kernel⟩
+def k1592 : PLift (ok 26083330 = false) := ⟨by decide +kernel⟩
+def k1593 : PLift (ok 26099714 = false) := ⟨by decide +kernel⟩
+def k1594 : PLift (ok 26116098 = false) := ⟨by decide +kernel⟩
+def k1595 : PLift (ok 26132482 = false) := ⟨by decide +kernel⟩
+def k1596 : PLift (ok 26148866 = false) := ⟨by decide +kernel⟩
+def k1597 : PLift (ok 26165250 = false) := ⟨by decide +kernel⟩
+def k1598 : PLift (ok 26181634 = false) := ⟨by decide +kernel⟩
+def k1599 : PLift (ok 26198018 = false) := ⟨by decide +kernel⟩
+def k1600 : PLift (ok 26214402 = false) := ⟨by decide +kernel⟩
+def k1601 : PLift (ok 26230786 = false) := ⟨by decide +kernel⟩
+def k1602 : PLift (ok 26247170 = false) := ⟨by decide +kernel⟩
+def k1603 : PLift (ok 26263554 = false) := ⟨by decide +kernel⟩
+def k1604 : PLift (ok 26279938 = false) := ⟨by decide +kernel⟩
+def k1605 : PLift (ok 26296322 = false) := ⟨by decide +kernel⟩
+def k1606 : PLift (ok 26312706 = false) := ⟨by decide +kernel⟩
+def k1607 : PLift (ok 26329090 = false) := ⟨by decide +kernel⟩
+def k1608 : PLift (ok 26345474 = false) := ⟨by decide +kernel⟩
+def k1609 : PLift (ok 26361858 = false) := ⟨by decide +kernel⟩
+def k1610 : PLift (ok 26378242 = false) := ⟨by decide +kernel⟩
+def k1611 : PLift (ok 26394626 = false) := ⟨by decide +kernel⟩
+def k1612 : PLift (ok 26411010 = false) := ⟨by decide +kernel⟩
+def k1613 : PLift (ok 26427394 = false) := ⟨by decide +kernel⟩
+def k1614 : PLift (ok 26443778 = false) := ⟨by decide +kernel⟩
+def k1615 : PLift (ok 26460162 = false) := ⟨by decide +kernel⟩
+def k1616 : PLift (ok 26476546 = false) := ⟨by decide +kernel⟩
+def k1617 : PLift (ok 26492930 = false) := ⟨by decide +kernel⟩
+def k1618 : PLift (ok 26509314 = false) := ⟨by decide +kernel⟩
+def k1619 : PLift (ok 26525698 = false) := ⟨by decide +kernel⟩
+def k1620 : PLift (ok 26542082 = false) := ⟨by decide +kernel⟩
+def k1621 : PLift (ok 26558466 = false) := ⟨by decide +kernel⟩
+def k1622 : PLift (ok 26574850 = false) := ⟨by decide +kernel⟩
+def k1623 : PLift (ok 26591234 = false) := ⟨by decide +kernel⟩
+def k1624 : PLift (ok 26607618 = false) := ⟨by decide +kernel⟩
+def k1625 : PLift (ok 26624002 = false) := ⟨by decide +kernel⟩
+def k1626 : PLift (ok 26640386 = false) := ⟨by decide +kernel⟩
+def k1627 : PLift (ok 26656770 = false) := ⟨by decide +kernel⟩
+def k1628 : PLift (ok 26673154 = false) := ⟨by decide +kernel⟩
+def k1629 : PLift (ok 26689538 = false) := ⟨by decide +kernel⟩
+def k1630 : PLift (ok 26705922 = false) := ⟨by decide +kernel⟩
+def k1631 : PLift (ok 26722306 = false) := ⟨by decide +kernel⟩
+def k1632 : PLift (ok 26738690 = false) := ⟨by decide +kernel⟩
+def k1633 : PLift (ok 26755074 = false) := ⟨by decide +kernel⟩
+def k1634 : PLift (ok 26771458 = false) := ⟨by decide +kernel⟩
+def k1635 : PLift (ok 26787842 = false) := ⟨by decide +kernel⟩
+def k1636 : PLift (ok 26804226 = false) := ⟨by decide +kernel⟩
+def k1637 : PLift (ok 26820610 = false) := ⟨by decide +kernel⟩
+def k1638 : PLift (ok 26836994 = false) := ⟨by decide +kernel⟩
+def k1639 : PLift (ok 26853378 = false) := ⟨by decide +kernel⟩
+def k1640 : PLift (ok 26869762 = false) := ⟨by decide +kernel⟩
+def k1641 : PLift (ok 26886146 = false) := ⟨by decide +kernel⟩
+def k1642 : PLift (ok 26902530 = false) := ⟨by decide +kernel⟩
+def k1643 : PLift (ok 26918914 = false) := ⟨by decide +kernel⟩
+def k1644 : PLift (ok 26935298 = false) := ⟨by decide +kernel⟩
+def k1645 : PLift (ok 26951682 = false) := ⟨by decide +kernel⟩
+def k1646 : PLift (ok 26968066 = false) := ⟨by decide +kernel⟩
+def k1647 : PLift (ok 26984450 = false) := ⟨by decide +kernel⟩
+def k1648 : PLift (ok 27000834 = false) := ⟨by decide +kernel⟩
+def k1649 : PLift (ok 27017218 = false) := ⟨by decide +kernel⟩
+def k1650 : PLift (ok 27033602 = false) := ⟨by decide +kernel⟩
+def k1651 : PLift (ok 27049986 = false) := ⟨by decide +kernel⟩
+def k1652 : PLift (ok 27066370 = false) := ⟨by decide +kernel⟩
+def k1653 : PLift (ok 27082754 = false) := ⟨by decide +kernel⟩
+def k1654 : PLift (ok 27099138 = false) := ⟨by decide +kernel⟩
+def k1655 : PLift (ok 27115522 = false) := ⟨by decide +kernel⟩
+def k1656 : PLift (ok 27131906 = false) := ⟨by decide +kernel⟩
+def k1657 : PLift (ok 27148290 = false) := ⟨by decide +kernel⟩
+def k1658 : PLift (ok 27164674 = false) := ⟨by decide +kernel⟩
+def k1659 : PLift (ok 27181058 = false) := ⟨by decide +kernel⟩
+def k1660 : PLift (ok 27197442 = false) := ⟨by decide +kernel⟩
+def k1661 : PLift (ok 27213826 = false) := ⟨by decide +kernel⟩
+def k1662 : PLift (ok 27230210 = false) := ⟨by decide +kernel⟩
+def k1663 : PLift (ok 27246594 = false) := ⟨by decide +kernel⟩
+def k1664 : PLift (ok 27262978 = false) := ⟨by decide +kernel⟩
+def k1665 : PLift (ok 27279362 = false) := ⟨by decide +kernel⟩
+def k1666 : PLift (ok 27295746 = false) := ⟨by decide +kernel⟩
+def k1667 : PLift (ok 27312130 = false) := ⟨by decide +kernel⟩
+def k1668 : PLift (ok 27328514 = false) := ⟨by decide +kernel⟩
+def k1669 : PLift (ok 27344898 = false) := ⟨by decide +kernel⟩
+def k1670 : PLift (ok 27361282 = false) := ⟨by decide +kernel⟩
+def k1671 : PLift (ok 27377666 = false) := ⟨by decide +kernel⟩
+def k1672 : PLift (ok 27394050 = false) := ⟨by decide +kernel⟩
+def k1673 : PLift (ok 27410434 = false) := ⟨by decide +kernel⟩
+def k1674 : PLift (ok 27426818 = false) := ⟨by decide +kernel⟩
+def k1675 : PLift (ok 27443202 = false) := ⟨by decide +kernel⟩
+def k1676 : PLift (ok 27459586 = false) := ⟨by decide +kernel⟩
+def k1677 : PLift (ok 27475970 = false) := ⟨by decide +kernel⟩
+def k1678 : PLift (ok 27492354 = false) := ⟨by decide +kernel⟩
+def k1679 : PLift (ok 27508738 = false) := ⟨by decide +kernel⟩
+def k1680 : PLift (ok 27525122 = false) := ⟨by decide +kernel⟩
+def k1681 : PLift (ok 27541506 = false) := ⟨by decide +kernel⟩
+def k1682 : PLift (ok 27557890 = false) := ⟨by decide +kernel⟩
+def k1683 : PLift (ok 27574274 = false) := ⟨by decide +kernel⟩
+def k1684 : PLift (ok 27590658 = false) := ⟨by decide +kernel⟩
+def k1685 : PLift (ok 27607042 = false) := ⟨by decide +kernel⟩
+def k1686 : PLift (ok 27623426 = false) := ⟨by decide +kernel⟩
+def k1687 : PLift (ok 27639810 = false) := ⟨by decide +kernel⟩
+def k1688 : PLift (ok 27656194 = false) := ⟨by decide +kernel⟩
+def k1689 : PLift (ok 27672578 = false) := ⟨by decide +kernel⟩
+def k1690 : PLift (ok 27688962 = false) := ⟨by decide +kernel⟩
+def k1691 : PLift (ok 27705346 = false) := ⟨by decide +kernel⟩
+def k1692 : PLift (ok 27721730 = false) := ⟨by decide +kernel⟩
+def k1693 : PLift (ok 27738114 = false) := ⟨by decide +kernel⟩
+def k1694 : PLift (ok 27754498 = false) := ⟨by decide +kernel⟩
+def k1695 : PLift (ok 27770882 = false) := ⟨by decide +kernel⟩
+def k1696 : PLift (ok 27787266 = false) := ⟨by decide +kernel⟩
+def k1697 : PLift (ok 27803650 = false) := ⟨by decide +kernel⟩
+def k1698 : PLift (ok 27820034 = false) := ⟨by decide +kernel⟩
+def k1699 : PLift (ok 27836418 = false) := ⟨by decide +kernel⟩
+def k1700 : PLift (ok 27852802 = false) := ⟨by decide +kernel⟩
+def k1701 : PLift (ok 27869186 = false) := ⟨by decide +kernel⟩
+def k1702 : PLift (ok 27885570 = false) := ⟨by decide +kernel⟩
+def k1703 : PLift (ok 27901954 = false) := ⟨by decide +kernel⟩
+def k1704 : PLift (ok 27918338 = false) := ⟨by decide +kernel⟩
+def k1705 : PLift (ok 27934722 = false) := ⟨by decide +kernel⟩
+def k1706 : PLift (ok 27951106 = false) := ⟨by decide +kernel⟩
+def k1707 : PLift (ok 27967490 = false) := ⟨by decide +kernel⟩
+def k1708 : PLift (ok 27983874 = false) := ⟨by decide +kernel⟩
+def k1709 : PLift (ok 28000258 = false) := ⟨by decide +kernel⟩
+def k1710 : PLift (ok 28016642 = false) := ⟨by decide +kernel⟩
+def k1711 : PLift (ok 28033026 = false) := ⟨by decide +kernel⟩
+def k1712 : PLift (ok 28049410 = false) := ⟨by decide +kernel⟩
+def k1713 : PLift (ok 28065794 = false) := ⟨by decide +kernel⟩
+def k1714 : PLift (ok 28082178 = false) := ⟨by decide +kernel⟩
+def k1715 : PLift (ok 28098562 = false) := ⟨by decide +kernel⟩
+def k1716 : PLift (ok 28114946 = false) := ⟨by decide +kernel⟩
+def k1717 : PLift (ok 28131330 = false) := ⟨by decide +kernel⟩
+def k1718 : PLift (ok 28147714 = false) := ⟨by decide +kernel⟩
+def k1719 : PLift (ok 28164098 = false) := ⟨by decide +kernel⟩
+def k1720 : PLift (ok 28180482 = false) := ⟨by decide +kernel⟩
+def k1721 : PLift (ok 28196866 = false) := ⟨by decide +kernel⟩
+def k1722 : PLift (ok 28213250 = false) := ⟨by decide +kernel⟩
+def k1723 : PLift (ok 28229634 = false) := ⟨by decide +kernel⟩
+def k1724 : PLift (ok 28246018 = false) := ⟨by decide +kernel⟩
+def k1725 : PLift (ok 28262402 = false) := ⟨by decide +kernel⟩
+def k1726 : PLift (ok 28278786 = false) := ⟨by decide +kernel⟩
+def k1727 : PLift (ok 28295170 = false) := ⟨by decide +kernel⟩
+def k1728 : PLift (ok 28311554 = false) := ⟨by decide +kernel⟩
+def k1729 : PLift (ok 28327938 = false) := ⟨by decide +kernel⟩
+def k1730 : PLift (ok 28344322 = false) := ⟨by decide +kernel⟩
+def k1731 : PLift (ok 28360706 = false) := ⟨by decide +kernel⟩
+def k1732 : PLift (ok 28377090 = false) := ⟨by decide +kernel⟩
+def k1733 : PLift (ok 28393474 = false) := ⟨by decide +kernel⟩
+def k1734 : PLift (ok 28409858 = false) := ⟨by decide +kernel⟩
+def k1735 : PLift (ok 28426242 = false) := ⟨by decide +kernel⟩
+def k1736 : PLift (ok 28442626 = false) := ⟨by decide +kernel⟩
+def k1737 : PLift (ok 28459010 = false) := ⟨by decide +kernel⟩
+def k1738 : PLift (ok 28475394 = false) := ⟨by decide +kernel⟩
+def k1739 : PLift (ok 28491778 = false) := ⟨by decide +kernel⟩
+def k1740 : PLift (ok 28508162 = false) := ⟨by decide +kernel⟩
+def k1741 : PLift (ok 28524546 = false) := ⟨by decide +kernel⟩
+def k1742 : PLift (ok 28540930 = false) := ⟨by decide +kernel⟩
+def k1743 : PLift (ok 28557314 = false) := ⟨by decide +kernel⟩
+def k1744 : PLift (ok 28573698 = false) := ⟨by decide +kernel⟩
+def k1745 : PLift (ok 28590082 = false) := ⟨by decide +kernel⟩
+def k1746 : PLift (ok 28606466 = false) := ⟨by decide +kernel⟩
+def k1747 : PLift (ok 28622850 = false) := ⟨by decide +kernel⟩
+def k1748 : PLift (ok 28639234 = false) := ⟨by decide +kernel⟩
+def k1749 : PLift (ok 28655618 = false) := ⟨by decide +kernel⟩
+def k1750 : PLift (ok 28672002 = false) := ⟨by decide +kernel⟩
+def k1751 : PLift (ok 28688386 = false) := ⟨by decide +kernel⟩
+def k1752 : PLift (ok 28704770 = false) := ⟨by decide +kernel⟩
+def k1753 : PLift (ok 28721154 = false) := ⟨by decide +kernel⟩
+def k1754 : PLift (ok 28737538 = false) := ⟨by decide +kernel⟩
+def k1755 : PLift (ok 28753922 = false) := ⟨by decide +kernel⟩
+def k1756 : PLift (ok 28770306 = false) := ⟨by decide +kernel⟩
+def k1757 : PLift (ok 28786690 = false) := ⟨by decide +kernel⟩
+def k1758 : PLift (ok 28803074 = false) := ⟨by decide +kernel⟩
+def k1759 : PLift (ok 28819458 = false) := ⟨by decide +kernel⟩
+def k1760 : PLift (ok 28835842 = false) := ⟨by decide +kernel⟩
+def k1761 : PLift (ok 28852226 = false) := ⟨by decide +kernel⟩
+def k1762 : PLift (ok 28868610 = false) := ⟨by decide +kernel⟩
+def k1763 : PLift (ok 28884994 = false) := ⟨by decide +kernel⟩
+def k1764 : PLift (ok 28901378 = false) := ⟨by decide +kernel⟩
+def k1765 : PLift (ok 28917762 = false) := ⟨by decide +kernel⟩
+def k1766 : PLift (ok 28934146 = false) := ⟨by decide +kernel⟩
+def k1767 : PLift (ok 28950530 = false) := ⟨by decide +kernel⟩
+def k1768 : PLift (ok 28966914 = false) := ⟨by decide +kernel⟩
+def k1769 : PLift (ok 28983298 = false) := ⟨by decide +kernel⟩
+def k1770 : PLift (ok 28999682 = false) := ⟨by decide +kernel⟩
+def k1771 : PLift (ok 29016066 = false) := ⟨by decide +kernel⟩
+def k1772 : PLift (ok 29032450 = false) := ⟨by decide +kernel⟩
+def k1773 : PLift (ok 29048834 = false) := ⟨by decide +kernel⟩
+def k1774 : PLift (ok 29065218 = false) := ⟨by decide +kernel⟩
+def k1775 : PLift (ok 29081602 = false) := ⟨by decide +kernel⟩
+def k1776 : PLift (ok 29097986 = false) := ⟨by decide +kernel⟩
+def k1777 : PLift (ok 29114370 = false) := ⟨by decide +kernel⟩
+def k1778 : PLift (ok 29130754 = false) := ⟨by decide +kernel⟩
+def k1779 : PLift (ok 29147138 = false) := ⟨by decide +kernel⟩
+def k1780 : PLift (ok 29163522 = false) := ⟨by decide +kernel⟩
+def k1781 : PLift (ok 29179906 = false) := ⟨by decide +kernel⟩
+def k1782 : PLift (ok 29196290 = false) := ⟨by decide +kernel⟩
+def k1783 : PLift (ok 29212674 = false) := ⟨by decide +kernel⟩
+def k1784 : PLift (ok 29229058 = false) := ⟨by decide +kernel⟩
+def k1785 : PLift (ok 29245442 = false) := ⟨by decide +kernel⟩
+def k1786 : PLift (ok 29261826 = false) := ⟨by decide +kernel⟩
+def k1787 : PLift (ok 29278210 = false) := ⟨by decide +kernel⟩
+def k1788 : PLift (ok 29294594 = false) := ⟨by decide +kernel⟩
+def k1789 : PLift (ok 29310978 = false) := ⟨by decide +kernel⟩
+def k1790 : PLift (ok 29327362 = false) := ⟨by decide +kernel⟩
+def k1791 : PLift (ok 29343746 = false) := ⟨by decide +kernel⟩
+def k1792 : PLift (ok 29360130 = false) := ⟨by decide +kernel⟩
+def k1793 : PLift (ok 29376514 = false) := ⟨by decide +kernel⟩
+def k1794 : PLift (ok 29392898 = false) := ⟨by decide +kernel⟩
+def k1795 : PLift (ok 29409282 = false) := ⟨by decide +kernel⟩
+def k1796 : PLift (ok 29425666 = false) := ⟨by decide +kernel⟩
+def k1797 : PLift (ok 29442050 = false) := ⟨by decide +kernel⟩
+def k1798 : PLift (ok 29458434 = false) := ⟨by decide +kernel⟩
+def k1799 : PLift (ok 29474818 = false) := ⟨by decide +kernel⟩
+def k1800 : PLift (ok 29491202 = false) := ⟨by decide +kernel⟩
+def k1801 : PLift (ok 29507586 = false) := ⟨by decide +kernel⟩
+def k1802 : PLift (ok 29523970 = false) := ⟨by decide +kernel⟩
+def k1803 : PLift (ok 29540354 = false) := ⟨by decide +kernel⟩
+def k1804 : PLift (ok 29556738 = false) := ⟨by decide +kernel⟩
+def k1805 : PLift (ok 29573122 = false) := ⟨by decide +kernel⟩
+def k1806 : PLift (ok 29589506 = false) := ⟨by decide +kernel⟩
+def k1807 : PLift (ok 29605890 = false) := ⟨by decide +kernel⟩
+def k1808 : PLift (ok 29622274 = false) := ⟨by decide +kernel⟩
+def k1809 : PLift (ok 29638658 = false) := ⟨by decide +kernel⟩
+def k1810 : PLift (ok 29655042 = false) := ⟨by decide +kernel⟩
+def k1811 : PLift (ok 29671426 = false) := ⟨by decide +kernel⟩
+def k1812 : PLift (ok 29687810 = false) := ⟨by decide +kernel⟩
+def k1813 : PLift (ok 29704194 = false) := ⟨by decide +kernel⟩
+def k1814 : PLift (ok 29720578 = false) := ⟨by decide +kernel⟩
+def k1815 : PLift (ok 29736962 = false) := ⟨by decide +kernel⟩
+def k1816 : PLift (ok 29753346 = false) := ⟨by decide +kernel⟩
+def k1817 : PLift (ok 29769730 = false) := ⟨by decide +kernel⟩
+def k1818 : PLift (ok 29786114 = false) := ⟨by decide +kernel⟩
+def k1819 : PLift (ok 29802498 = false) := ⟨by decide +kernel⟩
+def k1820 : PLift (ok 29818882 = false) := ⟨by decide +kernel⟩
+def k1821 : PLift (ok 29835266 = false) := ⟨by decide +kernel⟩
+def k1822 : PLift (ok 29851650 = false) := ⟨by decide +kernel⟩
+def k1823 : PLift (ok 29868034 = false) := ⟨by decide +kernel⟩
+def k1824 : PLift (ok 29884418 = false) := ⟨by decide +kernel⟩
+def k1825 : PLift (ok 29900802 = false) := ⟨by decide +kernel⟩
+def k1826 : PLift (ok 29917186 = false) := ⟨by decide +kernel⟩
+def k1827 : PLift (ok 29933570 = false) := ⟨by decide +kernel⟩
+def k1828 : PLift (ok 29949954 = false) := ⟨by decide +kernel⟩
+def k1829 : PLift (ok 29966338 = false) := ⟨by decide +kernel⟩
+def k1830 : PLift (ok 29982722 = false) := ⟨by decide +kernel⟩
+def k1831 : PLift (ok 29999106 = false) := ⟨by decide +kernel⟩
+def k1832 : PLift (ok 30015490 = false) := ⟨by decide +kernel⟩
+def k1833 : PLift (ok 30031874 = false) := ⟨by decide +kernel⟩
+def k1834 : PLift (ok 30048258 = false) := ⟨by decide +kernel⟩
+def k1835 : PLift (ok 30064642 = false) := ⟨by decide +kernel⟩
+def k1836 : PLift (ok 30081026 = false) := ⟨by decide +kernel⟩
+def k1837 : PLift (ok 30097410 = false) := ⟨by decide +kernel⟩
+def k1838 : PLift (ok 30113794 = false) := ⟨by decide +kernel⟩
+def k1839 : PLift (ok 30130178 = false) := ⟨by decide +kernel⟩
+def k1840 : PLift (ok 30146562 = false) := ⟨by decide +kernel⟩
+def k1841 : PLift (ok 30162946 = false) := ⟨by decide +kernel⟩
+def k1842 : PLift (ok 30179330 = false) := ⟨by decide +kernel⟩
+def k1843 : PLift (ok 30195714 = false) := ⟨by decide +kernel⟩
+def k1844 : PLift (ok 30212098 = false) := ⟨by decide +kernel⟩
+def k1845 : PLift (ok 30228482 = false) := ⟨by decide +kernel⟩
+def k1846 : PLift (ok 30244866 = false) := ⟨by decide +kernel⟩
+def k1847 : PLift (ok 30261250 = false) := ⟨by decide +kernel⟩
+def k1848 : PLift (ok 30277634 = false) := ⟨by decide +kernel⟩
+def k1849 : PLift (ok 30294018 = false) := ⟨by decide +kernel⟩
+def k1850 : PLift (ok 30310402 = false) := ⟨by decide +kernel⟩
+def k1851 : PLift (ok 30326786 = false) := ⟨by decide +kernel⟩
+def k1852 : PLift (ok 30343170 = false) := ⟨by decide +kernel⟩
+def k1853 : PLift (ok 30359554 = false) := ⟨by decide +kernel⟩
+def k1854 : PLift (ok 30375938 = false) := ⟨by decide +kernel⟩
+def k1855 : PLift (ok 30392322 = false) := ⟨by decide +kernel⟩
+def k1856 : PLift (ok 30408706 = false) := ⟨by decide +kernel⟩
+def k1857 : PLift (ok 30425090 = false) := ⟨by decide +kernel⟩
+def k1858 : PLift (ok 30441474 = false) := ⟨by decide +kernel⟩
+def k1859 : PLift (ok 30457858 = false) := ⟨by decide +kernel⟩
+def k1860 : PLift (ok 30474242 = false) := ⟨by decide +kernel⟩
+def k1861 : PLift (ok 30490626 = false) := ⟨by decide +kernel⟩
+def k1862 : PLift (ok 30507010 = false) := ⟨by decide +kernel⟩
+def k1863 : PLift (ok 30523394 = false) := ⟨by decide +kernel⟩
+def k1864 : PLift (ok 30539778 = false) := ⟨by decide +kernel⟩
+def k1865 : PLift (ok 30556162 = false) := ⟨by decide +kernel⟩
+def k1866 : PLift (ok 30572546 = false) := ⟨by decide +kernel⟩
+def k1867 : PLift (ok 30588930 = false) := ⟨by decide +kernel⟩
+def k1868 : PLift (ok 30605314 = false) := ⟨by decide +kernel⟩
+def k1869 : PLift (ok 30621698 = false) := ⟨by decide +kernel⟩
+def k1870 : PLift (ok 30638082 = false) := ⟨by decide +kernel⟩
+def k1871 : PLift (ok 30654466 = false) := ⟨by decide +kernel⟩
+def k1872 : PLift (ok 30670850 = false) := ⟨by decide +kernel⟩
+def k1873 : PLift (ok 30687234 = false) := ⟨by decide +kernel⟩
+def k1874 : PLift (ok 30703618 = false) := ⟨by decide +kernel⟩
+def k1875 : PLift (ok 30720002 = false) := ⟨by decide +kernel⟩
+def k1876 : PLift (ok 30736386 = false) := ⟨by decide +kernel⟩
+def k1877 : PLift (ok 30752770 = false) := ⟨by decide +kernel⟩
+def k1878 : PLift (ok 30769154 = false) := ⟨by decide +kernel⟩
+def k1879 : PLift (ok 30785538 = false) := ⟨by decide +kernel⟩
+def k1880 : PLift (ok 30801922 = false) := ⟨by decide +kernel⟩
+def k1881 : PLift (ok 30818306 = false) := ⟨by decide +kernel⟩
+def k1882 : PLift (ok 30834690 = false) := ⟨by decide +kernel⟩
+def k1883 : PLift (ok 30851074 = false) := ⟨by decide +kernel⟩
+def k1884 : PLift (ok 30867458 = false) := ⟨by decide +kernel⟩
+def k1885 : PLift (ok 30883842 = false) := ⟨by decide +kernel⟩
+def k1886 : PLift (ok 30900226 = false) := ⟨by decide +kernel⟩
+def k1887 : PLift (ok 30916610 = false) := ⟨by decide +kernel⟩
+def k1888 : PLift (ok 30932994 = false) := ⟨by decide +kernel⟩
+def k1889 : PLift (ok 30949378 = false) := ⟨by decide +kernel⟩
+def k1890 : PLift (ok 30965762 = false) := ⟨by decide +kernel⟩
+def k1891 : PLift (ok 30982146 = false) := ⟨by decide +kernel⟩
+def k1892 : PLift (ok 30998530 = false) := ⟨by decide +kernel⟩
+def k1893 : PLift (ok 31014914 = false) := ⟨by decide +kernel⟩
+def k1894 : PLift (ok 31031298 = false) := ⟨by decide +kernel⟩
+def k1895 : PLift (ok 31047682 = false) := ⟨by decide +kernel⟩
+def k1896 : PLift (ok 31064066 = false) := ⟨by decide +kernel⟩
+def k1897 : PLift (ok 31080450 = false) := ⟨by decide +kernel⟩
+def k1898 : PLift (ok 31096834 = false) := ⟨by decide +kernel⟩
+def k1899 : PLift (ok 31113218 = false) := ⟨by decide +kernel⟩
+def k1900 : PLift (ok 31129602 = false) := ⟨by decide +kernel⟩
+def k1901 : PLift (ok 31145986 = false) := ⟨by decide +kernel⟩
+def k1902 : PLift (ok 31162370 = false) := ⟨by decide +kernel⟩
+def k1903 : PLift (ok 31178754 = false) := ⟨by decide +kernel⟩
+def k1904 : PLift (ok 31195138 = false) := ⟨by decide +kernel⟩
+def k1905 : PLift (ok 31211522 = false) := ⟨by decide +kernel⟩
+def k1906 : PLift (ok 31227906 = false) := ⟨by decide +kernel⟩
+def k1907 : PLift (ok 31244290 = false) := ⟨by decide +kernel⟩
+def k1908 : PLift (ok 31260674 = false) := ⟨by decide +kernel⟩
+def k1909 : PLift (ok 31277058 = false) := ⟨by decide +kernel⟩
+def k1910 : PLift (ok 31293442 = false) := ⟨by decide +kernel⟩
+def k1911 : PLift (ok 31309826 = false) := ⟨by decide +kernel⟩
+def k1912 : PLift (ok 31326210 = false) := ⟨by decide +kernel⟩
+def k1913 : PLift (ok 31342594 = false) := ⟨by decide +kernel⟩
+def k1914 : PLift (ok 31358978 = false) := ⟨by decide +kernel⟩
+def k1915 : PLift (ok 31375362 = false) := ⟨by decide +kernel⟩
+def k1916 : PLift (ok 31391746 = false) := ⟨by decide +kernel⟩
+def k1917 : PLift (ok 31408130 = false) := ⟨by decide +kernel⟩
+def k1918 : PLift (ok 31424514 = false) := ⟨by decide +kernel⟩
+def k1919 : PLift (ok 31440898 = false) := ⟨by decide +kernel⟩
+def k1920 : PLift (ok 31457282 = false) := ⟨by decide +kernel⟩
+def k1921 : PLift (ok 31473666 = false) := ⟨by decide +kernel⟩
+def k1922 : PLift (ok 31490050 = false) := ⟨by decide +kernel⟩
+def k1923 : PLift (ok 31506434 = false) := ⟨by decide +kernel⟩
+def k1924 : PLift (ok 31522818 = false) := ⟨by decide +kernel⟩
+def k1925 : PLift (ok 31539202 = false) := ⟨by decide +kernel⟩
+def k1926 : PLift (ok 31555586 = false) := ⟨by decide +kernel⟩
+def k1927 : PLift (ok 31571970 = false) := ⟨by decide +kernel⟩
+def k1928 : PLift (ok 31588354 = false) := ⟨by decide +kernel⟩
+def k1929 : PLift (ok 31604738 = false) := ⟨by decide +kernel⟩
+def k1930 : PLift (ok 31621122 = false) := ⟨by decide +kernel⟩
+def k1931 : PLift (ok 31637506 = false) := ⟨by decide +kernel⟩
+def k1932 : PLift (ok 31653890 = false) := ⟨by decide +kernel⟩
+def k1933 : PLift (ok 31670274 = false) := ⟨by decide +kernel⟩
+def k1934 : PLift (ok 31686658 = false) := ⟨by decide +kernel⟩
+def k1935 : PLift (ok 31703042 = false) := ⟨by decide +kernel⟩
+def k1936 : PLift (ok 31719426 = false) := ⟨by decide +kernel⟩
+def k1937 : PLift (ok 31735810 = false) := ⟨by decide +kernel⟩
+def k1938 : PLift (ok 31752194 = false) := ⟨by decide +kernel⟩
+def k1939 : PLift (ok 31768578 = false) := ⟨by decide +kernel⟩
+def k1940 : PLift (ok 31784962 = false) := ⟨by decide +kernel⟩
+def k1941 : PLift (ok 31801346 = false) := ⟨by decide +kernel⟩
+def k1942 : PLift (ok 31817730 = false) := ⟨by decide +kernel⟩
+def k1943 : PLift (ok 31834114 = false) := ⟨by decide +kernel⟩
+def k1944 : PLift (ok 31850498 = false) := ⟨by decide +kernel⟩
+def k1945 : PLift (ok 31863989 = false) := ⟨by decide +kernel⟩
+end P0
+namespace P1
+def m3 (x : Nat) : Nat := (Nat.mul (Nat.mul (Nat.mul x (Nat.add x 370971520)) (Nat.mul (Nat.add x 741943040) (Nat.add x 1112914560))) (Nat.mul (Nat.mul (Nat.add x 1483886080) (Nat.add x 1854857600)) (Nat.mul (Nat.add x 2225829120) (Nat.add x 2596800640))))
+def c3 (x a b : Nat) : Nat := (Nat.mul (Nat.mul (Nat.mul (Nat.sub (Nat.mod a x) 1) (Nat.sub (Nat.mod (Nat.mul a b) (Nat.add x 370971520)) 1)) (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul a b) b) (Nat.add x 741943040)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul a b) b) b) (Nat.add x 1112914560)) 1))) (Nat.mul (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) (Nat.add x 1483886080)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) (Nat.add x 1854857600)) 1)) (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) b) (Nat.add x 2225829120)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) b) b) (Nat.add x 2596800640)) 1))))
+def m4 (x : Nat) : Nat := Nat.mul (m3 x) (m3 (Nat.add x 185485760))
+def c4 (x a b : Nat) : Nat := Nat.mul (c3 x (Nat.mod a (m3 x)) (Nat.mod (Nat.mul b b) (m3 x))) (c3 (Nat.add x 185485760) (Nat.mod (Nat.mul a b) (m3 (Nat.add x 185485760))) (Nat.mod (Nat.mul b b) (m3 (Nat.add x 185485760))))
+def m5 (x : Nat) : Nat := Nat.mul (m4 x) (m4 (Nat.add x 92742880))
+def c5 (x a b : Nat) : Nat := Nat.mul (c4 x (Nat.mod a (m4 x)) (Nat.mod (Nat.mul b b) (m4 x))) (c4 (Nat.add x 92742880) (Nat.mod (Nat.mul a b) (m4 (Nat.add x 92742880))) (Nat.mod (Nat.mul b b) (m4 (Nat.add x 92742880))))
+def m6 (x : Nat) : Nat := Nat.mul (m5 x) (m5 (Nat.add x 46371440))
+def c6 (x a b : Nat) : Nat := Nat.mul (c5 x (Nat.mod a (m5 x)) (Nat.mod (Nat.mul b b) (m5 x))) (c5 (Nat.add x 46371440) (Nat.mod (Nat.mul a b) (m5 (Nat.add x 46371440))) (Nat.mod (Nat.mul b b) (m5 (Nat.add x 46371440))))
+def m7 (x : Nat) : Nat := Nat.mul (m6 x) (m6 (Nat.add x 23185720))
+def c7 (x a b : Nat) : Nat := Nat.mul (c6 x (Nat.mod a (m6 x)) (Nat.mod (Nat.mul b b) (m6 x))) (c6 (Nat.add x 23185720) (Nat.mod (Nat.mul a b) (m6 (Nat.add x 23185720))) (Nat.mod (Nat.mul b b) (m6 (Nat.add x 23185720))))
+def m8 (x : Nat) : Nat := Nat.mul (m7 x) (m7 (Nat.add x 11592860))
+def c8 (x a b : Nat) : Nat := Nat.mul (c7 x (Nat.mod a (m7 x)) (Nat.mod (Nat.mul b b) (m7 x))) (c7 (Nat.add x 11592860) (Nat.mod (Nat.mul a b) (m7 (Nat.add x 11592860))) (Nat.mod (Nat.mul b b) (m7 (Nat.add x 11592860))))
+def m9 (x : Nat) : Nat := Nat.mul (m8 x) (m8 (Nat.add x 5796430))
+def c9 (x a b : Nat) : Nat := Nat.mul (c8 x (Nat.mod a (m8 x)) (Nat.mod (Nat.mul b b) (m8 x))) (c8 (Nat.add x 5796430) (Nat.mod (Nat.mul a b) (m8 (Nat.add x 5796430))) (Nat.mod (Nat.mul b b) (m8 (Nat.add x 5796430))))
+def po (m : Nat) : Nat → Nat → Nat
+| 0, _ => 1
+| n+1,e => Nat.mod (Nat.mul (Nat.add 1 (Nat.mod e 2)) (Nat.pow (po m n (Nat.div e 2)) 2)) m
+def root (x : Nat) : Nat := c9 x (po (m9 x) 68 (Nat.sub (Nat.mul 5796431 x) 1)) (po (m9 x) 45 33598606541330)
+def b0 (x : Nat) : Nat := root x
+def b1 (x : Nat) : Nat := Nat.mul (b0 x) (b0 (Nat.add x 2967772160))
+def b2 (x : Nat) : Nat := Nat.mul (b1 x) (b1 (Nat.add x 5935544320))
+def b3 (x : Nat) : Nat := Nat.mul (b2 x) (b2 (Nat.add x 11871088640))
+def b4 (x : Nat) : Nat := Nat.mul (b3 x) (b3 (Nat.add x 23742177280))
+def b5 (x : Nat) : Nat := Nat.mul (b4 x) (b4 (Nat.add x 47484354560))
+def ok (j : Nat) : Bool := Nat.beq (b5 (Nat.add 1 (Nat.mul 5796430 j))) 0
+def k0 : PLift (ok 2 = false) := ⟨by decide +kernel⟩
+def k1 : PLift (ok 16386 = false) := ⟨by decide +kernel⟩
+def k2 : PLift (ok 32770 = false) := ⟨by decide +kernel⟩
+def k3 : PLift (ok 49154 = false) := ⟨by decide +kernel⟩
+def k4 : PLift (ok 65538 = false) := ⟨by decide +kernel⟩
+def k5 : PLift (ok 81922 = false) := ⟨by decide +kernel⟩
+def k6 : PLift (ok 98306 = false) := ⟨by decide +kernel⟩
+def k7 : PLift (ok 114690 = false) := ⟨by decide +kernel⟩
+def k8 : PLift (ok 131074 = false) := ⟨by decide +kernel⟩
+def k9 : PLift (ok 147458 = false) := ⟨by decide +kernel⟩
+def k10 : PLift (ok 163842 = false) := ⟨by decide +kernel⟩
+def k11 : PLift (ok 180226 = false) := ⟨by decide +kernel⟩
+def k12 : PLift (ok 196610 = false) := ⟨by decide +kernel⟩
+def k13 : PLift (ok 212994 = false) := ⟨by decide +kernel⟩
+def k14 : PLift (ok 229378 = false) := ⟨by decide +kernel⟩
+def k15 : PLift (ok 245762 = false) := ⟨by decide +kernel⟩
+def k16 : PLift (ok 262146 = false) := ⟨by decide +kernel⟩
+def k17 : PLift (ok 278530 = false) := ⟨by decide +kernel⟩
+def k18 : PLift (ok 294914 = false) := ⟨by decide +kernel⟩
+def k19 : PLift (ok 311298 = false) := ⟨by decide +kernel⟩
+def k20 : PLift (ok 327682 = false) := ⟨by decide +kernel⟩
+def k21 : PLift (ok 344066 = false) := ⟨by decide +kernel⟩
+def k22 : PLift (ok 360450 = false) := ⟨by decide +kernel⟩
+def k23 : PLift (ok 376834 = false) := ⟨by decide +kernel⟩
+def k24 : PLift (ok 393218 = false) := ⟨by decide +kernel⟩
+def k25 : PLift (ok 409602 = false) := ⟨by decide +kernel⟩
+def k26 : PLift (ok 425986 = false) := ⟨by decide +kernel⟩
+def k27 : PLift (ok 442370 = false) := ⟨by decide +kernel⟩
+def k28 : PLift (ok 458754 = false) := ⟨by decide +kernel⟩
+def k29 : PLift (ok 475138 = false) := ⟨by decide +kernel⟩
+def k30 : PLift (ok 491522 = false) := ⟨by decide +kernel⟩
+def k31 : PLift (ok 507906 = false) := ⟨by decide +kernel⟩
+def k32 : PLift (ok 524290 = false) := ⟨by decide +kernel⟩
+def k33 : PLift (ok 540674 = false) := ⟨by decide +kernel⟩
+def k34 : PLift (ok 557058 = false) := ⟨by decide +kernel⟩
+def k35 : PLift (ok 573442 = false) := ⟨by decide +kernel⟩
+def k36 : PLift (ok 589826 = false) := ⟨by decide +kernel⟩
+def k37 : PLift (ok 606210 = false) := ⟨by decide +kernel⟩
+def k38 : PLift (ok 622594 = false) := ⟨by decide +kernel⟩
+def k39 : PLift (ok 638978 = false) := ⟨by decide +kernel⟩
+def k40 : PLift (ok 655362 = false) := ⟨by decide +kernel⟩
+def k41 : PLift (ok 671746 = false) := ⟨by decide +kernel⟩
+def k42 : PLift (ok 688130 = false) := ⟨by decide +kernel⟩
+def k43 : PLift (ok 704514 = false) := ⟨by decide +kernel⟩
+def k44 : PLift (ok 720898 = false) := ⟨by decide +kernel⟩
+def k45 : PLift (ok 737282 = false) := ⟨by decide +kernel⟩
+def k46 : PLift (ok 753666 = false) := ⟨by decide +kernel⟩
+def k47 : PLift (ok 770050 = false) := ⟨by decide +kernel⟩
+def k48 : PLift (ok 786434 = false) := ⟨by decide +kernel⟩
+def k49 : PLift (ok 802818 = false) := ⟨by decide +kernel⟩
+def k50 : PLift (ok 819202 = false) := ⟨by decide +kernel⟩
+def k51 : PLift (ok 835586 = false) := ⟨by decide +kernel⟩
+def k52 : PLift (ok 851970 = false) := ⟨by decide +kernel⟩
+def k53 : PLift (ok 868354 = false) := ⟨by decide +kernel⟩
+def k54 : PLift (ok 884738 = false) := ⟨by decide +kernel⟩
+def k55 : PLift (ok 901122 = false) := ⟨by decide +kernel⟩
+def k56 : PLift (ok 917506 = false) := ⟨by decide +kernel⟩
+def k57 : PLift (ok 933890 = false) := ⟨by decide +kernel⟩
+def k58 : PLift (ok 950274 = false) := ⟨by decide +kernel⟩
+def k59 : PLift (ok 966658 = false) := ⟨by decide +kernel⟩
+def k60 : PLift (ok 983042 = false) := ⟨by decide +kernel⟩
+def k61 : PLift (ok 999426 = false) := ⟨by decide +kernel⟩
+def k62 : PLift (ok 1015810 = false) := ⟨by decide +kernel⟩
+def k63 : PLift (ok 1032194 = false) := ⟨by decide +kernel⟩
+def k64 : PLift (ok 1048578 = false) := ⟨by decide +kernel⟩
+def k65 : PLift (ok 1064962 = false) := ⟨by decide +kernel⟩
+def k66 : PLift (ok 1081346 = false) := ⟨by decide +kernel⟩
+def k67 : PLift (ok 1097730 = false) := ⟨by decide +kernel⟩
+def k68 : PLift (ok 1114114 = false) := ⟨by decide +kernel⟩
+def k69 : PLift (ok 1130498 = false) := ⟨by decide +kernel⟩
+def k70 : PLift (ok 1146882 = false) := ⟨by decide +kernel⟩
+def k71 : PLift (ok 1163266 = false) := ⟨by decide +kernel⟩
+def k72 : PLift (ok 1179650 = false) := ⟨by decide +kernel⟩
+def k73 : PLift (ok 1196034 = false) := ⟨by decide +kernel⟩
+def k74 : PLift (ok 1212418 = false) := ⟨by decide +kernel⟩
+def k75 : PLift (ok 1228802 = false) := ⟨by decide +kernel⟩
+def k76 : PLift (ok 1245186 = false) := ⟨by decide +kernel⟩
+def k77 : PLift (ok 1261570 = false) := ⟨by decide +kernel⟩
+def k78 : PLift (ok 1277954 = false) := ⟨by decide +kernel⟩
+def k79 : PLift (ok 1294338 = false) := ⟨by decide +kernel⟩
+def k80 : PLift (ok 1310722 = false) := ⟨by decide +kernel⟩
+def k81 : PLift (ok 1327106 = false) := ⟨by decide +kernel⟩
+def k82 : PLift (ok 1343490 = false) := ⟨by decide +kernel⟩
+def k83 : PLift (ok 1359874 = false) := ⟨by decide +kernel⟩
+def k84 : PLift (ok 1376258 = false) := ⟨by decide +kernel⟩
+def k85 : PLift (ok 1392642 = false) := ⟨by decide +kernel⟩
+def k86 : PLift (ok 1409026 = false) := ⟨by decide +kernel⟩
+def k87 : PLift (ok 1425410 = false) := ⟨by decide +kernel⟩
+def k88 : PLift (ok 1441794 = false) := ⟨by decide +kernel⟩
+def k89 : PLift (ok 1458178 = false) := ⟨by decide +kernel⟩
+def k90 : PLift (ok 1474562 = false) := ⟨by decide +kernel⟩
+def k91 : PLift (ok 1490946 = false) := ⟨by decide +kernel⟩
+def k92 : PLift (ok 1507330 = false) := ⟨by decide +kernel⟩
+def k93 : PLift (ok 1523714 = false) := ⟨by decide +kernel⟩
+def k94 : PLift (ok 1540098 = false) := ⟨by decide +kernel⟩
+def k95 : PLift (ok 1556482 = false) := ⟨by decide +kernel⟩
+def k96 : PLift (ok 1572866 = false) := ⟨by decide +kernel⟩
+def k97 : PLift (ok 1589250 = false) := ⟨by decide +kernel⟩
+def k98 : PLift (ok 1605634 = false) := ⟨by decide +kernel⟩
+def k99 : PLift (ok 1622018 = false) := ⟨by decide +kernel⟩
+def k100 : PLift (ok 1638402 = false) := ⟨by decide +kernel⟩
+def k101 : PLift (ok 1654786 = false) := ⟨by decide +kernel⟩
+def k102 : PLift (ok 1671170 = false) := ⟨by decide +kernel⟩
+def k103 : PLift (ok 1687554 = false) := ⟨by decide +kernel⟩
+def k104 : PLift (ok 1703938 = false) := ⟨by decide +kernel⟩
+def k105 : PLift (ok 1720322 = false) := ⟨by decide +kernel⟩
+def k106 : PLift (ok 1736706 = false) := ⟨by decide +kernel⟩
+def k107 : PLift (ok 1753090 = false) := ⟨by decide +kernel⟩
+def k108 : PLift (ok 1769474 = false) := ⟨by decide +kernel⟩
+def k109 : PLift (ok 1785858 = false) := ⟨by decide +kernel⟩
+def k110 : PLift (ok 1802242 = false) := ⟨by decide +kernel⟩
+def k111 : PLift (ok 1818626 = false) := ⟨by decide +kernel⟩
+def k112 : PLift (ok 1835010 = false) := ⟨by decide +kernel⟩
+def k113 : PLift (ok 1851394 = false) := ⟨by decide +kernel⟩
+def k114 : PLift (ok 1867778 = false) := ⟨by decide +kernel⟩
+def k115 : PLift (ok 1884162 = false) := ⟨by decide +kernel⟩
+def k116 : PLift (ok 1900546 = false) := ⟨by decide +kernel⟩
+def k117 : PLift (ok 1916930 = false) := ⟨by decide +kernel⟩
+def k118 : PLift (ok 1933314 = false) := ⟨by decide +kernel⟩
+def k119 : PLift (ok 1949698 = false) := ⟨by decide +kernel⟩
+def k120 : PLift (ok 1966082 = false) := ⟨by decide +kernel⟩
+def k121 : PLift (ok 1982466 = false) := ⟨by decide +kernel⟩
+def k122 : PLift (ok 1998850 = false) := ⟨by decide +kernel⟩
+def k123 : PLift (ok 2015234 = false) := ⟨by decide +kernel⟩
+def k124 : PLift (ok 2031618 = false) := ⟨by decide +kernel⟩
+def k125 : PLift (ok 2048002 = false) := ⟨by decide +kernel⟩
+def k126 : PLift (ok 2064386 = false) := ⟨by decide +kernel⟩
+def k127 : PLift (ok 2080770 = false) := ⟨by decide +kernel⟩
+def k128 : PLift (ok 2097154 = false) := ⟨by decide +kernel⟩
+def k129 : PLift (ok 2113538 = false) := ⟨by decide +kernel⟩
+def k130 : PLift (ok 2129922 = false) := ⟨by decide +kernel⟩
+def k131 : PLift (ok 2146306 = false) := ⟨by decide +kernel⟩
+def k132 : PLift (ok 2162690 = false) := ⟨by decide +kernel⟩
+def k133 : PLift (ok 2179074 = false) := ⟨by decide +kernel⟩
+def k134 : PLift (ok 2195458 = false) := ⟨by decide +kernel⟩
+def k135 : PLift (ok 2211842 = false) := ⟨by decide +kernel⟩
+def k136 : PLift (ok 2228226 = false) := ⟨by decide +kernel⟩
+def k137 : PLift (ok 2244610 = false) := ⟨by decide +kernel⟩
+def k138 : PLift (ok 2260994 = false) := ⟨by decide +kernel⟩
+def k139 : PLift (ok 2277378 = false) := ⟨by decide +kernel⟩
+def k140 : PLift (ok 2293762 = false) := ⟨by decide +kernel⟩
+def k141 : PLift (ok 2310146 = false) := ⟨by decide +kernel⟩
+def k142 : PLift (ok 2326530 = false) := ⟨by decide +kernel⟩
+def k143 : PLift (ok 2342914 = false) := ⟨by decide +kernel⟩
+def k144 : PLift (ok 2359298 = false) := ⟨by decide +kernel⟩
+def k145 : PLift (ok 2375682 = false) := ⟨by decide +kernel⟩
+def k146 : PLift (ok 2392066 = false) := ⟨by decide +kernel⟩
+def k147 : PLift (ok 2408450 = false) := ⟨by decide +kernel⟩
+def k148 : PLift (ok 2424834 = false) := ⟨by decide +kernel⟩
+def k149 : PLift (ok 2441218 = false) := ⟨by decide +kernel⟩
+def k150 : PLift (ok 2457602 = false) := ⟨by decide +kernel⟩
+def k151 : PLift (ok 2473986 = false) := ⟨by decide +kernel⟩
+def k152 : PLift (ok 2490370 = false) := ⟨by decide +kernel⟩
+def k153 : PLift (ok 2506754 = false) := ⟨by decide +kernel⟩
+def k154 : PLift (ok 2523138 = false) := ⟨by decide +kernel⟩
+def k155 : PLift (ok 2539522 = false) := ⟨by decide +kernel⟩
+def k156 : PLift (ok 2555906 = false) := ⟨by decide +kernel⟩
+def k157 : PLift (ok 2572290 = false) := ⟨by decide +kernel⟩
+def k158 : PLift (ok 2588674 = false) := ⟨by decide +kernel⟩
+def k159 : PLift (ok 2605058 = false) := ⟨by decide +kernel⟩
+def k160 : PLift (ok 2621442 = false) := ⟨by decide +kernel⟩
+def k161 : PLift (ok 2637826 = false) := ⟨by decide +kernel⟩
+def k162 : PLift (ok 2654210 = false) := ⟨by decide +kernel⟩
+def k163 : PLift (ok 2670594 = false) := ⟨by decide +kernel⟩
+def k164 : PLift (ok 2686978 = false) := ⟨by decide +kernel⟩
+def k165 : PLift (ok 2703362 = false) := ⟨by decide +kernel⟩
+def k166 : PLift (ok 2719746 = false) := ⟨by decide +kernel⟩
+def k167 : PLift (ok 2736130 = false) := ⟨by decide +kernel⟩
+def k168 : PLift (ok 2752514 = false) := ⟨by decide +kernel⟩
+def k169 : PLift (ok 2768898 = false) := ⟨by decide +kernel⟩
+def k170 : PLift (ok 2785282 = false) := ⟨by decide +kernel⟩
+def k171 : PLift (ok 2801666 = false) := ⟨by decide +kernel⟩
+def k172 : PLift (ok 2818050 = false) := ⟨by decide +kernel⟩
+def k173 : PLift (ok 2834434 = false) := ⟨by decide +kernel⟩
+def k174 : PLift (ok 2850818 = false) := ⟨by decide +kernel⟩
+def k175 : PLift (ok 2867202 = false) := ⟨by decide +kernel⟩
+def k176 : PLift (ok 2883586 = false) := ⟨by decide +kernel⟩
+def k177 : PLift (ok 2899970 = false) := ⟨by decide +kernel⟩
+def k178 : PLift (ok 2916354 = false) := ⟨by decide +kernel⟩
+def k179 : PLift (ok 2932738 = false) := ⟨by decide +kernel⟩
+def k180 : PLift (ok 2949122 = false) := ⟨by decide +kernel⟩
+def k181 : PLift (ok 2965506 = false) := ⟨by decide +kernel⟩
+def k182 : PLift (ok 2981890 = false) := ⟨by decide +kernel⟩
+def k183 : PLift (ok 2998274 = false) := ⟨by decide +kernel⟩
+def k184 : PLift (ok 3014658 = false) := ⟨by decide +kernel⟩
+def k185 : PLift (ok 3031042 = false) := ⟨by decide +kernel⟩
+def k186 : PLift (ok 3047426 = false) := ⟨by decide +kernel⟩
+def k187 : PLift (ok 3063810 = false) := ⟨by decide +kernel⟩
+def k188 : PLift (ok 3080194 = false) := ⟨by decide +kernel⟩
+def k189 : PLift (ok 3096578 = false) := ⟨by decide +kernel⟩
+def k190 : PLift (ok 3112962 = false) := ⟨by decide +kernel⟩
+def k191 : PLift (ok 3129346 = false) := ⟨by decide +kernel⟩
+def k192 : PLift (ok 3145730 = false) := ⟨by decide +kernel⟩
+def k193 : PLift (ok 3162114 = false) := ⟨by decide +kernel⟩
+def k194 : PLift (ok 3178498 = false) := ⟨by decide +kernel⟩
+def k195 : PLift (ok 3194882 = false) := ⟨by decide +kernel⟩
+def k196 : PLift (ok 3211266 = false) := ⟨by decide +kernel⟩
+def k197 : PLift (ok 3227650 = false) := ⟨by decide +kernel⟩
+def k198 : PLift (ok 3244034 = false) := ⟨by decide +kernel⟩
+def k199 : PLift (ok 3260418 = false) := ⟨by decide +kernel⟩
+def k200 : PLift (ok 3276802 = false) := ⟨by decide +kernel⟩
+def k201 : PLift (ok 3293186 = false) := ⟨by decide +kernel⟩
+def k202 : PLift (ok 3309570 = false) := ⟨by decide +kernel⟩
+def k203 : PLift (ok 3325954 = false) := ⟨by decide +kernel⟩
+def k204 : PLift (ok 3342338 = false) := ⟨by decide +kernel⟩
+def k205 : PLift (ok 3358722 = false) := ⟨by decide +kernel⟩
+def k206 : PLift (ok 3375106 = false) := ⟨by decide +kernel⟩
+def k207 : PLift (ok 3391490 = false) := ⟨by decide +kernel⟩
+def k208 : PLift (ok 3407874 = false) := ⟨by decide +kernel⟩
+def k209 : PLift (ok 3424258 = false) := ⟨by decide +kernel⟩
+def k210 : PLift (ok 3440642 = false) := ⟨by decide +kernel⟩
+def k211 : PLift (ok 3457026 = false) := ⟨by decide +kernel⟩
+def k212 : PLift (ok 3473410 = false) := ⟨by decide +kernel⟩
+def k213 : PLift (ok 3489794 = false) := ⟨by decide +kernel⟩
+def k214 : PLift (ok 3506178 = false) := ⟨by decide +kernel⟩
+def k215 : PLift (ok 3522562 = false) := ⟨by decide +kernel⟩
+def k216 : PLift (ok 3538946 = false) := ⟨by decide +kernel⟩
+def k217 : PLift (ok 3555330 = false) := ⟨by decide +kernel⟩
+def k218 : PLift (ok 3571714 = false) := ⟨by decide +kernel⟩
+def k219 : PLift (ok 3588098 = false) := ⟨by decide +kernel⟩
+def k220 : PLift (ok 3604482 = false) := ⟨by decide +kernel⟩
+def k221 : PLift (ok 3620866 = false) := ⟨by decide +kernel⟩
+def k222 : PLift (ok 3637250 = false) := ⟨by decide +kernel⟩
+def k223 : PLift (ok 3653634 = false) := ⟨by decide +kernel⟩
+def k224 : PLift (ok 3670018 = false) := ⟨by decide +kernel⟩
+def k225 : PLift (ok 3686402 = false) := ⟨by decide +kernel⟩
+def k226 : PLift (ok 3702786 = false) := ⟨by decide +kernel⟩
+def k227 : PLift (ok 3719170 = false) := ⟨by decide +kernel⟩
+def k228 : PLift (ok 3735554 = false) := ⟨by decide +kernel⟩
+def k229 : PLift (ok 3751938 = false) := ⟨by decide +kernel⟩
+def k230 : PLift (ok 3768322 = false) := ⟨by decide +kernel⟩
+def k231 : PLift (ok 3784706 = false) := ⟨by decide +kernel⟩
+def k232 : PLift (ok 3801090 = false) := ⟨by decide +kernel⟩
+def k233 : PLift (ok 3817474 = false) := ⟨by decide +kernel⟩
+def k234 : PLift (ok 3833858 = false) := ⟨by decide +kernel⟩
+def k235 : PLift (ok 3850242 = false) := ⟨by decide +kernel⟩
+def k236 : PLift (ok 3866626 = false) := ⟨by decide +kernel⟩
+def k237 : PLift (ok 3883010 = false) := ⟨by decide +kernel⟩
+def k238 : PLift (ok 3899394 = false) := ⟨by decide +kernel⟩
+def k239 : PLift (ok 3915778 = false) := ⟨by decide +kernel⟩
+def k240 : PLift (ok 3932162 = false) := ⟨by decide +kernel⟩
+def k241 : PLift (ok 3948546 = false) := ⟨by decide +kernel⟩
+def k242 : PLift (ok 3964930 = false) := ⟨by decide +kernel⟩
+def k243 : PLift (ok 3981314 = false) := ⟨by decide +kernel⟩
+def k244 : PLift (ok 3997698 = false) := ⟨by decide +kernel⟩
+def k245 : PLift (ok 4014082 = false) := ⟨by decide +kernel⟩
+def k246 : PLift (ok 4030466 = false) := ⟨by decide +kernel⟩
+def k247 : PLift (ok 4046850 = false) := ⟨by decide +kernel⟩
+def k248 : PLift (ok 4063234 = false) := ⟨by decide +kernel⟩
+def k249 : PLift (ok 4079618 = false) := ⟨by decide +kernel⟩
+def k250 : PLift (ok 4096002 = false) := ⟨by decide +kernel⟩
+def k251 : PLift (ok 4112386 = false) := ⟨by decide +kernel⟩
+def k252 : PLift (ok 4128770 = false) := ⟨by decide +kernel⟩
+def k253 : PLift (ok 4145154 = false) := ⟨by decide +kernel⟩
+def k254 : PLift (ok 4161538 = false) := ⟨by decide +kernel⟩
+def k255 : PLift (ok 4177922 = false) := ⟨by decide +kernel⟩
+def k256 : PLift (ok 4194306 = false) := ⟨by decide +kernel⟩
+def k257 : PLift (ok 4210690 = false) := ⟨by decide +kernel⟩
+def k258 : PLift (ok 4227074 = false) := ⟨by decide +kernel⟩
+def k259 : PLift (ok 4243458 = false) := ⟨by decide +kernel⟩
+def k260 : PLift (ok 4259842 = false) := ⟨by decide +kernel⟩
+def k261 : PLift (ok 4276226 = false) := ⟨by decide +kernel⟩
+def k262 : PLift (ok 4292610 = false) := ⟨by decide +kernel⟩
+def k263 : PLift (ok 4308994 = false) := ⟨by decide +kernel⟩
+def k264 : PLift (ok 4325378 = false) := ⟨by decide +kernel⟩
+def k265 : PLift (ok 4341762 = false) := ⟨by decide +kernel⟩
+def k266 : PLift (ok 4358146 = false) := ⟨by decide +kernel⟩
+def k267 : PLift (ok 4374530 = false) := ⟨by decide +kernel⟩
+def k268 : PLift (ok 4390914 = false) := ⟨by decide +kernel⟩
+def k269 : PLift (ok 4407298 = false) := ⟨by decide +kernel⟩
+def k270 : PLift (ok 4423682 = false) := ⟨by decide +kernel⟩
+def k271 : PLift (ok 4440066 = false) := ⟨by decide +kernel⟩
+def k272 : PLift (ok 4456450 = false) := ⟨by decide +kernel⟩
+def k273 : PLift (ok 4472834 = false) := ⟨by decide +kernel⟩
+def k274 : PLift (ok 4489218 = false) := ⟨by decide +kernel⟩
+def k275 : PLift (ok 4505602 = false) := ⟨by decide +kernel⟩
+def k276 : PLift (ok 4521986 = false) := ⟨by decide +kernel⟩
+def k277 : PLift (ok 4538370 = false) := ⟨by decide +kernel⟩
+def k278 : PLift (ok 4554754 = false) := ⟨by decide +kernel⟩
+def k279 : PLift (ok 4571138 = false) := ⟨by decide +kernel⟩
+def k280 : PLift (ok 4587522 = false) := ⟨by decide +kernel⟩
+def k281 : PLift (ok 4603906 = false) := ⟨by decide +kernel⟩
+def k282 : PLift (ok 4620290 = false) := ⟨by decide +kernel⟩
+def k283 : PLift (ok 4636674 = false) := ⟨by decide +kernel⟩
+def k284 : PLift (ok 4653058 = false) := ⟨by decide +kernel⟩
+def k285 : PLift (ok 4669442 = false) := ⟨by decide +kernel⟩
+def k286 : PLift (ok 4685826 = false) := ⟨by decide +kernel⟩
+def k287 : PLift (ok 4702210 = false) := ⟨by decide +kernel⟩
+def k288 : PLift (ok 4718594 = false) := ⟨by decide +kernel⟩
+def k289 : PLift (ok 4734978 = false) := ⟨by decide +kernel⟩
+def k290 : PLift (ok 4751362 = false) := ⟨by decide +kernel⟩
+def k291 : PLift (ok 4767746 = false) := ⟨by decide +kernel⟩
+def k292 : PLift (ok 4784130 = false) := ⟨by decide +kernel⟩
+def k293 : PLift (ok 4800514 = false) := ⟨by decide +kernel⟩
+def k294 : PLift (ok 4816898 = false) := ⟨by decide +kernel⟩
+def k295 : PLift (ok 4833282 = false) := ⟨by decide +kernel⟩
+def k296 : PLift (ok 4849666 = false) := ⟨by decide +kernel⟩
+def k297 : PLift (ok 4866050 = false) := ⟨by decide +kernel⟩
+def k298 : PLift (ok 4882434 = false) := ⟨by decide +kernel⟩
+def k299 : PLift (ok 4898818 = false) := ⟨by decide +kernel⟩
+def k300 : PLift (ok 4915202 = false) := ⟨by decide +kernel⟩
+def k301 : PLift (ok 4931586 = false) := ⟨by decide +kernel⟩
+def k302 : PLift (ok 4947970 = false) := ⟨by decide +kernel⟩
+def k303 : PLift (ok 4964354 = false) := ⟨by decide +kernel⟩
+def k304 : PLift (ok 4980738 = false) := ⟨by decide +kernel⟩
+def k305 : PLift (ok 4997122 = false) := ⟨by decide +kernel⟩
+def k306 : PLift (ok 5013506 = false) := ⟨by decide +kernel⟩
+def k307 : PLift (ok 5029890 = false) := ⟨by decide +kernel⟩
+def k308 : PLift (ok 5046274 = false) := ⟨by decide +kernel⟩
+def k309 : PLift (ok 5062658 = false) := ⟨by decide +kernel⟩
+def k310 : PLift (ok 5079042 = false) := ⟨by decide +kernel⟩
+def k311 : PLift (ok 5084477 = false) := ⟨by decide +kernel⟩
+end P1
+namespace P2
+def m3 (x : Nat) : Nat := (Nat.mul (Nat.mul (Nat.mul x (Nat.add x 816137344)) (Nat.mul (Nat.add x 1632274688) (Nat.add x 2448412032))) (Nat.mul (Nat.mul (Nat.add x 3264549376) (Nat.add x 4080686720)) (Nat.mul (Nat.add x 4896824064) (Nat.add x 5712961408))))
+def c3 (x a b : Nat) : Nat := (Nat.mul (Nat.mul (Nat.mul (Nat.sub (Nat.mod a x) 1) (Nat.sub (Nat.mod (Nat.mul a b) (Nat.add x 816137344)) 1)) (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul a b) b) (Nat.add x 1632274688)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul a b) b) b) (Nat.add x 2448412032)) 1))) (Nat.mul (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) (Nat.add x 3264549376)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) (Nat.add x 4080686720)) 1)) (Nat.mul (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) b) (Nat.add x 4896824064)) 1) (Nat.sub (Nat.mod (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul a b) b) b) b) b) b) b) (Nat.add x 5712961408)) 1))))
+def m4 (x : Nat) : Nat := Nat.mul (m3 x) (m3 (Nat.add x 408068672))
+def c4 (x a b : Nat) : Nat := Nat.mul (c3 x (Nat.mod a (m3 x)) (Nat.mod (Nat.mul b b) (m3 x))) (c3 (Nat.add x 408068672) (Nat.mod (Nat.mul a b) (m3 (Nat.add x 408068672))) (Nat.mod (Nat.mul b b) (m3 (Nat.add x 408068672))))
+def m5 (x : Nat) : Nat := Nat.mul (m4 x) (m4 (Nat.add x 204034336))
+def c5 (x a b : Nat) : Nat := Nat.mul (c4 x (Nat.mod a (m4 x)) (Nat.mod (Nat.mul b b) (m4 x))) (c4 (Nat.add x 204034336) (Nat.mod (Nat.mul a b) (m4 (Nat.add x 204034336))) (Nat.mod (Nat.mul b b) (m4 (Nat.add x 204034336))))
+def m6 (x : Nat) : Nat := Nat.mul (m5 x) (m5 (Nat.add x 102017168))
+def c6 (x a b : Nat) : Nat := Nat.mul (c5 x (Nat.mod a (m5 x)) (Nat.mod (Nat.mul b b) (m5 x))) (c5 (Nat.add x 102017168) (Nat.mod (Nat.mul a b) (m5 (Nat.add x 102017168))) (Nat.mod (Nat.mul b b) (m5 (Nat.add x 102017168))))
+def m7 (x : Nat) : Nat := Nat.mul (m6 x) (m6 (Nat.add x 51008584))
+def c7 (x a b : Nat) : Nat := Nat.mul (c6 x (Nat.mod a (m6 x)) (Nat.mod (Nat.mul b b) (m6 x))) (c6 (Nat.add x 51008584) (Nat.mod (Nat.mul a b) (m6 (Nat.add x 51008584))) (Nat.mod (Nat.mul b b) (m6 (Nat.add x 51008584))))
+def m8 (x : Nat) : Nat := Nat.mul (m7 x) (m7 (Nat.add x 25504292))
+def c8 (x a b : Nat) : Nat := Nat.mul (c7 x (Nat.mod a (m7 x)) (Nat.mod (Nat.mul b b) (m7 x))) (c7 (Nat.add x 25504292) (Nat.mod (Nat.mul a b) (m7 (Nat.add x 25504292))) (Nat.mod (Nat.mul b b) (m7 (Nat.add x 25504292))))
+def m9 (x : Nat) : Nat := Nat.mul (m8 x) (m8 (Nat.add x 12752146))
+def c9 (x a b : Nat) : Nat := Nat.mul (c8 x (Nat.mod a (m8 x)) (Nat.mod (Nat.mul b b) (m8 x))) (c8 (Nat.add x 12752146) (Nat.mod (Nat.mul a b) (m8 (Nat.add x 12752146))) (Nat.mod (Nat.mul b b) (m8 (Nat.add x 12752146))))
+def po (m : Nat) : Nat → Nat → Nat
+| 0, _ => 1
+| n+1,e => Nat.mod (Nat.mul (Nat.add 1 (Nat.mod e 2)) (Nat.pow (po m n (Nat.div e 2)) 2)) m
+def root (x : Nat) : Nat := c9 x (po (m9 x) 68 (Nat.sub (Nat.mul 12752147 x) 1)) (po (m9 x) 48 162617240357462)
+def b0 (x : Nat) : Nat := root x
+def b1 (x : Nat) : Nat := Nat.mul (b0 x) (b0 (Nat.add x 6529098752))
+def b2 (x : Nat) : Nat := Nat.mul (b1 x) (b1 (Nat.add x 13058197504))
+def b3 (x : Nat) : Nat := Nat.mul (b2 x) (b2 (Nat.add x 26116395008))
+def b4 (x : Nat) : Nat := Nat.mul (b3 x) (b3 (Nat.add x 52232790016))
+def b5 (x : Nat) : Nat := Nat.mul (b4 x) (b4 (Nat.add x 104465580032))
+def ok (j : Nat) : Bool := Nat.beq (b5 (Nat.add 1 (Nat.mul 12752146 j))) 0
+def k0 : PLift (ok 2 = false) := ⟨by decide +kernel⟩
+def k1 : PLift (ok 16386 = false) := ⟨by decide +kernel⟩
+def k2 : PLift (ok 32770 = false) := ⟨by decide +kernel⟩
+def k3 : PLift (ok 49154 = false) := ⟨by decide +kernel⟩
+def k4 : PLift (ok 65538 = false) := ⟨by decide +kernel⟩
+def k5 : PLift (ok 81922 = false) := ⟨by decide +kernel⟩
+def k6 : PLift (ok 98306 = false) := ⟨by decide +kernel⟩
+def k7 : PLift (ok 114690 = false) := ⟨by decide +kernel⟩
+def k8 : PLift (ok 131074 = false) := ⟨by decide +kernel⟩
+def k9 : PLift (ok 147458 = false) := ⟨by decide +kernel⟩
+def k10 : PLift (ok 163842 = false) := ⟨by decide +kernel⟩
+def k11 : PLift (ok 180226 = false) := ⟨by decide +kernel⟩
+def k12 : PLift (ok 196610 = false) := ⟨by decide +kernel⟩
+def k13 : PLift (ok 212994 = false) := ⟨by decide +kernel⟩
+def k14 : PLift (ok 229378 = false) := ⟨by decide +kernel⟩
+def k15 : PLift (ok 245762 = false) := ⟨by decide +kernel⟩
+def k16 : PLift (ok 262146 = false) := ⟨by decide +kernel⟩
+def k17 : PLift (ok 278530 = false) := ⟨by decide +kernel⟩
+def k18 : PLift (ok 294914 = false) := ⟨by decide +kernel⟩
+def k19 : PLift (ok 311298 = false) := ⟨by decide +kernel⟩
+def k20 : PLift (ok 327682 = false) := ⟨by decide +kernel⟩
+def k21 : PLift (ok 344066 = false) := ⟨by decide +kernel⟩
+def k22 : PLift (ok 360450 = false) := ⟨by decide +kernel⟩
+def k23 : PLift (ok 376834 = false) := ⟨by decide +kernel⟩
+def k24 : PLift (ok 393218 = false) := ⟨by decide +kernel⟩
+def k25 : PLift (ok 409602 = false) := ⟨by decide +kernel⟩
+def k26 : PLift (ok 425986 = false) := ⟨by decide +kernel⟩
+def k27 : PLift (ok 442370 = false) := ⟨by decide +kernel⟩
+def k28 : PLift (ok 458754 = false) := ⟨by decide +kernel⟩
+def k29 : PLift (ok 475138 = false) := ⟨by decide +kernel⟩
+def k30 : PLift (ok 491522 = false) := ⟨by decide +kernel⟩
+def k31 : PLift (ok 507906 = false) := ⟨by decide +kernel⟩
+def k32 : PLift (ok 524290 = false) := ⟨by decide +kernel⟩
+def k33 : PLift (ok 540674 = false) := ⟨by decide +kernel⟩
+def k34 : PLift (ok 557058 = false) := ⟨by decide +kernel⟩
+def k35 : PLift (ok 573442 = false) := ⟨by decide +kernel⟩
+def k36 : PLift (ok 589826 = false) := ⟨by decide +kernel⟩
+def k37 : PLift (ok 606210 = false) := ⟨by decide +kernel⟩
+def k38 : PLift (ok 622594 = false) := ⟨by decide +kernel⟩
+def k39 : PLift (ok 638978 = false) := ⟨by decide +kernel⟩
+def k40 : PLift (ok 655362 = false) := ⟨by decide +kernel⟩
+def k41 : PLift (ok 671746 = false) := ⟨by decide +kernel⟩
+def k42 : PLift (ok 688130 = false) := ⟨by decide +kernel⟩
+def k43 : PLift (ok 704514 = false) := ⟨by decide +kernel⟩
+def k44 : PLift (ok 720898 = false) := ⟨by decide +kernel⟩
+def k45 : PLift (ok 737282 = false) := ⟨by decide +kernel⟩
+def k46 : PLift (ok 753666 = false) := ⟨by decide +kernel⟩
+def k47 : PLift (ok 770050 = false) := ⟨by decide +kernel⟩
+def k48 : PLift (ok 786434 = false) := ⟨by decide +kernel⟩
+def k49 : PLift (ok 802818 = false) := ⟨by decide +kernel⟩
+def k50 : PLift (ok 819202 = false) := ⟨by decide +kernel⟩
+def k51 : PLift (ok 835586 = false) := ⟨by decide +kernel⟩
+def k52 : PLift (ok 851970 = false) := ⟨by decide +kernel⟩
+def k53 : PLift (ok 868354 = false) := ⟨by decide +kernel⟩
+def k54 : PLift (ok 884738 = false) := ⟨by decide +kernel⟩
+def k55 : PLift (ok 901122 = false) := ⟨by decide +kernel⟩
+def k56 : PLift (ok 917506 = false) := ⟨by decide +kernel⟩
+def k57 : PLift (ok 933890 = false) := ⟨by decide +kernel⟩
+def k58 : PLift (ok 950274 = false) := ⟨by decide +kernel⟩
+def k59 : PLift (ok 966658 = false) := ⟨by decide +kernel⟩
+def k60 : PLift (ok 983042 = false) := ⟨by decide +kernel⟩
+def k61 : PLift (ok 999426 = false) := ⟨by decide +kernel⟩
+def k62 : PLift (ok 1015810 = false) := ⟨by decide +kernel⟩
+def k63 : PLift (ok 1032194 = false) := ⟨by decide +kernel⟩
+def k64 : PLift (ok 1037513 = false) := ⟨by decide +kernel⟩
+end P2
+
+namespace P0
+open A084653
+
+theorem s3 : Sound 8 148388608 m3 c3 := base8 148388608
+
+theorem s4 : Sound 16 74194304 m4 c4 := evenProof 8 74194304 _ _ s3
+
+theorem s5 : Sound 32 37097152 m5 c5 := evenProof 16 37097152 _ _ s4
+
+theorem s6 : Sound 64 18548576 m6 c6 := evenProof 32 18548576 _ _ s5
+
+theorem s7 : Sound 128 9274288 m7 c7 := evenProof 64 9274288 _ _ s6
+
+theorem s8 : Sound 256 4637144 m8 c8 := evenProof 128 4637144 _ _ s7
+
+theorem s9 : Sound 512 2318572 m9 c9 := evenProof 256 2318572 _ _ s8
+
+theorem pos3 (x : Nat) (hx : 0<x) : 0 < m3 x := by
+  unfold m3
+  repeat' apply Nat.mul_pos
+  all_goals first | exact hx | exact Nat.add_pos_left hx _
+
+theorem pos4 (x : Nat) (hx : 0<x) : 0 < m4 x :=
+  Nat.mul_pos (pos3 _ hx) (pos3 _ (by omega : 0<x+74194304))
+
+theorem pos5 (x : Nat) (hx : 0<x) : 0 < m5 x :=
+  Nat.mul_pos (pos4 _ hx) (pos4 _ (by omega : 0<x+37097152))
+
+theorem pos6 (x : Nat) (hx : 0<x) : 0 < m6 x :=
+  Nat.mul_pos (pos5 _ hx) (pos5 _ (by omega : 0<x+18548576))
+
+theorem pos7 (x : Nat) (hx : 0<x) : 0 < m7 x :=
+  Nat.mul_pos (pos6 _ hx) (pos6 _ (by omega : 0<x+9274288))
+
+theorem pos8 (x : Nat) (hx : 0<x) : 0 < m8 x :=
+  Nat.mul_pos (pos7 _ hx) (pos7 _ (by omega : 0<x+4637144))
+
+theorem pos9 (x : Nat) (hx : 0<x) : 0 < m9 x :=
+  Nat.mul_pos (pos8 _ hx) (pos8 _ (by omega : 0<x+2318572))
+
+theorem gs0 : RowGood 512 2318573 2318572 b0 :=
+  rootSound 512 2318573 2318572 43 m9 c9 (by decide) (by decide) (by decide) pos9 s9
+
+theorem gs1 : RowGood 1024 2318573 2318572 b1 :=
+  growSound 512 2318573 2318572 _ gs0
+
+theorem gs2 : RowGood 2048 2318573 2318572 b2 :=
+  growSound 1024 2318573 2318572 _ gs1
+
+theorem gs3 : RowGood 4096 2318573 2318572 b3 :=
+  growSound 2048 2318573 2318572 _ gs2
+
+theorem gs4 : RowGood 8192 2318573 2318572 b4 :=
+  growSound 4096 2318573 2318572 _ gs3
+
+theorem gs5 : RowGood 16384 2318573 2318572 b5 :=
+  growSound 8192 2318573 2318572 _ gs4
+
+set_option maxRecDepth 4096 in
+theorem jOne : ¬(2^(2318573*(1+2318572)-1) ≡ 1 [MOD leafMod 2318573 (1+2318572)]) := by
+  intro he
+  have h := (pow2_iff (leafMod 2318573 (1+2318572)) (2318573*(1+2318572)-1) 68 (by decide)).mp he
+  exact (by decide : pow2 (leafMod 2318573 (1+2318572)) 68 (2318573*(1+2318572)-1) ≠
+    1 % leafMod 2318573 (1+2318572)) h
+
+theorem zleaf (a j : Nat) (hs : startAt 31880372 16384 a = j)
+    (h : ok j = false) : Good ok 31880372 16384 a 1 := goodOneNum ok 31880372 16384 a j hs h
+theorem zjoin (a k l : Nat)
+    (h0 : Good ok 31880372 16384 a k) (h1 : Good ok 31880372 16384 (a+k) l) :
+    Good ok 31880372 16384 a (k+l) := goodCat h0 h1
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem allBlocks : Good ok 31880372 16384 0 1946 := (zjoin 0 973 973 (zjoin 0 486 487 (zjoin 0 243 243 (zjoin 0 121 122 (zjoin 0 60 61 (zjoin 0 30 30 (zjoin 0 15 15 (zjoin 0 7 8 (zjoin 0 3 4 (zjoin 0 1 2 (zleaf 0 2 (by decide) k0.down) (zjoin 1 1 1 (zleaf 1 16386 (by decide) k1.down) (zleaf 2 32770 (by decide) k2.down))) (zjoin 3 2 2 (zjoin 3 1 1 (zleaf 3 49154 (by decide) k3.down) (zleaf 4 65538 (by decide) k4.down)) (zjoin 5 1 1 (zleaf 5 81922 (by decide) k5.down) (zleaf 6 98306 (by decide) k6.down)))) (zjoin 7 4 4 (zjoin 7 2 2 (zjoin 7 1 1 (zleaf 7 114690 (by decide) k7.down) (zleaf 8 131074 (by decide) k8.down)) (zjoin 9 1 1 (zleaf 9 147458 (by decide) k9.down) (zleaf 10 163842 (by decide) k10.down))) (zjoin 11 2 2 (zjoin 11 1 1 (zleaf 11 180226 (by decide) k11.down) (zleaf 12 196610 (by decide) k12.down)) (zjoin 13 1 1 (zleaf 13 212994 (by decide) k13.down) (zleaf 14 229378 (by decide) k14.down))))) (zjoin 15 7 8 (zjoin 15 3 4 (zjoin 15 1 2 (zleaf 15 245762 (by decide) k15.down) (zjoin 16 1 1 (zleaf 16 262146 (by decide) k16.down) (zleaf 17 278530 (by decide) k17.down))) (zjoin 18 2 2 (zjoin 18 1 1 (zleaf 18 294914 (by decide) k18.down) (zleaf 19 311298 (by decide) k19.down)) (zjoin 20 1 1 (zleaf 20 327682 (by decide) k20.down) (zleaf 21 344066 (by decide) k21.down)))) (zjoin 22 4 4 (zjoin 22 2 2 (zjoin 22 1 1 (zleaf 22 360450 (by decide) k22.down) (zleaf 23 376834 (by decide) k23.down)) (zjoin 24 1 1 (zleaf 24 393218 (by decide) k24.down) (zleaf 25 409602 (by decide) k25.down))) (zjoin 26 2 2 (zjoin 26 1 1 (zleaf 26 425986 (by decide) k26.down) (zleaf 27 442370 (by decide) k27.down)) (zjoin 28 1 1 (zleaf 28 458754 (by decide) k28.down) (zleaf 29 475138 (by decide) k29.down)))))) (zjoin 30 15 15 (zjoin 30 7 8 (zjoin 30 3 4 (zjoin 30 1 2 (zleaf 30 491522 (by decide) k30.down) (zjoin 31 1 1 (zleaf 31 507906 (by decide) k31.down) (zleaf 32 524290 (by decide) k32.down))) (zjoin 33 2 2 (zjoin 33 1 1 (zleaf 33 540674 (by decide) k33.down) (zleaf 34 557058 (by decide) k34.down)) (zjoin 35 1 1 (zleaf 35 573442 (by decide) k35.down) (zleaf 36 589826 (by decide) k36.down)))) (zjoin 37 4 4 (zjoin 37 2 2 (zjoin 37 1 1 (zleaf 37 606210 (by decide) k37.down) (zleaf 38 622594 (by decide) k38.down)) (zjoin 39 1 1 (zleaf 39 638978 (by decide) k39.down) (zleaf 40 655362 (by decide) k40.down))) (zjoin 41 2 2 (zjoin 41 1 1 (zleaf 41 671746 (by decide) k41.down) (zleaf 42 688130 (by decide) k42.down)) (zjoin 43 1 1 (zleaf 43 704514 (by decide) k43.down) (zleaf 44 720898 (by decide) k44.down))))) (zjoin 45 7 8 (zjoin 45 3 4 (zjoin 45 1 2 (zleaf 45 737282 (by decide) k45.down) (zjoin 46 1 1 (zleaf 46 753666 (by decide) k46.down) (zleaf 47 770050 (by decide) k47.down))) (zjoin 48 2 2 (zjoin 48 1 1 (zleaf 48 786434 (by decide) k48.down) (zleaf 49 802818 (by decide) k49.down)) (zjoin 50 1 1 (zleaf 50 819202 (by decide) k50.down) (zleaf 51 835586 (by decide) k51.down)))) (zjoin 52 4 4 (zjoin 52 2 2 (zjoin 52 1 1 (zleaf 52 851970 (by decide) k52.down) (zleaf 53 868354 (by decide) k53.down)) (zjoin 54 1 1 (zleaf 54 884738 (by decide) k54.down) (zleaf 55 901122 (by decide) k55.down))) (zjoin 56 2 2 (zjoin 56 1 1 (zleaf 56 917506 (by decide) k56.down) (zleaf 57 933890 (by decide) k57.down)) (zjoin 58 1 1 (zleaf 58 950274 (by decide) k58.down) (zleaf 59 966658 (by decide) k59.down))))))) (zjoin 60 30 31 (zjoin 60 15 15 (zjoin 60 7 8 (zjoin 60 3 4 (zjoin 60 1 2 (zleaf 60 983042 (by decide) k60.down) (zjoin 61 1 1 (zleaf 61 999426 (by decide) k61.down) (zleaf 62 1015810 (by decide) k62.down))) (zjoin 63 2 2 (zjoin 63 1 1 (zleaf 63 1032194 (by decide) k63.down) (zleaf 64 1048578 (by decide) k64.down)) (zjoin 65 1 1 (zleaf 65 1064962 (by decide) k65.down) (zleaf 66 1081346 (by decide) k66.down)))) (zjoin 67 4 4 (zjoin 67 2 2 (zjoin 67 1 1 (zleaf 67 1097730 (by decide) k67.down) (zleaf 68 1114114 (by decide) k68.down)) (zjoin 69 1 1 (zleaf 69 1130498 (by decide) k69.down) (zleaf 70 1146882 (by decide) k70.down))) (zjoin 71 2 2 (zjoin 71 1 1 (zleaf 71 1163266 (by decide) k71.down) (zleaf 72 1179650 (by decide) k72.down)) (zjoin 73 1 1 (zleaf 73 1196034 (by decide) k73.down) (zleaf 74 1212418 (by decide) k74.down))))) (zjoin 75 7 8 (zjoin 75 3 4 (zjoin 75 1 2 (zleaf 75 1228802 (by decide) k75.down) (zjoin 76 1 1 (zleaf 76 1245186 (by decide) k76.down) (zleaf 77 1261570 (by decide) k77.down))) (zjoin 78 2 2 (zjoin 78 1 1 (zleaf 78 1277954 (by decide) k78.down) (zleaf 79 1294338 (by decide) k79.down)) (zjoin 80 1 1 (zleaf 80 1310722 (by decide) k80.down) (zleaf 81 1327106 (by decide) k81.down)))) (zjoin 82 4 4 (zjoin 82 2 2 (zjoin 82 1 1 (zleaf 82 1343490 (by decide) k82.down) (zleaf 83 1359874 (by decide) k83.down)) (zjoin 84 1 1 (zleaf 84 1376258 (by decide) k84.down) (zleaf 85 1392642 (by decide) k85.down))) (zjoin 86 2 2 (zjoin 86 1 1 (zleaf 86 1409026 (by decide) k86.down) (zleaf 87 1425410 (by decide) k87.down)) (zjoin 88 1 1 (zleaf 88 1441794 (by decide) k88.down) (zleaf 89 1458178 (by decide) k89.down)))))) (zjoin 90 15 16 (zjoin 90 7 8 (zjoin 90 3 4 (zjoin 90 1 2 (zleaf 90 1474562 (by decide) k90.down) (zjoin 91 1 1 (zleaf 91 1490946 (by decide) k91.down) (zleaf 92 1507330 (by decide) k92.down))) (zjoin 93 2 2 (zjoin 93 1 1 (zleaf 93 1523714 (by decide) k93.down) (zleaf 94 1540098 (by decide) k94.down)) (zjoin 95 1 1 (zleaf 95 1556482 (by decide) k95.down) (zleaf 96 1572866 (by decide) k96.down)))) (zjoin 97 4 4 (zjoin 97 2 2 (zjoin 97 1 1 (zleaf 97 1589250 (by decide) k97.down) (zleaf 98 1605634 (by decide) k98.down)) (zjoin 99 1 1 (zleaf 99 1622018 (by decide) k99.down) (zleaf 100 1638402 (by decide) k100.down))) (zjoin 101 2 2 (zjoin 101 1 1 (zleaf 101 1654786 (by decide) k101.down) (zleaf 102 1671170 (by decide) k102.down)) (zjoin 103 1 1 (zleaf 103 1687554 (by decide) k103.down) (zleaf 104 1703938 (by decide) k104.down))))) (zjoin 105 8 8 (zjoin 105 4 4 (zjoin 105 2 2 (zjoin 105 1 1 (zleaf 105 1720322 (by decide) k105.down) (zleaf 106 1736706 (by decide) k106.down)) (zjoin 107 1 1 (zleaf 107 1753090 (by decide) k107.down) (zleaf 108 1769474 (by decide) k108.down))) (zjoin 109 2 2 (zjoin 109 1 1 (zleaf 109 1785858 (by decide) k109.down) (zleaf 110 1802242 (by decide) k110.down)) (zjoin 111 1 1 (zleaf 111 1818626 (by decide) k111.down) (zleaf 112 1835010 (by decide) k112.down)))) (zjoin 113 4 4 (zjoin 113 2 2 (zjoin 113 1 1 (zleaf 113 1851394 (by decide) k113.down) (zleaf 114 1867778 (by decide) k114.down)) (zjoin 115 1 1 (zleaf 115 1884162 (by decide) k115.down) (zleaf 116 1900546 (by decide) k116.down))) (zjoin 117 2 2 (zjoin 117 1 1 (zleaf 117 1916930 (by decide) k117.down) (zleaf 118 1933314 (by decide) k118.down)) (zjoin 119 1 1 (zleaf 119 1949698 (by decide) k119.down) (zleaf 120 1966082 (by decide) k120.down)))))))) (zjoin 121 61 61 (zjoin 121 30 31 (zjoin 121 15 15 (zjoin 121 7 8 (zjoin 121 3 4 (zjoin 121 1 2 (zleaf 121 1982466 (by decide) k121.down) (zjoin 122 1 1 (zleaf 122 1998850 (by decide) k122.down) (zleaf 123 2015234 (by decide) k123.down))) (zjoin 124 2 2 (zjoin 124 1 1 (zleaf 124 2031618 (by decide) k124.down) (zleaf 125 2048002 (by decide) k125.down)) (zjoin 126 1 1 (zleaf 126 2064386 (by decide) k126.down) (zleaf 127 2080770 (by decide) k127.down)))) (zjoin 128 4 4 (zjoin 128 2 2 (zjoin 128 1 1 (zleaf 128 2097154 (by decide) k128.down) (zleaf 129 2113538 (by decide) k129.down)) (zjoin 130 1 1 (zleaf 130 2129922 (by decide) k130.down) (zleaf 131 2146306 (by decide) k131.down))) (zjoin 132 2 2 (zjoin 132 1 1 (zleaf 132 2162690 (by decide) k132.down) (zleaf 133 2179074 (by decide) k133.down)) (zjoin 134 1 1 (zleaf 134 2195458 (by decide) k134.down) (zleaf 135 2211842 (by decide) k135.down))))) (zjoin 136 7 8 (zjoin 136 3 4 (zjoin 136 1 2 (zleaf 136 2228226 (by decide) k136.down) (zjoin 137 1 1 (zleaf 137 2244610 (by decide) k137.down) (zleaf 138 2260994 (by decide) k138.down))) (zjoin 139 2 2 (zjoin 139 1 1 (zleaf 139 2277378 (by decide) k139.down) (zleaf 140 2293762 (by decide) k140.down)) (zjoin 141 1 1 (zleaf 141 2310146 (by decide) k141.down) (zleaf 142 2326530 (by decide) k142.down)))) (zjoin 143 4 4 (zjoin 143 2 2 (zjoin 143 1 1 (zleaf 143 2342914 (by decide) k143.down) (zleaf 144 2359298 (by decide) k144.down)) (zjoin 145 1 1 (zleaf 145 2375682 (by decide) k145.down) (zleaf 146 2392066 (by decide) k146.down))) (zjoin 147 2 2 (zjoin 147 1 1 (zleaf 147 2408450 (by decide) k147.down) (zleaf 148 2424834 (by decide) k148.down)) (zjoin 149 1 1 (zleaf 149 2441218 (by decide) k149.down) (zleaf 150 2457602 (by decide) k150.down)))))) (zjoin 151 15 16 (zjoin 151 7 8 (zjoin 151 3 4 (zjoin 151 1 2 (zleaf 151 2473986 (by decide) k151.down) (zjoin 152 1 1 (zleaf 152 2490370 (by decide) k152.down) (zleaf 153 2506754 (by decide) k153.down))) (zjoin 154 2 2 (zjoin 154 1 1 (zleaf 154 2523138 (by decide) k154.down) (zleaf 155 2539522 (by decide) k155.down)) (zjoin 156 1 1 (zleaf 156 2555906 (by decide) k156.down) (zleaf 157 2572290 (by decide) k157.down)))) (zjoin 158 4 4 (zjoin 158 2 2 (zjoin 158 1 1 (zleaf 158 2588674 (by decide) k158.down) (zleaf 159 2605058 (by decide) k159.down)) (zjoin 160 1 1 (zleaf 160 2621442 (by decide) k160.down) (zleaf 161 2637826 (by decide) k161.down))) (zjoin 162 2 2 (zjoin 162 1 1 (zleaf 162 2654210 (by decide) k162.down) (zleaf 163 2670594 (by decide) k163.down)) (zjoin 164 1 1 (zleaf 164 2686978 (by decide) k164.down) (zleaf 165 2703362 (by decide) k165.down))))) (zjoin 166 8 8 (zjoin 166 4 4 (zjoin 166 2 2 (zjoin 166 1 1 (zleaf 166 2719746 (by decide) k166.down) (zleaf 167 2736130 (by decide) k167.down)) (zjoin 168 1 1 (zleaf 168 2752514 (by decide) k168.down) (zleaf 169 2768898 (by decide) k169.down))) (zjoin 170 2 2 (zjoin 170 1 1 (zleaf 170 2785282 (by decide) k170.down) (zleaf 171 2801666 (by decide) k171.down)) (zjoin 172 1 1 (zleaf 172 2818050 (by decide) k172.down) (zleaf 173 2834434 (by decide) k173.down)))) (zjoin 174 4 4 (zjoin 174 2 2 (zjoin 174 1 1 (zleaf 174 2850818 (by decide) k174.down) (zleaf 175 2867202 (by decide) k175.down)) (zjoin 176 1 1 (zleaf 176 2883586 (by decide) k176.down) (zleaf 177 2899970 (by decide) k177.down))) (zjoin 178 2 2 (zjoin 178 1 1 (zleaf 178 2916354 (by decide) k178.down) (zleaf 179 2932738 (by decide) k179.down)) (zjoin 180 1 1 (zleaf 180 2949122 (by decide) k180.down) (zleaf 181 2965506 (by decide) k181.down))))))) (zjoin 182 30 31 (zjoin 182 15 15 (zjoin 182 7 8 (zjoin 182 3 4 (zjoin 182 1 2 (zleaf 182 2981890 (by decide) k182.down) (zjoin 183 1 1 (zleaf 183 2998274 (by decide) k183.down) (zleaf 184 3014658 (by decide) k184.down))) (zjoin 185 2 2 (zjoin 185 1 1 (zleaf 185 3031042 (by decide) k185.down) (zleaf 186 3047426 (by decide) k186.down)) (zjoin 187 1 1 (zleaf 187 3063810 (by decide) k187.down) (zleaf 188 3080194 (by decide) k188.down)))) (zjoin 189 4 4 (zjoin 189 2 2 (zjoin 189 1 1 (zleaf 189 3096578 (by decide) k189.down) (zleaf 190 3112962 (by decide) k190.down)) (zjoin 191 1 1 (zleaf 191 3129346 (by decide) k191.down) (zleaf 192 3145730 (by decide) k192.down))) (zjoin 193 2 2 (zjoin 193 1 1 (zleaf 193 3162114 (by decide) k193.down) (zleaf 194 3178498 (by decide) k194.down)) (zjoin 195 1 1 (zleaf 195 3194882 (by decide) k195.down) (zleaf 196 3211266 (by decide) k196.down))))) (zjoin 197 7 8 (zjoin 197 3 4 (zjoin 197 1 2 (zleaf 197 3227650 (by decide) k197.down) (zjoin 198 1 1 (zleaf 198 3244034 (by decide) k198.down) (zleaf 199 3260418 (by decide) k199.down))) (zjoin 200 2 2 (zjoin 200 1 1 (zleaf 200 3276802 (by decide) k200.down) (zleaf 201 3293186 (by decide) k201.down)) (zjoin 202 1 1 (zleaf 202 3309570 (by decide) k202.down) (zleaf 203 3325954 (by decide) k203.down)))) (zjoin 204 4 4 (zjoin 204 2 2 (zjoin 204 1 1 (zleaf 204 3342338 (by decide) k204.down) (zleaf 205 3358722 (by decide) k205.down)) (zjoin 206 1 1 (zleaf 206 3375106 (by decide) k206.down) (zleaf 207 3391490 (by decide) k207.down))) (zjoin 208 2 2 (zjoin 208 1 1 (zleaf 208 3407874 (by decide) k208.down) (zleaf 209 3424258 (by decide) k209.down)) (zjoin 210 1 1 (zleaf 210 3440642 (by decide) k210.down) (zleaf 211 3457026 (by decide) k211.down)))))) (zjoin 212 15 16 (zjoin 212 7 8 (zjoin 212 3 4 (zjoin 212 1 2 (zleaf 212 3473410 (by decide) k212.down) (zjoin 213 1 1 (zleaf 213 3489794 (by decide) k213.down) (zleaf 214 3506178 (by decide) k214.down))) (zjoin 215 2 2 (zjoin 215 1 1 (zleaf 215 3522562 (by decide) k215.down) (zleaf 216 3538946 (by decide) k216.down)) (zjoin 217 1 1 (zleaf 217 3555330 (by decide) k217.down) (zleaf 218 3571714 (by decide) k218.down)))) (zjoin 219 4 4 (zjoin 219 2 2 (zjoin 219 1 1 (zleaf 219 3588098 (by decide) k219.down) (zleaf 220 3604482 (by decide) k220.down)) (zjoin 221 1 1 (zleaf 221 3620866 (by decide) k221.down) (zleaf 222 3637250 (by decide) k222.down))) (zjoin 223 2 2 (zjoin 223 1 1 (zleaf 223 3653634 (by decide) k223.down) (zleaf 224 3670018 (by decide) k224.down)) (zjoin 225 1 1 (zleaf 225 3686402 (by decide) k225.down) (zleaf 226 3702786 (by decide) k226.down))))) (zjoin 227 8 8 (zjoin 227 4 4 (zjoin 227 2 2 (zjoin 227 1 1 (zleaf 227 3719170 (by decide) k227.down) (zleaf 228 3735554 (by decide) k228.down)) (zjoin 229 1 1 (zleaf 229 3751938 (by decide) k229.down) (zleaf 230 3768322 (by decide) k230.down))) (zjoin 231 2 2 (zjoin 231 1 1 (zleaf 231 3784706 (by decide) k231.down) (zleaf 232 3801090 (by decide) k232.down)) (zjoin 233 1 1 (zleaf 233 3817474 (by decide) k233.down) (zleaf 234 3833858 (by decide) k234.down)))) (zjoin 235 4 4 (zjoin 235 2 2 (zjoin 235 1 1 (zleaf 235 3850242 (by decide) k235.down) (zleaf 236 3866626 (by decide) k236.down)) (zjoin 237 1 1 (zleaf 237 3883010 (by decide) k237.down) (zleaf 238 3899394 (by decide) k238.down))) (zjoin 239 2 2 (zjoin 239 1 1 (zleaf 239 3915778 (by decide) k239.down) (zleaf 240 3932162 (by decide) k240.down)) (zjoin 241 1 1 (zleaf 241 3948546 (by decide) k241.down) (zleaf 242 3964930 (by decide) k242.down))))))))) (zjoin 243 121 122 (zjoin 243 60 61 (zjoin 243 30 30 (zjoin 243 15 15 (zjoin 243 7 8 (zjoin 243 3 4 (zjoin 243 1 2 (zleaf 243 3981314 (by decide) k243.down) (zjoin 244 1 1 (zleaf 244 3997698 (by decide) k244.down) (zleaf 245 4014082 (by decide) k245.down))) (zjoin 246 2 2 (zjoin 246 1 1 (zleaf 246 4030466 (by decide) k246.down) (zleaf 247 4046850 (by decide) k247.down)) (zjoin 248 1 1 (zleaf 248 4063234 (by decide) k248.down) (zleaf 249 4079618 (by decide) k249.down)))) (zjoin 250 4 4 (zjoin 250 2 2 (zjoin 250 1 1 (zleaf 250 4096002 (by decide) k250.down) (zleaf 251 4112386 (by decide) k251.down)) (zjoin 252 1 1 (zleaf 252 4128770 (by decide) k252.down) (zleaf 253 4145154 (by decide) k253.down))) (zjoin 254 2 2 (zjoin 254 1 1 (zleaf 254 4161538 (by decide) k254.down) (zleaf 255 4177922 (by decide) k255.down)) (zjoin 256 1 1 (zleaf 256 4194306 (by decide) k256.down) (zleaf 257 4210690 (by decide) k257.down))))) (zjoin 258 7 8 (zjoin 258 3 4 (zjoin 258 1 2 (zleaf 258 4227074 (by decide) k258.down) (zjoin 259 1 1 (zleaf 259 4243458 (by decide) k259.down) (zleaf 260 4259842 (by decide) k260.down))) (zjoin 261 2 2 (zjoin 261 1 1 (zleaf 261 4276226 (by decide) k261.down) (zleaf 262 4292610 (by decide) k262.down)) (zjoin 263 1 1 (zleaf 263 4308994 (by decide) k263.down) (zleaf 264 4325378 (by decide) k264.down)))) (zjoin 265 4 4 (zjoin 265 2 2 (zjoin 265 1 1 (zleaf 265 4341762 (by decide) k265.down) (zleaf 266 4358146 (by decide) k266.down)) (zjoin 267 1 1 (zleaf 267 4374530 (by decide) k267.down) (zleaf 268 4390914 (by decide) k268.down))) (zjoin 269 2 2 (zjoin 269 1 1 (zleaf 269 4407298 (by decide) k269.down) (zleaf 270 4423682 (by decide) k270.down)) (zjoin 271 1 1 (zleaf 271 4440066 (by decide) k271.down) (zleaf 272 4456450 (by decide) k272.down)))))) (zjoin 273 15 15 (zjoin 273 7 8 (zjoin 273 3 4 (zjoin 273 1 2 (zleaf 273 4472834 (by decide) k273.down) (zjoin 274 1 1 (zleaf 274 4489218 (by decide) k274.down) (zleaf 275 4505602 (by decide) k275.down))) (zjoin 276 2 2 (zjoin 276 1 1 (zleaf 276 4521986 (by decide) k276.down) (zleaf 277 4538370 (by decide) k277.down)) (zjoin 278 1 1 (zleaf 278 4554754 (by decide) k278.down) (zleaf 279 4571138 (by decide) k279.down)))) (zjoin 280 4 4 (zjoin 280 2 2 (zjoin 280 1 1 (zleaf 280 4587522 (by decide) k280.down) (zleaf 281 4603906 (by decide) k281.down)) (zjoin 282 1 1 (zleaf 282 4620290 (by decide) k282.down) (zleaf 283 4636674 (by decide) k283.down))) (zjoin 284 2 2 (zjoin 284 1 1 (zleaf 284 4653058 (by decide) k284.down) (zleaf 285 4669442 (by decide) k285.down)) (zjoin 286 1 1 (zleaf 286 4685826 (by decide) k286.down) (zleaf 287 4702210 (by decide) k287.down))))) (zjoin 288 7 8 (zjoin 288 3 4 (zjoin 288 1 2 (zleaf 288 4718594 (by decide) k288.down) (zjoin 289 1 1 (zleaf 289 4734978 (by decide) k289.down) (zleaf 290 4751362 (by decide) k290.down))) (zjoin 291 2 2 (zjoin 291 1 1 (zleaf 291 4767746 (by decide) k291.down) (zleaf 292 4784130 (by decide) k292.down)) (zjoin 293 1 1 (zleaf 293 4800514 (by decide) k293.down) (zleaf 294 4816898 (by decide) k294.down)))) (zjoin 295 4 4 (zjoin 295 2 2 (zjoin 295 1 1 (zleaf 295 4833282 (by decide) k295.down) (zleaf 296 4849666 (by decide) k296.down)) (zjoin 297 1 1 (zleaf 297 4866050 (by decide) k297.down) (zleaf 298 4882434 (by decide) k298.down))) (zjoin 299 2 2 (zjoin 299 1 1 (zleaf 299 4898818 (by decide) k299.down) (zleaf 300 4915202 (by decide) k300.down)) (zjoin 301 1 1 (zleaf 301 4931586 (by decide) k301.down) (zleaf 302 4947970 (by decide) k302.down))))))) (zjoin 303 30 31 (zjoin 303 15 15 (zjoin 303 7 8 (zjoin 303 3 4 (zjoin 303 1 2 (zleaf 303 4964354 (by decide) k303.down) (zjoin 304 1 1 (zleaf 304 4980738 (by decide) k304.down) (zleaf 305 4997122 (by decide) k305.down))) (zjoin 306 2 2 (zjoin 306 1 1 (zleaf 306 5013506 (by decide) k306.down) (zleaf 307 5029890 (by decide) k307.down)) (zjoin 308 1 1 (zleaf 308 5046274 (by decide) k308.down) (zleaf 309 5062658 (by decide) k309.down)))) (zjoin 310 4 4 (zjoin 310 2 2 (zjoin 310 1 1 (zleaf 310 5079042 (by decide) k310.down) (zleaf 311 5095426 (by decide) k311.down)) (zjoin 312 1 1 (zleaf 312 5111810 (by decide) k312.down) (zleaf 313 5128194 (by decide) k313.down))) (zjoin 314 2 2 (zjoin 314 1 1 (zleaf 314 5144578 (by decide) k314.down) (zleaf 315 5160962 (by decide) k315.down)) (zjoin 316 1 1 (zleaf 316 5177346 (by decide) k316.down) (zleaf 317 5193730 (by decide) k317.down))))) (zjoin 318 7 8 (zjoin 318 3 4 (zjoin 318 1 2 (zleaf 318 5210114 (by decide) k318.down) (zjoin 319 1 1 (zleaf 319 5226498 (by decide) k319.down) (zleaf 320 5242882 (by decide) k320.down))) (zjoin 321 2 2 (zjoin 321 1 1 (zleaf 321 5259266 (by decide) k321.down) (zleaf 322 5275650 (by decide) k322.down)) (zjoin 323 1 1 (zleaf 323 5292034 (by decide) k323.down) (zleaf 324 5308418 (by decide) k324.down)))) (zjoin 325 4 4 (zjoin 325 2 2 (zjoin 325 1 1 (zleaf 325 5324802 (by decide) k325.down) (zleaf 326 5341186 (by decide) k326.down)) (zjoin 327 1 1 (zleaf 327 5357570 (by decide) k327.down) (zleaf 328 5373954 (by decide) k328.down))) (zjoin 329 2 2 (zjoin 329 1 1 (zleaf 329 5390338 (by decide) k329.down) (zleaf 330 5406722 (by decide) k330.down)) (zjoin 331 1 1 (zleaf 331 5423106 (by decide) k331.down) (zleaf 332 5439490 (by decide) k332.down)))))) (zjoin 333 15 16 (zjoin 333 7 8 (zjoin 333 3 4 (zjoin 333 1 2 (zleaf 333 5455874 (by decide) k333.down) (zjoin 334 1 1 (zleaf 334 5472258 (by decide) k334.down) (zleaf 335 5488642 (by decide) k335.down))) (zjoin 336 2 2 (zjoin 336 1 1 (zleaf 336 5505026 (by decide) k336.down) (zleaf 337 5521410 (by decide) k337.down)) (zjoin 338 1 1 (zleaf 338 5537794 (by decide) k338.down) (zleaf 339 5554178 (by decide) k339.down)))) (zjoin 340 4 4 (zjoin 340 2 2 (zjoin 340 1 1 (zleaf 340 5570562 (by decide) k340.down) (zleaf 341 5586946 (by decide) k341.down)) (zjoin 342 1 1 (zleaf 342 5603330 (by decide) k342.down) (zleaf 343 5619714 (by decide) k343.down))) (zjoin 344 2 2 (zjoin 344 1 1 (zleaf 344 5636098 (by decide) k344.down) (zleaf 345 5652482 (by decide) k345.down)) (zjoin 346 1 1 (zleaf 346 5668866 (by decide) k346.down) (zleaf 347 5685250 (by decide) k347.down))))) (zjoin 348 8 8 (zjoin 348 4 4 (zjoin 348 2 2 (zjoin 348 1 1 (zleaf 348 5701634 (by decide) k348.down) (zleaf 349 5718018 (by decide) k349.down)) (zjoin 350 1 1 (zleaf 350 5734402 (by decide) k350.down) (zleaf 351 5750786 (by decide) k351.down))) (zjoin 352 2 2 (zjoin 352 1 1 (zleaf 352 5767170 (by decide) k352.down) (zleaf 353 5783554 (by decide) k353.down)) (zjoin 354 1 1 (zleaf 354 5799938 (by decide) k354.down) (zleaf 355 5816322 (by decide) k355.down)))) (zjoin 356 4 4 (zjoin 356 2 2 (zjoin 356 1 1 (zleaf 356 5832706 (by decide) k356.down) (zleaf 357 5849090 (by decide) k357.down)) (zjoin 358 1 1 (zleaf 358 5865474 (by decide) k358.down) (zleaf 359 5881858 (by decide) k359.down))) (zjoin 360 2 2 (zjoin 360 1 1 (zleaf 360 5898242 (by decide) k360.down) (zleaf 361 5914626 (by decide) k361.down)) (zjoin 362 1 1 (zleaf 362 5931010 (by decide) k362.down) (zleaf 363 5947394 (by decide) k363.down)))))))) (zjoin 364 61 61 (zjoin 364 30 31 (zjoin 364 15 15 (zjoin 364 7 8 (zjoin 364 3 4 (zjoin 364 1 2 (zleaf 364 5963778 (by decide) k364.down) (zjoin 365 1 1 (zleaf 365 5980162 (by decide) k365.down) (zleaf 366 5996546 (by decide) k366.down))) (zjoin 367 2 2 (zjoin 367 1 1 (zleaf 367 6012930 (by decide) k367.down) (zleaf 368 6029314 (by decide) k368.down)) (zjoin 369 1 1 (zleaf 369 6045698 (by decide) k369.down) (zleaf 370 6062082 (by decide) k370.down)))) (zjoin 371 4 4 (zjoin 371 2 2 (zjoin 371 1 1 (zleaf 371 6078466 (by decide) k371.down) (zleaf 372 6094850 (by decide) k372.down)) (zjoin 373 1 1 (zleaf 373 6111234 (by decide) k373.down) (zleaf 374 6127618 (by decide) k374.down))) (zjoin 375 2 2 (zjoin 375 1 1 (zleaf 375 6144002 (by decide) k375.down) (zleaf 376 6160386 (by decide) k376.down)) (zjoin 377 1 1 (zleaf 377 6176770 (by decide) k377.down) (zleaf 378 6193154 (by decide) k378.down))))) (zjoin 379 7 8 (zjoin 379 3 4 (zjoin 379 1 2 (zleaf 379 6209538 (by decide) k379.down) (zjoin 380 1 1 (zleaf 380 6225922 (by decide) k380.down) (zleaf 381 6242306 (by decide) k381.down))) (zjoin 382 2 2 (zjoin 382 1 1 (zleaf 382 6258690 (by decide) k382.down) (zleaf 383 6275074 (by decide) k383.down)) (zjoin 384 1 1 (zleaf 384 6291458 (by decide) k384.down) (zleaf 385 6307842 (by decide) k385.down)))) (zjoin 386 4 4 (zjoin 386 2 2 (zjoin 386 1 1 (zleaf 386 6324226 (by decide) k386.down) (zleaf 387 6340610 (by decide) k387.down)) (zjoin 388 1 1 (zleaf 388 6356994 (by decide) k388.down) (zleaf 389 6373378 (by decide) k389.down))) (zjoin 390 2 2 (zjoin 390 1 1 (zleaf 390 6389762 (by decide) k390.down) (zleaf 391 6406146 (by decide) k391.down)) (zjoin 392 1 1 (zleaf 392 6422530 (by decide) k392.down) (zleaf 393 6438914 (by decide) k393.down)))))) (zjoin 394 15 16 (zjoin 394 7 8 (zjoin 394 3 4 (zjoin 394 1 2 (zleaf 394 6455298 (by decide) k394.down) (zjoin 395 1 1 (zleaf 395 6471682 (by decide) k395.down) (zleaf 396 6488066 (by decide) k396.down))) (zjoin 397 2 2 (zjoin 397 1 1 (zleaf 397 6504450 (by decide) k397.down) (zleaf 398 6520834 (by decide) k398.down)) (zjoin 399 1 1 (zleaf 399 6537218 (by decide) k399.down) (zleaf 400 6553602 (by decide) k400.down)))) (zjoin 401 4 4 (zjoin 401 2 2 (zjoin 401 1 1 (zleaf 401 6569986 (by decide) k401.down) (zleaf 402 6586370 (by decide) k402.down)) (zjoin 403 1 1 (zleaf 403 6602754 (by decide) k403.down) (zleaf 404 6619138 (by decide) k404.down))) (zjoin 405 2 2 (zjoin 405 1 1 (zleaf 405 6635522 (by decide) k405.down) (zleaf 406 6651906 (by decide) k406.down)) (zjoin 407 1 1 (zleaf 407 6668290 (by decide) k407.down) (zleaf 408 6684674 (by decide) k408.down))))) (zjoin 409 8 8 (zjoin 409 4 4 (zjoin 409 2 2 (zjoin 409 1 1 (zleaf 409 6701058 (by decide) k409.down) (zleaf 410 6717442 (by decide) k410.down)) (zjoin 411 1 1 (zleaf 411 6733826 (by decide) k411.down) (zleaf 412 6750210 (by decide) k412.down))) (zjoin 413 2 2 (zjoin 413 1 1 (zleaf 413 6766594 (by decide) k413.down) (zleaf 414 6782978 (by decide) k414.down)) (zjoin 415 1 1 (zleaf 415 6799362 (by decide) k415.down) (zleaf 416 6815746 (by decide) k416.down)))) (zjoin 417 4 4 (zjoin 417 2 2 (zjoin 417 1 1 (zleaf 417 6832130 (by decide) k417.down) (zleaf 418 6848514 (by decide) k418.down)) (zjoin 419 1 1 (zleaf 419 6864898 (by decide) k419.down) (zleaf 420 6881282 (by decide) k420.down))) (zjoin 421 2 2 (zjoin 421 1 1 (zleaf 421 6897666 (by decide) k421.down) (zleaf 422 6914050 (by decide) k422.down)) (zjoin 423 1 1 (zleaf 423 6930434 (by decide) k423.down) (zleaf 424 6946818 (by decide) k424.down))))))) (zjoin 425 30 31 (zjoin 425 15 15 (zjoin 425 7 8 (zjoin 425 3 4 (zjoin 425 1 2 (zleaf 425 6963202 (by decide) k425.down) (zjoin 426 1 1 (zleaf 426 6979586 (by decide) k426.down) (zleaf 427 6995970 (by decide) k427.down))) (zjoin 428 2 2 (zjoin 428 1 1 (zleaf 428 7012354 (by decide) k428.down) (zleaf 429 7028738 (by decide) k429.down)) (zjoin 430 1 1 (zleaf 430 7045122 (by decide) k430.down) (zleaf 431 7061506 (by decide) k431.down)))) (zjoin 432 4 4 (zjoin 432 2 2 (zjoin 432 1 1 (zleaf 432 7077890 (by decide) k432.down) (zleaf 433 7094274 (by decide) k433.down)) (zjoin 434 1 1 (zleaf 434 7110658 (by decide) k434.down) (zleaf 435 7127042 (by decide) k435.down))) (zjoin 436 2 2 (zjoin 436 1 1 (zleaf 436 7143426 (by decide) k436.down) (zleaf 437 7159810 (by decide) k437.down)) (zjoin 438 1 1 (zleaf 438 7176194 (by decide) k438.down) (zleaf 439 7192578 (by decide) k439.down))))) (zjoin 440 7 8 (zjoin 440 3 4 (zjoin 440 1 2 (zleaf 440 7208962 (by decide) k440.down) (zjoin 441 1 1 (zleaf 441 7225346 (by decide) k441.down) (zleaf 442 7241730 (by decide) k442.down))) (zjoin 443 2 2 (zjoin 443 1 1 (zleaf 443 7258114 (by decide) k443.down) (zleaf 444 7274498 (by decide) k444.down)) (zjoin 445 1 1 (zleaf 445 7290882 (by decide) k445.down) (zleaf 446 7307266 (by decide) k446.down)))) (zjoin 447 4 4 (zjoin 447 2 2 (zjoin 447 1 1 (zleaf 447 7323650 (by decide) k447.down) (zleaf 448 7340034 (by decide) k448.down)) (zjoin 449 1 1 (zleaf 449 7356418 (by decide) k449.down) (zleaf 450 7372802 (by decide) k450.down))) (zjoin 451 2 2 (zjoin 451 1 1 (zleaf 451 7389186 (by decide) k451.down) (zleaf 452 7405570 (by decide) k452.down)) (zjoin 453 1 1 (zleaf 453 7421954 (by decide) k453.down) (zleaf 454 7438338 (by decide) k454.down)))))) (zjoin 455 15 16 (zjoin 455 7 8 (zjoin 455 3 4 (zjoin 455 1 2 (zleaf 455 7454722 (by decide) k455.down) (zjoin 456 1 1 (zleaf 456 7471106 (by decide) k456.down) (zleaf 457 7487490 (by decide) k457.down))) (zjoin 458 2 2 (zjoin 458 1 1 (zleaf 458 7503874 (by decide) k458.down) (zleaf 459 7520258 (by decide) k459.down)) (zjoin 460 1 1 (zleaf 460 7536642 (by decide) k460.down) (zleaf 461 7553026 (by decide) k461.down)))) (zjoin 462 4 4 (zjoin 462 2 2 (zjoin 462 1 1 (zleaf 462 7569410 (by decide) k462.down) (zleaf 463 7585794 (by decide) k463.down)) (zjoin 464 1 1 (zleaf 464 7602178 (by decide) k464.down) (zleaf 465 7618562 (by decide) k465.down))) (zjoin 466 2 2 (zjoin 466 1 1 (zleaf 466 7634946 (by decide) k466.down) (zleaf 467 7651330 (by decide) k467.down)) (zjoin 468 1 1 (zleaf 468 7667714 (by decide) k468.down) (zleaf 469 7684098 (by decide) k469.down))))) (zjoin 470 8 8 (zjoin 470 4 4 (zjoin 470 2 2 (zjoin 470 1 1 (zleaf 470 7700482 (by decide) k470.down) (zleaf 471 7716866 (by decide) k471.down)) (zjoin 472 1 1 (zleaf 472 7733250 (by decide) k472.down) (zleaf 473 7749634 (by decide) k473.down))) (zjoin 474 2 2 (zjoin 474 1 1 (zleaf 474 7766018 (by decide) k474.down) (zleaf 475 7782402 (by decide) k475.down)) (zjoin 476 1 1 (zleaf 476 7798786 (by decide) k476.down) (zleaf 477 7815170 (by decide) k477.down)))) (zjoin 478 4 4 (zjoin 478 2 2 (zjoin 478 1 1 (zleaf 478 7831554 (by decide) k478.down) (zleaf 479 7847938 (by decide) k479.down)) (zjoin 480 1 1 (zleaf 480 7864322 (by decide) k480.down) (zleaf 481 7880706 (by decide) k481.down))) (zjoin 482 2 2 (zjoin 482 1 1 (zleaf 482 7897090 (by decide) k482.down) (zleaf 483 7913474 (by decide) k483.down)) (zjoin 484 1 1 (zleaf 484 7929858 (by decide) k484.down) (zleaf 485 7946242 (by decide) k485.down)))))))))) (zjoin 486 243 244 (zjoin 486 121 122 (zjoin 486 60 61 (zjoin 486 30 30 (zjoin 486 15 15 (zjoin 486 7 8 (zjoin 486 3 4 (zjoin 486 1 2 (zleaf 486 7962626 (by decide) k486.down) (zjoin 487 1 1 (zleaf 487 7979010 (by decide) k487.down) (zleaf 488 7995394 (by decide) k488.down))) (zjoin 489 2 2 (zjoin 489 1 1 (zleaf 489 8011778 (by decide) k489.down) (zleaf 490 8028162 (by decide) k490.down)) (zjoin 491 1 1 (zleaf 491 8044546 (by decide) k491.down) (zleaf 492 8060930 (by decide) k492.down)))) (zjoin 493 4 4 (zjoin 493 2 2 (zjoin 493 1 1 (zleaf 493 8077314 (by decide) k493.down) (zleaf 494 8093698 (by decide) k494.down)) (zjoin 495 1 1 (zleaf 495 8110082 (by decide) k495.down) (zleaf 496 8126466 (by decide) k496.down))) (zjoin 497 2 2 (zjoin 497 1 1 (zleaf 497 8142850 (by decide) k497.down) (zleaf 498 8159234 (by decide) k498.down)) (zjoin 499 1 1 (zleaf 499 8175618 (by decide) k499.down) (zleaf 500 8192002 (by decide) k500.down))))) (zjoin 501 7 8 (zjoin 501 3 4 (zjoin 501 1 2 (zleaf 501 8208386 (by decide) k501.down) (zjoin 502 1 1 (zleaf 502 8224770 (by decide) k502.down) (zleaf 503 8241154 (by decide) k503.down))) (zjoin 504 2 2 (zjoin 504 1 1 (zleaf 504 8257538 (by decide) k504.down) (zleaf 505 8273922 (by decide) k505.down)) (zjoin 506 1 1 (zleaf 506 8290306 (by decide) k506.down) (zleaf 507 8306690 (by decide) k507.down)))) (zjoin 508 4 4 (zjoin 508 2 2 (zjoin 508 1 1 (zleaf 508 8323074 (by decide) k508.down) (zleaf 509 8339458 (by decide) k509.down)) (zjoin 510 1 1 (zleaf 510 8355842 (by decide) k510.down) (zleaf 511 8372226 (by decide) k511.down))) (zjoin 512 2 2 (zjoin 512 1 1 (zleaf 512 8388610 (by decide) k512.down) (zleaf 513 8404994 (by decide) k513.down)) (zjoin 514 1 1 (zleaf 514 8421378 (by decide) k514.down) (zleaf 515 8437762 (by decide) k515.down)))))) (zjoin 516 15 15 (zjoin 516 7 8 (zjoin 516 3 4 (zjoin 516 1 2 (zleaf 516 8454146 (by decide) k516.down) (zjoin 517 1 1 (zleaf 517 8470530 (by decide) k517.down) (zleaf 518 8486914 (by decide) k518.down))) (zjoin 519 2 2 (zjoin 519 1 1 (zleaf 519 8503298 (by decide) k519.down) (zleaf 520 8519682 (by decide) k520.down)) (zjoin 521 1 1 (zleaf 521 8536066 (by decide) k521.down) (zleaf 522 8552450 (by decide) k522.down)))) (zjoin 523 4 4 (zjoin 523 2 2 (zjoin 523 1 1 (zleaf 523 8568834 (by decide) k523.down) (zleaf 524 8585218 (by decide) k524.down)) (zjoin 525 1 1 (zleaf 525 8601602 (by decide) k525.down) (zleaf 526 8617986 (by decide) k526.down))) (zjoin 527 2 2 (zjoin 527 1 1 (zleaf 527 8634370 (by decide) k527.down) (zleaf 528 8650754 (by decide) k528.down)) (zjoin 529 1 1 (zleaf 529 8667138 (by decide) k529.down) (zleaf 530 8683522 (by decide) k530.down))))) (zjoin 531 7 8 (zjoin 531 3 4 (zjoin 531 1 2 (zleaf 531 8699906 (by decide) k531.down) (zjoin 532 1 1 (zleaf 532 8716290 (by decide) k532.down) (zleaf 533 8732674 (by decide) k533.down))) (zjoin 534 2 2 (zjoin 534 1 1 (zleaf 534 8749058 (by decide) k534.down) (zleaf 535 8765442 (by decide) k535.down)) (zjoin 536 1 1 (zleaf 536 8781826 (by decide) k536.down) (zleaf 537 8798210 (by decide) k537.down)))) (zjoin 538 4 4 (zjoin 538 2 2 (zjoin 538 1 1 (zleaf 538 8814594 (by decide) k538.down) (zleaf 539 8830978 (by decide) k539.down)) (zjoin 540 1 1 (zleaf 540 8847362 (by decide) k540.down) (zleaf 541 8863746 (by decide) k541.down))) (zjoin 542 2 2 (zjoin 542 1 1 (zleaf 542 8880130 (by decide) k542.down) (zleaf 543 8896514 (by decide) k543.down)) (zjoin 544 1 1 (zleaf 544 8912898 (by decide) k544.down) (zleaf 545 8929282 (by decide) k545.down))))))) (zjoin 546 30 31 (zjoin 546 15 15 (zjoin 546 7 8 (zjoin 546 3 4 (zjoin 546 1 2 (zleaf 546 8945666 (by decide) k546.down) (zjoin 547 1 1 (zleaf 547 8962050 (by decide) k547.down) (zleaf 548 8978434 (by decide) k548.down))) (zjoin 549 2 2 (zjoin 549 1 1 (zleaf 549 8994818 (by decide) k549.down) (zleaf 550 9011202 (by decide) k550.down)) (zjoin 551 1 1 (zleaf 551 9027586 (by decide) k551.down) (zleaf 552 9043970 (by decide) k552.down)))) (zjoin 553 4 4 (zjoin 553 2 2 (zjoin 553 1 1 (zleaf 553 9060354 (by decide) k553.down) (zleaf 554 9076738 (by decide) k554.down)) (zjoin 555 1 1 (zleaf 555 9093122 (by decide) k555.down) (zleaf 556 9109506 (by decide) k556.down))) (zjoin 557 2 2 (zjoin 557 1 1 (zleaf 557 9125890 (by decide) k557.down) (zleaf 558 9142274 (by decide) k558.down)) (zjoin 559 1 1 (zleaf 559 9158658 (by decide) k559.down) (zleaf 560 9175042 (by decide) k560.down))))) (zjoin 561 7 8 (zjoin 561 3 4 (zjoin 561 1 2 (zleaf 561 9191426 (by decide) k561.down) (zjoin 562 1 1 (zleaf 562 9207810 (by decide) k562.down) (zleaf 563 9224194 (by decide) k563.down))) (zjoin 564 2 2 (zjoin 564 1 1 (zleaf 564 9240578 (by decide) k564.down) (zleaf 565 9256962 (by decide) k565.down)) (zjoin 566 1 1 (zleaf 566 9273346 (by decide) k566.down) (zleaf 567 9289730 (by decide) k567.down)))) (zjoin 568 4 4 (zjoin 568 2 2 (zjoin 568 1 1 (zleaf 568 9306114 (by decide) k568.down) (zleaf 569 9322498 (by decide) k569.down)) (zjoin 570 1 1 (zleaf 570 9338882 (by decide) k570.down) (zleaf 571 9355266 (by decide) k571.down))) (zjoin 572 2 2 (zjoin 572 1 1 (zleaf 572 9371650 (by decide) k572.down) (zleaf 573 9388034 (by decide) k573.down)) (zjoin 574 1 1 (zleaf 574 9404418 (by decide) k574.down) (zleaf 575 9420802 (by decide) k575.down)))))) (zjoin 576 15 16 (zjoin 576 7 8 (zjoin 576 3 4 (zjoin 576 1 2 (zleaf 576 9437186 (by decide) k576.down) (zjoin 577 1 1 (zleaf 577 9453570 (by decide) k577.down) (zleaf 578 9469954 (by decide) k578.down))) (zjoin 579 2 2 (zjoin 579 1 1 (zleaf 579 9486338 (by decide) k579.down) (zleaf 580 9502722 (by decide) k580.down)) (zjoin 581 1 1 (zleaf 581 9519106 (by decide) k581.down) (zleaf 582 9535490 (by decide) k582.down)))) (zjoin 583 4 4 (zjoin 583 2 2 (zjoin 583 1 1 (zleaf 583 9551874 (by decide) k583.down) (zleaf 584 9568258 (by decide) k584.down)) (zjoin 585 1 1 (zleaf 585 9584642 (by decide) k585.down) (zleaf 586 9601026 (by decide) k586.down))) (zjoin 587 2 2 (zjoin 587 1 1 (zleaf 587 9617410 (by decide) k587.down) (zleaf 588 9633794 (by decide) k588.down)) (zjoin 589 1 1 (zleaf 589 9650178 (by decide) k589.down) (zleaf 590 9666562 (by decide) k590.down))))) (zjoin 591 8 8 (zjoin 591 4 4 (zjoin 591 2 2 (zjoin 591 1 1 (zleaf 591 9682946 (by decide) k591.down) (zleaf 592 9699330 (by decide) k592.down)) (zjoin 593 1 1 (zleaf 593 9715714 (by decide) k593.down) (zleaf 594 9732098 (by decide) k594.down))) (zjoin 595 2 2 (zjoin 595 1 1 (zleaf 595 9748482 (by decide) k595.down) (zleaf 596 9764866 (by decide) k596.down)) (zjoin 597 1 1 (zleaf 597 9781250 (by decide) k597.down) (zleaf 598 9797634 (by decide) k598.down)))) (zjoin 599 4 4 (zjoin 599 2 2 (zjoin 599 1 1 (zleaf 599 9814018 (by decide) k599.down) (zleaf 600 9830402 (by decide) k600.down)) (zjoin 601 1 1 (zleaf 601 9846786 (by decide) k601.down) (zleaf 602 9863170 (by decide) k602.down))) (zjoin 603 2 2 (zjoin 603 1 1 (zleaf 603 9879554 (by decide) k603.down) (zleaf 604 9895938 (by decide) k604.down)) (zjoin 605 1 1 (zleaf 605 9912322 (by decide) k605.down) (zleaf 606 9928706 (by decide) k606.down)))))))) (zjoin 607 61 61 (zjoin 607 30 31 (zjoin 607 15 15 (zjoin 607 7 8 (zjoin 607 3 4 (zjoin 607 1 2 (zleaf 607 9945090 (by decide) k607.down) (zjoin 608 1 1 (zleaf 608 9961474 (by decide) k608.down) (zleaf 609 9977858 (by decide) k609.down))) (zjoin 610 2 2 (zjoin 610 1 1 (zleaf 610 9994242 (by decide) k610.down) (zleaf 611 10010626 (by decide) k611.down)) (zjoin 612 1 1 (zleaf 612 10027010 (by decide) k612.down) (zleaf 613 10043394 (by decide) k613.down)))) (zjoin 614 4 4 (zjoin 614 2 2 (zjoin 614 1 1 (zleaf 614 10059778 (by decide) k614.down) (zleaf 615 10076162 (by decide) k615.down)) (zjoin 616 1 1 (zleaf 616 10092546 (by decide) k616.down) (zleaf 617 10108930 (by decide) k617.down))) (zjoin 618 2 2 (zjoin 618 1 1 (zleaf 618 10125314 (by decide) k618.down) (zleaf 619 10141698 (by decide) k619.down)) (zjoin 620 1 1 (zleaf 620 10158082 (by decide) k620.down) (zleaf 621 10174466 (by decide) k621.down))))) (zjoin 622 7 8 (zjoin 622 3 4 (zjoin 622 1 2 (zleaf 622 10190850 (by decide) k622.down) (zjoin 623 1 1 (zleaf 623 10207234 (by decide) k623.down) (zleaf 624 10223618 (by decide) k624.down))) (zjoin 625 2 2 (zjoin 625 1 1 (zleaf 625 10240002 (by decide) k625.down) (zleaf 626 10256386 (by decide) k626.down)) (zjoin 627 1 1 (zleaf 627 10272770 (by decide) k627.down) (zleaf 628 10289154 (by decide) k628.down)))) (zjoin 629 4 4 (zjoin 629 2 2 (zjoin 629 1 1 (zleaf 629 10305538 (by decide) k629.down) (zleaf 630 10321922 (by decide) k630.down)) (zjoin 631 1 1 (zleaf 631 10338306 (by decide) k631.down) (zleaf 632 10354690 (by decide) k632.down))) (zjoin 633 2 2 (zjoin 633 1 1 (zleaf 633 10371074 (by decide) k633.down) (zleaf 634 10387458 (by decide) k634.down)) (zjoin 635 1 1 (zleaf 635 10403842 (by decide) k635.down) (zleaf 636 10420226 (by decide) k636.down)))))) (zjoin 637 15 16 (zjoin 637 7 8 (zjoin 637 3 4 (zjoin 637 1 2 (zleaf 637 10436610 (by decide) k637.down) (zjoin 638 1 1 (zleaf 638 10452994 (by decide) k638.down) (zleaf 639 10469378 (by decide) k639.down))) (zjoin 640 2 2 (zjoin 640 1 1 (zleaf 640 10485762 (by decide) k640.down) (zleaf 641 10502146 (by decide) k641.down)) (zjoin 642 1 1 (zleaf 642 10518530 (by decide) k642.down) (zleaf 643 10534914 (by decide) k643.down)))) (zjoin 644 4 4 (zjoin 644 2 2 (zjoin 644 1 1 (zleaf 644 10551298 (by decide) k644.down) (zleaf 645 10567682 (by decide) k645.down)) (zjoin 646 1 1 (zleaf 646 10584066 (by decide) k646.down) (zleaf 647 10600450 (by decide) k647.down))) (zjoin 648 2 2 (zjoin 648 1 1 (zleaf 648 10616834 (by decide) k648.down) (zleaf 649 10633218 (by decide) k649.down)) (zjoin 650 1 1 (zleaf 650 10649602 (by decide) k650.down) (zleaf 651 10665986 (by decide) k651.down))))) (zjoin 652 8 8 (zjoin 652 4 4 (zjoin 652 2 2 (zjoin 652 1 1 (zleaf 652 10682370 (by decide) k652.down) (zleaf 653 10698754 (by decide) k653.down)) (zjoin 654 1 1 (zleaf 654 10715138 (by decide) k654.down) (zleaf 655 10731522 (by decide) k655.down))) (zjoin 656 2 2 (zjoin 656 1 1 (zleaf 656 10747906 (by decide) k656.down) (zleaf 657 10764290 (by decide) k657.down)) (zjoin 658 1 1 (zleaf 658 10780674 (by decide) k658.down) (zleaf 659 10797058 (by decide) k659.down)))) (zjoin 660 4 4 (zjoin 660 2 2 (zjoin 660 1 1 (zleaf 660 10813442 (by decide) k660.down) (zleaf 661 10829826 (by decide) k661.down)) (zjoin 662 1 1 (zleaf 662 10846210 (by decide) k662.down) (zleaf 663 10862594 (by decide) k663.down))) (zjoin 664 2 2 (zjoin 664 1 1 (zleaf 664 10878978 (by decide) k664.down) (zleaf 665 10895362 (by decide) k665.down)) (zjoin 666 1 1 (zleaf 666 10911746 (by decide) k666.down) (zleaf 667 10928130 (by decide) k667.down))))))) (zjoin 668 30 31 (zjoin 668 15 15 (zjoin 668 7 8 (zjoin 668 3 4 (zjoin 668 1 2 (zleaf 668 10944514 (by decide) k668.down) (zjoin 669 1 1 (zleaf 669 10960898 (by decide) k669.down) (zleaf 670 10977282 (by decide) k670.down))) (zjoin 671 2 2 (zjoin 671 1 1 (zleaf 671 10993666 (by decide) k671.down) (zleaf 672 11010050 (by decide) k672.down)) (zjoin 673 1 1 (zleaf 673 11026434 (by decide) k673.down) (zleaf 674 11042818 (by decide) k674.down)))) (zjoin 675 4 4 (zjoin 675 2 2 (zjoin 675 1 1 (zleaf 675 11059202 (by decide) k675.down) (zleaf 676 11075586 (by decide) k676.down)) (zjoin 677 1 1 (zleaf 677 11091970 (by decide) k677.down) (zleaf 678 11108354 (by decide) k678.down))) (zjoin 679 2 2 (zjoin 679 1 1 (zleaf 679 11124738 (by decide) k679.down) (zleaf 680 11141122 (by decide) k680.down)) (zjoin 681 1 1 (zleaf 681 11157506 (by decide) k681.down) (zleaf 682 11173890 (by decide) k682.down))))) (zjoin 683 7 8 (zjoin 683 3 4 (zjoin 683 1 2 (zleaf 683 11190274 (by decide) k683.down) (zjoin 684 1 1 (zleaf 684 11206658 (by decide) k684.down) (zleaf 685 11223042 (by decide) k685.down))) (zjoin 686 2 2 (zjoin 686 1 1 (zleaf 686 11239426 (by decide) k686.down) (zleaf 687 11255810 (by decide) k687.down)) (zjoin 688 1 1 (zleaf 688 11272194 (by decide) k688.down) (zleaf 689 11288578 (by decide) k689.down)))) (zjoin 690 4 4 (zjoin 690 2 2 (zjoin 690 1 1 (zleaf 690 11304962 (by decide) k690.down) (zleaf 691 11321346 (by decide) k691.down)) (zjoin 692 1 1 (zleaf 692 11337730 (by decide) k692.down) (zleaf 693 11354114 (by decide) k693.down))) (zjoin 694 2 2 (zjoin 694 1 1 (zleaf 694 11370498 (by decide) k694.down) (zleaf 695 11386882 (by decide) k695.down)) (zjoin 696 1 1 (zleaf 696 11403266 (by decide) k696.down) (zleaf 697 11419650 (by decide) k697.down)))))) (zjoin 698 15 16 (zjoin 698 7 8 (zjoin 698 3 4 (zjoin 698 1 2 (zleaf 698 11436034 (by decide) k698.down) (zjoin 699 1 1 (zleaf 699 11452418 (by decide) k699.down) (zleaf 700 11468802 (by decide) k700.down))) (zjoin 701 2 2 (zjoin 701 1 1 (zleaf 701 11485186 (by decide) k701.down) (zleaf 702 11501570 (by decide) k702.down)) (zjoin 703 1 1 (zleaf 703 11517954 (by decide) k703.down) (zleaf 704 11534338 (by decide) k704.down)))) (zjoin 705 4 4 (zjoin 705 2 2 (zjoin 705 1 1 (zleaf 705 11550722 (by decide) k705.down) (zleaf 706 11567106 (by decide) k706.down)) (zjoin 707 1 1 (zleaf 707 11583490 (by decide) k707.down) (zleaf 708 11599874 (by decide) k708.down))) (zjoin 709 2 2 (zjoin 709 1 1 (zleaf 709 11616258 (by decide) k709.down) (zleaf 710 11632642 (by decide) k710.down)) (zjoin 711 1 1 (zleaf 711 11649026 (by decide) k711.down) (zleaf 712 11665410 (by decide) k712.down))))) (zjoin 713 8 8 (zjoin 713 4 4 (zjoin 713 2 2 (zjoin 713 1 1 (zleaf 713 11681794 (by decide) k713.down) (zleaf 714 11698178 (by decide) k714.down)) (zjoin 715 1 1 (zleaf 715 11714562 (by decide) k715.down) (zleaf 716 11730946 (by decide) k716.down))) (zjoin 717 2 2 (zjoin 717 1 1 (zleaf 717 11747330 (by decide) k717.down) (zleaf 718 11763714 (by decide) k718.down)) (zjoin 719 1 1 (zleaf 719 11780098 (by decide) k719.down) (zleaf 720 11796482 (by decide) k720.down)))) (zjoin 721 4 4 (zjoin 721 2 2 (zjoin 721 1 1 (zleaf 721 11812866 (by decide) k721.down) (zleaf 722 11829250 (by decide) k722.down)) (zjoin 723 1 1 (zleaf 723 11845634 (by decide) k723.down) (zleaf 724 11862018 (by decide) k724.down))) (zjoin 725 2 2 (zjoin 725 1 1 (zleaf 725 11878402 (by decide) k725.down) (zleaf 726 11894786 (by decide) k726.down)) (zjoin 727 1 1 (zleaf 727 11911170 (by decide) k727.down) (zleaf 728 11927554 (by decide) k728.down))))))))) (zjoin 729 122 122 (zjoin 729 61 61 (zjoin 729 30 31 (zjoin 729 15 15 (zjoin 729 7 8 (zjoin 729 3 4 (zjoin 729 1 2 (zleaf 729 11943938 (by decide) k729.down) (zjoin 730 1 1 (zleaf 730 11960322 (by decide) k730.down) (zleaf 731 11976706 (by decide) k731.down))) (zjoin 732 2 2 (zjoin 732 1 1 (zleaf 732 11993090 (by decide) k732.down) (zleaf 733 12009474 (by decide) k733.down)) (zjoin 734 1 1 (zleaf 734 12025858 (by decide) k734.down) (zleaf 735 12042242 (by decide) k735.down)))) (zjoin 736 4 4 (zjoin 736 2 2 (zjoin 736 1 1 (zleaf 736 12058626 (by decide) k736.down) (zleaf 737 12075010 (by decide) k737.down)) (zjoin 738 1 1 (zleaf 738 12091394 (by decide) k738.down) (zleaf 739 12107778 (by decide) k739.down))) (zjoin 740 2 2 (zjoin 740 1 1 (zleaf 740 12124162 (by decide) k740.down) (zleaf 741 12140546 (by decide) k741.down)) (zjoin 742 1 1 (zleaf 742 12156930 (by decide) k742.down) (zleaf 743 12173314 (by decide) k743.down))))) (zjoin 744 7 8 (zjoin 744 3 4 (zjoin 744 1 2 (zleaf 744 12189698 (by decide) k744.down) (zjoin 745 1 1 (zleaf 745 12206082 (by decide) k745.down) (zleaf 746 12222466 (by decide) k746.down))) (zjoin 747 2 2 (zjoin 747 1 1 (zleaf 747 12238850 (by decide) k747.down) (zleaf 748 12255234 (by decide) k748.down)) (zjoin 749 1 1 (zleaf 749 12271618 (by decide) k749.down) (zleaf 750 12288002 (by decide) k750.down)))) (zjoin 751 4 4 (zjoin 751 2 2 (zjoin 751 1 1 (zleaf 751 12304386 (by decide) k751.down) (zleaf 752 12320770 (by decide) k752.down)) (zjoin 753 1 1 (zleaf 753 12337154 (by decide) k753.down) (zleaf 754 12353538 (by decide) k754.down))) (zjoin 755 2 2 (zjoin 755 1 1 (zleaf 755 12369922 (by decide) k755.down) (zleaf 756 12386306 (by decide) k756.down)) (zjoin 757 1 1 (zleaf 757 12402690 (by decide) k757.down) (zleaf 758 12419074 (by decide) k758.down)))))) (zjoin 759 15 16 (zjoin 759 7 8 (zjoin 759 3 4 (zjoin 759 1 2 (zleaf 759 12435458 (by decide) k759.down) (zjoin 760 1 1 (zleaf 760 12451842 (by decide) k760.down) (zleaf 761 12468226 (by decide) k761.down))) (zjoin 762 2 2 (zjoin 762 1 1 (zleaf 762 12484610 (by decide) k762.down) (zleaf 763 12500994 (by decide) k763.down)) (zjoin 764 1 1 (zleaf 764 12517378 (by decide) k764.down) (zleaf 765 12533762 (by decide) k765.down)))) (zjoin 766 4 4 (zjoin 766 2 2 (zjoin 766 1 1 (zleaf 766 12550146 (by decide) k766.down) (zleaf 767 12566530 (by decide) k767.down)) (zjoin 768 1 1 (zleaf 768 12582914 (by decide) k768.down) (zleaf 769 12599298 (by decide) k769.down))) (zjoin 770 2 2 (zjoin 770 1 1 (zleaf 770 12615682 (by decide) k770.down) (zleaf 771 12632066 (by decide) k771.down)) (zjoin 772 1 1 (zleaf 772 12648450 (by decide) k772.down) (zleaf 773 12664834 (by decide) k773.down))))) (zjoin 774 8 8 (zjoin 774 4 4 (zjoin 774 2 2 (zjoin 774 1 1 (zleaf 774 12681218 (by decide) k774.down) (zleaf 775 12697602 (by decide) k775.down)) (zjoin 776 1 1 (zleaf 776 12713986 (by decide) k776.down) (zleaf 777 12730370 (by decide) k777.down))) (zjoin 778 2 2 (zjoin 778 1 1 (zleaf 778 12746754 (by decide) k778.down) (zleaf 779 12763138 (by decide) k779.down)) (zjoin 780 1 1 (zleaf 780 12779522 (by decide) k780.down) (zleaf 781 12795906 (by decide) k781.down)))) (zjoin 782 4 4 (zjoin 782 2 2 (zjoin 782 1 1 (zleaf 782 12812290 (by decide) k782.down) (zleaf 783 12828674 (by decide) k783.down)) (zjoin 784 1 1 (zleaf 784 12845058 (by decide) k784.down) (zleaf 785 12861442 (by decide) k785.down))) (zjoin 786 2 2 (zjoin 786 1 1 (zleaf 786 12877826 (by decide) k786.down) (zleaf 787 12894210 (by decide) k787.down)) (zjoin 788 1 1 (zleaf 788 12910594 (by decide) k788.down) (zleaf 789 12926978 (by decide) k789.down))))))) (zjoin 790 30 31 (zjoin 790 15 15 (zjoin 790 7 8 (zjoin 790 3 4 (zjoin 790 1 2 (zleaf 790 12943362 (by decide) k790.down) (zjoin 791 1 1 (zleaf 791 12959746 (by decide) k791.down) (zleaf 792 12976130 (by decide) k792.down))) (zjoin 793 2 2 (zjoin 793 1 1 (zleaf 793 12992514 (by decide) k793.down) (zleaf 794 13008898 (by decide) k794.down)) (zjoin 795 1 1 (zleaf 795 13025282 (by decide) k795.down) (zleaf 796 13041666 (by decide) k796.down)))) (zjoin 797 4 4 (zjoin 797 2 2 (zjoin 797 1 1 (zleaf 797 13058050 (by decide) k797.down) (zleaf 798 13074434 (by decide) k798.down)) (zjoin 799 1 1 (zleaf 799 13090818 (by decide) k799.down) (zleaf 800 13107202 (by decide) k800.down))) (zjoin 801 2 2 (zjoin 801 1 1 (zleaf 801 13123586 (by decide) k801.down) (zleaf 802 13139970 (by decide) k802.down)) (zjoin 803 1 1 (zleaf 803 13156354 (by decide) k803.down) (zleaf 804 13172738 (by decide) k804.down))))) (zjoin 805 7 8 (zjoin 805 3 4 (zjoin 805 1 2 (zleaf 805 13189122 (by decide) k805.down) (zjoin 806 1 1 (zleaf 806 13205506 (by decide) k806.down) (zleaf 807 13221890 (by decide) k807.down))) (zjoin 808 2 2 (zjoin 808 1 1 (zleaf 808 13238274 (by decide) k808.down) (zleaf 809 13254658 (by decide) k809.down)) (zjoin 810 1 1 (zleaf 810 13271042 (by decide) k810.down) (zleaf 811 13287426 (by decide) k811.down)))) (zjoin 812 4 4 (zjoin 812 2 2 (zjoin 812 1 1 (zleaf 812 13303810 (by decide) k812.down) (zleaf 813 13320194 (by decide) k813.down)) (zjoin 814 1 1 (zleaf 814 13336578 (by decide) k814.down) (zleaf 815 13352962 (by decide) k815.down))) (zjoin 816 2 2 (zjoin 816 1 1 (zleaf 816 13369346 (by decide) k816.down) (zleaf 817 13385730 (by decide) k817.down)) (zjoin 818 1 1 (zleaf 818 13402114 (by decide) k818.down) (zleaf 819 13418498 (by decide) k819.down)))))) (zjoin 820 15 16 (zjoin 820 7 8 (zjoin 820 3 4 (zjoin 820 1 2 (zleaf 820 13434882 (by decide) k820.down) (zjoin 821 1 1 (zleaf 821 13451266 (by decide) k821.down) (zleaf 822 13467650 (by decide) k822.down))) (zjoin 823 2 2 (zjoin 823 1 1 (zleaf 823 13484034 (by decide) k823.down) (zleaf 824 13500418 (by decide) k824.down)) (zjoin 825 1 1 (zleaf 825 13516802 (by decide) k825.down) (zleaf 826 13533186 (by decide) k826.down)))) (zjoin 827 4 4 (zjoin 827 2 2 (zjoin 827 1 1 (zleaf 827 13549570 (by decide) k827.down) (zleaf 828 13565954 (by decide) k828.down)) (zjoin 829 1 1 (zleaf 829 13582338 (by decide) k829.down) (zleaf 830 13598722 (by decide) k830.down))) (zjoin 831 2 2 (zjoin 831 1 1 (zleaf 831 13615106 (by decide) k831.down) (zleaf 832 13631490 (by decide) k832.down)) (zjoin 833 1 1 (zleaf 833 13647874 (by decide) k833.down) (zleaf 834 13664258 (by decide) k834.down))))) (zjoin 835 8 8 (zjoin 835 4 4 (zjoin 835 2 2 (zjoin 835 1 1 (zleaf 835 13680642 (by decide) k835.down) (zleaf 836 13697026 (by decide) k836.down)) (zjoin 837 1 1 (zleaf 837 13713410 (by decide) k837.down) (zleaf 838 13729794 (by decide) k838.down))) (zjoin 839 2 2 (zjoin 839 1 1 (zleaf 839 13746178 (by decide) k839.down) (zleaf 840 13762562 (by decide) k840.down)) (zjoin 841 1 1 (zleaf 841 13778946 (by decide) k841.down) (zleaf 842 13795330 (by decide) k842.down)))) (zjoin 843 4 4 (zjoin 843 2 2 (zjoin 843 1 1 (zleaf 843 13811714 (by decide) k843.down) (zleaf 844 13828098 (by decide) k844.down)) (zjoin 845 1 1 (zleaf 845 13844482 (by decide) k845.down) (zleaf 846 13860866 (by decide) k846.down))) (zjoin 847 2 2 (zjoin 847 1 1 (zleaf 847 13877250 (by decide) k847.down) (zleaf 848 13893634 (by decide) k848.down)) (zjoin 849 1 1 (zleaf 849 13910018 (by decide) k849.down) (zleaf 850 13926402 (by decide) k850.down)))))))) (zjoin 851 61 61 (zjoin 851 30 31 (zjoin 851 15 15 (zjoin 851 7 8 (zjoin 851 3 4 (zjoin 851 1 2 (zleaf 851 13942786 (by decide) k851.down) (zjoin 852 1 1 (zleaf 852 13959170 (by decide) k852.down) (zleaf 853 13975554 (by decide) k853.down))) (zjoin 854 2 2 (zjoin 854 1 1 (zleaf 854 13991938 (by decide) k854.down) (zleaf 855 14008322 (by decide) k855.down)) (zjoin 856 1 1 (zleaf 856 14024706 (by decide) k856.down) (zleaf 857 14041090 (by decide) k857.down)))) (zjoin 858 4 4 (zjoin 858 2 2 (zjoin 858 1 1 (zleaf 858 14057474 (by decide) k858.down) (zleaf 859 14073858 (by decide) k859.down)) (zjoin 860 1 1 (zleaf 860 14090242 (by decide) k860.down) (zleaf 861 14106626 (by decide) k861.down))) (zjoin 862 2 2 (zjoin 862 1 1 (zleaf 862 14123010 (by decide) k862.down) (zleaf 863 14139394 (by decide) k863.down)) (zjoin 864 1 1 (zleaf 864 14155778 (by decide) k864.down) (zleaf 865 14172162 (by decide) k865.down))))) (zjoin 866 7 8 (zjoin 866 3 4 (zjoin 866 1 2 (zleaf 866 14188546 (by decide) k866.down) (zjoin 867 1 1 (zleaf 867 14204930 (by decide) k867.down) (zleaf 868 14221314 (by decide) k868.down))) (zjoin 869 2 2 (zjoin 869 1 1 (zleaf 869 14237698 (by decide) k869.down) (zleaf 870 14254082 (by decide) k870.down)) (zjoin 871 1 1 (zleaf 871 14270466 (by decide) k871.down) (zleaf 872 14286850 (by decide) k872.down)))) (zjoin 873 4 4 (zjoin 873 2 2 (zjoin 873 1 1 (zleaf 873 14303234 (by decide) k873.down) (zleaf 874 14319618 (by decide) k874.down)) (zjoin 875 1 1 (zleaf 875 14336002 (by decide) k875.down) (zleaf 876 14352386 (by decide) k876.down))) (zjoin 877 2 2 (zjoin 877 1 1 (zleaf 877 14368770 (by decide) k877.down) (zleaf 878 14385154 (by decide) k878.down)) (zjoin 879 1 1 (zleaf 879 14401538 (by decide) k879.down) (zleaf 880 14417922 (by decide) k880.down)))))) (zjoin 881 15 16 (zjoin 881 7 8 (zjoin 881 3 4 (zjoin 881 1 2 (zleaf 881 14434306 (by decide) k881.down) (zjoin 882 1 1 (zleaf 882 14450690 (by decide) k882.down) (zleaf 883 14467074 (by decide) k883.down))) (zjoin 884 2 2 (zjoin 884 1 1 (zleaf 884 14483458 (by decide) k884.down) (zleaf 885 14499842 (by decide) k885.down)) (zjoin 886 1 1 (zleaf 886 14516226 (by decide) k886.down) (zleaf 887 14532610 (by decide) k887.down)))) (zjoin 888 4 4 (zjoin 888 2 2 (zjoin 888 1 1 (zleaf 888 14548994 (by decide) k888.down) (zleaf 889 14565378 (by decide) k889.down)) (zjoin 890 1 1 (zleaf 890 14581762 (by decide) k890.down) (zleaf 891 14598146 (by decide) k891.down))) (zjoin 892 2 2 (zjoin 892 1 1 (zleaf 892 14614530 (by decide) k892.down) (zleaf 893 14630914 (by decide) k893.down)) (zjoin 894 1 1 (zleaf 894 14647298 (by decide) k894.down) (zleaf 895 14663682 (by decide) k895.down))))) (zjoin 896 8 8 (zjoin 896 4 4 (zjoin 896 2 2 (zjoin 896 1 1 (zleaf 896 14680066 (by decide) k896.down) (zleaf 897 14696450 (by decide) k897.down)) (zjoin 898 1 1 (zleaf 898 14712834 (by decide) k898.down) (zleaf 899 14729218 (by decide) k899.down))) (zjoin 900 2 2 (zjoin 900 1 1 (zleaf 900 14745602 (by decide) k900.down) (zleaf 901 14761986 (by decide) k901.down)) (zjoin 902 1 1 (zleaf 902 14778370 (by decide) k902.down) (zleaf 903 14794754 (by decide) k903.down)))) (zjoin 904 4 4 (zjoin 904 2 2 (zjoin 904 1 1 (zleaf 904 14811138 (by decide) k904.down) (zleaf 905 14827522 (by decide) k905.down)) (zjoin 906 1 1 (zleaf 906 14843906 (by decide) k906.down) (zleaf 907 14860290 (by decide) k907.down))) (zjoin 908 2 2 (zjoin 908 1 1 (zleaf 908 14876674 (by decide) k908.down) (zleaf 909 14893058 (by decide) k909.down)) (zjoin 910 1 1 (zleaf 910 14909442 (by decide) k910.down) (zleaf 911 14925826 (by decide) k911.down))))))) (zjoin 912 30 31 (zjoin 912 15 15 (zjoin 912 7 8 (zjoin 912 3 4 (zjoin 912 1 2 (zleaf 912 14942210 (by decide) k912.down) (zjoin 913 1 1 (zleaf 913 14958594 (by decide) k913.down) (zleaf 914 14974978 (by decide) k914.down))) (zjoin 915 2 2 (zjoin 915 1 1 (zleaf 915 14991362 (by decide) k915.down) (zleaf 916 15007746 (by decide) k916.down)) (zjoin 917 1 1 (zleaf 917 15024130 (by decide) k917.down) (zleaf 918 15040514 (by decide) k918.down)))) (zjoin 919 4 4 (zjoin 919 2 2 (zjoin 919 1 1 (zleaf 919 15056898 (by decide) k919.down) (zleaf 920 15073282 (by decide) k920.down)) (zjoin 921 1 1 (zleaf 921 15089666 (by decide) k921.down) (zleaf 922 15106050 (by decide) k922.down))) (zjoin 923 2 2 (zjoin 923 1 1 (zleaf 923 15122434 (by decide) k923.down) (zleaf 924 15138818 (by decide) k924.down)) (zjoin 925 1 1 (zleaf 925 15155202 (by decide) k925.down) (zleaf 926 15171586 (by decide) k926.down))))) (zjoin 927 7 8 (zjoin 927 3 4 (zjoin 927 1 2 (zleaf 927 15187970 (by decide) k927.down) (zjoin 928 1 1 (zleaf 928 15204354 (by decide) k928.down) (zleaf 929 15220738 (by decide) k929.down))) (zjoin 930 2 2 (zjoin 930 1 1 (zleaf 930 15237122 (by decide) k930.down) (zleaf 931 15253506 (by decide) k931.down)) (zjoin 932 1 1 (zleaf 932 15269890 (by decide) k932.down) (zleaf 933 15286274 (by decide) k933.down)))) (zjoin 934 4 4 (zjoin 934 2 2 (zjoin 934 1 1 (zleaf 934 15302658 (by decide) k934.down) (zleaf 935 15319042 (by decide) k935.down)) (zjoin 936 1 1 (zleaf 936 15335426 (by decide) k936.down) (zleaf 937 15351810 (by decide) k937.down))) (zjoin 938 2 2 (zjoin 938 1 1 (zleaf 938 15368194 (by decide) k938.down) (zleaf 939 15384578 (by decide) k939.down)) (zjoin 940 1 1 (zleaf 940 15400962 (by decide) k940.down) (zleaf 941 15417346 (by decide) k941.down)))))) (zjoin 942 15 16 (zjoin 942 7 8 (zjoin 942 3 4 (zjoin 942 1 2 (zleaf 942 15433730 (by decide) k942.down) (zjoin 943 1 1 (zleaf 943 15450114 (by decide) k943.down) (zleaf 944 15466498 (by decide) k944.down))) (zjoin 945 2 2 (zjoin 945 1 1 (zleaf 945 15482882 (by decide) k945.down) (zleaf 946 15499266 (by decide) k946.down)) (zjoin 947 1 1 (zleaf 947 15515650 (by decide) k947.down) (zleaf 948 15532034 (by decide) k948.down)))) (zjoin 949 4 4 (zjoin 949 2 2 (zjoin 949 1 1 (zleaf 949 15548418 (by decide) k949.down) (zleaf 950 15564802 (by decide) k950.down)) (zjoin 951 1 1 (zleaf 951 15581186 (by decide) k951.down) (zleaf 952 15597570 (by decide) k952.down))) (zjoin 953 2 2 (zjoin 953 1 1 (zleaf 953 15613954 (by decide) k953.down) (zleaf 954 15630338 (by decide) k954.down)) (zjoin 955 1 1 (zleaf 955 15646722 (by decide) k955.down) (zleaf 956 15663106 (by decide) k956.down))))) (zjoin 957 8 8 (zjoin 957 4 4 (zjoin 957 2 2 (zjoin 957 1 1 (zleaf 957 15679490 (by decide) k957.down) (zleaf 958 15695874 (by decide) k958.down)) (zjoin 959 1 1 (zleaf 959 15712258 (by decide) k959.down) (zleaf 960 15728642 (by decide) k960.down))) (zjoin 961 2 2 (zjoin 961 1 1 (zleaf 961 15745026 (by decide) k961.down) (zleaf 962 15761410 (by decide) k962.down)) (zjoin 963 1 1 (zleaf 963 15777794 (by decide) k963.down) (zleaf 964 15794178 (by decide) k964.down)))) (zjoin 965 4 4 (zjoin 965 2 2 (zjoin 965 1 1 (zleaf 965 15810562 (by decide) k965.down) (zleaf 966 15826946 (by decide) k966.down)) (zjoin 967 1 1 (zleaf 967 15843330 (by decide) k967.down) (zleaf 968 15859714 (by decide) k968.down))) (zjoin 969 2 2 (zjoin 969 1 1 (zleaf 969 15876098 (by decide) k969.down) (zleaf 970 15892482 (by decide) k970.down)) (zjoin 971 1 1 (zleaf 971 15908866 (by decide) k971.down) (zleaf 972 15925250 (by decide) k972.down))))))))))) (zjoin 973 486 487 (zjoin 973 243 243 (zjoin 973 121 122 (zjoin 973 60 61 (zjoin 973 30 30 (zjoin 973 15 15 (zjoin 973 7 8 (zjoin 973 3 4 (zjoin 973 1 2 (zleaf 973 15941634 (by decide) k973.down) (zjoin 974 1 1 (zleaf 974 15958018 (by decide) k974.down) (zleaf 975 15974402 (by decide) k975.down))) (zjoin 976 2 2 (zjoin 976 1 1 (zleaf 976 15990786 (by decide) k976.down) (zleaf 977 16007170 (by decide) k977.down)) (zjoin 978 1 1 (zleaf 978 16023554 (by decide) k978.down) (zleaf 979 16039938 (by decide) k979.down)))) (zjoin 980 4 4 (zjoin 980 2 2 (zjoin 980 1 1 (zleaf 980 16056322 (by decide) k980.down) (zleaf 981 16072706 (by decide) k981.down)) (zjoin 982 1 1 (zleaf 982 16089090 (by decide) k982.down) (zleaf 983 16105474 (by decide) k983.down))) (zjoin 984 2 2 (zjoin 984 1 1 (zleaf 984 16121858 (by decide) k984.down) (zleaf 985 16138242 (by decide) k985.down)) (zjoin 986 1 1 (zleaf 986 16154626 (by decide) k986.down) (zleaf 987 16171010 (by decide) k987.down))))) (zjoin 988 7 8 (zjoin 988 3 4 (zjoin 988 1 2 (zleaf 988 16187394 (by decide) k988.down) (zjoin 989 1 1 (zleaf 989 16203778 (by decide) k989.down) (zleaf 990 16220162 (by decide) k990.down))) (zjoin 991 2 2 (zjoin 991 1 1 (zleaf 991 16236546 (by decide) k991.down) (zleaf 992 16252930 (by decide) k992.down)) (zjoin 993 1 1 (zleaf 993 16269314 (by decide) k993.down) (zleaf 994 16285698 (by decide) k994.down)))) (zjoin 995 4 4 (zjoin 995 2 2 (zjoin 995 1 1 (zleaf 995 16302082 (by decide) k995.down) (zleaf 996 16318466 (by decide) k996.down)) (zjoin 997 1 1 (zleaf 997 16334850 (by decide) k997.down) (zleaf 998 16351234 (by decide) k998.down))) (zjoin 999 2 2 (zjoin 999 1 1 (zleaf 999 16367618 (by decide) k999.down) (zleaf 1000 16384002 (by decide) k1000.down)) (zjoin 1001 1 1 (zleaf 1001 16400386 (by decide) k1001.down) (zleaf 1002 16416770 (by decide) k1002.down)))))) (zjoin 1003 15 15 (zjoin 1003 7 8 (zjoin 1003 3 4 (zjoin 1003 1 2 (zleaf 1003 16433154 (by decide) k1003.down) (zjoin 1004 1 1 (zleaf 1004 16449538 (by decide) k1004.down) (zleaf 1005 16465922 (by decide) k1005.down))) (zjoin 1006 2 2 (zjoin 1006 1 1 (zleaf 1006 16482306 (by decide) k1006.down) (zleaf 1007 16498690 (by decide) k1007.down)) (zjoin 1008 1 1 (zleaf 1008 16515074 (by decide) k1008.down) (zleaf 1009 16531458 (by decide) k1009.down)))) (zjoin 1010 4 4 (zjoin 1010 2 2 (zjoin 1010 1 1 (zleaf 1010 16547842 (by decide) k1010.down) (zleaf 1011 16564226 (by decide) k1011.down)) (zjoin 1012 1 1 (zleaf 1012 16580610 (by decide) k1012.down) (zleaf 1013 16596994 (by decide) k1013.down))) (zjoin 1014 2 2 (zjoin 1014 1 1 (zleaf 1014 16613378 (by decide) k1014.down) (zleaf 1015 16629762 (by decide) k1015.down)) (zjoin 1016 1 1 (zleaf 1016 16646146 (by decide) k1016.down) (zleaf 1017 16662530 (by decide) k1017.down))))) (zjoin 1018 7 8 (zjoin 1018 3 4 (zjoin 1018 1 2 (zleaf 1018 16678914 (by decide) k1018.down) (zjoin 1019 1 1 (zleaf 1019 16695298 (by decide) k1019.down) (zleaf 1020 16711682 (by decide) k1020.down))) (zjoin 1021 2 2 (zjoin 1021 1 1 (zleaf 1021 16728066 (by decide) k1021.down) (zleaf 1022 16744450 (by decide) k1022.down)) (zjoin 1023 1 1 (zleaf 1023 16760834 (by decide) k1023.down) (zleaf 1024 16777218 (by decide) k1024.down)))) (zjoin 1025 4 4 (zjoin 1025 2 2 (zjoin 1025 1 1 (zleaf 1025 16793602 (by decide) k1025.down) (zleaf 1026 16809986 (by decide) k1026.down)) (zjoin 1027 1 1 (zleaf 1027 16826370 (by decide) k1027.down) (zleaf 1028 16842754 (by decide) k1028.down))) (zjoin 1029 2 2 (zjoin 1029 1 1 (zleaf 1029 16859138 (by decide) k1029.down) (zleaf 1030 16875522 (by decide) k1030.down)) (zjoin 1031 1 1 (zleaf 1031 16891906 (by decide) k1031.down) (zleaf 1032 16908290 (by decide) k1032.down))))))) (zjoin 1033 30 31 (zjoin 1033 15 15 (zjoin 1033 7 8 (zjoin 1033 3 4 (zjoin 1033 1 2 (zleaf 1033 16924674 (by decide) k1033.down) (zjoin 1034 1 1 (zleaf 1034 16941058 (by decide) k1034.down) (zleaf 1035 16957442 (by decide) k1035.down))) (zjoin 1036 2 2 (zjoin 1036 1 1 (zleaf 1036 16973826 (by decide) k1036.down) (zleaf 1037 16990210 (by decide) k1037.down)) (zjoin 1038 1 1 (zleaf 1038 17006594 (by decide) k1038.down) (zleaf 1039 17022978 (by decide) k1039.down)))) (zjoin 1040 4 4 (zjoin 1040 2 2 (zjoin 1040 1 1 (zleaf 1040 17039362 (by decide) k1040.down) (zleaf 1041 17055746 (by decide) k1041.down)) (zjoin 1042 1 1 (zleaf 1042 17072130 (by decide) k1042.down) (zleaf 1043 17088514 (by decide) k1043.down))) (zjoin 1044 2 2 (zjoin 1044 1 1 (zleaf 1044 17104898 (by decide) k1044.down) (zleaf 1045 17121282 (by decide) k1045.down)) (zjoin 1046 1 1 (zleaf 1046 17137666 (by decide) k1046.down) (zleaf 1047 17154050 (by decide) k1047.down))))) (zjoin 1048 7 8 (zjoin 1048 3 4 (zjoin 1048 1 2 (zleaf 1048 17170434 (by decide) k1048.down) (zjoin 1049 1 1 (zleaf 1049 17186818 (by decide) k1049.down) (zleaf 1050 17203202 (by decide) k1050.down))) (zjoin 1051 2 2 (zjoin 1051 1 1 (zleaf 1051 17219586 (by decide) k1051.down) (zleaf 1052 17235970 (by decide) k1052.down)) (zjoin 1053 1 1 (zleaf 1053 17252354 (by decide) k1053.down) (zleaf 1054 17268738 (by decide) k1054.down)))) (zjoin 1055 4 4 (zjoin 1055 2 2 (zjoin 1055 1 1 (zleaf 1055 17285122 (by decide) k1055.down) (zleaf 1056 17301506 (by decide) k1056.down)) (zjoin 1057 1 1 (zleaf 1057 17317890 (by decide) k1057.down) (zleaf 1058 17334274 (by decide) k1058.down))) (zjoin 1059 2 2 (zjoin 1059 1 1 (zleaf 1059 17350658 (by decide) k1059.down) (zleaf 1060 17367042 (by decide) k1060.down)) (zjoin 1061 1 1 (zleaf 1061 17383426 (by decide) k1061.down) (zleaf 1062 17399810 (by decide) k1062.down)))))) (zjoin 1063 15 16 (zjoin 1063 7 8 (zjoin 1063 3 4 (zjoin 1063 1 2 (zleaf 1063 17416194 (by decide) k1063.down) (zjoin 1064 1 1 (zleaf 1064 17432578 (by decide) k1064.down) (zleaf 1065 17448962 (by decide) k1065.down))) (zjoin 1066 2 2 (zjoin 1066 1 1 (zleaf 1066 17465346 (by decide) k1066.down) (zleaf 1067 17481730 (by decide) k1067.down)) (zjoin 1068 1 1 (zleaf 1068 17498114 (by decide) k1068.down) (zleaf 1069 17514498 (by decide) k1069.down)))) (zjoin 1070 4 4 (zjoin 1070 2 2 (zjoin 1070 1 1 (zleaf 1070 17530882 (by decide) k1070.down) (zleaf 1071 17547266 (by decide) k1071.down)) (zjoin 1072 1 1 (zleaf 1072 17563650 (by decide) k1072.down) (zleaf 1073 17580034 (by decide) k1073.down))) (zjoin 1074 2 2 (zjoin 1074 1 1 (zleaf 1074 17596418 (by decide) k1074.down) (zleaf 1075 17612802 (by decide) k1075.down)) (zjoin 1076 1 1 (zleaf 1076 17629186 (by decide) k1076.down) (zleaf 1077 17645570 (by decide) k1077.down))))) (zjoin 1078 8 8 (zjoin 1078 4 4 (zjoin 1078 2 2 (zjoin 1078 1 1 (zleaf 1078 17661954 (by decide) k1078.down) (zleaf 1079 17678338 (by decide) k1079.down)) (zjoin 1080 1 1 (zleaf 1080 17694722 (by decide) k1080.down) (zleaf 1081 17711106 (by decide) k1081.down))) (zjoin 1082 2 2 (zjoin 1082 1 1 (zleaf 1082 17727490 (by decide) k1082.down) (zleaf 1083 17743874 (by decide) k1083.down)) (zjoin 1084 1 1 (zleaf 1084 17760258 (by decide) k1084.down) (zleaf 1085 17776642 (by decide) k1085.down)))) (zjoin 1086 4 4 (zjoin 1086 2 2 (zjoin 1086 1 1 (zleaf 1086 17793026 (by decide) k1086.down) (zleaf 1087 17809410 (by decide) k1087.down)) (zjoin 1088 1 1 (zleaf 1088 17825794 (by decide) k1088.down) (zleaf 1089 17842178 (by decide) k1089.down))) (zjoin 1090 2 2 (zjoin 1090 1 1 (zleaf 1090 17858562 (by decide) k1090.down) (zleaf 1091 17874946 (by decide) k1091.down)) (zjoin 1092 1 1 (zleaf 1092 17891330 (by decide) k1092.down) (zleaf 1093 17907714 (by decide) k1093.down)))))))) (zjoin 1094 61 61 (zjoin 1094 30 31 (zjoin 1094 15 15 (zjoin 1094 7 8 (zjoin 1094 3 4 (zjoin 1094 1 2 (zleaf 1094 17924098 (by decide) k1094.down) (zjoin 1095 1 1 (zleaf 1095 17940482 (by decide) k1095.down) (zleaf 1096 17956866 (by decide) k1096.down))) (zjoin 1097 2 2 (zjoin 1097 1 1 (zleaf 1097 17973250 (by decide) k1097.down) (zleaf 1098 17989634 (by decide) k1098.down)) (zjoin 1099 1 1 (zleaf 1099 18006018 (by decide) k1099.down) (zleaf 1100 18022402 (by decide) k1100.down)))) (zjoin 1101 4 4 (zjoin 1101 2 2 (zjoin 1101 1 1 (zleaf 1101 18038786 (by decide) k1101.down) (zleaf 1102 18055170 (by decide) k1102.down)) (zjoin 1103 1 1 (zleaf 1103 18071554 (by decide) k1103.down) (zleaf 1104 18087938 (by decide) k1104.down))) (zjoin 1105 2 2 (zjoin 1105 1 1 (zleaf 1105 18104322 (by decide) k1105.down) (zleaf 1106 18120706 (by decide) k1106.down)) (zjoin 1107 1 1 (zleaf 1107 18137090 (by decide) k1107.down) (zleaf 1108 18153474 (by decide) k1108.down))))) (zjoin 1109 7 8 (zjoin 1109 3 4 (zjoin 1109 1 2 (zleaf 1109 18169858 (by decide) k1109.down) (zjoin 1110 1 1 (zleaf 1110 18186242 (by decide) k1110.down) (zleaf 1111 18202626 (by decide) k1111.down))) (zjoin 1112 2 2 (zjoin 1112 1 1 (zleaf 1112 18219010 (by decide) k1112.down) (zleaf 1113 18235394 (by decide) k1113.down)) (zjoin 1114 1 1 (zleaf 1114 18251778 (by decide) k1114.down) (zleaf 1115 18268162 (by decide) k1115.down)))) (zjoin 1116 4 4 (zjoin 1116 2 2 (zjoin 1116 1 1 (zleaf 1116 18284546 (by decide) k1116.down) (zleaf 1117 18300930 (by decide) k1117.down)) (zjoin 1118 1 1 (zleaf 1118 18317314 (by decide) k1118.down) (zleaf 1119 18333698 (by decide) k1119.down))) (zjoin 1120 2 2 (zjoin 1120 1 1 (zleaf 1120 18350082 (by decide) k1120.down) (zleaf 1121 18366466 (by decide) k1121.down)) (zjoin 1122 1 1 (zleaf 1122 18382850 (by decide) k1122.down) (zleaf 1123 18399234 (by decide) k1123.down)))))) (zjoin 1124 15 16 (zjoin 1124 7 8 (zjoin 1124 3 4 (zjoin 1124 1 2 (zleaf 1124 18415618 (by decide) k1124.down) (zjoin 1125 1 1 (zleaf 1125 18432002 (by decide) k1125.down) (zleaf 1126 18448386 (by decide) k1126.down))) (zjoin 1127 2 2 (zjoin 1127 1 1 (zleaf 1127 18464770 (by decide) k1127.down) (zleaf 1128 18481154 (by decide) k1128.down)) (zjoin 1129 1 1 (zleaf 1129 18497538 (by decide) k1129.down) (zleaf 1130 18513922 (by decide) k1130.down)))) (zjoin 1131 4 4 (zjoin 1131 2 2 (zjoin 1131 1 1 (zleaf 1131 18530306 (by decide) k1131.down) (zleaf 1132 18546690 (by decide) k1132.down)) (zjoin 1133 1 1 (zleaf 1133 18563074 (by decide) k1133.down) (zleaf 1134 18579458 (by decide) k1134.down))) (zjoin 1135 2 2 (zjoin 1135 1 1 (zleaf 1135 18595842 (by decide) k1135.down) (zleaf 1136 18612226 (by decide) k1136.down)) (zjoin 1137 1 1 (zleaf 1137 18628610 (by decide) k1137.down) (zleaf 1138 18644994 (by decide) k1138.down))))) (zjoin 1139 8 8 (zjoin 1139 4 4 (zjoin 1139 2 2 (zjoin 1139 1 1 (zleaf 1139 18661378 (by decide) k1139.down) (zleaf 1140 18677762 (by decide) k1140.down)) (zjoin 1141 1 1 (zleaf 1141 18694146 (by decide) k1141.down) (zleaf 1142 18710530 (by decide) k1142.down))) (zjoin 1143 2 2 (zjoin 1143 1 1 (zleaf 1143 18726914 (by decide) k1143.down) (zleaf 1144 18743298 (by decide) k1144.down)) (zjoin 1145 1 1 (zleaf 1145 18759682 (by decide) k1145.down) (zleaf 1146 18776066 (by decide) k1146.down)))) (zjoin 1147 4 4 (zjoin 1147 2 2 (zjoin 1147 1 1 (zleaf 1147 18792450 (by decide) k1147.down) (zleaf 1148 18808834 (by decide) k1148.down)) (zjoin 1149 1 1 (zleaf 1149 18825218 (by decide) k1149.down) (zleaf 1150 18841602 (by decide) k1150.down))) (zjoin 1151 2 2 (zjoin 1151 1 1 (zleaf 1151 18857986 (by decide) k1151.down) (zleaf 1152 18874370 (by decide) k1152.down)) (zjoin 1153 1 1 (zleaf 1153 18890754 (by decide) k1153.down) (zleaf 1154 18907138 (by decide) k1154.down))))))) (zjoin 1155 30 31 (zjoin 1155 15 15 (zjoin 1155 7 8 (zjoin 1155 3 4 (zjoin 1155 1 2 (zleaf 1155 18923522 (by decide) k1155.down) (zjoin 1156 1 1 (zleaf 1156 18939906 (by decide) k1156.down) (zleaf 1157 18956290 (by decide) k1157.down))) (zjoin 1158 2 2 (zjoin 1158 1 1 (zleaf 1158 18972674 (by decide) k1158.down) (zleaf 1159 18989058 (by decide) k1159.down)) (zjoin 1160 1 1 (zleaf 1160 19005442 (by decide) k1160.down) (zleaf 1161 19021826 (by decide) k1161.down)))) (zjoin 1162 4 4 (zjoin 1162 2 2 (zjoin 1162 1 1 (zleaf 1162 19038210 (by decide) k1162.down) (zleaf 1163 19054594 (by decide) k1163.down)) (zjoin 1164 1 1 (zleaf 1164 19070978 (by decide) k1164.down) (zleaf 1165 19087362 (by decide) k1165.down))) (zjoin 1166 2 2 (zjoin 1166 1 1 (zleaf 1166 19103746 (by decide) k1166.down) (zleaf 1167 19120130 (by decide) k1167.down)) (zjoin 1168 1 1 (zleaf 1168 19136514 (by decide) k1168.down) (zleaf 1169 19152898 (by decide) k1169.down))))) (zjoin 1170 7 8 (zjoin 1170 3 4 (zjoin 1170 1 2 (zleaf 1170 19169282 (by decide) k1170.down) (zjoin 1171 1 1 (zleaf 1171 19185666 (by decide) k1171.down) (zleaf 1172 19202050 (by decide) k1172.down))) (zjoin 1173 2 2 (zjoin 1173 1 1 (zleaf 1173 19218434 (by decide) k1173.down) (zleaf 1174 19234818 (by decide) k1174.down)) (zjoin 1175 1 1 (zleaf 1175 19251202 (by decide) k1175.down) (zleaf 1176 19267586 (by decide) k1176.down)))) (zjoin 1177 4 4 (zjoin 1177 2 2 (zjoin 1177 1 1 (zleaf 1177 19283970 (by decide) k1177.down) (zleaf 1178 19300354 (by decide) k1178.down)) (zjoin 1179 1 1 (zleaf 1179 19316738 (by decide) k1179.down) (zleaf 1180 19333122 (by decide) k1180.down))) (zjoin 1181 2 2 (zjoin 1181 1 1 (zleaf 1181 19349506 (by decide) k1181.down) (zleaf 1182 19365890 (by decide) k1182.down)) (zjoin 1183 1 1 (zleaf 1183 19382274 (by decide) k1183.down) (zleaf 1184 19398658 (by decide) k1184.down)))))) (zjoin 1185 15 16 (zjoin 1185 7 8 (zjoin 1185 3 4 (zjoin 1185 1 2 (zleaf 1185 19415042 (by decide) k1185.down) (zjoin 1186 1 1 (zleaf 1186 19431426 (by decide) k1186.down) (zleaf 1187 19447810 (by decide) k1187.down))) (zjoin 1188 2 2 (zjoin 1188 1 1 (zleaf 1188 19464194 (by decide) k1188.down) (zleaf 1189 19480578 (by decide) k1189.down)) (zjoin 1190 1 1 (zleaf 1190 19496962 (by decide) k1190.down) (zleaf 1191 19513346 (by decide) k1191.down)))) (zjoin 1192 4 4 (zjoin 1192 2 2 (zjoin 1192 1 1 (zleaf 1192 19529730 (by decide) k1192.down) (zleaf 1193 19546114 (by decide) k1193.down)) (zjoin 1194 1 1 (zleaf 1194 19562498 (by decide) k1194.down) (zleaf 1195 19578882 (by decide) k1195.down))) (zjoin 1196 2 2 (zjoin 1196 1 1 (zleaf 1196 19595266 (by decide) k1196.down) (zleaf 1197 19611650 (by decide) k1197.down)) (zjoin 1198 1 1 (zleaf 1198 19628034 (by decide) k1198.down) (zleaf 1199 19644418 (by decide) k1199.down))))) (zjoin 1200 8 8 (zjoin 1200 4 4 (zjoin 1200 2 2 (zjoin 1200 1 1 (zleaf 1200 19660802 (by decide) k1200.down) (zleaf 1201 19677186 (by decide) k1201.down)) (zjoin 1202 1 1 (zleaf 1202 19693570 (by decide) k1202.down) (zleaf 1203 19709954 (by decide) k1203.down))) (zjoin 1204 2 2 (zjoin 1204 1 1 (zleaf 1204 19726338 (by decide) k1204.down) (zleaf 1205 19742722 (by decide) k1205.down)) (zjoin 1206 1 1 (zleaf 1206 19759106 (by decide) k1206.down) (zleaf 1207 19775490 (by decide) k1207.down)))) (zjoin 1208 4 4 (zjoin 1208 2 2 (zjoin 1208 1 1 (zleaf 1208 19791874 (by decide) k1208.down) (zleaf 1209 19808258 (by decide) k1209.down)) (zjoin 1210 1 1 (zleaf 1210 19824642 (by decide) k1210.down) (zleaf 1211 19841026 (by decide) k1211.down))) (zjoin 1212 2 2 (zjoin 1212 1 1 (zleaf 1212 19857410 (by decide) k1212.down) (zleaf 1213 19873794 (by decide) k1213.down)) (zjoin 1214 1 1 (zleaf 1214 19890178 (by decide) k1214.down) (zleaf 1215 19906562 (by decide) k1215.down))))))))) (zjoin 1216 121 122 (zjoin 1216 60 61 (zjoin 1216 30 30 (zjoin 1216 15 15 (zjoin 1216 7 8 (zjoin 1216 3 4 (zjoin 1216 1 2 (zleaf 1216 19922946 (by decide) k1216.down) (zjoin 1217 1 1 (zleaf 1217 19939330 (by decide) k1217.down) (zleaf 1218 19955714 (by decide) k1218.down))) (zjoin 1219 2 2 (zjoin 1219 1 1 (zleaf 1219 19972098 (by decide) k1219.down) (zleaf 1220 19988482 (by decide) k1220.down)) (zjoin 1221 1 1 (zleaf 1221 20004866 (by decide) k1221.down) (zleaf 1222 20021250 (by decide) k1222.down)))) (zjoin 1223 4 4 (zjoin 1223 2 2 (zjoin 1223 1 1 (zleaf 1223 20037634 (by decide) k1223.down) (zleaf 1224 20054018 (by decide) k1224.down)) (zjoin 1225 1 1 (zleaf 1225 20070402 (by decide) k1225.down) (zleaf 1226 20086786 (by decide) k1226.down))) (zjoin 1227 2 2 (zjoin 1227 1 1 (zleaf 1227 20103170 (by decide) k1227.down) (zleaf 1228 20119554 (by decide) k1228.down)) (zjoin 1229 1 1 (zleaf 1229 20135938 (by decide) k1229.down) (zleaf 1230 20152322 (by decide) k1230.down))))) (zjoin 1231 7 8 (zjoin 1231 3 4 (zjoin 1231 1 2 (zleaf 1231 20168706 (by decide) k1231.down) (zjoin 1232 1 1 (zleaf 1232 20185090 (by decide) k1232.down) (zleaf 1233 20201474 (by decide) k1233.down))) (zjoin 1234 2 2 (zjoin 1234 1 1 (zleaf 1234 20217858 (by decide) k1234.down) (zleaf 1235 20234242 (by decide) k1235.down)) (zjoin 1236 1 1 (zleaf 1236 20250626 (by decide) k1236.down) (zleaf 1237 20267010 (by decide) k1237.down)))) (zjoin 1238 4 4 (zjoin 1238 2 2 (zjoin 1238 1 1 (zleaf 1238 20283394 (by decide) k1238.down) (zleaf 1239 20299778 (by decide) k1239.down)) (zjoin 1240 1 1 (zleaf 1240 20316162 (by decide) k1240.down) (zleaf 1241 20332546 (by decide) k1241.down))) (zjoin 1242 2 2 (zjoin 1242 1 1 (zleaf 1242 20348930 (by decide) k1242.down) (zleaf 1243 20365314 (by decide) k1243.down)) (zjoin 1244 1 1 (zleaf 1244 20381698 (by decide) k1244.down) (zleaf 1245 20398082 (by decide) k1245.down)))))) (zjoin 1246 15 15 (zjoin 1246 7 8 (zjoin 1246 3 4 (zjoin 1246 1 2 (zleaf 1246 20414466 (by decide) k1246.down) (zjoin 1247 1 1 (zleaf 1247 20430850 (by decide) k1247.down) (zleaf 1248 20447234 (by decide) k1248.down))) (zjoin 1249 2 2 (zjoin 1249 1 1 (zleaf 1249 20463618 (by decide) k1249.down) (zleaf 1250 20480002 (by decide) k1250.down)) (zjoin 1251 1 1 (zleaf 1251 20496386 (by decide) k1251.down) (zleaf 1252 20512770 (by decide) k1252.down)))) (zjoin 1253 4 4 (zjoin 1253 2 2 (zjoin 1253 1 1 (zleaf 1253 20529154 (by decide) k1253.down) (zleaf 1254 20545538 (by decide) k1254.down)) (zjoin 1255 1 1 (zleaf 1255 20561922 (by decide) k1255.down) (zleaf 1256 20578306 (by decide) k1256.down))) (zjoin 1257 2 2 (zjoin 1257 1 1 (zleaf 1257 20594690 (by decide) k1257.down) (zleaf 1258 20611074 (by decide) k1258.down)) (zjoin 1259 1 1 (zleaf 1259 20627458 (by decide) k1259.down) (zleaf 1260 20643842 (by decide) k1260.down))))) (zjoin 1261 7 8 (zjoin 1261 3 4 (zjoin 1261 1 2 (zleaf 1261 20660226 (by decide) k1261.down) (zjoin 1262 1 1 (zleaf 1262 20676610 (by decide) k1262.down) (zleaf 1263 20692994 (by decide) k1263.down))) (zjoin 1264 2 2 (zjoin 1264 1 1 (zleaf 1264 20709378 (by decide) k1264.down) (zleaf 1265 20725762 (by decide) k1265.down)) (zjoin 1266 1 1 (zleaf 1266 20742146 (by decide) k1266.down) (zleaf 1267 20758530 (by decide) k1267.down)))) (zjoin 1268 4 4 (zjoin 1268 2 2 (zjoin 1268 1 1 (zleaf 1268 20774914 (by decide) k1268.down) (zleaf 1269 20791298 (by decide) k1269.down)) (zjoin 1270 1 1 (zleaf 1270 20807682 (by decide) k1270.down) (zleaf 1271 20824066 (by decide) k1271.down))) (zjoin 1272 2 2 (zjoin 1272 1 1 (zleaf 1272 20840450 (by decide) k1272.down) (zleaf 1273 20856834 (by decide) k1273.down)) (zjoin 1274 1 1 (zleaf 1274 20873218 (by decide) k1274.down) (zleaf 1275 20889602 (by decide) k1275.down))))))) (zjoin 1276 30 31 (zjoin 1276 15 15 (zjoin 1276 7 8 (zjoin 1276 3 4 (zjoin 1276 1 2 (zleaf 1276 20905986 (by decide) k1276.down) (zjoin 1277 1 1 (zleaf 1277 20922370 (by decide) k1277.down) (zleaf 1278 20938754 (by decide) k1278.down))) (zjoin 1279 2 2 (zjoin 1279 1 1 (zleaf 1279 20955138 (by decide) k1279.down) (zleaf 1280 20971522 (by decide) k1280.down)) (zjoin 1281 1 1 (zleaf 1281 20987906 (by decide) k1281.down) (zleaf 1282 21004290 (by decide) k1282.down)))) (zjoin 1283 4 4 (zjoin 1283 2 2 (zjoin 1283 1 1 (zleaf 1283 21020674 (by decide) k1283.down) (zleaf 1284 21037058 (by decide) k1284.down)) (zjoin 1285 1 1 (zleaf 1285 21053442 (by decide) k1285.down) (zleaf 1286 21069826 (by decide) k1286.down))) (zjoin 1287 2 2 (zjoin 1287 1 1 (zleaf 1287 21086210 (by decide) k1287.down) (zleaf 1288 21102594 (by decide) k1288.down)) (zjoin 1289 1 1 (zleaf 1289 21118978 (by decide) k1289.down) (zleaf 1290 21135362 (by decide) k1290.down))))) (zjoin 1291 7 8 (zjoin 1291 3 4 (zjoin 1291 1 2 (zleaf 1291 21151746 (by decide) k1291.down) (zjoin 1292 1 1 (zleaf 1292 21168130 (by decide) k1292.down) (zleaf 1293 21184514 (by decide) k1293.down))) (zjoin 1294 2 2 (zjoin 1294 1 1 (zleaf 1294 21200898 (by decide) k1294.down) (zleaf 1295 21217282 (by decide) k1295.down)) (zjoin 1296 1 1 (zleaf 1296 21233666 (by decide) k1296.down) (zleaf 1297 21250050 (by decide) k1297.down)))) (zjoin 1298 4 4 (zjoin 1298 2 2 (zjoin 1298 1 1 (zleaf 1298 21266434 (by decide) k1298.down) (zleaf 1299 21282818 (by decide) k1299.down)) (zjoin 1300 1 1 (zleaf 1300 21299202 (by decide) k1300.down) (zleaf 1301 21315586 (by decide) k1301.down))) (zjoin 1302 2 2 (zjoin 1302 1 1 (zleaf 1302 21331970 (by decide) k1302.down) (zleaf 1303 21348354 (by decide) k1303.down)) (zjoin 1304 1 1 (zleaf 1304 21364738 (by decide) k1304.down) (zleaf 1305 21381122 (by decide) k1305.down)))))) (zjoin 1306 15 16 (zjoin 1306 7 8 (zjoin 1306 3 4 (zjoin 1306 1 2 (zleaf 1306 21397506 (by decide) k1306.down) (zjoin 1307 1 1 (zleaf 1307 21413890 (by decide) k1307.down) (zleaf 1308 21430274 (by decide) k1308.down))) (zjoin 1309 2 2 (zjoin 1309 1 1 (zleaf 1309 21446658 (by decide) k1309.down) (zleaf 1310 21463042 (by decide) k1310.down)) (zjoin 1311 1 1 (zleaf 1311 21479426 (by decide) k1311.down) (zleaf 1312 21495810 (by decide) k1312.down)))) (zjoin 1313 4 4 (zjoin 1313 2 2 (zjoin 1313 1 1 (zleaf 1313 21512194 (by decide) k1313.down) (zleaf 1314 21528578 (by decide) k1314.down)) (zjoin 1315 1 1 (zleaf 1315 21544962 (by decide) k1315.down) (zleaf 1316 21561346 (by decide) k1316.down))) (zjoin 1317 2 2 (zjoin 1317 1 1 (zleaf 1317 21577730 (by decide) k1317.down) (zleaf 1318 21594114 (by decide) k1318.down)) (zjoin 1319 1 1 (zleaf 1319 21610498 (by decide) k1319.down) (zleaf 1320 21626882 (by decide) k1320.down))))) (zjoin 1321 8 8 (zjoin 1321 4 4 (zjoin 1321 2 2 (zjoin 1321 1 1 (zleaf 1321 21643266 (by decide) k1321.down) (zleaf 1322 21659650 (by decide) k1322.down)) (zjoin 1323 1 1 (zleaf 1323 21676034 (by decide) k1323.down) (zleaf 1324 21692418 (by decide) k1324.down))) (zjoin 1325 2 2 (zjoin 1325 1 1 (zleaf 1325 21708802 (by decide) k1325.down) (zleaf 1326 21725186 (by decide) k1326.down)) (zjoin 1327 1 1 (zleaf 1327 21741570 (by decide) k1327.down) (zleaf 1328 21757954 (by decide) k1328.down)))) (zjoin 1329 4 4 (zjoin 1329 2 2 (zjoin 1329 1 1 (zleaf 1329 21774338 (by decide) k1329.down) (zleaf 1330 21790722 (by decide) k1330.down)) (zjoin 1331 1 1 (zleaf 1331 21807106 (by decide) k1331.down) (zleaf 1332 21823490 (by decide) k1332.down))) (zjoin 1333 2 2 (zjoin 1333 1 1 (zleaf 1333 21839874 (by decide) k1333.down) (zleaf 1334 21856258 (by decide) k1334.down)) (zjoin 1335 1 1 (zleaf 1335 21872642 (by decide) k1335.down) (zleaf 1336 21889026 (by decide) k1336.down)))))))) (zjoin 1337 61 61 (zjoin 1337 30 31 (zjoin 1337 15 15 (zjoin 1337 7 8 (zjoin 1337 3 4 (zjoin 1337 1 2 (zleaf 1337 21905410 (by decide) k1337.down) (zjoin 1338 1 1 (zleaf 1338 21921794 (by decide) k1338.down) (zleaf 1339 21938178 (by decide) k1339.down))) (zjoin 1340 2 2 (zjoin 1340 1 1 (zleaf 1340 21954562 (by decide) k1340.down) (zleaf 1341 21970946 (by decide) k1341.down)) (zjoin 1342 1 1 (zleaf 1342 21987330 (by decide) k1342.down) (zleaf 1343 22003714 (by decide) k1343.down)))) (zjoin 1344 4 4 (zjoin 1344 2 2 (zjoin 1344 1 1 (zleaf 1344 22020098 (by decide) k1344.down) (zleaf 1345 22036482 (by decide) k1345.down)) (zjoin 1346 1 1 (zleaf 1346 22052866 (by decide) k1346.down) (zleaf 1347 22069250 (by decide) k1347.down))) (zjoin 1348 2 2 (zjoin 1348 1 1 (zleaf 1348 22085634 (by decide) k1348.down) (zleaf 1349 22102018 (by decide) k1349.down)) (zjoin 1350 1 1 (zleaf 1350 22118402 (by decide) k1350.down) (zleaf 1351 22134786 (by decide) k1351.down))))) (zjoin 1352 7 8 (zjoin 1352 3 4 (zjoin 1352 1 2 (zleaf 1352 22151170 (by decide) k1352.down) (zjoin 1353 1 1 (zleaf 1353 22167554 (by decide) k1353.down) (zleaf 1354 22183938 (by decide) k1354.down))) (zjoin 1355 2 2 (zjoin 1355 1 1 (zleaf 1355 22200322 (by decide) k1355.down) (zleaf 1356 22216706 (by decide) k1356.down)) (zjoin 1357 1 1 (zleaf 1357 22233090 (by decide) k1357.down) (zleaf 1358 22249474 (by decide) k1358.down)))) (zjoin 1359 4 4 (zjoin 1359 2 2 (zjoin 1359 1 1 (zleaf 1359 22265858 (by decide) k1359.down) (zleaf 1360 22282242 (by decide) k1360.down)) (zjoin 1361 1 1 (zleaf 1361 22298626 (by decide) k1361.down) (zleaf 1362 22315010 (by decide) k1362.down))) (zjoin 1363 2 2 (zjoin 1363 1 1 (zleaf 1363 22331394 (by decide) k1363.down) (zleaf 1364 22347778 (by decide) k1364.down)) (zjoin 1365 1 1 (zleaf 1365 22364162 (by decide) k1365.down) (zleaf 1366 22380546 (by decide) k1366.down)))))) (zjoin 1367 15 16 (zjoin 1367 7 8 (zjoin 1367 3 4 (zjoin 1367 1 2 (zleaf 1367 22396930 (by decide) k1367.down) (zjoin 1368 1 1 (zleaf 1368 22413314 (by decide) k1368.down) (zleaf 1369 22429698 (by decide) k1369.down))) (zjoin 1370 2 2 (zjoin 1370 1 1 (zleaf 1370 22446082 (by decide) k1370.down) (zleaf 1371 22462466 (by decide) k1371.down)) (zjoin 1372 1 1 (zleaf 1372 22478850 (by decide) k1372.down) (zleaf 1373 22495234 (by decide) k1373.down)))) (zjoin 1374 4 4 (zjoin 1374 2 2 (zjoin 1374 1 1 (zleaf 1374 22511618 (by decide) k1374.down) (zleaf 1375 22528002 (by decide) k1375.down)) (zjoin 1376 1 1 (zleaf 1376 22544386 (by decide) k1376.down) (zleaf 1377 22560770 (by decide) k1377.down))) (zjoin 1378 2 2 (zjoin 1378 1 1 (zleaf 1378 22577154 (by decide) k1378.down) (zleaf 1379 22593538 (by decide) k1379.down)) (zjoin 1380 1 1 (zleaf 1380 22609922 (by decide) k1380.down) (zleaf 1381 22626306 (by decide) k1381.down))))) (zjoin 1382 8 8 (zjoin 1382 4 4 (zjoin 1382 2 2 (zjoin 1382 1 1 (zleaf 1382 22642690 (by decide) k1382.down) (zleaf 1383 22659074 (by decide) k1383.down)) (zjoin 1384 1 1 (zleaf 1384 22675458 (by decide) k1384.down) (zleaf 1385 22691842 (by decide) k1385.down))) (zjoin 1386 2 2 (zjoin 1386 1 1 (zleaf 1386 22708226 (by decide) k1386.down) (zleaf 1387 22724610 (by decide) k1387.down)) (zjoin 1388 1 1 (zleaf 1388 22740994 (by decide) k1388.down) (zleaf 1389 22757378 (by decide) k1389.down)))) (zjoin 1390 4 4 (zjoin 1390 2 2 (zjoin 1390 1 1 (zleaf 1390 22773762 (by decide) k1390.down) (zleaf 1391 22790146 (by decide) k1391.down)) (zjoin 1392 1 1 (zleaf 1392 22806530 (by decide) k1392.down) (zleaf 1393 22822914 (by decide) k1393.down))) (zjoin 1394 2 2 (zjoin 1394 1 1 (zleaf 1394 22839298 (by decide) k1394.down) (zleaf 1395 22855682 (by decide) k1395.down)) (zjoin 1396 1 1 (zleaf 1396 22872066 (by decide) k1396.down) (zleaf 1397 22888450 (by decide) k1397.down))))))) (zjoin 1398 30 31 (zjoin 1398 15 15 (zjoin 1398 7 8 (zjoin 1398 3 4 (zjoin 1398 1 2 (zleaf 1398 22904834 (by decide) k1398.down) (zjoin 1399 1 1 (zleaf 1399 22921218 (by decide) k1399.down) (zleaf 1400 22937602 (by decide) k1400.down))) (zjoin 1401 2 2 (zjoin 1401 1 1 (zleaf 1401 22953986 (by decide) k1401.down) (zleaf 1402 22970370 (by decide) k1402.down)) (zjoin 1403 1 1 (zleaf 1403 22986754 (by decide) k1403.down) (zleaf 1404 23003138 (by decide) k1404.down)))) (zjoin 1405 4 4 (zjoin 1405 2 2 (zjoin 1405 1 1 (zleaf 1405 23019522 (by decide) k1405.down) (zleaf 1406 23035906 (by decide) k1406.down)) (zjoin 1407 1 1 (zleaf 1407 23052290 (by decide) k1407.down) (zleaf 1408 23068674 (by decide) k1408.down))) (zjoin 1409 2 2 (zjoin 1409 1 1 (zleaf 1409 23085058 (by decide) k1409.down) (zleaf 1410 23101442 (by decide) k1410.down)) (zjoin 1411 1 1 (zleaf 1411 23117826 (by decide) k1411.down) (zleaf 1412 23134210 (by decide) k1412.down))))) (zjoin 1413 7 8 (zjoin 1413 3 4 (zjoin 1413 1 2 (zleaf 1413 23150594 (by decide) k1413.down) (zjoin 1414 1 1 (zleaf 1414 23166978 (by decide) k1414.down) (zleaf 1415 23183362 (by decide) k1415.down))) (zjoin 1416 2 2 (zjoin 1416 1 1 (zleaf 1416 23199746 (by decide) k1416.down) (zleaf 1417 23216130 (by decide) k1417.down)) (zjoin 1418 1 1 (zleaf 1418 23232514 (by decide) k1418.down) (zleaf 1419 23248898 (by decide) k1419.down)))) (zjoin 1420 4 4 (zjoin 1420 2 2 (zjoin 1420 1 1 (zleaf 1420 23265282 (by decide) k1420.down) (zleaf 1421 23281666 (by decide) k1421.down)) (zjoin 1422 1 1 (zleaf 1422 23298050 (by decide) k1422.down) (zleaf 1423 23314434 (by decide) k1423.down))) (zjoin 1424 2 2 (zjoin 1424 1 1 (zleaf 1424 23330818 (by decide) k1424.down) (zleaf 1425 23347202 (by decide) k1425.down)) (zjoin 1426 1 1 (zleaf 1426 23363586 (by decide) k1426.down) (zleaf 1427 23379970 (by decide) k1427.down)))))) (zjoin 1428 15 16 (zjoin 1428 7 8 (zjoin 1428 3 4 (zjoin 1428 1 2 (zleaf 1428 23396354 (by decide) k1428.down) (zjoin 1429 1 1 (zleaf 1429 23412738 (by decide) k1429.down) (zleaf 1430 23429122 (by decide) k1430.down))) (zjoin 1431 2 2 (zjoin 1431 1 1 (zleaf 1431 23445506 (by decide) k1431.down) (zleaf 1432 23461890 (by decide) k1432.down)) (zjoin 1433 1 1 (zleaf 1433 23478274 (by decide) k1433.down) (zleaf 1434 23494658 (by decide) k1434.down)))) (zjoin 1435 4 4 (zjoin 1435 2 2 (zjoin 1435 1 1 (zleaf 1435 23511042 (by decide) k1435.down) (zleaf 1436 23527426 (by decide) k1436.down)) (zjoin 1437 1 1 (zleaf 1437 23543810 (by decide) k1437.down) (zleaf 1438 23560194 (by decide) k1438.down))) (zjoin 1439 2 2 (zjoin 1439 1 1 (zleaf 1439 23576578 (by decide) k1439.down) (zleaf 1440 23592962 (by decide) k1440.down)) (zjoin 1441 1 1 (zleaf 1441 23609346 (by decide) k1441.down) (zleaf 1442 23625730 (by decide) k1442.down))))) (zjoin 1443 8 8 (zjoin 1443 4 4 (zjoin 1443 2 2 (zjoin 1443 1 1 (zleaf 1443 23642114 (by decide) k1443.down) (zleaf 1444 23658498 (by decide) k1444.down)) (zjoin 1445 1 1 (zleaf 1445 23674882 (by decide) k1445.down) (zleaf 1446 23691266 (by decide) k1446.down))) (zjoin 1447 2 2 (zjoin 1447 1 1 (zleaf 1447 23707650 (by decide) k1447.down) (zleaf 1448 23724034 (by decide) k1448.down)) (zjoin 1449 1 1 (zleaf 1449 23740418 (by decide) k1449.down) (zleaf 1450 23756802 (by decide) k1450.down)))) (zjoin 1451 4 4 (zjoin 1451 2 2 (zjoin 1451 1 1 (zleaf 1451 23773186 (by decide) k1451.down) (zleaf 1452 23789570 (by decide) k1452.down)) (zjoin 1453 1 1 (zleaf 1453 23805954 (by decide) k1453.down) (zleaf 1454 23822338 (by decide) k1454.down))) (zjoin 1455 2 2 (zjoin 1455 1 1 (zleaf 1455 23838722 (by decide) k1455.down) (zleaf 1456 23855106 (by decide) k1456.down)) (zjoin 1457 1 1 (zleaf 1457 23871490 (by decide) k1457.down) (zleaf 1458 23887874 (by decide) k1458.down)))))))))) (zjoin 1459 243 244 (zjoin 1459 121 122 (zjoin 1459 60 61 (zjoin 1459 30 30 (zjoin 1459 15 15 (zjoin 1459 7 8 (zjoin 1459 3 4 (zjoin 1459 1 2 (zleaf 1459 23904258 (by decide) k1459.down) (zjoin 1460 1 1 (zleaf 1460 23920642 (by decide) k1460.down) (zleaf 1461 23937026 (by decide) k1461.down))) (zjoin 1462 2 2 (zjoin 1462 1 1 (zleaf 1462 23953410 (by decide) k1462.down) (zleaf 1463 23969794 (by decide) k1463.down)) (zjoin 1464 1 1 (zleaf 1464 23986178 (by decide) k1464.down) (zleaf 1465 24002562 (by decide) k1465.down)))) (zjoin 1466 4 4 (zjoin 1466 2 2 (zjoin 1466 1 1 (zleaf 1466 24018946 (by decide) k1466.down) (zleaf 1467 24035330 (by decide) k1467.down)) (zjoin 1468 1 1 (zleaf 1468 24051714 (by decide) k1468.down) (zleaf 1469 24068098 (by decide) k1469.down))) (zjoin 1470 2 2 (zjoin 1470 1 1 (zleaf 1470 24084482 (by decide) k1470.down) (zleaf 1471 24100866 (by decide) k1471.down)) (zjoin 1472 1 1 (zleaf 1472 24117250 (by decide) k1472.down) (zleaf 1473 24133634 (by decide) k1473.down))))) (zjoin 1474 7 8 (zjoin 1474 3 4 (zjoin 1474 1 2 (zleaf 1474 24150018 (by decide) k1474.down) (zjoin 1475 1 1 (zleaf 1475 24166402 (by decide) k1475.down) (zleaf 1476 24182786 (by decide) k1476.down))) (zjoin 1477 2 2 (zjoin 1477 1 1 (zleaf 1477 24199170 (by decide) k1477.down) (zleaf 1478 24215554 (by decide) k1478.down)) (zjoin 1479 1 1 (zleaf 1479 24231938 (by decide) k1479.down) (zleaf 1480 24248322 (by decide) k1480.down)))) (zjoin 1481 4 4 (zjoin 1481 2 2 (zjoin 1481 1 1 (zleaf 1481 24264706 (by decide) k1481.down) (zleaf 1482 24281090 (by decide) k1482.down)) (zjoin 1483 1 1 (zleaf 1483 24297474 (by decide) k1483.down) (zleaf 1484 24313858 (by decide) k1484.down))) (zjoin 1485 2 2 (zjoin 1485 1 1 (zleaf 1485 24330242 (by decide) k1485.down) (zleaf 1486 24346626 (by decide) k1486.down)) (zjoin 1487 1 1 (zleaf 1487 24363010 (by decide) k1487.down) (zleaf 1488 24379394 (by decide) k1488.down)))))) (zjoin 1489 15 15 (zjoin 1489 7 8 (zjoin 1489 3 4 (zjoin 1489 1 2 (zleaf 1489 24395778 (by decide) k1489.down) (zjoin 1490 1 1 (zleaf 1490 24412162 (by decide) k1490.down) (zleaf 1491 24428546 (by decide) k1491.down))) (zjoin 1492 2 2 (zjoin 1492 1 1 (zleaf 1492 24444930 (by decide) k1492.down) (zleaf 1493 24461314 (by decide) k1493.down)) (zjoin 1494 1 1 (zleaf 1494 24477698 (by decide) k1494.down) (zleaf 1495 24494082 (by decide) k1495.down)))) (zjoin 1496 4 4 (zjoin 1496 2 2 (zjoin 1496 1 1 (zleaf 1496 24510466 (by decide) k1496.down) (zleaf 1497 24526850 (by decide) k1497.down)) (zjoin 1498 1 1 (zleaf 1498 24543234 (by decide) k1498.down) (zleaf 1499 24559618 (by decide) k1499.down))) (zjoin 1500 2 2 (zjoin 1500 1 1 (zleaf 1500 24576002 (by decide) k1500.down) (zleaf 1501 24592386 (by decide) k1501.down)) (zjoin 1502 1 1 (zleaf 1502 24608770 (by decide) k1502.down) (zleaf 1503 24625154 (by decide) k1503.down))))) (zjoin 1504 7 8 (zjoin 1504 3 4 (zjoin 1504 1 2 (zleaf 1504 24641538 (by decide) k1504.down) (zjoin 1505 1 1 (zleaf 1505 24657922 (by decide) k1505.down) (zleaf 1506 24674306 (by decide) k1506.down))) (zjoin 1507 2 2 (zjoin 1507 1 1 (zleaf 1507 24690690 (by decide) k1507.down) (zleaf 1508 24707074 (by decide) k1508.down)) (zjoin 1509 1 1 (zleaf 1509 24723458 (by decide) k1509.down) (zleaf 1510 24739842 (by decide) k1510.down)))) (zjoin 1511 4 4 (zjoin 1511 2 2 (zjoin 1511 1 1 (zleaf 1511 24756226 (by decide) k1511.down) (zleaf 1512 24772610 (by decide) k1512.down)) (zjoin 1513 1 1 (zleaf 1513 24788994 (by decide) k1513.down) (zleaf 1514 24805378 (by decide) k1514.down))) (zjoin 1515 2 2 (zjoin 1515 1 1 (zleaf 1515 24821762 (by decide) k1515.down) (zleaf 1516 24838146 (by decide) k1516.down)) (zjoin 1517 1 1 (zleaf 1517 24854530 (by decide) k1517.down) (zleaf 1518 24870914 (by decide) k1518.down))))))) (zjoin 1519 30 31 (zjoin 1519 15 15 (zjoin 1519 7 8 (zjoin 1519 3 4 (zjoin 1519 1 2 (zleaf 1519 24887298 (by decide) k1519.down) (zjoin 1520 1 1 (zleaf 1520 24903682 (by decide) k1520.down) (zleaf 1521 24920066 (by decide) k1521.down))) (zjoin 1522 2 2 (zjoin 1522 1 1 (zleaf 1522 24936450 (by decide) k1522.down) (zleaf 1523 24952834 (by decide) k1523.down)) (zjoin 1524 1 1 (zleaf 1524 24969218 (by decide) k1524.down) (zleaf 1525 24985602 (by decide) k1525.down)))) (zjoin 1526 4 4 (zjoin 1526 2 2 (zjoin 1526 1 1 (zleaf 1526 25001986 (by decide) k1526.down) (zleaf 1527 25018370 (by decide) k1527.down)) (zjoin 1528 1 1 (zleaf 1528 25034754 (by decide) k1528.down) (zleaf 1529 25051138 (by decide) k1529.down))) (zjoin 1530 2 2 (zjoin 1530 1 1 (zleaf 1530 25067522 (by decide) k1530.down) (zleaf 1531 25083906 (by decide) k1531.down)) (zjoin 1532 1 1 (zleaf 1532 25100290 (by decide) k1532.down) (zleaf 1533 25116674 (by decide) k1533.down))))) (zjoin 1534 7 8 (zjoin 1534 3 4 (zjoin 1534 1 2 (zleaf 1534 25133058 (by decide) k1534.down) (zjoin 1535 1 1 (zleaf 1535 25149442 (by decide) k1535.down) (zleaf 1536 25165826 (by decide) k1536.down))) (zjoin 1537 2 2 (zjoin 1537 1 1 (zleaf 1537 25182210 (by decide) k1537.down) (zleaf 1538 25198594 (by decide) k1538.down)) (zjoin 1539 1 1 (zleaf 1539 25214978 (by decide) k1539.down) (zleaf 1540 25231362 (by decide) k1540.down)))) (zjoin 1541 4 4 (zjoin 1541 2 2 (zjoin 1541 1 1 (zleaf 1541 25247746 (by decide) k1541.down) (zleaf 1542 25264130 (by decide) k1542.down)) (zjoin 1543 1 1 (zleaf 1543 25280514 (by decide) k1543.down) (zleaf 1544 25296898 (by decide) k1544.down))) (zjoin 1545 2 2 (zjoin 1545 1 1 (zleaf 1545 25313282 (by decide) k1545.down) (zleaf 1546 25329666 (by decide) k1546.down)) (zjoin 1547 1 1 (zleaf 1547 25346050 (by decide) k1547.down) (zleaf 1548 25362434 (by decide) k1548.down)))))) (zjoin 1549 15 16 (zjoin 1549 7 8 (zjoin 1549 3 4 (zjoin 1549 1 2 (zleaf 1549 25378818 (by decide) k1549.down) (zjoin 1550 1 1 (zleaf 1550 25395202 (by decide) k1550.down) (zleaf 1551 25411586 (by decide) k1551.down))) (zjoin 1552 2 2 (zjoin 1552 1 1 (zleaf 1552 25427970 (by decide) k1552.down) (zleaf 1553 25444354 (by decide) k1553.down)) (zjoin 1554 1 1 (zleaf 1554 25460738 (by decide) k1554.down) (zleaf 1555 25477122 (by decide) k1555.down)))) (zjoin 1556 4 4 (zjoin 1556 2 2 (zjoin 1556 1 1 (zleaf 1556 25493506 (by decide) k1556.down) (zleaf 1557 25509890 (by decide) k1557.down)) (zjoin 1558 1 1 (zleaf 1558 25526274 (by decide) k1558.down) (zleaf 1559 25542658 (by decide) k1559.down))) (zjoin 1560 2 2 (zjoin 1560 1 1 (zleaf 1560 25559042 (by decide) k1560.down) (zleaf 1561 25575426 (by decide) k1561.down)) (zjoin 1562 1 1 (zleaf 1562 25591810 (by decide) k1562.down) (zleaf 1563 25608194 (by decide) k1563.down))))) (zjoin 1564 8 8 (zjoin 1564 4 4 (zjoin 1564 2 2 (zjoin 1564 1 1 (zleaf 1564 25624578 (by decide) k1564.down) (zleaf 1565 25640962 (by decide) k1565.down)) (zjoin 1566 1 1 (zleaf 1566 25657346 (by decide) k1566.down) (zleaf 1567 25673730 (by decide) k1567.down))) (zjoin 1568 2 2 (zjoin 1568 1 1 (zleaf 1568 25690114 (by decide) k1568.down) (zleaf 1569 25706498 (by decide) k1569.down)) (zjoin 1570 1 1 (zleaf 1570 25722882 (by decide) k1570.down) (zleaf 1571 25739266 (by decide) k1571.down)))) (zjoin 1572 4 4 (zjoin 1572 2 2 (zjoin 1572 1 1 (zleaf 1572 25755650 (by decide) k1572.down) (zleaf 1573 25772034 (by decide) k1573.down)) (zjoin 1574 1 1 (zleaf 1574 25788418 (by decide) k1574.down) (zleaf 1575 25804802 (by decide) k1575.down))) (zjoin 1576 2 2 (zjoin 1576 1 1 (zleaf 1576 25821186 (by decide) k1576.down) (zleaf 1577 25837570 (by decide) k1577.down)) (zjoin 1578 1 1 (zleaf 1578 25853954 (by decide) k1578.down) (zleaf 1579 25870338 (by decide) k1579.down)))))))) (zjoin 1580 61 61 (zjoin 1580 30 31 (zjoin 1580 15 15 (zjoin 1580 7 8 (zjoin 1580 3 4 (zjoin 1580 1 2 (zleaf 1580 25886722 (by decide) k1580.down) (zjoin 1581 1 1 (zleaf 1581 25903106 (by decide) k1581.down) (zleaf 1582 25919490 (by decide) k1582.down))) (zjoin 1583 2 2 (zjoin 1583 1 1 (zleaf 1583 25935874 (by decide) k1583.down) (zleaf 1584 25952258 (by decide) k1584.down)) (zjoin 1585 1 1 (zleaf 1585 25968642 (by decide) k1585.down) (zleaf 1586 25985026 (by decide) k1586.down)))) (zjoin 1587 4 4 (zjoin 1587 2 2 (zjoin 1587 1 1 (zleaf 1587 26001410 (by decide) k1587.down) (zleaf 1588 26017794 (by decide) k1588.down)) (zjoin 1589 1 1 (zleaf 1589 26034178 (by decide) k1589.down) (zleaf 1590 26050562 (by decide) k1590.down))) (zjoin 1591 2 2 (zjoin 1591 1 1 (zleaf 1591 26066946 (by decide) k1591.down) (zleaf 1592 26083330 (by decide) k1592.down)) (zjoin 1593 1 1 (zleaf 1593 26099714 (by decide) k1593.down) (zleaf 1594 26116098 (by decide) k1594.down))))) (zjoin 1595 7 8 (zjoin 1595 3 4 (zjoin 1595 1 2 (zleaf 1595 26132482 (by decide) k1595.down) (zjoin 1596 1 1 (zleaf 1596 26148866 (by decide) k1596.down) (zleaf 1597 26165250 (by decide) k1597.down))) (zjoin 1598 2 2 (zjoin 1598 1 1 (zleaf 1598 26181634 (by decide) k1598.down) (zleaf 1599 26198018 (by decide) k1599.down)) (zjoin 1600 1 1 (zleaf 1600 26214402 (by decide) k1600.down) (zleaf 1601 26230786 (by decide) k1601.down)))) (zjoin 1602 4 4 (zjoin 1602 2 2 (zjoin 1602 1 1 (zleaf 1602 26247170 (by decide) k1602.down) (zleaf 1603 26263554 (by decide) k1603.down)) (zjoin 1604 1 1 (zleaf 1604 26279938 (by decide) k1604.down) (zleaf 1605 26296322 (by decide) k1605.down))) (zjoin 1606 2 2 (zjoin 1606 1 1 (zleaf 1606 26312706 (by decide) k1606.down) (zleaf 1607 26329090 (by decide) k1607.down)) (zjoin 1608 1 1 (zleaf 1608 26345474 (by decide) k1608.down) (zleaf 1609 26361858 (by decide) k1609.down)))))) (zjoin 1610 15 16 (zjoin 1610 7 8 (zjoin 1610 3 4 (zjoin 1610 1 2 (zleaf 1610 26378242 (by decide) k1610.down) (zjoin 1611 1 1 (zleaf 1611 26394626 (by decide) k1611.down) (zleaf 1612 26411010 (by decide) k1612.down))) (zjoin 1613 2 2 (zjoin 1613 1 1 (zleaf 1613 26427394 (by decide) k1613.down) (zleaf 1614 26443778 (by decide) k1614.down)) (zjoin 1615 1 1 (zleaf 1615 26460162 (by decide) k1615.down) (zleaf 1616 26476546 (by decide) k1616.down)))) (zjoin 1617 4 4 (zjoin 1617 2 2 (zjoin 1617 1 1 (zleaf 1617 26492930 (by decide) k1617.down) (zleaf 1618 26509314 (by decide) k1618.down)) (zjoin 1619 1 1 (zleaf 1619 26525698 (by decide) k1619.down) (zleaf 1620 26542082 (by decide) k1620.down))) (zjoin 1621 2 2 (zjoin 1621 1 1 (zleaf 1621 26558466 (by decide) k1621.down) (zleaf 1622 26574850 (by decide) k1622.down)) (zjoin 1623 1 1 (zleaf 1623 26591234 (by decide) k1623.down) (zleaf 1624 26607618 (by decide) k1624.down))))) (zjoin 1625 8 8 (zjoin 1625 4 4 (zjoin 1625 2 2 (zjoin 1625 1 1 (zleaf 1625 26624002 (by decide) k1625.down) (zleaf 1626 26640386 (by decide) k1626.down)) (zjoin 1627 1 1 (zleaf 1627 26656770 (by decide) k1627.down) (zleaf 1628 26673154 (by decide) k1628.down))) (zjoin 1629 2 2 (zjoin 1629 1 1 (zleaf 1629 26689538 (by decide) k1629.down) (zleaf 1630 26705922 (by decide) k1630.down)) (zjoin 1631 1 1 (zleaf 1631 26722306 (by decide) k1631.down) (zleaf 1632 26738690 (by decide) k1632.down)))) (zjoin 1633 4 4 (zjoin 1633 2 2 (zjoin 1633 1 1 (zleaf 1633 26755074 (by decide) k1633.down) (zleaf 1634 26771458 (by decide) k1634.down)) (zjoin 1635 1 1 (zleaf 1635 26787842 (by decide) k1635.down) (zleaf 1636 26804226 (by decide) k1636.down))) (zjoin 1637 2 2 (zjoin 1637 1 1 (zleaf 1637 26820610 (by decide) k1637.down) (zleaf 1638 26836994 (by decide) k1638.down)) (zjoin 1639 1 1 (zleaf 1639 26853378 (by decide) k1639.down) (zleaf 1640 26869762 (by decide) k1640.down))))))) (zjoin 1641 30 31 (zjoin 1641 15 15 (zjoin 1641 7 8 (zjoin 1641 3 4 (zjoin 1641 1 2 (zleaf 1641 26886146 (by decide) k1641.down) (zjoin 1642 1 1 (zleaf 1642 26902530 (by decide) k1642.down) (zleaf 1643 26918914 (by decide) k1643.down))) (zjoin 1644 2 2 (zjoin 1644 1 1 (zleaf 1644 26935298 (by decide) k1644.down) (zleaf 1645 26951682 (by decide) k1645.down)) (zjoin 1646 1 1 (zleaf 1646 26968066 (by decide) k1646.down) (zleaf 1647 26984450 (by decide) k1647.down)))) (zjoin 1648 4 4 (zjoin 1648 2 2 (zjoin 1648 1 1 (zleaf 1648 27000834 (by decide) k1648.down) (zleaf 1649 27017218 (by decide) k1649.down)) (zjoin 1650 1 1 (zleaf 1650 27033602 (by decide) k1650.down) (zleaf 1651 27049986 (by decide) k1651.down))) (zjoin 1652 2 2 (zjoin 1652 1 1 (zleaf 1652 27066370 (by decide) k1652.down) (zleaf 1653 27082754 (by decide) k1653.down)) (zjoin 1654 1 1 (zleaf 1654 27099138 (by decide) k1654.down) (zleaf 1655 27115522 (by decide) k1655.down))))) (zjoin 1656 7 8 (zjoin 1656 3 4 (zjoin 1656 1 2 (zleaf 1656 27131906 (by decide) k1656.down) (zjoin 1657 1 1 (zleaf 1657 27148290 (by decide) k1657.down) (zleaf 1658 27164674 (by decide) k1658.down))) (zjoin 1659 2 2 (zjoin 1659 1 1 (zleaf 1659 27181058 (by decide) k1659.down) (zleaf 1660 27197442 (by decide) k1660.down)) (zjoin 1661 1 1 (zleaf 1661 27213826 (by decide) k1661.down) (zleaf 1662 27230210 (by decide) k1662.down)))) (zjoin 1663 4 4 (zjoin 1663 2 2 (zjoin 1663 1 1 (zleaf 1663 27246594 (by decide) k1663.down) (zleaf 1664 27262978 (by decide) k1664.down)) (zjoin 1665 1 1 (zleaf 1665 27279362 (by decide) k1665.down) (zleaf 1666 27295746 (by decide) k1666.down))) (zjoin 1667 2 2 (zjoin 1667 1 1 (zleaf 1667 27312130 (by decide) k1667.down) (zleaf 1668 27328514 (by decide) k1668.down)) (zjoin 1669 1 1 (zleaf 1669 27344898 (by decide) k1669.down) (zleaf 1670 27361282 (by decide) k1670.down)))))) (zjoin 1671 15 16 (zjoin 1671 7 8 (zjoin 1671 3 4 (zjoin 1671 1 2 (zleaf 1671 27377666 (by decide) k1671.down) (zjoin 1672 1 1 (zleaf 1672 27394050 (by decide) k1672.down) (zleaf 1673 27410434 (by decide) k1673.down))) (zjoin 1674 2 2 (zjoin 1674 1 1 (zleaf 1674 27426818 (by decide) k1674.down) (zleaf 1675 27443202 (by decide) k1675.down)) (zjoin 1676 1 1 (zleaf 1676 27459586 (by decide) k1676.down) (zleaf 1677 27475970 (by decide) k1677.down)))) (zjoin 1678 4 4 (zjoin 1678 2 2 (zjoin 1678 1 1 (zleaf 1678 27492354 (by decide) k1678.down) (zleaf 1679 27508738 (by decide) k1679.down)) (zjoin 1680 1 1 (zleaf 1680 27525122 (by decide) k1680.down) (zleaf 1681 27541506 (by decide) k1681.down))) (zjoin 1682 2 2 (zjoin 1682 1 1 (zleaf 1682 27557890 (by decide) k1682.down) (zleaf 1683 27574274 (by decide) k1683.down)) (zjoin 1684 1 1 (zleaf 1684 27590658 (by decide) k1684.down) (zleaf 1685 27607042 (by decide) k1685.down))))) (zjoin 1686 8 8 (zjoin 1686 4 4 (zjoin 1686 2 2 (zjoin 1686 1 1 (zleaf 1686 27623426 (by decide) k1686.down) (zleaf 1687 27639810 (by decide) k1687.down)) (zjoin 1688 1 1 (zleaf 1688 27656194 (by decide) k1688.down) (zleaf 1689 27672578 (by decide) k1689.down))) (zjoin 1690 2 2 (zjoin 1690 1 1 (zleaf 1690 27688962 (by decide) k1690.down) (zleaf 1691 27705346 (by decide) k1691.down)) (zjoin 1692 1 1 (zleaf 1692 27721730 (by decide) k1692.down) (zleaf 1693 27738114 (by decide) k1693.down)))) (zjoin 1694 4 4 (zjoin 1694 2 2 (zjoin 1694 1 1 (zleaf 1694 27754498 (by decide) k1694.down) (zleaf 1695 27770882 (by decide) k1695.down)) (zjoin 1696 1 1 (zleaf 1696 27787266 (by decide) k1696.down) (zleaf 1697 27803650 (by decide) k1697.down))) (zjoin 1698 2 2 (zjoin 1698 1 1 (zleaf 1698 27820034 (by decide) k1698.down) (zleaf 1699 27836418 (by decide) k1699.down)) (zjoin 1700 1 1 (zleaf 1700 27852802 (by decide) k1700.down) (zleaf 1701 27869186 (by decide) k1701.down))))))))) (zjoin 1702 122 122 (zjoin 1702 61 61 (zjoin 1702 30 31 (zjoin 1702 15 15 (zjoin 1702 7 8 (zjoin 1702 3 4 (zjoin 1702 1 2 (zleaf 1702 27885570 (by decide) k1702.down) (zjoin 1703 1 1 (zleaf 1703 27901954 (by decide) k1703.down) (zleaf 1704 27918338 (by decide) k1704.down))) (zjoin 1705 2 2 (zjoin 1705 1 1 (zleaf 1705 27934722 (by decide) k1705.down) (zleaf 1706 27951106 (by decide) k1706.down)) (zjoin 1707 1 1 (zleaf 1707 27967490 (by decide) k1707.down) (zleaf 1708 27983874 (by decide) k1708.down)))) (zjoin 1709 4 4 (zjoin 1709 2 2 (zjoin 1709 1 1 (zleaf 1709 28000258 (by decide) k1709.down) (zleaf 1710 28016642 (by decide) k1710.down)) (zjoin 1711 1 1 (zleaf 1711 28033026 (by decide) k1711.down) (zleaf 1712 28049410 (by decide) k1712.down))) (zjoin 1713 2 2 (zjoin 1713 1 1 (zleaf 1713 28065794 (by decide) k1713.down) (zleaf 1714 28082178 (by decide) k1714.down)) (zjoin 1715 1 1 (zleaf 1715 28098562 (by decide) k1715.down) (zleaf 1716 28114946 (by decide) k1716.down))))) (zjoin 1717 7 8 (zjoin 1717 3 4 (zjoin 1717 1 2 (zleaf 1717 28131330 (by decide) k1717.down) (zjoin 1718 1 1 (zleaf 1718 28147714 (by decide) k1718.down) (zleaf 1719 28164098 (by decide) k1719.down))) (zjoin 1720 2 2 (zjoin 1720 1 1 (zleaf 1720 28180482 (by decide) k1720.down) (zleaf 1721 28196866 (by decide) k1721.down)) (zjoin 1722 1 1 (zleaf 1722 28213250 (by decide) k1722.down) (zleaf 1723 28229634 (by decide) k1723.down)))) (zjoin 1724 4 4 (zjoin 1724 2 2 (zjoin 1724 1 1 (zleaf 1724 28246018 (by decide) k1724.down) (zleaf 1725 28262402 (by decide) k1725.down)) (zjoin 1726 1 1 (zleaf 1726 28278786 (by decide) k1726.down) (zleaf 1727 28295170 (by decide) k1727.down))) (zjoin 1728 2 2 (zjoin 1728 1 1 (zleaf 1728 28311554 (by decide) k1728.down) (zleaf 1729 28327938 (by decide) k1729.down)) (zjoin 1730 1 1 (zleaf 1730 28344322 (by decide) k1730.down) (zleaf 1731 28360706 (by decide) k1731.down)))))) (zjoin 1732 15 16 (zjoin 1732 7 8 (zjoin 1732 3 4 (zjoin 1732 1 2 (zleaf 1732 28377090 (by decide) k1732.down) (zjoin 1733 1 1 (zleaf 1733 28393474 (by decide) k1733.down) (zleaf 1734 28409858 (by decide) k1734.down))) (zjoin 1735 2 2 (zjoin 1735 1 1 (zleaf 1735 28426242 (by decide) k1735.down) (zleaf 1736 28442626 (by decide) k1736.down)) (zjoin 1737 1 1 (zleaf 1737 28459010 (by decide) k1737.down) (zleaf 1738 28475394 (by decide) k1738.down)))) (zjoin 1739 4 4 (zjoin 1739 2 2 (zjoin 1739 1 1 (zleaf 1739 28491778 (by decide) k1739.down) (zleaf 1740 28508162 (by decide) k1740.down)) (zjoin 1741 1 1 (zleaf 1741 28524546 (by decide) k1741.down) (zleaf 1742 28540930 (by decide) k1742.down))) (zjoin 1743 2 2 (zjoin 1743 1 1 (zleaf 1743 28557314 (by decide) k1743.down) (zleaf 1744 28573698 (by decide) k1744.down)) (zjoin 1745 1 1 (zleaf 1745 28590082 (by decide) k1745.down) (zleaf 1746 28606466 (by decide) k1746.down))))) (zjoin 1747 8 8 (zjoin 1747 4 4 (zjoin 1747 2 2 (zjoin 1747 1 1 (zleaf 1747 28622850 (by decide) k1747.down) (zleaf 1748 28639234 (by decide) k1748.down)) (zjoin 1749 1 1 (zleaf 1749 28655618 (by decide) k1749.down) (zleaf 1750 28672002 (by decide) k1750.down))) (zjoin 1751 2 2 (zjoin 1751 1 1 (zleaf 1751 28688386 (by decide) k1751.down) (zleaf 1752 28704770 (by decide) k1752.down)) (zjoin 1753 1 1 (zleaf 1753 28721154 (by decide) k1753.down) (zleaf 1754 28737538 (by decide) k1754.down)))) (zjoin 1755 4 4 (zjoin 1755 2 2 (zjoin 1755 1 1 (zleaf 1755 28753922 (by decide) k1755.down) (zleaf 1756 28770306 (by decide) k1756.down)) (zjoin 1757 1 1 (zleaf 1757 28786690 (by decide) k1757.down) (zleaf 1758 28803074 (by decide) k1758.down))) (zjoin 1759 2 2 (zjoin 1759 1 1 (zleaf 1759 28819458 (by decide) k1759.down) (zleaf 1760 28835842 (by decide) k1760.down)) (zjoin 1761 1 1 (zleaf 1761 28852226 (by decide) k1761.down) (zleaf 1762 28868610 (by decide) k1762.down))))))) (zjoin 1763 30 31 (zjoin 1763 15 15 (zjoin 1763 7 8 (zjoin 1763 3 4 (zjoin 1763 1 2 (zleaf 1763 28884994 (by decide) k1763.down) (zjoin 1764 1 1 (zleaf 1764 28901378 (by decide) k1764.down) (zleaf 1765 28917762 (by decide) k1765.down))) (zjoin 1766 2 2 (zjoin 1766 1 1 (zleaf 1766 28934146 (by decide) k1766.down) (zleaf 1767 28950530 (by decide) k1767.down)) (zjoin 1768 1 1 (zleaf 1768 28966914 (by decide) k1768.down) (zleaf 1769 28983298 (by decide) k1769.down)))) (zjoin 1770 4 4 (zjoin 1770 2 2 (zjoin 1770 1 1 (zleaf 1770 28999682 (by decide) k1770.down) (zleaf 1771 29016066 (by decide) k1771.down)) (zjoin 1772 1 1 (zleaf 1772 29032450 (by decide) k1772.down) (zleaf 1773 29048834 (by decide) k1773.down))) (zjoin 1774 2 2 (zjoin 1774 1 1 (zleaf 1774 29065218 (by decide) k1774.down) (zleaf 1775 29081602 (by decide) k1775.down)) (zjoin 1776 1 1 (zleaf 1776 29097986 (by decide) k1776.down) (zleaf 1777 29114370 (by decide) k1777.down))))) (zjoin 1778 7 8 (zjoin 1778 3 4 (zjoin 1778 1 2 (zleaf 1778 29130754 (by decide) k1778.down) (zjoin 1779 1 1 (zleaf 1779 29147138 (by decide) k1779.down) (zleaf 1780 29163522 (by decide) k1780.down))) (zjoin 1781 2 2 (zjoin 1781 1 1 (zleaf 1781 29179906 (by decide) k1781.down) (zleaf 1782 29196290 (by decide) k1782.down)) (zjoin 1783 1 1 (zleaf 1783 29212674 (by decide) k1783.down) (zleaf 1784 29229058 (by decide) k1784.down)))) (zjoin 1785 4 4 (zjoin 1785 2 2 (zjoin 1785 1 1 (zleaf 1785 29245442 (by decide) k1785.down) (zleaf 1786 29261826 (by decide) k1786.down)) (zjoin 1787 1 1 (zleaf 1787 29278210 (by decide) k1787.down) (zleaf 1788 29294594 (by decide) k1788.down))) (zjoin 1789 2 2 (zjoin 1789 1 1 (zleaf 1789 29310978 (by decide) k1789.down) (zleaf 1790 29327362 (by decide) k1790.down)) (zjoin 1791 1 1 (zleaf 1791 29343746 (by decide) k1791.down) (zleaf 1792 29360130 (by decide) k1792.down)))))) (zjoin 1793 15 16 (zjoin 1793 7 8 (zjoin 1793 3 4 (zjoin 1793 1 2 (zleaf 1793 29376514 (by decide) k1793.down) (zjoin 1794 1 1 (zleaf 1794 29392898 (by decide) k1794.down) (zleaf 1795 29409282 (by decide) k1795.down))) (zjoin 1796 2 2 (zjoin 1796 1 1 (zleaf 1796 29425666 (by decide) k1796.down) (zleaf 1797 29442050 (by decide) k1797.down)) (zjoin 1798 1 1 (zleaf 1798 29458434 (by decide) k1798.down) (zleaf 1799 29474818 (by decide) k1799.down)))) (zjoin 1800 4 4 (zjoin 1800 2 2 (zjoin 1800 1 1 (zleaf 1800 29491202 (by decide) k1800.down) (zleaf 1801 29507586 (by decide) k1801.down)) (zjoin 1802 1 1 (zleaf 1802 29523970 (by decide) k1802.down) (zleaf 1803 29540354 (by decide) k1803.down))) (zjoin 1804 2 2 (zjoin 1804 1 1 (zleaf 1804 29556738 (by decide) k1804.down) (zleaf 1805 29573122 (by decide) k1805.down)) (zjoin 1806 1 1 (zleaf 1806 29589506 (by decide) k1806.down) (zleaf 1807 29605890 (by decide) k1807.down))))) (zjoin 1808 8 8 (zjoin 1808 4 4 (zjoin 1808 2 2 (zjoin 1808 1 1 (zleaf 1808 29622274 (by decide) k1808.down) (zleaf 1809 29638658 (by decide) k1809.down)) (zjoin 1810 1 1 (zleaf 1810 29655042 (by decide) k1810.down) (zleaf 1811 29671426 (by decide) k1811.down))) (zjoin 1812 2 2 (zjoin 1812 1 1 (zleaf 1812 29687810 (by decide) k1812.down) (zleaf 1813 29704194 (by decide) k1813.down)) (zjoin 1814 1 1 (zleaf 1814 29720578 (by decide) k1814.down) (zleaf 1815 29736962 (by decide) k1815.down)))) (zjoin 1816 4 4 (zjoin 1816 2 2 (zjoin 1816 1 1 (zleaf 1816 29753346 (by decide) k1816.down) (zleaf 1817 29769730 (by decide) k1817.down)) (zjoin 1818 1 1 (zleaf 1818 29786114 (by decide) k1818.down) (zleaf 1819 29802498 (by decide) k1819.down))) (zjoin 1820 2 2 (zjoin 1820 1 1 (zleaf 1820 29818882 (by decide) k1820.down) (zleaf 1821 29835266 (by decide) k1821.down)) (zjoin 1822 1 1 (zleaf 1822 29851650 (by decide) k1822.down) (zleaf 1823 29868034 (by decide) k1823.down)))))))) (zjoin 1824 61 61 (zjoin 1824 30 31 (zjoin 1824 15 15 (zjoin 1824 7 8 (zjoin 1824 3 4 (zjoin 1824 1 2 (zleaf 1824 29884418 (by decide) k1824.down) (zjoin 1825 1 1 (zleaf 1825 29900802 (by decide) k1825.down) (zleaf 1826 29917186 (by decide) k1826.down))) (zjoin 1827 2 2 (zjoin 1827 1 1 (zleaf 1827 29933570 (by decide) k1827.down) (zleaf 1828 29949954 (by decide) k1828.down)) (zjoin 1829 1 1 (zleaf 1829 29966338 (by decide) k1829.down) (zleaf 1830 29982722 (by decide) k1830.down)))) (zjoin 1831 4 4 (zjoin 1831 2 2 (zjoin 1831 1 1 (zleaf 1831 29999106 (by decide) k1831.down) (zleaf 1832 30015490 (by decide) k1832.down)) (zjoin 1833 1 1 (zleaf 1833 30031874 (by decide) k1833.down) (zleaf 1834 30048258 (by decide) k1834.down))) (zjoin 1835 2 2 (zjoin 1835 1 1 (zleaf 1835 30064642 (by decide) k1835.down) (zleaf 1836 30081026 (by decide) k1836.down)) (zjoin 1837 1 1 (zleaf 1837 30097410 (by decide) k1837.down) (zleaf 1838 30113794 (by decide) k1838.down))))) (zjoin 1839 7 8 (zjoin 1839 3 4 (zjoin 1839 1 2 (zleaf 1839 30130178 (by decide) k1839.down) (zjoin 1840 1 1 (zleaf 1840 30146562 (by decide) k1840.down) (zleaf 1841 30162946 (by decide) k1841.down))) (zjoin 1842 2 2 (zjoin 1842 1 1 (zleaf 1842 30179330 (by decide) k1842.down) (zleaf 1843 30195714 (by decide) k1843.down)) (zjoin 1844 1 1 (zleaf 1844 30212098 (by decide) k1844.down) (zleaf 1845 30228482 (by decide) k1845.down)))) (zjoin 1846 4 4 (zjoin 1846 2 2 (zjoin 1846 1 1 (zleaf 1846 30244866 (by decide) k1846.down) (zleaf 1847 30261250 (by decide) k1847.down)) (zjoin 1848 1 1 (zleaf 1848 30277634 (by decide) k1848.down) (zleaf 1849 30294018 (by decide) k1849.down))) (zjoin 1850 2 2 (zjoin 1850 1 1 (zleaf 1850 30310402 (by decide) k1850.down) (zleaf 1851 30326786 (by decide) k1851.down)) (zjoin 1852 1 1 (zleaf 1852 30343170 (by decide) k1852.down) (zleaf 1853 30359554 (by decide) k1853.down)))))) (zjoin 1854 15 16 (zjoin 1854 7 8 (zjoin 1854 3 4 (zjoin 1854 1 2 (zleaf 1854 30375938 (by decide) k1854.down) (zjoin 1855 1 1 (zleaf 1855 30392322 (by decide) k1855.down) (zleaf 1856 30408706 (by decide) k1856.down))) (zjoin 1857 2 2 (zjoin 1857 1 1 (zleaf 1857 30425090 (by decide) k1857.down) (zleaf 1858 30441474 (by decide) k1858.down)) (zjoin 1859 1 1 (zleaf 1859 30457858 (by decide) k1859.down) (zleaf 1860 30474242 (by decide) k1860.down)))) (zjoin 1861 4 4 (zjoin 1861 2 2 (zjoin 1861 1 1 (zleaf 1861 30490626 (by decide) k1861.down) (zleaf 1862 30507010 (by decide) k1862.down)) (zjoin 1863 1 1 (zleaf 1863 30523394 (by decide) k1863.down) (zleaf 1864 30539778 (by decide) k1864.down))) (zjoin 1865 2 2 (zjoin 1865 1 1 (zleaf 1865 30556162 (by decide) k1865.down) (zleaf 1866 30572546 (by decide) k1866.down)) (zjoin 1867 1 1 (zleaf 1867 30588930 (by decide) k1867.down) (zleaf 1868 30605314 (by decide) k1868.down))))) (zjoin 1869 8 8 (zjoin 1869 4 4 (zjoin 1869 2 2 (zjoin 1869 1 1 (zleaf 1869 30621698 (by decide) k1869.down) (zleaf 1870 30638082 (by decide) k1870.down)) (zjoin 1871 1 1 (zleaf 1871 30654466 (by decide) k1871.down) (zleaf 1872 30670850 (by decide) k1872.down))) (zjoin 1873 2 2 (zjoin 1873 1 1 (zleaf 1873 30687234 (by decide) k1873.down) (zleaf 1874 30703618 (by decide) k1874.down)) (zjoin 1875 1 1 (zleaf 1875 30720002 (by decide) k1875.down) (zleaf 1876 30736386 (by decide) k1876.down)))) (zjoin 1877 4 4 (zjoin 1877 2 2 (zjoin 1877 1 1 (zleaf 1877 30752770 (by decide) k1877.down) (zleaf 1878 30769154 (by decide) k1878.down)) (zjoin 1879 1 1 (zleaf 1879 30785538 (by decide) k1879.down) (zleaf 1880 30801922 (by decide) k1880.down))) (zjoin 1881 2 2 (zjoin 1881 1 1 (zleaf 1881 30818306 (by decide) k1881.down) (zleaf 1882 30834690 (by decide) k1882.down)) (zjoin 1883 1 1 (zleaf 1883 30851074 (by decide) k1883.down) (zleaf 1884 30867458 (by decide) k1884.down))))))) (zjoin 1885 30 31 (zjoin 1885 15 15 (zjoin 1885 7 8 (zjoin 1885 3 4 (zjoin 1885 1 2 (zleaf 1885 30883842 (by decide) k1885.down) (zjoin 1886 1 1 (zleaf 1886 30900226 (by decide) k1886.down) (zleaf 1887 30916610 (by decide) k1887.down))) (zjoin 1888 2 2 (zjoin 1888 1 1 (zleaf 1888 30932994 (by decide) k1888.down) (zleaf 1889 30949378 (by decide) k1889.down)) (zjoin 1890 1 1 (zleaf 1890 30965762 (by decide) k1890.down) (zleaf 1891 30982146 (by decide) k1891.down)))) (zjoin 1892 4 4 (zjoin 1892 2 2 (zjoin 1892 1 1 (zleaf 1892 30998530 (by decide) k1892.down) (zleaf 1893 31014914 (by decide) k1893.down)) (zjoin 1894 1 1 (zleaf 1894 31031298 (by decide) k1894.down) (zleaf 1895 31047682 (by decide) k1895.down))) (zjoin 1896 2 2 (zjoin 1896 1 1 (zleaf 1896 31064066 (by decide) k1896.down) (zleaf 1897 31080450 (by decide) k1897.down)) (zjoin 1898 1 1 (zleaf 1898 31096834 (by decide) k1898.down) (zleaf 1899 31113218 (by decide) k1899.down))))) (zjoin 1900 7 8 (zjoin 1900 3 4 (zjoin 1900 1 2 (zleaf 1900 31129602 (by decide) k1900.down) (zjoin 1901 1 1 (zleaf 1901 31145986 (by decide) k1901.down) (zleaf 1902 31162370 (by decide) k1902.down))) (zjoin 1903 2 2 (zjoin 1903 1 1 (zleaf 1903 31178754 (by decide) k1903.down) (zleaf 1904 31195138 (by decide) k1904.down)) (zjoin 1905 1 1 (zleaf 1905 31211522 (by decide) k1905.down) (zleaf 1906 31227906 (by decide) k1906.down)))) (zjoin 1907 4 4 (zjoin 1907 2 2 (zjoin 1907 1 1 (zleaf 1907 31244290 (by decide) k1907.down) (zleaf 1908 31260674 (by decide) k1908.down)) (zjoin 1909 1 1 (zleaf 1909 31277058 (by decide) k1909.down) (zleaf 1910 31293442 (by decide) k1910.down))) (zjoin 1911 2 2 (zjoin 1911 1 1 (zleaf 1911 31309826 (by decide) k1911.down) (zleaf 1912 31326210 (by decide) k1912.down)) (zjoin 1913 1 1 (zleaf 1913 31342594 (by decide) k1913.down) (zleaf 1914 31358978 (by decide) k1914.down)))))) (zjoin 1915 15 16 (zjoin 1915 7 8 (zjoin 1915 3 4 (zjoin 1915 1 2 (zleaf 1915 31375362 (by decide) k1915.down) (zjoin 1916 1 1 (zleaf 1916 31391746 (by decide) k1916.down) (zleaf 1917 31408130 (by decide) k1917.down))) (zjoin 1918 2 2 (zjoin 1918 1 1 (zleaf 1918 31424514 (by decide) k1918.down) (zleaf 1919 31440898 (by decide) k1919.down)) (zjoin 1920 1 1 (zleaf 1920 31457282 (by decide) k1920.down) (zleaf 1921 31473666 (by decide) k1921.down)))) (zjoin 1922 4 4 (zjoin 1922 2 2 (zjoin 1922 1 1 (zleaf 1922 31490050 (by decide) k1922.down) (zleaf 1923 31506434 (by decide) k1923.down)) (zjoin 1924 1 1 (zleaf 1924 31522818 (by decide) k1924.down) (zleaf 1925 31539202 (by decide) k1925.down))) (zjoin 1926 2 2 (zjoin 1926 1 1 (zleaf 1926 31555586 (by decide) k1926.down) (zleaf 1927 31571970 (by decide) k1927.down)) (zjoin 1928 1 1 (zleaf 1928 31588354 (by decide) k1928.down) (zleaf 1929 31604738 (by decide) k1929.down))))) (zjoin 1930 8 8 (zjoin 1930 4 4 (zjoin 1930 2 2 (zjoin 1930 1 1 (zleaf 1930 31621122 (by decide) k1930.down) (zleaf 1931 31637506 (by decide) k1931.down)) (zjoin 1932 1 1 (zleaf 1932 31653890 (by decide) k1932.down) (zleaf 1933 31670274 (by decide) k1933.down))) (zjoin 1934 2 2 (zjoin 1934 1 1 (zleaf 1934 31686658 (by decide) k1934.down) (zleaf 1935 31703042 (by decide) k1935.down)) (zjoin 1936 1 1 (zleaf 1936 31719426 (by decide) k1936.down) (zleaf 1937 31735810 (by decide) k1937.down)))) (zjoin 1938 4 4 (zjoin 1938 2 2 (zjoin 1938 1 1 (zleaf 1938 31752194 (by decide) k1938.down) (zleaf 1939 31768578 (by decide) k1939.down)) (zjoin 1940 1 1 (zleaf 1940 31784962 (by decide) k1940.down) (zleaf 1941 31801346 (by decide) k1941.down))) (zjoin 1942 2 2 (zjoin 1942 1 1 (zleaf 1942 31817730 (by decide) k1942.down) (zleaf 1943 31834114 (by decide) k1943.down)) (zjoin 1944 1 1 (zleaf 1944 31850498 (by decide) k1944.down) (zleaf 1945 31863989 (by decide) k1945.down))))))))))))
+
+theorem okBefore (j : Nat) :
+    ok j = Nat.beq (b5 (1+2318572*j)) 0 := rfl
+theorem readyBlocks : Good (fun j => Nat.beq (b5 (1+2318572*j)) 0) 31880372 16384 0 1946 := by
+  intro i hL hR
+  exact (okBefore _).symm.trans (allBlocks _ hL hR)
+
+theorem certifiedRange : ∀ j : Nat, 0<j → j≤31880372 →
+    let x := 1+2318572*j
+    ¬ (2^(2318573*x-1) ≡ 1 [MOD leafMod 2318573 x]) :=
+  blockCovers 2318573 2318572 16384 31880372 1946 b5 gs5 readyBlocks
+    (by decide) (by decide) (by decide) (by decide) (by decide) jOne (by decide)
+
+end P0
+
+namespace P1
+open A084653
+
+theorem s3 : Sound 8 370971520 m3 c3 := base8 370971520
+
+theorem s4 : Sound 16 185485760 m4 c4 := evenProof 8 185485760 _ _ s3
+
+theorem s5 : Sound 32 92742880 m5 c5 := evenProof 16 92742880 _ _ s4
+
+theorem s6 : Sound 64 46371440 m6 c6 := evenProof 32 46371440 _ _ s5
+
+theorem s7 : Sound 128 23185720 m7 c7 := evenProof 64 23185720 _ _ s6
+
+theorem s8 : Sound 256 11592860 m8 c8 := evenProof 128 11592860 _ _ s7
+
+theorem s9 : Sound 512 5796430 m9 c9 := evenProof 256 5796430 _ _ s8
+
+theorem pos3 (x : Nat) (hx : 0<x) : 0 < m3 x := by
+  unfold m3
+  repeat' apply Nat.mul_pos
+  all_goals first | exact hx | exact Nat.add_pos_left hx _
+
+theorem pos4 (x : Nat) (hx : 0<x) : 0 < m4 x :=
+  Nat.mul_pos (pos3 _ hx) (pos3 _ (by omega : 0<x+185485760))
+
+theorem pos5 (x : Nat) (hx : 0<x) : 0 < m5 x :=
+  Nat.mul_pos (pos4 _ hx) (pos4 _ (by omega : 0<x+92742880))
+
+theorem pos6 (x : Nat) (hx : 0<x) : 0 < m6 x :=
+  Nat.mul_pos (pos5 _ hx) (pos5 _ (by omega : 0<x+46371440))
+
+theorem pos7 (x : Nat) (hx : 0<x) : 0 < m7 x :=
+  Nat.mul_pos (pos6 _ hx) (pos6 _ (by omega : 0<x+23185720))
+
+theorem pos8 (x : Nat) (hx : 0<x) : 0 < m8 x :=
+  Nat.mul_pos (pos7 _ hx) (pos7 _ (by omega : 0<x+11592860))
+
+theorem pos9 (x : Nat) (hx : 0<x) : 0 < m9 x :=
+  Nat.mul_pos (pos8 _ hx) (pos8 _ (by omega : 0<x+5796430))
+
+theorem gs0 : RowGood 512 5796431 5796430 b0 :=
+  rootSound 512 5796431 5796430 45 m9 c9 (by decide) (by decide) (by decide) pos9 s9
+
+theorem gs1 : RowGood 1024 5796431 5796430 b1 :=
+  growSound 512 5796431 5796430 _ gs0
+
+theorem gs2 : RowGood 2048 5796431 5796430 b2 :=
+  growSound 1024 5796431 5796430 _ gs1
+
+theorem gs3 : RowGood 4096 5796431 5796430 b3 :=
+  growSound 2048 5796431 5796430 _ gs2
+
+theorem gs4 : RowGood 8192 5796431 5796430 b4 :=
+  growSound 4096 5796431 5796430 _ gs3
+
+theorem gs5 : RowGood 16384 5796431 5796430 b5 :=
+  growSound 8192 5796431 5796430 _ gs4
+
+set_option maxRecDepth 4096 in
+theorem jOne : ¬(2^(5796431*(1+5796430)-1) ≡ 1 [MOD leafMod 5796431 (1+5796430)]) := by
+  intro he
+  have h := (pow2_iff (leafMod 5796431 (1+5796430)) (5796431*(1+5796430)-1) 68 (by decide)).mp he
+  exact (by decide : pow2 (leafMod 5796431 (1+5796430)) 68 (5796431*(1+5796430)-1) ≠
+    1 % leafMod 5796431 (1+5796430)) h
+
+theorem zleaf (a j : Nat) (hs : startAt 5100860 16384 a = j)
+    (h : ok j = false) : Good ok 5100860 16384 a 1 := goodOneNum ok 5100860 16384 a j hs h
+theorem zjoin (a k l : Nat)
+    (h0 : Good ok 5100860 16384 a k) (h1 : Good ok 5100860 16384 (a+k) l) :
+    Good ok 5100860 16384 a (k+l) := goodCat h0 h1
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem allBlocks : Good ok 5100860 16384 0 312 := (zjoin 0 156 156 (zjoin 0 78 78 (zjoin 0 39 39 (zjoin 0 19 20 (zjoin 0 9 10 (zjoin 0 4 5 (zjoin 0 2 2 (zjoin 0 1 1 (zleaf 0 2 (by decide) k0.down) (zleaf 1 16386 (by decide) k1.down)) (zjoin 2 1 1 (zleaf 2 32770 (by decide) k2.down) (zleaf 3 49154 (by decide) k3.down))) (zjoin 4 2 3 (zjoin 4 1 1 (zleaf 4 65538 (by decide) k4.down) (zleaf 5 81922 (by decide) k5.down)) (zjoin 6 1 2 (zleaf 6 98306 (by decide) k6.down) (zjoin 7 1 1 (zleaf 7 114690 (by decide) k7.down) (zleaf 8 131074 (by decide) k8.down))))) (zjoin 9 5 5 (zjoin 9 2 3 (zjoin 9 1 1 (zleaf 9 147458 (by decide) k9.down) (zleaf 10 163842 (by decide) k10.down)) (zjoin 11 1 2 (zleaf 11 180226 (by decide) k11.down) (zjoin 12 1 1 (zleaf 12 196610 (by decide) k12.down) (zleaf 13 212994 (by decide) k13.down)))) (zjoin 14 2 3 (zjoin 14 1 1 (zleaf 14 229378 (by decide) k14.down) (zleaf 15 245762 (by decide) k15.down)) (zjoin 16 1 2 (zleaf 16 262146 (by decide) k16.down) (zjoin 17 1 1 (zleaf 17 278530 (by decide) k17.down) (zleaf 18 294914 (by decide) k18.down)))))) (zjoin 19 10 10 (zjoin 19 5 5 (zjoin 19 2 3 (zjoin 19 1 1 (zleaf 19 311298 (by decide) k19.down) (zleaf 20 327682 (by decide) k20.down)) (zjoin 21 1 2 (zleaf 21 344066 (by decide) k21.down) (zjoin 22 1 1 (zleaf 22 360450 (by decide) k22.down) (zleaf 23 376834 (by decide) k23.down)))) (zjoin 24 2 3 (zjoin 24 1 1 (zleaf 24 393218 (by decide) k24.down) (zleaf 25 409602 (by decide) k25.down)) (zjoin 26 1 2 (zleaf 26 425986 (by decide) k26.down) (zjoin 27 1 1 (zleaf 27 442370 (by decide) k27.down) (zleaf 28 458754 (by decide) k28.down))))) (zjoin 29 5 5 (zjoin 29 2 3 (zjoin 29 1 1 (zleaf 29 475138 (by decide) k29.down) (zleaf 30 491522 (by decide) k30.down)) (zjoin 31 1 2 (zleaf 31 507906 (by decide) k31.down) (zjoin 32 1 1 (zleaf 32 524290 (by decide) k32.down) (zleaf 33 540674 (by decide) k33.down)))) (zjoin 34 2 3 (zjoin 34 1 1 (zleaf 34 557058 (by decide) k34.down) (zleaf 35 573442 (by decide) k35.down)) (zjoin 36 1 2 (zleaf 36 589826 (by decide) k36.down) (zjoin 37 1 1 (zleaf 37 606210 (by decide) k37.down) (zleaf 38 622594 (by decide) k38.down))))))) (zjoin 39 19 20 (zjoin 39 9 10 (zjoin 39 4 5 (zjoin 39 2 2 (zjoin 39 1 1 (zleaf 39 638978 (by decide) k39.down) (zleaf 40 655362 (by decide) k40.down)) (zjoin 41 1 1 (zleaf 41 671746 (by decide) k41.down) (zleaf 42 688130 (by decide) k42.down))) (zjoin 43 2 3 (zjoin 43 1 1 (zleaf 43 704514 (by decide) k43.down) (zleaf 44 720898 (by decide) k44.down)) (zjoin 45 1 2 (zleaf 45 737282 (by decide) k45.down) (zjoin 46 1 1 (zleaf 46 753666 (by decide) k46.down) (zleaf 47 770050 (by decide) k47.down))))) (zjoin 48 5 5 (zjoin 48 2 3 (zjoin 48 1 1 (zleaf 48 786434 (by decide) k48.down) (zleaf 49 802818 (by decide) k49.down)) (zjoin 50 1 2 (zleaf 50 819202 (by decide) k50.down) (zjoin 51 1 1 (zleaf 51 835586 (by decide) k51.down) (zleaf 52 851970 (by decide) k52.down)))) (zjoin 53 2 3 (zjoin 53 1 1 (zleaf 53 868354 (by decide) k53.down) (zleaf 54 884738 (by decide) k54.down)) (zjoin 55 1 2 (zleaf 55 901122 (by decide) k55.down) (zjoin 56 1 1 (zleaf 56 917506 (by decide) k56.down) (zleaf 57 933890 (by decide) k57.down)))))) (zjoin 58 10 10 (zjoin 58 5 5 (zjoin 58 2 3 (zjoin 58 1 1 (zleaf 58 950274 (by decide) k58.down) (zleaf 59 966658 (by decide) k59.down)) (zjoin 60 1 2 (zleaf 60 983042 (by decide) k60.down) (zjoin 61 1 1 (zleaf 61 999426 (by decide) k61.down) (zleaf 62 1015810 (by decide) k62.down)))) (zjoin 63 2 3 (zjoin 63 1 1 (zleaf 63 1032194 (by decide) k63.down) (zleaf 64 1048578 (by decide) k64.down)) (zjoin 65 1 2 (zleaf 65 1064962 (by decide) k65.down) (zjoin 66 1 1 (zleaf 66 1081346 (by decide) k66.down) (zleaf 67 1097730 (by decide) k67.down))))) (zjoin 68 5 5 (zjoin 68 2 3 (zjoin 68 1 1 (zleaf 68 1114114 (by decide) k68.down) (zleaf 69 1130498 (by decide) k69.down)) (zjoin 70 1 2 (zleaf 70 1146882 (by decide) k70.down) (zjoin 71 1 1 (zleaf 71 1163266 (by decide) k71.down) (zleaf 72 1179650 (by decide) k72.down)))) (zjoin 73 2 3 (zjoin 73 1 1 (zleaf 73 1196034 (by decide) k73.down) (zleaf 74 1212418 (by decide) k74.down)) (zjoin 75 1 2 (zleaf 75 1228802 (by decide) k75.down) (zjoin 76 1 1 (zleaf 76 1245186 (by decide) k76.down) (zleaf 77 1261570 (by decide) k77.down)))))))) (zjoin 78 39 39 (zjoin 78 19 20 (zjoin 78 9 10 (zjoin 78 4 5 (zjoin 78 2 2 (zjoin 78 1 1 (zleaf 78 1277954 (by decide) k78.down) (zleaf 79 1294338 (by decide) k79.down)) (zjoin 80 1 1 (zleaf 80 1310722 (by decide) k80.down) (zleaf 81 1327106 (by decide) k81.down))) (zjoin 82 2 3 (zjoin 82 1 1 (zleaf 82 1343490 (by decide) k82.down) (zleaf 83 1359874 (by decide) k83.down)) (zjoin 84 1 2 (zleaf 84 1376258 (by decide) k84.down) (zjoin 85 1 1 (zleaf 85 1392642 (by decide) k85.down) (zleaf 86 1409026 (by decide) k86.down))))) (zjoin 87 5 5 (zjoin 87 2 3 (zjoin 87 1 1 (zleaf 87 1425410 (by decide) k87.down) (zleaf 88 1441794 (by decide) k88.down)) (zjoin 89 1 2 (zleaf 89 1458178 (by decide) k89.down) (zjoin 90 1 1 (zleaf 90 1474562 (by decide) k90.down) (zleaf 91 1490946 (by decide) k91.down)))) (zjoin 92 2 3 (zjoin 92 1 1 (zleaf 92 1507330 (by decide) k92.down) (zleaf 93 1523714 (by decide) k93.down)) (zjoin 94 1 2 (zleaf 94 1540098 (by decide) k94.down) (zjoin 95 1 1 (zleaf 95 1556482 (by decide) k95.down) (zleaf 96 1572866 (by decide) k96.down)))))) (zjoin 97 10 10 (zjoin 97 5 5 (zjoin 97 2 3 (zjoin 97 1 1 (zleaf 97 1589250 (by decide) k97.down) (zleaf 98 1605634 (by decide) k98.down)) (zjoin 99 1 2 (zleaf 99 1622018 (by decide) k99.down) (zjoin 100 1 1 (zleaf 100 1638402 (by decide) k100.down) (zleaf 101 1654786 (by decide) k101.down)))) (zjoin 102 2 3 (zjoin 102 1 1 (zleaf 102 1671170 (by decide) k102.down) (zleaf 103 1687554 (by decide) k103.down)) (zjoin 104 1 2 (zleaf 104 1703938 (by decide) k104.down) (zjoin 105 1 1 (zleaf 105 1720322 (by decide) k105.down) (zleaf 106 1736706 (by decide) k106.down))))) (zjoin 107 5 5 (zjoin 107 2 3 (zjoin 107 1 1 (zleaf 107 1753090 (by decide) k107.down) (zleaf 108 1769474 (by decide) k108.down)) (zjoin 109 1 2 (zleaf 109 1785858 (by decide) k109.down) (zjoin 110 1 1 (zleaf 110 1802242 (by decide) k110.down) (zleaf 111 1818626 (by decide) k111.down)))) (zjoin 112 2 3 (zjoin 112 1 1 (zleaf 112 1835010 (by decide) k112.down) (zleaf 113 1851394 (by decide) k113.down)) (zjoin 114 1 2 (zleaf 114 1867778 (by decide) k114.down) (zjoin 115 1 1 (zleaf 115 1884162 (by decide) k115.down) (zleaf 116 1900546 (by decide) k116.down))))))) (zjoin 117 19 20 (zjoin 117 9 10 (zjoin 117 4 5 (zjoin 117 2 2 (zjoin 117 1 1 (zleaf 117 1916930 (by decide) k117.down) (zleaf 118 1933314 (by decide) k118.down)) (zjoin 119 1 1 (zleaf 119 1949698 (by decide) k119.down) (zleaf 120 1966082 (by decide) k120.down))) (zjoin 121 2 3 (zjoin 121 1 1 (zleaf 121 1982466 (by decide) k121.down) (zleaf 122 1998850 (by decide) k122.down)) (zjoin 123 1 2 (zleaf 123 2015234 (by decide) k123.down) (zjoin 124 1 1 (zleaf 124 2031618 (by decide) k124.down) (zleaf 125 2048002 (by decide) k125.down))))) (zjoin 126 5 5 (zjoin 126 2 3 (zjoin 126 1 1 (zleaf 126 2064386 (by decide) k126.down) (zleaf 127 2080770 (by decide) k127.down)) (zjoin 128 1 2 (zleaf 128 2097154 (by decide) k128.down) (zjoin 129 1 1 (zleaf 129 2113538 (by decide) k129.down) (zleaf 130 2129922 (by decide) k130.down)))) (zjoin 131 2 3 (zjoin 131 1 1 (zleaf 131 2146306 (by decide) k131.down) (zleaf 132 2162690 (by decide) k132.down)) (zjoin 133 1 2 (zleaf 133 2179074 (by decide) k133.down) (zjoin 134 1 1 (zleaf 134 2195458 (by decide) k134.down) (zleaf 135 2211842 (by decide) k135.down)))))) (zjoin 136 10 10 (zjoin 136 5 5 (zjoin 136 2 3 (zjoin 136 1 1 (zleaf 136 2228226 (by decide) k136.down) (zleaf 137 2244610 (by decide) k137.down)) (zjoin 138 1 2 (zleaf 138 2260994 (by decide) k138.down) (zjoin 139 1 1 (zleaf 139 2277378 (by decide) k139.down) (zleaf 140 2293762 (by decide) k140.down)))) (zjoin 141 2 3 (zjoin 141 1 1 (zleaf 141 2310146 (by decide) k141.down) (zleaf 142 2326530 (by decide) k142.down)) (zjoin 143 1 2 (zleaf 143 2342914 (by decide) k143.down) (zjoin 144 1 1 (zleaf 144 2359298 (by decide) k144.down) (zleaf 145 2375682 (by decide) k145.down))))) (zjoin 146 5 5 (zjoin 146 2 3 (zjoin 146 1 1 (zleaf 146 2392066 (by decide) k146.down) (zleaf 147 2408450 (by decide) k147.down)) (zjoin 148 1 2 (zleaf 148 2424834 (by decide) k148.down) (zjoin 149 1 1 (zleaf 149 2441218 (by decide) k149.down) (zleaf 150 2457602 (by decide) k150.down)))) (zjoin 151 2 3 (zjoin 151 1 1 (zleaf 151 2473986 (by decide) k151.down) (zleaf 152 2490370 (by decide) k152.down)) (zjoin 153 1 2 (zleaf 153 2506754 (by decide) k153.down) (zjoin 154 1 1 (zleaf 154 2523138 (by decide) k154.down) (zleaf 155 2539522 (by decide) k155.down))))))))) (zjoin 156 78 78 (zjoin 156 39 39 (zjoin 156 19 20 (zjoin 156 9 10 (zjoin 156 4 5 (zjoin 156 2 2 (zjoin 156 1 1 (zleaf 156 2555906 (by decide) k156.down) (zleaf 157 2572290 (by decide) k157.down)) (zjoin 158 1 1 (zleaf 158 2588674 (by decide) k158.down) (zleaf 159 2605058 (by decide) k159.down))) (zjoin 160 2 3 (zjoin 160 1 1 (zleaf 160 2621442 (by decide) k160.down) (zleaf 161 2637826 (by decide) k161.down)) (zjoin 162 1 2 (zleaf 162 2654210 (by decide) k162.down) (zjoin 163 1 1 (zleaf 163 2670594 (by decide) k163.down) (zleaf 164 2686978 (by decide) k164.down))))) (zjoin 165 5 5 (zjoin 165 2 3 (zjoin 165 1 1 (zleaf 165 2703362 (by decide) k165.down) (zleaf 166 2719746 (by decide) k166.down)) (zjoin 167 1 2 (zleaf 167 2736130 (by decide) k167.down) (zjoin 168 1 1 (zleaf 168 2752514 (by decide) k168.down) (zleaf 169 2768898 (by decide) k169.down)))) (zjoin 170 2 3 (zjoin 170 1 1 (zleaf 170 2785282 (by decide) k170.down) (zleaf 171 2801666 (by decide) k171.down)) (zjoin 172 1 2 (zleaf 172 2818050 (by decide) k172.down) (zjoin 173 1 1 (zleaf 173 2834434 (by decide) k173.down) (zleaf 174 2850818 (by decide) k174.down)))))) (zjoin 175 10 10 (zjoin 175 5 5 (zjoin 175 2 3 (zjoin 175 1 1 (zleaf 175 2867202 (by decide) k175.down) (zleaf 176 2883586 (by decide) k176.down)) (zjoin 177 1 2 (zleaf 177 2899970 (by decide) k177.down) (zjoin 178 1 1 (zleaf 178 2916354 (by decide) k178.down) (zleaf 179 2932738 (by decide) k179.down)))) (zjoin 180 2 3 (zjoin 180 1 1 (zleaf 180 2949122 (by decide) k180.down) (zleaf 181 2965506 (by decide) k181.down)) (zjoin 182 1 2 (zleaf 182 2981890 (by decide) k182.down) (zjoin 183 1 1 (zleaf 183 2998274 (by decide) k183.down) (zleaf 184 3014658 (by decide) k184.down))))) (zjoin 185 5 5 (zjoin 185 2 3 (zjoin 185 1 1 (zleaf 185 3031042 (by decide) k185.down) (zleaf 186 3047426 (by decide) k186.down)) (zjoin 187 1 2 (zleaf 187 3063810 (by decide) k187.down) (zjoin 188 1 1 (zleaf 188 3080194 (by decide) k188.down) (zleaf 189 3096578 (by decide) k189.down)))) (zjoin 190 2 3 (zjoin 190 1 1 (zleaf 190 3112962 (by decide) k190.down) (zleaf 191 3129346 (by decide) k191.down)) (zjoin 192 1 2 (zleaf 192 3145730 (by decide) k192.down) (zjoin 193 1 1 (zleaf 193 3162114 (by decide) k193.down) (zleaf 194 3178498 (by decide) k194.down))))))) (zjoin 195 19 20 (zjoin 195 9 10 (zjoin 195 4 5 (zjoin 195 2 2 (zjoin 195 1 1 (zleaf 195 3194882 (by decide) k195.down) (zleaf 196 3211266 (by decide) k196.down)) (zjoin 197 1 1 (zleaf 197 3227650 (by decide) k197.down) (zleaf 198 3244034 (by decide) k198.down))) (zjoin 199 2 3 (zjoin 199 1 1 (zleaf 199 3260418 (by decide) k199.down) (zleaf 200 3276802 (by decide) k200.down)) (zjoin 201 1 2 (zleaf 201 3293186 (by decide) k201.down) (zjoin 202 1 1 (zleaf 202 3309570 (by decide) k202.down) (zleaf 203 3325954 (by decide) k203.down))))) (zjoin 204 5 5 (zjoin 204 2 3 (zjoin 204 1 1 (zleaf 204 3342338 (by decide) k204.down) (zleaf 205 3358722 (by decide) k205.down)) (zjoin 206 1 2 (zleaf 206 3375106 (by decide) k206.down) (zjoin 207 1 1 (zleaf 207 3391490 (by decide) k207.down) (zleaf 208 3407874 (by decide) k208.down)))) (zjoin 209 2 3 (zjoin 209 1 1 (zleaf 209 3424258 (by decide) k209.down) (zleaf 210 3440642 (by decide) k210.down)) (zjoin 211 1 2 (zleaf 211 3457026 (by decide) k211.down) (zjoin 212 1 1 (zleaf 212 3473410 (by decide) k212.down) (zleaf 213 3489794 (by decide) k213.down)))))) (zjoin 214 10 10 (zjoin 214 5 5 (zjoin 214 2 3 (zjoin 214 1 1 (zleaf 214 3506178 (by decide) k214.down) (zleaf 215 3522562 (by decide) k215.down)) (zjoin 216 1 2 (zleaf 216 3538946 (by decide) k216.down) (zjoin 217 1 1 (zleaf 217 3555330 (by decide) k217.down) (zleaf 218 3571714 (by decide) k218.down)))) (zjoin 219 2 3 (zjoin 219 1 1 (zleaf 219 3588098 (by decide) k219.down) (zleaf 220 3604482 (by decide) k220.down)) (zjoin 221 1 2 (zleaf 221 3620866 (by decide) k221.down) (zjoin 222 1 1 (zleaf 222 3637250 (by decide) k222.down) (zleaf 223 3653634 (by decide) k223.down))))) (zjoin 224 5 5 (zjoin 224 2 3 (zjoin 224 1 1 (zleaf 224 3670018 (by decide) k224.down) (zleaf 225 3686402 (by decide) k225.down)) (zjoin 226 1 2 (zleaf 226 3702786 (by decide) k226.down) (zjoin 227 1 1 (zleaf 227 3719170 (by decide) k227.down) (zleaf 228 3735554 (by decide) k228.down)))) (zjoin 229 2 3 (zjoin 229 1 1 (zleaf 229 3751938 (by decide) k229.down) (zleaf 230 3768322 (by decide) k230.down)) (zjoin 231 1 2 (zleaf 231 3784706 (by decide) k231.down) (zjoin 232 1 1 (zleaf 232 3801090 (by decide) k232.down) (zleaf 233 3817474 (by decide) k233.down)))))))) (zjoin 234 39 39 (zjoin 234 19 20 (zjoin 234 9 10 (zjoin 234 4 5 (zjoin 234 2 2 (zjoin 234 1 1 (zleaf 234 3833858 (by decide) k234.down) (zleaf 235 3850242 (by decide) k235.down)) (zjoin 236 1 1 (zleaf 236 3866626 (by decide) k236.down) (zleaf 237 3883010 (by decide) k237.down))) (zjoin 238 2 3 (zjoin 238 1 1 (zleaf 238 3899394 (by decide) k238.down) (zleaf 239 3915778 (by decide) k239.down)) (zjoin 240 1 2 (zleaf 240 3932162 (by decide) k240.down) (zjoin 241 1 1 (zleaf 241 3948546 (by decide) k241.down) (zleaf 242 3964930 (by decide) k242.down))))) (zjoin 243 5 5 (zjoin 243 2 3 (zjoin 243 1 1 (zleaf 243 3981314 (by decide) k243.down) (zleaf 244 3997698 (by decide) k244.down)) (zjoin 245 1 2 (zleaf 245 4014082 (by decide) k245.down) (zjoin 246 1 1 (zleaf 246 4030466 (by decide) k246.down) (zleaf 247 4046850 (by decide) k247.down)))) (zjoin 248 2 3 (zjoin 248 1 1 (zleaf 248 4063234 (by decide) k248.down) (zleaf 249 4079618 (by decide) k249.down)) (zjoin 250 1 2 (zleaf 250 4096002 (by decide) k250.down) (zjoin 251 1 1 (zleaf 251 4112386 (by decide) k251.down) (zleaf 252 4128770 (by decide) k252.down)))))) (zjoin 253 10 10 (zjoin 253 5 5 (zjoin 253 2 3 (zjoin 253 1 1 (zleaf 253 4145154 (by decide) k253.down) (zleaf 254 4161538 (by decide) k254.down)) (zjoin 255 1 2 (zleaf 255 4177922 (by decide) k255.down) (zjoin 256 1 1 (zleaf 256 4194306 (by decide) k256.down) (zleaf 257 4210690 (by decide) k257.down)))) (zjoin 258 2 3 (zjoin 258 1 1 (zleaf 258 4227074 (by decide) k258.down) (zleaf 259 4243458 (by decide) k259.down)) (zjoin 260 1 2 (zleaf 260 4259842 (by decide) k260.down) (zjoin 261 1 1 (zleaf 261 4276226 (by decide) k261.down) (zleaf 262 4292610 (by decide) k262.down))))) (zjoin 263 5 5 (zjoin 263 2 3 (zjoin 263 1 1 (zleaf 263 4308994 (by decide) k263.down) (zleaf 264 4325378 (by decide) k264.down)) (zjoin 265 1 2 (zleaf 265 4341762 (by decide) k265.down) (zjoin 266 1 1 (zleaf 266 4358146 (by decide) k266.down) (zleaf 267 4374530 (by decide) k267.down)))) (zjoin 268 2 3 (zjoin 268 1 1 (zleaf 268 4390914 (by decide) k268.down) (zleaf 269 4407298 (by decide) k269.down)) (zjoin 270 1 2 (zleaf 270 4423682 (by decide) k270.down) (zjoin 271 1 1 (zleaf 271 4440066 (by decide) k271.down) (zleaf 272 4456450 (by decide) k272.down))))))) (zjoin 273 19 20 (zjoin 273 9 10 (zjoin 273 4 5 (zjoin 273 2 2 (zjoin 273 1 1 (zleaf 273 4472834 (by decide) k273.down) (zleaf 274 4489218 (by decide) k274.down)) (zjoin 275 1 1 (zleaf 275 4505602 (by decide) k275.down) (zleaf 276 4521986 (by decide) k276.down))) (zjoin 277 2 3 (zjoin 277 1 1 (zleaf 277 4538370 (by decide) k277.down) (zleaf 278 4554754 (by decide) k278.down)) (zjoin 279 1 2 (zleaf 279 4571138 (by decide) k279.down) (zjoin 280 1 1 (zleaf 280 4587522 (by decide) k280.down) (zleaf 281 4603906 (by decide) k281.down))))) (zjoin 282 5 5 (zjoin 282 2 3 (zjoin 282 1 1 (zleaf 282 4620290 (by decide) k282.down) (zleaf 283 4636674 (by decide) k283.down)) (zjoin 284 1 2 (zleaf 284 4653058 (by decide) k284.down) (zjoin 285 1 1 (zleaf 285 4669442 (by decide) k285.down) (zleaf 286 4685826 (by decide) k286.down)))) (zjoin 287 2 3 (zjoin 287 1 1 (zleaf 287 4702210 (by decide) k287.down) (zleaf 288 4718594 (by decide) k288.down)) (zjoin 289 1 2 (zleaf 289 4734978 (by decide) k289.down) (zjoin 290 1 1 (zleaf 290 4751362 (by decide) k290.down) (zleaf 291 4767746 (by decide) k291.down)))))) (zjoin 292 10 10 (zjoin 292 5 5 (zjoin 292 2 3 (zjoin 292 1 1 (zleaf 292 4784130 (by decide) k292.down) (zleaf 293 4800514 (by decide) k293.down)) (zjoin 294 1 2 (zleaf 294 4816898 (by decide) k294.down) (zjoin 295 1 1 (zleaf 295 4833282 (by decide) k295.down) (zleaf 296 4849666 (by decide) k296.down)))) (zjoin 297 2 3 (zjoin 297 1 1 (zleaf 297 4866050 (by decide) k297.down) (zleaf 298 4882434 (by decide) k298.down)) (zjoin 299 1 2 (zleaf 299 4898818 (by decide) k299.down) (zjoin 300 1 1 (zleaf 300 4915202 (by decide) k300.down) (zleaf 301 4931586 (by decide) k301.down))))) (zjoin 302 5 5 (zjoin 302 2 3 (zjoin 302 1 1 (zleaf 302 4947970 (by decide) k302.down) (zleaf 303 4964354 (by decide) k303.down)) (zjoin 304 1 2 (zleaf 304 4980738 (by decide) k304.down) (zjoin 305 1 1 (zleaf 305 4997122 (by decide) k305.down) (zleaf 306 5013506 (by decide) k306.down)))) (zjoin 307 2 3 (zjoin 307 1 1 (zleaf 307 5029890 (by decide) k307.down) (zleaf 308 5046274 (by decide) k308.down)) (zjoin 309 1 2 (zleaf 309 5062658 (by decide) k309.down) (zjoin 310 1 1 (zleaf 310 5079042 (by decide) k310.down) (zleaf 311 5084477 (by decide) k311.down))))))))))
+
+theorem okBefore (j : Nat) :
+    ok j = Nat.beq (b5 (1+5796430*j)) 0 := rfl
+theorem readyBlocks : Good (fun j => Nat.beq (b5 (1+5796430*j)) 0) 5100860 16384 0 312 := by
+  intro i hL hR
+  exact (okBefore _).symm.trans (allBlocks _ hL hR)
+
+theorem certifiedRange : ∀ j : Nat, 0<j → j≤5100860 →
+    let x := 1+5796430*j
+    ¬ (2^(5796431*x-1) ≡ 1 [MOD leafMod 5796431 x]) :=
+  blockCovers 5796431 5796430 16384 5100860 312 b5 gs5 readyBlocks
+    (by decide) (by decide) (by decide) (by decide) (by decide) jOne (by decide)
+
+end P1
+
+namespace P2
+open A084653
+
+theorem s3 : Sound 8 816137344 m3 c3 := base8 816137344
+
+theorem s4 : Sound 16 408068672 m4 c4 := evenProof 8 408068672 _ _ s3
+
+theorem s5 : Sound 32 204034336 m5 c5 := evenProof 16 204034336 _ _ s4
+
+theorem s6 : Sound 64 102017168 m6 c6 := evenProof 32 102017168 _ _ s5
+
+theorem s7 : Sound 128 51008584 m7 c7 := evenProof 64 51008584 _ _ s6
+
+theorem s8 : Sound 256 25504292 m8 c8 := evenProof 128 25504292 _ _ s7
+
+theorem s9 : Sound 512 12752146 m9 c9 := evenProof 256 12752146 _ _ s8
+
+theorem pos3 (x : Nat) (hx : 0<x) : 0 < m3 x := by
+  unfold m3
+  repeat' apply Nat.mul_pos
+  all_goals first | exact hx | exact Nat.add_pos_left hx _
+
+theorem pos4 (x : Nat) (hx : 0<x) : 0 < m4 x :=
+  Nat.mul_pos (pos3 _ hx) (pos3 _ (by omega : 0<x+408068672))
+
+theorem pos5 (x : Nat) (hx : 0<x) : 0 < m5 x :=
+  Nat.mul_pos (pos4 _ hx) (pos4 _ (by omega : 0<x+204034336))
+
+theorem pos6 (x : Nat) (hx : 0<x) : 0 < m6 x :=
+  Nat.mul_pos (pos5 _ hx) (pos5 _ (by omega : 0<x+102017168))
+
+theorem pos7 (x : Nat) (hx : 0<x) : 0 < m7 x :=
+  Nat.mul_pos (pos6 _ hx) (pos6 _ (by omega : 0<x+51008584))
+
+theorem pos8 (x : Nat) (hx : 0<x) : 0 < m8 x :=
+  Nat.mul_pos (pos7 _ hx) (pos7 _ (by omega : 0<x+25504292))
+
+theorem pos9 (x : Nat) (hx : 0<x) : 0 < m9 x :=
+  Nat.mul_pos (pos8 _ hx) (pos8 _ (by omega : 0<x+12752146))
+
+theorem gs0 : RowGood 512 12752147 12752146 b0 :=
+  rootSound 512 12752147 12752146 48 m9 c9 (by decide) (by decide) (by decide) pos9 s9
+
+theorem gs1 : RowGood 1024 12752147 12752146 b1 :=
+  growSound 512 12752147 12752146 _ gs0
+
+theorem gs2 : RowGood 2048 12752147 12752146 b2 :=
+  growSound 1024 12752147 12752146 _ gs1
+
+theorem gs3 : RowGood 4096 12752147 12752146 b3 :=
+  growSound 2048 12752147 12752146 _ gs2
+
+theorem gs4 : RowGood 8192 12752147 12752146 b4 :=
+  growSound 4096 12752147 12752146 _ gs3
+
+theorem gs5 : RowGood 16384 12752147 12752146 b5 :=
+  growSound 8192 12752147 12752146 _ gs4
+
+set_option maxRecDepth 4096 in
+theorem jOne : ¬(2^(12752147*(1+12752146)-1) ≡ 1 [MOD leafMod 12752147 (1+12752146)]) := by
+  intro he
+  have h := (pow2_iff (leafMod 12752147 (1+12752146)) (12752147*(1+12752146)-1) 68 (by decide)).mp he
+  exact (by decide : pow2 (leafMod 12752147 (1+12752146)) 68 (12752147*(1+12752146)-1) ≠
+    1 % leafMod 12752147 (1+12752146)) h
+
+theorem zleaf (a j : Nat) (hs : startAt 1053896 16384 a = j)
+    (h : ok j = false) : Good ok 1053896 16384 a 1 := goodOneNum ok 1053896 16384 a j hs h
+theorem zjoin (a k l : Nat)
+    (h0 : Good ok 1053896 16384 a k) (h1 : Good ok 1053896 16384 (a+k) l) :
+    Good ok 1053896 16384 a (k+l) := goodCat h0 h1
+
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+theorem allBlocks : Good ok 1053896 16384 0 65 := (zjoin 0 32 33 (zjoin 0 16 16 (zjoin 0 8 8 (zjoin 0 4 4 (zjoin 0 2 2 (zjoin 0 1 1 (zleaf 0 2 (by decide) k0.down) (zleaf 1 16386 (by decide) k1.down)) (zjoin 2 1 1 (zleaf 2 32770 (by decide) k2.down) (zleaf 3 49154 (by decide) k3.down))) (zjoin 4 2 2 (zjoin 4 1 1 (zleaf 4 65538 (by decide) k4.down) (zleaf 5 81922 (by decide) k5.down)) (zjoin 6 1 1 (zleaf 6 98306 (by decide) k6.down) (zleaf 7 114690 (by decide) k7.down)))) (zjoin 8 4 4 (zjoin 8 2 2 (zjoin 8 1 1 (zleaf 8 131074 (by decide) k8.down) (zleaf 9 147458 (by decide) k9.down)) (zjoin 10 1 1 (zleaf 10 163842 (by decide) k10.down) (zleaf 11 180226 (by decide) k11.down))) (zjoin 12 2 2 (zjoin 12 1 1 (zleaf 12 196610 (by decide) k12.down) (zleaf 13 212994 (by decide) k13.down)) (zjoin 14 1 1 (zleaf 14 229378 (by decide) k14.down) (zleaf 15 245762 (by decide) k15.down))))) (zjoin 16 8 8 (zjoin 16 4 4 (zjoin 16 2 2 (zjoin 16 1 1 (zleaf 16 262146 (by decide) k16.down) (zleaf 17 278530 (by decide) k17.down)) (zjoin 18 1 1 (zleaf 18 294914 (by decide) k18.down) (zleaf 19 311298 (by decide) k19.down))) (zjoin 20 2 2 (zjoin 20 1 1 (zleaf 20 327682 (by decide) k20.down) (zleaf 21 344066 (by decide) k21.down)) (zjoin 22 1 1 (zleaf 22 360450 (by decide) k22.down) (zleaf 23 376834 (by decide) k23.down)))) (zjoin 24 4 4 (zjoin 24 2 2 (zjoin 24 1 1 (zleaf 24 393218 (by decide) k24.down) (zleaf 25 409602 (by decide) k25.down)) (zjoin 26 1 1 (zleaf 26 425986 (by decide) k26.down) (zleaf 27 442370 (by decide) k27.down))) (zjoin 28 2 2 (zjoin 28 1 1 (zleaf 28 458754 (by decide) k28.down) (zleaf 29 475138 (by decide) k29.down)) (zjoin 30 1 1 (zleaf 30 491522 (by decide) k30.down) (zleaf 31 507906 (by decide) k31.down)))))) (zjoin 32 16 17 (zjoin 32 8 8 (zjoin 32 4 4 (zjoin 32 2 2 (zjoin 32 1 1 (zleaf 32 524290 (by decide) k32.down) (zleaf 33 540674 (by decide) k33.down)) (zjoin 34 1 1 (zleaf 34 557058 (by decide) k34.down) (zleaf 35 573442 (by decide) k35.down))) (zjoin 36 2 2 (zjoin 36 1 1 (zleaf 36 589826 (by decide) k36.down) (zleaf 37 606210 (by decide) k37.down)) (zjoin 38 1 1 (zleaf 38 622594 (by decide) k38.down) (zleaf 39 638978 (by decide) k39.down)))) (zjoin 40 4 4 (zjoin 40 2 2 (zjoin 40 1 1 (zleaf 40 655362 (by decide) k40.down) (zleaf 41 671746 (by decide) k41.down)) (zjoin 42 1 1 (zleaf 42 688130 (by decide) k42.down) (zleaf 43 704514 (by decide) k43.down))) (zjoin 44 2 2 (zjoin 44 1 1 (zleaf 44 720898 (by decide) k44.down) (zleaf 45 737282 (by decide) k45.down)) (zjoin 46 1 1 (zleaf 46 753666 (by decide) k46.down) (zleaf 47 770050 (by decide) k47.down))))) (zjoin 48 8 9 (zjoin 48 4 4 (zjoin 48 2 2 (zjoin 48 1 1 (zleaf 48 786434 (by decide) k48.down) (zleaf 49 802818 (by decide) k49.down)) (zjoin 50 1 1 (zleaf 50 819202 (by decide) k50.down) (zleaf 51 835586 (by decide) k51.down))) (zjoin 52 2 2 (zjoin 52 1 1 (zleaf 52 851970 (by decide) k52.down) (zleaf 53 868354 (by decide) k53.down)) (zjoin 54 1 1 (zleaf 54 884738 (by decide) k54.down) (zleaf 55 901122 (by decide) k55.down)))) (zjoin 56 4 5 (zjoin 56 2 2 (zjoin 56 1 1 (zleaf 56 917506 (by decide) k56.down) (zleaf 57 933890 (by decide) k57.down)) (zjoin 58 1 1 (zleaf 58 950274 (by decide) k58.down) (zleaf 59 966658 (by decide) k59.down))) (zjoin 60 2 3 (zjoin 60 1 1 (zleaf 60 983042 (by decide) k60.down) (zleaf 61 999426 (by decide) k61.down)) (zjoin 62 1 2 (zleaf 62 1015810 (by decide) k62.down) (zjoin 63 1 1 (zleaf 63 1032194 (by decide) k63.down) (zleaf 64 1037513 (by decide) k64.down))))))))
+
+theorem okBefore (j : Nat) :
+    ok j = Nat.beq (b5 (1+12752146*j)) 0 := rfl
+theorem readyBlocks : Good (fun j => Nat.beq (b5 (1+12752146*j)) 0) 1053896 16384 0 65 := by
+  intro i hL hR
+  exact (okBefore _).symm.trans (allBlocks _ hL hR)
+
+theorem certifiedRange : ∀ j : Nat, 0<j → j≤1053896 →
+    let x := 1+12752146*j
+    ¬ (2^(12752147*x-1) ≡ 1 [MOD leafMod 12752147 x]) :=
+  blockCovers 12752147 12752146 16384 1053896 65 b5 gs5 readyBlocks
+    (by decide) (by decide) (by decide) (by decide) (by decide) jOne (by decide)
+
+end P2
+
+
+end A084653Cert
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a084653.main) :=
-  Fresh.finish (Fresh.reduced Fresh.allTail Fresh.below53 Fresh.allbig)
+  A084653.conditionalRefutation A084653Cert.P0.certifiedRange
+    A084653Cert.P1.certifiedRange A084653Cert.P2.certifiedRange

@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a176490
 import Mathlib
+open Finset
 
 namespace OMA.A176490proof
 
@@ -20,19 +21,19 @@ lemma E_step (n k : ℕ) (hk : k < n + 2) : A008292 (n + 2) (k + 1) =
   rw [A008292, if_neg (by omega), if_neg (by omega), Nat.add_sub_cancel,
     show n + 1 + 1 - (k + 1) + 1 = n + 2 - k by omega]
 
-lemma RE (n : ℕ) : ∑ k ∈ Finset.range (n + 1), A008292 (n + 1) (k + 1) = (n + 1).factorial := by
+lemma RE (n : ℕ) : ∑ k ∈ range (n + 1), A008292 (n + 1) (k + 1) = (n + 1).factorial := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [Finset.sum_congr rfl fun k hk => E_step n k (Finset.mem_range.mp hk),
-      Finset.sum_add_distrib, Finset.sum_range_succ (fun k => (k + 1) * A008292 (n + 1) (k + 1)),
-      Finset.sum_range_succ' (fun k => (n + 2 - k) * A008292 (n + 1) k),
+    rw [sum_congr rfl fun k hk => E_step n k (mem_range.mp hk),
+      sum_add_distrib, sum_range_succ (fun k => (k + 1) * A008292 (n + 1) (k + 1)),
+      sum_range_succ' (fun k => (n + 2 - k) * A008292 (n + 1) k),
       E_over (n + 1) (n + 1 + 1) (by omega), E_zero, mul_zero, mul_zero, add_zero, add_zero,
-      ← Finset.sum_add_distrib]
-    rw [Finset.sum_congr rfl fun k hk => (show (k + 1) * A008292 (n + 1) (k + 1) +
+      ← sum_add_distrib]
+    rw [sum_congr rfl fun k hk => (show (k + 1) * A008292 (n + 1) (k + 1) +
         (n + 2 - (k + 1)) * A008292 (n + 1) (k + 1) = (n + 2) * A008292 (n + 1) (k + 1) by
-      rw [← add_mul]; congr 1; have := Finset.mem_range.mp hk; omega),
-      ← Finset.mul_sum, ih, Nat.factorial_succ (n + 1)]
+      rw [← add_mul]; congr 1; have := mem_range.mp hk; omega),
+      ← mul_sum, ih, Nat.factorial_succ (n + 1)]
 
 lemma B_zero (n : ℕ) : A060187 n 0 = 0 := by
   cases n with
@@ -62,23 +63,23 @@ lemma B_step (n k : ℕ) (hk : k < n + 2) : A060187 (n + 2) (k + 1) =
   · rw [Nat.add_sub_cancel, show 2 * (n + 1 + 1) - 2 * (k + 1) + 1 = 2 * n + 3 - 2 * k by omega,
       show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
 
-lemma RB (n : ℕ) : ∑ k ∈ Finset.range (n + 1), A060187 (n + 1) (k + 1) = 2 ^ n * n.factorial := by
+lemma RB (n : ℕ) : ∑ k ∈ range (n + 1), A060187 (n + 1) (k + 1) = 2 ^ n * n.factorial := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [Finset.sum_congr rfl fun k hk => B_step n k (Finset.mem_range.mp hk),
-      Finset.sum_add_distrib, Finset.sum_range_succ', Finset.sum_range_succ (fun k => (2 * k + 1) * _),
+    rw [sum_congr rfl fun k hk => B_step n k (mem_range.mp hk),
+      sum_add_distrib, sum_range_succ', sum_range_succ (fun k => (2 * k + 1) * _),
       B_over (n + 1) (n + 1 + 1) (by omega), B_zero, mul_zero, mul_zero, add_zero, add_zero,
-      ← Finset.sum_add_distrib]
-    rw [Finset.sum_congr rfl fun k hk => (show (2 * n + 3 - 2 * (k + 1)) * A060187 (n + 1) (k + 1) +
+      ← sum_add_distrib]
+    rw [sum_congr rfl fun k hk => (show (2 * n + 3 - 2 * (k + 1)) * A060187 (n + 1) (k + 1) +
         (2 * k + 1) * A060187 (n + 1) (k + 1) = (2 * n + 2) * A060187 (n + 1) (k + 1) by
-      rw [← add_mul]; congr 1; have := Finset.mem_range.mp hk; omega),
-      ← Finset.mul_sum, ih, Nat.factorial_succ, pow_succ]
+      rw [← add_mul]; congr 1; have := mem_range.mp hk; omega),
+      ← mul_sum, ih, Nat.factorial_succ, pow_succ]
     ring
 
 lemma s_eq (n : ℕ) : s n = ((n + 1).factorial : ℤ) + 2 ^ n * n.factorial - (n + 1) := by
   unfold s T
-  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Nat.cast_sum, ← Nat.cast_sum, RE, RB]
+  rw [sum_sub_distrib, sum_add_distrib, ← Nat.cast_sum, ← Nat.cast_sum, RE, RB]
   simp
 
 theorem a176490 : type_of% @OMA.S_oeis_a176490.main := by

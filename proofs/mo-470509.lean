@@ -43,21 +43,15 @@ def d : Perm (Fin 4) := swap 0 3 * swap 1 2
 def V : Subgroup (Perm (Fin 4)) where
   carrier := {1, a, b, d}
   one_mem' := Or.inl rfl
-  mul_mem' := by
-    intro x z hx hz
-    simp at hx hz ⊢
-    rcases hx with rfl | rfl | rfl | rfl <;> rcases hz with rfl | rfl | rfl | rfl <;> decide
-  inv_mem' := by
-    intro x hx
-    simp at hx ⊢
-    rcases hx with rfl | rfl | rfl | rfl <;> decide
+  mul_mem' := by decide
+  inv_mem' := by decide
 
 lemma mem_V (σ : Perm (Fin 4)) : σ ∈ V ↔ σ = 1 ∨ σ = a ∨ σ = b ∨ σ = d := Iff.rfl
 
 lemma V_le : V ≤ symSubgroup y0 := by
   intro σ hσ
   rcases (mem_V σ).mp hσ with rfl | rfl | rfl | rfl
-  · exact ⟨1, 0, one_ne_zero, fun i => by rw [show (1 : Perm (Fin 4)).symm = 1 from rfl]; simp⟩
+  · simp
   · refine ⟨1, 0, one_ne_zero, fun i => ?_⟩
     have ha : ∀ j, a.symm j = ![1, 0, 3, 2] j := by decide
     rw [ha]
@@ -125,12 +119,9 @@ lemma not_V : ¬ IsSymmetryGroup V := by
     intro k
     fin_cases k
     · rfl
-    · show y 1 = y 0
-      linear_combination (-1 / 2 : ℂ) * (B + C)
-    · show y 2 = y 0
-      linear_combination (-1 / 2 : ℂ) * (A + C)
-    · show y 3 = y 0
-      linear_combination (-1 / 2 : ℂ) * (A + B)
+    · grind
+    · grind
+    · grind
   exact hij (by rw [hall i, hall j])
 
 theorem solution : ¬ (∀ H H' : Subgroup (Perm (Fin 4)), H' ≤ H →
