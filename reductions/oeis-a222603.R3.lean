@@ -32,6 +32,8 @@ def H3 : Prop :=
     (∀ m : ℕ, p < m → m < q → ¬ IsPractical m) →
     ∃ i j : ℕ, h^[i] p = h^[j] q
 
+section
+
 private lemma adj_h (h1 : H1) {p : ℕ} (hp : IsPractical p) : H.Adj p (h p) := by
   obtain ⟨hlt, hqp, _⟩ := h1 p hp
   rw [H, SimpleGraph.fromRel_adj]
@@ -84,6 +86,8 @@ private lemma reachable_one (h1 : H1) (h2 : H2) (h3 : H3)
   by_cases hle : p ≤ 30
   · exact h2.2 p hp hle
   · exact reachable_one_of_ge_thirty h1 h2 h3 p (Nat.le_of_not_le hle) hp
+
+end
 
 theorem main : H1 → H2 → H3 → type_of% @OMA.S_oeis_a222603.main := by
   intro h1 h2 h3 p q hp hq
