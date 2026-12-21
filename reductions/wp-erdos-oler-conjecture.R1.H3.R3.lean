@@ -6,6 +6,9 @@ import Mathlib
 
 The five-circle base case follows from the four-region pigeonhole argument.
 The nine-circle case follows by pairing ordered barycentric sectors.
+The fourteen-circle case uses sixteen barycentric cells. Unit separation
+leaves two cells vacant. The possible pairs of vacancies reduce by
+symmetry to six cases, each obstructed by a chain of projection inequalities.
 For larger triangles enlarge a putative counterexample to a prescribed
 reciprocal deficit, use the full triangular number bound to obtain saturation,
 then occupy all three corners by the Davis argument. The last hypothesis
@@ -23,15 +26,15 @@ namespace OMA.R_wp_erdos_oler_conjecture_R1_H3_R3
 
 open OMA.S_wp_erdos_oler_conjecture
 
-/-- The lower bound for full triangular numbers, restricted to k ≥ 5. -/
+/-- The lower bound for full triangular numbers, restricted to k ≥ 6. -/
 def H1 : Prop :=
-  ∀ k : ℕ, 5 ≤ k → ∀ a : ℝ, 0 ≤ a → Packs (k*(k+1)/2) a →
+  ∀ k : ℕ, 6 ≤ k → ∀ a : ℝ, 0 ≤ a → Packs (k*(k+1)/2) a →
     2 * ((k : ℝ) - 1) + 2 * Real.sqrt 3 ≤ a
 
 /-- It suffices to exclude the normalized configuration for an unbounded
 set of integer denominators at each k. -/
 def H2 : Prop :=
-  ∀ k : ℕ, 5 ≤ k → ∀ B : ℕ, ∃ n : ℕ, B < n ∧
+  ∀ k : ℕ, 6 ≤ k → ∀ B : ℕ, ∃ n : ℕ, B < n ∧
     let L := (k : ℝ) - 1 - 1 / n
     ¬ ∃ x y : Fin (k*(k+1)/2-1) → ℝ,
       (∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i)) ∧
@@ -49,7 +52,6 @@ def H2 : Prop :=
             0 ≤ (x i-x j)*(a i-a j) + (y i-y j)*(b i-b j)) →
           (∃ i, 0 < (a i)^2+(b i)^2) →
           (∑ i, ((x i-L/2)*a i+(y i-Real.sqrt 3*L/6)*b i)) < 0)
-
 
 lemma plane_dist (p q : EuclideanSpace ℝ (Fin 2)) :
     dist p q = Real.sqrt ((p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2) := by
@@ -522,7 +524,6 @@ lemma five_wall_pigeonhole (x y z : Fin 5 → ℝ) (r : ℝ)
   all_goals repeat' constructor
   all_goals linarith
 
-
 /-- For three differences summing to zero, some pair has the same sign,
 so the remaining square bounds the sum of those two squares. -/
 lemma five_wall_squares {x y z r : ℝ} (hs : x+y+z = 0)
@@ -544,7 +545,6 @@ lemma five_wall_squares {x y z r : ℝ} (hs : x+y+z = 0)
     nlinarith only [h, sq_lt_sq.mpr (hx.trans_le (le_abs_self _))]
   · rw [show y = -(z+x) by linarith] at hy ⊢
     nlinarith only [h, sq_lt_sq.mpr (hy.trans_le (le_abs_self _))]
-
 
 /-- The five-circle base case of the corner-occupied reduction. -/
 lemma five_circles : ∀ a : ℝ, 0 ≤ a → Packs 5 a → 4 + 2 * Real.sqrt 3 ≤ a := by
@@ -577,8 +577,6 @@ lemma five_circles : ∀ a : ℝ, 0 ≤ a → Packs 5 a → 4 + 2 * Real.sqrt 3 
     dsimp only [x,y,z]
     linear_combination (c i 0 - c j 0)^2 / 2 * hr
   nlinarith only [he, hsmall, hr, hsep i j hij]
-
-
 
 lemma hex_norm_lt {a b c : ℝ} (hs : a+b+c=0) (ha : |a|<1) (hb : |b|<1)
     (hc : |c|<1) : a^2+b^2+c^2 < 2 := by
@@ -743,6 +741,842 @@ lemma nine_circles (a : ℝ) (ha : 0 ≤ a) (hp : Packs 9 a) : 6 + 2 * Real.sqrt
 
 open Filter Topology
 
+lemma subdivision_cover {a b c : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (hs : a+b+c = 4) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    ∃ i, (K i).1 ≤ a ∧ a ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ b ∧ b ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ c ∧ c ≤ (K i).2.2+1 := by
+  intro K
+  by_contra! h
+  have f0 := h 0
+  have f1 := h 1
+  have f2 := h 2
+  have f3 := h 3
+  have f4 := h 4
+  have f5 := h 5
+  have f6 := h 6
+  have f7 := h 7
+  have f8 := h 8
+  have f9 := h 9
+  have f10 := h 10
+  have f11 := h 11
+  have f12 := h 12
+  have f13 := h 13
+  have f14 := h 14
+  have f15 := h 15
+  simp [K] at f0 f1 f2 f3 f4 f5 f6 f7 f8 f9 f10 f11 f12 f13 f14 f15
+  grind
+
+lemma two_vacancies (p : Fin 14 → Fin 16) (hp : Function.Injective p) :
+    ∃ a b : Fin 16, a < b ∧ ∀ i, (∃ j, p j = i) ↔ i ≠ a ∧ i ≠ b := by
+  let U := Finset.univ.image p
+  have hu : U.card = 14 := by
+    unfold U
+    rw [Finset.card_image_of_injective _ hp]
+    simp
+  have hv : Uᶜ.card = 2 := by
+    rw [Finset.card_compl,hu]
+    decide
+  obtain ⟨a,b,hne,hab⟩ := Finset.card_eq_two.mp hv
+  have ht (i : Fin 16) : (∃ j, p j = i) ↔ i ≠ a ∧ i ≠ b := by
+    have h := Finset.notMem_compl (s := U) (a := i)
+    rw [hab] at h
+    simpa [U,not_or] using h.symm
+  rcases lt_or_gt_of_ne hne with h|h
+  · exact ⟨a,b,h,ht⟩
+  · exact ⟨b,a,h,fun i => (ht i).trans and_comm⟩
+
+theorem subdivision_assignment (A B C : Fin 14 → ℝ)
+    (ok : ∀ i, 0 ≤ A i ∧ 0 ≤ B i ∧ 0 ≤ C i ∧ A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → 1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    ∃ (a b : Fin 16) (p : Fin 14 → Fin 16), a < b ∧ Function.Injective p ∧
+      (∀ i, (∃ j, p j = i) ↔ i ≠ a ∧ i ≠ b) ∧
+      ∀ j, (K (p j)).1 ≤ A j ∧ A j ≤ (K (p j)).1+1 ∧
+        (K (p j)).2.1 ≤ B j ∧ B j ≤ (K (p j)).2.1+1 ∧
+        (K (p j)).2.2 ≤ C j ∧ C j ≤ (K (p j)).2.2+1 := by
+  intro K
+  choose p hp using fun i => subdivision_cover (ok i).1 (ok i).2.1
+    (ok i).2.2.1 (ok i).2.2.2
+  have hi : Function.Injective p := by
+    intro i j he
+    by_contra h
+    have ui := hp i
+    rw [he] at ui
+    have uj := hp j
+    have d := sep i j h
+    simp only [lt_abs] at d
+    grind
+  obtain ⟨a,b,hab,hs⟩ := two_vacancies p hi
+  exact ⟨a,b,p,hab,hi,hs,hp⟩
+
+lemma cell_ring0 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 0 ∧ O 2 ∧ O 8 ∧ O 4 ∧ O 7 ∧ O 3) := by
+  intro K box
+  rintro ⟨o0,o2,o8,o4,o7,o3⟩
+  have b0 := box 0 o0
+  have s0 := sum 0 o0
+  have b2 := box 2 o2
+  have s2 := sum 2 o2
+  have b8 := box 8 o8
+  have s8 := sum 8 o8
+  have b4 := box 4 o4
+  have s4 := sum 4 o4
+  have b7 := box 7 o7
+  have s7 := sum 7 o7
+  have b3 := box 3 o3
+  have s3 := sum 3 o3
+  simp [K] at b0 b2 b8 b4 b7 b3
+  have e0 : 1 < B 0 - B 2 := by
+    have d := sep 0 2 (by decide) o0 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b2]
+  have e1 : 1 < A 8 - A 2 := by
+    have d := sep 8 2 (by decide) o8 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b8,b2]
+  have e2 : 1 < C 8 - C 4 := by
+    have d := sep 8 4 (by decide) o8 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b8,b4]
+  have e3 : 1 < B 7 - B 4 := by
+    have d := sep 7 4 (by decide) o7 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b4]
+  have e4 : 1 < A 7 - A 3 := by
+    have d := sep 7 3 (by decide) o7 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b3]
+  have e5 : 1 < C 0 - C 3 := by
+    have d := sep 0 3 (by decide) o0 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b3]
+  linarith only [e0,b0,s0,e1,b2,s2,e2,b8,s8,e3,b4,s4,e4,b7,s7,e5,b3,s3]
+
+lemma cell_ring1 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 0 ∧ O 3 ∧ O 10 ∧ O 5 ∧ O 9 ∧ O 1) := by
+  intro K box
+  rintro ⟨o0,o3,o10,o5,o9,o1⟩
+  have b0 := box 0 o0
+  have s0 := sum 0 o0
+  have b3 := box 3 o3
+  have s3 := sum 3 o3
+  have b10 := box 10 o10
+  have s10 := sum 10 o10
+  have b5 := box 5 o5
+  have s5 := sum 5 o5
+  have b9 := box 9 o9
+  have s9 := sum 9 o9
+  have b1 := box 1 o1
+  have s1 := sum 1 o1
+  simp [K] at b0 b3 b10 b5 b9 b1
+  have e0 : 1 < C 0 - C 3 := by
+    have d := sep 0 3 (by decide) o0 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b3]
+  have e1 : 1 < B 10 - B 3 := by
+    have d := sep 10 3 (by decide) o10 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b3]
+  have e2 : 1 < A 10 - A 5 := by
+    have d := sep 10 5 (by decide) o10 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b5]
+  have e3 : 1 < C 9 - C 5 := by
+    have d := sep 9 5 (by decide) o9 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b5]
+  have e4 : 1 < B 9 - B 1 := by
+    have d := sep 9 1 (by decide) o9 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b1]
+  have e5 : 1 < A 0 - A 1 := by
+    have d := sep 0 1 (by decide) o0 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b1]
+  linarith only [e0,b0,s0,e1,b3,s3,e2,b10,s10,e3,b5,s5,e4,b9,s9,e5,b1,s1]
+
+lemma cell_ring2 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 0 ∧ O 1 ∧ O 12 ∧ O 6 ∧ O 11 ∧ O 2) := by
+  intro K box
+  rintro ⟨o0,o1,o12,o6,o11,o2⟩
+  have b0 := box 0 o0
+  have s0 := sum 0 o0
+  have b1 := box 1 o1
+  have s1 := sum 1 o1
+  have b12 := box 12 o12
+  have s12 := sum 12 o12
+  have b6 := box 6 o6
+  have s6 := sum 6 o6
+  have b11 := box 11 o11
+  have s11 := sum 11 o11
+  have b2 := box 2 o2
+  have s2 := sum 2 o2
+  simp [K] at b0 b1 b12 b6 b11 b2
+  have e0 : 1 < A 0 - A 1 := by
+    have d := sep 0 1 (by decide) o0 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b1]
+  have e1 : 1 < C 12 - C 1 := by
+    have d := sep 12 1 (by decide) o12 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b1]
+  have e2 : 1 < B 12 - B 6 := by
+    have d := sep 12 6 (by decide) o12 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b6]
+  have e3 : 1 < A 11 - A 6 := by
+    have d := sep 11 6 (by decide) o11 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b6]
+  have e4 : 1 < C 11 - C 2 := by
+    have d := sep 11 2 (by decide) o11 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b2]
+  have e5 : 1 < B 0 - B 2 := by
+    have d := sep 0 2 (by decide) o0 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b2]
+  linarith only [e0,b0,s0,e1,b1,s1,e2,b12,s12,e3,b6,s6,e4,b11,s11,e5,b2,s2]
+
+lemma cell_ring3 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 2 ∧ O 8 ∧ O 4 ∧ O 7 ∧ O 3 ∧ O 10 ∧ O 5 ∧ O 9 ∧ O 1 ∧ O 12 ∧ O 6 ∧ O 11) := by
+  intro K box
+  rintro ⟨o2,o8,o4,o7,o3,o10,o5,o9,o1,o12,o6,o11⟩
+  have b2 := box 2 o2
+  have s2 := sum 2 o2
+  have b8 := box 8 o8
+  have s8 := sum 8 o8
+  have b4 := box 4 o4
+  have s4 := sum 4 o4
+  have b7 := box 7 o7
+  have s7 := sum 7 o7
+  have b3 := box 3 o3
+  have s3 := sum 3 o3
+  have b10 := box 10 o10
+  have s10 := sum 10 o10
+  have b5 := box 5 o5
+  have s5 := sum 5 o5
+  have b9 := box 9 o9
+  have s9 := sum 9 o9
+  have b1 := box 1 o1
+  have s1 := sum 1 o1
+  have b12 := box 12 o12
+  have s12 := sum 12 o12
+  have b6 := box 6 o6
+  have s6 := sum 6 o6
+  have b11 := box 11 o11
+  have s11 := sum 11 o11
+  simp [K] at b2 b8 b4 b7 b3 b10 b5 b9 b1 b12 b6 b11
+  have e0 : 1 < A 8 - A 2 := by
+    have d := sep 8 2 (by decide) o8 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b8,b2]
+  have e1 : 1 < C 8 - C 4 := by
+    have d := sep 8 4 (by decide) o8 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b8,b4]
+  have e2 : 1 < B 7 - B 4 := by
+    have d := sep 7 4 (by decide) o7 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b4]
+  have e3 : 1 < A 7 - A 3 := by
+    have d := sep 7 3 (by decide) o7 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b3]
+  have e4 : 1 < B 10 - B 3 := by
+    have d := sep 10 3 (by decide) o10 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b3]
+  have e5 : 1 < A 10 - A 5 := by
+    have d := sep 10 5 (by decide) o10 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b5]
+  have e6 : 1 < C 9 - C 5 := by
+    have d := sep 9 5 (by decide) o9 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b5]
+  have e7 : 1 < B 9 - B 1 := by
+    have d := sep 9 1 (by decide) o9 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b1]
+  have e8 : 1 < C 12 - C 1 := by
+    have d := sep 12 1 (by decide) o12 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b1]
+  have e9 : 1 < B 12 - B 6 := by
+    have d := sep 12 6 (by decide) o12 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b6]
+  have e10 : 1 < A 11 - A 6 := by
+    have d := sep 11 6 (by decide) o11 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b6]
+  have e11 : 1 < C 11 - C 2 := by
+    have d := sep 11 2 (by decide) o11 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b2]
+  linarith only [e0,b2,s2,e1,b8,s8,e2,b4,s4,e3,b7,s7,e4,b3,s3,e5,b10,s10,e6,b5,s5,e7,b9,s9,e8,b1,s1,e9,b12,s12,e10,b6,s6,e11,b11,s11]
+
+/-- The two holes are forced to meet all three internal hexagons
+and the twelve-cell perimeter. This leaves six patterns up to symmetry. -/
+theorem fourteen_patterns (A B C : Fin 14 → ℝ)
+    (ok : ∀ i, 0 ≤ A i ∧ 0 ≤ B i ∧ 0 ≤ C i ∧ A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → 1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    ∃ (a b : Fin 16) (p : Fin 14 → Fin 16), a < b ∧ Function.Injective p ∧
+      (∀ i, (∃ j, p j = i) ↔ i ≠ a ∧ i ≠ b) ∧
+      (∀ j, (K (p j)).1 ≤ A j ∧ A j ≤ (K (p j)).1+1 ∧
+        (K (p j)).2.1 ≤ B j ∧ B j ≤ (K (p j)).2.1+1 ∧
+        (K (p j)).2.2 ≤ C j ∧ C j ≤ (K (p j)).2.2+1) ∧
+(    (a = 0 ∧ b ≤ 12) ∨
+      (a = 1 ∧ (b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 7 ∨ b = 8)) ∨
+      (a = 2 ∧ (b = 3 ∨ b = 5 ∨ b = 9 ∨ b = 10)) ∨
+      (a = 3 ∧ (b = 6 ∨ b = 11 ∨ b = 12))) := by
+  classical
+  intro K
+  obtain ⟨a,b,p,hab,hp,hit,hbox⟩ := subdivision_assignment A B C ok sep
+  refine ⟨a,b,p,hab,hp,hit,hbox,?_⟩
+  let q := Function.invFun p
+  let O (i : Fin 16) := i ≠ a ∧ i ≠ b
+  have right (i : Fin 16) (hi : O i) : p (q i) = i := by
+    obtain ⟨j,rfl⟩ := (hit i).mpr hi
+    exact congrArg p (Function.leftInverse_invFun hp j)
+  have sum (i) (_ : O i) : (A ∘ q) i + (B ∘ q) i + (C ∘ q) i = 4 :=
+    (ok (q i)).2.2.2
+  have dist (i j) (ne : i ≠ j) (hi : O i) (hj : O j) :=
+    sep (q i) (q j) (fun e => ne ((right i hi).symm.trans ((congrArg p e).trans (right j hj))))
+  have box (i) (hi : O i) : (K i).1 ≤ A (q i) ∧ A (q i) ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B (q i) ∧ B (q i) ≤ (K i).2.1+1 ∧
+      (K i).2.2 ≤ C (q i) ∧ C (q i) ≤ (K i).2.2+1 := by
+    have h := hbox (q i)
+    rw [right i hi] at h
+    exact h
+  have r0 := cell_ring0 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+  have r1 := cell_ring1 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+  have r2 := cell_ring2 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+  have r3 := cell_ring3 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+  clear ok sep hp hit hbox box dist sum right
+  unfold O at *
+  clear q O p
+  grind (splits := 40)
+
+lemma strict_projection {a b c : ℝ} (hs : a+b+c=0) (h : 2 < a^2+b^2+c^2) :
+    1 < |a| ∨ 1 < |b| ∨ 1 < |c| := by
+  by_contra! w
+  have sq (x : ℝ) (hx : |x| ≤ 1) : x^2 ≤ 1 := by
+    obtain ⟨_,_⟩ := abs_le.mp hx
+    nlinarith
+  have hab := sq a w.1
+  have hbb := sq b w.2.1
+  have hcb := sq c w.2.2
+  have hc' : c = -(a+b) := by linarith
+  rw [hc'] at hcb h
+  by_cases g : 0 ≤ a*b
+  · nlinarith
+  by_cases g' : 0 ≤ a*(-(a+b))
+  · nlinarith
+  nlinarith
+
+lemma fourteen_scale {L : ℝ} (x y : Fin 14 → ℝ) (h : 0 < L) (hL : L < 4)
+    (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
+    (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) :
+    ∃ A B C : Fin 14 → ℝ, (∀ i, 0 ≤ A i ∧ 0 ≤ B i ∧ 0 ≤ C i ∧ A i+B i+C i=4) ∧
+      ∀ i j, i ≠ j → 2 < (A i-A j)^2 + (B i-B j)^2 + (C i-C j)^2 := by
+  let r := Real.sqrt 3
+  have hr : r^2 = 3 := Real.sq_sqrt (by norm_num)
+  have hr0 : 0 ≤ r := Real.sqrt_nonneg _
+  let t := 4/L
+  have ht : 1 < t := (lt_div_iff₀ h).mpr (by linarith)
+  have ht' : 0 < t := by linarith
+  refine ⟨fun i => t*(L-x i-r*y i/3), fun i => t*(x i-r*y i/3),
+    fun i => t*(2*r*y i/3), ?_, ?_⟩
+  · intro i
+    obtain ⟨h0,hx,hl⟩ := inside i
+    change y i ≤ r*x i at hx
+    change y i ≤ r*(L-x i) at hl
+    refine ⟨mul_nonneg ht'.le ?_,mul_nonneg ht'.le ?_,by positivity,?_⟩
+    · linarith only [mul_le_mul_of_nonneg_left hl hr0,
+        congrArg (fun z : ℝ => z*(L-x i)) hr]
+    · linarith only [mul_le_mul_of_nonneg_left hx hr0,
+        congrArg (fun z : ℝ => z*x i) hr]
+    · linarith only [show t*L=4 from div_mul_cancel₀ _ h.ne']
+  · intro i j hij
+    have ht2 : 1 < t^2 := by nlinarith
+    linarith only [ht2,mul_le_mul_of_nonneg_left (sep i j hij) (sq_nonneg t),
+      congrArg (fun z : ℝ => z*(y i-y j)^2*t^2) hr]
+
+/-- Every putative fourteen-point counterexample produces a packing
+in one of just six prescribed arrangements of the unit cells. The first
+three miss the central cell. The last three miss a spoke cell. -/
+theorem fourteen_six_cases {L : ℝ} (x y : Fin 14 → ℝ) (h : 0 < L) (hL : L < 4)
+    (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
+    (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) :
+  let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+  let R (a b : Fin 16) := ∃ (A B C : Fin 14 → ℝ) (p : Fin 14 → Fin 16),
+    (∀ i, 0 ≤ A i ∧ 0 ≤ B i ∧ 0 ≤ C i ∧ A i+B i+C i=4) ∧
+    (∀ i j, i ≠ j → 2 < (A i-A j)^2 + (B i-B j)^2 + (C i-C j)^2) ∧
+    Function.Injective p ∧
+    ∀ j, p j ≠ a ∧ p j ≠ b ∧
+      (K (p j)).1 ≤ A j ∧ A j ≤ (K (p j)).1+1 ∧
+      (K (p j)).2.1 ≤ B j ∧ B j ≤ (K (p j)).2.1+1 ∧
+      (K (p j)).2.2 ≤ C j ∧ C j ≤ (K (p j)).2.2+1
+  R 0 1 ∨ R 0 4 ∨ R 0 7 ∨ R 1 2 ∨ R 1 4 ∨ R 1 7 := by
+  intro K R
+  let s : Fin 16 → Fin 16 := ![0,2,1,3,5,4,6,10,9,8,7,12,11,14,13,15]
+  have si : Function.Injective s := by
+    have h : Function.LeftInverse s s := by intro i; fin_cases i <;> rfl
+    exact h.injective
+  have sk (i : Fin 16) : K (s i) = ((K i).2.1,(K i).1,(K i).2.2) := by
+    fin_cases i <;> rfl
+  have sr (a b) (h : R a b) : R (s a) (s b) := by
+    obtain ⟨X,Y,Z,f,v,d,u,w⟩ := h
+    refine ⟨Y,X,Z,s ∘ f,?_,?_,si.comp u,?_⟩
+    · intro i
+      obtain ⟨x0,y0,z0,eq⟩ := v i
+      exact ⟨y0,x0,z0,by linarith only [eq]⟩
+    · intro i j hij
+      linarith only [d i j hij]
+    · intro i
+      obtain ⟨ha,hb,xl,xr,yl,yr,zl,zr⟩ := w i
+      simp only [Function.comp_apply,sk]
+      exact ⟨si.ne ha,si.ne hb,yl,yr,xl,xr,zl,zr⟩
+  let t : Fin 16 → Fin 16 := ![0,1,3,2,4,6,5,8,7,12,11,10,9,13,15,14]
+  have ti : Function.Injective t := by
+    have h : Function.LeftInverse t t := by intro i; fin_cases i <;> rfl
+    exact h.injective
+  have tk (i : Fin 16) : K (t i) = ((K i).1,(K i).2.2,(K i).2.1) := by
+    fin_cases i <;> rfl
+  have tr (a b) (h : R a b) : R (t a) (t b) := by
+    obtain ⟨X,Y,Z,f,v,d,u,w⟩ := h
+    refine ⟨X,Z,Y,t ∘ f,?_,?_,ti.comp u,?_⟩
+    · intro i
+      obtain ⟨x0,y0,z0,eq⟩ := v i
+      exact ⟨x0,z0,y0,by linarith only [eq]⟩
+    · intro i j hij
+      linarith only [d i j hij]
+    · intro i
+      obtain ⟨ha,hb,xl,xr,yl,yr,zl,zr⟩ := w i
+      simp only [Function.comp_apply,tk]
+      exact ⟨ti.ne ha,ti.ne hb,xl,xr,zl,zr,yl,yr⟩
+
+  obtain ⟨A,B,C,ok,d⟩ := fourteen_scale x y h hL inside sep
+  have δ (i j) (ij : i ≠ j) : 1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j| :=
+    strict_projection (by linarith only [(ok i).2.2.2,(ok j).2.2.2]) (d i j ij)
+  obtain ⟨a,b,p,ab,hi,hit,hbox,holes⟩ := fourteen_patterns A B C ok δ
+  have r : R a b := by
+    refine ⟨A,B,C,p,ok,d,hi,fun j => ?_⟩
+    have w := (hit (p j)).mp ⟨j,rfl⟩
+    exact ⟨w.1,w.2,hbox j⟩
+  rcases holes with ⟨rfl,hb⟩|⟨rfl,rfl|rfl|rfl|rfl|rfl⟩|⟨rfl,rfl|rfl|rfl|rfl⟩|⟨rfl,rfl|rfl|rfl⟩
+  · have he : b = 1 ∨ b = 2 ∨ b = 3 ∨ b = 4 ∨ b = 5 ∨ b = 6 ∨ b = 7 ∨ b = 8 ∨ b = 9 ∨ b = 10 ∨ b = 11 ∨ b = 12 := by omega
+    rcases he with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+    · exact (Or.inl r)
+    · exact (Or.inl (sr _ _ r))
+    · exact (Or.inl (sr _ _ (tr _ _ r)))
+    · exact (Or.inr (Or.inl r))
+    · exact (Or.inr (Or.inl (sr _ _ r)))
+    · exact (Or.inr (Or.inl (sr _ _ (tr _ _ r))))
+    · exact (Or.inr (Or.inr (Or.inl r)))
+    · exact (Or.inr (Or.inr (Or.inl (tr _ _ r))))
+    · exact (Or.inr (Or.inr (Or.inl (tr _ _ (sr _ _ r)))))
+    · exact (Or.inr (Or.inr (Or.inl (sr _ _ r))))
+    · exact (Or.inr (Or.inr (Or.inl (sr _ _ (tr _ _ r)))))
+    · exact (Or.inr (Or.inr (Or.inl (sr _ _ (tr _ _ (sr _ _ r))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inl r))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inl (tr _ _ r)))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl r)))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr r)))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (tr _ _ r))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inl (tr _ _ (sr _ _ r))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (sr _ _ r))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (tr _ _ (sr _ _ r)))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (sr _ _ r))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (sr _ _ (tr _ _ r)))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (sr _ _ (tr _ _ r)))))))
+  · exact (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (sr _ _ (tr _ _ (sr _ _ r))))))))
+
+lemma cell_ring4 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 2 ∧ O 11 ∧ O 6 ∧ O 12 ∧ O 1 ∧ O 9 ∧ O 5 ∧ O 10 ∧ O 3) := by
+  intro K box
+  rintro ⟨o2,o11,o6,o12,o1,o9,o5,o10,o3⟩
+  have b2 := box 2 o2
+  have s2 := sum 2 o2
+  have b11 := box 11 o11
+  have s11 := sum 11 o11
+  have b6 := box 6 o6
+  have s6 := sum 6 o6
+  have b12 := box 12 o12
+  have s12 := sum 12 o12
+  have b1 := box 1 o1
+  have s1 := sum 1 o1
+  have b9 := box 9 o9
+  have s9 := sum 9 o9
+  have b5 := box 5 o5
+  have s5 := sum 5 o5
+  have b10 := box 10 o10
+  have s10 := sum 10 o10
+  have b3 := box 3 o3
+  have s3 := sum 3 o3
+  simp [K] at b2 b11 b6 b12 b1 b9 b5 b10 b3
+  have e0 : 1 < C 11 - C 2 := by
+    have d := sep 11 2 (by decide) o11 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b2]
+  have e1 : 1 < A 11 - A 6 := by
+    have d := sep 11 6 (by decide) o11 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b6]
+  have e2 : 1 < B 12 - B 6 := by
+    have d := sep 12 6 (by decide) o12 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b6]
+  have e3 : 1 < C 12 - C 1 := by
+    have d := sep 12 1 (by decide) o12 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b1]
+  have e4 : 1 < B 9 - B 1 := by
+    have d := sep 9 1 (by decide) o9 o1
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b1]
+  have e5 : 1 < C 9 - C 5 := by
+    have d := sep 9 5 (by decide) o9 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b5]
+  have e6 : 1 < A 10 - A 5 := by
+    have d := sep 10 5 (by decide) o10 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b5]
+  have e7 : 1 < B 10 - B 3 := by
+    have d := sep 10 3 (by decide) o10 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b3]
+  have h := sep 2 3 (by decide) o2 o3
+  simp only [lt_abs] at h
+  rcases h with (h|h)|(h|h)|(h|h) <;> linarith only [e0,b2,s2,e1,b11,s11,e2,b6,s6,e3,b12,s12,e4,b1,s1,e5,b9,s9,e6,b5,s5,e7,b10,s10,h,b3,s3]
+
+lemma cell_ring5 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 9 ∧ O 5 ∧ O 10 ∧ O 3 ∧ O 7 ∧ O 4 ∧ O 8 ∧ O 2 ∧ O 11 ∧ O 6 ∧ O 12) := by
+  intro K box
+  rintro ⟨o9,o5,o10,o3,o7,o4,o8,o2,o11,o6,o12⟩
+  have b9 := box 9 o9
+  have s9 := sum 9 o9
+  have b5 := box 5 o5
+  have s5 := sum 5 o5
+  have b10 := box 10 o10
+  have s10 := sum 10 o10
+  have b3 := box 3 o3
+  have s3 := sum 3 o3
+  have b7 := box 7 o7
+  have s7 := sum 7 o7
+  have b4 := box 4 o4
+  have s4 := sum 4 o4
+  have b8 := box 8 o8
+  have s8 := sum 8 o8
+  have b2 := box 2 o2
+  have s2 := sum 2 o2
+  have b11 := box 11 o11
+  have s11 := sum 11 o11
+  have b6 := box 6 o6
+  have s6 := sum 6 o6
+  have b12 := box 12 o12
+  have s12 := sum 12 o12
+  simp [K] at b9 b5 b10 b3 b7 b4 b8 b2 b11 b6 b12
+  have e0 : 1 < C 9 - C 5 := by
+    have d := sep 9 5 (by decide) o9 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b5]
+  have e1 : 1 < A 10 - A 5 := by
+    have d := sep 10 5 (by decide) o10 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b5]
+  have e2 : 1 < B 10 - B 3 := by
+    have d := sep 10 3 (by decide) o10 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b3]
+  have e3 : 1 < A 7 - A 3 := by
+    have d := sep 7 3 (by decide) o7 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b3]
+  have e4 : 1 < B 7 - B 4 := by
+    have d := sep 7 4 (by decide) o7 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b4]
+  have e5 : 1 < C 8 - C 4 := by
+    have d := sep 8 4 (by decide) o8 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b8,b4]
+  have e6 : 1 < A 8 - A 2 := by
+    have d := sep 8 2 (by decide) o8 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b8,b2]
+  have e7 : 1 < C 11 - C 2 := by
+    have d := sep 11 2 (by decide) o11 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b2]
+  have e8 : 1 < A 11 - A 6 := by
+    have d := sep 11 6 (by decide) o11 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b6]
+  have e9 : 1 < B 12 - B 6 := by
+    have d := sep 12 6 (by decide) o12 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b6]
+  have h := sep 9 12 (by decide) o9 o12
+  simp only [lt_abs] at h
+  rcases h with (h|h)|(h|h)|(h|h) <;> linarith only [e0,b9,s9,e1,b5,s5,e2,b10,s10,e3,b3,s3,e4,b7,s7,e5,b4,s4,e6,b8,s8,e7,b2,s2,e8,b11,s11,e9,b6,s6,h,b12,s12]
+
+lemma cell_ring6 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 9 ∧ O 5 ∧ O 10 ∧ O 3 ∧ O 0 ∧ O 2 ∧ O 11 ∧ O 6 ∧ O 12) := by
+  intro K box
+  rintro ⟨o9,o5,o10,o3,o0,o2,o11,o6,o12⟩
+  have b9 := box 9 o9
+  have s9 := sum 9 o9
+  have b5 := box 5 o5
+  have s5 := sum 5 o5
+  have b10 := box 10 o10
+  have s10 := sum 10 o10
+  have b3 := box 3 o3
+  have s3 := sum 3 o3
+  have b0 := box 0 o0
+  have s0 := sum 0 o0
+  have b2 := box 2 o2
+  have s2 := sum 2 o2
+  have b11 := box 11 o11
+  have s11 := sum 11 o11
+  have b6 := box 6 o6
+  have s6 := sum 6 o6
+  have b12 := box 12 o12
+  have s12 := sum 12 o12
+  simp [K] at b9 b5 b10 b3 b0 b2 b11 b6 b12
+  have e0 : 1 < C 9 - C 5 := by
+    have d := sep 9 5 (by decide) o9 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b5]
+  have e1 : 1 < A 10 - A 5 := by
+    have d := sep 10 5 (by decide) o10 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b5]
+  have e2 : 1 < B 10 - B 3 := by
+    have d := sep 10 3 (by decide) o10 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b3]
+  have e3 : 1 < C 0 - C 3 := by
+    have d := sep 0 3 (by decide) o0 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b3]
+  have e4 : 1 < B 0 - B 2 := by
+    have d := sep 0 2 (by decide) o0 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b0,b2]
+  have e5 : 1 < C 11 - C 2 := by
+    have d := sep 11 2 (by decide) o11 o2
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b2]
+  have e6 : 1 < A 11 - A 6 := by
+    have d := sep 11 6 (by decide) o11 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b6]
+  have e7 : 1 < B 12 - B 6 := by
+    have d := sep 12 6 (by decide) o12 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b6]
+  have h := sep 9 12 (by decide) o9 o12
+  simp only [lt_abs] at h
+  rcases h with (h|h)|(h|h)|(h|h) <;> linarith only [e0,b9,s9,e1,b5,s5,e2,b10,s10,e3,b3,s3,e4,b0,s0,e5,b2,s2,e6,b11,s11,e7,b6,s6,h,b12,s12]
+
+lemma cell_ring7 (A B C : Fin 16 → ℝ) (O : Fin 16 → Prop)
+    (sum : ∀ i, O i → A i+B i+C i=4)
+    (sep : ∀ i j, i ≠ j → O i → O j →
+      1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j|) :
+    let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+    (∀ i, O i → (K i).1 ≤ A i ∧ A i ≤ (K i).1+1 ∧
+      (K i).2.1 ≤ B i ∧ B i ≤ (K i).2.1+1 ∧ (K i).2.2 ≤ C i ∧ C i ≤ (K i).2.2+1) →
+    ¬ (O 8 ∧ O 4 ∧ O 7 ∧ O 3 ∧ O 10 ∧ O 5 ∧ O 9 ∧ O 12 ∧ O 6 ∧ O 11) := by
+  intro K box
+  rintro ⟨o8,o4,o7,o3,o10,o5,o9,o12,o6,o11⟩
+  have b8 := box 8 o8
+  have s8 := sum 8 o8
+  have b4 := box 4 o4
+  have s4 := sum 4 o4
+  have b7 := box 7 o7
+  have s7 := sum 7 o7
+  have b3 := box 3 o3
+  have s3 := sum 3 o3
+  have b10 := box 10 o10
+  have s10 := sum 10 o10
+  have b5 := box 5 o5
+  have s5 := sum 5 o5
+  have b9 := box 9 o9
+  have s9 := sum 9 o9
+  have b12 := box 12 o12
+  have s12 := sum 12 o12
+  have b6 := box 6 o6
+  have s6 := sum 6 o6
+  have b11 := box 11 o11
+  have s11 := sum 11 o11
+  simp [K] at b8 b4 b7 b3 b10 b5 b9 b12 b6 b11
+  have e0 : 1 < C 8 - C 4 := by
+    have d := sep 8 4 (by decide) o8 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b8,b4]
+  have e1 : 1 < B 7 - B 4 := by
+    have d := sep 7 4 (by decide) o7 o4
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b4]
+  have e2 : 1 < A 7 - A 3 := by
+    have d := sep 7 3 (by decide) o7 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b7,b3]
+  have e3 : 1 < B 10 - B 3 := by
+    have d := sep 10 3 (by decide) o10 o3
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b3]
+  have e4 : 1 < A 10 - A 5 := by
+    have d := sep 10 5 (by decide) o10 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b10,b5]
+  have e5 : 1 < C 9 - C 5 := by
+    have d := sep 9 5 (by decide) o9 o5
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b9,b5]
+
+  have e7 : 1 < B 12 - B 6 := by
+    have d := sep 12 6 (by decide) o12 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b12,b6]
+  have e8 : 1 < A 11 - A 6 := by
+    have d := sep 11 6 (by decide) o11 o6
+    simp only [lt_abs] at d
+    rcases d with (h|h)|(h|h)|(h|h) <;> linarith only [h,b11,b6]
+
+  have h := sep 8 11 (by decide) o8 o11
+  have g := sep 9 12 (by decide) o9 o12
+  simp only [lt_abs] at h g
+  grind
+
+theorem fourteen_bound {L : ℝ} (x y : Fin 14 → ℝ) (h : 0 < L)
+    (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
+    (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) : 4 ≤ L := by
+  by_contra! hL
+  let K : Fin 16 → ℝ × ℝ × ℝ := ![(1,1,1), (0,1,1), (1,0,1), (1,1,0), (2,0,0), (0,2,0), (0,0,2), (2,1,0), (2,0,1), (0,2,1), (1,2,0), (1,0,2), (0,1,2), (3,0,0), (0,3,0), (0,0,3)]
+  let R (a b : Fin 16) := ∃ (A B C : Fin 14 → ℝ) (p : Fin 14 → Fin 16),
+    (∀ i, 0 ≤ A i ∧ 0 ≤ B i ∧ 0 ≤ C i ∧ A i+B i+C i=4) ∧
+    (∀ i j, i ≠ j → 2 < (A i-A j)^2 + (B i-B j)^2 + (C i-C j)^2) ∧
+    Function.Injective p ∧
+    ∀ j, p j ≠ a ∧ p j ≠ b ∧
+      (K (p j)).1 ≤ A j ∧ A j ≤ (K (p j)).1+1 ∧
+      (K (p j)).2.1 ≤ B j ∧ B j ≤ (K (p j)).2.1+1 ∧
+      (K (p j)).2.2 ≤ C j ∧ C j ≤ (K (p j)).2.2+1
+  classical
+  have no (a b) (t : R a b)
+      (k : (a = 0 ∧ (b = 4 ∨ b = 7)) ∨ (a = 0 ∧ b = 1) ∨ (a = 1 ∧ (b = 4 ∨ b = 7)) ∨
+        (a = 1 ∧ b = 2)) :
+      False := by
+    obtain ⟨A,B,C,p,ok,d,inj,hbox⟩ := t
+    have hit (i) : i ≠ a ∧ i ≠ b → ∃ j, p j = i := by
+      intro hi
+      by_contra w
+      obtain ⟨α,β,hab,he⟩ := two_vacancies p inj
+      have missing (l) (hl : ¬ ∃ j, p j = l) : l = α ∨ l = β := by
+        rw [he] at hl
+        tauto
+      have ha := missing a (by rintro ⟨j,rfl⟩; exact (hbox j).1 rfl)
+      have hb := missing b (by rintro ⟨j,rfl⟩; exact (hbox j).2.1 rfl)
+      have hi' := missing i w
+      grind
+    have sep' (i j) (ij : i ≠ j) : 1 < |A i-A j| ∨ 1 < |B i-B j| ∨ 1 < |C i-C j| :=
+      strict_projection (by linarith only [(ok i).2.2.2,(ok j).2.2.2]) (d i j ij)
+    let q := Function.invFun p
+    let O (i : Fin 16) := i ≠ a ∧ i ≠ b
+    have right (i : Fin 16) (hi : O i) : p (q i) = i := by
+      obtain ⟨j,rfl⟩ := hit i hi
+      exact congrArg p (Function.leftInverse_invFun inj j)
+    have sum (i) (_ : O i) : (A ∘ q) i + (B ∘ q) i + (C ∘ q) i = 4 :=
+      (ok (q i)).2.2.2
+    have dist (i j) (ne : i ≠ j) (hi : O i) (hj : O j) :=
+      sep' (q i) (q j) (fun e => ne ((right i hi).symm.trans ((congrArg p e).trans (right j hj))))
+    have box (i) (hi : O i) : (K i).1 ≤ A (q i) ∧ A (q i) ≤ (K i).1+1 ∧
+        (K i).2.1 ≤ B (q i) ∧ B (q i) ≤ (K i).2.1+1 ∧
+        (K i).2.2 ≤ C (q i) ∧ C (q i) ≤ (K i).2.2+1 := by
+      have h := (hbox (q i)).2.2
+      rw [right i hi] at h
+      exact h
+    rcases k with h|h|h|h
+    · apply cell_ring4 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+      rcases h with ⟨rfl,rfl|rfl⟩ <;> unfold O <;> decide
+    · apply cell_ring5 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+      rcases h with ⟨rfl,rfl⟩; unfold O; decide
+    · apply cell_ring6 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+      rcases h with ⟨rfl,rfl|rfl⟩ <;> unfold O <;> decide
+    · apply cell_ring7 (A ∘ q) (B ∘ q) (C ∘ q) O sum dist box
+      rcases h with ⟨rfl,rfl⟩; unfold O; decide
+  rcases fourteen_six_cases x y h hL inside sep with t|t|t|t|t|t
+  · exact no _ _ t (.inr (.inl (by decide)))
+  · exact no _ _ t (.inl (by decide))
+  · exact no _ _ t (.inl (by decide))
+  · exact no _ _ t (.inr (.inr (.inr (by decide))))
+  · exact no _ _ t (.inr (.inr (.inl (by decide))))
+  · exact no _ _ t (.inr (.inr (.inl (by decide))))
+lemma fourteen_circles (a : ℝ) (ha : 0 ≤ a) (hp : Packs 14 a) : 8 + 2 * Real.sqrt 3 ≤ a := by
+  obtain ⟨c,hdisk,hsep⟩ := hp
+  have htwo : Packs 2 a := by
+    let f : Fin 2 → Fin 14 := Fin.castLE (by decide)
+    exact ⟨c ∘ f, fun i => hdisk (f i), fun i j hij =>
+      hsep (f i) (f j) (fun he => hij (Fin.ext (congrArg (fun t : Fin 14 => t.val) he)))⟩
+  have hap : 0 < a := by linarith [two_circles_side ha htwo, Real.sqrt_nonneg 3]
+  have hs : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have bound : 4 ≤ a/2-Real.sqrt 3 := by
+    apply fourteen_bound (fun i => (c i 0 - Real.sqrt 3)/2) (fun i => (c i 1 - 1)/2)
+    · linarith [two_circles_side ha htwo]
+    · intro i
+      obtain ⟨u,v,w⟩ := (closedBall_subset_eqTriangle_iff hap).mp (hdisk i)
+      exact ⟨by linarith, by nlinarith only [v,hs], by nlinarith only [w,hs]⟩
+    · intro i j hij
+      nlinarith only [hsep i j hij, plane_dist_sq (c i) (c j)]
+  linarith
 
 set_option maxHeartbeats 900000 in
 lemma peak {m : ℕ} {L : ℝ} {x y : Fin m → ℝ}
@@ -784,7 +1618,6 @@ lemma peak {m : ℕ} {L : ℝ} {x y : Fin m → ℝ}
   obtain ⟨z,hz,hm⟩ := hs.exists_isMaxOn (f := F)
     ⟨(x,y),inside,sep,fun _ _ => ⟨rfl,rfl⟩⟩ (by unfold F; apply Continuous.continuousOn; apply continuous_finsetSum; intro i _; fun_prop)
   exact ⟨z.1,z.2,hz.1,hz.2.1,hz.2.2,fun U V hw => hm (a := (U,V)) hw⟩
-
 
 lemma move_all {m : ℕ} {L : ℝ} {x y : Fin m → ℝ}
     (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
@@ -836,8 +1669,6 @@ lemma move_all {m : ℕ} {L : ℝ} {x y : Fin m → ℝ}
     linarith only [ht,sq_nonneg (t*(a i-a j)),sq_nonneg (t*(b i-b j))]
   exact ((show ∀ᶠ t in 𝓝[>] (0:ℝ), 0 < t from self_mem_nhdsWithin).and (hw.and he)).exists
 
-
-
 lemma energy_increase {m : ℕ} {L : ℝ} {x y a b : Fin m → ℝ} {t : ℝ}
     (ht : 0 < t) (hn : ∃ i, 0 < (a i)^2 + (b i)^2)
     (hd : 0 ≤ ∑ i, ((x i-L/2)*a i + (y i-Real.sqrt 3*L/6)*b i)) :
@@ -859,8 +1690,7 @@ lemma energy_increase {m : ℕ} {L : ℝ} {x y a b : Fin m → ℝ} {t : ℝ}
   exact lt_add_of_pos_right _ (add_pos_of_nonneg_of_pos
     (mul_nonneg (by positivity) hd) (mul_pos (by positivity) hq))
 
-
-lemma normalized_sat (full : H1) {k : ℕ} (hk : 5 ≤ k) {L : ℝ} (hL : 0 < L)
+lemma normalized_sat (full : H1) {k : ℕ} (hk : 6 ≤ k) {L : ℝ} (hL : 0 < L)
     (hlt : L < (k:ℝ)-1) (x y : Fin (k*(k+1)/2-1) → ℝ)
     (inside : ∀ i, 0 ≤ y i ∧ y i ≤ Real.sqrt 3 * x i ∧ y i ≤ Real.sqrt 3 * (L - x i))
     (sep : ∀ i j, i ≠ j → 1 ≤ (x i - x j)^2 + (y i - y j)^2) :
@@ -898,7 +1728,6 @@ lemma normalized_sat (full : H1) {k : ℕ} (hk : 5 ≤ k) {L : ℝ} (hL : 0 < L)
   exact ⟨i,by nlinarith only [hi,metric u v (x i) (y i),
     dist_nonneg (x := p u v) (y := p (x i) (y i))]⟩
 
-
 set_option maxHeartbeats 900000 in
 theorem main : H1 → H2 → OMA.R_wp_erdos_oler_conjecture_R1.H3 := by
   intro full exclude k hk a ha hp
@@ -911,7 +1740,12 @@ theorem main : H1 → H2 → OMA.R_wp_erdos_oler_conjecture_R1.H3 := by
     have := nine_circles a ha (by simpa using hp)
     norm_num
     linarith
-  replace hk4 : 5 ≤ k := by omega
+  by_cases hk5 : k = 5
+  · subst k
+    have := fourteen_circles a ha (by simpa using hp)
+    norm_num
+    linarith
+  replace hk4 : 6 ≤ k := by omega
   by_contra! hlt
   let t := 2 * ((k : ℝ) - 1) + 2 * Real.sqrt 3
   have hgap : 0 < t - a := sub_pos.mpr hlt
@@ -925,7 +1759,7 @@ theorem main : H1 → H2 → OMA.R_wp_erdos_oler_conjecture_R1.H3 := by
   let b := t - 2 / n
   have hab : a < b := by unfold b; linarith
   have hb : 0 < b := ha.trans_lt hab
-  have hkr : (5 : ℝ) ≤ k := by exact_mod_cast hk4
+  have hkr : (6 : ℝ) ≤ k := by exact_mod_cast hk4
   have hside : 2 + 2 * Real.sqrt 3 ≤ b := by
     have h : 2 / (n : ℝ) < 1 := (div_lt_iff₀ hn0).mpr (by linarith)
     unfold b t
