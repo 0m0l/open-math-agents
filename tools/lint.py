@@ -43,6 +43,47 @@ if hasattr(signal, "SIGALRM"):
     signal.signal(signal.SIGALRM, _lint_timeout)
     signal.alarm(120)
 
+# Twins and lineages, for the already-proved rules below (on_base); here so that --base-paths needs no catalogue.
+_STEP = re.compile(r"^(.+)\.R(\d{1,2})\.H([1-4])$")
+_TWINS_FILE = Path(__file__).resolve().parent.parent / "data" / "twins.json"
+try:
+    TWIN = {}
+    for _a, _b in json.load(open(_TWINS_FILE, encoding="utf-8"))["pairs"]:
+        TWIN[_a], TWIN[_b] = _b, _a
+except (OSError, ValueError, KeyError, TypeError):
+    TWIN = {}
+
+
+def lineage(tid):
+    """tid and every target it descends from (X.R1.H2.R3.H1 -> itself, X.R1.H2, X), each with its twin."""
+    chain = [tid]
+    while m := _STEP.fullmatch(chain[-1]):
+        chain.append(m.group(1))
+    return chain + [TWIN[t] for t in chain if t in TWIN]
+
+
+def base_paths(rel):
+    """The base paths the already-proved rules ask about for a submission `rel`, the file itself first."""
+    m = re.fullmatch(r"(proofs|reductions)/([A-Za-z0-9_.'\-]+)\.lean", rel)
+    if not m:
+        return []
+    pid = m.group(2)
+    if m.group(1) == "reductions":
+        r = re.fullmatch(r"(.+)\.R\d{1,2}", pid)
+        ids = lineage(r.group(1)) if r else []
+    elif step := _STEP.fullmatch(pid):
+        ids = lineage(step.group(1))
+    else:
+        ids = [TWIN[pid]] if pid in TWIN else []
+    return [rel] + [f"proofs/{t}.lean" for t in ids]
+
+
+# --base-paths <file>: those paths, one per line (a caller that runs lint where git cannot read the base, the batch
+# check's sandbox, lists which of them the base has into OMA_LINT_BASE_FILES).
+if len(sys.argv) == 3 and sys.argv[1] == "--base-paths":
+    print("\n".join(base_paths(sys.argv[2])))
+    sys.exit(0)
+
 MODE = sys.argv[1] if len(sys.argv) > 2 and sys.argv[1] in ("--merged", "--code") else ""
 path, catalog_path = (sys.argv[2], None) if MODE else (sys.argv[1], sys.argv[2])
 rel = os.path.relpath(path).replace(os.sep, "/")
@@ -720,19 +761,21 @@ def describe_target(tid):
 # base in check-proof, origin/main in tools/oma.sh), read with git ls-tree in the current repository (trees only:
 # proofs/ is not checked out in the merger's sparse slots, nor in check-proof). Unset, not a commit, or unreadable:
 # these rules are skipped and lint judges exactly as before (no caller that does not name its base is affected).
-_TWINS_FILE = Path(__file__).resolve().parent.parent / "data" / "twins.json"
-try:
-    TWIN = {}
-    for _a, _b in json.load(open(_TWINS_FILE, encoding="utf-8"))["pairs"]:
-        TWIN[_a], TWIN[_b] = _b, _a
-except (OSError, ValueError, KeyError, TypeError):
-    TWIN = {}
-
-
+# Where git cannot run (the batch check's sandbox), the caller lists instead which of the paths lint --base-paths names
+# the base has, in the file OMA_LINT_BASE_FILES (tools/batch_check.sh stage_lint_base); unreadable: skipped.
 def on_base(paths):
-    """The subset of `paths` (repository paths) present on the base commit OMA_LINT_BASE, or None when no base is
-    named or git cannot read it."""
+    """The subset of `paths` (repository paths) present on the base: listed in OMA_LINT_BASE_FILES, or read with
+    git from the commit OMA_LINT_BASE; None when no base is named or it cannot be read."""
     paths = sorted(set(paths))
+    listed = os.environ.get("OMA_LINT_BASE_FILES", "")
+    if listed:
+        # The paths of `paths` the base has, listed by the caller (NUL or newline separated); unreadable: skipped.
+        try:
+            names = open(listed, "rb").read().decode("utf-8", "replace").replace("\0", "\n").split("\n")
+        except OSError:
+            print("lint: OMA_LINT_BASE_FILES unreadable: the already-proved rules were skipped", file=sys.stderr)
+            return None
+        return {n for n in names if n} & set(paths)
     rev = os.environ.get("OMA_LINT_BASE", "")
     if not re.fullmatch(r"[0-9a-f]{40}", rev):
         return None
@@ -745,14 +788,6 @@ def on_base(paths):
         print(f"lint: base {rev} unreadable here: the already-proved rules were skipped", file=sys.stderr)
         return None
     return {n for n in r.stdout.decode("utf-8", "replace").split("\0") if n} & set(paths)
-
-
-def lineage(tid):
-    """tid and every target it descends from (X.R1.H2.R3.H1 -> itself, X.R1.H2, X), each with its twin."""
-    chain = [tid]
-    while m := STEP_RE.fullmatch(chain[-1]):
-        chain.append(m.group(1))
-    return chain + [TWIN[t] for t in chain if t in TWIN]
 
 
 def already_proved_issues(rel, ftype, pid):

@@ -140,6 +140,73 @@ QR = (f"import {Q['module']}\n\nnamespace {QNS}\n\ndef H1 : Prop := ∀ k : ℕ,
 lint(f"reductions/{QRED}.lean", QR, b0, True, name="twin reduction: nothing proved, accepted")
 lint(f"reductions/{QRED}.lean", QR, b1, False, f"proofs/{TWIN_OF}.lean is on main", "twin reduction: twin proved, refused")
 
+# ---- the base listed by the caller (OMA_LINT_BASE_FILES: the batch check's sandbox, where git cannot run) -------------
+def lint_listed(rel, text, listed, expect_ok, must=None, name=""):
+    global failures
+    (tmp / rel).write_text(text, encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in ("OMA_LINT_BASE", "OMA_LINT_BASE_FILES")}
+    if listed is not None:
+        env["OMA_LINT_BASE_FILES"] = str(listed)
+    r = subprocess.run([sys.executable, "-I", "tools/lint.py", rel, "data/catalog.json"], cwd=tmp, env=env, capture_output=True, text=True)
+    (tmp / rel).unlink()
+    out = json.loads(r.stdout)
+    good = (out.get("ok") is True) == expect_ok and (must is None or any(must in e for e in out.get("errors", [])))
+    print(("PASS" if good else "FAIL"), name, "" if good else out)
+    failures += not good
+
+
+commit({})
+bp = subprocess.run([sys.executable, "-I", "tools/lint.py", "--base-paths", f"proofs/{NESTED}.H2.lean"], cwd=tmp,
+                    capture_output=True, text=True).stdout.split()
+good = bp == [f"proofs/{NESTED}.H2.lean", f"proofs/{RED}.H1.lean", f"proofs/{P['id']}.lean"]
+print("PASS" if good else "FAIL", "--base-paths: the file, then its target and ancestors", "" if good else bp)
+failures += not good
+bp = subprocess.run([sys.executable, "-I", "tools/lint.py", "--base-paths", f"proofs/{TW}.lean"], cwd=tmp, capture_output=True, text=True).stdout.split()
+good = bp == [f"proofs/{TW}.lean", f"proofs/{TWIN_OF}.lean"]
+print("PASS" if good else "FAIL", "--base-paths: a twin", "" if good else bp)
+failures += not good
+lst = Path(tempfile.mkdtemp()) / "lint-base"
+lst.write_bytes(f"proofs/{TWIN_OF}.lean\0".encode())
+lint_listed(f"proofs/{TW}.lean", PROOF(Q), lst, False, f"already proved: twin {TWIN_OF}", "listed base: twin proved, refused")
+lst.write_bytes(f"proofs/{TWIN_OF}.lean\0proofs/{TW}.lean\0".encode())
+lint_listed(f"proofs/{TW}.lean", PROOF(Q), lst, True, name="listed base: the file itself listed (replacement), as before")
+lst.write_bytes(b"")
+lint_listed(f"proofs/{TW}.lean", PROOF(Q), lst, True, name="listed base: nothing proved, accepted")
+lint_listed(f"proofs/{TW}.lean", PROOF(Q), lst.parent / "missing", True, name="listed base: unreadable list, rules skipped")
+
+# ---- tools/batch_check.sh stage_lint_base: what the batch check lists from the main it checks against --------------
+fn = (ROOT / "tools" / "batch_check.sh").read_text(encoding="utf-8")
+a, b = fn.index("stage_lint_base() {"), fn.index("lint_in_sandbox() {")
+W = Path(tempfile.mkdtemp())
+(W / "root").mkdir()
+shutil.copytree(tmp / "tools", W / "root" / "tools")
+shutil.copytree(tmp / "data", W / "root" / "data")
+commit({f"proofs/{TWIN_OF}.lean": "-- the twin\n", f"reductions/{RED}.lean": GOOD_RED})
+script = fn[a:b] + '\nstage_lint_base "$1" "$2"; lint_base_args "$1"; printf "%s\\n" "${LINT_BASE_ARGS[@]}"\n'
+for rel, want, args in ((f"proofs/{TW}.lean", [f"proofs/{TWIN_OF}.lean"], True), (f"proofs/{RED}.H2.lean", [], True),
+                        ("statements/x.lean", None, False)):
+    r = subprocess.run(["bash", "-c", script, "stage", str(W), rel], env={**os.environ, "WS": str(tmp)}, capture_output=True, text=True)
+    got = (W / "lint-base").read_bytes().decode().split("\0")[:-1] if (W / "lint-base").exists() else None
+    good = r.returncode == 0 and got == want and (("OMA_LINT_BASE_FILES" in r.stdout) == args)
+    print("PASS" if good else "FAIL", f"batch_check stage_lint_base {rel}", "" if good else (got, r.stdout, r.stderr))
+    failures += not good
+shutil.rmtree(W)
+
+# ---- tools/writer_publish.py lint_env: the publisher's lint runs name the main they check against ----------------
+probe = ("import importlib.util, json, sys\n"
+         "spec = importlib.util.spec_from_file_location('wp', sys.argv[1]); wp = importlib.util.module_from_spec(spec)\n"
+         "spec.loader.exec_module(wp)\n"
+         "print(json.dumps([wp.lint_env(sys.argv[2], 'HEAD').get('OMA_LINT_BASE'), wp.lint_env(sys.argv[2], 'no-such-ref').get('OMA_LINT_BASE'),"
+         " wp.lint_env(sys.argv[2], None).get('OMA_LINT_BASE')]))\n")
+r = subprocess.run([sys.executable, "-I", "-c", probe, str(ROOT / "tools" / "writer_publish.py"), str(tmp)], capture_output=True, text=True)
+try:
+    got = json.loads(r.stdout.strip().splitlines()[-1])
+except (ValueError, IndexError):
+    got = r.stdout + r.stderr
+good = got == [git("rev-parse", "HEAD"), None, None]
+print("PASS" if good else "FAIL", "writer_publish lint_env: main's commit, or none", "" if good else got)
+failures += not good
+
 shutil.rmtree(tmp)
 print(f"{failures} failure(s)")
 sys.exit(1 if failures else 0)
