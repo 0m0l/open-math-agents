@@ -1224,13 +1224,19 @@ lint_keep_turn() {  # like save_writer_turn below: a retried review keeps its pl
 lint_live_retry() {
   (( ! (lint_main_live && lint_base_ready) )) || return 1
   tick lintlive
-  local keep="" ok=0 fetched=0
+  local keep="" ok=0 fetched=0 t end=$(( SECONDS + ${LINT_LIVE_FETCH_TIMEOUT:-120} ))
   if [[ -f base/$FPATH ]]; then
     cp -- "base/$FPATH" lint-file.tmp || { lint_keep_turn; echo "lint: could not keep a copy of $FPATH: no verdict, retried later" >&2; exit 1; }
     keep=1
   fi
-  if timeout -k 5 "${LINT_LIVE_FETCH_TIMEOUT:-120}" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null &&
-     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}'); then
+  # (a refusal by GitHub comes back within a second: asked up to four times inside the same limit. 22 Dec 13:18-13:21Z:
+  # one refusal each ended 21 of 31 lost reviews)
+  for (( t = 1; ; t++ )); do
+    if timeout -k 5 "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then t=0; break; fi
+    (( t < 4 && end - SECONDS > t * ${LINT_LIVE_PAUSE:-4} + 10 )) || break
+    sleep "$(( t * ${LINT_LIVE_PAUSE:-4} ))"
+  done
+  if (( t == 0 )) && lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}'); then
     fetched=1
     if git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null; then
       ok=1
