@@ -1,598 +1,263 @@
 import OMAStatements.S_mo_338116
+import Mathlib
 
-namespace OMA.P_mo_338116
+open scoped BigOperators
+
+namespace MahlerProof
 
 open OMA.S_mo_338116
 
-/-! ### Part 1: Elementary `Rat` inequalities and `finProd` lemmas -/
+private abbrev Edge (n : ℕ) := Σ j : Fin n, Fin j.val
 
-private theorem rat_sq_nonneg (x : Rat) : 0 ≤ x * x := by
-  by_cases h : 0 ≤ x
-  · exact Rat.mul_nonneg h h
-  · have hn : 0 ≤ -x := by grind
-    have heq : (-x) * (-x) = x * x := by grind
-    rw [← heq]
-    exact Rat.mul_nonneg hn hn
+private def edgeProduct {n : ℕ} (f : Fin n → Fin n → ℚ) : ℚ :=
+  ∏ e : Edge n, f ⟨e.2.val, e.2.isLt.trans e.1.isLt⟩ e.1
 
-private theorem rat_pow_nonneg {x : Rat} (hx : 0 ≤ x) (k : Nat) : 0 ≤ x ^ k := by
-  induction k with
-  | zero => simp; grind
-  | succ k ih =>
-    rw [Rat.pow_succ]
-    exact Rat.mul_nonneg ih hx
+private lemma edgeProduct_succ {n : ℕ} (f : Fin (n + 1) → Fin (n + 1) → ℚ) :
+    edgeProduct f =
+      edgeProduct (fun i j => f i.castSucc j.castSucc) *
+        ∏ i : Fin n, f i.castSucc (Fin.last n) := by
+  simp only [edgeProduct, Fintype.prod_sigma]
+  rw [Fin.prod_univ_castSucc]
+  rfl
 
-private theorem rat_mul_pow (a b : Rat) (k : Nat) : (a * b) ^ k = a ^ k * b ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Rat.pow_succ, Rat.pow_succ, Rat.pow_succ, ih]
-    grind
+private lemma edgeProduct_mul {n : ℕ} (f g : Fin n → Fin n → ℚ) :
+    edgeProduct (fun i j => f i j * g i j) = edgeProduct f * edgeProduct g := by
+  simp only [edgeProduct, Finset.prod_mul_distrib]
 
-private theorem rat_pow_add (a : Rat) (m n : Nat) : a ^ (m + n) = a ^ m * a ^ n := by
+private lemma card_edge (n : ℕ) : Fintype.card (Edge n) = n * (n - 1) / 2 := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Nat.add_succ, Rat.pow_succ, Rat.pow_succ, ih]
-    grind
+    rw [Fintype.card_sigma, Fin.sum_univ_castSucc]
+    simp only [Fintype.card_fin, Fin.val_castSucc, Fin.val_last, Nat.succ_sub_one]
+    rw [Fintype.card_sigma] at ih
+    simp only [Fintype.card_fin] at ih
+    rw [ih]
+    cases n with
+    | zero => decide
+    | succ n =>
+      have h : (n + 1 + 1) * (n + 1) = (n + 1) * n + 2 * (n + 1) := by ring
+      rw [Nat.add_sub_cancel, h]
+      omega
 
-private theorem rat_pow_two_mul (a : Rat) (k : Nat) : a ^ (2 * k) = (a * a) ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    have h1 : 2 * (k + 1) = 2 * k + 2 := by omega
-    have h2 : a ^ 2 = a * a := by
-      rw [Rat.pow_succ, Rat.pow_succ]; grind
-    rw [h1, rat_pow_add, ih, h2, Rat.pow_succ]
-
-private theorem ratAbs_nonneg (x : Rat) : 0 ≤ ratAbs x := by
-  unfold ratAbs
-  split <;> grind
-
-private theorem ratAbs_sq (x : Rat) : ratAbs x * ratAbs x = x * x := by
-  unfold ratAbs
-  split <;> grind
-
-private theorem ratAbs_pow_two_mul (x : Rat) (k : Nat) : (ratAbs x) ^ (2 * k) = x ^ (2 * k) := by
-  rw [rat_pow_two_mul, rat_pow_two_mul, ratAbs_sq]
-
-private theorem maxOneAbs_ge_one (x : Rat) : 1 ≤ maxOneAbs x := by
-  unfold maxOneAbs
-  split <;> grind
-
-private theorem maxOneAbs_nonneg (x : Rat) : 0 ≤ maxOneAbs x := by
-  have := maxOneAbs_ge_one x; grind
-
-private theorem maxOneAbs_ge_abs (x : Rat) : ratAbs x ≤ maxOneAbs x := by
-  unfold maxOneAbs
-  split <;> grind
-
-private theorem rat_mul_le_mul {a b c d : Rat} (hab : a ≤ b) (hcd : c ≤ d)
-    (ha : 0 ≤ a) (hd : 0 ≤ d) : a * c ≤ b * d := by
-  have h1 : 0 ≤ (b - a) * d := Rat.mul_nonneg (by grind) hd
-  have h2 : 0 ≤ a * (d - c) := Rat.mul_nonneg ha (by grind)
-  grind
-
-private theorem diff_sq_le (x y : Rat) :
-    (x - y) * (x - y) ≤ 4 * (maxOneAbs x * maxOneAbs x) * (maxOneAbs y * maxOneAbs y) := by
-  have hmx := maxOneAbs_ge_one x
-  have hmy := maxOneAbs_ge_one y
-  have hax := maxOneAbs_ge_abs x
-  have hay := maxOneAbs_ge_abs y
-  have hax0 := ratAbs_nonneg x
-  have hay0 := ratAbs_nonneg y
-  have h1 : ratAbs x ≤ maxOneAbs x * maxOneAbs y := by
-    have := rat_mul_le_mul hax hmy hax0 (by grind)
-    grind
-  have h2 : ratAbs y ≤ maxOneAbs x * maxOneAbs y := by
-    have := rat_mul_le_mul hmx hay (by grind) (by grind)
-    grind
-  have hsum : ratAbs (x - y) ≤ 2 * (maxOneAbs x * maxOneAbs y) := by
-    have htri : ratAbs (x - y) ≤ ratAbs x + ratAbs y := by
-      unfold ratAbs; split <;> split <;> split <;> grind
-    grind
-  have hsq := rat_mul_le_mul hsum hsum (ratAbs_nonneg (x - y))
-    (Rat.mul_nonneg (by grind) (Rat.mul_nonneg (maxOneAbs_nonneg x) (maxOneAbs_nonneg y)))
-  rw [ratAbs_sq] at hsq
-  grind
-
-private theorem finProd_nonneg {n : Nat} {f : Fin n → Rat} (hf : ∀ i, 0 ≤ f i) :
-    0 ≤ finProd n f := by
-  induction n with
-  | zero => simp [finProd]; grind
-  | succ n ih =>
-    simp only [finProd]
-    exact Rat.mul_nonneg (ih (fun i => hf i.castSucc)) (hf ⟨n, Nat.lt_succ_self n⟩)
-
-private theorem finProd_le {n : Nat} {f g : Fin n → Rat}
-    (hf : ∀ i, 0 ≤ f i) (hg : ∀ i, 0 ≤ g i) (hle : ∀ i, f i ≤ g i) :
-    finProd n f ≤ finProd n g := by
+private lemma finProd_eq {n : ℕ} (f : Fin n → ℚ) :
+    finProd n f = ∏ i, f i := by
   induction n with
   | zero => simp [finProd]
-  | succ n ih =>
-    simp only [finProd]
-    exact rat_mul_le_mul
-      (ih (fun i => hf i.castSucc) (fun i => hg i.castSucc) (fun i => hle i.castSucc))
-      (hle ⟨n, Nat.lt_succ_self n⟩)
-      (finProd_nonneg (fun i => hf i.castSucc))
-      (hg ⟨n, Nat.lt_succ_self n⟩)
+  | succ n ih => rw [finProd, Fin.prod_univ_castSucc, ih]; rfl
 
-private theorem finProd_mul (n : Nat) (f g : Fin n → Rat) :
-    finProd n (fun i => f i * g i) = finProd n f * finProd n g := by
+private lemma pairProd_eq {n : ℕ} (α : Fin n → ℚ) :
+    pairProdSq n α = edgeProduct (fun i j => (α i - α j) ^ 2) := by
   induction n with
-  | zero => simp [finProd]
+  | zero => simp [pairProdSq, edgeProduct]
   | succ n ih =>
-    simp only [finProd, ih (fun i => f i.castSucc) (fun i => g i.castSucc)]
-    grind
+    rw [pairProdSq, edgeProduct_succ, ih, finProd_eq]
+    simp only [pow_two, Fin.last]
 
-private theorem finProd_const (n : Nat) (c : Rat) :
-    finProd n (fun _ => c) = c ^ n := by
+private lemma edgeProduct_weights {n : ℕ} (w : Fin n → ℚ) :
+    edgeProduct (fun i j => w i ^ 2 * w j ^ 2) = (∏ i, w i) ^ (2 * (n - 1)) := by
   induction n with
-  | zero => simp [finProd]
-  | succ n ih =>
-    simp only [finProd, ih, Rat.pow_succ]
-
-private theorem finProd_sq (n : Nat) (f : Fin n → Rat) :
-    finProd n (fun i => f i * f i) = finProd n f * finProd n f :=
-  finProd_mul n f f
-
-private theorem finProd_split {n : Nat} (f : Fin n → Rat) (k : Fin n) :
-    finProd n f = f k * finProd n (fun i => if i == k then 1 else f i) := by
-  induction n with
-  | zero => exact Fin.elim0 k
-  | succ n ih =>
-    simp only [finProd]
-    by_cases hk : k.val = n
-    · have hkeq : k = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext hk
-      subst hkeq
-      have hhead : (fun i : Fin n => if i.castSucc == (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) then 1 else f i.castSucc) =
-          (fun i : Fin n => f i.castSucc) := by
-        funext i
-        have hne : (i.castSucc == (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1))) = false := by
-          cases hb : (i.castSucc == (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)))
-          · rfl
-          · exfalso
-            have hv := congrArg Fin.val (eq_of_beq hb)
-            have hi := i.isLt
-            dsimp at hv
-            omega
-        simp [hne]
-      rw [hhead]
-      simp
-      grind
-    · let k' : Fin n := ⟨k.val, by omega⟩
-      have hcast : k'.castSucc = k := Fin.ext rfl
-      have htail : ((⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) == k) = false := by
-        cases hb : ((⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) == k)
-        · rfl
-        · exfalso
-          have hv := congrArg Fin.val (eq_of_beq hb)
-          dsimp at hv
-          omega
-      have hhead : (fun i : Fin n => if i.castSucc == k then 1 else f i.castSucc) =
-          (fun i : Fin n => if i == k' then 1 else f i.castSucc) := by
-        funext i
-        rw [← hcast]
-        by_cases h : i = k'
-        · subst h; simp
-        · have h1 : (i == k') = false := by
-            cases hb : (i == k')
-            · rfl
-            · exact absurd (eq_of_beq hb) h
-          have h2 : (i.castSucc == k'.castSucc) = false := by
-            cases hb : (i.castSucc == k'.castSucc)
-            · rfl
-            · exfalso
-              have := congrArg Fin.val (eq_of_beq hb)
-              exact h (Fin.ext this)
-          simp [h1, h2]
-      rw [hhead, htail, ih (fun i => f i.castSucc) k']
-      rw [← hcast]
-      simp
-      grind
-
-/-! ### Part 2: Leading-coefficient cancellation -/
-
-private theorem leading_coeff_cancel :
-    ∀ (n : Nat) (a0 : Rat) (α : Fin n → Rat),
-      polyDisc n a0 α * (mahlerMeasure n 1 α) ^ (2 * (n - 1)) =
-        polyDisc n 1 α * (mahlerMeasure n a0 α) ^ (2 * (n - 1)) := by
-  intro n a0 α
-  unfold polyDisc mahlerMeasure
-  have h1 : ratAbs 1 = 1 := rfl
-  have h1p : (1 : Rat) ^ (2 * (n - 1)) = 1 := by
-    induction (2 * (n - 1)) with
-    | zero => rfl
-    | succ k ih => rw [Rat.pow_succ, ih]; grind
-  rw [h1, h1p, rat_mul_pow, rat_mul_pow, ratAbs_pow_two_mul]
-  grind
-
-/-! ### Part 3: General `n`-root separation inequality -/
-
-private theorem pairProdSq_nonneg (n : Nat) (α : Fin n → Rat) : 0 ≤ pairProdSq n α := by
-  induction n with
-  | zero => simp [pairProdSq]; grind
-  | succ n ih =>
-    simp only [pairProdSq]
-    exact Rat.mul_nonneg (ih (fun i => α i.castSucc))
-      (finProd_nonneg (fun i => rat_sq_nonneg _))
-
-private theorem pairProdSq_bound (n : Nat) (α : Fin n → Rat) :
-    pairProdSq n α ≤
-      (4 : Rat) ^ (n * (n - 1) / 2) *
-        (finProd n (fun i => maxOneAbs (α i))) ^ (2 * (n - 1)) := by
-  induction n with
-  | zero => simp [pairProdSq, finProd]
+  | zero => simp [edgeProduct]
   | succ n ih =>
     cases n with
-    | zero => simp [pairProdSq, finProd]
-    | succ m =>
-      let n := m + 1
-      let β : Fin n → Rat := fun i => α i.castSucc
-      let c := maxOneAbs (α ⟨n, Nat.lt_succ_self n⟩)
-      let Mn := finProd n (fun i => maxOneAbs (β i))
-      have hMn0 : 0 ≤ Mn := finProd_nonneg (fun i => maxOneAbs_nonneg (β i))
-      have hc0 : 0 ≤ c := maxOneAbs_nonneg _
-      have hih := ih β
-      have htail : finProd n (fun i => (β i - α ⟨n, Nat.lt_succ_self n⟩) * (β i - α ⟨n, Nat.lt_succ_self n⟩)) ≤
-          (4 : Rat) ^ n * (Mn * Mn) * c ^ (2 * n) := by
-        have hstep := finProd_le
-          (f := fun i => (β i - α ⟨n, Nat.lt_succ_self n⟩) * (β i - α ⟨n, Nat.lt_succ_self n⟩))
-          (g := fun i => 4 * (maxOneAbs (β i) * maxOneAbs (β i)) * (c * c))
-          (fun _ => rat_sq_nonneg _)
-          (fun i => Rat.mul_nonneg (Rat.mul_nonneg (by grind) (rat_sq_nonneg _)) (rat_sq_nonneg _))
-          (fun i => diff_sq_le (β i) (α ⟨n, Nat.lt_succ_self n⟩))
-        have hR : finProd n (fun i => 4 * (maxOneAbs (β i) * maxOneAbs (β i)) * (c * c)) = (4 : Rat) ^ n * (Mn * Mn) * c ^ (2 * n) := by
-          rw [finProd_mul, finProd_mul, finProd_const, finProd_sq, finProd_const, ← rat_pow_two_mul]
-        rw [hR] at hstep; exact hstep
-      have hmul := rat_mul_le_mul hih htail (pairProdSq_nonneg n β)
-        (Rat.mul_nonneg (Rat.mul_nonneg (rat_pow_nonneg (by grind) n) (rat_sq_nonneg Mn)) (rat_pow_nonneg hc0 (2 * n)))
-      simp only [pairProdSq]
-      have hexp : (n + 1) * n / 2 = n * (n - 1) / 2 + n := by
-        have h1 : (n + 1) * n = n * (n - 1) + n * 2 := by
-          have : n - 1 = m := rfl
-          dsimp [n] at *; grind
-        rw [h1, Nat.add_mul_div_right _ _ (by omega)]
-      have hMpow : (finProd (n + 1) (fun i => maxOneAbs (α i))) ^ (2 * n) =
-          Mn ^ (2 * (n - 1)) * (Mn * Mn) * c ^ (2 * n) := by
-        simp only [finProd]
-        rw [rat_mul_pow]
-        have h2n : 2 * n = 2 * (n - 1) + 2 := by dsimp [n]; omega
-        have hsq : Mn ^ 2 = Mn * Mn := by rw [Rat.pow_succ, Rat.pow_succ]; grind
-        have hL : Mn ^ (2 * n) = Mn ^ (2 * (n - 1)) * (Mn * Mn) := by
-          rw [h2n, rat_pow_add, hsq]
-        rw [hL]
-      have h4pow : (4 : Rat) ^ ((n + 1) * n / 2) = (4 : Rat) ^ (n * (n - 1) / 2) * (4 : Rat) ^ n := by
-        rw [hexp, rat_pow_add]
-      change pairProdSq n β * finProd n (fun i => (β i - α ⟨n, Nat.lt_succ_self n⟩) * (β i - α ⟨n, Nat.lt_succ_self n⟩)) ≤
-        (4 : Rat) ^ ((n + 1) * n / 2) * (finProd (n + 1) (fun i => maxOneAbs (α i))) ^ (2 * n)
-      rw [h4pow, hMpow]
-      grind
+    | zero =>
+      rw [edgeProduct_succ]
+      simp [edgeProduct]
+    | succ n =>
+      rw [edgeProduct_succ, ih, Finset.prod_mul_distrib, Finset.prod_pow, Fin.prod_const]
+      simp only [Nat.succ_sub_one]
+      conv_rhs => rw [Fin.prod_univ_castSucc, mul_pow]
+      rw [← pow_mul]
+      change (∏ i : Fin (n + 1), w i.castSucc) ^ (2 * n) *
+        ((∏ i : Fin (n + 1), w i.castSucc) ^ 2 * w (Fin.last (n + 1)) ^ (2 * (n + 1))) = _
+      rw [← mul_assoc, ← pow_add, ← Nat.mul_succ]
 
-private theorem monic_separation :
-    ∀ (n : Nat), 2 ≤ n → ∀ (α : Fin n → Rat) (k l : Fin n), k.val < l.val →
-      pairProdSq n α * (maxOneAbs (α k) * maxOneAbs (α k)) * (maxOneAbs (α l) * maxOneAbs (α l)) ≤
-        ((4 : Rat) ^ (n * (n - 1) / 2 - 1)) *
-          ((α k - α l) * (α k - α l)) * (finProd n (fun i => maxOneAbs (α i))) ^ (2 * (n - 1)) := by
-  intro n hn
-  induction n with
-  | zero => omega
-  | succ n ih =>
-    cases n with
-    | zero => omega
-    | succ m =>
-      cases m with
-      | zero =>
-        -- Base case n + 1 = 2
-        intro α k l hkl
-        have hk0 : k = (0 : Fin 2) := Fin.ext (by have := k.isLt; have := l.isLt; change k.val = 0; omega)
-        have hl1 : l = (1 : Fin 2) := Fin.ext (by have := l.isLt; change l.val = 1; omega)
-        rw [hk0, hl1]
-        have h1 : (2 * (2 - 1) / 2 - 1 : Nat) = 0 := rfl
-        have h2 : (2 * (2 - 1) : Nat) = 2 := rfl
-        rw [h1, h2]
-        simp only [pairProdSq, finProd, Rat.pow_succ, Rat.pow_zero]
-        grind
-      | succ r =>
-        -- Induction step from n' = r + 2 ≥ 2 to n' + 1 = r + 3
-        let n' := r + 2
-        have hn' : 2 ≤ n' := by omega
-        intro α k l hkl
-        let β : Fin n' → Rat := fun i => α i.castSucc
-        let last : Fin (n' + 1) := ⟨n', Nat.lt_succ_self n'⟩
-        let c := maxOneAbs (α last)
-        let Mn := finProd n' (fun i => maxOneAbs (β i))
-        have hMn0 : 0 ≤ Mn := finProd_nonneg (fun i => maxOneAbs_nonneg (β i))
-        have hc0 : 0 ≤ c := maxOneAbs_nonneg _
-        have hMpow : (finProd (n' + 1) (fun i => maxOneAbs (α i))) ^ (2 * n') =
-            Mn ^ (2 * (n' - 1)) * (Mn * Mn) * c ^ (2 * n') := by
-          simp only [finProd]
-          rw [rat_mul_pow]
-          have h2n : 2 * n' = 2 * (n' - 1) + 2 := by omega
-          have hsq : Mn ^ 2 = Mn * Mn := by rw [Rat.pow_succ, Rat.pow_succ]; grind
-          have hL : Mn ^ (2 * n') = Mn ^ (2 * (n' - 1)) * (Mn * Mn) := by
-            rw [h2n, rat_pow_add, hsq]
-          rw [hL]
-        by_cases hl : l.val < n'
-        · -- Case A: k < l < n'
-          let k' : Fin n' := ⟨k.val, by omega⟩
-          let l' : Fin n' := ⟨l.val, hl⟩
-          have hih := ih hn' β k' l' hkl
-          have htail : finProd n' (fun i => (β i - α last) * (β i - α last)) ≤
-              (4 : Rat) ^ n' * (Mn * Mn) * c ^ (2 * n') := by
-            have hstep := finProd_le
-              (f := fun i => (β i - α last) * (β i - α last))
-              (g := fun i => 4 * (maxOneAbs (β i) * maxOneAbs (β i)) * (c * c))
-              (fun _ => rat_sq_nonneg _)
-              (fun i => Rat.mul_nonneg (Rat.mul_nonneg (by grind) (rat_sq_nonneg _)) (rat_sq_nonneg _))
-              (fun i => diff_sq_le (β i) (α last))
-            have hR : finProd n' (fun i => 4 * (maxOneAbs (β i) * maxOneAbs (β i)) * (c * c)) = (4 : Rat) ^ n' * (Mn * Mn) * c ^ (2 * n') := by
-              rw [finProd_mul, finProd_mul, finProd_const, finProd_sq, finProd_const, ← rat_pow_two_mul]
-            rw [hR] at hstep; exact hstep
-          have hmul := rat_mul_le_mul hih htail
-            (Rat.mul_nonneg (Rat.mul_nonneg (pairProdSq_nonneg n' β) (rat_sq_nonneg _)) (rat_sq_nonneg _))
-            (Rat.mul_nonneg (Rat.mul_nonneg (rat_pow_nonneg (by grind) n') (rat_sq_nonneg Mn)) (rat_pow_nonneg hc0 (2 * n')))
-          have hexp : (n' + 1) * n' / 2 - 1 = (n' * (n' - 1) / 2 - 1) + n' := by
-            have h1 : (n' + 1) * n' = n' * (n' - 1) + n' * 2 := by
-              have : n' - 1 = r + 1 := by omega
-              dsimp [n'] at *; grind
-            have hpos : 1 ≤ n' * (n' - 1) / 2 := by
-              have hge : 2 * 1 ≤ n' * (n' - 1) := Nat.mul_le_mul (by omega) (by omega)
-              omega
-            rw [h1, Nat.add_mul_div_right _ _ (by omega)]
-            omega
-          have h4pow : (4 : Rat) ^ ((n' + 1) * n' / 2 - 1) =
-              (4 : Rat) ^ (n' * (n' - 1) / 2 - 1) * (4 : Rat) ^ n' := by
-            rw [hexp, rat_pow_add]
-          have hkc : k'.castSucc = k := Fin.ext rfl
-          have hlc : l'.castSucc = l := Fin.ext rfl
-          have hβk : β k' = α k := congrArg α hkc
-          have hβl : β l' = α l := congrArg α hlc
-          rw [hβk, hβl] at hmul
-          change pairProdSq n' β * finProd n' (fun i => (β i - α last) * (β i - α last)) *
-              (maxOneAbs (α k) * maxOneAbs (α k)) * (maxOneAbs (α l) * maxOneAbs (α l)) ≤
-            (4 : Rat) ^ ((n' + 1) * n' / 2 - 1) * ((α k - α l) * (α k - α l)) *
-              (finProd (n' + 1) (fun i => maxOneAbs (α i))) ^ (2 * n')
-          rw [h4pow, hMpow]
-          grind
-        · -- Case B: l = last, k < n'
-          have hleq : l = last := Fin.ext (by have := l.isLt; dsimp [last, n'] at *; omega)
-          subst hleq
-          let k' : Fin n' := ⟨k.val, by omega⟩
-          have hkc : k'.castSucc = k := Fin.ext rfl
-          have hβk : β k' = α k := congrArg α hkc
-          have hp := pairProdSq_bound n' β
-          let tailF : Fin n' → Rat := fun i => (β i - α last) * (β i - α last)
-          have hsplit := finProd_split tailF k'
-          let remF : Fin n' → Rat := fun i => if i == k' then 1 else tailF i
-          let remG : Fin n' → Rat := fun i =>
-            if i == k' then 1 else 4 * (maxOneAbs (β i) * maxOneAbs (β i)) * (c * c)
-          have hrem : finProd n' remF ≤ finProd n' remG := by
-            apply finProd_le
-            · intro i
-              dsimp [remF, tailF]
-              split
-              · grind
-              · exact rat_sq_nonneg _
-            · intro i
-              dsimp [remG]
-              split
-              · grind
-              · exact Rat.mul_nonneg (Rat.mul_nonneg (by grind) (rat_sq_nonneg _)) (rat_sq_nonneg _)
-            · intro i
-              dsimp [remF, remG, tailF]
-              split
-              · grind
-              · exact diff_sq_le (β i) (α last)
-          have hGsplit : (4 * (maxOneAbs (β k') * maxOneAbs (β k')) * (c * c)) * finProd n' remG =
-              (4 : Rat) ^ n' * (Mn * Mn) * c ^ (2 * n') := by
-            have hs := finProd_split (fun i : Fin n' => 4 * (maxOneAbs (β i) * maxOneAbs (β i)) * (c * c)) k'
-            rw [← hs, finProd_mul, finProd_mul, finProd_const, finProd_sq, finProd_const, ← rat_pow_two_mul]
-          have hrem_scaled : finProd n' remF * (maxOneAbs (α k) * maxOneAbs (α k)) * (c * c) ≤
-              (4 : Rat) ^ (n' - 1) * (Mn * Mn) * c ^ (2 * n') := by
-            have hremG0 : 0 ≤ finProd n' remG := by
-              apply finProd_nonneg
-              intro i
-              dsimp [remG]
-              split
-              · grind
-              · exact Rat.mul_nonneg (Rat.mul_nonneg (by grind) (rat_sq_nonneg _)) (rat_sq_nonneg _)
-            have h1 : 4 * (maxOneAbs (α k) * maxOneAbs (α k)) * (c * c) * finProd n' remF ≤
-                4 * (maxOneAbs (α k) * maxOneAbs (α k)) * (c * c) * finProd n' remG := by
-              have hpos : 0 ≤ 4 * (maxOneAbs (α k) * maxOneAbs (α k)) * (c * c) :=
-                Rat.mul_nonneg (Rat.mul_nonneg (by grind) (rat_sq_nonneg _)) (rat_sq_nonneg _)
-              exact rat_mul_le_mul Rat.le_refl hrem hpos hremG0
-            rw [← hβk, hGsplit] at h1
-            rw [hβk] at h1
-            have h4 : (4 : Rat) ^ n' = 4 * (4 : Rat) ^ (n' - 1) := by
-              have hs : (4 : Rat) ^ ((n' - 1) + 1) = 4 * (4 : Rat) ^ (n' - 1) := by
-                rw [Rat.pow_succ]; grind
-              have hn'eq : (n' - 1) + 1 = n' := by omega
-              rwa [hn'eq] at hs
-            rw [h4] at h1
-            grind
-          have htail_bd : finProd n' tailF * (maxOneAbs (α k) * maxOneAbs (α k)) * (c * c) ≤
-              ((α k - α last) * (α k - α last)) * ((4 : Rat) ^ (n' - 1) * (Mn * Mn) * c ^ (2 * n')) := by
-            rw [hsplit]
-            have hsq0 : 0 ≤ (α k - α last) * (α k - α last) := rat_sq_nonneg _
-            have h2 := rat_mul_le_mul Rat.le_refl hrem_scaled hsq0
-              (Rat.mul_nonneg (Rat.mul_nonneg (rat_pow_nonneg (by grind) (n' - 1)) (rat_sq_nonneg Mn)) (rat_pow_nonneg hc0 (2 * n')))
-            dsimp [tailF] at *
-            rw [hβk] at *
-            grind
-          have hmul := rat_mul_le_mul hp htail_bd (pairProdSq_nonneg n' β)
-            (Rat.mul_nonneg (rat_sq_nonneg _)
-              (Rat.mul_nonneg (Rat.mul_nonneg (rat_pow_nonneg (by grind) (n' - 1)) (rat_sq_nonneg Mn)) (rat_pow_nonneg hc0 (2 * n'))))
-          have hexp : (n' + 1) * n' / 2 - 1 = n' * (n' - 1) / 2 + (n' - 1) := by
-            have h1 : (n' + 1) * n' = n' * (n' - 1) + n' * 2 := by
-              have : n' - 1 = r + 1 := by omega
-              dsimp [n'] at *; grind
-            rw [h1, Nat.add_mul_div_right _ _ (by omega)]
-            omega
-          have h4pow : (4 : Rat) ^ ((n' + 1) * n' / 2 - 1) =
-              (4 : Rat) ^ (n' * (n' - 1) / 2) * (4 : Rat) ^ (n' - 1) := by
-            rw [hexp, rat_pow_add]
-          change pairProdSq n' β * finProd n' tailF *
-              (maxOneAbs (α k) * maxOneAbs (α k)) * (c * c) ≤
-            (4 : Rat) ^ ((n' + 1) * n' / 2 - 1) * ((α k - α last) * (α k - α last)) *
-              (finProd (n' + 1) (fun i => maxOneAbs (α i))) ^ (2 * n')
-          rw [h4pow, hMpow]
-          grind
-
-private theorem general_separation :
-    ∀ (n : Nat), 2 ≤ n → ∀ (a0 : Rat) (α : Fin n → Rat) (k l : Fin n), k.val < l.val →
-      polyDisc n a0 α * (maxOneAbs (α k) * maxOneAbs (α k)) * (maxOneAbs (α l) * maxOneAbs (α l)) ≤
-        ((4 : Rat) ^ (n * (n - 1) / 2 - 1)) *
-          ((α k - α l) * (α k - α l)) * (mahlerMeasure n a0 α) ^ (2 * (n - 1)) ∧
-      polyDisc n a0 α ≤
-        ((4 : Rat) ^ (n * (n - 1) / 2 - 1)) *
-          ((α k - α l) * (α k - α l)) * (mahlerMeasure n a0 α) ^ (2 * (n - 1)) := by
-  intro n hn a0 α k l hkl
-  have hmon := monic_separation n hn α k l hkl
-  have ha0_nonneg : 0 ≤ a0 ^ (2 * (n - 1)) := by
-    rw [rat_pow_two_mul]
-    exact rat_pow_nonneg (rat_sq_nonneg a0) (n - 1)
-  have h1 : polyDisc n a0 α * (maxOneAbs (α k) * maxOneAbs (α k)) * (maxOneAbs (α l) * maxOneAbs (α l)) ≤
-      ((4 : Rat) ^ (n * (n - 1) / 2 - 1)) *
-        ((α k - α l) * (α k - α l)) * (mahlerMeasure n a0 α) ^ (2 * (n - 1)) := by
-    unfold polyDisc mahlerMeasure
-    rw [rat_mul_pow, ratAbs_pow_two_mul]
-    have hmul := rat_mul_le_mul (a := a0 ^ (2 * (n - 1))) (b := a0 ^ (2 * (n - 1))) Rat.le_refl hmon ha0_nonneg
-      (Rat.mul_nonneg (Rat.mul_nonneg (rat_pow_nonneg (by grind) _) (rat_sq_nonneg _))
-        (rat_pow_nonneg (finProd_nonneg (fun i => maxOneAbs_nonneg _)) _))
-    grind
-  refine ⟨h1, ?_⟩
-  have hmk : 1 ≤ maxOneAbs (α k) * maxOneAbs (α k) := by
-    have := maxOneAbs_ge_one (α k)
-    have := rat_mul_le_mul this this (by grind) (by grind)
-    grind
-  have hml : 1 ≤ maxOneAbs (α l) * maxOneAbs (α l) := by
-    have := maxOneAbs_ge_one (α l)
-    have := rat_mul_le_mul this this (by grind) (by grind)
-    grind
-  have hmkl : 1 ≤ (maxOneAbs (α k) * maxOneAbs (α k)) * (maxOneAbs (α l) * maxOneAbs (α l)) := by
-    have := rat_mul_le_mul hmk hml (by grind) (by grind)
-    grind
-  have hd0 : 0 ≤ polyDisc n a0 α := by
-    unfold polyDisc
-    exact Rat.mul_nonneg ha0_nonneg (pairProdSq_nonneg n α)
-  have hle : polyDisc n a0 α ≤
-      polyDisc n a0 α * ((maxOneAbs (α k) * maxOneAbs (α k)) * (maxOneAbs (α l) * maxOneAbs (α l))) := by
-    have := rat_mul_le_mul (a := polyDisc n a0 α) (b := polyDisc n a0 α) Rat.le_refl hmkl hd0 (by grind)
-    grind
-  grind
-
-/-! ### Part 4: Strict degree 2 and 3 improvements over Mahler (1964) -/
-
-private theorem deg2_bounds :
-    ∀ (a0 : Rat) (α : Fin 2 → Rat),
-      polyDisc 2 a0 α ≤ ((α 0 - α 1) * (α 0 - α 1)) * (mahlerMeasure 2 a0 α) ^ 2 ∧
-      3 * polyDisc 2 a0 α ≤ (2 : Rat) ^ 4 * ((α 0 - α 1) * (α 0 - α 1)) * (mahlerMeasure 2 a0 α) ^ 2 := by
-  intro a0 α
-  have h := (general_separation 2 (by omega) a0 α 0 1 (by omega)).2
-  have h1 : polyDisc 2 a0 α ≤ ((α 0 - α 1) * (α 0 - α 1)) * (mahlerMeasure 2 a0 α) ^ 2 := by
-    have h40 : (4 : Rat) ^ (2 * (2 - 1) / 2 - 1) = 1 := rfl
-    have h2e : 2 * (2 - 1) = 2 := rfl
-    rw [h40, h2e] at h
-    grind
-  refine ⟨h1, ?_⟩
-  have hrhs0 : 0 ≤ ((α 0 - α 1) * (α 0 - α 1)) * (mahlerMeasure 2 a0 α) ^ 2 :=
-    Rat.mul_nonneg (rat_sq_nonneg _)
-      (rat_pow_nonneg (Rat.mul_nonneg (ratAbs_nonneg a0) (finProd_nonneg (fun _ => maxOneAbs_nonneg _))) 2)
-  have h24 : (2 : Rat) ^ 4 = 16 := rfl
-  rw [h24]
-  grind
-
-private theorem deg3_bounds :
-    ∀ (a0 : Rat) (α : Fin 3 → Rat) (k l : Fin 3), k.val < l.val →
-      polyDisc 3 a0 α ≤ 16 * ((α k - α l) * (α k - α l)) * (mahlerMeasure 3 a0 α) ^ 4 ∧
-      3 * polyDisc 3 a0 α ≤ (3 : Rat) ^ 5 * ((α k - α l) * (α k - α l)) * (mahlerMeasure 3 a0 α) ^ 4 := by
-  intro a0 α k l hkl
-  have h := (general_separation 3 (by omega) a0 α k l hkl).2
-  have h1 : polyDisc 3 a0 α ≤ 16 * ((α k - α l) * (α k - α l)) * (mahlerMeasure 3 a0 α) ^ 4 := by
-    have h42 : (4 : Rat) ^ (3 * (3 - 1) / 2 - 1) = 16 := rfl
-    have h4e : 2 * (3 - 1) = 4 := rfl
-    rw [h42, h4e] at h
-    exact h
-  refine ⟨h1, ?_⟩
-  have hrhs0 : 0 ≤ ((α k - α l) * (α k - α l)) * (mahlerMeasure 3 a0 α) ^ 4 :=
-    Rat.mul_nonneg (rat_sq_nonneg _)
-      (rat_pow_nonneg (Rat.mul_nonneg (ratAbs_nonneg a0) (finProd_nonneg (fun _ => maxOneAbs_nonneg _))) 4)
-  have h35 : (3 : Rat) ^ 5 = 243 := rfl
-  rw [h35]
-  grind
-
-/-! ### Part 5: Explicit sharpness family -/
-
-private theorem sharpness_family :
-    ∀ m : Nat, 1 ≤ m →
-      let a0 : Rat := (m : Rat) * ((m : Rat) + 1)
-      let α : Fin 2 → Rat := fun i => if i.val = 0 then (1 : Rat) / (m : Rat) else (1 : Rat) / ((m : Rat) + 1)
-      polyDisc 2 a0 α = 1 ∧
-      mahlerMeasure 2 a0 α = a0 ∧
-      ratAbs (α 0 - α 1) = 1 / mahlerMeasure 2 a0 α := by
-  intro m hm
-  let a0 : Rat := (m : Rat) * ((m : Rat) + 1)
-  let α : Fin 2 → Rat := fun i => if i.val = 0 then (1 : Rat) / (m : Rat) else (1 : Rat) / ((m : Rat) + 1)
-  have hmpos : (1 : Rat) ≤ (m : Rat) := by
-    exact Rat.natCast_le_natCast.mpr hm
-  have hmne : (m : Rat) ≠ 0 := by grind
-  have hm1ne : (m : Rat) + 1 ≠ 0 := by grind
-  have ha0pos : 0 ≤ a0 := Rat.mul_nonneg (by grind) (by grind)
-  have hdiff : α 0 - α 1 = 1 / a0 := by
-    dsimp [α, a0]
-    grind
-  have hdisc : polyDisc 2 a0 α = 1 := by
-    simp only [polyDisc, pairProdSq, finProd]
-    have h2 : 2 * (2 - 1) = 2 := rfl
-    rw [h2, Rat.pow_succ, Rat.pow_succ, Rat.pow_zero]
-    have h01 : α (Fin.castSucc ⟨0, by omega⟩) - α ⟨1, by omega⟩ = 1 / a0 := hdiff
-    rw [h01]
-    have ha0ne : a0 ≠ 0 := by dsimp [a0]; grind
-    grind
-  have hle1_0 : (1 : Rat) / (m : Rat) ≤ 1 := by
-    have h1 : (1 : Rat) ≤ (m : Rat) := hmpos
-    have hinv : 0 < (m : Rat)⁻¹ := Rat.inv_pos.mpr (by grind)
-    have := rat_mul_le_mul h1 (a := 1) (b := (m : Rat)) (c := (m : Rat)⁻¹) (d := (m : Rat)⁻¹) Rat.le_refl (by grind) (by grind)
-    rw [Rat.div_def]
-    have hc : (m : Rat) * (m : Rat)⁻¹ = 1 := by grind
-    grind
-  have hle1_1 : (1 : Rat) / ((m : Rat) + 1) ≤ 1 := by
-    have h1 : (1 : Rat) ≤ (m : Rat) + 1 := by grind
-    have hinv : 0 < ((m : Rat) + 1)⁻¹ := Rat.inv_pos.mpr (by grind)
-    have := rat_mul_le_mul h1 (a := 1) (b := (m : Rat) + 1) (c := ((m : Rat) + 1)⁻¹) (d := ((m : Rat) + 1)⁻¹) Rat.le_refl (by grind) (by grind)
-    rw [Rat.div_def]
-    have hc : ((m : Rat) + 1) * ((m : Rat) + 1)⁻¹ = 1 := by grind
-    grind
-  have hge0_0 : 0 ≤ (1 : Rat) / (m : Rat) := by
-    rw [Rat.div_def]
-    exact Rat.mul_nonneg (by grind) (Rat.le_of_lt (Rat.inv_pos.mpr (by grind)))
-  have hge0_1 : 0 ≤ (1 : Rat) / ((m : Rat) + 1) := by
-    rw [Rat.div_def]
-    exact Rat.mul_nonneg (by grind) (Rat.le_of_lt (Rat.inv_pos.mpr (by grind)))
-  have hm0 : maxOneAbs (α 0) = 1 := by
-    dsimp [α, maxOneAbs, ratAbs]
-    split <;> split <;> grind
-  have hm1 : maxOneAbs (α 1) = 1 := by
-    dsimp [α, maxOneAbs, ratAbs]
-    split <;> split <;> grind
-  have hM : mahlerMeasure 2 a0 α = a0 := by
-    simp only [mahlerMeasure, finProd]
-    have habs : ratAbs a0 = a0 := by unfold ratAbs; split <;> grind
-    have h0eq : (Fin.castSucc ⟨0, by omega⟩ : Fin 2) = 0 := rfl
-    have h1eq : (⟨1, by omega⟩ : Fin 2) = 1 := rfl
-    rw [habs, h0eq, h1eq, hm0, hm1]
-    grind
-  refine ⟨hdisc, hM, ?_⟩
-  rw [hdiff, hM]
-  have hinvpos : 0 ≤ 1 / a0 := by
-    rw [Rat.div_def]
-    have ha0gt : 0 < a0 := Rat.mul_pos (by grind) (by grind)
-    exact Rat.mul_nonneg (by grind) (Rat.le_of_lt (Rat.inv_pos.mpr ha0gt))
+private lemma ratAbs_eq (x : ℚ) : ratAbs x = |x| := by
   unfold ratAbs
-  split <;> grind
+  split_ifs with h
+  · exact (abs_of_nonneg h).symm
+  · exact (abs_of_neg (lt_of_not_ge h)).symm
 
-end OMA.P_mo_338116
+private lemma abs_even (x : ℚ) (n : ℕ) : ratAbs x ^ (2 * n) = x ^ (2 * n) := by
+  simp only [ratAbs_eq, pow_mul, sq_abs]
 
-open OMA.S_mo_338116 OMA.P_mo_338116 in
-theorem OMA.solution : type_of% @OMA.S_mo_338116.main :=
-  ⟨leading_coeff_cancel, general_separation, deg2_bounds, deg3_bounds, sharpness_family⟩
+private lemma weight_one (x : ℚ) : 1 ≤ maxOneAbs x := by
+  unfold maxOneAbs
+  split_ifs with h
+  · exact h
+  · exact le_rfl
+
+private lemma weight_pos (x : ℚ) : 0 < maxOneAbs x :=
+  lt_of_lt_of_le zero_lt_one (weight_one x)
+
+private lemma weight_bounds (x : ℚ) : -maxOneAbs x ≤ x ∧ x ≤ maxOneAbs x := by
+  unfold maxOneAbs ratAbs
+  split_ifs <;> constructor <;> linarith
+
+private def quotient (x y : ℚ) : ℚ :=
+  (x - y) ^ 2 / (maxOneAbs x ^ 2 * maxOneAbs y ^ 2)
+
+private lemma quotient_nonneg (x y : ℚ) : 0 ≤ quotient x y := by
+  unfold quotient
+  have := weight_pos x
+  have := weight_pos y
+  positivity
+
+private lemma quotient_mul (x y : ℚ) :
+    quotient x y * (maxOneAbs x ^ 2 * maxOneAbs y ^ 2) = (x - y) ^ 2 := by
+  unfold quotient
+  have := weight_pos x
+  have := weight_pos y
+  exact div_mul_cancel₀ _ (by positivity)
+
+private lemma quotient_le (x y : ℚ) : quotient x y ≤ 4 := by
+  obtain ⟨hx₁, hx₂⟩ := weight_bounds x
+  obtain ⟨hy₁, hy₂⟩ := weight_bounds y
+  have hu := weight_one x
+  have hv := weight_one y
+  have hu₀ := weight_pos x
+  have hv₀ := weight_pos y
+  let u := maxOneAbs x
+  let v := maxOneAbs y
+  have hsum : u + v ≤ 2 * u * v := by
+    have h₁ := mul_le_mul_of_nonneg_right hu hv₀.le
+    have h₂ := mul_le_mul_of_nonneg_left hv hu₀.le
+    change 1 * v ≤ u * v at h₁
+    change u * 1 ≤ u * v at h₂
+    linarith
+  have hl : -(2 * u * v) ≤ x - y := by dsimp [u, v] at hsum ⊢; linarith
+  have hr : x - y ≤ 2 * u * v := by dsimp [u, v] at hsum ⊢; linarith
+  apply (div_le_iff₀ (show 0 < maxOneAbs x ^ 2 * maxOneAbs y ^ 2 by positivity)).2
+  calc
+    (x - y) ^ 2 ≤ (2 * u * v) ^ 2 := sq_le_sq' hl hr
+    _ = _ := by dsimp [u, v]; ring
+
+private lemma measure_nonneg {n : ℕ} (a : ℚ) (α : Fin n → ℚ) :
+    0 ≤ mahlerMeasure n a α := by
+  rw [mahlerMeasure, ratAbs_eq, finProd_eq]
+  exact mul_nonneg (abs_nonneg _) (Finset.prod_nonneg fun i _ => (weight_pos (α i)).le)
+
+private lemma disc_eq {n : ℕ} (a : ℚ) (α : Fin n → ℚ) :
+    polyDisc n a α =
+      edgeProduct (fun i j => quotient (α i) (α j)) * mahlerMeasure n a α ^ (2 * (n - 1)) := by
+  rw [polyDisc, pairProd_eq, mahlerMeasure, finProd_eq, mul_pow, abs_even,
+    ← edgeProduct_weights]
+  have h : edgeProduct (fun i j => (α i - α j) ^ 2) =
+      edgeProduct (fun i j => quotient (α i) (α j)) *
+        edgeProduct (fun i j => maxOneAbs (α i) ^ 2 * maxOneAbs (α j) ^ 2) := by
+    rw [← edgeProduct_mul]
+    simp only [edgeProduct, quotient_mul]
+  rw [h]
+  ring
+
+private lemma disc_nonneg {n : ℕ} (a : ℚ) (α : Fin n → ℚ) : 0 ≤ polyDisc n a α := by
+  rw [disc_eq]
+  exact mul_nonneg (Finset.prod_nonneg fun _ _ => quotient_nonneg _ _)
+    (pow_nonneg (measure_nonneg a α) _)
+
+private lemma separation {n : ℕ} (a : ℚ) (α : Fin n → ℚ) (k l : Fin n) (hkl : k.val < l.val) :
+    polyDisc n a α * (maxOneAbs (α k) * maxOneAbs (α k)) * (maxOneAbs (α l) * maxOneAbs (α l)) ≤
+      (4 : ℚ) ^ (n * (n - 1) / 2 - 1) * ((α k - α l) * (α k - α l)) *
+        mahlerMeasure n a α ^ (2 * (n - 1)) ∧
+    polyDisc n a α ≤
+      (4 : ℚ) ^ (n * (n - 1) / 2 - 1) * ((α k - α l) * (α k - α l)) *
+        mahlerMeasure n a α ^ (2 * (n - 1)) := by
+  let e : Edge n := ⟨l, ⟨k.val, hkl⟩⟩
+  let f : Edge n → ℚ := fun p => quotient (α ⟨p.2.val, p.2.isLt.trans p.1.isLt⟩) (α p.1)
+  have h : (∏ p ∈ Finset.univ.erase e, f p) ≤ (4 : ℚ) ^ (n * (n - 1) / 2 - 1) := by
+    rw [← card_edge n, ← Finset.card_univ, ← Finset.card_erase_of_mem (Finset.mem_univ e),
+      ← Finset.prod_const]
+    exact Finset.prod_le_prod (fun _ _ => quotient_nonneg _ _) (fun _ _ => quotient_le _ _)
+  have hsplit : edgeProduct (fun i j => quotient (α i) (α j)) =
+      (∏ p ∈ Finset.univ.erase e, f p) * quotient (α k) (α l) :=
+    (Finset.prod_erase_mul Finset.univ f (Finset.mem_univ e)).symm
+  have hM := pow_nonneg (measure_nonneg a α) (2 * (n - 1))
+  have hs : polyDisc n a α * (maxOneAbs (α k) * maxOneAbs (α k)) *
+      (maxOneAbs (α l) * maxOneAbs (α l)) ≤
+      (4 : ℚ) ^ (n * (n - 1) / 2 - 1) * ((α k - α l) * (α k - α l)) *
+        mahlerMeasure n a α ^ (2 * (n - 1)) := by
+    rw [disc_eq, hsplit]
+    calc
+      _ = (∏ p ∈ Finset.univ.erase e, f p) *
+          (quotient (α k) (α l) * (maxOneAbs (α k) ^ 2 * maxOneAbs (α l) ^ 2)) *
+          mahlerMeasure n a α ^ (2 * (n - 1)) := by ring
+      _ ≤ _ := by
+        rw [quotient_mul, pow_two]
+        exact mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_right h (mul_self_nonneg _)) hM
+  refine ⟨hs, le_trans ?_ hs⟩
+  have hk : 1 ≤ maxOneAbs (α k) * maxOneAbs (α k) :=
+    one_le_mul_of_one_le_of_one_le (weight_one _) (weight_one _)
+  have hl : 1 ≤ maxOneAbs (α l) * maxOneAbs (α l) :=
+    one_le_mul_of_one_le_of_one_le (weight_one _) (weight_one _)
+  rw [mul_assoc]
+  exact le_mul_of_one_le_right (disc_nonneg a α) (one_le_mul_of_one_le_of_one_le hk hl)
+
+private lemma weight_eq_one {x : ℚ} (h₀ : 0 ≤ x) (h₁ : x ≤ 1) : maxOneAbs x = 1 := by
+  rw [maxOneAbs, ratAbs_eq, abs_of_nonneg h₀]
+  split_ifs with h
+  · exact le_antisymm h₁ h
+  · rfl
+
+private lemma quadratic_disc (a : ℚ) (α : Fin 2 → ℚ) :
+    polyDisc 2 a α = a ^ 2 * (α 0 - α 1) ^ 2 := by
+  change a ^ 2 * ((1 * 1) * (1 * ((α 0 - α 1) * (α 0 - α 1)))) = _
+  ring
+
+private lemma quadratic_measure (a : ℚ) (α : Fin 2 → ℚ) :
+    mahlerMeasure 2 a α = ratAbs a * (maxOneAbs (α 0) * maxOneAbs (α 1)) := by
+  change ratAbs a * ((1 * maxOneAbs (α 0)) * maxOneAbs (α 1)) = _
+  rw [one_mul]
+
+end MahlerProof
+
+open OMA.S_mo_338116 MahlerProof
+
+theorem OMA.solution : type_of% @OMA.S_mo_338116.main := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro n a α
+    rw [disc_eq a α, disc_eq 1 α]
+    ring
+  · intro n _ a α k l hkl
+    exact separation a α k l hkl
+  · intro a α
+    have h := (separation a α 0 1 (by decide)).2
+    norm_num at h
+    refine ⟨h, ?_⟩
+    have hD := disc_nonneg a α
+    nlinarith only [h, hD]
+  · intro a α k l hkl
+    have h := (separation a α k l hkl).2
+    norm_num at h
+    refine ⟨h, ?_⟩
+    have hD := disc_nonneg a α
+    nlinarith only [h, hD]
+  · intro m hm
+    let q : ℚ := m
+    let α : Fin 2 → ℚ := fun i => if i.val = 0 then 1 / q else 1 / (q + 1)
+    change polyDisc 2 (q * (q + 1)) α = 1 ∧
+      mahlerMeasure 2 (q * (q + 1)) α = q * (q + 1) ∧
+      ratAbs (α 0 - α 1) = 1 / mahlerMeasure 2 (q * (q + 1)) α
+    have hq : 1 ≤ q := by
+      change (1 : ℚ) ≤ (m : ℚ)
+      exact_mod_cast hm
+    have hq₀ : 0 < q := by linarith
+    have hq₁ : 0 < q + 1 := by linarith
+    have h₀ : α 0 = 1 / q := rfl
+    have h₁ : α 1 = 1 / (q + 1) := rfl
+    have hdiff : 1 / q - 1 / (q + 1) = 1 / (q * (q + 1)) := by
+      field_simp [ne_of_gt hq₀, ne_of_gt hq₁]
+      ring
+    have hw₀ : maxOneAbs (1 / q) = 1 :=
+      weight_eq_one (by positivity) ((div_le_one hq₀).2 hq)
+    have hw₁ : maxOneAbs (1 / (q + 1)) = 1 :=
+      weight_eq_one (by positivity) ((div_le_one hq₁).2 (by linarith))
+    have hM : mahlerMeasure 2 (q * (q + 1)) α = q * (q + 1) := by
+      rw [quadratic_measure, h₀, h₁, hw₀, hw₁, one_mul, mul_one, ratAbs_eq,
+        abs_of_nonneg (by positivity)]
+    refine ⟨?_, hM, ?_⟩
+    · rw [quadratic_disc, h₀, h₁, hdiff, ← mul_pow]
+      have hcancel : q * (q + 1) * (1 / (q * (q + 1))) = 1 := by
+        field_simp [ne_of_gt hq₀, ne_of_gt hq₁]
+      rw [hcancel, one_pow]
+    · rw [hM, h₀, h₁, hdiff, ratAbs_eq, abs_of_nonneg (by positivity)]
