@@ -1,13 +1,10 @@
 import OMAStatements.S_arxiv_2207_08423
-import Mathlib
-
-open OMA.S_arxiv_2207_08423 in
+open OMA.S_arxiv_2207_08423
 lemma OMA.leg_symm_2207 (k : ℕ) (x : ℝ) : legendre k (1 - x) = (-1)^k * legendre k x := by
   unfold legendre
   rw [Polynomial.shiftedLegendre_eval_symm k (1 - (1 - x))]
   simp
 
-open OMA.S_arxiv_2207_08423 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2207_08423.main := by
   intro n m h a b _ _ hh _ _
   have e1 : (h - b) / (2 * h) = 1 - (h + b) / (2 * h) := by field_simp; ring

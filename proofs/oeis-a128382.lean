@@ -3,6 +3,8 @@ import Mathlib
 
 namespace OMA.S_oeis_a128382
 
+open Finset
+
 /-- Truncated coefficient list (degrees 0..6) after multiplying by (1 - X^k). -/
 def stepL (k : ℕ) (l : List ℤ) : List ℤ :=
   (List.range 7).map fun j => l.getD j 0 - (if k ≤ j then l.getD (j - k) 0 else 0)
@@ -22,7 +24,7 @@ lemma agree_step {F : PowerSeries ℤ} {l : List ℤ} (k : ℕ) (h : Agree F l) 
     Agree (F * (1 - PowerSeries.X ^ k)) (stepL k l) := by
   intro j hj
   have e : (stepL k l).getD j 0 = l.getD j 0 - (if k ≤ j then l.getD (j - k) 0 else 0) := by
-    simp [stepL, List.getD_eq_getElem?_getD, hj]
+    simp [stepL, hj]
   rw [e, mul_sub, mul_one, map_sub, PowerSeries.coeff_mul_X_pow', h j hj]
   split_ifs with hk
   · rw [h (j - k) (by omega)]
@@ -40,23 +42,23 @@ lemma agree_prod :
       (prodL M)
   | 0 => by
     intro j hj
-    simp only [Finset.range_zero, Finset.prod_empty, PowerSeries.coeff_one, prodL]
+    simp only [range_zero, prod_empty, PowerSeries.coeff_one, prodL]
     interval_cases j <;> rfl
   | M + 1 => by
-    rw [Finset.prod_range_succ]
+    rw [prod_range_succ]
     exact agree_pow (M + 1) (agree_prod M) 24
 
 lemma tau_eq (n : ℕ) (hn : n < 7) : tau (n + 1) = (prodL (n + 1)).getD n 0 := by
-  unfold tau
+  rw [tau]
   rw [PowerSeries.coeff_succ_X_mul]
   exact agree_prod (n + 1) n hn
 
 lemma tau1 : tau 1 = 1 := by
-  rw [tau_eq 0 (by norm_num)]
+  rw [tau_eq 0 (by decide)]
   decide +kernel
 
 lemma tau7 : tau 7 = -16744 := by
-  rw [tau_eq 6 (by norm_num)]
+  rw [tau_eq 6 (by decide)]
   decide +kernel
 
 lemma imt1 (g : ℕ → ℤ) : imt g 1 = g 1 := by
@@ -64,7 +66,7 @@ lemma imt1 (g : ℕ → ℤ) : imt g 1 = g 1 := by
 
 lemma imt7 (g : ℕ → ℤ) : imt g 7 = g 1 + g 7 := by
   have hd : (7 : ℕ).divisors = {1, 7} := by decide
-  rw [imt, hd, Finset.sum_pair (by norm_num)]
+  rw [imt, hd, sum_pair (by decide)]
 
 lemma iter_imt (f : ℕ → ℤ) (k : ℕ) :
     (imt^[k] f) 1 = f 1 ∧ (imt^[k] f) 7 = (k : ℤ) * f 1 + f 7 := by
@@ -79,10 +81,11 @@ lemma iter_imt (f : ℕ → ℤ) (k : ℕ) :
 
 end OMA.S_oeis_a128382
 
+open OMA.S_oeis_a128382 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a128382.main) := by
   intro h
-  have h1 := (h.1 16744 (by norm_num)).mp ⟨7, by norm_num, by
-    rw [(OMA.S_oeis_a128382.iter_imt _ 16744).2,
-      OMA.S_oeis_a128382.tau1, OMA.S_oeis_a128382.tau7]
-    norm_num⟩
-  norm_num at h1
+  have h1 := (h.1 16744 (by decide)).mp ⟨7, by decide, by
+    rw [(iter_imt _ 16744).2,
+      tau1, tau7]
+    omega⟩
+  omega

@@ -26,8 +26,7 @@ def P (q s t : ℝ) : Prop :=
   (0 ≤ s ∧ s ≤ 1 ∧ 0 ≤ t ∧ t ≤ 1) ∨ (-1 ≤ s ∧ s ≤ 0 ∧ -1 ≤ t ∧ t ≤ 0) ∨
     (s * t ≤ 0 ∧ |s| ^ q + |t| ^ q ≤ 1)
 
-lemma F_comm (p α β : ℝ) : F p α β = F p β α := by
-  unfold F; rw [add_comm (max α 0), add_comm (max (-α) 0)]
+lemma F_comm (p α β : ℝ) : F p α β = F p β α := by grind [F]
 
 lemma le_rpow_add {p x y : ℝ} (hp : 0 < p) (hx : 0 ≤ x) (hy : 0 ≤ y) :
     x ≤ (x ^ p + y ^ p) ^ (1 / p) := by
@@ -167,11 +166,9 @@ noncomputable def T (a b : ℝ²) : ℝ² →ₗ[ℝ] ℝ² :=
   (EuclideanSpace.proj (0 : Fin 2) : ℝ² →L[ℝ] ℝ).toLinearMap.smulRight a +
   (EuclideanSpace.proj (1 : Fin 2) : ℝ² →L[ℝ] ℝ).toLinearMap.smulRight b
 
-lemma T_apply (a b y : ℝ²) : T a b y = y 0 • a + y 1 • b := by
-  simp [T]
+lemma T_apply (a b y : ℝ²) : T a b y = y 0 • a + y 1 • b := by tauto
 
-lemma inner_T (a b y u : ℝ²) : inner ℝ (T a b y) u = y 0 * inner ℝ a u + y 1 * inner ℝ b u := by
-  rw [T_apply, inner_add_left, real_inner_smul_left, real_inner_smul_left]
+lemma inner_T (a b y u : ℝ²) : inner ℝ (T a b y) u = y 0 * inner ℝ a u + y 1 * inner ℝ b u := by simp [T_apply, inner_add_left, real_inner_smul_left]
 
 lemma T_inj {a b : ℝ²} (h : LinearIndependent ℝ ![a, b]) : Function.Injective (T a b) := by
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
@@ -272,7 +269,7 @@ lemma supp_negK {a b : ℝ²} (u : ℝ²) :
   · intro x hx
     rw [Set.mem_neg, K_eq] at hx
     obtain ⟨y, ⟨h1, h2, h3, h4⟩, hy⟩ := hx
-    have : inner ℝ x u = -(inner ℝ (T a b y) u) := by rw [hy, inner_neg_left, neg_neg]
+    have : inner ℝ x u = -(inner ℝ (T a b y) u) := by simp_all
     rw [this, inner_T]
     nlinarith [le_max_left (-inner ℝ a u) 0, le_max_right (-inner ℝ a u) 0,
       le_max_left (-inner ℝ b u) 0, le_max_right (-inner ℝ b u) 0]
@@ -342,39 +339,12 @@ lemma decomp (S : Set (Fin 2 → ℝ)) :
     intro x hx
     simp only [Set.mem_diff, Q1, Q2, Q3, Q4, Set.mem_setOf_eq, not_and, not_lt, not_le] at hx
     obtain ⟨⟨⟨⟨_, h1⟩, h2⟩, h3⟩, h4⟩ := hx
-    have e0 : x 0 = 0 := by
-      rcases lt_trichotomy (x 0) 0 with h | h | h
-      · rcases le_or_gt (x 1) 0 with h' | h'
-        · exact absurd (h3 h) (not_lt.2 h')
-        · exact absurd (h2 h.le) (not_le.2 h')
-      · exact h
-      · rcases le_or_gt 0 (x 1) with h' | h'
-        · exact absurd (h1 h) (not_lt.2 h')
-        · exact absurd (h4 h.le) (not_le.2 h')
-    have e1 : x 1 = 0 := by
-      rcases lt_trichotomy (x 1) 0 with h | h | h
-      · linarith [h4 e0.ge]
-      · exact h
-      · linarith [h2 e0.le]
+    have e0 : x 0 = 0 := by grind
+    have e1 : x 1 = 0 := by grind
     ext i; fin_cases i <;> simp [e0, e1]
-  have a2 : S \ Q1 ∩ Q2 = S ∩ Q2 := by
-    ext x; simp only [Set.mem_inter_iff, Set.mem_diff, Q1, Q2, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨⟨h, _⟩, h'⟩; exact ⟨h, h'⟩
-    · rintro ⟨h, h'⟩; exact ⟨⟨h, fun ⟨c, _⟩ => by linarith [h'.1]⟩, h'⟩
-  have a3 : (S \ Q1) \ Q2 ∩ Q3 = S ∩ Q3 := by
-    ext x; simp only [Set.mem_inter_iff, Set.mem_diff, Q1, Q2, Q3, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨⟨⟨h, _⟩, _⟩, h'⟩; exact ⟨h, h'⟩
-    · rintro ⟨h, h'⟩
-      exact ⟨⟨⟨h, fun ⟨c, _⟩ => by linarith [h'.1]⟩, fun ⟨_, c⟩ => by linarith [h'.2]⟩, h'⟩
-  have a4 : ((S \ Q1) \ Q2) \ Q3 ∩ Q4 = S ∩ Q4 := by
-    ext x; simp only [Set.mem_inter_iff, Set.mem_diff, Q1, Q2, Q3, Q4, Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨⟨⟨⟨h, _⟩, _⟩, _⟩, h'⟩; exact ⟨h, h'⟩
-    · rintro ⟨h, h'⟩
-      exact ⟨⟨⟨⟨h, fun ⟨_, c⟩ => by linarith [h'.2]⟩, fun ⟨_, c⟩ => by linarith [h'.2]⟩,
-        fun ⟨c, _⟩ => by linarith [h'.1]⟩, h'⟩
+  have a2 : S \ Q1 ∩ Q2 = S ∩ Q2 := by grind [Set.mem_inter_iff, Set.mem_diff, Q1, Q2, Set.mem_setOf_eq]
+  have a3 : (S \ Q1) \ Q2 ∩ Q3 = S ∩ Q3 := by grind [Set.mem_inter_iff, Set.mem_diff, Q1, Q2, Q3, Set.mem_setOf_eq]
+  have a4 : ((S \ Q1) \ Q2) \ Q3 ∩ Q4 = S ∩ Q4 := by grind [Set.mem_inter_iff, Set.mem_diff, Q1, Q2, Q3, Q4, Set.mem_setOf_eq]
   rw [a2, a3, a4, hnull, add_zero]; ring
 
 noncomputable def ρ : (Fin 2 → ℝ) →ₗ[ℝ] (Fin 2 → ℝ) := Matrix.toLin' !![0, -1; 1, 0]
@@ -395,13 +365,13 @@ lemma ρ_Bq (q : ℝ) : ρ ⁻¹' Bq q = Bq q := by
 
 lemma ρQ2 : ρ ⁻¹' Q2 = Q1 := by
   ext x; simp only [Q1, Q2, Set.mem_preimage, Set.mem_setOf_eq, (ρ_apply x).1, (ρ_apply x).2]
-  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  grind
 lemma ρQ3 : ρ ⁻¹' Q3 = Q2 := by
   ext x; simp only [Q3, Q2, Set.mem_preimage, Set.mem_setOf_eq, (ρ_apply x).1, (ρ_apply x).2]
-  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  grind
 lemma ρQ4 : ρ ⁻¹' Q4 = Q3 := by
   ext x; simp only [Q3, Q4, Set.mem_preimage, Set.mem_setOf_eq, (ρ_apply x).1, (ρ_apply x).2]
-  constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  grind
 
 lemma vol_Bq_quad (q : ℝ) :
     volume (Bq q ∩ Q2) = volume (Bq q ∩ Q1) ∧ volume (Bq q ∩ Q3) = volume (Bq q ∩ Q1) ∧
@@ -512,9 +482,7 @@ lemma vol_R0 {q : ℝ} (hq : 1 < q) :
     simp only [Fintype.card_fin, ENNReal.ofReal_one, one_pow, one_mul] at this
     rw [Bq, this]; norm_num
   set c := Real.Gamma (1 + 1 / q) ^ 2 / Real.Gamma (1 + 2 / q)
-  have hc : 0 ≤ c := by
-    have := Real.Gamma_pos_of_pos (by positivity : 0 < 1 + 2 / q)
-    positivity
+  have hc : 0 ≤ c := by positivity
   have hvol' : volume (Bq q) = 4 * ENNReal.ofReal c := by
     rw [hvol, show (2 * Real.Gamma (1 / q + 1)) ^ 2 / Real.Gamma (2 / q + 1) = 4 * c by
       simp only [c]; rw [add_comm (1 / q), add_comm (2 / q)]; ring,
@@ -547,12 +515,11 @@ lemma vol_Sq : volume Sq = 1 := by
     ext y
     simp [Sq, Fin.forall_fin_two, and_assoc]
   rw [h1, (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 2)).measure_preimage_equiv]
-  simp [volume_pi_pi, Fin.prod_univ_two]
+  simp [volume_pi_pi]
 
 lemma vol_R {q : ℝ} (hq : 1 < q) : volume {y : ℝ² | P q (y 0) (y 1)} =
     ENNReal.ofReal (2 * Real.Gamma (1 + 1 / q) ^ 2 / Real.Gamma (1 + 2 / q) + 2) := by
-  have h1 : {y : ℝ² | P q (y 0) (y 1)} = (MeasurableEquiv.toLp 2 (Fin 2 → ℝ)).symm ⁻¹' R0 q := by
-    ext y; simp [R0]
+  have h1 : {y : ℝ² | P q (y 0) (y 1)} = (MeasurableEquiv.toLp 2 (Fin 2 → ℝ)).symm ⁻¹' R0 q := by tauto
   rw [h1, (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 2)).measure_preimage_equiv,
     vol_R0 hq]
 

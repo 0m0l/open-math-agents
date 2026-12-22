@@ -10,15 +10,14 @@ private theorem triplet_composites (p : ℕ) (hp3 : 3 < p) (hp : p.Prime)
   have oddp := hp.odd_of_ne_two (by omega)
   obtain ⟨j,hj⟩ := oddp
   have ha : ¬ 3 ∣ p := fun hd =>
-    (by omega : p ≠ 3) ((Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) hp).mp hd).symm
+    absurd ((Nat.prime_dvd_prime_iff_eq (by decide) hp).mp hd) (by omega)
   have hb : ¬ 3 ∣ p+2 := fun hd =>
-    (by omega : p+2 ≠ 3) ((Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) hp2).mp hd).symm
+    absurd ((Nat.prime_dvd_prime_iff_eq (by decide) hp2).mp hd) (by omega)
   have hd4 : 3 ∣ p+4 := by
-    have hcases : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2 := by omega
-    rcases hcases with h | h | h
-    · exact (ha (Nat.dvd_of_mod_eq_zero h)).elim
-    · exact (hb (Nat.dvd_of_mod_eq_zero (by simp [Nat.add_mod,h]))).elim
-    · exact Nat.dvd_of_mod_eq_zero (by simp [Nat.add_mod,h])
+    rcases (by omega : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2) with h | h | h
+    · exact absurd (Nat.dvd_of_mod_eq_zero h) ha
+    · exact absurd (Nat.dvd_of_mod_eq_zero (by omega)) hb
+    · exact Nat.dvd_of_mod_eq_zero (by omega)
   refine ⟨Nat.not_prime_of_dvd_of_lt (m:=2) (by omega) (by decide) (by omega),
     Nat.not_prime_of_dvd_of_lt (m:=2) (by omega) (by decide) (by omega),
     Nat.not_prime_of_dvd_of_lt (m:=3) hd4 (by decide) (by omega),
@@ -41,3 +40,4 @@ theorem OMA.solution : OMA.R_oeis_a179479_R1_H1_R1.H2 := by
   constructor
   · simp [prevP,hc2,Nat.nth_count hp]
   · rw [nextP,←hc6,Nat.nth_count hp6]
+

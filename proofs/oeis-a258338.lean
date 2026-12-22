@@ -9,7 +9,7 @@ namespace OEISA258338
 
 /-! ## Section 1: Matrix permutation lower bound -/
 
-private lemma card_filter_true_add_not {α : Type*} [Fintype α] [DecidableEq α] (f : α → Bool) :
+private lemma q9 {α : Type*} [Fintype α] [DecidableEq α] (f : α → Bool) :
     (Finset.univ.filter (fun x => f x = true)).card +
     (Finset.univ.filter (fun x => (!f x) = true)).card = Fintype.card α := by
   rw [← Finset.card_union_of_disjoint]
@@ -20,7 +20,7 @@ private lemma card_filter_true_add_not {α : Type*} [Fintype α] [DecidableEq α
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx1 hx2
     simp [hx1] at hx2
 
-private lemma card_valid_perms_ge_aux :
+private lemma q15 :
     ∀ (k : ℕ) (M : Fin (k + 4) → Fin (k + 4) → Bool),
       (∀ i, (Finset.univ.filter (fun j => (!M i j) = true)).card ≤ 2) →
       (∀ j, (Finset.univ.filter (fun i => (!M i j) = true)).card ≤ 2) →
@@ -31,7 +31,7 @@ private lemma card_valid_perms_ge_aux :
     have ht_card : ∀ i, 2 ≤ (t i).card := by
       intro i
       have hsum : (t i).card + (Finset.univ.filter (fun j : Fin 4 => (!M i j) = true)).card = 4 := by
-        simpa [t] using card_filter_true_add_not (M i)
+        simpa [t] using q9 (M i)
       have hr : (Finset.univ.filter (fun j : Fin 4 => (!M i j) = true)).card ≤ 2 := hrow i
       omega
     have hhall : ∀ s : Finset (Fin 4), s.card ≤ (s.biUnion t).card := by
@@ -80,7 +80,7 @@ private lemma card_valid_perms_ge_aux :
     let J := Finset.univ.filter (fun j : Fin (k + 5) => M 0 j = true)
     have hJ : k + 3 ≤ J.card := by
       have hsum : J.card + (Finset.univ.filter (fun j : Fin (k + 5) => (!M 0 j) = true)).card = k + 5 := by
-        simpa [J] using card_filter_true_add_not (M 0)
+        simpa [J] using q9 (M 0)
       have hr : (Finset.univ.filter (fun j : Fin (k + 5) => (!M 0 j) = true)).card ≤ 2 := hrow 0
       omega
     have hpart : ∑ j ∈ J, (S.filter (fun π => π 0 = j)).card = S.card := by
@@ -121,7 +121,7 @@ private lemma card_valid_perms_ge_aux :
               (Finset.card_image_of_injective _ (Fin.succ_injective _)).symm
           _ ≤ (Finset.univ.filter (fun c => (!M c (g r)) = true)).card := Finset.card_le_card hsub
           _ ≤ 2 := hcol (g r)
-      have hIH := card_valid_perms_ge_aux k M' hrow' hcol'
+      have hIH := q15 k M' hrow' hcol'
       let S' := Finset.univ.filter (fun π' : Equiv.Perm (Fin (k + 4)) => ∀ i, M' i (π' i) = true)
       have hle : S'.card ≤ (S.filter (fun π => π 0 = j)).card := by
         let φ : Equiv.Perm (Fin (k + 4)) → Equiv.Perm (Fin (k + 5)) :=
@@ -149,36 +149,36 @@ private lemma card_valid_perms_ge_aux :
       _ = 2 * ∑ j ∈ J, (S.filter (fun π => π 0 = j)).card := (Finset.mul_sum ..).symm
       _ = 2 * S.card := by rw [hpart]
 
-private lemma card_valid_perms_ge (m : ℕ) (hm : 4 ≤ m) (M : Fin m → Fin m → Bool)
+private lemma q28 (m : ℕ) (hm : 4 ≤ m) (M : Fin m → Fin m → Bool)
     (hrow : ∀ i, (Finset.univ.filter (fun j => (!M i j) = true)).card ≤ 2)
     (hcol : ∀ j, (Finset.univ.filter (fun i => (!M i j) = true)).card ≤ 2) :
     (m - 2).factorial ≤
       2 * (Finset.univ.filter (fun π : Equiv.Perm (Fin m) => ∀ i, M i (π i) = true)).card := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hm
-  simpa using card_valid_perms_ge_aux k M hrow hcol
+  simpa using q15 k M hrow hcol
 
 /-! ## Section 2: Relating `a n` to circular binary patterns `B n` -/
 
-private def NoThreeAdj (n : ℕ) (s : Fin (2 * n) → Bool) : Prop :=
+private def q21 (n : ℕ) (s : Fin (2 * n) → Bool) : Prop :=
   ∀ i j k : Fin (2 * n), j.val = (i.val + 1) % (2 * n) → k.val = (j.val + 1) % (2 * n) →
     ¬ (s i = s j ∧ s j = s k)
 
 private noncomputable def B (n : ℕ) : Finset (Fin (2 * n) → Bool) := by
   classical
   exact Finset.univ.filter (fun s =>
-    (Finset.univ.filter (fun i => s i = false)).card = n ∧ NoThreeAdj n s)
+    (Finset.univ.filter (fun i => s i = false)).card = n ∧ q21 n s)
 
-private abbrev Adj2n (n : ℕ) (i j : Fin (2 * n)) : Prop :=
+private abbrev q24 (n : ℕ) (i j : Fin (2 * n)) : Prop :=
   j.val = (i.val + 1) % (2 * n) ∨ i.val = (j.val + 1) % (2 * n)
 
-private lemma card_adj2n_le_two (n : ℕ) (hn : 1 ≤ n) (x : Fin (2 * n))
-    [DecidablePred (Adj2n n x)] :
-    (Finset.univ.filter (fun y : Fin (2 * n) => Adj2n n x y)).card ≤ 2 := by
+private lemma q22 (n : ℕ) (hn : 1 ≤ n) (x : Fin (2 * n))
+    [DecidablePred (q24 n x)] :
+    (Finset.univ.filter (fun y : Fin (2 * n) => q24 n x y)).card ≤ 2 := by
   let y₁ : Fin (2 * n) := ⟨(x.val + 1) % (2 * n), Nat.mod_lt _ (by omega)⟩
   let y₂ : Fin (2 * n) := ⟨(x.val + 2 * n - 1) % (2 * n), Nat.mod_lt _ (by omega)⟩
-  have hsub : Finset.univ.filter (fun y : Fin (2 * n) => Adj2n n x y) ⊆ {y₁, y₂} := by
+  have hsub : Finset.univ.filter (fun y : Fin (2 * n) => q24 n x y) ⊆ {y₁, y₂} := by
     intro y hy
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Adj2n] at hy
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, q24] at hy
     simp only [Finset.mem_insert, Finset.mem_singleton]
     rcases hy with h1 | h2
     · left; exact Fin.ext h1
@@ -195,11 +195,11 @@ private lemma card_adj2n_le_two (n : ℕ) (hn : 1 ≤ n) (x : Fin (2 * n))
         rw [hy_eq, Nat.mod_self] at h2
         have hEq : x.val + 2 * n - 1 = y.val := by omega
         rw [hEq, Nat.mod_eq_of_lt hy']
-  calc (Finset.univ.filter (fun y : Fin (2 * n) => Adj2n n x y)).card
+  calc (Finset.univ.filter (fun y : Fin (2 * n) => q24 n x y)).card
       ≤ ({y₁, y₂} : Finset (Fin (2 * n))).card := Finset.card_le_card hsub
     _ ≤ 2 := Finset.card_le_two
 
-private def mkSeating {n : ℕ} (s : Fin (2 * n) → Bool)
+private def q13 {n : ℕ} (s : Fin (2 * n) → Bool)
     (σ₀ : {i // s i = false} ≃ Fin n) (σ₁ : {i // s i = true} ≃ Fin n) :
     Fin (2 * n) ≃ Fin n × Bool where
   toFun i := if h : s i = false then (σ₀ ⟨i, h⟩, false)
@@ -218,25 +218,25 @@ private def mkSeating {n : ℕ} (s : Fin (2 * n) → Bool)
     · have h : ¬ s (σ₁.symm u).1 = false := by simp [(σ₁.symm u).2]
       simp [h]
 
-private lemma mkSeating_snd {n : ℕ} (s : Fin (2 * n) → Bool)
+private lemma q10 {n : ℕ} (s : Fin (2 * n) → Bool)
     (σ₀ : {i // s i = false} ≃ Fin n) (σ₁ : {i // s i = true} ≃ Fin n) (i : Fin (2 * n)) :
-    (mkSeating s σ₀ σ₁ i).2 = s i := by
+    (q13 s σ₀ σ₁ i).2 = s i := by
   by_cases h : s i = false
-  · simp [mkSeating, h]
-  · cases hs : s i <;> simp [mkSeating, hs]
+  · simp [q13, h]
+  · cases hs : s i <;> simp [q13, hs]
 
-private lemma card_true_of_mem_B {n : ℕ} {s : Fin (2 * n) → Bool} (hs : s ∈ B n) :
+private lemma q14 {n : ℕ} {s : Fin (2 * n) → Bool} (hs : s ∈ B n) :
     (Finset.univ.filter (fun i => s i = true)).card = n := by
   classical
   simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hs
-  have hsum := card_filter_true_add_not s
+  have hsum := q9 s
   have hneg : Finset.univ.filter (fun i => (!s i) = true) =
       Finset.univ.filter (fun i => s i = false) := by
     ext i; cases s i <;> simp
   rw [hneg, hs.1, Fintype.card_fin] at hsum
   omega
 
-private lemma a_le_B_mul_fact_sq (n : ℕ) :
+private lemma q30 (n : ℕ) :
     OMA.S_oeis_a258338.a n ≤ (B n).card * (Nat.factorial n) ^ 2 := by
   classical
   rw [OMA.S_oeis_a258338.a, Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -267,7 +267,7 @@ private lemma a_le_B_mul_fact_sq (n : ℕ) :
           exact hs.1
         have h1 : Fintype.card {i // s i = true} = n := by
           rw [Fintype.card_subtype]
-          exact card_true_of_mem_B hs
+          exact q14 hs
         let Vs := V.filter (fun p => (fun i => (p i).2) = s)
         let F := ({i // s i = false} ≃ Fin n) × ({i // s i = true} ≃ Fin n)
         let ψ : Vs → F := fun ⟨p, hp⟩ =>
@@ -319,7 +319,7 @@ private lemma a_le_B_mul_fact_sq (n : ℕ) :
           _ = (Nat.factorial n) ^ 2 := hcardF
     _ = (B n).card * (Nat.factorial n) ^ 2 := by simp
 
-private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
+private lemma q29 (n : ℕ) (hn : 4 ≤ n) :
     (B n).card * Nat.factorial n * (n - 2).factorial ≤ 2 * OMA.S_oeis_a258338.a n := by
   classical
   rw [OMA.S_oeis_a258338.a, Nat.card_eq_fintype_card, Fintype.card_subtype]
@@ -351,8 +351,8 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
           exact hs.1
         have h1 : Fintype.card {i // s i = true} = n := by
           rw [Fintype.card_subtype]
-          exact card_true_of_mem_B hs
-        have hno3 : NoThreeAdj n s := (Finset.mem_filter.mp hs).2.2
+          exact q14 hs
+        have hno3 : q21 n s := (Finset.mem_filter.mp hs).2.2
         let e1 : Fin n ≃ {j // s j = true} := (Fintype.equivFinOfCardEq h1).symm
         let e0 : {i // s i = false} ≃ Fin n := Fintype.equivFinOfCardEq h0
         have hc0 : Fintype.card ({i // s i = false} ≃ Fin n) = Nat.factorial n := by
@@ -390,11 +390,11 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
                 apply Finset.sum_le_sum
                 intro σ₀ _
                 let M : Fin n → Fin n → Bool :=
-                  fun u v => !decide (Adj2n n (e1 u).1 (σ₀.symm v).1)
+                  fun u v => !decide (q24 n (e1 u).1 (σ₀.symm v).1)
                 have hrow : ∀ u, (Finset.univ.filter (fun v => (!M u v) = true)).card ≤ 2 := by
                   intro u
                   have hsub : (Finset.univ.filter (fun v => (!M u v) = true)).image (fun v => (σ₀.symm v).1) ⊆
-                      Finset.univ.filter (fun y => Adj2n n (e1 u).1 y) := by
+                      Finset.univ.filter (fun y => q24 n (e1 u).1 y) := by
                     intro y hy
                     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, M,
                       Bool.not_not, decide_eq_true_eq] at hy ⊢
@@ -405,13 +405,13 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
                   calc (Finset.univ.filter (fun v => (!M u v) = true)).card
                       = ((Finset.univ.filter (fun v => (!M u v) = true)).image (fun v => (σ₀.symm v).1)).card :=
                         (Finset.card_image_of_injective _ hinj).symm
-                    _ ≤ (Finset.univ.filter (fun y => Adj2n n (e1 u).1 y)).card :=
+                    _ ≤ (Finset.univ.filter (fun y => q24 n (e1 u).1 y)).card :=
                         Finset.card_le_card hsub
-                    _ ≤ 2 := card_adj2n_le_two n (by omega) (e1 u).1
+                    _ ≤ 2 := q22 n (by omega) (e1 u).1
                 have hcol : ∀ v, (Finset.univ.filter (fun u => (!M u v) = true)).card ≤ 2 := by
                   intro v
                   have hsub : (Finset.univ.filter (fun u => (!M u v) = true)).image (fun u => (e1 u).1) ⊆
-                      Finset.univ.filter (fun y => Adj2n n (σ₀.symm v).1 y) := by
+                      Finset.univ.filter (fun y => q24 n (σ₀.symm v).1 y) := by
                     intro y hy
                     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and, M,
                       Bool.not_not, decide_eq_true_eq] at hy ⊢
@@ -422,20 +422,20 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
                   calc (Finset.univ.filter (fun u => (!M u v) = true)).card
                       = ((Finset.univ.filter (fun u => (!M u v) = true)).image (fun u => (e1 u).1)).card :=
                         (Finset.card_image_of_injective _ hinj).symm
-                    _ ≤ (Finset.univ.filter (fun y => Adj2n n (σ₀.symm v).1 y)).card :=
+                    _ ≤ (Finset.univ.filter (fun y => q24 n (σ₀.symm v).1 y)).card :=
                         Finset.card_le_card hsub
-                    _ ≤ 2 := card_adj2n_le_two n (by omega) (σ₀.symm v).1
-                have hperm := card_valid_perms_ge n hn M hrow hcol
+                    _ ≤ 2 := q22 n (by omega) (σ₀.symm v).1
+                have hperm := q28 n hn M hrow hcol
                 let P := Finset.univ.filter (fun π : Equiv.Perm (Fin n) => ∀ u, M u (π u) = true)
                 let mkP : Equiv.Perm (Fin n) → Fin (2 * n) ≃ Fin n × Bool :=
-                  fun π => mkSeating s σ₀ (e1.symm.trans π)
+                  fun π => q13 s σ₀ (e1.symm.trans π)
                 have hmkP_inj : Function.Injective mkP := by
                   intro π₁ π₂ hEq
                   apply Equiv.ext
                   intro u
                   have := congrArg (fun p => (p (e1 u).1).1) hEq
                   have hnot : ¬ s (e1 u).1 = false := by simp [(e1 u).2]
-                  simpa [mkP, mkSeating, hnot] using this
+                  simpa [mkP, q13, hnot] using this
                 have hmkP_sub : P.image mkP ⊆
                     Vs.filter (fun p => ∀ i : {i // s i = false}, (p i.1).1 = σ₀ i) := by
                   intro p hp
@@ -454,10 +454,10 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
                         rw [this, Nat.mod_self] at hij; omega
                     cases hsi : s i <;> cases hsj : s j
                     · have h1 : (mkP π i).2 = (mkP π j).2 := by
-                        rw [mkSeating_snd, mkSeating_snd, hsi, hsj]
+                        rw [q10, q10, hsi, hsj]
                       exact hij_ne ((mkP π).injective (Prod.ext hEq h1))
                     · have hnot : ¬ s j = false := by simp [hsj]
-                      simp only [mkP, mkSeating, Equiv.coe_fn_mk, hsi, hnot, ↓reduceDIte,
+                      simp only [mkP, q13, Equiv.coe_fn_mk, hsi, hnot, ↓reduceDIte,
                         Equiv.trans_apply] at hEq
                       let u : Fin n := e1.symm ⟨j, hsj⟩
                       have hM := hπ u
@@ -470,7 +470,7 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
                       rw [he1u, hσu]
                       exact Or.inr hij
                     · have hnot : ¬ s i = false := by simp [hsi]
-                      simp only [mkP, mkSeating, Equiv.coe_fn_mk, hsj, hnot, ↓reduceDIte,
+                      simp only [mkP, q13, Equiv.coe_fn_mk, hsj, hnot, ↓reduceDIte,
                         Equiv.trans_apply] at hEq
                       let u : Fin n := e1.symm ⟨i, hsi⟩
                       have hM := hπ u
@@ -483,14 +483,14 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
                       rw [he1u, hσu]
                       exact Or.inl hij
                     · have h1 : (mkP π i).2 = (mkP π j).2 := by
-                        rw [mkSeating_snd, mkSeating_snd, hsi, hsj]
+                        rw [q10, q10, hsi, hsj]
                       exact hij_ne ((mkP π).injective (Prod.ext hEq h1))
                   · intro i j k hij hjk
-                    simp only [mkP, mkSeating_snd]
+                    simp only [mkP, q10]
                     exact hno3 i j k hij hjk
-                  · ext i; exact mkSeating_snd s σ₀ (e1.symm.trans π) i
+                  · ext i; exact q10 s σ₀ (e1.symm.trans π) i
                   · intro ⟨i, hi⟩
-                    simp [mkP, mkSeating, hi]
+                    simp [mkP, q13, hi]
                 have hcardP : P.card ≤
                     (Vs.filter (fun p => ∀ i : {i // s i = false}, (p i.1).1 = σ₀ i)).card := by
                   calc P.card = (P.image mkP).card := (Finset.card_image_of_injective _ hmkP_inj).symm
@@ -504,23 +504,23 @@ private lemma B_mul_fact_le_two_a (n : ℕ) (hn : 4 ≤ n) :
 
 /-! ## Section 3: Compositions into {1, 2}, run-length encoding, and bounds on `(B n).card` -/
 
-private def runLen (b : Bool) : ℕ := if b then 2 else 1
+private def q5 (b : Bool) : ℕ := if b then 2 else 1
 
-private def weight : List Bool → ℕ
+private def q3 : List Bool → ℕ
   | [] => 0
-  | b :: t => runLen b + weight t
+  | b :: t => q5 b + q3 t
 
-private def comp12 : ℕ → Finset (List Bool)
+private def q6 : ℕ → Finset (List Bool)
   | 0 => {[]}
   | 1 => {[false]}
-  | n + 2 => (comp12 (n + 1)).image (false :: ·) ∪ (comp12 n).image (true :: ·)
+  | n + 2 => (q6 (n + 1)).image (false :: ·) ∪ (q6 n).image (true :: ·)
 
-private lemma card_comp12 : ∀ n : ℕ, (comp12 n).card = Nat.fib (n + 1)
-  | 0 => by simp [comp12]
-  | 1 => by simp [comp12]
+private lemma q20 : ∀ n : ℕ, (q6 n).card = Nat.fib (n + 1)
+  | 0 => by simp [q6]
+  | 1 => by simp [q6]
   | n + 2 => by
-    simp only [comp12]
-    have hdisj : Disjoint ((comp12 (n + 1)).image (false :: ·)) ((comp12 n).image (true :: ·)) := by
+    simp only [q6]
+    have hdisj : Disjoint ((q6 (n + 1)).image (false :: ·)) ((q6 n).image (true :: ·)) := by
       rw [Finset.disjoint_left]
       intro l hl₁ hl₂
       simp only [Finset.mem_image] at hl₁ hl₂
@@ -530,65 +530,65 @@ private lemma card_comp12 : ∀ n : ℕ, (comp12 n).card = Nat.fib (n + 1)
     rw [Finset.card_union_of_disjoint hdisj,
         Finset.card_image_of_injective _ (fun _ _ h => (List.cons.inj h).2),
         Finset.card_image_of_injective _ (fun _ _ h => (List.cons.inj h).2),
-        card_comp12 (n + 1), card_comp12 n]
+        q20 (n + 1), q20 n]
     have hfib : Nat.fib (n + 2 + 1) = Nat.fib (n + 1) + Nat.fib (n + 1 + 1) := Nat.fib_add_two
     omega
 
-private lemma mem_comp12 : ∀ (n : ℕ) (l : List Bool), l ∈ comp12 n ↔ weight l = n
-  | 0, [] => by simp [comp12, weight]
-  | 0, b :: t => by cases b <;> simp [comp12, weight, runLen]
-  | 1, [] => by simp [comp12, weight]
+private lemma q12 : ∀ (n : ℕ) (l : List Bool), l ∈ q6 n ↔ q3 l = n
+  | 0, [] => by simp [q6, q3]
+  | 0, b :: t => by cases b <;> simp [q6, q3, q5]
+  | 1, [] => by simp [q6, q3]
   | 1, false :: t => by
-    simp only [comp12, Finset.mem_singleton, List.cons.injEq, true_and, weight, runLen]
+    simp only [q6, Finset.mem_singleton, List.cons.injEq, true_and, q3, q5]
     constructor
     · rintro rfl; rfl
     · intro h
       cases t with
       | nil => rfl
-      | cons b t' => cases b <;> simp [weight, runLen] at h
-  | 1, true :: t => by simp [comp12, weight, runLen]; omega
-  | n + 2, [] => by simp [comp12, weight]
+      | cons b t' => cases b <;> simp [q3, q5] at h
+  | 1, true :: t => by simp [q6, q3, q5]; omega
+  | n + 2, [] => by simp [q6, q3]
   | n + 2, false :: t => by
-    simp [comp12, weight, runLen, mem_comp12 (n + 1) t]
+    simp [q6, q3, q5, q12 (n + 1) t]
     omega
   | n + 2, true :: t => by
-    simp [comp12, weight, runLen, mem_comp12 n t]
+    simp [q6, q3, q5, q12 n t]
     omega
 
-private lemma length_le_weight : ∀ l : List Bool, l.length ≤ weight l
-  | [] => by simp [weight]
+private lemma q16 : ∀ l : List Bool, l.length ≤ q3 l
+  | [] => by simp [q3]
   | b :: t => by
-    have := length_le_weight t
-    cases b <;> simp [weight, runLen] <;> omega
+    have := q16 t
+    cases b <;> simp [q3, q5] <;> omega
 
-private def interleave (c : Bool) : List Bool → List Bool → List Bool
+private def q1 (c : Bool) : List Bool → List Bool → List Bool
   | [], _ => []
-  | u :: us, vs => List.replicate (runLen u) c ++ interleave (!c) vs us
+  | u :: us, vs => List.replicate (q5 u) c ++ q1 (!c) vs us
 termination_by us vs => us.length + vs.length
 
-private def splitRuns : List Bool → List Bool × List Bool
+private def q2 : List Bool → List Bool × List Bool
   | [] => ([], [])
   | [_] => ([false], [])
   | a :: b :: rest =>
     if a = b then
-      let (vs, us) := splitRuns rest
+      let (vs, us) := q2 rest
       (true :: us, vs)
     else
-      let (vs, us) := splitRuns (b :: rest)
+      let (vs, us) := q2 (b :: rest)
       (false :: us, vs)
 
-private def noThreeLin : List Bool → Prop
-  | a :: b :: c :: rest => ¬ (a = b ∧ b = c) ∧ noThreeLin (b :: c :: rest)
+private def q4 : List Bool → Prop
+  | a :: b :: c :: rest => ¬ (a = b ∧ b = c) ∧ q4 (b :: c :: rest)
   | _ => True
 
-private lemma noThreeLin_tail : ∀ {a : Bool} {L : List Bool}, noThreeLin (a :: L) → noThreeLin L
+private lemma q18 : ∀ {a : Bool} {L : List Bool}, q4 (a :: L) → q4 L
   | _, [], _ => trivial
   | _, [_], _ => trivial
   | _, _ :: _ :: _, h => h.2
 
-private lemma noThreeLin_of_getElem {L : List Bool}
+private lemma q19 {L : List Bool}
     (h : ∀ i (hi : i + 2 < L.length), ¬ (L[i] = L[i + 1] ∧ L[i + 1] = L[i + 2])) :
-    noThreeLin L := by
+    q4 L := by
   induction L with
   | nil => trivial
   | cons a t ih =>
@@ -602,7 +602,7 @@ private lemma noThreeLin_of_getElem {L : List Bool}
         have := h (i + 1) (by simpa using hi)
         simpa using this
 
-private lemma getElem_of_noThreeLin {L : List Bool} (h : noThreeLin L) :
+private lemma q26 {L : List Bool} (h : q4 L) :
     ∀ i (hi : i + 2 < L.length), ¬ (L[i] = L[i + 1] ∧ L[i + 1] = L[i + 2]) := by
   induction L with
   | nil => intro i hi; simp at hi
@@ -618,66 +618,66 @@ private lemma getElem_of_noThreeLin {L : List Bool} (h : noThreeLin L) :
         | zero => exact h.1
         | succ i' => exact ih h.2 i' (by simpa using hi)
 
-private lemma splitRuns_spec_aux : ∀ (m : ℕ) (L : List Bool), L.length ≤ m →
-    (hL : L ≠ []) → noThreeLin L →
+private lemma q11 : ∀ (m : ℕ) (L : List Bool), L.length ≤ m →
+    (hL : L ≠ []) → q4 L →
     let c := L.head hL
-    let p := splitRuns L
-    interleave c p.1 p.2 = L ∧ weight p.1 = L.count c ∧ weight p.2 = L.count (!c)
+    let p := q2 L
+    q1 c p.1 p.2 = L ∧ q3 p.1 = L.count c ∧ q3 p.2 = L.count (!c)
   | 0, [], _, hL, _ => absurd rfl hL
   | 0, _ :: _, hlen, _, _ => by simp at hlen
   | _ + 1, [], _, hL, _ => absurd rfl hL
   | _ + 1, [a], _, _, _ => by
-    simp [splitRuns, interleave, runLen, weight]
+    simp [q2, q1, q5, q3]
   | m + 1, a :: b :: rest, hlen, _, hno3 => by
     by_cases hab : a = b
     · subst hab
       cases rest with
       | nil =>
-        simp [splitRuns, interleave, runLen, weight]
+        simp [q2, q1, q5, q3]
       | cons d rest' =>
         have hda : d = !a := by
           have h1 := hno3.1
           cases a <;> cases d <;> simp_all
-        have hno3' : noThreeLin (d :: rest') := noThreeLin_tail (noThreeLin_tail hno3)
-        have hIH := splitRuns_spec_aux m (d :: rest') (by simp at hlen ⊢; omega)
+        have hno3' : q4 (d :: rest') := q18 (q18 hno3)
+        have hIH := q11 m (d :: rest') (by simp at hlen ⊢; omega)
           (List.cons_ne_nil _ _) hno3'
         dsimp only at hIH
         simp only [List.head_cons, hda, Bool.not_not] at hIH
-        simp only [splitRuns, ↓reduceIte, List.head_cons]
+        simp only [q2, ↓reduceIte, List.head_cons]
         refine ⟨?_, ?_, ?_⟩
-        · simp [interleave, runLen, hda, hIH.1]
-        · simp [weight, runLen, hda, hIH.2.2]; omega
+        · simp [q1, q5, hda, hIH.1]
+        · simp [q3, q5, hda, hIH.2.2]; omega
         · simp [hda, hIH.2.1]
     · have hba : b = !a := by cases a <;> cases b <;> simp_all
-      have hno3' : noThreeLin (b :: rest) := noThreeLin_tail hno3
-      have hIH := splitRuns_spec_aux m (b :: rest) (by simp at hlen ⊢; omega)
+      have hno3' : q4 (b :: rest) := q18 hno3
+      have hIH := q11 m (b :: rest) (by simp at hlen ⊢; omega)
         (List.cons_ne_nil _ _) hno3'
       dsimp only at hIH
       simp only [List.head_cons, hba, Bool.not_not] at hIH
-      simp only [splitRuns, hab, ↓reduceIte, List.head_cons]
+      simp only [q2, hab, ↓reduceIte, List.head_cons]
       refine ⟨?_, ?_, ?_⟩
-      · simp [interleave, runLen, hba, hIH.1]
-      · simp [weight, runLen, hba, hIH.2.2]; omega
+      · simp [q1, q5, hba, hIH.1]
+      · simp [q3, q5, hba, hIH.2.2]; omega
       · simp [hba, hIH.2.1]
 
-private lemma interleave_spec_aux : ∀ (m : ℕ) (c : Bool) (u v : List Bool),
+private lemma q8 : ∀ (m : ℕ) (c : Bool) (u v : List Bool),
     u.length + v.length ≤ m →
     (u.length = v.length ∨ u.length = v.length + 1) →
-    splitRuns (interleave c u v) = (u, v) ∧
-    (interleave c u v).length = weight u + weight v ∧
-    (interleave c u v).count c = weight u ∧
-    (interleave c u v).count (!c) = weight v ∧
-    noThreeLin (interleave c u v) ∧
-    (u ≠ [] → (interleave c u v).head? = some c) ∧
-    (u ≠ [] → (interleave c u v).getLast? = some (if u.length = v.length then !c else c))
+    q2 (q1 c u v) = (u, v) ∧
+    (q1 c u v).length = q3 u + q3 v ∧
+    (q1 c u v).count c = q3 u ∧
+    (q1 c u v).count (!c) = q3 v ∧
+    q4 (q1 c u v) ∧
+    (u ≠ [] → (q1 c u v).head? = some c) ∧
+    (u ≠ [] → (q1 c u v).getLast? = some (if u.length = v.length then !c else c))
   | 0, c, u, v, hlen, _ => by
-    cases u <;> cases v <;> simp_all [interleave, splitRuns, weight, noThreeLin]
+    cases u <;> cases v <;> simp_all [q1, q2, q3, q4]
   | _ + 1, c, [], [], _, _ => by
-    simp [interleave, splitRuns, weight, noThreeLin]
+    simp [q1, q2, q3, q4]
   | _ + 1, _, [], _ :: _, _, hbal => by
     simp at hbal
   | _ + 1, c, [x], [], _, _ => by
-    cases x <;> simp [interleave, splitRuns, runLen, weight, noThreeLin]
+    cases x <;> simp [q1, q2, q5, q3, q4]
   | _ + 1, _, _ :: _ :: _, [], _, hbal => by
     simp at hbal
   | m + 1, c, x :: us, y :: vs, hlen, hbal => by
@@ -685,32 +685,32 @@ private lemma interleave_spec_aux : ∀ (m : ℕ) (c : Bool) (u v : List Bool),
         simp at hbal ⊢; omega
       have hlen' : (y :: vs).length + us.length ≤ m := by
         simp at hlen ⊢; omega
-      have hIH := interleave_spec_aux m (!c) (y :: vs) us hlen' hbal'
+      have hIH := q8 m (!c) (y :: vs) us hlen' hbal'
       have hnotnot : (!(!c)) = c := Bool.not_not c
       rw [hnotnot] at hIH
       have hne_y : y :: vs ≠ [] := List.cons_ne_nil _ _
       have hhead := hIH.2.2.2.2.2.1 hne_y
-      obtain ⟨R', hR'⟩ : ∃ R', interleave (!c) (y :: vs) us = (!c) :: R' := by
-        cases hR : interleave (!c) (y :: vs) us with
+      obtain ⟨R', hR'⟩ : ∃ R', q1 (!c) (y :: vs) us = (!c) :: R' := by
+        cases hR : q1 (!c) (y :: vs) us with
         | nil => simp [hR] at hhead
         | cons d rest =>
           simp [hR] at hhead
           exact ⟨rest, by rw [hhead]⟩
-      have hR'_ne : interleave (!c) (y :: vs) us ≠ [] := by rw [hR']; exact List.cons_ne_nil _ _
+      have hR'_ne : q1 (!c) (y :: vs) us ≠ [] := by rw [hR']; exact List.cons_ne_nil _ _
       have hlast' := hIH.2.2.2.2.2.2 hne_y
       have hne_c : c ≠ !c := by cases c <;> decide
       cases x
       · -- x = false (run length 1)
-        have hEq : interleave c (false :: us) (y :: vs) = c :: (!c) :: R' := by
-          simp [interleave, runLen, hR']
+        have hEq : q1 c (false :: us) (y :: vs) = c :: (!c) :: R' := by
+          simp [q1, q5, hR']
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · rw [hEq, splitRuns, if_neg hne_c, ← hR', hIH.1]
+        · rw [hEq, q2, if_neg hne_c, ← hR', hIH.1]
         · rw [hEq]
           have := hIH.2.1; rw [hR'] at this
-          simp [weight, runLen] at this ⊢; omega
+          simp [q3, q5] at this ⊢; omega
         · rw [hEq]
           have := hIH.2.2.2.1; rw [hR'] at this
-          simp [weight, runLen] at this ⊢; omega
+          simp [q3, q5] at this ⊢; omega
         · rw [hEq]
           have := hIH.2.2.1; rw [hR'] at this
           simp [this]
@@ -730,16 +730,16 @@ private lemma interleave_spec_aux : ∀ (m : ℕ) (c : Bool) (u v : List Bool),
           · have h1 : vs.length + 1 = us.length := by simp at hbal; omega
             simp [h1]
       · -- x = true (run length 2)
-        have hEq : interleave c (true :: us) (y :: vs) = c :: c :: (!c) :: R' := by
-          simp [interleave, runLen, hR']
+        have hEq : q1 c (true :: us) (y :: vs) = c :: c :: (!c) :: R' := by
+          simp [q1, q5, hR']
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-        · rw [hEq, splitRuns, if_pos rfl, ← hR', hIH.1]
+        · rw [hEq, q2, if_pos rfl, ← hR', hIH.1]
         · rw [hEq]
           have := hIH.2.1; rw [hR'] at this
-          simp [weight, runLen] at this ⊢; omega
+          simp [q3, q5] at this ⊢; omega
         · rw [hEq]
           have := hIH.2.2.2.1; rw [hR'] at this
-          simp [weight, runLen] at this ⊢; omega
+          simp [q3, q5] at this ⊢; omega
         · rw [hEq]
           have := hIH.2.2.1; rw [hR'] at this
           simp [this]
@@ -760,36 +760,36 @@ private lemma interleave_spec_aux : ∀ (m : ℕ) (c : Bool) (u v : List Bool),
           · have h1 : vs.length + 1 = us.length := by simp at hbal; omega
             simp [h1]
 
-private lemma count_ofFn_eq_card_filter : ∀ {m : ℕ} (s : Fin m → Bool) (b : Bool),
+private lemma q7 : ∀ {m : ℕ} (s : Fin m → Bool) (b : Bool),
     (List.ofFn s).count b = (Finset.univ.filter (fun i : Fin m => s i = b)).card
   | 0, s, b => by simp
   | m + 1, s, b => by
-    rw [List.ofFn_succ, List.count_cons, count_ofFn_eq_card_filter (fun i => s i.succ) b]
+    rw [List.ofFn_succ, List.count_cons, q7 (fun i => s i.succ) b]
     rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
     cases h : s 0 <;> cases b <;> simp [Nat.add_comm]
 
-private lemma card_B_le (n : ℕ) (hn : 1 ≤ n) :
+private lemma q31 (n : ℕ) (hn : 1 ≤ n) :
     (B n).card ≤ 2 * (Nat.fib (n + 1)) ^ 2 := by
   classical
   let T : Finset (Bool × List Bool × List Bool) :=
-    Finset.univ ×ˢ (comp12 n ×ˢ comp12 n)
+    Finset.univ ×ˢ (q6 n ×ˢ q6 n)
   let enc : (Fin (2 * n) → Bool) → Bool × List Bool × List Bool := fun s =>
     let L := List.ofFn s
-    let p := splitRuns L
+    let p := q2 L
     (s ⟨0, by omega⟩, p.1, p.2)
   have henc_mem : ∀ s ∈ B n, enc s ∈ T := by
     intro s hs
     have hcard0 : (Finset.univ.filter (fun i => s i = false)).card = n :=
       (Finset.mem_filter.mp hs).2.1
     have hcard1 : (Finset.univ.filter (fun i => s i = true)).card = n :=
-      card_true_of_mem_B hs
-    have hno3adj : NoThreeAdj n s := (Finset.mem_filter.mp hs).2.2
+      q14 hs
+    have hno3adj : q21 n s := (Finset.mem_filter.mp hs).2.2
     let L := List.ofFn s
     have hL_len : L.length = 2 * n := List.length_ofFn
     have hL_ne : L ≠ [] := by
       intro h; rw [h] at hL_len; simp at hL_len; omega
-    have hL_no3 : noThreeLin L := by
-      apply noThreeLin_of_getElem
+    have hL_no3 : q4 L := by
+      apply q19
       intro i hi
       rw [hL_len] at hi
       have h1 : (⟨i + 1, by omega⟩ : Fin (2 * n)).val =
@@ -799,27 +799,27 @@ private lemma card_B_le (n : ℕ) (hn : 1 ≤ n) :
           ((⟨i + 1, by omega⟩ : Fin (2 * n)).val + 1) % (2 * n) := by
         simp [Nat.mod_eq_of_lt (by omega : i + 2 < 2 * n)]
       simpa [L] using hno3adj ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩ h1 h2
-    have hspec := splitRuns_spec_aux L.length L le_rfl hL_ne hL_no3
+    have hspec := q11 L.length L le_rfl hL_ne hL_no3
     have hcount_b : ∀ b : Bool, L.count b = (Finset.univ.filter (fun i => s i = b)).card := by
       intro b
-      convert count_ofFn_eq_card_filter s b
+      convert q7 s b
     have hcount_eq_n : ∀ b : Bool, L.count b = n := by
       intro b; rw [hcount_b]; cases b <;> assumption
-    simp only [enc, T, Finset.mem_product, Finset.mem_univ, true_and, mem_comp12]
+    simp only [enc, T, Finset.mem_product, Finset.mem_univ, true_and, q12]
     exact ⟨hspec.2.1.trans (hcount_eq_n _), hspec.2.2.trans (hcount_eq_n _)⟩
   have henc_inj : Set.InjOn enc (B n) := by
     intro s₁ hs₁ s₂ hs₂ hEq
     have hmk : ∀ s ∈ B n,
-        interleave (s ⟨0, by omega⟩) (splitRuns (List.ofFn s)).1 (splitRuns (List.ofFn s)).2 =
+        q1 (s ⟨0, by omega⟩) (q2 (List.ofFn s)).1 (q2 (List.ofFn s)).2 =
           List.ofFn s := by
       intro s hs
-      have hno3adj : NoThreeAdj n s := (Finset.mem_filter.mp hs).2.2
+      have hno3adj : q21 n s := (Finset.mem_filter.mp hs).2.2
       let L := List.ofFn s
       have hL_len : L.length = 2 * n := List.length_ofFn
       have hL_ne : L ≠ [] := by
         intro h; rw [h] at hL_len; simp at hL_len; omega
-      have hL_no3 : noThreeLin L := by
-        apply noThreeLin_of_getElem
+      have hL_no3 : q4 L := by
+        apply q19
         intro i hi
         rw [hL_len] at hi
         have h1 : (⟨i + 1, by omega⟩ : Fin (2 * n)).val =
@@ -829,7 +829,7 @@ private lemma card_B_le (n : ℕ) (hn : 1 ≤ n) :
             ((⟨i + 1, by omega⟩ : Fin (2 * n)).val + 1) % (2 * n) := by
           simp [Nat.mod_eq_of_lt (by omega : i + 2 < 2 * n)]
         simpa [L] using hno3adj ⟨i, by omega⟩ ⟨i + 1, by omega⟩ ⟨i + 2, by omega⟩ h1 h2
-      have hspec := splitRuns_spec_aux L.length L le_rfl hL_ne hL_no3
+      have hspec := q11 L.length L le_rfl hL_ne hL_no3
       have hhead : L.head hL_ne = s ⟨0, by omega⟩ := by
         rw [← List.getElem_zero (by omega : 0 < L.length)]
         simp [L]
@@ -838,9 +838,9 @@ private lemma card_B_le (n : ℕ) (hn : 1 ≤ n) :
     have hL1 := hmk s₁ hs₁
     have hL2 := hmk s₂ hs₂
     have hc : s₁ ⟨0, by omega⟩ = s₂ ⟨0, by omega⟩ := congrArg Prod.fst hEq
-    have hp1 : (splitRuns (List.ofFn s₁)).1 = (splitRuns (List.ofFn s₂)).1 :=
+    have hp1 : (q2 (List.ofFn s₁)).1 = (q2 (List.ofFn s₂)).1 :=
       congrArg (fun x => x.2.1) hEq
-    have hp2 : (splitRuns (List.ofFn s₁)).2 = (splitRuns (List.ofFn s₂)).2 :=
+    have hp2 : (q2 (List.ofFn s₁)).2 = (q2 (List.ofFn s₂)).2 :=
       congrArg (fun x => x.2.2) hEq
     have hofFn : List.ofFn s₁ = List.ofFn s₂ := by
       rw [← hL1, ← hL2, hc, hp1, hp2]
@@ -848,36 +848,36 @@ private lemma card_B_le (n : ℕ) (hn : 1 ≤ n) :
   calc (B n).card = ((B n).image enc).card := (Finset.card_image_of_injOn henc_inj).symm
     _ ≤ T.card := Finset.card_le_card (Finset.image_subset_iff.mpr henc_mem)
     _ = 2 * (Nat.fib (n + 1)) ^ 2 := by
-        simp [T, card_comp12, sq]
+        simp [T, q20, sq]
 
-private lemma fib_sq_le_n_mul_card_B (n : ℕ) (hn : 1 ≤ n) :
+private lemma q25 (n : ℕ) (hn : 1 ≤ n) :
     (Nat.fib (n + 1)) ^ 2 ≤ n * (B n).card := by
   classical
-  let C : ℕ → Finset (List Bool) := fun k => (comp12 n).filter (fun l => l.length = k)
+  let C : ℕ → Finset (List Bool) := fun k => (q6 n).filter (fun l => l.length = k)
   have hsum_C : ∑ k ∈ Finset.Icc 1 n, (C k).card = Nat.fib (n + 1) := by
-    rw [← card_comp12 n]
+    rw [← q20 n]
     symm
     apply Finset.card_eq_sum_card_fiberwise
     intro l hl
-    rw [Finset.mem_coe, mem_comp12] at hl
+    rw [Finset.mem_coe, q12] at hl
     simp only [Finset.mem_coe, Finset.mem_Icc]
     refine ⟨?_, ?_⟩
     · cases l with
-      | nil => simp [weight] at hl; omega
+      | nil => simp [q3] at hl; omega
       | cons _ _ => simp
-    · have := length_le_weight l; omega
+    · have := q16 l; omega
   -- Map pairs (u, v) with u.length = v.length into B n
-  let P := (comp12 n ×ˢ comp12 n).filter (fun uv => uv.1.length = uv.2.length)
+  let P := (q6 n ×ˢ q6 n).filter (fun uv => uv.1.length = uv.2.length)
   have hcard_P : P.card = ∑ k ∈ Finset.Icc 1 n, (C k).card ^ 2 := by
     have hmap : ∀ uv ∈ P, uv.1.length ∈ Finset.Icc 1 n := by
       intro uv huv
-      simp only [P, Finset.mem_filter, Finset.mem_product, mem_comp12] at huv
+      simp only [P, Finset.mem_filter, Finset.mem_product, q12] at huv
       simp only [Finset.mem_Icc]
       refine ⟨?_, ?_⟩
       · cases h : uv.1 with
-        | nil => rw [h] at huv; simp [weight] at huv; omega
+        | nil => rw [h] at huv; simp [q3] at huv; omega
         | cons _ _ => simp
-      · have := length_le_weight uv.1; omega
+      · have := q16 uv.1; omega
     rw [Finset.card_eq_sum_card_fiberwise (fun uv huv => hmap uv (Finset.mem_coe.mp huv))]
     apply Finset.sum_congr rfl
     intro k _
@@ -892,15 +892,15 @@ private lemma fib_sq_le_n_mul_card_B (n : ℕ) (hn : 1 ≤ n) :
     rw [heq, Finset.card_product, sq]
   have hP_le_B : P.card ≤ (B n).card := by
     let dec : List Bool × List Bool → Fin (2 * n) → Bool := fun uv i =>
-      (interleave false uv.1 uv.2).getD i.val false
+      (q1 false uv.1 uv.2).getD i.val false
     have hdec_mem : ∀ uv ∈ P, dec uv ∈ B n := by
       intro ⟨u, v⟩ huv
-      simp only [P, Finset.mem_filter, Finset.mem_product, mem_comp12] at huv
+      simp only [P, Finset.mem_filter, Finset.mem_product, q12] at huv
       rcases huv with ⟨⟨hu, hv⟩, hlen⟩
       have hu_ne : u ≠ [] := by
-        intro h; rw [h] at hu; simp [weight] at hu; omega
-      have hspec := interleave_spec_aux (u.length + v.length) false u v le_rfl (Or.inl hlen)
-      let L := interleave false u v
+        intro h; rw [h] at hu; simp [q3] at hu; omega
+      have hspec := q8 (u.length + v.length) false u v le_rfl (Or.inl hlen)
+      let L := q1 false u v
       have hL_len : L.length = 2 * n := by
         dsimp only [L]; rw [hspec.2.1, hu, hv]; ring
       have hofFn : List.ofFn (dec (u, v)) = L := by
@@ -912,7 +912,7 @@ private lemma fib_sq_le_n_mul_card_B (n : ℕ) (hn : 1 ≤ n) :
       refine ⟨?_, ?_⟩
       · have hcnt : L.count false = (Finset.univ.filter (fun i => dec (u, v) i = false)).card := by
           rw [← hofFn]
-          convert count_ofFn_eq_card_filter (dec (u, v)) false
+          convert q7 (dec (u, v)) false
         rw [← hcnt]
         exact hspec.2.2.1.trans hu
       · intro i j k hij hjk
@@ -936,7 +936,7 @@ private lemma fib_sq_le_n_mul_card_B (n : ℕ) (hn : 1 ≤ n) :
             rw [hij, Nat.mod_eq_of_lt (by omega)]
           have hkv : k.val = i.val + 2 := by
             rw [hjk, hjv, Nat.mod_eq_of_lt (by omega)]
-          have hno3 := getElem_of_noThreeLin hspec.2.2.2.2.1 i.val (by omega)
+          have hno3 := q26 hspec.2.2.2.2.1 i.val (by omega)
           simpa [hjv, hkv] using hno3
         · by_cases h2 : i.val + 1 < 2 * n
           · have hiv : i.val = 2 * n - 2 := by omega
@@ -953,19 +953,19 @@ private lemma fib_sq_le_n_mul_card_B (n : ℕ) (hn : 1 ≤ n) :
             simp [hiv, hjv, hLend, hL0] at hij_eq
     have hdec_inj : Set.InjOn dec P := by
       intro ⟨u₁, v₁⟩ h1 ⟨u₂, v₂⟩ h2 hEq
-      simp only [Finset.mem_coe, P, Finset.mem_filter, Finset.mem_product, mem_comp12] at h1 h2
-      have hspec1 := interleave_spec_aux (u₁.length + v₁.length) false u₁ v₁ le_rfl (Or.inl h1.2)
-      have hspec2 := interleave_spec_aux (u₂.length + v₂.length) false u₂ v₂ le_rfl (Or.inl h2.2)
-      have hlen1 : (interleave false u₁ v₁).length = 2 * n := by
+      simp only [Finset.mem_coe, P, Finset.mem_filter, Finset.mem_product, q12] at h1 h2
+      have hspec1 := q8 (u₁.length + v₁.length) false u₁ v₁ le_rfl (Or.inl h1.2)
+      have hspec2 := q8 (u₂.length + v₂.length) false u₂ v₂ le_rfl (Or.inl h2.2)
+      have hlen1 : (q1 false u₁ v₁).length = 2 * n := by
         rw [hspec1.2.1, h1.1.1, h1.1.2]; ring
-      have hlen2 : (interleave false u₂ v₂).length = 2 * n := by
+      have hlen2 : (q1 false u₂ v₂).length = 2 * n := by
         rw [hspec2.2.1, h2.1.1, h2.1.2]; ring
-      have hL_eq : interleave false u₁ v₁ = interleave false u₂ v₂ := by
+      have hL_eq : q1 false u₁ v₁ = q1 false u₂ v₂ := by
         apply List.ext_getElem (by omega)
         intro i hi1 hi2
         have h := congrFun hEq ⟨i, by omega⟩
         simpa [dec, List.getD_eq_getElem?_getD, hi1, hi2] using h
-      have hsp := congrArg splitRuns hL_eq
+      have hsp := congrArg q2 hL_eq
       rw [hspec1.1, hspec2.1] at hsp
       exact hsp
     calc P.card = (P.image dec).card := (Finset.card_image_of_injOn hdec_inj).symm
@@ -994,7 +994,7 @@ private lemma φ_sq : φ ^ 2 = φ + 1 := by
 private lemma φ_sq_eq : φ ^ 2 = (3 + Real.sqrt 5) / 2 := by
   rw [φ_sq]; unfold φ; ring
 
-private lemma fib_bounds : ∀ n : ℕ,
+private lemma q23 : ∀ n : ℕ,
     (1 / 2 : ℝ) * φ ^ n ≤ (Nat.fib (n + 1) : ℝ) ∧ (Nat.fib (n + 1) : ℝ) ≤ φ ^ n
   | 0 => by norm_num
   | 1 => by
@@ -1006,8 +1006,8 @@ private lemma fib_bounds : ∀ n : ℕ,
       rw [show (3 : ℝ) = Real.sqrt 9 by norm_num]; exact Real.sqrt_le_sqrt (by norm_num)
     constructor <;> linarith
   | n + 2 => by
-    have h0 := fib_bounds n
-    have h1 := fib_bounds (n + 1)
+    have h0 := q23 n
+    have h1 := q23 (n + 1)
     have hfib : (Nat.fib (n + 3) : ℝ) = (Nat.fib (n + 2) : ℝ) + (Nat.fib (n + 1) : ℝ) := by
       have h : Nat.fib (n + 3) = Nat.fib (n + 1) + Nat.fib (n + 2) := Nat.fib_add_two
       have hR : (Nat.fib (n + 3) : ℝ) = (Nat.fib (n + 1) : ℝ) + (Nat.fib (n + 2) : ℝ) := by
@@ -1019,7 +1019,7 @@ private lemma fib_bounds : ∀ n : ℕ,
         _ = φ ^ (n + 1) + φ ^ n := by ring
     constructor <;> linarith
 
-private lemma tendsto_const_rpow_inv (c : ℝ) (hc : 0 < c) :
+private lemma q17 (c : ℝ) (hc : 0 < c) :
     Tendsto (fun n : ℕ => c ^ ((1 : ℝ) / (n : ℝ))) atTop (𝓝 1) := by
   have h0 : Tendsto (fun n : ℕ => (1 : ℝ) / (n : ℝ)) atTop (𝓝 0) :=
     tendsto_one_div_atTop_nhds_zero_nat
@@ -1027,7 +1027,7 @@ private lemma tendsto_const_rpow_inv (c : ℝ) (hc : 0 < c) :
     (Real.continuousAt_const_rpow hc.ne').tendsto
   simpa [Function.comp_def] using h1.comp h0
 
-private lemma tendsto_nat_rpow_inv :
+private lemma q27 :
     Tendsto (fun n : ℕ => (n : ℝ) ^ ((1 : ℝ) / (n : ℝ))) atTop (𝓝 1) := by
   have hlog : Tendsto (fun n : ℕ => Real.log (n : ℝ) / (n : ℝ)) atTop (𝓝 0) := by
     have h1 : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
@@ -1048,12 +1048,12 @@ private lemma main_tendsto :
     ((8 : ℝ) ^ ((1 : ℝ) / (n : ℝ)) * ((n : ℝ) ^ ((1 : ℝ) / (n : ℝ))) ^ 3)⁻¹ * φ ^ 2
   let high : ℕ → ℝ := fun n => (2 : ℝ) ^ ((1 : ℝ) / (n : ℝ)) * φ ^ 2
   have hlow : Tendsto low atTop (𝓝 (φ ^ 2)) := by
-    have h8 := tendsto_const_rpow_inv 8 (by norm_num)
-    have hn := tendsto_nat_rpow_inv.pow 3
+    have h8 := q17 8 (by norm_num)
+    have hn := q27.pow 3
     have hprod := (h8.mul hn).inv₀ (by norm_num)
     simpa [low] using hprod.mul_const (φ ^ 2)
   have hhigh : Tendsto high atTop (𝓝 (φ ^ 2)) := by
-    simpa [high] using (tendsto_const_rpow_inv 2 (by norm_num)).mul_const (φ ^ 2)
+    simpa [high] using (q17 2 (by norm_num)).mul_const (φ ^ 2)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hhigh ?_ ?_
   · filter_upwards [eventually_ge_atTop 4] with n hn
     have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
@@ -1063,8 +1063,8 @@ private lemma main_tendsto :
       simp [Nat.factorial_succ, mul_assoc]
     have hnat : (Nat.fib (n + 1)) ^ 2 * (Nat.factorial n) ^ 2 ≤
         2 * n ^ 3 * OMA.S_oeis_a258338.a n := by
-      have h1 := fib_sq_le_n_mul_card_B n (by omega)
-      have h2 := B_mul_fact_le_two_a n hn
+      have h1 := q25 n (by omega)
+      have h2 := q29 n hn
       have h3 : (Nat.fib (n + 1)) ^ 2 * (Nat.factorial n) ^ 2
           ≤ n * (B n).card * (Nat.factorial n) ^ 2 := Nat.mul_le_mul_right _ h1
       have h4 : n * (B n).card * (Nat.factorial n) ^ 2
@@ -1088,7 +1088,7 @@ private lemma main_tendsto :
       have hnatR : ((Nat.fib (n + 1) : ℝ) ^ 2) * ((Nat.factorial n : ℝ) ^ 2) ≤
           2 * (n : ℝ) ^ 3 * (OMA.S_oeis_a258338.a n : ℝ) := by exact_mod_cast hnat
       have hfib_lb : (1 / 4 : ℝ) * (φ ^ 2) ^ n ≤ (Nat.fib (n + 1) : ℝ) ^ 2 := by
-        have hf := (fib_bounds n).1
+        have hf := (q23 n).1
         have hφp : 0 ≤ (1 / 2 : ℝ) * φ ^ n := by have := φ_pos; positivity
         have hsq := mul_self_le_mul_self hφp hf
         calc (1 / 4 : ℝ) * (φ ^ 2) ^ n = ((1 / 2 : ℝ) * φ ^ n) * ((1 / 2 : ℝ) * φ ^ n) := by
@@ -1124,8 +1124,8 @@ private lemma main_tendsto :
     have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (by omega)
     have hfact_pos : (0 : ℝ) < (Nat.factorial n : ℝ) := Nat.cast_pos.mpr (Nat.factorial_pos n)
     have hnat : OMA.S_oeis_a258338.a n ≤ 2 * (Nat.fib (n + 1)) ^ 2 * (Nat.factorial n) ^ 2 := by
-      have h1 := a_le_B_mul_fact_sq n
-      have h2 := card_B_le n (by omega)
+      have h1 := q30 n
+      have h2 := q31 n (by omega)
       exact h1.trans (Nat.mul_le_mul_right _ h2)
     have hreal : (OMA.S_oeis_a258338.a n : ℝ) / ((Nat.factorial n : ℝ) ^ 2) ≤
         2 * (φ ^ 2) ^ n := by
@@ -1133,7 +1133,7 @@ private lemma main_tendsto :
           2 * (Nat.fib (n + 1) : ℝ) ^ 2 * (Nat.factorial n : ℝ) ^ 2 := by exact_mod_cast hnat
       rw [div_le_iff₀ (sq_pos_of_pos hfact_pos)]
       have hfib_ub : (Nat.fib (n + 1) : ℝ) ^ 2 ≤ (φ ^ 2) ^ n := by
-        have hf := (fib_bounds n).2
+        have hf := (q23 n).2
         have hsq := mul_self_le_mul_self (Nat.cast_nonneg _) hf
         calc (Nat.fib (n + 1) : ℝ) ^ 2 = (Nat.fib (n + 1) : ℝ) * (Nat.fib (n + 1) : ℝ) := sq _
           _ ≤ φ ^ n * φ ^ n := hsq

@@ -1,619 +1,565 @@
 import OMAStatements.S_mo_353785
-import Mathlib
 
-namespace OMA.S_mo_353785_pf
+/-!
+The square wave has coefficient `2 / (π i n)` at odd frequencies. Dilation restricts
+the support to multiples of the dilation factor, so the partial-sum coefficient at
+each odd frequency is a truncated Möbius divisor sum times the original coefficient.
+-/
 
-open Real Filter Topology Complex MeasureTheory
+namespace OMA.Proof_mo_353785
+
+open AddCircle Filter MeasureTheory Real Set
+open scoped ENNReal Topology
+
+noncomputable section
+
+private abbrev C := AddCircle (1 : ℝ)
+private abbrev haar : Measure C := AddCircle.haarAddCircle
+private abbrev fc (f : C → ℂ) (n : ℤ) := fourierCoeff f n
+
 open OMA.S_mo_353785
 
-/-- `e k x = exp(2 π i k x)` -/
-noncomputable def ee (c : ℝ) (x : ℝ) : ℂ := Complex.exp (2 * π * I * c * x)
+private def wave : C → ℂ :=
+  AddCircle.liftIco 1 0 (fun x => (sqw x : ℂ))
 
-theorem int_ee_zero_one (k : ℤ) :
-    ∫ x in (0:ℝ)..1, ee k x = if k = 0 then 1 else 0 := by
-  unfold ee
-  split_ifs with hk
-  · subst hk; simp
-  · have hc : (2 * π * I * (k : ℂ)) ≠ 0 := by
-      have : (k : ℂ) ≠ 0 := by exact_mod_cast hk
-      have hpi : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-      simp [hpi, I_ne_zero, this]
-    have h := integral_exp_mul_complex (a := 0) (b := 1) hc
-    simp only [Complex.ofReal_intCast] at h ⊢
-    rw [h]
-    have h1 : Complex.exp (2 * π * I * k * ((1:ℝ):ℂ)) = 1 := by
-      rw [Complex.ofReal_one, mul_one, show (2 * π * I * k : ℂ) = k * (2 * π * I) by ring]
-      exact Complex.exp_int_mul_two_pi_mul_I k
-    rw [h1]; simp
+private lemma wave_coe (x : ℝ) : wave (x : C) = (sqw x : ℂ) := by
+  have hx : Int.fract x ∈ Ico (0 : ℝ) 1 := ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
+  rw [← AddCircle.coe_fract x, wave, AddCircle.liftIco_zero_coe_apply hx]
+  simp [sqw, Int.fract_fract]
 
-theorem exp_neg_pi_int (m : ℤ) :
-    Complex.exp (-(π * I * m)) = if Even m then 1 else -1 := by
-  obtain ⟨k, rfl | rfl⟩ := Int.even_or_odd' m
-  · rw [if_pos (by simp)]
-    rw [show -(π * I * ((2 * k : ℤ) : ℂ)) = ((-k : ℤ) : ℂ) * (2 * π * I) by push_cast; ring]
-    exact Complex.exp_int_mul_two_pi_mul_I _
-  · rw [if_neg (by rw [Int.not_even_iff_odd]; exact ⟨k, rfl⟩)]
-    rw [show -(π * I * ((2 * k + 1 : ℤ) : ℂ)) = ((-k : ℤ) : ℂ) * (2 * π * I) + (-(π * I)) by
-      push_cast; ring, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, one_mul,
-      Complex.exp_neg, Complex.exp_pi_mul_I]
-    norm_num
+private lemma measurable_wave : Measurable wave := by
+  have h : Measurable sqw := by
+    unfold sqw
+    apply Measurable.ite
+    · exact (measurableSet_lt measurable_const measurable_fract).inter
+        (measurableSet_lt measurable_fract measurable_const)
+    · exact measurable_const
+    · exact Measurable.ite (measurableSet_lt measurable_const measurable_fract)
+        measurable_const measurable_const
+  have hm : Measurable (fun x : C => ((AddCircle.equivIco 1 0 x) : ℝ)) :=
+    measurable_subtype_coe.comp (AddCircle.measurableEquivIco 1 0).measurable
+  exact Complex.continuous_ofReal.measurable.comp (h.comp hm)
 
-theorem sqw_add_int (u : ℝ) (j : ℤ) : sqw (u + j) = sqw u := by
-  unfold sqw; rw [Int.fract_add_intCast]
+private lemma norm_wave_le_one (x : C) : ‖wave x‖ ≤ 1 := by
+  induction x using QuotientAddGroup.induction_on with
+  | _ x =>
+    rw [show wave (QuotientAddGroup.mk x) = wave (x : C) from rfl, wave_coe, Complex.norm_real]
+    unfold sqw
+    split_ifs <;> norm_num
 
-theorem sqw_eq_one {x : ℝ} (h0 : 0 < x) (h1 : x < 1 / 2) : sqw x = 1 := by
-  have : Int.fract x = x := Int.fract_eq_self.mpr ⟨h0.le, by linarith⟩
-  unfold sqw; rw [this, if_pos ⟨h0, h1⟩]
+private def kernel (n : ℤ) : ℂ := 2 / ((π : ℂ) * Complex.I * n)
 
-theorem sqw_eq_neg_one {x : ℝ} (h0 : 1 / 2 < x) (h1 : x < 1) : sqw x = -1 := by
-  have : Int.fract x = x := Int.fract_eq_self.mpr ⟨by linarith, h1⟩
-  unfold sqw; rw [this, if_neg (by intro h; linarith [h.2]), if_pos h0]
-
-theorem measurable_sqw : Measurable sqw := by
-  unfold sqw
-  refine Measurable.ite ?_ measurable_const (Measurable.ite ?_ measurable_const measurable_const)
-  · exact (measurableSet_lt measurable_const measurable_fract).inter
-      (measurableSet_lt measurable_fract measurable_const)
-  · exact measurableSet_lt measurable_const measurable_fract
-
-theorem abs_sqw_le (x : ℝ) : |sqw x| ≤ 1 := by
-  unfold sqw; split_ifs <;> norm_num
-
-theorem ee_cont (c : ℝ) : Continuous (ee c) := by
-  unfold ee; fun_prop
-
-theorem ii_ee_sqw (c : ℝ) (a b : ℝ) :
-    IntervalIntegrable (fun x => ee c x * (sqw x : ℂ)) volume a b := by
-  refine (intervalIntegrable_iff).mpr ?_
-  refine Integrable.mono' (g := fun _ => (1:ℝ)) (integrableOn_const (by simp) (by simp)) ?_ ?_
-  · exact ((ee_cont c).aestronglyMeasurable.mul
-      (Complex.measurable_ofReal.comp measurable_sqw).aestronglyMeasurable).restrict
-  · refine Eventually.of_forall fun x => ?_
-    rw [norm_mul, show ‖ee c x‖ = 1 by unfold ee; rw [Complex.norm_exp]; simp, one_mul,
-      Complex.norm_real, Real.norm_eq_abs]
-    exact abs_sqw_le x
-
-/-- Fourier coefficient of the square wave. -/
-noncomputable def shat (m : ℤ) : ℂ := if Odd m then 2 / (π * I * m) else 0
-
-theorem coef_sqw (m : ℤ) :
-    ∫ x in (0:ℝ)..1, ee (-m) x * (sqw x : ℂ) = shat m := by
-  have hsplit := (intervalIntegral.integral_add_adjacent_intervals (ii_ee_sqw (-m) 0 (1/2))
-    (ii_ee_sqw (-m) (1/2) 1))
-  rw [← hsplit]
-  have e1 : ∫ x in (0:ℝ)..1/2, ee (-m) x * (sqw x : ℂ) = ∫ x in (0:ℝ)..1/2, ee (-m) x := by
-    apply intervalIntegral.integral_congr_ae
-    filter_upwards [Measure.ae_ne volume (1/2 : ℝ)] with x hx hmem
-    rw [Set.uIoc_of_le (by norm_num)] at hmem
-    rw [sqw_eq_one hmem.1 (lt_of_le_of_ne hmem.2 hx)]; simp
-  have e2 : ∫ x in (1/2:ℝ)..1, ee (-m) x * (sqw x : ℂ) = ∫ x in (1/2:ℝ)..1, -ee (-m) x := by
-    apply intervalIntegral.integral_congr_ae
-    filter_upwards [Measure.ae_ne volume (1 : ℝ)] with x hx hmem
-    rw [Set.uIoc_of_le (by norm_num)] at hmem
-    rw [sqw_eq_neg_one hmem.1 (lt_of_le_of_ne hmem.2 hx)]; simp
-  rw [e1, e2, intervalIntegral.integral_neg]
-  unfold ee shat
-  by_cases hm : m = 0
-  · subst hm; norm_num
-  have hc : (2 * π * I * ((-(m:ℝ) : ℝ) : ℂ)) ≠ 0 := by
-    have : (m : ℂ) ≠ 0 := by exact_mod_cast hm
-    have hpi : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+private lemma fourier_half (n : ℤ) :
+    fourier (-n) ((1 / 2 : ℝ) : C) = (-1 : ℂ) ^ (-n) := by
+  rw [fourier_coe_apply]
+  have h : 2 * (π : ℂ) * Complex.I * ((-n : ℤ) : ℂ) * ((1 / 2 : ℝ) : ℂ) /
+      ((1 : ℝ) : ℂ) = ((-n : ℤ) : ℂ) * ((π : ℂ) * Complex.I) := by
     push_cast
-    simp [hpi, I_ne_zero, this]
-  rw [integral_exp_mul_complex hc, integral_exp_mul_complex hc]
-  have h1 : Complex.exp (2 * π * I * ((-(m:ℝ) : ℝ) : ℂ) * ((1:ℝ):ℂ)) = 1 := by
-    rw [Complex.ofReal_one, mul_one, show (2 * π * I * ((-(m:ℝ) : ℝ) : ℂ)) = ((-m : ℤ) : ℂ) * (2 * π * I) by
-      push_cast; ring]
-    exact Complex.exp_int_mul_two_pi_mul_I _
-  have h2 : Complex.exp (2 * π * I * ((-(m:ℝ) : ℝ) : ℂ) * (((1:ℝ)/2 : ℝ) : ℂ)) =
-      if Even m then 1 else -1 := by
-    rw [← exp_neg_pi_int]; congr 1; push_cast; ring
-  rw [h1, h2]
-  simp only [Complex.ofReal_zero, mul_zero, Complex.exp_zero]
-  have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm
-  have hpi : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  split_ifs with he ho ho
-  · exact absurd ho (Int.not_odd_iff_even.mpr he)
-  · simp
-  · push_cast
-    field_simp
     ring
-  · exact absurd (Int.not_even_iff_odd.mp he) ho
+  rw [h, Complex.exp_int_mul, Complex.exp_pi_mul_I]
 
-theorem ee_add (c u v : ℝ) : ee c (u + v) = ee c v * ee c u := by
-  unfold ee; rw [← Complex.exp_add]; congr 1; push_cast; ring
-
-theorem ee_nat (c : ℝ) (j : ℕ) : ee c j = (Complex.exp (2 * π * I * c)) ^ j := by
-  unfold ee; rw [← Complex.exp_nat_mul]; congr 1; push_cast; ring
-
-theorem coef_dil (a : ℕ) (ha : 0 < a) (n : ℤ) :
-    ∫ x in (0:ℝ)..1, ee (-n) x * (sqw (a * x) : ℂ) = if (a:ℤ) ∣ n then shat (n / a) else 0 := by
-  have ha' : (a : ℝ) ≠ 0 := by exact_mod_cast ha.ne'
-  have haC : (a : ℂ) ≠ 0 := by exact_mod_cast ha.ne'
-  set c : ℝ := -(n:ℝ) / a with hcdef
-  set g : ℝ → ℂ := fun u => ee c u * (sqw u : ℂ) with hg
-  have hga : ∀ x : ℝ, ee (-n) x * (sqw (a * x) : ℂ) = g (a * x) := by
-    intro x; simp only [hg, ee]; congr 2; rw [hcdef]; push_cast; field_simp
-  simp_rw [hga]
-  rw [intervalIntegral.integral_comp_mul_left (fun x => g x) ha', mul_zero, mul_one]
-  have hsum := intervalIntegral.sum_integral_adjacent_intervals (f := g) (μ := volume)
-    (a := fun j : ℕ => (j : ℝ)) (n := a) (fun k _ => ii_ee_sqw c _ _)
-  simp only [Nat.cast_zero] at hsum
-  rw [← hsum]
-  have hj : ∀ j : ℕ, ∫ x in (j:ℝ)..((j + 1 : ℕ) : ℝ), g x = ee c j * ∫ x in (0:ℝ)..1, g x := by
-    intro j
-    have := intervalIntegral.integral_comp_add_right (fun x => g x) (a := 0) (b := 1) (j : ℝ)
-    rw [zero_add, show (1:ℝ) + j = ((j + 1 : ℕ) : ℝ) by push_cast; ring] at this
-    rw [← this, ← intervalIntegral.integral_const_mul]
-    congr 1; ext x
-    simp only [hg]
-    rw [ee_add, show ((j:ℝ)) = ((j:ℤ):ℝ) by simp, sqw_add_int]
-    ring
-  simp_rw [hj]
-  rw [← Finset.sum_mul]
-  simp_rw [ee_nat]
-  split_ifs with hdiv
-  · obtain ⟨q, rfl⟩ := hdiv
-    have hq : ((a:ℤ) * q) / (a:ℤ) = q := by
-      rw [Int.mul_ediv_cancel_left]; exact_mod_cast ha.ne'
-    rw [hq]
-    have hc : c = -(q:ℝ) := by rw [hcdef]; push_cast; field_simp
-    have h1 : Complex.exp (2 * π * I * c) = 1 := by
-      rw [hc, show (2 * π * I * (((-(q:ℝ)):ℝ):ℂ)) = ((-q : ℤ) : ℂ) * (2 * π * I) by push_cast; ring]
-      exact Complex.exp_int_mul_two_pi_mul_I _
-    rw [h1]
-    simp only [one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    have hJ : ∫ x in (0:ℝ)..1, g x = shat q := by
-      rw [← coef_sqw q]; simp only [hg, hc]
-    rw [hJ, Complex.real_smul]
-    push_cast
-    field_simp
-  · have hz1 : Complex.exp (2 * π * I * c) ≠ 1 := by
-      intro h
-      rw [Complex.exp_eq_one_iff] at h
-      obtain ⟨k, hk⟩ := h
-      have hpi : (2 * π * I : ℂ) ≠ 0 := by
-        have : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-        simp [this, I_ne_zero]
-      have hk2 : ((c : ℝ) : ℂ) = (k : ℂ) := by
-        have := hk
-        rw [show (2 * π * I * (c:ℂ)) = (c:ℂ) * (2 * π * I) by ring] at this
-        exact mul_right_cancel₀ hpi this
-      have hk3 : c = (k : ℝ) := by exact_mod_cast hk2
-      apply hdiv
-      refine ⟨-k, ?_⟩
-      rw [hcdef] at hk3
-      have : (n : ℝ) = (a : ℝ) * (-(k:ℝ)) := by field_simp at hk3; linarith
-      exact_mod_cast this
-    have hza : Complex.exp (2 * π * I * c) ^ a = 1 := by
-      rw [← Complex.exp_nat_mul, show ((a:ℂ) * (2 * π * I * (c:ℂ))) = ((-n : ℤ) : ℂ) * (2 * π * I) by
-        rw [hcdef]; push_cast; field_simp]
-      exact Complex.exp_int_mul_two_pi_mul_I _
-    rw [geom_sum_eq hz1, hza, sub_self, zero_div, zero_mul, smul_zero]
-
-theorem ii_ee_bdd (c : ℝ) {g : ℝ → ℝ} (hg : Measurable g) (C : ℝ) (hC : ∀ x, |g x| ≤ C)
-    (a b : ℝ) : IntervalIntegrable (fun x => ee c x * (g x : ℂ)) volume a b := by
-  refine (intervalIntegrable_iff).mpr ?_
-  refine Integrable.mono' (g := fun _ => C) (integrableOn_const (by simp) (by simp)) ?_ ?_
-  · exact ((ee_cont c).aestronglyMeasurable.mul
-      (Complex.measurable_ofReal.comp hg).aestronglyMeasurable).restrict
-  · refine Eventually.of_forall fun x => ?_
-    rw [norm_mul, show ‖ee c x‖ = 1 by unfold ee; rw [Complex.norm_exp]; simp, one_mul,
-      Complex.norm_real, Real.norm_eq_abs]
-    exact hC x
-
-theorem coef_sin (n : ℤ) :
-    ∫ x in (0:ℝ)..1, ee (-n) x * ((Real.sin (2 * π * x) : ℝ) : ℂ) =
-      (I / 2) * ((if n = -1 then 1 else 0) - (if n = 1 then 1 else 0)) := by
-  have h : ∀ x : ℝ, ee (-n) x * ((Real.sin (2 * π * x) : ℝ) : ℂ) =
-      (I / 2) * (ee ((-n - 1 : ℤ) : ℝ) x - ee ((-n + 1 : ℤ) : ℝ) x) := by
-    intro x
-    rw [Complex.ofReal_sin, Complex.sin]
-    unfold ee
-    have e1 : Complex.exp (2 * π * I * (((-n - 1 : ℤ) : ℝ) : ℂ) * x) =
-        Complex.exp (2 * π * I * (((-n : ℝ)) : ℂ) * x) * Complex.exp (-(((2 * π * x : ℝ)) : ℂ) * I) := by
-      rw [← Complex.exp_add]; congr 1; push_cast; ring
-    have e2 : Complex.exp (2 * π * I * (((-n + 1 : ℤ) : ℝ) : ℂ) * x) =
-        Complex.exp (2 * π * I * (((-n : ℝ)) : ℂ) * x) * Complex.exp ((((2 * π * x : ℝ)) : ℂ) * I) := by
-      rw [← Complex.exp_add]; congr 1; push_cast; ring
-    rw [e1, e2]
-    ring
-  simp_rw [h]
-  rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_sub
-    ((ee_cont _).intervalIntegrable _ _) ((ee_cont _).intervalIntegrable _ _),
-    int_ee_zero_one, int_ee_zero_one]
-  congr 2
-  · by_cases hn : n = -1
-    · simp [hn]
-    · rw [if_neg hn, if_neg]; omega
-  · by_cases hn : n = 1
-    · simp [hn]
-    · rw [if_neg hn, if_neg]; omega
-
-noncomputable def cM (M : ℕ) (n : ℤ) : ℂ :=
-  ∫ x in (0:ℝ)..1, ee (-n) x * ((partialSum M x - 4 / π * Real.sin (2 * π * x) : ℝ) : ℂ)
-
-theorem measurable_term (a : ℝ) : Measurable (fun x : ℝ => sqw (a * x)) :=
-  measurable_sqw.comp (measurable_const.mul measurable_id)
-
-theorem cM_formula (M : ℕ) (n : ℤ) : cM M n =
-    (∑ m ∈ Finset.range M, ((ArithmeticFunction.moebius (2 * m + 1) : ℂ) / (2 * m + 1)) *
-      (if (((2 * m + 1 : ℕ)) : ℤ) ∣ n then shat (n / ((2 * m + 1 : ℕ) : ℤ)) else 0)) -
-    (4 / π) * ((I / 2) * ((if n = -1 then 1 else 0) - (if n = 1 then 1 else 0))) := by
-  unfold cM partialSum
-  have h : ∀ x : ℝ, ee (-n) x * (((∑ m ∈ Finset.range M,
-      (ArithmeticFunction.moebius (2 * m + 1) : ℝ) * sqw ((2 * m + 1 : ℝ) * x) / (2 * m + 1)) -
-        4 / π * Real.sin (2 * π * x) : ℝ) : ℂ) =
-      (∑ m ∈ Finset.range M, ((ArithmeticFunction.moebius (2 * m + 1) : ℂ) / (2 * m + 1)) *
-        (ee (-n) x * ((sqw (((2 * m + 1 : ℕ) : ℝ) * x) : ℝ) : ℂ))) -
-      (4 / π) * (ee (-n) x * ((Real.sin (2 * π * x) : ℝ) : ℂ)) := by
-    intro x
-    push_cast
-    rw [mul_sub, Finset.mul_sum]
-    congr 1
-    · refine Finset.sum_congr rfl fun m _ => ?_
-      ring
-    · ring
-  simp_rw [h]
-  rw [intervalIntegral.integral_sub, intervalIntegral.integral_finsetSum,
-    intervalIntegral.integral_const_mul]
-  · congr 1
-    · refine Finset.sum_congr rfl fun m _ => ?_
-      rw [intervalIntegral.integral_const_mul, coef_dil (2 * m + 1) (by omega)]
-    · rw [coef_sin]
-  · intro m _
-    exact (ii_ee_bdd _ (measurable_term _) 1 (fun x => abs_sqw_le _) 0 1).const_mul _
-  · have := IntervalIntegrable.sum (Finset.range M) (fun m _ =>
-      (ii_ee_bdd (-n : ℝ) (measurable_term (((2 * m + 1 : ℕ) : ℝ))) 1 (fun x => abs_sqw_le _) 0 1).const_mul
-        ((ArithmeticFunction.moebius (2 * m + 1) : ℂ) / (2 * m + 1)))
-    rw [Finset.sum_fn] at this
-    exact this
-  · exact (ii_ee_bdd _ (Real.continuous_sin.comp (continuous_const.mul continuous_id)).measurable
-      1 (fun x => Real.abs_sin_le_one _) 0 1).const_mul _
-
-noncomputable def D (M : ℕ) (n : ℤ) : ℤ :=
-  ∑ m ∈ Finset.range M,
-    if ((2 * m + 1 : ℕ) : ℤ) ∣ n ∧ Odd (n / ((2 * m + 1 : ℕ) : ℤ)) then
-      (ArithmeticFunction.moebius (2 * m + 1) : ℤ) else 0
-
-theorem T_eq (M : ℕ) (n : ℤ) (hn : n ≠ 0) :
-    (∑ m ∈ Finset.range M, ((ArithmeticFunction.moebius (2 * m + 1) : ℂ) / (2 * m + 1)) *
-      (if (((2 * m + 1 : ℕ)) : ℤ) ∣ n then shat (n / ((2 * m + 1 : ℕ) : ℤ)) else 0)) =
-    2 / (π * I * n) * (D M n : ℂ) := by
-  unfold D
-  rw [Int.cast_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  have hpi : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  have hnC : (n : ℂ) ≠ 0 := by exact_mod_cast hn
-  have ha : (2 * (m : ℂ) + 1) ≠ 0 := by
-    have : ((2 * m + 1 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast (by omega : 2 * m + 1 ≠ 0)
-    simpa using this
-  by_cases hd : ((2 * m + 1 : ℕ) : ℤ) ∣ n
-  · obtain ⟨q, hq⟩ := hd
-    have hq' : n / ((2 * m + 1 : ℕ) : ℤ) = q := by
-      rw [hq, Int.mul_ediv_cancel_left]; omega
-    have hnq : (n : ℂ) = (2 * m + 1) * q := by rw [hq]; push_cast; ring
-    rw [if_pos ⟨q, hq⟩, hq']
-    unfold shat
-    by_cases ho : Odd q
-    · rw [if_pos ho, if_pos ⟨⟨q, hq⟩, ho⟩]
-      have hqC : (q : ℂ) ≠ 0 := by
-        intro h; apply hnC; rw [hnq, h, mul_zero]
-      rw [hnq]
-      field_simp
-    · rw [if_neg ho, if_neg (fun h => ho h.2)]; simp
-  · rw [if_neg hd, if_neg (fun h => hd h.1)]; simp
-
-theorem sum_moebius_divisors (N : ℕ) :
-    ∑ d ∈ N.divisors, (ArithmeticFunction.moebius d : ℤ) = if N = 1 then 1 else 0 := by
-  have h := congrArg (fun f : ArithmeticFunction ℤ => f N) ArithmeticFunction.moebius_mul_coe_zeta
-  simp only [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.one_apply] at h
-  exact h
-
-theorem D_small (M : ℕ) (n : ℤ) (hn : n ≠ 0) (hlt : n.natAbs < 2 * M) :
-    D M n = if n = 1 ∨ n = -1 then 1 else 0 := by
-  unfold D
-  rcases Int.even_or_odd n with he | ho
-  · rw [Finset.sum_eq_zero, if_neg]
-    · rintro (rfl | rfl) <;> simp at he
-    · intro m _
-      rw [if_neg]
-      rintro ⟨⟨q, hq⟩, hodd⟩
-      have hq' : n / ((2 * m + 1 : ℕ) : ℤ) = q := by
-        rw [hq, Int.mul_ediv_cancel_left]; omega
-      rw [hq'] at hodd
-      have : Odd n := by
-        rw [hq]; exact Odd.mul (by push_cast; exact ⟨m, by ring⟩) hodd
-      exact (Int.not_even_iff_odd.mpr this) he
-  · set N := n.natAbs with hN
-    have hNodd : Odd N := by rw [hN]; exact Int.natAbs_odd.mpr ho
-    have key : ∀ m : ℕ, (((2 * m + 1 : ℕ) : ℤ) ∣ n ∧ Odd (n / ((2 * m + 1 : ℕ) : ℤ))) ↔
-        (2 * m + 1) ∣ N := by
-      intro m
-      constructor
-      · rintro ⟨h, -⟩; rw [hN]; exact Int.natCast_dvd.mp h
-      · intro h
-        have h' : ((2 * m + 1 : ℕ) : ℤ) ∣ n := Int.natCast_dvd.mpr h
-        refine ⟨h', ?_⟩
-        obtain ⟨q, hq⟩ := h'
-        have hq' : n / ((2 * m + 1 : ℕ) : ℤ) = q := by
-          rw [hq, Int.mul_ediv_cancel_left]; omega
-        rw [hq']
-        rw [hq] at ho
-        exact (Int.odd_mul.mp ho).2
-    simp_rw [key]
-    rw [← Finset.sum_filter]
-    have himg : ((Finset.range M).filter (fun m => (2 * m + 1) ∣ N)).image (fun m => 2 * m + 1) =
-        N.divisors := by
-      ext d
-      simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
-      constructor
-      · rintro ⟨m, ⟨-, hm⟩, rfl⟩
-        exact ⟨hm, by rw [hN]; omega⟩
-      · rintro ⟨hd, hN0⟩
-        have hdodd : Odd d := Odd.of_dvd_nat hNodd hd
-        obtain ⟨m, rfl⟩ := hdodd
-        refine ⟨m, ⟨?_, hd⟩, by ring⟩
-        have := Nat.le_of_dvd (Nat.pos_of_ne_zero hN0) hd
-        omega
-    have hsum := Finset.sum_image (s := (Finset.range M).filter (fun m => (2 * m + 1) ∣ N))
-      (f := fun d => (ArithmeticFunction.moebius d : ℤ)) (g := fun m => 2 * m + 1)
-      (fun x _ y _ h => by simp only at h; omega)
-    rw [himg, sum_moebius_divisors] at hsum
-    rw [← hsum]
-    congr 1
-    apply propext
-    rw [hN]
-    omega
-
-theorem D_bound (M : ℕ) (n : ℤ) (hn : n ≠ 0) : |(D M n : ℝ)| ≤ (n.natAbs.divisors.card : ℝ) := by
-  unfold D
-  push_cast
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-  have h1 : ∀ m ∈ Finset.range M, |(if ((2 * m + 1 : ℕ) : ℤ) ∣ n ∧ Odd (n / ((2 * m + 1 : ℕ) : ℤ)) then
-      ((ArithmeticFunction.moebius (2 * m + 1) : ℤ) : ℝ) else 0)| ≤
-      if (2 * m + 1) ∣ n.natAbs then 1 else 0 := by
-    intro m _
-    split_ifs with h h'
-    · have := ArithmeticFunction.abs_moebius_le_one (n := 2 * m + 1)
-      exact_mod_cast this
-    · exact absurd (Int.natCast_dvd.mp h.1) h'
-    · simp
-    · simp
-  refine (Finset.sum_le_sum h1).trans ?_
-  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
-  have : ((Finset.range M).filter (fun m => (2 * m + 1) ∣ n.natAbs)).card ≤ n.natAbs.divisors.card := by
-    apply Finset.card_le_card_of_injOn (fun m => 2 * m + 1)
-    · intro m hm
-      simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_range] at hm
-      simp only [Finset.mem_coe, Nat.mem_divisors]
-      exact ⟨hm.2, by omega⟩
-    · intro x _ y _ h; simp only at h; omega
-  exact_mod_cast this
-
-theorem cM_zero (M : ℕ) : cM M 0 = 0 := by
-  rw [cM_formula]
-  have : ∀ m ∈ Finset.range M, ((ArithmeticFunction.moebius (2 * m + 1) : ℂ) / (2 * m + 1)) *
-      (if (((2 * m + 1 : ℕ)) : ℤ) ∣ (0:ℤ) then shat ((0:ℤ) / ((2 * m + 1 : ℕ) : ℤ)) else 0) = 0 := by
-    intro m _
-    rw [if_pos (dvd_zero _), Int.zero_ediv]
-    simp [shat]
-  rw [Finset.sum_eq_zero this]
-  simp
-
-theorem cM_small (M : ℕ) (n : ℤ) (hn : n ≠ 0) (hlt : n.natAbs < 2 * M) : cM M n = 0 := by
-  rw [cM_formula, T_eq M n hn, D_small M n hn hlt]
-  have hpi : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  by_cases h1 : n = 1
-  · subst h1
-    rw [if_pos (Or.inl rfl), if_pos rfl, if_neg (by omega)]
-    push_cast
-    field_simp
-    rw [Complex.I_sq]; ring
-  by_cases h2 : n = -1
-  · subst h2
-    rw [if_pos (Or.inr rfl), if_pos rfl, if_neg (by omega)]
-    push_cast
-    field_simp
-    rw [Complex.I_sq]; ring
-  · rw [if_neg (by tauto), if_neg h1, if_neg h2]
+private lemma wave_coeff (n : ℤ) : fc wave n = if Odd n then kernel n else 0 := by
+  rw [fc, fourierCoeff_eq_intervalIntegral _ _ 0]
+  simp only [one_div, inv_one, one_smul, zero_add, smul_eq_mul]
+  let e : ℝ → ℂ := fun x => fourier (-n) (x : C)
+  let f : ℝ → ℂ := fun x => e x * wave (x : C)
+  change (∫ x in (0 : ℝ)..1, f x) = _
+  have he : Continuous e := (map_continuous (fourier (-n))).comp (AddCircle.continuous_mk' 1)
+  have hf : ∀ a b : ℝ, IntervalIntegrable f volume a b := by
+    intro a b
+    rw [intervalIntegrable_iff]
+    let : IsFiniteMeasure (volume.restrict (uIoc a b)) :=
+      Real.isFiniteMeasure_restrict_Ioc _ _
+    apply memLp_one_iff_integrable.mp (MemLp.of_bound (μ := volume.restrict (uIoc a b))
+      (he.measurable.mul (measurable_wave.comp AddCircle.measurable_mk')).aestronglyMeasurable 1
+      (ae_of_all _ fun x => ?_))
+    change ‖e x * wave (x : C)‖ ≤ 1
+    rw [norm_mul, show ‖e x‖ = 1 from Circle.norm_coe _, one_mul]
+    exact norm_wave_le_one (x : C)
+  rw [← intervalIntegral.integral_add_adjacent_intervals (hf 0 (1 / 2)) (hf (1 / 2) 1)]
+  have h₁ : (∫ x in (0 : ℝ)..(1 / 2), f x) = ∫ x in (0 : ℝ)..(1 / 2), e x := by
+    apply intervalIntegral.integral_congr_Ioo_of_le (by norm_num)
+    intro x hx
+    have hfx := Int.fract_eq_self.mpr ⟨hx.1.le, hx.2.trans (by norm_num)⟩
+    rw [show f x = e x * wave (x : C) from rfl, wave_coe, sqw, hfx, if_pos ⟨hx.1, hx.2⟩]
     simp
+  have h₂ : (∫ x in (1 / 2 : ℝ)..1, f x) = -(∫ x in (1 / 2 : ℝ)..1, e x) := by
+    rw [← intervalIntegral.integral_neg]
+    apply intervalIntegral.integral_congr_Ioo_of_le (by norm_num)
+    intro x hx
+    have hfx := Int.fract_eq_self.mpr ⟨(by linarith [hx.1]), hx.2⟩
+    rw [show f x = e x * wave (x : C) from rfl, wave_coe, sqw, hfx,
+      if_neg (fun h => hx.1.not_gt h.2), if_pos hx.1]
+    simp
+  rw [h₁, h₂, ← sub_eq_add_neg]
+  by_cases hn : n = 0
+  · subst n
+    norm_num [e, intervalIntegral.integral_const, Complex.real_smul]
+  have hprim (a b : ℝ) : (∫ x in a..b, e x) =
+      (1 / (-2 * (π : ℂ) * Complex.I * n)) * e b -
+        (1 / (-2 * (π : ℂ) * Complex.I * n)) * e a := by
+    apply intervalIntegral.integral_eq_sub_of_hasDerivAt
+    · intro x _
+      simpa only [Complex.ofReal_one] using has_antideriv_at_fourier_neg (T := 1) inferInstance hn x
+    · exact he.intervalIntegrable _ _
+  have e0 : e 0 = 1 := fourier_eval_zero _
+  have e1 : e 1 = 1 := by
+    change fourier (-n) ((1 : ℝ) : C) = 1
+    rw [AddCircle.coe_period]
+    exact fourier_eval_zero _
+  rw [hprim, hprim, e0, e1, show e (1 / 2) = (-1 : ℂ) ^ (-n) from fourier_half n]
+  rcases Int.even_or_odd n with h | h
+  · rw [h.neg.neg_one_zpow, if_neg (Int.not_odd_iff_even.mpr h)]
+    ring
+  · rw [h.neg.neg_one_zpow, if_pos h, kernel]
+    ring
 
-theorem cM_bound (M : ℕ) (hM : 1 ≤ M) (n : ℤ) (hn : n ≠ 0) :
-    ‖cM M n‖ ≤ 2 * (n.natAbs.divisors.card : ℝ) / (π * n.natAbs) := by
-  have hN : (0 : ℝ) < n.natAbs := by exact_mod_cast Int.natAbs_pos.mpr hn
-  have hrhs : 0 ≤ 2 * (n.natAbs.divisors.card : ℝ) / (π * n.natAbs) := by positivity
-  by_cases hlt : n.natAbs < 2 * M
-  · rw [cM_small M n hn hlt, norm_zero]; exact hrhs
-  have h1 : n ≠ 1 := by intro h; subst h; simp at hlt; omega
-  have h2 : n ≠ -1 := by intro h; subst h; simp at hlt; omega
-  rw [cM_formula, T_eq M n hn, if_neg h1, if_neg h2]
-  simp only [sub_self, mul_zero, sub_zero]
-  rw [norm_mul, norm_div, norm_mul, norm_mul, Complex.norm_I, Complex.norm_real,
-    Complex.norm_intCast, Complex.norm_ofNat, Real.norm_eq_abs, abs_of_pos Real.pi_pos, mul_one]
-  have hb := D_bound M n hn
-  have : |(n : ℝ)| = (n.natAbs : ℝ) := by rw [Nat.cast_natAbs, Int.cast_abs]
-  rw [this, show ‖((D M n : ℤ) : ℂ)‖ = |((D M n : ℤ) : ℝ)| by rw [Complex.norm_intCast]]
-  rw [div_mul_eq_mul_div]
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  nlinarith
+private def stretch (d : ℕ) (x : C) : ℂ := wave ((d : ℤ) • x)
 
-theorem card_divisors_le_two_sqrt (N : ℕ) : (N.divisors.card : ℝ) ≤ 2 * Real.sqrt N := by
-  have key : N.divisors.card ≤ 2 * Nat.sqrt N := by
-    rw [← Finset.card_filter_add_card_filter_not (s := N.divisors) (fun d => d * d ≤ N)]
-    have h1 : (N.divisors.filter (fun d => d * d ≤ N)).card ≤ Nat.sqrt N := by
-      have hsub : N.divisors.filter (fun d => d * d ≤ N) ⊆ Finset.Icc 1 (Nat.sqrt N) := by
-        intro d hd
-        simp only [Finset.mem_filter, Nat.mem_divisors] at hd
-        simp only [Finset.mem_Icc]
-        refine ⟨Nat.pos_of_dvd_of_pos hd.1.1 (Nat.pos_of_ne_zero hd.1.2), Nat.le_sqrt.mpr hd.2⟩
-      have := Finset.card_le_card hsub
-      simpa using this
-    have h2 : (N.divisors.filter (fun d => ¬ d * d ≤ N)).card ≤
-        (N.divisors.filter (fun d => d * d ≤ N)).card := by
-      apply Finset.card_le_card_of_injOn (fun d => N / d)
-      · intro d hd
-        simp only [Finset.coe_filter, Nat.mem_divisors, Set.mem_ofPred_eq] at hd
-        simp only [Finset.coe_filter, Nat.mem_divisors, Set.mem_ofPred_eq]
-        obtain ⟨⟨hdN, hN0⟩, hdd⟩ := hd
-        refine ⟨⟨Nat.div_dvd_of_dvd hdN, hN0⟩, ?_⟩
-        have hNd : d * (N / d) = N := Nat.mul_div_cancel' hdN
-        have hlt : N / d < d := by
-          by_contra hc
-          push Not at hc
-          apply hdd
-          calc d * d ≤ d * (N / d) := Nat.mul_le_mul_left _ hc
-            _ = N := hNd
-        calc N / d * (N / d) ≤ d * (N / d) := Nat.mul_le_mul_right _ hlt.le
-          _ = N := hNd
-      · intro x hx y hy hxy
-        simp only [Finset.coe_filter, Nat.mem_divisors, Set.mem_ofPred_eq] at hx hy
-        simp only at hxy
-        rw [← Nat.div_div_self hx.1.1 hx.1.2, hxy, Nat.div_div_self hy.1.1 hy.1.2]
+private lemma measurable_stretch (d : ℕ) : Measurable (stretch d) :=
+  measurable_wave.comp (continuous_zsmul (d : ℤ)).measurable
+
+private lemma stretch_coe (d : ℕ) (x : ℝ) :
+    stretch d (x : C) = (sqw ((d : ℝ) * x) : ℂ) := by
+  rw [stretch, ← AddCircle.coe_zsmul, wave_coe, zsmul_eq_mul, Int.cast_natCast]
+
+private lemma fourier_arg_add (n : ℤ) (x y : C) :
+    fourier n (x + y) = fourier n x * fourier n y := by
+  simp only [fourier_apply, zsmul_add, AddCircle.toCircle_add, Circle.coe_mul]
+
+private lemma fc_stretch_mul {d : ℕ} (hd : d ≠ 0) (k : ℤ) :
+    fc (stretch d) ((d : ℤ) * k) = fc wave k := by
+  have hmp := Measure.measurePreserving_zsmul haar (n := (d : ℤ)) (by exact_mod_cast hd)
+  let f : C → ℂ := fun x => fourier (-k) x * wave x
+  have hf : Measurable f := (map_continuous (fourier (-k))).measurable.mul measurable_wave
+  have hi := integral_map (μ := haar) hmp.measurable.aemeasurable hf.aestronglyMeasurable
+  rw [hmp.map_eq] at hi
+  change (∫ x, fourier (-((d : ℤ) * k)) x * stretch d x ∂haar) =
+    ∫ x, f x ∂haar
+  rw [hi]
+  congr 1
+  funext x
+  simp only [f, stretch, fourier_apply, ← mul_zsmul]
+  rw [mul_comm (-k), mul_neg]
+
+/-- Translation by `1 / d` fixes the dilated wave and acts on each Fourier mode by a
+root of unity. -/
+private lemma fc_stretch_eq_zero_of_not_dvd {d : ℕ} (hd : d ≠ 0) {n : ℤ}
+    (hn : ¬ (d : ℤ) ∣ n) : fc (stretch d) n = 0 := by
+  let u : C := (((1 : ℝ) / d : ℝ) : C)
+  have hdR : (d : ℝ) ≠ 0 := by exact_mod_cast hd
+  have hu : (d : ℤ) • u = 0 := by
+    change (d : ℤ) • (((1 : ℝ) / d : ℝ) : C) = 0
+    rw [← AddCircle.coe_zsmul, zsmul_eq_mul, Int.cast_natCast,
+      mul_one_div_cancel hdR, AddCircle.coe_period]
+  have hne : fourier (-n) u ≠ 1 := by
+    intro he
+    have htc : AddCircle.toCircle ((-n) • u) = AddCircle.toCircle (0 : C) := by
+      apply Subtype.ext
+      simpa only [← fourier_apply, fourier_zero'] using he
+    have hz := AddCircle.injective_toCircle one_ne_zero htc
+    dsimp [u] at hz
+    rw [← AddCircle.coe_zsmul, AddCircle.coe_eq_zero_iff] at hz
+    obtain ⟨k, hk⟩ := hz
+    simp only [zsmul_eq_mul, mul_one, Int.cast_neg, mul_one_div] at hk
+    have hreal : (n : ℝ) = (d : ℝ) * ((-k : ℤ) : ℝ) := by
+      have hk' := (eq_div_iff hdR).mp hk
+      push_cast
+      linarith
+    apply hn
+    refine ⟨-k, ?_⟩
+    exact_mod_cast hreal
+  let f : C → ℂ := fun x => fourier (-n) x * stretch d x
+  have hp (x : C) : f (x + u) = fourier (-n) u * f x := by
+    simp only [f, stretch, zsmul_add, hu, add_zero, fourier_arg_add]
+    ring
+  have ht := integral_add_right_eq_self (μ := haar) f u
+  simp_rw [hp, integral_const_mul] at ht
+  have hz : (fourier (-n) u - 1) * (∫ x, f x ∂haar) = 0 := by
+    rwa [sub_mul, one_mul, sub_eq_zero]
+  exact (mul_eq_zero.mp hz).resolve_left (sub_ne_zero.mpr hne)
+
+private lemma fc_stretch {d : ℕ} (hd : Odd d) (n : ℤ) :
+    fc (stretch d) n =
+      if Odd n ∧ d ∣ n.natAbs then (d : ℂ) * kernel n else 0 := by
+  have hd₀ : d ≠ 0 := by
+    intro hc
+    simp [hc] at hd
+  have hd' : Odd (d : ℤ) := by exact_mod_cast hd
+  have hdC : (d : ℂ) ≠ 0 := by exact_mod_cast hd₀
+  have hiff : d ∣ n.natAbs ↔ (d : ℤ) ∣ n := by
+    simpa only [Int.natAbs_natCast] using (Int.natAbs_dvd_natAbs (a := (d : ℤ)) (b := n))
+  by_cases hn : (d : ℤ) ∣ n
+  · obtain ⟨k, rfl⟩ := hn
+    rw [fc_stretch_mul hd₀, wave_coeff]
+    have hdk : d ∣ ((d : ℤ) * k).natAbs := hiff.mpr ⟨k, rfl⟩
+    simp only [hdk, and_true, Int.odd_mul, hd', true_and]
+    split_ifs with hk
+    · have hk₀ : k ≠ 0 := by
+        intro h
+        simp [h] at hk
+      have hkC : (k : ℂ) ≠ 0 := by exact_mod_cast hk₀
+      simp only [kernel, Int.cast_mul, Int.cast_natCast]
+      field_simp
+    · rfl
+  · rw [fc_stretch_eq_zero_of_not_dvd hd₀ hn, if_neg (fun h => hn (hiff.mp h.2))]
+
+private def oddIndex (m : ℕ) : ℕ := 2 * m + 1
+
+private lemma odd_oddIndex (m : ℕ) : Odd (oddIndex m) := ⟨m, rfl⟩
+
+private abbrev mob (d : ℕ) : ℂ := (ArithmeticFunction.moebius d : ℤ)
+
+private def circleSum (M : ℕ) : C → ℂ :=
+  ∑ m ∈ Finset.range M, (mob (oddIndex m) / (oddIndex m : ℂ)) • stretch (oddIndex m)
+
+private def circleSine : C → ℂ :=
+  kernel 1 • (fourier (T := 1) 1 : C → ℂ) +
+    kernel (-1) • (fourier (T := 1) (-1) : C → ℂ)
+
+private def circleError (M : ℕ) : C → ℂ := circleSum M - circleSine
+
+private lemma circleSum_coe (M : ℕ) (x : ℝ) :
+    circleSum M (x : C) = (partialSum M x : ℂ) := by
+  simp only [circleSum, partialSum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, stretch_coe,
+    Complex.ofReal_sum, Complex.ofReal_div, Complex.ofReal_mul, Complex.ofReal_intCast,
+    Complex.ofReal_add, Complex.ofReal_natCast, Complex.ofReal_ofNat, Complex.ofReal_one,
+    oddIndex, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+  apply Finset.sum_congr rfl
+  intro m hm
+  ring
+
+private lemma circleSine_coe (x : ℝ) :
+    circleSine (x : C) = ((4 / π * Real.sin (2 * π * x) : ℝ) : ℂ) := by
+  let t : ℝ := 2 * π * x
+  have hp : fourier 1 (x : C) = Complex.exp ((t : ℂ) * Complex.I) := by
+    rw [fourier_coe_apply]
+    push_cast [t]
+    ring_nf
+  have hn : fourier (-1) (x : C) = Complex.exp ((-(t : ℂ)) * Complex.I) := by
+    rw [fourier_coe_apply]
+    push_cast [t]
+    ring_nf
+  simp only [circleSine, Pi.add_apply, Pi.smul_apply, smul_eq_mul, hp, hn, Complex.exp_mul_I,
+    Complex.cos_neg, Complex.sin_neg, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_ofNat,
+    Complex.ofReal_sin]
+  simp only [t, Complex.ofReal_mul, Complex.ofReal_ofNat]
+  have hpC : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr pi_ne_zero
+  simp only [kernel, Int.cast_one, Int.cast_neg, mul_one]
+  field_simp [hpC, Complex.I_ne_zero]
+  ring
+
+private lemma memLp_stretch (d : ℕ) : MemLp (stretch d) 2 haar :=
+  MemLp.of_bound (measurable_stretch d).aestronglyMeasurable 1
+    (ae_of_all _ fun x => norm_wave_le_one ((d : ℤ) • x))
+
+private lemma memLp_fourier (n : ℤ) : MemLp (fourier (T := 1) n : C → ℂ) 2 haar := by
+  apply MemLp.of_bound (map_continuous (fourier n)).aestronglyMeasurable 1
+  apply ae_of_all
+  intro x
+  rw [fourier_apply, Circle.norm_coe]
+
+private lemma memLp_circleSum (M : ℕ) : MemLp (circleSum M) 2 haar := by
+  apply memLp_finsetSum'
+  intro m hm
+  exact (memLp_stretch _).const_smul _
+
+private lemma memLp_circleSine : MemLp circleSine 2 haar :=
+  ((memLp_fourier 1).const_smul _).add ((memLp_fourier (-1)).const_smul _)
+
+private lemma fc_add {f g : C → ℂ} (hf : Integrable f haar) (hg : Integrable g haar) (n : ℤ) :
+    fc (f + g) n = fc f n + fc g n :=
+  congrFun (fourierCoeff.add hf hg) n
+
+private lemma fc_smul (c : ℂ) (f : C → ℂ) (n : ℤ) :
+    fc (c • f) n = c * fc f n :=
+  fourierCoeff.const_smul f c n
+
+private lemma fc_sub {f g : C → ℂ} (hf : Integrable f haar) (hg : Integrable g haar) (n : ℤ) :
+    fc (f - g) n = fc f n - fc g n := by
+  rw [sub_eq_add_neg, fc_add hf hg.neg, ← neg_one_smul ℂ g, fc_smul, neg_one_mul, sub_eq_add_neg]
+
+private lemma fc_circleSine (n : ℤ) :
+    fc circleSine n = if n.natAbs = 1 then kernel n else 0 := by
+  have hi (k : ℤ) : Integrable (kernel k • (fourier (T := 1) k : C → ℂ)) haar :=
+    MemLp.integrable (by norm_num) ((memLp_fourier k).const_smul _)
+  have h (k : ℤ) : fc (fourier (T := 1) k) n = if n = k then 1 else 0 := by
+    change fourierCoeff (fourier (T := 1) k) n = _
+    rw [fourierCoeff_fourier, Pi.single_apply]
+  rw [circleSine, fc_add (hi 1) (hi (-1)) n, fc_smul, fc_smul, h, h]
+  by_cases hp : n = 1
+  · subst n
+    norm_num
+  by_cases hn : n = -1
+  · subst n
+    norm_num
+  have ha : n.natAbs ≠ 1 := by omega
+  simp [hp, hn, ha]
+
+private def truncatedDivisors (n M : ℕ) : Finset ℕ :=
+  n.divisors.filter (fun d => d < 2 * M)
+
+private lemma sum_oddIndex (M n : ℕ) (hn : Odd n) :
+    (∑ m ∈ Finset.range M, if oddIndex m ∣ n then mob (oddIndex m) else 0) =
+      ∑ d ∈ truncatedDivisors n M, mob d := by
+  have hn0 : n ≠ 0 := by
+    intro h
+    simp [h] at hn
+  rw [← Finset.sum_filter]
+  refine Finset.sum_bij (fun m _ => oddIndex m) ?_ ?_ ?_ (fun _ _ => rfl)
+  · intro m hm
+    obtain ⟨hm, hmn⟩ := Finset.mem_filter.mp hm
+    have hm' := Finset.mem_range.mp hm
+    apply Finset.mem_filter.mpr
+    exact ⟨Nat.mem_divisors.mpr ⟨hmn, hn0⟩, by dsimp [oddIndex]; omega⟩
+  · intro a ha b hb hab
+    dsimp [oddIndex] at hab
     omega
-  have h3 : ((2 * Nat.sqrt N : ℕ) : ℝ) ≤ 2 * Real.sqrt N := by
-    push_cast
-    linarith [Real.nat_sqrt_le_real_sqrt (a := N)]
-  exact le_trans (by exact_mod_cast key) h3
+  · intro d hd
+    obtain ⟨hd, hdM⟩ := Finset.mem_filter.mp hd
+    have hdvd := Nat.dvd_of_mem_divisors hd
+    obtain ⟨k, hk⟩ := hdvd
+    have hodd : Odd d := (Nat.odd_mul.mp (hk ▸ hn)).1
+    obtain ⟨m, hm⟩ := hodd
+    have he : oddIndex m = d := hm.symm
+    refine ⟨m, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, he.symm ▸ Nat.dvd_of_mem_divisors hd⟩, he⟩
+    unfold oddIndex at he
+    omega
 
-noncomputable def gz : ArithmeticFunction ℂ := (ArithmeticFunction.zeta : ArithmeticFunction ℂ) * (ArithmeticFunction.zeta : ArithmeticFunction ℂ)
+private lemma fc_circleSum (M : ℕ) (n : ℤ) :
+    fc (circleSum M) n =
+      if Odd n then kernel n * (∑ d ∈ truncatedDivisors n.natAbs M, mob d) else 0 := by
+  have hi (m : ℕ) : Integrable
+      ((mob (oddIndex m) / (oddIndex m : ℂ)) • stretch (oddIndex m)) haar :=
+    MemLp.integrable (by norm_num) ((memLp_stretch _).const_smul _)
+  have h := congrFun (fourierCoeff.sum (Finset.range M)
+    (fun m => (mob (oddIndex m) / (oddIndex m : ℂ)) • stretch (oddIndex m))
+    (fun m _ => hi m)) n
+  simp only [Finset.sum_apply] at h
+  change fc (circleSum M) n = ∑ m ∈ Finset.range M,
+    fc ((mob (oddIndex m) / (oddIndex m : ℂ)) • stretch (oddIndex m)) n at h
+  rw [h]
+  simp only [fc_smul, fc_stretch (odd_oddIndex _)]
+  by_cases hn : Odd n
+  · simp only [hn, true_and, if_true]
+    rw [← sum_oddIndex M n.natAbs (Int.natAbs_odd.mpr hn), Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro m hm
+    by_cases hd : oddIndex m ∣ n.natAbs
+    · have hdC : (oddIndex m : ℂ) ≠ 0 := by
+        exact_mod_cast (show oddIndex m ≠ 0 by unfold oddIndex; omega)
+      rw [if_pos hd, if_pos hd]
+      field_simp
+    · simp [hd]
+  · simp [hn]
 
-theorem gz_apply (N : ℕ) : gz N = (N.divisors.card : ℂ) := by
-  unfold gz
-  rw [ArithmeticFunction.coe_zeta_mul_apply]
-  rw [Finset.card_eq_sum_ones, Nat.cast_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply,
-    if_neg (Nat.ne_of_gt (Nat.pos_of_mem_divisors hi))]
+private lemma fc_circleError (M : ℕ) (n : ℤ) :
+    fc (circleError M) n = if Odd n then
+      kernel n * ((∑ d ∈ truncatedDivisors n.natAbs M, mob d) -
+        (if n.natAbs = 1 then 1 else 0)) else 0 := by
+  rw [circleError, fc_sub (MemLp.integrable (by norm_num) (memLp_circleSum M))
+    (MemLp.integrable (by norm_num) memLp_circleSine), fc_circleSum, fc_circleSine]
+  by_cases hn : Odd n
+  · by_cases h : n.natAbs = 1 <;> simp [hn, h, mul_sub]
+  · have h : n.natAbs ≠ 1 := by
+      intro hx
+      apply hn
+      simp [← Int.natAbs_odd, hx]
+    simp [hn, h]
 
-theorem summable_gz : Summable (fun N : ℕ => ‖LSeries.term (fun n => gz n) (3/2 : ℂ) N‖) := by
-  have hz : LSeriesSummable (fun n => ((ArithmeticFunction.zeta : ArithmeticFunction ℂ) n)) (3/2 : ℂ) := by
-    have := (ArithmeticFunction.LSeriesSummable_zeta_iff (s := (3/2 : ℂ))).mpr (by norm_num)
-    refine (LSeriesSummable_congr _ fun {n} _ => ?_).mp this
-    rw [ArithmeticFunction.natCoe_apply]
-  exact summable_norm_iff.mpr (ArithmeticFunction.LSeriesSummable_mul hz hz)
+private lemma sum_mob_divisors (n : ℕ) :
+    (∑ d ∈ n.divisors, mob d) = if n = 1 then 1 else 0 := by
+  have h := congrArg (fun f : ArithmeticFunction ℂ => f n)
+    (ArithmeticFunction.coe_moebius_mul_coe_zeta (R := ℂ))
+  change ((ArithmeticFunction.moebius : ArithmeticFunction ℂ) * ↑ArithmeticFunction.zeta) n =
+    (1 : ArithmeticFunction ℂ) n at h
+  rw [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.one_apply] at h
+  simpa only [ArithmeticFunction.intCoe_apply] using h
 
-theorem norm_term_gz (N : ℕ) (hN : N ≠ 0) :
-    ‖LSeries.term (fun n => gz n) (3/2 : ℂ) N‖ = (N.divisors.card : ℝ) / (N : ℝ) ^ ((3:ℝ)/2) := by
-  rw [LSeries.norm_term_eq, if_neg hN, gz_apply, Complex.norm_natCast]
+private lemma fc_error_eventually_zero (n : ℤ) :
+    ∀ᶠ M : ℕ in atTop, fc (circleError M) n = 0 := by
+  filter_upwards [eventually_ge_atTop n.natAbs] with M hM
+  rw [fc_circleError]
+  by_cases hn : Odd n
+  · have hn0 : n.natAbs ≠ 0 := by
+      intro hz
+      have hh := Int.natAbs_odd.mpr hn
+      simp [hz] at hh
+    have he : truncatedDivisors n.natAbs M = n.natAbs.divisors := by
+      apply Finset.filter_eq_self.mpr
+      intro d hd
+      have h := Nat.divisor_le hd
+      omega
+    rw [if_pos hn, he, sum_mob_divisors, sub_self, mul_zero]
+  · rw [if_neg hn]
+
+private abbrev DivisorPair (n : ℕ) := (↥n.divisors) × (↥n.divisors)
+
+/-- A pair of divisors `d, e` of `n` determines a factorization of `n` into four factors.
+The gcd and the two quotients recover the pair. -/
+private def factorPair : (Σ n : ℕ, DivisorPair n) → ℕ × ℕ × ℕ × ℕ
+  | ⟨n, d, e⟩ =>
+      (Nat.gcd d e, (d : ℕ) / Nat.gcd d e, (e : ℕ) / Nat.gcd d e, n / Nat.lcm d e)
+
+private def factorProduct (a : ℕ × ℕ × ℕ × ℕ) : ℕ := a.1 * a.2.1 * a.2.2.1 * a.2.2.2
+
+private lemma factorPair_prod (x : Σ n : ℕ, DivisorPair n) :
+    factorProduct (factorPair x) = x.1 := by
+  obtain ⟨n, d, e⟩ := x
+  let g := Nat.gcd d.val e.val
+  let l := Nat.lcm d.val e.val
+  have hg : 0 < g := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_mem_divisors d.property)
+  have hl : l ∣ n := Nat.lcm_dvd (Nat.dvd_of_mem_divisors d.property)
+    (Nat.dvd_of_mem_divisors e.property)
+  have hd : g * (d.val / g) = d.val := Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)
+  have he : g * (e.val / g) = e.val := Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
+  have h : g * (d.val / g) * (e.val / g) = l := by
+    apply Nat.eq_of_mul_eq_mul_left hg
+    calc
+      g * (g * (d.val / g) * (e.val / g)) =
+        (g * (d.val / g)) * (g * (e.val / g)) := by ring
+      _ = g * l := by rw [hd, he, Nat.gcd_mul_lcm]
+  change g * (d.val / g) * (e.val / g) * (n / l) = n
+  rw [h, Nat.mul_div_cancel' hl]
+
+private lemma factorPair_injective : Function.Injective factorPair := by
+  rintro ⟨n, d, e⟩ ⟨m, d', e'⟩ h
+  have hnm : n = m := (factorPair_prod _).symm.trans ((congrArg factorProduct h).trans (factorPair_prod _))
+  subst m
+  have hd : d = d' := by
+    apply Subtype.ext
+    have hm := congrArg (fun a : ℕ × ℕ × ℕ × ℕ => a.1 * a.2.1) h
+    simpa only [factorPair, Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)] using hm
+  have he : e = e' := by
+    apply Subtype.ext
+    have hm := congrArg (fun a : ℕ × ℕ × ℕ × ℕ => a.1 * a.2.2.1) h
+    simpa only [factorPair, Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)] using hm
+  subst d'
+  subst e'
+  rfl
+
+private lemma summable_divisor_density :
+    Summable (fun n : ℕ => ((n.divisors.card : ℝ) / n) ^ 2) := by
+  let w (n : ℕ) : ℝ := 1 / (n : ℝ) ^ 2
+  have hw : Summable w := Real.summable_one_div_nat_pow.mpr (by decide)
+  have h0 : 0 ≤ w := fun n => by dsimp [w]; positivity
+  have h2 := hw.mul_of_nonneg hw h0 h0
+  have h20 : ∀ a : ℕ × ℕ, 0 ≤ w a.1 * w a.2 := fun a => mul_nonneg (h0 _) (h0 _)
+  have h3 := hw.mul_of_nonneg h2 h0 h20
+  have h30 : ∀ a : ℕ × ℕ × ℕ, 0 ≤ w a.1 * (w a.2.1 * w a.2.2) :=
+    fun a => mul_nonneg (h0 _) (h20 _)
+  have h4 := hw.mul_of_nonneg h3 h0 h30
+  have h := h4.comp_injective factorPair_injective
+  have he (a : ℕ × ℕ × ℕ × ℕ) :
+      w a.1 * (w a.2.1 * (w a.2.2.1 * w a.2.2.2)) = w (factorProduct a) := by
+    simp only [w, factorProduct, Nat.cast_mul, mul_pow, one_div, mul_inv]
+    ac_rfl
+  change Summable (fun x : Σ n : ℕ, DivisorPair n =>
+    w (factorPair x).1 * (w (factorPair x).2.1 *
+      (w (factorPair x).2.2.1 * w (factorPair x).2.2.2))) at h
+  simp_rw [he, factorPair_prod] at h
+  have hs := ((summable_sigma_of_nonneg (f := fun x : Σ n : ℕ, DivisorPair n => w x.1)
+    (fun x => h0 x.1)).mp h).2
+  convert hs using 1
+  funext n
+  rw [tsum_fintype]
+  simp [DivisorPair, Fintype.card_prod, Fintype.card_coe, w]
+  ring
+
+private lemma norm_kernel (n : ℤ) :
+    ‖kernel n‖ = (2 / π) / (n.natAbs : ℝ) := by
+  simp only [kernel, norm_div, norm_mul, Complex.norm_real, Complex.norm_I, mul_one,
+    Complex.norm_intCast]
+  rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast, Real.norm_eq_abs,
+    abs_of_pos pi_pos, div_div]
   norm_num
 
-noncomputable def bnd (n : ℤ) : ℝ := 8 / π ^ 2 * ‖LSeries.term (fun n => gz n) (3/2 : ℂ) n.natAbs‖
+private lemma norm_mob_le_one (d : ℕ) : ‖mob d‖ ≤ 1 := by
+  rw [Complex.norm_intCast, ← Int.cast_abs]
+  exact_mod_cast ArithmeticFunction.abs_moebius_le_one (n := d)
 
-theorem summable_bnd : Summable bnd := by
-  apply Summable.of_nat_of_neg_add_one
-  · simp only [bnd, Int.natAbs_natCast]
-    exact summable_gz.mul_left _
-  · have h := (summable_nat_add_iff 1).mpr summable_gz
-    have h2 := h.mul_left (8 / π ^ 2)
-    refine h2.congr fun n => ?_
-    simp only [bnd]
-    congr 3
+private lemma norm_fc_error_le (M : ℕ) (n : ℤ) :
+    ‖fc (circleError M) n‖ ≤ (4 / π) * ((n.natAbs.divisors.card : ℝ) / n.natAbs) := by
+  rw [fc_circleError]
+  by_cases hn : Odd n
+  · have hn0 : n.natAbs ≠ 0 := by
+      intro hz
+      have hh := Int.natAbs_odd.mpr hn
+      simp [hz] at hh
+    have hc : 1 ≤ n.natAbs.divisors.card :=
+      Finset.card_pos.mpr ⟨1, Nat.one_mem_divisors.mpr hn0⟩
+    have hcR : (1 : ℝ) ≤ n.natAbs.divisors.card := by exact_mod_cast hc
+    let D := truncatedDivisors n.natAbs M
+    have hcard : D.card ≤ n.natAbs.divisors.card :=
+      Finset.card_le_card (Finset.filter_subset _ _)
+    have hcardR : (D.card : ℝ) ≤ n.natAbs.divisors.card := by exact_mod_cast hcard
+    have hsum : ‖∑ d ∈ D, mob d‖ ≤ (D.card : ℝ) := calc
+      ‖∑ d ∈ D, mob d‖ ≤ ∑ d ∈ D, ‖mob d‖ := norm_sum_le _ _
+      _ ≤ ∑ d ∈ D, (1 : ℝ) := Finset.sum_le_sum (fun d _ => norm_mob_le_one d)
+      _ = _ := by simp
+    let a : ℂ := if n.natAbs = 1 then 1 else 0
+    have ha : ‖a‖ ≤ 1 := by
+      dsimp [a]
+      split_ifs <;> simp
+    have hb : ‖(∑ d ∈ D, mob d) - a‖ ≤ 2 * (n.natAbs.divisors.card : ℝ) := by
+      have h := (norm_sub_le (∑ d ∈ D, mob d) a).trans (add_le_add hsum ha)
+      linarith
+    rw [if_pos hn, norm_mul]
+    exact (mul_le_mul_of_nonneg_left hb (norm_nonneg _)).trans_eq (by rw [norm_kernel]; ring)
+  · rw [if_neg hn, norm_zero]
+    positivity
 
-theorem sq_le_bnd (M : ℕ) (hM : 1 ≤ M) (n : ℤ) : ‖cM M n‖ ^ 2 ≤ bnd n := by
-  have hb0 : 0 ≤ bnd n := by unfold bnd; positivity
-  by_cases hn : n = 0
-  · subst hn; rw [cM_zero, norm_zero]; simpa using hb0
-  have hb := cM_bound M hM n hn
-  set N := n.natAbs with hNdef
-  have hN : N ≠ 0 := Int.natAbs_ne_zero.mpr hn
-  have hNpos : (0:ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
-  unfold bnd
-  rw [← hNdef, norm_term_gz N hN]
-  set sN := (N.divisors.card : ℝ)
-  have hs0 : 0 ≤ sN := by positivity
-  have hs := card_divisors_le_two_sqrt N
-  set r := Real.sqrt N with hr
-  have hr0 : 0 < r := Real.sqrt_pos.mpr hNpos
-  have hrr : r * r = N := Real.mul_self_sqrt hNpos.le
-  have hpow : (N : ℝ) ^ ((3:ℝ)/2) = N * r := by
-    rw [show ((3:ℝ)/2) = 1 + 1/2 by norm_num, Real.rpow_add hNpos, Real.rpow_one, ← Real.sqrt_eq_rpow]
-  rw [hpow]
-  have h0 : 0 ≤ ‖cM M n‖ := norm_nonneg _
-  calc ‖cM M n‖ ^ 2 ≤ (2 * sN / (π * N)) ^ 2 := by gcongr
-    _ ≤ 8 / π ^ 2 * (sN / (N * r)) := by
-      have hpi := Real.pi_pos
-      rw [div_pow, ← hrr]
-      rw [div_le_iff₀ (by positivity)]
-      rw [show 8 / π ^ 2 * (sN / (r * r * r)) * (π * (r * r)) ^ 2 = 8 * sN * r by
-        field_simp]
-      nlinarith [mul_le_mul_of_nonneg_left hs hs0]
+private def majorant (n : ℤ) : ℝ :=
+  (4 / π) ^ 2 * ((n.natAbs.divisors.card : ℝ) / n.natAbs) ^ 2
 
-theorem integrable_E (M : ℕ) : MemLp (fun x : ℝ => (((partialSum M x - 4 / π * Real.sin (2 * π * x)) : ℝ) : ℂ)) 2
-    (volume.restrict (Set.Ioc (0:ℝ) 1)) := by
-  have : IsFiniteMeasure (volume.restrict (Set.Ioc (0:ℝ) 1)) := ⟨by simp⟩
-  have hmeas : Measurable (fun x => partialSum M x) := by
-    unfold partialSum
-    exact Finset.measurable_sum _ fun m _ => (measurable_const.mul (measurable_term _)).div_const _
-  refine MemLp.of_bound (C := M + 4 / π) ?_ ?_
-  · exact (Complex.measurable_ofReal.comp (hmeas.sub (measurable_const.mul
-      (Real.continuous_sin.comp (continuous_const.mul continuous_id)).measurable))).aestronglyMeasurable
-  · refine Eventually.of_forall fun x => ?_
-    rw [Complex.norm_real, Real.norm_eq_abs]
-    have h1 : |partialSum M x| ≤ M := by
-      unfold partialSum
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      have : ∀ m ∈ Finset.range M, |(ArithmeticFunction.moebius (2 * m + 1) : ℝ) *
-          sqw ((2 * m + 1 : ℝ) * x) / (2 * m + 1)| ≤ 1 := by
-        intro m _
-        rw [abs_div, abs_mul, abs_of_pos (by positivity : (0:ℝ) < 2 * m + 1)]
-        rw [div_le_one (by positivity)]
-        have hmu : |(ArithmeticFunction.moebius (2 * m + 1) : ℝ)| ≤ 1 := by
-          exact_mod_cast ArithmeticFunction.abs_moebius_le_one
-        have := abs_sqw_le ((2 * m + 1 : ℝ) * x)
-        have hm : (0:ℝ) ≤ m := Nat.cast_nonneg m
-        nlinarith [abs_nonneg ((ArithmeticFunction.moebius (2 * m + 1) : ℝ)),
-          abs_nonneg (sqw ((2 * m + 1 : ℝ) * x))]
-      refine (Finset.sum_le_sum this).trans ?_
-      simp
-    have h2 : |4 / π * Real.sin (2 * π * x)| ≤ 4 / π := by
-      rw [abs_mul, abs_of_pos (by positivity : (0:ℝ) < 4 / π)]
-      have := Real.abs_sin_le_one (2 * π * x)
-      have : 0 < 4 / π := by positivity
-      nlinarith
-    calc |partialSum M x - 4 / π * Real.sin (2 * π * x)|
-        ≤ |partialSum M x| + |4 / π * Real.sin (2 * π * x)| := abs_sub _ _
-      _ ≤ M + 4 / π := add_le_add h1 h2
+private lemma summable_majorant : Summable majorant := by
+  change Summable (fun n : ℤ => (4 / π) ^ 2 * ((n.natAbs.divisors.card : ℝ) / n.natAbs) ^ 2)
+  apply Summable.mul_left
+  rw [summable_int_iff_summable_nat_and_neg]
+  simpa only [Int.natAbs_neg, Int.natAbs_natCast] using
+    And.intro summable_divisor_density summable_divisor_density
 
-theorem parseval (M : ℕ) :
-    ∫ x in (0 : ℝ)..1, (partialSum M x - 4 / π * Real.sin (2 * π * x)) ^ 2 =
-      ∑' n : ℤ, ‖cM M n‖ ^ 2 := by
-  have h := tsum_sq_fourierCoeffOn (zero_lt_one' ℝ) (integrable_E M)
-  have hcoef : ∀ n : ℤ, fourierCoeffOn (zero_lt_one' ℝ)
-      (fun x : ℝ => (((partialSum M x - 4 / π * Real.sin (2 * π * x)) : ℝ) : ℂ)) n = cM M n := by
-    intro n
-    rw [fourierCoeffOn_eq_integral]
-    unfold cM
-    simp only [sub_zero, div_one, one_smul]
-    congr 1
-    ext x
-    rw [fourier_coe_apply]
-    unfold ee
-    congr 2
-    push_cast
-    ring
-  simp_rw [hcoef] at h
-  rw [h]
-  simp only [sub_zero, inv_one, one_smul]
-  congr 1
-  ext x
-  rw [Complex.norm_real, Real.norm_eq_abs, sq_abs]
+private lemma parseval_error (M : ℕ) :
+    (∑' n : ℤ, ‖fc (circleError M) n‖ ^ 2) =
+      ∫ x in (0 : ℝ)..1, (partialSum M x - 4 / π * Real.sin (2 * π * x)) ^ 2 := by
+  have h : MemLp (circleError M) 2 haar := (memLp_circleSum M).sub memLp_circleSine
+  have hP := tsum_sq_fourierCoeff (h.toLp (circleError M))
+  rw [fourierCoeff_congr_ae h.coeFn_toLp] at hP
+  calc
+    _ = ∫ x : C, ‖h.toLp (circleError M) x‖ ^ 2 ∂haar := hP
+    _ = ∫ x : C, ‖circleError M x‖ ^ 2 ∂haar := by
+      apply integral_congr_ae
+      filter_upwards [h.coeFn_toLp] with x hx
+      rw [hx]
+    _ = _ := by
+      rw [AddCircle.integral_haarAddCircle, inv_one, one_smul,
+        ← AddCircle.intervalIntegral_preimage 1 0 (fun x : C => ‖circleError M x‖ ^ 2), zero_add]
+      apply intervalIntegral.integral_congr
+      intro x _
+      change ‖circleError M (x : C)‖ ^ 2 =
+        (partialSum M x - 4 / π * Real.sin (2 * π * x)) ^ 2
+      rw [circleError, Pi.sub_apply, circleSum_coe, circleSine_coe,
+        ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
-end OMA.S_mo_353785_pf
-
-open OMA.S_mo_353785 OMA.S_mo_353785_pf Filter Topology in
-theorem OMA.solution : type_of% @OMA.S_mo_353785.main := by
-  simp_rw [parseval]
+private lemma convergence :
+    Tendsto (fun M : ℕ => ∫ x in (0 : ℝ)..1, (partialSum M x - 4 / π * Real.sin (2 * π * x)) ^ 2)
+      atTop (𝓝 0) := by
   have h := tendsto_tsum_of_dominated_convergence (𝓕 := atTop)
-    (f := fun (M : ℕ) (n : ℤ) => ‖cM M n‖ ^ 2) (g := fun _ => (0:ℝ)) (bound := bnd) summable_bnd
-    (fun n => by
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [eventually_ge_atTop (n.natAbs + 1)] with M hM
-      by_cases hn : n = 0
-      · subst hn; rw [cM_zero, norm_zero]; norm_num
-      · rw [cM_small M n hn (by omega), norm_zero]; norm_num)
-    (by
-      filter_upwards [eventually_ge_atTop 1] with M hM n
-      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      exact sq_le_bnd M hM n)
-  simpa using h
+    (f := fun (M : ℕ) (n : ℤ) => ‖fc (circleError M) n‖ ^ 2)
+    (g := fun _ => (0 : ℝ)) summable_majorant ?_ ?_
+  · simpa only [parseval_error, tsum_zero] using h
+  · intro n
+    apply tendsto_const_nhds.congr'
+    filter_upwards [fc_error_eventually_zero n] with M hM
+    simp [hM]
+  · apply Eventually.of_forall
+    intro M n
+    rw [Real.norm_of_nonneg (sq_nonneg _), majorant, ← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) (norm_fc_error_le M n) 2
+
+end
+
+end OMA.Proof_mo_353785
+
+theorem OMA.solution : type_of% @OMA.S_mo_353785.main :=
+  OMA.Proof_mo_353785.convergence

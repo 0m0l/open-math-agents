@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_269548
 
+open Nat Finset Function Set Fintype
 private lemma fisher_inequality (v k lam : ℕ) (hlam : lam < k) (_hk : k ≤ v)
     (B : Finset (Finset (Fin v)))
     (hcard : ∀ A ∈ B, A.card = k)
@@ -10,7 +11,7 @@ private lemma fisher_inequality (v k lam : ℕ) (hlam : lam < k) (_hk : k ≤ v)
     rw [Fintype.linearIndependent_iff]
     intro c hc
     have h_dot : ∑ x : Fin v, (∑ A : B, c A * indVec A x) ^ 2 = 0 := by
-      refine Finset.sum_eq_zero fun x _ => ?_
+      refine sum_eq_zero fun x _ => ?_
       have hx := congr_fun hc x
       simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hx
       rw [hx, zero_pow two_ne_zero]
@@ -19,19 +20,19 @@ private lemma fisher_inequality (v k lam : ℕ) (hlam : lam < k) (_hk : k ≤ v)
       have h_sq : ∀ x : Fin v, (∑ A : B, c A * indVec A x) ^ 2 =
           ∑ A : B, ∑ C : B, (c A * c C) * (indVec A x * indVec C x) := by
         intro x
-        rw [sq, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun A _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun C _ => ?_
+        rw [sq, sum_mul]
+        refine sum_congr rfl fun A _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun C _ => ?_
         ring
       simp_rw [h_sq]
-      rw [Finset.sum_comm]
+      rw [sum_comm]
       have h_swap : (∑ A : B, ∑ x : Fin v, ∑ C : B, c A * c C * (indVec A x * indVec C x)) =
           ∑ A : B, ∑ C : B, c A * c C * ∑ x : Fin v, indVec A x * indVec C x := by
-        refine Finset.sum_congr rfl fun A _ => ?_
-        rw [Finset.sum_comm]
-        refine Finset.sum_congr rfl fun C _ => ?_
-        rw [← Finset.mul_sum]
+        refine sum_congr rfl fun A _ => ?_
+        rw [sum_comm]
+        refine sum_congr rfl fun C _ => ?_
+        rw [← mul_sum]
       rw [h_swap]
       have h_inner : ∀ A C : B, (∑ x : Fin v, indVec A x * indVec C x) =
           if A = C then (k : ℝ) else (lam : ℝ) := by
@@ -43,7 +44,7 @@ private lemma fisher_inequality (v k lam : ℕ) (hlam : lam < k) (_hk : k ≤ v)
             simp [indVec, hA, hC, Finset.mem_inter]
         have h_sum_inter : (∑ x : Fin v, if x ∈ A.1 ∩ C.1 then (1 : ℝ) else 0) =
             ((A.1 ∩ C.1).card : ℝ) := by
-          rw [Finset.sum_boole]
+          rw [sum_boole]
           congr 2
           ext x
           simp
@@ -57,10 +58,10 @@ private lemma fisher_inequality (v k lam : ℕ) (hlam : lam < k) (_hk : k ≤ v)
       have h_split : (∑ A : B, ∑ C : B, c A * c C * (if A = C then (k : ℝ) else (lam : ℝ))) =
           (∑ A : B, ∑ C : B, if A = C then ((k : ℝ) - (lam : ℝ)) * (c A) ^ 2 else 0) +
             ∑ A : B, ∑ C : B, (lam : ℝ) * (c A * c C) := by
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun A _ => ?_
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun C _ => ?_
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun A _ => ?_
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun C _ => ?_
         by_cases hAC : A = C
         · subst hAC
           simp only [↓reduceIte]
@@ -70,11 +71,11 @@ private lemma fisher_inequality (v k lam : ℕ) (hlam : lam < k) (_hk : k ≤ v)
       rw [h_split]
       have h_diag : (∑ A : B, ∑ C : B, if A = C then ((k : ℝ) - (lam : ℝ)) * (c A) ^ 2 else 0) =
           ((k : ℝ) - (lam : ℝ)) * ∑ A : B, (c A) ^ 2 := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun A _ => ?_
+        rw [mul_sum]
+        refine sum_congr rfl fun A _ => ?_
         simp
       have h_all : (∑ A : B, ∑ C : B, (lam : ℝ) * (c A * c C)) = (lam : ℝ) * (∑ A : B, c A) ^ 2 := by
-        simp_rw [← Finset.mul_sum, ← Finset.sum_mul, sq]
+        simp_rw [← mul_sum, ← sum_mul, sq]
       rw [h_diag, h_all]
     rw [h_dot] at h_expand
     have hkl : (0 : ℝ) < (k : ℝ) - (lam : ℝ) := by
@@ -82,13 +83,13 @@ private lemma fisher_inequality (v k lam : ℕ) (hlam : lam < k) (_hk : k ≤ v)
       linarith
     have h_lam_nonneg : 0 ≤ (lam : ℝ) * (∑ A : B, c A) ^ 2 := by positivity
     have h_sq_nonpos : ((k : ℝ) - (lam : ℝ)) * (∑ A : B, (c A) ^ 2) ≤ 0 := by linarith
-    have h_sum_nonneg : 0 ≤ ∑ A : B, (c A) ^ 2 := Finset.sum_nonneg fun A _ => sq_nonneg _
+    have h_sum_nonneg : 0 ≤ ∑ A : B, (c A) ^ 2 := sum_nonneg fun A _ => sq_nonneg _
     have h_sum_zero : ∑ A : B, (c A) ^ 2 = 0 := by nlinarith
-    rw [Finset.sum_eq_zero_iff_of_nonneg (fun A _ => sq_nonneg (c A))] at h_sum_zero
+    rw [sum_eq_zero_iff_of_nonneg (fun A _ => sq_nonneg (c A))] at h_sum_zero
     intro A
     exact sq_eq_zero_iff.mp (h_sum_zero A (Finset.mem_univ A))
   have h_le := hli.fintype_card_le_finrank
-  rw [Module.finrank_fin_fun ℝ, Fintype.card_coe] at h_le
+  rw [Module.finrank_fin_fun ℝ, card_coe] at h_le
   exact h_le
 
 private lemma deza_theorem (v k : ℕ) (hk2 : 2 ≤ k) (_hkv : k ≤ v)
@@ -103,40 +104,40 @@ private lemma deza_theorem (v k : ℕ) (hk2 : 2 ≤ k) (_hkv : k ≤ v)
     rcases h_sun with ⟨x, hx⟩
     have h_disj : (B : Set (Finset (Fin v))).PairwiseDisjoint (fun A => A.erase x) := by
       intro A hA C hC hne
-      dsimp only [Function.onFun]
+      dsimp only [onFun]
       rw [Finset.disjoint_left]
       intro y hyA hyC
-      have hyx : y ≠ x := (Finset.mem_erase.mp hyA).1
+      have hyx : y ≠ x := (mem_erase.mp hyA).1
       have h_sub : {x, y} ⊆ A ∩ C := by
         intro z hz
         simp only [Finset.mem_insert, Finset.mem_singleton] at hz
         rcases hz with rfl | rfl
         · exact Finset.mem_inter.mpr ⟨hx A hA, hx C hC⟩
-        · exact Finset.mem_inter.mpr ⟨(Finset.mem_erase.mp hyA).2, (Finset.mem_erase.mp hyC).2⟩
+        · exact Finset.mem_inter.mpr ⟨(mem_erase.mp hyA).2, (mem_erase.mp hyC).2⟩
       have h2 : 2 ≤ (A ∩ C).card := by
-        have hpair : ({x, y} : Finset (Fin v)).card = 2 := Finset.card_pair hyx.symm
+        have hpair : ({x, y} : Finset (Fin v)).card = 2 := card_pair hyx.symm
         rw [← hpair]
-        exact Finset.card_le_card h_sub
+        exact card_le_card h_sub
       have h1 : (A ∩ C).card = 1 := hinter A hA C hC hne
       omega
-    have h_biUnion_sub : B.biUnion (fun A => A.erase x) ⊆ Finset.univ.erase x := by
+    have h_biUnion_sub : B.biUnion (fun A => A.erase x) ⊆ univ.erase x := by
       intro y hy
       rw [Finset.mem_biUnion] at hy
       rcases hy with ⟨A, _, hyA⟩
-      exact Finset.mem_erase.mpr ⟨(Finset.mem_erase.mp hyA).1, Finset.mem_univ y⟩
+      exact mem_erase.mpr ⟨(mem_erase.mp hyA).1, Finset.mem_univ y⟩
     have h_card_biUnion : (B.biUnion (fun A => A.erase x)).card = B.card * (k - 1) := by
-      rw [Finset.card_biUnion h_disj]
+      rw [card_biUnion h_disj]
       calc ∑ A ∈ B, (A.erase x).card
           = ∑ _A ∈ B, (k - 1) := by
-              refine Finset.sum_congr rfl fun A hA => ?_
-              rw [Finset.card_erase_of_mem (hx A hA), hcard A hA]
+              refine sum_congr rfl fun A hA => ?_
+              rw [card_erase_of_mem (hx A hA), hcard A hA]
         _ = B.card * (k - 1) := by simp
     have h_mul_le : B.card * (k - 1) ≤ v - 1 := by
       rw [← h_card_biUnion]
       calc (B.biUnion (fun A => A.erase x)).card
-          ≤ (Finset.univ.erase x).card := Finset.card_le_card h_biUnion_sub
-        _ = v - 1 := by simp [Finset.card_erase_of_mem]
-    exact (Nat.le_div_iff_mul_le (by omega : 0 < k - 1)).mpr h_mul_le
+          ≤ (univ.erase x).card := card_le_card h_biUnion_sub
+        _ = v - 1 := by simp [card_erase_of_mem]
+    exact (le_div_iff_mul_le (by omega : 0 < k - 1)).mpr h_mul_le
   · right
     push Not at h_sun
     rcases B.eq_empty_or_nonempty with rfl | ⟨A₀, hA₀⟩
@@ -148,11 +149,11 @@ private lemma deza_theorem (v k : ℕ) (hk2 : 2 ≤ k) (_hkv : k ≤ v)
       have h_ne_C : ∀ A ∈ Sx, A ≠ C := by
         intro A hA hAC
         rw [hAC] at hA
-        exact hxC (Finset.mem_filter.mp hA).2
+        exact hxC (mem_filter.mp hA).2
       have h_nonempty : ∀ A ∈ Sx, (A ∩ C).Nonempty := by
         intro A hA
-        have h1 : (A ∩ C).card = 1 := hinter A (Finset.mem_filter.mp hA).1 C hC (h_ne_C A hA)
-        exact Finset.card_pos.mp (by omega)
+        have h1 : (A ∩ C).card = 1 := hinter A (mem_filter.mp hA).1 C hC (h_ne_C A hA)
+        exact card_pos.mp (by omega)
       let f : Finset (Fin v) → Fin v := fun A =>
         if h : (A ∩ C).Nonempty then h.choose else x
       have hf_mem : ∀ A ∈ Sx, f A ∈ A ∩ C := by
@@ -160,7 +161,7 @@ private lemma deza_theorem (v k : ℕ) (hk2 : 2 ≤ k) (_hkv : k ≤ v)
         dsimp [f]
         rw [dif_pos (h_nonempty A hA)]
         exact (h_nonempty A hA).choose_spec
-      have hf_inj : Set.InjOn f (Sx : Set (Finset (Fin v))) := by
+      have hf_inj : InjOn f (Sx : Set (Finset (Fin v))) := by
         intro A₁ hA₁ A₂ hA₂ heq
         by_contra hne
         have h1 : f A₁ ∈ A₁ ∩ C := hf_mem A₁ hA₁
@@ -168,8 +169,8 @@ private lemma deza_theorem (v k : ℕ) (hk2 : 2 ≤ k) (_hkv : k ≤ v)
         rw [← heq] at h2
         have hyC : f A₁ ∈ C := (Finset.mem_inter.mp h1).2
         have hyx : f A₁ ≠ x := fun h => hxC (h ▸ hyC)
-        have hx1 : x ∈ A₁ := (Finset.mem_filter.mp hA₁).2
-        have hx2 : x ∈ A₂ := (Finset.mem_filter.mp hA₂).2
+        have hx1 : x ∈ A₁ := (mem_filter.mp hA₁).2
+        have hx2 : x ∈ A₂ := (mem_filter.mp hA₂).2
         have h_sub : {x, f A₁} ⊆ A₁ ∩ A₂ := by
           intro z hz
           simp only [Finset.mem_insert, Finset.mem_singleton] at hz
@@ -177,11 +178,11 @@ private lemma deza_theorem (v k : ℕ) (hk2 : 2 ≤ k) (_hkv : k ≤ v)
           · exact Finset.mem_inter.mpr ⟨hx1, hx2⟩
           · exact Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp h1).1, (Finset.mem_inter.mp h2).1⟩
         have h2card : 2 ≤ (A₁ ∩ A₂).card := by
-          have hpair : ({x, f A₁} : Finset (Fin v)).card = 2 := Finset.card_pair hyx.symm
+          have hpair : ({x, f A₁} : Finset (Fin v)).card = 2 := card_pair hyx.symm
           rw [← hpair]
-          exact Finset.card_le_card h_sub
+          exact card_le_card h_sub
         have h1card : (A₁ ∩ A₂).card = 1 :=
-          hinter A₁ (Finset.mem_filter.mp hA₁).1 A₂ (Finset.mem_filter.mp hA₂).1 hne
+          hinter A₁ (mem_filter.mp hA₁).1 A₂ (mem_filter.mp hA₂).1 hne
         omega
       have himg_sub : Sx.image f ⊆ C := by
         intro y hy
@@ -189,35 +190,35 @@ private lemma deza_theorem (v k : ℕ) (hk2 : 2 ≤ k) (_hkv : k ≤ v)
         rcases hy with ⟨A, hA, rfl⟩
         exact (Finset.mem_inter.mp (hf_mem A hA)).2
       calc Sx.card = (Sx.image f).card := (Finset.card_image_of_injOn hf_inj).symm
-        _ ≤ C.card := Finset.card_le_card himg_sub
+        _ ≤ C.card := card_le_card himg_sub
         _ = k := hcard C hC
     have hB_cover : B ⊆ insert A₀ (A₀.biUnion fun x => (B.filter (fun A => x ∈ A)).erase A₀) := by
       intro A hA
       by_cases hAA₀ : A = A₀
       · subst hAA₀
-        exact Finset.mem_insert_self _ _
-      · refine Finset.mem_insert_of_mem ?_
+        exact mem_insert_self _ _
+      · refine mem_insert_of_mem ?_
         have h1 : (A ∩ A₀).card = 1 := hinter A hA A₀ hA₀ hAA₀
-        obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < (A ∩ A₀).card)
+        obtain ⟨x, hx⟩ := card_pos.mp (by omega : 0 < (A ∩ A₀).card)
         rw [Finset.mem_inter] at hx
         rw [Finset.mem_biUnion]
-        exact ⟨x, hx.2, Finset.mem_erase.mpr ⟨hAA₀, Finset.mem_filter.mpr ⟨hA, hx.1⟩⟩⟩
+        exact ⟨x, hx.2, mem_erase.mpr ⟨hAA₀, mem_filter.mpr ⟨hA, hx.1⟩⟩⟩
     have h_bi_card : (A₀.biUnion fun x => (B.filter (fun A => x ∈ A)).erase A₀).card ≤ k * (k - 1) := by
       calc (A₀.biUnion fun x => (B.filter (fun A => x ∈ A)).erase A₀).card
-          ≤ ∑ x ∈ A₀, ((B.filter (fun A => x ∈ A)).erase A₀).card := Finset.card_biUnion_le
+          ≤ ∑ x ∈ A₀, ((B.filter (fun A => x ∈ A)).erase A₀).card := card_biUnion_le
         _ ≤ ∑ _x ∈ A₀, (k - 1) := by
-            refine Finset.sum_le_sum fun x hxA₀ => ?_
-            have hA₀_mem : A₀ ∈ B.filter (fun A => x ∈ A) := Finset.mem_filter.mpr ⟨hA₀, hxA₀⟩
-            rw [Finset.card_erase_of_mem hA₀_mem]
+            refine sum_le_sum fun x hxA₀ => ?_
+            have hA₀_mem : A₀ ∈ B.filter (fun A => x ∈ A) := mem_filter.mpr ⟨hA₀, hxA₀⟩
+            rw [card_erase_of_mem hA₀_mem]
             exact Nat.sub_le_sub_right (h_deg x) 1
         _ = A₀.card * (k - 1) := by simp
         _ = k * (k - 1) := by rw [hcard A₀ hA₀]
     have h_total : B.card ≤ 1 + k * (k - 1) := by
       calc B.card
           ≤ (insert A₀ (A₀.biUnion fun x => (B.filter (fun A => x ∈ A)).erase A₀)).card :=
-              Finset.card_le_card hB_cover
+              card_le_card hB_cover
         _ ≤ (A₀.biUnion fun x => (B.filter (fun A => x ∈ A)).erase A₀).card + 1 :=
-              Finset.card_insert_le _ _
+              card_insert_le _ _
         _ ≤ 1 + k * (k - 1) := by omega
     have h_alg : 1 + k * (k - 1) = k ^ 2 - k + 1 := by
       have hk_le_sq : k ≤ k ^ 2 := by nlinarith
@@ -230,7 +231,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_269548.main := by
   · exact fisher_inequality
   · exact deza_theorem
   · intro v hv
-    let B : Finset (Finset (Fin v)) := Finset.univ.image (fun x : Fin v => ({x} : Finset (Fin v)))
+    let B : Finset (Finset (Fin v)) := univ.image (fun x : Fin v => ({x} : Finset (Fin v)))
     refine ⟨B, ?_, ?_, ?_⟩
     · rw [Finset.card_image_of_injective _ Finset.singleton_injective, Finset.card_fin]
     · intro A hA
@@ -243,31 +244,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_269548.main := by
       rcases hC with ⟨y, _, rfl⟩
       have hxy : x ≠ y := fun h => hne (by subst h; rfl)
       rw [Finset.card_eq_zero, Finset.disjoint_iff_inter_eq_empty.mp]
-      exact Finset.disjoint_singleton.mpr hxy
+      exact disjoint_singleton.mpr hxy
   · intro v hv
-    let B : Finset (Finset (Fin v)) := Finset.univ.image (fun x : Fin v => Finset.univ.erase x)
-    have hinj : Function.Injective (fun x : Fin v => Finset.univ.erase x) := by
+    let B : Finset (Finset (Fin v)) := univ.image (fun x : Fin v => univ.erase x)
+    have hinj : Injective (fun x : Fin v => univ.erase x) := by
       intro x y hxy
       by_contra hne
-      have hx : x ∈ Finset.univ.erase y := by simp [hne]
+      have hx : x ∈ univ.erase y := by simp [hne]
       dsimp only at hxy
       rw [← hxy] at hx
-      exact (Finset.mem_erase.mp hx).1 rfl
+      exact (mem_erase.mp hx).1 rfl
     refine ⟨B, ?_, ?_, ?_⟩
     · rw [Finset.card_image_of_injective _ hinj, Finset.card_fin]
     · intro A hA
       rw [Finset.mem_image] at hA
       rcases hA with ⟨x, _, rfl⟩
-      simp [Finset.card_erase_of_mem]
+      simp [card_erase_of_mem]
     · intro A hA C hC hne
       rw [Finset.mem_image] at hA hC
       rcases hA with ⟨x, _, rfl⟩
       rcases hC with ⟨y, _, rfl⟩
       have hxy : x ≠ y := fun h => hne (by subst h; rfl)
-      have h_eq : Finset.univ.erase x ∩ Finset.univ.erase y = (Finset.univ.erase x).erase y := by
+      have h_eq : univ.erase x ∩ univ.erase y = (univ.erase x).erase y := by
         ext z
-        simp only [Finset.mem_inter, Finset.mem_erase, Finset.mem_univ, and_true]
+        simp only [Finset.mem_inter, mem_erase, Finset.mem_univ, and_true]
         tauto
-      rw [h_eq, Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hxy.symm, Finset.mem_univ y⟩),
-        Finset.card_erase_of_mem (Finset.mem_univ x), Finset.card_fin]
+      rw [h_eq, card_erase_of_mem (mem_erase.mpr ⟨hxy.symm, Finset.mem_univ y⟩),
+        card_erase_of_mem (Finset.mem_univ x), Finset.card_fin]
       omega

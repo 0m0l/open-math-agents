@@ -1,630 +1,411 @@
 import OMAStatements.S_mo_457282
+import Mathlib
 
--- Problem: finite dimensionality of a subspace of a Banach space
--- Upstream: formal-conjectures statements/mo-457282.lean:0 (declaration OMA.S_mo_457282.main)
--- Credit: @ogaarden (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+namespace OMA.W265
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory Set OMA.S_mo_457282
 open scoped ContDiff
 
-namespace MO457282
+noncomputable def bump : ContDiffBump (3 / 4 : ℝ) := ⟨1 / 16, 1 / 8, by norm_num, by norm_num⟩
 
-def posSq (t : ℝ) : ℝ := (max 0 t) ^ 2
+noncomputable def psi : ℝ → ℝ := fun x => bump x
 
-def posSqDeriv (t : ℝ) : ℝ := 2 * max 0 t
+theorem psi_smooth : ContDiff ℝ ∞ psi := bump.contDiff
 
-lemma posSq_eq_zero_of_nonpos {t : ℝ} (ht : t ≤ 0) : posSq t = 0 := by
-  simp [posSq, max_eq_left ht]
+theorem psi_nonneg (x : ℝ) : 0 ≤ psi x := bump.nonneg
 
-lemma posSqDeriv_eq_zero_of_nonpos {t : ℝ} (ht : t ≤ 0) : posSqDeriv t = 0 := by
-  simp [posSqDeriv, max_eq_left ht]
+theorem psi_zero (x : ℝ) (h : x ∉ Icc (5 / 8 : ℝ) (7 / 8)) : psi x = 0 := by
+  apply bump.zero_of_le_dist
+  change (1 / 8 : ℝ) ≤ dist x (3 / 4)
+  rw [Real.dist_eq]
+  by_contra hc
+  push Not at hc
+  rw [abs_lt] at hc
+  exact h ⟨by linarith [hc.1], by linarith [hc.2]⟩
 
-lemma continuous_posSq : Continuous posSq := by
-  unfold posSq
-  fun_prop
+theorem dpsi_zero (x : ℝ) (h : x ∉ Icc (5 / 8 : ℝ) (7 / 8)) : deriv psi x = 0 := by
+  apply deriv_of_notMem_tsupport
+  have : tsupport psi = Metric.closedBall (3 / 4 : ℝ) (1 / 8) := bump.tsupport_eq
+  rw [this, Metric.mem_closedBall, Real.dist_eq]
+  intro hc
+  rw [abs_le] at hc
+  exact h ⟨by linarith [hc.1], by linarith [hc.2]⟩
 
-lemma continuous_posSqDeriv : Continuous posSqDeriv := by
-  unfold posSqDeriv
-  fun_prop
+theorem psi_one (x : ℝ) (h : x ∈ Icc (11 / 16 : ℝ) (13 / 16)) : psi x = 1 := by
+  apply bump.one_of_mem_closedBall
+  change x ∈ Metric.closedBall (3 / 4 : ℝ) (1 / 16)
+  rw [Metric.mem_closedBall, Real.dist_eq, abs_le]
+  exact ⟨by linarith [h.1], by linarith [h.2]⟩
 
-lemma hasDerivAt_posSq (t : ℝ) : HasDerivAt posSq (posSqDeriv t) t := by
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · have hEq : posSq =ᶠ[𝓝 t] fun _ => (0 : ℝ) := by
-      filter_upwards [Iio_mem_nhds ht] with s hs
-      exact posSq_eq_zero_of_nonpos hs.le
-    rw [posSqDeriv_eq_zero_of_nonpos ht.le]
-    exact (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq hEq
-  · rw [posSqDeriv_eq_zero_of_nonpos le_rfl, hasDerivAt_iff_tendsto_slope]
-    refine squeeze_zero_norm' (a := fun s : ℝ => |s|) ?_ ?_
-    · filter_upwards [self_mem_nhdsWithin] with s (hs : s ≠ 0)
-      rw [slope_def_field, posSq_eq_zero_of_nonpos le_rfl, sub_zero, sub_zero]
-      rcases le_or_gt s 0 with hs0 | hs0
-      · simp [posSq_eq_zero_of_nonpos hs0]
-      · have hpos : posSq s = s ^ 2 := by simp [posSq, max_eq_right hs0.le]
-        rw [hpos, sq, mul_div_cancel_right₀ s hs, Real.norm_eq_abs]
-    · have hcont : Tendsto (fun s : ℝ => |s|) (𝓝 (0 : ℝ)) (𝓝 (0 : ℝ)) := by
-        simpa using (continuous_abs.continuousAt (x := (0 : ℝ))).tendsto
-      exact hcont.mono_left nhdsWithin_le_nhds
-  · have hEq : posSq =ᶠ[𝓝 t] fun s => s ^ 2 := by
-      filter_upwards [Ioi_mem_nhds ht] with s hs
-      have hs0 : (0 : ℝ) ≤ s := le_of_lt (Set.mem_Ioi.mp hs)
-      simp [posSq, max_eq_right hs0]
-    have hd : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
-      simpa using (hasDerivAt_pow 2 t)
-    have hval : posSqDeriv t = 2 * t := by simp [posSqDeriv, max_eq_right ht.le]
-    rw [hval]
-    exact hd.congr_of_eventuallyEq hEq
+theorem psi_hd (y : ℝ) : HasDerivAt psi (deriv psi y) y :=
+  (psi_smooth.differentiable (by simp)).differentiableAt.hasDerivAt
 
-def bump (a b x : ℝ) : ℝ := posSq (x - a) * posSq (b - x)
+theorem dpsi_cont : Continuous (deriv psi) := psi_smooth.continuous_deriv (by simp)
 
-def bumpDeriv (a b x : ℝ) : ℝ :=
-  posSqDeriv (x - a) * posSq (b - x) - posSq (x - a) * posSqDeriv (b - x)
+theorem psi_cont : Continuous psi := psi_smooth.continuous
 
-lemma continuous_bump (a b : ℝ) : Continuous (bump a b) := by
-  unfold bump posSq
-  fun_prop
+noncomputable def q (n : ℕ) : ℝ := 2 ^ (n + 1)
 
-lemma continuous_bumpDeriv (a b : ℝ) : Continuous (bumpDeriv a b) := by
-  unfold bumpDeriv posSq posSqDeriv
-  fun_prop
+theorem q_ge (n : ℕ) : 2 ≤ q n := by
+  unfold q
+  calc (2 : ℝ) = 2 ^ 1 := by norm_num
+    _ ≤ 2 ^ (n + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
 
-lemma hasDerivAt_bump (a b x : ℝ) : HasDerivAt (bump a b) (bumpDeriv a b x) x := by
-  have h1 := (hasDerivAt_posSq (x - a)).comp x ((hasDerivAt_id' x).sub_const a)
-  have h2 := (hasDerivAt_posSq (b - x)).comp x ((hasDerivAt_const x b).sub (hasDerivAt_id' x))
-  have hmul : HasDerivAt (bump a b)
-      ((posSqDeriv (x - a) * 1) * posSq (b - x) +
-        posSq (x - a) * (posSqDeriv (b - x) * (0 - 1))) x :=
-    h1.mul h2
-  have hring : (posSqDeriv (x - a) * 1) * posSq (b - x) +
-      posSq (x - a) * (posSqDeriv (b - x) * (0 - 1)) = bumpDeriv a b x := by
-    unfold bumpDeriv
-    ring
-  rwa [hring] at hmul
+theorem q_lt {n m : ℕ} (h : n < m) : 2 * q n ≤ q m := by
+  unfold q
+  calc 2 * (2 : ℝ) ^ (n + 1) = 2 ^ (n + 2) := by ring
+    _ ≤ 2 ^ (m + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
 
-lemma bump_nonneg (a b x : ℝ) : 0 ≤ bump a b x := by
-  unfold bump posSq
-  positivity
+def act (a x : ℝ) : Prop :=
+  a * x ∈ Icc (5 / 8 : ℝ) (7 / 8) ∨ a * (1 - x) ∈ Icc (5 / 8 : ℝ) (7 / 8)
 
-lemma bump_eq_zero_of_not_mem {a b x : ℝ} (hx : x ∉ Ioo a b) : bump a b x = 0 := by
-  rw [mem_Ioo, not_and_or, not_lt, not_lt] at hx
-  rcases hx with hxa | hbx
-  · simp [bump, posSq_eq_zero_of_nonpos (sub_nonpos.mpr hxa)]
-  · simp [bump, posSq_eq_zero_of_nonpos (sub_nonpos.mpr hbx)]
-
-lemma bumpDeriv_eq_zero_of_not_mem {a b x : ℝ} (hx : x ∉ Ioo a b) : bumpDeriv a b x = 0 := by
-  rw [mem_Ioo, not_and_or, not_lt, not_lt] at hx
-  rcases hx with hxa | hbx
-  · simp [bumpDeriv, posSq_eq_zero_of_nonpos (sub_nonpos.mpr hxa),
-      posSqDeriv_eq_zero_of_nonpos (sub_nonpos.mpr hxa)]
-  · simp [bumpDeriv, posSq_eq_zero_of_nonpos (sub_nonpos.mpr hbx),
-      posSqDeriv_eq_zero_of_nonpos (sub_nonpos.mpr hbx)]
-
-lemma bump_pos_of_mem {a b x : ℝ} (hx : x ∈ Ioo a b) : 0 < bump a b x := by
-  have h1 : 0 < x - a := sub_pos.mpr hx.1
-  have h2 : 0 < b - x := sub_pos.mpr hx.2
-  simp only [bump, posSq, max_eq_right h1.le, max_eq_right h2.le]
-  positivity
-
-lemma isWeakDeriv_of_hasDerivAt {u v : ℝ → ℝ}
-    (huv : ∀ x, HasDerivAt u (v x) x) (hv : Continuous v) :
-    OMA.S_mo_457282.IsWeakDeriv u v := by
-  intro φ hφ_cd hφ_cs hφ_sub
-  have hφ_diff : ∀ x, HasDerivAt φ (deriv φ x) x := fun x =>
-    (hφ_cd.differentiable (by simp) x).hasDerivAt
-  have hφ_dcont : Continuous (deriv φ) :=
-    hφ_cd.continuous_deriv (by simp)
-  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-    ← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-    ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
-    ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
-  have hibp := intervalIntegral.integral_mul_deriv_eq_deriv_mul
-    (fun x _ => huv x) (fun x _ => hφ_diff x)
-    (hv.intervalIntegrable 0 1) (hφ_dcont.intervalIntegrable 0 1)
-  have hφ0 : φ 0 = 0 := by
-    by_contra h
-    have hmem := hφ_sub (subset_tsupport φ h)
-    linarith [hmem.1]
-  have hφ1 : φ 1 = 0 := by
-    by_contra h
-    have hmem := hφ_sub (subset_tsupport φ h)
-    linarith [hmem.2]
-  rw [hibp, hφ0, hφ1]
-  ring
-
-lemma inH_of_hasDerivAt {u v : ℝ → ℝ}
-    (huv : ∀ x, HasDerivAt u (v x) x) (hv : Continuous v) :
-    OMA.S_mo_457282.InH u v := by
-  have hu : Continuous u := continuous_iff_continuousAt.mpr fun x => (huv x).continuousAt
-  refine ⟨hu.locallyIntegrable.locallyIntegrableOn _, hv.locallyIntegrable.locallyIntegrableOn _,
-    isWeakDeriv_of_hasDerivAt huv hv, ?_, ?_⟩
-  · have hcont : Continuous (fun x : ℝ => x ^ 2 * v x ^ 2) := by fun_prop
-    exact hcont.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  · have hcont : Continuous (fun x : ℝ => u x ^ 2) := by fun_prop
-    exact hcont.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-
-lemma bump_scale_lower {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 2 * ρ ≤ 1) :
-    ρ ^ 9 / 131072 ≤ ∫ x in Ioo (0 : ℝ) 1, bump ρ (2 * ρ) x ^ 2 := by
-  have hsub : Ioo (5 / 4 * ρ) (7 / 4 * ρ) ⊆ Ioo (0 : ℝ) 1 := by
-    intro x hx
-    exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have hint_full : IntegrableOn (fun x => bump ρ (2 * ρ) x ^ 2) (Ioo (0 : ℝ) 1) := by
-    have hc : Continuous (fun x => bump ρ (2 * ρ) x ^ 2) := (continuous_bump ρ (2 * ρ)).pow 2
-    exact hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  have hstep1 :
-      ∫ x in Ioo (5 / 4 * ρ) (7 / 4 * ρ), bump ρ (2 * ρ) x ^ 2 ≤
-      ∫ x in Ioo (0 : ℝ) 1, bump ρ (2 * ρ) x ^ 2 := by
-    refine setIntegral_mono_set hint_full ?_ hsub.eventuallyLE
-    exact Eventually.of_forall fun x => sq_nonneg _
-  have hconst_int : IntegrableOn (fun _ : ℝ => ρ ^ 8 / 65536) (Ioo (5 / 4 * ρ) (7 / 4 * ρ)) := by
-    exact integrableOn_const (by simp [Real.volume_Ioo])
-  have hstep2 :
-      ∫ _ in Ioo (5 / 4 * ρ) (7 / 4 * ρ), (ρ ^ 8 / 65536) ≤
-      ∫ x in Ioo (5 / 4 * ρ) (7 / 4 * ρ), bump ρ (2 * ρ) x ^ 2 := by
-    refine setIntegral_mono_on hconst_int (hint_full.mono_set hsub) measurableSet_Ioo fun x hx => ?_
-    have hxa : ρ / 4 ≤ x - ρ := by linarith [hx.1]
-    have hbx : ρ / 4 ≤ 2 * ρ - x := by linarith [hx.2]
-    have hxa0 : 0 ≤ x - ρ := by linarith
-    have hbx0 : 0 ≤ 2 * ρ - x := by linarith
-    have hb : ρ ^ 4 / 256 ≤ bump ρ (2 * ρ) x := by
-      simp only [bump, posSq, max_eq_right hxa0, max_eq_right hbx0]
-      have h1 : (ρ / 4) ^ 2 ≤ (x - ρ) ^ 2 := by nlinarith
-      have h2 : (ρ / 4) ^ 2 ≤ (2 * ρ - x) ^ 2 := by nlinarith
-      have h3 : (ρ / 4) ^ 2 * (ρ / 4) ^ 2 ≤ (x - ρ) ^ 2 * (2 * ρ - x) ^ 2 :=
-        mul_le_mul h1 h2 (by positivity) (by positivity)
-      linarith [h3]
-    have hρ4 : 0 ≤ ρ ^ 4 / 256 := by positivity
-    have hsq : (ρ ^ 4 / 256) ^ 2 ≤ bump ρ (2 * ρ) x ^ 2 := by
-      nlinarith [bump_nonneg ρ (2 * ρ) x]
-    linarith [hsq]
-  have heval : ∫ _ in Ioo (5 / 4 * ρ) (7 / 4 * ρ), (ρ ^ 8 / 65536) = ρ ^ 9 / 131072 := by
-    rw [setIntegral_const, Measure.real_def, Real.volume_Ioo, smul_eq_mul,
-      ENNReal.toReal_ofReal (by linarith)]
-    ring
+theorem pos_of (a t : ℝ) (ha : 2 ≤ a) (h : 5 / 8 ≤ a * t) : 0 < t := by
+  by_contra hx
+  push Not at hx
+  have := mul_nonpos_of_nonneg_of_nonpos (by linarith : (0 : ℝ) ≤ a) hx
   linarith
 
-lemma bump_scale_upper {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 2 * ρ ≤ 1) :
-    ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * bumpDeriv ρ (2 * ρ) x ^ 2 ≤ 16 * ρ ^ 9 := by
-  have hsub : Ioo ρ (2 * ρ) ⊆ Ioo (0 : ℝ) 1 := by
-    intro x hx
-    exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
-  have hEq :
-      ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * bumpDeriv ρ (2 * ρ) x ^ 2 =
-      ∫ x in Ioo ρ (2 * ρ), x ^ 2 * bumpDeriv ρ (2 * ρ) x ^ 2 := by
-    rw [← integral_indicator measurableSet_Ioo, ← integral_indicator measurableSet_Ioo]
-    congr 1
-    ext x
-    by_cases hx : x ∈ Ioo ρ (2 * ρ)
-    · simp [Set.indicator_of_mem hx, Set.indicator_of_mem (hsub hx)]
-    · by_cases hx01 : x ∈ Ioo (0 : ℝ) 1
-      · simp [Set.indicator_of_notMem hx, Set.indicator_of_mem hx01, bumpDeriv_eq_zero_of_not_mem hx]
-      · simp [Set.indicator_of_notMem hx, Set.indicator_of_notMem hx01]
-  rw [hEq]
-  have hint : IntegrableOn (fun x => x ^ 2 * bumpDeriv ρ (2 * ρ) x ^ 2) (Ioo ρ (2 * ρ)) := by
-    have hc : Continuous (fun x : ℝ => x ^ 2 * bumpDeriv ρ (2 * ρ) x ^ 2) := by
-      have := continuous_bumpDeriv ρ (2 * ρ)
-      fun_prop
-    exact (hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self).mono_set hsub
-  have hconst_int : IntegrableOn (fun _ : ℝ => 16 * ρ ^ 8) (Ioo ρ (2 * ρ)) := by
-    exact integrableOn_const (by simp [Real.volume_Ioo])
-  have hle :
-      ∫ x in Ioo ρ (2 * ρ), x ^ 2 * bumpDeriv ρ (2 * ρ) x ^ 2 ≤
-      ∫ _ in Ioo ρ (2 * ρ), (16 * ρ ^ 8) := by
-    refine setIntegral_mono_on hint hconst_int measurableSet_Ioo fun x hx => ?_
-    have hxa0 : 0 ≤ x - ρ := by linarith [hx.1]
-    have hbx0 : 0 ≤ 2 * ρ - x := by linarith [hx.2]
-    have hxa1 : x - ρ ≤ ρ := by linarith [hx.2]
-    have hbx1 : 2 * ρ - x ≤ ρ := by linarith [hx.1]
-    have hd : bumpDeriv ρ (2 * ρ) x =
-        2 * (x - ρ) * (2 * ρ - x) * ((2 * ρ - x) - (x - ρ)) := by
-      simp only [bumpDeriv, posSq, posSqDeriv, max_eq_right hxa0, max_eq_right hbx0]
-      ring
-    have habs_diff : |(2 * ρ - x) - (x - ρ)| ≤ ρ := by
-      rw [abs_le]
-      constructor <;> linarith [hx.1, hx.2]
-    have hprod_le : (x - ρ) * (2 * ρ - x) ≤ ρ ^ 2 := by nlinarith
-    have hd_sq : bumpDeriv ρ (2 * ρ) x ^ 2 ≤ 4 * ρ ^ 6 := by
-      rw [hd]
-      have h1 : ((2 * ρ - x) - (x - ρ)) ^ 2 ≤ ρ ^ 2 := by
-        nlinarith [sq_abs ((2 * ρ - x) - (x - ρ)), habs_diff]
-      have h2 : (2 * (x - ρ) * (2 * ρ - x)) ^ 2 ≤ (2 * ρ ^ 2) ^ 2 := by
-        nlinarith [mul_nonneg hxa0 hbx0]
+theorem small_of (a t : ℝ) (ha : 2 ≤ a) (h1 : 5 / 8 ≤ a * t) (h2 : a * t ≤ 7 / 8) :
+    t ≤ 7 / 16 := by
+  have ht := pos_of a t ha h1
+  nlinarith [mul_nonneg (sub_nonneg.2 ha) ht.le]
+
+theorem big_of (a b t : ℝ) (ha : 2 ≤ a) (hab : 2 * a ≤ b) (h1 : 5 / 8 ≤ a * t)
+    (h2 : b * t ≤ 7 / 8) : False := by
+  have ht := pos_of a t ha h1
+  nlinarith [mul_nonneg (sub_nonneg.2 hab) ht.le]
+
+theorem act_excl (a b x : ℝ) (ha : 2 ≤ a) (hab : 2 * a ≤ b) (h1 : act a x) (h2 : act b x) :
+    False := by
+  have hb : 2 ≤ b := by linarith
+  rcases h1 with ⟨h1l, h1u⟩ | ⟨h1l, h1u⟩ <;> rcases h2 with ⟨h2l, h2u⟩ | ⟨h2l, h2u⟩
+  · exact big_of a b x ha hab h1l h2u
+  · have := small_of a x ha h1l h1u
+    have := small_of b (1 - x) hb h2l h2u
+    linarith
+  · have := small_of a (1 - x) ha h1l h1u
+    have := small_of b x hb h2l h2u
+    linarith
+  · exact big_of a b (1 - x) ha hab h1l h2u
+
+theorem act_unique (n m : ℕ) (x : ℝ) (h1 : act (q n) x) (h2 : act (q m) x) : n = m := by
+  by_contra hne
+  rcases lt_or_gt_of_ne hne with h | h
+  · exact act_excl _ _ x (q_ge n) (q_lt h) h1 h2
+  · exact act_excl _ _ x (q_ge m) (q_lt h) h2 h1
+
+theorem out_of (n : ℕ) (x : ℝ) (hx : x ∉ Ioo (0 : ℝ) 1) : q n * x ∉ Icc (5 / 8 : ℝ) (7 / 8) := by
+  rintro ⟨h1, h2⟩
+  have := pos_of _ _ (q_ge n) h1
+  have := small_of _ _ (q_ge n) h1 h2
+  exact hx ⟨by linarith, by linarith⟩
+
+noncomputable def an (n : ℕ) : ℝ :=
+  ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * (deriv psi (q n * (1 - x)) * (q n * -1)) ^ 2
+
+noncomputable def Ac : ℝ := ∫ y : ℝ, y ^ 2 * deriv psi y ^ 2
+
+noncomputable def Bc : ℝ := ∫ y : ℝ, psi y ^ 2
+
+noncomputable def Mn (n : ℕ) : ℝ := 1 + an n * q n / Bc
+
+noncomputable def u (n : ℕ) : ℝ → ℝ := fun x => psi (q n * (1 - x)) + Mn n * psi (q n * x)
+
+noncomputable def du (n : ℕ) : ℝ → ℝ := fun x =>
+  deriv psi (q n * (1 - x)) * (q n * -1) + Mn n * (deriv psi (q n * x) * q n)
+
+theorem u_hd (n : ℕ) (x : ℝ) : HasDerivAt (u n) (du n x) x := by
+  have h1 : HasDerivAt (fun y : ℝ => q n * (1 - y)) (q n * -1) x :=
+    ((hasDerivAt_id x).const_sub 1).const_mul (q n)
+  have h2 : HasDerivAt (fun y : ℝ => q n * y) (q n) x := by
+    simpa using (hasDerivAt_id x).const_mul (q n)
+  have h3 := (psi_hd (q n * (1 - x))).comp x h1
+  have h4 := ((psi_hd (q n * x)).comp x h2).const_mul (Mn n)
+  exact h3.add h4
+
+theorem u_smooth (n : ℕ) : ContDiff ℝ ∞ (u n) :=
+  (psi_smooth.comp (contDiff_const.mul (contDiff_const.sub contDiff_id))).add
+    (contDiff_const.mul (psi_smooth.comp (contDiff_const.mul contDiff_id)))
+
+theorem u_cont (n : ℕ) : Continuous (u n) := (u_smooth n).continuous
+
+theorem du_cont (n : ℕ) : Continuous (du n) := by
+  unfold du
+  have := dpsi_cont
+  fun_prop
+
+theorem u_zero (n : ℕ) (x : ℝ) (h : ¬ act (q n) x) : u n x = 0 := by
+  unfold u
+  rw [psi_zero _ (fun hh => h (Or.inr hh)), psi_zero _ (fun hh => h (Or.inl hh))]
+  simp
+
+theorem du_zero (n : ℕ) (x : ℝ) (h : ¬ act (q n) x) : du n x = 0 := by
+  unfold du
+  rw [dpsi_zero _ (fun hh => h (Or.inr hh)), dpsi_zero _ (fun hh => h (Or.inl hh))]
+  simp
+
+theorem sq_sum_disj (s : Finset ℕ) (a : ℕ → ℝ)
+    (h : ∀ n ∈ s, ∀ m ∈ s, a n ≠ 0 → a m ≠ 0 → n = m) :
+    (∑ n ∈ s, a n) ^ 2 = ∑ n ∈ s, a n ^ 2 := by
+  by_cases hex : ∃ n0 ∈ s, a n0 ≠ 0
+  · obtain ⟨n0, hn0, hne⟩ := hex
+    have h0 : ∀ m ∈ s, m ≠ n0 → a m = 0 := by
+      intro m hm hmn
+      by_contra hm0
+      exact hmn (h m hm n0 hn0 hm0 hne)
+    rw [Finset.sum_eq_single_of_mem n0 hn0 h0,
+      Finset.sum_eq_single_of_mem n0 hn0 (fun m hm hmn => by rw [h0 m hm hmn]; ring)]
+  · push Not at hex
+    rw [Finset.sum_eq_zero hex, Finset.sum_eq_zero (fun m hm => by rw [hex m hm]; ring)]
+    ring
+
+theorem ci (f : ℝ → ℝ) (hf : Continuous f) : IntegrableOn f (Ioo (0 : ℝ) 1) :=
+  (hf.integrableOn_Icc (a := 0) (b := 1)).mono_set Ioo_subset_Icc_self
+
+theorem Bc_pos : 0 < Bc := by
+  unfold Bc
+  refine Continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero (x := 3 / 4)
+    (psi_cont.pow 2) ?_ (fun y => sq_nonneg _) ?_
+  · exact (bump.hasCompactSupport).comp_left (g := fun t : ℝ => t ^ 2) (by simp)
+  · rw [psi_one _ ⟨by norm_num, by norm_num⟩]
+    norm_num
+
+theorem Ac_nonneg : 0 ≤ Ac := integral_nonneg fun y => by positivity
+
+theorem an_nonneg (n : ℕ) : 0 ≤ an n := integral_nonneg fun y => by positivity
+
+theorem Rn (n : ℕ) :
+    ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * (deriv psi (q n * x) * q n) ^ 2 = (q n)⁻¹ * Ac := by
+  have hq : 0 < q n := by linarith [q_ge n]
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero
+    (fun x hx => by rw [dpsi_zero _ (out_of n x hx)]; ring)]
+  have e : ∀ x : ℝ, x ^ 2 * (deriv psi (q n * x) * q n) ^ 2
+      = (fun y : ℝ => y ^ 2 * deriv psi y ^ 2) (q n * x) := by
+    intro x
+    ring
+  simp_rw [e]
+  rw [Measure.integral_comp_mul_left (fun y : ℝ => y ^ 2 * deriv psi y ^ 2) (q n),
+    abs_of_pos (inv_pos.2 hq), smul_eq_mul]
+  rfl
+
+theorem Tn (n : ℕ) : ∫ x in Ioo (0 : ℝ) 1, psi (q n * x) ^ 2 = (q n)⁻¹ * Bc := by
+  have hq : 0 < q n := by linarith [q_ge n]
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero
+    (fun x hx => by rw [psi_zero _ (out_of n x hx)]; ring)]
+  rw [Measure.integral_comp_mul_left (fun y : ℝ => psi y ^ 2) (q n),
+    abs_of_pos (inv_pos.2 hq), smul_eq_mul]
+  rfl
+
+noncomputable def Cc : ℝ := 2 * (Ac + Bc) / Bc
+
+theorem Cc_pos : 0 < Cc := by
+  unfold Cc
+  have := Bc_pos
+  have := Ac_nonneg
+  positivity
+
+theorem Hn (n : ℕ) :
+    ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * du n x ^ 2 ≤ Cc * ∫ x in Ioo (0 : ℝ) 1, u n x ^ 2 := by
+  have hq : 0 < q n := by linarith [q_ge n]
+  have hB := Bc_pos
+  have hA := Ac_nonneg
+  have ha := an_nonneg n
+  have hM1 : 1 ≤ Mn n := by
+    unfold Mn
+    have : 0 ≤ an n * q n / Bc := by positivity
+    linarith
+  have c1 : Continuous fun x : ℝ => x ^ 2 * (deriv psi (q n * (1 - x)) * (q n * -1)) ^ 2 := by
+    have := dpsi_cont
+    fun_prop
+  have c2 : Continuous fun x : ℝ => x ^ 2 * (deriv psi (q n * x) * q n) ^ 2 := by
+    have := dpsi_cont
+    fun_prop
+  have c3 : Continuous fun x : ℝ => psi (q n * x) ^ 2 := by
+    have := psi_cont
+    fun_prop
+  have c4 : Continuous fun x : ℝ => x ^ 2 * du n x ^ 2 := by
+    have := du_cont n
+    fun_prop
+  have c5 : Continuous fun x : ℝ => u n x ^ 2 := (u_cont n).pow 2
+  have I_le : ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * du n x ^ 2
+      ≤ 2 * an n + 2 * Mn n ^ 2 * ((q n)⁻¹ * Ac) := by
+    have pt : ∀ x : ℝ, x ^ 2 * du n x ^ 2
+        ≤ 2 * (x ^ 2 * (deriv psi (q n * (1 - x)) * (q n * -1)) ^ 2)
+          + 2 * Mn n ^ 2 * (x ^ 2 * (deriv psi (q n * x) * q n) ^ 2) := by
+      intro x
+      unfold du
+      nlinarith [mul_nonneg (sq_nonneg x) (sq_nonneg (deriv psi (q n * (1 - x)) * (q n * -1)
+        - Mn n * (deriv psi (q n * x) * q n)))]
+    have := setIntegral_mono (ci _ c4)
+      (((ci _ c1).const_mul 2).add ((ci _ c2).const_mul (2 * Mn n ^ 2))) pt
+    refine this.trans_eq ?_
+    rw [integral_add' ((ci _ c1).const_mul 2) ((ci _ c2).const_mul (2 * Mn n ^ 2)),
+      integral_const_mul, integral_const_mul, Rn]
+    rfl
+  have I_ge : Mn n ^ 2 * ((q n)⁻¹ * Bc) ≤ ∫ x in Ioo (0 : ℝ) 1, u n x ^ 2 := by
+    rw [← Tn, ← integral_const_mul]
+    refine setIntegral_mono ((ci _ c3).const_mul _) (ci _ c5) ?_
+    intro x
+    change Mn n ^ 2 * psi (q n * x) ^ 2 ≤ u n x ^ 2
+    unfold u
+    nlinarith [mul_nonneg (psi_nonneg (q n * (1 - x)))
+      (mul_nonneg (by linarith : (0 : ℝ) ≤ Mn n) (psi_nonneg (q n * x))),
+      sq_nonneg (psi (q n * (1 - x)))]
+  have e : Mn n * ((q n)⁻¹ * Bc) = (q n)⁻¹ * Bc + an n := by
+    unfold Mn
+    field_simp
+  have hqB : 0 ≤ (q n)⁻¹ * Bc := by positivity
+  have hqA : 0 ≤ (q n)⁻¹ * Ac := by positivity
+  have hMa : an n ≤ Mn n ^ 2 * ((q n)⁻¹ * Bc) := by
+    have : Mn n * ((q n)⁻¹ * Bc) ≤ Mn n ^ 2 * ((q n)⁻¹ * Bc) := by
+      apply mul_le_mul_of_nonneg_right _ hqB
       nlinarith
-    have hx_sq : x ^ 2 ≤ 4 * ρ ^ 2 := by nlinarith [hx.1, hx.2]
-    nlinarith [sq_nonneg (bumpDeriv ρ (2 * ρ) x)]
-  have heval : ∫ _ in Ioo ρ (2 * ρ), (16 * ρ ^ 8) = 16 * ρ ^ 9 := by
-    rw [setIntegral_const, Measure.real_def, Real.volume_Ioo, smul_eq_mul,
-      ENNReal.toReal_ofReal (by linarith)]
-    ring
-  linarith
-
-lemma bump_scale_ratio {ρ : ℝ} (hρ0 : 0 < ρ) (hρ1 : 2 * ρ ≤ 1) :
-    ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * bumpDeriv ρ (2 * ρ) x ^ 2 ≤
-      2097152 * ∫ x in Ioo (0 : ℝ) 1, bump ρ (2 * ρ) x ^ 2 := by
-  have h1 := bump_scale_lower hρ0 hρ1
-  have h2 := bump_scale_upper hρ0 hρ1
-  linarith
-
-noncomputable def rho (k : ℕ) : ℝ := (1 / 2 : ℝ) ^ (k + 3)
-
-noncomputable def rA (k : ℕ) : ℝ := 1 - (1 / 2 : ℝ) ^ (k + 1)
-
-noncomputable def rB (k : ℕ) : ℝ := 1 - (1 / 2 : ℝ) ^ (k + 2)
-
-lemma rho_pos (k : ℕ) : 0 < rho k := by
-  unfold rho
-  positivity
-
-lemma two_rho_le_half (k : ℕ) : 2 * rho k ≤ 1 / 2 := by
-  unfold rho
-  have h1 : (1 / 2 : ℝ) ^ (k + 3) ≤ (1 / 2 : ℝ) ^ 3 :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-  linarith
-
-lemma rA_lt_rB (k : ℕ) : rA k < rB k := by
-  unfold rA rB
-  have hpos : (0 : ℝ) < (1 / 2 : ℝ) ^ (k + 2) := by positivity
-  have hpow : (1 / 2 : ℝ) ^ (k + 1) = 2 * (1 / 2 : ℝ) ^ (k + 2) := by
-    rw [pow_succ]
-    ring
-  linarith
-
-lemma half_le_rA (k : ℕ) : 1 / 2 ≤ rA k := by
-  unfold rA
-  have h1 : (1 / 2 : ℝ) ^ (k + 1) ≤ (1 / 2 : ℝ) ^ 1 :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-  linarith
-
-lemma rB_lt_one (k : ℕ) : rB k < 1 := by
-  unfold rB
-  have : (0 : ℝ) < (1 / 2 : ℝ) ^ (k + 2) := by positivity
-  linarith
-
-lemma disjoint_L_R (k m : ℕ) : Disjoint (Ioo (rho k) (2 * rho k)) (Ioo (rA m) (rB m)) := by
-  rw [Set.disjoint_left]
-  intro x hxk hxm
-  linarith [hxk.2, two_rho_le_half k, half_le_rA m, hxm.1]
-
-lemma disjoint_L_L {k m : ℕ} (hkm : k ≠ m) :
-    Disjoint (Ioo (rho k) (2 * rho k)) (Ioo (rho m) (2 * rho m)) := by
-  wlog hlt : k < m generalizing k m
-  · exact (this hkm.symm (lt_of_le_of_ne (not_lt.mp hlt) hkm.symm)).symm
-  rw [Set.disjoint_left]
-  intro x hxk hxm
-  have hpow : (1 / 2 : ℝ) ^ (m + 3) ≤ (1 / 2 : ℝ) ^ (k + 4) :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-  have hk4 : (1 / 2 : ℝ) ^ (k + 4) = (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ (k + 3) := by
-    rw [pow_succ]
-    ring
-  have h2 : 2 * rho m ≤ rho k := by
-    unfold rho
     linarith
-  linarith [hxk.1, hxm.2]
+  have e2 : Cc * (Mn n ^ 2 * ((q n)⁻¹ * Bc))
+      = 2 * (Mn n ^ 2 * ((q n)⁻¹ * Bc)) + 2 * Mn n ^ 2 * ((q n)⁻¹ * Ac) := by
+    unfold Cc
+    field_simp
+    ring
+  have := mul_le_mul_of_nonneg_left I_ge Cc_pos.le
+  linarith
 
-lemma disjoint_R_R {k m : ℕ} (hkm : k ≠ m) :
-    Disjoint (Ioo (rA k) (rB k)) (Ioo (rA m) (rB m)) := by
-  wlog hlt : k < m generalizing k m
-  · exact (this hkm.symm (lt_of_le_of_ne (not_lt.mp hlt) hkm.symm)).symm
-  rw [Set.disjoint_left]
-  intro x hxk hxm
-  have hpow : (1 / 2 : ℝ) ^ (m + 1) ≤ (1 / 2 : ℝ) ^ (k + 2) :=
-    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-  have h2 : rB k ≤ rA m := by
-    unfold rA rB
+theorem weak (w : ℝ → ℝ) (hw : ContDiff ℝ ∞ w) : IsWeakDeriv w (deriv w) := by
+  intro φ hφ hc hsupp
+  have hwd : ∀ x, HasDerivAt w (deriv w x) x := fun x =>
+    (hw.differentiable (by simp)).differentiableAt.hasDerivAt
+  have hφd : ∀ x, HasDerivAt φ (deriv φ x) x := fun x =>
+    (hφ.differentiable (by simp)).differentiableAt.hasDerivAt
+  have hwc : Continuous w := hw.continuous
+  have hφc : Continuous φ := hφ.continuous
+  have hwdc : Continuous (deriv w) := hw.continuous_deriv (by simp)
+  have hφdc : Continuous (deriv φ) := hφ.continuous_deriv (by simp)
+  have key := integral_mul_deriv_eq_deriv_mul_of_integrable (u := w) (v := φ) (u' := deriv w)
+    (v' := deriv φ) (fun x _ => hwd x) (fun x _ => hφd x)
+    ((hwc.mul hφdc).integrable_of_hasCompactSupport hc.deriv.mul_left)
+    ((hwdc.mul hφc).integrable_of_hasCompactSupport hc.mul_left)
+    ((hwc.mul hφc).integrable_of_hasCompactSupport hc.mul_left)
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero, setIntegral_eq_integral_of_forall_compl_eq_zero]
+  · exact key
+  · intro x hx
+    rw [image_eq_zero_of_notMem_tsupport (fun h => hx (hsupp h)), mul_zero]
+  · intro x hx
+    rw [deriv_of_notMem_tsupport (fun h => hx (hsupp h)), mul_zero]
+
+theorem inH (w : ℝ → ℝ) (hw : ContDiff ℝ ∞ w) : InH w (deriv w) := by
+  have hwdc : Continuous (deriv w) := hw.continuous_deriv (by simp)
+  refine ⟨hw.continuous.locallyIntegrable.locallyIntegrableOn _,
+    hwdc.locallyIntegrable.locallyIntegrableOn _, weak w hw, ci _ ?_, ci _ ?_⟩
+  · fun_prop
+  · exact hw.continuous.pow 2
+
+theorem inW (w : ℝ → ℝ) (hw : w ∈ Submodule.span ℝ (Set.range u)) :
+    ∃ v, InH w v ∧
+      ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * v x ^ 2 ≤ Cc * ∫ x in Ioo (0 : ℝ) 1, w x ^ 2 := by
+  obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hw
+  have hw_eq : w = fun x => ∑ n ∈ c.support, c n * u n x := by
+    rw [← hc]
+    funext x
+    simp [Finsupp.sum, Finset.sum_apply]
+  have hsm : ContDiff ℝ ∞ w := by
+    rw [hw_eq]
+    exact ContDiff.sum fun n _ => contDiff_const.mul (u_smooth n)
+  have hd : ∀ x, deriv w x = ∑ n ∈ c.support, c n * du n x := by
+    intro x
+    rw [hw_eq]
+    exact (HasDerivAt.fun_sum fun n _ => (u_hd n x).const_mul (c n)).deriv
+  refine ⟨deriv w, inH w hsm, ?_⟩
+  have e1 : ∀ x : ℝ, x ^ 2 * deriv w x ^ 2
+      = ∑ n ∈ c.support, c n ^ 2 * (x ^ 2 * du n x ^ 2) := by
+    intro x
+    rw [hd, sq_sum_disj, Finset.mul_sum]
+    · refine Finset.sum_congr rfl fun n _ => ?_
+      ring
+    · intro n _ m _ hn hm
+      apply act_unique n m x
+      · by_contra hna
+        exact hn (by rw [du_zero n x hna, mul_zero])
+      · by_contra hna
+        exact hm (by rw [du_zero m x hna, mul_zero])
+  have e2 : ∀ x : ℝ, w x ^ 2 = ∑ n ∈ c.support, c n ^ 2 * u n x ^ 2 := by
+    intro x
+    rw [hw_eq]
+    change (∑ n ∈ c.support, c n * u n x) ^ 2 = _
+    rw [sq_sum_disj]
+    · refine Finset.sum_congr rfl fun n _ => ?_
+      ring
+    · intro n _ m _ hn hm
+      apply act_unique n m x
+      · by_contra hna
+        exact hn (by rw [u_zero n x hna, mul_zero])
+      · by_contra hna
+        exact hm (by rw [u_zero m x hna, mul_zero])
+  simp_rw [e1, e2]
+  rw [integral_finsetSum, integral_finsetSum, Finset.mul_sum]
+  · refine Finset.sum_le_sum fun n _ => ?_
+    rw [integral_const_mul, integral_const_mul]
+    have := mul_le_mul_of_nonneg_left (Hn n) (sq_nonneg (c n))
     linarith
-  linarith [hxk.2, hxm.1]
+  · intro n _
+    refine (ci _ ?_).const_mul _
+    exact (u_cont n).pow 2
+  · intro n _
+    refine (ci _ ?_).const_mul _
+    have := du_cont n
+    fun_prop
 
-noncomputable def eta (k : ℕ) : ℝ → ℝ := bump (rho k) (2 * rho k)
+end OMA.W265
 
-noncomputable def etaDeriv (k : ℕ) : ℝ → ℝ := bumpDeriv (rho k) (2 * rho k)
-
-noncomputable def psi (k : ℕ) : ℝ → ℝ := bump (rA k) (rB k)
-
-noncomputable def psiDeriv (k : ℕ) : ℝ → ℝ := bumpDeriv (rA k) (rB k)
-
-noncomputable def rightEnergy (k : ℕ) : ℝ :=
-  ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * psiDeriv k x ^ 2
-
-noncomputable def leftMass (k : ℕ) : ℝ :=
-  ∫ x in Ioo (0 : ℝ) 1, eta k x ^ 2
-
-lemma leftMass_pos (k : ℕ) : 0 < leftMass k := by
-  have h1 := bump_scale_lower (rho_pos k) (by linarith [two_rho_le_half k])
-  have h2 : 0 < rho k ^ 9 / 131072 := by
-    have := rho_pos k
-    positivity
-  exact lt_of_lt_of_le h2 h1
-
-lemma rightEnergy_nonneg (k : ℕ) : 0 ≤ rightEnergy k := by
-  unfold rightEnergy
-  exact setIntegral_nonneg measurableSet_Ioo fun x _ => by positivity
-
-noncomputable def scaleM (k : ℕ) : ℝ := rightEnergy k / leftMass k + 1
-
-lemma scaleM_ge_one (k : ℕ) : 1 ≤ scaleM k := by
-  unfold scaleM
-  have h1 : 0 ≤ rightEnergy k / leftMass k :=
-    div_nonneg (rightEnergy_nonneg k) (leftMass_pos k).le
-  linarith
-
-noncomputable def basisU (k : ℕ) (x : ℝ) : ℝ := psi k x + scaleM k * eta k x
-
-noncomputable def basisV (k : ℕ) (x : ℝ) : ℝ := psiDeriv k x + scaleM k * etaDeriv k x
-
-lemma hasDerivAt_basisU (k : ℕ) (x : ℝ) : HasDerivAt (basisU k) (basisV k x) x := by
-  unfold basisU basisV psi eta psiDeriv etaDeriv
-  exact (hasDerivAt_bump (rA k) (rB k) x).add
-    ((hasDerivAt_bump (rho k) (2 * rho k) x).const_mul (scaleM k))
-
-lemma continuous_basisV (k : ℕ) : Continuous (basisV k) := by
-  unfold basisV psiDeriv etaDeriv
-  exact (continuous_bumpDeriv _ _).add (continuous_const.mul (continuous_bumpDeriv _ _))
-
-lemma psi_mul_eta (k m : ℕ) (x : ℝ) : psi k x * eta m x = 0 := by
-  by_cases h : x ∈ Ioo (rA k) (rB k)
-  · have hnot : x ∉ Ioo (rho m) (2 * rho m) :=
-      Set.disjoint_right.mp (disjoint_L_R m k) h
-    simp [eta, bump_eq_zero_of_not_mem hnot]
-  · simp [psi, bump_eq_zero_of_not_mem h]
-
-lemma psiDeriv_mul_etaDeriv (k m : ℕ) (x : ℝ) : psiDeriv k x * etaDeriv m x = 0 := by
-  by_cases h : x ∈ Ioo (rA k) (rB k)
-  · have hnot : x ∉ Ioo (rho m) (2 * rho m) :=
-      Set.disjoint_right.mp (disjoint_L_R m k) h
-    simp [etaDeriv, bumpDeriv_eq_zero_of_not_mem hnot]
-  · simp [psiDeriv, bumpDeriv_eq_zero_of_not_mem h]
-
-lemma basisU_mul_eq_zero {k m : ℕ} (hkm : k ≠ m) (x : ℝ) :
-    basisU k x * basisU m x = 0 := by
-  have hpp : psi k x * psi m x = 0 := by
-    by_cases h : x ∈ Ioo (rA k) (rB k)
-    · have hnot : x ∉ Ioo (rA m) (rB m) := Set.disjoint_left.mp (disjoint_R_R hkm) h
-      simp [psi, bump_eq_zero_of_not_mem hnot]
-    · simp [psi, bump_eq_zero_of_not_mem h]
-  have hee : eta k x * eta m x = 0 := by
-    by_cases h : x ∈ Ioo (rho k) (2 * rho k)
-    · have hnot : x ∉ Ioo (rho m) (2 * rho m) := Set.disjoint_left.mp (disjoint_L_L hkm) h
-      simp [eta, bump_eq_zero_of_not_mem hnot]
-    · simp [eta, bump_eq_zero_of_not_mem h]
-  have hpe1 := psi_mul_eta k m x
-  have hpe2 := psi_mul_eta m k x
-  unfold basisU
-  calc
-    (psi k x + scaleM k * eta k x) * (psi m x + scaleM m * eta m x)
-      = psi k x * psi m x + scaleM m * (psi k x * eta m x) +
-        scaleM k * (psi m x * eta k x) + scaleM k * scaleM m * (eta k x * eta m x) := by ring
-    _ = 0 := by rw [hpp, hpe1, hpe2, hee]; ring
-
-lemma basisV_mul_eq_zero {k m : ℕ} (hkm : k ≠ m) (x : ℝ) :
-    basisV k x * basisV m x = 0 := by
-  have hpp : psiDeriv k x * psiDeriv m x = 0 := by
-    by_cases h : x ∈ Ioo (rA k) (rB k)
-    · have hnot : x ∉ Ioo (rA m) (rB m) := Set.disjoint_left.mp (disjoint_R_R hkm) h
-      simp [psiDeriv, bumpDeriv_eq_zero_of_not_mem hnot]
-    · simp [psiDeriv, bumpDeriv_eq_zero_of_not_mem h]
-  have hee : etaDeriv k x * etaDeriv m x = 0 := by
-    by_cases h : x ∈ Ioo (rho k) (2 * rho k)
-    · have hnot : x ∉ Ioo (rho m) (2 * rho m) := Set.disjoint_left.mp (disjoint_L_L hkm) h
-      simp [etaDeriv, bumpDeriv_eq_zero_of_not_mem hnot]
-    · simp [etaDeriv, bumpDeriv_eq_zero_of_not_mem h]
-  have hpe1 := psiDeriv_mul_etaDeriv k m x
-  have hpe2 := psiDeriv_mul_etaDeriv m k x
-  unfold basisV
-  calc
-    (psiDeriv k x + scaleM k * etaDeriv k x) * (psiDeriv m x + scaleM m * etaDeriv m x)
-      = psiDeriv k x * psiDeriv m x + scaleM m * (psiDeriv k x * etaDeriv m x) +
-        scaleM k * (psiDeriv m x * etaDeriv k x) +
-        scaleM k * scaleM m * (etaDeriv k x * etaDeriv m x) := by ring
-    _ = 0 := by rw [hpp, hpe1, hpe2, hee]; ring
-
-lemma basis_energy_bound (k : ℕ) :
-    ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * basisV k x ^ 2 ≤
-      3000000 * ∫ x in Ioo (0 : ℝ) 1, basisU k x ^ 2 := by
-  have hVsq : ∀ x, x ^ 2 * basisV k x ^ 2 =
-      x ^ 2 * psiDeriv k x ^ 2 + scaleM k ^ 2 * (x ^ 2 * etaDeriv k x ^ 2) := by
-    intro x
-    have hpe := psiDeriv_mul_etaDeriv k k x
-    unfold basisV
-    calc
-      x ^ 2 * (psiDeriv k x + scaleM k * etaDeriv k x) ^ 2
-        = x ^ 2 * psiDeriv k x ^ 2 + scaleM k ^ 2 * (x ^ 2 * etaDeriv k x ^ 2) +
-          2 * x ^ 2 * scaleM k * (psiDeriv k x * etaDeriv k x) := by ring
-      _ = x ^ 2 * psiDeriv k x ^ 2 + scaleM k ^ 2 * (x ^ 2 * etaDeriv k x ^ 2) := by
-        rw [hpe]; ring
-  have hUsq : ∀ x, basisU k x ^ 2 = psi k x ^ 2 + scaleM k ^ 2 * eta k x ^ 2 := by
-    intro x
-    have hpe := psi_mul_eta k k x
-    unfold basisU
-    calc
-      (psi k x + scaleM k * eta k x) ^ 2
-        = psi k x ^ 2 + scaleM k ^ 2 * eta k x ^ 2 + 2 * scaleM k * (psi k x * eta k x) := by ring
-      _ = psi k x ^ 2 + scaleM k ^ 2 * eta k x ^ 2 := by rw [hpe]; ring
-  have hint1 : IntegrableOn (fun x => x ^ 2 * psiDeriv k x ^ 2) (Ioo (0 : ℝ) 1) := by
-    have hc : Continuous (fun x : ℝ => x ^ 2 * psiDeriv k x ^ 2) := by
-      have := continuous_bumpDeriv (rA k) (rB k)
-      unfold psiDeriv; fun_prop
-    exact hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  have hint2 : IntegrableOn (fun x => scaleM k ^ 2 * (x ^ 2 * etaDeriv k x ^ 2)) (Ioo (0 : ℝ) 1) := by
-    have hc : Continuous (fun x : ℝ => scaleM k ^ 2 * (x ^ 2 * etaDeriv k x ^ 2)) := by
-      have := continuous_bumpDeriv (rho k) (2 * rho k)
-      unfold etaDeriv; fun_prop
-    exact hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  have hint3 : IntegrableOn (fun x => psi k x ^ 2) (Ioo (0 : ℝ) 1) := by
-    have hc : Continuous (fun x : ℝ => psi k x ^ 2) := by
-      have := continuous_bump (rA k) (rB k)
-      unfold psi; fun_prop
-    exact hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  have hint4 : IntegrableOn (fun x => scaleM k ^ 2 * eta k x ^ 2) (Ioo (0 : ℝ) 1) := by
-    have hc : Continuous (fun x : ℝ => scaleM k ^ 2 * eta k x ^ 2) := by
-      have := continuous_bump (rho k) (2 * rho k)
-      unfold eta; fun_prop
-    exact hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-  have hLHS :
-      ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * basisV k x ^ 2 =
-      rightEnergy k + scaleM k ^ 2 * ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * etaDeriv k x ^ 2 := by
-    simp_rw [hVsq]
-    rw [integral_add hint1 hint2, integral_const_mul]
-    rfl
-  have hRHS :
-      ∫ x in Ioo (0 : ℝ) 1, basisU k x ^ 2 =
-      (∫ x in Ioo (0 : ℝ) 1, psi k x ^ 2) + scaleM k ^ 2 * leftMass k := by
-    simp_rw [hUsq]
-    rw [integral_add hint3 hint4, integral_const_mul]
-    rfl
-  rw [hLHS, hRHS]
-  have hpsi_nonneg : 0 ≤ ∫ x in Ioo (0 : ℝ) 1, psi k x ^ 2 :=
-    setIntegral_nonneg measurableSet_Ioo fun x _ => sq_nonneg _
-  have hratio : ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * etaDeriv k x ^ 2 ≤ 2097152 * leftMass k :=
-    bump_scale_ratio (rho_pos k) (by linarith [two_rho_le_half k])
-  have hM1 : 1 ≤ scaleM k := scaleM_ge_one k
-  have hMsq : scaleM k ≤ scaleM k ^ 2 := by nlinarith
-  have hright : rightEnergy k ≤ scaleM k ^ 2 * leftMass k := by
-    have hpos := leftMass_pos k
-    have hdiv : rightEnergy k / leftMass k ≤ scaleM k := by unfold scaleM; linarith
-    have hmul : rightEnergy k ≤ scaleM k * leftMass k := (div_le_iff₀ hpos).mp hdiv
-    nlinarith
-  have hscale_bound :
-      scaleM k ^ 2 * ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * etaDeriv k x ^ 2 ≤
-      scaleM k ^ 2 * (2097152 * leftMass k) :=
-    mul_le_mul_of_nonneg_left hratio (sq_nonneg _)
-  have hmass_nonneg : 0 ≤ scaleM k ^ 2 * leftMass k :=
-    mul_nonneg (sq_nonneg _) (leftMass_pos k).le
-  linarith
-
-lemma sq_sum_of_pairwise_mul_zero {ι : Type*} (s : Finset ι) (f : ι → ℝ)
-    (h : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i * f j = 0) :
-    (∑ i ∈ s, f i) ^ 2 = ∑ i ∈ s, f i ^ 2 := by
-  rw [sq, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [Finset.sum_eq_single i]
-  · ring
-  · intro j hj hji
-    exact h i hi j hj hji.symm
-  · intro hi'
-    exact absurd hi hi'
-
-noncomputable def W : Submodule ℝ (ℝ → ℝ) :=
-  Submodule.span ℝ (Set.range basisU)
-
-lemma W_spec :
-    ∀ u ∈ W, ∃ v, OMA.S_mo_457282.InH u v ∧
-      ∫ x in Ioo (0 : ℝ) 1, x ^ 2 * v x ^ 2 ≤ 3000000 * ∫ x in Ioo (0 : ℝ) 1, u x ^ 2 := by
-  intro u hu
-  rw [W, Finsupp.mem_span_range_iff_exists_finsupp] at hu
-  rcases hu with ⟨c, rfl⟩
-  let v : ℝ → ℝ := fun x => ∑ k ∈ c.support, c k * basisV k x
-  have hufun : (c.sum fun k a => a • basisU k) = fun x => ∑ k ∈ c.support, c k * basisU k x := by
-    ext x
-    simp [Finsupp.sum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  rw [hufun]
-  refine ⟨v, ?_, ?_⟩
-  · refine inH_of_hasDerivAt ?_ ?_
-    · intro x
-      have hd : HasDerivAt (fun t => ∑ k ∈ c.support, c k * basisU k t)
-          (∑ k ∈ c.support, c k * basisV k x) x := by
-        simpa using HasDerivAt.fun_sum (u := c.support) fun k _ =>
-          (hasDerivAt_basisU k x).const_mul (c k)
-      exact hd
-    · unfold v
-      exact continuous_finsetSum c.support fun k _ =>
-        continuous_const.mul (continuous_basisV k)
-  · have hVsq : ∀ x, x ^ 2 * v x ^ 2 = ∑ k ∈ c.support, c k ^ 2 * (x ^ 2 * basisV k x ^ 2) := by
-      intro x
-      unfold v
-      rw [sq_sum_of_pairwise_mul_zero c.support (fun k => c k * basisV k x)]
-      · rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
-        ring
-      · intro i _ j _ hij
-        calc
-          (c i * basisV i x) * (c j * basisV j x)
-            = c i * c j * (basisV i x * basisV j x) := by ring
-          _ = 0 := by rw [basisV_mul_eq_zero hij x]; ring
-    have hUsq : ∀ x, (∑ k ∈ c.support, c k * basisU k x) ^ 2 =
-        ∑ k ∈ c.support, c k ^ 2 * basisU k x ^ 2 := by
-      intro x
-      rw [sq_sum_of_pairwise_mul_zero c.support (fun k => c k * basisU k x)]
-      · refine Finset.sum_congr rfl fun k _ => ?_
-        ring
-      · intro i _ j _ hij
-        calc
-          (c i * basisU i x) * (c j * basisU j x)
-            = c i * c j * (basisU i x * basisU j x) := by ring
-          _ = 0 := by rw [basisU_mul_eq_zero hij x]; ring
-    simp_rw [hVsq, hUsq]
-    rw [integral_finsetSum c.support, integral_finsetSum c.support, Finset.mul_sum]
-    · refine Finset.sum_le_sum fun k _ => ?_
-      rw [integral_const_mul, integral_const_mul]
-      have hb := basis_energy_bound k
-      nlinarith [sq_nonneg (c k)]
-    · intro k _
-      have hc : Continuous (fun x : ℝ => c k ^ 2 * basisU k x ^ 2) := by
-        have hbu : Continuous (basisU k) :=
-          continuous_iff_continuousAt.mpr fun x => (hasDerivAt_basisU k x).continuousAt
-        fun_prop
-      exact hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-    · intro k _
-      have hc : Continuous (fun x : ℝ => c k ^ 2 * (x ^ 2 * basisV k x ^ 2)) := by
-        have hbv : Continuous (basisV k) := continuous_basisV k
-        fun_prop
-      exact hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self
-
-lemma basisU_on_R (k m : ℕ) {x : ℝ} (hx : x ∈ Ioo (rA m) (rB m)) :
-    basisU k x = if k = m then psi m x else 0 := by
-  have heta : eta k x = 0 := by
-    have hnot : x ∉ Ioo (rho k) (2 * rho k) := Set.disjoint_right.mp (disjoint_L_R k m) hx
-    exact bump_eq_zero_of_not_mem hnot
-  unfold basisU
-  rw [heta, mul_zero, add_zero]
-  by_cases hkm : k = m
-  · subst hkm
-    simp
-  · simp only [hkm, ↓reduceIte]
-    have hnot : x ∉ Ioo (rA k) (rB k) := Set.disjoint_right.mp (disjoint_R_R hkm) hx
-    exact bump_eq_zero_of_not_mem hnot
-
-end MO457282
-
+open MeasureTheory Set in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_457282.main) := by
-  intro hmain
-  have hN := hmain (3000000 : ℝ) (by norm_num) MO457282.W MO457282.W_spec
-    (1 / 2 : ℝ) (by norm_num)
-  rcases hN with ⟨N, hfin⟩
-  let f : Fin (N + 1) → ℝ → ℝ := fun i => MO457282.basisU i.val
-  have hfW : ∀ i, f i ∈ MO457282.W := fun i =>
-    Submodule.subset_span ⟨i.val, rfl⟩
-  rcases hfin f hfW with ⟨c, hc0, hae⟩
-  have hex : ∃ j : Fin (N + 1), c j ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hc0 (funext hall)
-  rcases hex with ⟨j, hcj⟩
-  have hRsub : Ioo (MO457282.rA j.val) (MO457282.rB j.val) ⊆ Ioo (1 / 2 : ℝ) 1 := by
-    intro x hx
-    exact ⟨lt_of_le_of_lt (MO457282.half_le_rA j.val) hx.1,
-      lt_trans hx.2 (MO457282.rB_lt_one j.val)⟩
-  have hvol_pos : (0 : ENNReal) < volume (Ioo (MO457282.rA j.val) (MO457282.rB j.val)) := by
-    rw [Real.volume_Ioo]
-    exact ENNReal.ofReal_pos.mpr (sub_pos.mpr (MO457282.rA_lt_rB j.val))
-  have hae_R : ∀ᵐ x ∂(volume.restrict (Ioo (MO457282.rA j.val) (MO457282.rB j.val))),
-      ∑ i : Fin (N + 1), c i * f i x = 0 :=
-    ae_mono (Measure.restrict_mono hRsub le_rfl) hae
-  have hae_ne : ∀ᵐ x ∂(volume.restrict (Ioo (MO457282.rA j.val) (MO457282.rB j.val))),
-      ∑ i : Fin (N + 1), c i * f i x ≠ 0 := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioo] with x hx
-    have hsum : ∑ i : Fin (N + 1), c i * f i x = c j * MO457282.psi j.val x := by
-      rw [Finset.sum_eq_single j]
-      · simp only [f, MO457282.basisU_on_R j.val j.val hx, ↓reduceIte]
-      · intro i _ hij
-        have hne : i.val ≠ j.val := fun h => hij (Fin.ext h)
-        simp only [f, MO457282.basisU_on_R i.val j.val hx, hne, ↓reduceIte, mul_zero]
-      · intro hj'
-        exact absurd (Finset.mem_univ j) hj'
-    rw [hsum]
-    exact mul_ne_zero hcj (MO457282.bump_pos_of_mem hx).ne'
-  have hfalse : ∀ᵐ _ ∂(volume.restrict (Ioo (MO457282.rA j.val) (MO457282.rB j.val))), False := by
-    filter_upwards [hae_R, hae_ne] with x h1 h2
-    exact h2 h1
-  rw [ae_iff] at hfalse
-  simp only [not_false_eq_true, Set.ofPred_true, Measure.restrict_apply_univ] at hfalse
-  exact hvol_pos.ne' hfalse
+  intro h
+  obtain ⟨N, hN⟩ := h OMA.W265.Cc OMA.W265.Cc_pos (Submodule.span ℝ (Set.range OMA.W265.u))
+    OMA.W265.inW (1 / 2) ⟨by norm_num, by norm_num⟩
+  obtain ⟨c, hc0, hae⟩ := hN (fun i => OMA.W265.u i) (fun i => Submodule.subset_span ⟨i, rfl⟩)
+  obtain ⟨i0, hi0⟩ : ∃ i, c i ≠ 0 := by
+    by_contra hcon
+    push Not at hcon
+    exact hc0 (funext hcon)
+  have hq := OMA.W265.q_ge i0
+  have hqpos : 0 < OMA.W265.q (i0 : ℕ) := by linarith
+  rw [ae_restrict_iff' measurableSet_Ioo, ae_iff] at hae
+  have hsub : Ioo (1 - 13 / 16 / OMA.W265.q (i0 : ℕ)) (1 - 11 / 16 / OMA.W265.q (i0 : ℕ))
+      ⊆ {x | ¬ (x ∈ Ioo (1 / 2 : ℝ) 1 → ∑ i, c i * OMA.W265.u i x = 0)} := by
+    rintro x ⟨hx1, hx2⟩
+    have h1 : 11 / 16 < OMA.W265.q (i0 : ℕ) * (1 - x) := by
+      have : 11 / 16 / OMA.W265.q (i0 : ℕ) < 1 - x := by linarith
+      rw [div_lt_iff₀ hqpos] at this
+      linarith
+    have h2 : OMA.W265.q (i0 : ℕ) * (1 - x) < 13 / 16 := by
+      have : 1 - x < 13 / 16 / OMA.W265.q (i0 : ℕ) := by linarith
+      rw [lt_div_iff₀ hqpos] at this
+      linarith
+    have hx0 : 0 < 1 - x := by
+      by_contra hneg
+      push Not at hneg
+      have := mul_nonpos_of_nonneg_of_nonpos hqpos.le hneg
+      linarith
+    have hxhalf : 1 - x < 1 / 2 := by nlinarith
+    have hact : OMA.W265.act (OMA.W265.q (i0 : ℕ)) x := Or.inr ⟨by linarith, by linarith⟩
+    have hu0 : OMA.W265.u i0 x = 1 := by
+      unfold OMA.W265.u
+      rw [OMA.W265.psi_one _ ⟨h1.le, h2.le⟩, OMA.W265.psi_zero, mul_zero, add_zero]
+      rintro ⟨_, hh⟩
+      nlinarith
+    have hsum : ∑ i, c i * OMA.W265.u i x = c i0 := by
+      rw [Finset.sum_eq_single i0]
+      · rw [hu0, mul_one]
+      · intro j _ hj
+        rw [OMA.W265.u_zero, mul_zero]
+        intro hactj
+        exact hj (Fin.ext (OMA.W265.act_unique _ _ x hactj hact))
+      · intro hni
+        exact absurd (Finset.mem_univ i0) hni
+    intro himp
+    rw [hsum] at himp
+    exact hi0 (himp ⟨by linarith, by linarith⟩)
+  have hz := measure_mono_null hsub hae
+  rw [Real.volume_Ioo, ENNReal.ofReal_eq_zero] at hz
+  have : (0 : ℝ) < 13 / 16 / OMA.W265.q (i0 : ℕ) - 11 / 16 / OMA.W265.q (i0 : ℕ) := by
+    rw [← sub_div]
+    positivity
+  linarith

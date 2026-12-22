@@ -11,11 +11,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2501_00157.main) := by
   have hed : edgeDensity H ≤ 1 := Finset.sup'_le _ _ fun S _ => by
     by_cases hU : S = Finset.univ
     · subst hU; norm_num [edgesIn, H]
-    · simp [edgesIn, H, show ¬ Finset.univ ⊆ S from fun h => hU (Finset.eq_univ_of_forall fun x => h (by simp))]
-  have hc : ⌈edgeDensity H⌉₊ ≤ 1 := Nat.ceil_le.2 (by exact_mod_cast hed)
+    · simp [edgesIn, H, show ¬ Finset.univ ⊆ S from fun h => hU (Finset.univ_subset_iff.mp h)]
+  have hc : ⌈edgeDensity H⌉₊ ≤ 1 := Nat.ceil_le.2 hed
   have hp : hypergraphPoly H a = X 0 ^ 3 + X 1 ^ 3 - X 2 ^ 3 := by
-    rw [show hypergraphPoly H a = (X 0 + X 1 - X 2 : MvPolynomial (Fin 3) (ZMod 3)) ^ 3 by
+    rw [show hypergraphPoly H a = (X 0 + X 1 - X 2) ^ 3 by
       simp [hypergraphPoly, H, a, Fin.sum_univ_three]; ring, sub_pow_char, add_pow_char]
   have hs (i : Fin 3) : Finsupp.single i 3 ≠ d := fun he => by
     have := hb i; rw [← he, Finsupp.single_eq_same] at this; omega
   simp [hp, coeff_X_pow, hs] at hd
+

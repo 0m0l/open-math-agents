@@ -2,7 +2,7 @@ import FormalConjectures.ErdosProblems.«211»
 
 namespace OMA.E211
 
-open EuclideanGeometry Filter Erdos211 Finset
+open EuclideanGeometry Filter Erdos211 Finset Real
 open scoped Classical
 
 private noncomputable def X (t : ℝ) : ℝ := t / (1 + t ^ 2)
@@ -17,12 +17,8 @@ private lemma mem_line_iff {a b c : ℝ} (hab : a ≠ b) (hac : a ≠ c) (hbc : 
   have hba : b - a ≠ 0 := sub_ne_zero.2 hab.symm
   have hca : c - a ≠ 0 := sub_ne_zero.2 hac.symm
   have hcb : c - b ≠ 0 := sub_ne_zero.2 hbc.symm
-  have hden : (1 + a ^ 2) * (1 + b ^ 2) * (1 + c ^ 2) ≠ 0 := by positivity
   have key : (X b - X a) * (c - a) - (X c - X a) * (b - a) =
       (b - a) * (c - a) * (c - b) * (a + b + c - a * b * c) / ((1 + a ^ 2) * (1 + b ^ 2) * (1 + c ^ 2)) := by
-    have : 1 + a ^ 2 ≠ 0 := by positivity
-    have : 1 + b ^ 2 ≠ 0 := by positivity
-    have : 1 + c ^ 2 ≠ 0 := by positivity
     unfold X; field_simp; ring
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
   constructor
@@ -34,7 +30,7 @@ private lemma mem_line_iff {a b c : ℝ} (hab : a ≠ b) (hac : a ≠ c) (hbc : 
     have hD : (X b - X a) * (c - a) - (X c - X a) * (b - a) = 0 := by
       rw [show c - a = r * (b - a) by linarith, ← h0]; ring
     rw [key, div_eq_zero_iff] at hD
-    linarith [(mul_eq_zero.1 (hD.resolve_right hden)).resolve_left (mul_ne_zero (mul_ne_zero hba hca) hcb)]
+    linarith [(mul_eq_zero.1 (hD.resolve_right (by positivity))).resolve_left (mul_ne_zero (mul_ne_zero hba hca) hcb)]
   · intro h
     set r := (c - a) / (b - a)
     have hr : r * (b - a) = c - a := div_mul_cancel₀ _ hba
@@ -48,23 +44,23 @@ private lemma mem_line_iff {a b c : ℝ} (hab : a ≠ b) (hac : a ≠ c) (hbc : 
     · change (1 - r) * (a - X a) + r * (b - X b) = c - X c; linarith
 
 private noncomputable def θ (m : ℕ) (k : ℤ) : ℝ := (k : ℝ) * Real.pi / (2 * m + 1)
-private noncomputable def P (m : ℕ) (k : ℤ) : ℝ² := pt (Real.tan (θ m k))
+private noncomputable def P (m : ℕ) (k : ℤ) : ℝ² := pt (tan (θ m k))
 private def I (m : ℕ) : Finset ℤ := Icc (-(m : ℤ)) m
 private noncomputable def S (m : ℕ) : Finset ℝ² := (I m).image (P m)
+private noncomputable def DL (m : ℕ) := determinedLines (S m)
+private noncomputable def fc (m : ℕ) (L : AffineSubspace ℝ ℝ²) := ((S m).filter (· ∈ L)).card
 
 private lemma θ_mem {m : ℕ} {k : ℤ} (hk : k ∈ I m) : θ m k ∈ Set.Ioo (-(Real.pi / 2)) (Real.pi / 2) := by
   obtain ⟨h1, h2⟩ := mem_Icc.1 hk
   have : (-(m : ℝ)) ≤ k := by exact_mod_cast h1
   have : (k : ℝ) ≤ m := by exact_mod_cast h2
-  have hpi := Real.pi_pos; have hn : (0 : ℝ) < 2 * m + 1 := by positivity
+  have hpi := pi_pos; have hn : (0 : ℝ) < 2 * m + 1 := by positivity
   exact ⟨(lt_div_iff₀ hn).2 (by nlinarith), (div_lt_iff₀ hn).2 (by nlinarith)⟩
 
-private lemma tan_inj {m : ℕ} {k l : ℤ} (hk : k ∈ I m) (hl : l ∈ I m)
-    (h : Real.tan (θ m k) = Real.tan (θ m l)) : k = l := by
-  have := Real.injOn_tan (θ_mem hk) (θ_mem hl) h
-  unfold θ at this
-  rw [div_left_inj' (by positivity : (2 * (m : ℝ) + 1) ≠ 0)] at this
-  exact_mod_cast mul_right_cancel₀ Real.pi_pos.ne' this
+private lemma tan_inj {m : ℕ} {k l : ℤ} (hk : k ∈ I m) (hl : l ∈ I m) (h : tan (θ m k) = tan (θ m l)) : k = l := by
+  have := injOn_tan (θ_mem hk) (θ_mem hl) h
+  unfold θ at this; rw [div_left_inj' (by positivity : (2 * (m : ℝ) + 1) ≠ 0)] at this
+  exact_mod_cast mul_right_cancel₀ pi_pos.ne' this
 
 private lemma P_inj {m : ℕ} {k l : ℤ} (hk : k ∈ I m) (hl : l ∈ I m) (h : P m k = P m l) : k = l :=
   tan_inj hk hl (pt_inj h)
@@ -76,27 +72,24 @@ private lemma uniq {m : ℕ} {a b : ℤ} (ha : a ∈ I m) (hb : b ∈ I m) (h : 
 private lemma idx_line {m : ℕ} {i j l : ℤ} (hi : i ∈ I m) (hj : j ∈ I m) (hl : l ∈ I m)
     (hij : i ≠ j) (hil : i ≠ l) (hjl : j ≠ l) :
     P m l ∈ line[ℝ, P m i, P m j] ↔ (2 * (m : ℤ) + 1) ∣ i + j + l := by
-  have ci := (Real.cos_pos_of_mem_Ioo (θ_mem hi)).ne'
-  have cj := (Real.cos_pos_of_mem_Ioo (θ_mem hj)).ne'
-  have cl := (Real.cos_pos_of_mem_Ioo (θ_mem hl)).ne'
-  have e : Real.tan (θ m i) + Real.tan (θ m j) + Real.tan (θ m l) -
-      Real.tan (θ m i) * Real.tan (θ m j) * Real.tan (θ m l) =
-      Real.sin (θ m i + θ m j + θ m l) / (Real.cos (θ m i) * Real.cos (θ m j) * Real.cos (θ m l)) := by
-    rw [Real.tan_eq_sin_div_cos, Real.tan_eq_sin_div_cos, Real.tan_eq_sin_div_cos, Real.sin_add, Real.sin_add, Real.cos_add]
-    field_simp; ring
-  have hsin : Real.sin (θ m i + θ m j + θ m l) = 0 ↔ (2 * (m : ℤ) + 1) ∣ i + j + l := by
+  let a := θ m i; let b := θ m j; let c := θ m l
+  have ca : cos a ≠ 0 := (cos_pos_of_mem_Ioo (θ_mem hi)).ne'
+  have cb : cos b ≠ 0 := (cos_pos_of_mem_Ioo (θ_mem hj)).ne'
+  have cc : cos c ≠ 0 := (cos_pos_of_mem_Ioo (θ_mem hl)).ne'
+  have e : tan a + tan b + tan c - tan a * tan b * tan c = sin (a + b + c) / (cos a * cos b * cos c) := by
+    rw [tan_eq_sin_div_cos, tan_eq_sin_div_cos, tan_eq_sin_div_cos, sin_add, sin_add, cos_add]; field_simp; ring
+  have hsin : sin (a + b + c) = 0 ↔ (2 * (m : ℤ) + 1) ∣ i + j + l := by
     have hn : (0 : ℝ) < 2 * m + 1 := by positivity
-    rw [show θ m i + θ m j + θ m l = ((i + j + l : ℤ) : ℝ) * Real.pi / (2 * m + 1) by unfold θ; push_cast; ring, Real.sin_eq_zero_iff]
+    rw [show a + b + c = ((i + j + l : ℤ) : ℝ) * Real.pi / (2 * m + 1) by dsimp [a, b, c, θ]; push_cast; ring, sin_eq_zero_iff]
     constructor
     · rintro ⟨u, hu⟩; rw [eq_div_iff hn.ne'] at hu
-      have := mul_right_cancel₀ Real.pi_pos.ne' (show ((u : ℝ) * (2 * m + 1)) * Real.pi = ((i + j + l : ℤ) : ℝ) * Real.pi by linarith)
+      have := mul_right_cancel₀ pi_pos.ne' (show ((u : ℝ) * (2 * m + 1)) * Real.pi = ((i + j + l : ℤ) : ℝ) * Real.pi by linarith)
       exact ⟨u, by exact_mod_cast (show ((i + j + l : ℤ) : ℝ) = ((2 * (m : ℤ) + 1) * u : ℤ) by push_cast at this ⊢; linarith)⟩
     · rintro ⟨u, hu⟩; exact ⟨u, by rw [hu, eq_div_iff hn.ne']; push_cast; ring⟩
   unfold P
   rw [mem_line_iff (fun h => hij (tan_inj hi hj h)) (fun h => hil (tan_inj hi hl h)) (fun h => hjl (tan_inj hj hl h)), ← hsin]
-  have hc : Real.cos (θ m i) * Real.cos (θ m j) * Real.cos (θ m l) ≠ 0 := by positivity
-  exact ⟨fun h => (div_eq_zero_iff.1 (by rw [← e]; linarith)).resolve_right hc,
-    fun h => by linarith [show Real.tan (θ m i) + Real.tan (θ m j) + Real.tan (θ m l) - Real.tan (θ m i) * Real.tan (θ m j) * Real.tan (θ m l) = 0 by rw [e, h]; simp]⟩
+  exact ⟨fun h => (div_eq_zero_iff.1 (by rw [← e]; linarith)).resolve_right (by positivity),
+    fun h => by linarith [show tan a + tan b + tan c - tan a * tan b * tan c = 0 by rw [e, h]; simp]⟩
 
 private def w (m : ℕ) (z : ℤ) : ℤ := (z + m) % (2 * (m : ℤ) + 1) - m
 
@@ -108,14 +101,13 @@ private lemma w_mem (m : ℕ) (z : ℤ) : w m z ∈ I m := by
 private lemma w_dvd (m : ℕ) (z : ℤ) : (2 * (m : ℤ) + 1) ∣ z - w m z := by
   unfold w; rw [Int.emod_def]; exact ⟨(z + m) / (2 * (m : ℤ) + 1), by ring⟩
 
-private lemma fcard (m : ℕ) (L : AffineSubspace ℝ ℝ²) :
-    ((S m).filter (· ∈ L)).card = ((I m).filter (P m · ∈ L)).card := by
-  rw [S, filter_image]; exact card_image_of_injOn fun a ha b hb => P_inj (mem_filter.1 ha).1 (mem_filter.1 hb).1
+private lemma fcard (m : ℕ) L : fc m L = ((I m).filter (P m · ∈ L)).card := by
+  rw [fc, S, filter_image]; exact card_image_of_injOn fun a ha b hb => P_inj (mem_filter.1 ha).1 (mem_filter.1 hb).1
 
 private lemma card_S (m : ℕ) : (S m).card = 2 * m + 1 := by
   rw [S, card_image_of_injOn fun a ha b hb => P_inj ha hb]; simp only [I, Int.card_Icc]; omega
 
-private lemma le_three (m : ℕ) (L : AffineSubspace ℝ ℝ²) (hL : IsLine L) : ((S m).filter (· ∈ L)).card ≤ 3 := by
+private lemma le_three (m : ℕ) L (hL : IsLine L) : fc m L ≤ 3 := by
   rw [fcard]; by_contra! hc
   set J := (I m).filter (P m · ∈ L)
   obtain ⟨i, hi, j, hj, hij⟩ := one_lt_card.1 (by omega : 1 < J.card)
@@ -125,20 +117,18 @@ private lemma le_three (m : ℕ) (L : AffineSubspace ℝ ℝ²) (hL : IsLine L) 
   simp only [mem_erase] at hl hq
   have hiJ := mem_filter.1 hi; have hjJ := mem_filter.1 hj
   have hlJ := mem_filter.1 hl.2.2; have hqJ := mem_filter.1 hq.2.2
-  have hLeq : line[ℝ, P m i, P m j] = L := line_pair_eq hL hiJ.2 hjJ.2 (fun h => hij (P_inj hiJ.1 hjJ.1 h))
+  have hLeq := line_pair_eq hL hiJ.2 hjJ.2 fun h => hij (P_inj hiJ.1 hjJ.1 h)
   have d1 := (idx_line hiJ.1 hjJ.1 hlJ.1 hij hl.2.1.symm hl.1.symm).1 (hLeq ▸ hlJ.2)
   have d2 := (idx_line hiJ.1 hjJ.1 hqJ.1 hij hq.2.1.symm hq.1.symm).1 (hLeq ▸ hqJ.2)
   exact hlq (uniq hlJ.1 hqJ.1 (by simpa [show i + j + l - (i + j + q) = l - q by ring] using dvd_sub d1 d2))
 
-private lemma ge_two (m : ℕ) {L : AffineSubspace ℝ ℝ²} (hL : L ∈ determinedLines (S m)) :
-    2 ≤ ((S m).filter (· ∈ L)).card := by
+private lemma ge_two (m : ℕ) {L} (hL : L ∈ DL m) : 2 ≤ fc m L := by
   have h := (determinedLines_eq.1 hL).2
-  rwa [show (((S m) : Set ℝ²) ∩ L).ncard = ((S m).filter (· ∈ L)).card by rw [← Set.ncard_coe_finset]; congr 1; ext; simp] at h
+  rwa [show (((S m) : Set ℝ²) ∩ L).ncard = fc m L by rw [fc, ← Set.ncard_coe_finset]; congr 1; ext; simp] at h
 
-private lemma D2_le (m : ℕ) :
-    ((determinedLines (S m)).filter fun L => ¬ ((S m).filter (· ∈ L)).card = 3).card ≤ 2 * m + 1 := by
+private lemma D2_le (m : ℕ) : ((DL m).filter (¬ fc m · = 3)).card ≤ 2 * m + 1 := by
   let g (L : AffineSubspace ℝ ℝ²) := (I m).filter (P m · ∈ L)
-  have g2 {L} (hL : L ∈ determinedLines (S m)) (h3 : ((S m).filter (· ∈ L)).card ≠ 3) : ∃ i j, i ≠ j ∧ g L = {i, j} := by
+  have g2 {L} (hL : L ∈ DL m) (h3 : fc m L ≠ 3) : ∃ i j, i ≠ j ∧ g L = {i, j} := by
     have h2 := ge_two m hL; have h3' := le_three m L (isLine_of_mem_determinedLines hL)
     rw [fcard] at h2 h3 h3'; exact card_eq_two.1 (by dsimp [g]; omega)
   let T : Finset (Finset ℤ) := (I m).image fun i => ({i, w m (-2 * i)} : Finset ℤ)
@@ -147,7 +137,7 @@ private lemma D2_le (m : ℕ) :
   · obtain ⟨hL1, hL2⟩ := mem_filter.1 hL; obtain ⟨i, j, hij, hg⟩ := g2 hL1 hL2
     have hiJ := mem_filter.1 (show i ∈ g L by rw [hg]; simp)
     have hjJ := mem_filter.1 (show j ∈ g L by rw [hg]; simp)
-    have hLeq := line_pair_eq (isLine_of_mem_determinedLines hL1) hiJ.2 hjJ.2 (fun h => hij (P_inj hiJ.1 hjJ.1 h))
+    have hLeq := line_pair_eq (isLine_of_mem_determinedLines hL1) hiJ.2 hjJ.2 fun h => hij (P_inj hiJ.1 hjJ.1 h)
     set l := w m (-(i + j))
     have hdl : (2 * (m : ℤ) + 1) ∣ i + j + l := by
       rw [show i + j + l = -(-(i + j) - w m (-(i + j))) by ring]; exact dvd_neg.2 (w_dvd m _)
@@ -171,22 +161,17 @@ private lemma D2_le (m : ℕ) :
     rw [← line_pair_eq (isLine_of_mem_determinedLines hL1) hiJ.2 hjJ.2 hne,
       ← line_pair_eq (isLine_of_mem_determinedLines hL1') hiJ'.2 hjJ'.2 hne]
 
-private lemma count (m : ℕ) :
-    6 * ((determinedLines (S m)).filter fun L => ((S m).filter (· ∈ L)).card = 3).card +
-      2 * ((determinedLines (S m)).filter fun L => ¬ ((S m).filter (· ∈ L)).card = 3).card = (2 * m + 1) * (2 * m) := by
+private lemma count (m : ℕ) : 6 * ((DL m).filter (fc m · = 3)).card + 2 * ((DL m).filter (¬ fc m · = 3)).card = (2 * m + 1) * (2 * m) := by
   have h := ordered_pair_count (S m)
-  rw [card_S, ← sum_filter_add_sum_filter_not _ (fun L => ((S m).filter (· ∈ L)).card = 3)] at h
-  have e1 : ∑ L ∈ (determinedLines (S m)).filter (fun L => ((S m).filter (· ∈ L)).card = 3),
-      ((S m).filter (· ∈ L)).card * (((S m).filter (· ∈ L)).card - 1) =
-      ∑ _ ∈ (determinedLines (S m)).filter (fun L => ((S m).filter (· ∈ L)).card = 3), 6 :=
+  change _ = ∑ L ∈ DL m, fc m L * (fc m L - 1) at h
+  rw [card_S, ← sum_filter_add_sum_filter_not _ (fc m · = 3)] at h
+  have e1 : ∑ L ∈ (DL m).filter (fc m · = 3), fc m L * (fc m L - 1) = ∑ _ ∈ (DL m).filter (fc m · = 3), 6 :=
     sum_congr rfl fun L hL => by rw [(mem_filter.1 hL).2]
-  have e2 : ∑ L ∈ (determinedLines (S m)).filter (fun L => ¬ ((S m).filter (· ∈ L)).card = 3),
-      ((S m).filter (· ∈ L)).card * (((S m).filter (· ∈ L)).card - 1) =
-      ∑ _ ∈ (determinedLines (S m)).filter (fun L => ¬ ((S m).filter (· ∈ L)).card = 3), 2 :=
+  have e2 : ∑ L ∈ (DL m).filter (¬ fc m · = 3), fc m L * (fc m L - 1) = ∑ _ ∈ (DL m).filter (¬ fc m · = 3), 2 :=
     sum_congr rfl fun L hL => by
       obtain ⟨h1, h2⟩ := mem_filter.1 hL
       have := ge_two m h1; have := le_three m L (isLine_of_mem_determinedLines h1)
-      rw [show ((S m).filter (· ∈ L)).card = 2 by omega]
+      rw [show fc m L = 2 by omega]
   rw [e1, e2, sum_const, sum_const, smul_eq_mul, smul_eq_mul, show 2 * m + 1 - 1 = 2 * m by omega] at h; linarith
 
 end OMA.E211
@@ -201,8 +186,8 @@ theorem OMA.solution : type_of% @Erdos211.erdos_211.variants.sharpness := by
     tendsto_const_nhds ?_ ?_
   all_goals
     intro m
-    set A := ((determinedLines (S m)).filter fun L => ((S m).filter (· ∈ L)).card = 3).card
-    set B := ((determinedLines (S m)).filter fun L => ¬ ((S m).filter (· ∈ L)).card = 3).card
+    set A := ((DL m).filter (fc m · = 3)).card
+    set B := ((DL m).filter (¬ fc m · = 3)).card
     have hcR : 6 * (A : ℝ) + 2 * B = (2 * m + 1) * (2 * m) := by exact_mod_cast count m
     have hdR : (B : ℝ) ≤ 2 * m + 1 := by exact_mod_cast D2_le m
   · show 1 / 6 - 1 / ((m : ℝ) + 1) ≤ (A : ℝ) / ((2 * m + 1 : ℕ) : ℝ) ^ 2
