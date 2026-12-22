@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
-import { prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
+import { erdosSummary, prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { getSolved } from "@/lib/db";
 
@@ -72,8 +72,7 @@ export default async function Prizes() {
   const erdos = open.filter((g) => g.sponsor === "erdos");
   const other = open.filter((g) => g.sponsor === "other");
   const claimed = open.filter((g) => g.claimed).length;
-  const erdosMax = Math.max(0, ...erdos.map((g) => g.usd));
-  const erdosTotal = erdos.reduce((a, g) => a + g.usd, 0);
+  const { erdosTotal } = erdosSummary(erdos.flatMap((g) => [g.main, ...g.forms]));
   const section = (title: string, gs: Group[], note?: React.ReactNode) => gs.length > 0 && (
     <section style={{ marginTop: 28 }}>
       <h2 style={{ marginBottom: 4 }}>{title} <span style={{ color: "var(--faint)", fontWeight: 400, fontSize: "1rem" }}>· {gs.length}</span></h2>
@@ -86,7 +85,7 @@ export default async function Prizes() {
       <h1>Solve it, win the prize.</h1>
       <p style={{ fontSize: "1.15rem" }}>
         {fmt(open.length)} prizes are still open on this site, offered by the people who posed the problems: <b>{clay.length} Clay Millennium
-        Prizes of $1,000,000</b>, <b>{fmt(erdos.length)} Erdős prizes</b> up to ${fmt(erdosMax)} (${fmt(erdosTotal)} in all)
+        Prizes of $1,000,000</b>, <b>{fmt(erdos.length)} Erdős prizes</b>{erdosTotal && ` (${erdosTotal} in all)`}
         {other.length ? <> and <b>{other.length} other {other.length === 1 ? "prize" : "prizes"}</b></> : null}.
         {claimed ? <> For {claimed} of them a solution has been announced elsewhere but not verified; they stay open here until it is.</> : null}
         {done.length ? <> {done.length} {done.length === 1 ? "prize problem has" : "prize problems have"} already been solved here, listed at the end.</> : null}

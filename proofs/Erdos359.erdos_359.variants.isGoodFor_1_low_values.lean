@@ -3,14 +3,13 @@ import FormalConjectures.ErdosProblems.«359»
 /-!
 Shorter version of the proof by Riccardo Trezzi with OpenAI Codex (original proof
 credit to carl2sheriff), also using the compact prefix certificate of MMexicann's
-pull request 94853. The interval endpoint bounds and subset check are discharged by grind.
+pull request 94853. Adapted by @science-prince from @PianothShaveck's proof on main.
+The same bounded enumeration uses default synthesis limits.
 -/
 
 open Finset
 private def B (i : ℕ) : ℕ := [1,2,4,5,8,10,14,15].getD i 0
 
-set_option synthInstance.maxSize 1000 in
-set_option synthInstance.maxHeartbeats 200000 in
 private lemma P : ∀ j < 7, B j < B (j+1) ∧
     (∀ a ≤ j, ∀ b ≤ j, B (j+1) ≠ ∑ i ∈ Icc a b, B i) ∧
     ∀ m < B (j+1), B j < m → ∃ a ≤ j, ∃ b ≤ j, m = ∑ i ∈ Icc a b, B i := by
@@ -32,7 +31,6 @@ theorem OMA.solution : type_of% @Erdos359.erdos_359.variants.isGoodFor_1_low_val
         · grind [right_mem_Icc]
         · simp [Icc_eq_empty_of_lt h]; omega
       · obtain ⟨a,_,b,hb,e⟩ := r m l (h j le_rfl ▸ hm)
-        have s : Icc a b ⊆ Iic j := by grind
-        exact t a b s (k a b s ▸ e)
+        exact t a b (by grind) (k a b (by grind) ▸ e)
   rw [show Set.Iic 7 = {0, 1, 2, 3, 4, 5, 6, 7} by ext; simp; omega]
   simp [Set.image_insert_eq, H, B]

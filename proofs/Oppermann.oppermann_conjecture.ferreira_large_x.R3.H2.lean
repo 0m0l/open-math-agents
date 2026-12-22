@@ -1,102 +1,86 @@
 import OMAReductions.R_Oppermann_oppermann_conjecture_ferreira_large_x_R3
-import Mathlib
 
-/-! Disjoint empty windows from failed halves of the Oppermann intervals. -/
+-- Step Oppermann.oppermann_conjecture.ferreira_large_x.R3.H2: hypothesis H2 of reduction Oppermann.oppermann_conjecture.ferreira_large_x.R3
+-- Credit: @magnusbjorklof
+-- H2 := ∀ h : ℕ,   ((Ico (2*h) (4*h)).filter (fun x =>       ¬ ((∃ p ∈ Ioo (x*(x-1)) (x^2), Nat.Prime p) ∧          (∃ p ∈ Ioo (x^2) (x*(x+1)), Nat.Prime p)))).card * h ≤     ((Ico (2*h*(2*h-1)) ((4*h)^2)).filter (fun a => ¬ ∃ p ∈ Ioc a (a+h), Nat.Prime p)).card
 
-namespace OppermannWindows
-open Finset Filter
+open Finset
 
-def occupied (P : ℕ → Prop) (a b : ℕ) : Prop := ∃ p, a < p ∧ p < b ∧ P p
-def good (P : ℕ → Prop) (x : ℕ) : Prop :=
-  occupied P (x*(x-1)) (x^2) ∧ occupied P (x^2) (x*(x+1))
 
-noncomputable def bad (P : ℕ → Prop) (h : ℕ) : Finset ℕ := by
-  classical exact (Ico (2*h) (4*h)).filter (fun x => ¬ good P x)
+namespace OMA
 
-noncomputable def emptyStarts (P : ℕ → Prop) (h : ℕ) : Finset ℕ := by
-  classical
-  exact (Ico (2*h*(2*h-1)) ((4*h)^2)).filter (fun a => ¬ ∃ p, a < p ∧ p ≤ a+h ∧ P p)
-
-private noncomputable def start (P : ℕ → Prop) (x : ℕ) : ℕ := by
-  classical exact if occupied P (x*(x-1)) (x^2) then x^2 else x*(x-1)
-
-private lemma lower_add (x : ℕ) (hx : 1 ≤ x) : x*(x-1)+x = x^2 := by
-  obtain ⟨y, rfl⟩ : ∃ y, x = y+1 := ⟨x-1, by omega⟩
-  simp only [Nat.add_sub_cancel]
-  ring
-
-private lemma bounds {P : ℕ → Prop} {x h j : ℕ} (hx : 2*h ≤ x) (hj : j < h) :
-    x*(x-1) ≤ start P x+j ∧ start P x+j < x*(x+1) := by
-  have he := lower_add x (by omega)
-  have he' : x*(x+1)=x^2+x := by ring
-  classical
-  unfold start
-  split <;> omega
-
-private lemma separated {x y : ℕ} (hlt : x < y) : x*(x+1) ≤ y*(y-1) := by
+lemma cell_order {x y : ℕ} (h : x < y) : x*(x+1) ≤ y*(y-1) := by
   rw [Nat.mul_comm y]
-  exact Nat.mul_le_mul (by omega) (by omega)
+  exact Nat.mul_le_mul (by omega) h
 
-theorem packing (P : ℕ → Prop) (h : ℕ) : (bad P h).card * h ≤ (emptyStarts P h).card := by
+lemma square_split (x : ℕ) : x*(x-1) + x = x^2 := by
+  cases x with
+  | zero => rfl
+  | succ x => simp only [Nat.succ_sub_one]; ring
+
+theorem counting (h : ℕ) :
+    ((Ico (2*h) (4*h)).filter (fun x =>
+      ¬ ((∃ p ∈ Ioo (x*(x-1)) (x^2), Nat.Prime p) ∧
+         (∃ p ∈ Ioo (x^2) (x*(x+1)), Nat.Prime p)))).card * h ≤
+    ((Ico (2*h*(2*h-1)) ((4*h)^2)).filter (fun a =>
+      ¬ ∃ p ∈ Ioc a (a+h), Nat.Prime p)).card := by
   classical
-  let f : ℕ × ℕ → ℕ := fun z => start P z.1 + z.2
-  have dom {x j : ℕ} (hz : (x,j) ∈ (bad P h) ×ˢ range h) :
-      (2*h ≤ x ∧ x < 4*h) ∧ ¬ good P x ∧ j < h := by
-    simpa [bad, and_assoc] using hz
-  have hb : ∀ {x y i j : ℕ}, (x,i) ∈ (bad P h) ×ˢ range h →
-      (y,j) ∈ (bad P h) ×ˢ range h → x < y → f (x,i) < f (y,j) := by
-    intro x y i j hi hj hxy
-    obtain ⟨⟨hx,_⟩,_,hi'⟩ := dom hi
-    obtain ⟨⟨hy,_⟩,_,hj'⟩ := dom hj
-    exact lt_of_lt_of_le (bounds (P:=P) hx hi').2
-      ((separated hxy).trans (bounds (P:=P) hy hj').1)
-  have hc := Finset.card_le_card_of_injOn (s := (bad P h) ×ˢ range h) (t := emptyStarts P h) f (by
-    rintro ⟨x,j⟩ hz
-    obtain ⟨⟨hx,hx'⟩,hbad,hj⟩ := dom hz
-    have H := bounds (P:=P) hx hj
-    have Hl : 2*h*(2*h-1) ≤ x*(x-1) := Nat.mul_le_mul hx (by omega)
-    have Hu : x*(x+1) ≤ (4*h)^2 := by
-      rw [pow_two]
-      exact Nat.mul_le_mul (by omega) (by omega)
-    change start P x+j ∈ emptyStarts P h
-    simp only [emptyStarts, mem_filter, mem_Ico]
-    refine ⟨⟨Hl.trans H.1, lt_of_lt_of_le H.2 Hu⟩, ?_⟩
-    rintro ⟨p,hp,hp',hP⟩
-    have he := lower_add x (by omega)
-    have he' : x*(x+1)=x^2+x := by ring
-    unfold start at hp hp'
-    by_cases h : occupied P (x*(x-1)) (x^2)
-    · rw [if_pos h] at hp hp'
-      exact hbad ⟨h, p, by omega, by omega, hP⟩
-    · rw [if_neg h] at hp hp'
-      exact h ⟨p, by omega, by omega, hP⟩) (by
-    rintro ⟨x,i⟩ hx ⟨y,j⟩ hy he
-    have eq : x = y := by
-      rcases lt_trichotomy x y with h | h | h
-      · exact False.elim ((hb hx hy h).ne he)
-      · exact h
-      · exact False.elim ((hb hy hx h).ne he.symm)
+  let L (x : ℕ) := ∃ p ∈ Ioo (x*(x-1)) (x^2), Nat.Prime p
+  let R (x : ℕ) := ∃ p ∈ Ioo (x^2) (x*(x+1)), Nat.Prime p
+  let failures := (Ico (2*h) (4*h)).filter (fun x => ¬ (L x ∧ R x))
+  let emptyWindows := (Ico (2*h*(2*h-1)) ((4*h)^2)).filter
+    (fun a => ¬ ∃ p ∈ Ioc a (a+h), Nat.Prime p)
+  let base (x : ℕ) := if L x then x^2 else x*(x-1)
+  let start (u : ℕ × ℕ) := base u.1 + u.2
+  have limits (x k : ℕ) (hx : 2*h ≤ x) (hk : k < h) :
+      x*(x-1) ≤ start (x,k) ∧ start (x,k) < x*(x+1) := by
+    have := square_split x
+    have : x*(x+1) = x^2 + x := by ring
+    dsimp [start, base]
+    split <;> omega
+  change failures.card * h ≤ emptyWindows.card
+  rw [← card_range h, ← card_product]
+  apply card_le_card_of_injOn start
+  · rintro ⟨x,k⟩ hu
+    obtain ⟨hx, hk⟩ := mem_product.mp hu
+    obtain ⟨hx, hbad⟩ := mem_filter.mp hx
+    change ¬ (L x ∧ R x) at hbad
+    obtain ⟨hlo, hhi⟩ := mem_Ico.mp hx
+    have hk := mem_range.mp hk
+    obtain ⟨lb, ub⟩ := limits x k hlo hk
+    apply mem_filter.mpr
+    constructor
+    · apply mem_Ico.mpr
+      exact ⟨(Nat.mul_le_mul hlo (by omega)).trans lb,
+        ub.trans_le (by rw [pow_two]; exact Nat.mul_le_mul (by omega) (by omega))⟩
+    · rintro ⟨p,hp,hprime⟩
+      obtain ⟨hp₁,hp₂⟩ := mem_Ioc.mp hp
+      dsimp [start,base] at hp₁ hp₂
+      by_cases hl : L x
+      · simp only [if_pos hl] at hp₁ hp₂
+        have edge : x*(x+1) = x^2+x := by ring
+        exact hbad ⟨hl, p, mem_Ioo.mpr ⟨by omega, by omega⟩, hprime⟩
+      · simp only [if_neg hl] at hp₁ hp₂
+        have := square_split x
+        exact hl ⟨p, mem_Ioo.mpr ⟨by omega, by omega⟩, hprime⟩
+  · rintro ⟨x,k⟩ hx ⟨y,l⟩ hy heq
+    obtain ⟨hxf,hk⟩ := mem_product.mp hx
+    obtain ⟨hyf,hl⟩ := mem_product.mp hy
+    obtain ⟨xl,xu⟩ := limits x k (mem_Ico.mp (mem_filter.mp hxf).1).1 (mem_range.mp hk)
+    obtain ⟨yl,yu⟩ := limits y l (mem_Ico.mp (mem_filter.mp hyf).1).1 (mem_range.mp hl)
+    have hxy : x = y := by
+      rcases lt_trichotomy x y with hlt | eq | hgt
+      · have := cell_order hlt
+        omega
+      · exact eq
+      · have := cell_order hgt
+        omega
     subst y
-    change start P x + i = start P x + j at he
-    simp [Nat.add_left_cancel he])
-  simpa using hc
+    have : k = l := Nat.add_left_cancel heq
+    subst l
+    rfl
 
-end OppermannWindows
+end OMA
 
 theorem OMA.solution : OMA.R_Oppermann_oppermann_conjecture_ferreira_large_x_R3.H2 := by
-  unfold OMA.R_Oppermann_oppermann_conjecture_ferreira_large_x_R3.H2
-  intro h
-  classical
-  have E : OppermannWindows.emptyStarts Nat.Prime h =
-      (Finset.Ico (2*h*(2*h-1)) ((4*h)^2)).filter
-        (fun a => ¬ ∃ p ∈ Finset.Ioc a (a+h), Nat.Prime p) := by
-    ext a
-    simp only [OppermannWindows.emptyStarts, Finset.mem_filter, Finset.mem_Ioc, and_assoc]
-  have B : OppermannWindows.bad Nat.Prime h = (Finset.Ico (2*h) (4*h)).filter
-      (fun x => ¬ ((∃ p ∈ Finset.Ioo (x*(x-1)) (x^2), Nat.Prime p) ∧
-                   (∃ p ∈ Finset.Ioo (x^2) (x*(x+1)), Nat.Prime p))) := by
-    ext x
-    unfold OppermannWindows.bad
-    rw [@Finset.mem_filter _ _ _ _ _, @Finset.mem_filter _ _ _ _ _]
-    simp only [OppermannWindows.good, OppermannWindows.occupied, Finset.mem_Ioo, and_assoc]
-  simpa only [B, E] using OppermannWindows.packing Nat.Prime h
+  exact OMA.counting

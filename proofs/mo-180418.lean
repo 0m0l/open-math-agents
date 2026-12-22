@@ -1,61 +1,32 @@
 import OMAStatements.S_mo_180418
-import Mathlib
 
-namespace OMA.W203
+-- Credit: @zarnab222-dev (statement) and @scott-cmd11 (merged proof #162742).
+-- Use the quotient subgroup correspondence and the order isomorphism of
+-- subgroup lattices induced by a group isomorphism, replacing both transport lemmas.
 
-theorem coatom_map {G K : Type} [Group G] [Group K] (f : G →* K) (hf : Function.Surjective f)
-    (H : Subgroup G) (hH : IsCoatom H) (hk : f.ker ≤ H) : IsCoatom (H.map f) := by
-  have hcm : (H.map f).comap f = H := by
-    rw [Subgroup.comap_map_eq, sup_eq_left.mpr hk]
-  refine ⟨fun h => hH.1 ?_, fun L hL => ?_⟩
-  · rw [← hcm, h, Subgroup.comap_top]
-  · have h1 : H < L.comap f := by
-      refine lt_of_le_of_ne (Subgroup.map_le_iff_le_comap.mp hL.le) ?_
-      intro h
-      apply hL.ne
-      rw [h, Subgroup.map_comap_eq_self_of_surjective hf]
-    have h2 := hH.2 _ h1
-    rw [← Subgroup.map_comap_eq_self_of_surjective hf L, h2, Subgroup.map_top_of_surjective f hf]
-
-theorem coatom_comap {G K : Type} [Group G] [Group K] (f : G →* K) (hf : Function.Surjective f)
-    (Q : Subgroup K) (hQ : IsCoatom Q) : IsCoatom (Q.comap f) := by
-  refine ⟨fun h => hQ.1 ?_, fun L hL => ?_⟩
-  · rw [← Subgroup.map_comap_eq_self_of_surjective hf Q, h, Subgroup.map_top_of_surjective f hf]
-  · have h1 : Q < L.map f := by
-      refine lt_of_le_of_ne ?_ ?_
-      · rw [← Subgroup.map_comap_eq_self_of_surjective hf Q]
-        exact Subgroup.map_mono hL.le
-      · intro h
-        apply hL.ne
-        exact (le_antisymm (Subgroup.map_le_iff_le_comap.mp h.symm.le) hL.le).symm
-    have h2 := hQ.2 _ h1
-    have h3 : L ⊔ f.ker = ⊤ := by
-      rw [← Subgroup.comap_map_eq, h2, Subgroup.comap_top]
-    have h4 : f.ker ≤ L := le_trans (fun x hx => by
-      simp only [Subgroup.mem_comap]
-      rw [(MonoidHom.mem_ker).mp hx]; exact Q.one_mem) hL.le
-    rwa [sup_eq_left.mpr h4] at h3
-
-end OMA.W203
-
-open OMA.W203 in
 theorem OMA.solution : type_of% @OMA.S_mo_180418.main := by
   intro G _ _ H hH G₁ G₂ _ _ _ _ H₁ H₂ hE
   obtain ⟨φ, hφ⟩ := hE
   by_contra hne
   push Not at hne
   obtain ⟨hn1, hn2⟩ := hne
+  let eH : Subgroup (G ⧸ H.normalCore) ≃o Set.Ici H.normalCore :=
+    QuotientGroup.comapMk'OrderIso H.normalCore
   have hA : IsCoatom (H.map (QuotientGroup.mk' H.normalCore)) :=
-    coatom_map _ (QuotientGroup.mk'_surjective _) H hH
-      (by rw [QuotientGroup.ker_mk']; exact Subgroup.normalCore_le H)
+    (eH.symm.isCoatom_iff
+      ⟨H, Subgroup.normalCore_le H⟩).2 (hH.Ici (Subgroup.normalCore_le H))
   have hB : IsCoatom ((H.map (QuotientGroup.mk' H.normalCore)).map φ.toMonoidHom) :=
-    coatom_map _ φ.surjective _ hA (by
-      intro x hx
-      have : φ x = φ 1 := by simpa using hx
-      rw [φ.injective this]; exact Subgroup.one_mem _)
+    (φ.mapSubgroup.isCoatom_iff _).2 hA
   rw [hφ] at hB
-  have hC := coatom_comap _ (QuotientGroup.mk'_surjective (H₁.prod H₂).normalCore) _ hB
-  rw [Subgroup.comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.mpr (Subgroup.normalCore_le (H₁.prod H₂))] at hC
+  let C := H₁.prod H₂
+  let e : Subgroup ((G₁ × G₂) ⧸ C.normalCore) ≃o Set.Ici C.normalCore :=
+    QuotientGroup.comapMk'OrderIso C.normalCore
+  have hI : IsCoatom (e (C.map (QuotientGroup.mk' C.normalCore))) :=
+    (e.isCoatom_iff _).2 hB
+  have hC := IsCoatom.of_isCoatom_coe_Ici (x := C.normalCore) hI
+  change IsCoatom ((C.map (QuotientGroup.mk' C.normalCore)).comap
+    (QuotientGroup.mk' C.normalCore)) at hC
+  rw [Subgroup.comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.mpr (Subgroup.normalCore_le C)] at hC
   obtain ⟨y, hy⟩ : ∃ y, y ∉ H₁ := by
     by_contra h; push Not at h; exact hn1 (eq_top_iff.mpr fun x _ => h x)
   obtain ⟨z, hz⟩ : ∃ z, z ∉ H₂ := by

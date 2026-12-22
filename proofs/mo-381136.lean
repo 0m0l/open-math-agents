@@ -2,11 +2,10 @@ import OMAStatements.S_mo_381136
 
 theorem OMA.solution : type_of% @OMA.S_mo_381136.main := by
   intro n r hr
-  have hn := ne_of_gt hr
+  have hr0 : r ≠ 0 := ne_of_gt hr
   constructor
-  · have hd : HasDerivAt (fun u : ℝ => r+u) 1 0 := (hasDerivAt_id (0:ℝ)).const_add r
-    have h := (hasDerivAt_const (0:ℝ) (n:ℝ)).fun_div hd (by simpa using hn)
-    simpa only [add_zero, zero_mul, mul_one, zero_sub] using h
+  · have h := (((hasDerivAt_id 0).const_add r).inv (by simpa using hr0)).const_mul (n : ℝ)
+    convert! h using 1 <;> simp [div_eq_mul_inv, pow_two] <;> ring
   · intro u hu
-    field_simp [hn, hu]
+    field_simp
     ring

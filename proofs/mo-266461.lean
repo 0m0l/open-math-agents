@@ -8,35 +8,35 @@ open OMA.S_mo_266461
 
 /-! ### Section 1: Unified power series and calculus for J₀, J₁, I₀, I₁ -/
 
-private noncomputable def besselEven (s x : ℝ) : ℝ :=
+private noncomputable def q0 (s x : ℝ) : ℝ :=
   ∑' k : ℕ, s ^ k / ((Nat.factorial k : ℝ) ^ 2) * (x / 2) ^ (2 * k)
 
-private noncomputable def besselOdd (s x : ℝ) : ℝ :=
+private noncomputable def q1 (s x : ℝ) : ℝ :=
   ∑' k : ℕ, s ^ k / ((Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ)) *
     (x / 2) ^ (2 * k + 1)
 
-private lemma besselJ0_eq_even : besselJ0 = besselEven (-1) := rfl
-private lemma besselJ1_eq_odd : besselJ1 = besselOdd (-1) := rfl
-private lemma besselI0_eq_even : besselI0 = besselEven 1 := by
-  ext x; simp [besselI0, besselEven]
-private lemma besselI1_eq_odd : besselI1 = besselOdd 1 := by
-  ext x; simp [besselI1, besselOdd]
+private lemma q2 : besselJ0 = q0 (-1) := rfl
+private lemma q3 : besselJ1 = q1 (-1) := rfl
+private lemma q4 : besselI0 = q0 1 := by
+  ext x; simp [besselI0, q0]
+private lemma q5 : besselI1 = q1 1 := by
+  ext x; simp [besselI1, q1]
 
-private lemma summable_bessel_majorant (R : ℝ) :
+private lemma q6 (R : ℝ) :
     Summable (fun k : ℕ => (R ^ 2 / 4) ^ k / (Nat.factorial k : ℝ)) :=
   Real.summable_pow_div_factorial (R ^ 2 / 4)
 
-private lemma abs_half_pow_two_mul (y : ℝ) (k : ℕ) :
+private lemma q7 (y : ℝ) (k : ℕ) :
     |(y / 2) ^ (2 * k)| = (y ^ 2 / 4) ^ k := by
   rw [abs_pow, pow_mul, sq_abs, div_pow]
   norm_num
 
-private lemma summable_besselEven_series {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
+private lemma q8 {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
     Summable (fun k : ℕ => s ^ k / ((Nat.factorial k : ℝ) ^ 2) * (x / 2) ^ (2 * k)) := by
-  refine Summable.of_norm_bounded (summable_bessel_majorant x) (fun k => ?_)
+  refine Summable.of_norm_bounded (q6 x) (fun k => ?_)
   have hfk : (1 : ℝ) ≤ (Nat.factorial k : ℝ) := by exact_mod_cast Nat.factorial_pos k
   rw [Real.norm_eq_abs, abs_mul, abs_div, abs_pow, abs_pow,
-    abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial k : ℝ)), abs_half_pow_two_mul]
+    abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial k : ℝ)), q7]
   have hs1 : |s| ^ k ≤ 1 := pow_le_one₀ (abs_nonneg s) hs
   have h1 : |s| ^ k / (Nat.factorial k : ℝ) ^ 2 ≤ 1 / (Nat.factorial k : ℝ) := by
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
@@ -45,16 +45,16 @@ private lemma summable_besselEven_series {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
       ≤ (1 / (Nat.factorial k : ℝ)) * (x ^ 2 / 4) ^ k := by gcongr
     _ = (x ^ 2 / 4) ^ k / (Nat.factorial k : ℝ) := by ring
 
-private lemma summable_besselOdd_series {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
+private lemma q9 {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
     Summable (fun k : ℕ => s ^ k / ((Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ)) *
       (x / 2) ^ (2 * k + 1)) := by
-  refine Summable.of_norm_bounded ((summable_bessel_majorant x).mul_left |x / 2|) (fun k => ?_)
+  refine Summable.of_norm_bounded ((q6 x).mul_left |x / 2|) (fun k => ?_)
   have hfk : (1 : ℝ) ≤ (Nat.factorial k : ℝ) := by exact_mod_cast Nat.factorial_pos k
   have hfk1 : (1 : ℝ) ≤ (Nat.factorial (k + 1) : ℝ) := by exact_mod_cast Nat.factorial_pos (k + 1)
   rw [Real.norm_eq_abs, abs_mul, abs_div, abs_pow, abs_mul,
     abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial k : ℝ)),
     abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial (k + 1) : ℝ)),
-    pow_succ, abs_mul, abs_half_pow_two_mul]
+    pow_succ, abs_mul, q7]
   have hs1 : |s| ^ k ≤ 1 := pow_le_one₀ (abs_nonneg s) hs
   have h1 : |s| ^ k / ((Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ)) ≤
       1 / (Nat.factorial k : ℝ) := by
@@ -65,20 +65,20 @@ private lemma summable_besselOdd_series {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
       ≤ (1 / (Nat.factorial k : ℝ)) * ((x ^ 2 / 4) ^ k * |x / 2|) := by gcongr
     _ = |x / 2| * ((x ^ 2 / 4) ^ k / (Nat.factorial k : ℝ)) := by ring
 
-private lemma besselEven_zero (s : ℝ) : besselEven s 0 = 1 := by
-  unfold besselEven
+private lemma q10 (s : ℝ) : q0 s 0 = 1 := by
+  unfold q0
   rw [tsum_eq_single 0]
   · simp
   · intro k hk
     have : 2 * k ≠ 0 := by omega
     simp [zero_pow this]
 
-private lemma besselOdd_zero (s : ℝ) : besselOdd s 0 = 0 := by
-  unfold besselOdd
+private lemma q11 (s : ℝ) : q1 s 0 = 0 := by
+  unfold q1
   simp
 
-private lemma hasDerivAt_besselEven {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
-    HasDerivAt (besselEven s) (s * besselOdd s x) x := by
+private lemma q12 {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
+    HasDerivAt (q0 s) (s * q1 s x) x := by
   let R : ℝ := |x| + 1
   have hR : 0 < R := by positivity
   let t : Set ℝ := Set.Ioo (-R) R
@@ -95,7 +95,7 @@ private lemma hasDerivAt_besselEven {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
     | m + 1 => (R / 2) * ((R ^ 2 / 4) ^ m / (Nat.factorial m : ℝ))
   have hu : Summable u := by
     rw [← summable_nat_add_iff 1]
-    exact (summable_bessel_majorant R).mul_left (R / 2)
+    exact (q6 R).mul_left (R / 2)
   have hderiv : ∀ k y, HasDerivAt (f k) (f' k y) y := by
     intro k y
     cases k with
@@ -131,7 +131,7 @@ private lemma hasDerivAt_besselEven {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
       rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_div, abs_pow, abs_mul,
         abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial m : ℝ)),
         abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial (m + 1) : ℝ)),
-        pow_succ, abs_mul, abs_half_pow_two_mul]
+        pow_succ, abs_mul, q7]
       have hs1 : |s| ^ m ≤ 1 := pow_le_one₀ (abs_nonneg s) hs
       have hy2 : |y / 2| ≤ R / 2 := by
         rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2)]; linarith
@@ -153,18 +153,18 @@ private lemma hasDerivAt_besselEven {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
               (by positivity) (by positivity)
         _ = R / 2 * ((R ^ 2 / 4) ^ m / (Nat.factorial m : ℝ)) := by ring
   have htsum := hasDerivAt_tsum_of_isPreconnected hu isOpen_Ioo isPreconnected_Ioo
-    (fun k y _ => hderiv k y) hbound hx_mem (summable_besselEven_series hs x) hx_mem
-  have hsum_eq : (∑' k : ℕ, f' k x) = s * besselOdd s x := by
+    (fun k y _ => hderiv k y) hbound hx_mem (q8 hs x) hx_mem
+  have hsum_eq : (∑' k : ℕ, f' k x) = s * q1 s x := by
     have hsf' : Summable (fun k : ℕ => f' k x) := by
       rw [← summable_nat_add_iff 1]
-      exact (summable_besselOdd_series hs x).mul_left s
+      exact (q9 hs x).mul_left s
     rw [hsf'.tsum_eq_zero_add]
     simp only [f', zero_add, tsum_mul_left]
     rfl
   rwa [hsum_eq] at htsum
 
-private lemma hasDerivAt_mul_besselOdd {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
-    HasDerivAt (fun y => y * besselOdd s y) (x * besselEven s x) x := by
+private lemma q13 {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
+    HasDerivAt (fun y => y * q1 s y) (x * q0 s x) x := by
   let R : ℝ := |x| + 1
   have hR : 0 < R := by positivity
   let t : Set ℝ := Set.Ioo (-R) R
@@ -174,7 +174,7 @@ private lemma hasDerivAt_mul_besselOdd {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
   let f' : ℕ → ℝ → ℝ := fun k y =>
     y * (s ^ k / ((Nat.factorial k : ℝ) ^ 2) * (y / 2) ^ (2 * k))
   let u : ℕ → ℝ := fun k => R * ((R ^ 2 / 4) ^ k / (Nat.factorial k : ℝ))
-  have hu : Summable u := (summable_bessel_majorant R).mul_left R
+  have hu : Summable u := (q6 R).mul_left R
   have hderiv : ∀ k y, HasDerivAt (f k) (f' k y) y := by
     intro k y
     have hrew : f k = fun z =>
@@ -201,7 +201,7 @@ private lemma hasDerivAt_mul_besselOdd {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
     change ‖y * (s ^ k / ((Nat.factorial k : ℝ) ^ 2) * (y / 2) ^ (2 * k))‖ ≤
       R * ((R ^ 2 / 4) ^ k / (Nat.factorial k : ℝ))
     rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_div, abs_pow, abs_pow,
-      abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial k : ℝ)), abs_half_pow_two_mul]
+      abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial k : ℝ)), q7]
     have hs1 : |s| ^ k ≤ 1 := pow_le_one₀ (abs_nonneg s) hs
     have hy2sq : (y ^ 2 / 4) ^ k ≤ (R ^ 2 / 4) ^ k :=
       pow_le_pow_left₀ (by positivity) (by nlinarith [abs_le.mp hyR]) k
@@ -213,25 +213,25 @@ private lemma hasDerivAt_mul_besselOdd {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
             (by positivity) (by positivity)
       _ = R * ((R ^ 2 / 4) ^ k / (Nat.factorial k : ℝ)) := by ring
   have htsum := hasDerivAt_tsum_of_isPreconnected hu isOpen_Ioo isPreconnected_Ioo
-    (fun k y _ => hderiv k y) hbound hx_mem ((summable_besselOdd_series hs x).mul_left x) hx_mem
-  have hfun : (fun y => ∑' k, f k y) = fun y => y * besselOdd s y := by
-    ext y; simp [f, besselOdd, tsum_mul_left]
-  have hval : (∑' k, f' k x) = x * besselEven s x := by
-    simp [f', besselEven, tsum_mul_left]
+    (fun k y _ => hderiv k y) hbound hx_mem ((q9 hs x).mul_left x) hx_mem
+  have hfun : (fun y => ∑' k, f k y) = fun y => y * q1 s y := by
+    ext y; simp [f, q1, tsum_mul_left]
+  have hval : (∑' k, f' k x) = x * q0 s x := by
+    simp [f', q0, tsum_mul_left]
   rwa [hfun, hval] at htsum
 
-private lemma hasDerivAt_besselOdd_ne_zero {s : ℝ} (hs : |s| ≤ 1) {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt (besselOdd s) (besselEven s x - besselOdd s x / x) x := by
-  have h1 := (hasDerivAt_mul_besselOdd hs x).fun_div (hasDerivAt_id x) hx
-  have hfun : besselOdd s =ᶠ[𝓝 x] fun y => y * besselOdd s y / id y := by
+private lemma q14 {s : ℝ} (hs : |s| ≤ 1) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (q1 s) (q0 s x - q1 s x / x) x := by
+  have h1 := (q13 hs x).fun_div (hasDerivAt_id x) hx
+  have hfun : q1 s =ᶠ[𝓝 x] fun y => y * q1 s y / id y := by
     filter_upwards [eventually_ne_nhds hx] with y hy
-    exact (mul_div_cancel_left₀ (besselOdd s y) hy).symm
+    exact (mul_div_cancel_left₀ (q1 s y) hy).symm
   refine (h1.congr_of_eventuallyEq hfun).congr_deriv ?_
   dsimp only [id]
   field_simp [hx]
 
-private lemma hasDerivAt_besselOdd_zero {s : ℝ} (hs : |s| ≤ 1) :
-    HasDerivAt (besselOdd s) (1 / 2) 0 := by
+private lemma q15 {s : ℝ} (hs : |s| ≤ 1) :
+    HasDerivAt (q1 s) (1 / 2) 0 := by
   let t : Set ℝ := Set.Ioo (-1) 1
   let f : ℕ → ℝ → ℝ := fun k y =>
     s ^ k / ((Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ)) * (y / 2) ^ (2 * k + 1)
@@ -273,7 +273,7 @@ private lemma hasDerivAt_besselOdd_zero {s : ℝ} (hs : |s| ≤ 1) :
       abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial k : ℝ)),
       abs_of_pos (by positivity : (0 : ℝ) < (Nat.factorial (k + 1) : ℝ)),
       abs_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ((2 * k + 1 : ℕ) : ℝ)),
-      abs_half_pow_two_mul, abs_of_pos (by norm_num : (0 : ℝ) < (1 / 2 : ℝ))]
+      q7, abs_of_pos (by norm_num : (0 : ℝ) < (1 / 2 : ℝ))]
     have hs1 : |s| ^ k ≤ 1 := pow_le_one₀ (abs_nonneg s) hs
     have hpow : (y ^ 2 / 4) ^ k ≤ (1 / 4 : ℝ) ^ k :=
       pow_le_pow_left₀ (by positivity) (by nlinarith [abs_le.mp hy1]) k
@@ -292,7 +292,7 @@ private lemma hasDerivAt_besselOdd_zero {s : ℝ} (hs : |s| ≤ 1) :
       _ = (2 * (k : ℝ) + 1) * ((1 / 4 : ℝ) ^ k / (Nat.factorial k : ℝ)) := by ring
   have h0_mem : (0 : ℝ) ∈ t := ⟨by norm_num, by norm_num⟩
   have ht := hasDerivAt_tsum_of_isPreconnected hu isOpen_Ioo isPreconnected_Ioo
-    (fun k y _ => hd k y) hb h0_mem (summable_besselOdd_series hs 0) h0_mem
+    (fun k y _ => hd k y) hb h0_mem (q9 hs 0) h0_mem
   have hval : (∑' k, f' k 0) = 1 / 2 := by
     rw [tsum_eq_single 0]
     · simp [f']
@@ -301,47 +301,47 @@ private lemma hasDerivAt_besselOdd_zero {s : ℝ} (hs : |s| ≤ 1) :
       simp [f', zero_div, zero_pow h2k]
   rwa [hval] at ht
 
-private lemma hasDerivAt_besselOdd {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
-    HasDerivAt (besselOdd s) (if x = 0 then 1 / 2 else besselEven s x - besselOdd s x / x) x := by
+private lemma q16 {s : ℝ} (hs : |s| ≤ 1) (x : ℝ) :
+    HasDerivAt (q1 s) (if x = 0 then 1 / 2 else q0 s x - q1 s x / x) x := by
   by_cases hx : x = 0
-  · subst hx; simp only [ite_true]; exact hasDerivAt_besselOdd_zero hs
-  · simp only [hx, ite_false]; exact hasDerivAt_besselOdd_ne_zero hs hx
+  · subst hx; simp only [ite_true]; exact q15 hs
+  · simp only [hx, ite_false]; exact q14 hs hx
 
-private lemma continuous_besselEven {s : ℝ} (hs : |s| ≤ 1) : Continuous (besselEven s) :=
-  continuous_iff_continuousAt.mpr fun x => (hasDerivAt_besselEven hs x).continuousAt
+private lemma q17 {s : ℝ} (hs : |s| ≤ 1) : Continuous (q0 s) :=
+  continuous_iff_continuousAt.mpr fun x => (q12 hs x).continuousAt
 
-private lemma continuous_besselOdd {s : ℝ} (hs : |s| ≤ 1) : Continuous (besselOdd s) :=
-  continuous_iff_continuousAt.mpr fun x => (hasDerivAt_besselOdd hs x).continuousAt
+private lemma q18 {s : ℝ} (hs : |s| ≤ 1) : Continuous (q1 s) :=
+  continuous_iff_continuousAt.mpr fun x => (q16 hs x).continuousAt
 
-private lemma contDiff_besselEven_two {s : ℝ} (hs : |s| ≤ 1) : ContDiff ℝ 2 (besselEven s) := by
-  have h1 : ContDiff ℝ ((1 : ℕ) + 1) (besselEven s) := by
+private lemma q19 {s : ℝ} (hs : |s| ≤ 1) : ContDiff ℝ 2 (q0 s) := by
+  have h1 : ContDiff ℝ ((1 : ℕ) + 1) (q0 s) := by
     rw [contDiff_succ_iff_deriv]
-    refine ⟨fun x => (hasDerivAt_besselEven hs x).differentiableAt, ?_, ?_⟩
+    refine ⟨fun x => (q12 hs x).differentiableAt, ?_, ?_⟩
     · simp
-    · have hdeq : deriv (besselEven s) = fun x => s * besselOdd s x :=
-        funext fun x => (hasDerivAt_besselEven hs x).deriv
+    · have hdeq : deriv (q0 s) = fun x => s * q1 s x :=
+        funext fun x => (q12 hs x).deriv
       rw [hdeq]
       refine ContDiff.const_smul s ?_
       rw [Nat.cast_one, contDiff_one_iff_deriv]
-      refine ⟨fun x => (hasDerivAt_besselOdd hs x).differentiableAt, ?_⟩
-      have hdeq2 : deriv (besselOdd s) =
-          fun x => if x = 0 then 1 / 2 else besselEven s x - besselOdd s x / x :=
-        funext fun x => (hasDerivAt_besselOdd hs x).deriv
+      refine ⟨fun x => (q16 hs x).differentiableAt, ?_⟩
+      have hdeq2 : deriv (q1 s) =
+          fun x => if x = 0 then 1 / 2 else q0 s x - q1 s x / x :=
+        funext fun x => (q16 hs x).deriv
       rw [hdeq2, continuous_iff_continuousAt]
       intro x
       by_cases hx : x = 0
       · subst hx
         rw [ContinuousAt]; simp only [ite_true]
-        have hslope : Tendsto (fun y => besselOdd s y / y) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
-          have h := (hasDerivAt_besselOdd_zero hs).tendsto_slope_zero
-          simpa [besselOdd_zero, smul_eq_mul, div_eq_inv_mul] using h
-        have h0 : Tendsto (besselEven s) (𝓝[≠] 0) (𝓝 1) := by
-          rw [← besselEven_zero s]
-          exact (continuous_besselEven hs).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-        have hdiff : Tendsto (fun y => besselEven s y - besselOdd s y / y) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
+        have hslope : Tendsto (fun y => q1 s y / y) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
+          have h := (q15 hs).tendsto_slope_zero
+          simpa [q11, smul_eq_mul, div_eq_inv_mul] using h
+        have h0 : Tendsto (q0 s) (𝓝[≠] 0) (𝓝 1) := by
+          rw [← q10 s]
+          exact (q17 hs).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+        have hdiff : Tendsto (fun y => q0 s y - q1 s y / y) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
           convert h0.sub hslope using 1; norm_num
         have hnhds : Tendsto (fun y => if y = 0 then (1 / 2 : ℝ) else
-            besselEven s y - besselOdd s y / y) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
+            q0 s y - q1 s y / y) (𝓝[≠] 0) (𝓝 (1 / 2)) := by
           refine hdiff.congr' ?_
           filter_upwards [self_mem_nhdsWithin] with y hy
           simp [Set.mem_compl_singleton_iff.mp hy]
@@ -353,89 +353,89 @@ private lemma contDiff_besselEven_two {s : ℝ} (hs : |s| ≤ 1) : ContDiff ℝ 
         by_cases hy0 : y = 0
         · simp [hy0, hε]
         · exact hy hy0
-      · have hcont : ContinuousAt (fun y => besselEven s y - besselOdd s y / y) x :=
-          (continuous_besselEven hs).continuousAt.sub
-            ((continuous_besselOdd hs).continuousAt.div continuousAt_id hx)
+      · have hcont : ContinuousAt (fun y => q0 s y - q1 s y / y) x :=
+          (q17 hs).continuousAt.sub
+            ((q18 hs).continuousAt.div continuousAt_id hx)
         refine hcont.congr ?_
         filter_upwards [eventually_ne_nhds hx] with y hy
         simp [hy]
   exact h1.of_le (by norm_num)
 
 -- Specializations for J0, J1, I0, I1
-private lemma besselJ0_zero : besselJ0 0 = 1 := besselEven_zero (-1)
-private lemma besselJ1_zero : besselJ1 0 = 0 := besselOdd_zero (-1)
-private lemma besselI0_zero : besselI0 0 = 1 := by rw [besselI0_eq_even]; exact besselEven_zero 1
-private lemma besselI1_zero : besselI1 0 = 0 := by rw [besselI1_eq_odd]; exact besselOdd_zero 1
+private lemma q20 : besselJ0 0 = 1 := q10 (-1)
+private lemma q21 : besselJ1 0 = 0 := q11 (-1)
+private lemma q22 : besselI0 0 = 1 := by rw [q4]; exact q10 1
+private lemma q23 : besselI1 0 = 0 := by rw [q5]; exact q11 1
 
-private lemma hasDerivAt_besselJ0 (x : ℝ) : HasDerivAt besselJ0 (-besselJ1 x) x := by
-  simpa [besselJ0_eq_even, besselJ1_eq_odd] using
-    hasDerivAt_besselEven (s := -1) (by norm_num) x
+private lemma q24 (x : ℝ) : HasDerivAt besselJ0 (-besselJ1 x) x := by
+  simpa [q2, q3] using
+    q12 (s := -1) (by norm_num) x
 
-private lemma hasDerivAt_mul_besselJ1 (x : ℝ) :
+private lemma q25 (x : ℝ) :
     HasDerivAt (fun y => y * besselJ1 y) (x * besselJ0 x) x :=
-  hasDerivAt_mul_besselOdd (s := -1) (by norm_num) x
+  q13 (s := -1) (by norm_num) x
 
-private lemma hasDerivAt_besselJ1 (x : ℝ) :
+private lemma q26 (x : ℝ) :
     HasDerivAt besselJ1 (if x = 0 then 1 / 2 else besselJ0 x - besselJ1 x / x) x :=
-  hasDerivAt_besselOdd (s := -1) (by norm_num) x
+  q16 (s := -1) (by norm_num) x
 
-private lemma hasDerivAt_besselJ1_ne_zero {x : ℝ} (hx : x ≠ 0) :
+private lemma q27 {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt besselJ1 (besselJ0 x - besselJ1 x / x) x :=
-  hasDerivAt_besselOdd_ne_zero (s := -1) (by norm_num) hx
+  q14 (s := -1) (by norm_num) hx
 
-private lemma hasDerivAt_besselI0 (x : ℝ) : HasDerivAt besselI0 (besselI1 x) x := by
-  rw [besselI0_eq_even, besselI1_eq_odd]
-  simpa using hasDerivAt_besselEven (s := 1) (by norm_num) x
+private lemma q28 (x : ℝ) : HasDerivAt besselI0 (besselI1 x) x := by
+  rw [q4, q5]
+  simpa using q12 (s := 1) (by norm_num) x
 
-private lemma hasDerivAt_mul_besselI1 (x : ℝ) :
+private lemma q29 (x : ℝ) :
     HasDerivAt (fun y => y * besselI1 y) (x * besselI0 x) x := by
-  rw [besselI0_eq_even, besselI1_eq_odd]
-  exact hasDerivAt_mul_besselOdd (s := 1) (by norm_num) x
+  rw [q4, q5]
+  exact q13 (s := 1) (by norm_num) x
 
-private lemma continuous_besselJ0 : Continuous besselJ0 :=
-  continuous_besselEven (s := -1) (by norm_num)
+private lemma q30 : Continuous besselJ0 :=
+  q17 (s := -1) (by norm_num)
 
-private lemma continuous_besselJ1 : Continuous besselJ1 :=
-  continuous_besselOdd (s := -1) (by norm_num)
+private lemma q31 : Continuous besselJ1 :=
+  q18 (s := -1) (by norm_num)
 
-private lemma continuous_besselI0 : Continuous besselI0 := by
-  rw [besselI0_eq_even]; exact continuous_besselEven (s := 1) (by norm_num)
+private lemma q32 : Continuous besselI0 := by
+  rw [q4]; exact q17 (s := 1) (by norm_num)
 
-private lemma continuous_besselI1 : Continuous besselI1 := by
-  rw [besselI1_eq_odd]; exact continuous_besselOdd (s := 1) (by norm_num)
+private lemma q33 : Continuous besselI1 := by
+  rw [q5]; exact q18 (s := 1) (by norm_num)
 
-private lemma contDiff_besselI0_two : ContDiff ℝ 2 besselI0 := by
-  rw [besselI0_eq_even]; exact contDiff_besselEven_two (s := 1) (by norm_num)
+private lemma q34 : ContDiff ℝ 2 besselI0 := by
+  rw [q4]; exact q19 (s := 1) (by norm_num)
 
-private lemma besselI0_ge_one (x : ℝ) : 1 ≤ besselI0 x := by
-  rw [besselI0_eq_even]; unfold besselEven
-  have hsum := summable_besselEven_series (s := 1) (by norm_num) x
+private lemma q35 (x : ℝ) : 1 ≤ besselI0 x := by
+  rw [q4]; unfold q0
+  have hsum := q8 (s := 1) (by norm_num) x
   have h0 := hsum.le_tsum 0 (fun k _ => by
     rw [one_pow, pow_mul]; positivity)
   simpa using h0
 
-private lemma besselI1_pos {x : ℝ} (hx : 0 < x) : 0 < besselI1 x := by
-  rw [besselI1_eq_odd]; unfold besselOdd
-  have hsum := summable_besselOdd_series (s := 1) (by norm_num) x
+private lemma q36 {x : ℝ} (hx : 0 < x) : 0 < besselI1 x := by
+  rw [q5]; unfold q1
+  have hsum := q9 (s := 1) (by norm_num) x
   have h0 := hsum.le_tsum 0 (fun k _ => by positivity)
   have hpos : (0 : ℝ) < (1 : ℝ) ^ 0 / ((Nat.factorial 0 : ℝ) * (Nat.factorial 1 : ℝ)) *
       (x / 2) ^ (2 * 0 + 1) := by positivity
   exact lt_of_lt_of_le hpos h0
 
 -- Scaled derivative helpers (used everywhere)
-private lemma hasDerivAt_besselJ0_mul (α r : ℝ) :
+private lemma q37 (α r : ℝ) :
     HasDerivAt (fun t => besselJ0 (α * t)) (-α * besselJ1 (α * r)) r := by
-  have h := HasDerivAt.comp r (hasDerivAt_besselJ0 (α * r)) ((hasDerivAt_id r).const_mul α)
+  have h := HasDerivAt.comp r (q24 (α * r)) ((hasDerivAt_id r).const_mul α)
   refine h.congr_deriv ?_; ring
 
-private lemma hasDerivAt_mul_besselJ1_mul (α r : ℝ) :
+private lemma q38 (α r : ℝ) :
     HasDerivAt (fun t => t * besselJ1 (α * t)) (α * r * besselJ0 (α * r)) r := by
   by_cases hα : α = 0
   · subst hα
     have h0 : (fun t : ℝ => t * besselJ1 (0 * t)) = fun _ => 0 := by
-      ext t; simp [besselJ1_zero]
+      ext t; simp [q21]
     rw [h0]; simpa using hasDerivAt_const r (0 : ℝ)
-  · have h := (HasDerivAt.comp r (hasDerivAt_mul_besselJ1 (α * r))
+  · have h := (HasDerivAt.comp r (q25 (α * r))
         ((hasDerivAt_id r).const_mul α)).div_const α
     have hfeq : (fun t => ((fun y => y * besselJ1 y) ∘ fun t => α * t) t / α) =
         fun t => t * besselJ1 (α * t) := by
@@ -443,54 +443,54 @@ private lemma hasDerivAt_mul_besselJ1_mul (α r : ℝ) :
     rw [hfeq] at h
     refine h.congr_deriv ?_; field_simp
 
-private lemma hasDerivAt_besselJ1_mul_ne_zero {β r : ℝ} (hβ : β ≠ 0) (hr : r ≠ 0) :
+private lemma q39 {β r : ℝ} (hβ : β ≠ 0) (hr : r ≠ 0) :
     HasDerivAt (fun t => besselJ1 (β * t)) (β * besselJ0 (β * r) - besselJ1 (β * r) / r) r := by
-  have h := HasDerivAt.comp r (hasDerivAt_besselJ1_ne_zero (mul_ne_zero hβ hr))
+  have h := HasDerivAt.comp r (q27 (mul_ne_zero hβ hr))
     ((hasDerivAt_id r).const_mul β)
   refine h.congr_deriv ?_; field_simp
 
 /-! ### Section 2: ODEs, Lommel integrals, energy bounds, and positive zeros of J₁ -/
 
-private lemma besselJ0_ode (α r : ℝ) :
+private lemma q40 (α r : ℝ) :
     deriv (fun t => t * deriv (fun s => besselJ0 (α * s)) t) r +
       α ^ 2 * r * besselJ0 (α * r) = 0 := by
   have hfun : (fun t => t * deriv (fun s => besselJ0 (α * s)) t) =
       fun t => -α * (t * besselJ1 (α * t)) := by
-    ext t; rw [(hasDerivAt_besselJ0_mul α t).deriv]; ring
-  rw [hfun, ((hasDerivAt_mul_besselJ1_mul α r).const_mul (-α)).deriv]
+    ext t; rw [(q37 α t).deriv]; ring
+  rw [hfun, ((q38 α r).const_mul (-α)).deriv]
   ring
 
-private lemma besselJ1_ode {β r : ℝ} (hr : 0 < r) :
+private lemma q41 {β r : ℝ} (hr : 0 < r) :
     deriv (fun t => t * deriv (fun s => besselJ1 (β * s)) t) r +
       (β ^ 2 * r - 1 / r) * besselJ1 (β * r) = 0 := by
   by_cases hβ : β = 0
-  · subst hβ; simp [besselJ1_zero]
+  · subst hβ; simp [q21]
   · have hfeq : (fun t => t * deriv (fun s => besselJ1 (β * s)) t) =ᶠ[𝓝 r]
         fun t => β * t * besselJ0 (β * t) - besselJ1 (β * t) := by
       filter_upwards [eventually_ne_nhds hr.ne'] with t ht
-      rw [(hasDerivAt_besselJ1_mul_ne_zero hβ ht).deriv]
+      rw [(q39 hβ ht).deriv]
       field_simp
     have hd_a : HasDerivAt (fun t => β * t * besselJ0 (β * t))
         (β * besselJ0 (β * r) - β ^ 2 * r * besselJ1 (β * r)) r := by
       have h1 : HasDerivAt (fun t => β * t) β r := by
         simpa using (hasDerivAt_id r).const_mul β
-      exact (h1.fun_mul (hasDerivAt_besselJ0_mul β r)).congr_deriv (by ring)
-    have hd_b := hasDerivAt_besselJ1_mul_ne_zero hβ hr.ne'
+      exact (h1.fun_mul (q37 β r)).congr_deriv (by ring)
+    have hd_b := q39 hβ hr.ne'
     have hd_tot := (hd_a.fun_sub hd_b).congr_of_eventuallyEq hfeq
     rw [hd_tot.deriv]
     field_simp [hr.ne']
     ring
 
-private lemma hasDerivAt_bessel_norm_J0 (α r : ℝ) :
+private lemma q42 (α r : ℝ) :
     HasDerivAt (fun t => t ^ 2 / 2 * (besselJ0 (α * t) ^ 2 + besselJ1 (α * t) ^ 2))
       (r * besselJ0 (α * r) ^ 2) r := by
   by_cases hr : r = 0
   · subst hr
     have h1 : HasDerivAt (fun t : ℝ => t ^ 2 / 2) 0 0 := by
       simpa using (hasDerivAt_pow 2 (0 : ℝ)).div_const 2
-    have ha := hasDerivAt_besselJ0_mul α 0
+    have ha := q37 α 0
     have hb : HasDerivAt (fun t => besselJ1 (α * t)) (α * (1 / 2)) 0 := by
-      have h := HasDerivAt.comp (0 : ℝ) (hasDerivAt_besselJ1 (α * 0))
+      have h := HasDerivAt.comp (0 : ℝ) (q26 (α * 0))
         ((hasDerivAt_id (0 : ℝ)).const_mul α)
       simp only [mul_zero, ite_true] at h
       exact h.congr_deriv (by ring)
@@ -500,12 +500,12 @@ private lemma hasDerivAt_bessel_norm_J0 (α r : ℝ) :
     · subst hα
       have hconst : (fun t => t ^ 2 / 2 * (besselJ0 (0 * t) ^ 2 + besselJ1 (0 * t) ^ 2)) =
           fun t => t ^ 2 / 2 := by
-        ext t; simp [besselJ0_zero, besselJ1_zero]
+        ext t; simp [q20, q21]
       rw [hconst]
-      simp only [zero_mul, besselJ0_zero, one_pow, mul_one]
+      simp only [zero_mul, q20, one_pow, mul_one]
       exact ((hasDerivAt_pow 2 r).div_const 2).congr_deriv (by ring)
-    · have ha := hasDerivAt_besselJ0_mul α r
-      have hb := hasDerivAt_besselJ1_mul_ne_zero hα hr
+    · have ha := q37 α r
+      have hb := q39 hα hr
       have h1 : HasDerivAt (fun t : ℝ => t ^ 2 / 2) r r :=
         ((hasDerivAt_pow 2 r).div_const 2).congr_deriv (by ring)
       have h2 := (ha.fun_pow 2).fun_add (hb.fun_pow 2)
@@ -513,31 +513,31 @@ private lemma hasDerivAt_bessel_norm_J0 (α r : ℝ) :
       field_simp [hr]
       ring
 
-private lemma hasDerivAt_bessel_norm_J1 {α : ℝ} (hα : α ≠ 0) (r : ℝ) :
+private lemma q43 {α : ℝ} (hα : α ≠ 0) (r : ℝ) :
     HasDerivAt (fun t => t ^ 2 / 2 * (besselJ0 (α * t) ^ 2 + besselJ1 (α * t) ^ 2) -
         t / α * besselJ0 (α * t) * besselJ1 (α * t))
       (r * besselJ1 (α * r) ^ 2) r := by
-  have hA := hasDerivAt_bessel_norm_J0 α r
+  have hA := q42 α r
   have hB : HasDerivAt (fun t => t / α * besselJ0 (α * t) * besselJ1 (α * t))
       (r * (besselJ0 (α * r) ^ 2 - besselJ1 (α * r) ^ 2)) r := by
     have hrew : (fun t => t / α * besselJ0 (α * t) * besselJ1 (α * t)) =
         fun t => (1 / α) * (besselJ0 (α * t) * (t * besselJ1 (α * t))) := by
       ext t; ring
     rw [hrew]
-    have hprod := ((hasDerivAt_besselJ0_mul α r).fun_mul
-      (hasDerivAt_mul_besselJ1_mul α r)).const_mul (1 / α)
+    have hprod := ((q37 α r).fun_mul
+      (q38 α r)).const_mul (1 / α)
     refine hprod.congr_deriv ?_
     field_simp
     ring
   exact (hA.fun_sub hB).congr_deriv (by ring)
 
-private lemma besselJ0_sq_add_J1_sq_pos (x : ℝ) (hx : 0 ≤ x) :
+private lemma q44 (x : ℝ) (hx : 0 ≤ x) :
     0 < besselJ0 x ^ 2 + besselJ1 x ^ 2 := by
   rcases hx.eq_or_lt with rfl | hxpos
-  · simp [besselJ0_zero, besselJ1_zero]
+  · simp [q20, q21]
   · let F : ℝ → ℝ := fun t => t ^ 2 / 2 * (besselJ0 t ^ 2 + besselJ1 t ^ 2)
     have hF : ∀ t, HasDerivAt F (t * besselJ0 t ^ 2) t := fun t => by
-      simpa using hasDerivAt_bessel_norm_J0 1 t
+      simpa using q42 1 t
     have hmono : MonotoneOn F (Set.Ici 0) :=
       monotoneOn_of_deriv_nonneg (convex_Ici 0)
         (fun t _ => (hF t).continuousAt.continuousWithinAt)
@@ -547,8 +547,8 @@ private lemma besselJ0_sq_add_J1_sq_pos (x : ℝ) (hx : 0 ≤ x) :
           have : 0 ≤ t := le_of_lt (by simpa [interior_Ici] using ht)
           positivity)
     have hev : ∀ᶠ t in 𝓝 (0 : ℝ), (1 / 2 : ℝ) < besselJ0 t := by
-      have : (1 / 2 : ℝ) < besselJ0 0 := by rw [besselJ0_zero]; norm_num
-      exact continuous_besselJ0.continuousAt.eventually (lt_mem_nhds this)
+      have : (1 / 2 : ℝ) < besselJ0 0 := by rw [q20]; norm_num
+      exact q30.continuousAt.eventually (lt_mem_nhds this)
     rw [Metric.eventually_nhds_iff] at hev
     rcases hev with ⟨δ, hδpos, hδ⟩
     let ε := min x (δ / 2)
@@ -566,43 +566,43 @@ private lemma besselJ0_sq_add_J1_sq_pos (x : ℝ) (hx : 0 ≤ x) :
     dsimp [F] at hFx
     nlinarith [sq_pos_of_pos hxpos]
 
-private lemma besselJ0_ne_zero_of_besselJ1_eq_zero {x : ℝ} (hx : 0 ≤ x) (h1 : besselJ1 x = 0) :
+private lemma q45 {x : ℝ} (hx : 0 ≤ x) (h1 : besselJ1 x = 0) :
     besselJ0 x ≠ 0 := by
   intro h0
-  have := besselJ0_sq_add_J1_sq_pos x hx
+  have := q44 x hx
   rw [h0, h1] at this
   norm_num at this
 
-private lemma integral_r_besselJ0_sq {a α : ℝ} (h1 : besselJ1 (α * a) = 0) :
+private lemma q46 {a α : ℝ} (h1 : besselJ1 (α * a) = 0) :
     ∫ r in (0 : ℝ)..a, r * besselJ0 (α * r) ^ 2 = a ^ 2 / 2 * besselJ0 (α * a) ^ 2 := by
   have hcont : Continuous (fun r => r * besselJ0 (α * r) ^ 2) :=
-    continuous_id.mul ((continuous_besselJ0.comp (continuous_const.mul continuous_id)).pow 2)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hasDerivAt_bessel_norm_J0 α r)
+    continuous_id.mul ((q30.comp (continuous_const.mul continuous_id)).pow 2)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => q42 α r)
     (hcont.intervalIntegrable 0 a)]
   simp [h1]
 
-private lemma integral_r_besselJ1_sq {a α : ℝ} (hα : α ≠ 0) (h1 : besselJ1 (α * a) = 0) :
+private lemma q47 {a α : ℝ} (hα : α ≠ 0) (h1 : besselJ1 (α * a) = 0) :
     ∫ r in (0 : ℝ)..a, r * besselJ1 (α * r) ^ 2 = a ^ 2 / 2 * besselJ0 (α * a) ^ 2 := by
   have hcont : Continuous (fun r => r * besselJ1 (α * r) ^ 2) :=
-    continuous_id.mul ((continuous_besselJ1.comp (continuous_const.mul continuous_id)).pow 2)
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hasDerivAt_bessel_norm_J1 hα r)
+    continuous_id.mul ((q31.comp (continuous_const.mul continuous_id)).pow 2)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => q43 hα r)
     (hcont.intervalIntegrable 0 a)]
   simp [h1]
 
-private lemma integral_r_besselJ0_mul_besselJ0_eq_zero {a α β : ℝ} (hne : α ^ 2 ≠ β ^ 2)
+private lemma q48 {a α β : ℝ} (hne : α ^ 2 ≠ β ^ 2)
     (hα : besselJ1 (α * a) = 0) (hβ : besselJ1 (β * a) = 0) :
     ∫ r in (0 : ℝ)..a, r * besselJ0 (α * r) * besselJ0 (β * r) = 0 := by
   let W : ℝ → ℝ := fun t =>
     β * (t * besselJ1 (β * t)) * besselJ0 (α * t) - α * (t * besselJ1 (α * t)) * besselJ0 (β * t)
   have hW : ∀ r, HasDerivAt W ((β ^ 2 - α ^ 2) * (r * besselJ0 (α * r) * besselJ0 (β * r))) r := by
     intro r
-    have h1 := ((hasDerivAt_mul_besselJ1_mul β r).const_mul β).fun_mul (hasDerivAt_besselJ0_mul α r)
-    have h2 := ((hasDerivAt_mul_besselJ1_mul α r).const_mul α).fun_mul (hasDerivAt_besselJ0_mul β r)
+    have h1 := ((q38 β r).const_mul β).fun_mul (q37 α r)
+    have h2 := ((q38 α r).const_mul α).fun_mul (q37 β r)
     exact (h1.fun_sub h2).congr_deriv (by ring)
   have hcont : Continuous (fun r => (β ^ 2 - α ^ 2) * (r * besselJ0 (α * r) * besselJ0 (β * r))) :=
     continuous_const.mul ((continuous_id.mul
-      (continuous_besselJ0.comp (continuous_const.mul continuous_id))).mul
-      (continuous_besselJ0.comp (continuous_const.mul continuous_id)))
+      (q30.comp (continuous_const.mul continuous_id))).mul
+      (q30.comp (continuous_const.mul continuous_id)))
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hW r)
     (hcont.intervalIntegrable 0 a)
   rw [intervalIntegral.integral_const_mul] at hint
@@ -612,20 +612,20 @@ private lemma integral_r_besselJ0_mul_besselJ0_eq_zero {a α β : ℝ} (hne : α
   have hdiff : β ^ 2 - α ^ 2 ≠ 0 := sub_ne_zero.mpr hne.symm
   exact (mul_eq_zero.mp hint).resolve_left hdiff
 
-private lemma integral_r_besselJ1_mul_besselJ1_eq_zero {a α β : ℝ} (hne : α ^ 2 ≠ β ^ 2)
+private lemma q49 {a α β : ℝ} (hne : α ^ 2 ≠ β ^ 2)
     (hα : besselJ1 (α * a) = 0) (hβ : besselJ1 (β * a) = 0) :
     ∫ r in (0 : ℝ)..a, r * besselJ1 (α * r) * besselJ1 (β * r) = 0 := by
   let W : ℝ → ℝ := fun t =>
     α * besselJ0 (α * t) * (t * besselJ1 (β * t)) - β * besselJ0 (β * t) * (t * besselJ1 (α * t))
   have hW : ∀ r, HasDerivAt W ((β ^ 2 - α ^ 2) * (r * besselJ1 (α * r) * besselJ1 (β * r))) r := by
     intro r
-    have h1 := ((hasDerivAt_besselJ0_mul α r).const_mul α).fun_mul (hasDerivAt_mul_besselJ1_mul β r)
-    have h2 := ((hasDerivAt_besselJ0_mul β r).const_mul β).fun_mul (hasDerivAt_mul_besselJ1_mul α r)
+    have h1 := ((q37 α r).const_mul α).fun_mul (q38 β r)
+    have h2 := ((q37 β r).const_mul β).fun_mul (q38 α r)
     exact (h1.fun_sub h2).congr_deriv (by ring)
   have hcont : Continuous (fun r => (β ^ 2 - α ^ 2) * (r * besselJ1 (α * r) * besselJ1 (β * r))) :=
     continuous_const.mul ((continuous_id.mul
-      (continuous_besselJ1.comp (continuous_const.mul continuous_id))).mul
-      (continuous_besselJ1.comp (continuous_const.mul continuous_id)))
+      (q31.comp (continuous_const.mul continuous_id))).mul
+      (q31.comp (continuous_const.mul continuous_id)))
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hW r)
     (hcont.intervalIntegrable 0 a)
   rw [intervalIntegral.integral_const_mul] at hint
@@ -635,19 +635,19 @@ private lemma integral_r_besselJ1_mul_besselJ1_eq_zero {a α β : ℝ} (hne : α
   have hdiff : β ^ 2 - α ^ 2 ≠ 0 := sub_ne_zero.mpr hne.symm
   exact (mul_eq_zero.mp hint).resolve_left hdiff
 
-private lemma integral_r_besselI0_mul_besselJ0 {a α : ℝ} (h1 : besselJ1 (α * a) = 0) :
+private lemma q50 {a α : ℝ} (h1 : besselJ1 (α * a) = 0) :
     ∫ r in (0 : ℝ)..a, r * besselI0 r * besselJ0 (α * r) =
       a * besselI1 a * besselJ0 (α * a) / (1 + α ^ 2) := by
   let W : ℝ → ℝ := fun t =>
     (t * besselI1 t) * besselJ0 (α * t) + α * besselI0 t * (t * besselJ1 (α * t))
   have hW : ∀ r, HasDerivAt W ((1 + α ^ 2) * (r * besselI0 r * besselJ0 (α * r))) r := by
     intro r
-    have h1 := (hasDerivAt_mul_besselI1 r).fun_mul (hasDerivAt_besselJ0_mul α r)
-    have h2 := ((hasDerivAt_besselI0 r).const_mul α).fun_mul (hasDerivAt_mul_besselJ1_mul α r)
+    have h1 := (q29 r).fun_mul (q37 α r)
+    have h2 := ((q28 r).const_mul α).fun_mul (q38 α r)
     exact (h1.fun_add h2).congr_deriv (by ring)
   have hcont : Continuous (fun r => (1 + α ^ 2) * (r * besselI0 r * besselJ0 (α * r))) :=
-    continuous_const.mul ((continuous_id.mul continuous_besselI0).mul
-      (continuous_besselJ0.comp (continuous_const.mul continuous_id)))
+    continuous_const.mul ((continuous_id.mul q32).mul
+      (q30.comp (continuous_const.mul continuous_id)))
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hW r)
     (hcont.intervalIntegrable 0 a)
   rw [intervalIntegral.integral_const_mul] at hint
@@ -659,10 +659,10 @@ private lemma integral_r_besselI0_mul_besselJ0 {a α : ℝ} (h1 : besselJ1 (α *
 
 /-! ### Positive zeros of J₁ and energy bounds -/
 
-private lemma besselJ1_pos_on_Ioc_two {x : ℝ} (hx0 : 0 < x) (hx2 : x ≤ 2) : 0 < besselJ1 x := by
+private lemma q51 {x : ℝ} (hx0 : 0 < x) (hx2 : x ≤ 2) : 0 < besselJ1 x := by
   let a : ℕ → ℝ := fun k =>
     (-1 : ℝ) ^ k / ((Nat.factorial k : ℝ) * (Nat.factorial (k + 1) : ℝ)) * (x / 2) ^ (2 * k + 1)
-  have hsum : Summable a := summable_besselOdd_series (s := -1) (by norm_num) x
+  have hsum : Summable a := q9 (s := -1) (by norm_num) x
   have ht_le : (x / 2) ^ 2 ≤ 1 := by nlinarith
   have hpair_nonneg : ∀ m : ℕ, 0 ≤ a (2 * m) + a (2 * m + 1) := by
     intro m
@@ -737,59 +737,59 @@ private lemma besselJ1_pos_on_Ioc_two {x : ℝ} (hx0 : 0 < x) (hx2 : x ≤ 2) : 
   linarith
 
 -- Reduced functions u(x) = √x J₀(x) and v(x) = √x J₁(x) on (0, ∞)
-private lemma hasDerivAt_sqrt_J0 {x : ℝ} (hx : 0 < x) :
+private lemma q52 {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => Real.sqrt t * besselJ0 t)
       (besselJ0 x / (2 * Real.sqrt x) - Real.sqrt x * besselJ1 x) x :=
-  ((Real.hasDerivAt_sqrt hx.ne').fun_mul (hasDerivAt_besselJ0 x)).congr_deriv (by ring)
+  ((Real.hasDerivAt_sqrt hx.ne').fun_mul (q24 x)).congr_deriv (by ring)
 
-private lemma hasDerivAt_sqrt_J0_deriv {x : ℝ} (hx : 0 < x) :
+private lemma q53 {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => besselJ0 t / (2 * Real.sqrt t) - Real.sqrt t * besselJ1 t)
       (-(1 + 1 / (4 * x ^ 2)) * (Real.sqrt x * besselJ0 x)) x := by
   have hsx : Real.sqrt x ≠ 0 := (Real.sqrt_pos.mpr hx).ne'
   have hsq : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
   have hden : HasDerivAt (fun t => 2 * Real.sqrt t) (1 / Real.sqrt x) x :=
     ((Real.hasDerivAt_sqrt hx.ne').const_mul 2).congr_deriv (by field_simp)
-  have h1 := (hasDerivAt_besselJ0 x).fun_div hden (by positivity)
-  have h2 := (Real.hasDerivAt_sqrt hx.ne').fun_mul (hasDerivAt_besselJ1_ne_zero hx.ne')
+  have h1 := (q24 x).fun_div hden (by positivity)
+  have h2 := (Real.hasDerivAt_sqrt hx.ne').fun_mul (q27 hx.ne')
   refine (h1.fun_sub h2).congr_deriv ?_
   field_simp [hsx, hx.ne']
   rw [show Real.sqrt x ^ 4 = (Real.sqrt x ^ 2) ^ 2 by ring, hsq]
   ring
 
-private lemma hasDerivAt_sqrt_J1 {x : ℝ} (hx : 0 < x) :
+private lemma q54 {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => Real.sqrt t * besselJ1 t)
       (Real.sqrt x * besselJ0 x - besselJ1 x / (2 * Real.sqrt x)) x := by
   have hsx : Real.sqrt x ≠ 0 := (Real.sqrt_pos.mpr hx).ne'
   have hsq : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
-  refine ((Real.hasDerivAt_sqrt hx.ne').fun_mul (hasDerivAt_besselJ1_ne_zero hx.ne')).congr_deriv ?_
+  refine ((Real.hasDerivAt_sqrt hx.ne').fun_mul (q27 hx.ne')).congr_deriv ?_
   field_simp [hsx, hx.ne']
   rw [hsq]
   ring
 
-private lemma hasDerivAt_sqrt_J1_deriv {x : ℝ} (hx : 0 < x) :
+private lemma q55 {x : ℝ} (hx : 0 < x) :
     HasDerivAt (fun t => Real.sqrt t * besselJ0 t - besselJ1 t / (2 * Real.sqrt t))
       (-(1 - 3 / (4 * x ^ 2)) * (Real.sqrt x * besselJ1 x)) x := by
   have hsx : Real.sqrt x ≠ 0 := (Real.sqrt_pos.mpr hx).ne'
   have hsq : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
-  have h1 := hasDerivAt_sqrt_J0 hx
+  have h1 := q52 hx
   have hden : HasDerivAt (fun t => 2 * Real.sqrt t) (1 / Real.sqrt x) x :=
     ((Real.hasDerivAt_sqrt hx.ne').const_mul 2).congr_deriv (by field_simp)
-  have h2 := (hasDerivAt_besselJ1_ne_zero hx.ne').fun_div hden (by positivity)
+  have h2 := (q27 hx.ne').fun_div hden (by positivity)
   refine (h1.fun_sub h2).congr_deriv ?_
   field_simp [hsx, hx.ne']
   rw [show Real.sqrt x ^ 4 = (Real.sqrt x ^ 2) ^ 2 by ring, hsq]
   ring
 
 -- Energy bound for J₀: ∃ C₀ > 0, ∀ x > 0, |J₀(x)| ≤ C₀ / √x
-private lemma besselJ0_decay_bound :
+private lemma q56 :
     ∃ C₀ : ℝ, 0 < C₀ ∧ ∀ x : ℝ, 0 < x → |besselJ0 x| ≤ C₀ / Real.sqrt x := by
   let u : ℝ → ℝ := fun t => Real.sqrt t * besselJ0 t
   let u' : ℝ → ℝ := fun t => besselJ0 t / (2 * Real.sqrt t) - Real.sqrt t * besselJ1 t
   let V : ℝ → ℝ := fun t => u' t ^ 2 + (1 + 1 / (4 * t ^ 2)) * u t ^ 2
   have hV_deriv : ∀ x : ℝ, 0 < x → HasDerivAt V (-(1 / (2 * x ^ 3)) * u x ^ 2) x := by
     intro x hx
-    have hdu := hasDerivAt_sqrt_J0 hx
-    have hdu' := hasDerivAt_sqrt_J0_deriv hx
+    have hdu := q52 hx
+    have hdu' := q53 hx
     have hp : HasDerivAt (fun t : ℝ => 4 * t ^ 2) (8 * x) x :=
       ((hasDerivAt_pow 2 x).const_mul 4).congr_deriv (by ring)
     have hinv : HasDerivAt (fun t : ℝ => 1 / (4 * t ^ 2)) (-(8 * x) / (4 * x ^ 2) ^ 2) x := by
@@ -812,7 +812,7 @@ private lemma besselJ0_decay_bound :
         have : 0 ≤ 1 / (2 * x ^ 3) * u x ^ 2 := by positivity
         linarith)
   have hcont : ContinuousOn (fun x => Real.sqrt x * |besselJ0 x|) (Set.Icc 0 1) :=
-    (Real.continuous_sqrt.mul continuous_besselJ0.abs).continuousOn
+    (Real.continuous_sqrt.mul q30.abs).continuousOn
   rcases isCompact_Icc.exists_bound_of_continuousOn hcont with ⟨M, hM⟩
   let C₀ := max 1 (max (Real.sqrt (max 0 (V 1))) M)
   refine ⟨C₀, lt_of_lt_of_le zero_lt_one (le_max_left _ _), fun x hx => ?_⟩
@@ -840,7 +840,7 @@ private lemma besselJ0_decay_bound :
     exact le_trans habs (le_trans (le_max_left _ _) (le_max_right _ _))
 
 -- Energy bounds for J₁ at its zeros ≥ 2: c₁ ≤ x J₀(x)² ≤ c₂
-private lemma besselJ0_at_J1_zeros_bounds :
+private lemma q57 :
     ∃ c₁ c₂ : ℝ, 0 < c₁ ∧ c₁ ≤ c₂ ∧
       ∀ x : ℝ, 2 ≤ x → besselJ1 x = 0 → c₁ ≤ x * besselJ0 x ^ 2 ∧ x * besselJ0 x ^ 2 ≤ c₂ := by
   let v : ℝ → ℝ := fun t => Real.sqrt t * besselJ1 t
@@ -861,8 +861,8 @@ private lemma besselJ0_at_J1_zeros_bounds :
     exact ((hasDerivAt_const x (1 : ℝ)).fun_sub hinv).congr_deriv (by field_simp [hx.ne']; ring)
   have hV2_deriv : ∀ x : ℝ, 0 < x → HasDerivAt V2 (3 / (2 * x ^ 3) * v x ^ 2) x := by
     intro x hx
-    have hdv := hasDerivAt_sqrt_J1 hx
-    have hdv' := hasDerivAt_sqrt_J1_deriv hx
+    have hdv := q54 hx
+    have hdv' := q55 hx
     have htot := (hdv'.fun_pow 2).fun_add ((hq_deriv x hx).fun_mul (hdv.fun_pow 2))
     refine htot.congr_deriv ?_
     dsimp only [v, v']
@@ -871,8 +871,8 @@ private lemma besselJ0_at_J1_zeros_bounds :
       HasDerivAt W (-(3 / (2 * x ^ 3) * v' x ^ 2 / (1 - 3 / (4 * x ^ 2)) ^ 2)) x := by
     intro x hx
     have hxpos : 0 < x := by linarith
-    have hdv := hasDerivAt_sqrt_J1 hxpos
-    have hdv' := hasDerivAt_sqrt_J1_deriv hxpos
+    have hdv := q54 hxpos
+    have hdv' := q55 hxpos
     have hqp : 1 - 3 / (4 * x ^ 2) ≠ 0 := (hq_pos x hx).ne'
     have htot := ((hdv'.fun_pow 2).fun_div (hq_deriv x hxpos) hqp).fun_add (hdv.fun_pow 2)
     refine htot.congr_deriv ?_
@@ -905,7 +905,7 @@ private lemma besselJ0_at_J1_zeros_bounds :
         linarith)
   have hV2_2_pos : 0 < V2 2 := by
     dsimp only [V2, v, v']
-    have hJ1_2 : 0 < besselJ1 2 := besselJ1_pos_on_Ioc_two (by norm_num) le_rfl
+    have hJ1_2 : 0 < besselJ1 2 := q51 (by norm_num) le_rfl
     have hq2 : (0 : ℝ) < 1 - 3 / (4 * (2 : ℝ) ^ 2) := by norm_num
     have hsq : 0 < (Real.sqrt 2 * besselJ1 2) ^ 2 := by positivity
     nlinarith [sq_nonneg (Real.sqrt 2 * besselJ0 2 - besselJ1 2 / (2 * Real.sqrt 2))]
@@ -937,12 +937,12 @@ private lemma besselJ0_at_J1_zeros_bounds :
     linarith [hv'x, h4, h2, h3]
 
 -- Sturm comparison: every interval [x₀, x₀ + 2π] with x₀ ≥ 2 contains a zero of J₁
-private lemma exists_besselJ1_zero_in_Icc {x₀ : ℝ} (hx₀ : 2 ≤ x₀) :
+private lemma q58 {x₀ : ℝ} (hx₀ : 2 ≤ x₀) :
     ∃ x ∈ Set.Icc x₀ (x₀ + 2 * Real.pi), besselJ1 x = 0 := by
   by_contra hno
   push Not at hno
   have hcont : ContinuousOn besselJ1 (Set.Icc x₀ (x₀ + 2 * Real.pi)) :=
-    continuous_besselJ1.continuousOn
+    q31.continuousOn
   have hne : ∀ x ∈ Set.Icc x₀ (x₀ + 2 * Real.pi), besselJ1 x ≠ 0 := hno
   have hsign : (∀ x ∈ Set.Icc x₀ (x₀ + 2 * Real.pi), 0 < besselJ1 x) ∨
       (∀ x ∈ Set.Icc x₀ (x₀ + 2 * Real.pi), besselJ1 x < 0) := by
@@ -972,8 +972,8 @@ private lemma exists_besselJ1_zero_in_Icc {x₀ : ℝ} (hx₀ : 2 ≤ x₀) :
       HasDerivAt W ((1 / 4 - (1 - 3 / (4 * t ^ 2))) * v t * w t) t := by
     intro t ht
     have htpos : 0 < t := by linarith [ht.1]
-    have hdv := hasDerivAt_sqrt_J1 htpos
-    have hdv' := hasDerivAt_sqrt_J1_deriv htpos
+    have hdv := q54 htpos
+    have hdv' := q55 htpos
     have hdw : HasDerivAt w (w' t) t :=
       (((hasDerivAt_id t).sub_const x₀).div_const 2).sin.congr_deriv (by dsimp [w']; ring)
     have hdw' : HasDerivAt w' (-(1 / 4) * w t) t :=
@@ -988,7 +988,7 @@ private lemma exists_besselJ1_zero_in_Icc {x₀ : ℝ} (hx₀ : 2 ≤ x₀) :
     refine ContinuousOn.mul (ContinuousOn.mul ?_ ?_) ?_
     · exact continuousOn_const.sub (continuousOn_const.sub (continuousOn_const.div
         (continuousOn_const.mul (continuousOn_pow 2)) hne0))
-    · exact Real.continuous_sqrt.continuousOn.mul continuous_besselJ1.continuousOn
+    · exact Real.continuous_sqrt.continuousOn.mul q31.continuousOn
     · exact (Real.continuous_sin.comp ((continuous_id.sub continuous_const).div_const 2)).continuousOn
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun t ht => hW_deriv t (by rwa [Set.uIcc_of_le (by linarith [Real.pi_pos])] at ht))
@@ -1041,17 +1041,17 @@ private lemma exists_besselJ1_zero_in_Icc {x₀ : ℝ} (hx₀ : 2 ≤ x₀) :
     linarith
 
 -- Sturm separation: any two distinct positive zeros of J₁ are at distance > π
-private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx₁₂ : x₁ < x₂)
+private lemma q59 {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx₁₂ : x₁ < x₂)
     (h1 : besselJ1 x₁ = 0) (h2 : besselJ1 x₂ = 0) : Real.pi < x₂ - x₁ := by
   by_contra hle; push Not at hle
   have hx1_gt2 : 2 < x₁ := by
     by_contra h; push Not at h
-    exact (besselJ1_pos_on_Ioc_two hx₁ h).ne' h1
+    exact (q51 hx₁ h).ne' h1
   let S : Set ℝ := {t : ℝ | x₁ < t ∧ besselJ1 t = 0}
   have hS_ne : S.Nonempty := ⟨x₂, hx₁₂, h2⟩
   have hderiv1 : HasDerivAt besselJ1 (besselJ0 x₁) x₁ := by
-    simpa [h1] using hasDerivAt_besselJ1_ne_zero hx₁.ne'
-  have hJ0_ne : besselJ0 x₁ ≠ 0 := besselJ0_ne_zero_of_besselJ1_eq_zero hx₁.le h1
+    simpa [h1] using q27 hx₁.ne'
+  have hJ0_ne : besselJ0 x₁ ≠ 0 := q45 hx₁.le h1
   have hslope := hderiv1.tendsto_slope_zero_right
   have hev_ne : {t : ℝ | besselJ1 (x₁ + t) ≠ 0} ∈ 𝓝[>] (0 : ℝ) := by
     have hne_nhds : {y : ℝ | y ≠ 0} ∈ 𝓝 (besselJ0 x₁) := isOpen_ne.mem_nhds hJ0_ne
@@ -1077,7 +1077,7 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
   have hy_le : y ≤ x₂ := csInf_le ⟨x₁ + δ, hS_bdd⟩ ⟨hx₁₂, h2⟩
   have hy_zero : besselJ1 y = 0 := by
     have hcl : IsClosed {t : ℝ | x₁ + δ ≤ t ∧ besselJ1 t = 0} :=
-      isClosed_Ici.inter (isClosed_singleton.preimage continuous_besselJ1)
+      isClosed_Ici.inter (isClosed_singleton.preimage q31)
     have hSeq : S = {t : ℝ | x₁ + δ ≤ t ∧ besselJ1 t = 0} := by
       ext t; constructor
       · intro ht; exact ⟨hS_bdd t ht, ht.2⟩
@@ -1102,11 +1102,11 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
       have hpos : 0 < besselJ1 t := lt_of_le_of_ne hge (hno_mid t ht).symm
       rcases le_total m t with hmt | htm
       · have hivt := intermediate_value_Icc hmt
-          continuous_besselJ1.continuousOn ⟨hlt.le, hpos.le⟩
+          q31.continuousOn ⟨hlt.le, hpos.le⟩
         rcases hivt with ⟨c, hc, hc0⟩
         exact hno_mid c ⟨lt_of_lt_of_le hm.1 hc.1, lt_of_le_of_lt hc.2 ht.2⟩ hc0
       · have hivt := intermediate_value_Icc' htm
-          continuous_besselJ1.continuousOn ⟨hlt.le, hpos.le⟩
+          q31.continuousOn ⟨hlt.le, hpos.le⟩
         rcases hivt with ⟨c, hc, hc0⟩
         exact hno_mid c ⟨lt_of_lt_of_le ht.1 hc.1, lt_of_le_of_lt hc.2 hm.2⟩ hc0
     · left
@@ -1115,11 +1115,11 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
       have hneg : besselJ1 t < 0 := lt_of_le_of_ne hle (hno_mid t ht)
       rcases le_total m t with hmt | htm
       · have hivt := intermediate_value_Icc' hmt
-          continuous_besselJ1.continuousOn ⟨hneg.le, hgt.le⟩
+          q31.continuousOn ⟨hneg.le, hgt.le⟩
         rcases hivt with ⟨c, hc, hc0⟩
         exact hno_mid c ⟨lt_of_lt_of_le hm.1 hc.1, lt_of_le_of_lt hc.2 ht.2⟩ hc0
       · have hivt := intermediate_value_Icc htm
-          continuous_besselJ1.continuousOn ⟨hneg.le, hgt.le⟩
+          q31.continuousOn ⟨hneg.le, hgt.le⟩
         rcases hivt with ⟨c, hc, hc0⟩
         exact hno_mid c ⟨lt_of_lt_of_le ht.1 hc.1, lt_of_le_of_lt hc.2 hm.2⟩ hc0
   let v : ℝ → ℝ := fun t => Real.sqrt t * besselJ1 t
@@ -1130,8 +1130,8 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
   have hW_deriv : ∀ t ∈ Set.Icc x₁ y, HasDerivAt W ((3 / (4 * t ^ 2)) * v t * w t) t := by
     intro t ht
     have htpos : 0 < t := by linarith [ht.1]
-    have hdv := hasDerivAt_sqrt_J1 htpos
-    have hdv' := hasDerivAt_sqrt_J1_deriv htpos
+    have hdv := q54 htpos
+    have hdv' := q55 htpos
     have hdw : HasDerivAt w (w' t) t :=
       ((hasDerivAt_id t).sub_const x₁).sin.congr_deriv (by dsimp [w']; ring)
     have hdw' : HasDerivAt w' (-w t) t :=
@@ -1142,7 +1142,7 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
       have : 0 < t := by linarith [ht.1]
       positivity
     exact ((continuousOn_const.div (continuousOn_const.mul (continuousOn_pow 2)) hne0).mul
-      (Real.continuous_sqrt.continuousOn.mul continuous_besselJ1.continuousOn)).mul
+      (Real.continuous_sqrt.continuousOn.mul q31.continuousOn)).mul
       (Real.continuous_sin.comp (continuous_id.sub continuous_const)).continuousOn
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun t ht => hW_deriv t (by rwa [Set.uIcc_of_le hy_gt.le] at ht))
@@ -1159,7 +1159,7 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
   have hmid_pos : 0 < (x₁ + y) / 2 := by linarith
   rcases hsign with hpos | hneg
   · have hv'y_le : v' y ≤ 0 := by
-      have hdv := hasDerivAt_sqrt_J1 (by linarith : 0 < y)
+      have hdv := q54 (by linarith : 0 < y)
       have hsl := hdv.tendsto_slope_zero_left
       have hnonpos : ∀ᶠ h in 𝓝[<] (0 : ℝ), h⁻¹ • (Real.sqrt (y + h) * besselJ1 (y + h) -
           Real.sqrt y * besselJ1 y) ≤ 0 := by
@@ -1187,7 +1187,7 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
         exact mul_pos (mul_pos (by positivity : 0 < 3 / (4 * ((x₁ + y) / 2) ^ 2)) hvt) (hsin_pos _ hmid)
     linarith
   · have hv'y_ge : 0 ≤ v' y := by
-      have hdv := hasDerivAt_sqrt_J1 (by linarith : 0 < y)
+      have hdv := q54 (by linarith : 0 < y)
       have hsl := hdv.tendsto_slope_zero_left
       have hnonneg : ∀ᶠ h in 𝓝[<] (0 : ℝ), 0 ≤ h⁻¹ • (Real.sqrt (y + h) * besselJ1 (y + h) -
           Real.sqrt y * besselJ1 y) := by
@@ -1227,20 +1227,20 @@ private lemma besselJ1_zero_gap_gt_pi {x₁ x₂ : ℝ} (hx₁ : 0 < x₁) (hx�
     linarith
 
 -- Complete enumeration properties of besselJ1Zero
-private lemma besselJ1Zero_spec (n : ℕ) :
+private lemma q60 (n : ℕ) :
     2 < besselJ1Zero n ∧ besselJ1 (besselJ1Zero n) = 0 ∧
       (∀ m, m < n → besselJ1Zero m + Real.pi < besselJ1Zero n) := by
   induction n with
   | zero =>
     have hne : besselJ1PosZeros.Nonempty := by
-      rcases exists_besselJ1_zero_in_Icc (x₀ := 2) le_rfl with ⟨x, hx, hx0⟩
+      rcases q58 (x₀ := 2) le_rfl with ⟨x, hx, hx0⟩
       exact ⟨x, by linarith [hx.1], hx0⟩
     have hbdd : ∀ x ∈ besselJ1PosZeros, (2 : ℝ) ≤ x := by
       intro x ⟨hxpos, hx0⟩
       by_contra hlt; push Not at hlt
-      exact (besselJ1_pos_on_Ioc_two hxpos hlt.le).ne' hx0
+      exact (q51 hxpos hlt.le).ne' hx0
     have hcl : IsClosed {x : ℝ | 2 ≤ x ∧ besselJ1 x = 0} :=
-      isClosed_Ici.inter (isClosed_singleton.preimage continuous_besselJ1)
+      isClosed_Ici.inter (isClosed_singleton.preimage q31)
     have hseq : besselJ1PosZeros = {x : ℝ | 2 ≤ x ∧ besselJ1 x = 0} := by
       ext x; constructor
       · intro hx; exact ⟨hbdd x hx, hx.2⟩
@@ -1251,20 +1251,20 @@ private lemma besselJ1Zero_spec (n : ℕ) :
       exact hcl.csInf_mem hne ⟨2, fun x hx => hx.1⟩
     have hgt2 : 2 < besselJ1Zero 0 := by
       by_contra h; push Not at h
-      exact (besselJ1_pos_on_Ioc_two hmem.1 h).ne' hmem.2
+      exact (q51 hmem.1 h).ne' hmem.2
     exact ⟨hgt2, hmem.2, fun m hm => (Nat.not_lt_zero m hm).elim⟩
   | succ n ih =>
     rcases ih with ⟨hgt2, hzero, hgap⟩
     let S : Set ℝ := {x : ℝ | besselJ1Zero n < x ∧ besselJ1 x = 0}
     have hne : S.Nonempty := by
-      rcases exists_besselJ1_zero_in_Icc (x₀ := besselJ1Zero n + 1) (by linarith) with ⟨x, hx, hx0⟩
+      rcases q58 (x₀ := besselJ1Zero n + 1) (by linarith) with ⟨x, hx, hx0⟩
       exact ⟨x, by linarith [hx.1], hx0⟩
     have hbdd : ∀ x ∈ S, besselJ1Zero n + Real.pi ≤ x := by
       intro x ⟨hgt, hx0⟩
-      have := besselJ1_zero_gap_gt_pi (by linarith) hgt hzero hx0
+      have := q59 (by linarith) hgt hzero hx0
       linarith
     have hcl : IsClosed {x : ℝ | besselJ1Zero n + Real.pi ≤ x ∧ besselJ1 x = 0} :=
-      isClosed_Ici.inter (isClosed_singleton.preimage continuous_besselJ1)
+      isClosed_Ici.inter (isClosed_singleton.preimage q31)
     have hseq : S = {x : ℝ | besselJ1Zero n + Real.pi ≤ x ∧ besselJ1 x = 0} := by
       ext x; constructor
       · intro hx; exact ⟨hbdd x hx, hx.2⟩
@@ -1274,48 +1274,48 @@ private lemma besselJ1Zero_spec (n : ℕ) :
       rw [hseq] at hne ⊢
       exact hcl.csInf_mem hne ⟨besselJ1Zero n + Real.pi, fun x hx => hx.1⟩
     have hstep : besselJ1Zero n + Real.pi < besselJ1Zero (n + 1) :=
-      by linarith [besselJ1_zero_gap_gt_pi (by linarith) hmem.1 hzero hmem.2]
+      by linarith [q59 (by linarith) hmem.1 hzero hmem.2]
     refine ⟨by linarith [Real.pi_pos], hmem.2, fun m hm => ?_⟩
     rcases Nat.lt_succ_iff_lt_or_eq.mp hm with hlt | rfl
     · linarith [hgap m hlt, Real.pi_pos]
     · exact hstep
 
-private lemma besselJ1Zero_pos (n : ℕ) : 0 < besselJ1Zero n :=
-  by linarith [(besselJ1Zero_spec n).1]
+private lemma q61 (n : ℕ) : 0 < besselJ1Zero n :=
+  by linarith [(q60 n).1]
 
-private lemma besselJ1_besselJ1Zero (n : ℕ) : besselJ1 (besselJ1Zero n) = 0 :=
-  (besselJ1Zero_spec n).2.1
+private lemma q62 (n : ℕ) : besselJ1 (besselJ1Zero n) = 0 :=
+  (q60 n).2.1
 
-private lemma strictMono_besselJ1Zero : StrictMono besselJ1Zero := by
+private lemma q63 : StrictMono besselJ1Zero := by
   intro m n hmn
-  linarith [(besselJ1Zero_spec n).2.2 m hmn, Real.pi_pos]
+  linarith [(q60 n).2.2 m hmn, Real.pi_pos]
 
-private lemma besselJ1Zero_ge_linear (n : ℕ) : 2 + (n : ℝ) * Real.pi < besselJ1Zero n := by
+private lemma q64 (n : ℕ) : 2 + (n : ℝ) * Real.pi < besselJ1Zero n := by
   induction n with
-  | zero => simpa using (besselJ1Zero_spec 0).1
+  | zero => simpa using (q60 0).1
   | succ n ih =>
-    have hstep := (besselJ1Zero_spec (n + 1)).2.2 n (Nat.lt_succ_self n)
+    have hstep := (q60 (n + 1)).2.2 n (Nat.lt_succ_self n)
     push_cast
     linarith
 
-private lemma tendsto_besselJ1Zero_atTop : Tendsto besselJ1Zero atTop atTop := by
+private lemma q65 : Tendsto besselJ1Zero atTop atTop := by
   rw [tendsto_atTop_atTop]
   intro B
   refine ⟨Nat.ceil (max 0 (B / Real.pi)), fun n hn => ?_⟩
-  have h1 := besselJ1Zero_ge_linear n
+  have h1 := q64 n
   have h2 : B / Real.pi ≤ (n : ℝ) :=
     le_trans (le_max_right 0 _) (le_trans (Nat.le_ceil _) (by exact_mod_cast hn))
   have h3 : B ≤ (n : ℝ) * Real.pi := (div_le_iff₀ Real.pi_pos).mp h2
   linarith
 
-private lemma range_besselJ1Zero : Set.range besselJ1Zero = besselJ1PosZeros := by
+private lemma q66 : Set.range besselJ1Zero = besselJ1PosZeros := by
   ext x
   constructor
   · rintro ⟨n, rfl⟩
-    exact ⟨besselJ1Zero_pos n, besselJ1_besselJ1Zero n⟩
+    exact ⟨q61 n, q62 n⟩
   · intro ⟨hxpos, hx0⟩
     have hex : ∃ n : ℕ, x ≤ besselJ1Zero n := by
-      have h := tendsto_atTop_atTop.mp tendsto_besselJ1Zero_atTop x
+      have h := tendsto_atTop_atTop.mp q65 x
       rcases h with ⟨N, hN⟩
       exact ⟨N, hN N le_rfl⟩
     classical
@@ -1340,11 +1340,11 @@ private lemma range_besselJ1Zero : Set.range besselJ1Zero = besselJ1PosZeros := 
 /-! ### Section 3: L²([0, 1], r dr) completeness of System B and System A via Green's operator -/
 
 /-- Weighted measure `r dr` on `(0, 1]`. -/
-private noncomputable def rMeasure : Measure ℝ :=
+private noncomputable def q67 : Measure ℝ :=
   (volume.withDensity (fun r => ENNReal.ofReal r)).restrict (Set.Ioc (0 : ℝ) 1)
 
-private lemma rMeasure_univ : rMeasure Set.univ = ENNReal.ofReal (1 / 2) := by
-  rw [rMeasure, Measure.restrict_apply_univ, withDensity_apply _ measurableSet_Ioc]
+private lemma q68 : q67 Set.univ = ENNReal.ofReal (1 / 2) := by
+  rw [q67, Measure.restrict_apply_univ, withDensity_apply _ measurableSet_Ioc]
   have h1 : ∫⁻ r in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal r =
       ENNReal.ofReal (∫ r in Set.Ioc (0 : ℝ) 1, r) := by
     rw [ofReal_integral_eq_lintegral_ofReal]
@@ -1353,71 +1353,71 @@ private lemma rMeasure_univ : rMeasure Set.univ = ENNReal.ofReal (1 / 2) := by
   rw [h1, ← intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
   simp
 
-private instance instIsFiniteMeasure_rMeasure : IsFiniteMeasure rMeasure :=
-  ⟨by rw [rMeasure_univ]; exact ENNReal.ofReal_lt_top⟩
+private instance instIsFiniteMeasure_rMeasure : IsFiniteMeasure q67 :=
+  ⟨by rw [q68]; exact ENNReal.ofReal_lt_top⟩
 
-private lemma integral_rMeasure (f : ℝ → ℝ) :
-    ∫ r, f r ∂rMeasure = ∫ r in (0 : ℝ)..1, r * f r := by
-  rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1), rMeasure,
+private lemma q69 (f : ℝ → ℝ) :
+    ∫ r, f r ∂q67 = ∫ r in (0 : ℝ)..1, r * f r := by
+  rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1), q67,
     restrict_withDensity measurableSet_Ioc,
     integral_withDensity_eq_integral_toReal_smul (by fun_prop)
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
   refine setIntegral_congr_fun measurableSet_Ioc (fun r hr => ?_)
   simp [ENNReal.toReal_ofReal hr.1.le, smul_eq_mul]
 
-private lemma memLp_rMeasure_of_continuousOn {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc 0 1)) :
-    MemLp f 2 rMeasure := by
+private lemma q70 {f : ℝ → ℝ} (hf : ContinuousOn f (Set.Icc 0 1)) :
+    MemLp f 2 q67 := by
   rcases isCompact_Icc.exists_bound_of_continuousOn hf with ⟨M, hM⟩
   refine MemLp.of_bound ?_ M ?_
   · exact (hf.aestronglyMeasurable isClosed_Icc.measurableSet).mono_measure
       (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl)
-  · rw [rMeasure]
+  · rw [q67]
     exact ae_restrict_of_forall_mem measurableSet_Ioc (fun r hr => hM r ⟨hr.1.le, hr.2⟩)
 
-private lemma memLp_rMeasure_of_bdd {f : ℝ → ℝ} (hmeas : AEStronglyMeasurable f rMeasure)
-    {C : ℝ} (hC : ∀ᵐ r ∂rMeasure, ‖f r‖ ≤ C) : MemLp f 2 rMeasure :=
+private lemma q71 {f : ℝ → ℝ} (hmeas : AEStronglyMeasurable f q67)
+    {C : ℝ} (hC : ∀ᵐ r ∂q67, ‖f r‖ ≤ C) : MemLp f 2 q67 :=
   MemLp.of_bound hmeas C hC
 
-private lemma inner_Lp_rMeasure (f g : Lp ℝ 2 rMeasure) :
+private lemma q72 (f g : Lp ℝ 2 q67) :
     inner ℝ f g = ∫ r in (0 : ℝ)..1, r * f r * g r := by
-  rw [L2.inner_def, integral_rMeasure]
+  rw [L2.inner_def, q69]
   refine intervalIntegral.integral_congr (fun r _ => ?_)
   simp [mul_assoc, mul_comm]
 
-private lemma norm_sq_Lp_rMeasure (f : Lp ℝ 2 rMeasure) :
+private lemma q73 (f : Lp ℝ 2 q67) :
     ‖f‖ ^ 2 = ∫ r in (0 : ℝ)..1, r * (f r) ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, inner_Lp_rMeasure]
+  rw [← real_inner_self_eq_norm_sq, q72]
   refine intervalIntegral.integral_congr (fun r _ => ?_)
   ring
 
-private lemma ae_Ioc_of_ae_rMeasure {p : ℝ → Prop} (h : ∀ᵐ r ∂rMeasure, p r) :
+private lemma q74 {p : ℝ → Prop} (h : ∀ᵐ r ∂q67, p r) :
     ∀ᵐ r ∂(volume.restrict (Set.Ioc (0 : ℝ) 1)), p r := by
-  rw [rMeasure, restrict_withDensity measurableSet_Ioc, ae_withDensity_iff (by fun_prop)] at h
+  rw [q67, restrict_withDensity measurableSet_Ioc, ae_withDensity_iff (by fun_prop)] at h
   filter_upwards [h, ae_restrict_mem measurableSet_Ioc] with r hr hmem
   exact hr (ENNReal.ofReal_pos.mpr hmem.1).ne'
 
-private lemma ae_rMeasure_of_ae_Ioc {p : ℝ → Prop}
-    (h : ∀ᵐ r ∂(volume.restrict (Set.Ioc (0 : ℝ) 1)), p r) : ∀ᵐ r ∂rMeasure, p r := by
-  rw [rMeasure, restrict_withDensity measurableSet_Ioc, ae_withDensity_iff (by fun_prop)]
+private lemma q75 {p : ℝ → Prop}
+    (h : ∀ᵐ r ∂(volume.restrict (Set.Ioc (0 : ℝ) 1)), p r) : ∀ᵐ r ∂q67, p r := by
+  rw [q67, restrict_withDensity measurableSet_Ioc, ae_withDensity_iff (by fun_prop)]
   filter_upwards [h] with r hr _
   exact hr
 
-private lemma aestronglyMeasurable_rMeasure_iff {f : ℝ → ℝ} :
-    AEStronglyMeasurable f rMeasure ↔ AEStronglyMeasurable f (volume.restrict (Set.Ioc (0 : ℝ) 1)) := by
+private lemma q76 {f : ℝ → ℝ} :
+    AEStronglyMeasurable f q67 ↔ AEStronglyMeasurable f (volume.restrict (Set.Ioc (0 : ℝ) 1)) := by
   constructor
   · intro ⟨g, hg, hfg⟩
-    exact ⟨g, hg, ae_Ioc_of_ae_rMeasure hfg⟩
+    exact ⟨g, hg, q74 hfg⟩
   · intro ⟨g, hg, hfg⟩
-    exact ⟨g, hg, ae_rMeasure_of_ae_Ioc hfg⟩
+    exact ⟨g, hg, q75 hfg⟩
 
 /-- Elementary Green's function for System B on `[0, 1] × [0, 1]`. -/
-private noncomputable def greenB (r s : ℝ) : ℝ :=
+private noncomputable def q77 (r s : ℝ) : ℝ :=
   if r ≤ 0 ∨ s ≤ 0 then 0
   else if r ≤ s then (1 / 2) * r * (1 / s - s)
   else (1 / 2) * s * (1 / r - r)
 
-private lemma greenB_symm (r s : ℝ) : greenB r s = greenB s r := by
-  unfold greenB
+private lemma q78 (r s : ℝ) : q77 r s = q77 s r := by
+  unfold q77
   by_cases h0 : r ≤ 0 ∨ s ≤ 0
   · have h0' : s ≤ 0 ∨ r ≤ 0 := h0.symm
     simp [h0, h0']
@@ -1428,8 +1428,8 @@ private lemma greenB_symm (r s : ℝ) : greenB r s = greenB s r := by
     · simp
     · simp [hgt.le, not_le.mpr hgt]
 
-private lemma greenB_nonneg {r s : ℝ} (hr : r ≤ 1) (hs : s ≤ 1) : 0 ≤ greenB r s := by
-  unfold greenB
+private lemma q79 {r s : ℝ} (hr : r ≤ 1) (hs : s ≤ 1) : 0 ≤ q77 r s := by
+  unfold q77
   split_ifs with h0 hrs
   · exact le_rfl
   · push Not at h0
@@ -1445,8 +1445,8 @@ private lemma greenB_nonneg {r s : ℝ} (hr : r ≤ 1) (hs : s ≤ 1) : 0 ≤ gr
     have h2 : 0 ≤ 1 / r - r := sub_nonneg.mpr h1
     positivity
 
-private lemma greenB_le_half {r s : ℝ} (hr : r ≤ 1) (hs : s ≤ 1) : greenB r s ≤ 1 / 2 := by
-  unfold greenB
+private lemma q80 {r s : ℝ} (hr : r ≤ 1) (hs : s ≤ 1) : q77 r s ≤ 1 / 2 := by
+  unfold q77
   split_ifs with h0 hrs
   · norm_num
   · push Not at h0
@@ -1466,17 +1466,17 @@ private lemma greenB_le_half {r s : ℝ} (hr : r ≤ 1) (hs : s ≤ 1) : greenB 
     have h5 : s / r * (1 - r ^ 2) ≤ 1 * 1 := mul_le_mul h2 h3 h4 zero_le_one
     linarith
 
-private lemma greenB_zero_left (s : ℝ) : greenB 0 s = 0 := by simp [greenB]
-private lemma greenB_one_left {s : ℝ} (hs : s ≤ 1) : greenB 1 s = 0 := by
-  unfold greenB
+private lemma q81 (s : ℝ) : q77 0 s = 0 := by simp [q77]
+private lemma q82 {s : ℝ} (hs : s ≤ 1) : q77 1 s = 0 := by
+  unfold q77
   split_ifs with h0 h1
   · rfl
   · have : s = 1 := le_antisymm hs h1
     subst this; norm_num
   · norm_num
 
-private lemma measurable_greenB_right (r : ℝ) : Measurable (fun s => greenB r s) := by
-  unfold greenB
+private lemma q83 (r : ℝ) : Measurable (fun s => q77 r s) := by
+  unfold q77
   apply Measurable.ite
   · exact (MeasurableSet.const (r ≤ 0)).union (measurableSet_Iic : MeasurableSet {s : ℝ | s ≤ 0})
   · exact measurable_const
@@ -1484,25 +1484,25 @@ private lemma measurable_greenB_right (r : ℝ) : Measurable (fun s => greenB r 
     · fun_prop
     · fun_prop
 
-private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ ≤ r₂) (h2 : r₂ ≤ 1) :
-    ∫ s in (0 : ℝ)..1, s * (greenB r₂ s - greenB r₁ s) ^ 2 ≤ r₂ - r₁ := by
+private lemma q84 {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ ≤ r₂) (h2 : r₂ ≤ 1) :
+    ∫ s in (0 : ℝ)..1, s * (q77 r₂ s - q77 r₁ s) ^ 2 ≤ r₂ - r₁ := by
   rcases h12.eq_or_lt with rfl | hlt
   · simp
   have hr2_pos : 0 < r₂ := lt_of_le_of_lt h0 hlt
   -- Split [0, 1] into [0, r₁], [r₁, r₂], [r₂, 1]
-  have hint_all : IntervalIntegrable (fun s => s * (greenB r₂ s - greenB r₁ s) ^ 2) volume 0 1 := by
+  have hint_all : IntervalIntegrable (fun s => s * (q77 r₂ s - q77 r₁ s) ^ 2) volume 0 1 := by
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
     refine Integrable.mono' (g := fun _ => (1 : ℝ)) (integrableOn_const (by simp)) ?_ ?_
-    · exact (measurable_id.mul (((measurable_greenB_right r₂).sub
-        (measurable_greenB_right r₁)).pow_const 2)).aestronglyMeasurable
+    · exact (measurable_id.mul (((q83 r₂).sub
+        (q83 r₁)).pow_const 2)).aestronglyMeasurable
     · refine ae_restrict_of_forall_mem measurableSet_Ioc (fun s hs => ?_)
       have hs0 : 0 ≤ s := hs.1.le
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      have hga := greenB_nonneg h2 hs.2
-      have hgb := greenB_le_half h2 hs.2
-      have hgc := greenB_nonneg (le_trans h12 h2) hs.2
-      have hgd := greenB_le_half (le_trans h12 h2) hs.2
-      have hsq : (greenB r₂ s - greenB r₁ s) ^ 2 ≤ 1 := by nlinarith
+      have hga := q79 h2 hs.2
+      have hgb := q80 h2 hs.2
+      have hgc := q79 (le_trans h12 h2) hs.2
+      have hgd := q80 (le_trans h12 h2) hs.2
+      have hsq : (q77 r₂ s - q77 r₁ s) ^ 2 ≤ 1 := by nlinarith
       nlinarith [hs.1, hs.2]
   have hsub : ∀ a b : ℝ, 0 ≤ a → a ≤ b → b ≤ 1 → Set.uIcc a b ⊆ Set.uIcc (0 : ℝ) 1 := by
     intro a b ha hab hb
@@ -1516,10 +1516,10 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
     (hint_all.mono_set (hsub r₂ 1 hr2_pos.le h2 le_rfl))
   rw [← hsp1, ← hsp2]
   -- Piece 1: on [0, r₁]
-  have hp1 : ∫ s in (0 : ℝ)..r₁, s * (greenB r₂ s - greenB r₁ s) ^ 2 ≤ (1 / 2) * (r₂ - r₁) := by
+  have hp1 : ∫ s in (0 : ℝ)..r₁, s * (q77 r₂ s - q77 r₁ s) ^ 2 ≤ (1 / 2) * (r₂ - r₁) := by
     rcases h0.eq_or_lt with rfl | hr1_pos
     · simp; linarith
-    have hle : ∫ s in (0 : ℝ)..r₁, s * (greenB r₂ s - greenB r₁ s) ^ 2 ≤
+    have hle : ∫ s in (0 : ℝ)..r₁, s * (q77 r₂ s - q77 r₁ s) ^ 2 ≤
         ∫ s in (0 : ℝ)..r₁, s * ((r₂ - r₁) / r₂) ^ 2 := by
       apply intervalIntegral.integral_mono_on hr1_pos.le
         (hint_all.mono_set (hsub 0 r₁ le_rfl hr1_pos.le (le_trans h12 h2)))
@@ -1532,12 +1532,12 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
           rcases hsr1.eq_or_lt with rfl | hlt'
           · exact Or.inr rfl
           · exact Or.inl (not_le.mpr hlt')
-        have hg2 : greenB r₂ s = (1 / 2) * s * (1 / r₂ - r₂) := by
-          unfold greenB
+        have hg2 : q77 r₂ s = (1 / 2) * s * (1 / r₂ - r₂) := by
+          unfold q77
           have : ¬ (r₂ ≤ 0 ∨ s ≤ 0) := by push Not; exact ⟨hr2_pos, hspos⟩
           simp [this, hnr2]
-        have hg1 : greenB r₁ s = (1 / 2) * s * (1 / r₁ - r₁) := by
-          unfold greenB
+        have hg1 : q77 r₁ s = (1 / 2) * s * (1 / r₁ - r₁) := by
+          unfold q77
           rcases hnr1 with h | rfl
           · have hnn : ¬ (r₁ ≤ 0 ∨ s ≤ 0) := by push Not; exact ⟨hr1_pos, hspos⟩
             simp [hnn, h]
@@ -1564,7 +1564,7 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
           positivity
         have hsq := sq_le_sq' (by linarith) hsum
         exact mul_le_mul_of_nonneg_left hsq hspos.le
-    calc ∫ s in (0 : ℝ)..r₁, s * (greenB r₂ s - greenB r₁ s) ^ 2
+    calc ∫ s in (0 : ℝ)..r₁, s * (q77 r₂ s - q77 r₁ s) ^ 2
         ≤ ∫ s in (0 : ℝ)..r₁, s * ((r₂ - r₁) / r₂) ^ 2 := hle
       _ = ((r₂ - r₁) / r₂) ^ 2 * ∫ s in (0 : ℝ)..r₁, s := by
           rw [← intervalIntegral.integral_const_mul]; congr 1; ext s; ring
@@ -1577,8 +1577,8 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
           nlinarith
       _ = (1 / 2) * (r₂ - r₁) := by ring
   -- Piece 2: on [r₁, r₂]
-  have hp2 : ∫ s in r₁..r₂, s * (greenB r₂ s - greenB r₁ s) ^ 2 ≤ (1 / 4) * (r₂ - r₁) := by
-    have hle : ∫ s in r₁..r₂, s * (greenB r₂ s - greenB r₁ s) ^ 2 ≤
+  have hp2 : ∫ s in r₁..r₂, s * (q77 r₂ s - q77 r₁ s) ^ 2 ≤ (1 / 4) * (r₂ - r₁) := by
+    have hle : ∫ s in r₁..r₂, s * (q77 r₂ s - q77 r₁ s) ^ 2 ≤
         ∫ _ in r₁..r₂, (1 / 4 : ℝ) := by
       apply intervalIntegral.integral_mono_on h12
         (hint_all.mono_set (hsub r₁ r₂ h0 h12 h2))
@@ -1586,18 +1586,18 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
       intro s ⟨hs1, hs2⟩
       have hs0 : 0 ≤ s := le_trans h0 hs1
       have hs1' : s ≤ 1 := le_trans hs2 h2
-      have hga := greenB_nonneg h2 hs1'
-      have hgb := greenB_le_half h2 hs1'
-      have hgc := greenB_nonneg (le_trans h12 h2) hs1'
-      have hgd := greenB_le_half (le_trans h12 h2) hs1'
-      have hsq : (greenB r₂ s - greenB r₁ s) ^ 2 ≤ 1 / 4 := by nlinarith
+      have hga := q79 h2 hs1'
+      have hgb := q80 h2 hs1'
+      have hgc := q79 (le_trans h12 h2) hs1'
+      have hgd := q80 (le_trans h12 h2) hs1'
+      have hsq : (q77 r₂ s - q77 r₁ s) ^ 2 ≤ 1 / 4 := by nlinarith
       nlinarith
-    calc ∫ s in r₁..r₂, s * (greenB r₂ s - greenB r₁ s) ^ 2
+    calc ∫ s in r₁..r₂, s * (q77 r₂ s - q77 r₁ s) ^ 2
         ≤ ∫ _ in r₁..r₂, (1 / 4 : ℝ) := hle
       _ = (1 / 4) * (r₂ - r₁) := by simp [mul_comm]
   -- Piece 3: on [r₂, 1]
-  have hp3 : ∫ s in r₂..1, s * (greenB r₂ s - greenB r₁ s) ^ 2 ≤ (1 / 4) * (r₂ - r₁) := by
-    have hle : ∫ s in r₂..1, s * (greenB r₂ s - greenB r₁ s) ^ 2 ≤
+  have hp3 : ∫ s in r₂..1, s * (q77 r₂ s - q77 r₁ s) ^ 2 ≤ (1 / 4) * (r₂ - r₁) := by
+    have hle : ∫ s in r₂..1, s * (q77 r₂ s - q77 r₁ s) ^ 2 ≤
         ∫ s in r₂..1, ((r₂ - r₁) ^ 2 / 4) * s⁻¹ := by
       apply intervalIntegral.integral_mono_on h2
         (hint_all.mono_set (hsub r₂ 1 hr2_pos.le h2 le_rfl))
@@ -1605,12 +1605,12 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
           rw [Set.uIcc_of_le h2] at hs; change s ≠ 0; linarith [hs.1, hr2_pos]) continuousOn_id).const_mul _)
       intro s ⟨hsr2, hs1⟩
       have hspos : 0 < s := lt_of_lt_of_le hr2_pos hsr2
-      have hg2 : greenB r₂ s = (1 / 2) * r₂ * (1 / s - s) := by
-        unfold greenB
+      have hg2 : q77 r₂ s = (1 / 2) * r₂ * (1 / s - s) := by
+        unfold q77
         have : ¬ (r₂ ≤ 0 ∨ s ≤ 0) := by push Not; exact ⟨hr2_pos, hspos⟩
         simp [this, hsr2]
-      have hg1 : greenB r₁ s = (1 / 2) * r₁ * (1 / s - s) := by
-        unfold greenB
+      have hg1 : q77 r₁ s = (1 / 2) * r₁ * (1 / s - s) := by
+        unfold q77
         rcases h0.eq_or_lt with rfl | hr1_pos
         · simp
         · have : ¬ (r₁ ≤ 0 ∨ s ≤ 0) := by push Not; exact ⟨hr1_pos, hspos⟩
@@ -1635,7 +1635,7 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
       have h2 : r₂ * (-Real.log r₂) ≤ r₂ * (r₂⁻¹ - 1) := mul_le_mul_of_nonneg_left h1 hr2_pos.le
       rw [mul_sub, mul_inv_cancel₀ hr2_pos.ne', mul_one] at h2
       linarith
-    calc ∫ s in r₂..1, s * (greenB r₂ s - greenB r₁ s) ^ 2
+    calc ∫ s in r₂..1, s * (q77 r₂ s - q77 r₁ s) ^ 2
         ≤ ∫ s in r₂..1, ((r₂ - r₁) ^ 2 / 4) * s⁻¹ := hle
       _ = ((r₂ - r₁) ^ 2 / 4) * (-Real.log r₂) := by
           rw [intervalIntegral.integral_const_mul, hint_inv]
@@ -1650,113 +1650,113 @@ private lemma greenB_diff_L2_le {r₁ r₂ : ℝ} (h0 : 0 ≤ r₁) (h12 : r₁ 
   linarith
 
 /-- Pointwise evaluation `(T_B f)(r) = ∫_0^1 s G_B(r, s) f(s) ds`. -/
-private noncomputable def greenBApply (f : Lp ℝ 2 rMeasure) (r : ℝ) : ℝ :=
-  ∫ s, greenB r s * f s ∂rMeasure
+private noncomputable def q85 (f : Lp ℝ 2 q67) (r : ℝ) : ℝ :=
+  ∫ s, q77 r s * f s ∂q67
 
-private lemma greenB_memLp (r : ℝ) (hr : r ≤ 1) : MemLp (fun s => greenB r s) 2 rMeasure := by
-  refine memLp_rMeasure_of_bdd (measurable_greenB_right r).aestronglyMeasurable (C := 1 / 2) ?_
-  rw [rMeasure]
+private lemma q86 (r : ℝ) (hr : r ≤ 1) : MemLp (fun s => q77 r s) 2 q67 := by
+  refine q71 (q83 r).aestronglyMeasurable (C := 1 / 2) ?_
+  rw [q67]
   exact ae_restrict_of_forall_mem measurableSet_Ioc (fun s hs => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (greenB_nonneg hr hs.2)]
-    exact greenB_le_half hr hs.2)
+    rw [Real.norm_eq_abs, abs_of_nonneg (q79 hr hs.2)]
+    exact q80 hr hs.2)
 
-private lemma greenBApply_eq_inner (f : Lp ℝ 2 rMeasure) {r : ℝ} (hr : r ≤ 1) :
-    greenBApply f r = inner ℝ ((greenB_memLp r hr).toLp (fun s => greenB r s)) f := by
-  rw [greenBApply, L2.inner_def]
+private lemma q87 (f : Lp ℝ 2 q67) {r : ℝ} (hr : r ≤ 1) :
+    q85 f r = inner ℝ ((q86 r hr).toLp (fun s => q77 r s)) f := by
+  rw [q85, L2.inner_def]
   refine integral_congr_ae ?_
-  filter_upwards [(greenB_memLp r hr).coeFn_toLp] with s hs
+  filter_upwards [(q86 r hr).coeFn_toLp] with s hs
   simp [hs, mul_comm]
 
-private lemma greenBApply_abs_le (f : Lp ℝ 2 rMeasure) {r : ℝ} (hr : r ≤ 1) :
-    |greenBApply f r| ≤ (1 / 2) * ‖f‖ := by
-  rw [greenBApply_eq_inner f hr]
-  have hcs := abs_real_inner_le_norm ((greenB_memLp r hr).toLp (fun s => greenB r s)) f
-  have hgnorm : ‖(greenB_memLp r hr).toLp (fun s => greenB r s)‖ ≤ 1 / 2 := by
-    have hsq : ‖(greenB_memLp r hr).toLp (fun s => greenB r s)‖ ^ 2 ≤ (1 / 2 : ℝ) ^ 2 := by
-      rw [norm_sq_Lp_rMeasure]
-      have hcongr : ∫ s in (0 : ℝ)..1, s * ((greenB_memLp r hr).toLp (fun s => greenB r s) s) ^ 2 =
-          ∫ s in (0 : ℝ)..1, s * (greenB r s) ^ 2 := by
+private lemma q88 (f : Lp ℝ 2 q67) {r : ℝ} (hr : r ≤ 1) :
+    |q85 f r| ≤ (1 / 2) * ‖f‖ := by
+  rw [q87 f hr]
+  have hcs := abs_real_inner_le_norm ((q86 r hr).toLp (fun s => q77 r s)) f
+  have hgnorm : ‖(q86 r hr).toLp (fun s => q77 r s)‖ ≤ 1 / 2 := by
+    have hsq : ‖(q86 r hr).toLp (fun s => q77 r s)‖ ^ 2 ≤ (1 / 2 : ℝ) ^ 2 := by
+      rw [q73]
+      have hcongr : ∫ s in (0 : ℝ)..1, s * ((q86 r hr).toLp (fun s => q77 r s) s) ^ 2 =
+          ∫ s in (0 : ℝ)..1, s * (q77 r s) ^ 2 := by
         rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
         have hae := (ae_restrict_iff' measurableSet_Ioc).mp
-          (ae_Ioc_of_ae_rMeasure (greenB_memLp r hr).coeFn_toLp)
+          (q74 (q86 r hr).coeFn_toLp)
         filter_upwards [hae] with s hs hmem
         rw [hs hmem]
       rw [hcongr]
-      have hle : ∫ s in (0 : ℝ)..1, s * (greenB r s) ^ 2 ≤ ∫ s in (0 : ℝ)..1, s * (1 / 4 : ℝ) := by
+      have hle : ∫ s in (0 : ℝ)..1, s * (q77 r s) ^ 2 ≤ ∫ s in (0 : ℝ)..1, s * (1 / 4 : ℝ) := by
         apply intervalIntegral.integral_mono_on (by norm_num)
         · rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
           refine Integrable.mono' (g := fun _ => (1 : ℝ)) (integrableOn_const (by simp))
-            (measurable_id.mul ((measurable_greenB_right r).pow_const 2)).aestronglyMeasurable ?_
+            (measurable_id.mul ((q83 r).pow_const 2)).aestronglyMeasurable ?_
           refine ae_restrict_of_forall_mem measurableSet_Ioc (fun s hs => ?_)
           have hs0 : 0 ≤ s := hs.1.le
           rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-          have h1 := greenB_nonneg hr hs.2
-          have h2 := greenB_le_half hr hs.2
+          have h1 := q79 hr hs.2
+          have h2 := q80 hr hs.2
           nlinarith [hs.1, hs.2]
         · exact (continuous_id.mul continuous_const).intervalIntegrable 0 1
         · intro s ⟨hs0, hs1⟩
-          have h1 := greenB_nonneg hr hs1
-          have h2 := greenB_le_half hr hs1
-          have hsq' : (greenB r s) ^ 2 ≤ 1 / 4 := by nlinarith
+          have h1 := q79 hr hs1
+          have h2 := q80 hr hs1
+          have hsq' : (q77 r s) ^ 2 ≤ 1 / 4 := by nlinarith
           exact mul_le_mul_of_nonneg_left hsq' hs0
-      calc ∫ s in (0 : ℝ)..1, s * (greenB r s) ^ 2
+      calc ∫ s in (0 : ℝ)..1, s * (q77 r s) ^ 2
           ≤ ∫ s in (0 : ℝ)..1, s * (1 / 4 : ℝ) := hle
         _ = (1 / 4) * ∫ s in (0 : ℝ)..1, s := by
             rw [← intervalIntegral.integral_const_mul]; congr 1; ext s; ring
         _ = 1 / 8 := by simp; norm_num
         _ ≤ (1 / 2 : ℝ) ^ 2 := by norm_num
-    nlinarith [norm_nonneg ((greenB_memLp r hr).toLp (fun s => greenB r s))]
+    nlinarith [norm_nonneg ((q86 r hr).toLp (fun s => q77 r s))]
   exact le_trans hcs (mul_le_mul_of_nonneg_right hgnorm (norm_nonneg f))
 
-private lemma greenBApply_holder (f : Lp ℝ 2 rMeasure) {r₁ r₂ : ℝ}
+private lemma q89 (f : Lp ℝ 2 q67) {r₁ r₂ : ℝ}
     (hr₁ : r₁ ∈ Set.Icc (0 : ℝ) 1) (hr₂ : r₂ ∈ Set.Icc (0 : ℝ) 1) :
-    |greenBApply f r₂ - greenBApply f r₁| ≤ Real.sqrt |r₂ - r₁| * ‖f‖ := by
-  rw [greenBApply_eq_inner f hr₂.2, greenBApply_eq_inner f hr₁.2, ← inner_sub_left]
+    |q85 f r₂ - q85 f r₁| ≤ Real.sqrt |r₂ - r₁| * ‖f‖ := by
+  rw [q87 f hr₂.2, q87 f hr₁.2, ← inner_sub_left]
   have hcs := abs_real_inner_le_norm
-    ((greenB_memLp r₂ hr₂.2).toLp (fun s => greenB r₂ s) -
-      (greenB_memLp r₁ hr₁.2).toLp (fun s => greenB r₁ s)) f
-  have hdiff_norm : ‖(greenB_memLp r₂ hr₂.2).toLp (fun s => greenB r₂ s) -
-      (greenB_memLp r₁ hr₁.2).toLp (fun s => greenB r₁ s)‖ ≤ Real.sqrt |r₂ - r₁| := by
+    ((q86 r₂ hr₂.2).toLp (fun s => q77 r₂ s) -
+      (q86 r₁ hr₁.2).toLp (fun s => q77 r₁ s)) f
+  have hdiff_norm : ‖(q86 r₂ hr₂.2).toLp (fun s => q77 r₂ s) -
+      (q86 r₁ hr₁.2).toLp (fun s => q77 r₁ s)‖ ≤ Real.sqrt |r₂ - r₁| := by
     rw [← Real.sqrt_sq (norm_nonneg _)]
     apply Real.sqrt_le_sqrt
-    rw [norm_sq_Lp_rMeasure]
+    rw [q73]
     have hcongr : ∫ s in (0 : ℝ)..1, s *
-        (((greenB_memLp r₂ hr₂.2).toLp (fun s => greenB r₂ s) -
-          (greenB_memLp r₁ hr₁.2).toLp (fun s => greenB r₁ s)) s) ^ 2 =
-        ∫ s in (0 : ℝ)..1, s * (greenB r₂ s - greenB r₁ s) ^ 2 := by
+        (((q86 r₂ hr₂.2).toLp (fun s => q77 r₂ s) -
+          (q86 r₁ hr₁.2).toLp (fun s => q77 r₁ s)) s) ^ 2 =
+        ∫ s in (0 : ℝ)..1, s * (q77 r₂ s - q77 r₁ s) ^ 2 := by
       rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
         intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
       refine setIntegral_congr_ae measurableSet_Ioc ?_
-      have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure
-        (Lp.coeFn_sub ((greenB_memLp r₂ hr₂.2).toLp (fun s => greenB r₂ s))
-          ((greenB_memLp r₁ hr₁.2).toLp (fun s => greenB r₁ s))))
+      have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74
+        (Lp.coeFn_sub ((q86 r₂ hr₂.2).toLp (fun s => q77 r₂ s))
+          ((q86 r₁ hr₁.2).toLp (fun s => q77 r₁ s))))
       have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp
-        (ae_Ioc_of_ae_rMeasure (greenB_memLp r₂ hr₂.2).coeFn_toLp)
+        (q74 (q86 r₂ hr₂.2).coeFn_toLp)
       have hae3 := (ae_restrict_iff' measurableSet_Ioc).mp
-        (ae_Ioc_of_ae_rMeasure (greenB_memLp r₁ hr₁.2).coeFn_toLp)
+        (q74 (q86 r₁ hr₁.2).coeFn_toLp)
       filter_upwards [hae1, hae2, hae3] with s hsub h2' h1' hmem
       rw [hsub hmem, Pi.sub_apply, h2' hmem, h1' hmem]
     rw [hcongr]
     rcases le_total r₁ r₂ with hle | hle
     · rw [abs_of_nonneg (sub_nonneg.mpr hle)]
-      exact greenB_diff_L2_le hr₁.1 hle hr₂.2
+      exact q84 hr₁.1 hle hr₂.2
     · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hle)]
-      have hsq : ∀ s, (greenB r₂ s - greenB r₁ s) ^ 2 = (greenB r₁ s - greenB r₂ s) ^ 2 := fun s => by ring
+      have hsq : ∀ s, (q77 r₂ s - q77 r₁ s) ^ 2 = (q77 r₁ s - q77 r₂ s) ^ 2 := fun s => by ring
       simp_rw [hsq]
-      exact greenB_diff_L2_le hr₂.1 hle hr₁.2
+      exact q84 hr₂.1 hle hr₁.2
   exact le_trans hcs (mul_le_mul_of_nonneg_right hdiff_norm (norm_nonneg f))
 
-private lemma continuousOn_greenBApply (f : Lp ℝ 2 rMeasure) :
-    ContinuousOn (greenBApply f) (Set.Icc 0 1) := by
+private lemma q90 (f : Lp ℝ 2 q67) :
+    ContinuousOn (q85 f) (Set.Icc 0 1) := by
   rw [Metric.continuousOn_iff]
   intro r hr ε hε
   let M := max 1 ‖f‖
   have hM : 0 < M := lt_of_lt_of_le zero_lt_one (le_max_left _ _)
   refine ⟨(ε / M) ^ 2, by positivity, fun x hx hdist => ?_⟩
   rw [Real.dist_eq] at hdist ⊢
-  have h1 := greenBApply_holder f hr hx
+  have h1 := q89 f hr hx
   have hsqrt : Real.sqrt |x - r| < ε / M := by
     rw [Real.sqrt_lt' (by positivity)]
     exact hdist
@@ -1765,89 +1765,89 @@ private lemma continuousOn_greenBApply (f : Lp ℝ 2 rMeasure) :
   have hlt : Real.sqrt |x - r| * M < ε := (lt_div_iff₀ hM).mp hsqrt
   linarith
 
-private lemma greenBApply_zero (f : Lp ℝ 2 rMeasure) : greenBApply f 0 = 0 := by
-  simp [greenBApply, greenB_zero_left]
+private lemma q91 (f : Lp ℝ 2 q67) : q85 f 0 = 0 := by
+  simp [q85, q81]
 
-private lemma greenBApply_one (f : Lp ℝ 2 rMeasure) : greenBApply f 1 = 0 := by
-  rw [greenBApply, integral_rMeasure]
-  have hcongr : ∫ s in (0 : ℝ)..1, s * (greenB 1 s * f s) = ∫ s in (0 : ℝ)..1, (0 : ℝ) := by
+private lemma q92 (f : Lp ℝ 2 q67) : q85 f 1 = 0 := by
+  rw [q85, q69]
+  have hcongr : ∫ s in (0 : ℝ)..1, s * (q77 1 s * f s) = ∫ s in (0 : ℝ)..1, (0 : ℝ) := by
     refine intervalIntegral.integral_congr (fun s hs => ?_)
     rw [Set.uIcc_of_le (by norm_num : (0 : ℝ) ≤ 1)] at hs
-    simp [greenB_one_left hs.2]
+    simp [q82 hs.2]
   rw [hcongr]; simp
 
 /-- The Green's operator `T_B : L²(r dr) →L[ℝ] L²(r dr)`. -/
-private noncomputable def greenBOp : Lp ℝ 2 rMeasure →L[ℝ] Lp ℝ 2 rMeasure :=
+private noncomputable def q93 : Lp ℝ 2 q67 →L[ℝ] Lp ℝ 2 q67 :=
   LinearMap.mkContinuous
-    { toFun := fun f => (memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).toLp (greenBApply f)
+    { toFun := fun f => (q70 (q90 f)).toLp (q85 f)
       map_add' := fun f g => by
         apply Lp.ext
-        filter_upwards [(memLp_rMeasure_of_continuousOn (continuousOn_greenBApply (f + g))).coeFn_toLp,
-          Lp.coeFn_add ((memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).toLp (greenBApply f))
-            ((memLp_rMeasure_of_continuousOn (continuousOn_greenBApply g)).toLp (greenBApply g)),
-          (memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).coeFn_toLp,
-          (memLp_rMeasure_of_continuousOn (continuousOn_greenBApply g)).coeFn_toLp,
-          ae_rMeasure_of_ae_Ioc (ae_restrict_mem measurableSet_Ioc)] with r hfg hadd hf hg hr
+        filter_upwards [(q70 (q90 (f + g))).coeFn_toLp,
+          Lp.coeFn_add ((q70 (q90 f)).toLp (q85 f))
+            ((q70 (q90 g)).toLp (q85 g)),
+          (q70 (q90 f)).coeFn_toLp,
+          (q70 (q90 g)).coeFn_toLp,
+          q75 (ae_restrict_mem measurableSet_Ioc)] with r hfg hadd hf hg hr
         rw [hfg, hadd, Pi.add_apply, hf, hg]
-        simp only [greenBApply_eq_inner _ hr.2, inner_add_right]
+        simp only [q87 _ hr.2, inner_add_right]
       map_smul' := fun c f => by
         apply Lp.ext
-        filter_upwards [(memLp_rMeasure_of_continuousOn (continuousOn_greenBApply (c • f))).coeFn_toLp,
-          Lp.coeFn_smul c ((memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).toLp (greenBApply f)),
-          (memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).coeFn_toLp,
-          ae_rMeasure_of_ae_Ioc (ae_restrict_mem measurableSet_Ioc)] with r hcf hsmul hf hr
+        filter_upwards [(q70 (q90 (c • f))).coeFn_toLp,
+          Lp.coeFn_smul c ((q70 (q90 f)).toLp (q85 f)),
+          (q70 (q90 f)).coeFn_toLp,
+          q75 (ae_restrict_mem measurableSet_Ioc)] with r hcf hsmul hf hr
         simp only [RingHom.id_apply]
         rw [hcf, hsmul, Pi.smul_apply, hf]
-        simp only [greenBApply_eq_inner _ hr.2, inner_smul_right, smul_eq_mul] }
+        simp only [q87 _ hr.2, inner_smul_right, smul_eq_mul] }
     (1 / 2)
     (fun f => by
-      have hsq : ‖(memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).toLp (greenBApply f)‖ ^ 2 ≤
+      have hsq : ‖(q70 (q90 f)).toLp (q85 f)‖ ^ 2 ≤
           ((1 / 2) * ‖f‖) ^ 2 := by
-        rw [norm_sq_Lp_rMeasure]
+        rw [q73]
         have hcongr : ∫ r in (0 : ℝ)..1, r *
-            ((memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).toLp (greenBApply f) r) ^ 2 =
-            ∫ r in (0 : ℝ)..1, r * (greenBApply f r) ^ 2 := by
+            ((q70 (q90 f)).toLp (q85 f) r) ^ 2 =
+            ∫ r in (0 : ℝ)..1, r * (q85 f r) ^ 2 := by
           rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
             intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
           refine setIntegral_congr_ae measurableSet_Ioc ?_
-          have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure
-            (memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).coeFn_toLp)
+          have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74
+            (q70 (q90 f)).coeFn_toLp)
           filter_upwards [hae] with r hr hmem
           rw [hr hmem]
         rw [hcongr]
-        have hle : ∫ r in (0 : ℝ)..1, r * (greenBApply f r) ^ 2 ≤
+        have hle : ∫ r in (0 : ℝ)..1, r * (q85 f r) ^ 2 ≤
             ∫ r in (0 : ℝ)..1, r * ((1 / 2) * ‖f‖) ^ 2 := by
           apply intervalIntegral.integral_mono_on (by norm_num)
-            ((continuousOn_id.mul ((continuousOn_greenBApply f).pow 2)).intervalIntegrable_of_Icc
+            ((continuousOn_id.mul ((q90 f).pow 2)).intervalIntegrable_of_Icc
               (by norm_num))
             ((continuous_id.mul continuous_const).intervalIntegrable 0 1)
           intro r ⟨hr0, hr1⟩
-          have habs := greenBApply_abs_le f hr1
-          have hsq' : (greenBApply f r) ^ 2 ≤ ((1 / 2) * ‖f‖) ^ 2 := by
-            rw [← sq_abs (greenBApply f r)]
+          have habs := q88 f hr1
+          have hsq' : (q85 f r) ^ 2 ≤ ((1 / 2) * ‖f‖) ^ 2 := by
+            rw [← sq_abs (q85 f r)]
             exact pow_le_pow_left₀ (abs_nonneg _) habs 2
           exact mul_le_mul_of_nonneg_left hsq' hr0
-        calc ∫ r in (0 : ℝ)..1, r * (greenBApply f r) ^ 2
+        calc ∫ r in (0 : ℝ)..1, r * (q85 f r) ^ 2
             ≤ ∫ r in (0 : ℝ)..1, r * ((1 / 2) * ‖f‖) ^ 2 := hle
           _ = ((1 / 2) * ‖f‖) ^ 2 * ∫ r in (0 : ℝ)..1, r := by
               rw [← intervalIntegral.integral_const_mul]; congr 1; ext r; ring
           _ = (1 / 2) * ((1 / 2) * ‖f‖) ^ 2 := by simp; ring
           _ ≤ ((1 / 2) * ‖f‖) ^ 2 := by nlinarith [sq_nonneg ((1 / 2) * ‖f‖)]
-      change ‖(memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).toLp (greenBApply f)‖ ≤
+      change ‖(q70 (q90 f)).toLp (q85 f)‖ ≤
         (1 / 2) * ‖f‖
-      have hnn1 : 0 ≤ ‖(memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).toLp (greenBApply f)‖ :=
+      have hnn1 : 0 ≤ ‖(q70 (q90 f)).toLp (q85 f)‖ :=
         norm_nonneg _
       have hnn2 : 0 ≤ (1 / 2 : ℝ) * ‖f‖ := by positivity
       nlinarith)
 
-private lemma greenBOp_coeFn (f : Lp ℝ 2 rMeasure) :
-    (greenBOp f : ℝ → ℝ) =ᵐ[rMeasure] greenBApply f :=
-  (memLp_rMeasure_of_continuousOn (continuousOn_greenBApply f)).coeFn_toLp
+private lemma q94 (f : Lp ℝ 2 q67) :
+    (q93 f : ℝ → ℝ) =ᵐ[q67] q85 f :=
+  (q70 (q90 f)).coeFn_toLp
 
-private lemma greenBOp_symmetric (f g : Lp ℝ 2 rMeasure) :
-    inner ℝ (greenBOp f) g = inner ℝ f (greenBOp g) := by
-  have hmeas_G : Measurable (Function.uncurry greenB) := by
-    unfold Function.uncurry greenB
+private lemma q95 (f g : Lp ℝ 2 q67) :
+    inner ℝ (q93 f) g = inner ℝ f (q93 g) := by
+  have hmeas_G : Measurable (Function.uncurry q77) := by
+    unfold Function.uncurry q77
     apply Measurable.ite
     · exact (measurableSet_Iic.preimage measurable_fst).union
         (measurableSet_Iic.preimage measurable_snd)
@@ -1857,56 +1857,56 @@ private lemma greenBOp_symmetric (f g : Lp ℝ 2 rMeasure) :
           ((measurable_const.div measurable_snd).sub measurable_snd))
       · exact ((measurable_const.mul measurable_snd).mul
           ((measurable_const.div measurable_fst).sub measurable_fst))
-  have hint_prod : Integrable (fun p : ℝ × ℝ => greenB p.1 p.2 * f p.2 * g p.1)
-      (rMeasure.prod rMeasure) := by
-    have hf_int : Integrable (fun s => |f s|) rMeasure := (Lp.memLp f).integrable one_le_two |>.abs
-    have hg_int : Integrable (fun r => |g r|) rMeasure := (Lp.memLp g).integrable one_le_two |>.abs
+  have hint_prod : Integrable (fun p : ℝ × ℝ => q77 p.1 p.2 * f p.2 * g p.1)
+      (q67.prod q67) := by
+    have hf_int : Integrable (fun s => |f s|) q67 := (Lp.memLp f).integrable one_le_two |>.abs
+    have hg_int : Integrable (fun r => |g r|) q67 := (Lp.memLp g).integrable one_le_two |>.abs
     have hdom : Integrable (fun p : ℝ × ℝ => (1 / 2 : ℝ) * (|g p.1| * |f p.2|))
-        (rMeasure.prod rMeasure) := (hg_int.mul_prod hf_int).const_mul (1 / 2)
+        (q67.prod q67) := (hg_int.mul_prod hf_int).const_mul (1 / 2)
     refine hdom.mono' ?_ ?_
     · exact ((hmeas_G.aestronglyMeasurable.mul
         ((Lp.aestronglyMeasurable f).comp_snd)).mul
         ((Lp.aestronglyMeasurable g).comp_fst))
-    · have hIoc : ∀ᵐ r ∂rMeasure, r ∈ Set.Ioc (0 : ℝ) 1 :=
-        ae_rMeasure_of_ae_Ioc (ae_restrict_mem measurableSet_Ioc)
-      have h1 : ∀ᵐ p : ℝ × ℝ ∂(rMeasure.prod rMeasure), p.1 ∈ Set.Ioc (0 : ℝ) 1 :=
+    · have hIoc : ∀ᵐ r ∂q67, r ∈ Set.Ioc (0 : ℝ) 1 :=
+        q75 (ae_restrict_mem measurableSet_Ioc)
+      have h1 : ∀ᵐ p : ℝ × ℝ ∂(q67.prod q67), p.1 ∈ Set.Ioc (0 : ℝ) 1 :=
         Measure.quasiMeasurePreserving_fst.ae hIoc
-      have h2 : ∀ᵐ p : ℝ × ℝ ∂(rMeasure.prod rMeasure), p.2 ∈ Set.Ioc (0 : ℝ) 1 :=
+      have h2 : ∀ᵐ p : ℝ × ℝ ∂(q67.prod q67), p.2 ∈ Set.Ioc (0 : ℝ) 1 :=
         Measure.quasiMeasurePreserving_snd.ae hIoc
       filter_upwards [h1, h2] with ⟨r, s⟩ hr hs
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (greenB_nonneg hr.2 hs.2)]
-      have hle := greenB_le_half hr.2 hs.2
-      calc greenB r s * |f s| * |g r|
+      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_nonneg (q79 hr.2 hs.2)]
+      have hle := q80 hr.2 hs.2
+      calc q77 r s * |f s| * |g r|
           ≤ (1 / 2) * |f s| * |g r| := by gcongr
         _ = (1 / 2) * (|g r| * |f s|) := by ring
-  have h1 : inner ℝ (greenBOp f) g = ∫ r, (∫ s, greenB r s * f s * g r ∂rMeasure) ∂rMeasure := by
+  have h1 : inner ℝ (q93 f) g = ∫ r, (∫ s, q77 r s * f s * g r ∂q67) ∂q67 := by
     rw [L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [greenBOp_coeFn f] with r hr
-    rw [hr, RCLike.inner_apply, conj_trivial, mul_comm (g r), greenBApply,
+    filter_upwards [q94 f] with r hr
+    rw [hr, RCLike.inner_apply, conj_trivial, mul_comm (g r), q85,
       ← MeasureTheory.integral_mul_const]
-  have h2 : inner ℝ f (greenBOp g) = ∫ s, (∫ r, greenB r s * f s * g r ∂rMeasure) ∂rMeasure := by
+  have h2 : inner ℝ f (q93 g) = ∫ s, (∫ r, q77 r s * f s * g r ∂q67) ∂q67 := by
     rw [L2.inner_def]
     refine integral_congr_ae ?_
-    filter_upwards [greenBOp_coeFn g] with s hs
-    rw [hs, RCLike.inner_apply, conj_trivial, greenBApply, ← MeasureTheory.integral_mul_const]
-    congr 1; ext r; rw [greenB_symm]; ring
+    filter_upwards [q94 g] with s hs
+    rw [hs, RCLike.inner_apply, conj_trivial, q85, ← MeasureTheory.integral_mul_const]
+    congr 1; ext r; rw [q78]; ring
   rw [h1, h2, integral_integral_swap hint_prod]
 
-/-- Compactness of `greenBOp` via Arzelà-Ascoli on `[0, 1]`. -/
-private lemma greenBOp_compact (u : ℕ → Lp ℝ 2 rMeasure) (hu : ∀ k, ‖u k‖ ≤ 1) :
-    ∃ (φ : ℕ → ℕ) (w : Lp ℝ 2 rMeasure), StrictMono φ ∧
-      Tendsto (fun k => greenBOp (u (φ k))) atTop (𝓝 w) := by
+/-- Compactness of `q93` via Arzelà-Ascoli on `[0, 1]`. -/
+private lemma q96 (u : ℕ → Lp ℝ 2 q67) (hu : ∀ k, ‖u k‖ ≤ 1) :
+    ∃ (φ : ℕ → ℕ) (w : Lp ℝ 2 q67), StrictMono φ ∧
+      Tendsto (fun k => q93 (u (φ k))) atTop (𝓝 w) := by
   let I : Set ℝ := Set.Icc 0 1
   let F : ℕ → BoundedContinuousFunction I ℝ := fun k =>
     BoundedContinuousFunction.mkOfCompact
-      ⟨fun x => greenBApply (u k) x.1,
-        (continuousOn_greenBApply (u k)).comp_continuous continuous_subtype_val (fun x => x.2)⟩
+      ⟨fun x => q85 (u k) x.1,
+        (q90 (u k)).comp_continuous continuous_subtype_val (fun x => x.2)⟩
   have hF_bd : ∀ k (x : I), F k x ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2) := by
     intro k x
-    change greenBApply (u k) x.1 ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)
-    have habs : |greenBApply (u k) x.1| ≤ 1 / 2 :=
-      le_trans (greenBApply_abs_le (u k) x.2.2) (by nlinarith [hu k])
+    change q85 (u k) x.1 ∈ Set.Icc (-1 / 2 : ℝ) (1 / 2)
+    have habs : |q85 (u k) x.1| ≤ 1 / 2 :=
+      le_trans (q88 (u k) x.2.2) (by nlinarith [hu k])
     have := abs_le.mp habs
     exact ⟨by linarith, by linarith⟩
   have hpre : IsCompact (closure (Set.range F)) :=
@@ -1920,10 +1920,10 @@ private lemma greenBOp_compact (u : ℕ → Lp ℝ 2 rMeasure) (hu : ∀ k, ‖u
         (by simpa using (Real.continuous_sqrt.continuousAt (x := (0 : ℝ))).tendsto) _
         (by
           rintro x y ⟨f, k, rfl⟩
-          change dist (greenBApply (u k) x.1) (greenBApply (u k) y.1) ≤ Real.sqrt (dist x y)
-          rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, abs_sub_comm (greenBApply (u k) x.1),
+          change dist (q85 (u k) x.1) (q85 (u k) y.1) ≤ Real.sqrt (dist x y)
+          rw [Real.dist_eq, Subtype.dist_eq, Real.dist_eq, abs_sub_comm (q85 (u k) x.1),
             abs_sub_comm x.1]
-          exact le_trans (greenBApply_holder (u k) x.2 y.2)
+          exact le_trans (q89 (u k) x.2 y.2)
             (by nlinarith [hu k, Real.sqrt_nonneg |y.1 - x.1|])))
   obtain ⟨g, _, φ, hφ_mono, hφ_lim⟩ :=
     hpre.tendsto_subseq (fun k => subset_closure (Set.mem_range_self k))
@@ -1938,7 +1938,7 @@ private lemma greenBOp_compact (u : ℕ → Lp ℝ 2 rMeasure) (hu : ∀ k, ‖u
     refine ⟨δ, hδ, fun x hx hdist => ?_⟩
     simp only [gExt, hx, hr, dite_true]
     exact h ⟨x, hx⟩ hdist
-  let w : Lp ℝ 2 rMeasure := (memLp_rMeasure_of_continuousOn hgExt_cont).toLp gExt
+  let w : Lp ℝ 2 q67 := (q70 hgExt_cont).toLp gExt
   refine ⟨φ, w, hφ_mono, ?_⟩
   rw [Metric.tendsto_atTop] at hφ_lim ⊢
   intro ε hε
@@ -1946,37 +1946,37 @@ private lemma greenBOp_compact (u : ℕ → Lp ℝ 2 rMeasure) (hu : ∀ k, ‖u
   refine ⟨N, fun k hk => ?_⟩
   have hdist_sup : dist (F (φ k)) g < ε := hN k hk
   rw [dist_eq_norm]
-  have hsq : ‖greenBOp (u (φ k)) - w‖ ^ 2 < ε ^ 2 := by
-    rw [norm_sq_Lp_rMeasure]
-    have hcongr : ∫ r in (0 : ℝ)..1, r * ((greenBOp (u (φ k)) - w) r) ^ 2 =
-        ∫ r in (0 : ℝ)..1, r * (greenBApply (u (φ k)) r - gExt r) ^ 2 := by
+  have hsq : ‖q93 (u (φ k)) - w‖ ^ 2 < ε ^ 2 := by
+    rw [q73]
+    have hcongr : ∫ r in (0 : ℝ)..1, r * ((q93 (u (φ k)) - w) r) ^ 2 =
+        ∫ r in (0 : ℝ)..1, r * (q85 (u (φ k)) r - gExt r) ^ 2 := by
       rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
         intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
       refine setIntegral_congr_ae measurableSet_Ioc ?_
       have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp
-        (ae_Ioc_of_ae_rMeasure (Lp.coeFn_sub (greenBOp (u (φ k))) w))
+        (q74 (Lp.coeFn_sub (q93 (u (φ k))) w))
       have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp
-        (ae_Ioc_of_ae_rMeasure (greenBOp_coeFn (u (φ k))))
+        (q74 (q94 (u (φ k))))
       have hae3 := (ae_restrict_iff' measurableSet_Ioc).mp
-        (ae_Ioc_of_ae_rMeasure (memLp_rMeasure_of_continuousOn hgExt_cont).coeFn_toLp)
+        (q74 (q70 hgExt_cont).coeFn_toLp)
       filter_upwards [hae1, hae2, hae3] with r hsub h1 h2 hmem
       rw [hsub hmem, Pi.sub_apply, h1 hmem, h2 hmem]
     rw [hcongr]
-    have hle : ∫ r in (0 : ℝ)..1, r * (greenBApply (u (φ k)) r - gExt r) ^ 2 ≤
+    have hle : ∫ r in (0 : ℝ)..1, r * (q85 (u (φ k)) r - gExt r) ^ 2 ≤
         ∫ r in (0 : ℝ)..1, r * (dist (F (φ k)) g) ^ 2 := by
       apply intervalIntegral.integral_mono_on (by norm_num)
-        ((continuousOn_id.mul (((continuousOn_greenBApply (u (φ k))).sub hgExt_cont).pow 2)).intervalIntegrable_of_Icc
+        ((continuousOn_id.mul (((q90 (u (φ k))).sub hgExt_cont).pow 2)).intervalIntegrable_of_Icc
           (by norm_num))
         ((continuous_id.mul continuous_const).intervalIntegrable 0 1)
       intro r hr
-      have hpt : |greenBApply (u (φ k)) r - gExt r| ≤ dist (F (φ k)) g := by
+      have hpt : |q85 (u (φ k)) r - gExt r| ≤ dist (F (φ k)) g := by
         have hrI : r ∈ I := hr
         have h := BoundedContinuousFunction.dist_coe_le_dist (f := F (φ k)) (g := g) (⟨r, hrI⟩ : I)
         simpa [F, gExt, hrI, Real.dist_eq] using h
-      have hsq' : (greenBApply (u (φ k)) r - gExt r) ^ 2 ≤ (dist (F (φ k)) g) ^ 2 := by
+      have hsq' : (q85 (u (φ k)) r - gExt r) ^ 2 ≤ (dist (F (φ k)) g) ^ 2 := by
         rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hpt 2
       exact mul_le_mul_of_nonneg_left hsq' hr.1
-    calc ∫ r in (0 : ℝ)..1, r * (greenBApply (u (φ k)) r - gExt r) ^ 2
+    calc ∫ r in (0 : ℝ)..1, r * (q85 (u (φ k)) r - gExt r) ^ 2
         ≤ ∫ r in (0 : ℝ)..1, r * (dist (F (φ k)) g) ^ 2 := hle
       _ = (dist (F (φ k)) g) ^ 2 * ∫ r in (0 : ℝ)..1, r := by
           rw [← intervalIntegral.integral_const_mul]; congr 1; ext r; ring
@@ -1985,11 +1985,11 @@ private lemma greenBOp_compact (u : ℕ → Lp ℝ 2 rMeasure) (hu : ∀ k, ‖u
           have hd_sq : (dist (F (φ k)) g) ^ 2 < ε ^ 2 := by
             nlinarith [dist_nonneg (x := F (φ k)) (y := g)]
           nlinarith [sq_nonneg (dist (F (φ k)) g)]
-  nlinarith [norm_nonneg (greenBOp (u (φ k)) - w)]
+  nlinarith [norm_nonneg (q93 (u (φ k)) - w)]
 
 /-- Abstract existence of a nonzero eigenvector for a compact symmetric operator on a closed
 invariant subspace. -/
-private lemma exists_eigenvector_of_compact_symmetric
+private lemma q97
     {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
     (T : H →L[ℝ] H) (hsym : ∀ x y, inner ℝ (T x) y = inner ℝ x (T y))
     (hcomp : ∀ (u : ℕ → H), (∀ k, ‖u k‖ ≤ 1) →
@@ -2181,10 +2181,10 @@ private lemma exists_eigenvector_of_compact_symmetric
     linarith
   exact ⟨σ * M, v, hσM_ne, hvV, hv_ne, hTv⟩
 
-/-! ### Section 3b: Injectivity of `greenBOp`, eigenvector classification, and Hilbert bases -/
+/-! ### Section 3b: Injectivity of `q93`, eigenvector classification, and Hilbert bases -/
 
-private lemma ae_rMeasure_Ioo : ∀ᵐ r ∂rMeasure, r ∈ Set.Ioo (0 : ℝ) 1 := by
-  refine ae_rMeasure_of_ae_Ioc ?_
+private lemma q98 : ∀ᵐ r ∂q67, r ∈ Set.Ioo (0 : ℝ) 1 := by
+  refine q75 ?_
   have hdiff : volume (Set.Ioc (0 : ℝ) 1 \ Set.Ioo (0 : ℝ) 1) = 0 := by
     have : Set.Ioc (0 : ℝ) 1 \ Set.Ioo (0 : ℝ) 1 = {1} := by
       ext x; simp only [Set.mem_sdiff, Set.mem_Ioc, Set.mem_Ioo, Set.mem_singleton_iff]
@@ -2198,28 +2198,28 @@ private lemma ae_rMeasure_Ioo : ∀ᵐ r ∂rMeasure, r ∈ Set.Ioo (0 : ℝ) 1 
   filter_upwards [hcompl] with x hx hmem
   by_contra hnot; exact hx ⟨hmem, hnot⟩
 
-private lemma tendsto_nhdsWithin_Ioi_of_continuousOn_Icc {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+private lemma q99 {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     (hf : ContinuousOn f (Set.Icc a b)) : Tendsto f (𝓝[>] a) (𝓝 (f a)) := by
   have hc := hf a ⟨le_rfl, hab.le⟩
   refine hc.tendsto.mono_left (nhdsWithin_le_iff.mpr ?_)
   exact Filter.mem_of_superset (Ioo_mem_nhdsGT hab) (fun x hx => ⟨hx.1.le, hx.2.le⟩)
 
-private lemma tendsto_nhdsWithin_Iio_of_continuousOn_Icc {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+private lemma q100 {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     (hf : ContinuousOn f (Set.Icc a b)) : Tendsto f (𝓝[<] b) (𝓝 (f b)) := by
   have hc := hf b ⟨hab.le, le_rfl⟩
   refine hc.tendsto.mono_left (nhdsWithin_le_iff.mpr ?_)
   exact Filter.mem_of_superset (Ioo_mem_nhdsLT hab) (fun x hx => ⟨hx.1.le, hx.2.le⟩)
 
-private lemma tendsto_integral_left_Ioi {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+private lemma q101 {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     (hf : ContinuousOn f (Set.Icc a b)) :
     Tendsto (fun x => ∫ s in x..b, f s) (𝓝[>] a) (𝓝 (∫ s in a..b, f s)) := by
   have hint : IntegrableOn f (Set.uIcc a b) volume := by
     rw [Set.uIcc_of_le hab.le]; exact hf.integrableOn_Icc
   have hc : ContinuousOn (fun x => ∫ s in x..b, f s) (Set.Icc a b) := by
     simpa [Set.uIcc_of_le hab.le] using intervalIntegral.continuousOn_primitive_interval_left hint
-  exact tendsto_nhdsWithin_Ioi_of_continuousOn_Icc hab hc
+  exact q99 hab hc
 
-private lemma tendsto_integral_right_Iio {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+private lemma q102 {f : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     (hf : ContinuousOn f (Set.Icc a b)) :
     Tendsto (fun x => ∫ s in a..x, f s) (𝓝[<] b) (𝓝 (∫ s in a..b, f s)) := by
   have hint : IntegrableOn f (Set.uIcc a b) volume := by
@@ -2227,47 +2227,47 @@ private lemma tendsto_integral_right_Iio {f : ℝ → ℝ} {a b : ℝ} (hab : a 
   have hc : ContinuousOn (fun x => ∫ s in a..x, f s) (Set.Icc a b) := by
     simpa [Set.uIcc_of_le hab.le] using
       intervalIntegral.continuousOn_primitive_interval hint
-  exact tendsto_nhdsWithin_Iio_of_continuousOn_Icc hab hc
+  exact q100 hab hc
 
-private lemma hasDerivAt_one_div_id {s : ℝ} (hs : s ≠ 0) :
+private lemma q103 {s : ℝ} (hs : s ≠ 0) :
     HasDerivAt (fun t : ℝ => 1 / t) (-(1 / s ^ 2)) s := by
   have h : HasDerivAt (fun t : ℝ => t⁻¹) (-(s ^ 2)⁻¹) s := hasDerivAt_inv hs
   have hfeq : (fun t : ℝ => 1 / t) = (fun t : ℝ => t⁻¹) := by ext t; rw [one_div]
   rw [hfeq]
   exact h.congr_deriv (by rw [one_div])
 
-private lemma greenBApply_eq_split {f : Lp ℝ 2 rMeasure} {g : ℝ → ℝ}
-    (hg_cont : ContinuousOn g (Set.Icc 0 1)) (hfg : (f : ℝ → ℝ) =ᵐ[rMeasure] g)
+private lemma q104 {f : Lp ℝ 2 q67} {g : ℝ → ℝ}
+    (hg_cont : ContinuousOn g (Set.Icc 0 1)) (hfg : (f : ℝ → ℝ) =ᵐ[q67] g)
     {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
-    greenBApply f r =
+    q85 f r =
       (1 / 2) * (1 / r - r) * (∫ s in (0 : ℝ)..r, s ^ 2 * g s) +
       (r / 2) * (∫ s in r..1, (1 - s ^ 2) * g s) := by
-  rw [greenBApply, integral_rMeasure]
-  have hcongr : ∫ s in (0 : ℝ)..1, s * (greenB r s * f s) =
-      ∫ s in (0 : ℝ)..1, s * (greenB r s * g s) := by
+  rw [q85, q69]
+  have hcongr : ∫ s in (0 : ℝ)..1, s * (q77 r s * f s) =
+      ∫ s in (0 : ℝ)..1, s * (q77 r s * g s) := by
     rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
       intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
     refine setIntegral_congr_ae measurableSet_Ioc ?_
-    have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hfg)
+    have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hfg)
     filter_upwards [hae] with s hs hmem
     rw [hs hmem]
   rw [hcongr]
-  have hint_all : IntervalIntegrable (fun s => s * (greenB r s * g s)) volume 0 1 := by
+  have hint_all : IntervalIntegrable (fun s => s * (q77 r s * g s)) volume 0 1 := by
     rcases isCompact_Icc.exists_bound_of_continuousOn hg_cont with ⟨M, hM⟩
     rw [intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)]
     refine Integrable.mono' (g := fun _ => M) (integrableOn_const (by simp)) ?_ ?_
     · exact (measurable_id.aestronglyMeasurable.mul
-        ((measurable_greenB_right r).aestronglyMeasurable.mul
+        ((q83 r).aestronglyMeasurable.mul
           ((hg_cont.aestronglyMeasurable isClosed_Icc.measurableSet).mono_measure
             (Measure.restrict_mono Set.Ioc_subset_Icc_self le_rfl))))
     · refine ae_restrict_of_forall_mem measurableSet_Ioc (fun s hs => ?_)
       rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos hs.1,
-        abs_of_nonneg (greenB_nonneg hr1 hs.2)]
-      have hgb := greenB_le_half hr1 hs.2
-      have hgnn : 0 ≤ greenB r s := greenB_nonneg hr1 hs.2
+        abs_of_nonneg (q79 hr1 hs.2)]
+      have hgb := q80 hr1 hs.2
+      have hgnn : 0 ≤ q77 r s := q79 hr1 hs.2
       have hgm : |g s| ≤ M := by simpa [Real.norm_eq_abs] using hM s ⟨hs.1.le, hs.2⟩
       have hMnn : 0 ≤ M := le_trans (abs_nonneg _) hgm
-      calc s * (greenB r s * |g s|) ≤ 1 * ((1 / 2) * M) := by
+      calc s * (q77 r s * |g s|) ≤ 1 * ((1 / 2) * M) := by
               apply mul_le_mul hs.2 (mul_le_mul hgb hgm (abs_nonneg _) (by norm_num))
                 (mul_nonneg hgnn (abs_nonneg _)) zero_le_one
         _ ≤ M := by linarith
@@ -2282,7 +2282,7 @@ private lemma greenBApply_eq_split {f : Lp ℝ 2 rMeasure} {g : ℝ → ℝ}
   · rw [← intervalIntegral.integral_const_mul,
       intervalIntegral.integral_of_le hr0.le, intervalIntegral.integral_of_le hr0.le]
     refine setIntegral_congr_fun measurableSet_Ioc (fun s hmem => ?_)
-    unfold greenB
+    unfold q77
     have hnn : ¬ (r ≤ 0 ∨ s ≤ 0) := by push Not; exact ⟨hr0, hmem.1⟩
     rcases hmem.2.eq_or_lt with rfl | hlt
     · simp only [hnn, ite_false, le_rfl, ite_true]; ring
@@ -2290,13 +2290,13 @@ private lemma greenBApply_eq_split {f : Lp ℝ 2 rMeasure} {g : ℝ → ℝ}
   · rw [← intervalIntegral.integral_const_mul,
       intervalIntegral.integral_of_le hr1, intervalIntegral.integral_of_le hr1]
     refine setIntegral_congr_fun measurableSet_Ioc (fun s hmem => ?_)
-    unfold greenB
+    unfold q77
     have hspos : 0 < s := lt_trans hr0 hmem.1
     have hnn : ¬ (r ≤ 0 ∨ s ≤ 0) := by push Not; exact ⟨hr0, hspos⟩
     simp only [hnn, ite_false, hmem.1.le, ite_true]
     field_simp [hspos.ne']
 
-private lemma greenBApply_of_ODE_sol {φ Lφ : ℝ → ℝ}
+private lemma q105 {φ Lφ : ℝ → ℝ}
     (hLφ_cont : ContinuousOn Lφ (Set.Icc 0 1))
     (hφ_cont : ContinuousOn φ (Set.Icc 0 1))
     (hφ0 : φ 0 = 0) (hφ1 : φ 1 = 0)
@@ -2306,8 +2306,8 @@ private lemma greenBApply_of_ODE_sol {φ Lφ : ℝ → ℝ}
     (hbd0 : Tendsto (fun s => s * deriv φ s) (𝓝[>] (0 : ℝ)) (𝓝 0))
     (hbd1 : ∃ L1 : ℝ, Tendsto (deriv φ) (𝓝[<] (1 : ℝ)) (𝓝 L1))
     {r : ℝ} (hr0 : 0 < r) (hr1 : r < 1) :
-    greenBApply ((memLp_rMeasure_of_continuousOn hLφ_cont).toLp Lφ) r = φ r := by
-  rw [greenBApply_eq_split hLφ_cont (memLp_rMeasure_of_continuousOn hLφ_cont).coeFn_toLp hr0 hr1.le]
+    q85 ((q70 hLφ_cont).toLp Lφ) r = φ r := by
+  rw [q104 hLφ_cont (q70 hLφ_cont).coeFn_toLp hr0 hr1.le]
   let F1 : ℝ → ℝ := fun t => -(t * (t * deriv φ t)) + t * φ t
   let F2 : ℝ → ℝ := fun t => -(1 / t - t) * (t * deriv φ t) - (1 / t + t) * φ t
   have hd1 : ∀ s ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt F1 (s ^ 2 * Lφ s) s := by
@@ -2318,7 +2318,7 @@ private lemma greenBApply_of_ODE_sol {φ Lφ : ℝ → ℝ}
     dsimp only [id]; field_simp [hs.1.ne']; ring
   have hd2 : ∀ s ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt F2 ((1 - s ^ 2) * Lφ s) s := by
     intro s hs
-    have hinv := hasDerivAt_one_div_id hs.1.ne'
+    have hinv := q103 hs.1.ne'
     have hsub : HasDerivAt (fun t : ℝ => -(1 / t - t)) (1 / s ^ 2 + 1) s :=
       (hinv.fun_sub (hasDerivAt_id s)).neg.congr_deriv (by ring)
     have hadd : HasDerivAt (fun t : ℝ => 1 / t + t) (-(1 / s ^ 2) + 1) s :=
@@ -2334,12 +2334,12 @@ private lemma greenBApply_of_ODE_sol {φ Lφ : ℝ → ℝ}
         (fun s hs => (hd1 s ⟨lt_of_lt_of_le hε.1 hs.1, lt_of_le_of_lt hs.2 hr1⟩).continuousAt.continuousWithinAt)
         (fun s hs => hd1 s ⟨lt_trans hε.1 hs.1, lt_trans hs.2 hr1⟩)
         ((hcont1.mono (Set.Icc_subset_Icc_left hε.1.le)).intervalIntegrable_of_Icc hε.2.le)
-    have hlim_int := tendsto_integral_left_Ioi hr0 hcont1
+    have hlim_int := q101 hr0 hcont1
     have hlim_rhs : Tendsto (fun ε => F1 r - F1 ε) (𝓝[>] (0 : ℝ)) (𝓝 (F1 r)) := by
       have hid : Tendsto (fun ε : ℝ => ε) (𝓝[>] (0 : ℝ)) (𝓝 0) :=
         continuous_id.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
       have hφ_lim : Tendsto φ (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-        simpa [hφ0] using tendsto_nhdsWithin_Ioi_of_continuousOn_Icc zero_lt_one hφ_cont
+        simpa [hφ0] using q99 zero_lt_one hφ_cont
       have h0_lim : Tendsto F1 (𝓝[>] (0 : ℝ)) (𝓝 0) := by
         simpa [F1] using ((hid.mul hbd0).neg).add (hid.mul hφ_lim)
       simpa using tendsto_const_nhds.sub h0_lim
@@ -2354,13 +2354,13 @@ private lemma greenBApply_of_ODE_sol {φ Lφ : ℝ → ℝ}
         (fun s hs => (hd2 s ⟨lt_of_lt_of_le hr0 hs.1, lt_of_le_of_lt hs.2 hb.2⟩).continuousAt.continuousWithinAt)
         (fun s hs => hd2 s ⟨lt_trans hr0 hs.1, lt_trans hs.2 hb.2⟩)
         ((hcont2.mono (Set.Icc_subset_Icc_right hb.2.le)).intervalIntegrable_of_Icc hb.1.le)
-    have hlim_int := tendsto_integral_right_Iio hr1 hcont2
+    have hlim_int := q102 hr1 hcont2
     rcases hbd1 with ⟨L1, hL1⟩
     have hlim_rhs : Tendsto (fun b => F2 b - F2 r) (𝓝[<] (1 : ℝ)) (𝓝 (-F2 r)) := by
       have hid : Tendsto (fun b : ℝ => b) (𝓝[<] (1 : ℝ)) (𝓝 1) :=
         continuous_id.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
       have hφ_lim : Tendsto φ (𝓝[<] (1 : ℝ)) (𝓝 0) := by
-        rw [← hφ1]; exact tendsto_nhdsWithin_Iio_of_continuousOn_Icc zero_lt_one hφ_cont
+        rw [← hφ1]; exact q100 zero_lt_one hφ_cont
       have h1sub : Tendsto (fun b : ℝ => -(1 / b - b)) (𝓝[<] (1 : ℝ)) (𝓝 0) := by
         have hc : ContinuousAt (fun b : ℝ => -(1 / b - b)) 1 :=
           ((continuousAt_const.div continuousAt_id one_ne_zero).sub continuousAt_id).neg
@@ -2383,90 +2383,90 @@ private lemma greenBApply_of_ODE_sol {φ Lφ : ℝ → ℝ}
   field_simp [hr0.ne']
   ring
 
-private lemma greenBOp_besselJ1 (n : ℕ) :
-    greenBOp ((memLp_rMeasure_of_continuousOn
-      (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).toLp
+private lemma q106 (n : ℕ) :
+    q93 ((q70
+      (q31.comp (continuous_const.mul continuous_id)).continuousOn).toLp
       (fun r => besselJ1 (besselJ1Zero n * r))) =
     ((besselJ1Zero n) ^ 2)⁻¹ •
-      (memLp_rMeasure_of_continuousOn
-        (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).toLp
+      (q70
+        (q31.comp (continuous_const.mul continuous_id)).continuousOn).toLp
         (fun r => besselJ1 (besselJ1Zero n * r)) := by
   let β := besselJ1Zero n
-  have hβpos : 0 < β := besselJ1Zero_pos n
+  have hβpos : 0 < β := q61 n
   let φ : ℝ → ℝ := fun r => besselJ1 (β * r)
   let Lφ : ℝ → ℝ := fun r => β ^ 2 * φ r
-  have hφ_cont : Continuous φ := continuous_besselJ1.comp (continuous_const.mul continuous_id)
+  have hφ_cont : Continuous φ := q31.comp (continuous_const.mul continuous_id)
   have hLφ_cont : Continuous Lφ := continuous_const.mul hφ_cont
   have hgreen : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
-      greenBApply ((memLp_rMeasure_of_continuousOn hLφ_cont.continuousOn).toLp Lφ) r = φ r := by
+      q85 ((q70 hLφ_cont.continuousOn).toLp Lφ) r = φ r := by
     intro r ⟨hr0, hr1⟩
-    refine greenBApply_of_ODE_sol hLφ_cont.continuousOn hφ_cont.continuousOn
-      (by simp [φ, besselJ1_zero]) (by simp [φ, β, besselJ1_besselJ1Zero]) ?_ ?_ ?_ ?_ hr0 hr1
+    refine q105 hLφ_cont.continuousOn hφ_cont.continuousOn
+      (by simp [φ, q21]) (by simp [φ, β, q62]) ?_ ?_ ?_ ?_ hr0 hr1
     · intro s hs
-      have h := hasDerivAt_besselJ1_mul_ne_zero hβpos.ne' hs.1.ne'
+      have h := q39 hβpos.ne' hs.1.ne'
       dsimp only [φ]
       rw [h.deriv]
       exact h
     · intro s hs
       have hfeq : (fun t => t * deriv φ t) =ᶠ[𝓝 s] fun t => β * t * besselJ0 (β * t) - besselJ1 (β * t) := by
         filter_upwards [eventually_ne_nhds hs.1.ne'] with t ht
-        rw [(hasDerivAt_besselJ1_mul_ne_zero hβpos.ne' ht).deriv]; field_simp [ht]
+        rw [(q39 hβpos.ne' ht).deriv]; field_simp [ht]
       have hd_a : HasDerivAt (fun t => β * t * besselJ0 (β * t))
           (β * besselJ0 (β * s) - β ^ 2 * s * besselJ1 (β * s)) s := by
         have h1 : HasDerivAt (fun t => β * t) β s := by simpa using (hasDerivAt_id s).const_mul β
-        exact (h1.fun_mul (hasDerivAt_besselJ0_mul β s)).congr_deriv (by ring)
-      have hd_b := hasDerivAt_besselJ1_mul_ne_zero hβpos.ne' hs.1.ne'
+        exact (h1.fun_mul (q37 β s)).congr_deriv (by ring)
+      have hd_b := q39 hβpos.ne' hs.1.ne'
       refine ((hd_a.fun_sub hd_b).congr_of_eventuallyEq hfeq).congr_deriv ?_
       dsimp only [φ, Lφ]; field_simp [hs.1.ne']; ring
     · have hfeq : (fun s => s * deriv φ s) =ᶠ[𝓝[>] (0 : ℝ)]
           fun s => β * s * besselJ0 (β * s) - besselJ1 (β * s) := by
         filter_upwards [self_mem_nhdsWithin] with s hs
-        rw [(hasDerivAt_besselJ1_mul_ne_zero hβpos.ne' (Set.mem_Ioi.mp hs).ne').deriv]
+        rw [(q39 hβpos.ne' (Set.mem_Ioi.mp hs).ne').deriv]
         field_simp [(Set.mem_Ioi.mp hs).ne']
       have hc : Continuous (fun s => β * s * besselJ0 (β * s) - besselJ1 (β * s)) :=
         ((continuous_const.mul continuous_id).mul
-          (continuous_besselJ0.comp (continuous_const.mul continuous_id))).sub
-          (continuous_besselJ1.comp (continuous_const.mul continuous_id))
+          (q30.comp (continuous_const.mul continuous_id))).sub
+          (q31.comp (continuous_const.mul continuous_id))
       have h0 : Tendsto (fun s => β * s * besselJ0 (β * s) - besselJ1 (β * s)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
         have h := hc.continuousAt (x := 0) |>.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-        simpa [besselJ1_zero] using h
+        simpa [q21] using h
       exact h0.congr' hfeq.symm
     · refine ⟨β * besselJ0 β - besselJ1 β / 1, ?_⟩
       have hfeq : deriv φ =ᶠ[𝓝[<] (1 : ℝ)] fun s => β * besselJ0 (β * s) - besselJ1 (β * s) / s := by
         filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with s hs
-        exact (hasDerivAt_besselJ1_mul_ne_zero hβpos.ne' hs.1.ne').deriv
+        exact (q39 hβpos.ne' hs.1.ne').deriv
       have hc : ContinuousAt (fun s => β * besselJ0 (β * s) - besselJ1 (β * s) / s) 1 := by
         have h1 : ContinuousAt (fun s => besselJ0 (β * s)) 1 :=
-          (continuous_besselJ0.comp (continuous_const.mul continuous_id)).continuousAt
+          (q30.comp (continuous_const.mul continuous_id)).continuousAt
         have h2 : ContinuousAt (fun s => besselJ1 (β * s)) 1 :=
-          (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousAt
+          (q31.comp (continuous_const.mul continuous_id)).continuousAt
         exact (continuousAt_const.mul h1).sub (h2.div continuousAt_id one_ne_zero)
       have hlim := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Iio (1 : ℝ)))
       simpa using hlim.congr' hfeq.symm
-  have hLφ_eq : (memLp_rMeasure_of_continuousOn hLφ_cont.continuousOn).toLp Lφ =
-      (β ^ 2) • (memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).toLp φ := by
+  have hLφ_eq : (q70 hLφ_cont.continuousOn).toLp Lφ =
+      (β ^ 2) • (q70 hφ_cont.continuousOn).toLp φ := by
     apply Lp.ext
-    filter_upwards [(memLp_rMeasure_of_continuousOn hLφ_cont.continuousOn).coeFn_toLp,
-      Lp.coeFn_smul (β ^ 2) ((memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).toLp φ),
-      (memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).coeFn_toLp] with r h1 h2 h3
+    filter_upwards [(q70 hLφ_cont.continuousOn).coeFn_toLp,
+      Lp.coeFn_smul (β ^ 2) ((q70 hφ_cont.continuousOn).toLp φ),
+      (q70 hφ_cont.continuousOn).coeFn_toLp] with r h1 h2 h3
     simp [h1, h2, h3, Lφ]
-  have hT_Lφ : greenBOp ((memLp_rMeasure_of_continuousOn hLφ_cont.continuousOn).toLp Lφ) =
-      (memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).toLp φ := by
+  have hT_Lφ : q93 ((q70 hLφ_cont.continuousOn).toLp Lφ) =
+      (q70 hφ_cont.continuousOn).toLp φ := by
     apply Lp.ext
-    filter_upwards [greenBOp_coeFn _,
-      (memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).coeFn_toLp, ae_rMeasure_Ioo] with r h1 h2 hr
+    filter_upwards [q94 _,
+      (q70 hφ_cont.continuousOn).coeFn_toLp, q98] with r h1 h2 hr
     rw [h1, h2, hgreen r hr]
   rw [hLφ_eq, map_smul] at hT_Lφ
   have hβ2_ne : β ^ 2 ≠ 0 := pow_ne_zero 2 hβpos.ne'
-  calc greenBOp ((memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).toLp φ)
-      = (β ^ 2)⁻¹ • ((β ^ 2) • greenBOp ((memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).toLp φ)) := by
+  calc q93 ((q70 hφ_cont.continuousOn).toLp φ)
+      = (β ^ 2)⁻¹ • ((β ^ 2) • q93 ((q70 hφ_cont.continuousOn).toLp φ)) := by
           rw [smul_smul, inv_mul_cancel₀ hβ2_ne, one_smul]
-    _ = (β ^ 2)⁻¹ • (memLp_rMeasure_of_continuousOn hφ_cont.continuousOn).toLp φ := by rw [hT_Lφ]
+    _ = (β ^ 2)⁻¹ • (q70 hφ_cont.continuousOn).toLp φ := by rw [hT_Lφ]
 
-private lemma greenBOp_injective {f : Lp ℝ 2 rMeasure} (hf : greenBOp f = 0) : f = 0 := by
-  have hloc : LocallyIntegrableOn (f : ℝ → ℝ) (Set.Ioo (0 : ℝ) 1) rMeasure :=
+private lemma q107 {f : Lp ℝ 2 q67} (hf : q93 f = 0) : f = 0 := by
+  have hloc : LocallyIntegrableOn (f : ℝ → ℝ) (Set.Ioo (0 : ℝ) 1) q67 :=
     ((Lp.memLp f).integrable one_le_two).locallyIntegrable.locallyIntegrableOn _
-  have hzero_Ioo : ∀ᵐ r ∂rMeasure, r ∈ Set.Ioo (0 : ℝ) 1 → (f : ℝ → ℝ) r = 0 := by
+  have hzero_Ioo : ∀ᵐ r ∂q67, r ∈ Set.Ioo (0 : ℝ) 1 → (f : ℝ → ℝ) r = 0 := by
     refine isOpen_Ioo.ae_eq_zero_of_integral_contDiff_smul_eq_zero hloc (fun φ hφ_sm hφ_supp hφ_sub => ?_)
     let Lφ : ℝ → ℝ := fun r => if r ≤ 0 then 0 else -(deriv (deriv φ) r + deriv φ r / r - φ r / r ^ 2)
     have h0_notin : (0 : ℝ) ∉ tsupport φ := fun h => (hφ_sub h).1.ne rfl
@@ -2501,9 +2501,9 @@ private lemma greenBOp_injective {f : Lp ℝ 2 rMeasure} (hf : greenBOp f = 0) :
         exact (continuousAt_const.congr hev_L0.symm).continuousWithinAt
       · exact (hcont_pos.continuousAt (Ioi_mem_nhds hrpos)).continuousWithinAt
     have hgreen : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
-        greenBApply ((memLp_rMeasure_of_continuousOn hLφ_cont).toLp Lφ) r = φ r := by
+        q85 ((q70 hLφ_cont).toLp Lφ) r = φ r := by
       intro r ⟨hr0, hr1⟩
-      refine greenBApply_of_ODE_sol hLφ_cont hφ_sm.continuous.continuousOn hφ0 hφ1 ?_ ?_ ?_ ?_ hr0 hr1
+      refine q105 hLφ_cont hφ_sm.continuous.continuousOn hφ0 hφ1 ?_ ?_ ?_ ?_ hr0 hr1
       · intro s _; exact (hφ_sm.differentiable (by simp) s).hasDerivAt
       · intro s hs
         have h1 : HasDerivAt (fun t => t * deriv φ t) (1 * deriv φ s + s * deriv (deriv φ) s) s :=
@@ -2519,29 +2519,29 @@ private lemma greenBOp_injective {f : Lp ℝ 2 rMeasure} (hf : greenBOp f = 0) :
           simp [hs]
         exact tendsto_const_nhds.congr' hev.symm
       · exact ⟨deriv φ 1, hφ_d1_sm.continuous.continuousAt.tendsto.mono_left nhdsWithin_le_nhds⟩
-    have hT_Lφ : greenBOp ((memLp_rMeasure_of_continuousOn hLφ_cont).toLp Lφ) =
-        (memLp_rMeasure_of_continuousOn hφ_sm.continuous.continuousOn).toLp φ := by
+    have hT_Lφ : q93 ((q70 hLφ_cont).toLp Lφ) =
+        (q70 hφ_sm.continuous.continuousOn).toLp φ := by
       apply Lp.ext
-      filter_upwards [greenBOp_coeFn _,
-        (memLp_rMeasure_of_continuousOn hφ_sm.continuous.continuousOn).coeFn_toLp, ae_rMeasure_Ioo]
+      filter_upwards [q94 _,
+        (q70 hφ_sm.continuous.continuousOn).coeFn_toLp, q98]
         with r h1 h2 hr
       rw [h1, h2, hgreen r hr]
-    have hinner : inner ℝ ((memLp_rMeasure_of_continuousOn hφ_sm.continuous.continuousOn).toLp φ) f = 0 := by
-      rw [← hT_Lφ, greenBOp_symmetric, hf, inner_zero_right]
+    have hinner : inner ℝ ((q70 hφ_sm.continuous.continuousOn).toLp φ) f = 0 := by
+      rw [← hT_Lφ, q95, hf, inner_zero_right]
     rw [L2.inner_def] at hinner
-    have hcongr : ∫ r, φ r • f r ∂rMeasure =
-        ∫ r, inner ℝ ((memLp_rMeasure_of_continuousOn hφ_sm.continuous.continuousOn).toLp φ r) (f r) ∂rMeasure := by
+    have hcongr : ∫ r, φ r • f r ∂q67 =
+        ∫ r, inner ℝ ((q70 hφ_sm.continuous.continuousOn).toLp φ r) (f r) ∂q67 := by
       refine integral_congr_ae ?_
-      filter_upwards [(memLp_rMeasure_of_continuousOn hφ_sm.continuous.continuousOn).coeFn_toLp] with r hr
+      filter_upwards [(q70 hφ_sm.continuous.continuousOn).coeFn_toLp] with r hr
       simp [hr, RCLike.inner_apply, smul_eq_mul, mul_comm]
     rw [hcongr, hinner]
   apply Lp.ext
-  filter_upwards [hzero_Ioo, ae_rMeasure_Ioo, Lp.coeFn_zero ℝ 2 rMeasure] with r hr1 hr2 h0
+  filter_upwards [hzero_Ioo, q98, Lp.coeFn_zero ℝ 2 q67] with r hr1 hr2 h0
   rw [h0, Pi.zero_apply]
   exact hr1 hr2
 
 /-- ODE uniqueness on `(0, 1)`: if `(r h')' = (1/r - β² r) h` and `h(r₀) = h'(r₀) = 0`, then `h = 0`. -/
-private lemma besselB_ode_unique_zero {h h' : ℝ → ℝ} {β r₀ : ℝ} (hr0 : r₀ ∈ Set.Ioo (0 : ℝ) 1)
+private lemma q108 {h h' : ℝ → ℝ} {β r₀ : ℝ} (hr0 : r₀ ∈ Set.Ioo (0 : ℝ) 1)
     (hh_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt h (h' r) r)
     (hrh'_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
       HasDerivAt (fun t => t * h' t) ((1 / r - β ^ 2 * r) * h r) r)
@@ -2633,8 +2633,8 @@ private lemma besselB_ode_unique_zero {h h' : ℝ → ℝ} {β r₀ : ℝ} (hr0 
   dsimp only [E] at hEr
   nlinarith [sq_nonneg (r * h' r), sq_nonneg (h r)]
 
-/-- Positivity of nonzero eigenvalues of `greenBOp` from the ODE energy identity. -/
-private lemma besselB_eigenvalue_pos {g g' : ℝ → ℝ} {μ M : ℝ} (hμ : μ ≠ 0) (hMnn : 0 ≤ M)
+/-- Positivity of nonzero eigenvalues of `q93` from the ODE energy identity. -/
+private lemma q109 {g g' : ℝ → ℝ} {μ M : ℝ} (hμ : μ ≠ 0) (hMnn : 0 ≤ M)
     (hg_cont : ContinuousOn g (Set.Icc 0 1)) (hg1 : g 1 = 0)
     (hg_bd : ∀ r ∈ Set.Icc (0 : ℝ) 1, |g r| ≤ M)
     (hg_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt g (g' r) r)
@@ -2684,11 +2684,11 @@ private lemma besselB_eigenvalue_pos {g g' : ℝ → ℝ} {μ M : ℝ} (hμ : μ
         continuousOn_id.mul ((hg_cont.mono (Set.Icc_subset_Icc_left hε.le)).pow 2)
       have hlim_rhs : Tendsto (fun b => μ⁻¹ * ∫ r in ε..b, r * (g r) ^ 2) (𝓝[<] (1 : ℝ))
           (𝓝 (μ⁻¹ * ∫ r in ε..1, r * (g r) ^ 2)) :=
-        (tendsto_integral_right_Iio hε1 hcont_rg2).const_mul μ⁻¹
+        (q102 hε1 hcont_rg2).const_mul μ⁻¹
       have hlim_b : Tendsto (fun b => b * g' b * g b) (𝓝[<] (1 : ℝ)) (𝓝 0) := by
         rw [tendsto_zero_iff_norm_tendsto_zero]
         have hg_lim : Tendsto g (𝓝[<] (1 : ℝ)) (𝓝 0) := by
-          rw [← hg1]; exact tendsto_nhdsWithin_Iio_of_continuousOn_Icc zero_lt_one hg_cont
+          rw [← hg1]; exact q100 zero_lt_one hg_cont
         have hgb : Tendsto (fun b => |μ⁻¹| * M * |g b|) (𝓝[<] (1 : ℝ)) (𝓝 0) := by
           simpa using hg_lim.abs.const_mul (|μ⁻¹| * M)
         refine squeeze_zero' (Filter.Eventually.of_forall fun _ => norm_nonneg _) ?_ hgb
@@ -2711,7 +2711,7 @@ private lemma besselB_eigenvalue_pos {g g' : ℝ → ℝ} {μ M : ℝ} (hμ : μ
       continuousOn_id.mul (hg_cont.pow 2)
     have hlim_rhs : Tendsto (fun ε => μ⁻¹ * ∫ r in ε..1, r * (g r) ^ 2) (𝓝[>] (0 : ℝ))
         (𝓝 (μ⁻¹ * ∫ r in (0 : ℝ)..1, r * (g r) ^ 2)) :=
-      (tendsto_integral_left_Ioi zero_lt_one hcont_rg2).const_mul μ⁻¹
+      (q101 zero_lt_one hcont_rg2).const_mul μ⁻¹
     have hlim_lhs : Tendsto (fun ε => ε * g' ε * g ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
       have hdom : Tendsto (fun ε : ℝ => |μ⁻¹| * M * M * ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
@@ -2736,18 +2736,18 @@ private lemma besselB_eigenvalue_pos {g g' : ℝ → ℝ} {μ M : ℝ} (hμ : μ
     · exact hgt
   exact inv_pos.mp hμinv_pos
 
-/-- Any nonzero eigenvector of `greenBOp` is a scalar multiple of `J₁(j_{1,n} r)` for some `n`. -/
-private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : ℝ}
-    (hu : u ≠ 0) (hμ : μ ≠ 0) (heig : greenBOp u = μ • u) :
-    ∃ (n : ℕ) (c : ℝ), u = c • (memLp_rMeasure_of_continuousOn
-      (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).toLp
+/-- Any nonzero eigenvector of `q93` is a scalar multiple of `J₁(j_{1,n} r)` for some `n`. -/
+private lemma q110 {u : Lp ℝ 2 q67} {μ : ℝ}
+    (hu : u ≠ 0) (hμ : μ ≠ 0) (heig : q93 u = μ • u) :
+    ∃ (n : ℕ) (c : ℝ), u = c • (q70
+      (q31.comp (continuous_const.mul continuous_id)).continuousOn).toLp
       (fun r => besselJ1 (besselJ1Zero n * r)) := by
-  let g : ℝ → ℝ := fun r => μ⁻¹ * greenBApply u r
-  have hg_cont : ContinuousOn g (Set.Icc 0 1) := (continuousOn_greenBApply u).const_smul μ⁻¹
-  have hg0 : g 0 = 0 := by simp [g, greenBApply_zero]
-  have hg1 : g 1 = 0 := by simp [g, greenBApply_one]
-  have hug : (u : ℝ → ℝ) =ᵐ[rMeasure] g := by
-    have h1 := greenBOp_coeFn u
+  let g : ℝ → ℝ := fun r => μ⁻¹ * q85 u r
+  have hg_cont : ContinuousOn g (Set.Icc 0 1) := (q90 u).const_smul μ⁻¹
+  have hg0 : g 0 = 0 := by simp [g, q91]
+  have hg1 : g 1 = 0 := by simp [g, q92]
+  have hug : (u : ℝ → ℝ) =ᵐ[q67] g := by
+    have h1 := q94 u
     rw [heig] at h1
     filter_upwards [h1, Lp.coeFn_smul μ u] with r hr1 hr2
     rw [hr2, Pi.smul_apply, smul_eq_mul] at hr1
@@ -2757,7 +2757,7 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
   let B : ℝ → ℝ := fun r => ∫ s in r..1, (1 - s ^ 2) * g s
   have hg_split : ∀ r, 0 < r → r ≤ 1 →
       g r = μ⁻¹ * ((1 / 2) * (1 / r - r) * A r + (r / 2) * B r) := fun r hr0 hr1 => by
-    dsimp only [g, A, B]; rw [greenBApply_eq_split hg_cont hug hr0 hr1]
+    dsimp only [g, A, B]; rw [q104 hg_cont hug hr0 hr1]
   have hA_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt A (r ^ 2 * g r) r := by
     intro r hr
     have hcont : ContinuousOn (fun s => s ^ 2 * g s) (Set.Icc 0 1) :=
@@ -2780,7 +2780,7 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
     have hev : g =ᶠ[𝓝 r] fun t => μ⁻¹ * ((1 / 2) * (1 / t - t) * A t + (t / 2) * B t) := by
       filter_upwards [Ioo_mem_nhds hr.1 hr.2] with t ht
       exact hg_split t ht.1 ht.2.le
-    have hinv := hasDerivAt_one_div_id hr.1.ne'
+    have hinv := q103 hr.1.ne'
     have h1 : HasDerivAt (fun t : ℝ => (1 / 2) * (1 / t - t)) (-(1 / 2) * (1 / r ^ 2 + 1)) r :=
       ((hinv.fun_sub (hasDerivAt_id r)).const_mul (1 / 2)).congr_deriv (by ring)
     have h2 : HasDerivAt (fun t : ℝ => t / 2) (1 / 2) r := by
@@ -2795,7 +2795,7 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
         fun t => μ⁻¹ * (-(1 / 2) * (1 / t + t) * A t + (t / 2) * B t) := by
       filter_upwards [Ioo_mem_nhds hr.1 hr.2] with t ht
       dsimp only [g']; field_simp [ht.1.ne']
-    have hinv := hasDerivAt_one_div_id hr.1.ne'
+    have hinv := q103 hr.1.ne'
     have h1 : HasDerivAt (fun t : ℝ => -(1 / 2) * (1 / t + t)) ((1 / 2) * (1 / r ^ 2 - 1)) r :=
       ((hinv.fun_add (hasDerivAt_id r)).const_mul (-(1 / 2))).congr_deriv (by ring)
     have h2 : HasDerivAt (fun t : ℝ => t / 2) (1 / 2) r := by
@@ -2880,16 +2880,16 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
       _ = |μ⁻¹| * M * r := by ring
   have hnorm_pos : 0 < ∫ r in (0 : ℝ)..1, r * (g r) ^ 2 := by
     have h1 : ‖u‖ ^ 2 = ∫ r in (0 : ℝ)..1, r * (g r) ^ 2 := by
-      rw [norm_sq_Lp_rMeasure, intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
+      rw [q73, intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
         intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
       refine setIntegral_congr_ae measurableSet_Ioc ?_
-      have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hug)
+      have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hug)
       filter_upwards [hae] with r hr hmem
       rw [hr hmem]
     rw [← h1]
     exact sq_pos_of_pos (norm_pos_iff.mpr hu)
   have hμ_pos : 0 < μ :=
-    besselB_eigenvalue_pos hμ hMnn hg_cont hg1 hg_bd hg_deriv hrg'_deriv hg'_cont hrg'_bd hnorm_pos
+    q109 hμ hMnn hg_cont hg1 hg_bd hg_deriv hrg'_deriv hg'_cont hrg'_bd hnorm_pos
   -- Step 2: Wronskian with v(r) = J₁(β r), β = 1 / √μ
   let β : ℝ := 1 / Real.sqrt μ
   have hβpos : 0 < β := by positivity
@@ -2898,7 +2898,7 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
   let v : ℝ → ℝ := fun r => besselJ1 (β * r)
   let v' : ℝ → ℝ := fun r => β * besselJ0 (β * r) - besselJ1 (β * r) / r
   have hv_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt v (v' r) r := fun r hr =>
-    hasDerivAt_besselJ1_mul_ne_zero hβpos.ne' hr.1.ne'
+    q39 hβpos.ne' hr.1.ne'
   have hrv'_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
       HasDerivAt (fun t => t * v' t) (v r / r - β ^ 2 * r * v r) r := by
     intro r hr
@@ -2908,7 +2908,7 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
     have hd_a : HasDerivAt (fun t => β * t * besselJ0 (β * t))
         (β * besselJ0 (β * r) - β ^ 2 * r * besselJ1 (β * r)) r := by
       have h1 : HasDerivAt (fun t => β * t) β r := by simpa using (hasDerivAt_id r).const_mul β
-      exact (h1.fun_mul (hasDerivAt_besselJ0_mul β r)).congr_deriv (by ring)
+      exact (h1.fun_mul (q37 β r)).congr_deriv (by ring)
     refine ((hd_a.fun_sub (hv_deriv r hr)).congr_of_eventuallyEq hrew).congr_deriv ?_
     dsimp only [v, v']; field_simp [hr.1.ne']; ring
   let W : ℝ → ℝ := fun r => g r * (r * v' r) - (r * g' r) * v r
@@ -2932,7 +2932,7 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
     · exact (hle r₂ hr₂ r₁ hr₁ h).symm
   have hW_lim0 : Tendsto W (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     have hg_lim : Tendsto g (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-      simpa [hg0] using tendsto_nhdsWithin_Ioi_of_continuousOn_Icc zero_lt_one hg_cont
+      simpa [hg0] using q99 zero_lt_one hg_cont
     have hrv'_lim : Tendsto (fun r => r * v' r) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
       have hfeq : (fun r => r * v' r) =ᶠ[𝓝[>] (0 : ℝ)]
           fun r => β * r * besselJ0 (β * r) - besselJ1 (β * r) := by
@@ -2940,12 +2940,12 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
         dsimp only [v']; field_simp [(Set.mem_Ioi.mp hr).ne']
       have hc : Continuous (fun r => β * r * besselJ0 (β * r) - besselJ1 (β * r)) :=
         ((continuous_const.mul continuous_id).mul
-          (continuous_besselJ0.comp (continuous_const.mul continuous_id))).sub
-          (continuous_besselJ1.comp (continuous_const.mul continuous_id))
+          (q30.comp (continuous_const.mul continuous_id))).sub
+          (q31.comp (continuous_const.mul continuous_id))
       have hlim : Tendsto (fun r => β * r * besselJ0 (β * r) - besselJ1 (β * r)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
         have h := (hc.continuousAt (x := (0 : ℝ))).tendsto.mono_left
           (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-        simpa [besselJ1_zero] using h
+        simpa [q21] using h
       exact hlim.congr' hfeq.symm
     have hrg'_lim : Tendsto (fun r => r * g' r) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
       rw [tendsto_zero_iff_norm_tendsto_zero]
@@ -2957,10 +2957,10 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
       filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with r hr
       rw [Real.norm_eq_abs]; exact hrg'_bd r hr
     have hv_lim : Tendsto v (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-      have hc : Continuous v := continuous_besselJ1.comp (continuous_const.mul continuous_id)
+      have hc : Continuous v := q31.comp (continuous_const.mul continuous_id)
       have h := (hc.continuousAt (x := (0 : ℝ))).tendsto.mono_left
         (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-      simpa [v, besselJ1_zero] using h
+      simpa [v, q21] using h
     simpa [W] using (hg_lim.mul hrv'_lim).sub (hrg'_lim.mul hv_lim)
   have hW_zero : ∀ r ∈ Set.Ioo (0 : ℝ) 1, W r = 0 := by
     intro r hr
@@ -2969,7 +2969,7 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
         filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with t ht
         exact hW_const r hr t ht)
     exact tendsto_nhds_unique hconst_lim hW_lim0
-  -- Step 3: Uniqueness via besselB_ode_unique_zero
+  -- Step 3: Uniqueness via q108
   let r₀ : ℝ := min (1 / 2) (1 / β)
   have hr0_Ioo : r₀ ∈ Set.Ioo (0 : ℝ) 1 :=
     ⟨lt_min (by norm_num) (by positivity), lt_of_le_of_lt (min_le_left _ _) (by norm_num)⟩
@@ -2978,12 +2978,12 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
     have h1 : r₀ ≤ 1 / β := min_le_right _ _
     have h2 : β * r₀ ≤ 1 := (le_div_iff₀' hβpos).mp h1
     linarith
-  have hvr0_pos : 0 < v r₀ := besselJ1_pos_on_Ioc_two hβr0_pos hβr0_le2
+  have hvr0_pos : 0 < v r₀ := q51 hβr0_pos hβr0_le2
   let c : ℝ := g r₀ / v r₀
   let h : ℝ → ℝ := fun r => g r - c * v r
   let h' : ℝ → ℝ := fun r => g' r - c * v' r
   have hh_zero : ∀ r ∈ Set.Ioo (0 : ℝ) 1, h r = 0 := by
-    refine besselB_ode_unique_zero (β := β) hr0_Ioo
+    refine q108 (β := β) hr0_Ioo
       (fun r hr => (hg_deriv r hr).fun_sub ((hv_deriv r hr).const_mul c))
       (fun r hr => ?_) ?_ ?_
     · have hrew : (fun t => t * h' t) = fun t => t * g' t - c * (t * v' t) := by
@@ -3001,11 +3001,11 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
   have hg_eq_cv : ∀ r ∈ Set.Icc (0 : ℝ) 1, g r = c * v r := by
     intro r hr
     rcases hr.1.eq_or_lt with rfl | hr0
-    · simp [hg0, v, besselJ1_zero]
+    · simp [hg0, v, q21]
     · rcases hr.2.eq_or_lt with rfl | hr1
-      · have hlim1 := tendsto_nhdsWithin_Iio_of_continuousOn_Icc zero_lt_one hg_cont
+      · have hlim1 := q100 zero_lt_one hg_cont
         have hlim2 : Tendsto (fun t => c * v t) (𝓝[<] (1 : ℝ)) (𝓝 (c * v 1)) :=
-          (continuous_const.mul (continuous_besselJ1.comp
+          (continuous_const.mul (q31.comp
             (continuous_const.mul continuous_id))).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
         exact tendsto_nhds_unique (hlim1.congr' (by
           filter_upwards [Ioo_mem_nhdsLT zero_lt_one] with t ht
@@ -3015,8 +3015,8 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
     intro hc0
     apply hu
     apply Lp.ext
-    filter_upwards [hug, ae_rMeasure_of_ae_Ioc (ae_restrict_mem measurableSet_Ioc),
-      Lp.coeFn_zero ℝ 2 rMeasure] with r hr1 hr2 h0
+    filter_upwards [hug, q75 (ae_restrict_mem measurableSet_Ioc),
+      Lp.coeFn_zero ℝ 2 q67] with r hr1 hr2 h0
     rw [hr1, hg_eq_cv r ⟨hr2.1.le, hr2.2⟩, hc0, zero_mul, h0, Pi.zero_apply]
   have hJ1_β : besselJ1 β = 0 := by
     have h1 := hg_eq_cv 1 ⟨by norm_num, le_rfl⟩
@@ -3024,48 +3024,48 @@ private lemma greenBOp_eigenvector_classification {u : Lp ℝ 2 rMeasure} {μ : 
     have hv1 : v 1 = 0 := (mul_eq_zero.mp h1.symm).resolve_left hc_ne
     simpa [v] using hv1
   have hβ_mem : β ∈ Set.range besselJ1Zero := by
-    rw [range_besselJ1Zero]; exact ⟨hβpos, hJ1_β⟩
+    rw [q66]; exact ⟨hβpos, hJ1_β⟩
   rcases hβ_mem with ⟨n, hn⟩
   refine ⟨n, c, ?_⟩
   apply Lp.ext
   filter_upwards [hug,
-    Lp.coeFn_smul c ((memLp_rMeasure_of_continuousOn
-      (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).toLp
+    Lp.coeFn_smul c ((q70
+      (q31.comp (continuous_const.mul continuous_id)).continuousOn).toLp
       (fun r => besselJ1 (besselJ1Zero n * r))),
-    (memLp_rMeasure_of_continuousOn (f := fun r => besselJ1 (besselJ1Zero n * r))
-      (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).coeFn_toLp,
-    ae_rMeasure_of_ae_Ioc (ae_restrict_mem measurableSet_Ioc)] with r hr1 hr2 hr3 hrI
+    (q70 (f := fun r => besselJ1 (besselJ1Zero n * r))
+      (q31.comp (continuous_const.mul continuous_id)).continuousOn).coeFn_toLp,
+    q75 (ae_restrict_mem measurableSet_Ioc)] with r hr1 hr2 hr3 hrI
   rw [hr1, hr2, Pi.smul_apply, smul_eq_mul, hr3, hg_eq_cv r ⟨hrI.1.le, hrI.2⟩]
   dsimp only [v]
   rw [← hn]
 
 /-- Normalized System B eigenfunctions in `L²([0, 1], r dr)`. -/
-private noncomputable def besselBVec (n : ℕ) : Lp ℝ 2 rMeasure :=
-  (memLp_rMeasure_of_continuousOn
-    ((continuous_const.mul (continuous_besselJ1.comp
+private noncomputable def q111 (n : ℕ) : Lp ℝ 2 q67 :=
+  (q70
+    ((continuous_const.mul (q31.comp
       (continuous_const.mul continuous_id))).continuousOn)).toLp
     (fun r => Real.sqrt 2 / |besselJ0 (besselJ1Zero n)| * besselJ1 (besselJ1Zero n * r))
 
-private lemma besselBVec_coeFn (n : ℕ) :
-    (besselBVec n : ℝ → ℝ) =ᵐ[rMeasure]
+private lemma q112 (n : ℕ) :
+    (q111 n : ℝ → ℝ) =ᵐ[q67]
       fun r => Real.sqrt 2 / |besselJ0 (besselJ1Zero n)| * besselJ1 (besselJ1Zero n * r) :=
-  (memLp_rMeasure_of_continuousOn
-    ((continuous_const.mul (continuous_besselJ1.comp
+  (q70
+    ((continuous_const.mul (q31.comp
       (continuous_const.mul continuous_id))).continuousOn)).coeFn_toLp
 
-private lemma besselBVec_orthonormal : Orthonormal ℝ besselBVec := by
+private lemma q113 : Orthonormal ℝ q111 := by
   rw [orthonormal_iff_ite]
   intro m n
-  rw [inner_Lp_rMeasure]
-  have hcongr : ∫ r in (0 : ℝ)..1, r * besselBVec m r * besselBVec n r =
+  rw [q72]
+  have hcongr : ∫ r in (0 : ℝ)..1, r * q111 m r * q111 n r =
       (Real.sqrt 2 / |besselJ0 (besselJ1Zero m)|) * (Real.sqrt 2 / |besselJ0 (besselJ1Zero n)|) *
       ∫ r in (0 : ℝ)..1, r * besselJ1 (besselJ1Zero m * r) * besselJ1 (besselJ1Zero n * r) := by
     rw [← intervalIntegral.integral_const_mul,
       intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
       intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
     refine setIntegral_congr_ae measurableSet_Ioc ?_
-    have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselBVec_coeFn m))
-    have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselBVec_coeFn n))
+    have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q112 m))
+    have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q112 n))
     filter_upwards [hae1, hae2] with r hr1 hr2 hmem
     rw [hr1 hmem, hr2 hmem]; ring
   rw [hcongr]
@@ -3074,12 +3074,12 @@ private lemma besselBVec_orthonormal : Orthonormal ℝ besselBVec := by
     simp only [ite_true]
     have hsq : ∫ r in (0 : ℝ)..1, r * besselJ1 (besselJ1Zero m * r) * besselJ1 (besselJ1Zero m * r) =
         1 ^ 2 / 2 * besselJ0 (besselJ1Zero m * 1) ^ 2 := by
-      have h := integral_r_besselJ1_sq (a := 1) (besselJ1Zero_pos m).ne'
-        (by simpa using besselJ1_besselJ1Zero m)
+      have h := q47 (a := 1) (q61 m).ne'
+        (by simpa using q62 m)
       simpa [sq, mul_assoc] using h
     rw [hsq, mul_one]
     have hne : besselJ0 (besselJ1Zero m) ≠ 0 :=
-      besselJ0_ne_zero_of_besselJ1_eq_zero (besselJ1Zero_pos m).le (besselJ1_besselJ1Zero m)
+      q45 (q61 m).le (q62 m)
     have hne_abs : |besselJ0 (besselJ1Zero m)| ≠ 0 := abs_ne_zero.mpr hne
     field_simp [hne_abs]
     rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), sq_abs]
@@ -3087,36 +3087,36 @@ private lemma besselBVec_orthonormal : Orthonormal ℝ besselBVec := by
   · simp only [hmn, ite_false]
     have hsq_ne : (besselJ1Zero m) ^ 2 ≠ (besselJ1Zero n) ^ 2 := by
       intro heq
-      exact hmn (strictMono_besselJ1Zero.injective (by nlinarith [besselJ1Zero_pos m, besselJ1Zero_pos n]))
-    rw [integral_r_besselJ1_mul_besselJ1_eq_zero hsq_ne
-      (by simpa using besselJ1_besselJ1Zero m) (by simpa using besselJ1_besselJ1Zero n), mul_zero]
+      exact hmn (q63.injective (by nlinarith [q61 m, q61 n]))
+    rw [q49 hsq_ne
+      (by simpa using q62 m) (by simpa using q62 n), mul_zero]
 
 /-- Complete Hilbert basis of System B eigenfunctions on `L²([0, 1], r dr)`. -/
-private noncomputable def besselBBasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure) :=
-  HilbertBasis.mkOfOrthogonalEqBot besselBVec_orthonormal (by
+private noncomputable def q114 : HilbertBasis ℕ ℝ (Lp ℝ 2 q67) :=
+  HilbertBasis.mkOfOrthogonalEqBot q113 (by
     rw [Submodule.eq_bot_iff]
     intro x hx
     by_contra hx_ne
-    let V : Submodule ℝ (Lp ℝ 2 rMeasure) := (Submodule.span ℝ (Set.range besselBVec))ᗮ
-    have hV_closed : IsClosed (V : Set (Lp ℝ 2 rMeasure)) := Submodule.isClosed_orthogonal _
-    have hT_vec : ∀ n, greenBOp (besselBVec n) = ((besselJ1Zero n) ^ 2)⁻¹ • besselBVec n := by
+    let V : Submodule ℝ (Lp ℝ 2 q67) := (Submodule.span ℝ (Set.range q111))ᗮ
+    have hV_closed : IsClosed (V : Set (Lp ℝ 2 q67)) := Submodule.isClosed_orthogonal _
+    have hT_vec : ∀ n, q93 (q111 n) = ((besselJ1Zero n) ^ 2)⁻¹ • q111 n := by
       intro n
-      have hsmul : besselBVec n = (Real.sqrt 2 / |besselJ0 (besselJ1Zero n)|) •
-          (memLp_rMeasure_of_continuousOn
-            (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).toLp
+      have hsmul : q111 n = (Real.sqrt 2 / |besselJ0 (besselJ1Zero n)|) •
+          (q70
+            (q31.comp (continuous_const.mul continuous_id)).continuousOn).toLp
             (fun r => besselJ1 (besselJ1Zero n * r)) := by
         apply Lp.ext
-        filter_upwards [besselBVec_coeFn n,
+        filter_upwards [q112 n,
           Lp.coeFn_smul (Real.sqrt 2 / |besselJ0 (besselJ1Zero n)|)
-            ((memLp_rMeasure_of_continuousOn
-              (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).toLp
+            ((q70
+              (q31.comp (continuous_const.mul continuous_id)).continuousOn).toLp
               (fun r => besselJ1 (besselJ1Zero n * r))),
-          (memLp_rMeasure_of_continuousOn (f := fun r => besselJ1 (besselJ1Zero n * r))
-            (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).coeFn_toLp]
+          (q70 (f := fun r => besselJ1 (besselJ1Zero n * r))
+            (q31.comp (continuous_const.mul continuous_id)).continuousOn).coeFn_toLp]
           with r h1 h2 h3
         rw [h1, h2, Pi.smul_apply, smul_eq_mul, h3]
-      rw [hsmul, map_smul, greenBOp_besselJ1 n, smul_comm]
-    have hV_inv : ∀ y ∈ V, greenBOp y ∈ V := by
+      rw [hsmul, map_smul, q106 n, smul_comm]
+    have hV_inv : ∀ y ∈ V, q93 y ∈ V := by
       intro y hy
       rw [Submodule.mem_orthogonal] at hy ⊢
       intro z hz
@@ -3124,26 +3124,26 @@ private noncomputable def besselBBasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
         (fun a b _ _ ha hb => by rw [inner_add_left, ha, hb, add_zero])
         (fun c a _ ha => by rw [inner_smul_left, ha, mul_zero]) hz
       rintro _ ⟨n, rfl⟩
-      rw [← greenBOp_symmetric, hT_vec n, inner_smul_left,
-        hy (besselBVec n) (Submodule.subset_span (Set.mem_range_self n)), mul_zero]
-    have hTx_ne : greenBOp x ≠ 0 := fun h0 => hx_ne (greenBOp_injective h0)
-    obtain ⟨μ, v, hμ_ne, hvV, hv_ne, hTv⟩ := exists_eigenvector_of_compact_symmetric greenBOp
-      greenBOp_symmetric greenBOp_compact V hV_closed hV_inv ⟨x, hx, hTx_ne⟩
-    obtain ⟨n, c, hv_eq⟩ := greenBOp_eigenvector_classification hv_ne hμ_ne hTv
-    have hv_span : v ∈ Submodule.span ℝ (Set.range besselBVec) := by
+      rw [← q95, hT_vec n, inner_smul_left,
+        hy (q111 n) (Submodule.subset_span (Set.mem_range_self n)), mul_zero]
+    have hTx_ne : q93 x ≠ 0 := fun h0 => hx_ne (q107 h0)
+    obtain ⟨μ, v, hμ_ne, hvV, hv_ne, hTv⟩ := q97 q93
+      q95 q96 V hV_closed hV_inv ⟨x, hx, hTx_ne⟩
+    obtain ⟨n, c, hv_eq⟩ := q110 hv_ne hμ_ne hTv
+    have hv_span : v ∈ Submodule.span ℝ (Set.range q111) := by
       have hne : besselJ0 (besselJ1Zero n) ≠ 0 :=
-        besselJ0_ne_zero_of_besselJ1_eq_zero (besselJ1Zero_pos n).le (besselJ1_besselJ1Zero n)
-      have hcoef : v = (c * |besselJ0 (besselJ1Zero n)| / Real.sqrt 2) • besselBVec n := by
+        q45 (q61 n).le (q62 n)
+      have hcoef : v = (c * |besselJ0 (besselJ1Zero n)| / Real.sqrt 2) • q111 n := by
         rw [hv_eq]
         apply Lp.ext
         filter_upwards [
-          Lp.coeFn_smul c ((memLp_rMeasure_of_continuousOn
-            (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).toLp
+          Lp.coeFn_smul c ((q70
+            (q31.comp (continuous_const.mul continuous_id)).continuousOn).toLp
             (fun r => besselJ1 (besselJ1Zero n * r))),
-          (memLp_rMeasure_of_continuousOn (f := fun r => besselJ1 (besselJ1Zero n * r))
-            (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn).coeFn_toLp,
-          Lp.coeFn_smul (c * |besselJ0 (besselJ1Zero n)| / Real.sqrt 2) (besselBVec n),
-          besselBVec_coeFn n]
+          (q70 (f := fun r => besselJ1 (besselJ1Zero n * r))
+            (q31.comp (continuous_const.mul continuous_id)).continuousOn).coeFn_toLp,
+          Lp.coeFn_smul (c * |besselJ0 (besselJ1Zero n)| / Real.sqrt 2) (q111 n),
+          q112 n]
           with r h1 h2 h3 h4
         rw [h1, Pi.smul_apply, smul_eq_mul, h2, h3, Pi.smul_apply, smul_eq_mul, h4]
         have ha : |besselJ0 (besselJ1Zero n)| ≠ 0 := abs_ne_zero.mpr hne
@@ -3155,39 +3155,39 @@ private noncomputable def besselBBasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
     exact hv_ne (inner_self_eq_zero.mp hinner0))
 
 /-- Normalized System A eigenfunctions in `L²([0, 1], r dr)`. -/
-private noncomputable def besselAVec : ℕ → Lp ℝ 2 rMeasure
-  | 0 => (memLp_rMeasure_of_continuousOn continuousOn_const).toLp (fun _ => Real.sqrt 2)
-  | n + 1 => (memLp_rMeasure_of_continuousOn
-      ((continuous_const.mul (continuous_besselJ0.comp
+private noncomputable def q115 : ℕ → Lp ℝ 2 q67
+  | 0 => (q70 continuousOn_const).toLp (fun _ => Real.sqrt 2)
+  | n + 1 => (q70
+      ((continuous_const.mul (q30.comp
         (continuous_const.mul continuous_id))).continuousOn)).toLp
       (fun r => Real.sqrt 2 / |besselJ0 (besselJ1Zero n)| * besselJ0 (besselJ1Zero n * r))
 
-private lemma besselAVec_zero_coeFn :
-    (besselAVec 0 : ℝ → ℝ) =ᵐ[rMeasure] fun _ => Real.sqrt 2 :=
-  (memLp_rMeasure_of_continuousOn (continuousOn_const (c := Real.sqrt 2))).coeFn_toLp
+private lemma q116 :
+    (q115 0 : ℝ → ℝ) =ᵐ[q67] fun _ => Real.sqrt 2 :=
+  (q70 (continuousOn_const (c := Real.sqrt 2))).coeFn_toLp
 
-private lemma besselAVec_succ_coeFn (n : ℕ) :
-    (besselAVec (n + 1) : ℝ → ℝ) =ᵐ[rMeasure]
+private lemma q117 (n : ℕ) :
+    (q115 (n + 1) : ℝ → ℝ) =ᵐ[q67]
       fun r => Real.sqrt 2 / |besselJ0 (besselJ1Zero n)| * besselJ0 (besselJ1Zero n * r) :=
-  (memLp_rMeasure_of_continuousOn
-    ((continuous_const.mul (continuous_besselJ0.comp
+  (q70
+    ((continuous_const.mul (q30.comp
       (continuous_const.mul continuous_id))).continuousOn)).coeFn_toLp
 
-private lemma besselAVec_orthonormal : Orthonormal ℝ besselAVec := by
+private lemma q118 : Orthonormal ℝ q115 := by
   rw [orthonormal_iff_ite]
   intro m n
-  rw [inner_Lp_rMeasure]
+  rw [q72]
   cases m with
   | zero =>
     cases n with
     | zero =>
       simp only [ite_true]
-      have hcongr : ∫ r in (0 : ℝ)..1, r * besselAVec 0 r * besselAVec 0 r =
+      have hcongr : ∫ r in (0 : ℝ)..1, r * q115 0 r * q115 0 r =
           ∫ r in (0 : ℝ)..1, r * 2 := by
         rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure besselAVec_zero_coeFn)
+        have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74 q116)
         filter_upwards [hae] with r hr hmem
         rw [hr hmem]
         have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
@@ -3196,48 +3196,48 @@ private lemma besselAVec_orthonormal : Orthonormal ℝ besselAVec := by
       rw [hcongr, intervalIntegral.integral_mul_const]; simp
     | succ n =>
       simp only [Nat.zero_ne_add_one, ite_false]
-      have hcongr : ∫ r in (0 : ℝ)..1, r * besselAVec 0 r * besselAVec (n + 1) r =
+      have hcongr : ∫ r in (0 : ℝ)..1, r * q115 0 r * q115 (n + 1) r =
           (Real.sqrt 2 * (Real.sqrt 2 / |besselJ0 (besselJ1Zero n)|)) *
           ∫ r in (0 : ℝ)..1, r * besselJ0 (0 * r) * besselJ0 (besselJ1Zero n * r) := by
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure besselAVec_zero_coeFn)
-        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselAVec_succ_coeFn n))
+        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 q116)
+        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q117 n))
         filter_upwards [hae1, hae2] with r hr1 hr2 hmem
-        rw [hr1 hmem, hr2 hmem, zero_mul, besselJ0_zero]; ring
-      rw [hcongr, integral_r_besselJ0_mul_besselJ0_eq_zero
-        (by rw [zero_pow (by norm_num)]; exact (pow_ne_zero 2 (besselJ1Zero_pos n).ne').symm)
-        (by simp [besselJ1_zero]) (by simpa using besselJ1_besselJ1Zero n), mul_zero]
+        rw [hr1 hmem, hr2 hmem, zero_mul, q20]; ring
+      rw [hcongr, q48
+        (by rw [zero_pow (by norm_num)]; exact (pow_ne_zero 2 (q61 n).ne').symm)
+        (by simp [q21]) (by simpa using q62 n), mul_zero]
   | succ m =>
     cases n with
     | zero =>
       simp only [Nat.add_one_ne_zero, ite_false]
-      have hcongr : ∫ r in (0 : ℝ)..1, r * besselAVec (m + 1) r * besselAVec 0 r =
+      have hcongr : ∫ r in (0 : ℝ)..1, r * q115 (m + 1) r * q115 0 r =
           ((Real.sqrt 2 / |besselJ0 (besselJ1Zero m)|) * Real.sqrt 2) *
           ∫ r in (0 : ℝ)..1, r * besselJ0 (besselJ1Zero m * r) * besselJ0 (0 * r) := by
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselAVec_succ_coeFn m))
-        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure besselAVec_zero_coeFn)
+        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q117 m))
+        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 q116)
         filter_upwards [hae1, hae2] with r hr1 hr2 hmem
-        rw [hr1 hmem, hr2 hmem, zero_mul, besselJ0_zero]; ring
-      rw [hcongr, integral_r_besselJ0_mul_besselJ0_eq_zero
-        (by rw [zero_pow (by norm_num)]; exact pow_ne_zero 2 (besselJ1Zero_pos m).ne')
-        (by simpa using besselJ1_besselJ1Zero m) (by simp [besselJ1_zero]), mul_zero]
+        rw [hr1 hmem, hr2 hmem, zero_mul, q20]; ring
+      rw [hcongr, q48
+        (by rw [zero_pow (by norm_num)]; exact pow_ne_zero 2 (q61 m).ne')
+        (by simpa using q62 m) (by simp [q21]), mul_zero]
     | succ n =>
-      have hcongr : ∫ r in (0 : ℝ)..1, r * besselAVec (m + 1) r * besselAVec (n + 1) r =
+      have hcongr : ∫ r in (0 : ℝ)..1, r * q115 (m + 1) r * q115 (n + 1) r =
           (Real.sqrt 2 / |besselJ0 (besselJ1Zero m)|) * (Real.sqrt 2 / |besselJ0 (besselJ1Zero n)|) *
           ∫ r in (0 : ℝ)..1, r * besselJ0 (besselJ1Zero m * r) * besselJ0 (besselJ1Zero n * r) := by
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselAVec_succ_coeFn m))
-        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselAVec_succ_coeFn n))
+        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q117 m))
+        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q117 n))
         filter_upwards [hae1, hae2] with r hr1 hr2 hmem
         rw [hr1 hmem, hr2 hmem]; ring
       rw [hcongr]
@@ -3246,11 +3246,11 @@ private lemma besselAVec_orthonormal : Orthonormal ℝ besselAVec := by
         simp only [ite_true]
         have hsq : ∫ r in (0 : ℝ)..1, r * besselJ0 (besselJ1Zero m * r) * besselJ0 (besselJ1Zero m * r) =
             1 ^ 2 / 2 * besselJ0 (besselJ1Zero m * 1) ^ 2 := by
-          have h := integral_r_besselJ0_sq (a := 1) (by simpa using besselJ1_besselJ1Zero m)
+          have h := q46 (a := 1) (by simpa using q62 m)
           simpa [sq, mul_assoc] using h
         rw [hsq, mul_one]
         have hne : besselJ0 (besselJ1Zero m) ≠ 0 :=
-          besselJ0_ne_zero_of_besselJ1_eq_zero (besselJ1Zero_pos m).le (besselJ1_besselJ1Zero m)
+          q45 (q61 m).le (q62 m)
         have hne_abs : |besselJ0 (besselJ1Zero m)| ≠ 0 := abs_ne_zero.mpr hne
         field_simp [hne_abs]
         rw [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), sq_abs]; ring
@@ -3258,19 +3258,19 @@ private lemma besselAVec_orthonormal : Orthonormal ℝ besselAVec := by
         simp only [hne', ite_false]
         have hsq_ne : (besselJ1Zero m) ^ 2 ≠ (besselJ1Zero n) ^ 2 := by
           intro heq
-          exact hmn (strictMono_besselJ1Zero.injective (by nlinarith [besselJ1Zero_pos m, besselJ1Zero_pos n]))
-        rw [integral_r_besselJ0_mul_besselJ0_eq_zero hsq_ne
-          (by simpa using besselJ1_besselJ1Zero m) (by simpa using besselJ1_besselJ1Zero n), mul_zero]
+          exact hmn (q63.injective (by nlinarith [q61 m, q61 n]))
+        rw [q48 hsq_ne
+          (by simpa using q62 m) (by simpa using q62 n), mul_zero]
 
 /-- Complete Hilbert basis of System A eigenfunctions on `L²([0, 1], r dr)`. -/
-private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure) :=
-  HilbertBasis.mkOfOrthogonalEqBot besselAVec_orthonormal (by
+private noncomputable def q119 : HilbertBasis ℕ ℝ (Lp ℝ 2 q67) :=
+  HilbertBasis.mkOfOrthogonalEqBot q118 (by
     rw [Submodule.eq_bot_iff]
     intro h hh
-    have horth : ∀ n, inner ℝ (besselAVec n) h = 0 := fun n =>
-      (Submodule.mem_orthogonal _ _).mp hh (besselAVec n) (Submodule.subset_span (Set.mem_range_self n))
+    have horth : ∀ n, inner ℝ (q115 n) h = 0 := fun n =>
+      (Submodule.mem_orthogonal _ _).mp hh (q115 n) (Submodule.subset_span (Set.mem_range_self n))
     have hint_rh : IntervalIntegrable (fun s => s * h s) volume 0 1 := by
-      have h1 : Integrable (fun r => (h : ℝ → ℝ) r) rMeasure := (Lp.memLp h).integrable one_le_two
+      have h1 : Integrable (fun r => (h : ℝ → ℝ) r) q67 := (Lp.memLp h).integrable one_le_two
       have h2 : Integrable (fun r => (h : ℝ → ℝ) r * (ENNReal.ofReal r).toReal) (volume.restrict (Set.Ioc (0 : ℝ) 1)) := by
         have h1' : Integrable (fun r => (h : ℝ → ℝ) r)
             ((volume.restrict (Set.Ioc (0 : ℝ) 1)).withDensity (fun r => ENNReal.ofReal r)) := by
@@ -3283,14 +3283,14 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
     let H : ℝ → ℝ := fun r => if r ≤ 0 then 0 else F r / r
     have hF1 : F 1 = 0 := by
       have h0 := horth 0
-      rw [inner_Lp_rMeasure] at h0
-      have hcongr : ∫ r in (0 : ℝ)..1, r * besselAVec 0 r * h r = Real.sqrt 2 * F 1 := by
+      rw [q72] at h0
+      have hcongr : ∫ r in (0 : ℝ)..1, r * q115 0 r * h r = Real.sqrt 2 * F 1 := by
         dsimp only [F]
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure besselAVec_zero_coeFn)
+        have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74 q116)
         filter_upwards [hae] with r hr hmem
         rw [hr hmem]; ring
       rw [hcongr] at h0
@@ -3300,16 +3300,16 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
       simp only [H, not_le.mpr hr.1, ite_false]
       rw [abs_div, abs_of_pos hr.1, div_le_iff₀ hr.1]
       let ind : ℝ → ℝ := Set.indicator (Set.Ioc 0 r) (fun _ => 1)
-      have hind_mem : MemLp ind 2 rMeasure := by
-        refine memLp_rMeasure_of_bdd (measurable_const.indicator measurableSet_Ioc).aestronglyMeasurable (C := 1) ?_
+      have hind_mem : MemLp ind 2 q67 := by
+        refine q71 (measurable_const.indicator measurableSet_Ioc).aestronglyMeasurable (C := 1) ?_
         refine ae_of_all _ fun s => ?_
         by_cases hs : s ∈ Set.Ioc 0 r <;> simp [ind, hs]
       have hF_inner : F r = inner ℝ (hind_mem.toLp ind) h := by
-        rw [inner_Lp_rMeasure, intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+        rw [q72, intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         have hcongr : ∫ s in Set.Ioc (0 : ℝ) 1, s * (hind_mem.toLp ind s) * h s =
             ∫ s in Set.Ioc (0 : ℝ) 1, (Set.Ioc 0 r).indicator (fun s => s * h s) s := by
           refine setIntegral_congr_ae measurableSet_Ioc ?_
-          have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hind_mem.coeFn_toLp)
+          have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hind_mem.coeFn_toLp)
           filter_upwards [hae] with s hs hmem
           rw [hs hmem]
           by_cases hsr : s ∈ Set.Ioc 0 r <;> simp [ind, hsr]
@@ -3318,11 +3318,11 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
           ← intervalIntegral.integral_of_le hr.1.le]
       have hind_norm : ‖hind_mem.toLp ind‖ ≤ r := by
         have hsq : ‖hind_mem.toLp ind‖ ^ 2 ≤ r ^ 2 := by
-          rw [norm_sq_Lp_rMeasure, intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
+          rw [q73, intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
           have hcongr : ∫ s in Set.Ioc (0 : ℝ) 1, s * (hind_mem.toLp ind s) ^ 2 =
               ∫ s in Set.Ioc (0 : ℝ) 1, (Set.Ioc 0 r).indicator (fun s => s) s := by
             refine setIntegral_congr_ae measurableSet_Ioc ?_
-            have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hind_mem.coeFn_toLp)
+            have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hind_mem.coeFn_toLp)
             filter_upwards [hae] with s hs hmem
             rw [hs hmem]
             by_cases hsr : s ∈ Set.Ioc 0 r <;> simp [ind, hsr]
@@ -3345,24 +3345,24 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
       have h1 : ContinuousOn (fun r => F r / r) (Set.Ioc 0 1) :=
         (hF_cont.mono Set.Ioc_subset_Icc_self).div continuousOn_id (fun r hr => hr.1.ne')
       exact h1.congr (fun r hr => by simp [H, not_le.mpr hr.1])
-    have hH_mem : MemLp H 2 rMeasure := by
-      refine memLp_rMeasure_of_bdd ?_ (C := ‖h‖) ?_
-      · exact aestronglyMeasurable_rMeasure_iff.mpr (hH_cont.aestronglyMeasurable measurableSet_Ioc)
-      · exact ae_rMeasure_of_ae_Ioc (ae_restrict_of_forall_mem measurableSet_Ioc
+    have hH_mem : MemLp H 2 q67 := by
+      refine q71 ?_ (C := ‖h‖) ?_
+      · exact q76.mpr (hH_cont.aestronglyMeasurable measurableSet_Ioc)
+      · exact q75 (ae_restrict_of_forall_mem measurableSet_Ioc
           (fun r hr => by simpa [Real.norm_eq_abs] using hH_bd r hr))
-    have hH_orth : ∀ n : ℕ, inner ℝ (besselBVec n) (hH_mem.toLp H) = 0 := by
+    have hH_orth : ∀ n : ℕ, inner ℝ (q111 n) (hH_mem.toLp H) = 0 := by
       intro n
       let α := besselJ1Zero n
-      have hαpos : 0 < α := besselJ1Zero_pos n
-      rw [inner_Lp_rMeasure]
-      have hcongr : ∫ r in (0 : ℝ)..1, r * besselBVec n r * (hH_mem.toLp H r) =
+      have hαpos : 0 < α := q61 n
+      rw [q72]
+      have hcongr : ∫ r in (0 : ℝ)..1, r * q111 n r * (hH_mem.toLp H r) =
           (Real.sqrt 2 / |besselJ0 α|) * ∫ r in (0 : ℝ)..1, F r * besselJ1 (α * r) := by
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselBVec_coeFn n))
-        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hH_mem.coeFn_toLp)
+        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q112 n))
+        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hH_mem.coeFn_toLp)
         filter_upwards [hae1, hae2] with r hr1 hr2 hmem
         rw [hr1 hmem, hr2 hmem]
         simp only [H, not_le.mpr hmem.1, ite_false]
@@ -3376,7 +3376,7 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
         let K : ℝ × ℝ → ℝ := fun p => if p.2 ≤ p.1 then p.2 * h p.2 * besselJ1 (α * p.1) else 0
         have hint_K : Integrable K (μI.prod μI) := by
           rcases (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn
-            (continuous_besselJ1.comp (continuous_const.mul continuous_id)).continuousOn with ⟨C1, hC1⟩
+            (q31.comp (continuous_const.mul continuous_id)).continuousOn with ⟨C1, hC1⟩
           have hsh_int : Integrable (fun s => |s * h s|) μI :=
             ((intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)).mp hint_rh).abs
           have hdom : Integrable (fun p : ℝ × ℝ => C1 * |p.2 * h p.2|) (μI.prod μI) :=
@@ -3385,7 +3385,7 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
           · have hmeas_sh : AEStronglyMeasurable (fun s => s * h s) μI :=
               ((intervalIntegrable_iff_integrableOn_Ioc_of_le (by norm_num : (0 : ℝ) ≤ 1)).mp hint_rh).aestronglyMeasurable
             have hmeas_J1 : AEStronglyMeasurable (fun r => besselJ1 (α * r)) μI :=
-              (continuous_besselJ1.comp (continuous_const.mul continuous_id)).aestronglyMeasurable
+              (q31.comp (continuous_const.mul continuous_id)).aestronglyMeasurable
             have hprod_m : AEStronglyMeasurable (fun p : ℝ × ℝ => p.2 * h p.2 * besselJ1 (α * p.1)) (μI.prod μI) :=
               hmeas_sh.comp_snd.mul hmeas_J1.comp_fst
             exact (hprod_m.indicator (measurableSet_le measurable_snd measurable_fst)).congr
@@ -3427,9 +3427,9 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
               ← intervalIntegral.integral_of_le hs.2, intervalIntegral.integral_const_mul]
             congr 1
             have hd : ∀ r, HasDerivAt (fun t => -(besselJ0 (α * t) / α)) (besselJ1 (α * r)) r := fun r =>
-              ((hasDerivAt_besselJ0_mul α r).div_const α).neg.congr_deriv (by field_simp [hαpos.ne'])
+              ((q37 α r).div_const α).neg.congr_deriv (by field_simp [hαpos.ne'])
             rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r)
-              ((continuous_besselJ1.comp (continuous_const.mul continuous_id)).intervalIntegrable s 1)]
+              ((q31.comp (continuous_const.mul continuous_id)).intervalIntegrable s 1)]
             rw [mul_one]; ring
           have hset : ∫ s, (∫ r, K (r, s) ∂μI) ∂μI =
               ∫ s in (0 : ℝ)..1, s * h s * ((besselJ0 (α * s) - besselJ0 α) / α) := by
@@ -3441,7 +3441,7 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
             ext s; ring
           have hint1 : IntervalIntegrable (fun s => (1 / α) * (s * h s * besselJ0 (α * s))) volume 0 1 := by
             have hJ0_c : ContinuousOn (fun s => besselJ0 (α * s)) (Set.uIcc 0 1) :=
-              (continuous_besselJ0.comp (continuous_const.mul continuous_id)).continuousOn
+              (q30.comp (continuous_const.mul continuous_id)).continuousOn
             exact (hint_rh.mul_continuousOn hJ0_c).const_mul (1 / α)
           have hint2 : IntervalIntegrable (fun s => (besselJ0 α / α) * (s * h s)) volume 0 1 :=
             hint_rh.const_mul _
@@ -3450,34 +3450,34 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
         rw [hLHS, integral_integral_swap (f := fun r s => K (r, s)) hint_K, hRHS]
       rw [hFub, hF1, mul_zero, sub_zero]
       have hn1 := horth (n + 1)
-      rw [inner_Lp_rMeasure] at hn1
-      have hcongr2 : ∫ s in (0 : ℝ)..1, s * besselAVec (n + 1) s * h s =
+      rw [q72] at hn1
+      have hcongr2 : ∫ s in (0 : ℝ)..1, s * q115 (n + 1) s * h s =
           (Real.sqrt 2 / |besselJ0 α|) * ∫ s in (0 : ℝ)..1, s * h s * besselJ0 (α * s) := by
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselAVec_succ_coeFn n))
+        have hae := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q117 n))
         filter_upwards [hae] with s hs hmem
         rw [hs hmem]; ring
       rw [hcongr2] at hn1
       have hne_fac : Real.sqrt 2 / |besselJ0 α| ≠ 0 := div_ne_zero
         (Real.sqrt_pos.mpr (by norm_num)).ne'
-        (abs_ne_zero.mpr (besselJ0_ne_zero_of_besselJ1_eq_zero hαpos.le (besselJ1_besselJ1Zero n)))
+        (abs_ne_zero.mpr (q45 hαpos.le (q62 n)))
       have hint_zero : ∫ s in (0 : ℝ)..1, s * h s * besselJ0 (α * s) = 0 :=
         (mul_eq_zero.mp hn1).resolve_left hne_fac
       rw [hint_zero, mul_zero, mul_zero]
     have hH_zero_Lp : hH_mem.toLp H = 0 := by
-      have hrepr : ∀ n, besselBBasis.repr (hH_mem.toLp H) n = 0 := fun n => by
-        rw [besselBBasis.repr_apply_apply]
-        have hcoe : (besselBBasis n : Lp ℝ 2 rMeasure) = besselBVec n := by
-          simp [besselBBasis]
+      have hrepr : ∀ n, q114.repr (hH_mem.toLp H) n = 0 := fun n => by
+        rw [q114.repr_apply_apply]
+        have hcoe : (q114 n : Lp ℝ 2 q67) = q111 n := by
+          simp [q114]
         rw [hcoe, hH_orth n]
-      exact besselBBasis.repr.injective (by ext n; simp [hrepr n])
+      exact q114.repr.injective (by ext n; simp [hrepr n])
     have hH_ae : ∀ᵐ r ∂(volume.restrict (Set.Ioc (0 : ℝ) 1)), H r = 0 := by
-      have h1 : (hH_mem.toLp H : ℝ → ℝ) =ᵐ[rMeasure] 0 := by
-        rw [hH_zero_Lp]; exact Lp.coeFn_zero ℝ 2 rMeasure
-      exact ae_Ioc_of_ae_rMeasure (hH_mem.coeFn_toLp.symm.trans h1)
+      have h1 : (hH_mem.toLp H : ℝ → ℝ) =ᵐ[q67] 0 := by
+        rw [hH_zero_Lp]; exact Lp.coeFn_zero ℝ 2 q67
+      exact q74 (hH_mem.coeFn_toLp.symm.trans h1)
     have hF_zero : ∀ r ∈ Set.Icc (0 : ℝ) 1, F r = 0 := by
       have hF_Ioo : ∀ r ∈ Set.Ioo (0 : ℝ) 1, F r = 0 := by
         intro r hr
@@ -3578,9 +3578,9 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
         rw [hF_zero r ⟨hr.1.le, hr.2⟩, mul_zero, neg_zero]
       rw [hLHS, ← integral_integral_swap (f := fun r s => K (r, s)) hint_K, hRHS]
     apply Lp.ext
-    have hsh_r : ∀ᵐ r ∂rMeasure, r ∈ Set.Ioo (0 : ℝ) 1 → r * h r = 0 :=
-      ae_rMeasure_of_ae_Ioc (ae_restrict_of_ae hsh_zero)
-    filter_upwards [hsh_r, ae_rMeasure_Ioo, Lp.coeFn_zero ℝ 2 rMeasure] with r hr1 hr2 h0
+    have hsh_r : ∀ᵐ r ∂q67, r ∈ Set.Ioo (0 : ℝ) 1 → r * h r = 0 :=
+      q75 (ae_restrict_of_ae hsh_zero)
+    filter_upwards [hsh_r, q98, Lp.coeFn_zero ℝ 2 q67] with r hr1 hr2 h0
     rw [h0, Pi.zero_apply]
     exact (mul_eq_zero.mp (hr1 hr2)).resolve_left hr2.1.ne')
 
@@ -3588,7 +3588,7 @@ private noncomputable def besselABasis : HilbertBasis ℕ ℝ (Lp ℝ 2 rMeasure
 
 /-- General forced-endpoint iff: if every eigenfunction vanishes at `x₀`, the expansion at `x₀`
 converges to `f(x₀)` if and only if `f(x₀) = 0`. -/
-private lemma weightedTerm_forced_endpoint_iff (p q x₀ : ℝ) (w : ℝ → ℝ) (φ : ℕ → ℝ → ℝ)
+private lemma q120 (p q x₀ : ℝ) (w : ℝ → ℝ) (φ : ℕ → ℝ → ℝ)
     (f : ℝ → ℝ) (hφ : ∀ n : ℕ, φ n x₀ = 0) :
     HasSum (weightedTerm p q w φ f x₀) (f x₀) ↔ f x₀ = 0 := by
   have hzero : weightedTerm p q w φ f x₀ = fun _ => 0 := by
@@ -3598,16 +3598,16 @@ private lemma weightedTerm_forced_endpoint_iff (p q x₀ : ℝ) (w : ℝ → ℝ
   · intro h; exact h.unique hasSum_zero
   · intro hf0; rw [hf0]; exact hasSum_zero
 
-private lemma besselAEigenfun_zero_eq (a : ℝ) (r : ℝ) : besselAEigenfun a 0 r = 1 := by
-  simp [besselAEigenfun, besselAEig, besselJ0_zero]
+private lemma q121 (a : ℝ) (r : ℝ) : besselAEigenfun a 0 r = 1 := by
+  simp [besselAEigenfun, besselAEig, q20]
 
-private lemma besselAEigenfun_succ_eq (a : ℝ) (n : ℕ) (r : ℝ) :
+private lemma q122 (a : ℝ) (n : ℕ) (r : ℝ) :
     besselAEigenfun a (n + 1) r = besselJ0 (besselJ1Zero n / a * r) := rfl
 
-private lemma besselBEigenfun_eq (a : ℝ) (n : ℕ) (r : ℝ) :
+private lemma q123 (a : ℝ) (n : ℕ) (r : ℝ) :
     besselBEigenfun a n r = besselJ1 (besselJ1Zero n / a * r) := rfl
 
-private lemma part1_spectral_properties (a : ℝ) (ha : 0 < a) :
+private lemma q124 (a : ℝ) (ha : 0 < a) :
     (∀ n : ℕ, ∀ r : ℝ,
       deriv (fun t => t * deriv (besselAEigenfun a n) t) r +
         (besselAEig a n) ^ 2 * r * besselAEigenfun a n r = 0) ∧
@@ -3624,17 +3624,17 @@ private lemma part1_spectral_properties (a : ℝ) (ha : 0 < a) :
     (∀ n : ℕ, 0 < ∫ r in (0 : ℝ)..a, r * (besselBEigenfun a n r) ^ 2) := by
   have hJ1_A : ∀ n : ℕ, besselJ1 (besselAEig a n * a) = 0 := by
     intro n; cases n with
-    | zero => simp [besselAEig, besselJ1_zero]
-    | succ k => simp [besselAEig, div_mul_cancel₀ _ ha.ne', besselJ1_besselJ1Zero]
+    | zero => simp [besselAEig, q21]
+    | succ k => simp [besselAEig, div_mul_cancel₀ _ ha.ne', q62]
   have hJ1_B : ∀ n : ℕ, besselJ1 (besselBEig a n * a) = 0 := fun n => by
-    simp [besselBEig, div_mul_cancel₀ _ ha.ne', besselJ1_besselJ1Zero]
+    simp [besselBEig, div_mul_cancel₀ _ ha.ne', q62]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro n r
     change deriv (fun t => t * deriv (fun s => besselJ0 (besselAEig a n * s)) t) r +
       (besselAEig a n) ^ 2 * r * besselJ0 (besselAEig a n * r) = 0
-    exact besselJ0_ode (besselAEig a n) r
+    exact q40 (besselAEig a n) r
   · intro n
-    have hd := (hasDerivAt_besselJ0_mul (besselAEig a n) a).deriv
+    have hd := (q37 (besselAEig a n) a).deriv
     change deriv (fun r => besselJ0 (besselAEig a n * r)) a = 0
     rw [hd, hJ1_A n, mul_zero]
   · intro m n hmn
@@ -3646,83 +3646,83 @@ private lemma part1_spectral_properties (a : ℝ) (ha : 0 < a) :
         | zero => exact hmn rfl
         | succ k =>
           simp only [besselAEig, zero_pow two_ne_zero] at heq
-          have hpos : 0 < besselJ1Zero k / a := div_pos (besselJ1Zero_pos k) ha
+          have hpos : 0 < besselJ1Zero k / a := div_pos (q61 k) ha
           exact hpos.ne' (sq_eq_zero_iff.mp heq.symm)
       | succ j =>
         cases n with
         | zero =>
           simp only [besselAEig, zero_pow two_ne_zero] at heq
-          have hpos : 0 < besselJ1Zero j / a := div_pos (besselJ1Zero_pos j) ha
+          have hpos : 0 < besselJ1Zero j / a := div_pos (q61 j) ha
           exact hpos.ne' (sq_eq_zero_iff.mp heq)
         | succ k =>
-          have hj : 0 < besselAEig a (j + 1) := div_pos (besselJ1Zero_pos j) ha
-          have hk : 0 < besselAEig a (k + 1) := div_pos (besselJ1Zero_pos k) ha
+          have hj : 0 < besselAEig a (j + 1) := div_pos (q61 j) ha
+          have hk : 0 < besselAEig a (k + 1) := div_pos (q61 k) ha
           have heig : besselAEig a (j + 1) = besselAEig a (k + 1) := by nlinarith
           have hjk : besselJ1Zero j = besselJ1Zero k := by
             have := congrArg (· * a) heig
             simpa [besselAEig, div_mul_cancel₀ _ ha.ne'] using this
-          exact hmn (congrArg Nat.succ (strictMono_besselJ1Zero.injective hjk))
-    exact integral_r_besselJ0_mul_besselJ0_eq_zero hsq_ne (hJ1_A m) (hJ1_A n)
+          exact hmn (congrArg Nat.succ (q63.injective hjk))
+    exact q48 hsq_ne (hJ1_A m) (hJ1_A n)
   · intro n
-    have hval := integral_r_besselJ0_sq (a := a) (α := besselAEig a n) (hJ1_A n)
+    have hval := q46 (a := a) (α := besselAEig a n) (hJ1_A n)
     change 0 < ∫ r in (0 : ℝ)..a, r * besselJ0 (besselAEig a n * r) ^ 2
     rw [hval]
     have hnn : 0 ≤ besselAEig a n * a := by
       cases n with
       | zero => simp [besselAEig]
-      | succ k => exact (mul_pos (div_pos (besselJ1Zero_pos k) ha) ha).le
+      | succ k => exact (mul_pos (div_pos (q61 k) ha) ha).le
     have hne : besselJ0 (besselAEig a n * a) ≠ 0 :=
-      besselJ0_ne_zero_of_besselJ1_eq_zero hnn (hJ1_A n)
+      q45 hnn (hJ1_A n)
     have hsq_pos : 0 < besselJ0 (besselAEig a n * a) ^ 2 := sq_pos_of_ne_zero hne
     positivity
   · intro n r hr
     change deriv (fun t => t * deriv (fun s => besselJ1 (besselBEig a n * s)) t) r +
       ((besselBEig a n) ^ 2 * r - 1 / r) * besselJ1 (besselBEig a n * r) = 0
-    exact besselJ1_ode (β := besselBEig a n) hr
+    exact q41 (β := besselBEig a n) hr
   · intro n
-    refine ⟨by simp [besselBEigenfun, besselJ1_zero], ?_⟩
+    refine ⟨by simp [besselBEigenfun, q21], ?_⟩
     simpa [besselBEigenfun] using hJ1_B n
   · intro m n hmn
     have hsq_ne : (besselBEig a m) ^ 2 ≠ (besselBEig a n) ^ 2 := by
       intro heq
-      have hm : 0 < besselBEig a m := div_pos (besselJ1Zero_pos m) ha
-      have hn : 0 < besselBEig a n := div_pos (besselJ1Zero_pos n) ha
+      have hm : 0 < besselBEig a m := div_pos (q61 m) ha
+      have hn : 0 < besselBEig a n := div_pos (q61 n) ha
       have heig : besselBEig a m = besselBEig a n := by nlinarith
       have hmn' : besselJ1Zero m = besselJ1Zero n := by
         have := congrArg (· * a) heig
         simpa [besselBEig, div_mul_cancel₀ _ ha.ne'] using this
-      exact hmn (strictMono_besselJ1Zero.injective hmn')
-    exact integral_r_besselJ1_mul_besselJ1_eq_zero hsq_ne (hJ1_B m) (hJ1_B n)
+      exact hmn (q63.injective hmn')
+    exact q49 hsq_ne (hJ1_B m) (hJ1_B n)
   · intro n
-    have hβne : besselBEig a n ≠ 0 := (div_pos (besselJ1Zero_pos n) ha).ne'
-    have hval := integral_r_besselJ1_sq (a := a) hβne (hJ1_B n)
+    have hβne : besselBEig a n ≠ 0 := (div_pos (q61 n) ha).ne'
+    have hval := q47 (a := a) hβne (hJ1_B n)
     change 0 < ∫ r in (0 : ℝ)..a, r * besselJ1 (besselBEig a n * r) ^ 2
     rw [hval]
-    have hnn : 0 ≤ besselBEig a n * a := (mul_pos (div_pos (besselJ1Zero_pos n) ha) ha).le
+    have hnn : 0 ≤ besselBEig a n * a := (mul_pos (div_pos (q61 n) ha) ha).le
     have hne : besselJ0 (besselBEig a n * a) ≠ 0 :=
-      besselJ0_ne_zero_of_besselJ1_eq_zero hnn (hJ1_B n)
+      q45 hnn (hJ1_B n)
     have hsq_pos : 0 < besselJ0 (besselBEig a n * a) ^ 2 := sq_pos_of_ne_zero hne
     positivity
 
-private lemma part2_systemB_iff (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ) :
+private lemma q125 (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ) :
     (HasSum (besselBTerm a f 0) (f 0) ↔ f 0 = 0) ∧
     (HasSum (besselBTerm a f a) (f a) ↔ f a = 0) :=
-  ⟨weightedTerm_forced_endpoint_iff 0 a 0 (fun r => r) (besselBEigenfun a) f
-      (fun n => by simp [besselBEigenfun, besselJ1_zero]),
-   weightedTerm_forced_endpoint_iff 0 a a (fun r => r) (besselBEigenfun a) f
-      (fun n => by simp [besselBEigenfun, besselBEig, div_mul_cancel₀ _ ha.ne', besselJ1_besselJ1Zero])⟩
+  ⟨q120 0 a 0 (fun r => r) (besselBEigenfun a) f
+      (fun n => by simp [besselBEigenfun, q21]),
+   q120 0 a a (fun r => r) (besselBEigenfun a) f
+      (fun n => by simp [besselBEigenfun, besselBEig, div_mul_cancel₀ _ ha.ne', q62])⟩
 
-private lemma part2_systemB_I0_fails (a : ℝ) (ha : 0 < a) :
+private lemma q126 (a : ℝ) (ha : 0 < a) :
     ¬ HasSum (besselBTerm a besselI0 0) (besselI0 0) ∧
     ¬ HasSum (besselBTerm a besselI0 a) (besselI0 a) := by
-  have hiff := part2_systemB_iff a ha besselI0
+  have hiff := q125 a ha besselI0
   refine ⟨?_, ?_⟩
-  · rw [hiff.1]; linarith [besselI0_ge_one 0]
-  · rw [hiff.2]; linarith [besselI0_ge_one a]
+  · rw [hiff.1]; linarith [q35 0]
+  · rw [hiff.2]; linarith [q35 a]
 
 /-! ### Rescaling and explicit System A coefficient formulas -/
 
-private lemma besselAEigenfun_rescale {a : ℝ} (ha : 0 < a) (n : ℕ) (t : ℝ) :
+private lemma q127 {a : ℝ} (ha : 0 < a) (n : ℕ) (t : ℝ) :
     besselAEigenfun a n (a * t) = besselAEigenfun 1 n t := by
   cases n with
   | zero => simp [besselAEigenfun, besselAEig]
@@ -3730,7 +3730,7 @@ private lemma besselAEigenfun_rescale {a : ℝ} (ha : 0 < a) (n : ℕ) (t : ℝ)
     simp only [besselAEigenfun, besselAEig, div_one]
     congr 1; field_simp [ha.ne']
 
-private lemma besselACoeff_rescale {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n : ℕ) :
+private lemma q128 {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n : ℕ) :
     besselACoeff a f n = besselACoeff 1 (fun t => f (a * t)) n := by
   unfold besselACoeff weightedCoeff
   have hnum : ∫ r in (0 : ℝ)..a, r * f r * besselAEigenfun a n r =
@@ -3740,7 +3740,7 @@ private lemma besselACoeff_rescale {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n :
     simp only [mul_zero, mul_one, smul_eq_mul] at hcomp
     have hrew : (fun t : ℝ => a * t * f (a * t) * besselAEigenfun a n (a * t)) =
         fun t => a * (t * f (a * t) * besselAEigenfun 1 n t) := by
-      ext t; rw [besselAEigenfun_rescale ha n t]; ring
+      ext t; rw [q127 ha n t]; ring
     rw [hrew, intervalIntegral.integral_const_mul] at hcomp
     have h1 := hcomp ha.ne'
     have h2 : a * (a * ∫ t in (0 : ℝ)..1, t * f (a * t) * besselAEigenfun 1 n t) =
@@ -3755,7 +3755,7 @@ private lemma besselACoeff_rescale {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n :
     simp only [mul_zero, mul_one, smul_eq_mul] at hcomp
     have hrew : (fun t : ℝ => a * t * (besselAEigenfun a n (a * t)) ^ 2) =
         fun t => a * (t * (besselAEigenfun 1 n t) ^ 2) := by
-      ext t; rw [besselAEigenfun_rescale ha n t]; ring
+      ext t; rw [q127 ha n t]; ring
     rw [hrew, intervalIntegral.integral_const_mul] at hcomp
     have h1 := hcomp ha.ne'
     have h2 : a * (a * ∫ t in (0 : ℝ)..1, t * (besselAEigenfun 1 n t) ^ 2) =
@@ -3765,65 +3765,65 @@ private lemma besselACoeff_rescale {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n :
       a ^ 2 * ∫ t in (0 : ℝ)..1, t * (besselAEigenfun 1 n t) ^ 2 by ring]
   rw [hnum, hden, mul_div_mul_left _ _ (pow_ne_zero 2 ha.ne')]
 
-private lemma besselATerm_rescale_zero {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n : ℕ) :
+private lemma q129 {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n : ℕ) :
     besselATerm a f 0 n = besselATerm 1 (fun t => f (a * t)) 0 n := by
   simp only [besselATerm, weightedTerm]
   have h1 : besselAEigenfun a n 0 = besselAEigenfun 1 n 0 := by
-    simpa [mul_zero] using besselAEigenfun_rescale ha n 0
+    simpa [mul_zero] using q127 ha n 0
   rw [show weightedCoeff 0 a (fun r => r) (besselAEigenfun a) f n = besselACoeff a f n from rfl,
     show weightedCoeff 0 1 (fun r => r) (besselAEigenfun 1) (fun t => f (a * t)) n =
       besselACoeff 1 (fun t => f (a * t)) n from rfl,
-    besselACoeff_rescale ha f n, h1]
+    q128 ha f n, h1]
 
-private lemma besselATerm_rescale_endpoint {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n : ℕ) :
+private lemma q130 {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (n : ℕ) :
     besselATerm a f a n = besselATerm 1 (fun t => f (a * t)) 1 n := by
   simp only [besselATerm, weightedTerm]
   have h1 : besselAEigenfun a n a = besselAEigenfun 1 n 1 := by
-    simpa [mul_one] using besselAEigenfun_rescale ha n 1
+    simpa [mul_one] using q127 ha n 1
   rw [show weightedCoeff 0 a (fun r => r) (besselAEigenfun a) f n = besselACoeff a f n from rfl,
     show weightedCoeff 0 1 (fun r => r) (besselAEigenfun 1) (fun t => f (a * t)) n =
       besselACoeff 1 (fun t => f (a * t)) n from rfl,
-    besselACoeff_rescale ha f n, h1]
+    q128 ha f n, h1]
 
-private lemma besselACoeff_one_zero (f : ℝ → ℝ) :
+private lemma q131 (f : ℝ → ℝ) :
     besselACoeff 1 f 0 = 2 * ∫ r in (0 : ℝ)..1, r * f r := by
   unfold besselACoeff weightedCoeff
-  simp only [besselAEigenfun_zero_eq, mul_one, one_pow]
+  simp only [q121, mul_one, one_pow]
   have hden : ∫ r in (0 : ℝ)..1, (r : ℝ) = 1 / 2 := by simp
   rw [hden]; ring
 
-private lemma besselACoeff_one_succ (f : ℝ → ℝ) (n : ℕ) :
+private lemma q132 (f : ℝ → ℝ) (n : ℕ) :
     besselACoeff 1 f (n + 1) =
       (2 / besselJ0 (besselJ1Zero n) ^ 2) *
         ∫ r in (0 : ℝ)..1, r * f r * besselJ0 (besselJ1Zero n * r) := by
   unfold besselACoeff weightedCoeff
-  simp only [besselAEigenfun_succ_eq, div_one]
+  simp only [q122, div_one]
   have hden : ∫ r in (0 : ℝ)..1, r * besselJ0 (besselJ1Zero n * r) ^ 2 =
       besselJ0 (besselJ1Zero n) ^ 2 / 2 := by
-    have h := integral_r_besselJ0_sq (a := 1) (α := besselJ1Zero n) (by simpa using besselJ1_besselJ1Zero n)
+    have h := q46 (a := 1) (α := besselJ1Zero n) (by simpa using q62 n)
     simpa [mul_one, div_eq_inv_mul, mul_comm] using h
   rw [hden]; ring
 
-private lemma besselATerm_one_zero (f : ℝ → ℝ) (r : ℝ) :
+private lemma q133 (f : ℝ → ℝ) (r : ℝ) :
     besselATerm 1 f r 0 = besselACoeff 1 f 0 := by
-  simp [besselATerm, weightedTerm, besselACoeff, besselAEigenfun_zero_eq]
+  simp [besselATerm, weightedTerm, besselACoeff, q121]
 
-private lemma besselATerm_one_at_zero (f : ℝ → ℝ) (n : ℕ) :
+private lemma q134 (f : ℝ → ℝ) (n : ℕ) :
     besselATerm 1 f 0 n = besselACoeff 1 f n := by
-  simp [besselATerm, weightedTerm, besselACoeff, besselAEigenfun, besselJ0_zero]
+  simp [besselATerm, weightedTerm, besselACoeff, besselAEigenfun, q20]
 
-private lemma besselATerm_one_at_one_succ (f : ℝ → ℝ) (n : ℕ) :
+private lemma q135 (f : ℝ → ℝ) (n : ℕ) :
     besselATerm 1 f 1 (n + 1) = besselACoeff 1 f (n + 1) * besselJ0 (besselJ1Zero n) := by
   simp [besselATerm, weightedTerm, besselACoeff, besselAEigenfun, besselAEig]
 
-private lemma besselATerm_one_add {f g : ℝ → ℝ}
+private lemma q136 {f g : ℝ → ℝ}
     (hf : ContinuousOn f (Set.Icc 0 1)) (hg : ContinuousOn g (Set.Icc 0 1)) (r : ℝ) (n : ℕ) :
     besselATerm 1 (fun t => f t + g t) r n = besselATerm 1 f r n + besselATerm 1 g r n := by
   unfold besselATerm weightedTerm weightedCoeff
   have hint : ∀ h : ℝ → ℝ, ContinuousOn h (Set.Icc 0 1) →
       IntervalIntegrable (fun x => x * h x * besselAEigenfun 1 n x) volume 0 1 := fun h hh => by
     have hφ : Continuous (besselAEigenfun 1 n) :=
-      continuous_besselJ0.comp (continuous_const.mul continuous_id)
+      q30.comp (continuous_const.mul continuous_id)
     exact ((continuousOn_id.mul hh).mul hφ.continuousOn).intervalIntegrable_of_Icc (by norm_num)
   have hrew : (fun x => x * (f x + g x) * besselAEigenfun 1 n x) =
       fun x => x * f x * besselAEigenfun 1 n x + x * g x * besselAEigenfun 1 n x := by
@@ -3831,7 +3831,7 @@ private lemma besselATerm_one_add {f g : ℝ → ℝ}
   rw [hrew, intervalIntegral.integral_add (hint f hf) (hint g hg)]
   ring
 
-private lemma besselATerm_one_smul (c : ℝ) (f : ℝ → ℝ) (r : ℝ) (n : ℕ) :
+private lemma q137 (c : ℝ) (f : ℝ → ℝ) (r : ℝ) (n : ℕ) :
     besselATerm 1 (fun t => c * f t) r n = c * besselATerm 1 f r n := by
   unfold besselATerm weightedTerm weightedCoeff
   have hrew : (fun x => x * (c * f x) * besselAEigenfun 1 n x) =
@@ -3839,7 +3839,7 @@ private lemma besselATerm_one_smul (c : ℝ) (f : ℝ → ℝ) (r : ℝ) (n : �
   rw [hrew, intervalIntegral.integral_const_mul]
   ring
 
-private lemma summable_abs_inner_mul_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+private lemma q138 {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (b : HilbertBasis ℕ ℝ E) (x y : E) :
     Summable (fun n => |inner ℝ x (b n) * inner ℝ (b n) y|) := by
   have hx : Summable (fun n => inner ℝ x (b n) * inner ℝ (b n) x) := b.summable_inner_mul_inner x x
@@ -3855,7 +3855,7 @@ private lemma summable_abs_inner_mul_inner {E : Type*} [NormedAddCommGroup E] [I
   nlinarith [sq_nonneg (|inner ℝ x (b n)| - |inner ℝ (b n) y|),
     sq_abs (inner ℝ x (b n)), sq_abs (inner ℝ (b n) y)]
 
-private lemma contDiffOn_Icc_one_deriv {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f (Set.Icc 0 1)) :
+private lemma q139 {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f (Set.Icc 0 1)) :
     ContinuousOn f (Set.Icc 0 1) ∧
     ContinuousOn (derivWithin f (Set.Icc 0 1)) (Set.Icc 0 1) ∧
     (∀ r ∈ Set.Icc (0 : ℝ) 1, HasDerivWithinAt f (derivWithin f (Set.Icc 0 1) r) (Set.Icc 0 1) r) ∧
@@ -3871,7 +3871,7 @@ private lemma contDiffOn_Icc_one_deriv {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 
     fun r hr => (hd_within r ⟨hr.1.le, hr.2.le⟩).hasDerivAt (Icc_mem_nhds hr.1 hr.2)
   exact ⟨hc0, hc1, hd_within, hd_open⟩
 
-private lemma contDiffOn_Icc_two_deriv {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 f (Set.Icc 0 1)) :
+private lemma q140 {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 f (Set.Icc 0 1)) :
     ContinuousOn f (Set.Icc 0 1) ∧
     ContinuousOn (derivWithin f (Set.Icc 0 1)) (Set.Icc 0 1) ∧
     ContinuousOn (derivWithin (derivWithin f (Set.Icc 0 1)) (Set.Icc 0 1)) (Set.Icc 0 1) ∧
@@ -3886,33 +3886,33 @@ private lemma contDiffOn_Icc_two_deriv {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 
   have hf_succ : ContDiffOn ℝ ((1 : ℕ) + 1) f (Set.Icc 0 1) := hf.of_le (by norm_num)
   have hf'_c1 : ContDiffOn ℝ 1 (derivWithin f (Set.Icc 0 1)) (Set.Icc 0 1) := by
     simpa using ((contDiffOn_succ_iff_derivWithin hu).mp hf_succ).2.2
-  obtain ⟨hc0, hc1, hdw1, hdo1⟩ := contDiffOn_Icc_one_deriv hf1
-  obtain ⟨_, hc2, hdw2, hdo2⟩ := contDiffOn_Icc_one_deriv hf'_c1
+  obtain ⟨hc0, hc1, hdw1, hdo1⟩ := q139 hf1
+  obtain ⟨_, hc2, hdw2, hdo2⟩ := q139 hf'_c1
   exact ⟨hc0, hc1, hc2, hdw1, hdo1, hdw2, hdo2⟩
 
 /-! ### System A convergence at `r = a` for `f ∈ C¹([0, a])` -/
 
-private lemma besselA_endpoint_a_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f (Set.Icc 0 1)) :
+private lemma q141 {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f (Set.Icc 0 1)) :
     Summable (fun n => |besselATerm 1 f 1 n|) ∧ HasSum (besselATerm 1 f 1) (f 1) := by
-  obtain ⟨hf_cont, hf'_cont, _, hf_deriv⟩ := contDiffOn_Icc_one_deriv hf
+  obtain ⟨hf_cont, hf'_cont, _, hf_deriv⟩ := q139 hf
   let f' := derivWithin f (Set.Icc 0 1)
-  let u : Lp ℝ 2 rMeasure := (memLp_rMeasure_of_continuousOn hf'_cont).toLp f'
-  let v : Lp ℝ 2 rMeasure := (memLp_rMeasure_of_continuousOn continuousOn_id.neg).toLp (fun r => -r)
-  have hu_coe : (u : ℝ → ℝ) =ᵐ[rMeasure] f' := (memLp_rMeasure_of_continuousOn hf'_cont).coeFn_toLp
-  have hv_coe : (v : ℝ → ℝ) =ᵐ[rMeasure] fun r => -r :=
-    (memLp_rMeasure_of_continuousOn (f := fun r : ℝ => -r) continuousOn_id.neg).coeFn_toLp
+  let u : Lp ℝ 2 q67 := (q70 hf'_cont).toLp f'
+  let v : Lp ℝ 2 q67 := (q70 continuousOn_id.neg).toLp (fun r => -r)
+  have hu_coe : (u : ℝ → ℝ) =ᵐ[q67] f' := (q70 hf'_cont).coeFn_toLp
+  have hv_coe : (v : ℝ → ℝ) =ᵐ[q67] fun r => -r :=
+    (q70 (f := fun r : ℝ => -r) continuousOn_id.neg).coeFn_toLp
   have hinner_uv : inner ℝ u v = besselATerm 1 f 1 0 - f 1 := by
-    rw [inner_Lp_rMeasure]
+    rw [q72]
     have hcongr : ∫ r in (0 : ℝ)..1, r * u r * v r = -(∫ r in (0 : ℝ)..1, r ^ 2 * f' r) := by
       rw [← intervalIntegral.integral_neg,
         intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
         intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
       refine setIntegral_congr_ae measurableSet_Ioc ?_
-      have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hu_coe)
-      have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hv_coe)
+      have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hu_coe)
+      have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hv_coe)
       filter_upwards [hae1, hae2] with r hr1 hr2 hmem
       rw [hr1 hmem, hr2 hmem]; ring
-    rw [hcongr, besselATerm_one_zero, besselACoeff_one_zero]
+    rw [hcongr, q133, q131]
     have hftc : ∫ r in (0 : ℝ)..1, (2 * r * f r + r ^ 2 * f' r) = f 1 := by
       have hd : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
           HasDerivAt (fun t => t ^ 2 * f t) (2 * r * f r + r ^ 2 * f' r) r := fun r hr =>
@@ -3930,26 +3930,26 @@ private lemma besselA_endpoint_a_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f 
     have h2 : ∫ r in (0 : ℝ)..1, 2 * r * f r = 2 * ∫ r in (0 : ℝ)..1, r * f r := by
       rw [← intervalIntegral.integral_const_mul]; congr 1; ext r; ring
     linarith
-  have hterm : ∀ n : ℕ, inner ℝ u (besselBBasis n) * inner ℝ (besselBBasis n) v =
+  have hterm : ∀ n : ℕ, inner ℝ u (q114 n) * inner ℝ (q114 n) v =
       -(besselATerm 1 f 1 (n + 1)) := by
     intro n
     let α := besselJ1Zero n
-    have hαpos : 0 < α := besselJ1Zero_pos n
-    have hJ1α : besselJ1 α = 0 := besselJ1_besselJ1Zero n
-    have hJ0ne : besselJ0 α ≠ 0 := besselJ0_ne_zero_of_besselJ1_eq_zero hαpos.le hJ1α
-    have hcoeB : (besselBBasis n : Lp ℝ 2 rMeasure) = besselBVec n := by simp [besselBBasis]
+    have hαpos : 0 < α := q61 n
+    have hJ1α : besselJ1 α = 0 := q62 n
+    have hJ0ne : besselJ0 α ≠ 0 := q45 hαpos.le hJ1α
+    have hcoeB : (q114 n : Lp ℝ 2 q67) = q111 n := by simp [q114]
     rw [hcoeB]
-    have hinner_u : inner ℝ u (besselBVec n) =
+    have hinner_u : inner ℝ u (q111 n) =
         (Real.sqrt 2 / |besselJ0 α|) * (-α * ∫ r in (0 : ℝ)..1, r * f r * besselJ0 (α * r)) := by
-      rw [inner_Lp_rMeasure]
-      have hcongr : ∫ r in (0 : ℝ)..1, r * u r * besselBVec n r =
+      rw [q72]
+      have hcongr : ∫ r in (0 : ℝ)..1, r * u r * q111 n r =
           (Real.sqrt 2 / |besselJ0 α|) * ∫ r in (0 : ℝ)..1, r * besselJ1 (α * r) * f' r := by
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hu_coe)
-        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselBVec_coeFn n))
+        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hu_coe)
+        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q112 n))
         filter_upwards [hae1, hae2] with r hr1 hr2 hmem
         rw [hr1 hmem, hr2 hmem]; dsimp only [α]; ring
       rw [hcongr]; congr 1
@@ -3957,11 +3957,11 @@ private lemma besselA_endpoint_a_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f 
         have hd : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
             HasDerivAt (fun t => t * besselJ1 (α * t) * f t)
               (α * r * besselJ0 (α * r) * f r + r * besselJ1 (α * r) * f' r) r := fun r hr =>
-          ((hasDerivAt_mul_besselJ1_mul α r).fun_mul (hf_deriv r hr)).congr_deriv (by ring)
+          ((q38 α r).fun_mul (hf_deriv r hr)).congr_deriv (by ring)
         have hJ0c : Continuous (fun r => besselJ0 (α * r)) :=
-          continuous_besselJ0.comp (continuous_const.mul continuous_id)
+          q30.comp (continuous_const.mul continuous_id)
         have hJ1c : Continuous (fun r => besselJ1 (α * r)) :=
-          continuous_besselJ1.comp (continuous_const.mul continuous_id)
+          q31.comp (continuous_const.mul continuous_id)
         have hcont : ContinuousOn (fun r => α * r * besselJ0 (α * r) * f r + r * besselJ1 (α * r) * f' r) (Set.Icc 0 1) :=
           (((continuousOn_const.mul continuousOn_id).mul hJ0c.continuousOn).mul hf_cont).add
             ((continuousOn_id.mul hJ1c.continuousOn).mul hf'_cont)
@@ -3970,9 +3970,9 @@ private lemma besselA_endpoint_a_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f 
           (hcont.intervalIntegrable_of_Icc (by norm_num))
         simpa [hJ1α] using h
       have hJ0c : Continuous (fun r => besselJ0 (α * r)) :=
-        continuous_besselJ0.comp (continuous_const.mul continuous_id)
+        q30.comp (continuous_const.mul continuous_id)
       have hJ1c : Continuous (fun r => besselJ1 (α * r)) :=
-        continuous_besselJ1.comp (continuous_const.mul continuous_id)
+        q31.comp (continuous_const.mul continuous_id)
       have hi1 : IntervalIntegrable (fun r => α * r * besselJ0 (α * r) * f r) volume 0 1 :=
         (((continuousOn_const.mul continuousOn_id).mul hJ0c.continuousOn).mul hf_cont).intervalIntegrable_of_Icc (by norm_num)
       have hi2 : IntervalIntegrable (fun r => r * besselJ1 (α * r) * f' r) volume 0 1 :=
@@ -3982,30 +3982,30 @@ private lemma besselA_endpoint_a_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f 
           α * ∫ r in (0 : ℝ)..1, r * f r * besselJ0 (α * r) := by
         rw [← intervalIntegral.integral_const_mul]; congr 1; ext r; ring
       linarith
-    have hinner_v : inner ℝ (besselBVec n) v = (Real.sqrt 2 / |besselJ0 α|) * (besselJ0 α / α) := by
-      rw [inner_Lp_rMeasure]
-      have hcongr : ∫ r in (0 : ℝ)..1, r * besselBVec n r * v r =
+    have hinner_v : inner ℝ (q111 n) v = (Real.sqrt 2 / |besselJ0 α|) * (besselJ0 α / α) := by
+      rw [q72]
+      have hcongr : ∫ r in (0 : ℝ)..1, r * q111 n r * v r =
           (Real.sqrt 2 / |besselJ0 α|) * ∫ r in (0 : ℝ)..1, -(r ^ 2 * besselJ1 (α * r)) := by
         rw [← intervalIntegral.integral_const_mul,
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
           intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
         refine setIntegral_congr_ae measurableSet_Ioc ?_
-        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselBVec_coeFn n))
-        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hv_coe)
+        have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q112 n))
+        have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hv_coe)
         filter_upwards [hae1, hae2] with r hr1 hr2 hmem
         rw [hr1 hmem, hr2 hmem]; dsimp only [α]; ring
       rw [hcongr]; congr 1
       let P : ℝ → ℝ := fun t => t ^ 2 * besselJ0 (α * t) / α - 2 / α ^ 2 * (t * besselJ1 (α * t))
       have hd : ∀ r, HasDerivAt P (-(r ^ 2 * besselJ1 (α * r))) r := fun r => by
-        have h1 := ((hasDerivAt_pow 2 r).fun_mul (hasDerivAt_besselJ0_mul α r)).div_const α
-        have h2 := (hasDerivAt_mul_besselJ1_mul α r).const_mul (2 / α ^ 2)
+        have h1 := ((hasDerivAt_pow 2 r).fun_mul (q37 α r)).div_const α
+        have h2 := (q38 α r).const_mul (2 / α ^ 2)
         refine (h1.fun_sub h2).congr_deriv ?_
         field_simp [hαpos.ne']; ring
       have hcont : Continuous (fun r => -(r ^ 2 * besselJ1 (α * r))) :=
-        ((continuous_pow 2).mul (continuous_besselJ1.comp (continuous_const.mul continuous_id))).neg
+        ((continuous_pow 2).mul (q31.comp (continuous_const.mul continuous_id))).neg
       have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hd r) (hcont.intervalIntegrable 0 1)
-      simpa [P, hJ1α, besselJ1_zero] using hftc
-    rw [hinner_u, hinner_v, besselATerm_one_at_one_succ, besselACoeff_one_succ]
+      simpa [P, hJ1α, q21] using hftc
+    rw [hinner_u, hinner_v, q135, q132]
     have ha_ne : |besselJ0 α| ≠ 0 := abs_ne_zero.mpr hJ0ne
     have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
     have hsq_abs : |besselJ0 α| ^ 2 = besselJ0 α ^ 2 := sq_abs _
@@ -4023,7 +4023,7 @@ private lemma besselA_endpoint_a_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f 
     dsimp only [α] at hαpos hJ0ne
     field_simp [hαpos.ne', hJ0ne]
   have hsum_neg : HasSum (fun n => -(besselATerm 1 f 1 (n + 1))) (besselATerm 1 f 1 0 - f 1) := by
-    have h := besselBBasis.hasSum_inner_mul_inner u v
+    have h := q114.hasSum_inner_mul_inner u v
     rw [hinner_uv] at h
     exact h.congr_fun (fun n => (hterm n).symm)
   have hsum_tail : HasSum (fun n => besselATerm 1 f 1 (n + 1)) (f 1 - besselATerm 1 f 1 0) := by
@@ -4032,13 +4032,13 @@ private lemma besselA_endpoint_a_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f 
     rw [← hasSum_nat_add_iff' 1]
     simpa [Finset.sum_range_one] using hsum_tail
   have habs_tail : Summable (fun n => |besselATerm 1 f 1 (n + 1)|) := by
-    have h := summable_abs_inner_mul_inner besselBBasis u v
+    have h := q138 q114 u v
     exact h.congr (fun n => by rw [hterm n, abs_neg])
   have habs_all : Summable (fun n => |besselATerm 1 f 1 n|) :=
     (summable_nat_add_iff 1).mp habs_tail
   exact ⟨habs_all, hsum_all⟩
 
-private lemma besselA_endpoint_a {a : ℝ} (ha : 0 < a) {f : ℝ → ℝ}
+private lemma q142 {a : ℝ} (ha : 0 < a) {f : ℝ → ℝ}
     (hf : ContDiffOn ℝ 1 f (Set.Icc 0 a)) :
     Summable (fun n => |besselATerm a f a n|) ∧ HasSum (besselATerm a f a) (f a) := by
   let g : ℝ → ℝ := fun t => f (a * t)
@@ -4048,14 +4048,14 @@ private lemma besselA_endpoint_a {a : ℝ} (ha : 0 < a) {f : ℝ → ℝ}
     have hmaps : Set.MapsTo (fun t : ℝ => a * t) (Set.Icc 0 1) (Set.Icc 0 a) := fun t ht =>
       ⟨mul_nonneg ha.le ht.1, by nlinarith [ht.2]⟩
     exact hf.comp hmul hmaps
-  obtain ⟨habs, hsum⟩ := besselA_endpoint_a_one hg
-  have hfeq : besselATerm a f a = besselATerm 1 g 1 := funext (besselATerm_rescale_endpoint ha f)
+  obtain ⟨habs, hsum⟩ := q141 hg
+  have hfeq : besselATerm a f a = besselATerm 1 g 1 := funext (q130 ha f)
   rw [hfeq]
   exact ⟨habs, by simpa [g] using hsum⟩
 
 /-! ### System A convergence at `r = 0` for `f ∈ C²([0, a])` -/
 
-private lemma abs_log_le_four_div_fourth_root {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
+private lemma q143 {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     |Real.log r| ≤ 4 / Real.sqrt (Real.sqrt r) := by
   let u := Real.sqrt (Real.sqrt r)
   have hu_pos : 0 < u := Real.sqrt_pos.mpr (Real.sqrt_pos.mpr hr0)
@@ -4074,9 +4074,9 @@ private lemma abs_log_le_four_div_fourth_root {r : ℝ} (hr0 : 0 < r) (hr1 : r �
   rw [div_eq_mul_inv]
   linarith
 
-private lemma r_mul_log_sq_le {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
+private lemma q144 {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     r * (Real.log r) ^ 2 ≤ 16 := by
-  have h1 := abs_log_le_four_div_fourth_root hr0 hr1
+  have h1 := q143 hr0 hr1
   have h2 : (Real.log r) ^ 2 ≤ 16 / Real.sqrt r := by
     have hsq := mul_self_le_mul_self (abs_nonneg _) h1
     rw [← sq, sq_abs] at hsq
@@ -4094,7 +4094,7 @@ private lemma r_mul_log_sq_le {r : ℝ} (hr0 : 0 < r) (hr1 : r ≤ 1) :
     _ = 16 * Real.sqrt r := by rw [hr_sqrt]
     _ ≤ 16 := by linarith
 
-private lemma tendsto_mul_log_Ioi_zero :
+private lemma q145 :
     Tendsto (fun r : ℝ => r * Real.log r) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
   rw [tendsto_zero_iff_norm_tendsto_zero]
   have hdom : Tendsto (fun r : ℝ => 4 * Real.sqrt r) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
@@ -4104,7 +4104,7 @@ private lemma tendsto_mul_log_Ioi_zero :
   refine squeeze_zero' (Filter.Eventually.of_forall fun _ => norm_nonneg _) ?_ hdom
   filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with r hr
   rw [Real.norm_eq_abs, abs_mul, abs_of_pos hr.1]
-  have hlog := abs_log_le_four_div_fourth_root hr.1 hr.2.le
+  have hlog := q143 hr.1 hr.2.le
   have hle1 : Real.sqrt (Real.sqrt r) ≤ 1 := by
     rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt (by rw [← Real.sqrt_one]; exact Real.sqrt_le_sqrt hr.2.le)
   have hu_pos : 0 < Real.sqrt (Real.sqrt r) := Real.sqrt_pos.mpr (Real.sqrt_pos.mpr hr.1)
@@ -4123,32 +4123,32 @@ private lemma tendsto_mul_log_Ioi_zero :
         apply mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hle1 (Real.sqrt_nonneg r)) (by norm_num)
     _ = 4 * Real.sqrt r := by ring
 
-private noncomputable def greenA0 (r : ℝ) : ℝ := Real.log r - r ^ 2 / 2 + 3 / 4
+private noncomputable def q146 (r : ℝ) : ℝ := Real.log r - r ^ 2 / 2 + 3 / 4
 
-private lemma greenA0_memLp : MemLp greenA0 2 rMeasure := by
-  have hm : Measurable greenA0 :=
+private lemma q147 : MemLp q146 2 q67 := by
+  have hm : Measurable q146 :=
     (Real.measurable_log.sub ((measurable_id.pow_const 2).div_const 2)).add measurable_const
   refine ⟨hm.aestronglyMeasurable, ?_⟩
   rw [eLpNorm_eq_lintegral_rpow_enorm_toReal (by norm_num) (by norm_num)]
   simp only [ENNReal.toReal_ofNat, one_div]
-  have hbd : ∫⁻ r, ‖greenA0 r‖ₑ ^ (2 : ℝ) ∂rMeasure ≤ ENNReal.ofReal 34 := by
-    unfold rMeasure
+  have hbd : ∫⁻ r, ‖q146 r‖ₑ ^ (2 : ℝ) ∂q67 ≤ ENNReal.ofReal 34 := by
+    unfold q67
     rw [restrict_withDensity measurableSet_Ioc,
       lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (hm.enorm.pow_const 2)]
-    calc ∫⁻ r in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal r * ‖greenA0 r‖ₑ ^ (2 : ℝ)
+    calc ∫⁻ r in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal r * ‖q146 r‖ₑ ^ (2 : ℝ)
         ≤ ∫⁻ _ in Set.Ioc (0 : ℝ) 1, ENNReal.ofReal 34 := by
           refine lintegral_mono_ae ?_
           refine ae_restrict_of_forall_mem measurableSet_Ioc fun r hr => ?_
-          have hsq : r * (greenA0 r) ^ 2 ≤ 34 := by
-            have h1 := r_mul_log_sq_le hr.1 hr.2
+          have hsq : r * (q146 r) ^ 2 ≤ 34 := by
+            have h1 := q144 hr.1 hr.2
             have h2 : (-r ^ 2 / 2 + 3 / 4) ^ 2 ≤ 1 := by
               have : 0 ≤ r ^ 2 ∧ r ^ 2 ≤ 1 := ⟨sq_nonneg r, by nlinarith [hr.1, hr.2]⟩
               nlinarith
-            have h3 : (greenA0 r) ^ 2 ≤ 2 * (Real.log r) ^ 2 + 2 * (-r ^ 2 / 2 + 3 / 4) ^ 2 := by
-              have : greenA0 r = Real.log r + (-r ^ 2 / 2 + 3 / 4) := by dsimp [greenA0]; ring
+            have h3 : (q146 r) ^ 2 ≤ 2 * (Real.log r) ^ 2 + 2 * (-r ^ 2 / 2 + 3 / 4) ^ 2 := by
+              have : q146 r = Real.log r + (-r ^ 2 / 2 + 3 / 4) := by dsimp [q146]; ring
               rw [this]; nlinarith [sq_nonneg (Real.log r - (-r ^ 2 / 2 + 3 / 4))]
             nlinarith [hr.1, hr.2]
-          have hpow : ‖greenA0 r‖ₑ ^ (2 : ℝ) = ENNReal.ofReal ((greenA0 r) ^ 2) := by
+          have hpow : ‖q146 r‖ₑ ^ (2 : ℝ) = ENNReal.ofReal ((q146 r) ^ 2) := by
             rw [Real.enorm_eq_ofReal_abs, ENNReal.rpow_two, sq, ← ENNReal.ofReal_mul (abs_nonneg _),
               ← sq, sq_abs]
           rw [hpow, ← ENNReal.ofReal_mul hr.1.le]
@@ -4158,35 +4158,35 @@ private lemma greenA0_memLp : MemLp greenA0 2 rMeasure := by
   exact lt_of_le_of_lt (ENNReal.rpow_le_rpow hbd (by norm_num))
     (ENNReal.rpow_lt_top_of_nonneg (by norm_num) ENNReal.ofReal_ne_top)
 
-private lemma greenA0_inner_zero :
-    inner ℝ (besselAVec 0) (greenA0_memLp.toLp greenA0) = 0 := by
-  rw [inner_Lp_rMeasure]
-  have hcongr : ∫ r in (0 : ℝ)..1, r * besselAVec 0 r * (greenA0_memLp.toLp greenA0 r) =
-      Real.sqrt 2 * ∫ r in (0 : ℝ)..1, r * greenA0 r := by
+private lemma q148 :
+    inner ℝ (q115 0) (q147.toLp q146) = 0 := by
+  rw [q72]
+  have hcongr : ∫ r in (0 : ℝ)..1, r * q115 0 r * (q147.toLp q146 r) =
+      Real.sqrt 2 * ∫ r in (0 : ℝ)..1, r * q146 r := by
     rw [← intervalIntegral.integral_const_mul,
       intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
       intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
     refine setIntegral_congr_ae measurableSet_Ioc ?_
-    have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure besselAVec_zero_coeFn)
-    have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure greenA0_memLp.coeFn_toLp)
+    have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 q116)
+    have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 q147.coeFn_toLp)
     filter_upwards [hae1, hae2] with r hr1 hr2 hmem
     rw [hr1 hmem, hr2 hmem]; ring
   rw [hcongr]
-  have hint_zero : ∫ r in (0 : ℝ)..1, r * greenA0 r = 0 := by
-    have hcont_rG : ContinuousOn (fun r => r * greenA0 r) (Set.Icc 0 1) := by
-      have hpos : ContinuousOn (fun r => r * greenA0 r) (Set.Ioi 0) :=
+  have hint_zero : ∫ r in (0 : ℝ)..1, r * q146 r = 0 := by
+    have hcont_rG : ContinuousOn (fun r => r * q146 r) (Set.Icc 0 1) := by
+      have hpos : ContinuousOn (fun r => r * q146 r) (Set.Ioi 0) :=
         continuousOn_id.mul (((Real.continuousOn_log.mono (fun r hr => (Set.mem_Ioi.mp hr).ne')).sub
           ((continuousOn_pow 2).div_const 2)).add continuousOn_const)
       intro r hr
       rcases hr.1.eq_or_lt with rfl | hrpos
-      · have hlim : Tendsto (fun t => t * greenA0 t) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-          have h1 := tendsto_mul_log_Ioi_zero
+      · have hlim : Tendsto (fun t => t * q146 t) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+          have h1 := q145
           have h2 : Tendsto (fun t : ℝ => t * (-t ^ 2 / 2 + 3 / 4)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
             have hc : Continuous (fun t : ℝ => t * (-t ^ 2 / 2 + 3 / 4)) := by fun_prop
             simpa using (hc.continuousAt (x := 0)).tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
           have hsum : Tendsto (fun t => t * Real.log t + t * (-t ^ 2 / 2 + 3 / 4)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
             simpa using h1.add h2
-          refine hsum.congr (fun t => by dsimp [greenA0]; ring)
+          refine hsum.congr (fun t => by dsimp [q146]; ring)
         rw [ContinuousWithinAt]
         simp only [zero_mul]
         rw [Metric.tendsto_nhdsWithin_nhds] at hlim ⊢
@@ -4198,13 +4198,13 @@ private lemma greenA0_inner_zero :
         · exact h htpos htd
       · exact (hpos.continuousAt (Ioi_mem_nhds hrpos)).continuousWithinAt
     let P : ℝ → ℝ := fun r => r ^ 2 / 2 * Real.log r + r ^ 2 / 8 - r ^ 4 / 8
-    have hP_deriv : ∀ r : ℝ, 0 < r → HasDerivAt P (r * greenA0 r) r := fun r hr => by
+    have hP_deriv : ∀ r : ℝ, 0 < r → HasDerivAt P (r * q146 r) r := fun r hr => by
       have h1 := ((hasDerivAt_pow 2 r).div_const 2).fun_mul (Real.hasDerivAt_log hr.ne')
       have h2 := (hasDerivAt_pow 2 r).div_const 8
       have h3 := (hasDerivAt_pow 4 r).div_const 8
       refine ((h1.fun_add h2).fun_sub h3).congr_deriv ?_
-      dsimp only [greenA0]; field_simp [hr.ne']; ring
-    have hFTC : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∫ r in ε..1, r * greenA0 r = -P ε := by
+      dsimp only [q146]; field_simp [hr.ne']; ring
+    have hFTC : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∫ r in ε..1, r * q146 r = -P ε := by
       intro ε hε
       have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hε.2.le
         (fun r hr => (hP_deriv r (lt_of_lt_of_le hε.1 hr.1)).continuousAt.continuousWithinAt)
@@ -4212,13 +4212,13 @@ private lemma greenA0_inner_zero :
         ((hcont_rG.mono (Set.Icc_subset_Icc_left hε.1.le)).intervalIntegrable_of_Icc hε.2.le)
       have hP1 : P 1 = 0 := by simp [P]
       rw [hP1, zero_sub] at h; exact h
-    have hlim_int := tendsto_integral_left_Ioi zero_lt_one hcont_rG
+    have hlim_int := q101 zero_lt_one hcont_rG
     have hlim_P : Tendsto (fun ε => -P ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
       have hid : Tendsto (fun ε : ℝ => ε / 2) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
         simpa using ((continuous_id.div_const 2).continuousAt (x := 0)).tendsto.mono_left
           (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
       have h1 : Tendsto (fun ε => (ε / 2) * (ε * Real.log ε)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-        simpa using hid.mul tendsto_mul_log_Ioi_zero
+        simpa using hid.mul q145
       have h2 : Tendsto (fun ε : ℝ => ε ^ 2 / 8 - ε ^ 4 / 8) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
         have hc : Continuous (fun ε : ℝ => ε ^ 2 / 8 - ε ^ 4 / 8) := by fun_prop
         simpa using (hc.continuousAt (x := 0)).tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
@@ -4229,38 +4229,38 @@ private lemma greenA0_inner_zero :
       filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with ε hε; exact hFTC ε hε)) hlim_P
   rw [hint_zero, mul_zero]
 
-private lemma greenA0_inner_succ (n : ℕ) :
-    inner ℝ (besselAVec (n + 1)) (greenA0_memLp.toLp greenA0) =
+private lemma q149 (n : ℕ) :
+    inner ℝ (q115 (n + 1)) (q147.toLp q146) =
       (Real.sqrt 2 / |besselJ0 (besselJ1Zero n)|) * (-(1 / (besselJ1Zero n) ^ 2)) := by
   let α := besselJ1Zero n
-  have hαpos : 0 < α := besselJ1Zero_pos n
-  have hJ1α : besselJ1 α = 0 := besselJ1_besselJ1Zero n
-  rw [inner_Lp_rMeasure]
-  have hcongr : ∫ r in (0 : ℝ)..1, r * besselAVec (n + 1) r * (greenA0_memLp.toLp greenA0 r) =
-      (Real.sqrt 2 / |besselJ0 α|) * ∫ r in (0 : ℝ)..1, r * greenA0 r * besselJ0 (α * r) := by
+  have hαpos : 0 < α := q61 n
+  have hJ1α : besselJ1 α = 0 := q62 n
+  rw [q72]
+  have hcongr : ∫ r in (0 : ℝ)..1, r * q115 (n + 1) r * (q147.toLp q146 r) =
+      (Real.sqrt 2 / |besselJ0 α|) * ∫ r in (0 : ℝ)..1, r * q146 r * besselJ0 (α * r) := by
     rw [← intervalIntegral.integral_const_mul,
       intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
       intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
     refine setIntegral_congr_ae measurableSet_Ioc ?_
-    have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselAVec_succ_coeFn n))
-    have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure greenA0_memLp.coeFn_toLp)
+    have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q117 n))
+    have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 q147.coeFn_toLp)
     filter_upwards [hae1, hae2] with r hr1 hr2 hmem
     rw [hr1 hmem, hr2 hmem]; dsimp only [α]; ring
   rw [hcongr]; congr 1
-  have hcont_rG : ContinuousOn (fun r => r * greenA0 r) (Set.Icc 0 1) := by
-    have hpos : ContinuousOn (fun r => r * greenA0 r) (Set.Ioi 0) :=
+  have hcont_rG : ContinuousOn (fun r => r * q146 r) (Set.Icc 0 1) := by
+    have hpos : ContinuousOn (fun r => r * q146 r) (Set.Ioi 0) :=
       continuousOn_id.mul (((Real.continuousOn_log.mono (fun r hr => (Set.mem_Ioi.mp hr).ne')).sub
         ((continuousOn_pow 2).div_const 2)).add continuousOn_const)
     intro r hr
     rcases hr.1.eq_or_lt with rfl | hrpos
-    · have hlim : Tendsto (fun t => t * greenA0 t) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-        have h1 := tendsto_mul_log_Ioi_zero
+    · have hlim : Tendsto (fun t => t * q146 t) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+        have h1 := q145
         have h2 : Tendsto (fun t : ℝ => t * (-t ^ 2 / 2 + 3 / 4)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
           have hc : Continuous (fun t : ℝ => t * (-t ^ 2 / 2 + 3 / 4)) := by fun_prop
           simpa using (hc.continuousAt (x := 0)).tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
         have hsum : Tendsto (fun t => t * Real.log t + t * (-t ^ 2 / 2 + 3 / 4)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
           simpa using h1.add h2
-        refine hsum.congr (fun t => by dsimp [greenA0]; ring)
+        refine hsum.congr (fun t => by dsimp [q146]; ring)
       rw [ContinuousWithinAt]; simp only [zero_mul]
       rw [Metric.tendsto_nhdsWithin_nhds] at hlim ⊢
       intro ε hε; rcases hlim ε hε with ⟨δ, hδ, h⟩
@@ -4269,24 +4269,24 @@ private lemma greenA0_inner_succ (n : ℕ) :
       · simpa using hε
       · exact h htpos htd
     · exact (hpos.continuousAt (Ioi_mem_nhds hrpos)).continuousWithinAt
-  have hcont_all : ContinuousOn (fun r => r * greenA0 r * besselJ0 (α * r)) (Set.Icc 0 1) :=
-    hcont_rG.mul (continuous_besselJ0.comp (continuous_const.mul continuous_id)).continuousOn
+  have hcont_all : ContinuousOn (fun r => r * q146 r * besselJ0 (α * r)) (Set.Icc 0 1) :=
+    hcont_rG.mul (q30.comp (continuous_const.mul continuous_id)).continuousOn
   let F : ℝ → ℝ := fun r =>
-    (1 / α) * (r * besselJ1 (α * r)) * greenA0 r +
+    (1 / α) * (r * besselJ1 (α * r)) * q146 r +
     (1 / α ^ 2) * besselJ0 (α * r) * (1 - r ^ 2) +
     (2 / α ^ 3) * (r * besselJ1 (α * r))
-  have hF_deriv : ∀ r : ℝ, 0 < r → HasDerivAt F (r * greenA0 r * besselJ0 (α * r)) r := fun r hr => by
-    have hG : HasDerivAt greenA0 (1 / r - r) r := by
+  have hF_deriv : ∀ r : ℝ, 0 < r → HasDerivAt F (r * q146 r * besselJ0 (α * r)) r := fun r hr => by
+    have hG : HasDerivAt q146 (1 / r - r) r := by
       have h1 := Real.hasDerivAt_log hr.ne'
       have h2 := (hasDerivAt_pow 2 r).div_const 2
       exact ((h1.fun_sub h2).add_const (3 / 4)).congr_deriv (by rw [one_div]; ring)
-    have h1 := ((hasDerivAt_mul_besselJ1_mul α r).const_mul (1 / α)).fun_mul hG
-    have h2 := ((hasDerivAt_besselJ0_mul α r).const_mul (1 / α ^ 2)).fun_mul
+    have h1 := ((q38 α r).const_mul (1 / α)).fun_mul hG
+    have h2 := ((q37 α r).const_mul (1 / α ^ 2)).fun_mul
       ((hasDerivAt_pow 2 r).const_sub 1)
-    have h3 := (hasDerivAt_mul_besselJ1_mul α r).const_mul (2 / α ^ 3)
+    have h3 := (q38 α r).const_mul (2 / α ^ 3)
     refine ((h1.fun_add h2).fun_add h3).congr_deriv ?_
     field_simp [hαpos.ne', hr.ne']; ring
-  have hFTC : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∫ r in ε..1, r * greenA0 r * besselJ0 (α * r) = -F ε := by
+  have hFTC : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∫ r in ε..1, r * q146 r * besselJ0 (α * r) = -F ε := by
     intro ε hε
     have h := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hε.2.le
       (fun r hr => (hF_deriv r (lt_of_lt_of_le hε.1 hr.1)).continuousAt.continuousWithinAt)
@@ -4294,31 +4294,31 @@ private lemma greenA0_inner_succ (n : ℕ) :
       ((hcont_all.mono (Set.Icc_subset_Icc_left hε.1.le)).intervalIntegrable_of_Icc hε.2.le)
     have hF1 : F 1 = 0 := by simp [F, hJ1α]
     rw [hF1, zero_sub] at h; exact h
-  have hlim_int := tendsto_integral_left_Ioi zero_lt_one hcont_all
+  have hlim_int := q101 zero_lt_one hcont_all
   have hlim_F : Tendsto (fun ε => -F ε) (𝓝[>] (0 : ℝ)) (𝓝 (-(1 / α ^ 2))) := by
-    have hrG : Tendsto (fun ε => ε * greenA0 ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-      simpa using tendsto_nhdsWithin_Ioi_of_continuousOn_Icc zero_lt_one hcont_rG
+    have hrG : Tendsto (fun ε => ε * q146 ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+      simpa using q99 zero_lt_one hcont_rG
     have hJ1 : Tendsto (fun ε => besselJ1 (α * ε)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
       have hc : Continuous (fun ε => besselJ1 (α * ε)) :=
-        continuous_besselJ1.comp (continuous_const.mul continuous_id)
-      simpa [besselJ1_zero] using (hc.continuousAt (x := 0)).tendsto.mono_left
+        q31.comp (continuous_const.mul continuous_id)
+      simpa [q21] using (hc.continuousAt (x := 0)).tendsto.mono_left
         (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
-    have h1 : Tendsto (fun ε => (1 / α) * (ε * greenA0 ε) * besselJ1 (α * ε)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+    have h1 : Tendsto (fun ε => (1 / α) * (ε * q146 ε) * besselJ1 (α * ε)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
       simpa using (hrG.const_mul (1 / α)).mul hJ1
     have h2 : Tendsto (fun ε => (1 / α ^ 2) * besselJ0 (α * ε) * (1 - ε ^ 2))
         (𝓝[>] (0 : ℝ)) (𝓝 (1 / α ^ 2)) := by
       have hc : Continuous (fun ε => (1 / α ^ 2) * besselJ0 (α * ε) * (1 - ε ^ 2)) :=
-        (continuous_const.mul (continuous_besselJ0.comp (continuous_const.mul continuous_id))).mul
+        (continuous_const.mul (q30.comp (continuous_const.mul continuous_id))).mul
           (continuous_const.sub (continuous_pow 2))
-      simpa [besselJ0_zero] using (hc.continuousAt (x := 0)).tendsto.mono_left
+      simpa [q20] using (hc.continuousAt (x := 0)).tendsto.mono_left
         (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
     have h3 : Tendsto (fun ε => (2 / α ^ 3) * (ε * besselJ1 (α * ε))) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
       have hc : Continuous (fun ε => (2 / α ^ 3) * (ε * besselJ1 (α * ε))) :=
-        continuous_const.mul (continuous_id.mul (continuous_besselJ1.comp (continuous_const.mul continuous_id)))
-      simpa [besselJ1_zero] using (hc.continuousAt (x := 0)).tendsto.mono_left
+        continuous_const.mul (continuous_id.mul (q31.comp (continuous_const.mul continuous_id)))
+      simpa [q21] using (hc.continuousAt (x := 0)).tendsto.mono_left
         (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
     have hFlim : Tendsto F (𝓝[>] (0 : ℝ)) (𝓝 (1 / α ^ 2)) := by
-      have htot : Tendsto (fun ε => (1 / α) * (ε * greenA0 ε) * besselJ1 (α * ε) +
+      have htot : Tendsto (fun ε => (1 / α) * (ε * q146 ε) * besselJ1 (α * ε) +
           (1 / α ^ 2) * besselJ0 (α * ε) * (1 - ε ^ 2) +
           (2 / α ^ 3) * (ε * besselJ1 (α * ε))) (𝓝[>] (0 : ℝ)) (𝓝 (1 / α ^ 2)) := by
         simpa using (h1.add h2).add h3
@@ -4328,11 +4328,11 @@ private lemma greenA0_inner_succ (n : ℕ) :
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with ε hε; exact hFTC ε hε)) hlim_F
 
 /-- Case 1 at `r = 0`: `f ∈ C²([0, 1])` with `f'(0) = 0` and `f'(1) = 0`. -/
-private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 f (Set.Icc 0 1))
+private lemma q150 {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 f (Set.Icc 0 1))
     (hf'0 : derivWithin f (Set.Icc 0 1) 0 = 0)
     (hf'1 : derivWithin f (Set.Icc 0 1) 1 = 0) :
     Summable (fun n => |besselATerm 1 f 0 n|) ∧ HasSum (besselATerm 1 f 0) (f 0) := by
-  obtain ⟨hf_cont, hf'_cont, hf''_cont, _, hf_deriv, hf'_dw, hf'_deriv⟩ := contDiffOn_Icc_two_deriv hf
+  obtain ⟨hf_cont, hf'_cont, hf''_cont, _, hf_deriv, hf'_dw, hf'_deriv⟩ := q140 hf
   let f' := derivWithin f (Set.Icc 0 1)
   let f'' := derivWithin f' (Set.Icc 0 1)
   let h₀ : ℝ → ℝ := fun r => if r = 0 then 2 * f'' 0 else f'' r + f' r / r
@@ -4367,39 +4367,39 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
     · exact (hpos r ⟨hrpos, hr.2⟩).mono_of_mem_nhdsWithin (by
         rw [mem_nhdsWithin]
         exact ⟨Set.Ioi 0, isOpen_Ioi, hrpos, fun t ⟨ht1, ht2⟩ => ⟨ht1, ht2.2⟩⟩)
-  let hVec : Lp ℝ 2 rMeasure := (memLp_rMeasure_of_continuousOn hh0_cont).toLp h₀
-  let gVec : Lp ℝ 2 rMeasure := greenA0_memLp.toLp greenA0
-  have hh_coe : (hVec : ℝ → ℝ) =ᵐ[rMeasure] h₀ := (memLp_rMeasure_of_continuousOn hh0_cont).coeFn_toLp
-  have hg_coe : (gVec : ℝ → ℝ) =ᵐ[rMeasure] greenA0 := greenA0_memLp.coeFn_toLp
+  let hVec : Lp ℝ 2 q67 := (q70 hh0_cont).toLp h₀
+  let gVec : Lp ℝ 2 q67 := q147.toLp q146
+  have hh_coe : (hVec : ℝ → ℝ) =ᵐ[q67] h₀ := (q70 hh0_cont).coeFn_toLp
+  have hg_coe : (gVec : ℝ → ℝ) =ᵐ[q67] q146 := q147.coeFn_toLp
   have hrf'_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt (fun t => t * f' t) (r * h₀ r) r := fun r hr => by
     have h1 := (hasDerivAt_id r).fun_mul (hf'_deriv r hr)
     refine h1.congr_deriv ?_
     simp only [h₀, hr.1.ne', ite_false, id]
     field_simp [hr.1.ne']; ring
   have hinner_hg : inner ℝ hVec gVec = f 0 - besselATerm 1 f 0 0 := by
-    rw [inner_Lp_rMeasure]
-    have hcongr : ∫ r in (0 : ℝ)..1, r * hVec r * gVec r = ∫ r in (0 : ℝ)..1, r * h₀ r * greenA0 r := by
+    rw [q72]
+    have hcongr : ∫ r in (0 : ℝ)..1, r * hVec r * gVec r = ∫ r in (0 : ℝ)..1, r * h₀ r * q146 r := by
       rw [intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
         intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
       refine setIntegral_congr_ae measurableSet_Ioc ?_
-      have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hh_coe)
-      have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hg_coe)
+      have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hh_coe)
+      have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hg_coe)
       filter_upwards [hae1, hae2] with r hr1 hr2 hmem
       rw [hr1 hmem, hr2 hmem]
-    rw [hcongr, besselATerm_one_at_zero, besselACoeff_one_zero]
-    have hcont_rG : ContinuousOn (fun r => r * greenA0 r) (Set.Icc 0 1) := by
-      have hpos : ContinuousOn (fun r => r * greenA0 r) (Set.Ioi 0) :=
+    rw [hcongr, q134, q131]
+    have hcont_rG : ContinuousOn (fun r => r * q146 r) (Set.Icc 0 1) := by
+      have hpos : ContinuousOn (fun r => r * q146 r) (Set.Ioi 0) :=
         continuousOn_id.mul (((Real.continuousOn_log.mono (fun r hr => (Set.mem_Ioi.mp hr).ne')).sub
           ((continuousOn_pow 2).div_const 2)).add continuousOn_const)
       intro r hr
       rcases hr.1.eq_or_lt with rfl | hrpos
-      · have hlim : Tendsto (fun t => t * greenA0 t) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-          have h1 := tendsto_mul_log_Ioi_zero
+      · have hlim : Tendsto (fun t => t * q146 t) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+          have h1 := q145
           have h2 : Tendsto (fun t : ℝ => t * (-t ^ 2 / 2 + 3 / 4)) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
             have hc : Continuous (fun t : ℝ => t * (-t ^ 2 / 2 + 3 / 4)) := by fun_prop
             simpa using (hc.continuousAt (x := 0)).tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
           exact (by simpa using h1.add h2 : Tendsto (fun t => t * Real.log t + t * (-t ^ 2 / 2 + 3 / 4))
-            (𝓝[>] (0 : ℝ)) (𝓝 0)).congr (fun t => by dsimp [greenA0]; ring)
+            (𝓝[>] (0 : ℝ)) (𝓝 0)).congr (fun t => by dsimp [q146]; ring)
         rw [ContinuousWithinAt]; simp only [zero_mul]
         rw [Metric.tendsto_nhdsWithin_nhds] at hlim ⊢
         intro ε hε; rcases hlim ε hε with ⟨δ, hδ, h⟩
@@ -4408,15 +4408,15 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
         · simpa using hε
         · exact h htpos htd
       · exact (hpos.continuousAt (Ioi_mem_nhds hrpos)).continuousWithinAt
-    have hcont_sum : ContinuousOn (fun r => r * h₀ r * greenA0 r + 2 * r * f r) (Set.Icc 0 1) := by
-      have h1 : ContinuousOn (fun r => (r * greenA0 r) * h₀ r) (Set.Icc 0 1) := hcont_rG.mul hh0_cont
-      have h1' : ContinuousOn (fun r => r * h₀ r * greenA0 r) (Set.Icc 0 1) :=
+    have hcont_sum : ContinuousOn (fun r => r * h₀ r * q146 r + 2 * r * f r) (Set.Icc 0 1) := by
+      have h1 : ContinuousOn (fun r => (r * q146 r) * h₀ r) (Set.Icc 0 1) := hcont_rG.mul hh0_cont
+      have h1' : ContinuousOn (fun r => r * h₀ r * q146 r) (Set.Icc 0 1) :=
         h1.congr (fun r _ => by ring)
       exact h1'.add ((continuousOn_const.mul continuousOn_id).mul hf_cont)
-    let L : ℝ → ℝ := fun r => r * f' r * greenA0 r - (1 - r ^ 2) * f r
+    let L : ℝ → ℝ := fun r => r * f' r * q146 r - (1 - r ^ 2) * f r
     have hL_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
-        HasDerivAt L (r * h₀ r * greenA0 r + 2 * r * f r) r := fun r hr => by
-      have hG : HasDerivAt greenA0 (1 / r - r) r := by
+        HasDerivAt L (r * h₀ r * q146 r + 2 * r * f r) r := fun r hr => by
+      have hG : HasDerivAt q146 (1 / r - r) r := by
         have h1 := Real.hasDerivAt_log hr.1.ne'
         have h2 := (hasDerivAt_pow 2 r).div_const 2
         exact ((h1.fun_sub h2).add_const (3 / 4)).congr_deriv (by rw [one_div]; ring)
@@ -4425,10 +4425,10 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
       refine (h1.fun_sub h2).congr_deriv ?_
       field_simp [hr.1.ne']; ring
     have hFTC : ∀ ε ∈ Set.Ioo (0 : ℝ) 1,
-        ∫ r in ε..1, (r * h₀ r * greenA0 r + 2 * r * f r) = -L ε := by
+        ∫ r in ε..1, (r * h₀ r * q146 r + 2 * r * f r) = -L ε := by
       intro ε hε
       have hL_cont_sub : ContinuousOn L (Set.Icc ε 1) := by
-        have hG_c : ContinuousOn greenA0 (Set.Icc ε 1) :=
+        have hG_c : ContinuousOn q146 (Set.Icc ε 1) :=
           ((Real.continuousOn_log.mono (fun t ht => (lt_of_lt_of_le hε.1 ht.1).ne')).sub
             ((continuousOn_pow 2).div_const 2)).add continuousOn_const
         exact ((continuousOn_id.mul (hf'_cont.mono (Set.Icc_subset_Icc_left hε.1.le))).mul hG_c).sub
@@ -4439,14 +4439,14 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
         ((hcont_sum.mono (Set.Icc_subset_Icc_left hε.1.le)).intervalIntegrable_of_Icc hε.2.le)
       have hL1 : L 1 = 0 := by simp [L, f', hf'1]
       rw [hL1, zero_sub] at h; exact h
-    have hlim_int := tendsto_integral_left_Ioi zero_lt_one hcont_sum
+    have hlim_int := q101 zero_lt_one hcont_sum
     have hlim_L : Tendsto (fun ε => -L ε) (𝓝[>] (0 : ℝ)) (𝓝 (f 0)) := by
-      have hrG : Tendsto (fun ε => ε * greenA0 ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
-        simpa using tendsto_nhdsWithin_Ioi_of_continuousOn_Icc zero_lt_one hcont_rG
+      have hrG : Tendsto (fun ε => ε * q146 ε) (𝓝[>] (0 : ℝ)) (𝓝 0) := by
+        simpa using q99 zero_lt_one hcont_rG
       have hf'_lim : Tendsto f' (𝓝[>] (0 : ℝ)) (𝓝 (f' 0)) :=
-        tendsto_nhdsWithin_Ioi_of_continuousOn_Icc zero_lt_one hf'_cont
+        q99 zero_lt_one hf'_cont
       have hf_lim : Tendsto f (𝓝[>] (0 : ℝ)) (𝓝 (f 0)) :=
-        tendsto_nhdsWithin_Ioi_of_continuousOn_Icc zero_lt_one hf_cont
+        q99 zero_lt_one hf_cont
       have h1sub : Tendsto (fun ε : ℝ => 1 - ε ^ 2) (𝓝[>] (0 : ℝ)) (𝓝 1) := by
         have hc : Continuous (fun ε : ℝ => 1 - ε ^ 2) := by fun_prop
         simpa using (hc.continuousAt (x := 0)).tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
@@ -4454,11 +4454,11 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
         have h := (hrG.mul hf'_lim).sub (h1sub.mul hf_lim)
         simpa using h.congr (fun ε => by dsimp [L]; ring)
       simpa using hL.neg
-    have htot : ∫ r in (0 : ℝ)..1, (r * h₀ r * greenA0 r + 2 * r * f r) = f 0 :=
+    have htot : ∫ r in (0 : ℝ)..1, (r * h₀ r * q146 r + 2 * r * f r) = f 0 :=
       tendsto_nhds_unique (hlim_int.congr' (by
         filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with ε hε; exact hFTC ε hε)) hlim_L
-    have hi1 : IntervalIntegrable (fun r => r * h₀ r * greenA0 r) volume 0 1 := by
-      have h1 : ContinuousOn (fun r => r * h₀ r * greenA0 r) (Set.Icc 0 1) :=
+    have hi1 : IntervalIntegrable (fun r => r * h₀ r * q146 r) volume 0 1 := by
+      have h1 : ContinuousOn (fun r => r * h₀ r * q146 r) (Set.Icc 0 1) :=
         (hcont_rG.mul hh0_cont).congr (fun r _ => by dsimp; ring)
       exact h1.intervalIntegrable_of_Icc (by norm_num)
     have hi2 : IntervalIntegrable (fun r => 2 * r * f r) volume 0 1 :=
@@ -4467,32 +4467,32 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
     have h2 : ∫ r in (0 : ℝ)..1, 2 * r * f r = 2 * ∫ r in (0 : ℝ)..1, r * f r := by
       rw [← intervalIntegral.integral_const_mul]; congr 1; ext r; ring
     linarith
-  have hterm : ∀ n : ℕ, inner ℝ hVec (besselABasis n) * inner ℝ (besselABasis n) gVec =
+  have hterm : ∀ n : ℕ, inner ℝ hVec (q119 n) * inner ℝ (q119 n) gVec =
       if n = 0 then 0 else besselATerm 1 f 0 n := by
     intro n
-    have hcoeA : (besselABasis n : Lp ℝ 2 rMeasure) = besselAVec n := by simp [besselABasis]
+    have hcoeA : (q119 n : Lp ℝ 2 q67) = q115 n := by simp [q119]
     rw [hcoeA]
     cases n with
     | zero =>
       simp only [ite_true]
-      rw [greenA0_inner_zero, mul_zero]
+      rw [q148, mul_zero]
     | succ k =>
       simp only [Nat.succ_ne_zero, ite_false]
       let α := besselJ1Zero k
-      have hαpos : 0 < α := besselJ1Zero_pos k
-      have hJ1α : besselJ1 α = 0 := besselJ1_besselJ1Zero k
-      have hJ0ne : besselJ0 α ≠ 0 := besselJ0_ne_zero_of_besselJ1_eq_zero hαpos.le hJ1α
-      have hinner_h : inner ℝ hVec (besselAVec (k + 1)) =
+      have hαpos : 0 < α := q61 k
+      have hJ1α : besselJ1 α = 0 := q62 k
+      have hJ0ne : besselJ0 α ≠ 0 := q45 hαpos.le hJ1α
+      have hinner_h : inner ℝ hVec (q115 (k + 1)) =
           (Real.sqrt 2 / |besselJ0 α|) * (-(α ^ 2) * ∫ r in (0 : ℝ)..1, r * f r * besselJ0 (α * r)) := by
-        rw [inner_Lp_rMeasure]
-        have hcongr : ∫ r in (0 : ℝ)..1, r * hVec r * besselAVec (k + 1) r =
+        rw [q72]
+        have hcongr : ∫ r in (0 : ℝ)..1, r * hVec r * q115 (k + 1) r =
             (Real.sqrt 2 / |besselJ0 α|) * ∫ r in (0 : ℝ)..1, r * h₀ r * besselJ0 (α * r) := by
           rw [← intervalIntegral.integral_const_mul,
             intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1),
             intervalIntegral.integral_of_le (by norm_num : (0 : ℝ) ≤ 1)]
           refine setIntegral_congr_ae measurableSet_Ioc ?_
-          have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure hh_coe)
-          have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (ae_Ioc_of_ae_rMeasure (besselAVec_succ_coeFn k))
+          have hae1 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 hh_coe)
+          have hae2 := (ae_restrict_iff' measurableSet_Ioc).mp (q74 (q117 k))
           filter_upwards [hae1, hae2] with r hr1 hr2 hmem
           rw [hr1 hmem, hr2 hmem]; dsimp only [α]; ring
         rw [hcongr]; congr 1
@@ -4500,13 +4500,13 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
         have hK_deriv : ∀ r ∈ Set.Ioo (0 : ℝ) 1,
             HasDerivAt K (r * h₀ r * besselJ0 (α * r) + α ^ 2 * (r * f r * besselJ0 (α * r))) r :=
           fun r hr => by
-            have h1 := (hrf'_deriv r hr).fun_mul (hasDerivAt_besselJ0_mul α r)
-            have h2 := ((hasDerivAt_mul_besselJ1_mul α r).const_mul α).fun_mul (hf_deriv r hr)
+            have h1 := (hrf'_deriv r hr).fun_mul (q37 α r)
+            have h2 := ((q38 α r).const_mul α).fun_mul (hf_deriv r hr)
             exact (h1.fun_add h2).congr_deriv (by ring)
         have hJ0c : Continuous (fun r => besselJ0 (α * r)) :=
-          continuous_besselJ0.comp (continuous_const.mul continuous_id)
+          q30.comp (continuous_const.mul continuous_id)
         have hJ1c : Continuous (fun r => besselJ1 (α * r)) :=
-          continuous_besselJ1.comp (continuous_const.mul continuous_id)
+          q31.comp (continuous_const.mul continuous_id)
         have hK_cont : ContinuousOn K (Set.Icc 0 1) :=
           ((continuousOn_id.mul hf'_cont).mul hJ0c.continuousOn).add
             ((continuousOn_const.mul (continuousOn_id.mul hJ1c.continuousOn)).mul hf_cont)
@@ -4525,7 +4525,7 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
           (continuousOn_const.mul ((continuousOn_id.mul hf_cont).mul hJ0c.continuousOn)).intervalIntegrable_of_Icc (by norm_num)
         rw [intervalIntegral.integral_add hi1 hi2, intervalIntegral.integral_const_mul] at hftc
         linarith
-      rw [hinner_h, greenA0_inner_succ k, besselATerm_one_at_zero, besselACoeff_one_succ]
+      rw [hinner_h, q149 k, q134, q132]
       have hsq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
       have hsq_abs : |besselJ0 α| ^ 2 = besselJ0 α ^ 2 := sq_abs _
       dsimp only [α]
@@ -4542,7 +4542,7 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
       dsimp only [α] at hαpos hJ0ne
       field_simp [hαpos.ne', hJ0ne]
   have hsum_raw : HasSum (fun n => if n = 0 then 0 else besselATerm 1 f 0 n) (f 0 - besselATerm 1 f 0 0) := by
-    have h := besselABasis.hasSum_inner_mul_inner hVec gVec
+    have h := q119.hasSum_inner_mul_inner hVec gVec
     rw [hinner_hg] at h
     exact h.congr_fun (fun n => (hterm n).symm)
   have hsum_tail : HasSum (fun n => besselATerm 1 f 0 (n + 1)) (f 0 - besselATerm 1 f 0 0) := by
@@ -4552,21 +4552,21 @@ private lemma besselA_zero_of_deriv_zero {f : ℝ → ℝ} (hf : ContDiffOn ℝ 
     rw [← hasSum_nat_add_iff' 1]
     simpa [Finset.sum_range_one] using hsum_tail
   have habs_raw : Summable (fun n => |if n = 0 then 0 else besselATerm 1 f 0 n|) :=
-    (summable_abs_inner_mul_inner besselABasis hVec gVec).congr (fun n => by rw [hterm n])
+    (q138 q119 hVec gVec).congr (fun n => by rw [hterm n])
   have habs_all : Summable (fun n => |besselATerm 1 f 0 n|) := by
     rw [← summable_nat_add_iff 1]
     exact ((summable_nat_add_iff 1).mpr habs_raw).congr (fun n => by simp)
   exact ⟨habs_all, hsum_all⟩
 
-private lemma summable_besselJ1Zero_inv_three_halves :
+private lemma q151 :
     Summable (fun n : ℕ => (besselJ1Zero n * Real.sqrt (besselJ1Zero n))⁻¹) := by
   have hbase : Summable (fun n : ℕ => ((n + 1 : ℝ) ^ ((3 : ℝ) / 2))⁻¹) := by
     have h := Real.summable_nat_rpow_inv.mpr (by norm_num : (1 : ℝ) < 3 / 2)
     rw [← summable_nat_add_iff 1] at h
     exact h.congr (fun n => by push_cast; rfl)
-  refine Summable.of_nonneg_of_le (fun n => by have := besselJ1Zero_pos n; positivity) (fun n => ?_) hbase
+  refine Summable.of_nonneg_of_le (fun n => by have := q61 n; positivity) (fun n => ?_) hbase
   have hge : (n + 1 : ℝ) ≤ besselJ1Zero n := by
-    have hlin := besselJ1Zero_ge_linear n
+    have hlin := q64 n
     have hpi : (1 : ℝ) ≤ Real.pi := by linarith [Real.pi_gt_three]
     nlinarith
   have hpos1 : (0 : ℝ) < (n + 1 : ℝ) := by positivity
@@ -4575,9 +4575,9 @@ private lemma summable_besselJ1Zero_inv_three_halves :
       ← Real.sqrt_eq_rpow]
   rw [hpow]
   exact inv_anti₀ (mul_pos hpos1 (Real.sqrt_pos.mpr hpos1))
-    (mul_le_mul hge (Real.sqrt_le_sqrt hge) (Real.sqrt_nonneg _) (besselJ1Zero_pos n).le)
+    (mul_le_mul hge (Real.sqrt_le_sqrt hge) (Real.sqrt_nonneg _) (q61 n).le)
 
-private lemma tendsto_besselATerm_one_of_uniform {F : ℕ → ℝ → ℝ} {f : ℝ → ℝ}
+private lemma q152 {F : ℕ → ℝ → ℝ} {f : ℝ → ℝ}
     (hF_cont : ∀ k, ContinuousOn (F k) (Set.Icc 0 1))
     (hf_cont : ContinuousOn f (Set.Icc 0 1))
     (hunif : ∀ ε > 0, ∃ N : ℕ, ∀ k ≥ N, ∀ r ∈ Set.Icc (0 : ℝ) 1, |F k r - f r| ≤ ε)
@@ -4585,13 +4585,13 @@ private lemma tendsto_besselATerm_one_of_uniform {F : ℕ → ℝ → ℝ} {f : 
     Tendsto (fun k => besselATerm 1 (F k) 0 n) atTop (𝓝 (besselATerm 1 f 0 n)) := by
   have hJ0_bd : ∃ M > 0, ∀ r ∈ Set.Icc (0 : ℝ) 1, |besselAEigenfun 1 n r| ≤ M := by
     have hc : Continuous (besselAEigenfun 1 n) :=
-      continuous_besselJ0.comp (continuous_const.mul continuous_id)
+      q30.comp (continuous_const.mul continuous_id)
     rcases (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_bound_of_continuousOn hc.continuousOn with ⟨M, hM⟩
     refine ⟨max 1 M, lt_of_lt_of_le zero_lt_one (le_max_left _ _), fun r hr =>
       le_trans (by simpa [Real.norm_eq_abs] using hM r hr) (le_max_right _ _)⟩
   rcases hJ0_bd with ⟨M, hMpos, hM⟩
   have hden_pos : 0 < ∫ r in (0 : ℝ)..1, r * (besselAEigenfun 1 n r) ^ 2 :=
-    (part1_spectral_properties 1 zero_lt_one).2.2.2.1 n
+    (q124 1 zero_lt_one).2.2.2.1 n
   have hnum : Tendsto (fun k => ∫ r in (0 : ℝ)..1, r * F k r * besselAEigenfun 1 n r)
       atTop (𝓝 (∫ r in (0 : ℝ)..1, r * f r * besselAEigenfun 1 n r)) := by
     rw [Metric.tendsto_atTop]
@@ -4600,7 +4600,7 @@ private lemma tendsto_besselATerm_one_of_uniform {F : ℕ → ℝ → ℝ} {f : 
     refine ⟨N, fun k hk => ?_⟩
     rw [Real.dist_eq]
     have hφc : Continuous (besselAEigenfun 1 n) :=
-      continuous_besselJ0.comp (continuous_const.mul continuous_id)
+      q30.comp (continuous_const.mul continuous_id)
     have hint1 : IntervalIntegrable (fun r => r * F k r * besselAEigenfun 1 n r) volume 0 1 :=
       ((continuousOn_id.mul (hF_cont k)).mul hφc.continuousOn).intervalIntegrable_of_Icc (by norm_num)
     have hint2 : IntervalIntegrable (fun r => r * f r * besselAEigenfun 1 n r) volume 0 1 :=
@@ -4628,10 +4628,10 @@ private lemma tendsto_besselATerm_one_of_uniform {F : ℕ → ℝ → ℝ} {f : 
       field_simp [hMpos.ne']
     linarith
   have hdiv := hnum.div_const (∫ r in (0 : ℝ)..1, r * (besselAEigenfun 1 n r) ^ 2)
-  simpa only [besselATerm_one_at_zero, besselACoeff, weightedCoeff] using hdiv
+  simpa only [q134, besselACoeff, weightedCoeff] using hdiv
 
 /-- Case 2 at `r = 0`: `q(r) = r ^ 2`. -/
-private lemma besselA_zero_sq :
+private lemma q153 :
     Summable (fun n => |besselATerm 1 (fun r => r ^ 2) 0 n|) ∧
     HasSum (besselATerm 1 (fun r => r ^ 2) 0) 0 := by
   let F : ℕ → ℝ → ℝ := fun k r => r ^ 2 - (2 / ((k + 3 : ℕ) : ℝ)) * r ^ (k + 3)
@@ -4648,24 +4648,24 @@ private lemma besselA_zero_sq :
       field_simp [hkpos]; ring
     have hdw : ∀ r ∈ Set.Icc (0 : ℝ) 1, derivWithin (F k) (Set.Icc 0 1) r = 2 * r - 2 * r ^ (k + 2) :=
       fun r hr => (hF' r).hasDerivWithinAt.derivWithin (uniqueDiffOn_Icc zero_lt_one r hr)
-    have h := (besselA_zero_of_deriv_zero hsm.contDiffOn
+    have h := (q150 hsm.contDiffOn
       (by rw [hdw 0 ⟨le_rfl, zero_le_one⟩]; simp)
       (by rw [hdw 1 ⟨zero_le_one, le_rfl⟩]; simp)).2
     simpa [F] using h
-  rcases besselJ0_decay_bound with ⟨C₀, hC₀pos, hC₀⟩
-  rcases besselJ0_at_J1_zeros_bounds with ⟨c₁, _, hc₁pos, _, hc₁⟩
+  rcases q56 with ⟨C₀, hC₀pos, hC₀⟩
+  rcases q57 with ⟨c₁, _, hc₁pos, _, hc₁⟩
   let B : ℕ → ℝ := fun n => match n with
     | 0 => 1
     | m + 1 => (8 * C₀ / c₁) * (besselJ1Zero m * Real.sqrt (besselJ1Zero m))⁻¹
   have hB_sum : Summable B := by
     rw [← summable_nat_add_iff 1]
-    exact summable_besselJ1Zero_inv_three_halves.mul_left (8 * C₀ / c₁)
+    exact q151.mul_left (8 * C₀ / c₁)
   have hbound : ∀ k n, |besselATerm 1 (F k) 0 n| ≤ B n := by
     intro k n
     cases n with
     | zero =>
       dsimp only [B]
-      rw [besselATerm_one_at_zero, besselACoeff_one_zero]
+      rw [q134, q131]
       have hcalc : ∫ r in (0 : ℝ)..1, r * F k r = 1 / 4 - 2 / (((k + 3 : ℕ) : ℝ) * ((k + 5 : ℕ) : ℝ)) := by
         have hrew : (fun r => r * F k r) = fun r => r ^ 3 - (2 / ((k + 3 : ℕ) : ℝ)) * r ^ (k + 4) := by
           ext r; dsimp only [F]; ring
@@ -4694,14 +4694,14 @@ private lemma besselA_zero_sq :
     | succ m =>
       dsimp only [B]
       let α := besselJ1Zero m
-      have hαpos : 0 < α := besselJ1Zero_pos m
+      have hαpos : 0 < α := q61 m
       have hα2 : 2 ≤ α := by
-        have := besselJ1Zero_ge_linear m
+        have := q64 m
         have : (0 : ℝ) ≤ (m : ℝ) * Real.pi := by positivity
         linarith
-      have hJ1α : besselJ1 α = 0 := besselJ1_besselJ1Zero m
+      have hJ1α : besselJ1 α = 0 := q62 m
       have hc1_m : c₁ ≤ α * besselJ0 α ^ 2 := (hc₁ α hα2 hJ1α).1
-      rw [besselATerm_one_at_zero, besselACoeff_one_succ]
+      rw [q134, q132]
       -- Double IBP on F k:
       let K : ℝ → ℝ := fun r =>
         r * (2 * r - 2 * r ^ (k + 2)) * besselJ0 (α * r) + α * (r * besselJ1 (α * r)) * F k r
@@ -4722,11 +4722,11 @@ private lemma besselA_zero_sq :
           rw [heq]
           exact (((hasDerivAt_pow 2 r).const_mul 2).fun_sub
             ((hasDerivAt_pow (k + 3) r).const_mul 2)).congr_deriv (by push_cast; ring)
-        have h1 := hrf'.fun_mul (hasDerivAt_besselJ0_mul α r)
-        have h2 := ((hasDerivAt_mul_besselJ1_mul α r).const_mul α).fun_mul hF'
+        have h1 := hrf'.fun_mul (q37 α r)
+        have h2 := ((q38 α r).const_mul α).fun_mul hF'
         exact (h1.fun_add h2).congr_deriv (by ring)
       have hJ0c : Continuous (fun r => besselJ0 (α * r)) :=
-        continuous_besselJ0.comp (continuous_const.mul continuous_id)
+        q30.comp (continuous_const.mul continuous_id)
       have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun r _ => hK_deriv r) (by
         have hc : Continuous (fun r => (4 * r - 2 * ((k + 3 : ℕ) : ℝ) * r ^ (k + 2)) * besselJ0 (α * r) +
             α ^ 2 * (r * F k r * besselJ0 (α * r))) := by
@@ -4755,7 +4755,7 @@ private lemma besselA_zero_sq :
       have hint_rJ0 : ∫ r in (0 : ℝ)..1, r * besselJ0 (α * r) = 0 := by
         have hcont_rJ0 : Continuous (fun r => r * besselJ0 (α * r)) := continuous_id.mul hJ0c
         have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
-          (fun r _ => (hasDerivAt_mul_besselJ1_mul α r).div_const α |>.congr_deriv
+          (fun r _ => (q38 α r).div_const α |>.congr_deriv
             (by field_simp [hαpos.ne']))
           (hcont_rJ0.intervalIntegrable 0 1)
         simpa [hJ1α] using h
@@ -4817,7 +4817,7 @@ private lemma besselA_zero_sq :
         rw [div_le_iff₀ (by positivity)]; push_cast; linarith
       have hfac_le : 2 / (α ^ 2 * besselJ0 α ^ 2) ≤ 2 / (c₁ * α) := by
         have hJ0pos : 0 < besselJ0 α ^ 2 :=
-          sq_pos_of_ne_zero (besselJ0_ne_zero_of_besselJ1_eq_zero hαpos.le hJ1α)
+          sq_pos_of_ne_zero (q45 hαpos.le hJ1α)
         rw [div_le_div_iff₀ (by positivity) (by positivity)]
         nlinarith [hc1_m, hαpos]
       have hrew_abs : |(2 / besselJ0 α ^ 2) * ((2 * ((k + 3 : ℕ) : ℝ) / α ^ 2) *
@@ -4860,7 +4860,7 @@ private lemma besselA_zero_sq :
           mul_le_mul_of_nonneg_left hrpow (by positivity)
       _ ≤ ε := by linarith
   have hpt : ∀ n, Tendsto (fun k => besselATerm 1 (F k) 0 n) atTop (𝓝 (besselATerm 1 (fun r => r ^ 2) 0 n)) :=
-    fun n => tendsto_besselATerm_one_of_uniform
+    fun n => q152
       (fun k => ((continuous_pow 2).sub (continuous_const.mul (continuous_pow (k + 3)))).continuousOn)
       (continuous_pow 2).continuousOn hunif n
   have hdom_lim : Tendsto (fun k => ∑' n, besselATerm 1 (F k) 0 n) atTop
@@ -4880,7 +4880,7 @@ private lemma besselA_zero_sq :
     rwa [htsum_zero] at h
   exact ⟨habs_lim, hsum⟩
 
-private lemma integral_one_div_sqrt_zero_one :
+private lemma q154 :
     ∫ r in (0 : ℝ)..1, (1 / Real.sqrt r) = 2 := by
   have hpos : IntegrableOn (fun r : ℝ => 1 / Real.sqrt r) (Set.Ioc 0 1) volume := by
     have hpow := intervalIntegral.intervalIntegrable_rpow' (a := (0 : ℝ)) (b := 1)
@@ -4899,7 +4899,7 @@ private lemma integral_one_div_sqrt_zero_one :
       intervalIntegral.continuousOn_primitive_interval_left hu
   have hlim_int : Tendsto (fun ε => ∫ r in ε..1, 1 / Real.sqrt r) (𝓝[>] (0 : ℝ))
       (𝓝 (∫ r in (0 : ℝ)..1, 1 / Real.sqrt r)) :=
-    tendsto_nhdsWithin_Ioi_of_continuousOn_Icc zero_lt_one hcont
+    q99 zero_lt_one hcont
   have hFTC : ∀ ε ∈ Set.Ioo (0 : ℝ) 1, ∫ r in ε..1, 1 / Real.sqrt r = 2 - 2 * Real.sqrt ε := by
     intro ε hε
     have hd : ∀ r ∈ Set.Icc ε 1, HasDerivAt (fun t => 2 * Real.sqrt t) (1 / Real.sqrt r) r := fun r hr =>
@@ -4918,7 +4918,7 @@ private lemma integral_one_div_sqrt_zero_one :
     filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with ε hε; exact hFTC ε hε)) hlim_rhs
 
 /-- Helper bound for `besselATerm 1 (fun r => √(r² + ε²)) 0 (m + 1)`. -/
-private lemma besselA_zero_id_succ_bound {C₀ c₁ : ℝ} (hC₀pos : 0 < C₀) (hc₁pos : 0 < c₁)
+private lemma q155 {C₀ c₁ : ℝ} (hC₀pos : 0 < C₀) (hc₁pos : 0 < c₁)
     (hC₀ : ∀ x : ℝ, 0 < x → |besselJ0 x| ≤ C₀ / Real.sqrt x)
     (hc₁ : ∀ x : ℝ, 2 ≤ x → besselJ1 x = 0 → c₁ ≤ x * besselJ0 x ^ 2)
     {ε : ℝ} (hεpos : 0 < ε) (m : ℕ) :
@@ -4934,15 +4934,15 @@ private lemma besselA_zero_id_succ_bound {C₀ c₁ : ℝ} (hC₀pos : 0 < C₀)
     refine (h1.sqrt (hg_pos r).ne').congr_deriv ?_
     dsimp only [g]; field_simp [(Real.sqrt_pos.mpr (hg_pos r)).ne']
   let α := besselJ1Zero m
-  have hαpos : 0 < α := besselJ1Zero_pos m
+  have hαpos : 0 < α := q61 m
   have hα2 : 2 ≤ α := by
-    have := besselJ1Zero_ge_linear m
+    have := q64 m
     have : (0 : ℝ) ≤ (m : ℝ) * Real.pi := by positivity
     linarith
-  have hJ1α : besselJ1 α = 0 := besselJ1_besselJ1Zero m
+  have hJ1α : besselJ1 α = 0 := q62 m
   have hc1_m : c₁ ≤ α * besselJ0 α ^ 2 := hc₁ α hα2 hJ1α
-  have hJ0ne : besselJ0 α ≠ 0 := besselJ0_ne_zero_of_besselJ1_eq_zero hαpos.le hJ1α
-  rw [besselATerm_one_at_zero, besselACoeff_one_succ]
+  have hJ0ne : besselJ0 α ≠ 0 := q45 hαpos.le hJ1α
+  rw [q134, q132]
   let H : ℝ → ℝ := fun r => r * (r ^ 2 + 2 * ε ^ 2) / ((r ^ 2 + ε ^ 2) * g r)
   have hrg'_deriv : ∀ r : ℝ, HasDerivAt (fun t => t * (t / g t)) (H r) r := fun r => by
     have hnum : HasDerivAt (fun t : ℝ => t ^ 2) (2 * r) r :=
@@ -4959,11 +4959,11 @@ private lemma besselA_zero_id_succ_bound {C₀ c₁ : ℝ} (hC₀pos : 0 < C₀)
     (r * (r / g r)) * besselJ0 (α * r) + α * (r * besselJ1 (α * r)) * g r
   have hK_deriv : ∀ r : ℝ,
       HasDerivAt K (H r * besselJ0 (α * r) + α ^ 2 * (r * g r * besselJ0 (α * r))) r := fun r => by
-    have h1 := (hrg'_deriv r).fun_mul (hasDerivAt_besselJ0_mul α r)
-    have h2 := ((hasDerivAt_mul_besselJ1_mul α r).const_mul α).fun_mul (hg_deriv r)
+    have h1 := (hrg'_deriv r).fun_mul (q37 α r)
+    have h2 := ((q38 α r).const_mul α).fun_mul (hg_deriv r)
     exact (h1.fun_add h2).congr_deriv (by ring)
   have hJ0c : Continuous (fun r => besselJ0 (α * r)) :=
-    continuous_besselJ0.comp (continuous_const.mul continuous_id)
+    q30.comp (continuous_const.mul continuous_id)
   have hHc : Continuous H :=
     (continuous_id.mul ((continuous_pow 2).add continuous_const)).div
       (((continuous_pow 2).add continuous_const).mul hg_cont) (fun r =>
@@ -5054,7 +5054,7 @@ private lemma besselA_zero_id_succ_bound {C₀ c₁ : ℝ} (hC₀pos : 0 < C₀)
                   mul_le_mul (hH_le2 r hr) hdec (abs_nonneg _) (by norm_num)
               _ = (2 * C₀ / Real.sqrt α) * (1 / Real.sqrt r) := by ring
       _ = (2 * C₀ / Real.sqrt α) * 2 := by
-          rw [intervalIntegral.integral_const_mul, integral_one_div_sqrt_zero_one]
+          rw [intervalIntegral.integral_const_mul, q154]
       _ = 4 * C₀ / Real.sqrt α := by ring
   have hterm2 : |(2 / (α ^ 2 * besselJ0 α ^ 2)) * ∫ r in (0 : ℝ)..1, H r * besselJ0 (α * r)| ≤
       (8 * C₀ / c₁) * (α * Real.sqrt α)⁻¹ := by
@@ -5078,7 +5078,7 @@ private lemma besselA_zero_id_succ_bound {C₀ c₁ : ℝ} (hC₀pos : 0 < C₀)
     _ = (2 / Real.sqrt c₁ + 8 * C₀ / c₁) * (α * Real.sqrt α)⁻¹ := by ring
 
 /-- Case 3 at `r = 0`: `id(r) = r`. -/
-private lemma besselA_zero_id :
+private lemma q156 :
     Summable (fun n => |besselATerm 1 (fun r => r) 0 n|) ∧
     HasSum (besselATerm 1 (fun r => r) 0) 0 := by
   let ε : ℕ → ℝ := fun k => 1 / ((k + 1 : ℕ) : ℝ)
@@ -5110,8 +5110,8 @@ private lemma besselA_zero_id :
       rw [hf0_dw 1 ⟨zero_le_one, le_rfl⟩]
       have hG1ne : G k 1 ≠ 0 := (Real.sqrt_pos.mpr (hG_pos k 1)).ne'
       dsimp only [c]; field_simp [hG1ne]; ring
-    have h0 := (besselA_zero_of_deriv_zero hf0_c2 hf0_0 hf0_1).2
-    have hsq := besselA_zero_sq.2.mul_left c
+    have h0 := (q150 hf0_c2 hf0_0 hf0_1).2
+    have hsq := q153.2.mul_left c
     have hadd := h0.add hsq
     have hG_eq : G k = fun r => f₀ r + c * r ^ 2 := by ext r; dsimp only [f₀]; ring
     have hterm_eq : besselATerm 1 (G k) 0 = fun n =>
@@ -5119,27 +5119,27 @@ private lemma besselA_zero_id :
       ext n
       have hcsq : ContinuousOn (fun r : ℝ => c * r ^ 2) (Set.Icc 0 1) :=
         continuousOn_const.mul (continuousOn_pow 2)
-      rw [hG_eq, besselATerm_one_add hf0_c2.continuousOn hcsq,
-        besselATerm_one_smul c (fun r => r ^ 2)]
+      rw [hG_eq, q136 hf0_c2.continuousOn hcsq,
+        q137 c (fun r => r ^ 2)]
     rw [hterm_eq]
     have hval : f₀ 0 + c * 0 = ε k := by
       simp [f₀, G, Real.sqrt_sq (hεpos k).le]
     rwa [hval] at hadd
-  rcases besselJ0_decay_bound with ⟨C₀, hC₀pos, hC₀⟩
-  rcases besselJ0_at_J1_zeros_bounds with ⟨c₁, _, hc₁pos, _, hc₁⟩
+  rcases q56 with ⟨C₀, hC₀pos, hC₀⟩
+  rcases q57 with ⟨c₁, _, hc₁pos, _, hc₁⟩
   let M₀ : ℝ := 2 / Real.sqrt c₁ + 8 * C₀ / c₁
   let B : ℕ → ℝ := fun n => match n with
     | 0 => 4
     | m + 1 => M₀ * (besselJ1Zero m * Real.sqrt (besselJ1Zero m))⁻¹
   have hB_sum : Summable B := by
     rw [← summable_nat_add_iff 1]
-    exact summable_besselJ1Zero_inv_three_halves.mul_left M₀
+    exact q151.mul_left M₀
   have hbound : ∀ k n, |besselATerm 1 (G k) 0 n| ≤ B n := by
     intro k n
     cases n with
     | zero =>
       dsimp only [B]
-      rw [besselATerm_one_at_zero, besselACoeff_one_zero, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+      rw [q134, q131, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
       have hle2 : ∀ r ∈ Set.Icc (0 : ℝ) 1, |r * G k r| ≤ 2 := fun r hr => by
         rw [abs_mul, abs_of_nonneg hr.1, abs_of_nonneg (Real.sqrt_nonneg _)]
         have hε1 : ε k ≤ 1 := by dsimp [ε]; exact div_le_one_of_le₀ (by exact_mod_cast Nat.succ_pos k) (by positivity)
@@ -5161,7 +5161,7 @@ private lemma besselA_zero_id :
           _ = 2 := by simp
       linarith
     | succ m =>
-      exact besselA_zero_id_succ_bound hC₀pos hc₁pos hC₀ (fun x hx h1 => (hc₁ x hx h1).1) (hεpos k) m
+      exact q155 hC₀pos hc₁pos hC₀ (fun x hx h1 => (hc₁ x hx h1).1) (hεpos k) m
   have hunif : ∀ δ > 0, ∃ N : ℕ, ∀ k ≥ N, ∀ r ∈ Set.Icc (0 : ℝ) 1, |G k r - r| ≤ δ := by
     intro δ hδ
     rcases exists_nat_gt (1 / δ) with ⟨N, hN⟩
@@ -5183,7 +5183,7 @@ private lemma besselA_zero_id :
       linarith
     rw [abs_of_nonneg (by linarith)]; linarith
   have hpt : ∀ n, Tendsto (fun k => besselATerm 1 (G k) 0 n) atTop (𝓝 (besselATerm 1 (fun r => r) 0 n)) :=
-    fun n => tendsto_besselATerm_one_of_uniform (fun k => (hG_c2 k).continuous.continuousOn)
+    fun n => q152 (fun k => (hG_c2 k).continuous.continuousOn)
       continuousOn_id hunif n
   have hdom_lim : Tendsto (fun k => ∑' n, besselATerm 1 (G k) 0 n) atTop
       (𝓝 (∑' n, besselATerm 1 (fun r => r) 0 n)) :=
@@ -5206,7 +5206,7 @@ private lemma besselA_zero_id :
     rwa [htsum_zero] at h
   exact ⟨habs_lim, hsum⟩
 
-private lemma besselA_endpoint_zero_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 f (Set.Icc 0 1)) :
+private lemma q157 {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2 f (Set.Icc 0 1)) :
     Summable (fun n => |besselATerm 1 f 0 n|) ∧ HasSum (besselATerm 1 f 0) (f 0) := by
   let c1 : ℝ := derivWithin f (Set.Icc 0 1) 0
   let c2 : ℝ := (derivWithin f (Set.Icc 0 1) 1 - c1) / 2
@@ -5214,7 +5214,7 @@ private lemma besselA_endpoint_zero_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2
   have hf0_c2 : ContDiffOn ℝ 2 f₀ (Set.Icc 0 1) :=
     (hf.sub (contDiff_const.mul contDiff_id).contDiffOn).sub
       (contDiff_const.mul (contDiff_id.pow 2)).contDiffOn
-  obtain ⟨_, _, _, hf_dw, _, _, _⟩ := contDiffOn_Icc_two_deriv hf
+  obtain ⟨_, _, _, hf_dw, _, _, _⟩ := q140 hf
   have hf0_dw : ∀ r ∈ Set.Icc (0 : ℝ) 1,
       derivWithin f₀ (Set.Icc 0 1) r = derivWithin f (Set.Icc 0 1) r - c1 - 2 * c2 * r := fun r hr => by
     have h1 : HasDerivWithinAt f₀
@@ -5228,9 +5228,9 @@ private lemma besselA_endpoint_zero_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2
     rw [hf0_dw 0 ⟨le_rfl, zero_le_one⟩]; dsimp only [c1]; ring
   have hf0_1 : derivWithin f₀ (Set.Icc 0 1) 1 = 0 := by
     rw [hf0_dw 1 ⟨zero_le_one, le_rfl⟩]; dsimp only [c2]; ring
-  obtain ⟨habs0, hsum0⟩ := besselA_zero_of_deriv_zero hf0_c2 hf0_0 hf0_1
-  obtain ⟨habs1, hsum1⟩ := besselA_zero_id
-  obtain ⟨habs2, hsum2⟩ := besselA_zero_sq
+  obtain ⟨habs0, hsum0⟩ := q150 hf0_c2 hf0_0 hf0_1
+  obtain ⟨habs1, hsum1⟩ := q156
+  obtain ⟨habs2, hsum2⟩ := q153
   have hf_eq : f = fun r => (f₀ r + c1 * r) + c2 * r ^ 2 := by ext r; dsimp only [f₀]; ring
   have hterm_eq : besselATerm 1 f 0 = fun n =>
       (besselATerm 1 f₀ 0 n + c1 * besselATerm 1 (fun r => r) 0 n) +
@@ -5242,9 +5242,9 @@ private lemma besselA_endpoint_zero_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2
       continuousOn_const.mul (continuousOn_pow 2)
     have hc_lin : ContinuousOn (fun r => f₀ r + c1 * r) (Set.Icc 0 1) :=
       hf0_c2.continuousOn.add hc1r
-    rw [hf_eq, besselATerm_one_add hc_lin hc2r2,
-      besselATerm_one_add hf0_c2.continuousOn hc1r,
-      besselATerm_one_smul c1 (fun r => r), besselATerm_one_smul c2 (fun r => r ^ 2)]
+    rw [hf_eq, q136 hc_lin hc2r2,
+      q136 hf0_c2.continuousOn hc1r,
+      q137 c1 (fun r => r), q137 c2 (fun r => r ^ 2)]
   rw [hterm_eq]
   refine ⟨?_, ?_⟩
   · have hdom : Summable (fun n => |besselATerm 1 f₀ 0 n| + |c1| * |besselATerm 1 (fun r => r) 0 n| +
@@ -5263,7 +5263,7 @@ private lemma besselA_endpoint_zero_one {f : ℝ → ℝ} (hf : ContDiffOn ℝ 2
     have hval : (f₀ 0 + c1 * 0) + c2 * 0 = f 0 := by simp [f₀]
     rwa [hval] at h
 
-private lemma besselA_endpoint_zero {a : ℝ} (ha : 0 < a) {f : ℝ → ℝ}
+private lemma q158 {a : ℝ} (ha : 0 < a) {f : ℝ → ℝ}
     (hf : ContDiffOn ℝ 2 f (Set.Icc 0 a)) :
     Summable (fun n => |besselATerm a f 0 n|) ∧ HasSum (besselATerm a f 0) (f 0) := by
   let g : ℝ → ℝ := fun t => f (a * t)
@@ -5273,27 +5273,27 @@ private lemma besselA_endpoint_zero {a : ℝ} (ha : 0 < a) {f : ℝ → ℝ}
     have hmaps : Set.MapsTo (fun t : ℝ => a * t) (Set.Icc 0 1) (Set.Icc 0 a) := fun t ht =>
       ⟨mul_nonneg ha.le ht.1, by nlinarith [ht.2]⟩
     exact hf.comp hmul hmaps
-  obtain ⟨habs, hsum⟩ := besselA_endpoint_zero_one hg
-  have hfeq : besselATerm a f 0 = besselATerm 1 g 0 := funext (besselATerm_rescale_zero ha f)
+  obtain ⟨habs, hsum⟩ := q157 hg
+  have hfeq : besselATerm a f 0 = besselATerm 1 g 0 := funext (q129 ha f)
   rw [hfeq]
   exact ⟨habs, by simpa [g] using hsum⟩
 
 /-! ### Part (4): Benchmark `f = besselI0` -/
 
-private lemma part4_besselI0_benchmark (a : ℝ) (ha : 0 < a) :
+private lemma q159 (a : ℝ) (ha : 0 < a) :
     deriv besselI0 a = besselI1 a ∧ 0 < besselI1 a ∧
     besselACoeff a besselI0 0 = 2 * besselI1 a / a ∧
     (∀ n : ℕ, besselACoeff a besselI0 (n + 1) =
       2 * a * besselI1 a / (besselJ0 (besselJ1Zero n) * (a ^ 2 + (besselJ1Zero n) ^ 2))) ∧
     HasSum (besselATerm a besselI0 0) (besselI0 0) ∧
     HasSum (besselATerm a besselI0 a) (besselI0 a) := by
-  refine ⟨(hasDerivAt_besselI0 a).deriv, besselI1_pos ha, ?_, ?_, ?_, ?_⟩
+  refine ⟨(q28 a).deriv, q36 ha, ?_, ?_, ?_, ?_⟩
   · unfold besselACoeff weightedCoeff
-    simp only [besselAEigenfun_zero_eq, mul_one, one_pow]
+    simp only [q121, mul_one, one_pow]
     have hnum : ∫ r in (0 : ℝ)..a, r * besselI0 r = a * besselI1 a := by
       have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun r _ => hasDerivAt_mul_besselI1 r)
-        ((continuous_id.mul continuous_besselI0).intervalIntegrable 0 a)
+        (fun r _ => q29 r)
+        ((continuous_id.mul q32).intervalIntegrable 0 a)
       simpa using h
     have hden : ∫ r in (0 : ℝ)..a, (r : ℝ) = a ^ 2 / 2 := by simp
     rw [hnum, hden]
@@ -5302,28 +5302,28 @@ private lemma part4_besselI0_benchmark (a : ℝ) (ha : 0 < a) :
     unfold besselACoeff weightedCoeff
     let j := besselJ1Zero n
     have hJ1 : besselJ1 (j / a * a) = 0 := by
-      rw [div_mul_cancel₀ _ ha.ne']; exact besselJ1_besselJ1Zero n
+      rw [div_mul_cancel₀ _ ha.ne']; exact q62 n
     have hnum : ∫ r in (0 : ℝ)..a, r * besselI0 r * besselAEigenfun a (n + 1) r =
         a * besselI1 a * besselJ0 j / (1 + (j / a) ^ 2) := by
-      have h := integral_r_besselI0_mul_besselJ0 (a := a) (α := j / a) hJ1
+      have h := q50 (a := a) (α := j / a) hJ1
       simpa [besselAEigenfun, besselAEig, j, div_mul_cancel₀ _ ha.ne'] using h
     have hden : ∫ r in (0 : ℝ)..a, r * (besselAEigenfun a (n + 1) r) ^ 2 =
         a ^ 2 / 2 * besselJ0 j ^ 2 := by
-      have h := integral_r_besselJ0_sq (a := a) (α := j / a) hJ1
+      have h := q46 (a := a) (α := j / a) hJ1
       simpa [besselAEigenfun, besselAEig, j, div_mul_cancel₀ _ ha.ne'] using h
     rw [hnum, hden]
     have hJ0ne : besselJ0 j ≠ 0 :=
-      besselJ0_ne_zero_of_besselJ1_eq_zero (besselJ1Zero_pos n).le (besselJ1_besselJ1Zero n)
+      q45 (q61 n).le (q62 n)
     have hpos : a ^ 2 + j ^ 2 ≠ 0 := by positivity
     have hpos1 : 1 + (j / a) ^ 2 ≠ 0 := by positivity
     dsimp only [j] at hJ0ne hpos hpos1 ⊢
     field_simp [ha.ne', hJ0ne, hpos, hpos1]
-  · exact (besselA_endpoint_zero ha contDiff_besselI0_two.contDiffOn).2
-  · exact (besselA_endpoint_a ha (contDiff_besselI0_two.of_le (by norm_num)).contDiffOn).2
+  · exact (q158 ha q34.contDiffOn).2
+  · exact (q142 ha (q34.of_le (by norm_num)).contDiffOn).2
 
 /-! ### Section 5: Sharpness at `r = 0` via Banach-Steinhaus -/
 
-private lemma part5_sharpness_one :
+private lemma q160 :
     ∃ f : ℝ → ℝ, ContinuousOn f (Set.Icc 0 1) ∧ f 0 = 0 ∧ f 1 = 0 ∧
       ¬ Summable (besselATerm 1 f 0) := by
   let p0 : Set.Icc (0 : ℝ) 1 := ⟨0, ⟨le_rfl, zero_le_one⟩⟩
@@ -5356,22 +5356,22 @@ private lemma part5_sharpness_one :
     { toFun := fun g => besselACoeff 1 (extFn g) (n + 1)
       map_add' := fun g₁ g₂ => by
         have hfeq : extFn (g₁ + g₂) = fun r => extFn g₁ r + extFn g₂ r := by ext r; rfl
-        rw [← besselATerm_one_at_zero, ← besselATerm_one_at_zero, ← besselATerm_one_at_zero,
-          hfeq, besselATerm_one_add (hext_cont g₁).continuousOn (hext_cont g₂).continuousOn]
+        rw [← q134, ← q134, ← q134,
+          hfeq, q136 (hext_cont g₁).continuousOn (hext_cont g₂).continuousOn]
       map_smul' := fun c g => by
         have hfeq : extFn (c • g) = fun r => c * extFn g r := by ext r; rfl
-        rw [RingHom.id_apply, smul_eq_mul, ← besselATerm_one_at_zero, ← besselATerm_one_at_zero,
-          hfeq, besselATerm_one_smul] }
+        rw [RingHom.id_apply, smul_eq_mul, ← q134, ← q134,
+          hfeq, q137] }
   let L : ℕ → ↥E →L[ℝ] ℝ := fun n =>
     (Llin n).mkContinuous
       (2 / besselJ0 (besselJ1Zero n) ^ 2 *
         (∫ r in (0 : ℝ)..1, |besselJ0 (besselJ1Zero n * r)|))
       (fun g => by
         change ‖besselACoeff 1 (extFn g) (n + 1)‖ ≤ _
-        rw [besselACoeff_one_succ, Real.norm_eq_abs, abs_mul,
+        rw [q132, Real.norm_eq_abs, abs_mul,
           abs_of_nonneg (by positivity : 0 ≤ 2 / besselJ0 (besselJ1Zero n) ^ 2)]
         have hJ0c : Continuous (fun r => besselJ0 (besselJ1Zero n * r)) :=
-          continuous_besselJ0.comp (continuous_const.mul continuous_id)
+          q30.comp (continuous_const.mul continuous_id)
         have hi1 : IntervalIntegrable (fun r => r * extFn g r * besselJ0 (besselJ1Zero n * r)) volume 0 1 :=
           ((continuous_id.mul (hext_cont g)).mul hJ0c :
             Continuous (fun r => r * extFn g r * besselJ0 (besselJ1Zero n * r))).intervalIntegrable 0 1
@@ -5403,8 +5403,8 @@ private lemma part5_sharpness_one :
           _ = 2 / besselJ0 (besselJ1Zero n) ^ 2 *
               (∫ r in (0 : ℝ)..1, |besselJ0 (besselJ1Zero n * r)|) * ‖g‖ := by ring)
   -- Lower bound on ‖L n‖: ‖L n‖ ≥ const * √(besselJ1Zero n)
-  rcases besselJ0_decay_bound with ⟨C₀, hC₀pos, hC₀⟩
-  rcases besselJ0_at_J1_zeros_bounds with ⟨c₁, c₂, hc₁pos, hc₁₂, hc_bd⟩
+  rcases q56 with ⟨C₀, hC₀pos, hC₀⟩
+  rcases q57 with ⟨c₁, c₂, hc₁pos, hc₁₂, hc_bd⟩
   have hc₂pos : 0 < c₂ := lt_of_lt_of_le hc₁pos hc₁₂
   let ε : ℝ := min (1 / 4) (c₁ / (8 * C₀ ^ 2))
   have hεpos : 0 < ε := lt_min (by norm_num) (by positivity)
@@ -5429,16 +5429,16 @@ private lemma part5_sharpness_one :
       (c₁ * Real.sqrt ε / (2 * Real.sqrt 2 * C₀ * c₂)) * Real.sqrt (besselJ1Zero n) ≤ ‖L n‖ := by
     intro n
     let α := besselJ1Zero n
-    have hαpos : 0 < α := besselJ1Zero_pos n
+    have hαpos : 0 < α := q61 n
     have hα2 : 2 ≤ α := by
-      have := besselJ1Zero_ge_linear n
+      have := q64 n
       have : (0 : ℝ) ≤ (n : ℝ) * Real.pi := by positivity
       linarith
-    have hJ1α : besselJ1 α = 0 := besselJ1_besselJ1Zero n
+    have hJ1α : besselJ1 α = 0 := q62 n
     obtain ⟨hc1_m, hc2_m⟩ := hc_bd α hα2 hJ1α
-    have hJ0ne : besselJ0 α ≠ 0 := besselJ0_ne_zero_of_besselJ1_eq_zero hαpos.le hJ1α
+    have hJ0ne : besselJ0 α ≠ 0 := q45 hαpos.le hJ1α
     have hJ0c : Continuous (fun r => besselJ0 (α * r)) :=
-      continuous_besselJ0.comp (continuous_const.mul continuous_id)
+      q30.comp (continuous_const.mul continuous_id)
     -- Tail bounds on ∫ r * J₀(α r)²
     have hpt_bd : ∀ r ∈ Set.Icc (0 : ℝ) 1, r * besselJ0 (α * r) ^ 2 ≤ C₀ ^ 2 / α := fun r hr => by
       rcases hr.1.eq_or_lt with rfl | hrpos
@@ -5471,7 +5471,7 @@ private lemma part5_sharpness_one :
         _ ≤ (c₁ / (8 * C₀ ^ 2)) * (C₀ ^ 2 / α) := mul_le_mul_of_nonneg_right hεc (by positivity)
         _ = c₁ / (8 * α) := by field_simp [hC₀pos.ne', hαpos.ne']
     have htot_sq : ∫ r in (0 : ℝ)..1, r * besselJ0 (α * r) ^ 2 = besselJ0 α ^ 2 / 2 := by
-      have h := integral_r_besselJ0_sq (a := 1) (α := α) (by simpa using hJ1α)
+      have h := q46 (a := 1) (α := α) (by simpa using hJ1α)
       simpa [mul_one, div_eq_inv_mul, mul_comm] using h
     have hsplit1 := intervalIntegral.integral_add_adjacent_intervals (hint_sq 0 ε) (hint_sq ε (1 - ε))
     have hsplit2 := intervalIntegral.integral_add_adjacent_intervals (hint_sq 0 (1 - ε)) (hint_sq (1 - ε) 1)
@@ -5516,7 +5516,7 @@ private lemma part5_sharpness_one :
     have hLφ_ge : (c₁ * Real.sqrt ε / (2 * Real.sqrt 2 * C₀ * c₂)) * Real.sqrt α ≤ L n φ := by
       change (c₁ * Real.sqrt ε / (2 * Real.sqrt 2 * C₀ * c₂)) * Real.sqrt α ≤
         besselACoeff 1 (extFn φ) (n + 1)
-      rw [besselACoeff_one_succ]
+      rw [q132]
       have hcongr_int : ∫ r in (0 : ℝ)..1, r * extFn φ r * besselJ0 (α * r) =
           ∫ r in (0 : ℝ)..1, r * ψ r * besselJ0 (α * r) := by
         refine intervalIntegral.integral_congr (fun r hr => ?_)
@@ -5613,7 +5613,7 @@ private lemma part5_sharpness_one :
       have h0 := hsum.tendsto_atTop_zero
       have hshift : Tendsto (fun n => besselATerm 1 (extFn g) 0 (n + 1)) atTop (𝓝 0) :=
         h0.comp (tendsto_add_atTop_nat 1)
-      exact hshift.congr (fun n => besselATerm_one_at_zero (extFn g) (n + 1))
+      exact hshift.congr (fun n => q134 (extFn g) (n + 1))
     obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp hlim) 1 zero_lt_one
     let S := (Finset.range (N + 1)).image (fun n => ‖L n g‖)
     have hSne : S.Nonempty := (Finset.nonempty_range_iff.mpr (Nat.succ_ne_zero N)).image _
@@ -5628,7 +5628,7 @@ private lemma part5_sharpness_one :
   obtain ⟨C', hC'⟩ := banach_steinhaus hpt_bdd
   have hconst_pos : 0 < c₁ * Real.sqrt ε / (2 * Real.sqrt 2 * C₀ * c₂) := by positivity
   let K : ℝ := (max 0 C' / (c₁ * Real.sqrt ε / (2 * Real.sqrt 2 * C₀ * c₂)) + 1) ^ 2
-  obtain ⟨n, hn⟩ := Filter.tendsto_atTop_atTop.mp tendsto_besselJ1Zero_atTop K
+  obtain ⟨n, hn⟩ := Filter.tendsto_atTop_atTop.mp q65 K
   have hsqrt : max 0 C' / (c₁ * Real.sqrt ε / (2 * Real.sqrt 2 * C₀ * c₂)) + 1 ≤ Real.sqrt (besselJ1Zero n) := by
     have h1 := Real.sqrt_le_sqrt (hn n le_rfl)
     rwa [Real.sqrt_sq (by positivity)] at h1
@@ -5643,38 +5643,38 @@ private lemma part5_sharpness_one :
     linarith [le_max_right (0 : ℝ) C']
   linarith [hnorm_lb n, hC' n]
 
-private lemma part5_sharpness (a : ℝ) (ha : 0 < a) :
+private lemma q161 (a : ℝ) (ha : 0 < a) :
     ∃ f : ℝ → ℝ, ContinuousOn f (Set.Icc 0 a) ∧ f 0 = 0 ∧ f a = 0 ∧
       ¬ Summable (besselATerm a f 0) := by
-  obtain ⟨g, hg_cont, hg0, hg1, hdiv⟩ := part5_sharpness_one
+  obtain ⟨g, hg_cont, hg0, hg1, hdiv⟩ := q160
   refine ⟨fun r => g (r / a), ?_, by simp [hg0], by simp [div_self ha.ne', hg1], ?_⟩
   · refine hg_cont.comp (continuousOn_id.div_const a) (fun r hr => ?_)
     exact ⟨div_nonneg hr.1 ha.le, (div_le_one ha).mpr hr.2⟩
   · have hfeq : besselATerm a (fun r => g (r / a)) 0 = besselATerm 1 g 0 := by
       ext n
-      rw [besselATerm_rescale_zero ha]
+      rw [q129 ha]
       congr 1; ext t; simp [mul_div_cancel_left₀ t ha.ne']
     rwa [hfeq]
 
 /-! ### Section 6: Question 2 generalizations (Fourier sine, Fourier cosine, Chebyshev) and assembly -/
 
-private lemma part6_fourierSin_iff (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ) :
+private lemma q162 (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ) :
     (HasSum (fourierSinTerm a f 0) (f 0) ↔ f 0 = 0) ∧
     (HasSum (fourierSinTerm a f a) (f a) ↔ f a = 0) :=
-  ⟨weightedTerm_forced_endpoint_iff 0 a 0 (fun _ => 1) (fourierSinEigenfun a) f
+  ⟨q120 0 a 0 (fun _ => 1) (fourierSinEigenfun a) f
       (fun n => by simp [fourierSinEigenfun]),
-   weightedTerm_forced_endpoint_iff 0 a a (fun _ => 1) (fourierSinEigenfun a) f
+   q120 0 a a (fun _ => 1) (fourierSinEigenfun a) f
       (fun n => by
         simp only [fourierSinEigenfun, mul_div_cancel_right₀ _ ha.ne']
         exact Real.sin_nat_mul_pi (n + 1))⟩
 
-private lemma fourierCosEigenfun_pi (n : ℕ) (t : ℝ) :
+private lemma q163 (n : ℕ) (t : ℝ) :
     fourierCosEigenfun Real.pi n t = Real.cos ((n : ℝ) * t) := by
   simp only [fourierCosEigenfun]
   congr 1
   field_simp [Real.pi_ne_zero]
 
-private lemma integral_cos_nat_mul_sq (n : ℕ) (hn : n ≠ 0) :
+private lemma q164 (n : ℕ) (hn : n ≠ 0) :
     ∫ t in (0 : ℝ)..Real.pi, Real.cos ((n : ℝ) * t) ^ 2 = Real.pi / 2 := by
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
   let P : ℝ → ℝ := fun t => t / 2 + Real.sin (2 * (n : ℝ) * t) / (4 * (n : ℝ))
@@ -5697,22 +5697,22 @@ private lemma integral_cos_nat_mul_sq (n : ℕ) (hn : n ≠ 0) :
     exact Real.sin_nat_mul_pi (2 * n)
   simpa [P, hsin] using hftc
 
-private lemma fourierCosTerm_pi_zero (f : ℝ → ℝ) (x : ℝ) :
+private lemma q165 (f : ℝ → ℝ) (x : ℝ) :
     fourierCosTerm Real.pi f x 0 = (1 / Real.pi) * ∫ t in (0 : ℝ)..Real.pi, f t := by
-  simp only [fourierCosTerm, weightedTerm, weightedCoeff, fourierCosEigenfun_pi,
+  simp only [fourierCosTerm, weightedTerm, weightedCoeff, q163,
     Nat.cast_zero, zero_mul, Real.cos_zero, one_mul, mul_one, one_pow,
     intervalIntegral.integral_const, sub_zero, smul_eq_mul]
   ring
 
-private lemma fourierCosTerm_pi_succ (f : ℝ → ℝ) (x : ℝ) (n : ℕ) :
+private lemma q166 (f : ℝ → ℝ) (x : ℝ) (n : ℕ) :
     fourierCosTerm Real.pi f x (n + 1) =
       ((2 / Real.pi) * ∫ t in (0 : ℝ)..Real.pi, f t * Real.cos (((n + 1 : ℕ) : ℝ) * t)) *
         Real.cos (((n + 1 : ℕ) : ℝ) * x) := by
-  simp only [fourierCosTerm, weightedTerm, weightedCoeff, fourierCosEigenfun_pi, one_mul]
-  rw [integral_cos_nat_mul_sq (n + 1) (Nat.succ_ne_zero n)]
+  simp only [fourierCosTerm, weightedTerm, weightedCoeff, q163, one_mul]
+  rw [q164 (n + 1) (Nat.succ_ne_zero n)]
   field_simp [Real.pi_ne_zero]
 
-private lemma fourierCosTerm_rescale {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (x : ℝ) (n : ℕ) :
+private lemma q167 {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (x : ℝ) (n : ℕ) :
     fourierCosTerm a f x n =
       fourierCosTerm Real.pi (fun t => f (a / Real.pi * t)) (Real.pi / a * x) n := by
   unfold fourierCosTerm weightedTerm weightedCoeff
@@ -5752,7 +5752,7 @@ private lemma fourierCosTerm_rescale {a : ℝ} (ha : 0 < a) (f : ℝ → ℝ) (x
     exact h2.symm
   rw [hnum, hden, mul_div_mul_left _ _ hc.ne', heig_x]
 
-private lemma fourier_symm_sum_of_hasSum {s : ℤ → ℂ} {L : ℂ}
+private lemma q168 {s : ℤ → ℂ} {L : ℂ}
     (hs : HasSum s L) (habs : Summable (fun k : ℤ => ‖s k‖)) :
     HasSum (fun n : ℕ => if n = 0 then s 0 else s (n : ℤ) + s (-(n : ℤ))) L := by
   let a : ℕ → ℂ := fun n => if n = 0 then s 0 else s (n : ℤ) + s (-(n : ℤ))
@@ -5801,7 +5801,7 @@ private lemma fourier_symm_sum_of_hasSum {s : ℤ → ℂ} {L : ℂ}
   rw [← hsum_eq]
   exact ha_summable.hasSum
 
-private lemma fourierCos_endpoints_pi {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f (Set.Icc 0 Real.pi)) :
+private lemma q169 {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f (Set.Icc 0 Real.pi)) :
     Summable (fun n => |fourierCosTerm Real.pi f 0 n|) ∧
     HasSum (fourierCosTerm Real.pi f 0) (f 0) ∧
     Summable (fun n => |fourierCosTerm Real.pi f Real.pi n|) ∧
@@ -6061,9 +6061,9 @@ private lemma fourierCos_endpoints_pi {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f
   have hptpi := has_pointwise_sum_fourier_series_of_summable hsummable_F ((Real.pi : ℝ) : AddCircle (2 * Real.pi))
   rw [hF0] at hpt0
   rw [hFpi] at hptpi
-  have hsym0 := fourier_symm_sum_of_hasSum hpt0 (hsummable_norm.congr (fun k => by
+  have hsym0 := q168 hpt0 (hsummable_norm.congr (fun k => by
     rw [norm_smul, fourier_apply, Circle.norm_coe, mul_one]))
-  have hsympi := fourier_symm_sum_of_hasSum hptpi (hsummable_norm.congr (fun k => by
+  have hsympi := q168 hptpi (hsummable_norm.congr (fun k => by
     rw [norm_smul, fourier_apply, Circle.norm_coe, mul_one]))
   have hterm0 : ∀ n : ℕ,
       (if n = 0 then fourierCoeff F 0 • fourier 0 (0 : AddCircle (2 * Real.pi))
@@ -6074,11 +6074,11 @@ private lemma fourierCos_endpoints_pi {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f
     cases n with
     | zero =>
       simp only [ite_true, fourier_zero, smul_eq_mul, hcoeff 0, Int.cast_zero, zero_mul, Real.cos_zero,
-        mul_one, fourierCosTerm_pi_zero]
+        mul_one, q165]
     | succ m =>
       simp only [Nat.succ_ne_zero, ite_false, fourier_eval_zero, smul_eq_mul, mul_one,
         hcoeff ((m + 1 : ℕ) : ℤ), hcoeff (-((m + 1 : ℕ) : ℤ)), Int.cast_neg, Int.cast_natCast,
-        neg_mul, Real.cos_neg, fourierCosTerm_pi_succ, mul_zero, Real.cos_zero, mul_one]
+        neg_mul, Real.cos_neg, q166, mul_zero, Real.cos_zero, mul_one]
       push_cast; ring
   have htermpi : ∀ n : ℕ,
       (if n = 0 then fourierCoeff F 0 • fourier 0 ((Real.pi : ℝ) : AddCircle (2 * Real.pi))
@@ -6099,11 +6099,11 @@ private lemma fourierCos_endpoints_pi {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f
     cases n with
     | zero =>
       simp only [ite_true, fourier_zero, smul_eq_mul, hcoeff 0, Int.cast_zero, zero_mul, Real.cos_zero,
-        mul_one, fourierCosTerm_pi_zero]
+        mul_one, q165]
     | succ m =>
       simp only [Nat.succ_ne_zero, ite_false, smul_eq_mul, hfourier_pi,
         hcoeff ((m + 1 : ℕ) : ℤ), hcoeff (-((m + 1 : ℕ) : ℤ)), Int.cast_neg, Int.cast_natCast,
-        neg_mul, Real.cos_neg, fourierCosTerm_pi_succ]
+        neg_mul, Real.cos_neg, q166]
       push_cast; ring
   have hsum0 : HasSum (fourierCosTerm Real.pi f 0) (f 0) := by
     have hC := Complex.reCLM.hasSum (hsym0.congr_fun (fun n => (hterm0 n).symm))
@@ -6117,11 +6117,11 @@ private lemma fourierCos_endpoints_pi {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f
     refine Summable.of_nonneg_of_le (fun _ => abs_nonneg _) (fun n => ?_) hnat
     cases n with
     | zero =>
-      rw [fourierCosTerm_pi_zero, Int.ofNat_zero, hcoeff 0, Complex.norm_real, Real.norm_eq_abs]
+      rw [q165, Int.ofNat_zero, hcoeff 0, Complex.norm_real, Real.norm_eq_abs]
       simp only [Int.cast_zero, zero_mul, Real.cos_zero, mul_one]
       linarith [abs_nonneg ((1 / Real.pi) * ∫ t in (0 : ℝ)..Real.pi, f t)]
     | succ m =>
-      rw [fourierCosTerm_pi_succ, hcoeff ((m + 1 : ℕ) : ℤ), Complex.norm_real, Real.norm_eq_abs]
+      rw [q166, hcoeff ((m + 1 : ℕ) : ℤ), Complex.norm_real, Real.norm_eq_abs]
       simp only [Int.cast_natCast, mul_zero, Real.cos_zero, mul_one]
       rw [show 2 / Real.pi * ∫ t in (0 : ℝ)..Real.pi, f t * Real.cos (((m + 1 : ℕ) : ℝ) * t) =
         2 * (1 / Real.pi * ∫ t in (0 : ℝ)..Real.pi, f t * Real.cos (((m + 1 : ℕ) : ℝ) * t)) by ring,
@@ -6129,9 +6129,9 @@ private lemma fourierCos_endpoints_pi {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f
   have habspi : Summable (fun n => |fourierCosTerm Real.pi f Real.pi n|) := by
     refine Summable.of_nonneg_of_le (fun _ => abs_nonneg _) (fun n => ?_) habs0
     cases n with
-    | zero => rw [fourierCosTerm_pi_zero, fourierCosTerm_pi_zero]
+    | zero => rw [q165, q165]
     | succ m =>
-      rw [fourierCosTerm_pi_succ, fourierCosTerm_pi_succ, mul_zero, Real.cos_zero, mul_one,
+      rw [q166, q166, mul_zero, Real.cos_zero, mul_one,
         abs_mul]
       have hle1 : |Real.cos (((m + 1 : ℕ) : ℝ) * Real.pi)| ≤ 1 := Real.abs_cos_le_one _
       calc |2 / Real.pi * ∫ t in (0 : ℝ)..Real.pi, f t * Real.cos (((m + 1 : ℕ) : ℝ) * t)| *
@@ -6141,7 +6141,7 @@ private lemma fourierCos_endpoints_pi {f : ℝ → ℝ} (hf : ContDiffOn ℝ 1 f
         _ = |2 / Real.pi * ∫ t in (0 : ℝ)..Real.pi, f t * Real.cos (((m + 1 : ℕ) : ℝ) * t)| := mul_one _
   exact ⟨habs0, hsum0, habspi, hsumpi⟩
 
-private lemma part6_fourierCos_endpoints (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ)
+private lemma q170 (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ)
     (hf : ContDiffOn ℝ 1 f (Set.Icc 0 a)) :
     Summable (fun n => |fourierCosTerm a f 0 n|) ∧
     HasSum (fourierCosTerm a f 0) (f 0) ∧
@@ -6157,15 +6157,15 @@ private lemma part6_fourierCos_endpoints (a : ℝ) (ha : 0 < a) (f : ℝ → ℝ
               mul_le_mul_of_nonneg_left ht.2 (div_nonneg ha.le Real.pi_pos.le)
           _ = a := div_mul_cancel₀ a Real.pi_ne_zero⟩
     exact hf.comp hmul hmaps
-  obtain ⟨habs0, hsum0, habspi, hsumpi⟩ := fourierCos_endpoints_pi hg
+  obtain ⟨habs0, hsum0, habspi, hsumpi⟩ := q169 hg
   have hfeq0 : fourierCosTerm a f 0 = fourierCosTerm Real.pi g 0 := by
-    ext n; simpa [g] using fourierCosTerm_rescale ha f 0 n
+    ext n; simpa [g] using q167 ha f 0 n
   have hfeqa : fourierCosTerm a f a = fourierCosTerm Real.pi g Real.pi := by
-    ext n; simpa [g, div_mul_cancel₀ _ ha.ne'] using fourierCosTerm_rescale ha f a n
+    ext n; simpa [g, div_mul_cancel₀ _ ha.ne'] using q167 ha f a n
   rw [hfeq0, hfeqa]
   exact ⟨habs0, by simpa [g] using hsum0, habspi, by simpa [g, div_mul_cancel₀ a Real.pi_ne_zero] using hsumpi⟩
 
-private lemma part6_chebyshev_endpoints (f : ℝ → ℝ) (hf : ContDiffOn ℝ 1 f (Set.Icc (-1) 1)) :
+private lemma q171 (f : ℝ → ℝ) (hf : ContDiffOn ℝ 1 f (Set.Icc (-1) 1)) :
     Summable (fun n => |chebyshevTerm f 1 n|) ∧
     HasSum (chebyshevTerm f 1) (f 1) ∧
     Summable (fun n => |chebyshevTerm f (-1) n|) ∧
@@ -6186,7 +6186,7 @@ private lemma part6_chebyshev_endpoints (f : ℝ → ℝ) (hf : ContDiffOn ℝ 1
       rw [h1, ← Polynomial.Chebyshev.integral_measureT,
         Polynomial.Chebyshev.integral_measureT_eq_integral_cos]
       congr 1; ext φ
-      simp only [g, chebyshevEigenfun, fourierCosEigenfun_pi, one_mul,
+      simp only [g, chebyshevEigenfun, q163, one_mul,
         Polynomial.Chebyshev.T_real_cos, Int.cast_natCast]
     have hden : ∫ t in (-1 : ℝ)..1, Real.sqrt (1 - t ^ 2)⁻¹ * (chebyshevEigenfun n t) ^ 2 =
         ∫ φ in (0 : ℝ)..Real.pi, 1 * (fourierCosEigenfun Real.pi n φ) ^ 2 := by
@@ -6196,17 +6196,17 @@ private lemma part6_chebyshev_endpoints (f : ℝ → ℝ) (hf : ContDiffOn ℝ 1
       rw [h1, ← Polynomial.Chebyshev.integral_measureT,
         Polynomial.Chebyshev.integral_measureT_eq_integral_cos]
       congr 1; ext φ
-      simp only [chebyshevEigenfun, fourierCosEigenfun_pi, one_mul,
+      simp only [chebyshevEigenfun, q163, one_mul,
         Polynomial.Chebyshev.T_real_cos, Int.cast_natCast]
     have heig : chebyshevEigenfun n x = fourierCosEigenfun Real.pi n θ := by
-      rw [hx, chebyshevEigenfun, Polynomial.Chebyshev.T_real_cos, Int.cast_natCast, fourierCosEigenfun_pi]
+      rw [hx, chebyshevEigenfun, Polynomial.Chebyshev.T_real_cos, Int.cast_natCast, q163]
     rw [hnum, hden, heig]
-  obtain ⟨habs0, hsum0, habspi, hsumpi⟩ := part6_fourierCos_endpoints Real.pi Real.pi_pos g hg
+  obtain ⟨habs0, hsum0, habspi, hsumpi⟩ := q170 Real.pi Real.pi_pos g hg
   rw [hterm_eq 1 0 Real.cos_zero.symm, hterm_eq (-1) Real.pi Real.cos_pi.symm]
   exact ⟨habs0, by simpa [g, Real.cos_zero] using hsum0, habspi, by simpa [g, Real.cos_pi] using hsumpi⟩
 
 /-- Full proof of `OMA.S_mo_266461.main`. -/
-theorem main_proof :
+theorem q172 :
     (StrictMono besselJ1Zero ∧
       Set.range besselJ1Zero = besselJ1PosZeros ∧
       Filter.Tendsto besselJ1Zero Filter.atTop Filter.atTop) ∧
@@ -6263,20 +6263,20 @@ theorem main_proof :
       HasSum (chebyshevTerm f 1) (f 1) ∧
       Summable (fun n => |chebyshevTerm f (-1) n|) ∧
       HasSum (chebyshevTerm f (-1)) (f (-1))) :=
-  ⟨⟨strictMono_besselJ1Zero, range_besselJ1Zero, tendsto_besselJ1Zero_atTop⟩,
-   part1_spectral_properties,
-   part2_systemB_iff,
-   part2_systemB_I0_fails,
-   fun _ ha _ hf => besselA_endpoint_a ha hf,
-   fun _ ha _ hf => besselA_endpoint_zero ha hf,
-   part4_besselI0_benchmark,
-   part5_sharpness,
-   weightedTerm_forced_endpoint_iff,
-   part6_fourierSin_iff,
-   part6_fourierCos_endpoints,
-   part6_chebyshev_endpoints⟩
+  ⟨⟨q63, q66, q65⟩,
+   q124,
+   q125,
+   q126,
+   fun _ ha _ hf => q142 ha hf,
+   fun _ ha _ hf => q158 ha hf,
+   q159,
+   q161,
+   q120,
+   q162,
+   q170,
+   q171⟩
 
 end OMA.P_mo_266461
 
 theorem OMA.solution : type_of% @OMA.S_mo_266461.main :=
-  OMA.P_mo_266461.main_proof
+  OMA.P_mo_266461.q172

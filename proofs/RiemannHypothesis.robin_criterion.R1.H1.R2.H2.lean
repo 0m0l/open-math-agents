@@ -1,744 +1,432 @@
 import OMAReductions.R_RiemannHypothesis_robin_criterion_R1_H1_R2
+-- Adapted from proofs/RiemannHypothesis.robin_criterion_rhs.R1.H2.lean (original credit: upstream contributor).
 import Mathlib
 
-/-!
-Proof of `RiemannHypothesis.robin_criterion.R1.H1.R2.H2`:
-Robin's inequality holds for every integer `5040 < n < 131072`.
-Uses the multiplicative weight `W(n) = (σ₁(n)/n)^28 / n` bounded in three regimes
-(`(5040, 10079]`, `[10080, 15119]`, `[15120, 131071]`) and a 17-interval `log log` step chain.
--/
+private lemma robin_exp_rat_lt {k d : ℕ} {x : ℝ} (hd : d ≠ 0) (hx : 0 ≤ x)
+    (test : (2.7183 : ℝ) ^ k < x ^ d) : Real.exp ((k : ℝ) / d) < x := by
+  by_contra! h
+  have hpow := pow_le_pow_left₀ hx h d
+  rw [← Real.exp_nat_mul] at hpow
+  have ident : (d : ℝ) * ((k : ℝ) / d) = k := by field_simp
+  rw [ident, show Real.exp (k : ℝ) = Real.exp 1 ^ k by simp] at hpow
+  have he : Real.exp 1 ≤ 2.7183 := by linarith [Real.exp_one_lt_d9]
+  exact (not_lt_of_ge (hpow.trans (pow_le_pow_left₀ (Real.exp_pos _).le he k))) test
 
-namespace OMA.R_RiemannHypothesis_robin_criterion_R1_H1_R2.ProofH2
 
-open Real
+/-! Enumerate the divisors supported on the primes at most seventeen. -/
+namespace OMA.RobinFinite
+
+open Finset
+
+abbrev Row := ℕ × ℕ × ℕ
+
+def primes : List ℕ := [2,3,5,7,11,13,17]
+
+def geom (p e : ℕ) : ℕ := ∑ i ∈ range (e+1), p^i
+
+def extend (p e : ℕ) (r : Row) : Row :=
+  (p^e*r.1, geom p e*r.2.1, (if e=0 then 0 else 1)+r.2.2)
+
+def assemble (e : ℕ → ℕ) : List ℕ → Row
+  | [] => (1,1,0)
+  | p::ps => extend p (e p) (assemble e ps)
+
+def rows : List ℕ → List Row
+  | [] => [(1,1,0)]
+  | p::ps => (rows ps).flatMap fun r =>
+      ((List.range 17).map fun e => extend p e r).filter fun u => u.1 < 131072
+
+theorem assembled_mem {ps : List ℕ} {e : ℕ→ℕ}
+    (primeLower : ∀ p∈ps, 2≤p)
+    (powers : ∀ p∈ps, e p<17)
+    (fit : (assemble e ps).1<131072) :
+    assemble e ps ∈ rows ps := by
+  induction ps with
+  | nil => simp [assemble,rows]
+  | cons p ps ih =>
+    have hpos : 0<p^e p := pow_pos (by have := primeLower p (by simp); omega) _
+    have htail : (assemble e ps).1<131072 := by
+      have h := Nat.le_mul_of_pos_left (assemble e ps).1 hpos
+      change p^e p*(assemble e ps).1<131072 at fit
+      exact h.trans_lt fit
+    have hm := ih (fun q h => primeLower q (List.mem_cons_of_mem _ h))
+      (fun q h => powers q (List.mem_cons_of_mem _ h)) htail
+    apply List.mem_flatMap.mpr
+    refine ⟨assemble e ps,hm,List.mem_filter.mpr ⟨?_,by simpa using fit⟩⟩
+    exact List.mem_map.mpr ⟨e p,List.mem_range.mpr (powers p (by simp)),rfl⟩
+
+structure Band where
+  lower : ℕ
+  upper : ℕ
+  num : ℕ
+  den : ℕ
+
+def fits (b : Band) (r : Row) (j : ℕ) : Prop :=
+  4≤r.2.2+j ∧ r.1*19^j≤b.upper ∧ (j=0 → b.lower≤r.1)
+
+private instance (b : Band) (r : Row) (j : ℕ) : Decidable (fits b r j) := by unfold fits; infer_instance
+
+def boundedBy (b : Band) (r : Row) (j : ℕ) : Prop :=
+  b.den*r.2.1*19^j ≤ b.num*r.1*18^j
+
+private instance (b : Band) (r : Row) (j : ℕ) : Decidable (boundedBy b r j) := by unfold boundedBy; infer_instance
+
+def check (b : Band) : Bool :=
+  (rows primes).all fun r =>
+    (List.range 5).all fun j => decide (fits b r j → boundedBy b r j)
+
+theorem check_correct {b : Band} (h : check b = true) {r : Row} (mem : r ∈ rows primes)
+    {j : ℕ} (small : j<5) (hf : fits b r j) : boundedBy b r j := by
+  unfold check at h
+  have h₁ := List.all_eq_true.mp h _ mem
+  have h₂ := List.all_eq_true.mp h₁ _ (List.mem_range.mpr small)
+  exact of_decide_eq_true h₂ hf
+
 open scoped ArithmeticFunction.sigma
 
-private noncomputable def W (n : ℕ) : ℚ :=
-  ((σ 1 n : ℚ) / (n : ℚ)) ^ 28 / (n : ℚ)
+private theorem assembled_fields (ps : List ℕ) (nd : ps.Nodup) (e : ℕ→ℕ) :
+    (assemble e ps).1 = ∏ p ∈ ps.toFinset, p^e p ∧
+    (assemble e ps).2.1 = ∏ p ∈ ps.toFinset, geom p (e p) ∧
+    (assemble e ps).2.2 = (ps.toFinset.filter fun p => e p ≠ 0).card := by
+  induction ps with
+  | nil => simp [assemble]
+  | cons p ps ih =>
+    obtain ⟨hnd, htail⟩ := List.nodup_cons.mp nd
+    obtain ⟨hm, hg, hc⟩ := ih htail
+    have hp : p ∉ ps.toFinset := by simpa using hnd
+    have hf : p ∉ ps.toFinset.filter (fun p => e p ≠ 0) :=
+      fun h => hp (Finset.mem_filter.mp h).1
+    simp only [assemble, extend, List.toFinset_cons, Finset.prod_insert hp,hm,hg,hc,true_and]
+    rw [Finset.filter_insert]
+    by_cases h : e p=0 <;> simp [h, Finset.card_insert_of_notMem hf, Nat.add_comm]
 
-private lemma sigma_one_pos {n : ℕ} (hn : 0 < n) : 0 < σ 1 n := by
-  rw [ArithmeticFunction.sigma_apply]
-  have h1 : 1 ∈ n.divisors := Nat.mem_divisors.mpr ⟨one_dvd n, hn.ne'⟩
-  have hle : (1 : ℕ) ^ 1 ≤ ∑ d ∈ n.divisors, d ^ 1 :=
-    Finset.single_le_sum (f := fun d : ℕ => d ^ 1) (fun _ _ => Nat.zero_le _) h1
-  omega
+private theorem roster_prime : ∀ p ∈ primes, Nat.Prime p := by decide +kernel
+private theorem roster_complete : ∀ p : Fin 19, p.val.Prime → p.val ∈ primes := by decide +kernel
+private theorem roster_nodup : primes.Nodup := by decide
 
-private lemma W_pos {n : ℕ} (hn : 0 < n) : 0 < W n := by
-  unfold W
-  have h1 : (0 : ℚ) < (σ 1 n : ℚ) := by exact_mod_cast sigma_one_pos hn
-  have h2 : (0 : ℚ) < (n : ℚ) := by exact_mod_cast hn
-  positivity
+private theorem big_ge {p : ℕ} (prime : p.Prime) (out : p ∉ primes.toFinset) :
+    19 ≤ p := by
+  by_contra! h
+  exact out (List.mem_toFinset.mpr (roster_complete ⟨p,h⟩ prime))
 
-private lemma W_one : W 1 = 1 := by
-  unfold W
-  simp
+private theorem bigFactor (p k : ℕ) (h : 19≤p) : geom p k*18 ≤ p^k*19 := by
+  have hp : (19:ℝ) ≤ p := by exact_mod_cast h
+  have ratio : (p:ℝ)/((p:ℝ)-1) ≤ 19/18 := by
+    rw [div_le_iff₀ (by linarith)]
+    linarith
+  have geomReal : (∑ i ∈ range (k+1), (p:ℝ)^i) ≤ (p:ℝ)^k*((p:ℝ)/((p:ℝ)-1)) := by
+    rw [← mul_div_assoc,le_div_iff₀ (by linarith),geom_sum_mul,pow_succ]
+    linarith
+  have hsum := geomReal.trans (mul_le_mul_of_nonneg_left ratio (by positivity : (0:ℝ)≤(p:ℝ)^k))
+  have hcast : (↑(geom p k) : ℝ)*18 ≤ (p:ℝ)^k*19 := by
+    have h' := (le_div_iff₀ (by norm_num : (0:ℝ)<18)).mp
+      (show (↑(geom p k):ℝ) ≤ (p:ℝ)^k*19/18 by
+        unfold geom
+        push_cast
+        simpa only [mul_div_assoc] using hsum)
+    exact h'
+  exact_mod_cast hcast
 
-private lemma W_mul_of_coprime {m n : ℕ} (h : m.Coprime n) : W (m * n) = W m * W n := by
-  unfold W
-  have hsig : σ 1 (m * n) = σ 1 m * σ 1 n :=
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
-  rw [hsig]
-  push_cast
-  ring
+private theorem prod_factor_split (F S : Finset ℕ) (f : ℕ→ℕ)
+    (neutral : ∀ p, p∉F → f p=1) :
+    (∏ p ∈ F, f p) = (∏ p ∈ S, f p)*(∏ p ∈ F \ S, f p) := by
+  let A := F ∩ S
+  have hA : A ⊆ F := Finset.inter_subset_left
+  have hA' : A ⊆ S := Finset.inter_subset_right
+  have hs : (∏ p ∈ A, f p) = ∏ p ∈ S, f p := by
+    apply Finset.prod_subset hA'
+    intro p hs ha
+    exact neutral p (fun hf => ha (Finset.mem_inter.mpr ⟨hf,hs⟩))
+  have hd : F \ A = F \ S := by
+    ext p
+    simp only [A, Finset.mem_sdiff, Finset.mem_inter]
+    tauto
+  have h := Finset.prod_sdiff (f := f) hA
+  rw [hd,hs,mul_comm] at h
+  exact h.symm
 
-private lemma geom_sum_nat (p k : ℕ) (hp : 1 ≤ p) :
-    (p - 1) * (∑ i ∈ Finset.range (k + 1), p ^ i) + 1 = p ^ (k + 1) := by
-  induction k with
-  | zero =>
-    simp
+set_option maxHeartbeats 1000000 in
+theorem sigma_envelope (b : Band) (pass : check b = true) {n : ℕ}
+    (nz : n≠0) (clip : n<131072) (hn₁ : b.lower≤n) (hn₂ : n≤b.upper)
+    (many : 4≤n.primeFactors.card) : b.den*(σ 1 n)≤b.num*n := by
+  let pset := primes.toFinset
+  let e (p : ℕ) := n.factorization p
+  let r := assemble e primes
+  let big := n.primeFactors \ pset
+  let j := big.card
+  let q := ∏ p ∈ big, p^e p
+  let t := ∏ p ∈ big, geom p (e p)
+  have fields := assembled_fields primes roster_nodup e
+  have hsmall (p : ℕ) (h : p∉n.primeFactors) : e p=0 := by
+    exact Finsupp.notMem_support_iff.mp (by simpa only [Nat.support_factorization] using h)
+  have hn : n = r.1*q := by
+    rw [fields.1]
+    exact (Nat.prod_primeFactors_pow_factorization nz).trans
+      (prod_factor_split n.primeFactors pset (fun p => p^e p) (fun p hp => by simp [hsmall p hp]))
+  have hs : σ 1 n = r.2.1*t := by
+    rw [ArithmeticFunction.sigma_one_apply,Nat.sum_divisors nz,fields.2.1]
+    exact prod_factor_split n.primeFactors pset (fun p => geom p (e p))
+      (fun p hp => by simp [geom,hsmall p hp])
+  have both : (pset.filter fun p => e p≠0)=n.primeFactors∩pset := by
+    ext p
+    simp only [Finset.mem_filter,Finset.mem_inter]
+    have h : e p≠0 ↔ p∈n.primeFactors := by
+      change n.factorization p≠0 ↔ p∈n.primeFactors
+      rw [← Finsupp.mem_support_iff,Nat.support_factorization]
+    rw [h,and_comm]
+  have card : r.2.2+j=n.primeFactors.card := by
+    rw [fields.2.2,both]
+    exact Finset.card_inter_add_card_sdiff n.primeFactors pset
+  have exponent : ∀ p∈primes, e p<17 := by
+    intro p hp
+    have prime := roster_prime p hp
+    have hnpos : 0<n := Nat.pos_of_ne_zero nz
+    have bound : p^e p≤n :=
+      Nat.le_of_dvd hnpos ((prime.pow_dvd_iff_le_factorization nz).mpr (le_refl _))
+    by_contra! h
+    have lp : 2^17≤p^17 := Nat.pow_le_pow_left prime.two_le _
+    have rp : p^17≤p^e p := Nat.pow_le_pow_right (by have := prime.two_le; omega) h
+    exact (not_le_of_gt clip) (lp.trans (rp.trans bound))
+  have positive : ∀ p∈big, 19≤p ∧ 0<e p := by
+    intro p hp
+    obtain ⟨hm,out⟩ := Finset.mem_sdiff.mp hp
+    exact ⟨big_ge (Nat.prime_of_mem_primeFactors hm) out,
+      Nat.pos_of_ne_zero (Finsupp.mem_support_iff.mp (by simpa only [Nat.support_factorization] using hm))⟩
+  have lowerQ : 19^j≤q := by
+    change 19^big.card ≤ ∏ p ∈ big, p^e p
+    rw [← Finset.prod_const]
+    apply Finset.prod_le_prod'
+    intro p hp
+    obtain ⟨h1,h2⟩ := positive p hp
+    exact h1.trans (by
+      calc p = p^1 := by simp
+        _ ≤ p^e p := Nat.pow_le_pow_right (by omega) h2)
+  have boundBig : t*18^j≤q*19^j := by
+    change (∏ p ∈ big, geom p (e p))*18^big.card ≤ (∏ p ∈ big, p^e p)*19^big.card
+    rw [← Finset.prod_const (b := 18) (s := big),← Finset.prod_const (b := 19) (s := big),
+        ← Finset.prod_mul_distrib,← Finset.prod_mul_distrib]
+    exact Finset.prod_le_prod' fun p hp => bigFactor p _ (positive p hp).1
+  have qpos : 0<q := (pow_pos (by decide) _).trans_le lowerQ
+  have fit : r.1<131072 :=
+    (Nat.le_mul_of_pos_right _ qpos).trans_lt (hn.symm ▸ clip)
+  have rpos : 0<r.1 := by
+    by_contra! h
+    rw [Nat.eq_zero_of_le_zero h,zero_mul] at hn
+    exact nz hn
+  have small : j<5 := by
+    by_contra! hl
+    have hpow : 19^5≤19^j := Nat.pow_le_pow_right (by decide) hl
+    have qn : q≤n := hn.symm ▸ Nat.le_mul_of_pos_left q rpos
+    have := hpow.trans (lowerQ.trans qn)
+    norm_num at this
     omega
-  | succ k ih =>
-    rw [Finset.sum_range_succ, Nat.mul_add, Nat.add_right_comm, ih]
-    have hmul : p ^ (k + 1) + (p - 1) * p ^ (k + 1) = p * p ^ (k + 1) := by
-      have h1 : 1 + (p - 1) = p := by omega
-      calc p ^ (k + 1) + (p - 1) * p ^ (k + 1)
-          = (1 + (p - 1)) * p ^ (k + 1) := by ring
-        _ = p * p ^ (k + 1) := by rw [h1]
-    rw [hmul]
-    ring
+  have mem : r ∈ rows primes := assembled_mem (fun p hp => (roster_prime p hp).two_le) exponent fit
+  have hfit : fits b r j := by
+    refine ⟨by rw [card]; exact many, ?_, ?_⟩
+    · exact (Nat.mul_le_mul_left r.1 lowerQ).trans (hn ▸ hn₂)
+    · intro hz
+      have empty : big=∅ := Finset.card_eq_zero.mp hz
+      have he : q=1 := by simp [q,empty]
+      simpa [hn,he] using hn₁
+  have hb := check_correct pass mem small hfit
+  unfold boundedBy at hb
+  have hFull : b.den*(σ 1 n)*18^j≤b.num*n*18^j := by
+    calc
+      _ = b.den*r.2.1*(t*18^j) := by rw [hs]; ring
+      _ ≤ b.den*r.2.1*(q*19^j) := Nat.mul_le_mul_left _ boundBig
+      _ = (b.den*r.2.1*19^j)*q := by ring
+      _ ≤ (b.num*r.1*18^j)*q := Nat.mul_le_mul_right _ hb
+      _ = _ := by rw [hn]; ring
+  exact Nat.le_of_mul_le_mul_right hFull (pow_pos (by decide) _)
 
-private lemma sigma_prime_pow_formula {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (p - 1) * σ 1 (p ^ k) + 1 = p ^ (k + 1) := by
-  have hsum : σ 1 (p ^ k) = ∑ i ∈ Finset.range (k + 1), p ^ i := by
-    rw [ArithmeticFunction.sigma_apply, Nat.divisors_prime_pow hp, Finset.sum_map]
-    simp
-  rw [hsum]
-  exact geom_sum_nat p k hp.one_le
+open Real
 
-private lemma sigma_prime_pow_div_lt {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    (σ 1 (p ^ k) : ℚ) / (p ^ k : ℚ) < (p : ℚ) / ((p : ℚ) - 1) := by
-  have hform := sigma_prime_pow_formula hp k
-  have hp1 : (1 : ℚ) < (p : ℚ) := by exact_mod_cast hp.one_lt
-  have hpm1 : (0 : ℚ) < (p : ℚ) - 1 := sub_pos.mpr hp1
-  have hpk : (0 : ℚ) < (p ^ k : ℚ) := by positivity
-  have hlt_nat : (p - 1) * σ 1 (p ^ k) < p ^ (k + 1) := by omega
-  have hlt : ((p : ℚ) - 1) * (σ 1 (p ^ k) : ℚ) < (p : ℚ) * (p ^ k : ℚ) := by
-    have hsub : ((p - 1 : ℕ) : ℚ) = (p : ℚ) - 1 := Nat.cast_sub hp.one_le
-    have hcast : (((p - 1) * σ 1 (p ^ k) : ℕ) : ℚ) < ((p ^ (k + 1) : ℕ) : ℚ) := by
-      exact_mod_cast hlt_nat
-    push_cast at hcast
-    rw [hsub] at hcast
-    simpa [pow_succ'] using hcast
-  rw [div_lt_div_iff₀ hpk hpm1]
+private theorem expConstant : (44:ℝ)/25 < exp eulerMascheroniConstant := by
+  have hr : (5:ℚ) < harmonic 83 := by norm_num
+  have hr' : (5:ℝ) < (harmonic 83:ℝ) := by exact_mod_cast hr
+  have hγ : (harmonic 83:ℝ)-log 84 < eulerMascheroniConstant := by
+    simpa only [eulerMascheroniSeq,Nat.cast_ofNat,show (83:ℝ)+1=84 by norm_num]
+      using eulerMascheroniSeq_lt_eulerMascheroniConstant 83
+  have he := exp_lt_exp.mpr ((sub_lt_sub_right hr' (log 84)).trans hγ)
+  rw [exp_sub,exp_log (by norm_num : (0:ℝ)<84)] at he
+  have hpow : (2.718:ℝ)^5 ≤ exp 5 := by
+    rw [show exp 5 = exp 1^5 by simp]
+    exact pow_le_pow_left₀ (by norm_num) (by linarith [exp_one_gt_d9]) _
+  norm_num at hpow
   linarith
 
-private lemma W_prime_pow_lt_of_ge {p : ℕ} (hp : p.Prime) {k kt : ℕ} (hk : kt ≤ k) :
-    W (p ^ k) < ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 / (p ^ kt : ℚ) := by
-  unfold W
-  push_cast
-  have hratio : (σ 1 (p ^ k) : ℚ) / (p ^ k : ℚ) < (p : ℚ) / ((p : ℚ) - 1) :=
-    sigma_prime_pow_div_lt hp k
-  have hratio_nonneg : (0 : ℚ) ≤ (σ 1 (p ^ k) : ℚ) / (p ^ k : ℚ) := by positivity
-  have hpow : ((σ 1 (p ^ k) : ℚ) / (p ^ k : ℚ)) ^ 28 < ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 :=
-    pow_lt_pow_left₀ hratio hratio_nonneg (by decide)
-  have hpk_ge : (p ^ kt : ℚ) ≤ (p ^ k : ℚ) := by
-    exact_mod_cast Nat.pow_le_pow_right hp.pos hk
-  have hkt_pos : (0 : ℚ) < (p ^ kt : ℚ) := by exact_mod_cast Nat.pow_pos hp.pos
-  have hpk_pos : (0 : ℚ) < (p ^ k : ℚ) := lt_of_lt_of_le hkt_pos hpk_ge
-  have h1 : ((σ 1 (p ^ k) : ℚ) / (p ^ k : ℚ)) ^ 28 / (p ^ k : ℚ)
-      < ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 / (p ^ k : ℚ) :=
-    div_lt_div_of_pos_right hpow hpk_pos
-  have h2 : ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 / (p ^ k : ℚ)
-      ≤ ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 / (p ^ kt : ℚ) :=
-    div_le_div_of_nonneg_left (by
-      have hp1 : (1 : ℚ) < (p : ℚ) := by exact_mod_cast hp.one_lt
-      exact pow_nonneg (div_nonneg (by linarith) (by linarith)) 28) hkt_pos hpk_ge
-  exact lt_of_lt_of_le h1 h2
-
-private lemma W_prime_ge_13_lt_one {p k : ℕ} (hp : p.Prime) (hp13 : 13 ≤ p) (hk : 1 ≤ k) :
-    W (p ^ k) < 1 := by
-  have h1 := W_prime_pow_lt_of_ge hp hk
-  have hp_q : (13 : ℚ) ≤ (p : ℚ) := by exact_mod_cast hp13
-  have hfrac : (p : ℚ) / ((p : ℚ) - 1) ≤ (13 : ℚ) / 12 := by
-    rw [div_le_div_iff₀ (by linarith) (by norm_num)]
-    linarith
-  have hpow : ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 ≤ ((13 : ℚ) / 12) ^ 28 :=
-    pow_le_pow_left₀ (div_nonneg (by linarith) (by linarith)) hfrac 28
-  have hdiv : ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 / (p ^ 1 : ℚ) ≤ ((13 : ℚ) / 12) ^ 28 / 13 := by
-    rw [pow_one]
-    calc ((p : ℚ) / ((p : ℚ) - 1)) ^ 28 / (p : ℚ)
-        ≤ ((13 : ℚ) / 12) ^ 28 / (p : ℚ) := div_le_div_of_nonneg_right hpow (by linarith)
-      _ ≤ ((13 : ℚ) / 12) ^ 28 / 13 := div_le_div_of_nonneg_left (by positivity) (by norm_num) hp_q
-  have hnum : ((13 : ℚ) / 12) ^ 28 / 13 < 1 := by norm_num
-  linarith
-
-private lemma sigma_2_pow (k : ℕ) : σ 1 (2 ^ k) = 2 ^ (k + 1) - 1 := by
-  have h := sigma_prime_pow_formula Nat.prime_two k
-  omega
-
-private lemma W_two_bounds (k : ℕ) :
-    W (2 ^ k) ≤ W (2 ^ 4) ∧
-    ((k ≤ 2 ∨ 6 ≤ k) → W (2 ^ k) ≤ (68 : ℚ) / 100 * W (2 ^ 4)) ∧
-    ((k ≠ 3 ∧ k ≠ 4) → W (2 ^ k) ≤ (79 : ℚ) / 100 * W (2 ^ 4)) := by
-  have hW4 : W (2 ^ 4) = ((31 : ℚ) / 16) ^ 28 / 16 := by
-    unfold W; rw [sigma_2_pow 4]; norm_num
-  have hW4_pos : 0 < W (2 ^ 4) := W_pos (by positivity)
-  have h68 : (k ≤ 2 ∨ 6 ≤ k) → W (2 ^ k) ≤ (68 : ℚ) / 100 * W (2 ^ 4) := by
-    intro hk
-    rcases hk with hk2 | hk6
-    · interval_cases k
-      · rw [hW4]; unfold W; rw [sigma_2_pow 0]; norm_num
-      · rw [hW4]; unfold W; rw [sigma_2_pow 1]; norm_num
-      · rw [hW4]; unfold W; rw [sigma_2_pow 2]; norm_num
-    · have hb := W_prime_pow_lt_of_ge Nat.prime_two hk6
-      rw [hW4]
-      have hnum : ((2 : ℚ) / ((2 : ℚ) - 1)) ^ 28 / (2 ^ 6 : ℚ) ≤
-          (68 : ℚ) / 100 * (((31 : ℚ) / 16) ^ 28 / 16) := by norm_num
-      linarith
-  have h79 : (k ≠ 3 ∧ k ≠ 4) → W (2 ^ k) ≤ (79 : ℚ) / 100 * W (2 ^ 4) := by
-    rintro ⟨h3, h4⟩
-    by_cases h5 : k = 5
-    · subst h5; rw [hW4]; unfold W; rw [sigma_2_pow 5]; norm_num
-    · have hcase : k ≤ 2 ∨ 6 ≤ k := by omega
-      have h := h68 hcase
-      exact le_trans h (mul_le_mul_of_nonneg_right (by norm_num) hW4_pos.le)
-  refine ⟨?_, h68, h79⟩
-  by_cases h4 : k = 4
-  · rw [h4]
-  · by_cases h3 : k = 3
-    · subst h3; rw [hW4]; unfold W; rw [sigma_2_pow 3]; norm_num
-    · have h := h79 ⟨h3, h4⟩
-      have hle : (79 : ℚ) / 100 * W (2 ^ 4) ≤ 1 * W (2 ^ 4) :=
-        mul_le_mul_of_nonneg_right (by norm_num) hW4_pos.le
-      rw [one_mul] at hle
-      exact le_trans h hle
-
-private lemma W_three_bounds (k : ℕ) :
-    W (3 ^ k) ≤ W (3 ^ 2) ∧ (k ≠ 2 → W (3 ^ k) ≤ (68 : ℚ) / 100 * W (3 ^ 2)) := by
-  have hs0 : σ 1 (3 ^ 0) = 1 := by have h := sigma_prime_pow_formula Nat.prime_three 0; omega
-  have hs1 : σ 1 (3 ^ 1) = 4 := by have h := sigma_prime_pow_formula Nat.prime_three 1; omega
-  have hs2 : σ 1 (3 ^ 2) = 13 := by have h := sigma_prime_pow_formula Nat.prime_three 2; omega
-  have hs3 : σ 1 (3 ^ 3) = 40 := by have h := sigma_prime_pow_formula Nat.prime_three 3; omega
-  have hW2 : W (3 ^ 2) = ((13 : ℚ) / 9) ^ 28 / 9 := by
-    unfold W; rw [hs2]; norm_num
-  have hW2_pos : 0 < W (3 ^ 2) := W_pos (by positivity)
-  have h68 : k ≠ 2 → W (3 ^ k) ≤ (68 : ℚ) / 100 * W (3 ^ 2) := by
-    intro hk
-    by_cases h4 : 4 ≤ k
-    · have hb := W_prime_pow_lt_of_ge Nat.prime_three h4
-      rw [hW2]
-      have hnum : ((3 : ℚ) / ((3 : ℚ) - 1)) ^ 28 / (3 ^ 4 : ℚ) ≤
-          (68 : ℚ) / 100 * (((13 : ℚ) / 9) ^ 28 / 9) := by norm_num
-      linarith
-    · interval_cases k
-      · rw [hW2]; unfold W; rw [hs0]; norm_num
-      · rw [hW2]; unfold W; rw [hs1]; norm_num
-      · contradiction
-      · rw [hW2]; unfold W; rw [hs3]; norm_num
-  refine ⟨?_, h68⟩
-  by_cases h2 : k = 2
-  · rw [h2]
-  · have h := h68 h2
-    have hle : (68 : ℚ) / 100 * W (3 ^ 2) ≤ 1 * W (3 ^ 2) :=
-      mul_le_mul_of_nonneg_right (by norm_num) hW2_pos.le
-    rw [one_mul] at hle
-    exact le_trans h hle
-
-private lemma W_five_bounds (k : ℕ) :
-    W (5 ^ k) ≤ W (5 ^ 1) ∧ (k ≠ 1 → W (5 ^ k) ≤ (68 : ℚ) / 100 * W (5 ^ 1)) := by
-  have hs0 : σ 1 (5 ^ 0) = 1 := by have h := sigma_prime_pow_formula Nat.prime_five 0; omega
-  have hs1 : σ 1 (5 ^ 1) = 6 := by have h := sigma_prime_pow_formula Nat.prime_five 1; omega
-  have hW1 : W (5 ^ 1) = ((6 : ℚ) / 5) ^ 28 / 5 := by
-    unfold W; rw [hs1]; norm_num
-  have hW1_pos : 0 < W (5 ^ 1) := W_pos (by positivity)
-  have h68 : k ≠ 1 → W (5 ^ k) ≤ (68 : ℚ) / 100 * W (5 ^ 1) := by
-    intro hk
-    by_cases h2 : 2 ≤ k
-    · have hb := W_prime_pow_lt_of_ge Nat.prime_five h2
-      rw [hW1]
-      have hnum : ((5 : ℚ) / ((5 : ℚ) - 1)) ^ 28 / (5 ^ 2 : ℚ) ≤
-          (68 : ℚ) / 100 * (((6 : ℚ) / 5) ^ 28 / 5) := by norm_num
-      linarith
-    · interval_cases k
-      · rw [hW1]; unfold W; rw [hs0]; norm_num
-      · contradiction
-  refine ⟨?_, h68⟩
-  by_cases h1 : k = 1
-  · rw [h1]
-  · have h := h68 h1
-    have hle : (68 : ℚ) / 100 * W (5 ^ 1) ≤ 1 * W (5 ^ 1) :=
-      mul_le_mul_of_nonneg_right (by norm_num) hW1_pos.le
-    rw [one_mul] at hle
-    exact le_trans h hle
-
-private lemma W_seven_bounds (k : ℕ) :
-    W (7 ^ k) ≤ W (7 ^ 1) ∧ (k ≠ 1 → W (7 ^ k) ≤ (68 : ℚ) / 100 * W (7 ^ 1)) := by
-  have hp7 : Nat.Prime 7 := by decide
-  have hs0 : σ 1 (7 ^ 0) = 1 := by have h := sigma_prime_pow_formula hp7 0; omega
-  have hs1 : σ 1 (7 ^ 1) = 8 := by have h := sigma_prime_pow_formula hp7 1; omega
-  have hW1 : W (7 ^ 1) = ((8 : ℚ) / 7) ^ 28 / 7 := by
-    unfold W; rw [hs1]; norm_num
-  have hW1_pos : 0 < W (7 ^ 1) := W_pos (by positivity)
-  have h68 : k ≠ 1 → W (7 ^ k) ≤ (68 : ℚ) / 100 * W (7 ^ 1) := by
-    intro hk
-    by_cases h2 : 2 ≤ k
-    · have hb := W_prime_pow_lt_of_ge hp7 h2
-      rw [hW1]
-      have hnum : ((7 : ℚ) / ((7 : ℚ) - 1)) ^ 28 / (7 ^ 2 : ℚ) ≤
-          (68 : ℚ) / 100 * (((8 : ℚ) / 7) ^ 28 / 7) := by norm_num
-      linarith
-    · interval_cases k
-      · rw [hW1]; unfold W; rw [hs0]; norm_num
-      · contradiction
-  refine ⟨?_, h68⟩
-  by_cases h1 : k = 1
-  · rw [h1]
-  · have h := h68 h1
-    have hle : (68 : ℚ) / 100 * W (7 ^ 1) ≤ 1 * W (7 ^ 1) :=
-      mul_le_mul_of_nonneg_right (by norm_num) hW1_pos.le
-    rw [one_mul] at hle
-    exact le_trans h hle
-
-private lemma W_eleven_le (k : ℕ) : W (11 ^ k) ≤ W (11 ^ 1) := by
-  have hp11 : Nat.Prime 11 := by decide
-  have hs0 : σ 1 (11 ^ 0) = 1 := by have h := sigma_prime_pow_formula hp11 0; omega
-  have hs1 : σ 1 (11 ^ 1) = 12 := by have h := sigma_prime_pow_formula hp11 1; omega
-  have hW1 : W (11 ^ 1) = ((12 : ℚ) / 11) ^ 28 / 11 := by
-    unfold W; rw [hs1]; norm_num
-  by_cases h1 : k = 1
-  · rw [h1]
-  · by_cases h2 : 2 ≤ k
-    · have hb := W_prime_pow_lt_of_ge hp11 h2
-      rw [hW1]
-      have hnum : ((11 : ℚ) / ((11 : ℚ) - 1)) ^ 28 / (11 ^ 2 : ℚ) < ((12 : ℚ) / 11) ^ 28 / 11 := by
-        norm_num
-      linarith
-    · interval_cases k
-      · rw [hW1]; unfold W; rw [hs0]; norm_num
-      · contradiction
-
-private lemma split_prime_pow_aux {p : ℕ} (hp : p.Prime) :
-    ∀ n : ℕ, 0 < n → ∃ k r : ℕ, 0 < r ∧ n = p ^ k * r ∧ (p ^ k).Coprime r ∧ ¬ p ∣ r := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    intro hn
-    by_cases hd : p ∣ n
-    · obtain ⟨m, rfl⟩ := hd
-      have hm_pos : 0 < m := by
-        by_contra h0
-        have : m = 0 := by omega
-        subst this
-        simp at hn
-      have hm_lt : m < p * m := by nlinarith [hp.two_le]
-      obtain ⟨k, r, hr, hmr, hcop, hnd⟩ := ih m hm_lt hm_pos
-      refine ⟨k + 1, r, hr, ?_, ?_, hnd⟩
-      · rw [hmr, pow_succ']; ring
-      · exact Nat.Coprime.pow_left (k + 1) (hp.coprime_iff_not_dvd.mpr hnd)
-    · exact ⟨0, n, hn, by simp, by simp, hd⟩
-
-private lemma split_prime_pow {p n : ℕ} (hp : p.Prime) (hn : 0 < n) :
-    ∃ k r : ℕ, 0 < r ∧ n = p ^ k * r ∧ (p ^ k).Coprime r ∧ ¬ p ∣ r :=
-  split_prime_pow_aux hp n hn
-
-private lemma prime_ge_13_of_not_small {p : ℕ} (hp : p.Prime)
-    (h2 : p ≠ 2) (h3 : p ≠ 3) (h5 : p ≠ 5) (h7 : p ≠ 7) (h11 : p ≠ 11) : 13 ≤ p := by
-  by_contra h
-  have hlt : p < 13 := by omega
-  interval_cases p <;> first | contradiction | norm_num at hp
-
-private lemma W_rough_le_one :
-    ∀ m : ℕ, 0 < m → ¬ 2 ∣ m → ¬ 3 ∣ m → ¬ 5 ∣ m → ¬ 7 ∣ m → ¬ 11 ∣ m → W m ≤ 1 := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    intro hm h2 h3 h5 h7 h11
-    by_cases hm1 : m = 1
-    · subst hm1; exact le_of_eq W_one
-    · set p := m.minFac
-      have hp : p.Prime := Nat.minFac_prime hm1
-      have hpd : p ∣ m := Nat.minFac_dvd m
-      have hp13 : 13 ≤ p := prime_ge_13_of_not_small hp
-        (fun e => h2 (e ▸ hpd)) (fun e => h3 (e ▸ hpd))
-        (fun e => h5 (e ▸ hpd)) (fun e => h7 (e ▸ hpd))
-        (fun e => h11 (e ▸ hpd))
-      obtain ⟨k, r, hr, hmr, hcop, hnd⟩ := split_prime_pow hp hm
-      have hk1 : 1 ≤ k := by
-        by_contra hk0
-        have hk : k = 0 := by omega
-        subst hk
-        simp at hmr
-        exact hnd (hmr ▸ hpd)
-      have hr_dvd : r ∣ m := ⟨p ^ k, by rw [hmr, mul_comm]⟩
-      have hpk_gt1 : 1 < p ^ k := by
-        calc 1 < 13 := by decide
-          _ ≤ p := hp13
-          _ = p ^ 1 := (pow_one _).symm
-          _ ≤ p ^ k := Nat.pow_le_pow_right hp.pos hk1
-      have hr_lt : r < m := by nlinarith
-      have hih := ih r hr_lt hr
-        (fun hd => h2 (dvd_trans hd hr_dvd))
-        (fun hd => h3 (dvd_trans hd hr_dvd))
-        (fun hd => h5 (dvd_trans hd hr_dvd))
-        (fun hd => h7 (dvd_trans hd hr_dvd))
-        (fun hd => h11 (dvd_trans hd hr_dvd))
-      have hWpk : W (p ^ k) < 1 := W_prime_ge_13_lt_one hp hp13 hk1
-      have hWm : W m = W (p ^ k) * W r := by rw [hmr, W_mul_of_coprime hcop]
-      rw [hWm]
-      have hWr_pos : 0 < W r := W_pos hr
-      nlinarith
-
-private lemma W_55440_prod :
-    W 55440 = W (2 ^ 4) * W (3 ^ 2) * W (5 ^ 1) * W (7 ^ 1) * W (11 ^ 1) := by
-  have h1 : 55440 = 2 ^ 4 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1 * 11 ^ 1 := by norm_num
-  rw [h1]
-  rw [W_mul_of_coprime (by decide : (2 ^ 4 * 3 ^ 2 * 5 ^ 1 * 7 ^ 1).Coprime (11 ^ 1))]
-  rw [W_mul_of_coprime (by decide : (2 ^ 4 * 3 ^ 2 * 5 ^ 1).Coprime (7 ^ 1))]
-  rw [W_mul_of_coprime (by decide : (2 ^ 4 * 3 ^ 2).Coprime (5 ^ 1))]
-  rw [W_mul_of_coprime (by decide : (2 ^ 4).Coprime (3 ^ 2))]
-
-private lemma W_55440_val : W 55440 = ((1612 : ℚ) / 385) ^ 28 / 55440 := by
-  rw [W_55440_prod]
-  have hs2 : σ 1 (2 ^ 4) = 31 := by rw [sigma_2_pow 4]; norm_num
-  have hs3 : σ 1 (3 ^ 2) = 13 := by have h := sigma_prime_pow_formula Nat.prime_three 2; omega
-  have hs5 : σ 1 (5 ^ 1) = 6 := by have h := sigma_prime_pow_formula Nat.prime_five 1; omega
-  have hs7 : σ 1 (7 ^ 1) = 8 := by have h := sigma_prime_pow_formula (by decide : Nat.Prime 7) 1; omega
-  have hs11 : σ 1 (11 ^ 1) = 12 := by have h := sigma_prime_pow_formula (by decide : Nat.Prime 11) 1; omega
-  unfold W
-  rw [hs2, hs3, hs5, hs7, hs11]
-  norm_num
-
-private lemma mul6_le {a1 a2 a3 a4 a5 a6 b1 b2 b3 b4 b5 b6 : ℚ}
-    (ha1 : 0 ≤ a1) (ha2 : 0 ≤ a2) (ha3 : 0 ≤ a3) (ha4 : 0 ≤ a4) (ha5 : 0 ≤ a5) (ha6 : 0 ≤ a6)
-    (h1 : a1 ≤ b1) (h2 : a2 ≤ b2) (h3 : a3 ≤ b3) (h4 : a4 ≤ b4) (h5 : a5 ≤ b5) (h6 : a6 ≤ b6) :
-    a1 * a2 * a3 * a4 * a5 * a6 ≤ b1 * b2 * b3 * b4 * b5 * b6 := by
-  have hb1 : 0 ≤ b1 := le_trans ha1 h1
-  have hb2 : 0 ≤ b2 := le_trans ha2 h2
-  have hb3 : 0 ≤ b3 := le_trans ha3 h3
-  have hb4 : 0 ≤ b4 := le_trans ha4 h4
-  have hb5 : 0 ≤ b5 := le_trans ha5 h5
-  have h12 : a1 * a2 ≤ b1 * b2 := mul_le_mul h1 h2 ha2 hb1
-  have h123 : a1 * a2 * a3 ≤ b1 * b2 * b3 := mul_le_mul h12 h3 ha3 (mul_nonneg hb1 hb2)
-  have h1234 : a1 * a2 * a3 * a4 ≤ b1 * b2 * b3 * b4 :=
-    mul_le_mul h123 h4 ha4 (mul_nonneg (mul_nonneg hb1 hb2) hb3)
-  have h12345 : a1 * a2 * a3 * a4 * a5 ≤ b1 * b2 * b3 * b4 * b5 :=
-    mul_le_mul h1234 h5 ha5 (mul_nonneg (mul_nonneg (mul_nonneg hb1 hb2) hb3) hb4)
-  exact mul_le_mul h12345 h6 ha6 (mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg hb1 hb2) hb3) hb4) hb5)
-
-private lemma W_le_W_55440 {n : ℕ} (hn : 0 < n) : W n ≤ W 55440 := by
-  obtain ⟨a, r1, hr1, h1, hc1, hnd2⟩ := split_prime_pow Nat.prime_two hn
-  obtain ⟨b, r2, hr2, h2, hc2, hnd3⟩ := split_prime_pow Nat.prime_three hr1
-  obtain ⟨c, r3, hr3, h3, hc3, hnd5⟩ := split_prime_pow Nat.prime_five hr2
-  obtain ⟨d, r4, hr4, h4, hc4, hnd7⟩ := split_prime_pow (by decide : Nat.Prime 7) hr3
-  obtain ⟨e, m, hm, h5, hc5, hnd11⟩ := split_prime_pow (by decide : Nat.Prime 11) hr4
-  have hWn : W n = W (2 ^ a) * W (3 ^ b) * W (5 ^ c) * W (7 ^ d) * W (11 ^ e) * W m := by
-    rw [h1, W_mul_of_coprime hc1, h2, W_mul_of_coprime hc2, h3, W_mul_of_coprime hc3,
-      h4, W_mul_of_coprime hc4, h5, W_mul_of_coprime hc5]
-    ring
-  have hm_nd2 : ¬ 2 ∣ m := fun hd => hnd2 (dvd_trans hd (by rw [h2, h3, h4, h5]; exact ⟨3 ^ b * (5 ^ c * (7 ^ d * 11 ^ e)), by ring⟩))
-  have hm_nd3 : ¬ 3 ∣ m := fun hd => hnd3 (dvd_trans hd (by rw [h3, h4, h5]; exact ⟨5 ^ c * (7 ^ d * 11 ^ e), by ring⟩))
-  have hm_nd5 : ¬ 5 ∣ m := fun hd => hnd5 (dvd_trans hd (by rw [h4, h5]; exact ⟨7 ^ d * 11 ^ e, by ring⟩))
-  have hm_nd7 : ¬ 7 ∣ m := fun hd => hnd7 (dvd_trans hd (by rw [h5]; exact ⟨11 ^ e, by ring⟩))
-  rw [hWn, W_55440_prod]
-  have h := mul6_le
-    (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-    (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-    (W_two_bounds a).1 (W_three_bounds b).1 (W_five_bounds c).1 (W_seven_bounds d).1
-    (W_eleven_le e) (W_rough_le_one m hm hm_nd2 hm_nd3 hm_nd5 hm_nd7 hnd11)
-  linarith
-
-private lemma W_regime1 {n : ℕ} (hlo : 5040 < n) (hhi : n < 10080) :
-    W n ≤ (68 : ℚ) / 100 * W 55440 := by
-  have hn : 0 < n := by omega
-  obtain ⟨a, r1, hr1, h1, hc1, hnd2⟩ := split_prime_pow Nat.prime_two hn
-  obtain ⟨b, r2, hr2, h2, hc2, hnd3⟩ := split_prime_pow Nat.prime_three hr1
-  obtain ⟨c, r3, hr3, h3, hc3, hnd5⟩ := split_prime_pow Nat.prime_five hr2
-  obtain ⟨d, r4, hr4, h4, hc4, hnd7⟩ := split_prime_pow (by decide : Nat.Prime 7) hr3
-  obtain ⟨e, m, hm, h5, hc5, hnd11⟩ := split_prime_pow (by decide : Nat.Prime 11) hr4
-  have hfac : n = 2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d * (11 ^ e * m) := by
-    rw [h1, h2, h3, h4, h5]; ring
-  have hWn : W n = W (2 ^ a) * W (3 ^ b) * W (5 ^ c) * W (7 ^ d) * W (11 ^ e) * W m := by
-    rw [h1, W_mul_of_coprime hc1, h2, W_mul_of_coprime hc2, h3, W_mul_of_coprime hc3,
-      h4, W_mul_of_coprime hc4, h5, W_mul_of_coprime hc5]
-    ring
-  have hm_nd2 : ¬ 2 ∣ m := fun hd => hnd2 (dvd_trans hd (by rw [h2, h3, h4, h5]; exact ⟨3 ^ b * (5 ^ c * (7 ^ d * 11 ^ e)), by ring⟩))
-  have hm_nd3 : ¬ 3 ∣ m := fun hd => hnd3 (dvd_trans hd (by rw [h3, h4, h5]; exact ⟨5 ^ c * (7 ^ d * 11 ^ e), by ring⟩))
-  have hm_nd5 : ¬ 5 ∣ m := fun hd => hnd5 (dvd_trans hd (by rw [h4, h5]; exact ⟨7 ^ d * 11 ^ e, by ring⟩))
-  have hm_nd7 : ¬ 7 ∣ m := fun hd => hnd7 (dvd_trans hd (by rw [h5]; exact ⟨11 ^ e, by ring⟩))
-  have hmle := W_rough_le_one m hm hm_nd2 hm_nd3 hm_nd5 hm_nd7 hnd11
-  rw [hWn, W_55440_prod]
-  by_cases ha : a ≤ 2 ∨ 6 ≤ a
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      ((W_two_bounds a).2.1 ha) (W_three_bounds b).1 (W_five_bounds c).1 (W_seven_bounds d).1
-      (W_eleven_le e) hmle
-    linarith
-  by_cases hb : b ≠ 2
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      (W_two_bounds a).1 ((W_three_bounds b).2 hb) (W_five_bounds c).1 (W_seven_bounds d).1
-      (W_eleven_le e) hmle
-    linarith
-  by_cases hc : c ≠ 1
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      (W_two_bounds a).1 (W_three_bounds b).1 ((W_five_bounds c).2 hc) (W_seven_bounds d).1
-      (W_eleven_le e) hmle
-    linarith
-  by_cases hd : d ≠ 1
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      (W_two_bounds a).1 (W_three_bounds b).1 (W_five_bounds c).1 ((W_seven_bounds d).2 hd)
-      (W_eleven_le e) hmle
-    linarith
-  exfalso
-  have hb2 : b = 2 := by omega
-  have hc1' : c = 1 := by omega
-  have hd1' : d = 1 := by omega
-  have ha35 : a = 3 ∨ a = 4 ∨ a = 5 := by omega
-  set K := 11 ^ e * m
-  have hK_pos : 0 < K := Nat.mul_pos (by positivity) hm
-  have hK_nd3 : ¬ 3 ∣ K := by
-    intro hd3
-    rcases Nat.prime_three.dvd_mul.mp hd3 with h11 | h3m
-    · have h311 : 3 ∣ 11 := Nat.prime_three.dvd_of_dvd_pow h11
-      omega
-    · exact hm_nd3 h3m
-  rw [hb2, hc1', hd1'] at hfac
-  rcases ha35 with rfl | rfl | rfl
-  · have hK3 : K = 3 := by omega
-    rw [hK3] at hK_nd3
-    exact hK_nd3 (dvd_refl 3)
-  · omega
-  · omega
-
-private lemma W_regime2 {n : ℕ} (hlo : 10080 ≤ n) (hhi : n < 15120) :
-    W n ≤ (79 : ℚ) / 100 * W 55440 := by
-  have hn : 0 < n := by omega
-  obtain ⟨a, r1, hr1, h1, hc1, hnd2⟩ := split_prime_pow Nat.prime_two hn
-  obtain ⟨b, r2, hr2, h2, hc2, hnd3⟩ := split_prime_pow Nat.prime_three hr1
-  obtain ⟨c, r3, hr3, h3, hc3, hnd5⟩ := split_prime_pow Nat.prime_five hr2
-  obtain ⟨d, r4, hr4, h4, hc4, hnd7⟩ := split_prime_pow (by decide : Nat.Prime 7) hr3
-  obtain ⟨e, m, hm, h5, hc5, hnd11⟩ := split_prime_pow (by decide : Nat.Prime 11) hr4
-  have hfac : n = 2 ^ a * 3 ^ b * 5 ^ c * 7 ^ d * (11 ^ e * m) := by
-    rw [h1, h2, h3, h4, h5]; ring
-  have hWn : W n = W (2 ^ a) * W (3 ^ b) * W (5 ^ c) * W (7 ^ d) * W (11 ^ e) * W m := by
-    rw [h1, W_mul_of_coprime hc1, h2, W_mul_of_coprime hc2, h3, W_mul_of_coprime hc3,
-      h4, W_mul_of_coprime hc4, h5, W_mul_of_coprime hc5]
-    ring
-  have hm_nd2 : ¬ 2 ∣ m := fun hd => hnd2 (dvd_trans hd (by rw [h2, h3, h4, h5]; exact ⟨3 ^ b * (5 ^ c * (7 ^ d * 11 ^ e)), by ring⟩))
-  have hm_nd3 : ¬ 3 ∣ m := fun hd => hnd3 (dvd_trans hd (by rw [h3, h4, h5]; exact ⟨5 ^ c * (7 ^ d * 11 ^ e), by ring⟩))
-  have hm_nd5 : ¬ 5 ∣ m := fun hd => hnd5 (dvd_trans hd (by rw [h4, h5]; exact ⟨7 ^ d * 11 ^ e, by ring⟩))
-  have hm_nd7 : ¬ 7 ∣ m := fun hd => hnd7 (dvd_trans hd (by rw [h5]; exact ⟨11 ^ e, by ring⟩))
-  have hmle := W_rough_le_one m hm hm_nd2 hm_nd3 hm_nd5 hm_nd7 hnd11
-  have hW_pos : 0 < W (2 ^ 4) * W (3 ^ 2) * W (5 ^ 1) * W (7 ^ 1) * W (11 ^ 1) := by
-    have := W_pos (by positivity : 0 < 2 ^ 4)
-    have := W_pos (by positivity : 0 < 3 ^ 2)
-    have := W_pos (by positivity : 0 < 5 ^ 1)
-    have := W_pos (by positivity : 0 < 7 ^ 1)
-    have := W_pos (by positivity : 0 < 11 ^ 1)
-    positivity
-  rw [hWn, W_55440_prod]
-  by_cases ha : a ≠ 3 ∧ a ≠ 4
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      ((W_two_bounds a).2.2 ha) (W_three_bounds b).1 (W_five_bounds c).1 (W_seven_bounds d).1
-      (W_eleven_le e) hmle
-    linarith
-  by_cases hb : b ≠ 2
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      (W_two_bounds a).1 ((W_three_bounds b).2 hb) (W_five_bounds c).1 (W_seven_bounds d).1
-      (W_eleven_le e) hmle
-    have hrew : W (2 ^ 4) * ((68 : ℚ) / 100 * W (3 ^ 2)) * W (5 ^ 1) * W (7 ^ 1) * W (11 ^ 1) * 1 =
-        (68 : ℚ) / 100 * (W (2 ^ 4) * W (3 ^ 2) * W (5 ^ 1) * W (7 ^ 1) * W (11 ^ 1)) := by ring
-    rw [hrew] at h
-    exact le_trans h (mul_le_mul_of_nonneg_right (by norm_num) hW_pos.le)
-  by_cases hc : c ≠ 1
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      (W_two_bounds a).1 (W_three_bounds b).1 ((W_five_bounds c).2 hc) (W_seven_bounds d).1
-      (W_eleven_le e) hmle
-    have hrew : W (2 ^ 4) * W (3 ^ 2) * ((68 : ℚ) / 100 * W (5 ^ 1)) * W (7 ^ 1) * W (11 ^ 1) * 1 =
-        (68 : ℚ) / 100 * (W (2 ^ 4) * W (3 ^ 2) * W (5 ^ 1) * W (7 ^ 1) * W (11 ^ 1)) := by ring
-    rw [hrew] at h
-    exact le_trans h (mul_le_mul_of_nonneg_right (by norm_num) hW_pos.le)
-  by_cases hd : d ≠ 1
-  · have h := mul6_le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos (by positivity)).le
-      (W_pos (by positivity)).le (W_pos (by positivity)).le (W_pos hm).le
-      (W_two_bounds a).1 (W_three_bounds b).1 (W_five_bounds c).1 ((W_seven_bounds d).2 hd)
-      (W_eleven_le e) hmle
-    have hrew : W (2 ^ 4) * W (3 ^ 2) * W (5 ^ 1) * ((68 : ℚ) / 100 * W (7 ^ 1)) * W (11 ^ 1) * 1 =
-        (68 : ℚ) / 100 * (W (2 ^ 4) * W (3 ^ 2) * W (5 ^ 1) * W (7 ^ 1) * W (11 ^ 1)) := by ring
-    rw [hrew] at h
-    exact le_trans h (mul_le_mul_of_nonneg_right (by norm_num) hW_pos.le)
-  exfalso
-  have hb2 : b = 2 := by omega
-  have hc1' : c = 1 := by omega
-  have hd1' : d = 1 := by omega
-  have ha34 : a = 3 ∨ a = 4 := by omega
-  set K := 11 ^ e * m
-  have hK_nd2 : ¬ 2 ∣ K := by
-    intro hd2
-    rcases Nat.prime_two.dvd_mul.mp hd2 with h11 | h2m
-    · have h211 : 2 ∣ 11 := Nat.prime_two.dvd_of_dvd_pow h11
-      omega
-    · exact hm_nd2 h2m
-  have hK_nd5 : ¬ 5 ∣ K := by
-    intro hd5
-    rcases Nat.prime_five.dvd_mul.mp hd5 with h11 | h5m
-    · have h511 : 5 ∣ 11 := Nat.prime_five.dvd_of_dvd_pow h11
-      omega
-    · exact hm_nd5 h5m
-  rw [hb2, hc1', hd1'] at hfac
-  rcases ha34 with rfl | rfl
-  · have hK45 : K = 4 ∨ K = 5 := by omega
-    rcases hK45 with h4 | h5
-    · rw [h4] at hK_nd2; exact hK_nd2 (by decide)
-    · rw [h5] at hK_nd5; exact hK_nd5 (dvd_refl 5)
-  · have hK2 : K = 2 := by omega
-    rw [hK2] at hK_nd2; exact hK_nd2 (dvd_refl 2)
-
-private lemma exp_rat_lt {k d : ℕ} {x : ℝ} (hd : d ≠ 0) (hx : 0 ≤ x)
-    (test : (2718282 / 1000000 : ℝ) ^ k < x ^ d) : exp ((k : ℝ) / d) < x := by
-  by_contra h
-  push Not at h
-  have hpow := pow_le_pow_left₀ hx h d
-  rw [← exp_nat_mul] at hpow
-  have hd' : (d : ℝ) ≠ 0 := by exact_mod_cast hd
-  have ident : (d : ℝ) * ((k : ℝ) / d) = k := by field_simp
-  rw [ident, show exp (k : ℝ) = exp 1 ^ k by simp] at hpow
-  have he : exp 1 ≤ (2718282 / 1000000 : ℝ) := by linarith [exp_one_lt_d9]
-  exact (not_lt_of_ge (hpow.trans (pow_le_pow_left₀ (exp_pos _).le he k))) test
-
-private lemma exp_euler_gt : (1773 : ℝ) / 1000 < exp eulerMascheroniConstant := by
-  have hr : (119 : ℚ) / 22 < harmonic 125 := by norm_num
-  have hreal : (119 : ℝ) / 22 < (harmonic 125 : ℝ) := by
-    have h := (Rat.cast_lt (K := ℝ)).mpr hr
-    push_cast at h
-    exact h
-  have hγ : (harmonic 125 : ℝ) - log 126 < eulerMascheroniConstant := by
-    simpa only [eulerMascheroniSeq, Nat.cast_ofNat, show (125 : ℝ) + 1 = 126 by norm_num] using
-      eulerMascheroniSeq_lt_eulerMascheroniConstant 125
-  have he := exp_lt_exp.mpr ((sub_lt_sub_right hreal (log 126)).trans hγ)
-  rw [exp_sub, exp_log (by norm_num : (0 : ℝ) < 126)] at he
-  have hpow : ((1773 : ℝ) / 1000 * 126) ^ 22 < (exp ((119 : ℝ) / 22)) ^ 22 := by
-    rw [← exp_nat_mul]
-    have hmul : ((22 : ℕ) : ℝ) * ((119 : ℝ) / 22) = 119 := by norm_num
-    rw [hmul, show exp (119 : ℝ) = exp 1 ^ 119 by simp]
-    have he1 : (271828 / 100000 : ℝ) ≤ exp 1 := by linarith [exp_one_gt_d9]
-    have hnum : ((1773 : ℝ) / 1000 * 126) ^ 22 < (271828 / 100000 : ℝ) ^ 119 := by norm_num
-    exact lt_of_lt_of_le hnum (pow_le_pow_left₀ (by norm_num) he1 119)
-  have hlt : (1773 : ℝ) / 1000 * 126 < exp ((119 : ℝ) / 22) := by
-    by_contra h
-    push Not at h
-    have := pow_le_pow_left₀ (exp_pos _).le h 22
-    linarith
-  have hdiv : (1773 : ℝ) / 1000 < exp ((119 : ℝ) / 22) / 126 := by linarith
-  linarith
-
-private lemma interval_step {n lo hi n1 d1 n2 d2 : ℕ} {mult : ℝ}
-    (hlo : lo ≤ n) (hhi : n ≤ hi) (hlo_pos : 0 < lo)
-    (hd1 : d1 ≠ 0) (hd2 : d2 ≠ 0) (hn1 : 0 < n1) (hn2 : 0 < n2)
-    (hW : (W n : ℝ) ≤ mult * (W 55440 : ℝ))
-    (heg : (1773 : ℝ) / 1000 < exp eulerMascheroniConstant)
-    (he1 : (2718282 / 1000000 : ℝ) ^ n1 < (lo : ℝ) ^ d1)
-    (he2 : (2718282 / 1000000 : ℝ) ^ n2 < ((n1 : ℝ) / d1) ^ d2)
-    (hcmp : mult * (((1612 : ℝ) / 385) ^ 28 / 55440) * (hi : ℝ) <
-      ((1773 : ℝ) / 1000 * ((n2 : ℝ) / d2)) ^ 28) :
+theorem robin_band (b : Band) (checked : check b = true) {u v : ℝ}
+    (positiveDen : 0<b.den) (posU : 0<u)
+    (expU : exp u < v) (expV : exp v < b.lower)
+    (strong : (b.num:ℝ)/b.den ≤ (44:ℝ)/25*u)
+    {n : ℕ} (hn : 5040<n) (globalBound : n<131072) (lower : b.lower≤n)
+    (upper : n≤b.upper) (many : 4≤n.primeFactors.card) :
     (σ 1 n : ℝ) < exp eulerMascheroniConstant * n * log (log n) := by
-  have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (lt_of_lt_of_le hlo_pos hlo)
-  have hlo_r : (lo : ℝ) ≤ (n : ℝ) := by exact_mod_cast hlo
-  have hhi_r : (n : ℝ) ≤ (hi : ℝ) := by exact_mod_cast hhi
-  have hlog1 : (n1 : ℝ) / d1 < log (n : ℝ) := by
-    have h1 : exp ((n1 : ℝ) / d1) < (lo : ℝ) := exp_rat_lt hd1 (by positivity) he1
-    exact (lt_log_iff_exp_lt hn_pos).mpr (lt_of_lt_of_le h1 hlo_r)
-  have hlog1_pos : (0 : ℝ) < log (n : ℝ) := by
-    have : (0 : ℝ) < (n1 : ℝ) / d1 := div_pos (by exact_mod_cast hn1) (by exact_mod_cast Nat.pos_of_ne_zero hd1)
-    linarith
-  have hlog2 : (n2 : ℝ) / d2 < log (log (n : ℝ)) := by
-    have h2 : exp ((n2 : ℝ) / d2) < (n1 : ℝ) / d1 := exp_rat_lt hd2 (by positivity) he2
-    exact (lt_log_iff_exp_lt hlog1_pos).mpr (lt_trans h2 hlog1)
-  have hn2_pos : (0 : ℝ) < (n2 : ℝ) / d2 :=
-    div_pos (by exact_mod_cast hn2) (by exact_mod_cast Nat.pos_of_ne_zero hd2)
-  have hrhs_lt : (1773 : ℝ) / 1000 * ((n2 : ℝ) / d2) < exp eulerMascheroniConstant * log (log (n : ℝ)) :=
-    mul_lt_mul'' heg hlog2 (by norm_num) hn2_pos.le
-  have hW55440_r : (W 55440 : ℝ) = ((1612 : ℝ) / 385) ^ 28 / 55440 := by
-    rw [W_55440_val]; push_cast; ring
-  have hWn_eq : ((σ 1 n : ℝ) / (n : ℝ)) ^ 28 = (W n : ℝ) * (n : ℝ) := by
-    unfold W; push_cast; field_simp
-  have hW5_nonneg : 0 ≤ mult * (W 55440 : ℝ) := by
-    have hWpos : (0 : ℝ) ≤ (W n : ℝ) := by exact_mod_cast (W_pos (lt_of_lt_of_le hlo_pos hlo)).le
-    linarith
-  have hpow_lt : ((σ 1 n : ℝ) / (n : ℝ)) ^ 28 < (exp eulerMascheroniConstant * log (log (n : ℝ))) ^ 28 := by
-    calc ((σ 1 n : ℝ) / (n : ℝ)) ^ 28
-        = (W n : ℝ) * (n : ℝ) := hWn_eq
-      _ ≤ (mult * (W 55440 : ℝ)) * (hi : ℝ) := mul_le_mul hW hhi_r hn_pos.le hW5_nonneg
-      _ = mult * (((1612 : ℝ) / 385) ^ 28 / 55440) * (hi : ℝ) := by rw [hW55440_r]
-      _ < ((1773 : ℝ) / 1000 * ((n2 : ℝ) / d2)) ^ 28 := hcmp
-      _ < (exp eulerMascheroniConstant * log (log (n : ℝ))) ^ 28 :=
-        pow_lt_pow_left₀ hrhs_lt (by positivity) (by decide)
-  have hdiv_lt : (σ 1 n : ℝ) / (n : ℝ) < exp eulerMascheroniConstant * log (log (n : ℝ)) := by
-    by_contra h
-    push Not at h
-    have hge := pow_le_pow_left₀ (mul_nonneg (exp_pos _).le (le_trans hn2_pos.le hlog2.le)) h 28
-    linarith
-  have hmul := (div_lt_iff₀ hn_pos).mp hdiv_lt
-  linarith
+  have hp : (0:ℝ)<n := by exact_mod_cast (show 0<n by omega)
+  have hd : (0:ℝ)<b.den := by exact_mod_cast positiveDen
+  have envelope := sigma_envelope b checked (by omega : n≠0) globalBound lower upper many
+  have hb : (b.den:ℝ)*(σ 1 n:ℝ)≤(b.num:ℝ)*n := by exact_mod_cast envelope
+  have lower' : (b.lower:ℝ)≤n := by exact_mod_cast lower
+  have hv : v<log (n:ℝ) := (lt_log_iff_exp_lt hp).mpr (expV.trans_le lower')
+  have hl : 0<log (n:ℝ) := ((exp_pos u).trans expU).trans hv
+  have hu : u<log (log (n:ℝ)) := (lt_log_iff_exp_lt hl).mpr (expU.trans hv)
+  have ht := mul_lt_mul'' expConstant hu (by norm_num : (0:ℝ)≤44/25) posU.le
+  calc
+    (σ 1 n:ℝ) ≤ (b.num:ℝ)/b.den*n := by
+      rw [div_mul_eq_mul_div,le_div_iff₀ hd]
+      simpa only [mul_comm (b.den:ℝ) (σ 1 n:ℝ)] using hb
+    _ < (exp eulerMascheroniConstant * log (log n))*n := mul_lt_mul_of_pos_right (strong.trans_lt ht) hp
+    _ = _ := by ring
 
-private lemma W_regime1_r {n : ℕ} (hlo : 5040 < n) (hhi : n < 10080) :
-    (W n : ℝ) ≤ (68 : ℝ) / 100 * (W 55440 : ℝ) := by
-  have h := (Rat.cast_le (K := ℝ)).mpr (W_regime1 hlo hhi)
-  push_cast at h
-  exact h
+private def band0 : Band := ⟨5041,7559,127,35⟩
 
-private lemma W_regime2_r {n : ℕ} (hlo : 10080 ≤ n) (hhi : n < 15120) :
-    (W n : ℝ) ≤ (79 : ℝ) / 100 * (W 55440 : ℝ) := by
-  have h := (Rat.cast_le (K := ℝ)).mpr (W_regime2 hlo hhi)
-  push_cast at h
-  exact h
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+private def checked0 : PLift (check band0 = true) := ⟨by decide +kernel⟩
 
-private lemma solve_H2 (n : ℕ) (hlo : 5040 < n) (hhi : n < 131072) :
-    (σ 1 n : ℝ) < exp eulerMascheroniConstant * n * log (log n) := by
-  have heg := exp_euler_gt
-  by_cases h1 : n ≤ 5365
-  · exact interval_step (lo := 5041) (hi := 5365) (n1 := 179) (d1 := 21) (n2 := 15) (d2 := 7)
-      (mult := (68 : ℝ) / 100) (by omega) h1 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (W_regime1_r hlo (by omega)) heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h2 : n ≤ 5889
-  · exact interval_step (lo := 5366) (hi := 5889) (n1 := 249) (d1 := 29) (n2 := 43) (d2 := 20)
-      (mult := (68 : ℝ) / 100) (by omega) h2 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (W_regime1_r hlo (by omega)) heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h3 : n ≤ 6707
-  · exact interval_step (lo := 5890) (hi := 6707) (n1 := 217) (d1 := 25) (n2 := 54) (d2 := 25)
-      (mult := (68 : ℝ) / 100) (by omega) h3 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (W_regime1_r hlo (by omega)) heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h4 : n ≤ 8028
-  · exact interval_step (lo := 6708) (hi := 8028) (n1 := 185) (d1 := 21) (n2 := 50) (d2 := 23)
-      (mult := (68 : ℝ) / 100) (by omega) h4 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (W_regime1_r hlo (by omega)) heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h5 : n ≤ 10079
-  · exact interval_step (lo := 8029) (hi := 10079) (n1 := 242) (d1 := 27) (n2 := 57) (d2 := 26)
-      (mult := (68 : ℝ) / 100) (by omega) h5 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (W_regime1_r hlo (by omega)) heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h6 : n ≤ 12239
-  · exact interval_step (lo := 10080) (hi := 12239) (n1 := 212) (d1 := 23) (n2 := 71) (d2 := 32)
-      (mult := (79 : ℝ) / 100) (by omega) h6 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (W_regime2_r (by omega) (by omega)) heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h7 : n ≤ 15119
-  · exact interval_step (lo := 12240) (hi := 15119) (n1 := 160) (d1 := 17) (n2 := 65) (d2 := 29)
-      (mult := (79 : ℝ) / 100) (by omega) h7 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (W_regime2_r (by omega) (by omega)) heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h8 : n ≤ 16840
-  · exact interval_step (lo := 15120) (hi := 16840) (n1 := 202) (d1 := 21) (n2 := 43) (d2 := 19)
-      (mult := 1) (by omega) h8 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h9 : n ≤ 18952
-  · exact interval_step (lo := 16841) (hi := 18952) (n1 := 107) (d1 := 11) (n2 := 25) (d2 := 11)
-      (mult := 1) (by omega) h9 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h10 : n ≤ 22231
-  · exact interval_step (lo := 18953) (hi := 22231) (n1 := 128) (d1 := 13) (n2 := 16) (d2 := 7)
-      (mult := 1) (by omega) h10 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h11 : n ≤ 26468
-  · exact interval_step (lo := 22232) (hi := 26468) (n1 := 10) (d1 := 1) (n2 := 23) (d2 := 10)
-      (mult := 1) (by omega) h11 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h12 : n ≤ 33729
-  · exact interval_step (lo := 26469) (hi := 33729) (n1 := 112) (d1 := 11) (n2 := 58) (d2 := 25)
-      (mult := 1) (by omega) h12 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h13 : n ≤ 44860
-  · exact interval_step (lo := 33730) (hi := 44860) (n1 := 198) (d1 := 19) (n2 := 75) (d2 := 32)
-      (mult := 1) (by omega) h13 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h14 : n ≤ 61546
-  · exact interval_step (lo := 44861) (hi := 61546) (n1 := 182) (d1 := 17) (n2 := 64) (d2 := 27)
-      (mult := 1) (by omega) h14 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h15 : n ≤ 81192
-  · exact interval_step (lo := 61547) (hi := 81192) (n1 := 11) (d1 := 1) (n2 := 79) (d2 := 33)
-      (mult := 1) (by omega) h15 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  by_cases h16 : n ≤ 115471
-  · exact interval_step (lo := 81193) (hi := 115471) (n1 := 113) (d1 := 10) (n2 := 80) (d2 := 33)
-      (mult := 1) (by omega) h16 (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
-  · exact interval_step (lo := 115472) (hi := 131071) (n1 := 233) (d1 := 20) (n2 := 27) (d2 := 11)
-      (mult := 1) (by omega) (by omega) (by decide) (by decide) (by decide) (by decide) (by decide)
-      (by simpa using (by exact_mod_cast W_le_W_55440 (by omega) : (W n : ℝ) ≤ (W 55440 : ℝ)))
-      heg (by norm_num) (by norm_num) (by norm_num)
+private theorem apply0 {n : ℕ} (lower : 5041≤n) (upper : n≤7559)
+    (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  have e₁ : Real.exp ((17 : ℝ)/8) < (17:ℝ)/2 :=
+    robin_exp_rat_lt (k:=17) (d:=8)
+      (by decide) (by norm_num) (by norm_num)
+  have e₂ : Real.exp ((17 : ℝ)/2) < (5041:ℝ) :=
+    robin_exp_rat_lt (k:=17) (d:=2)
+      (by decide) (by norm_num) (by norm_num)
+  exact robin_band band0 checked0.down (by decide) (by norm_num) e₁ e₂
+    (by norm_num [band0]) (by omega) (by omega) lower upper many
 
-end OMA.R_RiemannHypothesis_robin_criterion_R1_H1_R2.ProofH2
+private def band1 : Band := ⟨7560,10079,80,21⟩
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+private def checked1 : PLift (check band1 = true) := ⟨by decide +kernel⟩
+
+private theorem apply1 {n : ℕ} (lower : 7560≤n) (upper : n≤10079)
+    (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  have e₁ : Real.exp ((13 : ℝ)/6) < (35:ℝ)/4 :=
+    robin_exp_rat_lt (k:=13) (d:=6)
+      (by decide) (by norm_num) (by norm_num)
+  have e₂ : Real.exp ((35 : ℝ)/4) < (7560:ℝ) :=
+    robin_exp_rat_lt (k:=35) (d:=4)
+      (by decide) (by norm_num) (by norm_num)
+  exact robin_band band1 checked1.down (by decide) (by norm_num) e₁ e₂
+    (by norm_num [band1]) (by omega) (by omega) lower upper many
+
+private def band2 : Band := ⟨10080,15119,39,10⟩
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+private def checked2 : PLift (check band2 = true) := ⟨by decide +kernel⟩
+
+private theorem apply2 {n : ℕ} (lower : 10080≤n) (upper : n≤15119)
+    (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  have e₁ : Real.exp ((71 : ℝ)/32) < (46:ℝ)/5 :=
+    robin_exp_rat_lt (k:=71) (d:=32)
+      (by decide) (by norm_num) (by norm_num)
+  have e₂ : Real.exp ((46 : ℝ)/5) < (10080:ℝ) :=
+    robin_exp_rat_lt (k:=46) (d:=5)
+      (by decide) (by norm_num) (by norm_num)
+  exact robin_band band2 checked2.down (by decide) (by norm_num) e₁ e₂
+    (by norm_num [band2]) (by omega) (by omega) lower upper many
+
+private def band3 : Band := ⟨15120,27719,12493,3150⟩
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+private def checked3 : PLift (check band3 = true) := ⟨by decide +kernel⟩
+
+private theorem apply3 {n : ℕ} (lower : 15120≤n) (upper : n≤27719)
+    (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  have e₁ : Real.exp ((113 : ℝ)/50) < (48:ℝ)/5 :=
+    robin_exp_rat_lt (k:=113) (d:=50)
+      (by decide) (by norm_num) (by norm_num)
+  have e₂ : Real.exp ((48 : ℝ)/5) < (15120:ℝ) :=
+    robin_exp_rat_lt (k:=48) (d:=5)
+      (by decide) (by norm_num) (by norm_num)
+  exact robin_band band3 checked3.down (by decide) (by norm_num) e₁ e₂
+    (by norm_num [band3]) (by omega) (by omega) lower upper many
+
+private def band4 : Band := ⟨27720,55439,312,77⟩
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+private def checked4 : PLift (check band4 = true) := ⟨by decide +kernel⟩
+
+private theorem apply4 {n : ℕ} (lower : 27720≤n) (upper : n≤55439)
+    (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  have e₁ : Real.exp ((37 : ℝ)/16) < (51:ℝ)/5 :=
+    robin_exp_rat_lt (k:=37) (d:=16)
+      (by decide) (by norm_num) (by norm_num)
+  have e₂ : Real.exp ((51 : ℝ)/5) < (27720:ℝ) :=
+    robin_exp_rat_lt (k:=51) (d:=5)
+      (by decide) (by norm_num) (by norm_num)
+  exact robin_band band4 checked4.down (by decide) (by norm_num) e₁ e₂
+    (by norm_num [band4]) (by omega) (by omega) lower upper many
+
+private def band5 : Band := ⟨55440,110879,1612,385⟩
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+private def checked5 : PLift (check band5 = true) := ⟨by decide +kernel⟩
+
+private theorem apply5 {n : ℕ} (lower : 55440≤n) (upper : n≤110879)
+    (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  have e₁ : Real.exp ((119 : ℝ)/50) < (65:ℝ)/6 :=
+    robin_exp_rat_lt (k:=119) (d:=50)
+      (by decide) (by norm_num) (by norm_num)
+  have e₂ : Real.exp ((65 : ℝ)/6) < (55440:ℝ) :=
+    robin_exp_rat_lt (k:=65) (d:=6)
+      (by decide) (by norm_num) (by norm_num)
+  exact robin_band band5 checked5.down (by decide) (by norm_num) e₁ e₂
+    (by norm_num [band5]) (by omega) (by omega) lower upper many
+
+private def band6 : Band := ⟨110880,131071,234,55⟩
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+private def checked6 : PLift (check band6 = true) := ⟨by decide +kernel⟩
+
+private theorem apply6 {n : ℕ} (lower : 110880≤n) (upper : n≤131071)
+    (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  have e₁ : Real.exp ((39 : ℝ)/16) < (23:ℝ)/2 :=
+    robin_exp_rat_lt (k:=39) (d:=16)
+      (by decide) (by norm_num) (by norm_num)
+  have e₂ : Real.exp ((23 : ℝ)/2) < (110880:ℝ) :=
+    robin_exp_rat_lt (k:=23) (d:=2)
+      (by decide) (by norm_num) (by norm_num)
+  exact robin_band band6 checked6.down (by decide) (by norm_num) e₁ e₂
+    (by norm_num [band6]) (by omega) (by omega) lower upper many
+
+private theorem allBands (n : ℕ) (low : 5040<n) (high : n<131072) (many : 4≤n.primeFactors.card) :
+    (σ 1 n : ℝ) < Real.exp Real.eulerMascheroniConstant * n * Real.log (Real.log n) := by
+  by_cases hi0 : n≤7559
+  · exact apply0 (by omega) hi0 many
+  · by_cases hi1 : n≤10079
+    · exact apply1 (by omega) hi1 many
+    ·
+      by_cases hi2 : n≤15119
+      · exact apply2 (by omega) hi2 many
+      ·
+        by_cases hi3 : n≤27719
+        · exact apply3 (by omega) hi3 many
+        ·
+          by_cases hi4 : n≤55439
+          · exact apply4 (by omega) hi4 many
+          ·
+            by_cases hi5 : n≤110879
+            · exact apply5 (by omega) hi5 many
+            ·
+              exact apply6 (by omega) (by omega) many
+
+end OMA.RobinFinite
 
 theorem OMA.solution : OMA.R_RiemannHypothesis_robin_criterion_R1_H1_R2.H2 := by
-  intro n hlo hhi _
-  exact OMA.R_RiemannHypothesis_robin_criterion_R1_H1_R2.ProofH2.solve_H2 n hlo hhi
+  intro n low high many
+  exact OMA.RobinFinite.allBands n low high many

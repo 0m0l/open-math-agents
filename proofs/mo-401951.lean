@@ -1,31 +1,32 @@
 import OMAStatements.S_mo_401951
+open Equiv
 open OMA.S_mo_401951
 
-private theorem liftUnique : UniqueLift := by
+lemma liftUnique : UniqueLift := by
     classical
     intro n k w block h
     let f (b : Fin k) : Fiber w b ≃o Fiber block b :=
       (Fintype.orderIsoFinOfCardEq (Fiber w b) rfl).symm.trans
         (Fintype.orderIsoFinOfCardEq (Fiber block b) (h b).symm)
     let p : Equiv.Perm (Fin n) :=
-      (Equiv.sigmaFiberEquiv w).symm.trans
-        ((Equiv.sigmaCongrRight (fun b => (f b).toEquiv)).trans (Equiv.sigmaFiberEquiv block))
-    have eval (b : Fin k) (x : Fiber w b) : p x.val = (f b x).val := by
-      change ((f (w x.val)) ⟨x.val,rfl⟩).val = (f b x).val
+      (sigmaFiberEquiv w).symm.trans
+        ((sigmaCongrRight (fun b => (f b).toEquiv)).trans (sigmaFiberEquiv block))
+    have eval (b : Fin k) (x : Fiber w b) : p x.1 = (f b x).1 := by
+      change ((f (w x.1)) ⟨x.1,rfl⟩).1 = (f b x).1
       rcases x with ⟨a,ha⟩
       subst b
       rfl
     refine ⟨p, ⟨?_, fun b => ⟨f b, eval b⟩⟩, ?_⟩
     · intro i
-      exact (f (w i) ⟨i,rfl⟩).property
+      exact (f (w i) ⟨i,rfl⟩).2
     · intro q hq
-      apply Equiv.ext
+      apply ext
       intro i
       obtain ⟨o,ho⟩ := hq.2 (w i)
       have hu : o = f (w i) := Subsingleton.elim _ _
       rw [hu] at ho
       exact (ho ⟨i,rfl⟩).trans (eval (w i) ⟨i,rfl⟩).symm
-private theorem bijection : TableauBijection := by
+lemma bijection : TableauBijection := by
   classical
   intro n k block R C hB hR hC
   let src := {p : Equiv.Perm (Fin n) // standard R C p ∧ IsLift (block ∘ p) block p}
@@ -36,8 +37,8 @@ private theorem bijection : TableauBijection := by
     let a : Fiber (block ∘ p) (block (p j)) := ⟨i,hb⟩
     let b : Fiber (block ∘ p) (block (p j)) := ⟨j,rfl⟩
     calc
-      p i = (o a).val := ho a
-      _ < (o b).val := o.strictMono (show a < b from hij)
+      p i = (o a).1 := ho a
+      _ < (o b).1 := o.strictMono (show a < b from hij)
       _ = p j := (ho b).symm
   have hs (p : Equiv.Perm (Fin n)) (hm : IsLift (block ∘ p) block p) :
       standard R C p ↔ semi R C (block ∘ p) := by
@@ -58,20 +59,20 @@ private theorem bijection : TableauBijection := by
   have hcard (p : Equiv.Perm (Fin n)) : contentOK (block ∘ p) block := by
     intro b
     exact Fintype.card_congr (p.subtypeEquiv (fun _ => Iff.rfl))
-  let forward (p : src) : dst := ⟨block ∘ p.val, hcard p.val, (hs p.val p.property.2).mp p.property.1⟩
+  let forward (p : src) : dst := ⟨block ∘ p.1, hcard p.1, (hs p.1 p.2.2).1 p.2.1⟩
   have bi : Function.Bijective forward := by
     constructor
     · intro a b hab
       apply Subtype.ext
-      have hw : block ∘ a.val = block ∘ b.val := congrArg Subtype.val hab
-      exact (liftUnique _ block (hcard b.val)).unique (hw ▸ a.property.2) b.property.2
+      have hw : block ∘ a.1 = block ∘ b.1 := congrArg Subtype.val hab
+      exact (liftUnique _ block (hcard b.1)).unique (hw ▸ a.2.2) b.2.2
     · intro w
-      obtain ⟨p,hp,_⟩ := liftUnique w.val block w.property.1
-      have he : block ∘ p = w.val := funext hp.1
+      obtain ⟨p,hp,_⟩ := liftUnique w.1 block w.2.1
+      have he : block ∘ p = w.1 := funext hp.1
       have hm : IsLift (block ∘ p) block p := he ▸ hp
-      have hw : semi R C (block ∘ p) := he ▸ w.property.2
-      exact ⟨⟨p,(hs p hm).mpr hw,hm⟩, Subtype.ext he⟩
-  exact ⟨Equiv.ofBijective forward bi, fun _ => rfl⟩
+      have hw : semi R C (block ∘ p) := he ▸ w.2.2
+      exact ⟨⟨p,(hs p hm).2 hw,hm⟩, Subtype.ext he⟩
+  exact ⟨ofBijective forward bi, fun _ => rfl⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_401951.main :=
   ⟨liftUnique, bijection, by decide +kernel⟩

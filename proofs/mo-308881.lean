@@ -9,14 +9,8 @@ noncomputable def act (n : ℕ) : FreeGroup (Fin n) →* MulAut (Multiplicative 
   toFun g :=
     { toFun := fun m => Multiplicative.ofAdd (of ℚ _ g * m.toAdd)
       invFun := fun m => Multiplicative.ofAdd (of ℚ _ g⁻¹ * m.toAdd)
-      left_inv := fun m => by
-        simp only [toAdd_ofAdd]
-        rw [← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
-        rfl
-      right_inv := fun m => by
-        simp only [toAdd_ofAdd]
-        rw [← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]
-        rfl
+      left_inv := fun m => by aesop
+      right_inv := fun m => by aesop
       map_mul' := fun a b => by
         simp [mul_add] }
   map_one' := by
@@ -57,8 +51,7 @@ noncomputable def Dl (n : ℕ) (j : Fin n) : QG n →ₗ[ℚ] QG n :=
 
 lemma Dl_single (n : ℕ) (j : Fin n) (g : FreeGroup (Fin n)) (r : ℚ) :
     Dl n j (single g r) = r • D n j g := by
-  have h : single g r = r • (MonoidAlgebra.basis (FreeGroup (Fin n)) ℚ g) := by
-    simp [MonoidAlgebra.basis_apply]
+  have h : single g r = r • (MonoidAlgebra.basis (FreeGroup (Fin n)) ℚ g) := by simp
   rw [h, map_smul, Dl, Module.Basis.constr_basis]
 
 lemma Dl_mul_of (n : ℕ) (j : Fin n) (a : QG n) (g : FreeGroup (Fin n)) :
@@ -80,9 +73,6 @@ lemma Dl_dMap (n : ℕ) (j : Fin n) (a : Fin n → QG n) : Dl n j (dMap n a) = a
 
 lemma aug_single (n : ℕ) (g : FreeGroup (Fin n)) (r : ℚ) : aug n (single g r) = r := by
   simp [aug, MonoidAlgebra.lift_def]
-
-lemma aug_of (n : ℕ) (g : FreeGroup (Fin n)) : aug n (of ℚ _ g) = 1 := by
-  rw [of_apply, aug_single]
 
 lemma of_sub_one_mem (n : ℕ) (g : FreeGroup (Fin n)) :
     of ℚ _ g - 1 ∈ LinearMap.range (dMap n) := by
@@ -137,7 +127,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_308881.main := by
     constructor
     · intro hα
       have := sub_aug_mem n α
-      rwa [hα, map_zero, sub_zero] at this
+      simp_all
     · rintro ⟨a, rfl⟩
       simp [dMap, Fintype.linearCombination_apply, aug_single]
   · intro q

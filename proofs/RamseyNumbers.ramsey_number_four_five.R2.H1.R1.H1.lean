@@ -1,4 +1,13 @@
 import OMAReductions.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1
+open Bool renaming and_eq_true → 𝒞,noConfusion → 𝒯,not_eq_true' → 𝓆,not_eq_false → 𝓇,or_eq_false_iff → 𝓓,not_eq_true → 𝓠,or_eq_true → 𝓧,false_or → 𝓱,and_true → 𝓲,true_bne → 𝔑,or_eq_true_iff → 𝔒,false_ne_true → 𝔓,false_and → 𝔔,bne_true → 𝔖
+open Finite renaming injective_iff_bijective → 𝒳
+open Finset renaming mem_filter → 𝒜,univ → 𝒢,mem_univ → 𝒩,mem_image → 𝒬,card_image_of_injective → 𝒱,exists_subset_card_eq → 𝒴,card_insert_of_notMem → 𝒵,mem_map → 𝒷,card_le_card → 𝒻,disjoint_left → 𝒾,mem_union → 𝓀,card_bij → 𝓂,mem_insert → 𝓅,coe_insert → 𝓊,mem_union_left → 𝓋,mem_sdiff → 𝓍,card_univ → 𝓎,sum_add_distrib → 𝓏,mem_union_right → 𝓐,card_union_le → 𝓒,mem_erase → 𝓘,card_union_of_disjoint → 𝓛,card_map → 𝓜,sum_const → 𝓮,card_pos → 𝓯,sum_bij → 𝓰,sum_union → 𝓻,sum_insert → 𝓼,sum_congr → 𝓽,sum_comm → 𝓾,sdiff_subset → 𝓿,mem_singleton → 𝔀,mem_insert_of_mem → 𝔁,erase_subset → 𝔂,eq_of_subset_of_card_le → 𝔃,card_singleton → 𝔄,card_sdiff_add_card_eq_card → 𝔅,card_nsmul_le_sum → 𝔇,card_filter → 𝔈,card_erase_of_mem → 𝔉
+open Fintype renaming equivFinOfCardEq → 𝒹,card_fin → 𝒿,card → 𝓁,card_coe → 𝓖,sum_equiv → 𝓶,card_pos_iff → 𝓷
+open Function renaming Injective → 𝒪
+open Function.Embedding renaming subtype → 𝒸
+open List renaming all_eq_true → 𝒽,mem_toFinset → 𝓗,mem_filter → 𝓦,toFinset_card_of_nodup → 𝔊,mem_cons_self → 𝔍,mem_cons_of_mem → 𝔎,length_pos_of_mem → 𝔏,foldl → 𝔐
+open Nat renaming or_lt_two_pow → 𝒥,testBit_and → 𝒦,min_le_left → 𝒰,testBit_lt_two_pow → 𝒲,testBit_or → 𝒶,ne_of_lt → 𝓃,eq_of_testBit_eq → 𝓈,testBit_xor → 𝓉,lt_of_lt_of_le → 𝓌,testBit_shiftRight → 𝓑,pow_lt_pow_right → 𝓔,lt_trans → 𝓙,succ_le_of_lt → 𝓚,shiftLeft_eq → 𝓢,max_eq_right → 𝓣,zero_le → 𝓥,min_eq_left → 𝓨,max_lt → 𝓩,testBit_mod_two_pow → 𝓪,min_comm → 𝓫,max_comm → 𝓬,shiftRight_zero → 𝓭,zero_add → 𝓳,mod_lt → 𝓴
+
 
 -- Step RamseyNumbers.ramsey_number_four_five.R2.H1.R1.H1: hypothesis H1 of reduction RamseyNumbers.ramsey_number_four_five.R2.H1.R1
 -- Credit: @illya-naumov
@@ -21,24 +30,24 @@ open SimpleGraph Finset
 section Structural
 
 private lemma cliqueFree_of_comap {U W : Type*} [DecidableEq U] {G : SimpleGraph U} {H : SimpleGraph W}
-    (f : W → U) (hf : Function.Injective f) (hadj : ∀ i j, H.Adj i j → G.Adj (f i) (f j))
+    (f : W → U) (hf : 𝒪                  f) (hadj : ∀ i j, H.Adj i j → G.Adj (f i) (f j))
     {k : ℕ} (hG : G.CliqueFree k) : H.CliqueFree k := by
   intro t ht
-  refine hG (t.image f) ⟨?_, by rw [Finset.card_image_of_injective t hf, ht.card_eq]⟩
+  refine hG (t.image f) ⟨?_, by rw [𝒱                              t hf, ht.card_eq]⟩
   intro x hx y hy hxy
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-  obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hy
+  obtain ⟨i, hi, rfl⟩ := 𝒬.mp                hx
+  obtain ⟨j, hj, rfl⟩ := 𝒬.mp                hy
   exact hadj i j (ht.isClique hi hj fun h => hxy (congrArg f h))
 
 private lemma isNClique_of_fn {V : Type*} [DecidableEq V] (G : SimpleGraph V) {n : ℕ} (f : Fin n → V)
-    (hinj : Function.Injective f) (hadj : ∀ i j : Fin n, i ≠ j → G.Adj (f i) (f j)) :
-    G.IsNClique n (Finset.univ.image f) := by
+    (hinj : 𝒪                  f) (hadj : ∀ i j : Fin n, i ≠ j → G.Adj (f i) (f j)) :
+    G.IsNClique n (𝒢.image           f) := by
   refine ⟨?_, ?_⟩
   · intro x hx y hy hxy
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hy
+    obtain ⟨i, _, rfl⟩ := 𝒬.mp                hx
+    obtain ⟨j, _, rfl⟩ := 𝒬.mp                hy
     exact hadj i j fun h => hxy (congrArg f h)
-  · rw [Finset.card_image_of_injective Finset.univ hinj, Finset.card_univ, Fintype.card_fin]
+  · rw [𝒱                              𝒢           hinj, 𝓎               , 𝒿               ]
 
 private lemma isNClique_3_tuple {V : Type*} [DecidableEq V] (G : SimpleGraph V)
     {v0 v1 v2 : V}
@@ -47,7 +56,7 @@ private lemma isNClique_3_tuple {V : Type*} [DecidableEq V] (G : SimpleGraph V)
   intro hcf
   have h01 := G.ne_of_adj a01; have h02 := G.ne_of_adj a02; have h12 := G.ne_of_adj a12
   let f : Fin 3 → V := fun i => match i.val with | 0 => v0 | 1 => v1 | _ => v2
-  have hinj : Function.Injective f := by
+  have hinj : 𝒪                  f := by
     intro i j hij
     rcases i with ⟨i, hi⟩; rcases j with ⟨j, hj⟩
     interval_cases i <;> interval_cases j <;> dsimp [f] at hij <;>
@@ -70,7 +79,7 @@ private lemma isNClique_4_tuple {V : Type*} [DecidableEq V] (G : SimpleGraph V)
   have h01 := G.ne_of_adj a01; have h02 := G.ne_of_adj a02; have h03 := G.ne_of_adj a03
   have h12 := G.ne_of_adj a12; have h13 := G.ne_of_adj a13; have h23 := G.ne_of_adj a23
   let f : Fin 4 → V := fun i => match i.val with | 0 => v0 | 1 => v1 | 2 => v2 | _ => v3
-  have hinj : Function.Injective f := by
+  have hinj : 𝒪                  f := by
     intro i j hij
     rcases i with ⟨i, hi⟩; rcases j with ⟨j, hj⟩
     interval_cases i <;> interval_cases j <;> dsimp [f] at hij <;>
@@ -91,20 +100,20 @@ private lemma isNClique_4_tuple {V : Type*} [DecidableEq V] (G : SimpleGraph V)
 
 private lemma ramsey_3_3_le_6 {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj]
-    (hW : Fintype.card W = 6) (h3 : H.CliqueFree 3) (hc3 : Hᶜ.CliqueFree 3) : False := by
-  have hpos : 0 < Fintype.card W := by omega
-  obtain ⟨v⟩ := Fintype.card_pos_iff.mp hpos
+    (hW : 𝓁            W = 6) (h3 : H.CliqueFree 3) (hc3 : Hᶜ.CliqueFree 3) : False := by
+  have hpos : 0 < 𝓁            W := by omega
+  obtain ⟨v⟩ := 𝓷.mp                    hpos
   have hcompl := H.degree_compl v
   rw [hW] at hcompl
   by_cases h1 : 3 ≤ H.degree v
-  · obtain ⟨t, htSub, htCard⟩ := Finset.exists_subset_card_eq (s := H.neighborFinset v)
+  · obtain ⟨t, htSub, htCard⟩ := 𝒴                            (s := H.neighborFinset v)
       (by rw [H.card_neighborFinset_eq_degree]; exact h1 : 3 ≤ (H.neighborFinset v).card)
     refine hc3 t ⟨?_, htCard⟩
     intro a ha b hb hab
     refine (H.compl_adj a b).mpr ⟨hab, fun hadj => ?_⟩
     have haN : H.Adj v a := (H.mem_neighborFinset v a).mp (htSub ha)
     have hbN : H.Adj v b := (H.mem_neighborFinset v b).mp (htSub hb)
-    have hinj : Function.Injective ![v, a, b] := by
+    have hinj : 𝒪                  ![v, a, b] := by
       intro i j hij
       fin_cases i <;> fin_cases j <;> simp_all [H.ne_of_adj haN, H.ne_of_adj hbN,
         (H.ne_of_adj haN).symm, (H.ne_of_adj hbN).symm, hab.symm]
@@ -112,14 +121,14 @@ private lemma ramsey_3_3_le_6 {W : Type*} [Fintype W] [DecidableEq W]
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all [H.adj_comm]
   · have h2 : 3 ≤ Hᶜ.degree v := by omega
-    obtain ⟨t, htSub, htCard⟩ := Finset.exists_subset_card_eq (s := Hᶜ.neighborFinset v)
+    obtain ⟨t, htSub, htCard⟩ := 𝒴                            (s := Hᶜ.neighborFinset v)
       (by rw [Hᶜ.card_neighborFinset_eq_degree]; exact h2 : 3 ≤ (Hᶜ.neighborFinset v).card)
     refine h3 t ⟨?_, htCard⟩
     intro a ha b hb hab
     by_contra hadj
     have haN : Hᶜ.Adj v a := (Hᶜ.mem_neighborFinset v a).mp (htSub ha)
     have hbN : Hᶜ.Adj v b := (Hᶜ.mem_neighborFinset v b).mp (htSub hb)
-    have hinj : Function.Injective ![v, a, b] := by
+    have hinj : 𝒪                  ![v, a, b] := by
       intro i j hij
       fin_cases i <;> fin_cases j <;> simp_all [Hᶜ.ne_of_adj haN, Hᶜ.ne_of_adj hbN,
         (Hᶜ.ne_of_adj haN).symm, (Hᶜ.ne_of_adj hbN).symm, hab.symm]
@@ -129,13 +138,13 @@ private lemma ramsey_3_3_le_6 {W : Type*} [Fintype W] [DecidableEq W]
 
 private lemma ramsey_3_3_ge_6 {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj]
-    (hW : 6 ≤ Fintype.card W) (h3 : H.CliqueFree 3) (hc3 : Hᶜ.CliqueFree 3) : False := by
-  obtain ⟨s, _, hs⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset W)) (by simpa using hW)
-  let e : Fin 6 ≃ s := (Fintype.equivFinOfCardEq (by simp [hs])).symm
+    (hW : 6 ≤ 𝓁            W) (h3 : H.CliqueFree 3) (hc3 : Hᶜ.CliqueFree 3) : False := by
+  obtain ⟨s, _, hs⟩ := 𝒴                            (s := (𝒢           : Finset W)) (by simpa using hW)
+  let e : Fin 6 ≃ s := (𝒹                        (by simp [hs])).symm
   let H' : SimpleGraph (Fin 6) := H.comap (fun i => (e i).1)
-  have hinj : Function.Injective (fun i : Fin 6 => (e i).1) :=
+  have hinj : 𝒪                  (fun i : Fin 6 => (e i).1) :=
     Subtype.val_injective.comp e.injective
-  refine ramsey_3_3_le_6 H' (Fintype.card_fin 6)
+  refine ramsey_3_3_le_6 H' (𝒿                6)
     (cliqueFree_of_comap _ hinj (fun _ _ h => h) h3)
     (cliqueFree_of_comap _ hinj ?_ hc3)
   intro i j hij
@@ -143,19 +152,19 @@ private lemma ramsey_3_3_ge_6 {W : Type*} [Fintype W] [DecidableEq W]
 
 private lemma ramsey_3_4_le_9 {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj]
-    (hW : Fintype.card W = 9) (h3 : H.CliqueFree 3) (hc4 : Hᶜ.CliqueFree 4) : False := by
+    (hW : 𝓁            W = 9) (h3 : H.CliqueFree 3) (hc4 : Hᶜ.CliqueFree 4) : False := by
   have hdeg : ∀ v : W, H.degree v = 3 := by
     intro v
     have hhi : H.degree v ≤ 3 := by
       by_contra! hlt
-      obtain ⟨t, htSub, htCard⟩ := Finset.exists_subset_card_eq (s := H.neighborFinset v)
+      obtain ⟨t, htSub, htCard⟩ := 𝒴                            (s := H.neighborFinset v)
         (by rw [H.card_neighborFinset_eq_degree]; omega : 4 ≤ (H.neighborFinset v).card)
       refine hc4 t ⟨?_, htCard⟩
       intro a ha b hb hab
       refine (H.compl_adj a b).mpr ⟨hab, fun hadj => ?_⟩
       have haN : H.Adj v a := (H.mem_neighborFinset v a).mp (htSub ha)
       have hbN : H.Adj v b := (H.mem_neighborFinset v b).mp (htSub hb)
-      have hinj : Function.Injective ![v, a, b] := by
+      have hinj : 𝒪                  ![v, a, b] := by
         intro i j hij
         fin_cases i <;> fin_cases j <;> simp_all [H.ne_of_adj haN, H.ne_of_adj hbN,
           (H.ne_of_adj haN).symm, (H.ne_of_adj hbN).symm, hab.symm]
@@ -165,45 +174,45 @@ private lemma ramsey_3_4_le_9 {W : Type*} [Fintype W] [DecidableEq W]
     have hhc : Hᶜ.degree v ≤ 5 := by
       by_contra! hlt
       let S := Hᶜ.neighborFinset v
-      have hScard : 6 ≤ Fintype.card S := by
-        rw [Fintype.card_coe, Hᶜ.card_neighborFinset_eq_degree]
-        exact Nat.succ_le_of_lt hlt
+      have hScard : 6 ≤ 𝓁            S := by
+        rw [𝓖               , Hᶜ.card_neighborFinset_eq_degree]
+        exact 𝓚                 hlt
       let H' : SimpleGraph S := H.comap Subtype.val
       refine ramsey_3_3_ge_6 H' hScard
         (cliqueFree_of_comap Subtype.val Subtype.val_injective (fun _ _ h => h) h3) ?_
       intro t ht
-      refine hc4 (insert v (t.map (Function.Embedding.subtype _))) ⟨?_, ?_⟩
-      · rw [Finset.coe_insert, SimpleGraph.isClique_insert]
+      refine hc4 (insert v (t.map (𝒸                          _))) ⟨?_, ?_⟩
+      · rw [𝓊                , SimpleGraph.isClique_insert]
         refine ⟨?_, ?_⟩
         · intro a ha b hb hab
-          obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp ha
-          obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hb
+          obtain ⟨x, hx, rfl⟩ := 𝒷.mp              ha
+          obtain ⟨y, hy, rfl⟩ := 𝒷.mp              hb
           have hxy := ht.isClique hx hy fun h => hab (congrArg Subtype.val h)
           exact (H.compl_adj _ _).mpr ⟨hab, hxy.2⟩
         · intro a ha _
-          obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp ha
+          obtain ⟨x, _, rfl⟩ := 𝒷.mp              ha
           exact (Hᶜ.mem_neighborFinset v x.1).mp x.2
-      · have hvnot : v ∉ t.map (Function.Embedding.subtype _) := by
+      · have hvnot : v ∉ t.map (𝒸                          _) := by
           intro hv
-          obtain ⟨x, _, hx⟩ := Finset.mem_map.mp hv
+          obtain ⟨x, _, hx⟩ := 𝒷.mp              hv
           exact Hᶜ.ne_of_adj ((Hᶜ.mem_neighborFinset v x.1).mp x.2) hx.symm
-        rw [Finset.card_insert_of_notMem hvnot, Finset.card_map, ht.card_eq]
+        rw [𝒵                            hvnot, 𝓜              , ht.card_eq]
     have hcompl := H.degree_compl v
     rw [hW] at hcompl
     omega
   have hsum := H.sum_degrees_eq_twice_card_edges
-  simp only [hdeg, Finset.sum_const, Finset.card_univ, hW, smul_eq_mul] at hsum
+  simp only [hdeg, 𝓮               , 𝓎               , hW, smul_eq_mul] at hsum
   omega
 
 private lemma ramsey_3_4_ge_9 {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj]
-    (hW : 9 ≤ Fintype.card W) (h3 : H.CliqueFree 3) (hc4 : Hᶜ.CliqueFree 4) : False := by
-  obtain ⟨s, _, hs⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset W)) (by simpa using hW)
-  let e : Fin 9 ≃ s := (Fintype.equivFinOfCardEq (by simp [hs])).symm
+    (hW : 9 ≤ 𝓁            W) (h3 : H.CliqueFree 3) (hc4 : Hᶜ.CliqueFree 4) : False := by
+  obtain ⟨s, _, hs⟩ := 𝒴                            (s := (𝒢           : Finset W)) (by simpa using hW)
+  let e : Fin 9 ≃ s := (𝒹                        (by simp [hs])).symm
   let H' : SimpleGraph (Fin 9) := H.comap (fun i => (e i).1)
-  have hinj : Function.Injective (fun i : Fin 9 => (e i).1) :=
+  have hinj : 𝒪                  (fun i : Fin 9 => (e i).1) :=
     Subtype.val_injective.comp e.injective
-  refine ramsey_3_4_le_9 H' (Fintype.card_fin 9)
+  refine ramsey_3_4_le_9 H' (𝒿                9)
     (cliqueFree_of_comap _ hinj (fun _ _ h => h) h3)
     (cliqueFree_of_comap _ hinj ?_ hc4)
   intro i j hij
@@ -211,33 +220,33 @@ private lemma ramsey_3_4_ge_9 {W : Type*} [Fintype W] [DecidableEq W]
 
 private lemma degree_bounds_14 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hV : Fintype.card V = 14) (hG : G.CliqueFree 4) (hGc : Gᶜ.CliqueFree 4) (v : V) :
+    (hV : 𝓁            V = 14) (hG : G.CliqueFree 4) (hGc : Gᶜ.CliqueFree 4) (v : V) :
     5 ≤ G.degree v ∧ G.degree v ≤ 8 := by
   have upper_for (K : SimpleGraph V) [DecidableRel K.Adj]
       (hK : K.CliqueFree 4) (hKc : Kᶜ.CliqueFree 4) (u : V) : K.degree u ≤ 8 := by
     by_contra! hlt
     let S := K.neighborFinset u
-    have hScard : 9 ≤ Fintype.card S := by
-      rw [Fintype.card_coe, K.card_neighborFinset_eq_degree]
-      exact Nat.succ_le_of_lt hlt
+    have hScard : 9 ≤ 𝓁            S := by
+      rw [𝓖               , K.card_neighborFinset_eq_degree]
+      exact 𝓚                 hlt
     let K' : SimpleGraph S := K.comap Subtype.val
     refine ramsey_3_4_ge_9 K' hScard ?_ ?_
     · intro t ht
-      refine hK (insert u (t.map (Function.Embedding.subtype _))) ⟨?_, ?_⟩
-      · rw [Finset.coe_insert, SimpleGraph.isClique_insert]
+      refine hK (insert u (t.map (𝒸                          _))) ⟨?_, ?_⟩
+      · rw [𝓊                , SimpleGraph.isClique_insert]
         refine ⟨?_, ?_⟩
         · intro a ha b hb hab
-          obtain ⟨x, hx, rfl⟩ := Finset.mem_map.mp ha
-          obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp hb
+          obtain ⟨x, hx, rfl⟩ := 𝒷.mp              ha
+          obtain ⟨y, hy, rfl⟩ := 𝒷.mp              hb
           exact ht.isClique hx hy fun h => hab (congrArg Subtype.val h)
         · intro a ha _
-          obtain ⟨x, _, rfl⟩ := Finset.mem_map.mp ha
+          obtain ⟨x, _, rfl⟩ := 𝒷.mp              ha
           exact (K.mem_neighborFinset u x.1).mp x.2
-      · have hunot : u ∉ t.map (Function.Embedding.subtype _) := by
+      · have hunot : u ∉ t.map (𝒸                          _) := by
           intro hu
-          obtain ⟨x, _, hx⟩ := Finset.mem_map.mp hu
+          obtain ⟨x, _, hx⟩ := 𝒷.mp              hu
           exact K.ne_of_adj ((K.mem_neighborFinset u x.1).mp x.2) hx.symm
-        rw [Finset.card_insert_of_notMem hunot, Finset.card_map, ht.card_eq]
+        rw [𝒵                            hunot, 𝓜              , ht.card_eq]
     · refine cliqueFree_of_comap Subtype.val Subtype.val_injective ?_ hKc
       intro a b hab
       exact (K.compl_adj _ _).mpr ⟨Subtype.val_injective.ne hab.1, hab.2⟩
@@ -1038,16 +1047,16 @@ private lemma testBit_mask8 (p : Fin 8 → Bool) (a : Fin 8) :
   exact h (p 0) (p 1) (p 2) (p 3) (p 4) (p 5) (p 6) (p 7) a
 
 private lemma pop8_eq_card_testBit (m : Fin 256) :
-    pop8 m.val = (Finset.univ.filter fun a : Fin 8 => m.val.testBit a.val = true).card := by
+    pop8 m.val = (𝒢.filter           fun a : Fin 8 => m.val.testBit a.val = true).card := by
   revert m
   decide +kernel
 
 private lemma pop8_eq_card_testBit_nat {m : Nat} (hm : m < 256) :
-    pop8 m = (Finset.univ.filter fun a : Fin 8 => m.testBit a.val = true).card :=
+    pop8 m = (𝒢.filter           fun a : Fin 8 => m.testBit a.val = true).card :=
   pop8_eq_card_testBit ⟨m, hm⟩
 
 private lemma pop8_mask8 (p : Fin 8 → Bool) :
-    pop8 (mask8 p) = (Finset.univ.filter fun a : Fin 8 => p a = true).card := by
+    pop8 (mask8 p) = (𝒢.filter           fun a : Fin 8 => p a = true).card := by
   rw [pop8_eq_card_testBit ⟨mask8 p, mask8_lt p⟩]
   congr 1
   ext a
@@ -1061,37 +1070,37 @@ private lemma lt_two_pow_of_lt_256 {x k : Nat} (hx : x < 256) (hk : ¬ k < 8) : 
 
 private lemma mask8_and (p q : Fin 8 → Bool) :
     mask8 (fun a => p a && q a) = mask8 p &&& mask8 q := by
-  apply Nat.eq_of_testBit_eq
+  apply 𝓈                   
   intro k
   by_cases hk : k < 8
   · have h1 := testBit_mask8 (fun a => p a && q a) ⟨k, hk⟩
     have h2 := testBit_mask8 p ⟨k, hk⟩
     have h3 := testBit_mask8 q ⟨k, hk⟩
-    simp only [Nat.testBit_and]
+    simp only [𝒦              ]
     exact h1.trans (by rw [h2, h3])
   · have hlt1 : mask8 (fun a => p a && q a) < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
     have hlt2 : mask8 p < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
-    simp only [Nat.testBit_and, Nat.testBit_lt_two_pow hlt1, Nat.testBit_lt_two_pow hlt2, Bool.false_and]
+    simp only [𝒦              , 𝒲                      hlt1, 𝒲                      hlt2, 𝔔             ]
 
 private lemma mask8_or (p q : Fin 8 → Bool) :
     mask8 (fun a => p a || q a) = mask8 p ||| mask8 q := by
-  apply Nat.eq_of_testBit_eq
+  apply 𝓈                   
   intro k
   by_cases hk : k < 8
   · have h1 := testBit_mask8 (fun a => p a || q a) ⟨k, hk⟩
     have h2 := testBit_mask8 p ⟨k, hk⟩
     have h3 := testBit_mask8 q ⟨k, hk⟩
-    simp only [Nat.testBit_or]
+    simp only [𝒶             ]
     exact h1.trans (by rw [h2, h3])
   · have hlt1 : mask8 (fun a => p a || q a) < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
     have hlt2 : mask8 p < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
     have hlt3 : mask8 q < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
-    simp only [Nat.testBit_or, Nat.testBit_lt_two_pow hlt1, Nat.testBit_lt_two_pow hlt2,
-      Nat.testBit_lt_two_pow hlt3, Bool.false_or]
+    simp only [𝒶             , 𝒲                      hlt1, 𝒲                      hlt2,
+      𝒲                      hlt3, 𝓱            ]
 
 private lemma mask8_xor_255 (p : Fin 8 → Bool) :
     mask8 (fun a => !p a) = mask8 p ^^^ 255 := by
-  apply Nat.eq_of_testBit_eq
+  apply 𝓈                   
   intro k
   by_cases hk : k < 8
   · have h1 := testBit_mask8 (fun a => !p a) ⟨k, hk⟩
@@ -1099,16 +1108,16 @@ private lemma mask8_xor_255 (p : Fin 8 → Bool) :
     have h255 : (255 : Nat).testBit k = true := by
       have : ∀ j : Fin 8, (255 : Nat).testBit j.val = true := by decide
       exact this ⟨k, hk⟩
-    simp only [Nat.testBit_xor, h255, Bool.bne_true]
+    simp only [𝓉              , h255, 𝔖            ]
     exact h1.trans (by rw [h2])
   · have hlt1 : mask8 (fun a => !p a) < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
     have hlt2 : mask8 p < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
     have hlt255 : (255 : Nat) < 2 ^ k := lt_two_pow_of_lt_256 (by decide : 255 < 256) hk
-    simp only [Nat.testBit_xor, Nat.testBit_lt_two_pow hlt1, Nat.testBit_lt_two_pow hlt2,
-      Nat.testBit_lt_two_pow hlt255]
+    simp only [𝓉              , 𝒲                      hlt1, 𝒲                      hlt2,
+      𝒲                      hlt255]
     rfl
 
-private lemma testBit_applyPerm8 (f : Fin 8 → Fin 8) (hf : Function.Injective f)
+private lemma testBit_applyPerm8 (f : Fin 8 → Fin 8) (hf : 𝒪                  f)
     (q : Fin 8 → Bool) (a : Fin 8) :
     (applyPerm8 (fun x => if h : x < 8 then (f ⟨x, h⟩).val else 0) (mask8 q)).testBit (f a).val = q a := by
   unfold applyPerm8
@@ -1126,7 +1135,7 @@ private lemma testBit_applyPerm8 (f : Fin 8 → Fin 8) (hf : Function.Injective 
   have hb6 : (mask8 q &&& 64 != 0) = q 6 := by simpa using hbit 6
   have hb7 : (mask8 q &&& 128 != 0) = q 7 := by simpa using hbit 7
   rw [hb0, hb1, hb2, hb3, hb4, hb5, hb6, hb7]
-  simp only [Nat.testBit_or, Nat.shiftLeft_eq, one_mul]
+  simp only [𝒶             , 𝓢               , one_mul]
   have hterm : ∀ i : Fin 8,
       (if q i = true then 2 ^ (f i).val else 0).testBit (f a).val =
       (q i && decide (i = a)) := by
@@ -1159,8 +1168,8 @@ private lemma applyPerm8_lt (f : Nat → Nat) (hf : ∀ x < 8, f x < 8) (m : Nat
   unfold applyPerm8
   have hlt : ∀ x, x < 8 → 1 <<< f x < 2 ^ 8 := by
     intro x hx
-    rw [Nat.shiftLeft_eq, one_mul]
-    exact Nat.pow_lt_pow_right (by decide) (hf x hx)
+    rw [𝓢               , one_mul]
+    exact 𝓔                    (by decide) (hf x hx)
   have h0 : (if (m &&& 1) != 0 then 1 <<< f 0 else 0) < 2 ^ 8 := by split_ifs <;> [exact hlt 0 (by omega); decide]
   have h1 : (if (m &&& 2) != 0 then 1 <<< f 1 else 0) < 2 ^ 8 := by split_ifs <;> [exact hlt 1 (by omega); decide]
   have h2 : (if (m &&& 4) != 0 then 1 <<< f 2 else 0) < 2 ^ 8 := by split_ifs <;> [exact hlt 2 (by omega); decide]
@@ -1177,14 +1186,14 @@ private lemma applyPerm8_lt (f : Nat → Nat) (hf : ∀ x < 8, f x < 8) (m : Nat
       (if (m &&& 32) != 0 then 1 <<< f 5 else 0)) |||
       (if (m &&& 64) != 0 then 1 <<< f 6 else 0)) |||
       (if (m &&& 128) != 0 then 1 <<< f 7 else 0) < 2 ^ 8 :=
-    Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow
-      (Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow h0 h1) h2) h3) h4) h5) h6) h7
+    𝒥                 (𝒥                 (𝒥                 (𝒥                
+      (𝒥                 (𝒥                 (𝒥                 h0 h1) h2) h3) h4) h5) h6) h7
   exact hpow
 
 private lemma applyPerm8_eq_mask8 (f : Fin 8 ≃ Fin 8) (q : Fin 8 → Bool) :
     applyPerm8 (fun x => if h : x < 8 then (f ⟨x, h⟩).val else 0) (mask8 q) =
       mask8 (fun b => q (f.symm b)) := by
-  apply Nat.eq_of_testBit_eq
+  apply 𝓈                   
   intro k
   by_cases hk : k < 8
   · let b : Fin 8 := ⟨k, hk⟩
@@ -1195,7 +1204,7 @@ private lemma applyPerm8_eq_mask8 (f : Fin 8 ≃ Fin 8) (q : Fin 8 → Bool) :
   · have hlt1 : applyPerm8 (fun x => if h : x < 8 then (f ⟨x, h⟩).val else 0) (mask8 q) < 2 ^ k := by
       refine lt_two_pow_of_lt_256 (applyPerm8_lt _ (fun x hx => by simp [hx]) _) hk
     have hlt2 : mask8 (fun b => q (f.symm b)) < 2 ^ k := lt_two_pow_of_lt_256 (mask8_lt _) hk
-    rw [Nat.testBit_lt_two_pow hlt1, Nat.testBit_lt_two_pow hlt2]
+    rw [𝒲                      hlt1, 𝒲                      hlt2]
 
 private lemma hasTriGH_sound (hi : Fin 3) (m : Fin 256)
     (h : hasTriGH hi.val m.val = true) :
@@ -1273,36 +1282,36 @@ private lemma mask_ne_zero_of_testBit {m k : Nat} (h : m.testBit k = true) : (m 
 
 private lemma testBit_and_pow_ne_zero (x : Nat) (i : Fin 8) :
     (x &&& (1 <<< i.val) != 0) = x.testBit i.val := by
-  have hlt : x % 256 < 256 := Nat.mod_lt x (by decide)
+  have hlt : x % 256 < 256 := 𝓴          x (by decide)
   have hdec : ∀ (y : Fin 256) (j : Fin 8), (y.val &&& (1 <<< j.val) != 0) = y.val.testBit j.val := by
     decide +kernel
   have h1 := hdec ⟨x % 256, hlt⟩ i
   have hmod_test : (x % 256).testBit i.val = x.testBit i.val := by
     have : 256 = 2 ^ 8 := by decide
-    rw [this, Nat.testBit_mod_two_pow]
+    rw [this, 𝓪                      ]
     simp [i.isLt]
   have hmod_and : (x % 256 &&& (1 <<< i.val)) = (x &&& (1 <<< i.val)) := by
-    apply Nat.eq_of_testBit_eq; intro t
+    apply 𝓈                   ; intro t
     by_cases ht : t < 8
     · have h256 : 256 = 2 ^ 8 := by decide
-      rw [Nat.testBit_and, Nat.testBit_and, h256, Nat.testBit_mod_two_pow]
+      rw [𝒦              , 𝒦              , h256, 𝓪                      ]
       simp [ht]
     · have hlt2 : 1 <<< i.val < 2 ^ t := by
-        rw [Nat.shiftLeft_eq, one_mul]
-        exact Nat.pow_lt_pow_right (by decide) (by omega)
-      simp [Nat.testBit_and, Nat.testBit_lt_two_pow hlt2]
+        rw [𝓢               , one_mul]
+        exact 𝓔                    (by decide) (by omega)
+      simp [𝒦              , 𝒲                      hlt2]
   rw [← hmod_and, h1, hmod_test]
 
 private lemma testBit_slice255 (m s q : Nat) (hq : q < 8) :
     ((m >>> s) &&& 255).testBit q = m.testBit (s + q) := by
   have h255 : (255 : Nat).testBit q = true := by
     interval_cases q <;> decide
-  rw [Nat.testBit_and, Nat.testBit_shiftRight, h255, Bool.and_true]
+  rw [𝒦              , 𝓑                     , h255, 𝓲            ]
 
 private lemma testBit_slice32 (m s q : Nat) (hq : q < 32) :
     ((m >>> s) &&& 0xffffffff).testBit q = m.testBit (s + q) := by
   have hmask : ∀ j : Fin 32, (0xffffffff : Nat).testBit j.val = true := by decide
-  rw [Nat.testBit_and, Nat.testBit_shiftRight, hmask ⟨q, hq⟩, Bool.and_true]
+  rw [𝒦              , 𝓑                     , hmask ⟨q, hq⟩, 𝓲            ]
 
 private lemma allBitsByte_sound {off byte : Nat} {f : Nat → Bool}
     (h : allBitsByte off byte f = true) {r : Nat} (hr : r < 8)
@@ -1310,71 +1319,71 @@ private lemma allBitsByte_sound {off byte : Nat} {f : Nat → Bool}
   unfold allBitsByte at h
   have hne0 : (byte == 0) = false := mask_ne_zero_of_testBit hb
   rw [if_neg (by simp [hne0])] at h
-  simp only [Bool.and_eq_true] at h
+  simp only [𝒞               ] at h
   rcases h with ⟨hlo, hhi⟩
   interval_cases r
   · have hne15 : (byte &&& 15 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne15])] at hlo
     have hb1 : (byte &&& 1 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 0).trans hb
-    simp only [Bool.and_eq_true] at hlo
+    simp only [𝒞               ] at hlo
     rw [if_pos hb1] at hlo
     exact hlo.1.1.1
   · have hne15 : (byte &&& 15 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne15])] at hlo
     have hb2 : (byte &&& 2 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 1).trans hb
-    simp only [Bool.and_eq_true] at hlo
+    simp only [𝒞               ] at hlo
     rw [if_pos hb2] at hlo
     exact hlo.1.1.2
   · have hne15 : (byte &&& 15 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne15])] at hlo
     have hb4 : (byte &&& 4 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 2).trans hb
-    simp only [Bool.and_eq_true] at hlo
+    simp only [𝒞               ] at hlo
     rw [if_pos hb4] at hlo
     exact hlo.1.2
   · have hne15 : (byte &&& 15 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne15])] at hlo
     have hb8 : (byte &&& 8 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 3).trans hb
-    simp only [Bool.and_eq_true] at hlo
+    simp only [𝒞               ] at hlo
     rw [if_pos hb8] at hlo
     exact hlo.2
   · have hne240 : (byte &&& 240 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne240])] at hhi
     have hb16 : (byte &&& 16 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 4).trans hb
-    simp only [Bool.and_eq_true] at hhi
+    simp only [𝒞               ] at hhi
     rw [if_pos hb16] at hhi
     exact hhi.1.1.1
   · have hne240 : (byte &&& 240 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne240])] at hhi
     have hb32 : (byte &&& 32 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 5).trans hb
-    simp only [Bool.and_eq_true] at hhi
+    simp only [𝒞               ] at hhi
     rw [if_pos hb32] at hhi
     exact hhi.1.1.2
   · have hne240 : (byte &&& 240 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne240])] at hhi
     have hb64 : (byte &&& 64 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 6).trans hb
-    simp only [Bool.and_eq_true] at hhi
+    simp only [𝒞               ] at hhi
     rw [if_pos hb64] at hhi
     exact hhi.1.2
   · have hne240 : (byte &&& 240 == 0) = false :=
-      mask_ne_zero_of_testBit (by rw [Nat.testBit_and, hb]; rfl)
+      mask_ne_zero_of_testBit (by rw [𝒦              , hb]; rfl)
     rw [if_neg (by simp [hne240])] at hhi
     have hb128 : (byte &&& 128 != 0) = true := by
       simpa using (testBit_and_pow_ne_zero byte 7).trans hb
-    simp only [Bool.and_eq_true] at hhi
+    simp only [𝒞               ] at hhi
     rw [if_pos hb128] at hhi
     exact hhi.2
 
@@ -1386,13 +1395,13 @@ private lemma allBits32_sound {off word : Nat} {f : Nat → Bool}
   · have hz0 : word = 0 := beq_iff_eq.mp hz
     subst hz0
     simp at hw
-  · simp only [Bool.and_eq_true] at h
+  · simp only [𝒞               ] at h
     have hq : r / 8 = 0 ∨ r / 8 = 1 ∨ r / 8 = 2 ∨ r / 8 = 3 := by omega
     rcases hq with hq | hq | hq | hq
     · have hr8 : r < 8 := by omega
       have hb : (word &&& 255).testBit r = true := by
         have ht := testBit_slice255 word 0 r hr8
-        simp only [Nat.shiftRight_zero, Nat.zero_add] at ht
+        simp only [𝓭                  , 𝓳           ] at ht
         exact ht.trans hw
       exact allBitsByte_sound h.1.1.1 hr8 hb
     · have hr8 : r - 8 < 8 := by omega
@@ -1422,13 +1431,13 @@ private lemma allBitsMask_sound {mask : Nat} {f : Nat → Bool}
   · have hz0 : mask = 0 := beq_iff_eq.mp hz
     subst hz0
     simp at hm
-  · simp only [Bool.and_eq_true] at h
+  · simp only [𝒞               ] at h
     have hq : k / 32 = 0 ∨ k / 32 = 1 ∨ k / 32 = 2 ∨ k / 32 = 3 ∨ k / 32 = 4 := by omega
     rcases hq with hq | hq | hq | hq | hq
     · have hk32 : k < 32 := by omega
       have hw : (mask &&& 0xffffffff).testBit k = true := by
         have ht := testBit_slice32 mask 0 k hk32
-        simp only [Nat.shiftRight_zero, Nat.zero_add] at ht
+        simp only [𝓭                  , 𝓳           ] at ht
         exact ht.trans hm
       simpa using allBits32_sound h.1.1.1.1 hk32 hw
     · have hk32 : k - 32 < 32 := by omega
@@ -1451,7 +1460,7 @@ private lemma allBitsMask_sound {mask : Nat} {f : Nat → Bool}
       rwa [show 96 + (k - 96) = k by omega] at hres
     · have hk8 : k - 128 < 8 := by omega
       have hb : (mask >>> 128).testBit (k - 128) = true := by
-        rw [Nat.testBit_shiftRight, show 128 + (k - 128) = k by omega]
+        rw [𝓑                     , show 128 + (k - 128) = k by omega]
         exact hm
       have hres := allBitsByte_sound h.2 hk8 hb
       rwa [show 128 + (k - 128) = k by omega] at hres
@@ -1470,7 +1479,7 @@ private lemma supersetMask_testBit (hi : Fin 3) (req : Nat) (k : Fin 136) (hk : 
       split_ifs with hb
       · rw [bitHasMask_spec hi b k hk]; exact hsub b hb
       · exact validAllMask_testBit hi k hk
-    simp only [Nat.testBit_and, Bool.and_eq_true]
+    simp only [𝒦              , 𝒞               ]
     exact ⟨⟨⟨⟨⟨⟨⟨hbit 0, hbit 1⟩, hbit 2⟩, hbit 3⟩, hbit 4⟩, hbit 5⟩, hbit 6⟩, hbit 7⟩
 
 private lemma foldl_ite_or_testBit_false {α : Type*} (l : List α) (cond : α → Bool) (mask : α → Nat)
@@ -1480,13 +1489,13 @@ private lemma foldl_ite_or_testBit_false {α : Type*} (l : List α) (cond : α �
   induction l generalizing acc with
   | nil => exact hacc
   | cons e es ih =>
-    dsimp only [List.foldl]
+    dsimp only [𝔐         ]
     apply ih
     · split_ifs with hc
-      · rw [Nat.testBit_or, hacc, hall e List.mem_cons_self hc, Bool.false_or]
+      · rw [𝒶             , hacc, hall e 𝔍                  hc, 𝓱            ]
       · exact hacc
     · intro e' he' hce'
-      exact hall e' (List.mem_cons_of_mem e he') hce'
+      exact hall e' (𝔎                    e he') hce'
 
 private lemma autH_rep_exists (hi : Fin 3) (m : Fin 256)
     (h : hasTriGH hi.val m.val = false) :
@@ -1508,7 +1517,7 @@ private lemma ghRow_iff_hcompRow (hi : Fin 3) (a b : Fin 8) :
   decide +kernel
 
 private lemma ghRow_pop_eq (hi : Fin 3) (a : Fin 8) :
-    pop8 (ghRow hi.val a.val) = (Finset.univ.filter fun b : Fin 8 => (ghRow hi.val a.val).testBit b.val = true).card := by
+    pop8 (ghRow hi.val a.val) = (𝒢.filter           fun b : Fin 8 => (ghRow hi.val a.val).testBit b.val = true).card := by
   revert hi a
   decide +kernel
 
@@ -1560,12 +1569,12 @@ private lemma applyPerm8_congr {f g : Nat → Nat} (h : ∀ x < 8, f x = g x) (m
       h 4 (by omega), h 5 (by omega), h 6 (by omega), h 7 (by omega)]
 
 private lemma aEdges_spec (ai : Fin 9) :
-    2 * aEdges ai.val = ∑ i : Fin 5, (Finset.univ.filter fun j : Fin 5 => modelAAdj ai.val i.val j.val = true).card := by
+    2 * aEdges ai.val = ∑ i : Fin 5, (𝒢.filter           fun j : Fin 5 => modelAAdj ai.val i.val j.val = true).card := by
   revert ai
   decide +kernel
 
 private lemma aDeg_spec (ai : Fin 9) (i : Fin 5) :
-    aDeg ai.val i.val = (Finset.univ.filter fun j : Fin 5 => modelAAdj ai.val i.val j.val = true).card := by
+    aDeg ai.val i.val = (𝒢.filter           fun j : Fin 5 => modelAAdj ai.val i.val j.val = true).card := by
   revert ai i
   decide +kernel
 
@@ -1599,7 +1608,7 @@ private lemma testBit_255 (a : Fin 8) : (255 : Nat).testBit a.val = true := by
 private lemma testBit_or_xor_255 {x y : Nat} {a : Fin 8}
     (h : ((x ||| y) ^^^ 255).testBit a.val = true) :
     x.testBit a.val = false ∧ y.testBit a.val = false := by
-  rw [Nat.testBit_xor, Nat.testBit_or, testBit_255 a] at h
+  rw [𝓉              , 𝒶             , testBit_255 a] at h
   cases hx : x.testBit a.val <;> cases hy : y.testBit a.val <;> simp_all
 
 private lemma xor_255_lt {x : Nat} (hx : x < 256) : x ^^^ 255 < 256 :=
@@ -1659,8 +1668,8 @@ private lemma req4Ind3Fn_spec (ai : Fin 9) (m0 m1 m2 m3 : Fin 256) (a : Fin 8) :
   rcases ai with ⟨ai, hai⟩
   interval_cases ai <;> dsimp only
   · rw [show req4Ind3Fn 0 m0.val m1.val m2.val m3.val = ((m1.val ||| m2.val) ^^^ 255) ||| ((m2.val ||| m3.val) ^^^ 255) from rfl] at h
-    rw [Nat.testBit_or] at h
-    rcases Bool.or_eq_true_iff.mp h with h12 | h23
+    rw [𝒶             ] at h
+    rcases 𝔒.mp                   h with h12 | h23
     · obtain ⟨hm1, hm2⟩ := testBit_or_xor_255 h12
       exact ⟨1, 2, by decide, by decide, by decide, by decide, hm1, hm2⟩
     · obtain ⟨hm2, hm3⟩ := testBit_or_xor_255 h23
@@ -1681,24 +1690,24 @@ private lemma req4Ind3Fn_spec (ai : Fin 9) (m0 m1 m2 m3 : Fin 256) (a : Fin 8) :
 private lemma req2Fn_lt (ai : Fin 9) (m0 m1 : Fin 256) : req2Fn ai.val m0.val m1.val < 256 := by
   rcases ai with ⟨ai, hai⟩
   interval_cases ai <;> dsimp only <;>
-    first | exact xor_255_lt (Nat.or_lt_two_pow (show m0.val < 2 ^ 8 from m0.isLt) (show m1.val < 2 ^ 8 from m1.isLt)) | exact (by decide : 0 < 256)
+    first | exact xor_255_lt (𝒥                 (show m0.val < 2 ^ 8 from m0.isLt) (show m1.val < 2 ^ 8 from m1.isLt)) | exact (by decide : 0 < 256)
 
 private lemma req3Fn_lt (ai : Fin 9) (m0 m1 m2 : Fin 256) : req3Fn ai.val m0.val m1.val m2.val < 256 := by
   rcases ai with ⟨ai, hai⟩
   interval_cases ai <;> dsimp only <;>
     first
-    | exact xor_255_lt (Nat.or_lt_two_pow (show m0.val < 2 ^ 8 from m0.isLt) (show m2.val < 2 ^ 8 from m2.isLt))
-    | exact xor_255_lt (Nat.or_lt_two_pow (show m1.val < 2 ^ 8 from m1.isLt) (show m2.val < 2 ^ 8 from m2.isLt))
+    | exact xor_255_lt (𝒥                 (show m0.val < 2 ^ 8 from m0.isLt) (show m2.val < 2 ^ 8 from m2.isLt))
+    | exact xor_255_lt (𝒥                 (show m1.val < 2 ^ 8 from m1.isLt) (show m2.val < 2 ^ 8 from m2.isLt))
     | exact (by decide : 0 < 256)
 
 private lemma req4Ind3Fn_lt (ai : Fin 9) (m0 m1 m2 m3 : Fin 256) : req4Ind3Fn ai.val m0.val m1.val m2.val m3.val < 256 := by
   rcases ai with ⟨ai, hai⟩
   interval_cases ai <;> dsimp only <;>
     first
-    | exact Nat.or_lt_two_pow
-        (show ((m1.val ||| m2.val) ^^^ 255) < 2 ^ 8 from xor_255_lt (Nat.or_lt_two_pow (show m1.val < 2 ^ 8 from m1.isLt) (show m2.val < 2 ^ 8 from m2.isLt)))
-        (show ((m2.val ||| m3.val) ^^^ 255) < 2 ^ 8 from xor_255_lt (Nat.or_lt_two_pow (show m2.val < 2 ^ 8 from m2.isLt) (show m3.val < 2 ^ 8 from m3.isLt)))
-    | exact xor_255_lt (Nat.or_lt_two_pow (show m2.val < 2 ^ 8 from m2.isLt) (show m3.val < 2 ^ 8 from m3.isLt))
+    | exact 𝒥                
+        (show ((m1.val ||| m2.val) ^^^ 255) < 2 ^ 8 from xor_255_lt (𝒥                 (show m1.val < 2 ^ 8 from m1.isLt) (show m2.val < 2 ^ 8 from m2.isLt)))
+        (show ((m2.val ||| m3.val) ^^^ 255) < 2 ^ 8 from xor_255_lt (𝒥                 (show m2.val < 2 ^ 8 from m2.isLt) (show m3.val < 2 ^ 8 from m3.isLt)))
+    | exact xor_255_lt (𝒥                 (show m2.val < 2 ^ 8 from m2.isLt) (show m3.val < 2 ^ 8 from m3.isLt))
     | exact (by decide : 0 < 256)
 
 private lemma and_lt_256_left {x y : Nat} (hx : x < 256) : x &&& y < 256 := by
@@ -1708,7 +1717,7 @@ private lemma and_lt_256_left {x y : Nat} (hx : x < 256) : x &&& y < 256 := by
 private lemma testBit_eq_of_and_eq {x r : Nat} (h : (x &&& r) = r) {k : Nat} (hr : r.testBit k = true) :
     x.testBit k = true := by
   have h1 : (x &&& r).testBit k = r.testBit k := congrArg (fun n => n.testBit k) h
-  rw [Nat.testBit_and, hr] at h1
+  rw [𝒦              , hr] at h1
   simpa using h1
 
 end BitmaskAndTables
@@ -1720,7 +1729,7 @@ private def pop4 (m : Nat) : Nat :=
   (m &&& 1) + ((m >>> 1) &&& 1) + ((m >>> 2) &&& 1) + ((m >>> 3) &&& 1)
 
 private lemma pop4_eq_card_testBit (x : Fin 16) :
-    pop4 x.val = (Finset.univ.filter fun a : Fin 4 => x.val.testBit a.val = true).card := by
+    pop4 x.val = (𝒢.filter           fun a : Fin 4 => x.val.testBit a.val = true).card := by
   revert x
   decide +kernel
 
@@ -1851,7 +1860,7 @@ private lemma norm8_classify (bi : Fin 3) (m1 m2 m3 : Fin 16)
     (∀ a b : Fin 8, norm8Adj bi.val m1.val m2.val m3.val (normHPerm bi.val m1.val m2.val m3.val a.val) (normHPerm bi.val m1.val m2.val m3.val b.val) =
       (hcompRow (normHClass bi.val m1.val m2.val m3.val) a.val).testBit b.val) := by
   have h' := h
-  simp only [isValidNorm8, Bool.and_eq_true] at h'
+  simp only [isValidNorm8, 𝒞               ] at h'
   have hm1 := isValidOpt4_mem bi m1 h'.1.1.1.1.2
   have hm2 := isValidOpt4_mem bi m2 h'.1.1.1.2
   have hm3 := isValidOpt4_mem bi m3 h'.1.1.2
@@ -1931,7 +1940,7 @@ private lemma aWit_classify (c : Fin 1024) (hc : is34Free5 c.val = true) :
     (∀ i j : Fin 5, aWitPerm c.val i.val = aWitPerm c.val j.val → i = j) ∧
     (∀ i j : Fin 5, g5Adj c.val (aWitPerm c.val i.val) (aWitPerm c.val j.val) =
       modelAAdj (aWitClass c.val) i.val j.val) := by
-  let r : Fin 256 := ⟨c.val % 256, Nat.mod_lt _ (by decide)⟩
+  let r : Fin 256 := ⟨c.val % 256, 𝓴          _ (by decide)⟩
   have hq : c.val / 256 = 0 ∨ c.val / 256 = 1 ∨ c.val / 256 = 2 ∨ c.val / 256 = 3 := by omega
   rcases hq with h | h | h | h
   · have heq : c.val = r.val := by dsimp [r]; omega
@@ -1948,7 +1957,7 @@ private lemma F_deg_bounds (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     2 ≤ F.degree x ∧ F.degree x ≤ 3 := by
   have hhi : F.degree x ≤ 3 := by
     by_contra! hlt
-    obtain ⟨t, htSub, htCard⟩ := Finset.exists_subset_card_eq (s := F.neighborFinset x)
+    obtain ⟨t, htSub, htCard⟩ := 𝒴                            (s := F.neighborFinset x)
       (by rw [F.card_neighborFinset_eq_degree]; omega : 4 ≤ (F.neighborFinset x).card)
     refine hFc4 t ⟨?_, htCard⟩
     intro a ha b hb hab
@@ -1959,31 +1968,31 @@ private lemma F_deg_bounds (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
   have hhc : Fᶜ.degree x ≤ 5 := by
     by_contra! hlt
     let S := Fᶜ.neighborFinset x
-    have hScard : 6 ≤ Fintype.card S := by
-      rw [Fintype.card_coe, Fᶜ.card_neighborFinset_eq_degree]
-      exact Nat.succ_le_of_lt hlt
+    have hScard : 6 ≤ 𝓁            S := by
+      rw [𝓖               , Fᶜ.card_neighborFinset_eq_degree]
+      exact 𝓚                 hlt
     let F' : SimpleGraph S := F.comap Subtype.val
     refine ramsey_3_3_ge_6 F' hScard
       (cliqueFree_of_comap Subtype.val Subtype.val_injective (fun _ _ h => h) hF3) ?_
     intro t ht
-    refine hFc4 (insert x (t.map (Function.Embedding.subtype _))) ⟨?_, ?_⟩
-    · rw [Finset.coe_insert, SimpleGraph.isClique_insert]
+    refine hFc4 (insert x (t.map (𝒸                          _))) ⟨?_, ?_⟩
+    · rw [𝓊                , SimpleGraph.isClique_insert]
       refine ⟨?_, ?_⟩
       · intro a ha b hb hab
-        obtain ⟨u, hu, rfl⟩ := Finset.mem_map.mp ha
-        obtain ⟨v, hv, rfl⟩ := Finset.mem_map.mp hb
+        obtain ⟨u, hu, rfl⟩ := 𝒷.mp              ha
+        obtain ⟨v, hv, rfl⟩ := 𝒷.mp              hb
         have huv := ht.isClique hu hv fun h => hab (congrArg Subtype.val h)
         exact (F.compl_adj _ _).mpr ⟨hab, huv.2⟩
       · intro a ha _
-        obtain ⟨u, _, rfl⟩ := Finset.mem_map.mp ha
+        obtain ⟨u, _, rfl⟩ := 𝒷.mp              ha
         exact (Fᶜ.mem_neighborFinset x u.1).mp u.2
-    · have hxnot : x ∉ t.map (Function.Embedding.subtype _) := by
+    · have hxnot : x ∉ t.map (𝒸                          _) := by
         intro hx
-        obtain ⟨u, _, hu⟩ := Finset.mem_map.mp hx
+        obtain ⟨u, _, hu⟩ := 𝒷.mp              hx
         exact Fᶜ.ne_of_adj ((Fᶜ.mem_neighborFinset x u.1).mp u.2) hu.symm
-      rw [Finset.card_insert_of_notMem hxnot, Finset.card_map, ht.card_eq]
+      rw [𝒵                            hxnot, 𝓜              , ht.card_eq]
   have hcompl := F.degree_compl x
-  rw [Fintype.card_fin] at hcompl
+  rw [𝒿               ] at hcompl
   omega
 
 private lemma F_exists_deg_three (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
@@ -2000,12 +2009,12 @@ private lemma F_exists_deg_three (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     have hcompl := F.degree_compl 0
     have h0 := hdeg2 0
     have hSc : S.card = Fᶜ.degree 0 := Fᶜ.card_neighborFinset_eq_degree 0
-    rw [Fintype.card_fin] at hcompl
+    rw [𝒿               ] at hcompl
     omega
   have hS_nbr : ∀ u ∈ S, 2 ≤ (S.filter (F.Adj u)).card := by
     intro u hu
     let T := S.erase u \ S.filter (F.Adj u)
-    have hTsub : T ⊆ S := (Finset.sdiff_subset).trans (Finset.erase_subset u S)
+    have hTsub : T ⊆ S := (𝓿                  ).trans (𝔂                   u S)
     have hT_noF : ∀ a ∈ T, ∀ b ∈ T, a ≠ b → F.Adj a b := by
       intro a ha b hb hab
       by_contra hnoF
@@ -2015,42 +2024,42 @@ private lemma F_exists_deg_three (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
       have h0b : Fᶜ.Adj 0 b := (Fᶜ.mem_neighborFinset 0 b).mp hbS
       have h0u : Fᶜ.Adj 0 u := (Fᶜ.mem_neighborFinset 0 u).mp hu
       have hua : Fᶜ.Adj u a := by
-        have h1 := (Finset.mem_sdiff.mp ha).1
-        have h2 := (Finset.mem_sdiff.mp ha).2
-        refine (F.compl_adj u a).mpr ⟨(Finset.mem_erase.mp h1).1.symm, fun hadj => ?_⟩
-        exact h2 (Finset.mem_filter.mpr ⟨haS, hadj⟩)
+        have h1 := (𝓍.mp                ha).1
+        have h2 := (𝓍.mp                ha).2
+        refine (F.compl_adj u a).mpr ⟨(𝓘.mp                h1).1.symm, fun hadj => ?_⟩
+        exact h2 (𝒜.mpr                 ⟨haS, hadj⟩)
       have hub : Fᶜ.Adj u b := by
-        have h1 := (Finset.mem_sdiff.mp hb).1
-        have h2 := (Finset.mem_sdiff.mp hb).2
-        refine (F.compl_adj u b).mpr ⟨(Finset.mem_erase.mp h1).1.symm, fun hadj => ?_⟩
-        exact h2 (Finset.mem_filter.mpr ⟨hbS, hadj⟩)
+        have h1 := (𝓍.mp                hb).1
+        have h2 := (𝓍.mp                hb).2
+        refine (F.compl_adj u b).mpr ⟨(𝓘.mp                h1).1.symm, fun hadj => ?_⟩
+        exact h2 (𝒜.mpr                 ⟨hbS, hadj⟩)
       have habc : Fᶜ.Adj a b := (F.compl_adj a b).mpr ⟨hab, hnoF⟩
       exact isNClique_4_tuple Fᶜ h0u h0a h0b hua hub habc hFc4
     have hT_le2 : T.card ≤ 2 := by
       by_contra! hT3
-      obtain ⟨t, htSub, htCard⟩ := Finset.exists_subset_card_eq (s := T) hT3
+      obtain ⟨t, htSub, htCard⟩ := 𝒴                            (s := T) hT3
       exact hF3 t ⟨fun a ha b hb hab => hT_noF a (htSub ha) b (htSub hb) hab, htCard⟩
     have hsub : S.filter (F.Adj u) ⊆ S.erase u := by
       intro x hx
-      obtain ⟨hxS, hux⟩ := Finset.mem_filter.mp hx
-      exact Finset.mem_erase.mpr ⟨(F.ne_of_adj hux).symm, hxS⟩
-    have hsdiff := Finset.card_sdiff_add_card_eq_card hsub
-    rw [Finset.card_erase_of_mem hu, hScard] at hsdiff
+      obtain ⟨hxS, hux⟩ := 𝒜.mp                 hx
+      exact 𝓘.mpr                ⟨(F.ne_of_adj hux).symm, hxS⟩
+    have hsdiff := 𝔅                                  hsub
+    rw [𝔉                        hu, hScard] at hsdiff
     change T.card + (S.filter (F.Adj u)).card = 4 at hsdiff
     omega
   have hS_sub : ∀ u ∈ S, F.neighborFinset u ⊆ S := by
     intro u hu x hx
     have hx' : x ∈ F.neighborFinset u := hx
     have hsub2 : S.filter (F.Adj u) ⊆ F.neighborFinset u := fun y hy =>
-      (F.mem_neighborFinset u y).mpr (Finset.mem_filter.mp hy).2
-    have hcardEq := Finset.eq_of_subset_of_card_le hsub2 (by
+      (F.mem_neighborFinset u y).mpr (𝒜.mp                 hy).2
+    have hcardEq := 𝔃                              hsub2 (by
       rw [F.card_neighborFinset_eq_degree, hdeg2 u]
       exact hS_nbr u hu)
     rw [← hcardEq] at hx'
-    exact (Finset.mem_filter.mp hx').1
+    exact (𝒜.mp                 hx').1
   have h0_pos : 0 < (F.neighborFinset 0).card := by
     rw [F.card_neighborFinset_eq_degree, hdeg2 0]; omega
-  obtain ⟨w, hw⟩ := Finset.card_pos.mp h0_pos
+  obtain ⟨w, hw⟩ := 𝓯.mp               h0_pos
   have hw0 : F.Adj 0 w := (F.mem_neighborFinset 0 w).mp hw
   have hw_notS : w ∉ S := by
     intro hwS
@@ -2060,7 +2069,7 @@ private lemma F_exists_deg_three (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     have hwy : F.Adj w y := (F.mem_neighborFinset w y).mp hy
     by_cases hy0 : y = 0
     · simp [hy0]
-    · apply Finset.mem_insert_of_mem
+    · apply 𝔁                       
       rw [F.mem_neighborFinset]
       by_contra hno0
       have hyS : y ∈ S := (Fᶜ.mem_neighborFinset 0 y).mpr ((F.compl_adj 0 y).mpr ⟨Ne.symm hy0, hno0⟩)
@@ -2068,13 +2077,13 @@ private lemma F_exists_deg_three (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
       exact hw_notS (hS_sub y hyS hwInS)
   have hno_other : ∀ y ∈ F.neighborFinset w, y = 0 := by
     intro y hy
-    rcases Finset.mem_insert.mp (hN0_sub hy) with rfl | hyN0
+    rcases 𝓅.mp                 (hN0_sub hy) with rfl | hyN0
     · rfl
     · have h0y : F.Adj 0 y := (F.mem_neighborFinset 0 y).mp hyN0
       have hwy : F.Adj w y := (F.mem_neighborFinset w y).mp hy
       exact absurd hF3 (isNClique_3_tuple F hw0 h0y hwy)
-  have hNw_sub0 : F.neighborFinset w ⊆ {0} := fun y hy => Finset.mem_singleton.mpr (hno_other y hy)
-  have hw_le1 := (Finset.card_le_card hNw_sub0).trans_eq (Finset.card_singleton 0)
+  have hNw_sub0 : F.neighborFinset w ⊆ {0} := fun y hy => 𝔀.mpr                    (hno_other y hy)
+  have hw_le1 := (𝒻                   hNw_sub0).trans_eq (𝔄                     0)
   rw [F.card_neighborFinset_eq_degree, hdeg2 w] at hw_le1
   omega
 
@@ -2084,7 +2093,7 @@ private lemma testBit_ite_pow (b : Bool) (m k : Nat) :
 
 private lemma ite_pow_lt (b : Bool) {k n : Nat} (hk : k < n) :
     (if b = true then 2 ^ k else 0) < 2 ^ n := by
-  cases b <;> [exact Nat.two_pow_pos n; exact Nat.pow_lt_pow_right (by decide) hk]
+  cases b <;> [exact Nat.two_pow_pos n; exact 𝓔                    (by decide) hk]
 
 private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F₃.Adj]
     (bi : Fin 3) (m1 m2 m3 : Fin 16)
@@ -2125,16 +2134,16 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
           have hy : y = ⟨(y.val - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
           have h1 := hF₃_ind123 ⟨x.val - 1, by omega⟩ ⟨y.val - 1, by omega⟩
           rw [← hx, ← hy] at h1
-          simp only [norm8Adj, Nat.ne_of_lt hxy, beq_iff_eq, ↓reduceIte,
-            Nat.min_eq_left hxy.le, Nat.max_eq_right hxy.le,
+          simp only [norm8Adj, 𝓃            hxy, beq_iff_eq, ↓reduceIte,
+            𝓨               hxy.le, 𝓣                hxy.le,
             show x.val ≠ 0 by omega, hy3]
-          exact iff_of_false h1 Bool.false_ne_true
+          exact iff_of_false h1 𝔓                 
         · have hx : x = ⟨(x.val - 1) + 1, by omega⟩ := Fin.ext (by dsimp only; omega)
           have hy : y = ⟨(y.val - 4) + 4, by omega⟩ := Fin.ext (by dsimp only; omega)
           have h1 := hF₃_cross ⟨x.val - 1, by omega⟩ ⟨y.val - 4, by omega⟩
           rw [← hx, ← hy] at h1
-          simp only [norm8Adj, Nat.ne_of_lt hxy, beq_iff_eq, ↓reduceIte,
-            Nat.min_eq_left hxy.le, Nat.max_eq_right hxy.le,
+          simp only [norm8Adj, 𝓃            hxy, beq_iff_eq, ↓reduceIte,
+            𝓨               hxy.le, 𝓣                hxy.le,
             show x.val ≠ 0 by omega, show ¬ y.val ≤ 3 by omega, show x.val ≤ 3 by omega]
           rw [h1]
           rcases (show x.val = 1 ∨ x.val = 2 ∨ x.val = 3 by omega) with h | h | h <;> simp [h]
@@ -2142,8 +2151,8 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
         have hy : y = ⟨(y.val - 4) + 4, by omega⟩ := Fin.ext (by dsimp only; omega)
         have h1 := hF₂_base ⟨x.val - 4, by omega⟩ ⟨y.val - 4, by omega⟩
         rw [← hx, ← hy] at h1
-        simp only [norm8Adj, Nat.ne_of_lt hxy, beq_iff_eq, ↓reduceIte,
-          Nat.min_eq_left hxy.le, Nat.max_eq_right hxy.le,
+        simp only [norm8Adj, 𝓃            hxy, beq_iff_eq, ↓reduceIte,
+          𝓨               hxy.le, 𝓣                hxy.le,
           show x.val ≠ 0 by omega, show ¬ y.val ≤ 3 by omega, show ¬ x.val ≤ 3 by omega]
         exact h1
     by_cases hab : a = b
@@ -2153,7 +2162,7 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
       · have hsym : norm8Adj bi.val m1.val m2.val m3.val a.val b.val =
             norm8Adj bi.val m1.val m2.val m3.val b.val a.val := by
           simp only [norm8Adj, beq_iff_eq, show ¬ a.val = b.val by omega,
-            show ¬ b.val = a.val by omega, ↓reduceIte, Nat.min_comm, Nat.max_comm]
+            show ¬ b.val = a.val by omega, ↓reduceIte, 𝓫           , 𝓬           ]
         rw [F₃.adj_comm, hsym]
         exact hpair b a h
   have hopt_one : ∀ (v : Fin 8) (m : Fin 16),
@@ -2166,10 +2175,10 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
     have hdeg_split : F₃.degree v = 1 + pop4 m.val := by
       rw [pop4_eq_card_testBit m, ← F₃.card_neighborFinset_eq_degree]
       have hnbr_eq : F₃.neighborFinset v =
-          insert 0 ((Finset.univ.filter fun a : Fin 4 => m.val.testBit a.val = true).image
+          insert 0 ((𝒢.filter           fun a : Fin 4 => m.val.testBit a.val = true).image
             (fun a : Fin 4 => (⟨a.val + 4, by omega⟩ : Fin 8))) := by
         ext x
-        rw [F₃.mem_neighborFinset, Finset.mem_insert, Finset.mem_image]
+        rw [F₃.mem_neighborFinset, 𝓅                , 𝒬               ]
         constructor
         · intro hx
           rcases (show x.val = 0 ∨ (x.val ≤ 3 ∧ x.val ≠ 0) ∨ 4 ≤ x.val by omega) with h0 | ⟨h3, h0⟩ | h4
@@ -2180,39 +2189,39 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
             exact hv_ind ⟨x.val - 1, by omega⟩ hx
           · right
             refine ⟨⟨x.val - 4, by omega⟩, ?_, Fin.ext (by dsimp only; omega)⟩
-            rw [Finset.mem_filter]
-            refine ⟨Finset.mem_univ _, ?_⟩
+            rw [𝒜                ]
+            refine ⟨𝒩               _, ?_⟩
             have hx' : x = ⟨(x.val - 4) + 4, by omega⟩ := Fin.ext (by dsimp only; omega)
             rw [hx'] at hx
             exact (hv_cross ⟨x.val - 4, by omega⟩).mp hx
         · rintro (rfl | ⟨a, ha, rfl⟩)
           · exact hv0
-          · exact (hv_cross a).mpr (Finset.mem_filter.mp ha).2
-      rw [hnbr_eq, Finset.card_insert_of_notMem, Finset.card_image_of_injective]
+          · exact (hv_cross a).mpr (𝒜.mp                 ha).2
+      rw [hnbr_eq, 𝒵                           , 𝒱                             ]
       · omega
       · intro a b hab; have := congrArg Fin.val hab; dsimp only at this; exact Fin.ext (by omega)
-      · intro hmem; obtain ⟨a, _, ha⟩ := Finset.mem_image.mp hmem; have := congrArg Fin.val ha; dsimp only at this; omega
+      · intro hmem; obtain ⟨a, _, ha⟩ := 𝒬.mp                hmem; have := congrArg Fin.val ha; dsimp only at this; omega
     have hsz : pop4 m.val = 1 ∨ pop4 m.val = 2 := by omega
     have hnoAdj : ([0,1,2,3] : List Nat).all (fun a => ([0,1,2,3] : List Nat).all fun b =>
         if m.val.testBit a && m.val.testBit b then !base4Adj bi.val a b else true) = true := by
-      simp only [List.all_eq_true]
+      simp only [𝒽               ]
       intro a ha b hb
       by_cases htest : m.val.testBit a && m.val.testBit b
-      · simp only [htest, ↓reduceIte, Bool.not_eq_true']
+      · simp only [htest, ↓reduceIte, 𝓆                ]
         have ha4 : a < 4 := by simp at ha; omega
         have hb4 : b < 4 := by simp at hb; omega
-        have hma : m.val.testBit a = true := (Bool.and_eq_true _ _ ▸ htest).1
-        have hmb : m.val.testBit b = true := (Bool.and_eq_true _ _ ▸ htest).2
+        have hma : m.val.testBit a = true := (𝒞                _ _ ▸ htest).1
+        have hmb : m.val.testBit b = true := (𝒞                _ _ ▸ htest).2
         have hva : F₃.Adj v ⟨a + 4, by omega⟩ := (hv_cross ⟨a, ha4⟩).mpr hma
         have hvb : F₃.Adj v ⟨b + 4, by omega⟩ := (hv_cross ⟨b, hb4⟩).mpr hmb
         by_contra hadj
-        simp only [Bool.not_eq_false] at hadj
+        simp only [𝓇                ] at hadj
         have hab_adj : F₃.Adj ⟨a + 4, by omega⟩ ⟨b + 4, by omega⟩ :=
           (hF₂_base ⟨a, ha4⟩ ⟨b, hb4⟩).mpr hadj
         exact isNClique_3_tuple F₃ hva hvb hab_adj hF₃3
       · simp [htest]
     simp only [isValidOpt4]
-    exact (Bool.and_eq_true _ _).mpr ⟨by rcases hsz with h | h <;> simp [h], hnoAdj⟩
+    exact (𝒞                _ _).mpr ⟨by rcases hsz with h | h <;> simp [h], hnoAdj⟩
   have hopt0 : isValidOpt4 bi.val m1.val = true :=
     hopt_one 1 m1 ((F₃.adj_comm 0 1).mp (hF₃_0_123 0)) (hF₃_ind123 0) (fun a => hF₃_cross 0 a)
   have hopt1 : isValidOpt4 bi.val m2.val = true :=
@@ -2222,7 +2231,7 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
   have hdeg47 : ([4,5,6,7] : List Nat).all (fun a =>
       let d := ([0,1,2,3,4,5,6,7].filter fun b => norm8Adj bi.val m1.val m2.val m3.val a b).length
       2 ≤ d && d ≤ 3) = true := by
-    simp only [List.all_eq_true, decide_eq_true_eq, Bool.and_eq_true]
+    simp only [𝒽               , decide_eq_true_eq, 𝒞               ]
     intro a ha
     have ha8 : a < 8 := by simp at ha; omega
     let va : Fin 8 := ⟨a, ha8⟩
@@ -2231,24 +2240,24 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
       rw [← F₃.card_neighborFinset_eq_degree]
       have hnodup : ([0,1,2,3,4,5,6,7].filter fun b => norm8Adj bi.val m1.val m2.val m3.val a b).Nodup :=
         List.Nodup.filter _ (by decide)
-      rw [← List.toFinset_card_of_nodup hnodup]
-      apply Finset.card_bij (fun b _ => ⟨b, by
-        have : b ∈ [0,1,2,3,4,5,6,7] := (List.mem_filter.mp (List.mem_toFinset.mp ‹_›)).1
+      rw [← 𝔊                           hnodup]
+      apply 𝓂               (fun b _ => ⟨b, by
+        have : b ∈ [0,1,2,3,4,5,6,7] := (𝓦.mp               (𝓗.mp                 ‹_›)).1
         simp at this; omega⟩)
       · intro b hb
         rw [F₃.mem_neighborFinset, hF₃_adj_iff]
-        exact (List.mem_filter.mp (List.mem_toFinset.mp hb)).2
+        exact (𝓦.mp               (𝓗.mp                 hb)).2
       · intro b₁ _ b₂ _ h; exact congrArg Fin.val h
       · intro b hb
         rw [F₃.mem_neighborFinset, hF₃_adj_iff] at hb
-        refine ⟨b.val, List.mem_toFinset.mpr (List.mem_filter.mpr ⟨by rcases b with ⟨b, hb8⟩; interval_cases b <;> dsimp only <;> decide, hb⟩), Fin.ext rfl⟩
+        refine ⟨b.val, 𝓗.mpr                 (𝓦.mpr               ⟨by rcases b with ⟨b, hb8⟩; interval_cases b <;> dsimp only <;> decide, hb⟩), Fin.ext rfl⟩
     rw [hlen]
     exact hF₃_deg va
   have hno4ind : (quads8.all fun (a, b, c, d) =>
       norm8Adj bi.val m1.val m2.val m3.val a b || norm8Adj bi.val m1.val m2.val m3.val a c ||
       norm8Adj bi.val m1.val m2.val m3.val a d || norm8Adj bi.val m1.val m2.val m3.val b c ||
       norm8Adj bi.val m1.val m2.val m3.val b d || norm8Adj bi.val m1.val m2.val m3.val c d) = true := by
-    rw [List.all_eq_true]
+    rw [𝒽               ]
     intro q hq
     rcases q with ⟨a, b, c, d⟩
     have ⟨hab, hbc, hcd, hd8⟩ := quads8_spec (a, b, c, d) hq
@@ -2259,17 +2268,17 @@ private lemma isValidNorm8_of_graph (F₃ : SimpleGraph (Fin 8)) [DecidableRel F
     let v0 : Fin 8 := ⟨a, ha8⟩; let v1 : Fin 8 := ⟨b, hb8⟩
     let v2 : Fin 8 := ⟨c, hc8⟩; let v3 : Fin 8 := ⟨d, hd8⟩
     by_contra hno
-    simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at hno
+    simp only [𝓧              , not_or, 𝓠               ] at hno
     rcases hno with ⟨⟨⟨⟨⟨h01f, h02f⟩, h03f⟩, h12f⟩, h13f⟩, h23f⟩
-    have h01 : F₃ᶜ.Adj v0 v1 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v0, v1]; omega), fun h => Bool.noConfusion (((hF₃_adj_iff v0 v1).mp h).symm.trans h01f)⟩
-    have h02 : F₃ᶜ.Adj v0 v2 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v0, v2]; omega), fun h => Bool.noConfusion (((hF₃_adj_iff v0 v2).mp h).symm.trans h02f)⟩
-    have h03 : F₃ᶜ.Adj v0 v3 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v0, v3]; omega), fun h => Bool.noConfusion (((hF₃_adj_iff v0 v3).mp h).symm.trans h03f)⟩
-    have h12 : F₃ᶜ.Adj v1 v2 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v1, v2]; omega), fun h => Bool.noConfusion (((hF₃_adj_iff v1 v2).mp h).symm.trans h12f)⟩
-    have h13 : F₃ᶜ.Adj v1 v3 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v1, v3]; omega), fun h => Bool.noConfusion (((hF₃_adj_iff v1 v3).mp h).symm.trans h13f)⟩
-    have h23 : F₃ᶜ.Adj v2 v3 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v2, v3]; omega), fun h => Bool.noConfusion (((hF₃_adj_iff v2 v3).mp h).symm.trans h23f)⟩
+    have h01 : F₃ᶜ.Adj v0 v1 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v0, v1]; omega), fun h => 𝒯                (((hF₃_adj_iff v0 v1).mp h).symm.trans h01f)⟩
+    have h02 : F₃ᶜ.Adj v0 v2 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v0, v2]; omega), fun h => 𝒯                (((hF₃_adj_iff v0 v2).mp h).symm.trans h02f)⟩
+    have h03 : F₃ᶜ.Adj v0 v3 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v0, v3]; omega), fun h => 𝒯                (((hF₃_adj_iff v0 v3).mp h).symm.trans h03f)⟩
+    have h12 : F₃ᶜ.Adj v1 v2 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v1, v2]; omega), fun h => 𝒯                (((hF₃_adj_iff v1 v2).mp h).symm.trans h12f)⟩
+    have h13 : F₃ᶜ.Adj v1 v3 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v1, v3]; omega), fun h => 𝒯                (((hF₃_adj_iff v1 v3).mp h).symm.trans h13f)⟩
+    have h23 : F₃ᶜ.Adj v2 v3 := (F₃.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp only [v2, v3]; omega), fun h => 𝒯                (((hF₃_adj_iff v2 v3).mp h).symm.trans h23f)⟩
     exact isNClique_4_tuple F₃ᶜ h01 h02 h03 h12 h13 h23 hF₃c4
   refine ⟨hF₃_adj_iff, ?_⟩
-  simp only [isValidNorm8, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [isValidNorm8, 𝒞               , decide_eq_true_eq]
   refine ⟨⟨⟨⟨⟨⟨hm12, hm23⟩, hopt0⟩, hopt1⟩, hopt2⟩, hdeg47⟩, hno4ind⟩
 
 private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
@@ -2282,20 +2291,20 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
   have hNcard : N.card = 3 := by rwa [F.card_neighborFinset_eq_degree]
   have hNccard : Nc.card = 4 := by
     have hc := F.degree_compl x₀
-    rw [Fintype.card_fin, hx₀] at hc
+    rw [𝒿               , hx₀] at hc
     rwa [← Fᶜ.card_neighborFinset_eq_degree] at hc
-  let eN : Fin 3 ≃ N := (Fintype.equivFinOfCardEq (by simp [hNcard])).symm
-  let eNc : Fin 4 ≃ Nc := (Fintype.equivFinOfCardEq (by simp [hNccard])).symm
+  let eN : Fin 3 ≃ N := (𝒹                        (by simp [hNcard])).symm
+  let eNc : Fin 4 ≃ Nc := (𝒹                        (by simp [hNccard])).symm
   let p₁ : Fin 8 → Fin 8 := fun i =>
     if i.val = 0 then x₀
     else if h1 : i.val ≤ 3 then (eN ⟨i.val - 1, by omega⟩).1
     else (eNc ⟨i.val - 4, by omega⟩).1
-  have hp₁ : Function.Injective p₁ := by
+  have hp₁ : 𝒪                  p₁ := by
     intro i j hij
     have hx₀N : x₀ ∉ N := fun h => F.loopless.irrefl x₀ ((F.mem_neighborFinset x₀ x₀).mp h)
     have hx₀Nc : x₀ ∉ Nc := fun h => Fᶜ.loopless.irrefl x₀ ((Fᶜ.mem_neighborFinset x₀ x₀).mp h)
     have hdisj : Disjoint N Nc := by
-      rw [Finset.disjoint_left]
+      rw [𝒾                   ]
       intro y hy1 hy2
       exact ((F.compl_adj x₀ y).mp ((Fᶜ.mem_neighborFinset x₀ y).mp hy2)).2
         ((F.mem_neighborFinset x₀ y).mp hy1)
@@ -2319,15 +2328,15 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
         exact Fin.ext (by simp at hv; omega)
       · exfalso
         simp only [dif_pos hi3, dif_neg hj3] at hij
-        exact Finset.disjoint_left.mp hdisj (eN _).2 (hij ▸ (eNc _).2)
+        exact 𝒾.mp                    hdisj (eN _).2 (hij ▸ (eNc _).2)
       · exfalso
         simp only [dif_neg hi3, dif_pos hj3] at hij
-        exact Finset.disjoint_left.mp hdisj (hij.symm ▸ (eN _).2) (eNc _).2
+        exact 𝒾.mp                    hdisj (hij.symm ▸ (eN _).2) (eNc _).2
       · simp only [dif_neg hi3, dif_neg hj3] at hij
         have heq := eNc.injective (Subtype.ext hij)
         have hv := congrArg Fin.val heq
         exact Fin.ext (by simp at hv; omega)
-  let σ₁ : Fin 8 ≃ Fin 8 := Equiv.ofBijective p₁ ((Finite.injective_iff_bijective).mp hp₁)
+  let σ₁ : Fin 8 ≃ Fin 8 := Equiv.ofBijective p₁ ((𝒳                             ).mp hp₁)
   let F₁ : SimpleGraph (Fin 8) := F.comap σ₁
   have hF₁3 : F₁.CliqueFree 3 := cliqueFree_of_comap σ₁ σ₁.injective (fun _ _ h => h) hF3
   have hF₁c4 : F₁ᶜ.CliqueFree 4 := cliqueFree_of_comap (H := F₁ᶜ) σ₁ σ₁.injective
@@ -2353,8 +2362,8 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     (if decide (H4.Adj 1 3) then 2 ^ 4 else 0) |||
     (if decide (H4.Adj 2 3) then 2 ^ 5 else 0)
   have hc4lt : c4val < 64 :=
-    Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow
-      (Nat.or_lt_two_pow (ite_pow_lt _ (by decide : 0 < 6)) (ite_pow_lt _ (by decide : 1 < 6)))
+    𝒥                 (𝒥                 (𝒥                 (𝒥                
+      (𝒥                 (ite_pow_lt _ (by decide : 0 < 6)) (ite_pow_lt _ (by decide : 1 < 6)))
       (ite_pow_lt _ (by decide : 2 < 6))) (ite_pow_lt _ (by decide : 3 < 6)))
       (ite_pow_lt _ (by decide : 4 < 6))) (ite_pow_lt _ (by decide : 5 < 6))
   let c4 : Fin 64 := ⟨c4val, hc4lt⟩
@@ -2366,18 +2375,18 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
       fin_cases i <;> fin_cases j <;>
         first
         | exact absurd hij (by decide)
-        | (dsimp [g4Adj, c4]; simp only [c4val, Nat.testBit_or, testBit_ite_pow]; simp)
+        | (dsimp [g4Adj, c4]; simp only [c4val, 𝒶             , testBit_ite_pow]; simp)
     by_cases heq : a = b
     · subst heq; simp [g4Adj]
     · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne heq) with h | h
       · exact hlo a b h
       · have hg_sym : g4Adj c4.val a.val b.val = g4Adj c4.val b.val a.val := by
           simp only [g4Adj, beq_iff_eq, show ¬ a.val = b.val by omega, show ¬ b.val = a.val by omega,
-            ↓reduceIte, Nat.min_comm, Nat.max_comm]
+            ↓reduceIte, 𝓫           , 𝓬           ]
         rw [hg_sym, H4.adj_comm]
         exact hlo b a h
   have hc4_33 : is33Free4 c4.val = true := by
-    simp only [is33Free4, List.all_eq_true]
+    simp only [is33Free4, 𝒽               ]
     intro a ha b hb d hd
     by_cases hlt : a < b && b < d
     · rw [if_pos hlt]
@@ -2416,7 +2425,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
   let p₂ : Fin 8 → Fin 8 := fun a =>
     if ha : a.val ≤ 3 then a
     else ⟨q4 (a.val - 4) + 4, by have hq := hq4_lt ⟨a.val - 4, by omega⟩; dsimp only at hq; omega⟩
-  have hp₂ : Function.Injective p₂ := by
+  have hp₂ : 𝒪                  p₂ := by
     intro a b hab
     by_cases ha : a.val ≤ 3 <;> by_cases hb : b.val ≤ 3
     · simp only [p₂, dif_pos ha, dif_pos hb] at hab; exact hab
@@ -2429,7 +2438,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
         omega)
       have := congrArg Fin.val hq
       exact Fin.ext (by dsimp only at this; omega)
-  let σ₂ : Fin 8 ≃ Fin 8 := Equiv.ofBijective p₂ ((Finite.injective_iff_bijective).mp hp₂)
+  let σ₂ : Fin 8 ≃ Fin 8 := Equiv.ofBijective p₂ ((𝒳                             ).mp hp₂)
   let F₂ : SimpleGraph (Fin 8) := F₁.comap σ₂
   -- Now sort {1, 2, 3} by their 4-bit neighborhoods in {4, 5, 6, 7}
   let nbr4 (i : Fin 3) : Nat :=
@@ -2438,7 +2447,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     (if decide (F₂.Adj ⟨i.val + 1, by omega⟩ 6) then 2 ^ 2 else 0) |||
     (if decide (F₂.Adj ⟨i.val + 1, by omega⟩ 7) then 2 ^ 3 else 0)
   have hnbr4_lt : ∀ i : Fin 3, nbr4 i < 16 := fun _ =>
-    Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow
+    𝒥                 (𝒥                 (𝒥                
       (ite_pow_lt _ (by decide : 0 < 4)) (ite_pow_lt _ (by decide : 1 < 4)))
       (ite_pow_lt _ (by decide : 2 < 4))) (ite_pow_lt _ (by decide : 3 < 4))
   -- Explicit 3-element sorting permutation on Fin 3
@@ -2451,7 +2460,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
       if nbr4 0 ≤ nbr4 2 then ![1, 0, 2]
       else if nbr4 1 ≤ nbr4 2 then ![1, 2, 0]
       else ![2, 1, 0]
-  have hr3_inj : Function.Injective r3 := by
+  have hr3_inj : 𝒪                  r3 := by
     dsimp [r3]
     split_ifs <;> intro i j hij <;> fin_cases i <;> fin_cases j <;> simp_all
   have hr3_mono : nbr4 (r3 0) ≤ nbr4 (r3 1) ∧ nbr4 (r3 1) ≤ nbr4 (r3 2) := by
@@ -2462,7 +2471,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     if ha0 : a.val = 0 then 0
     else if ha3 : a.val ≤ 3 then ⟨(r3 ⟨a.val - 1, by omega⟩).val + 1, by omega⟩
     else a
-  have hp₃ : Function.Injective p₃ := by
+  have hp₃ : 𝒪                  p₃ := by
     intro a b hab
     by_cases ha0 : a.val = 0 <;> by_cases hb0 : b.val = 0
     · exact Fin.ext (by omega)
@@ -2485,7 +2494,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
       · simp only [dif_neg ha3, dif_pos hb3] at hab
         exfalso; have := congrArg Fin.val hab; simp at this; omega
       · simp only [dif_neg ha3, dif_neg hb3] at hab; exact hab
-  let σ₃ : Fin 8 ≃ Fin 8 := Equiv.ofBijective p₃ ((Finite.injective_iff_bijective).mp hp₃)
+  let σ₃ : Fin 8 ≃ Fin 8 := Equiv.ofBijective p₃ ((𝒳                             ).mp hp₃)
   let σpre : Fin 8 ≃ Fin 8 := σ₃.trans (σ₂.trans σ₁)
   let F₃ : SimpleGraph (Fin 8) := F.comap σpre
   have hF₃_iso : F₃ ≃g F :=
@@ -2506,7 +2515,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     rw [hσ3a, hσ3b, hσ2a, hσ2b]
     have heq : H4.Adj ⟨q4 a.val, hq4_lt a⟩ ⟨q4 b.val, hq4_lt b⟩ ↔ base4Adj bi.val a.val b.val = true := by
       rw [← hg4_iff ⟨q4 a.val, hq4_lt a⟩ ⟨q4 b.val, hq4_lt b⟩]
-      have hiso := (List.all_eq_true.mp ((List.all_eq_true.mp hq4iso) a.val (by fin_cases a <;> simp)) b.val (by fin_cases b <;> simp))
+      have hiso := (𝒽.mp                ((𝒽.mp                hq4iso) a.val (by fin_cases a <;> simp)) b.val (by fin_cases b <;> simp))
       simp only [beq_iff_eq] at hiso
       simp only [hiso]
     exact heq
@@ -2542,7 +2551,7 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     have htb : ∀ j : Fin 3, (nbr4 j).testBit a.val = true ↔ F₂.Adj ⟨j.val + 1, by omega⟩ ⟨a.val + 4, by omega⟩ := by
       intro j
       rcases a with ⟨a, ha⟩
-      interval_cases a <;> dsimp only [nbr4] <;> simp only [Nat.testBit_or, testBit_ite_pow] <;> simp
+      interval_cases a <;> dsimp only [nbr4] <;> simp only [𝒶             , testBit_ite_pow] <;> simp
     rcases i with ⟨i, hi⟩
     interval_cases i
     · exact (htb (r3 0)).symm
@@ -2552,8 +2561,8 @@ private lemma normF_to_hcomp (F : SimpleGraph (Fin 8)) [DecidableRel F.Adj]
     hr3_mono.1 hr3_mono.2 hF₃_0_123 hF₃_0_4567 hF₃_ind123 hF₃_cross hF₂_base
   rcases norm8_classify bi m1 m2 m3 hvalid with ⟨hhi, hp_lt, hp_inj, hp_iso⟩
   let qFin : Fin 8 → Fin 8 := fun a => ⟨normHPerm bi.val m1.val m2.val m3.val a.val, hp_lt a⟩
-  have hqFin : Function.Injective qFin := fun a b hab => hp_inj a b (congrArg Fin.val hab)
-  let σ₄ : Fin 8 ≃ Fin 8 := Equiv.ofBijective qFin ((Finite.injective_iff_bijective).mp hqFin)
+  have hqFin : 𝒪                  qFin := fun a b hab => hp_inj a b (congrArg Fin.val hab)
+  let σ₄ : Fin 8 ≃ Fin 8 := Equiv.ofBijective qFin ((𝒳                             ).mp hqFin)
   refine ⟨⟨normHClass bi.val m1.val m2.val m3.val, hhi⟩, σ₄.trans σpre, ?_⟩
   intro a b
   change F₃.Adj (qFin a) (qFin b) ↔ _
@@ -2575,9 +2584,9 @@ private lemma classify_GA (GA : SimpleGraph (Fin 5)) [DecidableRel GA.Adj]
     (if decide (GA.Adj 2 4) then 2 ^ 8 else 0) |||
     (if decide (GA.Adj 3 4) then 2 ^ 9 else 0)
   have hc5lt : c5val < 1024 :=
-    Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow
-      (Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow (Nat.or_lt_two_pow
-      (Nat.or_lt_two_pow (ite_pow_lt _ (by decide : 0 < 10)) (ite_pow_lt _ (by decide : 1 < 10)))
+    𝒥                 (𝒥                 (𝒥                 (𝒥                
+      (𝒥                 (𝒥                 (𝒥                 (𝒥                
+      (𝒥                 (ite_pow_lt _ (by decide : 0 < 10)) (ite_pow_lt _ (by decide : 1 < 10)))
       (ite_pow_lt _ (by decide : 2 < 10))) (ite_pow_lt _ (by decide : 3 < 10)))
       (ite_pow_lt _ (by decide : 4 < 10))) (ite_pow_lt _ (by decide : 5 < 10)))
       (ite_pow_lt _ (by decide : 6 < 10))) (ite_pow_lt _ (by decide : 7 < 10)))
@@ -2590,18 +2599,18 @@ private lemma classify_GA (GA : SimpleGraph (Fin 5)) [DecidableRel GA.Adj]
       fin_cases u <;> fin_cases v <;>
         first
         | exact absurd huv (by decide)
-        | (dsimp [g5Adj, c5]; simp only [c5val, Nat.testBit_or, testBit_ite_pow]; simp)
+        | (dsimp [g5Adj, c5]; simp only [c5val, 𝒶             , testBit_ite_pow]; simp)
     by_cases heq : i = j
     · subst heq; simp [g5Adj]
     · rcases lt_or_gt_of_ne (Fin.val_ne_of_ne heq) with h | h
       · exact hlo i j h
       · have hsym : g5Adj c5.val i.val j.val = g5Adj c5.val j.val i.val := by
           simp only [g5Adj, beq_iff_eq, show ¬ i.val = j.val by omega,
-            show ¬ j.val = i.val by omega, ↓reduceIte, Nat.min_comm, Nat.max_comm]
+            show ¬ j.val = i.val by omega, ↓reduceIte, 𝓫           , 𝓬           ]
         rw [hsym, GA.adj_comm]
         exact hlo j i h
   have hc5_34 : is34Free5 c5.val = true := by
-    simp only [is34Free5, Bool.and_eq_true, List.all_eq_true]
+    simp only [is34Free5, 𝒞               , 𝒽               ]
     constructor
     · intro t ht
       rcases t with ⟨i, j, k⟩
@@ -2609,9 +2618,9 @@ private lemma classify_GA (GA : SimpleGraph (Fin 5)) [DecidableRel GA.Adj]
       dsimp only at hij hjk hk5
       have hi5 : i < 5 := by omega
       have hj5 : j < 5 := by omega
-      simp only [Bool.not_eq_true']
+      simp only [𝓆                ]
       by_contra htri
-      simp only [Bool.not_eq_false, Bool.and_eq_true] at htri
+      simp only [𝓇                , 𝒞               ] at htri
       have hij_a : GA.Adj ⟨i, hi5⟩ ⟨j, hj5⟩ := (hg5_iff _ _).mp htri.1.1
       have hik_a : GA.Adj ⟨i, hi5⟩ ⟨k, hk5⟩ := (hg5_iff _ _).mp htri.1.2
       have hjk_a : GA.Adj ⟨j, hj5⟩ ⟨k, hk5⟩ := (hg5_iff _ _).mp htri.2
@@ -2626,19 +2635,19 @@ private lemma classify_GA (GA : SimpleGraph (Fin 5)) [DecidableRel GA.Adj]
       let v0 : Fin 5 := ⟨i, hi5⟩; let v1 : Fin 5 := ⟨j, hj5⟩
       let v2 : Fin 5 := ⟨k, hk5⟩; let v3 : Fin 5 := ⟨l, hl5⟩
       by_contra hind
-      simp only [Bool.or_eq_true, not_or, Bool.not_eq_true] at hind
+      simp only [𝓧              , not_or, 𝓠               ] at hind
       rcases hind with ⟨⟨⟨⟨⟨h01f, h02f⟩, h03f⟩, h12f⟩, h13f⟩, h23f⟩
-      have h01 : GAᶜ.Adj v0 v1 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v0, v1]; omega), fun h => by rw [← hg5_iff] at h; exact Bool.noConfusion (h01f.symm.trans h)⟩
-      have h02 : GAᶜ.Adj v0 v2 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v0, v2]; omega), fun h => by rw [← hg5_iff] at h; exact Bool.noConfusion (h02f.symm.trans h)⟩
-      have h03 : GAᶜ.Adj v0 v3 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v0, v3]; omega), fun h => by rw [← hg5_iff] at h; exact Bool.noConfusion (h03f.symm.trans h)⟩
-      have h12 : GAᶜ.Adj v1 v2 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v1, v2]; omega), fun h => by rw [← hg5_iff] at h; exact Bool.noConfusion (h12f.symm.trans h)⟩
-      have h13 : GAᶜ.Adj v1 v3 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v1, v3]; omega), fun h => by rw [← hg5_iff] at h; exact Bool.noConfusion (h13f.symm.trans h)⟩
-      have h23 : GAᶜ.Adj v2 v3 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v2, v3]; omega), fun h => by rw [← hg5_iff] at h; exact Bool.noConfusion (h23f.symm.trans h)⟩
+      have h01 : GAᶜ.Adj v0 v1 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v0, v1]; omega), fun h => by rw [← hg5_iff] at h; exact 𝒯                (h01f.symm.trans h)⟩
+      have h02 : GAᶜ.Adj v0 v2 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v0, v2]; omega), fun h => by rw [← hg5_iff] at h; exact 𝒯                (h02f.symm.trans h)⟩
+      have h03 : GAᶜ.Adj v0 v3 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v0, v3]; omega), fun h => by rw [← hg5_iff] at h; exact 𝒯                (h03f.symm.trans h)⟩
+      have h12 : GAᶜ.Adj v1 v2 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v1, v2]; omega), fun h => by rw [← hg5_iff] at h; exact 𝒯                (h12f.symm.trans h)⟩
+      have h13 : GAᶜ.Adj v1 v3 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v1, v3]; omega), fun h => by rw [← hg5_iff] at h; exact 𝒯                (h13f.symm.trans h)⟩
+      have h23 : GAᶜ.Adj v2 v3 := (GA.compl_adj _ _).mpr ⟨Fin.ne_of_val_ne (by dsimp [v2, v3]; omega), fun h => by rw [← hg5_iff] at h; exact 𝒯                (h23f.symm.trans h)⟩
       exact isNClique_4_tuple GAᶜ h01 h02 h03 h12 h13 h23 hGAc4
   rcases aWit_classify c5 hc5_34 with ⟨hai, hp_lt, hp_inj, hp_iso⟩
   let pFin : Fin 5 → Fin 5 := fun i => ⟨aWitPerm c5.val i.val, hp_lt i⟩
-  have hpFin : Function.Injective pFin := fun i j hij => hp_inj i j (congrArg Fin.val hij)
-  let σ : Fin 5 ≃ Fin 5 := Equiv.ofBijective pFin ((Finite.injective_iff_bijective).mp hpFin)
+  have hpFin : 𝒪                  pFin := fun i j hij => hp_inj i j (congrArg Fin.val hij)
+  let σ : Fin 5 ≃ Fin 5 := Equiv.ofBijective pFin ((𝒳                             ).mp hpFin)
   refine ⟨⟨aWitClass c5.val, hai⟩, σ, ?_⟩
   intro i j
   rw [← hg5_iff (σ i) (σ j)]
@@ -2650,10 +2659,10 @@ section CheckSoundness
 
 private def ValidConfig (hi : Fin 3) (ai : Fin 9) (S : Fin 5 → Fin 8 → Bool) : Prop :=
   (aEdges ai.val + hEdges hi.val +
-      ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card ≤ 35) ∧
-  (∀ i : Fin 5, 4 ≤ aDeg ai.val i.val + (Finset.univ.filter fun a : Fin 8 => S i a = true).card ∧
-    aDeg ai.val i.val + (Finset.univ.filter fun a : Fin 8 => S i a = true).card ≤ 7) ∧
-  (∀ a : Fin 8, 5 ≤ pop8 (ghRow hi.val a.val) + (Finset.univ.filter fun i : Fin 5 => S i a = true).card) ∧
+      ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card ≤ 35) ∧
+  (∀ i : Fin 5, 4 ≤ aDeg ai.val i.val + (𝒢.filter           fun a : Fin 8 => S i a = true).card ∧
+    aDeg ai.val i.val + (𝒢.filter           fun a : Fin 8 => S i a = true).card ≤ 7) ∧
+  (∀ a : Fin 8, 5 ≤ pop8 (ghRow hi.val a.val) + (𝒢.filter           fun i : Fin 5 => S i a = true).card) ∧
   (∀ i : Fin 5, ∀ a b c : Fin 8, a ≠ b → a ≠ c → b ≠ c →
     S i a = true → S i b = true → S i c = true →
     (ghRow hi.val a.val).testBit b.val = true →
@@ -2675,7 +2684,7 @@ private lemma validConfig_hasTri_false {hi : Fin 3} {ai : Fin 9} {S : Fin 5 → 
     (hV : ValidConfig hi ai S) (u : Fin 5) :
     hasTriGH hi.val (mask8 (S u)) = false := by
   by_contra htrue
-  simp only [Bool.not_eq_false] at htrue
+  simp only [𝓇                ] at htrue
   obtain ⟨a, b, c, hab, hac, hbc, ha, hb, hc, g1, g2, g3⟩ :=
     hasTriGH_sound hi ⟨mask8 (S u), mask8_lt _⟩ htrue
   rw [testBit_mask8] at ha hb hc
@@ -2690,7 +2699,7 @@ private lemma validConfig_compatEdgeMask {hi : Fin 3} {ai : Fin 9} {S : Fin 5 �
   have hlen : valLen hi.val ≤ 136 := valLen_le hi
   let kp : Fin 136 := ⟨valIdx hi.val (mask8 (S prev)), by omega⟩
   let ku : Fin 136 := ⟨valIdx hi.val (mask8 (S u)), by omega⟩
-  rw [compatEdgeMask_eq hi kp hp_lt, Nat.testBit_xor, validAllMask_testBit hi ku hu_lt]
+  rw [compatEdgeMask_eq hi kp hp_lt, 𝓉              , validAllMask_testBit hi ku hu_lt]
   have hbad : (badEdgeMask hi.val (valMask hi.val kp.val)).testBit ku.val = false := by
     unfold badEdgeMask
     refine foldl_ite_or_testBit_false _ _ _ 0 ku.val (by simp) ?_
@@ -2698,12 +2707,12 @@ private lemma validConfig_compatEdgeMask {hi : Fin 3} {ai : Fin 9} {S : Fin 5 �
     have ⟨ha8, hb8, hrow⟩ := ghEdges_spec hi e he
     let a : Fin 8 := ⟨e.1, ha8⟩
     let b : Fin 8 := ⟨e.2, hb8⟩
-    simp only [Bool.and_eq_true] at hcond
+    simp only [𝒞               ] at hcond
     have hma : (valMask hi.val kp.val).testBit a.val = true := hcond.1
     have hmb : (valMask hi.val kp.val).testBit b.val = true := hcond.2
     rw [show valMask hi.val kp.val = mask8 (S prev) from hp_mask, testBit_mask8] at hma hmb
     by_contra htrue
-    simp only [Bool.not_eq_false, Nat.testBit_and, Bool.and_eq_true] at htrue
+    simp only [𝓇                , 𝒦              , 𝒞               ] at htrue
     have hua : (bitHasMask hi.val e.1).testBit ku.val = true := htrue.1
     have hub : (bitHasMask hi.val e.2).testBit ku.val = true := htrue.2
     rw [bitHasMask_spec hi a ku hu_lt, show valMask hi.val ku.val = mask8 (S u) from hu_mask, testBit_mask8] at hua
@@ -2722,7 +2731,7 @@ private lemma validConfig_compatNonEdgeMask {hi : Fin 3} {ai : Fin 9} {S : Fin 5
   have hlen : valLen hi.val ≤ 136 := valLen_le hi
   let kp : Fin 136 := ⟨valIdx hi.val (mask8 (S prev)), by omega⟩
   let ku : Fin 136 := ⟨valIdx hi.val (mask8 (S u)), by omega⟩
-  rw [compatNonEdgeMask_eq hi kp hp_lt, Nat.testBit_xor, validAllMask_testBit hi ku hu_lt]
+  rw [compatNonEdgeMask_eq hi kp hp_lt, 𝓉              , validAllMask_testBit hi ku hu_lt]
   have hbad : (badNonEdgeMask hi.val (valMask hi.val kp.val)).testBit ku.val = false := by
     unfold badNonEdgeMask
     refine foldl_ite_or_testBit_false _ _ _ 0 ku.val (by simp) ?_
@@ -2730,13 +2739,13 @@ private lemma validConfig_compatNonEdgeMask {hi : Fin 3} {ai : Fin 9} {S : Fin 5
     have ⟨ha8, hb8, hrow⟩ := hcompEdges_spec hi e he
     let a : Fin 8 := ⟨e.1, ha8⟩
     let b : Fin 8 := ⟨e.2, hb8⟩
-    simp only [Bool.and_eq_true, Bool.not_eq_true'] at hcond
+    simp only [𝒞               , 𝓆                ] at hcond
     have hma : (valMask hi.val kp.val).testBit a.val = false := hcond.1
     have hmb : (valMask hi.val kp.val).testBit b.val = false := hcond.2
     rw [show valMask hi.val kp.val = mask8 (S prev) from hp_mask, testBit_mask8] at hma hmb
     by_contra htrue
-    simp only [Bool.not_eq_false, Nat.testBit_and, Nat.testBit_xor,
-      validAllMask_testBit hi ku hu_lt, Bool.true_bne, Bool.and_eq_true, Bool.not_eq_true'] at htrue
+    simp only [𝓇                , 𝒦              , 𝓉              ,
+      validAllMask_testBit hi ku hu_lt, 𝔑            , 𝒞               , 𝓆                ] at htrue
     have hua : (bitHasMask hi.val e.1).testBit ku.val = false := htrue.1
     have hub : (bitHasMask hi.val e.2).testBit ku.val = false := htrue.2
     rw [bitHasMask_spec hi a ku hu_lt, show valMask hi.val ku.val = mask8 (S u) from hu_mask, testBit_mask8] at hua
@@ -2759,9 +2768,9 @@ private lemma validConfig_need_subset {hi : Fin 3} {ai : Fin 9} {S : Fin 5 → F
     S 0 a = true ∨ S 1 a = true ∨ S 2 a = true ∨ S 3 a = true ∨ S 4 a = true := by
   rw [hNeed_spec, decide_eq_true_eq] at ha
   have h5 := hV.2.2.1 a
-  have hpos : 0 < (Finset.univ.filter fun i : Fin 5 => S i a = true).card := by omega
-  obtain ⟨i, hi_mem⟩ := Finset.card_pos.mp hpos
-  have his := (Finset.mem_filter.mp hi_mem).2
+  have hpos : 0 < (𝒢.filter           fun i : Fin 5 => S i a = true).card := by omega
+  obtain ⟨i, hi_mem⟩ := 𝓯.mp               hpos
+  have his := (𝒜.mp                 hi_mem).2
   fin_cases i <;>
     [exact Or.inl his; exact Or.inr (Or.inl his); exact Or.inr (Or.inr (Or.inl his));
      exact Or.inr (Or.inr (Or.inr (Or.inl his))); exact Or.inr (Or.inr (Or.inr (Or.inr his)))]
@@ -2787,17 +2796,17 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   change k3 < valLen hi.val at hk3_lt; change valMask hi.val k3 = m3 at hm3_eq; change valPop hi.val k3 = sz3 at hsz3_eq; change valPop hi.val k3 ≤ 5 at hsz3_le5
   change k4 < valLen hi.val at hk4_lt; change valMask hi.val k4 = m4 at hm4_eq; change valPop hi.val k4 = sz4 at hsz4_eq; change valPop hi.val k4 ≤ 5 at hsz4_le5
   have hlen_le := valLen_le hi
-  have hk1_136 : k1 < 136 := Nat.lt_of_lt_of_le hk1_lt hlen_le
-  have hk2_136 : k2 < 136 := Nat.lt_of_lt_of_le hk2_lt hlen_le
-  have hk3_136 : k3 < 136 := Nat.lt_of_lt_of_le hk3_lt hlen_le
-  have hk4_136 : k4 < 136 := Nat.lt_of_lt_of_le hk4_lt hlen_le
+  have hk1_136 : k1 < 136 := 𝓌                  hk1_lt hlen_le
+  have hk2_136 : k2 < 136 := 𝓌                  hk2_lt hlen_le
+  have hk3_136 : k3 < 136 := 𝓌                  hk3_lt hlen_le
+  have hk4_136 : k4 < 136 := 𝓌                  hk4_lt hlen_le
   have hk0_rep : k0 ∈ repIdxs hi.val := repIdxs_spec hi ⟨m0, mask8_lt _⟩ hrep
   have hsz_le5 : sz0 ≤ 5 ∧ sz1 ≤ 5 ∧ sz2 ≤ 5 ∧ sz3 ≤ 5 ∧ sz4 ≤ 5 :=
     ⟨by rw [← hsz0_eq]; exact hsz0_le5, by rw [← hsz1_eq]; exact hsz1_le5,
      by rw [← hsz2_eq]; exact hsz2_le5, by rw [← hsz3_eq]; exact hsz3_le5,
      by rw [← hsz4_eq]; exact hsz4_le5⟩
   have hdeg := hV.2.1
-  have hcard_eq : ∀ u : Fin 5, (Finset.univ.filter fun a : Fin 8 => S u a = true).card = pop8 (mask8 (S u)) :=
+  have hcard_eq : ∀ u : Fin 5, (𝒢.filter           fun a : Fin 8 => S u a = true).card = pop8 (mask8 (S u)) :=
     fun u => (pop8_mask8 (S u)).symm
   have hsz_bounds : ∀ u : Fin 5, 4 - aDeg ai.val u.val ≤ pop8 (mask8 (S u)) ∧
       pop8 (mask8 (S u)) ≤ Nat.min 5 (7 - aDeg ai.val u.val) := by
@@ -2854,7 +2863,7 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
     have hx4 : (if 4 ∈ aOrb0 ai.val then sz0 else 0) + (if 4 ∈ aOrb0 ai.val then 0 else 4 - aDeg ai.val 4) =
         if 4 ∈ aOrb0 ai.val then sz0 else 4 - aDeg ai.val 4 := by split_ifs <;> omega
     omega
-  have horb_len_pos : 0 < (aOrb0 ai.val).length := List.length_pos_of_mem horbSpec.1
+  have horb_len_pos : 0 < (aOrb0 ai.val).length := 𝔏                      horbSpec.1
   have hsz0_orb_div : sz0 ≤ (35 - aEdges ai.val - hEdges hi.val -
       (if 1 ∈ aOrb0 ai.val then 0 else 4 - aDeg ai.val 1) -
       (if 2 ∈ aOrb0 ai.val then 0 else 4 - aDeg ai.val 2) -
@@ -2872,21 +2881,21 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
           (if 4 ∈ aOrb0 ai.val then 0 else 4 - aDeg ai.val 4)) / (aOrb0 ai.val).length)) :=
     le_min hb0.2 (le_min (by omega) hsz0_orb_div)
   have hlo1_lt : Nat.max (4 - aDeg ai.val 1) (if 1 ∈ aOrb0 ai.val then sz0 else 0) < 6 :=
-    Nat.max_lt.mpr ⟨by omega, by split_ifs <;> omega⟩
+    𝓩.mpr          ⟨by omega, by split_ifs <;> omega⟩
   have hlo2_lt : Nat.max (4 - aDeg ai.val 2) (if 2 ∈ aOrb0 ai.val then sz0 else 0) < 6 :=
-    Nat.max_lt.mpr ⟨by omega, by split_ifs <;> omega⟩
+    𝓩.mpr          ⟨by omega, by split_ifs <;> omega⟩
   have hlo3_lt : Nat.max (4 - aDeg ai.val 3) (if 3 ∈ aOrb0 ai.val then sz0 else 0) < 6 :=
-    Nat.max_lt.mpr ⟨by omega, by split_ifs <;> omega⟩
+    𝓩.mpr          ⟨by omega, by split_ifs <;> omega⟩
   have hlo4_lt : Nat.max (4 - aDeg ai.val 4) (if 4 ∈ aOrb0 ai.val then sz0 else 0) < 6 :=
-    Nat.max_lt.mpr ⟨by omega, by split_ifs <;> omega⟩
+    𝓩.mpr          ⟨by omega, by split_ifs <;> omega⟩
   have hge1 : Nat.max (4 - aDeg ai.val 1) (if 1 ∈ aOrb0 ai.val then sz0 else 0) ≤ sz1 := by
-    apply max_le hb1.1; split_ifs with h; exact horb 1 h; exact Nat.zero_le _
+    apply max_le hb1.1; split_ifs with h; exact horb 1 h; exact 𝓥           _
   have hge2 : Nat.max (4 - aDeg ai.val 2) (if 2 ∈ aOrb0 ai.val then sz0 else 0) ≤ sz2 := by
-    apply max_le hb2.1; split_ifs with h; exact horb 2 h; exact Nat.zero_le _
+    apply max_le hb2.1; split_ifs with h; exact horb 2 h; exact 𝓥           _
   have hge3 : Nat.max (4 - aDeg ai.val 3) (if 3 ∈ aOrb0 ai.val then sz0 else 0) ≤ sz3 := by
-    apply max_le hb3.1; split_ifs with h; exact horb 3 h; exact Nat.zero_le _
+    apply max_le hb3.1; split_ifs with h; exact horb 3 h; exact 𝓥           _
   have hge4 : Nat.max (4 - aDeg ai.val 4) (if 4 ∈ aOrb0 ai.val then sz0 else 0) ≤ sz4 := by
-    apply max_le hb4.1; split_ifs with h; exact horb 4 h; exact Nat.zero_le _
+    apply max_le hb4.1; split_ifs with h; exact horb 4 h; exact 𝓥           _
   have hle1_0 : sz1 ≤ Nat.min (Nat.min 5 (7 - aDeg ai.val 1)) (35 - aEdges ai.val - hEdges hi.val - sz0 -
       ((4 - aDeg ai.val 2) + (4 - aDeg ai.val 3) + (4 - aDeg ai.val 4))) := le_min hb1.2 (by omega)
   have hle2_0 : sz2 ≤ Nat.min (Nat.min 5 (7 - aDeg ai.val 2)) (35 - aEdges ai.val - hEdges hi.val - sz0 -
@@ -2923,23 +2932,23 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
       35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1) := by
     have hlt : hNeed hi.val &&& ((m0 ||| m1) ^^^ 255) < 256 := and_lt_256_left (hNeed_lt hi)
     rw [pop8_eq_card_testBit_nat hlt]
-    have hsub : (Finset.univ.filter fun a : Fin 8 => (hNeed hi.val &&& ((m0 ||| m1) ^^^ 255)).testBit a.val = true) ⊆
-        (Finset.univ.filter fun a : Fin 8 => S 2 a = true) ∪
-        (Finset.univ.filter fun a : Fin 8 => S 3 a = true) ∪
-        (Finset.univ.filter fun a : Fin 8 => S 4 a = true) := by
+    have hsub : (𝒢.filter           fun a : Fin 8 => (hNeed hi.val &&& ((m0 ||| m1) ^^^ 255)).testBit a.val = true) ⊆
+        (𝒢.filter           fun a : Fin 8 => S 2 a = true) ∪
+        (𝒢.filter           fun a : Fin 8 => S 3 a = true) ∪
+        (𝒢.filter           fun a : Fin 8 => S 4 a = true) := by
       intro a ha
-      have ht := (Finset.mem_filter.mp ha).2
-      rw [Nat.testBit_and, Bool.and_eq_true] at ht
+      have ht := (𝒜.mp                 ha).2
+      rw [𝒦              , 𝒞               ] at ht
       have ⟨hs0, hs1⟩ := testBit_or_xor_255 ht.2
       rw [testBit_mask8] at hs0 hs1
       rcases validConfig_need_subset hV a ht.1 with h | h | h | h | h
       · exact absurd h (by simp [hs0])
       · exact absurd h (by simp [hs1])
-      · exact Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩))
-      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩))
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-    have hcard := (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans
-      (Nat.add_le_add_right (Finset.card_union_le _ _) _))
+      · exact 𝓋                     _ (𝓋                     _ (𝒜.mpr                 ⟨𝒩               _, h⟩))
+      · exact 𝓋                     _ (𝓐                      _ (𝒜.mpr                 ⟨𝒩               _, h⟩))
+      · exact 𝓐                      _ (𝒜.mpr                 ⟨𝒩               _, h⟩)
+    have hcard := (𝒻                   hsub).trans ((𝓒                    _ _).trans
+      (Nat.add_le_add_right (𝓒                    _ _) _))
     rw [hcard_eq 2, hcard_eq 3, hcard_eq 4] at hcard
     exact hcard.trans hrem_234
   have hreq2_sub : ∀ a : Fin 8, (req2Fn ai.val m0 m1).testBit a.val = true → S 2 a = true := by
@@ -2954,42 +2963,42 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
       (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1) - ((4 - aDeg ai.val 3) + (4 - aDeg ai.val 4))) := by
     have hlt : req2Fn ai.val m0 m1 < 256 := req2Fn_lt ai ⟨m0, mask8_lt _⟩ ⟨m1, mask8_lt _⟩
     rw [pop8_eq_card_testBit_nat hlt]
-    have hle2 : (Finset.univ.filter fun a : Fin 8 => (req2Fn ai.val m0 m1).testBit a.val = true).card ≤ sz2 := by
+    have hle2 : (𝒢.filter           fun a : Fin 8 => (req2Fn ai.val m0 m1).testBit a.val = true).card ≤ sz2 := by
       change _ ≤ pop8 (mask8 (S 2))
       rw [← hcard_eq 2]
-      exact Finset.card_le_card fun a ha => Finset.mem_filter.mpr ⟨Finset.mem_univ _, hreq2_sub a (Finset.mem_filter.mp ha).2⟩
+      exact 𝒻                   fun a ha => 𝒜.mpr                 ⟨𝒩               _, hreq2_sub a (𝒜.mp                 ha).2⟩
     exact le_min (hle2.trans hb2.2) (hle2.trans hle2_1_rem)
   have hneed_cov2 : pop8 (hNeed hi.val &&& ((m0 ||| m1 ||| m2) ^^^ 255)) ≤
       35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1 + sz2) := by
     have hlt : hNeed hi.val &&& ((m0 ||| m1 ||| m2) ^^^ 255) < 256 := and_lt_256_left (hNeed_lt hi)
     rw [pop8_eq_card_testBit_nat hlt]
-    have hsub : (Finset.univ.filter fun a : Fin 8 => (hNeed hi.val &&& ((m0 ||| m1 ||| m2) ^^^ 255)).testBit a.val = true) ⊆
-        (Finset.univ.filter fun a : Fin 8 => S 3 a = true) ∪
-        (Finset.univ.filter fun a : Fin 8 => S 4 a = true) := by
+    have hsub : (𝒢.filter           fun a : Fin 8 => (hNeed hi.val &&& ((m0 ||| m1 ||| m2) ^^^ 255)).testBit a.val = true) ⊆
+        (𝒢.filter           fun a : Fin 8 => S 3 a = true) ∪
+        (𝒢.filter           fun a : Fin 8 => S 4 a = true) := by
       intro a ha
-      have ht := (Finset.mem_filter.mp ha).2
-      rw [Nat.testBit_and, Bool.and_eq_true] at ht
+      have ht := (𝒜.mp                 ha).2
+      rw [𝒦              , 𝒞               ] at ht
       have ⟨hm01, hm2⟩ := testBit_or_xor_255 ht.2
-      rw [Nat.testBit_or, Bool.or_eq_false_iff, testBit_mask8, testBit_mask8] at hm01
+      rw [𝒶             , 𝓓                   , testBit_mask8, testBit_mask8] at hm01
       rw [testBit_mask8] at hm2
       rcases validConfig_need_subset hV a ht.1 with h | h | h | h | h
       · exact absurd h (by simp [hm01.1])
       · exact absurd h (by simp [hm01.2])
       · exact absurd h (by simp [hm2])
-      · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
-    have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+      · exact 𝓋                     _ (𝒜.mpr                 ⟨𝒩               _, h⟩)
+      · exact 𝓐                      _ (𝒜.mpr                 ⟨𝒩               _, h⟩)
+    have hcard := (𝒻                   hsub).trans (𝓒                    _ _)
     rw [hcard_eq 3, hcard_eq 4] at hcard
     exact hcard.trans hrem_34
   have hreq3_sub : ∀ a : Fin 8, (req3Fn ai.val m0 m1 m2).testBit a.val = true → S 3 a = true := by
     intro a ha
     obtain ⟨i, j, hij, hnij, hni3, hnj3, hsi, hsj⟩ :=
       req3Fn_spec ai ⟨m0, mask8_lt _⟩ ⟨m1, mask8_lt _⟩ ⟨m2, mask8_lt _⟩ a ha
-    let fi : Fin 5 := ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩
-    let fj : Fin 5 := ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩
-    have hne_ij : fi ≠ fj := Fin.ne_of_val_ne (Nat.ne_of_lt hij)
-    have hne_i3 : fi ≠ 3 := Fin.ne_of_val_ne (Nat.ne_of_lt i.isLt)
-    have hne_j3 : fj ≠ 3 := Fin.ne_of_val_ne (Nat.ne_of_lt j.isLt)
+    let fi : Fin 5 := ⟨i.val, 𝓙            i.isLt (by decide)⟩
+    let fj : Fin 5 := ⟨j.val, 𝓙            j.isLt (by decide)⟩
+    have hne_ij : fi ≠ fj := Fin.ne_of_val_ne (𝓃            hij)
+    have hne_i3 : fi ≠ 3 := Fin.ne_of_val_ne (𝓃            i.isLt)
+    have hne_j3 : fj ≠ 3 := Fin.ne_of_val_ne (𝓃            j.isLt)
     have hsfi : S fi a = false := by
       rcases i with ⟨i, hi_lt⟩
       interval_cases i
@@ -3010,40 +3019,40 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
       (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1 + sz2) - (4 - aDeg ai.val 4)) := by
     have hlt : req3Fn ai.val m0 m1 m2 < 256 := req3Fn_lt ai ⟨m0, mask8_lt _⟩ ⟨m1, mask8_lt _⟩ ⟨m2, mask8_lt _⟩
     rw [pop8_eq_card_testBit_nat hlt]
-    have hle3 : (Finset.univ.filter fun a : Fin 8 => (req3Fn ai.val m0 m1 m2).testBit a.val = true).card ≤ sz3 := by
+    have hle3 : (𝒢.filter           fun a : Fin 8 => (req3Fn ai.val m0 m1 m2).testBit a.val = true).card ≤ sz3 := by
       change _ ≤ pop8 (mask8 (S 3))
       rw [← hcard_eq 3]
-      exact Finset.card_le_card fun a ha => Finset.mem_filter.mpr ⟨Finset.mem_univ _, hreq3_sub a (Finset.mem_filter.mp ha).2⟩
+      exact 𝒻                   fun a ha => 𝒜.mpr                 ⟨𝒩               _, hreq3_sub a (𝒜.mp                 ha).2⟩
     exact le_min (hle3.trans hb3.2) (hle3.trans hle3_2_rem)
   have hneed_cov3 : pop8 (hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255)) ≤
       35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1 + sz2 + sz3) := by
     have hlt : hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255) < 256 := and_lt_256_left (hNeed_lt hi)
     rw [pop8_eq_card_testBit_nat hlt]
-    have hsub : (Finset.univ.filter fun a : Fin 8 => (hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255)).testBit a.val = true) ⊆
-        Finset.univ.filter fun a : Fin 8 => S 4 a = true := by
+    have hsub : (𝒢.filter           fun a : Fin 8 => (hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255)).testBit a.val = true) ⊆
+        𝒢.filter           fun a : Fin 8 => S 4 a = true := by
       intro a ha
-      have ht := (Finset.mem_filter.mp ha).2
-      rw [Nat.testBit_and, Bool.and_eq_true] at ht
+      have ht := (𝒜.mp                 ha).2
+      rw [𝒦              , 𝒞               ] at ht
       have ⟨hm012, hm3⟩ := testBit_or_xor_255 ht.2
-      simp only [Nat.testBit_or, Bool.or_eq_false_iff, m0, m1, m2, m3, testBit_mask8] at hm012 hm3
+      simp only [𝒶             , 𝓓                   , m0, m1, m2, m3, testBit_mask8] at hm012 hm3
       rcases validConfig_need_subset hV a ht.1 with h | h | h | h | h
       · exact absurd h (by simp [hm012.1.1])
       · exact absurd h (by simp [hm012.1.2])
       · exact absurd h (by simp [hm012.2])
       · exact absurd h (by simp [hm3])
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩
-    have hcard := Finset.card_le_card hsub
+      · exact 𝒜.mpr                 ⟨𝒩               _, h⟩
+    have hcard := 𝒻                   hsub
     rw [hcard_eq 4] at hcard
     exact hcard.trans hrem_4
   have hreq4_sub : ∀ a : Fin 8,
       ((hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255)) ||| req4Ind3Fn ai.val m0 m1 m2 m3).testBit a.val = true →
       S 4 a = true := by
     intro a ha
-    rw [Nat.testBit_or, Bool.or_eq_true] at ha
+    rw [𝒶             , 𝓧              ] at ha
     rcases ha with h1 | h2
-    · rw [Nat.testBit_and, Bool.and_eq_true] at h1
+    · rw [𝒦              , 𝒞               ] at h1
       have ⟨hm012, hm3⟩ := testBit_or_xor_255 h1.2
-      simp only [Nat.testBit_or, Bool.or_eq_false_iff, m0, m1, m2, m3, testBit_mask8] at hm012 hm3
+      simp only [𝒶             , 𝓓                   , m0, m1, m2, m3, testBit_mask8] at hm012 hm3
       rcases validConfig_need_subset hV a h1.1 with h | h | h | h | h
       · exact absurd h (by simp [hm012.1.1])
       · exact absurd h (by simp [hm012.1.2])
@@ -3052,11 +3061,11 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
       · exact h
     · obtain ⟨i, j, hij, hnij, hni4, hnj4, hsi, hsj⟩ :=
         req4Ind3Fn_spec ai ⟨m0, mask8_lt _⟩ ⟨m1, mask8_lt _⟩ ⟨m2, mask8_lt _⟩ ⟨m3, mask8_lt _⟩ a h2
-      let fi : Fin 5 := ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩
-      let fj : Fin 5 := ⟨j.val, Nat.lt_trans j.isLt (by decide)⟩
-      have hne_ij : fi ≠ fj := Fin.ne_of_val_ne (Nat.ne_of_lt hij)
-      have hne_i4 : fi ≠ 4 := Fin.ne_of_val_ne (Nat.ne_of_lt i.isLt)
-      have hne_j4 : fj ≠ 4 := Fin.ne_of_val_ne (Nat.ne_of_lt j.isLt)
+      let fi : Fin 5 := ⟨i.val, 𝓙            i.isLt (by decide)⟩
+      let fj : Fin 5 := ⟨j.val, 𝓙            j.isLt (by decide)⟩
+      have hne_ij : fi ≠ fj := Fin.ne_of_val_ne (𝓃            hij)
+      have hne_i4 : fi ≠ 4 := Fin.ne_of_val_ne (𝓃            i.isLt)
+      have hne_j4 : fj ≠ 4 := Fin.ne_of_val_ne (𝓃            j.isLt)
       have hsfi : S fi a = false := by
         rcases i with ⟨i, hi_lt⟩
         interval_cases i
@@ -3077,25 +3086,25 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
       · exact h
   have hreq4_lt : (hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255)) |||
       req4Ind3Fn ai.val m0 m1 m2 m3 < 256 :=
-    Nat.or_lt_two_pow (and_lt_256_left (hNeed_lt hi))
+    𝒥                 (and_lt_256_left (hNeed_lt hi))
       (show req4Ind3Fn ai.val m0 m1 m2 m3 < 2 ^ 8 from req4Ind3Fn_lt ai ⟨m0, mask8_lt _⟩ ⟨m1, mask8_lt _⟩ ⟨m2, mask8_lt _⟩ ⟨m3, mask8_lt _⟩)
   have hreq4_pop : pop8 ((hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255)) |||
       req4Ind3Fn ai.val m0 m1 m2 m3) ≤ Nat.min (Nat.min 5 (7 - aDeg ai.val 4))
       (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1 + sz2 + sz3)) := by
     rw [pop8_eq_card_testBit_nat hreq4_lt]
-    have hle4 : (Finset.univ.filter fun a : Fin 8 =>
+    have hle4 : (𝒢.filter           fun a : Fin 8 =>
         ((hNeed hi.val &&& ((m0 ||| m1 ||| m2 ||| m3) ^^^ 255)) |||
         req4Ind3Fn ai.val m0 m1 m2 m3).testBit a.val = true).card ≤ sz4 := by
       change _ ≤ pop8 (mask8 (S 4))
       rw [← hcard_eq 4]
-      exact Finset.card_le_card fun a ha => Finset.mem_filter.mpr ⟨Finset.mem_univ _, hreq4_sub a (Finset.mem_filter.mp ha).2⟩
+      exact 𝒻                   fun a ha => 𝒜.mpr                 ⟨𝒩               _, hreq4_sub a (𝒜.mp                 ha).2⟩
     exact le_min (hle4.trans hb4.2) (hle4.trans hrem_4)
   -- Level 0
   dsimp only [checkPair] at hchk
-  have h0_mem := List.all_eq_true.mp hchk k0 hk0_rep
+  have h0_mem := 𝒽.mp                hchk k0 hk0_rep
   clear hchk
   rw [hsz0_eq, hm0_eq] at h0_mem
-  rw [if_pos (by simp only [Bool.and_eq_true, decide_eq_true_eq]; exact ⟨hsz0_lo, hsz0_hi⟩)] at h0_mem
+  rw [if_pos (by simp only [𝒞               , decide_eq_true_eq]; exact ⟨hsz0_lo, hsz0_hi⟩)] at h0_mem
   let c1 := (sizeGeMask hi.val (Nat.max (4 - aDeg ai.val 1) (if 1 ∈ aOrb0 ai.val then sz0 else 0)) &&&
       sizeLeMask hi.val (Nat.min (Nat.min 5 (7 - aDeg ai.val 1)) (35 - aEdges ai.val - hEdges hi.val - sz0 -
         ((4 - aDeg ai.val 2) + (4 - aDeg ai.val 3) + (4 - aDeg ai.val 4)))) &&&
@@ -3103,8 +3112,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc1 : c1.testBit k1 = true := by
     have hhi1_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 1)) (35 - aEdges ai.val - hEdges hi.val - sz0 -
         ((4 - aDeg ai.val 2) + (4 - aDeg ai.val 3) + (4 - aDeg ai.val 4))) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c1, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c1, 𝒦              , 𝒞               ]
     refine ⟨⟨?_, ?_⟩, validConfig_compatPairMask hV 1 0 (by decide)⟩
     · rw [sizeGeMask_spec hi ⟨_, hlo1_lt⟩ ⟨k1, hk1_136⟩ hk1_lt, decide_eq_true_eq, hsz1_eq]; exact hge1
     · rw [sizeLeMask_spec hi ⟨_, hhi1_lt⟩ ⟨k1, hk1_136⟩ hk1_lt, decide_eq_true_eq, hsz1_eq]; exact hle1_0
@@ -3115,8 +3124,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc20 : c20.testBit k2 = true := by
     have hhi2_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 2)) (35 - aEdges ai.val - hEdges hi.val - sz0 -
         (4 - aDeg ai.val 1) - ((4 - aDeg ai.val 3) + (4 - aDeg ai.val 4))) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c20, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c20, 𝒦              , 𝒞               ]
     refine ⟨⟨?_, ?_⟩, validConfig_compatPairMask hV 2 0 (by decide)⟩
     · rw [sizeGeMask_spec hi ⟨_, hlo2_lt⟩ ⟨k2, hk2_136⟩ hk2_lt, decide_eq_true_eq, hsz2_eq]; exact hge2
     · rw [sizeLeMask_spec hi ⟨_, hhi2_lt⟩ ⟨k2, hk2_136⟩ hk2_lt, decide_eq_true_eq, hsz2_eq]; exact hle2_0
@@ -3127,8 +3136,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc30 : c30.testBit k3 = true := by
     have hhi3_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 3)) (35 - aEdges ai.val - hEdges hi.val - sz0 -
         (4 - aDeg ai.val 1) - (4 - aDeg ai.val 2) - (4 - aDeg ai.val 4)) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c30, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c30, 𝒦              , 𝒞               ]
     refine ⟨⟨?_, ?_⟩, validConfig_compatPairMask hV 3 0 (by decide)⟩
     · rw [sizeGeMask_spec hi ⟨_, hlo3_lt⟩ ⟨k3, hk3_136⟩ hk3_lt, decide_eq_true_eq, hsz3_eq]; exact hge3
     · rw [sizeLeMask_spec hi ⟨_, hhi3_lt⟩ ⟨k3, hk3_136⟩ hk3_lt, decide_eq_true_eq, hsz3_eq]; exact hle3_0
@@ -3139,8 +3148,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc40 : c40.testBit k4 = true := by
     have hhi4_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 4)) (35 - aEdges ai.val - hEdges hi.val - sz0 -
         (4 - aDeg ai.val 1) - (4 - aDeg ai.val 2) - (4 - aDeg ai.val 3)) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c40, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c40, 𝒦              , 𝒞               ]
     refine ⟨⟨?_, ?_⟩, validConfig_compatPairMask hV 4 0 (by decide)⟩
     · rw [sizeGeMask_spec hi ⟨_, hlo4_lt⟩ ⟨k4, hk4_136⟩ hk4_lt, decide_eq_true_eq, hsz4_eq]; exact hge4
     · rw [sizeLeMask_spec hi ⟨_, hhi4_lt⟩ ⟨k4, hk4_136⟩ hk4_lt, decide_eq_true_eq, hsz4_eq]; exact hle4_0
@@ -3161,8 +3170,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc2 : c2.testBit k2 = true := by
     have hhi2_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 2))
         (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1) - ((4 - aDeg ai.val 3) + (4 - aDeg ai.val 4))) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c2, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c2, 𝒦              , 𝒞               ]
     refine ⟨⟨⟨hc20, ?_⟩, ?_⟩, validConfig_compatPairMask hV 2 1 (by decide)⟩
     · rw [sizeLeMask_spec hi ⟨_, hhi2_lt⟩ ⟨k2, hk2_136⟩ hk2_lt, decide_eq_true_eq, hsz2_eq]; exact hle2_1
     · exact supersetMask_testBit hi (req2Fn ai.val m0 m1) ⟨k2, hk2_136⟩ hk2_lt fun b hb => by
@@ -3173,8 +3182,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc31 : c31.testBit k3 = true := by
     have hhi3_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 3))
         (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1) - (4 - aDeg ai.val 2) - (4 - aDeg ai.val 4)) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c31, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c31, 𝒦              , 𝒞               ]
     refine ⟨⟨hc30, ?_⟩, validConfig_compatPairMask hV 3 1 (by decide)⟩
     rw [sizeLeMask_spec hi ⟨_, hhi3_lt⟩ ⟨k3, hk3_136⟩ hk3_lt, decide_eq_true_eq, hsz3_eq]; exact hle3_1
   let c41 := (c40 &&& sizeLeMask hi.val (Nat.min (Nat.min 5 (7 - aDeg ai.val 4))
@@ -3183,8 +3192,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc41 : c41.testBit k4 = true := by
     have hhi4_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 4))
         (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1) - (4 - aDeg ai.val 2) - (4 - aDeg ai.val 3)) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c41, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c41, 𝒦              , 𝒞               ]
     refine ⟨⟨hc40, ?_⟩, validConfig_compatPairMask hV 4 1 (by decide)⟩
     rw [sizeLeMask_spec hi ⟨_, hhi4_lt⟩ ⟨k4, hk4_136⟩ hk4_lt, decide_eq_true_eq, hsz4_eq]; exact hle4_1
   rw [if_neg (by change ¬ (c2 == 0) = true; simp [mask_ne_zero_of_testBit hc2])] at h1_mem
@@ -3203,8 +3212,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc3 : c3.testBit k3 = true := by
     have hhi3_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 3))
         (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1 + sz2) - (4 - aDeg ai.val 4)) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c3, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c3, 𝒦              , 𝒞               ]
     refine ⟨⟨⟨hc31, ?_⟩, ?_⟩, validConfig_compatPairMask hV 3 2 (by decide)⟩
     · rw [sizeLeMask_spec hi ⟨_, hhi3_lt⟩ ⟨k3, hk3_136⟩ hk3_lt, decide_eq_true_eq, hsz3_eq]; exact hle3_2
     · exact supersetMask_testBit hi (req3Fn ai.val m0 m1 m2) ⟨k3, hk3_136⟩ hk3_lt fun b hb => by
@@ -3215,8 +3224,8 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc42 : c42.testBit k4 = true := by
     have hhi4_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 4))
         (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1 + sz2) - (4 - aDeg ai.val 3)) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c42, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c42, 𝒦              , 𝒞               ]
     refine ⟨⟨hc41, ?_⟩, validConfig_compatPairMask hV 4 2 (by decide)⟩
     rw [sizeLeMask_spec hi ⟨_, hhi4_lt⟩ ⟨k4, hk4_136⟩ hk4_lt, decide_eq_true_eq, hsz4_eq]; exact hle4_2
   rw [if_neg (by change ¬ (c3 == 0) = true; simp [mask_ne_zero_of_testBit hc3])] at h2_mem
@@ -3235,13 +3244,13 @@ private lemma validConfig_all_pairs_check (hi : Fin 3) (ai : Fin 9) (S : Fin 5 �
   have hc4 : c4.testBit k4 = true := by
     have hhi4_lt : Nat.min (Nat.min 5 (7 - aDeg ai.val 4))
         (35 - aEdges ai.val - hEdges hi.val - (sz0 + sz1 + sz2 + sz3)) < 6 :=
-      lt_of_le_of_lt ((Nat.min_le_left _ _).trans (Nat.min_le_left _ _)) (by decide)
-    simp only [c4, Nat.testBit_and, Bool.and_eq_true]
+      lt_of_le_of_lt ((𝒰               _ _).trans (𝒰               _ _)) (by decide)
+    simp only [c4, 𝒦              , 𝒞               ]
     refine ⟨⟨⟨hc42, ?_⟩, ?_⟩, validConfig_compatPairMask hV 4 3 (by decide)⟩
     · rw [sizeLeMask_spec hi ⟨_, hhi4_lt⟩ ⟨k4, hk4_136⟩ hk4_lt, decide_eq_true_eq, hsz4_eq]; exact hle4_3
     · exact supersetMask_testBit hi _ ⟨k4, hk4_136⟩ hk4_lt fun b hb => by
         rw [hm4_eq]; exact (testBit_mask8 (S 4) b).trans (hreq4_sub b hb)
-  exact Bool.noConfusion (h3_mem.symm.trans (mask_ne_zero_of_testBit hc4))
+  exact 𝒯                (h3_mem.symm.trans (mask_ne_zero_of_testBit hc4))
 
 private lemma checkPair_all (hi : Fin 3) (ai : Fin 9) : checkPair hi.val ai.val = true := by
   fin_cases hi <;> fin_cases ai
@@ -3277,27 +3286,27 @@ private lemma validConfig_false (hi : Fin 3) (ai : Fin 9) (S : Fin 5 → Fin 8 �
     (hV : ValidConfig hi ai S) : False := by
   -- Step 1: Normalize vertex 0 of A via aOrb0
   have horbSpec := aOrb0_spec ai
-  let orbFin : Finset (Fin 5) := Finset.univ.filter fun j : Fin 5 => j.val ∈ aOrb0 ai.val
-  have horbNe : orbFin.Nonempty := ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_univ _, horbSpec.1⟩⟩
+  let orbFin : Finset (Fin 5) := 𝒢.filter           fun j : Fin 5 => j.val ∈ aOrb0 ai.val
+  have horbNe : orbFin.Nonempty := ⟨0, 𝒜.mpr                 ⟨𝒩               _, horbSpec.1⟩⟩
   obtain ⟨j₀, hj₀_mem, hj₀_min⟩ := orbFin.exists_min_image (fun j => pop8 (mask8 (S j))) horbNe
-  have hj₀_orb : j₀.val ∈ aOrb0 ai.val := (Finset.mem_filter.mp hj₀_mem).2
+  have hj₀_orb : j₀.val ∈ aOrb0 ai.val := (𝒜.mp                 hj₀_mem).2
   obtain ⟨hpA_lt, hpA_0, hpA_inj, hpA_iso⟩ := aAutTo0_spec ai j₀ hj₀_orb
   let qAFin : Fin 5 → Fin 5 := fun i => ⟨aAutTo0 ai.val j₀.val i.val, hpA_lt i⟩
-  have hqA_inj : Function.Injective qAFin := fun i j hij => hpA_inj i j (congrArg Fin.val hij)
-  let σA : Fin 5 ≃ Fin 5 := Equiv.ofBijective qAFin ((Finite.injective_iff_bijective).mp hqA_inj)
+  have hqA_inj : 𝒪                  qAFin := fun i j hij => hpA_inj i j (congrArg Fin.val hij)
+  let σA : Fin 5 ≃ Fin 5 := Equiv.ofBijective qAFin ((𝒳                             ).mp hqA_inj)
   let S₁ : Fin 5 → Fin 8 → Bool := fun i a => S (σA i) a
   have hV₁ : ValidConfig hi ai S₁ := by
-    have hsum_eq : ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S₁ i a = true).card =
-        ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card :=
-      Fintype.sum_equiv σA _ _ fun _ => rfl
-    have hcnt_a : ∀ a : Fin 8, (Finset.univ.filter fun i : Fin 5 => S₁ i a = true).card =
-        (Finset.univ.filter fun i : Fin 5 => S i a = true).card := by
+    have hsum_eq : ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S₁ i a = true).card =
+        ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card :=
+      𝓶                 σA _ _ fun _ => rfl
+    have hcnt_a : ∀ a : Fin 8, (𝒢.filter           fun i : Fin 5 => S₁ i a = true).card =
+        (𝒢.filter           fun i : Fin 5 => S i a = true).card := by
       intro a
-      refine Finset.card_bij (fun i _ => σA i) ?_ ?_ ?_
-      · intro i hi; rw [Finset.mem_filter] at hi ⊢; exact ⟨Finset.mem_univ _, hi.2⟩
+      refine 𝓂               (fun i _ => σA i) ?_ ?_ ?_
+      · intro i hi; rw [𝒜                ] at hi ⊢; exact ⟨𝒩               _, hi.2⟩
       · intro i₁ _ i₂ _ h; exact σA.injective h
-      · intro i hi; rw [Finset.mem_filter] at hi
-        exact ⟨σA.symm i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [S₁] using hi.2⟩, σA.apply_symm_apply i⟩
+      · intro i hi; rw [𝒜                ] at hi
+        exact ⟨σA.symm i, 𝒜.mpr                 ⟨𝒩               _, by simpa [S₁] using hi.2⟩, σA.apply_symm_apply i⟩
     have hadj_iff : ∀ i j : Fin 5, modelAAdj ai.val (σA i).val (σA j).val = modelAAdj ai.val i.val j.val :=
       fun i j => hpA_iso i j
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -3306,16 +3315,16 @@ private lemma validConfig_false (hi : Fin 3) (ai : Fin 9) (S : Fin 5 → Fin 8 �
       have hd := hV.2.1 (σA i)
       have hdeg_eq : aDeg ai.val (σA i).val = aDeg ai.val i.val := by
         rw [aDeg_spec, aDeg_spec]
-        refine Finset.card_bij (fun j _ => σA.symm j) ?_ ?_ ?_
-        · intro j hj; rw [Finset.mem_filter] at hj ⊢
-          refine ⟨Finset.mem_univ _, ?_⟩
+        refine 𝓂               (fun j _ => σA.symm j) ?_ ?_ ?_
+        · intro j hj; rw [𝒜                ] at hj ⊢
+          refine ⟨𝒩               _, ?_⟩
           have h1 := hpA_iso i (σA.symm j)
           have hσA_val : ∀ x : Fin 5, (σA x).val = aAutTo0 ai.val j₀.val x.val := fun _ => rfl
           rw [← hσA_val i, ← hσA_val (σA.symm j), σA.apply_symm_apply] at h1
           exact h1 ▸ hj.2
         · intro j₁ _ j₂ _ h; exact σA.symm.injective h
-        · intro j hj; rw [Finset.mem_filter] at hj
-          refine ⟨σA j, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hpA_iso i j).trans hj.2⟩, σA.symm_apply_apply j⟩
+        · intro j hj; rw [𝒜                ] at hj
+          refine ⟨σA j, 𝒜.mpr                 ⟨𝒩               _, (hpA_iso i j).trans hj.2⟩, σA.symm_apply_apply j⟩
       rwa [← hdeg_eq]
     · intro a; rw [hcnt_a a]; exact hV.2.2.1 a
     · intro i a b c hab hac hbc ha hb hc g1 g2 g3
@@ -3333,8 +3342,8 @@ private lemma validConfig_false (hi : Fin 3) (ai : Fin 9) (S : Fin 5 → Fin 8 �
   obtain ⟨p, hp_mem, hp_rep⟩ := autH_rep_exists hi ⟨mask8 (S₁ 0), mask8_lt _⟩ htri0
   obtain ⟨hp_lt, hp_inj, hp_iso⟩ := autH_sound hi p hp_mem
   let qHFin : Fin 8 → Fin 8 := fun a => ⟨p a.val, hp_lt a⟩
-  have hqH_inj : Function.Injective qHFin := fun a b hab => hp_inj a b (congrArg Fin.val hab)
-  let σH : Fin 8 ≃ Fin 8 := Equiv.ofBijective qHFin ((Finite.injective_iff_bijective).mp hqH_inj)
+  have hqH_inj : 𝒪                  qHFin := fun a b hab => hp_inj a b (congrArg Fin.val hab)
+  let σH : Fin 8 ≃ Fin 8 := Equiv.ofBijective qHFin ((𝒳                             ).mp hqH_inj)
   let S₂ : Fin 5 → Fin 8 → Bool := fun i a => S₁ i (σH.symm a)
   have hp_mask0 : applyPerm8 p (mask8 (S₁ 0)) = mask8 (S₂ 0) := by
     rw [← applyPerm8_eq_mask8 σH (S₁ 0)]
@@ -3345,11 +3354,11 @@ private lemma validConfig_false (hi : Fin 3) (ai : Fin 9) (S : Fin 5 → Fin 8 �
   have hpop_eq : ∀ i : Fin 5, pop8 (mask8 (S₂ i)) = pop8 (mask8 (S₁ i)) := by
     intro i
     rw [pop8_mask8, pop8_mask8]
-    refine Finset.card_bij (fun a _ => σH.symm a) ?_ ?_ ?_
-    · intro a ha; rw [Finset.mem_filter] at ha ⊢; exact ⟨Finset.mem_univ _, ha.2⟩
+    refine 𝓂               (fun a _ => σH.symm a) ?_ ?_ ?_
+    · intro a ha; rw [𝒜                ] at ha ⊢; exact ⟨𝒩               _, ha.2⟩
     · intro a₁ _ a₂ _ h; exact σH.symm.injective h
-    · intro b hb; rw [Finset.mem_filter] at hb
-      exact ⟨σH b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by simpa [S₂] using hb.2⟩, σH.symm_apply_apply b⟩
+    · intro b hb; rw [𝒜                ] at hb
+      exact ⟨σH b, 𝒜.mpr                 ⟨𝒩               _, by simpa [S₂] using hb.2⟩, σH.symm_apply_apply b⟩
   have horb₂ : ∀ j, ∀ hj : j ∈ aOrb0 ai.val,
       pop8 (mask8 (S₂ 0)) ≤ pop8 (mask8 (S₂ ⟨j, horbSpec.2.2.1 j hj⟩)) := by
     intro j hj
@@ -3358,8 +3367,8 @@ private lemma validConfig_false (hi : Fin 3) (ai : Fin 9) (S : Fin 5 → Fin 8 �
       funext a; change S (qAFin 0) a = S j₀ a; congr 1; exact Fin.ext hpA_0
     rw [h0_eq]
     have hmem_orb : σA ⟨j, horbSpec.2.2.1 j hj⟩ ∈ orbFin := by
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, ?_⟩
+      rw [𝒜                ]
+      refine ⟨𝒩               _, ?_⟩
       exact aAutTo0_preserves_orb0 ai j₀ ⟨j, horbSpec.2.2.1 j hj⟩ hj₀_orb hj
     exact hj₀_min _ hmem_orb
   have hV₂ : ValidConfig hi ai S₂ := by
@@ -3377,24 +3386,24 @@ private lemma validConfig_false (hi : Fin 3) (ai : Fin 9) (S : Fin 5 → Fin 8 �
     have hgh_pop : ∀ a : Fin 8, pop8 (ghRow hi.val (σH a).val) = pop8 (ghRow hi.val a.val) := by
       intro a
       rw [ghRow_pop_eq hi (σH a), ghRow_pop_eq hi a]
-      refine Finset.card_bij (fun b _ => σH.symm b) ?_ ?_ ?_
-      · intro b hb; rw [Finset.mem_filter] at hb ⊢
-        refine ⟨Finset.mem_univ _, ?_⟩
+      refine 𝓂               (fun b _ => σH.symm b) ?_ ?_ ?_
+      · intro b hb; rw [𝒜                ] at hb ⊢
+        refine ⟨𝒩               _, ?_⟩
         have h1 := hgh_iso a (σH.symm b)
         simp only [σH.apply_symm_apply] at h1
         exact h1 ▸ hb.2
       · intro b₁ _ b₂ _ h; exact σH.symm.injective h
-      · intro b hb; rw [Finset.mem_filter] at hb
-        exact ⟨σH b, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hgh_iso a b).trans hb.2⟩, σH.symm_apply_apply b⟩
+      · intro b hb; rw [𝒜                ] at hb
+        exact ⟨σH b, 𝒜.mpr                 ⟨𝒩               _, (hgh_iso a b).trans hb.2⟩, σH.symm_apply_apply b⟩
     have hrow_card : ∀ i : Fin 5,
-        (Finset.univ.filter fun a : Fin 8 => S₂ i a = true).card =
-        (Finset.univ.filter fun a : Fin 8 => S₁ i a = true).card := by
+        (𝒢.filter           fun a : Fin 8 => S₂ i a = true).card =
+        (𝒢.filter           fun a : Fin 8 => S₁ i a = true).card := by
       intro i
       have := hpop_eq i
       rwa [pop8_mask8, pop8_mask8] at this
     have hcol_card : ∀ a : Fin 8,
-        (Finset.univ.filter fun i : Fin 5 => S₂ i a = true).card =
-        (Finset.univ.filter fun i : Fin 5 => S₁ i (σH.symm a) = true).card := fun _ => rfl
+        (𝒢.filter           fun i : Fin 5 => S₂ i a = true).card =
+        (𝒢.filter           fun i : Fin 5 => S₁ i (σH.symm a) = true).card := fun _ => rfl
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · simp_rw [hrow_card]; exact hV₁.1
     · intro i; rw [hrow_card i]; exact hV₁.2.1 i
@@ -3440,8 +3449,8 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
     by_contra! hall
     have h6 : ∀ v : V, 6 ≤ G.degree v := fun v => by have := (hdeg_bounds v).1; have := hall v; omega
     have hsum := OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.Counting.sum_degrees_eq G
-    have hlo := Finset.card_nsmul_le_sum (Finset.univ : Finset V) (fun v => G.degree v) 6 (fun v _ => h6 v)
-    simp only [Finset.card_univ, hV, smul_eq_mul] at hlo
+    have hlo := 𝔇                        (𝒢           : Finset V) (fun v => G.degree v) 6 (fun v _ => h6 v)
+    simp only [𝓎               , hV, smul_eq_mul] at hlo
     omega
   obtain ⟨v₀, hv₀⟩ := hex5
   let A := G.neighborFinset v₀
@@ -3451,12 +3460,12 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
     have hc := G.degree_compl v₀
     rw [hV, hv₀] at hc
     rwa [← Gᶜ.card_neighborFinset_eq_degree] at hc
-  let eA : Fin 5 ≃ A := (Fintype.equivFinOfCardEq (by simp [hAcard])).symm
-  let eH : Fin 8 ≃ H := (Fintype.equivFinOfCardEq (by simp [hHcard])).symm
+  let eA : Fin 5 ≃ A := (𝒹                        (by simp [hAcard])).symm
+  let eH : Fin 8 ≃ H := (𝒹                        (by simp [hHcard])).symm
   let aPt : Fin 5 → V := fun i => (eA i).1
   let hPt : Fin 8 → V := fun a => (eH a).1
-  have haPt_inj : Function.Injective aPt := Subtype.val_injective.comp eA.injective
-  have hhPt_inj : Function.Injective hPt := Subtype.val_injective.comp eH.injective
+  have haPt_inj : 𝒪                  aPt := Subtype.val_injective.comp eA.injective
+  have hhPt_inj : 𝒪                  hPt := Subtype.val_injective.comp eH.injective
   have haPt_mem : ∀ i : Fin 5, G.Adj v₀ (aPt i) := fun i => (G.mem_neighborFinset v₀ _).mp (eA i).2
   have hhPt_mem : ∀ a : Fin 8, Gᶜ.Adj v₀ (hPt a) := fun a => (Gᶜ.mem_neighborFinset v₀ _).mp (eH a).2
   have ah_disj : ∀ i : Fin 5, ∀ a : Fin 8, aPt i ≠ hPt a := by
@@ -3465,12 +3474,12 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
   have hv₀_notA : v₀ ∉ A := fun h => G.loopless.irrefl v₀ ((G.mem_neighborFinset v₀ v₀).mp h)
   have hv₀_notH : v₀ ∉ H := fun h => Gᶜ.loopless.irrefl v₀ ((Gᶜ.mem_neighborFinset v₀ v₀).mp h)
   have hAH_disj : Disjoint A H := by
-    rw [Finset.disjoint_left]
+    rw [𝒾                   ]
     intro x hxA hxH
     exact ((G.compl_adj v₀ x).mp ((Gᶜ.mem_neighborFinset v₀ x).mp hxH)).2 ((G.mem_neighborFinset v₀ x).mp hxA)
-  have huniv_part : (Finset.univ : Finset V) = insert v₀ (A ∪ H) := by
+  have huniv_part : (𝒢           : Finset V) = insert v₀ (A ∪ H) := by
     ext x
-    simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_union, true_iff]
+    simp only [𝒩              , 𝓅                , 𝓀               , true_iff]
     by_cases hx : x = v₀
     · exact Or.inl hx
     · right
@@ -3484,18 +3493,18 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
     intro t ht
     let t' := insert v₀ (t.image aPt)
     refine hG t' ⟨?_, ?_⟩
-    · rw [Finset.coe_insert, SimpleGraph.isClique_insert]
+    · rw [𝓊                , SimpleGraph.isClique_insert]
       refine ⟨?_, ?_⟩
       · intro x hx y hy hxy
-        obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hx
-        obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hy
+        obtain ⟨i, hi, rfl⟩ := 𝒬.mp                hx
+        obtain ⟨j, hj, rfl⟩ := 𝒬.mp                hy
         exact ht.isClique hi hj fun h => hxy (congrArg aPt h)
       · intro x hx _
-        obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+        obtain ⟨i, _, rfl⟩ := 𝒬.mp                hx
         exact haPt_mem i
     · have hv0 : v₀ ∉ t.image aPt := by
-        intro h; obtain ⟨i, _, hi⟩ := Finset.mem_image.mp h; exact G.ne_of_adj (haPt_mem i) hi.symm
-      rw [Finset.card_insert_of_notMem hv0, Finset.card_image_of_injective t haPt_inj, ht.card_eq]
+        intro h; obtain ⟨i, _, hi⟩ := 𝒬.mp                h; exact G.ne_of_adj (haPt_mem i) hi.symm
+      rw [𝒵                            hv0, 𝒱                              t haPt_inj, ht.card_eq]
   have hGAc4 : GAᶜ.CliqueFree 4 := by
     refine OMA.R44Fourteen.cliqueFree_of_comap aPt haPt_inj ?_ hGc
     intro i j hij
@@ -3504,19 +3513,19 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
     intro t ht
     let t' := insert v₀ (t.image hPt)
     refine hGc t' ⟨?_, ?_⟩
-    · rw [Finset.coe_insert, SimpleGraph.isClique_insert]
+    · rw [𝓊                , SimpleGraph.isClique_insert]
       refine ⟨?_, ?_⟩
       · intro x hx y hy hxy
-        obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
-        obtain ⟨b, hb, rfl⟩ := Finset.mem_image.mp hy
+        obtain ⟨a, ha, rfl⟩ := 𝒬.mp                hx
+        obtain ⟨b, hb, rfl⟩ := 𝒬.mp                hy
         have hab := ht.isClique ha hb fun h => hxy (congrArg hPt h)
         exact (G.compl_adj _ _).mpr ⟨hxy, hab.2⟩
       · intro x hx _
-        obtain ⟨a, _, rfl⟩ := Finset.mem_image.mp hx
+        obtain ⟨a, _, rfl⟩ := 𝒬.mp                hx
         exact hhPt_mem a
     · have hv0 : v₀ ∉ t.image hPt := by
-        intro h; obtain ⟨a, _, ha⟩ := Finset.mem_image.mp h; exact Gᶜ.ne_of_adj (hhPt_mem a) ha.symm
-      rw [Finset.card_insert_of_notMem hv0, Finset.card_image_of_injective t hhPt_inj, ht.card_eq]
+        intro h; obtain ⟨a, _, ha⟩ := 𝒬.mp                h; exact Gᶜ.ne_of_adj (hhPt_mem a) ha.symm
+      rw [𝒵                            hv0, 𝒱                              t hhPt_inj, ht.card_eq]
   have hFc4 : Fᶜ.CliqueFree 4 := by
     refine OMA.R44Fourteen.cliqueFree_of_comap hPt hhPt_inj ?_ hG
     intro a b hab
@@ -3526,31 +3535,31 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
   obtain ⟨ai, σA, hσA⟩ := OMA.R44Fourteen.classify_GA GA hGA3 hGAc4
   obtain ⟨hi, σH, hσH⟩ := OMA.R44Fourteen.normF_to_hcomp F hF3 hFc4
   let S : Fin 5 → Fin 8 → Bool := fun i a => decide (G.Adj (aPt (σA i)) (hPt (σH a)))
-  have hS_sum : ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card =
-      ∑ a : Fin 8, (Finset.univ.filter fun i : Fin 5 => S i a = true).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
+  have hS_sum : ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card =
+      ∑ a : Fin 8, (𝒢.filter           fun i : Fin 5 => S i a = true).card := by
+    simp only [𝔈                 ]
+    exact 𝓾              
   have hGA_deg : ∀ i : Fin 5, GA.degree (σA i) = OMA.R44Fourteen.aDeg ai.val i.val := by
     intro i
     rw [← GA.card_neighborFinset_eq_degree, OMA.R44Fourteen.aDeg_spec]
-    refine Finset.card_bij (fun j _ => σA.symm j) ?_ ?_ ?_
+    refine 𝓂               (fun j _ => σA.symm j) ?_ ?_ ?_
     · intro j hj
       rw [GA.mem_neighborFinset] at hj
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, ?_⟩
+      rw [𝒜                ]
+      refine ⟨𝒩               _, ?_⟩
       exact (hσA i (σA.symm j)).mp (by simpa using hj)
     · intro j₁ _ j₂ _ h; exact σA.symm.injective h
     · intro j hj
-      rw [Finset.mem_filter] at hj
+      rw [𝒜                ] at hj
       exact ⟨σA j, (GA.mem_neighborFinset _ _).mpr ((hσA i j).mpr hj.2), σA.symm_apply_apply j⟩
   have hGH_deg : ∀ a : Fin 8, GH.degree (σH a) = OMA.R44Fourteen.pop8 (OMA.R44Fourteen.ghRow hi.val a.val) := by
     intro a
     rw [← GH.card_neighborFinset_eq_degree, OMA.R44Fourteen.ghRow_pop_eq]
-    refine Finset.card_bij (fun b _ => σH.symm b) ?_ ?_ ?_
+    refine 𝓂               (fun b _ => σH.symm b) ?_ ?_ ?_
     · intro b hb
       rw [GH.mem_neighborFinset] at hb
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, ?_⟩
+      rw [𝒜                ]
+      refine ⟨𝒩               _, ?_⟩
       have hne : a ≠ σH.symm b := fun h => by
         have := congrArg σH h
         simp only [σH.apply_symm_apply] at this
@@ -3560,15 +3569,15 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
         intro _; exact hb
       have hc : (OMA.R44Fourteen.hcompRow hi.val a.val).testBit (σH.symm b).val = false := by
         by_contra hbt
-        simp only [Bool.not_eq_false] at hbt
+        simp only [𝓇                ] at hbt
         exact hnF ((hσH a (σH.symm b)).mpr hbt)
       rw [OMA.R44Fourteen.ghRow_iff_hcompRow hi a (σH.symm b)]
       simp [hne, hc]
     · intro b₁ _ b₂ _ h; exact σH.symm.injective h
     · intro b hb
-      rw [Finset.mem_filter, OMA.R44Fourteen.ghRow_iff_hcompRow] at hb
+      rw [𝒜                , OMA.R44Fourteen.ghRow_iff_hcompRow] at hb
       have hb2 := hb.2
-      simp only [Bool.and_eq_true, bne_iff_ne, Bool.not_eq_true'] at hb2
+      simp only [𝒞               , bne_iff_ne, 𝓆                ] at hb2
       refine ⟨σH b, (GH.mem_neighborFinset _ _).mpr ?_, σH.symm_apply_apply b⟩
       by_contra hnot
       have hF : F.Adj (σH a) (σH b) := (GH.compl_adj _ _).mpr ⟨σH.injective.ne hb2.1, hnot⟩
@@ -3576,67 +3585,67 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
       simp_all
   have hdeg_aPt : ∀ i : Fin 5,
       G.degree (aPt (σA i)) = 1 + OMA.R44Fourteen.aDeg ai.val i.val +
-        (Finset.univ.filter fun a : Fin 8 => S i a = true).card := by
+        (𝒢.filter           fun a : Fin 8 => S i a = true).card := by
     intro i
     rw [← G.card_neighborFinset_eq_degree, ← hGA_deg i, ← GA.card_neighborFinset_eq_degree]
     have hsplit : G.neighborFinset (aPt (σA i)) =
         insert v₀ ((GA.neighborFinset (σA i)).image aPt ∪
-          (Finset.univ.filter fun a : Fin 8 => S i a = true).image (fun a => hPt (σH a))) := by
+          (𝒢.filter           fun a : Fin 8 => S i a = true).image (fun a => hPt (σH a))) := by
       ext x
-      rw [G.mem_neighborFinset, Finset.mem_insert, Finset.mem_union, Finset.mem_image, Finset.mem_image]
+      rw [G.mem_neighborFinset, 𝓅                , 𝓀               , 𝒬               , 𝒬               ]
       constructor
       · intro hx
-        have hxU : x ∈ insert v₀ (A ∪ H) := by rw [← huniv_part]; exact Finset.mem_univ x
-        rcases Finset.mem_insert.mp hxU with rfl | hxAH
+        have hxU : x ∈ insert v₀ (A ∪ H) := by rw [← huniv_part]; exact 𝒩               x
+        rcases 𝓅.mp                 hxU with rfl | hxAH
         · exact Or.inl rfl
         · right
-          rcases Finset.mem_union.mp hxAH with hxA | hxH
+          rcases 𝓀.mp                hxAH with hxA | hxH
           · left
             refine ⟨eA.symm ⟨x, hxA⟩, ?_, by simp [aPt]⟩
             rw [GA.mem_neighborFinset]
             simpa [GA, aPt] using hx
           · right
             refine ⟨σH.symm (eH.symm ⟨x, hxH⟩), ?_, by simp [hPt]⟩
-            rw [Finset.mem_filter]
-            refine ⟨Finset.mem_univ _, ?_⟩
+            rw [𝒜                ]
+            refine ⟨𝒩               _, ?_⟩
             simpa [S, hPt] using hx
       · rintro (rfl | ⟨j, hj, rfl⟩ | ⟨a, ha, rfl⟩)
         · exact (haPt_mem (σA i)).symm
         · exact (GA.mem_neighborFinset _ _).mp hj
-        · exact of_decide_eq_true (Finset.mem_filter.mp ha).2
-    have hinj_h : Function.Injective (fun a => hPt (σH a)) := hhPt_inj.comp σH.injective
-    rw [hsplit, Finset.card_insert_of_notMem, Finset.card_union_of_disjoint,
-        Finset.card_image_of_injective _ haPt_inj,
-        Finset.card_image_of_injective _ hinj_h]
+        · exact of_decide_eq_true (𝒜.mp                 ha).2
+    have hinj_h : 𝒪                  (fun a => hPt (σH a)) := hhPt_inj.comp σH.injective
+    rw [hsplit, 𝒵                           , 𝓛                            ,
+        𝒱                              _ haPt_inj,
+        𝒱                              _ hinj_h]
     · ring
-    · rw [Finset.disjoint_left]
+    · rw [𝒾                   ]
       intro x hx1 hx2
-      obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hx1
-      obtain ⟨a, _, ha⟩ := Finset.mem_image.mp hx2
+      obtain ⟨j, _, rfl⟩ := 𝒬.mp                hx1
+      obtain ⟨a, _, ha⟩ := 𝒬.mp                hx2
       exact ah_disj j (σH a) ha.symm
     · intro hmem
-      rcases Finset.mem_union.mp hmem with h1 | h2
-      · obtain ⟨j, _, hj⟩ := Finset.mem_image.mp h1; exact hv₀_notA (hj ▸ (eA j).2)
-      · obtain ⟨a, _, ha⟩ := Finset.mem_image.mp h2; exact hv₀_notH (ha ▸ (eH (σH a)).2)
+      rcases 𝓀.mp                hmem with h1 | h2
+      · obtain ⟨j, _, hj⟩ := 𝒬.mp                h1; exact hv₀_notA (hj ▸ (eA j).2)
+      · obtain ⟨a, _, ha⟩ := 𝒬.mp                h2; exact hv₀_notH (ha ▸ (eH (σH a)).2)
   have hdeg_hPt : ∀ a : Fin 8,
       G.degree (hPt (σH a)) = OMA.R44Fourteen.pop8 (OMA.R44Fourteen.ghRow hi.val a.val) +
-        (Finset.univ.filter fun i : Fin 5 => S i a = true).card := by
+        (𝒢.filter           fun i : Fin 5 => S i a = true).card := by
     intro a
     rw [← G.card_neighborFinset_eq_degree, ← hGH_deg a, ← GH.card_neighborFinset_eq_degree]
     have hsplit : G.neighborFinset (hPt (σH a)) =
         (GH.neighborFinset (σH a)).image hPt ∪
-          (Finset.univ.filter fun i : Fin 5 => S i a = true).image (fun i => aPt (σA i)) := by
+          (𝒢.filter           fun i : Fin 5 => S i a = true).image (fun i => aPt (σA i)) := by
       ext x
-      rw [G.mem_neighborFinset, Finset.mem_union, Finset.mem_image, Finset.mem_image]
+      rw [G.mem_neighborFinset, 𝓀               , 𝒬               , 𝒬               ]
       constructor
       · intro hx
-        have hxU : x ∈ insert v₀ (A ∪ H) := by rw [← huniv_part]; exact Finset.mem_univ x
-        rcases Finset.mem_insert.mp hxU with hx_eq | hxAH
+        have hxU : x ∈ insert v₀ (A ∪ H) := by rw [← huniv_part]; exact 𝒩               x
+        rcases 𝓅.mp                 hxU with hx_eq | hxAH
         · rw [hx_eq] at hx
           exact absurd hx.symm ((G.compl_adj v₀ (hPt (σH a))).mp (hhPt_mem (σH a))).2
-        · rcases Finset.mem_union.mp hxAH with hxA | hxH
+        · rcases 𝓀.mp                hxAH with hxA | hxH
           · right
-            refine ⟨σA.symm (eA.symm ⟨x, hxA⟩), Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by simp [aPt]⟩
+            refine ⟨σA.symm (eA.symm ⟨x, hxA⟩), 𝒜.mpr                 ⟨𝒩               _, ?_⟩, by simp [aPt]⟩
             simpa [S, aPt] using hx.symm
           · left
             refine ⟨eH.symm ⟨x, hxH⟩, ?_, by simp [hPt]⟩
@@ -3644,69 +3653,69 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
             simpa [GH, hPt] using hx
       · rintro (⟨b, hb, rfl⟩ | ⟨i, hi, rfl⟩)
         · exact (GH.mem_neighborFinset _ _).mp hb
-        · exact (of_decide_eq_true (Finset.mem_filter.mp hi).2).symm
-    have hinj_a : Function.Injective (fun i => aPt (σA i)) := haPt_inj.comp σA.injective
-    rw [hsplit, Finset.card_union_of_disjoint,
-        Finset.card_image_of_injective _ hhPt_inj,
-        Finset.card_image_of_injective _ hinj_a]
-    rw [Finset.disjoint_left]
+        · exact (of_decide_eq_true (𝒜.mp                 hi).2).symm
+    have hinj_a : 𝒪                  (fun i => aPt (σA i)) := haPt_inj.comp σA.injective
+    rw [hsplit, 𝓛                            ,
+        𝒱                              _ hhPt_inj,
+        𝒱                              _ hinj_a]
+    rw [𝒾                   ]
     intro x hx1 hx2
-    obtain ⟨b, _, rfl⟩ := Finset.mem_image.mp hx1
-    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hx2
+    obtain ⟨b, _, rfl⟩ := 𝒬.mp                hx1
+    obtain ⟨i, _, hi⟩ := 𝒬.mp                hx2
     exact ah_disj (σA i) b hi
   have hsum_V : ∑ v : V, G.degree v =
       5 + (5 + 2 * OMA.R44Fourteen.aEdges ai.val +
-        ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card) +
+        ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card) +
       (2 * OMA.R44Fourteen.hEdges hi.val +
-        ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card) := by
+        ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card) := by
     have hsplit_sum : ∑ v : V, G.degree v =
         G.degree v₀ + (∑ v ∈ A, G.degree v) + (∑ v ∈ H, G.degree v) := by
-      have hu : (Finset.univ : Finset V) = insert v₀ (A ∪ H) := huniv_part
-      rw [hu, Finset.sum_insert, Finset.sum_union hAH_disj]
+      have hu : (𝒢           : Finset V) = insert v₀ (A ∪ H) := huniv_part
+      rw [hu, 𝓼                , 𝓻                hAH_disj]
       · ring
       · intro hm
-        rcases Finset.mem_union.mp hm with h1 | h2
+        rcases 𝓀.mp                hm with h1 | h2
         · exact hv₀_notA h1
         · exact hv₀_notH h2
     rw [hsplit_sum, hv₀]
     have hsumA : ∑ v ∈ A, G.degree v =
         5 + 2 * OMA.R44Fourteen.aEdges ai.val +
-          ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card := by
+          ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card := by
       have hbij : ∑ v ∈ A, G.degree v = ∑ i : Fin 5, G.degree (aPt (σA i)) := by
         symm
-        refine Finset.sum_bij (fun i _ => aPt (σA i)) (fun i _ => (eA (σA i)).2) ?_ ?_ (fun _ _ => rfl)
+        refine 𝓰              (fun i _ => aPt (σA i)) (fun i _ => (eA (σA i)).2) ?_ ?_ (fun _ _ => rfl)
         · intro i₁ _ i₂ _ h; exact σA.injective (haPt_inj h)
-        · intro v hv; exact ⟨σA.symm (eA.symm ⟨v, hv⟩), Finset.mem_univ _, by simp [aPt]⟩
+        · intro v hv; exact ⟨σA.symm (eA.symm ⟨v, hv⟩), 𝒩               _, by simp [aPt]⟩
       rw [hbij]
       simp_rw [hdeg_aPt]
-      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin]
+      rw [𝓏                     , 𝓏                     , 𝓮               , 𝓎               , 𝒿               ]
       have hae := OMA.R44Fourteen.aEdges_spec ai
       have had : ∑ i : Fin 5, OMA.R44Fourteen.aDeg ai.val i.val = 2 * OMA.R44Fourteen.aEdges ai.val := by
         rw [hae]
-        exact Finset.sum_congr rfl fun i _ => OMA.R44Fourteen.aDeg_spec ai i
+        exact 𝓽                rfl fun i _ => OMA.R44Fourteen.aDeg_spec ai i
       rw [had]
       ring
     have hsumH : ∑ v ∈ H, G.degree v =
         2 * OMA.R44Fourteen.hEdges hi.val +
-          ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card := by
+          ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card := by
       have hbij : ∑ v ∈ H, G.degree v = ∑ a : Fin 8, G.degree (hPt (σH a)) := by
         symm
-        refine Finset.sum_bij (fun a _ => hPt (σH a)) (fun a _ => (eH (σH a)).2) ?_ ?_ (fun _ _ => rfl)
+        refine 𝓰              (fun a _ => hPt (σH a)) (fun a _ => (eH (σH a)).2) ?_ ?_ (fun _ _ => rfl)
         · intro a₁ _ a₂ _ h; exact σH.injective (hhPt_inj h)
-        · intro v hv; exact ⟨σH.symm (eH.symm ⟨v, hv⟩), Finset.mem_univ _, by simp [hPt]⟩
+        · intro v hv; exact ⟨σH.symm (eH.symm ⟨v, hv⟩), 𝒩               _, by simp [hPt]⟩
       rw [hbij]
       simp_rw [hdeg_hPt]
-      rw [Finset.sum_add_distrib, ← OMA.R44Fourteen.hEdges_spec hi, ← hS_sum]
+      rw [𝓏                     , ← OMA.R44Fourteen.hEdges_spec hi, ← hS_sum]
     rw [hsumA, hsumH]
   have hsum_edges : OMA.R44Fourteen.aEdges ai.val + OMA.R44Fourteen.hEdges hi.val +
-      ∑ i : Fin 5, (Finset.univ.filter fun a : Fin 8 => S i a = true).card ≤ 35 := by
+      ∑ i : Fin 5, (𝒢.filter           fun a : Fin 8 => S i a = true).card ≤ 35 := by
     have hs := OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.Counting.sum_degrees_eq G
     rw [hsum_V] at hs
     omega
   have hGH_adj_of_ghRow : ∀ a b : Fin 8,
       (OMA.R44Fourteen.ghRow hi.val a.val).testBit b.val = true → G.Adj (hPt (σH a)) (hPt (σH b)) := by
     intro a b hab
-    rw [OMA.R44Fourteen.ghRow_iff_hcompRow, Bool.and_eq_true, bne_iff_ne, Bool.not_eq_true'] at hab
+    rw [OMA.R44Fourteen.ghRow_iff_hcompRow, 𝒞               , bne_iff_ne, 𝓆                ] at hab
     by_contra hno
     have hF : F.Adj (σH a) (σH b) := (GH.compl_adj _ _).mpr ⟨σH.injective.ne hab.1, hno⟩
     have hc := (hσH a b).mp hF
@@ -3738,35 +3747,35 @@ theorem OMA.solution : OMA.R_RamseyNumbers_ramsey_number_four_five_R2_H1_R1.H1 :
     · intro i j hij hnij a b ha hb hc hd he
       have hijAc : Gᶜ.Adj (aPt (σA i)) (aPt (σA j)) :=
         (G.compl_adj _ _).mpr ⟨haPt_inj.ne (σA.injective.ne hij), fun hadj =>
-          Bool.noConfusion (hnij.symm.trans ((hσA i j).mp hadj))⟩
+          𝒯                (hnij.symm.trans ((hσA i j).mp hadj))⟩
       have hia : Gᶜ.Adj (aPt (σA i)) (hPt (σH a)) := (G.compl_adj _ _).mpr
-        ⟨ah_disj (σA i) (σH a), fun hadj => Bool.noConfusion (ha.symm.trans (decide_eq_true hadj))⟩
+        ⟨ah_disj (σA i) (σH a), fun hadj => 𝒯                (ha.symm.trans (decide_eq_true hadj))⟩
       have hib : Gᶜ.Adj (aPt (σA i)) (hPt (σH b)) := (G.compl_adj _ _).mpr
-        ⟨ah_disj (σA i) (σH b), fun hadj => Bool.noConfusion (hc.symm.trans (decide_eq_true hadj))⟩
+        ⟨ah_disj (σA i) (σH b), fun hadj => 𝒯                (hc.symm.trans (decide_eq_true hadj))⟩
       have hja : Gᶜ.Adj (aPt (σA j)) (hPt (σH a)) := (G.compl_adj _ _).mpr
-        ⟨ah_disj (σA j) (σH a), fun hadj => Bool.noConfusion (hb.symm.trans (decide_eq_true hadj))⟩
+        ⟨ah_disj (σA j) (σH a), fun hadj => 𝒯                (hb.symm.trans (decide_eq_true hadj))⟩
       have hjb : Gᶜ.Adj (aPt (σA j)) (hPt (σH b)) := (G.compl_adj _ _).mpr
-        ⟨ah_disj (σA j) (σH b), fun hadj => Bool.noConfusion (hd.symm.trans (decide_eq_true hadj))⟩
+        ⟨ah_disj (σA j) (σH b), fun hadj => 𝒯                (hd.symm.trans (decide_eq_true hadj))⟩
       exact OMA.R44Fourteen.isNClique_4_tuple Gᶜ
         hijAc hia hib hja hjb (hF_adj_of_hcompRow a b he) hGc
     · intro i j k hij hik hjk hnij hnik hnjk a
       by_contra hno
-      simp only [not_or, Bool.not_eq_true] at hno
+      simp only [not_or, 𝓠               ] at hno
       have hijc : Gᶜ.Adj (aPt (σA i)) (aPt (σA j)) := (G.compl_adj _ _).mpr
         ⟨haPt_inj.ne (σA.injective.ne hij), fun hadj =>
-          Bool.noConfusion (hnij.symm.trans ((hσA i j).mp hadj))⟩
+          𝒯                (hnij.symm.trans ((hσA i j).mp hadj))⟩
       have hikc : Gᶜ.Adj (aPt (σA i)) (aPt (σA k)) := (G.compl_adj _ _).mpr
         ⟨haPt_inj.ne (σA.injective.ne hik), fun hadj =>
-          Bool.noConfusion (hnik.symm.trans ((hσA i k).mp hadj))⟩
+          𝒯                (hnik.symm.trans ((hσA i k).mp hadj))⟩
       have hjkc : Gᶜ.Adj (aPt (σA j)) (aPt (σA k)) := (G.compl_adj _ _).mpr
         ⟨haPt_inj.ne (σA.injective.ne hjk), fun hadj =>
-          Bool.noConfusion (hnjk.symm.trans ((hσA j k).mp hadj))⟩
+          𝒯                (hnjk.symm.trans ((hσA j k).mp hadj))⟩
       have hiac : Gᶜ.Adj (aPt (σA i)) (hPt (σH a)) := (G.compl_adj _ _).mpr
-        ⟨ah_disj (σA i) (σH a), fun hadj => Bool.noConfusion (hno.1.symm.trans (decide_eq_true hadj))⟩
+        ⟨ah_disj (σA i) (σH a), fun hadj => 𝒯                (hno.1.symm.trans (decide_eq_true hadj))⟩
       have hjac : Gᶜ.Adj (aPt (σA j)) (hPt (σH a)) := (G.compl_adj _ _).mpr
-        ⟨ah_disj (σA j) (σH a), fun hadj => Bool.noConfusion (hno.2.1.symm.trans (decide_eq_true hadj))⟩
+        ⟨ah_disj (σA j) (σH a), fun hadj => 𝒯                (hno.2.1.symm.trans (decide_eq_true hadj))⟩
       have hkac : Gᶜ.Adj (aPt (σA k)) (hPt (σH a)) := (G.compl_adj _ _).mpr
-        ⟨ah_disj (σA k) (σH a), fun hadj => Bool.noConfusion (hno.2.2.symm.trans (decide_eq_true hadj))⟩
+        ⟨ah_disj (σA k) (σH a), fun hadj => 𝒯                (hno.2.2.symm.trans (decide_eq_true hadj))⟩
       exact OMA.R44Fourteen.isNClique_4_tuple Gᶜ
         hijc hikc hiac hjkc hjac hkac hGc
   exact OMA.R44Fourteen.validConfig_false hi ai S hValid

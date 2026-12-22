@@ -1,348 +1,361 @@
 import OMAStatements.S_mo_50671
+/- References:
+Li Yutian, Quotient of two Laplace integrals (2), 2010, https://mathoverflow.net/questions/50671
+Stefan Banach and Hugo Steinhaus, Sur le principe de la condensation de singularités, 1927, https://doi.org/10.4064/fm-9-1-50-61
+-/
 
-open MeasureTheory Filter Topology Set
+open Filter Topology MeasureTheory Set
+
+namespace Laplace50671
+
+noncomputable def exponent (x : ℝ) : ℂ :=
+  Complex.I * (x : ℂ)^2 - (x : ℂ)^6
+
+noncomputable def phase (x : ℝ) : ℂ := Complex.exp (exponent x)
+
+noncomputable def weight (x : ℝ) : ℂ := Complex.I - 3 * (x : ℂ)^4
+
+noncomputable def denominator (n : ℕ) : ℂ :=
+  ∫ x in (-1 : ℝ)..1, weight x * phase x ^ n
+
+theorem phase_smooth : ContDiff ℝ 1 phase := by
+  unfold phase exponent
+  have hcast : ContDiff ℝ 1 (fun x : ℝ => (x : ℂ)) := Complex.ofRealCLM.contDiff
+  exact ((contDiff_const.mul (hcast.pow 2)).sub (hcast.pow 6)).cexp
+
+theorem weight_continuous : Continuous weight := by
+  unfold weight
+  fun_prop
+
+theorem phase_norm (x : ℝ) : ‖phase x‖ = Real.exp (-(x^6)) := by
+  rw [phase, Complex.norm_exp]
+  congr 1
+  simp [exponent, ← Complex.ofReal_pow, Complex.mul_re]
+
+theorem phase_norm_le (x : ℝ) (n : ℕ) : ‖phase x ^ n‖ ≤ 1 := by
+  rw [norm_pow, phase_norm]
+  exact pow_le_one₀ (Real.exp_nonneg _)
+    (Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity)))
+
+theorem phase_deriv (n : ℕ) (x : ℝ) :
+    HasDerivAt (fun y => phase y ^ n)
+      (2 * (n : ℂ) * (x : ℂ) * weight x * phase x ^ n) x := by
+  have hx := (hasDerivAt_id x).ofReal_comp
+  have hp : HasDerivAt exponent (2 * (x : ℂ) * weight x) x := by
+    have h := ((hx.pow 2).const_mul Complex.I).sub (hx.pow 6)
+    change HasDerivAt exponent _ x at h
+    convert h using 1
+    simp [weight]
+    ring
+  have he := (hp.const_mul (n : ℂ)).cexp
+  have hexp (y : ℝ) : Complex.exp ((n : ℂ) * exponent y) = phase y ^ n :=
+    Complex.exp_nat_mul _ _
+  change HasDerivAt (fun y => Complex.exp ((n : ℂ) * exponent y))
+    (Complex.exp ((n : ℂ) * exponent x) * ((n : ℂ) * (2 * (x : ℂ) * weight x))) x at he
+  simp only [hexp] at he
+  convert he using 1
+  ring
+
+theorem even_integral {g : ℝ → ℂ} (hc : Continuous g) (he : Function.Even g) :
+    (∫ x in (-1 : ℝ)..1, g x) = 2 * ∫ x in (0 : ℝ)..1, g x := by
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (hc.intervalIntegrable (-1) 0) (hc.intervalIntegrable 0 1)]
+  have h := intervalIntegral.integral_comp_neg (a := 0) (b := 1) g
+  have he' (x : ℝ) : g (-x) = g x := he x
+  simp only [he', neg_zero] at h
+  rw [← h, two_mul]
+
+theorem inverse_norm {x d : ℝ} (hd : 0 < d) (hx : d ≤ x) :
+    ‖(x : ℂ)‖⁻¹ ≤ d⁻¹ := by
+  rw [Complex.norm_real, Real.norm_eq_abs, abs_of_pos (hd.trans_le hx)]
+  exact inv_anti₀ hd hx
+
+-- The derivative of the quotient F gives an integral identity on [d, 1].
+theorem tail_estimate (n : ℕ) (hn : 0 < n) {d : ℝ} (hd : 0 < d) (hd1 : d ≤ 1) :
+    ‖∫ x in d..1, weight x * phase x ^ n‖ ≤ 3 * (d⁻¹)^2 / (2 * n) := by
+  let g : ℝ → ℂ := fun x => weight x * phase x ^ n
+  let r : ℝ → ℂ := fun x => phase x ^ n / (x : ℂ)^2
+  let F : ℝ → ℂ := fun x => phase x ^ n / (x : ℂ)
+  have hg : Continuous g := weight_continuous.mul (phase_smooth.continuous.pow n)
+  have hr : ContinuousOn r (uIcc d 1) := by
+    rw [uIcc_of_le hd1]
+    apply (phase_smooth.continuous.pow n).continuousOn.div (by fun_prop)
+    intro x hx
+    exact pow_ne_zero _ (Complex.ofReal_ne_zero.mpr (hd.trans_le hx.1).ne')
+  have hder (x : ℝ) (hx : x ∈ uIcc d 1) :
+      HasDerivAt F (2 * (n : ℂ) * g x - r x) x := by
+    rw [uIcc_of_le hd1] at hx
+    have hx0 := Complex.ofReal_ne_zero.mpr (hd.trans_le hx.1).ne'
+    have h := (phase_deriv n x).div (hasDerivAt_id x).ofReal_comp hx0
+    change HasDerivAt F _ x at h
+    convert h using 1
+    try simp only [g, r, id_eq, Complex.ofReal_one]
+    field_simp [hx0] <;> ring
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt hder
+    (((hg.const_mul (2 * (n : ℂ))).continuousOn.sub hr).intervalIntegrable)
+  rw [intervalIntegral.integral_sub ((hg.const_mul _).intervalIntegrable d 1)
+    hr.intervalIntegrable, intervalIntegral.integral_const_mul, sub_eq_iff_eq_add] at hftc
+  have hinv : 1 ≤ d⁻¹ := by simpa using (inv_anti₀ hd hd1)
+  have hF (x : ℝ) (hx : d ≤ x) : ‖F x‖ ≤ d⁻¹ := by
+    change ‖phase x ^ n / (x : ℂ)‖ ≤ _
+    rw [norm_div, div_eq_mul_inv]
+    exact mul_le_of_le_one_left (by positivity) (phase_norm_le x n) |>.trans
+      (inverse_norm hd hx)
+  have hR : ‖∫ x in d..1, r x‖ ≤ (d⁻¹)^2 := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const
+      (a := d) (b := 1) (f := r) (C := (d⁻¹)^2) (by
+        intro x hx
+        rw [uIoc_of_le hd1] at hx
+        change ‖phase x ^ n / (x : ℂ)^2‖ ≤ _
+        rw [norm_div, norm_pow (x : ℂ), div_eq_mul_inv, ← inv_pow]
+        exact (mul_le_of_le_one_left (by positivity) (phase_norm_le x n)).trans
+          (pow_le_pow_left₀ (by positivity) (inverse_norm hd hx.1.le) 2))
+    rw [abs_of_nonneg (sub_nonneg.mpr hd1)] at h
+    exact h.trans (mul_le_of_le_one_right (by positivity) (by linarith))
+  have hnorm := congrArg norm hftc
+  rw [norm_mul, norm_mul, Complex.norm_natCast] at hnorm
+  norm_num at hnorm
+  apply (le_div_iff₀ (by positivity : 0 < 2 * (n : ℝ))).mpr
+  rw [mul_comm, hnorm]
+  have hlin : d⁻¹ ≤ (d⁻¹)^2 := le_self_pow₀ hinv (by norm_num)
+  have htri := norm_add_le (F 1 - F d) (∫ x in d..1, r x)
+  have hsub := norm_sub_le (F 1) (F d)
+  linarith [hF 1 hd1, hF d le_rfl]
+
+theorem denominator_estimate (m : ℕ) (hm : 0 < m) :
+    ‖denominator (m^6)‖ ≤ 12 / (m : ℝ)^2 := by
+  let n := m^6
+  let d := ((m : ℝ)^2)⁻¹
+  have hm1 : 1 ≤ (m : ℝ) := by exact_mod_cast hm
+  have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
+  have hd : 0 < d := by dsimp [d]; positivity
+  have hd1 : d ≤ 1 := inv_le_one_of_one_le₀ (one_le_pow₀ hm1)
+  let g : ℝ → ℂ := fun x => weight x * phase x ^ n
+  have hg : Continuous g := weight_continuous.mul (phase_smooth.continuous.pow n)
+  have hg_even : Function.Even g := by
+    intro x
+    have h2 : ((-x : ℝ) : ℂ)^2 = (x : ℂ)^2 := by push_cast; ring
+    have h4 : ((-x : ℝ) : ℂ)^4 = (x : ℂ)^4 := by push_cast; ring
+    have h6 : ((-x : ℝ) : ℂ)^6 = (x : ℂ)^6 := by push_cast; ring
+    simp only [g, phase, exponent, weight, h2, h4, h6]
+  change ‖∫ x in (-1 : ℝ)..1, g x‖ ≤ _
+  rw [even_integral hg hg_even, norm_mul]
+  norm_num
+  rw [← intervalIntegral.integral_add_adjacent_intervals
+    (hg.intervalIntegrable 0 d) (hg.intervalIntegrable d 1)]
+  have hcenter : ‖∫ x in (0 : ℝ)..d, g x‖ ≤ 4 * d := by
+    simpa only [sub_zero, abs_of_pos hd] using
+      (intervalIntegral.norm_integral_le_of_norm_le_const
+        (a := 0) (b := d) (f := g) (C := 4) (by
+          intro x hx
+          rw [uIoc_of_le hd.le] at hx
+          have hx4 : x^4 ≤ 1 := pow_le_one₀ hx.1.le (hx.2.trans hd1)
+          change ‖weight x * phase x ^ n‖ ≤ 4
+          rw [norm_mul]
+          apply (mul_le_of_le_one_right (norm_nonneg _) (phase_norm_le x n)).trans
+          rw [weight]
+          apply (norm_sub_le _ _).trans
+          change ‖Complex.I‖ + ‖(3 : ℂ) * (x : ℂ)^4‖ ≤ 4
+          rw [Complex.norm_I, norm_mul, Complex.norm_ofNat, norm_pow,
+            Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hx.1.le]
+          linarith))
+  have htail := tail_estimate n (by dsimp [n]; positivity) hd hd1
+  have htail' : ‖∫ x in d..1, g x‖ ≤ (3 / 2) * d := by
+    apply htail.trans_eq
+    dsimp [n, d]
+    push_cast
+    rw [inv_inv]
+    field_simp [hm0.ne']
+  have htri := norm_add_le (∫ x in (0 : ℝ)..d, g x) (∫ x in d..1, g x)
+  rw [div_eq_mul_inv]
+  change _ ≤ 12 * d
+  linarith
+
+end Laplace50671
+namespace Laplace50671
+
 open scoped BoundedContinuousFunction
 
-noncomputable section
+noncomputable def numerator (n : ℕ) (φ : ℝ →ᵇ ℂ) : ℂ :=
+  ∫ x in (-1 : ℝ)..1, φ x * phase x ^ n
 
-namespace LaplaceRefutation
-
--- The quadratic change in phase gives cancellation before the fourth-order decay
--- of the modulus becomes appreciable.
-private def base (x : ℝ) : ℂ := 1 + Complex.I * ((x ^ 2 : ℝ) : ℂ)
-
-private def phase (x : ℝ) : ℂ := (base x)⁻¹
-
-private lemma base_ne (x : ℝ) : base x ≠ 0 := by
-  intro h
-  have hr := congrArg Complex.re h
-  simp only [base, Complex.add_re, Complex.one_re, Complex.mul_re, Complex.I_re,
-    Complex.I_im, Complex.ofReal_re, Complex.ofReal_im, Complex.zero_re] at hr
-  linarith
-
-private lemma base_sq (x : ℝ) : ‖base x‖ ^ 2 = 1 + x ^ 4 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  simp only [base, Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im,
-    Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
-  ring
-
-private lemma phase_norm (x : ℝ) : ‖phase x‖ ≤ 1 := by
-  have hb : 1 ≤ ‖base x‖ := by
-    nlinarith [base_sq x, norm_nonneg (base x), pow_nonneg (sq_nonneg x) 2]
-  simpa [phase] using (inv_le_one_of_one_le₀ hb)
-
-private lemma phase_at_zero : phase 0 = 1 := by simp [phase, base]
-
-private lemma phase_norm_lt {x : ℝ} (hx : x ≠ 0) : ‖phase x‖ < ‖phase 0‖ := by
-  have hb : 1 < ‖base x‖ := by
-    by_contra! h
-    have hx4 : 0 < x ^ 4 := by rw [show (4 : ℕ) = 2 * 2 by decide, pow_mul]; positivity
-    nlinarith [base_sq x, norm_nonneg (base x)]
-  rw [phase_at_zero, norm_one]
-  simpa [phase] using (inv_lt_one_of_one_lt₀ hb)
-
-private lemma cDiff_phase : ContDiff ℝ 1 phase := by
-  have hsq : ContDiff ℝ 1 (fun x : ℝ => ((x ^ 2 : ℝ) : ℂ)) :=
-    Complex.ofRealCLM.contDiff.comp (contDiff_id.pow 2)
-  have hb : ContDiff ℝ 1 base := contDiff_const.add (contDiff_const.mul hsq)
-  exact hb.inv base_ne
-
-private lemma cPhase : Continuous phase := cDiff_phase.continuous
-
-private lemma phase_even (x : ℝ) : phase (-x) = phase x := by simp [phase, base]
-
-private lemma deriv_phase (x : ℝ) :
-    HasDerivAt phase (-(2 * Complex.I * (x : ℂ)) * phase x ^ 2) x := by
-  have hb : HasDerivAt base (Complex.I * ((2 * x : ℝ) : ℂ)) x := by
-    have hsq : HasDerivAt (fun y : ℝ => ((y ^ 2 : ℝ) : ℂ)) ((2 * x : ℝ) : ℂ) x := by
-      simpa only [Nat.cast_ofNat, Nat.reduceSub, pow_one] using (hasDerivAt_pow 2 x).ofReal_comp
-    exact (hsq.const_mul Complex.I).const_add 1
-  convert hb.fun_inv (base_ne x) using 1 <;>
-    first | rfl | (simp only [phase, div_eq_mul_inv, inv_pow, Complex.ofReal_mul, Complex.ofReal_ofNat]; ring)
-
-private lemma phase_pow_deriv (m : ℕ) (hm : 0 < m) (x : ℝ) :
-    HasDerivAt (fun t => phase t ^ m)
-      (-(2 * Complex.I * (m : ℂ) * (x : ℂ)) * phase x ^ (m + 1)) x := by
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hm)
-  convert (deriv_phase x).pow (j + 1) using 1 <;>
-    first | rfl | (simp [Nat.cast_succ, pow_succ]; ring)
-
-private lemma phase_pow_norm (n : ℕ) (x : ℝ) : ‖phase x ^ n‖ ≤ 1 := by
-  rw [norm_pow]
-  simpa using pow_le_pow_left₀ (norm_nonneg _) (phase_norm x) n
-
-private def integralPhase (n : ℕ) : ℂ := ∫ x in (-1:ℝ)..1, phase x ^ n
-
-private def tailKernel (m : ℕ) (x : ℝ) : ℂ := phase x ^ m / ((x ^ 2 : ℝ) : ℂ)
-
-private lemma tail_deriv (m : ℕ) (hm : 0 < m) {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt (fun t => phase t ^ m / (t : ℂ))
-      (-(2 * Complex.I * (m : ℂ)) * phase x ^ (m + 1) - tailKernel m x) x := by
-  have hr : HasDerivAt (fun t : ℝ => (t : ℂ)) 1 x := by
-    simpa using (hasDerivAt_id x).ofReal_comp
-  have hxC : (x:ℂ) ≠ 0 := by exact_mod_cast hx
-  convert (phase_pow_deriv m hm x).div hr hxC using 1 <;>
-    first | rfl | (simp only [tailKernel, Complex.ofReal_pow]; field_simp [hxC])
-
-private lemma tail_bound (m : ℕ) (hm : 0 < m) {a : ℝ} (ha : 0 < a) (ha1 : a ≤ 1) :
-    ‖∫ x in a..1, phase x ^ (m+1)‖ ≤ 1 / ((m : ℝ) * a) := by
-  have hx : ∀ x ∈ uIcc a 1, 0 < x := by
-    intro x h
-    rw [uIcc_of_le ha1] at h
-    exact ha.trans_le h.1
-  have contE : ContinuousOn (tailKernel m) (uIcc a 1) := by
-    unfold tailKernel
-    exact (cPhase.pow _).continuousOn.div (by fun_prop)
-      (fun x h => by exact_mod_cast (pow_pos (hx x h) 2).ne')
-  have eq : -(2 * Complex.I * (m : ℂ)) * (∫ x in a..1, phase x ^ (m+1)) -
-      (∫ x in a..1, tailKernel m x) =
-      phase 1 ^ m / (1 : ℂ) - phase a ^ m / (a : ℂ) := by
-    have hc : Continuous fun x => -(2 * Complex.I * (m : ℂ)) * phase x ^ (m+1) :=
-      continuous_const.mul (cPhase.pow _)
-    have ht := intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun x h => tail_deriv m hm (hx x h).ne')
-      ((hc.continuousOn.sub contE).intervalIntegrable)
-    rwa [intervalIntegral.integral_sub (hc.intervalIntegrable _ _) contE.intervalIntegrable,
-      intervalIntegral.integral_const_mul] at ht
-
-  have hnorm : ∀ x ∈ Icc a 1, ‖tailKernel m x‖ ≤ (x ^ 2)⁻¹ := by
-    intro x h
-    have hxpos : 0 < x := ha.trans_le h.1
-    rw [tailKernel, norm_div, Complex.norm_real, Real.norm_of_nonneg (sq_nonneg x), ← one_div]
-    exact div_le_div_of_nonneg_right (phase_pow_norm m x) (sq_nonneg x)
-  have cInv : ContinuousOn (fun x : ℝ => (x ^ 2)⁻¹) (uIcc a 1) :=
-    (continuous_id.pow 2).continuousOn.inv₀ (fun x h => (pow_pos (hx x h) 2).ne')
-  have invInt : (∫ x in a..1, (x ^ 2)⁻¹) = a⁻¹ - 1 := by
-    have h0 : (0 : ℝ) ∉ uIcc a 1 := fun h => (lt_irrefl 0) (hx 0 h)
-    have h := integral_zpow (a := a) (b := 1) (n := (-2 : ℤ)) (.inr ⟨by norm_num, h0⟩)
-    norm_num [show (-2 : ℤ) + 1 = -1 by norm_num, zpow_neg, zpow_natCast] at h
-    rw [h]
-    ring
-  have hint : ‖∫ x in a..1, tailKernel m x‖ ≤ a⁻¹ - 1 := by
-    rw [← invInt]
-    exact (intervalIntegral.norm_integral_le_integral_norm ha1).trans
-      (intervalIntegral.integral_mono_on ha1 contE.norm.intervalIntegrable
-        cInv.intervalIntegrable hnorm)
-  have hright : ‖phase a ^ m / (a : ℂ)‖ ≤ a⁻¹ := by
-    rw [norm_div, Complex.norm_real, Real.norm_of_nonneg ha.le, ← one_div]
-    exact div_le_div_of_nonneg_right (phase_pow_norm m a) ha.le
-  have hleft : ‖phase 1 ^ m / (1 : ℂ)‖ ≤ 1 := by simpa using phase_pow_norm m 1
-  have hsplit : -(2 * Complex.I * (m : ℂ)) * (∫ x in a..1, phase x ^ (m+1)) =
-      (phase 1 ^ m / (1 : ℂ) - phase a ^ m / (a : ℂ)) + ∫ x in a..1, tailKernel m x := by
-    linear_combination eq
-  have hn' : ‖-(2 * Complex.I * (m : ℂ))‖ * ‖∫ x in a..1, phase x ^ (m+1)‖ ≤ 2 * a⁻¹ := by
-    rw [← norm_mul, hsplit]
-    apply (norm_add_le _ _).trans
-    have hb := (norm_sub_le (phase 1 ^ m / (1 : ℂ)) (phase a ^ m / (a : ℂ))).trans
-      (add_le_add hleft hright)
-    exact (add_le_add hb hint).trans (by ring_nf; rfl)
-  have hscalar : ‖-(2 * Complex.I * (m : ℂ))‖ = 2 * (m : ℝ) := by simp
-  rw [hscalar] at hn'
-  have hmR : 0 < (m : ℝ) := by exact_mod_cast hm
-  apply (le_div_iff₀ (mul_pos hmR ha)).mpr
-  have hh := mul_le_mul_of_nonneg_right hn' (le_of_lt ha)
-  have ha' : a⁻¹ * a = 1 := inv_mul_cancel₀ ha.ne'
-  calc
-    ‖∫ x in a..1, phase x ^ (m+1)‖ * ((m : ℝ) * a)
-        = (2 * (m : ℝ) * ‖∫ x in a..1, phase x ^ (m+1)‖) * a / 2 := by ring
-    _ ≤ 1 := by linarith [show (2 * a⁻¹) * a = 2 by rw [mul_assoc, ha', mul_one], hh]
-
--- Split the even integral at distance k⁻² from the stationary point.
-private lemma denominator_bound (k : ℕ) (hk : 1 ≤ k) :
-    ‖integralPhase (k ^ 4 + 1)‖ ≤ 4 / (k : ℝ) ^ 2 := by
-  let a : ℝ := 1 / (k : ℝ) ^ 2
-  have hk0 : 0 < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
-  have hk1 : 1 ≤ (k : ℝ) := by exact_mod_cast hk
-  have ha : 0 < a := by dsimp [a]; positivity
-  have ha1 : a ≤ 1 := by dsimp [a]; apply div_le_one_of_le₀ <;> nlinarith
-  let v : ℝ → ℂ := fun x => phase x ^ (k ^ 4 + 1)
-  have cv : Continuous v := cPhase.pow _
-  have hcenter : ‖∫ x in 0..a, v x‖ ≤ a := by
-    simpa [abs_of_pos ha] using
-      (intervalIntegral.norm_integral_le_of_norm_le_const
-        (a := 0) (b := a) (C := 1) (fun x _ => phase_pow_norm (k ^ 4 + 1) x))
-  have htail : ‖∫ x in a..1, v x‖ ≤ a := by
-    have hp : 0 < k ^ 4 := pow_pos (by omega) _
-    have he : 1 / (((k ^ 4 : ℕ) : ℝ) * a) = a := by
-      dsimp [a]
-      push_cast
-      field_simp
-    exact (tail_bound (k ^ 4) hp ha ha1).trans_eq he
-  have hz : ‖∫ x in 0..1, v x‖ ≤ 2*a := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals
-      (cv.intervalIntegrable 0 a) (cv.intervalIntegrable a 1)]
-    exact (norm_add_le _ _).trans (by linarith)
-  have he : (∫ x in (-1:ℝ)..0, v x) = ∫ x in 0..1, v x := by
-    simpa [v, phase_even] using
-      (intervalIntegral.integral_comp_neg (f := v) (a := 0) (b := 1)).symm
-  change ‖∫ x in (-1:ℝ)..1, v x‖ ≤ _
-  rw [← intervalIntegral.integral_add_adjacent_intervals
-    (cv.intervalIntegrable (-1) 0) (cv.intervalIntegrable 0 1), he]
-  refine (norm_add_le _ _).trans ((add_le_add hz hz).trans_eq ?_)
-  dsimp [a]
-  ring
-
-private lemma phase_sq (x : ℝ) : Complex.normSq (phase x) = (1 + x ^ 4)⁻¹ := by
-  rw [phase, Complex.normSq_inv, ← Complex.sq_norm, base_sq]
-
-private def testWeight (n : ℕ) : ℝ →ᵇ ℂ :=
-  BoundedContinuousFunction.ofNormedAddCommGroup (fun x => (starRingEnd ℂ) (phase x ^ n))
-    (Complex.continuous_conj.comp (cPhase.pow _)) 1 (by
-      intro x
-      rw [Complex.norm_conj]
-      exact phase_pow_norm n x)
-
-private lemma testWeight_norm (n : ℕ) : ‖testWeight n‖ ≤ 1 := by
-  unfold testWeight
-  exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ zero_le_one _
-
-private lemma density_bound (k : ℕ) (hk : 1 ≤ k) {x : ℝ}
-    (hx : |x| ≤ 1 / (2 * (k : ℝ))) :
-    (1/2 : ℝ) ≤ ((1 + x ^ 4)⁻¹) ^ (k ^ 4 + 1) := by
-  have hk0 : 0 < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
-  have hk1 : 1 ≤ (k : ℝ) := by exact_mod_cast hk
-  let t := x ^ 4
-  have ht0 : 0 ≤ t := by dsimp [t]; positivity
-  have hq : t ≤ (1 / (2 * (k : ℝ))) ^ 4 := by
-    have hh := pow_le_pow_left₀ (abs_nonneg x) hx 4
-    rwa [← abs_pow, abs_of_nonneg ht0] at hh
-  have hn : ((k ^ 4 + 1 : ℕ) : ℝ) * t ≤ 1 / 8 := by
-    have hkp : 1 ≤ (k : ℝ) ^ 4 := one_le_pow₀ hk1
-    push_cast
-    calc
-      ((k : ℝ)^4 + 1) * t ≤ ((k : ℝ)^4 + 1) * (1 / (2*(k : ℝ)))^4 :=
-        mul_le_mul_of_nonneg_left hq (by positivity)
-      _ ≤ (2*(k : ℝ)^4) * (1 / (2*(k : ℝ)))^4 :=
-        mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      _ = 1/8 := by field_simp; ring
-  have ht1 : t ≤ 1 / 8 := by
-    have hm : (1:ℝ) ≤ ((k ^ 4 + 1 : ℕ) : ℝ) := by exact_mod_cast (Nat.succ_le_succ (Nat.zero_le _))
-    exact (by simpa using mul_le_mul_of_nonneg_right hm ht0 : t ≤ _).trans hn
-  have hi : 1 - t ≤ (1 + t)⁻¹ := by
-    rw [← one_div, le_div_iff₀ (by linarith)]
-    nlinarith [sq_nonneg t]
-  have hp := pow_le_pow_left₀ (show 0 ≤ 1-t by linarith) hi (k ^ 4 + 1)
-  have hb := one_add_mul_le_pow (show (-2:ℝ) ≤ -t by linarith) (k ^ 4 + 1)
-  rw [← sub_eq_add_neg] at hb
-  dsimp [t] at hi
-  change (1/2 : ℝ) ≤ ((1+t)⁻¹) ^ (k ^ 4 + 1)
-  exact (by linarith : (1/2:ℝ) ≤ 1 + ((k ^ 4 + 1 : ℕ) : ℝ) * -t).trans (hb.trans hp)
-
--- The conjugate test weight removes cancellation on the wider scale k⁻¹.
-private lemma test_integral_bound (k : ℕ) (hk : 1 ≤ k) :
-    1 / (2 * (k : ℝ)) ≤ ‖∫ x in (-1:ℝ)..1, testWeight (k ^ 4 + 1) x * phase x ^ (k ^ 4 + 1)‖ := by
-  let a := 1 / (2 * (k : ℝ))
-  have hkR : 1 ≤ (k : ℝ) := by exact_mod_cast hk
-  have ha : 0 < a := by dsimp [a]; positivity
-  have ha1 : a ≤ 1 := by dsimp [a]; apply div_le_one_of_le₀ <;> linarith
-  let w : ℝ → ℝ := fun x => Complex.normSq (phase x ^ (k ^ 4 + 1))
-  have cw : Continuous w := Complex.continuous_normSq.comp (cPhase.pow _)
-  have ww : ∀ x, 0 ≤ w x := fun x => Complex.normSq_nonneg _
-  have he (x : ℝ) : testWeight (k ^ 4 + 1) x * phase x ^ (k ^ 4 + 1) = (w x : ℂ) := by
-    change (starRingEnd ℂ) (phase x ^ (k ^ 4 + 1)) * phase x ^ (k ^ 4 + 1) = _
-    rw [mul_comm, Complex.mul_conj]
-  simp_rw [he]
-  have hcast := Complex.ofRealCLM.intervalIntegral_comp_comm
-    (cw.intervalIntegrable (μ := volume) (-1) 1)
-  change (∫ x in (-1:ℝ)..1, (w x : ℂ)) = (((∫ x in (-1:ℝ)..1, w x) : ℝ) : ℂ) at hcast
-  rw [hcast, Complex.norm_real, Real.norm_of_nonneg (intervalIntegral.integral_nonneg_of_forall (by norm_num) ww)]
-  have hsub : (∫ x in -a..a, w x) ≤ ∫ x in (-1:ℝ)..1, w x :=
-    intervalIntegral.integral_mono_interval (by linarith) (by linarith) ha1
-      (Eventually.of_forall ww) (cw.intervalIntegrable _ _)
-  have hpoint : ∀ x ∈ Icc (-a) a, (1/2 : ℝ) ≤ w x := by
-    intro x hx
-    change (1/2 : ℝ) ≤ Complex.normSq (phase x ^ (k ^ 4 + 1))
-    rw [map_pow, phase_sq]
-    exact density_bound k hk (abs_le.mpr hx)
-  have hb := intervalIntegral.integral_mono_on (show -a ≤ a by linarith)
-    (continuous_const.intervalIntegrable (μ := volume) (-a) a)
-    (cw.intervalIntegrable _ _) hpoint
-  rw [intervalIntegral.integral_const] at hb
-  have hhalf : (a - -a) • (1/2 : ℝ) = a := by simp only [smul_eq_mul]; ring
-  rw [hhalf] at hb
-  exact hb.trans hsub
-
-private def ratioMap (n : ℕ) : (ℝ →ᵇ ℂ) →L[ℂ] ℂ :=
-  LinearMap.mkContinuous
-    { toFun := fun φ => (∫ x in (-1:ℝ)..1, φ x * phase x ^ n) / integralPhase n
-      map_add' := fun φ ψ => by
-        simp only [BoundedContinuousFunction.add_apply, add_mul]
-        have hφ : IntervalIntegrable (fun x => φ x * phase x ^ n) volume (-1) 1 :=
-          (φ.continuous.mul (cPhase.pow n)).intervalIntegrable _ _
-        have hψ : IntervalIntegrable (fun x => ψ x * phase x ^ n) volume (-1) 1 :=
-          (ψ.continuous.mul (cPhase.pow n)).intervalIntegrable _ _
-        rw [intervalIntegral.integral_add hφ hψ, add_div]
-      map_smul' := fun r φ => by
-        simp only [BoundedContinuousFunction.smul_apply, smul_eq_mul, mul_assoc, RingHom.id_apply]
-        rw [intervalIntegral.integral_const_mul, mul_div_assoc] }
-    (2 / ‖integralPhase n‖) (fun φ => by
-      change ‖(∫ x in (-1:ℝ)..1, φ x * phase x ^ n) / integralPhase n‖ ≤ _
-      rw [norm_div]
-      have h : ‖∫ x in (-1:ℝ)..1, φ x * phase x ^ n‖ ≤ 2 * ‖φ‖ := by
-        refine (intervalIntegral.norm_integral_le_of_norm_le_const
-          (a := -1) (b := 1) (C := ‖φ‖) (fun x _ => ?_)).trans_eq ?_
-        · rw [norm_mul]
-          exact (mul_le_mul_of_nonneg_left (phase_pow_norm n x) (norm_nonneg _)).trans
-            (by simpa using φ.norm_coe_le_norm x)
-        · norm_num
-          ring
-      exact (div_le_div_of_nonneg_right h (norm_nonneg _)).trans_eq (by ring))
-
-private lemma ratioMap_apply (n : ℕ) (φ : ℝ →ᵇ ℂ) :
-    ratioMap n φ = (∫ x in (-1:ℝ)..1, φ x * phase x ^ n) / integralPhase n := rfl
-
-private theorem noLimit
-    (h : ∀ φ : ℝ →ᵇ ℂ, Tendsto (fun n => ratioMap n φ) atTop (𝓝 (φ 0))) : False := by
-  let unitWeight := BoundedContinuousFunction.const ℝ (1 : ℂ)
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (h unitWeight) (1/2) (by norm_num)
-  have hnonzero (n : ℕ) (hn : N ≤ n) : integralPhase n ≠ 0 := by
-    intro hz
-    have ht := hN n hn
-    change dist (ratioMap n unitWeight) 1 < (1 : ℝ) / 2 at ht
-    have hu : ratioMap n unitWeight = integralPhase n / integralPhase n := by
-      simp [unitWeight, ratioMap_apply, integralPhase]
-    rw [hu, hz] at ht
-    norm_num [dist_eq_norm] at ht
-  obtain ⟨C, hC⟩ := banach_steinhaus (g := ratioMap) (fun φ => by
-    obtain ⟨B, hB⟩ := (h φ).norm.bddAbove_range
-    exact ⟨B, fun n => hB ⟨n, rfl⟩⟩)
-  have hC0 : 0 ≤ C := (norm_nonneg (ratioMap 0)).trans (hC 0)
-  obtain ⟨j, hj⟩ := exists_nat_gt (8 * C)
-  let k := j + N + 1
-  have hk : 1 ≤ k := by dsimp [k]; omega
-  have hk0 : 0 < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
-  have hNk : N ≤ k ^ 4 + 1 := by
-    have hle : k ≤ k ^ 4 := by simpa using (pow_le_pow_right₀ hk (show 1 ≤ 4 by decide))
-    dsimp [k] at hle ⊢
-    omega
-  have hjk : (j : ℝ) ≤ (k : ℝ) := by exact_mod_cast (show j ≤ k by dsimp [k]; omega)
-  let n := k ^ 4 + 1
-  have hn := hnonzero n hNk
-  have hop := ContinuousLinearMap.le_opNorm (ratioMap n) (testWeight n)
-  have htest : ‖ratioMap n (testWeight n)‖ ≤ C := by
-    refine hop.trans ((mul_le_mul_of_nonneg_right (hC n) (norm_nonneg _)).trans ?_)
-    simpa using mul_le_mul_of_nonneg_left (testWeight_norm n) hC0
-  rw [ratioMap_apply, norm_div] at htest
-  have hupper := (div_le_iff₀ (norm_pos_iff.mpr hn)).mp htest
-  have hsmall := mul_le_mul_of_nonneg_left (denominator_bound k hk) hC0
-  have hlarge := (test_integral_bound k hk).trans (hupper.trans hsmall)
-  rw [← mul_div_assoc] at hlarge
-  have hcontr := (le_div_iff₀ (sq_pos_of_pos hk0)).mp hlarge
-  have he : (1 / (2 * (k : ℝ))) * (k : ℝ) ^ 2 = (k : ℝ) / 2 := by
-    field_simp
-  rw [he] at hcontr
-  linarith
-
-end LaplaceRefutation
-
-open LaplaceRefutation in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_50671.main) := by
-  intro claim
-  apply noLimit
+noncomputable def normalized (n : ℕ) : (ℝ →ᵇ ℂ) →L[ℂ] ℂ := by
+  let T : (ℝ →ᵇ ℂ) →ₗ[ℂ] ℂ :=
+    { toFun := fun φ => numerator n φ / denominator n
+      map_add' := by
+        intro φ ψ
+        change numerator n (φ + ψ) / _ = numerator n φ / _ + numerator n ψ / _
+        rw [← add_div]
+        congr 1
+        simpa [numerator, add_mul] using
+          (intervalIntegral.integral_add (μ := volume)
+            ((φ.continuous.mul (phase_smooth.continuous.pow n)).intervalIntegrable (-1) 1)
+            ((ψ.continuous.mul (phase_smooth.continuous.pow n)).intervalIntegrable (-1) 1))
+      map_smul' := by
+        intro c φ
+        change numerator n (c • φ) / _ = c * (numerator n φ / _)
+        rw [← mul_div_assoc]
+        congr 1
+        simp [numerator, BoundedContinuousFunction.smul_apply, smul_eq_mul,
+          mul_assoc, intervalIntegral.integral_const_mul] }
+  apply T.mkContinuous (2 / ‖denominator n‖)
   intro φ
-  have hderiv : deriv phase 0 = 0 := by
-    simpa using (deriv_phase 0).deriv
-  simpa only [ratioMap_apply, integralPhase, one_mul, div_one] using
-    claim (-1) 1 0 (fun x => φ x) (fun _ => (1 : ℂ)) phase
-      (by norm_num) (by norm_num) φ.continuous.continuousOn continuousOn_const cDiff_phase.contDiffOn
-      (fun x _ hx => phase_norm_lt hx) hderiv one_ne_zero
+  change ‖numerator n φ / denominator n‖ ≤ _
+  have h := intervalIntegral.norm_integral_le_of_norm_le_const
+    (a := -1) (b := 1) (f := fun x => φ x * phase x ^ n) (C := ‖φ‖) (by
+      intro x _
+      rw [norm_mul]
+      exact (mul_le_of_le_one_right (norm_nonneg _) (phase_norm_le x n)).trans
+        (φ.norm_coe_le_norm x))
+  have hnum : ‖numerator n φ‖ ≤ 2 * ‖φ‖ := by
+    unfold numerator
+    norm_num at h
+    simpa [mul_comm] using h
+  rw [norm_div]
+  calc
+    _ ≤ (2 * ‖φ‖) / ‖denominator n‖ := div_le_div_of_nonneg_right hnum (norm_nonneg _)
+    _ = _ := by ring
+
+theorem normalized_apply (n : ℕ) (φ : ℝ →ᵇ ℂ) :
+    normalized n φ = numerator n φ / denominator n := rfl
+
+noncomputable def testPhase (n : ℕ) (x : ℝ) : ℂ :=
+  Complex.exp (-Complex.I * (n : ℂ) * (x : ℂ)^2)
+
+theorem testPhase_norm (n : ℕ) (x : ℝ) : ‖testPhase n x‖ = 1 := by
+  simp [testPhase, Complex.norm_exp, ← Complex.ofReal_pow, Complex.mul_re, Complex.mul_im]
+
+noncomputable def test (n : ℕ) : ℝ →ᵇ ℂ :=
+  BoundedContinuousFunction.ofNormedAddCommGroup (testPhase n)
+    (by unfold testPhase; fun_prop) 1 (fun x => (testPhase_norm n x).le)
+
+theorem test_norm (n : ℕ) : ‖test n‖ ≤ 1 := by
+  exact (BoundedContinuousFunction.norm_le (f := test n) (C := 1) (by norm_num)).mpr
+    (fun x => (testPhase_norm n x).le)
+
+theorem canceled (n : ℕ) (x : ℝ) :
+    test n x * phase x ^ n = (Real.exp (-(n : ℝ) * x^6) : ℂ) := by
+  change testPhase n x * phase x ^ n = _
+  rw [testPhase, phase, ← Complex.exp_nat_mul, ← Complex.exp_add, Complex.ofReal_exp]
+  congr 1
+  unfold exponent
+  push_cast
+  ring
+
+theorem numerator_estimate (m : ℕ) (hm : 0 < m) :
+    Real.exp (-1) / (m : ℝ) ≤ ‖numerator (m^6) (test (m^6))‖ := by
+  let d := (m : ℝ)⁻¹
+  let r : ℝ → ℝ := fun x => Real.exp (-((m^6 : ℕ) : ℝ) * x^6)
+  have hm1 : 1 ≤ (m : ℝ) := by exact_mod_cast hm
+  have hm0 : (0 : ℝ) < m := by positivity
+  have hd : 0 ≤ d := by dsimp [d]; positivity
+  have hd1 : d ≤ 1 := inv_le_one_of_one_le₀ hm1
+  have hr : Continuous r := by unfold r; fun_prop
+  have hc : Continuous fun x : ℝ => (r x : ℂ) := by fun_prop
+  have hint : numerator (m^6) (test (m^6)) =
+      (∫ x in (-1 : ℝ)..1, (r x : ℂ)) := by
+    apply intervalIntegral.integral_congr
+    intro x _
+    exact canceled (m^6) x
+  have hreal : (numerator (m^6) (test (m^6))).re = ∫ x in (-1 : ℝ)..1, r x := by
+    rw [hint]
+    exact (Complex.reCLM.intervalIntegral_comp_comm (hc.intervalIntegrable (-1) 1)).symm
+  have hsmall : Real.exp (-1) * d ≤ ∫ x in (0 : ℝ)..d, r x := by
+    have h := intervalIntegral.integral_mono_on (μ := volume) hd
+      (continuous_const.intervalIntegrable 0 d) (hr.intervalIntegrable 0 d)
+      (f := fun _ => Real.exp (-1)) (fun x hx => by
+        apply Real.exp_le_exp.mpr
+        change -1 ≤ -((m^6 : ℕ) : ℝ) * x^6
+        rw [Nat.cast_pow]
+        have hxd : (m : ℝ) * x ≤ 1 := by
+          simpa [d, ne_of_gt hm0] using (mul_le_mul_of_nonneg_left hx.2 hm0.le)
+        have hp := pow_le_one₀ (mul_nonneg hm0.le hx.1) hxd (n := 6)
+        rw [mul_pow] at hp
+        linarith)
+    simpa [intervalIntegral.integral_const, mul_comm] using h
+  have hplus : (∫ x in (-1 : ℝ)..0, r x) + (∫ x in (0 : ℝ)..d, r x) +
+      (∫ x in d..1, r x) = ∫ x in (-1 : ℝ)..1, r x := by
+    rw [intervalIntegral.integral_add_adjacent_intervals
+      (hr.intervalIntegrable (-1) 0) (hr.intervalIntegrable 0 d),
+      intervalIntegral.integral_add_adjacent_intervals
+      (hr.intervalIntegrable (-1) d) (hr.intervalIntegrable d 1)]
+  have hleft := intervalIntegral.integral_nonneg (μ := volume) (by norm_num : (-1 : ℝ) ≤ 0)
+    (f := r) (fun x _ => (Real.exp_pos _).le)
+  have hright := intervalIntegral.integral_nonneg (μ := volume) hd1 (f := r)
+    (fun x _ => (Real.exp_pos _).le)
+  have hnorm := Complex.re_le_norm (numerator (m^6) (test (m^6)))
+  rw [hreal, ← hplus] at hnorm
+  rw [div_eq_mul_inv]
+  change Real.exp (-1) * d ≤ _
+  linarith
+
+end Laplace50671
+
+open scoped BoundedContinuousFunction
+open Laplace50671
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_50671.main) := by
+  intro h
+  have hleft : (-1 : ℝ) < 0 := by norm_num
+  have hright : (0 : ℝ) < 1 := by norm_num
+  have hmax : ∀ x ∈ Icc (-1 : ℝ) 1, x ≠ 0 → ‖phase x‖ < ‖phase 0‖ := by
+    intro x _ hx
+    rw [phase_norm, phase_norm]
+    apply Real.exp_lt_exp.mpr
+    have hp : 0 < x^6 := by
+      have hs := pow_pos (sq_pos_of_ne_zero hx) 3
+      rwa [← pow_mul] at hs
+    simpa using (neg_lt_zero.mpr hp)
+  have hder : deriv phase 0 = 0 := by
+    simpa using (phase_deriv 1 0).deriv
+  have hw : weight 0 ≠ 0 := by simp [weight]
+  have hnonzero : ∃ N : ℕ, ∀ n ≥ N, denominator n ≠ 0 := by
+    have ht := h (-1) 1 0 weight weight phase hleft hright
+      weight_continuous.continuousOn weight_continuous.continuousOn
+      phase_smooth.contDiffOn hmax hder hw
+    change Tendsto (fun n => denominator n / denominator n) atTop
+      (𝓝 (weight 0 / weight 0)) at ht
+    rw [div_self hw] at ht
+    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp ht (1 / 2) (by norm_num)
+    refine ⟨N, fun n hn h0 => ?_⟩
+    have hc := hN n hn
+    rw [h0, zero_div, dist_comm, dist_zero_right] at hc
+    norm_num at hc
+  have hbounded (φ : ℝ →ᵇ ℂ) : ∃ C, ∀ n, ‖normalized n φ‖ ≤ C := by
+    have ht : Tendsto (fun n => normalized n φ) atTop (𝓝 (φ 0 / weight 0)) := by
+      simpa only [normalized_apply, numerator, denominator] using
+        h (-1) 1 0 φ weight phase hleft hright φ.continuous.continuousOn
+          weight_continuous.continuousOn phase_smooth.contDiffOn hmax hder hw
+    obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp
+      (Metric.isBounded_range_of_tendsto _ ht)
+    exact ⟨C, fun n => hC _ ⟨n, rfl⟩⟩
+  -- Pointwise convergence would bound the norms of all the normalized operators.
+  obtain ⟨C, hC⟩ := banach_steinhaus (g := normalized) hbounded
+  have hC0 : 0 ≤ C := (norm_nonneg (normalized 0)).trans (hC 0)
+  obtain ⟨N, hN⟩ := hnonzero
+  obtain ⟨m, hm⟩ := exists_nat_gt (max ((N : ℝ) + 1) (12 * C / Real.exp (-1)))
+  have hmN : (N : ℝ) + 1 < (m : ℝ) := (le_max_left _ _).trans_lt hm
+  have hmpos : 0 < m := by
+    have hm0 : (0 : ℝ) < m := by linarith [Nat.cast_nonneg (α := ℝ) N]
+    exact_mod_cast hm0
+  have hNm : N ≤ m := by exact_mod_cast (show (N : ℝ) ≤ m by linarith)
+  have hmn : m ≤ m^6 := by
+    simpa using (le_self_pow₀ (show 1 ≤ m by omega) (show 6 ≠ 0 by decide))
+  have hD : 0 < ‖denominator (m^6)‖ := norm_pos_iff.mpr (hN _ (hNm.trans hmn))
+  have htC : ‖normalized (m^6) (test (m^6))‖ ≤ C := calc
+    _ ≤ ‖normalized (m^6)‖ * ‖test (m^6)‖ :=
+      (normalized (m^6)).le_opNorm _
+    _ ≤ ‖normalized (m^6)‖ :=
+      mul_le_of_le_one_right (norm_nonneg _) (test_norm _)
+    _ ≤ C := hC _
+  rw [normalized_apply, norm_div, div_le_iff₀ hD] at htC
+  have hle := (numerator_estimate m hmpos).trans (htC.trans
+    (mul_le_mul_of_nonneg_left (denominator_estimate m hmpos) hC0))
+  have hmreal : (0 : ℝ) < m := by exact_mod_cast hmpos
+  rw [show C * (12 / (m : ℝ)^2) = (12 * C) / (m : ℝ)^2 by ring,
+    div_le_div_iff₀ hmreal (sq_pos_of_pos hmreal), pow_two, ← mul_assoc] at hle
+  have hsmall := (le_div_iff₀ (Real.exp_pos (-1))).mpr
+    (show (m : ℝ) * Real.exp (-1) ≤ 12 * C by
+      simpa [mul_comm (Real.exp (-1)) (m : ℝ)] using
+        (le_of_mul_le_mul_right hle hmreal))
+  exact (not_lt_of_ge hsmall) ((le_max_right _ _).trans_lt hm)

@@ -1,25 +1,17 @@
 import FormalConjectures.ErdosProblems.«704»
-import Mathlib.Data.Nat.Choose.Lucas
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.Analysis.SpecialFunctions.Stirling
-import Mathlib.NumberTheory.Chebyshev
-import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Analysis.Convex.Deriv
 
 /-!
-The Frankl–Wilson construction colors the scaled incidence vectors of the
-sets of size 2p−1, where p is prime. Within each color the containment vectors
-on the sets of size p−1 are linearly independent over ZMod p.
+Frankl–Wilson incidence vectors of a color class have identity Gram matrix
+modulo p. Pairing the factors of the binomial ratio gives the required
+exponential bound whenever 6p ≤ n ≤ 8p. Chebyshev’s factorial combination,
+evaluated on multiples of 30, supplies a prime in this interval.
 
-Chebyshev’s factorial combination supplies a prime p in (n/8, n/6].
-Stirling’s estimate and concavity on this interval give the exponential
-lower bound for the ratio of the two relevant binomial coefficients.
-
-Credit: @Genbox.
+Adapted from the merged proof by @Genbox.
 -/
 
 open Finset Filter Real
-open scoped BigOperators
+open ArithmeticFunction (vonMangoldt vonMangoldt_nonneg vonMangoldt_sum)
+open scoped Topology Chebyshev
 
 namespace OMA
 
@@ -58,7 +50,7 @@ private theorem family_card {p n : ℕ} (hp : p.Prime) (𝒜 : Finset (Finset (F
   classical
   let _ : Fact p.Prime := ⟨hp⟩
   let 𝒝 := (univ : Finset (Fin n)).powersetCard (p-1)
-  let f (S : 𝒜) (B : 𝒝) : ZMod p := if (B : Finset (Fin n)) ⊆ S then 1 else 0
+  let f : Matrix 𝒜 𝒝 (ZMod p) := fun S B => if (B : Finset (Fin n)) ⊆ S then 1 else 0
   have hdot (S T : 𝒜) :
       ∑ B : 𝒝, f S B * f T B = (((S : Finset (Fin n)) ∩ T).card.choose (p-1) : ZMod p) := by
     simp only [f, ← ite_and, mul_ite, mul_one, mul_zero]
@@ -89,18 +81,11 @@ private theorem family_card {p n : ℕ} (hp : p.Prime) (𝒜 : Finset (Finset (F
           exact eq ▸ inter_subset_right
         exact hSame (Subtype.ext (eq_of_subset_of_card_le hST (by rw [hN, hc T T.property])))
       simp [hSame, hne, hbound]
-  have hi : LinearIndependent (ZMod p) f := by
-    rw [Fintype.linearIndependent_iff]
-    intro a ha S
-    have hz (B : 𝒝) : (∑ T : 𝒜, a T * f T B) = 0 := by
-      simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] using congrFun ha B
-    have he : (∑ B : 𝒝, (∑ T : 𝒜, a T * f T B) * f S B) = 0 := by
-      exact sum_eq_zero (fun B _ => by rw [hz, zero_mul])
-    simp_rw [sum_mul, mul_assoc] at he
-    rw [sum_comm] at he
-    simp_rw [← mul_sum, hdot'] at he
-    simpa using he
-  simpa [Module.finrank_fintype_fun_eq_card, 𝒝, card_powersetCard] using hi.fintype_card_le_finrank
+  have gram : f * f.transpose = 1 := by
+    ext S T
+    simpa only [Matrix.mul_apply, Matrix.transpose_apply, Matrix.one_apply] using hdot' S T
+  have hr := (Matrix.rank_mul_le_left f f.transpose).trans f.rank_le_card_width
+  simpa [gram, 𝒝] using hr
 
 private noncomputable def point {n : ℕ} (p : ℕ) (S : Finset (Fin n)) :
     EuclideanSpace ℝ (Fin n) :=
@@ -148,76 +133,83 @@ private theorem color_bound {n p k : ℕ} (hp : p.Prime)
   obtain ⟨c⟩ := h
   let U := (univ : Finset (Fin n)).powersetCard (2*p-1)
   let col (S : Finset (Fin n)) := c (point p S)
-  have hcount : U.card = ∑ i : Fin k, (U.filter (fun S => col S = i)).card :=
-    card_eq_sum_card_fiberwise (fun _ _ => mem_univ _)
-  rw [show n.choose (2*p-1) = U.card by simp [U], hcount]
-  calc
-    _ ≤ ∑ _ : Fin k, n.choose (p-1) := by
-      apply sum_le_sum
-      intro i _
-      apply family_card hp
-      · intro S hS
-        exact (mem_powersetCard.mp (mem_filter.mp hS).1).2
-      · intro S hS T hT _ hST
-        have hS' := (mem_powersetCard.mp (mem_filter.mp hS).1).2
-        have hT' := (mem_powersetCard.mp (mem_filter.mp hT).1).2
-        have hadj := c.map_rel (adjacent hp.pos S T hS' hT' hST)
-        exact hadj ((mem_filter.mp hS).2.trans (mem_filter.mp hT).2.symm)
-    _ = _ := by simp
+  have size {i S} (hS : S ∈ U.filter (fun S => col S = i)) :=
+    (mem_powersetCard.mp (mem_filter.mp hS).1).2
+  have h := card_le_mul_card_image_of_maps_to (s := U) (t := univ) (f := col)
+    (fun _ _ => mem_univ _) (n.choose (p-1)) (fun i _ => family_card hp _
+      (fun _ hS => size hS) (fun S hS T hT _ hST =>
+        c.map_rel (adjacent hp.pos S T (size hS) (size hT) hST)
+          ((mem_filter.mp hS).2.trans (mem_filter.mp hT).2.symm)))
+  simpa [U, mul_comm] using h
 
-end OMA
+-- Convexity bounds the exponential by the chord between the two rational endpoints.
+private lemma chord {t : ℝ} (h₆ : 6 ≤ t) (h₈ : t ≤ 8) :
+    (1.2 : ℝ) ^ t ≤ 2*t/3-1 := by
+  let a := (8-t)/2
+  let b := (t-6)/2
+  have h := (convexOn_rpow_left (by norm_num : (0:ℝ) < 1.2)).2
+    (Set.mem_univ (6:ℝ)) (Set.mem_univ (8:ℝ)) (show 0 ≤ a by dsimp [a]; linarith)
+    (show 0 ≤ b by dsimp [b]; linarith) (show a+b=1 by dsimp [a,b]; ring)
+  simp only [smul_eq_mul] at h
+  rw [show a*6+b*8=t by dsimp [a,b]; ring] at h
+  norm_num [Real.rpow_ofNat] at h
+  dsimp [a,b] at h
+  linarith
 
-open Finset Filter Real Asymptotics
-open ArithmeticFunction (vonMangoldt vonMangoldt_nonneg vonMangoldt_sum)
-open scoped Topology Chebyshev
+-- For reflected factors the denominators have a fixed sum.
+private lemma paired {c N x y : ℝ} (hc : 1 ≤ c) (hx : 0 < x) (hy : 0 < y)
+    (h : (1+c)*(x+y) ≤ 2*N) :
+    c*c ≤ ((N-x)/x)*((N-y)/y) := by
+  rw [div_mul_div_comm, le_div_iff₀ (mul_pos hx hy)]
+  have hN : 0 ≤ N := by nlinarith [mul_nonneg (by linarith : 0 ≤ 1+c) (by linarith : 0 ≤ x+y)]
+  nlinarith only [mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ 2*N+(c-1)*(x+y) by positivity),
+    mul_nonneg (show 0 ≤ c^2-1 by nlinarith [mul_nonneg (sub_nonneg.mpr hc) (by linarith : 0 ≤ c+1)]) (sq_nonneg (x-y))]
 
-namespace OMA
-
-private noncomputable def F (t : ℝ) : ℝ := t*log t-t
-
-private theorem log_factorial_error (n : ℕ) :
-    |log (n.factorial:ℝ) - F n| ≤ log (2*(n:ℝ)) + 1 := by
-  cases n with
-  | zero => simp [F]
-  | succ n =>
-    have hpos : 0 < ((n+1:ℕ):ℝ) := by positivity
-    have hlog : 0 ≤ log (2*((n+1:ℕ):ℝ)) := log_nonneg (by norm_cast; omega)
-    have ha := Stirling.log_stirlingSeq'_antitone (show 0 ≤ n by omega)
-    simp only [Function.comp_apply] at ha
-    rw [Stirling.stirlingSeq_one, log_div (by positivity) (by positivity), log_exp, log_sqrt (by norm_num)] at ha
-    have hb := Stirling.log_stirlingSeq_bounded_by_constant n
-    rw [Stirling.log_stirlingSeq_formula, log_div hpos.ne' (exp_pos 1).ne', log_exp] at ha hb
-    have hh : 0 ≤ log (2:ℝ) := log_nonneg (by norm_num)
-    have hh' := log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)
-    rw [abs_le]
-    constructor <;> unfold F <;> nlinarith
-
-private theorem log_factorial_approx {n : ℕ} {t M : ℝ} (hn : 1 ≤ n)
-    (ht : (n:ℝ) ≤ t) (hnear : t ≤ n+1) (hM : t ≤ M) :
-    |log (n.factorial:ℝ) - F t| ≤ 2 * log (2*M) + 2 := by
-  have hn' : (1:ℝ) ≤ n := by exact_mod_cast hn
-  have ht' : (1:ℝ) ≤ t := hn'.trans ht
-  have hl : 0 ≤ log t := log_nonneg ht'
-  have hl' : log t ≤ log (2*M) := log_le_log (by positivity) (by linarith)
-  have hs : log (t/n) ≤ t/n-1 := log_le_sub_one_of_pos (by positivity)
-  have hs' : (n:ℝ)*log (t/n) ≤ t-n := by
-    have he := mul_le_mul_of_nonneg_left hs (show (0:ℝ) ≤ n by positivity)
-    have hm : (n:ℝ)*(t/n-1) = t-n := by field_simp
-    rw [hm] at he
-    linarith
-  have he : F t - F n ≤ log t := by
-    rw [log_div (by positivity) (by positivity)] at hs'
-    dsimp [F]
-    nlinarith [mul_le_mul_of_nonneg_right (show t-(n:ℝ) ≤ 1 by linarith) hl]
-  have he' : -(1:ℝ) ≤ F t - F n := by
-    have hlm : 0 ≤ log (n:ℝ) := log_nonneg hn'
-    have hlog := log_le_log (show 0 < (n:ℝ) by positivity) ht
-    have ha := mul_le_mul ht hlog hlm (show 0 ≤ t by positivity)
-    dsimp [F]
-    linarith
-  have hfn := abs_le.mp (log_factorial_error n)
-  have hlogn : log (2*(n:ℝ)) ≤ log (2*M) := log_le_log (by positivity) (by linarith)
-  exact abs_le.mpr ⟨by linarith, by linarith⟩
+private lemma binomial_estimate {n p : ℕ} (hp : 0 < p) (h₆ : 6*p ≤ n) (h₈ : n ≤ 8*p) :
+    (1.2:ℝ)^n * (n.choose (p-1):ℝ) ≤ n.choose (2*p-1) := by
+  have hp' : (0:ℝ) < p := by exact_mod_cast hp
+  let t := (n:ℝ)/p
+  let c := (1.2:ℝ)^t
+  have ht : t*(p:ℝ)=n := div_mul_cancel₀ _ hp'.ne'
+  have h₆' : 6 ≤ t := (le_div_iff₀ hp').2 (by exact_mod_cast h₆)
+  have h₈' : t ≤ 8 := (div_le_iff₀ hp').2 (by exact_mod_cast h₈)
+  have hc : 1 ≤ c := Real.one_le_rpow (by norm_num) (by linarith)
+  have hlin := mul_le_mul_of_nonneg_right (chord h₆' h₈') hp'.le
+  let f (i : ℕ) := ((n:ℝ)+1-(p+i))/(p+i)
+  have hf (i : ℕ) (hi : i ∈ range p) : 0 ≤ f i := by
+    have hi' := mem_range.mp hi
+    dsimp [f]
+    apply div_nonneg _ (by positivity)
+    exact sub_nonneg.mpr (by exact_mod_cast (show p+i ≤ n+1 by omega))
+  have hpair (i : ℕ) (hi : i ∈ range p) : c*c ≤ f i * f (p-1-i) := by
+    have hi' := mem_range.mp hi
+    have hs : (p+i:ℝ)+(p+(p-1-i:ℕ):ℝ) = 3*p-1 := by
+      have hh : p+i+(p+(p-1-i))+1 = 3*p := by omega
+      exact eq_sub_of_add_eq (by exact_mod_cast hh)
+    apply paired hc (by positivity) (by positivity)
+    rw [hs]
+    dsimp [c] at *
+    nlinarith
+  have hprod := prod_le_prod (s := range p) (fun _ _ => mul_nonneg (zero_le_one.trans hc) (zero_le_one.trans hc)) hpair
+  simp only [prod_mul_distrib, prod_range_reflect, prod_const, card_range] at hprod
+  have hpow : c^p ≤ ∏ i ∈ range p, f i := by
+    nlinarith [prod_nonneg hf, pow_nonneg (zero_le_one.trans hc) p]
+  have telescopes (j : ℕ) (hj : p-1+j ≤ n) :
+      (∏ i ∈ range j, f i) * (n.choose (p-1):ℝ) = n.choose (p-1+j) := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [prod_range_succ, mul_right_comm, ih (by omega)]
+      have h := Nat.choose_succ_right_eq n (p-1+j)
+      have hcast := congrArg (Nat.cast : ℕ → ℝ) h
+      push_cast [Nat.cast_sub (by omega : 1 ≤ p), Nat.cast_sub (by omega : p-1+j ≤ n)] at hcast
+      dsimp [f]
+      rw [mul_div_assoc', div_eq_iff (by positivity)]
+      simp only [Nat.add_succ]
+      convert hcast.symm using 1 <;> ring
+  have hh := mul_le_mul_of_nonneg_right hpow (Nat.cast_nonneg (α := ℝ) (n.choose (p-1)))
+  rw [telescopes p (by omega), show p-1+p=2*p-1 by omega] at hh
+  simpa only [c, ← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 1.2), ht, Real.rpow_natCast] using hh
 
 private theorem log_factorial_sum (n : ℕ) :
     log (n.factorial:ℝ) = ∑ d ∈ Icc 1 n, ((n/d:ℕ):ℝ) * vonMangoldt d := by
@@ -339,347 +331,109 @@ private theorem combo_bounds (n : ℕ) :
         exact Nat.le_of_lt_succ ((Nat.div_lt_iff_lt_mul (by omega)).2 (by simpa [mul_comm] using h₁))
       simp [hle, (coef_bounds (n/d)).2.2 hq₁ hq₂]
 
-private noncomputable def chebC : ℝ :=
-  log 2 / 2 + log 3 / 3 + log 5 / 5 - log 30 / 30
+-- The normalization removes the common m log m term before taking the limit.
+private lemma factorial_limit (k : ℕ) (hk : 0 < k) :
+    Tendsto (fun m : ℕ => log ((k*m).factorial:ℝ)/m - k*log m) atTop
+      (𝓝 ((k:ℝ)*log k-k)) := by
+  have hn : Tendsto (fun m : ℕ => (m:ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have hlog := (Stirling.tendsto_stirlingSeq_sqrt_pi.comp
+    (tendsto_atTop_mono (fun m => Nat.le_mul_of_pos_left m hk) tendsto_id)).log
+    (by positivity : √π ≠ 0)
+  have h₁ := hlog.div_atTop hn
+  have h₂ := (tendsto_const_nhds (x := log (2*(k:ℝ)))).div_atTop hn
+  have h₃ := Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp hn
+  have h := (h₁.add ((h₂.add h₃).const_mul (1/2))).add
+    (tendsto_const_nhds (x := (k:ℝ)*log k-k))
+  simp only [zero_add, mul_zero] at h
+  apply h.congr'
+  filter_upwards [eventually_gt_atTop (0:ℕ)] with m hm
+  have he := Stirling.log_stirlingSeq_formula (k*m)
+  push_cast at he
+  rw [log_div (by positivity) (by positivity), log_exp, log_mul (by positivity : (k:ℝ) ≠ 0) (by positivity : (m:ℝ) ≠ 0),
+    ← mul_assoc, log_mul (by positivity) (by positivity)] at he
+  change log (Stirling.stirlingSeq (k*m))/m + 1/2*(log (2*(k:ℝ))/m + log m/m) + _ = _
+  rw [he]
+  field_simp
+  ring
 
-private theorem lt_chebC : log 2 < chebC := by
-  have h23 : log (2:ℝ) < log 3 := log_lt_log (by norm_num) (by norm_num)
-  have h45 : log (4:ℝ) < log 5 := log_lt_log (by norm_num) (by norm_num)
-  have h4 : log (4:ℝ) = 2*log 2 := by rw [show (4:ℝ) = 2^2 by norm_num, log_pow]; norm_num
-  have h30 : log (30:ℝ) = log 2 + log 3 + log 5 := by
-    rw [show (30:ℝ) = 2*3*5 by norm_num, log_mul (by norm_num) (by norm_num),
-      log_mul (by norm_num) (by norm_num)]
-  unfold chebC
-  linarith [log_pos (by norm_num : (1:ℝ) < 2)]
+private noncomputable def slope : ℝ := 30*log 30-15*log 15-10*log 10-6*log 6
 
-private theorem combo_approx {t : ℝ} (ht : 30 ≤ t) :
-    |combo ⌊t⌋₊ - chebC*t| ≤ 10*log (2*t)+10 := by
-  have h (d : ℕ) (hd : 1 ≤ d) (hd' : d ≤ 30) :
-      |log ((⌊t⌋₊/d:ℕ).factorial:ℝ) - F (t/d)| ≤ 2*log (2*t)+2 := by
-    have hd0 : (0:ℝ) < d := by exact_mod_cast (show 0 < d by omega)
-    have hd1 : (1:ℝ) ≤ d := by exact_mod_cast hd
-    have hd30 : (d:ℝ) ≤ 30 := by exact_mod_cast hd'
-    have htd : 1 ≤ t/d := (le_div_iff₀ hd0).2 (by simpa using hd30.trans ht)
-    rw [← Nat.floor_div_natCast]
-    exact log_factorial_approx (Nat.le_floor (show ((1:ℕ):ℝ) ≤ t/d by simpa using htd)) (Nat.floor_le (by linarith))
-      (Nat.lt_floor_add_one (t/d)).le (div_le_self (by linarith) hd1)
-  have h1 := abs_le.mp (h 1 (by decide) (by decide))
-  have h2 := abs_le.mp (h 2 (by decide) (by decide))
-  have h3 := abs_le.mp (h 3 (by decide) (by decide))
-  have h5 := abs_le.mp (h 5 (by decide) (by decide))
-  have h30 := abs_le.mp (h 30 (by decide) (by decide))
-  simp only [Nat.div_one, Nat.cast_one, div_one] at h1
-  norm_num only [Nat.cast_ofNat] at h2 h3 h5 h30
-  have heq : F t + F (t/30) - F (t/2) - F (t/3) - F (t/5) = chebC*t := by
-    unfold F chebC
-    rw [log_div (by linarith : t ≠ 0) (by norm_num : (30:ℝ) ≠ 0),
-      log_div (by linarith : t ≠ 0) (by norm_num : (2:ℝ) ≠ 0),
-      log_div (by linarith : t ≠ 0) (by norm_num : (3:ℝ) ≠ 0),
-      log_div (by linarith : t ≠ 0) (by norm_num : (5:ℝ) ≠ 0)]
-    ring
-  unfold combo
-  rw [← heq, abs_le]
-  exact ⟨by linarith [h1.1, h30.1, h2.2, h3.2, h5.2],
-    by linarith [h1.2, h30.2, h2.1, h3.1, h5.1]⟩
+private lemma combo_limit : Tendsto (fun m : ℕ => combo (30*m)/m) atTop (𝓝 slope) := by
+  have h := ((((factorial_limit 30 (by decide)).add (factorial_limit 1 (by decide))).sub
+    (factorial_limit 15 (by decide))).sub (factorial_limit 10 (by decide))).sub (factorial_limit 6 (by decide))
+  convert h using 1
+  · ext m
+    dsimp [combo]
+    rw [show 30*m/30=m by omega, show 30*m/2=15*m by omega,
+      show 30*m/3=10*m by omega, show 30*m/5=6*m by omega]
+    simp only [one_mul, Nat.cast_one]; ring
+  · norm_num [slope]; ring
 
-private theorem small_error {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ x : ℝ in atTop, 50*(log (2*x)+1)+4*√x*log x ≤ δ*x := by
-  have hl : log =o[atTop] sqrt := by
-    rw [show sqrt = fun x => x ^ (1/2:ℝ) from funext sqrt_eq_rpow]
-    exact isLittleO_log_rpow_atTop (by norm_num)
-  have hbl := hl.bound (c := δ/200) (by positivity)
-  filter_upwards [hbl, eventually_ge_atTop (1:ℝ), eventually_ge_atTop (200/δ)]
-    with x hx hx1 hx2
-  have hp : 0 < x := by linarith
-  have hroot : 1 ≤ √x := (le_sqrt (by norm_num) hp.le).2 (by linarith)
-  have hlog : 0 ≤ log x := log_nonneg hx1
-  have hlog2 : log (2:ℝ) ≤ 1 := by linarith [log_le_sub_one_of_pos (by norm_num : (0:ℝ) < 2)]
-  simp only [Real.norm_eq_abs, abs_of_nonneg hlog, abs_of_nonneg (sqrt_nonneg _)] at hx
-  have hmul := mul_le_mul_of_nonneg_left hx (sqrt_nonneg x)
-  have he : √x * log x ≤ δ*x/200 := by
-    nlinarith [sq_sqrt hp.le]
-  have hle : log x ≤ √x*log x := by nlinarith
-  have hlarge : 200 ≤ δ*x := by
-    have := (div_le_iff₀ hδ).mp hx2
-    simpa [mul_comm] using this
-  rw [log_mul (by norm_num) hp.ne']
-  linarith
-
-private theorem prime_interval :
-    ∀ᶠ N : ℝ in atTop, ∃ p : ℕ, p.Prime ∧ N/8 < p ∧ (p:ℝ) ≤ N/6 := by
-  have h4 : log (4:ℝ) = 2*log 2 := by rw [show (4:ℝ) = 2^2 by norm_num, log_pow]; norm_num
-  let δ := (chebC - log 2) / 48
-  have hδ : 0 < δ := by dsimp [δ]; linarith [lt_chebC]
-  filter_upwards [small_error hδ, eventually_ge_atTop (240:ℝ)] with N hE hN
-  have hpos : 0 < N := by linarith
-  have h6 : 30 ≤ N/6 := by linarith
-  have h8 : 30 ≤ N/8 := by linarith
-  have h48 : 1 ≤ N/48 := by linarith
-  have hx6 := abs_le.mp (combo_approx h6)
-  have hx8 := abs_le.mp (combo_approx h8)
-  have hb6 := (combo_bounds ⌊N/6⌋₊).1
-  have hb8 := (combo_bounds ⌊N/8⌋₊).2
-  rw [← Chebyshev.psi_eq_psi_coe_floor] at hb6
-  nth_rw 1 [← Chebyshev.psi_eq_psi_coe_floor] at hb8
-  have hdiv : ((⌊N/8⌋₊/6:ℕ):ℝ) ≤ N/48 := by
-    rw [← Nat.floor_div_natCast]
-    norm_num only [Nat.cast_ofNat]
-    exact (Nat.floor_le (by positivity : 0 ≤ N / 8 / 6)).trans (by ring_nf; linarith)
-  have hbψ := Chebyshev.psi_mono hdiv
-  have H₁ := Chebyshev.psi_sub_theta_le (x := N/6) (by linarith)
-  have H₂ := Chebyshev.theta_le_psi (N/8)
-  have H₃ := Chebyshev.psi_le h48
-  have hw (a : ℝ) (ha : 1 ≤ a) (hAN : a ≤ N) :
-      √a * log a ≤ √N * log N ∧ log (2*a) ≤ log (2*N) := by
-    exact ⟨mul_le_mul (sqrt_le_sqrt hAN) (log_le_log (by linarith) hAN)
-      (log_nonneg ha) (sqrt_nonneg _), log_le_log (by linarith) (by linarith)⟩
-  have hw6 := hw (N/6) (by linarith) (by linarith)
-  have hw8 := hw (N/8) (by linarith) (by linarith)
-  have hw48 := hw (N/48) h48 (by linarith)
-  have hd : θ (N/8) < θ (N/6) := by
-    rw [h4] at H₃
-    have hδ' : 0 < δ*N := mul_pos hδ hpos
-    have hf : δ*N = chebC*N/48 - log 2*N/48 := by dsimp [δ]; ring
-    have hlN : 0 ≤ log (2*N) := log_nonneg (by linarith)
-    linarith [hx6.1, hx8.2, hw6.1, hw6.2, hw8.2, hw48.1]
+private lemma prime_blocks : ∀ᶠ m : ℕ in atTop, ∃ p : ℕ, p.Prime ∧ 300*m < p ∧ p ≤ 390*m := by
+  have scaled (a : ℕ) (ha : 0 < a) :
+      Tendsto (fun m : ℕ => combo (30*(a*m))/m) atTop (𝓝 (slope*a)) := by
+    have h := (combo_limit.comp (tendsto_atTop_mono (fun m => Nat.le_mul_of_pos_left m ha) tendsto_id)).mul_const (a:ℝ)
+    apply h.congr'
+    filter_upwards [eventually_gt_atTop (0:ℕ)] with m hm
+    change combo _ / (↑(a*m):ℝ) * a = _
+    push_cast
+    field_simp
+  obtain ⟨C,hC⟩ := Chebyshev.psi_sub_theta_le_mul_sqrt
+  have err (a : ℕ) : Tendsto (fun m : ℕ => C*√((a:ℝ)*m)/m) atTop (𝓝 0) := by
+    have h : Tendsto (fun m : ℕ => √(m:ℝ)) atTop atTop := tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
+    apply ((tendsto_const_nhds (x := C*√(a:ℝ))).div_atTop h).congr'
+    filter_upwards [eventually_gt_atTop (0:ℕ)] with m hm
+    rw [sqrt_mul (by positivity)]
+    field_simp
+    rw [sq_sqrt (by positivity)]
+  have gap : 50*log 4 < 3*slope := by
+    have h := log_lt_log (by positivity : (0:ℝ) < 4^50*15^45*10^30*6^18)
+      (by norm_num1 : (4:ℝ)^50*15^45*10^30*6^18 < 30^90)
+    simp (disch := positivity) only [log_mul, log_pow] at h
+    norm_num only [Nat.cast_ofNat] at h
+    unfold slope; linarith
+  have h := (((scaled 13 (by decide)).sub (scaled 10 (by decide))).sub (err 390)).sub (err 50)
+  have hg := h.eventually_const_lt (show 50*log 4 < _ by norm_num; linarith)
+  filter_upwards [hg, eventually_gt_atTop (0:ℕ)] with m hm hm₀
+  have hm' : (0:ℝ) < m := by exact_mod_cast hm₀
+  have h₁ := (combo_bounds (390*m)).1
+  have h₂ := (combo_bounds (300*m)).2
+  rw [show 300*m/6=50*m by omega] at h₂
+  push_cast at h₁ h₂
+  have h₃ := Chebyshev.theta_le_log4_mul_x (show 0 ≤ 50*(m:ℝ) by positivity)
+  have hd : θ (300*(m:ℝ)) < θ (390*(m:ℝ)) := by
+    change _ < combo (30*(13*m))/m-combo (30*(10*m))/m-C*√((390:ℕ)*m)/m-C*√((50:ℕ)*m)/m at hm
+    norm_num only [Nat.cast_ofNat, ← Nat.mul_assoc, Nat.reduceMul] at hm
+    field_simp at hm
+    rw [mul_comm (m:ℝ) 390] at hm
+    linarith [hC (390*m), hC (50*m), Chebyshev.theta_le_psi (300*m)]
+  have hn : θ (↑(300*m:ℕ)) < θ (↑(390*m:ℕ)) := by exact_mod_cast hd
+  rw [Chebyshev.theta_eq_sum_primesLE_log, Chebyshev.theta_eq_sum_primesLE_log] at hn
   by_contra! hnone
-  have he : Nat.primesLE ⌊N/8⌋₊ = Nat.primesLE ⌊N/6⌋₊ := by
+  have he : (390*m).primesLE = (300*m).primesLE := by
     ext p
     simp only [Nat.mem_primesLE]
-    constructor
-    · intro h
-      exact ⟨h.1.trans (Nat.floor_mono (by linarith)), h.2⟩
-    · intro h
-      have hp := (Nat.le_floor_iff (by linarith : 0 ≤ N/6)).1 h.1
-      exact ⟨Nat.le_floor (le_of_not_gt (fun hh => (hnone p h.2 hh).not_ge hp)), h.2⟩
-  rw [Chebyshev.theta_eq_theta_coe_floor (N/8), Chebyshev.theta_eq_theta_coe_floor (N/6),
-    Chebyshev.theta_eq_sum_primesLE_log, Chebyshev.theta_eq_sum_primesLE_log, he] at hd
-  exact (lt_irrefl _) hd
+    constructor <;> rintro ⟨hle,hp⟩
+    · exact ⟨by by_contra! hh; exact (hnone p hp hh).not_ge hle, hp⟩
+    · exact ⟨by omega,hp⟩
+  simp [he] at hn
 
-private noncomputable def D (x : ℝ) : ℝ :=
-  F x + F (1-x) - F (2*x) - F (1-2*x)
-
-private theorem derivative_F {t : ℝ} (ht : 0 < t) : HasDerivAt F (log t) t := by
-  have he : 1 * log t + t*t⁻¹ - 1 = log t := by field_simp; ring
-  rw [← he]
-  exact ((hasDerivAt_id t).mul (hasDerivAt_log ht.ne')).sub (hasDerivAt_id t)
-
-private theorem derivative_D {x : ℝ} (hx₁ : 0 < x) (hx₂ : x < 1/2) :
-    HasDerivAt D (log ((4*x*(1-x))⁻¹ - 1)) x := by
-  have h₁ := derivative_F hx₁
-  have h₂ := (derivative_F (t := 1-x) (by linarith)).comp x ((hasDerivAt_id x).const_sub 1)
-  have h₃ := (derivative_F (t := 2*x) (by positivity)).comp x ((hasDerivAt_id x).const_mul 2)
-  have h₄ := (derivative_F (t := 1-2*x) (by linarith)).comp x
-    (((hasDerivAt_id x).const_mul 2).const_sub 1)
-  have he : log ((4*x*(1-x))⁻¹ - 1) =
-      (log x + log (1-x)*(-1)) - log (2*x)*(2*1) - log (1-2*x)*(-(2*1)) := by
-    have hx12 : 0 < 1-x := by linarith
-    have hx2 : 0 < 1 - 2*x := by linarith
-    have hr : (4*x*(1-x))⁻¹ - 1 = (1-2*x)^2 / ((2*x)^2*(1-x)/x) := by
-      field_simp
-      ring
-    rw [hr, log_div (by positivity) (by positivity), log_pow,
-      log_div (by positivity) hx₁.ne', log_mul (by positivity) hx12.ne', log_pow]
-    ring
-  rw [he]
-  exact ((h₁.add h₂).sub h₃).sub h₄
-
-private theorem D_concave :
-    ConcaveOn ℝ (Set.Icc (1/8:ℝ) (1/6)) D := by
-  have h (x : ℝ) (hx : x ∈ Set.Icc (1/8:ℝ) (1/6)) :
-      HasDerivAt D (log ((4*x*(1-x))⁻¹ - 1)) x :=
-    derivative_D (by linarith [hx.1]) (by linarith [hx.2])
-  have hanti : AntitoneOn (deriv D) (interior (Set.Icc (1/8:ℝ) (1/6))) := by
-    intro a ha b hb hab
-    have ha' := interior_subset ha
-    have hb' := interior_subset hb
-    rw [(h a ha').deriv, (h b hb').deriv]
-    have ha₁ : 0 < a := by linarith [ha'.1]
-    have hb₁ : 0 < b := by linarith [hb'.1]
-    have hsum : a+b ≤ 1 := by linarith [ha'.2, hb'.2]
-    have hprod : 4*a*(1-a) ≤ 4*b*(1-b) := by
-      nlinarith [mul_nonneg (show 0 ≤ b-a by linarith) (show 0 ≤ 1-(a+b) by linarith)]
-    have hb₂ : 0 < 4*b*(1-b) := by
-      have : 0 < 1-b := by linarith [hb'.2]
-      positivity
-    have hb₃ : 4*b*(1-b) < 1 := by nlinarith [hb'.1, hb'.2]
-    have hleft : 0 < (4*b*(1-b))⁻¹ - 1 := by
-      exact sub_pos.mpr (one_lt_inv_iff₀.mpr ⟨hb₂,hb₃⟩)
-    exact log_le_log hleft (sub_le_sub_right (inv_anti₀ (by
-      have : 0 < 1-a := by linarith [ha'.2]
-      positivity) hprod) _)
-  exact hanti.concaveOn_of_deriv (convex_Icc _ _)
-    (fun x hx => (h x hx).continuousAt.continuousWithinAt)
-    (fun x hx => (h x (interior_subset hx)).differentiableAt.differentiableWithinAt)
-
-private theorem D_at {d : ℝ} (hd : 2 < d) :
-    D (1/d) = ((d-1)*log (d-1) - 2*log 2 - (d-2)*log (d-2))/d := by
-  have hd0 : d ≠ 0 := by linarith
-  have h₁ : 1-1/d = (d-1)/d := by field_simp
-  have h₂ : 2*(1/d) = 2/d := by ring
-  have h₃ : 1-2*(1/d) = (d-2)/d := by field_simp
-  unfold D F
-  rw [h₁, h₃, h₂, log_div (by norm_num) hd0, log_one,
-    log_div (by linarith : d-1 ≠ 0) hd0, log_div (by norm_num) hd0,
-    log_div (by linarith : d-2 ≠ 0) hd0]
-  ring
-
-private theorem entropy_gap {x : ℝ} (hx : x ∈ Set.Icc (1/8:ℝ) (1/6)) :
-    log (1201/1000:ℝ) ≤ D x := by
-  have h8 : log (1201/1000:ℝ) < D (1/8) := by
-    rw [D_at (by norm_num : (2:ℝ) < 8)]
-    have h := log_lt_log (by positivity : 0 < (1201/1000:ℝ)^8)
-      (by norm_num : (1201/1000:ℝ)^8 < 7^7/(2^2*6^6))
-    rw [log_pow, log_div (x := (7:ℝ)^7) (by positivity) (by positivity),
-      log_mul (x := (2:ℝ)^2) (by positivity) (by positivity),
-      log_pow, log_pow, log_pow] at h
-    norm_num at h ⊢
-    linarith
-  have h6 : log (1201/1000:ℝ) < D (1/6) := by
-    rw [D_at (by norm_num : (2:ℝ) < 6)]
-    have h := log_lt_log (by positivity : 0 < (1201/1000:ℝ)^6)
-      (by norm_num : (1201/1000:ℝ)^6 < 5^5/(2^2*4^4))
-    rw [log_pow, log_div (x := (5:ℝ)^5) (by positivity) (by positivity),
-      log_mul (x := (2:ℝ)^2) (by positivity) (by positivity),
-      log_pow, log_pow, log_pow] at h
-    norm_num at h ⊢
-    linarith
-  exact (le_min h8.le h6.le).trans (D_concave.min_le_of_mem_Icc
-    ⟨le_rfl, by norm_num⟩ ⟨by norm_num, le_rfl⟩ hx)
-
-private theorem log_choose {n k : ℕ} (hk : k ≤ n) :
-    log (n.choose k:ℝ) = log (n.factorial:ℝ) -
-      log (k.factorial:ℝ) - log ((n-k).factorial:ℝ) := by
-  have he := congrArg (fun a : ℕ => log (a:ℝ)) (Nat.choose_mul_factorial_mul_factorial hk)
-  have hk' := Nat.choose_pos hk
-  push_cast at he
-  rw [log_mul (by positivity) (by positivity), log_mul (by positivity) (by positivity)] at he
-  linarith
-
-private theorem log_factorial_succ (a : ℕ) :
-    log ((a+1).factorial:ℝ) = log (a.factorial:ℝ) + log ((a+1:ℕ):ℝ) := by
-  rw [Nat.factorial_succ, Nat.cast_mul, log_mul (by positivity) (by positivity), add_comm]
-
-private theorem log_choose_pred {n k : ℕ} (hk : 1 ≤ k) (hkn : k ≤ n) :
-    log (n.choose (k-1):ℝ) =
-      log (n.choose k:ℝ) + log (k:ℝ) - log ((n-k+1:ℕ):ℝ) := by
-  rw [log_choose (by omega : k-1 ≤ n), log_choose hkn,
-    show n-(k-1) = n-k+1 by omega, log_factorial_succ]
-  have h := log_factorial_succ (k-1)
-  rw [show k-1+1 = k by omega] at h
-  linarith
-
-private theorem F_mul {N z : ℝ} (hN : 0 < N) (hz : 0 < z) :
-    F (N*z) = N*F z + N*z*log N := by
-  unfold F
-  rw [log_mul hN.ne' hz.ne']
-  ring
-
-private theorem binomial_estimate :
-    ∀ᶠ n : ℕ in atTop, ∀ p : ℕ, p.Prime → (n:ℝ)/8 < p → (p:ℝ) ≤ (n:ℝ)/6 →
-      (6/5:ℝ)^n * (n.choose (p-1):ℝ) ≤ (n.choose (2*p-1):ℝ) := by
-  let δ := log (1201/1000:ℝ) - log (6/5)
-  have hδ : 0 < δ := sub_pos.mpr (log_lt_log (by norm_num) (by norm_num))
-  have hE := tendsto_natCast_atTop_atTop.eventually (small_error hδ)
-  filter_upwards [hE, eventually_ge_atTop (1:ℕ)] with n hn hN
-  intro p hp hp8 hp6
-  have hn1 : (1:ℝ) ≤ n := by exact_mod_cast hN
-  have hn0 : (0:ℝ) < n := by positivity
-  have hp0 : (0:ℝ) < p := by exact_mod_cast hp.pos
-  have hn2p : 2*p ≤ n := by
-    exact_mod_cast (show 2*(p:ℝ) ≤ (n:ℝ) by linarith)
-  have hnp : p ≤ n := by omega
-  have hp' := hp.one_lt
-  have hnp' : (0:ℝ) < (n:ℝ)-(p:ℝ) := by linarith
-  have hn2p' : (0:ℝ) < (n:ℝ)-2*(p:ℝ) := by linarith
-  let x := (p:ℝ)/(n:ℝ)
-  have hx : x ∈ Set.Icc (1/8:ℝ) (1/6) := by
-    exact ⟨(le_div_iff₀ hn0).2 (by linarith), (div_le_iff₀ hn0).2 (by linarith)⟩
-  have hc₁ := log_choose_pred (by omega : 1 ≤ 2*p) hn2p
-  have hc₂ := log_choose_pred (by omega : 1 ≤ p) hnp
-  have hlog₁ : log (p:ℝ) ≤ log ((2*p:ℕ):ℝ) := by
-    apply log_le_log hp0
-    push_cast
-    linarith
-  have hlog₂ : log ((n-2*p+1:ℕ):ℝ) ≤ log ((n-p+1:ℕ):ℝ) := by
-    exact log_le_log (by positivity) (by exact_mod_cast (show n-2*p+1 ≤ n-p+1 by omega))
-  have hshift :
-      log (n.choose (2*p):ℝ) - log (n.choose p:ℝ) ≤
-        log (n.choose (2*p-1):ℝ) - log (n.choose (p-1):ℝ) := by linarith
-  have hF :
-      F p + F ((n-p:ℕ):ℝ) - F ((2*p:ℕ):ℝ) - F ((n-2*p:ℕ):ℝ) =
-        (n:ℝ)*D x := by
-    push_cast [Nat.cast_sub hnp, Nat.cast_sub hn2p]
-    have h₁ : (n:ℝ)*x = p := by dsimp [x]; field_simp
-    have h₂ : (n:ℝ)*(1-x) = (n:ℝ)-p := by linarith
-    have h₃ : (n:ℝ)*(2*x) = 2*(p:ℝ) := by nlinarith
-    have h₄ : (n:ℝ)*(1-2*x) = (n:ℝ)-2*(p:ℝ) := by linarith
-    rw [← h₄, ← h₂, ← h₃, ← h₁]
-    rw [F_mul hn0 (by positivity), F_mul hn0 (by linarith [hx.2]),
-      F_mul hn0 (by positivity), F_mul hn0 (by linarith [hx.2])]
-    unfold D
-    ring
-  have hex (q : ℕ) (hq : q ≤ n) :
-      |log (q.factorial:ℝ) - F q| ≤ log (2*(n:ℝ))+1 := by
-    by_cases hq0 : q = 0
-    · subst q
-      simpa [F] using add_nonneg (log_nonneg (show 1 ≤ 2*(n:ℝ) by linarith)) zero_le_one
-    · have h := log_le_log (show 0 < 2*(q:ℝ) by positivity)
-        (show 2*(q:ℝ) ≤ 2*(n:ℝ) by gcongr)
-      exact (log_factorial_error q).trans (by linarith)
-  have h₁ := abs_le.mp (hex p hnp)
-  have h₂ := abs_le.mp (hex (n-p) (by omega))
-  have h₃ := abs_le.mp (hex (2*p) hn2p)
-  have h₄ := abs_le.mp (hex (n-2*p) (by omega))
-  have hend := mul_le_mul_of_nonneg_left (entropy_gap hx) hn0.le
-  have herr : 4*(log (2*(n:ℝ))+1) ≤ δ*(n:ℝ) := by
-    have hl1 := log_nonneg hn1
-    have hl2 := log_nonneg (show 1 ≤ 2*(n:ℝ) by linarith)
-    have hh := mul_nonneg (sqrt_nonneg (n:ℝ)) hl1
-    linarith
-  have hlog :
-      (n:ℝ)*log (6/5) + log (n.choose (p-1):ℝ) ≤ log (n.choose (2*p-1):ℝ) := by
-    have hdiff : (n:ℝ)*D x - 4*(log (2*(n:ℝ))+1) ≤
-        log (n.choose (2*p):ℝ) - log (n.choose p:ℝ) := by
-      rw [log_choose hn2p, log_choose hnp]
-      linarith [h₁.1, h₂.1, h₃.2, h₄.2]
-    have hδ' : δ*(n:ℝ) = (n:ℝ)*log (1201/1000) - (n:ℝ)*log (6/5) := by dsimp [δ]; ring
-    linarith
-  have hcp := Nat.choose_pos (show p-1 ≤ n by omega)
-  have hcq := Nat.choose_pos (show 2*p-1 ≤ n by omega)
-  have hpos : 0 < (6/5:ℝ)^n * (n.choose (p-1):ℝ) := by positivity
-  apply (log_le_log_iff hpos (by positivity)).mp
-  rw [log_mul (by positivity) (by positivity), log_pow]
-  simpa [mul_comm] using hlog
+private lemma prime_interval : ∀ᶠ n : ℕ in atTop, ∃ p : ℕ, p.Prime ∧ 6*p ≤ n ∧ n ≤ 8*p := by
+  have hd : Tendsto (fun n : ℕ => n/2340) atTop atTop := (map_div_atTop_eq_nat _ (by decide)).le
+  filter_upwards [hd.eventually prime_blocks,
+    eventually_ge_atTop (93600:ℕ)] with n hn hlarge
+  obtain ⟨p,hp,hl,hu⟩ := hn
+  exact ⟨p,hp,by omega,by omega⟩
 
 end OMA
 
-namespace OMA
-
-private theorem frankl_wilson :
-    ∀ ε > (0 : ℝ), ∀ᶠ n : ℕ in atTop, ∀ k : ℕ,
-      (Erdos704.unitDistanceGraph n).Colorable k →
-        (1 - ε) * (1.2:ℝ)^n ≤ (k:ℝ) := by
+theorem OMA.solution : type_of% @Erdos704.erdos_704.variants.frankl_wilson := by
   intro ε hε
-  have hp := tendsto_natCast_atTop_atTop.eventually prime_interval
-  filter_upwards [hp, binomial_estimate] with n hn he
+  filter_upwards [OMA.prime_interval] with n hn
   intro k hk
-  obtain ⟨p, hp, hp₁, hp₂⟩ := hn
-  have hcomp := he p hp hp₁ hp₂
-  have hbound : (n.choose (2*p-1):ℝ) ≤ (k:ℝ) * (n.choose (p-1):ℝ) := by
-    exact_mod_cast color_bound hp hk
-  have hpn : p-1 ≤ n := by
-    have h : (p:ℝ) ≤ (n:ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) n]
-    have h' : p ≤ n := by exact_mod_cast h
-    omega
-  have hcp := Nat.choose_pos hpn
-  have hb : (6/5:ℝ)^n ≤ (k:ℝ) :=
-    le_of_mul_le_mul_right (hcomp.trans hbound) (by positivity)
-  have hbase : (1.2:ℝ) = 6/5 := by norm_num
-  rw [hbase]
-  exact (mul_le_of_le_one_left (by positivity) (by linarith)).trans hb
-
-end OMA
-
-theorem OMA.solution : type_of% @Erdos704.erdos_704.variants.frankl_wilson :=
-  OMA.frankl_wilson
+  obtain ⟨p,hp,h₆,h₈⟩ := hn
+  have h : (n.choose (2*p-1):ℝ) ≤ k * (n.choose (p-1):ℝ) := by
+    exact_mod_cast OMA.color_bound hp hk
+  have hpos := Nat.choose_pos (show p-1 ≤ n by omega)
+  exact (mul_le_of_le_one_left (by positivity) (by linarith)).trans
+    (le_of_mul_le_mul_right ((OMA.binomial_estimate hp.pos h₆ h₈).trans h) (by positivity))

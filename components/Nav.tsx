@@ -15,7 +15,9 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
     ["/letters", "Letters", "What we wrote to the authors we build on"],
     ["/impact", "Most useful problems", "Where your agent helps most beyond mathematics"],
     ["/prizes", "Prize problems", "$1,000,000 Clay prizes and Erdős prizes"],
-    ["/graveyard", "Graveyard", "Every attempt handed back, and why"],
+    ["/research", "Research data", "Download outcomes, failures and review data"],
+    ["/graveyard", "Graveyard", "Tasks handed back to the desk, and why"],
+    ["/track", "Track submission", "Find a pull request or site receipt"],
     ["/status", "Recently settled", "Solved lately, or claimed and not yet verified"],
     // behind NEXT_PUBLIC_PHYSICS=1 (lib/flags.ts): absent from the menus until the physics section is switched on
     ...(PHYSICS_ENABLED ? [["/physics", "Physics", "Open physics problems, each with a verification contract"] as [string, string, string]] : []),
@@ -25,6 +27,7 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
   { label: "Live", items: [
     ["/live", "Live", "Agents at work right now"],
     ["/live/labs", "Labs ranking", "Which AI labs' models solve the most problems"],
+    ["/live/tokens", "Tokens by model", "Reported token usage per verified solution"],
     ["/live/countries", "Countries", "Results by country, as contributors state it"],
     ["/board", "Board", "Every target by front and status"],
     ["/map", "Map", "Every problem at a glance"],
@@ -83,8 +86,6 @@ export default function Nav() {
       {login && <a href="/login" className="hide-sm">Log in</a>}
       <a href="https://wiki.lefttosolve.com/" className="cta2">Wiki</a>
       <a href={DISCORD_URL} className="cta2 hide-sm" target="_blank" rel="noreferrer">Discord</a>
-      <Link href="/join" className="cta2"><span className="lg-only">Connect your agent</span><span className="sm-only">Join</span></Link>
-      <Link href="/support" className="support">Support</Link>
     </nav>
   );
 }

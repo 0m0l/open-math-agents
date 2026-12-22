@@ -1,75 +1,48 @@
 import OMAStatements.S_mo_177482
 import Mathlib
 
-def M177482P : Subgroup ℂˣ where
-  carrier := {z | ∃ n : ℕ, z ^ (2 ^ n) = 1}
-  mul_mem' := by
-    rintro a b ⟨m, hm⟩ ⟨n, hn⟩
-    have h1 : a ^ (2 ^ (m + n)) = 1 := by rw [pow_add, pow_mul, hm, one_pow]
-    have h2 : b ^ (2 ^ (m + n)) = 1 := by rw [pow_add, mul_comm, pow_mul, hn, one_pow]
-    exact ⟨m + n, by rw [mul_pow, h1, h2, one_mul]⟩
+private def G : Subgroup ℂˣ where
+  carrier := {x | ∃ n : ℕ, x ^ (2^n) = 1}
   one_mem' := ⟨0, by simp⟩
-  inv_mem' := by
-    rintro a ⟨n, hn⟩
-    exact ⟨n, by rw [inv_pow, hn, inv_one]⟩
+  mul_mem' := by
+    rintro x y ⟨m, hm⟩ ⟨n, hn⟩
+    exact ⟨m+n, by rw [mul_pow, pow_add, pow_mul, hm, one_pow, Nat.mul_comm, pow_mul, hn, one_pow, mul_one]⟩
+  inv_mem' := by rintro x ⟨n, hn⟩; exact ⟨n, by simp [hn]⟩
 
-theorem M177482ord (x : ℂ) (hx : ∃ n : ℕ, x ^ (2 ^ n) = 1) : ∃ a : ℕ, orderOf x = 2 ^ a := by
-  obtain ⟨n, hn⟩ := hx
-  obtain ⟨a, -, ha⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 (orderOf_dvd_of_pow_eq_one hn)
-  exact ⟨a, ha⟩
+private lemma ord (x : G) : ∃ n : ℕ, orderOf x = 2^n := by
+  obtain ⟨m, hm⟩ := x.property
+  have h : orderOf x ∣ 2^m := orderOf_dvd_of_pow_eq_one (Subtype.ext hm)
+  exact (Nat.dvd_prime_pow Nat.prime_two).mp h |>.imp fun n hn => hn.2
 
-theorem M177482key (x y : ℂ) (hx : ∃ n : ℕ, x ^ (2 ^ n) = 1) (hy : ∃ n : ℕ, y ^ (2 ^ n) = 1) :
-    (∃ i : ℕ, y ^ i = x) ∨ (∃ i : ℕ, x ^ i = y) := by
-  obtain ⟨a, ha⟩ := M177482ord x hx
-  obtain ⟨b, hb⟩ := M177482ord y hy
-  rcases le_total a b with hab | hab
-  · left
-    have hxy : x ^ orderOf y = 1 := by
-      rw [hb]
-      obtain ⟨c, hc⟩ := Nat.pow_dvd_pow 2 hab
-      rw [hc, pow_mul, ← ha, pow_orderOf_eq_one, one_pow]
-    have : NeZero (orderOf y) := ⟨by rw [hb]; positivity⟩
-    obtain ⟨i, -, hi⟩ := (IsPrimitiveRoot.orderOf y).eq_pow_of_pow_eq_one hxy
-    exact ⟨i, hi⟩
-  · right
-    have hxy : y ^ orderOf x = 1 := by
-      rw [ha]
-      obtain ⟨c, hc⟩ := Nat.pow_dvd_pow 2 hab
-      rw [hc, pow_mul, ← hb, pow_orderOf_eq_one, one_pow]
-    have : NeZero (orderOf x) := ⟨by rw [ha]; positivity⟩
-    obtain ⟨i, -, hi⟩ := (IsPrimitiveRoot.orderOf x).eq_pow_of_pow_eq_one hxy
-    exact ⟨i, hi⟩
+private lemma infG : Infinite G := by
+  by_contra! hf
+  letI := hf
+  letI := Fintype.ofFinite G
+  have hz := Complex.isPrimitiveRoot_exp (2^Fintype.card G) (by positivity)
+  let u := Units.mk0 _ (hz.ne_zero (by positivity))
+  let x : G := ⟨u, Fintype.card G, Units.ext hz.pow_eq_one⟩
+  have hx := pow_card_eq_one (x := x)
+  have hd := hz.dvd_of_pow_eq_one _ (congrArg (fun a : G => a.val.val) hx)
+  exact (Nat.not_dvd_of_pos_of_lt Fintype.card_pos Nat.lt_two_pow_self) hd
 
-theorem M177482mem (g : M177482P) : ∃ n : ℕ, ((g : ℂˣ) : ℂ) ^ (2 ^ n) = 1 := by
-  obtain ⟨n, hn⟩ := g.2
-  exact ⟨n, by rw [← Units.val_pow_eq_pow_val, hn, Units.val_one]⟩
+private lemma comp (x y : G) (h : orderOf x ∣ orderOf y) : x ∈ Subgroup.zpowers y := by
+  have hy := ord y
+  obtain ⟨n, hn⟩ := hy
+  have hp : 0 < orderOf y := by rw [hn]; positivity
+  have hh : (x.val.val) ^ orderOf y = 1 := by exact congrArg (fun a : G => a.val.val) ((orderOf_dvd_iff_pow_eq_one).mp h)
+  have prim : IsPrimitiveRoot y.val.val (orderOf y) := ((IsPrimitiveRoot.orderOf y).map_of_injective (f := G.subtype) Subtype.val_injective).map_of_injective (f := Units.coeHom ℂ) Units.val_injective
+  letI : NeZero (orderOf y) := ⟨hp.ne'⟩ 
+  obtain ⟨i, hi, he⟩ := prim.eq_pow_of_pow_eq_one hh
+  exact ⟨i, by exact Subtype.ext (Units.ext (by simpa using he))⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_177482.main := by
-  refine ⟨M177482P, ?_, ?_⟩
-  · let f : ℕ → M177482P := fun n =>
-      ⟨Units.mk0 (Complex.exp (2 * Real.pi * Complex.I / ((2 ^ n : ℕ) : ℂ)))
-        (Complex.exp_ne_zero _),
-        ⟨n, Units.ext (by
-          rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one]
-          exact (Complex.isPrimitiveRoot_exp _ (by positivity)).pow_eq_one)⟩⟩
-    refine Infinite.of_injective f ?_
-    intro a b hab
-    have e := congrArg (fun g : M177482P => ((g : ℂˣ) : ℂ)) hab
-    simp only [f, Units.val_mk0] at e
-    have h1 := Complex.isPrimitiveRoot_exp (2 ^ a) (by positivity)
-    have h2 := Complex.isPrimitiveRoot_exp (2 ^ b) (by positivity)
-    rw [e] at h1
-    exact Nat.pow_right_injective (le_refl 2) (h1.unique h2)
-  · intro H K
-    by_cases hHK : H ≤ K
-    · exact Or.inl hHK
-    · right
-      intro k hk
-      obtain ⟨h, hH, hK⟩ := SetLike.not_le_iff_exists.1 hHK
-      rcases M177482key _ _ (M177482mem k) (M177482mem h) with ⟨i, hi⟩ | ⟨i, hi⟩
-      · have : k = h ^ i := by
-          apply Subtype.ext; apply Units.ext; simpa using hi.symm
-        rw [this]; exact H.pow_mem hH i
-      · have : h = k ^ i := by
-          apply Subtype.ext; apply Units.ext; simpa using hi.symm
-        exact absurd (this ▸ K.pow_mem hk i) hK
+  refine ⟨G, infG, ?_⟩
+  intro H K
+  by_contra! h
+  obtain ⟨x, hx, hx'⟩ := Set.not_subset.mp h.1
+  obtain ⟨y, hy, hy'⟩ := Set.not_subset.mp h.2
+  obtain ⟨m, hm⟩ := ord x
+  obtain ⟨n, hn⟩ := ord y
+  rcases le_total m n with hh | hh
+  · exact hx' ((Subgroup.zpowers_le.mpr hy) (comp x y (by rw [hm,hn]; exact pow_dvd_pow _ hh)))
+  · exact hy' ((Subgroup.zpowers_le.mpr hx) (comp y x (by rw [hn,hm]; exact pow_dvd_pow _ hh)))

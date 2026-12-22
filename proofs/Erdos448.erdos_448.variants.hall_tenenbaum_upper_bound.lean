@@ -1,5 +1,10 @@
 import FormalConjectures.ErdosProblems.«448»
 import Mathlib
+open Finset renaming mem_filter → 𝒞,sum_le_sum → 𝒢,range → 𝒥,sum_le_sum_of_subset_of_nonneg → 𝒦,mul_sum → 𝒬,sum_congr → 𝒱,sum_add_distrib → 𝒳,mem_powerset → 𝒴,sum_comm → 𝒵,sum_nonneg → 𝒶,mem_Icc → 𝒷,prod_nonneg → 𝒸,mem_product → 𝒻,sum_filter → 𝒽,Icc → 𝒾,sum_const → 𝒿,mem_range → 𝓀,mem_image → 𝓁,card_le_card → 𝓃,mem_sdiff → 𝓅,prod_div_distrib → 𝓆,sum_image → 𝓉,prod_congr → 𝓑,mem_sigma → 𝓒,Ico → 𝓔,card_biUnion_le → 𝓖,prod_one_add → 𝓘,mem_biUnion → 𝓜,prod_const → 𝓠,mem_erase → 𝓣,prod_dvd_prod_of_subset → 𝓥,card_pos → 𝓦,sum_sub_distrib → 𝓬,mem_union_right → 𝓭,sum_range_succ → 𝓮,mem_union_left → 𝓯,single_le_sum → 𝓱,filter_subset → 𝓲,card_image_le → 𝓳,prod_filter → 𝓺,card_range → 𝓾,sum_sigma → 𝓿,prod_pos → 𝔃,sum_mul → 𝔇,mem_coe → 𝔈,mem_Ico → 𝔉,le_sup → 𝔊,sup_mem_of_nonempty → 𝔗,sup_empty → 𝔘,sum_union_inter → 𝔙,sum_sigma' → 𝔚,sum_range_reflect → 𝔛,sum_range_add_sum_Ico → 𝔜,sum_mul_sq_le_sq_mul_sq → 𝔞,sum_ite_eq' → 𝔟,sum_insert → 𝔡,sum_empty → 𝔢,sum_Ico_eq_sum_range → 𝔣,sdiff_subset → 𝔤,range_mono → 𝔥,prod_union → 𝔦,prod_sum → 𝔧,prod_subset → 𝔨,prod_singleton → 𝔩,prod_le_prod_of_subset_of_le_one → 𝔪,prod_le_prod → 𝔫,prod_le_one → 𝔬,prod_eq_zero → 𝔭,prod_attach → 𝔮,mul_prod_erase → 𝔯,mem_union → 𝔰,mem_pi → 𝔱,mem_of_mem_erase → 𝔲,mem_image_of_mem → 𝔳,image_subset_image → 𝔴,image_subset_iff → 𝔵,dvd_prod_of_mem → 𝔶,disjoint_left → 𝔷,card_union_le → 𝔸,card_product → 𝔹,card_powerset → 𝔾,card_image_of_injective → 𝕀,card_filter_le → 𝕁,card_erase_add_one → 𝕂,card_eq_sum_card_image → 𝕃,card_eq_sum_card_fiberwise → 𝕄,Ico_eq_empty_of_le → 𝕆
+open Nat renaming primesLE → 𝒜,prime_of_mem_primeFactors → 𝒩,mem_primesLE → 𝒪,cast_nonneg → 𝒯,prod_primeFactors_of_squarefree → 𝒰,dvd_of_mem_primeFactors → 𝒲,pos_of_ne_zero → 𝒹,mem_divisors → 𝓂,mul_comm → 𝓇,cast_div_le → 𝓈,mul_div_cancel' → 𝓊,le_of_dvd → 𝓋,pos_of_mem_divisors → 𝓌,dvd_div_iff_mul_dvd → 𝓍,coprime_of_squarefree_mul → 𝓎,squarefree_mul → 𝓏,eq_zero_or_pos → 𝓐,cast_prod → 𝓓,le_div_iff_mul_le → 𝓗,cast_ofNat → 𝓙,one_mem_divisors → 𝓚,mem_primeFactors → 𝓛,card_multiples → 𝓢,primeFactors → 𝓨,le_of_mem_primeFactors → 𝓪,support_factorization → 𝓫,le_mul_of_pos_right → 𝓰,lt_or_ge → 𝓴,le_floor → 𝓵,floor_le → 𝓶,cast_mul → 𝓷,primeFactors_mono → 𝓸,pos_of_dvd_of_pos → 𝓹,mul_pos → 𝓻,primeFactors_mul → 𝓼,coprime_one_left → 𝓽,sub_add_cancel → 𝔀,one_le_two_pow → 𝔁,div_mul_cancel → 𝔂,factorial_pos → 𝔄,card_divisors → 𝔅,cast_pow → 𝔎,cast_one → 𝔏,cast_add → 𝔐,div_pos → 𝔑,find → 𝔓
+open Nat.Coprime renaming mul_right → 𝓩,mul_left → 𝔒
+open Set renaming InjOn → 𝓧
+
 
 /-!
 # The Hall–Tenenbaum upper bound for dyadic divisor occupancy
@@ -34,9 +39,9 @@ theorem q89 (n : ℕ) : 0 < n →
     intro _
     by_cases hk1 : k = 1
     · subst hk1
-      refine ⟨1, p, one_pos, by simp, Nat.coprime_one_left p, hp.squarefree, ?_⟩
+      refine ⟨1, p, one_pos, by simp, 𝓽                    p, hp.squarefree, ?_⟩
       intro q hq hqd
-      have := Nat.le_of_dvd one_pos hqd
+      have := 𝓋             one_pos hqd
       have := hq.two_le
       omega
     · refine ⟨p ^ k, 1, pow_pos hp.pos k, by simp, Nat.coprime_one_right _, squarefree_one, ?_⟩
@@ -47,9 +52,9 @@ theorem q89 (n : ℕ) : 0 < n →
   | zero => intro h; exact absurd h (lt_irrefl 0)
   | one =>
     intro _
-    refine ⟨1, 1, one_pos, by simp, Nat.coprime_one_left 1, squarefree_one, ?_⟩
+    refine ⟨1, 1, one_pos, by simp, 𝓽                    1, squarefree_one, ?_⟩
     intro q hq hqd
-    have := Nat.le_of_dvd one_pos hqd
+    have := 𝓋             one_pos hqd
     have := hq.two_le
     omega
   | coprime a b ha hb hab iha ihb =>
@@ -62,9 +67,9 @@ theorem q89 (n : ℕ) : 0 < n →
       (hab.symm.coprime_dvd_right (dvd_mul_left m₁ d₁)).coprime_dvd_left (dvd_mul_right d₂ m₂)
     have hmm : Nat.Coprime m₁ m₂ :=
       (hab.coprime_dvd_right (dvd_mul_left m₂ d₂)).coprime_dvd_left (dvd_mul_left m₁ d₁)
-    refine ⟨d₁ * d₂, m₁ * m₂, Nat.mul_pos hd₁ hd₂, by ring, ?_, ?_, ?_⟩
-    · exact Nat.Coprime.mul_left (Nat.Coprime.mul_right hc₁ h12) (Nat.Coprime.mul_right h21 hc₂)
-    · exact (Nat.squarefree_mul hmm).mpr ⟨hs₁, hs₂⟩
+    refine ⟨d₁ * d₂, m₁ * m₂, 𝓻           hd₁ hd₂, by ring, ?_, ?_, ?_⟩
+    · exact 𝔒                    (𝓩                     hc₁ h12) (𝓩                     h21 hc₂)
+    · exact (𝓏                  hmm).mpr ⟨hs₁, hs₂⟩
     · intro q hq hqd
       rcases (Nat.Prime.dvd_mul hq).mp hqd with h | h
       · exact Dvd.dvd.mul_right (hp₁ q hq h) d₂
@@ -83,13 +88,13 @@ theorem q111 (t : ℝ) : bad t ⊆
   have hn0 : n ≠ 0 := by
     rintro rfl
     simp [tauPlus] at hn
-  obtain ⟨d,m,hd,rfl,hdm,hm,hdf⟩ := q89 n (Nat.pos_of_ne_zero hn0)
+  obtain ⟨d,m,hd,rfl,hdm,hm,hdf⟩ := q89 n (𝒹                  hn0)
   refine ⟨d,m,hd,hdf,rfl,hm,?_⟩
   have hdiv : m.divisors ⊆ (d*m).divisors := by
     intro a ha
-    exact Nat.mem_divisors.mpr ⟨(Nat.mem_divisors.mp ha).1.trans (dvd_mul_left _ _),hn0⟩
-  have hτ : tauPlus m ≤ tauPlus (d*m) := Finset.card_le_card (Finset.image_subset_image hdiv)
-  rw [hdm.card_divisors_mul, Nat.cast_mul, ← mul_assoc] at hn
+    exact 𝓂.mpr                ⟨(𝓂.mp                ha).1.trans (dvd_mul_left _ _),hn0⟩
+  have hτ : tauPlus m ≤ tauPlus (d*m) := 𝓃                   (𝔴                         hdiv)
+  rw [hdm.card_divisors_mul, 𝓷           , ← mul_assoc] at hn
   exact lt_of_le_of_lt (by exact_mod_cast hτ) hn
 
 
@@ -107,8 +112,8 @@ def q52 (n : ℕ) : ℕ :=
   ∑ k ∈ n.divisors.image (Nat.log 2), ((n.divisors.filter (fun d => Nat.log 2 d = k)).card)^2
 
 theorem q105 (n : ℕ) : n.divisors.card ^ 2 ≤ tauPlus n * q52 n := by
-  simpa only [one_mul, one_pow, Finset.sum_const, smul_eq_mul, mul_one,
-    ← Finset.card_eq_sum_card_image, tauPlus, q52] using Finset.sum_mul_sq_le_sq_mul_sq (R := ℕ) (n.divisors.image (Nat.log 2))
+  simpa only [one_mul, one_pow, 𝒿               , smul_eq_mul, mul_one,
+    ← 𝕃                            , tauPlus, q52] using 𝔞                              (R := ℕ) (n.divisors.image (Nat.log 2))
     (fun _ => 1) (fun k => (n.divisors.filter (fun d => Nat.log 2 d = k)).card)
 
 /-- Prime harmonic mass in an interval whose upper endpoint is at most four
@@ -119,9 +124,9 @@ theorem q77 (S : Finset ℕ) {y v : ℝ} (hy : 1 < y) (hyv : y ≤ v)
   have hv : 0 < v := by linarith
   have hlog := log_pos hy
   have hsum : (∑ p ∈ S, (1:ℝ)/p) * (v * log y) ≤ Chebyshev.theta (4*v) := by
-    rw [Finset.sum_mul, Chebyshev.theta_eq_sum_primesLE]
+    rw [𝔇             , Chebyshev.theta_eq_sum_primesLE]
     apply le_trans (b := ∑ p ∈ S, log p)
-    · apply Finset.sum_le_sum
+    · apply 𝒢                
       intro p hp
       obtain ⟨_,hvp,_⟩ := hS p hp
       have hp0 : 0 < (p:ℝ) := hv.trans_le hvp
@@ -129,11 +134,11 @@ theorem q77 (S : Finset ℕ) {y v : ℝ} (hy : 1 < y) (hyv : y ≤ v)
         _ = (v / p) * log y := by ring
         _ ≤ 1 * log y := mul_le_mul_of_nonneg_right ((div_le_one hp0).2 hvp) hlog.le
         _ ≤ _ := by simpa using log_le_log (by linarith : 0 < y) (hyv.trans hvp)
-    · apply Finset.sum_le_sum_of_subset_of_nonneg
+    · apply 𝒦                                    
       · intro p hp
-        exact Nat.mem_primesLE.mpr ⟨Nat.le_floor (hS p hp).2.2,(hS p hp).1⟩
+        exact 𝒪.mpr                ⟨𝓵            (hS p hp).2.2,(hS p hp).1⟩
       · intro p hp _
-        exact log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_le)
+        exact log_nonneg (by exact_mod_cast (𝒪.mp                hp).2.one_le)
   have h := hsum.trans (Chebyshev.theta_le_log4_mul_x (by positivity))
   apply (le_div_iff₀ hlog).2
   apply (mul_le_mul_iff_left₀ hv).mp
@@ -143,126 +148,126 @@ theorem q77 (S : Finset ℕ) {y v : ℝ} (hy : 1 < y) (hyv : y ≤ v)
 theorem q109 (X : ℕ) (f : ℕ → ℝ) (hf : ∀ n, 0 ≤ f n)
     (hs : ∀ n, ¬Squarefree n → f n = 0)
     (hdel : ∀ n, Squarefree n → ∀ p ∈ n.primeFactors, f n ≤ f (n/p)) :
-    (∑ n ∈ Finset.Icc 1 X, f n * log n) ≤
-      log 4 * X * ∑ m ∈ Finset.Icc 1 X, f m / m := by
+    (∑ n ∈ 𝒾          1 X, f n * log n) ≤
+      log 4 * X * ∑ m ∈ 𝒾          1 X, f m / m := by
   classical
-  let I := Finset.Icc 1 X
+  let I := 𝒾          1 X
   let S := I.sigma (fun n => n.primeFactors)
-  let T := I.sigma (fun m => Nat.primesLE (X/m))
+  let T := I.sigma (fun m => 𝒜            (X/m))
   let g (i : Σ _ : ℕ, ℕ) : Σ _ : ℕ, ℕ := ⟨i.1/i.2, i.2⟩
   let F (i : Σ _ : ℕ, ℕ) := f i.1 * log i.2
   have memS {n p : ℕ} (h : (⟨n,p⟩ : Σ _ : ℕ, ℕ) ∈ S) :
       (1 ≤ n ∧ n ≤ X) ∧ p ∈ n.primeFactors := by simpa [S,I] using h
-  have hinj : Set.InjOn g S := by
+  have hinj : 𝓧         g S := by
     rintro ⟨n,p⟩ hn ⟨m,q⟩ hm he
     obtain hpq : p = q := congrArg Sigma.snd he
     subst q
     have hd : n/p = m/p := congrArg Sigma.fst he
-    have hn' := Nat.mul_div_cancel' (Nat.dvd_of_mem_primeFactors (memS hn).2)
-    have hm' := Nat.mul_div_cancel' (Nat.dvd_of_mem_primeFactors (memS hm).2)
+    have hn' := 𝓊                   (𝒲                           (memS hn).2)
+    have hm' := 𝓊                   (𝒲                           (memS hm).2)
     have : n = m := by rw [← hn',hd,hm']
     subst m
     rfl
   have hsub : S.image g ⊆ T := by
     intro i hi
-    obtain ⟨⟨n,p⟩,hn,rfl⟩ := Finset.mem_image.mp hi
+    obtain ⟨⟨n,p⟩,hn,rfl⟩ := 𝓁.mp                hi
     obtain ⟨⟨hn1,hnX⟩,hp⟩ := memS hn
-    have hd := Nat.dvd_of_mem_primeFactors hp
-    have hpr := Nat.prime_of_mem_primeFactors hp
-    have hm : 0 < n/p := Nat.div_pos (Nat.le_of_dvd hn1 hd) hpr.pos
-    exact Finset.mem_sigma.mpr ⟨Finset.mem_Icc.mpr ⟨hm,(Nat.div_le_self ..).trans hnX⟩,
-      Nat.mem_primesLE.mpr ⟨(Nat.le_div_iff_mul_le hm).2 (by change p * (n/p) ≤ X; rwa [Nat.mul_div_cancel' hd]),hpr⟩⟩
+    have hd := 𝒲                           hp
+    have hpr := 𝒩                             hp
+    have hm : 0 < n/p := 𝔑           (𝓋             hn1 hd) hpr.pos
+    exact 𝓒.mpr                ⟨𝒷.mpr              ⟨hm,(Nat.div_le_self ..).trans hnX⟩,
+      𝒪.mpr                ⟨(𝓗                     hm).2 (by change p * (n/p) ≤ X; rwa [𝓊                   hd]),hpr⟩⟩
   calc
     _ ≤ ∑ n ∈ I, ∑ p ∈ n.primeFactors, f (n/p) * log p := by
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro n _
       by_cases hn : Squarefree n
       · have he : log n = ∑ p ∈ n.primeFactors, log p := by
-          conv_lhs => rw [← Nat.prod_primeFactors_of_squarefree hn, Nat.cast_prod]
-          exact log_prod (fun p hp => by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).ne_zero)
-        rw [he, Finset.mul_sum]
-        apply Finset.sum_le_sum
+          conv_lhs => rw [← 𝒰                                   hn, 𝓓            ]
+          exact log_prod (fun p hp => by exact_mod_cast (𝒩                             hp).ne_zero)
+        rw [he, 𝒬             ]
+        apply 𝒢                
         intro p hp
         apply mul_le_mul_of_nonneg_right (hdel n hn p hp)
-        exact log_nonneg (by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).one_le)
+        exact log_nonneg (by exact_mod_cast (𝒩                             hp).one_le)
       · rw [hs n hn, zero_mul]
-        exact Finset.sum_nonneg fun p hp => mul_nonneg (hf _) (log_nonneg
-          (by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).one_le))
-    _ = ∑ i ∈ S.image g, F i := by rw [Finset.sum_image hinj]; exact Finset.sum_sigma' ..
+        exact 𝒶                 fun p hp => mul_nonneg (hf _) (log_nonneg
+          (by exact_mod_cast (𝒩                             hp).one_le))
+    _ = ∑ i ∈ S.image g, F i := by rw [𝓉                hinj]; exact 𝔚                 ..
     _ ≤ ∑ i ∈ T, F i := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg hsub
+      apply 𝒦                                     hsub
       intro i hi _
       exact mul_nonneg (hf _) (log_nonneg (by exact_mod_cast
-        (Nat.mem_primesLE.mp (Finset.mem_sigma.mp hi).2).2.one_le))
+        (𝒪.mp                (𝓒.mp                hi).2).2.one_le))
     _ = ∑ m ∈ I, f m * Chebyshev.theta (X/m : ℕ) := by
-      simp only [T,F,Finset.sum_sigma,Chebyshev.theta_eq_sum_primesLE_log,Finset.mul_sum]
+      simp only [T,F,𝓿               ,Chebyshev.theta_eq_sum_primesLE_log,𝒬             ]
     _ ≤ ∑ m ∈ I, log 4 * X * (f m / m) := by
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro m hm
-      have hm1 := (Finset.mem_Icc.mp hm).1
+      have hm1 := (𝒷.mp              hm).1
       have hm0 : 0 < (m:ℝ) := by exact_mod_cast hm1
-      have hc : ((X/m : ℕ):ℝ) ≤ X / (m:ℝ) := Nat.cast_div_le
+      have hc : ((X/m : ℕ):ℝ) ≤ X / (m:ℝ) := 𝓈              
       calc
         _ ≤ f m * (log 4 * ((X/m : ℕ):ℝ)) :=
           mul_le_mul_of_nonneg_left (Chebyshev.theta_le_log4_mul_x (by positivity)) (hf _)
         _ ≤ f m * (log 4 * (X/(m:ℝ))) :=
           mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hc (by positivity)) (hf _)
         _ = _ := by ring
-    _ = _ := (Finset.mul_sum ..).symm
+    _ = _ := (𝒬              ..).symm
 
 noncomputable def q0 (a : ℕ → ℝ) (n : ℕ) : ℝ :=
   if Squarefree n then ∏ p ∈ n.primeFactors, a p else 0
 
 theorem q62 (X : ℕ) (a : ℕ → ℝ) (ha : ∀ p, 0 ≤ a p) :
-    (∑ n ∈ Finset.Icc 1 X, q0 a n / n) ≤
-      ∏ p ∈ Nat.primesLE X, (1 + a p / p) := by
+    (∑ n ∈ 𝒾          1 X, q0 a n / n) ≤
+      ∏ p ∈ 𝒜            X, (1 + a p / p) := by
   classical
-  let S := (Finset.Icc 1 X).filter Squarefree
+  let S := (𝒾          1 X).filter Squarefree
   let w (s : Finset ℕ) := ∏ p ∈ s, a p / (p:ℝ)
-  have hinj : Set.InjOn Nat.primeFactors S := by
+  have hinj : 𝓧         𝓨                S := by
     intro m hm n hn h
-    have hm' : Squarefree m := (Finset.mem_filter.mp hm).2
-    have hn' : Squarefree n := (Finset.mem_filter.mp hn).2
-    exact (Nat.prod_primeFactors_of_squarefree hm').symm.trans
-      ((congrArg (fun s : Finset ℕ => ∏ p ∈ s, p) h).trans (Nat.prod_primeFactors_of_squarefree hn'))
-  have hsub : S.image Nat.primeFactors ⊆ (Nat.primesLE X).powerset := by
+    have hm' : Squarefree m := (𝒞.mp                 hm).2
+    have hn' : Squarefree n := (𝒞.mp                 hn).2
+    exact (𝒰                                   hm').symm.trans
+      ((congrArg (fun s : Finset ℕ => ∏ p ∈ s, p) h).trans (𝒰                                   hn'))
+  have hsub : S.image 𝓨                ⊆ (𝒜            X).powerset := by
     intro t ht
-    obtain ⟨n,hn,rfl⟩ := Finset.mem_image.mp ht
-    apply Finset.mem_powerset.mpr
+    obtain ⟨n,hn,rfl⟩ := 𝓁.mp                ht
+    apply 𝒴.mpr                  
     intro p hp
-    exact Nat.mem_primesLE.mpr ⟨(Nat.le_of_mem_primeFactors hp).trans
-      (Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1).2, Nat.prime_of_mem_primeFactors hp⟩
+    exact 𝒪.mpr                ⟨(𝓪                          hp).trans
+      (𝒷.mp              (𝒞.mp                 hn).1).2, 𝒩                             hp⟩
   calc
     _ = ∑ n ∈ S, w n.primeFactors := by
       dsimp only [S]
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
+      rw [𝒽                ]
+      apply 𝒱                rfl
       intro n _
       by_cases hn : Squarefree n
-      · simp only [w, q0, if_pos hn, Finset.prod_div_distrib]
-        rw [← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree hn]
+      · simp only [w, q0, if_pos hn, 𝓆                      ]
+        rw [← 𝓓            , 𝒰                                   hn]
       · simp [q0, hn]
-    _ = ∑ t ∈ S.image Nat.primeFactors, w t := (Finset.sum_image hinj).symm
-    _ ≤ ∑ t ∈ (Nat.primesLE X).powerset, w t :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ =>
-        Finset.prod_nonneg (fun p _ => div_nonneg (ha p) (Nat.cast_nonneg _)))
-    _ = _ := (Finset.prod_one_add _).symm
+    _ = ∑ t ∈ S.image 𝓨               , w t := (𝓉                hinj).symm
+    _ ≤ ∑ t ∈ (𝒜            X).powerset, w t :=
+      𝒦                                     hsub (fun _ _ _ =>
+        𝒸                  (fun p _ => div_nonneg (ha p) (𝒯               _)))
+    _ = _ := (𝓘                   _).symm
 
 theorem q78 (X : ℕ) (a : ℕ → ℝ) (ha : ∀ p, 0 ≤ a p) (ha' : ∀ p, a p ≤ 1) :
-    (∑ n ∈ Finset.Icc 1 X, q0 a n * log n) ≤
-      log 4 * X * ∏ p ∈ Nat.primesLE X, (1 + a p / p) := by
+    (∑ n ∈ 𝒾          1 X, q0 a n * log n) ≤
+      log 4 * X * ∏ p ∈ 𝒜            X, (1 + a p / p) := by
   refine (q109 X (q0 a) ?_ ?_ ?_).trans ?_
   · intro n
     unfold q0
     split
-    · exact Finset.prod_nonneg (fun p _ => ha p)
+    · exact 𝒸                  (fun p _ => ha p)
     · rfl
   · intro n hn
     simp [q0, hn]
   · intro n hn p hp
-    have hd := Nat.div_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hp)
+    have hd := Nat.div_dvd_of_dvd (𝒲                           hp)
     simp only [q0, if_pos hn, if_pos (hn.squarefree_of_dvd hd)]
-    exact Finset.prod_le_prod_of_subset_of_le_one (Nat.primeFactors_mono hd hn.ne_zero)
+    exact 𝔪                                       (𝓸                     hd hn.ne_zero)
       (fun i _ => ha i) (fun i _ _ => ha' i)
 
   · exact mul_le_mul_of_nonneg_left (q62 X a ha) (by positivity)
@@ -272,7 +277,7 @@ primes. Taking constant local weight z−1 gives the upper tail of the number
 of small prime factors. -/
 theorem q106 (X : ℕ) (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime)
     (a : ℕ → ℝ) (ha : ∀ p, 0 ≤ a p) :
-    (∑ i ∈ Finset.range X, ∏ p ∈ P, (1 + if p ∣ i+1 then a p else 0)) ≤
+    (∑ i ∈ 𝒥            X, ∏ p ∈ P, (1 + if p ∣ i+1 then a p else 0)) ≤
       X * ∏ p ∈ P, (1 + a p / p) := by
   classical
   have hlocal (D : Finset ℕ) (hD : D ∈ P.powerset) (i : ℕ) :
@@ -280,26 +285,26 @@ theorem q106 (X : ℕ) (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime)
         if (∏ p ∈ D, p) ∣ i+1 then ∏ p ∈ D, a p else 0 := by
     by_cases h : ∀ p ∈ D, p ∣ i+1
     · have hsub : D ⊆ (i+1).primeFactors :=
-        fun p hp => Nat.mem_primeFactors.mpr ⟨hP p (Finset.mem_powerset.mp hD hp),h p hp,by omega⟩
-      have hdiv := (Finset.prod_dvd_prod_of_subset _ _ (fun p : ℕ => p) hsub).trans
+        fun p hp => 𝓛.mpr                    ⟨hP p (𝒴.mp                   hD hp),h p hp,by omega⟩
+      have hdiv := (𝓥                              _ _ (fun p : ℕ => p) hsub).trans
         (Nat.prod_primeFactors_dvd _)
       rw [if_pos hdiv]
-      exact Finset.prod_congr rfl fun p hp => if_pos (h p hp)
+      exact 𝓑                 rfl fun p hp => if_pos (h p hp)
     · push Not at h
       obtain ⟨p,hp,hnd⟩ := h
       have hnot : ¬(∏ p ∈ D, p) ∣ i+1 := fun hd =>
-        hnd ((Finset.dvd_prod_of_mem (fun k : ℕ => k) hp).trans hd)
+        hnd ((𝔶                      (fun k : ℕ => k) hp).trans hd)
       rw [if_neg hnot]
-      exact Finset.prod_eq_zero hp (if_neg hnd)
-  simp_rw [Finset.prod_one_add]
-  rw [Finset.sum_comm, Finset.mul_sum]
-  apply Finset.sum_le_sum
+      exact 𝔭                   hp (if_neg hnd)
+  simp_rw [𝓘                  ]
+  rw [𝒵              , 𝒬             ]
+  apply 𝒢                
   intro D hD
-  simp_rw [hlocal D hD, ← Finset.sum_filter]
-  rw [Finset.sum_const, nsmul_eq_mul, Nat.card_multiples, Finset.prod_div_distrib, ← Nat.cast_prod]
+  simp_rw [hlocal D hD, ← 𝒽                ]
+  rw [𝒿               , nsmul_eq_mul, 𝓢                 , 𝓆                      , ← 𝓓            ]
   calc
     _ ≤ ((X:ℝ) / (∏ p ∈ D, p : ℕ)) * ∏ p ∈ D, a p :=
-      mul_le_mul_of_nonneg_right Nat.cast_div_le (Finset.prod_nonneg fun p _ => ha p)
+      mul_le_mul_of_nonneg_right 𝓈               (𝒸                  fun p _ => ha p)
     _ = _ := by ring
 
 end OMA.HT448
@@ -312,12 +317,12 @@ open Real Finset
 
 theorem q35 (N : ℕ) :
     log (N.factorial : ℝ) =
-      ∑ p ∈ Nat.primesLE N, ((N.factorial.factorization p : ℕ) : ℝ) * log p := by
+      ∑ p ∈ 𝒜            N, ((N.factorial.factorization p : ℕ) : ℝ) * log p := by
   rw [log_nat_eq_sum_factorization]
   apply Finsupp.sum_of_support_subset
   · intro p hp
-    rw [Nat.support_factorization, Nat.mem_primeFactors] at hp
-    rw [Nat.mem_primesLE]
+    rw [𝓫                        , 𝓛                   ] at hp
+    rw [𝒪               ]
     exact ⟨(Nat.Prime.dvd_factorial hp.1).1 hp.2.1, hp.1⟩
   · intro p _
     simp
@@ -331,7 +336,7 @@ theorem q40 {p : ℕ} (hp : p.Prime) (N : ℕ) :
     simp only [mem_Ico, le_refl, true_and]
     have := Nat.log_pos hp.one_lt h
     omega
-  have := Finset.single_le_sum (f := fun i => N / p ^ i) (fun i _ => Nat.zero_le _) h1
+  have := 𝓱                    (f := fun i => N / p ^ i) (fun i _ => Nat.zero_le _) h1
   simpa using this
 
 theorem q46 (N p : ℕ) (hp : 0 < p) :
@@ -343,17 +348,17 @@ theorem q46 (N p : ℕ) (hp : 0 < p) :
   linarith
 
 theorem q79 (N : ℕ) : log (N.factorial : ℝ) ≤ N * log N := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
+  rcases 𝓐                  N with rfl | hN
   · simp
   rw [← log_pow]
-  apply log_le_log (by exact_mod_cast Nat.factorial_pos N)
+  apply log_le_log (by exact_mod_cast 𝔄                 N)
   exact_mod_cast Nat.factorial_le_pow N
 
 theorem q80 (N : ℕ) : N * log N - N ≤ log (N.factorial : ℝ) := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
+  rcases 𝓐                  N with rfl | hN
   · simp
-  have h := pow_div_factorial_le_exp (N : ℝ) (Nat.cast_nonneg N) N
-  have hf : (0 : ℝ) < N.factorial := by exact_mod_cast Nat.factorial_pos N
+  have h := pow_div_factorial_le_exp (N : ℝ) (𝒯               N) N
+  have hf : (0 : ℝ) < N.factorial := by exact_mod_cast 𝔄                 N
   have hNp : (0 : ℝ) < (N : ℝ) ^ N := by positivity
   have h2 := log_le_log (by positivity) h
   rw [log_exp, log_div hNp.ne' hf.ne', log_pow] at h2
@@ -365,12 +370,12 @@ theorem q45 :
   have hs : Summable (fun n : ℕ => 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹) :=
     (summable_nat_rpow_inv.mpr (by norm_num)).mul_left 4
   refine Summable.of_nonneg_of_le (fun n => ?_) (fun n => ?_) hs
-  · rcases Nat.lt_or_ge n 2 with h | h
+  · rcases 𝓴            n 2 with h | h
     · interval_cases n <;> simp
     · have h2 : (2 : ℝ) ≤ n := by exact_mod_cast h
       apply div_nonneg (log_nonneg (by linarith))
       nlinarith
-  · rcases Nat.lt_or_ge n 2 with h | h
+  · rcases 𝓴            n 2 with h | h
     · interval_cases n <;> simp
     · have h2 : (2 : ℝ) ≤ n := by exact_mod_cast h
       have hn : (0 : ℝ) < n := by linarith
@@ -391,31 +396,31 @@ theorem q45 :
 
 /-- Mertens' first theorem, upper half, over the naturals. -/
 theorem sum_log_div_le_nat (N : ℕ) :
-    ∑ p ∈ Nat.primesLE N, log p / p ≤ log N + log 4 := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp only [Nat.primesLE_zero, Finset.sum_empty, Nat.cast_zero, log_zero, zero_add]
+    ∑ p ∈ 𝒜            N, log p / p ≤ log N + log 4 := by
+  rcases 𝓐                  N with rfl | hN
+  · simp only [Nat.primesLE_zero, 𝔢               , Nat.cast_zero, log_zero, zero_add]
     exact log_nonneg (by norm_num)
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-  have key : ∑ p ∈ Nat.primesLE N, log p * ((N : ℝ) / p - 1) ≤ log (N.factorial : ℝ) := by
+  have key : ∑ p ∈ 𝒜            N, log p * ((N : ℝ) / p - 1) ≤ log (N.factorial : ℝ) := by
     rw [q35]
-    apply Finset.sum_le_sum
+    apply 𝒢                
     intro p hp
-    have hpp := (Nat.mem_primesLE.mp hp).2
+    have hpp := (𝒪.mp                hp).2
     have hl : 0 ≤ log p := log_nonneg (by exact_mod_cast hpp.one_lt.le)
     rw [mul_comm]
     apply mul_le_mul_of_nonneg_right _ hl
     calc (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := q46 N p hpp.pos
       _ ≤ _ := by exact_mod_cast q40 hpp N
-  have hsplit : ∑ p ∈ Nat.primesLE N, log p * ((N : ℝ) / p - 1) =
-      N * ∑ p ∈ Nat.primesLE N, log p / p - Chebyshev.theta N := by
-    rw [Chebyshev.theta_eq_sum_primesLE_log, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+  have hsplit : ∑ p ∈ 𝒜            N, log p * ((N : ℝ) / p - 1) =
+      N * ∑ p ∈ 𝒜            N, log p / p - Chebyshev.theta N := by
+    rw [Chebyshev.theta_eq_sum_primesLE_log, 𝒬             , ← 𝓬                     ]
+    apply 𝒱                rfl
     intro p _
     ring
-  have hth := Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg N : (0 : ℝ) ≤ N)
+  have hth := Chebyshev.theta_le_log4_mul_x (𝒯               N : (0 : ℝ) ≤ N)
   have hf := q79 N
   rw [hsplit] at key
-  have : (N : ℝ) * ∑ p ∈ Nat.primesLE N, log p / p ≤ N * (log N + log 4) := by
+  have : (N : ℝ) * ∑ p ∈ 𝒜            N, log p / p ≤ N * (log N + log 4) := by
     nlinarith
   exact le_of_mul_le_mul_left this hNr
 
@@ -427,7 +432,7 @@ theorem q14 (s : Finset ℕ) :
     ∑ p ∈ s, log p / ((p : ℝ) * ((p : ℝ) - 1)) ≤ q21 := by
   apply q45.sum_le_tsum s
   intro n _
-  rcases Nat.lt_or_ge n 2 with h | h
+  rcases 𝓴            n 2 with h | h
   · interval_cases n <;> simp
   · have h2 : (2 : ℝ) ≤ n := by exact_mod_cast h
     apply div_nonneg (log_nonneg (by linarith))
@@ -435,25 +440,25 @@ theorem q14 (s : Finset ℕ) :
 
 /-- Mertens' first theorem, lower half, over the naturals. -/
 theorem q68 (N : ℕ) :
-    log N - 1 - q21 ≤ ∑ p ∈ Nat.primesLE N, log p / p := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
+    log N - 1 - q21 ≤ ∑ p ∈ 𝒜            N, log p / p := by
+  rcases 𝓐                  N with rfl | hN
   · have := q14 ∅
     simp at this ⊢
     linarith
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have key : log (N.factorial : ℝ) ≤
-      ∑ p ∈ Nat.primesLE N, log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) := by
+      ∑ p ∈ 𝒜            N, log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) := by
     rw [q35]
-    apply Finset.sum_le_sum
+    apply 𝒢                
     intro p hp
-    have hpp := (Nat.mem_primesLE.mp hp).2
+    have hpp := (𝒪.mp                hp).2
     have hl : 0 ≤ log p := log_nonneg (by exact_mod_cast hpp.one_lt.le)
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hpp.two_le
     rw [mul_comm]
     apply mul_le_mul_of_nonneg_left _ hl
     have h1 : ((N.factorial.factorization p : ℕ) : ℝ) ≤ ((N / (p - 1) : ℕ) : ℝ) := by
       exact_mod_cast Nat.factorization_factorial_le_div_pred hpp N
-    have h2 : ((N / (p - 1) : ℕ) : ℝ) ≤ (N : ℝ) / ((p - 1 : ℕ) : ℝ) := Nat.cast_div_le
+    have h2 : ((N / (p - 1) : ℕ) : ℝ) ≤ (N : ℝ) / ((p - 1 : ℕ) : ℝ) := 𝓈              
     have h3 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by
       rw [Nat.cast_sub hpp.one_lt.le]; simp
     rw [h3] at h2
@@ -463,17 +468,17 @@ theorem q68 (N : ℕ) :
       field_simp
       ring
     linarith
-  have hsplit : ∑ p ∈ Nat.primesLE N, log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) =
-      N * (∑ p ∈ Nat.primesLE N, log p / p +
-        ∑ p ∈ Nat.primesLE N, log p / ((p : ℝ) * ((p : ℝ) - 1))) := by
-    rw [← Finset.sum_add_distrib, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+  have hsplit : ∑ p ∈ 𝒜            N, log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) =
+      N * (∑ p ∈ 𝒜            N, log p / p +
+        ∑ p ∈ 𝒜            N, log p / ((p : ℝ) * ((p : ℝ) - 1))) := by
+    rw [← 𝒳                     , 𝒬             ]
+    apply 𝒱                rfl
     intro p _
     ring
   rw [hsplit] at key
-  have hK := q14 (Nat.primesLE N)
+  have hK := q14 (𝒜            N)
   have hf := q80 N
-  have : (N : ℝ) * (log N - 1 - q21) ≤ N * ∑ p ∈ Nat.primesLE N, log p / p := by
+  have : (N : ℝ) * (log N - 1 - q21) ≤ N * ∑ p ∈ 𝒜            N, log p / p := by
     nlinarith
   exact le_of_mul_le_mul_left this hNr
 
@@ -486,7 +491,7 @@ theorem q33 : 0 ≤ q21 := by
 noncomputable def q4 : ℝ := log 4 + 1 + q21
 
 theorem q27 (N : ℕ) :
-    |∑ p ∈ Nat.primesLE N, log p / p - log N| ≤ q4 := by
+    |∑ p ∈ 𝒜            N, log p / p - log N| ≤ q4 := by
   have h1 := sum_log_div_le_nat N
   have h2 := q68 N
   have h3 := q33
@@ -494,19 +499,19 @@ theorem q27 (N : ℕ) :
   rw [abs_le]; unfold q4; constructor <;> linarith
 
 theorem q64 (N : ℕ) (f : ℕ → ℝ) :
-    ∑ p ∈ Nat.primesLE (N + 1), f p =
-      (∑ p ∈ Nat.primesLE N, f p) + if (N + 1).Prime then f (N + 1) else 0 := by
+    ∑ p ∈ 𝒜            (N + 1), f p =
+      (∑ p ∈ 𝒜            N, f p) + if (N + 1).Prime then f (N + 1) else 0 := by
   rw [Nat.primesLE_succ]
   split_ifs with h
-  · rw [Finset.sum_insert, add_comm]
+  · rw [𝔡                , add_comm]
     intro hm
-    have := (Nat.mem_primesLE.mp hm).1
+    have := (𝒪.mp                hm).1
     omega
   · simp
 
 theorem q112 (N : ℕ) :
-    (∑ p ∈ Nat.primesLE (N + 1), (1 : ℝ) / p) - ∑ p ∈ Nat.primesLE N, (1 : ℝ) / p =
-      ((∑ p ∈ Nat.primesLE (N + 1), log p / p) - ∑ p ∈ Nat.primesLE N, log p / p) /
+    (∑ p ∈ 𝒜            (N + 1), (1 : ℝ) / p) - ∑ p ∈ 𝒜            N, (1 : ℝ) / p =
+      ((∑ p ∈ 𝒜            (N + 1), log p / p) - ∑ p ∈ 𝒜            N, log p / p) /
         log ((N + 1 : ℕ) : ℝ) := by
   rw [q64, q64]
   split_ifs with h
@@ -539,8 +544,8 @@ theorem q60 {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b ≤ a + 1) :
 
 /-- Partial sums used in the proof of Mertens' second theorem. -/
 noncomputable def q5 (N : ℕ) : ℝ :=
-  (∑ p ∈ Nat.primesLE N, (1 : ℝ) / p) - log (log N) -
-    ((∑ p ∈ Nat.primesLE N, log p / p) - log N) / log N
+  (∑ p ∈ 𝒜            N, (1 : ℝ) / p) - log (log N) -
+    ((∑ p ∈ 𝒜            N, log p / p) - log N) / log N
 
 theorem q96 (N : ℕ) (hN : 2 ≤ N) :
     |q5 (N + 1) - q5 N| ≤
@@ -560,10 +565,10 @@ theorem q96 (N : ℕ) (hN : 2 ≤ N) :
       rw [div_sub_one (by linarith), div_le_iff₀ (by linarith)]
       linarith
     linarith
-  set S0 := ∑ p ∈ Nat.primesLE N, log p / p
-  set S1 := ∑ p ∈ Nat.primesLE (N + 1), log p / p
-  set F0 := ∑ p ∈ Nat.primesLE N, (1 : ℝ) / p
-  set F1 := ∑ p ∈ Nat.primesLE (N + 1), (1 : ℝ) / p
+  set S0 := ∑ p ∈ 𝒜            N, log p / p
+  set S1 := ∑ p ∈ 𝒜            (N + 1), log p / p
+  set F0 := ∑ p ∈ 𝒜            N, (1 : ℝ) / p
+  set F1 := ∑ p ∈ 𝒜            (N + 1), (1 : ℝ) / p
   have hstep : F1 - F0 = (S1 - S0) / b := q112 N
   have hR : |S0 - a| ≤ q4 := q27 N
   have hdiff : q5 (N + 1) - q5 N =
@@ -611,7 +616,7 @@ theorem q63 : 0 ≤ q4 := by
 /-- **Mertens' second theorem** over the naturals: for `N ≥ 2`,
 `|∑_{p ≤ N} 1 / p - log log N| ≤ mertens2NatConst`. -/
 theorem abs_sum_inv_sub_log_log_le_nat (N : ℕ) (hN : 2 ≤ N) :
-    |∑ p ∈ Nat.primesLE N, (1 : ℝ) / p - log (log N)| ≤ mertens2NatConst := by
+    |∑ p ∈ 𝒜            N, (1 : ℝ) / p - log (log N)| ≤ mertens2NatConst := by
   have hN2 : (2 : ℝ) ≤ N := by exact_mod_cast hN
   have hl2 : 0 < log 2 := log_pos (by norm_num)
   have hlN : log 2 ≤ log N := log_le_log (by norm_num) hN2
@@ -619,13 +624,13 @@ theorem abs_sum_inv_sub_log_log_le_nat (N : ℕ) (hN : 2 ≤ N) :
   have hG := q65 N hN
   have hR := q27 N
   have hC := q63
-  have e : ∑ p ∈ Nat.primesLE N, (1 : ℝ) / p - log (log N) =
+  have e : ∑ p ∈ 𝒜            N, (1 : ℝ) / p - log (log N) =
       q5 2 + (q5 N - q5 2) +
-        ((∑ p ∈ Nat.primesLE N, log p / p) - log N) / log N := by
+        ((∑ p ∈ 𝒜            N, log p / p) - log N) / log N := by
     rw [show q5 2 + (q5 N - q5 2) = q5 N by ring]
     unfold q5; ring
   rw [e]
-  have h1 : |((∑ p ∈ Nat.primesLE N, log p / p) - log N) / log N| ≤
+  have h1 : |((∑ p ∈ 𝒜            N, log p / p) - log N) / log N| ≤
       q4 / log 2 := by
     rw [abs_div, abs_of_pos hlN0]
     calc _ ≤ q4 / log N := div_le_div_of_nonneg_right hR hlN0.le
@@ -643,9 +648,9 @@ theorem abs_sum_inv_sub_log_log_le_nat (N : ℕ) (hN : 2 ≤ N) :
     unfold mertens2NatConst; ring
   rw [h3]
   calc _ ≤ |q5 2 + (q5 N - q5 2)| +
-        |((∑ p ∈ Nat.primesLE N, log p / p) - log N) / log N| := abs_add_le _ _
+        |((∑ p ∈ 𝒜            N, log p / p) - log N) / log N| := abs_add_le _ _
     _ ≤ |q5 2| + |q5 N - q5 2| +
-        |((∑ p ∈ Nat.primesLE N, log p / p) - log N) / log N| := by
+        |((∑ p ∈ 𝒜            N, log p / p) - log N) / log N| := by
       gcongr; exact abs_add_le _ _
     _ ≤ _ := by linarith
 
@@ -659,20 +664,20 @@ open Real
 form keeps both prime cutoffs visible. -/
 theorem q49 {X Y : ℕ} (hY : 2 ≤ Y) (hYX : Y ≤ X) {q : ℝ}
     (hq : 0 ≤ q) (hq1 : q ≤ 1) :
-    (∏ p ∈ Nat.primesLE X, (1 + (if p ≤ Y then q else 1) / p)) ≤
+    (∏ p ∈ 𝒜            X, (1 + (if p ≤ Y then q else 1) / p)) ≤
       exp (log (log X) - (1-q) * log (log Y) +
         (2-q)*Mertens.mertens2NatConst) := by
   apply (prod_one_add_le_exp_sum _ (fun p : ℕ =>
-    div_nonneg (show 0 ≤ (if p ≤ Y then q else 1) by split <;> positivity) (Nat.cast_nonneg _))).trans
+    div_nonneg (show 0 ≤ (if p ≤ Y then q else 1) by split <;> positivity) (𝒯               _))).trans
   apply exp_le_exp.mpr
-  have heq : (Nat.primesLE X).filter (fun p => p ≤ Y) = Nat.primesLE Y := by
+  have heq : (𝒜            X).filter (fun p => p ≤ Y) = 𝒜            Y := by
     ext p
-    simp only [Finset.mem_filter, Nat.mem_primesLE]
+    simp only [𝒞                , 𝒪               ]
     exact ⟨fun h => ⟨h.2, h.1.2⟩, fun h => ⟨⟨h.1.trans hYX, h.2⟩,h.1⟩⟩
-  have hsplit : (∑ p ∈ Nat.primesLE X, (if p ≤ Y then q else 1) / p) =
-      (∑ p ∈ Nat.primesLE X, (1:ℝ)/p) - (1-q) * ∑ p ∈ Nat.primesLE Y, (1:ℝ)/p := by
-    rw [← heq, Finset.mul_sum, Finset.sum_filter, ← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
+  have hsplit : (∑ p ∈ 𝒜            X, (if p ≤ Y then q else 1) / p) =
+      (∑ p ∈ 𝒜            X, (1:ℝ)/p) - (1-q) * ∑ p ∈ 𝒜            Y, (1:ℝ)/p := by
+    rw [← heq, 𝒬             , 𝒽                , ← 𝓬                     ]
+    apply 𝒱                rfl
     intro p _
     split <;> ring
   rw [hsplit]
@@ -685,48 +690,48 @@ theorem q49 {X Y : ℕ} (hY : 2 ≤ Y) (hYX : Y ≤ X) {q : ℝ}
 All cutoffs and constants here are finite. -/
 theorem q91 {X : ℕ} (hX : 2 ≤ X) (a : ℕ → ℝ)
     (ha : ∀ p, 0 ≤ a p) (ha' : ∀ p, a p ≤ 1) :
-    (∑ n ∈ Finset.Icc 1 X, q0 a n) ≤
+    (∑ n ∈ 𝒾          1 X, q0 a n) ≤
       sqrt X + (2 / log X) * (log 4 * X *
-        ∏ p ∈ Nat.primesLE X, (1 + a p / p)) := by
+        ∏ p ∈ 𝒜            X, (1 + a p / p)) := by
   classical
-  let I := Finset.Icc 1 X
+  let I := 𝒾          1 X
   let M := ⌊sqrt X⌋₊
   have hlog : 0 < log X := log_pos (by exact_mod_cast (show 1 < X by omega))
   have hsmall : (∑ n ∈ I, (if n ≤ M then (1:ℝ) else 0)) ≤ sqrt X := by
-    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_one]
-    apply le_trans (b := (M:ℝ)) _ (Nat.floor_le (sqrt_nonneg _))
+    rw [← 𝒽                , 𝒿               , nsmul_eq_mul, mul_one]
+    apply le_trans (b := (M:ℝ)) _ (𝓶            (sqrt_nonneg _))
     exact_mod_cast (show (I.filter (fun n => n ≤ M)).card ≤ M by
-      have hsub : I.filter (fun n => n ≤ M) ⊆ Finset.Icc 1 M :=
-        fun n hn => Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1).1,
-          (Finset.mem_filter.mp hn).2⟩
-      simpa using Finset.card_le_card hsub)
+      have hsub : I.filter (fun n => n ≤ M) ⊆ 𝒾          1 M :=
+        fun n hn => 𝒷.mpr              ⟨(𝒷.mp              (𝒞.mp                 hn).1).1,
+          (𝒞.mp                 hn).2⟩
+      simpa using 𝓃                   hsub)
   have hmajor (n : ℕ) (hn : n ∈ I) : q0 a n ≤
       (if n ≤ M then (1:ℝ) else 0) + (2 / log X) * (q0 a n * log n) := by
-    have hn1 := (Finset.mem_Icc.mp hn).1
+    have hn1 := (𝒷.mp              hn).1
     have hwn : 0 ≤ q0 a n := by
       unfold q0
       split
-      · exact Finset.prod_nonneg (fun p _ => ha p)
+      · exact 𝒸                  (fun p _ => ha p)
       · rfl
     by_cases h : n ≤ M
     · rw [if_pos h]
       have hw1 : q0 a n ≤ 1 := by
         unfold q0
         split
-        · exact Finset.prod_le_one (fun p _ => ha p) (fun p _ => ha' p)
+        · exact 𝔬                  (fun p _ => ha p) (fun p _ => ha' p)
         · norm_num
       have hl := log_nonneg (by exact_mod_cast hn1 : (1:ℝ) ≤ n)
       exact hw1.trans (le_add_of_nonneg_right (by positivity))
     · rw [if_neg h, zero_add]
       have hn' : sqrt X < n := (Nat.floor_lt' (by omega)).mp (lt_of_not_ge h)
       have hl := log_le_log (sqrt_pos.mpr (by positivity)) hn'.le
-      rw [log_sqrt (Nat.cast_nonneg _)] at hl
+      rw [log_sqrt (𝒯               _)] at hl
       have hc : 1 ≤ 2/log X * log n := by
         rw [div_mul_eq_mul_div, le_div_iff₀ hlog]
         linarith
       nlinarith [mul_nonneg (sub_nonneg.mpr hc) hwn]
-  have h := Finset.sum_le_sum hmajor
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum] at h
+  have h := 𝒢                 hmajor
+  rw [𝒳                     , ← 𝒬             ] at h
   exact h.trans (add_le_add hsmall
     (mul_le_mul_of_nonneg_left (q78 X a ha ha') (by positivity)))
 
@@ -734,17 +739,17 @@ theorem q91 {X : ℕ} (hX : 2 ≤ X) (a : ℕ → ℝ)
 constant in the Euler product, uniformly for h log Y at most two. -/
 theorem q50 {Y : ℕ} (hY : 2 ≤ Y) {h : ℝ} (hh : 0 ≤ h)
     (ht : h * log Y ≤ 2) :
-    (∏ p ∈ Nat.primesLE Y, (1 + (p:ℝ)^h / p)) ≤
+    (∏ p ∈ 𝒜            Y, (1 + (p:ℝ)^h / p)) ≤
       exp (Mertens.mertens2NatConst + 6 * exp 2) * log Y := by
   have hy : (2:ℝ) ≤ Y := by exact_mod_cast hY
   have hlog : 0 < log Y := log_pos (by linarith)
   apply (prod_one_add_le_exp_sum _ (fun p : ℕ =>
-    div_nonneg (rpow_nonneg (Nat.cast_nonneg _) _) (Nat.cast_nonneg _))).trans
+    div_nonneg (rpow_nonneg (𝒯               _) _) (𝒯               _))).trans
   rw [← exp_log hlog, ← exp_add]
   apply exp_le_exp.mpr
-  have hl (p : ℕ) (hp : p ∈ Nat.primesLE Y) :
+  have hl (p : ℕ) (hp : p ∈ 𝒜            Y) :
       (p:ℝ)^h / p ≤ 1/p + exp 2 * h * (log p / p) := by
-    obtain ⟨hpY,hpr⟩ := Nat.mem_primesLE.mp hp
+    obtain ⟨hpY,hpr⟩ := 𝒪.mp                hp
     have hp0 : 0 < (p:ℝ) := by exact_mod_cast hpr.pos
     have hz : 0 ≤ log p * h :=
       mul_nonneg (log_nonneg (by exact_mod_cast hpr.one_le)) hh
@@ -760,70 +765,70 @@ theorem q50 {Y : ℕ} (hY : 2 ≤ Y) {h : ℝ} (hh : 0 ≤ h)
     calc
       _ ≤ (1 + exp 2 * z) / p := div_le_div_of_nonneg_right he hp0.le
       _ = _ := by dsimp [z]; ring
-  have hs := Finset.sum_le_sum hl
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum] at hs
+  have hs := 𝒢                 hl
+  rw [𝒳                     , ← 𝒬             ] at hs
   have hM := (abs_le.mp (Mertens.abs_sum_inv_sub_log_log_le_nat Y hY)).2
   have h4 : log 4 ≤ 2 * log Y := by
     have hl2 := log_le_log (by norm_num : (0:ℝ)<2) hy
     rw [show (4:ℝ) = 2^2 by norm_num, log_pow]
     norm_num at *
     linarith
-  have hweighted : exp 2 * h * (∑ p ∈ Nat.primesLE Y, log p / p) ≤ 6 * exp 2 := by
+  have hweighted : exp 2 * h * (∑ p ∈ 𝒜            Y, log p / p) ≤ 6 * exp 2 := by
     have hp := (Mertens.sum_log_div_le_nat Y).trans (show log Y + log 4 ≤ 3 * log Y by linarith)
-    have h3 : h * (∑ p ∈ Nat.primesLE Y, log p / p) ≤ 6 := by
+    have h3 : h * (∑ p ∈ 𝒜            Y, log p / p) ≤ 6 := by
       nlinarith [mul_le_mul_of_nonneg_left hp hh]
     nlinarith [mul_le_mul_of_nonneg_left h3 (exp_nonneg 2)]
   linarith
 
 /-- The number of distinct prime divisors of n at most Y. -/
-def q22 (Y n : ℕ) : ℕ := ((Nat.primesLE Y).filter (fun p => p ∣ n)).card
+def q22 (Y n : ℕ) : ℕ := ((𝒜            Y).filter (fun p => p ∣ n)).card
 
 /-- Uniform finite tail estimate for the exceptional set, in exponential
 form. Its exponent is strictly negative when z = b = 5/4. -/
 theorem q73 (X Y : ℕ) (hY : 2 ≤ Y) {z : ℝ} (hz : 1 < z) (b : ℝ) :
-    (((Finset.range X).filter (fun i =>
+    (((𝒥            X).filter (fun i =>
       b * log (log Y) < q22 Y (i+1))).card : ℝ) ≤
       X * exp ((z-1) * Mertens.mertens2NatConst +
         (z-1-b*log z) * log (log Y)) := by
   classical
-  let P := Nat.primesLE Y
-  let I := (Finset.range X).filter (fun i => b * log (log Y) < q22 Y (i+1))
+  let P := 𝒜            Y
+  let I := (𝒥            X).filter (fun i => b * log (log Y) < q22 Y (i+1))
   let u := b * log (log Y) * log z
   have hz0 : 0 < z := by linarith
   have hzlog := log_pos hz
-  have hmoment := q106 X P (fun _ hp => (Nat.mem_primesLE.mp hp).2)
+  have hmoment := q106 X P (fun _ hp => (𝒪.mp                hp).2)
     (fun _ => z-1) (fun _ => by linarith)
   have he (i : ℕ) : (∏ p ∈ P, (1 + if p ∣ i+1 then z-1 else 0)) =
       z^(q22 Y (i+1)) := by
     unfold q22
-    rw [← Finset.prod_const]
-    rw [Finset.prod_filter]
-    apply Finset.prod_congr rfl
+    rw [← 𝓠                ]
+    rw [𝓺                 ]
+    apply 𝓑                 rfl
     intro p _
     split <;> ring
   simp_rw [he] at hmoment
-  have hmark : (I.card:ℝ) * exp u ≤ ∑ i ∈ Finset.range X, z^(q22 Y (i+1)) := by
+  have hmark : (I.card:ℝ) * exp u ≤ ∑ i ∈ 𝒥            X, z^(q22 Y (i+1)) := by
     calc
       _ = ∑ _i ∈ I, exp u := by simp
       _ ≤ ∑ i ∈ I, z^(q22 Y (i+1)) := by
-        apply Finset.sum_le_sum
+        apply 𝒢                
         intro i hi
         rw [← rpow_natCast, rpow_def_of_pos hz0]
         apply exp_le_exp.mpr
         dsimp [u]
         simpa [mul_comm (log z)] using
-          (mul_le_mul_of_nonneg_right (Finset.mem_filter.mp hi).2.le hzlog.le)
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset ..)
+          (mul_le_mul_of_nonneg_right (𝒞.mp                 hi).2.le hzlog.le)
+      _ ≤ _ := 𝒦                                     (𝓲                    ..)
         (fun i _ _ => pow_nonneg hz0.le _)
   have hp := prod_one_add_le_exp_sum P (f := fun p => (z-1)/p)
-    (fun p => div_nonneg (by linarith) (Nat.cast_nonneg _))
+    (fun p => div_nonneg (by linarith) (𝒯               _))
   have hsum : (∑ p ∈ P, (z-1)/(p:ℝ)) ≤ (z-1)*(Mertens.mertens2NatConst + log (log Y)) := by
     have hm := (abs_le.mp (Mertens.abs_sum_inv_sub_log_log_le_nat Y hY)).2
     calc
-      _ = (z-1)*∑ p ∈ P, (1:ℝ)/p := by rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intros; ring
+      _ = (z-1)*∑ p ∈ P, (1:ℝ)/p := by rw [𝒬             ]; apply 𝒱                rfl; intros; ring
       _ ≤ _ := mul_le_mul_of_nonneg_left (by dsimp [P]; linarith) (by linarith)
   have hall := (hmark.trans hmoment).trans
-    (mul_le_mul_of_nonneg_left (hp.trans (exp_le_exp.mpr hsum)) (Nat.cast_nonneg X))
+    (mul_le_mul_of_nonneg_left (hp.trans (exp_le_exp.mpr hsum)) (𝒯               X))
   change (I.card:ℝ) ≤ _
   apply (mul_le_mul_iff_left₀ (exp_pos u)).mp
   calc
@@ -840,10 +845,10 @@ an ordered coprime pair. The number of orientations cancels the pair weight. -/
 theorem q41 (P : Finset ℕ) (w : ℕ → ℝ) :
     (∑ D ∈ P.powerset, ∑ _A ∈ D.powerset, (1/2 : ℝ)^D.card * ∏ p ∈ D, w p) =
       ∏ p ∈ P, (1+w p) := by
-  rw [Finset.prod_one_add]
-  apply Finset.sum_congr rfl
+  rw [𝓘                  ]
+  apply 𝒱                rfl
   intro D _
-  rw [Finset.sum_const, nsmul_eq_mul, Finset.card_powerset, Nat.cast_pow, Nat.cast_ofNat,
+  rw [𝒿               , nsmul_eq_mul, 𝔾                   , 𝔎           , 𝓙             ,
     ← mul_assoc, ← mul_pow]
   norm_num
 
@@ -873,19 +878,19 @@ private theorem q42 (p k : ℕ) : 0 ≤ q12 p k := by
   split <;> positivity
 
 private theorem q97 (p D : ℕ) (hp : 2 ≤ p) :
-    ∑ k ∈ Finset.range (D+2), q12 p k ≤ 1 + 8 / (p:ℝ)^2 := by
+    ∑ k ∈ 𝒥            (D+2), q12 p k ≤ 1 + 8 / (p:ℝ)^2 := by
   have h : (2:ℝ) ≤ p := by exact_mod_cast hp
   have hpos : (0:ℝ) < p := by linarith
   let F (k : ℕ) := (2*(k:ℝ)+4)/(p:ℝ)^k
   have step (k : ℕ) (hk : 2 ≤ k) : q12 p k + F (k+1) ≤ F k := by
-    simp only [q12, if_neg (show k ≠ 1 by omega), F, Nat.cast_add, Nat.cast_one, pow_succ]
+    simp only [q12, if_neg (show k ≠ 1 by omega), F, 𝔐           , 𝔏           , pow_succ]
     field_simp
     nlinarith [mul_nonneg (show 0 ≤ (k:ℝ)+3 by positivity) (sub_nonneg.mpr h)]
-  have aux (d : ℕ) : (∑ k ∈ Finset.range (d+2), q12 p k) + F (d+2) ≤ 1 + F 2 := by
+  have aux (d : ℕ) : (∑ k ∈ 𝒥            (d+2), q12 p k) + F (d+2) ≤ 1 + F 2 := by
     induction d with
-    | zero => simp [Finset.sum_range_succ, q12]
+    | zero => simp [𝓮                    , q12]
     | succ d ih =>
-      rw [show d+1+2 = (d+2)+1 by omega, Finset.sum_range_succ, add_assoc]
+      rw [show d+1+2 = (d+2)+1 by omega, 𝓮                    , add_assoc]
       exact (add_le_add_right (step _ (by omega)) _).trans ih
   have hF : 0 ≤ F (D+2) := by dsimp [F]; positivity
   have := aux D
@@ -894,31 +899,31 @@ private theorem q97 (p D : ℕ) (hp : 2 ≤ p) :
 
 noncomputable def q24 (D : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Icc 1 D).filter q56
+  exact (𝒾          1 D).filter q56
 
 theorem q98 (D : ℕ) :
     (∑ n ∈ q24 D, (n.divisors.card : ℝ)/n) ≤
        exp (8 * ∑' k : ℕ, ((k:ℝ)^2)⁻¹) := by
   classical
   let S := q24 D
-  let P := Nat.primesLE D
+  let P := 𝒜            D
   let code (n : ℕ) (p : ℕ) (_ : p ∈ P) := n.factorization p
   let W (f : ∀ p ∈ P, ℕ) := ∏ p ∈ P.attach, q12 p.1 (f p.1 p.2)
   have info {n : ℕ} (hn : n ∈ S) : 1 ≤ n ∧ n ≤ D ∧ q56 n := by
     simpa [S, q24, and_assoc] using hn
   have support {n : ℕ} (hn : n ∈ S) : n.primeFactors ⊆ P := fun p hp =>
-    Nat.mem_primesLE.mpr ⟨(Nat.le_of_mem_primeFactors hp).trans (info hn).2.1,
-      Nat.prime_of_mem_primeFactors hp⟩
+    𝒪.mpr                ⟨(𝓪                          hp).trans (info hn).2.1,
+      𝒩                             hp⟩
   have outside {n p : ℕ} (h : p ∉ n.primeFactors) : n.factorization p = 0 := by
-    exact Finsupp.notMem_support_iff.mp (by simpa only [Nat.support_factorization] using h)
-  have valid {n : ℕ} (hn : n ∈ S) : code n ∈ P.pi (fun _ => Finset.range (D+2)) := by
-    apply Finset.mem_pi.mpr
+    exact Finsupp.notMem_support_iff.mp (by simpa only [𝓫                        ] using h)
+  have valid {n : ℕ} (hn : n ∈ S) : code n ∈ P.pi (fun _ => 𝒥            (D+2)) := by
+    apply 𝔱.mpr            
     intro p hp
-    apply Finset.mem_range.mpr
+    apply 𝓀.mpr               
     change n.factorization p < D+2
-    rw [n.factorization_def (Nat.mem_primesLE.mp hp).2]
+    rw [n.factorization_def (𝒪.mp                hp).2]
     exact lt_of_le_of_lt (Nat.padicValNat_le_self n) (by have := (info hn).2.1; omega)
-  have inject : Set.InjOn code S := by
+  have inject : 𝓧         code S := by
     intro a ha b hb e
     apply Nat.factorization_inj (show a ≠ 0 by have := (info ha).1; omega)
       (show b ≠ 0 by have := (info hb).1; omega)
@@ -929,37 +934,37 @@ theorem q98 (D : ℕ) :
   have mass {n : ℕ} (hn : n ∈ S) : W (code n) = (n.divisors.card:ℝ)/n := by
     have hn0 : n ≠ 0 := by have := (info hn).1; omega
     simp only [W, code]
-    rw [Finset.prod_attach P (fun p => q12 p (n.factorization p))]
-    rw [← Finset.prod_subset (f := fun p => q12 p (n.factorization p)) (support hn) (fun p _ h => by simp [outside h, q12])]
+    rw [𝔮                  P (fun p => q12 p (n.factorization p))]
+    rw [← 𝔨                  (f := fun p => q12 p (n.factorization p)) (support hn) (fun p _ h => by simp [outside h, q12])]
     calc
       _ = ∏ p ∈ n.primeFactors, (((n.factorization p:ℕ):ℝ)+1)/(p:ℝ)^(n.factorization p) := by
-        apply Finset.prod_congr rfl
+        apply 𝓑                 rfl
         intro p hp
-        have hpr := Nat.prime_of_mem_primeFactors hp
+        have hpr := 𝒩                             hp
         have h2 := (hpr.pow_dvd_iff_le_factorization hn0).mp
-          ((info hn).2.2 p hpr (Nat.dvd_of_mem_primeFactors hp))
+          ((info hn).2.2 p hpr (𝒲                           hp))
         simp [q12, show n.factorization p ≠ 1 by omega]
       _ = _ := by
-        rw [Finset.prod_div_distrib, Nat.card_divisors hn0, Nat.cast_prod]
-        simp only [Nat.cast_add, Nat.cast_one]
+        rw [𝓆                      , 𝔅                 hn0, 𝓓            ]
+        simp only [𝔐           , 𝔏           ]
         congr 1
         exact_mod_cast (Nat.prod_primeFactors_pow_factorization hn0).symm
   calc
     _ = ∑ f ∈ S.image code, W f := by
-      rw [Finset.sum_image inject]
-      exact Finset.sum_congr rfl (fun n hn => (mass hn).symm)
-    _ ≤ ∑ f ∈ P.pi (fun _ => Finset.range (D+2)), W f :=
-      Finset.sum_le_sum_of_subset_of_nonneg (Finset.image_subset_iff.mpr (fun _ => valid))
-        (fun _ _ _ => Finset.prod_nonneg (fun _ _ => q42 ..))
-    _ = ∏ p ∈ P, ∑ k ∈ Finset.range (D+2), q12 p k := (Finset.prod_sum ..).symm
-    _ ≤ ∏ p ∈ P, (1 + 8 / (p:ℝ)^2) := Finset.prod_le_prod
-      (fun _ _ => Finset.sum_nonneg (fun _ _ => q42 ..))
-      (fun p hp => q97 p D (Nat.mem_primesLE.mp hp).2.two_le)
+      rw [𝓉                inject]
+      exact 𝒱                rfl (fun n hn => (mass hn).symm)
+    _ ≤ ∑ f ∈ P.pi (fun _ => 𝒥            (D+2)), W f :=
+      𝒦                                     (𝔵.mpr                       (fun _ => valid))
+        (fun _ _ _ => 𝒸                  (fun _ _ => q42 ..))
+    _ = ∏ p ∈ P, ∑ k ∈ 𝒥            (D+2), q12 p k := (𝔧               ..).symm
+    _ ≤ ∏ p ∈ P, (1 + 8 / (p:ℝ)^2) := 𝔫                  
+      (fun _ _ => 𝒶                 (fun _ _ => q42 ..))
+      (fun p hp => q97 p D (𝒪.mp                hp).2.two_le)
     _ ≤ exp (∑ p ∈ P, 8 / (p:ℝ)^2) :=
       prod_one_add_le_exp_sum _ (fun p => by positivity)
     _ ≤ _ := by
       apply exp_le_exp.mpr
-      simp_rw [div_eq_mul_inv, ← Finset.mul_sum]
+      simp_rw [div_eq_mul_inv, ← 𝒬             ]
       gcongr
       apply Summable.sum_le_tsum _ (fun _ _ => by positivity)
       simpa only [rpow_two] using
@@ -972,13 +977,13 @@ open scoped Topology
 
 noncomputable def q6 (A : Set ℕ) (X : ℕ) : Finset ℕ := by
   classical
-  exact (Finset.Icc 1 X).filter (· ∈ A)
+  exact (𝒾          1 X).filter (· ∈ A)
 
 private theorem q61 (A : Set ℕ) (X : ℕ) :
     (q6 A X).card ≤ X := by
   classical
   simpa [q6] using
-    (Finset.card_filter_le (Finset.Icc 1 X) (fun n => n ∈ A))
+    (𝕁                     (𝒾          1 X) (fun n => n ∈ A))
 
 /-- Extend a bound on positive squarefree inputs to all positive inputs at the same
 finite cutoff, summing over the powerful factor before taking any limits. -/
@@ -1006,27 +1011,27 @@ theorem q85 {C t : ℝ} (hC : 0 ≤ C) (ht : 0 < t) (ht' : t ≤ 1/2)
       simpa [q6] using hn)
     obtain ⟨d,m,hd,hp,rfl,hm⟩ := q111 t hbad
     have hm1 : m ≠ 0 := by rintro rfl; simp at hn1
-    apply Finset.mem_biUnion.mpr
-    refine ⟨d, ?_, Finset.mem_image.mpr ⟨m, ?_, rfl⟩⟩
-    · have hdX := (Nat.le_mul_of_pos_right d (Nat.pos_of_ne_zero hm1)).trans hnX
-      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hd,hdX⟩,hp⟩
-    · have hmX : m ≤ X/d := (Nat.le_div_iff_mul_le hd).mpr (by simpa [Nat.mul_comm] using hnX)
-      exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨Nat.pos_of_ne_zero hm1,hmX⟩,hm⟩
-  have count := (Finset.card_le_card sub).trans
-    ((Finset.card_biUnion_le).trans (Finset.sum_le_sum (fun _ _ => Finset.card_image_le)))
+    apply 𝓜.mpr                 
+    refine ⟨d, ?_, 𝓁.mpr                ⟨m, ?_, rfl⟩⟩
+    · have hdX := (𝓰                       d (𝒹                  hm1)).trans hnX
+      exact 𝒞.mpr                 ⟨𝒷.mpr              ⟨hd,hdX⟩,hp⟩
+    · have hmX : m ≤ X/d := (𝓗                     hd).mpr (by simpa [𝓇           ] using hnX)
+      exact 𝒞.mpr                 ⟨𝒷.mpr              ⟨𝒹                  hm1,hmX⟩,hm⟩
+  have count := (𝓃                   sub).trans
+    ((𝓖                     ).trans (𝒢                 (fun _ _ => 𝓳                   )))
   have per (d : ℕ) (hd : d ∈ q24 X) : ((F d).card:ℝ) ≤
       ((X:ℝ) * (M * (t * L))) * ((d.divisors.card:ℝ)/d) := by
-    have hd0 := (Finset.mem_Icc.mp (Finset.mem_filter.mp hd).1).1
+    have hd0 := (𝒷.mp              (𝒞.mp                 hd).1).1
     let T : ℝ := d.divisors.card
     have hT : 1 ≤ T := by
       dsimp [T]
-      exact_mod_cast (show 1 ≤ d.divisors.card from Finset.card_pos.mpr ⟨1, Nat.one_mem_divisors.mpr (by omega : d ≠ 0)⟩)
+      exact_mod_cast (show 1 ≤ d.divisors.card from 𝓦.mpr               ⟨1, 𝓚.mpr                    (by omega : d ≠ 0)⟩)
     have hT0 : 0 ≤ T := by linarith
     have htu : 0 < t*T := by positivity
     have scale : ((F d).card:ℝ) ≤ ((X/d:ℕ):ℝ) * (M * ((t*T)*L)) := by
       by_cases h : t*T ≤ 1/2
       · apply (hs _ htu h _).trans
-        apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
+        apply mul_le_mul_of_nonneg_left _ (𝒯               _)
         have hlog : log (2/(t*T)) ≤ L :=
           log_le_log (by positivity) (div_le_div_of_nonneg_left (by norm_num) ht (by nlinarith))
         calc
@@ -1036,17 +1041,17 @@ theorem q85 {C t : ℝ} (hC : 0 ≤ C) (ht : 0 < t) (ht' : t ≤ 1/2)
         have hML : 2 ≤ M * L := by nlinarith [mul_nonneg (sub_nonneg.mpr hM) hL0]
         have h1 : 1 ≤ M * ((t*T)*L) := by
           nlinarith [mul_nonneg (sub_nonneg.mpr hML) htu.le]
-        simpa using mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg (X/d))
+        simpa using mul_le_mul_of_nonneg_left h1 (𝒯               (X/d))
     apply scale.trans
     calc
       _ ≤ (X/d:ℝ) * (M * ((t*T)*L)) :=
-        mul_le_mul_of_nonneg_right Nat.cast_div_le (by positivity)
+        mul_le_mul_of_nonneg_right 𝓈               (by positivity)
       _ = _ := by dsimp [T]; ring
   calc
     _ ≤ ∑ d ∈ q24 X, ((F d).card:ℝ) := by exact_mod_cast count
-    _ ≤ _ := Finset.sum_le_sum per
+    _ ≤ _ := 𝒢                 per
     _ = ((X:ℝ) * (M * (t * L))) * ∑ d ∈ q24 X, ((d.divisors.card:ℝ)/d) := by
-      rw [Finset.mul_sum]
+      rw [𝒬             ]
     _ ≤ _ := (mul_le_mul_of_nonneg_left (q98 X) (by positivity)).trans_eq (by ring)
 
 theorem of_squarefree_finite (square : ∃ C ≥ (0:ℝ), ∀ t : ℝ, 0 < t → t ≤ 1/2 →
@@ -1069,8 +1074,8 @@ theorem of_squarefree_finite (square : ∃ C ≥ (0:ℝ), ∀ t : ℝ, 0 < t →
   have e : ((bad t ∩ Set.univ) ∩ Set.Iio N) = (q6 (bad t) (N-1) : Set ℕ) := by
     ext n
     have hz : 0 ∉ bad t := by simp [bad, tauPlus]
-    simp only [Set.inter_univ, Set.mem_inter_iff, Set.mem_Iio, Finset.mem_coe,
-      q6, Finset.mem_filter, Finset.mem_Icc]
+    simp only [Set.inter_univ, Set.mem_inter_iff, Set.mem_Iio, 𝔈             ,
+      q6, 𝒞                , 𝒷             ]
     constructor
     · intro ⟨hn,hlt⟩
       exact ⟨⟨by by_contra! h; exact hz (by simpa [show n = 0 by omega] using hn), by omega⟩,hn⟩
@@ -1098,15 +1103,15 @@ theorem q53 (n : ℕ) : q52 n = (q25 n).card := by
   let B (k : ℕ) := n.divisors.filter (fun d => Nat.log 2 d = k)
   have hf {z : ℕ × ℕ} (hz : z ∈ q25 n) :
       Nat.log 2 z.1 ∈ n.divisors.image (Nat.log 2) :=
-    Finset.mem_image_of_mem _ (Finset.mem_product.mp (Finset.mem_filter.mp hz).1).1
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun z : ℕ × ℕ => Nat.log 2 z.1) (fun _ => hf)]
-  apply Finset.sum_congr rfl
+    𝔳                       _ (𝒻.mp                  (𝒞.mp                 hz).1).1
+  rw [𝕄                                 (f := fun z : ℕ × ℕ => Nat.log 2 z.1) (fun _ => hf)]
+  apply 𝒱                rfl
   intro k _
   have e : (q25 n).filter (fun z => Nat.log 2 z.1 = k) = B k ×ˢ B k := by
     ext z
-    simp only [q25, B, Finset.mem_filter, Finset.mem_product]
+    simp only [q25, B, 𝒞                , 𝒻                 ]
     grind
-  rw [e, Finset.card_product, sq]
+  rw [e, 𝔹                  , sq]
 
 private theorem q69 {x y : ℕ} (hy : y ≠ 0) (e : Nat.log 2 x = Nat.log 2 y) :
     x < 2*y := by
@@ -1120,43 +1125,43 @@ theorem q86 (n : ℕ) :
   let lifts (z : ℕ × ℕ) := (n/(z.1*z.2)).divisors.image (fun g => (z.1*g,z.2*g))
   have sub : q25 n ⊆ (q9 n).biUnion lifts := by
     rintro ⟨x,y⟩ hz
-    obtain ⟨hxy,e⟩ := Finset.mem_filter.mp hz
-    obtain ⟨hx,hy⟩ := Finset.mem_product.mp hxy
-    have hx' := (Nat.mem_divisors.mp hx).1
-    have hy' := (Nat.mem_divisors.mp hy).1
-    have hn := (Nat.mem_divisors.mp hx).2
-    have hx0 := (Nat.pos_of_mem_divisors hx).ne'
-    have hy0 := (Nat.pos_of_mem_divisors hy).ne'
+    obtain ⟨hxy,e⟩ := 𝒞.mp                 hz
+    obtain ⟨hx,hy⟩ := 𝒻.mp                  hxy
+    have hx' := (𝓂.mp                hx).1
+    have hy' := (𝓂.mp                hy).1
+    have hn := (𝓂.mp                hx).2
+    have hx0 := (𝓌                       hx).ne'
+    have hy0 := (𝓌                       hy).ne'
     let g := x.gcd y
     let a := x/g
     let b := y/g
-    have hg : 0 < g := Nat.gcd_pos_of_pos_left _ (Nat.pos_of_ne_zero hx0)
+    have hg : 0 < g := Nat.gcd_pos_of_pos_left _ (𝒹                  hx0)
     have hgx : g ∣ x := Nat.gcd_dvd_left .. 
     have hgy : g ∣ y := Nat.gcd_dvd_right ..
     have hgn := hgx.trans hx'
-    have hax : a*g = x := Nat.div_mul_cancel hgx
-    have hby : b*g = y := Nat.div_mul_cancel hgy
+    have hax : a*g = x := 𝔂                  hgx
+    have hby : b*g = y := 𝔂                  hgy
     have hc : a.Coprime b := Nat.coprime_div_gcd_div_gcd hg
-    have ha : a ∣ n/g := (Nat.dvd_div_iff_mul_dvd hgn).mpr (by simpa [Nat.mul_comm, hax, Nat.mul_comm g a] using hx')
-    have hb : b ∣ n/g := (Nat.dvd_div_iff_mul_dvd hgn).mpr (by simpa [Nat.mul_comm, hby, Nat.mul_comm g b] using hy')
-    have hd : g*(a*b) ∣ n := (Nat.dvd_div_iff_mul_dvd hgn).mp (hc.mul_dvd_of_dvd_of_dvd ha hb)
+    have ha : a ∣ n/g := (𝓍                       hgn).mpr (by simpa [𝓇           , hax, 𝓇            g a] using hx')
+    have hb : b ∣ n/g := (𝓍                       hgn).mpr (by simpa [𝓇           , hby, 𝓇            g b] using hy')
+    have hd : g*(a*b) ∣ n := (𝓍                       hgn).mp (hc.mul_dvd_of_dvd_of_dvd ha hb)
     have hab : a*b ∣ n := (dvd_mul_left ..).trans hd
-    have hgne : n/(a*b) ≠ 0 := (Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) hab)
-      (Nat.pos_of_dvd_of_pos hab (Nat.pos_of_ne_zero hn))).ne'
+    have hgne : n/(a*b) ≠ 0 := (𝔑           (𝓋             (𝒹                  hn) hab)
+      (𝓹                     hab (𝒹                  hn))).ne'
     have hclose (x y a b : ℕ) (hy0 : y ≠ 0) (e : Nat.log 2 x = Nat.log 2 y)
         (hax : a*g = x) (hby : b*g = y) : a < 2*b := by
       apply (Nat.mul_lt_mul_right hg).mp
       simpa [hax, Nat.mul_assoc, hby] using q69 hy0 e
-    refine Finset.mem_biUnion.mpr ⟨(a,b), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr
-      ⟨Nat.mem_divisors.mpr ⟨(dvd_mul_right ..).trans hab,hn⟩,
-       Nat.mem_divisors.mpr ⟨(dvd_mul_left ..).trans hab,hn⟩⟩,
+    refine 𝓜.mpr                  ⟨(a,b), 𝒞.mpr                 ⟨𝒻.mpr                 
+      ⟨𝓂.mpr                ⟨(dvd_mul_right ..).trans hab,hn⟩,
+       𝓂.mpr                ⟨(dvd_mul_left ..).trans hab,hn⟩⟩,
       hc,hab,hclose _ _ _ _ hy0 e hax hby,hclose _ _ _ _ hx0 e.symm hby hax⟩, ?_⟩
-    apply Finset.mem_image.mpr
-    exact ⟨g,Nat.mem_divisors.mpr ⟨(Nat.dvd_div_iff_mul_dvd hab).mpr (by simpa [Nat.mul_comm] using hd),hgne⟩,
+    apply 𝓁.mpr               
+    exact ⟨g,𝓂.mpr                ⟨(𝓍                       hab).mpr (by simpa [𝓇           ] using hd),hgne⟩,
       Prod.ext hax hby⟩
   rw [q53]
-  exact (Finset.card_le_card sub).trans (Finset.card_biUnion_le.trans
-    (Finset.sum_le_sum (fun _ _ => Finset.card_image_le)))
+  exact (𝓃                   sub).trans (𝓖.trans                     
+    (𝒢                 (fun _ _ => 𝓳                   )))
 
 noncomputable def q54 (n : ℕ) : ℝ :=
   ∑ z ∈ q9 n, 1 / ((z.1*z.2).divisors.card : ℝ)
@@ -1164,20 +1169,20 @@ noncomputable def q54 (n : ℕ) : ℝ :=
 theorem q55 {n : ℕ} (hn : Squarefree n) :
     (q52 n:ℝ)/n.divisors.card ≤ q54 n := by
   have hpos (v : ℕ) (hv : v ≠ 0) : 0 < (v.divisors.card:ℝ) := by
-    exact_mod_cast Finset.card_pos.mpr ⟨1,Nat.one_mem_divisors.mpr hv⟩
+    exact_mod_cast 𝓦.mpr               ⟨1,𝓚.mpr                    hv⟩
   apply (div_le_iff₀ (hpos n hn.ne_zero)).mpr
-  rw [q54, Finset.sum_mul]
+  rw [q54, 𝔇             ]
   apply le_trans (b := ∑ z ∈ q9 n, ((n/(z.1*z.2)).divisors.card:ℝ)) (by exact_mod_cast q86 n)
-  apply Finset.sum_le_sum
+  apply 𝒢                
   intro z hz
   let s := z.1*z.2
-  have hd : s ∣ n := (Finset.mem_filter.mp hz).2.2.1
-  have hsn : s*(n/s) = n := Nat.mul_div_cancel' hd
-  have hc : s.Coprime (n/s) := Nat.coprime_of_squarefree_mul (by rwa [hsn])
+  have hd : s ∣ n := (𝒞.mp                 hz).2.2.1
+  have hsn : s*(n/s) = n := 𝓊                   hd
+  have hc : s.Coprime (n/s) := 𝓎                             (by rwa [hsn])
   have hτ : (n.divisors.card:ℝ) = s.divisors.card * ((n/s).divisors.card:ℝ) := by
     exact_mod_cast (congrArg (fun v : ℕ => v.divisors.card) hsn.symm).trans hc.card_divisors_mul
   change ((n/s).divisors.card:ℝ) ≤ 1/(s.divisors.card:ℝ)*n.divisors.card
-  rw [hτ, ← mul_assoc, one_div_mul_cancel (hpos s ((Nat.pos_of_dvd_of_pos hd (Nat.pos_of_ne_zero hn.ne_zero)).ne')).ne', one_mul]
+  rw [hτ, ← mul_assoc, one_div_mul_cancel (hpos s ((𝓹                     hd (𝒹                  hn.ne_zero)).ne')).ne', one_mul]
 
 end OMA.HT448
 namespace OMA.HT448
@@ -1186,19 +1191,19 @@ open Real
 theorem q43 {a : ℕ → ℝ} {s r : ℕ} (h : Squarefree (s*r)) :
     q0 a (s*r) = q0 a s * q0 a r := by
   classical
-  have hc := Nat.coprime_of_squarefree_mul h
-  obtain ⟨hs,hr⟩ := (Nat.squarefree_mul hc).mp h
-  rw [q0, if_pos h, Nat.primeFactors_mul hs.ne_zero hr.ne_zero,
-    Finset.prod_union hc.disjoint_primeFactors, q0, if_pos hs, q0, if_pos hr]
+  have hc := 𝓎                             h
+  obtain ⟨hs,hr⟩ := (𝓏                  hc).mp h
+  rw [q0, if_pos h, 𝓼                    hs.ne_zero hr.ne_zero,
+    𝔦                 hc.disjoint_primeFactors, q0, if_pos hs, q0, if_pos hr]
 
 /-- An integer residual cutoff above the distinguished prime is already above Y. -/
 theorem q92 {X s p Y : ℕ} (hs : 0 < s) (h : s*s ≤ X)
     (hp : p ∣ s) (hy : Y ≤ p) : Y ≤ X/s :=
-  (hy.trans (Nat.le_of_dvd hs hp)).trans ((Nat.le_div_iff_mul_le hs).mpr h)
+  (hy.trans (𝓋             hs hp)).trans ((𝓗                     hs).mpr h)
 
 theorem q57 {R Y : ℕ} (hY : 2 ≤ Y) (hR : Y ≤ R)
     {q : ℝ} (hq : 0 ≤ q) (hq1 : q ≤ 1) :
-    (∑ n ∈ Finset.Icc 1 R, q0 (fun p => if p ≤ Y then q else 1) n) ≤
+    (∑ n ∈ 𝒾          1 R, q0 (fun p => if p ≤ Y then q else 1) n) ≤
       (2 + 2 * log 4 * exp ((2-q)*Mertens.mertens2NatConst)) *
         R * exp (-(1-q)*log (log Y)) := by
   let v := (1-q)*log (log Y)
@@ -1223,7 +1228,7 @@ theorem q57 {R Y : ℕ} (hY : 2 ≤ Y) (hR : Y ≤ R)
     rw [exp_neg, ← div_eq_mul_inv, le_div_iff₀ (exp_pos _)]
     nlinarith [mul_le_mul_of_nonneg_left hv (sqrt_nonneg R), sq_sqrt hRpos.le]
   have he := q49 hY hR hq hq1
-  have he' : (∏ p ∈ Nat.primesLE R, (1+(if p ≤ Y then q else 1)/p)) ≤
+  have he' : (∏ p ∈ 𝒜            R, (1+(if p ≤ Y then q else 1)/p)) ≤
       log R * exp (-v) * exp ((2-q)*Mertens.mertens2NatConst) := by
     simpa only [v, sub_eq_add_neg, exp_add, exp_log hlogR] using he
   have hw := q91 (hY.trans hR) (fun p => if p ≤ Y then q else 1)
@@ -1244,27 +1249,27 @@ open Real
 def q2 (D : Finset ℕ) := ∏ p ∈ D, p
 
 noncomputable def q17 (y : ℝ) (Y : ℕ) (D A : Finset ℕ) : Finset ℕ :=
-  (Nat.primesLE Y).filter fun p => y < p ∧ p * q2 A < 2 * q2 (D \ A)
+  (𝒜            Y).filter fun p => y < p ∧ p * q2 A < 2 * q2 (D \ A)
     ∧ q2 (D \ A) < 2 * (p * q2 A)
 
 private theorem q44 {D P : Finset ℕ} (h : D ⊆ P) (hp : ∀ p ∈ P, Nat.Prime p) :
-    0 < q2 D := Finset.prod_pos (fun p hi => (hp p (h hi)).pos)
+    0 < q2 D := 𝔃               (fun p hi => (hp p (h hi)).pos)
 
 theorem q58 {y : ℝ} (hy : 1 < y) {Y : ℕ} {D A : Finset ℕ}
-    (hD : D ⊆ Nat.primesLE Y) (hA : A ⊆ D) :
+    (hD : D ⊆ 𝒜            Y) (hA : A ⊆ D) :
     ∑ p ∈ q17 y Y D A, (1:ℝ)/p ≤ 4 * log 4 / log y := by
   let a : ℝ := q2 A
   let b : ℝ := q2 (D \ A)
   have ha : 0 < a := by
     dsimp [a]
-    exact_mod_cast q44 (hA.trans hD) (fun _ h => (Nat.mem_primesLE.mp h).2)
+    exact_mod_cast q44 (hA.trans hD) (fun _ h => (𝒪.mp                h).2)
   apply q77 _ hy (le_max_left y (b/(2*a)))
   intro p hp
-  obtain ⟨hpr,h1,h2,h3⟩ := Finset.mem_filter.mp hp
+  obtain ⟨hpr,h1,h2,h3⟩ := 𝒞.mp                 hp
   have hl : b < 2*((p:ℝ)*a) := by dsimp [b,a]; exact_mod_cast h3
   have hu : (p:ℝ)*a < 2*b := by dsimp [b,a]; exact_mod_cast h2
   have lo : b/(2*a) ≤ p := by rw [div_le_iff₀ (by positivity)]; linarith
-  refine ⟨(Nat.mem_primesLE.mp hpr).2,max_le h1.le lo,?_⟩
+  refine ⟨(𝒪.mp                hpr).2,max_le h1.le lo,?_⟩
   calc
     (p:ℝ) ≤ 4*(b/(2*a)) := by
       field_simp
@@ -1274,47 +1279,47 @@ theorem q58 {y : ℝ} (hy : 1 < y) {Y : ℕ} {D A : Finset ℕ}
 /-- The support of the reduced pair is a set of primes, one of which is distinguished.
 Every subset A of the other primes specifies one orientation. -/
 noncomputable def q7 (y : ℝ) (Y n : ℕ) : ℝ :=
-  ∑ D ∈ (Nat.primesLE Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A,
+  ∑ D ∈ (𝒜            Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A,
     if p * q2 D ∣ n then (1/2:ℝ)^D.card else 0
 
 theorem q87 (X Y : ℕ) {y : ℝ} (hy : 1 < y) :
-    (∑ i ∈ Finset.range X, q7 y Y (i+1)) ≤
+    (∑ i ∈ 𝒥            X, q7 y Y (i+1)) ≤
       X * (4 * log 4 / log y) *
-        ∏ p ∈ Nat.primesLE Y, (1 + (1:ℝ)/p) := by
+        ∏ p ∈ 𝒜            Y, (1 + (1:ℝ)/p) := by
   classical
   let c := 4 * log 4 / log y
-  let P := Nat.primesLE Y
+  let P := 𝒜            Y
   unfold q7
-  rw [Finset.sum_comm, ← q41 P (fun p => (1:ℝ)/p), Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝒵              , ← q41 P (fun p => (1:ℝ)/p), 𝒬             ]
+  apply 𝒢                
   intro D hD
-  rw [Finset.sum_comm, Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝒵              , 𝒬             ]
+  apply 𝒢                
   intro A hA
-  rw [Finset.sum_comm]
+  rw [𝒵              ]
   let w := (1/2:ℝ)^D.card
   let u : ℝ := q2 D
-  have hu : 0 ≤ u := Nat.cast_nonneg _
+  have hu : 0 ≤ u := 𝒯               _
   have hw : 0 ≤ w := by dsimp [w]; positivity
-  have term (p : ℕ) : (∑ i ∈ Finset.range X,
+  have term (p : ℕ) : (∑ i ∈ 𝒥            X,
       if p * q2 D ∣ i+1 then w else 0) ≤ ((X:ℝ)*w/u)*(1/p) := by
-    rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Nat.card_multiples]
+    rw [← 𝒽                , 𝒿               , nsmul_eq_mul, 𝓢                 ]
     calc
       _ ≤ ((X:ℝ)/(p * q2 D : ℕ))*w :=
-        mul_le_mul_of_nonneg_right Nat.cast_div_le hw
+        mul_le_mul_of_nonneg_right 𝓈               hw
       _ = _ := by dsimp [u]; push_cast; ring
   have prodrec : (∏ p ∈ D, (1:ℝ)/p) = 1/u := by
     simp [u, q2]
   calc
-    _ ≤ ∑ p ∈ q17 y Y D A, ((X:ℝ)*w/u)*(1/p) := Finset.sum_le_sum (fun p _ => term p)
-    _ = ((X:ℝ)*w/u) * ∑ p ∈ q17 y Y D A, (1:ℝ)/p := (Finset.mul_sum ..).symm
+    _ ≤ ∑ p ∈ q17 y Y D A, ((X:ℝ)*w/u)*(1/p) := 𝒢                 (fun p _ => term p)
+    _ = ((X:ℝ)*w/u) * ∑ p ∈ q17 y Y D A, (1:ℝ)/p := (𝒬              ..).symm
     _ ≤ ((X:ℝ)*w/u)*c := mul_le_mul_of_nonneg_left
-      (q58 hy (Finset.mem_powerset.mp hD) (Finset.mem_powerset.mp hA)) (by positivity)
+      (q58 hy (𝒴.mp                   hD) (𝒴.mp                   hA)) (by positivity)
     _ = _ := by rw [prodrec]; dsimp [w,c]; ring
 
 theorem q70 (X Y : ℕ) {y : ℝ} (hy : 1 < y) (hY : 2 ≤ Y)
     (hlog : log Y ≤ 2*log y) :
-    (∑ i ∈ Finset.range X, q7 y Y (i+1)) ≤
+    (∑ i ∈ 𝒥            X, q7 y Y (i+1)) ≤
       X * (8 * log 4 * exp (Mertens.mertens2NatConst + 6 * exp 2)) := by
   apply (q87 X Y hy).trans
   have hp := q50 hY (show 0 ≤ (0:ℝ) by rfl) (by simp)
@@ -1338,16 +1343,16 @@ private theorem q36 {z : ℕ × ℕ} (h : 0 < q3 z) :
     q3 z ∈ (z.1*z.2).primeFactors := by
   have hne : (z.1*z.2).primeFactors.Nonempty := by
     by_contra! he
-    simp only [q3, he, Finset.sup_empty, Nat.bot_eq_zero, lt_self_iff_false] at h
-  simpa only [Set.image_id, Finset.mem_coe, q3] using
-    (Finset.sup_mem_of_nonempty (f := id) hne)
+    simp only [q3, he, 𝔘               , Nat.bot_eq_zero, lt_self_iff_false] at h
+  simpa only [Set.image_id, 𝔈             , q3] using
+    (𝔗                          (f := id) hne)
 
 private theorem q93 {s : ℕ} (hs : Squarefree s) :
     s.divisors.card = 2^s.primeFactors.card := by
-  rw [Nat.card_divisors hs.ne_zero, ← Finset.prod_const]
-  exact Finset.prod_congr rfl (fun p hp => by
-    rw [Nat.factorization_eq_one_of_squarefree hs (Nat.prime_of_mem_primeFactors hp)
-      (Nat.dvd_of_mem_primeFactors hp)])
+  rw [𝔅                 hs.ne_zero, ← 𝓠                ]
+  exact 𝓑                 rfl (fun p hp => by
+    rw [Nat.factorization_eq_one_of_squarefree hs (𝒩                             hp)
+      (𝒲                           hp)])
 
 private abbrev Label := Sigma (fun _ : Finset ℕ => Sigma (fun _ : Finset ℕ => ℕ))
 
@@ -1361,30 +1366,30 @@ private theorem q81 {n : ℕ} (hs : Squarefree n) {z : ℕ × ℕ}
     (hz : z ∈ q9 n) (hpos : 0 < q3 z) (hleft : q3 z ∣ z.1) :
     q114 (label z) = z ∧ q3 z * q2 (label z).1 = z.1*z.2 ∧
       (z.1*z.2).divisors.card = 2^((label z).1.card+1) := by
-  have hs' := hs.squarefree_of_dvd (Finset.mem_filter.mp hz).2.2.1
-  have hc := (Finset.mem_filter.mp hz).2.1
-  obtain ⟨ha,hb⟩ := (Nat.squarefree_mul hc).mp hs'
+  have hs' := hs.squarefree_of_dvd (𝒞.mp                 hz).2.2.1
+  have hc := (𝒞.mp                 hz).2.1
+  obtain ⟨ha,hb⟩ := (𝓏                  hc).mp hs'
   let p := q3 z
   have hp : p ∈ (z.1*z.2).primeFactors := q36 hpos
-  have hpa : p ∈ z.1.primeFactors := Nat.mem_primeFactors.mpr
-    ⟨Nat.prime_of_mem_primeFactors hp,hleft,ha.ne_zero⟩
+  have hpa : p ∈ z.1.primeFactors := 𝓛.mpr                   
+    ⟨𝒩                             hp,hleft,ha.ne_zero⟩
   have hdiff : (label z).1 \ (label z).2.1 = z.2.primeFactors := by
     change ((z.1*z.2).primeFactors.erase p) \ (z.1.primeFactors.erase p) = _
-    rw [Nat.primeFactors_mul ha.ne_zero hb.ne_zero]
-    have hdis := Finset.disjoint_left.mp hc.disjoint_primeFactors
+    rw [𝓼                    ha.ne_zero hb.ne_zero]
+    have hdis := 𝔷.mp                    hc.disjoint_primeFactors
     ext x
-    simp only [Finset.mem_sdiff, Finset.mem_erase, Finset.mem_union]
+    simp only [𝓅               , 𝓣               , 𝔰               ]
     grind
   have prodErase {v : ℕ} (hv : Squarefree v) (hpv : p ∈ v.primeFactors) :
       p * q2 (v.primeFactors.erase p) = v :=
-    (Finset.mul_prod_erase _ (fun i : ℕ => i) hpv).trans (Nat.prod_primeFactors_of_squarefree hv)
+    (𝔯                     _ (fun i : ℕ => i) hpv).trans (𝒰                                   hv)
   refine ⟨Prod.ext (prodErase ha hpa) ?_,prodErase hs' hp,?_⟩
   · change q2 ((label z).1 \ (label z).2.1) = _
     rw [hdiff]
-    exact Nat.prod_primeFactors_of_squarefree hb
+    exact 𝒰                                   hb
   · rw [q93 hs']
     congr 1
-    exact (Finset.card_erase_add_one hp).symm
+    exact (𝕂                         hp).symm
 
 noncomputable def q38 (n Y : ℕ) (y : ℝ) :=
   (q9 n).filter fun z => y < q3 z ∧ q3 z ≤ Y ∧ q3 z ∣ z.1
@@ -1393,60 +1398,60 @@ theorem q94 {n Y : ℕ} {y : ℝ} (hy : 1 < y) (hs : Squarefree n) :
     (∑ z ∈ q38 n Y y, (2:ℝ)/(z.1*z.2).divisors.card) ≤ q7 y Y n := by
   classical
   let S := q38 n Y y
-  let T : Finset Label := (Nat.primesLE Y).powerset.sigma fun D =>
+  let T : Finset Label := (𝒜            Y).powerset.sigma fun D =>
     D.powerset.sigma fun A => q17 y Y D A
   let w (e : Label) : ℝ := if e.2.2 * q2 e.1 ∣ n then (1/2:ℝ)^e.1.card else 0
-  have data {z : ℕ × ℕ} (hz : z ∈ S) := (Finset.mem_filter.mp hz)
+  have data {z : ℕ × ℕ} (hz : z ∈ S) := (𝒞.mp                 hz)
   have pos {z : ℕ × ℕ} (hz : z ∈ S) : 0 < q3 z := by
     have h := (data hz).2.1
     exact_mod_cast (show (0:ℝ) < q3 z by linarith)
   have key {z : ℕ × ℕ} (hz : z ∈ S) := q81 hs (data hz).1 (pos hz) (data hz).2.2.2
   have sub : S.image label ⊆ T := by
     intro e he
-    obtain ⟨z,hz,rfl⟩ := Finset.mem_image.mp he
+    obtain ⟨z,hz,rfl⟩ := 𝓁.mp                he
     have h := data hz
-    have hr := (Finset.mem_filter.mp h.1).2
+    have hr := (𝒞.mp                 h.1).2
     have hp := q36 (pos hz)
     have hdec := (key hz).1
     have h1 := congrArg Prod.fst hdec
     have h2 := congrArg Prod.snd hdec
     change (label z).2.2 * q2 (label z).2.1 = z.1 at h1
     change q2 ((label z).1 \ (label z).2.1) = z.2 at h2
-    apply Finset.mem_sigma.mpr
+    apply 𝓒.mpr               
     constructor
-    · apply Finset.mem_powerset.mpr
+    · apply 𝒴.mpr                  
       intro p hmem
-      have hi := Finset.mem_of_mem_erase hmem
-      exact Nat.mem_primesLE.mpr ⟨(Finset.le_sup (f := id) hi).trans h.2.2.1,
-        Nat.prime_of_mem_primeFactors hi⟩
-    · apply Finset.mem_sigma.mpr
+      have hi := 𝔲                       hmem
+      exact 𝒪.mpr                ⟨(𝔊             (f := id) hi).trans h.2.2.1,
+        𝒩                             hi⟩
+    · apply 𝓒.mpr               
       constructor
-      · apply Finset.mem_powerset.mpr
+      · apply 𝒴.mpr                  
         intro p hmem
-        obtain ⟨hne,ha⟩ := Finset.mem_erase.mp hmem
-        exact Finset.mem_erase.mpr ⟨hne,Nat.primeFactors_mono (dvd_mul_right ..)
+        obtain ⟨hne,ha⟩ := 𝓣.mp                hmem
+        exact 𝓣.mpr                ⟨hne,𝓸                     (dvd_mul_right ..)
           (hs.squarefree_of_dvd hr.2.1).ne_zero ha⟩
-      · apply Finset.mem_filter.mpr
-        refine ⟨Nat.mem_primesLE.mpr ⟨h.2.2.1,Nat.prime_of_mem_primeFactors hp⟩,h.2.1,?_,?_⟩
+      · apply 𝒞.mpr                
+        refine ⟨𝒪.mpr                ⟨h.2.2.1,𝒩                             hp⟩,h.2.1,?_,?_⟩
         · simpa only [h1,h2] using hr.2.2.1
         · simpa only [h1,h2] using hr.2.2.2
-  have inj : Set.InjOn label S := fun a ha b hb hab =>
+  have inj : 𝓧         label S := fun a ha b hb hab =>
     (key ha).1.symm.trans ((congrArg q114 hab).trans (key hb).1)
   calc
     _ = ∑ e ∈ S.image label, w e := by
-      rw [Finset.sum_image inj]
-      apply Finset.sum_congr rfl
+      rw [𝓉                inj]
+      apply 𝒱                rfl
       intro z hz
       have h := key hz
       have hd : (label z).2.2 * q2 (label z).1 ∣ n :=
-        h.2.1 ▸ (Finset.mem_filter.mp (data hz).1).2.2.1
+        h.2.1 ▸ (𝒞.mp                 (data hz).1).2.2.1
       dsimp only [w]
-      rw [if_pos hd, h.2.2, pow_succ, Nat.cast_mul, Nat.cast_pow]
-      norm_num only [Nat.cast_ofNat, div_pow, one_pow]
+      rw [if_pos hd, h.2.2, pow_succ, 𝓷           , 𝔎           ]
+      norm_num only [𝓙             , div_pow, one_pow]
       field_simp
-    _ ≤ ∑ e ∈ T, w e := Finset.sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => by
+    _ ≤ ∑ e ∈ T, w e := 𝒦                                     sub (fun _ _ _ => by
       dsimp [w]; split <;> positivity)
-    _ = _ := by simp [T, w, Finset.sum_sigma, q7]
+    _ = _ := by simp [T, w, 𝓿               , q7]
 
 end OMA.HT448
 namespace OMA.HT448
@@ -1458,7 +1463,7 @@ noncomputable def q26 (j : ℕ) : ℕ := ⌊q8 (j+1)⌋₊
 theorem q31 (j : ℕ) : 1 < q8 j := one_lt_exp_iff.mpr (by positivity)
 
 private theorem q95 {p M : ℕ} (hp : 3 ≤ p) (hm : (p:ℝ) ≤ q8 M) :
-    ∃ j ∈ Finset.range M, q8 j < p ∧ p ≤ q26 j := by
+    ∃ j ∈ 𝒥            M, q8 j < p ∧ p ≤ q26 j := by
   induction M with
   | zero =>
     have h : (3:ℝ) ≤ p := by exact_mod_cast hp
@@ -1467,35 +1472,35 @@ private theorem q95 {p M : ℕ} (hp : 3 ≤ p) (hm : (p:ℝ) ≤ q8 M) :
   | succ M ih =>
     by_cases h : (p:ℝ) ≤ q8 M
     · obtain ⟨j,hj,hl,hr⟩ := ih h
-      exact ⟨j,Finset.range_mono (by omega) hj,hl,hr⟩
-    · exact ⟨M,Finset.mem_range.mpr (by omega),lt_of_not_ge h,Nat.le_floor hm⟩
+      exact ⟨j,𝔥                 (by omega) hj,hl,hr⟩
+    · exact ⟨M,𝓀.mpr                (by omega),lt_of_not_ge h,𝓵            hm⟩
 
 private noncomputable def q18 (z : ℕ × ℕ) := (1:ℝ)/((z.1*z.2).divisors.card:ℝ)
 
 private theorem q107 {n : ℕ} {z : ℕ × ℕ} (hz : z ∈ q9 n) :
     z.swap ∈ q9 n := by
-  obtain ⟨hab,hcop,hd,h1,h2⟩ := Finset.mem_filter.mp hz
-  obtain ⟨ha,hb⟩ := Finset.mem_product.mp hab
-  exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hb,ha⟩,
-    hcop.symm,by simpa [Nat.mul_comm] using hd,h2,h1⟩
+  obtain ⟨hab,hcop,hd,h1,h2⟩ := 𝒞.mp                 hz
+  obtain ⟨ha,hb⟩ := 𝒻.mp                  hab
+  exact 𝒞.mpr                 ⟨𝒻.mpr                  ⟨hb,ha⟩,
+    hcop.symm,by simpa [𝓇           ] using hd,h2,h1⟩
 
 private theorem q99 {n : ℕ} (hn : Squarefree n) {z : ℕ × ℕ}
     (hz : z ∈ q9 n) (ht : q3 z ≤ 2) : z = (1,1) := by
   let s := z.1*z.2
-  have hd := (Finset.mem_filter.mp hz).2
+  have hd := (𝒞.mp                 hz).2
   have hs : Squarefree s := hn.squarefree_of_dvd hd.2.1
   have sub : s.primeFactors ⊆ {2} := by
     intro p hp
-    have h : p ≤ 2 := (Finset.le_sup (f := id) hp).trans ht
-    have := (Nat.prime_of_mem_primeFactors hp).two_le
+    have h : p ≤ 2 := (𝔊             (f := id) hp).trans ht
+    have := (𝒩                             hp).two_le
     simp [show p = 2 by omega]
   have hv : s ∣ 2 := by
-    have := Finset.prod_dvd_prod_of_subset s.primeFactors {2} (fun i : ℕ => i) sub
-    simpa [Nat.prod_primeFactors_of_squarefree hs] using this
-  have hdv := Nat.le_of_dvd (by decide : 0 < 2) hv
-  have hz1 : 0 < z.1 := Nat.pos_of_mem_divisors (Finset.mem_product.mp (Finset.mem_filter.mp hz).1).1
-  have hz2 : 0 < z.2 := Nat.pos_of_mem_divisors (Finset.mem_product.mp (Finset.mem_filter.mp hz).1).2
-  have ha : z.1 ≤ 2 := (Nat.le_mul_of_pos_right _ hz2).trans hdv
+    have := 𝓥                              s.primeFactors {2} (fun i : ℕ => i) sub
+    simpa [𝒰                                   hs] using this
+  have hdv := 𝓋             (by decide : 0 < 2) hv
+  have hz1 : 0 < z.1 := 𝓌                       (𝒻.mp                  (𝒞.mp                 hz).1).1
+  have hz2 : 0 < z.2 := 𝓌                       (𝒻.mp                  (𝒞.mp                 hz).1).2
+  have ha : z.1 ≤ 2 := (𝓰                       _ hz2).trans hdv
   have hb : z.2 ≤ 2 := (Nat.le_mul_of_pos_left _ hz1).trans hdv
   have h1 := hd.2.2.1
   have h2 := hd.2.2.2
@@ -1510,58 +1515,58 @@ private theorem q82 {n Y : ℕ} {y : ℝ} (hs : Squarefree n) (hy : 1 < y) :
   let S := (q9 n).filter (fun z => y < q3 z ∧ q3 z ≤ Y)
   have sub : S ⊆ T ∪ T.image Prod.swap := by
     intro z hz
-    obtain ⟨hr,hl,hu⟩ := Finset.mem_filter.mp hz
+    obtain ⟨hr,hl,hu⟩ := 𝒞.mp                 hz
     have hpos : 0 < q3 z := by exact_mod_cast (show (0:ℝ) < q3 z by linarith)
     have hm := q36 hpos
-    have hp := Nat.prime_of_mem_primeFactors hm
-    rcases hp.dvd_mul.mp (Nat.dvd_of_mem_primeFactors hm) with h | h
-    · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hr,hl,hu,h⟩)
-    · have he : q3 z.swap = q3 z := by simp [q3,Nat.mul_comm]
-      apply Finset.mem_union_right
-      exact Finset.mem_image.mpr ⟨z.swap,Finset.mem_filter.mpr
+    have hp := 𝒩                             hm
+    rcases hp.dvd_mul.mp (𝒲                           hm) with h | h
+    · exact 𝓯                     _ (𝒞.mpr                 ⟨hr,hl,hu,h⟩)
+    · have he : q3 z.swap = q3 z := by simp [q3,𝓇           ]
+      apply 𝓭                     
+      exact 𝓁.mpr                ⟨z.swap,𝒞.mpr                
         ⟨q107 hr,he ▸ hl, he ▸ hu, he ▸ h⟩,z.swap_swap⟩
   have hw (z : ℕ × ℕ) : 0 ≤ q18 z := by dsimp [q18]; positivity
   calc
     _ ≤ ∑ z ∈ T ∪ T.image Prod.swap, q18 z :=
-      Finset.sum_le_sum_of_subset_of_nonneg sub (fun z _ _ => hw z)
+      𝒦                                     sub (fun z _ _ => hw z)
     _ ≤ (∑ z ∈ T, q18 z) + ∑ z ∈ T.image Prod.swap, q18 z := by
-      have h := Finset.sum_union_inter (s₁ := T) (s₂ := T.image Prod.swap) (f := q18)
-      linarith [Finset.sum_nonneg (s := T ∩ T.image Prod.swap) (fun z _ => hw z)]
+      have h := 𝔙                      (s₁ := T) (s₂ := T.image Prod.swap) (f := q18)
+      linarith [𝒶                 (s := T ∩ T.image Prod.swap) (fun z _ => hw z)]
     _ = ∑ z ∈ T, (2:ℝ)/(z.1*z.2).divisors.card := by
-      rw [Finset.sum_image (fun _ _ _ _ e => Prod.swap_injective e), ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+      rw [𝓉                (fun _ _ _ _ e => Prod.swap_injective e), ← 𝒳                     ]
+      apply 𝒱                rfl
       intro z _
-      simp only [q18, Prod.fst_swap, Prod.snd_swap, Nat.mul_comm z.2 z.1]
+      simp only [q18, Prod.fst_swap, Prod.snd_swap, 𝓇            z.2 z.1]
       ring
     _ ≤ _ := q94 hy hs
 
 theorem q74 {n M : ℕ} (hs : Squarefree n) (hM : (n:ℝ) ≤ q8 M) :
-    q54 n ≤ 1 + ∑ j ∈ Finset.range M, q7 (q8 j) (q26 j) n := by
+    q54 n ≤ 1 + ∑ j ∈ 𝒥            M, q7 (q8 j) (q26 j) n := by
   classical
   let R := q9 n
   let f (j : ℕ) (z : ℕ × ℕ) := if q8 j < q3 z ∧ q3 z ≤ q26 j
     then q18 z else 0
   have hpos (j z) : 0 ≤ f j z := by dsimp [f,q18]; split <;> positivity
   have main (z : ℕ × ℕ) (hz : z ∈ R) : q18 z ≤ (if z = (1,1) then 1 else 0) +
-      ∑ j ∈ Finset.range M, f j z := by
+      ∑ j ∈ 𝒥            M, f j z := by
     by_cases ht : q3 z ≤ 2
     · obtain rfl := q99 hs hz ht
-      simp [q18,Finset.sum_nonneg (fun j _ => hpos j (1,1))]
+      simp [q18,𝒶                 (fun j _ => hpos j (1,1))]
     · have hp := q36 (show 0 < q3 z by omega)
-      have hpn := (Nat.dvd_of_mem_primeFactors hp).trans (Finset.mem_filter.mp hz).2.2.1
-      have h := Nat.le_of_dvd (Nat.pos_of_ne_zero hs.ne_zero) hpn
+      have hpn := (𝒲                           hp).trans (𝒞.mp                 hz).2.2.1
+      have h := 𝓋             (𝒹                  hs.ne_zero) hpn
       obtain ⟨j,hj,hl,hu⟩ := q95 (show 3 ≤ q3 z by omega)
         ((show (q3 z:ℝ) ≤ n by exact_mod_cast h).trans hM)
-      have hsingle := Finset.single_le_sum (fun j _ => hpos j z) hj
+      have hsingle := 𝓱                    (fun j _ => hpos j z) hj
       rw [show f j z = q18 z from if_pos ⟨hl,hu⟩] at hsingle
       exact hsingle.trans (le_add_of_nonneg_left (by split <;> norm_num))
   have hdiag : (∑ z ∈ R, (if z = (1,1) then (1:ℝ) else 0)) ≤ 1 := by
-    simp only [Finset.sum_ite_eq']
+    simp only [𝔟                 ]
     split <;> norm_num
-  apply (Finset.sum_le_sum main).trans
-  rw [Finset.sum_add_distrib, Finset.sum_comm (s := R)]
-  refine add_le_add hdiag (Finset.sum_le_sum fun j _ => ?_)
-  simpa only [f, Finset.sum_filter] using q82 (Y := q26 j) hs (q31 j)
+  apply (𝒢                 main).trans
+  rw [𝒳                     , 𝒵               (s := R)]
+  refine add_le_add hdiag (𝒢                 fun j _ => ?_)
+  simpa only [f, 𝒽                ] using q82 (Y := q26 j) hs (q31 j)
 
 end OMA.HT448
 namespace OMA.HT448
@@ -1572,51 +1577,51 @@ and the prime support gives a single Euler product. -/
 theorem q51 {Y : ℕ} {y C : ℝ} (hy : 1 < y) (hC : 0 ≤ C)
     (a : ℕ → ℝ) (ha : ∀ p, 0 ≤ a p)
     (K : Finset ℕ → Finset ℕ → ℕ → ℝ)
-    (hk : ∀ D ⊆ Nat.primesLE Y, ∀ A ⊆ D, ∀ p ∈ q17 y Y D A,
+    (hk : ∀ D ⊆ 𝒜            Y, ∀ A ⊆ D, ∀ p ∈ q17 y Y D A,
       K D A p ≤ (C * ((1/2:ℝ)^D.card * ∏ l ∈ D, a l / l)) * (1/p)) :
-    (∑ D ∈ (Nat.primesLE Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A, K D A p) ≤
-      (C * (4 * log 4 / log y)) * ∏ l ∈ Nat.primesLE Y, (1 + a l / l) := by
-  rw [← q41, Finset.mul_sum]
-  apply Finset.sum_le_sum
+    (∑ D ∈ (𝒜            Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A, K D A p) ≤
+      (C * (4 * log 4 / log y)) * ∏ l ∈ 𝒜            Y, (1 + a l / l) := by
+  rw [← q41, 𝒬             ]
+  apply 𝒢                
   intro D hD
-  rw [Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝒬             ]
+  apply 𝒢                
   intro A hA
-  have h := Finset.sum_le_sum (hk D (Finset.mem_powerset.mp hD) A (Finset.mem_powerset.mp hA))
-  rw [← Finset.mul_sum] at h
+  have h := 𝒢                 (hk D (𝒴.mp                   hD) A (𝒴.mp                   hA))
+  rw [← 𝒬             ] at h
   apply h.trans
   rw [mul_right_comm C]
   apply mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-    (q58 hy (Finset.mem_powerset.mp hD) (Finset.mem_powerset.mp hA)) hC)
-  exact mul_nonneg (by positivity) (Finset.prod_nonneg (fun p _ => div_nonneg (ha p) (Nat.cast_nonneg _)))
+    (q58 hy (𝒴.mp                   hD) (𝒴.mp                   hA)) hC)
+  exact mul_nonneg (by positivity) (𝒸                  (fun p _ => div_nonneg (ha p) (𝒯               _)))
 
 noncomputable def q32 (X : ℕ) (y : ℝ) (Y n : ℕ) : ℝ :=
-  ∑ D ∈ (Nat.primesLE Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A,
+  ∑ D ∈ (𝒜            Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A,
     if X < (p * q2 D)^2 ∧ p * q2 D ∣ n then (1/2:ℝ)^D.card else 0
 
 theorem q83 {X Y : ℕ} {y h : ℝ} (hX : 0 < X) (hY : 2 ≤ Y) (hy : 1 < y)
     (hh : 0 ≤ h) (ht : h * log Y ≤ 2) (hlog : log Y ≤ 2 * log y) :
-    (∑ i ∈ Finset.range X, q32 X y Y (i+1)) ≤
+    (∑ i ∈ 𝒥            X, q32 X y Y (i+1)) ≤
       X * exp (-(h * log X / 2)) *
         (8 * exp 2 * log 4 * exp (Mertens.mertens2NatConst + 6 * exp 2)) := by
   classical
   let B := exp (-(h * log X / 2))
   let C := (X:ℝ)*B*exp 2
-  let K (D : Finset ℕ) (_ : Finset ℕ) (p : ℕ) := ∑ i ∈ Finset.range X,
+  let K (D : Finset ℕ) (_ : Finset ℕ) (p : ℕ) := ∑ i ∈ 𝒥            X,
     if X < (p * q2 D)^2 ∧ p * q2 D ∣ i+1 then (1/2:ℝ)^D.card else 0
-  have hk (D : Finset ℕ) (hD : D ⊆ Nat.primesLE Y) (A : Finset ℕ) (_hA : A ⊆ D)
+  have hk (D : Finset ℕ) (hD : D ⊆ 𝒜            Y) (A : Finset ℕ) (_hA : A ⊆ D)
       (p : ℕ) (hp : p ∈ q17 y Y D A) : K D A p ≤
       (C * ((1/2:ℝ)^D.card * ∏ l ∈ D, (l:ℝ)^h / l)) * (1/p) := by
     let u := q2 D
     let s := p*u
-    have hu0 : 0 < u := q44 hD (fun _ h => (Nat.mem_primesLE.mp h).2)
-    have hpY := Nat.mem_primesLE.mp (Finset.mem_filter.mp hp).1
+    have hu0 : 0 < u := q44 hD (fun _ h => (𝒪.mp                h).2)
+    have hpY := 𝒪.mp                (𝒞.mp                 hp).1
     have hp0 : 0 < (p:ℝ) := by exact_mod_cast hpY.2.pos
-    have hs0 : 0 < (s:ℝ) := by exact_mod_cast Nat.mul_pos hpY.2.pos hu0
+    have hs0 : 0 < (s:ℝ) := by exact_mod_cast 𝓻           hpY.2.pos hu0
     have hB := exp_pos (-(h * log X / 2))
     have hu : (∏ l ∈ D, (l:ℝ)^h / l) = (u:ℝ)^h/u := by
-      rw [Finset.prod_div_distrib, finsetProd_rpow _ (fun l : ℕ => (l:ℝ)) (fun _ _ => Nat.cast_nonneg _) h]
-      simp only [u,q2,Nat.cast_prod]
+      rw [𝓆                      , finsetProd_rpow _ (fun l : ℕ => (l:ℝ)) (fun _ _ => 𝒯               _) h]
+      simp only [u,q2,𝓓            ]
     rw [hu]
     have htilt : (p:ℝ)^h ≤ exp 2 := by
       rw [rpow_def_of_pos hp0]
@@ -1626,7 +1631,7 @@ theorem q83 {X Y : ℕ} {y h : ℝ} (hX : 0 < X) (hY : 2 ≤ Y) (hy : 1 < y)
     by_cases he : X < s^2
     · have hxs : (X:ℝ) ≤ (s:ℝ)^2 := by exact_mod_cast he.le
       have hxx := log_le_log (by exact_mod_cast hX) hxs
-      rw [log_pow, Nat.cast_ofNat] at hxx
+      rw [log_pow, 𝓙             ] at hxx
       have hfactor : 1 ≤ B * (s:ℝ)^h := by
         rw [rpow_def_of_pos hs0]
         dsimp [B]
@@ -1636,17 +1641,17 @@ theorem q83 {X Y : ℕ} {y h : ℝ} (hX : 0 < X) (hY : 2 ≤ Y) (hy : 1 < y)
       have hfactor' : 1 ≤ B * exp 2 * (u:ℝ)^h := by
         apply hfactor.trans
         dsimp [s]
-        rw [Nat.cast_mul,mul_rpow hp0.le (Nat.cast_nonneg _)]
+        rw [𝓷           ,mul_rpow hp0.le (𝒯               _)]
         calc
           _ ≤ B * (exp 2 * (u:ℝ)^h) := by gcongr
           _ = _ := by ring
       have hk' : K D A p = ((X/s:ℕ):ℝ) * (1/2:ℝ)^D.card := by
         dsimp only [K]
-        change (∑ i ∈ Finset.range X, if X < s^2 ∧ s ∣ i+1 then _ else _) = _
-        simp only [he,true_and, ← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, Nat.card_multiples]
+        change (∑ i ∈ 𝒥            X, if X < s^2 ∧ s ∣ i+1 then _ else _) = _
+        simp only [he,true_and, ← 𝒽                , 𝒿               , nsmul_eq_mul, 𝓢                 ]
       rw [hk']
       calc
-        _ ≤ ((X:ℝ)/s) * (1/2:ℝ)^D.card := mul_le_mul_of_nonneg_right Nat.cast_div_le (by positivity)
+        _ ≤ ((X:ℝ)/s) * (1/2:ℝ)^D.card := mul_le_mul_of_nonneg_right 𝓈               (by positivity)
         _ ≤ (((X:ℝ)/s) * (1/2:ℝ)^D.card) * (B * exp 2 * (u:ℝ)^h) := by
           simpa using mul_le_mul_of_nonneg_left hfactor' (show 0 ≤ ((X:ℝ)/s) * (1/2:ℝ)^D.card by positivity)
         _ = _ := by dsimp [s,C]; push_cast; ring
@@ -1654,15 +1659,15 @@ theorem q83 {X Y : ℕ} {y h : ℝ} (hX : 0 < X) (hY : 2 ≤ Y) (hy : 1 < y)
       rw [ht0]
       dsimp [C,B]
       positivity
-  have ha := q51 hy (show 0 ≤ C by dsimp [C,B]; positivity) _ (fun p => rpow_nonneg (Nat.cast_nonneg p) _) K hk
-  have eq : (∑ i ∈ Finset.range X, q32 X y Y (i+1)) =
-      ∑ D ∈ (Nat.primesLE Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A, K D A p := by
+  have ha := q51 hy (show 0 ≤ C by dsimp [C,B]; positivity) _ (fun p => rpow_nonneg (𝒯               p) _) K hk
+  have eq : (∑ i ∈ 𝒥            X, q32 X y Y (i+1)) =
+      ∑ D ∈ (𝒜            Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A, K D A p := by
     unfold q32 K
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [𝒵              ]
+    apply 𝒱                rfl
     intro D _
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl (fun _ _ => Finset.sum_comm)
+    rw [𝒵              ]
+    exact 𝒱                rfl (fun _ _ => 𝒵              )
   rw [eq]
   apply ha.trans
   have h4 : 0 ≤ log 4 := log_nonneg (by norm_num)
@@ -1681,7 +1686,7 @@ open Real
 
 noncomputable def q13 (j : ℕ) := ⌊q8 j⌋₊
 private theorem q10 (j : ℕ) : 2 ≤ q13 j := by
-  apply Nat.le_floor
+  apply 𝓵           
   have h : (1:ℝ) ≤ 2^j := one_le_pow₀ (by norm_num)
   exact exp_one_gt_two.le.trans (exp_le_exp.mpr h)
 
@@ -1699,7 +1704,7 @@ private theorem q34 (j : ℕ) :
   · have h2 : 2 ≤ q26 j := q10 (j+1)
     calc
       _ ≤ log (q8 (j+1)) := log_le_log (by exact_mod_cast (show 0 < q26 j by omega))
-        (Nat.floor_le (exp_nonneg _))
+        (𝓶            (exp_nonneg _))
       _ = _ := by rw [q47,q47,pow_succ]; ring
   · have hbound : y ≤ (Y:ℝ)^2 := by
       have := Nat.lt_floor_add_one y
@@ -1709,7 +1714,7 @@ private theorem q34 (j : ℕ) :
     rw [log_pow] at hl
     have h := log_le_log (log_pos hy) hl
     rw [log_mul (by norm_num) hYl.ne',q47,log_pow] at h
-    norm_num only [Nat.cast_ofNat] at h
+    norm_num only [𝓙             ] at h
     exact sub_le_iff_le_add.mpr (by simpa [add_comm] using h)
 
 private theorem q66 (j : ℕ) {d : ℝ} (hd : 0 ≤ d) :
@@ -1726,12 +1731,12 @@ theorem q100 (X : ℕ) :
     have hX : X ≤ 2^X := by
       induction X with
       | zero => norm_num
-      | succ k ih => rw [pow_succ]; have h := Nat.one_le_two_pow (n := k); omega
+      | succ k ih => rw [pow_succ]; have h := 𝔁                  (n := k); omega
     have hR : (X:ℝ) ≤ 2^X := by exact_mod_cast hX
     exact hR.trans ((le_add_of_nonneg_right zero_le_one).trans (add_one_le_exp _))
-  refine ⟨Nat.find h,Nat.find_spec h,?_⟩
+  refine ⟨𝔓        h,Nat.find_spec h,?_⟩
   intro m hm
-  have hn := Nat.find_min h (show m < Nat.find h by omega)
+  have hn := Nat.find_min h (show m < 𝔓        h by omega)
   apply (le_log_iff_exp_le (by
     have := lt_of_not_ge hn
     exact (exp_pos _).trans this)).mpr
@@ -1740,7 +1745,7 @@ theorem q100 (X : ℕ) :
 private noncomputable def delta : ℝ := (5/4)*log (5/4) - 1/4
 private noncomputable def eta : ℝ := (1/2)+(5/4)*log (3/4)
 
-noncomputable def q16 (X j : ℕ) := (Finset.range X).filter fun i =>
+noncomputable def q16 (X j : ℕ) := (𝒥            X).filter fun i =>
   (5/4:ℝ)*log (log (q13 j)) < q22 (q13 j) (i+1)
 
 theorem q59 (X j : ℕ) :
@@ -1765,11 +1770,11 @@ open Real
 private theorem q108 {n Y : ℕ} (hn : Squarefree n) (q : ℝ) :
     q0 (fun p => if p ≤ Y then q else 1) n = q^(q22 Y n) := by
   classical
-  have sets : n.primeFactors.filter (· ≤ Y) = (Nat.primesLE Y).filter (· ∣ n) := by
+  have sets : n.primeFactors.filter (· ≤ Y) = (𝒜            Y).filter (· ∣ n) := by
     ext p
-    simp only [Finset.mem_filter,Nat.mem_primeFactors_of_ne_zero hn.ne_zero,Nat.mem_primesLE]
+    simp only [𝒞                ,Nat.mem_primeFactors_of_ne_zero hn.ne_zero,𝒪               ]
     tauto
-  rw [q0, if_pos hn, q22, ← sets, ← Finset.prod_const, Finset.prod_filter]
+  rw [q0, if_pos hn, q22, ← sets, ← 𝓠                , 𝓺                 ]
 
 private theorem q67 {n Y : ℕ} {q b : ℝ} (hn : Squarefree n)
     (hq : 0 < q) (hq1 : q ≤ 1) (ho : (q22 Y n:ℝ) ≤ b*log (log Y)) :
@@ -1783,7 +1788,7 @@ private theorem q67 {n Y : ℕ} {q b : ℝ} (hn : Squarefree n)
 on the support are retained and the residual factor is counted at the integer cutoff. -/
 theorem q71 {X Y s : ℕ} {q b : ℝ} (hY : 2 ≤ Y) (hR : Y ≤ X/s)
     (_hs : 0 < s) (hq : 0 < q) (hq1 : q ≤ 1) :
-    (((Finset.range X).filter (fun i => s ∣ i+1 ∧ Squarefree (i+1) ∧
+    (((𝒥            X).filter (fun i => s ∣ i+1 ∧ Squarefree (i+1) ∧
       (q22 Y (i+1):ℝ) ≤ b * log (log Y))).card:ℝ) ≤
       ((exp (-(b*log (log Y)*log q)) *
        (2 + 2 * log 4 * exp ((2-q)*Mertens.mertens2NatConst))) *
@@ -1792,34 +1797,34 @@ theorem q71 {X Y s : ℕ} {q b : ℝ} (hY : 2 ≤ Y) (hR : Y ≤ X/s)
   classical
   let a (p : ℕ) := if p ≤ Y then q else 1
   let L := exp (-(b*log (log Y)*log q))
-  let S := (Finset.range X).filter (fun i => s ∣ i+1 ∧ Squarefree (i+1) ∧
+  let S := (𝒥            X).filter (fun i => s ∣ i+1 ∧ Squarefree (i+1) ∧
     (q22 Y (i+1):ℝ) ≤ b * log (log Y))
   let r (i : ℕ) := (i+1)/s
-  have fac {i} (hi : i ∈ S) : s*r i = i+1 := Nat.mul_div_cancel' (Finset.mem_filter.mp hi).2.1
+  have fac {i} (hi : i ∈ S) : s*r i = i+1 := 𝓊                   (𝒞.mp                 hi).2.1
   have nonneg (v : ℕ) : 0 ≤ q0 a v := by
     unfold q0
     split
-    · apply Finset.prod_nonneg
+    · apply 𝒸                 
       intro p _
       dsimp [a]
       split <;> positivity
     · rfl
-  have range : S.image r ⊆ Finset.Icc 1 (X/s) := by
+  have range : S.image r ⊆ 𝒾          1 (X/s) := by
     intro u hu
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_image.mp hu
-    apply Finset.mem_Icc.mpr
+    obtain ⟨i,hi,rfl⟩ := 𝓁.mp                hu
+    apply 𝒷.mpr             
     constructor
     · by_contra! h
       have h0 : r i = 0 := by omega
       have := fac hi
       simp [h0] at this
-    · exact Nat.div_le_div_right (Finset.mem_range.mp (Finset.mem_filter.mp hi).1)
-  have inj : Set.InjOn r S := by
+    · exact Nat.div_le_div_right (𝓀.mp                (𝒞.mp                 hi).1)
+  have inj : 𝓧         r S := by
     intro i hi j hj e
     have h := (fac hi).symm.trans ((congrArg (s*·) e).trans (fac hj))
     omega
   have per {i} (hi : i ∈ S) : 1 ≤ (L*q0 a s)*q0 a (r i) := by
-    obtain ⟨_,_,hf,ho⟩ := Finset.mem_filter.mp hi
+    obtain ⟨_,_,hf,ho⟩ := 𝒞.mp                 hi
     have h := q67 hf hq hq1 ho
     have hsf : Squarefree (s*r i) := (fac hi).symm ▸ hf
     change 1 ≤ L*q0 a (i+1) at h
@@ -1834,17 +1839,17 @@ theorem q71 {X Y s : ℕ} {q b : ℝ} (hY : 2 ≤ Y) (hR : Y ≤ X/s)
   calc
     (S.card:ℝ) = ∑ _ ∈ S, (1:ℝ) := by simp
     _ ≤ ∑ i ∈ S, (L*q0 a s)*q0 a (r i) :=
-      Finset.sum_le_sum (fun _ hi => per hi)
+      𝒢                 (fun _ hi => per hi)
     _ = (L*q0 a s) * ∑ m ∈ S.image r, q0 a m := by
-      rw [Finset.sum_image inj, Finset.mul_sum]
+      rw [𝓉                inj, 𝒬             ]
     _ ≤ (L*q0 a s) * (C * ((X/s:ℕ):ℝ) * V) := by
       apply mul_le_mul_of_nonneg_left _ (mul_nonneg hL (nonneg _))
-      exact (Finset.sum_le_sum_of_subset_of_nonneg range (fun m _ _ => nonneg m)).trans
+      exact (𝒦                                     range (fun m _ _ => nonneg m)).trans
         (q57 hY hR hq.le hq1)
     _ ≤ (L*q0 a s) * (C * ((X:ℝ)/s) * V) := by
       gcongr
       · exact mul_nonneg hL (nonneg _)
-      · exact Nat.cast_div_le
+      · exact 𝓈              
     _ = _ := by dsimp [C,L,V,a]; ring
 
 end OMA.HT448
@@ -1857,15 +1862,15 @@ private noncomputable def q23 (Y : ℕ) (b q : ℝ) :=
       exp (-(1-q)*log (log Y))
 
 noncomputable def q29 (X Y₀ : ℕ) (y : ℝ) (Y : ℕ) (b : ℝ) (n : ℕ) : ℝ :=
-  ∑ D ∈ (Nat.primesLE Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A,
+  ∑ D ∈ (𝒜            Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A,
     if (p*q2 D)^2 ≤ X ∧ p*q2 D ∣ n ∧ Squarefree n ∧
       (q22 Y₀ n:ℝ) ≤ b * log (log Y₀) then (1/2:ℝ)^D.card else 0
 
 theorem q88 (X Y₀ Y : ℕ) (y b q : ℝ) (hy : 1 < y) (hY : 2 ≤ Y₀)
     (hlow : (Y₀:ℝ) ≤ y) (hq : 0 < q) (hq1 : q ≤ 1) :
-    (∑ i ∈ Finset.range X, q29 X Y₀ y Y b (i+1)) ≤
+    (∑ i ∈ 𝒥            X, q29 X Y₀ y Y b (i+1)) ≤
       ((X * q23 Y₀ b q) * (4 * log 4 / log y)) *
-        ∏ l ∈ Nat.primesLE Y, (1 + (if l ≤ Y₀ then q else 1) / l) := by
+        ∏ l ∈ 𝒜            Y, (1 + (if l ≤ Y₀ then q else 1) / l) := by
   classical
   let a (p : ℕ) := if p ≤ Y₀ then q else 1
   have ha (p : ℕ) : 0 ≤ a p := by dsimp [a]; split <;> linarith
@@ -1874,59 +1879,59 @@ theorem q88 (X Y₀ Y : ℕ) (y b q : ℝ) (hy : 1 < y) (hY : 2 ≤ Y₀)
     have h4 : 0 ≤ log 4 := log_nonneg (by norm_num)
     dsimp [C,q23]
     positivity
-  let K (D A : Finset ℕ) (p : ℕ) := ∑ i ∈ Finset.range X, if
+  let K (D A : Finset ℕ) (p : ℕ) := ∑ i ∈ 𝒥            X, if
     (p*q2 D)^2 ≤ X ∧ p*q2 D ∣ i+1 ∧ Squarefree (i+1) ∧
       (q22 Y₀ (i+1):ℝ) ≤ b * log (log Y₀) then (1/2:ℝ)^D.card else 0
-  have hk (D : Finset ℕ) (hD : D ⊆ Nat.primesLE Y) (A : Finset ℕ) (_hA : A ⊆ D)
+  have hk (D : Finset ℕ) (hD : D ⊆ 𝒜            Y) (A : Finset ℕ) (_hA : A ⊆ D)
       (p : ℕ) (hp : p ∈ q17 y Y D A) :
       K D A p ≤ (X * C * ((1/2:ℝ)^D.card * ∏ l ∈ D, a l / l)) * (1/p) := by
     let u := q2 D
     let s := p*u
-    have hDP (l : ℕ) (hl : l ∈ D) : l.Prime := (Nat.mem_primesLE.mp (hD hl)).2
-    have hu : 0 < u := Finset.prod_pos (fun l hl => (hDP l hl).pos)
-    have hpr := (Nat.mem_primesLE.mp (Finset.mem_filter.mp hp).1).2
-    have hs : 0 < s := Nat.mul_pos hpr.pos hu
-    have hpY : Y₀ < p := by exact_mod_cast hlow.trans_lt (Finset.mem_filter.mp hp).2.1
+    have hDP (l : ℕ) (hl : l ∈ D) : l.Prime := (𝒪.mp                (hD hl)).2
+    have hu : 0 < u := 𝔃               (fun l hl => (hDP l hl).pos)
+    have hpr := (𝒪.mp                (𝒞.mp                 hp).1).2
+    have hs : 0 < s := 𝓻           hpr.pos hu
+    have hpY : Y₀ < p := by exact_mod_cast hlow.trans_lt (𝒞.mp                 hp).2.1
     have hprod : 0 ≤ ∏ l ∈ D, a l / l :=
-      Finset.prod_nonneg (fun l _ => div_nonneg (ha l) (Nat.cast_nonneg _))
+      𝒸                  (fun l _ => div_nonneg (ha l) (𝒯               _))
     by_cases hsize : s^2 ≤ X
     · have hR := q92 hs (show s*s ≤ X by simpa [sq] using hsize)
           (dvd_mul_right p u) hpY.le
       have hmass := q71 (X := X) (s := s) (b := b) hY hR hs hq hq1
       have hfit : q0 a s ≤ ∏ l ∈ D, a l := by
         by_cases hf : Squarefree s
-        · have hc := Nat.coprime_of_squarefree_mul hf
-          have hsf := (Nat.squarefree_mul hc).mp hf
+        · have hc := 𝓎                             hf
+          have hsf := (𝓏                  hc).mp hf
           rw [show s = p*u by rfl, q43 hf, q0, if_pos hsf.1,
-            q0, if_pos hsf.2, hpr.primeFactors, Finset.prod_singleton,
+            q0, if_pos hsf.2, hpr.primeFactors, 𝔩                    ,
             show u.primeFactors = D from Nat.primeFactors_prod hDP]
           simp [a, hpY.not_ge]
-        · simpa only [q0,if_neg hf] using Finset.prod_nonneg (s := D) (fun l _ => ha l)
+        · simpa only [q0,if_neg hf] using 𝒸                  (s := D) (fun l _ => ha l)
       dsimp only [K]
-      change (∑ i ∈ Finset.range X, if s^2 ≤ X ∧ _ then _ else _) ≤ _
-      simp only [hsize,true_and,← Finset.sum_filter,Finset.sum_const,nsmul_eq_mul]
+      change (∑ i ∈ 𝒥            X, if s^2 ≤ X ∧ _ then _ else _) ≤ _
+      simp only [hsize,true_and,← 𝒽                ,𝒿               ,nsmul_eq_mul]
       apply (mul_le_mul_of_nonneg_right hmass (show 0 ≤ (1/2:ℝ)^D.card by positivity)).trans
       change (C * ((X:ℝ)/s * q0 a s)) * _ ≤ _
       calc
         _ ≤ (C*((X:ℝ)/s * (∏ l ∈ D, a l)))*(1/2:ℝ)^D.card := by gcongr
         _ = _ := by
-          rw [Finset.prod_div_distrib]
+          rw [𝓆                      ]
           dsimp [s,u,q2]
           push_cast
           ring
     · have h0 : K D A p = 0 := by simp [K,show ¬(p*q2 D)^2 ≤ X from hsize]
       rw [h0]
       positivity
-  have eq : (∑ i ∈ Finset.range X, q29 X Y₀ y Y b (i+1)) =
-      ∑ D ∈ (Nat.primesLE Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A, K D A p := by
+  have eq : (∑ i ∈ 𝒥            X, q29 X Y₀ y Y b (i+1)) =
+      ∑ D ∈ (𝒜            Y).powerset, ∑ A ∈ D.powerset, ∑ p ∈ q17 y Y D A, K D A p := by
     unfold q29 K
-    rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    rw [𝒵              ]
+    apply 𝒱                rfl
     intro D _
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl (fun _ _ => Finset.sum_comm)
+    rw [𝒵              ]
+    exact 𝒱                rfl (fun _ _ => 𝒵              )
   rw [eq]
-  exact q51 hy (mul_nonneg (Nat.cast_nonneg X) hC) a ha K hk
+  exact q51 hy (mul_nonneg (𝒯               X) hC) a ha K hk
 
 end OMA.HT448
 namespace OMA.HT448
@@ -1946,44 +1951,44 @@ theorem q101 {t d : ℝ} (ht : 0 < t) (ht1 : t ≤ 1/2) (hd : 0 < d) :
     exact div_nonneg (log_nonneg (by rw [le_div_iff₀ ht]; linarith)) hd.le
 
 private theorem q48 {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (m : ℕ) :
-    ∑ j ∈ Finset.range m, r^j ≤ (1-r)⁻¹ := by
+    ∑ j ∈ 𝒥            m, r^j ≤ (1-r)⁻¹ := by
   rw [← tsum_geometric_of_lt_one hr hr1]
   exact (summable_geometric_of_lt_one hr hr1).sum_le_tsum _ (fun i _ => pow_nonneg hr i)
 
 theorem q84 {r : ℝ} (hr : 0 ≤ r) (hr1 : r < 1) (J M : ℕ) :
-    ∑ j ∈ Finset.Ico J M, r^j ≤ r^J * (1-r)⁻¹ := by
-  rw [Finset.sum_Ico_eq_sum_range]
-  simp_rw [pow_add, ← Finset.mul_sum]
+    ∑ j ∈ 𝓔          J M, r^j ≤ r^J * (1-r)⁻¹ := by
+  rw [𝔣                          ]
+  simp_rw [pow_add, ← 𝒬             ]
   exact mul_le_mul_of_nonneg_left (q48 hr hr1 _) (pow_nonneg hr _)
 
 /-- All active Rankin remainders together cost a bounded constant.
 The last index m satisfies 2^m ≤ log X. -/
 theorem q75 {X : ℕ} {m : ℕ} (hm : (2:ℝ)^m ≤ log X) :
-    (∑ j ∈ Finset.range (m+1), exp (-(log X / (2 * 2^j)))) ≤
+    (∑ j ∈ 𝒥            (m+1), exp (-(log X / (2 * 2^j)))) ≤
       (1 - exp (-(1/2:ℝ)))⁻¹ := by
   let r := exp (-(1/2:ℝ))
   calc
-    _ ≤ ∑ j ∈ Finset.range (m+1), r^(m+1-1-j) := by
-      apply Finset.sum_le_sum
+    _ ≤ ∑ j ∈ 𝒥            (m+1), r^(m+1-1-j) := by
+      apply 𝒢                
       intro j hj
-      have hjm : j ≤ m := by simpa using Finset.mem_range.mp hj
+      have hjm : j ≤ m := by simpa using 𝓀.mp                hj
       rw [Nat.add_sub_cancel, ← exp_nat_mul]
       apply exp_le_exp.mpr
       have h : (m-j:ℕ) ≤ (2:ℕ)^(m-j) := by
         induction (m-j) with
         | zero => norm_num
-        | succ k ih => rw [pow_succ]; have := Nat.one_le_two_pow (n := k); omega
+        | succ k ih => rw [pow_succ]; have := 𝔁                  (n := k); omega
       have h' : ((m-j:ℕ):ℝ) ≤ (2:ℝ)^(m-j) := by exact_mod_cast h
       have hh : ((m-j:ℕ):ℝ) * (2:ℝ)^j ≤ log X := by
         calc
           _ ≤ (2:ℝ)^(m-j)*2^j := by gcongr
-          _ = 2^m := by rw [← pow_add,Nat.sub_add_cancel hjm]
+          _ = 2^m := by rw [← pow_add,𝔀                  hjm]
           _ ≤ _ := hm
       have : ((m-j:ℕ):ℝ)/2 ≤ log X / (2*2^j) := by
         rw [le_div_iff₀ (by positivity)]
         linarith
       linarith
-    _ = ∑ j ∈ Finset.range (m+1), r^j := Finset.sum_range_reflect _ _
+    _ = ∑ j ∈ 𝒥            (m+1), r^j := 𝔛                        _ _
     _ ≤ _ := q48 (exp_nonneg _) (exp_lt_one_iff.mpr (by norm_num)) _
 
 /-- Finite Markov with a late-scale exceptional set. The exceptional terms are
@@ -1991,47 +1996,47 @@ counted once for each scale where they occur. -/
 theorem q102 {α : Type*} [DecidableEq α] (U B : Finset α)
     (sub : B ⊆ U) (E : ℕ → α → ℝ) (A : ℕ → Finset α) (J M : ℕ) {t : ℝ}
     (ht : 0 ≤ t) (hn : ∀ j x, 0 ≤ E j x)
-    (hb : ∀ x ∈ B, 1 ≤ t * (1 + ∑ j ∈ Finset.range M, E j x)) :
-    (B.card:ℝ) ≤ (∑ j ∈ Finset.Ico J M, ((A j).card:ℝ)) +
-      t * (U.card + (∑ j ∈ Finset.range (min J M), ∑ x ∈ U, E j x) +
-        ∑ j ∈ Finset.Ico J M, ∑ x ∈ U \ A j, E j x) := by
+    (hb : ∀ x ∈ B, 1 ≤ t * (1 + ∑ j ∈ 𝒥            M, E j x)) :
+    (B.card:ℝ) ≤ (∑ j ∈ 𝓔          J M, ((A j).card:ℝ)) +
+      t * (U.card + (∑ j ∈ 𝒥            (min J M), ∑ x ∈ U, E j x) +
+        ∑ j ∈ 𝓔          J M, ∑ x ∈ U \ A j, E j x) := by
   classical
-  let I := Finset.Ico J M
+  let I := 𝓔          J M
   let V := B \ I.biUnion A
   have cover : B ⊆ I.biUnion A ∪ V := by
     intro x hx
     by_cases h : x ∈ I.biUnion A
-    · exact Finset.mem_union_left _ h
-    · exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hx,h⟩)
+    · exact 𝓯                     _ h
+    · exact 𝓭                      _ (𝓅.mpr                ⟨hx,h⟩)
   have hc : B.card ≤ (∑ j ∈ I, (A j).card) + V.card :=
-    (Finset.card_le_card cover).trans
-      ((Finset.card_union_le _ _).trans (Nat.add_le_add_right Finset.card_biUnion_le _))
-  have hV : V ⊆ U := fun x hx => sub (Finset.mem_sdiff.mp hx).1
-  have hI : Finset.Ico (min J M) M = I := by
+    (𝓃                   cover).trans
+      ((𝔸                    _ _).trans (Nat.add_le_add_right 𝓖                      _))
+  have hV : V ⊆ U := fun x hx => sub (𝓅.mp                hx).1
+  have hI : 𝓔          (min J M) M = I := by
     by_cases h : J ≤ M
     · simp [I,min_eq_left h]
-    · simp [I,min_eq_right (le_of_not_ge h),Finset.Ico_eq_empty_of_le (le_of_not_ge h)]
-  have hv : (V.card:ℝ) ≤ t * (U.card + (∑ j ∈ Finset.range (min J M), ∑ x ∈ U, E j x) +
+    · simp [I,min_eq_right (le_of_not_ge h),𝕆                         (le_of_not_ge h)]
+  have hv : (V.card:ℝ) ≤ t * (U.card + (∑ j ∈ 𝒥            (min J M), ∑ x ∈ U, E j x) +
       ∑ j ∈ I, ∑ x ∈ U \ A j, E j x) := by
     calc
       _ = ∑ _ ∈ V, (1:ℝ) := by simp
-      _ ≤ ∑ x ∈ V, t * (1 + ∑ j ∈ Finset.range M, E j x) :=
-        Finset.sum_le_sum (fun x hx => hb x (Finset.mem_sdiff.mp hx).1)
-      _ = t * (V.card + (∑ j ∈ Finset.range (min J M), ∑ x ∈ V, E j x) +
+      _ ≤ ∑ x ∈ V, t * (1 + ∑ j ∈ 𝒥            M, E j x) :=
+        𝒢                 (fun x hx => hb x (𝓅.mp                hx).1)
+      _ = t * (V.card + (∑ j ∈ 𝒥            (min J M), ∑ x ∈ V, E j x) +
           ∑ j ∈ I, ∑ x ∈ V, E j x) := by
-        rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_comm (s := V),
-          ← Finset.sum_range_add_sum_Ico _ (min_le_right J M), hI]
+        rw [← 𝒬             , 𝒳                     , 𝒵               (s := V),
+          ← 𝔜                            _ (min_le_right J M), hI]
         simp [add_assoc]
       _ ≤ _ := by
         apply mul_le_mul_of_nonneg_left _ ht
-        refine add_le_add (add_le_add (by exact_mod_cast Finset.card_le_card hV) ?_) ?_
-        · exact Finset.sum_le_sum (fun j _ => Finset.sum_le_sum_of_subset_of_nonneg hV (fun x _ _ => hn j x))
-        · apply Finset.sum_le_sum
+        refine add_le_add (add_le_add (by exact_mod_cast 𝓃                   hV) ?_) ?_
+        · exact 𝒢                 (fun j _ => 𝒦                                     hV (fun x _ _ => hn j x))
+        · apply 𝒢                
           intro j hj
-          apply Finset.sum_le_sum_of_subset_of_nonneg _ (fun x _ _ => hn j x)
+          apply 𝒦                                     _ (fun x _ _ => hn j x)
           intro x hx
-          exact Finset.mem_sdiff.mpr ⟨hV hx, fun h =>
-            (Finset.mem_sdiff.mp hx).2 (Finset.mem_biUnion.mpr ⟨j,hj,h⟩)⟩
+          exact 𝓅.mpr                ⟨hV hx, fun h =>
+            (𝓅.mp                hx).2 (𝓜.mpr                  ⟨j,hj,h⟩)⟩
   exact (show (B.card:ℝ) ≤ (∑ j ∈ I, ((A j).card:ℝ)) + V.card by exact_mod_cast hc).trans
     (add_le_add_right hv _)
 
@@ -2050,7 +2055,7 @@ private noncomputable def q39 :=
   exp ((1/4)*Mertens.mertens2NatConst) * exp (delta*log 2)
 
 theorem q76 (X j : ℕ) :
-    (∑ i ∈ Finset.range X, q29 X (q13 j) (q8 j) (q26 j) (5/4) (i+1)) ≤
+    (∑ i ∈ 𝒥            X, q29 X (q13 j) (q8 j) (q26 j) (5/4) (i+1)) ≤
       X * q20 * exp (-(eta*log 2))^j := by
   let Y := q13 j
   let Z := q26 j
@@ -2069,9 +2074,9 @@ theorem q76 (X j : ℕ) :
   have hYZ : Y ≤ Z := Nat.floor_le_floor (exp_le_exp.mpr (by
     rw [pow_succ]; have h := pow_pos (by norm_num : (0:ℝ) < 2) j; linarith))
   apply (q88 X Y Z (q8 j) b q (q31 j) hY
-    (Nat.floor_le (exp_nonneg _)) (by norm_num [q]) (by norm_num [q])).trans
+    (𝓶            (exp_nonneg _)) (by norm_num [q]) (by norm_num [q])).trans
   have prodB := q49 hY hYZ (q := q) (by norm_num [q]) (by norm_num [q])
-  have hp' : (∏ l ∈ Nat.primesLE Z, (1 + (if l ≤ Y then q else 1)/l)) ≤
+  have hp' : (∏ l ∈ 𝒜            Z, (1 + (if l ≤ Y then q else 1)/l)) ≤
       (2 * G) * exp (-(1-q)*L) * exp H := by
     have he : exp (log (log Z) - (1-q)*log (log Y) + H) =
         log Z * exp (-(1-q)*L) * exp H := by
@@ -2105,8 +2110,8 @@ private noncomputable def q11 (j n : ℕ) : ℝ :=
 
 private theorem q37 (y : ℝ) (Y n : ℕ) : 0 ≤ q7 y Y n := by
   unfold q7
-  exact Finset.sum_nonneg (fun _ _ => Finset.sum_nonneg (fun _ _ =>
-    Finset.sum_nonneg (fun _ _ => by split <;> positivity)))
+  exact 𝒶                 (fun _ _ => 𝒶                 (fun _ _ =>
+    𝒶                 (fun _ _ => by split <;> positivity)))
 
 private theorem q103 (j n : ℕ) : 0 ≤ q11 j n := by
   unfold q11
@@ -2115,12 +2120,12 @@ private theorem q103 (j n : ℕ) : 0 ≤ q11 j n := by
   · rfl
 
 private theorem q110 (X j : ℕ) :
-    (∑ i ∈ Finset.range X, q11 j (i+1)) ≤ X * q28 := by
+    (∑ i ∈ 𝒥            X, q11 j (i+1)) ≤ X * q28 := by
   apply le_trans _ (q70 X _ (q31 j) (q10 (j+1)) (q34 j).1)
-  exact Finset.sum_le_sum (fun i _ => by unfold q11; split <;> first | rfl | exact q37 ..)
+  exact 𝒢                 (fun i _ => by unfold q11; split <;> first | rfl | exact q37 ..)
 
 private theorem q104 (X j : ℕ) (hX : 0 < X) :
-    (∑ i ∈ Finset.range X \ q16 X j, q11 j (i+1)) ≤
+    (∑ i ∈ 𝒥            X \ q16 X j, q11 j (i+1)) ≤
       X * q20 * exp (-(eta*log 2))^j +
       X * exp (-(log X / (2*2^j))) * q19 := by
   let y := q8 j
@@ -2130,27 +2135,27 @@ private theorem q104 (X j : ℕ) (hX : 0 < X) :
   let T (i : ℕ) := q32 X y Y (i+1)
   have hST (i : ℕ) : 0 ≤ S i + T i := by
     dsimp [S,T,q29,q32]
-    apply add_nonneg <;> exact Finset.sum_nonneg (fun _ _ => Finset.sum_nonneg (fun _ _ =>
-      Finset.sum_nonneg (fun _ _ => by split <;> positivity)))
-  have hin (i : ℕ) (hi : i ∈ Finset.range X \ q16 X j) :
+    apply add_nonneg <;> exact 𝒶                 (fun _ _ => 𝒶                 (fun _ _ =>
+      𝒶                 (fun _ _ => by split <;> positivity)))
+  have hin (i : ℕ) (hi : i ∈ 𝒥            X \ q16 X j) :
       q11 j (i+1) ≤ S i + T i := by
     by_cases hs : Squarefree (i+1)
-    · obtain ⟨hiX,hno⟩ := Finset.mem_sdiff.mp hi
+    · obtain ⟨hiX,hno⟩ := 𝓅.mp                hi
       have ho : (q22 Y₀ (i+1):ℝ) ≤ (5/4:ℝ)*log (log Y₀) :=
-        le_of_not_gt (fun he => hno (Finset.mem_filter.mpr ⟨hiX,he⟩))
-      simp only [q11,if_pos hs,q7,S,T,q29,q32,← Finset.sum_add_distrib]
-      apply Finset.sum_le_sum
+        le_of_not_gt (fun he => hno (𝒞.mpr                 ⟨hiX,he⟩))
+      simp only [q11,if_pos hs,q7,S,T,q29,q32,← 𝒳                     ]
+      apply 𝒢                
       intro D _
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro A _
-      apply Finset.sum_le_sum
+      apply 𝒢                
       intro p _
       simp only [hs, ho, and_self, and_true]
       by_cases h : (p*q2 D)^2 ≤ X <;> simp [h,not_lt.mpr,lt_of_not_ge]
     · simpa only [q11,if_neg hs] using hST i
-  have hsum := (Finset.sum_le_sum hin).trans (Finset.sum_le_sum_of_subset_of_nonneg
-    Finset.sdiff_subset (fun i _ _ => hST i))
-  rw [Finset.sum_add_distrib] at hsum
+  have hsum := (𝒢                 hin).trans (𝒦                                    
+    𝔤                   (fun i _ _ => hST i))
+  rw [𝒳                     ] at hsum
   apply hsum.trans
   apply add_le_add (q76 X j)
   let h : ℝ := (2^j)⁻¹
@@ -2173,40 +2178,40 @@ open Real
 
 private theorem q113 {n : ℕ} {t : ℝ} (hb : n ∈ q15 t) {M : ℕ}
     (hM : (n:ℝ) ≤ q8 M) :
-    1 ≤ t * (1 + ∑ j ∈ Finset.range M, q11 j n) := by
+    1 ≤ t * (1 + ∑ j ∈ 𝒥            M, q11 j n) := by
   obtain ⟨hs,ht⟩ := hb
   change (Erdos448.tauPlus n:ℝ) < t*n.divisors.card at ht
   have hT : 0 < (n.divisors.card:ℝ) := by
-    exact_mod_cast Finset.card_pos.mpr ⟨1,Nat.one_mem_divisors.mpr hs.ne_zero⟩
+    exact_mod_cast 𝓦.mpr               ⟨1,𝓚.mpr                    hs.ne_zero⟩
   have hcol : (n.divisors.card:ℝ)^2 ≤ Erdos448.tauPlus n * (q52 n:ℝ) := by
     exact_mod_cast q105 n
   have he := (q55 hs).trans (q74 hs hM)
   simp only [q11, if_pos hs]
   have ht0 : 0 < t := by
     by_contra! h
-    linarith [mul_nonpos_of_nonpos_of_nonneg h hT.le,Nat.cast_nonneg (α := ℝ) (Erdos448.tauPlus n)]
+    linarith [mul_nonpos_of_nonpos_of_nonneg h hT.le,𝒯               (α := ℝ) (Erdos448.tauPlus n)]
   apply le_trans _ (mul_le_mul_of_nonneg_left he ht0.le)
   rw [← mul_div_assoc,le_div_iff₀ hT,one_mul]
   apply (mul_le_mul_iff_left₀ hT).mp
-  have h := mul_le_mul_of_nonneg_right ht.le (Nat.cast_nonneg (α := ℝ) (q52 n))
+  have h := mul_le_mul_of_nonneg_right ht.le (𝒯               (α := ℝ) (q52 n))
   nlinarith only [hcol,h]
 
 open scoped Classical in
 private theorem q72 (t : ℝ) (X : ℕ) :
     (q6 (q15 t) X).card =
-      ((Finset.range X).filter (fun i => i+1 ∈ q15 t)).card := by
+      ((𝒥            X).filter (fun i => i+1 ∈ q15 t)).card := by
   classical
-  let S := (Finset.range X).filter (fun i => i+1 ∈ q15 t)
+  let S := (𝒥            X).filter (fun i => i+1 ∈ q15 t)
   have e : q6 (q15 t) X = S.image (·+1) := by
     ext n
-    simp only [q6,Finset.mem_filter,Finset.mem_Icc,Finset.mem_image,S,Finset.mem_range]
+    simp only [q6,𝒞                ,𝒷             ,𝓁               ,S,𝓀               ]
     constructor
     · rintro ⟨⟨hn,hX⟩,h⟩
       refine ⟨n-1,⟨by omega,?_⟩,by omega⟩
-      simpa [Nat.sub_add_cancel hn] using h
+      simpa [𝔀                  hn] using h
     · rintro ⟨i,⟨hi,h⟩,rfl⟩
       exact ⟨⟨by omega,by omega⟩,h⟩
-  rw [e,Finset.card_image_of_injective _ (fun _ _ h => Nat.add_right_cancel h)]
+  rw [e,𝕀                              _ (fun _ _ h => Nat.add_right_cancel h)]
 
 theorem squarefree_finite : ∃ C ≥ (0:ℝ), ∀ t : ℝ, 0 < t → t ≤ 1/2 →
     ∀ X : ℕ, ((q6 (q15 t) X).card:ℝ) ≤ X * (C * (t * log (2/t))) := by
@@ -2238,45 +2243,45 @@ theorem squarefree_finite : ∃ C ≥ (0:ℝ), ∀ t : ℝ, 0 < t → t ≤ 1/2 
   rw [q72]
   by_cases hX : X = 0
   · subst X; simp
-  have hX0 : 0 < X := Nat.pos_of_ne_zero hX
+  have hX0 : 0 < X := 𝒹                  hX
   obtain ⟨M,hM,hactive⟩ := q100 X
   obtain ⟨J,hJ,hJ'⟩ := q101 ht ht1 hd
-  let I := Finset.Ico J M
+  let I := 𝓔          J M
   let E (j i : ℕ) := q11 j (i+1)
-  let B := (Finset.range X).filter (fun i => i+1 ∈ q15 t)
-  have point (i : ℕ) (hi : i ∈ B) : 1 ≤ t * (1 + ∑ j ∈ Finset.range M, E j i) :=
-    q113 (Finset.mem_filter.mp hi).2 ((show ((i+1:ℕ):ℝ) ≤ X by exact_mod_cast
-      (Finset.mem_range.mp (Finset.mem_filter.mp hi).1)).trans hM)
-  have hmark := q102 (Finset.range X) B (Finset.filter_subset ..) E
+  let B := (𝒥            X).filter (fun i => i+1 ∈ q15 t)
+  have point (i : ℕ) (hi : i ∈ B) : 1 ≤ t * (1 + ∑ j ∈ 𝒥            M, E j i) :=
+    q113 (𝒞.mp                 hi).2 ((show ((i+1:ℕ):ℝ) ≤ X by exact_mod_cast
+      (𝓀.mp                (𝒞.mp                 hi).1)).trans hM)
+  have hmark := q102 (𝒥            X) B (𝓲                    ..) E
     (q16 X) J M ht.le (fun j i => q103 j (i+1)) point
   have hexc : (∑ j ∈ I, ((q16 X j).card:ℝ)) ≤
       X * q39 * (t * (1-a)⁻¹) := by
-    apply (Finset.sum_le_sum (fun j (_ : j ∈ I) => q59 X j)).trans
+    apply (𝒢                 (fun j (_ : j ∈ I) => q59 X j)).trans
     change (∑ j ∈ I, ((X:ℝ)*q39)*a^j) ≤ _
-    rw [← Finset.mul_sum]
+    rw [← 𝒬             ]
     apply mul_le_mul_of_nonneg_left _ (by positivity)
     exact (q84 ha0 ha J M).trans (mul_le_mul_of_nonneg_right hJ (by positivity))
-  have hearly : (∑ j ∈ Finset.range (min J M), ∑ i ∈ Finset.range X, E j i) ≤ J*(X*q28) := by
-    apply (Finset.sum_le_sum (fun j (_ : j ∈ Finset.range (min J M)) => q110 X j)).trans
-    simp only [Finset.sum_const,Finset.card_range,nsmul_eq_mul]
+  have hearly : (∑ j ∈ 𝒥            (min J M), ∑ i ∈ 𝒥            X, E j i) ≤ J*(X*q28) := by
+    apply (𝒢                 (fun j (_ : j ∈ 𝒥            (min J M)) => q110 X j)).trans
+    simp only [𝒿               ,𝓾                ,nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right (by exact_mod_cast min_le_left J M) (by positivity)
   let err (j : ℕ) := exp (-(log X / (2*2^j)))
   have herr : (∑ j ∈ I, err j) ≤ (1-r)⁻¹ := by
-    apply (Finset.sum_le_sum_of_subset_of_nonneg (show I ⊆ Finset.range M from fun j hj =>
-      Finset.mem_range.mpr (Finset.mem_Ico.mp hj).2) (fun j _ _ => exp_nonneg _)).trans
+    apply (𝒦                                     (show I ⊆ 𝒥            M from fun j hj =>
+      𝓀.mpr                (𝔉.mp              hj).2) (fun j _ _ => exp_nonneg _)).trans
     cases M with
     | zero => simpa using (inv_nonneg.mpr hr'.le)
     | succ m => exact q75 (hactive m rfl)
-  have hlate : (∑ j ∈ I, ∑ i ∈ Finset.range X \ q16 X j, E j i) ≤
+  have hlate : (∑ j ∈ I, ∑ i ∈ 𝒥            X \ q16 X j, E j i) ≤
       X*q20*(1-b)⁻¹ + (X*q19)*(1-r)⁻¹ := by
-    apply (Finset.sum_le_sum (fun j (_ : j ∈ I) => q104 X j hX0)).trans
+    apply (𝒢                 (fun j (_ : j ∈ I) => q104 X j hX0)).trans
     change (∑ j ∈ I, (X*q20*b^j + X*err j*q19)) ≤ _
     simp_rw [mul_right_comm (X:ℝ) (err _) q19]
-    rw [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.mul_sum]
+    rw [𝒳                     ,← 𝒬             ,← 𝒬             ]
     refine add_le_add (mul_le_mul_of_nonneg_left ?_ (by positivity)) (mul_le_mul_of_nonneg_left herr (by positivity))
-    exact (Finset.sum_le_sum_of_subset_of_nonneg (show I ⊆ Finset.range M from
-      fun _ h => Finset.mem_range.mpr (Finset.mem_Ico.mp h).2) (fun j _ _ => pow_nonneg hb0 j)).trans (q48 hb0 hb M)
-  rw [Finset.card_range] at hmark
+    exact (𝒦                                     (show I ⊆ 𝒥            M from
+      fun _ h => 𝓀.mpr                (𝔉.mp              h).2) (fun j _ _ => pow_nonneg hb0 j)).trans (q48 hb0 hb M)
+  rw [𝓾                ] at hmark
   apply hmark.trans
   apply (add_le_add hexc (mul_le_mul_of_nonneg_left (add_le_add (add_le_add_right hearly (X:ℝ)) hlate) ht.le)).trans
   have hlog := log_div (by norm_num : (2:ℝ) ≠ 0) ht.ne'

@@ -1,311 +1,229 @@
 import OMAStatements.S_arxiv_2309_09961
 
-section
-open OMA.S_arxiv_2309_09961
-noncomputable def clipG (x : ℝ) := max (-1) (min 1 x)
-end
+namespace OMA.Fab
 
-section
-open OMA.S_arxiv_2309_09961
-lemma clipG_mono : Monotone clipG := fun _ _ h => max_le_max_left _ (min_le_min_left _ h)
-end
+open OMA.S_arxiv_2309_09961 MeasureTheory
+open scoped RealInnerProductSpace
 
-section
-open OMA.S_arxiv_2309_09961
-lemma clipG_lip (x y : ℝ) : |clipG x - clipG y| ≤ |x-y| := by
-  unfold clipG
-  grind [abs_le, abs_of_nonneg, abs_of_nonpos, max_def, min_def]
-end
+noncomputable def g (s y : ℝ) : ℝ := max (-s) (min s y)
 
-open OMA.S_arxiv_2309_09961
+lemma g_cont (s : ℝ) : Continuous (g s) := by unfold g; fun_prop
 
-section
-open OMA.S_arxiv_2309_09961
-lemma fin1_sum (h : Fin 1 → ℝ) : (∑ i, h i) = h 0 := by
-  simp
-end
+lemma g_lip (s u v : ℝ) : |g s u - g s v| ≤ |u - v| := by
+  have h : LipschitzWith 1 (g s) := (LipschitzWith.id.const_min s).const_max (-s)
+  simpa [Real.dist_eq] using h.dist_le_mul u v
 
-open OMA.S_arxiv_2309_09961
+lemma g_mono (s : ℝ) : Monotone (g s) := fun _ _ h => max_le_max le_rfl (min_le_min le_rfl h)
 
-section
-open OMA.S_arxiv_2309_09961
-lemma fin3_vec_sum (a b : ℝ) : (∑ i, ![a, b, a] i) = 2 * a + b := by
-  norm_num [Fin.sum_univ_succ]
-  ring
-end
+lemma g_of_le {s y : ℝ} (hs : 0 ≤ s) (h : y ≤ -s) : g s y = -s := by
+  unfold g; rw [min_eq_right (by linarith), max_eq_left h]
 
-section
-open OMA.S_arxiv_2309_09961
-end
+lemma g_of_ge {s y : ℝ} (hs : 0 ≤ s) (h : s ≤ y) : g s y = s := by
+  unfold g; rw [min_eq_left h, max_eq_right (by linarith)]
 
-open OMA.S_arxiv_2309_09961
+lemma g_of_mem {s y : ℝ} (h1 : -s ≤ y) (h2 : y ≤ s) : g s y = y := by
+  unfold g; rw [min_eq_right h2, max_eq_right h1]
 
-section
-open OMA.S_arxiv_2309_09961
-end
+lemma g_odd {s : ℝ} (hs : 0 ≤ s) (y : ℝ) : g s (-y) = -g s y := by
+  rcases le_total y (-s) with h | h
+  · rw [g_of_le hs h, g_of_ge hs (by linarith)]; ring
+  · rcases le_total y s with h' | h'
+    · rw [g_of_mem h h', g_of_mem (by linarith) (by linarith)]
+    · rw [g_of_ge hs h', g_of_le hs (by linarith)]
 
-section
-open OMA.S_arxiv_2309_09961
-end
+lemma g_nonneg {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) : 0 ≤ g s t :=
+  le_max_of_le_right (le_min hs ht)
 
-open OMA.S_arxiv_2309_09961
+noncomputable def H (s y : ℝ) : ℝ := ∫ t in (0:ℝ)..y, g s t
 
-section
-open OMA.S_arxiv_2309_09961
-noncomputable def hubF (x : ℝ) := ∫ u in (0:ℝ)..x, clipG u
-end
+lemma H_deriv (s y : ℝ) : HasDerivAt (H s) (g s y) y :=
+  ((g_cont s).integral_hasStrictDerivAt 0 y).hasDerivAt
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubDer (x : ℝ) : HasDerivAt hubF (clipG x) x := by
-  have hc : Continuous clipG := by unfold clipG; fun_prop
-  exact intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable ..) hc.stronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
-end
+lemma H_zero (s : ℝ) : H s 0 = 0 := by simp [H]
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubConv : ConvexOn ℝ Set.univ hubF := by
-  have hd : Differentiable ℝ hubF := fun x => (hubDer x).differentiableAt
-  apply MonotoneOn.convexOn_of_deriv (convex_univ) hd.continuous.continuousOn hd.differentiableOn
-  intro x _ y _ h
-  simpa only [(hubDer _).deriv] using clipG_mono h
-end
-
-lemma tri_numeric (a b : ℝ) (h : 8 ≤ 2*a+b) (hQ : (a-1)^2*(b-1)<1) (hs : 3/2 ≤ a) (hL : 2 ≤ a → a-2 < b) : False := by
-  by_cases hc : a ≤ 10/3
-  · have h1 : 0 ≤ -a^2+4*a-2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hs) (sub_nonneg.mpr hc)]
-    nlinarith [mul_nonneg h1 (show 0 ≤ 2*a-3 by linarith), mul_nonneg (sq_nonneg (a-1)) (show 0 ≤ b-1-(7-2*a) by linarith)]
-  · have hb := hL (by linarith)
-    have h2 : 5 ≤ (a-1)^2 := by nlinarith [sq_nonneg (a-10/3)]
-    nlinarith [mul_nonneg (show 0 ≤ (a-1)^2-5 by linarith) (show 0 ≤ b-1 by linarith)]
-
-section
-open OMA.S_arxiv_2309_09961
-lemma hubF_zero : hubF 0 = 0 := by
-  simp [hubF]
-end
-
-lemma descent_strict {n t : ℕ} {h : Fin t → ℝ} (hs : Straightforward h) (hh : 0 < ∑ i,h i) {f : E n → ℝ} (hf : IsSmoothConvex 1 f) (x z : E n) (hz : gradient f z = 0) (hx : 0 < f x - f z) : f (gdIter f 1 h x t) < f x := by
-  obtain ⟨d,hd,H⟩ := hs
-  let D := max (max ‖x-z‖ ((f x-f z)/d)) 1
-  have h1 : 1 ≤ D := le_max_right ..
-  have h2 : ‖x-z‖ ≤ D := le_trans (le_max_left ..) (le_max_left ..)
-  have h3 : (f x-f z)/d ≤ D := le_trans (le_max_right ..) (le_max_left ..)
-  have hp : 0 < D := by linarith
-  have h4 := (div_le_iff₀ hd).mp h3
-  have hb := H 1 D one_pos hp (f x-f z) ⟨hx.le, by nlinarith [mul_nonneg (mul_nonneg hp.le (sub_nonneg.mpr h1)) hd.le]⟩ n f x z hf h2 le_rfl hz
-  have : 0 < (∑ i,h i)/(1*D^2)*(f x-f z)^2 := by positivity
-  linarith
-
-noncomputable def eVec (u : ℝ) : E 1 := WithLp.toLp 2 (fun _ => u)
-
-lemma eVec_apply (u : ℝ) : eVec u 0 = u := rfl
-
-section
-open OMA.S_arxiv_2309_09961
-end
-
-section
-open OMA.S_arxiv_2309_09961
-lemma clipG_neg (x : ℝ) : clipG (-x) = -clipG x := by unfold clipG; grind
-end
-
-section
-open OMA.S_arxiv_2309_09961
-lemma hubF_neg (x : ℝ) : hubF (-x) = hubF x := by
-  have h := intervalIntegral.integral_comp_neg (a := (0:ℝ)) (b := x) clipG
-  simp only [clipG_neg, intervalIntegral.integral_neg, neg_zero] at h
-  unfold hubF
+lemma H_even {s : ℝ} (hs : 0 ≤ s) (y : ℝ) : H s (-y) = H s y := by
+  unfold H
+  have h := intervalIntegral.integral_comp_neg (a := (0:ℝ)) (b := y) (g s)
+  simp_rw [g_odd hs] at h
+  rw [intervalIntegral.integral_neg, neg_zero] at h
   rw [intervalIntegral.integral_symm, ← h, neg_neg]
-end
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubStrict : StrictMonoOn hubF (Set.Ici 0) := by
-  apply strictMonoOn_of_deriv_pos (convex_Ici _) (fun x _ => (hubDer x).continuousAt.continuousWithinAt)
-  intro x hx
-  rw [(hubDer _).deriv]
-  simp at hx
-  unfold clipG
-  exact lt_of_lt_of_le (lt_min (by norm_num) hx) (le_max_right _ _)
-end
+lemma H_mono {s u v : ℝ} (hs : 0 ≤ s) (hu : 0 ≤ u) (huv : u ≤ v) : H s u ≤ H s v := by
+  have hi : ∀ a b : ℝ, IntervalIntegrable (g s) volume a b :=
+    fun a b => (g_cont s).intervalIntegrable a b
+  have h1 := intervalIntegral.integral_interval_sub_left (hi 0 v) (hi 0 u)
+  have h2 : 0 ≤ ∫ t in u..v, g s t :=
+    intervalIntegral.integral_nonneg huv (fun t ht => g_nonneg hs (le_trans hu ht.1))
+  unfold H; linarith
 
-lemma scalarGrad {f g : ℝ → ℝ} (H : ∀ u, HasDerivAt f (g u) u) (x : E 1) : HasGradientAt (fun y : E 1 => f (y 0)) (eVec (g (x 0))) x := by
-  let p : E 1 →L[ℝ] ℝ := EuclideanSpace.proj 0
-  have hd := (H (x 0)).comp_hasFDerivAt x p.hasFDerivAt
-  apply hd.congr_fderiv
-  ext y
-  simp [p, EuclideanSpace.inner_eq_star_dotProduct, dotProduct, eVec, mul_comm]
+lemma H_abs {s y : ℝ} (hs : 0 ≤ s) (hy : 1 ≤ |y|) : H s 1 ≤ H s y := by
+  rcases le_total 0 y with h | h
+  · rw [abs_of_nonneg h] at hy; exact H_mono hs zero_le_one hy
+  · rw [abs_of_nonpos h] at hy
+    rw [← H_even hs y]; exact H_mono hs zero_le_one hy
 
-section
-open OMA.S_arxiv_2309_09961
-noncomputable def hubStep (s x : ℝ) := x - s * clipG x
-end
+lemma H_pos {s : ℝ} (hs : 0 < s) : 0 < H s 1 := by
+  unfold H
+  exact intervalIntegral.intervalIntegral_pos_of_pos_on ((g_cont s).intervalIntegrable 0 1)
+    (fun x hx => lt_max_of_lt_right (lt_min hs hx.1)) zero_lt_one
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubStep_hi (s x : ℝ) (hx : 1 ≤ x) : hubStep s x = x-s := by simp [hubStep,clipG,min_eq_left hx]
-end
+noncomputable def e : E 1 := EuclideanSpace.single 0 1
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubStep_lo (s x : ℝ) (hx : x ≤ -1) : hubStep s x = x+s := by
-  have h : x ≤ 1 := by linarith
-  simp [hubStep,clipG,min_eq_right h,max_eq_left hx]
-end
+lemma e_norm : ‖e‖ = 1 := by simp [e]
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubUpperTest {a b : ℝ} (h : 8 ≤ 2*a+b) (hu : 2*a+2 ≤ b) : ∃ x : ℝ, 0 < x ∧ hubF x ≤ hubF (hubStep a (hubStep b (hubStep a x))) := by
-  let x := max 1 (a+1)
-  have h1 : 1 ≤ x := le_max_left ..
-  have h2 : 1 ≤ x-a := by dsimp [x]; grind
-  have h3 : x-a-b ≤ -1 := by dsimp [x]; grind
-  refine ⟨x, by linarith, ?_⟩
-  rw [hubStep_hi _ _ h1,hubStep_hi _ _ h2,hubStep_lo _ _ h3, ← hubF_neg (x-a-b+a)]
-  have hh : x ≤ -(x-a-b+a) := by dsimp [x]; grind
-  exact hubStrict.monotoneOn (by change 0 ≤ x; linarith) (by rw [Set.mem_Ici]; linarith) hh
-end
+lemma e_self : ⟪e, e⟫ = (1:ℝ) := by
+  rw [real_inner_self_eq_norm_sq, e_norm]; norm_num
 
-lemma eNorm (x : E 1) : ‖x‖ = |x 0| := by
-  have h := EuclideanSpace.norm_sq_eq x
-  simp [Real.norm_eq_abs] at h
-  nlinarith [norm_nonneg x,abs_nonneg (x 0),sq_abs (x 0)]
+noncomputable def f (s : ℝ) : E 1 → ℝ := fun x => H s ⟪e, x⟫
 
-lemma scalarSmooth {f g : ℝ → ℝ} (H : ∀ u, HasDerivAt f (g u) u) (hc : ConvexOn ℝ Set.univ f) (hl : ∀ x y, |g x-g y| ≤ |x-y|) : IsSmoothConvex 1 (fun x : E 1 => f (x 0)) := by
-  refine ⟨⟨convex_univ, ?_⟩, fun x => (scalarGrad H x).hasFDerivAt.differentiableAt, ?_⟩
-  · intro x hx y hy a b ha hb hab
-    exact hc.2 (Set.mem_univ (x 0)) (Set.mem_univ (y 0)) ha hb hab
-  · intro x y
-    rw [(scalarGrad H x).gradient,(scalarGrad H y).gradient,eNorm,eNorm,one_mul]
-    exact hl (x 0) (y 0)
+lemma f_fderiv (s : ℝ) (x : E 1) : HasFDerivAt (f s) (g s ⟪e, x⟫ • innerSL ℝ e) x := by
+  have h1 : HasFDerivAt (fun x : E 1 => (innerSL ℝ e) x) (innerSL ℝ e) x := (innerSL ℝ e).hasFDerivAt
+  have h2 : HasDerivAt (H s) (g s ((innerSL ℝ e) x)) ((innerSL ℝ e) x) := H_deriv s _
+  exact h2.comp_hasFDerivAt x h1
 
-lemma scalar_coord_step {f g : ℝ → ℝ} (H : ∀ u, HasDerivAt f (g u) u) {t : ℕ} (h : Fin t → ℝ) (x : E 1) (k : ℕ) (hk : k < t) :
-    (gdIter (fun y : E 1 => f (y 0)) 1 h x (k+1)) 0 =
-    (gdIter (fun y : E 1 => f (y 0)) 1 h x k) 0 - h ⟨k,hk⟩ * g ((gdIter (fun y : E 1 => f (y 0)) 1 h x k) 0) := by
-  rw [gdIter, dif_pos hk, div_one, (scalarGrad H _).gradient]
-  rfl
+lemma f_grad (s : ℝ) (x : E 1) : gradient (f s) x = g s ⟪e, x⟫ • e := by
+  apply HasGradientAt.gradient
+  rw [hasGradientAt_iff_hasFDerivAt]
+  refine HasFDerivAt.congr_fderiv (f_fderiv s x) ?_
+  ext y; simp [inner_smul_left]
 
-lemma scalar_descent {f g : ℝ → ℝ} (H : ∀ u, HasDerivAt f (g u) u) (hc : ConvexOn ℝ Set.univ f) (hl : ∀ x y, |g x-g y| ≤ |x-y|) (hz : g 0 = 0) {t : ℕ} {h : Fin t → ℝ} (hs : Straightforward h) (hp : 0 < ∑ i,h i) (x : ℝ) (hx : f 0 < f x) : f ((gdIter (fun y : E 1 => f (y 0)) 1 h (eVec x) t) 0) < f x := by
-  apply descent_strict hs hp (scalarSmooth H hc hl) (eVec x) (eVec 0)
-  · rw [(scalarGrad H _).gradient, eVec_apply, hz]; rfl
-  · exact sub_pos.mpr hx
+lemma f_smooth (s : ℝ) : IsSmoothConvex 1 (f s) := by
+  refine ⟨?_, fun x => (f_fderiv s x).differentiableAt, fun x y => ?_⟩
+  · have hd : deriv (H s) = g s := funext fun y => (H_deriv s y).deriv
+    have hH : ConvexOn ℝ Set.univ (H s) :=
+      Monotone.convexOn_univ_of_deriv (fun y => (H_deriv s y).differentiableAt)
+        (by rw [hd]; exact g_mono s)
+    exact hH.comp_linearMap (innerSL ℝ e).toLinearMap
+  · rw [f_grad, f_grad, ← sub_smul, norm_smul, e_norm, mul_one, one_mul, Real.norm_eq_abs]
+    refine le_trans (g_lip s _ _) ?_
+    rw [← inner_sub_right]
+    have := abs_real_inner_le_norm e (x - y)
+    rwa [e_norm, one_mul] at this
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubLowerTest {a b : ℝ} (ha : 2 ≤ a) (hb : 0 ≤ b) (hl : b ≤ a-2) : hubF 1 ≤ hubF (hubStep a (hubStep b (hubStep a 1))) := by
-  rw [hubStep_hi _ _ le_rfl, hubStep_lo _ _ (by linarith : 1-a ≤ -1), hubStep_lo _ _ (by linarith : 1-a+b ≤ -1)]
-  exact hubStrict.monotoneOn (by norm_num : (1:ℝ) ∈ Set.Ici 0) (by rw [Set.mem_Ici]; linarith) (by linarith)
-end
+noncomputable def Y {t : ℕ} (h : Fin t → ℝ) (s : ℝ) : ℕ → ℝ
+  | 0 => 1
+  | k + 1 => if hk : k < t then Y h s k - h ⟨k, hk⟩ * g s (Y h s k) else Y h s k
 
-section
-open OMA.S_arxiv_2309_09961
-end
+lemma gd_eq {t : ℕ} (h : Fin t → ℝ) (s : ℝ) (k : ℕ) :
+    gdIter (f s) 1 h e k = Y h s k • e := by
+  induction k with
+  | zero => simp [gdIter, Y]
+  | succ k ih =>
+    by_cases hk : k < t
+    · simp only [gdIter, Y, hk, dite_true, ih, f_grad, inner_smul_right, e_self, mul_one, div_one]
+      rw [smul_smul, ← sub_smul]
+    · simp only [gdIter, Y, hk, dite_false, ih]
 
-section
-open OMA.S_arxiv_2309_09961
-lemma hubF_pos {x : ℝ} (hx : 0 < x) : 0 < hubF x := by
-  rw [← hubF_zero]
-  exact hubStrict (by simp) hx.le hx
-end
-
-section
-open OMA.S_arxiv_2309_09961
-lemma hub_iter3 (a b x : ℝ) :
-  (gdIter (fun y : E 1 => hubF (y 0)) 1 ![a,b,a] (eVec x) 3) 0 = hubStep a (hubStep b (hubStep a x)) := by
-  rw [scalar_coord_step hubDer _ _ 2 (by decide), scalar_coord_step hubDer _ _ 1 (by decide), scalar_coord_step hubDer _ _ 0 (by decide)]
-  rfl
-end
-
-section
-open OMA.S_arxiv_2309_09961
-lemma hub_strict3 (a b : ℝ) (hs : Straightforward ![a,b,a]) (hp : 0 < 2*a+b) (x : ℝ) (hx : 0 < x) :
-  hubF (hubStep a (hubStep b (hubStep a x))) < hubF x := by
-  have hsum : 0 < ∑ i : Fin 3, ![a,b,a] i := (fin3_vec_sum a b).symm ▸ hp
-  rw [← hub_iter3]
-  exact scalar_descent hubDer hubConv clipG_lip (by norm_num [clipG]) hs hsum x (hubStrict (by simp) hx.le hx)
-end
-
-noncomputable def sqCost (x : ℝ) := x^2 / 2
-
-section
-open OMA.S_arxiv_2309_09961
-lemma hub_iter1 (a x : ℝ) :
-  (gdIter (fun y : E 1 => hubF (y 0)) 1 ![a] (eVec x) 1) 0 = hubStep a x := by
-  rw [scalar_coord_step hubDer _ _ 0 (by decide)]
-  rfl
-end
-
-lemma sqDer (x : ℝ) : HasDerivAt sqCost x x := by
-  have H := ((hasDerivAt_id x).pow 2).div_const 2
-  change HasDerivAt sqCost ((2:ℝ)*x^1*1/2) x at H
-  convert H using 1 <;> ring
-
-lemma sqConv : ConvexOn ℝ Set.univ sqCost := by
-  apply MonotoneOn.convexOn_of_deriv
-  · exact convex_univ
-  · exact fun x _ => (sqDer x).continuousAt.continuousWithinAt
-  · exact fun x _ => (sqDer x).differentiableAt.differentiableWithinAt
-  · intro x hx y hy h
-    simpa only [(sqDer _).deriv] using h
-
-section
-open OMA.S_arxiv_2309_09961
-lemma first_pattern_bound (a : ℝ) (hs : Straightforward ![a]) : a < 2 := by
-  by_contra! ha
-  have hpos : 0 < (∑ i : Fin 1, ![a] i) := by
-    rw [show (∑ i : Fin 1, ![a] i) = a by norm_num [Fin.sum_univ_succ]]
-    linarith
-  have hd := scalar_descent hubDer hubConv clipG_lip (by norm_num [clipG]) hs hpos 1
-    (by rw [hubF_zero]; exact hubF_pos (by norm_num))
-  rw [hub_iter1] at hd
-  rw [hubStep_hi a 1 le_rfl] at hd
-  rw [show 1-a = -(a-1) by ring, hubF_neg] at hd
-  have hmono := hubStrict.monotoneOn (by norm_num : (1:ℝ) ∈ Set.Ici 0) (by change 0 ≤ a-1; linarith) (by linarith : 1 ≤ a-1)
+lemma key {t : ℕ} (h : Fin t → ℝ) (s : ℝ) (hs : 0 < s) (hst : Straightforward h)
+    (hsum : 0 < ∑ i, h i) : |Y h s t| < 1 := by
+  by_contra hge
+  rw [not_lt] at hge
+  obtain ⟨Δ, hΔ, hS⟩ := hst
+  have hδ := H_pos hs
+  have hD1 : (1:ℝ) ≤ 1 + H s 1 / Δ := by have := div_nonneg hδ.le hΔ.le; linarith
+  have hDpos : (0:ℝ) < 1 + H s 1 / Δ := by linarith
+  have hδle : H s 1 ≤ 1 * (1 + H s 1 / Δ) ^ 2 * Δ := by
+    have h1 : H s 1 / Δ ≤ (1 + H s 1 / Δ) ^ 2 := by nlinarith [div_nonneg hδ.le hΔ.le]
+    calc H s 1 = H s 1 / Δ * Δ := (div_mul_cancel₀ _ hΔ.ne').symm
+      _ ≤ (1 + H s 1 / Δ) ^ 2 * Δ := mul_le_mul_of_nonneg_right h1 hΔ.le
+      _ = 1 * (1 + H s 1 / Δ) ^ 2 * Δ := by ring
+  have hf0 : f s 0 = 0 := by simp [f, H_zero]
+  have hfe : f s e = H s 1 := by simp only [f, e_self]
+  have hg0 : gradient (f s) 0 = 0 := by
+    rw [f_grad]; simp [g_of_mem (by linarith : -s ≤ (0:ℝ)) hs.le]
+  have := hS 1 (1 + H s 1 / Δ) one_pos hDpos (H s 1) ⟨hδ.le, hδle⟩ 1 (f s) e 0 (f_smooth s)
+    (by simpa [e_norm] using hD1) (by rw [hf0, hfe]; simp) hg0
+  rw [gd_eq, hf0] at this
+  have hfy : f s (Y h s t • e) = H s (Y h s t) := by simp only [f, inner_smul_right, e_self, mul_one]
+  rw [hfy] at this
+  have h1 := H_abs hs.le hge
+  have h2 : 0 < (∑ i, h i) / (1 * (1 + H s 1 / Δ) ^ 2) * H s 1 ^ 2 := by positivity
   linarith
-end
 
-section
-open OMA.S_arxiv_2309_09961
-lemma pattern_first_from_bound :
-    ∀ h : Fin 1 → ℝ, Straightforward h → h 0 < 2 := by
-  intro h hs
-  have heq : h = ![h 0] := by funext i; fin_cases i; rfl
-  rw [heq] at hs ⊢
-  exact first_pattern_bound (h 0) hs
-end
+lemma Y1 (h : Fin 1 → ℝ) (s : ℝ) : Y h s 1 = 1 - h 0 * g s 1 := by simp [Y]
 
-lemma sq_iter3 (a b : ℝ) : (gdIter (fun y : E 1 => sqCost (y 0)) 1 ![a,b,a] (eVec 1) 3) 0 = -((a-1)^2*(b-1)) := by
-  rw [scalar_coord_step sqDer _ _ 2 (by decide), scalar_coord_step sqDer _ _ 1 (by decide), scalar_coord_step sqDer _ _ 0 (by decide)]
-  change (1-a*1-b*(1-a*1))-a*((1-a*1)-b*(1-a*1)) = _
-  ring
+lemma Y3 (a b s y1 y2 : ℝ) (h1 : y1 = 1 - a * g s 1) (h2 : y2 = y1 - b * g s y1) :
+    Y ![a, b, a] s 3 = y2 - a * g s y2 := by
+  subst h2; subst h1; simp [Y]
 
-lemma sq_bound3 (a b : ℝ) (hs : Straightforward ![a,b,a]) (hp : 0 < 2*a+b) : |(a-1)^2*(b-1)| < 1 := by
-  have hh : 0 < ∑ i, ![a,b,a] i := by rwa [fin3_vec_sum]
-  have hd := scalar_descent sqDer sqConv (fun _ _ => le_rfl) rfl hs hh 1 (by norm_num [sqCost])
-  rw [sq_iter3] at hd
-  unfold sqCost at hd
-  rw [abs_lt]
-  constructor <;> nlinarith [sq_nonneg ((a-1)^2*(b-1)-1), sq_nonneg ((a-1)^2*(b-1)+1)]
+lemma part1 (h : Fin 1 → ℝ) (hst : Straightforward h) : ∑ i, h i < 2 := by
+  by_contra hc
+  rw [not_lt] at hc
+  have hsum : ∑ i, h i = h 0 := by simp
+  have K := key h 1 one_pos hst (by linarith)
+  rw [Y1, g_of_mem (by norm_num) le_rfl, abs_lt] at K
+  linarith [K.1]
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2309_09961.main := by
-  constructor
-  · intro h hs
-    rw [fin1_sum]; exact pattern_first_from_bound h hs
-  · intro a b hs
-    by_contra! hsum
-    have hp : 0 < 2*a+b := by linarith
-    have hQ := abs_lt.mp (sq_bound3 a b hs hp)
-    have hu : b < 2*a+2 := by
-      by_contra! hh
-      obtain ⟨x,hx,he⟩ := hubUpperTest hsum hh
-      exact (hub_strict3 a b hs hp x hx).not_ge he
-    apply tri_numeric a b hsum hQ.2 (by linarith)
-    intro ha
-    by_contra! hl
-    have ht : 1 ≤ (a-1)^2 := by nlinarith [sq_nonneg (a-2)]
-    have hb : 0 ≤ b := by
-      by_contra! hn
-      have hh := mul_nonneg (sub_nonneg.mpr ht) (show 0 ≤ 1-b by linarith)
-      nlinarith [hQ.1]
-    exact (hub_strict3 a b hs hp 1 one_pos).not_ge (hubLowerTest ha hb hl)
+lemma part2 (a b : ℝ) (hst : Straightforward ![a, b, a]) : 2 * a + b < 8 := by
+  by_contra hc
+  rw [not_lt] at hc
+  have hsum : ∑ i, (![a, b, a] : Fin 3 → ℝ) i = a + b + a := by simp [Fin.sum_univ_three]
+  have K : ∀ s : ℝ, 0 < s → |Y ![a, b, a] s 3| < 1 := fun s hs => key _ s hs hst (by linarith)
+  by_cases hA : 1 ≤ (1 - a) ^ 2 * |1 - b|
+  · have p1 := abs_nonneg (1 - a)
+    have p2 := abs_nonneg ((1 - a) * (1 - b))
+    have K1 := K (1 + |1 - a| + |(1 - a) * (1 - b)|) (by linarith)
+    rw [Y3 a b _ (1 - a) ((1 - a) * (1 - b))
+      (by rw [g_of_mem (by linarith) (by linarith)]; ring)
+      (by rw [g_of_mem (by linarith [neg_abs_le (1 - a)]) (by linarith [le_abs_self (1 - a)])]; ring),
+      g_of_mem (by linarith [neg_abs_le ((1 - a) * (1 - b))])
+        (by linarith [le_abs_self ((1 - a) * (1 - b))])] at K1
+    have e3 : (1 - a) * (1 - b) - a * ((1 - a) * (1 - b)) = (1 - a) ^ 2 * (1 - b) := by ring
+    rw [e3, abs_mul, abs_of_nonneg (sq_nonneg _)] at K1
+    linarith
+  · rw [not_le] at hA
+    have hsq := sq_nonneg (1 - a)
+    have h1 : (1 - a) ^ 2 * (b - 1) < 1 := by
+      have : b - 1 ≤ |1 - b| := by rw [abs_sub_comm]; exact le_abs_self _
+      nlinarith [mul_le_mul_of_nonneg_left this hsq]
+    have h2 : (1 - a) ^ 2 * (1 - b) < 1 := by
+      have : 1 - b ≤ |1 - b| := le_abs_self _
+      nlinarith [mul_le_mul_of_nonneg_left this hsq]
+    have ha0 : 0 < a := by
+      by_contra hn
+      rw [not_lt] at hn
+      have : (1:ℝ) ≤ (1 - a) ^ 2 := by nlinarith
+      nlinarith
+    by_cases hB : a ≤ 3 / 2
+    · have hs : 0 < 1 / (a + 1) := by positivity
+      have hs1 : 1 / (a + 1) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
+      have hne : a + 1 ≠ 0 := by linarith
+      have K1 := K (1 / (a + 1)) hs
+      rw [Y3 a b _ (1 / (a + 1)) ((1 - b) * (1 / (a + 1)))
+        (by rw [g_of_ge hs.le hs1]; field_simp; ring)
+        (by rw [g_of_ge hs.le le_rfl]; ring),
+        g_of_le hs.le (by nlinarith)] at K1
+      have e3 : (1 - b) * (1 / (a + 1)) - a * -(1 / (a + 1)) = (1 + a - b) / (a + 1) := by
+        field_simp
+        ring
+      rw [e3, abs_lt] at K1
+      have := K1.1
+      rw [lt_div_iff₀ (by linarith)] at this
+      linarith
+    · rw [not_le] at hB
+      have hc0 : 0 < 2 * (a - 1) - 1 := by linarith
+      have h3 : (a - 1) ^ 2 * (5 - 2 * (a - 1)) < 1 := by
+        have : 5 - 2 * (a - 1) ≤ b - 1 := by linarith
+        nlinarith [mul_le_mul_of_nonneg_left this hsq]
+      have h4 : 0 < (a - 1) ^ 2 - 2 * (a - 1) - 1 := by
+        by_contra hn
+        rw [not_lt] at hn
+        nlinarith [mul_nonneg hc0.le (neg_nonneg.mpr hn)]
+      have h5 : 12 / 5 < a - 1 := by
+        by_contra hn
+        rw [not_lt] at hn
+        nlinarith
+      have h6 : 4 < (1 - a) ^ 2 := by nlinarith
+      have hb1 : b < 5 / 4 := by nlinarith
+      have hb0 : 0 ≤ b := by nlinarith
+      have K1 := K 1 one_pos
+      rw [Y3 a b 1 (1 - a) (1 - a + b)
+        (by rw [g_of_mem (by norm_num) le_rfl]; ring)
+        (by rw [g_of_le zero_le_one (by linarith)]; ring),
+        g_of_le zero_le_one (by linarith), abs_lt] at K1
+      linarith [K1.2]
+
+end OMA.Fab
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2309_09961.main :=
+  ⟨OMA.Fab.part1, OMA.Fab.part2⟩

@@ -1,6 +1,5 @@
 import OMAStatements.S_arxiv_2103_10117
 
-open OMA.S_arxiv_2103_10117
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2103_10117.main := by
   intro R inst e₁ e₂ v₁₂ v₂₁ w₁₂ w₂₁ g₁ g₂ g₂inv h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈

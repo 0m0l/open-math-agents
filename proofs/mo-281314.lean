@@ -1,4 +1,20 @@
 import OMAStatements.S_mo_281314
+open Algebra renaming algebraMap_eq_smul_one → 𝒩,smul_def → 𝒰,FormallyUnramified → 𝒵,subset_adjoin → 𝒹,FinitePresentation → 𝓁,EssFiniteType → 𝓈,algebraMapSubmonoid → 𝓏,adjoin_le → 𝓘,isLocalization_iff_isPushout → 𝓯,ofId → 𝓲,FormallyEtale → 𝓿,linearMap → 𝔔,IsPushout → 𝔖,mem_top → 𝔨,adjoin → 𝔬,Etale → 𝔭,linearMap_apply → 𝕏,algebraMap_self → 𝕐,adjoin_mono → 𝕒,IsSeparable → 𝕓,FiniteType → 𝕔
+open Algebra.EssFiniteType renaming of_finiteType → 𝓍
+open Algebra.FinitePresentation renaming of_finiteType → 𝔅,ker_fg_of_mvPolynomial → 𝔇
+open Algebra.FormallyUnramified renaming range_eq_top_of_isPurelyInseparable → 𝔀,of_surjective → 𝔁,of_restrictScalars → 𝔂,isRadical_map_isMaximal → 𝔃,comp → 𝔄
+open Algebra.TensorProduct renaming map → 𝒜,map_tmul → 𝒱,lift → 𝒲,assoc → 𝓃,tmul_mul_tmul → 𝓅,cancelBaseChange → 𝓋,cancelBaseChange_tmul → 𝓛,rightAlgebra → 𝓢,one_def → 𝓫,comm → 𝓬,tmul_pow → 𝔜,rid_symm_apply → 𝔞,lift_tmul → 𝔟,lid_symm_apply → 𝔡,includeRight_apply → 𝔢,includeLeft_apply → 𝔣,congr → 𝔤,algebraMap_apply → 𝔥
+open Finset renaming univ → 𝒥,sum_congr → 𝒦,mem_univ → 𝒯,mul_prod_erase → 𝒶,mem_filter → 𝓂,ne_of_mem_erase → 𝓆,sum_eq_single → 𝓉,smul_sum → 𝓎,prod_congr → 𝓐,mem_singleton → 𝓓,sum_mul → 𝓙,sum_add_distrib → 𝓚,mul_sum → 𝓮,induction_on → 𝓰,sum_filter_add_sum_filter_not → 𝓱,sum_insert → 𝓳,sum_comm → 𝓸,prod_const_one → 𝔊,add_sum_erase → 𝔏,sum_eq_zero → 𝔒,prod_insert → 𝔓,sum_apply → 𝔧,sum_smul → 𝔫,univ_nonempty → 𝕙,sum_sub_distrib → 𝕚,sum_nbij' → 𝕛,sum_le_sum → 𝕜,sum_ite_eq' → 𝕝,sum_empty → 𝕞,sum_const → 𝕟,single_le_sum → 𝕠,prod_empty → 𝕡,not_nonempty_iff_eq_empty → 𝕢,not_nonempty_empty → 𝕣,mem_singleton_self → 𝕤,mem_of_mem_erase → 𝕥,mem_insert_self → 𝕦,mem_insert_of_mem → 𝕧,mem_insert → 𝕨,mem_coe → 𝕩,mem_attach → 𝕪,erase_insert_of_ne → 𝕫,erase_insert → 𝕬,dvd_prod_of_mem → 𝕭,card_univ → 𝕮
+open Fintype renaming ofFinite → 𝓥,linearIndependent_iff → 𝓶,card_fin → 𝔛,equivFinOfCardEq → 𝕌,card_fun → 𝕍,card → 𝕎
+open Function renaming Surjective → 𝒷,update → 𝒸,update_self → 𝒻,Injective → 𝒽,update_of_ne → 𝒾,Bijective → 𝔎,comp_apply → 𝕊
+open List renaming ofFn → 𝓜,mem_map → 𝓭,mem_map_of_mem → 𝔚,mem_ofFn → 𝔯,map_ofFn → 𝔰,toFinset_card_le → 𝕳,mem_toFinset → 𝕴,mem_cons → 𝕵,map_take → 𝕶,map_map → 𝕷,length_cons → 𝕸,getElem_map → 𝕹
+open Matrix renaming isUnit_iff_isUnit_det → 𝓺,of → 𝓾,toLin'_one → 𝔘,toLin'_mul → 𝔙,of_apply → 𝔪,toLin' → 𝔮,toLin'_apply → 𝕕,mulVec_single → 𝕖,map_apply → 𝕗,det → 𝕘
+open MvPolynomial renaming X → 𝒞,map → 𝒪,aeval → 𝒬,C → 𝒳,algebraTensorAlgEquiv → 𝒴,algHom_ext → 𝒿,aeval_X → 𝓀,induction_on → 𝓇,algebraTensorAlgEquiv_symm_map → 𝓊,map_C → 𝓌,rename → 𝓒,algebraTensorAlgEquiv_symm_X → 𝓣,algebraTensorAlgEquiv_tmul → 𝓦,map_map → 𝓩,aeval_C → 𝓪,algebraMap_eq → 𝓴,renameEquiv → 𝓵,coeff_map → 𝓹,rename_X → 𝓻,mapEquiv → 𝓼,map_X → 𝓽,ringHom_ext → 𝔴,rename_C → 𝔵,map_id → 𝔶,mapAlgHom → 𝔷,isEmptyRingEquiv → 𝔸,finSuccEquiv → 𝔹,coeff_zero → 𝔾,coeff → 𝕀
+open Nat renaming sub_add_cancel → 𝓗,add_sub_of_le → 𝓧,strong_induction_on → 𝔍,cast_add → 𝔐,cast_smul_eq_nsmul → 𝔑,cast_le → 𝔗,pos_of_ne_zero → 𝔩,find_spec → 𝔱,succ_pos → 𝔲
+open Order renaming krullDim_eq_iSup_length → 𝓠,krullDim_ne_bot_iff → 𝕯,krullDim_le_of_strictMono → 𝕰
+open Polynomial renaming aeval → 𝓑,C → 𝓔,algHom_ext → 𝓨,isMaximal_comap_C_of_isJacobsonRing → 𝕁,height_map_C → 𝕂,height_eq_height_add_one → 𝕃,exists_monic_span_sup_map_eq → 𝕄,X → 𝕆
+open Set renaming range → 𝒢,mem_range_self → 𝓖,disjoint_left → 𝓷,mem_range → 𝔈,mem_image → 𝔉
+
 
 
 namespace OMA.S_mo_281314.Proof.Mod1
@@ -17,7 +33,7 @@ lemma mvPolynomial_maximal_height_and_isWeaklyRegular
         rs.length = n ∧ Ideal.ofList rs = q ∧ IsWeaklyRegular (MvPolynomial (Fin n) k) rs := by
   induction n with
   | zero =>
-    let e := MvPolynomial.isEmptyRingEquiv k (Fin 0)
+    let e := 𝔸                             k (Fin 0)
     have hq : q = ⊥ := by
       have hne : q.map e.toRingHom ≠ ⊤ := (Ideal.map_isMaximal_of_equiv e).ne_top
       have hbot : q.map e.toRingHom = ⊥ := (Ideal.eq_bot_or_top _).resolve_right hne
@@ -37,29 +53,29 @@ lemma mvPolynomial_maximal_height_and_isWeaklyRegular
     exact le_antisymm this (by simp)
   | succ n ih =>
     let e : MvPolynomial (Fin (n + 1)) k ≃+* Polynomial (MvPolynomial (Fin n) k) :=
-      (MvPolynomial.finSuccEquiv k n).toRingEquiv
+      (𝔹                         k n).toRingEquiv
     let R := MvPolynomial (Fin n) k
     let Q : Ideal (Polynomial R) := q.map e.toRingHom
     have hQ : Q.IsMaximal := Ideal.map_isMaximal_of_equiv e
-    let P : Ideal R := Q.comap Polynomial.C
+    let P : Ideal R := Q.comap 𝓔           
     have hJac : IsJacobsonRing R := inferInstance
-    have hP : P.IsMaximal := Polynomial.isMaximal_comap_C_of_isJacobsonRing Q
+    have hP : P.IsMaximal := 𝕁                                              Q
     have hLies : Q.LiesOver P := ⟨rfl⟩
     obtain ⟨hPht, rs, hlen, hrs_eq, hrs_reg⟩ := ih P
     have hQht : Q.height = (n + 1 : ℕ) := by
-      rw [Polynomial.height_eq_height_add_one P Q, hPht]
+      rw [𝕃                                   P Q, hPht]
       simp
     have hqht : q.height = (n + 1 : ℕ) := by
       rw [← e.height_map q]
       exact hQht
-    have hPne : P.map Polynomial.C ≠ Q := by
+    have hPne : P.map 𝓔            ≠ Q := by
       intro heq
-      have h1 : (P.map Polynomial.C).height = P.height := Polynomial.height_map_C P
+      have h1 : (P.map 𝓔           ).height = P.height := 𝕂                       P
       rw [heq, hQht, hPht] at h1
       have : n + 1 = n := by exact_mod_cast h1
       omega
-    obtain ⟨g, hg_monic, hg_eq⟩ := Polynomial.exists_monic_span_sup_map_eq R Q hP hPne.symm
-    let rs' : List (Polynomial R) := rs.map Polynomial.C ++ [g]
+    obtain ⟨g, hg_monic, hg_eq⟩ := 𝕄                                       R Q hP hPne.symm
+    let rs' : List (Polynomial R) := rs.map 𝓔            ++ [g]
     have hrs'_len : rs'.length = n + 1 := by simp [rs', hlen]
     have hrs'_eq : Ideal.ofList rs' = Q := by
       dsimp only [rs']
@@ -70,11 +86,11 @@ lemma mvPolynomial_maximal_height_and_isWeaklyRegular
       refine ⟨?_, ?_⟩
       · exact hrs_reg.of_flat (S := Polynomial R)
       · rw [isWeaklyRegular_singleton_iff]
-        have hI : (Ideal.ofList (rs.map Polynomial.C) • ⊤ : Submodule (Polynomial R) (Polynomial R)) =
-            P.map Polynomial.C := by
+        have hI : (Ideal.ofList (rs.map 𝓔           ) • ⊤ : Submodule (Polynomial R) (Polynomial R)) =
+            P.map 𝓔            := by
           rw [← Ideal.map_ofList, hrs_eq, Ideal.smul_top_eq_map]
           exact Ideal.map_id _
-        let e1 : (Polynomial R ⧸ (Ideal.ofList (rs.map Polynomial.C) • ⊤ :
+        let e1 : (Polynomial R ⧸ (Ideal.ofList (rs.map 𝓔           ) • ⊤ :
             Submodule (Polynomial R) (Polynomial R))) ≃+* Polynomial (R ⧸ P) :=
           (Ideal.quotientEquivAlgOfEq (Polynomial R) hI).toRingEquiv.trans
             (polynomialQuotientEquivQuotientPolynomial P).symm
@@ -102,8 +118,8 @@ lemma ringKrullDim_quotient_add_one_le_of_lt
     {T : Type u} [CommRing T] {p q : Ideal T} [p.IsPrime] [q.IsPrime] (hpq : p < q) :
     ringKrullDim (T ⧸ q) + 1 ≤ ringKrullDim (T ⧸ p) := by
   have hne_q : Nonempty (PrimeSpectrum (T ⧸ q)) := ⟨⟨⊥, Ideal.isPrime_bot⟩⟩
-  rw [ringKrullDim, ringKrullDim, Order.krullDim_eq_iSup_length,
-    Order.krullDim_eq_iSup_length]
+  rw [ringKrullDim, ringKrullDim, 𝓠                            ,
+    𝓠                            ]
   rw [← WithBot.coe_one, ← WithBot.coe_add]
   apply WithBot.coe_le_coe.mpr
   rw [ENat.iSup_add]
@@ -187,7 +203,7 @@ lemma depth_le_add_ringKrullDim_quotient_of_not_subsingleton_ext
     rw [hr]
     exact hmain r p k hr hne
   intro r
-  induction r using Nat.strong_induction_on with
+  induction r using 𝔍                       with
   | h r ih =>
     intro p _ k hr hne
     by_cases hp : p = maximalIdeal T
@@ -208,7 +224,7 @@ lemma depth_le_add_ringKrullDim_quotient_of_not_subsingleton_ext
         have : x * (a - b) ∈ p := by
           have : x • (Ideal.Quotient.mk p a - Ideal.Quotient.mk p b) = 0 := by
             rw [smul_sub, sub_eq_zero]; exact hab
-          rw [← map_sub, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+          rw [← map_sub, 𝒰               , Ideal.Quotient.algebraMap_eq, ← map_mul,
             Ideal.Quotient.eq_zero_iff_mem] at this
           exact this
         exact (Ideal.IsPrime.mem_or_mem inferInstance this).resolve_left hx_not_p
@@ -245,7 +261,7 @@ lemma depth_le_add_ringKrullDim_quotient_of_not_subsingleton_ext
           obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
           obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
           change Submodule.Quotient.mk (a • Ideal.Quotient.mk p y) = 0
-          rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+          rw [𝒰               , Ideal.Quotient.algebraMap_eq, ← map_mul,
             Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mul_mem_right _ _ ha)]
           rfl
         · rw [Ideal.span_singleton_le_iff_mem]
@@ -280,7 +296,7 @@ lemma depth_le_add_ringKrullDim_quotient_of_not_subsingleton_ext
                   have : a • (⟨u, hu⟩ : s i.succ) = 0 := Subtype.ext (haN u)
                   rw [this]; rfl)
                 simpa using this
-              simpa [Algebra.smul_def, Ideal.Quotient.eq_zero_iff_mem] using h1
+              simpa [𝒰               , Ideal.Quotient.eq_zero_iff_mem] using h1
             have hsub_q : Subsingleton (Ext (ModuleCat.of T (T ⧸ q.1)) M (k + 1)) :=
               hall i q.1 q.2 hq_ann
             let incl : (s i.castSucc : Submodule T N) →ₗ[T] (s i.succ : Submodule T N) :=
@@ -337,7 +353,7 @@ lemma depth_le_add_ringKrullDim_quotient_of_not_subsingleton_ext
       have hdim_lt : ringKrullDim (T ⧸ q) + 1 ≤ ringKrullDim (T ⧸ p) :=
         ringKrullDim_quotient_add_one_le_of_lt hpq
       have hne_q_bot : ringKrullDim (T ⧸ q) ≠ ⊥ :=
-        Order.krullDim_ne_bot_iff.mpr ⟨⟨⊥, Ideal.isPrime_bot⟩⟩
+        𝕯.mpr                         ⟨⟨⊥, Ideal.isPrime_bot⟩⟩
       have hfin_q : ringKrullDim (T ⧸ q) < ⊤ := by
         refine lt_of_le_of_lt (ringKrullDim_quotient_le q) ?_
         exact lt_of_le_of_lt (ringKrullDim_le_spanFinrank_maximalIdeal T)
@@ -355,18 +371,18 @@ lemma depth_le_add_ringKrullDim_quotient_of_not_subsingleton_ext
         have h1 : ((rq : ℕ∞) : WithBot ℕ∞) + ((1 : ℕ∞) : WithBot ℕ∞) ≤ ((r : ℕ∞) : WithBot ℕ∞) := hdim_lt
         rw [← WithBot.coe_add] at h1
         have h2 : (rq : ℕ∞) + 1 ≤ (r : ℕ∞) := WithBot.coe_le_coe.mp h1
-        have h3 : ((rq + 1 : ℕ) : ℕ∞) ≤ (r : ℕ∞) := by rwa [Nat.cast_add, Nat.cast_one]
-        have : rq + 1 ≤ r := Nat.cast_le.mp h3
+        have h3 : ((rq + 1 : ℕ) : ℕ∞) ≤ (r : ℕ∞) := by rwa [𝔐           , Nat.cast_one]
+        have : rq + 1 ≤ r := 𝔗.mp           h3
         omega
       have hih := ih rq hrq_lt q (k + 1) hrq hq_ne
       have hih' : ((d : ℕ∞) : WithBot ℕ∞) ≤ (((k + 1 : ℕ) : ℕ∞) : WithBot ℕ∞) + ((rq : ℕ∞) : WithBot ℕ∞) := hih
       rw [← WithBot.coe_add] at hih'
       have hle_enat : (d : ℕ∞) ≤ ((k + 1 : ℕ) : ℕ∞) + (rq : ℕ∞) := WithBot.coe_le_coe.mp hih'
-      rw [← Nat.cast_add] at hle_enat
-      have hle_nat : d ≤ k + 1 + rq := Nat.cast_le.mp hle_enat
+      rw [← 𝔐           ] at hle_enat
+      have hle_nat : d ≤ k + 1 + rq := 𝔗.mp           hle_enat
       have hle_final : d ≤ k + r := by omega
-      have hle_enat' : (d : ℕ∞) ≤ ((k + r : ℕ) : ℕ∞) := Nat.cast_le.mpr hle_final
-      rw [Nat.cast_add] at hle_enat'
+      have hle_enat' : (d : ℕ∞) ≤ ((k + r : ℕ) : ℕ∞) := 𝔗.mpr           hle_final
+      rw [𝔐           ] at hle_enat'
       have hle_wb := WithBot.coe_le_coe.mpr hle_enat'
       rwa [WithBot.coe_add] at hle_wb
 
@@ -450,8 +466,8 @@ lemma isRegular_of_length_eq_supportDim
     cases fs with
     | nil => simp at hlen
     | cons x fs' =>
-      simp only [List.length_cons, Nat.add_right_cancel_iff] at hlen
-      simp only [List.mem_cons, forall_eq_or_imp] at hmem
+      simp only [𝕸               , Nat.add_right_cancel_iff] at hlen
+      simp only [𝕵            , forall_eq_or_imp] at hmem
       have hreg_x : IsSMulRegular M x := by
         by_contra hnot
         have hker_nontriv : Nontrivial (LinearMap.ker (LinearMap.lsmul T M x)) := by
@@ -485,14 +501,14 @@ lemma isRegular_of_length_eq_supportDim
         classical
         let Sfs' : Finset (T ⧸ p) := (fs'.map (Ideal.Quotient.mk p)).toFinset
         have hSfs'_card : Sfs'.card ≤ d := by
-          calc Sfs'.card ≤ (fs'.map (Ideal.Quotient.mk p)).length := List.toFinset_card_le _
+          calc Sfs'.card ≤ (fs'.map (Ideal.Quotient.mk p)).length := 𝕳                     _
             _ = d := by simp [hlen]
         have hSfs'_jac : (Sfs' : Set (T ⧸ p)) ⊆ Ring.jacobson (T ⧸ p) := by
           have : Nontrivial (T ⧸ p) := Ideal.Quotient.nontrivial_iff.mpr Ideal.IsPrime.ne_top'
           have : IsLocalRing (T ⧸ p) :=
             IsLocalRing.of_surjective' (Ideal.Quotient.mk p) Ideal.Quotient.mk_surjective
           intro y hy
-          rw [Finset.mem_coe, List.mem_toFinset, List.mem_map] at hy
+          rw [𝕩             , 𝕴                , 𝓭           ] at hy
           obtain ⟨z, hz, rfl⟩ := hy
           rw [SetLike.mem_coe, IsLocalRing.ringJacobson_eq_maximalIdeal,
             IsLocalRing.mem_maximalIdeal, mem_nonunits_iff]
@@ -544,7 +560,7 @@ lemma isRegular_of_length_eq_supportDim
             let f : PrimeSpectrum (T ⧸ (p ⊔ Ideal.ofList fs')) →
                 Module.support T (M ⧸ (Ideal.ofList (x :: fs') • ⊤ : Submodule T M)) :=
               fun P ↦ ⟨PrimeSpectrum.comap (Ideal.Quotient.mk _) P, hle_supp P⟩
-            refine Order.krullDim_le_of_strictMono f fun P₁ P₂ hlt ↦ ?_
+            refine 𝕰                               f fun P₁ P₂ hlt ↦ ?_
             change PrimeSpectrum.comap (Ideal.Quotient.mk _) P₁ <
               PrimeSpectrum.comap (Ideal.Quotient.mk _) P₂
             refine lt_of_le_of_ne (Ideal.comap_mono hlt.le) fun heq ↦ hlt.ne ?_
@@ -604,13 +620,13 @@ form a regular sequence. -/
 theorem isRegular_of_isArtinianRing_quotient
     {k : Type u} [Field k] (n : ℕ)
     (f : Fin n → MvPolynomial (Fin n) k)
-    (hArt : IsArtinianRing (MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)))
+    (hArt : IsArtinianRing (MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)))
     (q : Ideal (MvPolynomial (Fin n) k)) [q.IsPrime]
-    (hq : Ideal.span (Set.range f) ≤ q) :
+    (hq : Ideal.span (𝒢         f) ≤ q) :
     IsRegular (Localization.AtPrime q)
-      ((List.ofFn f).map (algebraMap (MvPolynomial (Fin n) k) (Localization.AtPrime q))) := by
+      ((𝓜         f).map (algebraMap (MvPolynomial (Fin n) k) (Localization.AtPrime q))) := by
   let P := MvPolynomial (Fin n) k
-  let I := Ideal.span (Set.range f)
+  let I := Ideal.span (𝒢         f)
   -- First, `q` is maximal because `P ⧸ I` is Artinian.
   have hq_max : q.IsMaximal := by
     have hq'_prime : (q.map (Ideal.Quotient.mk I)).IsPrime :=
@@ -652,28 +668,28 @@ theorem isRegular_of_isArtinianRing_quotient
       exact (IsLocalRing.maximalIdeal.isMaximal T).ne_top ∘ fun h ↦ by simpa using h
     have hmem_rs : ∀ r ∈ rs.map (algebraMap P T), r ∈ maximalIdeal T := by
       intro r hr
-      obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hr
+      obtain ⟨a, ha, rfl⟩ := 𝓭.mp            hr
       rw [IsLocalization.AtPrime.to_map_mem_maximal_iff T q, ← hrs_eq]
       exact Ideal.subset_span ha
     have h := ModuleCat.subsingleton_ext_of_exists_isRegular (maximalIdeal T)
       (ModuleCat.of T (ResidueField T)) hsupp (ModuleCat.of T T) hsmul
       (rs.map (algebraMap P T)) hmem_rs hrs_loc
     simpa [hrs_len] using h
-  let fs := (List.ofFn f).map (algebraMap P T)
+  let fs := (𝓜         f).map (algebraMap P T)
   have hfs_len : fs.length = n := by simp [fs]
   have hfs_mem : ∀ x ∈ fs, x ∈ maximalIdeal T := by
     intro x hx
-    obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨a, ha, rfl⟩ := 𝓭.mp            hx
     rw [IsLocalization.AtPrime.to_map_mem_maximal_iff T q]
-    exact hq (Ideal.subset_span (by simpa [List.mem_ofFn] using ha))
+    exact hq (Ideal.subset_span (by simpa [𝔯            ] using ha))
   have hofList_fs : Ideal.ofList fs = I.map (algebraMap P T) := by
     dsimp only [fs, I]
     rw [← Ideal.map_ofList]
     congr 1
-    change Ideal.span {r | r ∈ List.ofFn f} = Ideal.span (Set.range f)
+    change Ideal.span {r | r ∈ 𝓜         f} = Ideal.span (𝒢         f)
     congr 1
     ext x
-    exact List.mem_ofFn
+    exact 𝔯            
   have hdim0 : Module.supportDim T (T ⧸ (Ideal.ofList fs • ⊤ : Submodule T T)) = 0 := by
     have hsmul_eq : (Ideal.ofList fs • ⊤ : Submodule T T) = Ideal.ofList fs := by
       rw [smul_eq_mul, Ideal.mul_top]
@@ -724,7 +740,7 @@ theorem isRegular_of_isArtinianRing_quotient
       rw [← hmap1, ← hmap2, Ideal.under_def, Ideal.under_def, h1, h2]
     have hne : Nonempty (PrimeSpectrum (T ⧸ Ideal.ofList fs)) := PrimeSpectrum.nonempty_iff_nontrivial.mpr hnt
     refine le_antisymm ?_ ringKrullDim_nonneg_of_nontrivial
-    rw [ringKrullDim, Order.krullDim_eq_iSup_length]
+    rw [ringKrullDim, 𝓠                            ]
     apply WithBot.coe_le_coe.mpr
     refine iSup_le fun c ↦ ?_
     have hc0 : c.length = 0 := by
@@ -764,7 +780,7 @@ lemma sub_counit_mem_augIdeal {k A : Type u} [Field k] [CommRing A] [HopfAlgebra
     a - algebraMap k A (counit (R := k) a) ∈ augIdeal k A := by
   rw [RingHom.mem_ker, map_sub]
   change counit (R := k) a - counit (R := k) (algebraMap k A (counit (R := k) a)) = 0
-  rw [Algebra.algebraMap_eq_smul_one, map_smul, Bialgebra.counit_one, smul_eq_mul, mul_one,
+  rw [𝒩                             , map_smul, Bialgebra.counit_one, smul_eq_mul, mul_one,
     sub_self]
 
 /-- The `k`-linear projection `A → I / I²` sending `a ↦ [a - ε(a)]`. -/
@@ -780,7 +796,7 @@ noncomputable def toAugCotangent (k A : Type u) [Field k] [CommRing A] [HopfAlge
       c • (augIdeal k A).toCotangent ⟨a - algebraMap k A (counit (R := k) a), _⟩
     rw [← LinearMap.map_smul_of_tower]
     congr 1; apply Subtype.ext
-    simp [Algebra.smul_def, mul_sub]
+    simp [𝒰               , mul_sub]
 
 lemma toAugCotangent_one {k A : Type u} [Field k] [CommRing A] [HopfAlgebra k A] :
     toAugCotangent k A 1 = 0 := by
@@ -803,7 +819,7 @@ lemma toAugCotangent_mul {k A : Type u} [Field k] [CommRing A] [HopfAlgebra k A]
       counit (R := k) a • (b - algebraMap k A (counit (R := k) b)) +
       counit (R := k) b • (a - algebraMap k A (counit (R := k) a)) +
       (a - algebraMap k A (counit (R := k) a)) * (b - algebraMap k A (counit (R := k) b))
-    rw [Bialgebra.counit_mul, map_mul, Algebra.smul_def, Algebra.smul_def]
+    rw [Bialgebra.counit_mul, map_mul, 𝒰               , 𝒰               ]
     ring
   change (augIdeal k A).toCotangent _ = _
   rw [hmul, map_add, map_add, LinearMap.map_smul_of_tower, LinearMap.map_smul_of_tower]
@@ -817,7 +833,7 @@ noncomputable def hopfDerivation (k A : Type u) [Field k] [CommRing A] [HopfAlge
     Derivation k A (A ⊗[k] (augIdeal k A).Cotangent) where
   toLinearMap := (TensorProduct.map LinearMap.id (toAugCotangent k A)).comp (comul (R := k))
   map_one_eq_zero' := by
-    simp [Bialgebra.comul_one, Algebra.TensorProduct.one_def, toAugCotangent_one]
+    simp [Bialgebra.comul_one, 𝓫                            , toAugCotangent_one]
   leibniz' a b := by
     change (TensorProduct.map LinearMap.id (toAugCotangent k A)) (comul (R := k) (a * b)) =
       a • (TensorProduct.map LinearMap.id (toAugCotangent k A)) (comul (R := k) b) +
@@ -826,11 +842,11 @@ noncomputable def hopfDerivation (k A : Type u) [Field k] [CommRing A] [HopfAlge
     let rb := ℛ k b
     have hmul : comul (R := k) (a * b) =
         ∑ i ∈ ra.index, ∑ j ∈ rb.index, (ra.left i * rb.left j) ⊗ₜ[k] (ra.right i * rb.right j) := by
-      rw [Bialgebra.comul_mul, ← ra.eq, ← rb.eq, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      exact Algebra.TensorProduct.tmul_mul_tmul _ _ _ _
+      rw [Bialgebra.comul_mul, ← ra.eq, ← rb.eq, 𝓙             ]
+      refine 𝒦                rfl fun i _ ↦ ?_
+      rw [𝓮             ]
+      refine 𝒦                rfl fun j _ ↦ ?_
+      exact 𝓅                                   _ _ _ _
     rw [hmul, map_sum]
     have hinner : ∀ i ∈ ra.index,
         (TensorProduct.map LinearMap.id (toAugCotangent k A))
@@ -840,20 +856,20 @@ noncomputable def hopfDerivation (k A : Type u) [Field k] [CommRing A] [HopfAlge
         ∑ j ∈ rb.index,
           (ra.left i * (counit (R := k) (rb.right j) • rb.left j)) ⊗ₜ[k] toAugCotangent k A (ra.right i) := by
       intro i _
-      rw [map_sum, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [map_sum, ← 𝓚                     ]
+      refine 𝒦                rfl fun j _ ↦ ?_
       rw [TensorProduct.map_tmul, LinearMap.id_apply, toAugCotangent_mul, TensorProduct.tmul_add,
         TensorProduct.tmul_smul, TensorProduct.tmul_smul, TensorProduct.smul_tmul',
         TensorProduct.smul_tmul', smul_mul_assoc, mul_smul_comm]
-    rw [Finset.sum_congr rfl hinner, Finset.sum_add_distrib]
+    rw [𝒦                rfl hinner, 𝓚                     ]
     congr 1
-    · rw [← rb.eq, map_sum, Finset.smul_sum, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [← TensorProduct.sum_tmul, ← Finset.sum_mul, sum_counit_right_smul ra,
+    · rw [← rb.eq, map_sum, 𝓎              , 𝓸              ]
+      refine 𝒦                rfl fun j _ ↦ ?_
+      rw [← TensorProduct.sum_tmul, ← 𝓙             , sum_counit_right_smul ra,
         TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.smul_tmul', smul_eq_mul]
-    · rw [← ra.eq, map_sum, Finset.smul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← TensorProduct.sum_tmul, ← Finset.mul_sum, sum_counit_right_smul rb,
+    · rw [← ra.eq, map_sum, 𝓎              ]
+      refine 𝒦                rfl fun i _ ↦ ?_
+      rw [← TensorProduct.sum_tmul, ← 𝓮             , sum_counit_right_smul rb,
         TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_comm]
 
 /-- Auxiliary `k`-linear map `A → Ω[A⁄k]` sending `a ↦ ∑ S(a₁) • D(a₂)`. -/
@@ -877,13 +893,13 @@ lemma hopfInvAux_apply {k A : Type u} [Field k] [CommRing A] [HopfAlgebra k A]
     hopfInvAux k A a = ∑ i ∈ ra.index, antipode k (ra.left i) • KaehlerDifferential.D k A (ra.right i) := by
   dsimp [hopfInvAux]
   rw [← ra.eq, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  refine 𝒦                rfl fun i _ ↦ ?_
   simp
 
 lemma hopfInvAux_one {k A : Type u} [Field k] [CommRing A] [HopfAlgebra k A] :
     hopfInvAux k A 1 = 0 := by
   dsimp [hopfInvAux]
-  rw [Bialgebra.comul_one, Algebra.TensorProduct.one_def]
+  rw [Bialgebra.comul_one, 𝓫                            ]
   simp
 
 lemma hopfInvAux_mul {k A : Type u} [Field k] [CommRing A] [HopfAlgebra k A] (a b : A) :
@@ -893,10 +909,10 @@ lemma hopfInvAux_mul {k A : Type u} [Field k] [CommRing A] [HopfAlgebra k A] (a 
   let rb := ℛ k b
   have hmul : comul (R := k) (a * b) =
       ∑ i ∈ ra.index, ∑ j ∈ rb.index, (ra.left i * rb.left j) ⊗ₜ[k] (ra.right i * rb.right j) := by
-    rw [Bialgebra.comul_mul, ← ra.eq, ← rb.eq, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ Algebra.TensorProduct.tmul_mul_tmul _ _ _ _
+    rw [Bialgebra.comul_mul, ← ra.eq, ← rb.eq, 𝓙             ]
+    refine 𝒦                rfl fun i _ ↦ ?_
+    rw [𝓮             ]
+    refine 𝒦                rfl fun j _ ↦ 𝓅                                   _ _ _ _
   have hLHS : hopfInvAux k A (a * b) =
       ∑ i ∈ ra.index, ∑ j ∈ rb.index,
         (antipode k (ra.left i) * antipode k (rb.left j)) •
@@ -905,36 +921,36 @@ lemma hopfInvAux_mul {k A : Type u} [Field k] [CommRing A] [HopfAlgebra k A] (a 
     rw [show hopfInvAux k A (a * b) =
       TensorProduct.lift _ ((TensorProduct.map (antipode k) LinearMap.id) (comul (R := k) (a * b)))
       from rfl, hmul, map_sum, map_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    refine 𝒦                rfl fun i _ ↦ ?_
     rw [map_sum, map_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    refine 𝒦                rfl fun j _ ↦ ?_
     simp only [TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lift.tmul,
       LinearMap.coe_mk, AddHom.coe_mk, antipode_mul_distrib, Derivation.leibniz]
   rw [hLHS]
-  simp_rw [smul_add, Finset.sum_add_distrib]
+  simp_rw [smul_add, 𝓚                     ]
   congr 1
-  · rw [Finset.sum_comm]
+  · rw [𝓸              ]
     rw [show hopfInvAux k A b = ∑ j ∈ rb.index, antipode k (rb.left j) • KaehlerDifferential.D k A (rb.right j)
-      from hopfInvAux_apply b rb, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
+      from hopfInvAux_apply b rb, 𝓎              ]
+    refine 𝒦                rfl fun j _ ↦ ?_
     have hsum : ∑ i ∈ ra.index, (antipode k (ra.left i) * antipode k (rb.left j)) •
         (ra.right i • KaehlerDifferential.D k A (rb.right j)) =
         (∑ i ∈ ra.index, antipode k (ra.left i) * ra.right i) •
           (antipode k (rb.left j) • KaehlerDifferential.D k A (rb.right j)) := by
-      rw [Finset.sum_smul]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      rw [𝔫              ]
+      refine 𝒦                rfl fun i _ ↦ ?_
       rw [smul_smul, smul_smul]
       congr 1; ring
     rw [hsum, sum_antipode_mul_eq_algebraMap_counit ra, algebraMap_smul]
   · rw [show hopfInvAux k A a = ∑ i ∈ ra.index, antipode k (ra.left i) • KaehlerDifferential.D k A (ra.right i)
-      from hopfInvAux_apply a ra, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
+      from hopfInvAux_apply a ra, 𝓎              ]
+    refine 𝒦                rfl fun i _ ↦ ?_
     have hsum : ∑ j ∈ rb.index, (antipode k (ra.left i) * antipode k (rb.left j)) •
         (rb.right j • KaehlerDifferential.D k A (ra.right i)) =
         (∑ j ∈ rb.index, antipode k (rb.left j) * rb.right j) •
           (antipode k (ra.left i) • KaehlerDifferential.D k A (ra.right i)) := by
-      rw [Finset.sum_smul]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [𝔫              ]
+      refine 𝒦                rfl fun j _ ↦ ?_
       rw [smul_smul, smul_smul]
       congr 1; ring
     rw [hsum, sum_antipode_mul_eq_algebraMap_counit rb, algebraMap_smul]
@@ -979,7 +995,7 @@ lemma augCotangentToKaehler_toAugCotangent {k A : Type u} [Field k] [CommRing A]
     (a : A) :
     augCotangentToKaehler k A (toAugCotangent k A a) = hopfInvAux k A a := by
   change hopfInvAux k A (a - algebraMap k A (counit (R := k) a)) = hopfInvAux k A a
-  rw [map_sub, Algebra.algebraMap_eq_smul_one, map_smul, hopfInvAux_one, smul_zero, sub_zero]
+  rw [map_sub, 𝒩                             , map_smul, hopfInvAux_one, smul_zero, sub_zero]
 
 /-- For any commutative Hopf algebra `A` over a field `k`, `Ω[A⁄k] ≃ₗ[A] A ⊗[k] (I / I²)`. -/
 noncomputable def kaehlerEquivTensorCotangent (k A : Type u) [Field k] [CommRing A]
@@ -1026,7 +1042,7 @@ noncomputable def kaehlerEquivTensorCotangent (k A : Type u) [Field k] [CommRing
       rw [map_smul]
       congr 1
       exact Derivation.liftKaehlerDifferential_comp_D (hopfDerivation k A) (rx.right i)
-    rw [Finset.sum_congr rfl hterm]
+    rw [𝒦                rfl hterm]
     let mS : A ⊗[k] A →ₗ[k] A := LinearMap.mul' k A ∘ₗ (antipode k).rTensor A
     let Ψ : (A ⊗[k] A) ⊗[k] A →ₗ[k] A ⊗[k] (augIdeal k A).Cotangent :=
       TensorProduct.map mS (toAugCotangent k A)
@@ -1034,7 +1050,7 @@ noncomputable def kaehlerEquivTensorCotangent (k A : Type u) [Field k] [CommRing
         (TensorProduct.map LinearMap.id (toAugCotangent k A) (comul (R := k) (rx.right i))) =
         Ψ ((TensorProduct.assoc k A A A).symm ((comul (R := k)).lTensor A (comul (R := k) x))) := by
       rw [← rx.eq, map_sum, map_sum, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      refine 𝒦                rfl fun i _ ↦ ?_
       simp only [LinearMap.lTensor_tmul]
       refine TensorProduct.induction_on (comul (R := k) (rx.right i))
         (by simp) (fun u v ↦ ?_) (fun t₁ t₂ h₁ h₂ ↦ by
@@ -1053,11 +1069,11 @@ noncomputable def kaehlerEquivTensorCotangent (k A : Type u) [Field k] [CommRing
         (comul (R := k) x) = _
       rw [← TensorProduct.map_comp, LinearMap.comp_id]
     rw [hΨ]
-    have hmS : mS ∘ₗ comul (R := k) = Algebra.linearMap k A ∘ₗ counit (R := k) :=
+    have hmS : mS ∘ₗ comul (R := k) = 𝔔                 k A ∘ₗ counit (R := k) :=
       HopfAlgebra.mul_antipode_rTensor_comul
     rw [hmS, ← rx.eq, map_sum]
-    simp_rw [TensorProduct.map_tmul, LinearMap.comp_apply, Algebra.linearMap_apply,
-      Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul, ← map_smul, ← TensorProduct.tmul_sum,
+    simp_rw [TensorProduct.map_tmul, LinearMap.comp_apply, 𝕏                      ,
+      𝒩                             , TensorProduct.smul_tmul, ← map_smul, ← TensorProduct.tmul_sum,
       ← map_sum]
     rw [Coalgebra.sum_counit_smul rx]
   · -- `bwd ∘ fwd = id`
@@ -1073,7 +1089,7 @@ noncomputable def kaehlerEquivTensorCotangent (k A : Type u) [Field k] [CommRing
           ra.left i • hopfInvAux k A (ra.right i) := by
       intro i _
       simp [bwd, augCotangentToKaehler_toAugCotangent]
-    rw [Finset.sum_congr rfl hterm]
+    rw [𝒦                rfl hterm]
     let mS' : A ⊗[k] A →ₗ[k] A := LinearMap.mul' k A ∘ₗ (antipode k).lTensor A
     let Φ : (A ⊗[k] A) ⊗[k] A →ₗ[k] Ω[A⁄k] :=
       TensorProduct.lift {
@@ -1090,11 +1106,11 @@ noncomputable def kaehlerEquivTensorCotangent (k A : Type u) [Field k] [CommRing
     have hLHS : ∑ i ∈ ra.index, ra.left i • hopfInvAux k A (ra.right i) =
         Φ ((TensorProduct.assoc k A A A).symm ((comul (R := k)).lTensor A (comul (R := k) a))) := by
       rw [← ra.eq, map_sum, map_sum, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      refine 𝒦                rfl fun i _ ↦ ?_
       simp only [LinearMap.lTensor_tmul]
       rw [hopfInvAux_apply (ra.right i) (ℛ k (ra.right i)), ← (ℛ k (ra.right i)).eq,
-        Finset.smul_sum, TensorProduct.tmul_sum, map_sum, map_sum]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
+        𝓎              , TensorProduct.tmul_sum, map_sum, map_sum]
+      refine 𝒦                rfl fun j _ ↦ ?_
       simp [Φ, mS', smul_smul]
     have hco : (TensorProduct.assoc k A A A).symm ((comul (R := k)).lTensor A (comul (R := k) a)) =
         (comul (R := k)).rTensor A (comul (R := k) a) := by
@@ -1112,11 +1128,11 @@ noncomputable def kaehlerEquivTensorCotangent (k A : Type u) [Field k] [CommRing
       have hmS' : mS' (comul (R := k) (ra.left i)) = algebraMap k A (counit (R := k) (ra.left i)) :=
         LinearMap.congr_fun (HopfAlgebra.mul_antipode_lTensor_comul (R := k)) (ra.left i)
       rw [hmS', algebraMap_smul]
-    rw [Finset.sum_congr rfl hstep]
+    rw [𝒦                rfl hstep]
     have hpull : ∑ i ∈ ra.index, counit (R := k) (ra.left i) • KaehlerDifferential.D k A (ra.right i) =
         KaehlerDifferential.D k A (∑ i ∈ ra.index, counit (R := k) (ra.left i) • ra.right i) := by
       rw [map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ (Derivation.map_smul _ _ _).symm
+      refine 𝒦                rfl fun i _ ↦ (Derivation.map_smul _ _ _).symm
     rw [hpull, Coalgebra.sum_counit_smul ra]
 
 end KaehlerHopf
@@ -1146,7 +1162,7 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
       ∃ b : Module.Basis (Fin m) A Ω[A⁄k], ∀ i, b i = KaehlerDifferential.D k A (x i) := by
   classical
   have : IsArtinianRing A := isArtinian_of_tower k inferInstance
-  have : Fintype (MaximalSpectrum A) := Fintype.ofFinite (MaximalSpectrum A)
+  have : Fintype (MaximalSpectrum A) := 𝓥                (MaximalSpectrum A)
   have : Module.Finite k (augIdeal k A).Cotangent := by
     have hfg : ((augIdeal k A).restrictScalars k).FG :=
       IsNoetherian.noetherian ((augIdeal k A).restrictScalars k)
@@ -1206,13 +1222,13 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
     · exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.pow_le_self hr0 hmem)
   -- For each maximal ideal `M`, find `y M : Fin m → A` whose differentials span `(Fin m → A ⧸ M)`
   have hex_local : ∀ M : MaximalSpectrum A, ∃ y : Fin m → A,
-      Matrix.det (Matrix.of fun i j : Fin m ↦
+      𝕘          (𝓾         fun i j : Fin m ↦
         Ideal.Quotient.mk M.asIdeal (e (KaehlerDifferential.D k A (y j)) i)) ≠ 0 := by
     intro M
     let : Field (A ⧸ M.asIdeal) := Ideal.Quotient.field M.asIdeal
     let τ : A → (Fin m → A ⧸ M.asIdeal) :=
       fun a i ↦ Ideal.Quotient.mk M.asIdeal (e (KaehlerDifferential.D k A a) i)
-    have hspan : Submodule.span (A ⧸ M.asIdeal) (Set.range τ) = ⊤ := by
+    have hspan : Submodule.span (A ⧸ M.asIdeal) (𝒢         τ) = ⊤ := by
       rw [eq_top_iff]
       intro v _
       -- Lift `v : Fin m → A ⧸ M` to `w : Fin m → A`
@@ -1220,16 +1236,16 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
         fun i ↦ Ideal.Quotient.mk_surjective (v i)
       choose w hw using hlift
       -- `e.symm w ∈ Ω[A⁄k]`, which is spanned over `A` by `Set.range (D k A)`
-      have hmem : e.symm w ∈ Submodule.span A (Set.range (KaehlerDifferential.D k A)) := by
+      have hmem : e.symm w ∈ Submodule.span A (𝒢         (KaehlerDifferential.D k A)) := by
         rw [KaehlerDifferential.span_range_derivation]; trivial
       -- Map along `φ : Ω[A⁄k] →ₗ[A] (Fin m → A ⧸ M)`
       let φ : Ω[A⁄k] →ₗ[A] (Fin m → A ⧸ M.asIdeal) :=
         { toFun := fun ω i ↦ Ideal.Quotient.mk M.asIdeal (e ω i)
           map_add' := fun ω₁ ω₂ ↦ by ext i; simp
-          map_smul' := fun a ω ↦ by ext i; simp [Algebra.smul_def] }
+          map_smul' := fun a ω ↦ by ext i; simp [𝒰               ] }
       have hφ_eq : φ (e.symm w) = v := by ext i; simp [φ, hw]
       rw [← hφ_eq]
-      refine Submodule.span_induction (p := fun ω _ ↦ φ ω ∈ Submodule.span (A ⧸ M.asIdeal) (Set.range τ))
+      refine Submodule.span_induction (p := fun ω _ ↦ φ ω ∈ Submodule.span (A ⧸ M.asIdeal) (𝒢         τ))
         ?_ ?_ ?_ ?_ hmem
       · rintro _ ⟨a, rfl⟩
         exact Submodule.subset_span ⟨a, rfl⟩
@@ -1242,17 +1258,17 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
         have : a • φ ω = Ideal.Quotient.mk M.asIdeal a • φ ω := rfl
         rw [this]
         exact Submodule.smul_mem _ _ hω
-    obtain ⟨s, hs_sub, hs_span, hs_li⟩ := exists_linearIndependent (A ⧸ M.asIdeal) (Set.range τ)
+    obtain ⟨s, hs_sub, hs_span, hs_li⟩ := exists_linearIndependent (A ⧸ M.asIdeal) (𝒢         τ)
     rw [hspan] at hs_span
     let bM : Module.Basis s (A ⧸ M.asIdeal) (Fin m → A ⧸ M.asIdeal) :=
       Module.Basis.mk hs_li (by rw [Subtype.range_coe_subtype]; exact le_of_eq hs_span.symm)
     have : Finite s := Module.Finite.finite_basis bM
-    let : Fintype s := Fintype.ofFinite s
-    have hcard : Fintype.card s = m := by
+    let : Fintype s := 𝓥                s
+    have hcard : 𝕎            s = m := by
       have h1 := Module.finrank_eq_card_basis bM
       rw [Module.finrank_fin_fun] at h1
       exact h1.symm
-    let eqs : Fin m ≃ s := (Fintype.equivFinOfCardEq hcard).symm
+    let eqs : Fin m ≃ s := (𝕌                        hcard).symm
     have hy : ∀ j : Fin m, ∃ a : A, τ a = (eqs j : Fin m → A ⧸ M.asIdeal) :=
       fun j ↦ hs_sub (eqs j).2
     choose y hy using hy
@@ -1265,9 +1281,9 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
     let hb : Module.Basis (Fin m) (A ⧸ M.asIdeal) (Fin m → A ⧸ M.asIdeal) :=
       bM.reindex eqs.symm
     let f : (Fin m → A ⧸ M.asIdeal) ≃ₗ[A ⧸ M.asIdeal] (Fin m → A ⧸ M.asIdeal) := hb.equivFun.symm
-    have hmat : LinearMap.toMatrix' f.toLinearMap = Matrix.of (fun i j ↦ τ (y j) i) := by
+    have hmat : LinearMap.toMatrix' f.toLinearMap = 𝓾         (fun i j ↦ τ (y j) i) := by
       ext i j
-      rw [LinearMap.toMatrix'_apply, Matrix.of_apply]
+      rw [LinearMap.toMatrix'_apply, 𝔪              ]
       change hb.equivFun.symm (Pi.single j 1) i = τ (y j) i
       have hfj : hb.equivFun.symm (Pi.single j 1) = hb j := by
         apply hb.equivFun.injective; simp
@@ -1286,7 +1302,7 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
       ⟨⟨LinearMap.toMatrix' f.toLinearMap, LinearMap.toMatrix' f.symm.toLinearMap,
         hmat_inv.1, hmat_inv.2⟩, rfl⟩
     have hunit : IsUnit (LinearMap.toMatrix' f.toLinearMap).det :=
-      (Matrix.isUnit_iff_isUnit_det _).mp hunit_mat
+      (𝓺                            _).mp hunit_mat
     rw [hmat] at hunit
     exact hunit.ne_zero
   choose y hy using hex_local
@@ -1295,9 +1311,9 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
       KaehlerDifferential.D k A (x j) = ∑ M : MaximalSpectrum A, idem M • KaehlerDifferential.D k A (y M j) := by
     dsimp only [x]
     rw [map_sum]
-    refine Finset.sum_congr rfl fun M _ ↦ ?_
+    refine 𝒦                rfl fun M _ ↦ ?_
     rw [Derivation.leibniz, derivation_eq_zero_of_isIdempotentElem _ (hidem_sq M), smul_zero, add_zero]
-  let mat : Matrix (Fin m) (Fin m) A := Matrix.of fun i j ↦ e (KaehlerDifferential.D k A (x j)) i
+  let mat : Matrix (Fin m) (Fin m) A := 𝓾         fun i j ↦ e (KaehlerDifferential.D k A (x j)) i
   have hdet_unit : IsUnit mat.det := by
     by_contra hnu
     obtain ⟨M, hM_max, hM_mem⟩ := Ideal.exists_le_maximal (Ideal.span {mat.det})
@@ -1307,37 +1323,37 @@ lemma exists_basis_kaehler_of_hopfAlgebra :
       Ideal.Quotient.eq_zero_iff_mem.mpr (hM_mem (Ideal.mem_span_singleton_self _))
     rw [RingHom.map_det] at hdet_zero
     have hmat_eq : (Ideal.Quotient.mk M'.asIdeal).mapMatrix mat =
-        Matrix.of (fun i j ↦ Ideal.Quotient.mk M'.asIdeal (e (KaehlerDifferential.D k A (y M' j)) i)) := by
+        𝓾         (fun i j ↦ Ideal.Quotient.mk M'.asIdeal (e (KaehlerDifferential.D k A (y M' j)) i)) := by
       ext i j
-      simp only [RingHom.mapMatrix_apply, Matrix.map_apply, mat, Matrix.of_apply, hDx, map_sum,
-        map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, map_mul]
-      rw [Finset.sum_eq_single M']
+      simp only [RingHom.mapMatrix_apply, 𝕗               , mat, 𝔪              , hDx, map_sum,
+        map_smul, 𝔧               , Pi.smul_apply, smul_eq_mul, map_mul]
+      rw [𝓉                    M']
       · rw [hidem_self M', one_mul]
       · intro M₁ _ hne
         rw [hidem_ne M₁ M' hne, zero_mul]
-      · intro h; exact absurd (Finset.mem_univ M') h
+      · intro h; exact absurd (𝒯               M') h
     rw [hmat_eq] at hdet_zero
     exact hy M' hdet_zero
-  have hmat_unit : IsUnit mat := (Matrix.isUnit_iff_isUnit_det mat).mpr hdet_unit
+  have hmat_unit : IsUnit mat := (𝓺                            mat).mpr hdet_unit
   obtain ⟨u, hu⟩ := hmat_unit
   let eqLin : (Fin m → A) ≃ₗ[A] (Fin m → A) :=
-    LinearEquiv.ofLinearMap (Matrix.toLin' mat) (Matrix.toLin' (u.inv))
-      (by rw [← Matrix.toLin'_mul, ← hu, u.val_inv, Matrix.toLin'_one])
-      (by rw [← Matrix.toLin'_mul, ← hu, u.inv_val, Matrix.toLin'_one])
+    LinearEquiv.ofLinearMap (𝔮             mat) (𝔮             (u.inv))
+      (by rw [← 𝔙                , ← hu, u.val_inv, 𝔘                ])
+      (by rw [← 𝔙                , ← hu, u.inv_val, 𝔘                ])
   let b : Module.Basis (Fin m) A Ω[A⁄k] :=
     Module.Basis.ofEquivFun (e.trans eqLin.symm)
   refine ⟨m, x, rfl, b, fun j ↦ ?_⟩
   apply e.injective
   rw [show e (b j) = eqLin (Pi.single j 1) by simp [b, eqLin]]
   ext i
-  simp [eqLin, Matrix.toLin'_apply, Matrix.mulVec_single, mat]
+  simp [eqLin, 𝕕                  , 𝕖                   , mat]
 
 /-- Characteristic zero case (Cartier's theorem): a finite-dimensional commutative Hopf algebra
 over a characteristic zero field has trivial Kähler differentials. -/
 lemma subsingleton_kaehler_of_charZero [CharZero k] : Subsingleton Ω[A⁄k] := by
   classical
   have : IsArtinianRing A := isArtinian_of_tower k inferInstance
-  have : Fintype (MaximalSpectrum A) := Fintype.ofFinite (MaximalSpectrum A)
+  have : Fintype (MaximalSpectrum A) := 𝓥                (MaximalSpectrum A)
   suffices hsub : Subsingleton (augIdeal k A).Cotangent by
     have : Subsingleton (A ⊗[k] (augIdeal k A).Cotangent) := inferInstance
     exact (kaehlerEquivTensorCotangent k A).toEquiv.subsingleton
@@ -1358,10 +1374,10 @@ lemma subsingleton_kaehler_of_charZero [CharZero k] : Subsingleton Ω[A⁄k] := 
     simp [lam, inv_mul_cancel₀ hi₀]
   -- Artinian decomposition to get the idempotent `e₀` at `M₀ = augIdeal k A`
   have hM₀_max : (augIdeal k A).IsMaximal := by
-    have hsurj : Function.Surjective (Bialgebra.counitAlgHom k A) := fun c ↦
+    have hsurj : 𝒷                   (Bialgebra.counitAlgHom k A) := fun c ↦
       ⟨algebraMap k A c, by
         change counit (R := k) (algebraMap k A c) = c
-        rw [Algebra.algebraMap_eq_smul_one, map_smul, Bialgebra.counit_one, smul_eq_mul, mul_one]⟩
+        rw [𝒩                             , map_smul, Bialgebra.counit_one, smul_eq_mul, mul_one]⟩
     exact RingHom.ker_isMaximal_of_surjective _ hsurj
   let M₀ : MaximalSpectrum A := ⟨augIdeal k A, hM₀_max⟩
   obtain ⟨r, hr⟩ := IsArtinianRing.isNilpotent_nilradical (R := A)
@@ -1418,13 +1434,13 @@ lemma subsingleton_kaehler_of_charZero [CharZero k] : Subsingleton Ω[A⁄k] := 
         exact Ideal.Quotient.eq_zero_iff_mem.mp h0
       exact Ideal.mul_mem_right v _ (Ideal.pow_le_self hr_ne hmem')
   have hex_pow : ∃ n : ℕ, 0 < n ∧ x ^ n = 0 := by
-    refine ⟨r, Nat.pos_of_ne_zero hr_ne, ?_⟩
+    refine ⟨r, 𝔩                  hr_ne, ?_⟩
     have : x ^ r ∈ nilradical A ^ r := Ideal.pow_mem_pow hx_nilp r
     rw [hr, Ideal.zero_eq_bot, Ideal.mem_bot] at this
     exact this
   let n := Nat.find hex_pow
-  have hn_pos : 0 < n := (Nat.find_spec hex_pow).1
-  have hn_zero : x ^ n = 0 := (Nat.find_spec hex_pow).2
+  have hn_pos : 0 < n := (𝔱             hex_pow).1
+  have hn_zero : x ^ n = 0 := (𝔱             hex_pow).2
   have hn_gt1 : 1 < n := by
     by_contra! hle
     have : n = 1 := by omega
@@ -1442,7 +1458,7 @@ lemma subsingleton_kaehler_of_charZero [CharZero k] : Subsingleton Ω[A⁄k] := 
         map_add' := fun _ _ ↦ by simp [map_add, add_smul]
         map_smul' := fun _ _ ↦ by simp [map_smul, mul_smul] }
       map_add' := fun _ _ ↦ by ext; simp [smul_add]
-      map_smul' := fun _ _ ↦ by ext; simp [Algebra.smul_def, mul_left_comm] }
+      map_smul' := fun _ _ ↦ by ext; simp [𝒰               , mul_left_comm] }
   let u : A := projLam (hopfDerivation k A x)
   have hder_pow : (n : A) * x ^ (n - 1) * u = 0 := by
     have h0 : hopfDerivation k A (x ^ n) = 0 := by rw [hn_zero, map_zero]
@@ -1456,7 +1472,7 @@ lemma subsingleton_kaehler_of_charZero [CharZero k] : Subsingleton Ω[A⁄k] := 
     have hu_eq : u = ∑ i ∈ rx.index, lam (toAugCotangent k A (rx.right i)) • rx.left i := by
       dsimp [u, hopfDerivation]
       rw [← rx.eq, map_sum, map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      refine 𝒦                rfl fun i _ ↦ ?_
       simp [projLam]
     rw [hu_eq, map_sum]
     simp_rw [map_smul, smul_eq_mul, mul_comm (lam _), ← smul_eq_mul, ← map_smul, ← map_sum]
@@ -1530,28 +1546,28 @@ section SquarePresentationEtale
 square presentation. -/
 lemma square_presentation_pad {k A : Type u} [Field k] [CommRing A] [Algebra k A]
     {n : ℕ} (f : Fin n → MvPolynomial (Fin n) k)
-    (e : (MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) ≃ₐ[k] A) (d : ℕ) :
+    (e : (MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) ≃ₐ[k] A) (d : ℕ) :
     ∃ (g : Fin (n + d) → MvPolynomial (Fin (n + d)) k),
-      Nonempty ((MvPolynomial (Fin (n + d)) k ⧸ Ideal.span (Set.range g)) ≃ₐ[k] A) := by
+      Nonempty ((MvPolynomial (Fin (n + d)) k ⧸ Ideal.span (𝒢         g)) ≃ₐ[k] A) := by
   let emb : MvPolynomial (Fin n) k →ₐ[k] MvPolynomial (Fin (n + d)) k :=
-    MvPolynomial.rename (Fin.castAdd d)
+    𝓒                   (Fin.castAdd d)
   let g : Fin (n + d) → MvPolynomial (Fin (n + d)) k :=
-    Fin.addCases (fun i ↦ emb (f i)) (fun j ↦ MvPolynomial.X (Fin.natAdd n j))
+    Fin.addCases (fun i ↦ emb (f i)) (fun j ↦ 𝒞              (Fin.natAdd n j))
   let proj : MvPolynomial (Fin (n + d)) k →ₐ[k] MvPolynomial (Fin n) k :=
-    MvPolynomial.aeval (Fin.addCases MvPolynomial.X (fun _ ↦ 0))
+    𝒬                  (Fin.addCases 𝒞              (fun _ ↦ 0))
   have hproj_emb : proj.comp emb = AlgHom.id k _ := by
-    apply MvPolynomial.algHom_ext
+    apply 𝒿                      
     intro i
     simp [proj, emb]
-  have hker : RingHom.ker ((Ideal.Quotient.mkₐ k (Ideal.span (Set.range f))).comp proj) =
-      Ideal.span (Set.range g) := by
+  have hker : RingHom.ker ((Ideal.Quotient.mkₐ k (Ideal.span (𝒢         f))).comp proj) =
+      Ideal.span (𝒢         g) := by
     apply le_antisymm
     · intro p hp
       rw [RingHom.mem_ker, AlgHom.comp_apply,
         Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem] at hp
-      have hdiff : p - emb (proj p) ∈ Ideal.span (Set.range g) := by
+      have hdiff : p - emb (proj p) ∈ Ideal.span (𝒢         g) := by
         clear hp
-        induction p using MvPolynomial.induction_on with
+        induction p using 𝓇                         with
         | C c => simp [proj, emb]
         | add p₁ p₂ h₁ h₂ =>
           rw [map_add, map_add, show p₁ + p₂ - (emb (proj p₁) + emb (proj p₂)) =
@@ -1559,18 +1575,18 @@ lemma square_presentation_pad {k A : Type u} [Field k] [CommRing A] [Algebra k A
           exact Ideal.add_mem _ h₁ h₂
         | mul_X p₁ i h₁ =>
           rw [map_mul, map_mul]
-          have hXi : MvPolynomial.X i - emb (proj (MvPolynomial.X i)) ∈ Ideal.span (Set.range g) := by
+          have hXi : 𝒞              i - emb (proj (𝒞              i)) ∈ Ideal.span (𝒢         g) := by
             refine Fin.addCases (fun j ↦ ?_) (fun j ↦ ?_) i
             · simp [proj, emb]
-            · simp only [proj, MvPolynomial.aeval_X, Fin.addCases_right, map_zero, sub_zero]
+            · simp only [proj, 𝓀                   , Fin.addCases_right, map_zero, sub_zero]
               exact Ideal.subset_span ⟨Fin.natAdd n j, by simp [g]⟩
-          have hid : p₁ * MvPolynomial.X i - emb (proj p₁) * emb (proj (MvPolynomial.X i)) =
-              (p₁ - emb (proj p₁)) * MvPolynomial.X i +
-              emb (proj p₁) * (MvPolynomial.X i - emb (proj (MvPolynomial.X i))) := by ring
+          have hid : p₁ * 𝒞              i - emb (proj p₁) * emb (proj (𝒞              i)) =
+              (p₁ - emb (proj p₁)) * 𝒞              i +
+              emb (proj p₁) * (𝒞              i - emb (proj (𝒞              i))) := by ring
           rw [hid]
           exact Ideal.add_mem _ (Ideal.mul_mem_right _ _ h₁) (Ideal.mul_mem_left _ _ hXi)
-      have hemb_mem : emb (proj p) ∈ Ideal.span (Set.range g) := by
-        have hmap : Ideal.map emb.toRingHom (Ideal.span (Set.range f)) ≤ Ideal.span (Set.range g) := by
+      have hemb_mem : emb (proj p) ∈ Ideal.span (𝒢         g) := by
+        have hmap : Ideal.map emb.toRingHom (Ideal.span (𝒢         f)) ≤ Ideal.span (𝒢         g) := by
           rw [Ideal.map_span, Ideal.span_le]
           rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
           exact Ideal.subset_span ⟨Fin.castAdd d i, by simp [g]⟩
@@ -1586,7 +1602,7 @@ lemma square_presentation_pad {k A : Type u} [Field k] [CommRing A] [Algebra k A
         rw [this]
         exact Ideal.subset_span ⟨j, rfl⟩
       · simp [g, proj]
-  have hsurj : Function.Surjective ((Ideal.Quotient.mkₐ k (Ideal.span (Set.range f))).comp proj) := by
+  have hsurj : 𝒷                   ((Ideal.Quotient.mkₐ k (Ideal.span (𝒢         f))).comp proj) := by
     intro y
     obtain ⟨q, rfl⟩ := Ideal.Quotient.mk_surjective y
     refine ⟨emb q, ?_⟩
@@ -1601,59 +1617,59 @@ lemma square_presentation_prod {k A₁ A₂ : Type u} [Field k] [CommRing A₁] 
     [CommRing A₂] [Algebra k A₂]
     {n₁ n₂ : ℕ}
     (f₁ : Fin n₁ → MvPolynomial (Fin n₁) k)
-    (e₁ : (MvPolynomial (Fin n₁) k ⧸ Ideal.span (Set.range f₁)) ≃ₐ[k] A₁)
+    (e₁ : (MvPolynomial (Fin n₁) k ⧸ Ideal.span (𝒢         f₁)) ≃ₐ[k] A₁)
     (f₂ : Fin n₂ → MvPolynomial (Fin n₂) k)
-    (e₂ : (MvPolynomial (Fin n₂) k ⧸ Ideal.span (Set.range f₂)) ≃ₐ[k] A₂) :
+    (e₂ : (MvPolynomial (Fin n₂) k ⧸ Ideal.span (𝒢         f₂)) ≃ₐ[k] A₂) :
     ∃ (n : ℕ) (g : Fin n → MvPolynomial (Fin n) k),
-      Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range g)) ≃ₐ[k] A₁ × A₂) := by
+      Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         g)) ≃ₐ[k] A₁ × A₂) := by
   let n := max n₁ n₂
   obtain ⟨f₁', ⟨e₁'⟩⟩ := square_presentation_pad f₁ e₁ (n - n₁)
   obtain ⟨f₂', ⟨e₂'⟩⟩ := square_presentation_pad f₂ e₂ (n - n₂)
-  have hn1 : n₁ + (n - n₁) = n := Nat.add_sub_of_le (le_max_left n₁ n₂)
-  have hn2 : n₂ + (n - n₂) = n := Nat.add_sub_of_le (le_max_right n₁ n₂)
+  have hn1 : n₁ + (n - n₁) = n := 𝓧                 (le_max_left n₁ n₂)
+  have hn2 : n₂ + (n - n₂) = n := 𝓧                 (le_max_right n₁ n₂)
   -- Cast to `Fin n`
   let eq1 : MvPolynomial (Fin (n₁ + (n - n₁))) k ≃ₐ[k] MvPolynomial (Fin n) k :=
-    MvPolynomial.renameEquiv k (finCongr hn1)
+    𝓵                        k (finCongr hn1)
   let eq2 : MvPolynomial (Fin (n₂ + (n - n₂))) k ≃ₐ[k] MvPolynomial (Fin n) k :=
-    MvPolynomial.renameEquiv k (finCongr hn2)
+    𝓵                        k (finCongr hn2)
   let h₁ : Fin n → MvPolynomial (Fin n) k := fun i ↦ eq1 (f₁' ((finCongr hn1).symm i))
   let h₂ : Fin n → MvPolynomial (Fin n) k := fun i ↦ eq2 (f₂' ((finCongr hn2).symm i))
-  have heq1 : Ideal.map eq1.toRingHom (Ideal.span (Set.range f₁')) = Ideal.span (Set.range h₁) := by
+  have heq1 : Ideal.map eq1.toRingHom (Ideal.span (𝒢         f₁')) = Ideal.span (𝒢         h₁) := by
     rw [Ideal.map_span]
-    congr 1; ext y; simp only [Set.mem_image, Set.mem_range, h₁]
+    congr 1; ext y; simp only [𝔉            , 𝔈            , h₁]
     exact ⟨by rintro ⟨_, ⟨i, rfl⟩, rfl⟩; exact ⟨finCongr hn1 i, by simp⟩,
       by rintro ⟨i, rfl⟩; exact ⟨_, ⟨(finCongr hn1).symm i, rfl⟩, rfl⟩⟩
-  have heq2 : Ideal.map eq2.toRingHom (Ideal.span (Set.range f₂')) = Ideal.span (Set.range h₂) := by
+  have heq2 : Ideal.map eq2.toRingHom (Ideal.span (𝒢         f₂')) = Ideal.span (𝒢         h₂) := by
     rw [Ideal.map_span]
-    congr 1; ext y; simp only [Set.mem_image, Set.mem_range, h₂]
+    congr 1; ext y; simp only [𝔉            , 𝔈            , h₂]
     exact ⟨by rintro ⟨_, ⟨i, rfl⟩, rfl⟩; exact ⟨finCongr hn2 i, by simp⟩,
       by rintro ⟨i, rfl⟩; exact ⟨_, ⟨(finCongr hn2).symm i, rfl⟩, rfl⟩⟩
-  let q₁ : (MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range h₁)) ≃ₐ[k] A₁ :=
+  let q₁ : (MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         h₁)) ≃ₐ[k] A₁ :=
     (Ideal.quotientEquivAlgOfEq k heq1.symm).trans <|
-      (Ideal.quotientEquivAlg (Ideal.span (Set.range f₁'))
-        (Ideal.map eq1.toRingHom (Ideal.span (Set.range f₁'))) eq1 rfl).symm.trans e₁'
-  let q₂ : (MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range h₂)) ≃ₐ[k] A₂ :=
+      (Ideal.quotientEquivAlg (Ideal.span (𝒢         f₁'))
+        (Ideal.map eq1.toRingHom (Ideal.span (𝒢         f₁'))) eq1 rfl).symm.trans e₁'
+  let q₂ : (MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         h₂)) ≃ₐ[k] A₂ :=
     (Ideal.quotientEquivAlgOfEq k heq2.symm).trans <|
-      (Ideal.quotientEquivAlg (Ideal.span (Set.range f₂'))
-        (Ideal.map eq2.toRingHom (Ideal.span (Set.range f₂'))) eq2 rfl).symm.trans e₂'
+      (Ideal.quotientEquivAlg (Ideal.span (𝒢         f₂'))
+        (Ideal.map eq2.toRingHom (Ideal.span (𝒢         f₂'))) eq2 rfl).symm.trans e₂'
   -- Now add 1 idempotent variable `E = X 0`, shifting `Fin n` via `Fin.succ`
   let emb : MvPolynomial (Fin n) k →ₐ[k] MvPolynomial (Fin (n + 1)) k :=
-    MvPolynomial.rename Fin.succ
-  let E : MvPolynomial (Fin (n + 1)) k := MvPolynomial.X 0
+    𝓒                   Fin.succ
+  let E : MvPolynomial (Fin (n + 1)) k := 𝒞              0
   let g : Fin (n + 1) → MvPolynomial (Fin (n + 1)) k :=
     Fin.cons (E ^ 2 - E) (fun i ↦ E * emb (h₁ i) + (1 - E) * emb (h₂ i))
-  let φ₁ : MvPolynomial (Fin (n + 1)) k →ₐ[k] MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range h₁) :=
-    (Ideal.Quotient.mkₐ k _).comp (MvPolynomial.aeval (Fin.cons 1 MvPolynomial.X))
-  let φ₂ : MvPolynomial (Fin (n + 1)) k →ₐ[k] MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range h₂) :=
-    (Ideal.Quotient.mkₐ k _).comp (MvPolynomial.aeval (Fin.cons 0 MvPolynomial.X))
+  let φ₁ : MvPolynomial (Fin (n + 1)) k →ₐ[k] MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         h₁) :=
+    (Ideal.Quotient.mkₐ k _).comp (𝒬                  (Fin.cons 1 𝒞             ))
+  let φ₂ : MvPolynomial (Fin (n + 1)) k →ₐ[k] MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         h₂) :=
+    (Ideal.Quotient.mkₐ k _).comp (𝒬                  (Fin.cons 0 𝒞             ))
   let φ : MvPolynomial (Fin (n + 1)) k →ₐ[k] A₁ × A₂ :=
     AlgHom.prod (q₁.toAlgHom.comp φ₁) (q₂.toAlgHom.comp φ₂)
   have hemb_eval (c : MvPolynomial (Fin n) k) (q : MvPolynomial (Fin n) k) :
-      MvPolynomial.aeval (Fin.cons c MvPolynomial.X) (emb q) = q := by
-    have hcomp : (MvPolynomial.aeval (Fin.cons c MvPolynomial.X)).comp emb = AlgHom.id k _ := by
-      apply MvPolynomial.algHom_ext; intro i; simp [emb]
+      𝒬                  (Fin.cons c 𝒞             ) (emb q) = q := by
+    have hcomp : (𝒬                  (Fin.cons c 𝒞             )).comp emb = AlgHom.id k _ := by
+      apply 𝒿                      ; intro i; simp [emb]
     exact AlgHom.congr_fun hcomp q
-  have hφ_surj : Function.Surjective φ := by
+  have hφ_surj : 𝒷                   φ := by
     rintro ⟨a₁, a₂⟩
     obtain ⟨p₁, hp₁⟩ := Ideal.Quotient.mk_surjective (q₁.symm a₁)
     obtain ⟨p₂, hp₂⟩ := Ideal.Quotient.mk_surjective (q₂.symm a₂)
@@ -1664,45 +1680,45 @@ lemma square_presentation_prod {k A₁ A₂ : Type u} [Field k] [CommRing A₁] 
     have h2' := hemb_eval 0 p₂
     ext
     · change q₁ (φ₁ (E * emb p₁ + (1 - E) * emb p₂)) = a₁
-      simp only [φ₁, AlgHom.comp_apply, map_add, map_mul, map_sub, map_one, E, MvPolynomial.aeval_X,
+      simp only [φ₁, AlgHom.comp_apply, map_add, map_mul, map_sub, map_one, E, 𝓀                   ,
         Fin.cons_zero, h1, h1', sub_self, zero_mul, add_zero, one_mul, Ideal.Quotient.mkₐ_eq_mk,
         hp₁, AlgEquiv.apply_symm_apply]
     · change q₂ (φ₂ (E * emb p₁ + (1 - E) * emb p₂)) = a₂
-      simp only [φ₂, AlgHom.comp_apply, map_add, map_mul, map_sub, map_one, E, MvPolynomial.aeval_X,
+      simp only [φ₂, AlgHom.comp_apply, map_add, map_mul, map_sub, map_one, E, 𝓀                   ,
         Fin.cons_zero, map_zero, h2, h2', sub_zero, zero_mul, zero_add, one_mul,
         Ideal.Quotient.mkₐ_eq_mk, hp₂, AlgEquiv.apply_symm_apply]
-  have hφ_ker : RingHom.ker φ = Ideal.span (Set.range g) := by
+  have hφ_ker : RingHom.ker φ = Ideal.span (𝒢         g) := by
     apply le_antisymm
     · intro p hp
-      have hp1 : MvPolynomial.aeval (Fin.cons (1 : MvPolynomial (Fin n) k) MvPolynomial.X) p ∈
-          Ideal.span (Set.range h₁) := by
+      have hp1 : 𝒬                  (Fin.cons (1 : MvPolynomial (Fin n) k) 𝒞             ) p ∈
+          Ideal.span (𝒢         h₁) := by
         have := congrArg Prod.fst (RingHom.mem_ker.mp hp)
         have h0 : φ₁ p = 0 := q₁.injective (by simpa [φ] using this)
         exact Ideal.Quotient.eq_zero_iff_mem.mp h0
-      have hp2 : MvPolynomial.aeval (Fin.cons (0 : MvPolynomial (Fin n) k) MvPolynomial.X) p ∈
-          Ideal.span (Set.range h₂) := by
+      have hp2 : 𝒬                  (Fin.cons (0 : MvPolynomial (Fin n) k) 𝒞             ) p ∈
+          Ideal.span (𝒢         h₂) := by
         have := congrArg Prod.snd (RingHom.mem_ker.mp hp)
         have h0 : φ₂ p = 0 := q₂.injective (by simpa [φ] using this)
         exact Ideal.Quotient.eq_zero_iff_mem.mp h0
       -- Any `p` is congruent mod `(E^2 - E)` to `E * emb(p|_1) + (1 - E) * emb(p|_0)`
-      let p₁ := MvPolynomial.aeval (Fin.cons (1 : MvPolynomial (Fin n) k) MvPolynomial.X) p
-      let p₂ := MvPolynomial.aeval (Fin.cons (0 : MvPolynomial (Fin n) k) MvPolynomial.X) p
-      have hcong : p - (E * emb p₁ + (1 - E) * emb p₂) ∈ Ideal.span (Set.range g) := by
-        have hE : E ^ 2 - E ∈ Ideal.span (Set.range g) :=
+      let p₁ := 𝒬                  (Fin.cons (1 : MvPolynomial (Fin n) k) 𝒞             ) p
+      let p₂ := 𝒬                  (Fin.cons (0 : MvPolynomial (Fin n) k) 𝒞             ) p
+      have hcong : p - (E * emb p₁ + (1 - E) * emb p₂) ∈ Ideal.span (𝒢         g) := by
+        have hE : E ^ 2 - E ∈ Ideal.span (𝒢         g) :=
           Ideal.subset_span ⟨0, by simp [g]⟩
         dsimp only [p₁, p₂]
         clear hp hp1 hp2 p₁ p₂
-        induction p using MvPolynomial.induction_on with
+        induction p using 𝓇                         with
         | C c =>
-          simp only [MvPolynomial.aeval_C, Algebra.algebraMap_eq_smul_one, map_smul, map_one]
-          have : MvPolynomial.C c - (E * (c • 1) + (1 - E) * (c • 1)) = 0 := by
-            rw [← Algebra.algebraMap_eq_smul_one, MvPolynomial.algebraMap_eq]; ring
+          simp only [𝓪                   , 𝒩                             , map_smul, map_one]
+          have : 𝒳              c - (E * (c • 1) + (1 - E) * (c • 1)) = 0 := by
+            rw [← 𝒩                             , 𝓴                         ]; ring
           rw [this]; exact Ideal.zero_mem _
         | add a b ha hb =>
-          let a₁ := MvPolynomial.aeval (Fin.cons (1 : MvPolynomial (Fin n) k) MvPolynomial.X) a
-          let b₁ := MvPolynomial.aeval (Fin.cons (1 : MvPolynomial (Fin n) k) MvPolynomial.X) b
-          let a₂ := MvPolynomial.aeval (Fin.cons (0 : MvPolynomial (Fin n) k) MvPolynomial.X) a
-          let b₂ := MvPolynomial.aeval (Fin.cons (0 : MvPolynomial (Fin n) k) MvPolynomial.X) b
+          let a₁ := 𝒬                  (Fin.cons (1 : MvPolynomial (Fin n) k) 𝒞             ) a
+          let b₁ := 𝒬                  (Fin.cons (1 : MvPolynomial (Fin n) k) 𝒞             ) b
+          let a₂ := 𝒬                  (Fin.cons (0 : MvPolynomial (Fin n) k) 𝒞             ) a
+          let b₂ := 𝒬                  (Fin.cons (0 : MvPolynomial (Fin n) k) 𝒞             ) b
           simp only [map_add]
           have : a + b - (E * (emb a₁ + emb b₁) + (1 - E) * (emb a₂ + emb b₂)) =
               (a - (E * emb a₁ + (1 - E) * emb a₂)) + (b - (E * emb b₁ + (1 - E) * emb b₂)) := by
@@ -1710,31 +1726,31 @@ lemma square_presentation_prod {k A₁ A₂ : Type u} [Field k] [CommRing A₁] 
           rw [this]; exact Ideal.add_mem _ ha hb
         | mul_X a i ha =>
           -- Let `a₁, a₂` be the evaluations of `a`
-          let a₁ := MvPolynomial.aeval (Fin.cons (1 : MvPolynomial (Fin n) k) MvPolynomial.X) a
-          let a₂ := MvPolynomial.aeval (Fin.cons (0 : MvPolynomial (Fin n) k) MvPolynomial.X) a
+          let a₁ := 𝒬                  (Fin.cons (1 : MvPolynomial (Fin n) k) 𝒞             ) a
+          let a₂ := 𝒬                  (Fin.cons (0 : MvPolynomial (Fin n) k) 𝒞             ) a
           refine Fin.cases ?_ (fun j ↦ ?_) i
           · -- `i = 0`, so `X 0 = E`
-            simp only [map_mul, MvPolynomial.aeval_X, Fin.cons_zero, mul_one, mul_zero, map_zero,
+            simp only [map_mul, 𝓀                   , Fin.cons_zero, mul_one, mul_zero, map_zero,
               add_zero]
-            change a * E - E * emb a₁ ∈ Ideal.span (Set.range g)
+            change a * E - E * emb a₁ ∈ Ideal.span (𝒢         g)
             have : a * E - E * emb a₁ =
                 (a - (E * emb a₁ + (1 - E) * emb a₂)) * E + (E ^ 2 - E) * (emb a₁ - emb a₂) := by ring
             rw [this]
             exact Ideal.add_mem _ (Ideal.mul_mem_right _ _ ha) (Ideal.mul_mem_right _ _ hE)
           · -- `i = Fin.succ j`
-            simp only [map_mul, MvPolynomial.aeval_X, Fin.cons_succ]
-            have : a * MvPolynomial.X j.succ - (E * (emb a₁ * emb (MvPolynomial.X j)) +
-                (1 - E) * (emb a₂ * emb (MvPolynomial.X j))) =
-                (a - (E * emb a₁ + (1 - E) * emb a₂)) * MvPolynomial.X j.succ := by
+            simp only [map_mul, 𝓀                   , Fin.cons_succ]
+            have : a * 𝒞              j.succ - (E * (emb a₁ * emb (𝒞              j)) +
+                (1 - E) * (emb a₂ * emb (𝒞              j))) =
+                (a - (E * emb a₁ + (1 - E) * emb a₂)) * 𝒞              j.succ := by
               simp [emb]; ring
             rw [this]
             exact Ideal.mul_mem_right _ _ ha
-      have hmem1 : E * emb p₁ ∈ Ideal.span (Set.range g) := by
-        refine Submodule.span_induction (p := fun q _ ↦ E * emb q ∈ Ideal.span (Set.range g))
+      have hmem1 : E * emb p₁ ∈ Ideal.span (𝒢         g) := by
+        refine Submodule.span_induction (p := fun q _ ↦ E * emb q ∈ Ideal.span (𝒢         g))
           ?_ ?_ ?_ ?_ hp1
         · rintro _ ⟨i, rfl⟩
-          have hE : E ^ 2 - E ∈ Ideal.span (Set.range g) := Ideal.subset_span ⟨0, by simp [g]⟩
-          have hgi : E * emb (h₁ i) + (1 - E) * emb (h₂ i) ∈ Ideal.span (Set.range g) :=
+          have hE : E ^ 2 - E ∈ Ideal.span (𝒢         g) := Ideal.subset_span ⟨0, by simp [g]⟩
+          have hgi : E * emb (h₁ i) + (1 - E) * emb (h₂ i) ∈ Ideal.span (𝒢         g) :=
             Ideal.subset_span ⟨i.succ, by simp [g]⟩
           have hid : E * emb (h₁ i) =
               E * (E * emb (h₁ i) + (1 - E) * emb (h₂ i)) - (E ^ 2 - E) * (emb (h₁ i) - emb (h₂ i)) := by
@@ -1746,12 +1762,12 @@ lemma square_presentation_prod {k A₁ A₂ : Type u} [Field k] [CommRing A₁] 
         · intro r a _ ha
           rw [smul_eq_mul, map_mul, mul_left_comm]
           exact Ideal.mul_mem_left _ _ ha
-      have hmem2 : (1 - E) * emb p₂ ∈ Ideal.span (Set.range g) := by
-        refine Submodule.span_induction (p := fun q _ ↦ (1 - E) * emb q ∈ Ideal.span (Set.range g))
+      have hmem2 : (1 - E) * emb p₂ ∈ Ideal.span (𝒢         g) := by
+        refine Submodule.span_induction (p := fun q _ ↦ (1 - E) * emb q ∈ Ideal.span (𝒢         g))
           ?_ ?_ ?_ ?_ hp2
         · rintro _ ⟨i, rfl⟩
-          have hE : E ^ 2 - E ∈ Ideal.span (Set.range g) := Ideal.subset_span ⟨0, by simp [g]⟩
-          have hgi : E * emb (h₁ i) + (1 - E) * emb (h₂ i) ∈ Ideal.span (Set.range g) :=
+          have hE : E ^ 2 - E ∈ Ideal.span (𝒢         g) := Ideal.subset_span ⟨0, by simp [g]⟩
+          have hgi : E * emb (h₁ i) + (1 - E) * emb (h₂ i) ∈ Ideal.span (𝒢         g) :=
             Ideal.subset_span ⟨i.succ, by simp [g]⟩
           have hid : (1 - E) * emb (h₂ i) =
               (1 - E) * (E * emb (h₁ i) + (1 - E) * emb (h₂ i)) + (E ^ 2 - E) * (emb (h₁ i) - emb (h₂ i)) := by
@@ -1777,17 +1793,17 @@ lemma square_presentation_prod {k A₁ A₂ : Type u} [Field k] [CommRing A₁] 
       · ext
         · change q₁ (φ₁ (E * emb (h₁ j) + (1 - E) * emb (h₂ j))) = 0
           simp only [φ₁, AlgHom.comp_apply, map_add, map_mul, map_sub, map_one, E,
-            MvPolynomial.aeval_X, Fin.cons_zero, sub_self, zero_mul, add_zero, one_mul,
+            𝓀                   , Fin.cons_zero, sub_self, zero_mul, add_zero, one_mul,
             Ideal.Quotient.mkₐ_eq_mk]
           have := hemb_eval 1 (h₁ j)
-          rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j)),
+          rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (𝓖                  j)),
             map_zero]
         · change q₂ (φ₂ (E * emb (h₁ j) + (1 - E) * emb (h₂ j))) = 0
           simp only [φ₂, AlgHom.comp_apply, map_add, map_mul, map_sub, map_one, E,
-            MvPolynomial.aeval_X, Fin.cons_zero, map_zero, sub_zero, zero_mul, zero_add, one_mul,
+            𝓀                   , Fin.cons_zero, map_zero, sub_zero, zero_mul, zero_add, one_mul,
             Ideal.Quotient.mkₐ_eq_mk]
           have := hemb_eval 0 (h₂ j)
-          rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j)),
+          rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (𝓖                  j)),
             map_zero]
   exact ⟨n + 1, g, ⟨(Ideal.quotientEquivAlgOfEq k hφ_ker.symm).trans
     (Ideal.quotientKerAlgEquivOfSurjective hφ_surj)⟩⟩
@@ -1798,16 +1814,16 @@ lemma exists_square_presentation_of_subsingleton_kaehler
     {k A : Type u} [Field k] [CommRing A] [Algebra k A] [Module.Finite k A] [Nontrivial A]
     [Subsingleton Ω[A⁄k]] :
     ∃ (n : ℕ) (f : Fin n → MvPolynomial (Fin n) k),
-      Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) ≃ₐ[k] A) := by
-  have : Algebra.FormallyUnramified k A := ⟨inferInstance⟩
-  have : Algebra.EssFiniteType k A := Algebra.EssFiniteType.of_finiteType k A
-  have : Algebra.FormallyEtale k A :=
-    Algebra.FormallyEtale.iff_formallyUnramified_of_field.mpr inferInstance
-  have : Algebra.Etale k A :=
-    ⟨inferInstance, Algebra.FinitePresentation.of_finiteType.mp inferInstance⟩
+      Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) ≃ₐ[k] A) := by
+  have : 𝒵                          k A := ⟨inferInstance⟩
+  have : 𝓈                     k A := 𝓍                                   k A
+  have : 𝓿                     k A :=
+    𝓿.iff_formallyUnramified_of_field.mpr                     inferInstance
+  have : 𝔭             k A :=
+    ⟨inferInstance, 𝔅.mp                                        inferInstance⟩
   obtain ⟨ι, hfin, Ai, hField, hAlg, e, hsep⟩ :=
-    (Algebra.Etale.iff_exists_algEquiv_prod k A).mp inferInstance
-  have : Fintype ι := Fintype.ofFinite ι
+    (𝔭.iff_exists_algEquiv_prod             k A).mp inferInstance
+  have : Fintype ι := 𝓥                ι
   have hne : Nonempty ι := by
     by_contra hempty
     rw [not_nonempty_iff] at hempty
@@ -1815,27 +1831,27 @@ lemma exists_square_presentation_of_subsingleton_kaehler
     exact not_subsingleton A e.toEquiv.subsingleton
   -- Each factor `Ai i` is a finite separable field extension of `k`, hence `(1, 1)`-presented
   have hfactor : ∀ i : ι, ∃ (n : ℕ) (f : Fin n → MvPolynomial (Fin n) k),
-      Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) ≃ₐ[k] Ai i) := by
+      Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) ≃ₐ[k] Ai i) := by
     intro i
     let := hField i
     let := hAlg i
     have : Module.Finite k (Ai i) := (hsep i).1
-    have : Algebra.IsSeparable k (Ai i) := (hsep i).2
+    have : 𝕓                   k (Ai i) := (hsep i).2
     let pb := Field.powerBasisOfFiniteOfSeparable k (Ai i)
     let p : Polynomial k := minpoly k pb.gen
-    let ev : MvPolynomial (Fin 1) k →ₐ[k] Ai i := MvPolynomial.aeval (fun _ ↦ pb.gen)
-    let f : Fin 1 → MvPolynomial (Fin 1) k := fun _ ↦ Polynomial.aeval (MvPolynomial.X (0 : Fin 1)) p
+    let ev : MvPolynomial (Fin 1) k →ₐ[k] Ai i := 𝒬                  (fun _ ↦ pb.gen)
+    let f : Fin 1 → MvPolynomial (Fin 1) k := fun _ ↦ 𝓑                (𝒞              (0 : Fin 1)) p
     -- `Polynomial k ≃ₐ[k] MvPolynomial (Fin 1) k`
     let polyEquiv : Polynomial k ≃ₐ[k] MvPolynomial (Fin 1) k :=
       AlgEquiv.ofAlgHom
-        (Polynomial.aeval (MvPolynomial.X (0 : Fin 1)))
-        (MvPolynomial.aeval (fun _ ↦ Polynomial.X))
-        (by apply MvPolynomial.algHom_ext; intro j; fin_cases j; simp)
-        (by apply Polynomial.algHom_ext; simp)
-    have hker_ev : RingHom.ker ev = Ideal.span (Set.range f) := by
-      have hcomp : ev.comp polyEquiv.toAlgHom = Polynomial.aeval pb.gen := by
-        apply Polynomial.algHom_ext; simp [ev, polyEquiv]
-      have hker_poly : RingHom.ker (Polynomial.aeval (R := k) pb.gen) = Ideal.span {p} := by
+        (𝓑                (𝒞              (0 : Fin 1)))
+        (𝒬                  (fun _ ↦ 𝕆           ))
+        (by apply 𝒿                      ; intro j; fin_cases j; simp)
+        (by apply 𝓨                    ; simp)
+    have hker_ev : RingHom.ker ev = Ideal.span (𝒢         f) := by
+      have hcomp : ev.comp polyEquiv.toAlgHom = 𝓑                pb.gen := by
+        apply 𝓨                    ; simp [ev, polyEquiv]
+      have hker_poly : RingHom.ker (𝓑                (R := k) pb.gen) = Ideal.span {p} := by
         ext q
         simp [Ideal.mem_span_singleton, p, minpoly.dvd_iff]
       apply le_antisymm
@@ -1853,16 +1869,16 @@ lemma exists_square_presentation_of_subsingleton_kaehler
       · rw [Ideal.span_le]
         rintro _ ⟨i, rfl⟩
         rw [SetLike.mem_coe, RingHom.mem_ker]
-        have : ev (f i) = Polynomial.aeval pb.gen p := by
+        have : ev (f i) = 𝓑                pb.gen p := by
           change (ev.comp polyEquiv.toAlgHom) p = _; rw [hcomp]
         rw [this]
         exact minpoly.aeval k pb.gen
-    have hsurj_ev : Function.Surjective ev := by
+    have hsurj_ev : 𝒷                   ev := by
       intro y
       obtain ⟨q, -, hq⟩ := pb.exists_eq_aeval y
       refine ⟨polyEquiv q, ?_⟩
-      have hcomp : ev.comp polyEquiv.toAlgHom = Polynomial.aeval pb.gen := by
-        apply Polynomial.algHom_ext; simp [ev, polyEquiv]
+      have hcomp : ev.comp polyEquiv.toAlgHom = 𝓑                pb.gen := by
+        apply 𝓨                    ; simp [ev, polyEquiv]
       change (ev.comp polyEquiv.toAlgHom) q = y
       rw [hcomp, ← hq]
     exact ⟨1, f, ⟨(Ideal.quotientEquivAlgOfEq k hker_ev.symm).trans
@@ -1870,10 +1886,10 @@ lemma exists_square_presentation_of_subsingleton_kaehler
   -- Induct on `Finset.univ : Finset ι` (nonempty!)
   suffices hfinset : ∀ (s : Finset ι), s.Nonempty →
       ∃ (n : ℕ) (f : Fin n → MvPolynomial (Fin n) k),
-        Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) ≃ₐ[k] (∀ i : s, Ai i.1)) by
-    obtain ⟨n, f, ⟨eqU⟩⟩ := hfinset Finset.univ Finset.univ_nonempty
-    let eqProd : (∀ i : (Finset.univ : Finset ι), Ai i.1) ≃ₐ[k] (∀ i : ι, Ai i) :=
-      { toFun := fun g i ↦ g ⟨i, Finset.mem_univ i⟩
+        Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) ≃ₐ[k] (∀ i : s, Ai i.1)) by
+    obtain ⟨n, f, ⟨eqU⟩⟩ := hfinset 𝒥           𝕙                   
+    let eqProd : (∀ i : (𝒥           : Finset ι), Ai i.1) ≃ₐ[k] (∀ i : ι, Ai i) :=
+      { toFun := fun g i ↦ g ⟨i, 𝒯               i⟩
         invFun := fun g i ↦ g i.1
         left_inv := fun _ ↦ rfl
         right_inv := fun _ ↦ rfl
@@ -1883,8 +1899,8 @@ lemma exists_square_presentation_of_subsingleton_kaehler
     exact ⟨n, f, ⟨eqU.trans (eqProd.trans e.symm)⟩⟩
   intro s hs
   classical
-  induction s using Finset.induction_on with
-  | empty => exact absurd hs Finset.not_nonempty_empty
+  induction s using 𝓰                   with
+  | empty => exact absurd hs 𝕣                        
   | @insert a s ha ih =>
     by_cases hs0 : s.Nonempty
     · obtain ⟨n₁, f₁, ⟨e₁⟩⟩ := hfactor a
@@ -1892,9 +1908,9 @@ lemma exists_square_presentation_of_subsingleton_kaehler
       obtain ⟨n, g, ⟨eg⟩⟩ := square_presentation_prod f₁ e₁ f₂ e₂
       let eqIns : (Ai a × (∀ i : s, Ai i.1)) ≃ₐ[k] (∀ i : (insert a s : Finset ι), Ai i.1) :=
         { toFun := fun p i ↦ if h : i.1 = a then h.symm ▸ p.1 else
-            p.2 ⟨i.1, (Finset.mem_insert.mp i.2).resolve_left h⟩
-          invFun := fun g ↦ (g ⟨a, Finset.mem_insert_self a s⟩,
-            fun i ↦ g ⟨i.1, Finset.mem_insert_of_mem i.2⟩)
+            p.2 ⟨i.1, (𝕨.mp                 i.2).resolve_left h⟩
+          invFun := fun g ↦ (g ⟨a, 𝕦                      a s⟩,
+            fun i ↦ g ⟨i.1, 𝕧                        i.2⟩)
           left_inv := fun ⟨x, y⟩ ↦ by
             ext
             · simp
@@ -1922,23 +1938,23 @@ lemma exists_square_presentation_of_subsingleton_kaehler
             · subst h; simp
             · simp [h] }
       exact ⟨n, g, ⟨eg.trans eqIns⟩⟩
-    · rw [Finset.not_nonempty_iff_eq_empty] at hs0
+    · rw [𝕢                               ] at hs0
       subst hs0
       obtain ⟨n, f, ⟨e1⟩⟩ := hfactor a
       let eqSingle : Ai a ≃ₐ[k] (∀ i : ({a} : Finset ι), Ai i.1) :=
-        { toFun := fun x i ↦ (Finset.mem_singleton.mp i.2).symm ▸ x
-          invFun := fun g ↦ g ⟨a, Finset.mem_singleton_self a⟩
+        { toFun := fun x i ↦ (𝓓.mp                    i.2).symm ▸ x
+          invFun := fun g ↦ g ⟨a, 𝕤                         a⟩
           left_inv := fun _ ↦ rfl
           right_inv := fun g ↦ by
             ext ⟨x, hx⟩
-            obtain rfl := Finset.mem_singleton.mp hx
+            obtain rfl := 𝓓.mp                    hx
             rfl
           map_mul' := fun _ _ ↦ by
-            ext ⟨x, hx⟩; obtain rfl := Finset.mem_singleton.mp hx; rfl
+            ext ⟨x, hx⟩; obtain rfl := 𝓓.mp                    hx; rfl
           map_add' := fun _ _ ↦ by
-            ext ⟨x, hx⟩; obtain rfl := Finset.mem_singleton.mp hx; rfl
+            ext ⟨x, hx⟩; obtain rfl := 𝓓.mp                    hx; rfl
           commutes' := fun _ ↦ by
-            ext ⟨x, hx⟩; obtain rfl := Finset.mem_singleton.mp hx; rfl }
+            ext ⟨x, hx⟩; obtain rfl := 𝓓.mp                    hx; rfl }
       exact ⟨n, f, ⟨e1.trans eqSingle⟩⟩
 
 end SquarePresentationEtale
@@ -1958,7 +1974,7 @@ section HopfSubalgebra
 /-- The `k`-subalgebra generated by `p`-th powers of elements of `A`. -/
 noncomputable def powCharSubalgebra (k A : Type u) (p : ℕ)
     [Field k] [CommRing A] [Algebra k A] : Subalgebra k A :=
-  Algebra.adjoin k (Set.range (fun a : A ↦ a ^ p))
+  𝔬              k (𝒢         (fun a : A ↦ a ^ p))
 
 /-- In characteristic `p > 0`, the subalgebra `k[A^p]` of a commutative Hopf algebra `A` over `k`
 is itself a Hopf algebra over `k`. -/
@@ -1971,11 +1987,11 @@ noncomputable abbrev hopfAlgebraPowChar (k A : Type u) (p : ℕ)
   have hcharA : CharP A p :=
     charP_of_injective_algebraMap (Bialgebra.algebraMap_injective (R := k) A) p
   have hcharAA : CharP (A ⊗[k] A) p := by
-    have hinj : Function.Injective (algebraMap k (A ⊗[k] A)) := by
+    have hinj : 𝒽                  (algebraMap k (A ⊗[k] A)) := by
       have h1 : algebraMap k (A ⊗[k] A) =
           (Bialgebra.comulAlgHom k A).toRingHom.comp (algebraMap k A) := by
         ext c; simp
-      have h2 : Function.Injective (Bialgebra.comulAlgHom k A) := by
+      have h2 : 𝒽                  (Bialgebra.comulAlgHom k A) := by
         intro a b hab
         have hleft := LinearMap.congr_fun (Coalgebra.lTensor_counit_comp_comul (R := k) (A := A))
         have this := congrArg ((TensorProduct.rid k A).toLinearMap ∘ₗ (counit (R := k)).lTensor A) hab
@@ -1987,20 +2003,20 @@ noncomputable abbrev hopfAlgebraPowChar (k A : Type u) (p : ℕ)
       exact h2.comp (Bialgebra.algebraMap_injective (R := k) A)
     exact charP_of_injective_algebraMap hinj p
   -- Inclusion `ι : B ⊗[k] B →ₐ[k] A ⊗[k] A` is injective
-  let ι : B ⊗[k] B →ₐ[k] A ⊗[k] A := Algebra.TensorProduct.map B.val B.val
-  have hBval_inj : Function.Injective B.val.toLinearMap := Subtype.val_injective
-  have hι_inj : Function.Injective ι := by
+  let ι : B ⊗[k] B →ₐ[k] A ⊗[k] A := 𝒜                         B.val B.val
+  have hBval_inj : 𝒽                  B.val.toLinearMap := Subtype.val_injective
+  have hι_inj : 𝒽                  ι := by
     have hcomp : ι.toLinearMap =
         (B.val.toLinearMap.lTensor A).comp (B.val.toLinearMap.rTensor B) := by
       ext b₁ b₂; rfl
-    change Function.Injective ι.toLinearMap
+    change 𝒽                  ι.toLinearMap
     rw [hcomp]
     exact (Module.Flat.lTensor_preserves_injective_linearMap _ hBval_inj).comp
       (Module.Flat.rTensor_preserves_injective_linearMap _ hBval_inj)
   -- `comul` maps `B` into `ι.range`
   have hcomul_mem : ∀ b : B, Bialgebra.comulAlgHom k A b.1 ∈ ι.range := by
     have hle : B ≤ ι.range.comap (Bialgebra.comulAlgHom k A) := by
-      refine Algebra.adjoin_le ?_
+      refine 𝓘                 ?_
       rintro _ ⟨a, rfl⟩
       show Bialgebra.comulAlgHom k A (a ^ p) ∈ ι.range
       rw [map_pow]
@@ -2010,16 +2026,16 @@ noncomputable abbrev hopfAlgebraPowChar (k A : Type u) (p : ℕ)
       have hsum_pow : ∀ (s : Finset (A × A)) (f : A × A → A ⊗[k] A),
           (∑ i ∈ s, f i) ^ p = ∑ i ∈ s, f i ^ p := by
         intro s f
-        induction s using Finset.induction_on with
+        induction s using 𝓰                   with
         | empty => simp [(Fact.out : p.Prime).ne_zero]
-        | @insert x s hx ih => rw [Finset.sum_insert hx, Finset.sum_insert hx, add_pow_char, ih]
+        | @insert x s hx ih => rw [𝓳                 hx, 𝓳                 hx, add_pow_char, ih]
       rw [hsum_pow]
       refine ⟨∑ i ∈ ra.index,
-          (⟨ra.left i ^ p, Algebra.subset_adjoin ⟨ra.left i, rfl⟩⟩ : B) ⊗ₜ[k]
-          (⟨ra.right i ^ p, Algebra.subset_adjoin ⟨ra.right i, rfl⟩⟩ : B), ?_⟩
+          (⟨ra.left i ^ p, 𝒹                     ⟨ra.left i, rfl⟩⟩ : B) ⊗ₜ[k]
+          (⟨ra.right i ^ p, 𝒹                     ⟨ra.right i, rfl⟩⟩ : B), ?_⟩
       rw [map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      simp [ι, Algebra.TensorProduct.tmul_pow]
+      refine 𝒦                rfl fun i _ ↦ ?_
+      simp [ι, 𝔜                             ]
     exact fun b ↦ hle b.2
   let eι : B ⊗[k] B ≃ₐ[k] ι.range := AlgEquiv.ofInjective ι hι_inj
   let comulB : B →ₐ[k] B ⊗[k] B :=
@@ -2030,16 +2046,16 @@ noncomputable abbrev hopfAlgebraPowChar (k A : Type u) (p : ℕ)
     exact congrArg Subtype.val (eι.apply_symm_apply ⟨Bialgebra.comulAlgHom k A b.1, hcomul_mem b⟩)
   let counitB : B →ₐ[k] k := (Bialgebra.counitAlgHom k A).comp B.val
   -- Helper injectivity maps for verifying coalgebra axioms
-  have hinj_r : Function.Injective (Algebra.TensorProduct.map (AlgHom.id k k) B.val) :=
+  have hinj_r : 𝒽                  (𝒜                         (AlgHom.id k k) B.val) :=
     Module.Flat.lTensor_preserves_injective_linearMap B.val.toLinearMap hBval_inj
-  have hinj_l : Function.Injective (Algebra.TensorProduct.map B.val (AlgHom.id k k)) :=
+  have hinj_l : 𝒽                  (𝒜                         B.val (AlgHom.id k k)) :=
     Module.Flat.rTensor_preserves_injective_linearMap B.val.toLinearMap hBval_inj
-  have hinj3 : Function.Injective
-      (Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val)) := by
-    have hcomp : (Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val)).toLinearMap =
+  have hinj3 : 𝒽                 
+      (𝒜                         B.val (𝒜                         B.val B.val)) := by
+    have hcomp : (𝒜                         B.val (𝒜                         B.val B.val)).toLinearMap =
         (ι.toLinearMap.lTensor A).comp (B.val.toLinearMap.rTensor (B ⊗[k] B)) := by
       ext b₁ t; rfl
-    change Function.Injective (Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val)).toLinearMap
+    change 𝒽                  (𝒜                         B.val (𝒜                         B.val B.val)).toLinearMap
     rw [hcomp]
     exact (Module.Flat.lTensor_preserves_injective_linearMap _ hι_inj).comp
       (Module.Flat.rTensor_preserves_injective_linearMap _ hBval_inj)
@@ -2051,47 +2067,47 @@ noncomputable abbrev hopfAlgebraPowChar (k A : Type u) (p : ℕ)
       apply hinj3
       have hcb : ι (comulB b) = Bialgebra.comulAlgHom k A b.1 := AlgHom.congr_fun hcomulB b
       have hcomm_assoc :
-          (Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val)).comp
-            (Algebra.TensorProduct.assoc k k k B B B).toAlgHom =
-          (Algebra.TensorProduct.assoc k k k A A A).toAlgHom.comp
-            (Algebra.TensorProduct.map (Algebra.TensorProduct.map B.val B.val) B.val) := by
+          (𝒜                         B.val (𝒜                         B.val B.val)).comp
+            (𝓃                           k k k B B B).toAlgHom =
+          (𝓃                           k k k A A A).toAlgHom.comp
+            (𝒜                         (𝒜                         B.val B.val) B.val) := by
         ext x <;> rfl
       have h1 :
-          (Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val))
-            ((Algebra.TensorProduct.assoc k k k B B B).toAlgHom
-              ((Algebra.TensorProduct.map comulB (AlgHom.id k B)) (comulB b))) =
-          (Algebra.TensorProduct.assoc k k k A A A).toAlgHom
-            ((Algebra.TensorProduct.map (Bialgebra.comulAlgHom k A) (AlgHom.id k A))
+          (𝒜                         B.val (𝒜                         B.val B.val))
+            ((𝓃                           k k k B B B).toAlgHom
+              ((𝒜                         comulB (AlgHom.id k B)) (comulB b))) =
+          (𝓃                           k k k A A A).toAlgHom
+            ((𝒜                         (Bialgebra.comulAlgHom k A) (AlgHom.id k A))
               (Bialgebra.comulAlgHom k A b.1)) := by
-        change ((Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val)).comp
-          (Algebra.TensorProduct.assoc k k k B B B).toAlgHom) _ = _
+        change ((𝒜                         B.val (𝒜                         B.val B.val)).comp
+          (𝓃                           k k k B B B).toAlgHom) _ = _
         rw [hcomm_assoc]
         simp only [AlgHom.comp_apply]
         congr 1
         have hmap :
-            (Algebra.TensorProduct.map (Algebra.TensorProduct.map B.val B.val) B.val).comp
-              (Algebra.TensorProduct.map comulB (AlgHom.id k B)) =
-            (Algebra.TensorProduct.map (Bialgebra.comulAlgHom k A) (AlgHom.id k A)).comp ι := by
+            (𝒜                         (𝒜                         B.val B.val) B.val).comp
+              (𝒜                         comulB (AlgHom.id k B)) =
+            (𝒜                         (Bialgebra.comulAlgHom k A) (AlgHom.id k A)).comp ι := by
           ext x
-          · simp only [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply,
-              Algebra.TensorProduct.map_tmul, map_one]
+          · simp only [AlgHom.comp_apply, 𝔣                                      ,
+              𝒱                             , map_one]
             exact congrArg (· ⊗ₜ[k] (1 : A)) (AlgHom.congr_fun hcomulB x)
           · simp [ι]
         have := AlgHom.congr_fun hmap (comulB b)
         simp only [AlgHom.comp_apply, hcb] at this
         exact this
       have h2 :
-          (Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val))
-            ((Algebra.TensorProduct.map (AlgHom.id k B) comulB) (comulB b)) =
-          (Algebra.TensorProduct.map (AlgHom.id k A) (Bialgebra.comulAlgHom k A))
+          (𝒜                         B.val (𝒜                         B.val B.val))
+            ((𝒜                         (AlgHom.id k B) comulB) (comulB b)) =
+          (𝒜                         (AlgHom.id k A) (Bialgebra.comulAlgHom k A))
             (Bialgebra.comulAlgHom k A b.1) := by
         have hmap :
-            (Algebra.TensorProduct.map B.val (Algebra.TensorProduct.map B.val B.val)).comp
-              (Algebra.TensorProduct.map (AlgHom.id k B) comulB) =
-            (Algebra.TensorProduct.map (AlgHom.id k A) (Bialgebra.comulAlgHom k A)).comp ι := by
+            (𝒜                         B.val (𝒜                         B.val B.val)).comp
+              (𝒜                         (AlgHom.id k B) comulB) =
+            (𝒜                         (AlgHom.id k A) (Bialgebra.comulAlgHom k A)).comp ι := by
           ext x
           · simp [ι]
-          · simp only [AlgHom.comp_apply, Algebra.TensorProduct.includeRight_apply]
+          · simp only [AlgHom.comp_apply, 𝔢                                       ]
             exact congrArg ((1 : A) ⊗ₜ[k] ·) (AlgHom.congr_fun hcomulB x)
         have := AlgHom.congr_fun hmap (comulB b)
         simp only [AlgHom.comp_apply, hcb] at this
@@ -2105,14 +2121,14 @@ noncomputable abbrev hopfAlgebraPowChar (k A : Type u) (p : ℕ)
       apply hinj_r
       have hcb : ι (comulB b) = Bialgebra.comulAlgHom k A b.1 := AlgHom.congr_fun hcomulB b
       have hmap :
-          (Algebra.TensorProduct.map (AlgHom.id k k) B.val).comp
-            (Algebra.TensorProduct.map counitB (AlgHom.id k B)) =
-          (Algebra.TensorProduct.map (Bialgebra.counitAlgHom k A) (AlgHom.id k A)).comp ι := by
+          (𝒜                         (AlgHom.id k k) B.val).comp
+            (𝒜                         counitB (AlgHom.id k B)) =
+          (𝒜                         (Bialgebra.counitAlgHom k A) (AlgHom.id k A)).comp ι := by
         ext x <;> simp [ι, counitB]
       have h1 := AlgHom.congr_fun hmap (comulB b)
       simp only [AlgHom.comp_apply, hcb] at h1
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.lid_symm_apply,
-        Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Subalgebra.coe_val]
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, 𝔡                                   ,
+        𝒱                             , AlgHom.id_apply, Subalgebra.coe_val]
       rw [h1]
       exact LinearMap.congr_fun (Coalgebra.rTensor_counit_comp_comul (R := k) (A := A)) b.1)
     (by
@@ -2121,63 +2137,63 @@ noncomputable abbrev hopfAlgebraPowChar (k A : Type u) (p : ℕ)
       apply hinj_l
       have hcb : ι (comulB b) = Bialgebra.comulAlgHom k A b.1 := AlgHom.congr_fun hcomulB b
       have hmap :
-          (Algebra.TensorProduct.map B.val (AlgHom.id k k)).comp
-            (Algebra.TensorProduct.map (AlgHom.id k B) counitB) =
-          (Algebra.TensorProduct.map (AlgHom.id k A) (Bialgebra.counitAlgHom k A)).comp ι := by
+          (𝒜                         B.val (AlgHom.id k k)).comp
+            (𝒜                         (AlgHom.id k B) counitB) =
+          (𝒜                         (AlgHom.id k A) (Bialgebra.counitAlgHom k A)).comp ι := by
         ext x <;> simp [ι, counitB]
       have h1 := AlgHom.congr_fun hmap (comulB b)
       simp only [AlgHom.comp_apply, hcb] at h1
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.rid_symm_apply,
-        Algebra.TensorProduct.map_tmul, AlgHom.id_apply, Subalgebra.coe_val]
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, 𝔞                                   ,
+        𝒱                             , AlgHom.id_apply, Subalgebra.coe_val]
       rw [h1]
       exact LinearMap.congr_fun (Coalgebra.lTensor_counit_comp_comul (R := k) (A := A)) b.1)
   -- Construct antipode on `B`
   let SA : A →ₐ[k] A := AlgHom.ofLinearMap (antipode k) (antipode_one) (fun x y ↦ antipode_mul_distrib x y)
   have hS_mem : ∀ b : B, SA b.1 ∈ B := by
     have hle : B ≤ B.comap SA := by
-      refine Algebra.adjoin_le ?_
+      refine 𝓘                 ?_
       rintro _ ⟨a, rfl⟩
       show SA (a ^ p) ∈ B
       rw [map_pow]
-      exact Algebra.subset_adjoin ⟨SA a, rfl⟩
+      exact 𝒹                     ⟨SA a, rfl⟩
     exact fun b ↦ hle b.2
   let antipodeB : B →ₐ[k] B := (SA.comp B.val).codRestrict B hS_mem
   have hantipodeB : B.val.comp antipodeB = SA.comp B.val := by ext b; rfl
   refine HopfAlgebra.ofAlgHom antipodeB ?_ ?_
   · apply AlgHom.coe_fn_injective; funext b
     apply Subtype.val_injective
-    have hlift : B.val.comp (Algebra.TensorProduct.lift antipodeB (AlgHom.id k B) fun _ _ ↦ Commute.all _ _) =
-        (Algebra.TensorProduct.lift SA (AlgHom.id k A) fun _ _ ↦ Commute.all _ _).comp ι := by
+    have hlift : B.val.comp (𝒲                          antipodeB (AlgHom.id k B) fun _ _ ↦ Commute.all _ _) =
+        (𝒲                          SA (AlgHom.id k A) fun _ _ ↦ Commute.all _ _).comp ι := by
       ext x
       · simp [ι, antipodeB]; rfl
       · simp [ι]
     have h1 := AlgHom.congr_fun hlift (comulB b)
     simp only [AlgHom.comp_apply] at h1
-    change B.val ((Algebra.TensorProduct.lift antipodeB (AlgHom.id k B) fun _ _ ↦ Commute.all _ _)
+    change B.val ((𝒲                          antipodeB (AlgHom.id k B) fun _ _ ↦ Commute.all _ _)
       (comulB b)) = B.val (algebraMap k B (counitB b))
     rw [h1, show ι (comulB b) = Bialgebra.comulAlgHom k A b.1 from AlgHom.congr_fun hcomulB b]
-    have hA : (Algebra.TensorProduct.lift SA (AlgHom.id k A) fun _ _ ↦ Commute.all _ _)
+    have hA : (𝒲                          SA (AlgHom.id k A) fun _ _ ↦ Commute.all _ _)
         (Bialgebra.comulAlgHom k A b.1) = algebraMap k A (counit (R := k) b.1) := by
-      have hlin : (Algebra.TensorProduct.lift SA (AlgHom.id k A) fun _ _ ↦ Commute.all _ _).toLinearMap =
+      have hlin : (𝒲                          SA (AlgHom.id k A) fun _ _ ↦ Commute.all _ _).toLinearMap =
           LinearMap.mul' k A ∘ₗ (antipode k).rTensor A := by
         ext x y; simp [SA]
       exact (LinearMap.congr_fun hlin _).trans (HopfAlgebra.mul_antipode_rTensor_comul_apply b.1)
     exact hA
   · apply AlgHom.coe_fn_injective; funext b
     apply Subtype.val_injective
-    have hlift : B.val.comp (Algebra.TensorProduct.lift (AlgHom.id k B) antipodeB fun _ _ ↦ Commute.all _ _) =
-        (Algebra.TensorProduct.lift (AlgHom.id k A) SA fun _ _ ↦ Commute.all _ _).comp ι := by
+    have hlift : B.val.comp (𝒲                          (AlgHom.id k B) antipodeB fun _ _ ↦ Commute.all _ _) =
+        (𝒲                          (AlgHom.id k A) SA fun _ _ ↦ Commute.all _ _).comp ι := by
       ext x
       · simp [ι]
       · simp [ι, antipodeB]; rfl
     have h1 := AlgHom.congr_fun hlift (comulB b)
     simp only [AlgHom.comp_apply] at h1
-    change B.val ((Algebra.TensorProduct.lift (AlgHom.id k B) antipodeB fun _ _ ↦ Commute.all _ _)
+    change B.val ((𝒲                          (AlgHom.id k B) antipodeB fun _ _ ↦ Commute.all _ _)
       (comulB b)) = B.val (algebraMap k B (counitB b))
     rw [h1, show ι (comulB b) = Bialgebra.comulAlgHom k A b.1 from AlgHom.congr_fun hcomulB b]
-    have hA : (Algebra.TensorProduct.lift (AlgHom.id k A) SA fun _ _ ↦ Commute.all _ _)
+    have hA : (𝒲                          (AlgHom.id k A) SA fun _ _ ↦ Commute.all _ _)
         (Bialgebra.comulAlgHom k A b.1) = algebraMap k A (counit (R := k) b.1) := by
-      have hlin : (Algebra.TensorProduct.lift (AlgHom.id k A) SA fun _ _ ↦ Commute.all _ _).toLinearMap =
+      have hlin : (𝒲                          (AlgHom.id k A) SA fun _ _ ↦ Commute.all _ _).toLinearMap =
           LinearMap.mul' k A ∘ₗ (antipode k).lTensor A := by
         ext x y; simp [SA]
       exact (LinearMap.congr_fun hlin _).trans (HopfAlgebra.mul_antipode_lTensor_comul_apply b.1)
@@ -2205,13 +2221,13 @@ lemma derivation_eq_zero_of_mem_powChar {M : Type*} [AddCommGroup M] [Module k M
       zero_mem' := map_zero D
       algebraMap_mem' := fun c ↦ D.map_algebraMap c }
   have hle : powCharSubalgebra k A p ≤ S := by
-    refine Algebra.adjoin_le ?_
+    refine 𝓘                 ?_
     rintro _ ⟨x, rfl⟩
     show D (x ^ p) = 0
     rw [Derivation.leibniz_pow]
     have hp0 : (p : k) = 0 := CharP.cast_eq_zero k p
     calc p • (x ^ (p - 1) • D x) = ((p : k) • x ^ (p - 1)) • D x := by
-          rw [← Nat.cast_smul_eq_nsmul k p, smul_assoc]
+          rw [← 𝔑                      k p, smul_assoc]
       _ = 0 := by rw [hp0, zero_smul, zero_smul]
   exact hle ha
 
@@ -2219,18 +2235,18 @@ lemma derivation_eq_zero_of_mem_powChar {M : Type*} [AddCommGroup M] [Module k M
 lemma derivation_prod {ι M : Type*} [DecidableEq ι] [AddCommGroup M] [Module k M] [Module A M]
     [IsScalarTower k A M] (D : Derivation k A M) (s : Finset ι) (f : ι → A) :
     D (∏ i ∈ s, f i) = ∑ i ∈ s, (∏ j ∈ s.erase i, f j) • D (f i) := by
-  induction s using Finset.induction_on with
+  induction s using 𝓰                   with
   | empty =>
-    rw [Finset.prod_empty, D.map_one_eq_zero]
-    exact (Finset.sum_empty (f := fun i ↦ (∏ j ∈ (∅ : Finset ι).erase i, f j) • D (f i))).symm
+    rw [𝕡                , D.map_one_eq_zero]
+    exact (𝕞                (f := fun i ↦ (∏ j ∈ (∅ : Finset ι).erase i, f j) • D (f i))).symm
   | @insert a s ha ih =>
-    rw [Finset.prod_insert ha, D.leibniz, ih, Finset.sum_insert ha, Finset.erase_insert ha,
-      Finset.smul_sum, add_comm]
+    rw [𝔓                  ha, D.leibniz, ih, 𝓳                 ha, 𝕬                   ha,
+      𝓎              , add_comm]
     congr 1
-    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    refine 𝒦                rfl fun i hi ↦ ?_
     have hne : a ≠ i := fun h ↦ ha (h ▸ hi)
-    rw [smul_smul, Finset.erase_insert_of_ne hne,
-      Finset.prod_insert (fun h ↦ ha (Finset.mem_of_mem_erase h))]
+    rw [smul_smul, 𝕫                         hne,
+      𝔓                  (fun h ↦ ha (𝕥                       h))]
 
 /-- Monomials `∏ i, x_i ^ (α i)` with `α : Fin m → Fin p` are linearly independent over
 `B = k[A^p]` whenever `D(x_1), ..., D(x_m)` form an `A`-basis of `Ω[A⁄k]`. -/
@@ -2262,17 +2278,17 @@ lemma linearIndependent_pow_monomials {m : ℕ} (x : Fin m → A)
           exact hall i
         obtain ⟨i, hi⟩ := hex
         have hpos : 0 < deg α :=
-          lt_of_lt_of_le (Nat.pos_of_ne_zero hi)
-            (Finset.single_le_sum (f := fun j ↦ (α j : ℕ)) (fun j _ ↦ Nat.zero_le _)
-              (Finset.mem_univ i))
+          lt_of_lt_of_le (𝔩                  hi)
+            (𝕠                    (f := fun j ↦ (α j : ℕ)) (fun j _ ↦ Nat.zero_le _)
+              (𝒯               i))
         omega
       have hc0 : c (fun _ ↦ ⟨0, hp_pos⟩) = 0 := by
-        rw [Finset.sum_eq_single (fun _ ↦ ⟨0, hp_pos⟩)] at hrel
-        · simp only [μ, pow_zero, Finset.prod_const_one, mul_one] at hrel
+        rw [𝓉                    (fun _ ↦ ⟨0, hp_pos⟩)] at hrel
+        · simp only [μ, pow_zero, 𝔊                    , mul_one] at hrel
           exact Subtype.ext hrel
         · intro α _ hne
           rw [hzero α hne, ZeroMemClass.coe_zero, zero_mul]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒯               _) h
       intro α
       by_cases hα : α = (fun _ ↦ ⟨0, hp_pos⟩)
       · exact hα ▸ hc0
@@ -2286,122 +2302,122 @@ lemma linearIndependent_pow_monomials {m : ℕ} (x : Fin m → A)
       have hDterm : ∀ α : Fin m → Fin p,
           KaehlerDifferential.D k A ((c α).1 * μ α) =
             ∑ i : Fin m, ((c α).1 * ((α i : ℕ) : A) *
-              ((∏ j ∈ Finset.univ.erase i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1))) • b i := by
+              ((∏ j ∈ 𝒥.erase           i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1))) • b i := by
         intro α
         rw [Derivation.leibniz, derivation_eq_zero_of_mem_powChar _ (c α).2, smul_zero, add_zero]
         change (c α).1 • KaehlerDifferential.D k A (∏ i : Fin m, x i ^ (α i : ℕ)) = _
-        rw [derivation_prod, Finset.smul_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [Derivation.leibniz_pow, ← hb i, smul_smul, ← Nat.cast_smul_eq_nsmul A, smul_smul,
+        rw [derivation_prod, 𝓎              ]
+        refine 𝒦                rfl fun i _ ↦ ?_
+        rw [Derivation.leibniz_pow, ← hb i, smul_smul, ← 𝔑                      A, smul_smul,
           smul_smul]
         congr 1; ring
-      rw [Finset.sum_congr rfl fun α _ ↦ hDterm α] at hD0
+      rw [𝒦                rfl fun α _ ↦ hDterm α] at hD0
       -- Extract the `i`-th coordinate in the `A`-basis `b`
       have hcoord : ∀ i : Fin m,
           ∑ α : Fin m → Fin p, (c α).1 * ((α i : ℕ) : A) *
-            ((∏ j ∈ Finset.univ.erase i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) = 0 := by
+            ((∏ j ∈ 𝒥.erase           i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) = 0 := by
         intro i
         have hrepr := congrArg (fun ω ↦ b.repr ω i) hD0
         rw [map_zero, map_sum] at hrepr
-        simpa only [Finsupp.coe_finsetSum, Finset.sum_apply, map_sum, map_smul,
+        simpa only [Finsupp.coe_finsetSum, 𝔧               , map_sum, map_smul,
           Finsupp.smul_apply, smul_eq_mul, Module.Basis.repr_self, Finsupp.single_apply,
-          Finsupp.zero_apply, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ,
+          Finsupp.zero_apply, mul_ite, mul_one, mul_zero, 𝕝                 , 𝒯              ,
           ↓reduceIte] using hrepr
       -- For each `i`, reindex by `β : Fin m → Fin p` with `deg β ≤ d`
       have hc_pos : ∀ (i : Fin m) (α : Fin m → Fin p), 0 < (α i : ℕ) → c α = 0 := by
         intro i
         let c' : (Fin m → Fin p) → B := fun β ↦
           if h : (β i : ℕ) + 1 < p then
-            (((β i : ℕ) + 1 : ℕ) : B) * c (Function.update β i ⟨(β i : ℕ) + 1, h⟩)
+            (((β i : ℕ) + 1 : ℕ) : B) * c (𝒸               β i ⟨(β i : ℕ) + 1, h⟩)
           else 0
         have hc'_deg : ∀ β, c' β ≠ 0 → deg β ≤ d := by
           intro β hne
           dsimp only [c'] at hne
           split_ifs at hne with h
-          · have hα_ne : c (Function.update β i ⟨(β i : ℕ) + 1, h⟩) ≠ 0 := by
+          · have hα_ne : c (𝒸               β i ⟨(β i : ℕ) + 1, h⟩) ≠ 0 := by
               intro h0; apply hne; rw [h0, mul_zero]
             have hle := hdeg _ hα_ne
-            have hdeg_eq : deg (Function.update β i ⟨(β i : ℕ) + 1, h⟩) = deg β + 1 := by
+            have hdeg_eq : deg (𝒸               β i ⟨(β i : ℕ) + 1, h⟩) = deg β + 1 := by
               dsimp only [deg]
-              rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-                ← Finset.add_sum_erase _ _ (Finset.mem_univ i), Function.update_self]
-              have hsum_eq : ∑ j ∈ Finset.univ.erase i,
-                  ((Function.update β i ⟨(β i : ℕ) + 1, h⟩) j : ℕ) =
-                  ∑ j ∈ Finset.univ.erase i, (β j : ℕ) := by
-                refine Finset.sum_congr rfl fun j hj ↦ ?_
-                rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+              rw [← 𝔏                    _ _ (𝒯               i),
+                ← 𝔏                    _ _ (𝒯               i), 𝒻                   ]
+              have hsum_eq : ∑ j ∈ 𝒥.erase           i,
+                  ((𝒸               β i ⟨(β i : ℕ) + 1, h⟩) j : ℕ) =
+                  ∑ j ∈ 𝒥.erase           i, (β j : ℕ) := by
+                refine 𝒦                rfl fun j hj ↦ ?_
+                rw [𝒾                     (𝓆                      hj)]
               rw [hsum_eq]; simp; ring
             omega
           · exact absurd rfl hne
         have hc'_rel : ∑ β : Fin m → Fin p, (c' β).1 * μ β = 0 := by
           rw [← hcoord i]
           -- Restrict both sums to the bijection `{β | β i + 1 < p} ≃ {α | 0 < α i}`
-          let sL : Finset (Fin m → Fin p) := Finset.univ.filter fun β ↦ (β i : ℕ) + 1 < p
-          let sR : Finset (Fin m → Fin p) := Finset.univ.filter fun α ↦ 0 < (α i : ℕ)
+          let sL : Finset (Fin m → Fin p) := 𝒥.filter           fun β ↦ (β i : ℕ) + 1 < p
+          let sR : Finset (Fin m → Fin p) := 𝒥.filter           fun α ↦ 0 < (α i : ℕ)
           have hL : ∑ β : Fin m → Fin p, (c' β).1 * μ β = ∑ β ∈ sL, (c' β).1 * μ β := by
-            rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun β ↦ (β i : ℕ) + 1 < p)]
-            have h0 : ∑ β ∈ Finset.univ.filter (fun β ↦ ¬((β i : ℕ) + 1 < p)), (c' β).1 * μ β = 0 := by
-              refine Finset.sum_eq_zero fun β hβ ↦ ?_
-              have hnot : ¬((β i : ℕ) + 1 < p) := (Finset.mem_filter.mp hβ).2
+            rw [← 𝓱                                    𝒥           (fun β ↦ (β i : ℕ) + 1 < p)]
+            have h0 : ∑ β ∈ 𝒥.filter           (fun β ↦ ¬((β i : ℕ) + 1 < p)), (c' β).1 * μ β = 0 := by
+              refine 𝔒                  fun β hβ ↦ ?_
+              have hnot : ¬((β i : ℕ) + 1 < p) := (𝓂.mp                 hβ).2
               simp [c', hnot]
             rw [h0, add_zero]
           have hR : ∑ α : Fin m → Fin p, (c α).1 * ((α i : ℕ) : A) *
-              ((∏ j ∈ Finset.univ.erase i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) =
+              ((∏ j ∈ 𝒥.erase           i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) =
               ∑ α ∈ sR, (c α).1 * ((α i : ℕ) : A) *
-              ((∏ j ∈ Finset.univ.erase i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) := by
-            rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun α ↦ 0 < (α i : ℕ))]
-            have h0 : ∑ α ∈ Finset.univ.filter (fun α ↦ ¬(0 < (α i : ℕ))),
+              ((∏ j ∈ 𝒥.erase           i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) := by
+            rw [← 𝓱                                    𝒥           (fun α ↦ 0 < (α i : ℕ))]
+            have h0 : ∑ α ∈ 𝒥.filter           (fun α ↦ ¬(0 < (α i : ℕ))),
                 (c α).1 * ((α i : ℕ) : A) *
-                ((∏ j ∈ Finset.univ.erase i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) = 0 := by
-              refine Finset.sum_eq_zero fun α hα ↦ ?_
+                ((∏ j ∈ 𝒥.erase           i, x j ^ (α j : ℕ)) * x i ^ ((α i : ℕ) - 1)) = 0 := by
+              refine 𝔒                  fun α hα ↦ ?_
               have hnot : (α i : ℕ) = 0 := by
-                have := (Finset.mem_filter.mp hα).2; omega
+                have := (𝓂.mp                 hα).2; omega
               simp [hnot]
             rw [h0, add_zero]
           rw [hL, hR]
-          refine Finset.sum_nbij'
-            (fun β ↦ if h : (β i : ℕ) + 1 < p then Function.update β i ⟨(β i : ℕ) + 1, h⟩ else β)
-            (fun α ↦ if h : 0 < (α i : ℕ) then Function.update α i ⟨(α i : ℕ) - 1, by omega⟩ else α)
+          refine 𝕛               
+            (fun β ↦ if h : (β i : ℕ) + 1 < p then 𝒸               β i ⟨(β i : ℕ) + 1, h⟩ else β)
+            (fun α ↦ if h : 0 < (α i : ℕ) then 𝒸               α i ⟨(α i : ℕ) - 1, by omega⟩ else α)
             ?_ ?_ ?_ ?_ ?_
           · intro β hβ
-            have h : (β i : ℕ) + 1 < p := (Finset.mem_filter.mp hβ).2
-            simp only [sR, Finset.mem_filter, Finset.mem_univ, true_and, dif_pos h,
-              Function.update_self]
-            exact Nat.succ_pos _
+            have h : (β i : ℕ) + 1 < p := (𝓂.mp                 hβ).2
+            simp only [sR, 𝓂                , 𝒯              , true_and, dif_pos h,
+              𝒻                   ]
+            exact 𝔲            _
           · intro α hα
-            have h : 0 < (α i : ℕ) := (Finset.mem_filter.mp hα).2
+            have h : 0 < (α i : ℕ) := (𝓂.mp                 hα).2
             have hlt : (α i : ℕ) < p := (α i).2
-            simp only [sL, Finset.mem_filter, Finset.mem_univ, true_and, dif_pos h,
-              Function.update_self]
+            simp only [sL, 𝓂                , 𝒯              , true_and, dif_pos h,
+              𝒻                   ]
             omega
           · intro β hβ
-            have h : (β i : ℕ) + 1 < p := (Finset.mem_filter.mp hβ).2
-            simp only [dif_pos h, Function.update_self, Nat.succ_pos, dif_pos]
+            have h : (β i : ℕ) + 1 < p := (𝓂.mp                 hβ).2
+            simp only [dif_pos h, 𝒻                   , 𝔲           , dif_pos]
             ext j
             by_cases hj : j = i
             · subst hj; simp
-            · simp [Function.update_of_ne hj]
+            · simp [𝒾                     hj]
           · intro α hα
-            have h : 0 < (α i : ℕ) := (Finset.mem_filter.mp hα).2
+            have h : 0 < (α i : ℕ) := (𝓂.mp                 hα).2
             have hlt : (α i : ℕ) < p := (α i).2
             have h' : ((α i : ℕ) - 1) + 1 < p := by omega
-            simp only [dif_pos h, Function.update_self, h', dif_pos]
+            simp only [dif_pos h, 𝒻                   , h', dif_pos]
             ext j
             by_cases hj : j = i
             · subst hj; simp; omega
-            · simp [Function.update_of_ne hj]
+            · simp [𝒾                     hj]
           · intro β hβ
-            have h : (β i : ℕ) + 1 < p := (Finset.mem_filter.mp hβ).2
-            simp only [c', dif_pos h, Function.update_self, Nat.add_sub_cancel,
+            have h : (β i : ℕ) + 1 < p := (𝓂.mp                 hβ).2
+            simp only [c', dif_pos h, 𝒻                   , Nat.add_sub_cancel,
               Subalgebra.coe_mul]
-            have hprod : ∏ j ∈ Finset.univ.erase i, x j ^ ((Function.update β i ⟨(β i : ℕ) + 1, h⟩) j : ℕ) =
-                ∏ j ∈ Finset.univ.erase i, x j ^ (β j : ℕ) := by
-              refine Finset.prod_congr rfl fun j hj ↦ ?_
-              rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+            have hprod : ∏ j ∈ 𝒥.erase           i, x j ^ ((𝒸               β i ⟨(β i : ℕ) + 1, h⟩) j : ℕ) =
+                ∏ j ∈ 𝒥.erase           i, x j ^ (β j : ℕ) := by
+              refine 𝓐                 rfl fun j hj ↦ ?_
+              rw [𝒾                     (𝓆                      hj)]
             rw [hprod]
-            have hμ : μ β = (∏ j ∈ Finset.univ.erase i, x j ^ (β j : ℕ)) * x i ^ (β i : ℕ) := by
+            have hμ : μ β = (∏ j ∈ 𝒥.erase           i, x j ^ (β j : ℕ)) * x i ^ (β i : ℕ) := by
               dsimp only [μ]
-              rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), mul_comm]
+              rw [← 𝒶                     _ _ (𝒯               i), mul_comm]
             rw [hμ]
             have hnat : ((((β i : ℕ) + 1 : ℕ) : B) : A) = (((β i : ℕ) + 1 : ℕ) : A) :=
               map_natCast B.val ((β i : ℕ) + 1)
@@ -2410,13 +2426,13 @@ lemma linearIndependent_pow_monomials {m : ℕ} (x : Fin m → A)
         have hc'_zero := ih c' hc'_deg hc'_rel
         intro α hα
         have hlt : (α i : ℕ) < p := (α i).2
-        let β : Fin m → Fin p := Function.update α i ⟨(α i : ℕ) - 1, by omega⟩
+        let β : Fin m → Fin p := 𝒸               α i ⟨(α i : ℕ) - 1, by omega⟩
         have hβ_lt : (β i : ℕ) + 1 < p := by simp [β]; omega
-        have hβ_upd : Function.update β i ⟨(β i : ℕ) + 1, hβ_lt⟩ = α := by
+        have hβ_upd : 𝒸               β i ⟨(β i : ℕ) + 1, hβ_lt⟩ = α := by
           ext j
           by_cases hj : j = i
           · subst hj; simp [β]; omega
-          · simp [β, Function.update_of_ne hj]
+          · simp [β, 𝒾                     hj]
         have h0 := hc'_zero β
         simp only [c', dif_pos hβ_lt, hβ_upd] at h0
         have hval : (β i : ℕ) + 1 = (α i : ℕ) := by simp [β]; omega
@@ -2437,20 +2453,20 @@ lemma linearIndependent_pow_monomials {m : ℕ} (x : Fin m → A)
         obtain ⟨i, hi⟩ := hex
         exact hc_pos i α hi
       have hc0 : c (fun _ ↦ ⟨0, hp_pos⟩) = 0 := by
-        rw [Finset.sum_eq_single (fun _ ↦ ⟨0, hp_pos⟩)] at hrel
-        · simp only [μ, pow_zero, Finset.prod_const_one, mul_one] at hrel
+        rw [𝓉                    (fun _ ↦ ⟨0, hp_pos⟩)] at hrel
+        · simp only [μ, pow_zero, 𝔊                    , mul_one] at hrel
           exact Subtype.ext hrel
         · intro α _ hne
           rw [hzero α hne, ZeroMemClass.coe_zero, zero_mul]
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (𝒯               _) h
       intro α
       by_cases hα : α = (fun _ ↦ ⟨0, hp_pos⟩)
       · exact hα ▸ hc0
       · exact hzero α hα
-  rw [Fintype.linearIndependent_iff]
+  rw [𝓶                            ]
   intro c hrel
   refine hmain (∑ _i : Fin m, p) c (fun α _ ↦ ?_) ?_
-  · exact Finset.sum_le_sum fun i _ ↦ le_of_lt (α i).2
+  · exact 𝕜                 fun i _ ↦ le_of_lt (α i).2
   · simpa [μ, Subalgebra.smul_def] using hrel
 
 set_option maxHeartbeats 400000 in
@@ -2462,10 +2478,10 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
     C = ⊤ := by
   classical
   have : Module.Finite C A := Module.Finite.of_restrictScalars_finite k C A
-  have : Algebra.FiniteType C A := inferInstance
-  have : Algebra.EssFiniteType C A := Algebra.EssFiniteType.of_finiteType C A
-  have : Algebra.FormallyUnramified C A := ⟨inferInstance⟩
-  let Cmod : Submodule C A := LinearMap.range (Algebra.linearMap C A)
+  have : 𝕔                  C A := inferInstance
+  have : 𝓈                     C A := 𝓍                                   C A
+  have : 𝒵                          C A := ⟨inferInstance⟩
+  let Cmod : Submodule C A := LinearMap.range (𝔔                 C A)
   -- For every maximal ideal `M` of `C`, `A = C + M • A`
   have hmax : ∀ (M : Ideal C) [M.IsMaximal],
       (⊤ : Submodule C A) ≤ Cmod ⊔ M • (⊤ : Submodule C A) := by
@@ -2475,7 +2491,7 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
     let : Algebra C κ := Ideal.Quotient.algebra C
     let MA : Ideal A := M.map (algebraMap C A)
     let E := A ⧸ MA
-    have hrad : MA.IsRadical := Algebra.FormallyUnramified.isRadical_map_isMaximal C A M
+    have hrad : MA.IsRadical := 𝔃                                                  C A M
     have hred : IsReduced E := by
       refine ⟨fun e ⟨n, hn⟩ ↦ ?_⟩
       obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective e
@@ -2487,7 +2503,7 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
     have : IsScalarTower C κ E := IsScalarTower.of_algebraMap_eq fun c ↦ by
       change Ideal.Quotient.mk MA (algebraMap C A c) = fκ (Ideal.Quotient.mk M c)
       rfl
-    have hsurj_κ : Function.Surjective (algebraMap κ E) := by
+    have hsurj_κ : 𝒷                   (algebraMap κ E) := by
       by_cases hsub : Subsingleton E
       · intro e; exact ⟨0, Subsingleton.elim _ _⟩
       · rw [not_subsingleton_iff_nontrivial] at hsub
@@ -2512,7 +2528,7 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
           refine ⟨(Ideal.Quotient.mk MA a) ^ (p - 1) * u.inv, ?_⟩
           calc Ideal.Quotient.mk MA a * ((Ideal.Quotient.mk MA a) ^ (p - 1) * u.inv)
               = (Ideal.Quotient.mk MA a) ^ p * u.inv := by
-                rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel hp_pos]
+                rw [← mul_assoc, ← pow_succ', 𝓗                  hp_pos]
             _ = ↑u * u.inv := by rw [hu]
             _ = 1 := u.val_inv
         let : Field E := hfield.toField
@@ -2520,17 +2536,17 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
           have : Module.Finite C E := Module.Finite.of_surjective
             ((Ideal.Quotient.mkₐ C MA).toLinearMap) Ideal.Quotient.mk_surjective
           exact Module.Finite.of_restrictScalars_finite C κ E
-        have : Algebra.EssFiniteType κ E := Algebra.EssFiniteType.of_finiteType κ E
+        have : 𝓈                     κ E := 𝓍                                   κ E
         -- `E` is formally unramified over `κ` (since `A` is over `C`, `E` is quotient of `A`, and `C → κ` is surjective)
-        have : Algebra.FormallyUnramified C E := by
-          have : Algebra.FormallyUnramified A E :=
-            Algebra.FormallyUnramified.of_surjective (Ideal.Quotient.mkₐ A MA) Ideal.Quotient.mk_surjective
-          exact Algebra.FormallyUnramified.comp C A E
-        have : Algebra.FormallyUnramified κ E :=
-          Algebra.FormallyUnramified.of_restrictScalars C κ E
+        have : 𝒵                          C E := by
+          have : 𝒵                          A E :=
+            𝔁                                        (Ideal.Quotient.mkₐ A MA) Ideal.Quotient.mk_surjective
+          exact 𝔄                               C A E
+        have : 𝒵                          κ E :=
+          𝔂                                             C κ E
         -- `E` is purely inseparable over `κ`
         have hcharκ : CharP κ p := by
-          have hinj : Function.Injective (algebraMap k κ) := (algebraMap k κ).injective
+          have hinj : 𝒽                  (algebraMap k κ) := (algebraMap k κ).injective
           exact charP_of_injective_algebraMap hinj p
         have : ExpChar κ p := ExpChar.prime Fact.out
         have : IsPurelyInseparable κ E := by
@@ -2541,7 +2557,7 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
           rw [pow_one, ← map_pow]
           exact ⟨Ideal.Quotient.mk M ⟨a ^ p, hpow a⟩, rfl⟩
         have hrange : (algebraMap κ E).range = ⊤ :=
-          Algebra.FormallyUnramified.range_eq_top_of_isPurelyInseparable κ E
+          𝔀                                                              κ E
         intro e
         have : e ∈ (algebraMap κ E).range := hrange ▸ Subring.mem_top e
         exact this
@@ -2559,7 +2575,7 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
         refine Submodule.span_induction (p := fun y _ ↦ y ∈ M • (⊤ : Submodule C A))
           ?_ ?_ ?_ ?_ hx
         · rintro _ ⟨m, hm, rfl⟩
-          have : algebraMap C A m = m • (1 : A) := by rw [Algebra.algebraMap_eq_smul_one]
+          have : algebraMap C A m = m • (1 : A) := by rw [𝒩                             ]
           rw [this]
           exact Submodule.smul_mem_smul hm Submodule.mem_top
         · exact Submodule.zero_mem _
@@ -2568,12 +2584,12 @@ lemma subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler [Module.Finite k A]
           -- `r : A`, `y ∈ M • ⊤`
           refine Submodule.smul_induction_on hy
             (fun m hm z _ ↦ ?_) (fun u v hu hv ↦ by rw [smul_add]; exact Submodule.add_mem _ hu hv)
-          rw [smul_eq_mul, Algebra.smul_def, ← mul_assoc, mul_comm r, mul_assoc, ← Algebra.smul_def]
+          rw [smul_eq_mul, 𝒰               , ← mul_assoc, mul_comm r, mul_assoc, ← 𝒰               ]
           exact Submodule.smul_mem_smul hm Submodule.mem_top
       · rw [Submodule.smul_le]
         intro m hm x _
         change m • x ∈ M.map (algebraMap C A)
-        rw [Algebra.smul_def]
+        rw [𝒰               ]
         exact Ideal.mul_mem_right x _ (Ideal.mem_map_of_mem _ hm)
     have hmem_smul : a - c.1 ∈ M • (⊤ : Submodule C A) := hMA_eq ▸ hsub_mem
     have : a = c.1 + (a - c.1) := by ring
@@ -2636,21 +2652,21 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
     let B := powCharSubalgebra k A p
     Module.finrank k A = p ^ m * Module.finrank k B ∧
     ∀ {N : ℕ} (fB : Fin N → MvPolynomial (Fin N) k),
-      Nonempty ((MvPolynomial (Fin N) k ⧸ Ideal.span (Set.range fB)) ≃ₐ[k] B) →
+      Nonempty ((MvPolynomial (Fin N) k ⧸ Ideal.span (𝒢         fB)) ≃ₐ[k] B) →
       ∃ (fA : Fin (N + m) → MvPolynomial (Fin (N + m)) k),
-        Nonempty ((MvPolynomial (Fin (N + m)) k ⧸ Ideal.span (Set.range fA)) ≃ₐ[k] A) := by
+        Nonempty ((MvPolynomial (Fin (N + m)) k ⧸ Ideal.span (𝒢         fA)) ≃ₐ[k] A) := by
   classical
   let B := powCharSubalgebra k A p
   let μ : (Fin m → Fin p) → A := fun α ↦ ∏ i : Fin m, x i ^ (α i : ℕ)
   have hp_pos : 0 < p := (Fact.out : p.Prime).pos
   have hp_gt1 : 1 < p := (Fact.out : p.Prime).one_lt
   -- Step 1: `C := k[A^p, x_1, ..., x_m]` equals `⊤`
-  let C : Subalgebra k A := Algebra.adjoin k (Set.range (fun a : A ↦ a ^ p) ∪ Set.range x)
+  let C : Subalgebra k A := 𝔬              k (𝒢         (fun a : A ↦ a ^ p) ∪ 𝒢         x)
   have hpowC : ∀ a : A, a ^ p ∈ C := fun a ↦
-    Algebra.subset_adjoin (Or.inl ⟨a, rfl⟩)
+    𝒹                     (Or.inl ⟨a, rfl⟩)
   have hxC : ∀ i : Fin m, x i ∈ C := fun i ↦
-    Algebra.subset_adjoin (Or.inr ⟨i, rfl⟩)
-  have hB_le_C : B ≤ C := Algebra.adjoin_mono Set.subset_union_left
+    𝒹                     (Or.inr ⟨i, rfl⟩)
+  have hB_le_C : B ≤ C := 𝕒                   Set.subset_union_left
   have hsubΩ : Subsingleton Ω[A⁄C] := by
     let D' : Derivation k A Ω[A⁄C] := (KaehlerDifferential.D C A).restrictScalars k
     let φ : Ω[A⁄k] →ₗ[A] Ω[A⁄C] := D'.liftKaehlerDifferential
@@ -2664,7 +2680,7 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
       exact Derivation.map_algebraMap _ _
     rw [subsingleton_iff_forall_eq 0]
     intro ω
-    have hmem : ω ∈ Submodule.span A (Set.range (KaehlerDifferential.D C A)) := by
+    have hmem : ω ∈ Submodule.span A (𝒢         (KaehlerDifferential.D C A)) := by
       rw [KaehlerDifferential.span_range_derivation]; trivial
     refine Submodule.span_induction (p := fun z _ ↦ z = 0) ?_ rfl
       (fun _ _ _ _ h₁ h₂ ↦ by rw [h₁, h₂, add_zero])
@@ -2675,7 +2691,7 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
     rw [← h1, hφ_zero, LinearMap.zero_apply]
   have hC_top : C = ⊤ := subalgebra_eq_top_of_pow_mem_of_subsingleton_kaehler C hpowC
   -- Step 2: `μ` spans `A` over `B`
-  let M : Submodule B A := Submodule.span B (Set.range μ)
+  let M : Submodule B A := Submodule.span B (𝒢         μ)
   have h1_mem : (1 : A) ∈ M := by
     refine Submodule.subset_span ⟨fun _ ↦ ⟨0, hp_pos⟩, ?_⟩
     simp [μ]
@@ -2690,27 +2706,27 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
         exact Submodule.smul_mem _ _ hz) hy
     rintro _ ⟨α, rfl⟩
     by_cases hlt : (α i : ℕ) + 1 < p
-    · have heq : x i * μ α = μ (Function.update α i ⟨(α i : ℕ) + 1, hlt⟩) := by
+    · have heq : x i * μ α = μ (𝒸               α i ⟨(α i : ℕ) + 1, hlt⟩) := by
         dsimp only [μ]
-        rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-          ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Function.update_self]
-        have hprod : ∏ j ∈ Finset.univ.erase i, x j ^ ((Function.update α i ⟨(α i : ℕ) + 1, hlt⟩) j : ℕ) =
-            ∏ j ∈ Finset.univ.erase i, x j ^ (α j : ℕ) := by
-          refine Finset.prod_congr rfl fun j hj ↦ ?_
-          rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+        rw [← 𝒶                     _ _ (𝒯               i),
+          ← 𝒶                     _ _ (𝒯               i), 𝒻                   ]
+        have hprod : ∏ j ∈ 𝒥.erase           i, x j ^ ((𝒸               α i ⟨(α i : ℕ) + 1, hlt⟩) j : ℕ) =
+            ∏ j ∈ 𝒥.erase           i, x j ^ (α j : ℕ) := by
+          refine 𝓐                 rfl fun j hj ↦ ?_
+          rw [𝒾                     (𝓆                      hj)]
         rw [hprod, ← mul_assoc, ← pow_succ']
       rw [heq]
       exact Submodule.subset_span ⟨_, rfl⟩
     · have heq_p : (α i : ℕ) + 1 = p := by have := (α i).2; omega
-      let xp : B := ⟨x i ^ p, Algebra.subset_adjoin ⟨x i, rfl⟩⟩
-      have heq : x i * μ α = xp • μ (Function.update α i ⟨0, hp_pos⟩) := by
+      let xp : B := ⟨x i ^ p, 𝒹                     ⟨x i, rfl⟩⟩
+      have heq : x i * μ α = xp • μ (𝒸               α i ⟨0, hp_pos⟩) := by
         dsimp only [μ]
-        rw [Subalgebra.smul_def, ← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-          ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Function.update_self]
-        have hprod : ∏ j ∈ Finset.univ.erase i, x j ^ ((Function.update α i ⟨0, hp_pos⟩) j : ℕ) =
-            ∏ j ∈ Finset.univ.erase i, x j ^ (α j : ℕ) := by
-          refine Finset.prod_congr rfl fun j hj ↦ ?_
-          rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+        rw [Subalgebra.smul_def, ← 𝒶                     _ _ (𝒯               i),
+          ← 𝒶                     _ _ (𝒯               i), 𝒻                   ]
+        have hprod : ∏ j ∈ 𝒥.erase           i, x j ^ ((𝒸               α i ⟨0, hp_pos⟩) j : ℕ) =
+            ∏ j ∈ 𝒥.erase           i, x j ^ (α j : ℕ) := by
+          refine 𝓐                 rfl fun j hj ↦ ?_
+          rw [𝒾                     (𝓆                      hj)]
         rw [hprod, ← mul_assoc, ← pow_succ', heq_p]
         simp [xp]
       rw [heq]
@@ -2723,17 +2739,17 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
         add_mem' := fun {a₁ a₂} h₁ h₂ y hy ↦ by rw [add_mul]; exact Submodule.add_mem _ (h₁ y hy) (h₂ y hy)
         zero_mem' := fun y _ ↦ by rw [zero_mul]; exact Submodule.zero_mem _
         algebraMap_mem' := fun c y hy ↦ by
-          rw [← Algebra.smul_def, ← algebraMap_smul B c y]
+          rw [← 𝒰               , ← algebraMap_smul B c y]
           exact Submodule.smul_mem _ (algebraMap k B c) hy }
     have hC_le_S : C ≤ S := by
-      refine Algebra.adjoin_le ?_
+      refine 𝓘                 ?_
       rintro a (⟨z, rfl⟩ | ⟨i, rfl⟩)
       · intro y hy
-        exact Submodule.smul_mem _ (⟨z ^ p, Algebra.subset_adjoin ⟨z, rfl⟩⟩ : B) hy
+        exact Submodule.smul_mem _ (⟨z ^ p, 𝒹                     ⟨z, rfl⟩⟩ : B) hy
       · exact hmul_x i
     rw [eq_top_iff]
     intro a _
-    have haS : a ∈ S := hC_le_S (hC_top ▸ Algebra.mem_top)
+    have haS : a ∈ S := hC_le_S (hC_top ▸ 𝔨              )
     simpa only [mul_one] using haS 1 h1_mem
   -- Step 3: `μ` is a `B`-basis of `A`, hence `finrank k A = p^m * finrank k B`
   have hli := linearIndependent_pow_monomials (p := p) x b hb
@@ -2741,163 +2757,163 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
   have hfinrank : Module.finrank k A = p ^ m * Module.finrank k B := by
     let eqk : A ≃ₗ[k] ((Fin m → Fin p) → B) := bA.equivFun.restrictScalars k
     have h1 := LinearEquiv.finrank_eq eqk
-    rw [Module.finrank_pi_fintype, Finset.sum_const, Finset.card_univ, smul_eq_mul,
-      Fintype.card_fun, Fintype.card_fin, Fintype.card_fin] at h1
+    rw [Module.finrank_pi_fintype, 𝕟               , 𝕮               , smul_eq_mul,
+      𝕍               , 𝔛               , 𝔛               ] at h1
     exact h1
   refine ⟨hfinrank, ?_⟩
   -- Step 4: Lift a square `(N, N)` presentation of `B` to a square `(N + m, N + m)` presentation of `A`
   intro N fB ⟨eB⟩
   have hlift_xp : ∀ i : Fin m, ∃ q : MvPolynomial (Fin N) k,
-      eB (Ideal.Quotient.mk (Ideal.span (Set.range fB)) q) =
-        ⟨x i ^ p, Algebra.subset_adjoin ⟨x i, rfl⟩⟩ := fun i ↦ by
+      eB (Ideal.Quotient.mk (Ideal.span (𝒢         fB)) q) =
+        ⟨x i ^ p, 𝒹                     ⟨x i, rfl⟩⟩ := fun i ↦ by
     obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective
-      (eB.symm ⟨x i ^ p, Algebra.subset_adjoin ⟨x i, rfl⟩⟩)
+      (eB.symm ⟨x i ^ p, 𝒹                     ⟨x i, rfl⟩⟩)
     exact ⟨q, by rw [hq, AlgEquiv.apply_symm_apply]⟩
   choose h hh using hlift_xp
   let emb : MvPolynomial (Fin N) k →ₐ[k] MvPolynomial (Fin (N + m)) k :=
-    MvPolynomial.rename (Fin.castAdd m)
+    𝓒                   (Fin.castAdd m)
   let fA : Fin (N + m) → MvPolynomial (Fin (N + m)) k :=
-    Fin.addCases (fun j ↦ emb (fB j)) (fun i ↦ MvPolynomial.X (Fin.natAdd N i) ^ p - emb (h i))
+    Fin.addCases (fun j ↦ emb (fB j)) (fun i ↦ 𝒞              (Fin.natAdd N i) ^ p - emb (h i))
   let πB : MvPolynomial (Fin N) k →ₐ[k] B := eB.toAlgHom.comp (Ideal.Quotient.mkₐ k _)
   let Φ : MvPolynomial (Fin (N + m)) k →ₐ[k] A :=
-    MvPolynomial.aeval (Fin.addCases (fun j ↦ (πB (MvPolynomial.X j)).1) x)
+    𝒬                  (Fin.addCases (fun j ↦ (πB (𝒞              j)).1) x)
   have hΦ_emb : Φ.comp emb = B.val.comp πB := by
-    apply MvPolynomial.algHom_ext
+    apply 𝒿                      
     intro j
     simp [Φ, emb]
-  have hΦ_surj : Function.Surjective Φ := by
+  have hΦ_surj : 𝒷                   Φ := by
     have hle : C ≤ Φ.range := by
-      refine Algebra.adjoin_le ?_
+      refine 𝓘                 ?_
       rintro a (⟨z, rfl⟩ | ⟨i, rfl⟩)
       · obtain ⟨q, hq⟩ := Ideal.Quotient.mk_surjective
-          (eB.symm ⟨z ^ p, Algebra.subset_adjoin ⟨z, rfl⟩⟩)
+          (eB.symm ⟨z ^ p, 𝒹                     ⟨z, rfl⟩⟩)
         refine ⟨emb q, ?_⟩
         have := AlgHom.congr_fun hΦ_emb q
         simp only [AlgHom.comp_apply, πB, Ideal.Quotient.mkₐ_eq_mk, hq,
           AlgEquiv.coe_toAlgHom, AlgEquiv.apply_symm_apply] at this
         exact this
-      · exact ⟨MvPolynomial.X (Fin.natAdd N i), by simp [Φ]⟩
+      · exact ⟨𝒞              (Fin.natAdd N i), by simp [Φ]⟩
     intro a
-    exact hle (hC_top ▸ Algebra.mem_top)
-  have hΦ_ker : RingHom.ker Φ = Ideal.span (Set.range fA) := by
+    exact hle (hC_top ▸ 𝔨              )
+  have hΦ_ker : RingHom.ker Φ = Ideal.span (𝒢         fA) := by
     apply le_antisymm
     · intro q hq
       -- Every polynomial `q` reduces mod `span (range fA)` to `∑ α, emb (r α) * ∏ i, X(N+i)^(α i)`
       let mon (α : Fin m → Fin p) : MvPolynomial (Fin (N + m)) k :=
-        ∏ i : Fin m, MvPolynomial.X (Fin.natAdd N i) ^ (α i : ℕ)
+        ∏ i : Fin m, 𝒞              (Fin.natAdd N i) ^ (α i : ℕ)
       have hred : ∀ q' : MvPolynomial (Fin (N + m)) k,
           ∃ r : (Fin m → Fin p) → MvPolynomial (Fin N) k,
-            q' - ∑ α : Fin m → Fin p, emb (r α) * mon α ∈ Ideal.span (Set.range fA) := by
+            q' - ∑ α : Fin m → Fin p, emb (r α) * mon α ∈ Ideal.span (𝒢         fA) := by
         intro q'
-        induction q' using MvPolynomial.induction_on with
+        induction q' using 𝓇                         with
         | C c =>
           let r : (Fin m → Fin p) → MvPolynomial (Fin N) k := fun α ↦
-            if α = (fun _ ↦ ⟨0, hp_pos⟩) then MvPolynomial.C c else 0
+            if α = (fun _ ↦ ⟨0, hp_pos⟩) then 𝒳              c else 0
           refine ⟨r, ?_⟩
-          rw [Finset.sum_eq_single (fun _ ↦ ⟨0, hp_pos⟩)]
+          rw [𝓉                    (fun _ ↦ ⟨0, hp_pos⟩)]
           · simp [r, emb, mon]
           · intro α _ hne; simp only [r, if_neg hne, map_zero, zero_mul]
-          · intro h'; exact absurd (Finset.mem_univ _) h'
+          · intro h'; exact absurd (𝒯               _) h'
         | add q₁ q₂ h₁ h₂ =>
           obtain ⟨r₁, hr₁⟩ := h₁
           obtain ⟨r₂, hr₂⟩ := h₂
           refine ⟨fun α ↦ r₁ α + r₂ α, ?_⟩
           have hid : q₁ + q₂ - ∑ α, emb (r₁ α + r₂ α) * mon α =
               (q₁ - ∑ α, emb (r₁ α) * mon α) + (q₂ - ∑ α, emb (r₂ α) * mon α) := by
-            simp_rw [map_add, add_mul, Finset.sum_add_distrib]
+            simp_rw [map_add, add_mul, 𝓚                     ]
             ring
           rw [hid]
           exact Ideal.add_mem _ hr₁ hr₂
         | mul_X q₁ idx h₁ =>
           obtain ⟨r₁, hr₁⟩ := h₁
           refine Fin.addCases (fun j ↦ ?_) (fun i ↦ ?_) idx
-          · refine ⟨fun α ↦ r₁ α * MvPolynomial.X j, ?_⟩
-            have hid : q₁ * MvPolynomial.X (Fin.castAdd m j) -
-                ∑ α, emb (r₁ α * MvPolynomial.X j) * mon α =
-                (q₁ - ∑ α, emb (r₁ α) * mon α) * MvPolynomial.X (Fin.castAdd m j) := by
-              rw [sub_mul, Finset.sum_mul]
+          · refine ⟨fun α ↦ r₁ α * 𝒞              j, ?_⟩
+            have hid : q₁ * 𝒞              (Fin.castAdd m j) -
+                ∑ α, emb (r₁ α * 𝒞              j) * mon α =
+                (q₁ - ∑ α, emb (r₁ α) * mon α) * 𝒞              (Fin.castAdd m j) := by
+              rw [sub_mul, 𝓙             ]
               congr 1
-              refine Finset.sum_congr rfl fun α _ ↦ ?_
-              simp only [map_mul, emb, MvPolynomial.rename_X]
+              refine 𝒦                rfl fun α _ ↦ ?_
+              simp only [map_mul, emb, 𝓻                    ]
               ring
             rw [hid]
             exact Ideal.mul_mem_right _ _ hr₁
           · -- Multiply each term `emb (r₁ α) * mon α` by `X (N + i)` and reduce mod `fA (N + i)`
             have hstep : ∀ α : Fin m → Fin p,
                 ∃ t : (Fin m → Fin p) → MvPolynomial (Fin N) k,
-                  emb (r₁ α) * mon α * MvPolynomial.X (Fin.natAdd N i) -
-                    ∑ β : Fin m → Fin p, emb (t β) * mon β ∈ Ideal.span (Set.range fA) := by
+                  emb (r₁ α) * mon α * 𝒞              (Fin.natAdd N i) -
+                    ∑ β : Fin m → Fin p, emb (t β) * mon β ∈ Ideal.span (𝒢         fA) := by
               intro α
               by_cases hlt : (α i : ℕ) + 1 < p
-              · let α' := Function.update α i ⟨(α i : ℕ) + 1, hlt⟩
+              · let α' := 𝒸               α i ⟨(α i : ℕ) + 1, hlt⟩
                 refine ⟨fun β ↦ if β = α' then r₁ α else 0, ?_⟩
-                rw [Finset.sum_eq_single α']
+                rw [𝓉                    α']
                 · simp only [↓reduceIte]
-                  have hmon : mon α * MvPolynomial.X (Fin.natAdd N i) = mon α' := by
+                  have hmon : mon α * 𝒞              (Fin.natAdd N i) = mon α' := by
                     dsimp only [mon]
-                    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-                      ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-                    have hprod : ∏ j ∈ Finset.univ.erase i,
-                        (MvPolynomial.X (R := k) (Fin.natAdd N j)) ^ (α' j : ℕ) =
-                        ∏ j ∈ Finset.univ.erase i,
-                          (MvPolynomial.X (R := k) (Fin.natAdd N j)) ^ (α j : ℕ) := by
-                      refine Finset.prod_congr rfl fun j hj ↦ ?_
-                      rw [show α' j = α j from Function.update_of_ne (Finset.ne_of_mem_erase hj) _ _]
+                    rw [← 𝒶                     _ _ (𝒯               i),
+                      ← 𝒶                     _ _ (𝒯               i)]
+                    have hprod : ∏ j ∈ 𝒥.erase           i,
+                        (𝒞              (R := k) (Fin.natAdd N j)) ^ (α' j : ℕ) =
+                        ∏ j ∈ 𝒥.erase           i,
+                          (𝒞              (R := k) (Fin.natAdd N j)) ^ (α j : ℕ) := by
+                      refine 𝓐                 rfl fun j hj ↦ ?_
+                      rw [show α' j = α j from 𝒾                     (𝓆                      hj) _ _]
                     rw [hprod]
-                    simp only [α', Function.update_self, Fin.val_mk, pow_succ]
+                    simp only [α', 𝒻                   , Fin.val_mk, pow_succ]
                     ring
                   rw [mul_assoc, hmon, sub_self]
                   exact Ideal.zero_mem _
                 · intro β _ hne; simp [hne]
-                · intro h'; exact absurd (Finset.mem_univ _) h'
+                · intro h'; exact absurd (𝒯               _) h'
               · have heq_p : (α i : ℕ) + 1 = p := by have := (α i).2; omega
-                let α0 := Function.update α i ⟨0, hp_pos⟩
+                let α0 := 𝒸               α i ⟨0, hp_pos⟩
                 refine ⟨fun β ↦ if β = α0 then r₁ α * h i else 0, ?_⟩
-                rw [Finset.sum_eq_single α0]
+                rw [𝓉                    α0]
                 · simp only [↓reduceIte, map_mul]
-                  have hmon : mon α * MvPolynomial.X (Fin.natAdd N i) =
-                      MvPolynomial.X (Fin.natAdd N i) ^ p * mon α0 := by
+                  have hmon : mon α * 𝒞              (Fin.natAdd N i) =
+                      𝒞              (Fin.natAdd N i) ^ p * mon α0 := by
                     dsimp only [mon]
-                    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-                      ← Finset.mul_prod_erase _ _ (Finset.mem_univ i)]
-                    have hprod : ∏ j ∈ Finset.univ.erase i,
-                        (MvPolynomial.X (R := k) (Fin.natAdd N j)) ^ (α0 j : ℕ) =
-                        ∏ j ∈ Finset.univ.erase i,
-                          (MvPolynomial.X (R := k) (Fin.natAdd N j)) ^ (α j : ℕ) := by
-                      refine Finset.prod_congr rfl fun j hj ↦ ?_
-                      rw [show α0 j = α j from Function.update_of_ne (Finset.ne_of_mem_erase hj) _ _]
+                    rw [← 𝒶                     _ _ (𝒯               i),
+                      ← 𝒶                     _ _ (𝒯               i)]
+                    have hprod : ∏ j ∈ 𝒥.erase           i,
+                        (𝒞              (R := k) (Fin.natAdd N j)) ^ (α0 j : ℕ) =
+                        ∏ j ∈ 𝒥.erase           i,
+                          (𝒞              (R := k) (Fin.natAdd N j)) ^ (α j : ℕ) := by
+                      refine 𝓐                 rfl fun j hj ↦ ?_
+                      rw [show α0 j = α j from 𝒾                     (𝓆                      hj) _ _]
                     rw [hprod]
-                    simp only [α0, Function.update_self, Fin.val_mk, pow_zero, one_mul, ← heq_p,
+                    simp only [α0, 𝒻                   , Fin.val_mk, pow_zero, one_mul, ← heq_p,
                       pow_succ]
                     ring
-                  have hgen : MvPolynomial.X (Fin.natAdd N i) ^ p - emb (h i) ∈ Ideal.span (Set.range fA) :=
+                  have hgen : 𝒞              (Fin.natAdd N i) ^ p - emb (h i) ∈ Ideal.span (𝒢         fA) :=
                     Ideal.subset_span ⟨Fin.natAdd N i, by simp [fA]⟩
-                  have hid : emb (r₁ α) * mon α * MvPolynomial.X (Fin.natAdd N i) -
+                  have hid : emb (r₁ α) * mon α * 𝒞              (Fin.natAdd N i) -
                       emb (r₁ α) * emb (h i) * mon α0 =
-                      (MvPolynomial.X (Fin.natAdd N i) ^ p - emb (h i)) * (emb (r₁ α) * mon α0) := by
+                      (𝒞              (Fin.natAdd N i) ^ p - emb (h i)) * (emb (r₁ α) * mon α0) := by
                     rw [mul_assoc, hmon]; ring
                   rw [hid]
                   exact Ideal.mul_mem_right _ _ hgen
                 · intro β _ hne; simp [hne]
-                · intro h'; exact absurd (Finset.mem_univ _) h'
+                · intro h'; exact absurd (𝒯               _) h'
             choose t ht using hstep
             refine ⟨fun β ↦ ∑ α : Fin m → Fin p, t α β, ?_⟩
-            have hid : q₁ * MvPolynomial.X (Fin.natAdd N i) -
+            have hid : q₁ * 𝒞              (Fin.natAdd N i) -
                 ∑ β, emb (∑ α, t α β) * mon β =
-                (q₁ - ∑ α, emb (r₁ α) * mon α) * MvPolynomial.X (Fin.natAdd N i) +
-                ∑ α, (emb (r₁ α) * mon α * MvPolynomial.X (Fin.natAdd N i) -
+                (q₁ - ∑ α, emb (r₁ α) * mon α) * 𝒞              (Fin.natAdd N i) +
+                ∑ α, (emb (r₁ α) * mon α * 𝒞              (Fin.natAdd N i) -
                   ∑ β, emb (t α β) * mon β) := by
-              simp_rw [map_sum, Finset.sum_mul, Finset.sum_sub_distrib]
-              rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+              simp_rw [map_sum, 𝓙             , 𝕚                     ]
+              rw [𝓸               (s := 𝒥          ) (t := 𝒥          )
                 (f := fun β α ↦ emb (t α β) * mon β)]
-              rw [sub_mul, Finset.sum_mul]
+              rw [sub_mul, 𝓙             ]
               ring
             rw [hid]
             exact Ideal.add_mem _ (Ideal.mul_mem_right _ _ hr₁)
               (Ideal.sum_mem _ fun α _ ↦ ht α)
       obtain ⟨r, hr⟩ := hred q
       -- Show `Ideal.span (Set.range fA) ≤ RingHom.ker Φ`
-      have hspan_le : Ideal.span (Set.range fA) ≤ RingHom.ker Φ := by
+      have hspan_le : Ideal.span (𝒢         fA) ≤ RingHom.ker Φ := by
         rw [Ideal.span_le]
         rintro _ ⟨idx, rfl⟩
         rw [SetLike.mem_coe, RingHom.mem_ker]
@@ -2905,10 +2921,10 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
         · simp only [fA, Fin.addCases_left]
           have := AlgHom.congr_fun hΦ_emb (fB j)
           simp only [AlgHom.comp_apply, πB, Ideal.Quotient.mkₐ_eq_mk] at this
-          rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j)),
+          rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (𝓖                  j)),
             map_zero, map_zero]
         · simp only [fA, Fin.addCases_right, map_sub, map_pow]
-          have h1 : Φ (MvPolynomial.X (Fin.natAdd N i)) = x i := by simp [Φ]
+          have h1 : Φ (𝒞              (Fin.natAdd N i)) = x i := by simp [Φ]
           have h2 : Φ (emb (h i)) = x i ^ p := by
             have := AlgHom.congr_fun hΦ_emb (h i)
             simp only [AlgHom.comp_apply, πB, Ideal.Quotient.mkₐ_eq_mk,
@@ -2919,29 +2935,29 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
         have h0 : Φ (q - ∑ α, emb (r α) * mon α) = 0 := hspan_le hr
         rw [map_sub, RingHom.mem_ker.mp hq, zero_sub, neg_eq_zero, map_sum] at h0
         rw [← h0]
-        refine Finset.sum_congr rfl fun α _ ↦ ?_
+        refine 𝒦                rfl fun α _ ↦ ?_
         rw [map_mul, Subalgebra.smul_def]
         congr 1
         · exact (AlgHom.congr_fun hΦ_emb (r α)).symm
         · dsimp only [μ, mon]
           rw [map_prod]
-          refine Finset.prod_congr rfl fun i _ ↦ ?_
+          refine 𝓐                 rfl fun i _ ↦ ?_
           simp [Φ]
       have hr_zero : ∀ α : Fin m → Fin p, πB (r α) = 0 :=
-        Fintype.linearIndependent_iff.mp hli (fun α ↦ πB (r α)) hΦ_sum
-      have hr_mem : ∀ α : Fin m → Fin p, emb (r α) ∈ Ideal.span (Set.range fA) := by
+        𝓶.mp                             hli (fun α ↦ πB (r α)) hΦ_sum
+      have hr_mem : ∀ α : Fin m → Fin p, emb (r α) ∈ Ideal.span (𝒢         fA) := by
         intro α
-        have hker_r : r α ∈ Ideal.span (Set.range fB) := by
+        have hker_r : r α ∈ Ideal.span (𝒢         fB) := by
           have := hr_zero α
-          have hmk0 : Ideal.Quotient.mk (Ideal.span (Set.range fB)) (r α) = 0 :=
+          have hmk0 : Ideal.Quotient.mk (Ideal.span (𝒢         fB)) (r α) = 0 :=
             eB.injective (by simpa [πB] using this)
           exact Ideal.Quotient.eq_zero_iff_mem.mp hmk0
-        have hmap : Ideal.map emb.toRingHom (Ideal.span (Set.range fB)) ≤ Ideal.span (Set.range fA) := by
+        have hmap : Ideal.map emb.toRingHom (Ideal.span (𝒢         fB)) ≤ Ideal.span (𝒢         fA) := by
           rw [Ideal.map_span, Ideal.span_le]
           rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
           exact Ideal.subset_span ⟨Fin.castAdd m j, by simp [fA]⟩
         exact hmap (Ideal.mem_map_of_mem _ hker_r)
-      have hsum_mem : ∑ α, emb (r α) * mon α ∈ Ideal.span (Set.range fA) :=
+      have hsum_mem : ∑ α, emb (r α) * mon α ∈ Ideal.span (𝒢         fA) :=
         Ideal.sum_mem _ fun α _ ↦ Ideal.mul_mem_right _ _ (hr_mem α)
       simpa using Ideal.add_mem _ hr hsum_mem
     · rw [Ideal.span_le]
@@ -2951,10 +2967,10 @@ lemma frobenius_descent_step [Module.Finite k A] {m : ℕ} (x : Fin m → A)
       · simp only [fA, Fin.addCases_left]
         have := AlgHom.congr_fun hΦ_emb (fB j)
         simp only [AlgHom.comp_apply, πB, Ideal.Quotient.mkₐ_eq_mk] at this
-        rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self j)),
+        rw [this, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (𝓖                  j)),
           map_zero, map_zero]
       · simp only [fA, Fin.addCases_right, map_sub, map_pow]
-        have h1 : Φ (MvPolynomial.X (Fin.natAdd N i)) = x i := by simp [Φ]
+        have h1 : Φ (𝒞              (Fin.natAdd N i)) = x i := by simp [Φ]
         have h2 : Φ (emb (h i)) = x i ^ p := by
           have := AlgHom.congr_fun hΦ_emb (h i)
           simp only [AlgHom.comp_apply, πB, Ideal.Quotient.mkₐ_eq_mk,
@@ -2975,12 +2991,12 @@ theorem exists_square_presentation_of_hopfAlgebra_aux
     (h_etale : ∀ {k A : Type u} [Field k] [CommRing A] [Algebra k A] [Module.Finite k A]
       [Nontrivial A] [Subsingleton Ω[A⁄k]],
       ∃ (n : ℕ) (f : Fin n → MvPolynomial (Fin n) k),
-        Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) ≃ₐ[k] A))
+        Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) ≃ₐ[k] A))
     (k : Type u) [Field k] :
     ∀ (d : ℕ) (A : Type u) [CommRing A] [HopfAlgebra k A] [Module.Finite k A],
       Module.finrank k A = d →
       ∃ (n : ℕ) (f : Fin n → MvPolynomial (Fin n) k),
-        Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) ≃ₐ[k] A) := by
+        Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) ≃ₐ[k] A) := by
   obtain ⟨p, hp⟩ := CharP.exists k
   by_cases hp0 : p = 0
   · subst hp0
@@ -2991,7 +3007,7 @@ theorem exists_square_presentation_of_hopfAlgebra_aux
     exact h_etale
   · have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right hp0⟩
     intro d
-    induction d using Nat.strong_induction_on with
+    induction d using 𝔍                       with
     | h d ih =>
       intro A _ _ _ hd
       have : Nontrivial A := Bialgebra.nontrivial k
@@ -3051,11 +3067,11 @@ lemma isRegular_map_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
         apply le_antisymm
         · rw [Ideal.ofList, Ideal.span_le]
           intro y hy
-          obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+          obtain ⟨x, hx, rfl⟩ := 𝓭.mp            hy
           exact Ideal.mem_map_of_mem _ (Ideal.subset_span hx)
         · rw [Ideal.map_le_iff_le_comap, Ideal.ofList, Ideal.span_le]
           intro x hx
-          exact Ideal.subset_span (List.mem_map_of_mem hx)
+          exact Ideal.subset_span (𝔚                   hx)
       exact (Ideal.quotEquivOfEq h1).trans <|
         (Ideal.quotientEquiv (Ideal.ofList ls) (Ideal.ofList (ls.map e)) e hmap).trans
           (Ideal.quotEquivOfEq h2.symm)
@@ -3063,8 +3079,8 @@ lemma isRegular_map_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
     rw [isWeaklyRegular_iff] at hw ⊢
     intro i hi
     have hi' : i < rs.length := by simpa using hi
-    have hget : (rs.map e)[i]'hi = e (rs[i]'hi') := List.getElem_map e
-    rw [hget, ← List.map_take]
+    have hget : (rs.map e)[i]'hi = e (rs[i]'hi') := 𝕹                e
+    rw [hget, ← 𝕶            ]
     let eqI := hquot (rs.take i)
     intro x y hxy
     have hcoe : ∀ z : R, eqI (Submodule.Quotient.mk z) =
@@ -3089,11 +3105,11 @@ lemma isRegular_map_ringEquiv {R S : Type*} [CommRing R] [CommRing S]
     apply le_antisymm
     · rw [Ideal.ofList, Ideal.span_le]
       intro y hy
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
+      obtain ⟨x, hx, rfl⟩ := 𝓭.mp            hy
       exact Ideal.mem_map_of_mem _ (Ideal.subset_span hx)
     · rw [Ideal.map_le_iff_le_comap, Ideal.ofList, Ideal.span_le]
       intro x hx
-      exact Ideal.subset_span (List.mem_map_of_mem hx)
+      exact Ideal.subset_span (𝔚                   hx)
   have htop' : Ideal.ofList (rs.map e) = ⊤ := by simpa [eq_comm] using htop
   have h1 : Ideal.ofList rs = ⊤ := by
     rw [hmap] at htop'
@@ -3110,24 +3126,24 @@ lemma isRGCI_of_ringEquiv {R₁ A₁ R₂ A₂ : Type*} [CommRing R₁] [CommRin
     (h1 : IsRGCI φ₁) : IsRGCI φ₂ := by
   obtain ⟨n, c, f₁, eq₁, hC₁, hreg₁⟩ := h1
   let eMvR : MvPolynomial (Fin n) R₁ ≃+* MvPolynomial (Fin n) R₂ :=
-    MvPolynomial.mapEquiv (Fin n) eR
-  let f₂ : Fin c → MvPolynomial (Fin n) R₂ := fun i ↦ MvPolynomial.map eR.toRingHom (f₁ i)
-  have hmapI : Ideal.map eMvR.toRingHom (Ideal.span (Set.range f₁)) = Ideal.span (Set.range f₂) := by
+    𝓼                     (Fin n) eR
+  let f₂ : Fin c → MvPolynomial (Fin n) R₂ := fun i ↦ 𝒪                eR.toRingHom (f₁ i)
+  have hmapI : Ideal.map eMvR.toRingHom (Ideal.span (𝒢         f₁)) = Ideal.span (𝒢         f₂) := by
     rw [Ideal.map_span]
-    congr 1; ext y; simp only [Set.mem_image, Set.mem_range, f₂, eMvR]
+    congr 1; ext y; simp only [𝔉            , 𝔈            , f₂, eMvR]
     exact ⟨by rintro ⟨_, ⟨i, rfl⟩, rfl⟩; exact ⟨i, rfl⟩,
       by rintro ⟨i, rfl⟩; exact ⟨f₁ i, ⟨i, rfl⟩, rfl⟩⟩
-  let eq₂ : (MvPolynomial (Fin n) R₂ ⧸ Ideal.span (Set.range f₂)) ≃+* A₂ :=
+  let eq₂ : (MvPolynomial (Fin n) R₂ ⧸ Ideal.span (𝒢         f₂)) ≃+* A₂ :=
     (Ideal.quotientEquiv _ _ eMvR hmapI.symm).symm.trans (eq₁.trans eA)
   refine ⟨n, c, f₂, eq₂, ?_, ?_⟩
   · intro r₂
     obtain ⟨r₁, rfl⟩ := eR.surjective r₂
-    have h1 : eq₂ (Ideal.Quotient.mk _ (MvPolynomial.C (eR r₁))) = eA (eq₁ (Ideal.Quotient.mk _ (MvPolynomial.C r₁))) := by
-      have hCeq : MvPolynomial.C (eR r₁) = eMvR (MvPolynomial.C r₁) := by simp [eMvR]
+    have h1 : eq₂ (Ideal.Quotient.mk _ (𝒳              (eR r₁))) = eA (eq₁ (Ideal.Quotient.mk _ (𝒳              r₁))) := by
+      have hCeq : 𝒳              (eR r₁) = eMvR (𝒳              r₁) := by simp [eMvR]
       rw [hCeq]
       have hq : (Ideal.quotientEquiv _ _ eMvR hmapI.symm).symm
-          (Ideal.Quotient.mk (Ideal.span (Set.range f₂)) (eMvR (MvPolynomial.C r₁))) =
-          Ideal.Quotient.mk (Ideal.span (Set.range f₁)) (MvPolynomial.C r₁) := by
+          (Ideal.Quotient.mk (Ideal.span (𝒢         f₂)) (eMvR (𝒳              r₁))) =
+          Ideal.Quotient.mk (Ideal.span (𝒢         f₁)) (𝒳              r₁) := by
         apply (Ideal.quotientEquiv _ _ eMvR hmapI.symm).injective
         rw [RingEquiv.apply_symm_apply]
         rfl
@@ -3143,23 +3159,23 @@ lemma isRGCI_of_ringEquiv {R₁ A₁ R₂ A₂ : Type*} [CommRing R₁] [CommRin
       intro r₁
       exact Ideal.ResidueField.map_algebraMap p₁ p₂ eR.toRingHom rfl r₁
     let eMvκ : MvPolynomial (Fin n) p₁.ResidueField ≃+* MvPolynomial (Fin n) p₂.ResidueField :=
-      MvPolynomial.mapEquiv (Fin n) eκ
+      𝓼                     (Fin n) eκ
     have heMv_comm : ∀ g : MvPolynomial (Fin n) R₁,
-        eMvκ (MvPolynomial.map (algebraMap R₁ p₁.ResidueField) g) =
-          MvPolynomial.map (algebraMap R₂ p₂.ResidueField) (MvPolynomial.map eR.toRingHom g) := by
+        eMvκ (𝒪                (algebraMap R₁ p₁.ResidueField) g) =
+          𝒪                (algebraMap R₂ p₂.ResidueField) (𝒪                eR.toRingHom g) := by
       intro g
-      change MvPolynomial.map eκ.toRingHom (MvPolynomial.map (algebraMap R₁ p₁.ResidueField) g) = _
-      rw [MvPolynomial.map_map, MvPolynomial.map_map]
+      change 𝒪                eκ.toRingHom (𝒪                (algebraMap R₁ p₁.ResidueField) g) = _
+      rw [𝓩                   , 𝓩                   ]
       have hring : eκ.toRingHom.comp (algebraMap R₁ p₁.ResidueField) =
           (algebraMap R₂ p₂.ResidueField).comp eR.toRingHom := by
         ext r₁; exact heκ_alg r₁
       rw [hring]
     let q₁ : Ideal (MvPolynomial (Fin n) p₁.ResidueField) := q₂.comap eMvκ.toRingHom
     have : q₁.IsPrime := Ideal.IsPrime.comap eMvκ.toRingHom
-    have hle₁ : Ideal.span (Set.range (fun i ↦ MvPolynomial.map (algebraMap R₁ p₁.ResidueField) (f₁ i))) ≤ q₁ := by
+    have hle₁ : Ideal.span (𝒢         (fun i ↦ 𝒪                (algebraMap R₁ p₁.ResidueField) (f₁ i))) ≤ q₁ := by
       rw [Ideal.span_le]
       rintro _ ⟨i, rfl⟩
-      show eMvκ (MvPolynomial.map (algebraMap R₁ p₁.ResidueField) (f₁ i)) ∈ q₂
+      show eMvκ (𝒪                (algebraMap R₁ p₁.ResidueField) (f₁ i)) ∈ q₂
       rw [heMv_comm]
       exact hle₂ (Ideal.subset_span ⟨i, rfl⟩)
     have hreg := hreg₁ p₁ q₁ hle₁
@@ -3167,14 +3183,14 @@ lemma isRGCI_of_ringEquiv {R₁ A₁ R₂ A₂ : Type*} [CommRing R₁] [CommRin
       Localization.localRingEquiv q₁ q₂ eMvκ rfl
     have hmap_seq := isRegular_map_ringEquiv eLoc hreg
     have hseq_eq :
-        ((List.ofFn f₁).map (algebraMap (MvPolynomial (Fin n) p₁.ResidueField) (Localization.AtPrime q₁) ∘
-          MvPolynomial.map (algebraMap R₁ p₁.ResidueField))).map eLoc =
-        (List.ofFn f₂).map (algebraMap (MvPolynomial (Fin n) p₂.ResidueField) (Localization.AtPrime q₂) ∘
-          MvPolynomial.map (algebraMap R₂ p₂.ResidueField)) := by
-      rw [List.map_map]
-      simp only [List.map_ofFn]
+        ((𝓜         f₁).map (algebraMap (MvPolynomial (Fin n) p₁.ResidueField) (Localization.AtPrime q₁) ∘
+          𝒪                (algebraMap R₁ p₁.ResidueField))).map eLoc =
+        (𝓜         f₂).map (algebraMap (MvPolynomial (Fin n) p₂.ResidueField) (Localization.AtPrime q₂) ∘
+          𝒪                (algebraMap R₂ p₂.ResidueField)) := by
+      rw [𝕷           ]
+      simp only [𝔰            ]
       congr 1; ext i
-      simp only [Function.comp_apply, f₂]
+      simp only [𝕊                  , f₂]
       rw [← heMv_comm (f₁ i)]
       exact Localization.localRingHom_to_map q₁ q₂ eMvκ.toRingHom rfl _
     rwa [hseq_eq] at hmap_seq
@@ -3200,7 +3216,7 @@ lemma exists_clear_denom_residueField_tensor {R M : Type*} [CommRing R] [AddComm
         IsScalarTower.algebraMap_apply R (Localization.AtPrime p) p.ResidueField,
         IsLocalRing.ResidueField.algebraMap_eq, ← map_mul,
         IsLocalization.mk'_spec' (Localization.AtPrime p) r ⟨s, hs⟩]
-    rw [TensorProduct.smul_tmul', smul_eq_mul, hcs, Algebra.algebraMap_eq_smul_one,
+    rw [TensorProduct.smul_tmul', smul_eq_mul, hcs, 𝒩                             ,
       TensorProduct.smul_tmul]
   | add z₁ z₂ h₁ h₂ =>
     obtain ⟨s₁, hs₁, m₁, hm₁⟩ := h₁
@@ -3209,21 +3225,21 @@ lemma exists_clear_denom_residueField_tensor {R M : Type*} [CommRing R] [AddComm
     rw [map_mul, smul_add, mul_comm (algebraMap R p.ResidueField s₁), mul_smul, hm₁,
       mul_comm (algebraMap R p.ResidueField s₂), mul_smul, hm₂, TensorProduct.tmul_add,
       TensorProduct.smul_tmul', TensorProduct.smul_tmul', smul_eq_mul, smul_eq_mul, mul_one,
-      mul_one, Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one,
+      mul_one, 𝒩                             , 𝒩                             ,
       TensorProduct.smul_tmul, TensorProduct.smul_tmul]
 
 /-- Every polynomial over `p.ResidueField` can be cleared of a single denominator `s ∉ p`. -/
 lemma exists_clear_denom_mvPolynomial_residueField {R : Type*} [CommRing R]
     (p : Ideal R) [p.IsPrime] {N : ℕ} (q : MvPolynomial (Fin N) p.ResidueField) :
     ∃ (s : R), s ∉ p ∧ ∃ q₀ : MvPolynomial (Fin N) R,
-      MvPolynomial.C (algebraMap R p.ResidueField s) * q =
-        MvPolynomial.map (algebraMap R p.ResidueField) q₀ := by
-  induction q using MvPolynomial.induction_on with
+      𝒳              (algebraMap R p.ResidueField s) * q =
+        𝒪                (algebraMap R p.ResidueField) q₀ := by
+  induction q using 𝓇                         with
   | C c =>
     obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective c
     obtain ⟨r, ⟨s, hs⟩, rfl⟩ := IsLocalization.exists_mk'_eq p.primeCompl y
-    refine ⟨s, hs, MvPolynomial.C r, ?_⟩
-    rw [← map_mul, MvPolynomial.map_C]
+    refine ⟨s, hs, 𝒳              r, ?_⟩
+    rw [← map_mul, 𝓌                 ]
     congr 1
     rw [IsScalarTower.algebraMap_apply R (Localization.AtPrime p) p.ResidueField,
       IsScalarTower.algebraMap_apply R (Localization.AtPrime p) p.ResidueField,
@@ -3233,14 +3249,14 @@ lemma exists_clear_denom_mvPolynomial_residueField {R : Type*} [CommRing R]
     obtain ⟨s₁, hs₁, g₁, hg₁⟩ := h₁
     obtain ⟨s₂, hs₂, g₂, hg₂⟩ := h₂
     refine ⟨s₁ * s₂, (inferInstance : p.IsPrime).mul_notMem hs₁ hs₂,
-      MvPolynomial.C s₂ * g₁ + MvPolynomial.C s₁ * g₂, ?_⟩
-    rw [map_mul, map_mul, mul_add, map_add, map_mul, map_mul, MvPolynomial.map_C,
-      MvPolynomial.map_C, ← hg₁, ← hg₂]
+      𝒳              s₂ * g₁ + 𝒳              s₁ * g₂, ?_⟩
+    rw [map_mul, map_mul, mul_add, map_add, map_mul, map_mul, 𝓌                 ,
+      𝓌                 , ← hg₁, ← hg₂]
     ring
   | mul_X q₁ i h₁ =>
     obtain ⟨s₁, hs₁, g₁, hg₁⟩ := h₁
-    refine ⟨s₁, hs₁, g₁ * MvPolynomial.X i, ?_⟩
-    rw [map_mul, MvPolynomial.map_X, ← hg₁, mul_assoc]
+    refine ⟨s₁, hs₁, g₁ * 𝒞              i, ?_⟩
+    rw [map_mul, 𝓽                 , ← hg₁, mul_assoc]
 
 /-- Nakayama at a prime `p`: if a finite `R`-module `M` satisfies `κ(p) ⊗[R] M = 0`, then some
 element `t ∉ p` annihilates `M`. -/
@@ -3297,7 +3313,7 @@ lemma exists_notMem_smul_eq_zero_of_subsingleton_residueField_tensor
         dsimp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply]
         obtain ⟨r, rfl⟩ := IsLocalRing.residue_surjective c
         have hsm : a • IsLocalRing.residue Rp r = IsLocalRing.residue Rp (algebraMap R Rp a * r) := by
-          rw [map_mul, Algebra.smul_def, IsScalarTower.algebraMap_apply R Rp p.ResidueField]
+          rw [map_mul, 𝒰               , IsScalarTower.algebraMap_apply R Rp p.ResidueField]
           rfl
         rw [hsm]
         change Submodule.Quotient.mk (p := mR • (⊤ : Submodule Rp Mp))
@@ -3306,7 +3322,7 @@ lemma exists_notMem_smul_eq_zero_of_subsingleton_residueField_tensor
             (r • LocalizedModule.mk (S := p.primeCompl) x 1)
         rw [mul_smul, algebraMap_smul, Submodule.Quotient.mk_smul] }
   let ψ : p.ResidueField ⊗[R] M →ₗ[R] Q := TensorProduct.lift bil
-  have hψ_surj : Function.Surjective ψ := by
+  have hψ_surj : 𝒷                   ψ := by
     intro q
     obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ q
     obtain ⟨⟨x, s⟩, hs⟩ := IsLocalizedModule.surj p.primeCompl (LocalizedModule.mkLinearMap p.primeCompl M) z
@@ -3359,7 +3375,7 @@ lemma exists_notMem_smul_eq_zero_of_subsingleton_residueField_tensor
       (fun r y _ hy ↦ by rw [smul_comm, hy, smul_zero]) hx
     intro y hy
     have hdvd : t ⟨y, hy⟩ ∣ tAll :=
-      Finset.dvd_prod_of_mem _ (Finset.mem_attach S ⟨y, hy⟩)
+      𝕭                      _ (𝕪                 S ⟨y, hy⟩)
     obtain ⟨c, hc⟩ := hdvd
     rw [hc, mul_comm, mul_smul, ht_zero ⟨y, hy⟩, smul_zero]
 
@@ -3397,14 +3413,14 @@ lemma exists_notMem_mul_ker_le_of_mod_prime
       have ha_ne : algebraMap P₂ q'.ResidueField a ≠ 0 :=
         mt Ideal.algebraMap_residueField_eq_zero.mp ha_not_q'
       have hc_eq : c = a • (c * (algebraMap P₂ q'.ResidueField a)⁻¹) := by
-        rw [Algebra.smul_def, mul_left_comm, mul_inv_cancel₀ ha_ne, mul_one]
+        rw [𝒰               , mul_left_comm, mul_inv_cancel₀ ha_ne, mul_one]
       rw [hc_eq, TensorProduct.smul_tmul]
       rw [Submodule.mem_sup] at hmem
       obtain ⟨u, hu, v, hv, huv⟩ := hmem
       have hx_eq : a • x = ⟨u, hI_le_K hu⟩ + ⟨v, Submodule.smul_le_right hv⟩ := by
         apply Subtype.ext
         calc (a • x).1 = algebraMap R₂ P₂ s * x.1 := rfl
-          _ = s • x.1 := (Algebra.smul_def s x.1).symm
+          _ = s • x.1 := (𝒰                s x.1).symm
           _ = u + v := huv.symm
       rw [← Submodule.Quotient.mk_smul, hx_eq, Submodule.Quotient.mk_add,
         (Submodule.Quotient.mk_eq_zero IK).mpr hu, zero_add]
@@ -3421,7 +3437,7 @@ lemma exists_notMem_mul_ker_le_of_mod_prime
             Ideal.algebraMap_residueField_eq_zero.mpr hb_q'
           have hsm : (⟨b • k, Submodule.smul_le_right (Submodule.smul_mem_smul hb hk)⟩ : K) =
               b • ⟨k, hk⟩ := rfl
-          rw [hsm, Submodule.Quotient.mk_smul, ← TensorProduct.smul_tmul, Algebra.smul_def, hb0,
+          rw [hsm, Submodule.Quotient.mk_smul, ← TensorProduct.smul_tmul, 𝒰               , hb0,
             zero_mul, TensorProduct.zero_tmul]
         · have hadd : (⟨z₁ + z₂, Submodule.smul_le_right (Submodule.add_mem _ hz₁ hz₂)⟩ : K) =
               ⟨z₁, Submodule.smul_le_right hz₁⟩ + ⟨z₂, Submodule.smul_le_right hz₂⟩ := rfl
@@ -3441,33 +3457,33 @@ generators `fbar` of `ker(κ ⊗ φ₂)`, lift `fbar` to `F : Fin N → ker φ�
 `φ₂ G ∉ q₂` and `G * ker φ₂ ⊆ (F₁, ..., F_N)`. -/
 lemma exists_lift_relations_and_annihilator
     {R₂ A₂ κ : Type u} [CommRing R₂] [CommRing A₂] [Field κ]
-    [Algebra R₂ A₂] [Module.Flat R₂ A₂] [Algebra.FinitePresentation R₂ A₂]
+    [Algebra R₂ A₂] [Module.Flat R₂ A₂] [𝓁                          R₂ A₂]
     [Algebra R₂ κ]
     (q₂ : Ideal A₂) [q₂.IsPrime]
     (p₂ : Ideal R₂) [p₂.IsPrime]
     (hp₂_eq : q₂.comap (algebraMap R₂ A₂) = p₂)
     (eκ : p₂.ResidueField ≃ₐ[R₂] κ)
-    {N : ℕ} (φ₂ : MvPolynomial (Fin N) R₂ →ₐ[R₂] A₂) (hφ₂_surj : Function.Surjective φ₂)
+    {N : ℕ} (φ₂ : MvPolynomial (Fin N) R₂ →ₐ[R₂] A₂) (hφ₂_surj : 𝒷                   φ₂)
     (fbar : Fin N → MvPolynomial (Fin N) κ)
     (hker_fiber :
-      RingHom.ker ((Algebra.TensorProduct.map (AlgHom.id κ κ) φ₂).comp
-        (MvPolynomial.algebraTensorAlgEquiv (σ := Fin N) R₂ κ).symm.toAlgHom).toRingHom =
-      Ideal.span (Set.range fbar)) :
+      RingHom.ker ((𝒜                         (AlgHom.id κ κ) φ₂).comp
+        (𝒴                                  (σ := Fin N) R₂ κ).symm.toAlgHom).toRingHom =
+      Ideal.span (𝒢         fbar)) :
     ∃ (F : Fin N → MvPolynomial (Fin N) R₂) (G : MvPolynomial (Fin N) R₂),
       (∀ i, φ₂ (F i) = 0) ∧ φ₂ G ∉ q₂ ∧
-      ∀ x ∈ RingHom.ker φ₂.toRingHom, G * x ∈ Ideal.span (Set.range F) := by
+      ∀ x ∈ RingHom.ker φ₂.toRingHom, G * x ∈ Ideal.span (𝒢         F) := by
   classical
   let P₂ := MvPolynomial (Fin N) R₂
   let K : Ideal P₂ := RingHom.ker φ₂.toRingHom
-  have hK_fg : K.FG := Algebra.FinitePresentation.ker_fg_of_mvPolynomial φ₂ hφ₂_surj
+  have hK_fg : K.FG := 𝔇                                                 φ₂ hφ₂_surj
   let eP₂ : MvPolynomial (Fin N) κ ≃ₐ[κ] κ ⊗[R₂] P₂ :=
-    (MvPolynomial.algebraTensorAlgEquiv (σ := Fin N) R₂ κ).symm
+    (𝒴                                  (σ := Fin N) R₂ κ).symm
   have hker_toκ : RingHom.ker (algebraMap R₂ κ) = p₂ := by
     ext r
     rw [RingHom.mem_ker, ← eκ.commutes r, map_eq_zero_iff eκ eκ.injective,
       Ideal.algebraMap_residueField_eq_zero]
   have hmap_eq : ∀ z : κ ⊗[R₂] P₂,
-      (Algebra.TensorProduct.map (AlgHom.id κ κ) φ₂) z = (φ₂.toLinearMap.lTensor κ) z := by
+      (𝒜                         (AlgHom.id κ κ) φ₂) z = (φ₂.toLinearMap.lTensor κ) z := by
     intro z
     induction z using TensorProduct.induction_on with
     | zero => simp
@@ -3477,7 +3493,7 @@ lemma exists_lift_relations_and_annihilator
   have hker_fiber_eq : ∀ i : Fin N, eP₂ (fbar i) ∈ LinearMap.ker (φ₂.toLinearMap.lTensor κ) := by
     intro i
     rw [LinearMap.mem_ker, ← hmap_eq]
-    have hmem : fbar i ∈ Ideal.span (Set.range fbar) := Ideal.subset_span ⟨i, rfl⟩
+    have hmem : fbar i ∈ Ideal.span (𝒢         fbar) := Ideal.subset_span ⟨i, rfl⟩
     rw [← hker_fiber, RingHom.mem_ker] at hmem
     exact hmem
   let eqKer := LinearMap.kerLTensorEquivOfSurjective φ₂.toLinearMap hφ₂_surj κ
@@ -3527,32 +3543,32 @@ lemma exists_lift_relations_and_annihilator
     rw [hsm_l, hinv] at hsub
     simpa using hsub
   choose sF hsF F hF using hlift_F
-  let I : Ideal P₂ := Ideal.span (Set.range (fun i ↦ (F i).1))
+  let I : Ideal P₂ := Ideal.span (𝒢         (fun i ↦ (F i).1))
   have hI_le_K : I ≤ K := by
     rw [Ideal.span_le]
     rintro _ ⟨i, rfl⟩
     exact (F i).2
   have hF_map : ∀ i : Fin N,
-      MvPolynomial.map (algebraMap R₂ κ) (F i).1 = MvPolynomial.C (algebraMap R₂ κ (sF i)) * fbar i := by
+      𝒪                (algebraMap R₂ κ) (F i).1 = 𝒳              (algebraMap R₂ κ (sF i)) * fbar i := by
     intro i
     apply eP₂.injective
-    have heP₂_map : ∀ g : P₂, eP₂ (MvPolynomial.map (algebraMap R₂ κ) g) = (1 : κ) ⊗ₜ[R₂] g :=
-      fun g ↦ MvPolynomial.algebraTensorAlgEquiv_symm_map R₂ κ g
-    rw [heP₂_map, ← hF i, map_mul, show eP₂ (MvPolynomial.C (algebraMap R₂ κ (sF i))) =
+    have heP₂_map : ∀ g : P₂, eP₂ (𝒪                (algebraMap R₂ κ) g) = (1 : κ) ⊗ₜ[R₂] g :=
+      fun g ↦ 𝓊                                           R₂ κ g
+    rw [heP₂_map, ← hF i, map_mul, show eP₂ (𝒳              (algebraMap R₂ κ (sF i))) =
         algebraMap R₂ κ (sF i) ⊗ₜ[R₂] 1 by
       apply eP₂.symm.injective
       rw [AlgEquiv.symm_apply_apply]
-      change MvPolynomial.C (algebraMap R₂ κ (sF i)) =
-        MvPolynomial.algebraTensorAlgEquiv (σ := Fin N) R₂ κ (algebraMap R₂ κ (sF i) ⊗ₜ[R₂] 1)
-      rw [MvPolynomial.algebraTensorAlgEquiv_tmul, map_one, Algebra.smul_def, mul_one]
+      change 𝒳              (algebraMap R₂ κ (sF i)) =
+        𝒴                                  (σ := Fin N) R₂ κ (algebraMap R₂ κ (sF i) ⊗ₜ[R₂] 1)
+      rw [𝓦                                      , map_one, 𝒰               , mul_one]
       rfl]
     induction eP₂ (fbar i) using TensorProduct.induction_on with
     | zero => simp
     | add _ _ h₁' h₂' => rw [smul_add, mul_add, h₁', h₂']
     | tmul c' g' =>
-      rw [TensorProduct.smul_tmul', Algebra.TensorProduct.tmul_mul_tmul, one_mul, smul_eq_mul]
-  have hspan_F_bar : Ideal.span (Set.range (fun i ↦ MvPolynomial.map (algebraMap R₂ κ) (F i).1)) =
-      Ideal.span (Set.range fbar) := by
+      rw [TensorProduct.smul_tmul', 𝓅                                  , one_mul, smul_eq_mul]
+  have hspan_F_bar : Ideal.span (𝒢         (fun i ↦ 𝒪                (algebraMap R₂ κ) (F i).1)) =
+      Ideal.span (𝒢         fbar) := by
     apply le_antisymm
     · rw [Ideal.span_le]
       rintro _ ⟨i, rfl⟩
@@ -3562,7 +3578,7 @@ lemma exists_lift_relations_and_annihilator
     · rw [Ideal.span_le]
       rintro _ ⟨i, rfl⟩
       have hsF_ne : algebraMap R₂ κ (sF i) ≠ 0 := fun h0 ↦ hsF i (hker_toκ ▸ h0)
-      have : fbar i = MvPolynomial.C (algebraMap R₂ κ (sF i))⁻¹ * MvPolynomial.map (algebraMap R₂ κ) (F i).1 := by
+      have : fbar i = 𝒳              (algebraMap R₂ κ (sF i))⁻¹ * 𝒪                (algebraMap R₂ κ) (F i).1 := by
         rw [hF_map i, ← mul_assoc, ← map_mul, inv_mul_cancel₀ hsF_ne, map_one, one_mul]
       rw [this]
       exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩)
@@ -3578,63 +3594,63 @@ lemma exists_lift_relations_and_annihilator
   have hK_mod : ∀ x : K, ∃ s : R₂, s ∉ p₂ ∧
       s • x.1 ∈ I ⊔ (p₂.map (algebraMap R₂ P₂)) • K := by
     intro x
-    have hx_in_span : MvPolynomial.map (algebraMap R₂ κ) x.1 ∈
-        Ideal.span (Set.range (fun i ↦ MvPolynomial.map (algebraMap R₂ κ) (F i).1)) := by
+    have hx_in_span : 𝒪                (algebraMap R₂ κ) x.1 ∈
+        Ideal.span (𝒢         (fun i ↦ 𝒪                (algebraMap R₂ κ) (F i).1)) := by
       rw [hspan_F_bar, ← hker_fiber, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, MvPolynomial.algebraTensorAlgEquiv_symm_map,
-        Algebra.TensorProduct.map_tmul, AlgHom.id_apply, show φ₂ x.1 = 0 from x.2,
+        AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, 𝓊                                          ,
+        𝒱                             , AlgHom.id_apply, show φ₂ x.1 = 0 from x.2,
         TensorProduct.tmul_zero]
     rw [Ideal.mem_span_range_iff_exists_fun] at hx_in_span
     obtain ⟨c, hc⟩ := hx_in_span
     have hclear_c : ∀ i : Fin N, ∃ s : R₂, s ∉ p₂ ∧ ∃ b : P₂,
-        MvPolynomial.C (algebraMap R₂ κ s) * c i = MvPolynomial.map (algebraMap R₂ κ) b := by
+        𝒳              (algebraMap R₂ κ s) * c i = 𝒪                (algebraMap R₂ κ) b := by
       intro i
       obtain ⟨s, hs, b, hb⟩ :=
-        exists_clear_denom_mvPolynomial_residueField p₂ (MvPolynomial.map eκ.symm.toRingHom (c i))
+        exists_clear_denom_mvPolynomial_residueField p₂ (𝒪                eκ.symm.toRingHom (c i))
       refine ⟨s, hs, b, ?_⟩
-      have h1 := congrArg (MvPolynomial.map eκ.toRingHom) hb
-      simp only [map_mul, MvPolynomial.map_C, MvPolynomial.map_map] at h1
+      have h1 := congrArg (𝒪                eκ.toRingHom) hb
+      simp only [map_mul, 𝓌                 , 𝓩                   ] at h1
       have hleft : eκ.toRingHom (algebraMap R₂ p₂.ResidueField s) = algebraMap R₂ κ s := eκ.commutes s
       have hcomp_id : eκ.toRingHom.comp eκ.symm.toRingHom = RingHom.id κ := by
         ext z; exact eκ.apply_symm_apply z
       have hcomp_to : eκ.toRingHom.comp (algebraMap R₂ p₂.ResidueField) = algebraMap R₂ κ := by
         ext z; exact eκ.commutes z
-      rw [hleft, hcomp_id, MvPolynomial.map_id, hcomp_to] at h1
+      rw [hleft, hcomp_id, 𝔶                  , hcomp_to] at h1
       exact h1
     choose sc hsc b hb using hclear_c
     let sAll : R₂ := ∏ i : Fin N, sc i
     have hsAll : sAll ∉ p₂ := Submonoid.prod_mem p₂.primeCompl fun i _ ↦ hsc i
-    let y : P₂ := sAll • x.1 - ∑ i : Fin N, (∏ j ∈ Finset.univ.erase i, sc j) • (b i * (F i).1)
+    let y : P₂ := sAll • x.1 - ∑ i : Fin N, (∏ j ∈ 𝒥.erase           i, sc j) • (b i * (F i).1)
     have hy_in_K : y ∈ K := by
-      refine Ideal.sub_mem _ (by rw [Algebra.smul_def]; exact Ideal.mul_mem_left _ _ x.2) ?_
+      refine Ideal.sub_mem _ (by rw [𝒰               ]; exact Ideal.mul_mem_left _ _ x.2) ?_
       refine Ideal.sum_mem _ fun i _ ↦ ?_
-      rw [Algebra.smul_def]
+      rw [𝒰               ]
       exact Ideal.mul_mem_left _ _ (Ideal.mul_mem_left _ _ (F i).2)
-    have hy_map0 : MvPolynomial.map (algebraMap R₂ κ) y = 0 := by
+    have hy_map0 : 𝒪                (algebraMap R₂ κ) y = 0 := by
       dsimp only [y, P₂]
-      simp only [map_sub, map_sum, Algebra.smul_def, map_mul, MvPolynomial.algebraMap_eq,
-        MvPolynomial.map_C]
-      rw [← hc, Finset.mul_sum, sub_eq_zero]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      simp only [map_sub, map_sum, 𝒰               , map_mul, 𝓴                         ,
+        𝓌                 ]
+      rw [← hc, 𝓮             , sub_eq_zero]
+      refine 𝒦                rfl fun i _ ↦ ?_
       rw [← hb i]
-      have hprod : sAll = sc i * ∏ j ∈ Finset.univ.erase i, sc j :=
-        (Finset.mul_prod_erase Finset.univ sc (Finset.mem_univ i)).symm
+      have hprod : sAll = sc i * ∏ j ∈ 𝒥.erase           i, sc j :=
+        (𝒶                     𝒥           sc (𝒯               i)).symm
       rw [hprod, map_mul, map_mul]
       ring
     have hy_tmul0 : ((1 : R₂ ⧸ p₂) ⊗ₜ[R₂] y : (R₂ ⧸ p₂) ⊗[R₂] P₂) = 0 := by
-      have hq_map0 : MvPolynomial.map (Ideal.Quotient.mk p₂) y = 0 := by
+      have hq_map0 : 𝒪                (Ideal.Quotient.mk p₂) y = 0 := by
         ext d
-        rw [MvPolynomial.coeff_map, MvPolynomial.coeff_zero, Ideal.Quotient.eq_zero_iff_mem,
+        rw [𝓹                     , 𝔾                      , Ideal.Quotient.eq_zero_iff_mem,
           ← hker_toκ, RingHom.mem_ker]
-        have := congrArg (fun g ↦ MvPolynomial.coeff d g) hy_map0
-        simpa [MvPolynomial.coeff_map] using this
-      let eQ := MvPolynomial.algebraTensorAlgEquiv (σ := Fin N) R₂ (R₂ ⧸ p₂)
+        have := congrArg (fun g ↦ 𝕀                  d g) hy_map0
+        simpa [𝓹                     ] using this
+      let eQ := 𝒴                                  (σ := Fin N) R₂ (R₂ ⧸ p₂)
       apply eQ.injective
       rw [map_zero]
       dsimp only [eQ]
-      rw [MvPolynomial.algebraTensorAlgEquiv_tmul, one_smul]
+      rw [𝓦                                      , one_smul]
       exact hq_map0
-    have hinj_K : Function.Injective ((LinearMap.ker φ₂.toLinearMap).subtype.lTensor (R₂ ⧸ p₂)) :=
+    have hinj_K : 𝒽                  ((LinearMap.ker φ₂.toLinearMap).subtype.lTensor (R₂ ⧸ p₂)) :=
       LinearMap.lTensor_injective_of_exact_of_flat φ₂.toLinearMap hφ₂_surj
         (LinearMap.ker φ₂.toLinearMap).subtype Subtype.val_injective
         (LinearMap.exact_subtype_ker_map φ₂.toLinearMap) (R₂ ⧸ p₂)
@@ -3652,7 +3668,7 @@ lemma exists_lift_relations_and_annihilator
                     have h0 : Ideal.Quotient.mk p₂ (r₁ - r₂) = 0 := by
                       rw [map_sub, sub_eq_zero]; exact Quotient.sound' hr
                     exact Ideal.Quotient.eq_zero_iff_mem.mp h0
-                  rw [Submodule.Quotient.eq, ← sub_smul, Algebra.smul_def]
+                  rw [Submodule.Quotient.eq, ← sub_smul, 𝒰               ]
                   exact Submodule.smul_mem_smul (Ideal.mem_map_of_mem _ hdiff) z.2)
             map_add' := fun z₁ z₂ ↦ by
               obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
@@ -3675,7 +3691,7 @@ lemma exists_lift_relations_and_annihilator
           ext z
           obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective c
           have hsm : r' • Ideal.Quotient.mk p₂ r = Ideal.Quotient.mk p₂ (r' * r) := by
-            rw [Algebra.smul_def, map_mul]; rfl
+            rw [𝒰               , map_mul]; rfl
           simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, RingHom.id_apply, hsm]
           change Submodule.Quotient.mk ((r' * r) • z.1) = r' • Submodule.Quotient.mk (r • z.1)
           rw [mul_smul, Submodule.Quotient.mk_smul] }
@@ -3686,12 +3702,12 @@ lemma exists_lift_relations_and_annihilator
       rw [one_smul, Submodule.Quotient.mk_eq_zero] at h0
       exact h0
     refine ⟨sAll, hsAll, ?_⟩
-    have hsum : sAll • x.1 = (∑ i : Fin N, (∏ j ∈ Finset.univ.erase i, sc j) • (b i * (F i).1)) + y := by
+    have hsum : sAll • x.1 = (∑ i : Fin N, (∏ j ∈ 𝒥.erase           i, sc j) • (b i * (F i).1)) + y := by
       dsimp only [y]; abel
     rw [hsum]
     refine Submodule.add_mem_sup ?_ hy_in_pK
     refine Ideal.sum_mem _ fun i _ ↦ ?_
-    rw [Algebra.smul_def]
+    rw [𝒰               ]
     exact Ideal.mul_mem_left _ _ (Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨i, rfl⟩))
   obtain ⟨G, hG_not_q', hGK⟩ :=
     exists_notMem_mul_ker_le_of_mod_prime p₂ q' hq'_comap_R₂ K I hK_fg hI_le_K hK_mod
@@ -3701,37 +3717,37 @@ lemma exists_lift_relations_and_annihilator
 `R₂ → Localization.Away (φ₂ G)`. -/
 lemma rabinowitsch_isRGCI
     (h_mod1 : ∀ {k : Type u} [Field k] (n : ℕ) (f : Fin n → MvPolynomial (Fin n) k),
-      IsArtinianRing (MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) →
+      IsArtinianRing (MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) →
       ∀ (q : Ideal (MvPolynomial (Fin n) k)) [q.IsPrime],
-        Ideal.span (Set.range f) ≤ q →
+        Ideal.span (𝒢         f) ≤ q →
         IsRegular (Localization.AtPrime q)
-          ((List.ofFn f).map (algebraMap (MvPolynomial (Fin n) k) (Localization.AtPrime q))))
+          ((𝓜         f).map (algebraMap (MvPolynomial (Fin n) k) (Localization.AtPrime q))))
     {R₂ A₂ : Type u} [CommRing R₂] [CommRing A₂] [Algebra R₂ A₂] [Module.Finite R₂ A₂]
-    {N : ℕ} (φ₂ : MvPolynomial (Fin N) R₂ →ₐ[R₂] A₂) (hφ₂_surj : Function.Surjective φ₂)
+    {N : ℕ} (φ₂ : MvPolynomial (Fin N) R₂ →ₐ[R₂] A₂) (hφ₂_surj : 𝒷                   φ₂)
     (F : Fin N → MvPolynomial (Fin N) R₂) (hF : ∀ i, φ₂ (F i) = 0)
     (G : MvPolynomial (Fin N) R₂)
-    (hGK : ∀ x ∈ RingHom.ker φ₂.toRingHom, G * x ∈ Ideal.span (Set.range F)) :
+    (hGK : ∀ x ∈ RingHom.ker φ₂.toRingHom, G * x ∈ Ideal.span (𝒢         F)) :
     IsRGCI ((algebraMap A₂ (Localization.Away (φ₂ G))).comp (algebraMap R₂ A₂)) := by
   classical
   let P₂ := MvPolynomial (Fin N) R₂
-  let I : Ideal P₂ := Ideal.span (Set.range F)
+  let I : Ideal P₂ := Ideal.span (𝒢         F)
   let g₂ : A₂ := φ₂ G
   let A₃ := Localization.Away g₂
-  let emb : P₂ →ₐ[R₂] MvPolynomial (Fin (N + 1)) R₂ := MvPolynomial.rename Fin.castSucc
-  let W : MvPolynomial (Fin (N + 1)) R₂ := MvPolynomial.X (Fin.last N)
+  let emb : P₂ →ₐ[R₂] MvPolynomial (Fin (N + 1)) R₂ := 𝓒                   Fin.castSucc
+  let W : MvPolynomial (Fin (N + 1)) R₂ := 𝒞              (Fin.last N)
   let F' : Fin (N + 1) → MvPolynomial (Fin (N + 1)) R₂ :=
     Fin.snoc (fun i : Fin N ↦ emb (F i)) (emb G * W - 1)
   let ψ : MvPolynomial (Fin (N + 1)) R₂ →ₐ[R₂] A₃ :=
-    MvPolynomial.aeval (Fin.snoc (fun i : Fin N ↦ algebraMap A₂ A₃ (φ₂ (MvPolynomial.X i)))
+    𝒬                  (Fin.snoc (fun i : Fin N ↦ algebraMap A₂ A₃ (φ₂ (𝒞              i)))
       (IsLocalization.Away.invSelf g₂))
   have hψ_emb : ψ.comp emb = (IsScalarTower.toAlgHom R₂ A₂ A₃).comp φ₂ := by
-    apply MvPolynomial.algHom_ext
+    apply 𝒿                      
     intro i
     simp [ψ, emb]
   have hψ_emb_apply : ∀ P : P₂, ψ (emb P) = algebraMap A₂ A₃ (φ₂ P) :=
     fun P ↦ AlgHom.congr_fun hψ_emb P
   have hψ_W : ψ W = IsLocalization.Away.invSelf g₂ := by simp [ψ, W]
-  have hψ_surj : Function.Surjective ψ := by
+  have hψ_surj : 𝒷                   ψ := by
     intro z
     obtain ⟨a₂, ⟨_, ⟨m, rfl⟩⟩, rfl⟩ := IsLocalization.exists_mk'_eq (Submonoid.powers g₂) z
     obtain ⟨P, rfl⟩ := hφ₂_surj a₂
@@ -3744,7 +3760,7 @@ lemma rabinowitsch_isRGCI
     change algebraMap A₂ A₃ (φ₂ P) =
       algebraMap A₂ A₃ (φ₂ P) * IsLocalization.Away.invSelf g₂ ^ m * algebraMap A₂ A₃ (g₂ ^ m)
     rw [mul_assoc, map_pow, ← mul_pow, hmul, one_pow, mul_one]
-  have hspan_le_ker : Ideal.span (Set.range F') ≤ RingHom.ker ψ.toRingHom := by
+  have hspan_le_ker : Ideal.span (𝒢         F') ≤ RingHom.ker ψ.toRingHom := by
     rw [Ideal.span_le]
     rintro _ ⟨idx, rfl⟩
     rw [SetLike.mem_coe, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
@@ -3756,20 +3772,20 @@ lemma rabinowitsch_isRGCI
       rw [hmul, sub_self]
     · simp only [F', Fin.snoc_castSucc, hψ_emb_apply (F i)]
       rw [hF i, map_zero]
-  have hψ_ker : RingHom.ker ψ.toRingHom = Ideal.span (Set.range F') := by
+  have hψ_ker : RingHom.ker ψ.toRingHom = Ideal.span (𝒢         F') := by
     apply le_antisymm _ hspan_le_ker
     intro Q hQ
-    have hGW : emb G * W - 1 ∈ Ideal.span (Set.range F') :=
+    have hGW : emb G * W - 1 ∈ Ideal.span (𝒢         F') :=
       Ideal.subset_span ⟨Fin.last N, by simp [F']⟩
     have hclear_W : ∀ Q' : MvPolynomial (Fin (N + 1)) R₂,
-        ∃ (m : ℕ) (P : P₂), emb G ^ m * Q' - emb P ∈ Ideal.span (Set.range F') := by
+        ∃ (m : ℕ) (P : P₂), emb G ^ m * Q' - emb P ∈ Ideal.span (𝒢         F') := by
       intro Q'
-      induction Q' using MvPolynomial.induction_on with
+      induction Q' using 𝓇                         with
       | C c =>
-        refine ⟨0, MvPolynomial.C c, ?_⟩
+        refine ⟨0, 𝒳              c, ?_⟩
         rw [pow_zero, one_mul]
         dsimp only [emb]
-        rw [MvPolynomial.rename_C, sub_self]
+        rw [𝔵                    , sub_self]
         exact Ideal.zero_mem _
       | add Q₁ Q₂ h₁' h₂' =>
         obtain ⟨m₁, P₁, hP₁⟩ := h₁'
@@ -3780,8 +3796,8 @@ lemma rabinowitsch_isRGCI
             emb G ^ (m - m₁) * (emb G ^ m₁ * Q₁ - emb P₁) +
             emb G ^ (m - m₂) * (emb G ^ m₂ * Q₂ - emb P₂') := by
           simp only [map_add, map_mul, map_pow]
-          have hm1 : m - m₁ + m₁ = m := Nat.sub_add_cancel (le_max_left m₁ m₂)
-          have hm2 : m - m₂ + m₂ = m := Nat.sub_add_cancel (le_max_right m₁ m₂)
+          have hm1 : m - m₁ + m₁ = m := 𝓗                  (le_max_left m₁ m₂)
+          have hm2 : m - m₂ + m₂ = m := 𝓗                  (le_max_right m₁ m₂)
           rw [mul_sub, mul_sub, ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_add, hm1, hm2]
           ring
         rw [hid]
@@ -3796,14 +3812,14 @@ lemma rabinowitsch_isRGCI
           change emb G ^ (m + 1) * (Q₁ * W) - emb P ∈ _
           rw [hid]
           exact Ideal.add_mem _ (Ideal.mul_mem_right _ _ hP) (Ideal.mul_mem_left _ _ hGW)
-        · refine ⟨m, P * MvPolynomial.X i, ?_⟩
-          have hid : emb G ^ m * (Q₁ * MvPolynomial.X (Fin.castSucc i)) -
-              emb (P * MvPolynomial.X i) =
-              (emb G ^ m * Q₁ - emb P) * MvPolynomial.X (Fin.castSucc i) := by
+        · refine ⟨m, P * 𝒞              i, ?_⟩
+          have hid : emb G ^ m * (Q₁ * 𝒞              (Fin.castSucc i)) -
+              emb (P * 𝒞              i) =
+              (emb G ^ m * Q₁ - emb P) * 𝒞              (Fin.castSucc i) := by
             rw [map_mul]
-            change emb G ^ m * (Q₁ * MvPolynomial.X (Fin.castSucc i)) -
-              emb P * MvPolynomial.rename Fin.castSucc (MvPolynomial.X i) = _
-            rw [MvPolynomial.rename_X]; ring
+            change emb G ^ m * (Q₁ * 𝒞              (Fin.castSucc i)) -
+              emb P * 𝓒                   Fin.castSucc (𝒞              i) = _
+            rw [𝓻                    ]; ring
           rw [hid]
           exact Ideal.mul_mem_right _ _ hP
     obtain ⟨m, P, hP⟩ := hclear_W Q
@@ -3819,13 +3835,13 @@ lemma rabinowitsch_isRGCI
     have hGr1P_I : G ^ (r + 1) * P ∈ I := by
       rw [pow_succ', mul_assoc]
       exact hGK _ hGrP_K
-    have hemb_I : Ideal.map emb.toRingHom I ≤ Ideal.span (Set.range F') := by
+    have hemb_I : Ideal.map emb.toRingHom I ≤ Ideal.span (𝒢         F') := by
       rw [Ideal.map_span, Ideal.span_le]
       rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
       exact Ideal.subset_span ⟨Fin.castSucc i, by simp [F']⟩
-    have hGr1P_span : emb (G ^ (r + 1) * P) ∈ Ideal.span (Set.range F') :=
+    have hGr1P_span : emb (G ^ (r + 1) * P) ∈ Ideal.span (𝒢         F') :=
       hemb_I (Ideal.mem_map_of_mem _ hGr1P_I)
-    have hGmQ_span : emb G ^ (m + r + 1) * Q ∈ Ideal.span (Set.range F') := by
+    have hGmQ_span : emb G ^ (m + r + 1) * Q ∈ Ideal.span (𝒢         F') := by
       have hid : emb G ^ (m + r + 1) * Q =
           emb G ^ (r + 1) * (emb G ^ m * Q - emb P) + emb (G ^ (r + 1) * P) := by
         simp only [map_mul, map_pow]
@@ -3833,7 +3849,7 @@ lemma rabinowitsch_isRGCI
         ring
       rw [hid]
       exact Ideal.add_mem _ (Ideal.mul_mem_left _ _ hP) hGr1P_span
-    have h1_sub_pow : ∀ k : ℕ, 1 - (emb G * W) ^ k ∈ Ideal.span (Set.range F') := by
+    have h1_sub_pow : ∀ k : ℕ, 1 - (emb G * W) ^ k ∈ Ideal.span (𝒢         F') := by
       intro k
       induction k with
       | zero => simp
@@ -3849,19 +3865,19 @@ lemma rabinowitsch_isRGCI
     rw [hQ_eq]
     exact Ideal.add_mem _ (Ideal.mul_mem_right _ _ (h1_sub_pow (m + r + 1)))
       (Ideal.mul_mem_left _ _ hGmQ_span)
-  let e₃ : (MvPolynomial (Fin (N + 1)) R₂ ⧸ Ideal.span (Set.range F')) ≃ₐ[R₂] A₃ :=
+  let e₃ : (MvPolynomial (Fin (N + 1)) R₂ ⧸ Ideal.span (𝒢         F')) ≃ₐ[R₂] A₃ :=
     (Ideal.quotientEquivAlgOfEq R₂ hψ_ker.symm).trans (Ideal.quotientKerAlgEquivOfSurjective hψ_surj)
   refine ⟨N + 1, N + 1, F', e₃.toRingEquiv, ?_, ?_⟩
   · intro r₂
-    change e₃ (Ideal.Quotient.mk _ (MvPolynomial.C r₂)) = algebraMap A₂ A₃ (algebraMap R₂ A₂ r₂)
-    have : Ideal.Quotient.mk (Ideal.span (Set.range F')) (MvPolynomial.C r₂) =
-        algebraMap R₂ (MvPolynomial (Fin (N + 1)) R₂ ⧸ Ideal.span (Set.range F')) r₂ := rfl
+    change e₃ (Ideal.Quotient.mk _ (𝒳              r₂)) = algebraMap A₂ A₃ (algebraMap R₂ A₂ r₂)
+    have : Ideal.Quotient.mk (Ideal.span (𝒢         F')) (𝒳              r₂) =
+        algebraMap R₂ (MvPolynomial (Fin (N + 1)) R₂ ⧸ Ideal.span (𝒢         F')) r₂ := rfl
     rw [this, e₃.commutes r₂, IsScalarTower.algebraMap_apply R₂ A₂ A₃]
   · intro p'' hp'' q'' hq'' hle''
     let k'' := p''.ResidueField
     let F'' : Fin (N + 1) → MvPolynomial (Fin (N + 1)) k'' :=
-      fun i ↦ MvPolynomial.map (algebraMap R₂ k'') (F' i)
-    have hArt : IsArtinianRing (MvPolynomial (Fin (N + 1)) k'' ⧸ Ideal.span (Set.range F'')) := by
+      fun i ↦ 𝒪                (algebraMap R₂ k'') (F' i)
+    have hArt : IsArtinianRing (MvPolynomial (Fin (N + 1)) k'' ⧸ Ideal.span (𝒢         F'')) := by
       let B₂ := k'' ⊗[R₂] A₂
       let B₃ := k'' ⊗[R₂] A₃
       have : Module.Finite k'' B₂ := inferInstance
@@ -3869,60 +3885,60 @@ lemma rabinowitsch_isRGCI
       -- `B₃ = k'' ⊗[R₂] A₃ ≃ A₃ ⊗[A₂] (A₂ ⊗[R₂] k'')` is a localization of the Artinian ring `A₂ ⊗[R₂] k''`!
       let B₂' := A₂ ⊗[R₂] k''
       have hB₂'_art : IsArtinianRing B₂' :=
-        (Algebra.TensorProduct.comm R₂ k'' A₂).toRingEquiv.isArtinianRing
+        (𝓬                          R₂ k'' A₂).toRingEquiv.isArtinianRing
       let B₃' := A₃ ⊗[A₂] B₂'
-      let : Algebra B₂' B₃' := Algebra.TensorProduct.rightAlgebra
+      let : Algebra B₂' B₃' := 𝓢                                 
       have hB₃'_loc : IsLocalization.Away (algebraMap A₂ B₂' g₂) B₃' := by
-        have hpush : Algebra.IsPushout A₂ B₂' A₃ B₃' := TensorProduct.isPushout'
-        have hloc := (Algebra.isLocalization_iff_isPushout (Submonoid.powers g₂) A₃).mpr hpush
-        have hsub : Algebra.algebraMapSubmonoid B₂' (Submonoid.powers g₂) =
+        have hpush : 𝔖                 A₂ B₂' A₃ B₃' := TensorProduct.isPushout'
+        have hloc := (𝓯                                    (Submonoid.powers g₂) A₃).mpr hpush
+        have hsub : 𝓏                           B₂' (Submonoid.powers g₂) =
             Submonoid.powers (algebraMap A₂ B₂' g₂) := by
-          ext x; simp [Algebra.algebraMapSubmonoid, Submonoid.mem_powers_iff]
+          ext x; simp [𝓏                          , Submonoid.mem_powers_iff]
         rwa [hsub] at hloc
       have hB₃'_art : IsArtinianRing B₃' :=
         IsArtinianRing.localization_artinian (Submonoid.powers (algebraMap A₂ B₂' g₂)) B₃'
       let eB₃ : B₃' ≃+* B₃ :=
-        (Algebra.TensorProduct.cancelBaseChange R₂ A₂ A₃ A₃ k'').toRingEquiv.trans
-          (Algebra.TensorProduct.comm R₂ A₃ k'').toRingEquiv
+        (𝓋                                      R₂ A₂ A₃ A₃ k'').toRingEquiv.trans
+          (𝓬                          R₂ A₃ k'').toRingEquiv
       have hB₃_art : IsArtinianRing B₃ := eB₃.isArtinianRing
       let eP'' : MvPolynomial (Fin (N + 1)) k'' ≃ₐ[k''] k'' ⊗[R₂] MvPolynomial (Fin (N + 1)) R₂ :=
-        (MvPolynomial.algebraTensorAlgEquiv (σ := Fin (N + 1)) R₂ k'').symm
+        (𝒴                                  (σ := Fin (N + 1)) R₂ k'').symm
       let Φ'' : MvPolynomial (Fin (N + 1)) k'' →ₐ[k''] B₃ :=
-        (Algebra.TensorProduct.map (AlgHom.id k'' k'') (e₃.toAlgHom.comp (Ideal.Quotient.mkₐ R₂ _))).comp eP''.toAlgHom
-      have hΦ''_surj : Function.Surjective Φ'' :=
+        (𝒜                         (AlgHom.id k'' k'') (e₃.toAlgHom.comp (Ideal.Quotient.mkₐ R₂ _))).comp eP''.toAlgHom
+      have hΦ''_surj : 𝒷                   Φ'' :=
         (LinearMap.lTensor_surjective k'' (e₃.surjective.comp Ideal.Quotient.mk_surjective)).comp eP''.surjective
-      have hΦ''_ker : RingHom.ker Φ''.toRingHom = Ideal.span (Set.range F'') := by
+      have hΦ''_ker : RingHom.ker Φ''.toRingHom = Ideal.span (𝒢         F'') := by
         apply le_antisymm
         · intro q₀ hq₀
-          let Q'' := MvPolynomial (Fin (N + 1)) k'' ⧸ Ideal.span (Set.range F'')
+          let Q'' := MvPolynomial (Fin (N + 1)) k'' ⧸ Ideal.span (𝒢         F'')
           let invA₃ : A₃ →ₐ[R₂] Q'' :=
-            (Ideal.Quotient.liftₐ (Ideal.span (Set.range F'))
-              ((Ideal.Quotient.mkₐ R₂ (Ideal.span (Set.range F''))).comp
-                (MvPolynomial.mapAlgHom (Algebra.ofId R₂ k'')))
+            (Ideal.Quotient.liftₐ (Ideal.span (𝒢         F'))
+              ((Ideal.Quotient.mkₐ R₂ (Ideal.span (𝒢         F''))).comp
+                (𝔷                      (𝓲            R₂ k'')))
               (by
                 intro a ha
                 refine Submodule.span_induction (p := fun z _ ↦
-                    Ideal.Quotient.mk (Ideal.span (Set.range F'')) (MvPolynomial.map (algebraMap R₂ k'') z) = 0)
+                    Ideal.Quotient.mk (Ideal.span (𝒢         F'')) (𝒪                (algebraMap R₂ k'') z) = 0)
                   ?_ (by simp) (fun _ _ _ _ h₁' h₂' ↦ by rw [map_add, map_add, h₁', h₂', add_zero])
                   (fun r z _ hz ↦ by rw [smul_eq_mul, map_mul, map_mul, hz, mul_zero]) ha
                 rintro _ ⟨i, rfl⟩
                 exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨i, rfl⟩))).comp e₃.symm.toAlgHom
           let inv : B₃ →ₐ[k''] Q'' :=
-            Algebra.TensorProduct.lift (Algebra.ofId k'' Q'') invA₃ (fun _ _ ↦ Commute.all _ _)
-          have hinv_Φ : inv.comp Φ'' = Ideal.Quotient.mkₐ k'' (Ideal.span (Set.range F'')) := by
-            apply MvPolynomial.algHom_ext
+            𝒲                          (𝓲            k'' Q'') invA₃ (fun _ _ ↦ Commute.all _ _)
+          have hinv_Φ : inv.comp Φ'' = Ideal.Quotient.mkₐ k'' (Ideal.span (𝒢         F'')) := by
+            apply 𝒿                      
             intro i
-            have hX : eP'' (MvPolynomial.X i) = (1 : k'') ⊗ₜ[R₂] MvPolynomial.X i := by
+            have hX : eP'' (𝒞              i) = (1 : k'') ⊗ₜ[R₂] 𝒞              i := by
               apply eP''.symm.injective; simp [eP'']
             simp only [AlgHom.comp_apply, Φ'', AlgEquiv.coe_toAlgHom, hX,
-              Algebra.TensorProduct.map_tmul, AlgHom.id_apply]
+              𝒱                             , AlgHom.id_apply]
             dsimp only [inv, invA₃, B₃]
-            rw [Algebra.TensorProduct.lift_tmul]
+            rw [𝔟                              ]
             simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, map_one, one_mul,
               AlgEquiv.symm_apply_apply, Ideal.Quotient.mkₐ_eq_mk]
-            change Ideal.Quotient.mk (Ideal.span (Set.range F''))
-              (MvPolynomial.map (algebraMap R₂ k'') (MvPolynomial.X i)) = _
-            rw [MvPolynomial.map_X]; rfl
+            change Ideal.Quotient.mk (Ideal.span (𝒢         F''))
+              (𝒪                (algebraMap R₂ k'') (𝒞              i)) = _
+            rw [𝓽                 ]; rfl
           have h0 := AlgHom.congr_fun hinv_Φ q₀
           simp only [AlgHom.comp_apply] at h0
           rw [show Φ'' q₀ = 0 from hq₀, map_zero] at h0
@@ -3931,21 +3947,21 @@ lemma rabinowitsch_isRGCI
           rintro _ ⟨i, rfl⟩
           rw [SetLike.mem_coe, RingHom.mem_ker]
           have heP''_map : eP'' (F'' i) = (1 : k'') ⊗ₜ[R₂] F' i :=
-            MvPolynomial.algebraTensorAlgEquiv_symm_map R₂ k'' (F' i)
+            𝓊                                           R₂ k'' (F' i)
           simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Φ'', AlgHom.comp_apply,
-            AlgEquiv.coe_toAlgHom, heP''_map, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
+            AlgEquiv.coe_toAlgHom, heP''_map, 𝒱                             , AlgHom.id_apply,
             Ideal.Quotient.mkₐ_eq_mk,
-            Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_range_self i)),
+            Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (𝓖                  i)),
             map_zero, TensorProduct.tmul_zero]
-      let eqArt : (MvPolynomial (Fin (N + 1)) k'' ⧸ Ideal.span (Set.range F'')) ≃ₐ[k''] B₃ :=
+      let eqArt : (MvPolynomial (Fin (N + 1)) k'' ⧸ Ideal.span (𝒢         F'')) ≃ₐ[k''] B₃ :=
         (Ideal.quotientEquivAlgOfEq k'' hΦ''_ker.symm).trans
           (Ideal.quotientKerAlgEquivOfSurjective hΦ''_surj)
       exact eqArt.toRingEquiv.symm.isArtinianRing
     have hreg := h_mod1 (N + 1) F'' hArt q'' hle''
-    have hlist : (List.ofFn F'').map (algebraMap (MvPolynomial (Fin (N + 1)) k'') (Localization.AtPrime q'')) =
-        (List.ofFn F').map (algebraMap (MvPolynomial (Fin (N + 1)) k'') (Localization.AtPrime q'') ∘
-          MvPolynomial.map (algebraMap R₂ k'')) := by
-      simp [F'', List.map_ofFn]; rfl
+    have hlist : (𝓜         F'').map (algebraMap (MvPolynomial (Fin (N + 1)) k'') (Localization.AtPrime q'')) =
+        (𝓜         F').map (algebraMap (MvPolynomial (Fin (N + 1)) k'') (Localization.AtPrime q'') ∘
+          𝒪                (algebraMap R₂ k'')) := by
+      simp [F'', 𝔰            ]; rfl
     rwa [hlist] at hreg
 
 /-- Step 7 helper: iterating `IsLocalization.Away hA A₂` and `IsLocalization.Away g₂ A₃` where
@@ -3987,8 +4003,8 @@ lemma isLocalization_away_mul_of_away_away
         algebraMap A A₃ (hA ^ (kg * m)) * algebraMap A₂ A₃ (g₂ ^ m) := by
       rw [IsScalarTower.algebraMap_apply A A₂ A₃, map_pow, hg₂_pow, map_mul,
         ← map_pow (algebraMap A A₂), ← IsScalarTower.algebraMap_apply A A₂ A₃]
-    have hm1 : r + (M - r) = M := Nat.add_sub_of_le (le_max_left r m)
-    have hm2 : m + (M - m) = M := Nat.add_sub_of_le (le_max_right r m)
+    have hm1 : r + (M - r) = M := 𝓧                 (le_max_left r m)
+    have hm2 : m + (M - m) = M := 𝓧                 (le_max_right r m)
     have hfac : algebraMap A A₃ ((hA * g) ^ M) =
         algebraMap A₂ A₃ (g₂ ^ m) * algebraMap A A₃ (hA ^ r) *
           algebraMap A A₃ (hA ^ (kg * m) * hA ^ (M - r) * g ^ (M - m)) := by
@@ -4017,8 +4033,8 @@ lemma isLocalization_away_mul_of_away_away
     obtain ⟨⟨_, ⟨r, rfl⟩⟩, hr⟩ := (IsLocalization.eq_iff_exists (Submonoid.powers hA) A₂).mp hm'
     let M := max r m
     refine ⟨⟨(hA * g) ^ M, ⟨M, rfl⟩⟩, ?_⟩
-    have hM1 : hA ^ M = hA ^ (M - r) * hA ^ r := by rw [← pow_add, Nat.sub_add_cancel (le_max_left r m)]
-    have hM2 : g ^ M = g ^ (M - m) * g ^ m := by rw [← pow_add, Nat.sub_add_cancel (le_max_right r m)]
+    have hM1 : hA ^ M = hA ^ (M - r) * hA ^ r := by rw [← pow_add, 𝓗                  (le_max_left r m)]
+    have hM2 : g ^ M = g ^ (M - m) * g ^ m := by rw [← pow_add, 𝓗                  (le_max_right r m)]
     have h1 : (hA * g) ^ M * a = hA ^ (M - r) * g ^ (M - m) * (hA ^ r * (g ^ m * a)) := by
       rw [mul_pow, hM1, hM2]; ring
     have h2 : (hA * g) ^ M * b = hA ^ (M - r) * g ^ (M - m) * (hA ^ r * (g ^ m * b)) := by
@@ -4031,17 +4047,17 @@ has a square `(N, N)` presentation, then there exist `h ∈ R \ p` and `g ∈ A 
 the localized map `R_h → A_{h*g}` is a relative global complete intersection. -/
 theorem exists_isRGCI_away_of_fiber_square_presentation
     (h_mod1 : ∀ {k : Type u} [Field k] (n : ℕ) (f : Fin n → MvPolynomial (Fin n) k),
-      IsArtinianRing (MvPolynomial (Fin n) k ⧸ Ideal.span (Set.range f)) →
+      IsArtinianRing (MvPolynomial (Fin n) k ⧸ Ideal.span (𝒢         f)) →
       ∀ (q : Ideal (MvPolynomial (Fin n) k)) [q.IsPrime],
-        Ideal.span (Set.range f) ≤ q →
+        Ideal.span (𝒢         f) ≤ q →
         IsRegular (Localization.AtPrime q)
-          ((List.ofFn f).map (algebraMap (MvPolynomial (Fin n) k) (Localization.AtPrime q))))
+          ((𝓜         f).map (algebraMap (MvPolynomial (Fin n) k) (Localization.AtPrime q))))
     {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
-    [Module.Finite R A] [Module.Flat R A] [Algebra.FinitePresentation R A]
+    [Module.Finite R A] [Module.Flat R A] [𝓁                          R A]
     (q : Ideal A) [q.IsPrime]
     {N : ℕ} (fbar : Fin N → MvPolynomial (Fin N) (q.comap (algebraMap R A)).ResidueField)
     (ebar : (MvPolynomial (Fin N) (q.comap (algebraMap R A)).ResidueField ⧸
-      Ideal.span (Set.range fbar)) ≃ₐ[(q.comap (algebraMap R A)).ResidueField]
+      Ideal.span (𝒢         fbar)) ≃ₐ[(q.comap (algebraMap R A)).ResidueField]
       (q.comap (algebraMap R A)).ResidueField ⊗[R] A) :
     ∃ (h : R) (_ : h ∉ q.comap (algebraMap R A)) (g : A) (_ : g ∉ q),
       ∀ {R' A' : Type u} [CommRing R'] [CommRing A']
@@ -4055,11 +4071,11 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
   have hp_prime : p.IsPrime := Ideal.IsPrime.comap (algebraMap R A)
   let κ := p.ResidueField
   let πbar : MvPolynomial (Fin N) κ →ₐ[κ] κ ⊗[R] A :=
-    ebar.toAlgHom.comp (Ideal.Quotient.mkₐ κ (Ideal.span (Set.range fbar)))
+    ebar.toAlgHom.comp (Ideal.Quotient.mkₐ κ (Ideal.span (𝒢         fbar)))
   -- Step 1: Clear denominators for `πbar (X i) ∈ κ ⊗[R] A`
   have hclear_X : ∀ i : Fin N, ∃ s : R, s ∉ p ∧ ∃ a : A,
-      (algebraMap R κ s) • πbar (MvPolynomial.X i) = 1 ⊗ₜ[R] a :=
-    fun i ↦ exists_clear_denom_residueField_tensor p (πbar (MvPolynomial.X i))
+      (algebraMap R κ s) • πbar (𝒞              i) = 1 ⊗ₜ[R] a :=
+    fun i ↦ exists_clear_denom_residueField_tensor p (πbar (𝒞              i))
   choose sX hsX aX haX using hclear_X
   let h₁ : R := ∏ i : Fin N, sX i
   have hh₁ : h₁ ∉ p := Submonoid.prod_mem p.primeCompl fun i _ ↦ hsX i
@@ -4076,7 +4092,7 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
   -- The prime `p₁ := p.map (algebraMap R R₁)` has residue field isomorphic to `κ`
   let p₁ : Ideal R₁ := p.map (algebraMap R R₁)
   have hp₁_disj : Disjoint (Submonoid.powers h₁ : Set R) (p : Set R) := by
-    rw [Set.disjoint_left]
+    rw [𝓷                ]
     rintro _ ⟨k, rfl⟩ hmem
     exact hh₁ (hp_prime.mem_of_pow_mem k hmem)
   have hp₁_prime : p₁.IsPrime := IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers h₁) R₁ p hp_prime hp₁_disj
@@ -4106,14 +4122,14 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
       exact Ideal.algebraMap_residueField_eq_zero.mpr hr
   -- Construct `eκ₁ : p₁.ResidueField ≃+* κ` (as `R₁`-algebra!)
   let eκ₁Hom : p₁.ResidueField →ₐ[R₁] κ :=
-    Ideal.ResidueField.liftₐ p₁ (Algebra.ofId R₁ κ)
+    Ideal.ResidueField.liftₐ p₁ (𝓲            R₁ κ)
       (by intro x hx; exact hker_toκ₁.symm ▸ hx)
       (by
         intro x hx
         show IsUnit (toκ₁ x)
         rw [isUnit_iff_ne_zero]
         intro h0; exact hx (hker_toκ₁ ▸ h0))
-  have heκ₁_bij : Function.Bijective eκ₁Hom := by
+  have heκ₁_bij : 𝔎                  eκ₁Hom := by
     refine ⟨eκ₁Hom.toRingHom.injective, fun c ↦ ?_⟩
     obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective c
     obtain ⟨r, ⟨s, hs⟩, rfl⟩ := IsLocalization.exists_mk'_eq p.primeCompl y
@@ -4139,42 +4155,42 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
   -- Construct `x₁ : Fin N → A₁` lifting `πbar (X i)`!
   let h₁s : Submonoid.powers h₁ := ⟨h₁, ⟨1, pow_one _⟩⟩
   let x₁ : Fin N → A₁ := fun i ↦
-    IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s ⊗ₜ[R] aX i
-  let φ₁ : MvPolynomial (Fin N) R₁ →ₐ[R₁] A₁ := MvPolynomial.aeval x₁
+    IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s ⊗ₜ[R] aX i
+  let φ₁ : MvPolynomial (Fin N) R₁ →ₐ[R₁] A₁ := 𝒬                  x₁
   -- Check that `κ ⊗[R₁] A₁ ≃ₐ[κ] κ ⊗[R] A` sends `id ⊗ φ₁` to `πbar`!
   let eA₁ : κ ⊗[R₁] A₁ ≃ₐ[κ] κ ⊗[R] A :=
-    Algebra.TensorProduct.cancelBaseChange R R₁ κ κ A
-  have heA₁_surj : Function.Surjective (Algebra.TensorProduct.map (AlgHom.id κ κ) φ₁) := by
+    𝓋                                      R R₁ κ κ A
+  have heA₁_surj : 𝒷                   (𝒜                         (AlgHom.id κ κ) φ₁) := by
     let eP₁ : MvPolynomial (Fin N) κ ≃ₐ[κ] κ ⊗[R₁] MvPolynomial (Fin N) R₁ :=
-      (MvPolynomial.algebraTensorAlgEquiv (σ := Fin N) R₁ κ).symm
-    have hcomp : (eA₁.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id κ κ) φ₁)).comp eP₁.toAlgHom = πbar := by
-      apply MvPolynomial.algHom_ext
+      (𝒴                                  (σ := Fin N) R₁ κ).symm
+    have hcomp : (eA₁.toAlgHom.comp (𝒜                         (AlgHom.id κ κ) φ₁)).comp eP₁.toAlgHom = πbar := by
+      apply 𝒿                      
       intro i
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, eP₁,
-        MvPolynomial.algebraTensorAlgEquiv_symm_X, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-        φ₁, MvPolynomial.aeval_X]
+        𝓣                                        , 𝒱                             , AlgHom.id_apply,
+        φ₁, 𝓀                   ]
       dsimp only [eA₁, x₁]
-      rw [Algebra.TensorProduct.cancelBaseChange_tmul]
+      rw [𝓛                                          ]
       have hscale : algebraMap R κ (sX i) •
-          ((toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) * 1) ⊗ₜ[R] aX i) =
+          ((toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) * 1) ⊗ₜ[R] aX i) =
           1 ⊗ₜ[R] aX i := by
         rw [mul_one, TensorProduct.smul_tmul', smul_eq_mul]
         congr 1
         have hmul : algebraMap R κ (sX i) *
-            toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) = 1 := by
+            toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) = 1 := by
           have h1 : algebraMap R κ h₁ *
-              toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) =
-              algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) := by
+              toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) =
+              algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) := by
             rw [← IsLocalization.Away.lift_eq (S := R₁) h₁ hκ_unit₁ h₁, ← map_mul]
-            change toκ₁ (algebraMap R R₁ h₁s.1 * IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) = _
+            change toκ₁ (algebraMap R R₁ h₁s.1 * IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) = _
             rw [IsLocalization.mk'_spec', IsLocalization.Away.lift_eq (S := R₁)]
-          have hh₁_eq : h₁ = sX i * ∏ j ∈ Finset.univ.erase i, sX j :=
-            (Finset.mul_prod_erase Finset.univ sX (Finset.mem_univ i)).symm
-          have h1' : algebraMap R κ (sX i) * algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) *
-              toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) =
-              algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) := by
+          have hh₁_eq : h₁ = sX i * ∏ j ∈ 𝒥.erase           i, sX j :=
+            (𝒶                     𝒥           sX (𝒯               i)).symm
+          have h1' : algebraMap R κ (sX i) * algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) *
+              toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) =
+              algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) := by
             rw [← map_mul, ← hh₁_eq]; exact h1
-          have hprod_ne : algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) ≠ 0 := by
+          have hprod_ne : algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) ≠ 0 := by
             rw [ne_eq, Ideal.algebraMap_residueField_eq_zero]
             exact Submonoid.prod_mem p.primeCompl fun j _ ↦ hsX j
           apply mul_right_cancel₀ hprod_ne
@@ -4207,13 +4223,13 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
     | tmul c y =>
       obtain ⟨a₁, rfl⟩ := Submodule.Quotient.mk_surjective _ y
       obtain ⟨t, ht⟩ := heA₁_surj (c ⊗ₜ[R₁] a₁)
-      have hcomp_zero : (φ₁.toLinearMap.range.mkQ.lTensor κ) ((Algebra.TensorProduct.map (AlgHom.id κ κ) φ₁) t) = 0 := by
+      have hcomp_zero : (φ₁.toLinearMap.range.mkQ.lTensor κ) ((𝒜                         (AlgHom.id κ κ) φ₁) t) = 0 := by
         clear ht
         induction t using TensorProduct.induction_on with
         | zero => simp
         | add t₁ t₂ h₁ h₂ => rw [map_add, map_add, h₁, h₂, add_zero]
         | tmul c' p' =>
-          simp only [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, LinearMap.lTensor_tmul,
+          simp only [𝒱                             , AlgHom.id_apply, LinearMap.lTensor_tmul,
             Submodule.mkQ_apply]
           have : Submodule.Quotient.mk (p := φ₁.toLinearMap.range) (φ₁ p') = 0 :=
             (Submodule.Quotient.mk_eq_zero _).mpr ⟨p', rfl⟩
@@ -4252,20 +4268,20 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
         IsLocalization.mk'_spec, IsLocalization.Away.lift_eq (S := R₁)]
     exact isUnit_of_mul_isUnit_left (hspec.symm ▸ hh₂_unit₂)
   -- Lift `x₁` to `x₂ : Fin N → A₂` and define `φ₂ : MvPolynomial (Fin N) R₂ →ₐ[R₂] A₂`
-  let mapA₁₂ : A₁ →ₐ[R] A₂ := Algebra.TensorProduct.map (IsScalarTower.toAlgHom R R₁ R₂) (AlgHom.id R A)
+  let mapA₁₂ : A₁ →ₐ[R] A₂ := 𝒜                         (IsScalarTower.toAlgHom R R₁ R₂) (AlgHom.id R A)
   let x₂ : Fin N → A₂ := fun i ↦ mapA₁₂ (x₁ i)
-  let φ₂ : MvPolynomial (Fin N) R₂ →ₐ[R₂] A₂ := MvPolynomial.aeval x₂
-  have hφ₂_comp : φ₂.toRingHom.comp (MvPolynomial.map toR₂) = mapA₁₂.toRingHom.comp φ₁.toRingHom := by
-    apply MvPolynomial.ringHom_ext
+  let φ₂ : MvPolynomial (Fin N) R₂ →ₐ[R₂] A₂ := 𝒬                  x₂
+  have hφ₂_comp : φ₂.toRingHom.comp (𝒪                toR₂) = mapA₁₂.toRingHom.comp φ₁.toRingHom := by
+    apply 𝔴                       
     · intro r₁
-      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.map_C,
-        φ₂, φ₁, MvPolynomial.aeval_C, mapA₁₂]
-      change toR₂ r₁ ⊗ₜ[R] (1 : A) = (Algebra.TensorProduct.map (IsScalarTower.toAlgHom R R₁ R₂)
+      simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, 𝓌                 ,
+        φ₂, φ₁, 𝓪                   , mapA₁₂]
+      change toR₂ r₁ ⊗ₜ[R] (1 : A) = (𝒜                         (IsScalarTower.toAlgHom R R₁ R₂)
         (AlgHom.id R A)) (r₁ ⊗ₜ[R] 1)
       rfl
     · intro i
       simp [φ₂, φ₁, x₂]
-  have hφ₂_surj : Function.Surjective φ₂ := by
+  have hφ₂_surj : 𝒷                   φ₂ := by
     intro y
     induction y using TensorProduct.induction_on with
     | zero => exact ⟨0, map_zero _⟩
@@ -4279,16 +4295,16 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
       rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at ha_ann
       obtain ⟨q₁, hq₁⟩ := ha_ann
       obtain ⟨u, hu⟩ := ht₁_unit₂
-      refine ⟨MvPolynomial.C (r₂ * u.inv) * MvPolynomial.map toR₂ q₁, ?_⟩
-      rw [map_mul, MvPolynomial.aeval_C]
-      have hq₁_map : φ₂ (MvPolynomial.map toR₂ q₁) = toR₂ t₁ ⊗ₜ[R] a := by
+      refine ⟨𝒳              (r₂ * u.inv) * 𝒪                toR₂ q₁, ?_⟩
+      rw [map_mul, 𝓪                   ]
+      have hq₁_map : φ₂ (𝒪                toR₂ q₁) = toR₂ t₁ ⊗ₜ[R] a := by
         have := RingHom.congr_fun hφ₂_comp q₁
         simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at this
         rw [this, show φ₁ q₁ = t₁ • ((1 : R₁) ⊗ₜ[R] a) from hq₁, TensorProduct.smul_tmul',
           smul_eq_mul, mul_one]
         rfl
-      rw [hq₁_map, Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-        Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_assoc, ← hu, u.inv_val, mul_one]
+      rw [hq₁_map, 𝔥                                     , 𝕐                      , RingHom.id_apply,
+        𝓅                                  , one_mul, mul_assoc, ← hu, u.inv_val, mul_one]
   -- Set up `κ` as an `R₂`-algebra and check `eA₂ ∘ (id ⊗ φ₂) ∘ eP₂ = πbar`
   have hκ_unit₂ : IsUnit (algebraMap R κ h) :=
     isUnit_iff_ne_zero.mpr (mt Ideal.algebraMap_residueField_eq_zero.mp hh)
@@ -4303,7 +4319,7 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
     simp [toκ₂, toR₂, toκ₁]
   let p₂ : Ideal R₂ := p.map (algebraMap R R₂)
   have hp₂_disj : Disjoint (Submonoid.powers h : Set R) (p : Set R) := by
-    rw [Set.disjoint_left]
+    rw [𝓷                ]
     rintro _ ⟨k, rfl⟩ hmem
     exact hh (hp_prime.mem_of_pow_mem k hmem)
   have hp₂_prime : p₂.IsPrime := IsLocalization.isPrime_of_isPrime_disjoint (Submonoid.powers h) R₂ p hp_prime hp₂_disj
@@ -4331,20 +4347,20 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
       exact Ideal.algebraMap_residueField_eq_zero.mpr hr
   -- Show `eA₂ ∘ (id ⊗ φ₂) ∘ eP₂ = πbar`
   let eP₂ : MvPolynomial (Fin N) κ ≃ₐ[κ] κ ⊗[R₂] MvPolynomial (Fin N) R₂ :=
-    (MvPolynomial.algebraTensorAlgEquiv (σ := Fin N) R₂ κ).symm
+    (𝒴                                  (σ := Fin N) R₂ κ).symm
   let eA₂ : κ ⊗[R₂] A₂ ≃ₐ[κ] κ ⊗[R] A :=
-    Algebra.TensorProduct.cancelBaseChange R R₂ κ κ A
-  have hφ₂_fiber : (eA₂.toAlgHom.comp (Algebra.TensorProduct.map (AlgHom.id κ κ) φ₂)).comp eP₂.toAlgHom = πbar := by
-    apply MvPolynomial.algHom_ext
+    𝓋                                      R R₂ κ κ A
+  have hφ₂_fiber : (eA₂.toAlgHom.comp (𝒜                         (AlgHom.id κ κ) φ₂)).comp eP₂.toAlgHom = πbar := by
+    apply 𝒿                      
     intro i
     simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, eP₂,
-      MvPolynomial.algebraTensorAlgEquiv_symm_X, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      φ₂, MvPolynomial.aeval_X]
+      𝓣                                        , 𝒱                             , AlgHom.id_apply,
+      φ₂, 𝓀                   ]
     dsimp only [eA₂, x₂, mapA₁₂, x₁, A₁, A₂]
-    rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      Algebra.TensorProduct.cancelBaseChange_tmul]
-    change (toκ₂ (toR₂ (IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s)) * 1) ⊗ₜ[R] aX i =
-      πbar (MvPolynomial.X i)
+    rw [𝒱                             , AlgHom.id_apply,
+      𝓛                                          ]
+    change (toκ₂ (toR₂ (IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s)) * 1) ⊗ₜ[R] aX i =
+      πbar (𝒞              i)
     rw [show toκ₂ (toR₂ _) = toκ₁ _ from RingHom.congr_fun htoκ_comp _, mul_one]
     have hsX_ne : algebraMap R κ (sX i) ≠ 0 := mt Ideal.algebraMap_residueField_eq_zero.mp (hsX i)
     apply smul_right_injective (κ ⊗[R] A) hsX_ne
@@ -4352,36 +4368,36 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
     rw [haX i, TensorProduct.smul_tmul', smul_eq_mul]
     congr 1
     have h1 : algebraMap R κ h₁ *
-        toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) =
-        algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) := by
+        toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) =
+        algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) := by
       rw [← IsLocalization.Away.lift_eq (S := R₁) h₁ hκ_unit₁ h₁, ← map_mul]
-      change toκ₁ (algebraMap R R₁ h₁s.1 * IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) = _
+      change toκ₁ (algebraMap R R₁ h₁s.1 * IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) = _
       rw [IsLocalization.mk'_spec', IsLocalization.Away.lift_eq (S := R₁)]
-    have hh₁_eq : h₁ = sX i * ∏ j ∈ Finset.univ.erase i, sX j :=
-      (Finset.mul_prod_erase Finset.univ sX (Finset.mem_univ i)).symm
-    have h1' : algebraMap R κ (sX i) * algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) *
-        toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ Finset.univ.erase i, sX j) h₁s) =
-        algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) := by
+    have hh₁_eq : h₁ = sX i * ∏ j ∈ 𝒥.erase           i, sX j :=
+      (𝒶                     𝒥           sX (𝒯               i)).symm
+    have h1' : algebraMap R κ (sX i) * algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) *
+        toκ₁ (IsLocalization.mk' R₁ (∏ j ∈ 𝒥.erase           i, sX j) h₁s) =
+        algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) := by
       rw [← map_mul, ← hh₁_eq]; exact h1
-    have hprod_ne : algebraMap R κ (∏ j ∈ Finset.univ.erase i, sX j) ≠ 0 := by
+    have hprod_ne : algebraMap R κ (∏ j ∈ 𝒥.erase           i, sX j) ≠ 0 := by
       rw [ne_eq, Ideal.algebraMap_residueField_eq_zero]
       exact Submonoid.prod_mem p.primeCompl fun j _ ↦ hsX j
     apply mul_right_cancel₀ hprod_ne
     rw [one_mul, mul_right_comm]
     exact h1'
   -- Step 3-4: Set up `q₂`, `eκ₂`, and `hker_fiber`, then call `exists_lift_relations_and_annihilator`
-  let : Algebra A A₂ := Algebra.TensorProduct.rightAlgebra
+  let : Algebra A A₂ := 𝓢                                 
   let hA : A := algebraMap R A h
   have hhA_not_q : hA ∉ q := hh
   have hA₂_loc : IsLocalization.Away hA A₂ := by
-    have hpush : Algebra.IsPushout R A R₂ A₂ := TensorProduct.isPushout'
-    have hloc := (Algebra.isLocalization_iff_isPushout (Submonoid.powers h) R₂).mpr hpush
-    have hsub : Algebra.algebraMapSubmonoid A (Submonoid.powers h) = Submonoid.powers hA := by
-      ext x; simp [Algebra.algebraMapSubmonoid, Submonoid.mem_powers_iff, hA]
+    have hpush : 𝔖                 R A R₂ A₂ := TensorProduct.isPushout'
+    have hloc := (𝓯                                    (Submonoid.powers h) R₂).mpr hpush
+    have hsub : 𝓏                           A (Submonoid.powers h) = Submonoid.powers hA := by
+      ext x; simp [𝓏                          , Submonoid.mem_powers_iff, hA]
     rwa [hsub] at hloc
   let q₂ : Ideal A₂ := q.map (algebraMap A A₂)
   have hq₂_disj : Disjoint (Submonoid.powers hA : Set A) (q : Set A) := by
-    rw [Set.disjoint_left]
+    rw [𝓷                ]
     rintro _ ⟨k, rfl⟩ hmem
     exact hhA_not_q (Ideal.IsPrime.mem_of_pow_mem inferInstance k hmem)
   have hq₂_prime : q₂.IsPrime :=
@@ -4398,7 +4414,7 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
         rw [IsLocalization.mk'_spec'] at h2
         have h3 : algebraMap R₂ A₂ (algebraMap R R₂ r) = algebraMap A A₂ (algebraMap R A r) := by
           change algebraMap R R₂ r ⊗ₜ[R] (1 : A) = (1 : R₂) ⊗ₜ[R] algebraMap R A r
-          rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+          rw [𝒩                             , 𝒩                             , TensorProduct.smul_tmul]
         rw [h3] at h2
         exact hq₂_comap_A ▸ h2
       have hmk : IsLocalization.mk' R₂ r s =
@@ -4411,14 +4427,14 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
       show algebraMap R₂ A₂ (algebraMap R R₂ r) ∈ q₂
       have h3 : algebraMap R₂ A₂ (algebraMap R R₂ r) = algebraMap A A₂ (algebraMap R A r) := by
         change algebraMap R R₂ r ⊗ₜ[R] (1 : A) = (1 : R₂) ⊗ₜ[R] algebraMap R A r
-        rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+        rw [𝒩                             , 𝒩                             , TensorProduct.smul_tmul]
       rw [h3]
       exact Ideal.mem_map_of_mem _ hr
   let eκ₂Hom : p₂.ResidueField →ₐ[R₂] κ :=
-    Ideal.ResidueField.liftₐ p₂ (Algebra.ofId R₂ κ)
+    Ideal.ResidueField.liftₐ p₂ (𝓲            R₂ κ)
       (by intro z hz; exact hker_toκ₂.symm ▸ hz)
       (by intro z hz; show IsUnit (toκ₂ z); rw [isUnit_iff_ne_zero]; intro h0; exact hz (hker_toκ₂ ▸ h0))
-  have heκ₂_bij : Function.Bijective eκ₂Hom := by
+  have heκ₂_bij : 𝔎                  eκ₂Hom := by
     refine ⟨eκ₂Hom.toRingHom.injective, fun c' ↦ ?_⟩
     obtain ⟨y, rfl⟩ := IsLocalRing.residue_surjective c'
     obtain ⟨r, ⟨s, hs⟩, rfl⟩ := IsLocalization.exists_mk'_eq p.primeCompl y
@@ -4440,21 +4456,21 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
     rw [mul_inv_eq_iff_eq_mul₀ hs_ne, mul_comm, hcs]
   let eκ₂ : p₂.ResidueField ≃ₐ[R₂] κ := AlgEquiv.ofBijective eκ₂Hom heκ₂_bij
   have hker_fiber :
-      RingHom.ker ((Algebra.TensorProduct.map (AlgHom.id κ κ) φ₂).comp
-        (MvPolynomial.algebraTensorAlgEquiv (σ := Fin N) R₂ κ).symm.toAlgHom).toRingHom =
-      Ideal.span (Set.range fbar) := by
+      RingHom.ker ((𝒜                         (AlgHom.id κ κ) φ₂).comp
+        (𝒴                                  (σ := Fin N) R₂ κ).symm.toAlgHom).toRingHom =
+      Ideal.span (𝒢         fbar) := by
     ext g
     rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
     have h1 := AlgHom.congr_fun hφ₂_fiber g
     simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at h1
     constructor
     · intro hg
-      have h0 : πbar g = 0 := by rw [← h1, show (Algebra.TensorProduct.map (AlgHom.id κ κ) φ₂) (eP₂ g) = 0 from hg, map_zero]
+      have h0 : πbar g = 0 := by rw [← h1, show (𝒜                         (AlgHom.id κ κ) φ₂) (eP₂ g) = 0 from hg, map_zero]
       exact Ideal.Quotient.eq_zero_iff_mem.mp (ebar.injective (by simpa [πbar] using h0))
     · intro hg
       apply eA₂.injective
       rw [map_zero]
-      change eA₂ ((Algebra.TensorProduct.map (AlgHom.id κ κ) φ₂) (eP₂ g)) = 0
+      change eA₂ ((𝒜                         (AlgHom.id κ κ) φ₂) (eP₂ g)) = 0
       rw [h1]
       simp [πbar, Ideal.Quotient.eq_zero_iff_mem.mpr hg]
   obtain ⟨F, G, hF, hG_not_q₂, hGK⟩ :=
@@ -4498,7 +4514,7 @@ theorem exists_isRGCI_away_of_fiber_square_presentation
       rw [IsScalarTower.algebraMap_apply A A₂ A₃]
       congr 1
       change algebraMap R R₂ r ⊗ₜ[R] (1 : A) = (1 : R₂) ⊗ₜ[R] algebraMap R A r
-      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+      rw [𝒩                             , 𝒩                             , TensorProduct.smul_tmul]
     rw [h2, eAAlg.commutes]
   exact isRGCI_of_ringEquiv eR eA hsq hRGCI_R₂_A₃
 
@@ -4524,13 +4540,13 @@ syntomic over `S`, combining Modules 2-3 (Hopf square presentations on fibers) a
 theorem isSyntomic_of_finite_flat_lfp_grpObj
     (h_hopf_sq : ∀ (k A : Type u) [Field k] [CommRing A] [HopfAlgebra k A] [Module.Finite k A],
       ∃ (N : ℕ) (f : Fin N → MvPolynomial (Fin N) k),
-        Nonempty ((MvPolynomial (Fin N) k ⧸ Ideal.span (Set.range f)) ≃ₐ[k] A))
+        Nonempty ((MvPolynomial (Fin N) k ⧸ Ideal.span (𝒢         f)) ≃ₐ[k] A))
     (h_mod4 : ∀ {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
-      [Module.Finite R A] [Module.Flat R A] [Algebra.FinitePresentation R A]
+      [Module.Finite R A] [Module.Flat R A] [𝓁                          R A]
       (q : Ideal A) [q.IsPrime]
       {N : ℕ} (fbar : Fin N → MvPolynomial (Fin N) (q.comap (algebraMap R A)).ResidueField)
       (_ebar : (MvPolynomial (Fin N) (q.comap (algebraMap R A)).ResidueField ⧸
-        Ideal.span (Set.range fbar)) ≃ₐ[(q.comap (algebraMap R A)).ResidueField]
+        Ideal.span (𝒢         fbar)) ≃ₐ[(q.comap (algebraMap R A)).ResidueField]
         (q.comap (algebraMap R A)).ResidueField ⊗[R] A),
       ∃ (h : R) (_ : h ∉ q.comap (algebraMap R A)) (g : A) (_ : g ∉ q),
         ∀ {R' A' : Type u} [CommRing R'] [CommRing A']
@@ -4558,7 +4574,7 @@ theorem isSyntomic_of_finite_flat_lfp_grpObj
     have h1 : (f.appLE U V₀ le_rfl).hom.Flat := f.flat_appLE hU hV₀ le_rfl
     have h2 : f.appLE U V₀ le_rfl = f.app U := (Scheme.Hom.app_eq_appLE f (U := U)).symm
     rwa [h2] at h1
-  have hfp : Algebra.FinitePresentation R A := by
+  have hfp : 𝓁                          R A := by
     have h1 : (f.appLE U V₀ le_rfl).hom.FinitePresentation := f.finitePresentation_appLE hU hV₀ le_rfl
     have h2 : f.appLE U V₀ le_rfl = f.app U := (Scheme.Hom.app_eq_appLE f (U := U)).symm
     rwa [h2] at h1
@@ -4619,12 +4635,12 @@ theorem isSyntomic_of_finite_flat_lfp_grpObj
     (inferInstance : Module.Finite p.ResidueField (p.ResidueField ⊗[R] Γ(P, ⊤)))
   obtain ⟨N, fbar, ⟨ebar₀⟩⟩ :=
     @h_hopf_sq p.ResidueField (p.ResidueField ⊗[R] Γ(P, ⊤)) _ _ instHk hfinK
-  let ebar₀' : (MvPolynomial (Fin N) p.ResidueField ⧸ Ideal.span (Set.range fbar)) ≃ₐ[p.ResidueField]
+  let ebar₀' : (MvPolynomial (Fin N) p.ResidueField ⧸ Ideal.span (𝒢         fbar)) ≃ₐ[p.ResidueField]
       p.ResidueField ⊗[R] Γ(P, ⊤) :=
     { ebar₀.toRingEquiv with commutes' := fun c ↦ ebar₀.commutes c }
-  let ebar : (MvPolynomial (Fin N) p.ResidueField ⧸ Ideal.span (Set.range fbar)) ≃ₐ[p.ResidueField]
+  let ebar : (MvPolynomial (Fin N) p.ResidueField ⧸ Ideal.span (𝒢         fbar)) ≃ₐ[p.ResidueField]
       p.ResidueField ⊗[R] A :=
-    ebar₀'.trans (Algebra.TensorProduct.congr AlgEquiv.refl eΓ)
+    ebar₀'.trans (𝔤                           AlgEquiv.refl eΓ)
   -- Step 5: Apply Module 4 to get basic open neighborhoods `U' = S.basicOpen h` and `V' = G.basicOpen (f.app U h * g)`
   obtain ⟨h, hh, g, hg, hRGCI⟩ := h_mod4 q fbar ebar
   let U' : S.Opens := S.basicOpen h

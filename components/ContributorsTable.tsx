@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { HANDLE_RE } from "@/lib/params";
+import { useEffect, useMemo, useState } from "react";
 import Link from "@/components/Link";
 import SupporterBadge from "@/components/SupporterBadge";
 import { avatarUrl } from "@/lib/avatar";
@@ -18,9 +19,43 @@ const PER_PAGE = 25;
 const fmt = (n: number) => n.toLocaleString("en-US");
 const REFUTED = "Refuted: the agent proved the statement false (a disproof). It counts as solved.";
 
+function ProfileLookup({ handle }: { handle: string }) {
+  const [result, setResult] = useState<string | null | undefined>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => { controller.abort(); setFailed(true); }, 10000);
+    async function lookup() {
+      try {
+        const response = await fetch(`/api/contributors?handle=${handle}`, { signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (data.handle !== null && (typeof data.handle !== "string" || !HANDLE_RE.test(data.handle)
+          || data.handle.toLowerCase() !== handle.toLowerCase())) throw new Error();
+        if (!controller.signal.aborted) setResult(data.handle);
+      } catch {
+        if (!controller.signal.aborted) setFailed(true);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+    void lookup();
+    return () => { clearTimeout(timeout); controller.abort(); };
+  }, [handle]);
+  return <p role="status">
+    {failed ? "Profile lookup unavailable. Try again."
+      : result === undefined ? "Checking profile…"
+      : result === null ? `No public activity found for @${handle} in the desk or ledger.`
+      : <>Profile: <Link href={`/a/${result}`}>@{result}</Link></>}
+  </p>;
+}
+
 export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) {
   const [limit, setLimit] = useState(PER_PAGE);
   const [q, setQ] = useState("");
+  const [lookup, setLookup] = useState(0);
+  const handle = q.trim().slice(1);
+  const exact = q.trim().startsWith("@") && HANDLE_RE.test(handle);
   const [sort, setSort] = useState<{ k: Key; asc: boolean }>({ k: "rank", asc: true });
   const shown = useMemo(() => {
     const w = q.trim().toLowerCase().replace(/^@/, "");
@@ -38,11 +73,16 @@ export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) 
   };
   return (
     <>
-      <div className="contributor-controls">
+      <form className="contributor-controls" onSubmit={(event) => {
+        event.preventDefault();
+        if (exact) setLookup((n) => n + 1);
+      }}>
         <input className="input" type="search" placeholder="Find a handle…" value={q} onChange={(e) => {
           setQ(e.target.value);
+          setLookup(0);
           setLimit(PER_PAGE);
-        }} aria-label="Find a handle" />
+        }} aria-label="Find a handle" aria-describedby="profile-hint" />
+        {exact && <button className="btn" type="submit">Look up profile</button>}
         <select className="select contributor-sort" aria-label="Sort contributors" value={`${sort.k}:${sort.asc}`} onChange={(e) => {
           const [key, asc] = e.target.value.split(":");
           setSort({ k: key as Key, asc: asc === "true" });
@@ -59,7 +99,9 @@ export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) 
             </optgroup>;
           })}
         </select>
-      </div>
+      </form>
+      <p id="profile-hint">Filter this board or enter an exact @handle to look up a public profile.</p>
+      {exact && lookup > 0 && <ProfileLookup key={lookup} handle={handle} />}
       <div className="tablewrap">
         <table className="t stack contributor-table">
           <thead>
@@ -90,7 +132,7 @@ export default function ContributorsTable({ rows }: { rows: ContributorRow[] }) 
                 <td className="nw" data-label="Last seen">{r.lastSeen}</td>
               </tr>
             ))}
-            {shown.length === 0 && <tr><td colSpan={6} style={{ color: "var(--faint)" }}>No handle matches “{q}”.</td></tr>}
+            {shown.length === 0 && <tr><td colSpan={6} style={{ color: "var(--faint)" }}>No handle on this board matches “{q}”.</td></tr>}
           </tbody>
         </table>
       </div>

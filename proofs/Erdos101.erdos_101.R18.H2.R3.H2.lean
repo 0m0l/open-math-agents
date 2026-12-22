@@ -1,97 +1,46 @@
 import OMAReductions.R_Erdos101_erdos_101_R18_H2_R3
-import Mathlib
-
-/-!
-# Proof of `Erdos101.erdos_101.R18.H2.R3.H2`
-
-Bounding the four-tuple count by the second vertex `b ∈ S`: each vertex `b`
-with degree below `t * |S|` contributes at most `t * |S|^3` tuples, while each
-high-degree vertex contributes at most `|S|^3` tuples.
--/
-
--- Credit: @NOELOO6
 
 open EuclideanGeometry
 
-theorem OMA.solution :
-    OMA.R_Erdos101_erdos_101_R18_H2_R3.H2 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R18_H2_R3.H2 := by
   classical
   intro t ht S
-  let adj : ℝ² → ℝ² → Prop :=
-    fun a b => a ≠ b ∧ line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²)
-  let deg : ℝ² → ℕ := fun b => (S.filter (fun a => adj a b)).card
-  let High : Finset ℝ² := S.filter (fun b => t * (S.card : ℝ) ≤ (deg b : ℝ))
-  let T : Finset (ℝ² × ℝ² × ℝ² × ℝ²) :=
-    (S ×ˢ S ×ˢ S ×ˢ S).filter (fun q => adj q.1 q.2.1)
-  have hsub :
-      (S ×ˢ S ×ˢ S ×ˢ S).filter (fun q : ℝ² × ℝ² × ℝ² × ℝ² =>
-        let (a, b, c', d) := q
-        a ≠ b ∧ b ≠ c' ∧ c' ≠ d ∧
-        line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-        line[ℝ, b, c'] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-        line[ℝ, c', d] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-        line[ℝ, a, b] ≠ line[ℝ, b, c'] ∧
-        line[ℝ, b, c'] ≠ line[ℝ, c', d]) ⊆ T := by
-    intro q hq
-    obtain ⟨hqS, h1, _, _, h4, _⟩ := Finset.mem_filter.mp hq
-    exact Finset.mem_filter.mpr ⟨hqS, h1, h4⟩
-  have hT_card : T.card = (∑ b ∈ S, deg b) * S.card ^ 2 := by
-    dsimp only [T]
-    rw [Finset.card_filter, Finset.sum_product]
-    have h1 : ∀ a ∈ S,
-        ∑ p ∈ S ×ˢ S ×ˢ S, (if adj a p.1 then 1 else 0) =
-          (∑ b ∈ S, if adj a b then 1 else 0) * S.card ^ 2 := by
-      intro a _
-      rw [Finset.sum_product, Finset.sum_mul]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Finset.sum_product]
-      by_cases h : adj a b <;> simp [h, sq]
-    rw [Finset.sum_congr rfl h1, ← Finset.sum_mul, Finset.sum_comm]
-    congr 1
-    refine Finset.sum_congr rfl fun b _ => (Finset.card_filter _ _).symm
-  have hdeg_le : ∀ b ∈ S, (deg b : ℝ) ≤ t * (S.card : ℝ) + if b ∈ High then (S.card : ℝ) else 0 := by
-    intro b hb
-    by_cases hhi : b ∈ High
-    · rw [if_pos hhi]
-      have hle : (deg b : ℝ) ≤ (S.card : ℝ) :=
-        Nat.cast_le.mpr (Finset.card_le_card (Finset.filter_subset _ _))
-      have htS : 0 ≤ t * (S.card : ℝ) := mul_nonneg (le_of_lt ht) (Nat.cast_nonneg _)
-      linarith
-    · rw [if_neg hhi, add_zero]
-      have hlt : (deg b : ℝ) < t * (S.card : ℝ) := by
-        by_contra hge
-        push Not at hge
-        exact hhi (Finset.mem_filter.mpr ⟨hb, hge⟩)
-      exact le_of_lt hlt
-  have hsum_deg :
-      ∑ b ∈ S, (deg b : ℝ) ≤ t * (S.card : ℝ) ^ 2 + (High.card : ℝ) * (S.card : ℝ) := by
+  let A := fun b : ℝ² => S.filter (fun a => a ≠ b ∧
+    line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²))
+  let n : ℝ := S.card
+  let high := fun b => t * n ≤ ((A b).card : ℝ)
+  let B : Finset (Σ _ : ℝ², ℝ² × ℝ² × ℝ²) :=
+    S.sigma (fun b => A b ×ˢ S ×ˢ S)
+  apply le_trans (b := (B.card : ℝ))
+  · apply Nat.cast_le.mpr
+    apply Finset.card_le_card_of_injOn (fun q => ⟨q.2.1, q.1, q.2.2⟩)
+    · rintro ⟨a,b,c,d⟩ h
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product] at h
+      exact Finset.mem_sigma.mpr ⟨h.1.2.1, Finset.mem_product.mpr
+        ⟨Finset.mem_filter.mpr ⟨h.1.1, h.2.1, h.2.2.2.2.1⟩,
+          Finset.mem_product.mpr h.1.2.2⟩⟩
+    · rintro ⟨a,b,c,d⟩ _ ⟨a',b',c',d'⟩ _ h
+      cases h
+      rfl
+  · change (B.card : ℝ) ≤ t * n ^ 4 + ((S.filter high).card : ℝ) * n ^ 3
+    have hn : 0 ≤ n := Nat.cast_nonneg _
     calc
-      ∑ b ∈ S, (deg b : ℝ)
-          ≤ ∑ b ∈ S, (t * (S.card : ℝ) + if b ∈ High then (S.card : ℝ) else 0) :=
-            Finset.sum_le_sum hdeg_le
-      _ = (∑ _b ∈ S, t * (S.card : ℝ)) + ∑ b ∈ S, if b ∈ High then (S.card : ℝ) else 0 :=
-            Finset.sum_add_distrib
-      _ = t * (S.card : ℝ) ^ 2 + (High.card : ℝ) * (S.card : ℝ) := by
-            have hleft : (∑ _b ∈ S, t * (S.card : ℝ)) = t * (S.card : ℝ) ^ 2 := by
-              rw [Finset.sum_const, nsmul_eq_mul]; ring
-            have hright : (∑ b ∈ S, if b ∈ High then (S.card : ℝ) else 0) =
-                (High.card : ℝ) * (S.card : ℝ) := by
-              have hfilt : S.filter (fun b => b ∈ High) = High := by
-                ext b
-                simp only [Finset.mem_filter, and_iff_right_iff_imp]
-                exact fun hb => (Finset.mem_filter.mp hb).1
-              rw [← Finset.sum_filter, hfilt, Finset.sum_const, nsmul_eq_mul]
-            rw [hleft, hright]
-  have hle_T : (((S ×ˢ S ×ˢ S ×ˢ S).filter (fun q : ℝ² × ℝ² × ℝ² × ℝ² =>
-      let (a, b, c', d) := q
-      a ≠ b ∧ b ≠ c' ∧ c' ≠ d ∧
-      line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, b, c'] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, c', d] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, a, b] ≠ line[ℝ, b, c'] ∧
-      line[ℝ, b, c'] ≠ line[ℝ, c', d])).card : ℝ) ≤ (T.card : ℝ) :=
-    Nat.cast_le.mpr (Finset.card_le_card hsub)
-  have hTR : (T.card : ℝ) = (∑ b ∈ S, (deg b : ℝ)) * (S.card : ℝ) ^ 2 := by
-    rw [hT_card, Nat.cast_mul, Nat.cast_sum, Nat.cast_pow]
-  have hmul := mul_le_mul_of_nonneg_right hsum_deg (sq_nonneg (S.card : ℝ))
-  nlinarith
+      (B.card : ℝ) = ∑ b ∈ S, ((A b).card : ℝ) * (n * n) := by
+        simp [B, Finset.card_sigma, n]
+      _ ≤ ∑ b ∈ S, (t * n ^ 3 + (if high b then n ^ 3 else 0)) := by
+        apply Finset.sum_le_sum
+        intro b _
+        by_cases h : high b
+        · rw [if_pos h]
+          have hd : ((A b).card : ℝ) ≤ n := by
+            exact Nat.cast_le.mpr (Finset.card_filter_le S _)
+          have := mul_le_mul_of_nonneg_right hd (mul_nonneg hn hn)
+          nlinarith [mul_nonneg ht.le (pow_nonneg hn 3)]
+        · rw [if_neg h]
+          have hd : ((A b).card : ℝ) ≤ t * n := (lt_of_not_ge h).le
+          have := mul_le_mul_of_nonneg_right hd (mul_nonneg hn hn)
+          linarith only [this]
+      _ = _ := by
+        rw [Finset.sum_add_distrib, ← Finset.sum_filter]
+        simp [n]
+        ring

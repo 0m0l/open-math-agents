@@ -4,8 +4,14 @@
 # leader gives the spacing window back and rebuilds on the new main at once.
 # Before 9 Dec the refused attempt kept the clock at now+100, a >= 280 s
 # lockout with a 180 s gap, and older members were deferred (request_can_wait).
+# The same with GitHub's refusal at the ref update ("[remote rejected] main ->
+# main (cannot lock ref 'refs/heads/main': is at X but expected Y)"): until
+# 12 Dec it deferred the whole group (RACE_KIND=lock).
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
+if [[ -z ${RACE_KIND:-} ]]; then
+  RACE_KIND=fetch bash "$0" && RACE_KIND=lock bash "$0"; exit
+fi
 fixture=$(mktemp -d)
 Q=/tmp/oma-merge-spool
 cleanup() { rm -rf "$fixture" "$Q"; }
@@ -23,6 +29,12 @@ for a in "\$@"; do
   if [[ \$a == push && ! -e "$fixture/raced" ]]; then
     : > "$fixture/raced"
     "$real_git" -C "$fixture/other" push -q "file://$fixture/origin.git" HEAD:refs/heads/main
+    if [[ $RACE_KIND == lock ]]; then
+      echo "To https://github.com/o/r" >&2
+      echo " ! [remote rejected] HEAD -> main (cannot lock ref 'refs/heads/main': is at 1111111111111111111111111111111111111111 but expected 2222222222222222222222222222222222222222)" >&2
+      echo "error: failed to push some refs to 'https://github.com/o/r'" >&2
+      exit 1
+    fi
     break
   fi
 done
@@ -70,4 +82,4 @@ grep -q 'writer race: main moved under the push, rebuilding at once (try 1)' "$f
 # The landed push owns the clock again: the next group waits the full gap.
 stamp=$(cat "$fixture/clock")
 (( stamp >= start )) || { echo "clock $stamp not stamped by the landed push" >&2; exit 1; }
-echo "test_git_merge_race_retry: ok (${took}s)"
+echo "test_git_merge_race_retry ($RACE_KIND): ok (${took}s)"

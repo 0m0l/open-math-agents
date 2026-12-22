@@ -1,86 +1,72 @@
 import OMAStatements.S_mo_125374
 
-open OMA.S_mo_125374 Finset
-open scoped BigOperators
+namespace OMA.S_mo_125374.Helper
 
-namespace FlatHermite
+theorem integ (a b : ℝ) :
+    (∫ x in (0:ℝ)..1, ((2*a-b) + 3*(b-a)*x)^2) = a^2 - a*b + b^2 := by
+  have hd : ∀ x ∈ Set.uIcc (0:ℝ) 1, HasDerivAt
+      (fun x : ℝ => (2*a-b)^2*x + (2*a-b)*(3*(b-a))*x^2 + (3*(b-a))^2*x^3/3)
+      (((2*a-b) + 3*(b-a)*x)^2) x := by
+    intro x _
+    have := ((((hasDerivAt_id x).const_mul ((2*a-b)^2)).add
+      (((hasDerivAt_id x).pow 2).const_mul ((2*a-b)*(3*(b-a))))).add
+      ((((hasDerivAt_id x).pow 3).const_mul ((3*(b-a))^2)).div_const 3))
+    exact this.congr_deriv (by simp; ring)
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd]
+  · ring
+  · exact (by fun_prop : Continuous fun x : ℝ => ((2*a-b) + 3*(b-a)*x)^2).intervalIntegrable _ _
 
-theorem derivatives (s l r u : ℝ) :
-    HasDerivAt (hermite s l r) (hermiteSlope s l r u) u ∧
-      HasDerivAt (hermiteSlope s l r) (accel s l r u) u := by
-  have hu : HasDerivAt (fun x : ℝ => x) 1 u := hasDerivAt_id u
-  constructor
-  · unfold hermite hermiteSlope
-    convert ((hu.const_mul l).add ((hu.pow 2).const_mul (3*s-2*l-r))).add
-      ((hu.pow 3).const_mul (l+r-2*s)) using 1 <;> first | rfl | ring
-  · unfold hermiteSlope accel
-    convert (((hu.const_mul (2*(3*s-2*l-r))).const_add l).add
-      ((hu.pow 2).const_mul (3*(l+r-2*s)))) using 1 <;> first | rfl | ring
+end OMA.S_mo_125374.Helper
 
-theorem endpoint_data (s l r : ℝ) :
-    hermite s l r 0 = 0 ∧ hermite s l r 1 = s ∧
-      hermiteSlope s l r 0 = l ∧ hermiteSlope s l r 1 = r := by
-  unfold hermite hermiteSlope
-  exact ⟨by ring, by ring, by ring, by ring⟩
-
-private theorem affine_energy (a b : ℝ) :
-    (∫ x in (0:ℝ)..1, (a+b*x)^2) = a^2+a*b+b^2/3 := by
-  let P := fun x : ℝ => a^2*x + (a*b)*x^2 + (b^2/3)*x^3
-  have hP (x : ℝ) : HasDerivAt P ((a+b*x)^2) x := by
-    have hx : HasDerivAt (fun y : ℝ => y) 1 x := hasDerivAt_id x
-    dsimp [P]
-    convert (((hx.const_mul (a^2)).add ((hx.pow 2).const_mul (a*b))).add
-      ((hx.pow 3).const_mul (b^2/3))) using 1 <;> first | rfl | ring
-  have hI : IntervalIntegrable (fun x : ℝ => (a+b*x)^2) MeasureTheory.volume 0 1 :=
-    (show Continuous (fun x : ℝ => (a+b*x)^2) by fun_prop).intervalIntegrable _ _
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hP x) hI]
-  dsimp [P]
-  ring
-
-private theorem hermite_energy (s d e : ℝ) :
-    (∫ x in (0:ℝ)..1, (accel s (s-d/2) (s+e/2) x)^2) = d^2-d*e+e^2 := by
-  unfold accel
-  rw [affine_energy]
-  ring
-
-theorem global_gap (n : ℕ) (s d : ℕ → ℝ) (h0 : d 0 = 0) (hn : d n = 0) :
-    (∑ i ∈ range n, (∫ x in (0:ℝ)..1, (accel (s i) (s i-d i/2) (s i+d (i+1)/2) x)^2)) =
-      (∑ i ∈ range n, (d i)^2) + (∑ i ∈ range n, (d (i+1)-d i)^2)/2 := by
-  have hstep : ∀ i : ℕ,
-      (∫ x in (0:ℝ)..1, (accel (s i) (s i-d i/2) (s i+d (i+1)/2) x)^2) =
-        ((d i)^2 + (d (i+1))^2)/2 + (d (i+1)-d i)^2/2 := by
-    intro i
-    calc
-      _ = (d i)^2 - d i*d (i+1) + (d (i+1))^2 := by
-        exact hermite_energy (s i) (d i) (d (i+1))
-      _ = _ := by ring
-  have hshift : (∑ i ∈ range n, (d (i+1))^2) = ∑ i ∈ range n, (d i)^2 := by
-    have h1 := sum_range_succ (fun i => (d i)^2) n
-    have h2 := sum_range_succ' (fun i => (d i)^2) n
-    simp only [h0, hn, zero_pow (by decide : 2 ≠ 0), add_zero] at h1 h2
-    linarith
-  simp_rw [hstep, sum_add_distrib]
-  rw [← sum_div, ← sum_div, sum_add_distrib, hshift]
-  ring
-
-theorem stationarity (a b c : ℝ) :
-    (∀ t : ℝ, localEnergy a b c 0 ≤ localEnergy a b c t) ↔ a-2*b+c = 0 := by
-  have hex (t : ℝ) :
-      localEnergy a b c t - localEnergy a b c 0 =
-        6*t^2+2*(a-2*b+c)*t := by unfold localEnergy; ring
-  constructor
-  · intro h
-    have H := h (-(a-2*b+c)/6)
-    have E := hex (-(a-2*b+c)/6)
-    have Esq : (a-2*b+c)^2 = 0 := by nlinarith [sq_nonneg (a-2*b+c)]
-    nlinarith
-  · intro h t
-    have E := hex t
-    rw [h] at E
-    nlinarith [sq_nonneg t]
-
-end FlatHermite
-
-theorem OMA.solution : type_of% @OMA.S_mo_125374.main :=
-  ⟨FlatHermite.endpoint_data, FlatHermite.derivatives, FlatHermite.global_gap,
-    FlatHermite.stationarity⟩
+open OMA.S_mo_125374 in
+theorem OMA.solution : type_of% @OMA.S_mo_125374.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro s l r
+    simp only [hermite, hermiteSlope]
+    refine ⟨by ring, by ring, by ring, by ring⟩
+  · intro s l r u
+    constructor
+    · have := (((hasDerivAt_id u).const_mul l).add
+        (((hasDerivAt_id u).pow 2).const_mul (3*s-2*l-r))).add
+        (((hasDerivAt_id u).pow 3).const_mul (l+r-2*s))
+      exact this.congr_deriv (by simp [hermiteSlope]; ring)
+    · have := ((hasDerivAt_id u).const_mul (2*(3*s-2*l-r))).add
+        (((hasDerivAt_id u).pow 2).const_mul (3*(l+r-2*s)))
+      have h2 := this.const_add l
+      have e : hermiteSlope s l r = fun x =>
+          l + ((fun y => 2 * (3 * s - 2 * l - r) * id y) + fun y => 3 * (l + r - 2 * s) * (id ^ 2) y) x := by
+        funext x; simp [hermiteSlope]; ring
+      rw [e]
+      exact h2.congr_deriv (by simp [accel]; ring)
+  · intro n s d h0 hn
+    have key : ∀ i, (∫ x in (0:ℝ)..1, (accel (s i) (s i-d i/2) (s i+d (i+1)/2) x)^2)
+        = d i ^2 - d i * d (i+1) + d (i+1)^2 := by
+      intro i
+      rw [← Helper.integ (d i) (d (i+1))]
+      congr 1
+      funext x
+      simp only [accel]; ring
+    simp only [key]
+    have tel : ∑ i ∈ Finset.range n, (d (i+1)^2 - d i^2) = d n ^2 - d 0^2 :=
+      Finset.sum_range_sub (fun i => d i ^2) n
+    rw [h0, hn] at tel
+    have e1 : ∑ i ∈ Finset.range n, (d i ^2 - d i * d (i+1) + d (i+1)^2)
+        = ∑ i ∈ Finset.range n, (d i ^2 + (d (i+1) - d i)^2/2)
+          + (∑ i ∈ Finset.range n, (d (i+1)^2 - d i^2))/2 := by
+      rw [Finset.sum_div, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl (fun i _ => by ring)
+    rw [e1, tel, Finset.sum_add_distrib, Finset.sum_div]
+    ring
+  · intro a b c
+    simp only [localEnergy]
+    constructor
+    · intro h
+      by_contra hne
+      set k := a - 2*b + c
+      have h1 := h (-k/12)
+      have : 0 < k^2 := by positivity
+      nlinarith
+    · intro h t
+      have : (a+t)^2+(b-2*t)^2+(c+t)^2 = (a+0)^2+(b-2*0)^2+(c+0)^2 + 6*t^2 + 2*t*(a-2*b+c) := by ring
+      rw [this, h]
+      nlinarith [sq_nonneg t]

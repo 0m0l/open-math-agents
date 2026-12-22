@@ -1,3 +1,7 @@
+-- Shorter proof by @Zamirk, assisted by OpenAI Codex (GPT-6).
+-- Replaced 191 separate sieve derivations with a common extension lemma.
+-- Source supplied by @FahadSirafy, merged via @deetilya in PR #259938.
+-- The original argument, table values and notices are retained below.
 /-
 SPDX-License-Identifier: Apache-2.0
 Formal statement by Sudharsan Rajendiran (upstream commit ccc10faf62a57b52f29889a3ccdf16f992a2bb17).
@@ -1426,1342 +1430,400 @@ def ps2048 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47
 set_option maxRecDepth 10000 in
 theorem valid2048 : valid ps2048 2048 := by decide +kernel
 
-set_option maxRecDepth 10000 in
-def cert_1258 : PLift (Nat.primeCounting 1258 = 204) := ⟨
-  (sieve_block (a:=2) (n:=1257) (count:=204) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 204) Nat.primeCounting_one)⟩
-theorem pi_1258 : Nat.primeCounting 1258 = 204 := cert_1258.down
 
-set_option maxRecDepth 10000 in
-def cert_1450 : PLift (Nat.primeCounting 1450 = 229) := ⟨
-  (sieve_block (a:=1259) (n:=192) (count:=25) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 25) pi_1258)⟩
-theorem pi_1450 : Nat.primeCounting 1450 = 229 := cert_1450.down
-
-set_option maxRecDepth 10000 in
-def cert_1500 : PLift (Nat.primeCounting 1500 = 239) := ⟨
-  (sieve_block (a:=1451) (n:=50) (count:=10) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 10) pi_1450)⟩
-theorem pi_1500 : Nat.primeCounting 1500 = 239 := cert_1500.down
-
-set_option maxRecDepth 10000 in
-def cert_1782 : PLift (Nat.primeCounting 1782 = 275) := ⟨
-  (sieve_block (a:=1501) (n:=282) (count:=36) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 36) pi_1500)⟩
-theorem pi_1782 : Nat.primeCounting 1782 = 275 := cert_1782.down
-
-set_option maxRecDepth 10000 in
-def cert_1906 : PLift (Nat.primeCounting 1906 = 291) := ⟨
-  (sieve_block (a:=1783) (n:=124) (count:=16) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 16) pi_1782)⟩
-theorem pi_1906 : Nat.primeCounting 1906 = 291 := cert_1906.down
-
-set_option maxRecDepth 10000 in
-def cert_2380 : PLift (Nat.primeCounting 2380 = 352) := ⟨
-  (sieve_block (a:=1907) (n:=474) (count:=61) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 61) pi_1906)⟩
-theorem pi_2380 : Nat.primeCounting 2380 = 352 := cert_2380.down
-
-set_option maxRecDepth 10000 in
-def cert_2502 : PLift (Nat.primeCounting 2502 = 367) := ⟨
-  (sieve_block (a:=2381) (n:=122) (count:=15) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 15) pi_2380)⟩
-theorem pi_2502 : Nat.primeCounting 2502 = 367 := cert_2502.down
-
-set_option maxRecDepth 10000 in
-def cert_2698 : PLift (Nat.primeCounting 2698 = 392) := ⟨
-  (sieve_block (a:=2503) (n:=196) (count:=25) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 25) pi_2502)⟩
-theorem pi_2698 : Nat.primeCounting 2698 = 392 := cert_2698.down
-
-set_option maxRecDepth 10000 in
-def cert_2886 : PLift (Nat.primeCounting 2886 = 417) := ⟨
-  (sieve_block (a:=2699) (n:=188) (count:=25) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 25) pi_2698)⟩
-theorem pi_2886 : Nat.primeCounting 2886 = 417 := cert_2886.down
-
-set_option maxRecDepth 10000 in
-def cert_3017 : PLift (Nat.primeCounting 3017 = 432) := ⟨
-  (sieve_block (a:=2887) (n:=131) (count:=15) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 15) pi_2886)⟩
-theorem pi_3017 : Nat.primeCounting 3017 = 432 := cert_3017.down
-
-set_option maxRecDepth 10000 in
-def cert_3022 : PLift (Nat.primeCounting 3022 = 433) := ⟨
-  (sieve_block (a:=3018) (n:=5) (count:=1) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1) pi_3017)⟩
-theorem pi_3022 : Nat.primeCounting 3022 = 433 := cert_3022.down
-
-set_option maxRecDepth 10000 in
-def cert_3390 : PLift (Nat.primeCounting 3390 = 477) := ⟨
-  (sieve_block (a:=3023) (n:=368) (count:=44) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 44) pi_3022)⟩
-theorem pi_3390 : Nat.primeCounting 3390 = 477 := cert_3390.down
-
-set_option maxRecDepth 10000 in
-def cert_3444 : PLift (Nat.primeCounting 3444 = 481) := ⟨
-  (sieve_block (a:=3391) (n:=54) (count:=4) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 4) pi_3390)⟩
-theorem pi_3444 : Nat.primeCounting 3444 = 481 := cert_3444.down
-
-set_option maxRecDepth 10000 in
-def cert_3456 : PLift (Nat.primeCounting 3456 = 482) := ⟨
-  (sieve_block (a:=3445) (n:=12) (count:=1) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1) pi_3444)⟩
-theorem pi_3456 : Nat.primeCounting 3456 = 482 := cert_3456.down
-
-set_option maxRecDepth 10000 in
-def cert_4141 : PLift (Nat.primeCounting 4141 = 570) := ⟨
-  (sieve_block (a:=3457) (n:=685) (count:=88) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 88) pi_3456)⟩
-theorem pi_4141 : Nat.primeCounting 4141 = 570 := cert_4141.down
-
-set_option maxRecDepth 10000 in
-def cert_4174 : PLift (Nat.primeCounting 4174 = 573) := ⟨
-  (sieve_block (a:=4142) (n:=33) (count:=3) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 3) pi_4141)⟩
-theorem pi_4174 : Nat.primeCounting 4174 = 573 := cert_4174.down
-
-set_option maxRecDepth 10000 in
-def cert_4216 : PLift (Nat.primeCounting 4216 = 576) := ⟨
-  (sieve_block (a:=4175) (n:=42) (count:=3) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 3) pi_4174)⟩
-theorem pi_4216 : Nat.primeCounting 4216 = 576 := cert_4216.down
-
-set_option maxRecDepth 10000 in
-def cert_5507 : PLift (Nat.primeCounting 5507 = 728) := ⟨
-  (sieve_block (a:=4217) (n:=1291) (count:=152) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 152) pi_4216)⟩
-theorem pi_5507 : Nat.primeCounting 5507 = 728 := cert_5507.down
-
-set_option maxRecDepth 10000 in
-def cert_5650 : PLift (Nat.primeCounting 5650 = 742) := ⟨
-  (sieve_block (a:=5508) (n:=143) (count:=14) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 14) pi_5507)⟩
-theorem pi_5650 : Nat.primeCounting 5650 = 742 := cert_5650.down
-
-set_option maxRecDepth 10000 in
-def cert_5780 : PLift (Nat.primeCounting 5780 = 758) := ⟨
-  (sieve_block (a:=5651) (n:=130) (count:=16) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 16) pi_5650)⟩
-theorem pi_5780 : Nat.primeCounting 5780 = 758 := cert_5780.down
-
-set_option maxRecDepth 10000 in
-def cert_6161 : PLift (Nat.primeCounting 6161 = 802) := ⟨
-  (sieve_block (a:=5781) (n:=381) (count:=44) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 44) pi_5780)⟩
-theorem pi_6161 : Nat.primeCounting 6161 = 802 := cert_6161.down
-
-set_option maxRecDepth 10000 in
-def cert_6213 : PLift (Nat.primeCounting 6213 = 808) := ⟨
-  (sieve_block (a:=6162) (n:=52) (count:=6) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 6) pi_6161)⟩
-theorem pi_6213 : Nat.primeCounting 6213 = 808 := cert_6213.down
-
-set_option maxRecDepth 10000 in
-def cert_6700 : PLift (Nat.primeCounting 6700 = 863) := ⟨
-  (sieve_block (a:=6214) (n:=487) (count:=55) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 55) pi_6213)⟩
-theorem pi_6700 : Nat.primeCounting 6700 = 863 := cert_6700.down
-
-set_option maxRecDepth 10000 in
-def cert_6932 : PLift (Nat.primeCounting 6932 = 890) := ⟨
-  (sieve_block (a:=6701) (n:=232) (count:=27) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 27) pi_6700)⟩
-theorem pi_6932 : Nat.primeCounting 6932 = 890 := cert_6932.down
-
-set_option maxRecDepth 10000 in
-def cert_6966 : PLift (Nat.primeCounting 6966 = 894) := ⟨
-  (sieve_block (a:=6933) (n:=34) (count:=4) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 4) pi_6932)⟩
-theorem pi_6966 : Nat.primeCounting 6966 = 894 := cert_6966.down
-
-set_option maxRecDepth 10000 in
-def cert_7171 : PLift (Nat.primeCounting 7171 = 916) := ⟨
-  (sieve_block (a:=6967) (n:=205) (count:=22) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 22) pi_6966)⟩
-theorem pi_7171 : Nat.primeCounting 7171 = 916 := cert_7171.down
-
-set_option maxRecDepth 10000 in
-def cert_7246 : PLift (Nat.primeCounting 7246 = 926) := ⟨
-  (sieve_block (a:=7172) (n:=75) (count:=10) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 10) pi_7171)⟩
-theorem pi_7246 : Nat.primeCounting 7246 = 926 := cert_7246.down
-
-set_option maxRecDepth 10000 in
-def cert_7548 : PLift (Nat.primeCounting 7548 = 957) := ⟨
-  (sieve_block (a:=7247) (n:=302) (count:=31) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 31) pi_7246)⟩
-theorem pi_7548 : Nat.primeCounting 7548 = 957 := cert_7548.down
-
-set_option maxRecDepth 10000 in
-def cert_7813 : PLift (Nat.primeCounting 7813 = 987) := ⟨
-  (sieve_block (a:=7549) (n:=265) (count:=30) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 30) pi_7548)⟩
-theorem pi_7813 : Nat.primeCounting 7813 = 987 := cert_7813.down
-
-set_option maxRecDepth 10000 in
-def cert_7876 : PLift (Nat.primeCounting 7876 = 994) := ⟨
-  (sieve_block (a:=7814) (n:=63) (count:=7) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 7) pi_7813)⟩
-theorem pi_7876 : Nat.primeCounting 7876 = 994 := cert_7876.down
-
-set_option maxRecDepth 10000 in
-def cert_8262 : PLift (Nat.primeCounting 8262 = 1035) := ⟨
-  (sieve_block (a:=7877) (n:=386) (count:=41) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 41) pi_7876)⟩
-theorem pi_8262 : Nat.primeCounting 8262 = 1035 := cert_8262.down
-
-set_option maxRecDepth 10000 in
-def cert_8640 : PLift (Nat.primeCounting 8640 = 1075) := ⟨
-  (sieve_block (a:=8263) (n:=378) (count:=40) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 40) pi_8262)⟩
-theorem pi_8640 : Nat.primeCounting 8640 = 1075 := cert_8640.down
-
-set_option maxRecDepth 10000 in
-def cert_8836 : PLift (Nat.primeCounting 8836 = 1100) := ⟨
-  (sieve_block (a:=8641) (n:=196) (count:=25) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 25) pi_8640)⟩
-theorem pi_8836 : Nat.primeCounting 8836 = 1100 := cert_8836.down
-
-set_option maxRecDepth 10000 in
-def cert_9042 : PLift (Nat.primeCounting 9042 = 1123) := ⟨
-  (sieve_block (a:=8837) (n:=206) (count:=23) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 23) pi_8836)⟩
-theorem pi_9042 : Nat.primeCounting 9042 = 1123 := cert_9042.down
-
-set_option maxRecDepth 10000 in
-def cert_9438 : PLift (Nat.primeCounting 9438 = 1169) := ⟨
-  (sieve_block (a:=9043) (n:=396) (count:=46) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 46) pi_9042)⟩
-theorem pi_9438 : Nat.primeCounting 9438 = 1169 := cert_9438.down
-
-set_option maxRecDepth 10000 in
-def cert_9488 : PLift (Nat.primeCounting 9488 = 1175) := ⟨
-  (sieve_block (a:=9439) (n:=50) (count:=6) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 6) pi_9438)⟩
-theorem pi_9488 : Nat.primeCounting 9488 = 1175 := cert_9488.down
-
-set_option maxRecDepth 10000 in
-def cert_9870 : PLift (Nat.primeCounting 9870 = 1217) := ⟨
-  (sieve_block (a:=9489) (n:=382) (count:=42) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 42) pi_9488)⟩
-theorem pi_9870 : Nat.primeCounting 9870 = 1217 := cert_9870.down
-
-set_option maxRecDepth 10000 in
-def cert_9922 : PLift (Nat.primeCounting 9922 = 1222) := ⟨
-  (sieve_block (a:=9871) (n:=52) (count:=5) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 5) pi_9870)⟩
-theorem pi_9922 : Nat.primeCounting 9922 = 1222 := cert_9922.down
-
-set_option maxRecDepth 10000 in
-def cert_10342 : PLift (Nat.primeCounting 10342 = 1269) := ⟨
-  (sieve_block (a:=9923) (n:=420) (count:=47) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 47) pi_9922)⟩
-theorem pi_10342 : Nat.primeCounting 10342 = 1269 := cert_10342.down
-
-set_option maxRecDepth 10000 in
-def cert_10908 : PLift (Nat.primeCounting 10908 = 1326) := ⟨
-  (sieve_block (a:=10343) (n:=566) (count:=57) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 57) pi_10342)⟩
-theorem pi_10908 : Nat.primeCounting 10908 = 1326 := cert_10908.down
-
-set_option maxRecDepth 10000 in
-def cert_10921 : PLift (Nat.primeCounting 10921 = 1327) := ⟨
-  (sieve_block (a:=10909) (n:=13) (count:=1) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1) pi_10908)⟩
-theorem pi_10921 : Nat.primeCounting 10921 = 1327 := cert_10921.down
-
-set_option maxRecDepth 10000 in
-def cert_11490 : PLift (Nat.primeCounting 11490 = 1385) := ⟨
-  (sieve_block (a:=10922) (n:=569) (count:=58) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 58) pi_10921)⟩
-theorem pi_11490 : Nat.primeCounting 11490 = 1385 := cert_11490.down
-
-set_option maxRecDepth 10000 in
-def cert_12156 : PLift (Nat.primeCounting 12156 = 1454) := ⟨
-  (sieve_block (a:=11491) (n:=666) (count:=69) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 69) pi_11490)⟩
-theorem pi_12156 : Nat.primeCounting 12156 = 1454 := cert_12156.down
-
-set_option maxRecDepth 10000 in
-def cert_12634 : PLift (Nat.primeCounting 12634 = 1508) := ⟨
-  (sieve_block (a:=12157) (n:=478) (count:=54) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 54) pi_12156)⟩
-theorem pi_12634 : Nat.primeCounting 12634 = 1508 := cert_12634.down
-
-set_option maxRecDepth 10000 in
-def cert_12822 : PLift (Nat.primeCounting 12822 = 1528) := ⟨
-  (sieve_block (a:=12635) (n:=188) (count:=20) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 20) pi_12634)⟩
-theorem pi_12822 : Nat.primeCounting 12822 = 1528 := cert_12822.down
-
-set_option maxRecDepth 10000 in
-def cert_13536 : PLift (Nat.primeCounting 13536 = 1602) := ⟨
-  (sieve_block (a:=12823) (n:=714) (count:=74) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 74) pi_12822)⟩
-theorem pi_13536 : Nat.primeCounting 13536 = 1602 := cert_13536.down
-
-set_option maxRecDepth 10000 in
-def cert_14368 : PLift (Nat.primeCounting 14368 = 1683) := ⟨
-  (sieve_block (a:=13537) (n:=832) (count:=81) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 81) pi_13536)⟩
-theorem pi_14368 : Nat.primeCounting 14368 = 1683 := cert_14368.down
-
-set_option maxRecDepth 10000 in
-def cert_14770 : PLift (Nat.primeCounting 14770 = 1730) := ⟨
-  (sieve_block (a:=14369) (n:=402) (count:=47) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 47) pi_14368)⟩
-theorem pi_14770 : Nat.primeCounting 14770 = 1730 := cert_14770.down
-
-set_option maxRecDepth 10000 in
-def cert_15268 : PLift (Nat.primeCounting 15268 = 1781) := ⟨
-  (sieve_block (a:=14771) (n:=498) (count:=51) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 51) pi_14770)⟩
-theorem pi_15268 : Nat.primeCounting 15268 = 1781 := cert_15268.down
-
-set_option maxRecDepth 10000 in
-def cert_15500 : PLift (Nat.primeCounting 15500 = 1810) := ⟨
-  (sieve_block (a:=15269) (n:=232) (count:=29) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 29) pi_15268)⟩
-theorem pi_15500 : Nat.primeCounting 15500 = 1810 := cert_15500.down
-
-set_option maxRecDepth 10000 in
-def cert_15678 : PLift (Nat.primeCounting 15678 = 1829) := ⟨
-  (sieve_block (a:=15501) (n:=178) (count:=19) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 19) pi_15500)⟩
-theorem pi_15678 : Nat.primeCounting 15678 = 1829 := cert_15678.down
-
-set_option maxRecDepth 10000 in
-def cert_16140 : PLift (Nat.primeCounting 16140 = 1878) := ⟨
-  (sieve_block (a:=15679) (n:=462) (count:=49) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 49) pi_15678)⟩
-theorem pi_16140 : Nat.primeCounting 16140 = 1878 := cert_16140.down
-
-set_option maxRecDepth 10000 in
-def cert_16302 : PLift (Nat.primeCounting 16302 = 1892) := ⟨
-  (sieve_block (a:=16141) (n:=162) (count:=14) ps128 valid128
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 14) pi_16140)⟩
-theorem pi_16302 : Nat.primeCounting 16302 = 1892 := cert_16302.down
-
-set_option maxRecDepth 10000 in
-def cert_16957 : PLift (Nat.primeCounting 16957 = 1955) := ⟨
-  (sieve_block (a:=16303) (n:=655) (count:=63) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 63) pi_16302)⟩
-theorem pi_16957 : Nat.primeCounting 16957 = 1955 := cert_16957.down
-
-set_option maxRecDepth 10000 in
-def cert_17182 : PLift (Nat.primeCounting 17182 = 1977) := ⟨
-  (sieve_block (a:=16958) (n:=225) (count:=22) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 22) pi_16957)⟩
-theorem pi_17182 : Nat.primeCounting 17182 = 1977 := cert_17182.down
-
-set_option maxRecDepth 10000 in
-def cert_17188 : PLift (Nat.primeCounting 17188 = 1978) := ⟨
-  (sieve_block (a:=17183) (n:=6) (count:=1) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1) pi_17182)⟩
-theorem pi_17188 : Nat.primeCounting 17188 = 1978 := cert_17188.down
-
-set_option maxRecDepth 10000 in
-def cert_17664 : PLift (Nat.primeCounting 17664 = 2029) := ⟨
-  (sieve_block (a:=17189) (n:=476) (count:=51) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 51) pi_17188)⟩
-theorem pi_17664 : Nat.primeCounting 17664 = 2029 := cert_17664.down
-
-set_option maxRecDepth 10000 in
-def cert_18252 : PLift (Nat.primeCounting 18252 = 2091) := ⟨
-  (sieve_block (a:=17665) (n:=588) (count:=62) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 62) pi_17664)⟩
-theorem pi_18252 : Nat.primeCounting 18252 = 2091 := cert_18252.down
-
-set_option maxRecDepth 10000 in
-def cert_18432 : PLift (Nat.primeCounting 18432 = 2110) := ⟨
-  (sieve_block (a:=18253) (n:=180) (count:=19) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 19) pi_18252)⟩
-theorem pi_18432 : Nat.primeCounting 18432 = 2110 := cert_18432.down
-
-set_option maxRecDepth 10000 in
-def cert_19335 : PLift (Nat.primeCounting 19335 = 2191) := ⟨
-  (sieve_block (a:=18433) (n:=903) (count:=81) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 81) pi_18432)⟩
-theorem pi_19335 : Nat.primeCounting 19335 = 2191 := cert_19335.down
-
-set_option maxRecDepth 10000 in
-def cert_19506 : PLift (Nat.primeCounting 19506 = 2213) := ⟨
-  (sieve_block (a:=19336) (n:=171) (count:=22) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 22) pi_19335)⟩
-theorem pi_19506 : Nat.primeCounting 19506 = 2213 := cert_19506.down
-
-set_option maxRecDepth 10000 in
-def cert_19847 : PLift (Nat.primeCounting 19847 = 2245) := ⟨
-  (sieve_block (a:=19507) (n:=341) (count:=32) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 32) pi_19506)⟩
-theorem pi_19847 : Nat.primeCounting 19847 = 2245 := cert_19847.down
-
-set_option maxRecDepth 10000 in
-def cert_20219 : PLift (Nat.primeCounting 20219 = 2286) := ⟨
-  (sieve_block (a:=19848) (n:=372) (count:=41) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 41) pi_19847)⟩
-theorem pi_20219 : Nat.primeCounting 20219 = 2286 := cert_20219.down
-
-set_option maxRecDepth 10000 in
-def cert_20856 : PLift (Nat.primeCounting 20856 = 2345) := ⟨
-  (sieve_block (a:=20220) (n:=637) (count:=59) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 59) pi_20219)⟩
-theorem pi_20856 : Nat.primeCounting 20856 = 2345 := cert_20856.down
-
-set_option maxRecDepth 10000 in
-def cert_21160 : PLift (Nat.primeCounting 21160 = 2378) := ⟨
-  (sieve_block (a:=20857) (n:=304) (count:=33) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 33) pi_20856)⟩
-theorem pi_21160 : Nat.primeCounting 21160 = 2378 := cert_21160.down
-
-set_option maxRecDepth 10000 in
-def cert_22087 : PLift (Nat.primeCounting 22087 = 2475) := ⟨
-  (sieve_block (a:=21161) (n:=927) (count:=97) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 97) pi_21160)⟩
-theorem pi_22087 : Nat.primeCounting 22087 = 2475 := cert_22087.down
-
-set_option maxRecDepth 10000 in
-def cert_22228 : PLift (Nat.primeCounting 22228 = 2489) := ⟨
-  (sieve_block (a:=22088) (n:=141) (count:=14) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 14) pi_22087)⟩
-theorem pi_22228 : Nat.primeCounting 22228 = 2489 := cert_22228.down
-
-set_option maxRecDepth 10000 in
-def cert_23098 : PLift (Nat.primeCounting 23098 = 2579) := ⟨
-  (sieve_block (a:=22229) (n:=870) (count:=90) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 90) pi_22228)⟩
-theorem pi_23098 : Nat.primeCounting 23098 = 2579 := cert_23098.down
-
-set_option maxRecDepth 10000 in
-def cert_23746 : PLift (Nat.primeCounting 23746 = 2640) := ⟨
-  (sieve_block (a:=23099) (n:=648) (count:=61) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 61) pi_23098)⟩
-theorem pi_23746 : Nat.primeCounting 23746 = 2640 := cert_23746.down
-
-set_option maxRecDepth 10000 in
-def cert_24202 : PLift (Nat.primeCounting 24202 = 2693) := ⟨
-  (sieve_block (a:=23747) (n:=456) (count:=53) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 53) pi_23746)⟩
-theorem pi_24202 : Nat.primeCounting 24202 = 2693 := cert_24202.down
-
-set_option maxRecDepth 10000 in
-def cert_25372 : PLift (Nat.primeCounting 25372 = 2798) := ⟨
-  (sieve_block (a:=24203) (n:=1170) (count:=105) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 105) pi_24202)⟩
-theorem pi_25372 : Nat.primeCounting 25372 = 2798 := cert_25372.down
-
-set_option maxRecDepth 10000 in
-def cert_25527 : PLift (Nat.primeCounting 25527 = 2811) := ⟨
-  (sieve_block (a:=25373) (n:=155) (count:=13) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 13) pi_25372)⟩
-theorem pi_25527 : Nat.primeCounting 25527 = 2811 := cert_25527.down
-
-set_option maxRecDepth 10000 in
-def cert_26888 : PLift (Nat.primeCounting 26888 = 2949) := ⟨
-  (sieve_block (a:=25528) (n:=1361) (count:=138) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 138) pi_25527)⟩
-theorem pi_26888 : Nat.primeCounting 26888 = 2949 := cert_26888.down
-
-set_option maxRecDepth 10000 in
-def cert_27238 : PLift (Nat.primeCounting 27238 = 2980) := ⟨
-  (sieve_block (a:=26889) (n:=350) (count:=31) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 31) pi_26888)⟩
-theorem pi_27238 : Nat.primeCounting 27238 = 2980 := cert_27238.down
-
-set_option maxRecDepth 10000 in
-def cert_28447 : PLift (Nat.primeCounting 28447 = 3096) := ⟨
-  (sieve_block (a:=27239) (n:=1209) (count:=116) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 116) pi_27238)⟩
-theorem pi_28447 : Nat.primeCounting 28447 = 3096 := cert_28447.down
-
-set_option maxRecDepth 10000 in
-def cert_29220 : PLift (Nat.primeCounting 29220 = 3176) := ⟨
-  (sieve_block (a:=28448) (n:=773) (count:=80) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 80) pi_28447)⟩
-theorem pi_29220 : Nat.primeCounting 29220 = 3176 := cert_29220.down
-
-set_option maxRecDepth 10000 in
-def cert_30005 : PLift (Nat.primeCounting 30005 = 3245) := ⟨
-  (sieve_block (a:=29221) (n:=785) (count:=69) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 69) pi_29220)⟩
-theorem pi_30005 : Nat.primeCounting 30005 = 3245 := cert_30005.down
-
-set_option maxRecDepth 10000 in
-def cert_30997 : PLift (Nat.primeCounting 30997 = 3340) := ⟨
-  (sieve_block (a:=30006) (n:=992) (count:=95) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 95) pi_30005)⟩
-theorem pi_30997 : Nat.primeCounting 30997 = 3340 := cert_30997.down
-
-set_option maxRecDepth 10000 in
-def cert_31378 : PLift (Nat.primeCounting 31378 = 3380) := ⟨
-  (sieve_block (a:=30998) (n:=381) (count:=40) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 40) pi_30997)⟩
-theorem pi_31378 : Nat.primeCounting 31378 = 3380 := cert_31378.down
-
-set_option maxRecDepth 10000 in
-def cert_31676 : PLift (Nat.primeCounting 31676 = 3407) := ⟨
-  (sieve_block (a:=31379) (n:=298) (count:=27) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 27) pi_31378)⟩
-theorem pi_31676 : Nat.primeCounting 31676 = 3407 := cert_31676.down
-
-set_option maxRecDepth 10000 in
-def cert_33623 : PLift (Nat.primeCounting 33623 = 3603) := ⟨
-  (sieve_block (a:=31677) (n:=1947) (count:=196) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 196) pi_31676)⟩
-theorem pi_33623 : Nat.primeCounting 33623 = 3603 := cert_33623.down
-
-set_option maxRecDepth 10000 in
-def cert_33640 : PLift (Nat.primeCounting 33640 = 3605) := ⟨
-  (sieve_block (a:=33624) (n:=17) (count:=2) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 2) pi_33623)⟩
-theorem pi_33640 : Nat.primeCounting 33640 = 3605 := cert_33640.down
-
-set_option maxRecDepth 10000 in
-def cert_35729 : PLift (Nat.primeCounting 35729 = 3796) := ⟨
-  (sieve_block (a:=33641) (n:=2089) (count:=191) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 191) pi_33640)⟩
-theorem pi_35729 : Nat.primeCounting 35729 = 3796 := cert_35729.down
-
-set_option maxRecDepth 10000 in
-def cert_36190 : PLift (Nat.primeCounting 36190 = 3841) := ⟨
-  (sieve_block (a:=35730) (n:=461) (count:=45) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 45) pi_35729)⟩
-theorem pi_36190 : Nat.primeCounting 36190 = 3841 := cert_36190.down
-
-set_option maxRecDepth 10000 in
-def cert_36349 : PLift (Nat.primeCounting 36349 = 3857) := ⟨
-  (sieve_block (a:=36191) (n:=159) (count:=16) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 16) pi_36190)⟩
-theorem pi_36349 : Nat.primeCounting 36349 = 3857 := cert_36349.down
-
-set_option maxRecDepth 10000 in
-def cert_37769 : PLift (Nat.primeCounting 37769 = 3995) := ⟨
-  (sieve_block (a:=36350) (n:=1420) (count:=138) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 138) pi_36349)⟩
-theorem pi_37769 : Nat.primeCounting 37769 = 3995 := cert_37769.down
-
-set_option maxRecDepth 10000 in
-def cert_38976 : PLift (Nat.primeCounting 38976 = 4105) := ⟨
-  (sieve_block (a:=37770) (n:=1207) (count:=110) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 110) pi_37769)⟩
-theorem pi_38976 : Nat.primeCounting 38976 = 4105 := cert_38976.down
-
-set_option maxRecDepth 10000 in
-def cert_40208 : PLift (Nat.primeCounting 40208 = 4223) := ⟨
-  (sieve_block (a:=38977) (n:=1232) (count:=118) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 118) pi_38976)⟩
-theorem pi_40208 : Nat.primeCounting 40208 = 4223 := cert_40208.down
-
-set_option maxRecDepth 10000 in
-def cert_41982 : PLift (Nat.primeCounting 41982 = 4390) := ⟨
-  (sieve_block (a:=40209) (n:=1774) (count:=167) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 167) pi_40208)⟩
-theorem pi_41982 : Nat.primeCounting 41982 = 4390 := cert_41982.down
-
-set_option maxRecDepth 10000 in
-def cert_42712 : PLift (Nat.primeCounting 42712 = 4466) := ⟨
-  (sieve_block (a:=41983) (n:=730) (count:=76) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 76) pi_41982)⟩
-theorem pi_42712 : Nat.primeCounting 42712 = 4466 := cert_42712.down
-
-set_option maxRecDepth 10000 in
-def cert_43116 : PLift (Nat.primeCounting 43116 = 4504) := ⟨
-  (sieve_block (a:=42713) (n:=404) (count:=38) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 38) pi_42712)⟩
-theorem pi_43116 : Nat.primeCounting 43116 = 4504 := cert_43116.down
-
-set_option maxRecDepth 10000 in
-def cert_43429 : PLift (Nat.primeCounting 43429 = 4528) := ⟨
-  (sieve_block (a:=43117) (n:=313) (count:=24) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 24) pi_43116)⟩
-theorem pi_43429 : Nat.primeCounting 43429 = 4528 := cert_43429.down
-
-set_option maxRecDepth 10000 in
-def cert_45288 : PLift (Nat.primeCounting 45288 = 4697) := ⟨
-  (sieve_block (a:=43430) (n:=1859) (count:=169) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 169) pi_43429)⟩
-theorem pi_45288 : Nat.primeCounting 45288 = 4697 := cert_45288.down
-
-set_option maxRecDepth 10000 in
-def cert_45646 : PLift (Nat.primeCounting 45646 = 4730) := ⟨
-  (sieve_block (a:=45289) (n:=358) (count:=33) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 33) pi_45288)⟩
-theorem pi_45646 : Nat.primeCounting 45646 = 4730 := cert_45646.down
-
-set_option maxRecDepth 10000 in
-def cert_48676 : PLift (Nat.primeCounting 48676 = 5006) := ⟨
-  (sieve_block (a:=45647) (n:=3030) (count:=276) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 276) pi_45646)⟩
-theorem pi_48676 : Nat.primeCounting 48676 = 5006 := cert_48676.down
-
-set_option maxRecDepth 10000 in
-def cert_48805 : PLift (Nat.primeCounting 48805 = 5018) := ⟨
-  (sieve_block (a:=48677) (n:=129) (count:=12) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 12) pi_48676)⟩
-theorem pi_48805 : Nat.primeCounting 48805 = 5018 := cert_48805.down
-
-set_option maxRecDepth 10000 in
-def cert_48952 : PLift (Nat.primeCounting 48952 = 5031) := ⟨
-  (sieve_block (a:=48806) (n:=147) (count:=13) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 13) pi_48805)⟩
-theorem pi_48952 : Nat.primeCounting 48952 = 5031 := cert_48952.down
-
-set_option maxRecDepth 10000 in
-def cert_52001 : PLift (Nat.primeCounting 52001 = 5319) := ⟨
-  (sieve_block (a:=48953) (n:=3049) (count:=288) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 288) pi_48952)⟩
-theorem pi_52001 : Nat.primeCounting 52001 = 5319 := cert_52001.down
-
-set_option maxRecDepth 10000 in
-def cert_52015 : PLift (Nat.primeCounting 52015 = 5320) := ⟨
-  (sieve_block (a:=52002) (n:=14) (count:=1) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1) pi_52001)⟩
-theorem pi_52015 : Nat.primeCounting 52015 = 5320 := cert_52015.down
-
-set_option maxRecDepth 10000 in
-def cert_52699 : PLift (Nat.primeCounting 52699 = 5379) := ⟨
-  (sieve_block (a:=52016) (n:=684) (count:=59) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 59) pi_52015)⟩
-theorem pi_52699 : Nat.primeCounting 52699 = 5379 := cert_52699.down
-
-set_option maxRecDepth 10000 in
-def cert_52882 : PLift (Nat.primeCounting 52882 = 5395) := ⟨
-  (sieve_block (a:=52700) (n:=183) (count:=16) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 16) pi_52699)⟩
-theorem pi_52882 : Nat.primeCounting 52882 = 5395 := cert_52882.down
-
-set_option maxRecDepth 10000 in
-def cert_55567 : PLift (Nat.primeCounting 55567 = 5637) := ⟨
-  (sieve_block (a:=52883) (n:=2685) (count:=242) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 242) pi_52882)⟩
-theorem pi_55567 : Nat.primeCounting 55567 = 5637 := cert_55567.down
-
-set_option maxRecDepth 10000 in
-def cert_56363 : PLift (Nat.primeCounting 56363 = 5713) := ⟨
-  (sieve_block (a:=55568) (n:=796) (count:=76) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 76) pi_55567)⟩
-theorem pi_56363 : Nat.primeCounting 56363 = 5713 := cert_56363.down
-
-set_option maxRecDepth 10000 in
-def cert_57148 : PLift (Nat.primeCounting 57148 = 5795) := ⟨
-  (sieve_block (a:=56364) (n:=785) (count:=82) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 82) pi_56363)⟩
-theorem pi_57148 : Nat.primeCounting 57148 = 5795 := cert_57148.down
-
-set_option maxRecDepth 10000 in
-def cert_59372 : PLift (Nat.primeCounting 59372 = 6001) := ⟨
-  (sieve_block (a:=57149) (n:=2224) (count:=206) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 206) pi_57148)⟩
-theorem pi_59372 : Nat.primeCounting 59372 = 6001 := cert_59372.down
-
-set_option maxRecDepth 10000 in
-def cert_61842 : PLift (Nat.primeCounting 61842 = 6218) := ⟨
-  (sieve_block (a:=59373) (n:=2470) (count:=217) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 217) pi_59372)⟩
-theorem pi_61842 : Nat.primeCounting 61842 = 6218 := cert_61842.down
-
-set_option maxRecDepth 10000 in
-def cert_63739 : PLift (Nat.primeCounting 63739 = 6392) := ⟨
-  (sieve_block (a:=61843) (n:=1897) (count:=174) ps256 valid256
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 174) pi_61842)⟩
-theorem pi_63739 : Nat.primeCounting 63739 = 6392 := cert_63739.down
-
-set_option maxRecDepth 10000 in
-def cert_67048 : PLift (Nat.primeCounting 67048 = 6679) := ⟨
-  (sieve_block (a:=63740) (n:=3309) (count:=287) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 287) pi_63739)⟩
-theorem pi_67048 : Nat.primeCounting 67048 = 6679 := cert_67048.down
-
-set_option maxRecDepth 10000 in
-def cert_68377 : PLift (Nat.primeCounting 68377 = 6800) := ⟨
-  (sieve_block (a:=67049) (n:=1329) (count:=121) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 121) pi_67048)⟩
-theorem pi_68377 : Nat.primeCounting 68377 = 6800 := cert_68377.down
-
-set_option maxRecDepth 10000 in
-def cert_71170 : PLift (Nat.primeCounting 71170 = 7047) := ⟨
-  (sieve_block (a:=68378) (n:=2793) (count:=247) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 247) pi_68377)⟩
-theorem pi_71170 : Nat.primeCounting 71170 = 7047 := cert_71170.down
-
-set_option maxRecDepth 10000 in
-def cert_72726 : PLift (Nat.primeCounting 72726 = 7192) := ⟨
-  (sieve_block (a:=71171) (n:=1556) (count:=145) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 145) pi_71170)⟩
-theorem pi_72726 : Nat.primeCounting 72726 = 7192 := cert_72726.down
-
-set_option maxRecDepth 10000 in
-def cert_73426 : PLift (Nat.primeCounting 73426 = 7251) := ⟨
-  (sieve_block (a:=72727) (n:=700) (count:=59) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 59) pi_72726)⟩
-theorem pi_73426 : Nat.primeCounting 73426 = 7251 := cert_73426.down
-
-set_option maxRecDepth 10000 in
-def cert_76872 : PLift (Nat.primeCounting 76872 = 7557) := ⟨
-  (sieve_block (a:=73427) (n:=3446) (count:=306) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 306) pi_73426)⟩
-theorem pi_76872 : Nat.primeCounting 76872 = 7557 := cert_76872.down
-
-set_option maxRecDepth 10000 in
-def cert_78719 : PLift (Nat.primeCounting 78719 = 7722) := ⟨
-  (sieve_block (a:=76873) (n:=1847) (count:=165) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 165) pi_76872)⟩
-theorem pi_78719 : Nat.primeCounting 78719 = 7722 := cert_78719.down
-
-set_option maxRecDepth 10000 in
-def cert_78876 : PLift (Nat.primeCounting 78876 = 7735) := ⟨
-  (sieve_block (a:=78720) (n:=157) (count:=13) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 13) pi_78719)⟩
-theorem pi_78876 : Nat.primeCounting 78876 = 7735 := cert_78876.down
-
-set_option maxRecDepth 10000 in
-def cert_82703 : PLift (Nat.primeCounting 82703 = 8082) := ⟨
-  (sieve_block (a:=78877) (n:=3827) (count:=347) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 347) pi_78876)⟩
-theorem pi_82703 : Nat.primeCounting 82703 = 8082 := cert_82703.down
-
-set_option maxRecDepth 10000 in
-def cert_84686 : PLift (Nat.primeCounting 84686 = 8251) := ⟨
-  (sieve_block (a:=82704) (n:=1983) (count:=169) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 169) pi_82703)⟩
-theorem pi_84686 : Nat.primeCounting 84686 = 8251 := cert_84686.down
-
-set_option maxRecDepth 10000 in
-def cert_85301 : PLift (Nat.primeCounting 85301 = 8304) := ⟨
-  (sieve_block (a:=84687) (n:=615) (count:=53) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 53) pi_84686)⟩
-theorem pi_85301 : Nat.primeCounting 85301 = 8304 := cert_85301.down
-
-set_option maxRecDepth 10000 in
-def cert_85642 : PLift (Nat.primeCounting 85642 = 8335) := ⟨
-  (sieve_block (a:=85302) (n:=341) (count:=31) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 31) pi_85301)⟩
-theorem pi_85642 : Nat.primeCounting 85642 = 8335 := cert_85642.down
-
-set_option maxRecDepth 10000 in
-def cert_91206 : PLift (Nat.primeCounting 91206 = 8821) := ⟨
-  (sieve_block (a:=85643) (n:=5564) (count:=486) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 486) pi_85642)⟩
-theorem pi_91206 : Nat.primeCounting 91206 = 8821 := cert_91206.down
-
-set_option maxRecDepth 10000 in
-def cert_93082 : PLift (Nat.primeCounting 93082 = 8989) := ⟨
-  (sieve_block (a:=91207) (n:=1876) (count:=168) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 168) pi_91206)⟩
-theorem pi_93082 : Nat.primeCounting 93082 = 8989 := cert_93082.down
-
-set_option maxRecDepth 10000 in
-def cert_98240 : PLift (Nat.primeCounting 98240 = 9434) := ⟨
-  (sieve_block (a:=93083) (n:=5158) (count:=445) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 445) pi_93082)⟩
-theorem pi_98240 : Nat.primeCounting 98240 = 9434 := cert_98240.down
-
-set_option maxRecDepth 10000 in
-def cert_101220 : PLift (Nat.primeCounting 101220 = 9695) := ⟨
-  (sieve_block (a:=98241) (n:=2980) (count:=261) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 261) pi_98240)⟩
-theorem pi_101220 : Nat.primeCounting 101220 = 9695 := cert_101220.down
-
-set_option maxRecDepth 10000 in
-def cert_105976 : PLift (Nat.primeCounting 105976 = 10103) := ⟨
-  (sieve_block (a:=101221) (n:=4756) (count:=408) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 408) pi_101220)⟩
-theorem pi_105976 : Nat.primeCounting 105976 = 10103 := cert_105976.down
-
-set_option maxRecDepth 10000 in
-def cert_110182 : PLift (Nat.primeCounting 110182 = 10464) := ⟨
-  (sieve_block (a:=105977) (n:=4206) (count:=361) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 361) pi_105976)⟩
-theorem pi_110182 : Nat.primeCounting 110182 = 10464 := cert_110182.down
-
-set_option maxRecDepth 10000 in
-def cert_114550 : PLift (Nat.primeCounting 114550 = 10831) := ⟨
-  (sieve_block (a:=110183) (n:=4368) (count:=367) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 367) pi_110182)⟩
-theorem pi_114550 : Nat.primeCounting 114550 = 10831 := cert_114550.down
-
-set_option maxRecDepth 10000 in
-def cert_117343 : PLift (Nat.primeCounting 117343 = 11074) := ⟨
-  (sieve_block (a:=114551) (n:=2793) (count:=243) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 243) pi_114550)⟩
-theorem pi_117343 : Nat.primeCounting 117343 = 11074 := cert_117343.down
-
-set_option maxRecDepth 10000 in
-def cert_120090 : PLift (Nat.primeCounting 120090 = 11309) := ⟨
-  (sieve_block (a:=117344) (n:=2747) (count:=235) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 235) pi_117343)⟩
-theorem pi_120090 : Nat.primeCounting 120090 = 11309 := cert_120090.down
-
-set_option maxRecDepth 10000 in
-def cert_123746 : PLift (Nat.primeCounting 123746 = 11630) := ⟨
-  (sieve_block (a:=120091) (n:=3656) (count:=321) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 321) pi_120090)⟩
-theorem pi_123746 : Nat.primeCounting 123746 = 11630 := cert_123746.down
-
-set_option maxRecDepth 10000 in
-def cert_130956 : PLift (Nat.primeCounting 130956 = 12239) := ⟨
-  (sieve_block (a:=123747) (n:=7210) (count:=609) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 609) pi_123746)⟩
-theorem pi_130956 : Nat.primeCounting 130956 = 12239 := cert_130956.down
-
-set_option maxRecDepth 10000 in
-def cert_133728 : PLift (Nat.primeCounting 133728 = 12477) := ⟨
-  (sieve_block (a:=130957) (n:=2772) (count:=238) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 238) pi_130956)⟩
-theorem pi_133728 : Nat.primeCounting 133728 = 12477 := cert_133728.down
-
-set_option maxRecDepth 10000 in
-def cert_142732 : PLift (Nat.primeCounting 142732 = 13242) := ⟨
-  (sieve_block (a:=133729) (n:=9004) (count:=765) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 765) pi_133728)⟩
-theorem pi_142732 : Nat.primeCounting 142732 = 13242 := cert_142732.down
-
-set_option maxRecDepth 10000 in
-def cert_144712 : PLift (Nat.primeCounting 144712 = 13398) := ⟨
-  (sieve_block (a:=142733) (n:=1980) (count:=156) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 156) pi_142732)⟩
-theorem pi_144712 : Nat.primeCounting 144712 = 13398 := cert_144712.down
-
-set_option maxRecDepth 10000 in
-def cert_155740 : PLift (Nat.primeCounting 155740 = 14339) := ⟨
-  (sieve_block (a:=144713) (n:=11028) (count:=941) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 941) pi_144712)⟩
-theorem pi_155740 : Nat.primeCounting 155740 = 14339 := cert_155740.down
-
-set_option maxRecDepth 10000 in
-def cert_156379 : PLift (Nat.primeCounting 156379 = 14387) := ⟨
-  (sieve_block (a:=155741) (n:=639) (count:=48) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 48) pi_155740)⟩
-theorem pi_156379 : Nat.primeCounting 156379 = 14387 := cert_156379.down
-
-set_option maxRecDepth 10000 in
-def cert_156894 : PLift (Nat.primeCounting 156894 = 14425) := ⟨
-  (sieve_block (a:=156380) (n:=515) (count:=38) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 38) pi_156379)⟩
-theorem pi_156894 : Nat.primeCounting 156894 = 14425 := cert_156894.down
-
-set_option maxRecDepth 10000 in
-def cert_169669 : PLift (Nat.primeCounting 169669 = 15468) := ⟨
-  (sieve_block (a:=156895) (n:=12775) (count:=1043) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1043) pi_156894)⟩
-theorem pi_169669 : Nat.primeCounting 169669 = 15468 := cert_169669.down
-
-set_option maxRecDepth 10000 in
-def cert_170181 : PLift (Nat.primeCounting 170181 = 15511) := ⟨
-  (sieve_block (a:=169670) (n:=512) (count:=43) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 43) pi_169669)⟩
-theorem pi_170181 : Nat.primeCounting 170181 = 15511 := cert_170181.down
-
-set_option maxRecDepth 10000 in
-def cert_170350 : PLift (Nat.primeCounting 170350 = 15528) := ⟨
-  (sieve_block (a:=170182) (n:=169) (count:=17) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 17) pi_170181)⟩
-theorem pi_170350 : Nat.primeCounting 170350 = 15528 := cert_170350.down
-
-set_option maxRecDepth 10000 in
-def cert_184572 : PLift (Nat.primeCounting 184572 = 16710) := ⟨
-  (sieve_block (a:=170351) (n:=14222) (count:=1182) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1182) pi_170350)⟩
-theorem pi_184572 : Nat.primeCounting 184572 = 16710 := cert_184572.down
-
-set_option maxRecDepth 10000 in
-def cert_186228 : PLift (Nat.primeCounting 186228 = 16857) := ⟨
-  (sieve_block (a:=184573) (n:=1656) (count:=147) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 147) pi_184572)⟩
-theorem pi_186228 : Nat.primeCounting 186228 = 16857 := cert_186228.down
-
-set_option maxRecDepth 10000 in
-def cert_200000 : PLift (Nat.primeCounting 200000 = 17984) := ⟨
-  (sieve_block (a:=186229) (n:=13772) (count:=1127) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1127) pi_186228)⟩
-theorem pi_200000 : Nat.primeCounting 200000 = 17984 := cert_200000.down
-
-set_option maxRecDepth 10000 in
-def cert_200404 : PLift (Nat.primeCounting 200404 = 18019) := ⟨
-  (sieve_block (a:=200001) (n:=404) (count:=35) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 35) pi_200000)⟩
-theorem pi_200404 : Nat.primeCounting 200404 = 18019 := cert_200404.down
-
-set_option maxRecDepth 10000 in
-def cert_203022 : PLift (Nat.primeCounting 203022 = 18228) := ⟨
-  (sieve_block (a:=200405) (n:=2618) (count:=209) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 209) pi_200404)⟩
-theorem pi_203022 : Nat.primeCounting 203022 = 18228 := cert_203022.down
-
-set_option maxRecDepth 10000 in
-def cert_215207 : PLift (Nat.primeCounting 215207 = 19226) := ⟨
-  (sieve_block (a:=203023) (n:=12185) (count:=998) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 998) pi_203022)⟩
-theorem pi_215207 : Nat.primeCounting 215207 = 19226 := cert_215207.down
-
-set_option maxRecDepth 10000 in
-def cert_217814 : PLift (Nat.primeCounting 217814 = 19431) := ⟨
-  (sieve_block (a:=215208) (n:=2607) (count:=205) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 205) pi_215207)⟩
-theorem pi_217814 : Nat.primeCounting 217814 = 19431 := cert_217814.down
-
-set_option maxRecDepth 10000 in
-def cert_219413 : PLift (Nat.primeCounting 219413 = 19560) := ⟨
-  (sieve_block (a:=217815) (n:=1599) (count:=129) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 129) pi_217814)⟩
-theorem pi_219413 : Nat.primeCounting 219413 = 19560 := cert_219413.down
-
-set_option maxRecDepth 10000 in
-def cert_228048 : PLift (Nat.primeCounting 228048 = 20262) := ⟨
-  (sieve_block (a:=219414) (n:=8635) (count:=702) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 702) pi_219413)⟩
-theorem pi_228048 : Nat.primeCounting 228048 = 20262 := cert_228048.down
-
-set_option maxRecDepth 10000 in
-def cert_236857 : PLift (Nat.primeCounting 236857 = 20969) := ⟨
-  (sieve_block (a:=228049) (n:=8809) (count:=707) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 707) pi_228048)⟩
-theorem pi_236857 : Nat.primeCounting 236857 = 20969 := cert_236857.down
-
-set_option maxRecDepth 10000 in
-def cert_242623 : PLift (Nat.primeCounting 242623 = 21439) := ⟨
-  (sieve_block (a:=236858) (n:=5766) (count:=470) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 470) pi_236857)⟩
-theorem pi_242623 : Nat.primeCounting 242623 = 21439 := cert_242623.down
-
-set_option maxRecDepth 10000 in
-def cert_255817 : PLift (Nat.primeCounting 255817 = 22507) := ⟨
-  (sieve_block (a:=242624) (n:=13194) (count:=1068) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1068) pi_242623)⟩
-theorem pi_255817 : Nat.primeCounting 255817 = 22507 := cert_255817.down
-
-set_option maxRecDepth 10000 in
-def cert_257828 : PLift (Nat.primeCounting 257828 = 22659) := ⟨
-  (sieve_block (a:=255818) (n:=2011) (count:=152) ps512 valid512
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 152) pi_255817)⟩
-theorem pi_257828 : Nat.primeCounting 257828 = 22659 := cert_257828.down
-
-set_option maxRecDepth 10000 in
-def cert_263488 : PLift (Nat.primeCounting 263488 = 23105) := ⟨
-  (sieve_block (a:=257829) (n:=5660) (count:=446) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 446) pi_257828)⟩
-theorem pi_263488 : Nat.primeCounting 263488 = 23105 := cert_263488.down
-
-set_option maxRecDepth 10000 in
-def cert_281012 : PLift (Nat.primeCounting 281012 = 24519) := ⟨
-  (sieve_block (a:=263489) (n:=17524) (count:=1414) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1414) pi_263488)⟩
-theorem pi_281012 : Nat.primeCounting 281012 = 24519 := cert_281012.down
-
-set_option maxRecDepth 10000 in
-def cert_287106 : PLift (Nat.primeCounting 287106 = 24998) := ⟨
-  (sieve_block (a:=281013) (n:=6094) (count:=479) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 479) pi_281012)⟩
-theorem pi_287106 : Nat.primeCounting 287106 = 24998 := cert_287106.down
-
-set_option maxRecDepth 10000 in
-def cert_306439 : PLift (Nat.primeCounting 306439 = 26525) := ⟨
-  (sieve_block (a:=287107) (n:=19333) (count:=1527) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1527) pi_287106)⟩
-theorem pi_306439 : Nat.primeCounting 306439 = 26525 := cert_306439.down
-
-set_option maxRecDepth 10000 in
-def cert_330438 : PLift (Nat.primeCounting 330438 = 28443) := ⟨
-  (sieve_block (a:=306440) (n:=23999) (count:=1918) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1918) pi_306439)⟩
-theorem pi_330438 : Nat.primeCounting 330438 = 28443 := cert_330438.down
-
-set_option maxRecDepth 10000 in
-def cert_333995 : PLift (Nat.primeCounting 333995 = 28718) := ⟨
-  (sieve_block (a:=330439) (n:=3557) (count:=275) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 275) pi_330438)⟩
-theorem pi_333995 : Nat.primeCounting 333995 = 28718 := cert_333995.down
-
-set_option maxRecDepth 10000 in
-def cert_350086 : PLift (Nat.primeCounting 350086 = 29981) := ⟨
-  (sieve_block (a:=333996) (n:=16091) (count:=1263) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1263) pi_333995)⟩
-theorem pi_350086 : Nat.primeCounting 350086 = 29981 := cert_350086.down
-
-set_option maxRecDepth 10000 in
-def cert_356578 : PLift (Nat.primeCounting 356578 = 30495) := ⟨
-  (sieve_block (a:=350087) (n:=6492) (count:=514) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 514) pi_350086)⟩
-theorem pi_356578 : Nat.primeCounting 356578 = 30495 := cert_356578.down
-
-set_option maxRecDepth 10000 in
-def cert_364433 : PLift (Nat.primeCounting 364433 = 31097) := ⟨
-  (sieve_block (a:=356579) (n:=7855) (count:=602) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 602) pi_356578)⟩
-theorem pi_364433 : Nat.primeCounting 364433 = 31097 := cert_364433.down
-
-set_option maxRecDepth 10000 in
-def cert_369139 : PLift (Nat.primeCounting 369139 = 31466) := ⟨
-  (sieve_block (a:=364434) (n:=4706) (count:=369) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 369) pi_364433)⟩
-theorem pi_369139 : Nat.primeCounting 369139 = 31466 := cert_369139.down
-
-set_option maxRecDepth 10000 in
-def cert_398621 : PLift (Nat.primeCounting 398621 = 33754) := ⟨
-  (sieve_block (a:=369140) (n:=29482) (count:=2288) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 2288) pi_369139)⟩
-theorem pi_398621 : Nat.primeCounting 398621 = 33754 := cert_398621.down
-
-set_option maxRecDepth 10000 in
-def cert_432571 : PLift (Nat.primeCounting 432571 = 36370) := ⟨
-  (sieve_block (a:=398622) (n:=33950) (count:=2616) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 2616) pi_398621)⟩
-theorem pi_432571 : Nat.primeCounting 432571 = 36370 := cert_432571.down
-
-set_option maxRecDepth 10000 in
-def cert_435775 : PLift (Nat.primeCounting 435775 = 36631) := ⟨
-  (sieve_block (a:=432572) (n:=3204) (count:=261) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 261) pi_432571)⟩
-theorem pi_435775 : Nat.primeCounting 435775 = 36631 := cert_435775.down
-
-set_option maxRecDepth 10000 in
-def cert_467146 : PLift (Nat.primeCounting 467146 = 38994) := ⟨
-  (sieve_block (a:=435776) (n:=31371) (count:=2363) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 2363) pi_435775)⟩
-theorem pi_467146 : Nat.primeCounting 467146 = 38994 := cert_467146.down
-
-set_option maxRecDepth 10000 in
-def cert_545339 : PLift (Nat.primeCounting 545339 = 44971) := ⟨
-  (sieve_block (a:=467147) (n:=78193) (count:=5977) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 5977) pi_467146)⟩
-theorem pi_545339 : Nat.primeCounting 545339 = 44971 := cert_545339.down
-
-set_option maxRecDepth 10000 in
-def cert_707856 : PLift (Nat.primeCounting 707856 = 57137) := ⟨
-  (sieve_block (a:=545340) (n:=162517) (count:=12166) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 12166) pi_545339)⟩
-theorem pi_707856 : Nat.primeCounting 707856 = 57137 := cert_707856.down
-
-set_option maxRecDepth 10000 in
-def cert_720539 : PLift (Nat.primeCounting 720539 = 58070) := ⟨
-  (sieve_block (a:=707857) (n:=12683) (count:=933) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 933) pi_707856)⟩
-theorem pi_720539 : Nat.primeCounting 720539 = 58070 := cert_720539.down
-
-set_option maxRecDepth 10000 in
-def cert_761178 : PLift (Nat.primeCounting 761178 = 61067) := ⟨
-  (sieve_block (a:=720540) (n:=40639) (count:=2997) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 2997) pi_720539)⟩
-theorem pi_761178 : Nat.primeCounting 761178 = 61067 := cert_761178.down
-
-set_option maxRecDepth 10000 in
-def cert_795247 : PLift (Nat.primeCounting 795247 = 63602) := ⟨
-  (sieve_block (a:=761179) (n:=34069) (count:=2535) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 2535) pi_761178)⟩
-theorem pi_795247 : Nat.primeCounting 795247 = 63602 := cert_795247.down
-
-set_option maxRecDepth 10000 in
-def cert_833842 : PLift (Nat.primeCounting 833842 = 66454) := ⟨
-  (sieve_block (a:=795248) (n:=38595) (count:=2852) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 2852) pi_795247)⟩
-theorem pi_833842 : Nat.primeCounting 833842 = 66454 := cert_833842.down
-
-set_option maxRecDepth 10000 in
-def cert_848268 : PLift (Nat.primeCounting 848268 = 67489) := ⟨
-  (sieve_block (a:=833843) (n:=14426) (count:=1035) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1035) pi_833842)⟩
-theorem pi_848268 : Nat.primeCounting 848268 = 67489 := cert_848268.down
-
-set_option maxRecDepth 10000 in
-def cert_849193 : PLift (Nat.primeCounting 849193 = 67562) := ⟨
-  (sieve_block (a:=848269) (n:=925) (count:=73) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 73) pi_848268)⟩
-theorem pi_849193 : Nat.primeCounting 849193 = 67562 := cert_849193.down
-
-set_option maxRecDepth 10000 in
-def cert_863183 : PLift (Nat.primeCounting 863183 = 68587) := ⟨
-  (sieve_block (a:=849194) (n:=13990) (count:=1025) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1025) pi_849193)⟩
-theorem pi_863183 : Nat.primeCounting 863183 = 68587 := cert_863183.down
-
-set_option maxRecDepth 10000 in
-def cert_928176 : PLift (Nat.primeCounting 928176 = 73338) := ⟨
-  (sieve_block (a:=863184) (n:=64993) (count:=4751) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 4751) pi_863183)⟩
-theorem pi_928176 : Nat.primeCounting 928176 = 73338 := cert_928176.down
-
-set_option maxRecDepth 10000 in
-def cert_932993 : PLift (Nat.primeCounting 932993 = 73687) := ⟨
-  (sieve_block (a:=928177) (n:=4817) (count:=349) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 349) pi_928176)⟩
-theorem pi_932993 : Nat.primeCounting 932993 = 73687 := cert_932993.down
-
-set_option maxRecDepth 10000 in
-def cert_999666 : PLift (Nat.primeCounting 999666 = 78477) := ⟨
-  (sieve_block (a:=932994) (n:=66673) (count:=4790) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 4790) pi_932993)⟩
-theorem pi_999666 : Nat.primeCounting 999666 = 78477 := cert_999666.down
-
-set_option maxRecDepth 10000 in
-def cert_1041420 : PLift (Nat.primeCounting 1041420 = 81511) := ⟨
-  (sieve_block (a:=999667) (n:=41754) (count:=3034) ps1024 valid1024
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 3034) pi_999666)⟩
-theorem pi_1041420 : Nat.primeCounting 1041420 = 81511 := cert_1041420.down
-
-set_option maxRecDepth 10000 in
-def cert_1064839 : PLift (Nat.primeCounting 1064839 = 83174) := ⟨
-  (sieve_block (a:=1041421) (n:=23419) (count:=1663) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1663) pi_1041420)⟩
-theorem pi_1064839 : Nat.primeCounting 1064839 = 83174 := cert_1064839.down
-
-set_option maxRecDepth 10000 in
-def cert_1196226 : PLift (Nat.primeCounting 1196226 = 92666) := ⟨
-  (sieve_block (a:=1064840) (n:=131387) (count:=9492) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 9492) pi_1064839)⟩
-theorem pi_1196226 : Nat.primeCounting 1196226 = 92666 := cert_1196226.down
-
-set_option maxRecDepth 10000 in
-def cert_1199586 : PLift (Nat.primeCounting 1199586 = 92903) := ⟨
-  (sieve_block (a:=1196227) (n:=3360) (count:=237) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 237) pi_1196226)⟩
-theorem pi_1199586 : Nat.primeCounting 1199586 = 92903 := cert_1199586.down
-
-set_option maxRecDepth 10000 in
-def cert_1582564 : PLift (Nat.primeCounting 1582564 = 119932) := ⟨
-  (sieve_block (a:=1199587) (n:=382978) (count:=27029) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 27029) pi_1199586)⟩
-theorem pi_1582564 : Nat.primeCounting 1582564 = 119932 := cert_1582564.down
-
-set_option maxRecDepth 10000 in
-def cert_1600000 : PLift (Nat.primeCounting 1600000 = 121127) := ⟨
-  (sieve_block (a:=1582565) (n:=17436) (count:=1195) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 1195) pi_1582564)⟩
-theorem pi_1600000 : Nat.primeCounting 1600000 = 121127 := cert_1600000.down
-
-set_option maxRecDepth 10000 in
-def cert_1600956 : PLift (Nat.primeCounting 1600956 = 121194) := ⟨
-  (sieve_block (a:=1600001) (n:=956) (count:=67) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 67) pi_1600000)⟩
-theorem pi_1600956 : Nat.primeCounting 1600956 = 121194 := cert_1600956.down
-
-set_option maxRecDepth 10000 in
-def cert_1990956 : PLift (Nat.primeCounting 1990956 = 148291) := ⟨
-  (sieve_block (a:=1600957) (n:=390000) (count:=27097) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 27097) pi_1600956)⟩
-theorem pi_1990956 : Nat.primeCounting 1990956 = 148291 := cert_1990956.down
-
-set_option maxRecDepth 10000 in
-def cert_2102500 : PLift (Nat.primeCounting 2102500 = 155984) := ⟨
-  (sieve_block (a:=1990957) (n:=111544) (count:=7693) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 7693) pi_1990956)⟩
-theorem pi_2102500 : Nat.primeCounting 2102500 = 155984 := cert_2102500.down
-
-set_option maxRecDepth 10000 in
-def cert_2459800 : PLift (Nat.primeCounting 2459800 = 180358) := ⟨
-  (sieve_block (a:=2102501) (n:=357300) (count:=24374) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 24374) pi_2102500)⟩
-theorem pi_2459800 : Nat.primeCounting 2459800 = 180358 := cert_2459800.down
-
-set_option maxRecDepth 10000 in
-def cert_2849800 : PLift (Nat.primeCounting 2849800 = 206771) := ⟨
-  (sieve_block (a:=2459801) (n:=390000) (count:=26413) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 26413) pi_2459800)⟩
-theorem pi_2849800 : Nat.primeCounting 2849800 = 206771 := cert_2849800.down
-
-set_option maxRecDepth 10000 in
-def cert_3175524 : PLift (Nat.primeCounting 3175524 = 228555) := ⟨
-  (sieve_block (a:=2849801) (n:=325724) (count:=21784) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 21784) pi_2849800)⟩
-theorem pi_3175524 : Nat.primeCounting 3175524 = 228555 := cert_3175524.down
-
-set_option maxRecDepth 10000 in
-def cert_3400000 : PLift (Nat.primeCounting 3400000 = 243539) := ⟨
-  (sieve_block (a:=3175525) (n:=224476) (count:=14984) ps2048 valid2048
-    (by decide) (by decide) (by decide) (by decide +kernel)).trans
-    (congrArg (· + 14984) pi_3175524)⟩
-theorem pi_3400000 : Nat.primeCounting 3400000 = 243539 := cert_3400000.down
+/-- Certify an endpoint by extending a verified prime count. One check covers
+the block length, sieve coverage and the value of the extension. -/
+theorem extend_count {u v x y K : ℕ} {P : List ℕ}
+    (hu : Nat.primeCounting u = x) (hP : valid P K)
+    (test : 1 ≤ u ∧ u ≤ v ∧ v+1 ≤ (K+1)^2 ∧ v-u < 4294967295 ∧
+      x + run (u+1) (v-u) P = y) : Nat.primeCounting v = y := by
+  obtain ⟨hl, huv, hk, hb, hy⟩ := test
+  have h := sieve_block (a := u+1) (n := v-u) P hP (by omega) (by omega) hb rfl
+  rw [show u+1+(v-u)-1 = v by omega, Nat.add_sub_cancel, hu] at h
+  exact h.trans hy
+
+theorem pi_1258 : Nat.primeCounting 1258 = 204 :=
+  extend_count Nat.primeCounting_one valid128 (by decide +kernel)
+theorem pi_1450 : Nat.primeCounting 1450 = 229 :=
+  extend_count pi_1258 valid128 (by decide +kernel)
+theorem pi_1500 : Nat.primeCounting 1500 = 239 :=
+  extend_count pi_1450 valid128 (by decide +kernel)
+theorem pi_1782 : Nat.primeCounting 1782 = 275 :=
+  extend_count pi_1500 valid128 (by decide +kernel)
+theorem pi_1906 : Nat.primeCounting 1906 = 291 :=
+  extend_count pi_1782 valid128 (by decide +kernel)
+theorem pi_2380 : Nat.primeCounting 2380 = 352 :=
+  extend_count pi_1906 valid128 (by decide +kernel)
+theorem pi_2502 : Nat.primeCounting 2502 = 367 :=
+  extend_count pi_2380 valid128 (by decide +kernel)
+theorem pi_2698 : Nat.primeCounting 2698 = 392 :=
+  extend_count pi_2502 valid128 (by decide +kernel)
+theorem pi_2886 : Nat.primeCounting 2886 = 417 :=
+  extend_count pi_2698 valid128 (by decide +kernel)
+theorem pi_3017 : Nat.primeCounting 3017 = 432 :=
+  extend_count pi_2886 valid128 (by decide +kernel)
+theorem pi_3022 : Nat.primeCounting 3022 = 433 :=
+  extend_count pi_3017 valid128 (by decide +kernel)
+theorem pi_3390 : Nat.primeCounting 3390 = 477 :=
+  extend_count pi_3022 valid128 (by decide +kernel)
+theorem pi_3444 : Nat.primeCounting 3444 = 481 :=
+  extend_count pi_3390 valid128 (by decide +kernel)
+theorem pi_3456 : Nat.primeCounting 3456 = 482 :=
+  extend_count pi_3444 valid128 (by decide +kernel)
+theorem pi_4141 : Nat.primeCounting 4141 = 570 :=
+  extend_count pi_3456 valid128 (by decide +kernel)
+theorem pi_4174 : Nat.primeCounting 4174 = 573 :=
+  extend_count pi_4141 valid128 (by decide +kernel)
+theorem pi_4216 : Nat.primeCounting 4216 = 576 :=
+  extend_count pi_4174 valid128 (by decide +kernel)
+theorem pi_5507 : Nat.primeCounting 5507 = 728 :=
+  extend_count pi_4216 valid128 (by decide +kernel)
+theorem pi_5650 : Nat.primeCounting 5650 = 742 :=
+  extend_count pi_5507 valid128 (by decide +kernel)
+theorem pi_5780 : Nat.primeCounting 5780 = 758 :=
+  extend_count pi_5650 valid128 (by decide +kernel)
+theorem pi_6161 : Nat.primeCounting 6161 = 802 :=
+  extend_count pi_5780 valid128 (by decide +kernel)
+theorem pi_6213 : Nat.primeCounting 6213 = 808 :=
+  extend_count pi_6161 valid128 (by decide +kernel)
+theorem pi_6700 : Nat.primeCounting 6700 = 863 :=
+  extend_count pi_6213 valid128 (by decide +kernel)
+theorem pi_6932 : Nat.primeCounting 6932 = 890 :=
+  extend_count pi_6700 valid128 (by decide +kernel)
+theorem pi_6966 : Nat.primeCounting 6966 = 894 :=
+  extend_count pi_6932 valid128 (by decide +kernel)
+theorem pi_7171 : Nat.primeCounting 7171 = 916 :=
+  extend_count pi_6966 valid128 (by decide +kernel)
+theorem pi_7246 : Nat.primeCounting 7246 = 926 :=
+  extend_count pi_7171 valid128 (by decide +kernel)
+theorem pi_7548 : Nat.primeCounting 7548 = 957 :=
+  extend_count pi_7246 valid128 (by decide +kernel)
+theorem pi_7813 : Nat.primeCounting 7813 = 987 :=
+  extend_count pi_7548 valid128 (by decide +kernel)
+theorem pi_7876 : Nat.primeCounting 7876 = 994 :=
+  extend_count pi_7813 valid128 (by decide +kernel)
+theorem pi_8262 : Nat.primeCounting 8262 = 1035 :=
+  extend_count pi_7876 valid128 (by decide +kernel)
+theorem pi_8640 : Nat.primeCounting 8640 = 1075 :=
+  extend_count pi_8262 valid128 (by decide +kernel)
+theorem pi_8836 : Nat.primeCounting 8836 = 1100 :=
+  extend_count pi_8640 valid128 (by decide +kernel)
+theorem pi_9042 : Nat.primeCounting 9042 = 1123 :=
+  extend_count pi_8836 valid128 (by decide +kernel)
+theorem pi_9438 : Nat.primeCounting 9438 = 1169 :=
+  extend_count pi_9042 valid128 (by decide +kernel)
+theorem pi_9488 : Nat.primeCounting 9488 = 1175 :=
+  extend_count pi_9438 valid128 (by decide +kernel)
+theorem pi_9870 : Nat.primeCounting 9870 = 1217 :=
+  extend_count pi_9488 valid128 (by decide +kernel)
+theorem pi_9922 : Nat.primeCounting 9922 = 1222 :=
+  extend_count pi_9870 valid128 (by decide +kernel)
+theorem pi_10342 : Nat.primeCounting 10342 = 1269 :=
+  extend_count pi_9922 valid128 (by decide +kernel)
+theorem pi_10908 : Nat.primeCounting 10908 = 1326 :=
+  extend_count pi_10342 valid128 (by decide +kernel)
+theorem pi_10921 : Nat.primeCounting 10921 = 1327 :=
+  extend_count pi_10908 valid128 (by decide +kernel)
+theorem pi_11490 : Nat.primeCounting 11490 = 1385 :=
+  extend_count pi_10921 valid128 (by decide +kernel)
+theorem pi_12156 : Nat.primeCounting 12156 = 1454 :=
+  extend_count pi_11490 valid128 (by decide +kernel)
+theorem pi_12634 : Nat.primeCounting 12634 = 1508 :=
+  extend_count pi_12156 valid128 (by decide +kernel)
+theorem pi_12822 : Nat.primeCounting 12822 = 1528 :=
+  extend_count pi_12634 valid128 (by decide +kernel)
+theorem pi_13536 : Nat.primeCounting 13536 = 1602 :=
+  extend_count pi_12822 valid128 (by decide +kernel)
+theorem pi_14368 : Nat.primeCounting 14368 = 1683 :=
+  extend_count pi_13536 valid128 (by decide +kernel)
+theorem pi_14770 : Nat.primeCounting 14770 = 1730 :=
+  extend_count pi_14368 valid128 (by decide +kernel)
+theorem pi_15268 : Nat.primeCounting 15268 = 1781 :=
+  extend_count pi_14770 valid128 (by decide +kernel)
+theorem pi_15500 : Nat.primeCounting 15500 = 1810 :=
+  extend_count pi_15268 valid128 (by decide +kernel)
+theorem pi_15678 : Nat.primeCounting 15678 = 1829 :=
+  extend_count pi_15500 valid128 (by decide +kernel)
+theorem pi_16140 : Nat.primeCounting 16140 = 1878 :=
+  extend_count pi_15678 valid128 (by decide +kernel)
+theorem pi_16302 : Nat.primeCounting 16302 = 1892 :=
+  extend_count pi_16140 valid128 (by decide +kernel)
+theorem pi_16957 : Nat.primeCounting 16957 = 1955 :=
+  extend_count pi_16302 valid256 (by decide +kernel)
+theorem pi_17182 : Nat.primeCounting 17182 = 1977 :=
+  extend_count pi_16957 valid256 (by decide +kernel)
+theorem pi_17188 : Nat.primeCounting 17188 = 1978 :=
+  extend_count pi_17182 valid256 (by decide +kernel)
+theorem pi_17664 : Nat.primeCounting 17664 = 2029 :=
+  extend_count pi_17188 valid256 (by decide +kernel)
+theorem pi_18252 : Nat.primeCounting 18252 = 2091 :=
+  extend_count pi_17664 valid256 (by decide +kernel)
+theorem pi_18432 : Nat.primeCounting 18432 = 2110 :=
+  extend_count pi_18252 valid256 (by decide +kernel)
+theorem pi_19335 : Nat.primeCounting 19335 = 2191 :=
+  extend_count pi_18432 valid256 (by decide +kernel)
+theorem pi_19506 : Nat.primeCounting 19506 = 2213 :=
+  extend_count pi_19335 valid256 (by decide +kernel)
+theorem pi_19847 : Nat.primeCounting 19847 = 2245 :=
+  extend_count pi_19506 valid256 (by decide +kernel)
+theorem pi_20219 : Nat.primeCounting 20219 = 2286 :=
+  extend_count pi_19847 valid256 (by decide +kernel)
+theorem pi_20856 : Nat.primeCounting 20856 = 2345 :=
+  extend_count pi_20219 valid256 (by decide +kernel)
+theorem pi_21160 : Nat.primeCounting 21160 = 2378 :=
+  extend_count pi_20856 valid256 (by decide +kernel)
+theorem pi_22087 : Nat.primeCounting 22087 = 2475 :=
+  extend_count pi_21160 valid256 (by decide +kernel)
+theorem pi_22228 : Nat.primeCounting 22228 = 2489 :=
+  extend_count pi_22087 valid256 (by decide +kernel)
+theorem pi_23098 : Nat.primeCounting 23098 = 2579 :=
+  extend_count pi_22228 valid256 (by decide +kernel)
+theorem pi_23746 : Nat.primeCounting 23746 = 2640 :=
+  extend_count pi_23098 valid256 (by decide +kernel)
+theorem pi_24202 : Nat.primeCounting 24202 = 2693 :=
+  extend_count pi_23746 valid256 (by decide +kernel)
+theorem pi_25372 : Nat.primeCounting 25372 = 2798 :=
+  extend_count pi_24202 valid256 (by decide +kernel)
+theorem pi_25527 : Nat.primeCounting 25527 = 2811 :=
+  extend_count pi_25372 valid256 (by decide +kernel)
+theorem pi_26888 : Nat.primeCounting 26888 = 2949 :=
+  extend_count pi_25527 valid256 (by decide +kernel)
+theorem pi_27238 : Nat.primeCounting 27238 = 2980 :=
+  extend_count pi_26888 valid256 (by decide +kernel)
+theorem pi_28447 : Nat.primeCounting 28447 = 3096 :=
+  extend_count pi_27238 valid256 (by decide +kernel)
+theorem pi_29220 : Nat.primeCounting 29220 = 3176 :=
+  extend_count pi_28447 valid256 (by decide +kernel)
+theorem pi_30005 : Nat.primeCounting 30005 = 3245 :=
+  extend_count pi_29220 valid256 (by decide +kernel)
+theorem pi_30997 : Nat.primeCounting 30997 = 3340 :=
+  extend_count pi_30005 valid256 (by decide +kernel)
+theorem pi_31378 : Nat.primeCounting 31378 = 3380 :=
+  extend_count pi_30997 valid256 (by decide +kernel)
+theorem pi_31676 : Nat.primeCounting 31676 = 3407 :=
+  extend_count pi_31378 valid256 (by decide +kernel)
+theorem pi_33623 : Nat.primeCounting 33623 = 3603 :=
+  extend_count pi_31676 valid256 (by decide +kernel)
+theorem pi_33640 : Nat.primeCounting 33640 = 3605 :=
+  extend_count pi_33623 valid256 (by decide +kernel)
+theorem pi_35729 : Nat.primeCounting 35729 = 3796 :=
+  extend_count pi_33640 valid256 (by decide +kernel)
+theorem pi_36190 : Nat.primeCounting 36190 = 3841 :=
+  extend_count pi_35729 valid256 (by decide +kernel)
+theorem pi_36349 : Nat.primeCounting 36349 = 3857 :=
+  extend_count pi_36190 valid256 (by decide +kernel)
+theorem pi_37769 : Nat.primeCounting 37769 = 3995 :=
+  extend_count pi_36349 valid256 (by decide +kernel)
+theorem pi_38976 : Nat.primeCounting 38976 = 4105 :=
+  extend_count pi_37769 valid256 (by decide +kernel)
+theorem pi_40208 : Nat.primeCounting 40208 = 4223 :=
+  extend_count pi_38976 valid256 (by decide +kernel)
+theorem pi_41982 : Nat.primeCounting 41982 = 4390 :=
+  extend_count pi_40208 valid256 (by decide +kernel)
+theorem pi_42712 : Nat.primeCounting 42712 = 4466 :=
+  extend_count pi_41982 valid256 (by decide +kernel)
+theorem pi_43116 : Nat.primeCounting 43116 = 4504 :=
+  extend_count pi_42712 valid256 (by decide +kernel)
+theorem pi_43429 : Nat.primeCounting 43429 = 4528 :=
+  extend_count pi_43116 valid256 (by decide +kernel)
+theorem pi_45288 : Nat.primeCounting 45288 = 4697 :=
+  extend_count pi_43429 valid256 (by decide +kernel)
+theorem pi_45646 : Nat.primeCounting 45646 = 4730 :=
+  extend_count pi_45288 valid256 (by decide +kernel)
+theorem pi_48676 : Nat.primeCounting 48676 = 5006 :=
+  extend_count pi_45646 valid256 (by decide +kernel)
+theorem pi_48805 : Nat.primeCounting 48805 = 5018 :=
+  extend_count pi_48676 valid256 (by decide +kernel)
+theorem pi_48952 : Nat.primeCounting 48952 = 5031 :=
+  extend_count pi_48805 valid256 (by decide +kernel)
+theorem pi_52001 : Nat.primeCounting 52001 = 5319 :=
+  extend_count pi_48952 valid256 (by decide +kernel)
+theorem pi_52015 : Nat.primeCounting 52015 = 5320 :=
+  extend_count pi_52001 valid256 (by decide +kernel)
+theorem pi_52699 : Nat.primeCounting 52699 = 5379 :=
+  extend_count pi_52015 valid256 (by decide +kernel)
+theorem pi_52882 : Nat.primeCounting 52882 = 5395 :=
+  extend_count pi_52699 valid256 (by decide +kernel)
+theorem pi_55567 : Nat.primeCounting 55567 = 5637 :=
+  extend_count pi_52882 valid256 (by decide +kernel)
+theorem pi_56363 : Nat.primeCounting 56363 = 5713 :=
+  extend_count pi_55567 valid256 (by decide +kernel)
+theorem pi_57148 : Nat.primeCounting 57148 = 5795 :=
+  extend_count pi_56363 valid256 (by decide +kernel)
+theorem pi_59372 : Nat.primeCounting 59372 = 6001 :=
+  extend_count pi_57148 valid256 (by decide +kernel)
+theorem pi_61842 : Nat.primeCounting 61842 = 6218 :=
+  extend_count pi_59372 valid256 (by decide +kernel)
+theorem pi_63739 : Nat.primeCounting 63739 = 6392 :=
+  extend_count pi_61842 valid256 (by decide +kernel)
+theorem pi_67048 : Nat.primeCounting 67048 = 6679 :=
+  extend_count pi_63739 valid512 (by decide +kernel)
+theorem pi_68377 : Nat.primeCounting 68377 = 6800 :=
+  extend_count pi_67048 valid512 (by decide +kernel)
+theorem pi_71170 : Nat.primeCounting 71170 = 7047 :=
+  extend_count pi_68377 valid512 (by decide +kernel)
+theorem pi_72726 : Nat.primeCounting 72726 = 7192 :=
+  extend_count pi_71170 valid512 (by decide +kernel)
+theorem pi_73426 : Nat.primeCounting 73426 = 7251 :=
+  extend_count pi_72726 valid512 (by decide +kernel)
+theorem pi_76872 : Nat.primeCounting 76872 = 7557 :=
+  extend_count pi_73426 valid512 (by decide +kernel)
+theorem pi_78719 : Nat.primeCounting 78719 = 7722 :=
+  extend_count pi_76872 valid512 (by decide +kernel)
+theorem pi_78876 : Nat.primeCounting 78876 = 7735 :=
+  extend_count pi_78719 valid512 (by decide +kernel)
+theorem pi_82703 : Nat.primeCounting 82703 = 8082 :=
+  extend_count pi_78876 valid512 (by decide +kernel)
+theorem pi_84686 : Nat.primeCounting 84686 = 8251 :=
+  extend_count pi_82703 valid512 (by decide +kernel)
+theorem pi_85301 : Nat.primeCounting 85301 = 8304 :=
+  extend_count pi_84686 valid512 (by decide +kernel)
+theorem pi_85642 : Nat.primeCounting 85642 = 8335 :=
+  extend_count pi_85301 valid512 (by decide +kernel)
+theorem pi_91206 : Nat.primeCounting 91206 = 8821 :=
+  extend_count pi_85642 valid512 (by decide +kernel)
+theorem pi_93082 : Nat.primeCounting 93082 = 8989 :=
+  extend_count pi_91206 valid512 (by decide +kernel)
+theorem pi_98240 : Nat.primeCounting 98240 = 9434 :=
+  extend_count pi_93082 valid512 (by decide +kernel)
+theorem pi_101220 : Nat.primeCounting 101220 = 9695 :=
+  extend_count pi_98240 valid512 (by decide +kernel)
+theorem pi_105976 : Nat.primeCounting 105976 = 10103 :=
+  extend_count pi_101220 valid512 (by decide +kernel)
+theorem pi_110182 : Nat.primeCounting 110182 = 10464 :=
+  extend_count pi_105976 valid512 (by decide +kernel)
+theorem pi_114550 : Nat.primeCounting 114550 = 10831 :=
+  extend_count pi_110182 valid512 (by decide +kernel)
+theorem pi_117343 : Nat.primeCounting 117343 = 11074 :=
+  extend_count pi_114550 valid512 (by decide +kernel)
+theorem pi_120090 : Nat.primeCounting 120090 = 11309 :=
+  extend_count pi_117343 valid512 (by decide +kernel)
+theorem pi_123746 : Nat.primeCounting 123746 = 11630 :=
+  extend_count pi_120090 valid512 (by decide +kernel)
+theorem pi_130956 : Nat.primeCounting 130956 = 12239 :=
+  extend_count pi_123746 valid512 (by decide +kernel)
+theorem pi_133728 : Nat.primeCounting 133728 = 12477 :=
+  extend_count pi_130956 valid512 (by decide +kernel)
+theorem pi_142732 : Nat.primeCounting 142732 = 13242 :=
+  extend_count pi_133728 valid512 (by decide +kernel)
+theorem pi_144712 : Nat.primeCounting 144712 = 13398 :=
+  extend_count pi_142732 valid512 (by decide +kernel)
+theorem pi_155740 : Nat.primeCounting 155740 = 14339 :=
+  extend_count pi_144712 valid512 (by decide +kernel)
+theorem pi_156379 : Nat.primeCounting 156379 = 14387 :=
+  extend_count pi_155740 valid512 (by decide +kernel)
+theorem pi_156894 : Nat.primeCounting 156894 = 14425 :=
+  extend_count pi_156379 valid512 (by decide +kernel)
+theorem pi_169669 : Nat.primeCounting 169669 = 15468 :=
+  extend_count pi_156894 valid512 (by decide +kernel)
+theorem pi_170181 : Nat.primeCounting 170181 = 15511 :=
+  extend_count pi_169669 valid512 (by decide +kernel)
+theorem pi_170350 : Nat.primeCounting 170350 = 15528 :=
+  extend_count pi_170181 valid512 (by decide +kernel)
+theorem pi_184572 : Nat.primeCounting 184572 = 16710 :=
+  extend_count pi_170350 valid512 (by decide +kernel)
+theorem pi_186228 : Nat.primeCounting 186228 = 16857 :=
+  extend_count pi_184572 valid512 (by decide +kernel)
+theorem pi_200000 : Nat.primeCounting 200000 = 17984 :=
+  extend_count pi_186228 valid512 (by decide +kernel)
+theorem pi_200404 : Nat.primeCounting 200404 = 18019 :=
+  extend_count pi_200000 valid512 (by decide +kernel)
+theorem pi_203022 : Nat.primeCounting 203022 = 18228 :=
+  extend_count pi_200404 valid512 (by decide +kernel)
+theorem pi_215207 : Nat.primeCounting 215207 = 19226 :=
+  extend_count pi_203022 valid512 (by decide +kernel)
+theorem pi_217814 : Nat.primeCounting 217814 = 19431 :=
+  extend_count pi_215207 valid512 (by decide +kernel)
+theorem pi_219413 : Nat.primeCounting 219413 = 19560 :=
+  extend_count pi_217814 valid512 (by decide +kernel)
+theorem pi_228048 : Nat.primeCounting 228048 = 20262 :=
+  extend_count pi_219413 valid512 (by decide +kernel)
+theorem pi_236857 : Nat.primeCounting 236857 = 20969 :=
+  extend_count pi_228048 valid512 (by decide +kernel)
+theorem pi_242623 : Nat.primeCounting 242623 = 21439 :=
+  extend_count pi_236857 valid512 (by decide +kernel)
+theorem pi_255817 : Nat.primeCounting 255817 = 22507 :=
+  extend_count pi_242623 valid512 (by decide +kernel)
+theorem pi_257828 : Nat.primeCounting 257828 = 22659 :=
+  extend_count pi_255817 valid512 (by decide +kernel)
+theorem pi_263488 : Nat.primeCounting 263488 = 23105 :=
+  extend_count pi_257828 valid1024 (by decide +kernel)
+theorem pi_281012 : Nat.primeCounting 281012 = 24519 :=
+  extend_count pi_263488 valid1024 (by decide +kernel)
+theorem pi_287106 : Nat.primeCounting 287106 = 24998 :=
+  extend_count pi_281012 valid1024 (by decide +kernel)
+theorem pi_306439 : Nat.primeCounting 306439 = 26525 :=
+  extend_count pi_287106 valid1024 (by decide +kernel)
+theorem pi_330438 : Nat.primeCounting 330438 = 28443 :=
+  extend_count pi_306439 valid1024 (by decide +kernel)
+theorem pi_333995 : Nat.primeCounting 333995 = 28718 :=
+  extend_count pi_330438 valid1024 (by decide +kernel)
+theorem pi_350086 : Nat.primeCounting 350086 = 29981 :=
+  extend_count pi_333995 valid1024 (by decide +kernel)
+theorem pi_356578 : Nat.primeCounting 356578 = 30495 :=
+  extend_count pi_350086 valid1024 (by decide +kernel)
+theorem pi_364433 : Nat.primeCounting 364433 = 31097 :=
+  extend_count pi_356578 valid1024 (by decide +kernel)
+theorem pi_369139 : Nat.primeCounting 369139 = 31466 :=
+  extend_count pi_364433 valid1024 (by decide +kernel)
+theorem pi_398621 : Nat.primeCounting 398621 = 33754 :=
+  extend_count pi_369139 valid1024 (by decide +kernel)
+theorem pi_432571 : Nat.primeCounting 432571 = 36370 :=
+  extend_count pi_398621 valid1024 (by decide +kernel)
+theorem pi_435775 : Nat.primeCounting 435775 = 36631 :=
+  extend_count pi_432571 valid1024 (by decide +kernel)
+theorem pi_467146 : Nat.primeCounting 467146 = 38994 :=
+  extend_count pi_435775 valid1024 (by decide +kernel)
+theorem pi_545339 : Nat.primeCounting 545339 = 44971 :=
+  extend_count pi_467146 valid1024 (by decide +kernel)
+theorem pi_707856 : Nat.primeCounting 707856 = 57137 :=
+  extend_count pi_545339 valid1024 (by decide +kernel)
+theorem pi_720539 : Nat.primeCounting 720539 = 58070 :=
+  extend_count pi_707856 valid1024 (by decide +kernel)
+theorem pi_761178 : Nat.primeCounting 761178 = 61067 :=
+  extend_count pi_720539 valid1024 (by decide +kernel)
+theorem pi_795247 : Nat.primeCounting 795247 = 63602 :=
+  extend_count pi_761178 valid1024 (by decide +kernel)
+theorem pi_833842 : Nat.primeCounting 833842 = 66454 :=
+  extend_count pi_795247 valid1024 (by decide +kernel)
+theorem pi_848268 : Nat.primeCounting 848268 = 67489 :=
+  extend_count pi_833842 valid1024 (by decide +kernel)
+theorem pi_849193 : Nat.primeCounting 849193 = 67562 :=
+  extend_count pi_848268 valid1024 (by decide +kernel)
+theorem pi_863183 : Nat.primeCounting 863183 = 68587 :=
+  extend_count pi_849193 valid1024 (by decide +kernel)
+theorem pi_928176 : Nat.primeCounting 928176 = 73338 :=
+  extend_count pi_863183 valid1024 (by decide +kernel)
+theorem pi_932993 : Nat.primeCounting 932993 = 73687 :=
+  extend_count pi_928176 valid1024 (by decide +kernel)
+theorem pi_999666 : Nat.primeCounting 999666 = 78477 :=
+  extend_count pi_932993 valid1024 (by decide +kernel)
+theorem pi_1041420 : Nat.primeCounting 1041420 = 81511 :=
+  extend_count pi_999666 valid1024 (by decide +kernel)
+theorem pi_1064839 : Nat.primeCounting 1064839 = 83174 :=
+  extend_count pi_1041420 valid2048 (by decide +kernel)
+theorem pi_1196226 : Nat.primeCounting 1196226 = 92666 :=
+  extend_count pi_1064839 valid2048 (by decide +kernel)
+theorem pi_1199586 : Nat.primeCounting 1199586 = 92903 :=
+  extend_count pi_1196226 valid2048 (by decide +kernel)
+theorem pi_1582564 : Nat.primeCounting 1582564 = 119932 :=
+  extend_count pi_1199586 valid2048 (by decide +kernel)
+theorem pi_1600000 : Nat.primeCounting 1600000 = 121127 :=
+  extend_count pi_1582564 valid2048 (by decide +kernel)
+theorem pi_1600956 : Nat.primeCounting 1600956 = 121194 :=
+  extend_count pi_1600000 valid2048 (by decide +kernel)
+theorem pi_1990956 : Nat.primeCounting 1990956 = 148291 :=
+  extend_count pi_1600956 valid2048 (by decide +kernel)
+theorem pi_2102500 : Nat.primeCounting 2102500 = 155984 :=
+  extend_count pi_1990956 valid2048 (by decide +kernel)
+theorem pi_2459800 : Nat.primeCounting 2459800 = 180358 :=
+  extend_count pi_2102500 valid2048 (by decide +kernel)
+theorem pi_2849800 : Nat.primeCounting 2849800 = 206771 :=
+  extend_count pi_2459800 valid2048 (by decide +kernel)
+theorem pi_3175524 : Nat.primeCounting 3175524 = 228555 :=
+  extend_count pi_2849800 valid2048 (by decide +kernel)
+theorem pi_3400000 : Nat.primeCounting 3400000 = 243539 :=
+  extend_count pi_3175524 valid2048 (by decide +kernel)
 
 end TwoUp.Sieve
 

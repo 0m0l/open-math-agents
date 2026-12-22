@@ -1,1797 +1,1547 @@
 import OMAStatements.S_mo_387302
-
-/-!
-# A superlogarithmic triangular solution
-
-Source: https://mathoverflow.net/questions/387302
-Credit: @tharunekam
-
-A dyadic family of unit lower triangular matrices has a linearly growing
-symmetric Rayleigh quotient and controlled skew part after whitening.
-Its third tensor power makes the growth superlogarithmic in dimension.
-Factoring the whitened transpose pair with a shared diagonal and coupling
-its two channels gives a real skew contraction. The triangular solution
-has a compression containing the ratio of the two lower factors.
+/- References:
+user3095304, Stability of matrix equation, MathOverflow (2021), https://mathoverflow.net/questions/387302/stability-of-matrix-equation
+Samuel Schechter, On the Inversion of Certain Matrices (1959), Cauchy inverse row-sum argument explained in Tom Alberts, Cauchy Determinant Formula, https://xanadu.math.utah.edu/~alberts/notes/cauchy-determinant-formula/c_det_formula/
 -/
 
-noncomputable section
+-- Problem: Stability of matrix equation
+-- Upstream: formal-conjectures statements/mo-387302.lean:0 (declaration OMA.S_mo_387302.main)
+-- Credit: @julianibarz (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-namespace MO387302
 
+open scoped Matrix Matrix.Norms.L2Operator BigOperators
 open Matrix
 
-/-- A positive definite real matrix can be reduced to the identity by an
-invertible lower triangular congruence, in the original coordinate order. -/
-theorem exists_lower_whitening {n : ℕ} {G : Matrix (Fin n) (Fin n) ℝ}
-    (hG : G.PosDef) :
-    ∃ T : Matrix (Fin n) (Fin n) ℝ,
-      T.IsLowerTriangular ∧ IsUnit T ∧ T * G * T.transpose = 1 := by
-  classical
-  let V := LDL.lowerInv hG
-  let piv := LDL.diagEntries hG
-  have hV : IsUnit V := isUnit_of_invertible V
-  have hconj : diagonal piv = V * G * V.conjTranspose := LDL.diag_eq_lowerInv_conj hG
-  have hpos : ∀ i, 0 < piv i :=
-    posDef_diagonal_iff.mp (hconj ▸ hG.mul_mul_conjTranspose_same
-      (vecMul_injective_of_isUnit hV))
-  let d : Fin n → ℝ := fun i ↦ (Real.sqrt (piv i))⁻¹
-  let D : Matrix (Fin n) (Fin n) ℝ := diagonal d
-  have hd : ∀ i, d i ≠ 0 := fun i ↦ inv_ne_zero (Real.sqrt_pos.mpr (hpos i)).ne'
-  have hD : IsUnit D := by
-    rw [isUnit_iff_isUnit_det, Matrix.det_diagonal, isUnit_iff_ne_zero]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ hd i
-  refine ⟨D * V, ?_, hD.mul hV, ?_⟩
-  · intro i j hij
-    simp only [D, diagonal_mul]
-    exact mul_eq_zero_of_right _ (LDL.lowerInv_triangular hG hij)
-  · have flip : V.transpose = V.conjTranspose := by ext; rfl
-    rw [Matrix.transpose_mul, flip, show D.transpose = D from Matrix.diagonal_transpose _]
-    calc
-      D * V * G * (V.conjTranspose * D) = D * (V * G * V.conjTranspose) * D := by
-        simp only [Matrix.mul_assoc]
-      _ = D * diagonal piv * D := by rw [← hconj]
-      _ = 1 := by
-        rw [show D = diagonal d from rfl, diagonal_mul_diagonal, diagonal_mul_diagonal,
-          ← Matrix.diagonal_one]
-        congr 1
-        funext i
-        dsimp [d]
-        have h := Real.sq_sqrt (hpos i).le
-        have hn := (Real.sqrt_pos.mpr (hpos i)).ne'
-        field_simp
-        nlinarith
+namespace OMA.Mo387302
 
-end MO387302
-
-namespace MO387302.Dyadic
-
-open Matrix
-open scoped MatrixOrder
-
-variable {ι : Type*}
-abbrev Mat (α : Type*) := Matrix α α ℝ
-
-def dup (A : Mat ι) : Mat (ι ⊕ ι) := fromBlocks A 0 0 A
-def nextP (P : Mat ι) : Mat (ι ⊕ ι) :=
-  (1/2 : ℝ) • fromBlocks P P P P
-def nextT (P T : Mat ι) : Mat (ι ⊕ ι) := fromBlocks T 0 P T
-def update (P : Mat ι) : Mat (ι ⊕ ι) :=
-  (1/2 : ℝ) • fromBlocks P P (-P) (-P)
-def nextD (P D : Mat ι) : Mat (ι ⊕ ι) := dup D + update P
-
-theorem dup_add (A B : Mat ι) : dup (A+B) = dup A + dup B := by
-  simp [dup,fromBlocks_add]
-theorem dup_neg (A : Mat ι) : dup (-A) = -dup A := by simp [dup, fromBlocks_neg]
-theorem dup_sub (A B : Mat ι) : dup (A-B) = dup A - dup B := by
-  simp [sub_eq_add_neg, dup_add,dup_neg]
-theorem dup_one [DecidableEq ι] : dup (1 : Mat ι) = 1 := fromBlocks_one
-theorem dup_smul (r : ℝ) (A : Mat ι) : dup (r • A) = r • dup A := by
-  simp [dup, fromBlocks_smul]
-theorem dup_mul [Fintype ι] (A B : Mat ι) : dup (A*B) = dup A * dup B := by
-  simp [dup,fromBlocks_multiply]
-theorem dup_transpose (A : Mat ι) : (dup A).transpose = dup A.transpose := by
-  simp [dup, fromBlocks_transpose]
-
-theorem dup_nonneg [Fintype ι] [DecidableEq ι] {A : Mat ι} (h : 0 ≤ A) : 0 ≤ dup A := by
-  obtain ⟨X,hX⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp h
-  have hf (Y : Mat ι) : star Y = Y.transpose := by ext; rfl
-  have hf' (Y : Mat (ι ⊕ ι)) : star Y = Y.transpose := by ext; rfl
-  rw [hX, hf, dup_mul, ← dup_transpose, ← hf']
-  exact star_mul_self_nonneg _
-
-theorem dup_mono [Fintype ι] [DecidableEq ι] {A B : Mat ι} (h : A ≤ B) : dup A ≤ dup B := by
-  rw [← sub_nonneg, ← dup_sub]
-  exact dup_nonneg (sub_nonneg.mpr h)
-
-theorem nextP_symm {P : Mat ι} (hP : P.transpose = P) :
-    (nextP P).transpose = nextP P := by
-  simp [nextP, fromBlocks_transpose, hP]
-
-theorem nextP_idem [Fintype ι] {P : Mat ι} (hP : P * P = P) :
-    nextP P * nextP P = nextP P := by
-  simp only [nextP, Matrix.smul_mul, Matrix.mul_smul, fromBlocks_multiply, hP,
-    fromBlocks_smul]
-  congr 1 <;> module
-
-theorem nextP_mul_D [Fintype ι] {P D : Mat ι} (hD : P * D = 0) :
-    nextP P * nextD P D = 0 := by
-  simp only [nextD, mul_add, nextP, dup, update, Matrix.smul_mul, Matrix.mul_smul,
-    fromBlocks_multiply, hD, Matrix.mul_zero, add_zero, Matrix.mul_neg,
-    add_neg_cancel, fromBlocks_zero, smul_zero]
-
-theorem gram_update [Fintype ι] {P : Mat ι} (hS : P.transpose = P) (hP : P * P = P) :
-    (update P).transpose * update P = nextP P := by
-  simp only [update, nextP, transpose_smul, fromBlocks_transpose, transpose_neg, hS,
-    Matrix.smul_mul, Matrix.mul_smul, fromBlocks_multiply, hP, neg_mul_neg, fromBlocks_smul]
-  congr 1 <;> module
-
-theorem gram_step [Fintype ι] {P D : Mat ι} (hS : P.transpose = P) (hP : P * P = P)
-    (hD : P*D = 0) : (nextD P D).transpose * nextD P D =
-      dup (D.transpose * D) + nextP P := by
-  have hD' : D.transpose * P = 0 := by
-    simpa [transpose_mul,hS] using congrArg Matrix.transpose hD
-  have hx : (dup D).transpose * update P = 0 := by
-    simp [dup, update, fromBlocks_multiply, fromBlocks_transpose, hD']
-  have hy : (update P).transpose * dup D = 0 := by
-    simpa [transpose_mul] using congrArg Matrix.transpose hx
-  rw [nextD, transpose_add, add_mul, mul_add, mul_add, hx, hy, add_zero, zero_add,
-    gram_update hS hP, dup_transpose, ← dup_mul]
-
-theorem skew_step {P T D : Mat ι} (hS : P.transpose = P)
-    (h : T - T.transpose = D.transpose - D) :
-    nextT P T - (nextT P T).transpose = (nextD P D).transpose - nextD P D := by
-  simp only [nextT, nextD, dup, update, transpose_add, transpose_smul,
-    fromBlocks_transpose, transpose_zero, transpose_neg, hS, fromBlocks_smul,
-    sub_eq_add_neg, fromBlocks_neg, fromBlocks_add, neg_zero, add_zero, zero_add]
-  have hh : T + -T.transpose = D.transpose + -D := h
-  congr 1 <;> first | (linear_combination (norm := module) hh) | module
-
-theorem symm_step [DecidableEq ι] {P T : Mat ι} (hS : P.transpose = P) :
-    nextT P T + (nextT P T).transpose + 1 - nextP P =
-      dup (T + T.transpose + 1 - P) + nextP P := by
-  rw [← dup_one]
-  simp only [nextT, nextP, dup, fromBlocks_transpose, hS, transpose_zero,
-    fromBlocks_smul, sub_eq_add_neg, fromBlocks_neg, fromBlocks_add,
-    zero_add, add_zero]
-  congr 1 <;> module
-
-theorem eigen_step [Fintype ι] {P T : Mat ι} (a : ℝ) (hS : P.transpose = P) (hP : P*P = P)
-    (hT : (T+T.transpose)*P = a • P) :
-    (nextT P T + (nextT P T).transpose) * nextP P = (a+1) • nextP P := by
-  simp only [nextT, nextP, fromBlocks_transpose, hS, transpose_zero, fromBlocks_add,
-    zero_add, add_zero, Matrix.mul_smul, fromBlocks_multiply, hP, hT, fromBlocks_smul]
-  congr 1 <;> module
-
-end MO387302.Dyadic
-
-namespace MO387302.Dyadic
-
-open Matrix
-open scoped MatrixOrder
-
-def Bits : ℕ → Type
-  | 0 => Fin 1
-  | m+1 => Bits m ⊕ Bits m
-
-instance bitsFintype : (m : ℕ) → Fintype (Bits m)
-  | 0 => inferInstanceAs (Fintype (Fin 1))
-  | m+1 => by
-    letI := bitsFintype m
-    exact inferInstanceAs (Fintype (Bits m ⊕ Bits m))
-
-instance bitsDecidableEq : (m : ℕ) → DecidableEq (Bits m)
-  | 0 => inferInstanceAs (DecidableEq (Fin 1))
-  | m+1 => by
-    letI := bitsDecidableEq m
-    exact inferInstanceAs (DecidableEq (Bits m ⊕ Bits m))
-
-def encode : (m : ℕ) → Bits m ≃ Fin (2^m)
-  | 0 => Equiv.refl _
-  | m+1 => ((Equiv.sumCongr (encode m) (encode m)).trans finSumFinEquiv).trans
-      (finCongr (by rw [pow_succ]; omega))
-
-theorem encode_left (m : ℕ) (i : Bits m) :
-    ((encode (m+1) (Sum.inl i) : Fin (2^(m+1))) : ℕ) = (encode m i : ℕ) := by
+lemma spec_eq {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) :
+    OMA.S_mo_387302.specNorm A = ‖A‖ := by
+  rw [Matrix.l2_opNorm_def]
   rfl
 
-theorem encode_right (m : ℕ) (i : Bits m) :
-    ((encode (m+1) (Sum.inr i) : Fin (2^(m+1))) : ℕ) = 2^m + (encode m i : ℕ) := by
-  rfl
+lemma norm_action {m n : Type} [Fintype m] [Fintype n] [DecidableEq n]
+    (A : Matrix m n ℝ) (x : n → ℝ) :
+    ‖(WithLp.toLp 2 (A *ᵥ x) : EuclideanSpace ℝ m)‖ ≤
+      ‖A‖ * ‖(WithLp.toLp 2 x : EuclideanSpace ℝ n)‖ := by
+  rw [l2_opNorm_def]
+  exact ((Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap) A).le_opNorm
+      (WithLp.toLp 2 x)
 
-noncomputable def proj : (m : ℕ) → Mat (Bits m)
-  | 0 => 1
-  | m+1 => nextP (proj m)
-
-noncomputable def lower : (m : ℕ) → Mat (Bits m)
-  | 0 => 0
-  | m+1 => nextT (proj m) (lower m)
-
-noncomputable def aux : (m : ℕ) → Mat (Bits m)
-  | 0 => 0
-  | m+1 => nextD (proj m) (aux m)
-
-theorem proj_symm : ∀ m, (proj m).transpose = proj m
-  | 0 => transpose_one
-  | m+1 => nextP_symm (proj_symm m)
-
-theorem proj_idem : ∀ m, proj m * proj m = proj m
-  | 0 => one_mul _
-  | m+1 => nextP_idem (proj_idem m)
-
-theorem proj_nonneg (m : ℕ) : 0 ≤ proj m := by
-  have h : star (proj m) = proj m := (show star _ = (proj m).transpose by rfl).trans (proj_symm m)
-  simpa only [h,proj_idem] using star_mul_self_nonneg (proj m)
-
-theorem proj_le_one (m : ℕ) : proj m ≤ 1 := by
-  have h : star (proj m) = proj m := (show star _ = (proj m).transpose by rfl).trans (proj_symm m)
-  have hh := star_mul_self_nonneg (1-proj m)
-  simpa only [star_sub,star_one,h,sub_mul,mul_sub,one_mul,mul_one,proj_idem,
-    sub_self,sub_zero,sub_nonneg] using hh
-
-theorem proj_mul_aux : ∀ m, proj m * aux m = 0
-  | 0 => mul_zero _
-  | m+1 => nextP_mul_D (proj_mul_aux m)
-
-theorem gram_le : ∀ m, (aux m).transpose * aux m ≤ (m : ℝ) • (1 : Mat (Bits m))
-  | 0 => by simp [aux]
-  | m+1 => by
-    change (nextD (proj m) (aux m)).transpose * nextD (proj m) (aux m) ≤ _
-    rw [gram_step (proj_symm m) (proj_idem m) (proj_mul_aux m)]
-    have h := add_le_add (dup_mono (gram_le m)) (proj_le_one (m+1))
-    rw [show proj (m+1) = nextP (proj m) from rfl] at h
-    simp only [dup_smul, dup_one] at h
-    rw [Nat.cast_succ,add_smul,one_smul]
-    exact h
-
-theorem skew_gram : ∀ m, lower m - (lower m).transpose = (aux m).transpose - aux m
-  | 0 => by simp [lower,aux]
-  | m+1 => skew_step (proj_symm m) (skew_gram m)
-
-theorem symm_lower : ∀ m, 0 ≤ lower m + (lower m).transpose + 1 - proj m
-  | 0 => by simp [lower,proj]
-  | m+1 => by
-    change 0 ≤ nextT (proj m) (lower m) + (nextT (proj m) (lower m)).transpose + 1 - nextP (proj m)
-    rw [symm_step (proj_symm m)]
-    exact add_nonneg (dup_nonneg (symm_lower m)) (proj_nonneg (m+1))
-
-theorem proj_eigen : ∀ m, (lower m + (lower m).transpose) * proj m = (m : ℝ) • proj m
-  | 0 => by simp [lower]
-  | m+1 => by
-    change (nextT (proj m) (lower m) + (nextT (proj m) (lower m)).transpose) * nextP (proj m) = _ • nextP (proj m)
-    rw [Nat.cast_succ]
-    exact eigen_step (m : ℝ) (proj_symm m) (proj_idem m) (proj_eigen m)
-
-theorem proj_entries (m : ℕ) : ∀ i j : Bits m, proj m i j = (2 : ℝ)⁻¹ ^ m := by
-  induction m with
-  | zero =>
-    intro i j
-    change Fin 1 at i j
-    have hij : i = j := Subsingleton.elim _ _
-    subst j
-    change (1 : Mat (Fin 1)) i i = (2 : ℝ)⁻¹ ^ 0
-    simp
-  | succ m ih =>
-    intro i j
-    change Bits m ⊕ Bits m at i j
-    rcases i with i|i <;> rcases j with j|j <;>
-      simp [proj, nextP, Matrix.fromBlocks, ih, pow_succ, mul_comm]
-
-theorem strictly_lower (m : ℕ) : ∀ i j : Bits m, encode m i ≤ encode m j → lower m i j = 0 := by
-  induction m with
-  | zero => exact fun _ _ _ ↦ rfl
-  | succ m ih =>
-    intro i j h
-    change Bits m ⊕ Bits m at i j
-    rcases i with i|i <;> rcases j with j|j
-    · exact ih i j h
-    · rfl
-    · have hh : (encode (m+1) (.inr i) : ℕ) ≤ (encode (m+1) (.inl j) : ℕ) := h
-      rw [encode_right,encode_left] at hh
-      have := (encode m j).isLt
-      omega
-    · have hh : (encode (m+1) (.inr i) : ℕ) ≤ (encode (m+1) (.inr j) : ℕ) := h
-      rw [encode_right,encode_right] at hh
-      exact ih i j (Nat.le_of_add_le_add_left hh)
-
-end MO387302.Dyadic
-
-namespace MO387302.Dyadic
-
-open Matrix
-open scoped MatrixOrder
-
-noncomputable def ren (m : ℕ) := reindexAlgEquiv ℝ ℝ (encode m)
-
-theorem ren_transpose (m : ℕ) (A : Mat (Bits m)) :
-    ren m A.transpose = (ren m A).transpose := rfl
-
-theorem ren_mono (m : ℕ) {A B : Mat (Bits m)} (h : A ≤ B) :
-    ren m A ≤ ren m B := by
-  rw [Matrix.le_iff, ← map_sub]
-  exact (Matrix.le_iff.mp h).submatrix (encode m).symm
-
-/-- Fin-indexed invariants used by the analytic construction. -/
-structure Data (m : ℕ) where
-  T : Mat (Fin (2^m))
-  D : Mat (Fin (2^m))
-  P : Mat (Fin (2^m))
-  strict : ∀ i j, i ≤ j → T i j = 0
-  gram : D.transpose * D ≤ (m : ℝ) • 1
-  sym : -(1 : Mat (Fin (2^m))) ≤ T + T.transpose
-  skew : T - T.transpose = D.transpose - D
-  eigen : (T + T.transpose) * P = (m : ℝ) • P
-  positive_entry : ∀ i j, 0 < P i j
-
-noncomputable def finData (m : ℕ) : Data m where
-  T := ren m (lower m)
-  D := ren m (aux m)
-  P := ren m (proj m)
-  strict := by
-    intro i j hij
-    apply strictly_lower m ((encode m).symm i) ((encode m).symm j)
-    simpa
-  gram := by
-    simpa only [map_mul, ren_transpose, map_smul, map_one] using ren_mono m (gram_le m)
-  sym := by
-    have hh := add_nonneg (symm_lower m) (proj_nonneg m)
-    rw [sub_add_cancel] at hh
-    have hl : -(1 : Mat (Bits m)) ≤ lower m + (lower m).transpose := by
-      rw [neg_le_iff_add_nonneg]
-      simpa only [add_comm,add_left_comm,add_assoc] using hh
-    simpa [ren_transpose] using ren_mono m hl
-  skew := by
-    simpa only [map_sub, ren_transpose] using congrArg (ren m) (skew_gram m)
-  eigen := by
-    simpa only [map_mul,map_add,ren_transpose,map_smul] using congrArg (ren m) (proj_eigen m)
-  positive_entry := by
-    intro i j
-    change 0 < proj m ((encode m).symm i) ((encode m).symm j)
-    rw [proj_entries]
-    positivity
-
-end MO387302.Dyadic
-
-namespace MO387302
-
-open Matrix
-open scoped MatrixOrder Matrix.Norms.L2Operator
-
-private theorem realStar {ι : Type*} (X : Matrix ι ι ℝ) : star X = X.transpose := rfl
-
-theorem norm_transp {ι : Type*} [Fintype ι] [DecidableEq ι] (X : Matrix ι ι ℝ) :
-    ‖X.transpose‖ = ‖X‖ := by rw [← realStar, norm_star]
-
-theorem norm_of_gram_bound {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
-    (X : Matrix ι ι ℝ) (a : ℝ) (ha : 0 ≤ a)
-    (hg : X.transpose * X ≤ a^2 • 1) : ‖X‖ ≤ a := by
-  rw [← l2_opNorm_toEuclideanCLM]
-  apply ContinuousLinearMap.opNorm_le_bound _ ha
+lemma norm_bound_action {m n : Type} [Fintype m] [Fintype n] [DecidableEq n]
+    (A : Matrix m n ℝ) (b : ℝ) (hb : 0 ≤ b)
+    (h : ∀ x : n → ℝ, ‖(WithLp.toLp 2 (A *ᵥ x) : EuclideanSpace ℝ m)‖ ≤
+      b * ‖(WithLp.toLp 2 x : EuclideanSpace ℝ n)‖) : ‖A‖ ≤ b := by
+  rw [l2_opNorm_def]
+  apply ContinuousLinearMap.opNorm_le_bound _ hb
   intro x
-  let f := WithLp.ofLp x
-  have quad := (Matrix.le_iff.mp hg).dotProduct_mulVec_nonneg f
-  have ht : f ⬝ᵥ ((X.transpose*X)*ᵥ f) = (X*ᵥ f) ⬝ᵥ (X*ᵥ f) := by
-    rw [← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
-  have hstar : star f = f := by ext; rfl
-  rw [hstar,sub_mulVec,dotProduct_sub,ht,smul_mulVec,one_mulVec,dotProduct_smul,
-    smul_eq_mul] at quad
-  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg ha (norm_nonneg _))).mp
-  rw [mul_pow, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, ofLp_toEuclideanCLM]
-  simpa only [dotProduct, Real.norm_eq_abs,sq_abs, ← sq, sub_nonneg, f] using quad
+  change ‖Matrix.toEuclideanLin A x‖ ≤ b * ‖x‖
+  simpa only [toEuclideanLin_apply, WithLp.toLp_ofLp] using h x.ofLp
 
-theorem congr_mono {ι : Type*} [Fintype ι] (X : Matrix ι ι ℝ)
-    {A B : Matrix ι ι ℝ} (h : A ≤ B) :
-    X*A*X.transpose ≤ X*B*X.transpose := by
-  rw [Matrix.le_iff, ← Matrix.sub_mul, ← Matrix.mul_sub]
-  exact (Matrix.le_iff.mp h).mul_mul_conjTranspose_same X
+lemma norm_transpose {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    (A : Matrix m n ℝ) : ‖Aᵀ‖ = ‖A‖ := by
+  rw [← Matrix.conjTranspose_eq_transpose_of_trivial, l2_opNorm_conjTranspose]
 
-theorem whiten_small_skew {n : ℕ} [NeZero n] {H K : Matrix (Fin n) (Fin n) ℝ}
-    (hH : (63/64 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ) ≤ H)
-    (hK : ‖K‖ ≤ 1/32) :
-    H.PosDef ∧ ∃ S : Matrix (Fin n) (Fin n) ℝ,
-      IsUnit S ∧ S*H*S.transpose = 1 ∧ ‖S*K*S.transpose‖ ≤ 1/31 := by
-  have hp : ((63/64 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ)).PosDef :=
-    PosDef.one.smul (by norm_num)
-  have hpd := hp.add_posSemidef (Matrix.le_iff.mp hH)
-  rw [add_sub_cancel] at hpd
-  obtain ⟨S, _, hu, hw⟩ := exists_lower_whitening hpd
-  refine ⟨hpd,S,hu,hw,?_⟩
-  have hs := congr_mono S hH
-  rw [hw,Matrix.mul_smul,mul_one,Matrix.smul_mul,← realStar] at hs
-  have hs' : S*star S ≤ (64/63 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ) := by
-    have h := ((Matrix.le_iff.mp hs).smul (by norm_num : (0:ℝ) ≤ 64/63)).nonneg
-    rw [smul_sub,smul_smul] at h
-    norm_num at h
-    exact h
-  have hh := norm_of_gram_bound S.transpose (Real.sqrt (64/63)) (Real.sqrt_nonneg _) (by
-    rw [transpose_transpose,Real.sq_sqrt (by norm_num)]
-    exact hs')
-  rw [norm_transp] at hh
-  have hn := sq_le_sq₀ (norm_nonneg S) (Real.sqrt_nonneg _) |>.mpr hh
-  rw [Real.sq_sqrt (by norm_num)] at hn
-  calc
-    ‖S*K*S.transpose‖ ≤ ‖S*K‖ * ‖S.transpose‖ := norm_mul_le _ _
-    _ ≤ (‖S‖ * ‖K‖) * ‖S‖ := by
-      rw [norm_transp]
-      exact mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _)
-    _ ≤ (‖S‖ * (1/32)) * ‖S‖ :=
-      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hK (norm_nonneg _)) (norm_nonneg _)
-    _ ≤ 1/31 := by nlinarith
+lemma norm_one_le' {n : Type} [Fintype n] [DecidableEq n] : ‖(1 : Matrix n n ℝ)‖ ≤ 1 := by
+  apply norm_bound_action _ 1 zero_le_one
+  simp
 
-end MO387302
+def select {m n : Type} [DecidableEq n] (e : m ↪ n) : Matrix m n ℝ :=
+  Matrix.of fun i j => if e i = j then 1 else 0
 
-namespace MO387302.Dyadic
+lemma select_mul {m n k : Type} [Fintype n] [DecidableEq n]
+    (e : m ↪ n) (A : Matrix n k ℝ) :
+    select e * A = A.submatrix e id := by
+  ext i j
+  simp [select, mul_apply]
 
-open Matrix
-open scoped MatrixOrder Matrix.Norms.L2Operator
+lemma mul_select_transpose {m n k : Type} [Fintype n] [DecidableEq n]
+    (e : m ↪ n) (A : Matrix k n ℝ) :
+    A * (select e)ᵀ = A.submatrix id e := by
+  ext i j
+  simp [select, mul_apply]
 
-/-- A real strictly triangular perturbation of the identity whose symmetric
-part has large Rayleigh quotient and whose whitened skew part has small norm. -/
-theorem exists_seed (k : ℕ) (hk : 1 ≤ k) :
-    let n := 2 ^ (k^2)
-    ∃ C : Mat (Fin n), C.IsLowerTriangular ∧ (∀ i, C i i = 1) ∧
-      ((1/2 : ℝ) • (C+C.transpose)).PosDef ∧
-      (∃ S : Mat (Fin n), IsUnit S ∧ S*((1/2 : ℝ) • (C+C.transpose))*S.transpose = 1 ∧
-        ‖S*((1/2 : ℝ) • (C-C.transpose))*S.transpose‖ ≤ 1/31) ∧
-      ∃ x : Fin n → ℝ, x ≠ 0 ∧
-        (1+(k:ℝ)/64) * (x ⬝ᵥ x) ≤ x ⬝ᵥ (C *ᵥ x) := by
-  let n := 2 ^ (k^2)
-  have : NeZero n := ⟨by dsimp [n]; positivity⟩
-  let A := finData (k^2)
-  let t : ℝ := 1 / (32 * k)
-  let C : Mat (Fin n) := 1 + t • A.T
-  have hk' : (1:ℝ) ≤ k := by exact_mod_cast hk
-  have hk0 : (0:ℝ) < k := by linarith
-  have ht : 0 ≤ t := by dsimp [t]; positivity
-  have ht2 : 0 ≤ 1/64 - t/2 := by
-    dsimp [t]
-    apply sub_nonneg.mpr
-    apply (div_le_iff₀ (by norm_num : (0:ℝ)<2)).mpr
-    apply (div_le_iff₀ (by positivity : (0:ℝ) < 32*k)).mpr
-    linarith
-  have hs : (1/2 : ℝ) • (C+C.transpose) = 1+(t/2) • (A.T+A.T.transpose) := by
-    simp only [C,transpose_add,transpose_one,transpose_smul]
-    module
-  have hv : (1/2 : ℝ) • (C-C.transpose) = (t/2) • (A.D.transpose-A.D) := by
-    rw [← A.skew]
-    simp only [C,transpose_add,transpose_one,transpose_smul]
-    module
-  have lb : (63/64:ℝ) • (1 : Mat (Fin n)) ≤ (1/2:ℝ) • (C+C.transpose) := by
-    rw [hs, ← sub_nonneg]
-    have h1 : 0 ≤ A.T + A.T.transpose + 1 := by
-      rw [← neg_le_iff_add_nonneg]
-      exact A.sym
-    have h2 := (h1.posSemidef.smul (div_nonneg ht (by norm_num : (0:ℝ) ≤ 2))).nonneg
-    have h3 := ((PosSemidef.one : (1 : Mat (Fin n)).PosSemidef).smul ht2).nonneg
-    convert add_nonneg h2 h3 using 1
-    module
-  have hg := A.gram
-  rw [Nat.cast_pow] at hg
-  have hD := MO387302.norm_of_gram_bound A.D (k:ℝ) hk0.le hg
-  have ub : ‖(1/2:ℝ) • (C-C.transpose)‖ ≤ 1/32 := by
-    rw [hv,norm_smul,Real.norm_eq_abs,abs_of_nonneg (div_nonneg ht (by norm_num))]
-    calc
-      (t/2) * ‖A.D.transpose-A.D‖ ≤ (t/2)*(‖A.D.transpose‖+‖A.D‖) :=
-        mul_le_mul_of_nonneg_left (norm_sub_le _ _) (by positivity)
-      _ ≤ (t/2)*((k:ℝ)+k) := by
-        rw [MO387302.norm_transp]
-        exact mul_le_mul_of_nonneg_left (add_le_add hD hD) (by positivity)
-      _ = 1/32 := by dsimp [t]; field_simp; norm_num
-  obtain ⟨hpd,hS⟩ := MO387302.whiten_small_skew lb ub
-  refine ⟨C,?_,?_,hpd,hS,?_⟩
-  · intro i j hij
-    have hlt : i < j := hij
-    simp [C,one_apply,hlt.ne,A.strict i j hlt.le]
-  · intro i
-    simp [C,A.strict i i le_rfl]
-  · let j : Fin n := 0
-    let x := fun i ↦ A.P i j
-    have hx : x ≠ 0 := fun he ↦ (A.positive_entry j j).ne' (congrFun he j)
-    have he : (A.T+A.T.transpose) *ᵥ x = ((k:ℝ)^2) • x := by
-      funext i
-      have h : ((A.T+A.T.transpose)*A.P) i j = ((k^2:ℕ):ℝ) * A.P i j :=
-        congrFun (congrFun A.eigen i) j
-      change ((A.T + A.T.transpose)*A.P) i j = (k:ℝ)^2 * A.P i j
-      simpa only [Nat.cast_pow] using h
-    have hq := congrArg (fun v ↦ x ⬝ᵥ v) he
-    simp only [add_mulVec,dotProduct_add,dotProduct_transpose_mulVec,dotProduct_smul,
-      smul_eq_mul] at hq
-    refine ⟨x,hx,?_⟩
-    simp only [C,add_mulVec,one_mulVec,smul_mulVec,dotProduct_add,dotProduct_smul,smul_eq_mul]
-    apply le_of_eq
-    dsimp [t]
-    field_simp
-    linarith
-
-end MO387302.Dyadic
-
-namespace MO387302
-
-open Matrix WithLp
-open scoped Matrix.Norms.L2Operator Kronecker BigOperators
-
-theorem exists_growth_index (C : ℝ) :
-    ∃ k : ℕ, 1 ≤ k ∧
-      C * Real.log (2 * (2:ℝ) ^ (3*k^2)) <
-        (87/200:ℝ) * (1 + (k:ℝ)/64)^3 - 6/25 := by
-  obtain ⟨k, hk⟩ := exists_nat_gt (100000000 * (|C| + 1))
-  have hc := abs_nonneg C
-  have hk1 : 1 ≤ k := by
-    by_contra! h
-    have : k = 0 := by omega
-    subst k
-    norm_num at hk
-    linarith
-  refine ⟨k, hk1, ?_⟩
-  have h1 : (1:ℝ) ≤ k := by exact_mod_cast hk1
-  have h2 : (1:ℝ) ≤ (k:ℝ)^2 := by nlinarith [sq_nonneg ((k:ℝ)-1)]
-  have hp := mul_lt_mul_of_pos_right hk (show 0 < (k:ℝ)^2 by positivity)
-  have ht : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-  have ht' : Real.log 2 ≤ 1 := by
-    convert Real.log_le_sub_one_of_pos (show (0:ℝ) < 2 by norm_num) using 1
-    norm_num
-  rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow]
-  push_cast
-  have hb : C * ((1 + 3*(k:ℝ)^2) * Real.log 2) ≤ |C| * (1 + 3*(k:ℝ)^2) := calc
-    _ ≤ |C| * ((1 + 3*(k:ℝ)^2) * Real.log 2) :=
-      mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity)
-    _ ≤ _ := mul_le_mul_of_nonneg_left (mul_le_of_le_one_right (by positivity) ht') hc
-  nlinarith [mul_nonneg hc (sub_nonneg.mpr h2)]
-
-private theorem euclidean_sq (I : Type*) [Fintype I] (f : I → ℝ) :
-    ‖(toLp 2 f : EuclideanSpace ℝ I)‖ ^ 2 = ∑ i, (f i) ^ 2 := by
-  simp [EuclideanSpace.norm_sq_eq, Real.norm_eq_abs]
-
-theorem mulVec_sq_bound {I : Type*} [Fintype I] [DecidableEq I]
-    (A : Matrix I I ℝ) (f : I → ℝ) :
-    ∑ i, ((A *ᵥ f) i)^2 ≤ ‖A‖^2 * ∑ i, (f i)^2 := by
-  have h := (toEuclideanCLM (𝕜 := ℝ) A).le_opNorm (toLp 2 f)
-  rw [toEuclideanCLM_toLp] at h
-  have h2 := (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).2 h
-  simpa only [mul_pow, euclidean_sq, Matrix.cstar_norm_def] using h2
-
-private theorem norm_le_of_sq_bound {I : Type*} [Fintype I] [DecidableEq I]
-    (A : Matrix I I ℝ) (r : ℝ) (hr : 0 ≤ r)
-    (h : ∀ f : I → ℝ, ∑ i, ((A *ᵥ f) i)^2 ≤ r^2 * ∑ i, (f i)^2) : ‖A‖ ≤ r := by
-  rw [Matrix.cstar_norm_def]
-  apply ContinuousLinearMap.opNorm_le_bound _ hr
-  intro x
-  change ‖(toLp 2 (A *ᵥ ofLp x) : EuclideanSpace ℝ I)‖ ≤ r * ‖x‖
-  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hr (norm_nonneg _))).1
-  rw [mul_pow, euclidean_sq, ← toLp_ofLp 2 x, euclidean_sq]
-  exact h _
-
-theorem norm_kronecker_one_le {I J : Type*} [Fintype I] [DecidableEq I]
-    [Fintype J] [DecidableEq J] (A : Matrix I I ℝ) :
-    ‖A ⊗ₖ (1 : Matrix J J ℝ)‖ ≤ ‖A‖ := by
-  apply norm_le_of_sq_bound _ _ (norm_nonneg _)
-  intro x
-  have hs (i : I) (j : J) :
-      ((A ⊗ₖ (1 : Matrix J J ℝ)) *ᵥ x) (i,j) = (A *ᵥ fun k ↦ x (k,j)) i := by
-    simp [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, one_apply,
-      mul_ite, ite_mul]
-  simp only [Fintype.sum_prod_type, hs]
-  rw [Finset.sum_comm, Finset.sum_comm (f := fun (i:I) (j:J) ↦ (x (i,j))^2),
-    Finset.mul_sum]
-  exact Finset.sum_le_sum fun j _ ↦ mulVec_sq_bound A _
-
-theorem norm_one_kronecker_le {I J : Type*} [Fintype I] [DecidableEq I]
-    [Fintype J] [DecidableEq J] (B : Matrix J J ℝ) :
-    ‖(1 : Matrix I I ℝ) ⊗ₖ B‖ ≤ ‖B‖ := by
-  apply norm_le_of_sq_bound _ _ (norm_nonneg _)
-  intro x
-  have hs (i : I) (j : J) :
-      (((1 : Matrix I I ℝ) ⊗ₖ B) *ᵥ x) (i,j) = (B *ᵥ fun k ↦ x (i,k)) j := by
-    simp [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, one_apply,
-      ite_mul, Finset.sum_ite_irrel]
-  simp only [Fintype.sum_prod_type, hs, Finset.mul_sum]
-  exact Finset.sum_le_sum fun i _ ↦ by
-    simpa only [Finset.mul_sum] using mulVec_sq_bound B (fun j ↦ x (i,j))
-
-theorem norm_kronecker_le {I J : Type*} [Fintype I] [DecidableEq I]
-    [Fintype J] [DecidableEq J] (A : Matrix I I ℝ) (B : Matrix J J ℝ) :
-    ‖A ⊗ₖ B‖ ≤ ‖A‖ * ‖B‖ := by
-  have he : A ⊗ₖ B = (A ⊗ₖ (1 : Matrix J J ℝ)) * ((1 : Matrix I I ℝ) ⊗ₖ B) := by
-    simpa using mul_kronecker_mul A (1 : Matrix I I ℝ) (1 : Matrix J J ℝ) B
-  rw [he]
-  exact (norm_mul_le _ _).trans <| mul_le_mul (norm_kronecker_one_le A)
-    (norm_one_kronecker_le B) (norm_nonneg _) (norm_nonneg _)
-
-
-theorem norm_kronecker_sub_one_le {I J : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
-    [Fintype J] [DecidableEq J] [Nonempty J]
-    (A : Matrix I I ℝ) (B : Matrix J J ℝ) {a b : ℝ} (hA : ‖A-1‖ ≤ a) (hB : ‖B-1‖ ≤ b) :
-    ‖A ⊗ₖ B - 1‖ ≤ (1+a)*(1+b)-1 := by
-  have he : A ⊗ₖ B - 1 = (A-1) ⊗ₖ B + (1 : Matrix I I ℝ) ⊗ₖ (B-1) := by
+lemma select_norm {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    (e : m ↪ n) : ‖select e‖ ≤ 1 := by
+  have hI : select e * (select e)ᵀ = 1 := by
+    rw [select_mul]
     ext i j
-    simp [kroneckerMap_apply, one_apply, Prod.ext_iff]
-    split_ifs <;> simp_all <;> ring
-  have hbn : ‖B‖ ≤ 1+b := calc
-    ‖B‖ = ‖1+(B-1)‖ := by rw [add_sub_cancel]
-    _ ≤ ‖(1 : Matrix J J ℝ)‖+‖B-1‖ := norm_add_le _ _
-    _ ≤ _ := by simpa using hB
-  rw [he]
+    simp [select, Matrix.one_apply, e.injective.eq_iff, eq_comm]
+  have h := l2_opNorm_conjTranspose_mul_self ((select e)ᵀ)
+  rw [conjTranspose_eq_transpose_of_trivial, transpose_transpose, hI, norm_transpose] at h
+  have hone := norm_one_le' (n := m)
+  nlinarith [norm_nonneg (select e)]
+
+lemma norm_sub {m n p q : Type} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
+    [DecidableEq m] [DecidableEq n] [DecidableEq p] [DecidableEq q]
+    (A : Matrix m n ℝ) (e : p ↪ m) (f : q ↪ n) :
+    ‖A.submatrix e f‖ ≤ ‖A‖ := by
+  have heq : A.submatrix e f = select e * A * (select f)ᵀ := by
+    rw [select_mul, mul_select_transpose]
+    rfl
+  rw [heq]
   calc
-    _ ≤ ‖(A-1) ⊗ₖ B‖ + ‖(1:Matrix I I ℝ) ⊗ₖ (B-1)‖ := norm_add_le _ _
-    _ ≤ ‖A-1‖*‖B‖+‖B-1‖ :=
-      add_le_add (norm_kronecker_le _ _) (norm_one_kronecker_le _)
-    _ ≤ a*(1+b)+b := add_le_add
-      (mul_le_mul hA hbn (norm_nonneg _) ((norm_nonneg _).trans hA)) hB
-    _ = _ := by ring
-
-theorem tensor_cube_close_to_one {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
-    (A : Matrix I I ℝ) (h : ‖A-1‖ ≤ 1/31) :
-    ‖(A ⊗ₖ A) ⊗ₖ A - 1‖ ≤ 2977/29791 := by
-  have hi := norm_kronecker_sub_one_le (A ⊗ₖ A) A (norm_kronecker_sub_one_le A A h h) h
-  norm_num at hi ⊢
-  exact hi
-
-theorem transpose_kronecker_real {I J : Type*}
-    (A : Matrix I I ℝ) (B : Matrix J J ℝ) :
-    (A ⊗ₖ B).transpose = A.transpose ⊗ₖ B.transpose := rfl
-
-theorem kronecker_congruence {I J : Type*} [Fintype I] [Fintype J]
-    (A S : Matrix I I ℝ) (B T : Matrix J J ℝ) :
-    (S ⊗ₖ T)*(A ⊗ₖ B)*(S ⊗ₖ T).transpose =
-      (S*A*S.transpose) ⊗ₖ (T*B*T.transpose) := by
-  rw [transpose_kronecker_real, ← mul_kronecker_mul, ← mul_kronecker_mul]
-
-theorem normalized_tensor_cube {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
-    (C S : Matrix I I ℝ) (h : ‖S*C*S.transpose-1‖ ≤ 1/31) :
-    let R := (S ⊗ₖ S) ⊗ₖ S
-    let B := (C ⊗ₖ C) ⊗ₖ C
-    ‖R * B * R.transpose - 1‖ ≤ 2977/29791 := by
-  dsimp only
-  rw [kronecker_congruence, kronecker_congruence]
-  exact tensor_cube_close_to_one _ h
-
-/-- A product matrix acting on a decomposable vector acts separately on each factor. -/
-theorem tensor_mulVec {I J : Type*} [Fintype I] [Fintype J]
-    (A : Matrix I I ℝ) (B : Matrix J J ℝ) (x : I → ℝ) (y : J → ℝ)
-    (i : I) (j : J) :
-    ((A ⊗ₖ B) *ᵥ (fun ij ↦ x ij.1 * y ij.2)) (i,j) = (A *ᵥ x) i * (B *ᵥ y) j := by
-  simp only [mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type]
-  rw [Finset.sum_mul]
-  simp only [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-
-/-- The quadratic value of a Kronecker product on a decomposable vector factors. -/
-theorem tensor_dot_mulVec {I J : Type*} [Fintype I] [Fintype J]
-    (A : Matrix I I ℝ) (B : Matrix J J ℝ) (x : I → ℝ) (y : J → ℝ) :
-    let z : I × J → ℝ := fun ij ↦ x ij.1 * y ij.2
-    z ⬝ᵥ (A ⊗ₖ B) *ᵥ z = (x ⬝ᵥ A *ᵥ x) * (y ⬝ᵥ B *ᵥ y) := by
-  dsimp only
-  simp only [dotProduct, Fintype.sum_prod_type, tensor_mulVec]
-  rw [Finset.sum_mul]
-  simp only [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
-
-/-- Symmetric and alternating parts, with the Euclidean transpose convention. -/
-noncomputable def symM {I : Type*} (B : Matrix I I ℝ) := (1/2:ℝ) • (B+B.transpose)
-noncomputable def skewM {I : Type*} (B : Matrix I I ℝ) := (1/2:ℝ) • (B-B.transpose)
-
-theorem symM_congr {I : Type*} [Fintype I] (R B : Matrix I I ℝ) :
-    symM (R*B*R.transpose) = R * symM B * R.transpose := by
-  simp only [symM, transpose_mul, transpose_transpose, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-
-theorem skewM_congr {I : Type*} [Fintype I] (R B : Matrix I I ℝ) :
-    skewM (R*B*R.transpose) = R * skewM B * R.transpose := by
-  simp only [skewM, transpose_mul, transpose_transpose, Matrix.mul_smul, Matrix.smul_mul,
-    Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
-
-theorem norm_symM_skewM_le {I : Type*} [Fintype I] [DecidableEq I] (B : Matrix I I ℝ) :
-    ‖symM B‖ ≤ ‖B‖ ∧ ‖skewM B‖ ≤ ‖B‖ := by
-  have hT : ‖B.transpose‖ = ‖B‖ := l2_opNorm_conjTranspose B
-  have hp := norm_add_le B B.transpose
-  have hm := norm_sub_le B B.transpose
-  rw [hT] at hp hm
-  simp only [symM, skewM, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 1/2)]
-  constructor <;> linarith
-
-theorem parts_sub_one {I : Type*} [DecidableEq I] (B : Matrix I I ℝ) :
-    symM (B-1) = symM B - 1 ∧ skewM (B-1) = skewM B := by
-  constructor <;> simp only [symM, skewM, transpose_sub, transpose_one] <;> module
-
-theorem quadratic_le_norm {I : Type*} [Fintype I] [DecidableEq I]
-    (A : Matrix I I ℝ) (x : I → ℝ) : |x ⬝ᵥ A *ᵥ x| ≤ ‖A‖ * (x ⬝ᵥ x) := by
-  let v : EuclideanSpace ℝ I := toLp 2 x
-  let f := toEuclideanCLM (𝕜 := ℝ) A
-  have hi := abs_real_inner_le_norm v (f v)
-  have hh := f.le_opNorm v
-  have hd : ‖v‖^2 = x ⬝ᵥ x := by
-    simpa only [v, dotProduct, pow_two] using euclidean_sq I x
-  change |x ⬝ᵥ A *ᵥ x| ≤ ‖f‖ * (x ⬝ᵥ x)
-  calc
-    _ ≤ ‖v‖ * ‖f v‖ := by simpa only [f, inner_toEuclideanCLM] using hi
-    _ ≤ ‖v‖ * (‖f‖*‖v‖) := mul_le_mul_of_nonneg_left hh (norm_nonneg _)
-    _ = _ := by rw [← hd]; ring
-
-theorem quadratic_symM {I : Type*} [Fintype I] (B : Matrix I I ℝ) (x : I → ℝ) :
-    x ⬝ᵥ (symM B) *ᵥ x = x ⬝ᵥ B *ᵥ x := by
-  simp only [symM, smul_mulVec, add_mulVec, dotProduct_smul, dotProduct_add, smul_eq_mul,
-    mulVec_transpose]
-  have h : x ⬝ᵥ (x ᵥ* B) = x ⬝ᵥ B *ᵥ x := by rw [dotProduct_mulVec, dotProduct_comm]
-  rw [h]
-  ring
-
-theorem symM_posDef_of_close {I : Type*} [Fintype I] [DecidableEq I] (B : Matrix I I ℝ)
-    (h : ‖B-1‖ < 1) : (symM B).PosDef := by
-  refine PosDef.of_dotProduct_mulVec_pos ?_ ?_
-  · change (symM B).conjTranspose = symM B
-    simp [symM, conjTranspose_eq_transpose_of_trivial, add_comm]
-  · intro x hx
-    simp only [star_trivial, quadratic_symM]
-    have hb := quadratic_le_norm (B-1) x
-    rw [sub_mulVec, one_mulVec, dotProduct_sub] at hb
-    have hp : 0 < x ⬝ᵥ x := by simpa using (dotProduct_self_star_pos_iff (v := x)).2 hx
-    have hlt := mul_lt_mul_of_pos_right h hp
-    have hlow := neg_le_of_abs_le hb
-    linarith
-
-theorem whitening_skew_bound {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
-    (B Z : Matrix I I ℝ) (h : ‖B-1‖ ≤ 1/8) (hw : Z * symM B * Z.transpose = 1) :
-    ‖Z * skewM B * Z.transpose‖ < 1/2 := by
-  have hs := norm_symM_skewM_le (B-1)
-  rw [(parts_sub_one B).1,(parts_sub_one B).2] at hs
-  have ht : ‖Z.transpose‖ = ‖Z‖ := l2_opNorm_conjTranspose Z
-  have hnorm (Q : Matrix I I ℝ) : ‖Z*Q*Z.transpose‖ ≤ ‖Z‖^2 * ‖Q‖ := by
-    calc
-      _ ≤ (‖Z‖*‖Q‖)*‖Z.transpose‖ := (norm_mul_le _ _).trans
-        (mul_le_mul_of_nonneg_right (norm_mul_le _ _) (norm_nonneg _))
-      _ = _ := by rw [ht]; ring
-  have hz : ‖Z*Z.transpose‖ = ‖Z‖^2 := by
-    have hh := l2_opNorm_conjTranspose_mul_self Z.transpose
-    simpa [conjTranspose_eq_transpose_of_trivial, ht, pow_two] using hh
-  have he : Z*Z.transpose = (1 : Matrix I I ℝ) - Z*(symM B-1)*Z.transpose := by
-    rw [Matrix.mul_sub, Matrix.sub_mul, hw, Matrix.mul_one]
-    abel
-  have hzn : ‖Z‖^2 ≤ 1 + ‖Z‖^2 * (1/8:ℝ) := calc
-    _ = ‖Z*Z.transpose‖ := hz.symm
-    _ ≤ ‖(1 : Matrix I I ℝ)‖+‖Z*(symM B-1)*Z.transpose‖ := by
-      rw [he]; exact norm_sub_le _ _
-    _ ≤ _ := by simpa using add_le_add_left ((hnorm _).trans
-      (mul_le_mul_of_nonneg_left (hs.1.trans h) (sq_nonneg _))) 1
-  have hsk := (hnorm (skewM B)).trans
-    (mul_le_mul_of_nonneg_left (hs.2.trans h) (sq_nonneg _))
-  linarith
-
-
-theorem norm_submatrix_equiv_le {I J : Type*} [Fintype I] [Fintype J] [DecidableEq I]
-    [DecidableEq J] (e : J ≃ I) (A : Matrix I I ℝ) : ‖A.submatrix e e‖ ≤ ‖A‖ := by
-  apply norm_le_of_sq_bound _ _ (norm_nonneg _)
-  intro f
-  have h := mulVec_sq_bound A (f ∘ e.symm)
-  rw [submatrix_mulVec_equiv]
-  simp only [Function.comp_apply] at h ⊢
-  rw [e.sum_comp (fun i ↦ ((A *ᵥ (f ∘ e.symm)) i)^2)]
-  rw [e.symm.sum_comp (fun j ↦ (f j)^2)] at h
-  exact h
-
-theorem norm_submatrix_equiv_eq {I J : Type*} [Fintype I] [Fintype J] [DecidableEq I]
-    [DecidableEq J] (e : J ≃ I) (A : Matrix I I ℝ) : ‖A.submatrix e e‖ = ‖A‖ := by
-  apply le_antisymm (norm_submatrix_equiv_le e A)
-  simpa using norm_submatrix_equiv_le e.symm (A.submatrix e e)
-
-theorem symM_posDef_of_congruence_close {I : Type*} [Fintype I] [DecidableEq I]
-    (B R : Matrix I I ℝ) (hR : IsUnit R) (h : ‖R*B*R.transpose-1‖ < 1) :
-    (symM B).PosDef := by
-  have he := symM_posDef_of_close _ h
-  rw [symM_congr] at he
-  have hi := (isUnit_nonsing_inv_iff.mpr hR)
-  have hp := he.mul_mul_conjTranspose_same
-    (vecMul_injective_of_isUnit hi)
-  have hU := (isUnit_iff_isUnit_det _).mp hR
-  have hr : R.transpose * R⁻¹.transpose = 1 := by
-    rw [← Matrix.transpose_mul, R.nonsing_inv_mul hU, Matrix.transpose_one]
-  rw [conjTranspose_eq_transpose_of_trivial, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    R.nonsing_inv_mul hU, Matrix.one_mul, Matrix.mul_assoc, hr, Matrix.mul_one] at hp
-  exact hp
-
-theorem skew_bound_of_congruence_close {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
-    (B R T : Matrix I I ℝ) (hR : IsUnit R) (h : ‖R*B*R.transpose-1‖ ≤ 1/8)
-    (hT : T*symM B*T.transpose = 1) : ‖T*skewM B*T.transpose‖ < 1/2 := by
-  have hi : T*R⁻¹*R = T := nonsing_inv_mul_cancel_right _ _ ((isUnit_iff_isUnit_det _).mp hR)
-  have he (A : Matrix I I ℝ) :
-      T*R⁻¹*(R*A*R.transpose)*(T*R⁻¹).transpose = T*A*T.transpose := by
-    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, hi, Matrix.mul_assoc (T*A),
-      ← Matrix.transpose_mul, hi]
-  have hw : T*R⁻¹*symM (R*B*R.transpose)*(T*R⁻¹).transpose = 1 := by
-    rw [symM_congr, he, hT]
-  have hh := whitening_skew_bound (R*B*R.transpose) (T*R⁻¹) h hw
-  rwa [skewM_congr, he] at hh
-
-theorem cubic_rayleigh_bound {I : Type*} [Fintype I] [DecidableEq I]
-    (C : Matrix I I ℝ) (x : I → ℝ) (hx : x ≠ 0) (v : ℝ) (hv : 0 ≤ v)
-    (hq : v*(x ⬝ᵥ x) ≤ x ⬝ᵥ C *ᵥ x) :
-    v^3 ≤ ‖symM ((C ⊗ₖ C) ⊗ₖ C)‖ := by
-  let y : I×I → ℝ := fun ij ↦ x ij.1*x ij.2
-  let z : (I×I)×I → ℝ := fun ij ↦ y ij.1*x ij.2
-  have hq3 (A : Matrix I I ℝ) : z ⬝ᵥ ((A ⊗ₖ A) ⊗ₖ A) *ᵥ z = (x ⬝ᵥ A *ᵥ x)^3 := by
-    rw [show z ⬝ᵥ ((A ⊗ₖ A) ⊗ₖ A) *ᵥ z = (y ⬝ᵥ (A ⊗ₖ A) *ᵥ y)*(x ⬝ᵥ A *ᵥ x) from
-      tensor_dot_mulVec _ _ _ _, show y ⬝ᵥ (A ⊗ₖ A) *ᵥ y = (x ⬝ᵥ A *ᵥ x)*(x ⬝ᵥ A *ᵥ x)
-        from tensor_dot_mulVec _ _ _ _]
-    ring
-  have hself : z ⬝ᵥ z = (x ⬝ᵥ x)^3 := by simpa using hq3 1
-  have hp : 0 < x ⬝ᵥ x := by simpa using (dotProduct_self_star_pos_iff (v := x)).2 hx
-  have hnorm := quadratic_le_norm (symM ((C ⊗ₖ C) ⊗ₖ C)) z
-  rw [quadratic_symM, hq3, hself] at hnorm
-  have hpos := mul_nonneg hv hp.le
-  have hcube := pow_le_pow_left₀ hpos hq 3
-  rw [mul_pow] at hcube
-  exact le_of_mul_le_mul_right (hcube.trans ((le_abs_self _).trans hnorm)) (pow_pos hp 3)
-
-
-theorem matrix_eq_symM_add_skewM {I : Type*} (C : Matrix I I ℝ) : C = symM C + skewM C := by
-  ext i j
-  simp [symM, skewM]
-  ring
-
-theorem seed_normalized_close {I : Type*} [Fintype I] [DecidableEq I] (C S : Matrix I I ℝ)
-    (hS : S*symM C*S.transpose = 1) (hK : ‖S*skewM C*S.transpose‖ ≤ 1/31) :
-    ‖S*C*S.transpose-1‖ ≤ 1/31 := by
-  conv_lhs => congr; lhs; lhs; rhs; rw [matrix_eq_symM_add_skewM C]
-  rw [Matrix.mul_add, Matrix.add_mul, hS, add_sub_cancel_left]
-  exact hK
-
-/-- A cube tensor is a large positive quadratic form with a uniformly small normalized
-alternating part. This theorem applies in the original arbitrary index type. -/
-theorem tensor_cube_certificate {I : Type*} [Fintype I] [DecidableEq I] [Nonempty I]
-    (C S : Matrix I I ℝ) (hS : IsUnit S) (hH : S*symM C*S.transpose = 1)
-    (hK : ‖S*skewM C*S.transpose‖ ≤ 1/31)
-    (x : I → ℝ) (hx : x ≠ 0) (v : ℝ) (hv : 0 ≤ v) (hq : v*(x ⬝ᵥ x) ≤ x ⬝ᵥ C *ᵥ x) :
-    let B := (C ⊗ₖ C) ⊗ₖ C
-    (symM B).PosDef ∧
-    (∀ T : Matrix ((I×I)×I) ((I×I)×I) ℝ, T*symM B*T.transpose = 1 →
-      ‖T*skewM B*T.transpose‖ < 1/2) ∧
-    v^3 ≤ ‖symM B‖ := by
-  let R := (S ⊗ₖ S) ⊗ₖ S
-  let B := (C ⊗ₖ C) ⊗ₖ C
-  have hR : IsUnit R := (Matrix.IsUnit.kronecker hS hS).kronecker hS
-  have hclose : ‖R*B*R.transpose-1‖ ≤ 2977/29791 :=
-    normalized_tensor_cube C S (seed_normalized_close C S hH hK)
-  exact ⟨symM_posDef_of_congruence_close B R hR (lt_of_le_of_lt hclose (by norm_num)),
-    fun T hT ↦ skew_bound_of_congruence_close B R T hR (hclose.trans (by norm_num)) hT,
-    cubic_rayleigh_bound C x hx v hv hq⟩
-
-end MO387302
-
-namespace MO387302
-open Matrix
-open scoped Matrix.Norms.L2Operator Kronecker
-
-abbrev Triple (n : ℕ) := (Fin n × Fin n) × Fin n
-
-def cubeIndex (n : ℕ) : Triple n ≃ Fin (n * n * n) :=
-  ((finProdFinEquiv : Fin n × Fin n ≃ Fin (n*n)).prodCongr (Equiv.refl (Fin n))).trans
-    finProdFinEquiv
-
-def cubeReindex (n : ℕ) := Matrix.reindexAlgEquiv ℝ ℝ (cubeIndex n)
-
-def cubeMatrix {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) :=
-  cubeReindex n ((C ⊗ₖ C) ⊗ₖ C)
-
-@[simp] theorem cubeReindex_entry {n : ℕ} (A : Matrix (Triple n) (Triple n) ℝ) (i j : Triple n) :
-    cubeReindex n A (cubeIndex n i) (cubeIndex n j) = A i j := by
-  change A ((cubeIndex n).symm ((cubeIndex n) i)) ((cubeIndex n).symm ((cubeIndex n) j)) = _
-  simp
-
-theorem cubeReindex_transpose {n : ℕ} (A : Matrix (Triple n) (Triple n) ℝ) :
-    cubeReindex n A.transpose = (cubeReindex n A).transpose := rfl
-
-theorem cubeReindex_norm {n : ℕ} (A : Matrix (Triple n) (Triple n) ℝ) :
-    ‖cubeReindex n A‖ = ‖A‖ := norm_submatrix_equiv_eq (cubeIndex n).symm A
-
-theorem cubeReindex_sym {n : ℕ} (A : Matrix (Triple n) (Triple n) ℝ) :
-    cubeReindex n (symM A) = symM (cubeReindex n A) := by
-  simp only [symM, map_smul, map_add, cubeReindex_transpose]
-
-theorem cubeReindex_skew {n : ℕ} (A : Matrix (Triple n) (Triple n) ℝ) :
-    cubeReindex n (skewM A) = skewM (cubeReindex n A) := by
-  simp only [skewM, map_smul, map_sub, cubeReindex_transpose]
-
-private theorem cubeIndex_mono {n : ℕ} {a b : Triple n}
-    (h1 : a.1.1 ≤ b.1.1) (h2 : a.1.2 ≤ b.1.2) (h3 : a.2 ≤ b.2) :
-    cubeIndex n a ≤ cubeIndex n b := by
-  change a.2.val + n * (a.1.2.val + n*a.1.1.val) ≤ b.2.val + n * (b.1.2.val + n*b.1.1.val)
-  exact Nat.add_le_add h3 (Nat.mul_le_mul_left _ (Nat.add_le_add h2 (Nat.mul_le_mul_left _ h1)))
-
-theorem cubeMatrix_lower {n : ℕ} {C : Matrix (Fin n) (Fin n) ℝ} (hc : C.IsLowerTriangular) :
-    (cubeMatrix C).IsLowerTriangular := by
-  intro i j
-  obtain ⟨i,rfl⟩ := (cubeIndex n).surjective i
-  obtain ⟨j,rfl⟩ := (cubeIndex n).surjective j
-  intro hij
-  change cubeIndex n i < cubeIndex n j at hij
-  simp only [cubeMatrix, cubeReindex_entry, kroneckerMap_apply]
-  by_cases h1 : j.1.1 ≤ i.1.1
-  · by_cases h2 : j.1.2 ≤ i.1.2
-    · by_cases h3 : j.2 ≤ i.2
-      · exact (hij.not_ge (cubeIndex_mono h1 h2 h3)).elim
-      · rw [hc (lt_of_not_ge h3), mul_zero]
-    · rw [hc (lt_of_not_ge h2), mul_zero, zero_mul]
-  · rw [hc (lt_of_not_ge h1), zero_mul, zero_mul]
-
-theorem cubeMatrix_diag {n : ℕ} {C : Matrix (Fin n) (Fin n) ℝ} (hc : ∀ i, C i i = 1) :
-    ∀ i, cubeMatrix C i i = 1 := by
-  intro i
-  obtain ⟨i,rfl⟩ := (cubeIndex n).surjective i
-  simp [cubeMatrix, kroneckerMap_apply, hc]
-
-theorem cubeReindex_close {n : ℕ} (B R : Matrix (Triple n) (Triple n) ℝ) :
-    ‖cubeReindex n R * cubeReindex n B * (cubeReindex n R).transpose - 1‖ =
-      ‖R*B*R.transpose-1‖ := by
-  rw [← cubeReindex_norm (R*B*R.transpose-1)]
-  simp only [map_sub, map_mul, map_one, cubeReindex_transpose]
-
-theorem cubeMatrix_quotient {n : ℕ} (C : Matrix (Fin n) (Fin n) ℝ) :
-    ‖symM (cubeMatrix C)‖ = ‖symM ((C ⊗ₖ C) ⊗ₖ C)‖ := by
-  rw [cubeMatrix, ← cubeReindex_sym, cubeReindex_norm]
-
-
-/-- All data needed for lower whitening and the two-channel gauge, in the ordinary order on Fin. -/
-theorem cube_fin_certificate {n : ℕ} [NeZero n]
-    (C S : Matrix (Fin n) (Fin n) ℝ) (hl : C.IsLowerTriangular) (hd : ∀ i, C i i = 1)
-    (hS : IsUnit S) (hH : S * symM C * S.transpose = 1)
-    (hK : ‖S * skewM C * S.transpose‖ ≤ 1/31)
-    (x : Fin n → ℝ) (hx : x ≠ 0) (v : ℝ) (hv : 0 ≤ v)
-    (hq : v * (x ⬝ᵥ x) ≤ x ⬝ᵥ C *ᵥ x) :
-    let B := cubeMatrix C
-    B.IsLowerTriangular ∧ (∀ i, B i i = 1) ∧ (symM B).PosDef ∧
-      (∀ T, T * symM B * T.transpose = 1 → ‖T * skewM B * T.transpose‖ < 1/2) ∧
-      v^3 ≤ ‖symM B‖ := by
-  obtain ⟨hp, hw, hq3⟩ := tensor_cube_certificate C S hS hH hK x hx v hv hq
-  refine ⟨cubeMatrix_lower hl, cubeMatrix_diag hd, ?_, ?_, (cubeMatrix_quotient C).symm ▸ hq3⟩
-  · rw [cubeMatrix, ← cubeReindex_sym]
-    exact hp.submatrix (cubeIndex n).symm.injective
-  · intro T hT
-    obtain ⟨T,rfl⟩ := (cubeReindex n).surjective T
-    have hT' : T * symM ((C ⊗ₖ C) ⊗ₖ C) * T.transpose = 1 := by
-      apply (cubeReindex n).injective
-      simpa only [map_mul, map_one, cubeReindex_sym, cubeReindex_transpose, cubeMatrix] using hT
-    have he := hw T hT'
-    rw [← cubeReindex_norm (T * skewM ((C ⊗ₖ C) ⊗ₖ C) * T.transpose)] at he
-    simpa only [map_mul, cubeReindex_skew, cubeReindex_transpose, cubeMatrix] using he
-
-
-/-- A unit lower triangular amplifier, with dimension and quantitative estimates. -/
-theorem exists_finite_amplifier (k : ℕ) (hk : 1 ≤ k) :
-    let n := 2^(k^2)
-    ∃ B : Matrix (Fin (n*n*n)) (Fin (n*n*n)) ℝ,
-      B.IsLowerTriangular ∧ (∀ i, B i i = 1) ∧ (symM B).PosDef ∧
-      (∀ T, T*symM B*T.transpose = 1 → ‖T*skewM B*T.transpose‖ < 1/2) ∧
-      (1 + (k:ℝ)/64)^3 ≤ ‖symM B‖ := by
-  let n := 2^(k^2)
-  have : NeZero n := ⟨by dsimp [n]; positivity⟩
-  obtain ⟨C,hl,hd,_,⟨S,hS,hH,hK⟩,x,hx,hq⟩ := Dyadic.exists_seed k hk
-  exact ⟨cubeMatrix C, @cube_fin_certificate n inferInstance C S hl hd hS hH hK x hx
-    (1+(k:ℝ)/64) (by positivity) hq⟩
-
-end MO387302
-
-namespace MO387302.Gauge
-open Matrix
-
-abbrev M (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
-abbrev Channels (n : ℕ) := Matrix (Fin 2) (Fin 2) (M n)
-
-def indexEquiv (n : ℕ) : Fin 2 × Fin n ≃ Fin (n * 2) :=
-  (Equiv.prodComm (Fin 2) (Fin n)).trans finProdFinEquiv
-
-def flatten {n : ℕ} : Channels n ≃ₐ[ℝ] M (n*2) :=
-  (Matrix.compAlgEquiv _ _ _ _).trans (Matrix.reindexAlgEquiv ℝ ℝ (indexEquiv n))
-
-@[simp] theorem flatten_entry {n : ℕ} (Z : Channels n) (s t : Fin 2) (i j : Fin n) :
-    flatten Z (indexEquiv n (s,i)) (indexEquiv n (t,j)) = Z s t i j := by
-  change Z ((indexEquiv n).symm (indexEquiv n (s,i))).1
-    ((indexEquiv n).symm (indexEquiv n (t,j))).1
-    ((indexEquiv n).symm (indexEquiv n (s,i))).2
-    ((indexEquiv n).symm (indexEquiv n (t,j))).2 = _
-  simp
-
-def rot (n : ℕ) : Channels n := !![3,1;-1,3]
-def rotT (n : ℕ) : Channels n := !![3,-1;1,3]
-def mixL {n : ℕ} (Z : Channels n) : Channels n := (1/10 : ℝ) • (rot n * Z * rotT n)
-def mixU {n : ℕ} (Z : Channels n) : Channels n := (1/10 : ℝ) • (rotT n * Z * rot n)
-def coupled {n : ℕ} (A : M n) : Channels n :=
-  !![(5/4 : ℝ) • A, (3/4 : ℝ) • (1 : M n); (-3/4 : ℝ) • (1 : M n), (-5/4 : ℝ) • A]
-
-end MO387302.Gauge
-
-namespace MO387302.Gauge
-open Matrix
-open scoped Matrix
-
-
-variable {n : ℕ}
-
-def strictPart (B : M n) : M n := fun i j => if j < i then B i j else 0
-
-theorem strictPart_lower (B : M n) : (strictPart B).IsLowerTriangular := by
-  intro i j hij
-  change i < j at hij
-  simp [strictPart, not_lt_of_ge hij.le]
-
-theorem residual_upper (B : M n) : (B - strictPart B).IsUpperTriangular := by
-  intro i j hij
-  change j < i at hij
-  simp [strictPart, hij]
-
-private theorem diag_lower_mul {P Q : M n}
-    (hP : P.IsLowerTriangular) (hQ : Q.IsLowerTriangular) (i : Fin n) :
-    (P * Q) i i = P i i * Q i i := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro j _ hji
-    rcases lt_or_gt_of_ne hji with hj|hj
-    · rw [hQ (show j < i from hj), mul_zero]
-    · rw [hP (show i < j from hj), zero_mul]
-  · simp
-
-private theorem diag_upper_mul {P Q : M n}
-    (hP : P.IsUpperTriangular) (hQ : Q.IsUpperTriangular) (i : Fin n) :
-    (P * Q) i i = P i i * Q i i := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro j _ hji
-    rcases lt_or_gt_of_ne hji with hj|hj
-    · rw [hP (show j < i from hj), zero_mul]
-    · rw [hQ (show i < j from hj), mul_zero]
-  · simp
-
-private theorem tri_smul {α : Type*} [LT α] {f : Fin n → α} {X : M n}
-    (h : X.BlockTriangular f) (a : ℝ) : (a • X).BlockTriangular f := by
-  intro i j hij
-  simp [h hij]
-
-/-- A triangular split with an arbitrarily prescribed lower diagonal. -/
-theorem solve_channel (P Q : M n) (hp : IsUnit P) (hq : IsUnit Q)
-    (hpl : P.IsLowerTriangular) (hqu : Q.IsUpperTriangular) (a b : ℝ) :
-    ∃ L U : M n, L.IsLowerTriangular ∧ U.IsUpperTriangular ∧
-      (∀ i, L i i = b) ∧ (∀ i, U i i = a * (P⁻¹ * Q⁻¹) i i - b) ∧
-      L * (P * Q) + (P * Q) * U = a • (1 : M n) := by
-  classical
-  let _ : Invertible P := hp.invertible
-  let _ : Invertible Q := hq.invertible
-  have hpi := blockTriangular_inv_of_blockTriangular hpl
-  have hqi := blockTriangular_inv_of_blockTriangular hqu
-  let B := a • (P⁻¹ * Q⁻¹)
-  let D := strictPart B + b • (1 : M n)
-  let E := (B - strictPart B) - b • (1 : M n)
-  have hD : D.IsLowerTriangular :=
-    (strictPart_lower B).add (tri_smul (blockTriangular_one (b := OrderDual.toDual)) b)
-  have hE : E.IsUpperTriangular :=
-    (residual_upper B).sub (tri_smul (blockTriangular_one (b := id)) b)
-  refine ⟨P * D * P⁻¹, Q⁻¹ * E * Q, (hpl.mul hD).mul hpi, (hqi.mul hE).mul hqu, ?_, ?_, ?_⟩
-  · intro i
-    have h : P i i * P⁻¹ i i = 1 := by
-      rw [← diag_lower_mul hpl hpi, Matrix.mul_inv_of_invertible]
-      simp
-    rw [diag_lower_mul (hpl.mul hD) hpi, diag_lower_mul hpl hD]
-    simp [D, strictPart]
-    linear_combination b * h
-  · intro i
-    have h : Q⁻¹ i i * Q i i = 1 := by
-      rw [← diag_upper_mul hqi hqu, Matrix.inv_mul_of_invertible]
-      simp
-    rw [diag_upper_mul (hqi.mul hE) hqu, diag_upper_mul hqi hE]
-    simp [E, B, strictPart]
-    linear_combination (a * (P⁻¹ * Q⁻¹) i i - b) * h
-  · calc
-      P * D * P⁻¹ * (P * Q) + P * Q * (Q⁻¹ * E * Q) = P * (D + E) * Q := by
-        simp only [Matrix.mul_assoc, Matrix.inv_mul_cancel_left_of_invertible,
-          Matrix.mul_inv_cancel_left_of_invertible, Matrix.add_mul, Matrix.mul_add]
-      _ = a • (1 : M n) := by
-        have hDE : D + E = B := by dsimp [D, E]; abel
-        rw [hDE]
-        simp only [B, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.mul_assoc,
-          Matrix.mul_inv_of_invertible, Matrix.one_mul, Matrix.inv_mul_of_invertible]
-
-/-- The homogeneous solution that transfers one lower factor to the other. -/
-theorem cross_channel (P Q S T : M n) (hq : IsUnit Q) (hs : IsUnit S)
-    (hadd : P * Q + S * T = (2 : ℝ) • (1 : M n)) (a b : ℝ) :
-    (a • (1 : M n) + b • (P * S⁻¹)) * (S * T) +
-      (P * Q) * (a • (1 : M n) - b • (Q⁻¹ * T)) =
-        (2 * a) • (1 : M n) := by
-  let _ : Invertible Q := hq.invertible
-  let _ : Invertible S := hs.invertible
-  simp only [Matrix.add_mul, Matrix.mul_sub, Matrix.smul_mul, Matrix.mul_smul,
-    Matrix.one_mul, Matrix.mul_one, Matrix.mul_assoc, Matrix.inv_mul_cancel_left_of_invertible,
-    Matrix.mul_inv_cancel_left_of_invertible]
-  calc
-    a • (S * T) + b • (P * T) + (a • (P * Q) - b • (P * T)) =
-        a • (P * Q + S * T) := by rw [smul_add]; abel
-    _ = (2 * a) • (1 : M n) := by rw [hadd, smul_smul, mul_comm a]
-
-
-private theorem pivot_middle (P Q : M n) (d : Fin n → ℝ) (i : Fin n) :
-    (P⁻¹ * (diagonal d * Qᵀ)⁻¹) i i = (Q⁻¹ * (diagonal d * Pᵀ)⁻¹) i i := by
-  rw [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.transpose_nonsing_inv,
-    ← Matrix.transpose_nonsing_inv, Matrix.inv_diagonal, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    Matrix.mul_diagonal, Matrix.mul_diagonal]
-  congr 1
-  simp only [Matrix.mul_apply, Matrix.transpose_apply]
-  apply Finset.sum_congr rfl
-  intro j _
-  ring
-
-private theorem inv_diag_lower {P : M n} (hp : IsUnit P) (hl : P.IsLowerTriangular)
-    (hd : ∀ i, P i i = 1) (i : Fin n) : P⁻¹ i i = 1 := by
-  let _ : Invertible P := hp.invertible
-  have := diag_lower_mul hl (blockTriangular_inv_of_blockTriangular hl) i
-  simpa [hd] using this.symm
-
-private theorem inv_diag_upper {P : M n} (hp : IsUnit P) (hu : P.IsUpperTriangular)
-    (i : Fin n) : P⁻¹ i i * P i i = 1 := by
-  let _ : Invertible P := hp.invertible
-  rw [← diag_upper_mul (blockTriangular_inv_of_blockTriangular hu) hu, Matrix.inv_mul_of_invertible]
-  simp
-
-/-- Channel equations and the two analytic data retained after solving them. -/
-structure ChannelData (A P Q : M n) where
-  L : Channels n
-  U : Channels n
-  lower : ∀ s t, (L s t).IsLowerTriangular
-  upper : ∀ s t, (U s t).IsUpperTriangular
-  lowerDiag : ∀ i, !![L 0 0 i i, L 0 1 i i; L 1 0 i i, L 1 1 i i] =
-      (!![-9/40, -3/40; 27/40, 9/40] : Matrix (Fin 2) (Fin 2) ℝ)
-  upperDiag : ∀ i, 3 * (U 0 0 i i - U 1 1 i i) + 9 * U 1 0 i i - U 0 1 i i = 0
-  compression : L 1 0 = (6/25 : ℝ) • (1 : M n) + (87/200 : ℝ) • (Q * P⁻¹)
-  equation : L * diagonal ![1+A, 1-A] + diagonal ![1+A, 1-A] * U =
-      (!![(16/25 : ℝ) • (1 : M n), (-12/25 : ℝ) • (1 : M n);
-        (12/25 : ℝ) • (1 : M n), (16/25 : ℝ) • (1 : M n)] : Channels n)
-
-theorem make_channels (A P Q : M n) (d : Fin n → ℝ)
-    (hp : IsUnit P) (hq : IsUnit Q) (hd : IsUnit (diagonal d))
-    (hlp : P.IsLowerTriangular) (hlq : Q.IsLowerTriangular)
-    (hdp : ∀ i, P i i = 1) (hdq : ∀ i, Q i i = 1)
-    (hplus : 1 + A = P * (diagonal d * Qᵀ))
-    (hminus : 1 - A = Q * (diagonal d * Pᵀ)) : Nonempty (ChannelData A P Q) := by
-  let V := diagonal d * Qᵀ
-  let W := diagonal d * Pᵀ
-  have hv : IsUnit V := hd.mul ((Matrix.isUnit_transpose _).mpr hq)
-  have hw : IsUnit W := hd.mul ((Matrix.isUnit_transpose _).mpr hp)
-  have hvu : V.IsUpperTriangular := (blockTriangular_diagonal (b := id) d).mul
-    (fun i j h => hlq (show j < i from h))
-  have hwu : W.IsUpperTriangular := (blockTriangular_diagonal (b := id) d).mul
-    (fun i j h => hlp (show j < i from h))
-  let _ : Invertible P := hp.invertible
-  let _ : Invertible Q := hq.invertible
-  let _ : Invertible V := hv.invertible
-  let _ : Invertible W := hw.invertible
-  have hvd (i : Fin n) : V i i = W i i := by simp [V, W, diagonal_mul, hdp, hdq]
-  obtain ⟨Lp, Up, hl1, hu1, dlp, dup, eqp⟩ := solve_channel P V hp hv hlp hvu (16/25) (-9/40)
-  obtain ⟨Lm, Um, hl2, hu2, dlm, dum, eqm⟩ := solve_channel Q W hq hw hlq hwu (16/25) (9/40)
-  let L12 := (-6/25 : ℝ) • (1 : M n) + (33/200 : ℝ) • (P * Q⁻¹)
-  let L21 := (6/25 : ℝ) • (1 : M n) + (87/200 : ℝ) • (Q * P⁻¹)
-  let U12 := (-6/25 : ℝ) • (1 : M n) - (33/200 : ℝ) • (V⁻¹ * W)
-  let U21 := (6/25 : ℝ) • (1 : M n) - (87/200 : ℝ) • (W⁻¹ * V)
-  have hup : P * V + Q * W = (2 : ℝ) • (1 : M n) := by
-    change P * (diagonal d * Qᵀ) + Q * (diagonal d * Pᵀ) = _
-    rw [← hplus, ← hminus, two_smul]; abel
-  have hlo (c : ℝ) : (c • (1 : M n)).IsLowerTriangular :=
-    tri_smul (blockTriangular_one (b := OrderDual.toDual)) c
-  have hupper (c : ℝ) : (c • (1 : M n)).IsUpperTriangular :=
-    tri_smul (blockTriangular_one (b := id)) c
-  have l12 : L12.IsLowerTriangular := (hlo _).add (tri_smul
-    (hlp.mul (blockTriangular_inv_of_blockTriangular hlq)) _)
-  have l21 : L21.IsLowerTriangular := (hlo _).add (tri_smul
-    (hlq.mul (blockTriangular_inv_of_blockTriangular hlp)) _)
-  have u12 : U12.IsUpperTriangular := (hupper _).sub (tri_smul
-    ((blockTriangular_inv_of_blockTriangular hvu).mul hwu) _)
-  have u21 : U21.IsUpperTriangular := (hupper _).sub (tri_smul
-    ((blockTriangular_inv_of_blockTriangular hwu).mul hvu) _)
-  refine ⟨⟨!![Lp,L12; L21,Lm], !![Up,U12; U21,Um], ?_, ?_, ?_, ?_, rfl, ?_⟩⟩
-  · intro i j; fin_cases i <;> fin_cases j <;> first | exact hl1 | exact hl2 | exact l12 | exact l21
-  · intro i j; fin_cases i <;> fin_cases j <;> first | exact hu1 | exact hu2 | exact u12 | exact u21
-  · intro i
-    ext s t
-    fin_cases s <;> fin_cases t <;>
-      norm_num [L12, L21, dlp, dlm, diag_lower_mul hlq (blockTriangular_inv_of_blockTriangular hlp),
-        diag_lower_mul hlp (blockTriangular_inv_of_blockTriangular hlq), hdp, hdq,
-        inv_diag_lower hp hlp hdp, inv_diag_lower hq hlq hdq]
-  · intro i
-    have h12 : (V⁻¹ * W) i i = 1 := by
-      rw [diag_upper_mul (blockTriangular_inv_of_blockTriangular hvu) hwu, ← hvd]
-      exact inv_diag_upper hv hvu i
-    have h21 : (W⁻¹ * V) i i = 1 := by
-      rw [diag_upper_mul (blockTriangular_inv_of_blockTriangular hwu) hvu, hvd]
-      exact inv_diag_upper hw hwu i
-    have heq : (P⁻¹ * V⁻¹) i i = (Q⁻¹ * W⁻¹) i i := pivot_middle P Q d i
-    norm_num [U12, U21, dup, dum, h12, h21, heq]
-  · have e12 := cross_channel P V Q W hv hq hup (-6/25) (33/200)
-    have e21 := cross_channel Q W P V hw hp (add_comm (Q*W) (P*V) ▸ hup) (6/25) (87/200)
-    change 1+A = P*V at hplus
-    change 1-A = Q*W at hminus
-    ext s t : 1
-    fin_cases s <;> fin_cases t <;> simp [Matrix.vecMul_diagonal, Matrix.diagonal_mul, hplus, hminus]
-    · exact eqp
-    · simpa only [show (2:ℝ)*(-6/25) = -12/25 by norm_num] using e12
-    · simpa only [show (2:ℝ)*(6/25) = 12/25 by norm_num] using e21
-    · exact eqm
-
-
-abbrev Colors := Matrix (Fin 2) (Fin 2) ℝ
-
-def liftColor (n : ℕ) (R : Colors) : Channels n := fun s t => R s t • (1 : M n)
-def cell (Z : Channels n) (i j : Fin n) : Colors := fun s t => Z s t i j
-def colorR : Colors := !![3,1;-1,3]
-def colorT : Colors := !![3,-1;1,3]
-
-private theorem rot_as_lift : rot n = liftColor n colorR := by
-  ext s t : 1
-  fin_cases s <;> fin_cases t <;>
-    norm_num [rot, liftColor, colorR, ← Algebra.algebraMap_eq_smul_one] <;>
-    exact (map_natCast (algebraMap ℝ (M n)) 3).symm
-
-private theorem rotT_as_lift : rotT n = liftColor n colorT := by
-  ext s t : 1
-  fin_cases s <;> fin_cases t <;>
-    norm_num [rotT, liftColor, colorT, ← Algebra.algebraMap_eq_smul_one] <;>
-    exact (map_natCast (algebraMap ℝ (M n)) 3).symm
-
-private theorem cell_left (Z : Channels n) (R : Colors) (i j : Fin n) :
-    cell (liftColor n R * Z) i j = R * cell Z i j := by
-  ext s t
-  change (∑ k, (R s k • (1 : M n)) * Z k t) i j = ∑ k, R s k * Z k t i j
-  simp [Fin.sum_univ_two]
-
-private theorem cell_right (Z : Channels n) (R : Colors) (i j : Fin n) :
-    cell (Z * liftColor n R) i j = cell Z i j * R := by
-  ext s t
-  change (∑ k, Z s k * (R k t • (1 : M n))) i j = ∑ k, Z s k i j * R k t
-  simp [Fin.sum_univ_two, mul_comm]
-
-private theorem cell_smul (Z : Channels n) (a : ℝ) (i j : Fin n) :
-    cell (a • Z) i j = a • cell Z i j := rfl
-
-theorem cell_mixL (Z : Channels n) (i j : Fin n) :
-    cell (mixL Z) i j = (1/10 : ℝ) • (colorR * cell Z i j * colorT) := by
-  rw [mixL, cell_smul, rot_as_lift, rotT_as_lift, cell_right, cell_left]
-
-theorem cell_mixU (Z : Channels n) (i j : Fin n) :
-    cell (mixU Z) i j = (1/10 : ℝ) • (colorT * cell Z i j * colorR) := by
-  rw [mixU, cell_smul, rot_as_lift, rotT_as_lift, cell_right, cell_left]
-
-private theorem data_lower_cell {A P Q : M n} (h : ChannelData A P Q) (i : Fin n) :
-    cell (mixL h.L) i i = (!![0,0;3/4,0] : Colors) := by
-  have hd : cell h.L i i = (!![-9/40,-3/40;27/40,9/40] : Colors) := by
-    rw [← h.lowerDiag i]
-    ext s t
-    fin_cases s <;> fin_cases t <;> rfl
-  rw [cell_mixL, hd]
-  ext s t
-  fin_cases s <;> fin_cases t <;>
-    norm_num [colorR, colorT, Matrix.mul_apply, Fin.sum_univ_two]
-
-private theorem data_upper_cell {A P Q : M n} (h : ChannelData A P Q) (i : Fin n) :
-    cell (mixU h.U) i i 1 0 = 0 := by
-  rw [cell_mixU]
-  simp only [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Fin.sum_univ_two]
-  norm_num [colorR, colorT, cell]
-  linear_combination h.upperDiag i
-
-private theorem index_le {i j : Fin n} {s t : Fin 2}
-    (h : indexEquiv n (s,i) ≤ indexEquiv n (t,j)) : i < j ∨ i = j ∧ s ≤ t := by
-  change s.val + 2*i.val ≤ t.val + 2*j.val at h
-  by_cases hij : i.val < j.val
-  · exact .inl hij
-  · right
-    have hs := s.isLt
-    have ht := t.isLt
-    refine ⟨Fin.ext (by omega), ?_⟩
-    change s.val ≤ t.val
-    omega
-
-theorem strict_physical_lower {A P Q : M n} (h : ChannelData A P Q) :
-    ∀ a b, a ≤ b → flatten (mixL h.L) a b = 0 := by
-  intro a b
-  obtain ⟨⟨s,i⟩,rfl⟩ := (indexEquiv n).surjective a
-  obtain ⟨⟨t,j⟩,rfl⟩ := (indexEquiv n).surjective b
-  intro hab
-  rw [flatten_entry]
-  change cell (mixL h.L) i j s t = 0
-  rcases index_le hab with hij | ⟨rfl,hst⟩
-  · have hz : cell h.L i j = 0 := by ext u v; exact h.lower u v hij
-    simp [cell_mixL, hz]
-  · rw [data_lower_cell h]
-    fin_cases s <;> fin_cases t <;> first | rfl | norm_num at hst
-
-theorem physical_upper {A P Q : M n} (h : ChannelData A P Q) :
-    (flatten (mixU h.U)).IsUpperTriangular := by
-  intro a b
-  obtain ⟨⟨s,i⟩,rfl⟩ := (indexEquiv n).surjective a
-  obtain ⟨⟨t,j⟩,rfl⟩ := (indexEquiv n).surjective b
-  intro hab
-  rw [flatten_entry]
-  change cell (mixU h.U) i j s t = 0
-  rcases index_le (le_of_lt hab) with hji | ⟨rfl,hts⟩
-  · have hz : cell h.U i j = 0 := by ext u v; exact h.upper u v hji
-    simp [cell_mixU, hz]
-  · have hne : t ≠ s := by
-      intro he
-      subst t
-      exact (lt_irrefl _ hab)
-    have hlt := lt_of_le_of_ne hts hne
-    have hs : s = 1 := Fin.ext (by
-      have := s.isLt
-      change t.val < s.val at hlt
-      change s.val = 1
-      omega)
-    have ht : t = 0 := Fin.ext (by
-      change t.val < s.val at hlt
-      rw [hs] at hlt
-      change t.val < 1 at hlt
-      change t.val = 0
-      omega)
-    subst s
-    subst t
-    exact data_upper_cell h _
-
-theorem coupled_skew {A : M n} (ha : A.transpose = -A) :
-    (flatten (coupled A)).transpose = -flatten (coupled A) := by
-  ext a b
-  obtain ⟨⟨s,i⟩,rfl⟩ := (indexEquiv n).surjective a
-  obtain ⟨⟨t,j⟩,rfl⟩ := (indexEquiv n).surjective b
-  have hij : A j i = -A i j := congrFun (congrFun ha i) j
-  simp only [Matrix.transpose_apply, Matrix.neg_apply, flatten_entry]
-  fin_cases s <;> fin_cases t <;>
-    simp [coupled, hij, Matrix.one_apply, eq_comm] <;> split <;> norm_num
-
-
-private theorem eq_by_cell {Z W : Channels n} (h : ∀ i j, cell Z i j = cell W i j) : Z = W := by
-  ext s t i j
-  exact congrFun (congrFun (h i j) s) t
-
-private theorem cell_lift (R : Colors) (i j : Fin n) :
-    cell (liftColor n R) i j = if i = j then R else 0 := by
-  ext s t
-  by_cases h : i = j <;> simp [cell, liftColor, h]
-
-private theorem cell_one (i j : Fin n) :
-    cell (1 : Channels n) i j = if i = j then 1 else 0 := by
-  ext s t
-  by_cases h : i = j <;> by_cases hst : s = t <;> simp [cell, Matrix.one_apply, h, hst]
-
-theorem rotT_rot (n : ℕ) : rotT n * rot n = (10 : ℝ) • 1 := by
-  apply eq_by_cell
-  intro i j
-  rw [rotT_as_lift, rot_as_lift, cell_left, cell_lift, cell_smul, cell_one]
-  by_cases h : i = j
-  · simp only [h, if_true]
-    ext s t
-    fin_cases s <;> fin_cases t <;> norm_num [colorT, colorR, Matrix.mul_apply, Fin.sum_univ_two]
-  · simp [h]
-
-theorem rot_rotT (n : ℕ) : rot n * rotT n = (10 : ℝ) • 1 := by
-  apply eq_by_cell
-  intro i j
-  rw [rotT_as_lift, rot_as_lift, cell_left, cell_lift, cell_smul, cell_one]
-  by_cases h : i = j
-  · simp only [h, if_true]
-    ext s t
-    fin_cases s <;> fin_cases t <;> norm_num [colorT, colorR, Matrix.mul_apply, Fin.sum_univ_two]
-  · simp [h]
-
-private theorem factor_coupled (A : M n) :
-    1 + coupled A = (1/8 : ℝ) •
-      (rot n * diagonal ![1+A,1-A] * rot n) := by
-  apply eq_by_cell
-  intro i j
-  rw [rot_as_lift, cell_smul, cell_right, cell_left]
-  ext s t
-  fin_cases s <;> fin_cases t <;>
-    simp only [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Fin.sum_univ_two] <;>
-    by_cases he : i = j <;>
-    norm_num [cell,coupled,colorR,Matrix.one_apply,Matrix.diagonal, he] <;> ring
-
-private theorem untwist_target (n : ℕ) :
-    (1/8 : ℝ) • (rot n *
-      (!![(16/25 : ℝ) • (1 : M n), (-12/25 : ℝ) • (1 : M n);
-        (12/25 : ℝ) • (1 : M n), (16/25 : ℝ) • (1 : M n)] : Channels n) * rot n) = 1 := by
-  apply eq_by_cell
-  intro i j
-  rw [rot_as_lift, cell_smul, cell_right, cell_left, cell_one]
-  ext s t
-  fin_cases s <;> fin_cases t <;>
-    simp only [Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply, Fin.sum_univ_two] <;>
-    by_cases he : i = j <;>
-    norm_num [cell,colorR,Matrix.one_apply, he]
-
-theorem gauge_equation {A P Q : M n} (h : ChannelData A P Q) :
-    flatten (mixL h.L) * (1 + flatten (coupled A)) +
-      (1 + flatten (coupled A)) * flatten (mixU h.U) = 1 := by
-  have key (B : Channels n) : rotT n * (rot n * B) = (10:ℝ) • B := by
-    rw [← Matrix.mul_assoc, rotT_rot, Matrix.smul_mul, Matrix.one_mul]
-  have key' (B : Channels n) : rot n * (rotT n * B) = (10:ℝ) • B := by
-    rw [← Matrix.mul_assoc, rot_rotT, Matrix.smul_mul, Matrix.one_mul]
-  have eqn : mixL h.L * (1+coupled A) + (1+coupled A)*mixU h.U =
-      (1/8 : ℝ) • (rot n * (h.L * diagonal ![1+A,1-A] +
-        diagonal ![1+A,1-A] * h.U) * rot n) := by
-    rw [factor_coupled, mixL, mixU]
-    simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_assoc, key, key',
-      smul_smul, Matrix.mul_add, Matrix.add_mul, smul_add]
-    norm_num
-  rw [h.equation, untwist_target] at eqn
-  simpa only [map_add, map_one, map_mul] using congrArg flatten eqn
-
-
-open scoped Matrix.Norms.L2Operator
-
-/-- Lower spectral-norm bound for the extracted channel, before passing to the physical matrix. -/
-theorem compression_growth [NeZero n] {A P Q : M n} (h : ChannelData A P Q) :
-    (87/200 : ℝ) * ‖Q * P⁻¹‖ - 6/25 ≤ ‖h.L 1 0‖ := by
-  have bound := norm_sub_le (h.L 1 0) ((6/25 : ℝ) • (1 : M n))
-  rw [h.compression, add_sub_cancel_left] at bound
-  rw [norm_smul, norm_smul, norm_one, mul_one] at bound
-  norm_num at bound
-  rw [h.compression]
-  linarith
-
-end MO387302.Gauge
-
-namespace MO387302
-
-open Matrix Gauge
-
-private theorem diag_tri_prod {n : ℕ} {X Y : M n} (hX : X.IsLowerTriangular)
-    (hY : Y.IsLowerTriangular) (i : Fin n) : (X*Y) i i = X i i * Y i i := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro j _ hj
-    rcases lt_or_gt_of_ne hj with h|h
-    · rw [hY (show j < i from h),mul_zero]
-    · rw [hX (show i < j from h),zero_mul]
-  · simp
-
-/-- Common diagonal triangular factors for the two transposed channels. -/
-structure Factors {n : ℕ} (B T A : M n) where
-  P : M n
-  Q : M n
-  d : Fin n → ℝ
-  pu : IsUnit P
-  qu : IsUnit Q
-  du : IsUnit (diagonal d)
-  pl : P.IsLowerTriangular
-  ql : Q.IsLowerTriangular
-  pd : ∀ i, P i i = 1
-  qd : ∀ i, Q i i = 1
-  plus : 1+A = P*(diagonal d*Q.transpose)
-  minus : 1-A = Q*(diagonal d*P.transpose)
-  ratio : Q*P⁻¹ = T*B*T⁻¹
-
-theorem exists_factors {n : ℕ} (B T A : M n) (hB : B.IsLowerTriangular)
-    (hBd : ∀ i, B i i = 1) (hT : T.IsLowerTriangular) (htu : IsUnit T)
-    (hplus : 1+A=T*B.transpose*T.transpose) (hminus : 1-A=T*B*T.transpose) :
-    Nonempty (Factors B T A) := by
-  classical
-  let d := fun i ↦ T i i ^ 2
-  let r := fun i ↦ (T i i)⁻¹
-  let R : M n := diagonal r
-  have hdiag : ∀ i, T i i ≠ 0 := by
-    have hh := isUnit_iff_ne_zero.mp ((Matrix.isUnit_iff_isUnit_det T).mp htu)
-    rw [det_of_isLowerTriangular T hT, Finset.prod_ne_zero_iff] at hh
-    exact fun i ↦ hh i (Finset.mem_univ i)
-  have hbu : IsUnit B := by
-    rw [isUnit_iff_isUnit_det,det_of_isLowerTriangular B hB]
-    simp [hBd]
-  have hru : IsUnit R := by
-    rw [isUnit_iff_isUnit_det,det_diagonal,isUnit_iff_ne_zero]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ inv_ne_zero (hdiag i)
-  have hdu : IsUnit (diagonal d) := by
-    rw [isUnit_iff_isUnit_det,det_diagonal,isUnit_iff_ne_zero]
-    exact Finset.prod_ne_zero_iff.mpr fun i _ ↦ pow_ne_zero _ (hdiag i)
-  have hr : R.IsLowerTriangular := blockTriangular_diagonal r
-  have hrT : R.transpose=R := diagonal_transpose _
-  have hid : R * (diagonal d * R) = 1 := by
-    rw [show R = diagonal r from rfl, diagonal_mul_diagonal, diagonal_mul_diagonal,
-      ← diagonal_one]
-    congr 1
-    funext i
-    simp [d,r,pow_two,hdiag]
-  have pdiag (i : Fin n) : (T*R) i i = 1 := by
-    rw [diag_tri_prod hT hr]
-    simp [R,r,hdiag]
-  let _ : Invertible R := hru.invertible
-  refine ⟨⟨T*R,T*B*R,d,htu.mul hru,(htu.mul hbu).mul hru,hdu,
-    hT.mul hr,(hT.mul hB).mul hr,pdiag,?_,?_,?_,?_⟩⟩
-  · intro i
-    rw [diag_tri_prod (hT.mul hB) hr,diag_tri_prod hT hB,hBd,mul_one]
-    simp [R,r,hdiag]
-  · rw [hplus, transpose_mul, transpose_mul, hrT]
-    calc
-      T*B.transpose*T.transpose = T*(1*(B.transpose*T.transpose)) := by simp [mul_assoc]
-      _ = T*((R*(diagonal d*R))*(B.transpose*T.transpose)) := by rw [hid]
-      _ = _ := by simp only [Matrix.mul_assoc]
-  · rw [hminus, transpose_mul, hrT]
-    calc
-      T*B*T.transpose = T*B*(1*T.transpose) := by simp
-      _ = T*B*((R*(diagonal d*R))*T.transpose) := by rw [hid]
-      _ = _ := by simp only [Matrix.mul_assoc]
-  · rw [Matrix.mul_inv_rev, ← Matrix.mul_assoc, Matrix.mul_inv_cancel_right_of_invertible]
-
-end MO387302
-
-namespace MO387302
-
-open Matrix Gauge
-open scoped Matrix.Norms.L2Operator
-
-/-- Complementary transposed factors from a congruence of the symmetric part. -/
-theorem from_amplifier {n : ℕ} (B : M n) (hB : B.IsLowerTriangular) (hBd : ∀ i, B i i = 1)
-    (hpd : (symM B).PosDef)
-    (hsector : ∀ T, T * symM B * T.transpose = 1 → ‖T * skewM B * T.transpose‖ < 1/2) :
-    ∃ (T A : M n), IsUnit T ∧ T * symM B * T.transpose = 1 ∧
-      A.transpose = -A ∧ ‖A‖ < 1/2 ∧ 1-A = T*B*T.transpose ∧ Nonempty (Factors B T A) := by
-  obtain ⟨T,hT,ht,hw⟩ := exists_lower_whitening hpd
-  let A := -(T * skewM B * T.transpose)
-  have ha : A.transpose = -A := by
-    have hh : (skewM B).transpose = -(skewM B) := by
-      simp only [skewM,transpose_smul,transpose_sub,transpose_transpose]
-      module
-    simp [A,transpose_mul,hh,Matrix.mul_assoc]
-  have hp : 1+A = T*B.transpose*T.transpose := by
-    calc
-      1+A = T*(symM B-skewM B)*T.transpose := by
-        rw [Matrix.mul_sub, Matrix.sub_mul, hw]
-        rfl
-      _ = _ := by
-        have hB' : symM B-skewM B=B.transpose := by unfold symM skewM; module
-        rw [hB']
-  have hm : 1-A = T*B*T.transpose := by
-    calc
-      1-A = T*(symM B+skewM B)*T.transpose := by
-        simp only [Matrix.mul_add,Matrix.add_mul,hw,A,sub_neg_eq_add]
-      _ = _ := by rw [← matrix_eq_symM_add_skewM B]
-  refine ⟨T,A,ht,hw,ha,?_,hm,exists_factors B T A hB hBd hT ht hp hm⟩
-  simpa only [A,norm_neg] using hsector T hw
-
-theorem dimension_growth (k : ℕ) :
-    let n := 2 ^ (k^2)
-    ((n*n*n*2 : ℕ) : ℝ) = 2*(2:ℝ)^(3*k^2) := by
-  simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat]
-  rw [show 3*k^2 = k^2 + k^2 + k^2 by omega, pow_add,pow_add]
-  ring
-
-end MO387302
-
-namespace MO387302
-
-open Matrix
-open scoped Matrix.Norms.L2Operator RealInnerProductSpace
-
-/-- Left multiplication by the identity minus a real skew matrix expands every vector. -/
-theorem skew_expands {I : Type*} [Fintype I] [DecidableEq I]
-    (A : Matrix I I ℝ) (ha : A.transpose = -A) (v : EuclideanSpace ℝ I) :
-    ‖v‖ ≤ ‖toEuclideanCLM (𝕜 := ℝ) (1-A) v‖ := by
-  have hx : ⟪v, toEuclideanCLM (𝕜 := ℝ) A v⟫ = 0 := by
-    rw [inner_toEuclideanCLM]
-    have he := congrArg (fun M : Matrix I I ℝ ↦ v.ofLp ⬝ᵥ M *ᵥ v.ofLp) ha
-    simp only [mulVec_transpose, neg_mulVec, dotProduct_neg] at he
-    rw [dotProduct_comm v.ofLp (v.ofLp ᵥ* A), ← dotProduct_mulVec] at he
-    linarith
-  rw [map_sub, map_one, _root_.sub_apply, one_apply_eq_self]
-  exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 <| by
-    rw [norm_sub_sq_real, hx]
-    nlinarith [sq_nonneg ‖(toEuclideanCLM (𝕜 := ℝ) A) v‖]
-
-theorem matrix_skew_mul_expands {I : Type*} [Fintype I] [DecidableEq I]
-    (A H : Matrix I I ℝ) (ha : A.transpose = -A) : ‖H‖ ≤ ‖(1-A)*H‖ := by
-  rw [cstar_norm_def H]
-  apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
-  intro v
-  apply (skew_expands A ha (toEuclideanCLM (𝕜 := ℝ) H v)).trans
-  have he := (toEuclideanCLM (𝕜 := ℝ) ((1-A)*H)).le_opNorm v
-  change ‖toEuclideanCLM (𝕜 := ℝ) ((1-A)*H) v‖ ≤ ‖(1-A)*H‖ * ‖v‖ at he
-  rw [map_mul, mul_apply_eq_comp] at he
-  exact he
-
-/-- The quotient of the two coupled lower factors has norm at least that of the symmetric
-form before triangular whitening. -/
-theorem distortion_lower {n : ℕ} (B G T A : Matrix (Fin n) (Fin n) ℝ)
-    (ht : IsUnit T) (hw : T*G*T.transpose=1) (hminus : 1-A=T*B*T.transpose)
-    (ha : A.transpose=-A) : ‖G‖ ≤ ‖T*B*T⁻¹‖ := by
-  have ht' := (isUnit_iff_isUnit_det _).mp ht
-  have hi : T⁻¹*T = 1 := T.nonsing_inv_mul ht'
-  have hit : T.transpose*T⁻¹.transpose=1 := by
-    rw [← transpose_mul, hi, transpose_one]
-  have hG : G = T⁻¹*T⁻¹.transpose := calc
-    G = (T⁻¹*T)*G*(T.transpose*T⁻¹.transpose) := by rw [hi, hit, one_mul, mul_one]
-    _ = T⁻¹*(T*G*T.transpose)*T⁻¹.transpose := by simp only [Matrix.mul_assoc]
-    _ = _ := by rw [hw, mul_one]
-  have hq : (1-A)*(T⁻¹.transpose*T⁻¹) = T*B*T⁻¹ := by
-    rw [hminus, ← Matrix.mul_assoc, Matrix.mul_assoc (T*B), hit, mul_one]
-  have hnorm : ‖T⁻¹*T⁻¹.transpose‖ = ‖T⁻¹.transpose*T⁻¹‖ := by
-    let D := T⁻¹
-    have h := l2_opNorm_conjTranspose_mul_self D.transpose
-    have h' := l2_opNorm_conjTranspose_mul_self D
-    have hT : ‖D.transpose‖ = ‖D‖ := l2_opNorm_conjTranspose D
-    simp only [conjTranspose_eq_transpose_of_trivial, transpose_transpose, hT] at h h'
-    exact h.trans h'.symm
-  rw [hG, hnorm, ← hq]
-  exact matrix_skew_mul_expands A _ ha
-
-end MO387302
-
-namespace MO387302.Gauge
-open Matrix
-open scoped Matrix.Norms.L2Operator
-
-variable {n : ℕ}
-
-private def includeColor (n : ℕ) (s : Fin 2) : Matrix (Fin (n*2)) (Fin n) ℝ :=
-  fun a i => if a = indexEquiv n (s,i) then 1 else 0
-
-private theorem include_left {m : ℕ} (s : Fin 2) (A : Matrix (Fin (n*2)) (Fin m) ℝ)
-    (i : Fin n) (j : Fin m) :
-    ((includeColor n s).transpose * A) i j = A (indexEquiv n (s,i)) j := by
-  simp [Matrix.mul_apply, includeColor, Matrix.transpose_apply, ite_mul]
-
-private theorem include_right {m : ℕ} (s : Fin 2) (A : Matrix (Fin m) (Fin (n*2)) ℝ)
-    (i : Fin m) (j : Fin n) :
-    (A * includeColor n s) i j = A i (indexEquiv n (s,j)) := by
-  simp [Matrix.mul_apply, includeColor, mul_ite]
-
-private theorem include_gram (s : Fin 2) :
-    (includeColor n s).transpose * includeColor n s = 1 := by
-  ext i j
-  rw [include_left]
-  simp [includeColor, Matrix.one_apply]
-
-private theorem include_norm [NeZero n] (s : Fin 2) : ‖includeColor n s‖ = 1 := by
-  have e := Matrix.l2_opNorm_conjTranspose_mul_self (includeColor n s)
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial, include_gram, norm_one] at e
-  nlinarith [norm_nonneg (includeColor n s)]
-
-private theorem compress (Z : Channels n) (s t : Fin 2) :
-    (includeColor n s).transpose * flatten Z * includeColor n t = Z s t := by
-  ext i j
-  rw [include_right, include_left, flatten_entry]
-
-private theorem norm_compress [NeZero n] (Z : Channels n) (s t : Fin 2) :
-    ‖Z s t‖ ≤ ‖flatten Z‖ := by
-  rw [← compress Z s t]
-  calc
-    _ ≤ ‖(includeColor n s).transpose * flatten Z‖ * ‖includeColor n t‖ :=
+    ‖select e * A * (select f)ᵀ‖ ≤ ‖select e * A‖ * ‖(select f)ᵀ‖ :=
       Matrix.l2_opNorm_mul _ _
-    _ ≤ (‖(includeColor n s).transpose‖ * ‖flatten Z‖) * ‖includeColor n t‖ :=
-      mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_mul _ _) (norm_nonneg _)
-    _ = _ := by
-      rw [← Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose,
-        include_norm, include_norm, one_mul, mul_one]
+    _ ≤ ‖select e‖ * ‖A‖ * ‖select f‖ := by
+      rw [norm_transpose]
+      exact mul_le_mul_of_nonneg_right (Matrix.l2_opNorm_mul _ _) (norm_nonneg _)
+    _ ≤ ‖A‖ := by
+      have h₁ := select_norm e
+      have h₂ := select_norm f
+      calc
+        ‖select e‖ * ‖A‖ * ‖select f‖ ≤ (1 * ‖A‖) * 1 :=
+          mul_le_mul (mul_le_mul_of_nonneg_right h₁ (norm_nonneg _)) h₂ (norm_nonneg _)
+            (by positivity)
+        _ = ‖A‖ := by ring
 
-private theorem flatten_rot_transpose :
-    (flatten (rot n)).transpose = flatten (rotT n) := by
-  ext a b
-  obtain ⟨⟨s,i⟩,rfl⟩ := (indexEquiv n).surjective a
-  obtain ⟨⟨t,j⟩,rfl⟩ := (indexEquiv n).surjective b
-  simp only [Matrix.transpose_apply, flatten_entry]
-  fin_cases s <;> fin_cases t <;>
-    norm_num [rot, rotT, Matrix.one_apply, Matrix.ofNat_apply, eq_comm]
+lemma norm_square_eq {m : Type} [Fintype m] (x : m → ℝ) :
+    ‖(WithLp.toLp 2 x : EuclideanSpace ℝ m)‖ ^ 2 = ∑ i, x i ^ 2 := by
+  rw [EuclideanSpace.norm_sq_eq]
+  simp only [WithLp.ofLp_toLp, Real.norm_eq_abs, sq_abs]
 
-private theorem inverse_mix (Z : Channels n) :
-    (1/10 : ℝ) • (rotT n * mixL Z * rot n) = Z := by
-  have f := rotT_rot n
-  calc
-    _ = (1/10 * (1/10) : ℝ) • ((rotT n * rot n) * Z * (rotT n * rot n)) := by
-      simp only [mixL, Matrix.mul_smul, Matrix.smul_mul, smul_smul, Matrix.mul_assoc]
-    _ = Z := by
-      rw [f]
-      simp only [Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul, Matrix.mul_one, smul_smul]
-      norm_num
+end OMA.Mo387302
 
-/-- Compression between the two orthogonal colour channels in the physical interleaving. -/
-theorem compression_norm_le [NeZero n] (Z : Channels n) : ‖Z 1 0‖ ≤ ‖flatten (mixL Z)‖ := by
-  have gram : flatten (rotT n) * flatten (rot n) = (10 : ℝ) • (1 : M (n*2)) := by
-    simpa only [map_smul, map_mul, map_one] using congrArg flatten (rotT_rot n)
-  have E := Matrix.l2_opNorm_conjTranspose_mul_self (flatten (rot n))
-  rw [Matrix.conjTranspose_eq_transpose_of_trivial, flatten_rot_transpose, gram, norm_smul, norm_one,
-    mul_one] at E
-  norm_num at E
-  have te : ‖flatten (rotT n)‖ = ‖flatten (rot n)‖ := by
-    rw [← flatten_rot_transpose, ← Matrix.conjTranspose_eq_transpose_of_trivial,
-      Matrix.l2_opNorm_conjTranspose]
-  have back : flatten Z = (1/10 : ℝ) • (flatten (rotT n) * flatten (mixL Z) * flatten (rot n)) := by
-    simpa only [map_smul, map_mul] using congrArg flatten (inverse_mix Z).symm
-  apply (norm_compress Z 1 0).trans
-  calc
-    ‖flatten Z‖ = (1/10 : ℝ) * ‖flatten (rotT n) * flatten (mixL Z) * flatten (rot n)‖ := by
-      rw [back, norm_smul]; norm_num
-    _ ≤ (1/10 : ℝ) * ((‖flatten (rotT n)‖ * ‖flatten (mixL Z)‖) * ‖flatten (rot n)‖) := by
-      gcongr
-      exact (Matrix.l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right
-        (Matrix.l2_opNorm_mul _ _) (norm_nonneg _))
-    _ = ‖flatten (mixL Z)‖ := by
-      rw [te]
-      linear_combination -(1/10 : ℝ) * ‖flatten (mixL Z)‖ * E
+namespace OMA.Mo387302
 
-end MO387302.Gauge
+def vcat {l m n : Type} (A : Matrix l n ℝ) (B : Matrix m n ℝ) : Matrix (l ⊕ m) n ℝ :=
+  Matrix.of fun i j => Sum.elim (fun i => A i j) (fun i => B i j) i
 
-namespace MO387302.Gauge
-
-open Matrix
-open scoped Matrix.Norms.L2Operator Kronecker
-
-private def twice {n : ℕ} (B : M n) : Channels n := !![B,0;0,B]
-
-private theorem norm_twice {n : ℕ} (B : M n) : ‖flatten (twice B)‖ ≤ ‖B‖ := by
-  have he : flatten (twice B) =
-      ((1 : Matrix (Fin 2) (Fin 2) ℝ) ⊗ₖ B).submatrix (indexEquiv n).symm (indexEquiv n).symm := by
-    ext i j
-    obtain ⟨⟨s,i⟩,rfl⟩ := (indexEquiv n).surjective i
-    obtain ⟨⟨t,j⟩,rfl⟩ := (indexEquiv n).surjective j
-    simp only [flatten_entry, submatrix_apply, Equiv.symm_apply_apply, kroneckerMap_apply]
-    fin_cases s <;> fin_cases t <;> simp [twice]
-  rw [he, MO387302.norm_submatrix_equiv_eq]
-  exact MO387302.norm_one_kronecker_le B
-
-private def channelAdj {n : ℕ} (Z : Channels n) : Channels n := fun s t ↦ (Z t s).transpose
-
-private theorem flatten_channelAdj {n : ℕ} (Z : Channels n) :
-    (flatten Z).transpose = flatten (channelAdj Z) := by
+lemma vcat_gram {l m n p : Type} [Fintype l] [Fintype m]
+    (A : Matrix l n ℝ) (B : Matrix m n ℝ) (C : Matrix l p ℝ) (D : Matrix m p ℝ) :
+    (vcat A B)ᵀ * vcat C D = Aᵀ * C + Bᵀ * D := by
   ext i j
-  obtain ⟨⟨s,i⟩,rfl⟩ := (indexEquiv n).surjective i
-  obtain ⟨⟨t,j⟩,rfl⟩ := (indexEquiv n).surjective j
-  simp [channelAdj]
+  simp [Matrix.mul_apply, vcat, Fintype.sum_sum_type]
 
-private theorem coupled_gram {n : ℕ} (A : M n) (hs : A.transpose = -A) :
-    channelAdj (coupled A) * coupled A =
-      (9/16 : ℝ) • (1 : Channels n) + (25/16 : ℝ) • twice (A.transpose*A) := by
-  apply Matrix.ext
-  intro s t
-  rw [Matrix.mul_apply, Fin.sum_univ_two]
-  fin_cases s <;> fin_cases t <;>
-    simp [channelAdj, coupled, twice, hs,
-      smul_smul] <;> module
+lemma vcat_mul {l m n p : Type} [Fintype n]
+    (A : Matrix l n ℝ) (B : Matrix m n ℝ) (C : Matrix n p ℝ) :
+    vcat A B * C = vcat (A * C) (B * C) := by
+  ext i j
+  cases i <;> simp [vcat, Matrix.mul_apply]
 
-theorem coupled_norm_lt_one {n : ℕ} [NeZero n] (A : M n) (hs : A.transpose = -A)
-    (hn : ‖A‖ < 1/2) : ‖flatten (coupled A)‖ < 1 := by
-  let Z := flatten (coupled A)
-  have hgram : Z.transpose * Z =
-      (9/16:ℝ) • (1 : M (n*2)) + (25/16:ℝ) • flatten (twice (A.transpose*A)) := by
-    rw [show Z.transpose = flatten (channelAdj (coupled A)) from flatten_channelAdj _,
-      show Z = flatten (coupled A) from rfl, ← map_mul, coupled_gram A hs]
-    simp
-  have hzz : ‖Z.transpose*Z‖ = ‖Z‖^2 := by
-    simpa only [conjTranspose_eq_transpose_of_trivial, pow_two] using l2_opNorm_conjTranspose_mul_self Z
-  have hAA : ‖A.transpose*A‖ = ‖A‖^2 := by
-    simpa only [conjTranspose_eq_transpose_of_trivial, pow_two] using l2_opNorm_conjTranspose_mul_self A
-  have hb := norm_twice (A.transpose*A)
-  rw [hAA] at hb
-  have hle : ‖Z‖^2 ≤ 9/16 + (25/16:ℝ)*‖A‖^2 := calc
-    ‖Z‖^2 = ‖Z.transpose*Z‖ := hzz.symm
-    _ ≤ ‖(9/16:ℝ)•(1 : M (n*2))‖ + ‖(25/16:ℝ)•flatten (twice (A.transpose*A))‖ := by
-      rw [hgram]; exact norm_add_le _ _
-    _ ≤ _ := by
-      simp only [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 9/16),
-        abs_of_nonneg (by norm_num : (0:ℝ) ≤ 25/16), norm_one, mul_one]
+lemma blocks_mul_vcat {l m n p q : Type} [Fintype m] [Fintype n]
+    (A : Matrix l m ℝ) (B : Matrix l n ℝ) (C : Matrix p m ℝ) (D : Matrix p n ℝ)
+    (E : Matrix m q ℝ) (F : Matrix n q ℝ) :
+    Matrix.fromBlocks A B C D * vcat E F = vcat (A * E + B * F) (C * E + D * F) := by
+  ext i j
+  cases i <;> simp [vcat, Matrix.mul_apply, Fintype.sum_sum_type]
+
+lemma norm_gram {m n : Type} [Fintype m] [Fintype n] [DecidableEq n]
+    (A : Matrix m n ℝ) : ‖Aᵀ * A‖ = ‖A‖ ^ 2 := by
+  rw [← Matrix.conjTranspose_eq_transpose_of_trivial, Matrix.l2_opNorm_conjTranspose_mul_self, pow_two]
+
+lemma norm_vcat {l m n : Type} [Fintype l] [Fintype m] [Fintype n] [DecidableEq n]
+    (A : Matrix l n ℝ) (B : Matrix m n ℝ) : ‖vcat A B‖ ≤ ‖A‖ + ‖B‖ := by
+  have h : ‖vcat A B‖ ^ 2 ≤ ‖A‖ ^ 2 + ‖B‖ ^ 2 := by
+    rw [← norm_gram, vcat_gram, ← norm_gram A, ← norm_gram B]
+    exact norm_add_le _ _
+  have h₂ : ‖vcat A B‖ ^ 2 ≤ (‖A‖ + ‖B‖) ^ 2 := by
+    nlinarith only [h, mul_nonneg (norm_nonneg A) (norm_nonneg B)]
+  exact (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp h₂
+
+lemma norm_blocks {l m n p : Type} [Fintype l] [Fintype m] [Fintype n] [Fintype p]
+    [DecidableEq l] [DecidableEq m] [DecidableEq n] [DecidableEq p]
+    (A : Matrix l n ℝ) (B : Matrix l p ℝ) (C : Matrix m n ℝ) (D : Matrix m p ℝ) :
+    ‖Matrix.fromBlocks A B C D‖ ≤ ‖A‖ + ‖B‖ + (‖C‖ + ‖D‖) := by
+  have h : Matrix.fromBlocks A B C D = vcat (vcat Aᵀ Bᵀ)ᵀ (vcat Cᵀ Dᵀ)ᵀ := by
+    ext i j
+    cases i <;> cases j <;> rfl
+  rw [h]
+  apply (norm_vcat _ _).trans
+  rw [norm_transpose, norm_transpose]
+  apply add_le_add
+  · simpa only [norm_transpose] using norm_vcat Aᵀ Bᵀ
+  · simpa only [norm_transpose] using norm_vcat Cᵀ Dᵀ
+
+lemma norm_diff_isUnit {n : Type} [Fintype n] [DecidableEq n]
+    {A : Matrix n n ℝ} (hA : ‖A‖ < 1) : IsUnit ((1 : Matrix n n ℝ) + A) := by
+  rw [← sub_neg_eq_add]
+  exact isUnit_one_sub_of_norm_lt_one (by simpa only [norm_neg] using hA)
+
+end OMA.Mo387302
+
+
+open scoped Matrix BigOperators
+open Matrix
+namespace OMA.Mo387302
+
+abbrev Lower {ι : Type} [LT ι] (M : Matrix ι ι ℝ) :=
+  ∀ (i j : ι), i < j → M i j = 0
+
+abbrev StrictLower {ι : Type} [LE ι] (M : Matrix ι ι ℝ) :=
+  ∀ (i j : ι), i ≤ j → M i j = 0
+
+abbrev Upper {ι : Type} [LT ι] (M : Matrix ι ι ℝ) :=
+  ∀ (i j : ι), j < i → M i j = 0
+
+lemma lower_mul {ι : Type} [Fintype ι] [LinearOrder ι]
+    {A B : Matrix ι ι ℝ} (hA : Lower A) (hB : Lower B) : Lower (A * B) := by
+  intro i j hij
+  rw [Matrix.mul_apply]
+  apply Finset.sum_eq_zero
+  intro k _
+  by_cases hik : i < k
+  · rw [hA _ _ hik, zero_mul]
+  · rw [hB _ _ (lt_of_le_of_lt (not_lt.mp hik) hij), mul_zero]
+
+lemma lower_mul_strict {ι : Type} [Fintype ι] [LinearOrder ι]
+    {A B : Matrix ι ι ℝ} (hA : Lower A) (hB : StrictLower B) : StrictLower (A * B) := by
+  intro i j hij
+  rw [Matrix.mul_apply]
+  apply Finset.sum_eq_zero
+  intro k _
+  by_cases hik : i < k
+  · rw [hA _ _ hik, zero_mul]
+  · rw [hB _ _ ((not_lt.mp hik).trans hij), mul_zero]
+
+lemma strict_mul_lower {ι : Type} [Fintype ι] [LinearOrder ι]
+    {A B : Matrix ι ι ℝ} (hA : StrictLower A) (hB : Lower B) : StrictLower (A * B) := by
+  intro i j hij
+  rw [Matrix.mul_apply]
+  apply Finset.sum_eq_zero
+  intro k _
+  by_cases hik : i ≤ k
+  · rw [hA _ _ hik, zero_mul]
+  · rw [hB _ _ (lt_of_lt_of_le (not_le.mp hik) hij), mul_zero]
+
+lemma upper_mul {ι : Type} [Fintype ι] [LinearOrder ι]
+    {A B : Matrix ι ι ℝ} (hA : Upper A) (hB : Upper B) : Upper (A * B) := by
+  have hh : Lower (Bᵀ * Aᵀ) := lower_mul (fun i j h => hB j i h) (fun i j h => hA j i h)
+  rw [← transpose_mul] at hh
+  exact fun i j h => hh j i h
+
+lemma lower_inv {ι : Type} [Fintype ι] [LinearOrder ι]
+    {A : Matrix ι ι ℝ} (hA : Lower A) : Lower A⁻¹ := by
+  intro i j hij
+  rw [Matrix.inv_def, Matrix.smul_apply, adjugate_apply]
+  have hlow : Lower (A.updateRow j (Pi.single i 1)) := by
+    intro x y hxy
+    rw [updateRow_apply]
+    split_ifs with hx
+    · subst x
+      simp [Pi.single_apply, (hij.trans hxy).ne']
+    · exact hA _ _ hxy
+  have hz : (A.updateRow j (Pi.single i 1)).det = 0 := by
+    rw [det_of_lowerTriangular _ (show (A.updateRow j (Pi.single i 1)).IsLowerTriangular from
+      fun {x y} h => hlow x y h)]
+    apply Finset.prod_eq_zero (Finset.mem_univ j)
+    simp [updateRow_apply, Pi.single_apply, hij.ne']
+  rw [hz, smul_zero]
+
+lemma upper_inv {ι : Type} [Fintype ι] [LinearOrder ι]
+    {A : Matrix ι ι ℝ} (hA : Upper A) : Upper A⁻¹ := by
+  have h := lower_inv (A := Aᵀ) (fun i j h => hA j i h)
+  rw [← transpose_nonsing_inv] at h
+  exact fun i j hij => h j i hij
+
+abbrev Prefix {n : ℕ} (i : Fin n) := {j : Fin n // j < i}
+
+noncomputable def prefixMat {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (i : Fin n) :
+    Matrix (Prefix i) (Prefix i) ℝ :=
+  M.submatrix Subtype.val Subtype.val
+
+lemma exists_triangular {n : ℕ} (M E : Matrix (Fin n) (Fin n) ℝ) (hM : IsUnit M)
+    (hpre : ∀ i : Fin n, IsUnit (prefixMat M i)) :
+    ∃ L U : Matrix (Fin n) (Fin n) ℝ, StrictLower L ∧ Upper U ∧ L * M + M * U = E := by
+  classical
+  let v (i : Fin n) : Prefix i → ℝ := fun j => M i j.val
+  let r (i : Fin n) : Prefix i → ℝ := v i ᵥ* (prefixMat M i)⁻¹
+  let R : Matrix (Fin n) (Fin n) ℝ := fun i j => if h : j < i then r i ⟨j,h⟩ else 0
+  let K : Matrix (Fin n) (Fin n) ℝ := 1 - R
+  let B := K * M
+  have hK : Lower K := by
+    intro i j hij
+    rw [show K = 1 - R from rfl, Matrix.sub_apply]
+    simp [R, Matrix.one_apply, hij.ne, not_lt.mpr hij.le]
+  have hKu : IsUnit K := by
+    apply (Matrix.isUnit_iff_isUnit_det K).mpr
+    rw [det_of_lowerTriangular K (show K.IsLowerTriangular from fun {i j} h => hK i j h)]
+    have hd (i : Fin n) : K i i = 1 := by
+      rw [show K = 1 - R from rfl, Matrix.sub_apply]
+      simp [R]
+    simp [hd]
+  have hdetK : IsUnit K.det := (Matrix.isUnit_iff_isUnit_det K).mp hKu
+  have hBu : IsUnit B := hKu.mul hM
+  have hdetB : IsUnit B.det := (Matrix.isUnit_iff_isUnit_det B).mp hBu
+  have hB : Upper B := by
+    intro i j hj
+    change ((1 - R) * M) i j = 0
+    rw [sub_mul, one_mul, Matrix.sub_apply, sub_eq_zero]
+    have hp := (Matrix.isUnit_iff_isUnit_det (prefixMat M i)).mp (hpre i)
+    have hr : r i ᵥ* prefixMat M i = v i := by
+      change (v i ᵥ* (prefixMat M i)⁻¹) ᵥ* prefixMat M i = v i
+      rw [vecMul_vecMul, Matrix.nonsing_inv_mul _ hp, vecMul_one]
+    have hj' := congrFun hr (⟨j,hj⟩ : Prefix i)
+    change (∑ k : Prefix i, r i k * M k.val j) = M i j at hj'
+    rw [← hj', mul_apply]
+    calc
+      (∑ k : Prefix i, r i k * M k.val j) =
+          ∑ k ∈ Finset.univ.filter (fun k => k < i), R i k * M k j := by
+        rw [Finset.sum_subtype (p := fun k : Fin n => k < i)
+          (Finset.univ.filter (fun k => k < i)) (fun k => by simp) (fun k => R i k * M k j)]
+        apply Finset.sum_congr rfl
+        intro k _
+        simp [R, k.property]
+      _ = ∑ k, R i k * M k j := by
+        rw [Finset.sum_filter]
+        apply Finset.sum_congr rfl
+        intro k _
+        by_cases hk : k < i <;> simp [R, hk]
+  let T := K * E * B⁻¹
+  let X : Matrix (Fin n) (Fin n) ℝ := fun i j => if j < i then T i j else 0
+  let Y := T - X
+  have hX : StrictLower X := fun i j h => if_neg (not_lt.mpr h)
+  have hY : Upper Y := by
+    intro i j h
+    rw [show Y = T - X from rfl, Matrix.sub_apply]
+    simp [X, h]
+  let L := K⁻¹ * X * K
+  let U := B⁻¹ * Y * B
+  refine ⟨L, U, strict_mul_lower (lower_mul_strict (lower_inv hK) hX) hK,
+    upper_mul (upper_mul (upper_inv hB) hY) hB, ?_⟩
+  have hKM : K⁻¹ * B = M := by
+    rw [show B = K * M from rfl, Matrix.nonsing_inv_mul_cancel_left _ _ hdetK]
+  have hMB : M * B⁻¹ = K⁻¹ := by
+    calc
+      M * B⁻¹ = (K⁻¹ * B) * B⁻¹ := by rw [hKM]
+      _ = K⁻¹ := Matrix.mul_nonsing_inv_cancel_right _ _ hdetB
+  have hXY : X + Y = T := by dsimp [Y]; abel
+  calc
+    L * M + M * U = K⁻¹ * X * B + K⁻¹ * Y * B := by
+      dsimp [L,U]
+      calc
+        K⁻¹ * X * K * M + M * (B⁻¹ * Y * B) =
+            K⁻¹ * X * (K * M) + (M * B⁻¹) * Y * B := by noncomm_ring
+        _ = K⁻¹ * X * B + K⁻¹ * Y * B := by rw [hMB]
+    _ = K⁻¹ * (X + Y) * B := by rw [mul_add, add_mul]
+    _ = E := by
+      rw [hXY]
+      change K⁻¹ * (K * E * B⁻¹) * B = E
+      calc
+        K⁻¹ * (K * E * B⁻¹) * B = (K⁻¹ * K) * E * (B⁻¹ * B) := by noncomm_ring
+        _ = E := by rw [Matrix.nonsing_inv_mul _ hdetK, Matrix.nonsing_inv_mul _ hdetB,
+          one_mul, mul_one]
+
+end OMA.Mo387302
+
+
+open scoped BigOperators
+
+namespace OMA.Mo387302
+
+open Polynomial
+
+noncomputable def cauchy {n : ℕ} (a : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
+  fun i j => a / (a + (j.val : ℝ) - (i.val : ℝ))
+
+noncomputable def growth (a : ℝ) (n : ℕ) : ℝ :=
+  ∏ j : Fin n, (1 + a / ((n : ℝ) - j.val))
+
+lemma cauchy_last {n : ℕ} {a : ℝ} (ha : 0 < a) (ha' : a < 1)
+    (y : Fin (n + 1) → ℝ)
+    (hy : ∀ i : Fin (n + 1), ∑ j : Fin (n + 1), cauchy a i j * y j = 1) :
+    y (Fin.last n) = growth a n := by
+  classical
+  let s : Finset (Fin (n + 1)) := Finset.univ
+  let x (i : Fin (n + 1)) : ℝ := i.val
+  let t (j : Fin (n + 1)) : ℝ := a + x j
+  let P : ℝ[X] := ∏ j ∈ s, (X - C (t j))
+  let Q : ℝ[X] := ∏ j ∈ s, (X - C (x j))
+  let T (i : Fin (n + 1)) : ℝ[X] := ∏ j ∈ s.erase i, (X - C (t j))
+  have hx : Function.Injective x := by
+    intro i j h
+    apply Fin.ext
+    change (i.val : ℝ) = (j.val : ℝ) at h
+    exact_mod_cast h
+  have ht : Function.Injective t := fun _ _ h => hx (add_left_cancel h)
+  have hxt (i j : Fin (n + 1)) : x i - t j ≠ 0 := by
+    intro h
+    dsimp [x, t] at h
+    by_cases hij : i.val ≤ j.val
+    · have hle : (i.val : ℝ) ≤ j.val := by exact_mod_cast hij
       linarith
-  have hsmall := (sq_lt_sq₀ (norm_nonneg A) (by norm_num : (0:ℝ) ≤ 1/2)).2 hn
-  change ‖Z‖ < 1
-  nlinarith [sq_nonneg (‖Z‖-1)]
+    · have hlt : j.val + 1 ≤ i.val := by omega
+      have hle : (j.val : ℝ) + 1 ≤ i.val := by exact_mod_cast hlt
+      linarith
+  have hfactor (j : Fin (n + 1)) : T j * (X - C (t j)) = P :=
+    Finset.prod_erase_mul s (fun j => X - C (t j)) (Finset.mem_univ j)
+  have hPmon : P.Monic := monic_prod_of_monic _ _ (fun j _ => monic_X_sub_C _)
+  have hQmon : Q.Monic := monic_prod_of_monic _ _ (fun j _ => monic_X_sub_C _)
+  have hdeg (f : Fin (n + 1) → ℝ) (u : Finset (Fin (n + 1))) :
+      (∏ j ∈ u, (X - C (f j))).natDegree = u.card := by
+    rw [natDegree_prod u _ (fun j _ => (monic_X_sub_C (f j)).ne_zero)]
+    simp [natDegree_X_sub_C]
+  have hPdeg : P.natDegree = n + 1 := by simp [P, s, hdeg]
+  have hQdeg : Q.natDegree = n + 1 := by simp [Q, s, hdeg]
+  have hTdeg (j : Fin (n + 1)) : (T j).natDegree = n := by
+    simp [T, s, hdeg, Finset.card_erase_of_mem]
+  let R : ℝ[X] := P - Q + ∑ j, C (a * y j) * T j
+  have hRdeg : R.natDegree < n + 1 := by
+    have hPQ : (P - Q).natDegree < n + 1 := by
+      by_cases h0 : P - Q = 0
+      · simp [h0]
+      apply (natDegree_lt_iff_degree_lt h0).mpr
+      have hp : P.degree = (n + 1 : ℕ) := by rw [degree_eq_natDegree hPmon.ne_zero, hPdeg]
+      have hq : Q.degree = (n + 1 : ℕ) := by rw [degree_eq_natDegree hQmon.ne_zero, hQdeg]
+      simpa only [hp] using degree_sub_lt (hp.trans hq.symm) hPmon.ne_zero
+        (hPmon.leadingCoeff.trans hQmon.leadingCoeff.symm)
+    refine (natDegree_add_le _ _).trans_lt (max_lt hPQ ?_)
+    apply (natDegree_sum_le_of_forall_le _ _ ?_).trans_lt (Nat.lt_succ_self _)
+    intro j _
+    exact (natDegree_C_mul_le _ _).trans (hTdeg j).le
+  have hRzero : R = 0 := by
+    refine R.eq_zero_of_natDegree_lt_card_of_eval_eq_zero hx ?_ (by simpa using hRdeg)
+    intro i
+    have hQi : Q.eval (x i) = 0 := by
+      simp only [Q, eval_prod, eval_sub, eval_X, eval_C]
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (sub_self _)
+    have hTi (j : Fin (n+1)) : (T j).eval (x i) = P.eval (x i) / (x i - t j) := by
+      apply (eq_div_iff (hxt i j)).mpr
+      simpa using congrArg (eval (x i)) (hfactor j)
+    have hsum (j : Fin (n+1)) :
+        a * y j * (P.eval (x i) / (x i - t j))
+          = -(P.eval (x i) * (cauchy a i j * y j)) := by
+      change a * y j * (P.eval (x i) / (x i - t j))
+        = -(P.eval (x i) * (a / (t j - x i) * y j))
+      rw [← neg_sub (x i) (t j), div_neg]
+      ring
+    simp only [R, eval_add, eval_sub, eval_finsetSum, eval_mul, eval_C, hQi, sub_zero, hTi, hsum,
+      Finset.sum_neg_distrib, ← Finset.mul_sum, hy i, mul_one, add_neg_cancel]
+  let l : Fin (n + 1) := Fin.last n
+  have hPzero : P.eval (t l) = 0 := by
+    simp only [P, eval_prod, eval_sub, eval_X, eval_C]
+    exact Finset.prod_eq_zero (Finset.mem_univ l) (sub_self _)
+  have hTzero (j : Fin (n+1)) (hj : j ≠ l) : (T j).eval (t l) = 0 := by
+    simp only [T, eval_prod, eval_sub, eval_X, eval_C]
+    exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨Ne.symm hj, Finset.mem_univ l⟩) (sub_self _)
+  have heq := congrArg (eval (t l)) hRzero
+  simp only [R, eval_add, eval_sub, eval_finsetSum, eval_mul, eval_C, eval_zero, hPzero, zero_sub] at heq
+  rw [Finset.sum_eq_single l] at heq
+  · have heq' : Q.eval (t l) = a * y l * (T l).eval (t l) := by linarith
+    have hQeval :
+        Q.eval (t l) = (∏ j : Fin n, (a + (n : ℝ) - j.val)) * a := by
+      simp [Q, s, eval_prod, Fin.prod_univ_castSucc, x, t, l]
+    have hTeval : (T l).eval (t l) = ∏ j : Fin n, ((n : ℝ) - j.val) := by
+      have hm : (Finset.univ : Finset (Fin (n+1))).erase l =
+          Finset.univ.map (Fin.castSuccEmb (n := n)) := by
+        ext j
+        simp [l, Fin.exists_castSucc_eq]
+      rw [show T l = ∏ j ∈ (Finset.univ : Finset (Fin (n+1))).erase l, (X - C (t j)) from rfl, hm]
+      simp only [eval_prod, eval_sub, eval_X, eval_C, Finset.prod_map]
+      apply Finset.prod_congr rfl
+      intro j _
+      simp [t, x, l, Fin.castSuccEmb]
+    rw [hQeval, hTeval] at heq'
+    have hn (j : Fin n) : (n : ℝ) - j.val ≠ 0 :=
+      sub_ne_zero.mpr (ne_of_gt (by exact_mod_cast j.isLt))
+    have hp : (∏ j : Fin n, ((n : ℝ) - j.val)) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun j _ => hn j)
+    change y l = growth a n
+    have heq'' : y l * (∏ j : Fin n, ((n : ℝ) - j.val)) =
+        ∏ j : Fin n, (a + (n : ℝ) - j.val) := by
+      apply mul_left_cancel₀ (ne_of_gt ha)
+      linear_combination -heq'
+    calc
+      y l = (∏ j : Fin n, (a + (n : ℝ) - j.val)) / (∏ j : Fin n, ((n : ℝ) - j.val)) :=
+        (eq_div_iff hp).mpr heq''
+      _ = growth a n := by
+        rw [growth, ← Finset.prod_div_distrib]
+        apply Finset.prod_congr rfl
+        intro j _
+        field_simp [hn j]
+        ring
+  · intro j _ hj
+    rw [hTzero j hj, mul_zero]
+  · simp
 
-end MO387302.Gauge
+end OMA.Mo387302
 
-open Matrix MO387302 MO387302.Gauge
-open scoped Matrix.Norms.L2Operator
+namespace OMA.Mo387302
 
+lemma growth_succ (a : ℝ) (n : ℕ) :
+    growth a (n + 1) = growth a n * (1 + a / (n + 1)) := by
+  rw [growth, Fin.prod_univ_succ, mul_comm]
+  simp only [Fin.val_zero, Nat.cast_zero, sub_zero, Nat.cast_add, Nat.cast_one, growth]
+  congr 1
+  apply Finset.prod_congr rfl
+  intro j _
+  congr 2
+  simp only [Fin.val_succ, Nat.cast_add, Nat.cast_one]
+  ring
+
+lemma growth_range (a : ℝ) (n : ℕ) :
+    growth a n = ∏ j ∈ Finset.range n, (1 + a / ((j : ℝ) + 1)) := by
+  induction n with
+  | zero => simp [growth]
+  | succ n ih => rw [growth_succ, Finset.prod_range_succ, ih]
+
+lemma growth_one_le {a : ℝ} (ha : 0 ≤ a) (n : ℕ) : 1 ≤ growth a n := by
+  rw [growth_range]
+  apply Finset.one_le_prod
+  intro j _
+  have h : 0 ≤ a / ((j : ℝ) + 1) := by positivity
+  linarith
+
+lemma growth_mono {a : ℝ} (ha : 0 ≤ a) : Monotone (growth a) := by
+  apply monotone_nat_of_le_succ
+  intro n
+  rw [growth_succ]
+  have hb : 0 ≤ a / ((n : ℝ) + 1) := by positivity
+  have hg := growth_one_le ha n
+  nlinarith only [mul_nonneg (show 0 ≤ growth a n by linarith) hb]
+
+lemma bernoulli_real {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
+    1 + (n : ℝ) * x ≤ (1 + x) ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, Nat.cast_succ]
+    have hm := mul_le_mul_of_nonneg_right ih (by linarith : 0 ≤ 1 + x)
+    nlinarith only [hm, mul_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ n) (sq_nonneg x)]
+
+lemma growth_pow_two {a : ℝ} (ha : 0 ≤ a) (k : ℕ) :
+    (1 + a / 2) ^ k ≤ growth a (2 ^ k) := by
+  induction k with
+  | zero => simpa using growth_one_le ha 1
+  | succ k ih =>
+    let m : ℕ := 2 ^ k
+    have hm : 0 < m := by dsimp [m]; positivity
+    have hmc : (0 : ℝ) < m := by exact_mod_cast hm
+    have heq : 2 ^ (k + 1) = m + m := by rw [pow_succ]; omega
+    rw [heq, growth_range, Finset.prod_range_add, ← growth_range, pow_succ]
+    have hb : 1 + a / 2 ≤ ∏ j ∈ Finset.range m, (1 + a / (((m + j : ℕ) : ℝ) + 1)) := by
+      have hh : (m : ℝ) * (a / (2 * m)) = a / 2 := by field_simp
+      calc
+        1 + a / 2 ≤ (1 + a / (2 * m)) ^ m := by
+          rw [← hh]
+          exact bernoulli_real (by positivity) m
+        _ = ∏ _j ∈ Finset.range m, (1 + a / (2 * m)) := by simp
+        _ ≤ _ := by
+          apply Finset.prod_le_prod (fun _ _ => by positivity)
+          intro j hj
+          have hnj : m + j + 1 ≤ 2 * m := by
+            have := Finset.mem_range.mp hj
+            omega
+          have hle : ((m + j : ℕ) : ℝ) + 1 ≤ 2 * m := by exact_mod_cast hnj
+          gcongr
+    have hg := growth_one_le ha m
+    exact mul_le_mul ih hb (by positivity) (by linarith)
+
+end OMA.Mo387302
+
+
+open scoped Matrix Matrix.Norms.L2Operator BigOperators Interval Real
+open Matrix MeasureTheory
+
+namespace OMA.Mo387302
+
+noncomputable def phase (a u : ℝ) : ℂ := Complex.exp ((↑(Real.pi * a * u) : ℂ) * Complex.I)
+
+noncomputable def sinc (a : ℝ) : ℝ :=
+  if a = 0 then 1 else Real.sin (Real.pi * a) / (Real.pi * a)
+
+lemma continuous_phase (a : ℝ) : Continuous (phase a) := by
+  unfold phase
+  fun_prop
+
+lemma phase_add (a b u : ℝ) : phase (a + b) u = phase a u * phase b u := by
+  rw [phase, phase, phase, ← Complex.exp_add]
+  congr 1
+  push_cast
+  ring
+
+lemma phase_neg (a u : ℝ) : phase (-a) u = (starRingEnd ℂ) (phase a u) := by
+  rw [phase, phase, ← Complex.exp_conj]
+  push_cast
+  congr 1
+  simp only [map_mul, Complex.conj_I, Complex.conj_ofReal]
+  ring
+
+lemma integral_phase (a : ℝ) :
+    (∫ u in (-1 : ℝ)..1, phase a u) = ((2 * sinc a : ℝ) : ℂ) := by
+  by_cases ha : a = 0
+  · simp [ha, phase, sinc]
+    norm_num
+  have hden : (Real.pi * a : ℝ) ≠ 0 := mul_ne_zero Real.pi_ne_zero ha
+  let w : ℂ := (↑(Real.pi * a) : ℂ) * Complex.I
+  have hw : w ≠ 0 := mul_ne_zero (Complex.ofReal_ne_zero.mpr hden) Complex.I_ne_zero
+  have hf (u : ℝ) : phase a u = Complex.exp ((u : ℂ) * w) := by
+    rw [phase]
+    congr 1
+    push_cast
+    dsimp [w]
+    push_cast
+    ring
+  have hi : (∫ u in (-1 : ℝ)..1, phase a u) =
+      phase a 1 / w - phase a (-1) / w := by
+    apply intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun u => phase a u / w)
+    · intro u _
+      have hd := ((hasDerivAt_id u).ofReal_comp.mul_const w).cexp.div_const w
+      simpa only [hf, id_eq, Complex.ofReal_one, one_mul, mul_div_cancel_right₀ _ hw] using hd
+    · exact (continuous_phase a).intervalIntegrable _ _
+  let z : ℂ := (↑(Real.pi * a) : ℂ)
+  have hp : phase a 1 = Complex.cos z + Complex.sin z * Complex.I := by
+    rw [phase, mul_one, Complex.exp_mul_I]
+  have hm : phase a (-1) = Complex.cos z - Complex.sin z * Complex.I := by
+    rw [phase, mul_neg, mul_one, Complex.ofReal_neg, Complex.exp_mul_I]
+    simp [z, sub_eq_add_neg]
+  have hR : ((2 * (Real.sin (Real.pi * a) / (Real.pi * a)) : ℝ) : ℂ) =
+      2 * (Complex.sin z / z) := by
+    simp only [z, Complex.ofReal_mul, Complex.ofReal_div, Complex.ofReal_sin, Complex.ofReal_ofNat]
+  rw [hi, hp, hm, sinc, if_neg ha, hR]
+  have hz : z ≠ 0 := Complex.ofReal_ne_zero.mpr hden
+  change (Complex.cos z + Complex.sin z * Complex.I) / (z * Complex.I) -
+      (Complex.cos z - Complex.sin z * Complex.I) / (z * Complex.I) = _
+  field_simp
+  ring
+
+noncomputable def wave {n : ℕ} (x : Fin n → ℝ) (u : ℝ) : ℂ :=
+  ∑ j : Fin n, (↑(x j) : ℂ) * phase j.val u
+
+lemma continuous_wave {n : ℕ} (x : Fin n → ℝ) : Continuous (wave x) := by
+  unfold wave
+  exact continuous_finset_sum _ (fun j _ => continuous_const.mul (continuous_phase _))
+
+noncomputable def kernel {n : ℕ} (a : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
+  Matrix.of fun i j => sinc (a + (j.val : ℝ) - (i.val : ℝ))
+
+lemma kernel_zero (n : ℕ) : (kernel (n := n) 0) = 1 := by
+  ext i j
+  by_cases h : i = j
+  · subst j
+    simp [kernel, sinc]
+  · have h' : (j.val : ℝ) - i.val ≠ 0 := by
+      intro hz
+      apply h
+      apply Fin.ext
+      exact_mod_cast (sub_eq_zero.mp hz).symm
+    have hs : Real.sin (Real.pi * ((j.val : ℝ) - i.val)) = 0 := by
+      rw [mul_comm]
+      have hh : ((j.val : ℝ) - i.val) = ((j.val : ℤ) - i.val : ℤ) := by push_cast; ring
+      rw [hh, Real.sin_int_mul_pi]
+    simp [kernel, Matrix.one_apply, sinc, h, h', hs]
+
+lemma integral_kernel {n : ℕ} (a : ℝ) (x y : Fin n → ℝ) :
+    (∫ u in (-1 : ℝ)..1, phase a u * wave x u * (starRingEnd ℂ) (wave y u))
+      = ((2 * (y ⬝ᵥ (kernel a *ᵥ x)) : ℝ) : ℂ) := by
+  classical
+  have hfun (u : ℝ) :
+      phase a u * wave x u * (starRingEnd ℂ) (wave y u) =
+        ∑ i : Fin n, ∑ j : Fin n, ((↑(y i * x j) : ℂ) *
+          phase (a + (j.val : ℝ) - (i.val : ℝ)) u) := by
+    simp only [wave, map_sum, map_mul, Complex.conj_ofReal, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Finset.sum_mul]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [sub_eq_add_neg, phase_add, phase_add, phase_neg]
+    push_cast
+    ring
+  simp_rw [hfun]
+  rw [intervalIntegral.integral_finsetSum]
+  · trans ∑ i : Fin n, ∑ j : Fin n, (↑(y i * x j) : ℂ) *
+        ↑(2 * sinc (a + (j.val : ℝ) - (i.val : ℝ)))
+    · apply Finset.sum_congr rfl
+      intro i _
+      rw [intervalIntegral.integral_finsetSum]
+      · simp_rw [intervalIntegral.integral_const_mul, integral_phase]
+      · intro j _
+        exact (continuous_const.mul (continuous_phase _)).intervalIntegrable _ _
+    · simp only [dotProduct, mulVec, kernel, of_apply, Finset.mul_sum, Complex.ofReal_sum,
+        Complex.ofReal_mul]
+      apply Finset.sum_congr rfl
+      intro i _
+      apply Finset.sum_congr rfl
+      intro j _
+      ring
+  · intro i _
+    exact (continuous_finset_sum _ (fun j _ => continuous_const.mul (continuous_phase _))).intervalIntegrable _ _
+
+lemma integral_wave_sq {n : ℕ} (x : Fin n → ℝ) :
+    (∫ u in (-1 : ℝ)..1, ‖wave x u‖ ^ 2) =
+      2 * ‖(WithLp.toLp 2 x : EuclideanSpace ℝ (Fin n))‖ ^ 2 := by
+  have hc : IntervalIntegrable (fun u => wave x u * (starRingEnd ℂ) (wave x u))
+      volume (-1) 1 := ((continuous_wave x).mul (Complex.continuous_conj.comp (continuous_wave x))).intervalIntegrable _ _
+  have h := congrArg Complex.re (integral_kernel 0 x x)
+  simp only [phase, zero_mul, mul_zero, Complex.ofReal_zero, Complex.exp_zero, one_mul,
+    kernel_zero, one_mulVec, Complex.ofReal_re] at h
+  have h' := Complex.reCLM.intervalIntegral_comp_comm hc
+  simp only [Complex.reCLM_apply] at h'
+  rw [h] at h'
+  have hpoint (u : ℝ) : (wave x u * (starRingEnd ℂ) (wave x u)).re = ‖wave x u‖ ^ 2 := by
+    rw [Complex.mul_conj, Complex.ofReal_re, Complex.normSq_eq_norm_sq]
+  simp_rw [hpoint] at h'
+  rw [h', EuclideanSpace.norm_sq_eq]
+  simp only [Real.norm_eq_abs, sq_abs]
+  simp only [dotProduct, pow_two]
+
+lemma integral_kernel_sub {n : ℕ} (a : ℝ) (x y : Fin n → ℝ) :
+    (∫ u in (-1 : ℝ)..1, (phase a u - 1) * wave x u * (starRingEnd ℂ) (wave y u)) =
+      ((2 * (y ⬝ᵥ ((kernel a - 1) *ᵥ x)) : ℝ) : ℂ) := by
+  have hi (b : ℝ) : IntervalIntegrable
+      (fun u => phase b u * wave x u * (starRingEnd ℂ) (wave y u)) volume (-1) 1 :=
+    (((continuous_phase b).mul (continuous_wave x)).mul
+      (Complex.continuous_conj.comp (continuous_wave y))).intervalIntegrable _ _
+  simp only [sub_mul, one_mul]
+  have hz (u : ℝ) : phase 0 u = 1 := by simp [phase]
+  have hi0 := hi 0
+  simp only [hz, one_mul] at hi0
+  rw [intervalIntegral.integral_sub (hi a) hi0, integral_kernel]
+  have hh := integral_kernel 0 x y
+  simp only [hz, one_mul, kernel_zero] at hh
+  rw [hh, sub_mulVec, dotProduct_sub]
+  push_cast
+  ring
+
+end OMA.Mo387302
+
+
+open scoped Matrix Matrix.Norms.L2Operator BigOperators Interval Real
+open Matrix MeasureTheory
+
+namespace OMA.Mo387302
+
+noncomputable abbrev el2 {m : Type} [Fintype m] (x : m → ℝ) :=
+  ‖(WithLp.toLp 2 x : EuclideanSpace ℝ m)‖
+
+lemma self_dot {m : Type} [Fintype m] (x : m → ℝ) : x ⬝ᵥ x = el2 x ^ 2 := by
+  rw [norm_square_eq]
+  simp only [dotProduct, pow_two]
+
+lemma el2_smul {m : Type} [Fintype m] (r : ℝ) (x : m → ℝ) :
+    el2 (r • x) = |r| * el2 x := by
+  change ‖r • (WithLp.toLp 2 x : EuclideanSpace ℝ m)‖ = _
+  rw [norm_smul, Real.norm_eq_abs]
+
+lemma norm_of_balanced {m n : Type} [Fintype m] [Fintype n] [DecidableEq n]
+    (A : Matrix m n ℝ) {b : ℝ} (hb : 0 ≤ b)
+    (h : ∀ (x : n → ℝ) (y : m → ℝ), el2 x = el2 y →
+      |y ⬝ᵥ (A *ᵥ x)| ≤ b * el2 x ^ 2) : ‖A‖ ≤ b := by
+  apply norm_bound_action A b hb
+  intro x
+  let z := A *ᵥ x
+  change el2 z ≤ b * el2 x
+  by_cases hx : el2 x = 0
+  · have h0 : x = 0 := congrArg WithLp.ofLp (norm_eq_zero.mp hx)
+    have hz0 : z = 0 := by
+      change A *ᵥ x = 0
+      rw [h0, Matrix.mulVec_zero]
+    rw [hz0, h0]
+    change ‖(0 : EuclideanSpace ℝ m)‖ ≤ b * ‖(0 : EuclideanSpace ℝ n)‖
+    simp
+  by_cases hz : el2 z = 0
+  · rw [hz]
+    positivity
+  have hx' : 0 < el2 x := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hx)
+  have hz' : 0 < el2 z := lt_of_le_of_ne (norm_nonneg _) (Ne.symm hz)
+  let c := el2 x / el2 z
+  have hc : 0 ≤ c := by dsimp [c]; positivity
+  have hc' : c * el2 z = el2 x := div_mul_cancel₀ _ hz
+  have he : el2 x = el2 (c • z) := by rw [el2_smul, abs_of_nonneg hc, hc']
+  have hmain := h x (c • z) he
+  change |(c • z) ⬝ᵥ z| ≤ b * el2 x ^ 2 at hmain
+  rw [smul_dotProduct, smul_eq_mul, self_dot, abs_of_nonneg (by positivity)] at hmain
+  rw [pow_two, ← mul_assoc, hc'] at hmain
+  exact le_of_mul_le_mul_left (by simpa only [pow_two, mul_left_comm b] using hmain) hx'
+
+lemma kernel_norm_bound {a : ℝ} (ha : 0 ≤ a) (ha' : Real.pi * a ≤ 1) (n : ℕ) :
+    ‖(kernel (n := n) a) - 1‖ ≤ 2 * (Real.pi * a) := by
+  let b := 2 * (Real.pi * a)
+  have hbn : 0 ≤ b := by dsimp [b]; positivity
+  apply norm_of_balanced _ hbn
+  intro x y hx
+  let f (u : ℝ) := (phase a u - 1) * wave x u * (starRingEnd ℂ) (wave y u)
+  have hc : Continuous f :=
+    (((continuous_phase a).sub continuous_const).mul (continuous_wave x)).mul
+      (Complex.continuous_conj.comp (continuous_wave y))
+  have hphase (u : ℝ) (hu : u ∈ Set.Icc (-1 : ℝ) 1) : ‖phase a u - 1‖ ≤ b := by
+    have hπ : 0 ≤ Real.pi * a := by positivity
+    have hp : ‖((↑(Real.pi * a * u) : ℂ) * Complex.I)‖ ≤ Real.pi * a := by
+      rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_mul,
+        abs_of_nonneg hπ]
+      simpa only [mul_one] using
+        (mul_le_mul_of_nonneg_left (abs_le.mpr hu) hπ)
+    exact (Complex.norm_exp_sub_one_le (hp.trans ha')).trans
+      (mul_le_mul_of_nonneg_left hp (by norm_num))
+  have hpoint (u : ℝ) (hu : u ∈ Set.Icc (-1 : ℝ) 1) :
+      ‖f u‖ ≤ (b / 2) * (‖wave x u‖ ^ 2 + ‖wave y u‖ ^ 2) := by
+    dsimp [f]
+    rw [norm_mul, norm_mul, Complex.norm_conj]
+    have hh₁ := mul_le_mul_of_nonneg_right
+      (mul_le_mul_of_nonneg_right (hphase u hu) (norm_nonneg (wave x u)))
+      (norm_nonneg (wave y u))
+    have hh₂ := mul_nonneg hbn (sq_nonneg (‖wave x u‖ - ‖wave y u‖))
+    nlinarith only [hh₁, hh₂]
+  have hcx : Continuous (fun u => ‖wave x u‖ ^ 2) := (continuous_wave x).norm.pow 2
+  have hcy : Continuous (fun u => ‖wave y u‖ ^ 2) := (continuous_wave y).norm.pow 2
+  have hle : ‖∫ u in (-1 : ℝ)..1, f u‖ ≤ 2 * (b * el2 x ^ 2) := by
+    calc
+      _ ≤ ∫ u in (-1 : ℝ)..1, ‖f u‖ :=
+        intervalIntegral.norm_integral_le_integral_norm (by norm_num)
+      _ ≤ ∫ u in (-1 : ℝ)..1, (b / 2) * (‖wave x u‖ ^ 2 + ‖wave y u‖ ^ 2) :=
+        intervalIntegral.integral_mono_on (by norm_num)
+          (hc.norm.intervalIntegrable _ _)
+          ((continuous_const.mul (hcx.add hcy)).intervalIntegrable _ _) hpoint
+      _ = _ := by
+        rw [intervalIntegral.integral_const_mul,
+          intervalIntegral.integral_add (hcx.intervalIntegrable _ _) (hcy.intervalIntegrable _ _),
+          integral_wave_sq, integral_wave_sq]
+        change b / 2 * (2 * el2 x ^ 2 + 2 * el2 y ^ 2) = _
+        rw [← hx]
+        ring
+  rw [show (∫ u in (-1 : ℝ)..1, f u) =
+      ((2 * (y ⬝ᵥ ((kernel a - 1) *ᵥ x)) : ℝ) : ℂ) from integral_kernel_sub a x y,
+      Complex.norm_real, Real.norm_eq_abs, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] at hle
+  linarith
+
+noncomputable def alpha : ℝ := (1024 * Real.pi)⁻¹
+noncomputable def amplitude : ℝ := Real.sin (Real.pi * alpha) / (Real.pi * alpha)
+
+lemma alpha_pos : 0 < alpha := by unfold alpha; positivity
+
+lemma angle_alpha : Real.pi * alpha = 1 / 1024 := by
+  unfold alpha
+  field_simp
+
+lemma alpha_lt_one : alpha < 1 := by
+  have hpi := Real.pi_gt_three
+  have h := angle_alpha
+  nlinarith [mul_nonneg (show 0 ≤ Real.pi - 3 by linarith) alpha_pos.le]
+
+lemma amplitude_pos : 0 < amplitude := by
+  rw [amplitude, angle_alpha]
+  exact div_pos (Real.sin_pos_of_pos_of_lt_pi (by norm_num) (by linarith [Real.pi_gt_three])) (by norm_num)
+
+lemma amplitude_le_one : amplitude ≤ 1 := by
+  rw [amplitude, angle_alpha]
+  exact (div_le_one (by norm_num)).mpr (Real.sin_le (by norm_num))
+
+lemma sin_sub_nat_pi (x : ℝ) (n : ℕ) :
+    Real.sin (x - (n : ℝ) * Real.pi) = (-1 : ℝ) ^ n * Real.sin x := by
+  rw [show x - (n : ℝ) * Real.pi = -(-x + (n : ℝ) * Real.pi) by ring,
+      Real.sin_neg, Real.sin_add_nat_mul_pi, Real.sin_neg, mul_neg, neg_neg]
+
+def signs (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
+  Matrix.diagonal (fun i => (-1 : ℝ) ^ i.val)
+
+lemma signs_sq (n : ℕ) : signs n * signs n = 1 := by
+  rw [signs, Matrix.diagonal_mul_diagonal]
+  ext i j
+  by_cases h : i = j
+  · subst j
+    simp [← mul_pow]
+  · simp [Matrix.diagonal_apply_ne _ h, Matrix.one_apply, h]
+
+lemma signs_norm (n : ℕ) : ‖signs n‖ ≤ 1 := by
+  have ht : (signs n)ᵀ = signs n := Matrix.diagonal_transpose _
+  have h := norm_gram (signs n)
+  rw [ht, signs_sq] at h
+  exact (sq_le_sq₀ (norm_nonneg _) zero_le_one).mp
+    (by simpa [← h] using norm_one_le' (n := Fin n))
+
+lemma cauchy_kernel (n : ℕ) :
+    amplitude • (cauchy (n := n) alpha) = signs n * kernel alpha * signs n := by
+  ext i j
+  have hj : alpha + (j.val : ℝ) - (i.val : ℝ) ≠ 0 := by
+    intro h
+    by_cases hij : i.val ≤ j.val
+    · have hle : (i.val : ℝ) ≤ j.val := by exact_mod_cast hij
+      linarith [alpha_pos]
+    · have hik : j.val + 1 ≤ i.val := by omega
+      have hle : (j.val : ℝ) + 1 ≤ i.val := by exact_mod_cast hik
+      linarith [alpha_lt_one]
+  have hs : Real.sin (Real.pi * (alpha + (j.val : ℝ) - (i.val : ℝ))) =
+      (-1 : ℝ) ^ i.val * (-1 : ℝ) ^ j.val * Real.sin (Real.pi * alpha) := by
+    rw [show Real.pi * (alpha + (j.val : ℝ) - (i.val : ℝ)) =
+        (Real.pi * alpha + (j.val : ℝ) * Real.pi) - (i.val : ℝ) * Real.pi by ring,
+      sin_sub_nat_pi, Real.sin_add_nat_mul_pi]
+    ring
+  simp only [Matrix.smul_apply, smul_eq_mul, signs, Matrix.mul_diagonal, Matrix.diagonal_mul,
+    kernel, Matrix.of_apply, sinc, if_neg hj, hs, cauchy, amplitude]
+  have hh (k : ℕ) : (-1 : ℝ) ^ k * (-1 : ℝ) ^ k = 1 := by rw [← mul_pow]; norm_num
+  have hsign : (-1 : ℝ) ^ i.val * ((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ j.val *
+      Real.sin (Real.pi * alpha)) * (-1 : ℝ) ^ j.val = Real.sin (Real.pi * alpha) := by
+    calc
+      _ = ((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ i.val) *
+          ((-1 : ℝ) ^ j.val * (-1 : ℝ) ^ j.val) * Real.sin (Real.pi * alpha) := by ring
+      _ = _ := by simp [hh]
+  have hright :
+      (-1 : ℝ) ^ i.val *
+          (((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ j.val * Real.sin (Real.pi * alpha)) /
+            (Real.pi * (alpha + (j.val : ℝ) - i.val))) * (-1 : ℝ) ^ j.val =
+        Real.sin (Real.pi * alpha) / (Real.pi * (alpha + (j.val : ℝ) - i.val)) := by
+    calc
+      _ = ((-1 : ℝ) ^ i.val * ((-1 : ℝ) ^ i.val * (-1 : ℝ) ^ j.val *
+          Real.sin (Real.pi * alpha)) * (-1 : ℝ) ^ j.val) /
+            (Real.pi * (alpha + (j.val : ℝ) - i.val)) := by ring
+      _ = _ := by rw [hsign]
+  rw [hright]
+  field_simp [alpha_pos.ne', Real.pi_ne_zero, hj]
+
+lemma scaled_cauchy_bound (n : ℕ) :
+    ‖((65 / 64 : ℝ) * amplitude) • (cauchy (n := n) alpha) -
+        (65 / 64 : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ)‖ ≤ 1 / 256 := by
+  rw [← smul_smul, ← smul_sub, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 65 / 64),
+    cauchy_kernel]
+  have h : signs n * kernel alpha * signs n - 1 = signs n * (kernel alpha - 1) * signs n := by
+    rw [mul_sub, sub_mul, mul_one, signs_sq]
+  rw [h]
+  have hk := kernel_norm_bound alpha_pos.le (by rw [angle_alpha]; norm_num) n
+  rw [angle_alpha] at hk
+  have hh : ‖signs n * (kernel alpha - 1) * signs n‖ ≤ ‖(kernel (n := n) alpha) - 1‖ := by
+    calc
+      _ ≤ ‖signs n * (kernel alpha - 1)‖ * ‖signs n‖ := Matrix.l2_opNorm_mul _ _
+      _ ≤ ‖(kernel (n := n) alpha) - 1‖ * 1 := by
+        apply mul_le_mul _ (signs_norm n) (norm_nonneg _) (norm_nonneg _)
+        exact (Matrix.l2_opNorm_mul _ _).trans (by
+          simpa only [one_mul] using mul_le_mul_of_nonneg_right (signs_norm n) (norm_nonneg _))
+      _ = _ := mul_one _
+  linarith [hh.trans hk]
+
+end OMA.Mo387302
+
+
+open scoped Matrix Matrix.Norms.L2Operator BigOperators
+open Matrix
+
+namespace OMA.Mo387302
+
+lemma schur_equation {m n : Type} [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+    (D Di : Matrix m m ℝ) (Q : Matrix m n ℝ) (E : Matrix n n ℝ)
+    (hD : D * Di = 1) (hDi : Di * D = 1)
+    (L U : Matrix (m ⊕ n) (m ⊕ n) ℝ) (hL : L.toBlocks₁₂ = 0) (hU : U.toBlocks₂₁ = 0)
+    (h : L * fromBlocks D Q (-Qᵀ) E + fromBlocks D Q (-Qᵀ) E * U = 1) :
+    L.toBlocks₂₂ * (E + Qᵀ * Di * Q) + (E + Qᵀ * Di * Q) * U.toBlocks₂₂ =
+      1 - Qᵀ * Di * Di * Q := by
+  let S := E + Qᵀ * Di * Q
+  let B : Matrix (m ⊕ n) (m ⊕ n) ℝ := fromBlocks D 0 0 S
+  let F : Matrix (m ⊕ n) (m ⊕ n) ℝ := fromBlocks 1 0 (-(Qᵀ * Di)) 1
+  let Fi : Matrix (m ⊕ n) (m ⊕ n) ℝ := fromBlocks 1 0 (Qᵀ * Di) 1
+  let G : Matrix (m ⊕ n) (m ⊕ n) ℝ := fromBlocks 1 (Di * Q) 0 1
+  let Gi : Matrix (m ⊕ n) (m ⊕ n) ℝ := fromBlocks 1 (-(Di * Q)) 0 1
+  have hFBG : F * B * G = fromBlocks D Q (-Qᵀ) E := by
+    simp only [F, B, G, fromBlocks_multiply, Matrix.zero_mul, Matrix.mul_zero,
+      zero_add, add_zero, Matrix.one_mul, Matrix.mul_one]
+    rw [Matrix.neg_mul, Matrix.mul_assoc Qᵀ Di D, hDi, Matrix.mul_one,
+      ← Matrix.mul_assoc D Di Q, hD, Matrix.one_mul]
+    congr 1
+    dsimp [S]
+    rw [Matrix.neg_mul, ← Matrix.mul_assoc Qᵀ Di Q]
+    abel
+  have hF : Fi * F = 1 := by
+    simp [Fi, F, fromBlocks_multiply, fromBlocks_one]
+  have hG : G * Gi = 1 := by
+    simp [G, Gi, fromBlocks_multiply, fromBlocks_one]
+  have hrew : (Fi * L * F) * B + B * (G * U * Gi) = Fi * Gi := by
+    calc
+      _ = (Fi * L * F) * B * (G * Gi) + (Fi * F) * B * (G * U * Gi) := by
+        rw [hF, hG, mul_one, one_mul]
+      _ = Fi * (L * (F * B * G) + (F * B * G) * U) * Gi := by noncomm_ring
+      _ = _ := by rw [hFBG, h, mul_one]
+  have hLL : fromBlocks L.toBlocks₁₁ 0 L.toBlocks₂₁ L.toBlocks₂₂ = L := by
+    rw [← hL, fromBlocks_toBlocks]
+  have hUU : fromBlocks U.toBlocks₁₁ U.toBlocks₁₂ 0 U.toBlocks₂₂ = U := by
+    rw [← hU, fromBlocks_toBlocks]
+  have h22 (X Y : Matrix (m ⊕ n) (m ⊕ n) ℝ) :
+      (X + Y).toBlocks₂₂ = X.toBlocks₂₂ + Y.toBlocks₂₂ := rfl
+  have hh := congrArg Matrix.toBlocks₂₂ hrew
+  rw [h22, ← hLL, ← hUU] at hh
+  simp only [F, Fi, G, Gi, B, fromBlocks_multiply, toBlocks_fromBlocks₂₂,
+    Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one, zero_add, add_zero,
+    Matrix.mul_neg, neg_zero] at hh
+  change L.toBlocks₂₂ * S + S * U.toBlocks₂₂ = _
+  rw [hh, ← Matrix.mul_assoc (Qᵀ * Di) Di Q, sub_eq_add_neg, add_comm]
+
+end OMA.Mo387302
+
+
+open scoped Matrix Matrix.Norms.L2Operator MatrixOrder BigOperators RealInnerProductSpace
+open Matrix
+
+namespace OMA.Mo387302
+
+abbrev Pair (m : ℕ) := Fin m ⊕ Fin m
+abbrev Head (m : ℕ) := Pair m ⊕ Pair m
+abbrev Whole (m : ℕ) := Head m ⊕ Pair m
+
+def leftEmb (m n : Type) : m ↪ m ⊕ n := ⟨Sum.inl, Sum.inl_injective⟩
+def rightEmb (m n : Type) : n ↪ m ⊕ n := ⟨Sum.inr, Sum.inr_injective⟩
+
+lemma close_nonnegative {n : Type} [Fintype n] [DecidableEq n]
+    (H : Matrix n n ℝ) (c : ℝ) (hs : Hᵀ = H) (hn : ‖H - c • 1‖ ≤ c) :
+    H.PosSemidef := by
+  refine Matrix.posSemidef_iff_dotProduct_mulVec.mpr ⟨?_, ?_⟩
+  · simpa only [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hs
+  intro x
+  let T : Matrix n n ℝ := H - c • 1
+  let v : EuclideanSpace ℝ n := WithLp.toLp 2 x
+  let z : EuclideanSpace ℝ n := WithLp.toLp 2 (T *ᵥ x)
+  have hd : inner ℝ v z = x ⬝ᵥ (T *ᵥ x) := by
+    rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, dotProduct_comm]
+  have hbound : |x ⬝ᵥ (T *ᵥ x)| ≤ c * el2 x ^ 2 := by
+    rw [← hd]
+    apply (abs_real_inner_le_norm v z).trans
+    have hT : ‖z‖ ≤ c * ‖v‖ :=
+      (norm_action T x).trans (mul_le_mul_of_nonneg_right hn (norm_nonneg _))
+    calc
+      ‖v‖ * ‖z‖ ≤ ‖v‖ * (c * ‖v‖) := mul_le_mul_of_nonneg_left hT (norm_nonneg _)
+      _ = _ := by change el2 x * (c * el2 x) = _; ring
+  have ht : H = T + c • 1 := by dsimp [T]; abel
+  rw [star_trivial, ht, add_mulVec, smul_mulVec, one_mulVec, dotProduct_add,
+    dotProduct_smul, smul_eq_mul, self_dot]
+  linarith only [(abs_le.mp hbound).1]
+
+lemma sym_skew_split {n : Type} [Fintype n] [DecidableEq n]
+    (S : Matrix n n ℝ) (hS : ‖S - (65 / 64 : ℝ) • 1‖ ≤ 1 / 256) :
+    ∃ H K : Matrix n n ℝ, S = 1 + K + H ∧ Hᵀ = H ∧ Kᵀ = -K ∧
+      ‖H - (1 / 64 : ℝ) • 1‖ ≤ 1 / 256 ∧ ‖K‖ ≤ 1 / 256 ∧
+      (∀ i j, S i j = 0 → S j i = 0 → i ≠ j → H i j = 0) := by
+  let H := (1 / 2 : ℝ) • (S + Sᵀ) - 1
+  let K := (1 / 2 : ℝ) • (S - Sᵀ)
+  let T := S - (65 / 64 : ℝ) • (1 : Matrix n n ℝ)
+  have hT : Tᵀ = Sᵀ - (65 / 64 : ℝ) • (1 : Matrix n n ℝ) := by
+    simp only [T, transpose_sub, transpose_smul, transpose_one]
+  have hnorm : ‖Tᵀ‖ ≤ 1 / 256 := by rwa [norm_transpose]
+  have h₁ : H - (1 / 64 : ℝ) • 1 = (1 / 2 : ℝ) • (T + Tᵀ) := by
+    rw [hT]
+    dsimp [H,T]
+    module
+  have h₂ : K = (1 / 2 : ℝ) • (T - Tᵀ) := by
+    rw [hT]
+    dsimp [K,T]
+    module
+  refine ⟨H,K,?_,?_,?_,?_,?_,?_⟩
+  · dsimp [H,K]
+    module
+  · dsimp only [H]
+    rw [transpose_sub, transpose_smul, transpose_add, transpose_transpose, transpose_one, add_comm]
+  · dsimp only [K]
+    rw [transpose_smul, transpose_sub, transpose_transpose, ← neg_sub S Sᵀ, smul_neg]
+  · rw [h₁, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/2)]
+    linarith [norm_add_le T Tᵀ]
+  · rw [h₂, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/2)]
+    linarith [norm_sub_le T Tᵀ]
+  · intro i j hij hji hne
+    change ((1 / 2 : ℝ) • (S + Sᵀ) - 1) i j = 0
+    simp [Matrix.sub_apply, Matrix.smul_apply, Matrix.add_apply, Matrix.one_apply, hij, hji, hne]
+
+def crossR (m : ℕ) : Matrix (Fin m) (Pair m) ℝ :=
+  select (leftEmb (Fin m) (Fin m)) + select (rightEmb (Fin m) (Fin m))
+
+lemma crossR_norm (m : ℕ) : ‖crossR m‖ ≤ 2 := by
+  unfold crossR
+  linarith [norm_add_le (select (leftEmb (Fin m) (Fin m))) (select (rightEmb (Fin m) (Fin m))),
+    select_norm (leftEmb (Fin m) (Fin m)), select_norm (rightEmb (Fin m) (Fin m))]
+
+lemma crossR_gram (m : ℕ) (i j : Fin m) :
+    ((crossR m)ᵀ * crossR m) (Sum.inr i) (Sum.inl j) = (1 : Matrix (Fin m) (Fin m) ℝ) i j := by
+  simp [crossR, Matrix.mul_apply, select, leftEmb, rightEmb, Matrix.one_apply, eq_comm]
+
+lemma embed_schur (m : ℕ) (B : Matrix (Fin m) (Fin m) ℝ)
+    (hB : ‖B - (65 / 64 : ℝ) • 1‖ ≤ 1 / 256) :
+    ∃ A : Matrix (Whole m) (Whole m) ℝ, Aᵀ = -A ∧ ‖A‖ < 1 ∧
+      ∀ L U : Matrix (Whole m) (Whole m) ℝ, L.toBlocks₁₂ = 0 → U.toBlocks₂₁ = 0 →
+        L * (1 + A) + (1 + A) * U = 1 →
+        ∀ i j : Fin m,
+          (L.toBlocks₂₂ * fromBlocks B 0 0 ((65 / 64 : ℝ) • (1 : Matrix (Fin m) (Fin m) ℝ)) +
+            fromBlocks B 0 0 ((65 / 64 : ℝ) • (1 : Matrix (Fin m) (Fin m) ℝ)) *
+              U.toBlocks₂₂) (Sum.inr i) (Sum.inl j) =
+              (1 / 33800 : ℝ) * (1 : Matrix (Fin m) (Fin m) ℝ) i j := by
+  classical
+  let I₀ : Matrix (Fin m) (Fin m) ℝ := 1
+  let S : Matrix (Pair m) (Pair m) ℝ := fromBlocks B 0 0 ((65 / 64 : ℝ) • I₀)
+  have hS : ‖S - (65 / 64 : ℝ) • 1‖ ≤ 1 / 256 := by
+    have he : S - (65 / 64 : ℝ) • 1 = fromBlocks (B - (65 / 64 : ℝ) • I₀) 0 0
+        (0 : Matrix (Fin m) (Fin m) ℝ) := by
+      ext i j
+      cases i <;> cases j <;>
+        simp [S, I₀, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply]
+    rw [he]
+    exact (norm_blocks _ _ _ _).trans (by simpa [I₀] using hB)
+  obtain ⟨H,K,hSK,hH,hK,hHclose,hKsmall,hHz⟩ := sym_skew_split S hS
+  let R := crossR m
+  let P : Matrix (Pair m) (Pair m) ℝ := Rᵀ * R
+  have hP : ‖P‖ ≤ 4 := by
+    rw [show P = Rᵀ * R from rfl, norm_gram]
+    exact le_trans (pow_le_pow_left₀ (norm_nonneg _) (crossR_norm m) 2) (by norm_num)
+  let residualGram := H - (1 / 1040 : ℝ) • P
+  have hX : residualGramᵀ = residualGram := by
+    simp only [residualGram, transpose_sub, transpose_smul, hH, P, transpose_mul, transpose_transpose]
+  have hXdiff : ‖residualGram - (1 / 64 : ℝ) • 1‖ ≤ 1 / 128 := by
+    have he : residualGram - (1 / 64 : ℝ) • 1 =
+        (H - (1 / 64 : ℝ) • 1) - (1 / 1040 : ℝ) • P := by dsimp [residualGram]; abel
+    rw [he]
+    apply (norm_sub_le _ _).trans
+    rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/1040)]
+    linarith only [hP, hHclose]
+  have hXpos := close_nonnegative residualGram (1/64) hX (hXdiff.trans (by norm_num))
+  obtain ⟨Q₀, hQ₀⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp hXpos.nonneg
+  have hQ₀' : Q₀ᵀ * Q₀ = residualGram := hQ₀.symm
+  have hQ₀norm : ‖Q₀‖ ≤ 1 / 4 := by
+    have hx : ‖residualGram‖ ≤ 3 / 128 := by
+      have he : residualGram = (residualGram - (1 / 64 : ℝ) • 1) + (1 / 64 : ℝ) • 1 := by abel
+      calc
+        ‖residualGram‖ = ‖(residualGram - (1/64 : ℝ) • 1) + (1/64 : ℝ) • 1‖ := congrArg norm he
+        _ ≤ _ := by
+          have hh := norm_add_le (residualGram - (1 /64 : ℝ) • 1)
+            ((1 / 64 : ℝ) • (1 : Matrix (Pair m) (Pair m) ℝ))
+          rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/64)] at hh
+          linarith only [hh, hXdiff, norm_one_le' (n := Pair m)]
+    rw [← hQ₀', norm_gram] at hx
+    exact (sq_le_sq₀ (norm_nonneg _) (by norm_num : (0 : ℝ) ≤ 1/4)).mp (hx.trans (by norm_num))
+  let Y : Matrix (Pair m) (Pair m) ℝ := vcat ((1 / 32 : ℝ) • R) 0
+  let Q : Matrix (Head m) (Pair m) ℝ := vcat Q₀ Y
+  let Z := fromBlocks I₀ ((1 / 8 : ℝ) • I₀) ((-1 / 8 : ℝ) • I₀) I₀
+  let Zi := fromBlocks ((64 / 65 : ℝ) • I₀) ((-8 / 65 : ℝ) • I₀)
+    ((8 / 65 : ℝ) • I₀) ((64 / 65 : ℝ) • I₀)
+  let D := fromBlocks (1 : Matrix (Pair m) (Pair m) ℝ) 0 0 Z
+  let Di := fromBlocks (1 : Matrix (Pair m) (Pair m) ℝ) 0 0 Zi
+  have hZ : Z * Zi = 1 := by
+    rw [← fromBlocks_one]
+    simp only [Z, Zi, fromBlocks_multiply, Matrix.smul_mul, Matrix.mul_smul, smul_smul, I₀, Matrix.one_mul, Matrix.mul_one]
+    congr 1 <;> module
+  have hZi : Zi * Z = 1 := by
+    rw [← fromBlocks_one]
+    simp only [Z, Zi, fromBlocks_multiply, Matrix.smul_mul, Matrix.mul_smul, smul_smul, I₀, Matrix.one_mul, Matrix.mul_one]
+    congr 1 <;> module
+  have hD : D * Di = 1 := by simp [D, Di, fromBlocks_multiply, hZ, fromBlocks_one]
+  have hDi : Di * D = 1 := by simp [D, Di, fromBlocks_multiply, hZi, fromBlocks_one]
+  have hy : Zi * Y = vcat ((2 / 65 : ℝ) • R) ((1 / 260 : ℝ) • R) := by
+    simp only [Zi, Y, blocks_mul_vcat, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      I₀, Matrix.one_mul, Matrix.mul_zero, add_zero]
+    congr 1 <;> module
+  have hy₂ : Zi * (Zi * Y) = vcat ((126 / 4225 : ℝ) • R) ((32 / 4225 : ℝ) • R) := by
+    rw [hy]
+    simp only [Zi, blocks_mul_vcat, Matrix.smul_mul, Matrix.mul_smul, smul_smul, I₀, Matrix.one_mul]
+    congr 1 <;> module
+  have hQfirst : Di * Q = vcat Q₀ (Zi * Y) := by
+    simp [Di, Q, blocks_mul_vcat]
+  have hQsecond : Di * (Di * Q) = vcat Q₀ (Zi * (Zi * Y)) := by
+    rw [hQfirst]
+    simp [Di, blocks_mul_vcat]
+  have hQ : Qᵀ * Di * Q = H := by
+    rw [Matrix.mul_assoc, hQfirst]
+    change (vcat Q₀ Y)ᵀ * vcat Q₀ (Zi * Y) = H
+    rw [vcat_gram, hQ₀', hy, show Y = vcat ((1 / 32 : ℝ) • R) 0 from rfl, vcat_gram]
+    simp only [transpose_smul, transpose_zero, Matrix.zero_mul, add_zero,
+      Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    dsimp only [residualGram, P]
+    module
+  have hQ₂ : Qᵀ * Di * Di * Q = H - (1 / 33800 : ℝ) • P := by
+    rw [Matrix.mul_assoc (Qᵀ * Di) Di Q, Matrix.mul_assoc Qᵀ Di (Di * Q), hQsecond]
+    change (vcat Q₀ Y)ᵀ * vcat Q₀ (Zi * (Zi * Y)) = _
+    rw [vcat_gram, hQ₀', hy₂, show Y = vcat ((1 / 32 : ℝ) • R) 0 from rfl, vcat_gram]
+    simp only [transpose_smul, transpose_zero, Matrix.zero_mul, add_zero,
+      Matrix.smul_mul, Matrix.mul_smul, smul_smul]
+    dsimp only [residualGram, P]
+    module
+  let Zd := fromBlocks (0 : Matrix (Fin m) (Fin m) ℝ)
+    ((1 / 8 : ℝ) • I₀) ((-1 / 8 : ℝ) • I₀) 0
+  let Dd := fromBlocks (0 : Matrix (Pair m) (Pair m) ℝ) 0 0 Zd
+  have hDZ : D = 1 + Dd := by
+    ext i j
+    rcases i with i | (i | i) <;> rcases j with j | (j | j) <;>
+      simp [D, Z, Dd, Zd, I₀, Matrix.one_apply, Matrix.add_apply, Matrix.smul_apply]
+  let A : Matrix (Whole m) (Whole m) ℝ := fromBlocks Dd Q (-Qᵀ) K
+  have hsk : Aᵀ = -A := by
+    have hdd : Ddᵀ = -Dd := by
+      ext i j
+      rcases i with i | (i | i) <;> rcases j with j | (j | j) <;>
+        simp [Dd, Zd, I₀, Matrix.one_apply, Matrix.neg_apply, Matrix.smul_apply, eq_comm] <;> split_ifs <;> norm_num
+    ext i j
+    rcases i with i | i <;> rcases j with j | j
+    · exact congrArg (fun X : Matrix (Head m) (Head m) ℝ => X i j) hdd
+    · rfl
+    · change Q j i = -(-(Qᵀ i j))
+      simp
+    · exact congrArg (fun X : Matrix (Pair m) (Pair m) ℝ => X i j) hK
+  have hY : ‖Y‖ ≤ 1 / 16 := by
+    apply (norm_vcat _ _).trans
+    rw [norm_zero, add_zero, norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/32)]
+    linarith only [crossR_norm m]
+  have hQsmall : ‖Q‖ ≤ 1 / 4 + 1 / 16 :=
+    (norm_vcat _ _).trans (add_le_add hQ₀norm hY)
+  have hDd : ‖Dd‖ ≤ 1 / 4 := by
+    have hZd : ‖Zd‖ ≤ 1/4 := by
+      apply (norm_blocks _ _ _ _).trans
+      simp only [norm_zero, zero_add, add_zero, norm_smul]
+      rw [Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/8),
+        Real.norm_of_nonpos (by norm_num : (-1/8 : ℝ) ≤ 0)]
+      linarith only [norm_one_le' (n := Fin m)]
+    exact (norm_blocks _ _ _ _).trans (by simpa only [norm_zero, zero_add, add_zero] using hZd)
+  refine ⟨A,hsk,?_,?_⟩
+  · apply (norm_blocks _ _ _ _).trans_lt
+    rw [norm_neg, norm_transpose]
+    linarith only [hDd, hKsmall, hQsmall]
+  · intro L U hL hU heq
+    have he : 1 + A = fromBlocks D Q (-Qᵀ) (1 + K) := by
+      rw [hDZ]
+      ext i j
+      cases i <;> cases j <;> simp [A, Matrix.one_apply, Matrix.add_apply]
+    rw [he] at heq
+    have hs := schur_equation D Di Q (1 + K) hD hDi L U hL hU heq
+    rw [hQ, hQ₂, ← hSK] at hs
+    intro i j
+    have hij := congrArg (fun X : Matrix (Pair m) (Pair m) ℝ => X (Sum.inr i) (Sum.inl j)) hs
+    have hh : H (Sum.inr i) (Sum.inl j) = 0 := hHz _ _ (by simp [S]) (by simp [S]) (by simp)
+    simpa [S, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, hh, P, R, crossR_gram]
+      using hij
+
+end OMA.Mo387302
+
+
+open scoped Matrix Matrix.Norms.L2Operator BigOperators
+open Matrix
+
+namespace OMA.Mo387302
+
+noncomputable def pairIndex (m : ℕ) : Pair m ≃ Fin (2 * m) :=
+  Equiv.ofBijective
+    (fun i => match i with
+      | Sum.inl j => ⟨2 * j.val, by omega⟩
+      | Sum.inr j => ⟨2 * j.val + 1, by omega⟩)
+    (by
+      constructor
+      · intro i j h
+        have hv := congrArg Fin.val h
+        rcases i with i | i <;> rcases j with j | j
+        · change 2 * i.val = 2 * j.val at hv
+          exact congrArg Sum.inl (Fin.ext (by omega))
+        · change 2 * i.val = 2 * j.val + 1 at hv
+          omega
+        · change 2 * i.val + 1 = 2 * j.val at hv
+          omega
+        · change 2 * i.val + 1 = 2 * j.val + 1 at hv
+          exact congrArg Sum.inr (Fin.ext (by omega))
+      · intro j
+        have h : j.val / 2 < m := by omega
+        let k : Fin m := ⟨j.val / 2, h⟩
+        by_cases he : j.val % 2 = 0
+        · refine ⟨Sum.inl k, Fin.ext ?_⟩
+          change 2 * (j.val / 2) = j.val
+          omega
+        · refine ⟨Sum.inr k, Fin.ext ?_⟩
+          change 2 * (j.val / 2) + 1 = j.val
+          omega)
+
+abbrev FullDim (m : ℕ) := (2*m + 2*m) + 2*m
+
+noncomputable def headIndex (m : ℕ) : Head m ≃ Fin (2*m + 2*m) :=
+  (Equiv.sumCongr (pairIndex m) (pairIndex m)).trans finSumFinEquiv
+
+noncomputable def wholeIndex (m : ℕ) : Whole m ≃ Fin (FullDim m) :=
+  (Equiv.sumCongr (headIndex m) (pairIndex m)).trans finSumFinEquiv
+
+lemma whole_head_lt_tail {m : ℕ} (i : Head m) (j : Pair m) :
+    wholeIndex m (Sum.inl i) < wholeIndex m (Sum.inr j) := by
+  have hi := (headIndex m i).isLt
+  change (wholeIndex m (Sum.inl i)).val < (wholeIndex m (Sum.inr j)).val
+  simp only [wholeIndex, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inl, Sum.map_inr,
+    finSumFinEquiv_apply_left, finSumFinEquiv_apply_right, Fin.val_natAdd, Fin.val_castAdd]
+  omega
+
+lemma whole_x_val {m : ℕ} (i : Fin m) :
+    (wholeIndex m (Sum.inr (Sum.inl i))).val = (2*m + 2*m) + 2*i.val := by
+  simp only [wholeIndex, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr, finSumFinEquiv_apply_right,
+    Fin.val_natAdd] <;> rfl
+
+lemma whole_y_val {m : ℕ} (i : Fin m) :
+    (wholeIndex m (Sum.inr (Sum.inr i))).val = (2*m + 2*m) + (2*i.val + 1) := by
+  simp only [wholeIndex, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr, finSumFinEquiv_apply_right,
+    Fin.val_natAdd] <;> rfl
+
+lemma solution_smallA {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (hA : ‖A‖ < 1) :
+    ∃ L U : Matrix (Fin n) (Fin n) ℝ, StrictLower L ∧ Upper U ∧
+      L * (1 + A) + (1 + A) * U = 1 := by
+  apply exists_triangular _ 1 (norm_diff_isUnit hA)
+  intro i
+  let e : Prefix i ↪ Fin n := ⟨Subtype.val, Subtype.val_injective⟩
+  have he : prefixMat (1 + A) i = 1 + A.submatrix e e := by
+    ext j k
+    have hjk : (j.val = k.val) ↔ j = k := Subtype.val_injective.eq_iff
+    simp [prefixMat, e, Matrix.add_apply, Matrix.one_apply, hjk]
+  rw [he]
+  exact norm_diff_isUnit ((norm_sub A e e).trans_lt hA)
+
+abbrev UniformBound (C : ℝ) : Prop :=
+  ∀ (n : ℕ), 2 ≤ n →
+    ∀ (A L U : Matrix (Fin n) (Fin n) ℝ),
+      A.transpose = -A → ‖A‖ < 1 →
+      StrictLower L → Upper U →
+      L * (1 + A) + (1 + A) * U = 1 →
+      ‖L‖ + ‖U‖ ≤ C * Real.log n
+
+lemma lift_bound (m : ℕ) (hm : 0 < m) (B : Matrix (Fin m) (Fin m) ℝ)
+    (hB : ‖B - (65 / 64 : ℝ) • 1‖ ≤ 1 / 256) (C : ℝ) (hC : UniformBound C) :
+    ∃ T : Matrix (Fin m) (Fin m) ℝ, ‖T‖ ≤ C * Real.log (FullDim m) ∧
+      (∀ i j, i < j → T i j = 0) ∧
+      ∀ i j, j ≤ i → (T * B) i j = (1 / 33800 : ℝ) * (1 : Matrix (Fin m) (Fin m) ℝ) i j := by
+  classical
+  obtain ⟨A,hA,hAn,hSchur⟩ := embed_schur m B hB
+  let e := wholeIndex m
+  let back := Matrix.reindexAlgEquiv ℝ ℝ e.symm
+  let A' := back.symm A
+  have hAn' : ‖A'‖ < 1 := (norm_sub A e.symm.toEmbedding e.symm.toEmbedding).trans_lt hAn
+  have hA' : (A')ᵀ = -A' := by
+    ext i j
+    exact congrArg (fun T : Matrix (Whole m) (Whole m) ℝ => T (e.symm i) (e.symm j)) hA
+  obtain ⟨L', U', hL', hU', hEq'⟩ := solution_smallA A' hAn'
+  have hBound := hC (FullDim m) (by simp only [FullDim]; omega) A' L' U' hA' hAn' hL' hU' hEq'
+  let L := back L'
+  let U := back U'
+  have heq : L * (1 + A) + (1 + A) * U = 1 := by
+    have h := congrArg back hEq'
+    simpa only [map_add, map_mul, map_one, AlgEquiv.apply_symm_apply, A', L, U] using h
+  have hL12 : L.toBlocks₁₂ = 0 := by
+    ext i j
+    exact hL' _ _ (whole_head_lt_tail i j).le
+  have hU21 : U.toBlocks₂₁ = 0 := by
+    ext i j
+    exact hU' _ _ (whole_head_lt_tail j i)
+  let T := L.toBlocks₂₂.toBlocks₂₁
+  refine ⟨T,?_,?_,?_⟩
+  · let eL : Fin m ↪ Fin (FullDim m) :=
+      (((rightEmb (Fin m) (Fin m)).trans (rightEmb (Head m) (Pair m))).trans e.toEmbedding)
+    let eR : Fin m ↪ Fin (FullDim m) :=
+      (((leftEmb (Fin m) (Fin m)).trans (rightEmb (Head m) (Pair m))).trans e.toEmbedding)
+    exact (norm_sub L' eL eR).trans (by linarith only [hBound,norm_nonneg U'])
+  · intro i j hij
+    apply hL'
+    change e (Sum.inr (Sum.inr i)) ≤ e (Sum.inr (Sum.inl j))
+    change (e (Sum.inr (Sum.inr i))).val ≤ (e (Sum.inr (Sum.inl j))).val
+    dsimp only [e]
+    rw [whole_x_val, whole_y_val]
+    omega
+  · intro i j hji
+    let S : Matrix (Pair m) (Pair m) ℝ :=
+      fromBlocks B 0 0 ((65 / 64 : ℝ) • (1 : Matrix (Fin m) (Fin m) ℝ))
+    have hE := hSchur L U hL12 hU21 heq i j
+    have h₁ : (L.toBlocks₂₂ * S).toBlocks₂₁ = T * B := by
+      conv_lhs => rw [← fromBlocks_toBlocks L.toBlocks₂₂]
+      simp [S, T, fromBlocks_multiply]
+    have h₂ : (S * U.toBlocks₂₂).toBlocks₂₁ = (65 / 64 : ℝ) • U.toBlocks₂₂.toBlocks₂₁ := by
+      conv_lhs => rw [← fromBlocks_toBlocks U.toBlocks₂₂]
+      simp [S, fromBlocks_multiply, Matrix.smul_mul]
+    have hz : U.toBlocks₂₂.toBlocks₂₁ i j = 0 := by
+      apply hU'
+      change (e (Sum.inr (Sum.inl j))).val < (e (Sum.inr (Sum.inr i))).val
+      dsimp only [e]
+      rw [whole_x_val, whole_y_val]
+      omega
+    change (L.toBlocks₂₂ * S).toBlocks₂₁ i j + (S * U.toBlocks₂₂).toBlocks₂₁ i j = _ at hE
+    simpa only [h₁, h₂, Matrix.smul_apply, hz, smul_zero, add_zero] using hE
+
+end OMA.Mo387302
+
+
+open scoped Matrix Matrix.Norms.L2Operator BigOperators
+open Matrix
+
+namespace OMA.Mo387302
+
+noncomputable def scaleC : ℝ := (65 / 64 : ℝ) * amplitude
+
+noncomputable def Bmat (m : ℕ) : Matrix (Fin m) (Fin m) ℝ := scaleC • cauchy alpha
+
+lemma scaleC_pos : 0 < scaleC := by
+  unfold scaleC
+  linarith only [amplitude_pos]
+
+lemma scaleC_le : scaleC ≤ 2 := by
+  unfold scaleC
+  linarith only [amplitude_le_one]
+
+lemma Bmat_close (m : ℕ) : ‖Bmat m - (65/64 : ℝ) • 1‖ ≤ 1/256 :=
+  scaled_cauchy_bound m
+
+lemma Bmat_unit (m : ℕ) : IsUnit (Bmat m) := by
+  have he : Bmat m = 1 + (Bmat m - 1) := by abel
+  rw [he]
+  apply norm_diff_isUnit
+  have he' : Bmat m - 1 = (Bmat m - (65/64 : ℝ) • 1) + (1/64 : ℝ) • 1 := by module
+  rw [he']
+  apply (norm_add_le _ _).trans_lt
+  rw [norm_smul, Real.norm_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/64)]
+  linarith only [Bmat_close m, norm_one_le' (n := Fin m)]
+
+lemma sum_front {m : ℕ} (i : Fin m) (f : Fin m → ℝ)
+    (hf : ∀ j, i < j → f j = 0) :
+    (∑ j, f j) = ∑ j : Fin (i.val + 1), f (Fin.castLEEmb i.isLt j) := by
+  let e : Fin (i.val + 1) ↪ Fin m := Fin.castLEEmb i.isLt
+  change (∑ j, f j) = ∑ j, f (e j)
+  rw [← Finset.sum_map]
+  symm
+  apply Finset.sum_subset (Finset.subset_univ _)
+  intro j _ hj
+  apply hf
+  by_contra! h
+  apply hj
+  refine Finset.mem_map.mpr ⟨⟨j.val, ?_⟩, Finset.mem_univ _, ?_⟩
+  · change j.val ≤ i.val at h
+    omega
+  · rfl
+
+lemma cross_row_growth {m : ℕ} (T : Matrix (Fin m) (Fin m) ℝ)
+    (hT : ∀ i j, i < j → T i j = 0)
+    (hTB : ∀ i j, j ≤ i → (T * Bmat m) i j = (1/33800 : ℝ) * (1 : Matrix (Fin m) (Fin m) ℝ) i j)
+    (i : Fin m) :
+    (T *ᵥ (fun _ => (1 : ℝ))) i = (1/33800 : ℝ) * growth alpha i.val / scaleC := by
+  let e : Fin (i.val + 1) ↪ Fin m := Fin.castLEEmb i.isLt
+  let B := Bmat (i.val + 1)
+  let r : Fin (i.val + 1) → ℝ := fun j => T i (e j)
+  let l : Fin (i.val + 1) := Fin.last i.val
+  have hl : e l = i := Fin.ext rfl
+  have he (x y : Fin (i.val + 1)) : B x y = Bmat m (e x) (e y) := rfl
+  have hr : r ᵥ* B = Pi.single l (1/33800 : ℝ) := by
+    funext j
+    change (∑ k, r k * B k j) = _
+    have hji : e j ≤ i := by
+      change j.val ≤ i.val
+      omega
+    have hzero (k : Fin m) (hk : i < k) : T i k * Bmat m k (e j) = 0 := by simp [hT i k hk]
+    have hh := sum_front i (fun k => T i k * Bmat m k (e j)) hzero
+    change (∑ k, T i k * Bmat m k (e j)) = ∑ k, T i (e k) * Bmat m (e k) (e j) at hh
+    rw [show (∑ k, r k * B k j) = ∑ k, T i (e k) * Bmat m (e k) (e j) from rfl, ← hh]
+    change (T * Bmat m) i (e j) = _
+    have heq : i = e j ↔ l = j :=
+      ⟨fun h => e.injective (hl.trans h), fun h => hl.symm.trans (congrArg e h)⟩
+    rw [hTB _ _ hji, Matrix.one_apply, Pi.single_apply]
+    by_cases h : l = j
+    · rw [if_pos (heq.mpr h), if_pos h.symm, mul_one]
+    · rw [if_neg (mt heq.mp h), if_neg (Ne.symm h), mul_zero]
+  let z : Fin (i.val + 1) → ℝ := B⁻¹ *ᵥ (fun _ => (1 : ℝ))
+  have hBu : IsUnit B.det := (Matrix.isUnit_iff_isUnit_det _).mp (Bmat_unit _)
+  have hz : B *ᵥ z = fun _ => (1 : ℝ) := by
+    change B *ᵥ (B⁻¹ *ᵥ (fun _ => (1 : ℝ))) = _
+    rw [mulVec_mulVec, Matrix.mul_nonsing_inv _ hBu, one_mulVec]
+  have hC (j : Fin (i.val + 1)) :
+      (∑ k, cauchy alpha j k * (scaleC * z k)) = 1 := by
+    have hh := congrFun hz j
+    change (∑ k, (scaleC * cauchy alpha j k) * z k) = 1 at hh
+    rw [← hh]
+    apply Finset.sum_congr rfl
+    intro k _
+    ring
+  have hlast := cauchy_last alpha_pos alpha_lt_one (fun k => scaleC * z k) hC
+  change scaleC * z l = growth alpha i.val at hlast
+  have hzl : z l = growth alpha i.val / scaleC :=
+    (eq_div_iff scaleC_pos.ne').mpr (by rw [mul_comm, hlast])
+  have hRow : (T *ᵥ (fun _ => (1 : ℝ))) i = r ⬝ᵥ (fun _ => (1 : ℝ)) := by
+    simpa only [Matrix.mulVec, dotProduct, mul_one] using sum_front i (T i) (hT i)
+  rw [hRow, ← hz, dotProduct_mulVec, hr]
+  simp [dotProduct, Pi.single_apply, hzl, mul_div_assoc]
+
+lemma norm_cross_lower (k : ℕ) (T : Matrix (Fin (2 ^ (k+1))) (Fin (2 ^ (k+1))) ℝ)
+    (hT : ∀ i j, i < j → T i j = 0)
+    (hTB : ∀ i j, j ≤ i → (T * Bmat (2 ^ (k+1))) i j =
+      (1/33800 : ℝ) * (1 : Matrix (Fin (2 ^ (k+1))) (Fin (2 ^ (k+1))) ℝ) i j) :
+    growth alpha (2 ^ k) / 135200 ≤ ‖T‖ := by
+  let t : ℕ := 2 ^ k
+  let m : ℕ := 2 ^ (k+1)
+  have hm : m = 2*t := by dsimp [m,t]; rw [pow_succ]; omega
+  have ht : (0 : ℝ) < t := by
+    have hnat : 0 < t := by dsimp [t]; positivity
+    exact_mod_cast hnat
+  let g := growth alpha t
+  have hg : 0 < g := lt_of_lt_of_le zero_lt_one (growth_one_le alpha_pos.le t)
+  let v : Fin m → ℝ := fun _ => 1
+  let w := T *ᵥ v
+  let E : Fin t ↪ Fin m :=
+    ⟨fun j => ⟨t + j.val, by have := j.isLt; omega⟩, fun j l h =>
+      Fin.ext (by have hh := congrArg Fin.val h; change t + j.val = t + l.val at hh; omega)⟩
+  have hW (j : Fin t) : g / 67600 ≤ w (E j) := by
+    have he := cross_row_growth T hT hTB (E j)
+    change w (E j) = (1/33800 : ℝ) * growth alpha (t + j.val) / scaleC at he
+    rw [he]
+    apply (le_div_iff₀ scaleC_pos).mpr
+    have h₁ := growth_mono alpha_pos.le (show t ≤ t + j.val by omega)
+    have h₂ := mul_le_mul_of_nonneg_left scaleC_le (show 0 ≤ g / 67600 by positivity)
+    linarith only [h₁, h₂]
+  have hU : (∑ i : Fin m, w i ^ 2) ≤ ‖T‖ ^ 2 * (m : ℝ) := by
+    have hh := (sq_le_sq₀ (norm_nonneg (WithLp.toLp 2 w : EuclideanSpace ℝ (Fin m)))
+      (mul_nonneg (norm_nonneg T) (norm_nonneg _))).mpr (norm_action T v)
+    rw [mul_pow, norm_square_eq, norm_square_eq] at hh
+    simpa [v] using hh
+  have hL : (t : ℝ) * (g / 67600) ^ 2 ≤ ∑ i : Fin m, w i ^ 2 := by
+    calc
+      _ = ∑ _j : Fin t, (g / 67600) ^ 2 := by simp [nsmul_eq_mul]
+      _ ≤ ∑ j : Fin t, w (E j) ^ 2 := by
+        apply Finset.sum_le_sum
+        intro j _
+        exact pow_le_pow_left₀ (by positivity) (hW j) 2
+      _ = ∑ j ∈ (Finset.univ : Finset (Fin t)).map E, w j ^ 2 := by rw [Finset.sum_map]
+      _ ≤ _ :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun _ _ _ => sq_nonneg _)
+  have hfin : (g / 67600) ^ 2 ≤ 2 * ‖T‖ ^ 2 := by
+    apply le_of_mul_le_mul_left _ ht
+    have hmc : (m : ℝ) = 2 * (t : ℝ) := by exact_mod_cast hm
+    rw [hmc] at hU
+    nlinarith only [hU, hL]
+  have hfin' : g / 67600 ≤ 2 * ‖T‖ := by
+    apply (sq_le_sq₀ (by positivity) (by positivity)).mp
+    nlinarith only [hfin, sq_nonneg ‖T‖]
+  change g / 135200 ≤ ‖T‖
+  linarith only [hfin']
+
+lemma no_uniform_bound (C : ℝ) (hC : UniformBound C) : False := by
+  let C' : ℝ := max C 0
+  have hC'n : 0 ≤ C' := le_max_right _ _
+  have hC' : UniformBound C' := by
+    intro n hn A L U hA hAn hL hU heq
+    have hlog : 0 ≤ Real.log (n : ℝ) :=
+      Real.log_nonneg (by exact_mod_cast (show 1 ≤ n by omega))
+    exact (hC n hn A L U hA hAn hL hU heq).trans
+      (mul_le_mul_of_nonneg_right (le_max_left _ _) hlog)
+  let b := alpha / 2
+  let d := b ^ 2 / 135200
+  have hb : 0 < b := div_pos alpha_pos (by norm_num)
+  have hd : 0 < d := div_pos (pow_pos hb _) (by norm_num)
+  obtain ⟨j,hj⟩ := exists_nat_gt (max 1 (8 * C' / d))
+  have hja : (1 : ℝ) < j := (le_max_left _ _).trans_lt hj
+  have hjd : 8 * C' < (j : ℝ) * d := (div_lt_iff₀ hd).mp ((le_max_right _ _).trans_lt hj)
+  let k : ℕ := 2 * j
+  let m : ℕ := 2 ^ (k+1)
+  have hm : 0 < m := by dsimp [m]; positivity
+  obtain ⟨T,hTn,hT,hTB⟩ := lift_bound m hm (Bmat m) (Bmat_close m) C' hC'
+  have hlow := norm_cross_lower k T hT hTB
+  have hp := growth_pow_two alpha_pos.le k
+  have hBern := bernoulli_real hb.le j
+  have hpow : ((j : ℝ) * b) ^ 2 ≤ (1 + b) ^ k := by
+    dsimp only [k]
+    rw [two_mul, pow_add, ← pow_two]
+    apply pow_le_pow_left₀ (by positivity) _ 2
+    linarith only [hBern]
+  have hquadratic : d * (j : ℝ) ^ 2 ≤ ‖T‖ := by
+    have hh := hpow.trans (show (1+b)^k ≤ growth alpha (2^k) from hp)
+    have hh' := div_le_div_of_nonneg_right hh (by norm_num : (0 : ℝ) ≤ 135200)
+    exact (by
+      calc
+        d * (j : ℝ)^2 = ((j : ℝ)*b)^2 / 135200 := by dsimp [d]; ring
+        _ ≤ ‖T‖ := hh'.trans hlow)
+  have hdime : FullDim m = 6 * m := by simp only [FullDim]; omega
+  have hmc : (m : ℝ) = (2 : ℝ) ^ (k+1) := by
+    simp only [m, Nat.cast_pow, Nat.cast_ofNat]
+  have hlog : Real.log (FullDim m : ℝ) ≤ 8 * (j : ℝ) := by
+    rw [hdime, Nat.cast_mul, Nat.cast_ofNat, hmc]
+    rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow]
+    have h₆ := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 6 by norm_num)
+    have h₂ := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)
+    have h₃ := mul_le_mul_of_nonneg_left h₂ (Nat.cast_nonneg (k+1) : (0 : ℝ) ≤ (k+1 : ℕ))
+    push_cast at h₃
+    simp only [k, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one]
+    simp only [k, Nat.cast_mul, Nat.cast_ofNat] at h₃
+    linarith only [h₆,h₃,hja]
+  have hlin : ‖T‖ ≤ C' * (8 * (j : ℝ)) :=
+    hTn.trans (mul_le_mul_of_nonneg_left hlog hC'n)
+  have hcontra := mul_lt_mul_of_pos_right hjd (show (0 : ℝ) < j by linarith only [hja])
+  nlinarith only [hlin,hquadratic,hcontra]
+
+end OMA.Mo387302
+
+open scoped Matrix Matrix.Norms.L2Operator
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_387302.main) := by
-  rintro ⟨c,hc⟩
-  obtain ⟨k,hk,hgrow⟩ := exists_growth_index c
-  let w := 2^(k^2)
-  let n := w*w*w
-  have hwpos : 0 < w := by dsimp [w]; positivity
-  have hnpos : 0 < n := by dsimp [n]; positivity
-  have : NeZero n := ⟨hnpos.ne'⟩
-  obtain ⟨B,hB,hd,hpd,hsector,hsize⟩ := exists_finite_amplifier k hk
-  obtain ⟨T,A,ht,hw,hs,hn,hm,⟨F⟩⟩ := from_amplifier B hB hd hpd hsector
-  obtain ⟨Q⟩ := make_channels A F.P F.Q F.d F.pu F.qu F.du F.pl F.ql F.pd F.qd F.plus F.minus
-  have hratio := distortion_lower B (symM B) T A ht hw hm hs
-  rw [← F.ratio] at hratio
-  have hcg := @compression_growth n inferInstance A F.P F.Q Q
-  have hcm := @compression_norm_le n inferInstance Q.L
-  have hcn := @coupled_norm_lt_one n inferInstance A hs hn
-  have h := hc (n*2) (by omega)
-    (flatten (coupled A)) (flatten (mixL Q.L)) (flatten (mixU Q.U))
-    (coupled_skew hs) hcn (strict_physical_lower Q) (fun _ _ hij ↦ physical_upper Q hij)
-    (gauge_equation Q)
-  change ‖flatten (mixL Q.L)‖ + ‖flatten (mixU Q.U)‖ ≤ c*Real.log ((n*2:ℕ):ℝ) at h
-  rw [← dimension_growth k] at hgrow
-  change c*Real.log ((n*2:ℕ):ℝ) < (87/200:ℝ)*(1+(k:ℝ)/64)^3-6/25 at hgrow
-  linarith [norm_nonneg (flatten (mixU Q.U))]
+  rintro ⟨C,hC⟩
+  apply OMA.Mo387302.no_uniform_bound C
+  intro n hn A L U hA hAn hL hU heq
+  rw [← OMA.Mo387302.spec_eq, ← OMA.Mo387302.spec_eq]
+  exact hC n hn A L U hA (by rwa [OMA.Mo387302.spec_eq]) hL hU heq

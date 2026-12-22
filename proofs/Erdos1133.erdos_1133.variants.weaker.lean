@@ -13,22 +13,22 @@ namespace Erdos1133.CosineGrid
 open Filter Finset Real Polynomial Polynomial.Chebyshev
 open scoped InnerProductSpace
 
-private def trig {n : ℕ} (a : Fin (n+1) → ℝ) (x : ℝ) : ℝ :=
+def trig {n : ℕ} (a : Fin (n+1) → ℝ) (x : ℝ) : ℝ :=
   ∑ k, a k * cos ((k.val : ℝ)*x)
 
-private def poly {n : ℕ} (a : Fin (n+1) → ℝ) : ℝ[X] :=
+def poly {n : ℕ} (a : Fin (n+1) → ℝ) : ℝ[X] :=
   ∑ k, Polynomial.C (a k) * T ℝ (k.val : ℤ)
 
-private lemma poly_cos {n : ℕ} (a : Fin (n+1) → ℝ) (x : ℝ) :
+lemma poly_cos {n : ℕ} (a : Fin (n+1) → ℝ) (x : ℝ) :
     (poly a).eval (cos x) = trig a x := by
   simp [poly, trig, eval_finsetSum, T_real_cos]
 
-private lemma poly_deg {n : ℕ} (a : Fin (n+1) → ℝ) : (poly a).natDegree ≤ n := by
+lemma poly_deg {n : ℕ} (a : Fin (n+1) → ℝ) : (poly a).natDegree ≤ n := by
   apply natDegree_sum_le_of_forall_le
   intro k _
   exact (natDegree_C_mul_le ..).trans (by simpa using Nat.le_of_lt_succ k.isLt)
 
-private lemma peak {n : ℕ} (a : Fin (n+1) → ℝ) :
+lemma peak {n : ℕ} (a : Fin (n+1) → ℝ) :
     ∃ t, ∀ x, |trig a x| ≤ |trig a t| := by
   have hc : Continuous fun x => |(poly a).eval x| := (poly a).continuous.abs
   obtain ⟨u, hu, h⟩ := isCompact_Icc.exists_isMaxOn
@@ -39,7 +39,7 @@ private lemma peak {n : ℕ} (a : Fin (n+1) → ℝ) :
     simpa only [← poly_cos, cos_arccos hu.1 hu.2] using hx⟩
 
 -- Apply the endpoint Markov inequality to the square of the odd part.
-private lemma odd_endpoint {n : ℕ} (B : ℝ[X]) (hB : B.natDegree < n)
+lemma odd_endpoint {n : ℕ} (B : ℝ[X]) (hB : B.natDegree < n)
     {M : ℝ} (hM : 0 < M) (hb : ∀ t, |sin t * B.eval (cos t)| ≤ M) :
     |B.eval 1| ≤ (n:ℝ)*M := by
   let P : ℝ[X] := 1 - Polynomial.C (2/M^2) * (1-X^2) * B^2
@@ -50,7 +50,7 @@ private lemma odd_endpoint {n : ℕ} (B : ℝ[X]) (hB : B.natDegree < n)
     have hs := sin_sq_add_cos_sq (arccos x)
     rw [cos_arccos hx.1 hx.2] at h hs
     rw [sq_abs, mul_pow, show sin (arccos x)^2 = 1-x^2 by linarith] at h
-    have hx2 : 0 ≤ 1-x^2 := by linarith [sq_nonneg (sin (arccos x))]
+    have hx2 : 0 ≤ 1-x^2 := by nlinarith
     simp only [P, eval_sub, eval_mul, eval_C, eval_one, eval_pow, eval_X]
     apply abs_le.mpr
     constructor
@@ -69,7 +69,7 @@ private lemma odd_endpoint {n : ℕ} (B : ℝ[X]) (hB : B.natDegree < n)
   rw [sq_abs]
   nlinarith
 
-private lemma trig_lipschitz {n : ℕ} (a : Fin (n+1) → ℝ) {M : ℝ}
+lemma trig_lipschitz {n : ℕ} (a : Fin (n+1) → ℝ) {M : ℝ}
     (hM : 0 < M) (hb : ∀ x, |trig a x| ≤ M) (x y : ℝ) :
     |trig a x - trig a y| ≤ (n:ℝ)*M*|x-y| := by
   by_cases hn : n = 0
@@ -90,7 +90,6 @@ private lemma trig_lipschitz {n : ℕ} (a : Fin (n+1) → ℝ) {M : ℝ}
       intro k _
       refine (natDegree_C_mul_le ..).trans ?_
       rw [natDegree_U_natCast]
-      have := k.isLt
       omega
     have odd (t : ℝ) : trig a (s+t) - trig a (s-t) = 2*(sin t * B.eval (cos t)) := by
       simp only [trig, Fin.sum_univ_succ, Fin.val_zero, Nat.cast_zero, zero_mul, cos_zero,
@@ -102,10 +101,7 @@ private lemma trig_lipschitz {n : ℕ} (a : Fin (n+1) → ℝ) {M : ℝ}
         2 * b k * ((U ℝ (k.val:ℤ)).eval (cos t) * sin t) by ring, U_real_cos]
       simp only [b, Fin.val_succ, Int.cast_natCast, Nat.cast_succ, mul_add, mul_sub, cos_add, cos_sub]
       ring
-    have hb' (t : ℝ) : |sin t * B.eval (cos t)| ≤ M := by
-      have hh := (abs_sub (trig a (s+t)) (trig a (s-t))).trans (add_le_add (hb _) (hb _))
-      rw [odd, abs_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)] at hh
-      linarith
+    have hb' (t : ℝ) : |sin t * B.eval (cos t)| ≤ M := by grind
     rw [(hder s).deriv, show ∑ k, d k s = B.eval 1 by
       simp [Fin.sum_univ_succ, d, B, b, eval_finsetSum, U_eval_one]]
     exact odd_endpoint B hB hM hb'
@@ -115,39 +111,38 @@ private lemma trig_lipschitz {n : ℕ} (a : Fin (n+1) → ℝ) {M : ℝ}
       (fun s _ => by simpa only [Real.norm_eq_abs] using bound s)
       (Set.mem_univ y) (Set.mem_univ x)
 
-private def angle (N t : ℕ) : ℝ := ((t : ℝ) + 1/2) * π / N
-private def mode (N k t : ℕ) : ℝ := cos ((k : ℝ) * angle N t)
+def angle (N t : ℕ) : ℝ := ((t : ℝ) + 1/2) * π / N
+def mode (N k t : ℕ) : ℝ := cos ((k : ℝ) * angle N t)
 
-private lemma mode_zero {N k : ℕ} (hk : 0 < k) (hkn : k < 2*N) :
+lemma mode_zero {N k : ℕ} (hk : 0 < k) (hkn : k < 2*N) :
     ∑ t : Fin N, mode N k t = 0 := by
   have hN : (0:ℝ) < N := Nat.cast_pos.mpr (by omega)
-  have hk' : (0:ℝ) < k := Nat.cast_pos.mpr hk
   have hkn' : (k:ℝ) < 2*(N:ℝ) := by exact_mod_cast hkn
   let a : ℝ := (k:ℝ)*π/N
-  have ha : 0 < a/2 := by dsimp [a]; positivity
+  have ha : 0 < a/2 := by positivity
   have hap : a/2 < π := by
     dsimp [a]
     rw [div_div, div_lt_iff₀ (by positivity)]
     nlinarith [mul_lt_mul_of_pos_right hkn' pi_pos]
-  have hNa : (N:ℝ)*a/2 = (k:ℝ)*π/2 := by dsimp [a]; field_simp
+  have hNa : (N:ℝ)*a/2 = (k:ℝ)*π/2 := by grind
   have hs := sin_mul_sum_cos N a (a/2)
   rw [show ((N:ℝ)-1)*a/2+a/2 = (N:ℝ)*a/2 by ring, hNa] at hs
   have hz : sin ((k:ℝ)*π/2) * cos ((k:ℝ)*π/2) = 0 := by
     have h := sin_two_mul ((k:ℝ)*π/2)
     rw [show 2*((k:ℝ)*π/2) = (k:ℝ)*π by ring, sin_nat_mul_pi] at h
-    linarith
+    grind
   rw [hz] at hs
   rw [Fin.sum_univ_eq_sum_range]
   simpa only [mode, angle, show ∀ t : ℕ, (k:ℝ)*((t+1/2)*π/N) = a*t+a/2 by
     intro t; dsimp [a]; ring] using
       (mul_eq_zero.mp hs).resolve_left (sin_pos_of_pos_of_lt_pi ha hap).ne'
 
-private lemma cos_product (r x y : ℝ) :
+lemma cos_product (r x y : ℝ) :
     2 * (cos (r*x) * cos (r*y)) = cos (r*(x+y)) + cos (r*(x-y)) := by
   rw [mul_add, mul_sub, cos_add, cos_sub]
   ring
 
-private lemma gram {N k l : ℕ} (hk : k < N) (hl : l < N) :
+lemma gram {N k l : ℕ} (hk : k < N) (hl : l < N) :
     ∑ t : Fin N, mode N k t * mode N l t =
       if k = l then (if k = 0 then (N:ℝ) else (N:ℝ)/2) else 0 := by
   have prod {k l : ℕ} (hle : l ≤ k) :
@@ -174,7 +169,7 @@ private lemma gram {N k l : ℕ} (hk : k < N) (hl : l < N) :
     rw [mode_zero (by omega) (by omega), mode_zero (by omega) (by omega)] at hp
     linarith
 
-private lemma angle_near {N : ℕ} (hN : 0 < N) {x : ℝ} (hx : x ∈ Set.Icc 0 π) :
+lemma angle_near {N : ℕ} (hN : 0 < N) {x : ℝ} (hx : x ∈ Set.Icc 0 π) :
     ∃ t : Fin N, |x - angle N t| ≤ π/N := by
   let u := x * N / π
   have hu : 0 ≤ u := div_nonneg (mul_nonneg hx.1 (Nat.cast_nonneg _)) pi_pos.le
@@ -187,10 +182,9 @@ private lemma angle_near {N : ℕ} (hN : 0 < N) {x : ℝ} (hx : x ∈ Set.Icc 0 
     rcases le_total ⌊u⌋₊ (N-1) with h | h
     · rw [show k = _ from min_eq_left h]
       exact (Nat.lt_floor_add_one u).le
-    · rw [show k = _ from min_eq_right h, Nat.cast_sub (by omega : 1 ≤ N), Nat.cast_one]
-      linarith
+    · aesop
   have hNR : (0:ℝ) < N := Nat.cast_pos.mpr hN
-  have hxe : x = u*π/N := by dsimp [u]; field_simp
+  have hxe : x = u*π/N := by grind
   refine ⟨⟨k,hk⟩, ?_⟩
   change |x-((k:ℝ)+1/2)*π/N| ≤ π/N
   rw [hxe, ← sub_div, ← sub_mul, abs_div, abs_of_pos hNR, abs_mul, abs_of_pos pi_pos]
@@ -198,7 +192,7 @@ private lemma angle_near {N : ℕ} (hN : 0 < N) {x : ℝ} (hx : x ∈ Set.Icc 0 
   exact div_le_div_of_nonneg_right (mul_le_of_le_one_left pi_pos.le hab) hNR.le
 
 -- The sine harmonic sums stay bounded even when their unsigned mass grows.
-private lemma abel_bound (f g : ℕ → ℝ) (hf : ∀ i, 0 ≤ f i)
+lemma abel_bound (f g : ℕ → ℝ) (hf : ∀ i, 0 ≤ f i)
     (hm : ∀ i, f (i+1) ≤ f i) (hg : ∀ l, |∑ i ∈ range l, g i| ≤ 1) (m : ℕ) :
     |∑ i ∈ range m, f i * g i| ≤ f 0 := by
   have h := sum_range_by_parts f g m
@@ -217,7 +211,7 @@ private lemma abel_bound (f g : ℕ → ℝ) (hf : ∀ i, 0 ≤ f i)
       simp_rw [← neg_sub (f (_+1)), sum_neg_distrib, sum_range_sub, neg_sub]
   linarith [mul_le_of_le_one_right (hf (m-1)) (hg m)]
 
-private lemma sin_multiple (x : ℝ) (n : ℕ) : |sin ((n:ℝ)*x)| ≤ (n:ℝ)*|sin x| := by
+lemma sin_multiple (x : ℝ) (n : ℕ) : |sin ((n:ℝ)*x)| ≤ (n:ℝ)*|sin x| := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -227,19 +221,17 @@ private lemma sin_multiple (x : ℝ) (n : ℕ) : |sin ((n:ℝ)*x)| ≤ (n:ℝ)*|
     linarith [mul_le_of_le_one_right (abs_nonneg (sin ((n:ℝ)*x))) (abs_cos_le_one x),
       mul_le_of_le_one_left (abs_nonneg (sin x)) (abs_cos_le_one ((n:ℝ)*x))]
 
-private def term (x : ℝ) (j : ℕ) := sin ((j:ℝ)*x)/(j:ℝ)
+def term (x : ℝ) (j : ℕ) := sin ((j:ℝ)*x)/(j:ℝ)
 
-private lemma term_le (x : ℝ) (j : ℕ) : |term x j| ≤ 2*|sin (x/2)| := by
+lemma term_le (x : ℝ) (j : ℕ) : |term x j| ≤ 2*|sin (x/2)| := by
   rcases Nat.eq_zero_or_pos j with rfl | hj
   · simp [term]
   have hj' : (0:ℝ) < j := Nat.cast_pos.mpr hj
   rw [term, abs_div, abs_of_pos hj', div_le_iff₀ hj']
   have h := sin_multiple (x/2) (2*j)
-  push_cast at h
-  rw [show 2*(j:ℝ)*(x/2) = (j:ℝ)*x by ring] at h
-  simpa [mul_assoc, mul_comm, mul_left_comm] using h
+  grind
 
-private lemma sine_tail (x : ℝ) {J : ℕ} (hJ : 0 < J) (m : ℕ)
+lemma sine_tail (x : ℝ) {J : ℕ} (hJ : 0 < J) (m : ℕ)
     (hcut : 1 ≤ (J:ℝ)*|sin (x/2)|) :
     |∑ i ∈ range m, term x (J+i)| ≤ 1 := by
   let f (i : ℕ) := 1 / ((J:ℝ)+i)
@@ -250,24 +242,20 @@ private lemma sine_tail (x : ℝ) {J : ℕ} (hJ : 0 < J) (m : ℕ)
     exact mul_le_one₀ (abs_sin_le_one _) (abs_nonneg _) (abs_sin_le_one _)
   have hf (i : ℕ) : f (i+1) ≤ f i := by
     apply one_div_le_one_div_of_le (by positivity)
-    push_cast
-    linarith
+    simp
   have h := abel_bound f g (fun i => by dsimp [f]; positivity) hf hg m
   have eq (i : ℕ) : f i * g i = sin (x/2)*term x (J+i) := by
     simp only [f, g, term, Nat.cast_add, add_mul]
-    rw [show x * (i:ℝ) + x * (J:ℝ) = (J:ℝ)*x + (i:ℝ)*x by ring]
     ring
   simp_rw [eq] at h
   rw [← mul_sum, abs_mul] at h
-  have hs : 0 < |sin (x/2)| := by
-    by_contra! h'
-    linarith [mul_nonpos_of_nonneg_of_nonpos hJR.le h']
+  have hs : 0 < |sin (x/2)| := by nlinarith
   apply (mul_le_mul_iff_right₀ hs).mp
   rw [mul_one, mul_comm]
   exact (by simpa [f, mul_comm] using h : _ ≤ 1/(J:ℝ)).trans
     ((div_le_iff₀ hJR).2 (by rwa [mul_comm]))
 
-private lemma sine_prefix (x : ℝ) (L : ℕ) : |∑ j ∈ range L, term x j| ≤ 5 := by
+lemma sine_prefix (x : ℝ) (L : ℕ) : |∑ j ∈ range L, term x j| ≤ 5 := by
   let s := |sin (x/2)|
   have small (m : ℕ) : |∑ j ∈ range m, term x j| ≤ (m:ℝ)*(2*s) := calc
     _ ≤ ∑ j ∈ range m, |term x j| := abs_sum_le_sum_abs ..
@@ -294,18 +282,16 @@ private lemma sine_prefix (x : ℝ) (L : ℕ) : |∑ j ∈ range L, term x j| �
   have ht : |∑ j ∈ Ico M L, term x j| ≤ 1 := by
     rw [sum_Ico_eq_sum_range]
     exact sine_tail x (Nat.ceil_pos.mpr (by positivity)) (L-M) hlo
-  linarith [small M]
+  grind
 
-private lemma harmonic_kernel (n J L : ℕ) (x y : ℝ) (hJL : J ≤ L) :
+lemma harmonic_kernel (n J L : ℕ) (x y : ℝ) (hJL : J ≤ L) :
     |∑ j ∈ Ico J L,
       (cos (((n:ℝ)-j)*x) * cos (((n:ℝ)-j)*y) -
        cos (((n:ℝ)+j)*x) * cos (((n:ℝ)+j)*y)) / (j:ℝ)| ≤ 20 := by
   have hb (z : ℝ) : |∑ j ∈ Ico J L, term z j| ≤ 10 := by
     rw [sum_Ico_eq_sub _ hJL]
     exact (abs_sub ..).trans (by linarith [sine_prefix z L, sine_prefix z J])
-  have diff (a b z : ℝ) : cos ((a-b)*z) - cos ((a+b)*z) = 2*sin (a*z)*sin (b*z) := by
-    rw [sub_mul, add_mul, cos_sub, cos_add]
-    ring
+  have diff (a b z : ℝ) : cos ((a-b)*z) - cos ((a+b)*z) = 2*sin (a*z)*sin (b*z) := by grind [sub_mul, add_mul, cos_sub, cos_add]
   have eq (j : ℕ) :
       (cos (((n:ℝ)-j)*x) * cos (((n:ℝ)-j)*y) -
        cos (((n:ℝ)+j)*x) * cos (((n:ℝ)+j)*y)) / (j:ℝ) =
@@ -322,12 +308,12 @@ private lemma harmonic_kernel (n J L : ℕ) (x y : ℝ) (hJL : J ≤ L) :
     (mul_le_of_le_one_left (abs_nonneg _) (abs_sin_le_one _)).trans (hb z)
   linarith [h (x+y), h (x-y)]
 
-private lemma dyadic_sum {J : ℕ} (hJ : 0 < J) (q : ℕ) :
+lemma dyadic_sum {J : ℕ} (hJ : 0 < J) (q : ℕ) :
     (q:ℝ)/2 ≤ ∑ j ∈ Ico J (2^q*J), 1/(j:ℝ) := by
   have block (L : ℕ) (hL : 0 < L) : (1:ℝ)/2 ≤ ∑ j ∈ Ico L (2*L), 1/(j:ℝ) := calc
     _ = ∑ _ ∈ Ico L (2*L), (1:ℝ)/(2*L) := by
       rw [sum_const, Nat.card_Ico, show 2*L-L = L by omega, nsmul_eq_mul]
-      field_simp [ne_of_gt (Nat.cast_pos.mpr hL : (0:ℝ) < L)]
+      field_simp
     _ ≤ _ := sum_le_sum fun j hj => by
       have hj' := mem_Ico.mp hj
       exact one_div_le_one_div_of_le (Nat.cast_pos.mpr (hL.trans_le hj'.1))
@@ -341,22 +327,22 @@ private lemma dyadic_sum {J : ℕ} (hJ : 0 < J) (q : ℕ) :
     rw [show 2^(q+1)*J = 2*(2^q*J) by ring, ← sum_Ico_consecutive _ hstart hstop, Nat.cast_succ]
     linarith [block (2^q*J) (by positivity)]
 
-private lemma choose_band (q n : ℕ) (hn : 2*2^q ≤ n) :
+lemma choose_band (q n : ℕ) (hn : 2*2^q ≤ n) :
     ∃ J : ℕ, 0 < J ∧ 2*(2^q*J) ≤ n ∧ n ≤ 4*(2^q*J) := by
   let d := 2*2^q
   let J := n/d
-  have hd : 0 < d := by dsimp [d]; positivity
+  have hd : 0 < d := by grind
   have hJ : 0 < J := Nat.div_pos hn hd
   have hlo : d*J ≤ n := Nat.mul_div_le n d
   have hrem := Nat.mod_lt n hd
   have he : n % d + d*J = n := Nat.mod_add_div n d
-  have hle : d ≤ d*J := by simpa using Nat.mul_le_mul_left d hJ
+  have hle : d ≤ d*J := by nlinarith
   have hdJ : d*J = 2*(2^q*J) := Nat.mul_assoc ..
   refine ⟨J, hJ, by rwa [← hdJ], ?_⟩
   rw [← Nat.mul_assoc, show 4 * 2^q = 2*d by dsimp [d]; ring, Nat.mul_assoc]
   omega
 -- Hahn–Banach extends evaluation on the range of the sampling map.
-private lemma weights {κ ι : Type} [Fintype κ] [Fintype ι] (v : κ → ι → ℝ) (p : κ → ℝ)
+lemma weights {κ ι : Type} [Fintype κ] [Fintype ι] (v : κ → ι → ℝ) (p : κ → ℝ)
     {K : ℝ} (hK : 0 ≤ K)
     (hb : ∀ a : κ → ℝ, |∑ k, a k * p k| ≤ K * ‖fun i => ∑ k, a k * v k i‖) :
     ∃ w : ι → ℝ, (∑ i, |w i|) ≤ K ∧ ∀ k, (∑ i, w i * v k i) = p k := by
@@ -389,17 +375,13 @@ private lemma weights {κ ι : Type} [Fintype κ] [Fintype ι] (v : κ → ι �
   have repr (b : ι → ℝ) : (∑ i, w i * b i) = g b := by
     have he : (∑ i, b i • Pi.single i (1:ℝ)) = b := by
       funext j
-      simp [Finset.sum_apply, Pi.single_apply, Pi.smul_apply, smul_eq_mul, mul_ite]
+      simp [Pi.single_apply]
     calc
       _ = g (∑ i, b i • Pi.single i (1:ℝ)) := by simp [w, smul_eq_mul, mul_comm]
       _ = _ := congrArg g he
   let s (i : ι) : ℝ := if 0 ≤ w i then 1 else -1
-  have hs : ‖s‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => by
-    by_cases hi : 0 ≤ w i <;> simp [s, hi]
-  have sign (i : ι) : |w i| = w i * s i := by
-    by_cases hi : 0 ≤ w i
-    · simp [s, hi, abs_of_nonneg hi]
-    · simp [s, hi, abs_of_neg (lt_of_not_ge hi)]
+  have hs : ‖s‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun i => by aesop
+  have sign (i : ι) : |w i| = w i * s i := by grind
   refine ⟨w, ?_, ?_⟩
   · rw [show (∑ i, |w i|) = g s by simp_rw [sign]; exact repr s]
     exact (le_abs_self _).trans ((g.le_opNorm s).trans
@@ -409,7 +391,7 @@ private lemma weights {κ ι : Type} [Fintype κ] [Fintype ι] (v : κ → ι �
     have h := (repr (S a)).trans ((hg ⟨S a, LinearMap.mem_range_self S a⟩).trans (hF a))
     simpa [S, T, a, ite_mul] using h
 
-private lemma grid_weights {n m N : ℕ} (hN : 0 < N) {A : ℝ} (hA : 0 < A)
+lemma grid_weights {n m N : ℕ} (hN : 0 < N) {A : ℝ} (hA : 0 < A)
     (hmesh : 2*A*((n:ℝ)*(π/N)) ≤ 1)
     (x : Fin m → ℝ) (hx : ∀ i, x i ∈ Set.Icc 0 π)
     (h : ∀ a : Fin (n+1) → ℝ, ∀ t, ∃ i, |trig a t| ≤ A*|trig a (x i)|) :
@@ -446,22 +428,22 @@ private lemma grid_weights {n m N : ℕ} (hN : 0 < N) {A : ℝ} (hA : 0 < A)
   exact ⟨Y, w, card_image_le.trans_eq (by simp), hw,
     fun k hk t => hrep t ⟨k, Nat.lt_succ_of_le hk⟩⟩
 
-private abbrev E (ι : Type) := EuclideanSpace ℝ ι
+abbrev E (ι : Type) := EuclideanSpace ℝ ι
 
-private def vec {ι : Type} (x : ι → ℝ) : E ι := WithLp.toLp 2 x
+def vec {ι : Type} (x : ι → ℝ) : E ι := WithLp.toLp 2 x
 
-private lemma inner_vec {ι : Type} [Fintype ι] (x y : ι → ℝ) :
+lemma inner_vec {ι : Type} [Fintype ι] (x y : ι → ℝ) :
     ⟪vec x, vec y⟫_ℝ = ∑ i, x i * y i := by
   simp [PiLp.inner_apply, vec, mul_comm]
 
-private def cosineVec (N k : ℕ) : E (Fin N) := vec fun t => mode N k t
+def cosineVec (N k : ℕ) : E (Fin N) := vec fun t => mode N k t
 
-private lemma inner_cosine {N k l : ℕ} (hk : k < N) (hl : l < N) :
+lemma inner_cosine {N k l : ℕ} (hk : k < N) (hl : l < N) :
     ⟪cosineVec N k, cosineVec N l⟫_ℝ =
       if k = l then (if k = 0 then (N:ℝ) else (N:ℝ)/2) else 0 :=
   (inner_vec ..).trans (gram hk hl)
 
-private lemma cosine_bessel {κ : Type} [Fintype κ] {N : ℕ} (hN : 0 < N)
+lemma cosine_bessel {κ : Type} [Fintype κ] {N : ℕ} (hN : 0 < N)
     (f : κ → ℕ) (hf : Function.Injective f) (hk : ∀ j, 0 < f j ∧ f j < N) (x : E (Fin N)) :
     ∑ j, ⟪cosineVec N (f j), x⟫_ℝ^2 ≤ (N:ℝ)*‖x‖^2 := by
   classical
@@ -473,10 +455,7 @@ private lemma cosine_bessel {κ : Type} [Fintype κ] {N : ℕ} (hN : 0 < N)
     apply orthonormal_iff_ite.mpr
     intro i j
     simp only [real_inner_smul_left, real_inner_smul_right, inner_cosine (hk i).2 (hk j).2]
-    rcases eq_or_ne i j with rfl | h
-    · rw [if_pos rfl, if_pos rfl, if_neg (hk i).1.ne', ← hs]
-      field_simp [hc.ne']
-    · simp [h, show f i ≠ f j from fun he => h (hf he)]
+    grind
   have hh := ho.sum_inner_products_le (s := (univ : Finset κ)) x
   simp only [real_inner_smul_left, Real.norm_eq_abs, sq_abs, mul_pow, ← mul_sum, inv_pow, hs] at hh
   rw [← div_eq_inv_mul, div_le_iff₀ hp] at hh
@@ -484,7 +463,7 @@ private lemma cosine_bessel {κ : Type} [Fintype κ] {N : ℕ} (hN : 0 < N)
     rw [mul_comm (N:ℝ)]
     exact mul_le_mul_of_nonneg_left (by linarith) (sq_nonneg _))
 
-private def rowTrace {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) :
+def rowTrace {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) :
     (Fin N → Y → ℝ) →ₗ[ℝ] ℝ where
   toFun f := (∑ t, ∑ i, w t i * f t i) / N
   map_add' f g := by simp [mul_add, sum_add_distrib, add_div]
@@ -493,13 +472,13 @@ private def rowTrace {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) :
     simp_rw [mul_left_comm (w _ _) a, ← mul_sum]
     ring
 
-private def tensor {N : ℕ} (Y : Finset (Fin N)) (k : ℕ) (t : Fin N) (i : Y) : ℝ :=
+def tensor {N : ℕ} (Y : Finset (Fin N)) (k : ℕ) (t : Fin N) (i : Y) : ℝ :=
   mode N k t * mode N k (i:Fin N)
 
-private def diagonal {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) (k : ℕ) : ℝ :=
+def diagonal {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) (k : ℕ) : ℝ :=
   rowTrace w (tensor Y k)
 
-private lemma diagonal_eq {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) (k : ℕ) :
+lemma diagonal_eq {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) (k : ℕ) :
     diagonal w k = ⟪cosineVec N k, vec fun t => ∑ i, w t i * mode N k (i:Fin N)⟫_ℝ / N := by
   rw [diagonal, cosineVec, inner_vec]
   change (∑ t, ∑ i, w t i * tensor Y k t i) / N = _
@@ -507,7 +486,7 @@ private lemma diagonal_eq {N : ℕ} {Y : Finset (Fin N)} (w : Fin N → Y → �
 
 -- Only the part of the reconstruction range orthogonal to the reproduced
 -- modes contributes to the high diagonal. Bessel bounds the two factors.
-private lemma high_diagonal {N n : ℕ} (hN : 2*n < N)
+lemma high_diagonal {N n : ℕ} (hN : 2*n < N)
     {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) {K : ℝ} (hK : 0 ≤ K)
     (hrow : ∀ t, ∑ i, |w t i| ≤ K)
     (hrep : ∀ k ≤ n, ∀ t : Fin N, (∑ i, w t i * mode N k (i:Fin N)) = mode N k t)
@@ -636,7 +615,7 @@ private lemma high_diagonal {N n : ℕ} (hN : 2*n < N)
   rw [show K*√((N:ℝ)*r)*N = ((N:ℝ)*K)*√((N:ℝ)*r) by ring]
   exact hcs
 
-private lemma rowTrace_bound {N : ℕ} {Y : Finset (Fin N)} (hN : (0:ℝ) < N)
+lemma rowTrace_bound {N : ℕ} {Y : Finset (Fin N)} (hN : (0:ℝ) < N)
     (w f : Fin N → Y → ℝ) {K : ℝ} (hw : ∀ t, ∑ i, |w t i| ≤ K)
     (hf : ∀ t i, |f t i| ≤ 20) : |rowTrace w f| ≤ K*20 := by
   change |(∑ t, ∑ i, w t i * f t i) / N| ≤ _
@@ -651,7 +630,7 @@ private lemma rowTrace_bound {N : ℕ} {Y : Finset (Fin N)} (hN : (0:ℝ) < N)
       _ ≤ K*20 := by rw [← sum_mul]; gcongr; exact hw t
     _ = _ := by simp [mul_comm]
 
-private lemma impossible_grid {n N J q : ℕ} (hN : 2*n < N) (hJ : 0 < J)
+lemma impossible_grid {n N J q : ℕ} (hN : 2*n < N) (hJ : 0 < J)
     (hend : 2*(2^q*J) ≤ n)
     {Y : Finset (Fin N)} (w : Fin N → Y → ℝ) {K : ℝ} (hK : 0 ≤ K)
     (hcount : (N:ℝ)*((Y.card:ℝ)-n) ≤ (J:ℝ)^2) (hq : 84*K < (q:ℝ))
@@ -661,14 +640,12 @@ private lemma impossible_grid {n N J q : ℕ} (hN : 2*n < N) (hJ : 0 < J)
   let s := Ico J (2^q*J)
   have hJ' : (0:ℝ) < J := Nat.cast_pos.mpr hJ
   have hN' : (0:ℝ) < N := Nat.cast_pos.mpr (by omega)
-  have hs (j : ℕ) (hj : j ∈ s) : 0 < j ∧ j < n := by
-    have := mem_Ico.mp hj
-    omega
+  have hs (j : ℕ) (hj : j ∈ s) : 0 < j ∧ j < n := by grind
   obtain ⟨r, hr, hhigh⟩ := high_diagonal hN w hK hrow hrep s (fun j hj =>
     ⟨(hs j hj).1, (hs j hj).2.le⟩)
   have hrc : (r:ℝ) ≤ (Y.card:ℝ)-n := by
     have h : (n:ℝ)+1+r ≤ Y.card := by exact_mod_cast hr
-    linarith
+    grind
   have hroot : √((N:ℝ)*r) ≤ (J:ℝ) := sqrt_le_iff.mpr
     ⟨hJ'.le, (mul_le_mul_of_nonneg_left hrc hN'.le).trans hcount⟩
   have hhi : ∑ j ∈ s, (1/(j:ℝ))*diagonal w (n+j) ≤ K := calc
@@ -684,12 +661,10 @@ private lemma impossible_grid {n N J q : ℕ} (hN : 2*n < N) (hJ : 0 < J)
     _ = _ := by field_simp
   have hlo (j : ℕ) (hj : j ∈ s) : diagonal w (n-j) = 1/2 := by
     rw [diagonal_eq]
-    have ht : (vec fun t => ∑ i, w t i * mode N (n-j) (i:Fin N)) = cosineVec N (n-j) := by
-      ext t
-      exact hrep (n-j) (Nat.sub_le ..) t
+    have ht : (vec fun t => ∑ i, w t i * mode N (n-j) (i:Fin N)) = cosineVec N (n-j) := by aesop
     have h := (hs j hj).2
     rw [ht, inner_cosine (by omega) (by omega), if_pos rfl, if_neg (by omega)]
-    field_simp
+    grind
   let F := ∑ j ∈ s, (1/(j:ℝ)) • (tensor Y (n-j) - tensor Y (n+j))
   have hJL : J ≤ 2^q*J := by
     simpa using Nat.mul_le_mul_right J (show 1 ≤ (2:ℕ)^q from Nat.pow_pos (by decide))
@@ -709,12 +684,12 @@ private lemma impossible_grid {n N J q : ℕ} (hN : 2*n < N) (hJ : 0 < J)
     congr 1
     exact sum_congr rfl fun j hj => by
       change 1/(j:ℝ)*diagonal w (n-j) = _
-      rw [hlo j hj, mul_comm]
+      grind
   have ht := (le_abs_self (rowTrace w F)).trans (rowTrace_bound hN' w F hrow hk)
   rw [he] at ht
   linarith [dyadic_sum hJ q]
 
-private lemma cosine_growth (A : ℝ) (hA : 0 < A) :
+lemma cosine_growth (A : ℝ) (hA : 0 < A) :
     ∃ ε > (0:ℝ), ∀ᶠ n : ℕ in atTop,
       ∀ m : ℕ, 0 < m → (m:ℝ) ≤ (1+ε)*n →
       ∀ x : Fin m → ℝ, (∀ i, x i ∈ Set.Icc 0 π) →
@@ -724,7 +699,7 @@ private lemma cosine_growth (A : ℝ) (hA : 0 < A) :
   obtain ⟨L, hL⟩ := exists_nat_gt (2*A*π + 2)
   obtain ⟨q, hq⟩ := exists_nat_gt (84*(2*A))
   let D := (4:ℝ)*2^q
-  have hD : 0 < D := by dsimp [D]; positivity
+  have hD : 0 < D := by positivity
   have hL' : 2 < L := by
     exact_mod_cast (show (2:ℝ) < (L:ℝ) by linarith [mul_pos (by positivity : 0 < 2*A) pi_pos])
   let ε := 1/((L:ℝ)*D^2)
@@ -747,15 +722,13 @@ private lemma cosine_growth (A : ℝ) (hA : 0 < A) :
     · exact ⟨⟨0,hm⟩, (not_lt.mp ht).trans (by positivity)⟩
   obtain ⟨Y,w,hy,hrow,hrep⟩ := grid_weights (by omega : 0 < N) hA hmesh x hx hdom
   have hy' : (Y.card:ℝ) ≤ m := by exact_mod_cast hy
-  have hdiff : (Y.card:ℝ)-n ≤ ε*n := by nlinarith only [hsize, hy']
+  have hdiff : (Y.card:ℝ)-n ≤ ε*n := by grind
   have hwidth' : (n:ℝ) ≤ D*J := by
     dsimp [D]
     exact_mod_cast (show n ≤ 4*2^q*J by simpa [Nat.mul_assoc] using hwidth)
   have hcount : (N:ℝ)*((Y.card:ℝ)-n) ≤ (J:ℝ)^2 := calc
     _ ≤ (N:ℝ)*(ε*n) := mul_le_mul_of_nonneg_left hdiff hN'.le
-    _ = ((n:ℝ)/D)^2 := by
-      simp only [N, ε, Nat.cast_mul]
-      field_simp [show (L:ℝ) ≠ 0 by positivity, hD.ne']
+    _ = ((n:ℝ)/D)^2 := by grind
     _ ≤ _ := by
       gcongr
       exact (div_le_iff₀ hD).2 (by simpa [mul_comm] using hwidth')
@@ -788,13 +761,10 @@ theorem OMA.solution : type_of% @Erdos1133.erdos_1133.variants.weaker := by
     rw [← cos_arccos (x i).property.1 (x i).property.2, he]
     dsimp [c]
     rw [div_mul_eq_mul_div, div_le_iff₀ ht]
-    have hh := hs i
-    dsimp [A] at hh
-    linarith
-  have hp : |P.eval (cos t)| = 2*(C+1) := by rw [he]; exact div_mul_cancel₀ _ ht.ne'
+    grind
   have hz : cos t ∈ Set.Icc (-1:ℝ) 1 := ⟨neg_one_le_cos _,cos_le_one _⟩
   rcases hd.eq_or_lt with hd | hd
-  · exact ⟨P, hd, fun i => (hPx i).trans (by norm_num), cos t, hz, by linarith⟩
+  · grind
   let Q : ℝ[X] := Polynomial.C (1/2) * X^n
   have hQ : Q.natDegree = n := natDegree_C_mul_X_pow n _ (by norm_num)
   have hQx (u : ℝ) (hu : u ∈ Set.Icc (-1:ℝ) 1) : |Q.eval u| ≤ 1/2 := by
@@ -803,9 +773,5 @@ theorem OMA.solution : type_of% @Erdos1133.erdos_1133.variants.weaker := by
     exact mul_le_of_le_one_right (by norm_num) (pow_le_one₀ (abs_nonneg _) (abs_le.mpr hu))
   refine ⟨P+Q, (natDegree_add_eq_right_of_natDegree_lt (show P.natDegree < Q.natDegree by rwa [hQ])).trans hQ,
     fun i => ?_, cos t, hz, ?_⟩
-  · rw [eval_add]
-    linarith [abs_add_le (P.eval (x i : ℝ)) (Q.eval (x i : ℝ)), hPx i, hQx _ (x i).property]
-  · have h := abs_sub ((P+Q).eval (cos t)) (Q.eval (cos t))
-    simp only [eval_add, add_sub_cancel_right] at h
-    rw [eval_add]
-    linarith [hQx _ hz]
+  · grind [eval_add]
+  · grind [eval_add, add_sub_cancel_right]
