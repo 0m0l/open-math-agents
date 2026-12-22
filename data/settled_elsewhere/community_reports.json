@@ -8887,6 +8887,17 @@
     "Alienchisel",
     "jswiergo"
    ]
+  },
+  "Bloch.blochConstant_exact_value": {
+   "reason": "Community review (issue 163728): The statement (FormalConjectures/Wikipedia/Bloch.lean) is the Ahlfors–Grunsky conjecture: [code] A 2026 preprint claims to disprove it: *The Bloch constant is strictly smaller than the Ahlfors–Grunsky value*, arXiv:2610.16808 (v5, Oct 2026). Corollary 1.2 gives `B AG`, and Theorem 1.3 gives `B AG − 13/10^10`. The author reports a Lean 4 formalization at https://github.com/zhangteng2000/Bloch-constant (release `lean-formalization-2026-11-05`), with an axiom audit of propext, Classical.choice and Quot.sound only. Caveats for the reviewer: - The paper's Bloch radius uses an inverse-branch / `f 0 = 0` normalisation with `ENNReal` values. That differs syntactically from this file's `sSup` definition, so a definitional bridge is needed before the result transfers formally. - The repository has no license and is very large (about 43 GB extracted), so this report does not claim a site proof exists. If the preprint is correct, the conjecture as stated is false, and the problem should be marked as settled (disproved), pending review.",
+   "source": "https://github.com/zhangteng2000/Bloch-constant",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/163728",
+   "date": "2026-12-22",
+   "reporter": "mrmario2202",
+   "confirmed_by": [
+    "RoaringRagnar",
+    "drdedge"
+   ]
   }
  }
 }

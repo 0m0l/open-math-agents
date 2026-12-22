@@ -1,387 +1,325 @@
 import OMAStatements.S_mo_256099
-import Mathlib.Tactic.Ring
+import Mathlib.Data.List.OfFn
+import Mathlib.Tactic
 
-namespace OMA.S_mo_256099
+open OMA.S_mo_256099
 
-variable {V : Type} (m : V → V → V)
+namespace OMA.P_mo_256099
 
-private def lead (f : List V → ℂ) (x : V) : List V → ℂ
-  | [] => 0
-  | y :: ys => f (m x y :: ys)
-
-private theorem bar_cons (f : List V → ℂ) (x : V) (xs : List V) :
-    bar m f (x :: xs) = lead m f x xs - bar m (fun ys => f (x :: ys)) xs := by
-  cases xs <;> simp [lead, bar]
-
-private theorem bar_sub (f g : List V → ℂ) (xs : List V) :
+lemma bar_sub {V : Type} (m : V → V → V) (f g : List V → ℂ) (xs : List V) :
     bar m (fun ys => f ys - g ys) xs = bar m f xs - bar m g xs := by
   induction xs generalizing f g with
   | nil => simp [bar]
-  | cons x xs ih => simp only [bar_cons, lead]; cases xs <;> simp [lead, bar, ih] <;> ring
+  | cons a xs ih =>
+    cases xs with
+    | nil => simp [bar]
+    | cons b xs =>
+      simp only [bar]
+      rw [ih]
+      ring
 
-private theorem bar_mul (a : ℂ) (f : List V → ℂ) (xs : List V) :
-    bar m (fun ys => a * f ys) xs = a * bar m f xs := by
-  induction xs generalizing f with
-  | nil => simp [bar]
-  | cons x xs ih => simp only [bar_cons, lead]; cases xs <;> simp [lead, bar, ih] <;> ring
-
-private theorem lead_bar (hm : IsAssociative m) (f : List V → ℂ) (x : V) (xs : List V) :
-    lead m (bar m f) x xs = bar m (lead m f x) xs := by
-  cases xs with
-  | nil => rfl
-  | cons y ys =>
-    cases ys with
-    | nil => rfl
-    | cons z zs => simp only [lead, bar, hm x y z]
-
-private theorem bar_sq (hm : IsAssociative m) (f : List V → ℂ) (xs : List V) :
-    bar m (bar m f) xs = 0 := by
-  induction xs generalizing f with
-  | nil => rfl
-  | cons x xs ih =>
-    simp only [bar_cons m (bar m f), lead_bar m hm]
-    have h : (fun ys => bar m f (x :: ys)) =
-        fun ys => lead m f x ys - bar m (fun ws => f (x :: ws)) ys :=
-      funext (bar_cons m f x)
-    rw [h, bar_sub, ih, sub_zero, sub_self]
-
-private theorem bar_congr_length (f g : List V → ℂ) (xs : List V)
-    (h : ∀ ys, ys.length + 1 = xs.length → f ys = g ys) :
-    bar m f xs = bar m g xs := by
-  induction xs generalizing f g with
-  | nil => rfl
-  | cons x xs ih =>
-    rw [bar_cons, bar_cons]
-    congr 1
-    · cases xs with
-      | nil => rfl
-      | cons y ys => exact h (m x y :: ys) (by simp)
-    · exact ih _ _ (fun ys hy => h (x :: ys) (by simpa using congrArg Nat.succ hy))
-
-private theorem bar_snoc (f : List V → ℂ) (xs : List V) (y z : V) :
-    bar m f (xs ++ [y, z]) = bar m (fun ys => f (ys ++ [z])) (xs ++ [y]) +
-      (-1) ^ xs.length * f (xs ++ [m y z]) := by
+lemma bar_sq {V : Type} (m : V → V → V) (ha : IsAssociative m)
+    (f : List V → ℂ) (xs : List V) : bar m (bar m f) xs = 0 := by
   induction xs generalizing f with
   | nil => simp [bar]
   | cons a xs ih =>
     cases xs with
-    | nil => simp [bar, pow_succ]; ring
-    | cons b bs =>
-      simp only [List.cons_append, List.length_cons, bar]
-      rw [← List.cons_append, ← List.cons_append, ih]
-      simp [pow_succ]
-      ring
+    | nil => simp [bar]
+    | cons b xs =>
+      cases xs with
+      | nil => simp [bar]
+      | cons c xs =>
+        simp only [bar]
+        rw [bar_sub]
+        have h := ih (fun ys => f (a :: ys))
+        simp only [bar] at h
+        rw [ha]
+        linear_combination h
 
-private theorem cyclic_snoc (f : List V → ℂ) (x : V) (xs : List V) (z : V) :
-    cyclic m f (x :: xs ++ [z]) = (-1) ^ (xs.length + 1) * f (m z x :: xs) := by
-  simp [cyclic, List.getLast?_append]
-
-private theorem bar_cyclic (hm : IsAssociative m) (f : List V → ℂ)
-    (a y z : V) (xs : List V) :
-    bar m (cyclic m f) (a :: xs ++ [y, z]) +
-      cyclic m (bar m f) (a :: xs ++ [y, z]) +
-      cyclic m (cyclic m f) (a :: xs ++ [y, z]) = 0 := by
-  have hb := bar_snoc m (cyclic m f) (a :: xs) y z
-  change bar m (cyclic m f) (a :: xs ++ [y, z]) =
-    bar m (fun l => cyclic m f (l ++ [z])) (a :: xs ++ [y]) +
-    (-1) ^ (xs.length + 1) * cyclic m f (a :: xs ++ [m y z]) at hb
-  have hbar : bar m (fun l => cyclic m f (l ++ [z])) (a :: xs ++ [y]) =
-      (-1) ^ (xs.length + 1) * bar m f (m z a :: xs ++ [y]) := by
-    have hlead := lead_bar m hm f z (a :: xs ++ [y])
-    change bar m f (m z a :: xs ++ [y]) = bar m (lead m f z) (a :: xs ++ [y]) at hlead
-    rw [hlead, ← bar_mul]
-    apply bar_congr_length
-    intro l hl
-    cases l with
-    | nil => simp at hl
-    | cons b bs =>
-      rw [cyclic_snoc, lead]
-      have : bs.length = xs.length := by
-        simp [List.length_cons, List.length_append] at hl
-        omega
-      rw [this]
-  have hshape : a :: xs ++ [y, z] = (a :: (xs ++ [y])) ++ [z] := by simp
-  rw [hb, hbar, hshape, cyclic_snoc, cyclic_snoc, cyclic_snoc]
-  have hinner : cyclic m f (m z a :: (xs ++ [y])) = _ := cyclic_snoc m f (m z a) xs y
-  rw [hinner]
-  rw [hm y z a]
-  simp only [List.cons_append, List.length_append, List.length_singleton, pow_succ]
-  ring
-
-private theorem bar_add (f g : List V → ℂ) (xs : List V) :
-    bar m (fun ys => f ys + g ys) xs = bar m f xs + bar m g xs := by
+lemma bar_congr_len {V : Type} (m : V → V → V) (f g : List V → ℂ) (xs : List V)
+    (h : ∀ ys : List V, ys.length + 1 = xs.length → f ys = g ys) :
+    bar m f xs = bar m g xs := by
   induction xs generalizing f g with
   | nil => simp [bar]
-  | cons x xs ih => simp only [bar_cons, lead]; cases xs <;> simp [bar, ih] <;> ring
-
-private theorem cyclic_add (f g : List V → ℂ) (xs : List V) :
-    cyclic m (fun ys => f ys + g ys) xs = cyclic m f xs + cyclic m g xs := by
-  cases xs with
-  | nil => simp [cyclic]
-  | cons x xs => cases h : xs.getLast? <;> simp [cyclic, h, mul_add]
-
-private theorem differential_sq (hm : IsAssociative m) (f : List V → ℂ)
-    (a y z : V) (xs : List V) : differential m (differential m f) (a :: xs ++ [y, z]) = 0 := by
-  change bar m (fun l => bar m f l + cyclic m f l) _ +
-    cyclic m (fun l => bar m f l + cyclic m f l) _ = 0
-  simp only [bar_add, cyclic_add, bar_sq m hm, zero_add, ← add_assoc]
-  exact bar_cyclic m hm f a y z xs
-
-private theorem bar_zero (xs : List V) : bar m (fun _ => 0) xs = 0 := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => rw [bar_cons]; cases xs <;> simp [lead, ih]
-
-private theorem bar_two_units (f : List V → ℂ) (e : V) (u : ∀ x, m e x = x)
-    (xs : List V) (hn : xs ≠ []) :
-    bar m f (e :: e :: xs) = bar m (fun l => f (e :: e :: l)) xs := by
-  cases xs <;> simp_all [bar, u]
-
-private def listMatrix {n : ℕ} (l : List (Vec n)) : Fin n → Vec n :=
-  fun i j => (l[i.val]?.getD 0) j
-
-private theorem listMatrix_ofFn {n : ℕ} (x : Fin n → Vec n) :
-    listMatrix (List.ofFn x) = x := by
-  funext i
-  change (List.ofFn x)[i.val]?.getD 0 = x i
-  rw [List.getElem?_ofFn, dif_pos i.isLt]
-  rfl
-
-private theorem ofFn_listMatrix {n : ℕ} (l : List (Vec n)) (h : l.length = n) :
-    List.ofFn (listMatrix l) = l := by
-  apply List.ext_getElem (by simp [h])
-  intro i hi hj
-  rw [List.getElem_ofFn]
-  change l[i]?.getD 0 = l[i]
-  rw [List.getElem?_eq_getElem hj]
-  rfl
-
-private theorem determinant_zero_of_units {k : ℕ}
-    (m : Vec (k + 1) → Vec (k + 1) → Vec (k + 1)) (e : Vec (k + 1))
-    (hm : IsAssociative m) (ul : ∀ x, m e x = x) (ur : ∀ x, m x e = x)
-    (f : Cochain (k + 1) k)
-    (hf : ∀ x : Fin (k + 1) → Vec (k + 1),
-      differential m (liftCochain f) (List.ofFn x) = Matrix.det x)
-    (xs : List (Vec (k + 1))) (y z : Vec (k + 1)) (hk : xs.length + 3 = k + 1) :
-    Matrix.det (listMatrix (z :: e :: xs ++ [y])) = 0 := by
-  let F := differential m (liftCochain f)
-  have hF (l : List (Vec (k + 1))) (hl : l.length = k + 1) : F l = Matrix.det (listMatrix l) := by
-    simpa only [ofFn_listMatrix l hl] using hf (listMatrix l)
-  have hd := differential_sq m hm (liftCochain f) e y z (e :: xs)
-  change differential m F ((e :: e :: xs) ++ [y, z]) = 0 at hd
-  have hbar : bar m F ((e :: e :: xs) ++ [y, z]) = 0 := by
-    change bar m F (e :: e :: (xs ++ [y, z])) = 0
-    rw [bar_two_units m F e ul _ (by simp), ← bar_zero m (xs ++ [y, z])]
-    apply bar_congr_length
-    intro l hl
-    rw [hF]
-    · exact Matrix.det_zero_of_row_eq (i := ⟨0, by omega⟩) (j := ⟨1, by omega⟩)
-        (fun h => by have := congrArg Fin.val h; contradiction) (by rfl)
-    · simp at hl ⊢
-      omega
-  have hcyc : cyclic m F ((e :: e :: xs) ++ [y, z]) =
-      (-1) ^ (xs.length + 2 + 1) * F (z :: e :: xs ++ [y]) := by
-    have heq : (e :: e :: xs) ++ [y, z] = (e :: ((e :: xs) ++ [y])) ++ [z] := by simp
-    rw [heq, cyclic_snoc, ur]
-    simp only [List.length_cons, List.length_append, List.length_nil]
-    congr 2 <;> omega
-  have hl : (z :: e :: xs ++ [y]).length = k + 1 := by simp at *; omega
-  rw [differential, hbar, zero_add, hcyc] at hd
-  have hs : (-1 : ℂ) ^ (xs.length + 2 + 1) ≠ 0 := pow_ne_zero _ (by simp)
-  exact (hF _ hl).symm.trans ((mul_eq_zero.mp hd).resolve_left hs)
-
-private def lap {k : ℕ} (f : List (Vec (k + 1)) → ℂ) : List (Vec (k + 1)) → ℂ
-  | [] => 0
-  | a :: xs => a 0 * f xs - lap (fun l => f (a :: l)) xs
-
-private def Factors {k : ℕ} (f : List (Vec (k + 1)) → ℂ) (n : ℕ) : Prop :=
-  ∀ pre a b post, pre.length + post.length + 1 = n →
-    f (pre ++ product a b :: post) = a 0 * f (pre ++ b :: post)
-
-private theorem lap_snoc {k : ℕ} (f : List (Vec (k + 1)) → ℂ)
-    (xs : List (Vec (k + 1))) (z : Vec (k + 1)) (h : Factors f xs.length) :
-    lap f (xs ++ [z]) = bar product f (xs ++ [z]) + (-1) ^ xs.length * z 0 * f xs := by
-  induction xs generalizing f with
-  | nil => simp [lap, bar]
   | cons a xs ih =>
-    have hg : Factors (fun l => f (a :: l)) xs.length := by
-      intro pre b c post hl
-      exact h (a :: pre) b c post (by simp at *; omega)
-    simp only [List.cons_append, lap, bar_cons, ih _ hg, List.length_cons, pow_succ]
-    have ht : lead product f a (xs ++ [z]) = a 0 * f (xs ++ [z]) := by
-      cases xs with
-      | nil => exact h [] a z [] rfl
-      | cons b bs => exact h [] a b (bs ++ [z]) (by simp)
-    rw [ht]
+    cases xs with
+    | nil => simp [bar]
+    | cons b xs =>
+      simp only [bar]
+      rw [h _ (by simp), ih]
+      intro ys hy
+      apply h
+      simp at hy ⊢
+      omega
+
+lemma bar_mul {V : Type} (m : V → V → V) (s : ℂ) (f : List V → ℂ) (xs : List V) :
+    bar m (fun ys => s * f ys) xs = s * bar m f xs := by
+  induction xs generalizing f with
+  | nil => simp [bar]
+  | cons a xs ih =>
+    cases xs with
+    | nil => simp [bar]
+    | cons b xs =>
+      simp only [bar]
+      rw [ih]
+      ring
+
+lemma bar_snoc {V : Type} (m : V → V → V) (e : V) (he : ∀ x, m x e = x)
+    (f : List V → ℂ) (xs : List V) (hn : xs ≠ []) :
+    bar m f (xs ++ [e]) =
+      bar m (fun ys => f (ys ++ [e])) xs - (-1 : ℂ)^xs.length * f xs := by
+  induction xs generalizing f with
+  | nil => contradiction
+  | cons a xs ih =>
+    cases xs with
+    | nil => simp [bar, he]
+    | cons b xs =>
+      simp only [List.cons_append, bar, List.length_cons]
+      have hh := ih (fun ys => f (a::ys)) (by simp)
+      simp only [List.cons_append, List.length_cons] at hh
+      rw [hh, pow_succ]
+      ring
+
+lemma diff_snoc {V : Type} (m : V → V → V) (e : V) (hl : ∀ x, m e x = x)
+    (hr : ∀ x, m x e = x) (f : List V → ℂ) (xs : List V) (hn : xs ≠ []) :
+    differential m f (xs ++ [e]) = bar m (fun ys => f (ys ++ [e])) xs := by
+  rw [differential, bar_snoc m e hr f xs hn]
+  cases xs with
+  | nil => contradiction
+  | cons a xs => simp [cyclic, hl]
+
+lemma ofFn_default {V : Type} [Zero V] {n : ℕ} (xs : List V) (h : xs.length = n) :
+    List.ofFn (fun i : Fin n => xs[i.val]?.getD 0) = xs := by
+  subst n
+  conv_rhs => rw [← List.ofFn_getElem (xs := xs)]
+  congr 1
+  funext i
+  simp
+
+lemma no_unit {k : ℕ} (hk : 2 ≤ k) (m : Vec (k+1) → Vec (k+1) → Vec (k+1))
+    (e : Vec (k+1)) (hm : Bilinear m) (ha : IsAssociative m)
+    (hl : ∀ x, m e x = x) (hr : ∀ x, m x e = x)
+    (f : Cochain (k+1) k)
+    (h : ∀ x : Fin (k+1) → Vec (k+1), differential m (liftCochain f) (List.ofFn x) = Matrix.det x) :
+    False := by
+  classical
+  let F := liftCochain f
+  have hz (ys : List (Vec (k+1))) (hy : ys.length + 1 = k) :
+      differential m F (ys ++ [e,e]) = 0 := by
+    let z := ys ++ [e,e]
+    have hlen : z.length = k+1 := by simp [z]; omega
+    let x : Fin (k+1) → Vec (k+1) := fun i => z[i.val]?.getD 0
+    have hx : List.ofFn x = z := ofFn_default z hlen
+    have hdet : Matrix.det x = 0 := by
+      apply Matrix.det_zero_of_row_eq (i := ⟨ys.length, by omega⟩) (j := ⟨ys.length+1, by omega⟩)
+      · intro hj
+        have := congrArg Fin.val hj
+        simp at this
+      · dsimp [x, z]
+        rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
+        simp
+    rw [← show List.ofFn x = ys ++ [e,e] from hx, h x, hdet]
+  have hf (ys : List (Vec (k+1))) (hy : ys.length + 1 = k) :
+      bar m (fun zs => F (zs ++ [e,e])) ys =
+        (-1 : ℂ)^(k-1) * F (ys ++ [e]) := by
+    have hn : ys ≠ [] := by intro hh; simp [hh] at hy; omega
+    have hzero := hz ys hy
+    rw [show ys ++ [e,e] = (ys ++ [e]) ++ [e] by simp, diff_snoc m e hl hr _ _ (by simp),
+      bar_snoc m e hr _ ys hn] at hzero
+    simp only [List.append_assoc, List.cons_append, List.nil_append] at hzero
+    rw [show ys.length = k-1 by omega] at hzero
+    exact sub_eq_zero.mp hzero
+  have hvan (xs : List (Vec (k+1))) (hx : xs.length = k) :
+      differential m F (xs ++ [e]) = 0 := by
+    have hn : xs ≠ [] := by intro hh; simp [hh] at hx; omega
+    rw [diff_snoc m e hl hr _ xs hn]
+    have h0 := bar_sq m ha (fun zs => F (zs ++ [e,e])) xs
+    rw [bar_congr_len m _ (fun ys => (-1 : ℂ)^(k-1) * F (ys ++ [e])) xs
+      (fun ys hy => hf ys (hy.trans hx)), bar_mul] at h0
+    exact (mul_eq_zero.mp h0).resolve_left (pow_ne_zero _ (by norm_num))
+  have he : e ≠ 0 := by
+    intro he
+    have hzero : m 0 (1 : Vec (k+1)) = 0 := by
+      simpa using hm.1 0 0 (1 : Vec (k+1))
+    have := hl (1 : Vec (k+1))
+    rw [he, hzero] at this
+    exact zero_ne_one this
+  obtain ⟨j, hj⟩ : ∃ j : Fin (k+1), e j ≠ 0 := by
+    by_contra! h
+    exact he (funext h)
+  let A : Matrix (Fin (k+1)) (Fin (k+1)) ℂ := (1 : Matrix _ _ ℂ).updateRow j e
+  have hA : A.det = e j := by
+    have hre : (∑ i : Fin (k+1), e i • (1 : Matrix (Fin (k+1)) (Fin (k+1)) ℂ) i) = e := by
+      ext i
+      simp [Matrix.one_apply, Pi.smul_apply, Finset.sum_ite_eq', smul_eq_mul]
+    have hd := Matrix.det_updateRow_sum (1 : Matrix (Fin (k+1)) (Fin (k+1)) ℂ) j e
+    rw [hre] at hd
+    simpa [A, smul_eq_mul] using hd
+  let σ := Equiv.swap (Fin.last k) j
+  let B := A.submatrix σ id
+  have hB : B.det ≠ 0 := by
+    rw [show B.det = _ from Matrix.det_permute σ A, hA]
+    exact mul_ne_zero (by simp) hj
+  have hlast : B (Fin.last k) = e := by
+    ext l
+    simp [B, A, σ, Matrix.submatrix]
+  have hlist : List.ofFn (fun i => B i) = List.ofFn (fun i : Fin k => B i.castSucc) ++ [e] := by
+    rw [List.ofFn_succ', hlast, List.concat_eq_append]
+  have h1 := h (fun i => B i)
+  rw [hlist, hvan _ (by simp)] at h1
+  exact hB h1.symm
+
+def lap {k : ℕ} (f : List (Vec (k+1)) → ℂ) : List (Vec (k+1)) → ℂ
+  | [] => 0
+  | a :: xs => a 0 * f xs - lap (fun ys => f (a :: ys)) xs
+
+lemma lap_bar {k : ℕ} (f : List (Vec (k+1)) → ℂ)
+    (H : ∀ p a b ys, f (p ++ product a b :: ys) = a 0 * f (p ++ b :: ys))
+    (xs : List (Vec (k+1))) (hn : xs ≠ []) :
+    lap f xs = bar product f xs +
+      (-1 : ℂ)^(xs.length-1) * (xs.getLast hn) 0 * f xs.dropLast := by
+  induction xs generalizing f with
+  | nil => contradiction
+  | cons a xs ih =>
+    cases xs with
+    | nil => simp [lap, bar]
+    | cons b xs =>
+      have hs := H [] a b xs
+      simp only [List.nil_append] at hs
+      have hH : ∀ p u v ys, f (a :: (p ++ product u v :: ys)) = u 0 * f (a :: (p ++ v :: ys)) := by
+        intro p u v ys
+        exact H (a::p) u v ys
+      rw [lap, bar, hs, ih (fun ys => f (a::ys)) hH (by simp)]
+      simp only [List.length_cons, Nat.add_sub_cancel, List.getLast_cons (by simp : b::xs ≠ []),
+        List.dropLast_cons_of_ne_nil (by simp : b::xs ≠ []), pow_succ]
+      ring
+
+lemma lap_sum {k n : ℕ} (f : List (Vec (k+1)) → ℂ) (x : Fin (n+1) → Vec (k+1)) :
+    lap f (List.ofFn x) = ∑ i : Fin (n+1), (-1 : ℂ)^i.val * x i 0 *
+      f (List.ofFn (fun j => x (i.succAbove j))) := by
+  induction n generalizing f with
+  | zero => simp [List.ofFn_succ, lap]
+  | succ n ih =>
+    conv_rhs => rw [Fin.sum_univ_succ]
+    rw [List.ofFn_succ, lap, ih]
+    simp only [Fin.val_zero, pow_zero, one_mul, Fin.succAbove_zero, Fin.val_succ]
+    rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [pow_succ]
+    have hlist : List.ofFn (fun j => x (i.succ.succAbove j)) =
+        x 0 :: List.ofFn (fun j => x (i.succAbove j).succ) := by
+      rw [List.ofFn_succ]
+      simp
+    rw [hlist]
     ring
 
-private theorem lap_sum {k : ℕ} (f : List (Vec (k + 1)) → ℂ) (xs : List (Vec (k + 1))) :
-    lap f xs = ∑ i : Fin xs.length, (-1) ^ i.val * xs[i] 0 * f (xs.eraseIdx i.val) := by
-  induction xs generalizing f with
-  | nil => simp [lap]
-  | cons a xs ih =>
-    rw [lap, ih]
-    simp only [List.length_cons, Fin.sum_univ_succ]
-    simp only [Fin.val_zero, pow_zero, one_mul, List.getElem_cons_zero, List.eraseIdx_cons_zero,
-      Fin.val_succ, List.getElem_cons_succ, List.eraseIdx_cons_succ, pow_succ, mul_neg_one,
-      neg_mul, Finset.sum_neg_distrib, sub_eq_add_neg]
-    rfl
+lemma prim_eq {k : ℕ} (xs : List (Vec (k+1))) :
+    liftCochain (primitive k) xs =
+      Matrix.det (fun (i : Fin k) (j : Fin k) => (xs[i.val]?.getD 0) j.succ) := rfl
 
-private def tailMatrix {k : ℕ} (l : List (Vec (k + 1))) : Matrix (Fin k) (Fin k) ℂ :=
-  fun i j => (l[i.val]?.getD 0) j.succ
-
-private theorem primitive_val {k : ℕ} (l : List (Vec (k + 1))) :
-    liftCochain (primitive k) l = (tailMatrix l).det := rfl
-
-private theorem primitive_factors (k : ℕ) : Factors (liftCochain (primitive k)) k := by
-  intro pre a b post hl
-  simp only [primitive_val]
-  have hi : pre.length < k := by omega
-  let i : Fin k := ⟨pre.length, hi⟩
-  have hset : (pre ++ b :: post).set pre.length (product a b) = pre ++ product a b :: post := by
-    simp [List.set_append_right]
-  have hr : tailMatrix (pre ++ product a b :: post) =
-      (tailMatrix (pre ++ b :: post)).updateRow i (a 0 • tailMatrix (pre ++ b :: post) i) := by
-    ext j c
-    rw [← hset]
-    by_cases hj : j = i
-    · subst j
-      simp [i, tailMatrix, List.getElem?_set_self, List.getElem?_append_right, product]
-    · have hv : j.val ≠ pre.length := fun he => hj (Fin.ext he)
-      rw [Matrix.updateRow_ne hj]
-      change ((pre ++ b :: post).set pre.length (product a b))[j.val]?.getD 0 c.succ = _
-      rw [List.getElem?_set_ne (Ne.symm hv)]
-      rfl
+lemma product_scale {k : ℕ} (p : List (Vec (k+1))) (a b : Vec (k+1))
+    (ys : List (Vec (k+1))) (h : (p ++ b :: ys).length = k) :
+    liftCochain (primitive k) (p ++ product a b :: ys) =
+      a 0 * liftCochain (primitive k) (p ++ b :: ys) := by
+  classical
+  rw [prim_eq, prim_eq]
+  let M : Matrix (Fin k) (Fin k) ℂ :=
+    fun i j => ((p ++ b :: ys)[i.val]?.getD 0) j.succ
+  let i : Fin k := ⟨p.length, by simp at h; omega⟩
+  have hr : (fun (u : Fin k) (v : Fin k) => ((p ++ product a b :: ys)[u.val]?.getD 0) v.succ) =
+      M.updateRow i (a 0 • M i) := by
+    ext u v
+    by_cases hu : u = i
+    · subst u
+      simp [M, i, Matrix.updateRow, List.getElem?_append_right, product]
+    · have hne : u.val ≠ p.length := fun hh => hu (Fin.ext hh)
+      rw [Matrix.updateRow_ne hu]
+      dsimp [M]
+      by_cases hh : u.val < p.length
+      · rw [List.getElem?_append_left hh, List.getElem?_append_left hh]
+      · rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega)]
+        obtain ⟨q, hq⟩ : ∃ q, u.val - p.length = q+1 := ⟨u.val-p.length-1, by omega⟩
+        simp [hq]
   rw [hr, Matrix.det_updateRow_smul, Matrix.updateRow_eq_self]
 
-private theorem bilinear_product (k : ℕ) : Bilinear (product (k := k)) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  all_goals
-    intros
-    ext j
-    refine Fin.cases ?_ (fun t => ?_) j <;> simp [product, add_mul, mul_add] <;> ring
-
-private theorem not_assoc_product (k : ℕ) (hk : 1 ≤ k) : ¬ IsAssociative (product (k := k)) := by
-  intro h
-  let e : Vec (k + 1) := Fin.cons 1 (fun _ => 0)
-  let w : Vec (k + 1) := Fin.cons 0 (fun _ => 1)
-  let j : Fin k := ⟨0, by omega⟩
-  have hh := congrFun (h e e w) j.succ
-  simp [product, e, w] at hh
-
-private theorem erase_tailMatrix {k : ℕ} (x : Fin (k + 1) → Vec (k + 1))
-    (i : Fin (k + 1)) : tailMatrix ((List.ofFn x).eraseIdx i.val) =
-      Matrix.submatrix x i.succAbove Fin.succ := by
-  ext j c
-  change ((List.ofFn x).eraseIdx i.val)[j.val]?.getD 0 c.succ = x (i.succAbove j) c.succ
-  by_cases h : j.val < i.val
-  · rw [List.getElem?_eraseIdx_of_lt h, List.getElem?_ofFn, dif_pos (by omega),
-      Fin.succAbove_of_castSucc_lt _ _ h]
-    rfl
-  · rw [List.getElem?_eraseIdx_of_ge (by omega), List.getElem?_ofFn, dif_pos (by omega),
-      Fin.succAbove_of_le_castSucc _ _ (by exact Nat.le_of_not_gt h)]
-    rfl
-
-private theorem primitive_differential {k : ℕ} (hk : 1 ≤ k)
-    (x : Fin (k + 1) → Vec (k + 1)) :
+lemma prod_diff (k : ℕ) (hk : 1 ≤ k) (x : Fin (k+1) → Vec (k+1)) :
     differential product (liftCochain (primitive k)) (List.ofFn x) = Matrix.det x := by
-  let f := liftCochain (primitive k)
-  let xs : List (Vec (k + 1)) := List.ofFn fun j : Fin k => x j.castSucc
-  let z := x (Fin.last k)
-  have hx : xs.length = k := List.length_ofFn
-  have he : List.ofFn x = xs ++ [z] := List.ofFn_succ_last
-  have hfac : Factors f xs.length := hx.symm ▸ primitive_factors k
-  have hc : cyclic product f (xs ++ [z]) = (-1) ^ xs.length * z 0 * f xs := by
-    cases hs : xs with
-    | nil => simp [hs] at hx; omega
-    | cons a as =>
-      rw [cyclic_snoc]
-      have hh := hfac [] z a as (by simp [hs])
-      simp only [List.nil_append] at hh
-      rw [hh, List.length_cons, mul_assoc]
-  have hd := Matrix.det_succ_column_zero (Matrix.of x)
-  change Matrix.det x = _ at hd
-  rw [he, differential, hc, ← lap_snoc f xs z hfac, ← he, lap_sum, hd]
-  apply Fintype.sum_equiv (finCongr List.length_ofFn)
-  intro i
-  have hi : i.val < k + 1 := calc
-    i.val < (List.ofFn x).length := i.isLt
-    _ = k + 1 := List.length_ofFn
-  change (-1 : ℂ) ^ i.val * (List.ofFn x)[i.val] 0 * f ((List.ofFn x).eraseIdx i.val) =
-    (-1) ^ i.val * x ⟨i.val, hi⟩ 0 * (Matrix.submatrix x (⟨i.val, hi⟩ : Fin (k + 1)).succAbove Fin.succ).det
-  rw [List.getElem_ofFn]
-  have ht := congrArg Matrix.det (erase_tailMatrix x ⟨i.val, hi⟩)
-  exact congrArg (fun q => (-1 : ℂ) ^ i.val * x ⟨i.val, hi⟩ 0 * q)
-    ((primitive_val _).trans ht)
+  classical
+  let F : List (Vec (k+1)) → ℂ := fun ys =>
+    if ys.length = k then liftCochain (primitive k) ys else 0
+  have HF (p : List (Vec (k+1))) (a b : Vec (k+1)) (ys : List (Vec (k+1))) :
+      F (p ++ product a b :: ys) = a 0 * F (p ++ b :: ys) := by
+    by_cases h : (p ++ b :: ys).length = k
+    · have h' : (p ++ product a b :: ys).length = k := by simpa using h
+      simp only [F, h, h', if_true, product_scale p a b ys h]
+    · have h' : (p ++ product a b :: ys).length ≠ k := by simpa using h
+      simp only [F, h, h', if_false, mul_zero]
+  have hb : bar product (liftCochain (primitive k)) (List.ofFn x) =
+      bar product F (List.ofFn x) := by
+    apply bar_congr_len
+    intro ys hy
+    have : ys.length = k := by simpa using hy
+    simp [F, this]
+  have hcy : cyclic product (liftCochain (primitive k)) (List.ofFn x) =
+      (-1 : ℂ)^k * x (Fin.last k) 0 * F ((List.ofFn x).dropLast) := by
+    obtain ⟨n, rfl⟩ : ∃ n, k = n+1 := ⟨k-1, by omega⟩
+    rw [List.ofFn_succ]
+    rw [List.ofFn_succ' (fun i : Fin (n+1) => x i.succ)]
+    simp only [List.concat_eq_append, cyclic, List.getLast?_append, List.getLast?_singleton,
+      Option.some_or, List.length_append, List.length_ofFn, List.length_singleton]
+    rw [List.dropLast_cons_of_ne_nil (by simp)]
+    simp only [List.dropLast_append_of_ne_nil (by simp : [x (Fin.last n).succ] ≠ []),
+      List.dropLast_singleton, List.append_nil]
+    have hs := product_scale [] (x (Fin.last n).succ) (x 0)
+      (List.ofFn (fun i : Fin n => x i.castSucc.succ)) (by simp)
+    simp only [List.nil_append] at hs
+    rw [hs]
+    simp [F, mul_assoc]
+  have hLap := lap_bar F HF (List.ofFn x) (by simp)
+  simp only [List.length_ofFn, Nat.add_sub_cancel, List.getLast_ofFn_succ] at hLap
+  rw [differential, hb, hcy, ← hLap, lap_sum]
+  change _ = Matrix.det (Matrix.of x)
+  rw [Matrix.det_succ_column_zero]
+  apply Finset.sum_congr rfl
+  intro i hi
+  simp only [F, List.length_ofFn, if_true, prim_eq, List.getElem?_ofFn]
+  congr 1
+  apply congrArg Matrix.det
+  ext j l
+  simp [Matrix.submatrix]
 
-private theorem associative_impossible (k : ℕ) (hk : 2 ≤ k)
-    (m : Vec (k + 1) → Vec (k + 1) → Vec (k + 1)) (e : Vec (k + 1))
-    (hb : Bilinear m) (hm : IsAssociative m) (ul : ∀ x, m e x = x) (ur : ∀ x, m x e = x)
-    (f : Cochain (k + 1) k)
-    (hf : ∀ x : Fin (k + 1) → Vec (k + 1),
-      differential m (liftCochain f) (List.ofFn x) = Matrix.det x) : False := by
-  obtain ⟨q, rfl⟩ : ∃ q, k = q + 2 := ⟨k - 2, by omega⟩
-  let j₀ : Fin (q + 2 + 1) := (0 : Fin (q + 2)).succ
-  have hzero (A : Fin (q + 2 + 1) → Vec (q + 2 + 1)) (hA : A j₀ = e) : Matrix.det A = 0 := by
-    let w : Fin (q + 1) → Vec (q + 2 + 1) := fun j => A j.succ.succ
-    let xs := List.ofFn (fun j : Fin q => w j.castSucc)
-    have hshape : List.ofFn A = A 0 :: e :: xs ++ [w (Fin.last q)] := by
-      rw [List.ofFn_succ, List.ofFn_succ, show A (0 : Fin (q + 2)).succ = e from hA]
-      have hw : List.ofFn w = xs ++ [w (Fin.last q)] := List.ofFn_succ_last
-      change A 0 :: e :: List.ofFn w = _
-      rw [hw]
-      rfl
-    have hh := determinant_zero_of_units m e hm ul ur f hf xs (w (Fin.last q)) (A 0)
-      (by simp [xs])
-    rw [← hshape, listMatrix_ofFn] at hh
-    exact hh
-  have he : e = 0 := by
-    funext i
-    let A : Matrix (Fin (q + 2 + 1)) (Fin (q + 2 + 1)) ℂ := (1 : Matrix _ _ ℂ).updateRow i e
-    let σ := Equiv.swap j₀ i
-    have hz := hzero (A.submatrix σ id) (by
-      change A (σ j₀) = e
-      rw [Equiv.swap_apply_left]
-      exact Matrix.updateRow_self)
-    rw [Matrix.det_permute] at hz
-    have hsign : ((↑(Equiv.Perm.sign σ) : ℤ) : ℂ) ≠ 0 := by
-      exact Int.cast_ne_zero.mpr (Units.ne_zero _)
-    have ha := (mul_eq_zero.mp hz).resolve_left hsign
-    have hsum : (∑ j, e j • (1 : Matrix (Fin (q + 2 + 1)) (Fin (q + 2 + 1)) ℂ) j) = e := by
-      funext c
-      simp [Finset.sum_apply, Pi.smul_apply, Matrix.one_apply, mul_ite]
-    have hd := Matrix.det_updateRow_sum (1 : Matrix (Fin (q + 2 + 1)) (Fin (q + 2 + 1)) ℂ) i e
-    rw [hsum, Matrix.det_one, smul_eq_mul, mul_one] at hd
-    exact hd.symm.trans ha
-  let v : Vec (q + 2 + 1) := 1
-  have h := hb.1 e e v
-  rw [he, add_zero] at h
-  have hv := ul v
-  rw [he] at hv
-  rw [hv] at h
-  have hcoord := congrFun h 0
-  norm_num [v] at hcoord
+end OMA.P_mo_256099
 
-/-- In dimension one there are no product faces, and the determinant of the
-identity matrix is nonzero. -/
-private theorem dimension_one_impossible (mul : Vec 1 → Vec 1 → Vec 1)
-    (f : Cochain 1 0)
-    (hf : ∀ x : Fin 1 → Vec 1,
-      differential mul (liftCochain f) (List.ofFn x) = Matrix.det x) : False := by
-  let I : Matrix (Fin 1) (Fin 1) ℂ := 1
-  have h := hf I
-  change differential mul (liftCochain f) [I 0] = Matrix.det I at h
-  simpa [differential, bar, cyclic, I] using h
-
-end OMA.S_mo_256099
+open OMA.P_mo_256099
 
 theorem OMA.solution : type_of% @OMA.S_mo_256099.main := by
+  classical
   refine ⟨?_, ?_, ?_⟩
-  · intro k hk m e hb hm ul ur h
-    obtain ⟨f, hf⟩ := h
-    exact OMA.S_mo_256099.associative_impossible k hk m e hb hm ul ur f hf
+  · intro k hk m e hm ha hl hr ⟨f,h⟩
+    exact no_unit hk m e hm ha hl hr f h
   · intro k hk
-    exact ⟨OMA.S_mo_256099.bilinear_product k, OMA.S_mo_256099.not_assoc_product k hk,
-      OMA.S_mo_256099.primitive_differential hk⟩
-  · rintro mul ⟨f, hf⟩
-    exact OMA.S_mo_256099.dimension_one_impossible mul f hf
+    refine ⟨⟨?_,?_,?_,?_⟩, ?_, prod_diff k hk⟩
+    · intro a b c
+      ext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, add_mul]
+    · intro a b c
+      ext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, mul_add]
+    · intro s a b
+      ext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, mul_assoc]
+    · intro s a b
+      ext i
+      refine Fin.cases ?_ (fun j => ?_) i <;> simp [product, mul_left_comm, mul_assoc]
+    · intro ha
+      let j : Fin k := ⟨0, by omega⟩
+      have h := congrFun (ha (1 : Vec (k+1)) 1 1) j.succ
+      simp [product] at h
+  · intro m ⟨f,h⟩
+    have hh := h (fun _ _ => 1)
+    rw [show List.ofFn (fun _ : Fin 1 => fun _ : Fin 1 => (1 : ℂ)) = [fun _ => 1] from rfl] at hh
+    simp [differential, bar, cyclic] at hh
+    change 0 = Matrix.det (Matrix.of (fun _ : Fin 1 => fun _ : Fin 1 => (1 : ℂ))) at hh
+    rw [Matrix.det_fin_one] at hh
+    exact zero_ne_one hh
