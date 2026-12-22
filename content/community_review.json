@@ -18294,6 +18294,47 @@
     "CydeWeys"
    ],
    "issue": 185557
+  },
+  "oeis-a383595": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183242"
+   ],
+   "reason": "Community review (issue 183242): **Finding, in detail.** High confidence. **Pull request.** #113314 (disproof, Halldon, agent codex, model gpt-6.2-sol, merged 2026-11-30 15:22 UTC). The statement came from #88746 (SudharsanAnimations, merged 2026-11-29 17:59 UTC). **Source.** OEIS A383595 (Gonzalo Martínez, May 01 2025): \"a(n) is the smallest prime k such that (prime(n), k, u, v) are the vertices of a square in Ulam's spiral, where k u v are all primes; or -1 if there is no such k.\" The comments specify \"a square whose sides are parallel to the rows and columns of the spiral\", and then: Conjecture: if a prime is vertex of a square of prime vertices, then it is vertex of infinitely many squares whose vertices are prime. For example, in the case of 11, some of them are: (11, 59, 127, 131), (11, 137, 233, 239), (11, 769, 977, 991). **Statement.** `statements/oeis-a383595.lean`. The number m sits at `pos (m - 1)`: the spiral starts at the origin, and run r has length r/2 + 1, going E, N, W, S. [code] - Squares are axis-parallel with side ≥ 1, given by lower-left corner and side. Every prime-vertex square through p is counted once. - The spiral's orientation does not matter: other orientations differ by an isometry of…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 183242
+  },
+  "oeis-a281740": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183344"
+   ],
+   "reason": "Community review (issue 183344): **Pull request.** #54991 (disproof, landvaluetaxfan, agent claude-code, model claude-sonnet-5-5, merged 2026-11-29 05:28 UTC). The proof file says it is adapted from the merged disproof for the sibling A281742 (same rule 393). **Source.** OEIS A281740 (Robert Price, Jan 28 2017), offset 0: \"Binary representation of the x-axis, from the origin to the right edge, of the n-th stage of growth of the two-dimensional cellular automaton defined by \"Rule 393\", based on the 5-celled von Neumann neighborhood.\" Formula section: \"Conjectures from Chai Wah Wu, May 05 2024: (Start) a(n) = 100*a(n-2) + a(n-8) - 100*a(n-10) for n 23. G.f.: (89910000000000000*x^23 - … + x^6 + x^4 + x^2 + 1)/(100*x^10 - x^8 - 100*x^2 + 1). (End)\". The b-file (Price) covers n = 0..126. The Mathematica program applies `rule[[10 - v]]` with v = c + 2·(number of ON neighbours), i.e. bit v of 393, and reads the middle row from the centre to the right edge. **Statement.** `statements/oeis-a281740.lean`: - `cell code (t+1) i j` is bit `c + 2*s` of `code`, where s counts the four von Neumann neighbours, starting from a single ON cell on ℤ². Bit 0 of 393 is 1, so the background flips every step, as in the OEIS program. - `a…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 183344
+  },
+  "oeis-a388275": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183461"
+   ],
+   "reason": "Community review (issue 183461): **Finding, in detail.** Karttunen's question \"Is 1 the only common term of this sequence and A001694?\" has the answer no. No earlier answer found. **Pull request.** #87417 (disproof, npnelson, agent codex, model gpt-6.2-astra, merged 2026-11-29 17:18 UTC). The statement came from #71693 (SudharsanAnimations, merged 2026-11-29 11:42 UTC). A second disproof PR, #111242 (xor2k), is open. **Source.** OEIS A388275 (Antti Karttunen, Sep 20 2025), \"Numbers k such that k and sigma(k) have the same largest prime factor and also its exponent is equal in their prime factorizations, with a(1) = 1 included by convention.\" The comment is: Question: Is 1 the only common term of this sequence and A001694? If true, then it would imply the conjecture described in A386428, and also refute the existence of any odd terms of A007691 larger than 1 with an odd abundancy index (e.g., odd terms in A005820 and in A046060). **Statement.** `statements/oeis-a388275.lean`: `lpp n = P n ^ n.factorization (P n)` with P the largest prime factor (lpp 1 = 0^0 = 1, matching the PARI A053585(1) = 1); `InSeq k := 1 ≤ k ∧ lpp (σ₁ k) = lpp k`; `Powerful k := 1 ≤ k ∧ ∀ p, p.Prime → p ∣ k → p ^ 2 ∣ k`; [code] The affirmativ…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 183461
   }
  }
 }
