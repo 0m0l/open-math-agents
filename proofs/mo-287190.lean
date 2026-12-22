@@ -1,204 +1,176 @@
 import OMAStatements.S_mo_287190
 
-open Polynomial
+open OMA.S_mo_287190 Polynomial
 
-namespace OMA.S_mo_287190
+namespace OMA.P_mo_287190
 
-variable {F : Type*} [Field F] [CharP F 2]
+variable {F : Type*} [Field F]
 
-private theorem product_add (x y : F) :
-    (x + y) * (x + y) = x * x + y * y := by
-  calc
-    _ = x * x + y * y + (x * y + x * y) := by ring
-    _ = _ := by simp [CharTwo.add_self_eq_zero]
-
-private theorem locator_add (vs : List F) (x y : F) :
+lemma loc_add [CharP F 2] (vs : List F) (x y : F) :
     (locator vs).eval (x + y) = (locator vs).eval x + (locator vs).eval y := by
   induction vs with
   | nil => simp [locator]
   | cons v vs ih =>
     simp only [locator, eval_mul, eval_sub, eval_C, ih]
-    let a := (locator vs).eval x
-    let b := (locator vs).eval y
-    let c := (locator vs).eval v
-    change (a + b) * (a + b - c) = a * (a - c) + b * (b - c)
-    rw [mul_sub (a + b), product_add, add_mul]
-    ring
+    have h (a : F) : a + a = 0 := CharTwo.add_self_eq_zero a
+    linear_combination h ((locator vs).eval x * (locator vs).eval y)
 
-private theorem locator_root (vs : List F) (x : F) :
+lemma loc_root [CharP F 2] (vs : List F) (x : F) :
     (locator vs).eval x = 0 ↔ BinarySpan vs x := by
   induction vs generalizing x with
   | nil => simp [locator, BinarySpan]
   | cons v vs ih =>
-    have htranslate : (locator vs).eval x =
-        (locator vs).eval (x - v) + (locator vs).eval v := by
-      rw [← locator_add, sub_add_cancel]
-    simp only [locator, BinarySpan, eval_mul, eval_sub, eval_C, mul_eq_zero]
-    rw [ih, htranslate, add_sub_cancel_right, ih]
+    have h := loc_add vs (x - v) v
+    rw [sub_add_cancel] at h
+    simp only [locator, eval_mul, eval_sub, eval_C, mul_eq_zero, BinarySpan, ← ih]
+    rw [show (locator vs).eval x - (locator vs).eval v =
+      (locator vs).eval (x - v) by rw [h]; ring]
 
-omit [CharP F 2] in
-private theorem pow_reduce {g : F} {d : ℕ} (h : g ^ d = 1) (k : ℕ) :
-    g ^ k = g ^ (k % d) := by
-  calc
-    _ = g ^ (k % d + d * (k / d)) := congrArg (g ^ ·) (Nat.mod_add_div k d).symm
-    _ = _ := by simp [pow_add, pow_mul, h]
+lemma first_spec (lo d r : ℕ) (hd : 0 < d) (hr : r < d) :
+    lo ≤ firstInClass lo d r ∧ firstInClass lo d r % d = r := by
+  have hl := Nat.mod_lt lo hd
+  let a := r + d - lo % d
+  have he : lo % d + a = r + d := by dsimp [a]; omega
+  have hm : lo ≡ lo % d [MOD d] := (Nat.mod_modEq _ _).symm
+  have ha : a % d ≡ a [MOD d] := Nat.mod_modEq _ _
+  have h := hm.add ha
+  change firstInClass lo d r ≡ lo % d + a [MOD d] at h
+  rw [he] at h
+  have hr' : r + d ≡ r [MOD d] := by simp [Nat.ModEq]
+  refine ⟨Nat.le_add_right _ _, ?_⟩
+  have hh := h.trans hr'
+  change firstInClass lo d r % d = r % d at hh
+  exact hh.trans (Nat.mod_eq_of_lt hr)
 
-omit [CharP F 2] in
-private theorem projection_root (g : F) {M d : ℕ} (hM : g ^ M = 1) (hd : d ∣ M)
-    (k : ℕ) : (projection g M d (k % d)).eval (g ^ k) = 0 := by
-  have hperiod : (g ^ (M / d)) ^ d = 1 := by
-    rw [← pow_mul, Nat.div_mul_cancel hd, hM]
-  have hproj : (g ^ k) ^ (M / d) = (g ^ (M / d)) ^ (k % d) := calc
-    _ = (g ^ (M / d)) ^ k := by rw [← pow_mul, ← pow_mul, Nat.mul_comm k]
-    _ = _ := pow_reduce hperiod k
-  simp [projection, hproj]
-
-omit [CharP F 2] in
-private theorem nonunit_gcd_of_root {p q : Polynomial F} {x : F}
-    (hp : p.eval x = 0) (hq : q.eval x = 0) :
-    survivesProjection p q := by
-  classical
-  unfold survivesProjection
-  have hd : X - C x ∣ gcd p q :=
-    dvd_gcd (dvd_iff_isRoot.mpr hp) (dvd_iff_isRoot.mpr hq)
-  exact fun h => (irreducible_X_sub_C x).not_isUnit (isUnit_of_dvd_unit hd h)
-
-private theorem class_meets_window {lo hi d k : ℕ}
-    (hd : 0 < d) (hlo : lo ≤ k) (hhi : k ≤ hi) :
-    firstInClass lo d (k % d) ≤ hi := by
-  let t := k % d + d - lo % d
-  have hsum : t + lo % d = k % d + d := by
-    have hlt := Nat.mod_lt lo hd
-    dsimp [t]
-    omega
-  have hmod : (t + lo) % d = k % d := by
-    calc
-      _ = (t + lo % d) % d := by simp [Nat.add_mod_mod]
-      _ = _ := by rw [hsum]; simp
-  have hc : t ≡ k - lo [MOD d] := by
-    apply Nat.ModEq.add_right_cancel' lo
-    show (t + lo) % d = (k - lo + lo) % d
-    rw [Nat.sub_add_cancel hlo, hmod]
-  have hle := Nat.mod_le (k - lo) d
-  unfold firstInClass
-  change lo + t % d ≤ hi
-  rw [show t % d = (k - lo) % d from hc]
+lemma first_le (lo k d : ℕ) (hd : 0 < d) (hl : lo ≤ k) :
+    firstInClass lo d (k % d) ≤ k := by
+  have hs := (first_spec lo d (k % d) hd (Nat.mod_lt _ hd)).2
+  let a := (k % d + d - lo % d) % d
+  have ha : a < d := Nat.mod_lt _ hd
+  have hk : lo + (k - lo) = k := by omega
+  change (lo + a) % d = k % d at hs
+  rw [← hk] at hs
+  have he : a ≡ k - lo [MOD d] := Nat.ModEq.add_left_cancel' lo hs
+  have he' : a = (k - lo) % d := (Nat.mod_eq_of_lt ha).symm.trans he
+  have := Nat.mod_le (k - lo) d
+  change lo + a ≤ k
   omega
 
-private theorem firstInClass_mod {lo d r : ℕ} (hd : 0 < d) (hr : r < d) :
-    firstInClass lo d r % d = r := by
-  let t := r + d - lo % d
-  have hsum : t + lo % d = r + d := by
-    have hlt := Nat.mod_lt lo hd
-    dsimp [t]
-    omega
-  change (lo + t % d) % d = r
-  calc
-    _ = (t + lo % d) % d := by rw [Nat.add_comm lo]; simp
-    _ = _ := by rw [hsum]; simp [Nat.mod_eq_of_lt hr]
-
-omit [CharP F 2] in
-private theorem complete_residues (g : F) (p : Polynomial F) {M lo hi k : ℕ}
-    (hM : 0 < M) (hpow : g ^ M = 1) (hlo : lo ≤ k) (hhi : k ≤ hi)
-    (hroot : p.eval (g ^ k) = 0) (factors : List ℕ) (hd : factors.prod ∣ M) :
-    k % factors.prod ∈ residues g p M lo hi factors := by
+lemma common_root (p q : Polynomial F) (x : F)
+    (hp : p.eval x = 0) (hq : q.eval x = 0) : survivesProjection p q := by
   classical
-  induction factors with
+  unfold survivesProjection
+  intro hu
+  exact not_isUnit_X_sub_C x
+    (isUnit_of_dvd_unit (dvd_gcd
+      (dvd_iff_isRoot.mpr hp) (dvd_iff_isRoot.mpr hq)) hu)
+
+lemma power_mod (g : F) (d k : ℕ) (h : g ^ d = 1) :
+    g ^ (k % d) = g ^ k := by
+  conv_rhs => rw [← Nat.mod_add_div k d, pow_add, pow_mul, h, one_pow, mul_one]
+
+lemma projection_root (g : F) (M d k : ℕ) (hd : d ∣ M) (hg : g ^ M = 1) :
+    (projection g M d (k % d)).eval (g ^ k) = 0 := by
+  have hp : (g ^ (M / d)) ^ d = 1 := by
+    rw [← pow_mul, Nat.div_mul_cancel hd, hg]
+  simp only [projection, eval_sub, eval_pow, eval_X, eval_C]
+  rw [power_mod _ _ _ hp, ← pow_mul, ← pow_mul, mul_comm k, sub_self]
+
+lemma residue_bound (g : F) (p : Polynomial F) (M lo hi : ℕ) (fs : List ℕ)
+    (r : ℕ) (hr : r ∈ residues g p M lo hi fs) :
+    r < fs.prod := by
+  classical
+  induction fs generalizing r with
+  | nil => simpa [residues] using hr
+  | cons q qs ih =>
+    simp only [residues, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_image,
+      Finset.mem_range] at hr
+    obtain ⟨⟨s, hs, j, hj, rfl⟩, _⟩ := hr
+    have hb := ih s hs
+    simp only [List.prod_cons]
+    nlinarith
+
+lemma residue_complete (g : F) (p : Polynomial F) (M lo hi k : ℕ)
+    (hg : g ^ M = 1) (hl : lo ≤ k) (hh : k ≤ hi) (hp : p.eval (g ^ k) = 0)
+    (fs : List ℕ) (hd : fs.prod ∣ M) (hpos : 0 < fs.prod) :
+    k % fs.prod ∈ residues g p M lo hi fs := by
+  classical
+  induction fs with
   | nil => simp [residues, Nat.mod_one]
   | cons q qs ih =>
-    let d := qs.prod
-    have hD : q * d ∣ M := hd
-    have hd' : d ∣ q * d := ⟨q, Nat.mul_comm q d⟩
-    have hdpos : 0 < d := Nat.pos_of_dvd_of_pos (hd'.trans hD) hM
-    have hDpos : 0 < q * d := Nat.pos_of_dvd_of_pos hD hM
-    let r := k % (q * d)
-    have hr : r % d = k % d := Nat.mod_mod_of_dvd _ hd'
-    have hj : r / d < q := (Nat.div_lt_iff_lt_mul hdpos).2 (Nat.mod_lt k hDpos)
-    have hsplit : r = k % d + d * (r / d) := by
-      rw [← hr, Nat.mod_add_div]
-    simp only [residues, List.prod_cons, Finset.mem_filter, Finset.mem_biUnion,
-      Finset.mem_image, Finset.mem_range]
-    change (∃ r' ∈ residues g p M lo hi qs, ∃ j < q, r' + d * j = r) ∧
-      (firstInClass lo (q * d) r ≤ hi ∧ survivesProjection p (projection g M (q * d) r))
-    exact ⟨⟨k % d, ih (hd'.trans hD), r / d, hj, hsplit.symm⟩,
-      class_meets_window hDpos hlo hhi, nonunit_gcd_of_root hroot (projection_root g hpow hD k)⟩
+    simp only [List.prod_cons] at hd hpos ⊢
+    have hd' : qs.prod ∣ M := (dvd_mul_left _ _).trans hd
+    have hpos' : 0 < qs.prod := Nat.pos_of_ne_zero fun h => by simp [h] at hpos
+    have hm := ih hd' hpos'
+    let r := k % (q * qs.prod)
+    have hr : r < q * qs.prod := Nat.mod_lt _ hpos
+    have hmod : r % qs.prod = k % qs.prod :=
+      Nat.mod_mod_of_dvd _ (dvd_mul_left _ _)
+    have hdiv : r / qs.prod < q := (Nat.div_lt_iff_lt_mul hpos').mpr hr
+    simp only [residues, Finset.mem_filter, Finset.mem_biUnion, Finset.mem_image,
+      Finset.mem_range]
+    refine ⟨⟨k % qs.prod, hm, r / qs.prod, hdiv, ?_⟩, ?_, ?_⟩
+    · rw [← hmod, Nat.mod_add_div]
+    · exact (first_le lo k _ hpos hl).trans hh
+    · exact common_root _ _ _ hp (projection_root g M _ k hd hg)
 
-omit [CharP F 2] in
-private theorem residue_lt (g : F) (p : Polynomial F) (M lo hi : ℕ)
-    (factors : List ℕ) {r : ℕ} (hr : r ∈ residues g p M lo hi factors) :
-    r < factors.prod := by
-  classical
-  induction factors generalizing r with
-  | nil =>
-    simp [residues] at hr
-    simp [hr]
-  | cons q qs ih =>
-    simp only [residues, Finset.mem_filter, Finset.mem_biUnion,
-      Finset.mem_image, Finset.mem_range] at hr
-    obtain ⟨⟨a, ha, j, hj, rfl⟩, _⟩ := hr
-    calc
-      a + qs.prod * j < qs.prod + qs.prod * j := Nat.add_lt_add_right (ih ha) _
-      _ = qs.prod * (j + 1) := by rw [Nat.mul_succ, Nat.add_comm]
-      _ ≤ (q :: qs).prod := by
-        rw [List.prod_cons, Nat.mul_comm q]
-        exact Nat.mul_le_mul_left _ (by omega)
+end OMA.P_mo_287190
 
-omit [CharP F 2] in
-private theorem residue_window (g : F) (p : Polynomial F) (M lo hi : ℕ)
-    (factors : List ℕ) (hprod : factors.prod = M) (hM : 1 < M)
-    {r : ℕ} (hr : r ∈ residues g p M lo hi factors) :
-    firstInClass lo M r ≤ hi := by
-  classical
-  cases factors with
-  | nil => simp at hprod; omega
-  | cons q qs =>
-    rw [← hprod, List.prod_cons]
-    simp only [residues, Finset.mem_filter] at hr
-    exact hr.2.1
+open OMA.P_mo_287190
 
-end OMA.S_mo_287190
-
-open OMA.S_mo_287190 in
 theorem OMA.solution : type_of% @OMA.S_mo_287190.main := by
-  intro F _ _ g b N lo hi unknown factors hN horder hprod
   classical
+  intro F _ _ g b N lo hi unknown factors hN hg hf
   let M := 2 ^ N - 1
-  have hM : 1 < M := by
-    have h : (2 : ℕ) ^ 2 ≤ 2 ^ N := Nat.pow_le_pow_right (by decide) hN
+  have hM : 0 < M := by
     dsimp [M]
+    have : 2 ≤ 2 ^ N := by
+      calc
+        2 = 2 ^ 1 := by norm_num
+        _ ≤ 2 ^ N := Nat.pow_le_pow_right (by decide) (by omega)
     omega
-  have hMpos : 0 < M := by omega
   have hpow : g ^ M = 1 := by
-    rw [show M = orderOf g from horder.symm, pow_orderOf_eq_one]
-  let vs := unknown.map fun i => g ^ i
-  let p := locator vs
-  have exactSearch (k : ℕ) :
-      (lo ≤ k ∧ k ≤ hi ∧ k % M ∈ solve g b M lo hi unknown factors) ↔
-      (lo ≤ k ∧ k ≤ hi ∧ BinarySpan vs (g ^ k - b)) := by
-    have hreduce := pow_reduce hpow k
+    dsimp [M]
+    rw [← hg, pow_orderOf_eq_one]
+  let p := locator (unknown.map fun i => g ^ i)
+  change (∀ k : ℕ, (lo ≤ k ∧ k ≤ hi ∧ k % M ∈ solve g b M lo hi unknown factors) ↔
+    (lo ≤ k ∧ k ≤ hi ∧ BinarySpan (unknown.map fun i => g ^ i) (g ^ k - b))) ∧ _
+  constructor
+  · intro k
+    simp only [solve, Finset.mem_filter]
+    rw [power_mod g M k hpow, ← loc_root]
     constructor
-    · rintro ⟨hlo, hhi, hr⟩
-      have he : p.eval (g ^ (k % M) - b) = 0 := (Finset.mem_filter.mp hr).2
-      rw [← hreduce] at he
-      exact ⟨hlo, hhi, (locator_root vs (g ^ k - b)).mp he⟩
-    · rintro ⟨hlo, hhi, hm⟩
-      have he : p.eval (g ^ k - b) = 0 := (locator_root vs (g ^ k - b)).mpr hm
+    · rintro ⟨hl, hh, _, hr⟩
+      exact ⟨hl, hh, hr⟩
+    · rintro ⟨hl, hh, hr⟩
       have hroot : (p.comp (X - C b)).eval (g ^ k) = 0 := by
-        simpa [eval_comp] using he
-      have hd : factors.prod ∣ M := hprod.symm ▸ dvd_rfl
-      have hr := complete_residues g (p.comp (X - C b)) hMpos hpow hlo hhi hroot factors hd
-      rw [hprod] at hr
-      refine ⟨hlo, hhi, Finset.mem_filter.mpr ⟨hr, ?_⟩⟩
-      change p.eval (g ^ (k % M) - b) = 0
-      rwa [← hreduce]
-  refine ⟨exactSearch, ?_⟩
-  intro r hr
-  let k := firstInClass lo M r
-  have hres : r ∈ residues g (p.comp (X - C b)) M lo hi factors :=
-    (Finset.mem_filter.mp hr).1
-  have hlt := residue_lt g (p.comp (X - C b)) M lo hi factors hres
-  rw [hprod] at hlt
-  have hmod : k % M = r := firstInClass_mod hMpos hlt
-  have hlo : lo ≤ k := Nat.le_add_right _ _
-  have hhi : k ≤ hi := residue_window g (p.comp (X - C b)) M lo hi factors hprod hM hres
-  exact ⟨hmod, (exactSearch k).mp ⟨hlo, hhi, hmod.symm ▸ hr⟩⟩
+        simpa [eval_comp, p] using hr
+      have hm := residue_complete g (p.comp (X - C b)) M lo hi k hpow hl hh hroot
+        factors (hf ▸ dvd_rfl) (hf ▸ hM)
+      exact ⟨hl, hh, by simpa only [hf, p] using hm, hr⟩
+  · intro r hr
+    simp only [solve, Finset.mem_filter] at hr
+    have hb := residue_bound _ _ _ _ _ _ _ hr.1
+    rw [hf] at hb
+    have hs := first_spec lo M r hM hb
+    have hfs : factors ≠ [] := by
+      intro he
+      subst factors
+      simp at hf
+      have : 4 ≤ 2 ^ N := by
+        calc
+          4 = 2 ^ 2 := by norm_num
+          _ ≤ 2 ^ N := Nat.pow_le_pow_right (by decide) hN
+      omega
+    have hh : firstInClass lo M r ≤ hi := by
+      cases factors with
+      | nil => contradiction
+      | cons q qs =>
+        simp only [residues, Finset.mem_filter] at hr
+        rw [List.prod_cons] at hf
+        dsimp [M]
+        rw [← hf]
+        exact hr.1.2.1
+    refine ⟨hs.2, hs.1, hh, (loc_root _ _).mp ?_⟩
+    rw [← power_mod g M _ hpow, hs.2]
+    exact hr.2

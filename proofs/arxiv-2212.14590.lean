@@ -11,24 +11,19 @@ open OMA.S_arxiv_2212_14590
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2212_14590.main := by
   intro c n m _ hn α
-  have hn0 : n ≠ 0 := hn.ne'
   -- The four partial derivatives.
   have d11 : deriv (fun ρ => (flux c (ρ, m)).1) n = 0 := by simp [flux]
   have d12 : deriv (fun j => (flux c (n, j)).1) m = 1 := by simp [flux]
   have d21 : deriv (fun ρ => (flux c (ρ, m)).2) n = c ^ 2 - m ^ 2 / n ^ 2 := by
     simp only [flux]
-    have h1 := (hasDerivAt_inv hn0).const_mul (m ^ 2)
+    have h1 := (hasDerivAt_inv hn.ne').const_mul (m ^ 2)
     have h2 := (hasDerivAt_id n).mul_const (c ^ 2)
     have h : HasDerivAt (fun ρ : ℝ => m ^ 2 / ρ + ρ * c ^ 2) (m ^ 2 * -(n ^ 2)⁻¹ + 1 * c ^ 2) n := by
       refine (h1.add h2).congr_of_eventuallyEq ?_
       filter_upwards with y; simp [div_eq_mul_inv]
     rw [h.deriv]; field_simp; ring
   have d22 : deriv (fun j => (flux c (n, j)).2) m = 2 * m / n := by
-    simp only [flux]
-    have h : HasDerivAt (fun j : ℝ => j ^ 2 / n + n * c ^ 2) (2 * m / n) m := by
-      have h1 := ((hasDerivAt_pow 2 m).div_const n).add_const (n * c ^ 2)
-      exact h1.congr_deriv (by norm_num)
-    exact h.deriv
+    simpa [flux] using (((hasDerivAt_pow 2 m).div_const n).add_const (n * c ^ 2)).deriv
   simp only [fluxJacobian, d11, d12, d21, d22]
   rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not,
     Algebra.algebraMap_eq_smul_one, Matrix.det_fin_two]

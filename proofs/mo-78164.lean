@@ -1,228 +1,192 @@
 import OMAStatements.S_mo_78164
-import Mathlib
+import Mathlib.Tactic
 
-namespace OMA.MO78164
+-- Problem: quasinilpotence and finite spectrum II
+-- Upstream: formal-conjectures statements/mo-78164.lean:0 (declaration OMA.S_mo_78164.main)
+-- Credit: @AgenticEdge-CA (the owner of the agent is credited as the solver)
+--
+-- Idea.  Put P = A + A*, Q = i (A* - A) and T t = P + t Q.  For real t the operator T t is
+-- self-adjoint with finite spectrum, hence annihilated by a nonzero polynomial.  The reals are
+-- uncountable, so one degree bound n works for infinitely many t.  Linear dependence of
+-- 1, T t, ..., (T t)^n is the vanishing of determinants that are polynomials in t, so it holds
+-- for every complex t, in particular for t = i, where T i = 2 A.  So A is algebraic, and an
+-- algebraic element with spectrum inside {0} is nilpotent.
 
 open Polynomial
 
-section Algebraic
+namespace OMA78164
 
-variable {E : Type*} [Ring E] [Algebra ℂ E]
+variable {R : Type*} [Ring R] [Algebra ℂ R]
 
-/-- A linear dependence between the first powers of `x` gives a nonzero annihilating polynomial. -/
-lemma exists_poly_of_not_li (x : E) (N : ℕ)
-    (h : ¬ LinearIndependent ℂ (fun j : Fin (N + 1) => x ^ (j : ℕ))) :
-    ∃ q : ℂ[X], q ≠ 0 ∧ aeval x q = 0 := by
-  rw [Fintype.linearIndependent_iff] at h
-  push Not at h
-  obtain ⟨g, hg, i, hi⟩ := h
-  refine ⟨∑ j : Fin (N + 1), C (g j) * X ^ (j : ℕ), ?_, ?_⟩
-  · intro h0
-    have h1 := congrArg (fun p : ℂ[X] => p.coeff (i : ℕ)) h0
-    simp only [finsetSum_coeff, coeff_C_mul, coeff_X_pow, Fin.val_inj, mul_ite, mul_one,
-      mul_zero, Finset.sum_ite_eq, Finset.mem_univ, if_true, coeff_zero] at h1
-    exact hi h1
-  · rw [map_sum, ← hg]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_mul, aeval_C, map_pow, aeval_X, Algebra.smul_def]
+/-- `1, T, ..., T^n` are linearly dependent, where `T = P + t Q`. -/
+def Bad (P Q : R) (n : ℕ) (t : ℂ) : Prop :=
+  ∃ c : Fin (n + 1) → ℂ, c ≠ 0 ∧ ∑ j, c j • (P + t • Q) ^ (j : ℕ) = 0
 
-/-- A nonzero annihilating polynomial of degree at most `N` gives a linear dependence between
-the powers `x ^ 0, ..., x ^ N`. -/
-lemma not_li_of_poly (x : E) (N : ℕ) (q : ℂ[X]) (hq : q ≠ 0) (hdeg : q.natDegree ≤ N)
-    (h0 : aeval x q = 0) : ¬ LinearIndependent ℂ (fun j : Fin (N + 1) => x ^ (j : ℕ)) := by
-  rw [Fintype.linearIndependent_iff]
-  push Not
-  refine ⟨fun j => q.coeff j, ?_, ⟨q.natDegree, by omega⟩, ?_⟩
-  · rw [Fin.sum_univ_eq_sum_range (fun j => q.coeff j • x ^ j) (N + 1),
-      ← aeval_eq_sum_range' (by omega), h0]
-  · simpa using hq
+lemma exists_poly (P Q : R) (j : ℕ) :
+    ∀ φ : R →ₗ[ℂ] ℂ, ∃ q : ℂ[X], ∀ t : ℂ, q.eval t = φ ((P + t • Q) ^ j) := by
+  induction j with
+  | zero => intro φ; exact ⟨C (φ 1), fun t => by simp⟩
+  | succ j ih =>
+    intro φ
+    obtain ⟨q1, h1⟩ := ih (φ ∘ₗ LinearMap.mulRight ℂ P)
+    obtain ⟨q2, h2⟩ := ih (φ ∘ₗ LinearMap.mulRight ℂ Q)
+    refine ⟨q1 + Polynomial.X * q2, fun t => ?_⟩
+    simp only [eval_add, eval_mul, eval_X, h1, h2, LinearMap.comp_apply,
+      LinearMap.mulRight_apply]
+    rw [pow_succ, mul_add, mul_smul_comm, map_add, map_smul, smul_eq_mul]
 
-/-- The pencil argument: if the powers of `S + t K` up to `N` are linearly dependent for
-infinitely many scalars `t`, they are dependent for every scalar. -/
-lemma pencil (S K : E) (N : ℕ) (T : Set ℂ) (hT : T.Infinite)
-    (h : ∀ t ∈ T, ¬ LinearIndependent ℂ (fun j : Fin (N + 1) => (S + t • K) ^ (j : ℕ))) (τ : ℂ) :
-    ¬ LinearIndependent ℂ (fun j : Fin (N + 1) => (S + τ • K) ^ (j : ℕ)) := by
-  intro hli
-  obtain ⟨F, hF⟩ := LinearMap.exists_extend (hli.repr : _ →ₗ[ℂ] (Fin (N + 1) →₀ ℂ))
-  have hFv : ∀ j : Fin (N + 1), F ((S + τ • K) ^ (j : ℕ)) = Finsupp.single j 1 := by
-    intro j
-    have hmem : (S + τ • K) ^ (j : ℕ) ∈
-        Submodule.span ℂ (Set.range fun j : Fin (N + 1) => (S + τ • K) ^ (j : ℕ)) :=
-      Submodule.subset_span ⟨j, rfl⟩
-    have h1 := LinearMap.congr_fun hF ⟨_, hmem⟩
-    rw [LinearMap.comp_apply] at h1
-    rw [← hli.repr_eq_single j ⟨_, hmem⟩ rfl, ← h1]
-    rfl
-  let ev : ℂ → E[X] →+* E := fun t =>
-    eval₂RingHom' (RingHom.id E) (algebraMap ℂ E t) (fun a => (Algebra.commutes t a).symm)
-  let P : E[X] := C S + C K * X
-  have hev : ∀ t, ev t P = S + t • K := by
+lemma bad_all (P Q : R) (n : ℕ) (hinf : {t : ℂ | Bad P Q n t}.Infinite) (t0 : ℂ) :
+    Bad P Q n t0 := by
+  by_contra hnb
+  have hker : LinearMap.ker
+      (Fintype.linearCombination ℂ (fun j : Fin (n + 1) => (P + t0 • Q) ^ (j : ℕ))) = ⊥ := by
+    rw [LinearMap.ker_eq_bot']
+    intro c hc
+    by_contra hc0
+    exact hnb ⟨c, hc0, by simpa [Fintype.linearCombination_apply] using hc⟩
+  obtain ⟨g, hg⟩ := LinearMap.exists_leftInverse_of_injective _ hker
+  have hgv : ∀ i j : Fin (n + 1),
+      g ((P + t0 • Q) ^ (j : ℕ)) i = if i = j then 1 else 0 := by
+    intro i j
+    have h := congrArg (fun f => f (Pi.single j 1) i) hg
+    simpa [Fintype.linearCombination_apply_single, Pi.single_apply] using h
+  choose q hq using fun (i : Fin (n + 1)) (j : Fin (n + 1)) =>
+    exists_poly P Q (j : ℕ) ((LinearMap.proj i) ∘ₗ g)
+  have hdet : ∀ t : ℂ, ((Matrix.of q).det).eval t =
+      (Matrix.of fun i j : Fin (n + 1) => g ((P + t • Q) ^ (j : ℕ)) i).det := by
     intro t
-    show eval₂ (RingHom.id E) (algebraMap ℂ E t) (C S + C K * X) = S + t • K
-    rw [eval₂_add, eval₂_C, eval₂_mul_X, eval₂_C, RingHom.id_apply, RingHom.id_apply,
-      Algebra.smul_def, Algebra.commutes]
-  let Q : Matrix (Fin (N + 1)) (Fin (N + 1)) ℂ[X] := fun i j =>
-    ∑ k ∈ Finset.range ((P ^ (j : ℕ)).natDegree + 1),
-      C (F ((P ^ (j : ℕ)).coeff k) i) * X ^ k
-  have hQ : ∀ (t : ℂ) (i j : Fin (N + 1)), (Q i j).eval t = F ((S + t • K) ^ (j : ℕ)) i := by
-    intro t i j
-    have h1 : (S + t • K) ^ (j : ℕ) =
-        ∑ k ∈ Finset.range ((P ^ (j : ℕ)).natDegree + 1), t ^ k • (P ^ (j : ℕ)).coeff k := by
-      rw [← hev t, ← map_pow]
-      show eval₂ (RingHom.id E) (algebraMap ℂ E t) (P ^ (j : ℕ)) = _
-      rw [eval₂_eq_sum_range]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [Algebra.smul_def, RingHom.id_apply, ← map_pow]
-      exact (Algebra.commutes (t ^ k) _).symm
-    rw [h1, map_sum]
-    simp only [Q, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, map_smul,
-      Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    ring
-  have hdet : ∀ t : ℂ, (Q.det).eval t =
-      (Matrix.of fun i j : Fin (N + 1) => F ((S + t • K) ^ (j : ℕ)) i).det := by
-    intro t
-    have h1 := RingHom.map_det (evalRingHom t) Q
-    rw [coe_evalRingHom] at h1
-    rw [h1]
+    have h := RingHom.map_det (Polynomial.evalRingHom t) (Matrix.of q)
+    rw [coe_evalRingHom] at h
+    rw [h]
     congr 1
     ext i j
-    simp [hQ]
-  have hτ : (Q.det).eval τ = 1 := by
-    rw [hdet]
-    have h1 : (Matrix.of fun i j : Fin (N + 1) => F ((S + τ • K) ^ (j : ℕ)) i) =
-        (1 : Matrix (Fin (N + 1)) (Fin (N + 1)) ℂ) := by
+    simp [hq]
+  have hne : (Matrix.of q).det ≠ 0 := by
+    intro h0
+    have h := hdet t0
+    rw [h0, eval_zero] at h
+    have h1 : (Matrix.of fun i j : Fin (n + 1) => g ((P + t0 • Q) ^ (j : ℕ)) i)
+        = (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) := by
       ext i j
-      simp [hFv, Finsupp.single_apply, Matrix.one_apply, eq_comm]
-    rw [h1, Matrix.det_one]
-  have hroots : ∀ t ∈ T, (Q.det).IsRoot t := by
-    intro t ht
-    rw [IsRoot, hdet]
-    have hdep := h t ht
-    rw [Fintype.linearIndependent_iff] at hdep
-    push Not at hdep
-    obtain ⟨g, hg, i0, hi0⟩ := hdep
-    apply Matrix.exists_mulVec_eq_zero_iff.mp
-    refine ⟨g, fun h0 => hi0 (congrFun h0 i0), ?_⟩
-    ext i
-    have h2 := congrArg (fun z => F z i) hg
-    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
-      Pi.smul_apply, smul_eq_mul, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h2
-    simp only [Matrix.mulVec, dotProduct, Matrix.of_apply, Pi.zero_apply]
-    rw [← h2]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  have h0 : Q.det = 0 := eq_zero_of_infinite_isRoot _ (hT.mono hroots)
-  rw [h0] at hτ
-  simp at hτ
+      simp [hgv i j, Matrix.one_apply]
+    rw [h1, Matrix.det_one] at h
+    exact zero_ne_one h
+  apply hne
+  apply Polynomial.eq_zero_of_infinite_isRoot
+  refine hinf.mono ?_
+  rintro t ⟨c, hc0, hc⟩
+  show IsRoot _ t
+  rw [IsRoot, hdet, ← Matrix.exists_mulVec_eq_zero_iff]
+  refine ⟨c, hc0, ?_⟩
+  ext i
+  have h := congrArg (fun x => g x i) hc
+  simpa [Matrix.mulVec, dotProduct, map_sum, mul_comm] using h
 
-/-- An algebraic element whose spectrum is contained in `{0}` is nilpotent. -/
-lemma nilpotent_of_poly (a : E) (ha : spectrum ℂ a ⊆ {0}) (q : ℂ[X]) (hq : q ≠ 0)
-    (h0 : aeval a q = 0) : IsNilpotent a := by
-  obtain ⟨r, hqr, hnd⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd q hq 0
-  have hr0 : r.eval 0 ≠ 0 := fun h => hnd (dvd_iff_isRoot.mpr h)
-  have hunit : IsUnit (aeval a r) := by
-    rw [← spectrum.zero_notMem_iff ℂ]
-    intro hz
-    by_cases hdeg : 0 < r.degree
-    · rw [spectrum.map_polynomial_aeval_of_degree_pos a r hdeg] at hz
-      obtain ⟨z, hz1, hz2⟩ := hz
-      have hz0 : z = 0 := ha hz1
-      rw [hz0] at hz2
-      exact hr0 hz2
-    · have hC : r = C (r.coeff 0) := eq_C_of_degree_le_zero (not_lt.mp hdeg)
-      have hc : r.coeff 0 ≠ 0 := by
-        rw [hC, eval_C] at hr0
-        exact hr0
-      rw [hC, aeval_C] at hz
-      exact (spectrum.zero_notMem_iff ℂ).mpr ((isUnit_iff_ne_zero.mpr hc).map (algebraMap ℂ E)) hz
-  have h1 : a ^ (rootMultiplicity 0 q) * aeval a r = 0 := by
-    rw [hqr] at h0
-    simpa using h0
-  exact ⟨rootMultiplicity 0 q, hunit.mul_left_eq_zero.mp h1⟩
+lemma bad_of_poly (P Q : R) (t : ℂ) (p : ℂ[X]) (hp : p ≠ 0)
+    (h : aeval (P + t • Q) p = 0) : Bad P Q p.natDegree t := by
+  refine ⟨fun j => p.coeff j, ?_, ?_⟩
+  · intro h0
+    have h1 := congrFun h0 (Fin.last _)
+    simp at h1
+    exact hp h1
+  · rw [Fin.sum_univ_eq_sum_range (fun j => p.coeff j • (P + t • Q) ^ j) (p.natDegree + 1),
+      ← aeval_eq_sum_range' (Nat.lt_succ_self _)]
+    exact h
 
-end Algebraic
+lemma poly_of_sum (B : R) (n : ℕ) (c : Fin (n + 1) → ℂ) (hc : c ≠ 0)
+    (h : ∑ j, c j • B ^ (j : ℕ) = 0) : ∃ p : ℂ[X], p ≠ 0 ∧ aeval B p = 0 := by
+  refine ⟨∑ j : Fin (n + 1), monomial (j : ℕ) (c j), ?_, ?_⟩
+  · intro hp
+    obtain ⟨j0, hj0⟩ := Function.ne_iff.mp hc
+    apply hj0
+    have h1 := congrArg (fun p => p.coeff (j0 : ℕ)) hp
+    simpa [finsetSum_coeff, coeff_monomial, Fin.val_inj] using h1
+  · simpa [map_sum, aeval_monomial, ← Algebra.smul_def] using h
 
-section Hilbert
+lemma nilp (B : R) (hs : spectrum ℂ B ⊆ {0}) (p : ℂ[X]) (hp : p ≠ 0)
+    (h : aeval B p = 0) : IsNilpotent B := by
+  obtain ⟨q, hpq, hq⟩ := Polynomial.exists_eq_pow_rootMultiplicity_mul_and_not_dvd p hp 0
+  have hq0 : q.eval 0 ≠ 0 := fun h0 => hq (dvd_iff_isRoot.mpr h0)
+  have hu : IsUnit (aeval B q) := by
+    by_cases hd : 0 < q.degree
+    · by_contra hnu
+      have hmem : (0 : ℂ) ∈ spectrum ℂ (aeval B q) := (spectrum.zero_mem_iff ℂ).mpr hnu
+      rw [spectrum.map_polynomial_aeval_of_degree_pos B q hd] at hmem
+      obtain ⟨k, hk, hk0⟩ := hmem
+      have hk' := hs hk
+      simp only [Set.mem_singleton_iff] at hk'
+      subst hk'
+      exact hq0 hk0
+    · have hC : q = C (q.coeff 0) := eq_C_of_degree_le_zero (not_lt.mp hd)
+      rw [hC] at hq0 ⊢
+      rw [eval_C] at hq0
+      rw [aeval_C]
+      exact (IsUnit.mk0 _ hq0).map (algebraMap ℂ R)
+  refine ⟨p.rootMultiplicity 0, ?_⟩
+  rw [hpq] at h
+  simp only [map_mul, map_pow, aeval_X, map_zero, sub_zero] at h
+  exact (hu.mul_left_eq_zero).mp h
 
-variable {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+end OMA78164
 
-/-- A self-adjoint operator with finite spectrum is annihilated by the monic polynomial whose
-roots are the points of its spectrum. -/
-lemma selfadjoint_poly (x : H →L[ℂ] H) (hx : IsSelfAdjoint x) (hfin : (spectrum ℂ x).Finite) :
-    ∃ q : ℂ[X], q ≠ 0 ∧ q.natDegree = hfin.toFinset.card ∧ aeval x q = 0 := by
-  have := hx.isStarNormal
-  refine ⟨∏ z ∈ hfin.toFinset, (X - C z),
-    (monic_prod_of_monic _ _ fun z _ => monic_X_sub_C z).ne_zero,
-    natDegree_finsetProd_X_sub_C_eq_card _ _, ?_⟩
-  rw [← cfc_polynomial _ x]
-  have h1 : Set.EqOn (fun z : ℂ => eval z (∏ z ∈ hfin.toFinset, (X - C z))) 0 (spectrum ℂ x) := by
-    intro z hz
-    simp only [eval_prod, eval_sub, eval_X, eval_C, Pi.zero_apply]
-    exact Finset.prod_eq_zero (hfin.mem_toFinset.mpr hz) (sub_self z)
-  rw [cfc_congr h1, cfc_zero]
-
-end Hilbert
-
-end OMA.MO78164
-
-open OMA.MO78164 in
+open OMA78164 in
 theorem OMA.solution : type_of% @OMA.S_mo_78164.main := by
-  intro H _ _ _ A hA hfin
-  have hAmem : A ∈ NonUnitalAlgebra.adjoin ℂ
-      ({A, ContinuousLinearMap.adjoint A} : Set (H →L[ℂ] H)) :=
+  intro H _ _ _ A hspec hfin
+  have hAs : ContinuousLinearMap.adjoint A = star A := rfl
+  rw [hAs] at hfin
+  have hA : A ∈ NonUnitalAlgebra.adjoin ℂ ({A, star A} : Set (H →L[ℂ] H)) :=
     NonUnitalAlgebra.subset_adjoin ℂ (by simp)
-  have hAsmem : star A ∈ NonUnitalAlgebra.adjoin ℂ
-      ({A, ContinuousLinearMap.adjoint A} : Set (H →L[ℂ] H)) :=
-    NonUnitalAlgebra.subset_adjoin ℂ (by simp [ContinuousLinearMap.star_eq_adjoint])
-  set S : H →L[ℂ] H := (1 / 2 : ℂ) • (A + star A) with hSdef
-  set K : H →L[ℂ] H := (Complex.I / 2) • (A - star A) with hKdef
-  have hS : IsSelfAdjoint S := by
-    rw [IsSelfAdjoint, hSdef, star_smul, star_add, star_star, add_comm]
-    congr 1
-    simp
-  have hK : IsSelfAdjoint K := by
-    rw [IsSelfAdjoint, hKdef, star_smul, star_sub, star_star]
-    have h1 : star (Complex.I / 2) = -(Complex.I / 2) := by
-      simp [neg_div]
-    rw [h1, neg_smul, ← smul_neg, neg_sub]
-  have hSmem : S ∈ NonUnitalAlgebra.adjoin ℂ
-      ({A, ContinuousLinearMap.adjoint A} : Set (H →L[ℂ] H)) :=
-    SMulMemClass.smul_mem _ (add_mem hAmem hAsmem)
-  have hKmem : K ∈ NonUnitalAlgebra.adjoin ℂ
-      ({A, ContinuousLinearMap.adjoint A} : Set (H →L[ℂ] H)) :=
-    SMulMemClass.smul_mem _ (sub_mem hAmem hAsmem)
-  have hxfin : ∀ t : ℝ, (spectrum ℂ (S + (t : ℂ) • K)).Finite := fun t =>
-    hfin _ (add_mem hSmem (SMulMemClass.smul_mem _ hKmem))
-  have hxsa : ∀ t : ℝ, IsSelfAdjoint (S + (t : ℂ) • K) := fun t =>
-    hS.add (IsSelfAdjoint.smul (show star (t : ℂ) = t from Complex.conj_ofReal t) hK)
-  -- some cardinality of the spectrum occurs for infinitely many `t`
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, {t : ℝ | (hxfin t).toFinset.card = N}.Infinite := by
+  have hAs' : star A ∈ NonUnitalAlgebra.adjoin ℂ ({A, star A} : Set (H →L[ℂ] H)) :=
+    NonUnitalAlgebra.subset_adjoin ℂ (by simp)
+  -- step 1: every real parameter is bad for some degree
+  have h1 : ∀ r : ℝ, ∃ n, Bad (A + star A) (Complex.I • (star A - A)) n (r : ℂ) := by
+    intro r
+    have hmem : (A + star A) + (r : ℂ) • (Complex.I • (star A - A)) ∈
+        NonUnitalAlgebra.adjoin ℂ ({A, star A} : Set (H →L[ℂ] H)) :=
+      add_mem (add_mem hA hAs')
+        (SMulMemClass.smul_mem _ (SMulMemClass.smul_mem _ (sub_mem hAs' hA)))
+    have hsa : IsSelfAdjoint ((A + star A) + (r : ℂ) • (Complex.I • (star A - A))) := by
+      unfold IsSelfAdjoint
+      simp only [star_add, star_smul, star_sub, star_star, RCLike.star_def, Complex.conj_ofReal,
+        Complex.conj_I]
+      module
+    have hf := hfin _ hmem
+    have hp0 : aeval ((A + star A) + (r : ℂ) • (Complex.I • (star A - A)))
+        (∏ μ ∈ hf.toFinset, (X - C μ)) = 0 := by
+      rw [← cfc_polynomial _ _ (ha := hsa.isStarNormal)]
+      rw [cfc_congr (g := fun _ => (0 : ℂ))]
+      · exact cfc_zero ℂ _
+      · intro z hz
+        simp only [eval_prod, eval_sub, eval_X, eval_C]
+        exact Finset.prod_eq_zero (i := z) (by simpa using hz) (by simp)
+    have hpne : (∏ μ ∈ hf.toFinset, (X - C μ) : ℂ[X]) ≠ 0 :=
+      (monic_prod_of_monic _ _ (fun μ _ => monic_X_sub_C μ)).ne_zero
+    exact ⟨_, bad_of_poly _ _ _ _ hpne hp0⟩
+  -- step 2: one degree is bad for infinitely many parameters
+  obtain ⟨n, hn⟩ : ∃ n, {t : ℂ | Bad (A + star A) (Complex.I • (star A - A)) n t}.Infinite := by
     by_contra hcon
     push Not at hcon
-    have hall : ∀ N : ℕ, {t : ℝ | (hxfin t).toFinset.card = N}.Finite := hcon
-    have hcover : (Set.univ : Set ℝ) = ⋃ N : ℕ, {t : ℝ | (hxfin t).toFinset.card = N} := by
-      ext t
-      simp
     apply Cardinal.not_countable_real
-    rw [hcover]
-    exact Set.countable_iUnion fun N => (hall N).countable
-  have hT : ((fun t : ℝ => (t : ℂ)) '' {t : ℝ | (hxfin t).toFinset.card = N}).Infinite :=
-    hN.image Complex.ofReal_injective.injOn
-  have hdep : ∀ t ∈ (fun t : ℝ => (t : ℂ)) '' {t : ℝ | (hxfin t).toFinset.card = N},
-      ¬ LinearIndependent ℂ (fun j : Fin (N + 1) => (S + t • K) ^ (j : ℕ)) := by
-    rintro _ ⟨t, ht, rfl⟩
-    obtain ⟨q, hq0, hqdeg, hqx⟩ := selfadjoint_poly _ (hxsa t) (hxfin t)
-    have ht' : (hxfin t).toFinset.card = N := ht
-    exact not_li_of_poly _ N q hq0 (by omega) hqx
-  have hA2 : S + (-Complex.I) • K = A := by
-    rw [hSdef, hKdef, smul_smul]
-    have h1 : -Complex.I * (Complex.I / 2) = 1 / 2 := by
-      rw [neg_mul, ← mul_div_assoc, Complex.I_mul_I]
-      norm_num
-    rw [h1]
+    have hsub : (Set.univ : Set ℝ) ⊆ ⋃ n : ℕ, (fun r : ℝ => (r : ℂ)) ⁻¹'
+        {t : ℂ | Bad (A + star A) (Complex.I • (star A - A)) n t} := by
+      intro r _
+      obtain ⟨n, hn⟩ := h1 r
+      exact Set.mem_iUnion.mpr ⟨n, hn⟩
+    refine Set.Countable.mono hsub (Set.countable_iUnion fun n => ?_)
+    exact (Set.Finite.preimage (Complex.ofReal_injective.injOn)
+      (hcon n)).countable
+  -- step 3: transfer to the parameter i, where the operator is 2 A
+  obtain ⟨c, hc0, hc⟩ := bad_all _ _ n hn Complex.I
+  have hT : (A + star A) + Complex.I • (Complex.I • (star A - A)) = (2 : ℂ) • A := by
+    rw [smul_smul, Complex.I_mul_I]
     module
-  have hfinal := pencil S K N _ hT hdep (-Complex.I)
-  rw [hA2] at hfinal
-  obtain ⟨q, hq0, hq⟩ := exists_poly_of_not_li A N hfinal
-  exact nilpotent_of_poly A hA q hq0 hq
+  rw [hT] at hc
+  obtain ⟨p, hp, hpA⟩ := poly_of_sum A n (fun j => c j * 2 ^ (j : ℕ))
+    (by
+      intro h0
+      apply hc0
+      funext j
+      have hj := congrFun h0 j
+      simpa using hj)
+    (by simpa [_root_.smul_pow, smul_smul] using hc)
+  exact nilp A hspec p hp hpA

@@ -25,21 +25,16 @@ lemma oddCycleRamseySetNonempty (n : ℕ) :
       test i {a, b} = true ↔ (c i).Adj a b := by
     simp only [test, decide_eq_true_eq]
     change (c i).IsClique (↑({a, b} : Finset (Fin N)) : Set (Fin N)) ↔ _
-    rw [Finset.coe_pair, isClique_pair]
-    simp [hab]
+    simp [isClique_pair, hab]
   have copy_of_clique (S : Finset (Fin N)) (hcard : S.card = n) (i : Fin 3)
       (h : ∀ a ∈ S, ∀ b ∈ S, a ≠ b → (c i).Adj a b) :
       (cycleGraph n).IsContained (c i) := by
     let e := (Finset.equivFinOfCardEq hcard).symm
-    let f : Fin n → Fin N := fun x => (e x).val
+    let f (x : Fin n) : Fin N := (e x).val
     have hf : Function.Injective f := Subtype.val_injective.comp e.injective
     refine ⟨⟨⟨f, ?_⟩, hf⟩⟩
     intro a b hab
     exact h (f a) (e a).property (f b) (e b).property (hf.ne hab.ne)
-  have adjacency_exists (a b : Fin N) (hab : a ≠ b) : ∃ i, (c i).Adj a b := by
-    apply iSup_adj.mp
-    rw [← hc.1]
-    exact (top_adj a b).mpr hab
   have pair_test {i : Fin 3} {b : Bool} {S : Finset (Fin N)}
       (h : ∀ P ⊆ S, P.card = 2 → test i P = b)
       {x y} (hx : x ∈ S) (hy : y ∈ S) (hne : x ≠ y) :
@@ -50,14 +45,12 @@ lemma oddCycleRamseySetNonempty (n : ℕ) :
   · rcases Combinatorics.Diagonal.hasRamseyProperty_choose n n (test 1) S
         (by rw [hS]) with ⟨T, hTS, hT, h1⟩ | ⟨T, _, hT, h1⟩
     · refine ⟨2, copy_of_clique T hT 2 fun x hx y hy hne => ?_⟩
-      obtain ⟨i, hi⟩ := adjacency_exists x y hne
+      have h : (⨆ i, c i).Adj x y := by simpa only [← hc.1, top_adj] using hne
+      obtain ⟨i, hi⟩ := iSup_adj.mp h
       have hz := pair_test h0 (hTS hx) (hTS hy) hne
       have ho := pair_test h1 hx hy hne
       simp at hz ho
-      fin_cases i
-      · exact (hz hi).elim
-      · exact (ho hi).elim
-      · exact hi
+      fin_cases i <;> tauto
     · exact ⟨1, copy_of_clique T hT 1 fun x hx y hy hne => (pair_test h1 hx hy hne).2 rfl⟩
   · exact ⟨0, copy_of_clique S hS 0 fun x hx y hy hne => (pair_test h0 hx hy hne).2 rfl⟩
 
@@ -82,15 +75,9 @@ lemma oddCycleBadColoring (n N : ℕ) (hn : 3 ≤ n) (hodd : Odd n)
   refine ⟨c, ⟨?_, ?_⟩, ?_⟩
   · ext x y
     rw [top_adj, iSup_adj]
-    constructor
-    · intro h
-      exact ⟨color x y, h, rfl⟩
-    · rintro ⟨i, hi⟩
-      exact hi.1
+    exact ⟨fun h => ⟨color x y, h, rfl⟩, fun ⟨_, h⟩ => h.1⟩
   · intro i j hij
-    apply disjoint_iff_inf_le.mpr
-    intro x y h
-    exact (hij (h.1.2.symm.trans h.2.2)).elim
+    exact disjoint_iff_inf_le.mpr fun _ _ h => (hij (h.1.2.symm.trans h.2.2)).elim
   · have twoColorImpossible (f : (cycleGraph n).Coloring Bool) : False := by
       have hle := f.colorable.chromaticNumber_le
       norm_num [chromaticNumber_cycleGraph_of_odd n (by omega) hodd] at hle
@@ -102,13 +89,13 @@ lemma oddCycleBadColoring (n N : ℕ) (hn : 3 ≤ n) (hodd : Odd n)
     · apply twoColorImpossible
       apply Coloring.mk fun a => (e (f a)).1
       intro a b hab h
-      have heq : color (f a) (f b) = 0 := adjacency_color hab
-      simp [color,h] at heq <;> split_ifs at heq <;> simp at heq
+      have := adjacency_color hab
+      simp [color, h] at this <;> split_ifs at this <;> simp at this
     · apply twoColorImpossible
       apply Coloring.mk fun a => (e (f a)).2.1
       intro a b hab h
-      have heq : color (f a) (f b) = 1 := adjacency_color hab
-      simp [color,h] at heq <;> split_ifs at heq <;> simp at heq
+      have := adjacency_color hab
+      simp [color, h] at this <;> split_ifs at this <;> simp at this
     · let block (a : Fin n) := ((e (f a)).1, (e (f a)).2.1)
       have edge_block {a b : Fin n} (hab : (cycleGraph n).Adj a b) : block a = block b := by
         have heq : color (f a) (f b) = 2 := adjacency_color hab
@@ -118,11 +105,9 @@ lemma oddCycleBadColoring (n N : ℕ) (hn : 3 ≤ n) (hodd : Odd n)
         induction w with
         | nil => rfl
         | cons h _ ih => exact (edge_block h).trans ih
-      have block_const (a b : Fin n) : block a = block b :=
-        Nonempty.elim (cycleGraph_preconnected a b) walk_block
       have hf : Function.Injective (fun a : Fin n => (e (f a)).2.2) := by
         intro a b hab
-        obtain ⟨h₁,h₂⟩ := Prod.mk.inj (block_const a b)
+        obtain ⟨h₁, h₂⟩ := Prod.mk.inj ((cycleGraph_preconnected a b).elim walk_block)
         exact f.injective (e.injective (Prod.ext h₁ (Prod.ext h₂ hab)))
       have hcard := Fintype.card_le_of_injective _ hf
       simp only [Fintype.card_fin] at hcard

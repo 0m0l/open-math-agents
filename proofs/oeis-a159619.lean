@@ -3,27 +3,19 @@ import Mathlib.Tactic
 
 open OMA.S_oeis_a159619
 
-lemma h {s : Set ℕ} {k : ℕ} (hk : k ∈ s) (ho : ∀ m < k, m ∉ s) : sInf s = k :=
-  (Nat.sInf_le hk).antisymm (not_lt.mp fun lt => ho _ lt (Nat.sInf_mem ⟨k, hk⟩))
-
-lemma v1 : a026491 1 = 4 := by
-  rw [a026491]; apply h
-  · decide
-  · intro m hm; interval_cases m <;> decide
-
-lemma v2 : a026491 2 = 5 := by
-  rw [a026491, v1]; apply h
-  · decide
-  · intro m hm ⟨_, _⟩; omega
-
-lemma v3 : a026491 3 = 8 := by
-  rw [a026491, v2]; apply h
-  · decide
-  · intro m hm ⟨hi, he⟩
-    have : m = 6 ∨ m = 7 := by omega
-    rcases this with rfl | rfl <;> simp [a001285, thueBlock] at he
+lemma OMA.A159619Proof.h {s : Set ℕ} {k : ℕ} (hk : k ∈ s) (h : ∀ m < k, m ∉ s) : sInf s = k :=
+  (Nat.sInf_le hk).antisymm (not_lt.1 fun hk' => h _ hk' (Nat.sInf_mem ⟨k, hk⟩))
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a159619.main) := by
-  intro H
-  have := H 1 le_rfl
-  norm_num [a, v3] at this
+  have v1 : a026491 1 = 4 := ?_
+  have v2 : a026491 2 = 5 := ?_
+  have v3 : a026491 3 = 8 := ?_
+  · intro h
+    have h1 := h 1 (by norm_num)
+    rw [v3] at h1
+    norm_num [a] at h1
+  all_goals
+    rw [a026491]
+    try simp only [*]
+    apply OMA.A159619Proof.h <;> try intro n hn; interval_cases n
+    all_goals norm_num [a001285, thueBlock, a026491]

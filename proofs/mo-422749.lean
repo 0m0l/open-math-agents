@@ -8,6 +8,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_422749.main := by
   intro c m hc
   have hp : 0 < (1 + c ^ 2) ^ m := by positivity
   refine ⟨hp, ?_, ?_⟩
-  · have := Nat.mul_lt_mul_of_pos_right hc hp
-    simpa using this
+  · aesop
   · ring

@@ -2,32 +2,12 @@ import OMAStatements.S_arxiv_2003_14233
 
 open Filter
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2003_14233.main := by
-  intro G grundy bchrom
-  classical
-  constructor
-  · rintro ⟨f, hf⟩ s hs
-    apply tendsto_atTop.2
-    intro k
-    let M := (Finset.range k).sup f
-    filter_upwards [tendsto_atTop.1 hs (M + 1)] with n hn
-    by_contra! h
-    have hsup : f (bchrom (s n)) ≤ M :=
-      Finset.le_sup (Finset.mem_range.2 h)
-    have := hf (s n)
-    omega
-  · intro h
-    have hb (k : ℕ) : ∃ m, ∀ g, bchrom g = k → grundy g ≤ m := by
-      by_contra! H
-      choose s hs using H
-      have hg : Tendsto (fun n => grundy (s n)) atTop atTop := by
-        apply tendsto_atTop.2
-        intro k
-        filter_upwards [eventually_ge_atTop k] with n hn
-        exact hn.trans (hs n).2.le
-      have ht := tendsto_atTop.1 (h s hg) (k + 1)
-      obtain ⟨n, hn⟩ := ht.exists
-      rw [(hs n).1] at hn
-      omega
-    choose f hf using hb
-    exact ⟨f, fun g => hf (bchrom g) g rfl⟩
+-- (->) f o bchrom o s tends to infinity, and comap f atTop <= atTop on N (cofinite), so bchrom o s does.
+-- (<-) per-k bound by contradiction: a sequence with constant bchrom k and grundy > n contradicts h.
+theorem OMA.solution : type_of% @OMA.S_arxiv_2003_14233.main := fun _ a b =>
+  ⟨fun ⟨f, h⟩ s q => (tendsto_atTop_mono (fun n => h _) q).of_tendsto_comp (Nat.cofinite_eq_atTop ▸ comap_cofinite_le f),
+  fun h => by
+    choose f r using fun k => by_contra fun (H : ¬∃ m, ∀ g, b g = k → a g ≤ m) => by
+      choose s q using by simpa using H
+      exact not_tendsto_const_atTop k _ ((h s (tendsto_atTop_mono (q · |>.2.le) tendsto_id)).congr (q · |>.1))
+    exact ⟨f, (r _ · rfl)⟩⟩

@@ -1,24 +1,19 @@
 import OMAReductions.R_oeis_a326410_R1
 
-/-! Count prime neighbors using the given injective enumeration of the eight cells. -/
-
-open OMA.S_oeis_a326410
-
 theorem OMA.solution : OMA.R_oeis_a326410_R1.H3 := by
-  intro n hn v hv hpos hbound hadj
-  classical
-  let indices := Finset.univ.filter fun i : Fin 8 => (v i).Prime
-  have labels :
-      (Finset.range (4 * n + 10)).filter (fun m => 1 ≤ m ∧ m.Prime ∧ adj m n) =
-        indices.image v := by
+  intro n hn v hinj hpos hsmall hadj
+  unfold OMA.S_oeis_a326410.a
+  rw [if_neg hn]
+  congr 1
+  have hset : ((Finset.range (4 * n + 10)).filter
+      (fun m => 1 ≤ m ∧ m.Prime ∧ OMA.S_oeis_a326410.adj m n)) =
+      (Finset.univ.filter fun i => (v i).Prime).image v := by
     ext m
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image, Finset.mem_univ, true_and]
     constructor
-    · intro hm
-      obtain ⟨_, _, hp, ha⟩ := Finset.mem_filter.mp hm
-      obtain ⟨i, rfl⟩ := (hadj m).mp ha
-      exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩, rfl⟩
-    · intro hm
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hm
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (hbound i), hpos i,
-        (Finset.mem_filter.mp hi).2, (hadj _).mpr ⟨i, rfl⟩⟩
-  simp only [a, if_neg hn, labels, Finset.card_image_of_injective _ hv, indices]
+    · rintro ⟨-, -, hp, ha⟩
+      obtain ⟨i, rfl⟩ := (hadj m).1 ha
+      exact ⟨i, hp, rfl⟩
+    · rintro ⟨i, hp, rfl⟩
+      exact ⟨hsmall i, hpos i, hp, (hadj (v i)).2 ⟨i, rfl⟩⟩
+  rw [hset, Finset.card_image_of_injective _ hinj]

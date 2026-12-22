@@ -34,26 +34,18 @@ CodeWhale44. The smooth-number reciprocal estimate comes from Erdos1052C7.
 -/
 
 namespace CodeWhale44.LowClosure
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 inductive Table where
   | leaf
   | node (key mark : Nat) (left right : Table)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookup : Table → Nat → Nat
   | .leaf, _ => 0
   | .node k m l r, n => if n < k then lookup l n else if n = k then m else lookup r n
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def marks : Table → List Nat
   | .leaf => []
   | .node k m l r => marks l ++ (if m = 1 then [k] else []) ++ marks r
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem lookup_one {t : Table} {q : Nat} (h : lookup t q = 1) : q ∈ marks t := by
   induction t with
@@ -68,27 +60,17 @@ theorem lookup_one {t : Table} {q : Nat} (h : lookup t q = 1) : q ∈ marks t :=
         subst q
         exact Or.inl (Or.inr (by simp [h]))
       · exact Or.inr (ir h)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def small : List Nat := [3,5,7,11,13,17,19,23,29,31,37]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 def proper (q f : Nat) : Bool := decide (2 ≤ f ∧ f < q ∧ f ∣ q)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 theorem prime_proper {q f} (hq : Nat.Prime q) : proper q f = false := by
   simp only [proper,decide_eq_false_iff_not]
   rintro ⟨h,h',d⟩
   exact Nat.not_prime_of_dvd_of_lt d h h' hq
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def allowed (t : Table) (q : Nat) : Bool :=
   decide (q < 41348 ∨ q % 3 = 2 ∨ q = 65537 ∨ q = 2478250459649 ∨ q = 9113387193240421672340993) ||
     small.any (proper q) || (let f := lookup t q; decide (f=1) || proper q f)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem prime_allowed {t q} (hq : Nat.Prime q) (floor : 41348 ≤ q)
     (class3 : q % 3 ≠ 2) (hZ : q ≠ 65537) (hP : q ≠ 2478250459649)
@@ -98,22 +80,16 @@ theorem prime_allowed {t q} (hq : Nat.Prime q) (floor : 41348 ≤ q)
   apply lookup_one
   simpa [allowed,no,noSmall,prime_proper hq] using h
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 /-- Products of distinct selected entries from a sorted list, up to a fixed cap. -/
 def products : List Nat → Nat → List Nat
   | [], _ => [1]
   | q::qs, cap => if cap < q then [1] else
       products qs cap ++ (products qs (cap/q)).map (q * ·)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def collect : List Nat → Nat → Nat → List Nat → List Nat
   | [], _, z, acc => z::acc
   | q::qs, cap, z, acc => if cap < q then z::acc else
       collect qs cap z (collect qs (cap/q) (z*q) acc)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem collect_eq (qs : List Nat) (cap z : Nat) (acc : List Nat) :
     collect qs cap z acc = (products qs cap).map (z * ·) ++ acc := by
@@ -124,20 +100,14 @@ theorem collect_eq (qs : List Nat) (cap z : Nat) (acc : List Nat) :
     · simp [collect,products,h]
     · simp [collect,products,h,ih,List.map_append,List.map_map,Function.comp_def,
         Nat.mul_assoc,List.append_assoc]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem collect_one (qs : List Nat) (cap : Nat) : collect qs cap 1 [] = products qs cap := by
   simpa using collect_eq qs cap 1 []
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem prod_pos {ds : List Nat} (h : ∀ p ∈ ds, 0 < p) : 0 < ds.prod := by
   induction ds with
   | nil => simp
   | cons p ps ih => exact Nat.mul_pos (h p (by simp)) (ih (fun x hx => h x (by simp [hx])))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem small_product {ds qs : List Nat} (hs : ds.Sublist qs)
     (pos : ∀ q ∈ qs, 0 < q) (sorted : qs.Pairwise (· ≤ ·)) {cap : Nat}
@@ -166,560 +136,282 @@ theorem small_product {ds qs : List Nat} (hs : ds.Sublist qs)
     refine List.mem_append_right _ (List.mem_map.mpr ⟨ds.prod, ?_, rfl⟩)
     apply ih (fun d hd => pos d (List.mem_cons_of_mem q hd)) (List.pairwise_cons.mp sorted).2
     exact (Nat.le_div_iff_mul_le pq).mpr (by simpa [Nat.mul_comm] using bound)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart1 : Table := (.node 262147 1 (.node 3967 1 (.node 19 1 (.node 5 1 (.node 3 1 .leaf .leaf) (.node 7 1 .leaf .leaf)) (.node 223 1 (.node 31 1 .leaf .leaf) (.node 607 1 .leaf .leaf))) (.node 131071 1 (.node 19423 1 (.node 8191 1 .leaf .leaf) (.node 126943 1 .leaf .leaf)) (.node 262111 1 (.node 155383 1 .leaf .leaf) .leaf))) (.node 1769281 1 (.node 1048447 1 (.node 524287 1 (.node 524221 1 .leaf .leaf) (.node 1015543 211 .leaf .leaf)) (.node 1243063 89 (.node 1048573 1 .leaf .leaf) .leaf)) (.node 4194271 1 (.node 2096893 1 (.node 2031103 1 .leaf .leaf) (.node 4193767 41 .leaf .leaf)) (.node 7077127 1 (.node 4194367 53 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart2 : Table := (.node 28308493 1 (.node 16248823 1 (.node 14154247 1 (.node 8388703 2017 (.node 8388607 47 .leaf .leaf) (.node 8662657 1 .leaf .leaf)) (.node 16248703 1 (.node 14154253 197 .leaf .leaf) .leaf)) (.node 16777183 1 (.node 16775167 1531 (.node 16775071 1447 .leaf .leaf) (.node 16777087 71 .leaf .leaf)) (.node 17325313 1 (.node 16777471 3079 .leaf .leaf) .leaf))) (.node 58459003 839 (.node 39778303 2693 (.node 33554167 1 (.node 33550207 761 .leaf .leaf) (.node 34650631 97 .leaf .leaf)) (.node 56616991 1 (.node 56616577 59 .leaf .leaf) .leaf)) (.node 116916223 1 (.node 67108351 1 (.node 64987393 149 .leaf .leaf) (.node 113234047 461 .leaf .leaf)) (.node 129989623 2239 (.node 116917561 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart3 : Table := (.node 616408327 1 (.node 452936191 1 (.node 226468063 5783 (.node 134219263 47 (.node 134216671 229 .leaf .leaf) (.node 226466311 3041 .leaf .leaf)) (.node 259979263 1 (.node 233803903 1 .leaf .leaf) (.node 277205023 1 .leaf .leaf))) (.node 536866807 1 (.node 519962623 1 (.node 467606023 3347 .leaf .leaf) (.node 536803327 5197 .leaf .leaf)) (.node 554410111 1 (.node 536870911 233 .leaf .leaf) .leaf))) (.node 935340487 79 (.node 905872381 79 (.node 905871871 2089 (.node 636452863 1 .leaf .leaf) (.node 905871937 47 .leaf .leaf)) (.node 935328007 113 (.node 935214277 269 .leaf .leaf) .leaf)) (.node 1073733343 1 (.node 1039917313 1 (.node 1039798303 89 .leaf .leaf) (.node 1073604607 43 .leaf .leaf)) (.node 1073758207 1 (.node 1073733631 8941 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart4 : Table := (.node 2147254267 47 (.node 1870680991 73 (.node 1870429447 23593 (.node 1272750343 1 (.node 1232808721 277 .leaf .leaf) (.node 1811743711 41 .leaf .leaf)) (.node 1870654231 6917 (.node 1870431223 47 .leaf .leaf) .leaf)) (.node 2079874297 1 (.node 2079833983 1 (.node 2079588673 25463 .leaf .leaf) (.node 2079834103 4021 .leaf .leaf)) (.node 2147213311 71 (.node 2147205121 1 .leaf .leaf) .leaf))) (.node 3623487487 379 (.node 3156397303 1 (.node 2147483647 1 (.node 2147477503 1 .leaf .leaf) (.node 2465633311 101 .leaf .leaf)) (.node 3623487103 11083 (.node 3623460991 197 .leaf .leaf) .leaf)) (.node 4028663047 83 (.node 3741312031 107 (.node 3740857111 43 .leaf .leaf) (.node 3741361951 1 .leaf .leaf)) (.node 4159698943 79 (.node 4159668223 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart5 : Table := (.node 7481717791 43 (.node 4435252351 19379 (.node 4294443007 33601 (.node 4293902401 199 (.node 4159764463 1 .leaf .leaf) (.node 4294436863 21407 .leaf .leaf)) (.node 4294967293 9241 (.node 4294959103 59 .leaf .leaf) (.node 4295032831 1 .leaf .leaf))) (.node 5091622903 3623 (.node 4931234887 421 (.node 4435280383 20479 .leaf .leaf) (.node 5091590143 1 .leaf .leaf)) (.node 7246979071 43 (.node 7246974463 1 .leaf .leaf) .leaf))) (.node 8319378181 101 (.node 7482723967 1 (.node 7482616927 1 (.node 7482579463 383 .leaf .leaf) (.node 7482723901 41 .leaf .leaf)) (.node 8318320903 53 (.node 7727089597 255517 .leaf .leaf) .leaf)) (.node 8588869633 1447 (.node 8319497191 7027 (.node 8319401983 353 .leaf .leaf) (.node 8587788421 151 .leaf .leaf)) (.node 8589017071 1 (.node 8588877823 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart6 : Table := (.node 15454180087 1 (.node 14037475453 67 (.node 10183245823 27823 (.node 8590196737 401 (.node 8589868927 761 .leaf .leaf) (.node 10181937223 227 .leaf .leaf)) (.node 12625594567 373 (.node 10183362361 67 .leaf .leaf) .leaf)) (.node 14965248127 73 (.node 14493951007 701 (.node 14492188861 41 .leaf .leaf) (.node 14963364223 41 .leaf .leaf)) (.node 14965447933 103 (.node 14965447807 4789 .leaf .leaf) .leaf))) (.node 17177673727 73 (.node 16638677023 233 (.node 16636749061 1 (.node 16114771201 163 .leaf .leaf) (.node 16636772863 1 .leaf .leaf)) (.node 17177640967 67 (.node 16638772231 1009 .leaf .leaf) .leaf)) (.node 19724911111 1433 (.node 17179738111 61 (.node 17179737823 59 .leaf .leaf) (.node 17180131327 1 .leaf .leaf)) (.node 19725066463 199 (.node 19724939551 431 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart7 : Table := (.node 33277607863 26597 (.node 29930553343 439 (.node 25251178423 1 (.node 24144032071 41 (.node 20366452801 47 .leaf .leaf) (.node 25251176647 1 .leaf .leaf)) (.node 29926871167 41 (.node 28987686151 51361 .leaf .leaf) (.node 29930467711 73 .leaf .leaf))) (.node 33277345663 1 (.node 30908358391 181 (.node 29930895607 21647 .leaf .leaf) (.node 30908360173 24733 .leaf .leaf)) (.node 33277589503 68699 (.node 33277512727 150889 .leaf .leaf) .leaf))) (.node 34360262653 293 (.node 34356068287 97 (.node 34355281951 53 (.node 34351153687 61 .leaf .leaf) (.node 34355412991 131 .leaf .leaf)) (.node 34360131583 1 (.node 34359670783 33773 .leaf .leaf) .leaf)) (.node 39449568337 1 (.node 35482018783 28201 (.node 34360786951 1 .leaf .leaf) (.node 35482241023 109 .leaf .leaf)) (.node 40732721143 281 (.node 40727972161 175211 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart8 : Table := (.node 68710563871 373 (.node 59860992511 1 (.node 57975804031 191 (.node 52144635457 41 (.node 50502351511 41 .leaf .leaf) (.node 57975799807 1 .leaf .leaf)) (.node 59860649983 115831 (.node 57975824383 1 .leaf .leaf) .leaf)) (.node 66555183103 317 (.node 66546710623 41 (.node 61816720351 1 .leaf .leaf) (.node 66554691583 80909 .leaf .leaf)) (.node 68710301761 151 (.node 66555215743 67 .leaf .leaf) .leaf))) (.node 68721573901 59 (.node 68719345663 20897 (.node 68712136567 787 (.node 68711874463 2357 .leaf .leaf) (.node 68718952447 1 .leaf .leaf)) (.node 68720525311 4159 (.node 68719738873 1 .leaf .leaf) .leaf)) (.node 78900227137 127 (.node 70955831677 1 (.node 68729520637 139 .leaf .leaf) (.node 70964494207 73 .leaf .leaf)) (.node 101004711943 73 (.node 81455905477 89 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart9 : Table := (.node 133094055967 41 (.node 119721985021 883 (.node 115951599613 1 (.node 115950751297 211 (.node 115950744607 563 .leaf .leaf) (.node 115951591423 26833 .leaf .leaf)) (.node 119707142143 4903 (.node 115951600927 23057 .leaf .leaf) (.node 119721977887 1 .leaf .leaf))) (.node 128917209601 907 (.node 119723583487 1 (.node 119723582431 971 .leaf .leaf) (.node 123633440257 251 .leaf .leaf)) (.node 133093134463 1879 (.node 128918161681 331 .leaf .leaf) .leaf))) (.node 137421914143 7817 (.node 133111955071 1117 (.node 133110050911 1 (.node 133094117383 2719 .leaf .leaf) (.node 133110169921 43 .leaf .leaf)) (.node 137421651967 28627 (.node 137421127807 619 .leaf .leaf) .leaf)) (.node 137437872127 1 (.node 137423224633 1 (.node 137422045183 1 .leaf .leaf) (.node 137437642753 89 .leaf .leaf)) (.node 137440002031 43 (.node 137438953471 223 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart10 : Table := (.node 231874874353 1 (.node 162931933183 6373 (.node 157798273351 11903 (.node 141911663353 281 (.node 141911646973 1 .leaf .leaf) (.node 141928988671 1 .leaf .leaf)) (.node 162929641543 83903 (.node 162911888647 109 .leaf .leaf) .leaf)) (.node 208580928823 3391 (.node 202009427383 89 (.node 202009406047 233 .leaf .leaf) (.node 202009513087 1091 .leaf .leaf)) (.node 224599702471 673 (.node 224599607263 163 .leaf .leaf) .leaf))) (.node 257836339231 73 (.node 239442595921 1511 (.node 231906868867 641 (.node 231903329857 41 .leaf .leaf) (.node 239442535711 1601 .leaf .leaf)) (.node 239447166943 535361 (.node 239447164927 1 .leaf .leaf) .leaf)) (.node 266218004677 1 (.node 266187984991 1 (.node 266186015041 1 .leaf .leaf) (.node 266188365823 71 .leaf .leaf)) (.node 266220101821 229153 (.node 266218765303 47 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart11 : Table := (.node 315599032831 26591 (.node 274847497711 197 (.node 274842255487 1 (.node 274841993473 4507 (.node 274810540063 1 .leaf .leaf) (.node 274842190087 347 .leaf .leaf)) (.node 274842779713 1 (.node 274842779647 1 .leaf .leaf) (.node 274845924973 991 .leaf .leaf))) (.node 274918075441 1 (.node 274877120383 1511 (.node 274875736063 79 .leaf .leaf) (.node 274881314803 1 .leaf .leaf)) (.node 283857977341 41 (.node 283823326711 353 .leaf .leaf) .leaf))) (.node 325865498407 1 (.node 325824088063 22441 (.node 315601063423 331 (.node 315600908551 827 .leaf .leaf) (.node 325823621911 61 .leaf .leaf)) (.node 325863244831 1 (.node 325861380223 109 .leaf .leaf) .leaf)) (.node 449199182791 113 (.node 404018854783 51001 (.node 386304513151 449 .leaf .leaf) (.node 417106162951 13997 .leaf .leaf)) (.node 463802859901 5813 (.node 449199206593 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart12 : Table := (.node 515668616257 1 (.node 478885070977 107 (.node 478829938687 16553 (.node 463806660607 197 (.node 463803121597 2297 .leaf .leaf) (.node 463811968453 193 .leaf .leaf)) (.node 478837701763 1 (.node 478830393343 1 .leaf .leaf) .leaf)) (.node 494530636801 89 (.node 478894329853 6133 (.node 478887940087 1086611 .leaf .leaf) (.node 478896160321 283369 .leaf .leaf)) (.node 494533762783 43 (.node 494533761031 331 .leaf .leaf) .leaf))) (.node 532437530623 55381 (.node 532375969981 1453 (.node 532371776197 79 (.node 532369491223 15101 .leaf .leaf) (.node 532372030081 1 .leaf .leaf)) (.node 532437499903 3697 (.node 532436517127 461 .leaf .leaf) .leaf)) (.node 549618459007 7649 (.node 532437656833 41 (.node 532437537823 9439 .leaf .leaf) (.node 532447820287 64231 .leaf .leaf)) (.node 549684510853 1451 (.node 549684363793 5669 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart13 : Table := (.node 651723538303 137 (.node 549836133367 2927 (.node 549764201983 257 (.node 549751611391 18583 (.node 549696306163 1327 .leaf .leaf) (.node 549757910983 598193 .leaf .leaf)) (.node 549772591231 41 (.node 549764202367 204331 .leaf .leaf) (.node 549835878961 127481 .leaf .leaf))) (.node 631201778257 101 (.node 567646652977 1 (.node 567643000237 11467 .leaf .leaf) (.node 567712300543 1 .leaf .leaf)) (.node 651722605063 2251 (.node 651645689983 2411 .leaf .leaf) .leaf))) (.node 834314167327 1 (.node 808037652703 1 (.node 651733482943 195887 (.node 651725868127 2797 .leaf .leaf) (.node 651735191167 3907 .leaf .leaf)) (.node 808038164743 107 (.node 808038052351 173 .leaf .leaf) .leaf)) (.node 927606013951 1 (.node 927496024381 839 (.node 898398809887 67 .leaf .leaf) (.node 927500087167 43 .leaf .leaf)) (.node 927612731263 239 (.node 927606244087 133447 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart14 : Table := (.node 1064751939967 397 (.node 927623936461 1307 (.node 927613319167 271 (.node 927613190143 239 (.node 927612864511 390119 .leaf .leaf) (.node 927613313281 1 .leaf .leaf)) (.node 927623412613 1 (.node 927613319431 274223 .leaf .leaf) .leaf)) (.node 1031337740287 3163 (.node 957660790783 41 (.node 957659420671 1 .leaf .leaf) (.node 989067638023 71 .leaf .leaf)) (.node 1064745010183 1 (.node 1031345356927 1 .leaf .leaf) .leaf))) (.node 1099235869573 4673 (.node 1064883451903 1 (.node 1064875065343 163 (.node 1064752873543 229 .leaf .leaf) (.node 1064880407287 1188667 .leaf .leaf)) (.node 1064895640063 563 (.node 1064887251871 1 .leaf .leaf) .leaf)) (.node 1099371118591 2372141 (.node 1099368760351 43 (.node 1099239014911 1 .leaf .leaf) (.node 1099369006081 1171 .leaf .leaf)) (.node 1099375247623 61 (.node 1099374264577 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart15 : Table := (.node 1135431778303 29833 (.node 1099515821983 1 (.node 1099494588481 1 (.node 1099389991423 7331 (.node 1099389990847 47 .leaf .leaf) (.node 1099393136623 149 .leaf .leaf)) (.node 1099503239167 1 (.node 1099500093463 1 .leaf .leaf) (.node 1099506384901 59 .leaf .leaf))) (.node 1135293305953 41 (.node 1099671719077 5297 (.node 1099528404991 2957 .leaf .leaf) (.node 1099672455367 3469 .leaf .leaf)) (.node 1135424602111 89 (.node 1135423246717 313 .leaf .leaf) .leaf))) (.node 1303294487647 1 (.node 1262386186783 227 (.node 1135431907591 137 (.node 1135431907327 179 .leaf .leaf) (.node 1135449234691 463 .leaf .leaf)) (.node 1262403634207 781511 (.node 1262396131327 76441 .leaf .leaf) .leaf)) (.node 1346029788013 79 (.node 1303447076863 47 (.node 1303443347671 19001 .leaf .leaf) (.node 1303452979327 1 .leaf .leaf)) (.node 1616075391103 9173 (.node 1545218052607 43 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart16 : Table := (.node 1855226638417 157 (.node 1854999912223 1 (.node 1854993097207 1 (.node 1854985561591 1 (.node 1796796731167 15643 .leaf .leaf) (.node 1854988510201 88379 .leaf .leaf)) (.node 1854999125887 149 (.node 1854998405053 67 .leaf .leaf) .leaf)) (.node 1855212027901 1 (.node 1855211439607 6353 (.node 1855000166401 388259 .leaf .leaf) (.node 1855211913727 1 .leaf .leaf)) (.node 1855225561087 199 (.node 1855212226033 107 .leaf .leaf) .leaf))) (.node 1915551646207 257 (.node 1915540283911 2857 (.node 1915306968823 1 (.node 1855226642431 173617 .leaf .leaf) (.node 1915318841341 33181 .leaf .leaf)) (.node 1915549933567 41 (.node 1915540342783 1 .leaf .leaf) .leaf)) (.node 1978122547207 13789 (.node 1915577318911 311 (.node 1915551760351 43 .leaf .leaf) (.node 1915577335807 683 .leaf .leaf)) (.node 1978135051231 192767 (.node 1978134937087 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart17 : Table := (.node 115937445367 643 (.node 4159700983 1 (.node 134200831 41 (.node 8387551 137 lookupPart1 lookupPart2) (.node 1108813087 1 lookupPart3 lookupPart4)) (.node 20364005503 240997 (.node 8589867007 43 lookupPart5 lookupPart6) (.node 40733449447 41 lookupPart7 lookupPart8))) (.node 549686607871 1 (.node 274808181061 251 (.node 137459057143 172199 lookupPart9 lookupPart10) (.node 463803005191 283 lookupPart11 lookupPart12)) (.node 1099376361463 1 (.node 927612796927 131 lookupPart13 lookupPart14) (.node 1668424651807 83 lookupPart15 lookupPart16))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart18 : Table := (.node 2198740140823 24169 (.node 2129766907903 523 (.node 2129503879927 113 (.node 2129488120327 67 (.node 2129487104791 1 .leaf .leaf) (.node 2129490151423 79 .leaf .leaf)) (.node 2129749610503 149 (.node 2129733881983 1 .leaf .leaf) (.node 2129762718751 1 .leaf .leaf))) (.node 2198725462111 6337 (.node 2198478029821 1 (.node 2129791281151 211 .leaf .leaf) (.node 2198484320503 3089 .leaf .leaf)) (.node 2198738044927 3833 (.node 2198729132161 137 .leaf .leaf) .leaf))) (.node 2199006445567 1 (.node 2198777885671 1 (.node 2198746432261 1 (.node 2198746431487 61 .leaf .leaf) (.node 2198771594143 1 .leaf .leaf)) (.node 2198989176961 61 (.node 2198788370431 53 .leaf .leaf) .leaf)) (.node 2199042129847 127 (.node 2199023255551 13367 (.node 2199006478303 26627 .leaf .leaf) (.node 2199031119673 1 .leaf .leaf)) (.node 2199090364927 4721 (.node 2199056809471 13807 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart19 : Table := (.node 2606874264703 1 (.node 2524788466951 41 (.node 2270572000951 1129 (.node 2199344652481 5659 (.node 2199344533471 67 .leaf .leaf) (.node 2199344914303 3617 .leaf .leaf)) (.node 2270846231293 1 (.node 2270586611911 6791 .leaf .leaf) .leaf)) (.node 2606575929343 71 (.node 2524808511487 61 (.node 2524791019591 9391 .leaf .leaf) (.node 2606572200151 41 .leaf .leaf)) (.node 2606592702463 43 (.node 2606588975293 1487 .leaf .leaf) .leaf))) (.node 3232150610497 1 (.node 2606940764671 1 (.node 2606905958647 953 (.node 2606889181471 1392851 .leaf .leaf) (.node 2606905958653 67 .leaf .leaf)) (.node 3232150496767 101 (.node 2692059265261 26183 .leaf .leaf) .leaf)) (.node 3593593335391 1487 (.node 3337247149441 84503 (.node 3232150838143 47 .leaf .leaf) (.node 3337294889281 1 .leaf .leaf)) (.node 3593595239551 739 (.node 3593593652743 857 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart20 : Table := (.node 3830632203577 911 (.node 3710424055801 307 (.node 3709994713213 47857 (.node 3709984097527 9811 (.node 3709979117287 131 .leaf .leaf) (.node 3709986194413 617 .leaf .leaf)) (.node 3710000348671 1594867 (.node 3709998186247 163 .leaf .leaf) (.node 3710422617073 3251 .leaf .leaf))) (.node 3710453253127 157 (.node 3710451187711 61 (.node 3710424976351 128113 .leaf .leaf) (.node 3710451458047 259823 .leaf .leaf)) (.node 3710509901887 239 (.node 3710453276671 12251 .leaf .leaf) .leaf))) (.node 3831110826247 3541 (.node 3831080571391 61 (.node 3830639509057 9467 (.node 3830637682687 257 .leaf .leaf) (.node 3830687001367 1959949 .leaf .leaf)) (.node 3831103520767 41 (.node 3831099866623 84463 .leaf .leaf) .leaf)) (.node 3956269874173 1 (.node 3831154671103 2087 (.node 3831154638847 101 .leaf .leaf) (.node 3831169286143 12497 .leaf .leaf)) (.node 4125348676177 59 (.node 3956270102527 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart21 : Table := (.node 4396930896991 1086641 (.node 4259466748423 1 (.node 4258995507463 61 (.node 4258976240647 5209 (.node 4258964054143 97 .leaf .leaf) (.node 4258976240671 1 .leaf .leaf)) (.node 4259013853183 41 (.node 4259007759871 1 .leaf .leaf) .leaf)) (.node 4259501318143 1151 (.node 4259500175647 1759 (.node 4259499997183 1 .leaf .leaf) (.node 4259500244863 383 .leaf .leaf)) (.node 4259564994043 41 (.node 4259549007487 41 .leaf .leaf) .leaf))) (.node 4397484474367 41 (.node 4397449875781 101 (.node 4396956059641 227 (.node 4396949768983 808739 .leaf .leaf) (.node 4396956059647 57179 .leaf .leaf)) (.node 4397476024327 151 (.node 4397459312767 211 .leaf .leaf) .leaf)) (.node 4397534799583 1 (.node 4397492864521 168943 (.node 4397492862967 41 .leaf .leaf) (.node 4397509640191 503 .leaf .leaf)) (.node 4397555771341 1706701 (.node 4397553674167 41 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart22 : Table := (.node 4541173227391 1 (.node 4398113619967 1 (.node 4398012956671 311 (.node 4398012882943 3299 (.node 4397978353927 53 .leaf .leaf) (.node 4398012891133 4421 .leaf .leaf)) (.node 4398088454047 137 (.node 4398079016431 233 .leaf .leaf) (.node 4398101036863 1 .leaf .leaf))) (.node 4398687342463 131 (.node 4398180729727 1 (.node 4398163952383 306253 .leaf .leaf) (.node 4398658723201 45641 .leaf .leaf)) (.node 4541155377853 1579 (.node 4398689820673 1 .leaf .leaf) .leaf))) (.node 4541796152323 4021 (.node 4541727598657 191 (.node 4541698404343 1 (.node 4541692986871 53 .leaf .leaf) (.node 4541698408447 2341 .leaf .leaf)) (.node 4541779089157 167 (.node 4541727630367 59 .leaf .leaf) .leaf)) (.node 5049584525311 1 (.node 5049577244671 1 (.node 4890583666417 1 .leaf .leaf) (.node 5049581728417 43 .leaf .leaf)) (.node 5213131969663 829 (.node 5049617015041 44711 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart23 : Table := (.node 6674589778561 1 (.node 5384118219757 191 (.node 5213782083583 71 (.node 5213773390687 76423 (.node 5213747286343 1 .leaf .leaf) (.node 5213778052177 1 .leaf .leaf)) (.node 5213881529341 1049 (.node 5213847974527 59 .leaf .leaf) .leaf)) (.node 6464301221887 1 (.node 5631012788551 73 (.node 5384153181151 89 .leaf .leaf) (.node 6180872210431 181 .leaf .leaf)) (.node 6673698607231 1 (.node 6464301676543 1 .leaf .leaf) .leaf))) (.node 7420000665607 877939 (.node 7419967670833 1571 (.node 7187133862087 301463 (.node 7187130053797 83 .leaf .leaf) (.node 7187187305503 53 .leaf .leaf)) (.node 7419997044157 1 (.node 7419972388831 89 .leaf .leaf) .leaf)) (.node 7420848183421 1115987 (.node 7420847654911 5227 (.node 7420000696897 53 .leaf .leaf) (.node 7420848083071 43 .leaf .leaf)) (.node 7420885338343 1 (.node 7420849945567 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart24 : Table := (.node 7662309277663 1 (.node 7661286293503 1 (.node 7421015609407 3943 (.node 7420986776617 263 (.node 7420905521023 227 .leaf .leaf) (.node 7420991495263 61 .leaf .leaf)) (.node 7661271713527 2003 (.node 7421019801991 53 .leaf .leaf) (.node 7661279019007 211 .leaf .leaf))) (.node 7662199734271 53 (.node 7661403228223 53 (.node 7661373937207 1 .leaf .leaf) (.node 7662161135647 1 .leaf .leaf)) (.node 7662207041407 7759 (.node 7662206584831 5531 .leaf .leaf) .leaf))) (.node 8250762347647 1 (.node 7662338571841 97 (.node 7662338565151 71 (.node 7662309343231 239 .leaf .leaf) (.node 7662338570503 1327 .leaf .leaf)) (.node 8250703961341 311 (.node 8250701890567 137 .leaf .leaf) .leaf)) (.node 8517995208703 367 (.node 8517952481341 311 (.node 8250762855421 53 .leaf .leaf) (.node 8517962718973 88607 .leaf .leaf)) (.node 8518933242961 73 (.node 8518015519231 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart25 : Table := (.node 8793882762823 43 (.node 8519067613183 42293 (.node 8519002509343 139 (.node 8519000520703 193 (.node 8519000489983 797 .leaf .leaf) (.node 8519000605183 1 .leaf .leaf)) (.node 8519050875007 443 (.node 8519043258367 41 .leaf .leaf) .leaf)) (.node 8519160405961 331 (.node 8519098014967 131 (.node 8519097490681 663599 .leaf .leaf) (.node 8519130512383 241 .leaf .leaf)) (.node 8519197614337 53 (.node 8519193427903 421 .leaf .leaf) .leaf))) (.node 8795153481727 229 (.node 8794952179711 13553 (.node 8793912119287 599 (.node 8793895344127 1837289 .leaf .leaf) (.node 8794949820703 1 .leaf .leaf)) (.node 8795140898623 53 (.node 8795010891703 1 .leaf .leaf) .leaf)) (.node 8796075720703 47 (.node 8796023816191 20333 (.node 8795956707847 283 .leaf .leaf) (.node 8796067856383 1 .leaf .leaf)) (.node 8796160130047 1 (.node 8796093022207 431 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart26 : Table := (.node 9083429287033 479 (.node 9082288003807 1 (.node 8797323032257 1 (.node 8796361459453 180797 (.node 8796227237887 241 .leaf .leaf) (.node 8797317135637 580981 .leaf .leaf)) (.node 8797374529543 1 (.node 8797374063391 20983 .leaf .leaf) (.node 8797378609927 53 .leaf .leaf))) (.node 9082346454781 29989 (.node 9082346415937 2053 (.node 9082311804151 3989 .leaf .leaf) (.node 9082346438401 47 .leaf .leaf)) (.node 9083396815111 449 (.node 9083327516077 167 .leaf .leaf) .leaf))) (.node 10099153867807 163 (.node 9083592828943 109 (.node 9083455275007 48353 (.node 9083454193663 67 .leaf .leaf) (.node 9083557654021 1 .leaf .leaf)) (.node 10098001221361 2203 (.node 10098001212913 1 .leaf .leaf) .leaf)) (.node 10426331039743 277 (.node 10099234045951 1 (.node 10099228452127 409 .leaf .leaf) (.node 10426288800607 313 .leaf .leaf)) (.node 10427564011783 107 (.node 10427556104353 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart27 : Table := (.node 12928608837631 659 (.node 11262024784561 439 (.node 10427735727103 251 (.node 10427623834591 1 (.node 10427613890047 107 .leaf .leaf) (.node 10427695949023 1 .leaf .leaf)) (.node 10768306323457 241 (.node 10768237061047 4801 .leaf .leaf) .leaf)) (.node 12928602441991 59 (.node 12521428104967 41 (.node 11262025576657 3527 .leaf .leaf) (.node 12928601987071 1 .leaf .leaf)) (.node 12928603357183 457 (.node 12928602443773 43 .leaf .leaf) .leaf))) (.node 14374373341567 139 (.node 13349026677247 419 (.node 13347397214461 61 (.node 12928610635903 1 .leaf .leaf) (.node 13348988597767 37097 .leaf .leaf)) (.node 14374260615367 1 (.node 13349179557127 290209 .leaf .leaf) .leaf)) (.node 14839994088313 372979 (.node 14839916469151 1669 (.node 14839907033173 11113 .leaf .leaf) (.node 14839992744991 998831 .leaf .leaf)) (.node 14841691254721 1094081 (.node 14841687978301 47 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart28 : Table := (.node 15320702155783 73 (.node 14841813012511 263 (.node 14841775393777 1 (.node 14841699905407 113 (.node 14841699891133 1 .leaf .leaf) (.node 14841762288103 8699 .leaf .leaf)) (.node 14841803700223 1 (.node 14841803177983 41 .leaf .leaf) (.node 14841804750463 313 .leaf .leaf))) (.node 14841982983391 109 (.node 14841980893351 43 (.node 14841973028941 547 .leaf .leaf) (.node 14841982863583 569 .leaf .leaf)) (.node 14842030956667 1 (.node 14842030170223 1 .leaf .leaf) .leaf))) (.node 15324322285567 1 (.node 15322747997443 59 (.node 15322528814311 1 (.node 15322455750583 2423 .leaf .leaf) (.node 15322558036231 2851 .leaf .leaf)) (.node 15322806454663 1237 (.node 15322748005471 419 .leaf .leaf) .leaf)) (.node 15326676208897 691 (.node 15324443304991 2803 (.node 15324326139007 1050331 .leaf .leaf) (.node 15324618555391 59 .leaf .leaf)) (.node 16501272839431 13121 (.node 15326683102273 3881 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart29 : Table := (.node 17589832533073 958289 (.node 17037967499521 1 (.node 17035921145863 67 (.node 16501722672397 1051 (.node 16501402821121 409 .leaf .leaf) (.node 17033910828733 1801 .leaf .leaf)) (.node 17037952299391 5801 (.node 17036031038461 2447 .leaf .leaf) .leaf)) (.node 17038086508801 203821 (.node 17038001045503 251 (.node 17037995835463 3413 .leaf .leaf) (.node 17038078128151 1231 .leaf .leaf)) (.node 17587773913183 43 (.node 17038093328401 113 .leaf .leaf) .leaf))) (.node 17590172753143 73 (.node 17590003961983 43 (.node 17589904351231 929 (.node 17589837251071 281 .leaf .leaf) (.node 17589988235263 151 .leaf .leaf)) (.node 17590038560767 587 (.node 17590021781503 102061 .leaf .leaf) .leaf)) (.node 17590306961407 709 (.node 17590239853567 1 (.node 17590223085367 641 .leaf .leaf) (.node 17590290185983 1 .leaf .leaf)) (.node 17591917347841 1973 (.node 17591913415711 191 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart30 : Table := (.node 18164690747143 1 (.node 17594617665271 1 (.node 17592248957383 41 (.node 17592117887041 227 (.node 17592017223943 211 .leaf .leaf) (.node 17592152489983 67 .leaf .leaf)) (.node 17592320260093 137 (.node 17592319997947 53 .leaf .leaf) (.node 17592454479871 241 .leaf .leaf))) (.node 17594756828287 5279 (.node 17594636135863 1 (.node 17594620711903 367 .leaf .leaf) (.node 17594750651773 157 .leaf .leaf)) (.node 18164689764223 109 (.node 18164666921593 3739 .leaf .leaf) .leaf))) (.node 18166910394631 4591 (.node 18166872753661 80317 (.node 18164692909567 883 (.node 18164692895263 1 .leaf .leaf) (.node 18166856476921 43 .leaf .leaf)) (.node 18166908452863 311 (.node 18166875899383 59 .leaf .leaf) .leaf)) (.node 18167187755071 29153 (.node 18166910521471 43 (.node 18166910517247 1 .leaf .leaf) (.node 18167118298423 41 .leaf .leaf)) (.node 20198326913671 1 (.node 20198178988543 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart31 : Table := (.node 21536476608223 76387 (.node 20855127984721 601 (.node 20852622301183 1 (.node 20198468060167 3125957 (.node 20198458147327 1479217 .leaf .leaf) (.node 20198776296067 1 .leaf .leaf)) (.node 20855122740511 1762793 (.node 20854994117623 3407 .leaf .leaf) .leaf)) (.node 20855391898111 47 (.node 20855247669247 193 (.node 20855247669181 83 .leaf .leaf) (.node 20855287414783 97 .leaf .leaf)) (.node 20855605673983 27259 (.node 20855526117367 1459 .leaf .leaf) .leaf))) (.node 26698359114247 2579 (.node 25857203974141 53 (.node 23944997870641 251 (.node 21536612724607 5011 .leaf .leaf) (.node 25854061276621 107 .leaf .leaf)) (.node 26698053354463 109 (.node 25857204887551 5477 .leaf .leaf) .leaf)) (.node 28748535448351 73 (.node 28748521230733 153877 (.node 27570257275207 1 .leaf .leaf) (.node 28748523261823 28393 .leaf .leaf)) (.node 29679599135737 1217 (.node 28748747698687 929 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart32 : Table := (.node 29683626214687 5507 (.node 29683392332287 101 (.node 29683165980151 32359 (.node 29679983917183 227 (.node 29679982868863 43 .leaf .leaf) (.node 29679986014207 179 .leaf .leaf)) (.node 29683383033727 1 (.node 29683379888023 13751 .leaf .leaf) .leaf)) (.node 29683549738981 1 (.node 29683395616543 109 (.node 29683392446431 265781 .leaf .leaf) (.node 29683399782271 659 .leaf .leaf)) (.node 29683626024991 1 (.node 29683607404543 173 .leaf .leaf) .leaf))) (.node 30645495748831 1 (.node 30645086854111 139 (.node 30641360604391 1511 (.node 29684061913333 67 .leaf .leaf) (.node 30645057628621 4831 .leaf .leaf)) (.node 30645437535883 439 (.node 30645116076031 113 .leaf .leaf) .leaf)) (.node 30649003275661 1 (.node 30648644571133 883 (.node 30648644542591 701 .leaf .leaf) (.node 30648645484543 1451 .leaf .leaf)) (.node 30649237372927 1 (.node 30649237102591 137 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart33 : Table := (.node 34071710336263 73 (.node 33002791440511 1 (.node 31649960755327 32261 (.node 30649704781027 41 (.node 30649354287367 1 .leaf .leaf) (.node 30653348879233 61 .leaf .leaf)) (.node 32998779026167 137 (.node 31650158993407 43 .leaf .leaf) .leaf)) (.node 33003051421663 101 (.node 33002807562271 53 (.node 33002805658111 1571 .leaf .leaf) (.node 33002807681281 1 .leaf .leaf)) (.node 33003067599121 1 (.node 33003051421687 541 .leaf .leaf) .leaf))) (.node 34072059455761 109 (.node 34071809925367 1202779 (.node 34071807828481 1 (.node 34071793676671 349 .leaf .leaf) (.node 34071809925247 162973 .leaf .leaf)) (.node 34072045303831 58481 (.node 34071961962823 1289 .leaf .leaf) .leaf)) (.node 34072630724623 63809 (.node 34072110759943 167 (.node 34072094050303 461 .leaf .leaf) (.node 34072110823423 5647 .leaf .leaf)) (.node 34075902501637 199 (.node 34075742111743 107 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart34 : Table := (.node 8796210462463 22039 (.node 4397576740351 59 (.node 3709971123181 71 (.node 2199329516983 1 lookupPart18 lookupPart19) (.node 4125381427711 1 lookupPart20 lookupPart21)) (.node 7420891366897 103 (.node 5213185409023 181399 lookupPart22 lookupPart23) (.node 8519000343361 49547 lookupPart24 lookupPart25))) (.node 17592001495423 97 (.node 14841696223231 1433 (.node 10427576612863 89 lookupPart26 lookupPart27) (.node 16501395720223 157 lookupPart28 lookupPart29)) (.node 29679955608817 1958897 (.node 20198338101247 31249 lookupPart30 lookupPart31) (.node 30649295830147 53527 lookupPart32 lookupPart33))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart35 : Table := (.node 35179942916191 2178263 (.node 35175749128063 2335693 (.node 34076660498431 131041 (.node 34076173033471 79 (.node 34075999977463 67 .leaf .leaf) (.node 34076641623847 97 .leaf .leaf)) (.node 35175581376511 191 (.node 35175514292221 41 .leaf .leaf) (.node 35175732353023 1709 .leaf .leaf))) (.node 35179842253183 349 (.node 35179666114591 47 (.node 35179597957813 162413 .leaf .leaf) (.node 35179758387583 107 .leaf .leaf)) (.node 35179875803263 53 (.node 35179873706503 99793 .leaf .leaf) .leaf))) (.node 35180613926911 61 (.node 35180077105153 13691 (.node 35179976466463 3643 (.node 35179959689311 937 .leaf .leaf) (.node 35180043567103 149 .leaf .leaf)) (.node 35180479707133 8935921 (.node 35180278396663 4957 .leaf .leaf) .leaf)) (.node 35184095264767 31013 (.node 35184036545023 1 (.node 35184027107857 61 .leaf .leaf) (.node 35184094183423 1 .leaf .leaf)) (.node 35184631082863 277 (.node 35184505779193 3358099 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart36 : Table := (.node 36328944112777 131 (.node 35189287188511 103 (.node 35185445838847 433 (.node 35184808294903 53 (.node 35184705535207 79 .leaf .leaf) (.node 35184908951551 61 .leaf .leaf)) (.node 35189237361631 41 (.node 35189235330541 61987 .leaf .leaf) .leaf)) (.node 35189513656447 2791501 (.node 35189496253567 1 (.node 35189292129031 139 .leaf .leaf) (.node 35189497241341 4632781 .leaf .leaf)) (.node 35189518628863 71633 (.node 35189514439711 5482079 .leaf .leaf) .leaf))) (.node 36329385753607 747977 (.node 36329344877821 8161 (.node 36329247216607 32251 (.node 36329152015231 73 .leaf .leaf) (.node 36329329649401 41 .leaf .leaf)) (.node 36329381625343 73 (.node 36329351168503 3868019 .leaf .leaf) .leaf)) (.node 36333535232317 1 (.node 36329385818623 5501 (.node 36329385790591 1 .leaf .leaf) (.node 36329385819127 2273 .leaf .leaf)) (.node 36333587234743 4409 (.node 36333586956817 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart37 : Table := (.node 41709988235263 1 (.node 40396627940797 173 (.node 40391850815101 101 (.node 36333747604471 1 (.node 36333710856697 67 .leaf .leaf) (.node 36333821034493 197 .leaf .leaf)) (.node 40396357978111 1 (.node 40392004885447 28081 .leaf .leaf) (.node 40396615471231 983 .leaf .leaf))) (.node 41705443493887 15137 (.node 40396676194561 4339 (.node 40396656313471 1 .leaf .leaf) (.node 41705214869503 263 .leaf .leaf)) (.node 41706119647363 43 (.node 41705483239423 78203 .leaf .leaf) .leaf))) (.node 43073225293831 1 (.node 41710574895103 5023 (.node 41710492852351 727 (.node 41710226903551 67 .leaf .leaf) (.node 41710495338367 257 .leaf .leaf)) (.node 43072953177601 1189933 (.node 41711052234751 257 .leaf .leaf) .leaf)) (.node 50085712419871 101 (.node 45048102306631 4049 (.node 45048099138247 101 .leaf .leaf) (.node 50085680572813 1 .leaf .leaf)) (.node 51714435350527 27817 (.node 51714409767967 79 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart38 : Table := (.node 59359745560447 57601 (.node 57497499459583 1 (.node 57497045508103 174613 (.node 55140514550413 86531 (.node 53396106708991 241 .leaf .leaf) (.node 57497042461471 4102493 .leaf .leaf)) (.node 57497495389441 1 (.node 57497467088881 281 .leaf .leaf) .leaf)) (.node 59359534317757 1 (.node 57497531830303 1699 (.node 57497523832831 1291 .leaf .leaf) (.node 59359311504631 179 .leaf .leaf)) (.node 59359665876607 191 (.node 59359537970911 61 .leaf .leaf) .leaf))) (.node 59366761873183 141917 (.node 59359967834623 179 (.node 59359779110623 41 (.node 59359770723103 125791 .leaf .leaf) (.node 59359909120741 47 .leaf .leaf)) (.node 59366751913207 251 (.node 59360005578751 10429 .leaf .leaf) .leaf)) (.node 59366784662791 613 (.node 59366781239263 1913 (.node 59366765018887 89 .leaf .leaf) (.node 59366783698093 67 .leaf .leaf)) (.node 59367042860977 233 (.node 59366799621631 131 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart39 : Table := (.node 61291167366787 293 (.node 61289939861503 47 (.node 59367252426751 1 (.node 59367252049981 292549 (.node 59367223328767 43 .leaf .leaf) (.node 59367252050047 108013 .leaf .leaf)) (.node 59367931933567 389 (.node 59367252443647 257 .leaf .leaf) (.node 61282750434271 197 .leaf .leaf))) (.node 61290991481281 1553 (.node 61290290347903 103 (.node 61290115257247 1 .leaf .leaf) (.node 61290641269201 151 .leaf .leaf)) (.node 61290992021887 1 (.node 61290991497661 691 .leaf .leaf) .leaf))) (.node 61298007075607 1 (.node 61297656332287 517549 (.node 61297304556031 631 (.node 61291225563643 1 .leaf .leaf) (.node 61297597865983 16381 .leaf .leaf)) (.node 61298006551321 5666209 (.node 61297773219967 59 .leaf .leaf) .leaf)) (.node 61298474744071 2480563 (.node 61298474221561 81371 (.node 61298357828293 1 .leaf .leaf) (.node 61298474737663 4014497 .leaf .leaf)) (.node 61299175726933 1 (.node 61298533201291 131 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart40 : Table := (.node 68143587353311 107 (.node 66006066283537 67 (.node 63300317986783 307 (.node 61306704835591 97 (.node 61299643920583 1 .leaf .leaf) (.node 63292594549957 53 .leaf .leaf)) (.node 66005615378431 1 (.node 66005091357727 127 .leaf .leaf) .leaf)) (.node 68143290682903 571 (.node 66006135214111 11131 (.node 66006102843391 1 .leaf .leaf) (.node 66006890689591 27583 .leaf .leaf)) (.node 68143583159557 92317 (.node 68143424866303 73 .leaf .leaf) .leaf))) (.node 68144221650943 5167 (.node 68144086413877 1 (.node 68143619850751 1 (.node 68143619850367 2699 .leaf .leaf) (.node 68144026688761 1 .leaf .leaf)) (.node 68144156647681 3322727 (.node 68144124157951 28109 .leaf .leaf) .leaf)) (.node 68151869998087 1 (.node 68151467974783 1 (.node 68145001499671 1 .leaf .leaf) (.node 68151483207943 25849 .leaf .leaf)) (.node 68151999954943 193 (.node 68151971287303 43 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart41 : Table := (.node 70359885807487 7129 (.node 70351498256383 1 (.node 68153043836923 1 (.node 68152411062271 113 (.node 68152407000031 61 .leaf .leaf) (.node 68152784119807 439 .leaf .leaf)) (.node 70351296954271 683 (.node 68153287442047 55127 .leaf .leaf) (.node 70351397605471 82009 .leaf .leaf))) (.node 70359617404927 137 (.node 70359550289023 131 (.node 70359531457297 1326551 .leaf .leaf) (.node 70359616389247 1 .leaf .leaf)) (.node 70359751606783 43 (.node 70359751589887 1 .leaf .leaf) .leaf))) (.node 70361227837441 191977 (.node 70360556793343 25097 (.node 70359915184837 1 (.node 70359885832351 1 .leaf .leaf) (.node 70359952932991 24767 .leaf .leaf)) (.node 70360959414271 157219 (.node 70360892341471 1 .leaf .leaf) .leaf)) (.node 70367987107381 1 (.node 70362301480957 55667 (.node 70361227845631 43 .leaf .leaf) (.node 70367653662847 1 .leaf .leaf)) (.node 70368072041473 47 (.node 70368056312863 59 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart42 : Table := (.node 70378474469377 71 (.node 70369549481983 1 (.node 70368993732391 1 (.node 70368408633727 43 (.node 70368206127103 1 .leaf .leaf) (.node 70368542818303 1 .leaf .leaf)) (.node 70369415264767 857581 (.node 70369264262911 3061 .leaf .leaf) .leaf)) (.node 70370891675647 577 (.node 70369817919487 1 (.node 70369616589823 359 .leaf .leaf) (.node 70370623238143 2503 .leaf .leaf)) (.node 70378470661087 1183271 (.node 70378029913207 9085471 .leaf .leaf) .leaf))) (.node 70379037143551 313331 (.node 70378997479423 1847 (.node 70378990420477 990281 (.node 70378990020991 181 .leaf .leaf) (.node 70378992507133 113 .leaf .leaf)) (.node 70379037102343 1 (.node 70379027313151 193 .leaf .leaf) .leaf)) (.node 72658693949431 48163 (.node 72658343249383 157 (.node 72658303719697 389 .leaf .leaf) (.node 72658655105017 1301 .leaf .leaf)) (.node 72666966632713 8443 (.node 72658771581181 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart43 : Table := (.node 78249338662687 401 (.node 72667642068991 1171 (.node 72667174535167 1075409 (.node 72667087789951 337 (.node 72667070464633 113 .leaf .leaf) (.node 72667174469503 541 .leaf .leaf)) (.node 72667495208941 1 (.node 72667491014647 613 .leaf .leaf) (.node 72667641578527 43 .leaf .leaf))) (.node 72668742369403 137 (.node 72668006144983 883 (.node 72667642085887 8150033 .leaf .leaf) (.node 72668461232167 103 .leaf .leaf)) (.node 78248722381303 83 (.node 72668751020287 71 .leaf .leaf) .leaf))) (.node 80793255959287 3259 (.node 80792715645457 1 (.node 80784009703303 61 (.node 80783547528121 37117 .leaf .leaf) (.node 80792710983967 109 .leaf .leaf)) (.node 80793230903617 309493 (.node 80792715956221 1 .leaf .leaf) .leaf)) (.node 80793832589311 163 (.node 80793312626941 269 (.node 80793307654687 97 .leaf .leaf) (.node 80793352404991 1 .leaf .leaf)) (.node 80793872236543 35381 (.node 80793872212231 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart44 : Table := (.node 95779375229623 251 (.node 83420448834823 103 (.node 83410847209471 101 (.node 83400784476103 487 (.node 80795105184271 233 .leaf .leaf) (.node 83410350182911 149 .leaf .leaf)) (.node 83420374251007 193 (.node 83419956581503 683 .leaf .leaf) .leaf)) (.node 86145891516127 1721 (.node 83420490962047 1 (.node 83420448834847 1 .leaf .leaf) (.node 83422104469471 1 .leaf .leaf)) (.node 86146450587661 1 (.node 86145896177617 1 .leaf .leaf) .leaf))) (.node 103428885087223 283 (.node 103428819550207 577 (.node 100171423070461 107 (.node 98894591664391 1 .leaf .leaf) (.node 103416245106487 79 .leaf .leaf)) (.node 103428826855687 743 (.node 103428826824703 113 .leaf .leaf) .leaf)) (.node 106793435529343 461 (.node 106779177715711 397 (.node 103430405056123 641 .leaf .leaf) (.node 106792010639623 191 .leaf .leaf)) (.node 110281029100831 461059 (.node 106793436456991 2399297 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart45 : Table := (.node 118719489024007 1 (.node 114994996888063 257 (.node 114994930115557 1153 (.node 114994141793407 311 (.node 114994080860767 1 .leaf .leaf) (.node 114994150964983 43 .leaf .leaf)) (.node 114994990794751 59 (.node 114994990778881 3373 .leaf .leaf) (.node 114994991048647 11197 .leaf .leaf))) (.node 118719068635513 2011 (.node 118718396542951 389 (.node 114995000220343 239 .leaf .leaf) (.node 118718906092153 45641 .leaf .leaf)) (.node 118719264652927 89 (.node 118719075941887 2677 .leaf .leaf) .leaf))) (.node 118733495437873 1 (.node 118720010895391 397 (.node 118719952706527 239 (.node 118719822435271 761 .leaf .leaf) (.node 118720010649727 41 .leaf .leaf)) (.node 118733343319543 1 (.node 118733230085941 73 .leaf .leaf) .leaf)) (.node 118733598981121 32507 (.node 118733540785597 97 (.node 118733532134911 3858523 .leaf .leaf) (.node 118733570934751 7589 .leaf .leaf)) (.node 118733599129087 191 (.node 118733599129063 491 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart46 : Table := (.node 118736300082943 269851 (.node 118734927568183 1 (.node 118734504853501 167 (.node 118734439350271 137 (.node 118734198955927 167 .leaf .leaf) (.node 118734488336383 353557 .leaf .leaf)) (.node 118734505115647 43 (.node 118734504858751 5021 .leaf .leaf) .leaf)) (.node 118736237167423 151 (.node 118735788425887 239 (.node 118735381516351 1 .leaf .leaf) (.node 118735796814463 89 .leaf .leaf)) (.node 118736249750527 1 (.node 118736241361783 73 .leaf .leaf) .leaf))) (.node 122580230498113 4349 (.node 122579645947201 5471 (.node 122564916358783 149 (.node 118736316831871 179 .leaf .leaf) (.node 122579645920441 1 .leaf .leaf)) (.node 122579879751997 53 (.node 122579879722561 71 .leaf .leaf) .leaf)) (.node 122580464304127 43 (.node 122580230514493 89 (.node 122580230514487 1 .leaf .leaf) (.node 122580347416447 1 .leaf .leaf)) (.node 122581982995327 43 (.node 122581516373527 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart47 : Table := (.node 126585189100807 79 (.node 122596714608013 1 (.node 122595195748351 167 (.node 122582276274571 59 (.node 122581984043773 1 .leaf .leaf) (.node 122594611165447 16339 .leaf .leaf)) (.node 122595312662527 271 (.node 122595305357311 659 .leaf .leaf) (.node 122596014149431 461 .leaf .leaf))) (.node 122597417042431 43 (.node 122596949491711 439 (.node 122596948410367 673 .leaf .leaf) (.node 122597066402137 197 .leaf .leaf)) (.node 122613464810257 1 (.node 122613457741063 673 .leaf .leaf) .leaf))) (.node 132010223591101 1 (.node 126600643280863 52567 (.node 126600643272703 459421 (.node 126585203711767 1 .leaf .leaf) (.node 126600643278847 1973 .leaf .leaf)) (.node 131996090915581 7529 (.node 131995116104671 3391 .leaf .leaf) .leaf)) (.node 136271611566841 181 (.node 132012197562367 67 (.node 132011222632447 1 .leaf .leaf) (.node 132014284997767 1699 .leaf .leaf)) (.node 136287174706687 6701 (.node 136286589753343 919 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart48 : Table := (.node 136303739996167 137 (.node 136288183352311 67 (.node 136287403503583 14947 (.node 136287239701471 1 (.node 136287239700991 347 .leaf .leaf) (.node 136287361238023 9241 .leaf .leaf)) (.node 136288053377521 47 (.node 136287923339263 139 .leaf .leaf) .leaf)) (.node 136288248315871 1 (.node 136288248307711 823 (.node 136288237823047 1 .leaf .leaf) (.node 136288248315391 7781101 .leaf .leaf)) (.node 136303618394623 499 (.node 136290002999341 211 .leaf .leaf) .leaf))) (.node 136304692133887 31723 (.node 136304009682943 43 (.node 136304007839743 1 (.node 136303748384767 1 .leaf .leaf) (.node 136304008331263 233 .leaf .leaf)) (.node 136304616636631 89 (.node 136304040149503 1 .leaf .leaf) .leaf)) (.node 136306641993727 1 (.node 136305567715321 367 (.node 136304814000127 1061 .leaf .leaf) (.node 136306566495391 53 .leaf .leaf)) (.node 136307161694203 239 (.node 136307094846463 257 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart49 : Table := (.node 140719234875391 59 (.node 140718995806261 41 (.node 140702459707903 8807 (.node 140702124205183 2401409 (.node 140702057168887 353 .leaf .leaf) (.node 140702325506047 827 .leaf .leaf)) (.node 140705277657121 2528497 (.node 140702593908607 1 .leaf .leaf) (.node 140718695911687 619 .leaf .leaf))) (.node 140719232778493 1 (.node 140719197131263 1483 (.node 140719098561793 37783 .leaf .leaf) (.node 140719232516383 61 .leaf .leaf)) (.node 140719234809343 51169 (.node 140719234778623 1 .leaf .leaf) .leaf))) (.node 140735307325567 1 (.node 140719905816583 47 (.node 140719771615231 41 (.node 140719503179263 3623821 .leaf .leaf) (.node 140719771664701 27827 .leaf .leaf)) (.node 140722321487863 239 (.node 140722254377983 107 .leaf .leaf) .leaf)) (.node 140737488355327 2351 (.node 140735338520593 251 (.node 140735307325693 9717443 .leaf .leaf) (.node 140736108431431 137 .leaf .leaf)) (.node 140738822140831 47 (.node 140738696310271 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart50 : Table := (.node 145316988866431 12799 (.node 140757168516127 1 (.node 140741783355391 31489 (.node 140739635838943 2167447 (.node 140739635806207 109 .leaf .leaf) (.node 140739635838973 41 .leaf .leaf)) (.node 140756949446527 43 (.node 140756941322167 61 .leaf .leaf) .leaf)) (.node 140758050142207 709 (.node 140757988965367 6653 (.node 140757985014271 827 .leaf .leaf) (.node 140757996551533 33863 .leaf .leaf)) (.node 145316608060927 457 (.node 145316400158473 1 .leaf .leaf) .leaf))) (.node 145334990417887 67 (.node 145317543276511 71 (.node 145317543014431 239 (.node 145317542655007 47 .leaf .leaf) (.node 145317543162361 4723 .leaf .leaf)) (.node 145334843426791 302273 (.node 145334175317761 1 .leaf .leaf) .leaf)) (.node 145336011046903 51043 (.node 145335259234303 1 (.node 145334998532413 397 .leaf .leaf) (.node 145335284400127 11131 .leaf .leaf)) (.node 145336566696511 41 (.node 145336012289521 43 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart51 : Table := (.node 72667062076093 1 (.node 59367082698817 6719 (.node 36333587260447 439 (.node 35184640520191 521 lookupPart35 lookupPart36) (.node 53395954391071 79 lookupPart37 lookupPart38)) (.node 68152373445697 103 (.node 61299410086351 67 lookupPart39 lookupPart40) (.node 70368188432383 73523 lookupPart41 lookupPart42))) (.node 122581983519481 1 (.node 114980961443713 7057 (.node 80793872240671 131 lookupPart43 lookupPart44) (.node 118734165413503 181 lookupPart45 lookupPart46)) (.node 136307161948417 1 (.node 136287231313927 6673 lookupPart47 lookupPart48) (.node 140739635707903 83 lookupPart49 lookupPart50))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart52 : Table := (.node 161589170427427 71 (.node 161585431912447 1 (.node 161566979870431 4129 (.node 145336947630463 41 (.node 145336930328761 239 .leaf .leaf) (.node 161566746918391 1 .leaf .leaf)) (.node 161585431908343 131 (.node 161568019406623 1777 .leaf .leaf) (.node 161585431912441 53 .leaf .leaf))) (.node 161586704499217 409 (.node 161586511763191 4027 (.node 161586511656433 79 .leaf .leaf) (.node 161586625253887 1 .leaf .leaf)) (.node 161587744735231 1 (.node 161586704809951 11801 .leaf .leaf) .leaf))) (.node 166840981768711 617 (.node 166821773975551 73 (.node 166819904804863 26309 (.node 161590210329697 1 .leaf .leaf) (.node 166820620809727 2851 .leaf .leaf)) (.node 166840907614207 1 (.node 166839908190751 257 .leaf .leaf) .leaf)) (.node 166841225805823 3793 (.node 166840986896383 103 (.node 166840981924093 1607 .leaf .leaf) (.node 166841024188543 1 .leaf .leaf)) (.node 166844208938941 1907 (.node 166841822240767 457 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart53 : Table := (.node 200342849679487 67 (.node 197763766701751 43 (.node 172292901175327 3185867 (.node 172291792355233 227 (.node 166847391242173 239 .leaf .leaf) (.node 172292901175321 6088009 .leaf .leaf)) (.node 180192409226527 53 (.node 180192396552991 241 .leaf .leaf) .leaf)) (.node 200342732906941 1 (.node 197787910423057 1 (.node 197765039296711 53 .leaf .leaf) (.node 197787910694977 1133837 .leaf .leaf)) (.node 200342849608081 769 (.node 200342807216737 97 .leaf .leaf) .leaf))) (.node 206857741402111 3643 (.node 206857639071871 89 (.node 206832402470983 67 (.node 206832387923767 47 .leaf .leaf) (.node 206857631793151 2741 .leaf .leaf)) (.node 206857653709591 1 (.node 206857639100383 1 .leaf .leaf) .leaf)) (.node 213558355430977 233 (.node 206860021012921 1987 (.node 206857770174463 67 .leaf .leaf) (.node 206860136161201 60607 .leaf .leaf)) (.node 213561614986297 83 (.node 213558355431391 139 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart54 : Table := (.node 237438663506431 41 (.node 229989967943041 1 (.node 229988171940343 2029 (.node 213586872940807 151 (.node 213586872913951 1 .leaf .leaf) (.node 229988169845887 2063 .leaf .leaf)) (.node 229988316084223 2273 (.node 229988202850621 103 .leaf .leaf) (.node 229989870450103 256219 .leaf .leaf))) (.node 237437246018527 2297 (.node 229990014594943 42990419 (.node 229989981557767 1 .leaf .leaf) (.node 229990095331327 2531 .leaf .leaf)) (.node 237438512530783 10949 (.node 237438137271031 33767 .leaf .leaf) .leaf))) (.node 237467060075551 673 (.node 237439905413023 67 (.node 237439636482967 1 (.node 237439115918401 582013 .leaf .leaf) (.node 237439883919871 706921 .leaf .leaf)) (.node 237465271224637 14767 (.node 237440022315007 5987 .leaf .leaf) .leaf)) (.node 237467139571327 89 (.node 237467124843007 1217 (.node 237467060731261 30013 .leaf .leaf) (.node 237467138651167 743 .leaf .leaf)) (.node 237468196609663 443 (.node 237467198486527 11031239 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart55 : Table := (.node 245159058178807 1 (.node 237471568463071 163 (.node 237468876007423 107 (.node 237468509586481 1 (.node 237468330825223 8783 .leaf .leaf) (.node 237468557295103 566431 .leaf .leaf)) (.node 237469008200191 1 (.node 237468976676863 61 .leaf .leaf) .leaf)) (.node 237472499501053 97 (.node 237472482723583 197 (.node 237471727816711 1 .leaf .leaf) (.node 237472495306687 47 .leaf .leaf)) (.node 245159058038317 1 (.node 245129598915001 4895197 .leaf .leaf) .leaf))) (.node 245161162440703 139 (.node 245160680220151 20233 (.node 245160461000893 449 (.node 245159759504887 1 .leaf .leaf) (.node 245160461028991 239 .leaf .leaf)) (.node 245160928579711 117959 (.node 245160811692031 71 .leaf .leaf) .leaf)) (.node 245163967038961 1 (.node 245163965925127 131 (.node 245163032747053 47 .leaf .leaf) (.node 245163965990623 6469 .leaf .leaf)) (.node 245164903274623 127 (.node 245163967959103 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart56 : Table := (.node 253170363588871 2718263 (.node 245197640345407 41 (.node 245191092879871 1 (.node 245190391382527 1 (.node 245189218224127 113 .leaf .leaf) (.node 245190625329151 331 .leaf .leaf)) (.node 245193896886271 1 (.node 245193896886247 79159 .leaf .leaf) (.node 245193898976287 6043 .leaf .leaf))) (.node 245226880831501 233 (.node 245226793354393 73 (.node 245226773708557 1 .leaf .leaf) (.node 245226819342367 71 .leaf .leaf)) (.node 245226929636383 113 (.node 245226923294263 853049 .leaf .leaf) .leaf))) (.node 264020365430911 41 (.node 253201286561791 1493 (.node 253170378199831 107 (.node 253170378185233 13768373 .leaf .leaf) (.node 253170407227741 2503 .leaf .leaf)) (.node 263989225043581 5813 (.node 253201315789063 79 .leaf .leaf) .leaf)) (.node 264022331523583 109 (.node 264020446928317 113 (.node 264020380664071 2017 .leaf .leaf) (.node 264022315275391 241 .leaf .leaf)) (.node 264022445137951 79 (.node 264022331524087 307 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart57 : Table := (.node 272576106755047 3624059 (.node 272573767089853 1 (.node 264027562758367 1843993 (.node 264024540792967 12253 (.node 264022461450247 43 .leaf .leaf) (.node 264025483011013 71 .leaf .leaf)) (.node 272543223117301 1 (.node 272542573259743 4817 .leaf .leaf) .leaf)) (.node 272574739316743 59 (.node 272574479403007 457 (.node 272574462627847 433 .leaf .leaf) (.node 272574738333823 1 .leaf .leaf)) (.node 272574806880223 9377 (.node 272574742019773 241 .leaf .leaf) .leaf))) (.node 272576886014023 89 (.node 272576496631807 1 (.node 272576475646093 53 (.node 272576345655511 197 .leaf .leaf) (.node 272576496615391 1 .leaf .leaf)) (.node 272576735627263 1 (.node 272576626590727 137 .leaf .leaf) .leaf)) (.node 272607236790271 67 (.node 272580005998687 1802651 (.node 272578898542723 113 .leaf .leaf) (.node 272605920116863 1 .leaf .leaf)) (.node 272607495720961 3919 (.node 272607480520831 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart58 : Table := (.node 281405590421887 4167127 (.node 272612176142401 1 (.node 272609493254431 83 (.node 272608079791231 3121 (.node 272608016728063 409897 .leaf .leaf) (.node 272609384140831 1 .leaf .leaf)) (.node 272610163687423 61 (.node 272609644249087 53 .leaf .leaf) (.node 272610164084767 103399 .leaf .leaf))) (.node 272617443736051 1 (.node 272613283979521 97 (.node 272612243768323 47 .leaf .leaf) (.node 272614323912703 3049 .leaf .leaf)) (.node 281404382610943 997 (.node 281403577407487 113 .leaf .leaf) .leaf))) (.node 281440063391743 122869 (.node 281439006359551 5779 (.node 281437391299153 20743 (.node 281436854956567 27138301 .leaf .leaf) (.node 281438125829191 401 .leaf .leaf)) (.node 281439660739351 93703 (.node 281439543229951 1279661 .leaf .leaf) .leaf)) (.node 281443837804543 1 (.node 281442764050303 2003 (.node 281440348534783 62903 .leaf .leaf) (.node 281443569365887 41 .leaf .leaf)) (.node 281444911382527 3623 (.node 281444911153183 8389 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart59 : Table := (.node 281514158284927 334093 (.node 281476050427903 1 (.node 281472292360183 12899 (.node 281470677565471 1 (.node 281470614651133 47 .leaf .leaf) (.node 281472023926783 142733 .leaf .leaf)) (.node 281474439839743 1 (.node 281473886192671 1 .leaf .leaf) .leaf)) (.node 281512119406081 3739 (.node 281477123899393 2794261 (.node 281477119967167 431 .leaf .leaf) (.node 281479271677951 9014141 .leaf .leaf)) (.node 281513931390463 751 (.node 281513881567741 5058491 .leaf .leaf) .leaf))) (.node 281516148574207 317 (.node 281516010428383 1 (.node 281515960605421 1 (.node 281514337032223 43 .leaf .leaf) (.node 281515969989697 239 .leaf .leaf)) (.node 281516116533247 1667 (.node 281516109252607 239 .leaf .leaf) .leaf)) (.node 290633216121823 2137 (.node 290633214878791 47 (.node 290632938918583 73 .leaf .leaf) (.node 290633215859743 1433 .leaf .leaf)) (.node 290634775797727 73 (.node 290633423322751 2963 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart60 : Table := (.node 290673894736633 43 (.node 290668351159807 180097 (.node 290635086553087 101 (.node 290635086324223 4219 (.node 290635053000703 1531 .leaf .leaf) (.node 290635086324727 61043 .leaf .leaf)) (.node 290668316557063 1 (.node 290666480252353 5200651 .leaf .leaf) (.node 290668350635521 43 .leaf .leaf))) (.node 290670535245823 359 (.node 290669963510461 269 (.node 290669737146241 389 .leaf .leaf) (.node 290670014390143 27779 .leaf .leaf)) (.node 290673844928671 151 (.node 290670566314111 61 .leaf .leaf) .leaf))) (.node 323134805996593 4785611 (.node 323131414256557 1709 (.node 300166487873281 139 (.node 290675004081151 53 .leaf .leaf) (.node 300166539849223 1 .leaf .leaf)) (.node 323133493836781 79 (.node 323133493582897 193 .leaf .leaf) .leaf)) (.node 323173230618751 1721 (.node 323170843935871 1 (.node 323136039337471 59 .leaf .leaf) (.node 323173023837151 45571249 .leaf .leaf)) (.node 323173409619967 1 (.node 323173250507773 4651 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart61 : Table := (.node 333683962707967 163 (.node 333643388837887 1201 (.node 333641320521463 59 (.node 323179187765047 3517 (.node 323179187396137 269 .leaf .leaf) (.node 323180420737087 307 .leaf .leaf)) (.node 333641718890503 1297 (.node 333641400731647 8741 .leaf .leaf) .leaf)) (.node 333679905881983 457 (.node 333648956916763 5569 (.node 333646809924643 47 .leaf .leaf) (.node 333679816070737 809 .leaf .leaf)) (.node 333683962706911 109 (.node 333681795339391 67 .leaf .leaf) .leaf))) (.node 360384793105537 479 (.node 333688417353721 1 (.node 333686270369791 572687 (.node 333684599005447 1601 .leaf .leaf) (.node 333687542956561 971 .leaf .leaf)) (.node 344585803593727 43 (.node 344583584710471 1 .leaf .leaf) .leaf)) (.node 395527533092737 101 (.node 372104118627841 127 (.node 360384818467327 199 .leaf .leaf) (.node 383119965930271 1 .leaf .leaf)) (.node 395575821467647 1597 (.node 395575820846113 10859 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart62 : Table := (.node 427168853671423 1 (.node 413715300122623 101 (.node 400685642741983 16381 (.node 400685444582503 1120291 (.node 400685430428263 1 .leaf .leaf) (.node 400685465813881 857 .leaf .leaf)) (.node 400685699232031 659 (.node 400685671050463 103 .leaf .leaf) (.node 413664775845751 83 .leaf .leaf))) (.node 413721795601507 97 (.node 413715482797087 1 (.node 413715307422751 3571 .leaf .leaf) (.node 413720042025397 1 .leaf .leaf)) (.node 427116710862847 569 (.node 427116709036477 1 .leaf .leaf) .leaf))) (.node 459976631152903 89 (.node 459976323443071 271 (.node 427173745827967 89 (.node 427173745827901 41 .leaf .leaf) (.node 459924040737037 313 .leaf .leaf)) (.node 459976567173631 1361 (.node 459976372189183 169079 .leaf .leaf) .leaf)) (.node 459979963179007 563 (.node 459979769208703 2090923 (.node 459979720462231 1871 .leaf .leaf) (.node 459979963115527 34469 .leaf .leaf)) (.node 459980029189441 5861 (.node 459979995668737 467 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart63 : Table := (.node 474880044601471 41 (.node 474879365197183 590929 (.node 474877956096031 1 (.node 474877093210297 1 (.node 474875850833143 1 .leaf .leaf) (.node 474877325964421 1 .leaf .leaf)) (.node 474879046497991 11299 (.node 474878232885247 663659 .leaf .leaf) .leaf)) (.node 474879776227327 1 (.node 474879591693823 41 (.node 474879365223943 499 .leaf .leaf) (.node 474879742674943 1 .leaf .leaf)) (.node 474880042598911 1 (.node 474879977529343 12591643 .leaf .leaf) .leaf))) (.node 474934283739007 127 (.node 474934275081247 1427 (.node 474934006917121 14629 (.node 474932920343767 1 .leaf .leaf) (.node 474934078208383 7433 .leaf .leaf)) (.node 474934279029247 1 (.node 474934277316607 1 .leaf .leaf) .leaf)) (.node 474936812600863 41017 (.node 474934395924487 1093243 (.node 474934329864703 853 .leaf .leaf) (.node 474934396516351 197 .leaf .leaf)) (.node 474937019172961 5189 (.node 474936846155263 307 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart64 : Table := (.node 490318116357613 1 (.node 474943455633421 409 (.node 474938019414007 1 (.node 474937752018943 1 (.node 474937718472703 1 .leaf .leaf) (.node 474937757401087 3607 .leaf .leaf)) (.node 474941526065407 83 (.node 474938019548737 617 .leaf .leaf) (.node 474943451507743 71 .leaf .leaf))) (.node 490260598553863 89 (.node 474945266393071 25360009 (.node 474944990613343 1 .leaf .leaf) (.node 490260133044727 1 .leaf .leaf)) (.node 490317882526951 73 (.node 490262003472391 18587 .leaf .leaf) .leaf))) (.node 490319519007991 499 (.node 490318584018943 10184233 (.node 490318583681767 53077 (.node 490318452504247 36473 .leaf .leaf) (.node 490318583788807 2081 .leaf .leaf)) (.node 490319518890247 199 (.node 490319051403751 47 .leaf .leaf) .leaf)) (.node 490320922057951 14107 (.node 490320454221823 1 (.node 490319519009773 389 .leaf .leaf) (.node 490320922001341 592289 .leaf .leaf)) (.node 490321857216511 3623 (.node 490321857212497 849127 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart65 : Table := (.node 490384052410591 1 (.node 490378313138143 677 (.node 490329804509143 347 (.node 490327931981311 1 (.node 490327000574143 1 .leaf .leaf) (.node 490327934077921 89 .leaf .leaf)) (.node 490378312681471 5570413 (.node 490377509346271 127 .leaf .leaf) .leaf)) (.node 490381221429247 5197 (.node 490378444668481 367 (.node 490378313138173 71 .leaf .leaf) (.node 490380782765053 541 .leaf .leaf)) (.node 490381250650111 1191247 (.node 490381246464007 89 .leaf .leaf) .leaf))) (.node 490389668169727 42088913 (.node 490386862626343 3413 (.node 490384056604417 9551 (.node 490384056597727 4624903 .leaf .leaf) (.node 490386394956103 43 .leaf .leaf)) (.node 490388733282367 331 (.node 490388265608551 53 .leaf .leaf) .leaf)) (.node 490397151378943 14593 (.node 490393405815463 7691 (.node 490389668597887 14747 .leaf .leaf) (.node 490397151364663 47 .leaf .leaf)) (.node 490453530091801 431 (.node 490453519108621 4871 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart66 : Table := (.node 528048790249471 1193 (.node 506410300213627 1 (.node 506398709578561 1 (.node 490453859264833 67 (.node 490453630022077 47 .leaf .leaf) (.node 506340814847071 15773 .leaf .leaf)) (.node 506402573115391 281 (.node 506399372085247 227 .leaf .leaf) .leaf)) (.node 528044890529791 113 (.node 528040894364407 144967 (.node 528040730607937 47 .leaf .leaf) (.node 528044663048191 619 .leaf .leaf)) (.node 528045053525887 2969 (.node 528044922011911 1 .leaf .leaf) .leaf))) (.node 545086446267367 4260551 (.node 528052980353551 1 (.node 528048822747007 1049 (.node 528048822746623 1 .leaf .leaf) (.node 528049081585951 1163 .leaf .leaf)) (.node 545086446234601 1 (.node 528057139991071 67 .leaf .leaf) .leaf)) (.node 545152733409247 1 (.node 545148698826751 73 (.node 545146494262393 79 .leaf .leaf) (.node 545148958806007 2833 .leaf .leaf)) (.node 545152993261567 83 (.node 545152993230847 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart67 : Table := (.node 545218768281661 347 (.node 545214959984671 7159 (.node 545211864648007 1074683 (.node 545211743798143 15739 (.node 545153504804863 47 .leaf .leaf) (.node 545211743798263 3907 .leaf .leaf)) (.node 545214927487297 239 (.node 545214471483397 757 .leaf .leaf) .leaf)) (.node 545215754049607 17029 (.node 545214993539071 43 (.node 545214961041661 59 .leaf .leaf) (.node 545215128805117 43 .leaf .leaf)) (.node 545218466546527 1 (.node 545216033202241 89 .leaf .leaf) .leaf))) (.node 545224350695383 277 (.node 545222272957951 61 (.node 545220328423423 167 (.node 545219256000511 1 .leaf .leaf) (.node 545222270861287 1 .leaf .leaf)) (.node 545222408218381 839 (.node 545222407964173 1 .leaf .leaf) .leaf)) (.node 545227607884291 373 (.node 545226265981567 197 (.node 545224488060943 3593 .leaf .leaf) (.node 545226567974911 19181 .leaf .leaf)) (.node 545228647793671 251 (.node 545228647698463 109 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart68 : Table := (.node 290635036227583 71 (.node 245189156569087 1 (.node 213583817564287 41 (.node 166844845129723 47 lookupPart52 lookupPart53) (.node 237468297272671 107 lookupPart54 lookupPart55)) (.node 272607496769533 179 (.node 264022460490241 173 lookupPart56 lookupPart57) (.node 281470539154513 1 lookupPart58 lookupPart59))) (.node 474937113541633 43 (.node 395578366657567 937 (.node 323175330357247 1 lookupPart60 lookupPart61) (.node 474873586171807 71 lookupPart62 lookupPart63)) (.node 490453604034103 1 (.node 490325125959847 32603089 lookupPart64 lookupPart65) (.node 545153253244927 97 lookupPart66 lookupPart67))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart69 : Table := (.node 562879086460927 1 (.node 562874657833471 118273 (.node 562821110628487 269 (.node 562808228675551 67 (.node 562806081732541 1451 .leaf .leaf) (.node 562811986049023 421 .leaf .leaf)) (.node 562873567325023 7841 (.node 562872644829181 25574831 .leaf .leaf) (.node 562873718300671 1 .leaf .leaf))) (.node 562876939501567 16894441 (.node 562875983225047 83 (.node 562874783646751 4127 .leaf .leaf) (.node 562876134201343 983 .leaf .leaf)) (.node 562878012852223 107 (.node 562877476050943 79 .leaf .leaf) .leaf))) (.node 562887138731767 97 (.node 562881233682463 47 (.node 562879589913631 118799 (.node 562879086658807 271 .leaf .leaf) (.node 562880697073663 308813 .leaf .leaf)) (.node 562884454346623 1 (.node 562883381116933 61 .leaf .leaf) .leaf)) (.node 562941229302271 1 (.node 562887674789953 607 (.node 562887138732031 59 .leaf .leaf) (.node 562889822830591 1 .leaf .leaf)) (.node 562944433725727 193 (.node 562944416948743 389 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart70 : Table := (.node 562956932718463 431 (.node 562949953421311 127 (.node 562945658445823 53 (.node 562945524236287 3229 (.node 562944584720383 43 .leaf .leaf) (.node 562945649016823 43 .leaf .leaf)) (.node 562948342546423 316321 (.node 562947235515487 2647 .leaf .leaf) .leaf)) (.node 562954785241087 83 (.node 562952092467103 5399 (.node 562951949859127 14713 .leaf .leaf) (.node 562954238885743 36587 .leaf .leaf)) (.node 562956932716543 7331 (.node 562956395855863 1 .leaf .leaf) .leaf))) (.node 563028673329223 12941 (.node 563028296680831 42457 (.node 562964985380857 67 (.node 562963503545857 1 .leaf .leaf) (.node 563027765288671 59 .leaf .leaf)) (.node 563028595016191 2508823 (.node 563028356347903 347 .leaf .leaf) .leaf)) (.node 563031955861471 1 (.node 563031888713197 61519 (.node 563028674064511 709 .leaf .leaf) (.node 563031921210841 491 .leaf .leaf)) (.node 563032297046143 218381 (.node 563032296818743 113 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart71 : Table := (.node 581336635211263 71 (.node 581270172057727 25933 (.node 581267886268423 1526639 (.node 581266432243711 277 (.node 581264214093313 26513 .leaf .leaf) (.node 581267854815103 151 .leaf .leaf)) (.node 581270106005503 1 (.node 581267955465727 911 .leaf .leaf) (.node 581270170620031 9171367 .leaf .leaf))) (.node 581332961028991 131 (.node 581270172649471 13229 (.node 581270172649447 1 .leaf .leaf) (.node 581270173106047 1730741 .leaf .leaf)) (.node 581336563717087 20759 (.node 581336496608743 3607 .leaf .leaf) .leaf))) (.node 581339961671551 61 (.node 581339373707167 127 (.node 581337395755903 179 (.node 581336701271047 863 .leaf .leaf) (.node 581337396167167 43 .leaf .leaf)) (.node 581339961671527 577 (.node 581339893466557 43 .leaf .leaf) .leaf)) (.node 581344048635577 1 (.node 581340028779841 431 (.node 581340028778503 2365471 .leaf .leaf) (.node 581341137600511 4373 .leaf .leaf)) (.node 581347721315047 1493 (.node 581344049158087 61 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart72 : Table := (.node 646345893572221 1 (.node 646341687560977 109 (.node 646272078167167 14969 (.node 646267919481727 5719253 (.node 625985750387383 1 .leaf .leaf) (.node 646268379176533 401 .leaf .leaf)) (.node 646340956090237 1 (.node 646272078636097 1 .leaf .leaf) .leaf)) (.node 646345886302471 149 (.node 646341727649791 157 (.node 646341727649767 1973 .leaf .leaf) (.node 646345586431213 489011 .leaf .leaf)) (.node 646345887317887 79 (.node 646345887162631 461 .leaf .leaf) .leaf))) (.node 646350977542471 1 (.node 646346819112991 81101 (.node 646346461237471 157 (.node 646346047052767 73 .leaf .leaf) (.node 646346817996871 1 .leaf .leaf)) (.node 646350620936191 857 (.node 646349129715943 94777 .leaf .leaf) .leaf)) (.node 646360841474143 109 (.node 646355749773571 2437 (.node 646354215781501 2131 .leaf .leaf) (.node 646360840425583 1 .leaf .leaf)) (.node 667282483238911 2833667 (.node 667202458082023 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart73 : Table := (.node 667376835756031 1 (.node 667367885637631 279329 (.node 667362993697297 1 (.node 667359800576647 98013427 (.node 667295368332841 97 .leaf .leaf) (.node 667359811764223 1 .leaf .leaf)) (.node 667364105650183 461 (.node 667363927074847 1 .leaf .leaf) (.node 667367288963071 233 .leaf .leaf))) (.node 667374289866883 454229 (.node 667367925415423 487 (.node 667367925413887 1 .leaf .leaf) (.node 667369198321663 1279 .leaf .leaf)) (.node 667376835755767 18205349 (.node 667376834707441 53 .leaf .leaf) .leaf))) (.node 689171604701311 1805593 (.node 689167250841631 113 (.node 689167169420941 257 (.node 667379381528641 2017 .leaf .leaf) (.node 689167250220103 4516691 .leaf .leaf)) (.node 689171604701287 6067 (.node 689171567409151 61 .leaf .leaf) .leaf)) (.node 766239931860541 40537229 (.node 766228965828973 113 (.node 720769586211967 1 .leaf .leaf) (.node 766235000593927 35437 .leaf .leaf)) (.node 791151641692231 67 (.node 791055066807007 15896677 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart74 : Table := (.node 827430614838367 1 (.node 801371398717951 25703 (.node 801371228866951 76943 (.node 801365085669457 41 (.node 791163714951331 5011 .leaf .leaf) (.node 801370804239541 44491 .leaf .leaf)) (.node 801371384561911 2381 (.node 801371342069191 263 .leaf .leaf) .leaf)) (.node 827329595533303 1 (.node 827326921354321 439 (.node 801371849884861 1439 .leaf .leaf) (.node 827329551695071 83 .leaf .leaf)) (.node 827430614564863 43 (.node 827430556287487 5077217 .leaf .leaf) .leaf))) (.node 854233421723911 163 (.node 827440544644807 151 (.node 827440084050793 79 (.node 827430965608447 139 .leaf .leaf) (.node 827440084051687 53 .leaf .leaf)) (.node 854129145184957 73 (.node 827443181989987 97 .leaf .leaf) .leaf)) (.node 854337707343871 47 (.node 854330992881217 2903363 (.node 854246459945191 3467 .leaf .leaf) (.node 854336034201631 953 .leaf .leaf)) (.node 854347491655807 79 (.node 854347484463103 675391 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart75 : Table := (.node 949752549084127 1741 (.node 919959893860351 131 (.node 919952728129663 3823 (.node 919847626562317 401 (.node 882248232806623 1440553 .leaf .leaf) (.node 919952590269157 59 .leaf .leaf)) (.node 919959473422111 269 (.node 919952811402487 2689 .leaf .leaf) (.node 919959871772167 1 .leaf .leaf))) (.node 919960381325311 1 (.node 919959991329541 1 (.node 919959975102463 1 .leaf .leaf) (.node 919959991353343 173 .leaf .leaf)) (.node 949751701664503 15287 (.node 919960509284863 1 .leaf .leaf) .leaf))) (.node 949758176871703 78229 (.node 949755998164471 181 (.node 949754186420593 1 (.node 949752603472927 1 .leaf .leaf) (.node 949755828316543 409 .leaf .leaf)) (.node 949756463673607 47 (.node 949756331569663 1 .leaf .leaf) .leaf)) (.node 949861252907197 1439 (.node 949759552438273 7283 (.node 949759485353983 320219 .leaf .leaf) (.node 949759563201247 179 .leaf .leaf)) (.node 949866689939773 101 (.node 949861311364417 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart76 : Table := (.node 949872855644473 139 (.node 949868539169503 2341 (.node 949868257079263 1039 (.node 949868189970943 43 (.node 949868030611327 5791549 .leaf .leaf) (.node 949868240302207 1091 .leaf .leaf)) (.node 949868499372031 349 (.node 949868433261343 43591 .leaf .leaf) .leaf)) (.node 949868645575153 199 (.node 949868558058493 151 (.node 949868554633213 1471 .leaf .leaf) (.node 949868558286847 7937 .leaf .leaf)) (.node 949872685775647 1 (.node 949868778022573 439 .leaf .leaf) .leaf))) (.node 949874038345927 71 (.node 949873535030437 281 (.node 949873323181087 41 (.node 949873189090687 421 .leaf .leaf) (.node 949873323307903 931943 .leaf .leaf)) (.node 949873625201791 47 (.node 949873591647391 883 .leaf .leaf) .leaf)) (.node 949876032800767 7723 (.node 949875504054271 79 (.node 949874172555457 59747 .leaf .leaf) (.node 949875573260287 1 .leaf .leaf)) (.node 949882993671811 1 (.node 949876039098367 67 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart77 : Table := (.node 980637167363527 61 (.node 980518395660007 47 (.node 949886911385857 1723 (.node 949886777174527 843361 (.node 949886443723543 83 .leaf .leaf) (.node 949886910937087 16183 .leaf .leaf)) (.node 949890008752291 467 (.node 949889981226751 5861 .leaf .leaf) (.node 949890534883327 1151 .leaf .leaf))) (.node 980636232153271 5978633 (.node 980521201301503 61 (.node 980519798483431 71263 .leaf .leaf) (.node 980524006948351 1 .leaf .leaf)) (.node 980637153425143 749237 (.node 980636232715231 2531 .leaf .leaf) .leaf))) (.node 980643714425887 101 (.node 980642779315201 1493 (.node 980642720880607 59 (.node 980639038019551 1 .leaf .leaf) (.node 980642775137287 1054049 .leaf .leaf)) (.node 980643706045447 98573 (.node 980643246768127 1 .leaf .leaf) .leaf)) (.node 980652130981087 5869 (.node 980650260307231 47 (.node 980644645568383 269 .leaf .leaf) (.node 980652122600671 9151 .leaf .leaf)) (.node 980654469339463 1009 (.node 980652130987777 73 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart78 : Table := (.node 980762501316607 139 (.node 980754960234877 1 (.node 980659613210623 7283 (.node 980658677868607 1 (.node 980655872350207 1 .leaf .leaf) (.node 980659609018303 113 .leaf .leaf)) (.node 980754083369887 38501 (.node 980749172925943 355549 .leaf .leaf) .leaf)) (.node 980756874722881 59 (.node 980756655498271 5443 (.node 980756626276351 6869 .leaf .leaf) (.node 980756872896511 1 .leaf .leaf)) (.node 980761565530111 113 (.node 980759695332583 67 .leaf .leaf) .leaf))) (.node 980775587540863 103 (.node 980768104821181 1 (.node 980764371519487 397 (.node 980764363587583 12041 .leaf .leaf) (.node 980767870986061 1 .leaf .leaf)) (.node 980773725252703 73 (.node 980768113209727 1 .leaf .leaf) .leaf)) (.node 980776531220671 1 (.node 980775595802623 9196871 (.node 980775587545087 1 .leaf .leaf) (.node 980775595905151 73 .leaf .leaf)) (.node 980786811630943 1847 (.node 980779337252863 179 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart79 : Table := (.node 1012816845137137 71 (.node 1012681509153277 101 (.node 980907094834231 1 (.node 980900964264097 859 (.node 980899934838913 3217 .leaf .leaf) (.node 980900964574417 21647 .leaf .leaf)) (.node 980907277369471 317 (.node 980907208029361 5779069 .leaf .leaf) (.node 980907523326007 197 .leaf .leaf))) (.node 1012798744168711 1 (.node 1012681628910967 43 (.node 1012681512790081 41 .leaf .leaf) (.node 1012797360699457 63493 .leaf .leaf)) (.node 1012816736882233 1 (.node 1012805254500733 1 .leaf .leaf) .leaf))) (.node 1056081526464577 191 (.node 1055968662337261 864211 (.node 1012820600427253 49003 (.node 1012820541968251 617 .leaf .leaf) (.node 1055960863849981 577 .leaf .leaf)) (.node 1056081522656287 79 (.node 1056081461723647 239 .leaf .leaf) .leaf)) (.node 1056089326096351 433 (.node 1056089261101087 389 (.node 1056081788728807 271 .leaf .leaf) (.node 1056089322034177 55967 .leaf .leaf)) (.node 1056089843769937 1 (.node 1056089780551807 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart80 : Table := (.node 1090297393459717 58231 (.node 1056105960707101 743 (.node 1056098163171871 137 (.node 1056097060536607 457 (.node 1056089846054911 1 .leaf .leaf) (.node 1056097645494271 5919673 .leaf .leaf)) (.node 1056105960453217 47 (.node 1056098163425791 1 .leaf .leaf) .leaf)) (.node 1090174452166663 47 (.node 1090172892469201 349 (.node 1056110251033471 3084437 .leaf .leaf) (.node 1090173412433887 137 .leaf .leaf)) (.node 1090292713832983 101 (.node 1090292650926463 1 .leaf .leaf) .leaf))) (.node 1090304427020191 167 (.node 1090298188111357 1 (.node 1090297917605887 101 (.node 1090297850511391 109 .leaf .leaf) (.node 1090297917611767 127 .leaf .leaf)) (.node 1090302849910783 3011 (.node 1090300702961023 233 .leaf .leaf) .leaf)) (.node 1090305986461567 41 (.node 1090305466818493 1 (.node 1090305401831101 67 .leaf .leaf) (.node 1090305969684991 181397 .leaf .leaf)) (.node 1090306504392961 1 (.node 1090305986527231 137 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart81 : Table := (.node 1090437000201727 157 (.node 1090423487596543 6521 (.node 1090320023423503 53 (.node 1090313784371857 1187 (.node 1090307546415103 47 .leaf .leaf) (.node 1090315864238221 53 .leaf .leaf)) (.node 1090324183061023 227 (.node 1090323143246851 47 .leaf .leaf) (.node 1090423454083591 571 .leaf .leaf))) (.node 1090429982883847 1619 (.node 1090424017057783 1 (.node 1090423731327103 1 .leaf .leaf) (.node 1090429217692921 83 .leaf .leaf)) (.node 1090432077463423 1321357 (.node 1090431540596863 47 .leaf .leaf) .leaf))) (.node 1090444541722573 140629 (.node 1090437973017727 211 (.node 1090437536563327 1 (.node 1090437534973957 1 .leaf .leaf) (.node 1090437537062911 47 .leaf .leaf)) (.node 1090444478283001 16921 (.node 1090440656339071 101 .leaf .leaf) .leaf)) (.node 1090453135918087 43 (.node 1090448638475263 163 (.node 1090444816452631 2957 .leaf .leaf) (.node 1090453133852647 1 .leaf .leaf)) (.node 1125610016259961 4243 (.node 1090456691661823 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart82 : Table := (.node 1125758172921853 79 (.node 1125752503316767 5254757 (.node 1125749584068607 1367 (.node 1125747168200191 89 (.node 1125623972102143 1 .leaf .leaf) (.node 1125747436601341 83 .leaf .leaf)) (.node 1125752251627543 317 (.node 1125751731798013 197 .leaf .leaf) .leaf)) (.node 1125753878478847 47 (.node 1125752805269503 59 (.node 1125752786397457 4824383 .leaf .leaf) (.node 1125753610600447 229 .leaf .leaf)) (.node 1125758172397633 137 (.node 1125756025438207 2617067 .leaf .leaf) .leaf))) (.node 1125771056644111 1 (.node 1125762467889151 1 (.node 1125759246927871 733 (.node 1125758642957407 43 .leaf .leaf) (.node 1125761394137983 1 .leaf .leaf)) (.node 1125768908693503 73 (.node 1125766761709573 179 .leaf .leaf) .leaf)) (.node 1125775350628351 151 (.node 1125773740587007 89 (.node 1125773202063493 89 .leaf .leaf) (.node 1125774277463551 211 .leaf .leaf)) (.node 1125888076832821 947 (.node 1125882710261887 409 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart83 : Table := (.node 1125927137066503 61 (.node 1125903899718271 9419 (.node 1125894538139647 228469 (.node 1125891048464383 1 (.node 1125888901005823 1 .leaf .leaf) (.node 1125891316908031 367 .leaf .leaf)) (.node 1125896685092863 1381 (.node 1125895544770687 1 .leaf .leaf) (.node 1125896685617023 2339 .leaf .leaf))) (.node 1125913865437183 683 (.node 1125909569957881 45179 (.node 1125908228206591 109 .leaf .leaf) (.node 1125909570482167 88667 .leaf .leaf)) (.node 1125927007091713 83 (.node 1125914872085503 694549 .leaf .leaf) .leaf))) (.node 1126056725437213 4567 (.node 1126055526270967 445967 (.node 1125951447236611 157 (.node 1125934266580987 53 .leaf .leaf) (.node 1126048477624327 179 .leaf .leaf)) (.node 1126056692806783 67 (.node 1126055530577407 842293 .leaf .leaf) .leaf)) (.node 1126063880114143 439 (.node 1126063846727647 1 (.node 1126063840335871 53 .leaf .leaf) (.node 1126063879958791 1 .leaf .leaf)) (.node 1126063911722941 47 (.node 1126063907660737 1607 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart84 : Table := (.node 1162672993217503 1 (.node 1162535776730623 1 (.node 1162528429235071 139 (.node 1162398434532613 152533 (.node 1126064596115713 80075027 .leaf .leaf) (.node 1162526210560453 71 .leaf .leaf)) (.node 1162533554896663 173 (.node 1162531201267783 1 .leaf .leaf) .leaf)) (.node 1162665644854711 269 (.node 1162538481680287 125803 (.node 1162535908834567 787 .leaf .leaf) (.node 1162539103190911 439 .leaf .leaf)) (.node 1162671466123423 1 (.node 1162665922057537 9767419 .leaf .leaf) .leaf))) (.node 1162679919148807 8121877 (.node 1162678814523007 83 (.node 1162674782618143 3554851 (.node 1162673404639231 103 .leaf .leaf) (.node 1162674792562687 641 .leaf .leaf)) (.node 1162679856234367 73 (.node 1162679854041847 67 .leaf .leaf) .leaf)) (.node 1162688098319743 1823 (.node 1162682273374207 53 (.node 1162682073874423 4027 .leaf .leaf) (.node 1162688097271153 109 .leaf .leaf)) (.node 1162695580888327 2234929 (.node 1162692532523503 773 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart85 : Table := (.node 949883052130807 1 (.node 667286777675263 101 (.node 563032298061823 281 (.node 562944575283217 251677 lookupPart69 lookupPart70) (.node 600333079659601 97 lookupPart71 lookupPart72)) (.node 854347491763231 139 (.node 791156733315127 1 lookupPart73 lookupPart74) (.node 949867929948823 27431 lookupPart75 lookupPart76))) (.node 1090306506481921 3529783 (.node 980794302729343 1 (.node 980655863700511 1 lookupPart77 lookupPart78) (.node 1056089844023821 60037 lookupPart79 lookupPart80)) (.node 1125888800343121 251 (.node 1125620751269887 1223 lookupPart81 lookupPart82) (.node 1126063939781503 583861 lookupPart83 lookupPart84))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart86 : Table := (.node 1292701321428991 127 (.node 1292683774767031 1933 (.node 1292534606154733 1 (.node 1251971500743031 9623 (.node 1200658363006033 113 .leaf .leaf) (.node 1292533975347127 19240469 .leaf .leaf)) (.node 1292544155252863 1321 (.node 1292536760449951 47 .leaf .leaf) (.node 1292683454988817 61 .leaf .leaf))) (.node 1292693635993741 2399 (.node 1292691769624897 167 (.node 1292691694457887 28181 .leaf .leaf) (.node 1292691787144441 53 .leaf .leaf)) (.node 1292699492248543 43 (.node 1292693638479871 15809 .leaf .leaf) .leaf))) (.node 1292716751060191 5021 (.node 1292701957881727 257 (.node 1292701955784703 10039 (.node 1292701955084941 1641797 .leaf .leaf) (.node 1292701955850751 1 .leaf .leaf)) (.node 1292716749584551 59 (.node 1292701957881847 11743 .leaf .leaf) .leaf)) (.node 1334561784233983 43 (.node 1334411279915767 1 (.node 1292721682948351 181 .leaf .leaf) (.node 1334556693886903 373 .leaf .leaf)) (.node 1334571646459111 101 (.node 1334565281658823 15925463 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart87 : Table := (.node 1334735850827647 157 (.node 1334719603639423 311 (.node 1334590737714271 1 (.node 1334575464710143 131 (.node 1334574191649031 43 .leaf .leaf) (.node 1334590737015043 2657 .leaf .leaf)) (.node 1334719264282951 1 (.node 1334595828560263 821 .leaf .leaf) .leaf)) (.node 1334728191022207 5126479 (.node 1334727181357567 14977733 (.node 1334727181357183 359 .leaf .leaf) (.node 1334727854149693 1 .leaf .leaf)) (.node 1334728213397503 1303 (.node 1334728193508343 1319 .leaf .leaf) .leaf))) (.node 1334753671511551 1 (.node 1334745081479167 1 (.node 1334738396021791 1 (.node 1334735850831871 43 .leaf .leaf) (.node 1334745081474943 1 .leaf .leaf)) (.node 1334753671473217 3739 (.node 1334753669414887 243157 .leaf .leaf) .leaf)) (.node 1334933479351873 1723 (.node 1334770539740653 48079 (.node 1334753671512061 599 .leaf .leaf) (.node 1334774038236787 359 .leaf .leaf)) (.node 1378334264258047 1 (.node 1378325631178567 89 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart88 : Table := (.node 1602742796928127 8737 (.node 1602730001996953 1 (.node 1532457931619101 846563 (.node 1441539172281661 1759 (.node 1378343371001983 1 .leaf .leaf) (.node 1441539273869311 1 .leaf .leaf)) (.node 1582293102379537 1 (.node 1532479863721087 127 .leaf .leaf) (.node 1582303285870591 167 .leaf .leaf))) (.node 1602742401116887 89 (.node 1602741863255527 71 (.node 1602741750021553 467 .leaf .leaf) (.node 1602742008336577 307 .leaf .leaf)) (.node 1602742793897341 107 (.node 1602742769127391 67 .leaf .leaf) .leaf))) (.node 1654858774818253 43 (.node 1654849128888583 431 (.node 1654659219702343 183708691 (.node 1654649751100183 8273 .leaf .leaf) (.node 1654659921703807 1 .leaf .leaf)) (.node 1654858073322247 257 (.node 1654849305622327 14503 .leaf .leaf) .leaf)) (.node 1654861229676727 1069 (.node 1654861112574463 1 (.node 1654861054345087 97 .leaf .leaf) (.node 1654861215565303 1 .leaf .leaf)) (.node 1654880051185813 149 (.node 1654861931188351 199 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart89 : Table := (.node 1764496465727041 193 (.node 1708466843451391 53 (.node 1654886480897983 12923 (.node 1654880855454493 61 (.node 1654880168101591 727 .leaf .leaf) (.node 1654886305520971 1459 .leaf .leaf)) (.node 1708466836145911 163 (.node 1708464406477063 67 .leaf .leaf) .leaf)) (.node 1708694983311871 1 (.node 1708672170233983 1395859 (.node 1708486387997383 293 .leaf .leaf) (.node 1708694983311607 19872283 .leaf .leaf)) (.node 1764496465613311 269791 (.node 1764496363881157 283 .leaf .leaf) .leaf))) (.node 1839905622808543 1726313 (.node 1839696162948151 1 (.node 1839695253116701 1 (.node 1781959246557121 7013 .leaf .leaf) (.node 1839695383099423 2143 .leaf .leaf)) (.node 1839905358513217 1 (.node 1839905245533127 59 .leaf .leaf) .leaf)) (.node 1839919982659081 73 (.node 1839919852716031 71 (.node 1839919743544327 4673491 .leaf .leaf) (.node 1839919950209023 1077793 .leaf .leaf)) (.node 1899494344687231 1 (.node 1839920003525503 59 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart90 : Table := (.node 1899736514158591 1818199 (.node 1899519243304447 382001 (.node 1899516185991967 43 (.node 1899505215070207 1307 (.node 1899505098166471 1 .leaf .leaf) (.node 1899509039650303 1841659 .leaf .leaf)) (.node 1899517158964351 151 (.node 1899516525688633 4554881 .leaf .leaf) (.node 1899517192500607 48017 .leaf .leaf))) (.node 1899722169796657 67 (.node 1899520174866877 44851 (.node 1899520170395647 1 .leaf .leaf) (.node 1899520178405887 181 .leaf .leaf)) (.node 1899736027668487 149 (.node 1899733493112703 229 .leaf .leaf) .leaf))) (.node 1899747183294847 338347 (.node 1899737559583711 41 (.node 1899737116116991 257 (.node 1899737100324991 53 .leaf .leaf) (.node 1899737116571647 151 .leaf .leaf)) (.node 1899745438659967 131 (.node 1899737586065023 103 .leaf .leaf) .leaf)) (.node 1899751130271751 8581 (.node 1899748076691847 1061 (.node 1899747523032823 1201 .leaf .leaf) (.node 1899748345126783 47 .leaf .leaf)) (.node 1899752077656031 6047 (.node 1899751146520573 73 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart91 : Table := (.node 1961048013896701 1 (.node 1899779794678783 83 (.node 1899765987343621 1 (.node 1899752081850367 157 (.node 1899752078194951 53 .leaf .leaf) (.node 1899758857337863 43 .leaf .leaf)) (.node 1899773822787583 1466783 (.node 1899766104261631 1 .leaf .leaf) .leaf)) (.node 1961040532178911 1 (.node 1899781065572287 43 (.node 1899780134422591 1347679 .leaf .leaf) (.node 1961035856109751 3391 .leaf .leaf)) (.node 1961047078681087 11483 (.node 1961042402601223 29296387 .leaf .leaf) .leaf))) (.node 1961277959137597 311 (.node 1961271997823101 149 (.node 1961266385888503 101 (.node 1961263112203903 202877 .leaf .leaf) (.node 1961271530107807 6367 .leaf .leaf)) (.node 1961276205615007 103 (.node 1961273810016991 1621 .leaf .leaf) .leaf)) (.node 1961283688231807 1 (.node 1961282752679143 47 (.node 1961281817577703 1 .leaf .leaf) (.node 1961283679843351 1 .leaf .leaf)) (.node 1961286476761111 12334403 (.node 1961285441744833 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart92 : Table := (.node 1961528743038967 151 (.node 1961508166477633 3533 (.node 1961311744438303 79 (.node 1961311727925247 941 (.node 1961304244677121 823129 .leaf .leaf) (.node 1961311736311687 59 .leaf .leaf)) (.node 1961498287394221 191 (.node 1961316420393151 67 .leaf .leaf) (.node 1961507699076217 251 .leaf .leaf))) (.node 1961523131973631 163 (.node 1961513778647167 53 (.node 1961509920469753 1 .leaf .leaf) (.node 1961513778673927 149 .leaf .leaf)) (.node 1961525002600447 1 (.node 1961524985856031 1 .leaf .leaf) .leaf))) (.node 1961551175081983 1187 (.node 1961543182869667 557 (.node 1961535758749207 34757 (.node 1961528743952383 73 .leaf .leaf) (.node 1961536226390911 5387 .leaf .leaf)) (.node 1961551174565887 10928639 (.node 1961543709000703 10657 .leaf .leaf) .leaf)) (.node 1961553062441341 179 (.node 1961551175090173 1 (.node 1961551175090167 67 .leaf .leaf) (.node 1961553062440897 113 .leaf .leaf)) (.node 1961558672678911 1 (.node 1961554933129471 193 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart93 : Table := (.node 2025641200854511 41 (.node 1961815159886047 61 (.node 1961588605458241 109 (.node 1961573622737593 127 (.node 1961558674505281 28386643 .leaf .leaf) (.node 1961581105985791 563 .leaf .leaf)) (.node 1961814189668461 313 (.node 1961799982910983 127 .leaf .leaf) .leaf)) (.node 2025594838314247 193 (.node 1961815436964127 1410223 (.node 1961815323857023 119131 .leaf .leaf) (.node 1961815660020157 32987 .leaf .leaf)) (.node 2025610175578111 1134667 (.node 2025597488336977 21381071 .leaf .leaf) .leaf))) (.node 2112179561103613 47 (.node 2111937454649311 101 (.node 2111921857674751 1 (.node 2111909771685607 54547769 .leaf .leaf) (.node 2111935472799583 631 .leaf .leaf)) (.node 2112178652192767 1 (.node 2111938494320671 41 .leaf .leaf) .leaf)) (.node 2112179692109821 37813 (.node 2112179691602047 151 (.node 2112179688047647 6221 .leaf .leaf) (.node 2112179692109791 1579 .leaf .leaf)) (.node 2112195290988031 383 (.node 2112180214103551 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart94 : Table := (.node 2180596376222713 107 (.node 2180595336305401 1 (.node 2180329649209021 9677 (.node 2112211921414207 43 (.node 2112196326851581 9817 .leaf .leaf) (.node 2112228559964287 1733 .leaf .leaf)) (.node 2180591676317497 80819 (.node 2180590136718823 1 .leaf .leaf) (.node 2180594795307007 41 .leaf .leaf))) (.node 2180595835215871 167 (.node 2180595826836487 3191 (.node 2180595701022847 1 .leaf .leaf) (.node 2180595834970177 3299 .leaf .leaf)) (.node 2180596374125821 137 (.node 2180595835224031 1 .leaf .leaf) .leaf))) (.node 2180610765244063 1 (.node 2180602609533463 167 (.node 2180598455033857 47 (.node 2180597906670583 1 .leaf .leaf) (.node 2180600534662201 87523 .leaf .leaf)) (.node 2180608854024001 61 (.node 2180602613719297 39719 .leaf .leaf) .leaf)) (.node 2180611973046271 1 (.node 2180610933636991 151 (.node 2180610899445247 127 .leaf .leaf) (.node 2180611805168767 2251 .leaf .leaf)) (.node 2180613012979711 10459 (.node 2180613008785921 83 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart95 : Table := (.node 2180863016198431 3779 (.node 2180857760104831 197 (.node 2180640047989471 90559093 (.node 2180627567695273 47 (.node 2180622870020887 2906459 .leaf .leaf) (.node 2180631728492311 89783 .leaf .leaf)) (.node 2180847458592031 137 (.node 2180847360934903 59 .leaf .leaf) .leaf)) (.node 2180859709949191 43 (.node 2180857894313983 3920069 (.node 2180857885933591 53 .leaf .leaf) (.node 2180858433288697 1 .leaf .leaf)) (.node 2180859839938783 1235659 (.node 2180859838890241 1 .leaf .leaf) .leaf))) (.node 2180875069947913 1 (.node 2180864154927103 47 (.node 2180864087900671 251 (.node 2180863999606783 1 .leaf .leaf) (.node 2180864125435903 8147 .leaf .leaf)) (.node 2180864674857991 239 (.node 2180864642392063 27617 .leaf .leaf) .leaf)) (.node 2180889083445151 2953 (.node 2180876080252927 2711 (.node 2180875073126653 5431 .leaf .leaf) (.node 2180881309497343 64763 .leaf .leaf)) (.node 2180889632873527 59 (.node 2180889091309561 97 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart96 : Table := (.node 2251503462547453 13241387 (.node 2181200010548893 61 (.node 2180908351647001 1 (.node 2180906267181001 491 (.node 2180905063926271 557 .leaf .leaf) (.node 2180906267705293 43 .leaf .leaf)) (.node 2180939548839823 16339 (.node 2180914590777343 4318231 .leaf .leaf) (.node 2181198931842253 43 .leaf .leaf))) (.node 2251239355326463 773 (.node 2251224326930167 3329 (.node 2181200315221981 41 .leaf .leaf) (.node 2251230768545533 2940559 .leaf .leaf)) (.node 2251498562136583 1 (.node 2251262971462033 1 .leaf .leaf) .leaf))) (.node 2251507758006271 1 (.node 2251507221184513 41 (.node 2251505073734143 39451 (.node 2251503932900191 7128581 .leaf .leaf) (.node 2251507154100223 1 .leaf .leaf)) (.node 2251507756457983 1 (.node 2251507724455903 1 .leaf .leaf) .leaf)) (.node 2251516346636287 47 (.node 2251512050876383 1 (.node 2251512049827973 67 .leaf .leaf) (.node 2251516345843711 175811 .leaf .leaf)) (.node 2251517420115967 6091 (.node 2251517285914783 565937 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart97 : Table := (.node 2251791089541373 41 (.node 2251556070047743 2556143 (.node 2251542113026081 1 (.node 2251524935778301 12799 (.node 2251518493065343 179 .leaf .leaf) (.node 2251542112239631 1 .leaf .leaf)) (.node 2251550700732481 575177 (.node 2251548554927071 353 .leaf .leaf) .leaf)) (.node 2251765420523767 2099 (.node 2251585058373583 11413007 (.node 2251585057193917 6661 .leaf .leaf) (.node 2251764313236103 1 .leaf .leaf)) (.node 2251788942061951 2487557 (.node 2251782600261631 47 .leaf .leaf) .leaf))) (.node 2251816993292287 43 (.node 2251807799436511 41 (.node 2251795517669377 269 (.node 2251795384500223 43 .leaf .leaf) (.node 2251807797339367 12163 .leaf .leaf)) (.node 2251808403421183 12979 (.node 2251808403390463 6421 .leaf .leaf) .leaf)) (.node 2251834173423103 127 (.node 2251825583489023 3389 (.node 2251821154253311 269 .leaf .leaf) (.node 2251829878390783 167 .leaf .leaf)) (.node 2251859941523431 83 (.node 2251853955945421 41 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart98 : Table := (.node 2252128924141567 419 (.node 2252127684843367 1 (.node 2252113186723327 1 (.node 2252111312521183 4813 (.node 2252111061154687 4864529 .leaf .leaf) (.node 2252111442461053 1361 .leaf .leaf)) (.node 2252113589476063 121351 (.node 2252113425390463 521 .leaf .leaf) (.node 2252114380064767 191 .leaf .leaf))) (.node 2252127944824543 563 (.node 2252127823445887 11969 (.node 2252127760228351 43 .leaf .leaf) (.node 2252127919302721 263 .leaf .leaf)) (.node 2252128874012671 73 (.node 2252128873982017 1 .leaf .leaf) .leaf))) (.node 2325080688771517 43 (.node 2325077097561727 70619 (.node 2325062402535583 727 (.node 2325052423217791 1097 .leaf .leaf) (.node 2325065728974847 251 .leaf .leaf)) (.node 2325078197994247 67931 (.node 2325078072180607 71 .leaf .leaf) .leaf)) (.node 2325345149873023 30637 (.node 2325080692408321 337 (.node 2325080690593663 227 .leaf .leaf) (.node 2325331844115967 263 .leaf .leaf)) (.node 2325346532456503 1 (.node 2325345917133751 139 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart99 : Table := (.node 2325399764209663 419473 (.node 2325359846686207 53 (.node 2325357620657431 373 (.node 2325349583028223 167 (.node 2325349565236351 84047 .leaf .leaf) (.node 2325357494828671 73 .leaf .leaf)) (.node 2325359846686111 5857 (.node 2325357897480703 1 .leaf .leaf) .leaf)) (.node 2325376196328721 1 (.node 2325376176750463 9463 (.node 2325360115119367 83 .leaf .leaf) (.node 2325376194542311 283 .leaf .leaf)) (.node 2325390759429631 1 (.node 2325376196632351 1 .leaf .leaf) .leaf))) (.node 2585078452166527 1123 (.node 2585053157010937 49991 (.node 2401332310131133 2211347 (.node 2325400028454847 83 .leaf .leaf) (.node 2503977604389361 1 .leaf .leaf)) (.node 2585071677926911 1 (.node 2585056884222247 47 .leaf .leaf) .leaf)) (.node 2585087041949431 257 (.node 2585084616094423 1823 (.node 2585084612056021 127 .leaf .leaf) (.node 2585085849066463 59 .leaf .leaf)) (.node 2585363824360951 347 (.node 2585088312668671 521 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart100 : Table := (.node 2585403910169887 12281 (.node 2585383548650527 32259683 (.node 2585383390158847 1 (.node 2585366910599167 1 (.node 2585366910533503 1 .leaf .leaf) (.node 2585367552020191 227 .leaf .leaf)) (.node 2585383545209887 233 (.node 2585383539327487 7114777 .leaf .leaf) .leaf)) (.node 2585398980302791 150533 (.node 2585386004062207 1 (.node 2585383574288887 1 .leaf .leaf) (.node 2585387276959231 1 .leaf .leaf)) (.node 2585402638795777 59 (.node 2585402483744767 347 .leaf .leaf) .leaf))) (.node 2669118476877823 4547 (.node 2585443365275167 859 (.node 2585416864361137 3043507 (.node 2585416863126007 251611 .leaf .leaf) (.node 2585426726838847 101 .leaf .leaf)) (.node 2669113386530743 1 (.node 2668814921232583 139 .leaf .leaf) .leaf)) (.node 2669145838418911 53366609 (.node 2669135650357783 557 (.node 2669130565414783 709 .leaf .leaf) (.node 2669135654551423 1 .leaf .leaf)) (.node 2669181475428541 61 (.node 2669164297459927 38377 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart101 : Table := (.node 2756349919176001 227 (.node 2669490162434041 1093 (.node 2669456387016703 4339 (.node 2669451335210941 383 (.node 2669438531052031 9636413 .leaf .leaf) (.node 2669455710785503 131 .leaf .leaf)) (.node 2669486976260557 53 (.node 2669469155852287 373349 .leaf .leaf) .leaf)) (.node 2669512434569347 4801 (.node 2669507338829767 311 (.node 2669500346138623 1187 .leaf .leaf) (.node 2669507343024127 1 .leaf .leaf)) (.node 2669517526114567 389 (.node 2669517523783807 6389849 .leaf .leaf) .leaf))) (.node 2883078344961601 53 (.node 2756668687628287 181199 (.node 2756668528516093 353 (.node 2756350237324741 677 .leaf .leaf) (.node 2756668677683743 577 .leaf .leaf)) (.node 2756686428749821 1 (.node 2756686418805247 28814129 .leaf .leaf) .leaf)) (.node 3164586204759073 1847 (.node 3164202159203977 277 (.node 2883078547738177 202567 .leaf .leaf) (.node 3164582427709111 439 .leaf .leaf)) (.node 3205460287076797 59 (.node 3164606571119647 20543 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart102 : Table := (.node 2112195290988511 659 (.node 1899497851246717 73 (.node 1378343214374911 1 (.node 1334573555351551 285517 lookupPart86 lookupPart87) (.node 1654880167579081 1 lookupPart88 lookupPart89)) (.node 1961289282750463 1 (.node 1899752077740031 389 lookupPart90 lookupPart91) (.node 1961558674391551 73 lookupPart92 lookupPart93))) (.node 2252110922552311 521 (.node 2180900032276753 487 (.node 2180613885018103 1424767 lookupPart94 lookupPart95) (.node 2251518359654527 43 lookupPart96 lookupPart97)) (.node 2585366750243911 491 (.node 2325346774627831 1168619 lookupPart98 lookupPart99) (.node 2669438528565901 1657 lookupPart100 lookupPart101))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart103 : Table := (.node 3309698054088967 1 (.node 3309315284186887 977 (.node 3205485593729311 113 (.node 3205485255169663 226843 (.node 3205483726511071 1548941 .leaf .leaf) (.node 3205485538247647 128099 .leaf .leaf)) (.node 3309294241878343 1 (.node 3205486953680383 2287 .leaf .leaf) (.node 3309305464290457 71 .leaf .leaf))) (.node 3309318681694021 101 (.node 3309318426429943 1 (.node 3309316687008973 1 .leaf .leaf) (.node 3309318439535743 461 .leaf .leaf)) (.node 3309697207212103 5538431 (.node 3309319843405831 3559 .leaf .leaf) .leaf))) (.node 3309722225475583 1051 (.node 3309715912812493 79 (.node 3309699075722881 307 (.node 3309698257775383 421 .leaf .leaf) (.node 3309714860900977 18457781 .leaf .leaf)) (.node 3309722197298161 103 (.node 3309716145595921 569 .leaf .leaf) .leaf)) (.node 3309760335158161 647 (.node 3309724322791423 1151 (.node 3309722225606143 1 .leaf .leaf) (.node 3309760074063133 83 .leaf .leaf)) (.node 3416516580739831 1 (.node 3309762178579231 113 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart104 : Table := (.node 3679390506233401 383 (.node 3417350829375487 491 (.node 3417323866498561 1063 (.node 3416972775994321 1 (.node 3416933686902271 653 .leaf .leaf) (.node 3416985839780767 251 .leaf .leaf)) (.node 3417344136806527 113368207 (.node 3417341081028607 67 .leaf .leaf) .leaf)) (.node 3417389967052927 1 (.node 3417389966623231 107 (.node 3417389937837697 761591 .leaf .leaf) (.node 3417389966623741 41 .leaf .leaf)) (.node 3563946505108861 293 (.node 3528992727763207 104347 .leaf .leaf) .leaf))) (.node 3679837537229911 109 (.node 3679810751045503 144883 (.node 3679810587544543 157 (.node 3679390701211453 67 .leaf .leaf) (.node 3679810717534207 79 .leaf .leaf)) (.node 3679812523234801 1 (.node 3679811245609951 143461 .leaf .leaf) .leaf)) (.node 3679839704924287 2039 (.node 3679837927201663 13759 (.node 3679837893688447 53 .leaf .leaf) (.node 3679839487088671 409 .leaf .leaf)) (.node 3679884155944753 161573 (.node 3679840233519103 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart105 : Table := (.node 3799034183727487 43 (.node 3799016200492543 1 (.node 3799010413891711 67 (.node 3799006806679423 47 (.node 3799004994947143 19473989 .leaf .leaf) (.node 3799010196332941 1087 .leaf .leaf)) (.node 3799010430138367 1523369 (.node 3799010415527671 1511 .leaf .leaf) (.node 3799011370893121 1 .leaf .leaf))) (.node 3799023715868671 47 (.node 3799023648768223 7459 (.node 3799016511879817 239 .leaf .leaf) (.node 3799023648768247 211879 .leaf .leaf)) (.node 3799032506185087 1 (.node 3799025854694431 1 .leaf .leaf) .leaf))) (.node 3799083833606713 5839 (.node 3799039820232703 263 (.node 3799037941399543 79 (.node 3799034863121143 337 .leaf .leaf) (.node 3799038470360071 41 .leaf .leaf)) (.node 3799040340791287 173 (.node 3799040340783361 241 .leaf .leaf) .leaf)) (.node 3799472971700191 325477 (.node 3799444339594207 1 (.node 3799098325787641 39983 .leaf .leaf) (.node 3799472399267197 233 .leaf .leaf)) (.node 3799473966817537 12911 (.node 3799473071308471 2777 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart106 : Table := (.node 3799502016217087 773 (.node 3799494366589567 59 (.node 3799493292724351 1 (.node 3799475172130303 89 (.node 3799474233141247 31336399 .leaf .leaf) (.node 3799475175784447 1 .leaf .leaf)) (.node 3799494140121751 313 (.node 3799493293203583 641 .leaf .leaf) .leaf)) (.node 3799496690251783 1 (.node 3799494542774143 33487 (.node 3799494500807167 73471 .leaf .leaf) (.node 3799496690221831 3011 .leaf .leaf)) (.node 3799501747257343 59 (.node 3799496916721663 5783 .leaf .leaf) .leaf))) (.node 3799531974687247 25357 (.node 3799504155312127 1 (.node 3799502293041151 97 (.node 3799502026711057 3671 .leaf .leaf) (.node 3799504131203071 71 .leaf .leaf)) (.node 3799517681166343 479 (.node 3799504161931453 193 .leaf .leaf) .leaf)) (.node 3799559924907007 71 (.node 3799547108698111 1 (.node 3799532208523231 353 .leaf .leaf) (.node 3799547645543431 113 .leaf .leaf)) (.node 3799562139533311 1907471 (.node 3799559988478333 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart107 : Table := (.node 3922571100549151 1514963 (.node 3922548655374463 103 (.node 3922099751880703 34763 (.node 3922084805200663 157 (.node 3922081064357821 101 .leaf .leaf) (.node 3922094140587031 4027 .leaf .leaf)) (.node 3922547616380797 1279 (.node 3922532654875501 773 .leaf .leaf) (.node 3922548435651577 181 .leaf .leaf))) (.node 3922567376014303 3067 (.node 3922563600224383 16041269 (.node 3922552410705793 125029 .leaf .leaf) (.node 3922563635153623 6983 .leaf .leaf)) (.node 3922567376463871 577 (.node 3922567376463583 47 .leaf .leaf) .leaf))) (.node 3922623455850367 1421603 (.node 3922608523951111 15992633 (.node 3922578599051263 608497 (.node 3922574824181791 302483 .leaf .leaf) (.node 3922608490402687 419 .leaf .leaf)) (.node 3922619748037063 336767 (.node 3922608523952863 1321 .leaf .leaf) .leaf)) (.node 3923019139442167 11113 (.node 3922623487345663 1129 (.node 3922623455850487 2089 .leaf .leaf) (.node 3922623489400831 113 .leaf .leaf)) (.node 3923027557351423 47 (.node 3923026501451263 6794113 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart108 : Table := (.node 3923628430073983 2776303 (.node 3923147279554297 1 (.node 3923072419284727 839 (.node 3923071400580853 1 (.node 3923049971712061 71 .leaf .leaf) (.node 3923071483944247 97 .leaf .leaf)) (.node 3923109632422927 20484049 (.node 3923072452838911 43 .leaf .leaf) .leaf)) (.node 3923603788998637 1 (.node 3923162245526527 1289 (.node 3923162210922991 1493771 .leaf .leaf) (.node 3923603581096183 695281 .leaf .leaf)) (.node 3923603858297671 41 (.node 3923603857056391 1 .leaf .leaf) .leaf))) (.node 3923630874182143 59 (.node 3923629040176177 1 (.node 3923628832117447 1 (.node 3923628642387703 7430153 .leaf .leaf) (.node 3923628832272823 101 .leaf .leaf)) (.node 3923630873928223 1 (.node 3923629109477887 43 .leaf .leaf) .leaf)) (.node 4050700449697921 11073859 (.node 3923631320041207 53 (.node 3923631318455677 211 .leaf .leaf) (.node 4050700446045181 569 .leaf .leaf)) (.node 4050725817421951 43 (.node 4050710597045767 307 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart109 : Table := (.node 4223841635769277 1 (.node 4051221045346303 113 (.node 4051189676366353 4673 (.node 4050726518776543 1 (.node 4050726051197311 73 .leaf .leaf) (.node 4051189442797831 1 .leaf .leaf)) (.node 4051220316505597 149 (.node 4051194976674847 97 .leaf .leaf) (.node 4051220584988671 1559 .leaf .leaf))) (.node 4091314801383037 1 (.node 4051267380548551 1 (.node 4051221052625023 1 .leaf .leaf) (.node 4051282167873007 1 .leaf .leaf)) (.node 4223839686662653 5857 (.node 4223827600697311 1 .leaf .leaf) .leaf))) (.node 4224327150853087 43 (.node 4224325846894591 481651 (.node 4223843715095617 73 (.node 4223843455399927 1 .leaf .leaf) (.node 4223843715349501 331 .leaf .leaf)) (.node 4224326147749501 41 (.node 4224326105858311 709 .leaf .leaf) .leaf)) (.node 4224359367843871 103 (.node 4224357044404351 1 (.node 4224347298230503 251 .leaf .leaf) (.node 4224357044406271 733 .leaf .leaf)) (.node 4224388242146431 65309 (.node 4224359375079751 8861 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart110 : Table := (.node 4361190668417017 1459 (.node 4360693649735551 4783 (.node 4360659298401661 151 (.node 4224423842828407 11897143 (.node 4224423841812871 257 .leaf .leaf) (.node 4360657218837817 107 .leaf .leaf)) (.node 4360691570122561 1 (.node 4360674933389881 1720703 .leaf .leaf) .leaf)) (.node 4361187511795447 13584019 (.node 4361178920944903 79 (.node 4361171949905383 1 .leaf .leaf) (.node 4361183352618613 172987 .leaf .leaf)) (.node 4361189590611967 47 (.node 4361189573838871 1 .leaf .leaf) .leaf))) (.node 4361195561713663 1 (.node 4361191670447071 1 (.node 4361191402045567 79 (.node 4361190672348661 109 .leaf .leaf) (.node 4361191402045693 103 .leaf .leaf)) (.node 4361191670448127 227 (.node 4361191670448061 3191 .leaf .leaf) .leaf)) (.node 4361213546848513 1 (.node 4361196847127293 1 (.node 4361195813341183 317 .leaf .leaf) (.node 4361205227454463 547 .leaf .leaf)) (.node 4361223946107871 71 (.node 4361217708080767 263 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart111 : Table := (.node 4361725763963527 149 (.node 4361694989254663 1 (.node 4361292572987407 911 (.node 4361280095979007 167 (.node 4361273856356113 1217 .leaf .leaf) (.node 4361290492843027 47 .leaf .leaf)) (.node 4361693551963207 1201 (.node 4361296731703423 61 .leaf .leaf) (.node 4361693816334367 229 .leaf .leaf))) (.node 4361719679877631 3391 (.node 4361715788644351 107 (.node 4361715518112517 4253 .leaf .leaf) (.node 4361716866577393 178183 .leaf .leaf)) (.node 4361719931535391 277 (.node 4361719688333311 6427 .leaf .leaf) .leaf))) (.node 4361762625356287 2347 (.node 4361751900524671 1087 (.node 4361741828906233 28813 (.node 4361726028334657 13477 .leaf .leaf) (.node 4361750139895831 79 .leaf .leaf)) (.node 4361762618998783 619 (.node 4361761544487043 53 .leaf .leaf) .leaf)) (.node 4361794818278431 10639 (.node 4361778183667711 2930761 (.node 4361777913132007 1 .leaf .leaf) (.node 4361779263713383 59 .leaf .leaf)) (.node 4361810396291071 1016419 (.node 4361804224302103 3237709 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart112 : Table := (.node 4502988534406423 17903 (.node 4362366272757697 613 (.node 4361862458685271 53 (.node 4361820862025761 59 (.node 4361812543672351 19861 .leaf .leaf) (.node 4361829182349343 433 .leaf .leaf)) (.node 4361895738707743 43 (.node 4361879099776831 251 .leaf .leaf) .leaf)) (.node 4502483005075423 1 (.node 4501929091669693 1307087 (.node 4362398171888671 1 .leaf .leaf) (.node 4502483005073407 41 .leaf .leaf)) (.node 4502562443789323 67 (.node 4502551706993761 41 .leaf .leaf) .leaf))) (.node 4503032691679231 1 (.node 4503010013267071 577 (.node 4502997128466943 1 (.node 4502989679305087 877 .leaf .leaf) (.node 4502998260786463 587 .leaf .leaf)) (.node 4503030545795071 107 (.node 4503015448911871 59 .leaf .leaf) .leaf)) (.node 4503067048869943 32713 (.node 4503041014267903 5209 (.node 4503034571829631 1 .leaf .leaf) (.node 4503045576556543 31147 .leaf .leaf)) (.node 4503084224479261 56891 (.node 4503075634772983 691 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart113 : Table := (.node 4503565267632127 1571 (.node 4503118582644727 44059 (.node 4503101402513407 59 (.node 4503084226576447 627379 (.node 4503084224804863 227 .leaf .leaf) (.node 4503097109854207 1 .leaf .leaf)) (.node 4503118581596287 353 (.node 4503114287611903 683 .leaf .leaf) (.node 4503118582120447 761 .leaf .leaf))) (.node 4503529834422271 1109 (.node 4503528626472223 397759 (.node 4503170116222873 109 .leaf .leaf) (.node 4503529834418143 89 .leaf .leaf)) (.node 4503556677762943 1 (.node 4503530841047551 2441 .leaf .leaf) .leaf))) (.node 4503616806846463 53 (.node 4503615598873087 13807 (.node 4503582179082751 1511 (.node 4503573855506437 53 .leaf .leaf) (.node 4503586740371461 3546451 .leaf .leaf)) (.node 4503616731348127 367 (.node 4503615733090303 1 .leaf .leaf) .leaf)) (.node 4503633986322433 1 (.node 4503632912826367 41 (.node 4503632774412223 1256681 .leaf .leaf) (.node 4503633919474687 97863019 .leaf .leaf)) (.node 4503638279831527 173 (.node 4503633986584063 29983 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart114 : Table := (.node 4504193914445311 151 (.node 4503705684577741 53 (.node 4503659752587271 2311 (.node 4503651164880871 3919 (.node 4503642576945151 8837683 .leaf .leaf) (.node 4503651166846903 181 .leaf .leaf)) (.node 4503702706585591 71 (.node 4503668346847231 1 .leaf .leaf) .leaf)) (.node 4503708540959197 1051 (.node 4503707911874461 173 (.node 4503707768417287 41 .leaf .leaf) (.node 4503708028335127 1 .leaf .leaf)) (.node 4503805788946447 1 (.node 4503737066323951 1 .leaf .leaf) .leaf))) (.node 4504227174889921 1 (.node 4504222902247423 137849 (.node 4504222122309631 149 (.node 4504222105083871 2264551 .leaf .leaf) (.node 4504222366040191 181 .leaf .leaf)) (.node 4504226850781183 1097 (.node 4504226532558847 79 .leaf .leaf) .leaf)) (.node 4504255369686733 1567 (.node 4504229392515583 79 (.node 4504229392508161 4133 .leaf .leaf) (.node 4504255361343487 6302981 .leaf .leaf)) (.node 4504255630642951 1579 (.node 4504255519835167 41 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart115 : Table := (.node 4650662579418847 3967 (.node 4650153926721151 14083 (.node 4650113716940287 1 (.node 4504258375831933 903179 (.node 4504257864531967 111847 .leaf .leaf) (.node 4649593734542797 437543 .leaf .leaf)) (.node 4650131457949183 931901 (.node 4650131453755903 509 .leaf .leaf) (.node 4650134773164031 79 .leaf .leaf))) (.node 4650160831268863 39113 (.node 4650154731928063 67 (.node 4650154178348311 1 .leaf .leaf) (.node 4650156412763647 1 .leaf .leaf)) (.node 4650161381195647 1 (.node 4650161381187583 397 .leaf .leaf) .leaf))) (.node 4650699170250751 1 (.node 4650693064913023 1 (.node 4650663688230151 149 (.node 4650663618931117 43 .leaf .leaf) (.node 4650692501348161 27308573 .leaf .leaf)) (.node 4650693618556927 1249 (.node 4650693081688063 22679 .leaf .leaf) .leaf)) (.node 4650719676595231 95443 (.node 4650715794339871 251 (.node 4650715258092031 115663 .leaf .leaf) (.node 4650719424937471 79 .leaf .leaf)) (.node 4650728563933183 4476931 (.node 4650719693372287 175393 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart116 : Table := (.node 5170123630914271 499 (.node 4650782324136001 1 (.node 4650781787297791 61 (.node 4650781518858751 61 (.node 4650752393264701 73 .leaf .leaf) (.node 4650781518859261 79 .leaf .leaf)) (.node 4650782315786143 73 (.node 4650782284396543 45247 .leaf .leaf) .leaf)) (.node 5007955208778721 1033 (.node 4802663805972511 1 (.node 4802633728916641 1 .leaf .leaf) (.node 4802664065852221 47 .leaf .leaf)) (.node 5170116176477431 131 (.node 5007957674412031 10301 .leaf .leaf) .leaf))) (.node 5170171689745351 31723 (.node 5170143355543057 269 (.node 5170135901388511 9533 (.node 5170135583200957 59 .leaf .leaf) (.node 5170140810369517 64627 .leaf .leaf)) (.node 5170147041799807 110989 (.node 5170143355853821 1 .leaf .leaf) .leaf)) (.node 5170733819955271 97 (.node 5170174079836657 157 (.node 5170173765711277 191 .leaf .leaf) (.node 5170733801309311 65183 .leaf .leaf)) (.node 5170733821198207 1066651 (.node 5170733821067263 149 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart117 : Table := (.node 5170774553919487 739 (.node 5170771689900031 8807 (.node 5170767078499591 19843 (.node 5170759760214823 1 (.node 5170733821198333 569 .leaf .leaf) (.node 5170766780317693 89 .leaf .leaf)) (.node 5170767148577773 109 (.node 5170767098544127 3958013 .leaf .leaf) (.node 5170768381394431 257 .leaf .leaf))) (.node 5170774542731911 1 (.node 5170772008124383 1 (.node 5170772008124287 16007 .leaf .leaf) (.node 5170772008124413 607 .leaf .leaf)) (.node 5170774553918461 3923 (.node 5170774543974967 991 .leaf .leaf) .leaf))) (.node 5170886731793407 41 (.node 5170807823403007 1 (.node 5170807820339767 101 (.node 5170805285715967 33886033 .leaf .leaf) (.node 5170807821582847 1 .leaf .leaf)) (.node 5170886723404663 16963 (.node 5170807831527391 474211 .leaf .leaf) .leaf)) (.node 5337629846658943 11239 (.node 5337619660462423 83 (.node 5337585313502503 1 .leaf .leaf) (.node 5337619664656183 1 .leaf .leaf)) (.node 5338256039245501 17479279 (.node 5338240764493303 2237 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart118 : Table := (.node 5338909043654623 1 (.node 5338378223161987 43 (.node 5338332400770001 53 (.node 5338294221406207 71 (.node 5338286585836447 1 .leaf .leaf) (.node 5338296766596127 131 .leaf .leaf)) (.node 5338362950857087 443 (.node 5338348958794303 137 .leaf .leaf) .leaf)) (.node 5338903952064511 733 (.node 5338878494113663 1 (.node 5338383310668223 307 .leaf .leaf) (.node 5338897578837817 131 .leaf .leaf)) (.node 5338909042606081 1 (.node 5338908725430271 6605891 .leaf .leaf) .leaf))) (.node 5338973952598807 2827673 (.node 5338919226834943 1 (.node 5338911580645441 19429 (.node 5338911421571071 5618707 .leaf .leaf) (.node 5338912764088831 1 .leaf .leaf)) (.node 5338953578184703 163 (.node 5338943403327487 59 .leaf .leaf) .leaf)) (.node 5339700169051537 1 (.node 5339014686046207 142885801 (.node 5339000691966481 163 .leaf .leaf) (.node 5339014686048247 19252669 .leaf .leaf)) (.node 5513337355367551 311 (.node 5513337057032191 9461 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart119 : Table := (.node 4361255137487431 1429 (.node 3922062360116863 4153 (.node 3798995936296447 73 (.node 3416933686895647 617 lookupPart103 lookupPart104) (.node 3799474218418687 2113 lookupPart105 lookupPart106)) (.node 4050726036613111 12613 (.node 3923049737879617 173 lookupPart107 lookupPart108) (.node 4224390581972983 1 lookupPart109 lookupPart110))) (.node 4504257747964033 1 (.node 4503084224774143 47 (.node 4361812535410591 12941 lookupPart111 lookupPart112) (.node 4503638281928671 113 lookupPart113 lookupPart114)) (.node 5170733821198303 1 (.node 4650729093496831 197 lookupPart115 lookupPart116) (.node 5338259858079223 47 lookupPart117 lookupPart118))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart120 : Table := (.node 6410920234453681 199 (.node 6328416390423991 59 (.node 5766160343612737 1543 (.node 5513373485289853 1889 (.node 5513372857499641 707501 .leaf .leaf) (.node 5766156689688607 1381 .leaf .leaf)) (.node 5953734082477303 1 (.node 5953665898045471 827 .leaf .leaf) (.node 6129831726476407 13063 .leaf .leaf))) (.node 6329253866521087 89 (.node 6329195035458313 1 (.node 6329172409518151 89 .leaf .leaf) (.node 6329213143482367 2935813 .leaf .leaf)) (.node 6410920234200241 281 (.node 6329285575578583 1 .leaf .leaf) .leaf))) (.node 6410971175589367 53 (.node 6410969604467551 431 (.node 6410966886852223 1 (.node 6410920687386751 1 .leaf .leaf) (.node 6410968033346311 3079 .leaf .leaf)) (.node 6410971076509567 1 (.node 6410970736807423 3923 .leaf .leaf) .leaf)) (.node 6618627411976471 167 (.node 6618601810031527 1 (.node 6618598302993037 227 .leaf .leaf) (.node 6618611627893063 1 .leaf .leaf)) (.node 6618636385252081 86561 (.node 6618630100766413 499 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart121 : Table := (.node 6619520615796511 53 (.node 6619444451213311 167 (.node 6619396108177933 43 (.node 6619393948597873 887 (.node 6619393715029351 673 .leaf .leaf) (.node 6619394416521343 72907 .leaf .leaf)) (.node 6619444160763877 563 (.node 6619425978397237 271 .leaf .leaf) .leaf)) (.node 6619448603572417 73 (.node 6619444918764031 1567 (.node 6619444801961983 263 .leaf .leaf) (.node 6619447668250567 1217 .leaf .leaf)) (.node 6619520555495941 73 (.node 6619472211926257 7673 .leaf .leaf) .leaf))) (.node 6833867344583647 14051 (.node 6619545455919457 73 (.node 6619524355389181 157 (.node 6619520670316327 73 .leaf .leaf) (.node 6619545222083887 149 .leaf .leaf)) (.node 6833033161479661 6367 (.node 6619545921232603 1103 .leaf .leaf) .leaf)) (.node 6834779934105853 1 (.node 6834649514115517 2549993 (.node 6834647739362881 12541 .leaf .leaf) (.node 6834779875676287 1 .leaf .leaf)) (.node 7057985862453247 253157 (.node 6834884166169243 353 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart122 : Table := (.node 7359680467031071 43 (.node 7359665893351297 47 (.node 7359625046469601 14361211 (.node 7359620982132511 1 (.node 7358739419971333 877 .leaf .leaf) (.node 7359621435067903 1 .leaf .leaf)) (.node 7359626114687233 101 (.node 7359625074778111 1 .leaf .leaf) (.node 7359627933517063 1733663 .leaf .leaf))) (.node 7359679427113471 75315379 (.node 7359678974177311 1831 (.node 7359675724412743 229 .leaf .leaf) (.node 7359679410864127 67 .leaf .leaf)) (.node 7359679930826623 113 (.node 7359679930699807 107 .leaf .leaf) .leaf))) (.node 7359795350453731 89 (.node 7359684074278903 103 (.node 7359683050475551 34632761 (.node 7359680467036423 1 .leaf .leaf) (.node 7359684027571453 89 .leaf .leaf)) (.node 7359792230630383 73 (.node 7359764152140913 15777457 .leaf .leaf) .leaf)) (.node 7598020392665887 106759 (.node 7597977378748927 547021 (.node 7597119935712961 41 .leaf .leaf) (.node 7598013613330303 1009 .leaf .leaf)) (.node 7598022741786241 1 (.node 7598020860280831 54877 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart123 : Table := (.node 7598890490918911 1 (.node 7598075881783423 61 (.node 7598069843154943 1667 (.node 7598051726163967 41 (.node 7598047297536511 53 .leaf .leaf) (.node 7598066221891393 127 .leaf .leaf)) (.node 7598069843609863 1 (.node 7598069843583103 821 .leaf .leaf) .leaf)) (.node 7598888452722103 5304241 (.node 7598079640469503 16607 (.node 7598076973217791 43 .leaf .leaf) (.node 7598080649092861 1 .leaf .leaf)) (.node 7598888679188413 1181 (.node 7598888679186631 199 .leaf .leaf) .leaf))) (.node 7598948464467967 2219621 (.node 7598946056634367 67 (.node 7598943213122647 1549 (.node 7598926724513287 47 .leaf .leaf) (.node 7598945809183681 849481 .leaf .leaf)) (.node 7598947998629887 3578249 (.node 7598947994974471 3529 .leaf .leaf) .leaf)) (.node 7598950334791807 89 (.node 7598949150446977 1319 (.node 7598948466286591 131 .leaf .leaf) (.node 7598949277835263 149 .leaf .leaf)) (.node 7598981754639871 1 (.node 7598950344261631 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart124 : Table := (.node 7599091082118103 397 (.node 7599004118417407 89 (.node 7598989000565761 3001 (.node 7598988733179391 1 (.node 7598988548678431 1 .leaf .leaf) (.node 7598988951330823 10337 .leaf .leaf)) (.node 7598992759703551 5917081 (.node 7598992306767391 4157 .leaf .leaf) (.node 7599003898216447 2207 .leaf .leaf))) (.node 7599008310960127 701 (.node 7599008310624127 461 (.node 7599008262406111 1324613 .leaf .leaf) (.node 7599008310624253 9029 .leaf .leaf)) (.node 7599090861914623 199 (.node 7599034961688343 1619 .leaf .leaf) .leaf))) (.node 7844192022036511 3559 (.node 7599124262289151 127 (.node 7599095224123903 1823 (.node 7599094217396221 293 .leaf .leaf) (.node 7599119984033791 587 .leaf .leaf)) (.node 7844188314724351 43 (.node 7844169576861823 1 .leaf .leaf) .leaf)) (.node 7845095440317703 8719 (.node 7845089856177733 1 (.node 7844192055586807 40660129 .leaf .leaf) (.node 7845089861721823 1 .leaf .leaf)) (.node 7845097344303103 197 (.node 7845097338908287 28627 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart125 : Table := (.node 7845276872146303 2087 (.node 7845149715399967 1 (.node 7845134752927231 101 (.node 7845134719373407 30671177 (.node 7845127267549183 21153971 .leaf .leaf) (.node 7845134752021471 1 .leaf .leaf)) (.node 7845145974136831 719 (.node 7845145907044447 1831331 .leaf .leaf) .leaf)) (.node 7845246945246751 1 (.node 7845232009186303 173 (.node 7845202082456071 1 .leaf .leaf) (.node 7845246909604087 1 .leaf .leaf)) (.node 7845269422948417 79 (.node 7845265681572607 1 .leaf .leaf) .leaf))) (.node 7846054997786623 457 (.node 7846052943102481 7853 (.node 7846030796304871 9677 (.node 7845993149576887 9679 .leaf .leaf) (.node 7846032666951967 1 .leaf .leaf)) (.node 7846053244043263 1 (.node 7846053002903551 67 .leaf .leaf) .leaf)) (.node 7846099542867967 1097 (.node 7846055114695711 71 (.node 7846055114588671 1 .leaf .leaf) (.node 7846092524240863 1 .leaf .leaf)) (.node 7846114972155871 451201 (.node 7846100010401791 359 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart126 : Table := (.node 7846354421834743 8447 (.node 7846212249765367 349 (.node 7846189334351383 32321 (.node 7846143034996831 1753 (.node 7846142967888487 41 .leaf .leaf) (.node 7846144838569447 901643 .leaf .leaf)) (.node 7846204698263551 41 (.node 7846189800973057 673 .leaf .leaf) (.node 7846204700360671 89 .leaf .leaf))) (.node 7846324423943167 1 (.node 7846234697566207 1 (.node 7846234690715647 631 .leaf .leaf) (.node 7846234698021127 16661213 .leaf .leaf)) (.node 7846354421832967 41 (.node 7846324490004463 53 .leaf .leaf) .leaf))) (.node 7847258204801527 8521129 (.node 7847256730365361 127 (.node 7847256305737951 239 (.node 7847207577997273 701 .leaf .leaf) (.node 7847256721545463 73 .leaf .leaf)) (.node 7847258080353247 1 (.node 7847257664234893 41 .leaf .leaf) .leaf)) (.node 7847261731038973 761 (.node 7847261531262193 137 (.node 7847260639544191 7541 .leaf .leaf) (.node 7847261545387903 3137 .leaf .leaf)) (.node 7847261748237343 2379683 (.node 7847261747856511 43 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart127 : Table := (.node 8102533895057863 103 (.node 8102389953349687 2549 (.node 8101453023054583 179 (.node 8101451600193277 1987 (.node 8101421193567313 2738063 .leaf .leaf) (.node 8101452102451711 13004077 .leaf .leaf)) (.node 8101453037665543 277 (.node 8101453037553151 131 .leaf .leaf) .leaf)) (.node 8102441140748287 41 (.node 8102440702306303 1237 (.node 8102389953363967 80021 .leaf .leaf) (.node 8102440702312447 1039 .leaf .leaf)) (.node 8102533894533577 163 (.node 8102442090692161 14423 .leaf .leaf) .leaf))) (.node 8447701474283641 457 (.node 8447675344709863 137 (.node 8447639086742431 59 (.node 8182694061858817 149 .leaf .leaf) (.node 8447655201394621 239 .leaf .leaf)) (.node 8447687430699007 61 (.node 8447686910799853 233 .leaf .leaf) .leaf)) (.node 8448713568850207 30593 (.node 8447753977282687 1 (.node 8447749818597247 9857 .leaf .leaf) (.node 8448694596429271 137605423 .leaf .leaf)) (.node 8448714084746497 73 (.node 8448714056314897 3067 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart128 : Table := (.node 8722341207411703 1 (.node 8448815456344513 1 (.node 8448780643991551 11117 (.node 8448718768439167 103 (.node 8448718766408191 16543283 .leaf .leaf) (.node 8448765049182973 71 .leaf .leaf)) (.node 8448785305375231 46103 (.node 8448781147705351 1 .leaf .leaf) (.node 8448815452290271 47 .leaf .leaf))) (.node 8721318596786941 47 (.node 8448877848519181 10211 (.node 8448847685656831 71 .leaf .leaf) (.node 8448914239857151 331 .leaf .leaf)) (.node 8721383140277887 243227 (.node 8721383139753631 1 .leaf .leaf) .leaf))) (.node 8722383340894207 13903 (.node 8722382804091391 12503011 (.node 8722366705269991 64877 (.node 8722358380790023 383 .leaf .leaf) (.node 8722378640229637 1759 .leaf .leaf)) (.node 8722383340863487 2586271 (.node 8722383307345951 51069211 .leaf .leaf) .leaf)) (.node 8722410454877191 857 (.node 8722393818231271 197 (.node 8722391660232703 1 .leaf .leaf) (.node 8722393820135431 61 .leaf .leaf)) (.node 8722431255468793 881 (.node 8722410456971767 5610211 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart129 : Table := (.node 8722560187764223 1 (.node 8722447892215807 163567 (.node 8722447891692511 263 (.node 8722435416161407 1 (.node 8722435416096007 19377341 .leaf .leaf) (.node 8722443734547967 1 .leaf .leaf)) (.node 8722447892185087 1 (.node 8722447891693567 59 .leaf .leaf) .leaf)) (.node 8722526913969247 553687 (.node 8722452051847441 43 (.node 8722447892217823 16451 .leaf .leaf) (.node 8722524752351623 3067 .leaf .leaf)) (.node 8722560185291143 9551 (.node 8722551872460823 7755157 .leaf .leaf) .leaf))) (.node 8723431040419327 328007 (.node 8723389834368127 191 (.node 8723387640793087 3011 (.node 8722560191433721 89923 .leaf .leaf) (.node 8723387867218183 1 .leaf .leaf)) (.node 8723389980606463 509 (.node 8723389850616823 67 .leaf .leaf) .leaf)) (.node 8723438839796767 1 (.node 8723431573226527 167329 (.node 8723431543734367 1 .leaf .leaf) (.node 8723433741535441 1 .leaf .leaf)) (.node 8723439355560967 593 (.node 8723439343112257 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart130 : Table := (.node 8723556367327231 311 (.node 8723495997551617 167 (.node 8723456351602687 79 (.node 8723453737766983 109 (.node 8723451787908223 641 .leaf .leaf) (.node 8723454258384967 1 .leaf .leaf)) (.node 8723458682781823 103 (.node 8723456531235871 3137 .leaf .leaf) (.node 8723458699550977 641 .leaf .leaf))) (.node 8723508599193631 13339 (.node 8723500296568831 2488121 (.node 8723500292506591 439 .leaf .leaf) (.node 8723508096008191 301759 .leaf .leaf)) (.node 8723555830458367 157 (.node 8723525254774783 2141 .leaf .leaf) .leaf))) (.node 8723591808975103 3313 (.node 8723558531494111 239 (.node 8723558523232351 223 (.node 8723556451746757 827 .leaf .leaf) (.node 8723558527426783 353 .leaf .leaf)) (.node 8723589610864123 107 (.node 8723589103607743 1 .leaf .leaf) .leaf)) (.node 8723758197456487 673 (.node 8723658357082111 61 (.node 8723633406588007 577 .leaf .leaf) (.node 8723658363175423 8123 .leaf .leaf)) (.node 8724731538349633 654221 (.node 8724727614287617 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart131 : Table := (.node 9005979341835103 208497869 (.node 9004966010142721 1 (.node 9003841007680633 41 (.node 8724796343777341 491 (.node 8724796189675261 1 .leaf .leaf) (.node 8724801260887927 1279 .leaf .leaf)) (.node 9004948832387071 79 (.node 9004880125885927 367 .leaf .leaf) .leaf)) (.node 9004991776817143 1 (.node 9004974601158397 338803 (.node 9004966010150911 79997 .leaf .leaf) (.node 9004991776751623 704027 .leaf .leaf)) (.node 9005962317266911 541 (.node 9005069063751223 3347 .leaf .leaf) .leaf))) (.node 9006056798732281 43 (.node 9006022441107463 1 (.node 9006005265563623 1 (.node 9005994525335551 167 .leaf .leaf) (.node 9006018147221503 22543 .leaf .leaf)) (.node 9006039616815103 67 (.node 9006031032025087 35677 .leaf .leaf) .leaf)) (.node 9006069680463871 1 (.node 9006065386540927 41 (.node 9006065383374847 227 .leaf .leaf) (.node 9006065386545151 4523 .leaf .leaf)) (.node 9006073974374401 4493 (.node 9006073438618111 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart132 : Table := (.node 9007059668836351 8623 (.node 9006202804502593 19219 (.node 9006168453152887 1 (.node 9006134093152387 461 (.node 9006086854017541 25561 .leaf .leaf) (.node 9006168449613823 409 .leaf .leaf)) (.node 9006194219712511 1 (.node 9006185631776791 1 .leaf .leaf) (.node 9006202796639263 53 .leaf .leaf))) (.node 9006228573126913 1 (.node 9006219986206753 1 (.node 9006202805026303 54062849 .leaf .leaf) (.node 9006228566836231 21803 .leaf .leaf)) (.node 9006340228775671 821 (.node 9006237165289471 41651 .leaf .leaf) .leaf))) (.node 9007111208046583 15287 (.node 9007104631439743 1 (.node 9007102349744767 3490187 (.node 9007102341356311 541 .leaf .leaf) (.node 9007102618179583 643 .leaf .leaf)) (.node 9007110939611647 1 (.node 9007110671179903 1 .leaf .leaf) .leaf)) (.node 9007128387715063 24700649 (.node 9007113204531487 181 (.node 9007112684441863 139 .leaf .leaf) (.node 9007128110956543 127 .leaf .leaf)) (.node 9007130535133183 59 (.node 9007130384269183 25793 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart133 : Table := (.node 9007416056670253 41 (.node 9007310923464703 1 (.node 9007267822171903 73 (.node 9007231466184703 107 (.node 9007199254740991 6361 .leaf .leaf) (.node 9007265817264193 1 .leaf .leaf)) (.node 9007302333693823 83 (.node 9007284617013247 1 .leaf .leaf) .leaf)) (.node 9007405412909041 41 (.node 9007336693694461 137 (.node 9007336691597311 1 .leaf .leaf) (.node 9007346140700353 157 .leaf .leaf)) (.node 9007411369116637 41 (.node 9007411050967897 109 .leaf .leaf) .leaf))) (.node 9007611577630747 313 (.node 9007448364154873 479 (.node 9007417096405087 113 (.node 9007416056733727 4567 .leaf .leaf) (.node 9007439773958137 6701 .leaf .leaf)) (.node 9007474134745087 1 (.node 9007474132647901 358703 .leaf .leaf) .leaf)) (.node 9008445788246143 41 (.node 9008444177670337 87811 (.node 9008443690209247 59 .leaf .leaf) (.node 9008444244618751 71 .leaf .leaf)) (.node 9008446999543297 127 (.node 9008445804493063 1 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart134 : Table := (.node 9008515496050687 59 (.node 9008510739373471 233 (.node 9008458785032191 1 (.node 9008453063874631 1 (.node 9008452746893311 131 .leaf .leaf) (.node 9008453701566463 83 .leaf .leaf)) (.node 9008510706875857 419 (.node 9008510219411167 83 .leaf .leaf) .leaf)) (.node 9008511677210887 1 (.node 9008511040913407 1307 (.node 9008511039670327 103 .leaf .leaf) (.node 9008511663212023 1663 .leaf .leaf)) (.node 9008515209101311 811 (.node 9008512317459463 159191 .leaf .leaf) .leaf))) (.node 9299187469069213 8940167 (.node 9008649136345723 186687971 (.node 9008516768989183 647 (.node 9008515696566271 61 .leaf .leaf) (.node 9008619863282041 43 .leaf .leaf)) (.node 9008654228045881 97 (.node 9008653188105211 41 .leaf .leaf) .leaf)) (.node 9300287287451647 75014759 (.node 9300254037007111 83 (.node 9300251813867137 1259851 .leaf .leaf) (.node 9300285677041663 1 .leaf .leaf)) (.node 9300312791976991 23981 (.node 9300309447080983 41 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart135 : Table := (.node 9301385487910903 1 (.node 9301325150449153 181 (.node 9300322769567743 1571 (.node 9300322752923647 8330857 (.node 9300321696088063 9090611 .leaf .leaf) (.node 9300322755086071 19081 .leaf .leaf)) (.node 9300464681362171 1 (.node 9300322769696767 61 .leaf .leaf) .leaf)) (.node 9301383912185863 131 (.node 9301371720598807 1 (.node 9301325158835911 139 .leaf .leaf) (.node 9301371728987383 4435237 .leaf .leaf)) (.node 9301384733605693 43 (.node 9301383945740023 89 .leaf .leaf) .leaf))) (.node 9301440460456063 2166029 (.node 9301438798780417 89293 (.node 9301429979314687 89 (.node 9301387220336767 1 .leaf .leaf) (.node 9301438295464927 929 .leaf .leaf)) (.node 9301439386744831 2621 (.node 9301439386744447 1757653 .leaf .leaf) .leaf)) (.node 9301563541040767 83 (.node 9301540268576767 587413 (.node 9301440460477471 1 .leaf .leaf) (.node 9301563037718527 1003417 .leaf .leaf)) (.node 9605329275019783 109 (.node 9605329274553631 1931 .leaf .leaf) .leaf))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart136 : Table := (.node 8448714608771071 8796761 (.node 7598986585448701 3833 (.node 7127836986228487 1721 (.node 6618639686815231 1 lookupPart120 lookupPart121) (.node 7598037215430751 139 lookupPart122 lookupPart123)) (.node 7846142734053373 173 (.node 7845112302243967 67 lookupPart124 lookupPart125) (.node 7847262640080631 337 lookupPart126 lookupPart127))) (.node 9006073975414783 3607 (.node 8723439376666591 97 (.node 8722435415153917 149 lookupPart128 lookupPart129) (.node 8724740193875527 73 lookupPart130 lookupPart131)) (.node 9008448030797953 89 (.node 9007156300922887 1 lookupPart132 lookupPart133) (.node 9300312825527293 89 lookupPart134 lookupPart135))))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def lookupPart137 : Table := (.node 545234887472101 419 (.node 34075937096191 1427 (.node 2062675353631 983 lookupPart17 lookupPart34) (.node 145336922464351 73 lookupPart51 lookupPart68)) (.node 3205483216958167 8090897 (.node 1162699877910463 226741 lookupPart85 lookupPart102) (.node 5513372837610367 269 lookupPart119 lookupPart136)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def table := lookupPart137
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 def nodes : List Nat := [
   [3, 5, 7, 19, 31, 223, 607, 3967, 8191, 19423, 126943, 131071, 155383, 262111, 262147, 524221, 524287, 1048447, 1048573, 1769281],
   [2031103, 2096893, 4194271, 7077127, 8662657, 14154247, 16248703, 16248823, 16777183, 17325313, 28308493, 33554167, 56616991, 67108351, 116916223, 116917561, 233803903, 259979263, 277205023, 452936191],
@@ -761,546 +453,390 @@ def nodes : List Nat := [
   [8724796189675261, 9004966010142721, 9004991776817143, 9006005265563623, 9006022441107463, 9006069680463871, 9006073438618111, 9006168453152887, 9006185631776791, 9006194219712511, 9006219986206753, 9006228573126913, 9007104631439743, 9007110671179903, 9007110939611647, 9007156300922887, 9007265817264193, 9007284617013247, 9007310923464703, 9007336691597311],
   [9007474134745087, 9008445804493063, 9008453063874631, 9008458785032191, 9008511677210887, 9300285677041663, 9300464681362171, 9301371720598807, 9301385487910903, 9301387220336767, 9301440460477471]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 def prodBlock0 : List Nat := [
   [1, 4802663805972511, 4802633728916641, 4650782324136001, 4650699170250751, 4650693064913023, 4650161381195647, 4650156412763647, 4650154178348311, 4650113716940287, 4504257747964033, 4504227174889921, 4503805788946447, 4503737066323951, 4503708028335127, 4503668346847231, 4503633986322433, 4503615733090303, 4503556677762943, 4503097109854207],
   [4503034571829631, 4503032691679231, 4502997128466943, 4502483005075423, 4362398171888671, 4361777913132007, 4361694989254663, 4361213546848513, 4361196847127293, 4361195561713663, 4361191670447071, 4361189573838871]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock1 : List Nat := [
   [4361171949905383, 4360691570122561, 4224390581972983, 4224357044404351, 4223843455399927, 4223841635769277, 4223827600697311, 4091314801383037, 4051282167873007, 4051267380548551, 4051221052625023, 4051189442797831, 4050726518776543, 3923630873928223, 3923629040176177, 3923628832117447, 3923603857056391, 3923603788998637, 3923147279554297, 3923071400580853],
   [3799559988478333, 3799547108698111, 3799504155312127, 3799496690251783, 3799493292724351, 3799475175784447, 3799444339594207, 3799032506185087, 3799025854694431, 3799016200492543, 3799011370893121, 3679840233519103]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock2 : List Nat := [
   [3679812523234801, 3417389967052927, 3416972775994321, 3416516580739831, 3309722225606143, 3309698054088967, 3309318426429943, 3309316687008973, 3309294241878343, 2756686428749821, 2669507343024127, 2669135654551423, 2669113386530743, 2585387276959231, 2585386004062207, 2585383574288887, 2585383390158847, 2585366910599167, 2585366910533503, 2585071677926911],
   [2503977604389361, 2325390759429631, 2325376196632351, 2325376196328721, 2325357897480703, 2325346532456503, 2252128873982017, 2252127684843367, 2252113186723327, 2251764313236103, 2251542113026081, 2251542112239631]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock3 : List Nat := [
   [2251512050876383, 2251507758006271, 2251507756457983, 2251507724455903, 2251507154100223, 2251498562136583, 2251262971462033, 2180908351647001, 2180875069947913, 2180863999606783, 2180859838890241, 2180858433288697, 2180611973046271, 2180610765244063, 2180597906670583, 2180595835224031, 2180595701022847, 2180595336305401, 2180590136718823, 2112180214103551],
   [2112178652192767, 2111921857674751, 1961558672678911, 1961551175090173, 1961525002600447, 1961524985856031, 1961509920469753, 1961289282750463, 1961285441744833, 1961283688231807, 1961283679843351, 1961281817577703]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock4 : List Nat := [
   [1961048013896701, 1961040532178911, 1899766104261631, 1899765987343621, 1899520170395647, 1899505098166471, 1899494344687231, 1839905358513217, 1839696162948151, 1839695253116701, 1708694983311871, 1654880167579081, 1654861215565303, 1654861112574463, 1654659921703807, 1602730001996953, 1582293102379537, 1441539273869311, 1378343371001983, 1378343214374911],
   [1378334264258047, 1334753671511551, 1334745081479167, 1334745081474943, 1334738396021791, 1334727854149693, 1334719264282951, 1334590737714271, 1334411279915767, 1292701955850751, 1292534606154733, 1162672993217503]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock5 : List Nat := [
   [1162671466123423, 1162535776730623, 1162531201267783, 1126063879958791, 1126063846727647, 1125895544770687, 1125891048464383, 1125888901005823, 1125771056644111, 1125762467889151, 1125761394137983, 1125623972102143, 1090456691661823, 1090453133852647, 1090437536563327, 1090437534973957, 1090424017057783, 1090423731327103, 1090306504392961, 1090305466818493],
   [1090298188111357, 1090292650926463, 1056098163425791, 1056089846054911, 1056089843769937, 1056089780551807, 1012816736882233, 1012805254500733, 1012798744168711, 980907094834231, 980794302729343, 980776531220671]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock6 : List Nat := [
   [980775587545087, 980768113209727, 980768104821181, 980767870986061, 980756872896511, 980754960234877, 980658677868607, 980655872350207, 980655863700511, 980643246768127, 980639038019551, 980524006948351, 949883052130807, 949882993671811, 949875573260287, 949872685775647, 949861311364417, 949756331569663, 949754186420593, 949752603472927],
   [919960509284863, 919960381325311, 919959991329541, 919959975102463, 919959871772167, 827430614838367, 827329595533303, 791156733315127, 720769586211967, 667376835756031, 667367925413887, 667363927074847]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock7 : List Nat := [
   [667362993697297, 667359811764223, 667202458082023, 646360840425583, 646350977542471, 646346817996871, 646345893572221, 646340956090237, 646272078636097, 625985750387383, 581344048635577, 581270172649447, 581270106005503, 563031955861471, 562963503545857, 562956395855863, 562941229302271, 562889822830591, 562884454346623, 562879086460927],
   [562873718300671, 545222407964173, 545222270861287, 545219256000511, 545218466546527, 545152993230847, 545152733409247, 545086446234601, 528052980353551, 528048822746623, 528044922011911, 506410300213627]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock8 : List Nat := [
   [506398709578561, 490453604034103, 490384052410591, 490327931981311, 490327000574143, 490320454221823, 490318116357613, 490260133044727, 474944990613343, 474938019414007, 474937752018943, 474937718472703, 474934279029247, 474934277316607, 474932920343767, 474880042598911, 474879776227327, 474879742674943, 474877956096031, 474877325964421],
   [474877093210297, 474875850833143, 427168853671423, 427116709036477, 413720042025397, 413715482797087, 400685430428263, 383119965930271, 344583584710471, 333688417353721, 323175330357247, 323173409619967]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock9 : List Nat := [
   [323170843935871, 300166539849223, 290668316557063, 281516010428383, 281515960605421, 281476050427903, 281474439839743, 281473886192671, 281470677565471, 281470539154513, 281443837804543, 272617443736051, 272612176142401, 272609384140831, 272607480520831, 272605920116863, 272576735627263, 272576496631807, 272576496615391, 272574738333823],
   [272573767089853, 272543223117301, 245226773708557, 245193896886271, 245191092879871, 245190391382527, 245189156569087, 245163967959103, 245163967038961, 245159759504887, 245159058178807, 245159058038317]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock10 : List Nat := [
   [237471727816711, 237469008200191, 237468509586481, 237439636482967, 229989981557767, 229989967943041, 213586872913951, 206857653709591, 206857639100383, 200342732906941, 197787910423057, 166841024188543, 166840907614207, 161590210329697, 161587744735231, 161586625253887, 161585431912447, 161566746918391, 145335259234303, 145334175317761],
   [145316400158473, 140757168516127, 140738696310271, 140735307325567, 140719234778623, 140719232778493, 140702593908607, 136307161948417, 136306641993727, 136304040149503, 136304007839743, 136303748384767]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock11 : List Nat := [
   [136288248315871, 136288237823047, 136287239701471, 132011222632447, 132010223591101, 126585203711767, 122613464810257, 122596714608013, 122581984043773, 122581983519481, 122581516373527, 122580347416447, 122580230514487, 122579645920441, 118736249750527, 118735381516351, 118734927568183, 118733495437873, 118733343319543, 118719489024007],
   [114994080860767, 98894591664391, 86146450587661, 86145896177617, 83422104469471, 83420490962047, 83420448834847, 80793872212231, 80793352404991, 80792715956221, 80792715645457, 72667495208941]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock12 : List Nat := [
   [72667062076093, 72658771581181, 70379037102343, 70369817919487, 70369549481983, 70368993732391, 70368542818303, 70368206127103, 70367987107381, 70367653662847, 70360892341471, 70359915184837, 70359885832351, 70359751589887, 70359616389247, 70351498256383, 68153043836923, 68151869998087, 68151467974783, 68145001499671],
   [68144086413877, 68144026688761, 68143619850751, 66006102843391, 66005615378431, 61299643920583, 61299175726933, 61298357828293, 61298007075607, 61291225563643, 61290992021887, 61290115257247]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock13 : List Nat := [
   [59367252426751, 59359534317757, 57497499459583, 57497495389441, 50085680572813, 43073225293831, 41709988235263, 40396656313471, 40396357978111, 36333747604471, 36333586956817, 36333535232317, 36329385790591, 35189496253567, 35184094183423, 35184036545023, 34071807828481, 33003067599121, 33002807681281, 33002791440511],
   [30649354287367, 30649237372927, 30649003275661, 30645495748831, 29683626024991, 29683549738981, 29683383033727, 27570257275207, 20852622301183, 20198776296067, 20198326913671, 20198178988543]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock14 : List Nat := [
   [18166910517247, 18164692895263, 18164690747143, 17594636135863, 17594617665271, 17590290185983, 17590239853567, 17037967499521, 15324322285567, 15322528814311, 14842030956667, 14842030170223, 14841803700223, 14841775393777, 14841699891133, 14374260615367, 12928610635903, 12928601987071, 10427695949023, 10427623834591],
   [10427556104353, 10099234045951, 10098001212913, 9083557654021, 9082288003807, 8797374529543, 8797323032257, 8796160130047, 8796067856383, 8795010891703, 8794949820703, 8519000605183]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock15 : List Nat := [
   [8518015519231, 8250762347647, 7662309277663, 7662161135647, 7661373937207, 7661286293503, 7420885338343, 7420849945567, 7419997044157, 6674589778561, 6673698607231, 6464301676543, 6464301221887, 5213778052177, 5213747286343, 5049584525311, 5049577244671, 4890583666417, 4541698404343, 4541173227391],
   [4398689820673, 4398180729727, 4398113619967, 4398101036863, 4397534799583, 4259499997183, 4259466748423, 4259007759871, 4258976240671, 4125381427711, 3956270102527, 3956269874173]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock16 : List Nat := [
   [3337294889281, 3232150610497, 2606940764671, 2606874264703, 2270846231293, 2199329516983, 2199031119673, 2199006445567, 2198777885671, 2198771594143, 2198746432261, 2198478029821, 2129762718751, 2129733881983, 2129487104791, 1978134937087, 1915540342783, 1915306968823, 1855212027901, 1855211913727],
   [1854999912223, 1854993097207, 1854985561591, 1303452979327, 1303294487647, 1099515821983, 1099503239167, 1099500093463, 1099494588481, 1099376361463, 1099374264577, 1099239014911]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock17 : List Nat := [
   [1064887251871, 1064883451903, 1064745010183, 1031345356927, 957659420671, 927623412613, 927613313281, 927606013951, 834314167327, 808037652703, 567712300543, 567646652977, 549686607871, 532372030081, 515668616257, 478837701763, 478830393343, 449199206593, 325865498407, 325863244831],
   [274918075441, 274881314803, 274842779713, 274842779647, 274842255487, 274810540063, 266218004677, 266187984991, 266186015041, 239447164927, 231874874353, 141928988671]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock18 : List Nat := [
   [141911646973, 137437872127, 137423224633, 137422045183, 133110050911, 119723583487, 119721977887, 115951599613, 70955831677, 68719738873, 68718952447, 61816720351, 59860992511, 57975824383, 57975799807, 39449568337, 34360786951, 34360131583, 33277345663, 25251178423],
   [25251176647, 17180131327, 16636772863, 16636749061, 15454180087, 8589017071, 8588877823, 7482723967, 7482616927, 7246974463, 5091590143, 4295032831]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock19 : List Nat := [
   [4159764463, 4159700983, 4159668223, 3741361951, 3156397303, 2147483647, 2147477503, 2147205121, 2079874297, 2079833983, 1272750343, 1108813087, 1073758207, 1073733343, 1039917313, 636452863, 616408327, 554410111, 536866807, 519962623],
   [452936191, 277205023, 259979263, 233803903, 116917561, 116916223, 67108351, 56616991, 3799472904591841, 33554167, 3923071367026687, 3923026471551241]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock20 : List Nat := [
   [2251764816548617, 1899735971051497, 28308493, 3309759957145573, 3309722080381939, 1899736284525043, 1602741693404563, 949867901640331, 17325313, 4802663788647199, 4504222104984319, 4050725800096639, 2025633339521593, 2025610158252799, 1162673185988863, 980907090193183, 581336445729271, 490453501783309, 16777183, 4650719399390209],
   [4361719671556129, 3922570866745249, 1961547316810663, 1961524868939809, 1125889085555233, 949873618916353, 562944400171561, 474936767515219, 290669946733279, 16248823, 4504255353437929, 4224357028157449]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock21 : List Nat := [
   [3799038236556169, 1899772754280703, 1899751013355529, 1090431717220873, 919959465551593, 545215720495441, 459979692153739, 281515944356599, 272609477005609, 16248703, 4504222088835169, 4224325830645889, 3799010180087809, 1899758724173383, 1899736983408769, 1090423664218753, 919952671512673, 545211693995401, 459976295134579, 281513865319039],
   [272607463743649, 264022299026569, 14154247, 3923628365182681, 3679810703379961, 3309318192626041, 1654880037031567, 1654861098649081, 949868175816697, 801370875010777, 474933967597249, 400685402119771]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock22 : List Nat := [
   [245226759554311, 237468392146201, 229989854201281, 229988155691641, 8662657, 4802664628924927, 4650693003726199, 4504257855869311, 3923630865519487, 2401332032926111, 2252111182481791, 2025363016950271, 1012816728219577, 1012805137584511, 581336626548607, 490453573405087, 290668239641719, 245226765045901, 150083243936641, 145334981755231],
   [140757980302711, 140756940783871, 122613386854279, 7077127, 4504257740964601, 4362400014036529, 3923630765631097, 3799474575223489, 3679841518224121, 3205486946603257, 1961815152808921, 1839906261617401]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock23 : List Nat := [
   [1654659914626681, 827440427727247, 827430958531321, 474934322787577, 400685635664857, 237467101238209, 200342800139611, 122613440415751, 118734254793241, 114994983971521, 114994134716281, 100171403608369, 61306723746439, 4194271, 4650662575224577, 4503632908632097, 4503528622277953, 4361695028313823, 2669455786147873, 2585383570094617],
   [2325346250674081, 2251764879462697, 2180864150732833, 1899737130761761, 1162672989023233, 1090423483402273, 980636930039713, 490383935493031, 490378323558433, 281470610457121, 237467003458561, 140735269577257]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock24 : List Nat := [
   [118733491243603, 72667057881823, 70368052118593, 68151967093033, 68151463780513, 59366747718937, 36333531038047, 29683388539417, 2096893, 4503043427008771, 4503030543698179, 4502459387789053, 4361273854259221, 4361189320114819, 2668821284984299, 2325062400438691, 2251556067950851, 2251503930803299, 2180595334208509, 1334573553254659],
   [1292542306028011, 1162538680885123, 1125752249530651, 1090305984430339, 949758728354563, 581269272293539, 545148696729859, 490261767573379, 245163615237973, 245160809595139, 140719031453443, 118719772108963]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock25 : List Nat := [
   [70359497903131, 59359880812249, 36329327552509, 35179957592419, 34072043206939, 34071791579779, 29679941454571, 18164664824701, 14839978066411, 8794937500003, 2031103, 4361760477872641, 4361747998775809, 4361194762878463, 4224438924259591, 4224357042373249, 2585087039918329, 2252113587444961, 2180913515512321, 2180863014167329],
   [2112179174186239, 1292701319397889, 1251988802194681, 1126064039682433, 1090431782298121, 1056097643463169, 919960056348673, 563031953830369, 528044661017089, 474879808795009, 237471608899783, 237468891283969]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock26 : List Nat := [
   [136303973041153, 114994940271073, 68151969256201, 57497465057779, 35189495210239, 34076186722849, 33003033141769, 33002789409409, 28748733544441, 17594748620671, 14374373881081, 8518996410913, 4259005662979, 1769281, 3799502014447807, 3799491143985343, 3799009223688001, 3679882076070457, 3679810749276223, 2251852999613383],
   [1961801927380447, 1899779994239167, 1899736002836383, 1839905943461953, 1126063957901503, 1090599541202887, 980907275600191, 949868241155767, 919959989584063, 801371396948671, 490453580298463, 459976370419903]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock27 : List Nat := [
   [413664803303743, 206860019243641, 206857651945663, 118733530365631, 100171366453471, 59366750143927, 50085678803533, 30653347109953, 29683551115423, 28748733806263, 28748521492543, 25042840286407, 15326674439617, 12521426335687, 7420843989151, 3709992943933, 3593591946943, 1048573, 4503655460700163, 4361816702261299],
   [4361750138847259, 4361715787595779, 3923091125045923, 3309712989198619, 2251793370185731, 2251786927753219, 2251501315342333, 2180900031228181, 2180857759056259, 1334571645410539, 1162671465074851, 1125913864388611]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock28 : List Nat := [
   [1125887792669539, 1090429216644349, 667367287914499, 646349128667371, 581339473321603, 562944038416411, 545218767486979, 474936660605443, 290669702582179, 272607235741699, 245160459980419, 122596597690453, 122595194699779, 70368004933123, 59367048103843, 35183993553691, 29683521430489, 18166855428349, 17592101109859, 17038077079579],
   [17037951250819, 14841761239531, 9083428238461, 7420884289771, 4397999325283, 2198745383689, 2129759766019, 1855220286013, 1048447, 4503114286563457, 4361292571938961, 4361226016523401]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock29 : List Nat := [
   [4361191669399681, 3922619713440097, 3309315283138441, 2251522787246209, 2251516345587841, 2251230767497087, 2180637967066759, 2180595699974401, 1334411278867321, 1162531754625889, 1125778570854529, 1125752502268321, 1090298187062911, 667287094853761, 646271461218169, 581269617647617, 562876393198729, 545153252196481, 474879590645377, 290634774749281],
   [272574478354561, 245131000688641, 122581866077767, 122580463255681, 70359549280897, 59359914362977, 35179765728649, 29679954560371, 18164672438911, 17589987184801, 17036029727881, 17035903914241]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock30 : List Nat := [
   [14839977804409, 9082336743679, 7419992571769, 4397470847137, 2198481175171, 2129503847041, 1854997356607, 1099373216131, 524287, 4503109993103377, 4503036987187201, 3923094900486529, 3923038780806049, 3799494500282881, 2669454521303041, 2251829877866497, 2180910431012881, 2180877149274121, 2180859973632001, 1961547433203937],
   [1654858072797961, 1125897758834689, 1125894537615361, 1125751731273727, 1090451055551239, 1090429919445121, 667286459080441, 581336286943969, 562957469073409, 562944433201441, 545215128280831, 333683962183681]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock31 : List Nat := [
   [323174872537849, 290670013865857, 281472287641609, 272609643724801, 237468556770817, 145334989893601, 136303747860481, 122580346892161, 61298357304007, 61297655808001, 35184036020737, 29683552360417, 17592013553929, 14841774869491, 9083436376831, 8796058943521, 8519046664201, 8518983749761, 7420887696889, 4541718450559],
   [3710445683449, 2199001759777, 1099373740291, 1064880898561, 927611027647, 549753192451, 549687132289, 524221, 4502543117976691, 4502470121250883, 3922601040704707, 3922544928088867]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock32 : List Nat := [
   [3799016199968323, 2669118476353603, 2251546405699651, 2180635886558323, 2180602609009243, 2180585435529283, 1961300503315171, 1654649750575963, 1125756024913987, 1125752804100163, 1125610015735741, 1090313783847637, 1090292650402243, 667202457557803, 581263105280227, 562886601031747, 562873566800803, 545146493738173, 333641956294723, 323134189588267],
   [290633422798531, 281436854432347, 272575326191683, 237438662982211, 145316694362083, 136286589229123, 122564915834563, 61290640744981, 61289939337283, 35179606869571, 29679815639011, 17589798978907]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock33 : List Nat := [
   [14839906508953, 9082292906173, 8794951649443, 8517974241883, 8517911335363, 7419953516587, 4541146715197, 3709978593067, 2198724937891, 1099235345353, 1064746845763, 927494255101, 549683986633, 549617934787, 274842255427, 262147, 4503719886979069, 4361280095716861, 4361273856093967, 4051266947266789],
   [2251585058111437, 2251548554665981, 1961573639777149, 1961545579562269, 1899772614552061, 1334745081217021, 1125929971548157, 1090469774682061, 1090453133590501, 1090444545654781, 980786811368797, 827440083789541]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock34 : List Nat := [
   [562956395610109, 562954784978941, 562883380854787, 545232807335659, 545222239141501, 333647684166421, 290672024317789, 281482492690429, 281475974667421, 272611203851011, 166844208676861, 161589593698069, 145336947368317, 140738022854629, 136306641731581, 118735863662077, 72668465164381, 68152783857661, 61290991759741, 30649587863467],
   [30649237110781, 17592252889597, 14841974339677, 8796124216549, 7420986514471, 4541778827011, 4398088191901, 4259580202981, 4259548745341, 3710493388309, 2270889544579, 1855247611669]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock35 : List Nat := [
   [1099515559837, 549694209271, 532447558141, 463811706307, 274880266231, 274847235709, 137440264189, 137422962487, 262111, 4503101402251297, 4360681171893793, 4360674933127771, 4050710596783657, 2251275853496881, 2251239355064353, 1961304261714337, 1961276205352897, 1899511723471393, 1334561783971873, 1125775350366241],
   [1090320023161393, 1090303384355113, 1090294797598753, 980652122338561, 827326453486633, 562879086198817, 562877475788833, 562806081470431, 545157931860967, 545147365118113, 333601865154073, 290632107046657]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock36 : List Nat := [
   [281443837394977, 281437320267073, 272573766827743, 166821296373793, 161567402998297, 145316988604321, 140718695649577, 136287923077153, 118719557959201, 72658485783553, 68143424604193, 61282574819233, 30645378831271, 30645028126753, 17589836988961, 14839936128001, 8794916266537, 7419967408723, 4541155115743, 4397484213313],
   [4258995245353, 4258963792033, 3709983835417, 2270577688927, 1854992835097, 1099364566081, 549618721123, 532374438433, 463748012191, 274842517603, 274809491617, 137421389857]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock37 : List Nat := [
   [137404090531, 68711612317, 155383, 3923603856901009, 3923603580940801, 2669500345983241, 2585071677771529, 2585067979345363, 2401316864458321, 1334587239543193, 1334565602771209, 1162688098164361, 1162671465968041, 1126056632984329, 791146551189769, 667375086379273, 646356681554329, 646346817841489, 646341727494409, 581344044032233],
   [490450482132049, 333682451521801, 333681496848649, 333639173316343, 323177107890751, 323170843780489, 197763766546369, 172290703897321, 166843771478281, 166839908035369, 161585471845879, 98893955211529]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock38 : List Nat := [
   [95779375074241, 86145906277513, 83419975072081, 80793352249609, 70378584166153, 43072948088809, 40396357822729, 36329151859849, 18167001380863, 18166793478409, 10427496903433, 8797317912553, 5213747130961, 4398658567819, 2692059109879, 2606889026089, 2524790864209, 2524772218249, 2199329361601, 1346029632631],
   [1099665224641, 651718410793, 325821525019, 315598877449, 274916189623, 162930418459, 162910840201, 81465286921, 81455031643, 40733187301, 40727593513, 131071]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock39 : List Nat := [
   [4503702706454521, 4503616806715393, 4361694973395073, 3309697207081033, 3309696974298937, 2251816993161217, 2180598455926273, 2180595336174331, 2025594838183177, 1125771056513041, 1125752805138433, 980768113078657, 980754083238817, 949868189839873, 667359811633153, 562954248192001, 545224487929873, 545216167542793, 545211873656833, 490384052279521],
   [413712150901513, 281472829095937, 281472023795713, 281436322414591, 272611203982087, 272605919985793, 166820660207353, 145333240126177, 140738561949697, 140735303000353, 136303002132223, 83420513206273]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock40 : List Nat := [
   [80793255828217, 72667087658881, 70367669260297, 68152020959233, 59366799490561, 36333539569633, 34075741980673, 30644911370113, 15324501637831, 15324326264833, 8795958673921, 7420845627361, 4397978222857, 3710422486003, 2270846100223, 2199002152993, 2129749479433, 2129733750913, 1855211308537, 1135423115647],
   [927606113017, 549747294241, 274841862403, 266218701313, 231901429951, 137437511683, 137420996737, 68718821377, 68710170691, 34359869437, 34355150881, 20366205193]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock41 : List Nat := [
   [126943, 4361861377920793, 4361778183540769, 4224326090498209, 3205460342550889, 3205460117100121, 2180897411043361, 2111921857547809, 2111918836050523, 1961799982784041, 1090315594043953, 1090297917485089, 949879428542881, 949865840564161, 919952679256609, 646341727522849, 545224352665633, 528052980226609, 528044921884969, 528040763232289],
   [474939710145793, 400682542834729, 272608016601121, 272607236663329, 272572659675103, 264025482884071, 264020365303969, 161566746791449, 140756059703041, 136306088071201, 136302931760449, 132010223464159]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock42 : List Nat := [
   [80793235787809, 78248722254361, 70378482720673, 68151483081001, 66005615251489, 57497078894113, 35189237234689, 33002547583009, 29679768858529, 14841865946023, 14841696096289, 8518935400993, 7187130688513, 4259466621481, 3593565026899, 2199327208159, 2129745941569, 2062674338089, 2062659104929, 1796782576921],
   [1099663667551, 898391732761, 532433343553, 266185888099, 257834308129, 224597837983, 133109002339, 133093007521, 66554564641, 66546186403, 33277726621, 33273156673]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock43 : List Nat := [
   [19724784169, 16638545953, 4361744905941091, 4361145918286783, 2585347185814999, 19423, 4650782284377121, 4503705684558319, 2756686746956833, 2756349919156579, 2669455790322721, 2669171292046759, 2669148383589409, 2585396518844353, 2325391162068001, 2325359976499201, 2252127919283299, 1378175118662371, 1334743488130279, 1334728213378081],
   [1200666159377473, 1162680057541153, 1126064436991009, 1126063959651361, 766228965809551, 667389564949273, 667376835736609, 646345884812449, 490453638509929, 490453604014681, 333689690764321, 323136039318049]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock44 : List Nat := [
   [323135577011803, 300166539829801, 166824478570033, 166821773956129, 145336947611041, 145334868573121, 140757984994849, 98893955347489, 83422422676513, 80795105164849, 80793872192809, 80793235895329, 72668473174273, 61306704816169, 41710574875681, 41710455540769, 41705165065183, 40397398470631, 40396615451809, 24720629912089],
   [21536476588801, 20855605654561, 20855122721089, 20198313970399, 12361823958049, 11972498935321, 10768307585953, 10427563992361, 10099234026529, 8797379637793, 5384153161729, 5049577225249]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock45 : List Nat := [
   [4541173207969, 2270889787303, 2270863799329, 1303445501473, 1099671816193, 651722585641, 549835859539, 336509554399, 325863225409, 315600889129, 315598558369, 274917939481, 168254786911, 137459037721, 81465325633, 40727952739, 39450113569, 34364744863, 20366433379, 20363986081],
   [10183226401, 10181944483, 5091681181, 2669502251342947, 2669166200385001, 5090981953, 2669135655192511, 2668799650383613, 1334585646033091, 3018004009, 3164597517729157, 3164217249224023]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock46 : List Nat := [
   [1582300267866583, 1582101079601989, 791160696947323, 791052048802999, 2545792033, 4504221473938273, 2669448789418909, 2669128019622751, 1334725667605471, 1334557645331293, 667371744074851, 667280095561663, 395572803463639, 2465613889, 4362363807143809, 2585376152430397, 2585065485080383, 1292689309022143, 1292526578505469, 646353284159683],
   [646264522059679, 383114482914487, 323170478045119, 8191, 4650131453747713, 4649593734534607, 4502483005071361, 4360659298393471, 4223841635761087, 3922159615140733, 3922099751872513, 3679390701203263]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock47 : List Nat := [
   [2669164297451737, 2669145838410721, 2251853955937231, 2251552849551373, 2251237208629183, 2251237208088577, 2251232914694017, 2250973133656033, 2180591676309307, 2180345785061281, 2180329649200831, 1961311727917057, 1899287095825423, 1162540346204161, 1162398300355843, 1125753610592257, 1125633632968903, 1125623972093953, 1090304427012001, 980655872342017],
   [980642720872417, 949759552430083, 581199217266307, 562883381108743, 562876939493377, 506340756395041, 490321389657601, 474879977521153, 474879776219137, 323131414248367, 281449205915641, 281443837796353]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock48 : List Nat := [
   [272574738325633, 206832402462793, 206832387915577, 140722455699457, 136271806520833, 136271611558651, 126585189092617, 70352638828561, 70351498248193, 61290992013697, 61290115249057, 59359967826433, 41705214861313, 35180613918721, 34072630716433, 34072110751753, 34071842414593, 30645495740641, 25854050308873, 17590038552577],
   [17589988227073, 17587757146111, 17036250366727, 17035920154753, 10425098059513, 9082287995617, 8795153473537, 8794949812513, 8517962710783, 5213185400833, 5049000606457, 4541173219201]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock49 : List Nat := [
   [4397476016137, 4259013844993, 3710000340481, 2270586343393, 2129490143233, 1915087769473, 957671742151, 957660782593, 549684503041, 463749773281, 274842181897, 231874866163, 141911638783, 137421905953, 133094109193, 133093126273, 115937437177, 70955823487, 57968747257, 34355273761],
   [17175650563, 16636764673, 14492180671, 8588861443, 8587829377, 4294434817, 4503028399366141, 4502487300579199, 4293894211, 4502461534510903, 4501920503840317, 2251232914202557]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock50 : List Nat := [
   [2147246077, 4502545268138761, 4361277948732931, 3799081686360637, 2251544260698121, 2251273707692419, 1125773203972099, 1125631485731017, 2146951201, 4501926944718493, 4360679025204703, 3798559967856481, 2251235061686173, 2250964545834847, 1125618604318687, 1125476905539421, 562816816488547, 1272742153, 2668804111430629, 2585070405184759],
   [2251838509201993, 1334563057597669, 1334402692086391, 667282165169911, 667198164187813, 333645537182491, 333599718464983, 1073602561, 4502980087128031, 2251229694942973, 2180597382454783, 1899504612728641]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock51 : List Nat := [
   [1125750658195453, 1125615384272767, 562875865899007, 562805008129981, 281441690558467, 281403040866271, 166819586735863, 1039790113, 4361161517042623, 2180328609418909, 2111920817884639, 1839680890918753, 1090295838158749, 1090164824604511, 545148438974431, 545079812826973, 272577858752611, 272540426308543, 161565707128279, 136286329901023],
   [159093793, 4503705525483949, 2756349760082209, 2669145679325119, 2585086882855639, 2585067791600479, 2251852842288871, 1378174959588001, 1125926977972711, 667282482259903, 333602660885149, 323135880243679]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock52 : List Nat := [
   [281481625172833, 166821455807389, 166801409989471, 83410807450591, 83400307260253, 41705960553571, 41700233177023, 24720470837719, 20852582542303, 20195843364799, 3967, 4361779265806561, 4361729349775489, 4361716870767721, 4361695032504127, 4361226025923721, 4361217707576959, 4360681172151937, 4224407728172257, 4224392653699201],
   [4223843455395961, 4091347030929409, 3799034921801857, 3679882077835771, 3679842013785727, 3679813057343617, 3309724301786209, 3205485368272801, 2252114696254081, 2251854272359759, 2180606773424257, 2111919843331327]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock53 : List Nat := [
   [2045657400691519, 1899549162893821, 1899520170391681, 1781973252554431, 1292708432180569, 1292699492244577, 1090600005274447, 1090454175823501, 1090301307121471, 1090301306859649, 1090299227516929, 1090173412429921, 1056086824553659, 1055967736459297, 1055959921667647, 949886903265409, 919847626558351, 563032298057857, 562963503541891, 545216038727809],
   [545157932119111, 545153253240961, 528047571963937, 474943455692929, 474937086277729, 459979995664771, 281481784262659, 272611204109191, 272608084357249, 245226929632417, 237468557291137, 229990095327361]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock54 : List Nat := [
   [229989997834369, 156496437592879, 136309241834617, 136306641989761, 132011230245121, 100171424804041, 100171417758649, 68153580974209, 65998077947521, 65997983524987, 61306732405129, 34072630720657, 34072078323841, 29683965977089, 29683541349409, 28748747694721, 20198338097281, 17038395240577, 16501785624721, 16501533799561],
   [16501403840641, 14841982859617, 12521428101001, 8519067627649, 8519043254401, 8517962715007, 8250861336199, 8250701410561, 5049000610681, 4398661516129, 4259598807169, 4259500171681]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock55 : List Nat := [
   [4125351980671, 2524808507521, 2445291833209, 2199344910337, 2129750623369, 2062691725441, 1796797869697, 1099672326241, 1031337736321, 927500083201, 463811964487, 463806656641, 266218828417, 224599603297, 133109380489, 112299791731, 68729516671, 66555084961, 64459080841, 64458604801],
   [56149897849, 34364760319, 28074962809, 16638673057, 8318374531, 8057385601, 7018737727, 4159689091, 4159189249, 4361213548391677, 2079846529, 4361215627734397]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock56 : List Nat := [
   [4224382524591487, 3679832946675649, 2180870914453117, 2180608853790463, 2079584707, 4360666615015351, 4223850737141821, 3679369709985667, 2180596374973111, 2180334347300029, 1090299227278909, 1039937149, 4361778225873379, 2180636928178057, 2112219463145347, 1839941038919869, 1090450016138377, 1090318984057603, 545225528037763, 545156892185929],
   [1039794337, 4361179233643327, 2180337466694941, 2111929397263711, 1839688364361697, 1090300267331101, 1090169253244639, 545150653562719, 545082027136477, 272578966061539, 616404361, 4362371946150847]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock57 : List Nat := [
   [2585366935615831, 1292533989750373, 1251980746840183, 1090592524234441, 646344970026853, 646267303077367, 323172793215607, 323132110527781, 161588554023067, 161566363466071, 519958657, 4504223499771649, 3679813450338439, 2180847516254047, 1090297668152701, 1056089588108671, 919952972615617, 545214608846461, 545149094055679, 272607564402559],
   [272573247131197, 136305602056579, 136286883544927, 80792736000631, 503582881, 4362365769174817, 3563920003862887, 2112163073874751, 1055959418088733, 1022828700347743, 890979623278561, 528043412278813]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock58 : List Nat := [
   [527979960835807, 264021957930847, 263988721460701, 132012741505507, 131994612521791, 78248218798423, 66005111795551, 77051041, 4362398094837631, 2585383497237847, 2181198854791213, 1334933402300833, 1292699415197503, 1251988727174743, 1251979481049823, 1090599465921127, 667466739675937, 545300002639207, 323172946786111, 161567788515613],
   [156498600528223, 136324942871521, 80793641214493, 80783932783327, 40396859132767, 40391773764061, 20198699245027, 20195925407551, 11972421903703, 10099156994911, 9781090297663, 32493697]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock59 : List Nat := [
   [3799083801113017, 3799040324546431, 2180598423563647, 1839695350605727, 1090298935585399, 919847594068621, 562963471052161, 545152700915551, 527984331168631, 527980431924991, 459923813281159, 281481751772929, 229962020368519, 136287371009887, 68135805783421, 65998045457791, 57490480721857, 34072013344381, 34067919138559, 17036022919039],
   [17033878335037, 8518125187459, 8516955414367, 5048968120951, 4258981359487, 4124847378271, 631125076831, 223, 4650134773163809, 4504327114022941, 4504226901748633, 4504193914445089]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock60 : List Nat := [
   [4051221045346081, 4050726515643649, 4050726036612889, 3923603858297449, 3923599739355433, 3922634711474209, 3922623487345441, 3799466752393183, 3417323869681441, 3416923925591353, 3309772903336741, 3309772727959729, 3309722225149729, 3309715912812271, 3309699075722659, 3205460117226841, 2883080171806369, 2883078243116833, 2325376196632129, 2325360115113793],
   [2325345011270719, 2252129192247073, 2251854270479599, 2025633356846683, 2025350224848961, 1961814520088089, 1961803036193311, 1961543709000481, 1961523131973409, 1961287428849769, 1961273810016769, 1899737134955809]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock61 : List Nat := [
   [1899517460788513, 1839920003525281, 1708694968918849, 1708661933249281, 1708486387997161, 1708466843451169, 1654857430450489, 1654849537861441, 1654659340847011, 1488433520619103, 1488234789412513, 1441539273869089, 1441539172480801, 1162672505635471, 1162665644854489, 1126057349144353, 1126055725561633, 1090600157610991, 1012798744168489, 1012681629708193],
   [980907830010079, 980794302729121, 980779337252641, 980776531220449, 980650260307009, 949868499371809, 949861084898329, 949758730451233, 949751701669633, 919960058379553, 882248232863521, 882248181940579]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock62 : List Nat := [
   [744216760309663, 720769586140831, 581347790521633, 581332961028769, 506398709578339, 490450482287209, 490383939687079, 490378437361441, 490327468504633, 490326065493889, 490320454394203, 490260600650083, 474937086281473, 474930655682209, 474875624368393, 441124090970401, 427165496440609, 427113454047529, 413712282221923, 413712256761121],
   [413664980425729, 413663460677161, 413661780234793, 290670014389921, 290634670745281, 245192028302209, 245189222334241, 245188520842249, 245187293231263, 245160928606249, 245160461000671, 245130300325153]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock63 : List Nat := [
   [237469857167233, 237469009774369, 237438137270809, 229990014594721, 213558050809633, 206860021012699, 206857768861663, 206856141111073, 186052059313921, 180192396552769, 126599843021089, 126585203613871, 122580113555233, 118718962708063, 114994101425311, 106780807493149, 106779177715489, 100171423070239, 72668006144761, 72667503597313],
   [61306730823343, 61298533201069, 61289939875999, 61289939861281, 61289822973601, 61282750434049, 59366615042971, 59359920652993, 59359481354143, 53396717778721, 51708096980719, 31650164473633]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock64 : List Nat := [
   [31646297274979, 30648645484321, 30645379093159, 30645116075809, 29683541353153, 26698359117601, 26698001068801, 25857206713699, 15823150463971, 15324501768679, 15324326395681, 13785128638273, 13349001329953, 12928608837409, 12928603356961, 8797253739151, 7662455490073, 7662309343009, 7420848082849, 5631012788329],
   [5631012392281, 3831169285921, 3710000348449, 3709995040603, 3446282159401, 1915350806833, 1915319754529, 1668647444641, 1668623574721, 1616075305249, 1135424601889, 957792321313]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock65 : List Nat := [
   [927627475249, 927613319209, 927606013729, 834323715073, 703876598569, 478888853281, 478887483169, 478826741983, 463811968231, 463802978209, 283823326489, 247265318401, 239448080161, 239442535489, 231901560799, 141928988449, 137459056921, 123633454753, 119721297961, 115951664929],
   [101004770593, 61816720129, 57975375649, 52138270369, 26072616103, 26072317729, 14965162273, 12625588993, 7482579241, 6312793939, 3863544799, 3741311809]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock66 : List Nat := [
   [3623487529, 3623460769, 3156397081, 1931772511, 1578199321, 935322433, 467607139, 4050720255908323, 3309315108809653, 1961271062500669, 452935969, 3923628942409633, 3205485375481063, 1899736199633599, 949758262844317, 394549663, 3417848400034591, 2792278072858201, 1654848209580673, 827328426497059],
   [801371004168289, 233831779, 4051208760521827, 3923038547498557, 3799491188746117, 3799463128932637, 3309712756415413, 2025604497176803, 1654857196618933, 980753849538109, 490320220562647, 474936427822237]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock67 : List Nat := [
   [413714123780899, 233803681, 4050721953877153, 3922567142210623, 3799034629317463, 3799006572875743, 3309315050383207, 2025361093840417, 1654658343504487, 980635998911551, 490261302063133, 474879357890143, 413664410523361, 245160227197213, 116916001, 3923019022526167, 3309715795896493, 2025606312033313, 1961521144405183, 1899747406116823],
   [1899733376196703, 1654857956406247, 1012803214474657, 827429387409127, 490377392430271, 245160344084893, 237468440379103, 206857259165281, 122594961916573, 122580230500447, 116901283, 3922525172296261]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock68 : List Nat := [
   [3309299151496519, 2025351318076579, 1961274217825789, 1899508255939909, 1899494227785949, 1654649634198901, 1012675717488931, 827325226253941, 490315661149693, 245129482013719, 237438546605149, 206831218887523, 122579529019159, 122564799457501, 61289822960221, 58458781, 3923072394380131, 3309760277747971, 1961535700290427, 1654879992727033],
   [1012816678423453, 980773666793923, 949886385264763, 949879370211043, 827440025592907, 506408368441117, 413720217402187, 245191969843651, 122581808667433, 118735805465443, 103430010506461, 61298299369513]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock69 : List Nat := [
   [61290933563107, 30649178914147, 30645320634601, 58450753, 3922533648538303, 3309305756544223, 1961266327437751, 1654652732145229, 1012677590810689, 980638979568799, 949755939713719, 949748925623359, 827326395297991, 506338824630721, 413663402226631, 245158298236063, 122564974810429, 118719499770559, 103415806718593, 61289881425469],
   [61282516630591, 30644969938111, 30641112188413, 15322689546691, 34650409, 4051241307932449, 4051194945685207, 2325331809465559, 1961801894499319, 1162665610204303, 980900860623637, 600329181503017]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock70 : List Nat := [
   [581336252817847, 563028362718607, 563024204669527, 490450447637023, 300164608076713, 245225345094943, 145333205606839, 72658200079237, 70378549671127, 61306310285929, 36333483316357, 36329117364823, 18166758983383, 18164472056389, 9083500768123, 9082253353399, 29228833, 3417363865236313, 3417324757057759, 1961498784284383],
   [1654848574901503, 980749143697111, 827424214378669, 506398680349729, 490377480117439, 474934133913559, 474930626453599, 413712121803751, 253199354789281, 206856163202791, 122593646615743, 61289735315869]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock71 : List Nat := [
   [59366770392799, 51714018879073, 30648565105309, 30644882272351, 15324297167071, 15322368064093, 7662250884451, 7661198646463, 4541663758039, 28308289, 3309736105963129, 3309698229472447, 1899722594421439, 1602730143538399, 949861056590263, 801365000998477, 490449967419457, 474933344969887, 459976377393847, 459972980399167],
   [400682514653383, 245224997863873, 200341356405703, 118732635612319, 59359453046077, 57497050712767, 50085317870209, 29683307521597, 29679740677183, 14841667914943, 14839799567869, 7420933036483]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock72 : List Nat := [
   [7419913938079, 4398626869687, 3710395747519, 4331329, 4802634279302623, 4650800060967103, 4650692366802847, 4504224015398977, 2756686742644927, 2669867262576583, 2401332591667519, 2325346770296503, 2252129187915967, 1961815659227839, 1200666155065567, 1126055721230527, 1012681625377087, 506408422568569, 506402627250367, 290668346828479],
   [245226815011039, 145334136597943, 122613396677197, 75041630630977, 72667499266207, 70378998275767, 70378478516287, 61306700504263, 37520817481153, 30653365411783, 18166767616159, 9082333460797]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock73 : List Nat := [
   [8797375325887, 7663338104449, 4541714643517, 4541168896063, 2270859487423, 2270573619709, 1135444903363, 1135288975519, 673014894007, 567711623359, 549831897247, 1826593, 3922578597224671, 3922567374637279, 3922069843582753, 3799083831780121, 3799010194509919, 2324796867271399, 2025350223022591, 1961319224598751],
   [1961273808190399, 1899505684504609, 1162540344385759, 1125927135239911, 1012681627881823, 980637151598551, 949760087433439, 827330075927263, 506340754576639, 474876301940959, 427064572592479, 213560798499673]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock74 : List Nat := [
   [213558354518239, 122579644178143, 103416199441663, 61289806563031, 51708095154349, 31646295448609, 30645085027519, 29679986350039, 29679767158879, 25854048490471, 15823148637601, 12927030638311, 7661226048703, 3830170075549, 3709998522079, 3231756289633, 1915316101789, 1915085951071, 957658964191, 957538409053],
   [478835875171, 478770117823, 283821500119, 239413371103, 231873195199, 35477915839, 4650125906933569, 4503673070350177, 884641, 4504229395693663, 3799562138648671, 3679898194312783]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock75 : List Nat := [
   [3679842037302103, 3679813056462943, 3309762177694591, 2792278466523223, 1899752080965727, 1899746645731423, 1899505685446561, 1839942077972377, 1839906414555103, 1125927136181863, 980901518096767, 949890533998687, 949868538284863, 919953491689633, 563032297177183, 545300078805607, 490453915005151, 474934389011287, 459980254773343, 400685924942431],
   [245226928751743, 229988315199583, 206832518553823, 103430068080601, 103428884430943, 59366798736991, 50085711535231, 29683391849047, 25042853556013, 15326682217633, 14841783946303, 14374375027543]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def prodBlock76 : List Nat := [
   [14374268870623, 12521427220327, 7663341551137, 6260716706407, 3710424091711, 1854997520413, 1796796989023, 1565178513121, 927610667293, 927499202527, 463805775967, 463747389661, 231905984227, 231874137151, 137458172503, 115950780511, 112298982463, 17182382143, 4504309931641021, 4503691365883873],
   [2669850084525769, 2252112009865153, 2181183136378849, 7246094431, 3799033110945697, 3798554868713251, 1899541916803357, 1899281057403841, 1125919890972073, 949752843165601, 919840965354433, 140740892133313]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 def multipliers : List Nat := [
   [2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 131074, 262144, 262148],
   [524288, 524296, 1048576, 1048592, 2097152, 2097184, 4194304, 4194368, 8388608, 8388736, 16777216, 16777472, 33554432, 33554944, 67108864, 67109888, 134217728, 134219776, 268435456, 268439552],
@@ -1309,25 +845,15 @@ def multipliers : List Nat := [
   [8796361459712, 17592186044416, 17592454479872, 17592722919424, 35184372088832, 35184908959744, 35185445838848, 70368744177664, 70369817919488, 70370891677696, 140737488355328, 140739635838976, 140741783355392, 281474976710656, 281479271677952, 281483566710784, 562949953421312, 562958543355904, 562967133421568, 562975723618306],
   [1125899906842624, 1125917086711808, 1125934266843136, 1125951447236612, 2251799813685248, 2251834173423616, 2251868533686272, 2251902894473224, 4503599627370496, 4503668346847232, 4503737067372544, 4503805788946448, 9007199254740992, 9007336693694464, 9007474134745088, 9007611577892896]
 ].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def parents : List Nat := nodes.filter (fun q => !(q ∈ ([3,5,7,19,31,607] : List Nat)))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 def cap : Nat := 10000000000000001
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem table_nodes : marks table = nodes := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def testRow (d : Nat) : List Nat → Bool
   | [] => true
   | u::us => if cap < u*d then true else allowed table (u*d-1) && testRow d us
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem testRow_sound {d us} (h : testRow d us = true) (sort : List.Pairwise (· ≤ ·) us) :
     ∀ u ∈ us, u*d ≤ cap → allowed table (u*d-1) = true := by
@@ -1342,332 +868,170 @@ theorem testRow_sound {d us} (h : testRow d us = true) (sort : List.Pairwise (·
     · have ha := (Nat.mul_le_mul_right d ((List.pairwise_cons.mp sort).1 u hu)).trans hbound
       rw [if_neg (Nat.not_lt.mpr ha),Bool.and_eq_true] at h
       exact ih h.2 (List.pairwise_cons.mp sort).2 u hu hbound
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified0 : prodBlock0.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified1 : prodBlock1.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified2 : prodBlock2.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified3 : prodBlock3.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified4 : prodBlock4.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified5 : prodBlock5.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified6 : prodBlock6.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified7 : prodBlock7.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified8 : prodBlock8.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified9 : prodBlock9.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified10 : prodBlock10.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified11 : prodBlock11.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified12 : prodBlock12.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified13 : prodBlock13.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified14 : prodBlock14.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified15 : prodBlock15.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified16 : prodBlock16.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified17 : prodBlock17.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified18 : prodBlock18.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified19 : prodBlock19.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified20 : prodBlock20.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified21 : prodBlock21.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified22 : prodBlock22.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified23 : prodBlock23.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified24 : prodBlock24.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified25 : prodBlock25.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified26 : prodBlock26.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified27 : prodBlock27.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified28 : prodBlock28.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified29 : prodBlock29.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified30 : prodBlock30.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified31 : prodBlock31.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified32 : prodBlock32.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified33 : prodBlock33.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified34 : prodBlock34.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified35 : prodBlock35.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified36 : prodBlock36.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified37 : prodBlock37.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified38 : prodBlock38.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified39 : prodBlock39.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified40 : prodBlock40.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified41 : prodBlock41.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified42 : prodBlock42.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified43 : prodBlock43.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified44 : prodBlock44.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified45 : prodBlock45.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified46 : prodBlock46.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified47 : prodBlock47.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified48 : prodBlock48.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified49 : prodBlock49.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified50 : prodBlock50.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified51 : prodBlock51.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified52 : prodBlock52.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified53 : prodBlock53.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified54 : prodBlock54.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified55 : prodBlock55.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified56 : prodBlock56.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified57 : prodBlock57.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified58 : prodBlock58.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified59 : prodBlock59.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified60 : prodBlock60.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified61 : prodBlock61.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified62 : prodBlock62.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified63 : prodBlock63.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified64 : prodBlock64.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified65 : prodBlock65.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified66 : prodBlock66.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified67 : prodBlock67.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified68 : prodBlock68.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified69 : prodBlock69.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified70 : prodBlock70.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified71 : prodBlock71.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified72 : prodBlock72.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified73 : prodBlock73.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified74 : prodBlock74.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified75 : prodBlock75.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem verified76 : prodBlock76.all (fun d => testRow d multipliers) = true := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def blocks := [prodBlock0, prodBlock1, prodBlock2, prodBlock3, prodBlock4, prodBlock5, prodBlock6, prodBlock7, prodBlock8, prodBlock9, prodBlock10, prodBlock11, prodBlock12, prodBlock13, prodBlock14, prodBlock15, prodBlock16, prodBlock17, prodBlock18, prodBlock19, prodBlock20, prodBlock21, prodBlock22, prodBlock23, prodBlock24, prodBlock25, prodBlock26, prodBlock27, prodBlock28, prodBlock29, prodBlock30, prodBlock31, prodBlock32, prodBlock33, prodBlock34, prodBlock35, prodBlock36, prodBlock37, prodBlock38, prodBlock39, prodBlock40, prodBlock41, prodBlock42, prodBlock43, prodBlock44, prodBlock45, prodBlock46, prodBlock47, prodBlock48, prodBlock49, prodBlock50, prodBlock51, prodBlock52, prodBlock53, prodBlock54, prodBlock55, prodBlock56, prodBlock57, prodBlock58, prodBlock59, prodBlock60, prodBlock61, prodBlock62, prodBlock63, prodBlock64, prodBlock65, prodBlock66, prodBlock67, prodBlock68, prodBlock69, prodBlock70, prodBlock71, prodBlock72, prodBlock73, prodBlock74, prodBlock75, prodBlock76]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem table_products : products parents (cap/2) = blocks.flatten := by
   rw [←collect_one]
   decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem table_closed : (products parents (cap/2)).all (fun d => testRow d multipliers) = true := by
   rw [table_products]
   simp only [blocks,List.flatten_cons,List.flatten_nil,List.all_append,List.all_nil,verified0, verified1, verified2, verified3, verified4, verified5, verified6, verified7, verified8, verified9, verified10, verified11, verified12, verified13, verified14, verified15, verified16, verified17, verified18, verified19, verified20, verified21, verified22, verified23, verified24, verified25, verified26, verified27, verified28, verified29, verified30, verified31, verified32, verified33, verified34, verified35, verified36, verified37, verified38, verified39, verified40, verified41, verified42, verified43, verified44, verified45, verified46, verified47, verified48, verified49, verified50, verified51, verified52, verified53, verified54, verified55, verified56, verified57, verified58, verified59, verified60, verified61, verified62, verified63, verified64, verified65, verified66, verified67, verified68, verified69, verified70, verified71, verified72, verified73, verified74, verified75, verified76, Bool.true_and]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem captures {q d j k : Nat} {ds : List Nat}
     (hq : Nat.Prime q) (floor : 41348 ≤ q) (class3 : q%3 ≠ 2)
@@ -1701,8 +1065,6 @@ theorem captures {q d j k : Nat} {ds : List Nat}
 end CodeWhale44.LowClosure
 
 namespace CodeWhale44.LowSearch
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 structure Row where
   prime : Nat
@@ -1711,8 +1073,6 @@ structure Row where
   weight : Nat
   deriving Inhabited
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 /-- A choice of rows. Every selected row has all its children present, and
 no child can be claimed by two selected suppliers. Seed rows start present. -/
 inductive Attains : List Row → Nat → Nat → Nat → Prop where
@@ -1723,14 +1083,10 @@ inductive Attains : List Row → Nat → Nat → Nat → Prop where
       (available : r.children &&& spent = 0)
       (tail : Attains rs (seen ||| r.key) (spent ||| r.children) value) :
       Attains (r::rs) seen spent (r.weight + value)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def weightSum : List Row → Nat
   | [] => 0
   | r::rs => r.weight + weightSum rs
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem attains_le_sum {rs seen spent v} (h : Attains rs seen spent v) : v ≤ weightSum rs := by
   induction h with
@@ -1738,8 +1094,6 @@ theorem attains_le_sum {rs seen spent v} (h : Attains rs seen spent v) : v ≤ w
   | skip h ih => simp only [weightSum]; omega
   | take _ _ h ih => simp only [weightSum]; omega
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 /-- Early termination uses only the remaining weight and the requested interval. -/
 def search (lo hi : Nat) : List Row → Nat → Nat → Nat → Nat → Bool
   | [], _, value, _, _ => decide (lo ≤ value ∧ value ≤ hi)
@@ -1748,8 +1102,6 @@ def search (lo hi : Nat) : List Row → Nat → Nat → Nat → Nat → Bool
         search lo hi rs (capacity-r.weight) value seen spent ||
           (decide (r.children &&& seen = r.children ∧ r.children &&& spent = 0) &&
            search lo hi rs (capacity-r.weight) (value+r.weight) (seen ||| r.key) (spent ||| r.children))
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem search_complete {rs seen spent v} (h : Attains rs seen spent v) (lo hi : Nat) :
     ∀ value, lo ≤ value + v → value + v ≤ hi →
@@ -1771,38 +1123,26 @@ theorem search_complete {rs seen spent v} (h : Attains rs seen spent v) (lo hi :
     rw [search, if_neg cut, weightSum, Nat.add_sub_cancel_left]
     have found := ih (value+r.weight) (by omega) (by omega)
     simp [includes,available,found]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem both_reject {lo hi : Nat} {r : Row} {rs : List Row} {c v seen spent : Nat}
     (no : search lo hi rs (c-r.weight) v seen spent = false)
     (yes : search lo hi rs (c-r.weight) (v+r.weight) (seen ||| r.key) (spent ||| r.children) = false) :
     search lo hi (r::rs) c v seen spent = false := by simp [search,no,yes]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem unavailable_reject {lo hi : Nat} {r : Row} {rs : List Row} {c v seen spent : Nat}
     (no : search lo hi rs (c-r.weight) v seen spent = false)
     (unavailable : ¬ (r.children &&& seen = r.children ∧ r.children &&& spent = 0)) :
     search lo hi (r::rs) c v seen spent = false := by simp [search,no,unavailable]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def weight (p : Nat) : Nat :=
   10^26 * ((12*p^3-6*p^2) + 4*p-3) / (12*p^4)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def vertex (id p : Nat) (children : List Nat) : Row :=
   ⟨p, 2^id, children.foldl (fun m i => m ||| 2^i) 0, weight p⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def accumulate (choose : Nat → Bool) (mark : Row → Nat) : List Row → Nat → Nat
   | [], start => start
   | r::rs, start => accumulate choose mark rs (if choose r.prime then start ||| mark r else start)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 theorem attains_chosen (rs : List Row) (choose : Nat → Bool) (seen spent : Nat)
     (consistent : ∀ pre r tail, rs = pre ++ r::tail → choose r.prime = true →
@@ -1828,8 +1168,6 @@ theorem attains_chosen (rs : List Row) (choose : Nat → Bool) (seen spent : Nat
       intro pre a tail split picked
       have h := consistent (r::pre) a tail (by simp [split]) picked
       simpa [accumulate,sel] using h
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows0 : List Row := [
   vertex 10 126943 [7],
@@ -1857,8 +1195,6 @@ def rows0 : List Row := [
   vertex 32 56616991 [19],
   vertex 33 67108351 [11]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows1 : List Row := [
   vertex 34 116916223 [5],
@@ -1886,8 +1222,6 @@ def rows1 : List Row := [
   vertex 56 3741361951 [35],
   vertex 57 4159668223 [10]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows2 : List Row := [
   vertex 58 4159700983 [40],
@@ -1915,8 +1249,6 @@ def rows2 : List Row := [
   vertex 80 61816720351 [5, 24],
   vertex 81 68718952447 [11]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows3 : List Row := [
   vertex 82 68719738873 [11, 14],
@@ -1944,8 +1276,6 @@ def rows3 : List Row := [
   vertex 104 325863244831 [9, 16],
   vertex 105 325865498407 [12, 14]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows4 : List Row := [
   vertex 106 449199206593 [7, 32],
@@ -1973,8 +1303,6 @@ def rows4 : List Row := [
   vertex 128 1099500093463 [11, 18],
   vertex 129 1099503239167 [11]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows5 : List Row := [
   vertex 130 1099515821983 [11, 14],
@@ -2002,8 +1330,6 @@ def rows5 : List Row := [
   vertex 152 2606874264703 [11, 12],
   vertex 153 2606940764671 [9, 14]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows6 : List Row := [
   vertex 154 3232150610497 [5, 62],
@@ -2031,8 +1357,6 @@ def rows6 : List Row := [
   vertex 176 6464301676543 [55],
   vertex 177 6673698607231 [5, 36]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows7 : List Row := [
   vertex 178 6674589778561 [155],
@@ -2060,8 +1384,6 @@ def rows7 : List Row := [
   vertex 200 10427623834591 [104],
   vertex 201 10427695949023 [105]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows8 : List Row := [
   vertex 202 12928601987071 [5, 30],
@@ -2089,8 +1411,6 @@ def rows8 : List Row := [
   vertex 224 27570257275207 [5, 67],
   vertex 225 29683383033727 [11, 19]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows9 : List Row := [
   vertex 226 29683549738981 [16, 30],
@@ -2118,8 +1438,6 @@ def rows9 : List Row := [
   vertex 248 57497495389441 [7, 62],
   vertex 249 57497499459583 [7, 19]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows10 : List Row := [
   vertex 250 59359534317757 [5, 8, 26],
@@ -2147,8 +1465,6 @@ def rows10 : List Row := [
   vertex 272 70359915184837 [21, 28],
   vertex 273 70360892341471 [147]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows11 : List Row := [
   vertex 274 70367653662847 [11, 22],
@@ -2176,8 +1492,6 @@ def rows11 : List Row := [
   vertex 296 118719489024007 [13, 32],
   vertex 297 118733343319543 [5, 10, 16]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows12 : List Row := [
   vertex 298 118733495437873 [22, 25],
@@ -2205,8 +1519,6 @@ def rows12 : List Row := [
   vertex 320 136307161948417 [7, 70],
   vertex 321 140702593908607 [124]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows13 : List Row := [
   vertex 322 140719232778493 [269],
@@ -2234,8 +1546,6 @@ def rows13 : List Row := [
   vertex 344 237439636482967 [17, 30],
   vertex 345 237468509586481 [23, 28]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows14 : List Row := [
   vertex 346 237469008200191 [7, 34],
@@ -2263,8 +1573,6 @@ def rows14 : List Row := [
   vertex 368 272617443736051 [7, 14],
   vertex 369 281443837804543 [8, 14]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows15 : List Row := [
   vertex 370 281470539154513 [22, 31],
@@ -2292,8 +1600,6 @@ def rows15 : List Row := [
   vertex 392 474877325964421 [15, 39],
   vertex 393 474877956096031 [13, 32]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows16 : List Row := [
   vertex 394 474879742674943 [93],
@@ -2321,8 +1627,6 @@ def rows16 : List Row := [
   vertex 416 545086446234601 [358],
   vertex 417 545152733409247 [7, 8, 16]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows17 : List Row := [
   vertex 418 545152993230847 [68],
@@ -2350,8 +1654,6 @@ def rows17 : List Row := [
   vertex 440 646360840425583 [43],
   vertex 441 667202458082023 [8, 9, 15]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows18 : List Row := [
   vertex 442 667359811764223 [11, 12],
@@ -2379,8 +1681,6 @@ def rows18 : List Row := [
   vertex 464 980524006948351 [5, 8, 17],
   vertex 465 980639038019551 [5, 13, 16]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows19 : List Row := [
   vertex 466 980643246768127 [5, 21],
@@ -2408,8 +1708,6 @@ def rows19 : List Row := [
   vertex 488 1090305466818493 [417],
   vertex 489 1090306504392961 [17, 40]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows20 : List Row := [
   vertex 490 1090423731327103 [10, 33],
@@ -2437,8 +1735,6 @@ def rows20 : List Row := [
   vertex 512 1334590737714271 [8, 9, 14],
   vertex 513 1334719264282951 [12, 46]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows21 : List Row := [
   vertex 514 1334727854149693 [444],
@@ -2466,8 +1762,6 @@ def rows21 : List Row := [
   vertex 536 1899765987343621 [462],
   vertex 537 1899766104261631 [5, 10]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows22 : List Row := [
   vertex 538 1961040532178911 [5, 13, 17],
@@ -2495,8 +1789,6 @@ def rows22 : List Row := [
   vertex 560 2180858433288697 [18, 45],
   vertex 561 2180859838890241 [16, 50]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows23 : List Row := [
   vertex 562 2180863999606783 [26],
@@ -2524,8 +1816,6 @@ def rows23 : List Row := [
   vertex 584 2585071677926911 [7, 8, 12],
   vertex 585 2585366910533503 [220]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows24 : List Row := [
   vertex 586 2585366910599167 [10, 12],
@@ -2553,8 +1843,6 @@ def rows24 : List Row := [
   vertex 608 3799032506185087 [21, 25],
   vertex 609 3799444339594207 [5, 10, 22]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows25 : List Row := [
   vertex 610 3799475175784447 [5, 7, 11],
@@ -2582,8 +1870,6 @@ def rows25 : List Row := [
   vertex 632 4224357044404351 [20, 26],
   vertex 633 4224390581972983 [414]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows26 : List Row := [
   vertex 634 4360691570122561 [8, 96],
@@ -2611,8 +1897,6 @@ def rows26 : List Row := [
   vertex 656 4504227174889921 [20, 48],
   vertex 657 4504257747964033 [577]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows27 : List Row := [
   vertex 658 4650113716940287 [5, 12, 13],
@@ -2640,8 +1924,6 @@ def rows27 : List Row := [
   vertex 680 5338912764088831 [9, 41],
   vertex 681 5338919226834943 [12]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows28 : List Row := [
   vertex 682 5339700169051537 [5, 7, 9, 12],
@@ -2669,8 +1951,6 @@ def rows28 : List Row := [
   vertex 704 7598988548678431 [25, 28],
   vertex 705 7598988733179391 [16, 30]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows29 : List Row := [
   vertex 706 7844169576861823 [13, 36],
@@ -2698,8 +1978,6 @@ def rows29 : List Row := [
   vertex 728 8722435416161407 [262],
   vertex 729 8722443734547967 [7, 8, 16]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows30 : List Row := [
   vertex 730 8722447892185087 [96],
@@ -2727,8 +2005,6 @@ def rows30 : List Row := [
   vertex 752 9007104631439743 [18, 33],
   vertex 753 9007110671179903 [22, 28]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows31 : List Row := [
   vertex 754 9007110939611647 [16, 31],
@@ -2749,1360 +2025,348 @@ def rows31 : List Row := [
   vertex 769 9301387220336767 [11, 42],
   vertex 770 9301440460477471 [5, 132]
 ]
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
 def rows := [rows0, rows1, rows2, rows3, rows4, rows5, rows6, rows7, rows8, rows9, rows10, rows11, rows12, rows13, rows14, rows15, rows16, rows17, rows18, rows19, rows20, rows21, rows22, rows23, rows24, rows25, rows26, rows27, rows28, rows29, rows30, rows31].flatten
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut0 : search 2418500474750000000000 2418500475430000000000 (rows.drop 2) 2227605574837448598100 0 1023 95 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut1 : search 2418500474750000000000 2418500475430000000000 (rows.drop 3) 1584036598721289862740 762942363522848731735 3071 95 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut2 : search 2418500474750000000000 2418500475430000000000 (rows.drop 4) 1202519572569742540191 1406511339639007467095 7167 607 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut3 : search 2418500474750000000000 2418500475430000000000 (rows.drop 5) 821054939109109641834 1788028365790554789644 15359 863 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut4 : search 2418500474750000000000 2418500475430000000000 (rows.drop 7) 439560835019371367268 2169492999251187688001 31743 863 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut5 : search 2418500474750000000000 2418500475430000000000 (rows.drop 10) 192293937447112803192 2360228044431609339380 97279 863 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut6 : search 2418500474750000000000 2418500475430000000000 (rows.drop 24) 4978982726948973040 2416748162909083196481 621567 1023 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut7 : search 2418500474750000000000 2418500475430000000000 (rows.drop 32) 1495898084499370169 2418238290408340870868 8590556159 3071 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut8 : search 2418500474750000000000 2418500475430000000000 (rows.drop 45) 309128242010629265 2418424556347309355150 2207613811711 8589937663 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut9 : search 2418500474750000000000 2418500475430000000000 (rows.drop 51) 155315217545366044 2418471122476050971097 18016606123293695 8589937663 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut10 : search 2418500474750000000000 2418500475430000000000 (rows.drop 65) 33713150903824340 2418494405185153121530 1170938110730140671 8589937663 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut11 : search 2418500474750000000000 2418500475430000000000 (rows.drop 66) 30802856673917753 2418497315534892527672 18890636869589310995455 8589954047 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut12 : search 2418500474750000000000 2418500475430000000000 (rows.drop 102) 4357328350112710 2418500225829122434259 56669568732546472705023 8589954047 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut13 : search 2418500474750000000000 2418500475430000000000 (rows.drop 141) 1281024104740633 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut14 : search 2418500474750000000000 2418500475430000000000 (rows.drop 141) 1281024104740633 2418500453219366654428 1427247692708556029487610052832492931020061695 8590490623 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut15 : search 2418500474750000000000 2418500475430000000000 (rows.drop 140) 1326492507373247 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := both_reject (r := vertex 150 2199329516983 [12, 19]) (rs := rows.drop 141) (c := 1326492507373247) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut13 cut14
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut16 : search 2418500474750000000000 2418500475430000000000 (rows.drop 139) 1371967079836254 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 149 2199031119673 [14, 22]) (rs := rows.drop 140) (c := 1371967079836254) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut15 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut17 : search 2418500474750000000000 2418500475430000000000 (rows.drop 138) 1417442162549889 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 148 2199006445567 [33]) (rs := rows.drop 139) (c := 1417442162549889) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut16 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut18 : search 2418500474750000000000 2418500475430000000000 (rows.drop 137) 1462921972334978 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 147 2198777885671 [14, 17]) (rs := rows.drop 138) (c := 1462921972334978) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut17 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut19 : search 2418500474750000000000 2418500475430000000000 (rows.drop 136) 1508401912255228 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 146 2198771594143 [13, 14]) (rs := rows.drop 137) (c := 1508401912255228) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut18 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut20 : search 2418500474750000000000 2418500475430000000000 (rows.drop 135) 1553882372636075 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 145 2198746432261 [17, 18]) (rs := rows.drop 136) (c := 1553882372636075) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut19 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut21 : search 2418500474750000000000 2418500475430000000000 (rows.drop 134) 1599368385524782 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 144 2198478029821 [124]) (rs := rows.drop 135) (c := 1599368385524782) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut20 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut22 : search 2418500474750000000000 2418500475430000000000 (rows.drop 133) 1646321972945366 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 143 2129762718751 [7, 28]) (rs := rows.drop 134) (c := 1646321972945366) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut21 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut23 : search 2418500474750000000000 2418500475430000000000 (rows.drop 132) 1693276196121299 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 142 2129733881983 [10, 11]) (rs := rows.drop 133) (c := 1693276196121299) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut22 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut24 : search 2418500474750000000000 2418500475430000000000 (rows.drop 131) 1740235860622198 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 141 2129487104791 [10, 21]) (rs := rows.drop 132) (c := 1740235860622198) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut23 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut25 : search 2418500474750000000000 2418500475430000000000 (rows.drop 130) 1790788529262303 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 140 1978134937087 [5, 29]) (rs := rows.drop 131) (c := 1790788529262303) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut24 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut26 : search 2418500474750000000000 2418500475430000000000 (rows.drop 129) 1842993120189732 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 139 1915540342783 [5, 22]) (rs := rows.drop 130) (c := 1842993120189732) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut25 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut27 : search 2418500474750000000000 2418500475430000000000 (rows.drop 128) 1895204072077734 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 138 1915306968823 [5, 8, 11]) (rs := rows.drop 129) (c := 1895204072077734) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut26 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut28 : search 2418500474750000000000 2418500475430000000000 (rows.drop 127) 1949106266811299 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 137 1855212027901 [116]) (rs := rows.drop 128) (c := 1949106266811299) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut27 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut29 : search 2418500474750000000000 2418500475430000000000 (rows.drop 126) 2003008464862129 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 136 1855211913727 [5, 26]) (rs := rows.drop 127) (c := 2003008464862129) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut28 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut30 : search 2418500474750000000000 2418500475430000000000 (rows.drop 125) 2056916823208159 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 135 1854999912223 [8, 23]) (rs := rows.drop 126) (c := 2056916823208159) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut29 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut31 : search 2418500474750000000000 2418500475430000000000 (rows.drop 124) 2110825379606853 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 134 1854993097207 [5, 7, 13]) (rs := rows.drop 125) (c := 2110825379606853) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut30 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut32 : search 2418500474750000000000 2418500475430000000000 (rows.drop 123) 2164734155001419 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 133 1854985561591 [5, 8, 10]) (rs := rows.drop 124) (c := 2164734155001419) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut31 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut33 : search 2418500474750000000000 2418500475430000000000 (rows.drop 122) 2241453454881030 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 132 1303452979327 [9, 16]) (rs := rows.drop 123) (c := 2241453454881030) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut32 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut34 : search 2418500474750000000000 2418500475430000000000 (rows.drop 121) 2318182084479167 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 131 1303294487647 [9, 21]) (rs := rows.drop 122) (c := 2318182084479167) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut33 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut35 : search 2418500474750000000000 2418500475430000000000 (rows.drop 120) 2409131207721070 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 130 1099515821983 [11, 14]) (rs := rows.drop 121) (c := 2409131207721070) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut34 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut36 : search 2418500474750000000000 2418500475430000000000 (rows.drop 119) 2500081371793088 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 129 1099503239167 [11]) (rs := rows.drop 120) (c := 2500081371793088) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut35 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut37 : search 2418500474750000000000 2418500475430000000000 (rows.drop 118) 2591031796076357 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 128 1099500093463 [11, 18]) (rs := rows.drop 119) (c := 2591031796076357) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut36 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut38 : search 2418500474750000000000 2418500475430000000000 (rows.drop 117) 2681982675732898 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 127 1099494588481 [11, 22]) (rs := rows.drop 118) (c := 2681982675732898) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut37 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut39 : search 2418500474750000000000 2418500475430000000000 (rows.drop 116) 2772943336253994 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 126 1099376361463 [88]) (rs := rows.drop 117) (c := 2772943336253994) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut38 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut40 : search 2418500474750000000000 2418500475430000000000 (rows.drop 115) 2863904170268451 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 125 1099374264577 [16, 17]) (rs := rows.drop 116) (c := 2863904170268451) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut39 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut41 : search 2418500474750000000000 2418500475430000000000 (rows.drop 114) 2954876196045803 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 124 1099239014911 [8, 13]) (rs := rows.drop 115) (c := 2954876196045803) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut40 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut42 : search 2418500474750000000000 2418500475430000000000 (rows.drop 113) 3048782851256721 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 123 1064887251871 [10, 14]) (rs := rows.drop 114) (c := 3048782851256721) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut41 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut43 : search 2418500474750000000000 2418500475430000000000 (rows.drop 112) 3142689841567489 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 122 1064883451903 [40]) (rs := rows.drop 113) (c := 3142689841567489) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut42 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut44 : search 2418500474750000000000 2418500475430000000000 (rows.drop 111) 3236609041980333 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 121 1064745010183 [8, 26]) (rs := rows.drop 112) (c := 3236609041980333) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut43 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut45 : search 2418500474750000000000 2418500475430000000000 (rows.drop 110) 3333569773250711 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 120 1031345356927 [7, 20]) (rs := rows.drop 111) (c := 3333569773250711) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut44 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut46 : search 2418500474750000000000 2418500475430000000000 (rows.drop 109) 3437991029744884 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 119 957659420671 [5, 21]) (rs := rows.drop 110) (c := 3437991029744884) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut45 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut47 : search 2418500474750000000000 2418500475430000000000 (rows.drop 108) 3545793397214521 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 118 927623412613 [14, 19]) (rs := rows.drop 109) (c := 3545793397214521) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut46 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut48 : search 2418500474750000000000 2418500475430000000000 (rows.drop 107) 3653596938375700 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 117 927613313281 [7, 34]) (rs := rows.drop 108) (c := 3653596938375700) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut47 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut49 : search 2418500474750000000000 2418500475430000000000 (rows.drop 106) 3761401327842744 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 116 927606013951 [5, 10]) (rs := rows.drop 107) (c := 3761401327842744) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut48 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut50 : search 2418500474750000000000 2418500475430000000000 (rows.drop 105) 3881260253791853 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 115 834314167327 [5, 34]) (rs := rows.drop 106) (c := 3881260253791853) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut49 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut51 : search 2418500474750000000000 2418500475430000000000 (rows.drop 104) 4005016862986268 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 114 808037652703 [71]) (rs := rows.drop 105) (c := 4005016862986268) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut50 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut52 : search 2418500474750000000000 2418500475430000000000 (rows.drop 103) 4181162421051972 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 113 567712300543 [48]) (rs := rows.drop 104) (c := 4181162421051972) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut51 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut53 : search 2418500474750000000000 2418500475430000000000 (rows.drop 102) 4357328350112710 2418500407750964021814 2596148429324083382997794637315071 8589962239 = false := unavailable_reject (r := vertex 112 567646652977 [5, 49]) (rs := rows.drop 103) (c := 4357328350112710) (v := 2418500407750964021814) (seen := 2596148429324083382997794637315071) (spent := 8589962239) cut52 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut54 : search 2418500474750000000000 2418500475430000000000 (rows.drop 101) 4539250191700265 2418500225829122434259 56669568732546472705023 8589954047 = false := both_reject (r := vertex 111 549686607871 [13]) (rs := rows.drop 102) (c := 4539250191700265) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut12 cut53
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut55 : search 2418500474750000000000 2418500475430000000000 (rows.drop 100) 4727088760125227 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 110 532372030081 [95]) (rs := rows.drop 101) (c := 4727088760125227) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut54 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut56 : search 2418500474750000000000 2418500475430000000000 (rows.drop 99) 4921011750292355 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 109 515668616257 [10, 20]) (rs := rows.drop 100) (c := 4921011750292355) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut55 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut57 : search 2418500474750000000000 2418500475430000000000 (rows.drop 98) 5129850777862056 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 108 478837701763 [5, 8]) (rs := rows.drop 99) (c := 5129850777862056) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut56 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut58 : search 2418500474750000000000 2418500475430000000000 (rows.drop 97) 5338692992955663 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 107 478830393343 [36]) (rs := rows.drop 98) (c := 5338692992955663) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut57 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut59 : search 2418500474750000000000 2418500475430000000000 (rows.drop 96) 5561311373692239 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 106 449199206593 [7, 32]) (rs := rows.drop 97) (c := 5561311373692239) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut58 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut60 : search 2418500474750000000000 2418500475430000000000 (rows.drop 95) 5868186450951717 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 105 325865498407 [12, 14]) (rs := rows.drop 96) (c := 5868186450951717) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut59 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut61 : search 2418500474750000000000 2418500475430000000000 (rows.drop 94) 6175063650470517 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 104 325863244831 [9, 16]) (rs := rows.drop 95) (c := 6175063650470517) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut60 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut62 : search 2418500474750000000000 2418500475430000000000 (rows.drop 93) 6538808376383524 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 103 274918075441 [9, 23]) (rs := rows.drop 94) (c := 6538808376383524) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut61 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut63 : search 2418500474750000000000 2418500475430000000000 (rows.drop 92) 6902601746884117 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 102 274881314803 [18]) (rs := rows.drop 93) (c := 6902601746884117) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut62 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut64 : search 2418500474750000000000 2418500475430000000000 (rows.drop 92) 6902601746884117 2418500589673499587777 2535301257126027535539879115775 8590027775 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut65 : search 2418500474750000000000 2418500475430000000000 (rows.drop 91) 7266446124037635 2418500225829122434259 56669568732546472705023 8589954047 = false := both_reject (r := vertex 101 274842779713 [13, 16]) (rs := rows.drop 92) (c := 7266446124037635) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut63 cut64
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut66 : search 2418500474750000000000 2418500475430000000000 (rows.drop 90) 7630290501278525 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 100 274842779647 [15]) (rs := rows.drop 91) (c := 7630290501278525) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut65 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut67 : search 2418500474750000000000 2418500475430000000000 (rows.drop 89) 7994135572418061 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 99 274842255487 [52]) (rs := rows.drop 90) (c := 7994135572418061) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut66 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut68 : search 2418500474750000000000 2418500475430000000000 (rows.drop 88) 8358022634307656 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 98 274810540063 [8, 17]) (rs := rows.drop 89) (c := 8358022634307656) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut67 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut69 : search 2418500474750000000000 2418500475430000000000 (rows.drop 87) 8733654628549147 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 97 266218004677 [10, 18]) (rs := rows.drop 88) (c := 8733654628549147) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut68 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut70 : search 2418500474750000000000 2418500475430000000000 (rows.drop 86) 9109328985162925 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 96 266187984991 [7, 21]) (rs := rows.drop 87) (c := 9109328985162925) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut69 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut71 : search 2418500474750000000000 2418500475430000000000 (rows.drop 85) 9485006122011791 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 95 266186015041 [10, 17]) (rs := rows.drop 86) (c := 9485006122011791) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut70 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut72 : search 2418500474750000000000 2418500475430000000000 (rows.drop 84) 9902634787735513 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 94 239447164927 [35]) (rs := rows.drop 85) (c := 9902634787735513) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut71 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut73 : search 2418500474750000000000 2418500475430000000000 (rows.drop 83) 10333901867788123 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 93 231874874353 [8, 25]) (rs := rows.drop 84) (c := 10333901867788123) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut72 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut74 : search 2418500474750000000000 2418500475430000000000 (rows.drop 82) 11038479564959303 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 92 141928988671 [5, 9]) (rs := rows.drop 83) (c := 11038479564959303) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut73 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut75 : search 2418500474750000000000 2418500475430000000000 (rows.drop 81) 11743143361995451 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 91 141911646973 [8, 24]) (rs := rows.drop 82) (c := 11743143361995451) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut74 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut76 : search 2418500474750000000000 2418500475430000000000 (rows.drop 80) 12470744848048951 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 90 137437872127 [22]) (rs := rows.drop 81) (c := 12470744848048951) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut75 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut77 : search 2418500474750000000000 2418500475430000000000 (rows.drop 79) 13198423886775442 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 89 137423224633 [13, 14]) (rs := rows.drop 80) (c := 13198423886775442) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut76 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut78 : search 2418500474750000000000 2418500475430000000000 (rows.drop 78) 13926109170941237 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 88 137422045183 [17]) (rs := rows.drop 79) (c := 13926109170941237) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut77 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut79 : search 2418500474750000000000 2418500475430000000000 (rows.drop 77) 14677367241351609 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 87 133110050911 [7, 18]) (rs := rows.drop 78) (c := 14677367241351609) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut78 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut80 : search 2418500474750000000000 2418500475430000000000 (rows.drop 76) 15512624565656813 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 86 119723583487 [5, 14]) (rs := rows.drop 77) (c := 15512624565656813) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut79 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut81 : search 2418500474750000000000 2418500475430000000000 (rows.drop 75) 16347893091657675 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 85 119721977887 [5, 28]) (rs := rows.drop 76) (c := 16347893091657675) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut80 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut82 : search 2418500474750000000000 2418500475430000000000 (rows.drop 74) 17210321901034421 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 84 115951599613 [77]) (rs := rows.drop 75) (c := 17210321901034421) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut81 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut83 : search 2418500474750000000000 2418500475430000000000 (rows.drop 73) 18619649332421711 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 83 70955831677 [5, 8, 9]) (rs := rows.drop 74) (c := 18619649332421711) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut82 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut84 : search 2418500474750000000000 2418500475430000000000 (rows.drop 72) 20074835304302090 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 82 68719738873 [11, 14]) (rs := rows.drop 73) (c := 20074835304302090) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut83 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut85 : search 2418500474750000000000 2418500475430000000000 (rows.drop 71) 21530037929464313 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 81 68718952447 [11]) (rs := rows.drop 72) (c := 21530037929464313) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut84 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut86 : search 2418500474750000000000 2418500475430000000000 (rows.drop 70) 23147723232589157 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 80 61816720351 [5, 24]) (rs := rows.drop 71) (c := 23147723232589157) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut85 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut87 : search 2418500474750000000000 2418500475430000000000 (rows.drop 69) 24818260185025901 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 79 59860992511 [5, 16]) (rs := rows.drop 70) (c := 24818260185025901) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut86 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut88 : search 2418500474750000000000 2418500475430000000000 (rows.drop 68) 26543117072588506 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 78 57975824383 [23]) (rs := rows.drop 69) (c := 26543117072588506) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut87 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut89 : search 2418500474750000000000 2418500475430000000000 (rows.drop 68) 26543117072588506 2418501950686741165438 207785296184375119543295 8590478335 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut90 : search 2418500474750000000000 2418500475430000000000 (rows.drop 67) 28267974691319685 2418500225829122434259 56669568732546472705023 8589954047 = false := both_reject (r := vertex 77 57975799807 [19]) (rs := rows.drop 68) (c := 28267974691319685) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut88 cut89
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut91 : search 2418500474750000000000 2418500475430000000000 (rows.drop 66) 30802856673917753 2418500225829122434259 56669568732546472705023 8589954047 = false := unavailable_reject (r := vertex 76 39449568337 [10, 12]) (rs := rows.drop 67) (c := 30802856673917753) (v := 2418500225829122434259) (seen := 56669568732546472705023) (spent := 8589954047) cut90 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut92 : search 2418500474750000000000 2418500475430000000000 (rows.drop 65) 33713150903824340 2418497315534892527672 18890636869589310995455 8589954047 = false := both_reject (r := vertex 75 34360786951 []) (rs := rows.drop 66) (c := 33713150903824340) (v := 2418497315534892527672) (seen := 18890636869589310995455) (spent := 8589954047) cut11 cut91
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut93 : search 2418500474750000000000 2418500475430000000000 (rows.drop 64) 36623500643230482 2418494405185153121530 1170938110730140671 8589937663 = false := both_reject (r := vertex 74 34360131583 [14]) (rs := rows.drop 65) (c := 36623500643230482) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut10 cut92
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut94 : search 2418500474750000000000 2418500475430000000000 (rows.drop 63) 39628548011226668 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 73 33277345663 [37]) (rs := rows.drop 64) (c := 39628548011226668) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut93 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut95 : search 2418500474750000000000 2418500475430000000000 (rows.drop 62) 43588759226832155 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 72 25251178423 [55]) (rs := rows.drop 63) (c := 43588759226832155) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut94 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut96 : search 2418500474750000000000 2418500475430000000000 (rows.drop 61) 47548970720972588 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 71 25251176647 [5, 25]) (rs := rows.drop 62) (c := 47548970720972588) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut95 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut97 : search 2418500474750000000000 2418500475430000000000 (rows.drop 61) 47548970720972588 2418500225862428150934 1181762558828141444095 8589937663 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut98 : search 2418500474750000000000 2418500475430000000000 (rows.drop 60) 53369647996001992 2418494405185153121530 1170938110730140671 8589937663 = false := both_reject (r := vertex 70 17180131327 []) (rs := rows.drop 61) (c := 53369647996001992) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut96 cut97
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut99 : search 2418500474750000000000 2418500475430000000000 (rows.drop 59) 59380429102438415 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 69 16636772863 [7, 8]) (rs := rows.drop 60) (c := 59380429102438415) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut98 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut100 : search 2418500474750000000000 2418500475430000000000 (rows.drop 58) 65391218808428235 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 68 16636749061 [7, 21]) (rs := rows.drop 59) (c := 65391218808428235) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut99 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut101 : search 2418500474750000000000 2418500475430000000000 (rows.drop 57) 71861960021084625 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 67 15454180087 [5, 24]) (rs := rows.drop 58) (c := 71861960021084625) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut100 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut102 : search 2418500474750000000000 2418500475430000000000 (rows.drop 56) 83504735808761087 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 66 8589017071 [8]) (rs := rows.drop 57) (c := 83504735808761087) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut101 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut103 : search 2418500474750000000000 2418500475430000000000 (rows.drop 55) 95147700356049247 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 65 8588877823 [17]) (rs := rows.drop 56) (c := 95147700356049247) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut102 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut104 : search 2418500474750000000000 2418500475430000000000 (rows.drop 54) 108511817545769702 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 64 7482723967 [5, 14]) (rs := rows.drop 55) (c := 108511817545769702) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut103 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut105 : search 2418500474750000000000 2418500475430000000000 (rows.drop 53) 121876125911267008 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 63 7482616927 [5, 18]) (rs := rows.drop 54) (c := 121876125911267008) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut104 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut106 : search 2418500474750000000000 2418500475430000000000 (rows.drop 52) 135674987836841392 2418494405185153121530 1170938110730140671 8589937663 = false := unavailable_reject (r := vertex 62 7246974463 [25]) (rs := rows.drop 53) (c := 135674987836841392) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut105 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut107 : search 2418500474750000000000 2418500475430000000000 (rows.drop 52) 135674987836841392 2418514045414861646182 3476781119943834623 8589941759 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut108 : search 2418500474750000000000 2418500475430000000000 (rows.drop 51) 155315217545366044 2418494405185153121530 1170938110730140671 8589937663 = false := both_reject (r := vertex 61 5091590143 [12]) (rs := rows.drop 52) (c := 155315217545366044) (v := 2418494405185153121530) (seen := 1170938110730140671) (spent := 8589937663) cut106 cut107
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut109 : search 2418500474750000000000 2418500475430000000000 (rows.drop 50) 178597926647516477 2418471122476050971097 18016606123293695 8589937663 = false := both_reject (r := vertex 60 4295032831 []) (rs := rows.drop 51) (c := 178597926647516477) (v := 2418471122476050971097) (seen := 18016606123293695) (spent := 8589937663) cut9 cut108
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut110 : search 2418500474750000000000 2418500475430000000000 (rows.drop 49) 202637749305134120 2418471122476050971097 18016606123293695 8589937663 = false := unavailable_reject (r := vertex 59 4159764463 [7]) (rs := rows.drop 50) (c := 202637749305134120) (v := 2418471122476050971097) (seen := 18016606123293695) (spent := 8589937663) cut109 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut111 : search 2418500474750000000000 2418500475430000000000 (rows.drop 48) 226677938827569296 2418471122476050971097 18016606123293695 8589937663 = false := unavailable_reject (r := vertex 58 4159700983 [40]) (rs := rows.drop 49) (c := 226677938827569296) (v := 2418471122476050971097) (seen := 18016606123293695) (spent := 8589937663) cut110 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut112 : search 2418500474750000000000 2418500475430000000000 (rows.drop 47) 250718317681596907 2418471122476050971097 18016606123293695 8589937663 = false := unavailable_reject (r := vertex 57 4159668223 [10]) (rs := rows.drop 48) (c := 250718317681596907) (v := 2418471122476050971097) (seen := 18016606123293695) (spent := 8589937663) cut111 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut113 : search 2418500474750000000000 2418500475430000000000 (rows.drop 46) 277446552291431341 2418471122476050971097 18016606123293695 8589937663 = false := unavailable_reject (r := vertex 56 3741361951 [35]) (rs := rows.drop 47) (c := 277446552291431341) (v := 2418471122476050971097) (seen := 18016606123293695) (spent := 8589937663) cut112 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut114 : search 2418500474750000000000 2418500475430000000000 (rows.drop 45) 309128242010629265 2418471122476050971097 18016606123293695 8589937663 = false := unavailable_reject (r := vertex 55 3156397303 [5, 19]) (rs := rows.drop 46) (c := 309128242010629265) (v := 2418471122476050971097) (seen := 18016606123293695) (spent := 8589937663) cut113 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut115 : search 2418500474750000000000 2418500475430000000000 (rows.drop 44) 355694370752245212 2418424556347309355150 2207613811711 8589937663 = false := both_reject (r := vertex 54 2147483647 []) (rs := rows.drop 45) (c := 355694370752245212) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut8 cut114
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut116 : search 2418500474750000000000 2418500475430000000000 (rows.drop 43) 402260632721005342 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 53 2147477503 [18]) (rs := rows.drop 44) (c := 402260632721005342) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut115 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut117 : search 2418500474750000000000 2418500475430000000000 (rows.drop 42) 448832801815936405 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 52 2147205121 [8, 11]) (rs := rows.drop 43) (c := 448832801815936405) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut116 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut118 : search 2418500474750000000000 2418500475430000000000 (rows.drop 41) 496912630544143475 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 51 2079874297 [7, 14]) (rs := rows.drop 42) (c := 496912630544143475) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut117 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut119 : search 2418500474750000000000 2418500475430000000000 (rows.drop 40) 544993391217030133 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 50 2079833983 [26]) (rs := rows.drop 41) (c := 544993391217030133) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut118 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut120 : search 2418500474750000000000 2418500475430000000000 (rows.drop 39) 623563395547184140 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 49 1272750343 [8, 9]) (rs := rows.drop 40) (c := 623563395547184140) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut119 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut121 : search 2418500474750000000000 2418500475430000000000 (rows.drop 38) 713749921236077580 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 48 1108813087 [5, 12]) (rs := rows.drop 39) (c := 713749921236077580) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut120 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut122 : search 2418500474750000000000 2418500475430000000000 (rows.drop 38) 713749921236077580 2418517687183750481957 142945102167039 8589937663 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut123 : search 2418500474750000000000 2418500475430000000000 (rows.drop 37) 806880757677204387 2418424556347309355150 2207613811711 8589937663 = false := both_reject (r := vertex 47 1073758207 []) (rs := rows.drop 38) (c := 806880757677204387) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut121 cut122
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut124 : search 2418500474750000000000 2418500475430000000000 (rows.drop 36) 900013750710683746 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 46 1073733343 [31]) (rs := rows.drop 37) (c := 900013750710683746) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut123 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut125 : search 2418500474750000000000 2418500475430000000000 (rows.drop 35) 996175242304120900 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 45 1039917313 [7, 11]) (rs := rows.drop 36) (c := 996175242304120900) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut124 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut126 : search 2418500474750000000000 2418500475430000000000 (rows.drop 34) 1153296068896175348 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 44 636452863 [9]) (rs := rows.drop 35) (c := 1153296068896175348) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut125 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut127 : search 2418500474750000000000 2418500475430000000000 (rows.drop 33) 1315526193861513360 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 43 616408327 [7, 9]) (rs := rows.drop 34) (c := 1315526193861513360) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut126 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut128 : search 2418500474750000000000 2418500475430000000000 (rows.drop 32) 1495898084499370169 2418424556347309355150 2207613811711 8589937663 = false := unavailable_reject (r := vertex 42 554410111 [5, 9]) (rs := rows.drop 33) (c := 1495898084499370169) (v := 2418424556347309355150) (seen := 2207613811711) (spent := 8589937663) cut127 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut129 : search 2418500474750000000000 2418500475430000000000 (rows.drop 31) 1682164023467854451 2418238290408340870868 8590556159 3071 = false := both_reject (r := vertex 41 536866807 [33]) (rs := rows.drop 32) (c := 1682164023467854451) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut7 cut128
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut130 : search 2418500474750000000000 2418500475430000000000 (rows.drop 30) 1874485539439280808 2418238290408340870868 8590556159 3071 = false := unavailable_reject (r := vertex 40 519962623 [7]) (rs := rows.drop 31) (c := 1874485539439280808) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut129 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut131 : search 2418500474750000000000 2418500475430000000000 (rows.drop 29) 2095267190092604676 2418238290408340870868 8590556159 3071 = false := unavailable_reject (r := vertex 39 452936191 [5, 7]) (rs := rows.drop 30) (c := 2095267190092604676) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut130 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut132 : search 2418500474750000000000 2418500475430000000000 (rows.drop 28) 2456011013337207601 2418238290408340870868 8590556159 3071 = false := unavailable_reject (r := vertex 38 277205023 [24]) (rs := rows.drop 29) (c := 2456011013337207601) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut131 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut133 : search 2418500474750000000000 2418500475430000000000 (rows.drop 27) 2840657075695177163 2418238290408340870868 8590556159 3071 = false := unavailable_reject (r := vertex 37 259979263 [10]) (rs := rows.drop 28) (c := 2840657075695177163) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut132 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut134 : search 2418500474750000000000 2418500475430000000000 (rows.drop 26) 3268365931291764754 2418238290408340870868 8590556159 3071 = false := unavailable_reject (r := vertex 36 233803903 [5, 8]) (rs := rows.drop 27) (c := 3268365931291764754) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut133 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut135 : search 2418500474750000000000 2418500475430000000000 (rows.drop 25) 4123669435034442457 2418238290408340870868 8590556159 3071 = false := unavailable_reject (r := vertex 35 116917561 [5, 14]) (rs := rows.drop 26) (c := 4123669435034442457) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut134 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut136 : search 2418500474750000000000 2418500475430000000000 (rows.drop 24) 4978982726948973040 2418238290408340870868 8590556159 3071 = false := unavailable_reject (r := vertex 34 116916223 [5]) (rs := rows.drop 25) (c := 4978982726948973040) (v := 2418238290408340870868) (seen := 8590556159) (spent := 3071) cut135 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut137 : search 2418500474750000000000 2418500475430000000000 (rows.drop 23) 6469110226206647427 2416748162909083196481 621567 1023 = false := both_reject (r := vertex 33 67108351 [11]) (rs := rows.drop 24) (c := 6469110226206647427) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut6 cut136
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut138 : search 2418500474750000000000 2418500475430000000000 (rows.drop 23) 6469110226206647427 2418514417126246960871 4295588863 525311 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut139 : search 2418500474750000000000 2418500475430000000000 (rows.drop 22) 8235364443370411817 2416748162909083196481 621567 1023 = false := both_reject (r := vertex 32 56616991 [19]) (rs := rows.drop 23) (c := 8235364443370411817) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut137 cut138
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut140 : search 2418500474750000000000 2418500475430000000000 (rows.drop 21) 11215620174644329055 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 31 33554167 [22]) (rs := rows.drop 22) (c := 11215620174644329055) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut139 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut141 : search 2418500474750000000000 2418500475430000000000 (rows.drop 20) 14748128889740736795 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 30 28308493 [25]) (rs := rows.drop 21) (c := 14748128889740736795) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut140 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut142 : search 2418500474750000000000 2418500475430000000000 (rows.drop 19) 20520030217817716629 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 29 17325313 [24]) (rs := rows.drop 20) (c := 20520030217817716629) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut141 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut143 : search 2418500474750000000000 2418500475430000000000 (rows.drop 19) 20520030217817716629 2422708638932964083854 269057023 66559 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut144 : search 2418500474750000000000 2418500475430000000000 (rows.drop 18) 26480506241698604002 2416748162909083196481 621567 1023 = false := both_reject (r := vertex 28 16777183 [16]) (rs := rows.drop 19) (c := 26480506241698604002) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut142 cut143
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut145 : search 2418500474750000000000 2418500475430000000000 (rows.drop 17) 32634797966265618442 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 27 16248823 [20]) (rs := rows.drop 18) (c := 32634797966265618442) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut144 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut146 : search 2418500474750000000000 2418500475430000000000 (rows.drop 16) 38789135141536250438 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 26 16248703 [10]) (rs := rows.drop 17) (c := 38789135141536250438) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut145 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut147 : search 2418500474750000000000 2418500475430000000000 (rows.drop 16) 38789135141536250438 2423813179964917499335 34175999 525311 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut148 : search 2418500474750000000000 2418500475430000000000 (rows.drop 15) 45854152197370553292 2416748162909083196481 621567 1023 = false := both_reject (r := vertex 25 14154247 [19]) (rs := rows.drop 16) (c := 45854152197370553292) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut146 cut147
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut149 : search 2418500474750000000000 2418500475430000000000 (rows.drop 14) 57397953854079260873 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 24 8662657 [5, 9]) (rs := rows.drop 15) (c := 57397953854079260873) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut148 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut150 : search 2418500474750000000000 2418500475430000000000 (rows.drop 13) 71527980478581951601 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 23 7077127 [5, 7]) (rs := rows.drop 14) (c := 71527980478581951601) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut149 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut151 : search 2418500474750000000000 2418500475430000000000 (rows.drop 13) 71527980478581951601 2440590205561782353820 4815871 3071 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut152 : search 2418500474750000000000 2418500475430000000000 (rows.drop 12) 95370023131281108940 2416748162909083196481 621567 1023 = false := both_reject (r := vertex 22 4194271 [11]) (rs := rows.drop 13) (c := 95370023131281108940) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut150 cut151
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut153 : search 2418500474750000000000 2418500475430000000000 (rows.drop 11) 143059617285682319706 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 21 2096893 [17]) (rs := rows.drop 12) (c := 143059617285682319706) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut152 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut154 : search 2418500474750000000000 2418500475430000000000 (rows.drop 10) 192293937447112803192 2416748162909083196481 621567 1023 = false := unavailable_reject (r := vertex 20 2031103 [7]) (rs := rows.drop 11) (c := 192293937447112803192) (v := 2416748162909083196481) (seen := 621567) (spent := 1023) cut153 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut155 : search 2418500474750000000000 2418500475430000000000 (rows.drop 9) 248814055924586660293 2360228044431609339380 97279 863 = false := both_reject (r := vertex 19 1769281 [5, 7]) (rs := rows.drop 10) (c := 248814055924586660293) (v := 2360228044431609339380) (seen := 97279) (spent := 863) cut5 cut154
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut156 : search 2418500474750000000000 2418500475430000000000 (rows.drop 9) 248814055924586660293 2455595703446459113056 359423 66399 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut157 : search 2418500474750000000000 2418500475430000000000 (rows.drop 8) 344181714939436433969 2360228044431609339380 97279 863 = false := both_reject (r := vertex 18 1048573 [16]) (rs := rows.drop 9) (c := 344181714939436433969) (v := 2360228044431609339380) (seen := 97279) (spent := 863) cut155 cut156
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut158 : search 2418500474750000000000 2418500475430000000000 (rows.drop 7) 439560835019371367268 2360228044431609339380 97279 863 = false := unavailable_reject (r := vertex 17 1048447 [8]) (rs := rows.drop 8) (c := 439560835019371367268) (v := 2360228044431609339380) (seen := 97279) (spent := 863) cut157 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut159 : search 2418500474750000000000 2418500475430000000000 (rows.drop 6) 630295880199793018647 2169492999251187688001 31743 863 = false := both_reject (r := vertex 16 524287 []) (rs := rows.drop 7) (c := 630295880199793018647) (v := 2169492999251187688001) (seen := 31743) (spent := 863) cut4 cut158
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut160 : search 2418500474750000000000 2418500475430000000000 (rows.drop 10) 192293937447112803192 2360252058160504311188 64511 9055 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut161 : search 2418500474750000000000 2418500475430000000000 (rows.drop 24) 4978982726948973040 2416772176637978168289 588799 9215 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut162 : search 2418500474750000000000 2418500475430000000000 (rows.drop 32) 1495898084499370169 2418262304137235842676 8590523391 11263 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut163 : search 2418500474750000000000 2418500475430000000000 (rows.drop 45) 309128242010629265 2418448570076204326958 2207613778943 8589945855 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut164 : search 2418500474750000000000 2418500475430000000000 (rows.drop 66) 30802856673917753 2418495136204945942905 18016606123260927 8589945855 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut165 : search 2418500474750000000000 2418500475430000000000 (rows.drop 68) 26543117072588506 2418498046499175849492 37778949879563284970495 8589945855 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut166 : search 2418500474750000000000 2418500475430000000000 (rows.drop 91) 7266446124037635 2418499771356794580671 188894677331391931808767 8590470143 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut167 : search 2418500474750000000000 2418500475430000000000 (rows.drop 96) 5561311373692239 2418500135201171821561 1267650789122906732888635014143 8590502911 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut168 : search 2418500474750000000000 2418500475430000000000 (rows.drop 156) 862444373838739 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut169 : search 2418500474750000000000 2418500475430000000000 (rows.drop 156) 862444373838739 2418500464813269685963 46768052394588893424350384643347304209772978961407 8590523391 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut170 : search 2418500474750000000000 2418500475430000000000 (rows.drop 155) 885181394443663 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := both_reject (r := vertex 165 4398113619967 []) (rs := rows.drop 156) (c := 885181394443663) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut168 cut169
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut171 : search 2418500474750000000000 2418500475430000000000 (rows.drop 154) 907918480099911 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 164 4398101036863 [18]) (rs := rows.drop 155) (c := 907918480099911) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut170 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut172 : search 2418500474750000000000 2418500475430000000000 (rows.drop 153) 930658493438627 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 163 4397534799583 [14, 15]) (rs := rows.drop 154) (c := 930658493438627) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut171 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut173 : search 2418500474750000000000 2418500475430000000000 (rows.drop 152) 954135427366581 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 162 4259499997183 [50]) (rs := rows.drop 153) (c := 954135427366581) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut172 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut174 : search 2418500474750000000000 2418500475430000000000 (rows.drop 151) 977612544551968 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 161 4259466748423 [10, 22]) (rs := rows.drop 152) (c := 977612544551968) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut173 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut175 : search 2418500474750000000000 2418500475430000000000 (rows.drop 150) 1001092191840287 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 160 4259007759871 [7, 21]) (rs := rows.drop 151) (c := 1001092191840287) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut174 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut176 : search 2418500474750000000000 2418500475430000000000 (rows.drop 149) 1024572012893299 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 159 4258976240671 [10, 17]) (rs := rows.drop 150) (c := 1024572012893299) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut175 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut177 : search 2418500474750000000000 2418500475430000000000 (rows.drop 148) 1048812195710884 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 158 4125381427711 [7, 20]) (rs := rows.drop 149) (c := 1048812195710884) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut176 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut178 : search 2418500474750000000000 2418500475430000000000 (rows.drop 147) 1074088528572008 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 157 3956270102527 [5, 24]) (rs := rows.drop 148) (c := 1074088528572008) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut177 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut179 : search 2418500474750000000000 2418500475430000000000 (rows.drop 146) 1099364862892070 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 156 3956269874173 [140]) (rs := rows.drop 147) (c := 1099364862892070) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut178 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut180 : search 2418500474750000000000 2418500475430000000000 (rows.drop 145) 1129329251211835 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 155 3337294889281 [5, 64]) (rs := rows.drop 146) (c := 1129329251211835) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut179 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut181 : search 2418500474750000000000 2418500475430000000000 (rows.drop 144) 1160268403513468 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 154 3232150610497 [5, 62]) (rs := rows.drop 145) (c := 1160268403513468) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut180 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut182 : search 2418500474750000000000 2418500475430000000000 (rows.drop 143) 1198627541302546 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 153 2606940764671 [9, 14]) (rs := rows.drop 144) (c := 1198627541302546) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut181 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut183 : search 2418500474750000000000 2418500475430000000000 (rows.drop 142) 1236987657612710 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 152 2606874264703 [11, 12]) (rs := rows.drop 143) (c := 1236987657612710) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut182 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut184 : search 2418500474750000000000 2418500475430000000000 (rows.drop 141) 1281024104740633 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 151 2270846231293 [11, 24]) (rs := rows.drop 142) (c := 1281024104740633) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut183 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut185 : search 2418500474750000000000 2418500475430000000000 (rows.drop 140) 1326492507373247 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 150 2199329516983 [12, 19]) (rs := rows.drop 141) (c := 1326492507373247) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut184 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut186 : search 2418500474750000000000 2418500475430000000000 (rows.drop 139) 1371967079836254 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 149 2199031119673 [14, 22]) (rs := rows.drop 140) (c := 1371967079836254) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut185 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut187 : search 2418500474750000000000 2418500475430000000000 (rows.drop 138) 1417442162549889 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 148 2199006445567 [33]) (rs := rows.drop 139) (c := 1417442162549889) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut186 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut188 : search 2418500474750000000000 2418500475430000000000 (rows.drop 137) 1462921972334978 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 147 2198777885671 [14, 17]) (rs := rows.drop 138) (c := 1462921972334978) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut187 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut189 : search 2418500474750000000000 2418500475430000000000 (rows.drop 136) 1508401912255228 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 146 2198771594143 [13, 14]) (rs := rows.drop 137) (c := 1508401912255228) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut188 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut190 : search 2418500474750000000000 2418500475430000000000 (rows.drop 135) 1553882372636075 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 145 2198746432261 [17, 18]) (rs := rows.drop 136) (c := 1553882372636075) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut189 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut191 : search 2418500474750000000000 2418500475430000000000 (rows.drop 134) 1599368385524782 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 144 2198478029821 [124]) (rs := rows.drop 135) (c := 1599368385524782) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut190 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut192 : search 2418500474750000000000 2418500475430000000000 (rows.drop 133) 1646321972945366 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 143 2129762718751 [7, 28]) (rs := rows.drop 134) (c := 1646321972945366) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut191 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut193 : search 2418500474750000000000 2418500475430000000000 (rows.drop 132) 1693276196121299 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 142 2129733881983 [10, 11]) (rs := rows.drop 133) (c := 1693276196121299) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut192 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut194 : search 2418500474750000000000 2418500475430000000000 (rows.drop 131) 1740235860622198 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 141 2129487104791 [10, 21]) (rs := rows.drop 132) (c := 1740235860622198) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut193 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut195 : search 2418500474750000000000 2418500475430000000000 (rows.drop 130) 1790788529262303 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 140 1978134937087 [5, 29]) (rs := rows.drop 131) (c := 1790788529262303) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut194 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut196 : search 2418500474750000000000 2418500475430000000000 (rows.drop 129) 1842993120189732 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 139 1915540342783 [5, 22]) (rs := rows.drop 130) (c := 1842993120189732) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut195 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut197 : search 2418500474750000000000 2418500475430000000000 (rows.drop 128) 1895204072077734 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 138 1915306968823 [5, 8, 11]) (rs := rows.drop 129) (c := 1895204072077734) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut196 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut198 : search 2418500474750000000000 2418500475430000000000 (rows.drop 127) 1949106266811299 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 137 1855212027901 [116]) (rs := rows.drop 128) (c := 1949106266811299) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut197 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut199 : search 2418500474750000000000 2418500475430000000000 (rows.drop 126) 2003008464862129 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 136 1855211913727 [5, 26]) (rs := rows.drop 127) (c := 2003008464862129) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut198 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut200 : search 2418500474750000000000 2418500475430000000000 (rows.drop 125) 2056916823208159 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 135 1854999912223 [8, 23]) (rs := rows.drop 126) (c := 2056916823208159) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut199 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut201 : search 2418500474750000000000 2418500475430000000000 (rows.drop 124) 2110825379606853 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 134 1854993097207 [5, 7, 13]) (rs := rows.drop 125) (c := 2110825379606853) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut200 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut202 : search 2418500474750000000000 2418500475430000000000 (rows.drop 123) 2164734155001419 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 133 1854985561591 [5, 8, 10]) (rs := rows.drop 124) (c := 2164734155001419) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut201 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut203 : search 2418500474750000000000 2418500475430000000000 (rows.drop 122) 2241453454881030 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 132 1303452979327 [9, 16]) (rs := rows.drop 123) (c := 2241453454881030) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut202 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut204 : search 2418500474750000000000 2418500475430000000000 (rows.drop 121) 2318182084479167 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 131 1303294487647 [9, 21]) (rs := rows.drop 122) (c := 2318182084479167) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut203 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut205 : search 2418500474750000000000 2418500475430000000000 (rows.drop 120) 2409131207721070 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 130 1099515821983 [11, 14]) (rs := rows.drop 121) (c := 2409131207721070) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut204 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut206 : search 2418500474750000000000 2418500475430000000000 (rows.drop 119) 2500081371793088 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 129 1099503239167 [11]) (rs := rows.drop 120) (c := 2500081371793088) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut205 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut207 : search 2418500474750000000000 2418500475430000000000 (rows.drop 118) 2591031796076357 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 128 1099500093463 [11, 18]) (rs := rows.drop 119) (c := 2591031796076357) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut206 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut208 : search 2418500474750000000000 2418500475430000000000 (rows.drop 117) 2681982675732898 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 127 1099494588481 [11, 22]) (rs := rows.drop 118) (c := 2681982675732898) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut207 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut209 : search 2418500474750000000000 2418500475430000000000 (rows.drop 116) 2772943336253994 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 126 1099376361463 [88]) (rs := rows.drop 117) (c := 2772943336253994) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut208 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut210 : search 2418500474750000000000 2418500475430000000000 (rows.drop 115) 2863904170268451 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 125 1099374264577 [16, 17]) (rs := rows.drop 116) (c := 2863904170268451) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut209 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut211 : search 2418500474750000000000 2418500475430000000000 (rows.drop 114) 2954876196045803 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 124 1099239014911 [8, 13]) (rs := rows.drop 115) (c := 2954876196045803) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut210 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut212 : search 2418500474750000000000 2418500475430000000000 (rows.drop 113) 3048782851256721 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 123 1064887251871 [10, 14]) (rs := rows.drop 114) (c := 3048782851256721) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut211 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut213 : search 2418500474750000000000 2418500475430000000000 (rows.drop 112) 3142689841567489 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 122 1064883451903 [40]) (rs := rows.drop 113) (c := 3142689841567489) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut212 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut214 : search 2418500474750000000000 2418500475430000000000 (rows.drop 111) 3236609041980333 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 121 1064745010183 [8, 26]) (rs := rows.drop 112) (c := 3236609041980333) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut213 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut215 : search 2418500474750000000000 2418500475430000000000 (rows.drop 110) 3333569773250711 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 120 1031345356927 [7, 20]) (rs := rows.drop 111) (c := 3333569773250711) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut214 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut216 : search 2418500474750000000000 2418500475430000000000 (rows.drop 109) 3437991029744884 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 119 957659420671 [5, 21]) (rs := rows.drop 110) (c := 3437991029744884) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut215 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut217 : search 2418500474750000000000 2418500475430000000000 (rows.drop 108) 3545793397214521 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 118 927623412613 [14, 19]) (rs := rows.drop 109) (c := 3545793397214521) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut216 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut218 : search 2418500474750000000000 2418500475430000000000 (rows.drop 107) 3653596938375700 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 117 927613313281 [7, 34]) (rs := rows.drop 108) (c := 3653596938375700) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut217 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut219 : search 2418500474750000000000 2418500475430000000000 (rows.drop 106) 3761401327842744 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 116 927606013951 [5, 10]) (rs := rows.drop 107) (c := 3761401327842744) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut218 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut220 : search 2418500474750000000000 2418500475430000000000 (rows.drop 105) 3881260253791853 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 115 834314167327 [5, 34]) (rs := rows.drop 106) (c := 3881260253791853) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut219 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut221 : search 2418500474750000000000 2418500475430000000000 (rows.drop 104) 4005016862986268 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 114 808037652703 [71]) (rs := rows.drop 105) (c := 4005016862986268) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut220 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut222 : search 2418500474750000000000 2418500475430000000000 (rows.drop 103) 4181162421051972 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 113 567712300543 [48]) (rs := rows.drop 104) (c := 4181162421051972) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut221 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut223 : search 2418500474750000000000 2418500475430000000000 (rows.drop 102) 4357328350112710 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 112 567646652977 [5, 49]) (rs := rows.drop 103) (c := 4357328350112710) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut222 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut224 : search 2418500474750000000000 2418500475430000000000 (rows.drop 101) 4539250191700265 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 111 549686607871 [13]) (rs := rows.drop 102) (c := 4539250191700265) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut223 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut225 : search 2418500474750000000000 2418500475430000000000 (rows.drop 100) 4727088760125227 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 110 532372030081 [95]) (rs := rows.drop 101) (c := 4727088760125227) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut224 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut226 : search 2418500474750000000000 2418500475430000000000 (rows.drop 99) 4921011750292355 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 109 515668616257 [10, 20]) (rs := rows.drop 100) (c := 4921011750292355) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut225 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut227 : search 2418500474750000000000 2418500475430000000000 (rows.drop 98) 5129850777862056 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 108 478837701763 [5, 8]) (rs := rows.drop 99) (c := 5129850777862056) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut226 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut228 : search 2418500474750000000000 2418500475430000000000 (rows.drop 97) 5338692992955663 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 107 478830393343 [36]) (rs := rows.drop 98) (c := 5338692992955663) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut227 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut229 : search 2418500474750000000000 2418500475430000000000 (rows.drop 96) 5561311373692239 2418500442076249081039 41832469996426247580783137586175 8590523391 = false := unavailable_reject (r := vertex 106 449199206593 [7, 32]) (rs := rows.drop 97) (c := 5561311373692239) (v := 2418500442076249081039) (seen := 41832469996426247580783137586175) (spent := 8590523391) cut228 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut230 : search 2418500474750000000000 2418500475430000000000 (rows.drop 95) 5868186450951717 2418500135201171821561 1267650789122906732888635014143 8590502911 = false := both_reject (r := vertex 105 325865498407 [12, 14]) (rs := rows.drop 96) (c := 5868186450951717) (v := 2418500135201171821561) (seen := 1267650789122906732888635014143) (spent := 8590502911) cut167 cut229
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut231 : search 2418500474750000000000 2418500475430000000000 (rows.drop 94) 6175063650470517 2418500135201171821561 1267650789122906732888635014143 8590502911 = false := unavailable_reject (r := vertex 104 325863244831 [9, 16]) (rs := rows.drop 95) (c := 6175063650470517) (v := 2418500135201171821561) (seen := 1267650789122906732888635014143) (spent := 8590502911) cut230 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut232 : search 2418500474750000000000 2418500475430000000000 (rows.drop 93) 6538808376383524 2418500135201171821561 1267650789122906732888635014143 8590502911 = false := unavailable_reject (r := vertex 103 274918075441 [9, 23]) (rs := rows.drop 94) (c := 6538808376383524) (v := 2418500135201171821561) (seen := 1267650789122906732888635014143) (spent := 8590502911) cut231 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut233 : search 2418500474750000000000 2418500475430000000000 (rows.drop 92) 6902601746884117 2418500135201171821561 1267650789122906732888635014143 8590502911 = false := unavailable_reject (r := vertex 102 274881314803 [18]) (rs := rows.drop 93) (c := 6902601746884117) (v := 2418500135201171821561) (seen := 1267650789122906732888635014143) (spent := 8590502911) cut232 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut234 : search 2418500474750000000000 2418500475430000000000 (rows.drop 91) 7266446124037635 2418500135201171821561 1267650789122906732888635014143 8590502911 = false := unavailable_reject (r := vertex 101 274842779713 [13, 16]) (rs := rows.drop 92) (c := 7266446124037635) (v := 2418500135201171821561) (seen := 1267650789122906732888635014143) (spent := 8590502911) cut233 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut235 : search 2418500474750000000000 2418500475430000000000 (rows.drop 90) 7630290501278525 2418499771356794580671 188894677331391931808767 8590470143 = false := both_reject (r := vertex 100 274842779647 [15]) (rs := rows.drop 91) (c := 7630290501278525) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut166 cut234
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut236 : search 2418500474750000000000 2418500475430000000000 (rows.drop 89) 7994135572418061 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 99 274842255487 [52]) (rs := rows.drop 90) (c := 7994135572418061) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut235 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut237 : search 2418500474750000000000 2418500475430000000000 (rows.drop 88) 8358022634307656 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 98 274810540063 [8, 17]) (rs := rows.drop 89) (c := 8358022634307656) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut236 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut238 : search 2418500474750000000000 2418500475430000000000 (rows.drop 87) 8733654628549147 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 97 266218004677 [10, 18]) (rs := rows.drop 88) (c := 8733654628549147) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut237 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut239 : search 2418500474750000000000 2418500475430000000000 (rows.drop 86) 9109328985162925 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 96 266187984991 [7, 21]) (rs := rows.drop 87) (c := 9109328985162925) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut238 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut240 : search 2418500474750000000000 2418500475430000000000 (rows.drop 85) 9485006122011791 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 95 266186015041 [10, 17]) (rs := rows.drop 86) (c := 9485006122011791) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut239 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut241 : search 2418500474750000000000 2418500475430000000000 (rows.drop 84) 9902634787735513 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 94 239447164927 [35]) (rs := rows.drop 85) (c := 9902634787735513) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut240 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut242 : search 2418500474750000000000 2418500475430000000000 (rows.drop 83) 10333901867788123 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 93 231874874353 [8, 25]) (rs := rows.drop 84) (c := 10333901867788123) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut241 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut243 : search 2418500474750000000000 2418500475430000000000 (rows.drop 82) 11038479564959303 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 92 141928988671 [5, 9]) (rs := rows.drop 83) (c := 11038479564959303) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut242 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut244 : search 2418500474750000000000 2418500475430000000000 (rows.drop 81) 11743143361995451 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 91 141911646973 [8, 24]) (rs := rows.drop 82) (c := 11743143361995451) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut243 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut245 : search 2418500474750000000000 2418500475430000000000 (rows.drop 80) 12470744848048951 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 90 137437872127 [22]) (rs := rows.drop 81) (c := 12470744848048951) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut244 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut246 : search 2418500474750000000000 2418500475430000000000 (rows.drop 79) 13198423886775442 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 89 137423224633 [13, 14]) (rs := rows.drop 80) (c := 13198423886775442) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut245 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut247 : search 2418500474750000000000 2418500475430000000000 (rows.drop 78) 13926109170941237 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 88 137422045183 [17]) (rs := rows.drop 79) (c := 13926109170941237) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut246 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut248 : search 2418500474750000000000 2418500475430000000000 (rows.drop 77) 14677367241351609 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 87 133110050911 [7, 18]) (rs := rows.drop 78) (c := 14677367241351609) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut247 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut249 : search 2418500474750000000000 2418500475430000000000 (rows.drop 76) 15512624565656813 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 86 119723583487 [5, 14]) (rs := rows.drop 77) (c := 15512624565656813) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut248 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut250 : search 2418500474750000000000 2418500475430000000000 (rows.drop 75) 16347893091657675 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 85 119721977887 [5, 28]) (rs := rows.drop 76) (c := 16347893091657675) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut249 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut251 : search 2418500474750000000000 2418500475430000000000 (rows.drop 75) 16347893091657675 2418500633785603957417 19531707791165458727107583 151115727451837237308415 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut252 : search 2418500474750000000000 2418500475430000000000 (rows.drop 74) 17210321901034421 2418499771356794580671 188894677331391931808767 8590470143 = false := both_reject (r := vertex 84 115951599613 [77]) (rs := rows.drop 75) (c := 17210321901034421) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut250 cut251
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut253 : search 2418500474750000000000 2418500475430000000000 (rows.drop 73) 18619649332421711 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 83 70955831677 [5, 8, 9]) (rs := rows.drop 74) (c := 18619649332421711) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut252 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut254 : search 2418500474750000000000 2418500475430000000000 (rows.drop 72) 20074835304302090 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 82 68719738873 [11, 14]) (rs := rows.drop 73) (c := 20074835304302090) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut253 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut255 : search 2418500474750000000000 2418500475430000000000 (rows.drop 71) 21530037929464313 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 81 68718952447 [11]) (rs := rows.drop 72) (c := 21530037929464313) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut254 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut256 : search 2418500474750000000000 2418500475430000000000 (rows.drop 70) 23147723232589157 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 80 61816720351 [5, 24]) (rs := rows.drop 71) (c := 23147723232589157) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut255 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut257 : search 2418500474750000000000 2418500475430000000000 (rows.drop 69) 24818260185025901 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 79 59860992511 [5, 16]) (rs := rows.drop 70) (c := 24818260185025901) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut256 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut258 : search 2418500474750000000000 2418500475430000000000 (rows.drop 68) 26543117072588506 2418499771356794580671 188894677331391931808767 8590470143 = false := unavailable_reject (r := vertex 78 57975824383 [23]) (rs := rows.drop 69) (c := 26543117072588506) (v := 2418499771356794580671) (seen := 188894677331391931808767) (spent := 8590470143) cut257 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut259 : search 2418500474750000000000 2418500475430000000000 (rows.drop 67) 28267974691319685 2418498046499175849492 37778949879563284970495 8589945855 = false := both_reject (r := vertex 77 57975799807 [19]) (rs := rows.drop 68) (c := 28267974691319685) (v := 2418498046499175849492) (seen := 37778949879563284970495) (spent := 8589945855) cut165 cut258
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut260 : search 2418500474750000000000 2418500475430000000000 (rows.drop 66) 30802856673917753 2418498046499175849492 37778949879563284970495 8589945855 = false := unavailable_reject (r := vertex 76 39449568337 [10, 12]) (rs := rows.drop 67) (c := 30802856673917753) (v := 2418498046499175849492) (seen := 37778949879563284970495) (spent := 8589945855) cut259 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut261 : search 2418500474750000000000 2418500475430000000000 (rows.drop 65) 33713150903824340 2418495136204945942905 18016606123260927 8589945855 = false := both_reject (r := vertex 75 34360786951 []) (rs := rows.drop 66) (c := 33713150903824340) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut164 cut260
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut262 : search 2418500474750000000000 2418500475430000000000 (rows.drop 65) 33713150903824340 2418498046554685349047 18889483948084704115711 8589962239 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut263 : search 2418500474750000000000 2418500475430000000000 (rows.drop 64) 36623500643230482 2418495136204945942905 18016606123260927 8589945855 = false := both_reject (r := vertex 74 34360131583 [14]) (rs := rows.drop 65) (c := 36623500643230482) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut261 cut262
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut264 : search 2418500474750000000000 2418500475430000000000 (rows.drop 63) 39628548011226668 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 73 33277345663 [37]) (rs := rows.drop 64) (c := 39628548011226668) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut263 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut265 : search 2418500474750000000000 2418500475430000000000 (rows.drop 62) 43588759226832155 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 72 25251178423 [55]) (rs := rows.drop 63) (c := 43588759226832155) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut264 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut266 : search 2418500474750000000000 2418500475430000000000 (rows.drop 61) 47548970720972588 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 71 25251176647 [5, 25]) (rs := rows.drop 62) (c := 47548970720972588) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut265 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut267 : search 2418500474750000000000 2418500475430000000000 (rows.drop 61) 47548970720972588 2418500956882220972309 1180609637323534564351 8589945855 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut268 : search 2418500474750000000000 2418500475430000000000 (rows.drop 60) 53369647996001992 2418495136204945942905 18016606123260927 8589945855 = false := both_reject (r := vertex 70 17180131327 []) (rs := rows.drop 61) (c := 53369647996001992) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut266 cut267
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut269 : search 2418500474750000000000 2418500475430000000000 (rows.drop 59) 59380429102438415 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 69 16636772863 [7, 8]) (rs := rows.drop 60) (c := 59380429102438415) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut268 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut270 : search 2418500474750000000000 2418500475430000000000 (rows.drop 58) 65391218808428235 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 68 16636749061 [7, 21]) (rs := rows.drop 59) (c := 65391218808428235) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut269 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut271 : search 2418500474750000000000 2418500475430000000000 (rows.drop 57) 71861960021084625 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 67 15454180087 [5, 24]) (rs := rows.drop 58) (c := 71861960021084625) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut270 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut272 : search 2418500474750000000000 2418500475430000000000 (rows.drop 56) 83504735808761087 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 66 8589017071 [8]) (rs := rows.drop 57) (c := 83504735808761087) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut271 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut273 : search 2418500474750000000000 2418500475430000000000 (rows.drop 55) 95147700356049247 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 65 8588877823 [17]) (rs := rows.drop 56) (c := 95147700356049247) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut272 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut274 : search 2418500474750000000000 2418500475430000000000 (rows.drop 54) 108511817545769702 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 64 7482723967 [5, 14]) (rs := rows.drop 55) (c := 108511817545769702) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut273 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut275 : search 2418500474750000000000 2418500475430000000000 (rows.drop 53) 121876125911267008 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 63 7482616927 [5, 18]) (rs := rows.drop 54) (c := 121876125911267008) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut274 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut276 : search 2418500474750000000000 2418500475430000000000 (rows.drop 52) 135674987836841392 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 62 7246974463 [25]) (rs := rows.drop 53) (c := 135674987836841392) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut275 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut277 : search 2418500474750000000000 2418500475430000000000 (rows.drop 52) 135674987836841392 2418514776434654467557 2323859615336954879 8589949951 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut278 : search 2418500474750000000000 2418500475430000000000 (rows.drop 51) 155315217545366044 2418495136204945942905 18016606123260927 8589945855 = false := both_reject (r := vertex 61 5091590143 [12]) (rs := rows.drop 52) (c := 155315217545366044) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut276 cut277
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut279 : search 2418500474750000000000 2418500475430000000000 (rows.drop 51) 155315217545366044 2418518418914048093338 1170938110730107903 8589945855 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut280 : search 2418500474750000000000 2418500475430000000000 (rows.drop 50) 178597926647516477 2418495136204945942905 18016606123260927 8589945855 = false := both_reject (r := vertex 60 4295032831 []) (rs := rows.drop 51) (c := 178597926647516477) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut278 cut279
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut281 : search 2418500474750000000000 2418500475430000000000 (rows.drop 49) 202637749305134120 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 59 4159764463 [7]) (rs := rows.drop 50) (c := 202637749305134120) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut280 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut282 : search 2418500474750000000000 2418500475430000000000 (rows.drop 48) 226677938827569296 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 58 4159700983 [40]) (rs := rows.drop 49) (c := 226677938827569296) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut281 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut283 : search 2418500474750000000000 2418500475430000000000 (rows.drop 47) 250718317681596907 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 57 4159668223 [10]) (rs := rows.drop 48) (c := 250718317681596907) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut282 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut284 : search 2418500474750000000000 2418500475430000000000 (rows.drop 46) 277446552291431341 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 56 3741361951 [35]) (rs := rows.drop 47) (c := 277446552291431341) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut283 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut285 : search 2418500474750000000000 2418500475430000000000 (rows.drop 45) 309128242010629265 2418495136204945942905 18016606123260927 8589945855 = false := unavailable_reject (r := vertex 55 3156397303 [5, 19]) (rs := rows.drop 46) (c := 309128242010629265) (v := 2418495136204945942905) (seen := 18016606123260927) (spent := 8589945855) cut284 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut286 : search 2418500474750000000000 2418500475430000000000 (rows.drop 44) 355694370752245212 2418448570076204326958 2207613778943 8589945855 = false := both_reject (r := vertex 54 2147483647 []) (rs := rows.drop 45) (c := 355694370752245212) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut163 cut285
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut287 : search 2418500474750000000000 2418500475430000000000 (rows.drop 43) 402260632721005342 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 53 2147477503 [18]) (rs := rows.drop 44) (c := 402260632721005342) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut286 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut288 : search 2418500474750000000000 2418500475430000000000 (rows.drop 42) 448832801815936405 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 52 2147205121 [8, 11]) (rs := rows.drop 43) (c := 448832801815936405) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut287 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut289 : search 2418500474750000000000 2418500475430000000000 (rows.drop 41) 496912630544143475 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 51 2079874297 [7, 14]) (rs := rows.drop 42) (c := 496912630544143475) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut288 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut290 : search 2418500474750000000000 2418500475430000000000 (rows.drop 40) 544993391217030133 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 50 2079833983 [26]) (rs := rows.drop 41) (c := 544993391217030133) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut289 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut291 : search 2418500474750000000000 2418500475430000000000 (rows.drop 39) 623563395547184140 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 49 1272750343 [8, 9]) (rs := rows.drop 40) (c := 623563395547184140) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut290 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut292 : search 2418500474750000000000 2418500475430000000000 (rows.drop 38) 713749921236077580 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 48 1108813087 [5, 12]) (rs := rows.drop 39) (c := 713749921236077580) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut291 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut293 : search 2418500474750000000000 2418500475430000000000 (rows.drop 38) 713749921236077580 2418541700912645453765 142945102134271 8589945855 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut294 : search 2418500474750000000000 2418500475430000000000 (rows.drop 37) 806880757677204387 2418448570076204326958 2207613778943 8589945855 = false := both_reject (r := vertex 47 1073758207 []) (rs := rows.drop 38) (c := 806880757677204387) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut292 cut293
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut295 : search 2418500474750000000000 2418500475430000000000 (rows.drop 36) 900013750710683746 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 46 1073733343 [31]) (rs := rows.drop 37) (c := 900013750710683746) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut294 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut296 : search 2418500474750000000000 2418500475430000000000 (rows.drop 35) 996175242304120900 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 45 1039917313 [7, 11]) (rs := rows.drop 36) (c := 996175242304120900) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut295 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut297 : search 2418500474750000000000 2418500475430000000000 (rows.drop 34) 1153296068896175348 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 44 636452863 [9]) (rs := rows.drop 35) (c := 1153296068896175348) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut296 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut298 : search 2418500474750000000000 2418500475430000000000 (rows.drop 33) 1315526193861513360 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 43 616408327 [7, 9]) (rs := rows.drop 34) (c := 1315526193861513360) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut297 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut299 : search 2418500474750000000000 2418500475430000000000 (rows.drop 32) 1495898084499370169 2418448570076204326958 2207613778943 8589945855 = false := unavailable_reject (r := vertex 42 554410111 [5, 9]) (rs := rows.drop 33) (c := 1495898084499370169) (v := 2418448570076204326958) (seen := 2207613778943) (spent := 8589945855) cut298 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut300 : search 2418500474750000000000 2418500475430000000000 (rows.drop 31) 1682164023467854451 2418262304137235842676 8590523391 11263 = false := both_reject (r := vertex 41 536866807 [33]) (rs := rows.drop 32) (c := 1682164023467854451) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut162 cut299
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut301 : search 2418500474750000000000 2418500475430000000000 (rows.drop 30) 1874485539439280808 2418262304137235842676 8590523391 11263 = false := unavailable_reject (r := vertex 40 519962623 [7]) (rs := rows.drop 31) (c := 1874485539439280808) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut300 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut302 : search 2418500474750000000000 2418500475430000000000 (rows.drop 29) 2095267190092604676 2418262304137235842676 8590523391 11263 = false := unavailable_reject (r := vertex 39 452936191 [5, 7]) (rs := rows.drop 30) (c := 2095267190092604676) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut301 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut303 : search 2418500474750000000000 2418500475430000000000 (rows.drop 28) 2456011013337207601 2418262304137235842676 8590523391 11263 = false := unavailable_reject (r := vertex 38 277205023 [24]) (rs := rows.drop 29) (c := 2456011013337207601) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut302 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut304 : search 2418500474750000000000 2418500475430000000000 (rows.drop 27) 2840657075695177163 2418262304137235842676 8590523391 11263 = false := unavailable_reject (r := vertex 37 259979263 [10]) (rs := rows.drop 28) (c := 2840657075695177163) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut303 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut305 : search 2418500474750000000000 2418500475430000000000 (rows.drop 26) 3268365931291764754 2418262304137235842676 8590523391 11263 = false := unavailable_reject (r := vertex 36 233803903 [5, 8]) (rs := rows.drop 27) (c := 3268365931291764754) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut304 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut306 : search 2418500474750000000000 2418500475430000000000 (rows.drop 25) 4123669435034442457 2418262304137235842676 8590523391 11263 = false := unavailable_reject (r := vertex 35 116917561 [5, 14]) (rs := rows.drop 26) (c := 4123669435034442457) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut305 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut307 : search 2418500474750000000000 2418500475430000000000 (rows.drop 24) 4978982726948973040 2418262304137235842676 8590523391 11263 = false := unavailable_reject (r := vertex 34 116916223 [5]) (rs := rows.drop 25) (c := 4978982726948973040) (v := 2418262304137235842676) (seen := 8590523391) (spent := 11263) cut306 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut308 : search 2418500474750000000000 2418500475430000000000 (rows.drop 23) 6469110226206647427 2416772176637978168289 588799 9215 = false := both_reject (r := vertex 33 67108351 [11]) (rs := rows.drop 24) (c := 6469110226206647427) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut161 cut307
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut309 : search 2418500474750000000000 2418500475430000000000 (rows.drop 23) 6469110226206647427 2418538430855141932679 4295556095 533503 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut310 : search 2418500474750000000000 2418500475430000000000 (rows.drop 22) 8235364443370411817 2416772176637978168289 588799 9215 = false := both_reject (r := vertex 32 56616991 [19]) (rs := rows.drop 23) (c := 8235364443370411817) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut308 cut309
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut311 : search 2418500474750000000000 2418500475430000000000 (rows.drop 21) 11215620174644329055 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 31 33554167 [22]) (rs := rows.drop 22) (c := 11215620174644329055) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut310 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut312 : search 2418500474750000000000 2418500475430000000000 (rows.drop 20) 14748128889740736795 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 30 28308493 [25]) (rs := rows.drop 21) (c := 14748128889740736795) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut311 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut313 : search 2418500474750000000000 2418500475430000000000 (rows.drop 19) 20520030217817716629 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 29 17325313 [24]) (rs := rows.drop 20) (c := 20520030217817716629) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut312 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut314 : search 2418500474750000000000 2418500475430000000000 (rows.drop 18) 26480506241698604002 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 28 16777183 [16]) (rs := rows.drop 19) (c := 26480506241698604002) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut313 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut315 : search 2418500474750000000000 2418500475430000000000 (rows.drop 17) 32634797966265618442 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 27 16248823 [20]) (rs := rows.drop 18) (c := 32634797966265618442) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut314 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut316 : search 2418500474750000000000 2418500475430000000000 (rows.drop 16) 38789135141536250438 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 26 16248703 [10]) (rs := rows.drop 17) (c := 38789135141536250438) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut315 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut317 : search 2418500474750000000000 2418500475430000000000 (rows.drop 16) 38789135141536250438 2423837193693812471143 34143231 533503 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut318 : search 2418500474750000000000 2418500475430000000000 (rows.drop 15) 45854152197370553292 2416772176637978168289 588799 9215 = false := both_reject (r := vertex 25 14154247 [19]) (rs := rows.drop 16) (c := 45854152197370553292) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut316 cut317
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut319 : search 2418500474750000000000 2418500475430000000000 (rows.drop 14) 57397953854079260873 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 24 8662657 [5, 9]) (rs := rows.drop 15) (c := 57397953854079260873) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut318 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut320 : search 2418500474750000000000 2418500475430000000000 (rows.drop 13) 71527980478581951601 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 23 7077127 [5, 7]) (rs := rows.drop 14) (c := 71527980478581951601) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut319 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut321 : search 2418500474750000000000 2418500475430000000000 (rows.drop 13) 71527980478581951601 2440614219290677325628 4783103 11263 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut322 : search 2418500474750000000000 2418500475430000000000 (rows.drop 12) 95370023131281108940 2416772176637978168289 588799 9215 = false := both_reject (r := vertex 22 4194271 [11]) (rs := rows.drop 13) (c := 95370023131281108940) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut320 cut321
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut323 : search 2418500474750000000000 2418500475430000000000 (rows.drop 11) 143059617285682319706 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 21 2096893 [17]) (rs := rows.drop 12) (c := 143059617285682319706) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut322 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut324 : search 2418500474750000000000 2418500475430000000000 (rows.drop 10) 192293937447112803192 2416772176637978168289 588799 9215 = false := unavailable_reject (r := vertex 20 2031103 [7]) (rs := rows.drop 11) (c := 192293937447112803192) (v := 2416772176637978168289) (seen := 588799) (spent := 9215) cut323 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut325 : search 2418500474750000000000 2418500475430000000000 (rows.drop 9) 248814055924586660293 2360252058160504311188 64511 9055 = false := both_reject (r := vertex 19 1769281 [5, 7]) (rs := rows.drop 10) (c := 248814055924586660293) (v := 2360252058160504311188) (seen := 64511) (spent := 9055) cut160 cut324
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut326 : search 2418500474750000000000 2418500475430000000000 (rows.drop 8) 344181714939436433969 2360252058160504311188 64511 9055 = false := unavailable_reject (r := vertex 18 1048573 [16]) (rs := rows.drop 9) (c := 344181714939436433969) (v := 2360252058160504311188) (seen := 64511) (spent := 9055) cut325 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut327 : search 2418500474750000000000 2418500475430000000000 (rows.drop 7) 439560835019371367268 2360252058160504311188 64511 9055 = false := unavailable_reject (r := vertex 17 1048447 [8]) (rs := rows.drop 8) (c := 439560835019371367268) (v := 2360252058160504311188) (seen := 64511) (spent := 9055) cut326 (by decide +kernel)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut328 : search 2418500474750000000000 2418500475430000000000 (rows.drop 7) 439560835019371367268 2550987103340925962567 130047 9055 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut329 : search 2418500474750000000000 2418500475430000000000 (rows.drop 6) 630295880199793018647 2360252058160504311188 64511 9055 = false := both_reject (r := vertex 16 524287 []) (rs := rows.drop 7) (c := 630295880199793018647) (v := 2360252058160504311188) (seen := 64511) (spent := 9055) cut327 cut328
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut330 : search 2418500474750000000000 2418500475430000000000 (rows.drop 5) 821054939109109641834 2169492999251187688001 31743 863 = false := both_reject (r := vertex 15 524221 [13]) (rs := rows.drop 6) (c := 821054939109109641834) (v := 2169492999251187688001) (seen := 31743) (spent := 863) cut159 cut329
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut331 : search 2418500474750000000000 2418500475430000000000 (rows.drop 4) 1202519572569742540191 1788028365790554789644 15359 863 = false := both_reject (r := vertex 14 262147 []) (rs := rows.drop 5) (c := 1202519572569742540191) (v := 1788028365790554789644) (seen := 15359) (spent := 863) cut3 cut330
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut332 : search 2418500474750000000000 2418500475430000000000 (rows.drop 3) 1584036598721289862740 1406511339639007467095 7167 607 = false := both_reject (r := vertex 13 262111 [8]) (rs := rows.drop 4) (c := 1584036598721289862740) (v := 1406511339639007467095) (seen := 7167) (spent := 607) cut2 cut331
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut333 : search 2418500474750000000000 2418500475430000000000 (rows.drop 2) 2227605574837448598100 762942363522848731735 3071 95 = false := both_reject (r := vertex 12 155383 [9]) (rs := rows.drop 3) (c := 2227605574837448598100) (v := 762942363522848731735) (seen := 3071) (spent := 95) cut1 cut332
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut334 : search 2418500474750000000000 2418500475430000000000 (rows.drop 1) 2990547938360297329835 0 1023 95 = false := both_reject (r := vertex 11 131071 []) (rs := rows.drop 2) (c := 2990547938360297329835) (v := 0) (seen := 1023) (spent := 95) cut0 cut333
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut335 : search 2418500474750000000000 2418500475430000000000 (rows.drop 1) 2990547938360297329835 787752031419624696964 2047 223 = false := by decide +kernel
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
 
-theorem cut336 : search 2418500474750000000000 2418500475430000000000 (rows.drop 0) 3778299969779922026799 0 1023 95 = false := both_reject (r := vertex 10 126943 [7]) (rs := rows.drop 1) (c := 3778299969779922026799) (v := 0) (seen := 1023) (spent := 95) cut334 cut335
 set_option maxRecDepth 100000 in
-set_option maxHeartbeats 15000000 in
+set_option maxHeartbeats 0 in
+theorem cut336 : search 2418500474750000000000 2418500475430000000000 (rows.drop 0) 3778299969779922026799 0 1023 95 = false := both_reject (r := vertex 10 126943 [7]) (rs := rows.drop 1) (both_reject (r := vertex 11 131071 []) (rs := rows.drop 2) (by decide +kernel) (both_reject (r := vertex 12 155383 [9]) (rs := rows.drop 3) (by decide +kernel) (both_reject (r := vertex 13 262111 [8]) (rs := rows.drop 4) (by decide +kernel) (both_reject (r := vertex 14 262147 []) (rs := rows.drop 5) (by decide +kernel) (both_reject (r := vertex 15 524221 [13]) (rs := rows.drop 6) (both_reject (r := vertex 16 524287 []) (rs := rows.drop 7) (by decide +kernel) (unavailable_reject (r := vertex 17 1048447 [8]) (rs := rows.drop 8) (both_reject (r := vertex 18 1048573 [16]) (rs := rows.drop 9) (both_reject (r := vertex 19 1769281 [5, 7]) (rs := rows.drop 10) (by decide +kernel) (unavailable_reject (r := vertex 20 2031103 [7]) (rs := rows.drop 11) (unavailable_reject (r := vertex 21 2096893 [17]) (rs := rows.drop 12) (both_reject (r := vertex 22 4194271 [11]) (rs := rows.drop 13) (unavailable_reject (r := vertex 23 7077127 [5, 7]) (rs := rows.drop 14) (unavailable_reject (r := vertex 24 8662657 [5, 9]) (rs := rows.drop 15) (both_reject (r := vertex 25 14154247 [19]) (rs := rows.drop 16) (unavailable_reject (r := vertex 26 16248703 [10]) (rs := rows.drop 17) (unavailable_reject (r := vertex 27 16248823 [20]) (rs := rows.drop 18) (both_reject (r := vertex 28 16777183 [16]) (rs := rows.drop 19) (unavailable_reject (r := vertex 29 17325313 [24]) (rs := rows.drop 20) (unavailable_reject (r := vertex 30 28308493 [25]) (rs := rows.drop 21) (unavailable_reject (r := vertex 31 33554167 [22]) (rs := rows.drop 22) (both_reject (r := vertex 32 56616991 [19]) (rs := rows.drop 23) (both_reject (r := vertex 33 67108351 [11]) (rs := rows.drop 24) (by decide +kernel) (unavailable_reject (r := vertex 34 116916223 [5]) (rs := rows.drop 25) (unavailable_reject (r := vertex 35 116917561 [5, 14]) (rs := rows.drop 26) (unavailable_reject (r := vertex 36 233803903 [5, 8]) (rs := rows.drop 27) (unavailable_reject (r := vertex 37 259979263 [10]) (rs := rows.drop 28) (unavailable_reject (r := vertex 38 277205023 [24]) (rs := rows.drop 29) (unavailable_reject (r := vertex 39 452936191 [5, 7]) (rs := rows.drop 30) (unavailable_reject (r := vertex 40 519962623 [7]) (rs := rows.drop 31) (both_reject (r := vertex 41 536866807 [33]) (rs := rows.drop 32) (by decide +kernel) (unavailable_reject (r := vertex 42 554410111 [5, 9]) (rs := rows.drop 33) (unavailable_reject (r := vertex 43 616408327 [7, 9]) (rs := rows.drop 34) (unavailable_reject (r := vertex 44 636452863 [9]) (rs := rows.drop 35) (unavailable_reject (r := vertex 45 1039917313 [7, 11]) (rs := rows.drop 36) (unavailable_reject (r := vertex 46 1073733343 [31]) (rs := rows.drop 37) (both_reject (r := vertex 47 1073758207 []) (rs := rows.drop 38) (unavailable_reject (r := vertex 48 1108813087 [5, 12]) (rs := rows.drop 39) (unavailable_reject (r := vertex 49 1272750343 [8, 9]) (rs := rows.drop 40) (unavailable_reject (r := vertex 50 2079833983 [26]) (rs := rows.drop 41) (unavailable_reject (r := vertex 51 2079874297 [7, 14]) (rs := rows.drop 42) (unavailable_reject (r := vertex 52 2147205121 [8, 11]) (rs := rows.drop 43) (unavailable_reject (r := vertex 53 2147477503 [18]) (rs := rows.drop 44) (both_reject (r := vertex 54 2147483647 []) (rs := rows.drop 45) (by decide +kernel) (unavailable_reject (r := vertex 55 3156397303 [5, 19]) (rs := rows.drop 46) (unavailable_reject (r := vertex 56 3741361951 [35]) (rs := rows.drop 47) (unavailable_reject (r := vertex 57 4159668223 [10]) (rs := rows.drop 48) (unavailable_reject (r := vertex 58 4159700983 [40]) (rs := rows.drop 49) (unavailable_reject (r := vertex 59 4159764463 [7]) (rs := rows.drop 50) (both_reject (r := vertex 60 4295032831 []) (rs := rows.drop 51) (by decide +kernel) (both_reject (r := vertex 61 5091590143 [12]) (rs := rows.drop 52) (unavailable_reject (r := vertex 62 7246974463 [25]) (rs := rows.drop 53) (unavailable_reject (r := vertex 63 7482616927 [5, 18]) (rs := rows.drop 54) (unavailable_reject (r := vertex 64 7482723967 [5, 14]) (rs := rows.drop 55) (unavailable_reject (r := vertex 65 8588877823 [17]) (rs := rows.drop 56) (unavailable_reject (r := vertex 66 8589017071 [8]) (rs := rows.drop 57) (unavailable_reject (r := vertex 67 15454180087 [5, 24]) (rs := rows.drop 58) (unavailable_reject (r := vertex 68 16636749061 [7, 21]) (rs := rows.drop 59) (unavailable_reject (r := vertex 69 16636772863 [7, 8]) (rs := rows.drop 60) (both_reject (r := vertex 70 17180131327 []) (rs := rows.drop 61) (unavailable_reject (r := vertex 71 25251176647 [5, 25]) (rs := rows.drop 62) (unavailable_reject (r := vertex 72 25251178423 [55]) (rs := rows.drop 63) (unavailable_reject (r := vertex 73 33277345663 [37]) (rs := rows.drop 64) (both_reject (r := vertex 74 34360131583 [14]) (rs := rows.drop 65) (by decide +kernel) (both_reject (r := vertex 75 34360786951 []) (rs := rows.drop 66) (by decide +kernel) (unavailable_reject (r := vertex 76 39449568337 [10, 12]) (rs := rows.drop 67) (both_reject (r := vertex 77 57975799807 [19]) (rs := rows.drop 68) (unavailable_reject (r := vertex 78 57975824383 [23]) (rs := rows.drop 69) (unavailable_reject (r := vertex 79 59860992511 [5, 16]) (rs := rows.drop 70) (unavailable_reject (r := vertex 80 61816720351 [5, 24]) (rs := rows.drop 71) (unavailable_reject (r := vertex 81 68718952447 [11]) (rs := rows.drop 72) (unavailable_reject (r := vertex 82 68719738873 [11, 14]) (rs := rows.drop 73) (unavailable_reject (r := vertex 83 70955831677 [5, 8, 9]) (rs := rows.drop 74) (unavailable_reject (r := vertex 84 115951599613 [77]) (rs := rows.drop 75) (unavailable_reject (r := vertex 85 119721977887 [5, 28]) (rs := rows.drop 76) (unavailable_reject (r := vertex 86 119723583487 [5, 14]) (rs := rows.drop 77) (unavailable_reject (r := vertex 87 133110050911 [7, 18]) (rs := rows.drop 78) (unavailable_reject (r := vertex 88 137422045183 [17]) (rs := rows.drop 79) (unavailable_reject (r := vertex 89 137423224633 [13, 14]) (rs := rows.drop 80) (unavailable_reject (r := vertex 90 137437872127 [22]) (rs := rows.drop 81) (unavailable_reject (r := vertex 91 141911646973 [8, 24]) (rs := rows.drop 82) (unavailable_reject (r := vertex 92 141928988671 [5, 9]) (rs := rows.drop 83) (unavailable_reject (r := vertex 93 231874874353 [8, 25]) (rs := rows.drop 84) (unavailable_reject (r := vertex 94 239447164927 [35]) (rs := rows.drop 85) (unavailable_reject (r := vertex 95 266186015041 [10, 17]) (rs := rows.drop 86) (unavailable_reject (r := vertex 96 266187984991 [7, 21]) (rs := rows.drop 87) (unavailable_reject (r := vertex 97 266218004677 [10, 18]) (rs := rows.drop 88) (unavailable_reject (r := vertex 98 274810540063 [8, 17]) (rs := rows.drop 89) (unavailable_reject (r := vertex 99 274842255487 [52]) (rs := rows.drop 90) (unavailable_reject (r := vertex 100 274842779647 [15]) (rs := rows.drop 91) (both_reject (r := vertex 101 274842779713 [13, 16]) (rs := rows.drop 92) (unavailable_reject (r := vertex 102 274881314803 [18]) (rs := rows.drop 93) (unavailable_reject (r := vertex 103 274918075441 [9, 23]) (rs := rows.drop 94) (unavailable_reject (r := vertex 104 325863244831 [9, 16]) (rs := rows.drop 95) (unavailable_reject (r := vertex 105 325865498407 [12, 14]) (rs := rows.drop 96) (unavailable_reject (r := vertex 106 449199206593 [7, 32]) (rs := rows.drop 97) (unavailable_reject (r := vertex 107 478830393343 [36]) (rs := rows.drop 98) (unavailable_reject (r := vertex 108 478837701763 [5, 8]) (rs := rows.drop 99) (unavailable_reject (r := vertex 109 515668616257 [10, 20]) (rs := rows.drop 100) (unavailable_reject (r := vertex 110 532372030081 [95]) (rs := rows.drop 101) (both_reject (r := vertex 111 549686607871 [13]) (rs := rows.drop 102) (by decide +kernel) (unavailable_reject (r := vertex 112 567646652977 [5, 49]) (rs := rows.drop 103) (unavailable_reject (r := vertex 113 567712300543 [48]) (rs := rows.drop 104) (unavailable_reject (r := vertex 114 808037652703 [71]) (rs := rows.drop 105) (unavailable_reject (r := vertex 115 834314167327 [5, 34]) (rs := rows.drop 106) (unavailable_reject (r := vertex 116 927606013951 [5, 10]) (rs := rows.drop 107) (unavailable_reject (r := vertex 117 927613313281 [7, 34]) (rs := rows.drop 108) (unavailable_reject (r := vertex 118 927623412613 [14, 19]) (rs := rows.drop 109) (unavailable_reject (r := vertex 119 957659420671 [5, 21]) (rs := rows.drop 110) (unavailable_reject (r := vertex 120 1031345356927 [7, 20]) (rs := rows.drop 111) (unavailable_reject (r := vertex 121 1064745010183 [8, 26]) (rs := rows.drop 112) (unavailable_reject (r := vertex 122 1064883451903 [40]) (rs := rows.drop 113) (unavailable_reject (r := vertex 123 1064887251871 [10, 14]) (rs := rows.drop 114) (unavailable_reject (r := vertex 124 1099239014911 [8, 13]) (rs := rows.drop 115) (unavailable_reject (r := vertex 125 1099374264577 [16, 17]) (rs := rows.drop 116) (unavailable_reject (r := vertex 126 1099376361463 [88]) (rs := rows.drop 117) (unavailable_reject (r := vertex 127 1099494588481 [11, 22]) (rs := rows.drop 118) (unavailable_reject (r := vertex 128 1099500093463 [11, 18]) (rs := rows.drop 119) (unavailable_reject (r := vertex 129 1099503239167 [11]) (rs := rows.drop 120) (unavailable_reject (r := vertex 130 1099515821983 [11, 14]) (rs := rows.drop 121) (unavailable_reject (r := vertex 131 1303294487647 [9, 21]) (rs := rows.drop 122) (unavailable_reject (r := vertex 132 1303452979327 [9, 16]) (rs := rows.drop 123) (unavailable_reject (r := vertex 133 1854985561591 [5, 8, 10]) (rs := rows.drop 124) (unavailable_reject (r := vertex 134 1854993097207 [5, 7, 13]) (rs := rows.drop 125) (unavailable_reject (r := vertex 135 1854999912223 [8, 23]) (rs := rows.drop 126) (unavailable_reject (r := vertex 136 1855211913727 [5, 26]) (rs := rows.drop 127) (unavailable_reject (r := vertex 137 1855212027901 [116]) (rs := rows.drop 128) (unavailable_reject (r := vertex 138 1915306968823 [5, 8, 11]) (rs := rows.drop 129) (unavailable_reject (r := vertex 139 1915540342783 [5, 22]) (rs := rows.drop 130) (unavailable_reject (r := vertex 140 1978134937087 [5, 29]) (rs := rows.drop 131) (unavailable_reject (r := vertex 141 2129487104791 [10, 21]) (rs := rows.drop 132) (unavailable_reject (r := vertex 142 2129733881983 [10, 11]) (rs := rows.drop 133) (unavailable_reject (r := vertex 143 2129762718751 [7, 28]) (rs := rows.drop 134) (unavailable_reject (r := vertex 144 2198478029821 [124]) (rs := rows.drop 135) (unavailable_reject (r := vertex 145 2198746432261 [17, 18]) (rs := rows.drop 136) (unavailable_reject (r := vertex 146 2198771594143 [13, 14]) (rs := rows.drop 137) (unavailable_reject (r := vertex 147 2198777885671 [14, 17]) (rs := rows.drop 138) (unavailable_reject (r := vertex 148 2199006445567 [33]) (rs := rows.drop 139) (unavailable_reject (r := vertex 149 2199031119673 [14, 22]) (rs := rows.drop 140) (both_reject (r := vertex 150 2199329516983 [12, 19]) (rs := rows.drop 141) (by decide +kernel) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel))) (both_reject (r := vertex 16 524287 []) (rs := rows.drop 7) (unavailable_reject (r := vertex 17 1048447 [8]) (rs := rows.drop 8) (unavailable_reject (r := vertex 18 1048573 [16]) (rs := rows.drop 9) (both_reject (r := vertex 19 1769281 [5, 7]) (rs := rows.drop 10) (by decide +kernel) (unavailable_reject (r := vertex 20 2031103 [7]) (rs := rows.drop 11) (unavailable_reject (r := vertex 21 2096893 [17]) (rs := rows.drop 12) (both_reject (r := vertex 22 4194271 [11]) (rs := rows.drop 13) (unavailable_reject (r := vertex 23 7077127 [5, 7]) (rs := rows.drop 14) (unavailable_reject (r := vertex 24 8662657 [5, 9]) (rs := rows.drop 15) (both_reject (r := vertex 25 14154247 [19]) (rs := rows.drop 16) (unavailable_reject (r := vertex 26 16248703 [10]) (rs := rows.drop 17) (unavailable_reject (r := vertex 27 16248823 [20]) (rs := rows.drop 18) (unavailable_reject (r := vertex 28 16777183 [16]) (rs := rows.drop 19) (unavailable_reject (r := vertex 29 17325313 [24]) (rs := rows.drop 20) (unavailable_reject (r := vertex 30 28308493 [25]) (rs := rows.drop 21) (unavailable_reject (r := vertex 31 33554167 [22]) (rs := rows.drop 22) (both_reject (r := vertex 32 56616991 [19]) (rs := rows.drop 23) (both_reject (r := vertex 33 67108351 [11]) (rs := rows.drop 24) (by decide +kernel) (unavailable_reject (r := vertex 34 116916223 [5]) (rs := rows.drop 25) (unavailable_reject (r := vertex 35 116917561 [5, 14]) (rs := rows.drop 26) (unavailable_reject (r := vertex 36 233803903 [5, 8]) (rs := rows.drop 27) (unavailable_reject (r := vertex 37 259979263 [10]) (rs := rows.drop 28) (unavailable_reject (r := vertex 38 277205023 [24]) (rs := rows.drop 29) (unavailable_reject (r := vertex 39 452936191 [5, 7]) (rs := rows.drop 30) (unavailable_reject (r := vertex 40 519962623 [7]) (rs := rows.drop 31) (both_reject (r := vertex 41 536866807 [33]) (rs := rows.drop 32) (by decide +kernel) (unavailable_reject (r := vertex 42 554410111 [5, 9]) (rs := rows.drop 33) (unavailable_reject (r := vertex 43 616408327 [7, 9]) (rs := rows.drop 34) (unavailable_reject (r := vertex 44 636452863 [9]) (rs := rows.drop 35) (unavailable_reject (r := vertex 45 1039917313 [7, 11]) (rs := rows.drop 36) (unavailable_reject (r := vertex 46 1073733343 [31]) (rs := rows.drop 37) (both_reject (r := vertex 47 1073758207 []) (rs := rows.drop 38) (unavailable_reject (r := vertex 48 1108813087 [5, 12]) (rs := rows.drop 39) (unavailable_reject (r := vertex 49 1272750343 [8, 9]) (rs := rows.drop 40) (unavailable_reject (r := vertex 50 2079833983 [26]) (rs := rows.drop 41) (unavailable_reject (r := vertex 51 2079874297 [7, 14]) (rs := rows.drop 42) (unavailable_reject (r := vertex 52 2147205121 [8, 11]) (rs := rows.drop 43) (unavailable_reject (r := vertex 53 2147477503 [18]) (rs := rows.drop 44) (both_reject (r := vertex 54 2147483647 []) (rs := rows.drop 45) (by decide +kernel) (unavailable_reject (r := vertex 55 3156397303 [5, 19]) (rs := rows.drop 46) (unavailable_reject (r := vertex 56 3741361951 [35]) (rs := rows.drop 47) (unavailable_reject (r := vertex 57 4159668223 [10]) (rs := rows.drop 48) (unavailable_reject (r := vertex 58 4159700983 [40]) (rs := rows.drop 49) (unavailable_reject (r := vertex 59 4159764463 [7]) (rs := rows.drop 50) (both_reject (r := vertex 60 4295032831 []) (rs := rows.drop 51) (both_reject (r := vertex 61 5091590143 [12]) (rs := rows.drop 52) (unavailable_reject (r := vertex 62 7246974463 [25]) (rs := rows.drop 53) (unavailable_reject (r := vertex 63 7482616927 [5, 18]) (rs := rows.drop 54) (unavailable_reject (r := vertex 64 7482723967 [5, 14]) (rs := rows.drop 55) (unavailable_reject (r := vertex 65 8588877823 [17]) (rs := rows.drop 56) (unavailable_reject (r := vertex 66 8589017071 [8]) (rs := rows.drop 57) (unavailable_reject (r := vertex 67 15454180087 [5, 24]) (rs := rows.drop 58) (unavailable_reject (r := vertex 68 16636749061 [7, 21]) (rs := rows.drop 59) (unavailable_reject (r := vertex 69 16636772863 [7, 8]) (rs := rows.drop 60) (both_reject (r := vertex 70 17180131327 []) (rs := rows.drop 61) (unavailable_reject (r := vertex 71 25251176647 [5, 25]) (rs := rows.drop 62) (unavailable_reject (r := vertex 72 25251178423 [55]) (rs := rows.drop 63) (unavailable_reject (r := vertex 73 33277345663 [37]) (rs := rows.drop 64) (both_reject (r := vertex 74 34360131583 [14]) (rs := rows.drop 65) (both_reject (r := vertex 75 34360786951 []) (rs := rows.drop 66) (by decide +kernel) (unavailable_reject (r := vertex 76 39449568337 [10, 12]) (rs := rows.drop 67) (both_reject (r := vertex 77 57975799807 [19]) (rs := rows.drop 68) (by decide +kernel) (unavailable_reject (r := vertex 78 57975824383 [23]) (rs := rows.drop 69) (unavailable_reject (r := vertex 79 59860992511 [5, 16]) (rs := rows.drop 70) (unavailable_reject (r := vertex 80 61816720351 [5, 24]) (rs := rows.drop 71) (unavailable_reject (r := vertex 81 68718952447 [11]) (rs := rows.drop 72) (unavailable_reject (r := vertex 82 68719738873 [11, 14]) (rs := rows.drop 73) (unavailable_reject (r := vertex 83 70955831677 [5, 8, 9]) (rs := rows.drop 74) (both_reject (r := vertex 84 115951599613 [77]) (rs := rows.drop 75) (unavailable_reject (r := vertex 85 119721977887 [5, 28]) (rs := rows.drop 76) (unavailable_reject (r := vertex 86 119723583487 [5, 14]) (rs := rows.drop 77) (unavailable_reject (r := vertex 87 133110050911 [7, 18]) (rs := rows.drop 78) (unavailable_reject (r := vertex 88 137422045183 [17]) (rs := rows.drop 79) (unavailable_reject (r := vertex 89 137423224633 [13, 14]) (rs := rows.drop 80) (unavailable_reject (r := vertex 90 137437872127 [22]) (rs := rows.drop 81) (unavailable_reject (r := vertex 91 141911646973 [8, 24]) (rs := rows.drop 82) (unavailable_reject (r := vertex 92 141928988671 [5, 9]) (rs := rows.drop 83) (unavailable_reject (r := vertex 93 231874874353 [8, 25]) (rs := rows.drop 84) (unavailable_reject (r := vertex 94 239447164927 [35]) (rs := rows.drop 85) (unavailable_reject (r := vertex 95 266186015041 [10, 17]) (rs := rows.drop 86) (unavailable_reject (r := vertex 96 266187984991 [7, 21]) (rs := rows.drop 87) (unavailable_reject (r := vertex 97 266218004677 [10, 18]) (rs := rows.drop 88) (unavailable_reject (r := vertex 98 274810540063 [8, 17]) (rs := rows.drop 89) (unavailable_reject (r := vertex 99 274842255487 [52]) (rs := rows.drop 90) (both_reject (r := vertex 100 274842779647 [15]) (rs := rows.drop 91) (by decide +kernel) (unavailable_reject (r := vertex 101 274842779713 [13, 16]) (rs := rows.drop 92) (unavailable_reject (r := vertex 102 274881314803 [18]) (rs := rows.drop 93) (unavailable_reject (r := vertex 103 274918075441 [9, 23]) (rs := rows.drop 94) (unavailable_reject (r := vertex 104 325863244831 [9, 16]) (rs := rows.drop 95) (both_reject (r := vertex 105 325865498407 [12, 14]) (rs := rows.drop 96) (by decide +kernel) (unavailable_reject (r := vertex 106 449199206593 [7, 32]) (rs := rows.drop 97) (unavailable_reject (r := vertex 107 478830393343 [36]) (rs := rows.drop 98) (unavailable_reject (r := vertex 108 478837701763 [5, 8]) (rs := rows.drop 99) (unavailable_reject (r := vertex 109 515668616257 [10, 20]) (rs := rows.drop 100) (unavailable_reject (r := vertex 110 532372030081 [95]) (rs := rows.drop 101) (unavailable_reject (r := vertex 111 549686607871 [13]) (rs := rows.drop 102) (unavailable_reject (r := vertex 112 567646652977 [5, 49]) (rs := rows.drop 103) (unavailable_reject (r := vertex 113 567712300543 [48]) (rs := rows.drop 104) (unavailable_reject (r := vertex 114 808037652703 [71]) (rs := rows.drop 105) (unavailable_reject (r := vertex 115 834314167327 [5, 34]) (rs := rows.drop 106) (unavailable_reject (r := vertex 116 927606013951 [5, 10]) (rs := rows.drop 107) (unavailable_reject (r := vertex 117 927613313281 [7, 34]) (rs := rows.drop 108) (unavailable_reject (r := vertex 118 927623412613 [14, 19]) (rs := rows.drop 109) (unavailable_reject (r := vertex 119 957659420671 [5, 21]) (rs := rows.drop 110) (unavailable_reject (r := vertex 120 1031345356927 [7, 20]) (rs := rows.drop 111) (unavailable_reject (r := vertex 121 1064745010183 [8, 26]) (rs := rows.drop 112) (unavailable_reject (r := vertex 122 1064883451903 [40]) (rs := rows.drop 113) (unavailable_reject (r := vertex 123 1064887251871 [10, 14]) (rs := rows.drop 114) (unavailable_reject (r := vertex 124 1099239014911 [8, 13]) (rs := rows.drop 115) (unavailable_reject (r := vertex 125 1099374264577 [16, 17]) (rs := rows.drop 116) (unavailable_reject (r := vertex 126 1099376361463 [88]) (rs := rows.drop 117) (unavailable_reject (r := vertex 127 1099494588481 [11, 22]) (rs := rows.drop 118) (unavailable_reject (r := vertex 128 1099500093463 [11, 18]) (rs := rows.drop 119) (unavailable_reject (r := vertex 129 1099503239167 [11]) (rs := rows.drop 120) (unavailable_reject (r := vertex 130 1099515821983 [11, 14]) (rs := rows.drop 121) (unavailable_reject (r := vertex 131 1303294487647 [9, 21]) (rs := rows.drop 122) (unavailable_reject (r := vertex 132 1303452979327 [9, 16]) (rs := rows.drop 123) (unavailable_reject (r := vertex 133 1854985561591 [5, 8, 10]) (rs := rows.drop 124) (unavailable_reject (r := vertex 134 1854993097207 [5, 7, 13]) (rs := rows.drop 125) (unavailable_reject (r := vertex 135 1854999912223 [8, 23]) (rs := rows.drop 126) (unavailable_reject (r := vertex 136 1855211913727 [5, 26]) (rs := rows.drop 127) (unavailable_reject (r := vertex 137 1855212027901 [116]) (rs := rows.drop 128) (unavailable_reject (r := vertex 138 1915306968823 [5, 8, 11]) (rs := rows.drop 129) (unavailable_reject (r := vertex 139 1915540342783 [5, 22]) (rs := rows.drop 130) (unavailable_reject (r := vertex 140 1978134937087 [5, 29]) (rs := rows.drop 131) (unavailable_reject (r := vertex 141 2129487104791 [10, 21]) (rs := rows.drop 132) (unavailable_reject (r := vertex 142 2129733881983 [10, 11]) (rs := rows.drop 133) (unavailable_reject (r := vertex 143 2129762718751 [7, 28]) (rs := rows.drop 134) (unavailable_reject (r := vertex 144 2198478029821 [124]) (rs := rows.drop 135) (unavailable_reject (r := vertex 145 2198746432261 [17, 18]) (rs := rows.drop 136) (unavailable_reject (r := vertex 146 2198771594143 [13, 14]) (rs := rows.drop 137) (unavailable_reject (r := vertex 147 2198777885671 [14, 17]) (rs := rows.drop 138) (unavailable_reject (r := vertex 148 2199006445567 [33]) (rs := rows.drop 139) (unavailable_reject (r := vertex 149 2199031119673 [14, 22]) (rs := rows.drop 140) (unavailable_reject (r := vertex 150 2199329516983 [12, 19]) (rs := rows.drop 141) (unavailable_reject (r := vertex 151 2270846231293 [11, 24]) (rs := rows.drop 142) (unavailable_reject (r := vertex 152 2606874264703 [11, 12]) (rs := rows.drop 143) (unavailable_reject (r := vertex 153 2606940764671 [9, 14]) (rs := rows.drop 144) (unavailable_reject (r := vertex 154 3232150610497 [5, 62]) (rs := rows.drop 145) (unavailable_reject (r := vertex 155 3337294889281 [5, 64]) (rs := rows.drop 146) (unavailable_reject (r := vertex 156 3956269874173 [140]) (rs := rows.drop 147) (unavailable_reject (r := vertex 157 3956270102527 [5, 24]) (rs := rows.drop 148) (unavailable_reject (r := vertex 158 4125381427711 [7, 20]) (rs := rows.drop 149) (unavailable_reject (r := vertex 159 4258976240671 [10, 17]) (rs := rows.drop 150) (unavailable_reject (r := vertex 160 4259007759871 [7, 21]) (rs := rows.drop 151) (unavailable_reject (r := vertex 161 4259466748423 [10, 22]) (rs := rows.drop 152) (unavailable_reject (r := vertex 162 4259499997183 [50]) (rs := rows.drop 153) (unavailable_reject (r := vertex 163 4397534799583 [14, 15]) (rs := rows.drop 154) (unavailable_reject (r := vertex 164 4398101036863 [18]) (rs := rows.drop 155) (both_reject (r := vertex 165 4398113619967 []) (rs := rows.drop 156) (by decide +kernel) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))) (by decide +kernel)) (by decide +kernel)) (by decide +kernel))))))) (by decide +kernel)
 
 theorem excludes_window {v : ℕ} (h : Attains rows 1023 95 v) :
     ¬ (2418500474750000000000 ≤ v ∧ v ≤ 2418500475430000000000) := by
@@ -4120,30 +2384,18 @@ end CodeWhale44.LowSearch
 
 namespace CodeWhale44.EdgeFacts
 open CodeWhale44.LowClosure (nodes)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 structure Entry where
   id : Nat
   p : Nat
   kids : List Nat
   deriving DecidableEq
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def seeds : List Nat := [3,5,7,19,31,223,607,3967,8191,19423]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 def nodeArray := nodes.toArray
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 def number (i : Nat) : Nat := nodeArray[i]?.getD 0
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def valid (v : Entry) : Bool := decide (number v.id = v.p ∧ 100000 ≤ v.p ∧ v.kids.Nodup) &&
   v.kids.all (fun j => decide (j < v.id ∧ number j ∣ v.p+1))
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block0 : List Entry := [
   ⟨10, 126943, [7]⟩,
@@ -4172,11 +2424,7 @@ def block0 : List Entry := [
   ⟨33, 67108351, [11]⟩,
   ⟨34, 116916223, [5]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok0 : block0.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block1 : List Entry := [
   ⟨35, 116917561, [5, 14]⟩,
@@ -4205,11 +2453,7 @@ def block1 : List Entry := [
   ⟨58, 4159700983, [40]⟩,
   ⟨59, 4159764463, [7]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok1 : block1.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block2 : List Entry := [
   ⟨60, 4295032831, []⟩,
@@ -4238,11 +2482,7 @@ def block2 : List Entry := [
   ⟨83, 70955831677, [5, 8, 9]⟩,
   ⟨84, 115951599613, [77]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok2 : block2.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block3 : List Entry := [
   ⟨85, 119721977887, [5, 28]⟩,
@@ -4271,11 +2511,7 @@ def block3 : List Entry := [
   ⟨108, 478837701763, [5, 8]⟩,
   ⟨109, 515668616257, [10, 20]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok3 : block3.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block4 : List Entry := [
   ⟨110, 532372030081, [95]⟩,
@@ -4304,11 +2540,7 @@ def block4 : List Entry := [
   ⟨133, 1854985561591, [5, 8, 10]⟩,
   ⟨134, 1854993097207, [5, 7, 13]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok4 : block4.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block5 : List Entry := [
   ⟨135, 1854999912223, [8, 23]⟩,
@@ -4337,11 +2569,7 @@ def block5 : List Entry := [
   ⟨158, 4125381427711, [7, 20]⟩,
   ⟨159, 4258976240671, [10, 17]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok5 : block5.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block6 : List Entry := [
   ⟨160, 4259007759871, [7, 21]⟩,
@@ -4370,11 +2598,7 @@ def block6 : List Entry := [
   ⟨183, 7661373937207, [8, 35]⟩,
   ⟨184, 7662161135647, [5, 46]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok6 : block6.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block7 : List Entry := [
   ⟨185, 7662309277663, [94]⟩,
@@ -4403,11 +2627,7 @@ def block7 : List Entry := [
   ⟨208, 14842030170223, [25]⟩,
   ⟨209, 14842030956667, [32]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok7 : block7.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block8 : List Entry := [
   ⟨210, 15322528814311, [5, 8, 18]⟩,
@@ -4436,11 +2656,7 @@ def block8 : List Entry := [
   ⟨233, 33002807681281, [7, 57]⟩,
   ⟨234, 33003067599121, [7, 58]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok8 : block8.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block9 : List Entry := [
   ⟨235, 34071807828481, [17, 26]⟩,
@@ -4469,11 +2685,7 @@ def block9 : List Entry := [
   ⟨258, 61299643920583, [5, 75]⟩,
   ⟨259, 66005615378431, [7, 10]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok9 : block9.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block10 : List Entry := [
   ⟨260, 66006102843391, [7, 20]⟩,
@@ -4502,11 +2714,7 @@ def block10 : List Entry := [
   ⟨283, 72667062076093, [22, 24]⟩,
   ⟨284, 72667495208941, [242]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok10 : block10.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block11 : List Entry := [
   ⟨285, 80792715645457, [12, 37]⟩,
@@ -4535,11 +2743,7 @@ def block11 : List Entry := [
   ⟨308, 122596714608013, [16, 35]⟩,
   ⟨309, 122613464810257, [7, 67]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok11 : block11.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block12 : List Entry := [
   ⟨310, 126585203711767, [5, 83]⟩,
@@ -4568,11 +2772,7 @@ def block12 : List Entry := [
   ⟨333, 161587744735231, [7, 9]⟩,
   ⟨334, 161590210329697, [9, 59]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok12 : block12.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block13 : List Entry := [
   ⟨335, 166840907614207, [12, 16]⟩,
@@ -4601,11 +2801,7 @@ def block13 : List Entry := [
   ⟨358, 272543223117301, [8, 68]⟩,
   ⟨359, 272573767089853, [7, 11, 13]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok13 : block13.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block14 : List Entry := [
   ⟨360, 272574738333823, [8, 37]⟩,
@@ -4634,11 +2830,7 @@ def block14 : List Entry := [
   ⟨383, 344583584710471, [12, 38]⟩,
   ⟨384, 383119965930271, [9, 43]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok14 : block14.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block15 : List Entry := [
   ⟨385, 400685430428263, [19, 30]⟩,
@@ -4667,11 +2859,7 @@ def block15 : List Entry := [
   ⟨408, 490327931981311, [8, 35]⟩,
   ⟨409, 490384052410591, [11, 35]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok15 : block15.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block16 : List Entry := [
   ⟨410, 490453604034103, [5, 9, 25]⟩,
@@ -4700,11 +2888,7 @@ def block16 : List Entry := [
   ⟨433, 581344048635577, [14, 48]⟩,
   ⟨434, 625985750387383, [7, 10, 12]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok16 : block16.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block17 : List Entry := [
   ⟨435, 646272078636097, [9, 69]⟩,
@@ -4733,11 +2917,7 @@ def block17 : List Entry := [
   ⟨458, 949756331569663, [13, 23]⟩,
   ⟨459, 949861311364417, [5, 142]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok17 : block17.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block18 : List Entry := [
   ⟨460, 949872685775647, [18, 30]⟩,
@@ -4766,11 +2946,7 @@ def block18 : List Entry := [
   ⟨483, 1056089843769937, [10, 58]⟩,
   ⟨484, 1056089846054911, [7, 10]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok18 : block18.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block19 : List Entry := [
   ⟨485, 1056098163425791, [7, 40]⟩,
@@ -4799,11 +2975,7 @@ def block19 : List Entry := [
   ⟨508, 1162672993217503, [22, 24]⟩,
   ⟨509, 1292534606154733, [7, 12, 17]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok19 : block19.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block20 : List Entry := [
   ⟨510, 1292701955850751, [7, 44]⟩,
@@ -4832,11 +3004,7 @@ def block20 : List Entry := [
   ⟨533, 1899494344687231, [5, 10, 15]⟩,
   ⟨534, 1899505098166471, [5, 121]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok20 : block20.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block21 : List Entry := [
   ⟨535, 1899520170395647, [7, 36]⟩,
@@ -4865,11 +3033,7 @@ def block21 : List Entry := [
   ⟨558, 2180610765244063, [263]⟩,
   ⟨559, 2180611973046271, [96]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok21 : block21.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block22 : List Entry := [
   ⟨560, 2180858433288697, [18, 45]⟩,
@@ -4898,11 +3062,7 @@ def block22 : List Entry := [
   ⟨583, 2503977604389361, [20, 43]⟩,
   ⟨584, 2585071677926911, [7, 8, 12]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok22 : block22.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block23 : List Entry := [
   ⟨585, 2585366910533503, [220]⟩,
@@ -4931,11 +3091,7 @@ def block23 : List Entry := [
   ⟨608, 3799032506185087, [21, 25]⟩,
   ⟨609, 3799444339594207, [5, 10, 22]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok23 : block23.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block24 : List Entry := [
   ⟨610, 3799475175784447, [5, 7, 11]⟩,
@@ -4964,11 +3120,7 @@ def block24 : List Entry := [
   ⟨633, 4224390581972983, [414]⟩,
   ⟨634, 4360691570122561, [8, 96]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok24 : block24.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block25 : List Entry := [
   ⟨635, 4361171949905383, [15, 45]⟩,
@@ -4997,11 +3149,7 @@ def block25 : List Entry := [
   ⟨658, 4650113716940287, [5, 12, 13]⟩,
   ⟨659, 4650154178348311, [21, 38]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok25 : block25.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block26 : List Entry := [
   ⟨660, 4650156412763647, [17, 24]⟩,
@@ -5030,11 +3178,7 @@ def block26 : List Entry := [
   ⟨683, 5953734082477303, [5, 155]⟩,
   ⟨684, 6329195035458313, [9, 12, 18]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok26 : block26.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block27 : List Entry := [
   ⟨685, 6329285575578583, [9, 12, 14]⟩,
@@ -5063,11 +3207,7 @@ def block27 : List Entry := [
   ⟨708, 7845089861721823, [349]⟩,
   ⟨709, 7845134752021471, [5, 125]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok27 : block27.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block28 : List Entry := [
   ⟨710, 7845149715399967, [5, 126]⟩,
@@ -5096,11 +3236,7 @@ def block28 : List Entry := [
   ⟨733, 8723431543734367, [18, 37]⟩,
   ⟨734, 8723433741535441, [7, 128]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok28 : block28.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block29 : List Entry := [
   ⟨735, 8723438839796767, [26, 28]⟩,
@@ -5129,11 +3265,7 @@ def block29 : List Entry := [
   ⟨758, 9007310923464703, [102]⟩,
   ⟨759, 9007336691597311, [60]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok29 : block29.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def block30 : List Entry := [
   ⟨760, 9007474134745087, []⟩,
@@ -5148,34 +3280,20 @@ def block30 : List Entry := [
   ⟨769, 9301387220336767, [11, 42]⟩,
   ⟨770, 9301440460477471, [5, 132]⟩
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem ok30 : block30.all valid = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 def entries : List Entry := [block0, block1, block2, block3, block4, block5, block6, block7, block8, block9, block10, block11, block12, block13, block14, block15, block16, block17, block18, block19, block20, block21, block22, block23, block24, block25, block26, block27, block28, block29, block30].flatten
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem every_valid : entries.all valid = true := by
   simp only [entries,List.flatten_cons,List.flatten_nil,List.all_append,List.all_nil,ok0, ok1, ok2, ok3, ok4, ok5, ok6, ok7, ok8, ok9, ok10, ok11, ok12, ok13, ok14, ok15, ok16, ok17, ok18, ok19, ok20, ok21, ok22, ok23, ok24, ok25, ok26, ok27, ok28, ok29, ok30,Bool.true_and]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem actual_edges {v : Entry} (h : v ∈ entries) :
     number v.id = v.p ∧ 100000 ≤ v.p ∧ v.kids.Nodup ∧ ∀ j ∈ v.kids, j < v.id ∧ number j ∣ v.p+1 := by
   have hh := List.all_eq_true.mp every_valid v h
   simp only [valid,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at hh
   exact ⟨hh.1.1,hh.1.2.1,hh.1.2.2,hh.2⟩
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem placed : entries.map Entry.p = CodeWhale44.LowClosure.nodes.filter (fun x => !seeds.contains x) := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem root_count : (entries.filter (fun v => v.kids.isEmpty)).length = 13 := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem count : entries.length = 761 := by decide +kernel
 
 end CodeWhale44.EdgeFacts
@@ -5444,8 +3562,6 @@ theorem scan_sound {as : List ℕ} {z : ℕ} (h : coprimeScan as z = true) :
 
 def kernels : Nat := 2*65537*2478250459649*9113387193240421672340993
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem node_certificate : nodes.Pairwise Nat.Coprime ∧ ∀ a ∈ nodes, a.Coprime kernels :=
   scan_sound (by decide +kernel : coprimeScan nodes kernels = true)
 
@@ -5834,16 +3950,10 @@ end CodeWhale44.SuccessorFactor
 namespace CodeWhale44.ActualLow
 
 open LowClosure EdgeFacts UnitarySources
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 abbrev ordinary (q : Nat) := q ≠ 2 ∧ q ≠ 65537 ∧ q ≠ 2478250459649 ∧ q ≠ 9113387193240421672340993
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 def occupied : List Nat := [3,5,7,19,31,607]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 /-- Hypotheses inherited by the exact-triple child of the registered reduction. -/
 structure Data (n : Nat) : Prop where
   nonzero : n ≠ 0
@@ -5851,14 +3961,10 @@ structure Data (n : Nat) : Prop where
   simple : ∀ p, p.Prime → ordinary p → ¬ p^2 ∣ n
   seedsDivide : ∀ p ∈ seeds, p ∣ n
   low : ∀ p, p.Prime → p ∣ n → ¬p^2 ∣ n → p < 41348 → p = 2 ∨ p ∈ seeds
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem exponent {n p : Nat} (D : Data n) (hp : p.Prime) (hn : p ∣ n) (ho : ordinary p) :
     n.factorization p = 1 :=
   SuccessorFactor.valuation_one D.nonzero hp hn (D.simple p hp ho)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem seed_facts {p : Nat} (h : p ∈ seeds) : p.Prime ∧ ordinary p ∧ p < 41348 ∧ p ∈ nodes := by
   constructor
@@ -5866,15 +3972,11 @@ theorem seed_facts {p : Nat} (h : p ∈ seeds) : p.Prime ∧ ordinary p ∧ p < 
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
   · have checked : seeds.all (fun s => decide (ordinary s ∧ s < 41348 ∧ s ∈ nodes)) = true := by decide +kernel
     exact of_decide_eq_true (List.all_eq_true.mp checked p h)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem occupies {r : Nat} (hr : r ∈ occupied) :
     ∃ s ∈ seeds, r ∣ s+1 ∧ r ∈ seeds := by
   have cert : occupied.all (fun r => seeds.any (fun s => decide (r ∣ s+1 ∧ r ∈ seeds))) = true := by decide +kernel
   simpa only [List.any_eq_true,decide_eq_true_eq] using List.all_eq_true.mp cert r hr
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem source {n q : Nat} (D : Data n) (hq : q.Prime) (hn : q ∣ n) (ho : ordinary q)
     (floor : 41348 ≤ q) {r : Nat} (hr : r ∈ occupied) : ¬ r ∣ q+1 := by
@@ -5889,15 +3991,11 @@ theorem source {n q : Nat} (D : Data n) (hq : q.Prime) (hn : q ∣ n) (ho : ordi
     (by simpa [term,exponent D hq hn ho,Nat.add_comm] using child)
     ((rp.odd_of_ne_two ro.1).coprime_two_right) (D.simple _ rp ro)
   omega
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem seed_or_223 {r : Nat} (seed : r ∈ seeds) (small : r ≤ 2017) (available : r ∉ occupied) : r = 223 := by
   simp [seeds] at seed
   simp [occupied] at available
   omega
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem covers {n : Nat} (D : Data n) (q : Nat) (pq : q.Prime) (nq : q ∣ n)
     (oq : ordinary q) (below : q ≤ 10^16) : q ∈ nodes := by
@@ -5966,23 +4064,17 @@ end CodeWhale44.ActualLow
 namespace CodeWhale44.ActualSelector
 
 open LowClosure EdgeFacts ActualLow UnitarySources
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem label_manifest {p : Nat} (hm : p ∈ nodes) :
     3 ≤ p ∧ p ≤ 10^16 ∧ p%2 = 1 ∧ ordinary p := by
   have cert : nodes.all (fun p => decide (3 ≤ p ∧ p ≤ 10^16 ∧ p%2 = 1 ∧ ordinary p)) = true := by decide +kernel
   exact of_decide_eq_true (List.all_eq_true.mp cert p hm)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem id_label {j : Nat} (h : j < 771) : number j ∈ nodes := by
   have bound : j < nodeArray.size := by simpa only [show nodeArray.size = 771 by decide +kernel] using h
   have b : j < nodes.length := by simpa [nodeArray] using bound
   change (nodes.toArray[j]?).getD 0 ∈ _
   simpa [List.getElem?_eq_getElem b] using nodes.getElem_mem b
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem label_prime {n p : Nat} (D : Data n) (hm : p ∈ nodes) (hd : p ∣ n) : p.Prime := by
   obtain ⟨lo,hi,-,-⟩ := label_manifest hm
@@ -5993,29 +4085,19 @@ theorem label_prime {n p : Nat} (D : Data n) (hm : p ∈ nodes) (hd : p ∣ n) :
   · right
     simp only [ordinary,not_and_or,not_not] at reg
     rcases reg with rfl | rfl | rfl | rfl <;> decide
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem entry_label {e : Entry} (he : e ∈ entries) : e.p ∈ nodes := by
   have h : e.p ∈ entries.map Entry.p := List.mem_map_of_mem he
   rw [placed] at h
   exact (List.mem_filter.mp h).1
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem order_id : entries.Pairwise (fun a b => a.id < b.id) :=
   List.isChain_iff_pairwise.mp (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem order_p : entries.Pairwise (fun a b => a.p < b.p) :=
   List.isChain_iff_pairwise.mp (by decide +kernel)
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem ids : entries.map Entry.id = List.range' 10 761 := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem early {j : Nat} {pre tail : List Entry} {e : Entry}
     (s : entries = pre ++ e::tail) (lo : 10 ≤ j) (hi : j < e.id) : ∃ a ∈ pre, a.id = j := by
@@ -6033,8 +4115,6 @@ theorem early {j : Nat} {pre tail : List Entry} {e : Entry}
     · omega
     · have := ordered.2.1.1 a ht
       omega
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem select_ready {n : Nat} (D : Data n) : Selector.ready entries (fun p => decide (p ∣ n)) 1023 95 := by
   intro pre e rest split chosen j child
@@ -6147,27 +4227,17 @@ theorem impossible {n : Nat} (D : Data n)
 end CodeWhale44.ActualEnclosure
 
 namespace CodeWhale44.SmoothMass
-set_option maxRecDepth 10000 in
 
 abbrev Z : Nat := 65537
-set_option maxRecDepth 10000 in
 abbrev P : Nat := 2478250459649
-set_option maxRecDepth 10000 in
 abbrev R : Nat := 9113387193240421672340993
-set_option maxRecDepth 10000 in
 abbrev M : Nat := 10^16
-set_option maxRecDepth 10000 in
 
 def core : Finset Nat := {Z,P,R}
-set_option maxRecDepth 10000 in
 def small : Finset Nat := {1,Z,Z^2,Z^3,P}
-set_option maxRecDepth 10000 in
 def marks : Finset Nat := {Z^4,Z*P,P^2,R}
-set_option maxRecDepth 10000 in
 def Smooth (u : Nat) : Prop := u ≠ 0 ∧ ∀ r : Nat, r.Prime → r ∣ u → r ∈ core
-set_option maxRecDepth 10000 in
 def Budget := ∀ U : Finset Nat, (∀ u ∈ U, Smooth u) → ∑ u ∈ U, (1:ℚ)/u ≤ 2
-set_option maxRecDepth 10000 in
 
 theorem product {u : Nat} (hu : Smooth u) :
     u = Z^(u.factorization Z) * P^(u.factorization P) * R^(u.factorization R) := by
@@ -6180,7 +4250,6 @@ theorem product {u : Nat} (hu : Smooth u) :
   calc
     u = _ := factor.symm.trans eq
     _ = _ := by simp [core,Nat.mul_assoc]
-set_option maxRecDepth 10000 in
 
 theorem classify {u : Nat} (hu : Smooth u) : u ∈ small ∨ ∃ b ∈ marks, b ∣ u := by
   by_cases rr : R ∣ u
@@ -6203,7 +4272,6 @@ theorem classify {u : Nat} (hu : Smooth u) : u ∈ small ∨ ∃ b ∈ marks, b 
   rw [zr,pow_zero,mul_one] at h
   interval_cases a : u.factorization Z <;> interval_cases b : u.factorization P <;>
     subst u <;> first | decide +kernel | exact False.elim (zp (by decide +kernel))
-set_option maxRecDepth 10000 in
 
 theorem multiples {T : Finset Nat} {b : Nat} (b0 : 0 < b)
     (sm : ∀ u ∈ T, Smooth u) (div : ∀ u ∈ T, b ∣ u) (budget : Budget) :
@@ -6233,7 +4301,6 @@ theorem multiples {T : Finset Nat} {b : Nat} (b0 : 0 < b)
   have eq : (f u:ℚ)*(b:ℚ) = (u:ℚ) := by exact_mod_cast prod hu
   rw [←eq]
   field_simp
-set_option maxRecDepth 10000 in
 
 theorem large_mass (T : Finset Nat) (sm : ∀ u ∈ T, Smooth u)
     (big : ∀ u ∈ T, u ∉ small) (budget : Budget) :
@@ -6667,8 +4734,6 @@ end CodeWhale44.MassBalance
 namespace CodeWhale44.ImpossibleTriple
 
 open ActualLow ActualEnclosure PrimePartition SmoothMass ActualHigh MassBalance
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem impossible {n : Nat} (D : Data n) (kern : K ⊆ n.primeFactors) (budget : Budget)
     (a : 80 ≤ n.factorization 2) (z : 256 ≤ n.factorization Z)
@@ -6706,8 +4771,6 @@ open CodeWhale44.MassBalance
 open CodeWhale44.SmoothMass
 open CodeWhale44.EdgeFacts
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1_H1_R1_H3_R1.H1 := by
   refine ⟨0, ?_⟩

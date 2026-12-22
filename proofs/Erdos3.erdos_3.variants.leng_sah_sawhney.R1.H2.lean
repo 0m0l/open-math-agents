@@ -10,8 +10,6 @@ most g/η + 1 steps, where g = gap s. Induction gives level s ≤ A (1 + g)^(D+1
 c = 1/(2(D+1)), max(level s, 0)^c ≤ A^c √(1+g) ≤ g + (A^(2c) + 1)/2 by AM-GM, which is the
 claimed bound with K = exp((A^(2c) + 1)/2). -/
 
-namespace Erdos3LSSStepH2
-
 lemma level_bound (State : Type) (gap level : State → ℝ) (η C : ℝ) (D : ℕ) (hη : 0 < η)
     (hC : 0 < C) (hg : ∀ s, 0 ≤ gap s)
     (h : ∀ s, level s ≤ C * (1 + gap s) ^ D ∨ ∃ t, gap t ≤ gap s - η ∧
@@ -42,10 +40,7 @@ lemma level_bound (State : Type) (gap level : State → ℝ) (η C : ℝ) (D : �
       push_cast
       linarith
 
-theorem main : ∀ (State : Type) (gap level : State → ℝ) (η C : ℝ) (D : ℕ), 0 < η → 0 < C →
-    (∀ s, 0 ≤ gap s) → (∀ s, level s ≤ C * (1 + gap s) ^ D ∨ ∃ t, gap t ≤ gap s - η ∧
-      level s ≤ level t + C * (1 + gap s) ^ D) →
-    ∃ c K : ℝ, 0 < c ∧ 0 < K ∧ ∀ s, Real.exp (-gap s) ≤ K * Real.exp (-(max (level s) 0) ^ c) := by
+theorem OMA.solution : OMA.R_Erdos3_erdos_3_variants_leng_sah_sawhney_R1.H2 := by
   intro State gap level η C D hη hC hg h
   set A : ℝ := (1 / η + 1) * C with hA
   have hApos : 0 < A := by positivity
@@ -96,7 +91,3 @@ theorem main : ∀ (State : Type) (gap level : State → ℝ) (η C : ℝ) (D : 
   rw [← Real.exp_add]
   apply Real.exp_le_exp.mpr
   linarith
-
-end Erdos3LSSStepH2
-
-theorem OMA.solution : OMA.R_Erdos3_erdos_3_variants_leng_sah_sawhney_R1.H2 := Erdos3LSSStepH2.main

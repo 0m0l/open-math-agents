@@ -255,190 +255,14 @@ theorem esLine_injective : Function.Injective (fun p : Pair ↦ esLine p.1 p.2) 
     simpa [esLine, ESLine.mk.injEq] using he
   exact Prod.ext (point_ext (by linarith) (by linarith)) (point_ext (by linarith) (by linarith))
 
-/-- Two nontranslated segments of equal length determine intersecting lines.
-Height zero includes half-turns. -/
-theorem exists_meeting_height (a b c d : Point)
-    (hlen : dist a b = dist c d) (hne : b - a ≠ d - c) :
-    ∃ t : ℝ, (esLine a c).atHeight t = (esLine b d).atHeight t := by
-  have hs := congrArg (fun r : ℝ ↦ r^2) hlen
-  simp only [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs] at hs
-  let U := (c 1 - a 1) - (d 1 - b 1)
-  let V := (a 0 - c 0) - (b 0 - d 0)
-  let X := (b 0 + d 0) - (a 0 + c 0)
-  let Y := (b 1 + d 1) - (a 1 + c 1)
-  have det : X*V = Y*U := by dsimp [X,Y,U,V]; nlinarith only [hs]
-  have nz : U ≠ 0 ∨ V ≠ 0 := by
-    by_contra! h
-    apply hne
-    apply point_ext
-    · change b 0 - a 0 = d 0 - c 0
-      dsimp [V] at h; linarith [h.2]
-    · change b 1 - a 1 = d 1 - c 1
-      dsimp [U] at h; linarith [h.1]
-  suffices h : ∃ t : ℝ, t * U = X ∧ t * V = Y by
-    obtain ⟨t,hx,hy⟩ := h
-    dsimp [X,Y,U,V] at hx hy
-    refine ⟨t, Prod.ext rfl (Prod.ext ?_ ?_)⟩ <;>
-      simp only [esLine, ESLine.atHeight] <;> linarith only [hx,hy]
-  by_cases hu : U = 0
-  · have hv := nz.resolve_left (not_not_intro hu)
-    have hx : X = 0 := (mul_eq_zero.mp (by simpa [hu] using det)).resolve_right hv
-    exact ⟨Y / V, by simp [hu,hx], div_mul_cancel₀ _ hv⟩
-  · refine ⟨X / U, div_mul_cancel₀ _ hu, ?_⟩
-    field_simp
-    linarith only [det]
-
 noncomputable def incidentPairs (A : Finset Point) (p : Space) : Finset Pair :=
   (A ×ˢ A).filter fun ab ↦ (esLine ab.1 ab.2).Contains p
-
-private theorem same_source {a b d : Point} {p : Space}
-    (hb : (esLine a b).Contains p) (hd : (esLine a d).Contains p) : b = d := by
-  have e := hb.trans hd.symm
-  simp only [ESLine.atHeight, esLine, Prod.mk.injEq, true_and] at e
-  have hx : b 0 - d 0 = -p.1 * (b 1 - d 1) := by linarith [e.1]
-  have hy : b 1 - d 1 = p.1 * (b 0 - d 0) := by linarith [e.2]
-  rw [hy] at hx
-  have h : (1+p.1^2)*(b 0-d 0) = 0 := by linarith only [hx]
-  have hx' := (mul_eq_zero.mp h).resolve_left (by positivity)
-  rw [hx', mul_zero] at hy
-  exact point_ext (sub_eq_zero.mp hx') (sub_eq_zero.mp hy)
-
-theorem incidentPairs_card_le (A : Finset Point) (p : Space) :
-    (incidentPairs A p).card ≤ A.card := by
-  apply card_le_card_of_injOn Prod.fst
-  · intro q hq
-    exact (mem_product.mp (mem_filter.mp hq).1).1
-  · rintro ⟨a,b⟩ hab ⟨c,d⟩ hcd he
-    change a = c at he
-    subst c
-    exact Prod.ext rfl (same_source (mem_filter.mp hab).2 (mem_filter.mp hcd).2)
 
 /-- Finite-set form of the two rich-point estimates for the Elekes–Sharir lines. -/
 def RichPointBound : Prop :=
   ∃ C : ℝ, 0 < C ∧ ∀ A : Finset Point, ∀ k : ℕ, 2 ≤ k → k ≤ A.card →
     ∀ B : Finset Space, (∀ p ∈ B, k ≤ (incidentPairs A p).card) →
       (B.card : ℝ) * (k : ℝ)^2 ≤ C * (A.card : ℝ)^3
-
-private noncomputable def nontranslations (A : Finset Point) :=
-  (A.offDiag ×ˢ A.offDiag).filter fun q ↦
-    dist q.1.1 q.1.2 = dist q.2.1 q.2.2 ∧ q.1.2 - q.1.1 ≠ q.2.2 - q.2.1
-
-private noncomputable def meetingPoint (q : Pair × Pair) : Space :=
-  let l := esLine q.1.1 q.2.1
-  let m := esLine q.1.2 q.2.2
-  l.atHeight (if h : ∃ t, l.atHeight t = m.atHeight t then h.choose else 0)
-
-private theorem meeting_mem {A : Finset Point} {q : Pair × Pair}
-    (hq : q ∈ nontranslations A) :
-    ((q.1.1,q.2.1),(q.1.2,q.2.2)) ∈ (incidentPairs A (meetingPoint q)).offDiag := by
-  obtain ⟨hp,hd,hn⟩ := mem_filter.mp hq
-  obtain ⟨hp1,hp2⟩ := mem_product.mp hp
-  obtain ⟨ha,hb,hab⟩ := mem_offDiag.mp hp1
-  obtain ⟨hc,he,_⟩ := mem_offDiag.mp hp2
-  have hh := exists_meeting_height _ _ _ _ hd hn
-  have hm : meetingPoint q = (esLine q.1.1 q.2.1).atHeight hh.choose := by
-    simp only [meetingPoint, dif_pos hh]
-  rw [hm]
-  refine mem_offDiag.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨ha,hc⟩,rfl⟩,
-    mem_filter.mpr ⟨mem_product.mpr ⟨hb,he⟩,hh.choose_spec.symm⟩,
-    fun e ↦ hab (congrArg Prod.fst e)⟩
-
-private theorem nontranslations_le (A : Finset Point) :
-    (nontranslations A).card ≤ ∑ p ∈ (nontranslations A).image meetingPoint,
-      (incidentPairs A p).offDiag.card := by
-  rw [card_eq_sum_card_image meetingPoint (nontranslations A)]
-  apply sum_le_sum
-  intro p _
-  apply card_le_card_of_injOn (fun q : Pair × Pair ↦ ((q.1.1,q.2.1),(q.1.2,q.2.2)))
-  · intro q hq
-    obtain ⟨hm,rfl⟩ := mem_filter.mp hq
-    exact meeting_mem hm
-  · intro q _ r _ he
-    simpa [Prod.ext_iff, and_assoc, and_left_comm, and_comm] using he
-
-private theorem multiplicity_layers (r : ℕ) :
-    r*r-r ≤ ∑ k ∈ Icc 2 r, 2*k := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    by_cases hr : 1 ≤ r
-    · rw [sum_Icc_succ_top (by omega)]
-      rw [Nat.succ_mul, Nat.mul_succ]
-      have : r ≤ r*r := by nlinarith
-      omega
-    · have : r = 0 := by omega
-      subst r
-      simp
-
-private theorem energy_of_rich {C : ℝ} (hC : 0 < C) (A : Finset Point)
-    (h : ∀ k : ℕ, 2 ≤ k → k ≤ A.card → ∀ B : Finset Space,
-      (∀ p ∈ B, k ≤ (incidentPairs A p).card) →
-      (B.card : ℝ) * (k : ℝ)^2 ≤ C * (A.card : ℝ)^3) :
-    ((nontranslations A).card : ℝ) ≤
-      (2*C*(A.card : ℝ)^3) * (1 + Real.log (A.card : ℝ)) := by
-  let B := (nontranslations A).image meetingPoint
-  let m (p : Space) := (incidentPairs A p).card
-  let K := Icc 2 A.card
-  have layer (p : Space) : (incidentPairs A p).offDiag.card ≤
-      ∑ k ∈ K, if k ≤ m p then 2*k else 0 := by
-    rw [← sum_filter, offDiag_card]
-    have e : K.filter (fun k ↦ k ≤ m p) = Icc 2 (m p) := by
-      ext k
-      simp only [K, mem_filter, mem_Icc]
-      have := incidentPairs_card_le A p
-      change m p ≤ A.card at this
-      omega
-    rw [e]
-    exact multiplicity_layers _
-  have count : (nontranslations A).card ≤ ∑ k ∈ K, (B.filter (fun p ↦ k ≤ m p)).card * (2*k) := by
-    calc
-      _ ≤ ∑ p ∈ B, (incidentPairs A p).offDiag.card := nontranslations_le A
-      _ ≤ ∑ p ∈ B, ∑ k ∈ K, if k ≤ m p then 2*k else 0 := sum_le_sum fun p _ ↦ layer p
-      _ = _ := by rw [sum_comm]; simp [← sum_filter]
-  have countR : ((nontranslations A).card : ℝ) ≤
-      ∑ k ∈ K, ((B.filter (fun p ↦ k ≤ m p)).card : ℝ) * (2*k) := by exact_mod_cast count
-  calc
-    _ ≤ _ := countR
-    _ ≤ ∑ k ∈ K, (2*C*(A.card : ℝ)^3) * (k : ℝ)⁻¹ := by
-      apply sum_le_sum
-      intro k hk
-      obtain ⟨hk2,hkn⟩ := mem_Icc.mp hk
-      have hi := h k hk2 hkn (B.filter (fun p ↦ k ≤ m p)) fun _ hp ↦ (mem_filter.mp hp).2
-      have hkpos : (0 : ℝ) < k := by exact_mod_cast (by omega : 0 < k)
-      rw [← div_eq_mul_inv, le_div_iff₀ hkpos]
-      linarith only [hi]
-    _ = (2*C*(A.card : ℝ)^3) * ∑ k ∈ K, (k : ℝ)⁻¹ := (mul_sum ..).symm
-    _ ≤ _ := by
-      apply mul_le_mul_of_nonneg_left _ (by positivity)
-      have hh := harmonic_le_one_add_log A.card
-      simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] at hh
-      apply le_trans _ hh
-      apply sum_le_sum_of_subset_of_nonneg
-      · intro k hk
-        obtain ⟨h₁,h₂⟩ := mem_Icc.mp hk
-        exact mem_Icc.mpr ⟨by omega,h₂⟩
-      · intros; positivity
-
-private theorem equal_displacement_count (A : Finset (EuclideanSpace ℝ (Fin 2))) :
-    let P := A.offDiag
-    ((P ×ˢ P).filter (fun q ↦ q.1.2 - q.1.1 = q.2.2 - q.2.1)).card ≤ A.card^3 := by
-  classical
-  dsimp only
-  rw [pow_succ, pow_two, ← card_product, ← card_product]
-  apply card_le_card_of_injOn (fun q ↦ (q.1, q.2.1))
-  · intro q hq
-    obtain ⟨hp,hq⟩ := mem_product.mp (mem_filter.mp hq).1
-    exact mem_product.mpr
-      ⟨mem_product.mpr ⟨(mem_offDiag.mp hp).1, (mem_offDiag.mp hp).2.1⟩,
-        (mem_offDiag.mp hq).1⟩
-  · intro q hq q' hq' heq
-    change (q.1, q.2.1) = (q'.1, q'.2.1) at heq
-    obtain ⟨h₁, h₂⟩ := Prod.mk.inj heq
-    have hqE := (mem_filter.mp hq).2
-    have hq'E := (mem_filter.mp hq').2
-    rw [h₁, h₂] at hqE
-    have h₃ : q.2.2 = q'.2.2 := sub_left_inj.mp (hqE.symm.trans hq'E)
-    exact Prod.ext h₁ (Prod.ext h₂ h₃)
 
 /-- Guth and Katz's incidence estimate for ordered pairs of nonzero equal-length segments. -/
 private def H1 : Prop := ∃ C : ℝ, 0 < C ∧ ∀ᶠ n : ℕ in atTop, ∀ S : Finset ℝ², S.card = n →
@@ -451,95 +275,6 @@ lengths times the number of congruent ordered segment pairs. -/
 private def H2 : Prop := ∀ S : Finset ℝ², let P := S.offDiag
   P.card^2 ≤ distinctDistances S *
     ((P ×ˢ P).filter fun z ↦ dist z.1.1 z.1.2 = dist z.2.1 z.2.2).card
-
-private theorem distance_reduction : H1 → H2 → type_of% @Erdos89.erdos_89.variants.n_dvd_log_n := by
-  classical
-  rintro ⟨C,hC,inc⟩ energy
-  refine IsBigO.of_bound (4*C) ?_
-  filter_upwards [inc,eventually_ge_atTop 2] with n hinc hn
-  let v := {m : ℕ | ∃ S : Finset ℝ², S.card = n ∧ distinctDistances S = m}
-  have nonempty : v.Nonempty := by
-    obtain ⟨S,hS⟩ := Infinite.exists_subset_card_eq ℝ² n
-    exact ⟨_,S,hS,rfl⟩
-  obtain ⟨S,hS,hD⟩ := Nat.sInf_mem nonempty
-  change distinctDistances S = minimalDistinctDistances ℝ² n at hD
-  let P := S.offDiag
-  let E := (P ×ˢ P).filter fun z ↦ dist z.1.1 z.1.2 = dist z.2.1 z.2.2
-  have he : (P.card:ℝ)^2 ≤ (distinctDistances S : ℝ) * E.card := by exact_mod_cast energy S
-  have upper := mul_le_mul_of_nonneg_left (hinc S hS) (Nat.cast_nonneg (distinctDistances S) : 0 ≤ (_ : ℝ))
-  have he' : (P.card:ℝ)^2 ≤ (distinctDistances S : ℝ) * (C*(n:ℝ)^3*Real.log n) := he.trans upper
-  have cardP : (P.card : ℝ) = (n : ℝ) * ((n : ℝ)-1) := by
-    dsimp [P]
-    rw [offDiag_card,hS,← Nat.mul_sub_one]
-    push_cast [Nat.cast_sub (show 1 ≤ n by omega)]
-    ring
-  have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have hlog : 0 < Real.log (n:ℝ) := Real.log_pos (by linarith)
-  simp only [Real.norm_eq_abs, abs_of_nonneg (div_nonneg (Nat.cast_nonneg n) hlog.le),
-    ← hD, abs_of_nonneg (Nat.cast_nonneg (distinctDistances S) : (0:ℝ) ≤ _)]
-  apply (div_le_iff₀ hlog).mpr
-  have low : (n:ℝ)^2/2 ≤ (P.card:ℝ) := by rw [cardP]; nlinarith
-  have quad := (pow_le_pow_left₀ (by positivity) low 2).trans he'
-  apply le_of_mul_le_mul_left (a := (n:ℝ)^3) _ (by positivity)
-  nlinarith only [quad]
-
-private theorem energy_cs : H2 := by
-  unfold H2
-  intro S P
-  have hmaps : ∀ z ∈ P, (fun z : _ × _ => dist z.1 z.2) z ∈ distanceSet S :=
-    fun z hz => Finset.mem_image_of_mem _ hz
-  have h1 : P.card = ∑ r ∈ distanceSet S, (P.filter (fun z => dist z.1 z.2 = r)).card :=
-    Finset.card_eq_sum_card_fiberwise hmaps
-  have h2 : ((P ×ˢ P).filter fun z => dist z.1.1 z.1.2 = dist z.2.1 z.2.2).card =
-      ∑ r ∈ distanceSet S, (P.filter (fun z => dist z.1 z.2 = r)).card ^ 2 := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun z => dist z.1.1 z.1.2)
-      (t := distanceSet S) ?_]
-    · apply Finset.sum_congr rfl
-      intro r _
-      rw [sq, ← Finset.card_product]
-      congr 1
-      ext ⟨a, b⟩
-      simp only [Finset.mem_filter, Finset.mem_product]
-      constructor
-      · rintro ⟨⟨⟨ha, hb⟩, he⟩, hr⟩
-        exact ⟨⟨ha, hr⟩, hb, he.symm.trans hr⟩
-      · rintro ⟨⟨ha, hra⟩, hb, hrb⟩
-        exact ⟨⟨⟨ha, hb⟩, hra.trans hrb.symm⟩, hra⟩
-    · intro z hz
-      exact Finset.mem_image_of_mem _ (Finset.mem_product.mp (Finset.mem_filter.mp hz).1).1
-  rw [h2, h1]
-  exact sq_sum_le_card_mul_sum_sq
-
-/-- Rich-point bounds from multiplicity two through |A| imply the exact
-Erdős 89 target. Translations cost at most |A|³. -/
-theorem solution_of_incidence (rich : RichPointBound) :
-    type_of% @Erdos89.erdos_89.variants.n_dvd_log_n := by
-  apply distance_reduction _ energy_cs
-  obtain ⟨C,hC,rich⟩ := rich
-  refine ⟨1+4*C, by positivity, ?_⟩
-  have large : ∀ᶠ n : ℕ in atTop, 1 ≤ Real.log (n : ℝ) :=
-    (Real.tendsto_log_atTop.comp
-      (tendsto_natCast_atTop_atTop : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop)).eventually
-        (eventually_ge_atTop _)
-  filter_upwards [large] with n hn
-  intro A hA
-  subst n
-  let E := (A.offDiag ×ˢ A.offDiag).filter fun q ↦ dist q.1.1 q.1.2 = dist q.2.1 q.2.2
-  let T := (A.offDiag ×ˢ A.offDiag).filter fun q ↦ q.1.2-q.1.1 = q.2.2-q.2.1
-  have sub : E ⊆ T ∪ nontranslations A := by
-    intro q hq
-    obtain ⟨hp,hd⟩ := mem_filter.mp hq
-    by_cases he : q.1.2-q.1.1 = q.2.2-q.2.1
-    · exact mem_union_left _ (mem_filter.mpr ⟨hp,he⟩)
-    · exact mem_union_right _ (mem_filter.mpr ⟨hp,hd,he⟩)
-  have ct : E.card ≤ A.card^3 + (nontranslations A).card :=
-    (card_le_card sub).trans ((card_union_le _ _).trans
-      (Nat.add_le_add_right (equal_displacement_count A) _))
-  have ct' : (E.card : ℝ) ≤ (A.card : ℝ)^3 + (nontranslations A).card := by exact_mod_cast ct
-  have h₁ := energy_of_rich hC A (rich A)
-  have h₂ := mul_le_mul_of_nonneg_left hn (show 0 ≤ (1+2*C)*(A.card : ℝ)^3 by positivity)
-  change (E.card : ℝ) ≤ _
-  linarith only [ct',h₁,h₂]
 
 section Quadrics
 open MvPolynomial
@@ -1454,34 +1189,6 @@ private theorem induction_rich (bu : ∀ m, OddZero m) {C : ℝ} (hC : 1 ≤ C)
     mul_le_mul_of_nonneg_right out' (sq_nonneg (k : ℝ)),large,baseN,ss]
 termination_by F.card
 
-/-- Specializing to Elekes–Sharir lines, Borsuk–Ulam and the planar
-Szemerédi–Trotter bound suffice for the plane distinct-distances theorem.
-The surface line cap applies at every step of the induction. -/
-theorem solution_of_borsuk_ulam_and_planar_incidence (bu : ∀ m, OddZero m)
-    (st : PlanarIncidenceBound) : type_of% @Erdos89.erdos_89.variants.n_dvd_log_n := by
-  apply solution_of_incidence
-  obtain ⟨C,hC,st⟩ := st
-  refine ⟨10^12*C, by positivity, ?_⟩
-  intro A k hk hkn B hb
-  let vec (p : Space) : Coord := ![p.1,p.2.1,p.2.2]
-  have rich : RichOn (B.image vec) (A ×ˢ A) k := by
-    intro x hx
-    obtain ⟨p,hp,rfl⟩ := mem_image.mp hx
-    apply (hb p hp).trans
-    apply card_le_card
-    intro q hq
-    obtain ⟨hq,ht⟩ := mem_filter.mp hq
-    apply mem_filter.mpr
-    refine ⟨hq,p.1,?_⟩
-    rw [param]
-    exact congrArg vec ht.symm
-  have h := induction_rich bu hC A (st A) (A ×ˢ A) (Subset.rfl) k hk hkn (B.image vec) rich
-  have inj : Function.Injective vec := by
-    intro p q e
-    exact Prod.ext (congrFun e 0) (Prod.ext (congrFun e 1) (congrFun e 2))
-  rw [card_image_iff.mpr inj.injOn,card_product,Nat.cast_mul] at h
-  nlinarith only [h]
-
 end OMA
 
 namespace OMA
@@ -1561,9 +1268,6 @@ theorem planar_incidence_of_szemeredi_trotter (st : SzemerediTrotter) : PlanarIn
     · exact li.mono (filter_subset ..))
   simpa only [card_image_iff.mpr li,card_image_iff.mpr pi'] using h
 
-theorem solution_of_borsuk_ulam_and_szemeredi_trotter (bu : ∀ m, OddZero m) (st : SzemerediTrotter) :
-    type_of% @Erdos89.erdos_89.variants.n_dvd_log_n :=
-  solution_of_borsuk_ulam_and_planar_incidence bu (planar_incidence_of_szemeredi_trotter st)
 end OMA
 
 namespace OMA
@@ -1897,13 +1601,6 @@ theorem szemeredi_trotter_of_borsuk_ulam (bu : ∀ m, OddZero m) : SzemerediTrot
     obtain ⟨p,hp,rfl⟩ := mem_image.mp hx
     exact rich p hp)
   simpa only [card_image_iff.mpr inj.injOn] using h
-
-/-- For the concrete Elekes–Sharir family, polynomial partitioning in
-dimensions two and three and the complex-slice surface cap give the
-distinct-distance estimate from the odd-map zero theorem alone. -/
-theorem solution_of_borsuk_ulam (bu : ∀ m, OddZero m) :
-    type_of% @Erdos89.erdos_89.variants.n_dvd_log_n :=
-  solution_of_borsuk_ulam_and_szemeredi_trotter bu (szemeredi_trotter_of_borsuk_ulam bu)
 
 end OMA
 

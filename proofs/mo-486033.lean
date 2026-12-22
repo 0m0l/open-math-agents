@@ -20,7 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_486033.main := by
      have h := hr.2 i
      simp at h
      rw [hu i] at h ⊢
-     split_ifs at h ⊢ <;> nlinarith [mul_nonneg h1 ht.le, mul_nonneg h3 ht.le, mul_nonneg (sub_nonneg.2 h2) ht.le, mul_nonneg (sub_nonneg.2 h4) ht.le]
+     split_ifs at h ⊢ <;> nlinarith
  · let f : L d →+ (Fin d → ℤ) := AddMonoidHom.mk' (fun p i => if s i then a i * p.1 - p.2 i else p.2 i) fun p q => by ext; simp; split_ifs <;> ring
    let lift (t : ℤ) (y : Fin d → ℤ) : L d := (t, fun i => if s i then a i*t-y i else y i)
    have inv (t y) : f (lift t y) = y := by ext i; cases h : s i <;> simp [f,lift,h]

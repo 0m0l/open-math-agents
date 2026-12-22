@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a229572
 
 namespace OMA.P_oeis_a229572
 
-open OMA.S_oeis_a229572
+open OMA.S_oeis_a229572 PowerSeries Finset
 
 private def stepErr (p0 p1 c0 c1 : Fin 4) : ℕ :=
   (if c0 = c1 then 1 else 0) + (if p0 = c0 then 1 else 0) + (if p1 = c1 then 1 else 0) + (if p0 = c1 then 1 else 0) + (if p1 = c0 then 1 else 0)
@@ -164,7 +164,7 @@ private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
               (if eq = false ∧ err - perr.1 = 1 then 8 else if eq = true ∧ err - perr.1 = 1 then 2 else if eq = false ∧ err - perr.1 = 0 then 2 else 0)) := by
         intro peq
         rw [Fintype.card_sigma]
-        apply Finset.sum_congr rfl; intro perr _
+        apply sum_congr rfl; intro perr _
         rw [Fintype.card_sigma]
         have hconst : ∀ A0 : {A : Fin n → Fin 2 → Fin 4 // mistakes n A = perr.1 ∧ decide (A ⟨n - 1, by omega⟩ 0 = A ⟨n - 1, by omega⟩ 1) = peq},
             Fintype.card {c : Fin 2 → Fin 4 // decide (c 0 = c 1) = eq ∧ stepErr (A0.1 ⟨n - 1, by omega⟩ 0) (A0.1 ⟨n - 1, by omega⟩ 1) (c 0) (c 1) = err - perr.1} =
@@ -182,7 +182,7 @@ private lemma card_total_eq_dp (n : ℕ) (hn : 1 ≤ n) :
           | false =>
             have hne : A0.1 ⟨n - 1, by omega⟩ 0 ≠ A0.1 ⟨n - 1, by omega⟩ 1 := of_decide_eq_false hpeq
             simp [hne]
-        simp_rw [hconst, Finset.sum_const, Finset.card_univ, smul_eq_mul]
+        simp_rw [hconst, sum_const, card_univ, smul_eq_mul]
         rw [ih hn' peq perr.1 (by omega)]
       simp_rw [hinner]
       have hsum_bool : ∀ f : Bool → ℕ, (∑ b : Bool, f b) = f false + f true := fun f => by rw [Fintype.sum_bool, add_comm]
@@ -195,12 +195,12 @@ private lemma mistakes_mono_prefix (n : ℕ) (hn : 2 ≤ n) (A : Fin n → Fin 2
   unfold mistakes
   have h1 : (∑ r : Fin 2, if A ⟨r.1, by omega⟩ 0 = A ⟨r.1, by omega⟩ 1 then 1 else 0) ≤
       ∑ r : Fin n, if A r 0 = A r 1 then 1 else 0 := by
-    have hsub : (Finset.univ.image (fun r : Fin 2 => (⟨r.1, by omega⟩ : Fin n))) ⊆ Finset.univ := Finset.subset_univ _
+    have hsub : (univ.image (fun r : Fin 2 => (⟨r.1, by omega⟩ : Fin n))) ⊆ univ := subset_univ _
     calc (∑ r : Fin 2, if A ⟨r.1, by omega⟩ 0 = A ⟨r.1, by omega⟩ 1 then 1 else 0)
-        = ∑ x ∈ Finset.univ.image (fun r : Fin 2 => (⟨r.1, by omega⟩ : Fin n)), if A x 0 = A x 1 then 1 else 0 := by
-          rw [Finset.sum_image]; intro a _ b _ h; exact Fin.ext (congrArg (Fin.val : Fin n → ℕ) h)
-      _ ≤ ∑ x ∈ Finset.univ, if A x 0 = A x 1 then 1 else 0 :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
+        = ∑ x ∈ univ.image (fun r : Fin 2 => (⟨r.1, by omega⟩ : Fin n)), if A x 0 = A x 1 then 1 else 0 := by
+          rw [sum_image]; intro a _ b _ h; exact Fin.ext (congrArg (Fin.val : Fin n → ℕ) h)
+      _ ≤ ∑ x ∈ univ, if A x 0 = A x 1 then 1 else 0 :=
+          sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
   have h2 : (∑ r : Fin (2 - 1),
       ((if A ⟨(⟨r.1, by omega⟩ : Fin 2).1, by omega⟩ 0 = A ⟨(⟨r.1 + 1, by omega⟩ : Fin 2).1, by omega⟩ 0 then 1 else 0) +
     (if A ⟨(⟨r.1, by omega⟩ : Fin 2).1, by omega⟩ 1 = A ⟨(⟨r.1 + 1, by omega⟩ : Fin 2).1, by omega⟩ 1 then 1 else 0) +
@@ -211,14 +211,14 @@ private lemma mistakes_mono_prefix (n : ℕ) (hn : 2 ≤ n) (A : Fin n → Fin 2
     (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
     (if A ⟨r.1, by omega⟩ 0 = A ⟨r.1 + 1, by omega⟩ 1 then 1 else 0) +
     (if A ⟨r.1, by omega⟩ 1 = A ⟨r.1 + 1, by omega⟩ 0 then 1 else 0)) := by
-    have hsub : (Finset.univ.image (fun r : Fin (2 - 1) => (⟨r.1, by omega⟩ : Fin (n - 1)))) ⊆ Finset.univ := Finset.subset_univ _
-    calc _ = ∑ x ∈ Finset.univ.image (fun r : Fin (2 - 1) => (⟨r.1, by omega⟩ : Fin (n - 1))),
+    have hsub : (univ.image (fun r : Fin (2 - 1) => (⟨r.1, by omega⟩ : Fin (n - 1)))) ⊆ univ := subset_univ _
+    calc _ = ∑ x ∈ univ.image (fun r : Fin (2 - 1) => (⟨r.1, by omega⟩ : Fin (n - 1))),
             ((if A ⟨x.1, by omega⟩ 0 = A ⟨x.1 + 1, by omega⟩ 0 then 1 else 0) +
     (if A ⟨x.1, by omega⟩ 1 = A ⟨x.1 + 1, by omega⟩ 1 then 1 else 0) +
     (if A ⟨x.1, by omega⟩ 0 = A ⟨x.1 + 1, by omega⟩ 1 then 1 else 0) +
     (if A ⟨x.1, by omega⟩ 1 = A ⟨x.1 + 1, by omega⟩ 0 then 1 else 0)) := by
-          rw [Finset.sum_image]; intro a _ b _ h; exact Fin.ext (congrArg (Fin.val : Fin (n - 1) → ℕ) h)
-      _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
+          rw [sum_image]; intro a _ b _ h; exact Fin.ext (congrArg (Fin.val : Fin (n - 1) → ℕ) h)
+      _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => Nat.zero_le _)
   dsimp only at h2 ⊢; omega
 
 private lemma no_small_coloring :
@@ -232,15 +232,15 @@ private lemma no_small_coloring :
   decide
 
 private lemma uses_ge_Km1 (n : ℕ) (hn : 2 ≤ n) (A : Fin n → Fin 2 → Fin 4) (hm : mistakes n A = 1) :
-    3 ≤ (Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card := by
+    3 ≤ (univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card := by
   by_contra hlt
-  have hcard : (Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card ≤ 2 := by omega
-  let S := Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
+  have hcard : (univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card ≤ 2 := by omega
+  let S := univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
   have hle : Fintype.card S ≤ 2 := by rw [Fintype.card_coe]; exact hcard
   let e : S ≃ Fin (Fintype.card S) := Fintype.equivFin S
   let f : Fin 2 → Fin 2 → Fin 2 := fun r c =>
-    ⟨(e ⟨A ⟨r.1, by omega⟩ c, Finset.mem_image.mpr ⟨(⟨r.1, by omega⟩, c), Finset.mem_univ _, rfl⟩⟩).1, by
-      have := (e ⟨A ⟨r.1, by omega⟩ c, Finset.mem_image.mpr ⟨(⟨r.1, by omega⟩, c), Finset.mem_univ _, rfl⟩⟩).2; omega⟩
+    ⟨(e ⟨A ⟨r.1, by omega⟩ c, mem_image.mpr ⟨(⟨r.1, by omega⟩, c), mem_univ _, rfl⟩⟩).1, by
+      have := (e ⟨A ⟨r.1, by omega⟩ c, mem_image.mpr ⟨(⟨r.1, by omega⟩, c), mem_univ _, rfl⟩⟩).2; omega⟩
   have hfeq : ∀ r1 r2 : Fin 2, ∀ c1 c2 : Fin 2,
       (f r1 c1 = f r2 c2) ↔ (A ⟨r1.1, by omega⟩ c1 = A ⟨r2.1, by omega⟩ c2) := by
     intro r1 r2 c1 c2
@@ -269,17 +269,17 @@ private lemma mistakes_comp_perm (n : ℕ) (σ : Equiv.Perm (Fin 4)) (A : Fin n 
 
 private lemma rowMajor_unique_perm (n : ℕ) (A B : Fin n → Fin 2 → Fin 4)
     (hA : isRowMajor n A) (hB : isRowMajor n B)
-    (hcard : 3 ≤ (Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card)
+    (hcard : 3 ≤ (univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)).card)
     (σ : Equiv.Perm (Fin 4)) (hσ : (fun r c => σ (A r c)) = B) :
     σ = Equiv.refl _ := by
   -- Prove by strong induction on v : ℕ that if v ∈ image A then σ v = v
-  have hfix : ∀ v : Fin 4, v ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) → σ v = v := by
+  have hfix : ∀ v : Fin 4, v ∈ univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) → σ v = v := by
     intro v hv
     induction hv_val : v.1 using Nat.strong_induction_on generalizing v with
     | _ k ih =>
       -- Let i0 be minimal index in Fin (2*n) with A i0 = v
       have hex : ∃ i : Fin (2 * n), A ⟨i.1 / 2, by omega⟩ ⟨i.1 % 2, by omega⟩ = v := by
-        obtain ⟨⟨r, c⟩, _, hrc⟩ := Finset.mem_image.mp hv
+        obtain ⟨⟨r, c⟩, _, hrc⟩ := mem_image.mp hv
         refine ⟨⟨2 * r.1 + c.1, by have := r.2; have := c.2; omega⟩, ?_⟩
         have e1 : (⟨(2 * r.1 + c.1) / 2, by have := r.2; have := c.2; omega⟩ : Fin n) = r := Fin.ext (by dsimp; have := c.2; omega)
         have e2 : (⟨(2 * r.1 + c.1) % 2, by have := r.2; have := c.2; omega⟩ : Fin 2) = c := Fin.ext (by dsimp; have := c.2; omega)
@@ -300,8 +300,8 @@ private lemma rowMajor_unique_perm (n : ℕ) (A B : Fin n → Fin 2 → Fin 4)
         by_contra hlt
         have hlt' : (σ v).1 < k := by omega
         obtain ⟨j, hj_lt, hj_eq⟩ := hA ⟨i0, hi0_lt⟩ (σ v).1 (by rw [hi0_eq, hv_val]; exact hlt')
-        have hmem_sv : (σ v) ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) := by
-          refine Finset.mem_image.mpr ⟨(⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩), Finset.mem_univ _, Fin.ext hj_eq⟩
+        have hmem_sv : (σ v) ∈ univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) := by
+          refine mem_image.mpr ⟨(⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩), mem_univ _, Fin.ext hj_eq⟩
         have hfix_sv : σ (σ v) = σ v := ih (σ v).1 hlt' (σ v) hmem_sv rfl
         have hveq : σ v = v := σ.injective hfix_sv
         omega
@@ -322,8 +322,8 @@ private lemma rowMajor_unique_perm (n : ℕ) (A B : Fin n → Fin 2 → Fin 4)
           have hult : (A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩).1 < k := by
             have : (A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩).1 ≠ k := fun h => hu_ne (Fin.ext (h.trans hv_val.symm))
             omega
-          have hmem_u : A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩ ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) :=
-            Finset.mem_image.mpr ⟨(⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩), Finset.mem_univ _, rfl⟩
+          have hmem_u : A ⟨j.1 / 2, by omega⟩ ⟨j.1 % 2, by omega⟩ ∈ univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) :=
+            mem_image.mpr ⟨(⟨j.1 / 2, by omega⟩, ⟨j.1 % 2, by omega⟩), mem_univ _, rfl⟩
           have hfix_u := ih _ hult _ hmem_u rfl
           exact hu_ne (hfix_u.symm.trans hA_j)
         obtain ⟨j', hj'_lt, hj'_eq⟩ := hA j k hu_gt
@@ -331,20 +331,20 @@ private lemma rowMajor_unique_perm (n : ℕ) (A B : Fin n → Fin 2 → Fin 4)
       exact Fin.ext (by omega)
   -- σ fixes at least K - 1 elements of Fin K, hence fixes all elements of Fin K!
   ext x
-  by_cases hx : x ∈ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
+  by_cases hx : x ∈ univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
   · exact congrArg Fin.val (hfix x hx)
   · -- x is the unique element not in S; σ maps S onto S, so σ x ∉ S, hence σ x = x
-    have hnot : σ x ∉ Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) := by
+    have hnot : σ x ∉ univ.image (fun p : Fin n × Fin 2 => A p.1 p.2) := by
       intro hmem
       have := hfix (σ x) hmem
       have := σ.injective this
       exact hx (this ▸ hmem)
-    let S := Finset.univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
-    have hcomp : (Finset.univ \ S).card ≤ 1 := by
-      rw [Finset.card_sdiff, Finset.inter_univ, Finset.card_univ, Fintype.card_fin]; dsimp [S]; omega
-    have hx_mem : x ∈ Finset.univ \ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hx⟩
-    have hsx_mem : σ x ∈ Finset.univ \ S := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnot⟩
-    have heq : σ x = x := Finset.card_le_one.mp hcomp _ hsx_mem _ hx_mem
+    let S := univ.image (fun p : Fin n × Fin 2 => A p.1 p.2)
+    have hcomp : (univ \ S).card ≤ 1 := by
+      rw [card_sdiff, inter_univ, card_univ, Fintype.card_fin]; dsimp [S]; omega
+    have hx_mem : x ∈ univ \ S := mem_sdiff.mpr ⟨mem_univ _, hx⟩
+    have hsx_mem : σ x ∈ univ \ S := mem_sdiff.mpr ⟨mem_univ _, hnot⟩
+    have heq : σ x = x := card_le_one.mp hcomp _ hsx_mem _ hx_mem
     exact congrArg Fin.val heq
 
 private lemma exists_perm_rowMajor (n : ℕ) (A : Fin n → Fin 2 → Fin 4) :
@@ -368,21 +368,21 @@ private lemma exists_perm_rowMajor (n : ℕ) (A : Fin n → Fin 2 → Fin 4) :
       · rw [dif_neg ha, dif_pos hb] at hab; have := (Nat.find_spec hb).1; omega
       · rw [dif_neg ha, dif_neg hb] at hab; exact Fin.ext (by omega)
   let σ_fn (c : Fin 4) : Fin 4 :=
-    ⟨(Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c)).card, by
-      have hlt : (Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c)) ⊂ Finset.univ := by
-        rw [Finset.ssubset_iff_subset_ne]
-        refine ⟨Finset.subset_univ _, fun heq => ?_⟩
-        have : c ∈ Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c) := heq.symm ▸ Finset.mem_univ c
+    ⟨(univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c)).card, by
+      have hlt : (univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c)) ⊂ univ := by
+        rw [ssubset_iff_subset_ne]
+        refine ⟨subset_univ _, fun heq => ?_⟩
+        have : c ∈ univ.filter (fun d : Fin 4 => firstIdx d < firstIdx c) := heq.symm ▸ mem_univ c
         simp at this
-      have := Finset.card_lt_card hlt
+      have := card_lt_card hlt
       simpa using this⟩
   have hσ_mono : ∀ a b : Fin 4, firstIdx a < firstIdx b → (σ_fn a).1 < (σ_fn b).1 := by
     intro a b hab
     dsimp [σ_fn]
-    apply Finset.card_lt_card
-    rw [Finset.ssubset_iff_subset_ne]
-    refine ⟨fun d hd => by simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hd ⊢; omega, fun heq => ?_⟩
-    have : a ∈ Finset.univ.filter (fun d : Fin 4 => firstIdx d < firstIdx b) := by simp [hab]
+    apply card_lt_card
+    rw [ssubset_iff_subset_ne]
+    refine ⟨fun d hd => by simp only [mem_filter, mem_univ, true_and] at hd ⊢; omega, fun heq => ?_⟩
+    have : a ∈ univ.filter (fun d : Fin 4 => firstIdx d < firstIdx b) := by simp [hab]
     rw [← heq] at this; simp at this
   have hσ_inj : Function.Injective σ_fn := by
     intro a b hab
@@ -501,7 +501,7 @@ private lemma a_val_3 : a 3 = 26 := by
   omega
 
 private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.X ^ j * f) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by
+    coeff n (X ^ j * f) = if j ≤ n then coeff (n - j) f else 0 := by
   induction j generalizing n with
   | zero => simp
   | succ j ih =>
@@ -509,7 +509,7 @@ private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
     cases n with
     | zero => simp
     | succ m =>
-      rw [PowerSeries.coeff_succ_X_mul, ih m]
+      rw [coeff_succ_X_mul, ih m]
       split_ifs with h1 h2
       · simp [Nat.succ_sub_succ]
       · omega
@@ -517,7 +517,7 @@ private lemma coeff_X_pow_mul_eq (f : PowerSeries ℚ) (j n : ℕ) :
       · rfl
 
 private lemma coeff_mul_X_pow_eq (f : PowerSeries ℚ) (j n : ℕ) :
-    PowerSeries.coeff n (f * PowerSeries.X ^ j) = if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by
+    coeff n (f * X ^ j) = if j ≤ n then coeff (n - j) f else 0 := by
   rw [mul_comm]; exact coeff_X_pow_mul_eq f j n
 
 theorem solution : type_of% @OMA.S_oeis_a229572.main := by
@@ -528,29 +528,29 @@ theorem solution : type_of% @OMA.S_oeis_a229572.main := by
     have hq : (a n : ℤ) = (7 * ((n - 2 : ℕ) : ℤ) + 6) * 2 ^ (n - 2) := by exact_mod_cast h
     have hn2 : ((n - 2 : ℕ) : ℤ) = (n : ℤ) - 2 := by omega
     rw [hq, hn2]; ring
-  have hegf : PowerSeries.mk (fun n => (a n : ℚ) / (n.factorial : ℚ)) = 2 + PowerSeries.C (1 / 2 : ℚ) * (3 * PowerSeries.X + PowerSeries.rescale 2 (PowerSeries.exp ℚ) * (7 * PowerSeries.X - 4)) := by
+  have hegf : mk (fun n => (a n : ℚ) / (n.factorial : ℚ)) = 2 + C (1 / 2 : ℚ) * (3 * X + rescale 2 (exp ℚ) * (7 * X - 4)) := by
     ext n
-    have hR : (2 + PowerSeries.C (1 / 2 : ℚ) * (3 * PowerSeries.X + PowerSeries.rescale 2 (PowerSeries.exp ℚ) * (7 * PowerSeries.X - 4)) : PowerSeries ℚ) =
-        PowerSeries.C 2 + PowerSeries.C (3 / 2 : ℚ) * PowerSeries.X + PowerSeries.C (7 / 2 : ℚ) * (PowerSeries.X * PowerSeries.rescale 2 (PowerSeries.exp ℚ)) - PowerSeries.C 2 * PowerSeries.rescale 2 (PowerSeries.exp ℚ) := by
-      have hc3 : PowerSeries.C (1 / 2 : ℚ) * (3 : PowerSeries ℚ) = PowerSeries.C (3 / 2 : ℚ) := by
-        rw [show (3 : PowerSeries ℚ) = PowerSeries.C 3 from (map_ofNat PowerSeries.C 3).symm, ← map_mul]; norm_num
-      have hc7 : PowerSeries.C (1 / 2 : ℚ) * (7 : PowerSeries ℚ) = PowerSeries.C (7 / 2 : ℚ) := by
-        rw [show (7 : PowerSeries ℚ) = PowerSeries.C 7 from (map_ofNat PowerSeries.C 7).symm, ← map_mul]; norm_num
-      have hc4 : PowerSeries.C (1 / 2 : ℚ) * (4 : PowerSeries ℚ) = PowerSeries.C 2 := by
-        rw [show (4 : PowerSeries ℚ) = PowerSeries.C 4 from (map_ofNat PowerSeries.C 4).symm, ← map_mul]; norm_num
-      have h2 : (2 : PowerSeries ℚ) = PowerSeries.C 2 := (map_ofNat PowerSeries.C 2).symm
-      calc 2 + PowerSeries.C (1 / 2 : ℚ) * (3 * PowerSeries.X + PowerSeries.rescale 2 (PowerSeries.exp ℚ) * (7 * PowerSeries.X - 4))
-          = 2 + (PowerSeries.C (1 / 2 : ℚ) * 3) * PowerSeries.X + (PowerSeries.C (1 / 2 : ℚ) * 7) * (PowerSeries.X * PowerSeries.rescale 2 (PowerSeries.exp ℚ)) - (PowerSeries.C (1 / 2 : ℚ) * 4) * PowerSeries.rescale 2 (PowerSeries.exp ℚ) := by ring
+    have hR : (2 + C (1 / 2 : ℚ) * (3 * X + rescale 2 (exp ℚ) * (7 * X - 4)) : PowerSeries ℚ) =
+        C 2 + C (3 / 2 : ℚ) * X + C (7 / 2 : ℚ) * (X * rescale 2 (exp ℚ)) - C 2 * rescale 2 (exp ℚ) := by
+      have hc3 : C (1 / 2 : ℚ) * (3 : PowerSeries ℚ) = C (3 / 2 : ℚ) := by
+        rw [show (3 : PowerSeries ℚ) = C 3 from (map_ofNat C 3).symm, ← map_mul]; norm_num
+      have hc7 : C (1 / 2 : ℚ) * (7 : PowerSeries ℚ) = C (7 / 2 : ℚ) := by
+        rw [show (7 : PowerSeries ℚ) = C 7 from (map_ofNat C 7).symm, ← map_mul]; norm_num
+      have hc4 : C (1 / 2 : ℚ) * (4 : PowerSeries ℚ) = C 2 := by
+        rw [show (4 : PowerSeries ℚ) = C 4 from (map_ofNat C 4).symm, ← map_mul]; norm_num
+      have h2 : (2 : PowerSeries ℚ) = C 2 := (map_ofNat C 2).symm
+      calc 2 + C (1 / 2 : ℚ) * (3 * X + rescale 2 (exp ℚ) * (7 * X - 4))
+          = 2 + (C (1 / 2 : ℚ) * 3) * X + (C (1 / 2 : ℚ) * 7) * (X * rescale 2 (exp ℚ)) - (C (1 / 2 : ℚ) * 4) * rescale 2 (exp ℚ) := by ring
         _ = _ := by rw [h2, hc3, hc7, hc4]
     rw [hR]
-    simp only [PowerSeries.coeff_mk, map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_C, PowerSeries.coeff_X]
+    simp only [coeff_mk, map_add, map_sub, coeff_C_mul, coeff_C, coeff_X]
     rcases n with _ | _ | m
-    · simp [a_zero, PowerSeries.coeff_rescale, PowerSeries.coeff_exp]
-    · simp [a_val_1, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_rescale, PowerSeries.coeff_exp]
+    · simp [a_zero, coeff_rescale, coeff_exp]
+    · simp [a_val_1, coeff_succ_X_mul, coeff_rescale, coeff_exp]
       norm_num
     · have ha : (a (m + 2) : ℚ) = (7 * (m : ℚ) + 6) * 2 ^ m := by
         have h := a_closed_m m; exact_mod_cast h
-      simp only [Nat.succ_ne_zero, ↓reduceIte, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_rescale, PowerSeries.coeff_exp, Algebra.algebraMap_self, RingHom.id_apply]
+      simp only [Nat.succ_ne_zero, ↓reduceIte, coeff_succ_X_mul, coeff_rescale, coeff_exp, Algebra.algebraMap_self, RingHom.id_apply]
       have hne : m + 1 + 1 ≠ 1 := by omega
       rw [if_neg hne, show m + 1 + 1 = m + 2 by omega, ha, Nat.factorial_succ (m + 1)]
       have hfac1 : ((m + 1).factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
@@ -560,19 +560,19 @@ theorem solution : type_of% @OMA.S_oeis_a229572.main := by
       ring
   refine ⟨?_, hclosed, hegf⟩
   ext n
-  have hexp : (1 - 2 * (PowerSeries.X : PowerSeries ℚ)) ^ 2 = 1 - PowerSeries.C 4 * PowerSeries.X ^ 1 + PowerSeries.C 4 * PowerSeries.X ^ 2 := by
+  have hexp : (1 - 2 * (X : PowerSeries ℚ)) ^ 2 = 1 - C 4 * X ^ 1 + C 4 * X ^ 2 := by
     simp only [map_ofNat]; ring
   rw [hexp]
-  have hR : (PowerSeries.X * (1 + 2 * PowerSeries.X + 6 * PowerSeries.X ^ 2) : PowerSeries ℚ) = PowerSeries.X ^ 1 + PowerSeries.C 2 * PowerSeries.X ^ 2 + PowerSeries.C 6 * PowerSeries.X ^ 3 := by
+  have hR : (X * (1 + 2 * X + 6 * X ^ 2) : PowerSeries ℚ) = X ^ 1 + C 2 * X ^ 2 + C 6 * X ^ 3 := by
     simp only [map_ofNat]; ring
   rw [hR]
-  have hc : ∀ (c : ℚ) (j : ℕ), PowerSeries.coeff n (PowerSeries.mk (fun m => (a m : ℚ)) * (PowerSeries.C c * PowerSeries.X ^ j)) =
+  have hc : ∀ (c : ℚ) (j : ℕ), coeff n (mk (fun m => (a m : ℚ)) * (C c * X ^ j)) =
       c * if j ≤ n then (a (n - j) : ℚ) else 0 := by
     intro c j
-    rw [mul_comm (PowerSeries.C c), ← mul_assoc, mul_comm _ (PowerSeries.C c),
-        PowerSeries.coeff_C_mul, coeff_mul_X_pow_eq, PowerSeries.coeff_mk]
-  simp only [mul_add, mul_sub, mul_one, map_add, map_sub, PowerSeries.coeff_mk, hc,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+    rw [mul_comm (C c), ← mul_assoc, mul_comm _ (C c),
+        coeff_C_mul, coeff_mul_X_pow_eq, coeff_mk]
+  simp only [mul_add, mul_sub, mul_one, map_add, map_sub, coeff_mk, hc,
+    coeff_C_mul, coeff_X_pow]
   rcases n with _ | _ | _ | _ | m
   · simp [a_zero]
   · simp [a_zero, a_val_1]; try norm_num

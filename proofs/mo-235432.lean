@@ -1,10 +1,9 @@
 import OMAStatements.S_mo_235432
-import Mathlib
 
-open OMA.S_mo_235432
+open OMA.S_mo_235432 Matrix LinearMap
 
 theorem OMA.solution : type_of% @OMA.S_mo_235432.main := by
-  refine ⟨by norm_num [euler], by norm_num [euler], ?_, ?_, ?_, ?_⟩
+  refine ⟨by decide, by decide, ?_, ?_, ?_, ?_⟩
   · refine ⟨fun i _ _ => ![(1, 0), (0, 1)] i, fun i => continuous_const,
       by simp, by simp, fun x y => ?_⟩
     rw [LinearIndependent.pair_iff]
@@ -29,15 +28,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_235432.main := by
       simp only [d, hh]
       ring
     have hn (x : ℝ) : d x ≠ 0 := by
-      let f : ℝ × ℝ →ₗ[ℝ] Fin 2 → ℝ := LinearMap.pi ![LinearMap.fst ℝ ℝ ℝ, LinearMap.snd ℝ ℝ ℝ]
+      let f : ℝ × ℝ →ₗ[ℝ] Fin 2 → ℝ := pi ![fst ℝ ℝ ℝ, snd ℝ ℝ ℝ]
       have hf : Function.Injective f := by
         intro a b h
         exact Prod.ext (congrFun h 0) (congrFun h 1)
       let A : Matrix (Fin 2) (Fin 2) ℝ := fun i => f (v i x 0)
-      have hA : LinearIndependent ℝ A.row := (hi x 0).map' f (LinearMap.ker_eq_bot.mpr hf)
-      have hu := Matrix.linearIndependent_rows_iff_isUnit.mp hA
-      have hd := ((Matrix.isUnit_iff_isUnit_det A).mp hu).ne_zero
-      rw [Matrix.det_fin_two] at hd
+      have hA : LinearIndependent ℝ A.row := (hi x 0).map' f (ker_eq_bot.mpr hf)
+      have hu := linearIndependent_rows_iff_isUnit.mp hA
+      have hd := ((isUnit_iff_isUnit_det A).mp hu).ne_zero
+      rw [det_fin_two] at hd
       simpa [A, f, d, mul_comm] using hd
     have hz : (0 : ℝ) ∈ Set.range d := by
       by_cases h : d 0 ≤ 0
@@ -47,3 +46,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_235432.main := by
         constructor <;> linarith
     obtain ⟨x, hx⟩ := hz
     exact hn x hx
+

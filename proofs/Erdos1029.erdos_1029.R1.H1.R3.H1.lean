@@ -25,18 +25,10 @@ theorem greedy {α : Type} [DecidableEq α] (E : Finset α) (Φ : Finset α → 
   | zero =>
     intro R B hn hR hB hRB hΦ
     have hsub : E ⊆ R ∪ B := sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp hn)
-    have hBeq : B = E \ R := by
-      ext x
-      rw [mem_sdiff]
-      constructor
-      · intro hx
-        exact ⟨hB hx, fun hxR => disjoint_left.mp hRB hxR hx⟩
-      · rintro ⟨hxE, hxR⟩
-        rcases mem_union.mp (hsub hxE) with h | h
-        · exact absurd h hxR
-        · exact h
+    have hBeq : E \ R = B := by
+      rw [Subset.antisymm hsub (union_subset hR hB), union_sdiff_cancel_left hRB]
     refine ⟨R, hR, ?_⟩
-    rw [← hBeq]
+    rw [hBeq]
     exact hΦ
   | succ n ih =>
     intro R B hn hR hB hRB hΦ

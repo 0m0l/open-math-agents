@@ -1,54 +1,39 @@
 import OMAStatements.S_mo_478650
 import Mathlib
 
-open MeasureTheory Set in
+open MeasureTheory Set
+
+private lemma normEq (x y : ℝ) : Real.exp (-(x+y)^2/2) * Real.exp (-y^2/2) = Real.exp (-x^2/2) * Real.exp (-x*y-y^2) := by
+  rw [← Real.exp_add, ← Real.exp_add]
+  congr 1
+  ring
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_478650.main) := by
-  rintro ⟨μ, h⟩
-  have h0 := h 0 le_rfl
-  have h1 := h 1 zero_le_one
-  have eg : (fun y : ℝ => Real.exp (-(0 + y) ^ 2 / 2) * Real.exp (-y ^ 2 / 2)) =
-      fun y => Real.exp (-1 * y ^ 2) := by
-    funext y; rw [← Real.exp_add]; congr 1; ring
-  have ek : (fun y : ℝ => Real.exp (-(1 + y) ^ 2 / 2) * Real.exp (-y ^ 2 / 2)) =
-      fun y => Real.exp (-1 / 2) * Real.exp (-y - y ^ 2) := by
-    funext y; rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
-  rw [eg] at h0
-  rw [ek, integral_const_mul] at h1
-  simp only [neg_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div,
-    Real.exp_zero, mul_one] at h0
-  have hk : ∫ y in Ioi (0 : ℝ), Real.exp (-y - y ^ 2) = μ := by
-    have hp : (0 : ℝ) < Real.exp (-1 / 2) := Real.exp_pos _
-    have : Real.exp (-1 / 2) * ∫ y in Ioi (0 : ℝ), Real.exp (-y - y ^ 2) =
-        Real.exp (-1 / 2) * μ := by
-      rw [h1]; norm_num; ring
-    exact mul_left_cancel₀ hp.ne' this
-  have hgi : Integrable (fun y : ℝ => Real.exp (-1 * y ^ 2)) (volume.restrict (Ioi 0)) :=
-    (integrable_exp_neg_mul_sq one_pos).integrableOn
-  have hki : Integrable (fun y : ℝ => Real.exp (-y - y ^ 2)) (volume.restrict (Ioi 0)) := by
-    refine Integrable.mono' hgi (by fun_prop) ?_
-    refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun y hy => ?_)
+  rintro ⟨μ,h⟩
+  simp_rw [normEq, integral_const_mul] at h
+  have h0 := h 0 (by norm_num)
+  have h1 := h 1 (by norm_num)
+  simp at h0 h1
+  have he : (∫ y in Ioi (0:ℝ), Real.exp (-y-y^2)) = μ := by
+    nlinarith [Real.exp_pos (-(1:ℝ)/2)]
+  have hi : IntegrableOn (fun y : ℝ => Real.exp (-y^2)) (Ioi 0) := by
+    simpa using (integrable_exp_neg_mul_sq (by norm_num : (0:ℝ)<1)).integrableOn (s := Ioi 0)
+  have ha : ∀ᵐ y ∂volume.restrict (Ioi (0:ℝ)), 0 < y := (ae_restrict_mem measurableSet_Ioi)
+  have hj : IntegrableOn (fun y : ℝ => Real.exp (-y-y^2)) (Ioi 0) := by
+    apply hi.mono' (by fun_prop)
+    filter_upwards [ha] with y hy
     rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    apply Real.exp_le_exp.mpr
-    have : 0 < y := hy
-    nlinarith
-  have hd : ∫ y in Ioi (0 : ℝ), (Real.exp (-1 * y ^ 2) - Real.exp (-y - y ^ 2)) = 0 := by
-    rw [integral_sub hgi hki, h0, hk, sub_self]
-  have hpos : 0 < ∫ y in Ioi (0 : ℝ), (Real.exp (-1 * y ^ 2) - Real.exp (-y - y ^ 2)) := by
-    have hlt : ∀ y : ℝ, 0 < y → Real.exp (-y - y ^ 2) < Real.exp (-1 * y ^ 2) := by
-      intro y hy
-      apply Real.exp_lt_exp.mpr
-      linarith
-    rw [integral_pos_iff_support_of_nonneg_ae]
-    · rw [Measure.restrict_apply' measurableSet_Ioi]
-      have hs : Function.support (fun y : ℝ => Real.exp (-1 * y ^ 2) - Real.exp (-y - y ^ 2)) ∩
-          Ioi 0 = Ioi 0 := by
-        ext y
-        simp only [mem_inter_iff, Function.mem_support, mem_Ioi, and_iff_right_iff_imp]
-        intro hy
-        exact (sub_pos.mpr (hlt y hy)).ne'
-      rw [hs, Real.volume_Ioi]
-      exact ENNReal.zero_lt_top
-    · refine (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ fun y hy => ?_)
-      exact (sub_pos.mpr (hlt y hy)).le
-    · exact hgi.sub hki
-  linarith
+    exact Real.exp_le_exp.mpr (by linarith)
+  have hlt : (∫ y in Ioi (0:ℝ), Real.exp (-y-y^2)) < ∫ y in Ioi (0:ℝ), Real.exp (-y^2) := by
+    let f := fun y : ℝ => Real.exp (-y^2) - Real.exp (-y-y^2)
+    have hp {y : ℝ} (hy : 0 < y) : 0 < f y := sub_pos.mpr (Real.exp_lt_exp.mpr (by linarith))
+    have hn : 0 ≤ᵐ[volume.restrict (Ioi 0)] f := ha.mono fun y hy => (hp hy).le
+    have hs : Ioi 0 ⊆ Function.support f := fun y hy => (hp hy).ne'
+    have hv : 0 < (volume.restrict (Ioi 0)) (Function.support f) := by
+      apply lt_of_lt_of_le _ (measure_mono hs)
+      simp [Measure.restrict_apply, measurableSet_Ioi, Real.volume_Ioi]
+    have hh := (integral_pos_iff_support_of_nonneg_ae hn (hi.sub hj)).2 hv
+    dsimp [f] at hh
+    rw [integral_sub hi hj] at hh
+    linarith
+  linarith [h0, he, hlt]

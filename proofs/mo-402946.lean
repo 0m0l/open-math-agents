@@ -1,56 +1,47 @@
 import OMAStatements.S_mo_402946
 import Mathlib
-
-namespace OMA.H402946
 open OMA.S_mo_402946
+namespace Solution
+noncomputable def e {n : ℕ} (h : 4 ≤ n) (i : Fin 4) : E n := Pi.single (Fin.castLE h i) 1
+lemma eind {n : ℕ} (h : 4 ≤ n) : LinearIndependent ℝ (e h) := by
+  classical
+  apply Fintype.linearIndependent_iff.mpr
+  intro c hc i
+  have he := congrArg (fun f : E n => f (Fin.castLE h i)) hc
+  have heq (j k : Fin 4) : Fin.castLE h j = Fin.castLE h k ↔ j = k := by
+    simp only [Fin.ext_iff, Fin.coe_castLE]
+  simpa [e, Pi.single_apply, heq] using he
+lemma ve {n : ℕ} (h : 4 ≤ n) (A : J n) (i j : Fin 4) :
+    vort A (e h) i j = A (e h i) (Fin.castLE h j) - A (e h j) (Fin.castLE h i) := by
+  classical
+  simp [vort, e, Finset.sum_sub_distrib, Pi.single_apply]
+noncomputable def a {n : ℕ} (h : 4 ≤ n) : J n :=
+  ContinuousLinearMap.pi (fun k => if k = Fin.castLE h 1 then ContinuousLinearMap.proj (Fin.castLE h 0)
+    else if k = Fin.castLE h 3 then ContinuousLinearMap.proj (Fin.castLE h 2) else 0)
+lemma pe {n : ℕ} (h : 4 ≤ n) : pf (a h) (e h) = 1 := by
+  classical
+  simp [pf, ve, a, e, Pi.single_apply, Fin.ext_iff]
+end Solution
 
-lemma vort_single {n : ℕ} (A : J n) (c : Fin 4 → Fin n) (i j : Fin 4) :
-    vort A (fun l => Pi.single (c l) 1) i j = A (Pi.single (c i) 1) (c j) - A (Pi.single (c j) 1) (c i) := by
-  simp [vort, Pi.single_apply, Finset.sum_sub_distrib]
-
-theorem X : type_of% @OMA.S_mo_402946.main := by
-  refine ⟨fun n hn F ⟨x, v, hv, _⟩ => ?_, fun n hn => ?_⟩
-  · have := hv.fintype_card_le_finrank
-    simp at this
+theorem OMA.solution : type_of% @OMA.S_mo_402946.main := by
+  classical
+  constructor
+  · intro n hn F ⟨x, v, hv, hp⟩
+    have hd := hv.fintype_card_le_finrank
+    simp only [Fintype.card_fin, Module.finrank_pi, Module.finrank_self, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one] at hd
     omega
-  · let c : Fin 4 → Fin n := fun i => Fin.castLE hn i
-    have hc : Function.Injective c := Fin.castLE_injective hn
-    let M : Matrix (Fin n) (Fin n) ℝ := fun a b =>
-      if a = c 1 ∧ b = c 0 then 1 else if a = c 3 ∧ b = c 2 then 1 else 0
-    let A : J n := LinearMap.toContinuousLinearMap (Matrix.toLin' M)
-    let v : Fin 4 → E n := fun l => Pi.single (c l) 1
-    have hA : ∀ a b, A (Pi.single b 1) a = M a b := by
-      intro a b
-      simp [A, Matrix.toLin'_apply, Matrix.mulVec_single_one]
-    have hpf : pf A v ≠ 0 := by
-      have hne : ∀ i j : Fin 4, i ≠ j → c i ≠ c j := fun i j h e => h (hc e)
-      simp only [pf, v, vort_single, hA, M]
-      have h10 := hne 1 0 (by decide)
-      have h01 := hne 0 1 (by decide)
-      have h02 := hne 0 2 (by decide)
-      have h20 := hne 2 0 (by decide)
-      have h03 := hne 0 3 (by decide)
-      have h30 := hne 3 0 (by decide)
-      have h12 := hne 1 2 (by decide)
-      have h21 := hne 2 1 (by decide)
-      have h13 := hne 1 3 (by decide)
-      have h31 := hne 3 1 (by decide)
-      have h23 := hne 2 3 (by decide)
-      have h32 := hne 3 2 (by decide)
-      simp [h10, h01, h02, h20, h03, h30, h12, h21, h13, h31, h23, h32]
-    refine ⟨fun x => A x, {B | pf B v ≠ 0}, A.contDiff, ?_, ?_, ?_⟩
-    · apply isOpen_ne_fun _ continuous_const
-      unfold pf vort
-      fun_prop
-    · show pf (fderiv ℝ (fun x => A x) 0) v ≠ 0
-      rw [show (fun x => A x) = ⇑A from rfl, A.fderiv]
-      exact hpf
-    · intro G _ hG
-      refine ⟨0, v, ?_, hG⟩
-      have := (Pi.basisFun ℝ (Fin n)).linearIndependent.comp c hc
-      convert this using 1
-      funext l
-      simp [v]
-end OMA.H402946
-
-theorem OMA.solution : type_of% @OMA.S_mo_402946.main := OMA.H402946.X
+  · intro n hn
+    let v := Solution.e hn
+    let A := Solution.a hn
+    let U : Set (J n) := {B | pf B v ≠ 0}
+    refine ⟨A, U, A.contDiff, ?_, ?_, ?_⟩
+    · have hc : Continuous (fun B : J n => pf B v) := by
+        unfold pf vort
+        fun_prop
+      exact isOpen_ne.preimage hc
+    · change pf (fderiv ℝ A 0) v ≠ 0
+      rw [A.fderiv]
+      rw [Solution.pe]
+      norm_num
+    · intro G hG hU
+      exact ⟨0, v, Solution.eind hn, hU⟩

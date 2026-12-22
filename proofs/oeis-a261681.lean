@@ -14,9 +14,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a261681.main := by
   have q0 := q (k/2)
   have q1 := q (k/2+1)
   obtain ⟨i, rfl | rfl⟩ := Nat.even_or_odd' k
-  · have u0 := u i
-    simp [OMA.S_oeis_a261681.a, mul_add, add_assoc, pow_succ, show ∀ c, (2*i+c)/2 = i + c/2 by omega] at *
-    grind
-  · have u2 := u (i+2)
-    simp [OMA.S_oeis_a261681.a, mul_add, add_assoc, pow_succ, show ∀ c, (2*i+c)/2 = i + c/2 by omega] at *
+  all_goals
+    have u0 := u i
+    have u2 := u (i+2)
+    simp [OMA.S_oeis_a261681.a, mul_add, add_assoc, pow_succ,
+      show ∀ c, (2*i+c)/2 = i + c/2 by omega] at *
     grind

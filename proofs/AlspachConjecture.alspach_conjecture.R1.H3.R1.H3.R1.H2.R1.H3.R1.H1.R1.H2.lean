@@ -28,47 +28,6 @@ def liftCycle (h : G ≤ K) (c : Cycle G) : Cycle K :=
 @[simp] theorem lift_length (h : G ≤ K) (c : Cycle G) :
     (liftCycle h c).length = c.length := c.walk.length_mapLe h
 
-open Classical in
-private theorem count_lift [DecidableEq V] (h : G ≤ K) (C : Multiset (Cycle G)) (e : Sym2 V) :
-    ((C.map (liftCycle h)).filter fun c => e ∈ c.edges).card =
-      (C.filter fun c => e ∈ c.edges).card := by
-  induction C using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih => by_cases he : e ∈ a.edges <;> simp [he, ih]
-
-open Classical in
-private theorem count_edges [Fintype V] [DecidableEq V] (C : Multiset (Cycle G)) (hc : IsCycleDecomposition G C)
-    (e : Sym2 V) : (C.filter fun c => e ∈ c.edges).card = if e ∈ G.edgeSet then 1 else 0 := by
-  split_ifs with he
-  · exact hc e (mem_edgeFinset.mpr he)
-  · suffices C.filter (fun c => e ∈ c.edges) = 0 by simp [this]
-    apply Multiset.eq_zero_iff_forall_notMem.mpr
-    intro c hc'
-    exact he (c.walk.edges_subset_edgeSet (Multiset.mem_filter.mp hc').2)
-
-theorem join [Fintype V] [DecidableEq V] {m r : Multiset ℕ} (hg : G ≤ K) (hh : H ≤ K)
-    (partition : ∀ e ∈ K.edgeSet, e ∈ H.edgeSet ↔ e ∉ G.edgeSet)
-    (a : Realizes G m) (b : Realizes H r) : Realizes K (m + r) := by
-  classical
-  obtain ⟨A, hA, rfl⟩ := a
-  obtain ⟨B, hB, rfl⟩ := b
-  refine ⟨A.map (liftCycle hg) + B.map (liftCycle hh), ?_, ?_⟩
-  · intro e he
-    rw [Multiset.filter_add, Multiset.card_add, count_lift, count_lift,
-      count_edges A hA, count_edges B hB]
-    have := partition e (mem_edgeFinset.mp he)
-    split_ifs <;> tauto
-  · simp [lengths, Multiset.map_map]
-
-theorem join_complement [Fintype V] [DecidableEq V] {m r : Multiset ℕ}
-    (a : Realizes G m) (b : Realizes Gᶜ r) : Realizes (completeGraph V) (m + r) := by
-  apply join (K := completeGraph V) le_top le_top _ a b
-  intro e he
-  induction e using Sym2.ind with
-  | h u v =>
-    change u ≠ v at he
-    exact and_iff_right he
-
 end TwoHams
 end
 
@@ -133,8 +92,6 @@ section
 namespace TwoHams
 
 def smallList (n x y z l : ℕ) (E : Multiset ℕ) := parts x y z + E + rep l n
-
-def bulk (n t q r h : ℕ) := parts (t*n) (q*n) (r*n) + rep h n
 
 end TwoHams
 end

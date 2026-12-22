@@ -41,12 +41,7 @@ theorem A_eq (n : ℕ) : A138123 n =
 theorem L_rec (k : ℕ) (hk : 1 ≤ k) : L (k + 2) = L (k + 1) + L k := by
   cases k with
   | zero => omega
-  | succ j =>
-    change Nat.fib (j+4) + Nat.fib (j+2) = Nat.fib (j+3) + Nat.fib (j+1) + (Nat.fib (j+2) + Nat.fib j)
-    have := Nat.fib_add_two (n := j+2)
-    have := Nat.fib_add_two (n := j)
-    simp only [Nat.add_assoc, Nat.reduceAdd] at *
-    omega
+  | succ j => simp [L, Nat.fib_add_two]; ring
 
 theorem L_two_le (k : ℕ) (hk : 2 ≤ k) : 2 ≤ L k := by
   unfold L
@@ -57,19 +52,17 @@ theorem L_two_le (k : ℕ) (hk : 2 ≤ k) : 2 ≤ L k := by
 theorem L_one : L 1 = 1 := by decide
 
 theorem L_mod (k : ℕ) (hk : 1 ≤ k) : L k % 2 = if k % 3 = 0 then 0 else 1 := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    rcases (show k = 1 ∨ k = 2 ∨ k = 3 ∨ 4 ≤ k by omega) with h | h | h | h
-    · subst h; decide
-    · subst h; decide
-    · subst h; decide
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 3 := ⟨k - 3, by omega⟩
-      have e : L (j + 3) = 2 * L (j + 1) + L j := by
-        rw [show j + 3 = (j + 1) + 2 by ring, L_rec (j + 1) (by omega), show j + 1 + 1 = j + 2 by ring,
-          L_rec j (by omega)]
-        ring
-      rw [e, show (j + 3) % 3 = j % 3 by omega, ← ih j (by omega) (by omega)]
-      omega
+  induction k using Nat.twoStepInduction with
+  | zero => omega
+  | one => decide
+  | more n ih0 ih1 =>
+    cases n with
+    | zero => decide
+    | succ n =>
+      rw [L_rec (n + 1) (by omega), Nat.add_mod]
+      simp_rw [ih0 (by omega), ih1 (by omega)]
+      have := Nat.mod_lt n (by decide : 0 < 3)
+      interval_cases h : n % 3 <;> simp [Nat.add_mod, h]
 
 /-- the values `w(k) = L(k) - [3 | k]` -/
 def w (k : ℕ) : ℕ := L k - if k % 3 = 0 then 1 else 0

@@ -8,8 +8,6 @@ import Mathlib
 
 open Polynomial
 
-namespace P8Dirichlet
-
 lemma deg_one (f : ℤ[X]) (hdeg : f.natDegree = 1) (hlc : 0 < f.leadingCoeff)
     (hS : SchinzelCondition {f}) : Infinite {n : ℕ | (f.eval (n : ℤ)).natAbs.Prime} := by
   set a := f.coeff 1 with ha
@@ -62,9 +60,7 @@ lemma deg_one (f : ℤ[X]) (hdeg : f.natDegree = 1) (hlc : 0 < f.leadingCoeff)
     simpa using hpp
   · omega
 
-theorem sch_h1 : ∀ fs : Finset ℤ[X], (∀ f ∈ fs, BunyakovskyCondition f) → SchinzelCondition fs →
-    fs.card ≤ 1 → (∀ f ∈ fs, f.natDegree = 1) →
-    Infinite {n : ℕ | ∀ f ∈ fs, (f.eval (n : ℤ)).natAbs.Prime} := by
+theorem OMA.solution : OMA.R_Schinzel_schinzel_conjecture_R1.H1 := by
   intro fs hB hS hcard hdeg
   rcases Finset.card_le_one_iff_subset_singleton.mp hcard with ⟨f, hf⟩
   rcases Finset.subset_singleton_iff.mp hf with rfl | rfl
@@ -72,8 +68,3 @@ theorem sch_h1 : ∀ fs : Finset ℤ[X], (∀ f ∈ fs, BunyakovskyCondition f) 
     exact Set.infinite_coe_iff.mpr Set.infinite_univ
   · have := deg_one f (hdeg f (Finset.mem_singleton_self f)) (hB f (Finset.mem_singleton_self f)).2.2 hS
     simpa using this
-
-end P8Dirichlet
-
-theorem OMA.solution : OMA.R_Schinzel_schinzel_conjecture_R1.H1 :=
-  P8Dirichlet.sch_h1

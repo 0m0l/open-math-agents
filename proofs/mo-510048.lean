@@ -16,13 +16,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_510048.main := by
       change ⟪π (φ.ofPreGNS x) v, π (φ.ofPreGNS y) v⟫_ℂ =
         ⟪v, (π (φ.ofPreGNS x)).adjoint (π (φ.ofPreGNS y) v)⟫_ℂ
       rw [ContinuousLinearMap.adjoint_inner_right]
-    let T : φ.PreGNS →ₗᵢ[ℂ] H :=
-      { toLinearMap := L
-        norm_map' := fun x => by
-          rw [← Real.sqrt_sq (norm_nonneg (L x)), ← Real.sqrt_sq (norm_nonneg x)]
-          congr 1
-          rw [norm_sq_eq_re_inner (𝕜 := ℂ), norm_sq_eq_re_inner (𝕜 := ℂ), hinner] }
-    refine ⟨T, fun a b => ?_⟩
+    refine ⟨L.isometryOfInner hinner, fun a b => ?_⟩
     change π (a * φ.ofPreGNS b) v = π a (π (φ.ofPreGNS b) v)
     simp
   · rintro ⟨T, hT⟩

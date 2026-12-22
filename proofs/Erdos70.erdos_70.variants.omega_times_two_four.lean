@@ -16,7 +16,7 @@ open scoped Topology
 
 /-- Binary finite-color partition on an uncountable set of reals, allowing a prescribed
 countable set of exceptions above each point. Colors only need to cover the other pairs. -/
-def BinaryWithExceptions : Prop := ∀ (ι : Type) [Finite ι] (s : Set ℝ) (bad : ℝ → Set ℝ)
+def q0 : Prop := ∀ (ι : Type) [Finite ι] (s : Set ℝ) (bad : ℝ → Set ℝ)
   (g : ι → ℝ → ℝ → Prop), ¬s.Countable → (∀ x ∈ s, (bad x).Countable) →
   (∀ x ∈ s, ∀ y ∈ s, x < y → y ∉ bad x → ∃ c, g c x y) →
   ∃ c : ι, ∃ a b : ℕ ↪o ℝ, (∀ i j, a i < b j) ∧
@@ -24,7 +24,7 @@ def BinaryWithExceptions : Prop := ∀ (ι : Type) [Finite ι] (s : Set ℝ) (ba
       x < y → g c x y
 
 /-- An iterated ultrafilter limit of a ternary predicate can be realized on a single subsequence. -/
-private theorem diagonalTriple {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop)
+private theorem q6 {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ atTop)
     (p : ℕ → ℕ → ℕ → Prop) (h : ∀ᶠ i in U, ∀ᶠ j in U, ∀ᶠ k in U, p i j k) :
     ∃ f : ℕ ↪o ℕ, ∀ i j k, i < j → j < k → p (f i) (f j) (f k) := by
   let B i j := ∀ᶠ k in U, p i j k
@@ -49,18 +49,18 @@ private theorem diagonalTriple {U : Ultrafilter ℕ} (hU : (U : Filter ℕ) ≤ 
     (hf j k hjk).2.2 ⟨f i, Nat.lt_succ_of_lt (hmono hij)⟩ (hf i j hij).2.1⟩
 
 /-- Infinite Ramsey for increasing triples of natural numbers and two colors. -/
-theorem ramseyTriples (p : ℕ → ℕ → ℕ → Prop) :
+theorem q13 (p : ℕ → ℕ → ℕ → Prop) :
     (∃ f : ℕ ↪o ℕ, ∀ i j k, i < j → j < k → p (f i) (f j) (f k)) ∨
     (∃ f : ℕ ↪o ℕ, ∀ i j k, i < j → j < k → ¬ p (f i) (f j) (f k)) := by
   obtain ⟨U, hU⟩ := Ultrafilter.exists_le (atTop : Filter ℕ)
   by_cases h : ∀ᶠ i in U, ∀ᶠ j in U, ∀ᶠ k in U, p i j k
-  · exact Or.inl (diagonalTriple hU p h)
+  · exact Or.inl (q6 hU p h)
   · apply Or.inr
-    apply diagonalTriple hU (fun i j k => ¬ p i j k)
+    apply q6 hU (fun i j k => ¬ p i j k)
     simpa only [Ultrafilter.eventually_not] using h
 
 /-- Sorting the arguments of a symmetric triple coloring preserves its truth value. -/
-private theorem sortedTriplewise {α : Type*} [LinearOrder α] (p : α → α → α → Prop)
+private theorem q2 {α : Type*} [LinearOrder α] (p : α → α → α → Prop)
     (hs : ∀ x y z, x ≠ y → y ≠ z → x ≠ z →
       (p x y z ↔ p y x z) ∧ (p x y z ↔ p x z y))
     (h : ∀ x y z, x < y → y < z → p x y z) : Triplewise p := by
@@ -70,15 +70,15 @@ private theorem sortedTriplewise {α : Type*} [LinearOrder α] (p : α → α �
     grind
 
 /-- In the absence of a blue four-set, any increasing sequence has a red infinite subsequence. -/
-theorem redSubsequence (r : ℝ → ℝ → ℝ → Prop)
+theorem q8 (r : ℝ → ℝ → ℝ → Prop)
     (hs : ∀ x y z, x ≠ y → y ≠ z → x ≠ z →
       (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     (hb : ¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z))
     (a : ℕ ↪o ℝ) : ∃ g : ℕ ↪o ℕ, (Set.range (g.trans a)).Triplewise r := by
-  rcases ramseyTriples (fun i j k => r (a i) (a j) (a k)) with ⟨f, hf⟩ | ⟨f, hf⟩
+  rcases q13 (fun i j k => r (a i) (a j) (a k)) with ⟨f, hf⟩ | ⟨f, hf⟩
   · let v := f.trans a
     have hall : Triplewise (fun i j k => r (v i) (v j) (v k)) :=
-      sortedTriplewise _ (fun x y z h₁ h₂ h₃ => hs _ _ _ (v.injective.ne h₁)
+      q2 _ (fun x y z h₁ h₂ h₃ => hs _ _ _ (v.injective.ne h₁)
         (v.injective.ne h₂) (v.injective.ne h₃)) hf
     refine ⟨f, ?_⟩
     rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ _ ⟨k, rfl⟩ hij hjk hik
@@ -89,7 +89,7 @@ theorem redSubsequence (r : ℝ → ℝ → ℝ → Prop)
     have hcard : #(Set.range v) = 4 :=
       (Cardinal.mk_congr (Equiv.ofInjective v hinj)).symm.trans (Cardinal.mk_fin 4)
     have hall : Triplewise (fun i j k => ¬ r (v i) (v j) (v k)) := by
-      apply sortedTriplewise
+      apply q2
       · intro i j k hij hjk hik
         have h := hs _ _ _ (hinj.ne hij) (hinj.ne hjk) (hinj.ne hik)
         exact ⟨not_congr h.1, not_congr h.2⟩
@@ -106,7 +106,7 @@ private theorem blockType : typeLT (ℕ ⊕ₗ ℕ) = ω * 2 := by
   rw [Ordinal.type_sum_lex, Ordinal.type_nat_lt, Ordinal.mul_two]
 
 /-- Under the no-blue-four hypothesis the mixed conditions alone suffice for a red copy of ω·2. -/
-theorem redOfMixed (r : ℝ → ℝ → ℝ → Prop)
+theorem q23 (r : ℝ → ℝ → ℝ → Prop)
     (hs : ∀ x y z, x ≠ y → y ≠ z → x ≠ z →
       (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     (hb : ¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z))
@@ -115,8 +115,8 @@ theorem redOfMixed (r : ℝ → ℝ → ℝ → Prop)
       (∀ i j k, j < k → r (a i) (b j) (b k))) :
     ∃ e : (Ordinal.omega0.{0} * 2).ToType ↪o ℝ, (Set.range e).Triplewise r := by
   obtain ⟨a, b, hsep, h₁, h₂⟩ := hm
-  obtain ⟨f, hf⟩ := redSubsequence r hs hb a
-  obtain ⟨g, hg⟩ := redSubsequence r hs hb b
+  obtain ⟨f, hf⟩ := q8 r hs hb a
+  obtain ⟨g, hg⟩ := q8 r hs hb b
   let u : ℕ ↪o ℝ := f.trans a
   let w : ℕ ↪o ℝ := g.trans b
   let v : ℕ ⊕ₗ ℕ → ℝ := Sum.elim u w
@@ -127,7 +127,7 @@ theorem redOfMixed (r : ℝ → ℝ → ℝ → Prop)
     · exact (Sum.Lex.not_inr_lt_inl h).elim
     · exact w.strictMono (Sum.Lex.inr_lt_inr_iff.mp h)
   have hall : Triplewise (fun i j k => r (v i) (v j) (v k)) := by
-    apply sortedTriplewise
+    apply q2
     · intro i j k hij hjk hik
       exact hs _ _ _ (hv.injective.ne hij) (hv.injective.ne hjk) (hv.injective.ne hik)
     · rintro (i | i) (j | j) (k | k) hij hjk
@@ -153,7 +153,7 @@ theorem redOfMixed (r : ℝ → ℝ → ℝ → Prop)
 
 /-- If each member of an uncountable set accepts a filter-large set of indices, a single
 admissible index is accepted by uncountably many members. Only countably many indices occur. -/
-private theorem uncountableColumn {s : Set ℝ} (hs : ¬s.Countable) (U : Ultrafilter ℕ)
+private theorem q1 {s : Set ℝ} (hs : ¬s.Countable) (U : Ultrafilter ℕ)
     {allow : ℕ → Prop} (hallow : ∀ᶠ n in U, allow n)
     (p : ℝ → ℕ → Prop) (hp : ∀ x ∈ s, ∀ᶠ n in U, p x n) :
     ∃ n, allow n ∧ ¬ {x ∈ s | p x n}.Countable := by
@@ -172,7 +172,7 @@ private theorem uncountableColumn {s : Set ℝ} (hs : ¬s.Countable) (U : Ultraf
 
 /-- Interleave the two rows. At a finite stage the uncountable reservoir records eligible
 lower points. A single new upper index preserves uncountably many of them. -/
-theorem fuseRows (p : ℝ → ℝ → ℕ → Prop) (q : ℝ → ℕ → ℕ → Prop)
+theorem q33 (p : ℝ → ℝ → ℕ → Prop) (q : ℝ → ℕ → ℕ → Prop)
     (U : Ultrafilter ℕ) (hu : (U : Filter ℕ) ≤ atTop) (s : Set ℝ) (hunc : ¬s.Countable)
     (initial : ∀ x ∈ s, ∀ᶠ m in U, ∀ᶠ n in U, q x m n)
     (rich : ∀ (F : Finset ℕ) (t : Set ℝ), t ⊆ s → ¬t.Countable →
@@ -241,7 +241,7 @@ theorem fuseRows (p : ℝ → ℝ → ℕ → Prop) (q : ℝ → ℕ → ℕ →
     have hacc (y : ℝ) (hy : y ∈ t) : ∀ᶠ n in U, accept y n := by
       obtain ⟨py, prev⟩ := eligible y hy
       exact (can F y py).and (D.finite_toSet.eventually_all.mpr fun x hx => (prev x hx).2.2)
-    obtain ⟨n, ⟨gt, old, pairs⟩, hn⟩ := uncountableColumn ht U (hgt.and (hold.and hpair)) accept hacc
+    obtain ⟨n, ⟨gt, old, pairs⟩, hn⟩ := q1 ht U (hgt.and (hold.and hpair)) accept hacc
     refine ⟨n, gt, fun x hx => ⟨(hd x hx).1, liftPoint F x n gt (hd x hx).2 (old x hx)⟩, ?_,
       {y ∈ t | accept y n}, fun _ hy => hts hy.1, hn, ?_⟩
     · intro x hx y hy hxy
@@ -285,7 +285,7 @@ theorem fuseRows (p : ℝ → ℝ → ℕ → Prop) (q : ℝ → ℕ → ℕ →
       _ (nmem j l (by dsimp [l]; omega)) _ (nmem k l (by dsimp [l]; omega)) (nmono hjk)
 
 /-- An uncountable set of reals contains an increasing sequence converging to one of its own points. -/
-theorem increasingLimit {s : Set ℝ} (hs : ¬ s.Countable) :
+theorem q4 {s : Set ℝ} (hs : ¬ s.Countable) :
     ∃ x ∈ s, ∃ f : ℕ → ℝ, StrictMono f ∧ Tendsto f atTop (𝓝 x) ∧
       ∀ n, f n ∈ s ∩ Iio x := by
   obtain ⟨x, hx, h⟩ : ∃ x ∈ s, 𝓝[s ∩ Iio x] x ≠ ⊥ := by
@@ -302,7 +302,7 @@ theorem increasingLimit {s : Set ℝ} (hs : ¬ s.Countable) :
   exact ⟨x, hx, f, hf, hlim, hmem⟩
 
 /-- A rational cut splits every uncountable real set into two uncountable pieces. -/
-private theorem splitUncountable (s : Set ℝ) (hs : ¬s.Countable) :
+private theorem q3 (s : Set ℝ) (hs : ¬s.Countable) :
     ∃ q : ℚ, ¬(s ∩ Iio (q : ℝ)).Countable ∧ ¬(s ∩ Ioi (q : ℝ)).Countable := by
   classical
   let bad (q : ℚ) : Set ℝ := (if (s ∩ Iio (q : ℝ)).Countable then s ∩ Iio (q : ℝ) else ∅) ∪
@@ -313,7 +313,7 @@ private theorem splitUncountable (s : Set ℝ) (hs : ¬s.Countable) :
     unfold bad
     split <;> split <;> simp_all
   have hrem : ¬(s \ ⋃ q, bad q).Countable := fun h => hs (h.of_sdiff hbad)
-  obtain ⟨_, _, f, hf, _, hm⟩ := increasingLimit hrem
+  obtain ⟨_, _, f, hf, _, hm⟩ := q4 hrem
   obtain ⟨q, h₀, h₁⟩ := exists_rat_btwn (hf (Nat.zero_lt_one))
   have hmem (i : ℕ) := (hm i).1
   refine ⟨q, fun h => (hmem 0).2 (mem_iUnion.mpr ⟨q, Or.inl ?_⟩),
@@ -322,14 +322,14 @@ private theorem splitUncountable (s : Set ℝ) (hs : ¬s.Countable) :
   · rw [if_pos h]; exact ⟨(hmem 1).1, h₁⟩
 
 /-- Four distinct points whose four unordered triples are blue give the blue alternative. -/
-private theorem blueFour (r : ℝ → ℝ → ℝ → Prop)
+private theorem q31 (r : ℝ → ℝ → ℝ → Prop)
     (hs : ∀ x y z, x ≠ y → y ≠ z → x ≠ z → (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     {v : Fin 4 → ℝ} (hv : Function.Injective v)
     (h : ∀ i j k, i < j → j < k → ¬ r (v i) (v j) (v k)) :
     ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z) := by
   refine ⟨Set.range v, (Cardinal.mk_congr (Equiv.ofInjective v hv)).symm.trans (Cardinal.mk_fin 4), ?_⟩
   have hall : Triplewise (fun i j k => ¬r (v i) (v j) (v k)) := by
-    apply sortedTriplewise _ _ h
+    apply q2 _ _ h
     intro i j k hij hjk hik
     have h' := hs _ _ _ (hv.ne hij) (hv.ne hjk) (hv.ne hik)
     exact ⟨not_congr h'.1, not_congr h'.2⟩
@@ -337,7 +337,7 @@ private theorem blueFour (r : ℝ → ℝ → ℝ → Prop)
   exact hall (ne_of_apply_ne _ hij) (ne_of_apply_ne _ hjk) (ne_of_apply_ne _ hik)
 
 /-- Three blue faces of a tetrahedron force its fourth face to be red. -/
-private theorem fourthRed (r : ℝ → ℝ → ℝ → Prop)
+private theorem q25 (r : ℝ → ℝ → ℝ → Prop)
     (hs : ∀ x y z, x ≠ y → y ≠ z → x ≠ z → (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     (hb : ¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z))
     {w x y z : ℝ} (hwx : w ≠ x) (hwy : w ≠ y) (hwz : w ≠ z)
@@ -345,7 +345,7 @@ private theorem fourthRed (r : ℝ → ℝ → ℝ → Prop)
     (hwxy : ¬r w x y) (hwxz : ¬r w x z) (hwyz : ¬r w y z) : r x y z := by
   by_contra hxyz
   let v : Fin 4 → ℝ := ![w, x, y, z]
-  apply hb (blueFour r hs (v := v) ?_ ?_)
+  apply hb (q31 r hs (v := v) ?_ ?_)
   · intro i j hij
     fin_cases i <;> fin_cases j <;> simp [v] at hij ⊢ <;> grind
   · intro i j k hij hjk
@@ -354,7 +354,7 @@ private theorem fourthRed (r : ℝ → ℝ → ℝ → Prop)
 
 /-- A finite family of ordinary links and one ultrafilter link have uncountably many
 common forward neighbors somewhere, unless the mixed rows already exist. -/
-theorem fromSeed (binary : BinaryWithExceptions) (r : ℝ → ℝ → ℝ → Prop)
+theorem q32 (binary : q0) (r : ℝ → ℝ → ℝ → Prop)
     (sym : ∀ x y z, x ≠ y → y ≠ z → x ≠ z → (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     (hb : ¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z))
     (W : Set ℝ) (b : ℕ ↪o ℝ) (hWb : ∀ i, b i ∈ W) (U : Ultrafilter ℕ) (hu : (U : Filter ℕ) ≤ atTop)
@@ -388,13 +388,13 @@ theorem fromSeed (binary : BinaryWithExceptions) (r : ℝ → ℝ → ℝ → Pr
       have e2 := edges _ hx _ hz (hxy.trans hyz)
       have e3 := edges _ hy _ hz hyz
       obtain ⟨n,h1,h2,h3⟩ := (e1.and (e2.and e3)).exists
-      exact fourthRed r sym hb (away _ _ (hts (sub hx))) (away _ _ (hts (sub hy)))
+      exact q25 r sym hb (away _ _ (hts (sub hx))) (away _ _ (hts (sub hy)))
         (away _ _ (hts (sub hz))) hxy.ne (hxy.trans hyz).ne hyz.ne h1 h2 h3
     exact noRows ⟨l,u,sub.trans (hts.trans hWs),sep, fun i j k hij => hall (Or.inl ⟨i,rfl⟩) (Or.inl ⟨j,rfl⟩)
       (Or.inr ⟨k,rfl⟩) (l.strictMono hij) (sep j k),
       fun i j k hjk => hall (Or.inl ⟨i,rfl⟩) (Or.inr ⟨j,rfl⟩) (Or.inr ⟨k,rfl⟩)
         (sep i j) (u.strictMono hjk)⟩
-  obtain ⟨a,e,ha,hp,hq⟩ := fuseRows (fun x y n => r (b n) x y) (fun x m n => r (b m) (b n) x)
+  obtain ⟨a,e,ha,hp,hq⟩ := q33 (fun x y n => r (b n) x y) (fun x m n => r (b m) (b n) x)
     U hu s hunc red rich
   rcases apart with below | above
   · exact noRows ⟨e.trans b, a, Set.union_subset (range_subset_iff.mpr (fun i => hWb (e i)))
@@ -418,7 +418,7 @@ theorem fromSeed (binary : BinaryWithExceptions) (r : ℝ → ℝ → ℝ → Pr
 
 private abbrev I := (aleph.{0} 1).ord.ToType
 
-private theorem avoidCountable (s : Set ℝ) (hs : ¬s.Countable) (bad : ℝ → Set ℝ)
+private theorem q5 (s : Set ℝ) (hs : ¬s.Countable) (bad : ℝ → Set ℝ)
     (hbad : ∀ x ∈ s, (bad x).Countable) :
     ∃ f : I ↪ ℝ, (∀ i, f i ∈ s) ∧ ∀ i j, i < j → f j ∉ bad (f i) := by
   classical
@@ -458,13 +458,13 @@ private def Two (s : Set ℝ) (g : ℝ → ℝ → K) (c : K) : Prop :=
   ∃ l u : ℕ ↪o ℝ, (∀ i j, l i < u j) ∧ range l ∪ range u ⊆ s ∧
     ∀ x ∈ range l ∪ range u, ∀ y ∈ range l ∪ range u, x < y → g x y = c
 
-private def RealArrow : Prop := ∀ (K : Type) [Finite K] [Nonempty K] (s : Set ℝ),
+private def q24 : Prop := ∀ (K : Type) [Finite K] [Nonempty K] (s : Set ℝ),
   ¬s.Countable → ∀ g : ℝ → ℝ → K, (∀ x y, g x y = g y x) → ∃ c, Two s g c
 
-private theorem realBinary (arrow : RealArrow) : BinaryWithExceptions := by
+private theorem q22 (arrow : q24) : q0 := by
   classical
   intro K _ s bad g hs hbad cover
-  obtain ⟨f,inside,avoid⟩ := avoidCountable s hs bad hbad
+  obtain ⟨f,inside,avoid⟩ := q5 s hs bad hbad
   let unc : Uncountable I := Cardinal.aleph0_lt_mk_iff.mp (by simp [I])
   have big : ¬(range f).Countable := by
     intro hc
@@ -503,7 +503,7 @@ private theorem realBinary (arrow : RealArrow) : BinaryWithExceptions := by
     next hh => exact Option.some.inj eq ▸ hh.2.choose_spec
     next => contradiction
 
-private theorem twoRows (s : Set ℝ) (g : ℝ → ℝ → K) (c : K) (l u : ℕ ↪o ℝ)
+private theorem q37 (s : Set ℝ) (g : ℝ → ℝ → K) (c : K) (l u : ℕ ↪o ℝ)
     (sep : ∀ i j, l i < u j) (lm : ∀ i, l i ∈ s) (um : ∀ i, u i ∈ s)
     (ll : ∀ i j, i < j → g (l i) (l j) = c) (uu : ∀ i j, i < j → g (u i) (u j) = c)
     (lu : ∀ i j, g (l i) (u j) = c) : Two s g c := by
@@ -516,18 +516,18 @@ private theorem twoRows (s : Set ℝ) (g : ℝ → ℝ → K) (c : K) (l u : ℕ
 
 /-- The colors of increasing infinite homogeneous rows. Minimize this finite set
 over uncountable subsets so every remaining row color has a rich forward link. -/
-private noncomputable def rowColors [Fintype K] (g : ℝ → ℝ → K) (s : Set ℝ) : Finset K := by
+private noncomputable def q27 [Fintype K] (g : ℝ → ℝ → K) (s : Set ℝ) : Finset K := by
   classical
   exact Finset.univ.filter (fun c => ∃ a : ℕ ↪o ℝ, (∀ i, a i ∈ s) ∧ ∀ i j, i < j → g (a i) (a j) = c)
 
-private theorem stableSet [Fintype K] (g : ℝ → ℝ → K) (s : Set ℝ) (hs : ¬s.Countable) :
-    ∃ S ⊆ s, ¬S.Countable ∧ ∀ c ∈ rowColors g S, ∀ t ⊆ S, ¬t.Countable →
+private theorem q28 [Fintype K] (g : ℝ → ℝ → K) (s : Set ℝ) (hs : ¬s.Countable) :
+    ∃ S ⊆ s, ¬S.Countable ∧ ∀ c ∈ q27 g S, ∀ t ⊆ S, ¬t.Countable →
       ∃ x ∈ t, ¬ {y ∈ t | x < y ∧ g x y = c}.Countable := by
   classical
-  let P (n : ℕ) := ∃ t ⊆ s, ¬t.Countable ∧ (rowColors g t).card = n
+  let P (n : ℕ) := ∃ t ⊆ s, ¬t.Countable ∧ (q27 g t).card = n
   have ex : ∃ n, P n := ⟨_,s,Subset.rfl,hs,rfl⟩
   obtain ⟨S,sub,big,eq⟩ := Nat.find_spec ex
-  have same (t : Set ℝ) (ts : t ⊆ S) (ht : ¬t.Countable) : rowColors g t = rowColors g S := by
+  have same (t : Set ℝ) (ts : t ⊆ S) (ht : ¬t.Countable) : q27 g t = q27 g S := by
     apply Finset.eq_of_subset_of_card_le
     · intro c hc
       obtain ⟨a,ha,hc⟩ := (Finset.mem_filter.mp hc).2
@@ -537,13 +537,13 @@ private theorem stableSet [Fintype K] (g : ℝ → ℝ → K) (s : Set ℝ) (hs 
   refine ⟨S,sub,big,?_⟩
   intro c hc t ht hbig
   by_contra! small
-  obtain ⟨f,inside,avoid⟩ := avoidCountable t hbig (fun x => {y ∈ t | x < y ∧ g x y = c}) small
+  obtain ⟨f,inside,avoid⟩ := q5 t hbig (fun x => {y ∈ t | x < y ∧ g x y = c}) small
   let unc : Uncountable I := Cardinal.aleph0_lt_mk_iff.mp (by simp [I])
   have rg : ¬(range f).Countable := by
     intro hc
     have := hc.to_subtype
     exact not_countable (α := I) (Equiv.ofInjective f f.injective).injective.countable
-  have hcol : c ∈ rowColors g (range f) := by rwa [same _ ((range_subset_iff.mpr inside).trans ht) rg]
+  have hcol : c ∈ q27 g (range f) := by rwa [same _ ((range_subset_iff.mpr inside).trans ht) rg]
   obtain ⟨a,inside',edge⟩ := (Finset.mem_filter.mp hcol).2
   choose pre hpre using inside'
   obtain ⟨e,he⟩ := (wellQuasiOrdered_le (α := I)).exists_monotone_subseq pre
@@ -552,31 +552,31 @@ private theorem stableSet [Fintype K] (g : ℝ → ℝ → K) (s : Set ℝ) (hs 
   have h := avoid _ _ (lt_of_le_of_ne (he 0 1 (by decide)) (ne_of_apply_ne f realLt.ne))
   exact h ⟨inside _,realLt,by simpa only [hpre] using edge _ _ iLt⟩
 
-private noncomputable def pickColor [Finite K] (F : Ultrafilter α) (v : α → K) : K :=
+private noncomputable def q26 [Finite K] (F : Ultrafilter α) (v : α → K) : K :=
   (Ultrafilter.eventually_exists_iff.mp (Eventually.of_forall (f := (F : Filter α))
     (fun x => show ∃ k, v x = k from ⟨_,rfl⟩))).choose
 
-private theorem pickSpec [Finite K] (F : Ultrafilter α) (v : α → K) :
-    ∀ᶠ x in F, v x = pickColor F v :=
+private theorem q34 [Finite K] (F : Ultrafilter α) (v : α → K) :
+    ∀ᶠ x in F, v x = q26 F v :=
   (Ultrafilter.eventually_exists_iff.mp (Eventually.of_forall (f := (F : Filter α))
     (fun x => show ∃ k, v x = k from ⟨_,rfl⟩))).choose_spec
 
-private theorem pick_eq [Finite K] {F : Ultrafilter α} {v : α → K} {k : K}
-    (h : ∀ᶠ x in F, v x = k) : pickColor F v = k := by
-  obtain ⟨_,he,hk⟩ := ((pickSpec F v).and h).exists
+private theorem q36 [Finite K] {F : Ultrafilter α} {v : α → K} {k : K}
+    (h : ∀ᶠ x in F, v x = k) : q26 F v = k := by
+  obtain ⟨_,he,hk⟩ := ((q34 F v).and h).exists
   exact he.symm.trans hk
 
-private theorem filterSmall [Fintype K] (s : Set ℝ) (g : ℝ → ℝ → K) (sym : ∀ x y, g x y = g y x)
+private theorem q17 [Fintype K] (s : Set ℝ) (g : ℝ → ℝ → K) (sym : ∀ x y, g x y = g y x)
     (no : ∀ c, ¬Two s g c)
-    (rich : ∀ c ∈ rowColors g s, ∀ t ⊆ s, ¬t.Countable →
+    (rich : ∀ c ∈ q27 g s, ∀ t ⊆ s, ¬t.Countable →
       ∃ x ∈ t, ¬{y ∈ t | x < y ∧ g x y = c}.Countable)
     (F : Ultrafilter ℝ) (C : Set ℝ) (hc : C.Countable) (hC : C ∈ F) (Cs : C ⊆ s)
     (z : ℝ) (approach : ∀ a < z, Ioo a z ∈ F) :
-    let c := pickColor F (fun x => pickColor F (g x))
-    {y ∈ s | pickColor F (fun x => g x y) = c}.Countable := by
+    let c := q26 F (fun x => q26 F (g x))
+    {y ∈ s | q26 F (fun x => g x y) = c}.Countable := by
   classical
-  let c := pickColor F (fun x => pickColor F (g x))
-  let Y := {y ∈ s | pickColor F (fun x => g x y) = c}
+  let c := q26 F (fun x => q26 F (g x))
+  let Y := {y ∈ s | q26 F (fun x => g x y) = c}
   change Y.Countable
   by_contra big
   obtain ⟨b,hb⟩ := hc.exists_eq_range (Filter.nonempty_of_mem (f := (F : Filter ℝ)) hC)
@@ -597,10 +597,10 @@ private theorem filterSmall [Fintype K] (s : Set ℝ) (g : ℝ → ℝ → K) (s
       simp at inc
   have edges : ∀ᶠ i in U, ∀ᶠ j in U, g (b i) (b j) = c := by
     apply transfer (fun x => ∀ᶠ j in U, g x (b j) = c)
-    filter_upwards [pickSpec F (fun x => pickColor F (g x))] with x hx
-    exact transfer _ (hx ▸ pickSpec F (g x))
+    filter_upwards [q34 F (fun x => q26 F (g x))] with x hx
+    exact transfer _ (hx ▸ q34 F (g x))
   have memS : ∀ᶠ i in U, b i ∈ s := transfer _ (mem_of_superset hC Cs)
-  have single : c ∈ rowColors g s := by
+  have single : c ∈ q27 g s := by
     apply Finset.mem_filter.mpr
     refine ⟨Finset.mem_univ _,?_⟩
     let p i j (_ : ℕ) := b i ∈ s ∧ b i < b j ∧ g (b i) (b j) = c
@@ -608,11 +608,11 @@ private theorem filterSmall [Fintype K] (s : Set ℝ) (g : ℝ → ℝ → K) (s
       filter_upwards [memS,inc,edges] with i hi hii hie
       filter_upwards [hii,hie] with j hj hjc
       exact Eventually.of_forall fun _ => ⟨hi,hj,hjc⟩
-    obtain ⟨e,he⟩ := diagonalTriple hu p hp
+    obtain ⟨e,he⟩ := q6 hu p hp
     have h {i j : ℕ} (hij : i < j) := he i j (j+1) hij (Nat.lt_succ_self _)
     exact ⟨OrderEmbedding.ofStrictMono (fun i => b (e i)) (fun _ _ hij => (h hij).2.1),
       fun i => (h (Nat.lt_succ_self i)).1,fun _ _ hij => (h hij).2.2⟩
-  obtain ⟨q,hl,hr⟩ := splitUncountable Y big
+  obtain ⟨q,hl,hr⟩ := q3 Y big
   have sides : ∃ T ⊆ Y, ¬T.Countable ∧ ∃ A : Set ℝ, (∀ᶠ i in U, b i ∈ A) ∧
       ((∀ x ∈ A, ∀ y ∈ T, x < y) ∨ (∀ x ∈ A, ∀ y ∈ T, y < x)) := by
     by_cases h : ∀ᶠ i in U, b i ≤ (q:ℝ)
@@ -622,12 +622,12 @@ private theorem filterSmall [Fintype K] (s : Set ℝ) (g : ℝ → ℝ → K) (s
   obtain ⟨T,ty,ht,A,ha,apart⟩ := sides
   let Q (y : ℝ) (i j : ℕ) := b i ∈ s ∧ b i ∈ A ∧ g (b i) y = c ∧ b i < b j ∧ g (b i) (b j) = c
   have ini (y : ℝ) (hy : y ∈ T) : ∀ᶠ i in U, ∀ᶠ j in U, Q y i j := by
-    have col : ∀ᶠ i in U, g (b i) y = c := transfer _ ((ty hy).2 ▸ pickSpec F (fun x => g x y))
+    have col : ∀ᶠ i in U, g (b i) y = c := transfer _ ((ty hy).2 ▸ q34 F (fun x => g x y))
     filter_upwards [memS,ha,col,inc,edges] with i hi hai hci hlt hcol
     exact (hlt.and hcol).mono fun _ h => ⟨hi,hai,hci,h⟩
   have rich' (Z : Finset ℕ) (t : Set ℝ) (ht' : t ⊆ T) (hbig : ¬t.Countable) := rich c single t
     (fun _ hy => (ty (ht' hy)).1) hbig
-  obtain ⟨a,e,am,aa,both⟩ := fuseRows (fun x y _ => g x y = c) Q U hu T ht ini (by
+  obtain ⟨a,e,am,aa,both⟩ := q33 (fun x y _ => g x y = c) Q U hu T ht ini (by
     intro Z t ht' hbig
     obtain ⟨x,hx,h⟩ := rich' Z t ht' hbig
     refine ⟨x,hx,fun small => h (small.mono ?_)⟩
@@ -639,23 +639,23 @@ private theorem filterSmall [Fintype K] (s : Set ℝ) (g : ℝ → ℝ → K) (s
   have dm (i : ℕ) : d i ∈ s := (data 0 i).1
   have asub (i : ℕ) := (ty (am i)).1
   rcases apart with below|above
-  · exact no c (twoRows s g c d a (fun i j => below _ (data 0 i).2.1 _ (am j)) dm asub dd
+  · exact no c (q37 s g c d a (fun i j => below _ (data 0 i).2.1 _ (am j)) dm asub dd
       (fun i j h => aa i j 0 h) (fun i j => (data j i).2.2.1))
-  · exact no c (twoRows s g c a d (fun i j => above _ (data 0 j).2.1 _ (am i)) asub dm
+  · exact no c (q37 s g c a d (fun i j => above _ (data 0 j).2.1 _ (am i)) asub dm
       (fun i j h => aa i j 0 h) dd (fun i j => (sym _ _).trans (data i j).2.2.1))
 
 /-- The indices preserving an uncountable column form a large set themselves. -/
-private theorem manyColumns {s : Set ℝ} (hs : ¬s.Countable) (U : Ultrafilter ℕ)
+private theorem q18 {s : Set ℝ} (hs : ¬s.Countable) (U : Ultrafilter ℕ)
     (p : ℝ → ℕ → Prop) (hp : ∀ x ∈ s, ∀ᶠ n in U, p x n) :
     ∀ᶠ n in U, ¬{x ∈ s | p x n}.Countable := by
   by_contra h
   have loss := U.eventually_not.mpr h
-  obtain ⟨n,wrong,right⟩ := uncountableColumn hs U loss p hp
+  obtain ⟨n,wrong,right⟩ := q1 hs U loss p hp
   exact wrong right
 
 /-- In the sparse case choose an arbitrarily large finite block, retaining two
 uncountable reservoirs simultaneously. -/
-private theorem finiteBlue (r : ℝ → ℝ → ℝ → Prop) (c : ℕ ↪o ℝ) (U : Ultrafilter ℕ)
+private theorem q20 (r : ℝ → ℝ → ℝ → Prop) (c : ℕ ↪o ℝ) (U : Ultrafilter ℕ)
     (hu : (U : Filter ℕ) ≤ atTop) (T : Bool → Set ℝ) (unc : ∀ h, ¬(T h).Countable)
     (blue : ∀ h, ∀ y ∈ T h, ∀ᶠ i in U, ∀ᶠ j in U, ¬r (c i) (c j) y) (k : ℕ) :
     ∃ v : Fin k → ℕ, StrictMono v ∧ ∃ t : Bool → Set ℝ, (∀ h, t h ⊆ T h ∧ ¬(t h).Countable) ∧
@@ -677,7 +677,7 @@ private theorem finiteBlue (r : ℝ → ℝ → ℝ → Prop) (c : ℕ ↪o ℝ)
         (blue h y ((ht h).1 hy)).and (eventually_all.mpr (old h y hy).2)
       have later : ∀ᶠ n in U, ∀ i : Fin m, v i < n := eventually_all.mpr
         (fun i => hu (eventually_gt_atTop (v i)))
-      obtain ⟨n,hn,keep⟩ := (later.and (eventually_all.mpr (fun h => manyColumns (ht h).2 U accept (ok h)))).exists
+      obtain ⟨n,hn,keep⟩ := (later.and (eventually_all.mpr (fun h => q18 (ht h).2 U accept (ok h)))).exists
       let w : Fin (m+1) → ℕ := Fin.snoc (α := fun _ => ℕ) v n
       refine ⟨w, ?_,fun h => {y ∈ t h | accept y n}, fun h => ⟨fun _ hy => (ht h).1 hy.1,keep h⟩,?_⟩
       · intro i j hij
@@ -705,7 +705,7 @@ private theorem finiteBlue (r : ℝ → ℝ → ℝ → Prop) (c : ℕ ↪o ℝ)
 
 /-- Either a seed already yields all mixed rows, or any separated source supplies finite
 blocks blue to uncountable parts of both specified reservoirs. -/
-private theorem chooseBlock (binary : BinaryWithExceptions) (r : ℝ → ℝ → ℝ → Prop)
+private theorem q16 (binary : q0) (r : ℝ → ℝ → ℝ → Prop)
     (sym : ∀ x y z, x ≠ y → y ≠ z → x ≠ z → (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     (hb : ¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z))
     (noRows : ¬∃ a b : ℕ ↪o ℝ, (∀ i j, a i < b j) ∧
@@ -716,7 +716,7 @@ private theorem chooseBlock (binary : BinaryWithExceptions) (r : ℝ → ℝ →
       (∀ h, t h ⊆ T h ∧ ¬(t h).Countable) ∧
       ∀ h, ∀ y ∈ t h, ∀ i j : Fin k, i < j → ¬r (v i) (v j) y := by
   classical
-  obtain ⟨_,_,a,inc,_,hm⟩ := increasingLimit hs
+  obtain ⟨_,_,a,inc,_,hm⟩ := q4 hs
   let c := OrderEmbedding.ofStrictMono a inc
   have cm (i : ℕ) : c i ∈ S := (hm i).1
   obtain ⟨U,hu⟩ := Ultrafilter.exists_le (atTop : Filter ℕ)
@@ -725,7 +725,7 @@ private theorem chooseBlock (binary : BinaryWithExceptions) (r : ℝ → ℝ →
     by_contra big
     have side : (∀ i, ∀ x ∈ A h, c i < x) ∨ (∀ i, ∀ x ∈ A h, x < c i) :=
       (apart h).imp (fun p i _ hx => p _ (cm i) _ hx.1) (fun p i _ hx => p _ (cm i) _ hx.1)
-    obtain ⟨l,u,_,sep,p,q⟩ := fromSeed binary r sym hb univ c (by simp) U hu (A h)
+    obtain ⟨l,u,_,sep,p,q⟩ := q32 binary r sym hb univ c (by simp) U hu (A h)
       (subset_univ _) big side (fun _ hx => hx.2)
     exact noRows ⟨l,u,sep,p,q⟩
   let t0 (h : Bool) := T h \ A h
@@ -733,13 +733,13 @@ private theorem chooseBlock (binary : BinaryWithExceptions) (r : ℝ → ℝ →
   have hblue (h : Bool) (y : ℝ) (hy : y ∈ t0 h) : ∀ᶠ i in U, ∀ᶠ j in U, ¬r (c i) (c j) y := by
     have notred : ¬ (∀ᶠ i in U, ∀ᶠ j in U, r (c i) (c j) y) := fun hr => hy.2 ⟨hy.1,hr⟩
     simpa only [Ultrafilter.eventually_not] using notred
-  obtain ⟨v,vinc,t,sub,blue⟩ := finiteBlue r c U hu t0 large hblue k
+  obtain ⟨v,vinc,t,sub,blue⟩ := q20 r c U hu t0 large hblue k
   exact ⟨fun i => c (v i),c.strictMono.comp vinc,fun i => cm _,t,
     fun h => ⟨fun _ hx => ((sub h).1 hx).1,(sub h).2⟩,blue⟩
 
 /-- Produce two columns of growing finite blocks. Every pair in a block is blue
 towards every vertex at a later stage, in either column. -/
-private theorem growingBlocks (r : ℝ → ℝ → ℝ → Prop)
+private theorem q11 (r : ℝ → ℝ → ℝ → Prop)
     (choice : ∀ (S : Set ℝ), ¬S.Countable → ∀ T : Bool → Set ℝ, (∀ h, ¬(T h).Countable) →
       (∀ h, (∀ x ∈ S, ∀ y ∈ T h, x < y) ∨ (∀ x ∈ S, ∀ y ∈ T h, y < x)) →
       ∀ k : ℕ, ∃ v : Fin k → ℝ, StrictMono v ∧ (∀ i, v i ∈ S) ∧ ∃ t : Bool → Set ℝ,
@@ -750,7 +750,7 @@ private theorem growingBlocks (r : ℝ → ℝ → ℝ → Prop)
       (∀ h i j u v, i < j → B i h u < B j h v) ∧
       ∀ i j t h u v w, i < j → u < v → ¬r (B i t u) (B i t v) (B j h w) := by
   classical
-  obtain ⟨cut,hl,hr⟩ := splitUncountable univ Set.not_countable_univ
+  obtain ⟨cut,hl,hr⟩ := q3 univ Set.not_countable_univ
   let W (h : Bool) : Set ℝ := if h then univ ∩ Ioi (cut : ℝ) else univ ∩ Iio (cut : ℝ)
   have sep (x : ℝ) (hx : x ∈ W false) (y : ℝ) (hy : y ∈ W true) : x < y :=
     (show x < (cut : ℝ) from hx.2).trans hy.2
@@ -759,7 +759,7 @@ private theorem growingBlocks (r : ℝ → ℝ → ℝ → Prop)
       (∀ h, StrictMono (B h)) ∧ (∀ h i, B h i ∈ T.val h) ∧ (∀ h, N.val h ⊆ T.val h) ∧
       (∀ h i y, y ∈ N.val h → B h i < y) ∧
       (∀ t h y, y ∈ N.val h → ∀ i j, i < j → ¬r (B t i) (B t j) y) := by
-    obtain ⟨d,leftSource,leftTail⟩ := splitUncountable _ (T.property false).2
+    obtain ⟨d,leftSource,leftTail⟩ := q3 _ (T.property false).2
     let L := T.val false ∩ Iio (d : ℝ)
     let targets (h : Bool) := if h then T.val true else T.val false ∩ Ioi (d : ℝ)
     have big (h : Bool) : ¬(targets h).Countable := by
@@ -771,7 +771,7 @@ private theorem growingBlocks (r : ℝ → ℝ → ℝ → Prop)
       · exact Or.inl fun x hx y hy => (show x < (d : ℝ) from hx.2).trans hy.2
       · exact Or.inl fun x hx y hy => sep _ ((T.property false).1 hx.1) _ ((T.property true).1 hy)
     obtain ⟨l,incL,memL,U,hU,blueL⟩ := choice L leftSource targets big side k
-    obtain ⟨e,rightSource,rightTail⟩ := splitUncountable _ (hU true).2
+    obtain ⟨e,rightSource,rightTail⟩ := q3 _ (hU true).2
     let R := U true ∩ Iio (e : ℝ)
     let rest (h : Bool) := if h then U true ∩ Ioi (e : ℝ) else U false
     have big' (h : Bool) : ¬(rest h).Countable := by
@@ -822,7 +822,7 @@ private theorem growingBlocks (r : ℝ → ℝ → ℝ → Prop)
 
 /-- On a disjoint union of growing finite sets choose an ultrafilter avoiding any set
 with at most one point in every fiber, and containing every tail of the stage coordinate. -/
-private theorem stripFilter :
+private theorem q19 :
     ∃ U : Ultrafilter ((n : ℕ) × Fin (n+2)),
       (∀ m : ℕ, ∀ᶠ (d : (n : ℕ) × Fin (n+2)) in U, m < d.1) ∧
       ∀ p : ((n : ℕ) × Fin (n+2)) → Prop, (∀ n, {i : Fin (n+2) | ¬p ⟨n,i⟩}.Subsingleton) →
@@ -868,7 +868,7 @@ private theorem stripFilter :
     exact hp n (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2
 
 /-- Realize an iterated ultrafilter condition by a single sequence of increasing stages. -/
-private theorem stripDiagonal (U : Ultrafilter ((n : ℕ) × Fin (n+2)))
+private theorem q15 (U : Ultrafilter ((n : ℕ) × Fin (n+2)))
     (tail : ∀ m : ℕ, ∀ᶠ (d : (n : ℕ) × Fin (n+2)) in U, m < d.1)
     (P : ((n : ℕ) × Fin (n+2)) → ((n : ℕ) × Fin (n+2)) → ((n : ℕ) × Fin (n+2)) → Prop)
     (h : ∀ᶠ d in U, ∀ᶠ e in U, ∀ᶠ f in U, P d e f) :
@@ -897,7 +897,7 @@ private theorem stripDiagonal (U : Ultrafilter ((n : ℕ) × Fin (n+2)))
 
 /-- Under the growing-block hypotheses the threefold limit is red for all eight
 assignments to the two columns. Two bad entries in one fiber would give a blue four-set. -/
-private theorem rowsOfGrowing (r : ℝ → ℝ → ℝ → Prop)
+private theorem q14 (r : ℝ → ℝ → ℝ → Prop)
     (sym : ∀ x y z, x ≠ y → y ≠ z → x ≠ z → (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     (hb : ¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z))
     (B : (n : ℕ) → Bool → Fin (n+2) → ℝ) (inc : ∀ n h, StrictMono (B n h))
@@ -915,7 +915,7 @@ private theorem rowsOfGrowing (r : ℝ → ℝ → ℝ → Prop)
     · exact (sep ..).ne
     · exact (sep ..).ne.symm
     · exact (ord _ _ _ _ _ hd).ne
-  obtain ⟨U,tail,large⟩ := stripFilter
+  obtain ⟨U,tail,large⟩ := q19
   have product (t u v : Bool) : ∀ᶠ d in U, ∀ᶠ e in U, ∀ᶠ f in U, r (p t d) (p u e) (p v f) := by
     apply large
     intro n a ha b hb'
@@ -927,7 +927,7 @@ private theorem rowsOfGrowing (r : ℝ → ℝ → ℝ → Prop)
       obtain ⟨e,he,hA,hB⟩ := ((tail n).and (ea.and eb)).exists
       obtain ⟨f,hf,badA,badB⟩ := ((tail e.1).and (hA.and hB)).exists
       have different (j : Fin (n+2)) (d : D) (w : Bool) (hlt : n < d.1) : B n t j ≠ p w d := ne (d := ⟨n,j⟩) hlt t w
-      exact badB (fourthRed r sym hb ((inc n t) hab).ne (different a e u he) (different a f v (he.trans hf))
+      exact badB (q25 r sym hb ((inc n t) hab).ne (different a e u he) (different a f v (he.trans hf))
         (different b e u he) (different b f v (he.trans hf)) (ne hf u v)
         (blue _ _ _ _ _ _ _ he hab) (blue _ _ _ _ _ _ _ (he.trans hf) hab) badA)
     rcases lt_trichotomy a b with hab | hab | hba
@@ -940,7 +940,7 @@ private theorem rowsOfGrowing (r : ℝ → ℝ → ℝ → Prop)
     have second := eventually_all.mpr (fun t => eventually_all.mpr (fun u => eventually_all.mpr (hd t u)))
     filter_upwards [second] with e he
     exact eventually_all.mpr (fun t => eventually_all.mpr (fun u => eventually_all.mpr (he t u)))
-  obtain ⟨f,stage,good⟩ := stripDiagonal U tail (fun d e f => ∀ t u v, r (p t d) (p u e) (p v f)) total
+  obtain ⟨f,stage,good⟩ := q15 U tail (fun d e f => ∀ t u v, r (p t d) (p u e) (p v f)) total
   let value (i : ℕ) := p (decide (i%2 = 1)) (f i)
   have inj : Function.Injective value := by
     intro i j h
@@ -949,7 +949,7 @@ private theorem rowsOfGrowing (r : ℝ → ℝ → ℝ → Prop)
     · exact eq
     · exact (ne (stage gt) _ _ h.symm).elim
   have allRed : Triplewise (fun i j k => r (value i) (value j) (value k)) :=
-    sortedTriplewise _ (fun i j k h1 h2 h3 => sym _ _ _ (inj.ne h1) (inj.ne h2) (inj.ne h3))
+    q2 _ (fun i j k h1 h2 h3 => sym _ _ _ (inj.ne h1) (inj.ne h2) (inj.ne h3))
       (fun i j k h1 h2 => good i j k h1 h2 _ _ _)
   let l (i : ℕ) := p false (f (2*i))
   let u (i : ℕ) := p true (f (2*i+1))
@@ -982,32 +982,32 @@ private structure Good [Finite K] (s : Set ℝ) (g : ℝ → ℝ → K) (J : Fin
   memC : w.C ∈ w.F
   subC : w.C ⊆ s
   conv : ∀ a b, a < w.z → w.z < b → Ioo a b ∈ w.F
-  agree : ∀ u ∈ D, pickColor w.F (g u) = g u w.z
+  agree : ∀ u ∈ D, q26 w.F (g u) = g u w.z
   countE : w.E.Countable
-  clean : ∀ y ∈ s, y ∉ w.E → pickColor w.F (fun x => g x y) ∉ J
+  clean : ∀ y ∈ s, y ∉ w.E → q26 w.F (fun x => g x y) ∉ J
 
-private def Possible [Finite K] (s : Set ℝ) (g : ℝ → ℝ → K) (J : Finset K) : Prop :=
+private def q29 [Finite K] (s : Set ℝ) (g : ℝ → ℝ → K) (J : Finset K) : Prop :=
   ∀ D E : Set ℝ, D.Countable → E.Countable → ∃ w : Germ, Good s g J D w ∧ w.z ∉ E
 
-private def Profiles (K : Type*) (D : Set ℝ) := {h : Set (ℝ × K) // h.Finite ∧ h ⊆ D ×ˢ Set.univ}
+private def q30 (K : Type*) (D : Set ℝ) := {h : Set (ℝ × K) // h.Finite ∧ h ⊆ D ×ˢ Set.univ}
 
-private theorem countProfiles [Finite K] {D : Set ℝ} (hD : D.Countable) : Countable (Profiles K D) :=
+private theorem q10 [Finite K] {D : Set ℝ} (hD : D.Countable) : Countable (q30 K D) :=
   (countable_ofPred_finite_subset (hD.prod (countable_univ (α := K)))).to_subtype
 
-private def Matches (g : ℝ → ℝ → K) (h : Set (ℝ × K)) (x : ℝ) := ∀ p ∈ h, g p.1 x = p.2
+private def q35 (g : ℝ → ℝ → K) (h : Set (ℝ × K)) (x : ℝ) := ∀ p ∈ h, g p.1 x = p.2
 
 /-- Sample each realized rational interval and each finite color profile on a countable
 test set. The countability refers to the full witnesses, including their ultrafilters. -/
-private theorem sampleProfiles [Finite K] {D : Set ℝ} (hD : D.Countable) (g : ℝ → ℝ → K)
+private theorem q9 [Finite K] {D : Set ℝ} (hD : D.Countable) (g : ℝ → ℝ → K)
     (G : Germ → Prop) :
-    ∃ W : Set Germ, W.Countable ∧ (∀ w ∈ W, G w) ∧ ∀ h : Profiles K D, ∀ a b : ℚ,
-      (∃ w, G w ∧ (a:ℝ) < w.z ∧ w.z < (b:ℝ) ∧ Matches g h.val w.z) →
-      ∃ w ∈ W, (a:ℝ) < w.z ∧ w.z < (b:ℝ) ∧ Matches g h.val w.z := by
+    ∃ W : Set Germ, W.Countable ∧ (∀ w ∈ W, G w) ∧ ∀ h : q30 K D, ∀ a b : ℚ,
+      (∃ w, G w ∧ (a:ℝ) < w.z ∧ w.z < (b:ℝ) ∧ q35 g h.val w.z) →
+      ∃ w ∈ W, (a:ℝ) < w.z ∧ w.z < (b:ℝ) ∧ q35 g h.val w.z := by
   classical
-  have := countProfiles (K := K) hD
-  let hits (p : Profiles K D × ℚ × ℚ) (w : Germ) := G w ∧
-    (p.2.1 : ℝ) < w.z ∧ w.z < (p.2.2 : ℝ) ∧ Matches g p.1.val w.z
-  let P := {p : Profiles K D × ℚ × ℚ // ∃ w, hits p w}
+  have := q10 (K := K) hD
+  let hits (p : q30 K D × ℚ × ℚ) (w : Germ) := G w ∧
+    (p.2.1 : ℝ) < w.z ∧ w.z < (p.2.2 : ℝ) ∧ q35 g p.1.val w.z
+  let P := {p : q30 K D × ℚ × ℚ // ∃ w, hits p w}
   let pick (p : P) := p.property.choose
   refine ⟨range pick,countable_range _,?_,?_⟩
   · rintro _ ⟨p,rfl⟩
@@ -1016,16 +1016,16 @@ private theorem sampleProfiles [Finite K] {D : Set ℝ} (hD : D.Countable) (g : 
     let p : P := ⟨(h,a,b),ex⟩
     exact ⟨pick p,mem_range_self _,p.property.choose_spec.2⟩
 
-private theorem mergeGerms [Fintype K] [DecidableEq K] (s : Set ℝ) (g : ℝ → ℝ → K) (J : Finset K)
-    (poss : Possible s g J)
+private theorem q21 [Fintype K] [DecidableEq K] (s : Set ℝ) (g : ℝ → ℝ → K) (J : Finset K)
+    (poss : q29 s g J)
     (small : ∀ (F : Ultrafilter ℝ) (C : Set ℝ), C.Countable → C ∈ F → C ⊆ s →
       ∀ z : ℝ, (∀ a < z, Ioo a z ∈ F) →
-      {y ∈ s | pickColor F (fun x => g x y) = pickColor F (fun x => pickColor F (g x))}.Countable)
+      {y ∈ s | q26 F (fun x => g x y) = q26 F (fun x => q26 F (g x))}.Countable)
     (D E : Set ℝ) (hD : D.Countable) (hE : E.Countable) :
     ∃ j ∉ J, ∃ w : Germ, Good s g (insert j J) D w ∧ w.z ∉ E := by
   classical
   let Test := {d : Set ℝ // d.Countable}
-  have samples (d : Test) := sampleProfiles d.property g (Good s g J d.val)
+  have samples (d : Test) := q9 d.property g (Good s g J d.val)
   choose W countW regular cover using samples
   let C (d : Test) := ⋃ w : W d, w.val.C
   have cC (d : Test) : (C d).Countable := by
@@ -1059,16 +1059,16 @@ private theorem mergeGerms [Fintype K] [DecidableEq K] (s : Set ℝ) (g : ℝ �
     have := (countW (d n)).to_subtype
     exact countable_iUnion fun w => (regular (d n) w.val w.property).countE
   let X := {z : ℝ | ∃ w : Germ, Good s g J bigD w ∧ w.z = z}
-  let cell (h : Profiles K bigD) := {x ∈ X | Matches g h.val x}
-  let exc (h : Profiles K bigD) := {x ∈ cell h | 𝓝[cell h ∩ Iio x] x = ⊥}
-  have := countProfiles (K := K) countD
+  let cell (h : q30 K bigD) := {x ∈ X | q35 g h.val x}
+  let exc (h : q30 K bigD) := {x ∈ cell h | 𝓝[cell h ∩ Iio x] x = ⊥}
+  have := q10 (K := K) countD
   have cexc : (⋃ h, exc h).Countable := countable_iUnion fun _ => countable_setOfPred_isolated_left_within
   obtain ⟨center,good,out⟩ := poss bigD (E ∪ allE ∪ ⋃ h, exc h) countD ((hE.union counts).union cexc)
   let z := center.z
   have outE : z ∉ E := fun h => out (Or.inl (Or.inl h))
   have outAll : z ∉ allE := fun h => out (Or.inl (Or.inr h))
-  have approach (h : Profiles K bigD) (hz : Matches g h.val z) (a : ℝ) (ha : a < z) :
-      ∃ y ∈ X, Matches g h.val y ∧ a < y ∧ y < z := by
+  have approach (h : q30 K bigD) (hz : q35 g h.val z) (a : ℝ) (ha : a < z) :
+      ∃ y ∈ X, q35 g h.val y ∧ a < y ∧ y < z := by
     have hc : z ∈ cell h := ⟨⟨center,good,rfl⟩,hz⟩
     have nontriv : 𝓝[cell h ∩ Iio z] z ≠ ⊥ := fun he => out (Or.inr (mem_iUnion.mpr ⟨h,hc,he⟩))
     have cl := mem_closure_iff_nhdsWithin_neBot.mpr (Filter.neBot_iff.mpr nontriv)
@@ -1085,12 +1085,12 @@ private theorem mergeGerms [Fintype K] [DecidableEq K] (s : Set ℝ) (g : ℝ �
         (fun v hv => mono (le_max_left n m) (hn v hv))
   let IX := Finset bigD × ↥(Iio z)
   have existsNear (i : IX) : ∃ w : Germ, w.C ⊆ support ∧ w.E ⊆ allE ∧ w.z ∈ Ioo i.2.val z ∧
-      (∀ u ∈ i.1, pickColor w.F (g u.val) = g u.val z) ∧ Good s g J ∅ w := by
+      (∀ u ∈ i.1, q26 w.F (g u.val) = g u.val z) ∧ Good s g J ∅ w := by
     obtain ⟨n,hn⟩ := finiteStage i.1
     let h := (fun u : bigD => (u.val,g u.val z)) '' (i.1 : Set bigD)
     have hf : h.Finite := i.1.finite_toSet.image _
     have hsub : h ⊆ (d n).val ×ˢ Set.univ := by rintro _ ⟨u,hu,rfl⟩; exact ⟨hn u hu,trivial⟩
-    let hg : Profiles K bigD := ⟨h,hf,fun _ hp => ⟨subD n (hsub hp).1,trivial⟩⟩
+    let hg : q30 K bigD := ⟨h,hf,fun _ hp => ⟨subD n (hsub hp).1,trivial⟩⟩
     obtain ⟨y,⟨w,hw,rfl⟩,matchY,lt1,lt2⟩ := approach hg (by rintro _ ⟨_,_,rfl⟩; rfl) i.2.val i.2.property
     obtain ⟨a,hwa,haw⟩ := exists_rat_btwn lt1
     obtain ⟨b,hwb,hbz⟩ := exists_rat_btwn lt2
@@ -1110,21 +1110,21 @@ private theorem mergeGerms [Fintype K] [DecidableEq K] (s : Set ℝ) (g : ℝ �
   have strict (a : ℝ) (ha : a < z) : Ioo a z ∈ F := by
     have later : ∀ᶠ i : IX in V, ((∅,⟨a,ha⟩) : IX) ≤ i := hV (eventually_ge_atTop _)
     exact later.mono fun i hi => (wg i).conv a z (lt_of_le_of_lt hi.2 (wz i).1) (wz i).2
-  have agree (u : ℝ) (hu : u ∈ bigD) : pickColor F (g u) = g u z := by
-    apply pick_eq
+  have agree (u : ℝ) (hu : u ∈ bigD) : q26 F (g u) = g u z := by
+    apply q36
     let v : bigD := ⟨u,hu⟩
     have later : ∀ᶠ i : IX in V, (({v},iz) : IX) ≤ i := hV (eventually_ge_atTop _)
-    exact later.mono fun i hi => wag i v (hi.1 (Finset.mem_singleton_self _)) ▸ pickSpec (w i).F (g u)
-  let val (y : ℝ) := pickColor F (fun x => g x y)
+    exact later.mono fun i hi => wag i v (hi.1 (Finset.mem_singleton_self _)) ▸ q34 (w i).F (g u)
+  let val (y : ℝ) := q26 F (fun x => g x y)
   have goodVal (y : ℝ) (hy : y ∈ s) (outside : y ∉ allE) : val y ∉ J := by
     have ev : ∀ᶠ x in F, g x y ∉ J := Eventually.of_forall (f := (V : Filter IX)) fun i =>
-      (pickSpec (w i).F (fun x => g x y)).mono (fun x hx => hx ▸ (wg i).clean y hy (fun h => outside (we i h)))
-    obtain ⟨_,hx,eq⟩ := (ev.and (pickSpec F (fun x => g x y))).exists
+      (q34 (w i).F (fun x => g x y)).mono (fun x hx => hx ▸ (wg i).clean y hy (fun h => outside (we i h)))
+    obtain ⟨_,hx,eq⟩ := (ev.and (q34 F (fun x => g x y))).exists
     exact fun h => hx (eq.symm ▸ h : g _ y ∈ J)
-  let j := pickColor F (fun x => pickColor F (g x))
+  let j := q26 F (fun x => q26 F (g x))
   have eq : j = val z := by
-    apply pick_eq
-    filter_upwards [supported,pickSpec F (fun x => g x z)] with u hu hc
+    apply q36
+    filter_upwards [supported,q34 F (fun x => g x z)] with u hu hc
     exact (agree u (suppD hu)).trans hc
   let loss := {y ∈ s | val y = j}
   have countLoss : loss.Countable := small F support countSupp supported suppS z strict
@@ -1138,16 +1138,16 @@ private theorem mergeGerms [Fintype K] [DecidableEq K] (s : Set ℝ) (g : ℝ �
 /-- The finite-color pair theorem on uncountable real sets at order type ω·2.
 Among the sets of excludable colors take one with the fewest remaining colors.
 A countable list of failed tests for every possible next color can be tested together. -/
-private theorem realArrowProof : RealArrow := by
+private theorem q7 : q24 := by
   classical
   intro K _ _ s hs g sym
   let _ := Fintype.ofFinite K
-  obtain ⟨S,sub,hS,rich⟩ := stableSet g s hs
+  obtain ⟨S,sub,hS,rich⟩ := q28 g s hs
   by_contra! no
   have none (c : K) : ¬Two S g c := by
     rintro ⟨l,u,sep,mem,edges⟩
     exact no c ⟨l,u,sep,mem.trans sub,edges⟩
-  have base : Possible S g ∅ := by
+  have base : q29 S g ∅ := by
     intro D E _ hE
     obtain ⟨z,hz,he⟩ : (S \ E).Nonempty := by
       by_contra! h
@@ -1155,11 +1155,11 @@ private theorem realArrowProof : RealArrow := by
     refine ⟨⟨z,pure z,{z},∅⟩,?_,he⟩
     exact ⟨hz,countable_singleton _,by simp,singleton_subset_iff.mpr hz,
       fun _ _ ha hb => by simpa using And.intro ha hb,
-      fun _ _ => pick_eq (by simp),countable_empty,by simp⟩
-  let P (n : ℕ) := ∃ J : Finset K, Possible S g J ∧ (Finset.univ \ J).card = n
+      fun _ _ => q36 (by simp),countable_empty,by simp⟩
+  let P (n : ℕ) := ∃ J : Finset K, q29 S g J ∧ (Finset.univ \ J).card = n
   have ex : ∃ n, P n := ⟨_,∅,base,rfl⟩
   obtain ⟨J,poss,eq⟩ := Nat.find_spec ex
-  have fail (j : K) (hj : j ∉ J) : ¬Possible S g (insert j J) := by
+  have fail (j : K) (hj : j ∉ J) : ¬q29 S g (insert j J) := by
     intro more
     have min := Nat.find_min' ex ⟨_,more,rfl⟩
     rw [← eq] at min
@@ -1169,73 +1169,36 @@ private theorem realArrowProof : RealArrow := by
       ⟨j,by simp [hj],by simp⟩
   let New := {j : K // j ∉ J}
   have fails (j : New) := fail j.val j.property
-  unfold Possible at fails
+  unfold q29 at fails
   push Not at fails
   choose D E hd he obstruction using fails
   let d := ⋃ j, D j
   let e := ⋃ j, E j
-  obtain ⟨j,hj,w,good,out⟩ := mergeGerms S g J poss (filterSmall S g sym none rich)
+  obtain ⟨j,hj,w,good,out⟩ := q21 S g J poss (q17 S g sym none rich)
     d e (countable_iUnion hd) (countable_iUnion he)
   let k : New := ⟨j,hj⟩
   have test : Good S g (insert j J) (D k) w :=
     {good with agree := fun u hu => good.agree u (mem_iUnion.mpr ⟨k,hu⟩)}
   exact out (mem_iUnion.mpr ⟨k,obstruction k w test⟩)
 
-theorem binaryTheorem : BinaryWithExceptions := realBinary realArrowProof
+theorem binaryTheorem : q0 := q22 q7
 
 /-- The sparse case of G1's argument forces all eight assignment patterns on one sequence
 of stages. In the other case the interleaved construction already produced the rows. -/
-theorem mixedOfBinary (binary : BinaryWithExceptions) (r : ℝ → ℝ → ℝ → Prop)
+theorem q12 (binary : q0) (r : ℝ → ℝ → ℝ → Prop)
     (sym : ∀ x y z, x ≠ y → y ≠ z → x ≠ z → (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y))
     (hb : ¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z)) :
     ∃ a b : ℕ ↪o ℝ, (∀ i j, a i < b j) ∧ (∀ i j k, i < j → r (a i) (a j) (b k)) ∧
       (∀ i j k, j < k → r (a i) (b j) (b k)) := by
   by_contra noRows
-  obtain ⟨B,inc,sep,ord,blue⟩ := growingBlocks r (chooseBlock binary r sym hb noRows)
-  exact noRows (rowsOfGrowing r sym hb B inc sep ord blue)
+  obtain ⟨B,inc,sep,ord,blue⟩ := q11 r (q16 binary r sym hb noRows)
+  exact noRows (q14 r sym hb B inc sep ord blue)
 
-theorem fromBinary (binary : BinaryWithExceptions) : type_of% @Erdos70.erdos_70.variants.omega_times_two_four := by
+theorem fromBinary (binary : q0) : type_of% @Erdos70.erdos_70.variants.omega_times_two_four := by
   intro r sym
   by_cases blue : ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z)
   · exact Or.inr blue
-  · exact Or.inl (redOfMixed r sym blue (mixedOfBinary binary r sym blue))
-
-/-- The exact R2 selection obligation, with its three supplied antecedents. -/
-theorem roundTwoSelection :
-  ∀ (r : ℝ → ℝ → ℝ → Prop),
-    (∀ x y z, x ≠ y → y ≠ z → x ≠ z →
-      (r x y z ↔ r y x z) ∧ (r x y z ↔ r x z y)) →
-    (¬ ∃ s : Set ℝ, #s = 4 ∧ s.Triplewise (fun x y z => ¬ r x y z)) →
-    (∀ (U : Ultrafilter ℝ) (s : Set ℝ),
-      {x ∈ s | {y ∈ s | x < y ∧ ∀ᶠ w in U, r w x y}.Countable}.Countable) →
-    (∀ (a : ℕ ↪o ℝ) (s : Set ℝ), ¬s.Countable → ∃ e : ℕ ↪o ℕ, ∃ b : ℕ ↪o ℝ,
-      (∀ i, b i ∈ s) ∧ ∀ i j k, j < k → k ≤ i → r (a (e i)) (b j) (b k)) →
-    (∀ (b : ℕ ↪o ℝ) (U : Ultrafilter ℕ), (U : Filter ℕ) ≤ atTop → ∀ s : Set ℝ,
-      ¬s.Countable → (∀ x ∈ s, x < b 0) →
-      (∃ a : ℕ ↪o ℝ, ∃ e : ℕ ↪o ℕ, (∀ i, a i ∈ s) ∧ ∀ i j k, i < j → j < k →
-        r (a i) (a j) (b (e k)) ∧ r (a i) (b (e j)) (b (e k))) ∨
-      (∃ t ⊆ s, ¬t.Countable ∧ (s \ t).Countable ∧
-        t.Pairwise (fun x y => ∀ᶠ n in U, r x y (b n)))) →
-    ∃ a b : ℕ ↪o ℝ, (∀ i j, a i < b j) ∧
-      (∀ i j k, j < k → k ≤ i → r (a i) (b j) (b k)) ∧
-      ∀ c : Fin 5, ∀ f : ℕ ↪o ℕ, ∃ i j k, i < j ∧ j < k ∧
-        ![r (a (f i)) (a (f j)) (b (f k)), r (a (f i)) (a (f k)) (b (f j)),
-          r (a (f j)) (a (f k)) (b (f i)), r (a (f i)) (b (f j)) (b (f k)),
-          r (a (f j)) (b (f i)) (b (f k))] c := by
-  intro r sym hb _ _ _
-  obtain ⟨a,b,sep,hp,hq⟩ := mixedOfBinary binaryTheorem r sym hb
-  refine ⟨a,b,sep,fun i j k hjk _ => hq i j k hjk,?_⟩
-  intro c f
-  refine ⟨0,1,2,by decide,by decide,?_⟩
-  have h01 := f.strictMono (by decide : 0 < 1)
-  have h02 := f.strictMono (by decide : 0 < 2)
-  have h12 := f.strictMono (by decide : 1 < 2)
-  fin_cases c
-  · exact hp _ _ _ h01
-  · exact hp _ _ _ h02
-  · exact hp _ _ _ h12
-  · exact hq _ _ _ h12
-  · exact hq _ _ _ h02
+  · exact Or.inl (q23 r sym blue (q12 binary r sym blue))
 
 end OMA.Erdos70Rows
 

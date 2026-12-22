@@ -1,5 +1,10 @@
 import OMAReductions.R_OeisA38107_conjecture_R2
 
+set_option maxHeartbeats 12000000 in
+section
+set_option maxRecDepth 35000 in
+section
+
 /-! A telescoping tail bound and kernel certificates for Sun’s reciprocal-sum crossings. -/
 
 namespace OMA.A38107Tail
@@ -259,200 +264,134 @@ def counts : Array ℕ := #[
   5835, 5882, 5926, 5968, 6018, 6059, 6101, 6147, 6186, 6232, 6275, 6320,
   6365, 6414, 6454, 6495]
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_0 : ∀ i : Fin 8,
     counts[0+i.val]! + blockCount (0+i.val) = counts[0+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_8 : ∀ i : Fin 8,
     counts[8+i.val]! + blockCount (8+i.val) = counts[8+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_16 : ∀ i : Fin 8,
     counts[16+i.val]! + blockCount (16+i.val) = counts[16+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_24 : ∀ i : Fin 8,
     counts[24+i.val]! + blockCount (24+i.val) = counts[24+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_32 : ∀ i : Fin 8,
     counts[32+i.val]! + blockCount (32+i.val) = counts[32+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_40 : ∀ i : Fin 8,
     counts[40+i.val]! + blockCount (40+i.val) = counts[40+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_48 : ∀ i : Fin 8,
     counts[48+i.val]! + blockCount (48+i.val) = counts[48+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_56 : ∀ i : Fin 8,
     counts[56+i.val]! + blockCount (56+i.val) = counts[56+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_64 : ∀ i : Fin 8,
     counts[64+i.val]! + blockCount (64+i.val) = counts[64+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_72 : ∀ i : Fin 8,
     counts[72+i.val]! + blockCount (72+i.val) = counts[72+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_80 : ∀ i : Fin 8,
     counts[80+i.val]! + blockCount (80+i.val) = counts[80+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_88 : ∀ i : Fin 8,
     counts[88+i.val]! + blockCount (88+i.val) = counts[88+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_96 : ∀ i : Fin 8,
     counts[96+i.val]! + blockCount (96+i.val) = counts[96+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_104 : ∀ i : Fin 8,
     counts[104+i.val]! + blockCount (104+i.val) = counts[104+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_112 : ∀ i : Fin 8,
     counts[112+i.val]! + blockCount (112+i.val) = counts[112+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_120 : ∀ i : Fin 8,
     counts[120+i.val]! + blockCount (120+i.val) = counts[120+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_128 : ∀ i : Fin 8,
     counts[128+i.val]! + blockCount (128+i.val) = counts[128+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_136 : ∀ i : Fin 8,
     counts[136+i.val]! + blockCount (136+i.val) = counts[136+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_144 : ∀ i : Fin 8,
     counts[144+i.val]! + blockCount (144+i.val) = counts[144+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_152 : ∀ i : Fin 8,
     counts[152+i.val]! + blockCount (152+i.val) = counts[152+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_160 : ∀ i : Fin 8,
     counts[160+i.val]! + blockCount (160+i.val) = counts[160+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_168 : ∀ i : Fin 8,
     counts[168+i.val]! + blockCount (168+i.val) = counts[168+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_176 : ∀ i : Fin 8,
     counts[176+i.val]! + blockCount (176+i.val) = counts[176+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_184 : ∀ i : Fin 8,
     counts[184+i.val]! + blockCount (184+i.val) = counts[184+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_192 : ∀ i : Fin 8,
     counts[192+i.val]! + blockCount (192+i.val) = counts[192+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_200 : ∀ i : Fin 8,
     counts[200+i.val]! + blockCount (200+i.val) = counts[200+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_208 : ∀ i : Fin 8,
     counts[208+i.val]! + blockCount (208+i.val) = counts[208+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_216 : ∀ i : Fin 8,
     counts[216+i.val]! + blockCount (216+i.val) = counts[216+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_224 : ∀ i : Fin 8,
     counts[224+i.val]! + blockCount (224+i.val) = counts[224+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_232 : ∀ i : Fin 8,
     counts[232+i.val]! + blockCount (232+i.val) = counts[232+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_240 : ∀ i : Fin 8,
     counts[240+i.val]! + blockCount (240+i.val) = counts[240+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 35000 in
-set_option maxHeartbeats 12000000 in
 private theorem counts_check_248 : ∀ i : Fin 7,
     counts[248+i.val]! + blockCount (248+i.val) = counts[248+i.val+1]! := by
   decide +kernel
 
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 3000000 in
 private theorem counts_check (i : ℕ) (hi : i < 255) :
     counts[i]! + blockCount i = counts[i+1]! := by
   by_cases h0 : i < 8
@@ -550,7 +489,6 @@ private theorem counts_check (i : ℕ) (hi : i < 255) :
   have h := counts_check_248 ⟨i-248, by omega⟩
   simpa only [show 248+(i-248)=i by omega] using h
 
-set_option maxRecDepth 5000 in
 /-- The array values agree with the pinned definition. -/
 theorem count_at {i : ℕ} (hi : i ≤ 255) : a i = counts[i]! := by
   induction i with
@@ -579,8 +517,6 @@ private theorem certifiedSum_correct {j k : ℕ} (hk : k ≤ 255) :
   intro i hi
   rw [OMA.A38107Counts.count_at ((Finset.mem_Icc.mp hi).2.trans hk)]
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 12000000 in
 private theorem prefix_255 :
     (∑ i ∈ Finset.Icc 5 255, (1 : ℝ)/a i) < 92/100 := by
   rw [certifiedSum_correct (by decide : 255 ≤ 255)]
@@ -609,14 +545,10 @@ private theorem total_tail_5 (K : ℕ) : (∑ i ∈ Finset.Icc 5 K, (1 : ℝ)/a 
     _ < 92/100 + 20/255 := add_lt_add_of_lt_of_le prefix_255 (tail_256 K)
     _ < 1 := by norm_num
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 12000000 in
 private theorem crossing_3_before : (∑ i ∈ Finset.Icc 3 17, (1 : ℝ)/a i) ≤ 1 := by
   rw [certifiedSum_correct (by decide : 17 ≤ 255)]
   exact_mod_cast (show certifiedSum 3 17 ≤ 1 from by decide +kernel)
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 12000000 in
 private theorem crossing_3_after : 1 + 1/3000 ≤ (∑ i ∈ Finset.Icc 3 18, (1 : ℝ)/a i) := by
   rw [certifiedSum_correct (by decide : 18 ≤ 255)]
   calc
@@ -624,14 +556,10 @@ private theorem crossing_3_after : 1 + 1/3000 ≤ (∑ i ∈ Finset.Icc 3 18, (1
     _ ≤ _ := Rat.cast_le.mpr
       (show 1 + 1/3000 ≤ certifiedSum 3 18 from by decide +kernel)
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 12000000 in
 private theorem crossing_4_before : (∑ i ∈ Finset.Icc 4 73, (1 : ℝ)/a i) ≤ 1 := by
   rw [certifiedSum_correct (by decide : 73 ≤ 255)]
   exact_mod_cast (show certifiedSum 4 73 ≤ 1 from by decide +kernel)
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 12000000 in
 private theorem crossing_4_after : 1 + 1/3000 ≤ (∑ i ∈ Finset.Icc 4 74, (1 : ℝ)/a i) := by
   rw [certifiedSum_correct (by decide : 74 ≤ 255)]
   calc
@@ -645,3 +573,6 @@ theorem OMA.solution : OMA.R_OeisA38107_conjecture_R2.H1 :=
   ⟨fun K ↦ ⟨OMA.A38107Tail.total_tail_5 K, OMA.A38107Tail.tail_262144 K⟩,
     OMA.A38107Tail.crossing_3_before, OMA.A38107Tail.crossing_3_after,
     OMA.A38107Tail.crossing_4_before, OMA.A38107Tail.crossing_4_after⟩
+
+end
+end

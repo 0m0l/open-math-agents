@@ -1,76 +1,58 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 import OMAReductions.R_Erdos1135_erdos_1135_R2_H1_R3
 
--- Step Erdos1135.erdos_1135.R2.H1.R3.H1: hypothesis H1 of reduction Erdos1135.erdos_1135.R2.H1.R3
--- Credit: @shingokmg
+/-! Transfer the finite parity count from each residue to its entire congruence class. -/
 
-namespace OMA.Erdos1135Step
+open Finset
 
-def T (n : ℕ) : ℕ := if n % 2 = 0 then n / 2 else (3 * n + 1) / 2
+private def step (n : ℕ) := if n % 2 = 0 then n / 2 else (3 * n + 1) / 2
 
-lemma T_shift (m c x : ℕ) :
-    T (2 ^ (m + 1) * c + x) = 2 ^ m * (if x % 2 = 0 then c else 3 * c) + T x := by
-  have e1 : 2 ^ (m + 1) * c = 2 * (2 ^ m * c) := by ring
-  have e2 : 2 ^ m * (3 * c) = 3 * (2 ^ m * c) := by ring
-  rw [e1]
-  unfold T
-  by_cases h : x % 2 = 0
-  · rw [if_pos h, if_pos h]
-    generalize 2 ^ m * c = y
-    rw [if_pos (by omega)]
-    omega
-  · rw [if_neg h, if_neg h, e2]
-    generalize 2 ^ m * c = y
-    rw [if_neg (by omega)]
-    omega
+private lemma halve {a b m : ℕ} (h : a ≡ b [MOD 2 * m]) :
+    a / 2 ≡ b / 2 [MOD m] := by
+  unfold Nat.ModEq at *
+  simpa only [Nat.mod_mul_right_div_self] using congrArg (fun x : ℕ => x / 2) h
 
-lemma iter_shift (q r : ℕ) : ∀ i, i ≤ 8 →
-    ∃ c, T^[i] (256 * q + r) = 2 ^ (8 - i) * c + T^[i] r := by
-  intro i
-  induction i with
-  | zero => intro _; exact ⟨q, by simp⟩
+private lemma step_congr {a b m : ℕ} (h : a ≡ b [MOD 2 * m]) :
+    step a ≡ step b [MOD m] := by
+  have hp : a % 2 = b % 2 := h.of_dvd ⟨m, rfl⟩
+  unfold step
+  rw [hp]
+  split
+  · exact halve h
+  · exact halve ((h.mul_left 3).add (Nat.ModEq.refl 1))
+
+private lemma parity_congr (i a b : ℕ) (h : a ≡ b [MOD 2 ^ (i + 1)]) :
+    step^[i] a % 2 = step^[i] b % 2 := by
+  induction i generalizing a b with
+  | zero => exact h
   | succ i ih =>
-    intro hi
-    obtain ⟨c, hc⟩ := ih (by omega)
-    refine ⟨if T^[i] r % 2 = 0 then c else 3 * c, ?_⟩
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', hc]
-    have : 8 - i = (8 - (i + 1)) + 1 := by omega
-    rw [this, T_shift]
+    simp only [Function.iterate_succ_apply]
+    apply ih
+    apply step_congr
+    simpa only [pow_succ'] using h
 
-lemma parity_eq (q r i : ℕ) (hi : i < 8) :
-    T^[i] (256 * q + r) % 2 = T^[i] r % 2 := by
-  obtain ⟨c, hc⟩ := iter_shift q r i (by omega)
-  rw [hc]
-  have : 8 - i = (7 - i) + 1 := by omega
-  rw [this, pow_succ, mul_assoc, mul_left_comm]
-  generalize 2 ^ (7 - i) * c = y
-  omega
+private def survivors : List ℕ :=
+  [27, 31, 47, 63, 71, 91, 103, 111, 127, 155, 159, 167, 191, 207, 223, 231, 239, 251, 255]
 
-lemma card_eq (q r k : ℕ) (hk : k ≤ 8) :
-    ((Finset.range k).filter fun i => T^[i] (256 * q + r) % 2 = 1).card =
-      ((Finset.range k).filter fun i => T^[i] r % 2 = 1).card := by
-  congr 1
-  apply Finset.filter_congr
-  intro i hi
-  rw [Finset.mem_range] at hi
-  rw [parity_eq q r i (by omega)]
+private def countOdd (n k : ℕ) := ((range k).filter fun i => step^[i] n % 2 = 1).card
 
-lemma base : ∀ r < 256, r % 4 = 3 →
-    r ∉ ([27, 31, 47, 63, 71, 91, 103, 111, 127, 155, 159, 167, 191, 207, 223, 231, 239,
-      251, 255] : List ℕ) →
-    ∃ k ∈ Finset.range 9, 1 ≤ k ∧
-      27 * ((Finset.range k).filter fun i => T^[i] r % 2 = 1).card ≤ 17 * k := by
-  decide +kernel
+set_option maxRecDepth 8192 in
+private lemma checkElim45 : ∀ r : Fin 256, r.val % 4 = 3 → r.val ∉ survivors →
+    ∃ k : Fin 9, 1 ≤ k.val ∧ 27 * countOdd r.val k.val ≤ 17 * k.val := by decide
 
-end OMA.Erdos1135Step
-
-open OMA.Erdos1135Step in
 theorem OMA.solution : OMA.R_Erdos1135_erdos_1135_R2_H1_R3.H1 := by
-  show ∀ n : ℕ, n % 4 = 3 → _ → _
-  intro n hn hm
-  have hr : n = 256 * (n / 256) + n % 256 := by omega
-  obtain ⟨k, hk9, hk1, hk⟩ := base (n % 256) (Nat.mod_lt _ (by norm_num)) (by omega) hm
-  rw [Finset.mem_range] at hk9
-  refine ⟨k, hk1, by omega, ?_⟩
-  have e : (fun n : ℕ => if n % 2 = 0 then n / 2 else (3 * n + 1) / 2) = T := rfl
-  rw [e, hr, card_eq _ _ _ (by omega)]
-  simpa [Nat.mod_mod] using hk
+  intro n hr hm
+  let r : Fin 256 := ⟨n % 256, Nat.mod_lt _ (by decide)⟩
+  have hr4 : r.val % 4 = 3 := by dsimp [r]; omega
+  obtain ⟨k, hk, hs⟩ := checkElim45 r hr4 hm
+  have h8 : k.val ≤ 8 := by have := k.isLt; omega
+  refine ⟨k.val, hk, h8, ?_⟩
+  change 27 * countOdd n k.val ≤ 17 * k.val
+  suffices he : countOdd n k.val = countOdd r.val k.val by rw [he]; exact hs
+  unfold countOdd
+  apply congrArg Finset.card
+  apply filter_congr
+  intro i hi
+  have hi8 : i + 1 ≤ 8 := by have := mem_range.mp hi; omega
+  have hd : 2 ^ (i + 1) ∣ (256 : ℕ) := pow_dvd_pow 2 hi8
+  rw [parity_congr i n r.val ((Nat.mod_modEq n 256).symm.of_dvd hd)]

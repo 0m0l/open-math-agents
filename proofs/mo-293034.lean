@@ -1,62 +1,54 @@
 import OMAStatements.S_mo_293034
 import Mathlib
 
-namespace OMA.Aux293034
-open Polynomial
-
-lemma final (d e a : ℂ) (n : ℕ) (hd : d ≠ 0) :
-    (-d) ^ n * ((-e / d) ^ n + a) = e ^ n + (-1) ^ n * a * d ^ n := by
-  have h1 : (-d) * (-e / d) = e := by
-    field_simp
-  rw [mul_add, ← mul_pow, h1, neg_pow d]
-  ring
-
-lemma prod_lin (f : ℂ[X]) (hs : f.Splits) (hm : f.Monic) (d e : ℂ) (hd : d ≠ 0) :
-    (f.roots.map (fun r => d * r + e)).prod = (-d) ^ f.natDegree * eval (-e / d) f := by
-  have h4 : f.roots.map (fun r => d * r + e)
-      = f.roots.map (fun r => (-d) * ((-e / d) - r)) := by
-    apply Multiset.map_congr rfl
-    intro r _
-    field_simp
-    ring
-  rw [h4, Multiset.prod_map_mul, Multiset.map_const', Multiset.prod_replicate,
-    ← hs.natDegree_eq_card_roots, ← hs.eval_eq_prod_roots_of_monic hm]
-
-lemma key (a b c : ℂ) (n u v : ℕ) (hn : 0 < n) :
-    (X ^ n + C a : ℂ[X]).resultant (X ^ (n * u + 1) + C b * X ^ (n * v) + C c) =
-      (b * (-a) ^ v + c) ^ n + (-1) ^ n * a * ((-a) ^ u) ^ n := by
-  have hsplit : (X ^ n + C a : ℂ[X]).Splits := IsAlgClosed.splits _
-  have hmonic : (X ^ n + C a : ℂ[X]).Monic := monic_X_pow_add_C a hn.ne'
-  have hdeg : (X ^ n + C a : ℂ[X]).natDegree = n := natDegree_X_pow_add_C
-  have h1 := resultant_eq_prod_eval (X ^ n + C a : ℂ[X])
-    (X ^ (n * u + 1) + C b * X ^ (n * v) + C c) _ le_rfl hsplit
-  rw [hmonic.leadingCoeff, one_pow, one_mul] at h1
-  rw [h1]
-  have hroot : ∀ r ∈ (X ^ n + C a : ℂ[X]).roots, r ^ n = -a := by
-    intro r hr
-    have h := (mem_roots hmonic.ne_zero).mp hr
-    simp only [IsRoot, eval_add, eval_pow, eval_X, eval_C] at h
-    linear_combination h
-  have h3 : (X ^ n + C a : ℂ[X]).roots.map
-        (X ^ (n * u + 1) + C b * X ^ (n * v) + C c : ℂ[X]).eval
-      = (X ^ n + C a : ℂ[X]).roots.map (fun r => (-a) ^ u * r + (b * (-a) ^ v + c)) := by
-    apply Multiset.map_congr rfl
-    intro r hr
-    have hr' := hroot r hr
-    simp only [eval_add, eval_mul, eval_pow, eval_X, eval_C]
-    rw [pow_succ, pow_mul, pow_mul, hr']
-    ring
-  rw [h3]
-  by_cases hd : (-a) ^ u = 0
-  · rw [hd]
-    simp only [zero_mul, zero_add, zero_pow hn.ne', mul_zero, add_zero]
-    rw [Multiset.map_const', Multiset.prod_replicate, ← hsplit.natDegree_eq_card_roots, hdeg]
-  · rw [prod_lin _ hsplit hmonic _ _ hd, hdeg]
-    simp only [eval_add, eval_pow, eval_X, eval_C]
-    exact final _ _ _ _ hd
-
-end OMA.Aux293034
-
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_293034.main := by
-  intro a b c n u v hn d e
-  exact OMA.Aux293034.key a b c n u v hn
+  intro a b c n u v hn
+  simp only
+  set f : ℂ[X] := X ^ n + C a with hfdef
+  set g : ℂ[X] := X ^ (n * u + 1) + C b * X ^ (n * v) + C c with hgdef
+  have hfm : f.Monic := monic_X_pow_add_C a hn.ne'
+  have hfd : f.natDegree = n := natDegree_X_pow_add_C
+  have hsp : f.Splits := IsAlgClosed.splits f
+  have hres := resultant_eq_prod_eval f g g.natDegree le_rfl hsp
+  rw [hfm.leadingCoeff, one_pow, one_mul] at hres
+  rw [hres]
+  have hcard : Multiset.card f.roots = n := by
+    rw [← hfd]; exact (hsp.natDegree_eq_card_roots).symm
+  have hroot : ∀ α ∈ f.roots, α ^ n = -a := by
+    intro α hα
+    have := (mem_roots hfm.ne_zero).1 hα
+    simp [f] at this
+    linear_combination this
+  have hev : f.roots.map g.eval = f.roots.map (fun α => (-a) ^ u * α + (b * (-a) ^ v + c)) := by
+    apply Multiset.map_congr rfl
+    intro α hα
+    have h := hroot α hα
+    simp only [g, eval_add, eval_mul, eval_pow, eval_X, eval_C]
+    rw [pow_succ, pow_mul, pow_mul, h]
+    ring
+  rw [hev]
+  have hprod : (f.roots.map (fun α => X - C α)).prod = f := by
+    exact (Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq hfm (by rw [hcard, hfd]))
+  have hevx : ∀ x : ℂ, (f.roots.map (fun α => x - α)).prod = x ^ n + a := by
+    intro x
+    have := congrArg (eval x) hprod
+    rw [eval_multiset_prod, Multiset.map_map] at this
+    simp only [f, Function.comp_def, eval_sub, eval_X, eval_C, eval_add, eval_pow] at this
+    exact this
+  set d := (-a) ^ u
+  set e := b * (-a) ^ v + c
+  by_cases hd : d = 0
+  · simp only [hd, zero_mul, zero_add, Multiset.map_const', Multiset.prod_replicate, hcard]
+    rw [zero_pow hn.ne']
+    ring
+  · have : f.roots.map (fun α => d * α + e) =
+        f.roots.map (fun α => (-d) * ((-e / d) - α)) := by
+      apply Multiset.map_congr rfl
+      intro α _
+      field_simp
+      ring
+    rw [this, Multiset.prod_map_mul, Multiset.map_const', Multiset.prod_replicate, hcard, hevx]
+    have hde : (-d) * (-e / d) = e := by field_simp
+    rw [mul_add, ← mul_pow, hde, neg_pow d]
+    ring

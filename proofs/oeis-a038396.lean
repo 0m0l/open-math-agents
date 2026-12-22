@@ -23,10 +23,9 @@ theorem a_mod (n : ℕ) : a (n + 1) % 4 = 2 := by
   | zero => rfl
   | succ n ih =>
     rw [a_succ_succ]
-    have hpos : a (n + 1) ≠ 0 := by omega
     have hL : (Nat.digits 10 (a (n + 1))).length ≠ 0 := by
-      intro h
-      exact hpos (Nat.digits_eq_nil_iff_eq_zero.mp (List.length_eq_zero_iff.mp h))
+      rw [ne_eq, List.length_eq_zero_iff, Nat.digits_eq_nil_iff_eq_zero]
+      omega
     obtain ⟨L, hLe⟩ := Nat.exists_eq_succ_of_ne_zero hL
     rw [hLe, pow_succ]
     have : 2 * (n + 1 + 1) * (10 ^ L * 10) = 4 * ((n + 1 + 1) * 10 ^ L * 5) := by ring
@@ -35,19 +34,21 @@ theorem a_mod (n : ℕ) : a (n + 1) % 4 = 2 := by
 
 theorem pow_mod_ne (m k : ℕ) (hk : 1 < k) : m ^ k % 4 ≠ 2 := by
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
-  rcases Nat.even_or_odd m with ⟨c, hc⟩ | hodd
-  · have : m ^ (j + 2) = 4 * (c * c * m ^ j) := by
-      subst hc; ring
+  rcases Nat.even_or_odd m with ⟨c, rfl⟩ | hodd
+  · have : (c + c) ^ (j + 2) = 4 * (c * c * (c + c) ^ j) := by ring
     rw [this]; omega
   · have h := Nat.odd_iff.mp (hodd.pow (n := j + 2))
     omega
 
 end OMA.A038396Proof
 
+open OMA.A038396Proof
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a038396.main := by
   intro n hn
   rintro ⟨m, k, _, hk, h⟩
   obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
-  have h1 := OMA.A038396Proof.a_mod j
+  have h1 := a_mod j
   rw [h] at h1
-  exact OMA.A038396Proof.pow_mod_ne m k hk h1
+  exact pow_mod_ne m k hk h1
+

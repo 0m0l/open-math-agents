@@ -1,234 +1,176 @@
 import OMAStatements.S_arxiv_2403_19804
-import Mathlib
 
-namespace OMA.P_arxiv_2403_19804
+namespace OMA.S_arxiv_2403_19804
+end OMA.S_arxiv_2403_19804
 
-open OMA.S_arxiv_2403_19804
+namespace OMA.S_arxiv_2403_19804
+end OMA.S_arxiv_2403_19804
 
-def ok (ν : ℕ) : ℕ → ℕ → List ℕ → Prop
-  | _, _, [] => True
-  | η, a, b :: l => ν ≤ b ∧ (if Even η then b < a else b ≤ a) ∧ ok ν (η + 1) b l
+namespace OMA.S_arxiv_2403_19804
+end OMA.S_arxiv_2403_19804
 
-def T (ν η a : ℕ) : Set (List ℕ) := {t | ok ν η a t}
+namespace OMA.S_arxiv_2403_19804
+def tails (ν : ℕ) : ℕ → Finset (List ℕ)
+  | 0 => {[]}
+  | 1 => {[], [ν]}
+  | k+2 => tails ν k ∪ (tails ν (k+1)).image (List.cons (ν + (k+1)/2))
+end OMA.S_arxiv_2403_19804
 
-lemma ok_le (ν : ℕ) : ∀ (t : List ℕ) (η a : ℕ), ok ν η a t → ∀ m ∈ t, ν ≤ m ∧ m ≤ a
-  | [], _, _, _ => by simp
-  | b :: l, η, a, h => by
-    obtain ⟨h1, h2, h3⟩ := h
-    have hb : b ≤ a := by split_ifs at h2 <;> omega
-    have ih := ok_le ν l (η + 1) b h3
-    intro m hm
-    simp only [List.mem_cons] at hm
-    rcases hm with rfl | hm
-    · exact ⟨h1, hb⟩
-    · have := ih m hm; omega
+namespace OMA.S_arxiv_2403_19804
+def ValidTail (ν : ℕ) (k : ℕ) : List ℕ → Prop
+  | [] => True
+  | x::xs => ν ≤ x ∧ 2*(x-ν) + 2 ≤ k + k%2 ∧ ValidTail ν (2*(x-ν) + (1-k%2)) xs
+end OMA.S_arxiv_2403_19804
 
-lemma ok_length (ν : ℕ) : ∀ (t : List ℕ) (η a : ℕ), ν ≤ a → ok ν η a t →
-    t.length + (if Even η then 1 else 0) ≤ 2 * (a - ν) + 1
-  | [], η, a, _, _ => by split_ifs <;> simp
-  | b :: l, η, a, _, h => by
-    obtain ⟨h1, h2, h3⟩ := h
-    have ih := ok_length ν l (η + 1) b h1 h3
-    simp only [List.length_cons]
-    by_cases he : Even η
-    · have he' : ¬ Even (η + 1) := by rw [Nat.even_add_one]; exact not_not.mpr he
-      rw [if_pos he] at h2 ⊢; rw [if_neg he'] at ih; omega
-    · have he' : Even (η + 1) := by rw [Nat.even_add_one]; exact he
-      rw [if_neg he] at h2 ⊢; rw [if_pos he'] at ih; omega
+namespace OMA.S_arxiv_2403_19804
+lemma tails_nil (ν k : ℕ) : [] ∈ tails ν k := by
+  induction k using Nat.twoStepInduction with
+  | zero => simp [tails]
+  | one => simp [tails]
+  | more k ih _ => exact Finset.mem_union_left _ ih
+end OMA.S_arxiv_2403_19804
 
-lemma chain_iff (ν : ℕ) : ∀ (t : List ℕ) (η a : ℕ),
-    ((∀ m ∈ t, ν ≤ m) ∧ ∀ i (h : i + 1 < (a :: t).length),
-      if Even (i + η) then (a :: t)[i + 1] < (a :: t)[i] else (a :: t)[i + 1] ≤ (a :: t)[i])
-      ↔ ok ν η a t
-  | [], η, a => by simp [ok]
-  | b :: l, η, a => by
-    have ih := chain_iff ν l (η + 1) b
-    simp only [ok]
-    rw [← ih]
-    constructor
-    · rintro ⟨hm, hi⟩
-      refine ⟨hm b (by simp), ?_, fun m hm' => hm m (by simp [hm']), ?_⟩
-      · have := hi 0 (by simp)
-        simpa using this
-      · intro i hi'
-        have := hi (i + 1) (by simp at hi' ⊢; omega)
-        have e : i + 1 + η = i + (η + 1) := by ring
-        rw [e] at this
-        simpa using this
-    · rintro ⟨hb, h0, hm, hi⟩
-      refine ⟨?_, ?_⟩
-      · intro m hm'
-        simp only [List.mem_cons] at hm'
-        rcases hm' with rfl | hm'
-        · exact hb
-        · exact hm m hm'
-      · intro i hi'
-        cases i with
-        | zero => simpa using h0
-        | succ i =>
-          have := hi i (by simp at hi' ⊢; omega)
-          have e : i + 1 + η = i + (η + 1) := by ring
-          rw [e]
-          simpa using this
+namespace OMA.S_arxiv_2403_19804
+end OMA.S_arxiv_2403_19804
 
-lemma F_eq (n ν μ η : ℕ) (hν : 1 ≤ ν) (hνμ : ν ≤ μ) (hμ : μ ≤ n) :
-    F n ν μ η = List.cons μ '' T ν η μ := by
-  ext l
+namespace OMA.S_arxiv_2403_19804
+end OMA.S_arxiv_2403_19804
+
+open OMA.S_arxiv_2403_19804 in
+theorem tails_head_bound (ν k x : ℕ) (xs : List ℕ) (h : x :: xs ∈ tails ν k) : x < ν + (k+1)/2 := by
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    match k with
+    | 0 => simp [tails] at h
+    | 1 => simp [tails] at h; omega
+    | k+2 =>
+      simp only [tails, Finset.mem_union, Finset.mem_image, List.cons.injEq] at h
+      rcases h with h|⟨_,_,hx,_⟩
+      · have := ih k (by omega) h; omega
+      · omega
+
+open OMA.S_arxiv_2403_19804 in
+theorem tails_card (ν k : ℕ) : (tails ν k).card = Nat.fib (k+2) := by
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    match k with
+    | 0 => simp [tails]
+    | 1 => simp [tails, Nat.fib_add_two]
+    | k+2 =>
+      have hd : Disjoint (tails ν k) ((tails ν (k+1)).image (List.cons (ν+(k+1)/2))) := by
+        rw [Finset.disjoint_left]; intro l hl hh
+        obtain ⟨xs,_,rfl⟩ := Finset.mem_image.mp hh
+        have := tails_head_bound _ _ _ _ hl; omega
+      rw [tails, Finset.card_union_of_disjoint hd, Finset.card_image_of_injective _ List.cons_injective,
+        ih k (by omega), ih (k+1) (by omega), Nat.fib_add_two (n := k+2)]
+
+def omaSteps (η : ℕ) (l : List ℕ) := ∀ i (h : i+1 < l.length), if Even (i+η) then l[i+1] < l[i] else l[i+1] ≤ l[i]
+
+theorem omaSteps_cons (η a b : ℕ) (xs : List ℕ) : omaSteps η (a::b::xs) ↔
+    (if Even η then b<a else b≤a) ∧ omaSteps (η+1) (b::xs) := by
   constructor
-  · rintro ⟨h1, h2, h3, h4, h5⟩
-    cases l with
-    | nil => simp at h1
-    | cons a t =>
-      simp only [List.head?_cons, Option.some.injEq] at h3
-      subst h3
-      refine ⟨t, ?_, rfl⟩
-      exact (chain_iff ν t η a).1 ⟨fun m hm => (h4 m (by simp [hm])).1, h5⟩
-  · rintro ⟨t, ht, rfl⟩
-    have ht' : ok ν η μ t := ht
-    have hok := (chain_iff ν t η μ).2 ht'
-    have hle := ok_le ν t η μ ht'
-    have hlen := ok_length ν t η μ hνμ ht'
-    refine ⟨by simp, ?_, by simp, ?_, hok.2⟩
-    · simp only [List.length_cons]
-      split_ifs at hlen <;> omega
-    · intro m hm
-      simp only [List.mem_cons] at hm
-      rcases hm with rfl | hm
-      · exact ⟨hνμ, le_rfl⟩
-      · exact hle m hm
+  · intro h
+    refine ⟨?_, ?_⟩
+    · simpa using h 0 (by simp)
+    · intro i hi
+      simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h (i+1) (by simpa using hi)
+  · rintro ⟨h,hs⟩ (_|i) hi
+    · simpa using h
+    · have ht := hs i (by simpa using hi)
+      rw [show i+1+η = i+(η+1) by omega]
+      exact ht
 
-lemma T_base_even (ν η : ℕ) (he : Even η) : T ν η ν = {[]} := by
-  ext t
-  cases t with
-  | nil => simp [T, ok]
-  | cons b l =>
-    simp only [T, Set.mem_ofPred_eq, ok, if_pos he, Set.mem_singleton_iff, List.cons_ne_nil,
-      iff_false]
-    rintro ⟨h1, h2, _⟩
-    omega
+open OMA.S_arxiv_2403_19804 in
+theorem validTail_length {ν k : ℕ} {xs : List ℕ} (hv : ValidTail ν k xs) : xs.length ≤ k := by
+  induction xs generalizing k with
+  | nil => simp
+  | cons x xs ih =>
+    obtain ⟨h1,h2,h3⟩ := hv
+    have := ih h3
+    simp only [List.length_cons]; omega
 
-lemma T_base_odd (ν η : ℕ) (he : ¬ Even η) : T ν η ν = {[], [ν]} := by
-  have he' : Even (η + 1) := by rw [Nat.even_add_one]; exact he
-  ext t
-  cases t with
-  | nil => simp [T, ok]
-  | cons b l =>
-    simp only [T, Set.mem_ofPred_eq, ok, if_neg he, Set.mem_insert_iff, Set.mem_singleton_iff,
-      List.cons_ne_nil, false_or, List.cons.injEq]
-    constructor
-    · rintro ⟨h1, h2, h3⟩
-      refine ⟨by omega, ?_⟩
-      cases l with
-      | nil => rfl
-      | cons c l' =>
-        simp only [ok, if_pos he'] at h3
-        omega
-    · rintro ⟨rfl, rfl⟩
-      simp [ok]
+theorem omaSteps_le (a η : ℕ) (xs : List ℕ) (hs : omaSteps η (a::xs)) : ∀ x ∈ xs, x ≤ a := by
+ induction xs generalizing a η with
+ | nil => simp
+ | cons b bs ih =>
+   rw [omaSteps_cons] at hs
+   have hb : b ≤ a := by have := hs.1; split at this <;> omega
+   simp only [List.forall_mem_cons]
+   exact ⟨hb, fun x hx => le_trans (ih b (η+1) hs.2 x hx) hb⟩
 
-lemma T_step_even (ν η a : ℕ) (he : Even η) (ha : ν ≤ a) :
-    T ν η (a + 1) = T ν η a ∪ List.cons a '' T ν (η + 1) a := by
-  ext t
-  cases t with
-  | nil => simp [T, ok]
-  | cons b l =>
-    simp only [T, Set.mem_union, Set.mem_ofPred_eq, ok, if_pos he, Set.mem_image,
-      List.cons.injEq]
-    constructor
-    · rintro ⟨h1, h2, h3⟩
-      by_cases hb : b < a
-      · exact Or.inl ⟨h1, hb, h3⟩
-      · have : b = a := by omega
-        subst this
-        exact Or.inr ⟨l, h3, rfl, rfl⟩
-    · rintro (⟨h1, h2, h3⟩ | ⟨x, hx, rfl, rfl⟩)
-      · exact ⟨h1, by omega, h3⟩
-      · exact ⟨ha, by omega, hx⟩
+open OMA.S_arxiv_2403_19804 in
+theorem validSteps (ν a η : ℕ) (xs : List ℕ) (ha : ν ≤ a) :
+ ValidTail ν (2*(a-ν)+η%2) xs ↔ (∀ x ∈ xs, ν ≤ x ∧ x ≤ a) ∧ omaSteps η (a::xs) := by
+ induction xs generalizing a η with
+ | nil => simp [ValidTail, omaSteps]
+ | cons b bs ih =>
+   rw [ValidTail, omaSteps_cons]
+   have hp : (2*(a-ν)+η%2)%2 = η%2 := by omega
+   rw [hp, show 1-η%2 = (η+1)%2 by omega]
+   by_cases hb : ν ≤ b
+   · rw [ih b (η+1) hb]
+     simp only [List.forall_mem_cons, Nat.even_iff]
+     constructor
+     · rintro ⟨_, h, hbs, hs⟩
+       refine ⟨⟨⟨hb, by omega⟩, fun x hx => ⟨(hbs x hx).1, by have := (hbs x hx).2; omega⟩⟩, ?_, hs⟩
+       split <;> omega
+     · rintro ⟨⟨⟨_, hba⟩, hbs⟩, hh, hs⟩
+       refine ⟨hb, ?_, fun x hx => ⟨(hbs x hx).1, omaSteps_le _ _ _ hs x hx⟩, hs⟩
+       split at hh <;> omega
+   · simp [hb]
 
-lemma T_step_odd (ν η a : ℕ) (he : ¬ Even η) (ha : ν ≤ a) :
-    T ν η (a + 1) = T ν η a ∪ List.cons (a + 1) '' T ν (η + 1) (a + 1) := by
-  ext t
-  cases t with
-  | nil => simp [T, ok]
-  | cons b l =>
-    simp only [T, Set.mem_union, Set.mem_ofPred_eq, ok, if_neg he, Set.mem_image,
-      List.cons.injEq]
-    constructor
-    · rintro ⟨h1, h2, h3⟩
-      by_cases hb : b ≤ a
-      · exact Or.inl ⟨h1, hb, h3⟩
-      · have : b = a + 1 := by omega
-        subst this
-        exact Or.inr ⟨l, h3, rfl, rfl⟩
-    · rintro (⟨h1, h2, h3⟩ | ⟨x, hx, rfl, rfl⟩)
-      · exact ⟨h1, by omega, h3⟩
-      · exact ⟨by omega, le_rfl, hx⟩
+open OMA.S_arxiv_2403_19804 in
+theorem tailMemV (ν k : ℕ) (xs : List ℕ) : xs ∈ tails ν k ↔ ValidTail ν k xs := by
+ induction k using Nat.strong_induction_on generalizing xs with
+ | h k ih =>
+   cases xs with
+   | nil => simp [tails_nil, ValidTail]
+   | cons x xs =>
+     match k with
+     | 0 => simp [tails, ValidTail]
+     | 1 =>
+       simp only [tails, Finset.mem_insert, Finset.mem_singleton, List.cons_ne_nil, false_or, List.cons.injEq, ValidTail]
+       constructor
+       · rintro ⟨rfl,rfl⟩; simp [ValidTail]
+       · rintro ⟨h1,h2,h3⟩
+         have he : x = ν := by omega
+         subst x
+         cases xs with
+         | nil => simp
+         | cons y ys => simp [ValidTail] at h3
+     | k+2 =>
+       rw [tails, Finset.mem_union, ih k (by omega)]
+       simp only [Finset.mem_image, List.cons.injEq, ValidTail]
+       have hp : (k+2)%2 = k%2 := by omega
+       rw [hp]
+       constructor
+       · rintro (⟨h1,h2,h3⟩|⟨ys,hy,hx,rfl⟩)
+         · exact ⟨h1, by omega,h3⟩
+         · refine ⟨by omega, by omega, ?_⟩
+           rw [show 2*(x-ν)+(1-k%2) = k+1 by omega]; exact (ih _ (by omega) _).mp hy
+       · rintro ⟨h1,h2,h3⟩
+         by_cases hh : 2*(x-ν)+2 ≤ k+k%2
+         · exact Or.inl ⟨h1,hh,h3⟩
+         · right; refine ⟨xs, ?_, by omega, rfl⟩
+           apply (ih (k+1) (by omega) xs).mpr
+           rwa [show k+1 = 2*(x-ν)+(1-k%2) by omega]
 
-lemma disj_even (ν η a : ℕ) (he : Even η) :
-    Disjoint (T ν η a) (List.cons a '' T ν (η + 1) a) := by
-  rw [Set.disjoint_left]
-  rintro t ht ⟨x, _, rfl⟩
-  have h : ok ν η a (a :: x) := ht
-  simp only [ok, if_pos he] at h
-  omega
+open OMA.S_arxiv_2403_19804 in
+theorem F_tail_image (n ν μ η : ℕ) (hν : 1 ≤ ν) (ha : ν ≤ μ) (hn : μ ≤ n) : F n ν μ η =
+ List.cons μ '' (↑(tails ν (2*(μ-ν)+η%2)) : Set (List ℕ)) := by
+ ext l
+ constructor
+ · rintro ⟨_,_,hh,hb,hs⟩
+   obtain ⟨xs,rfl⟩ := List.head?_eq_some_iff.mp hh
+   refine ⟨xs, (tailMemV ..).mpr ((validSteps ν μ η xs ha).mpr ⟨?_,hs⟩),rfl⟩
+   exact fun x hx => hb x (List.mem_cons_of_mem _ hx)
+ · rintro ⟨xs,hxs,rfl⟩
+   have hv := (tailMemV ν (2*(μ-ν)+η%2) xs).mp hxs
+   obtain ⟨hb,hs⟩ := (validSteps ν μ η xs ha).mp hv
+   have hl := validTail_length hv
+   exact ⟨by simp, by simp only [List.length_cons]; omega, rfl, by simpa using And.intro (And.intro ha (le_refl μ)) hb, hs⟩
 
-lemma disj_odd (ν η a : ℕ) (he : ¬ Even η) :
-    Disjoint (T ν η a) (List.cons (a + 1) '' T ν (η + 1) (a + 1)) := by
-  rw [Set.disjoint_left]
-  rintro t ht ⟨x, _, rfl⟩
-  have h : ok ν η a ((a + 1) :: x) := ht
-  simp only [ok, if_neg he] at h
-  omega
-
-lemma fin_of (s : Set (List ℕ)) (k : ℕ) (h : s.ncard = Nat.fib (k + 1)) : s.Finite :=
-  Set.finite_of_ncard_ne_zero (by rw [h]; exact (Nat.fib_pos.mpr (by omega)).ne')
-
-lemma count (ν : ℕ) : ∀ k : ℕ,
-    (∀ η, Even η → (T ν η (ν + k)).ncard = Nat.fib (2 * k + 2)) ∧
-    (∀ η, ¬ Even η → (T ν η (ν + k)).ncard = Nat.fib (2 * k + 3))
-  | 0 => by
-    refine ⟨fun η he => ?_, fun η he => ?_⟩
-    · rw [Nat.add_zero, T_base_even ν η he]
-      simp
-    · rw [Nat.add_zero, T_base_odd ν η he]
-      rw [Set.ncard_pair (by simp)]
-      rfl
-  | k + 1 => by
-    obtain ⟨ihe, iho⟩ := count ν k
-    have hev : ∀ η, Even η → (T ν η (ν + (k + 1))).ncard = Nat.fib (2 * (k + 1) + 2) := by
-      intro η he
-      have ho : ¬ Even (η + 1) := by rw [Nat.even_add_one]; exact not_not.mpr he
-      have h1 := ihe η he
-      have h2 := iho (η + 1) ho
-      rw [show ν + (k + 1) = ν + k + 1 by ring, T_step_even ν η (ν + k) he (by omega),
-        Set.ncard_union_eq (disj_even ν η (ν + k) he) (fin_of _ (2 * k + 1) h1)
-          ((fin_of _ (2 * k + 2) h2).image _),
-        Set.ncard_image_of_injective _ List.cons_injective, h1, h2,
-        show 2 * (k + 1) + 2 = (2 * k + 2) + 2 by ring, Nat.fib_add_two (n := 2 * k + 2)]
-    refine ⟨hev, fun η he => ?_⟩
-    have hE : Even (η + 1) := by rw [Nat.even_add_one]; exact he
-    have h1 := iho η he
-    have h2 := hev (η + 1) hE
-    have h2' : (T ν (η + 1) (ν + k + 1)).ncard = Nat.fib (2 * (k + 1) + 2) := by
-      rw [← h2]
-      rfl
-    rw [show ν + (k + 1) = ν + k + 1 by ring, T_step_odd ν η (ν + k) he (by omega),
-      Set.ncard_union_eq (disj_odd ν η (ν + k) he) (fin_of _ (2 * k + 2) h1)
-        ((fin_of _ (2 * k + 3) h2').image _),
-      Set.ncard_image_of_injective _ List.cons_injective, h1, h2',
-      show 2 * (k + 1) + 3 = (2 * k + 3) + 2 by ring, Nat.fib_add_two (n := 2 * k + 3),
-      show 2 * (k + 1) + 2 = 2 * k + 3 + 1 by ring]
-
-theorem solution_main : type_of% @OMA.S_arxiv_2403_19804.main := by
-  intro n ν μ h1 h2 h3
-  obtain ⟨k, rfl⟩ : ∃ k, μ = ν + k := ⟨μ - ν, by omega⟩
-  have hk : ν + k - ν = k := by omega
-  rw [F_eq n ν (ν + k) 1 h1 h2 h3, F_eq n ν (ν + k) 2 h1 h2 h3,
-    Set.ncard_image_of_injective _ List.cons_injective,
-    Set.ncard_image_of_injective _ List.cons_injective, hk]
-  exact ⟨(count ν k).2 1 (by decide), (count ν k).1 2 (by decide)⟩
-
-end OMA.P_arxiv_2403_19804
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2403_19804.main :=
-  OMA.P_arxiv_2403_19804.solution_main
+open OMA.S_arxiv_2403_19804 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2403_19804.main := by
+ intro n ν μ hν ha hn
+ constructor <;> rw [F_tail_image _ _ _ _ hν ha hn, Set.ncard_image_of_injective _ List.cons_injective, Set.ncard_coe_finset, tails_card] <;> rfl

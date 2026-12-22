@@ -9,9 +9,7 @@ def bump {n : ℕ} (i : Fin n) : Fin n → ℕ := fun j => if j = i then 1 else 
 
 theorem bi (n : ℕ) : Function.Injective (bump (n := n)) := by
   intro i j h
-  by_contra hn
-  have hh := congrFun h i
-  simp [bump, hn] at hh
+  simpa [bump] using congrFun h i
 
 theorem ul {n m k : ℕ} (row : Fin (k+1) ↪ Fin n)
     (col : Fin (k+1) ↪ MultiIndex n (m+1)) :
@@ -60,19 +58,13 @@ theorem en {n m : ℕ} (k : ℕ) :
     let A := ev row col c
     let B := ev row col c'
     have hk (i j : Fin (k+1)) (h : i ≠ i₀ ∨ j ≠ j₀) : B i j = A i j := by
-      have hne : raiseIndex (col j) (row i) ≠ μ := fun he => by
-        obtain ⟨hi,hj⟩ := hu i j he
-        exact h.elim (fun hn => hn hi) (fun hn => hn hj)
-      change _ * c' _ = _ * c _
-      simp only [c', Function.update_of_ne hne]
+      have hne : raiseIndex (col j) (row i) ≠ μ := fun he =>
+        h.elim (fun hn => hn (hu i j he).1) (fun hn => hn (hu i j he).2)
+      simp [A, B, ev, c', hne]
     have hs (j : Fin (k+1)) :
         B.submatrix i₀.succAbove j.succAbove = A.submatrix i₀.succAbove j.succAbove := by
       ext i l
       exact hk _ _ (Or.inl (Fin.succAbove_ne _ _))
-    have he' : B i₀ j₀ - A i₀ j₀ = (((col j₀).val (row i₀) + 1 : ℕ) : ℤ) := by
-      change _ * c' μ - _ * c μ = _
-      simp only [c', Function.update_self]
-      ring
     have hd : B.det - A.det =
         (-1 : ℤ) ^ (i₀.val + j₀.val) *
           (((col j₀).val (row i₀) + 1 : ℕ) : ℤ) * (ev row' col' c).det := by
@@ -81,7 +73,7 @@ theorem en {n m : ℕ} (k : ℕ) :
       · rw [hs]
         change _ * B i₀ j₀ * (ev row' col' c).det -
           _ * A i₀ j₀ * (ev row' col' c).det = _
-        rw [← he']
+        simp [A, B, ev, c', μ]
         ring
       · intro j _ hj
         rw [hs, hk _ _ (Or.inr hj), sub_self]
