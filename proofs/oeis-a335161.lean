@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a335161
 
+open PowerSeries Nat
+
 -- Problem: A335161, a(n) = nim-product of 2^4 and 2^n (generating function and recurrence)
 -- Upstream: formal-conjectures statements/oeis-a335161.lean (declaration OMA.S_oeis_a335161.main)
 -- Credit: @laurenceday (shorter proof; the problem was first solved in pull request 38053)
@@ -15,46 +17,46 @@ import OMAStatements.S_oeis_a335161
 /-- xor acts separately on the high part and on the low `w` bits. -/
 theorem OMA.xor_digit (w x y r s : ℕ) (hr : r < 2 ^ w) (hs : s < 2 ^ w) :
     (2 ^ w * x + r) ^^^ (2 ^ w * y + s) = 2 ^ w * (x ^^^ y) + (r ^^^ s) := by
-  have hrs : r ^^^ s < 2 ^ w := Nat.xor_lt_two_pow hr hs
-  apply Nat.eq_of_testBit_eq
+  have hrs : r ^^^ s < 2 ^ w := xor_lt_two_pow hr hs
+  apply eq_of_testBit_eq
   intro i
-  rw [Nat.testBit_xor, Nat.testBit_two_pow_mul_add _ hr, Nat.testBit_two_pow_mul_add _ hs,
-    Nat.testBit_two_pow_mul_add _ hrs]
+  rw [testBit_xor, testBit_two_pow_mul_add _ hr, testBit_two_pow_mul_add _ hs,
+    testBit_two_pow_mul_add _ hrs]
   by_cases hi : i < w
-  · simp [hi, Nat.testBit_xor]
-  · simp [hi, Nat.testBit_xor]
+  · simp [hi, testBit_xor]
+  · simp [hi, testBit_xor]
 
 /-- A number determines its high part and its low digit. -/
 theorem OMA.digit_inj {B x y x' y' : ℕ} (hy : y < B) (hy' : y' < B)
     (h : B * x + y = B * x' + y') : x = x' ∧ y = y' := by
   have hB : 0 < B := by omega
   have h1 : (B * x + y) / B = x := by
-    rw [Nat.mul_add_div hB, Nat.div_eq_of_lt hy, Nat.add_zero]
+    rw [mul_add_div hB, div_eq_of_lt hy, add_zero]
   have h2 : (B * x' + y') / B = x' := by
-    rw [Nat.mul_add_div hB, Nat.div_eq_of_lt hy', Nat.add_zero]
+    rw [mul_add_div hB, div_eq_of_lt hy', add_zero]
   have hx : x = x' := by rw [← h1, ← h2, h]
   subst hx
   exact ⟨rfl, by omega⟩
 
 theorem OMA.xor_move {a b c d : ℕ} (h : a = b ^^^ c ^^^ d) : a ^^^ b = c ^^^ d := by
   subst h
-  apply Nat.eq_of_testBit_eq
+  apply eq_of_testBit_eq
   intro i
-  simp only [Nat.testBit_xor]
+  simp only [testBit_xor]
   cases b.testBit i <;> cases c.testBit i <;> cases d.testBit i <;> rfl
 
 theorem OMA.xor_solve {s g x y : ℕ} (h : x ^^^ y = s ^^^ g) : s = g ^^^ x ^^^ y := by
-  have h' : g ^^^ x ^^^ y = g ^^^ (s ^^^ g) := by rw [Nat.xor_assoc, h]
+  have h' : g ^^^ x ^^^ y = g ^^^ (s ^^^ g) := by rw [xor_assoc, h]
   rw [h']
-  apply Nat.eq_of_testBit_eq
+  apply eq_of_testBit_eq
   intro i
-  simp only [Nat.testBit_xor]
+  simp only [testBit_xor]
   cases s.testBit i <;> cases g.testBit i <;> rfl
 
 theorem OMA.xor_mid (x y : ℕ) : x = y ^^^ x ^^^ y := by
-  apply Nat.eq_of_testBit_eq
+  apply eq_of_testBit_eq
   intro i
-  simp only [Nat.testBit_xor]
+  simp only [testBit_xor]
   cases x.testBit i <;> cases y.testBit i <;> rfl
 
 /-! ## The digit induction
@@ -78,19 +80,19 @@ theorem OMA.mex_digits (w B A : ℕ) (hB : B = 2 ^ w) (hB2 : 2 ≤ B)
   induction b using Nat.strong_induction_on with
   | _ b ih =>
     obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 2 ^ w ∧ b = 2 ^ w * q + r :=
-      ⟨b / 2 ^ w, b % 2 ^ w, Nat.mod_lt _ (by positivity), (Nat.div_add_mod b (2 ^ w)).symm⟩
+      ⟨b / 2 ^ w, b % 2 ^ w, mod_lt _ (by positivity), (div_add_mod b (2 ^ w)).symm⟩
     constructor
     · intro a' ha' b' hb' heq
       obtain ⟨q', r', hr', rfl⟩ : ∃ q' r', r' < 2 ^ w ∧ b' = 2 ^ w * q' + r' :=
-        ⟨b' / 2 ^ w, b' % 2 ^ w, Nat.mod_lt _ (by positivity), (Nat.div_add_mod b' (2 ^ w)).symm⟩
+        ⟨b' / 2 ^ w, b' % 2 ^ w, mod_lt _ (by positivity), (div_add_mod b' (2 ^ w)).symm⟩
       have h1 := hg a' ha' r hr
       have h2 := hf r' hr'
       have h3 := hg a' ha' r' hr'
       rw [hF q r hr, hG a' ha' q r hr, hF q' r' hr', hG a' ha' q' r' hr',
         OMA.xor_digit w _ _ _ _ h1 h2,
-        OMA.xor_digit w _ _ _ _ (Nat.xor_lt_two_pow h1 h2) h3] at heq
+        OMA.xor_digit w _ _ _ _ (xor_lt_two_pow h1 h2) h3] at heq
       obtain ⟨hq, hrr⟩ := OMA.digit_inj (hf r hr)
-        (Nat.xor_lt_two_pow (Nat.xor_lt_two_pow h1 h2) h3) heq
+        (xor_lt_two_pow (xor_lt_two_pow h1 h2) h3) heq
       by_cases hqq : q' = q
       · subst hqq
         have hne : r ≠ r' := by
@@ -100,45 +102,45 @@ theorem OMA.mex_digits (w B A : ℕ) (hB : B = 2 ^ w) (hB2 : 2 ≤ B)
       · have hlt : q' < q := by
           by_contra hcon
           have hge : q + 1 ≤ q' := by omega
-          have hmul := Nat.mul_le_mul_left (2 ^ w) hge
-          rw [Nat.mul_add, Nat.mul_one] at hmul
+          have hmul := mul_le_mul_left (2 ^ w) hge
+          rw [mul_add, mul_one] at hmul
           omega
         have hqb : q < 2 ^ w * q + r := by
-          have hmul : 2 * q ≤ 2 ^ w * q := Nat.mul_le_mul_right _ hB2
+          have hmul : 2 * q ≤ 2 ^ w * q := mul_le_mul_right _ hB2
           omega
         exact (ih q hqb).1 a' ha' q' hlt hq
     · intro m hm
       rw [hF q r hr] at hm
       obtain ⟨m', s, hs, rfl⟩ : ∃ m' s, s < 2 ^ w ∧ m = 2 ^ w * m' + s :=
-        ⟨m / 2 ^ w, m % 2 ^ w, Nat.mod_lt _ (by positivity), (Nat.div_add_mod m (2 ^ w)).symm⟩
+        ⟨m / 2 ^ w, m % 2 ^ w, mod_lt _ (by positivity), (div_add_mod m (2 ^ w)).symm⟩
       have hfr := hf r hr
       have hm'le : m' ≤ F q := by
         by_contra hcon
         have hge : F q + 1 ≤ m' := by omega
-        have hmul := Nat.mul_le_mul_left (2 ^ w) hge
-        rw [Nat.mul_add, Nat.mul_one] at hmul
+        have hmul := mul_le_mul_left (2 ^ w) hge
+        rw [mul_add, mul_one] at hmul
         omega
-      rcases Nat.lt_or_eq_of_le hm'le with hlt | heq
+      rcases lt_or_eq_of_le hm'le with hlt | heq
       · have hq0 : q ≠ 0 := by
           rintro rfl
           rw [hF0] at hlt
           omega
         have hqb : q < 2 ^ w * q + r := by
-          have hmul : 2 * q ≤ 2 ^ w * q := Nat.mul_le_mul_right _ hB2
+          have hmul : 2 * q ≤ 2 ^ w * q := mul_le_mul_right _ hB2
           omega
         obtain ⟨a', ha', q', hq', hm'⟩ := (ih q hqb).2 m' hlt
         have h1 := hg a' ha' r hr
-        obtain ⟨r', hr', hrr⟩ := surj a' ha' (s ^^^ g a' r) (Nat.xor_lt_two_pow hs h1)
+        obtain ⟨r', hr', hrr⟩ := surj a' ha' (s ^^^ g a' r) (xor_lt_two_pow hs h1)
         have h2 := hf r' hr'
         have h3 := hg a' ha' r' hr'
         refine ⟨a', ha', 2 ^ w * q' + r', ?_, ?_⟩
         · have hge : q' + 1 ≤ q := hq'
-          have hmul := Nat.mul_le_mul_left (2 ^ w) hge
-          rw [Nat.mul_add, Nat.mul_one] at hmul
+          have hmul := mul_le_mul_left (2 ^ w) hge
+          rw [mul_add, mul_one] at hmul
           omega
         · rw [hG a' ha' q r hr, hF q' r' hr', hG a' ha' q' r' hr',
             OMA.xor_digit w _ _ _ _ h1 h2,
-            OMA.xor_digit w _ _ _ _ (Nat.xor_lt_two_pow h1 h2) h3, ← hm',
+            OMA.xor_digit w _ _ _ _ (xor_lt_two_pow h1 h2) h3, ← hm',
             ← OMA.xor_solve hrr]
       · subst heq
         have hs' : s < f r := by omega
@@ -150,13 +152,13 @@ theorem OMA.mex_digits (w B A : ℕ) (hB : B = 2 ^ w) (hB2 : 2 ≤ B)
         refine ⟨a', ha', 2 ^ w * q + r', by omega, ?_⟩
         rw [hG a' ha' q r hr, hF q r' hr'B, hG a' ha' q r' hr'B,
           OMA.xor_digit w _ _ _ _ h1 h2,
-          OMA.xor_digit w _ _ _ _ (Nat.xor_lt_two_pow h1 h2) h3, ← hsr,
+          OMA.xor_digit w _ _ _ _ (xor_lt_two_pow h1 h2) h3, ← hsr,
           ← OMA.xor_mid (F q) (G a' q)]
 
 /-! ## Digitwise lifts -/
 
 /-- Apply `f` to every base `B` digit of `b`. -/
-def OMA.lift (B : ℕ) (f : ℕ → ℕ) (b : ℕ) : ℕ := Nat.ofDigits B ((Nat.digits B b).map f)
+def OMA.lift (B : ℕ) (f : ℕ → ℕ) (b : ℕ) : ℕ := ofDigits B ((digits B b).map f)
 
 theorem OMA.lift_zero (B : ℕ) (f : ℕ → ℕ) : OMA.lift B f 0 = 0 := by
   simp [OMA.lift]
@@ -167,18 +169,18 @@ theorem OMA.lift_step (B : ℕ) (hB : 2 ≤ B) (f : ℕ → ℕ) (f0 : f 0 = 0) 
   · have hq : q = 0 := by
       rcases Nat.eq_zero_or_pos q with h0 | hpos
       · exact h0
-      · have hmul : B * 1 ≤ B * q := Nat.mul_le_mul_left B hpos
+      · have hmul : B * 1 ≤ B * q := mul_le_mul_left B hpos
         omega
     subst hq
     have hr0 : r = 0 := by omega
     subst hr0
     simp [OMA.lift, f0]
-  · have h1 : (B * q + r) % B = r := by rw [Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
+  · have h1 : (B * q + r) % B = r := by rw [mul_add_mod, mod_eq_of_lt hr]
     have h2 : (B * q + r) / B = q := by
-      rw [Nat.mul_add_div (by omega), Nat.div_eq_of_lt hr, Nat.add_zero]
+      rw [mul_add_div (by omega), div_eq_of_lt hr, add_zero]
     unfold OMA.lift
-    rw [Nat.digits_def' (by omega) (Nat.pos_of_ne_zero h), h1, h2, List.map_cons,
-      Nat.ofDigits_cons]
+    rw [digits_def' (by omega) (pos_of_ne_zero h), h1, h2, List.map_cons,
+      ofDigits_cons]
     omega
 
 /-! ## The field with 16 elements
@@ -391,7 +393,7 @@ theorem OMA.lift16_step256 (a' : ℕ) (ha' : a' < 16) (q r : ℕ) (hr : r < 256)
       256 * OMA.lift 16 (OMA.mul16 a') q + OMA.low a' r := by
   have h0 : OMA.mul16 a' 0 = 0 := OMA.mul16_zero a' ha'
   have e1 : 256 * q + r = 16 * (16 * q + r / 16) + r % 16 := by omega
-  rw [e1, OMA.lift_step 16 (by norm_num) _ h0 _ _ (Nat.mod_lt _ (by norm_num)),
+  rw [e1, OMA.lift_step 16 (by norm_num) _ h0 _ _ (mod_lt _ (by norm_num)),
     OMA.lift_step 16 (by norm_num) _ h0 _ _ (by omega)]
   unfold OMA.low
   omega
@@ -432,9 +434,9 @@ theorem OMA.a_rec (n : ℕ) (hn : 7 < n) :
   rw [OMA.a_eq, OMA.a_eq]
   have hpow : 2 ^ n = 256 * 2 ^ (n - 8) + 0 := by
     have h1 : 256 * 2 ^ (n - 8) = 2 ^ 8 * 2 ^ (n - 8) := by norm_num
-    rw [Nat.add_zero, h1, ← pow_add, show 8 + (n - 8) = n by omega]
+    rw [add_zero, h1, ← pow_add, show 8 + (n - 8) = n by omega]
   rw [hpow, OMA.lift_step 256 (by norm_num) _ OMA.dig_zero _ _ (by norm_num), OMA.dig_zero,
-    Nat.add_zero]
+    add_zero]
 
 theorem OMA.a_small (n : ℕ) (hn : n < 8) : OMA.S_oeis_a335161.a n = OMA.dig (2 ^ n) := by
   rw [OMA.a_eq]
@@ -442,7 +444,7 @@ theorem OMA.a_small (n : ℕ) (hn : n < 8) : OMA.S_oeis_a335161.a n = OMA.dig (2
     calc 2 ^ n < 2 ^ 8 := Nat.pow_lt_pow_right (by norm_num) hn
       _ = 256 := by norm_num
   have h := OMA.lift_step 256 (by norm_num) OMA.dig OMA.dig_zero 0 (2 ^ n) hlt
-  rw [Nat.mul_zero, Nat.zero_add, OMA.lift_zero, Nat.mul_zero, Nat.zero_add] at h
+  rw [mul_zero, zero_add, OMA.lift_zero, mul_zero, zero_add] at h
   exact h
 
 theorem OMA.a_val0 : OMA.S_oeis_a335161.a 0 = 16 := by
@@ -471,25 +473,25 @@ theorem OMA.a_val7 : OMA.S_oeis_a335161.a 7 = 141 := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a335161.main := by
   refine ⟨OMA.a_rec, ?_⟩
-  have hpoly : ((1 - 2 * PowerSeries.X) * (1 + 2 * PowerSeries.X) * (1 + 4 * PowerSeries.X ^ 2) *
-      (1 + 16 * PowerSeries.X ^ 4) : PowerSeries ℤ) =
-      1 - PowerSeries.C 256 * PowerSeries.X ^ 8 := by
-    have h256 : (PowerSeries.C 256 : PowerSeries ℤ) = 256 := by simp
+  have hpoly : ((1 - 2 * X) * (1 + 2 * X) * (1 + 4 * X ^ 2) *
+      (1 + 16 * X ^ 4) : PowerSeries ℤ) =
+      1 - C 256 * X ^ 8 := by
+    have h256 : (C 256 : PowerSeries ℤ) = 256 := by simp
     rw [h256]
     ring
-  have hrhs : (16 + 32 * PowerSeries.X + 64 * PowerSeries.X ^ 2 + 128 * PowerSeries.X ^ 3 +
-      24 * PowerSeries.X ^ 4 + 44 * PowerSeries.X ^ 5 + 75 * PowerSeries.X ^ 6 +
-      141 * PowerSeries.X ^ 7 : PowerSeries ℤ) =
-      PowerSeries.C 16 * PowerSeries.X ^ 0 + PowerSeries.C 32 * PowerSeries.X ^ 1 +
-      PowerSeries.C 64 * PowerSeries.X ^ 2 + PowerSeries.C 128 * PowerSeries.X ^ 3 +
-      PowerSeries.C 24 * PowerSeries.X ^ 4 + PowerSeries.C 44 * PowerSeries.X ^ 5 +
-      PowerSeries.C 75 * PowerSeries.X ^ 6 + PowerSeries.C 141 * PowerSeries.X ^ 7 := by
+  have hrhs : (16 + 32 * X + 64 * X ^ 2 + 128 * X ^ 3 +
+      24 * X ^ 4 + 44 * X ^ 5 + 75 * X ^ 6 +
+      141 * X ^ 7 : PowerSeries ℤ) =
+      C 16 * X ^ 0 + C 32 * X ^ 1 +
+      C 64 * X ^ 2 + C 128 * X ^ 3 +
+      C 24 * X ^ 4 + C 44 * X ^ 5 +
+      C 75 * X ^ 6 + C 141 * X ^ 7 := by
     simp
   rw [hpoly, hrhs]
   ext n
-  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_mk, mul_assoc, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_mk]
-  simp only [map_add, PowerSeries.coeff_C_mul_X_pow]
+  rw [sub_mul, one_mul, map_sub, coeff_mk, mul_assoc, coeff_C_mul,
+    coeff_X_pow_mul', coeff_mk]
+  simp only [map_add, coeff_C_mul_X_pow]
   rcases lt_or_ge n 8 with hn | hn
   · interval_cases n <;>
       simp [OMA.a_val0, OMA.a_val1, OMA.a_val2, OMA.a_val3, OMA.a_val4, OMA.a_val5, OMA.a_val6,
