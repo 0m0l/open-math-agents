@@ -6,9 +6,7 @@ open scoped Classical
 
 -- Credit: @jeonbik
 
-namespace OMA
-
-theorem solution : OMA.R_Erdos568_erdos_568_R2.H1 := by
+theorem OMA.solution : OMA.R_Erdos568_erdos_568_R2.H1 := by
   intro W instW R instR b m hb hdeg
   classical
   let d : (W → Fin b) → W → Fin b → ℕ :=
@@ -181,4 +179,3 @@ theorem solution : OMA.R_Erdos568_erdos_568_R2.H1 := by
     rw [hEq, ← hcx]
     exact hclaim x
 
-end OMA
