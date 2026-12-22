@@ -15,7 +15,4 @@ open CategoryTheory CategoryTheory.Limits AlgebraicGeometry
       exact if_pos hZ
     · intro E hE
       exact if_neg hE
-    · intro E hE ht
-      change (if IsZero E then a else μ E) = ⊤
-      rw [if_neg hE]
-      exact hμ E ht
+    · grind

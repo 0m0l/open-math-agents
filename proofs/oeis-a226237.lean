@@ -12,15 +12,9 @@ theorem solution_proof :
     obtain ⟨p, q, hp, hq, _, _, hsum⟩ := hg (2 * n) (by omega) ⟨n, by omega⟩
     let pq : ℕ × ℕ := (min p q, max p q)
     have hmem : pq ∈ partitions n := by
-      simp only [partitions, Finset.mem_filter, Finset.product_eq_sprod, Finset.mem_product,
-        Finset.mem_range, pq]
-      refine ⟨⟨by omega, by omega⟩, min_le_max, ?_, ?_, by omega⟩
-      · by_cases h : p ≤ q
-        · simpa [min_eq_left h] using hp
-        · simpa [min_eq_right (le_of_not_ge h)] using hq
-      · by_cases h : p ≤ q
-        · simpa [max_eq_right h] using hq
-        · simpa [max_eq_left (le_of_not_ge h)] using hp
+      rcases le_total p q with h | h
+      · simp [partitions, pq, min_eq_left h, max_eq_right h, hp, hq, h] <;> omega
+      · simp [partitions, pq, min_eq_right h, max_eq_left h, hp, hq, h] <;> omega
     have hpos : 0 < pq.1 + pq.2 := by simp [pq]; omega
     unfold a
     exact lt_of_lt_of_le hpos

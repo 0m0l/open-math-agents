@@ -1,334 +1,263 @@
 import OMAReductions.R_opg_exact_colorings_of_graphs_R2_H2_R2
-import Mathlib
 
-/-!
-Proof of the two constructive infinite families for 2m < c in Erickson's
-exact-coloring conjecture: m = 3 (for all c > 10) and clique-edge colorings
-with c = k*(k-1)/2 + 1 avoiding m for all s <= k.
--/
+-- Step opg-exact-colorings-of-graphs.R2.H2.R2.H1: hypothesis H1 of reduction opg-exact-colorings-of-graphs.R2.H2.R2
+-- Credit: @aleph-rho
 
 open scoped Sym2
 
-private def pick3 (a b : ℕ) : ℕ :=
-  if 1 ≠ a ∧ 1 ≠ b then 1 else if 2 ≠ a ∧ 2 ≠ b then 2 else 3
+namespace OMA.P_opg_exact_colorings_R2_H2_R2_H1
 
-private lemma pick3_comm (a b : ℕ) : pick3 a b = pick3 b a := by
-  simp only [pick3, and_comm]
+/-- The colours seen on a vertex set containing the marked vertex. -/
+def colorOf {n c : ℕ} (code : Sym2 (Option (Fin n)) → Fin c) (U : Finset (Option (Fin n))) :
+    Finset (Fin c) :=
+  insert (code s(none, none))
+    (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2))
 
-private lemma pick3_bounds (a b : ℕ) :
-    1 ≤ pick3 a b ∧ pick3 a b ≤ 3 ∧ pick3 a b ≠ a ∧ pick3 a b ≠ b := by
-  unfold pick3
-  split_ifs <;> omega
+theorem mem_colorOf {n c : ℕ} (code : Sym2 (Option (Fin n)) → Fin c)
+    (U : Finset (Option (Fin n))) (x : Fin c) :
+    x ∈ colorOf code U ↔
+      x = code s(none, none) ∨ ∃ a ∈ U, ∃ b ∈ U, a ≠ b ∧ code s(a, b) = x := by
+  unfold colorOf
+  simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_filter, Finset.mem_product,
+    Prod.exists]
+  constructor
+  · rintro (h | ⟨a, b, ⟨⟨ha, hb⟩, hab⟩, h⟩)
+    · exact Or.inl h
+    · exact Or.inr ⟨a, ha, b, hb, hab, h⟩
+  · rintro (h | ⟨a, ha, b, hb, hab, h⟩)
+    · exact Or.inl h
+    · exact Or.inr ⟨a, b, ⟨⟨ha, hb⟩, hab⟩, h⟩
 
-private lemma family_m3 (c : ℕ) (hc : 10 < c) :
-    ∃ n ≤ 2 * c, ∃ code : Sym2 (Option (Fin n)) → Fin c,
-      let color := fun U : Finset (Option (Fin n)) =>
-        insert (code s(none, none))
-          (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2))
-      color Finset.univ = Finset.univ ∧ ∀ U, none ∈ U → (color U).card ≠ 3 := by
-  refine ⟨c - 1, by omega, ?_⟩
-  let f : Option (Fin (c - 1)) → Option (Fin (c - 1)) → Fin c := fun x y =>
-    match x, y with
-    | none, none => ⟨0, by omega⟩
-    | none, some i => ⟨i.1 + 1, by omega⟩
-    | some i, none => ⟨i.1 + 1, by omega⟩
-    | some i, some j => ⟨pick3 (i.1 + 1) (j.1 + 1), by have := (pick3_bounds (i.1 + 1) (j.1 + 1)).2.1; omega⟩
-  have hf_symm : ∀ x y, f x y = f y x := by
-    intro x y
-    rcases x with _ | i <;> rcases y with _ | j <;> simp only [f]
-    exact Fin.ext (pick3_comm _ _)
-  let code : Sym2 (Option (Fin (c - 1))) → Fin c := Sym2.lift ⟨f, hf_symm⟩
-  refine ⟨code, ?_, ?_⟩
-  · ext k
-    simp only [Finset.mem_univ, iff_true, Finset.mem_insert, Finset.mem_image,
-      Finset.mem_filter, Finset.mem_product, true_and]
-    rcases Nat.eq_zero_or_pos k.1 with hk0 | hkpos
+/-! ### The case `m = 3`: a star with distinct spoke colours -/
+
+/-- Colour (as a natural number) of a pair of vertices of the star construction. -/
+def starRaw {n : ℕ} : Option (Fin n) → Option (Fin n) → ℕ
+  | none, none => 0
+  | none, some j => j.val + 1
+  | some i, none => i.val + 1
+  | some i, some j => if min i.val j.val ≠ 0 then 1 else if max i.val j.val ≠ 1 then 2 else 3
+
+theorem starRaw_comm {n : ℕ} (x y : Option (Fin n)) : starRaw x y = starRaw y x := by
+  cases x <;> cases y <;> simp [starRaw, min_comm, max_comm]
+
+/-- The star colouring with `n` ordinary vertices and `n + 1` colours. -/
+def starCode (n : ℕ) (z : Sym2 (Option (Fin n))) : Fin (n + 1) :=
+  ⟨min (Sym2.lift ⟨starRaw, starRaw_comm⟩ z) n, Nat.lt_succ_of_le (min_le_right _ _)⟩
+
+theorem starCode_val (n : ℕ) (hn : 3 ≤ n) (x y : Option (Fin n)) :
+    (starCode n s(x, y)).val = starRaw x y := by
+  simp only [starCode, Sym2.lift_mk]
+  apply min_eq_left
+  cases x with
+  | none =>
+    cases y with
+    | none => simp [starRaw]
+    | some j => have := j.isLt; simp only [starRaw]; omega
+  | some i =>
+    cases y with
+    | none => have := i.isLt; simp only [starRaw]; omega
+    | some j => simp only [starRaw]; split_ifs <;> omega
+
+theorem star_case (n : ℕ) (hn : 10 ≤ n) :
+    colorOf (starCode n) Finset.univ = Finset.univ ∧
+      ∀ U, none ∈ U → (colorOf (starCode n) U).card ≠ 3 := by
+  have hv := starCode_val n (by omega)
+  constructor
+  · apply Finset.eq_univ_of_forall
+    intro x
+    rw [mem_colorOf]
+    by_cases hx : x.val = 0
     · left
-      exact Fin.ext hk0
+      apply Fin.ext
+      rw [hv]
+      simp [starRaw, hx]
     · right
-      refine ⟨(none, some ⟨k.1 - 1, by omega⟩), ?_, ?_⟩
-      · simp
-      · exact Fin.ext (by simp [code, f]; omega)
-  · intro U _ hcard
-    by_cases h2 : ∃ i j : Fin (c - 1), i ≠ j ∧ some i ∈ U ∧ some j ∈ U
-    · obtain ⟨i, j, hij, hiU, hjU⟩ := h2
-      let c0 : Fin c := code s(none, none)
-      let c1 : Fin c := code s(none, some i)
-      let c2 : Fin c := code s(none, some j)
-      let c3 : Fin c := code s(some i, some j)
-      have hc0_mem : c0 ∈ insert (code s(none, none))
-          (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2)) :=
-        Finset.mem_insert_self _ _
-      have hc1_mem : c1 ∈ insert (code s(none, none))
-          (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2)) := by
-        apply Finset.mem_insert_of_mem
-        refine Finset.mem_image.mpr ⟨(none, some i), ?_, rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨‹none ∈ U›, hiU⟩, by simp⟩
-      have hc2_mem : c2 ∈ insert (code s(none, none))
-          (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2)) := by
-        apply Finset.mem_insert_of_mem
-        refine Finset.mem_image.mpr ⟨(none, some j), ?_, rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨‹none ∈ U›, hjU⟩, by simp⟩
-      have hc3_mem : c3 ∈ insert (code s(none, none))
-          (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2)) := by
-        apply Finset.mem_insert_of_mem
-        refine Finset.mem_image.mpr ⟨(some i, some j), ?_, rfl⟩
-        exact Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hiU, hjU⟩, by simpa using hij⟩
-      have hb := pick3_bounds (i.1 + 1) (j.1 + 1)
-      have h01 : c0 ≠ c1 := by simp [c0, c1, code, f, Fin.ext_iff]
-      have h02 : c0 ≠ c2 := by simp [c0, c2, code, f, Fin.ext_iff]
-      have h03 : c0 ≠ c3 := by simp [c0, c3, code, f, Fin.ext_iff]; omega
-      have h12 : c1 ≠ c2 := by simp [c1, c2, code, f, Fin.ext_iff]; exact Fin.val_ne_of_ne hij
-      have h13 : c1 ≠ c3 := by simp [c1, c3, code, f, Fin.ext_iff]; exact hb.2.2.1.symm
-      have h23 : c2 ≠ c3 := by simp [c2, c3, code, f, Fin.ext_iff]; exact hb.2.2.2.symm
-      have hsub : ({c0, c1, c2, c3} : Finset (Fin c)) ⊆
-          insert (code s(none, none))
-            (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2)) := by
+      have := x.isLt
+      refine ⟨none, Finset.mem_univ _, some ⟨x.val - 1, by omega⟩, Finset.mem_univ _,
+        by simp, ?_⟩
+      apply Fin.ext
+      rw [hv]
+      simp only [starRaw]
+      omega
+  · intro U hU
+    by_cases h : ∃ i j : Fin n, i ≠ j ∧ some i ∈ U ∧ some j ∈ U
+    · obtain ⟨i, j, hij, hi, hj⟩ := h
+      have hij' : i.val ≠ j.val := fun e => hij (Fin.ext e)
+      have h0 : (starCode n s(none, none)).val = 0 := by rw [hv]; rfl
+      have h1 : (starCode n s(none, some i)).val = i.val + 1 := by rw [hv]; rfl
+      have h2 : (starCode n s(none, some j)).val = j.val + 1 := by rw [hv]; rfl
+      have h3 : 1 ≤ (starCode n s(some i, some j)).val ∧
+          (starCode n s(some i, some j)).val ≠ i.val + 1 ∧
+          (starCode n s(some i, some j)).val ≠ j.val + 1 := by
+        rw [hv]
+        simp only [starRaw]
+        split_ifs <;> omega
+      have hsub : ({starCode n s(none, none), starCode n s(none, some i),
+          starCode n s(none, some j), starCode n s(some i, some j)} : Finset (Fin (n + 1))) ⊆
+          colorOf (starCode n) U := by
         intro x hx
         simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl | rfl | rfl <;> assumption
-      have h4 : 4 ≤ ({c0, c1, c2, c3} : Finset (Fin c)).card := by
-        rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-            Finset.card_insert_of_notMem, Finset.card_singleton]
-        · simp [h23]
-        · simp [h12, h13]
-        · simp [h01, h02, h03]
-      have hle := Finset.card_le_card hsub
-      dsimp only at hcard
+        rw [mem_colorOf]
+        rcases hx with rfl | rfl | rfl | rfl
+        · exact Or.inl rfl
+        · exact Or.inr ⟨none, hU, some i, hi, by simp, rfl⟩
+        · exact Or.inr ⟨none, hU, some j, hj, by simp, rfl⟩
+        · exact Or.inr ⟨some i, hi, some j, hj, by simpa using hij, rfl⟩
+      have hcard : ({starCode n s(none, none), starCode n s(none, some i),
+          starCode n s(none, some j), starCode n s(some i, some j)} :
+            Finset (Fin (n + 1))).card = 4 := by
+        rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_pair]
+        · intro e
+          have := congrArg Fin.val e
+          omega
+        · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+          refine ⟨fun e => ?_, fun e => ?_⟩ <;> have := congrArg Fin.val e <;> omega
+        · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+          refine ⟨fun e => ?_, fun e => ?_, fun e => ?_⟩ <;> have := congrArg Fin.val e <;> omega
+      have := Finset.card_le_card hsub
       omega
-    · have hle2 : ∃ i : Fin (c - 1),
-          insert (code s(none, none))
-            (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2)) ⊆
-          {code s(none, none), code s(none, some i)} := by
-        by_cases h1 : ∃ i : Fin (c - 1), some i ∈ U
-        · obtain ⟨i, hiU⟩ := h1
-          refine ⟨i, ?_⟩
-          intro x hx
-          simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_image,
-            Finset.mem_filter, Finset.mem_product] at hx ⊢
-          rcases hx with rfl | ⟨⟨a, b⟩, ⟨⟨haU, hbU⟩, hab⟩, rfl⟩
-          · left; rfl
-          · rcases a with _ | ia <;> rcases b with _ | jb
-            · exact absurd rfl hab
-            · have hjb : jb = i := by
-                by_contra hne
-                exact h2 ⟨jb, i, hne, hbU, hiU⟩
-              right; subst hjb; rfl
-            · have hia : ia = i := by
-                by_contra hne
-                exact h2 ⟨ia, i, hne, haU, hiU⟩
-              right; subst hia; simp [Sym2.eq_swap]
-            · have hia : ia = i := by
-                by_contra hne
-                exact h2 ⟨ia, i, hne, haU, hiU⟩
-              have hjb : jb = i := by
-                by_contra hne
-                exact h2 ⟨jb, i, hne, hbU, hiU⟩
-              subst hia hjb
-              exact absurd rfl hab
-        · refine ⟨⟨0, by omega⟩, ?_⟩
-          intro x hx
-          simp only [Finset.mem_insert, Finset.mem_singleton, Finset.mem_image,
-            Finset.mem_filter, Finset.mem_product] at hx ⊢
-          rcases hx with rfl | ⟨⟨a, b⟩, ⟨⟨haU, hbU⟩, hab⟩, rfl⟩
-          · left; rfl
-          · rcases a with _ | ia <;> rcases b with _ | jb
-            · exact absurd rfl hab
-            · exact absurd ⟨jb, hbU⟩ h1
-            · exact absurd ⟨ia, haU⟩ h1
-            · exact absurd ⟨ia, haU⟩ h1
-      obtain ⟨i, hsub⟩ := hle2
-      have hcard_le : (insert (code s(none, none))
-          (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2))).card ≤ 2 :=
-        (Finset.card_le_card hsub).trans (Finset.card_le_two)
-      dsimp only at hcard
+    · push Not at h
+      have hsub : colorOf (starCode n) U ⊆ U.image (fun x => starCode n s(none, x)) := by
+        intro x hx
+        rw [mem_colorOf] at hx
+        rw [Finset.mem_image]
+        rcases hx with rfl | ⟨a, ha, b, hb, hab, rfl⟩
+        · exact ⟨none, hU, rfl⟩
+        · cases a with
+          | none =>
+            cases b with
+            | none => exact absurd rfl hab
+            | some j => exact ⟨some j, hb, rfl⟩
+          | some i =>
+            cases b with
+            | none => exact ⟨some i, ha, congrArg _ Sym2.eq_swap⟩
+            | some j =>
+              exact absurd hb (h i j (fun e => hab (by rw [e])) ha)
+      have hU2 : U.card ≤ 2 := by
+        by_cases hs : ∃ i, some i ∈ U
+        · obtain ⟨i₀, hi₀⟩ := hs
+          have hsub' : U ⊆ {none, some i₀} := by
+            intro x hx
+            cases x with
+            | none => simp
+            | some j =>
+              by_cases e : j = i₀
+              · simp [e]
+              · exact absurd hi₀ (h j i₀ e hx)
+          exact (Finset.card_le_card hsub').trans (Finset.card_le_two)
+        · push Not at hs
+          have hsub' : U ⊆ {none} := by
+            intro x hx
+            cases x with
+            | none => simp
+            | some j => exact absurd hx (hs j)
+          exact (Finset.card_le_card hsub').trans (by simp)
+      have := (Finset.card_le_card hsub).trans (Finset.card_image_le.trans hU2)
       omega
 
-private lemma card_sym2_offDiag_subset {k : ℕ} (S : Finset (Fin k)) :
-    2 * (Finset.univ.filter fun q : {p : Sym2 (Fin k) // ¬ p.IsDiag} =>
-      ∀ i ∈ q.1, i ∈ S).card = S.card * (S.card - 1) := by
-  let E : Finset {p : Sym2 (Fin k) // ¬ p.IsDiag} :=
-    Finset.univ.filter fun q => ∀ i ∈ q.1, i ∈ S
-  have hmap : S.offDiag.card = 2 * E.card := by
-    have hcard_fiber : ∀ q ∈ E, (S.offDiag.filter fun p => s(p.1, p.2) = q.1).card = 2 := by
-      intro ⟨q, hq_nd⟩ hqE
-      induction q using Sym2.ind with
-      | _ a b =>
-        have hab : a ≠ b := by simpa [Sym2.mk_isDiag_iff] using hq_nd
-        have hqE' : a ∈ S ∧ b ∈ S := by
-          simp only [E, Finset.mem_filter, Finset.mem_univ, true_and, Sym2.mem_iff] at hqE
-          exact ⟨hqE a (Or.inl rfl), hqE b (Or.inr rfl)⟩
-        have hfib : S.offDiag.filter (fun p => s(p.1, p.2) = s(a, b)) = {(a, b), (b, a)} := by
-          ext ⟨x, y⟩
-          simp only [Finset.mem_filter, Finset.mem_offDiag, Finset.mem_insert,
-            Finset.mem_singleton, Prod.mk.injEq, Sym2.eq_iff]
-          constructor
-          · rintro ⟨⟨hx, hy, _⟩, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
-            · left; exact ⟨rfl, rfl⟩
-            · right; exact ⟨rfl, rfl⟩
-          · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
-            · exact ⟨⟨hqE'.1, hqE'.2, hab⟩, Or.inl ⟨rfl, rfl⟩⟩
-            · exact ⟨⟨hqE'.2, hqE'.1, hab.symm⟩, Or.inr ⟨rfl, rfl⟩⟩
-        rw [hfib, Finset.card_pair]
-        intro h
-        exact hab (Prod.mk.inj h).1
-    have hpart : S.offDiag = E.biUnion (fun q => S.offDiag.filter fun p => s(p.1, p.2) = q.1) := by
-      ext ⟨x, y⟩
-      simp only [Finset.mem_offDiag, Finset.mem_biUnion, Finset.mem_filter, E,
-        Finset.mem_univ, true_and, Subtype.exists]
-      constructor
-      · rintro ⟨hx, hy, hxy⟩
-        refine ⟨s(x, y), by simpa [Sym2.mk_isDiag_iff] using hxy, ?_, ⟨⟨hx, hy, hxy⟩, rfl⟩⟩
-        intro i hi
-        simp only [Sym2.mem_iff] at hi
-        rcases hi with rfl | rfl <;> assumption
-      · rintro ⟨_, _, _, hmem, _⟩
-        exact hmem
-    conv_lhs => rw [hpart]
-    rw [Finset.card_biUnion]
-    · rw [Finset.sum_congr rfl hcard_fiber, Finset.sum_const, smul_eq_mul, mul_comm]
-    · intro q1 _ q2 _ hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      intro p hp1 hp2
-      simp only [Finset.mem_filter] at hp1 hp2
-      apply hne
-      exact Subtype.ext (hp1.2.symm.trans hp2.2)
-  rw [← hmap, Finset.offDiag_card]
-  have hmul : S.card * S.card - S.card = S.card * (S.card - 1) := by
-    rcases Nat.eq_zero_or_pos S.card with h0 | hpos
-    · simp [h0]
-    · rw [Nat.mul_sub_left_distrib, Nat.mul_one]
-  exact hmul
+/-! ### The clique case: every pair of ordinary vertices gets its own colour -/
 
-private lemma family_clique (c m k : ℕ) (hk5 : 5 ≤ k) (hc : c = k * (k - 1) / 2 + 1)
-    (havoid : ∀ s ≤ k, s * (s - 1) / 2 + 1 ≠ m) :
-    ∃ n ≤ 2 * c, ∃ code : Sym2 (Option (Fin n)) → Fin c,
-      let color := fun U : Finset (Option (Fin n)) =>
-        insert (code s(none, none))
-          (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2))
-      color Finset.univ = Finset.univ ∧ ∀ U, none ∈ U → (color U).card ≠ m := by
-  have hk_le : k ≤ 2 * c := by
-    have h1 : 2 * k ≤ k * (k - 1) := by
-      calc 2 * k = k * 2 := mul_comm 2 k
-        _ ≤ k * (k - 1) := Nat.mul_le_mul_left k (by omega)
-    have : k ≤ k * (k - 1) / 2 := Nat.le_div_iff_mul_le (by omega) |>.mpr (by linarith)
-    omega
-  refine ⟨k, hk_le, ?_⟩
-  have hcard_univ : Fintype.card {p : Sym2 (Fin k) // ¬ p.IsDiag} = c - 1 := by
-    have h := card_sym2_offDiag_subset (Finset.univ : Finset (Fin k))
-    have hfilt : (Finset.univ.filter fun q : {p : Sym2 (Fin k) // ¬ p.IsDiag} =>
-        ∀ i ∈ q.1, i ∈ (Finset.univ : Finset (Fin k))) = Finset.univ := by
-      ext q; simp
-    rw [hfilt, Finset.card_univ, Finset.card_univ, Fintype.card_fin] at h
-    omega
-  let e : {p : Sym2 (Fin k) // ¬ p.IsDiag} ≃ Fin (c - 1) :=
-    Fintype.equivFinOfCardEq hcard_univ
-  let f : Option (Fin k) → Option (Fin k) → Fin c := fun x y =>
-    match x, y with
-    | none, _ => ⟨0, by omega⟩
-    | _, none => ⟨0, by omega⟩
-    | some i, some j =>
-      if h : i = j then ⟨0, by omega⟩
-      else ⟨(e ⟨s(i, j), by simpa [Sym2.mk_isDiag_iff] using h⟩).1 + 1, by
-        have := (e ⟨s(i, j), by simpa [Sym2.mk_isDiag_iff] using h⟩).2
-        omega⟩
-  have hf_symm : ∀ x y, f x y = f y x := by
-    intro x y
-    rcases x with _ | i <;> rcases y with _ | j
-    · rfl
-    · rfl
-    · rfl
-    · dsimp only [f]
-      by_cases h : i = j
-      · subst h; simp
-      · have hji : j ≠ i := Ne.symm h
-        simp only [h, hji, ↓reduceDIte]
-        congr 1
-        have hs : (⟨s(i, j), by simpa [Sym2.mk_isDiag_iff] using h⟩ :
-            {p : Sym2 (Fin k) // ¬ p.IsDiag}) =
-            ⟨s(j, i), by simpa [Sym2.mk_isDiag_iff] using hji⟩ :=
-          Subtype.ext (Sym2.eq_swap)
-        rw [hs]
-  let code : Sym2 (Option (Fin k)) → Fin c := Sym2.lift ⟨f, hf_symm⟩
-  have hcolor_card : ∀ U : Finset (Option (Fin k)),
-      (insert (code s(none, none))
-        (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2))).card =
-      (Finset.univ.filter fun i : Fin k => some i ∈ U).card *
-        ((Finset.univ.filter fun i : Fin k => some i ∈ U).card - 1) / 2 + 1 := by
-    intro U
-    let S : Finset (Fin k) := Finset.univ.filter fun i => some i ∈ U
-    let E : Finset {p : Sym2 (Fin k) // ¬ p.IsDiag} :=
-      Finset.univ.filter fun q => ∀ i ∈ q.1, i ∈ S
-    have hset : insert (code s(none, none))
-        (((U ×ˢ U).filter fun p => p.1 ≠ p.2).image fun p => code s(p.1, p.2)) =
-        insert ⟨0, by omega⟩ (E.image fun q => ⟨(e q).1 + 1, by have := (e q).2; omega⟩) := by
-      ext y
-      simp only [Finset.mem_insert, Finset.mem_image, Finset.mem_filter, Finset.mem_product]
-      constructor
-      · rintro (rfl | ⟨⟨a, b⟩, ⟨⟨haU, hbU⟩, hab⟩, rfl⟩)
-        · left; rfl
-        · rcases a with _ | i <;> rcases b with _ | j
-          · exact absurd rfl hab
-          · left; rfl
-          · left; rfl
-          · have hij : i ≠ j := by simpa using hab
+/-- An enumeration of the off-diagonal unordered pairs of `Fin k`. -/
+noncomputable def eK (k : ℕ) : {w : Sym2 (Fin k) // ¬ w.IsDiag} ≃ Fin (k.choose 2) :=
+  Fintype.equivFinOfCardEq (by rw [Sym2.card_subtype_not_diag, Fintype.card_fin])
+
+open Classical in
+/-- Pairs of ordinary vertices get distinct nonzero colours; pairs touching the mark get `0`. -/
+noncomputable def cliqueCode (k : ℕ) (z : Sym2 (Option (Fin k))) : Fin (k.choose 2 + 1) :=
+  if h : ∃ w : {w : Sym2 (Fin k) // ¬ w.IsDiag}, w.1.map some = z then (eK k h.choose).succ
+  else 0
+
+theorem cliqueCode_map (k : ℕ) (w : Sym2 (Fin k)) (hw : ¬ w.IsDiag) :
+    cliqueCode k (w.map some) = (eK k ⟨w, hw⟩).succ := by
+  have h : ∃ w' : {w : Sym2 (Fin k) // ¬ w.IsDiag}, w'.1.map some = w.map some :=
+    ⟨⟨w, hw⟩, rfl⟩
+  rw [cliqueCode, dif_pos h]
+  rw [show h.choose = ⟨w, hw⟩ from
+    Subtype.ext (Sym2.map.injective (Option.some_injective _) h.choose_spec)]
+
+theorem cliqueCode_none (k : ℕ) (z : Sym2 (Option (Fin k))) (hz : none ∈ z) :
+    cliqueCode k z = 0 := by
+  rw [cliqueCode, dif_neg]
+  rintro ⟨w, rfl⟩
+  obtain ⟨a, -, ha⟩ := Sym2.mem_map.1 hz
+  exact Option.some_ne_none a ha
+
+theorem clique_card (k : ℕ) (U : Finset (Option (Fin k))) :
+    (colorOf (cliqueCode k) U).card =
+      (Finset.univ.filter fun i : Fin k => some i ∈ U).card.choose 2 + 1 := by
+  set A := Finset.univ.filter fun i : Fin k => some i ∈ U with hA
+  set B := A.offDiag.image Sym2.mk.uncurry with hB
+  have hmemB : ∀ w, w ∈ B ↔ ∃ i j, some i ∈ U ∧ some j ∈ U ∧ i ≠ j ∧ s(i, j) = w := by
+    intro w
+    simp [hB, hA, Finset.mem_offDiag, and_assoc]
+  have hBnd : ∀ w ∈ B, ¬ w.IsDiag := by
+    intro w hw
+    obtain ⟨i, j, -, -, hij, rfl⟩ := (hmemB w).1 hw
+    exact Sym2.mk_isDiag_iff.not.2 hij
+  let g : Sym2 (Fin k) → Fin (k.choose 2 + 1) := fun w => cliqueCode k (w.map some)
+  have heq : colorOf (cliqueCode k) U = insert 0 (B.image g) := by
+    ext x
+    rw [mem_colorOf, Finset.mem_insert, Finset.mem_image]
+    constructor
+    · rintro (rfl | ⟨a, ha, b, hb, hab, rfl⟩)
+      · left
+        exact cliqueCode_none k _ (Sym2.mem_mk_left _ _)
+      · cases a with
+        | none =>
+          left
+          exact cliqueCode_none k _ (Sym2.mem_mk_left _ _)
+        | some i =>
+          cases b with
+          | none =>
+            left
+            exact cliqueCode_none k _ (Sym2.mem_mk_right _ _)
+          | some j =>
             right
-            refine ⟨⟨s(i, j), by simpa [Sym2.mk_isDiag_iff] using hij⟩, ?_, ?_⟩
-            · simp only [E, Finset.mem_filter, Finset.mem_univ, true_and]
-              intro z hz
-              simp only [Sym2.mem_iff] at hz
-              rcases hz with rfl | rfl <;> simpa [S]
-            · simp [code, f, hij]
-      · rintro (rfl | ⟨⟨q, hq_nd⟩, hqE, rfl⟩)
-        · left; rfl
-        · induction q using Sym2.ind with
-          | _ i j =>
-            have hij : i ≠ j := by simpa [Sym2.mk_isDiag_iff] using hq_nd
-            have hqE' : ∀ z ∈ s(i, j), z ∈ S := by
-              simpa [E] using hqE
-            have hiU : some i ∈ U := by
-              have := hqE' i (by simp)
-              simpa [S] using this
-            have hjU : some j ∈ U := by
-              have := hqE' j (by simp)
-              simpa [S] using this
-            right
-            refine ⟨(some i, some j), ⟨⟨hiU, hjU⟩, by simpa using hij⟩, ?_⟩
-            simp [code, f, hij]
-    rw [hset, Finset.card_insert_of_notMem, Finset.card_image_of_injective]
-    · have h2 := card_sym2_offDiag_subset S
-      have : E.card = S.card * (S.card - 1) / 2 := by
-        dsimp only [E]
-        rw [← h2, Nat.mul_div_right _ (by omega)]
-      rw [this]
-    · intro q1 q2 hq
-      have : (e q1).1 = (e q2).1 := by
-        have := Fin.val_eq_of_eq hq
-        dsimp at this
-        omega
-      exact e.injective (Fin.ext this)
-    · simp only [Finset.mem_image, not_exists, not_and]
-      intro q _ hq
-      have := Fin.val_eq_of_eq hq
-      dsimp at this
-      omega
-  refine ⟨code, ?_, ?_⟩
+            exact ⟨s(i, j), (hmemB _).2 ⟨i, j, ha, hb, fun e => hab (by rw [e]), rfl⟩, rfl⟩
+    · rintro (rfl | ⟨w, hw, rfl⟩)
+      · left
+        exact (cliqueCode_none k _ (Sym2.mem_mk_left _ _)).symm
+      · right
+        obtain ⟨i, j, hi, hj, hij, rfl⟩ := (hmemB w).1 hw
+        exact ⟨some i, hi, some j, hj, by simpa using hij, rfl⟩
+  have h0 : (0 : Fin (k.choose 2 + 1)) ∉ B.image g := by
+    rw [Finset.mem_image]
+    rintro ⟨w, hw, h⟩
+    simp only [g, cliqueCode_map k w (hBnd w hw)] at h
+    exact Fin.succ_ne_zero _ h
+  have hinj : Set.InjOn g B := by
+    intro w₁ h₁ w₂ h₂ h
+    simp only [g, cliqueCode_map k _ (hBnd _ h₁), cliqueCode_map k _ (hBnd _ h₂)] at h
+    exact congrArg Subtype.val ((eK k).injective (Fin.succ_injective _ h))
+  rw [heq, Finset.card_insert_of_notMem h0, Finset.card_image_of_injOn hinj, hB,
+    Sym2.card_image_offDiag]
+
+theorem clique_case (k m : ℕ) (hm : ∀ s ≤ k, s * (s - 1) / 2 + 1 ≠ m) :
+    colorOf (cliqueCode k) Finset.univ = Finset.univ ∧
+      ∀ U, none ∈ U → (colorOf (cliqueCode k) U).card ≠ m := by
+  constructor
   · apply Finset.eq_univ_of_card
-    rw [hcolor_card, Fintype.card_fin]
-    have hS : (Finset.univ.filter fun i : Fin k => some i ∈ (Finset.univ : Finset (Option (Fin k)))) =
-        Finset.univ := by ext i; simp
-    rw [hS, Finset.card_univ, Fintype.card_fin]
-    exact hc.symm
-  · intro U _
-    rw [hcolor_card]
-    apply havoid
-    calc (Finset.univ.filter fun i : Fin k => some i ∈ U).card
-      _ ≤ (Finset.univ : Finset (Fin k)).card := Finset.card_filter_le _ _
-      _ = k := Fintype.card_fin k
+    rw [clique_card k _]
+    simp
+  · intro U hU
+    rw [clique_card k U, Nat.choose_two_right]
+    exact hm _ ((Finset.card_le_univ _).trans (by simp))
 
+end OMA.P_opg_exact_colorings_R2_H2_R2_H1
+
+open OMA.P_opg_exact_colorings_R2_H2_R2_H1 in
 theorem OMA.solution : OMA.R_opg_exact_colorings_of_graphs_R2_H2_R2.H1 := by
-  intro c m hc hm h2m hcond
-  rcases hcond with rfl | ⟨k, hk5, hck, havoid⟩
-  · exact family_m3 c hc
-  · exact family_clique c m k hk5 hck havoid
+  unfold OMA.R_opg_exact_colorings_of_graphs_R2_H2_R2.H1
+  intro c m hc hm h2m hcase
+  rcases hcase with rfl | ⟨k, hk, hck, hmk⟩
+  · obtain ⟨n, rfl⟩ : ∃ n, c = n + 1 := ⟨c - 1, by omega⟩
+    obtain ⟨h1, h2⟩ := star_case n (by omega)
+    exact ⟨n, by omega, starCode n, h1, h2⟩
+  · have hc' : c = k.choose 2 + 1 := by rw [hck, Nat.choose_two_right]
+    subst hc'
+    obtain ⟨h1, h2⟩ := clique_case k m hmk
+    refine ⟨k, ?_, cliqueCode k, h1, h2⟩
+    have h2k : k * 2 ≤ k * (k - 1) := Nat.mul_le_mul_left k (by omega)
+    have : k ≤ k * (k - 1) / 2 := (Nat.le_div_iff_mul_le (by norm_num)).2 h2k
+    rw [Nat.choose_two_right]
+    omega

@@ -1,83 +1,81 @@
 import OMAStatements.S_mo_358978
-import Mathlib
 
-lemma OMA.qi_aux_inv {A d e : ℝ} (hA : 1 ≤ A) (h : 1 / A * d ≤ e) : d ≤ A * e := by
-  have hA0 : 0 < A := by linarith
-  have := mul_le_mul_of_nonneg_left h hA0.le
-  rwa [← mul_assoc, mul_one_div_cancel hA0.ne', one_mul] at this
-
-lemma OMA.qi_aux_le {A d e : ℝ} (hA : 1 ≤ A) (h : d ≤ A * e) : 1 / A * d ≤ e := by
-  have hA0 : 0 < A := by linarith
-  rw [one_div, inv_mul_le_iff₀ hA0]; exact h
-
+open OMA.S_mo_358978 in
 theorem OMA.solution : type_of% @OMA.S_mo_358978.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro M _
     refine ⟨id, 1, 0, 0, le_rfl, le_rfl, le_rfl, fun x y => ⟨by simp, by simp⟩,
       fun z => ⟨z, by simp⟩⟩
-  · intro M₁ M₂ _ _ ⟨φ, A, B, C, hA, hB, hC, hd, hs⟩
-    choose ψ hψ using hs
+  · intro M₁ M₂ _ _ ⟨φ, A, B, C, hA, hB, hC, hφ, hsurj⟩
+    choose ψ hψ using hsurj
     have hA0 : 0 < A := by linarith
-    refine ⟨ψ, A, A * (B + 2 * C), A * (B + C), hA, by positivity, by positivity,
-      fun z w => ⟨?_, ?_⟩, fun x => ⟨φ x, ?_⟩⟩
-    · -- lower bound
-      have h1 := (hd (ψ z) (ψ w)).2
-      have h2 : dist z w ≤ dist z (φ (ψ z)) + dist (φ (ψ z)) (φ (ψ w)) + dist (φ (ψ w)) w :=
-        dist_triangle4 _ _ _ _
-      have h3 := hψ z
-      have h4 := hψ w
-      rw [dist_comm] at h4
-      have h5 : dist z w ≤ A * (dist (ψ z) (ψ w) + (B + 2 * C)) := by
-        have : B + 2 * C ≤ A * (B + 2 * C) := le_mul_of_one_le_left (by positivity) hA
-        nlinarith
-      have h6 := OMA.qi_aux_le hA h5
-      have : B + 2 * C ≤ A * (B + 2 * C) := le_mul_of_one_le_left (by positivity) hA
-      have h7 : 1 / A * dist z w ≤ dist (ψ z) (ψ w) + A * (B + 2 * C) := by
-        have h8 : 1 / A * dist z w ≤ dist (ψ z) (ψ w) + (B + 2 * C) := h6
+    have hinv : ∀ t : ℝ, A * (1 / A * t) = t := fun t => by field_simp
+    have hlow : ∀ x y, dist x y ≤ A * dist (φ x) (φ y) + A * B := by
+      intro x y
+      have h := (hφ x y).1
+      have := mul_le_mul_of_nonneg_left h hA0.le
+      rw [mul_sub, hinv] at this
+      linarith
+    refine ⟨ψ, A, A * (B + 2 * C), A * (B + C), hA, by positivity, by positivity, ?_, ?_⟩
+    · intro z w
+      have t1 : dist (φ (ψ z)) (φ (ψ w)) ≤ dist z w + 2 * C := by
+        have := dist_triangle4 (φ (ψ z)) z w (φ (ψ w))
+        rw [dist_comm (φ (ψ z)) z] at this
+        linarith [hψ z, hψ w]
+      have t2 : dist z w ≤ dist (φ (ψ z)) (φ (ψ w)) + 2 * C := by
+        have := dist_triangle4 z (φ (ψ z)) (φ (ψ w)) w
+        rw [dist_comm (φ (ψ w)) w] at this
+        linarith [hψ z, hψ w]
+      have u1 := (hφ (ψ z) (ψ w)).2
+      have l1 := hlow (ψ z) (ψ w)
+      constructor
+      · -- 1/A * s - A(B+2C) ≤ t
+        have hs : dist z w ≤ A * dist (ψ z) (ψ w) + B + 2 * C := by linarith
+        have h1 : 1 / A * dist z w ≤ dist (ψ z) (ψ w) + 1 / A * (B + 2 * C) := by
+          have := mul_le_mul_of_nonneg_left hs (show (0 : ℝ) ≤ 1 / A by positivity)
+          have e : 1 / A * (A * dist (ψ z) (ψ w) + B + 2 * C) =
+              dist (ψ z) (ψ w) + 1 / A * (B + 2 * C) := by field_simp; ring
+          linarith
+        have h2 : 1 / A * (B + 2 * C) ≤ A * (B + 2 * C) := by
+          apply mul_le_mul_of_nonneg_right _ (by positivity)
+          rw [div_le_iff₀ hA0]
+          nlinarith
         linarith
-      linarith
-    · have h1 := (hd (ψ z) (ψ w)).1
-      have h2 : dist (φ (ψ z)) (φ (ψ w)) ≤ dist (φ (ψ z)) z + dist z w + dist w (φ (ψ w)) :=
-        dist_triangle4 _ _ _ _
-      have h3 := hψ z
-      rw [dist_comm] at h3
-      have h4 := hψ w
-      have h5 : 1 / A * dist (ψ z) (ψ w) ≤ dist z w + (B + 2 * C) := by linarith
-      have h6 := OMA.qi_aux_inv hA h5
-      linarith
-    · have h1 := (hd (ψ (φ x)) x).1
-      have h3 := hψ (φ x)
-      rw [dist_comm] at h3
-      have h5 : 1 / A * dist (ψ (φ x)) x ≤ B + C := by linarith
-      have h6 := OMA.qi_aux_inv hA h5
-      rw [dist_comm]; linarith
-  · intro M₁ M₂ M₃ _ _ _ ⟨φ, A, B, C, hA, hB, hC, hd, hs⟩ ⟨φ', A', B', C', hA', hB', hC', hd', hs'⟩
+      · nlinarith
+    · intro x
+      refine ⟨φ x, ?_⟩
+      have h1 := hlow x (ψ (φ x))
+      have h2 := hψ (φ x)
+      nlinarith
+  · intro M₁ M₂ M₃ _ _ _ ⟨φ, A, B, C, hA, hB, hC, hφ, hs⟩ ⟨φ', A', B', C', hA', hB', hC', hφ', hs'⟩
     have hA0 : 0 < A := by linarith
     have hA0' : 0 < A' := by linarith
     refine ⟨φ' ∘ φ, A * A', A' * B + B', C' + A' * C + B', by nlinarith, by positivity,
-      by positivity, fun x y => ⟨?_, ?_⟩, fun z => ?_⟩
-    · have h1 := (hd x y).1
-      have h2 := (hd' (φ x) (φ y)).1
-      have e : 1 / (A * A') * dist x y = 1 / A' * (1 / A * dist x y) := by
-        field_simp
-      have h3 : 1 / A' * (1 / A * dist x y - B) ≤ 1 / A' * dist (φ x) (φ y) :=
-        mul_le_mul_of_nonneg_left h1 (by positivity)
-      have h4 : 1 / A' * B ≤ A' * B := by
-        have : 1 / A' ≤ 1 := by rw [div_le_one hA0']; exact hA'
-        have : 1 ≤ A' := hA'
-        nlinarith
+      by positivity, ?_, ?_⟩
+    · intro x y
+      have h1 := hφ x y
+      have h2 := hφ' (φ x) (φ y)
       simp only [Function.comp]
-      rw [e]; nlinarith
-    · have h1 := (hd x y).2
-      have h2 := (hd' (φ x) (φ y)).2
-      simp only [Function.comp]
-      nlinarith
-    · obtain ⟨y, hy⟩ := hs' z
+      constructor
+      · -- lower bound
+        have e : 1 / (A * A') * dist x y = 1 / A' * (1 / A * dist x y) := by
+          field_simp
+        have k1 : 1 / A' * (1 / A * dist x y - B) ≤ 1 / A' * dist (φ x) (φ y) :=
+          mul_le_mul_of_nonneg_left h1.1 (by positivity)
+        have k2 : 1 / A' * B ≤ A' * B := by
+          apply mul_le_mul_of_nonneg_right _ hB
+          rw [div_le_iff₀ hA0']
+          nlinarith
+        have k3 : 1 / A' * (1 / A * dist x y - B) = 1 / A' * (1 / A * dist x y) - 1 / A' * B := by
+          ring
+        linarith [h2.1]
+      · have := mul_le_mul_of_nonneg_left h1.2 hA0'.le
+        nlinarith [h2.2]
+    · intro z
+      obtain ⟨y, hy⟩ := hs' z
       obtain ⟨x, hx⟩ := hs y
       refine ⟨x, ?_⟩
-      have h1 := (hd' y (φ x)).2
-      have h2 : dist z (φ' (φ x)) ≤ dist z (φ' y) + dist (φ' y) (φ' (φ x)) := dist_triangle _ _ _
-      have h3 : A' * dist y (φ x) ≤ A' * C := mul_le_mul_of_nonneg_left hx hA0'.le
       simp only [Function.comp]
-      linarith
-
+      have h2 := (hφ' y (φ x)).2
+      have := dist_triangle z (φ' y) (φ' (φ x))
+      nlinarith

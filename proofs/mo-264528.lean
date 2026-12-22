@@ -1,196 +1,180 @@
 import OMAStatements.S_mo_264528
 
-namespace OMA.S_mo_264528
+open OMA.S_mo_264528
+
+namespace OMA.P_mo_264528
 
 open scoped InnerProductSpace
-open Set
-open Submodule
 
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-variable [DecidableEq E]
+  [FiniteDimensional ℝ E] [DecidableEq E]
 
-omit [DecidableEq E] in
-private theorem chamber_mono {S T : Finset E} (h : S ⊆ T) :
-    chamber T ⊆ chamber S := fun _ hx _ hv => hx _ (h hv)
-
-private theorem exists_reduced (S : Finset E) : ∃ T, Reduced S T := by
+theorem reduced_exists (S : Finset E) : ∃ T, Reduced S T := by
+  classical
   induction S using Finset.strongInductionOn with
   | _ S ih =>
-    by_cases h : ∀ v ∈ S, chamber (S.erase v) ≠ chamber S
-    · exact ⟨S, Subset.rfl, rfl, h⟩
-    · push Not at h
-      obtain ⟨v, hv, he⟩ := h
-      obtain ⟨T, ht, hc, hm⟩ := ih (S.erase v) (Finset.erase_ssubset hv)
-      exact ⟨T, ht.trans (Finset.erase_subset _ _), hc.trans he, hm⟩
+    by_cases h : ∃ v ∈ S, chamber (S.erase v) = chamber S
+    · obtain ⟨v, hv, he⟩ := h
+      obtain ⟨T, ht, hc, hr⟩ := ih (S.erase v) (Finset.erase_ssubset hv)
+      exact ⟨T, ht.trans (Finset.erase_subset _ _), hc.trans he, hr⟩
+    · exact ⟨S, Finset.Subset.refl _, rfl, fun v hv he => h ⟨v, hv, he⟩⟩
 
-private theorem chamber_open (S : Finset E) : IsOpen (chamber S) := by
-  induction S using Finset.induction_on with
-  | empty =>
-    convert isOpen_univ using 1
+theorem realize {ι : Type} (s : Finset ι) (a b : ι → E)
+    (h : ∀ i ∈ s, ∀ j ∈ s, ⟪a i, a j⟫_ℝ = ⟪b i, b j⟫_ℝ) :
+    ∃ e : E ≃ₗᵢ[ℝ] E, ∀ i ∈ s, e (a i) = b i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => exact ⟨LinearIsometryEquiv.refl ℝ E, by simp⟩
+  | insert i s hi ih =>
+    obtain ⟨e, he⟩ := ih (fun j hj k hk => h j (Finset.mem_insert_of_mem hj) k (Finset.mem_insert_of_mem hk))
+    let d := e (a i) - b i
+    let K := (ℝ ∙ d)ᗮ
+    have hn : ‖e (a i)‖ = ‖b i‖ := by
+      have hh := h i (Finset.mem_insert_self _ _) i (Finset.mem_insert_self _ _)
+      rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at hh
+      rw [e.norm_map]
+      nlinarith [norm_nonneg (a i), norm_nonneg (b i)]
+    refine ⟨e.trans K.reflection, ?_⟩
+    intro j hj
+    change K.reflection (e (a j)) = b j
+    rcases Finset.mem_insert.mp hj with rfl | hj
+    · exact Submodule.reflection_sub hn
+    · rw [he j hj]
+      apply Submodule.reflection_mem_subspace_eq_self
+      change b j ∈ (ℝ ∙ d)ᗮ
+      rw [Submodule.mem_orthogonal_singleton_iff_inner_left]
+      dsimp [d]
+      rw [inner_sub_right, ← he j hj, e.inner_map_map, he j hj]
+      exact sub_eq_zero.mpr (h j (Finset.mem_insert_of_mem hj) i (Finset.mem_insert_self _ _))
+
+theorem chamber_open (S : Finset E) : IsOpen (chamber S) := by
+  classical
+  have he : chamber S = ⋂ v ∈ S, {x | 0 < ⟪v, x⟫_ℝ} := by
     ext x
     simp [chamber]
-  | @insert v S hv ih =>
-    have he : chamber (insert v S) = {x : E | 0 < ⟪v, x⟫_ℝ} ∩ chamber S := by
-      ext x
-      simp [chamber]
-    rw [he]
-    exact (isOpen_lt continuous_const (continuous_const.inner continuous_id)).inter ih
+  rw [he]
+  exact isOpen_biInter_finset fun v hv => isOpen_lt continuous_const (continuous_const.inner continuous_id)
 
-private theorem wall_witness {T : Finset E} {v : E} (hv : v ∈ T)
-    (hn : (chamber T).Nonempty) (hm : chamber (T.erase v) ≠ chamber T) :
-    ∃ p ∈ chamber (T.erase v), ⟪v, p⟫_ℝ = 0 := by
-  obtain ⟨x, hx⟩ := hn
-  have hy : ∃ y ∈ chamber (T.erase v), y ∉ chamber T := by
-    by_contra! hy
-    exact hm (Subset.antisymm hy (chamber_mono (Finset.erase_subset _ _)))
-  obtain ⟨y, hy, hny⟩ := hy
-  have hvy : ⟪v, y⟫_ℝ ≤ 0 := by
+theorem perturb (S : Finset E) (x d : E) (hx : x ∈ chamber S) :
+    ∃ t : ℝ, 0 < t ∧ x + t • d ∈ chamber S := by
+  have hc : Continuous (fun t : ℝ => x + t • d) :=
+    continuous_const.add (continuous_id.smul continuous_const)
+  have ho := (chamber_open S).preimage hc
+  have hm : (0 : ℝ) ∈ (fun t : ℝ => x + t • d) ⁻¹' chamber S := by
+    simpa using hx
+  obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.mp ho 0 hm
+  refine ⟨r / 2, by linarith, hb ?_⟩
+  simp [Metric.mem_ball, Real.dist_eq, abs_of_nonneg hr.le, abs_of_nonneg (show 0 ≤ r / 2 by linarith)]
+  linarith
+
+theorem facet (T : Finset E) (v : E) (hv : v ∈ T)
+    (hr : chamber (T.erase v) ≠ chamber T) (ha : (chamber T).Nonempty) :
+    ∃ x ∈ chamber (T.erase v), ⟪v, x⟫_ℝ = 0 := by
+  obtain ⟨a, ha⟩ := ha
+  have hn : ¬ chamber (T.erase v) ⊆ chamber T := by
+    intro h
+    apply hr
+    exact Set.Subset.antisymm h (fun x hx w hw => hx w (Finset.mem_of_mem_erase hw))
+  obtain ⟨b, hb, hb'⟩ := Set.not_subset.mp hn
+  have hneg : ⟪v, b⟫_ℝ ≤ 0 := by
     by_contra! hp
-    apply hny
+    apply hb'
     intro w hw
     by_cases h : w = v
     · simpa [h] using hp
-    · exact hy w (Finset.mem_erase.mpr ⟨h, hw⟩)
-  have hvx := hx v hv
-  let p := (-⟪v, y⟫_ℝ) • x + ⟪v, x⟫_ℝ • y
-  have hp : p ∈ chamber (T.erase v) := by
-    intro w hw
-    have h₁ := hx w (Finset.erase_subset _ _ hw)
-    have h₂ := hy w hw
-    dsimp [p]
+    · exact hb w (Finset.mem_erase.mpr ⟨h, hw⟩)
+  refine ⟨⟪v, a⟫_ℝ • b + (-⟪v, b⟫_ℝ) • a, ?_, ?_⟩
+  · intro w hw
     rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
-    exact add_pos_of_nonneg_of_pos (mul_nonneg (neg_nonneg.mpr hvy) h₁.le) (mul_pos hvx h₂)
-  refine ⟨p, hp, ?_⟩
-  dsimp [p]
-  rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
-  ring
+    exact add_pos_of_pos_of_nonneg (mul_pos (ha v hv) (hb w hw))
+      (mul_nonneg (neg_nonneg.mpr hneg) (ha w (Finset.mem_of_mem_erase hw)).le)
+  · rw [inner_add_right, real_inner_smul_right, real_inner_smul_right]
+    ring
 
-private theorem map_wall_mem {T U : Finset E} {q : ℝ}
+theorem mapped_mem (T U : Finset E) (q : ℝ)
+    (ht : ∀ v ∈ T, ⟪v, v⟫_ℝ = q) (hu : ∀ v ∈ U, ⟪v, v⟫_ℝ = q)
+    (hne : (chamber T).Nonempty)
+    (hr : ∀ v ∈ T, chamber (T.erase v) ≠ chamber T)
     (e : E ≃ₗᵢ[ℝ] E) (he : ∀ x, x ∈ chamber T ↔ e x ∈ chamber U)
-    (ht : ∀ v ∈ T, ⟪v, v⟫_ℝ = q) (hu : ∀ w ∈ U, ⟪w, w⟫_ℝ = q)
-    (hn : (chamber T).Nonempty)
-    (hm : ∀ v ∈ T, chamber (T.erase v) ≠ chamber T)
-    {v : E} (hv : v ∈ T) : e v ∈ U := by
-  obtain ⟨p, hp, hpv⟩ := wall_witness hv hn (hm v hv)
-  have hpnot : e p ∉ chamber U := fun h => (lt_irrefl 0) (hpv ▸ (he p).mpr h v hv)
-  change ¬ (∀ w ∈ U, 0 < ⟪w, e p⟫_ℝ) at hpnot
-  push Not at hpnot
-  obtain ⟨w, hw, hpw⟩ := hpnot
+    (v : E) (hv : v ∈ T) : e v ∈ U := by
+  obtain ⟨x, hx, hxv⟩ := facet T v hv (hr v hv) hne
+  have hn : e x ∉ chamber U := fun h => (ne_of_gt ((he x).mpr h v hv)) hxv
+  obtain ⟨w, hw, hwx⟩ : ∃ w ∈ U, ⟪w, e x⟫_ℝ ≤ 0 := by
+    by_contra! h
+    exact hn h
   by_contra hnot
-  let w' := e.symm w
-  have hne : v ≠ w' := by
+  let z := e.symm w
+  have hneq : v ≠ z := by
     intro h
     apply hnot
-    simpa [h, w'] using hw
-  have hww : ⟪w', w'⟫_ℝ = q := (e.symm.inner_map_map w w).trans (hu w hw)
-  have hw' : e w' = w := e.apply_symm_apply w
-  have hwp : ⟪w', p⟫_ℝ ≤ 0 := by
-    rwa [← e.inner_map_map w' p, hw']
-  have hd : 0 < ⟪v - w', v - w'⟫_ℝ := real_inner_self_pos.mpr (sub_ne_zero.mpr hne)
-  rw [real_inner_sub_sub_self, real_inner_comm w' v, ht v hv, hww] at hd
-  have hdv : 0 < ⟪v, v - w'⟫_ℝ := by
-    rw [inner_sub_right, ht v hv, real_inner_comm w' v]
+    rw [h]
+    simpa [z] using hw
+  have hzz : ⟪z, z⟫_ℝ = q := (e.symm.inner_map_map w w).trans (hu w hw)
+  have hd : 0 < ⟪v - z, v - z⟫_ℝ := by
+    exact real_inner_self_pos.mpr (sub_ne_zero.mpr hneq)
+  have hcomm := real_inner_comm z v
+  rw [inner_sub_left, inner_sub_right, inner_sub_right, ht v hv, hzz] at hd
+  have hp : 0 < ⟪v, v-z⟫_ℝ := by
+    rw [inner_sub_right, ht v hv]
     linarith
-  have hdw : ⟪w', v - w'⟫_ℝ ≤ 0 := by
-    rw [inner_sub_right, hww]
+  have hm : ⟪z, v-z⟫_ℝ < 0 := by
+    rw [inner_sub_right, hzz]
     linarith
-  let path : ℝ → E := fun t => p + t • (v - w')
-  have hopen : IsOpen (path ⁻¹' chamber (T.erase v)) :=
-    (chamber_open _).preimage (continuous_const.add (continuous_id.smul continuous_const))
-  have hzero : (0 : ℝ) ∈ path ⁻¹' chamber (T.erase v) := by
-    simpa [path] using hp
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hopen 0 hzero
-  have htr : r / 2 ∈ Metric.ball (0 : ℝ) r := by
-    rw [Metric.mem_ball, Real.dist_eq, sub_zero, abs_of_pos (half_pos hr)]
-    linarith
-  have hothers : path (r / 2) ∈ chamber (T.erase v) := hball htr
-  have hvpos : 0 < ⟪v, path (r / 2)⟫_ℝ := by
-    dsimp [path]
-    rw [inner_add_right, hpv, real_inner_smul_right, zero_add]
-    exact mul_pos (half_pos hr) hdv
-  have hfull : path (r / 2) ∈ chamber T := by
-    intro a ha
-    by_cases h : a = v
-    · simpa [h] using hvpos
-    · exact hothers a (Finset.mem_erase.mpr ⟨h, ha⟩)
-  have hwpos := (he _).mp hfull w hw
-  have hwnonpos : ⟪w', path (r / 2)⟫_ℝ ≤ 0 := by
-    dsimp [path]
-    rw [inner_add_right, real_inner_smul_right]
-    exact add_nonpos hwp (mul_nonpos_of_nonneg_of_nonpos (half_pos hr).le hdw)
-  have hmap := e.inner_map_map w' (path (r / 2))
-  rw [hw'] at hmap
-  linarith
+  obtain ⟨t, htpos, htx⟩ := perturb (T.erase v) x (v-z) hx
+  have hc : x + t • (v-z) ∈ chamber T := by
+    intro u hu
+    by_cases h : u = v
+    · subst u
+      rw [inner_add_right, real_inner_smul_right, hxv, zero_add]
+      exact mul_pos htpos hp
+    · exact htx u (Finset.mem_erase.mpr ⟨h, hu⟩)
+  have hh := (he _).mp hc w hw
+  rw [← e.apply_symm_apply w, e.inner_map_map] at hh
+  change 0 < ⟪z, x + t • (v-z)⟫_ℝ at hh
+  have hzx : ⟪z, x⟫_ℝ ≤ 0 := by
+    rw [← e.inner_map_map z x]
+    simpa [z] using hwx
+  rw [inner_add_right, real_inner_smul_right] at hh
+  exact (not_lt_of_ge (add_nonpos hzx (mul_nonpos_of_nonneg_of_nonpos htpos.le hm.le))) hh
 
-omit [DecidableEq E] in
-private theorem gram_isometry [FiniteDimensional ℝ E] {ι : Type} [DecidableEq ι]
-    (I : Finset ι) (a b : ι → E)
-    (h : ∀ i ∈ I, ∀ j ∈ I, ⟪a i, a j⟫_ℝ = ⟪b i, b j⟫_ℝ) :
-    ∃ e : E ≃ₗᵢ[ℝ] E, ∀ i ∈ I, e (a i) = b i := by
-  induction I using Finset.induction_on with
-  | empty => exact ⟨LinearIsometryEquiv.refl ℝ E, by simp⟩
-  | @insert k I hk ih =>
-    obtain ⟨e, he⟩ := ih (fun i hi j hj => h i (Finset.mem_insert_of_mem hi) j
-      (Finset.mem_insert_of_mem hj))
-    have hn : ‖e (a k)‖ = ‖b k‖ := by
-      have hi := (e.inner_map_map (a k) (a k)).trans
-        (h k (Finset.mem_insert_self _ _) k (Finset.mem_insert_self _ _))
-      rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at hi
-      nlinarith [norm_nonneg (e (a k)), norm_nonneg (b k)]
-    let r := (ℝ ∙ (e (a k) - b k))ᗮ.reflection
-    refine ⟨e.trans r, ?_⟩
-    intro i hi
-    rcases Finset.mem_insert.mp hi with (rfl | hi)
-    · exact Submodule.reflection_sub hn
-    · change r (e (a i)) = b i
-      rw [he i hi]
-      apply Submodule.reflection_mem_subspace_eq_self
-      rw [Submodule.mem_orthogonal_singleton_iff_inner_left, inner_sub_right]
-      have hij := (e.inner_map_map (a i) (a k)).trans
-        (h i (Finset.mem_insert_of_mem hi) k (Finset.mem_insert_self _ _))
-      rw [he i hi] at hij
-      exact sub_eq_zero.mpr hij
+end OMA.P_mo_264528
 
-theorem solution : type_of% @main := by
-  intro E _ _ _ _ S R q hS hR hSnonempty hRnonempty
-  refine ⟨exists_reduced S, exists_reduced R, ?_⟩
-  intro T U hT hU
-  rcases hT with ⟨hTS, hTc, hTm⟩
-  rcases hU with ⟨hUR, hUc, hUm⟩
-  have hTn : (chamber T).Nonempty := hTc ▸ hSnonempty
-  have hUn : (chamber U).Nonempty := hUc ▸ hRnonempty
-  rw [← hTc, ← hUc]
+open scoped InnerProductSpace
+open OMA.P_mo_264528
+
+theorem OMA.solution : type_of% @OMA.S_mo_264528.main := by
+  intro E _ _ _ _ S R q hs hr hsn hrn
+  classical
+  refine ⟨reduced_exists S, reduced_exists R, ?_⟩
+  intro T U ht hu
+  have hT : ∀ v ∈ T, ⟪v,v⟫_ℝ = q := fun v hv => hs v (ht.1 hv)
+  have hU : ∀ v ∈ U, ⟪v,v⟫_ℝ = q := fun v hv => hr v (hu.1 hv)
+  rw [← ht.2.1] at hsn
+  rw [← hu.2.1] at hrn
+  rw [← ht.2.1, ← hu.2.1]
   constructor
   · rintro ⟨f, hf⟩
-    obtain ⟨e, he⟩ := gram_isometry (Finset.univ : Finset ↥T)
-      (fun v : ↥T => (v : E)) (fun v => (f v : E)) (fun v _ w _ => hf v w)
-    have hm (v : ↥T) : e (v : E) = (f v : E) := he v (Finset.mem_univ _)
-    refine ⟨e, fun x => ⟨?_, ?_⟩⟩
+    obtain ⟨e, he⟩ := realize Finset.univ (fun v : ↥T => (v : E))
+      (fun v => (f v : E)) (fun i _ j _ => hf i j)
+    refine ⟨e, fun x => ?_⟩
+    constructor
     · intro hx w hw
-      obtain ⟨v, hv⟩ := f.surjective ⟨w, hw⟩
-      have hev : e (v : E) = w := (hm v).trans (congrArg Subtype.val hv)
-      rw [← hev, e.inner_map_map]
+      let v := f.symm ⟨w, hw⟩
+      have hd := he v (Finset.mem_univ _)
+      have hv : (f v : E) = w := congrArg Subtype.val (f.apply_symm_apply _)
+      rw [hv] at hd
+      rw [← hd, e.inner_map_map]
       exact hx v v.property
     · intro hx v hv
-      have hev := hm ⟨v, hv⟩
-      rw [← e.inner_map_map v x, hev]
-      exact hx _ (f ⟨v, hv⟩).property
+      rw [← e.inner_map_map v x, he ⟨v,hv⟩ (Finset.mem_univ _)]
+      exact hx _ (f ⟨v,hv⟩).property
   · rintro ⟨e, he⟩
-    have hTl : ∀ v ∈ T, ⟪v, v⟫_ℝ = q := fun v hv => hS v (hTS hv)
-    have hUl : ∀ w ∈ U, ⟪w, w⟫_ℝ = q := fun w hw => hR w (hUR hw)
-    have hf : ∀ v ∈ T, e v ∈ U := fun _ hv => map_wall_mem e he hTl hUl hTn hTm hv
-    have hsymm (x : E) : x ∈ chamber U ↔ e.symm x ∈ chamber T := by
-      simpa only [e.apply_symm_apply] using (he (e.symm x)).symm
-    have hg : ∀ w ∈ U, e.symm w ∈ T :=
-      fun _ hw => map_wall_mem e.symm hsymm hUl hTl hUn hUm hw
-    refine ⟨{
-      toFun := fun v => ⟨e v, hf v v.property⟩
-      invFun := fun w => ⟨e.symm w, hg w w.property⟩
-      left_inv := fun v => Subtype.ext (e.symm_apply_apply v)
-      right_inv := fun w => Subtype.ext (e.apply_symm_apply w)
-    }, fun v w => (e.inner_map_map v w).symm⟩
-
-end OMA.S_mo_264528
-
-theorem OMA.solution : type_of% @OMA.S_mo_264528.main :=
-  @OMA.S_mo_264528.solution
+    have hm := mapped_mem T U q hT hU hsn ht.2.2 e he
+    have hm' := mapped_mem U T q hU hT hrn hu.2.2 e.symm
+      (fun x => by simpa using (he (e.symm x)).symm)
+    let f : ↥T ≃ ↥U :=
+      { toFun := fun v => ⟨e v, hm v v.property⟩
+        invFun := fun w => ⟨e.symm w, hm' w w.property⟩
+        left_inv := fun v => Subtype.ext (e.symm_apply_apply v)
+        right_inv := fun w => Subtype.ext (e.apply_symm_apply w) }
+    exact ⟨f, fun v w => (e.inner_map_map v w).symm⟩

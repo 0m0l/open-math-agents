@@ -1,98 +1,85 @@
 import OMAStatements.S_mo_190931
-import Mathlib
 
-open OMA.S_mo_190931
-open scoped TensorProduct
-
-universe u
-
-theorem OMA.mo190931_lift {A : Type u} [CommRing A] (P : Ideal A) [P.IsPrime] {K : Type*}
-    [Field K] (g : A →+* K) (hg : RingHom.ker g = P) :
-    ∃ i : FractionRing (A ⧸ P) →+* K,
-      i.comp ((algebraMap (A ⧸ P) (FractionRing (A ⧸ P))).comp (Ideal.Quotient.mk P)) = g := by
-  have hle : ∀ a ∈ P, g a = 0 := fun a ha => by rw [← hg] at ha; exact ha
-  have hinj : Function.Injective (Ideal.Quotient.lift P g hle) := by
-    rw [injective_iff_map_eq_zero]
-    intro q hq
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
-    rw [Ideal.Quotient.lift_mk] at hq
-    rw [Ideal.Quotient.eq_zero_iff_mem, ← hg]
-    exact hq
-  refine ⟨IsFractionRing.lift hinj, ?_⟩
-  ext a
-  simp [IsFractionRing.lift_algebraMap]
-
-theorem OMA.mo190931_kerinj {A : Type*} [CommRing A] {K L : Type*} [Field K] [Ring L]
-    [Nontrivial L] (i : K →+* L) (g : A →+* K) : RingHom.ker (i.comp g) = RingHom.ker g := by
-  ext a
-  simp [RingHom.mem_ker, map_eq_zero_iff i i.injective]
-
-noncomputable def OMA.mo190931_pt {A : Type u} [CommRing A] (P : Ideal A) [P.IsPrime] : Point A where
-  K := FractionRing (A ⧸ P)
-  map := (algebraMap (A ⧸ P) (FractionRing (A ⧸ P))).comp (Ideal.Quotient.mk P)
-
-theorem OMA.mo190931_ptker {A : Type u} [CommRing A] (P : Ideal A) [P.IsPrime] :
-    RingHom.ker (OMA.mo190931_pt P).map = P := by
-  ext a
-  rw [RingHom.mem_ker]
-  show algebraMap (A ⧸ P) (FractionRing (A ⧸ P)) (Ideal.Quotient.mk P a) = 0 ↔ a ∈ P
-  rw [IsFractionRing.to_map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem]
+-- Problem: (Affine) Schemes and the point of view of morphisms with values in a field
+-- Upstream: formal-conjectures statements/mo-190931.lean:0 (declaration OMA.S_mo_190931.main)
+-- Credit: @survexman (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 theorem OMA.solution : type_of% @OMA.S_mo_190931.main := by
   intro A _
+  -- factorization of a field point through the fraction field of A ⧸ p
+  have factor : ∀ (p : Ideal A) [p.IsPrime] (K : Type _) [Field K] (f : A →+* K),
+      RingHom.ker f = p → ∃ φ : FractionRing (A ⧸ p) →+* K,
+        φ.comp ((algebraMap (A ⧸ p) (FractionRing (A ⧸ p))).comp (Ideal.Quotient.mk p)) = f := by
+    intro p _ K _ f hf
+    have H : ∀ a : A, a ∈ p → f a = 0 := fun a ha => by
+      rw [← hf] at ha; exact ha
+    have hinj : Function.Injective (Ideal.Quotient.lift p f H) :=
+      (Ideal.injective_lift_iff H).2 hf
+    refine ⟨IsFractionRing.lift hinj, ?_⟩
+    ext a
+    simp [IsFractionRing.lift_algebraMap]
+  have kerprime : ∀ x : OMA.S_mo_190931.Point A, (RingHom.ker x.map).IsPrime :=
+    fun x => RingHom.ker_isPrime _
+  have kercomp : ∀ (x z : OMA.S_mo_190931.Point A) (i : z.K →+* x.K), i.comp z.map = x.map →
+      RingHom.ker z.map = RingHom.ker x.map := by
+    intro x z i h
+    rw [← h, RingHom.ker_comp_of_injective _ i.injective]
   refine ⟨fun x y => ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, ?_⟩
   · rintro ⟨z, i, j, hi, hj⟩
-    rw [← hi, ← hj, OMA.mo190931_kerinj, OMA.mo190931_kerinj]
-  · intro h
-    have : (RingHom.ker x.map).IsPrime := RingHom.ker_isPrime x.map
-    obtain ⟨ix, hix⟩ := OMA.mo190931_lift (RingHom.ker x.map) x.map rfl
-    obtain ⟨iy, hiy⟩ := OMA.mo190931_lift (RingHom.ker x.map) y.map h.symm
-    exact ⟨OMA.mo190931_pt (RingHom.ker x.map), ix, iy, hix, hiy⟩
+    rw [← kercomp x z i hi, ← kercomp y z j hj]
+  · intro hxy
+    have := kerprime x
+    set p := RingHom.ker x.map
+    obtain ⟨φ, hφ⟩ := factor p x.K x.map rfl
+    obtain ⟨ψ, hψ⟩ := factor p y.K y.map hxy.symm
+    exact ⟨⟨FractionRing (A ⧸ p),
+      (algebraMap (A ⧸ p) (FractionRing (A ⧸ p))).comp (Ideal.Quotient.mk p)⟩, φ, ψ, hφ, hψ⟩
   · rintro ⟨z, i, j, hi, hj⟩
-    have h1 := OMA.mo190931_kerinj i x.map
-    have h2 := OMA.mo190931_kerinj j y.map
-    rw [hi] at h1
-    rw [hj] at h2
-    rw [← h1, h2]
-  · intro h
-    let P := RingHom.ker x.map
-    have : P.IsPrime := RingHom.ker_isPrime x.map
-    obtain ⟨ix, hix⟩ := OMA.mo190931_lift P x.map rfl
-    obtain ⟨iy, hiy⟩ := OMA.mo190931_lift P y.map h.symm
-    let Q := FractionRing (A ⧸ P)
-    let q : A →+* Q := (algebraMap (A ⧸ P) Q).comp (Ideal.Quotient.mk P)
-    let _ : Algebra Q x.K := ix.toAlgebra
-    let _ : Algebra Q y.K := iy.toAlgebra
-    have : Nontrivial (x.K ⊗[Q] y.K) :=
-      Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_isDomain Q x.K y.K
-        ix.injective iy.injective
-    obtain ⟨M, hM⟩ := Ideal.exists_maximal (x.K ⊗[Q] y.K)
-    letI : Field ((x.K ⊗[Q] y.K) ⧸ M) := Ideal.Quotient.field M
-    let i : x.K →+* (x.K ⊗[Q] y.K) ⧸ M := (Ideal.Quotient.mk M).comp
-      (Algebra.TensorProduct.includeLeft (R := Q) (S := Q) (A := x.K) (B := y.K)).toRingHom
-    let j : y.K →+* (x.K ⊗[Q] y.K) ⧸ M := (Ideal.Quotient.mk M).comp
-      (Algebra.TensorProduct.includeRight (R := Q) (A := x.K) (B := y.K)).toRingHom
-    let z : Point A := { K := (x.K ⊗[Q] y.K) ⧸ M, map := i.comp x.map }
-    refine ⟨z, i, j, rfl, ?_⟩
+    rw [kercomp z x i hi, kercomp z y j hj]
+  · intro hxy
+    have := kerprime x
+    set p := RingHom.ker x.map
+    obtain ⟨φ, hφ⟩ := factor p x.K x.map rfl
+    obtain ⟨ψ, hψ⟩ := factor p y.K y.map hxy.symm
+    letI : Algebra (FractionRing (A ⧸ p)) x.K := φ.toAlgebra
+    letI : Algebra (FractionRing (A ⧸ p)) y.K := ψ.toAlgebra
+    have hinj : Function.Injective (algebraMap (FractionRing (A ⧸ p)) y.K) := ψ.injective
+    have : Nontrivial (TensorProduct (FractionRing (A ⧸ p)) x.K y.K) :=
+      Algebra.TensorProduct.nontrivial_of_algebraMap_injective_of_flat_left _ _ _ hinj
+    obtain ⟨M, hM⟩ := Ideal.exists_maximal (TensorProduct (FractionRing (A ⧸ p)) x.K y.K)
+    letI : Field ((TensorProduct (FractionRing (A ⧸ p)) x.K y.K) ⧸ M) := Ideal.Quotient.field M
+    let iL : x.K →+* (TensorProduct (FractionRing (A ⧸ p)) x.K y.K) ⧸ M :=
+      (Ideal.Quotient.mk M).comp
+        (Algebra.TensorProduct.includeLeft : x.K →ₐ[FractionRing (A ⧸ p)] _).toRingHom
+    let iR : y.K →+* (TensorProduct (FractionRing (A ⧸ p)) x.K y.K) ⧸ M :=
+      (Ideal.Quotient.mk M).comp
+        (Algebra.TensorProduct.includeRight : y.K →ₐ[FractionRing (A ⧸ p)] _).toRingHom
+    refine ⟨⟨(TensorProduct (FractionRing (A ⧸ p)) x.K y.K) ⧸ M, iL.comp x.map⟩, iL, iR, rfl, ?_⟩
+    rw [← hφ, ← hψ]
     ext a
-    have hx' : x.map a = algebraMap Q x.K (q a) := (RingHom.congr_fun hix a).symm
-    have hy' : y.map a = algebraMap Q y.K (q a) := (RingHom.congr_fun hiy a).symm
-    show j (y.map a) = i (x.map a)
-    rw [hx', hy']
-    simp only [i, j, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    simp only [RingHom.comp_apply]
+    show iR (algebraMap _ y.K _) = iL (algebraMap _ x.K _)
+    simp only [iL, iR, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
       AlgHom.commutes]
-  · let f : Point A → PrimeSpectrum A := fun x => ⟨RingHom.ker x.map, RingHom.ker_isPrime _⟩
-    let e0 : Quotient (kernelSetoid A) → PrimeSpectrum A :=
-      Quotient.lift f (fun x y h => PrimeSpectrum.ext h)
-    have hinj : Function.Injective e0 := by
-      intro a b
-      induction a using Quotient.ind
-      induction b using Quotient.ind
-      intro h
-      apply Quotient.sound
-      exact congrArg PrimeSpectrum.asIdeal h
-    have hsurj : Function.Surjective e0 := by
-      intro p
-      refine ⟨Quotient.mk _ (OMA.mo190931_pt p.asIdeal), PrimeSpectrum.ext ?_⟩
-      exact OMA.mo190931_ptker p.asIdeal
-    exact ⟨Equiv.ofBijective e0 ⟨hinj, hsurj⟩, fun x => rfl⟩
+  · let f : Quotient (OMA.S_mo_190931.kernelSetoid A) → PrimeSpectrum A :=
+      Quotient.lift (fun x : OMA.S_mo_190931.Point A =>
+          (⟨RingHom.ker x.map, kerprime x⟩ : PrimeSpectrum A))
+        (fun x y (h : OMA.S_mo_190931.kernelSetoid A x y) => by
+          ext1
+          exact h)
+    have hf : Function.Bijective f := by
+      constructor
+      · intro a b hab
+        induction a using Quotient.ind
+        induction b using Quotient.ind
+        apply Quotient.sound
+        exact congrArg PrimeSpectrum.asIdeal hab
+      · intro P
+        refine ⟨Quotient.mk _ ⟨FractionRing (A ⧸ P.asIdeal),
+          (algebraMap (A ⧸ P.asIdeal) (FractionRing (A ⧸ P.asIdeal))).comp
+            (Ideal.Quotient.mk P.asIdeal)⟩, ?_⟩
+        ext1
+        show RingHom.ker _ = P.asIdeal
+        rw [RingHom.ker_comp_of_injective _ (IsFractionRing.injective _ _), Ideal.mk_ker]
+    exact ⟨Equiv.ofBijective f hf, fun x => rfl⟩

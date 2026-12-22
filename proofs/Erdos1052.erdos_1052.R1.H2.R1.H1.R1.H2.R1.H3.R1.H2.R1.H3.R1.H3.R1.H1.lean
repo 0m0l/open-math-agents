@@ -2,8 +2,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H2_R1_H3_
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R1.H2.R1.H3.R1.H3.R1.H1: an explicit prime congruent to 2 mod 3 divides 1 + 5 ^ t for each listed t, and 1 + 5 ^ t divides 1 + 5 ^ (t m) for odd m
 
-namespace OMA.P_Erdos1052_fiveorder
-
 -- 1 + 5 ^ t divides 1 + 5 ^ (t * m) for odd m.
 lemma lift (t k p : ℕ) (h : p ∣ 1 + 5 ^ t) : p ∣ 1 + 5 ^ (t * (2 * k + 1)) := by
   have hodd : Odd (2 * k + 1) := ⟨k, rfl⟩
@@ -23,8 +21,7 @@ lemma d60416 : 120833 ∣ 1 + 5 ^ 60416 := by decide +kernel
 
 lemma d94208 : 188417 ∣ 1 + 5 ^ 94208 := by decide +kernel
 
-theorem step : ∀ t ∈ ({5120, 7168, 29696, 35840, 60416, 94208} : Finset ℕ), ∀ k : ℕ,
-    ∃ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p ∣ 1 + 5 ^ (t * (2 * k + 1)) ∧ p % 3 = 2 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H2_R1_H3_R1_H3_R1.H1 := by
   intro t ht k
   simp only [Finset.mem_insert, Finset.mem_singleton] at ht
   rcases ht with h | h | h | h | h | h <;> subst h
@@ -34,8 +31,3 @@ theorem step : ∀ t ∈ ({5120, 7168, 29696, 35840, 60416, 94208} : Finset ℕ)
   · exact ⟨40961, by norm_num, by norm_num, lift _ k _ d35840, by norm_num⟩
   · exact ⟨120833, by norm_num, by norm_num, lift _ k _ d60416, by norm_num⟩
   · exact ⟨188417, by norm_num, by norm_num, lift _ k _ d94208, by norm_num⟩
-
-end OMA.P_Erdos1052_fiveorder
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R1_H2_R1_H3_R1_H3_R1.H1 :=
-  OMA.P_Erdos1052_fiveorder.step

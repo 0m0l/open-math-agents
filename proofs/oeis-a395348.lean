@@ -317,84 +317,15 @@ theorem lemma2 (z : Cell) (hB : ¬ InB z) (hR : ¬ InR z) :
   dsimp only at hs
   by_cases hy : y ≠ 0 ∧ y ≠ 1
   · rcases (show y = -1 ∨ y = 2 ∨ y = -2 ∨ (3 ≤ y ∧ y % 2 = 0) ∨ (3 ≤ y ∧ y % 2 = 1) ∨
-        (y ≤ -3 ∧ y % 2 = 0) ∨ (y ≤ -3 ∧ y % 2 = 1) by omega) with h | h | h | h | h | h | h
-    · have hq : play 1 = (2, -1) := by
-        have hp := play_spec 1
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨1, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play 3 = (-1, 2) := by
-        have hp := play_spec 3
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨3, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play 5 = (-1, -2) := by
-        have hp := play_spec 5
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨5, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play (4 * y - 5).toNat = (-1, y) := by
-        have hp := play_spec (4 * y - 5).toNat
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨(4 * y - 5).toNat, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play (4 * y - 5).toNat = (2, y) := by
-        have hp := play_spec (4 * y - 5).toNat
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨(4 * y - 5).toNat, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play (-4 * y - 3).toNat = (-1, y) := by
-        have hp := play_spec (-4 * y - 3).toNat
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨(-4 * y - 3).toNat, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play (-4 * y - 3).toNat = (2, y) := by
-        have hp := play_spec (-4 * y - 3).toNat
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨(-4 * y - 3).toNat, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
+        (y ≤ -3 ∧ y % 2 = 0) ∨ (y ≤ -3 ∧ y % 2 = 1) by omega) with h | h | h | h | h | h | h <;> [
+      (have hq : play 1 = (2, -1) := (by have hp := play_spec 1; apply Prod.ext <;> dsimp only <;> omega); refine ⟨1, ?_, ?_, ?_, ?_⟩);
+      (have hq : play 3 = (-1, 2) := (by have hp := play_spec 3; apply Prod.ext <;> dsimp only <;> omega); refine ⟨3, ?_, ?_, ?_, ?_⟩);
+      (have hq : play 5 = (-1, -2) := (by have hp := play_spec 5; apply Prod.ext <;> dsimp only <;> omega); refine ⟨5, ?_, ?_, ?_, ?_⟩);
+      (have hq : play (4 * y - 5).toNat = (-1, y) := (by have hp := play_spec (4 * y - 5).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(4 * y - 5).toNat, ?_, ?_, ?_, ?_⟩);
+      (have hq : play (4 * y - 5).toNat = (2, y) := (by have hp := play_spec (4 * y - 5).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(4 * y - 5).toNat, ?_, ?_, ?_, ?_⟩);
+      (have hq : play (-4 * y - 3).toNat = (-1, y) := (by have hp := play_spec (-4 * y - 3).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(-4 * y - 3).toNat, ?_, ?_, ?_, ?_⟩);
+      (have hq : play (-4 * y - 3).toNat = (2, y) := (by have hp := play_spec (-4 * y - 3).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(-4 * y - 3).toNat, ?_, ?_, ?_, ?_⟩)]
+    all_goals first | omega | (rw [hq]; unfold Line; dsimp only; omega) | (rw [hq]; intro w hw; unfold Between at hw; unfold InB InR; dsimp only at hw ⊢; clear hq hB hR hB' hR' hs; omega) | ((try unfold RelR); (try unfold RelB); omega)
   · rcases (show x = -1 ∨ x = 2 ∨ (y = 0 ∧ x % 2 = 1 ∧ x ≠ -1) ∨ (y = 1 ∧ x % 2 = 0 ∧ x ≠ 2) by omega)
       with h0 | h0 | h0 | h0
     · have hq : play 3 = (-1, 2) := by
@@ -419,107 +350,19 @@ theorem lemma2 (z : Cell) (hB : ¬ InB z) (hR : ¬ InR z) :
         clear hq hB hR hB' hR' hs
         omega
       · (try unfold RelR); (try unfold RelB); omega
-    · rcases (show x = 3 ∨ 5 ≤ x ∨ x = -3 ∨ x ≤ -5 ∨ x = 1 by omega) with h | h | h | h | h
-      · have hq : play 1 = (2, -1) := by
-          have hp := play_spec 1
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨1, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play (4 * x - 11).toNat = (2, 2 - x) := by
-          have hp := play_spec (4 * x - 11).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(4 * x - 11).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 5 = (-1, -2) := by
-          have hp := play_spec 5
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨5, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play (-4 * x - 7).toNat = (-1, x + 1) := by
-          have hp := play_spec (-4 * x - 7).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(-4 * x - 7).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 5 = (-1, -2) := by
-          have hp := play_spec 5
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨5, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-    · rcases (show 4 ≤ x ∨ x = -2 ∨ x ≤ -4 ∨ x = 0 by omega) with h | h | h | h
-      · have hq : play (4 * x - 9).toNat = (2, x - 1) := by
-          have hp := play_spec (4 * x - 9).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(4 * x - 9).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 3 = (-1, 2) := by
-          have hp := play_spec 3
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨3, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play (-4 * x - 5).toNat = (-1, -x) := by
-          have hp := play_spec (-4 * x - 5).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(-4 * x - 5).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 3 = (-1, 2) := by
-          have hp := play_spec 3
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨3, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
+    · rcases (show x = 3 ∨ 5 ≤ x ∨ x = -3 ∨ x ≤ -5 ∨ x = 1 by omega) with h | h | h | h | h <;> [
+        (have hq : play 1 = (2, -1) := (by have hp := play_spec 1; apply Prod.ext <;> dsimp only <;> omega); refine ⟨1, ?_, ?_, ?_, ?_⟩);
+        (have hq : play (4 * x - 11).toNat = (2, 2 - x) := (by have hp := play_spec (4 * x - 11).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(4 * x - 11).toNat, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 5 = (-1, -2) := (by have hp := play_spec 5; apply Prod.ext <;> dsimp only <;> omega); refine ⟨5, ?_, ?_, ?_, ?_⟩);
+        (have hq : play (-4 * x - 7).toNat = (-1, x + 1) := (by have hp := play_spec (-4 * x - 7).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(-4 * x - 7).toNat, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 5 = (-1, -2) := (by have hp := play_spec 5; apply Prod.ext <;> dsimp only <;> omega); refine ⟨5, ?_, ?_, ?_, ?_⟩)]
+      all_goals first | omega | (rw [hq]; unfold Line; dsimp only; omega) | (rw [hq]; intro w hw; unfold Between at hw; unfold InB InR; dsimp only at hw ⊢; clear hq hB hR hB' hR' hs; omega) | ((try unfold RelR); (try unfold RelB); omega)
+    · rcases (show 4 ≤ x ∨ x = -2 ∨ x ≤ -4 ∨ x = 0 by omega) with h | h | h | h <;> [
+        (have hq : play (4 * x - 9).toNat = (2, x - 1) := (by have hp := play_spec (4 * x - 9).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(4 * x - 9).toNat, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 3 = (-1, 2) := (by have hp := play_spec 3; apply Prod.ext <;> dsimp only <;> omega); refine ⟨3, ?_, ?_, ?_, ?_⟩);
+        (have hq : play (-4 * x - 5).toNat = (-1, -x) := (by have hp := play_spec (-4 * x - 5).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(-4 * x - 5).toNat, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 3 = (-1, 2) := (by have hp := play_spec 3; apply Prod.ext <;> dsimp only <;> omega); refine ⟨3, ?_, ?_, ?_, ?_⟩)]
+      all_goals first | omega | (rw [hq]; unfold Line; dsimp only; omega) | (rw [hq]; intro w hw; unfold Between at hw; unfold InB InR; dsimp only at hw ⊢; clear hq hB hR hB' hR' hs; omega) | ((try unfold RelR); (try unfold RelB); omega)
 
 /-- **Lemma 3.** Every cell outside `B ∪ R` is attacked by a cell of `B` along a clean segment. -/
 theorem lemma3 (z : Cell) (hB : ¬ InB z) (hR : ¬ InR z) :
@@ -532,62 +375,13 @@ theorem lemma3 (z : Cell) (hB : ¬ InB z) (hR : ¬ InR z) :
   have hs := ring_spec (x, y)
   dsimp only at hs
   by_cases hx : x ≠ -1 ∧ x ≠ 2
-  · rcases (show x = 0 ∨ x = 1 ∨ x = -2 ∨ 3 ≤ x ∨ x ≤ -3 by omega) with h | h | h | h | h
-    · have hq : play 0 = (0, 0) := by
-        have hp := play_spec 0
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨0, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play 2 = (1, 1) := by
-        have hp := play_spec 2
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨2, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play 4 = (-2, 0) := by
-        have hp := play_spec 4
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨4, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play (4 * x - 6).toNat = (x, x % 2) := by
-        have hp := play_spec (4 * x - 6).toNat
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨(4 * x - 6).toNat, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
-    · have hq : play (-4 * x - 4).toNat = (x, x % 2) := by
-        have hp := play_spec (-4 * x - 4).toNat
-        apply Prod.ext <;> dsimp only <;> omega
-      refine ⟨(-4 * x - 4).toNat, ?_, ?_, ?_, ?_⟩
-      · omega
-      · rw [hq]; unfold Line; dsimp only; omega
-      · rw [hq]; intro w hw
-        unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-        clear hq hB hR hB' hR' hs
-        omega
-      · (try unfold RelR); (try unfold RelB); omega
+  · rcases (show x = 0 ∨ x = 1 ∨ x = -2 ∨ 3 ≤ x ∨ x ≤ -3 by omega) with h | h | h | h | h <;> [
+      (have hq : play 0 = (0, 0) := (by have hp := play_spec 0; apply Prod.ext <;> dsimp only <;> omega); refine ⟨0, ?_, ?_, ?_, ?_⟩);
+      (have hq : play 2 = (1, 1) := (by have hp := play_spec 2; apply Prod.ext <;> dsimp only <;> omega); refine ⟨2, ?_, ?_, ?_, ?_⟩);
+      (have hq : play 4 = (-2, 0) := (by have hp := play_spec 4; apply Prod.ext <;> dsimp only <;> omega); refine ⟨4, ?_, ?_, ?_, ?_⟩);
+      (have hq : play (4 * x - 6).toNat = (x, x % 2) := (by have hp := play_spec (4 * x - 6).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(4 * x - 6).toNat, ?_, ?_, ?_, ?_⟩);
+      (have hq : play (-4 * x - 4).toNat = (x, x % 2) := (by have hp := play_spec (-4 * x - 4).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(-4 * x - 4).toNat, ?_, ?_, ?_, ?_⟩)]
+    all_goals first | omega | (rw [hq]; unfold Line; dsimp only; omega) | (rw [hq]; intro w hw; unfold Between at hw; unfold InB InR; dsimp only at hw ⊢; clear hq hB hR hB' hR' hs; omega) | ((try unfold RelR); (try unfold RelB); omega)
   · rcases (show y = 0 ∨ y = 1 ∨ (x = -1 ∧ y % 2 = 1 ∧ y ≠ 1) ∨ (x = 2 ∧ y % 2 = 0 ∧ y ≠ 0) by omega)
       with h0 | h0 | h0 | h0
     · have hq : play 0 = (0, 0) := by
@@ -612,118 +406,20 @@ theorem lemma3 (z : Cell) (hB : ¬ InB z) (hR : ¬ InR z) :
         clear hq hB hR hB' hR' hs
         omega
       · (try unfold RelR); (try unfold RelB); omega
-    · rcases (show 3 ≤ y ∨ y = -1 ∨ y ≤ -5 ∨ y = -3 by omega) with h | h | h | h
-      · have hq : play (4 * y - 4).toNat = (-y, 1) := by
-          have hp := play_spec (4 * y - 4).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(4 * y - 4).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 0 = (0, 0) := by
-          have hp := play_spec 0
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨0, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play (-4 * y - 10).toNat = (-1 - y, 0) := by
-          have hp := play_spec (-4 * y - 10).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(-4 * y - 10).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 6 = (3, 1) := by
-          have hp := play_spec 6
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨6, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-    · rcases (show y = 2 ∨ y = 4 ∨ 6 ≤ y ∨ y = -2 ∨ y = -4 ∨ y ≤ -6 by omega) with h | h | h | h | h | h
-      · have hq : play 2 = (1, 1) := by
-          have hp := play_spec 2
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨2, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 4 = (-2, 0) := by
-          have hp := play_spec 4
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨4, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play (4 * y - 16).toNat = (3 - y, 1) := by
-          have hp := play_spec (4 * y - 16).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(4 * y - 16).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 0 = (0, 0) := by
-          have hp := play_spec 0
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨0, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play 4 = (-2, 0) := by
-          have hp := play_spec 4
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨4, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
-      · have hq : play (-4 * y - 12).toNat = (2 + y, 0) := by
-          have hp := play_spec (-4 * y - 12).toNat
-          apply Prod.ext <;> dsimp only <;> omega
-        refine ⟨(-4 * y - 12).toNat, ?_, ?_, ?_, ?_⟩
-        · omega
-        · rw [hq]; unfold Line; dsimp only; omega
-        · rw [hq]; intro w hw
-          unfold Between at hw; unfold InB InR; dsimp only at hw ⊢
-          clear hq hB hR hB' hR' hs
-          omega
-        · (try unfold RelR); (try unfold RelB); omega
+    · rcases (show 3 ≤ y ∨ y = -1 ∨ y ≤ -5 ∨ y = -3 by omega) with h | h | h | h <;> [
+        (have hq : play (4 * y - 4).toNat = (-y, 1) := (by have hp := play_spec (4 * y - 4).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(4 * y - 4).toNat, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 0 = (0, 0) := (by have hp := play_spec 0; apply Prod.ext <;> dsimp only <;> omega); refine ⟨0, ?_, ?_, ?_, ?_⟩);
+        (have hq : play (-4 * y - 10).toNat = (-1 - y, 0) := (by have hp := play_spec (-4 * y - 10).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(-4 * y - 10).toNat, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 6 = (3, 1) := (by have hp := play_spec 6; apply Prod.ext <;> dsimp only <;> omega); refine ⟨6, ?_, ?_, ?_, ?_⟩)]
+      all_goals first | omega | (rw [hq]; unfold Line; dsimp only; omega) | (rw [hq]; intro w hw; unfold Between at hw; unfold InB InR; dsimp only at hw ⊢; clear hq hB hR hB' hR' hs; omega) | ((try unfold RelR); (try unfold RelB); omega)
+    · rcases (show y = 2 ∨ y = 4 ∨ 6 ≤ y ∨ y = -2 ∨ y = -4 ∨ y ≤ -6 by omega) with h | h | h | h | h | h <;> [
+        (have hq : play 2 = (1, 1) := (by have hp := play_spec 2; apply Prod.ext <;> dsimp only <;> omega); refine ⟨2, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 4 = (-2, 0) := (by have hp := play_spec 4; apply Prod.ext <;> dsimp only <;> omega); refine ⟨4, ?_, ?_, ?_, ?_⟩);
+        (have hq : play (4 * y - 16).toNat = (3 - y, 1) := (by have hp := play_spec (4 * y - 16).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(4 * y - 16).toNat, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 0 = (0, 0) := (by have hp := play_spec 0; apply Prod.ext <;> dsimp only <;> omega); refine ⟨0, ?_, ?_, ?_, ?_⟩);
+        (have hq : play 4 = (-2, 0) := (by have hp := play_spec 4; apply Prod.ext <;> dsimp only <;> omega); refine ⟨4, ?_, ?_, ?_, ?_⟩);
+        (have hq : play (-4 * y - 12).toNat = (2 + y, 0) := (by have hp := play_spec (-4 * y - 12).toNat; apply Prod.ext <;> dsimp only <;> omega); refine ⟨(-4 * y - 12).toNat, ?_, ?_, ?_, ?_⟩)]
+      all_goals first | omega | (rw [hq]; unfold Line; dsimp only; omega) | (rw [hq]; intro w hw; unfold Between at hw; unfold InB InR; dsimp only at hw ⊢; clear hq hB hR hB' hR' hs; omega) | ((try unfold RelR); (try unfold RelB); omega)
 
 /-! ## The step on rings -/
 

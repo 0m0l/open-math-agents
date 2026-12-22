@@ -1,638 +1,447 @@
 import OMAStatements.S_mo_401883
-import Mathlib
+/- References:
+KP Hart, MathOverflow answer to Existence of a quasi-open map into a Cantor cube, 2024, https://mathoverflow.net/a/484995
+Joseph Van Name, MathOverflow answer to Existence of a quasi-open map into a Cantor cube, 2021, https://mathoverflow.net/a/401884
+-/
 
-namespace OMA_mo_401883
+-- Problem: mo-401883 (statement written in this run, statements/mo-401883.lean)
+-- Credit: @julianibarz
 
-universe u
+open Set Filter TopologicalSpace
 
-/-- Uncountable domain in `Type u`. -/
-abbrev Dom : Type u := ULift.{u} ℝ
+namespace QuasiOpenCounterexample
 
-/-- Countable partial functions `Dom ⇀ Bool`, represented by their graphs. -/
-def P : Type u :=
-  { p : Set (Dom.{u} × Bool) //
-    p.Countable ∧ ∀ x b₁ b₂, (x, b₁) ∈ p → (x, b₂) ∈ p → b₁ = b₂ }
+-- Equip the cube with the finer topology of countable-coordinate cylinders.
+def WideCube := ℝ → Bool
 
-/-- Extension order on `P`: `q` extends `p` iff `p.1 ⊆ q.1`. -/
-def Ext (p q : P.{u}) : Prop := p.1 ⊆ q.1
+def cylinder (s : Set ℝ) (x : WideCube) : Set WideCube :=
+  {y | ∀ i ∈ s, y i = x i}
 
-private lemma ext_refl (p : P.{u}) : Ext p p := Set.Subset.rfl
-private lemma ext_trans {p q r : P.{u}} (h1 : Ext p q) (h2 : Ext q r) : Ext p r :=
-  Set.Subset.trans h1 h2
+theorem center_mem (s : Set ℝ) (x : WideCube) : x ∈ cylinder s x :=
+  fun _ _ => rfl
 
-/-- The empty partial function. -/
-def emptyP : P.{u} := ⟨∅, Set.countable_empty, fun _ _ _ h => h.elim⟩
-
-/-- Regular open subsets of `P` (with the upward-closed extension topology). -/
-def IsRegOpen (U : Set P.{u}) : Prop :=
-  (∀ p ∈ U, ∀ q, Ext p q → q ∈ U) ∧
-  (∀ p : P.{u}, (∀ q, Ext p q → ∃ r, Ext q r ∧ r ∈ U) → p ∈ U)
-
-/-- The complete Boolean algebra `RO(P)`. -/
-def B : Type u := { U : Set P.{u} // IsRegOpen U }
-
-/-- Regularization of any subset of `P`. -/
-def reg (S : Set P.{u}) : B.{u} :=
-  ⟨{ p | ∀ q, Ext p q → ∃ r, Ext q r ∧ r ∈ S },
-    ⟨fun p hp p' hpp' q hp'q => hp q (ext_trans hpp' hp'q),
-     fun p hp q hpq => by
-       obtain ⟨r, hqr, hr⟩ := hp q hpq
-       obtain ⟨r', hrr', hr'⟩ := hr r (ext_refl r)
-       exact ⟨r', ext_trans hqr hrr', hr'⟩⟩⟩
-
-def botB : B.{u} :=
-  ⟨∅, ⟨fun _ h => h.elim, fun p hp => by
-    obtain ⟨r, _, hr⟩ := hp p (ext_refl p); exact hr⟩⟩
-
-def topB : B.{u} :=
-  ⟨Set.univ, ⟨fun _ _ _ _ => trivial, fun _ _ => trivial⟩⟩
-
-def infB (a b : B.{u}) : B.{u} :=
-  ⟨a.1 ∩ b.1,
-    ⟨fun p ⟨ha, hb⟩ q hpq => ⟨a.2.1 p ha q hpq, b.2.1 p hb q hpq⟩,
-     fun p hp =>
-       ⟨a.2.2 p fun q hpq => let ⟨r, hqr, hr⟩ := hp q hpq; ⟨r, hqr, hr.1⟩,
-        b.2.2 p fun q hpq => let ⟨r, hqr, hr⟩ := hp q hpq; ⟨r, hqr, hr.2⟩⟩⟩⟩
-
-def complB (a : B.{u}) : B.{u} :=
-  ⟨{ p | ∀ q, Ext p q → q ∉ a.1 },
-    ⟨fun p hp p' hpp' q hp'q => hp q (ext_trans hpp' hp'q),
-     fun p hp q hpq hqa => by
-       obtain ⟨r, hqr, hr⟩ := hp q hpq
-       exact hr r (ext_refl r) (a.2.1 q hqa r hqr)⟩⟩
-
-def supB (a b : B.{u}) : B.{u} := reg (a.1 ∪ b.1)
-
-def sSupB (S : Set B.{u}) : B.{u} := reg (⋃ a ∈ S, a.1)
-
-def leB (a b : B.{u}) : Prop := a.1 ⊆ b.1
-
-private lemma leB_refl (a : B.{u}) : leB a a := Set.Subset.rfl
-private lemma leB_trans {a b c : B.{u}} (h1 : leB a b) (h2 : leB b c) : leB a c :=
-  Set.Subset.trans h1 h2
-
-private lemma infB_le_left (a b : B.{u}) : leB (infB a b) a := Set.inter_subset_left
-private lemma infB_le_right (a b : B.{u}) : leB (infB a b) b := Set.inter_subset_right
-private lemma le_infB {a b c : B.{u}} (h1 : leB c a) (h2 : leB c b) : leB c (infB a b) :=
-  Set.subset_inter h1 h2
-
-private lemma infB_compl_eq_bot (a : B.{u}) : infB a (complB a) = botB := by
-  apply Subtype.ext
-  ext p
-  simp only [infB, complB, botB, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
-  rintro ⟨ha, hna⟩
-  exact hna p (ext_refl p) ha
-
-private lemma leB_of_inf_compl_eq_bot {a b : B.{u}} (h : infB a (complB b) = botB) : leB a b := by
-  intro p hpa
-  apply b.2.2 p
-  intro q hpq
-  by_contra hnone
-  push_neg at hnone
-  have hqc : q ∈ (complB b).1 := fun r hqr hrb => hnone r hqr hrb
-  have hqa : q ∈ a.1 := a.2.1 p hpa q hpq
-  have hmem : q ∈ (infB a (complB b)).1 := ⟨hqa, hqc⟩
-  rw [h] at hmem
-  exact hmem
-
-private lemma supB_eq_compl_inf_compl (a b : B.{u}) :
-    supB a b = complB (infB (complB a) (complB b)) := by
-  apply Subtype.ext
-  ext p
-  simp only [supB, reg, complB, infB, Set.mem_setOf_eq, Set.mem_union, Set.mem_inter_iff]
+theorem cylinder_recenter {s : Set ℝ} {x y : WideCube} (hy : y ∈ cylinder s x) :
+    cylinder s y = cylinder s x := by
+  ext z
   constructor
-  · intro hp q hpq ⟨hqa, hqb⟩
-    obtain ⟨r, hqr, hr | hr⟩ := hp q hpq
-    · exact hqa r hqr hr
-    · exact hqb r hqr hr
-  · intro hp q hpq
-    by_contra hnone
-    push_neg at hnone
-    exact hp q hpq ⟨fun r hqr hra => (hnone r hqr).1 hra, fun r hqr hrb => (hnone r hqr).2 hrb⟩
+  · intro hz i hi
+    exact hz i hi |>.trans (hy i hi)
+  · intro hz i hi
+    exact hz i hi |>.trans (hy i hi).symm
 
-private lemma le_supB_left (a b : B.{u}) : leB a (supB a b) :=
-  fun p hp q hpq => ⟨q, ext_refl q, Or.inl (a.2.1 p hp q hpq)⟩
-
-private lemma le_supB_right (a b : B.{u}) : leB b (supB a b) :=
-  fun p hp q hpq => ⟨q, ext_refl q, Or.inr (b.2.1 p hp q hpq)⟩
-
-private lemma le_sSupB {S : Set B.{u}} {a : B.{u}} (ha : a ∈ S) : leB a (sSupB S) :=
-  fun p hp q hpq => ⟨q, ext_refl q, Set.mem_biUnion ha (a.2.1 p hp q hpq)⟩
-
-private lemma sSupB_le {S : Set B.{u}} {c : B.{u}} (h : ∀ a ∈ S, leB a c) : leB (sSupB S) c :=
-  fun p hp => c.2.2 p fun q hpq => by
-    obtain ⟨r, hqr, hr⟩ := hp q hpq
-    rcases Set.mem_iUnion₂.mp hr with ⟨a, haS, hra⟩
-    exact ⟨r, hqr, h a haS hra⟩
-
-/-- Principal regular open set generated by `p ∈ P`. -/
-def cone (p : P.{u}) : B.{u} := reg { q | Ext p q }
-
-private lemma mem_cone_self (p : P.{u}) : p ∈ (cone p).1 :=
-  fun q hpq => ⟨q, ext_refl q, hpq⟩
-
-private lemma cone_ne_bot (p : P.{u}) : cone p ≠ botB := fun h => by
-  have hm := mem_cone_self p
-  rw [h] at hm
-  exact hm
-
-private lemma cone_le_of_mem {a : B.{u}} {p : P.{u}} (hp : p ∈ a.1) : leB (cone p) a :=
-  fun q hq => a.2.2 q fun r hqr => by
-    obtain ⟨s, hrs, hps⟩ := hq r hqr
-    exact ⟨s, hrs, a.2.1 p hp s hps⟩
-
-/-- Stone space of `B`: Boolean homomorphisms `B → Bool` as a closed subspace of `B → Bool`. -/
-abbrev K : Type u :=
-  { χ : B.{u} → Bool //
-    χ botB = false ∧ χ topB = true ∧
-    (∀ a b, χ (infB a b) = (χ a && χ b)) ∧
-    (∀ a, χ (complB a) = !(χ a)) }
-
-private lemma K_sup (χ : K.{u}) (a b : B.{u}) : χ.1 (supB a b) = (χ.1 a || χ.1 b) := by
-  rw [supB_eq_compl_inf_compl, χ.2.2.2.2, χ.2.2.2.1, χ.2.2.2.2, χ.2.2.2.2]
-  cases χ.1 a <;> cases χ.1 b <;> rfl
-
-private lemma K_mono (χ : K.{u}) {a b : B.{u}} (hab : leB a b) (ha : χ.1 a = true) :
-    χ.1 b = true := by
-  have hinf : infB a b = a := Subtype.ext (Set.inter_eq_left.mpr hab)
-  have h := χ.2.2.2.1 a b
-  rw [hinf, ha] at h
-  simpa using h.symm
-
-/-- Basic clopen set `[a] = { χ ∈ K | χ a = true }`. -/
-def clopen (a : B.{u}) : Set K.{u} := { χ | χ.1 a = true }
-
-private lemma isOpen_clopen (a : B.{u}) : IsOpen (clopen a) := by
-  have hcont : Continuous (fun χ : K.{u} => χ.1 a) :=
-    (continuous_apply a).comp continuous_subtype_val
-  exact isOpen_discrete {true} |>.preimage hcont
-
-private lemma isClosed_clopen (a : B.{u}) : IsClosed (clopen a) := by
-  have hcont : Continuous (fun χ : K.{u} => χ.1 a) :=
-    (continuous_apply a).comp continuous_subtype_val
-  exact isClosed_discrete {true} |>.preimage hcont
-
-private lemma clopen_inf (a b : B.{u}) : clopen (infB a b) = clopen a ∩ clopen b := by
-  ext χ
-  simp only [clopen, Set.mem_setOf_eq, Set.mem_inter_iff, χ.2.2.2.1, Bool.and_eq_true]
-
-private lemma clopen_sup (a b : B.{u}) : clopen (supB a b) = clopen a ∪ clopen b := by
-  ext χ
-  simp only [clopen, Set.mem_setOf_eq, Set.mem_union, K_sup, Bool.or_eq_true]
-
-private lemma clopen_compl (a : B.{u}) : clopen (complB a) = (clopen a)ᶜ := by
-  ext χ
-  simp only [clopen, Set.mem_setOf_eq, Set.mem_compl_iff, χ.2.2.2.2, Bool.not_eq_true',
-    Bool.eq_false_iff]
-
-/-- Proper filter on `B`. -/
-private def IsProperFilter (F : Set B.{u}) : Prop :=
-  botB ∉ F ∧ (∀ a ∈ F, ∀ b, leB a b → b ∈ F) ∧ (∀ a ∈ F, ∀ b ∈ F, infB a b ∈ F)
-
-/-- Ultrafilter theorem via Zorn's lemma: every nonzero `a ∈ B` has a point `χ ∈ clopen a`. -/
-private lemma clopen_nonempty {a : B.{u}} (ha : a ≠ botB) : (clopen a).Nonempty := by
-  classical
-  let 𝒮 : Set (Set B.{u}) := { F | IsProperFilter F ∧ a ∈ F }
-  have hF0 : { b : B.{u} | leB a b } ∈ 𝒮 := by
-    refine ⟨⟨?_, fun x hx y hxy => leB_trans hx hxy, fun x hx y hy => le_infB hx hy⟩, leB_refl a⟩
-    intro hbot
-    apply ha
-    apply Subtype.ext
-    exact Set.subset_empty_iff.mp hbot
-  have hzorn : ∃ M ∈ 𝒮, ∀ F ∈ 𝒮, M ⊆ F → F = M := by
-    obtain ⟨M, _, hMmax⟩ := zorn_subset_nonempty 𝒮 (fun c hcS hchain hcne => by
-      refine ⟨⋃₀ c, ⟨⟨?_, ?_, ?_⟩, ?_⟩, fun F hFc => Set.subset_sUnion_of_mem hFc⟩
-      · rintro ⟨F, hFc, hbotF⟩
-        exact (hcS hFc).1.1 hbotF
-      · rintro x ⟨F, hFc, hxF⟩ y hxy
-        exact ⟨F, hFc, (hcS hFc).1.2.1 x hxF y hxy⟩
-      · rintro x ⟨F₁, hF₁c, hxF₁⟩ y ⟨F₂, hF₂c, hyF₂⟩
-        rcases hchain.total hF₁c hF₂c with h12 | h21
-        · exact ⟨F₂, hF₂c, (hcS hF₂c).1.2.2 x (h12 hxF₁) y hyF₂⟩
-        · exact ⟨F₁, hF₁c, (hcS hF₁c).1.2.2 x hxF₁ y (h21 hyF₂)⟩
-      · obtain ⟨F, hFc⟩ := hcne
-        exact ⟨F, hFc, (hcS hFc).2⟩) _ hF0
-    exact ⟨M, hMmax.prop, fun F hFS hMF => (hMmax.eq_of_le hFS hMF).symm⟩
-  obtain ⟨M, ⟨hMfilt, haM⟩, hMmax⟩ := hzorn
-  have hMtop : topB ∈ M := hMfilt.2.1 a haM topB (fun _ _ => trivial)
-  have hMcompl : ∀ x : B.{u}, x ∈ M ∨ complB x ∈ M := by
-    intro x
-    by_cases hx : x ∈ M
-    · exact Or.inl hx
-    · right
-      let M' : Set B.{u} := { y | ∃ m ∈ M, leB (infB m x) y }
-      have hMM' : M ⊆ M' := fun m hm => ⟨m, hm, infB_le_left m x⟩
-      have hxM' : x ∈ M' := ⟨topB, hMtop, infB_le_right topB x⟩
-      have hM'ne : M' ≠ M := fun heq => hx (heq ▸ hxM')
-      have hbotM' : botB ∈ M' := by
-        by_contra hnbot
-        have hM'filt : IsProperFilter M' := by
-          refine ⟨hnbot, ?_, ?_⟩
-          · rintro y ⟨m, hm, hmy⟩ z hyz
-            exact ⟨m, hm, leB_trans hmy hyz⟩
-          · rintro y₁ ⟨m₁, hm₁, h1⟩ y₂ ⟨m₂, hm₂, h2⟩
-            refine ⟨infB m₁ m₂, hMfilt.2.2 m₁ hm₁ m₂ hm₂, ?_⟩
-            intro p ⟨⟨hp1, hp2⟩, hpx⟩
-            exact ⟨h1 ⟨hp1, hpx⟩, h2 ⟨hp2, hpx⟩⟩
-        exact hM'ne (hMmax M' ⟨hM'filt, hMM' haM⟩ hMM')
-      obtain ⟨m, hmM, hbot⟩ := hbotM'
-      have hle : leB m (complB x) := fun p hpm q hpq hqx => by
-        have hqm : q ∈ m.1 := m.2.1 p hpm q hpq
-        exact hbot ⟨hqm, hqx⟩
-      exact hMfilt.2.1 m hmM (complB x) hle
-  let χ : K.{u} :=
-    ⟨fun x => decide (x ∈ M),
-      ⟨by simp [hMfilt.1],
-       by simp [hMtop],
-       fun x y => by
-         by_cases hx : x ∈ M <;> by_cases hy : y ∈ M
-         · simp [hx, hy, hMfilt.2.2 x hx y hy]
-         · have hxy : infB x y ∉ M := fun h => hy (hMfilt.2.1 _ h y (infB_le_right x y))
-           simp [hx, hy, hxy]
-         · have hxy : infB x y ∉ M := fun h => hx (hMfilt.2.1 _ h x (infB_le_left x y))
-           simp [hx, hy, hxy]
-         · have hxy : infB x y ∉ M := fun h => hx (hMfilt.2.1 _ h x (infB_le_left x y))
-           simp [hx, hy, hxy],
-       fun x => by
-         by_cases hx : x ∈ M
-         · have hcx : complB x ∉ M := fun h => by
-             have hbot := hMfilt.2.2 x hx (complB x) h
-             rw [infB_compl_eq_bot] at hbot
-             exact hMfilt.1 hbot
-           simp [hx, hcx]
-         · have hcx : complB x ∈ M := (hMcompl x).resolve_left hx
-           simp [hx, hcx]⟩⟩
-  exact ⟨χ, by simp [clopen, χ, haM]⟩
-
-private instance instCompactSpaceK : CompactSpace K.{u} := by
-  have hclosed : IsClosed { χ : B.{u} → Bool |
-      χ botB = false ∧ χ topB = true ∧
-      (∀ a b, χ (infB a b) = (χ a && χ b)) ∧
-      (∀ a, χ (complB a) = !(χ a)) } := by
-    have h1 : IsClosed { χ : B.{u} → Bool | χ botB = false } :=
-      isClosed_eq (continuous_apply botB) continuous_const
-    have h2 : IsClosed { χ : B.{u} → Bool | χ topB = true } :=
-      isClosed_eq (continuous_apply topB) continuous_const
-    have h3 : IsClosed { χ : B.{u} → Bool | ∀ a b, χ (infB a b) = (χ a && χ b) } := by
-      have heq : { χ : B.{u} → Bool | ∀ a b, χ (infB a b) = (χ a && χ b) } =
-          ⋂ a : B.{u}, ⋂ b : B.{u}, { χ | χ (infB a b) = (χ a && χ b) } := by ext; simp
-      rw [heq]
-      refine isClosed_iInter fun a => isClosed_iInter fun b => ?_
-      have hcont_and : Continuous (fun χ : B.{u} → Bool => (χ a && χ b)) :=
-        Continuous.comp (f := fun χ : B.{u} → Bool => (χ a, χ b))
-          (g := fun p : Bool × Bool => p.1 && p.2)
-          continuous_of_discreteTopology ((continuous_apply a).prodMk (continuous_apply b))
-      exact isClosed_eq (continuous_apply (infB a b)) hcont_and
-    have h4 : IsClosed { χ : B.{u} → Bool | ∀ a, χ (complB a) = !(χ a) } := by
-      have heq : { χ : B.{u} → Bool | ∀ a, χ (complB a) = !(χ a) } =
-          ⋂ a : B.{u}, { χ | χ (complB a) = !(χ a) } := by ext; simp
-      rw [heq]
-      refine isClosed_iInter fun a => ?_
-      exact isClosed_eq (continuous_apply (complB a))
-        ((continuous_of_discreteTopology (f := fun b : Bool => !b)).comp (continuous_apply a))
-    exact h1.inter (h2.inter (h3.inter h4))
-  exact isCompact_iff_compactSpace.mp hclosed.isCompact
-
-/-- Every open neighborhood of `χ ∈ K` contains a basic clopen `clopen a` around `χ`. -/
-private lemma exists_clopen_subset {U : Set K.{u}} (hU : IsOpen U) {χ : K.{u}} (hχ : χ ∈ U) :
-    ∃ a : B.{u}, χ ∈ clopen a ∧ clopen a ⊆ U := by
-  rw [isOpen_induced_iff] at hU
-  obtain ⟨V, hVo, rfl⟩ := hU
-  rw [isOpen_pi_iff] at hVo
-  obtain ⟨I, u, hu, hIu⟩ := hVo χ.1 hχ
-  -- Combine `a_i` (if `χ.1 i = true`) or `complB a_i` (if `χ.1 i = false`) over `i ∈ I`.
-  let adj (i : B.{u}) : B.{u} := if χ.1 i then i else complB i
-  let a' : B.{u} := (I.toList.map adj).foldl infB topB
-  have hfold : ∀ (l : List B.{u}) (ψ : K.{u}),
-      ψ.1 (l.foldl infB topB) = true ↔ ∀ x ∈ l, ψ.1 x = true := by
-    intro l ψ
-    have hgen : ∀ (l : List B.{u}) (acc : B.{u}),
-        ψ.1 (l.foldl infB acc) = true ↔ ψ.1 acc = true ∧ ∀ x ∈ l, ψ.1 x = true := by
-      intro l
-      induction l with
-      | nil => intro acc; simp
-      | cons x l ihl =>
-        intro acc
-        simp only [List.foldl_cons, ihl, ψ.2.2.2.1, Bool.and_eq_true, List.mem_cons, forall_eq_or_imp]
-        tauto
-    simpa [ψ.2.2.1] using hgen l topB
-  refine ⟨a', ?_, ?_⟩
-  · change χ.1 a' = true
-    rw [hfold]
+instance : TopologicalSpace WideCube where
+  IsOpen U := ∀ x ∈ U, ∃ s : Set ℝ, s.Countable ∧ cylinder s x ⊆ U
+  isOpen_univ := fun _ _ => ⟨∅, countable_empty, subset_univ _⟩
+  isOpen_inter U V hU hV := by
     intro x hx
-    rcases List.mem_map.mp hx with ⟨i, _, rfl⟩
-    dsimp [adj]
-    cases h : χ.1 i
-    · simp [χ.2.2.2.2, h]
-    · simp [h]
-  · intro ψ hψ
-    apply hIu
-    intro i hi
-    have hmem : adj i ∈ I.toList.map adj := List.mem_map.mpr ⟨i, Finset.mem_toList.mpr hi, rfl⟩
-    have hψi : ψ.1 (adj i) = true := (hfold _ ψ).mp hψ _ hmem
-    have heq : ψ.1 i = χ.1 i := by
-      dsimp [adj] at hψi
-      cases h : χ.1 i
-      · rw [if_neg (by simp [h]), ψ.2.2.2.2] at hψi
-        simpa using hψi
-      · rw [if_pos (by simp [h])] at hψi; exact hψi
-    rw [heq]
-    exact (hu i hi).2
+    obtain ⟨s, hs, hxs⟩ := hU x hx.1
+    obtain ⟨t, ht, hxt⟩ := hV x hx.2
+    refine ⟨s ∪ t, hs.union ht, fun y hy => ⟨hxs ?_, hxt ?_⟩⟩
+    · exact fun i hi => hy i (Or.inl hi)
+    · exact fun i hi => hy i (Or.inr hi)
+  isOpen_sUnion S hS := by
+    intro x hx
+    obtain ⟨U, hU, hxU⟩ := mem_sUnion.mp hx
+    obtain ⟨s, hs, hsub⟩ := hS U hU x hxU
+    exact ⟨s, hs, hsub.trans (subset_sUnion_of_mem hU)⟩
 
-/-- `K` is extremally disconnected: `closure U = clopen (sSupB {a | clopen a ⊆ U})`. -/
-private instance instExtremallyDisconnectedK : ExtremallyDisconnected K.{u} := by
-  refine ⟨fun U hU => ?_⟩
-  let S : Set B.{u} := { a | clopen a ⊆ U }
-  let b : B.{u} := sSupB S
-  have hcl : closure U = clopen b := by
-    apply Set.Subset.antisymm
-    · rw [(isClosed_clopen b).closure_subset_iff]
-      intro χ hχ
-      obtain ⟨a, hχa, haU⟩ := exists_clopen_subset hU hχ
-      exact K_mono χ (le_sSupB haU) hχa
-    · intro χ hχb
-      rw [mem_closure_iff]
-      intro V hVo hχV
-      obtain ⟨c, hχc, hcV⟩ := exists_clopen_subset hVo hχV
-      have hbc : infB b c ≠ botB := fun hbot => by
-        have h1 : χ.1 (infB b c) = true := by rw [χ.2.2.2.1, hχb, hχc]; rfl
-        rw [hbot, χ.2.1] at h1
-        exact Bool.false_ne_true h1
-      have hex : ∃ a ∈ S, infB a c ≠ botB := by
-        by_contra hnone
-        push_neg at hnone
-        have hle : leB b (complB c) := sSupB_le fun a haS => by
-          have hbot := hnone a haS
-          intro p hpa q hpq hqc
-          have hqa : q ∈ a.1 := a.2.1 p hpa q hpq
-          have hmem : q ∈ (infB a c).1 := ⟨hqa, hqc⟩
-          rw [hbot] at hmem
-          exact hmem
-        apply hbc
-        apply Subtype.ext
-        ext p
-        simp only [infB, botB, Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false]
-        rintro ⟨hpb, hpc⟩
-        exact hle hpb p (ext_refl p) hpc
-      obtain ⟨a, haS, hac⟩ := hex
-      obtain ⟨ψ, hψ⟩ := clopen_nonempty hac
-      rw [clopen_inf] at hψ
-      exact ⟨ψ, hcV hψ.2, haS hψ.1⟩
-  rw [hcl]
-  exact isOpen_clopen b
+theorem exists_cylinder {U : Set WideCube} (hU : IsOpen U) {x : WideCube} (hx : x ∈ U) :
+    ∃ s : Set ℝ, s.Countable ∧ cylinder s x ⊆ U :=
+  hU x hx
 
-/-- Every clopen subset of `K` equals `clopen a` for some `a ∈ B`. -/
-private lemma clopen_eq_clopen {A : Set K.{u}} (hAo : IsOpen A) (hAc : IsClosed A) :
-    ∃ a : B.{u}, A = clopen a := by
-  let S : Set B.{u} := { a | clopen a ⊆ A }
-  refine ⟨sSupB S, ?_⟩
-  have hcl : closure A = clopen (sSupB S) := by
-    apply Set.Subset.antisymm
-    · rw [(isClosed_clopen _).closure_subset_iff]
-      intro χ hχ
-      obtain ⟨a, hχa, haA⟩ := exists_clopen_subset hAo hχ
-      exact K_mono χ (le_sSupB haA) hχa
-    · intro χ hχb
-      rw [mem_closure_iff]
-      intro V hVo hχV
-      obtain ⟨c, hχc, hcV⟩ := exists_clopen_subset hVo hχV
-      have hbc : infB (sSupB S) c ≠ botB := fun hbot => by
-        have h1 : χ.1 (infB (sSupB S) c) = true := by rw [χ.2.2.2.1, hχb, hχc]; rfl
-        rw [hbot, χ.2.1] at h1
-        exact Bool.false_ne_true h1
-      have hex : ∃ a ∈ S, infB a c ≠ botB := by
-        by_contra hnone
-        push_neg at hnone
-        have hle : leB (sSupB S) (complB c) := sSupB_le fun a haS => by
-          have hbot := hnone a haS
-          intro p hpa q hpq hqc
-          have hqa : q ∈ a.1 := a.2.1 p hpa q hpq
-          have hmem : q ∈ (infB a c).1 := ⟨hqa, hqc⟩
-          rw [hbot] at hmem
-          exact hmem
-        apply hbc
-        apply Subtype.ext
-        ext p
-        simp only [infB, botB, Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false]
-        rintro ⟨hpb, hpc⟩
-        exact hle hpb p (ext_refl p) hpc
-      obtain ⟨a, haS, hac⟩ := hex
-      obtain ⟨ψ, hψ⟩ := clopen_nonempty hac
-      rw [clopen_inf] at hψ
-      exact ⟨ψ, hcV hψ.2, haS hψ.1⟩
-  rw [← hAc.closure_eq, hcl]
+theorem cylinder_open {s : Set ℝ} (hs : s.Countable) (x : WideCube) :
+    IsOpen (cylinder s x) := by
+  intro y hy
+  exact ⟨s, hs, (cylinder_recenter hy).subset⟩
 
-/-- `P` is atomless: every `p ∈ P` has two incompatible extensions. -/
-private lemma P_atomless (p : P.{u}) :
-    ∃ p₁ p₂ : P.{u}, Ext p p₁ ∧ Ext p p₂ ∧ infB (cone p₁) (cone p₂) = botB := by
-  have hunct : ¬ (Set.univ : Set Dom.{u}).Countable := by
-    intro hc
-    have hR : (Set.univ : Set ℝ).Countable := by
-      have : (Set.univ : Set ℝ) = ULift.down '' (Set.univ : Set Dom.{u}) := by
-        ext x; simp
-      rw [this]
-      exact hc.image _
-    exact Cardinal.not_countable_real hR
-  have hdom_cnt : (Prod.fst '' p.1).Countable := p.2.1.image Prod.fst
-  have hex : ∃ x : Dom.{u}, x ∉ Prod.fst '' p.1 := by
-    by_contra h
-    push_neg at h
-    apply hunct
-    exact hdom_cnt.mono fun x _ => h x
-  obtain ⟨x, hx⟩ := hex
-  let p₁ : P.{u} :=
-    ⟨insert (x, true) p.1, p.2.1.insert _, fun y b₁ b₂ h1 h2 => by
-      rcases Set.mem_insert_iff.mp h1 with h1' | h1' <;>
-      rcases Set.mem_insert_iff.mp h2 with h2' | h2'
-      · exact (Prod.mk.inj h1').2.trans (Prod.mk.inj h2').2.symm
-      · exfalso; exact hx ⟨(y, b₂), h2', (Prod.mk.inj h1').1⟩
-      · exfalso; exact hx ⟨(y, b₁), h1', (Prod.mk.inj h2').1⟩
-      · exact p.2.2 y b₁ b₂ h1' h2'⟩
-  let p₂ : P.{u} :=
-    ⟨insert (x, false) p.1, p.2.1.insert _, fun y b₁ b₂ h1 h2 => by
-      rcases Set.mem_insert_iff.mp h1 with h1' | h1' <;>
-      rcases Set.mem_insert_iff.mp h2 with h2' | h2'
-      · exact (Prod.mk.inj h1').2.trans (Prod.mk.inj h2').2.symm
-      · exfalso; exact hx ⟨(y, b₂), h2', (Prod.mk.inj h1').1⟩
-      · exfalso; exact hx ⟨(y, b₁), h1', (Prod.mk.inj h2').1⟩
-      · exact p.2.2 y b₁ b₂ h1' h2'⟩
-  refine ⟨p₁, p₂, Set.subset_insert _ _, Set.subset_insert _ _, ?_⟩
-  apply Subtype.ext
-  ext q
-  simp only [infB, cone, reg, botB, Set.mem_inter_iff, Set.mem_setOf_eq, Set.mem_empty_iff_false,
-    iff_false]
-  rintro ⟨h1, h2⟩
-  obtain ⟨r, hqr, hp1r⟩ := h1 q (ext_refl q)
-  obtain ⟨s, hrs, hp2s⟩ := h2 r hqr
-  have ht : (x, true) ∈ s.1 := hrs (hp1r (Set.mem_insert _ _))
-  have hf : (x, false) ∈ s.1 := hp2s (Set.mem_insert _ _)
-  exact Bool.noConfusion (s.2.2 x true false ht hf)
-
-/-- `K` has no isolated points. -/
-private lemma K_no_isolated (χ : K.{u}) : ¬ IsOpen ({χ} : Set K.{u}) := by
-  intro hopen
-  obtain ⟨a, hχa, ha_sub⟩ := exists_clopen_subset hopen (Set.mem_singleton χ)
-  have hane : a.1.Nonempty := by
-    by_contra hemp
-    rw [Set.not_nonempty_iff_eq_empty] at hemp
-    have habot : a = botB := Subtype.ext hemp
-    rw [habot] at hχa
-    exact Bool.false_ne_true (χ.2.1.symm.trans hχa)
-  obtain ⟨p, hpa⟩ := hane
-  obtain ⟨p₁, p₂, hp1, hp2, hdisj⟩ := P_atomless p
-  obtain ⟨ψ₁, hψ1⟩ := clopen_nonempty (cone_ne_bot p₁)
-  obtain ⟨ψ₂, hψ2⟩ := clopen_nonempty (cone_ne_bot p₂)
-  have h1a : ψ₁ ∈ clopen a := K_mono ψ₁ (cone_le_of_mem (a.2.1 p hpa p₁ hp1)) hψ1
-  have h2a : ψ₂ ∈ clopen a := K_mono ψ₂ (cone_le_of_mem (a.2.1 p hpa p₂ hp2)) hψ2
-  have heq : ψ₁ = ψ₂ := (ha_sub h1a).trans (ha_sub h2a).symm
-  subst heq
-  have hinf : ψ₁.1 (infB (cone p₁) (cone p₂)) = true := by
-    rw [ψ₁.2.2.2.1, hψ1, hψ2]; rfl
-  rw [hdisj, ψ₁.2.1] at hinf
-  exact Bool.false_ne_true hinf
-
-/-- Every increasing chain `p 0 ⊆ p 1 ⊆ ...` in `P` has an upper bound in `P`. -/
-private lemma P_countably_closed (seq : ℕ → P.{u}) (hmono : ∀ n, Ext (seq n) (seq (n + 1))) :
-    ∃ p : P.{u}, ∀ n, Ext (seq n) p := by
-  have hle : ∀ {m n}, m ≤ n → Ext (seq m) (seq n) := by
-    intro m n hmn
-    induction hmn with
-    | refl => exact ext_refl _
-    | step _ ih => exact ext_trans ih (hmono _)
-  refine ⟨⟨⋃ n : ℕ, (seq n).1, Set.countable_iUnion fun n => (seq n).2.1, fun x b₁ b₂ h1 h2 => by
-    rcases Set.mem_iUnion.mp h1 with ⟨m, hm⟩
-    rcases Set.mem_iUnion.mp h2 with ⟨n, hn⟩
-    exact (seq (max m n)).2.2 x b₁ b₂ (hle (le_max_left m n) hm) (hle (le_max_right m n) hn)⟩,
-    fun n => Set.subset_iUnion (fun k => (seq k).1) n⟩
-
-/-- Every nonempty open set in `ℕ → Bool` contains at least two distinct points. -/
-private lemma exists_two_in_open_cantor {V : Set (ℕ → Bool)} (hVo : IsOpen V) (hVne : V.Nonempty) :
-    ∃ x ∈ V, ∃ y ∈ V, x ≠ y := by
-  obtain ⟨x, hxV⟩ := hVne
-  rw [isOpen_pi_iff] at hVo
-  obtain ⟨I, u, hu, hIu⟩ := hVo x hxV
-  let k : ℕ := I.sup id + 1
-  have hkI : k ∉ I := fun h => by
-    have : k ≤ I.sup id := Finset.le_sup (f := id) h
-    omega
-  let y : ℕ → Bool := Function.update x k !(x k)
-  have hyV : y ∈ V := hIu fun i hi => by
-    have hik : i ≠ k := fun h => hkI (h ▸ hi)
-    simpa [y, Function.update_of_ne hik] using (hu i hi).2
-  have hxy : x ≠ y := fun h => by
-    have := congrFun h k
-    simp [y] at this
-  exact ⟨x, hxV, y, hyV, hxy⟩
-
-end OMA_mo_401883
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_401883.main) := by
+theorem cylinder_split {s : Set ℝ} (hs : s.Countable) (x : WideCube) :
+    ∃ U V : Set WideCube, IsOpen U ∧ IsOpen V ∧ U.Nonempty ∧ V.Nonempty ∧
+      U ⊆ cylinder s x ∧ V ⊆ cylinder s x ∧ Disjoint U V := by
   classical
-  intro hmain
-  obtain ⟨α, hInf, φ, hφ_cont, hφ_qopen⟩ :=
-    hmain OMA_mo_401883.K OMA_mo_401883.K_no_isolated
-  -- Compose `φ` with projection along an injection `ι : ℕ ↪ α`.
-  let ι : ℕ ↪ α := Infinite.natEmbedding α
-  let π : (α → Bool) → (ℕ → Bool) := fun f k => f (ι k)
-  let ψ : OMA_mo_401883.K → (ℕ → Bool) := π ∘ φ
-  have hψ_cont : Continuous ψ := (continuous_pi fun k => continuous_apply (ι k)).comp hφ_cont
-  -- For each `k : ℕ`, `A k = { χ | ψ χ k = true }` is clopen, hence `clopen (u k)` for some `u k : B`.
-  have hex_u : ∀ k : ℕ, ∃ u : OMA_mo_401883.B,
-      { χ : OMA_mo_401883.K | ψ χ k = true } = OMA_mo_401883.clopen u := by
-    intro k
-    have hcont_k : Continuous (fun χ : OMA_mo_401883.K => ψ χ k) :=
-      (continuous_apply k).comp hψ_cont
-    exact OMA_mo_401883.clopen_eq_clopen
-      ((isOpen_discrete {true}).preimage hcont_k)
-      ((isClosed_discrete {true}).preimage hcont_k)
-  choose u hu using hex_u
-  -- Build a chain `seq 0 ⊆ seq 1 ⊆ ...` in `P` deciding every `u k`.
-  let stepP : ℕ → OMA_mo_401883.P → OMA_mo_401883.P := fun k p =>
-    by
-      classical
-      exact if h : ∃ q, OMA_mo_401883.Ext p q ∧ q ∈ (u k).1 then Classical.choose h else p
-  let seq : ℕ → OMA_mo_401883.P := fun n => Nat.rec OMA_mo_401883.emptyP stepP n
-  have hmono : ∀ n, OMA_mo_401883.Ext (seq n) (seq (n + 1)) := by
-    intro n
-    change OMA_mo_401883.Ext (seq n) (stepP n (seq n))
-    dsimp only [stepP]
-    split_ifs with h
-    · exact (Classical.choose_spec h).1
-    · exact OMA_mo_401883.ext_refl _
-  obtain ⟨p_inf, hp_inf⟩ := OMA_mo_401883.P_countably_closed seq hmono
-  let w : OMA_mo_401883.B := OMA_mo_401883.cone p_inf
-  have hw_open : IsOpen (OMA_mo_401883.clopen w) := OMA_mo_401883.isOpen_clopen w
-  have hw_ne : (OMA_mo_401883.clopen w).Nonempty :=
-    OMA_mo_401883.clopen_nonempty (OMA_mo_401883.cone_ne_bot p_inf)
-  -- `ψ` is constant on `clopen w`!
-  have hconst : ∀ χ₁ ∈ OMA_mo_401883.clopen w, ∀ χ₂ ∈ OMA_mo_401883.clopen w, ψ χ₁ = ψ χ₂ := by
-    intro χ₁ h1 χ₂ h2
-    funext k
-    have hstep_k : seq (k + 1) = stepP k (seq k) := rfl
-    have hdec : seq (k + 1) ∈ (u k).1 ∨ seq (k + 1) ∈ (OMA_mo_401883.complB (u k)).1 := by
-      rw [hstep_k]
-      dsimp only [stepP]
-      split_ifs with h
-      · exact Or.inl (Classical.choose_spec h).2
-      · right
-        intro q hq hqu
-        exact h ⟨q, hq, hqu⟩
-    rcases hdec with hin | hout
-    · have hw_le : OMA_mo_401883.leB w (u k) :=
-        OMA_mo_401883.cone_le_of_mem ((u k).2.1 _ hin _ (hp_inf (k + 1)))
-      have h1' : ψ χ₁ k = true := by
-        have : χ₁ ∈ OMA_mo_401883.clopen (u k) := OMA_mo_401883.K_mono χ₁ hw_le h1
-        rwa [← hu k] at this
-      have h2' : ψ χ₂ k = true := by
-        have : χ₂ ∈ OMA_mo_401883.clopen (u k) := OMA_mo_401883.K_mono χ₂ hw_le h2
-        rwa [← hu k] at this
-      rw [h1', h2']
-    · have hw_le : OMA_mo_401883.leB w (OMA_mo_401883.complB (u k)) :=
-        OMA_mo_401883.cone_le_of_mem ((OMA_mo_401883.complB (u k)).2.1 _ hout _ (hp_inf (k + 1)))
-      have h1' : ψ χ₁ k = false := by
-        have : χ₁ ∈ OMA_mo_401883.clopen (OMA_mo_401883.complB (u k)) :=
-          OMA_mo_401883.K_mono χ₁ hw_le h1
-        rw [OMA_mo_401883.clopen_compl, ← hu k] at this
-        cases h : ψ χ₁ k
-        · rfl
-        · exact (this h).elim
-      have h2' : ψ χ₂ k = false := by
-        have : χ₂ ∈ OMA_mo_401883.clopen (OMA_mo_401883.complB (u k)) :=
-          OMA_mo_401883.K_mono χ₂ hw_le h2
-        rw [OMA_mo_401883.clopen_compl, ← hu k] at this
-        cases h : ψ χ₂ k
-        · rfl
-        · exact (this h).elim
-      rw [h1', h2']
-  -- Meanwhile, `hφ_qopen` gives a nonempty open `V ⊆ φ '' clopen w`, hence `π '' V ⊆ ψ '' clopen w`
-  -- contains a nonempty open set in `ℕ → Bool`, which has two distinct points — contradiction!
-  obtain ⟨f₀, hf₀⟩ := hφ_qopen (OMA_mo_401883.clopen w) hw_open hw_ne
-  have hint_open : IsOpen (interior (φ '' OMA_mo_401883.clopen w)) := isOpen_interior
-  rw [isOpen_pi_iff] at hint_open
-  obtain ⟨I, v, hv, hIv⟩ := hint_open f₀ hf₀
-  -- Pick `k : ℕ` such that `ι k ∉ I`!
-  have hex_k : ∃ k : ℕ, ι k ∉ I := by
-    by_contra hall
-    push_neg at hall
-    have hinj : Function.Injective (fun k : ℕ => (⟨ι k, hall k⟩ : I)) :=
-      fun a b h => ι.injective (congrArg Subtype.val h)
-    haveI : Finite ℕ := Finite.of_injective _ hinj
-    exact not_finite ℕ
-  obtain ⟨k, hkI⟩ := hex_k
-  let f₁ : α → Bool := Function.update f₀ (ι k) !(f₀ (ι k))
-  have hf₀_mem : f₀ ∈ φ '' OMA_mo_401883.clopen w := interior_subset hf₀
-  have hf₁_mem : f₁ ∈ φ '' OMA_mo_401883.clopen w := by
-    apply interior_subset
-    apply hIv
-    intro i hi
-    have hik : i ≠ ι k := fun h => hkI (h ▸ hi)
-    simpa [f₁, Function.update_of_ne hik] using (hv i hi).2
-  rcases hf₀_mem with ⟨χ₁, hχ₁, hφ1⟩
-  rcases hf₁_mem with ⟨χ₂, hχ₂, hφ2⟩
-  have hψeq : ψ χ₁ = ψ χ₂ := hconst χ₁ hχ₁ χ₂ hχ₂
-  have hk_eq : (ψ χ₁) k = (ψ χ₂) k := congrFun hψeq k
-  have h1k : ψ χ₁ k = f₀ (ι k) := congrFun hφ1 (ι k)
-  have h2k : ψ χ₂ k = f₁ (ι k) := congrFun hφ2 (ι k)
-  rw [h1k, h2k] at hk_eq
-  simp [f₁] at hk_eq
+  have hsu : s ≠ univ := fun h => not_countable_univ (h ▸ hs)
+  obtain ⟨i, _, hi⟩ := not_subset.mp (fun h => hsu (eq_univ_of_univ_subset h))
+  let y : WideCube := Function.update (β := fun _ : ℝ => Bool) x i (!x i)
+  have hy : y ∈ cylinder s x := by
+    intro j hj
+    have hji : j ≠ i := fun h => hi (h ▸ hj)
+    exact Function.update_of_ne hji _ _
+  refine ⟨cylinder (insert i s) x, cylinder (insert i s) y, cylinder_open (hs.insert i) _,
+    cylinder_open (hs.insert i) _, ⟨x, center_mem _ _⟩, ⟨y, center_mem _ _⟩,
+    fun z hz j hj => hz j (mem_insert_of_mem _ hj), ?_, ?_⟩
+  · intro z hz j hj
+    exact (hz j (mem_insert_of_mem _ hj)).trans (hy j hj)
+  · rw [Set.disjoint_left]
+    intro z hz hz'
+    have h := (hz' i (mem_insert _ _)).symm.trans (hz i (mem_insert _ _))
+    apply Bool.not_ne_self (x i)
+    have hflip : y i = !x i := Function.update_self i (!x i) (show ℝ → Bool from x)
+    exact hflip.symm.trans h
 
+structure Cylinder where
+  support : Set ℝ
+  countable_support : support.Countable
+  center : WideCube
+
+def Cylinder.carrier (p : Cylinder) : Set WideCube := cylinder p.support p.center
+
+theorem Cylinder.isOpen (p : Cylinder) : IsOpen p.carrier :=
+  cylinder_open p.countable_support p.center
+
+theorem Cylinder.nonempty (p : Cylinder) : p.carrier.Nonempty :=
+  ⟨p.center, center_mem _ _⟩
+
+theorem cylinder_refine {U : Set WideCube} (hU : IsOpen U) (h : U.Nonempty) :
+    ∃ p : Cylinder, p.carrier ⊆ U := by
+  obtain ⟨x, hx⟩ := h
+  obtain ⟨s, hs, hsub⟩ := exists_cylinder hU hx
+  exact ⟨⟨s, hs, x⟩, hsub⟩
+
+theorem cylinder_lower_bound (p : ℕ → Cylinder) (hp : Antitone fun n => (p n).carrier) :
+    ∃ q : Cylinder, ∀ n, q.carrier ⊆ (p n).carrier := by
+  classical
+  let s := ⋃ n, (p n).support
+  have hs : s.Countable := countable_iUnion fun n => (p n).countable_support
+  let x : WideCube := fun i => if h : ∃ n, i ∈ (p n).support then
+    (p h.choose).center i else false
+  refine ⟨⟨s, hs, x⟩, ?_⟩
+  intro n y hy i hi
+  have he : ∃ k, i ∈ (p k).support := ⟨n, hi⟩
+  have hm : (p (max n he.choose)).center ∈ (p n).carrier :=
+    hp (le_max_left _ _) (center_mem _ _)
+  have hm' : (p (max n he.choose)).center ∈ (p he.choose).carrier :=
+    hp (le_max_right _ _) (center_mem _ _)
+  have hmatch := (hm' i he.choose_spec).symm.trans (hm i hi)
+  exact (hy i (mem_iUnion.mpr ⟨n, hi⟩)).trans (by simpa [x, he] using hmatch)
+
+section Traces
+
+variable {X : Type*}
+
+theorem ultrafilter_mem_open (U : Set X) : IsOpen {u : Ultrafilter X | U ∈ u} := by
+  apply isOpen_generateFrom_of_mem (g := ultrafilterBasis X)
+  exact ⟨U, rfl⟩
+
+theorem ultrafilter_mem_closed (U : Set X) : IsClosed {u : Ultrafilter X | U ∈ u} := by
+  apply isOpen_compl_iff.mp
+  convert ultrafilter_mem_open Uᶜ using 1
+  ext u
+  exact Ultrafilter.compl_mem_iff_notMem.symm
+
+variable [TopologicalSpace X]
+
+-- Requiring all dense opens makes the complement of an open trace an open trace.
+def genericSet (X : Type*) [TopologicalSpace X] : Set (Ultrafilter X) :=
+  {u | ∀ D : Opens X, Dense (D : Set X) → (D : Set X) ∈ u}
+
+theorem generic_closed : IsClosed (genericSet X) := by
+  have h : genericSet X = ⋂ (D : Opens X) (_ : Dense (D : Set X)),
+      {u : Ultrafilter X | (D : Set X) ∈ u} := by
+    ext u
+    simp only [genericSet, mem_ofPred_eq, mem_iInter]
+  rw [h]
+  exact isClosed_iInter fun D => isClosed_iInter fun _ => ultrafilter_mem_closed (D : Set X)
+
+theorem exists_generic_mem {U : Set X} (hU : IsOpen U) (hne : U.Nonempty) :
+    ∃ u ∈ genericSet X, U ∈ u := by
+  let G := insert U {D : Set X | IsOpen D ∧ Dense D}
+  have hfinite (t : Set (Set X)) (ht : t.Finite) :
+      t ⊆ G → ∃ D : Set X, IsOpen D ∧ Dense D ∧ U ∩ D ⊆ ⋂₀ t := by
+    induction t, ht using Set.Finite.induction_on with
+    | empty =>
+      exact fun _ => ⟨univ, isOpen_univ, dense_univ, by simp⟩
+    | @insert V t _ _ ih =>
+      intro hg
+      obtain ⟨D, hDo, hDd, hsub⟩ := ih (subset_insert V t |>.trans hg)
+      rcases (mem_insert_iff.mp (hg (mem_insert V t))) with h | h
+      · refine ⟨D, hDo, hDd, ?_⟩
+        rw [sInter_insert, h]
+        exact fun x hx => ⟨hx.1, hsub hx⟩
+      · refine ⟨D ∩ V, hDo.inter h.1, hDd.inter_of_isOpen_left h.2 hDo, ?_⟩
+        rw [sInter_insert]
+        exact fun x hx => ⟨hx.2.2, hsub ⟨hx.1, hx.2.1⟩⟩
+  have : (Filter.generate G).NeBot := Filter.generate_neBot_iff.mpr fun t hgt ht => by
+    obtain ⟨D, _, hD, hsub⟩ := hfinite t ht hgt
+    exact (hD.inter_open_nonempty U hU hne).mono hsub
+  obtain ⟨u, hu⟩ := Ultrafilter.exists_le (Filter.generate G)
+  refine ⟨u, ?_, hu (Filter.mem_generate_of_mem (mem_insert _ _))⟩
+  intro D hD
+  exact hu (Filter.mem_generate_of_mem (mem_insert_of_mem _ ⟨D.isOpen, hD⟩))
+
+noncomputable def trace (u : Ultrafilter X) (U : Opens X) : Bool :=
+  open Classical in decide ((U : Set X) ∈ u)
+
+theorem trace_true (u : Ultrafilter X) (U : Opens X) :
+    trace u U = true ↔ (U : Set X) ∈ u := by
+  classical
+  simp [trace]
+
+theorem trace_continuous : Continuous (trace : Ultrafilter X → Opens X → Bool) := by
+  apply continuous_pi
+  intro U
+  apply continuous_discrete_rng.mpr
+  intro b
+  cases b
+  · convert ultrafilter_mem_open (↑U : Set X)ᶜ using 1
+    ext u
+    change trace u U = false ↔ (↑U : Set X)ᶜ ∈ u
+    rw [Ultrafilter.compl_mem_iff_notMem, ← trace_true]
+    cases trace u U <;> simp
+  · convert ultrafilter_mem_open (↑U : Set X) using 1
+    ext u
+    exact trace_true u U
+
+abbrev TraceSpace (X : Type*) [TopologicalSpace X] :=
+  ↥((trace : Ultrafilter X → Opens X → Bool) '' genericSet X)
+
+instance : CompactSpace (TraceSpace X) :=
+  isCompact_iff_compactSpace.mp (generic_closed.isCompact.image trace_continuous)
+
+def basic (U : Opens X) : Set (TraceSpace X) :=
+  {x | x.val U = true}
+
+theorem basic_open (U : Opens X) : IsOpen (basic U) := by
+  change IsOpen ((fun x : TraceSpace X => x.val U) ⁻¹' ({true} : Set Bool))
+  exact (isOpen_discrete _).preimage ((continuous_apply U).comp continuous_subtype_val)
+
+theorem basic_closed (U : Opens X) : IsClosed (basic U) :=
+  isClosed_singleton.preimage ((continuous_apply U).comp continuous_subtype_val)
+
+theorem basic_nonempty (U : Opens X) : (basic U).Nonempty ↔ (U : Set X).Nonempty := by
+  constructor
+  · rintro ⟨⟨_, u, _, rfl⟩, hx⟩
+    exact Filter.nonempty_of_mem ((trace_true u U).mp hx : (U : Set X) ∈ (u : Filter X))
+  · intro hU
+    obtain ⟨u, hu, hmem⟩ := exists_generic_mem U.isOpen hU
+    exact ⟨⟨trace u, u, hu, rfl⟩, (trace_true u U).mpr hmem⟩
+
+theorem basic_mono {U V : Opens X} (h : (U : Set X) ⊆ V) : basic U ⊆ basic V := by
+  rintro ⟨_, u, _, rfl⟩ hx
+  apply (trace_true u V).mpr
+  exact Filter.mem_of_superset ((trace_true u U).mp hx : (U : Set X) ∈ (u : Filter X)) h
+
+theorem basic_top : basic (⊤ : Opens X) = univ := by
+  apply eq_univ_of_forall
+  rintro ⟨_, u, _, rfl⟩
+  exact (trace_true u ⊤).mpr Filter.univ_mem
+
+theorem basic_inf (U V : Opens X) : basic (U ⊓ V) = basic U ∩ basic V := by
+  ext ⟨_, u, _, rfl⟩
+  change trace u (U ⊓ V) = true ↔ trace u U = true ∧ trace u V = true
+  rw [trace_true, trace_true, trace_true]
+  change (↑U ∩ ↑V : Set X) ∈ (u : Filter X) ↔ _
+  exact Filter.inter_mem_iff
+
+def exterior (U : Opens X) : Opens X :=
+  ⟨(closure (U : Set X))ᶜ, isClosed_closure.isOpen_compl⟩
+
+theorem basic_exterior (U : Opens X) : basic (exterior U) = (basic U)ᶜ := by
+  ext ⟨_, u, hgen, rfl⟩
+  change trace u (exterior U) = true ↔ ¬ trace u U = true
+  rw [trace_true, trace_true]
+  have hd : Dense ((U : Set X) ∪ exterior U) := by
+    intro x
+    by_cases hx : x ∈ closure (U : Set X)
+    · exact closure_mono subset_union_left hx
+    · exact subset_closure (Or.inr hx)
+  have hmem : (U : Set X) ∪ exterior U ∈ u :=
+    hgen ⟨_, U.isOpen.union (exterior U).isOpen⟩ hd
+  constructor
+  · intro he hu
+    have hne := Filter.nonempty_of_mem (Filter.inter_mem hu he :
+      (U : Set X) ∩ exterior U ∈ (u : Filter X))
+    obtain ⟨x, hxU, hxE⟩ := hne
+    exact hxE (subset_closure hxU)
+  · intro hu
+    exact (Ultrafilter.union_mem_iff.mp hmem).resolve_left hu
+
+theorem basic_finset_inter {ι : Type*} (I : Finset ι) (g : ι → Opens X) :
+    ∃ U : Opens X, ∀ y : TraceSpace X, y ∈ basic U ↔ ∀ i ∈ I, y ∈ basic (g i) := by
+  classical
+  induction I using Finset.induction_on with
+  | empty =>
+    exact ⟨⊤, by simp [basic_top]⟩
+  | insert i I _ ih =>
+    obtain ⟨U, hU⟩ := ih
+    exact ⟨g i ⊓ U, by simp [basic_inf, hU]⟩
+
+theorem exists_basic {O : Set (TraceSpace X)} (hO : IsOpen O) {x : TraceSpace X} (hx : x ∈ O) :
+    ∃ U : Opens X, x ∈ basic U ∧ basic U ⊆ O := by
+  classical
+  obtain ⟨W, hW, hWO⟩ := isOpen_induced_iff.mp hO
+  have hxW : x.val ∈ W := by
+    change x ∈ Subtype.val ⁻¹' W
+    rwa [hWO]
+  obtain ⟨I, v, hv, hsub⟩ := isOpen_pi_iff.mp hW _ hxW
+  let g (V : Opens X) := if x.val V = true then V else exterior V
+  have hg (V : Opens X) (y : TraceSpace X) :
+      y ∈ basic (g V) ↔ y.val V = x.val V := by
+    cases h : x.val V
+    · rw [show g V = exterior V by simp [g, h], basic_exterior]
+      change (¬ y.val V = true) ↔ y.val V = false
+      cases y.val V <;> simp
+    · simp [g, h, basic]
+  obtain ⟨U, hU⟩ := basic_finset_inter I g
+  refine ⟨U, (hU x).mpr (fun i _ => (hg i x).mpr rfl), ?_⟩
+  intro y hy
+  rw [← hWO]
+  apply hsub
+  intro i hi
+  rw [(hg i y).mp ((hU y).mp hy i hi)]
+  exact (hv i hi).2
+
+-- The closure of a union of basic clopens is the trace of the union of their opens.
+instance : ExtremallyDisconnected (TraceSpace X) where
+  open_closure O hO := by
+    let W : Opens X := ⟨⋃ U : {U : Opens X // basic U ⊆ O}, (U.val : Set X),
+      isOpen_iUnion fun U => U.val.isOpen⟩
+    have incl (U : Opens X) (hU : basic U ⊆ O) : (U : Set X) ⊆ W :=
+      subset_iUnion (fun V : {V : Opens X // basic V ⊆ O} => (V.val : Set X)) ⟨U, hU⟩
+    have ho : O ⊆ basic W := by
+      intro x hx
+      obtain ⟨U, hxU, hU⟩ := exists_basic hO hx
+      exact basic_mono (incl U hU) hxU
+    have heq : closure O = basic W := by
+      refine (closure_minimal ho (basic_closed W)).antisymm ?_
+      intro x hx
+      apply mem_closure_iff.mpr
+      intro V hV hxV
+      obtain ⟨D, hxD, hD⟩ := exists_basic hV hxV
+      have hex : (basic (D ⊓ W)).Nonempty := ⟨x, by rw [basic_inf]; exact ⟨hxD, hx⟩⟩
+      obtain ⟨a, haD, haW⟩ := (basic_nonempty _).mp hex
+      obtain ⟨⟨U, hU⟩, haU⟩ := mem_iUnion.mp haW
+      obtain ⟨y, hy⟩ := (basic_nonempty (D ⊓ U)).mpr ⟨a, haD, haU⟩
+      rw [basic_inf] at hy
+      exact ⟨y, hD hy.1, hU hy.2⟩
+    rw [heq]
+    exact basic_open W
+
+end Traces
+
+abbrev Counterexample := TraceSpace WideCube
+
+def Cylinder.lift (p : Cylinder) : Set Counterexample :=
+  basic ⟨p.carrier, p.isOpen⟩
+
+theorem Cylinder.lift_open (p : Cylinder) : IsOpen p.lift :=
+  basic_open _
+
+theorem Cylinder.lift_nonempty (p : Cylinder) : p.lift.Nonempty :=
+  (basic_nonempty _).mpr p.nonempty
+
+theorem Cylinder.lift_mono {p q : Cylinder} (h : p.carrier ⊆ q.carrier) :
+    p.lift ⊆ q.lift :=
+  basic_mono h
+
+theorem no_isolated (t : Counterexample) : ¬ IsOpen ({t} : Set Counterexample) := by
+  intro ht
+  obtain ⟨D, hD, hsub⟩ := exists_basic ht (mem_singleton t)
+  obtain ⟨p, hp⟩ := cylinder_refine D.isOpen ((basic_nonempty _).mp ⟨t, hD⟩)
+  obtain ⟨U, V, hUo, hVo, hUn, hVn, hU, hV, hdisj⟩ := cylinder_split p.countable_support p.center
+  let U' : Opens WideCube := ⟨U, hUo⟩
+  let V' : Opens WideCube := ⟨V, hVo⟩
+  obtain ⟨u, hu⟩ := (basic_nonempty U').mpr hUn
+  obtain ⟨v, hv⟩ := (basic_nonempty V').mpr hVn
+  have hut : u = t := mem_singleton_iff.mp (hsub (basic_mono (hU.trans hp) hu))
+  have hvt : v = t := mem_singleton_iff.mp (hsub (basic_mono (hV.trans hp) hv))
+  have hb : (basic (U' ⊓ V')).Nonempty := by
+    rw [basic_inf]
+    exact ⟨t, hut ▸ hu, hvt ▸ hv⟩
+  obtain ⟨a, haU, haV⟩ := (basic_nonempty _).mp hb
+  exact (Set.disjoint_left.mp hdisj) haU haV
+
+theorem refine_constant (p : Cylinder) {g : Counterexample → Bool} (hg : Continuous g) :
+    ∃ q : Cylinder, q.carrier ⊆ p.carrier ∧ ∃ b : Bool, ∀ y ∈ q.lift, g y = b := by
+  obtain ⟨x, hx⟩ := p.lift_nonempty
+  let O := p.lift ∩ g ⁻¹' ({g x} : Set Bool)
+  have ho : IsOpen O := p.lift_open.inter ((isOpen_discrete _).preimage hg)
+  have hxo : x ∈ O := ⟨hx, mem_singleton _⟩
+  obtain ⟨D, hD, hsub⟩ := exists_basic ho hxo
+  have hin : (basic (D ⊓ ⟨p.carrier, p.isOpen⟩)).Nonempty := by
+    rw [basic_inf]
+    exact ⟨x, hD, hx⟩
+  have hne : ((D : Set WideCube) ∩ p.carrier).Nonempty := (basic_nonempty _).mp hin
+  obtain ⟨q, hq⟩ := cylinder_refine (D.isOpen.inter p.isOpen) hne
+  refine ⟨q, hq.trans inter_subset_right, g x, fun y hy => ?_⟩
+  exact (hsub (basic_mono (hq.trans inter_subset_left) hy)).2
+
+-- Successively fix one coordinate, then use a lower bound for the countable chain.
+theorem simultaneous_constants {g : ℕ → Counterexample → Bool} (hg : ∀ n, Continuous (g n)) :
+    ∃ q : Cylinder, ∀ n, ∃ b : Bool, ∀ y ∈ q.lift, g n y = b := by
+  classical
+  choose refineCylinder hrefine b hb using fun n (p : Cylinder) => refine_constant p (hg n)
+  let p : ℕ → Cylinder := fun n =>
+    Nat.rec ⟨∅, countable_empty, fun _ => false⟩ (fun k c => refineCylinder k c) n
+  have hp (n : ℕ) : p (n + 1) = refineCylinder n (p n) := rfl
+  have hant : Antitone fun n => (p n).carrier :=
+    antitone_nat_of_succ_le fun n => by
+      rw [hp]
+      exact hrefine n (p n)
+  obtain ⟨q, hq⟩ := cylinder_lower_bound p hant
+  refine ⟨q, fun n => ⟨b n (p n), fun y hy => hb n (p n) y ?_⟩⟩
+  have hmem := Cylinder.lift_mono (hq (n + 1)) hy
+  rwa [hp] at hmem
+
+theorem fixed_coordinates_no_interior {α : Type} (e : ℕ ↪ α) (b : ℕ → Bool)
+    {O : Set (α → Bool)} (hO : IsOpen O) (hne : O.Nonempty) :
+    ¬ ∀ z ∈ O, ∀ n, z (e n) = b n := by
+  classical
+  intro hfixed
+  obtain ⟨z, hz⟩ := hne
+  obtain ⟨I, v, hv, hsub⟩ := isOpen_pi_iff.mp hO z hz
+  have hex : ∃ n, e n ∉ I := by
+    by_contra! hall
+    exact (Set.infinite_range_of_injective e.injective)
+      (I.finite_toSet.subset (Set.range_subset_iff.mpr hall))
+  obtain ⟨n, hn⟩ := hex
+  let w : α → Bool := Function.update z (e n) (!z (e n))
+  have hw : w ∈ O := hsub (fun i hi => by
+    have hne' : i ≠ e n := by
+      intro he
+      subst i
+      exact hn hi
+    rw [show w i = z i from Function.update_of_ne hne' _ _]
+    exact (hv i hi).2)
+  apply Bool.not_ne_self (z (e n))
+  have he := (hfixed w hw n).trans (hfixed z hz n).symm
+  rwa [show w (e n) = !z (e n) from Function.update_self _ _ _] at he
+
+universe v
+
+def liftHomeomorph : Counterexample ≃ₜ ULift.{v} Counterexample :=
+  Homeomorph.ulift.symm
+
+instance : ExtremallyDisconnected (ULift.{v} Counterexample) where
+  open_closure U hU := by
+    have h := ExtremallyDisconnected.open_closure (liftHomeomorph ⁻¹' U)
+      (liftHomeomorph.isOpen_preimage.mpr hU)
+    rw [← liftHomeomorph.preimage_closure] at h
+    exact liftHomeomorph.isOpen_preimage.mp h
+
+theorem lifted_no_isolated (t : ULift.{v} Counterexample) :
+    ¬ IsOpen ({t} : Set (ULift.{v} Counterexample)) := by
+  intro ht
+  apply no_isolated t.down
+  have h := liftHomeomorph.isOpen_preimage.mpr ht
+  have he : liftHomeomorph ⁻¹' {t} = {t.down} := by
+    ext x
+    change ULift.up x = t ↔ x = t.down
+    exact ⟨congrArg ULift.down, fun hx => ULift.down_injective hx⟩
+  rwa [he] at h
+
+end QuasiOpenCounterexample
+
+open QuasiOpenCounterexample in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_401883.main) := by
+  intro h
+  obtain ⟨α, hα, f, hcont, hopen⟩ := h (ULift Counterexample) lifted_no_isolated
+  let e := @Infinite.natEmbedding α hα
+  obtain ⟨p, hp⟩ := simultaneous_constants
+    (g := fun n x => f (liftHomeomorph x) (e n)) fun n =>
+      (continuous_apply (e n)).comp (hcont.comp liftHomeomorph.continuous)
+  choose b hb using hp
+  have hne := hopen (liftHomeomorph '' p.lift)
+    (liftHomeomorph.isOpen_image.mpr p.lift_open) (p.lift_nonempty.image liftHomeomorph)
+  apply fixed_coordinates_no_interior e b isOpen_interior hne
+  intro z hz n
+  obtain ⟨_, ⟨x, hx, rfl⟩, rfl⟩ := interior_subset hz
+  exact hb n x hx

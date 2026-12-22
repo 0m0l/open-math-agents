@@ -5,8 +5,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H1_
 -- Seed descent: if q = (2^a+1)/3 is prime (a = v2(n) >= 7), then q >= 43 divides n once, m = n/(4q) has
 -- the same unitary divisor balance because 3(q+1) = 4(2^(a-2)+1), and every hypothesis transfers to m.
 
-namespace OMA.Helpers
-
 open OMA.R_Erdos1052_erdos_1052_R1
 
 theorem e1052_isUP_of_prod {m : ℕ} (hm : m ≠ 0)
@@ -29,13 +27,7 @@ theorem e1052_three_dvd {a : ℕ} (hodd : a % 2 = 1) : 3 ∣ 2 ^ a + 1 := by
   rw [e]
   omega
 
-theorem e1052_descent : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
-    (∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ n ↔ p = 3) → n.factorization 3 = 11 →
-    padicValNat 2 n % 2 = 1 → 5 ∣ n → 11 ∣ n → 19 ∣ n → (23 ∣ n ∨ 31 ∣ n) →
-    7 ≤ padicValNat 2 n → ((2 ^ padicValNat 2 n + 1) / 3).Prime →
-    ∃ m : ℕ, Erdos1052.IsUnitaryPerfect m ∧
-      (∀ p : ℕ, p.Prime ∧ p ≠ 2 ∧ p^2 ∣ m ↔ p = 3) ∧ m.factorization 3 = 11 ∧
-      padicValNat 2 m + 2 = padicValNat 2 n ∧ 5 ∣ m ∧ 11 ∣ m ∧ 19 ∣ m ∧ (23 ∣ m ∨ 31 ∣ m) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H1_R3_H2_R2.H1 := by
   intro n hn hu he hodd h5 h11 h19 h2331 ha7 hq
   have hn0 : n ≠ 0 := hn.2.ne'
   have hfa : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
@@ -179,8 +171,3 @@ theorem e1052_descent : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
   · rcases h2331 with h | h
     · exact Or.inl (transfer 23 (by norm_num) (by norm_num) (by omega) h)
     · exact Or.inr (transfer 31 (by norm_num) (by norm_num) (by omega) h)
-
-end OMA.Helpers
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H1_R3_H2_R2.H1 :=
-  OMA.Helpers.e1052_descent

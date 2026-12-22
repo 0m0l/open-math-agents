@@ -12,10 +12,7 @@ If every subgroup of `Equiv.Perm (Fin n)` is a conjugate of a member of `R`, the
 `R.card * n !` subgroups.
 -/
 
-theorem orbit : ∀ n : ℕ, ∀ R : Finset (Subgroup (Equiv.Perm (Fin n))),
-    (∀ H : Subgroup (Equiv.Perm (Fin n)), ∃ K ∈ R, ∃ g : Equiv.Perm (Fin n),
-      K.map (MulAut.conj g).toMonoidHom = H) →
-    Erdos1162.f n ≤ R.card * n.factorial := by
+theorem OMA.solution : OMA.R_Erdos1162_erdos_1162_variants_roney_dougal_tracey_R1_H2_R1.H1 := by
   intro n R hR
   unfold Erdos1162.f
   have hsurj : Function.Surjective (fun x : R × Equiv.Perm (Fin n) =>
@@ -29,4 +26,3 @@ theorem orbit : ∀ n : ℕ, ∀ R : Finset (Subgroup (Equiv.Perm (Fin n))),
         rw [Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, Fintype.card_coe,
           Fintype.card_perm, Fintype.card_fin]
 
-theorem OMA.solution : OMA.R_Erdos1162_erdos_1162_variants_roney_dougal_tracey_R1_H2_R1.H1 := orbit

@@ -1,94 +1,79 @@
 import OMAReductions.R_Erdos101_erdos_101_R4_H2_R2_H1_R1_H2_R2
 
-/-!
-# Popular marked points on four-point lines
+/-! Counting lines by their marked points gives the exterior popularity bound. -/
 
-Through a fixed marked point, each line is determined by one more point of the
-configuration. Summing the resulting fiber bound over the exterior points
-of large and small multiplicity gives the quantitative alternative.
--/
-
--- Credit: @dotneet
-
-open Finset EuclideanGeometry
-open scoped Affine
-
-private theorem marked_fiber_bound (V : Finset ℝ²) (B : Finset (AffineSubspace ℝ ℝ²))
-    (lines : ∀ L ∈ B, L ∈ linesWithPointsFor 4 (V : Set ℝ²))
-    (m : AffineSubspace ℝ ℝ² → ℝ²) (mark : ∀ L ∈ B, m L ∈ V ∧ m L ∈ L) (p : ℝ²) :
-    (B.filter (fun L => m L=p)).card ≤ V.card := by
-  classical
-  apply (Finset.card_le_card (t:=V.image (fun q => line[ℝ,p,q])) ?_).trans Finset.card_image_le
-  intro L hL
-  obtain ⟨mem,hm⟩ := Finset.mem_filter.mp hL
-  have hp : p∈L := hm ▸ (mark L mem).2
-  obtain ⟨⟨u,hu,v,hv,ne,eq⟩,_⟩ := lines L mem
-  rw [← eq] at hp ⊢
-  by_cases h : p=u
-  · exact Finset.mem_image.mpr ⟨v,hv,by rw [h]⟩
-  · exact Finset.mem_image.mpr ⟨u,hu,affineSpan_pair_eq_of_mem_of_mem_of_ne hp (left_mem_affineSpan_pair _ _ _) h⟩
+open EuclideanGeometry
+open scoped Classical
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R2_H1_R1_H2_R2.H1 := by
-  intro δ hδ
   classical
-  let a := δ/3
-  refine ⟨a,by dsimp [a]; positivity,?_⟩
-  intro V S B dense lines m marked
-  let N : ℝ := V.card
-  let d (p : ℝ²) := (B.filter (fun L => m L=p)).card
-  let T := V.filter (fun p => p∉S ∧ a*N≤(d p:ℝ))
-  have sub : T⊆V := Finset.filter_subset _ _
-  by_cases hi : a*N^2 ≤ (B.filter (fun L => m L∈S)).card
-  · exact Or.inl hi
+  intro δ hδ
+  let a := δ / 3
+  have ha : 0 < a := by dsimp [a]; positivity
+  refine ⟨a, ha, ?_⟩
+  intro V S B hB hlines m hm
+  let n : ℝ := V.card
+  let freq (p : ℝ²) : ℝ := (B.filter (fun L => m L = p)).card
+  have cap (p : ℝ²) : freq p ≤ n := by
+    let C := B.filter (fun L => m L = p)
+    have witness (L : AffineSubspace ℝ ℝ²) :
+        ∃ q, L ∈ C → q ∈ V ∧ affineSpan ℝ {p, q} = L := by
+      by_cases h : L ∈ C
+      · obtain ⟨hL, he⟩ := Finset.mem_filter.mp h
+        have hp : p ∈ L := he ▸ (hm L hL).2
+        obtain ⟨x, hx, y, hy, hxy, rfl⟩ := (hlines L hL).1
+        by_cases hpx : p = x
+        · exact ⟨y, fun _ => ⟨hy, by rw [hpx]⟩⟩
+        · exact ⟨x, fun _ => ⟨hx, affineSpan_pair_eq_of_mem_of_mem_of_ne hp
+            (left_mem_affineSpan_pair _ _ _) hpx⟩⟩
+      · exact ⟨p, fun hL => (h hL).elim⟩
+    choose q hq using witness
+    have hc : C.card ≤ V.card := by
+      apply Finset.card_le_card_of_injOn q (fun L hL => (hq L hL).1)
+      intro L hL K hK he
+      rw [← (hq L hL).2, ← (hq K hK).2, he]
+    exact Nat.cast_le.mpr hc
+  let D := V \ S
+  let T := D.filter (fun p => a * n ≤ freq p)
+  by_cases hs : a * n ^ 2 ≤ (B.filter (fun L => m L ∈ S)).card
+  · exact Or.inl hs
   right
-  refine ⟨T,sub,Finset.disjoint_left.mpr (fun p h => (Finset.mem_filter.mp h).2.1),?_,
-    fun p h => (Finset.mem_filter.mp h).2.2⟩
-  change a*N≤(T.card:ℝ)
-  have hN0 : 0≤N := by dsimp [N]; positivity
-  have hN : 0<N := by
-    by_contra! hn
-    have hz : N=0 := by linarith
-    simp [hz] at hi
-  by_contra! ht
-  have mass : (B.card:ℝ) = ∑ p∈V, (d p:ℝ) := by
-    exact_mod_cast (Finset.card_eq_sum_card_fiberwise (s:=B) (t:=V) (f:=m)
-      (fun L h => (marked L h).1))
-  have small : (∑ p∈V, if p∈S then (d p:ℝ) else 0)=
-      (B.filter (fun L => m L∈S)).card := by
-    rw [← Finset.sum_filter]
-    have eq : B.filter (fun L => m L ∈ V.filter (fun p => p∈S))=B.filter (fun L => m L∈S) := by
-      ext L
-      simp only [Finset.mem_filter]
-      constructor
-      · rintro ⟨h,_,hS⟩; exact ⟨h,hS⟩
-      · rintro ⟨h,hS⟩; exact ⟨h,(marked L h).1,hS⟩
-    have h := Finset.sum_card_fiberwise_eq_card_filter B (V.filter (fun p => p∈S)) m
-    rw [eq] at h
-    exact_mod_cast h
-  have big : (∑ p∈V, if p∈T then N else 0)=(T.card:ℝ)*N := by
-    rw [← Finset.sum_filter]
-    have h : V.filter (fun p => p∈T)=T := by ext p; simp [and_iff_right_of_imp (fun h => sub h)]
-    rw [h]; simp
-  have each (p) (hp : p∈V) :
-      (d p:ℝ) ≤ (if p∈S then (d p:ℝ) else 0)+a*N+(if p∈T then N else 0) := by
-    have ha : 0≤a*N := mul_nonneg (by dsimp [a]; positivity) hN0
-    by_cases ps : p∈S
-    · simp only [if_pos ps]; split <;> linarith
-    · simp only [if_neg ps, zero_add]
-      by_cases pt : p∈T
-      · rw [if_pos pt]
-        have lim : (d p:ℝ)≤N := by
-          dsimp [d,N]
-          exact_mod_cast marked_fiber_bound V B lines m marked p
-        linarith
-      · rw [if_neg pt,add_zero]
-        have hn : ¬a*N≤(d p:ℝ) := fun hx => pt (Finset.mem_filter.mpr ⟨hp,ps,hx⟩)
-        linarith
-  have count := Finset.sum_le_sum each
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, small, big, ← mass] at count
-  simp only [Finset.sum_const, nsmul_eq_mul] at count
-  change (B.card:ℝ) ≤ ((B.filter (fun L => m L∈S)).card:ℝ)+N*(a*N)+(T.card:ℝ)*N at count
-  change δ*N^2≤(B.card:ℝ) at dense
-  have less := mul_lt_mul_of_pos_right ht hN
-  dsimp [a] at hi count less
+  refine ⟨T, fun p hp => (Finset.mem_sdiff.mp (Finset.mem_filter.mp hp).1).1,
+    Finset.disjoint_left.mpr (fun p hp => (Finset.mem_sdiff.mp (Finset.mem_filter.mp hp).1).2),
+    ?_, fun p hp => (Finset.mem_filter.mp hp).2⟩
+  have extMass : ∑ p ∈ D, freq p = ((B.filter (fun L => m L ∈ D)).card : ℝ) := by
+    dsimp [freq]
+    exact_mod_cast Finset.sum_card_fiberwise_eq_card_filter B D m
+  have split : (B.filter (fun L => m L ∈ D)) = B.filter (fun L => m L ∉ S) := by
+    ext L
+    simp only [D, Finset.mem_filter, Finset.mem_sdiff]
+    exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, (hm L h.1).1, h.2⟩⟩
+  rw [split] at extMass
+  have count := Finset.card_filter_add_card_filter_not (s := B) (fun L => m L ∈ S)
+  have total : ((B.filter (fun L => m L ∈ S)).card : ℝ) + ∑ p ∈ D, freq p = B.card := by
+    rw [extMass]
+    exact_mod_cast count
+  have bound : ∑ p ∈ D, freq p ≤ D.card * (a * n) + T.card * n := by
+    calc
+      _ ≤ ∑ p ∈ D, (a * n + if a * n ≤ freq p then n else 0) := by
+        apply Finset.sum_le_sum
+        intro p _
+        split_ifs with h
+        · exact (cap p).trans (le_add_of_nonneg_left (by positivity))
+        · simpa using le_of_not_ge h
+      _ = _ := by simp [Finset.sum_add_distrib, ← Finset.sum_filter, T]
+  have hd : (D.card : ℝ) ≤ n := by
+    exact Nat.cast_le.mpr (Finset.card_le_card (Finset.sdiff_subset (s := V) (t := S)))
+  have hb := mul_le_mul_of_nonneg_right hd (show 0 ≤ a * n by positivity)
+  change δ * n ^ 2 ≤ _ at hB
+  change a * n ≤ (T.card : ℝ)
+  by_contra! h
+  have hn : 0 < n := by
+    by_contra! hz
+    have : n = 0 := le_antisymm hz (by positivity)
+    rw [this, mul_zero] at h
+    exact (not_lt_of_ge (Nat.cast_nonneg T.card)) h
+  have small := mul_lt_mul_of_pos_right h hn
+  dsimp [a] at *
+  replace hs := lt_of_not_ge hs
   nlinarith

@@ -38,12 +38,12 @@ open scoped BigOperators ArithmeticFunction.Moebius
 
 namespace S585
 
-def sieveG (s : BoundingSieve) (z : ℕ) : ℝ :=
+def q16 (s : BoundingSieve) (z : ℕ) : ℝ :=
   ∑ d ∈ s.prodPrimes.divisors, if d ≤ z then s.selbergTerms d else 0
 
-lemma sieveG_pos (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) : 0 < sieveG s z := by
+lemma q61 (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) : 0 < q16 s z := by
   classical
-  unfold sieveG
+  unfold q16
   apply Finset.sum_pos'
   · intro d hd
     split_ifs
@@ -53,13 +53,13 @@ lemma sieveG_pos (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) : 0 < sieveG s z :
     rw [if_pos hz]
     exact s.selbergTerms_pos (one_dvd _)
 
-def sieveTail (s : BoundingSieve) (z d : ℕ) : ℝ :=
+def q37 (s : BoundingSieve) (z d : ℕ) : ℝ :=
   ∑ e ∈ s.prodPrimes.divisors, if d ∣ e ∧ e ≤ z then s.selbergTerms e else 0
 
-def sieveLambda (s : BoundingSieve) (z d : ℕ) : ℝ :=
-  (s.nu d)⁻¹ * (μ d : ℝ) * (sieveG s z)⁻¹ * sieveTail s z d
+def q8 (s : BoundingSieve) (z d : ℕ) : ℝ :=
+  (s.nu d)⁻¹ * (μ d : ℝ) * (q16 s z)⁻¹ * q37 s z d
 
-lemma sieveTail_nonneg (s : BoundingSieve) (z d : ℕ) : 0 ≤ sieveTail s z d := by
+lemma sieveTail_nonneg (s : BoundingSieve) (z d : ℕ) : 0 ≤ q37 s z d := by
   classical
   apply Finset.sum_nonneg
   intro e he
@@ -67,7 +67,7 @@ lemma sieveTail_nonneg (s : BoundingSieve) (z d : ℕ) : 0 ≤ sieveTail s z d :
   · exact (s.selbergTerms_pos (Nat.dvd_of_mem_divisors he)).le
   · rfl
 
-lemma sieveTail_le (s : BoundingSieve) (z d : ℕ) : sieveTail s z d ≤ sieveG s z := by
+lemma sieveTail_le (s : BoundingSieve) (z d : ℕ) : q37 s z d ≤ q16 s z := by
   classical
   apply Finset.sum_le_sum
   intro e he
@@ -78,37 +78,29 @@ lemma sieveTail_le (s : BoundingSieve) (z d : ℕ) : sieveTail s z d ≤ sieveG 
   · rfl
 
 lemma sieveLambda_one (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) :
-    sieveLambda s z 1 = 1 := by
+    q8 s z 1 = 1 := by
   classical
-  have he : sieveTail s z 1 = sieveG s z := by simp [sieveTail, sieveG]
-  simp [sieveLambda, s.nu_mult.1, he,
-    (sieveG_pos s hz).ne']
+  have he : q37 s z 1 = q16 s z := by simp [q37, q16]
+  simp [q8, s.nu_mult.1, he,
+    (q61 s hz).ne']
 
-lemma sieveLambda_eq_zero_of_not_dvd (s : BoundingSieve) (z d : ℕ)
-    (hd : ¬ d ∣ s.prodPrimes) : sieveLambda s z d = 0 := by
-  classical
-  have he : sieveTail s z d = 0 := by
-    apply Finset.sum_eq_zero
-    intro e he
-    exact if_neg (fun h => hd (h.1.trans (Nat.dvd_of_mem_divisors he)))
-  simp [sieveLambda, he]
 
-lemma sieveLambda_eq_zero_of_lt (s : BoundingSieve) {z d : ℕ}
-    (hd : z < d) : sieveLambda s z d = 0 := by
+lemma q43 (s : BoundingSieve) {z d : ℕ}
+    (hd : z < d) : q8 s z d = 0 := by
   classical
-  have he : sieveTail s z d = 0 := by
+  have he : q37 s z d = 0 := by
     apply Finset.sum_eq_zero
     intro e he
     apply if_neg
     intro h
     have := Nat.le_of_dvd (Nat.pos_of_mem_divisors he) h.1
     omega
-  simp [sieveLambda, he]
+  simp [q8, he]
 
 lemma nu_mul_sieveLambda (s : BoundingSieve) (z : ℕ) {d : ℕ}
     (hd : d ∣ s.prodPrimes) :
-    s.nu d * sieveLambda s z d = (μ d : ℝ) * (sieveG s z)⁻¹ * sieveTail s z d := by
-  unfold sieveLambda
+    s.nu d * q8 s z d = (μ d : ℝ) * (q16 s z)⁻¹ * q37 s z d := by
+  unfold q8
   rw [← mul_assoc, ← mul_assoc, ← mul_assoc, mul_inv_cancel₀ (s.nu_ne_zero hd), one_mul]
 
 lemma moebius_upper_divisor_sum (l m : ℕ) (hm : Squarefree m) :
@@ -140,7 +132,7 @@ lemma moebius_upper_divisor_sum (l m : ℕ) (hm : Squarefree m) :
     subst d
     exact hl (Nat.dvd_of_mem_divisors hd)
 
-lemma moebius_interval_sum {P : ℕ} (hP : Squarefree P) (l m : ℕ)
+lemma q54 {P : ℕ} (hP : Squarefree P) (l m : ℕ)
     (hm : m ∣ P) :
     (∑ d ∈ P.divisors, if l ∣ d ∧ d ∣ m then (μ d : ℝ) else 0) =
       if l = m then (μ l : ℝ) else 0 := by
@@ -155,24 +147,24 @@ lemma moebius_interval_sum {P : ℕ} (hP : Squarefree P) (l m : ℕ)
 
 lemma sieveLambda_diagonal (s : BoundingSieve) (z : ℕ) {l : ℕ}
     (hl : l ∈ s.prodPrimes.divisors) :
-    (∑ d ∈ s.prodPrimes.divisors, if l ∣ d then s.nu d * sieveLambda s z d else 0) =
-      if l ≤ z then s.selbergTerms l * (μ l : ℝ) * (sieveG s z)⁻¹ else 0 := by
+    (∑ d ∈ s.prodPrimes.divisors, if l ∣ d then s.nu d * q8 s z d else 0) =
+      if l ≤ z then s.selbergTerms l * (μ l : ℝ) * (q16 s z)⁻¹ else 0 := by
   classical
   calc
     _ = ∑ d ∈ s.prodPrimes.divisors, ∑ k ∈ s.prodPrimes.divisors,
         if l ∣ d ∧ d ∣ k ∧ k ≤ z then
-          s.selbergTerms k * (sieveG s z)⁻¹ * (μ d : ℝ) else 0 := by
+          s.selbergTerms k * (q16 s z)⁻¹ * (μ d : ℝ) else 0 := by
       apply Finset.sum_congr rfl
       intro d hd
       rw [nu_mul_sieveLambda s z (Nat.dvd_of_mem_divisors hd)]
-      unfold sieveTail
+      unfold q37
       rw [Finset.mul_sum, Finset.ite_sum_zero]
       apply Finset.sum_congr rfl
       intro k hk
       split_ifs <;> ring_nf <;> aesop
     _ = ∑ k ∈ s.prodPrimes.divisors, if k ≤ z then
         (∑ d ∈ s.prodPrimes.divisors, if l ∣ d ∧ d ∣ k then (μ d : ℝ) else 0) *
-          s.selbergTerms k * (sieveG s z)⁻¹ else 0 := by
+          s.selbergTerms k * (q16 s z)⁻¹ else 0 := by
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
       intro k hk
@@ -182,22 +174,22 @@ lemma sieveLambda_diagonal (s : BoundingSieve) (z : ℕ) {l : ℕ}
       split_ifs <;> ring_nf <;> aesop
     _ = _ := by
       rw [Finset.sum_eq_single l]
-      · rw [moebius_interval_sum s.prodPrimes_squarefree l l
+      · rw [q54 s.prodPrimes_squarefree l l
           (Nat.dvd_of_mem_divisors hl)]
         simp [mul_comm]
       · intro k hk hkl
-        rw [moebius_interval_sum s.prodPrimes_squarefree l k
+        rw [q54 s.prodPrimes_squarefree l k
           (Nat.dvd_of_mem_divisors hk)]
         simp [Ne.symm hkl]
       · exact fun h => False.elim (h hl)
 
 lemma sieveLambda_main (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) :
-    s.mainSum (BoundingSieve.lambdaSquared (sieveLambda s z)) = (sieveG s z)⁻¹ := by
+    s.mainSum (BoundingSieve.lambdaSquared (q8 s z)) = (q16 s z)⁻¹ := by
   classical
   rw [s.mainSum_lambdaSquared_eq_sum_mul_sum_sq]
   calc
     _ = ∑ l ∈ s.prodPrimes.divisors,
-        (if l ≤ z then s.selbergTerms l else 0) * (sieveG s z)⁻¹ ^ 2 := by
+        (if l ≤ z then s.selbergTerms l else 0) * (q16 s z)⁻¹ ^ 2 := by
       apply Finset.sum_congr rfl
       intro l hl
       rw [sieveLambda_diagonal s z hl]
@@ -209,27 +201,27 @@ lemma sieveLambda_main (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z) :
       · rw [mul_pow, mul_pow, hm, mul_one]
         field_simp
       · simp
-    _ = sieveG s z * (sieveG s z)⁻¹ ^ 2 := by rw [← Finset.sum_mul]; rfl
-    _ = _ := by field_simp [(sieveG_pos s hz).ne']
+    _ = q16 s z * (q16 s z)⁻¹ ^ 2 := by rw [← Finset.sum_mul]; rfl
+    _ = _ := by field_simp [(q61 s hz).ne']
 
 lemma abs_sieveLambda_le_nu_inv (s : BoundingSieve) {z d : ℕ} (hz : 1 ≤ z)
-    (hd : d ∣ s.prodPrimes) : |sieveLambda s z d| ≤ (s.nu d)⁻¹ := by
+    (hd : d ∣ s.prodPrimes) : |q8 s z d| ≤ (s.nu d)⁻¹ := by
   have hnu := s.nu_pos_of_dvd_prodPrimes hd
-  have hg := sieveG_pos s hz
+  have hg := q61 s hz
   have hm : |(μ d : ℝ)| = 1 := by
     exact_mod_cast abs_moebius_eq_one_of_squarefree (s.squarefree_of_dvd_prodPrimes hd)
-  unfold sieveLambda
+  unfold q8
   rw [abs_mul, abs_mul, abs_mul, abs_of_pos (inv_pos.mpr hnu), hm, mul_one,
     abs_of_pos (inv_pos.mpr hg), abs_of_nonneg (sieveTail_nonneg s z d)]
   calc
-    _ ≤ (s.nu d)⁻¹ * (sieveG s z)⁻¹ * sieveG s z :=
+    _ ≤ (s.nu d)⁻¹ * (q16 s z)⁻¹ * q16 s z :=
       mul_le_mul_of_nonneg_left (sieveTail_le s z d)
         (mul_nonneg (inv_nonneg.mpr hnu.le) (inv_nonneg.mpr hg.le))
     _ = _ := by rw [mul_assoc, inv_mul_cancel₀ hg.ne', mul_one]
 
-lemma abs_sieveLambda_le_self (s : BoundingSieve) {z d : ℕ} (hz : 1 ≤ z)
+lemma q49 (s : BoundingSieve) {z d : ℕ} (hz : 1 ≤ z)
     (hnu : ∀ d, d ∣ s.prodPrimes → (1 : ℝ) / (d : ℝ) ≤ s.nu d)
-    (hd : d ∣ s.prodPrimes) : |sieveLambda s z d| ≤ (d : ℝ) := by
+    (hd : d ∣ s.prodPrimes) : |q8 s z d| ≤ (d : ℝ) := by
   have hdpos : 0 < (d : ℝ) := by
     exact_mod_cast Nat.pos_of_dvd_of_pos hd (Nat.pos_of_ne_zero s.prodPrimes_ne_zero)
   refine (abs_sieveLambda_le_nu_inv s hz hd).trans ?_
@@ -291,7 +283,7 @@ lemma errSum_lambdaSquared_le (s : BoundingSieve) (w : ℕ → ℝ) :
 lemma sieveLambda_error (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
     (hnu : ∀ d, d ∣ s.prodPrimes → (1 : ℝ) / (d : ℝ) ≤ s.nu d)
     (hrem : ∀ d, d ∣ s.prodPrimes → |s.rem d| ≤ (d : ℝ)) :
-    s.errSum (BoundingSieve.lambdaSquared (sieveLambda s z)) ≤ (z : ℝ) ^ 6 := by
+    s.errSum (BoundingSieve.lambdaSquared (q8 s z)) ≤ (z : ℝ) ^ 6 := by
   classical
   let D := s.prodPrimes.divisors.filter (fun d => d ≤ z)
   have hD : D.card ≤ z := by
@@ -305,7 +297,7 @@ lemma sieveLambda_error (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
   have hDc : (D.card : ℝ) ≤ (z : ℝ) := by exact_mod_cast hD
   calc
     _ ≤ ∑ d1 ∈ s.prodPrimes.divisors, ∑ d2 ∈ s.prodPrimes.divisors,
-        |sieveLambda s z d1| * |sieveLambda s z d2| * |s.rem (Nat.lcm d1 d2)| :=
+        |q8 s z d1| * |q8 s z d2| * |s.rem (Nat.lcm d1 d2)| :=
       errSum_lambdaSquared_le s _
     _ ≤ ∑ d1 ∈ s.prodPrimes.divisors, ∑ d2 ∈ s.prodPrimes.divisors,
         if d1 ≤ z ∧ d2 ≤ z then (z : ℝ) ^ 4 else 0 := by
@@ -318,13 +310,13 @@ lemma sieveLambda_error (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
         · rw [if_pos ⟨h1, h2⟩]
           have hc1 : (d1 : ℝ) ≤ (z : ℝ) := by exact_mod_cast h1
           have hc2 : (d2 : ℝ) ≤ (z : ℝ) := by exact_mod_cast h2
-          have hl1 := (abs_sieveLambda_le_self s hz hnu
+          have hl1 := (q49 s hz hnu
             (Nat.dvd_of_mem_divisors hd1)).trans hc1
-          have hl2 := (abs_sieveLambda_le_self s hz hnu
+          have hl2 := (q49 s hz hnu
             (Nat.dvd_of_mem_divisors hd2)).trans hc2
-          have hprod : |sieveLambda s z d1| * |sieveLambda s z d2| ≤ (z : ℝ) ^ 2 := by
+          have hprod : |q8 s z d1| * |q8 s z d2| ≤ (z : ℝ) ^ 2 := by
             simpa only [pow_two] using mul_le_mul hl1 hl2
-              (abs_nonneg (sieveLambda s z d2)) (Nat.cast_nonneg z)
+              (abs_nonneg (q8 s z d2)) (Nat.cast_nonneg z)
           have hlcm : Nat.lcm d1 d2 ≤ d1 * d2 := by
             apply Nat.le_of_dvd (Nat.mul_pos (Nat.pos_of_mem_divisors hd1)
               (Nat.pos_of_mem_divisors hd2))
@@ -344,9 +336,9 @@ lemma sieveLambda_error (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
             _ ≤ (z : ℝ) ^ 2 * (z : ℝ) ^ 2 := mul_le_mul hprod hr
               (abs_nonneg _) (sq_nonneg _)
             _ = _ := by ring
-        · rw [sieveLambda_eq_zero_of_lt s (Nat.lt_of_not_ge h2)]
+        · rw [q43 s (Nat.lt_of_not_ge h2)]
           simp [h2]
-      · rw [sieveLambda_eq_zero_of_lt s (Nat.lt_of_not_ge h1)]
+      · rw [q43 s (Nat.lt_of_not_ge h1)]
         simp [h1]
     _ = (D.card : ℝ) ^ 2 * (z : ℝ) ^ 4 := by
       simp only [ite_and, ← Finset.ite_sum_zero, ← Finset.sum_filter]
@@ -362,14 +354,14 @@ lemma sieveLambda_error (s : BoundingSieve) {z : ℕ} (hz : 1 ≤ z)
 theorem weak_selberg_bound (s : BoundingSieve) (z : ℕ) (hz : 1 ≤ z)
     (hnu : ∀ d, d ∣ s.prodPrimes → (1 : ℝ) / (d : ℝ) ≤ s.nu d)
     (hrem : ∀ d, d ∣ s.prodPrimes → |s.rem d| ≤ (d : ℝ)) :
-    s.siftedSum ≤ s.totalMass / sieveG s z + (z : ℝ) ^ 6 := by
+    s.siftedSum ≤ s.totalMass / q16 s z + (z : ℝ) ^ 6 := by
   have hs := s.siftedSum_le_mainSum_errSum_of_upperMoebius
-    (BoundingSieve.lambdaSquared (sieveLambda s z))
+    (BoundingSieve.lambdaSquared (q8 s z))
     (BoundingSieve.upperMoebius_lambdaSquared _ (sieveLambda_one s hz))
   rw [sieveLambda_main s hz] at hs
   exact hs.trans (by
     simpa only [div_eq_mul_inv] using
-      add_le_add (le_refl (s.totalMass * (sieveG s z)⁻¹)) (sieveLambda_error s hz hnu hrem))
+      add_le_add (le_refl (s.totalMass * (q16 s z)⁻¹)) (sieveLambda_error s hz hnu hrem))
 
 end S585
 
@@ -462,7 +454,7 @@ open scoped BigOperators
 
 namespace S585
 
-def reciprocalNatHom : ℕ →* ℝ where
+def q31 : ℕ →* ℝ where
   toFun n := (n : ℝ)⁻¹
   map_one' := by simp
   map_mul' a b := by simp [Nat.cast_mul, mul_comm]
@@ -471,7 +463,7 @@ lemma harmonic_le_reciprocal_euler (N : ℕ) :
     (harmonic N : ℝ) ≤ ∏ p ∈ Nat.primesLE N, (1 - (p : ℝ)⁻¹)⁻¹ := by
   classical
   have hs := EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric
-    (f := reciprocalNatHom) (fun {p} hp => by
+    (f := q31) (fun {p} hp => by
       change ‖(p : ℝ)⁻¹‖ < 1
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       exact (inv_lt_one₀ (by exact_mod_cast hp.pos)).mpr (by exact_mod_cast hp.one_lt))
@@ -484,15 +476,15 @@ lemma harmonic_le_reciprocal_euler (N : ℕ) :
     apply Subtype.ext
     exact congrArg (fun x : (N + 1).smoothNumbers => x.val) hab
   have hsum := sum_le_hasSum ((Icc 1 N).attach.image f)
-    (fun i _ => show 0 ≤ reciprocalNatHom i.1 by dsimp [reciprocalNatHom]; positivity) hs.2
-  have heq : (∑ i ∈ (Icc 1 N).attach.image f, reciprocalNatHom i.1) =
+    (fun i _ => show 0 ≤ q31 i.1 by dsimp [q31]; positivity) hs.2
+  have heq : (∑ i ∈ (Icc 1 N).attach.image f, q31 i.1) =
       ∑ n ∈ Icc 1 N, (n : ℝ)⁻¹ := by
     rw [sum_image (fun a _ b _ h => hf h)]
     change (∑ n ∈ (Icc 1 N).attach, (n.val : ℝ)⁻¹) = _
     exact Finset.sum_attach (Icc 1 N) (fun n : ℕ => (n : ℝ)⁻¹)
   rw [heq] at hsum
   simpa only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast,
-    Nat.primesLE, reciprocalNatHom, MonoidHom.coe_mk, OneHom.coe_mk] using hsum
+    Nat.primesLE, q31, MonoidHom.coe_mk, OneHom.coe_mk] using hsum
 
 end S585
 end
@@ -511,111 +503,91 @@ open scoped BigOperators
 namespace S585
 
 /-- The product of the positive differences between distinct offsets. -/
-def tupleDiscriminant (H : Finset ℕ) : ℕ :=
+def q2 (H : Finset ℕ) : ℕ :=
   ∏ t ∈ (H ×ˢ H).filter (fun t => t.1 < t.2), (t.2 - t.1)
 
-lemma tupleDiscriminant_pos (H : Finset ℕ) : 0 < tupleDiscriminant H := by
+lemma tupleDiscriminant_pos (H : Finset ℕ) : 0 < q2 H := by
   apply Finset.prod_pos
   intro t ht
   exact Nat.sub_pos_of_lt (mem_filter.mp ht).2
 
-lemma tupleDiscriminant_ne_zero (H : Finset ℕ) : tupleDiscriminant H ≠ 0 :=
+lemma tupleDiscriminant_ne_zero (H : Finset ℕ) : q2 H ≠ 0 :=
   (tupleDiscriminant_pos H).ne'
 
-lemma difference_dvd_tupleDiscriminant {H : Finset ℕ} {a b : ℕ}
-    (ha : a ∈ H) (hb : b ∈ H) (hab : a < b) : b - a ∣ tupleDiscriminant H := by
+lemma q35 {H : Finset ℕ} {a b : ℕ}
+    (ha : a ∈ H) (hb : b ∈ H) (hab : a < b) : b - a ∣ q2 H := by
   apply Finset.dvd_prod_of_mem (fun t : ℕ × ℕ => t.2 - t.1) (a := (a, b))
   exact mem_filter.mpr ⟨mem_product.mpr ⟨ha, hb⟩, hab⟩
 
-def tupleBadMod (H : Finset ℕ) : ℕ := H.card.factorial * tupleDiscriminant H
+def tupleBadMod (H : Finset ℕ) : ℕ := H.card.factorial * q2 H
 
-lemma tupleBadMod_pos (H : Finset ℕ) : 0 < tupleBadMod H :=
-  Nat.mul_pos H.card.factorial_pos (tupleDiscriminant_pos H)
 
-def tuplePrimeSet (H : Finset ℕ) (R : ℕ) : Finset ℕ :=
-  (Icc 1 R).filter (fun p => p.Prime ∧ H.card < p ∧ ¬ p ∣ tupleDiscriminant H)
+def q39 (H : Finset ℕ) (R : ℕ) : Finset ℕ :=
+  (Icc 1 R).filter (fun p => p.Prime ∧ H.card < p ∧ ¬ p ∣ q2 H)
 
-def tuplePrimes (H : Finset ℕ) (R : ℕ) : ℕ := ∏ p ∈ tuplePrimeSet H R, p
+def q15 (H : Finset ℕ) (R : ℕ) : ℕ := ∏ p ∈ q39 H R, p
 
-lemma mem_tuplePrimeSet {H : Finset ℕ} {R p : ℕ} :
-    p ∈ tuplePrimeSet H R ↔
-      p.Prime ∧ p ≤ R ∧ H.card < p ∧ ¬ p ∣ tupleDiscriminant H := by
-  simp only [tuplePrimeSet, mem_filter, mem_Icc]
+lemma q14 {H : Finset ℕ} {R p : ℕ} :
+    p ∈ q39 H R ↔
+      p.Prime ∧ p ≤ R ∧ H.card < p ∧ ¬ p ∣ q2 H := by
+  simp only [q39, mem_filter, mem_Icc]
   constructor
   · rintro ⟨⟨_, hpR⟩, hp, hpr, hpD⟩
     exact ⟨hp, hpR, hpr, hpD⟩
   · rintro ⟨hp, hpR, hpr, hpD⟩
     exact ⟨⟨hp.one_le, hpR⟩, hp, hpr, hpD⟩
 
-lemma tuplePrimes_squarefree (H : Finset ℕ) (R : ℕ) : Squarefree (tuplePrimes H R) := by
+lemma q19 (H : Finset ℕ) (R : ℕ) : Squarefree (q15 H R) := by
   apply Finset.squarefree_prod_of_pairwise_isCoprime
   · intro p hp q hq hpq
     exact Nat.coprime_iff_isRelPrime.mp
-      ((Nat.coprime_primes (mem_tuplePrimeSet.mp hp).1
-        (mem_tuplePrimeSet.mp hq).1).mpr hpq)
+      ((Nat.coprime_primes (q14.mp hp).1
+        (q14.mp hq).1).mpr hpq)
   · intro p hp
-    exact (mem_tuplePrimeSet.mp hp).1.squarefree
+    exact (q14.mp hp).1.squarefree
 
-lemma tuplePrimes_ne_zero (H : Finset ℕ) (R : ℕ) : tuplePrimes H R ≠ 0 :=
-  (tuplePrimes_squarefree H R).ne_zero
+lemma tuplePrimes_ne_zero (H : Finset ℕ) (R : ℕ) : q15 H R ≠ 0 :=
+  (q19 H R).ne_zero
 
 lemma tuplePrimes_primeFactors (H : Finset ℕ) (R : ℕ) :
-    (tuplePrimes H R).primeFactors = tuplePrimeSet H R := by
-  exact Nat.primeFactors_prod (fun _ hp => (mem_tuplePrimeSet.mp hp).1)
+    (q15 H R).primeFactors = q39 H R := by
+  exact Nat.primeFactors_prod (fun _ hp => (q14.mp hp).1)
 
-lemma prime_dvd_tuplePrimes {H : Finset ℕ} {R p : ℕ} (hp : p.Prime) :
-    p ∣ tuplePrimes H R ↔ p ∈ tuplePrimeSet H R := by
+lemma q27 {H : Finset ℕ} {R p : ℕ} (hp : p.Prime) :
+    p ∣ q15 H R ↔ p ∈ q39 H R := by
   rw [← tuplePrimes_primeFactors]
   simp only [Nat.mem_primeFactors_of_ne_zero (tuplePrimes_ne_zero H R), hp, true_and]
 
-lemma squarefree_dvd_tuplePrimes {H : Finset ℕ} {R d : ℕ} (hd : Squarefree d)
-    (hdR : d ≤ R) (hdB : Nat.Coprime d (tupleBadMod H)) : d ∣ tuplePrimes H R := by
-  rw [← Nat.prod_primeFactors_of_squarefree hd]
-  apply Finset.prod_dvd_prod_of_subset
-  intro p hp
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  have hpd := Nat.dvd_of_mem_primeFactors hp
-  have hpB : ¬ p ∣ tupleBadMod H :=
-    hpp.coprime_iff_not_dvd.mp (hdB.of_dvd_left hpd)
-  apply mem_tuplePrimeSet.mpr
-  refine ⟨hpp, (Nat.le_of_dvd (Nat.pos_of_ne_zero hd.ne_zero) hpd).trans hdR, ?_, ?_⟩
-  · by_contra h
-    have hpf : p ∣ H.card.factorial := Nat.dvd_factorial hpp.pos (by omega)
-    exact hpB (dvd_mul_of_dvd_left hpf (tupleDiscriminant H))
-  · intro hpD
-    exact hpB (dvd_mul_of_dvd_right hpD H.card.factorial)
 
-def tupleNu (r : ℕ) : ArithmeticFunction ℝ :=
+def q44 (r : ℕ) : ArithmeticFunction ℝ :=
   ArithmeticFunction.prodPrimeFactors (fun p => (r : ℝ) / (p : ℝ))
 
-lemma tupleNu_multiplicative (r : ℕ) : (tupleNu r).IsMultiplicative :=
+lemma tupleNu_multiplicative (r : ℕ) : (q44 r).IsMultiplicative :=
   ArithmeticFunction.IsMultiplicative.prodPrimeFactors _
 
-lemma tupleNu_prime (r : ℕ) {p : ℕ} (hp : p.Prime) :
-    tupleNu r p = (r : ℝ) / (p : ℝ) := by
-  simp [tupleNu, ArithmeticFunction.prodPrimeFactors_apply hp.ne_zero, hp.primeFactors]
+lemma q59 (r : ℕ) {p : ℕ} (hp : p.Prime) :
+    q44 r p = (r : ℝ) / (p : ℝ) := by
+  simp [q44, ArithmeticFunction.prodPrimeFactors_apply hp.ne_zero, hp.primeFactors]
 
-lemma tupleNu_squarefree (r : ℕ) {d : ℕ} (hd : Squarefree d) :
-    tupleNu r d = (r : ℝ) ^ d.primeFactors.card / (d : ℝ) := by
-  rw [tupleNu, ArithmeticFunction.prodPrimeFactors_apply hd.ne_zero,
+lemma q60 (r : ℕ) {d : ℕ} (hd : Squarefree d) :
+    q44 r d = (r : ℝ) ^ d.primeFactors.card / (d : ℝ) := by
+  rw [q44, ArithmeticFunction.prodPrimeFactors_apply hd.ne_zero,
     Finset.prod_div_distrib, Finset.prod_const, ← Nat.cast_prod,
     Nat.prod_primeFactors_of_squarefree hd]
 
 lemma tupleNu_lower {H : Finset ℕ} (hH : H.Nonempty) {R d : ℕ}
-    (hd : d ∣ tuplePrimes H R) : (1 : ℝ) / (d : ℝ) ≤ tupleNu H.card d := by
-  have hsf := (tuplePrimes_squarefree H R).squarefree_of_dvd hd
-  rw [tupleNu_squarefree H.card hsf]
+    (hd : d ∣ q15 H R) : (1 : ℝ) / (d : ℝ) ≤ q44 H.card d := by
+  have hsf := (q19 H R).squarefree_of_dvd hd
+  rw [q60 H.card hsf]
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg d)
   apply one_le_pow₀
   exact_mod_cast hH.card_pos
 
-def tupleValue (H : Finset ℕ) (n : ℕ) : ℕ := ∏ h ∈ H, (n + 1 + h)
+def q4 (H : Finset ℕ) (n : ℕ) : ℕ := ∏ h ∈ H, (n + 1 + h)
 
-lemma tupleValue_pos (H : Finset ℕ) (n : ℕ) : 0 < tupleValue H n := by
-  exact Finset.prod_pos fun h _ => by omega
 
-lemma tupleValue_strictMono {H : Finset ℕ} (hH : H.Nonempty) :
-    StrictMono (tupleValue H) := by
+lemma q52 {H : Finset ℕ} (hH : H.Nonempty) :
+    StrictMono (q4 H) := by
   intro m n hmn
   apply Finset.prod_lt_prod_of_nonempty
   · intro h _
@@ -624,40 +596,40 @@ lemma tupleValue_strictMono {H : Finset ℕ} (hH : H.Nonempty) :
     omega
   · exact hH
 
-def tupleSieve (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ) : BoundingSieve where
-  support := (range (X + 1)).image (tupleValue H)
-  prodPrimes := tuplePrimes H R
-  prodPrimes_squarefree := tuplePrimes_squarefree H R
+def q11 (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ) : BoundingSieve where
+  support := (range (X + 1)).image (q4 H)
+  prodPrimes := q15 H R
+  prodPrimes_squarefree := q19 H R
   weights := fun _ => 1
   weights_nonneg := fun _ => zero_le_one
   totalMass := X + 1
-  nu := tupleNu H.card
+  nu := q44 H.card
   nu_mult := tupleNu_multiplicative H.card
   nu_pos_of_prime := by
     intro p hp _
-    rw [tupleNu_prime H.card hp]
+    rw [q59 H.card hp]
     exact div_pos (by exact_mod_cast hH.card_pos) (by exact_mod_cast hp.pos)
   nu_lt_one_of_prime := by
     intro p hp hpd
-    rw [tupleNu_prime H.card hp]
+    rw [q59 H.card hp]
     apply (div_lt_one (by exact_mod_cast hp.pos)).mpr
-    exact_mod_cast (mem_tuplePrimeSet.mp ((prime_dvd_tuplePrimes hp).mp hpd)).2.2.1
+    exact_mod_cast (q14.mp ((q27 hp).mp hpd)).2.2.1
 
 lemma tupleSieve_nu_lower (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ) {d : ℕ}
-    (hd : d ∣ (tupleSieve H hH X R).prodPrimes) :
-    (1 : ℝ) / (d : ℝ) ≤ (tupleSieve H hH X R).nu d :=
+    (hd : d ∣ (q11 H hH X R).prodPrimes) :
+    (1 : ℝ) / (d : ℝ) ≤ (q11 H hH X R).nu d :=
   tupleNu_lower hH hd
 
 lemma tupleSieve_multSum (H : Finset ℕ) (hH : H.Nonempty) (X R d : ℕ) :
-    (tupleSieve H hH X R).multSum d =
-      (((range (X + 1)).filter (fun n => d ∣ tupleValue H n)).card : ℝ) := by
-  simp only [BoundingSieve.multSum, tupleSieve]
+    (q11 H hH X R).multSum d =
+      (((range (X + 1)).filter (fun n => d ∣ q4 H n)).card : ℝ) := by
+  simp only [BoundingSieve.multSum, q11]
   rw [sum_image]
   · simp
   · intro m _ n _ h
-    exact (tupleValue_strictMono hH).injective h
+    exact (q52 hH).injective h
 
-def tupleCount (H : Finset ℕ) (X : ℕ) : ℕ :=
+def q28 (H : Finset ℕ) (X : ℕ) : ℕ :=
   ((range (X + 1)).filter (fun n => ∀ h ∈ H, (n + 1 + h).Prime)).card
 
 end S585
@@ -676,13 +648,13 @@ open scoped BigOperators
 
 namespace S585
 
-def tupleRoots (H : Finset ℕ) (d : ℕ) :=
+def q36 (H : Finset ℕ) (d : ℕ) :=
   {x : ZMod d // (∏ h ∈ H, (x + 1 + (h : ZMod d))) = 0}
 
-def tupleRootCount (H : Finset ℕ) (d : ℕ) : ℕ := Nat.card (tupleRoots H d)
+def q5 (H : Finset ℕ) (d : ℕ) : ℕ := Nat.card (q36 H d)
 
 def tupleRootsCRT (H : Finset ℕ) {m n : ℕ} (hmn : Nat.Coprime m n) :
-    tupleRoots H (m * n) ≃ tupleRoots H m × tupleRoots H n where
+    q36 H (m * n) ≃ q36 H m × q36 H n where
   toFun x :=
     (⟨(ZMod.chineseRemainder hmn x.val).1, by
       have h := congrArg (fun t => (ZMod.chineseRemainder hmn t).1) x.property
@@ -714,32 +686,32 @@ def tupleRootsCRT (H : Finset ℕ) {m n : ℕ} (hmn : Nat.Coprime m n) :
         (x.1.val, x.2.val))
 
 lemma tupleRootCount_mul (H : Finset ℕ) {m n : ℕ} (hmn : Nat.Coprime m n) :
-    tupleRootCount H (m * n) = tupleRootCount H m * tupleRootCount H n := by
+    q5 H (m * n) = q5 H m * q5 H n := by
   exact (Nat.card_congr (tupleRootsCRT H hmn)).trans (Nat.card_prod _ _)
 
-lemma tupleRootCount_one (H : Finset ℕ) : tupleRootCount H 1 = 1 := by
+lemma tupleRootCount_one (H : Finset ℕ) : q5 H 1 = 1 := by
   have h : ∀ x : ZMod 1, (∏ h ∈ H, (x + 1 + (h : ZMod 1))) = 0 :=
     fun _ => Subsingleton.elim _ _
-  unfold tupleRootCount tupleRoots
+  unfold q5 q36
   simp only [h, Nat.card_eq_fintype_card, Fintype.card_subtype_true, ZMod.card]
 
 lemma tupleCast_inj {H : Finset ℕ} {p a b : ℕ}
-    (hpD : ¬ p ∣ tupleDiscriminant H) (ha : a ∈ H) (hb : b ∈ H)
+    (hpD : ¬ p ∣ q2 H) (ha : a ∈ H) (hb : b ∈ H)
     (he : (a : ZMod p) = (b : ZMod p)) : a = b := by
   by_contra hab
   rcases lt_or_gt_of_ne hab with hab | hba
   · have hz : ((b - a : ℕ) : ZMod p) = 0 := by
       rw [Nat.cast_sub hab.le, he, sub_self]
     exact hpD (((ZMod.natCast_eq_zero_iff (b - a) p).mp hz).trans
-      (difference_dvd_tupleDiscriminant ha hb hab))
+      (q35 ha hb hab))
   · have hz : ((a - b : ℕ) : ZMod p) = 0 := by
       rw [Nat.cast_sub hba.le, he, sub_self]
     exact hpD (((ZMod.natCast_eq_zero_iff (a - b) p).mp hz).trans
-      (difference_dvd_tupleDiscriminant hb ha hba))
+      (q35 hb ha hba))
 
 lemma tupleRootCount_prime (H : Finset ℕ) {p : ℕ}
-    (hp : p.Prime) (hpD : ¬ p ∣ tupleDiscriminant H) :
-    tupleRootCount H p = H.card := by
+    (hp : p.Prime) (hpD : ¬ p ∣ q2 H) :
+    q5 H p = H.card := by
   let : Fact p.Prime := ⟨hp⟩
   have hlinear (x : ZMod p) (h : ℕ) :
       x + 1 + (h : ZMod p) = 0 ↔ x = -(1 + (h : ZMod p)) := by
@@ -755,7 +727,7 @@ lemma tupleRootCount_prime (H : Finset ℕ) {p : ℕ}
       exact ⟨h, hh, hx.symm⟩
     · rintro ⟨h, hh, hx⟩
       exact ⟨h, hh, hx.symm⟩
-  unfold tupleRootCount tupleRoots
+  unfold q5 q36
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, hfilter]
   apply Finset.card_image_of_injOn
   intro a ha b hb he
@@ -763,13 +735,13 @@ lemma tupleRootCount_prime (H : Finset ℕ) {p : ℕ}
   exact add_left_cancel (neg_injective he)
 
 lemma tupleRootCount_prod (H : Finset ℕ) (s : Finset ℕ)
-    (hs : ∀ p ∈ s, p.Prime ∧ ¬ p ∣ tupleDiscriminant H) :
-    tupleRootCount H (∏ p ∈ s, p) = H.card ^ s.card := by
+    (hs : ∀ p ∈ s, p.Prime ∧ ¬ p ∣ q2 H) :
+    q5 H (∏ p ∈ s, p) = H.card ^ s.card := by
   induction s using Finset.induction_on with
   | empty => simp [tupleRootCount_one]
   | @insert p s hps ih =>
     have hp := hs p (mem_insert_self _ _)
-    have hss : ∀ q ∈ s, q.Prime ∧ ¬ q ∣ tupleDiscriminant H :=
+    have hss : ∀ q ∈ s, q.Prime ∧ ¬ q ∣ q2 H :=
       fun q hq => hs q (mem_insert_of_mem hq)
     have hcop : Nat.Coprime p (∏ q ∈ s, q) := by
       rw [Nat.coprime_prod_right_iff]
@@ -782,30 +754,30 @@ lemma tupleRootCount_prod (H : Finset ℕ) (s : Finset ℕ)
     ring
 
 lemma tupleRootCount_of_dvd {H : Finset ℕ} {R d : ℕ}
-    (hd : d ∣ tuplePrimes H R) : tupleRootCount H d = H.card ^ d.primeFactors.card := by
-  have hsf := (tuplePrimes_squarefree H R).squarefree_of_dvd hd
+    (hd : d ∣ q15 H R) : q5 H d = H.card ^ d.primeFactors.card := by
+  have hsf := (q19 H R).squarefree_of_dvd hd
   calc
-    tupleRootCount H d = tupleRootCount H (∏ p ∈ d.primeFactors, p) := by
+    q5 H d = q5 H (∏ p ∈ d.primeFactors, p) := by
       rw [Nat.prod_primeFactors_of_squarefree hsf]
     _ = H.card ^ d.primeFactors.card := by
       apply tupleRootCount_prod
       intro p hp
       have hpp := Nat.prime_of_mem_primeFactors hp
       have hpP := (Nat.dvd_of_mem_primeFactors hp).trans hd
-      exact ⟨hpp, (mem_tuplePrimeSet.mp ((prime_dvd_tuplePrimes hpp).mp hpP)).2.2.2⟩
+      exact ⟨hpp, (q14.mp ((q27 hpp).mp hpP)).2.2.2⟩
 
-lemma tupleRootCount_eq_count (H : Finset ℕ) (d : ℕ) (hd : d ≠ 0) :
-    tupleRootCount H d = Nat.count (fun n => d ∣ tupleValue H n) d := by
+lemma q46 (H : Finset ℕ) (d : ℕ) (hd : d ≠ 0) :
+    q5 H d = Nat.count (fun n => d ∣ q4 H n) d := by
   classical
   let : NeZero d := ⟨hd⟩
-  unfold tupleRootCount tupleRoots
+  unfold q5 q36
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Nat.count_eq_card_filter_range]
   symm
   apply Finset.card_bij (fun (n : ℕ) _ => (n : ZMod d))
   · intro n hn
     simp only [mem_filter, mem_univ, true_and]
-    have h := (ZMod.natCast_eq_zero_iff (tupleValue H n) d).mpr (mem_filter.mp hn).2
-    simpa only [tupleValue, Nat.cast_prod, Nat.cast_add, Nat.cast_one] using h
+    have h := (ZMod.natCast_eq_zero_iff (q4 H n) d).mpr (mem_filter.mp hn).2
+    simpa only [q4, Nat.cast_prod, Nat.cast_add, Nat.cast_one] using h
   · intro m hm n hn heq
     have h := congrArg ZMod.val heq
     simpa only [ZMod.val_natCast, Nat.mod_eq_of_lt (mem_range.mp (mem_filter.mp hm).1),
@@ -814,60 +786,60 @@ lemma tupleRootCount_eq_count (H : Finset ℕ) (d : ℕ) (hd : d ≠ 0) :
     refine ⟨x.val, ?_, ZMod.natCast_zmod_val x⟩
     apply mem_filter.mpr
     refine ⟨mem_range.mpr x.val_lt, ?_⟩
-    apply (ZMod.natCast_eq_zero_iff (tupleValue H x.val) d).mp
-    simpa only [tupleValue, Nat.cast_prod, Nat.cast_add, Nat.cast_one,
+    apply (ZMod.natCast_eq_zero_iff (q4 H x.val) d).mp
+    simpa only [q4, Nat.cast_prod, Nat.cast_add, Nat.cast_one,
       ZMod.natCast_zmod_val] using (mem_filter.mp hx).2
 
-lemma tupleValue_periodic (H : Finset ℕ) (d q n : ℕ) :
-    d ∣ tupleValue H (q * d + n) ↔ d ∣ tupleValue H n := by
+lemma q55 (H : Finset ℕ) (d q n : ℕ) :
+    d ∣ q4 H (q * d + n) ↔ d ∣ q4 H n := by
   have h : q * d + n ≡ n [MOD d] := by simp [Nat.ModEq]
-  have hval : tupleValue H (q * d + n) ≡ tupleValue H n [MOD d] :=
+  have hval : q4 H (q * d + n) ≡ q4 H n [MOD d] :=
     Nat.ModEq.prod fun a _ => (h.add (Nat.ModEq.refl 1)).add (Nat.ModEq.refl a)
   exact hval.dvd_iff dvd_rfl
 
 lemma tuple_count_blocks (H : Finset ℕ) (d q : ℕ) :
-    Nat.count (fun n => d ∣ tupleValue H n) (q * d) =
-      q * Nat.count (fun n => d ∣ tupleValue H n) d := by
+    Nat.count (fun n => d ∣ q4 H n) (q * d) =
+      q * Nat.count (fun n => d ∣ q4 H n) d := by
   induction q with
   | zero => simp
   | succ q ih =>
     rw [Nat.succ_mul, Nat.count_add]
-    simp_rw [tupleValue_periodic]
+    simp_rw [q55]
     rw [ih]
     ring
 
 lemma tuple_count_div_mod (H : Finset ℕ) (d N : ℕ) :
-    Nat.count (fun n => d ∣ tupleValue H n) N =
-      (N / d) * Nat.count (fun n => d ∣ tupleValue H n) d +
-        Nat.count (fun n => d ∣ tupleValue H n) (N % d) := by
+    Nat.count (fun n => d ∣ q4 H n) N =
+      (N / d) * Nat.count (fun n => d ∣ q4 H n) d +
+        Nat.count (fun n => d ∣ q4 H n) (N % d) := by
   conv_lhs => rw [← Nat.div_add_mod N d]
   rw [Nat.mul_comm d (N / d)]
   rw [Nat.count_add, tuple_count_blocks]
-  simp_rw [tupleValue_periodic]
+  simp_rw [q55]
 
 lemma tuple_count_remainder (H : Finset ℕ) (d N : ℕ) (hd : d ≠ 0) :
-    |(Nat.count (fun n => d ∣ tupleValue H n) N : ℝ) -
-      (tupleRootCount H d : ℝ) / (d : ℝ) * (N : ℝ)| ≤ (d : ℝ) := by
+    |(Nat.count (fun n => d ∣ q4 H n) N : ℝ) -
+      (q5 H d : ℝ) / (d : ℝ) * (N : ℝ)| ≤ (d : ℝ) := by
   have hdpos : (0 : ℝ) < d := by exact_mod_cast Nat.pos_of_ne_zero hd
-  have hcount : (tupleRootCount H d : ℝ) ≤ d := by
-    rw [tupleRootCount_eq_count H d hd]
-    exact_mod_cast (Nat.count_le (p := fun n => d ∣ tupleValue H n) (n := d))
+  have hcount : (q5 H d : ℝ) ≤ d := by
+    rw [q46 H d hd]
+    exact_mod_cast (Nat.count_le (p := fun n => d ∣ q4 H n) (n := d))
   have htail :
-      (Nat.count (fun n => d ∣ tupleValue H n) (N % d) : ℝ) ≤ d := by
-    exact_mod_cast (Nat.count_le (p := fun n => d ∣ tupleValue H n) (n := N % d)).trans
+      (Nat.count (fun n => d ∣ q4 H n) (N % d) : ℝ) ≤ d := by
+    exact_mod_cast (Nat.count_le (p := fun n => d ∣ q4 H n) (n := N % d)).trans
       (Nat.mod_lt N (Nat.pos_of_ne_zero hd)).le
-  have hprod : (tupleRootCount H d : ℝ) / (d : ℝ) * (N % d : ℕ) ≤ d := by
+  have hprod : (q5 H d : ℝ) / (d : ℝ) * (N % d : ℕ) ≤ d := by
     calc
-      (tupleRootCount H d : ℝ) / (d : ℝ) * (N % d : ℕ) ≤ 1 * (N % d : ℕ) :=
+      (q5 H d : ℝ) / (d : ℝ) * (N % d : ℕ) ≤ 1 * (N % d : ℕ) :=
         mul_le_mul_of_nonneg_right ((div_le_one hdpos).mpr hcount) (by positivity)
       _ ≤ d := by
         rw [one_mul]
         exact_mod_cast (Nat.mod_lt N (Nat.pos_of_ne_zero hd)).le
-  have heq : (Nat.count (fun n => d ∣ tupleValue H n) N : ℝ) -
-      (tupleRootCount H d : ℝ) / (d : ℝ) * (N : ℝ) =
-      (Nat.count (fun n => d ∣ tupleValue H n) (N % d) : ℝ) -
-        (tupleRootCount H d : ℝ) / (d : ℝ) * (N % d : ℕ) := by
-    rw [tuple_count_div_mod, ← tupleRootCount_eq_count H d hd]
+  have heq : (Nat.count (fun n => d ∣ q4 H n) N : ℝ) -
+      (q5 H d : ℝ) / (d : ℝ) * (N : ℝ) =
+      (Nat.count (fun n => d ∣ q4 H n) (N % d) : ℝ) -
+        (q5 H d : ℝ) / (d : ℝ) * (N % d : ℕ) := by
+    rw [tuple_count_div_mod, ← q46 H d hd]
     push_cast
     have hN : (N : ℝ) = (N / d : ℕ) * (d : ℝ) + (N % d : ℕ) := by
       exact_mod_cast (by simpa only [Nat.mul_comm d] using (Nat.div_add_mod N d).symm :
@@ -877,52 +849,52 @@ lemma tuple_count_remainder (H : Finset ℕ) (d N : ℕ) (hd : d ≠ 0) :
     ring
   rw [heq]
   apply abs_le.mpr
-  have hnonneg : (0 : ℝ) ≤ (tupleRootCount H d : ℝ) / (d : ℝ) * (N % d : ℕ) := by
+  have hnonneg : (0 : ℝ) ≤ (q5 H d : ℝ) / (d : ℝ) * (N % d : ℕ) := by
     positivity
   have htailnonneg : (0 : ℝ) ≤
-      (Nat.count (fun n => d ∣ tupleValue H n) (N % d) : ℝ) := by positivity
+      (Nat.count (fun n => d ∣ q4 H n) (N % d) : ℝ) := by positivity
   constructor <;> linarith
 
 lemma tupleSieve_rem_bound (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ) {d : ℕ}
-    (hd : d ∣ (tupleSieve H hH X R).prodPrimes) :
-    |(tupleSieve H hH X R).rem d| ≤ (d : ℝ) := by
-  have hsf := (tuplePrimes_squarefree H R).squarefree_of_dvd hd
+    (hd : d ∣ (q11 H hH X R).prodPrimes) :
+    |(q11 H hH X R).rem d| ≤ (d : ℝ) := by
+  have hsf := (q19 H R).squarefree_of_dvd hd
   rw [BoundingSieve.rem, tupleSieve_multSum, ← Nat.count_eq_card_filter_range]
-  change |(Nat.count (fun n => d ∣ tupleValue H n) (X + 1) : ℝ) -
-    tupleNu H.card d * ((X : ℝ) + 1)| ≤ d
-  rw [tupleNu_squarefree H.card hsf, ← Nat.cast_pow, ← tupleRootCount_of_dvd hd]
+  change |(Nat.count (fun n => d ∣ q4 H n) (X + 1) : ℝ) -
+    q44 H.card d * ((X : ℝ) + 1)| ≤ d
+  rw [q60 H.card hsf, ← Nat.cast_pow, ← tupleRootCount_of_dvd hd]
   simpa only [Nat.cast_add, Nat.cast_one] using tuple_count_remainder H d (X + 1) hsf.ne_zero
 
 lemma tupleSieve_siftedSum (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ) :
-    (tupleSieve H hH X R).siftedSum =
+    (q11 H hH X R).siftedSum =
       (((range (X + 1)).filter
-        (fun n => Nat.Coprime (tuplePrimes H R) (tupleValue H n))).card : ℝ) := by
-  change (∑ n ∈ (range (X + 1)).image (tupleValue H),
-    if Nat.Coprime (tuplePrimes H R) n then (1 : ℝ) else 0) = _
+        (fun n => Nat.Coprime (q15 H R) (q4 H n))).card : ℝ) := by
+  change (∑ n ∈ (range (X + 1)).image (q4 H),
+    if Nat.Coprime (q15 H R) n then (1 : ℝ) else 0) = _
   rw [sum_image]
   · simp
   · intro m _ n _ h
-    exact (tupleValue_strictMono hH).injective h
+    exact (q52 hH).injective h
 
 lemma prime_tuple_coprime {H : Finset ℕ} {R n : ℕ}
     (hprime : ∀ h ∈ H, (n + 1 + h).Prime) (hRn : R ≤ n) :
-    Nat.Coprime (tuplePrimes H R) (tupleValue H n) := by
-  unfold tupleValue
+    Nat.Coprime (q15 H R) (q4 H n) := by
+  unfold q4
   rw [Nat.coprime_prod_right_iff]
   intro h hh
   apply Nat.Coprime.symm
   apply (hprime h hh).coprime_iff_not_dvd.mpr
   intro hd
-  have hm := (prime_dvd_tuplePrimes (hprime h hh)).mp hd
-  have hle := (mem_tuplePrimeSet.mp hm).2.1
+  have hm := (q27 (hprime h hh)).mp hd
+  have hle := (q14.mp hm).2.1
   omega
 
 lemma tupleCount_le_sifted (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ) :
-    (tupleCount H X : ℝ) ≤ (R : ℝ) + (tupleSieve H hH X R).siftedSum := by
+    (q28 H X : ℝ) ≤ (R : ℝ) + (q11 H hH X R).siftedSum := by
   have hsub :
       (range (X + 1)).filter (fun n => ∀ h ∈ H, (n + 1 + h).Prime) ⊆
         (range R) ∪ ((range (X + 1)).filter
-          (fun n => Nat.Coprime (tuplePrimes H R) (tupleValue H n))) := by
+          (fun n => Nat.Coprime (q15 H R) (q4 H n))) := by
     intro n hn
     obtain ⟨hnX, hprime⟩ := mem_filter.mp hn
     by_cases hnR : n < R
@@ -930,60 +902,27 @@ lemma tupleCount_le_sifted (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ) :
     · exact mem_union_right _ (mem_filter.mpr
         ⟨hnX, prime_tuple_coprime hprime (by omega)⟩)
   have hc := (card_le_card hsub).trans (card_union_le _ _)
-  have hbound : tupleCount H X ≤ R +
+  have hbound : q28 H X ≤ R +
       (((range (X + 1)).filter
-        (fun n => Nat.Coprime (tuplePrimes H R) (tupleValue H n))).card) := by
-    simpa only [tupleCount, card_range] using hc
+        (fun n => Nat.Coprime (q15 H R) (q4 H n))).card) := by
+    simpa only [q28, card_range] using hc
   rw [tupleSieve_siftedSum]
   exact_mod_cast hbound
 
-lemma tupleSieve_selbergTerms_ge_nu (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ)
-    {d : ℕ} (hd : d ∣ (tupleSieve H hH X R).prodPrimes) :
-    (tupleSieve H hH X R).nu d ≤ (tupleSieve H hH X R).selbergTerms d := by
-  let s := tupleSieve H hH X R
-  change s.nu d ≤ s.selbergTerms d
-  rw [s.selbergTerms_apply]
-  apply le_mul_of_one_le_right (s.nu_pos_of_dvd_prodPrimes hd).le
-  apply Finset.one_le_prod
-  intro p hp
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  have hpd := (Nat.dvd_of_mem_primeFactors hp).trans hd
-  apply (one_le_inv₀ (sub_pos.mpr (s.nu_lt_one_of_prime p hpp hpd))).mpr
-  linarith [s.nu_pos_of_prime p hpp hpd]
 
-lemma tupleSieve_selbergTerms_formula (H : Finset ℕ) (hH : H.Nonempty) (X R : ℕ)
-    {d : ℕ} (hd : d ∣ (tupleSieve H hH X R).prodPrimes) :
-    (tupleSieve H hH X R).selbergTerms d =
-      ∏ p ∈ d.primeFactors, (H.card : ℝ) / ((p : ℝ) - H.card) := by
-  have hsf := (tuplePrimes_squarefree H R).squarefree_of_dvd hd
-  rw [BoundingSieve.selbergTerms_apply]
-  change tupleNu H.card d * (∏ p ∈ d.primeFactors, (1 - tupleNu H.card p)⁻¹) = _
-  rw [tupleNu, ArithmeticFunction.prodPrimeFactors_apply hsf.ne_zero,
-    ← Finset.prod_mul_distrib]
-  apply prod_congr rfl
-  intro p hp
-  have hpp := Nat.prime_of_mem_primeFactors hp
-  have hpd := (Nat.dvd_of_mem_primeFactors hp).trans hd
-  have hpr : (H.card : ℝ) < p := by
-    exact_mod_cast (mem_tuplePrimeSet.mp ((prime_dvd_tuplePrimes hpp).mp hpd)).2.2.1
-  change (H.card : ℝ) / p * (1 - tupleNu H.card p)⁻¹ = _
-  rw [tupleNu_prime H.card hpp]
-  have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast hpp.ne_zero
-  have hpr0 : (p : ℝ) - H.card ≠ 0 := by linarith
-  field_simp
 
 /-- An upper bound for any nonempty finite family of positive prime shifts.
 The only nonsifted prime configurations occur for the at most `R` values `n < R`. -/
 theorem tupleCount_raw_bound (H : Finset ℕ) (hH : H.Nonempty)
     (X R : ℕ) (hR : 1 ≤ R) :
-    (tupleCount H X : ℝ) ≤
-      ((X : ℝ) + 1) / sieveG (tupleSieve H hH X R) R + (R : ℝ) ^ 6 + R := by
-  have hs := weak_selberg_bound (tupleSieve H hH X R) R hR
+    (q28 H X : ℝ) ≤
+      ((X : ℝ) + 1) / q16 (q11 H hH X R) R + (R : ℝ) ^ 6 + R := by
+  have hs := weak_selberg_bound (q11 H hH X R) R hR
     (fun _ hd => tupleSieve_nu_lower H hH X R hd)
     (fun _ hd => tupleSieve_rem_bound H hH X R hd)
   have hc := tupleCount_le_sifted H hH X R
-  change (tupleSieve H hH X R).siftedSum ≤
-    ((X : ℝ) + 1) / sieveG (tupleSieve H hH X R) R + (R : ℝ) ^ 6 at hs
+  change (q11 H hH X R).siftedSum ≤
+    ((X : ℝ) + 1) / q16 (q11 H hH X R) R + (R : ℝ) ^ 6 at hs
   linarith
 
 end S585
@@ -1000,27 +939,27 @@ open Finset
 
 namespace S585
 
-noncomputable def primePenalty (n : ℕ) : ℝ :=
+noncomputable def q1 (n : ℕ) : ℝ :=
   ∏ p ∈ n.primeFactors, (1 + 4 / (p : ℝ))
 
-lemma one_le_primePenalty (n : ℕ) : 1 ≤ primePenalty n := by
+lemma q32 (n : ℕ) : 1 ≤ q1 n := by
   apply Finset.one_le_prod
   intro p hp
   have : 0 ≤ (4 : ℝ) / (p : ℝ) := by positivity
   linarith
 
-lemma primePenalty_nonneg (n : ℕ) : 0 ≤ primePenalty n :=
-  le_trans zero_le_one (one_le_primePenalty n)
+lemma q18 (n : ℕ) : 0 ≤ q1 n :=
+  le_trans zero_le_one (q32 n)
 
 lemma primePenalty_mul_le (a b : ℕ) :
-    primePenalty (a * b) ≤ primePenalty a * primePenalty b := by
+    q1 (a * b) ≤ q1 a * q1 b := by
   by_cases ha : a = 0
-  · simp [ha, primePenalty]
-    exact one_le_primePenalty b
+  · simp [ha, q1]
+    exact q32 b
   by_cases hb : b = 0
-  · simp [hb, primePenalty]
-    exact one_le_primePenalty a
-  rw [primePenalty, Nat.primeFactors_mul ha hb]
+  · simp [hb, q1]
+    exact q32 a
+  rw [q1, Nat.primeFactors_mul ha hb]
   have hI : (1 : ℝ) ≤ ∏ p ∈ a.primeFactors ∩ b.primeFactors,
       (1 + 4 / (p : ℝ)) := by
     apply Finset.one_le_prod
@@ -1035,11 +974,11 @@ lemma primePenalty_mul_le (a b : ℕ) :
       le_mul_of_one_le_right hU hI
     _ = _ := Finset.prod_union_inter
 
-private noncomputable def penaltyOn (P : Finset ℕ) (w : ℕ → ℝ) (n : ℕ) : ℝ :=
+private noncomputable def q17 (P : Finset ℕ) (w : ℕ → ℝ) (n : ℕ) : ℝ :=
   ∏ p ∈ P, if p ∣ n then 1 + w p else 1
 
 private lemma penaltyOn_nonneg (P : Finset ℕ) (w : ℕ → ℝ)
-    (hw : ∀ p ∈ P, 0 ≤ w p) (n : ℕ) : 0 ≤ penaltyOn P w n := by
+    (hw : ∀ p ∈ P, 0 ≤ w p) (n : ℕ) : 0 ≤ q17 P w n := by
   apply Finset.prod_nonneg
   intro p hp
   split_ifs
@@ -1048,8 +987,8 @@ private lemma penaltyOn_nonneg (P : Finset ℕ) (w : ℕ → ℝ)
 
 private lemma penaltyOn_mul_prime (P : Finset ℕ) (w : ℕ → ℝ)
     (hP : ∀ q ∈ P, q.Prime) (p : ℕ) (hp : p.Prime) (hpP : p ∉ P)
-    (n : ℕ) : penaltyOn P w (p * n) = penaltyOn P w n := by
-  unfold penaltyOn
+    (n : ℕ) : q17 P w (p * n) = q17 P w n := by
+  unfold q17
   apply Finset.prod_congr rfl
   intro q hq
   have hqp : ¬ q ∣ p := by
@@ -1100,10 +1039,10 @@ private lemma sum_multiples_le (p X : ℕ) (hp : 0 < p) (g : ℕ → ℝ)
 
 private lemma finite_penalty_harmonic_bound (P : Finset ℕ) (w : ℕ → ℝ)
     (hP : ∀ p ∈ P, p.Prime) (hw : ∀ p ∈ P, 0 ≤ w p) (X : ℕ) :
-    (∑ n ∈ Icc 1 X, penaltyOn P w n / (n : ℝ)) ≤
+    (∑ n ∈ Icc 1 X, q17 P w n / (n : ℝ)) ≤
       (∑ n ∈ Icc 1 X, 1 / (n : ℝ)) * ∏ p ∈ P, (1 + w p / (p : ℝ)) := by
   induction P using Finset.induction_on with
-  | empty => simp [penaltyOn]
+  | empty => simp [q17]
   | @insert p P hpP ih =>
     have hp : p.Prime := hP p (mem_insert_self p P)
     have hP' : ∀ q ∈ P, q.Prime := fun q hq => hP q (mem_insert_of_mem hq)
@@ -1111,24 +1050,24 @@ private lemma finite_penalty_harmonic_bound (P : Finset ℕ) (w : ℕ → ℝ)
     have hwp : 0 ≤ w p := hw p (mem_insert_self p P)
     have hg := penaltyOn_nonneg P w hw'
     have hgm := penaltyOn_mul_prime P w hP' p hp hpP
-    have hm := sum_multiples_le p X hp.pos (penaltyOn P w) hg hgm
+    have hm := sum_multiples_le p X hp.pos (q17 P w) hg hgm
     have hfactor : 0 ≤ 1 + w p / (p : ℝ) := by positivity
     calc
-      _ = (∑ n ∈ Icc 1 X, penaltyOn P w n / (n : ℝ)) +
-          w p * ∑ n ∈ (Icc 1 X).filter (p ∣ ·), penaltyOn P w n / (n : ℝ) := by
+      _ = (∑ n ∈ Icc 1 X, q17 P w n / (n : ℝ)) +
+          w p * ∑ n ∈ (Icc 1 X).filter (p ∣ ·), q17 P w n / (n : ℝ) := by
         rw [mul_sum, sum_filter, ← sum_add_distrib]
         apply sum_congr rfl
         intro n hn
         by_cases hpn : p ∣ n
-        · simp only [penaltyOn, prod_insert hpP, if_pos hpn]
+        · simp only [q17, prod_insert hpP, if_pos hpn]
           ring
-        · simp only [penaltyOn, prod_insert hpP, if_neg hpn, one_mul, add_zero]
+        · simp only [q17, prod_insert hpP, if_neg hpn, one_mul, add_zero]
       _ ≤ (1 + w p / (p : ℝ)) *
-          (∑ n ∈ Icc 1 X, penaltyOn P w n / (n : ℝ)) := by
+          (∑ n ∈ Icc 1 X, q17 P w n / (n : ℝ)) := by
         calc
-          _ ≤ (∑ n ∈ Icc 1 X, penaltyOn P w n / (n : ℝ)) +
+          _ ≤ (∑ n ∈ Icc 1 X, q17 P w n / (n : ℝ)) +
               w p * ((1 / (p : ℝ)) *
-                ∑ n ∈ Icc 1 X, penaltyOn P w n / (n : ℝ)) :=
+                ∑ n ∈ Icc 1 X, q17 P w n / (n : ℝ)) :=
             add_le_add le_rfl (mul_le_mul_of_nonneg_left hm hwp)
           _ = _ := by ring
       _ ≤ (1 + w p / (p : ℝ)) *
@@ -1138,19 +1077,19 @@ private lemma finite_penalty_harmonic_bound (P : Finset ℕ) (w : ℕ → ℝ)
       _ = _ := by rw [prod_insert hpP]; ring
 
 lemma primePenalty_prod_le {ι : Type*} (s : Finset ι) (f : ι → ℕ) :
-    primePenalty (∏ i ∈ s, f i) ≤ ∏ i ∈ s, primePenalty (f i) := by
+    q1 (∏ i ∈ s, f i) ≤ ∏ i ∈ s, q1 (f i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [primePenalty]
+  | empty => simp [q1]
   | @insert i s hi ih =>
     rw [prod_insert hi, prod_insert hi]
     exact (primePenalty_mul_le _ _).trans
-      (mul_le_mul_of_nonneg_left ih (primePenalty_nonneg _))
+      (mul_le_mul_of_nonneg_left ih (q18 _))
 
-private noncomputable def primeExcess (p : ℕ) : ℝ :=
+private noncomputable def q13 (p : ℕ) : ℝ :=
   (1 + 4 / (p : ℝ)) ^ 6 - 1
 
-private lemma primeExcess_nonneg (p : ℕ) : 0 ≤ primeExcess p := by
+private lemma q62 (p : ℕ) : 0 ≤ q13 p := by
   have h : (1 : ℝ) ≤ 1 + 4 / (p : ℝ) := by
     have : (0 : ℝ) ≤ 4 / (p : ℝ) := by positivity
     linarith
@@ -1159,7 +1098,7 @@ private lemma primeExcess_nonneg (p : ℕ) : 0 ≤ primeExcess p := by
   exact sub_nonneg.mpr hpow
 
 private lemma primeExcess_le (p : ℕ) (hp : p.Prime) :
-    primeExcess p ≤ 6000 / (p : ℝ) := by
+    q13 p ≤ 6000 / (p : ℝ) := by
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp.pos
   have ht0 : (0 : ℝ) ≤ 4 / (p : ℝ) := by positivity
@@ -1177,43 +1116,43 @@ private lemma primeExcess_le (p : ℕ) (hp : p.Prime) :
           _ = 243 := by norm_num
       _ = _ := by norm_num
   calc
-    primeExcess p = (4 / (p : ℝ)) * ∑ k ∈ range 6, (1 + 4 / (p : ℝ)) ^ k := by
-      rw [primeExcess, ← mul_geom_sum (1 + 4 / (p : ℝ)) 6]
+    q13 p = (4 / (p : ℝ)) * ∑ k ∈ range 6, (1 + 4 / (p : ℝ)) ^ k := by
+      rw [q13, ← mul_geom_sum (1 + 4 / (p : ℝ)) 6]
       ring
     _ ≤ (4 / (p : ℝ)) * (6 * 243) := mul_le_mul_of_nonneg_left hsum ht0
     _ = 5832 / (p : ℝ) := by ring
     _ ≤ 6000 / (p : ℝ) := div_le_div_of_nonneg_right (by norm_num) (by positivity)
 
-private noncomputable def penaltyConstant : ℝ :=
+private noncomputable def q26 : ℝ :=
   Real.exp (6000 * ∑' n : ℕ, 1 / (n : ℝ) ^ 2)
 
-private lemma penaltyConstant_pos : 0 < penaltyConstant := Real.exp_pos _
+private lemma q58 : 0 < q26 := Real.exp_pos _
 
 private lemma finite_euler_bound (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) :
-    (∏ p ∈ P, (1 + primeExcess p / (p : ℝ))) ≤ penaltyConstant := by
+    (∏ p ∈ P, (1 + q13 p / (p : ℝ))) ≤ q26 := by
   calc
     _ ≤ ∏ p ∈ P, Real.exp (6000 * (1 / (p : ℝ) ^ 2)) := by
       apply prod_le_prod
       · intro p hp
-        have := primeExcess_nonneg p
+        have := q62 p
         positivity
       · intro p hp
         have hβ := div_le_div_of_nonneg_right (primeExcess_le p (hP p hp))
           (Nat.cast_nonneg p : (0 : ℝ) ≤ p)
-        have hβ' : primeExcess p / (p : ℝ) ≤ 6000 * (1 / (p : ℝ) ^ 2) := by
+        have hβ' : q13 p / (p : ℝ) ≤ 6000 * (1 / (p : ℝ) ^ 2) := by
           simpa only [div_div, pow_two, mul_one_div] using hβ
         exact (add_le_add (le_refl 1) hβ').trans (by
           simpa only [add_comm] using Real.add_one_le_exp (6000 * (1 / (p : ℝ) ^ 2)))
     _ = Real.exp (6000 * ∑ p ∈ P, 1 / (p : ℝ) ^ 2) := by
       rw [mul_sum, Real.exp_sum]
-    _ ≤ penaltyConstant := by
+    _ ≤ q26 := by
       apply Real.exp_le_exp.mpr
       apply mul_le_mul_of_nonneg_left _ (by norm_num)
       exact Summable.sum_le_tsum P (fun n hn => by positivity)
         (Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < (2 : ℕ)))
 
 private lemma penaltyOn_primesLE (n X : ℕ) (hn : 1 ≤ n) (hnX : n ≤ X) :
-    penaltyOn X.primesLE primeExcess n = primePenalty n ^ 6 := by
+    q17 X.primesLE q13 n = q1 n ^ 6 := by
   have hset : X.primesLE.filter (· ∣ n) = n.primeFactors := by
     ext p
     simp only [mem_filter, Nat.mem_primesLE, Nat.mem_primeFactors]
@@ -1222,40 +1161,40 @@ private lemma penaltyOn_primesLE (n X : ℕ) (hn : 1 ≤ n) (hnX : n ≤ X) :
       exact ⟨hp, hpn, by omega⟩
     · rintro ⟨hp, hpn, hn0⟩
       exact ⟨⟨(Nat.le_of_dvd (by omega) hpn).trans hnX, hp⟩, hpn⟩
-  have hβ (p : ℕ) : 1 + primeExcess p = (1 + 4 / (p : ℝ)) ^ 6 := by
-    unfold primeExcess
+  have hβ (p : ℕ) : 1 + q13 p = (1 + 4 / (p : ℝ)) ^ 6 := by
+    unfold q13
     ring
   calc
-    _ = ∏ p ∈ X.primesLE.filter (· ∣ n), (1 + primeExcess p) :=
-      (Finset.prod_filter (fun p => p ∣ n) (fun p => 1 + primeExcess p)).symm
-    _ = ∏ p ∈ n.primeFactors, (1 + primeExcess p) := by rw [hset]
+    _ = ∏ p ∈ X.primesLE.filter (· ∣ n), (1 + q13 p) :=
+      (Finset.prod_filter (fun p => p ∣ n) (fun p => 1 + q13 p)).symm
+    _ = ∏ p ∈ n.primeFactors, (1 + q13 p) := by rw [hset]
     _ = ∏ p ∈ n.primeFactors, (1 + 4 / (p : ℝ)) ^ 6 := by simp_rw [hβ]
     _ = _ := Finset.prod_pow _ _ _
 
-lemma sum_reciprocal_le_log (X : ℕ) :
+lemma q22 (X : ℕ) :
     (∑ n ∈ Icc 1 X, 1 / (n : ℝ)) ≤ 1 + Real.log X := by
   simpa only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast,
     one_div] using harmonic_le_one_add_log X
 
-theorem exists_primePenalty_weighted_bound :
+theorem q33 :
     ∃ K : ℝ, 0 < K ∧ ∀ X : ℕ, 1 ≤ X →
-      (∑ n ∈ Icc 1 X, primePenalty n ^ 6 / (n : ℝ)) ≤
+      (∑ n ∈ Icc 1 X, q1 n ^ 6 / (n : ℝ)) ≤
         K * (1 + Real.log X) := by
-  refine ⟨penaltyConstant, penaltyConstant_pos, ?_⟩
+  refine ⟨q26, q58, ?_⟩
   intro X hX
   have hP : ∀ p ∈ X.primesLE, p.Prime := fun p hp => (Nat.mem_primesLE.mp hp).2
   calc
-    _ = ∑ n ∈ Icc 1 X, penaltyOn X.primesLE primeExcess n / (n : ℝ) := by
+    _ = ∑ n ∈ Icc 1 X, q17 X.primesLE q13 n / (n : ℝ) := by
       apply sum_congr rfl
       intro n hn
       rw [penaltyOn_primesLE n X (mem_Icc.mp hn).1 (mem_Icc.mp hn).2]
     _ ≤ (∑ n ∈ Icc 1 X, 1 / (n : ℝ)) *
-        ∏ p ∈ X.primesLE, (1 + primeExcess p / (p : ℝ)) :=
-      finite_penalty_harmonic_bound _ _ hP (fun p hp => primeExcess_nonneg p) X
-    _ ≤ (∑ n ∈ Icc 1 X, 1 / (n : ℝ)) * penaltyConstant :=
+        ∏ p ∈ X.primesLE, (1 + q13 p / (p : ℝ)) :=
+      finite_penalty_harmonic_bound _ _ hP (fun p hp => q62 p) X
+    _ ≤ (∑ n ∈ Icc 1 X, 1 / (n : ℝ)) * q26 :=
       mul_le_mul_of_nonneg_left (finite_euler_bound _ hP) (by positivity)
-    _ ≤ (1 + Real.log X) * penaltyConstant :=
-      mul_le_mul_of_nonneg_right (sum_reciprocal_le_log X) penaltyConstant_pos.le
+    _ ≤ (1 + Real.log X) * q26 :=
+      mul_le_mul_of_nonneg_right (q22 X) q58.le
     _ = _ := by ring
 
 private lemma sum_le_sum_of_injective {α β : Type*} [DecidableEq β]
@@ -1334,9 +1273,9 @@ theorem pair_weighted_bound (X : ℕ) (g : ℕ → ℝ) (hg : ∀ n, 0 ≤ g n) 
 theorem exists_primePenalty_pair_bound :
     ∃ K : ℝ, 0 < K ∧ ∀ X : ℕ, 1 ≤ X →
       (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-        if a = b then 0 else primePenalty (Nat.dist a b) ^ 6 /
+        if a = b then 0 else q1 (Nat.dist a b) ^ 6 /
           ((a : ℝ) * (b : ℝ))) ≤ K * (1 + Real.log X) ^ 2 := by
-  obtain ⟨K, hK, hbound⟩ := exists_primePenalty_weighted_bound
+  obtain ⟨K, hK, hbound⟩ := q33
   refine ⟨2 * K, by positivity, ?_⟩
   intro X hX
   have hlog : 0 ≤ 1 + Real.log X := by
@@ -1344,11 +1283,11 @@ theorem exists_primePenalty_pair_bound :
     linarith
   calc
     _ ≤ 2 * (∑ a ∈ Icc 1 X, 1 / (a : ℝ)) *
-        ∑ d ∈ Icc 1 X, primePenalty d ^ 6 / (d : ℝ) :=
-      pair_weighted_bound X (fun n => primePenalty n ^ 6) (fun n => by positivity)
+        ∑ d ∈ Icc 1 X, q1 d ^ 6 / (d : ℝ) :=
+      pair_weighted_bound X (fun n => q1 n ^ 6) (fun n => by positivity)
     _ ≤ 2 * (1 + Real.log X) * (K * (1 + Real.log X)) := by
       apply mul_le_mul
-      · exact mul_le_mul_of_nonneg_left (sum_reciprocal_le_log X) (by norm_num)
+      · exact mul_le_mul_of_nonneg_left (q22 X) (by norm_num)
       · exact hbound X hX
       · positivity
       · positivity
@@ -1357,23 +1296,23 @@ theorem exists_primePenalty_pair_bound :
 theorem exists_primePenalty_full_pair_bound :
     ∃ K : ℝ, 0 < K ∧ ∀ X : ℕ, 1 ≤ X →
       (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-        primePenalty (Nat.dist a b) ^ 6 / ((a : ℝ) * (b : ℝ))) ≤
+        q1 (Nat.dist a b) ^ 6 / ((a : ℝ) * (b : ℝ))) ≤
           K * (1 + Real.log X) ^ 2 := by
   obtain ⟨K, hK, hbound⟩ := exists_primePenalty_pair_bound
   refine ⟨K + 1, by positivity, ?_⟩
   intro X hX
   have hpoint (a b : ℕ) :
-      primePenalty (Nat.dist a b) ^ 6 / ((a : ℝ) * (b : ℝ)) ≤
-        (if a = b then 0 else primePenalty (Nat.dist a b) ^ 6 /
+      q1 (Nat.dist a b) ^ 6 / ((a : ℝ) * (b : ℝ)) ≤
+        (if a = b then 0 else q1 (Nat.dist a b) ^ 6 /
           ((a : ℝ) * (b : ℝ))) + 1 / ((a : ℝ) * (b : ℝ)) := by
     by_cases hab : a = b
     · subst b
-      simp [primePenalty]
+      simp [q1]
     · simp only [if_neg hab]
       exact le_add_of_nonneg_right (by positivity)
   calc
     _ ≤ (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-          if a = b then 0 else primePenalty (Nat.dist a b) ^ 6 /
+          if a = b then 0 else q1 (Nat.dist a b) ^ 6 /
             ((a : ℝ) * (b : ℝ))) +
         ∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X, 1 / ((a : ℝ) * (b : ℝ)) := by
       rw [← sum_add_distrib]
@@ -1382,7 +1321,7 @@ theorem exists_primePenalty_full_pair_bound :
       rw [← sum_add_distrib]
       exact sum_le_sum (fun b hb => hpoint a b)
     _ = (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-          if a = b then 0 else primePenalty (Nat.dist a b) ^ 6 /
+          if a = b then 0 else q1 (Nat.dist a b) ^ 6 /
             ((a : ℝ) * (b : ℝ))) + (∑ a ∈ Icc 1 X, 1 / (a : ℝ)) ^ 2 := by
       congr 1
       rw [pow_two, sum_mul]
@@ -1394,7 +1333,7 @@ theorem exists_primePenalty_full_pair_bound :
       ring
     _ ≤ K * (1 + Real.log X) ^ 2 + (1 + Real.log X) ^ 2 :=
       add_le_add (hbound X hX)
-        (pow_le_pow_left₀ (by positivity) (sum_reciprocal_le_log X) 2)
+        (pow_le_pow_left₀ (by positivity) (q22 X) 2)
     _ = _ := by ring
 
 end S585
@@ -1571,7 +1510,7 @@ lemma small_subsets_le_sieveG (s : BoundingSieve) (q : Finset ℕ) (r R : ℕ)
     (hq : ∀ p ∈ q, p.Prime) (hqd : ∀ p ∈ q, p ∣ s.prodPrimes)
     (hν : ∀ p ∈ q, s.nu p = (r : ℝ) / p) :
     (∑ t ∈ q.powerset, if (∏ p ∈ t, p) ≤ R then ∏ p ∈ t, (r : ℝ) / p else 0) ≤
-      sieveG s R := by
+      q16 s R := by
   classical
   let T := q.powerset.filter (fun t => (∏ p ∈ t, p) ≤ R)
   let D : Finset ℕ := T.image (fun t => ∏ p ∈ t, p)
@@ -1609,22 +1548,22 @@ lemma small_subsets_le_sieveG (s : BoundingSieve) (q : Finset ℕ) (r R : ℕ)
       apply sum_le_sum_of_subset_of_nonneg hDsub
       intro d hd _
       exact (s.selbergTerms_pos (Nat.dvd_of_mem_divisors (mem_filter.mp hd).1)).le
-    _ = sieveG s R := by rw [sum_filter]; rfl
+    _ = q16 s R := by rw [sum_filter]; rfl
 
 lemma good_euler_le_twice_sieveG (s : BoundingSieve) (q : Finset ℕ) (r Y R : ℕ)
     (hq : q ⊆ Nat.primesLE Y) (hr : r ≤ 4) (hY : 2 ≤ Y) (hR : Y ^ 16 ≤ R)
     (hqd : ∀ p ∈ q, p ∣ s.prodPrimes)
     (hν : ∀ p ∈ q, s.nu p = (r : ℝ) / p) :
-    (∏ p ∈ q, (1 + (r : ℝ) / p)) ≤ 2 * sieveG s R := by
+    (∏ p ∈ q, (1 + (r : ℝ) / p)) ≤ 2 * q16 s R := by
   exact (euler_mass_le_twice_small_subsets q r Y R hq hr hY hR).trans
     (mul_le_mul_of_nonneg_left
       (small_subsets_le_sieveG s q r R (fun p hp => Nat.prime_of_mem_primesLE (hq hp)) hqd hν)
       (by norm_num))
 
-def denominatorPrimeSet (r Δ Y : ℕ) : Finset ℕ :=
+def q6 (r Δ Y : ℕ) : Finset ℕ :=
   (Nat.primesLE Y).filter (fun p => r < p ∧ ¬ p ∣ Δ)
 
-lemma prod_union_le_prod_mul {α : Type*} [DecidableEq α] (a b : Finset α) (f : α → ℝ)
+lemma q50 {α : Type*} [DecidableEq α] (a b : Finset α) (f : α → ℝ)
     (hf : ∀ x, 1 ≤ f x) :
     (∏ x ∈ a ∪ b, f x) ≤ (∏ x ∈ a, f x) * ∏ x ∈ b, f x := by
   have hi : 1 ≤ ∏ x ∈ a ∩ b, f x := one_le_prod (fun x _ => hf x)
@@ -1635,14 +1574,14 @@ lemma prod_union_le_prod_mul {α : Type*} [DecidableEq α] (a b : Finset α) (f 
 lemma remove_bad_primes_bound (r Δ Y : ℕ) (hr : r ≤ 4) (hΔ : Δ ≠ 0) :
     (∏ p ∈ Nat.primesLE Y, (1 + (r : ℝ) / p)) ≤
       7 * (∏ p ∈ Δ.primeFactors, (1 + 4 / (p : ℝ))) *
-        ∏ p ∈ denominatorPrimeSet r Δ Y, (1 + (r : ℝ) / p) := by
+        ∏ p ∈ q6 r Δ Y, (1 + (r : ℝ) / p) := by
   classical
   let f : ℕ → ℝ := fun p => 1 + (r : ℝ) / p
   have hf (p : ℕ) : 1 ≤ f p := by
     dsimp [f]
     have := div_nonneg (Nat.cast_nonneg (α := ℝ) r) (Nat.cast_nonneg (α := ℝ) p)
     linarith
-  have hcover : Nat.primesLE Y ⊆ denominatorPrimeSet r Δ Y ∪ (Nat.primesLE 4 ∪ Δ.primeFactors) := by
+  have hcover : Nat.primesLE Y ⊆ q6 r Δ Y ∪ (Nat.primesLE 4 ∪ Δ.primeFactors) := by
     intro p hp
     by_cases hpr : p ≤ r
     · exact mem_union_right _ (mem_union_left _ (Nat.mem_primesLE.mpr
@@ -1670,30 +1609,30 @@ lemma remove_bad_primes_bound (r Δ Y : ℕ) (hr : r ≤ 4) (hΔ : Δ ≠ 0) :
     dsimp [f]
     gcongr
     exact_mod_cast hr
-  have hgood0 : 0 ≤ ∏ p ∈ denominatorPrimeSet r Δ Y, f p :=
+  have hgood0 : 0 ≤ ∏ p ∈ q6 r Δ Y, f p :=
     prod_nonneg (fun p _ => (hf p).trans' zero_le_one)
   have hbad0 : 0 ≤ ∏ p ∈ Δ.primeFactors, f p := prod_nonneg (fun p _ => (hf p).trans' zero_le_one)
   calc
-    _ ≤ ∏ p ∈ denominatorPrimeSet r Δ Y ∪ (Nat.primesLE 4 ∪ Δ.primeFactors), f p :=
+    _ ≤ ∏ p ∈ q6 r Δ Y ∪ (Nat.primesLE 4 ∪ Δ.primeFactors), f p :=
       prod_le_prod_of_subset_of_one_le hcover (fun p _ => (hf p).trans' zero_le_one) (fun p _ _ => hf p)
-    _ ≤ (∏ p ∈ denominatorPrimeSet r Δ Y, f p) *
-        ∏ p ∈ Nat.primesLE 4 ∪ Δ.primeFactors, f p := prod_union_le_prod_mul _ _ f hf
-    _ ≤ (∏ p ∈ denominatorPrimeSet r Δ Y, f p) *
+    _ ≤ (∏ p ∈ q6 r Δ Y, f p) *
+        ∏ p ∈ Nat.primesLE 4 ∪ Δ.primeFactors, f p := q50 _ _ f hf
+    _ ≤ (∏ p ∈ q6 r Δ Y, f p) *
         ((∏ p ∈ Nat.primesLE 4, f p) * ∏ p ∈ Δ.primeFactors, f p) :=
-      mul_le_mul_of_nonneg_left (prod_union_le_prod_mul _ _ f hf) hgood0
-    _ ≤ (∏ p ∈ denominatorPrimeSet r Δ Y, f p) *
+      mul_le_mul_of_nonneg_left (q50 _ _ f hf) hgood0
+    _ ≤ (∏ p ∈ q6 r Δ Y, f p) *
         (7 * ∏ p ∈ Δ.primeFactors, (1 + 4 / (p : ℝ))) := by
       apply mul_le_mul_of_nonneg_left _ hgood0
       exact mul_le_mul hsmall hbad hbad0 (by norm_num)
     _ = _ := by dsimp [f]; ring
 
-def eulerCorrectionConstant : ℝ :=
+def q3 : ℝ :=
   Real.exp (256 * ∑' n : ℕ, ((n : ℝ)⁻¹) ^ 2)
 
-lemma eulerCorrectionConstant_pos : 0 < eulerCorrectionConstant := Real.exp_pos _
+lemma q21 : 0 < q3 := Real.exp_pos _
 
 lemma correction_product_le (s : Finset ℕ) :
-    (∏ p ∈ s, (1 + 256 * ((p : ℝ)⁻¹) ^ 2)) ≤ eulerCorrectionConstant := by
+    (∏ p ∈ s, (1 + 256 * ((p : ℝ)⁻¹) ^ 2)) ≤ q3 := by
   have hs : Summable (fun n : ℕ => ((n : ℝ)⁻¹) ^ 2) := by
     simpa only [inv_pow] using (Real.summable_nat_pow_inv.mpr (by norm_num : 1 < (2 : ℕ)))
   have hsum := hs.sum_le_tsum s (fun _ _ => sq_nonneg _)
@@ -1703,13 +1642,13 @@ lemma correction_product_le (s : Finset ℕ) :
       · intro p hp; positivity
       · intro p hp; simpa only [add_comm] using Real.add_one_le_exp (256 * ((p : ℝ)⁻¹) ^ 2)
     _ = Real.exp (256 * ∑ p ∈ s, ((p : ℝ)⁻¹) ^ 2) := by rw [mul_sum, Real.exp_sum]
-    _ ≤ eulerCorrectionConstant := by
-      unfold eulerCorrectionConstant
+    _ ≤ q3 := by
+      unfold q3
       exact Real.exp_le_exp.mpr (by linarith)
 
 lemma full_euler_product_lower (r N : ℕ) (hr : r ≤ 4) :
     (harmonic N : ℝ) ^ r ≤
-      eulerCorrectionConstant * ∏ p ∈ Nat.primesLE N, (1 + (r : ℝ) / p) := by
+      q3 * ∏ p ∈ Nat.primesLE N, (1 + (r : ℝ) / p) := by
   have h0 : ∀ p ∈ Nat.primesLE N, 0 ≤ (1 - (p : ℝ)⁻¹)⁻¹ := by
     intro p hp
     have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primesLE hp).two_le
@@ -1739,7 +1678,7 @@ lemma full_euler_product_lower (r N : ℕ) (hr : r ≤ 4) :
       prod_le_prod (fun p hp => pow_nonneg (h0 p hp) r) hlocal
     _ = (∏ p ∈ Nat.primesLE N, (1 + (r : ℝ) / p)) *
           ∏ p ∈ Nat.primesLE N, (1 + 256 * ((p : ℝ)⁻¹) ^ 2) := prod_mul_distrib
-    _ ≤ eulerCorrectionConstant * ∏ p ∈ Nat.primesLE N, (1 + (r : ℝ) / p) := by
+    _ ≤ q3 * ∏ p ∈ Nat.primesLE N, (1 + (r : ℝ) / p) := by
       have h := mul_le_mul_of_nonneg_left (correction_product_le (Nat.primesLE N))
         (show 0 ≤ ∏ p ∈ Nat.primesLE N, (1 + (r : ℝ) / p) from
           prod_nonneg fun _ _ => by positivity)
@@ -1750,18 +1689,18 @@ theorem sieveG_log_lower (s : BoundingSieve) (r Δ Y R : ℕ)
     (hprimes : ∀ p, p.Prime → p ≤ Y → r < p → ¬ p ∣ Δ → p ∣ s.prodPrimes)
     (hν : ∀ p, p.Prime → p ≤ Y → r < p → ¬ p ∣ Δ → s.nu p = (r : ℝ) / p) :
     (Real.log (Y : ℝ)) ^ r ≤
-      (14 * eulerCorrectionConstant) *
-        (∏ p ∈ Δ.primeFactors, (1 + 4 / (p : ℝ))) * sieveG s R := by
-  have hq : denominatorPrimeSet r Δ Y ⊆ Nat.primesLE Y := filter_subset _ _
-  have hqd (p : ℕ) (hp : p ∈ denominatorPrimeSet r Δ Y) : p ∣ s.prodPrimes := by
+      (14 * q3) *
+        (∏ p ∈ Δ.primeFactors, (1 + 4 / (p : ℝ))) * q16 s R := by
+  have hq : q6 r Δ Y ⊆ Nat.primesLE Y := filter_subset _ _
+  have hqd (p : ℕ) (hp : p ∈ q6 r Δ Y) : p ∣ s.prodPrimes := by
     obtain ⟨hpY, hpr, hpΔ⟩ := mem_filter.mp hp
     obtain ⟨hpY, hpp⟩ := Nat.mem_primesLE.mp hpY
     exact hprimes p hpp hpY hpr hpΔ
-  have hqν (p : ℕ) (hp : p ∈ denominatorPrimeSet r Δ Y) : s.nu p = (r : ℝ) / p := by
+  have hqν (p : ℕ) (hp : p ∈ q6 r Δ Y) : s.nu p = (r : ℝ) / p := by
     obtain ⟨hpY, hpr, hpΔ⟩ := mem_filter.mp hp
     obtain ⟨hpY, hpp⟩ := Nat.mem_primesLE.mp hpY
     exact hν p hpp hpY hpr hpΔ
-  have hgood := good_euler_le_twice_sieveG s (denominatorPrimeSet r Δ Y) r Y R
+  have hgood := good_euler_le_twice_sieveG s (q6 r Δ Y) r Y R
     hq hr hY hR hqd hqν
   have hlog : Real.log (Y : ℝ) ≤ (harmonic Y : ℝ) := by
     calc
@@ -1772,16 +1711,16 @@ theorem sieveG_log_lower (s : BoundingSieve) (r Δ Y R : ℕ)
   calc
     (Real.log (Y : ℝ)) ^ r ≤ (harmonic Y : ℝ) ^ r :=
       pow_le_pow_left₀ (Real.log_natCast_nonneg Y) hlog r
-    _ ≤ eulerCorrectionConstant * ∏ p ∈ Nat.primesLE Y, (1 + (r : ℝ) / p) :=
+    _ ≤ q3 * ∏ p ∈ Nat.primesLE Y, (1 + (r : ℝ) / p) :=
       full_euler_product_lower r Y hr
-    _ ≤ eulerCorrectionConstant *
+    _ ≤ q3 *
         (7 * (∏ p ∈ Δ.primeFactors, (1 + 4 / (p : ℝ))) *
-          ∏ p ∈ denominatorPrimeSet r Δ Y, (1 + (r : ℝ) / p)) :=
-      mul_le_mul_of_nonneg_left (remove_bad_primes_bound r Δ Y hr hΔ) eulerCorrectionConstant_pos.le
-    _ ≤ eulerCorrectionConstant *
-        (7 * (∏ p ∈ Δ.primeFactors, (1 + 4 / (p : ℝ))) * (2 * sieveG s R)) :=
+          ∏ p ∈ q6 r Δ Y, (1 + (r : ℝ) / p)) :=
+      mul_le_mul_of_nonneg_left (remove_bad_primes_bound r Δ Y hr hΔ) q21.le
+    _ ≤ q3 *
+        (7 * (∏ p ∈ Δ.primeFactors, (1 + 4 / (p : ℝ))) * (2 * q16 s R)) :=
       mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_left hgood (by positivity)) eulerCorrectionConstant_pos.le
+        (mul_le_mul_of_nonneg_left hgood (by positivity)) q21.le
     _ = _ := by ring
 
 end S585
@@ -1798,99 +1737,99 @@ open Finset Nat
 open scoped BigOperators
 namespace S585
 
-def tupleCutoffY (X : ℕ) : ℕ := ⌈(X : ℝ) ^ (1 / 192 : ℝ)⌉₊
-def tupleCutoffR (X : ℕ) : ℕ := tupleCutoffY X ^ 16
+def q20 (X : ℕ) : ℕ := ⌈(X : ℝ) ^ (1 / 192 : ℝ)⌉₊
+def q10 (X : ℕ) : ℕ := q20 X ^ 16
 
-lemma tupleCutoffY_two_le (X : ℕ) (hX : 2 ≤ X) : 2 ≤ tupleCutoffY X := by
+lemma q56 (X : ℕ) (hX : 2 ≤ X) : 2 ≤ q20 X := by
   have hx : (1 : ℝ) < X := by exact_mod_cast (show 1 < X by omega)
   have h : (1 : ℝ) < (X : ℝ) ^ (1 / 192 : ℝ) := Real.one_lt_rpow hx (by norm_num)
-  have hc : 1 < tupleCutoffY X := Nat.lt_ceil.mpr (by simpa using h)
+  have hc : 1 < q20 X := Nat.lt_ceil.mpr (by simpa using h)
   omega
 
 lemma tupleCutoffY_le (X : ℕ) (hX : 1 ≤ X) :
-    (tupleCutoffY X : ℝ) ≤ 2 * (X : ℝ) ^ (1 / 192 : ℝ) := by
+    (q20 X : ℝ) ≤ 2 * (X : ℝ) ^ (1 / 192 : ℝ) := by
   have hx : (1 : ℝ) ≤ X := by exact_mod_cast hX
   have hy := Real.one_le_rpow hx (by norm_num : (0 : ℝ) ≤ 1 / 192)
   exact Nat.ceil_le_two_mul (by linarith)
 
 lemma tupleCutoffY_log (X : ℕ) (hX : 1 ≤ X) :
-    Real.log X ≤ 192 * Real.log (tupleCutoffY X : ℝ) := by
+    Real.log X ≤ 192 * Real.log (q20 X : ℝ) := by
   have hx : (0 : ℝ) < X := by exact_mod_cast (show 0 < X by omega)
   have hh := Real.log_le_log (Real.rpow_pos_of_pos hx (1 / 192 : ℝ))
     (Nat.le_ceil ((X : ℝ) ^ (1 / 192 : ℝ)))
   rw [Real.log_rpow hx] at hh
-  change (1 / 192 : ℝ) * Real.log X ≤ Real.log (tupleCutoffY X : ℝ) at hh
+  change (1 / 192 : ℝ) * Real.log X ≤ Real.log (q20 X : ℝ) at hh
   linarith
 
-lemma tupleCutoffR_one_le (X : ℕ) (hX : 2 ≤ X) : 1 ≤ tupleCutoffR X :=
-  one_le_pow₀ (by have := tupleCutoffY_two_le X hX; omega)
+lemma q41 (X : ℕ) (hX : 2 ≤ X) : 1 ≤ q10 X :=
+  one_le_pow₀ (by have := q56 X hX; omega)
 
 lemma tupleCutoff_error (X : ℕ) (hX : 2 ≤ X) :
-    (tupleCutoffR X : ℝ) ^ 6 + tupleCutoffR X ≤ (2 : ℝ) ^ 97 * (X : ℝ) ^ (1 / 2 : ℝ) := by
+    (q10 X : ℝ) ^ 6 + q10 X ≤ (2 : ℝ) ^ 97 * (X : ℝ) ^ (1 / 2 : ℝ) := by
   have hx : (0 : ℝ) ≤ X := Nat.cast_nonneg X
-  have hR : (1 : ℝ) ≤ tupleCutoffR X := by exact_mod_cast tupleCutoffR_one_le X hX
-  have hRle : (tupleCutoffR X : ℝ) ≤ (tupleCutoffR X : ℝ) ^ 6 := le_self_pow₀ hR (by norm_num)
-  have hpow := pow_le_pow_left₀ (Nat.cast_nonneg (α := ℝ) (tupleCutoffY X))
+  have hR : (1 : ℝ) ≤ q10 X := by exact_mod_cast q41 X hX
+  have hRle : (q10 X : ℝ) ≤ (q10 X : ℝ) ^ 6 := le_self_pow₀ hR (by norm_num)
+  have hpow := pow_le_pow_left₀ (Nat.cast_nonneg (α := ℝ) (q20 X))
     (tupleCutoffY_le X (by omega)) 96
   have hpow' : ((X : ℝ) ^ (1 / 192 : ℝ)) ^ 96 = (X : ℝ) ^ (1 / 2 : ℝ) := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul hx]
     norm_num
-  have hRpow : (tupleCutoffR X : ℝ) ^ 6 = (tupleCutoffY X : ℝ) ^ 96 := by
-    simp only [tupleCutoffR, Nat.cast_pow, ← pow_mul]
+  have hRpow : (q10 X : ℝ) ^ 6 = (q20 X : ℝ) ^ 96 := by
+    simp only [q10, Nat.cast_pow, ← pow_mul]
   calc
-    _ ≤ 2 * (tupleCutoffR X : ℝ) ^ 6 := by linarith
-    _ = 2 * (tupleCutoffY X : ℝ) ^ 96 := by rw [hRpow]
+    _ ≤ 2 * (q10 X : ℝ) ^ 6 := by linarith
+    _ = 2 * (q20 X : ℝ) ^ 96 := by rw [hRpow]
     _ ≤ 2 * (2 * (X : ℝ) ^ (1 / 192 : ℝ)) ^ 96 := mul_le_mul_of_nonneg_left hpow (by norm_num)
     _ = _ := by rw [mul_pow, hpow']; ring
 
 lemma tuple_denominator_lower (H : Finset ℕ) (hH : H.Nonempty) (X Y R : ℕ)
     (hr : H.card ≤ 4) (hY : 2 ≤ Y) (hR : Y ^ 16 ≤ R) :
     (Real.log (Y : ℝ)) ^ H.card ≤
-      (14 * eulerCorrectionConstant) * primePenalty (tupleDiscriminant H) *
-        sieveG (tupleSieve H hH X R) R := by
+      (14 * q3) * q1 (q2 H) *
+        q16 (q11 H hH X R) R := by
   have hYR : Y ≤ R := (le_self_pow₀ (show 1 ≤ Y by omega) (by norm_num : (16 : ℕ) ≠ 0)).trans hR
-  have h := sieveG_log_lower (tupleSieve H hH X R) H.card (tupleDiscriminant H) Y R
+  have h := sieveG_log_lower (q11 H hH X R) H.card (q2 H) Y R
     hr (tupleDiscriminant_ne_zero H) hY hR
     (fun p hp hpY hpr hpD => by
-      change p ∣ tuplePrimes H R
-      exact (prime_dvd_tuplePrimes hp).mpr (mem_tuplePrimeSet.mpr ⟨hp, hpY.trans hYR, hpr, hpD⟩))
+      change p ∣ q15 H R
+      exact (q27 hp).mpr (q14.mpr ⟨hp, hpY.trans hYR, hpr, hpD⟩))
     (fun p hp _ _ _ => by
-      change tupleNu H.card p = _
-      exact tupleNu_prime H.card hp)
-  simpa only [primePenalty] using h
+      change q44 H.card p = _
+      exact q59 H.card hp)
+  simpa only [q1] using h
 
-def tupleBoundMainConstant : ℝ := 28 * eulerCorrectionConstant * (192 : ℝ) ^ 4
+def q7 : ℝ := 28 * q3 * (192 : ℝ) ^ 4
 
-def tupleBoundConstant : ℝ := tupleBoundMainConstant + (2 : ℝ) ^ 97
+def q12 : ℝ := q7 + (2 : ℝ) ^ 97
 
-lemma tupleBoundMainConstant_pos : 0 < tupleBoundMainConstant := by
-  have := eulerCorrectionConstant_pos
-  unfold tupleBoundMainConstant
+lemma q42 : 0 < q7 := by
+  have := q21
+  unfold q7
   positivity
 
-lemma tupleBoundConstant_pos : 0 < tupleBoundConstant := by
-  have := tupleBoundMainConstant_pos
-  unfold tupleBoundConstant
+lemma tupleBoundConstant_pos : 0 < q12 := by
+  have := q42
+  unfold q12
   positivity
 
 lemma tuple_sieve_main_bound (H : Finset ℕ) (hH : H.Nonempty) (X : ℕ)
     (hX : 2 ≤ X) (hr : H.card ≤ 4) :
-    ((X : ℝ) + 1) / sieveG (tupleSieve H hH X (tupleCutoffR X)) (tupleCutoffR X) ≤
-      tupleBoundMainConstant * primePenalty (tupleDiscriminant H) * X /
+    ((X : ℝ) + 1) / q16 (q11 H hH X (q10 X)) (q10 X) ≤
+      q7 * q1 (q2 H) * X /
         (Real.log X) ^ H.card := by
-  let Y := tupleCutoffY X
-  let R := tupleCutoffR X
-  let G := sieveG (tupleSieve H hH X R) R
-  let P := primePenalty (tupleDiscriminant H)
-  have hY := tupleCutoffY_two_le X hX
-  have hR := tupleCutoffR_one_le X hX
-  have hG : 0 < G := sieveG_pos _ hR
-  have hP : 0 ≤ P := primePenalty_nonneg _
-  have he := eulerCorrectionConstant_pos
+  let Y := q20 X
+  let R := q10 X
+  let G := q16 (q11 H hH X R) R
+  let P := q1 (q2 H)
+  have hY := q56 X hX
+  have hR := q41 X hX
+  have hG : 0 < G := q61 _ hR
+  have hP : 0 ≤ P := q18 _
+  have he := q21
   have hLX : 0 < Real.log (X : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < X by omega))
   have hLY : 0 ≤ Real.log (Y : ℝ) := Real.log_natCast_nonneg Y
   have hden := tuple_denominator_lower H hH X Y R hr hY (le_refl _)
-  change (Real.log (Y : ℝ)) ^ H.card ≤ (14 * eulerCorrectionConstant) * P * G at hden
+  change (Real.log (Y : ℝ)) ^ H.card ≤ (14 * q3) * P * G at hden
   have hlogpow : (Real.log (X : ℝ)) ^ H.card ≤ (192 : ℝ) ^ 4 * (Real.log (Y : ℝ)) ^ H.card := by
     calc
       _ ≤ (192 * Real.log (Y : ℝ)) ^ H.card :=
@@ -1899,62 +1838,54 @@ lemma tuple_sieve_main_bound (H : Finset ℕ) (hH : H.Nonempty) (X : ℕ)
       _ ≤ _ := mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 192) hr)
         (pow_nonneg hLY _)
   have hLG : (Real.log (X : ℝ)) ^ H.card ≤
-      (14 * eulerCorrectionConstant * (192 : ℝ) ^ 4) * P * G := by
+      (14 * q3 * (192 : ℝ) ^ 4) * P * G := by
     have h := mul_le_mul_of_nonneg_left hden (show 0 ≤ (192 : ℝ) ^ 4 by positivity)
     calc
       _ ≤ (192 : ℝ) ^ 4 * (Real.log (Y : ℝ)) ^ H.card := hlogpow
-      _ ≤ (192 : ℝ) ^ 4 * ((14 * eulerCorrectionConstant) * P * G) := h
+      _ ≤ (192 : ℝ) ^ 4 * ((14 * q3) * P * G) := h
       _ = _ := by ring
   have hxplus : (X : ℝ) + 1 ≤ 2 * X := by
     have hx : (1 : ℝ) ≤ X := by exact_mod_cast (show 1 ≤ X by omega)
     linarith
-  change ((X : ℝ) + 1) / G ≤ tupleBoundMainConstant * P * X / (Real.log X) ^ H.card
+  change ((X : ℝ) + 1) / G ≤ q7 * P * X / (Real.log X) ^ H.card
   apply (div_le_div_iff₀ hG (pow_pos hLX _)).mpr
   calc
     ((X : ℝ) + 1) * (Real.log (X : ℝ)) ^ H.card ≤
-        ((X : ℝ) + 1) * ((14 * eulerCorrectionConstant * (192 : ℝ) ^ 4) * P * G) :=
+        ((X : ℝ) + 1) * ((14 * q3 * (192 : ℝ) ^ 4) * P * G) :=
       mul_le_mul_of_nonneg_left hLG (by positivity)
-    _ ≤ (2 * X) * ((14 * eulerCorrectionConstant * (192 : ℝ) ^ 4) * P * G) :=
+    _ ≤ (2 * X) * ((14 * q3 * (192 : ℝ) ^ 4) * P * G) :=
       mul_le_mul_of_nonneg_right hxplus (by positivity)
-    _ = (tupleBoundMainConstant * P * X) * G := by unfold tupleBoundMainConstant; ring
+    _ = (q7 * P * X) * G := by unfold q7; ring
 
 /-- A uniform upper bound for prime configurations of two, three, or four shifts. -/
 theorem tupleCount_uniform_bound :
     ∃ C : ℝ, 0 < C ∧ ∀ X : ℕ, 2 ≤ X → ∀ H : Finset ℕ,
       2 ≤ H.card → H.card ≤ 4 →
-      (tupleCount H X : ℝ) ≤
-        C * primePenalty (tupleDiscriminant H) * (X : ℝ) / (Real.log X) ^ H.card +
+      (q28 H X : ℝ) ≤
+        C * q1 (q2 H) * (X : ℝ) / (Real.log X) ^ H.card +
           C * (X : ℝ) ^ (1 / 2 : ℝ) := by
-  refine ⟨tupleBoundConstant, tupleBoundConstant_pos, ?_⟩
+  refine ⟨q12, tupleBoundConstant_pos, ?_⟩
   intro X hX H hH2 hH4
   have hH : H.Nonempty := card_pos.mp (by omega)
-  have hraw := tupleCount_raw_bound H hH X (tupleCutoffR X) (tupleCutoffR_one_le X hX)
+  have hraw := tupleCount_raw_bound H hH X (q10 X) (q41 X hX)
   have hmain := tuple_sieve_main_bound H hH X hX hH4
   have herr := tupleCutoff_error X hX
-  have hCmain : tupleBoundMainConstant ≤ tupleBoundConstant := by
-    unfold tupleBoundConstant
+  have hCmain : q7 ≤ q12 := by
+    unfold q12
     exact le_add_of_nonneg_right (by positivity)
-  have hCerr : (2 : ℝ) ^ 97 ≤ tupleBoundConstant := by
-    unfold tupleBoundConstant
-    have := tupleBoundMainConstant_pos
+  have hCerr : (2 : ℝ) ^ 97 ≤ q12 := by
+    unfold q12
+    have := q42
     linarith
-  have hP := primePenalty_nonneg (tupleDiscriminant H)
-  have hmc : tupleBoundMainConstant * primePenalty (tupleDiscriminant H) * (X : ℝ) /
+  have hP := q18 (q2 H)
+  have hmc : q7 * q1 (q2 H) * (X : ℝ) /
         (Real.log X) ^ H.card ≤
-      tupleBoundConstant * primePenalty (tupleDiscriminant H) * (X : ℝ) / (Real.log X) ^ H.card := by
+      q12 * q1 (q2 H) * (X : ℝ) / (Real.log X) ^ H.card := by
     apply div_le_div_of_nonneg_right _ (pow_nonneg (Real.log_natCast_nonneg X) _)
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hCmain hP) (Nat.cast_nonneg X)
   have hec := mul_le_mul_of_nonneg_right hCerr (Real.rpow_nonneg (Nat.cast_nonneg X) (1 / 2 : ℝ))
   linarith
 
-theorem eventually_tupleCount_bound :
-    ∃ C : ℝ, 0 < C ∧ ∀ᶠ X : ℕ in Filter.atTop, ∀ H : Finset ℕ,
-      2 ≤ H.card → H.card ≤ 4 →
-      (tupleCount H X : ℝ) ≤
-        C * primePenalty (tupleDiscriminant H) * (X : ℝ) / (Real.log X) ^ H.card +
-          C * (X : ℝ) ^ (1 / 2 : ℝ) := by
-  obtain ⟨C, hC, hbound⟩ := tupleCount_uniform_bound
-  exact ⟨C, hC, (Filter.eventually_ge_atTop 2).mono (fun X hX => hbound X hX)⟩
 
 end S585
 end
@@ -1973,22 +1904,22 @@ namespace S585
 def gapFunction (n : ℕ) : ℝ :=
   ∑ q ∈ (Finset.range n).filter Nat.Prime, (1 : ℝ) / ((n : ℝ) - q)
 
-def gapTerm (p h : ℕ) : ℝ := if (p - h).Prime then (h : ℝ)⁻¹ else 0
+def q9 (p h : ℕ) : ℝ := if (p - h).Prime then (h : ℝ)⁻¹ else 0
 
-lemma gapTerm_nonneg (p h : ℕ) : 0 ≤ gapTerm p h := by
-  unfold gapTerm
+lemma q67 (p h : ℕ) : 0 ≤ q9 p h := by
+  unfold q9
   split_ifs <;> positivity
 
-lemma gapTerm_le_one (p h : ℕ) (hh : 1 ≤ h) : gapTerm p h ≤ 1 := by
-  unfold gapTerm
+lemma gapTerm_le_one (p h : ℕ) (hh : 1 ≤ h) : q9 p h ≤ 1 := by
+  unfold q9
   split_ifs
   · exact inv_le_one_of_one_le₀ (by exact_mod_cast hh)
   · norm_num
 
-lemma f_eq_gap_sum (X p : ℕ) (hpX : p ≤ X) :
-    gapFunction p = ∑ h ∈ Icc 1 X, gapTerm p h := by
+lemma q68 (X p : ℕ) (hpX : p ≤ X) :
+    gapFunction p = ∑ h ∈ Icc 1 X, q9 p h := by
   classical
-  unfold gapFunction gapTerm
+  unfold gapFunction q9
   rw [← sum_filter]
   refine Finset.sum_bij (fun q _ => p - q) ?_ ?_ ?_ ?_
   · intro q hq
@@ -2012,8 +1943,8 @@ lemma f_eq_gap_sum (X p : ℕ) (hpX : p ≤ X) :
     rw [Nat.cast_sub hqp, one_div]
 
 lemma f_nonneg (p : ℕ) : 0 ≤ gapFunction p := by
-  rw [f_eq_gap_sum p p le_rfl]
-  exact sum_nonneg (fun h _ => gapTerm_nonneg p h)
+  rw [q68 p p le_rfl]
+  exact sum_nonneg (fun h _ => q67 p h)
 
 lemma abs_sub_one_cube_le {t : ℝ} (ht : 0 ≤ t) : |t - 1|^3 ≤ t^3 + 1 := by
   by_cases h : t ≤ 1
@@ -2025,7 +1956,7 @@ lemma abs_sub_one_cube_le {t : ℝ} (ht : 0 ≤ t) : |t - 1|^3 ≤ t^3 + 1 := by
     have hp : (t - 1)^3 ≤ t^3 := pow_le_pow_left₀ (by linarith) (by linarith) 3
     linarith
 
-lemma mul_self_mul_le {a b : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) :
+lemma q40 {a b : ℝ} (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) :
     a * a * b ≤ a * b := by
   exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right ha ha1) hb
 
@@ -2049,17 +1980,17 @@ lemma cube_sum_bound {α : Type*} [DecidableEq α] (s : Finset α) (f : α → �
     · subst b
       by_cases hac : a = c
       · subst c
-        simpa using (mul_self_mul_le (hf0 a ha) (hf1 a ha) (hf0 a ha)).trans
+        simpa using (q40 (hf0 a ha) (hf1 a ha) (hf0 a ha)).trans
           (mul_le_of_le_one_right (hf0 a ha) (hf1 a ha))
-      · simpa [hac] using mul_self_mul_le (hf0 a ha) (hf1 a ha) (hf0 c hc)
+      · simpa [hac] using q40 (hf0 a ha) (hf1 a ha) (hf0 c hc)
     · by_cases hac : a = c
       · subst c
         simpa [hab, Ne.symm hab, mul_comm, mul_left_comm, mul_assoc] using
-          mul_self_mul_le (hf0 a ha) (hf1 a ha) (hf0 b hb)
+          q40 (hf0 a ha) (hf1 a ha) (hf0 b hb)
       · by_cases hbc : b = c
         · subst c
           simpa [hab, mul_comm, mul_left_comm, mul_assoc] using
-            mul_self_mul_le (hf0 b hb) (hf1 b hb) (hf0 a ha)
+            q40 (hf0 b hb) (hf1 b hb) (hf0 a ha)
         · simp [hab, hac, hbc]
   have hsum := sum_le_sum fun a ha => sum_le_sum fun b hb => sum_le_sum fun c hc =>
     hp a ha b hb c hc
@@ -2119,34 +2050,32 @@ open Finset
 open scoped BigOperators
 namespace S585
 
-def gapCount (X : ℕ) (s : Finset ℕ) : ℕ :=
+def q23 (X : ℕ) (s : Finset ℕ) : ℕ :=
   (X.primesBelow.filter (fun p => ∀ h ∈ s, (p - h).Prime)).card
 
-def reflectedOffsets (s : Finset ℕ) : Finset ℕ :=
+def q24 (s : Finset ℕ) : Finset ℕ :=
   (insert 0 s).image (fun a => s.sup id - a)
 
-lemma le_gap_sup {s : Finset ℕ} {a : ℕ} (ha : a ∈ insert 0 s) : a ≤ s.sup id := by
+lemma q63 {s : Finset ℕ} {a : ℕ} (ha : a ∈ insert 0 s) : a ≤ s.sup id := by
   obtain rfl | ha := mem_insert.mp ha
   · exact Nat.zero_le _
   · exact Finset.le_sup (f := id) ha
 
-lemma reflectedOffsets_nonempty (s : Finset ℕ) : (reflectedOffsets s).Nonempty := by
-  exact (Finset.insert_nonempty 0 s).image _
 
 lemma reflectedOffsets_card (s : Finset ℕ) (hs : 0 ∉ s) :
-    (reflectedOffsets s).card = s.card + 1 := by
-  rw [reflectedOffsets, Finset.card_image_of_injOn, Finset.card_insert_of_notMem hs]
+    (q24 s).card = s.card + 1 := by
+  rw [q24, Finset.card_image_of_injOn, Finset.card_insert_of_notMem hs]
   intro a ha b hb hab
   change s.sup id - a = s.sup id - b at hab
-  have ha' := le_gap_sup ha
-  have hb' := le_gap_sup hb
+  have ha' := q63 ha
+  have hb' := q63 hb
   omega
 
 lemma tupleDiscriminant_reflect (H : Finset ℕ) (M : ℕ)
     (hM : ∀ a ∈ H, a ≤ M) :
-    tupleDiscriminant (H.image (fun a => M - a)) = tupleDiscriminant H := by
+    q2 (H.image (fun a => M - a)) = q2 H := by
   classical
-  unfold tupleDiscriminant
+  unfold q2
   symm
   refine Finset.prod_bij (fun t _ => (M - t.2, M - t.1)) ?_ ?_ ?_ ?_
   · intro t ht
@@ -2191,13 +2120,13 @@ lemma tupleDiscriminant_reflect (H : Finset ℕ) (M : ℕ)
     omega
 
 lemma reflectedOffsets_discriminant (s : Finset ℕ) :
-    tupleDiscriminant (reflectedOffsets s) = tupleDiscriminant (insert 0 s) := by
-  exact tupleDiscriminant_reflect _ _ (fun _ ha => le_gap_sup ha)
+    q2 (q24 s) = q2 (insert 0 s) := by
+  exact tupleDiscriminant_reflect _ _ (fun _ ha => q63 ha)
 
 lemma gapCount_le_tupleCount (X : ℕ) (s : Finset ℕ) (hs : s.Nonempty) :
-    gapCount X s ≤ tupleCount (reflectedOffsets s) X := by
+    q23 X s ≤ q28 (q24 s) X := by
   classical
-  unfold gapCount tupleCount
+  unfold q23 q28
   let M := s.sup id
   have hMm : M ∈ s := by
     obtain ⟨a, ha, he⟩ := Finset.exists_mem_eq_sup s hs id
@@ -2211,7 +2140,7 @@ lemma gapCount_le_tupleCount (X : ℕ) (s : Finset ℕ) (hs : s.Nonempty) :
     refine ⟨mem_range.mpr (by dsimp; omega), ?_⟩
     intro h hh
     obtain ⟨a, ha, rfl⟩ := mem_image.mp hh
-    have haM : a ≤ M := le_gap_sup ha
+    have haM : a ≤ M := q63 ha
     have he : p - M - 1 + 1 + (s.sup id - a) = p - a := by
       change p - M - 1 + 1 + (M - a) = p - a
       omega
@@ -2240,72 +2169,72 @@ open scoped BigOperators
 namespace S585
 
 lemma gapTerm_prod (p : ℕ) (s : Finset ℕ) :
-    (∏ h ∈ s, gapTerm p h) =
+    (∏ h ∈ s, q9 p h) =
       if ∀ h ∈ s, (p-h).Prime then ∏ h ∈ s, (h : ℝ)⁻¹ else 0 := by
   classical
   by_cases hp : ∀ h ∈ s, (p-h).Prime
   · rw [if_pos hp]
-    exact prod_congr rfl (fun h hh => by simp [gapTerm, hp h hh])
+    exact prod_congr rfl (fun h hh => by simp [q9, hp h hh])
   · rw [if_neg hp]
     push_neg at hp
     obtain ⟨h, hh, hnp⟩ := hp
-    exact prod_eq_zero hh (by simp [gapTerm, hnp])
+    exact prod_eq_zero hh (by simp [q9, hnp])
 
-lemma sum_gapTerm_prod (X : ℕ) (s : Finset ℕ) :
-    (∑ p ∈ X.primesBelow, ∏ h ∈ s, gapTerm p h) =
-      (∏ h ∈ s, (h : ℝ)⁻¹) * (gapCount X s : ℝ) := by
+lemma q48 (X : ℕ) (s : Finset ℕ) :
+    (∑ p ∈ X.primesBelow, ∏ h ∈ s, q9 p h) =
+      (∏ h ∈ s, (h : ℝ)⁻¹) * (q23 X s : ℝ) := by
   classical
   simp_rw [gapTerm_prod]
   rw [← sum_filter]
-  simp [gapCount, mul_comm]
+  simp [q23, mul_comm]
 
 lemma sum_gapTerm_single (X a : ℕ) :
-    (∑ p ∈ X.primesBelow, gapTerm p a) = (gapCount X {a} : ℝ) / (a : ℝ) := by
-  simpa [div_eq_mul_inv, mul_comm] using sum_gapTerm_prod X {a}
+    (∑ p ∈ X.primesBelow, q9 p a) = (q23 X {a} : ℝ) / (a : ℝ) := by
+  simpa [div_eq_mul_inv, mul_comm] using q48 X {a}
 
 lemma sum_gapTerm_pair (X a b : ℕ) (hab : a ≠ b) :
-    (∑ p ∈ X.primesBelow, gapTerm p a * gapTerm p b) =
-      (gapCount X {a,b} : ℝ) / ((a : ℝ) * b) := by
+    (∑ p ∈ X.primesBelow, q9 p a * q9 p b) =
+      (q23 X {a,b} : ℝ) / ((a : ℝ) * b) := by
   simpa [hab, div_eq_mul_inv, mul_inv_rev, mul_comm, mul_left_comm, mul_assoc] using
-    sum_gapTerm_prod X {a,b}
+    q48 X {a,b}
 
 lemma sum_gapTerm_triple (X a b c : ℕ) (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    (∑ p ∈ X.primesBelow, gapTerm p a * gapTerm p b * gapTerm p c) =
-      (gapCount X {a,b,c} : ℝ) / ((a : ℝ) * b * c) := by
+    (∑ p ∈ X.primesBelow, q9 p a * q9 p b * q9 p c) =
+      (q23 X {a,b,c} : ℝ) / ((a : ℝ) * b * c) := by
   simpa [hab, hac, hbc, div_eq_mul_inv, mul_inv_rev, mul_comm, mul_left_comm, mul_assoc] using
-    sum_gapTerm_prod X {a,b,c}
+    q48 X {a,b,c}
 
-def gapSum1 (X : ℕ) : ℝ :=
-  ∑ a ∈ Icc 1 X, (gapCount X {a} : ℝ) / (a : ℝ)
+def q66 (X : ℕ) : ℝ :=
+  ∑ a ∈ Icc 1 X, (q23 X {a} : ℝ) / (a : ℝ)
 
-def gapSum2 (X : ℕ) : ℝ :=
+def q65 (X : ℕ) : ℝ :=
   ∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-    if a ≠ b then (gapCount X {a,b} : ℝ) / ((a : ℝ) * b) else 0
+    if a ≠ b then (q23 X {a,b} : ℝ) / ((a : ℝ) * b) else 0
 
-def gapSum3 (X : ℕ) : ℝ :=
+def q64 (X : ℕ) : ℝ :=
   ∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X, ∑ c ∈ Icc 1 X,
     if a ≠ b ∧ a ≠ c ∧ b ≠ c then
-      (gapCount X {a,b,c} : ℝ) / ((a : ℝ) * b * c) else 0
+      (q23 X {a,b,c} : ℝ) / ((a : ℝ) * b * c) else 0
 
 lemma prime_cube_sum_le_gapSums (X : ℕ) :
-    (∑ p ∈ X.primesBelow, gapFunction p ^ 3) ≤ gapSum1 X + 3 * gapSum2 X + gapSum3 X := by
+    (∑ p ∈ X.primesBelow, gapFunction p ^ 3) ≤ q66 X + 3 * q65 X + q64 X := by
   classical
   have hpoint : ∀ p ∈ X.primesBelow, gapFunction p ^ 3 ≤
-      (∑ a ∈ Icc 1 X, gapTerm p a) +
+      (∑ a ∈ Icc 1 X, q9 p a) +
       3 * (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-        if a ≠ b then gapTerm p a * gapTerm p b else 0) +
+        if a ≠ b then q9 p a * q9 p b else 0) +
       (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X, ∑ c ∈ Icc 1 X,
         if a ≠ b ∧ a ≠ c ∧ b ≠ c then
-          gapTerm p a * gapTerm p b * gapTerm p c else 0) := by
+          q9 p a * q9 p b * q9 p c else 0) := by
     intro p hp
-    rw [f_eq_gap_sum X p (Nat.mem_primesBelow.mp hp).1.le]
-    exact cube_sum_bound _ _ (fun a _ => gapTerm_nonneg p a)
+    rw [q68 X p (Nat.mem_primesBelow.mp hp).1.le]
+    exact cube_sum_bound _ _ (fun a _ => q67 p a)
       (fun a ha => gapTerm_le_one p a (mem_Icc.mp ha).1)
-  have h1 : (∑ p ∈ X.primesBelow, ∑ a ∈ Icc 1 X, gapTerm p a) = gapSum1 X := by
+  have h1 : (∑ p ∈ X.primesBelow, ∑ a ∈ Icc 1 X, q9 p a) = q66 X := by
     rw [sum_comm]
     exact sum_congr rfl (fun a _ => sum_gapTerm_single X a)
   have h2 : (∑ p ∈ X.primesBelow, ∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-      if a ≠ b then gapTerm p a * gapTerm p b else 0) = gapSum2 X := by
+      if a ≠ b then q9 p a * q9 p b else 0) = q65 X := by
     rw [sum_comm]
     apply sum_congr rfl
     intro a ha
@@ -2318,7 +2247,7 @@ lemma prime_cube_sum_le_gapSums (X : ℕ) :
     · simp [hab]
   have h3 : (∑ p ∈ X.primesBelow, ∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
       ∑ c ∈ Icc 1 X, if a ≠ b ∧ a ≠ c ∧ b ≠ c then
-        gapTerm p a * gapTerm p b * gapTerm p c else 0) = gapSum3 X := by
+        q9 p a * q9 p b * q9 p c else 0) = q64 X := by
     rw [sum_comm]
     apply sum_congr rfl
     intro a ha
@@ -2352,13 +2281,13 @@ open scoped BigOperators
 
 namespace S585
 
-private lemma primePenalty_zero : primePenalty 0 = 1 := by simp [primePenalty]
+private lemma q45 : q1 0 = 1 := by simp [q1]
 
-private lemma primePenalty_one : primePenalty 1 = 1 := by simp [primePenalty]
+private lemma primePenalty_one : q1 1 = 1 := by simp [q1]
 
 lemma primePenalty_le_of_primeFactors_subset {m n : ℕ}
-    (h : m.primeFactors ⊆ n.primeFactors) : primePenalty m ≤ primePenalty n := by
-  unfold primePenalty
+    (h : m.primeFactors ⊆ n.primeFactors) : q1 m ≤ q1 n := by
+  unfold q1
   apply Finset.prod_le_prod_of_subset_of_one_le h
   · intro p _
     positivity
@@ -2366,29 +2295,29 @@ lemma primePenalty_le_of_primeFactors_subset {m n : ℕ}
     have : (0 : ℝ) ≤ 4 / p := by positivity
     linarith
 
-private def penaltyPad (n : ℕ) : ℕ := if n = 0 then 1 else n
+private def q25 (n : ℕ) : ℕ := if n = 0 then 1 else n
 
-private lemma penaltyPad_pos (n : ℕ) : 0 < penaltyPad n := by
-  unfold penaltyPad
+private lemma penaltyPad_pos (n : ℕ) : 0 < q25 n := by
+  unfold q25
   split_ifs with h
   · exact zero_lt_one
   · omega
 
-private lemma primePenalty_pad (n : ℕ) : primePenalty (penaltyPad n) = primePenalty n := by
-  unfold penaltyPad
+private lemma primePenalty_pad (n : ℕ) : q1 (q25 n) = q1 n := by
+  unfold q25
   split_ifs with h
   · subst n
-    rw [primePenalty_one, primePenalty_zero]
+    rw [primePenalty_one, q45]
   · rfl
 
 /-- It suffices to include every positive pair difference in a finite list of factors.
 Zero entries in the list are harmless because their penalty is one. -/
 lemma primePenalty_discriminant_le (H S : Finset ℕ)
     (hS : ∀ a ∈ H, ∀ b ∈ H, a < b → b - a ∈ S) :
-    primePenalty (tupleDiscriminant H) ≤ ∏ n ∈ S, primePenalty n := by
-  let Q := ∏ n ∈ S, penaltyPad n
+    q1 (q2 H) ≤ ∏ n ∈ S, q1 n := by
+  let Q := ∏ n ∈ S, q25 n
   have hQ : Q ≠ 0 := (Finset.prod_pos (fun n _ => penaltyPad_pos n)).ne'
-  have hsub : (tupleDiscriminant H).primeFactors ⊆ Q.primeFactors := by
+  have hsub : (q2 H).primeFactors ⊆ Q.primeFactors := by
     intro p hp
     have hpp := Nat.prime_of_mem_primeFactors hp
     have hpD := Nat.dvd_of_mem_primeFactors hp
@@ -2398,34 +2327,34 @@ lemma primePenalty_discriminant_le (H S : Finset ℕ)
     obtain ⟨ha, hb⟩ := mem_product.mp htH
     have hnS := hS t.1 ha t.2 hb hlt
     have hn0 : t.2 - t.1 ≠ 0 := (Nat.sub_pos_of_lt hlt).ne'
-    have hpd : p ∣ penaltyPad (t.2 - t.1) := by
-      simpa [penaltyPad, hn0] using hpt
+    have hpd : p ∣ q25 (t.2 - t.1) := by
+      simpa [q25, hn0] using hpt
     exact Nat.mem_primeFactors.mpr ⟨hpp,
-      hpd.trans (Finset.dvd_prod_of_mem penaltyPad hnS), hQ⟩
+      hpd.trans (Finset.dvd_prod_of_mem q25 hnS), hQ⟩
   calc
-    primePenalty (tupleDiscriminant H) ≤ primePenalty Q :=
+    q1 (q2 H) ≤ q1 Q :=
       primePenalty_le_of_primeFactors_subset hsub
-    _ ≤ ∏ n ∈ S, primePenalty (penaltyPad n) := primePenalty_prod_le S penaltyPad
-    _ = ∏ n ∈ S, primePenalty n := by simp only [primePenalty_pad]
+    _ ≤ ∏ n ∈ S, q1 (q25 n) := primePenalty_prod_le S q25
+    _ = ∏ n ∈ S, q1 n := by simp only [primePenalty_pad]
 
-private def gapFactors (a b c : ℕ) : Finset ℕ :=
+private def q30 (a b c : ℕ) : Finset ℕ :=
   [a, b, c, Nat.dist a b, Nat.dist a c, Nat.dist b c].toFinset
 
 private lemma difference_mem_gapFactors (a b c u v : ℕ)
     (hu : u ∈ ({0, a, b, c} : Finset ℕ))
     (hv : v ∈ ({0, a, b, c} : Finset ℕ)) (huv : u < v) :
-    v - u ∈ gapFactors a b c := by
+    v - u ∈ q30 a b c := by
   have huv' := huv.le
   simp only [mem_insert, mem_singleton] at hu hv
   rcases hu with rfl | rfl | rfl | rfl <;>
     rcases hv with rfl | rfl | rfl | rfl <;>
-    simp_all [gapFactors, Nat.dist_eq_sub_of_le, Nat.dist_eq_sub_of_le_right]
+    simp_all [q30, Nat.dist_eq_sub_of_le, Nat.dist_eq_sub_of_le_right]
 
-private lemma gapFactors_nonempty (a b c : ℕ) : (gapFactors a b c).Nonempty := by
-  exact ⟨a, by simp [gapFactors]⟩
+private lemma gapFactors_nonempty (a b c : ℕ) : (q30 a b c).Nonempty := by
+  exact ⟨a, by simp [q30]⟩
 
-private lemma gapFactors_card (a b c : ℕ) : (gapFactors a b c).card ≤ 6 := by
-  simpa [gapFactors] using
+private lemma gapFactors_card (a b c : ℕ) : (q30 a b c).card ≤ 6 := by
+  simpa [q30] using
     (List.toFinset_card_le (l := [a, b, c, Nat.dist a b, Nat.dist a c, Nat.dist b c]))
 
 lemma prod_le_sum_sixth {ι : Type*} (s : Finset ι) (hs : s.Nonempty) (hcard : s.card ≤ 6)
@@ -2453,47 +2382,47 @@ private lemma sum_list_toFinset_le (l : List ℕ) (f : ℕ → ℝ) (hf : ∀ n,
     · rw [Finset.sum_insert ha]
       linarith
 
-lemma gapPenalty_three_pointwise (a b c : ℕ) :
-    primePenalty (tupleDiscriminant ({0, a, b, c} : Finset ℕ)) ≤
-      primePenalty a ^ 6 + primePenalty b ^ 6 + primePenalty c ^ 6 +
-      primePenalty (Nat.dist a b) ^ 6 + primePenalty (Nat.dist a c) ^ 6 +
-      primePenalty (Nat.dist b c) ^ 6 := by
-  have h1 := primePenalty_discriminant_le ({0, a, b, c} : Finset ℕ) (gapFactors a b c)
+lemma q29 (a b c : ℕ) :
+    q1 (q2 ({0, a, b, c} : Finset ℕ)) ≤
+      q1 a ^ 6 + q1 b ^ 6 + q1 c ^ 6 +
+      q1 (Nat.dist a b) ^ 6 + q1 (Nat.dist a c) ^ 6 +
+      q1 (Nat.dist b c) ^ 6 := by
+  have h1 := primePenalty_discriminant_le ({0, a, b, c} : Finset ℕ) (q30 a b c)
     (fun u hu v hv huv => difference_mem_gapFactors a b c u v hu hv huv)
-  have h2 := prod_le_sum_sixth (gapFactors a b c) (gapFactors_nonempty a b c)
-    (gapFactors_card a b c) primePenalty (fun n _ => one_le_primePenalty n)
+  have h2 := prod_le_sum_sixth (q30 a b c) (gapFactors_nonempty a b c)
+    (gapFactors_card a b c) q1 (fun n _ => q32 n)
   have h3 := sum_list_toFinset_le
     [a, b, c, Nat.dist a b, Nat.dist a c, Nat.dist b c]
-    (fun n => primePenalty n ^ 6) (fun n => pow_nonneg (primePenalty_nonneg n) 6)
-  exact (h1.trans h2).trans (by simpa [gapFactors, add_assoc] using h3)
+    (fun n => q1 n ^ 6) (fun n => pow_nonneg (q18 n) 6)
+  exact (h1.trans h2).trans (by simpa [q30, add_assoc] using h3)
 
 lemma gapPenalty_one_pointwise (a : ℕ) :
-    primePenalty (tupleDiscriminant ({0, a} : Finset ℕ)) ≤ 3 * primePenalty a ^ 6 + 3 := by
-  have h := gapPenalty_three_pointwise a a a
+    q1 (q2 ({0, a} : Finset ℕ)) ≤ 3 * q1 a ^ 6 + 3 := by
+  have h := q29 a a a
   simp only [Finset.pair_eq_singleton, Nat.dist_self,
-    primePenalty_zero, one_pow] at h
+    q45, one_pow] at h
   linarith
 
 lemma gapPenalty_two_pointwise (a b : ℕ) :
-    primePenalty (tupleDiscriminant ({0, a, b} : Finset ℕ)) ≤
-      primePenalty a ^ 6 + 2 * primePenalty b ^ 6 +
-      2 * primePenalty (Nat.dist a b) ^ 6 + 1 := by
-  have h := gapPenalty_three_pointwise a b b
-  simp only [Finset.pair_eq_singleton, Nat.dist_self, primePenalty_zero, one_pow] at h
+    q1 (q2 ({0, a, b} : Finset ℕ)) ≤
+      q1 a ^ 6 + 2 * q1 b ^ 6 +
+      2 * q1 (Nat.dist a b) ^ 6 + 1 := by
+  have h := q29 a b b
+  simp only [Finset.pair_eq_singleton, Nat.dist_self, q45, one_pow] at h
   linarith
 
-private lemma sum_tensor_two (I : Finset ℕ) (f g : ℕ → ℝ) :
+private lemma q53 (I : Finset ℕ) (f g : ℕ → ℝ) :
     (∑ a ∈ I, ∑ b ∈ I, f a * g b) = (∑ a ∈ I, f a) * (∑ b ∈ I, g b) := by
   rw [Finset.sum_mul_sum]
 
-private lemma sum_tensor_three (I : Finset ℕ) (f g h : ℕ → ℝ) :
+private lemma q47 (I : Finset ℕ) (f g h : ℕ → ℝ) :
     (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, f a * g b * h c) =
       (∑ a ∈ I, f a) * (∑ b ∈ I, g b) * (∑ c ∈ I, h c) := by
   symm
   rw [Finset.sum_mul_sum]
   simp_rw [Finset.sum_mul, Finset.mul_sum]
 
-private lemma sum_pair_extend (I : Finset ℕ) (f : ℕ → ℕ → ℝ) (g : ℕ → ℝ) :
+private lemma q51 (I : Finset ℕ) (f : ℕ → ℕ → ℝ) (g : ℕ → ℝ) :
     (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, f a b * g c) =
       (∑ a ∈ I, ∑ b ∈ I, f a b) * (∑ c ∈ I, g c) := by
   symm
@@ -2511,13 +2440,13 @@ private lemma weighted_two_identity (I : Finset ℕ) (w u : ℕ → ℝ)
       2 * (∑ a ∈ I, ∑ b ∈ I, v a b * w a * w b) + (∑ a ∈ I, w a) ^ 2 := by
   have h1 : (∑ a ∈ I, ∑ b ∈ I, u a * w a * w b) =
       (∑ a ∈ I, u a * w a) * (∑ a ∈ I, w a) :=
-    sum_tensor_two I (fun a => u a * w a) w
+    q53 I (fun a => u a * w a) w
   have h2 : (∑ a ∈ I, ∑ b ∈ I, u b * w a * w b) =
       (∑ a ∈ I, u a * w a) * (∑ a ∈ I, w a) := by
     simpa [mul_assoc, mul_comm, mul_left_comm] using
-      sum_tensor_two I w (fun a => u a * w a)
+      q53 I w (fun a => u a * w a)
   have h0 : (∑ a ∈ I, ∑ b ∈ I, w a * w b) = (∑ a ∈ I, w a) ^ 2 := by
-    simpa only [pow_two] using sum_tensor_two I w w
+    simpa only [pow_two] using q53 I w w
   have hpoint (a b : ℕ) : (u a + 2 * u b + 2 * v a b + 1) * w a * w b =
       u a * w a * w b + u b * w a * w b + u b * w a * w b +
       v a b * w a * w b + v a b * w a * w b + w a * w b := by ring
@@ -2533,18 +2462,18 @@ private lemma weighted_three_identity (I : Finset ℕ) (w u : ℕ → ℝ)
       3 * (∑ a ∈ I, ∑ b ∈ I, v a b * w a * w b) * (∑ a ∈ I, w a) := by
   have h1 : (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, u a * w a * w b * w c) =
       (∑ a ∈ I, u a * w a) * (∑ a ∈ I, w a) ^ 2 := by
-    simpa only [pow_two, mul_assoc] using sum_tensor_three I (fun a => u a * w a) w w
+    simpa only [pow_two, mul_assoc] using q47 I (fun a => u a * w a) w w
   have h2 : (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, u b * w a * w b * w c) =
       (∑ a ∈ I, u a * w a) * (∑ a ∈ I, w a) ^ 2 := by
     simpa [pow_two, mul_assoc, mul_comm, mul_left_comm] using
-      sum_tensor_three I w (fun a => u a * w a) w
+      q47 I w (fun a => u a * w a) w
   have h3 : (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, u c * w a * w b * w c) =
       (∑ a ∈ I, u a * w a) * (∑ a ∈ I, w a) ^ 2 := by
     simpa [pow_two, mul_assoc, mul_comm, mul_left_comm] using
-      sum_tensor_three I w w (fun a => u a * w a)
+      q47 I w w (fun a => u a * w a)
   have h12 : (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, v a b * w a * w b * w c) =
       (∑ a ∈ I, ∑ b ∈ I, v a b * w a * w b) * (∑ a ∈ I, w a) :=
-    sum_pair_extend I (fun a b => v a b * w a * w b) w
+    q51 I (fun a b => v a b * w a * w b) w
   have h13 : (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, v a c * w a * w b * w c) =
       (∑ a ∈ I, ∑ b ∈ I, v a b * w a * w b) * (∑ a ∈ I, w a) := by
     calc
@@ -2554,7 +2483,7 @@ private lemma weighted_three_identity (I : Finset ℕ) (w u : ℕ → ℝ)
         exact Finset.sum_comm
       _ = _ := by
         simpa [mul_assoc, mul_comm, mul_left_comm] using
-          sum_pair_extend I (fun a b => v a b * w a * w b) w
+          q51 I (fun a b => v a b * w a * w b) w
   have h23 : (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I, v b c * w a * w b * w c) =
       (∑ a ∈ I, ∑ b ∈ I, v a b * w a * w b) * (∑ a ∈ I, w a) := by
     calc
@@ -2566,7 +2495,7 @@ private lemma weighted_three_identity (I : Finset ℕ) (w u : ℕ → ℝ)
         exact Finset.sum_comm
       _ = _ := by
         simpa [mul_assoc, mul_comm, mul_left_comm] using
-          sum_pair_extend I (fun a b => v a b * w a * w b) w
+          q51 I (fun a b => v a b * w a * w b) w
   simp_rw [add_mul, Finset.sum_add_distrib]
   rw [h1, h2, h3, h12, h13, h23]
   ring
@@ -2576,15 +2505,15 @@ The summation variables need not be distinct. -/
 theorem exists_gapPenalty_bounds :
     ∃ K : ℝ, 0 < K ∧ ∀ X : ℕ, 1 ≤ X →
       (∑ a ∈ Icc 1 X,
-        primePenalty (tupleDiscriminant ({0, a} : Finset ℕ)) / (a : ℝ)) ≤
+        q1 (q2 ({0, a} : Finset ℕ)) / (a : ℝ)) ≤
           K * (1 + Real.log X) ∧
       (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-        primePenalty (tupleDiscriminant ({0, a, b} : Finset ℕ)) /
+        q1 (q2 ({0, a, b} : Finset ℕ)) /
           ((a : ℝ) * (b : ℝ))) ≤ K * (1 + Real.log X) ^ 2 ∧
       (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X, ∑ c ∈ Icc 1 X,
-        primePenalty (tupleDiscriminant ({0, a, b, c} : Finset ℕ)) /
+        q1 (q2 ({0, a, b, c} : Finset ℕ)) /
           ((a : ℝ) * (b : ℝ) * (c : ℝ))) ≤ K * (1 + Real.log X) ^ 3 := by
-  obtain ⟨Ks, hKs, hsingle⟩ := exists_primePenalty_weighted_bound
+  obtain ⟨Ks, hKs, hsingle⟩ := q33
   obtain ⟨Kp, hKp, hpair⟩ := exists_primePenalty_full_pair_bound
   let K : ℝ := 6 * (Ks + Kp + 1)
   have hK : 0 < K := by dsimp [K]; positivity
@@ -2593,13 +2522,13 @@ theorem exists_gapPenalty_bounds :
   let I := Icc 1 X
   let L : ℝ := 1 + Real.log X
   let H : ℝ := ∑ a ∈ I, 1 / (a : ℝ)
-  let A : ℝ := ∑ a ∈ I, primePenalty a ^ 6 / (a : ℝ)
+  let A : ℝ := ∑ a ∈ I, q1 a ^ 6 / (a : ℝ)
   let B : ℝ := ∑ a ∈ I, ∑ b ∈ I,
-    primePenalty (Nat.dist a b) ^ 6 / ((a : ℝ) * (b : ℝ))
+    q1 (Nat.dist a b) ^ 6 / ((a : ℝ) * (b : ℝ))
   have hlog : 0 ≤ Real.log (X : ℝ) := Real.log_nonneg (by exact_mod_cast hX)
   have hL : 0 ≤ L := by dsimp [L]; linarith
   have hH : 0 ≤ H := Finset.sum_nonneg (fun a _ => by positivity)
-  have hHL : H ≤ L := sum_reciprocal_le_log X
+  have hHL : H ≤ L := q22 X
   have hAL : A ≤ Ks * L := hsingle X hX
   have hBL : B ≤ Kp * L ^ 2 := hpair X hX
   have hHsq : H ^ 2 ≤ L ^ 2 := pow_le_pow_left₀ hH hHL 2
@@ -2619,10 +2548,10 @@ theorem exists_gapPenalty_bounds :
         mul_le_mul hBL hHL hH (mul_nonneg hKp.le (sq_nonneg L))
       _ = Kp * L ^ 3 := by ring
   have hone :
-      (∑ a ∈ I, primePenalty (tupleDiscriminant ({0, a} : Finset ℕ)) / (a : ℝ)) ≤
+      (∑ a ∈ I, q1 (q2 ({0, a} : Finset ℕ)) / (a : ℝ)) ≤
         3 * A + 3 * H := by
     calc
-      _ ≤ ∑ a ∈ I, (3 * primePenalty a ^ 6 + 3) * (a : ℝ)⁻¹ := by
+      _ ≤ ∑ a ∈ I, (3 * q1 a ^ 6 + 3) * (a : ℝ)⁻¹ := by
         apply Finset.sum_le_sum
         intro a _
         simpa only [div_eq_mul_inv] using
@@ -2630,15 +2559,15 @@ theorem exists_gapPenalty_bounds :
             (by positivity : 0 ≤ (a : ℝ)⁻¹)
       _ = 3 * A + 3 * H := by
         simpa [A, H, div_eq_mul_inv] using
-          weighted_one_identity I (fun a => (a : ℝ)⁻¹) (fun a => primePenalty a ^ 6)
+          weighted_one_identity I (fun a => (a : ℝ)⁻¹) (fun a => q1 a ^ 6)
   have htwo :
       (∑ a ∈ I, ∑ b ∈ I,
-        primePenalty (tupleDiscriminant ({0, a, b} : Finset ℕ)) /
+        q1 (q2 ({0, a, b} : Finset ℕ)) /
           ((a : ℝ) * (b : ℝ))) ≤ 3 * A * H + 2 * B + H ^ 2 := by
     calc
       _ ≤ ∑ a ∈ I, ∑ b ∈ I,
-          (primePenalty a ^ 6 + 2 * primePenalty b ^ 6 +
-            2 * primePenalty (Nat.dist a b) ^ 6 + 1) * (a : ℝ)⁻¹ * (b : ℝ)⁻¹ := by
+          (q1 a ^ 6 + 2 * q1 b ^ 6 +
+            2 * q1 (Nat.dist a b) ^ 6 + 1) * (a : ℝ)⁻¹ * (b : ℝ)⁻¹ := by
         apply Finset.sum_le_sum
         intro a _
         apply Finset.sum_le_sum
@@ -2648,30 +2577,30 @@ theorem exists_gapPenalty_bounds :
         simpa [div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm, mul_left_comm] using h
       _ = 3 * A * H + 2 * B + H ^ 2 := by
         simpa [A, B, H, div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm, mul_left_comm] using
-          weighted_two_identity I (fun a => (a : ℝ)⁻¹) (fun a => primePenalty a ^ 6)
-            (fun a b => primePenalty (Nat.dist a b) ^ 6)
+          weighted_two_identity I (fun a => (a : ℝ)⁻¹) (fun a => q1 a ^ 6)
+            (fun a b => q1 (Nat.dist a b) ^ 6)
   have hthree :
       (∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I,
-        primePenalty (tupleDiscriminant ({0, a, b, c} : Finset ℕ)) /
+        q1 (q2 ({0, a, b, c} : Finset ℕ)) /
           ((a : ℝ) * (b : ℝ) * (c : ℝ))) ≤ 3 * A * H ^ 2 + 3 * B * H := by
     calc
       _ ≤ ∑ a ∈ I, ∑ b ∈ I, ∑ c ∈ I,
-          (primePenalty a ^ 6 + primePenalty b ^ 6 + primePenalty c ^ 6 +
-            primePenalty (Nat.dist a b) ^ 6 + primePenalty (Nat.dist a c) ^ 6 +
-            primePenalty (Nat.dist b c) ^ 6) * (a : ℝ)⁻¹ * (b : ℝ)⁻¹ * (c : ℝ)⁻¹ := by
+          (q1 a ^ 6 + q1 b ^ 6 + q1 c ^ 6 +
+            q1 (Nat.dist a b) ^ 6 + q1 (Nat.dist a c) ^ 6 +
+            q1 (Nat.dist b c) ^ 6) * (a : ℝ)⁻¹ * (b : ℝ)⁻¹ * (c : ℝ)⁻¹ := by
         apply Finset.sum_le_sum
         intro a _
         apply Finset.sum_le_sum
         intro b _
         apply Finset.sum_le_sum
         intro c _
-        have h := div_le_div_of_nonneg_right (gapPenalty_three_pointwise a b c)
+        have h := div_le_div_of_nonneg_right (q29 a b c)
           (by positivity : 0 ≤ (a : ℝ) * (b : ℝ) * (c : ℝ))
         simpa [div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm, mul_left_comm] using h
       _ = 3 * A * H ^ 2 + 3 * B * H := by
         simpa [A, B, H, div_eq_mul_inv, mul_inv_rev, mul_assoc, mul_comm, mul_left_comm] using
-          weighted_three_identity I (fun a => (a : ℝ)⁻¹) (fun a => primePenalty a ^ 6)
-            (fun a b => primePenalty (Nat.dist a b) ^ 6)
+          weighted_three_identity I (fun a => (a : ℝ)⁻¹) (fun a => q1 a ^ 6)
+            (fun a b => q1 (Nat.dist a b) ^ 6)
   refine ⟨hone.trans ?_, htwo.trans ?_, hthree.trans ?_⟩
   · change 3 * A + 3 * H ≤ K * L
     calc
@@ -2702,26 +2631,26 @@ open Finset Filter
 open scoped BigOperators Topology
 namespace S585
 
-def HasGapCountBound (C : ℝ) (X : ℕ) : Prop :=
+def q38 (C : ℝ) (X : ℕ) : Prop :=
   ∀ s : Finset ℕ, s.Nonempty → 0 ∉ s → s.card ≤ 3 →
-    (gapCount X s : ℝ) ≤
-      C * primePenalty (tupleDiscriminant (insert 0 s)) * X / (Real.log X) ^ (s.card + 1) +
+    (q23 X s : ℝ) ≤
+      C * q1 (q2 (insert 0 s)) * X / (Real.log X) ^ (s.card + 1) +
         C * (X : ℝ) ^ (1 / 2 : ℝ)
 
 lemma gapCount_bound_of_tuple_bound (C : ℝ) (X : ℕ)
     (h : ∀ H : Finset ℕ, 2 ≤ H.card → H.card ≤ 4 →
-      (tupleCount H X : ℝ) ≤
-        C * primePenalty (tupleDiscriminant H) * X / (Real.log X) ^ H.card +
-          C * (X : ℝ) ^ (1 / 2 : ℝ)) : HasGapCountBound C X := by
+      (q28 H X : ℝ) ≤
+        C * q1 (q2 H) * X / (Real.log X) ^ H.card +
+          C * (X : ℝ) ^ (1 / 2 : ℝ)) : q38 C X := by
   intro s hs hs0 hs3
   have hc := reflectedOffsets_card s hs0
   have hs1 : 1 ≤ s.card := card_pos.mpr hs
-  have hb := h (reflectedOffsets s) (by omega) (by omega)
-  have hcount : (gapCount X s : ℝ) ≤ (tupleCount (reflectedOffsets s) X : ℝ) := by
+  have hb := h (q24 s) (by omega) (by omega)
+  have hcount : (q23 X s : ℝ) ≤ (q28 (q24 s) X : ℝ) := by
     exact_mod_cast gapCount_le_tupleCount X s hs
   exact hcount.trans (by simpa only [hc, reflectedOffsets_discriminant] using hb)
 
-lemma reciprocal_pair_sum (X : ℕ) :
+lemma q57 (X : ℕ) :
     (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X, 1 / ((a : ℝ) * b)) =
       (∑ a ∈ Icc 1 X, 1 / (a : ℝ)) ^ 2 := by
   rw [pow_two, sum_mul_sum]
@@ -2734,7 +2663,7 @@ lemma reciprocal_pair_sum (X : ℕ) :
 lemma reciprocal_triple_sum (X : ℕ) :
     (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X, ∑ c ∈ Icc 1 X, 1 / ((a : ℝ) * b * c)) =
       (∑ a ∈ Icc 1 X, 1 / (a : ℝ)) ^ 3 := by
-  rw [pow_succ, reciprocal_pair_sum X |>.symm, sum_mul]
+  rw [pow_succ, q57 X |>.symm, sum_mul]
   apply sum_congr rfl
   intro a ha
   rw [sum_mul]
@@ -2745,37 +2674,37 @@ lemma reciprocal_triple_sum (X : ℕ) :
   intro c hc
   simp [div_eq_mul_inv, mul_inv_rev, mul_comm, mul_assoc]
 
-lemma gapSum1_raw (C : ℝ) (X : ℕ) (_hC : 0 ≤ C) (hgap : HasGapCountBound C X) :
-    gapSum1 X ≤
+lemma gapSum1_raw (C : ℝ) (X : ℕ) (_hC : 0 ≤ C) (hgap : q38 C X) :
+    q66 X ≤
       (C * X / (Real.log X) ^ 2) *
-        (∑ a ∈ Icc 1 X, primePenalty (tupleDiscriminant ({0,a} : Finset ℕ)) / (a : ℝ)) +
+        (∑ a ∈ Icc 1 X, q1 (q2 ({0,a} : Finset ℕ)) / (a : ℝ)) +
       C * (X : ℝ) ^ (1 / 2 : ℝ) * (∑ a ∈ Icc 1 X, 1 / (a : ℝ)) := by
   have hpoint (a : ℕ) (ha : a ∈ Icc 1 X) :
-      (gapCount X {a} : ℝ) / (a : ℝ) ≤
-        (C * X / (Real.log X) ^ 2) * (primePenalty (tupleDiscriminant ({0,a} : Finset ℕ)) / (a : ℝ)) +
+      (q23 X {a} : ℝ) / (a : ℝ) ≤
+        (C * X / (Real.log X) ^ 2) * (q1 (q2 ({0,a} : Finset ℕ)) / (a : ℝ)) +
           C * (X : ℝ) ^ (1 / 2 : ℝ) * (1 / (a : ℝ)) := by
     have ha1 := (mem_Icc.mp ha).1
     have hb := hgap {a} (singleton_nonempty _) (by simp; omega) (by simp)
     simp only [card_singleton, Nat.reduceAdd] at hb
     calc
-      _ ≤ (C * primePenalty (tupleDiscriminant ({0,a} : Finset ℕ)) * X / (Real.log X) ^ 2 +
+      _ ≤ (C * q1 (q2 ({0,a} : Finset ℕ)) * X / (Real.log X) ^ 2 +
           C * (X : ℝ) ^ (1 / 2 : ℝ)) / (a : ℝ) :=
         div_le_div_of_nonneg_right hb (Nat.cast_nonneg a)
       _ = _ := by simp only [div_eq_mul_inv]; ring
   have h := sum_le_sum hpoint
-  simpa only [gapSum1, sum_add_distrib, ← mul_sum] using h
+  simpa only [q66, sum_add_distrib, ← mul_sum] using h
 
-lemma gapSum2_raw (C : ℝ) (X : ℕ) (hC : 0 ≤ C) (hgap : HasGapCountBound C X) :
-    gapSum2 X ≤
+lemma gapSum2_raw (C : ℝ) (X : ℕ) (hC : 0 ≤ C) (hgap : q38 C X) :
+    q65 X ≤
       (C * X / (Real.log X) ^ 3) *
         (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X,
-          primePenalty (tupleDiscriminant ({0,a,b} : Finset ℕ)) / ((a : ℝ) * b)) +
+          q1 (q2 ({0,a,b} : Finset ℕ)) / ((a : ℝ) * b)) +
       C * (X : ℝ) ^ (1 / 2 : ℝ) * (∑ a ∈ Icc 1 X, 1 / (a : ℝ)) ^ 2 := by
   classical
   have hpoint (a : ℕ) (ha : a ∈ Icc 1 X) (b : ℕ) (hb : b ∈ Icc 1 X) :
-      (if a ≠ b then (gapCount X {a,b} : ℝ) / ((a : ℝ) * b) else 0) ≤
+      (if a ≠ b then (q23 X {a,b} : ℝ) / ((a : ℝ) * b) else 0) ≤
         (C * X / (Real.log X) ^ 3) *
-          (primePenalty (tupleDiscriminant ({0,a,b} : Finset ℕ)) / ((a : ℝ) * b)) +
+          (q1 (q2 ({0,a,b} : Finset ℕ)) / ((a : ℝ) * b)) +
           C * (X : ℝ) ^ (1 / 2 : ℝ) * (1 / ((a : ℝ) * b)) := by
     have ha1 := (mem_Icc.mp ha).1
     have hb1 := (mem_Icc.mp hb).1
@@ -2785,29 +2714,29 @@ lemma gapSum2_raw (C : ℝ) (X : ℕ) (hC : 0 ≤ C) (hgap : HasGapCountBound C 
       simp only [card_insert_of_notMem (show a ∉ ({b} : Finset ℕ) by simpa), card_singleton,
         Nat.reduceAdd] at hh
       calc
-        _ ≤ (C * primePenalty (tupleDiscriminant ({0,a,b} : Finset ℕ)) * X / (Real.log X) ^ 3 +
+        _ ≤ (C * q1 (q2 ({0,a,b} : Finset ℕ)) * X / (Real.log X) ^ 3 +
             C * (X : ℝ) ^ (1 / 2 : ℝ)) / ((a : ℝ) * b) :=
           div_le_div_of_nonneg_right hh (by positivity)
         _ = _ := by simp only [div_eq_mul_inv]; ring
     · rw [if_neg hab]
-      have := primePenalty_nonneg (tupleDiscriminant ({0,a,b} : Finset ℕ))
+      have := q18 (q2 ({0,a,b} : Finset ℕ))
       have := Real.log_natCast_nonneg X
       positivity
   have h := sum_le_sum (fun a ha => sum_le_sum (hpoint a ha))
-  simpa only [gapSum2, sum_add_distrib, ← mul_sum, reciprocal_pair_sum] using h
+  simpa only [q65, sum_add_distrib, ← mul_sum, q57] using h
 
-lemma gapSum3_raw (C : ℝ) (X : ℕ) (hC : 0 ≤ C) (hgap : HasGapCountBound C X) :
-    gapSum3 X ≤
+lemma gapSum3_raw (C : ℝ) (X : ℕ) (hC : 0 ≤ C) (hgap : q38 C X) :
+    q64 X ≤
       (C * X / (Real.log X) ^ 4) *
         (∑ a ∈ Icc 1 X, ∑ b ∈ Icc 1 X, ∑ c ∈ Icc 1 X,
-          primePenalty (tupleDiscriminant ({0,a,b,c} : Finset ℕ)) / ((a : ℝ) * b * c)) +
+          q1 (q2 ({0,a,b,c} : Finset ℕ)) / ((a : ℝ) * b * c)) +
       C * (X : ℝ) ^ (1 / 2 : ℝ) * (∑ a ∈ Icc 1 X, 1 / (a : ℝ)) ^ 3 := by
   classical
   have hpoint (a : ℕ) (ha : a ∈ Icc 1 X) (b : ℕ) (hb : b ∈ Icc 1 X)
       (c : ℕ) (hc : c ∈ Icc 1 X) :
-      (if a ≠ b ∧ a ≠ c ∧ b ≠ c then (gapCount X {a,b,c} : ℝ) / ((a : ℝ) * b * c) else 0) ≤
+      (if a ≠ b ∧ a ≠ c ∧ b ≠ c then (q23 X {a,b,c} : ℝ) / ((a : ℝ) * b * c) else 0) ≤
         (C * X / (Real.log X) ^ 4) *
-          (primePenalty (tupleDiscriminant ({0,a,b,c} : Finset ℕ)) / ((a : ℝ) * b * c)) +
+          (q1 (q2 ({0,a,b,c} : Finset ℕ)) / ((a : ℝ) * b * c)) +
           C * (X : ℝ) ^ (1 / 2 : ℝ) * (1 / ((a : ℝ) * b * c)) := by
     have ha1 := (mem_Icc.mp ha).1
     have hb1 := (mem_Icc.mp hb).1
@@ -2818,16 +2747,16 @@ lemma gapSum3_raw (C : ℝ) (X : ℕ) (hC : 0 ≤ C) (hgap : HasGapCountBound C 
       have hcard : ({a,b,c} : Finset ℕ).card = 3 := by simp [hdist.1, hdist.2.1, hdist.2.2]
       rw [hcard] at hh
       calc
-        _ ≤ (C * primePenalty (tupleDiscriminant ({0,a,b,c} : Finset ℕ)) * X / (Real.log X) ^ 4 +
+        _ ≤ (C * q1 (q2 ({0,a,b,c} : Finset ℕ)) * X / (Real.log X) ^ 4 +
             C * (X : ℝ) ^ (1 / 2 : ℝ)) / ((a : ℝ) * b * c) :=
           div_le_div_of_nonneg_right hh (by positivity)
         _ = _ := by simp only [div_eq_mul_inv]; ring
     · rw [if_neg hdist]
-      have := primePenalty_nonneg (tupleDiscriminant ({0,a,b,c} : Finset ℕ))
+      have := q18 (q2 ({0,a,b,c} : Finset ℕ))
       have := Real.log_natCast_nonneg X
       positivity
   have h := sum_le_sum (fun a ha => sum_le_sum (fun b hb => sum_le_sum (hpoint a ha b hb)))
-  simpa only [gapSum3, sum_add_distrib, ← mul_sum, reciprocal_triple_sum] using h
+  simpa only [q64, sum_add_distrib, ← mul_sum, reciprocal_triple_sum] using h
 
 lemma moment_main_scalar (C K x l : ℝ) (k : ℕ)
     (hC : 0 ≤ C) (hK : 0 ≤ K) (hx : 0 ≤ x) (hl : 1 ≤ l) :
@@ -2842,7 +2771,7 @@ lemma moment_main_scalar (C K x l : ℝ) (k : ℕ)
       rw [mul_pow, pow_succ]
       field_simp [hl0.ne']
 
-lemma weighted_moment_scalar (C K x l S P : ℝ) (k : ℕ) (hk : k ≤ 3)
+lemma q34 (C K x l S P : ℝ) (k : ℕ) (hk : k ≤ 3)
     (hC : 0 ≤ C) (hK : 0 ≤ K) (hx : 0 ≤ x) (hl : 1 ≤ l)
     (hS0 : 0 ≤ S) (hS : S ≤ 1 + l) (hP : P ≤ K * (1 + l) ^ k) :
     (C * x / l ^ (k + 1)) * P + C * x ^ (1 / 2 : ℝ) * S ^ k ≤
@@ -2874,23 +2803,23 @@ theorem exists_eventual_prime_cube_bound :
   let U : ℝ := (X : ℝ) / Real.log X
   let V : ℝ := (X : ℝ) ^ (1 / 2 : ℝ) * (1 + Real.log X) ^ 3
   have hS0 : 0 ≤ S := sum_nonneg fun _ _ => by positivity
-  have hS : S ≤ 1 + Real.log X := sum_reciprocal_le_log X
-  have hb1 := weighted_moment_scalar C K (X : ℝ) (Real.log X) S _ 1
+  have hS : S ≤ 1 + Real.log X := q22 X
+  have hb1 := q34 C K (X : ℝ) (Real.log X) S _ 1
     (by norm_num) hC.le hK.le (Nat.cast_nonneg X) hlogX hS0 hS
     (by simpa only [pow_one] using hp1)
-  have hb2 := weighted_moment_scalar C K (X : ℝ) (Real.log X) S _ 2
+  have hb2 := q34 C K (X : ℝ) (Real.log X) S _ 2
     (by norm_num) hC.le hK.le (Nat.cast_nonneg X) hlogX hS0 hS hp2
-  have hb3 := weighted_moment_scalar C K (X : ℝ) (Real.log X) S _ 3
+  have hb3 := q34 C K (X : ℝ) (Real.log X) S _ 3
     (by norm_num) hC.le hK.le (Nat.cast_nonneg X) hlogX hS0 hS hp3
   norm_num only [Nat.reduceAdd, pow_one] at hb1 hb2 hb3
   have h1 := (gapSum1_raw C X hC.le hgap).trans hb1
   have h2 := (gapSum2_raw C X hC.le hgap).trans hb2
   have h3 := (gapSum3_raw C X hC.le hgap).trans hb3
-  have h1' : gapSum1 X ≤ 2 * C * K * U + C * V := by
+  have h1' : q66 X ≤ 2 * C * K * U + C * V := by
     simpa only [U, V, div_eq_mul_inv, mul_assoc] using h1
-  have h2' : gapSum2 X ≤ 4 * C * K * U + C * V := by
+  have h2' : q65 X ≤ 4 * C * K * U + C * V := by
     simpa only [U, V, div_eq_mul_inv, mul_assoc] using h2
-  have h3' : gapSum3 X ≤ 8 * C * K * U + C * V := by
+  have h3' : q64 X ≤ 8 * C * K * U + C * V := by
     simpa only [U, V, div_eq_mul_inv, mul_assoc] using h3
   have hsum : (∑ p ∈ X.primesBelow, gapFunction p ^ 3) ≤ 22 * C * K * U + 5 * C * V := by
     linarith only [prime_cube_sum_le_gapSums X, h1', h2', h3']

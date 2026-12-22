@@ -1,94 +1,72 @@
 import OMAReductions.R_arxiv_2203_16439_R1
-import Mathlib
 
--- Kronecker product of regular matrices of orders a^2 and b^2 is regular of order (a b)^2. From a
--- Hadamard H of order r, the matrix H_ij H_ik H_jl H_kl on pairs is Hadamard of order r^2 with row
--- sums r. Uses the reduction's hadamard_row_dot and regular_of_rows.
+-- Credit: @manolosake
+-- Step arxiv-2203.16439.R1.H2
 
-namespace OMA.P_A2203R1H2
+open OMA.R_arxiv_2203_16439_R1 OMA.S_arxiv_2203_16439
 
-open OMA.S_arxiv_2203_16439 OMA.R_arxiv_2203_16439_R1
+private theorem tensor_dot {a b : ℕ} {A : Matrix (Fin a) (Fin a) ℤ}
+    {B : Matrix (Fin b) (Fin b) ℤ} (ha : IsHadamardMatrix A) (hb : IsHadamardMatrix B)
+    (x y : Fin a × Fin b) :
+    (∑ p : Fin a × Fin b, (A x.1 p.1 * B x.2 p.2) * (A y.1 p.1 * B y.2 p.2)) =
+    if x = y then (a : ℤ) * b else 0 := by
+  rw [Fintype.sum_prod_type]
+  calc
+    _ = (∑ k, A x.1 k * A y.1 k) * (∑ l, B x.2 l * B y.2 l) := by
+      rw [Finset.sum_mul]
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun l _ => by dsimp; ring
+    _ = _ := by
+      rw [hadamard_row_dot ha, hadamard_row_dot hb]
+      by_cases h : x.1 = y.1 <;> by_cases g : x.2 = y.2 <;> simp [Prod.ext_iff, h, g]
 
-theorem sq_sign {a : ℤ} (ha : a = 1 ∨ a = -1) : a * a = 1 := by
-  rcases ha with rfl | rfl <;> decide
+private theorem signed_sum {r : ℕ} {H : Matrix (Fin r) (Fin r) ℤ}
+    (h : IsHadamardMatrix H) (i j : Fin r) :
+    (∑ p : Fin r × Fin r, H i j * (H i p.1 * H j p.2) * H p.1 p.2) = (r : ℤ) := by
+  rw [Fintype.sum_prod_type]
+  calc
+    _ = ∑ k, H i j * H i k * (∑ l, H j l * H k l) := by
+      refine Finset.sum_congr rfl fun k _ => ?_
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun l _ => by dsimp; ring
+    _ = _ := by simp [hadamard_row_dot h, mul_ite, signs_sq (h.1 i j)]
 
-theorem sign_mul {a b : ℤ} (ha : a = 1 ∨ a = -1) (hb : b = 1 ∨ b = -1) :
-    a * b = 1 ∨ a * b = -1 := by
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
-
-theorem row_sum {n : ℕ} {H : Matrix (Fin n) (Fin n) ℤ} {c : ℤ}
-    (h : H.mulVec (fun _ => 1) = c • (fun _ => 1)) (i : Fin n) : ∑ k, H i k = c := by
-  have := congrFun h i
-  simpa [Matrix.mulVec, dotProduct] using this
-
-theorem h2 : OMA.R_arxiv_2203_16439_R1.H2 := by
-  refine ⟨fun a b ha hb => ?_, fun r hr => ?_⟩
-  · obtain ⟨A, hA, hA1⟩ := ha
-    obtain ⟨B, hB, hB1⟩ := hb
-    have dA := hadamard_row_dot hA
-    have dB := hadamard_row_dot hB
-    refine regular_of_rows ((finCongr (mul_pow a b 2)).trans finProdFinEquiv.symm)
-      (fun x y => A x.1 y.1 * B x.2 y.2) (fun x y => sign_mul (hA.1 _ _) (hB.1 _ _)) ?_ ?_
-    · rintro ⟨i1, i2⟩ ⟨j1, j2⟩
+theorem OMA.solution : OMA.R_arxiv_2203_16439_R1.H2 := by
+  constructor
+  · rintro a b ⟨A, ha, sa⟩ ⟨B, hb, sb⟩
+    let e : Fin ((a * b) ^ 2) ≃ Fin (a ^ 2) × Fin (b ^ 2) :=
+      Fintype.equivOfCardEq (by simp [mul_pow])
+    refine regular_of_rows e (fun x p => A x.1 p.1 * B x.2 p.2)
+      (fun x p => signs_mul (ha.1 _ _) (hb.1 _ _)) ?_ ?_
+    · intro x y
+      simpa [mul_pow] using tensor_dot ha hb x y
+    · intro x
+      have hA : ∑ k, A x.1 k = (a : ℤ) := by
+        simpa [Matrix.mulVec, dotProduct] using congrFun sa x.1
+      have hB : ∑ l, B x.2 l = (b : ℤ) := by
+        simpa [Matrix.mulVec, dotProduct] using congrFun sb x.2
       rw [Fintype.sum_prod_type]
-      have e : ∀ k1 k2, A i1 k1 * B i2 k2 * (A j1 k1 * B j2 k2) =
-          (A i1 k1 * A j1 k1) * (B i2 k2 * B j2 k2) := fun _ _ => by ring
-      simp only [e]
-      rw [← Finset.sum_mul_sum, dA, dB]
-      by_cases h1 : i1 = j1 <;> by_cases h2 : i2 = j2 <;> simp [h1, h2] <;> push_cast <;> ring
-    · rintro ⟨i1, i2⟩
-      rw [Fintype.sum_prod_type]
-      simp only
-      rw [← Finset.sum_mul_sum, row_sum hA1, row_sum hB1]
-      push_cast
-      ring
-  · obtain ⟨H, hH⟩ := hr
-    have dH := hadamard_row_dot hH
-    refine regular_of_rows ((finCongr (sq r)).trans finProdFinEquiv.symm)
-      (fun x y => H x.1 x.2 * H x.1 y.1 * H x.2 y.2 * H y.1 y.2)
-      (fun x y => sign_mul (sign_mul (sign_mul (hH.1 _ _) (hH.1 _ _)) (hH.1 _ _)) (hH.1 _ _))
-      ?_ ?_
-    · rintro ⟨i, j⟩ ⟨i', j'⟩
-      rw [Fintype.sum_prod_type]
-      have e : ∀ k l, H i j * H i k * H j l * H k l * (H i' j' * H i' k * H j' l * H k l) =
-          (H i j * H i' j') * ((H i k * H i' k) * (H j l * H j' l)) := by
-        intro k l
-        have := sq_sign (hH.1 k l)
-        linear_combination (H i j * H i' j' * H i k * H i' k * H j l * H j' l) * this
-      simp only [e]
-      have e2 : ∀ k, ∑ l, H i j * H i' j' * (H i k * H i' k * (H j l * H j' l)) =
-          H i j * H i' j' * (H i k * H i' k) * ∑ l, H j l * H j' l := by
-        intro k
+      simp only [← Finset.mul_sum, hB, ← Finset.sum_mul, hA, Nat.cast_mul]
+  · rintro r ⟨H, h⟩
+    let e : Fin (r ^ 2) ≃ Fin r × Fin r := Fintype.equivOfCardEq (by simp [pow_two])
+    -- Multiply rows and columns of H ⊗ H by the corresponding entries of H.
+    refine regular_of_rows e
+      (fun x p => H x.1 x.2 * (H x.1 p.1 * H x.2 p.2) * H p.1 p.2)
+      (fun x p => signs_mul (signs_mul (h.1 _ _) (signs_mul (h.1 _ _) (h.1 _ _))) (h.1 _ _))
+      ?_ (fun x => signed_sum h x.1 x.2)
+    intro x y
+    calc
+      _ = H x.1 x.2 * H y.1 y.2 *
+          ∑ p : Fin r × Fin r, (H x.1 p.1 * H x.2 p.2) * (H y.1 p.1 * H y.2 p.2) := by
         rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun l _ => ?_
-        ring
-      simp only [e2]
-      rw [← Finset.sum_mul, ← Finset.mul_sum, dH i i', dH j j']
-      by_cases h1 : i = i' <;> by_cases h2 : j = j'
-      · subst h1; subst h2
-        simp only [if_true]
-        have := sq_sign (hH.1 i j)
-        push_cast
-        linear_combination ((r : ℤ) ^ 2) * this
-      · simp [h1, h2]
-      · simp [h1, h2]
-      · simp [h1, h2]
-    · rintro ⟨i, j⟩
-      rw [Fintype.sum_prod_type]
-      simp only
-      have e : ∀ k, ∑ l, H i j * H i k * H j l * H k l = H i j * H i k * ∑ l, H k l * H j l := by
-        intro k
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun l _ => ?_
-        ring
-      simp only [e]
-      have e2 : ∀ k, H i j * H i k * ∑ l, H k l * H j l = H i j * H i k * (if k = j then (r : ℤ) else 0) := by
-        intro k
-        rw [dH k j]
-      simp only [e2, mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-      have := sq_sign (hH.1 i j)
-      linear_combination (r : ℤ) * this
-
-end OMA.P_A2203R1H2
-
-theorem OMA.solution : OMA.R_arxiv_2203_16439_R1.H2 := OMA.P_A2203R1H2.h2
+        refine Finset.sum_congr rfl fun p _ => ?_
+        have hp := signs_sq (h.1 p.1 p.2)
+        linear_combination
+          H x.1 x.2 * H y.1 y.2 * H x.1 p.1 * H x.2 p.2 * H y.1 p.1 * H y.2 p.2 * hp
+      _ = _ := by
+        rw [tensor_dot h h]
+        by_cases hxy : x = y
+        · subst y
+          simp [signs_sq (h.1 x.1 x.2), pow_two]
+        · simp [hxy]

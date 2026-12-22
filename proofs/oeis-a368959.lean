@@ -30,9 +30,9 @@ lemma sum_eq (m : ℕ) [NeZero m] (s : ℕ) :
   simp_rw [h1]
   refine Finset.sum_nbij' (fun k => (k : ZMod m)) (fun x => x.val) ?_ ?_ ?_ ?_ ?_
   · intro k _; exact Finset.mem_univ _
-  · intro x _; exact Finset.mem_range.mpr (ZMod.val_lt x)
+  · grind
   · intro k hk; exact ZMod.val_cast_of_lt (Finset.mem_range.mp hk)
-  · intro x _; exact ZMod.natCast_zmod_val x
+  · simp
   · intro k _; rfl
 
 /-- In ZMod (p n), (x + n)^p = x^p + n^p. -/
@@ -67,10 +67,7 @@ theorem main' (m : ℕ) (hm : 1 ≤ m)
   by_contra hnot
   obtain ⟨n, rfl⟩ := hpm
   obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by have := hp.pos; omega⟩
-  have hn : 0 < n := by
-    rcases Nat.eq_zero_or_pos n with rfl | h0
-    · omega
-    · exact h0
+  have hn : 0 < n := by grind
   have hpn : ¬ (q + 1) ∣ n := by
     intro hd
     apply hnot
@@ -96,10 +93,9 @@ theorem main' (m : ℕ) (hm : 1 ≤ m)
     rw [ZMod.natCast_eq_zero_iff, pow_succ, mul_comm (q + 1) n] at h2
     have h3 : (q + 1) ∣ n ^ q := (Nat.mul_dvd_mul_iff_left hn).mp (by rwa [mul_comm (n ^ q) n] at h2)
     exact hpn (hp.dvd_of_dvd_pow h3)
-  have : (1 - ZMod.stdAddChar ((n : ZMod ((q + 1) * n)) ^ (q + 1))) * S = 0 := by
-    rw [sub_mul, one_mul, ← hshift, sub_self]
+  have : (1 - ZMod.stdAddChar ((n : ZMod ((q + 1) * n)) ^ (q + 1))) * S = 0 := by grind
   rcases mul_eq_zero.mp this with h0 | h0
-  · exact absurd (sub_eq_zero.mp h0).symm hne
+  · grind
   · exact h0
 
 end OMA.A368959

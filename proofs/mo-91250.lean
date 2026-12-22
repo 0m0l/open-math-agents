@@ -28,7 +28,7 @@ private theorem det_le_factorial_mul_pow {n : ℕ}
       Finset.prod_le_prod (fun i _ => hA (σ i) i) (fun i _ => hT (σ i) i)
     rw [← Real.norm_eq_abs, norm_units_zsmul, Real.norm_eq_abs,
       abs_of_nonneg (Finset.prod_nonneg (fun i _ => hA (σ i) i))]
-    simpa only [Finset.prod_const, Finset.card_univ, Fintype.card_fin] using hprod
+    simpa using hprod
   rw [Matrix.det_apply]
   calc
     |∑ σ : Equiv.Perm (Fin n), Equiv.Perm.sign σ • ∏ i : Fin n, A (σ i) i| ≤
@@ -37,8 +37,7 @@ private theorem det_le_factorial_mul_pow {n : ℕ}
     _ ≤ ∑ _ : Equiv.Perm (Fin n), T ^ n :=
       Finset.sum_le_sum (fun σ _ => hterm σ)
     _ = (Nat.factorial n : ℝ) * T ^ n := by
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_perm,
-        Fintype.card_fin, nsmul_eq_mul]
+      simp [Fintype.card_perm]
 
 theorem OMA.solution : type_of% @OMA.S_mo_91250.main := by
   classical
@@ -48,7 +47,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_91250.main := by
   intro K' hK A B hA hB hdom
   by_cases hzero : B = 0
   · refine ⟨n, hn, le_rfl, id, id, Function.injective_id, Function.injective_id, ?_⟩
-    simp only [hzero, add_zero, Matrix.submatrix_id_id, le_refl]
+    simp [hzero]
   · have hex : ∃ i j, B i j ≠ 0 := by
       by_contra! hall
       apply hzero

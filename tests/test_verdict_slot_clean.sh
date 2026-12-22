@@ -109,11 +109,18 @@ if [[ -d /proc/self ]]; then
   A=(); orphan "$t" env GIT_DIR="$gd"; probe
   [[ $out == *"names the slot"* && $(count) == "$n" ]] || fail "cleaned while GIT_DIR named it: $out"
   A=("$t/work_10/base/x"); orphan "$t" env; probe
-  [[ $out == "slot clean: "*MB ]] || fail "work_10 taken for work_1: $out"
+  [[ $out == "slot clean: "*MB* ]] || fail "work_10 taken for work_1: $out"
   commit 9; review; n=$(count)
 fi
-: > "$gd/shallow.lock"; out=$(slot_clean); rm -f "$gd/shallow.lock"
-[[ $out == *"lock"* && $(count) == "$n" ]] || fail "cleaned under a lock: $out"
+# leftovers of a killed git (no process in the slot): locks, a temporary pack, a temporary object. They are removed,
+# and the clean goes through (a ref lock would otherwise fail the ref transaction)
+: > "$gd/shallow.lock"; : > "$gd/index.lock"; mkdir -p "$gd/refs/oma/review"; : > "$gd/refs/oma/review/head.lock"
+head -c 4096 /dev/urandom > "$gd/objects/pack/tmp_pack_Ab12Cd"; mkdir -p "$gd/objects/ab"; : > "$gd/objects/ab/tmp_obj_Xy"
+out=$(slot_clean)
+[[ $out == "slot clean: "*", 5 leftover lock/tmp ("*"s)" && $out == *"lock:"* && $(count) == "$base4" ]] || fail "leftovers not cleared: $out ($(count))"
+[[ -z $(find "$gd" \( -name '*.lock' -o -name 'tmp_*' \) ! -path "*/oma-slot-objects/*") ]] || fail "leftover kept"
+git -C base fsck --no-progress --connectivity-only || fail "fsck after leftover clean"
+commit 10; review; n=$(count)
 # the real launcher: timeout -> bash base_1/tools/... (cmdline names the slot), an armed watchdog subshell forked
 mkdir -p "$t/base_1/tools"; cp "$t/fn.sh" "$t/base_1/tools/fn.sh"
 cat > "$t/base_1/tools/launch.sh" <<'L'
@@ -122,7 +129,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/fn.sh"
 cd "$1" && slot_clean; kill "$w" 2>/dev/null; wait "$w" 2>/dev/null || :
 L
 out=$(timeout 60 bash "$t/base_1/tools/launch.sh" "$t/work_1")
-[[ $out == "slot clean: "*MB && $(count) == "$base4" ]] || fail "no clean under the real launcher: $out ($(count))"
+[[ $out == "slot clean: "*MB* && $(count) == "$base4" ]] || fail "no clean under the real launcher: $out ($(count))"
 
 # 5: after a refresh (rsync --delete from base) the record is gone and taken again
 if command -v rsync >/dev/null; then

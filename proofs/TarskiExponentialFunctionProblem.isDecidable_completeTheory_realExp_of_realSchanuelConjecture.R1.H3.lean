@@ -1,5 +1,13 @@
 import OMAReductions.R_TarskiExponentialFunctionProblem_isDecidable_completeTheory_realExp_of_realSchanuelConjecture_R1
 import Mathlib.Computability.Primrec.List
+open Bool renaming and_eq_true → 𝒝,and_self → 𝒦,or_eq_true → 𝒧,true_and → 𝒪,or_eq_false_iff → 𝒷,eq_iff_iff → 𝓈,and_true → 𝓊,not_eq_false' → 𝓔,false_eq_true → 𝓖,eq_false_iff → 𝓗,and_assoc → 𝓚,not → 𝓢,and → 𝓣
+open Finset renaming mem_toList → 𝓑,mem_erase → 𝓓
+open Function renaming update → 𝒩,iterate_succ_apply → 𝒱,iterate_add_apply → 𝒶,iterate_succ_apply' → 𝒽,update_of_ne → 𝓄,update_comm → 𝓋,Injective → 𝓎,update_self → 𝓥,update_idem → 𝓦,iterate_zero → 𝓧
+open List renaming mem_cons → 𝒠,mem_map_of_mem → 𝒢,any_eq_true → 𝒤,range → 𝒨,getElem?_range → 𝒬,map_cons → 𝒭,getElem?_map → 𝒯,finRange_zero → 𝒲,map_nil → 𝒳,append_nil → 𝒵,getD → 𝒸,flatMap_nil → 𝒹,finRange_succ → 𝒻,mem_map → 𝒼,cons → 𝒿,flatMap_cons → 𝓁,append_assoc → 𝓂,cons_append → 𝓃,map_append → 𝓆,foldl_cons → 𝓇,all_cons → 𝓉,mem_cons_of_mem → 𝓏,getD_eq_getElem → 𝓐,mem_singleton → 𝓒,all_eq_true → 𝓘,mem_append → 𝓙,append → 𝓡,reverse_reverse → 𝓪,reverse_append → 𝓫,nil_append → 𝓬,mem_singleton_self → 𝓭,mem_range → 𝓮,mem_iff_getElem → 𝓯,mem_cons_self → 𝓰,mem_append_right → 𝓱,mem_append_left → 𝓲,map_map → 𝓳,isEmpty_nil → 𝓴,getElem_mem → 𝓵,getElem?_eq_none → 𝓶,any_cons → 𝓷
+open Nat renaming pair → 𝒜,unpair_right_le → 𝒞,add_sub_cancel → 𝒡,unpair_pair → 𝒣,unpair_left_le → 𝒥,pair_unpair → 𝒰,strong_induction_on → 𝓅,rfind → 𝓌,rfind_dom → 𝓛,succ_pos → 𝓜,ne_of_lt → 𝓠
+open Option renaming map_eq_some_iff → 𝒴,isSome_iff_exists → 𝒺
+open Option.some renaming injEq → 𝒾,inj → 𝓍
+
 
 /-!
 # Effective first-order completeness and recursively enumerable proof search
@@ -99,7 +107,7 @@ lemma OTerm.hasFVar_eq_false_of_le (t : OTerm) {v : ℕ} (hv : t.maxFVar ≤ v) 
   induction t with
   | fvar w =>
     simp only [maxFVar] at hv
-    simp [hasFVar, Nat.ne_of_lt (by omega : w < v)]
+    simp [hasFVar, 𝓠 (by omega : w < v)]
   | bvar _ | zero | one => rfl
   | neg t ih | exp t ih => exact ih hv
   | add t₁ t₂ ih₁ ih₂ | mul t₁ t₂ ih₁ ih₂ =>
@@ -145,12 +153,12 @@ lemma OTerm.bvarsSub_substB {t u : OTerm} {k : ℕ} {bound : List ℕ}
     | bvar _ => simp [noBVar] at hu
     | neg t ih | exp t ih => exact ih hu
     | add t₁ t₂ ih₁ ih₂ | mul t₁ t₂ ih₁ ih₂ =>
-      simp only [noBVar, Bool.and_eq_true] at hu
+      simp only [noBVar, 𝒝] at hu
       exact ⟨ih₁ hu.1, ih₂ hu.2⟩
   induction t with
   | fvar _ | zero | one => trivial
   | bvar j =>
-    simp only [bvarsSub, List.mem_cons] at ht
+    simp only [bvarsSub, 𝒠] at ht
     simp only [substB]
     split_ifs with h
     · exact huB bound
@@ -169,14 +177,14 @@ def OTerm.isBounded (k : ℕ) : OTerm → Bool
   | .mul t₁ t₂ => t₁.isBounded k && t₂.isBounded k
 
 lemma OTerm.bvarsSub_range_of_isBounded {t : OTerm} {k : ℕ} (h : t.isBounded k = true) :
-    t.bvarsSub (List.range k) := by
+    t.bvarsSub (𝒨 k) := by
   induction t with
   | fvar _ => simp [isBounded] at h
   | bvar i => simp [isBounded, bvarsSub] at h ⊢; exact h
   | zero | one => trivial
   | neg t ih | exp t ih => exact ih h
   | add t₁ t₂ ih₁ ih₂ | mul t₁ t₂ ih₁ ih₂ =>
-    simp only [isBounded, Bool.and_eq_true] at h
+    simp only [isBounded, 𝒝] at h
     exact ⟨ih₁ h.1, ih₂ h.2⟩
 
 def OForm.size : OForm → ℕ
@@ -250,7 +258,7 @@ lemma OForm.closedAt_mono {φ : OForm} {b₁ b₂ : List ℕ}
   | all m φ ih =>
     apply ih _ hc
     intro x hx
-    simp only [List.mem_cons] at hx ⊢
+    simp only [𝒠] at hx ⊢
     exact hx.imp id (h x)
 
 lemma OForm.closedAt_substB {φ : OForm} {k : ℕ} {u : OTerm} {bound : List ℕ}
@@ -266,13 +274,13 @@ lemma OForm.closedAt_substB {φ : OForm} {k : ℕ} {u : OTerm} {bound : List ℕ
     split_ifs with hmk
     · change φ.closedAt (m :: bound)
       refine closedAt_mono (fun x hx => ?_) hφ
-      simp only [List.mem_cons] at hx ⊢
+      simp only [𝒠] at hx ⊢
       rcases hx with h1 | h2 | hx
       · exact Or.inl h1
       · exact Or.inl (h2.trans hmk.symm)
       · exact Or.inr hx
     · refine ih (closedAt_mono (fun x hx => ?_) hφ)
-      simp only [List.mem_cons] at hx ⊢
+      simp only [𝒠] at hx ⊢
       tauto
 
 def OForm.isBounded (k : ℕ) : OForm → Bool
@@ -283,21 +291,21 @@ def OForm.isBounded (k : ℕ) : OForm → Bool
   | .all m φ => decide (m = k) && φ.isBounded (k + 1)
 
 lemma OForm.closedAt_range_of_isBounded {φ : OForm} {k : ℕ} (h : φ.isBounded k = true) :
-    φ.closedAt (List.range k) := by
+    φ.closedAt (𝒨 k) := by
   induction φ generalizing k with
   | bot => trivial
   | eq t₁ t₂ | le t₁ t₂ =>
-    simp only [isBounded, Bool.and_eq_true] at h
+    simp only [isBounded, 𝒝] at h
     exact ⟨OTerm.bvarsSub_range_of_isBounded h.1, OTerm.bvarsSub_range_of_isBounded h.2⟩
   | imp φ ψ ih₁ ih₂ =>
-    simp only [isBounded, Bool.and_eq_true] at h
+    simp only [isBounded, 𝒝] at h
     exact ⟨ih₁ h.1, ih₂ h.2⟩
   | all m φ ih =>
-    simp only [isBounded, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [isBounded, 𝒝, decide_eq_true_eq] at h
     rcases h with ⟨rfl, hφ⟩
-    change φ.closedAt (m :: List.range m)
+    change φ.closedAt (m :: 𝒨 m)
     refine closedAt_mono (fun x hx => ?_) (ih hφ)
-    simp only [List.mem_range, List.mem_cons] at hx ⊢
+    simp only [𝓮, 𝒠] at hx ⊢
     omega
 
 /- ### Semantics of `OTerm` and `OForm` -/
@@ -317,7 +325,7 @@ def OForm.Realize (M : Type*) [L.Structure M] (ρ σ : ℕ → M) : OForm → Pr
   | .eq t₁ t₂ => t₁.eval M ρ σ = t₂.eval M ρ σ
   | .le t₁ t₂ => Structure.RelMap (L := L) rLe ![t₁.eval M ρ σ, t₂.eval M ρ σ]
   | .imp φ ψ => φ.Realize M ρ σ → ψ.Realize M ρ σ
-  | .all k φ => ∀ x : M, φ.Realize M ρ (Function.update σ k x)
+  | .all k φ => ∀ x : M, φ.Realize M ρ (𝒩 σ k x)
 
 lemma OTerm.eval_noBVar {M : Type*} [L.Structure M] (ρ σ₁ σ₂ : ℕ → M) {t : OTerm}
     (ht : t.noBVar = true) : t.eval M ρ σ₁ = t.eval M ρ σ₂ := by
@@ -326,25 +334,25 @@ lemma OTerm.eval_noBVar {M : Type*} [L.Structure M] (ρ σ₁ σ₂ : ℕ → M)
   | bvar _ => simp [noBVar] at ht
   | neg t ih | exp t ih => simp [eval, ih ht]
   | add t₁ t₂ ih₁ ih₂ | mul t₁ t₂ ih₁ ih₂ =>
-    simp only [noBVar, Bool.and_eq_true] at ht
+    simp only [noBVar, 𝒝] at ht
     simp [eval, ih₁ ht.1, ih₂ ht.2]
 
 lemma OTerm.eval_substB {M : Type*} [L.Structure M] (ρ σ : ℕ → M) {t u : OTerm} {k : ℕ}
     (hu : u.noBVar = true) :
-    (t.substB k u).eval M ρ σ = t.eval M ρ (Function.update σ k (u.eval M ρ σ)) := by
+    (t.substB k u).eval M ρ σ = t.eval M ρ (𝒩 σ k (u.eval M ρ σ)) := by
   induction t with
   | fvar _ | zero | one => rfl
   | bvar j =>
     simp only [substB]
     by_cases hjk : j = k
     · subst hjk; simp [eval]
-    · simp [hjk, eval, Function.update_of_ne hjk]
+    · simp [hjk, eval, 𝓄 hjk]
   | neg t ih | exp t ih => simp [substB, eval, ih]
   | add t₁ t₂ ih₁ ih₂ | mul t₁ t₂ ih₁ ih₂ => simp [substB, eval, ih₁, ih₂]
 
 lemma OForm.realize_substB {M : Type*} [L.Structure M] (ρ σ : ℕ → M) {φ : OForm} {u : OTerm}
     {k : ℕ} (hu : u.noBVar = true) :
-    (φ.substB k u).Realize M ρ σ ↔ φ.Realize M ρ (Function.update σ k (u.eval M ρ σ)) := by
+    (φ.substB k u).Realize M ρ σ ↔ φ.Realize M ρ (𝒩 σ k (u.eval M ρ σ)) := by
   induction φ generalizing σ with
   | bot => rfl
   | eq t₁ t₂ => simp [substB, Realize, OTerm.eval_substB _ _ hu]
@@ -354,47 +362,45 @@ lemma OForm.realize_substB {M : Type*} [L.Structure M] (ρ σ : ℕ → M) {φ :
     simp only [substB]
     split_ifs with hmk
     · subst hmk
-      simp only [Realize, Function.update_idem]
+      simp only [Realize, 𝓦]
     · simp only [Realize]
       constructor
       · intro h x
-        have hx := (ih (Function.update σ m x)).mp (h x)
-        rw [OTerm.eval_noBVar ρ (Function.update σ m x) σ hu,
-          Function.update_comm hmk] at hx
+        have hx := (ih (𝒩 σ m x)).mp (h x)
+        rw [OTerm.eval_noBVar ρ (𝒩 σ m x) σ hu, 𝓋 hmk] at hx
         exact hx
       · intro h x
-        apply (ih (Function.update σ m x)).mpr
-        rw [OTerm.eval_noBVar ρ (Function.update σ m x) σ hu,
-          Function.update_comm hmk]
+        apply (ih (𝒩 σ m x)).mpr
+        rw [OTerm.eval_noBVar ρ (𝒩 σ m x) σ hu, 𝓋 hmk]
         exact h x
 
 lemma OTerm.eval_update_fvar {M : Type*} [L.Structure M] (ρ σ : ℕ → M) {t : OTerm} {v : ℕ}
     {x : M} (hv : t.hasFVar v = false) :
-    t.eval M (Function.update ρ v x) σ = t.eval M ρ σ := by
+    t.eval M (𝒩 ρ v x) σ = t.eval M ρ σ := by
   induction t with
   | fvar w =>
     simp only [hasFVar, decide_eq_false_iff_not] at hv
-    simp [eval, Function.update_of_ne hv]
+    simp [eval, 𝓄 hv]
   | bvar _ | zero | one => rfl
   | neg t ih | exp t ih => simp [eval, ih hv]
   | add t₁ t₂ ih₁ ih₂ | mul t₁ t₂ ih₁ ih₂ =>
-    simp only [hasFVar, Bool.or_eq_false_iff] at hv
+    simp only [hasFVar, 𝒷] at hv
     simp [eval, ih₁ hv.1, ih₂ hv.2]
 
 lemma OForm.realize_update_fvar {M : Type*} [L.Structure M] (ρ σ : ℕ → M) {φ : OForm} {v : ℕ}
     {x : M} (hv : φ.hasFVar v = false) :
-    φ.Realize M (Function.update ρ v x) σ ↔ φ.Realize M ρ σ := by
+    φ.Realize M (𝒩 ρ v x) σ ↔ φ.Realize M ρ σ := by
   induction φ generalizing σ with
   | bot => rfl
   | eq t₁ t₂ | le t₁ t₂ =>
-    simp only [hasFVar, Bool.or_eq_false_iff] at hv
+    simp only [hasFVar, 𝒷] at hv
     simp [Realize, OTerm.eval_update_fvar _ _ hv.1, OTerm.eval_update_fvar _ _ hv.2]
   | imp φ ψ ih₁ ih₂ =>
-    simp only [hasFVar, Bool.or_eq_false_iff] at hv
+    simp only [hasFVar, 𝒷] at hv
     simp [Realize, ih₁ _ hv.1, ih₂ _ hv.2]
   | all m φ ih =>
     simp only [Realize]
-    exact forall_congr' fun y => ih (Function.update σ m y) hv
+    exact forall_congr' fun y => ih (𝒩 σ m y) hv
 
 /- ### Exact bridge with `Language.orderedExpField` -/
 
@@ -458,25 +464,25 @@ def toTerm {k : ℕ} : (t : OTerm) → t.isBounded k = true → L.Term (Empty �
   | .neg t, h => .func fNeg ![toTerm t h]
   | .exp t, h => .func fExp ![toTerm t h]
   | .add t₁ t₂, h =>
-    .func fAdd ![toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1,
-                 toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2]
+    .func fAdd ![toTerm t₁ (𝒝 _ _ |>.mp h).1,
+                 toTerm t₂ (𝒝 _ _ |>.mp h).2]
   | .mul t₁ t₂, h =>
-    .func fMul ![toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1,
-                 toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2]
+    .func fMul ![toTerm t₁ (𝒝 _ _ |>.mp h).1,
+                 toTerm t₂ (𝒝 _ _ |>.mp h).2]
 
 def toBF : ∀ {k : ℕ} (φ : OForm), φ.isBounded k = true → L.BoundedFormula Empty k
   | _, .bot, _ => .falsum
   | _, .eq t₁ t₂, h =>
-    .equal (toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1)
-           (toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2)
+    .equal (toTerm t₁ (𝒝 _ _ |>.mp h).1)
+           (toTerm t₂ (𝒝 _ _ |>.mp h).2)
   | _, .le t₁ t₂, h =>
-    .rel rLe ![toTerm t₁ (Bool.and_eq_true _ _ |>.mp h).1,
-               toTerm t₂ (Bool.and_eq_true _ _ |>.mp h).2]
+    .rel rLe ![toTerm t₁ (𝒝 _ _ |>.mp h).1,
+               toTerm t₂ (𝒝 _ _ |>.mp h).2]
   | _, .imp φ ψ, h =>
-    .imp (toBF φ (Bool.and_eq_true _ _ |>.mp h).1)
-         (toBF ψ (Bool.and_eq_true _ _ |>.mp h).2)
+    .imp (toBF φ (𝒝 _ _ |>.mp h).1)
+         (toBF ψ (𝒝 _ _ |>.mp h).2)
   | _, .all _ φ, h =>
-    .all (toBF φ (Bool.and_eq_true _ _ |>.mp h).2)
+    .all (toBF φ (𝒝 _ _ |>.mp h).2)
 
 lemma fromTerm_toTerm {k : ℕ} (t : OTerm) (h : t.isBounded k = true) :
     fromTerm (toTerm t h) = t := by
@@ -501,7 +507,7 @@ lemma fromBF_toBF {k : ℕ} (φ : OForm) (h : φ.isBounded k = true) :
   | imp φ ψ ih₁ ih₂ => simp [toBF, fromBF, ih₁, ih₂]
   | all m φ ih =>
     have hm : m = k := by
-      simp only [OForm.isBounded, Bool.and_eq_true, decide_eq_true_eq] at h
+      simp only [OForm.isBounded, 𝒝, decide_eq_true_eq] at h
       exact h.1
     subst hm
     simp [toBF, fromBF, ih]
@@ -588,11 +594,11 @@ lemma fromBF_realize {M : Type*} [L.Structure M] (ρ σ : ℕ → M) {k : ℕ}
     simp [fromBF, OForm.Realize, BoundedFormula.realize_imp, ih₁ σ xs hσ, ih₂ σ xs hσ]
   | @all k φ ih =>
     simp only [fromBF, OForm.Realize, BoundedFormula.realize_all]
-    refine forall_congr' fun x => ih (Function.update σ k x) (Fin.snoc xs x) fun i => ?_
+    refine forall_congr' fun x => ih (𝒩 σ k x) (Fin.snoc xs x) fun i => ?_
     by_cases hi : i.val < k
-    · have hne : i.val ≠ k := Nat.ne_of_lt hi
+    · have hne : i.val ≠ k := 𝓠 hi
       have hcast : i = (⟨i.val, hi⟩ : Fin k).castSucc := rfl
-      rw [Function.update_of_ne hne, hcast, Fin.snoc_castSucc]
+      rw [𝓄 hne, hcast, Fin.snoc_castSucc]
       exact hσ ⟨i.val, hi⟩
     · have heq : i.val = k := by omega
       have hlast : i = Fin.last k := Fin.ext heq
@@ -653,84 +659,84 @@ lemma SeqProv.sound {Γ Δ : List OForm} (h : SeqProv Γ Δ)
   | botL h1 => exact False.elim (hΓ _ h1)
   | impL h1 _ _ ih1 ih2 =>
     obtain ⟨χ, hχ, hχR⟩ := ih1 ρ hΓ
-    rcases List.mem_cons.mp hχ with rfl | hχ'
+    rcases 𝒠.mp hχ with rfl | hχ'
     · exact ih2 ρ (fun ψ hψ => by
-        rcases List.mem_cons.mp hψ with rfl | hψ'
+        rcases 𝒠.mp hψ with rfl | hψ'
         · exact hΓ _ h1 hχR
         · exact hΓ _ hψ')
     · exact ⟨χ, hχ', hχR⟩
   | @impR Γ Δ φ ψ h1 _ ih =>
     by_cases hφ : φ.Realize M ρ σ
     · obtain ⟨χ, hχ, hχR⟩ := ih ρ (fun ψ hψ => by
-        rcases List.mem_cons.mp hψ with rfl | hψ'
+        rcases 𝒠.mp hψ with rfl | hψ'
         · exact hφ
         · exact hΓ _ hψ')
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨_, h1, fun _ => hχR⟩
       · exact ⟨χ, hχ', hχR⟩
     · exact ⟨_, h1, fun h => False.elim (hφ h)⟩
   | allL h1 ht _ ih =>
     apply ih ρ
     intro ψ hψ
-    rcases List.mem_cons.mp hψ with rfl | hψ'
+    rcases 𝒠.mp hψ with rfl | hψ'
     · exact (OForm.realize_substB ρ σ ht).mpr (hΓ _ h1 _)
     · exact hΓ _ hψ'
   | @allR Γ Δ k φ v h1 hfvΓ hfvΔ _ ih =>
     by_contra hno
     push Not at hno
-    have hall : ¬ ∀ x : M, φ.Realize M ρ (Function.update σ k x) := hno _ h1
+    have hall : ¬ ∀ x : M, φ.Realize M ρ (𝒩 σ k x) := hno _ h1
     push Not at hall
     obtain ⟨x, hx⟩ := hall
-    obtain ⟨χ, hχ, hχR⟩ := ih (Function.update ρ v x) (fun ψ hψ =>
+    obtain ⟨χ, hχ, hχR⟩ := ih (𝒩 ρ v x) (fun ψ hψ =>
       (OForm.realize_update_fvar ρ σ (hfvΓ ψ hψ)).mpr (hΓ ψ hψ))
-    rcases List.mem_cons.mp hχ with rfl | hχ'
-    · have hsub := (OForm.realize_substB (Function.update ρ v x) σ rfl).mp hχR
-      simp only [OTerm.eval, Function.update_self] at hsub
+    rcases 𝒠.mp hχ with rfl | hχ'
+    · have hsub := (OForm.realize_substB (𝒩 ρ v x) σ rfl).mp hχR
+      simp only [OTerm.eval, 𝓥] at hsub
       have hφfv : φ.hasFVar v = false := hfvΔ (.all k φ) h1
-      exact hx ((OForm.realize_update_fvar ρ (Function.update σ k x) hφfv).mp hsub)
+      exact hx ((OForm.realize_update_fvar ρ (𝒩 σ k x) hφfv).mp hsub)
     · exact hno χ hχ' ((OForm.realize_update_fvar ρ σ (hfvΔ χ hχ')).mp hχR)
   | eqRefl _ _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · exact rfl
       · exact hΓ _ hψ')
   | eqSymm h1 _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · exact (hΓ _ h1).symm
       · exact hΓ _ hψ')
   | eqTrans h1 h2 _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · exact (hΓ _ h1).trans (hΓ _ h2)
       · exact hΓ _ hψ')
   | congNeg h1 _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · change Structure.funMap (L := L) fNeg ![_] = Structure.funMap (L := L) fNeg ![_]
         rw [show _ = _ from hΓ _ h1]
       · exact hΓ _ hψ')
   | congExp h1 _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · change Structure.funMap (L := L) fExp ![_] = Structure.funMap (L := L) fExp ![_]
         rw [show _ = _ from hΓ _ h1]
       · exact hΓ _ hψ')
   | congAdd h1 h2 _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · change Structure.funMap (L := L) fAdd ![_, _] = Structure.funMap (L := L) fAdd ![_, _]
         rw [show _ = _ from hΓ _ h1, show _ = _ from hΓ _ h2]
       · exact hΓ _ hψ')
   | congMul h1 h2 _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · change Structure.funMap (L := L) fMul ![_, _] = Structure.funMap (L := L) fMul ![_, _]
         rw [show _ = _ from hΓ _ h1, show _ = _ from hΓ _ h2]
       · exact hΓ _ hψ')
   | congLe h1 h2 h3 _ ih =>
     exact ih ρ (fun ψ hψ => by
-      rcases List.mem_cons.mp hψ with rfl | hψ'
+      rcases 𝒠.mp hψ with rfl | hψ'
       · change Structure.RelMap (L := L) rLe ![_, _]
         rw [← show _ = _ from hΓ _ h1, ← show _ = _ from hΓ _ h2]
         exact hΓ _ h3
@@ -739,30 +745,30 @@ lemma SeqProv.sound {Γ Δ : List OForm} (h : SeqProv Γ Δ)
 /- ### Strict-subterm `ℕ` codes for `OTerm` and `OForm` (used both for enumeration and Primrec) -/
 
 def encT : OTerm → ℕ
-  | .fvar v => Nat.pair 0 v + 1
-  | .bvar k => Nat.pair 1 k + 1
-  | .zero => Nat.pair 2 0 + 1
-  | .one => Nat.pair 3 0 + 1
-  | .neg t => Nat.pair 4 (encT t) + 1
-  | .exp t => Nat.pair 5 (encT t) + 1
-  | .add t₁ t₂ => Nat.pair 6 (Nat.pair (encT t₁) (encT t₂)) + 1
-  | .mul t₁ t₂ => Nat.pair 7 (Nat.pair (encT t₁) (encT t₂)) + 1
+  | .fvar v => 𝒜 0 v + 1
+  | .bvar k => 𝒜 1 k + 1
+  | .zero => 𝒜 2 0 + 1
+  | .one => 𝒜 3 0 + 1
+  | .neg t => 𝒜 4 (encT t) + 1
+  | .exp t => 𝒜 5 (encT t) + 1
+  | .add t₁ t₂ => 𝒜 6 (𝒜 (encT t₁) (encT t₂)) + 1
+  | .mul t₁ t₂ => 𝒜 7 (𝒜 (encT t₁) (encT t₂)) + 1
 
 def encF : OForm → ℕ
-  | .bot => Nat.pair 0 0 + 1
-  | .eq t₁ t₂ => Nat.pair 1 (Nat.pair (encT t₁) (encT t₂)) + 1
-  | .le t₁ t₂ => Nat.pair 2 (Nat.pair (encT t₁) (encT t₂)) + 1
-  | .imp φ ψ => Nat.pair 3 (Nat.pair (encF φ) (encF ψ)) + 1
-  | .all k φ => Nat.pair 4 (Nat.pair k (encF φ)) + 1
+  | .bot => 𝒜 0 0 + 1
+  | .eq t₁ t₂ => 𝒜 1 (𝒜 (encT t₁) (encT t₂)) + 1
+  | .le t₁ t₂ => 𝒜 2 (𝒜 (encT t₁) (encT t₂)) + 1
+  | .imp φ ψ => 𝒜 3 (𝒜 (encF φ) (encF ψ)) + 1
+  | .all k φ => 𝒜 4 (𝒜 k (encF φ)) + 1
 
 lemma encT_pos (t : OTerm) : 0 < encT t := by
-  cases t <;> exact Nat.succ_pos _
+  cases t <;> exact 𝓜 _
 
 lemma encF_pos (φ : OForm) : 0 < encF φ := by
-  cases φ <;> exact Nat.succ_pos _
+  cases φ <;> exact 𝓜 _
 
-lemma pair_add_ge (a b : ℕ) : a + b ≤ Nat.pair a b := by
-  unfold Nat.pair
+lemma pair_add_ge (a b : ℕ) : a + b ≤ 𝒜 a b := by
+  unfold 𝒜
   split_ifs with h
   · nlinarith
   · nlinarith
@@ -774,12 +780,12 @@ lemma encF_ge_size (φ : OForm) : φ.size ≤ encF φ := by
   | le _ _ => simp [OForm.size, encF]
   | imp φ ψ ih₁ ih₂ =>
     simp only [OForm.size, encF]
-    have h1 := pair_add_ge 3 (Nat.pair (encF φ) (encF ψ))
+    have h1 := pair_add_ge 3 (𝒜 (encF φ) (encF ψ))
     have h2 := pair_add_ge (encF φ) (encF ψ)
     omega
   | all k φ ih =>
     simp only [OForm.size, encF]
-    have h1 := pair_add_ge 4 (Nat.pair k (encF φ))
+    have h1 := pair_add_ge 4 (𝒜 k (encF φ))
     have h2 := pair_add_ge k (encF φ)
     omega
 
@@ -788,7 +794,7 @@ def decT (n : ℕ) : Option OTerm :=
   else
     let p := (n - 1).unpair
     have hp2 : p.2 < n := by
-      have : p.2 ≤ n - 1 := Nat.unpair_right_le (n - 1)
+      have : p.2 ≤ n - 1 := 𝒞 (n - 1)
       omega
     match p.1 with
     | 0 => some (.fvar p.2)
@@ -798,14 +804,14 @@ def decT (n : ℕ) : Option OTerm :=
     | 4 => (decT p.2).map .neg
     | 5 => (decT p.2).map .exp
     | 6 =>
-      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
       match decT p.2.unpair.1, decT p.2.unpair.2 with
       | some t₁, some t₂ => some (.add t₁ t₂)
       | _, _ => none
     | 7 =>
-      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
       match decT p.2.unpair.1, decT p.2.unpair.2 with
       | some t₁, some t₂ => some (.mul t₁ t₂)
       | _, _ => none
@@ -823,22 +829,22 @@ lemma decT_encT (t : OTerm) : decT (encT t) = some t := by
   | add t₁ t₂ ih₁ ih₂ => rw [encT, decT]; simp [ih₁, ih₂]
   | mul t₁ t₂ ih₁ ih₂ => rw [encT, decT]; simp [ih₁, ih₂]
 
-lemma encT_injective : Function.Injective encT := fun a b h => by
+lemma encT_injective : 𝓎 encT := fun a b h => by
   have := congrArg decT h
   rw [decT_encT, decT_encT] at this
-  exact Option.some.inj this
+  exact 𝓍 this
 
 lemma encT_decT {n : ℕ} {t : OTerm} (h : decT n = some t) : encT t = n := by
-  induction n using Nat.strong_induction_on generalizing t with
+  induction n using 𝓅 generalizing t with
   | h n ih =>
     rw [decT] at h
     by_cases hn : n = 0
     · simp [hn] at h
     · simp only [dif_neg hn] at h
       set p := (n - 1).unpair with hp
-      have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-      have hpair : Nat.pair p.1 p.2 + 1 = n := by
-        rw [hp, Nat.pair_unpair]; omega
+      have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+      have hpair : 𝒜 p.1 p.2 + 1 = n := by
+        rw [hp, 𝒰]; omega
       rcases h1 : p.1 with _ | _ | _ | _ | _ | _ | _ | _ | k
       · simp [h1] at h; subst h; simpa [encT, h1] using hpair
       · simp [h1] at h; subst h; simpa [encT, h1] using hpair
@@ -849,8 +855,8 @@ lemma encT_decT {n : ℕ} {t : OTerm} (h : decT n = some t) : encT t = n := by
       · simp [h1] at h; rcases h with ⟨u, hu, rfl⟩
         rw [encT, ih p.2 hp2 hu]; simpa [h1] using hpair
       · simp only [h1] at h
-        have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+        have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
         cases hA : decT p.2.unpair.1 with
         | none => simp [hA] at h
         | some t₁ =>
@@ -858,11 +864,11 @@ lemma encT_decT {n : ℕ} {t : OTerm} (h : decT n = some t) : encT t = n := by
           | none => simp [hA, hB] at h
           | some t₂ =>
             simp [hA, hB] at h; subst h
-            rw [encT, ih _ ha hA, ih _ hb hB, Nat.pair_unpair]
+            rw [encT, ih _ ha hA, ih _ hb hB, 𝒰]
             simpa [h1] using hpair
       · simp only [h1] at h
-        have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+        have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
         cases hA : decT p.2.unpair.1 with
         | none => simp [hA] at h
         | some t₁ =>
@@ -870,7 +876,7 @@ lemma encT_decT {n : ℕ} {t : OTerm} (h : decT n = some t) : encT t = n := by
           | none => simp [hA, hB] at h
           | some t₂ =>
             simp [hA, hB] at h; subst h
-            rw [encT, ih _ ha hA, ih _ hb hB, Nat.pair_unpair]
+            rw [encT, ih _ ha hA, ih _ hb hB, 𝒰]
             simpa [h1] using hpair
       · simp [h1] at h
 
@@ -879,7 +885,7 @@ def decF (n : ℕ) : Option OForm :=
   else
     let p := (n - 1).unpair
     have hp2 : p.2 < n := by
-      have : p.2 ≤ n - 1 := Nat.unpair_right_le (n - 1)
+      have : p.2 ≤ n - 1 := 𝒞 (n - 1)
       omega
     match p.1 with
     | 0 => if p.2 = 0 then some .bot else none
@@ -892,13 +898,13 @@ def decF (n : ℕ) : Option OForm :=
       | some t₁, some t₂ => some (.le t₁ t₂)
       | _, _ => none
     | 3 =>
-      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
       match decF p.2.unpair.1, decF p.2.unpair.2 with
       | some φ, some ψ => some (.imp φ ψ)
       | _, _ => none
     | 4 =>
-      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
       (decF p.2.unpair.2).map (.all p.2.unpair.1)
     | _ => none
 termination_by n
@@ -911,22 +917,22 @@ lemma decF_encF (φ : OForm) : decF (encF φ) = some φ := by
   | imp φ ψ ih₁ ih₂ => rw [encF, decF]; simp [ih₁, ih₂]
   | all k φ ih => rw [encF, decF]; simp [ih]
 
-lemma encF_injective : Function.Injective encF := fun a b h => by
+lemma encF_injective : 𝓎 encF := fun a b h => by
   have := congrArg decF h
   rw [decF_encF, decF_encF] at this
-  exact Option.some.inj this
+  exact 𝓍 this
 
 lemma encF_decF {n : ℕ} {φ : OForm} (h : decF n = some φ) : encF φ = n := by
-  induction n using Nat.strong_induction_on generalizing φ with
+  induction n using 𝓅 generalizing φ with
   | h n ih =>
     rw [decF] at h
     by_cases hn : n = 0
     · simp [hn] at h
     · simp only [dif_neg hn] at h
       set p := (n - 1).unpair with hp
-      have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-      have hpair : Nat.pair p.1 p.2 + 1 = n := by
-        rw [hp, Nat.pair_unpair]; omega
+      have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+      have hpair : 𝒜 p.1 p.2 + 1 = n := by
+        rw [hp, 𝒰]; omega
       rcases h1 : p.1 with _ | _ | _ | _ | _ | k
       · simp [h1] at h; rcases h with ⟨h0, rfl⟩; simpa [encF, h1, h0] using hpair
       · simp only [h1] at h
@@ -937,7 +943,7 @@ lemma encF_decF {n : ℕ} {φ : OForm} (h : decF n = some φ) : encF φ = n := b
           | none => simp [hA, hB] at h
           | some t₂ =>
             simp [hA, hB] at h; subst h
-            rw [encF, encT_decT hA, encT_decT hB, Nat.pair_unpair]
+            rw [encF, encT_decT hA, encT_decT hB, 𝒰]
             simpa [h1] using hpair
       · simp only [h1] at h
         cases hA : decT p.2.unpair.1 with
@@ -947,11 +953,11 @@ lemma encF_decF {n : ℕ} {φ : OForm} (h : decF n = some φ) : encF φ = n := b
           | none => simp [hA, hB] at h
           | some t₂ =>
             simp [hA, hB] at h; subst h
-            rw [encF, encT_decT hA, encT_decT hB, Nat.pair_unpair]
+            rw [encF, encT_decT hA, encT_decT hB, 𝒰]
             simpa [h1] using hpair
       · simp only [h1] at h
-        have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+        have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
         cases hA : decF p.2.unpair.1 with
         | none => simp [hA] at h
         | some φ₁ =>
@@ -959,12 +965,12 @@ lemma encF_decF {n : ℕ} {φ : OForm} (h : decF n = some φ) : encF φ = n := b
           | none => simp [hA, hB] at h
           | some φ₂ =>
             simp [hA, hB] at h; subst h
-            rw [encF, ih _ ha hA, ih _ hb hB, Nat.pair_unpair]
+            rw [encF, ih _ ha hA, ih _ hb hB, 𝒰]
             simpa [h1] using hpair
       · simp only [h1] at h
-        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+        have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
         simp at h; rcases h with ⟨ψ, hψ, rfl⟩
-        rw [encF, ih _ hb hψ, Nat.pair_unpair]
+        rw [encF, ih _ hb hψ, 𝒰]
         simpa [h1] using hpair
       · simp [h1] at h
 
@@ -1021,36 +1027,36 @@ def enumStep (n : ℕ) : HStep :=
 
 lemma enumStep_surj (s : HStep) : ∃ m : ℕ, enumStep m = s := by
   cases s with
-  | noop => exact ⟨Nat.pair 12 0, by simp [enumStep]⟩
-  | impL φ ψ => exact ⟨Nat.pair 0 (Nat.pair (encF φ) (encF ψ)), by simp [enumStep, decF_encF]⟩
-  | impR φ ψ => exact ⟨Nat.pair 1 (Nat.pair (encF φ) (encF ψ)), by simp [enumStep, decF_encF]⟩
+  | noop => exact ⟨𝒜 12 0, by simp [enumStep]⟩
+  | impL φ ψ => exact ⟨𝒜 0 (𝒜 (encF φ) (encF ψ)), by simp [enumStep, decF_encF]⟩
+  | impR φ ψ => exact ⟨𝒜 1 (𝒜 (encF φ) (encF ψ)), by simp [enumStep, decF_encF]⟩
   | allL k φ t =>
-    exact ⟨Nat.pair 2 (Nat.pair k (Nat.pair (encF φ) (encT t))),
+    exact ⟨𝒜 2 (𝒜 k (𝒜 (encF φ) (encT t))),
       by simp [enumStep, decF_encF, decT_encT]⟩
-  | allR k φ => exact ⟨Nat.pair 3 (Nat.pair k (encF φ)), by simp [enumStep, decF_encF]⟩
-  | eqRefl t => exact ⟨Nat.pair 4 (encT t), by simp [enumStep, decT_encT]⟩
+  | allR k φ => exact ⟨𝒜 3 (𝒜 k (encF φ)), by simp [enumStep, decF_encF]⟩
+  | eqRefl t => exact ⟨𝒜 4 (encT t), by simp [enumStep, decT_encT]⟩
   | eqSymm t₁ t₂ =>
-    exact ⟨Nat.pair 5 (Nat.pair (encT t₁) (encT t₂)), by simp [enumStep, decT_encT]⟩
+    exact ⟨𝒜 5 (𝒜 (encT t₁) (encT t₂)), by simp [enumStep, decT_encT]⟩
   | eqTrans t₁ t₂ t₃ =>
-    exact ⟨Nat.pair 6 (Nat.pair (encT t₁) (Nat.pair (encT t₂) (encT t₃))),
+    exact ⟨𝒜 6 (𝒜 (encT t₁) (𝒜 (encT t₂) (encT t₃))),
       by simp [enumStep, decT_encT]⟩
   | congNeg t₁ t₂ =>
-    exact ⟨Nat.pair 7 (Nat.pair (encT t₁) (encT t₂)), by simp [enumStep, decT_encT]⟩
+    exact ⟨𝒜 7 (𝒜 (encT t₁) (encT t₂)), by simp [enumStep, decT_encT]⟩
   | congExp t₁ t₂ =>
-    exact ⟨Nat.pair 8 (Nat.pair (encT t₁) (encT t₂)), by simp [enumStep, decT_encT]⟩
+    exact ⟨𝒜 8 (𝒜 (encT t₁) (encT t₂)), by simp [enumStep, decT_encT]⟩
   | congAdd t₁ s₁ t₂ s₂ =>
-    exact ⟨Nat.pair 9 (Nat.pair (Nat.pair (encT t₁) (encT s₁)) (Nat.pair (encT t₂) (encT s₂))),
+    exact ⟨𝒜 9 (𝒜 (𝒜 (encT t₁) (encT s₁)) (𝒜 (encT t₂) (encT s₂))),
       by simp [enumStep, decT_encT]⟩
   | congMul t₁ s₁ t₂ s₂ =>
-    exact ⟨Nat.pair 10 (Nat.pair (Nat.pair (encT t₁) (encT s₁)) (Nat.pair (encT t₂) (encT s₂))),
+    exact ⟨𝒜 10 (𝒜 (𝒜 (encT t₁) (encT s₁)) (𝒜 (encT t₂) (encT s₂))),
       by simp [enumStep, decT_encT]⟩
   | congLe t₁ s₁ t₂ s₂ =>
-    exact ⟨Nat.pair 11 (Nat.pair (Nat.pair (encT t₁) (encT s₁)) (Nat.pair (encT t₂) (encT s₂))),
+    exact ⟨𝒜 11 (𝒜 (𝒜 (encT t₁) (encT s₁)) (𝒜 (encT t₂) (encT s₂))),
       by simp [enumStep, decT_encT]⟩
 
 lemma exists_step_ge (s : HStep) (N : ℕ) : ∃ n ≥ N, enumStep n.unpair.1 = s := by
   obtain ⟨m, hm⟩ := enumStep_surj s
-  refine ⟨Nat.pair m N, Nat.right_le_pair m N, ?_⟩
+  refine ⟨𝒜 m N, Nat.right_le_pair m N, ?_⟩
   simp [hm]
 
 def freshVar (Γ Δ : List OForm) : ℕ :=
@@ -1069,15 +1075,15 @@ lemma freshVar_spec (Γ Δ : List OForm) :
       intro init
       obtain ⟨h1, h2⟩ := ih (max init a.maxFVar)
       refine ⟨le_trans (le_max_left _ _) h1, fun φ hφ => ?_⟩
-      rcases List.mem_cons.mp hφ with rfl | hφ'
+      rcases 𝒠.mp hφ with rfl | hφ'
       · exact le_trans (le_max_right _ _) h1
       · exact h2 φ hφ'
   have hall := (hfold (Γ ++ Δ) 0).2
   constructor
   · intro φ hφ
-    exact φ.hasFVar_eq_false_of_le (hall φ (List.mem_append_left Δ hφ))
+    exact φ.hasFVar_eq_false_of_le (hall φ (𝓲 Δ hφ))
   · intro φ hφ
-    exact φ.hasFVar_eq_false_of_le (hall φ (List.mem_append_right Γ hφ))
+    exact φ.hasFVar_eq_false_of_le (hall φ (𝓱 Γ hφ))
 
 open scoped Classical in
 noncomputable def satStep (s : HStep) (st : List OForm × List OForm) :
@@ -1215,12 +1221,12 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     · by_cases h2 : ¬ SeqProv Γ (φ :: Δ)
       · simp only [h1, h2, ↓reduceIte]
         refine ⟨hc1, fun χ hχ => ?_⟩
-        rcases List.mem_cons.mp hχ with rfl | hχ'
+        rcases 𝒠.mp hχ with rfl | hχ'
         · exact (hc1 _ h1).1
         · exact hc2 _ hχ'
       · simp only [h1, h2, ↓reduceIte]
         refine ⟨fun χ hχ => ?_, hc2⟩
-        rcases List.mem_cons.mp hχ with rfl | hχ'
+        rcases 𝒠.mp hχ with rfl | hχ'
         · exact (hc1 _ h1).2
         · exact hc1 _ hχ'
     · simp only [h1, ↓reduceIte]; exact ⟨hc1, hc2⟩
@@ -1228,10 +1234,10 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, fun χ hχ => ?_⟩
-      · rcases List.mem_cons.mp hχ with rfl | hχ'
+      · rcases 𝒠.mp hχ with rfl | hχ'
         · exact (hc2 _ h1).1
         · exact hc1 _ hχ'
-      · rcases List.mem_cons.mp hχ with rfl | hχ'
+      · rcases 𝒠.mp hχ with rfl | hχ'
         · exact (hc2 _ h1).2
         · exact hc2 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1239,7 +1245,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact OForm.closedAt_substB (hc1 _ h1.1) h1.2
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1247,7 +1253,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨hc1, fun χ hχ => ?_⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact OForm.closedAt_substB (hc2 _ h1) rfl
       · exact hc2 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1255,7 +1261,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · have ht := (OTerm.bvarsSub_nil_iff t).mpr h1
         exact ⟨ht, ht⟩
       · exact hc1 _ hχ'
@@ -1264,7 +1270,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨(hc1 _ h1).2, (hc1 _ h1).1⟩
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1272,7 +1278,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨(hc1 _ h1.1).1, (hc1 _ h1.2).2⟩
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1280,7 +1286,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨(hc1 _ h1).1, (hc1 _ h1).2⟩
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1288,7 +1294,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨(hc1 _ h1).1, (hc1 _ h1).2⟩
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1296,7 +1302,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨⟨(hc1 _ h1.1).1, (hc1 _ h1.2).1⟩, ⟨(hc1 _ h1.1).2, (hc1 _ h1.2).2⟩⟩
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1304,7 +1310,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨⟨(hc1 _ h1.1).1, (hc1 _ h1.2).1⟩, ⟨(hc1 _ h1.1).2, (hc1 _ h1.2).2⟩⟩
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1312,7 +1318,7 @@ lemma satStep_closed (s : HStep) (st : List OForm × List OForm)
     simp only [satStep]
     split_ifs with h1
     · refine ⟨fun χ hχ => ?_, hc2⟩
-      rcases List.mem_cons.mp hχ with rfl | hχ'
+      rcases 𝒠.mp hχ with rfl | hχ'
       · exact ⟨(hc1 _ h1.1).2, (hc1 _ h1.2.1).2⟩
       · exact hc1 _ hχ'
     · exact ⟨hc1, hc2⟩
@@ -1442,12 +1448,12 @@ theorem SeqProv.complete {Γ₀ Δ₀ : List OForm}
             (fun a b hab => Quotient.sound (hcongExp a.1 b.1 hab)) (v 0)
         | _, Sum.inl ringFunc.add =>
           Quotient.lift₂ (fun a b : ClosedTerm =>
-            (⟦⟨.add a.1 b.1, Bool.and_eq_true _ _ |>.mpr ⟨a.2, b.2⟩⟩⟧ : M))
+            (⟦⟨.add a.1 b.1, 𝒝 _ _ |>.mpr ⟨a.2, b.2⟩⟩⟧ : M))
             (fun a₁ b₁ a₂ b₂ ha hb => Quotient.sound (hcongAdd a₁.1 a₂.1 b₁.1 b₂.1 ha hb))
             (v 0) (v 1)
         | _, Sum.inl ringFunc.mul =>
           Quotient.lift₂ (fun a b : ClosedTerm =>
-            (⟦⟨.mul a.1 b.1, Bool.and_eq_true _ _ |>.mpr ⟨a.2, b.2⟩⟩⟧ : M))
+            (⟦⟨.mul a.1 b.1, 𝒝 _ _ |>.mpr ⟨a.2, b.2⟩⟩⟧ : M))
             (fun a₁ b₁ a₂ b₂ ha hb => Quotient.sound (hcongMul a₁.1 a₂.1 b₁.1 b₂.1 ha hb))
             (v 0) (v 1)
         | _, Sum.inr (Sum.inr r) => Empty.elim r
@@ -1479,11 +1485,11 @@ theorem SeqProv.complete {Γ₀ Δ₀ : List OForm}
       change Structure.funMap (L := L) fExp ![t.eval M ρ σ] = ⟦⟨.exp t, ht⟩⟧
       rw [ih ht]; rfl
     | add t₁ t₂ ih₁ ih₂ =>
-      simp only [OTerm.noBVar, Bool.and_eq_true] at ht
+      simp only [OTerm.noBVar, 𝒝] at ht
       change Structure.funMap (L := L) fAdd ![t₁.eval M ρ σ, t₂.eval M ρ σ] = _
       rw [ih₁ ht.1, ih₂ ht.2]; rfl
     | mul t₁ t₂ ih₁ ih₂ =>
-      simp only [OTerm.noBVar, Bool.and_eq_true] at ht
+      simp only [OTerm.noBVar, 𝒝] at ht
       change Structure.funMap (L := L) fMul ![t₁.eval M ρ σ, t₂.eval M ρ σ] = _
       rw [ih₁ ht.1, ih₂ ht.2]; rfl
   have himpL : ∀ φ ψ, OForm.imp φ ψ ∈ Γinf → φ ∈ Δinf ∨ ψ ∈ Γinf := by
@@ -1517,7 +1523,7 @@ theorem SeqProv.complete {Γ₀ Δ₀ : List OForm}
   have htruth : ∀ (sz : ℕ) (φ : OForm), φ.size = sz → φ.closedAt [] →
       (φ ∈ Γinf → φ.Realize M ρ σ) ∧ (φ ∈ Δinf → ¬ φ.Realize M ρ σ) := by
     intro sz
-    induction sz using Nat.strong_induction_on with
+    induction sz using 𝓅 with
     | h sz ih =>
       intro φ hsz hcl
       cases φ with
@@ -1593,7 +1599,7 @@ lemma models_iff_exists_seqProv (T : L.Theory) (φ : L.Sentence) :
     set Γ : List L.Sentence := (T0.erase φ.not).toList
     have hΓT : ∀ ψ ∈ Γ, ψ ∈ T := by
       intro ψ hψ
-      have h1 := Finset.mem_erase.mp (Finset.mem_toList.mp hψ)
+      have h1 := 𝓓.mp (𝓑.mp hψ)
       have h2 := hT0sub h1.2
       rcases h2 with hT | hneg
       · exact hT
@@ -1602,11 +1608,11 @@ lemma models_iff_exists_seqProv (T : L.Theory) (φ : L.Sentence) :
     by_contra hnp
     have hc1 : ∀ χ ∈ Γ.map fromBF, χ.closedAt [] := by
       intro χ hχ
-      obtain ⟨ψ, -, rfl⟩ := List.mem_map.mp hχ
+      obtain ⟨ψ, -, rfl⟩ := 𝒼.mp hχ
       exact OForm.closedAt_range_of_isBounded (fromBF_isBounded ψ)
     have hc2 : ∀ χ ∈ [fromBF φ], χ.closedAt [] := by
       intro χ hχ
-      rcases List.mem_singleton.mp hχ with rfl
+      rcases 𝓒.mp hχ with rfl
       exact OForm.closedAt_range_of_isBounded (fromBF_isBounded φ)
     obtain ⟨M, _, _, ρ, σ, hMΓ, hMφ⟩ := SeqProv.complete hc1 hc2 hnp
     have hMT0 : M ⊨ (T0 : L.Theory) := by
@@ -1615,9 +1621,9 @@ lemma models_iff_exists_seqProv (T : L.Theory) (φ : L.Sentence) :
       · subst heq
         rw [Sentence.realize_not]
         intro hφM
-        exact hMφ (fromBF φ) (List.mem_singleton_self _) ((fromSent_realize ρ σ φ).mpr hφM)
-      · have hψΓ : ψ ∈ Γ := Finset.mem_toList.mpr (Finset.mem_erase.mpr ⟨heq, hψ⟩)
-        exact (fromSent_realize ρ σ ψ).mp (hMΓ (fromBF ψ) (List.mem_map_of_mem hψΓ))
+        exact hMφ (fromBF φ) (𝓭 _) ((fromSent_realize ρ σ φ).mpr hφM)
+      · have hψΓ : ψ ∈ Γ := 𝓑.mpr (𝓓.mpr ⟨heq, hψ⟩)
+        exact (fromSent_realize ρ σ ψ).mp (hMΓ (fromBF ψ) (𝒢 hψΓ))
     exact hunsat (Theory.Model.isSatisfiable M)
   · rintro ⟨Γ, hΓT, hprov⟩
     rw [Theory.models_sentence_iff]
@@ -1626,10 +1632,10 @@ lemma models_iff_exists_seqProv (T : L.Theory) (φ : L.Sentence) :
     let σ : ℕ → M := fun _ => Classical.arbitrary M
     have hMΓ : ∀ χ ∈ Γ.map fromBF, χ.Realize M ρ σ := by
       intro χ hχ
-      obtain ⟨ψ, hψ, rfl⟩ := List.mem_map.mp hχ
+      obtain ⟨ψ, hψ, rfl⟩ := 𝒼.mp hχ
       exact (fromSent_realize ρ σ ψ).mpr (Theory.realize_sentence_of_mem T (hΓT ψ hψ))
     obtain ⟨χ, hχ, hχR⟩ := hprov.sound M ρ σ hMΓ
-    rcases List.mem_singleton.mp hχ with rfl
+    rcases 𝓒.mp hχ with rfl
     exact (fromSent_realize ρ σ φ).mp hχR
 
 /- ## Section 3: Forward encoding to Mathlib `BoundedFormula.listEncode` and flat traces -/
@@ -1647,9 +1653,9 @@ def tListEnc : OTerm → List ℕ
 def fListEnc (k : ℕ) : OForm → List ℕ
   | .bot => [4 * k + 11]
   | .eq t₁ t₂ =>
-    [2 * Nat.pair k (encode (tListEnc t₁)), 2 * Nat.pair k (encode (tListEnc t₂))]
+    [2 * 𝒜 k (encode (tListEnc t₁)), 2 * 𝒜 k (encode (tListEnc t₂))]
   | .le t₁ t₂ =>
-    [13, 4 * k + 3, 2 * Nat.pair k (encode (tListEnc t₁)), 2 * Nat.pair k (encode (tListEnc t₂))]
+    [13, 4 * k + 3, 2 * 𝒜 k (encode (tListEnc t₁)), 2 * 𝒜 k (encode (tListEnc t₂))]
   | .imp φ ψ => 3 :: (fListEnc k φ ++ fListEnc k ψ)
   | .all _ φ => 7 :: fListEnc (k + 1) φ
 
@@ -1665,33 +1671,25 @@ lemma term_listEncode_eq {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
   | var v =>
     rcases v with e | i
     · exact Empty.elim e
-    · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.map_nil,
+    · simp only [Term.listEncode, fromTerm, tListEnc, 𝒭, 𝒳,
         encode_inl, encode_inr]
       rfl
   | func f ts ih =>
     rcases f with f | (f | f)
     · cases f
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
-          List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-          List.map_append, Fin.succ_zero_eq_one]
-        exact congrArg₂ List.cons rfl (congrArg₂ List.append (ih 0) (ih 1))
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
-          List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-          List.map_append, Fin.succ_zero_eq_one]
-        exact congrArg₂ List.cons rfl (congrArg₂ List.append (ih 0) (ih 1))
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
-          List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-        exact congrArg₂ List.cons rfl (ih 0)
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_zero,
-          List.flatMap_nil, List.map_nil]
+      · simp only [Term.listEncode, fromTerm, tListEnc, 𝒭, 𝒻, 𝒲, 𝒳, 𝓁, 𝒹, 𝒵, 𝓆, Fin.succ_zero_eq_one]
+        exact congrArg₂ 𝒿 rfl (congrArg₂ 𝓡 (ih 0) (ih 1))
+      · simp only [Term.listEncode, fromTerm, tListEnc, 𝒭, 𝒻, 𝒲, 𝒳, 𝓁, 𝒹, 𝒵, 𝓆, Fin.succ_zero_eq_one]
+        exact congrArg₂ 𝒿 rfl (congrArg₂ 𝓡 (ih 0) (ih 1))
+      · simp only [Term.listEncode, fromTerm, tListEnc, 𝒭, 𝒻, 𝒲, 𝒳, 𝓁, 𝒹, 𝒵]
+        exact congrArg₂ 𝒿 rfl (ih 0)
+      · simp only [Term.listEncode, fromTerm, tListEnc, 𝒭, 𝒲, 𝒹, 𝒳]
         rfl
-      · simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_zero,
-          List.flatMap_nil, List.map_nil]
+      · simp only [Term.listEncode, fromTerm, tListEnc, 𝒭, 𝒲, 𝒹, 𝒳]
         rfl
     · cases f
-      simp only [Term.listEncode, fromTerm, tListEnc, List.map_cons, List.finRange_succ,
-        List.finRange_zero, List.map_nil, List.flatMap_cons, List.flatMap_nil, List.append_nil]
-      exact congrArg₂ List.cons rfl (ih 0)
+      simp only [Term.listEncode, fromTerm, tListEnc, 𝒭, 𝒻, 𝒲, 𝒳, 𝓁, 𝒹, 𝒵]
+      exact congrArg₂ 𝒿 rfl (ih 0)
     · exact Empty.elim f
 
 lemma term_encode_eq {k : ℕ} (t : L.Term (Empty ⊕ Fin k)) :
@@ -1703,30 +1701,28 @@ lemma bf_listEncode_eq {k : ℕ} (φ : L.BoundedFormula Empty k) :
     φ.listEncode.map encode = fListEnc k (fromBF φ) := by
   induction φ with
   | @falsum k =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.map_cons, List.map_nil]
+    simp only [BoundedFormula.listEncode, fromBF, fListEnc, 𝒭, 𝒳]
     congr 1
     simp only [encode_inr, encode_nat]
     omega
   | @equal k t₁ t₂ =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.map_cons, List.map_nil]
+    simp only [BoundedFormula.listEncode, fromBF, fListEnc, 𝒭, 𝒳]
     simp only [encode_inl, encode_sigma_val, encode_nat, term_encode_eq]
   | @rel k l r ts =>
     rcases r with r | (r | r)
     · exact Empty.elim r
     · exact Empty.elim r
     · cases r
-      simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.cons_append, List.nil_append,
-        List.finRange_succ, List.finRange_zero, List.map_cons, List.map_nil, Fin.succ_zero_eq_one]
-      refine congrArg₂ List.cons rfl (congrArg₂ List.cons ?_ (congrArg₂ List.cons ?_ (congrArg₂ List.cons ?_ rfl)))
+      simp only [BoundedFormula.listEncode, fromBF, fListEnc, 𝓃, 𝓬, 𝒻, 𝒲, 𝒭, 𝒳, Fin.succ_zero_eq_one]
+      refine congrArg₂ 𝒿 rfl (congrArg₂ 𝒿 ?_ (congrArg₂ 𝒿 ?_ (congrArg₂ 𝒿 ?_ rfl)))
       · simp only [encode_inr, encode_nat]; omega
       · simp only [encode_inl, encode_sigma_val, encode_nat, term_encode_eq]
       · simp only [encode_inl, encode_sigma_val, encode_nat, term_encode_eq]
   | imp φ ψ ih₁ ih₂ =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.cons_append, List.map_cons,
-      List.map_append, ih₁, ih₂]
+    simp only [BoundedFormula.listEncode, fromBF, fListEnc, 𝓃, 𝒭, 𝓆, ih₁, ih₂]
     rfl
   | all φ ih =>
-    simp only [BoundedFormula.listEncode, fromBF, fListEnc, List.map_cons, ih]
+    simp only [BoundedFormula.listEncode, fromBF, fListEnc, 𝒭, ih]
     rfl
 
 lemma sentence_encode_eq (φ : L.Sentence) :
@@ -1758,9 +1754,9 @@ def isValidTStep (l : List Bool) (n : ℕ) : Bool :=
 def isValidTCode (n : ℕ) : Bool := (decT n).isSome
 
 lemma isValidTCode_rec (n : ℕ) :
-    isValidTStep ((List.range n).map isValidTCode) n = isValidTCode n := by
-  have hget : ∀ m < n, ((List.range n).map isValidTCode).getD m false = isValidTCode m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    isValidTStep ((𝒨 n).map isValidTCode) n = isValidTCode n := by
+  have hget : ∀ m < n, ((𝒨 n).map isValidTCode).getD m false = isValidTCode m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold isValidTStep; conv_rhs => unfold isValidTCode
   by_cases hn : n = 0
   · subst hn; rw [decT]; simp
@@ -1768,9 +1764,9 @@ lemma isValidTCode_rec (n : ℕ) :
     rw [decT, dif_neg hn]
     dsimp only
     set p := (n - 1).unpair with hp
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
     rcases h1 : p.1 with _ | _ | _ | _ | _ | _ | _ | _ | k <;> (try dsimp only)
     · rfl
     · rfl
@@ -1811,9 +1807,9 @@ def noBVarTCode (n : ℕ) : Bool :=
   | none => false
 
 lemma noBVarTCode_rec (n : ℕ) :
-    noBVarTStep ((List.range n).map noBVarTCode) n = noBVarTCode n := by
-  have hget : ∀ m < n, ((List.range n).map noBVarTCode).getD m false = noBVarTCode m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    noBVarTStep ((𝒨 n).map noBVarTCode) n = noBVarTCode n := by
+  have hget : ∀ m < n, ((𝒨 n).map noBVarTCode).getD m false = noBVarTCode m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold noBVarTStep; conv_rhs => unfold noBVarTCode
   by_cases hn : n = 0
   · subst hn; rw [decT]; simp
@@ -1821,9 +1817,9 @@ lemma noBVarTCode_rec (n : ℕ) :
     rw [decT, dif_neg hn]
     dsimp only
     set p := (n - 1).unpair with hp
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
     rcases h1 : p.1 with _ | _ | _ | _ | _ | _ | _ | _ | k <;> (try dsimp only)
     · rfl
     · rfl
@@ -1876,9 +1872,9 @@ def isBoundedTCode (k n : ℕ) : Bool :=
   | none => false
 
 lemma isBoundedTCode_rec (k n : ℕ) :
-    isBoundedTStep k ((List.range n).map (isBoundedTCode k)) n = isBoundedTCode k n := by
-  have hget : ∀ m < n, ((List.range n).map (isBoundedTCode k)).getD m false = isBoundedTCode k m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    isBoundedTStep k ((𝒨 n).map (isBoundedTCode k)) n = isBoundedTCode k n := by
+  have hget : ∀ m < n, ((𝒨 n).map (isBoundedTCode k)).getD m false = isBoundedTCode k m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold isBoundedTStep; conv_rhs => unfold isBoundedTCode
   by_cases hn : n = 0
   · subst hn; rw [decT]; simp
@@ -1886,9 +1882,9 @@ lemma isBoundedTCode_rec (k n : ℕ) :
     rw [decT, dif_neg hn]
     dsimp only
     set p := (n - 1).unpair with hp
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
     rcases h1 : p.1 with _ | _ | _ | _ | _ | _ | _ | _ | r <;> (try dsimp only)
     · rfl
     · rfl
@@ -1943,9 +1939,9 @@ def hasFVarTCode (v n : ℕ) : Bool :=
   | none => false
 
 lemma hasFVarTCode_rec (v n : ℕ) :
-    hasFVarTStep v ((List.range n).map (hasFVarTCode v)) n = hasFVarTCode v n := by
-  have hget : ∀ m < n, ((List.range n).map (hasFVarTCode v)).getD m false = hasFVarTCode v m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    hasFVarTStep v ((𝒨 n).map (hasFVarTCode v)) n = hasFVarTCode v n := by
+  have hget : ∀ m < n, ((𝒨 n).map (hasFVarTCode v)).getD m false = hasFVarTCode v m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold hasFVarTStep; conv_rhs => unfold hasFVarTCode
   by_cases hn : n = 0
   · subst hn; rw [decT]; simp
@@ -1953,9 +1949,9 @@ lemma hasFVarTCode_rec (v n : ℕ) :
     rw [decT, dif_neg hn]
     dsimp only
     set p := (n - 1).unpair with hp
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
     rcases h1 : p.1 with _ | _ | _ | _ | _ | _ | _ | _ | r <;> (try dsimp only)
     · by_cases h : p.2 = v <;> simp [OTerm.hasFVar, h]
     · rfl
@@ -1998,16 +1994,16 @@ def substBTStep (ku : ℕ × ℕ) (l : List ℕ) (n : ℕ) : ℕ :=
     | 1 => if p.2 == ku.1 then ku.2 else n
     | 2 => if p.2 == 0 then n else 0
     | 3 => if p.2 == 0 then n else 0
-    | 4 => let a := l.getD p.2 0; if a == 0 then 0 else Nat.pair 4 a + 1
-    | 5 => let a := l.getD p.2 0; if a == 0 then 0 else Nat.pair 5 a + 1
+    | 4 => let a := l.getD p.2 0; if a == 0 then 0 else 𝒜 4 a + 1
+    | 5 => let a := l.getD p.2 0; if a == 0 then 0 else 𝒜 5 a + 1
     | 6 =>
       let a := l.getD p.2.unpair.1 0
       let b := l.getD p.2.unpair.2 0
-      if a == 0 || b == 0 then 0 else Nat.pair 6 (Nat.pair a b) + 1
+      if a == 0 || b == 0 then 0 else 𝒜 6 (𝒜 a b) + 1
     | 7 =>
       let a := l.getD p.2.unpair.1 0
       let b := l.getD p.2.unpair.2 0
-      if a == 0 || b == 0 then 0 else Nat.pair 7 (Nat.pair a b) + 1
+      if a == 0 || b == 0 then 0 else 𝒜 7 (𝒜 a b) + 1
     | _ => 0
 
 def substBTCode (ku : ℕ × ℕ) (n : ℕ) : ℕ :=
@@ -2016,10 +2012,10 @@ def substBTCode (ku : ℕ × ℕ) (n : ℕ) : ℕ :=
   | _, _ => 0
 
 lemma substBTCode_rec (ku : ℕ × ℕ) (hku : isValidTCode ku.2 = true) (n : ℕ) :
-    substBTStep ku ((List.range n).map (substBTCode ku)) n = substBTCode ku n := by
-  obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hku
-  have hget : ∀ m < n, ((List.range n).map (substBTCode ku)).getD m 0 = substBTCode ku m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    substBTStep ku ((𝒨 n).map (substBTCode ku)) n = substBTCode ku n := by
+  obtain ⟨u, hu⟩ := 𝒺.mp hku
+  have hget : ∀ m < n, ((𝒨 n).map (substBTCode ku)).getD m 0 = substBTCode ku m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold substBTStep; conv_rhs => unfold substBTCode
   by_cases hn : n = 0
   · subst hn; rw [decT]; simp
@@ -2027,10 +2023,10 @@ lemma substBTCode_rec (ku : ℕ × ℕ) (hku : isValidTCode ku.2 = true) (n : �
     set p := (n - 1).unpair with hp
     rw [decT, dif_neg hn]
     simp only [← hp]
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
-    have hpair : Nat.pair p.1 p.2 + 1 = n := by rw [hp, Nat.pair_unpair]; omega
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
+    have hpair : 𝒜 p.1 p.2 + 1 = n := by rw [hp, 𝒰]; omega
     rcases h1 : p.1 with _ | _ | _ | _ | _ | _ | _ | _ | r <;> (try dsimp only)
     · rw [hu]; simp only [OTerm.substB, encT]; simpa [h1] using hpair.symm
     · rw [hu]; simp only [OTerm.substB]
@@ -2082,9 +2078,9 @@ lemma tListEncCode_encT (t : OTerm) : tListEncCode (encT t) = tListEnc t := by
   simp [tListEncCode, decT_encT]
 
 lemma tListEncCode_rec (n : ℕ) :
-    tListEncStep ((List.range n).map tListEncCode) n = tListEncCode n := by
-  have hget : ∀ m < n, ((List.range n).map tListEncCode).getD m [] = tListEncCode m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    tListEncStep ((𝒨 n).map tListEncCode) n = tListEncCode n := by
+  have hget : ∀ m < n, ((𝒨 n).map tListEncCode).getD m [] = tListEncCode m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold tListEncStep; conv_rhs => unfold tListEncCode
   by_cases hn : n = 0
   · subst hn; rw [decT]; simp
@@ -2092,9 +2088,9 @@ lemma tListEncCode_rec (n : ℕ) :
     rw [decT, dif_neg hn]
     dsimp only
     set p := (n - 1).unpair with hp
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
     rcases h1 : p.1 with _ | _ | _ | _ | _ | _ | _ | _ | k <;> (try dsimp only)
     · rfl
     · rfl
@@ -2143,9 +2139,9 @@ def isValidFStep (l : List Bool) (n : ℕ) : Bool :=
 def isValidFCode (n : ℕ) : Bool := (decF n).isSome
 
 lemma isValidFCode_rec (n : ℕ) :
-    isValidFStep ((List.range n).map isValidFCode) n = isValidFCode n := by
-  have hget : ∀ m < n, ((List.range n).map isValidFCode).getD m false = isValidFCode m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    isValidFStep ((𝒨 n).map isValidFCode) n = isValidFCode n := by
+  have hget : ∀ m < n, ((𝒨 n).map isValidFCode).getD m false = isValidFCode m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold isValidFStep; conv_rhs => unfold isValidFCode
   by_cases hn : n = 0
   · subst hn; rw [decF]; simp
@@ -2153,9 +2149,9 @@ lemma isValidFCode_rec (n : ℕ) :
     rw [decF, dif_neg hn]
     dsimp only
     set p := (n - 1).unpair with hp
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
     rcases h1 : p.1 with _ | _ | _ | _ | _ | r <;> (try dsimp only)
     · cases p.2 <;> rfl
     · unfold isValidTCode
@@ -2197,9 +2193,9 @@ def hasFVarFCode (v n : ℕ) : Bool :=
   | none => false
 
 lemma hasFVarFCode_rec (v n : ℕ) :
-    hasFVarFStep v ((List.range n).map (hasFVarFCode v)) n = hasFVarFCode v n := by
-  have hget : ∀ m < n, ((List.range n).map (hasFVarFCode v)).getD m false = hasFVarFCode v m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    hasFVarFStep v ((𝒨 n).map (hasFVarFCode v)) n = hasFVarFCode v n := by
+  have hget : ∀ m < n, ((𝒨 n).map (hasFVarFCode v)).getD m false = hasFVarFCode v m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   unfold hasFVarFStep; conv_rhs => unfold hasFVarFCode
   by_cases hn : n = 0
   · subst hn; rw [decF]; simp
@@ -2207,9 +2203,9 @@ lemma hasFVarFCode_rec (v n : ℕ) :
     rw [decF, dif_neg hn]
     dsimp only
     set p := (n - 1).unpair with hp
-    have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
+    have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+    have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+    have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
     rcases h1 : p.1 with _ | _ | _ | _ | _ | r <;> (try dsimp only)
     · cases p.2 <;> rfl
     · unfold hasFVarTCode isValidTCode
@@ -2253,15 +2249,15 @@ def substBFStep (ku : ℕ × ℕ) (l : List ℕ) (n : ℕ) : ℕ :=
     | 1 =>
       let a := substBTCode' ku p.2.unpair.1
       let b := substBTCode' ku p.2.unpair.2
-      if a == 0 || b == 0 then 0 else Nat.pair 1 (Nat.pair a b) + 1
+      if a == 0 || b == 0 then 0 else 𝒜 1 (𝒜 a b) + 1
     | 2 =>
       let a := substBTCode' ku p.2.unpair.1
       let b := substBTCode' ku p.2.unpair.2
-      if a == 0 || b == 0 then 0 else Nat.pair 2 (Nat.pair a b) + 1
+      if a == 0 || b == 0 then 0 else 𝒜 2 (𝒜 a b) + 1
     | 3 =>
       let a := l.getD p.2.unpair.1 0
       let b := l.getD p.2.unpair.2 0
-      if a == 0 || b == 0 then 0 else Nat.pair 3 (Nat.pair a b) + 1
+      if a == 0 || b == 0 then 0 else 𝒜 3 (𝒜 a b) + 1
     | 4 =>
       let m := p.2.unpair.1
       let body := p.2.unpair.2
@@ -2269,7 +2265,7 @@ def substBFStep (ku : ℕ × ℕ) (l : List ℕ) (n : ℕ) : ℕ :=
         if isValidFCode body && isValidTCode ku.2 then n else 0
       else
         let b := l.getD body 0
-        if b == 0 then 0 else Nat.pair 4 (Nat.pair m b) + 1
+        if b == 0 then 0 else 𝒜 4 (𝒜 m b) + 1
     | _ => 0
 
 def substBFCode (ku : ℕ × ℕ) (n : ℕ) : ℕ :=
@@ -2278,11 +2274,11 @@ def substBFCode (ku : ℕ × ℕ) (n : ℕ) : ℕ :=
   | _, _ => 0
 
 lemma substBFCode_rec (ku : ℕ × ℕ) (n : ℕ) :
-    substBFStep ku ((List.range n).map (substBFCode ku)) n = substBFCode ku n := by
-  have hget : ∀ m < n, ((List.range n).map (substBFCode ku)).getD m 0 = substBFCode ku m := fun m hm => by
-    simp [List.getD, List.getElem?_map, List.getElem?_range hm]
+    substBFStep ku ((𝒨 n).map (substBFCode ku)) n = substBFCode ku n := by
+  have hget : ∀ m < n, ((𝒨 n).map (substBFCode ku)).getD m 0 = substBFCode ku m := fun m hm => by
+    simp [𝒸, 𝒯, 𝒬 hm]
   by_cases hku : isValidTCode ku.2 = true
-  · obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hku
+  · obtain ⟨u, hu⟩ := 𝒺.mp hku
     unfold substBFStep; conv_rhs => unfold substBFCode
     by_cases hn : n = 0
     · subst hn; rw [decF]; simp
@@ -2290,13 +2286,13 @@ lemma substBFCode_rec (ku : ℕ × ℕ) (n : ℕ) :
       set p := (n - 1).unpair with hp
       rw [decF, dif_neg hn]
       simp only [← hp]
-      have hp2 : p.2 < n := lt_of_le_of_lt (Nat.unpair_right_le (n - 1)) (by omega)
-      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (Nat.unpair_left_le p.2) hp2
-      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (Nat.unpair_right_le p.2) hp2
-      have hpair : Nat.pair p.1 p.2 + 1 = n := by rw [hp, Nat.pair_unpair]; omega
+      have hp2 : p.2 < n := lt_of_le_of_lt (𝒞 (n - 1)) (by omega)
+      have ha : p.2.unpair.1 < n := lt_of_le_of_lt (𝒥 p.2) hp2
+      have hb : p.2.unpair.2 < n := lt_of_le_of_lt (𝒞 p.2) hp2
+      have hpair : 𝒜 p.1 p.2 + 1 = n := by rw [hp, 𝒰]; omega
       rcases h1 : p.1 with _ | _ | _ | _ | _ | r <;> (try dsimp only)
       · by_cases h0 : p.2 = 0
-        · simp only [beq_iff_eq, h0, hku, Bool.and_self, ↓reduceIte, hu, OForm.substB, encF]
+        · simp only [beq_iff_eq, h0, hku, 𝒦, ↓reduceIte, hu, OForm.substB, encF]
           simpa [h1, h0] using hpair.symm
         · simp [h0]
       · simp only [substBTCode', hku, ↓reduceIte]; unfold substBTCode; rw [hu]
@@ -2307,12 +2303,12 @@ lemma substBFCode_rec (ku : ℕ × ℕ) (n : ℕ) :
         cases decF p.2.unpair.1 <;> cases decF p.2.unpair.2 <;> simp [(encF_pos _).ne', OForm.substB, encF]
       · rw [hget _ hb]; unfold substBFCode isValidFCode; rw [hu, hku]
         by_cases hmk : p.2.unpair.1 = ku.1
-        · simp only [beq_iff_eq, hmk, ↓reduceIte, Bool.and_true]
+        · simp only [beq_iff_eq, hmk, ↓reduceIte, 𝓊]
           cases hB : decF p.2.unpair.2 with
           | none => rfl
           | some φ =>
             simp only [Option.isSome_some, ↓reduceIte, Option.map_some, OForm.substB, encF]
-            rw [encF_decF hB, ← hmk, Nat.pair_unpair]
+            rw [encF_decF hB, ← hmk, 𝒰]
             simpa [h1] using hpair.symm
         · simp only [beq_iff_eq, hmk, ↓reduceIte]
           cases decF p.2.unpair.2 <;> simp [hmk, (encF_pos _).ne', OForm.substB, encF]
@@ -2322,11 +2318,11 @@ lemma substBFCode_rec (ku : ℕ × ℕ) (n : ℕ) :
       | none => rfl
       | some u => exact False.elim (hku (by simp [isValidTCode, h]))
     have hsub0 : ∀ m, substBFCode ku m = 0 := fun m => by simp [substBFCode, hu]
-    have hget0 : ∀ m, ((List.range n).map (substBFCode ku)).getD m 0 = 0 := fun m => by
+    have hget0 : ∀ m, ((𝒨 n).map (substBFCode ku)).getD m 0 = 0 := fun m => by
       by_cases hm : m < n
-      · simp [List.getD, List.getElem?_map, List.getElem?_range hm, hsub0]
-      · have hge : ((List.range n).map (substBFCode ku)).length ≤ m := by simp; omega
-        simp [List.getD, List.getElem?_eq_none hge]
+      · simp [𝒸, 𝒯, 𝒬 hm, hsub0]
+      · have hge : ((𝒨 n).map (substBFCode ku)).length ≤ m := by simp; omega
+        simp [𝒸, 𝓶 hge]
     rw [hsub0 n]
     unfold substBFStep
     by_cases hn : n = 0
@@ -2369,31 +2365,31 @@ def encStep (st : (Bool × List (ℕ × ℕ)) × List ℕ) : (Bool × List (ℕ 
             let a := p.2.unpair.1
             let b := p.2.unpair.2
             if isBoundedTCode k a && isBoundedTCode k b then
-              ((true, (0, 2 * Nat.pair k (encode (tListEncCode a))) ::
-                      (0, 2 * Nat.pair k (encode (tListEncCode b))) :: rest), revOut)
+              ((true, (0, 2 * 𝒜 k (encode (tListEncCode a))) ::
+                      (0, 2 * 𝒜 k (encode (tListEncCode b))) :: rest), revOut)
             else ((false, []), revOut)
           | 2 =>
             let a := p.2.unpair.1
             let b := p.2.unpair.2
             if isBoundedTCode k a && isBoundedTCode k b then
               ((true, (0, 13) :: (0, 4 * k + 3) ::
-                      (0, 2 * Nat.pair k (encode (tListEncCode a))) ::
-                      (0, 2 * Nat.pair k (encode (tListEncCode b))) :: rest), revOut)
+                      (0, 2 * 𝒜 k (encode (tListEncCode a))) ::
+                      (0, 2 * 𝒜 k (encode (tListEncCode b))) :: rest), revOut)
             else ((false, []), revOut)
           | 3 =>
             let a := p.2.unpair.1
             let b := p.2.unpair.2
-            ((true, (0, 3) :: (1, Nat.pair k a) :: (1, Nat.pair k b) :: rest), revOut)
+            ((true, (0, 3) :: (1, 𝒜 k a) :: (1, 𝒜 k b) :: rest), revOut)
           | 4 =>
             let m := p.2.unpair.1
             let body := p.2.unpair.2
-            if m == k then ((true, (0, 7) :: (1, Nat.pair (k + 1) body) :: rest), revOut)
+            if m == k then ((true, (0, 7) :: (1, 𝒜 (k + 1) body) :: rest), revOut)
             else ((false, []), revOut)
           | _ => ((false, []), revOut)
       else ((false, []), revOut)
 
 def encodeIfBounded (c : ℕ) : Option ℕ :=
-  let res := encStep^[5 * c + 5] ((true, [(1, Nat.pair 0 c)]), [])
+  let res := encStep^[5 * c + 5] ((true, [(1, 𝒜 0 c)]), [])
   if res.1.1 && res.1.2.isEmpty then some (encode res.2.reverse) else none
 
 def stepsNeeded : OForm → ℕ
@@ -2416,49 +2412,49 @@ lemma encStep_nil (revOut : List ℕ) (n : ℕ) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [Function.iterate_succ_apply', ih]
+    rw [𝒽, ih]
     rfl
 
 lemma encStep_forward (φ : OForm) (k : ℕ) (h : φ.isBounded k = true)
     (rest : List (ℕ × ℕ)) (revOut : List ℕ) :
-    encStep^[stepsNeeded φ] ((true, (1, Nat.pair k (encF φ)) :: rest), revOut) =
+    encStep^[stepsNeeded φ] ((true, (1, 𝒜 k (encF φ)) :: rest), revOut) =
       ((true, rest), (fListEnc k φ).reverse ++ revOut) := by
   induction φ generalizing k rest revOut with
   | bot =>
-    simp [stepsNeeded, Function.iterate_succ_apply, encStep, encF, fListEnc]
+    simp [stepsNeeded, 𝒱, encStep, encF, fListEnc]
   | eq t₁ t₂ =>
-    simp only [OForm.isBounded, Bool.and_eq_true] at h
+    simp only [OForm.isBounded, 𝒝] at h
     have h1 : isBoundedTCode k (encT t₁) = true := by simp [isBoundedTCode, decT_encT, h.1]
     have h2 : isBoundedTCode k (encT t₂) = true := by simp [isBoundedTCode, decT_encT, h.2]
-    simp [stepsNeeded, Function.iterate_succ_apply, encStep, encF, h1, h2,
+    simp [stepsNeeded, 𝒱, encStep, encF, h1, h2,
       tListEncCode_encT, fListEnc]
   | le t₁ t₂ =>
-    simp only [OForm.isBounded, Bool.and_eq_true] at h
+    simp only [OForm.isBounded, 𝒝] at h
     have h1 : isBoundedTCode k (encT t₁) = true := by simp [isBoundedTCode, decT_encT, h.1]
     have h2 : isBoundedTCode k (encT t₂) = true := by simp [isBoundedTCode, decT_encT, h.2]
-    simp [stepsNeeded, Function.iterate_succ_apply, encStep, encF, h1, h2,
+    simp [stepsNeeded, 𝒱, encStep, encF, h1, h2,
       tListEncCode_encT, fListEnc]
   | imp φ ψ ih₁ ih₂ =>
-    simp only [OForm.isBounded, Bool.and_eq_true] at h
+    simp only [OForm.isBounded, 𝒝] at h
     have hstep : stepsNeeded (.imp φ ψ) = stepsNeeded ψ + (stepsNeeded φ + 2) := by
       simp [stepsNeeded]; omega
-    rw [hstep, Function.iterate_add_apply, Function.iterate_add_apply]
-    have h2 : encStep^[2] ((true, (1, Nat.pair k (encF (.imp φ ψ))) :: rest), revOut) =
-        ((true, (1, Nat.pair k (encF φ)) :: (1, Nat.pair k (encF ψ)) :: rest), 3 :: revOut) := by
-      simp [Function.iterate_succ_apply, encStep, encF]
+    rw [hstep, 𝒶, 𝒶]
+    have h2 : encStep^[2] ((true, (1, 𝒜 k (encF (.imp φ ψ))) :: rest), revOut) =
+        ((true, (1, 𝒜 k (encF φ)) :: (1, 𝒜 k (encF ψ)) :: rest), 3 :: revOut) := by
+      simp [𝒱, encStep, encF]
     rw [h2, ih₁ k h.1 _ _, ih₂ k h.2 _ _]
-    simp [fListEnc, List.reverse_append, List.append_assoc]
+    simp [fListEnc, 𝓫, 𝓂]
   | all m φ ih =>
-    simp only [OForm.isBounded, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [OForm.isBounded, 𝒝, decide_eq_true_eq] at h
     rcases h with ⟨rfl, hφ⟩
     have hstep : stepsNeeded (.all m φ) = stepsNeeded φ + 2 := by
       simp [stepsNeeded]; omega
-    rw [hstep, Function.iterate_add_apply]
-    have h2 : encStep^[2] ((true, (1, Nat.pair m (encF (.all m φ))) :: rest), revOut) =
-        ((true, (1, Nat.pair (m + 1) (encF φ)) :: rest), 7 :: revOut) := by
-      simp [Function.iterate_succ_apply, encStep, encF]
+    rw [hstep, 𝒶]
+    have h2 : encStep^[2] ((true, (1, 𝒜 m (encF (.all m φ))) :: rest), revOut) =
+        ((true, (1, 𝒜 (m + 1) (encF φ)) :: rest), 7 :: revOut) := by
+      simp [𝒱, encStep, encF]
     rw [h2, ih (m + 1) hφ _ _]
-    simp [fListEnc, List.append_assoc]
+    simp [fListEnc, 𝓂]
 
 lemma encodeIfBounded_encF (φ : OForm) (h : φ.isBounded 0 = true) :
     encodeIfBounded (encF φ) = some (encode (fListEnc 0 φ)) := by
@@ -2468,8 +2464,7 @@ lemma encodeIfBounded_encF (φ : OForm) (h : φ.isBounded 0 = true) :
     have := encF_ge_size φ
     omega
   obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le hle
-  rw [hd, Nat.add_comm, Function.iterate_add_apply, encStep_forward φ 0 h [] [],
-    List.append_nil, encStep_nil]
+  rw [hd, Nat.add_comm, 𝒶, encStep_forward φ 0 h [] [], 𝒵, encStep_nil]
   simp
 
 def stackDenotes : List (ℕ × ℕ) → Option (List ℕ)
@@ -2495,17 +2490,17 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
   | cons item rest =>
     rcases item with ⟨tag, val⟩
     unfold encStep at hstep
-    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hstep
+    simp only [Bool.not_true, 𝓖, ↓reduceIte] at hstep
     by_cases ht0 : tag = 0
     · subst ht0
       simp only [beq_self_eq_true, ↓reduceIte, Prod.mk.injEq, true_and] at hstep
       rcases hstep with ⟨rfl, rfl⟩
       refine ⟨val :: r', ?_, ?_⟩
       · simp [stackDenotes, hd']
-      · simp [hout, List.append_assoc]
+      · simp [hout, 𝓂]
     · by_cases ht1 : tag = 1
       · subst ht1
-        simp only [show (1 == 0) = false by rfl, Bool.false_eq_true, ↓reduceIte,
+        simp only [show (1 == 0) = false by rfl, 𝓖, ↓reduceIte,
           beq_self_eq_true] at hstep
         set k := val.unpair.1 with hk_def
         set c := val.unpair.2 with hc_def
@@ -2529,7 +2524,7 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
             by_cases hp0 : p.2 = 0
             · simp only [hp0, beq_self_eq_true, ↓reduceIte, Prod.mk.injEq, true_and] at hstep hdec
               rcases hstep with ⟨rfl, rfl⟩
-              simp only [stackDenotes, ↓reduceIte, Option.map_eq_some_iff] at hd'
+              simp only [stackDenotes, ↓reduceIte, 𝒴] at hd'
               obtain ⟨r0, hr0, rfl⟩ := hd'
               refine ⟨(4 * k + 11) :: r0, ?_, hout⟩
               simp [stackDenotes, show (1 : ℕ) ≠ 0 by decide, ← hk_def, ← hc_def, hdec, OForm.isBounded, fListEnc, hr0]
@@ -2538,7 +2533,7 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
             set a := p.2.unpair.1
             set b := p.2.unpair.2
             by_cases hab : isBoundedTCode k a = true ∧ isBoundedTCode k b = true
-            · simp only [hab.1, hab.2, Bool.and_self, ↓reduceIte, Prod.mk.injEq, true_and] at hstep
+            · simp only [hab.1, hab.2, 𝒦, ↓reduceIte, Prod.mk.injEq, true_and] at hstep
               rcases hstep with ⟨rfl, rfl⟩
               have ha := hab.1; have hb := hab.2
               unfold isBoundedTCode at ha hb
@@ -2550,7 +2545,7 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
                 | some t₂ =>
                   simp only [hta] at ha; simp only [htb] at hb
                   simp only [hta, htb] at hdec
-                  simp only [stackDenotes, ↓reduceIte, Option.map_eq_some_iff] at hd'
+                  simp only [stackDenotes, ↓reduceIte, 𝒴] at hd'
                   obtain ⟨r1, hr1, rfl⟩ := hd'
                   obtain ⟨r0, hr0, rfl⟩ := hr1
                   have htae : encT t₁ = a := encT_decT hta
@@ -2565,7 +2560,7 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
             set a := p.2.unpair.1
             set b := p.2.unpair.2
             by_cases hab : isBoundedTCode k a = true ∧ isBoundedTCode k b = true
-            · simp only [hab.1, hab.2, Bool.and_self, ↓reduceIte, Prod.mk.injEq, true_and] at hstep
+            · simp only [hab.1, hab.2, 𝒦, ↓reduceIte, Prod.mk.injEq, true_and] at hstep
               rcases hstep with ⟨rfl, rfl⟩
               have ha := hab.1; have hb := hab.2
               unfold isBoundedTCode at ha hb
@@ -2577,7 +2572,7 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
                 | some t₂ =>
                   simp only [hta] at ha; simp only [htb] at hb
                   simp only [hta, htb] at hdec
-                  simp only [stackDenotes, ↓reduceIte, Option.map_eq_some_iff] at hd'
+                  simp only [stackDenotes, ↓reduceIte, 𝒴] at hd'
                   obtain ⟨r3, hr3, rfl⟩ := hd'
                   obtain ⟨r2, hr2, rfl⟩ := hr3
                   obtain ⟨r1, hr1, rfl⟩ := hr2
@@ -2594,9 +2589,9 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
             rcases hstep with ⟨rfl, rfl⟩
             set a := p.2.unpair.1
             set b := p.2.unpair.2
-            simp only [stackDenotes, ↓reduceIte, Option.map_eq_some_iff] at hd'
+            simp only [stackDenotes, ↓reduceIte, 𝒴] at hd'
             obtain ⟨r1, hr1, rfl⟩ := hd'
-            simp only [show (1 : ℕ) ≠ 0 by decide, ↓reduceIte, Nat.unpair_pair] at hr1
+            simp only [show (1 : ℕ) ≠ 0 by decide, ↓reduceIte, 𝒣] at hr1
             cases hfa : decF a with
             | none => simp [hfa] at hr1
             | some φ =>
@@ -2612,11 +2607,11 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
                   by_cases hψ : ψ.isBounded k = true
                   · simp only [hψ, ↓reduceIte] at hr1
                     by_cases hφ : φ.isBounded k = true
-                    · simp only [hφ, ↓reduceIte, Option.some.injEq] at hr1
+                    · simp only [hφ, ↓reduceIte, 𝒾] at hr1
                       subst hr1
                       refine ⟨fListEnc k (.imp φ ψ) ++ r0, ?_, ?_⟩
                       · simp [stackDenotes, show (1 : ℕ) ≠ 0 by decide, ← hk_def, ← hc_def, hdec, hfa, hfb, OForm.isBounded, hφ, hψ, hr0]
-                      · simp [hout, fListEnc, List.append_assoc]
+                      · simp [hout, fListEnc, 𝓂]
                     · simp [hφ] at hr1
                   · simp [hψ] at hr1
           · simp only [h1] at hstep hdec
@@ -2625,9 +2620,9 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
             by_cases hmk : m = k
             · simp only [hmk, beq_self_eq_true, ↓reduceIte, Prod.mk.injEq, true_and] at hstep
               rcases hstep with ⟨rfl, rfl⟩
-              simp only [stackDenotes, ↓reduceIte, Option.map_eq_some_iff] at hd'
+              simp only [stackDenotes, ↓reduceIte, 𝒴] at hd'
               obtain ⟨r1, hr1, rfl⟩ := hd'
-              simp only [show (1 : ℕ) ≠ 0 by decide, ↓reduceIte, Nat.unpair_pair] at hr1
+              simp only [show (1 : ℕ) ≠ 0 by decide, ↓reduceIte, 𝒣] at hr1
               cases hfb : decF body with
               | none => simp [hfb] at hr1
               | some φ =>
@@ -2637,7 +2632,7 @@ lemma encStep_back {stack stack' : List (ℕ × ℕ)} {revOut revOut' outFinal :
                 | some r0 =>
                   simp only [hr0] at hr1
                   by_cases hφ : φ.isBounded (k + 1) = true
-                  · simp only [hφ, ↓reduceIte, Option.some.injEq] at hr1
+                  · simp only [hφ, ↓reduceIte, 𝒾] at hr1
                     subst hr1
                     refine ⟨fListEnc k (.all m φ) ++ r0, ?_, ?_⟩
                     · simp [stackDenotes, show (1 : ℕ) ≠ 0 by decide, ← hk_def, ← hc_def, hdec, hfb, OForm.isBounded, hmk, hφ, hr0]
@@ -2651,11 +2646,11 @@ lemma encStep_iter_back : ∀ (N : ℕ) (stack : List (ℕ × ℕ)) (revOut outF
     encStep^[N] ((true, stack), revOut) = ((true, []), outFinal) →
     ∃ r : List ℕ, stackDenotes stack = some r ∧ outFinal = r.reverse ++ revOut
   | 0, stack, revOut, outFinal, h => by
-    simp only [Function.iterate_zero, id_eq, Prod.mk.injEq, true_and] at h
+    simp only [𝓧, id_eq, Prod.mk.injEq, true_and] at h
     rcases h with ⟨rfl, rfl⟩
     exact ⟨[], rfl, rfl⟩
   | N + 1, stack, revOut, outFinal, h => by
-    rw [Function.iterate_succ_apply] at h
+    rw [𝒱] at h
     cases h1 : encStep ((true, stack), revOut) with
     | mk p revOut' =>
       rcases p with ⟨ok', stack'⟩
@@ -2666,7 +2661,7 @@ lemma encStep_iter_back : ∀ (N : ℕ) (stack : List (ℕ × ℕ)) (revOut outF
           intro m
           induction m with
           | zero => rfl
-          | succ m ih => rw [Function.iterate_succ_apply', ih]; rfl
+          | succ m ih => rw [𝒽, ih]; rfl
         rw [hfalse] at h
         simp at h
       | true =>
@@ -2679,41 +2674,41 @@ lemma encodeIfBounded_eq_some_iff (c n : ℕ) :
   constructor
   · intro h
     unfold encodeIfBounded at h
-    set res := encStep^[5 * c + 5] ((true, [(1, Nat.pair 0 c)]), []) with hres
+    set res := encStep^[5 * c + 5] ((true, [(1, 𝒜 0 c)]), []) with hres
     cases hok : res.1.1 with
     | false => simp [hok] at h
     | true =>
       cases hst : res.1.2 with
       | cons _ _ => simp [hok, hst] at h
       | nil =>
-        simp only [hok, hst, List.isEmpty_nil, Bool.and_self, ↓reduceIte, Option.some.injEq] at h
-        have hres' : encStep^[5 * c + 5] ((true, [(1, Nat.pair 0 c)]), []) = ((true, []), res.2) := by
+        simp only [hok, hst, 𝓴, 𝒦, ↓reduceIte, 𝒾] at h
+        have hres' : encStep^[5 * c + 5] ((true, [(1, 𝒜 0 c)]), []) = ((true, []), res.2) := by
           rw [← hres]; exact Prod.ext (Prod.ext hok hst) rfl
         obtain ⟨r, hr, hout⟩ := encStep_iter_back _ _ _ _ hres'
-        simp only [stackDenotes, show (1 : ℕ) ≠ 0 by decide, ↓reduceIte, Nat.unpair_pair] at hr
+        simp only [stackDenotes, show (1 : ℕ) ≠ 0 by decide, ↓reduceIte, 𝒣] at hr
         cases hdec : decF c with
         | none => simp [hdec] at hr
         | some φ =>
           simp only [hdec] at hr
           by_cases hbd : φ.isBounded 0 = true
-          · simp only [hbd, ↓reduceIte, Option.some.injEq, List.append_nil] at hr
+          · simp only [hbd, ↓reduceIte, 𝒾, 𝒵] at hr
             subst hr
             refine ⟨φ, encF_decF hdec, hbd, ?_⟩
-            rw [← h, hout, List.append_nil, List.reverse_reverse]
+            rw [← h, hout, 𝒵, 𝓪]
           · simp [hbd] at hr
   · rintro ⟨φ, rfl, hbd, rfl⟩
     exact encodeIfBounded_encF φ hbd
 
 /- ### Bottom-up flat derivation traces on `ℕ`-codes -/
 
-def mkBotCode : ℕ := Nat.pair 0 0 + 1
-def mkEqCode (a b : ℕ) : ℕ := Nat.pair 1 (Nat.pair a b) + 1
-def mkLeCode (a b : ℕ) : ℕ := Nat.pair 2 (Nat.pair a b) + 1
-def mkImpCode (a b : ℕ) : ℕ := Nat.pair 3 (Nat.pair a b) + 1
-def mkNegCode (a : ℕ) : ℕ := Nat.pair 4 a + 1
-def mkExpCode (a : ℕ) : ℕ := Nat.pair 5 a + 1
-def mkAddCode (a b : ℕ) : ℕ := Nat.pair 6 (Nat.pair a b) + 1
-def mkMulCode (a b : ℕ) : ℕ := Nat.pair 7 (Nat.pair a b) + 1
+def mkBotCode : ℕ := 𝒜 0 0 + 1
+def mkEqCode (a b : ℕ) : ℕ := 𝒜 1 (𝒜 a b) + 1
+def mkLeCode (a b : ℕ) : ℕ := 𝒜 2 (𝒜 a b) + 1
+def mkImpCode (a b : ℕ) : ℕ := 𝒜 3 (𝒜 a b) + 1
+def mkNegCode (a : ℕ) : ℕ := 𝒜 4 a + 1
+def mkExpCode (a : ℕ) : ℕ := 𝒜 5 a + 1
+def mkAddCode (a b : ℕ) : ℕ := 𝒜 6 (𝒜 a b) + 1
+def mkMulCode (a b : ℕ) : ℕ := 𝒜 7 (𝒜 a b) + 1
 
 def listContains {α : Type*} [BEq α] (l : List α) (x : α) : Bool :=
   l.any (fun y => y == x)
@@ -2721,7 +2716,7 @@ def listContains {α : Type*} [BEq α] (l : List α) (x : α) : Bool :=
 lemma listContains_iff {α : Type*} [BEq α] [LawfulBEq α] (l : List α) (x : α) :
     listContains l x = true ↔ x ∈ l := by
   unfold listContains
-  simp only [List.any_eq_true, beq_iff_eq]
+  simp only [𝒤, beq_iff_eq]
   exact ⟨fun ⟨y, hy, h⟩ => h ▸ hy, fun h => ⟨x, h, rfl⟩⟩
 
 def validStep (prev : List (List ℕ × List ℕ)) (step : (List ℕ × List ℕ) × ℕ) : Bool :=
@@ -2831,7 +2826,7 @@ lemma validStep_mono {prev prev' : List (List ℕ × List ℕ)}
     rw [listContains_iff] at hx ⊢
     exact hsub x hx
   unfold validStep at hv ⊢
-  simp only [Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, listContains_iff] at hv ⊢
+  simp only [𝒝, 𝒧, 𝒤, listContains_iff] at hv ⊢
   refine ⟨hv.1, ?_⟩
   rcases hv.2 with
     (((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
@@ -2879,11 +2874,11 @@ lemma validTraceAux_mono {prev prev' : List (List ℕ × List ℕ)}
   induction tr generalizing prev prev' with
   | nil => rfl
   | cons st rest ih =>
-    simp only [validTraceAux, Bool.and_eq_true] at hv ⊢
+    simp only [validTraceAux, 𝒝] at hv ⊢
     refine ⟨validStep_mono hsub st hv.1, ih (fun x hx => ?_) hv.2⟩
-    rcases List.mem_cons.mp hx with rfl | hx'
-    · exact List.mem_cons_self ..
-    · exact List.mem_cons_of_mem _ (hsub x hx')
+    rcases 𝒠.mp hx with rfl | hx'
+    · exact 𝓰 ..
+    · exact 𝓏 _ (hsub x hx')
 
 lemma validTraceAux_append (prev : List (List ℕ × List ℕ))
     (tr₁ tr₂ : List ((List ℕ × List ℕ) × ℕ))
@@ -2892,8 +2887,8 @@ lemma validTraceAux_append (prev : List (List ℕ × List ℕ))
   induction tr₁ generalizing prev with
   | nil => exact h2
   | cons st rest ih =>
-    simp only [List.cons_append, validTraceAux, Bool.and_eq_true] at h1 ⊢
-    exact ⟨h1.1, ih _ h1.2 (validTraceAux_mono (fun x hx => List.mem_cons_of_mem _ hx) tr₂ h2)⟩
+    simp only [𝓃, validTraceAux, 𝒝] at h1 ⊢
+    exact ⟨h1.1, ih _ h1.2 (validTraceAux_mono (fun x hx => 𝓏 _ hx) tr₂ h2)⟩
 
 lemma validTraceAux_concat_step (tr : List ((List ℕ × List ℕ) × ℕ))
     (st : (List ℕ × List ℕ) × ℕ)
@@ -2911,10 +2906,10 @@ lemma validTraceAux_concat_step (tr : List ((List ℕ × List ℕ) × ℕ))
     simpa [validTraceAux] using h
   | cons a rest ih =>
     intro prev h1 h2
-    simp only [List.cons_append, validTraceAux, Bool.and_eq_true] at h1 ⊢
+    simp only [𝓃, validTraceAux, 𝒝] at h1 ⊢
     refine ⟨h1.1, ih (a.1 :: prev) h1.2 ?_⟩
     exact validStep_mono (fun x hx => by
-      simp only [List.map_cons, List.mem_append, List.mem_cons] at hx ⊢
+      simp only [𝒭, 𝓙, 𝒠] at hx ⊢
       tauto) st h2
 
 lemma seqProv_to_trace {Γ Δ : List OForm} (h : SeqProv Γ Δ) :
@@ -2928,19 +2923,19 @@ lemma seqProv_to_trace {Γ Δ : List OForm} (h : SeqProv Γ Δ) :
   induction h with
   | @ax Γ Δ φ h1 h2 =>
     refine ⟨[((Γ.map encF, Δ.map encF), encT .zero)], ?_, by simp⟩
-    simp only [validTrace, validTraceAux, Bool.and_true]
+    simp only [validTrace, validTraceAux, 𝓊]
     unfold validStep
-    simp only [hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, List.any_eq_true,
+    simp only [hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒤,
       listContains_iff]
     left; left; left; left; left; left; left; left; left; left; left; left; left
-    exact ⟨encF φ, List.mem_map_of_mem h1, List.mem_map_of_mem h2⟩
+    exact ⟨encF φ, 𝒢 h1, 𝒢 h2⟩
   | @botL Γ Δ h1 =>
     refine ⟨[((Γ.map encF, Δ.map encF), encT .zero)], ?_, by simp⟩
-    simp only [validTrace, validTraceAux, Bool.and_true]
+    simp only [validTrace, validTraceAux, 𝓊]
     unfold validStep
-    simp only [hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, listContains_iff]
+    simp only [hallF, hvalT, 𝒦, 𝒪, 𝒧, listContains_iff]
     left; left; left; left; left; left; left; left; left; left; left; left; right
-    exact List.mem_map_of_mem h1
+    exact 𝒢 h1
   | @impL Γ Δ φ ψ h1 _ _ ih1 ih2 =>
     obtain ⟨tr1, hv1, hm1⟩ := ih1
     obtain ⟨tr2, hv2, hm2⟩ := ih2
@@ -2948,60 +2943,56 @@ lemma seqProv_to_trace {Γ Δ : List OForm} (h : SeqProv Γ Δ) :
     refine ⟨(tr1 ++ tr2) ++ [st], ?_, by simp [st]⟩
     apply validTraceAux_concat_step _ _ (validTraceAux_append [] tr1 tr2 hv1 hv2)
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
-      List.any_eq_true, listContains_iff, List.map_append, List.mem_append]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝, 𝒤, listContains_iff, 𝓆, 𝓙]
     left; left; left; left; left; left; left; left; left; left; left; right
-    refine ⟨encF (.imp φ ψ), List.mem_map_of_mem h1, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, true_and]
+    refine ⟨encF (.imp φ ψ), 𝒢 h1, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, true_and]
     exact ⟨Or.inl (by simpa using hm1), Or.inr (by simpa using hm2)⟩
   | @impR Γ Δ φ ψ h1 _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
-      List.any_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝, 𝒤, listContains_iff]
     left; left; left; left; left; left; left; left; left; left; right
-    refine ⟨encF (.imp φ ψ), List.mem_map_of_mem h1, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, true_and]
+    refine ⟨encF (.imp φ ψ), 𝒢 h1, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, true_and]
     simpa using hm
   | @allL Γ Δ k φ t h1 ht _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT t)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
-      List.any_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝, 𝒤, listContains_iff]
     left; left; left; left; left; left; left; left; left; right
-    refine ⟨by simp [noBVarTCode, decT_encT, ht], encF (.all k φ), List.mem_map_of_mem h1, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, Bool.true_and]
+    refine ⟨by simp [noBVarTCode, decT_encT, ht], encF (.all k φ), 𝒢 h1, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, 𝒪]
     simpa [substBFCode, decF_encF, decT_encT] using hm
   | @allR Γ Δ k φ v h1 hfvΓ hfvΔ _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT (.fvar v))
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
-      List.any_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝, 𝒤, listContains_iff]
     left; left; left; left; left; left; left; left; right
     have hΓf : (Γ.map encF).any (fun c => hasFVarFCode v c) = false := by
-      rw [Bool.eq_false_iff]; intro h; simp only [List.any_eq_true, List.mem_map] at h
+      rw [𝓗]; intro h; simp only [𝒤, 𝒼] at h
       obtain ⟨_, ⟨ψ, hψ, rfl⟩, h2⟩ := h
       simp [hasFVarFCode, decF_encF, hfvΓ ψ hψ] at h2
     have hΔf : (Δ.map encF).any (fun c => hasFVarFCode v c) = false := by
-      rw [Bool.eq_false_iff]; intro h; simp only [List.any_eq_true, List.mem_map] at h
+      rw [𝓗]; intro h; simp only [𝒤, 𝒼] at h
       obtain ⟨_, ⟨ψ, hψ, rfl⟩, h2⟩ := h
       simp [hasFVarFCode, decF_encF, hfvΔ ψ hψ] at h2
     refine ⟨⟨⟨by simp [encT], by simp [encT, hΓf]⟩, by simp [encT, hΔf]⟩,
-      encF (.all k φ), List.mem_map_of_mem h1, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, Bool.true_and]
+      encF (.all k φ), 𝒢 h1, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, 𝒪]
     simpa [substBFCode, decF_encF, decT_encT] using hm
   | @eqRefl Γ Δ t ht _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT t)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝,
       listContains_iff]
     left; left; left; left; left; left; left; right
     exact ⟨by simp [noBVarTCode, decT_encT, ht], by simpa [mkEqCode, encF] using hm⟩
@@ -3010,23 +3001,21 @@ lemma seqProv_to_trace {Γ Δ : List OForm} (h : SeqProv Γ Δ) :
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
-      List.any_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝, 𝒤, listContains_iff]
     left; left; left; left; left; left; right
-    refine ⟨encF (.eq t₁ t₂), List.mem_map_of_mem h1, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, true_and]
+    refine ⟨encF (.eq t₁ t₂), 𝒢 h1, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, true_and]
     simpa [mkEqCode, encF] using hm
   | @eqTrans Γ Δ t₁ t₂ t₃ h1 h2 _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, List.any_eq_true,
-      Bool.and_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒤, 𝒝, listContains_iff]
     left; left; left; left; left; right
-    refine ⟨encF (.eq t₁ t₂), List.mem_map_of_mem h1, by simp [encF],
-      encF (.eq t₂ t₃), List.mem_map_of_mem h2, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, Bool.and_self,
+    refine ⟨encF (.eq t₁ t₂), 𝒢 h1, by simp [encF],
+      encF (.eq t₂ t₃), 𝒢 h2, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, 𝒦,
       true_and]
     simpa [mkEqCode, encF] using hm
   | @congNeg Γ Δ t₁ t₂ h1 _ ih =>
@@ -3034,61 +3023,56 @@ lemma seqProv_to_trace {Γ Δ : List OForm} (h : SeqProv Γ Δ) :
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
-      List.any_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝, 𝒤, listContains_iff]
     left; left; left; left; right
-    refine ⟨encF (.eq t₁ t₂), List.mem_map_of_mem h1, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, true_and]
+    refine ⟨encF (.eq t₁ t₂), 𝒢 h1, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, true_and]
     simpa [mkEqCode, mkNegCode, encF, encT] using hm
   | @congExp Γ Δ t₁ t₂ h1 _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, Bool.and_eq_true,
-      List.any_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒝, 𝒤, listContains_iff]
     left; left; left; right
-    refine ⟨encF (.eq t₁ t₂), List.mem_map_of_mem h1, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_self_eq_true, true_and]
+    refine ⟨encF (.eq t₁ t₂), 𝒢 h1, ?_⟩
+    simp only [encF, 𝒡, 𝒣, beq_self_eq_true, true_and]
     simpa [mkEqCode, mkExpCode, encF, encT] using hm
   | @congAdd Γ Δ t₁ s₁ t₂ s₂ h1 h2 _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, List.any_eq_true,
-      Bool.and_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒤, 𝒝, listContains_iff]
     left; left; right
-    refine ⟨encF (.eq t₁ s₁), List.mem_map_of_mem h1, by simp [encF],
-      encF (.eq t₂ s₂), List.mem_map_of_mem h2, by simp [encF], ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair]
+    refine ⟨encF (.eq t₁ s₁), 𝒢 h1, by simp [encF],
+      encF (.eq t₂ s₂), 𝒢 h2, by simp [encF], ?_⟩
+    simp only [encF, 𝒡, 𝒣]
     simpa [mkEqCode, mkAddCode, encF, encT] using hm
   | @congMul Γ Δ t₁ s₁ t₂ s₂ h1 h2 _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, List.any_eq_true,
-      Bool.and_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒤, 𝒝, listContains_iff]
     left; right
-    refine ⟨encF (.eq t₁ s₁), List.mem_map_of_mem h1, by simp [encF],
-      encF (.eq t₂ s₂), List.mem_map_of_mem h2, by simp [encF], ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair]
+    refine ⟨encF (.eq t₁ s₁), 𝒢 h1, by simp [encF],
+      encF (.eq t₂ s₂), 𝒢 h2, by simp [encF], ?_⟩
+    simp only [encF, 𝒡, 𝒣]
     simpa [mkEqCode, mkMulCode, encF, encT] using hm
   | @congLe Γ Δ t₁ s₁ t₂ s₂ h1 h2 h3 _ ih =>
     obtain ⟨tr, hv, hm⟩ := ih
     let st := ((Γ.map encF, Δ.map encF), encT .zero)
     refine ⟨tr ++ [st], validTraceAux_concat_step tr st hv ?_, by simp [st]⟩
     unfold validStep
-    simp only [st, hallF, hvalT, Bool.and_self, Bool.true_and, Bool.or_eq_true, List.any_eq_true,
-      Bool.and_eq_true, listContains_iff]
+    simp only [st, hallF, hvalT, 𝒦, 𝒪, 𝒧, 𝒤, 𝒝, listContains_iff]
     right
-    refine ⟨encF (.eq t₁ s₁), List.mem_map_of_mem h1, by simp [encF],
-      encF (.eq t₂ s₂), List.mem_map_of_mem h2,
+    refine ⟨encF (.eq t₁ s₁), 𝒢 h1, by simp [encF],
+      encF (.eq t₂ s₂), 𝒢 h2,
       ⟨by simp [encF], by
-        simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair]
-        exact List.mem_map_of_mem h3⟩, ?_⟩
-    simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair]
+        simp only [encF, 𝒡, 𝒣]
+        exact 𝒢 h3⟩, ?_⟩
+    simp only [encF, 𝒡, 𝒣]
     simpa [mkLeCode, encF] using hm
 
 lemma list_of_all_validF {cs : List ℕ} (h : cs.all isValidFCode = true) :
@@ -3096,8 +3080,8 @@ lemma list_of_all_validF {cs : List ℕ} (h : cs.all isValidFCode = true) :
   induction cs with
   | nil => exact ⟨[], rfl⟩
   | cons c cs ih =>
-    simp only [List.all_cons, Bool.and_eq_true] at h
-    obtain ⟨φ, hφ⟩ := Option.isSome_iff_exists.mp h.1
+    simp only [𝓉, 𝒝] at h
+    obtain ⟨φ, hφ⟩ := 𝒺.mp h.1
     obtain ⟨l, hl⟩ := ih h.2
     exact ⟨φ :: l, by simp [encF_decF hφ, hl]⟩
 
@@ -3110,14 +3094,14 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
   simp only at heq
   rcases heq with ⟨rfl, rfl⟩
   unfold validStep at hv
-  simp only [Bool.and_eq_true, Bool.or_eq_true, List.any_eq_true, listContains_iff] at hv
+  simp only [𝒝, 𝒧, 𝒤, listContains_iff] at hv
   obtain ⟨⟨⟨-, -⟩, htc⟩, hdisj⟩ := hv
-  obtain ⟨t, htdec⟩ := Option.isSome_iff_exists.mp htc
+  obtain ⟨t, htdec⟩ := 𝒺.mp htc
   have htenc : encT t = tc := encT_decT htdec
   subst htenc
   have hmemF : ∀ {l : List OForm} {c : ℕ}, c ∈ l.map encF → ∃ φ ∈ l, encF φ = c := by
     intro l c hc
-    obtain ⟨φ, hφ, rfl⟩ := List.mem_map.mp hc
+    obtain ⟨φ, hφ, rfl⟩ := 𝒼.mp hc
     exact ⟨φ, hφ, rfl⟩
   rcases hdisj with
     (((((((((((((h | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h) | h)
@@ -3134,7 +3118,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     obtain ⟨χ, hχ, rfl⟩ := hmemF hc
     cases χ with
     | imp φ ψ =>
-      simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at h1 h2
+      simp only [encF, 𝒡, 𝒣] at h1 h2
       exact SeqProv.impL hχ
         (hprev _ h1 Γ (φ :: Δ) (by simp))
         (hprev _ h2 (ψ :: Γ) Δ (by simp))
@@ -3143,7 +3127,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     obtain ⟨χ, hχ, rfl⟩ := hmemF hc
     cases χ with
     | imp φ ψ =>
-      simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at h1
+      simp only [encF, 𝒡, 𝒣] at h1
       exact SeqProv.impR hχ (hprev _ h1 (φ :: Γ) (ψ :: Δ) (by simp))
     | bot | eq _ _ | le _ _ | all _ _ => simp [encF] at htag
   · obtain ⟨htnb, c, hc, htag, h1⟩ := h
@@ -3151,33 +3135,33 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     obtain ⟨χ, hχ, rfl⟩ := hmemF hc
     cases χ with
     | all k φ =>
-      simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, substBFCode, decF_encF, decT_encT] at h1
+      simp only [encF, 𝒡, 𝒣, substBFCode, decF_encF, decT_encT] at h1
       exact SeqProv.allL hχ ht' (hprev _ h1 (φ.substB k t :: Γ) Δ (by simp))
     | bot | eq _ _ | le _ _ | imp _ _ => simp [encF] at htag
   · obtain ⟨⟨⟨ht0, hfv1⟩, hfv2⟩, c, hc, htag, h1⟩ := h
     cases t with
     | fvar v =>
-      simp only [encT, Nat.add_sub_cancel, Nat.unpair_pair] at hfv1 hfv2
+      simp only [encT, 𝒡, 𝒣] at hfv1 hfv2
       have hΓfv : ∀ ψ ∈ Γ, ψ.hasFVar v = false := by
         intro ψ hψ
         by_contra hne
         have htrue : ψ.hasFVar v = true := by cases h' : ψ.hasFVar v <;> simp_all
         have hany : (Γ.map encF).any (fun c => hasFVarFCode v c) = true := by
-          rw [List.any_eq_true]
-          exact ⟨encF ψ, List.mem_map_of_mem hψ, by simp [hasFVarFCode, decF_encF, htrue]⟩
+          rw [𝒤]
+          exact ⟨encF ψ, 𝒢 hψ, by simp [hasFVarFCode, decF_encF, htrue]⟩
         simp [hany] at hfv1
       have hΔfv : ∀ ψ ∈ Δ, ψ.hasFVar v = false := by
         intro ψ hψ
         by_contra hne
         have htrue : ψ.hasFVar v = true := by cases h' : ψ.hasFVar v <;> simp_all
         have hany : (Δ.map encF).any (fun c => hasFVarFCode v c) = true := by
-          rw [List.any_eq_true]
-          exact ⟨encF ψ, List.mem_map_of_mem hψ, by simp [hasFVarFCode, decF_encF, htrue]⟩
+          rw [𝒤]
+          exact ⟨encF ψ, 𝒢 hψ, by simp [hasFVarFCode, decF_encF, htrue]⟩
         simp [hany] at hfv2
       obtain ⟨χ, hχ, rfl⟩ := hmemF hc
       cases χ with
       | all k φ =>
-        simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, substBFCode, decF_encF,
+        simp only [encF, 𝒡, 𝒣, substBFCode, decF_encF,
           decT_encT] at h1
         exact SeqProv.allR hχ hΓfv hΔfv (hprev _ h1 Γ (φ.substB k (.fvar v) :: Δ) (by simp))
       | bot | eq _ _ | le _ _ | imp _ _ => simp [encF] at htag
@@ -3189,7 +3173,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     obtain ⟨χ, hχ, rfl⟩ := hmemF hc
     cases χ with
     | eq t₁ t₂ =>
-      simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at h1
+      simp only [encF, 𝒡, 𝒣] at h1
       exact SeqProv.eqSymm hχ (hprev _ h1 (.eq t₂ t₁ :: Γ) Δ (by simp [mkEqCode, encF]))
     | bot | le _ _ | imp _ _ | all _ _ => simp [encF] at htag
   · obtain ⟨c₁, hc₁, htag₁, c₂, hc₂, ⟨htag₂, hmid⟩, h1⟩ := h
@@ -3199,7 +3183,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     | eq t₁ t₂ =>
       cases χ₂ with
       | eq t₂' t₃ =>
-        simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair, beq_iff_eq] at hmid h1
+        simp only [encF, 𝒡, 𝒣, beq_iff_eq] at hmid h1
         have heqt : t₂ = t₂' := encT_injective hmid
         subst heqt
         exact SeqProv.eqTrans hχ₁ hχ₂ (hprev _ h1 (.eq t₁ t₃ :: Γ) Δ (by simp [mkEqCode, encF]))
@@ -3209,7 +3193,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     obtain ⟨χ, hχ, rfl⟩ := hmemF hc
     cases χ with
     | eq t₁ t₂ =>
-      simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at h1
+      simp only [encF, 𝒡, 𝒣] at h1
       exact SeqProv.congNeg hχ
         (hprev _ h1 (.eq (.neg t₁) (.neg t₂) :: Γ) Δ (by simp [mkEqCode, mkNegCode, encF, encT]))
     | bot | le _ _ | imp _ _ | all _ _ => simp [encF] at htag
@@ -3217,7 +3201,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     obtain ⟨χ, hχ, rfl⟩ := hmemF hc
     cases χ with
     | eq t₁ t₂ =>
-      simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at h1
+      simp only [encF, 𝒡, 𝒣] at h1
       exact SeqProv.congExp hχ
         (hprev _ h1 (.eq (.exp t₁) (.exp t₂) :: Γ) Δ (by simp [mkEqCode, mkExpCode, encF, encT]))
     | bot | le _ _ | imp _ _ | all _ _ => simp [encF] at htag
@@ -3228,7 +3212,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     | eq t₁ s₁ =>
       cases χ₂ with
       | eq t₂ s₂ =>
-        simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at h1
+        simp only [encF, 𝒡, 𝒣] at h1
         exact SeqProv.congAdd hχ₁ hχ₂
           (hprev _ h1 (.eq (.add t₁ t₂) (.add s₁ s₂) :: Γ) Δ
             (by simp [mkEqCode, mkAddCode, encF, encT]))
@@ -3241,7 +3225,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     | eq t₁ s₁ =>
       cases χ₂ with
       | eq t₂ s₂ =>
-        simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at h1
+        simp only [encF, 𝒡, 𝒣] at h1
         exact SeqProv.congMul hχ₁ hχ₂
           (hprev _ h1 (.eq (.mul t₁ t₂) (.mul s₁ s₂) :: Γ) Δ
             (by simp [mkEqCode, mkMulCode, encF, encT]))
@@ -3254,7 +3238,7 @@ lemma validStep_sound {prev : List (List ℕ × List ℕ)}
     | eq t₁ s₁ =>
       cases χ₂ with
       | eq t₂ s₂ =>
-        simp only [encF, Nat.add_sub_cancel, Nat.unpair_pair] at hle h1
+        simp only [encF, 𝒡, 𝒣] at hle h1
         obtain ⟨χ₃, hχ₃, heq3⟩ := hmemF hle
         have hχ3eq : χ₃ = .le t₁ t₂ := encF_injective heq3
         subst hχ3eq
@@ -3275,12 +3259,12 @@ lemma validTrace_sound {tr : List ((List ℕ × List ℕ) × ℕ)} (htr : validT
   | nil => intro _ _ _ _ h; simp at h
   | cons st rest ih =>
     intro prev hprev hv p hp Γ Δ heq
-    simp only [validTraceAux, Bool.and_eq_true] at hv
-    simp only [List.map_cons, List.mem_cons] at hp
+    simp only [validTraceAux, 𝒝] at hv
+    simp only [𝒭, 𝒠] at hp
     rcases hp with rfl | hp'
     · exact validStep_sound hprev hv.1 Γ Δ heq
     · refine ih (st.1 :: prev) (fun q hq => ?_) hv.2 p hp' Γ Δ heq
-      rcases List.mem_cons.mp hq with rfl | hq'
+      rcases 𝒠.mp hq with rfl | hq'
       · exact validStep_sound hprev hv.1
       · exact hprev q hq'
 
@@ -3293,8 +3277,8 @@ lemma primrec_ite_bool {α β : Type*} [Primcodable α] [Primcodable β]
     Primrec fun a => if c a = true then f a else g a :=
   (Primrec.cond hc hf hg).of_eq fun a => by cases h : c a <;> simp [h]
 
-lemma primrec_bool_not : Primrec Bool.not := Primrec.dom_bool Bool.not
-lemma primrec_bool_and : Primrec₂ Bool.and := Primrec.dom_bool₂ Bool.and
+lemma primrec_bool_not : Primrec 𝓢 := Primrec.dom_bool 𝓢
+lemma primrec_bool_and : Primrec₂ 𝓣 := Primrec.dom_bool₂ 𝓣
 lemma primrec_bool_or : Primrec₂ Bool.or := Primrec.dom_bool₂ Bool.or
 
 lemma primrec_beq_nat : Primrec₂ (fun a b : ℕ => a == b) := Primrec.beq
@@ -3311,7 +3295,7 @@ lemma primrec_list_any {α β : Type*} [Primcodable α] [Primcodable β]
       l.foldl (fun acc b => acc || p a b) init = (init || l.any (p a)) := by
     intro l; induction l with
     | nil => intro init; simp
-    | cons b t ih => intro init; simp only [List.foldl_cons, List.any_cons, ih, Bool.or_assoc]
+    | cons b t ih => intro init; simp only [𝓇, 𝓷, ih, Bool.or_assoc]
   simpa using key (f a) false
 
 lemma primrec_list_all {α β : Type*} [Primcodable α] [Primcodable β]
@@ -3326,7 +3310,7 @@ lemma primrec_list_all {α β : Type*} [Primcodable α] [Primcodable β]
       l.foldl (fun acc b => acc && p a b) init = (init && l.all (p a)) := by
     intro l; induction l with
     | nil => intro init; simp
-    | cons b t ih => intro init; simp only [List.foldl_cons, List.all_cons, ih, Bool.and_assoc]
+    | cons b t ih => intro init; simp only [𝓇, 𝓉, ih, 𝓚]
   simpa using key (f a) true
 
 lemma primrec_listContains {α β : Type*} [Primcodable α] [Primcodable β] [BEq β] [LawfulBEq β]
@@ -3338,7 +3322,7 @@ lemma primrec_listContains {α β : Type*} [Primcodable α] [Primcodable β] [BE
   unfold listContains
   congr 1
   funext b
-  rw [Bool.eq_iff_iff]
+  rw [𝓈]
   simp [beq_iff_eq]
 
 lemma primrec_iterate {α β : Type*} [Primcodable α] [Primcodable β]
@@ -3351,12 +3335,12 @@ lemma primrec_iterate {α β : Type*} [Primcodable α] [Primcodable β]
   generalize n a = k
   induction k with
   | zero => rfl
-  | succ k ih => simp only [Function.iterate_succ_apply', ← ih]
+  | succ k ih => simp only [𝒽, ← ih]
 
 lemma primrec_strong_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
     (f : α → ℕ → σ) (g : α → List σ → ℕ → σ)
     (hg : Primrec fun p : (α × List σ) × ℕ => g p.1.1 p.1.2 p.2)
-    (H : ∀ a n, g a ((List.range n).map (f a)) n = f a n) :
+    (H : ∀ a n, g a ((𝒨 n).map (f a)) n = f a n) :
     Primrec₂ f := by
   refine Primrec.nat_strong_rec f (g := fun a l => some (g a l l.length)) ?_ ?_
   · exact (Primrec.option_some.comp (hg.comp (Primrec.id.pair (Primrec.list_length.comp Primrec.snd)))).to₂
@@ -3366,7 +3350,7 @@ lemma primrec_strong_rec {α σ : Type*} [Primcodable α] [Primcodable σ]
 lemma primrec_strong_rec₁ {σ : Type*} [Primcodable σ]
     (f : ℕ → σ) (g : List σ → ℕ → σ)
     (hg : Primrec₂ g)
-    (H : ∀ n, g ((List.range n).map f) n = f n) :
+    (H : ∀ n, g ((𝒨 n).map f) n = f n) :
     Primrec f := by
   have h2 : Primrec₂ (fun (_ : Unit) (n : ℕ) => f n) :=
     primrec_strong_rec (fun _ n => f n) (fun _ l n => g l n)
@@ -3382,7 +3366,7 @@ lemma primrec_unpair_snd : Primrec (fun n : ℕ => n.unpair.2) :=
 lemma primrec_sub1 : Primrec (fun n : ℕ => n - 1) :=
   Primrec.nat_sub.comp Primrec.id (Primrec.const 1)
 
-lemma primrec_pair_succ : Primrec₂ (fun a b : ℕ => Nat.pair a b + 1) :=
+lemma primrec_pair_succ : Primrec₂ (fun a b : ℕ => 𝒜 a b + 1) :=
   (Primrec.succ.comp Primrec₂.natPair).to₂
 
 lemma primrec_nat_cases9 {α β : Type*} [Primcodable α] [Primcodable β]
@@ -3679,25 +3663,25 @@ lemma primrec_encStep : Primrec encStep := by
             let a := q.2.unpair.1
             let b := q.2.unpair.2
             if isBoundedTCode k a && isBoundedTCode k b then
-              ((true, (0, 2 * Nat.pair k (encode (tListEncCode a))) ::
-                      (0, 2 * Nat.pair k (encode (tListEncCode b))) :: rest), revOut)
+              ((true, (0, 2 * 𝒜 k (encode (tListEncCode a))) ::
+                      (0, 2 * 𝒜 k (encode (tListEncCode b))) :: rest), revOut)
             else ((false, []), revOut)
           | 2 =>
             let a := q.2.unpair.1
             let b := q.2.unpair.2
             if isBoundedTCode k a && isBoundedTCode k b then
               ((true, (0, 13) :: (0, 4 * k + 3) ::
-                      (0, 2 * Nat.pair k (encode (tListEncCode a))) ::
-                      (0, 2 * Nat.pair k (encode (tListEncCode b))) :: rest), revOut)
+                      (0, 2 * 𝒜 k (encode (tListEncCode a))) ::
+                      (0, 2 * 𝒜 k (encode (tListEncCode b))) :: rest), revOut)
             else ((false, []), revOut)
           | 3 =>
             let a := q.2.unpair.1
             let b := q.2.unpair.2
-            ((true, (0, 3) :: (1, Nat.pair k a) :: (1, Nat.pair k b) :: rest), revOut)
+            ((true, (0, 3) :: (1, 𝒜 k a) :: (1, 𝒜 k b) :: rest), revOut)
           | 4 =>
             let m := q.2.unpair.1
             let body := q.2.unpair.2
-            if m == k then ((true, (0, 7) :: (1, Nat.pair (k + 1) body) :: rest), revOut)
+            if m == k then ((true, (0, 7) :: (1, 𝒜 (k + 1) body) :: rest), revOut)
             else ((false, []), revOut)
           | _ => ((false, []), revOut)
       else ((false, []), revOut) := by
@@ -3715,11 +3699,11 @@ lemma primrec_encStep : Primrec encStep := by
     have ha := primrec_unpair_fst.comp hq2
     have hb := primrec_unpair_snd.comp hq2
     have htokA : Primrec fun p : P =>
-        2 * Nat.pair p.2.1.2.unpair.1 (encode (tListEncCode (p.2.1.2.unpair.2 - 1).unpair.2.unpair.1)) :=
+        2 * 𝒜 p.2.1.2.unpair.1 (encode (tListEncCode (p.2.1.2.unpair.2 - 1).unpair.2.unpair.1)) :=
       Primrec.nat_mul.comp (Primrec.const 2)
         (Primrec₂.natPair.comp hk (Primrec.encode.comp (primrec_tListEncCode.comp ha)))
     have htokB : Primrec fun p : P =>
-        2 * Nat.pair p.2.1.2.unpair.1 (encode (tListEncCode (p.2.1.2.unpair.2 - 1).unpair.2.unpair.2)) :=
+        2 * 𝒜 p.2.1.2.unpair.1 (encode (tListEncCode (p.2.1.2.unpair.2 - 1).unpair.2.unpair.2)) :=
       Primrec.nat_mul.comp (Primrec.const 2)
         (Primrec₂.natPair.comp hk (Primrec.encode.comp (primrec_tListEncCode.comp hb)))
     have hbdAB := primrec_bool_and.comp (primrec_isBoundedTCode.comp hk ha)
@@ -3764,17 +3748,17 @@ lemma primrec_encStep : Primrec encStep := by
 lemma primrec_encodeIfBounded : Primrec encodeIfBounded := by
   have hsteps : Primrec fun c : ℕ => 5 * c + 5 :=
     Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 5) Primrec.id) (Primrec.const 5)
-  have hinit : Primrec fun c : ℕ => ((true, [(1, Nat.pair 0 c)]), ([] : List ℕ)) :=
+  have hinit : Primrec fun c : ℕ => ((true, [(1, 𝒜 0 c)]), ([] : List ℕ)) :=
     ((Primrec.const true).pair
       (Primrec.list_cons.comp ((Primrec.const 1).pair (Primrec₂.natPair.comp (Primrec.const 0) Primrec.id))
         (Primrec.const []))).pair (Primrec.const [])
-  have hres : Primrec fun c : ℕ => encStep^[5 * c + 5] ((true, [(1, Nat.pair 0 c)]), []) :=
+  have hres : Primrec fun c : ℕ => encStep^[5 * c + 5] ((true, [(1, 𝒜 0 c)]), []) :=
     primrec_iterate hsteps hinit (primrec_encStep.comp Primrec.snd).to₂
   have hemp : Primrec fun c : ℕ =>
-      (encStep^[5 * c + 5] ((true, [(1, Nat.pair 0 c)]), [])).1.2.isEmpty :=
+      (encStep^[5 * c + 5] ((true, [(1, 𝒜 0 c)]), [])).1.2.isEmpty :=
     (Primrec.beq.comp (Primrec.list_length.comp (Primrec.snd.comp (Primrec.fst.comp hres)))
       (Primrec.const 0)).of_eq fun c => by
-      cases (encStep^[5 * c + 5] ((true, [(1, Nat.pair 0 c)]), [])).1.2 <;> rfl
+      cases (encStep^[5 * c + 5] ((true, [(1, 𝒜 0 c)]), [])).1.2 <;> rfl
   exact primrec_ite_bool
     (primrec_bool_and.comp (Primrec.fst.comp (Primrec.fst.comp hres)) hemp)
     (Primrec.option_some.comp (Primrec.encode.comp (Primrec.list_reverse.comp (Primrec.snd.comp hres))))
@@ -4117,7 +4101,7 @@ lemma primrec_validTrace : Primrec validTrace := by
     | nil => intro b prev; simp [validTraceAux]
     | cons st rest ih =>
       intro b prev
-      simp only [List.foldl_cons, stepFn, ih, validTraceAux, Bool.and_assoc]
+      simp only [𝓇, stepFn, ih, validTraceAux, 𝓚]
   simpa [validTrace] using key tr true []
 
 end PrimrecHelpers
@@ -4135,17 +4119,17 @@ lemma computable_list_all_nat {p : ℕ → Bool} (hp : Computable p) :
       ((Primrec.list_getD 0).comp Primrec.fst Primrec.snd).to₂
     exact (primrec_bool_or.to_comp.comp hle.to_comp
       (primrec_bool_not.to_comp.comp (hp.comp hget.to_comp))).to₂
-  have hr : Partrec (fun l : List ℕ => Nat.rfind (fun i => Part.some (g l i))) :=
+  have hr : Partrec (fun l : List ℕ => 𝓌 (fun i => Part.some (g l i))) :=
     Partrec.rfind hg.partrec
   have hle_p : Primrec₂ (fun (l : List ℕ) (i : ℕ) => decide (l.length ≤ i)) :=
     ((PrimrecRel.decide Primrec.nat_le).comp
       (Primrec.list_length.comp Primrec.fst) Primrec.snd).to₂
   have hmap : Partrec (fun l : List ℕ =>
-      (Nat.rfind (fun i => Part.some (g l i))).bind (fun i => Part.some (decide (l.length ≤ i)))) :=
+      (𝓌 (fun i => Part.some (g l i))).bind (fun i => Part.some (decide (l.length ≤ i)))) :=
     Partrec.bind hr hle_p.to_comp.partrec.to₂
   refine hmap.of_eq fun l => ?_
-  have hdom : (Nat.rfind (fun i => Part.some (g l i))).Dom := by
-    rw [Nat.rfind_dom (p := (fun i => Part.some (g l i) : ℕ →. Bool))]
+  have hdom : (𝓌 (fun i => Part.some (g l i))).Dom := by
+    rw [𝓛 (p := (fun i => Part.some (g l i) : ℕ →. Bool))]
     refine ⟨l.length, ?_, fun _ => Part.some_dom _⟩
     simp [g]
   obtain ⟨k, hk⟩ := Part.dom_iff_mem.mp hdom
@@ -4155,23 +4139,23 @@ lemma computable_list_all_nat {p : ℕ → Bool} (hp : Computable p) :
   have hk_min : ∀ j < k, g l j = false := fun j hj => by
     have := Nat.rfind_min hk hj
     simpa using this
-  rw [Bool.eq_iff_iff]
-  simp only [decide_eq_true_eq, List.all_eq_true]
+  rw [𝓈]
+  simp only [decide_eq_true_eq, 𝓘]
   constructor
   · intro hle x hx
-    obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
+    obtain ⟨j, hj, rfl⟩ := 𝓯.mp hx
     have hjk : j < k := lt_of_lt_of_le hj hle
     have hgj := hk_min j hjk
-    simp only [g, Bool.or_eq_false_iff, Bool.not_eq_false'] at hgj
-    rw [List.getD_eq_getElem _ _ hj] at hgj; exact hgj.2
+    simp only [g, 𝒷, 𝓔] at hgj
+    rw [𝓐 _ _ hj] at hgj; exact hgj.2
   · intro hall
     by_contra hlt
     push_neg at hlt
     have hgk : g l k = false := by
-      simp only [g, Bool.or_eq_false_iff, decide_eq_false_iff_not, not_le, Bool.not_eq_false']
+      simp only [g, 𝒷, decide_eq_false_iff_not, not_le, 𝓔]
       refine ⟨hlt, ?_⟩
-      rw [List.getD_eq_getElem _ _ hlt]
-      exact hall _ (List.getElem_mem hlt)
+      rw [𝓐 _ _ hlt]
+      exact hall _ (𝓵 hlt)
     rw [hgk] at hk_spec
     exact Bool.false_ne_true hk_spec
 
@@ -4198,7 +4182,7 @@ lemma primrec_encEq : Primrec₂ (fun (n φc : ℕ) => encodeIfBounded φc == so
   have h : Primrec (fun p : ℕ × ℕ => encodeIfBounded p.2 == some p.1) := by
     refine ((@Primrec.beq (Option ℕ) _ this).comp
       (primrec_encodeIfBounded.comp Primrec.snd) (Primrec.option_some.comp Primrec.fst)).of_eq fun p => ?_
-    rw [Bool.eq_iff_iff]
+    rw [𝓈]
     simp [beq_iff_eq]
   exact h.to₂
 
@@ -4276,7 +4260,7 @@ lemma exists_checkWitness_iff {T : L.Theory} {f : ℕ → Bool}
   constructor
   · rintro ⟨m, hm⟩
     unfold checkWitness checkWitnessStatic checkWitnessOracle at hm
-    simp only [Bool.and_eq_true] at hm
+    simp only [𝒝] at hm
     rcases hm with ⟨hstat, hor⟩
     cases hΓd : decode (α := List ℕ) m.unpair.2.unpair.1 with
     | none => rw [hΓd] at hor; simp at hor
@@ -4286,7 +4270,7 @@ lemma exists_checkWitness_iff {T : L.Theory} {f : ℕ → Bool}
       | some tr =>
         rw [hΓd, htrd] at hstat
         rw [hΓd] at hor
-        simp only [Bool.and_eq_true, beq_iff_eq, listContains_iff] at hstat
+        simp only [𝒝, beq_iff_eq, listContains_iff] at hstat
         obtain ⟨⟨hφenc, htr⟩, hmem⟩ := hstat
         set φc := m.unpair.1
         obtain ⟨φo, hφc_eq, hφbd, hφcode⟩ := (encodeIfBounded_eq_some_iff φc n).mp hφenc
@@ -4297,7 +4281,7 @@ lemma exists_checkWitness_iff {T : L.Theory} {f : ℕ → Bool}
           induction Γc with
           | nil => exact ⟨[], fun _ h => by simp at h, rfl⟩
           | cons c rest ih =>
-            simp only [List.all_cons, Bool.and_eq_true] at hor
+            simp only [𝓉, 𝒝] at hor
             obtain ⟨Γ', hΓ'T, hΓ'eq⟩ := ih hor.2
             cases he : encodeIfBounded c with
             | none => simp [he] at hor
@@ -4309,7 +4293,7 @@ lemma exists_checkWitness_iff {T : L.Theory} {f : ℕ → Bool}
                 rw [← hfT ψ, toSent_encode_eq ψo hψbd, hψcode]
                 exact hor.1
               refine ⟨ψ :: Γ', fun χ hχ => ?_, ?_⟩
-              · rcases List.mem_cons.mp hχ with rfl | hχ'
+              · rcases 𝒠.mp hχ with rfl | hχ'
                 · exact hψT
                 · exact hΓ'T χ hχ'
               · simp [ψ, fromBF_toBF, hΓ'eq]
@@ -4326,15 +4310,15 @@ lemma exists_checkWitness_iff {T : L.Theory} {f : ℕ → Bool}
           · simp [φ, fromBF_toBF]
         rw [htarget] at hmem
         exact validTrace_sound htr _ hmem (Γ.map fromBF) [fromBF (if b then φ else φ.not)]
-          (by simp [List.map_map])
+          (by simp [𝓳])
   · rintro ⟨φ, rfl, hmod⟩
     rw [models_iff_exists_seqProv] at hmod
     obtain ⟨Γ, hΓT, hprov⟩ := hmod
     obtain ⟨tr, htr, hmem⟩ := seqProv_to_trace hprov
-    let m : ℕ := Nat.pair (encF (fromBF φ)) (Nat.pair (encode ((Γ.map fromBF).map encF)) (encode tr))
+    let m : ℕ := 𝒜 (encF (fromBF φ)) (𝒜 (encode ((Γ.map fromBF).map encF)) (encode tr))
     refine ⟨m, ?_⟩
     unfold checkWitness checkWitnessStatic checkWitnessOracle
-    simp only [m, Nat.unpair_pair, encodek, Bool.and_eq_true, beq_iff_eq, listContains_iff]
+    simp only [m, 𝒣, encodek, 𝒝, beq_iff_eq, listContains_iff]
     refine ⟨⟨⟨?_, htr⟩, ?_⟩, ?_⟩
     · rw [encodeIfBounded_encF (fromBF φ) (fromBF_isBounded φ), ← sentence_encode_eq φ]
     · have htarget :
@@ -4345,10 +4329,10 @@ lemma exists_checkWitness_iff {T : L.Theory} {f : ℕ → Bool}
         · rfl
       rw [htarget]
       simpa using hmem
-    · rw [List.all_eq_true]
+    · rw [𝓘]
       intro c hc
-      obtain ⟨ψo, hψo, rfl⟩ := List.mem_map.mp hc
-      obtain ⟨ψ, hψ, rfl⟩ := List.mem_map.mp hψo
+      obtain ⟨ψo, hψo, rfl⟩ := 𝒼.mp hc
+      obtain ⟨ψ, hψ, rfl⟩ := 𝒼.mp hψo
       rw [encodeIfBounded_encF (fromBF ψ) (fromBF_isBounded ψ), ← sentence_encode_eq ψ]
       exact (hfT ψ).mpr (hΓT ψ hψ)
 
@@ -4360,10 +4344,10 @@ theorem OMA.solution :
   intro T hT b
   obtain ⟨f, hf, hfT⟩ := hT
   have hcheck : Computable₂ (checkWitness f b) := computable_checkWitness hf b
-  have hrfind : Partrec (fun n : ℕ => Nat.rfind (fun m => Part.some (checkWitness f b n m))) :=
+  have hrfind : Partrec (fun n : ℕ => 𝓌 (fun m => Part.some (checkWitness f b n m))) :=
     Partrec.rfind hcheck.partrec
   refine hrfind.dom_re.of_eq fun n => ?_
-  rw [Nat.rfind_dom (p := (fun m => Part.some (checkWitness f b n m) : ℕ →. Bool))]
+  rw [𝓛 (p := (fun m => Part.some (checkWitness f b n m) : ℕ →. Bool))]
   simp only [Part.some_dom, forall_const, Part.mem_some_iff]
   refine (Iff.intro ?_ ?_).trans (exists_checkWitness_iff hfT b n)
   · rintro ⟨m, hm, -⟩; exact ⟨m, hm.symm⟩

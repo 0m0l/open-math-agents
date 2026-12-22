@@ -86,39 +86,24 @@ private theorem rec' (n : ℕ) (hn : 5 < n) :
     norm_num [pow_succ] at h0 h2 h4
     linarith
 
-private theorem gen : A = (1 + X - 5 * X ^ 2 + 10 * X ^ 3 + 4 * X ^ 4 - 8 * X ^ 5) *
-      ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X))⁻¹ := by
-  let D : PowerSeries ℚ := (1-X)*(1+X)*(1-2*X)*(1+2*X)
-  have hd : constantCoeff D ≠ 0 := by simp [D]
-  have h : A * D = 1 + X - 5*X^2 + 10*X^3 + 4*X^4 - 8*X^5 := by
-    rw [show A * D = A - C 5 * (A * X^2) + C 4 * (A * X^4) by simp only [D, map_ofNat]; ring]
-    have reshape : 1 + X - 5*X^2 + 10*X^3 + 4*X^4 - 8*X^5 =
-        (1 : PowerSeries ℚ) + X^1 - C 5 * X^2 + C 10 * X^3 + C 4 * X^4 - C 8 * X^5 := by
-      simp only [map_ofNat]; ring
-    rw [reshape]
-    ext n
-    simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_X_pow, A, coeff_mk]
-    rcases Nat.lt_or_ge n 6 with small | large
-    · have h0 : a 0 = 1 := by decide
-      have h1 : a 1 = 1 := by decide
-      have h2 : a 2 = 0 := even_value _ (by decide) (by decide)
-      have h3 : a 3 = 15 := by have := odd_value 3 (by decide) (by decide); omega
-      have h4 : a 4 = 0 := even_value _ (by decide) (by decide)
-      have h5 : a 5 = 63 := by have := odd_value 5 (by decide) (by decide); omega
-      interval_cases n <;> norm_num [h0,h1,h2,h3,h4,h5]
-    · simp only [if_pos (show 2 ≤ n by omega), if_pos (show 4 ≤ n by omega),
-        show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega,
-        show n ≠ 4 by omega, show n ≠ 5 by omega, if_false]
-      have hr : (a n : ℚ) = 5 * a (n-2) - 4 * a (n-4) := by exact_mod_cast rec' n (by omega)
-      simp only [coeff_C, if_pos (show 3 ≤ n by omega), if_pos (show 5 ≤ n by omega),
-        if_neg (show n-2 ≠ 0 by omega), if_neg (show n-3 ≠ 0 by omega),
-        if_neg (show n-4 ≠ 0 by omega), if_neg (show n-5 ≠ 0 by omega)]
-      linarith
-  change A = _ * D⁻¹
-  rw [← h, mul_assoc, PowerSeries.mul_inv_cancel _ hd, mul_one]
-
 end RuleFive
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a277929.main :=
-  ⟨fun n hn he => by simp [RuleFive.even_value n hn he],
-    RuleFive.odd_formula, RuleFive.rec', RuleFive.gen⟩
+open RuleFive in
+theorem OMA.solution : type_of% @OMA.S_oeis_a277929.main := by
+  refine ⟨fun n hn he => by simp [even_value n hn he], odd_formula, rec', ?_⟩
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) : ℚ⟦X⟧) = 1 - 5 * X ^ 2 + 4 * X ^ 4 by ring,
+    show (1 + X - 5 * X ^ 2 + 10 * X ^ 3 + 4 * X ^ 4 - 8 * X ^ 5 : ℚ⟦X⟧) = 1 + X ^ 1 - 5 * X ^ 2 + 10 * X ^ 3 + 4 * X ^ 4 - 8 * X ^ 5 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_C, coeff_one, A, coeff_mk]
+  rcases Nat.lt_or_ge n 6 with hn | hn
+  · have h2 : a 2 = 0 := even_value _ (by decide) (by decide)
+    have h3 : a 3 = 15 := by have := odd_value 3 (by decide) (by decide); omega
+    have h4 : a 4 = 0 := even_value _ (by decide) (by decide)
+    have h5 : a 5 = 63 := by have := odd_value 5 (by decide) (by decide); omega
+    interval_cases n <;> norm_num [h2, h3, h4, h5, show a 0 = 1 by decide, show a 1 = 1 by decide]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have h := rec' (m + 6) (by omega)
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg] at h ⊢
+    qify at h
+    linear_combination h
