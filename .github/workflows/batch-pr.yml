@@ -230,9 +230,50 @@ jobs:
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
           if (( d > 0 )); then echo "checkout spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi
       - uses: actions/checkout@v4
+        id: co1
+        continue-on-error: true
         # Git itself waits and tries again after an HTTP 429 (22 Dec: one refused blob fetch of the sparse checkout killed
         # the job; the action retries its fetch only). Git counts the first request: 3 more tries, 20 s apart or the
         # server's Retry-After, up to 120 s each.
+        # (22 Dec, 09:10-09:40Z: GitHub refused about one checkout in four, and a refused one ended the lane until the
+        # loop's next run: site-1 and site-3 with these retries on. So a failed checkout is done again, twice, after a
+        # pause; only the third failure fails the job.)
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Main could not be read, wait before try 2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        run: d=$(( 60 + RANDOM % 60 )); echo "::warning title=batch-pr::the checkout of main failed; try 2 in $d s"; sleep "$d"
+      - uses: actions/checkout@v4
+        id: co2
+        if: ${{ steps.co1.outcome == 'failure' }}
+        continue-on-error: true
+        env:
+          GIT_HTTP_MAX_RETRIES: '4'
+          GIT_HTTP_RETRY_AFTER: '20'
+          GIT_HTTP_MAX_RETRY_TIME: '120'
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            .github
+      - name: Main could not be read, wait before try 3
+        if: ${{ steps.co2.outcome == 'failure' }}
+        run: d=$(( 180 + RANDOM % 120 )); echo "::warning title=batch-pr::the checkout of main failed; try 3 in $d s"; sleep "$d"
+      - uses: actions/checkout@v4
+        if: ${{ steps.co2.outcome == 'failure' }}
         env:
           GIT_HTTP_MAX_RETRIES: '4'
           GIT_HTTP_RETRY_AFTER: '20'
