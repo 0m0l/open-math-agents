@@ -41,8 +41,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_450392.main := by
   have hx : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hhex : hexagonal (n + 1) = 2 * n ^ 2 + 3 * n + 1 := by
     unfold hexagonal
-    have h : 2 * (n + 1) - 1 = 2 * n + 1 := by omega
-    rw [h]
+    rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega]
     ring
   have hlow : 2 * (n : ℝ) ^ 2 + 3 * n + 1
       ≤ ∑ h ∈ range (2 * n + 2), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ)) := by
@@ -57,19 +56,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_450392.main := by
         = 2 * (n : ℝ) ^ 2 + 3 * n + 1 := by
       rw [sum_add_distrib, ← sum_div, sum_const, card_range, gauss (2*n+1),
         nsmul_eq_mul]
-      have hd : (2 * (n : ℝ) + 1) ≠ 0 := by linarith
       push_cast
       field_simp
       ring
     linarith
   have hup : ∑ h ∈ range (2 * n + 2), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ))
       < 2 * (n : ℝ) ^ 2 + 3 * n + 1 + 1 := by
-    rw [sum_range_succ]
-    have hlast : Real.sqrt ((n : ℝ) ^ 2 + ((2 * n + 1 : ℕ) : ℝ)) = n + 1 := by
-      have h : (n : ℝ) ^ 2 + ((2 * n + 1 : ℕ) : ℝ) = ((n : ℝ) + 1) ^ 2 := by
-        push_cast
-        ring
-      rw [h, Real.sqrt_sq (by linarith)]
+    rw [sum_range_succ, show (n : ℝ) ^ 2 + ((2 * n + 1 : ℕ) : ℝ) = ((n : ℝ) + 1) ^ 2 by push_cast; ring,
+      Real.sqrt_sq (by linarith)]
     have h1 : ∑ h ∈ range (2 * n + 1), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ))
         ≤ ∑ h ∈ range (2 * n + 1), ((n : ℝ) + (h : ℝ) / (2 * (n : ℝ))) := by
       apply sum_le_sum
@@ -79,11 +73,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_450392.main := by
         = 2 * (n : ℝ) ^ 2 + 2 * n + 1 / 2 := by
       rw [sum_add_distrib, ← sum_div, sum_const, card_range,
         gauss (2 * n), nsmul_eq_mul]
-      have hd : (n : ℝ) ≠ 0 := by linarith
       push_cast
       field_simp
       ring
-    rw [hlast]
     linarith
   have hnonneg : 0 ≤ ∑ h ∈ range (2 * n + 2), Real.sqrt ((n : ℝ) ^ 2 + (h : ℝ)) :=
     sum_nonneg fun h _ => Real.sqrt_nonneg _

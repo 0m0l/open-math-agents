@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a164004
-import Mathlib
+import Mathlib.Tactic
+import Mathlib.RingTheory.PowerSeries.Inverse
+import Mathlib.Data.Nat.Nth
+import Mathlib.NumberTheory.Divisors
+
+-- Shortening of ivillar's original proof (#29639); first-solve credit retained.
+-- Replacement credit: @AmfixXx.
 
 -- Proof of Colin Barker's conjectures in OEIS A164004 (statement by @ivillar).
 -- Idea: for n ≥ 2 the numbers j < n(n+3) with A033676(j) = n are exactly n^2, n^2+n, n^2+2n
@@ -79,43 +85,36 @@ theorem filt (n : ℕ) (hn : 2 ≤ n) :
     · refine ⟨by nlinarith, ?_⟩
       rw [show n * n + 2 * n = n * (n + 2) by ring]; exact key (n + 2) (by omega) (by omega)
 
-theorem a_big (n : ℕ) (hn : 2 ≤ n) : a n = n * (n + 3) := by
-  unfold a
-  rw [if_neg (by omega)]
-  have hc : Nat.count (fun j => d j = n) (n * (n + 3)) = 3 := by
-    rw [Nat.count_eq_card_filter_range, filt n hn]
-    rw [Finset.card_insert_of_notMem (by
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-        constructor <;> intro h <;> nlinarith),
-      Finset.card_insert_of_notMem (by
-        simp only [Finset.mem_singleton]
-        intro h; nlinarith), Finset.card_singleton]
-  have := Nat.nth_count (p := fun j => d j = n) (d_top n hn)
-  rw [hc] at this
-  exact this
+private theorem fourth {n j : ℕ} (hn : 0 < n) (hd : d j = n)
+    (hc : Nat.count (fun t => d t = n) j = 3) : a n = j := by
+  simpa [a, hn.ne', hc] using Nat.nth_count (p := fun t => d t = n) hd
 
-theorem a_one : a 1 = 5 := by
-  unfold a
-  rw [if_neg (by omega)]
-  have h5 : d 5 = 1 := by decide
-  have hc : Nat.count (fun j => d j = 1) 5 = 3 := by decide
-  have := Nat.nth_count (p := fun j => d j = 1) h5
-  rw [hc] at this
-  exact this
+theorem a_big (n : ℕ) (hn : 2 ≤ n) : a n = n * (n + 3) := by
+  apply fourth (by omega) (d_top n hn)
+  rw [Nat.count_eq_card_filter_range, filt n hn]
+  rw [Finset.card_insert_of_notMem (by
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+      constructor <;> intro h <;> nlinarith),
+    Finset.card_insert_of_notMem (by
+      simp only [Finset.mem_singleton]
+      intro h; nlinarith), Finset.card_singleton]
+
+theorem a_one : a 1 = 5 := fourth (by decide) (by decide) (by decide)
 
 theorem a0 : a 0 = 0 := by simp [a]
 
-theorem key : PowerSeries.mk (fun n => (a n : ℚ)) * ((PowerSeries.X - 1) ^ 3) =
-    PowerSeries.X * (PowerSeries.X ^ 3 - 3 * PowerSeries.X ^ 2 + 5 * PowerSeries.X - 5) := by
-  set F := PowerSeries.mk (fun n => (a n : ℚ))
-  have e1 : F * ((PowerSeries.X - 1) ^ 3) =
-      PowerSeries.X ^ 3 * F - PowerSeries.C (3 : ℚ) * (PowerSeries.X ^ 2 * F) +
-        PowerSeries.C (3 : ℚ) * (PowerSeries.X ^ 1 * F) - F := by
+open PowerSeries in
+theorem key : mk (fun n => (a n : ℚ)) * ((X - 1) ^ 3) =
+    X * (X ^ 3 - 3 * X ^ 2 + 5 * X - 5) := by
+  set F := mk (fun n => (a n : ℚ))
+  have e1 : F * ((X - 1) ^ 3) =
+      X ^ 3 * F - C (3 : ℚ) * (X ^ 2 * F) +
+        C (3 : ℚ) * (X ^ 1 * F) - F := by
     simp only [map_ofNat]
     ring
-  have e2 : (PowerSeries.X * (PowerSeries.X ^ 3 - 3 * PowerSeries.X ^ 2 + 5 * PowerSeries.X - 5) :
-      PowerSeries ℚ) = PowerSeries.X ^ 4 - PowerSeries.C (3 : ℚ) * PowerSeries.X ^ 3 +
-        PowerSeries.C (5 : ℚ) * PowerSeries.X ^ 2 - PowerSeries.C (5 : ℚ) * PowerSeries.X ^ 1 := by
+  have e2 : (X * (X ^ 3 - 3 * X ^ 2 + 5 * X - 5) :
+      PowerSeries ℚ) = X ^ 4 - C (3 : ℚ) * X ^ 3 +
+        C (5 : ℚ) * X ^ 2 - C (5 : ℚ) * X ^ 1 := by
     simp only [map_ofNat]
     ring
   rw [e1, e2]
@@ -123,8 +122,8 @@ theorem key : PowerSeries.mk (fun n => (a n : ℚ)) * ((PowerSeries.X - 1) ^ 3) 
   have v3 := a_big 3 (by norm_num)
   have v4 := a_big 4 (by norm_num)
   ext n
-  simp only [F, map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
-    PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
+  simp only [F, map_add, map_sub, coeff_C_mul, coeff_mk,
+    coeff_X_pow_mul', coeff_X_pow]
   by_cases hn : n ≤ 4
   · interval_cases n <;> simp [a0, a_one, v2, v3, v4] <;> norm_num
   · obtain ⟨j, rfl⟩ : ∃ j, n = j + 5 := ⟨n - 5, by omega⟩
@@ -150,3 +149,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a164004.main := by
     push_cast
     ring
   · rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp), key]
+

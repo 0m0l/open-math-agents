@@ -1,5 +1,4 @@
 import OMAReductions.R_Green100_green_100_parts_i_R1
-import Mathlib
 
 /-!
 # Gromov-Weiss surjunctivity for linear cellular automata over finite fields
@@ -26,68 +25,62 @@ open Green100 Finset
 
 section AmplifiedSofic
 
-private lemma card_filter_pi_eq {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
-    (Finset.univ.filter fun f : Fin k → Fin n => ∀ j : Fin k, P (f j)).card =
-      (Finset.univ.filter P).card ^ k := by
+lemma card_filter_pi_eq {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
+    (univ.filter fun f : Fin k → Fin n => ∀ j : Fin k, P (f j)).card =
+      (univ.filter P).card ^ k := by
   classical
-  have h1 : (Finset.univ.filter fun f : Fin k → Fin n => ∀ j : Fin k, P (f j)) =
-      Fintype.piFinset (fun _ : Fin k => Finset.univ.filter P) := by
+  have h1 : (univ.filter fun f : Fin k → Fin n => ∀ j : Fin k, P (f j)) =
+      Fintype.piFinset (fun _ : Fin k => univ.filter P) := by
     ext f
     simp [Fintype.mem_piFinset]
   rw [h1, Fintype.card_piFinset]
   simp
 
-private lemma card_filter_pi_exists_le {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
-    (Finset.univ.filter fun f : Fin k → Fin n => ∃ j : Fin k, P (f j)).card ≤
-      k * (Finset.univ.filter P).card * n ^ (k - 1) := by
+lemma card_filter_pi_exists_le {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
+    (univ.filter fun f : Fin k → Fin n => ∃ j : Fin k, P (f j)).card ≤
+      k * (univ.filter P).card * n ^ (k - 1) := by
   classical
   cases k with
   | zero =>
     simp
   | succ m =>
-    have hsub : (Finset.univ.filter fun f : Fin (m + 1) → Fin n => ∃ j, P (f j)) ⊆
-        Finset.univ.biUnion fun j : Fin (m + 1) =>
-          Finset.univ.filter fun f : Fin (m + 1) → Fin n => P (f j) := by
+    have hsub : (univ.filter fun f : Fin (m + 1) → Fin n => ∃ j, P (f j)) ⊆
+        univ.biUnion fun j : Fin (m + 1) =>
+          univ.filter fun f : Fin (m + 1) → Fin n => P (f j) := by
       intro f hf
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion] at hf ⊢
+      simp only [mem_filter, mem_univ, true_and, mem_biUnion] at hf ⊢
       exact hf
     have hcard_j : ∀ j : Fin (m + 1),
-        (Finset.univ.filter fun f : Fin (m + 1) → Fin n => P (f j)).card =
-          (Finset.univ.filter P).card * n ^ m := by
+        (univ.filter fun f : Fin (m + 1) → Fin n => P (f j)).card =
+          (univ.filter P).card * n ^ m := by
       intro j
-      have h1 : (Finset.univ.filter fun f : Fin (m + 1) → Fin n => P (f j)) =
-          Fintype.piFinset (fun i : Fin (m + 1) => if i = j then Finset.univ.filter P else Finset.univ) := by
+      have h1 : (univ.filter fun f : Fin (m + 1) → Fin n => P (f j)) =
+          Fintype.piFinset (fun i : Fin (m + 1) => if i = j then univ.filter P else univ) := by
         ext f
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
+        simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
         constructor
-        · intro h i
-          split_ifs with hij
-          · subst hij; simpa using h
-          · exact Finset.mem_univ _
-        · intro h
-          have hj := h j
-          simpa using hj
+        · grind
+        · grind
       rw [h1, Fintype.card_piFinset]
-      rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j)]
-      have hrest : ∏ i ∈ Finset.univ.erase j,
-          (if i = j then Finset.univ.filter P else Finset.univ).card = n ^ m := by
-        calc ∏ i ∈ Finset.univ.erase j,
-              (if i = j then Finset.univ.filter P else Finset.univ).card
-            = ∏ _i ∈ Finset.univ.erase j, n := by
-              refine Finset.prod_congr rfl fun i hi => ?_
-              have hne : i ≠ j := (Finset.mem_erase.mp hi).1
+      rw [← mul_prod_erase _ _ (mem_univ j)]
+      have hrest : ∏ i ∈ univ.erase j,
+          (if i = j then univ.filter P else univ).card = n ^ m := by
+        calc ∏ i ∈ univ.erase j,
+              (if i = j then univ.filter P else univ).card
+            = ∏ _i ∈ univ.erase j, n := by
+              refine prod_congr rfl fun i hi => ?_
+              have hne : i ≠ j := (mem_erase.mp hi).1
               simp [hne]
-          _ = n ^ m := by simp [Finset.card_erase_of_mem]
+          _ = n ^ m := by simp
       simp [hrest]
-    calc (Finset.univ.filter fun f : Fin (m + 1) → Fin n => ∃ j, P (f j)).card
-        ≤ ∑ j : Fin (m + 1), (Finset.univ.filter fun f : Fin (m + 1) → Fin n => P (f j)).card :=
-          (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-      _ = ∑ _j : Fin (m + 1), (Finset.univ.filter P).card * n ^ m := by
-          refine Finset.sum_congr rfl fun j _ => hcard_j j
-      _ = (m + 1) * (Finset.univ.filter P).card * n ^ m := by
+    calc (univ.filter fun f : Fin (m + 1) → Fin n => ∃ j, P (f j)).card
+        ≤ ∑ j : Fin (m + 1), (univ.filter fun f : Fin (m + 1) → Fin n => P (f j)).card :=
+          (card_le_card hsub).trans card_biUnion_le
+      _ = ∑ _j : Fin (m + 1), (univ.filter P).card * n ^ m := by aesop
+      _ = (m + 1) * (univ.filter P).card * n ^ m := by
           simp [mul_assoc]
 
-private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : IsSofic G)
+lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : IsSofic G)
     (F : Finset G) (δ : ℝ) (hδ : 0 < δ) :
     ∃ (N : ℕ) (θ : G → Equiv.Perm (Fin N)),
       0 < N ∧
@@ -112,7 +105,7 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
     have h0r : (n₀ : ℝ) = 0 := by exact_mod_cast hn0
     have hsep := hsep₀ g₀ (by simp [F']) g₁ (by simp [F']) hg01
     rw [hammingDistNorm, h0r] at hsep
-    norm_num at hsep
+    grind
   let N : ℕ := n₀ ^ k
   have hN_pos : 0 < N := pow_pos hn₀_pos k
   let e : (Fin k → Fin n₀) ≃ Fin N := Fintype.equivFinOfCardEq (by simp [N])
@@ -129,21 +122,21 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
     intro σ τ σ' τ'
     have hcard : hammingDist (⇑σ') (⇑τ') ≤ k * hammingDist (⇑σ) (⇑τ) * n₀ ^ (k - 1) := by
       have heq : hammingDist (⇑σ') (⇑τ') =
-          (Finset.univ.filter fun f : Fin k → Fin n₀ => ∃ j : Fin k, σ (f j) ≠ τ (f j)).card := by
+          (univ.filter fun f : Fin k → Fin n₀ => ∃ j : Fin k, σ (f j) ≠ τ (f j)).card := by
         rw [hammingDist]
-        refine Finset.card_bij (fun i _ => e.symm i) ?_ ?_ ?_
+        refine card_bij (fun i _ => e.symm i) ?_ ?_ ?_
         · intro i hi
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+          simp only [mem_filter, mem_univ, true_and] at hi ⊢
           by_contra hall
           push_neg at hall
           apply hi
           have : (Equiv.piCongrRight fun _ => σ) (e.symm i) =
               (Equiv.piCongrRight fun _ => τ) (e.symm i) := funext hall
           exact congrArg e this
-        · intro i₁ _ i₂ _ h; exact e.symm.injective h
+        · simp
         · intro f hf
           refine ⟨e f, ?_, e.symm_apply_apply f⟩
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+          simp only [mem_filter, mem_univ, true_and] at hf ⊢
           obtain ⟨j, hj⟩ := hf
           intro heq'
           have h1 := e.injective heq'
@@ -153,16 +146,11 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
     rw [hammingDistNorm, hammingDistNorm]
     have hcast : (hammingDist (⇑σ') (⇑τ') : ℝ) ≤ (k : ℝ) * (hammingDist (⇑σ) (⇑τ) : ℝ) * (n₀ : ℝ) ^ (k - 1) := by
       exact_mod_cast hcard
-    have hN_eq : (N : ℝ) = (n₀ : ℝ) * (n₀ : ℝ) ^ (k - 1) := by
-      simp only [N, k, Nat.add_sub_cancel, pow_succ, Nat.cast_mul, Nat.cast_pow]
-      ring
-    have hn0_r : (0 : ℝ) < (n₀ : ℝ) := by exact_mod_cast hn₀_pos
-    have hN_r : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos
+    have hN_r : (0 : ℝ) < (N : ℝ) := by positivity
     rw [div_le_iff₀ hN_r]
     calc (hammingDist (⇑σ') (⇑τ') : ℝ)
         ≤ (k : ℝ) * (hammingDist (⇑σ) (⇑τ) : ℝ) * (n₀ : ℝ) ^ (k - 1) := hcast
-      _ = (k : ℝ) * ((hammingDist (⇑σ) (⇑τ) : ℝ) / (n₀ : ℝ)) * (N : ℝ) := by
-          rw [hN_eq]; field_simp [hn0_r.ne']
+      _ = (k : ℝ) * ((hammingDist (⇑σ) (⇑τ) : ℝ) / (n₀ : ℝ)) * (N : ℝ) := by grind
   refine ⟨N, θ, hN_pos, ?_, ?_, ?_⟩
   · intro g hg h hh hgh
     have hcomp : θ g * θ h = e.symm.trans ((Equiv.piCongrRight fun _ => θ₀ g * θ₀ h).trans e) := by
@@ -196,49 +184,48 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
       _ = δ := mul_div_cancel₀ δ hk_pos.ne'
   · intro x hx y hy hxy
     have hsep := hsep₀ x (by simp [F', hx]) y (by simp [F', hy]) hxy
-    have hagree : (Finset.univ.filter fun i : Fin N => θ x i = θ y i).card =
+    have hagree : (univ.filter fun i : Fin N => θ x i = θ y i).card =
         (n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y))) ^ k := by
-      have hbij : (Finset.univ.filter fun i : Fin N => θ x i = θ y i).card =
-          (Finset.univ.filter fun f : Fin k → Fin n₀ => ∀ j : Fin k, θ₀ x (f j) = θ₀ y (f j)).card := by
-        refine Finset.card_bij (fun i _ => e.symm i) ?_ ?_ ?_
+      have hbij : (univ.filter fun i : Fin N => θ x i = θ y i).card =
+          (univ.filter fun f : Fin k → Fin n₀ => ∀ j : Fin k, θ₀ x (f j) = θ₀ y (f j)).card := by
+        refine card_bij (fun i _ => e.symm i) ?_ ?_ ?_
         · intro i hi
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+          simp only [mem_filter, mem_univ, true_and] at hi ⊢
           have := e.injective hi
           intro j
           simpa using congrFun this j
-        · intro i₁ _ i₂ _ h; exact e.symm.injective h
+        · simp
         · intro f hf
           refine ⟨e f, ?_, e.symm_apply_apply f⟩
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
+          simp only [mem_filter, mem_univ, true_and] at hf ⊢
           rw [hθ_apply, hθ_apply]
           exact congrArg e (funext hf)
       rw [hbij, card_filter_pi_eq (P := fun i => θ₀ x i = θ₀ y i)]
       congr 1
-      have hcompl := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin n₀)))
+      have hcompl := card_filter_add_card_filter_not (s := (univ : Finset (Fin n₀)))
         (p := fun i => θ₀ x i = θ₀ y i)
-      simp only [Finset.card_univ, Fintype.card_fin] at hcompl
-      have hne_eq : (Finset.univ.filter fun i : Fin n₀ => ¬ θ₀ x i = θ₀ y i).card =
+      simp only [card_univ, Fintype.card_fin] at hcompl
+      have hne_eq : (univ.filter fun i : Fin n₀ => ¬ θ₀ x i = θ₀ y i).card =
           hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) := rfl
       omega
-    have hcomplN := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin N)))
+    have hcomplN := card_filter_add_card_filter_not (s := (univ : Finset (Fin N)))
       (p := fun i => θ x i = θ y i)
-    simp only [Finset.card_univ, Fintype.card_fin] at hcomplN
+    simp only [card_univ, Fintype.card_fin] at hcomplN
     have hdistN : hammingDist (⇑(θ x)) (⇑(θ y)) = N - (n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y))) ^ k := by
-      have hne_eq : (Finset.univ.filter fun i : Fin N => ¬ θ x i = θ y i).card =
+      have hne_eq : (univ.filter fun i : Fin N => ¬ θ x i = θ y i).card =
           hammingDist (⇑(θ x)) (⇑(θ y)) := rfl
       omega
     have hle_n0 : hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) ≤ n₀ := by
-      calc hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) ≤ (Finset.univ : Finset (Fin n₀)).card := Finset.card_filter_le _ _
+      calc hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) ≤ (univ : Finset (Fin n₀)).card := card_filter_le _ _
         _ = n₀ := by simp
     have hfrac : ((n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) : ℕ) : ℝ) / (n₀ : ℝ) ≤ 3 / 4 := by
       rw [Nat.cast_sub hle_n0, sub_div, div_self (by exact_mod_cast hn₀_pos.ne')]
       have : (1 / 4 : ℝ) ≤ (hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) : ℝ) / (n₀ : ℝ) := hsep
-      linarith
+      grind
     have hpow_le : (((n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) : ℕ) : ℝ) ^ k) / (N : ℝ) ≤ (3 / 4 : ℝ) ^ k := by
       rw [show (N : ℝ) = (n₀ : ℝ) ^ k by simp [N], ← div_pow]
       exact pow_le_pow_left₀ (by positivity) hfrac k
-    have hle_N : (n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y))) ^ k ≤ N := by
-      exact Nat.pow_le_pow_left (Nat.sub_le _ _) k
+    have hle_N : (n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y))) ^ k ≤ N := by omega
     rw [hammingDistNorm, hdistN, Nat.cast_sub hle_N, sub_div,
       div_self (by exact_mod_cast hN_pos.ne'), Nat.cast_pow]
     linarith
@@ -247,19 +234,15 @@ end AmplifiedSofic
 
 section MainProof
 
-private def tau {K : Type} [Field K] {G : Type} [Group G] (b : MonoidAlgebra K G) :
+def tau {K : Type} [Field K] {G : Type} [Group G] (b : MonoidAlgebra K G) :
     (G → K) →ₗ[K] (G → K) where
   toFun x g := b.coeff.sum fun u c => c * x (g * u)
   map_add' x y := by
     ext g
-    simp only [Pi.add_apply, Finsupp.sum, mul_add, Finset.sum_add_distrib]
-  map_smul' a x := by
-    ext g
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    ring
+    simp only [Pi.add_apply, Finsupp.sum, mul_add, sum_add_distrib]
+  map_smul' a x := by grind [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, mul_sum]
 
-private lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
+lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
     (b : MonoidAlgebra K G) (hinj : Function.Injective (tau b)) :
     ∃ M : Finset G, 1 ∈ M ∧ ∀ x : G → K, (∀ g ∈ M, tau b x g = 0) → x 1 = 0 := by
   classical
@@ -285,16 +268,15 @@ private lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group
     have h1 : IsClosed {x : G → K | x 1 ≠ 0} :=
       (isClosed_discrete ({0}ᶜ : Set K)).preimage (hcont_eval 1)
     have h2 : IsClosed {x : G → K | ∀ g ∈ M, tau b x g = 0} := by
-      have : {x : G → K | ∀ g ∈ M, tau b x g = 0} = ⋂ g ∈ M, {x | tau b x g = 0} := by
-        ext x; simp
+      have : {x : G → K | ∀ g ∈ M, tau b x g = 0} = ⋂ g ∈ M, {x | tau b x g = 0} := by aesop
       rw [this]
       exact isClosed_biInter fun g _ => isClosed_eq (hcont_tau g) continuous_const
     exact h1.inter h2
   have hdir : Directed (· ⊇ ·) C := by
     intro M₁ M₂
     refine ⟨M₁ ∪ M₂, ?_, ?_⟩
-    · intro x hx; exact ⟨hx.1, fun g hg => hx.2 g (Finset.mem_union_left _ hg)⟩
-    · intro x hx; exact ⟨hx.1, fun g hg => hx.2 g (Finset.mem_union_right _ hg)⟩
+    · grind
+    · grind
   obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     C hdir hC_ne (fun M => (hC_closed M).isCompact) hC_closed
   have hx1 : x 1 ≠ 0 := (Set.mem_iInter.mp hx ∅).1
@@ -304,7 +286,7 @@ private lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group
   have hx0 : x = 0 := hinj (by rw [hx_ker, map_zero])
   exact hx1 (by simp [hx0])
 
-private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
+lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
     (b : MonoidAlgebra K G) (hnot_surj : ¬ Function.Surjective (tau b)) :
     ∃ (E : Finset G), E.Nonempty ∧
       ∃ (c : E → K), (∃ g₀ : E, c g₀ ≠ 0) ∧
@@ -332,19 +314,18 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
     have hxU : tau b x ∈ Set.pi (E : Set G) U := by
       intro g hg
       have hEq : tau b x g = y g := congrFun hx ⟨g, hg⟩
-      rw [hEq]
-      exact (hU g hg).2
-    exact hsub hxU ⟨x, rfl⟩
+      grind
+    grind
   have hE_ne : E.Nonempty := by
     by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty] at h
+    rw [not_nonempty_iff_eq_empty] at h
     apply hnot_surj_E
     intro f
     refine ⟨0, funext fun ⟨g, hg⟩ => ?_⟩
-    simp [h] at hg
+    grind
   let Φ : (G → K) →ₗ[K] (E → K) :=
     { toFun := fun x g => tau b x g.1
-      map_add' := fun x₁ x₂ => by ext g; simp [map_add]
+      map_add' := fun x₁ x₂ => by aesop
       map_smul' := fun a x => by ext g; simp [map_smul] }
   have hrange_ne : LinearMap.range Φ ≠ ⊤ := by
     intro h
@@ -368,7 +349,7 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
     have h1 : lam v = 0 := by rw [h0]; rfl
     have h2 : lam v = 1 := by
       simp [lam, ψ, hv]
-    exact one_ne_zero (h2.symm.trans h1)
+    grind
   let c : E → K := fun g => lam (Pi.single g 1)
   have hc_ne : ∃ g₀ : E, c g₀ ≠ 0 := by
     by_contra hall
@@ -377,14 +358,14 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
     refine LinearMap.ext fun v => ?_
     have hv : v = ∑ g : E, v g • Pi.single g (1 : K) := by
       ext g'
-      simp [Finset.sum_apply, Pi.single_apply]
+      simp [Pi.single_apply]
     rw [hv, map_sum]
-    refine Finset.sum_eq_zero fun g _ => ?_
+    refine sum_eq_zero fun g _ => ?_
     rw [map_smul, show lam (Pi.single g 1) = c g from rfl, hall g, smul_zero]
   refine ⟨E, hE_ne, c, hc_ne, fun x => ?_⟩
   have hPhi : Φ x = ∑ g : E, (tau b x g.1) • Pi.single g (1 : K) := by
     ext g'
-    simp [Φ, Finset.sum_apply, Pi.single_apply]
+    simp [Φ, Pi.single_apply]
   have hmk : (LinearMap.range Φ).mkQ (Φ x) = 0 :=
     (Submodule.Quotient.mk_eq_zero _).mpr ⟨x, rfl⟩
   have h0 : lam (Φ x) = 0 := by
@@ -392,7 +373,7 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
   rw [hPhi, map_sum] at h0
   simpa [c, map_smul, smul_eq_mul, mul_comm] using h0
 
-private lemma exists_maximal_packing {N : ℕ} {V : Finset (Fin N)} (B : Fin N → Finset (Fin N))
+lemma exists_maximal_packing {N : ℕ} {V : Finset (Fin N)} (B : Fin N → Finset (Fin N))
     (hB_ne : ∀ i ∈ V, (B i).Nonempty) :
     ∃ A : Finset (Fin N), A ⊆ V ∧
       (∀ a₁ ∈ A, ∀ a₂ ∈ A, a₁ ≠ a₂ → Disjoint (B a₁) (B a₂)) ∧
@@ -401,69 +382,55 @@ private lemma exists_maximal_packing {N : ℕ} {V : Finset (Fin N)} (B : Fin N �
   let P : Finset (Finset (Fin N)) :=
     V.powerset.filter fun A => ∀ a₁ ∈ A, ∀ a₂ ∈ A, a₁ ≠ a₂ → Disjoint (B a₁) (B a₂)
   have hP_ne : P.Nonempty := ⟨∅, by simp [P]⟩
-  obtain ⟨A, hAP, hAmax⟩ := Finset.exists_max_image P Finset.card hP_ne
-  simp only [P, Finset.mem_filter, Finset.mem_powerset] at hAP
+  obtain ⟨A, hAP, hAmax⟩ := exists_max_image P card hP_ne
+  simp only [P, mem_filter, mem_powerset] at hAP
   refine ⟨A, hAP.1, hAP.2, ?_⟩
   intro i hi
   by_contra hdisj
   push_neg at hdisj
-  have hiA : i ∉ A := by
-    intro hiA
-    have hd := hdisj i hiA
-    rw [disjoint_self, Finset.bot_eq_empty] at hd
-    exact (hB_ne i hi).ne_empty hd
-  have hmem : insert i A ∈ P := by
-    simp only [P, Finset.mem_filter, Finset.mem_powerset]
-    refine ⟨Finset.insert_subset_iff.mpr ⟨hi, hAP.1⟩, ?_⟩
-    intro a₁ ha₁ a₂ ha₂ hne
-    rcases Finset.mem_insert.mp ha₁ with rfl | ha₁' <;>
-      rcases Finset.mem_insert.mp ha₂ with rfl | ha₂'
-    · exact absurd rfl hne
-    · exact hdisj a₂ ha₂'
-    · exact (hdisj a₁ ha₁').symm
-    · exact hAP.2 a₁ ha₁' a₂ ha₂' hne
+  have hiA : i ∉ A := by grind
+  have hmem : insert i A ∈ P := by grind
   have hle := hAmax (insert i A) hmem
-  rw [Finset.card_insert_of_notMem hiA] at hle
+  rw [card_insert_of_notMem hiA] at hle
   omega
 
-private lemma card_inv_ne_eq_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
-    (Finset.univ.filter fun i : Fin N => σ⁻¹ i ≠ τ⁻¹ i).card = hammingDist (⇑σ) (⇑τ) := by
+lemma card_inv_ne_eq_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
+    (univ.filter fun i : Fin N => σ⁻¹ i ≠ τ⁻¹ i).card = hammingDist (⇑σ) (⇑τ) := by
   classical
   rw [hammingDist]
-  refine Finset.card_bij (fun i _ => τ⁻¹ i) ?_ ?_ ?_
+  refine card_bij (fun i _ => τ⁻¹ i) ?_ ?_ ?_
   · intro i hi
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+    simp only [mem_filter, mem_univ, true_and] at hi ⊢
     intro h
     apply hi
     have := congrArg (⇑(σ⁻¹)) h
     simpa using this.symm
-  · intro i₁ _ i₂ _ h
-    exact (τ⁻¹ : Equiv.Perm (Fin N)).injective h
+  · simp
   · intro j hj
     refine ⟨τ j, ?_, by simp⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+    simp only [mem_filter, mem_univ, true_and] at hj ⊢
     intro h
     apply hj
     have := congrArg σ h
     simpa using this.symm
 
-private lemma card_inv_eq_eq_sub_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
-    (Finset.univ.filter fun i : Fin N => σ⁻¹ i = τ⁻¹ i).card = N - hammingDist (⇑σ) (⇑τ) := by
+lemma card_inv_eq_eq_sub_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
+    (univ.filter fun i : Fin N => σ⁻¹ i = τ⁻¹ i).card = N - hammingDist (⇑σ) (⇑τ) := by
   classical
-  have hcompl := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin N)))
+  have hcompl := card_filter_add_card_filter_not (s := (univ : Finset (Fin N)))
     (p := fun i => σ⁻¹ i = τ⁻¹ i)
-  simp only [Finset.card_univ, Fintype.card_fin] at hcompl
+  simp only [card_univ, Fintype.card_fin] at hcompl
   have hne := card_inv_ne_eq_hammingDist σ τ
-  change (Finset.univ.filter fun i : Fin N => σ⁻¹ i = τ⁻¹ i).card +
-    (Finset.univ.filter fun i : Fin N => σ⁻¹ i ≠ τ⁻¹ i).card = N at hcompl
+  change (univ.filter fun i : Fin N => σ⁻¹ i = τ⁻¹ i).card +
+    (univ.filter fun i : Fin N => σ⁻¹ i ≠ τ⁻¹ i).card = N at hcompl
   omega
 
-private lemma card_inv_mul_ne_eq_hammingDist {N : ℕ} (σ₁ σ₂ σ₁₂ : Equiv.Perm (Fin N)) :
-    (Finset.univ.filter fun i : Fin N => σ₁₂⁻¹ i ≠ σ₂⁻¹ (σ₁⁻¹ i)).card =
+lemma card_inv_mul_ne_eq_hammingDist {N : ℕ} (σ₁ σ₂ σ₁₂ : Equiv.Perm (Fin N)) :
+    (univ.filter fun i : Fin N => σ₁₂⁻¹ i ≠ σ₂⁻¹ (σ₁⁻¹ i)).card =
       hammingDist (⇑(σ₁ * σ₂)) (⇑σ₁₂) := by
   classical
-  have hset : (Finset.univ.filter fun i : Fin N => σ₁₂⁻¹ i ≠ σ₂⁻¹ (σ₁⁻¹ i)) =
-      (Finset.univ.filter fun i : Fin N => σ₁₂⁻¹ i ≠ (σ₁ * σ₂)⁻¹ i) := by
+  have hset : (univ.filter fun i : Fin N => σ₁₂⁻¹ i ≠ σ₂⁻¹ (σ₁⁻¹ i)) =
+      (univ.filter fun i : Fin N => σ₁₂⁻¹ i ≠ (σ₁ * σ₂)⁻¹ i) := by
     ext i
     simp [mul_inv_rev, Equiv.Perm.mul_apply]
   rw [hset, card_inv_ne_eq_hammingDist, hammingDist_comm]
@@ -472,9 +439,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
   intro K _ _ G _ hsofic b hinj
   classical
   by_cases hsub : Subsingleton G
-  · haveI : Finite G := inferInstance
-    haveI : Finite (G → K) := inferInstance
-    exact Finite.surjective_of_injective hinj
+  · grind [Finite.surjective_of_injective]
   · haveI : Nontrivial G := not_subsingleton_iff_nontrivial.mp hsub
     by_contra hnot_surj
     obtain ⟨M, h1M, hM⟩ := local_injective b hinj
@@ -487,65 +452,60 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
     have hMF : ∀ g ∈ M, g ∈ F := fun g hg => by simp [F, hg]
     have hEF : ∀ g ∈ E, g ∈ F := fun g hg => by simp [F, hg]
     have hSF : ∀ u ∈ S, u ∈ F := fun u hu => by simp [F, hu]
-    have hMSF : ∀ g ∈ M, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by
-      simp only [F, Finset.mem_union, Finset.mem_biUnion, Finset.mem_image]
-      left; right; exact ⟨g, hg, u, hu, rfl⟩
-    have hESF : ∀ g ∈ E, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by
-      simp only [F, Finset.mem_union, Finset.mem_biUnion, Finset.mem_image]
-      right; exact ⟨g, hg, u, hu, rfl⟩
+    have hMSF : ∀ g ∈ M, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by grind
+    have hESF : ∀ g ∈ E, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by grind
     let C₁ : ℕ := 1 + M.card * S.card
     let C₂ : ℕ := E.card * E.card + E.card * S.card
-    have hE_pos : 0 < E.card := hE_ne.card_pos
     let denom : ℝ := (C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ) + 1
     have hdenom_pos : 0 < denom := by positivity
     let δ : ℝ := 1 / (2 * denom)
     have hδ_pos : 0 < δ := by positivity
     obtain ⟨N, θ, hN_pos, hmul, hone, hsep⟩ := isSofic_amplified hsofic F δ hδ_pos
-    have hN_r : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos
+    have hN_r : (0 : ℝ) < (N : ℝ) := by positivity
     -- Finite linear cellular automaton τ_N on Fin N → K
     let τN : (Fin N → K) →ₗ[K] (Fin N → K) :=
       { toFun := fun z i => ∑ u ∈ S, b.coeff u * z ((θ u)⁻¹ i)
-        map_add' := fun z₁ z₂ => by ext i; simp [mul_add, Finset.sum_add_distrib]
+        map_add' := fun z₁ z₂ => by ext i; simp [mul_add, sum_add_distrib]
         map_smul' := fun a z => by
           ext i
-          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun u _ => by ring }
+          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_sum]
+          refine sum_congr rfl fun u _ => by ring }
     -- Good set V₁ for local injectivity
-    let V₁ : Finset (Fin N) := Finset.univ.filter fun i =>
+    let V₁ : Finset (Fin N) := univ.filter fun i =>
       (θ 1)⁻¹ i = i ∧ ∀ g ∈ M, ∀ u ∈ S, (θ (g * u))⁻¹ i = (θ u)⁻¹ ((θ g)⁻¹ i)
     -- Bound on bad vertices for V₁
-    have hbad₁ : (Finset.univ \ V₁).card < (C₁ : ℝ) * δ * (N : ℝ) := by
-      let B0 : Finset (Fin N) := Finset.univ.filter fun i => (θ 1)⁻¹ i ≠ (1 : Equiv.Perm (Fin N))⁻¹ i
+    have hbad₁ : (univ \ V₁).card < (C₁ : ℝ) * δ * (N : ℝ) := by
+      let B0 : Finset (Fin N) := univ.filter fun i => (θ 1)⁻¹ i ≠ (1 : Equiv.Perm (Fin N))⁻¹ i
       let B1 : Finset (Fin N) :=
         M.biUnion fun g => S.biUnion fun u =>
-          Finset.univ.filter fun i => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)
-      have hsub_bad : Finset.univ \ V₁ ⊆ B0 ∪ B1 := by
+          univ.filter fun i => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)
+      have hsub_bad : univ \ V₁ ⊆ B0 ∪ B1 := by
         intro i hi
-        simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, V₁, Finset.mem_filter,
+        simp only [mem_sdiff, mem_univ, true_and, V₁, mem_filter,
           not_and, not_forall] at hi
         by_cases h1i : (θ 1)⁻¹ i = i
         · obtain ⟨g, hg, u, hu, hne⟩ := hi h1i
-          refine Finset.mem_union_right _ ?_
-          simp only [B1, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and]
+          refine mem_union_right _ ?_
+          simp only [B1, mem_biUnion, mem_filter, mem_univ, true_and]
           exact ⟨g, hg, u, hu, hne⟩
-        · refine Finset.mem_union_left _ ?_
-          simp only [B0, Finset.mem_filter, Finset.mem_univ, true_and, inv_one, Equiv.Perm.coe_one, id_eq]
+        · refine mem_union_left _ ?_
+          simp only [B0, mem_filter, mem_univ, true_and, inv_one, Equiv.Perm.coe_one, id_eq]
           exact h1i
       have hB0 : (B0.card : ℝ) < δ * (N : ℝ) := by
         have h1 := hone h1F
         rw [hammingDistNorm, div_lt_iff₀ hN_r] at h1
         have heq : B0.card = hammingDist (⇑(θ 1)) (⇑(1 : Equiv.Perm (Fin N))) :=
           card_inv_ne_eq_hammingDist (θ 1) 1
-        rw [heq]; exact h1
+        grind
       have hB1 : (B1.card : ℝ) ≤ (M.card * S.card : ℕ) * (δ * (N : ℝ)) := by
         have hle1 : B1.card ≤ ∑ g ∈ M, ∑ u ∈ S,
-            (Finset.univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card :=
-          Finset.card_biUnion_le.trans (Finset.sum_le_sum fun g _ => Finset.card_biUnion_le)
+            (univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card :=
+          card_biUnion_le.trans (sum_le_sum fun g _ => card_biUnion_le)
         have hle1_r : (B1.card : ℝ) ≤ ∑ g ∈ M, ∑ u ∈ S,
-            ((Finset.univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) := by
+            ((univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) := by
           exact_mod_cast hle1
         have hterm : ∀ g ∈ M, ∀ u ∈ S,
-            ((Finset.univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) ≤ δ * (N : ℝ) := by
+            ((univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) ≤ δ * (N : ℝ) := by
           intro g hg u hu
           have h1 := hmul g (hMF g hg) u (hSF u hu) (hMSF g hg u hu)
           rw [hammingDistNorm, div_lt_iff₀ hN_r] at h1
@@ -553,17 +513,15 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
           exact h1.le
         calc (B1.card : ℝ)
             ≤ ∑ g ∈ M, ∑ u ∈ S, (δ * (N : ℝ)) :=
-              hle1_r.trans (Finset.sum_le_sum fun g hg => Finset.sum_le_sum fun u hu => hterm g hg u hu)
+              hle1_r.trans (sum_le_sum fun g hg => sum_le_sum fun u hu => hterm g hg u hu)
           _ = (M.card * S.card : ℕ) * (δ * (N : ℝ)) := by
               simp [mul_assoc]
-      have hcard_le : ((Finset.univ \ V₁).card : ℝ) ≤ (B0.card : ℝ) + (B1.card : ℝ) := by
-        exact_mod_cast (Finset.card_le_card hsub_bad).trans (Finset.card_union_le B0 B1)
-      have hC1 : ((C₁ : ℝ) * δ * (N : ℝ)) = δ * (N : ℝ) + (M.card * S.card : ℕ) * (δ * (N : ℝ)) := by
-        simp only [C₁, Nat.cast_add, Nat.cast_one, Nat.cast_mul]; ring
-      linarith
+      have hcard_le : ((univ \ V₁).card : ℝ) ≤ (B0.card : ℝ) + (B1.card : ℝ) := by
+        exact_mod_cast (card_le_card hsub_bad).trans (card_union_le B0 B1)
+      grind
     -- Every z ∈ ker τN vanishes on V₁, so dim(ker τN) ≤ (univ \ V₁).card
-    have hker_dim : Module.finrank K (LinearMap.ker τN) ≤ (Finset.univ \ V₁).card := by
-      let res : (Fin N → K) →ₗ[K] ((Finset.univ \ V₁ : Finset (Fin N)) → K) :=
+    have hker_dim : Module.finrank K (LinearMap.ker τN) ≤ (univ \ V₁).card := by
+      let res : (Fin N → K) →ₗ[K] ((univ \ V₁ : Finset (Fin N)) → K) :=
         { toFun := fun z i => z i.1
           map_add' := fun _ _ => by ext i; rfl
           map_smul' := fun _ _ => by ext i; rfl }
@@ -574,85 +532,85 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
         suffices h0 : z₁ - z₂ = 0 from sub_eq_zero.mp h0
         ext i
         by_cases hi : i ∈ V₁
-        · simp only [V₁, Finset.mem_filter, Finset.mem_univ, true_and] at hi
+        · simp only [V₁, mem_filter, mem_univ, true_and] at hi
           let x : G → K := fun g => (z₁ - z₂) ((θ g)⁻¹ i)
           have hxM : ∀ g ∈ M, tau b x g = 0 := by
             intro g hg
             change ∑ u ∈ S, b.coeff u * x (g * u) = 0
             have heq_sum : ∑ u ∈ S, b.coeff u * x (g * u) = τN (z₁ - z₂) ((θ g)⁻¹ i) := by
-              refine Finset.sum_congr rfl fun u hu => ?_
+              refine sum_congr rfl fun u hu => ?_
               simp only [x, hi.2 g hg u hu]
             rw [heq_sum]
             exact congrFun (LinearMap.mem_ker.mp hdiff) ((θ g)⁻¹ i)
           have hx1 : (z₁ - z₂) ((θ 1)⁻¹ i) = 0 := hM x hxM
           rw [hi.1] at hx1
           exact hx1
-        · have hi_sdiff : i ∈ Finset.univ \ V₁ := Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hi⟩
+        · have hi_sdiff : i ∈ univ \ V₁ := mem_sdiff.mpr ⟨mem_univ i, hi⟩
           have := congrFun heq ⟨i, hi_sdiff⟩
           exact sub_eq_zero.mpr this
       have h1 := LinearMap.finrank_le_finrank_of_injective hinj_ker
       simpa only [Module.finrank_pi, Fintype.card_coe] using h1
     -- Good set V₂ for non-surjectivity on E
-    let V₂ : Finset (Fin N) := Finset.univ.filter fun i =>
+    let V₂ : Finset (Fin N) := univ.filter fun i =>
       (∀ g₁ ∈ E, ∀ g₂ ∈ E, g₁ ≠ g₂ → (θ g₁)⁻¹ i ≠ (θ g₂)⁻¹ i) ∧
       (∀ g ∈ E, ∀ u ∈ S, (θ (g * u))⁻¹ i = (θ u)⁻¹ ((θ g)⁻¹ i))
-    have hbad₂ : ((Finset.univ \ V₂).card : ℝ) ≤ (C₂ : ℝ) * δ * (N : ℝ) := by
+    have hbad₂ : ((univ \ V₂).card : ℝ) ≤ (C₂ : ℝ) * δ * (N : ℝ) := by
       let B2 : Finset (Fin N) :=
         E.biUnion fun g₁ => E.biUnion fun g₂ =>
-          if g₁ ≠ g₂ then Finset.univ.filter fun i => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅
+          if g₁ ≠ g₂ then univ.filter fun i => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅
       let B3 : Finset (Fin N) :=
         E.biUnion fun g => S.biUnion fun u =>
-          Finset.univ.filter fun i => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)
-      have hsub_bad : Finset.univ \ V₂ ⊆ B2 ∪ B3 := by
+          univ.filter fun i => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)
+      have hsub_bad : univ \ V₂ ⊆ B2 ∪ B3 := by
         intro i hi
-        simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, V₂, Finset.mem_filter] at hi
+        simp only [mem_sdiff, mem_univ, true_and, V₂, mem_filter] at hi
         by_cases h1 : ∀ g₁ ∈ E, ∀ g₂ ∈ E, g₁ ≠ g₂ → (θ g₁)⁻¹ i ≠ (θ g₂)⁻¹ i
         · have h2 : ¬ ∀ g ∈ E, ∀ u ∈ S, (θ (g * u))⁻¹ i = (θ u)⁻¹ ((θ g)⁻¹ i) := fun h2 => hi ⟨h1, h2⟩
           push_neg at h2
           obtain ⟨g, hg, u, hu, hne⟩ := h2
-          refine Finset.mem_union_right _ ?_
-          simp only [B3, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and]
+          refine mem_union_right _ ?_
+          simp only [B3, mem_biUnion, mem_filter, mem_univ, true_and]
           exact ⟨g, hg, u, hu, hne⟩
         · push_neg at h1
           obtain ⟨g₁, hg₁, g₂, hg₂, hne, heq⟩ := h1
-          refine Finset.mem_union_left _ ?_
-          simp only [B2, Finset.mem_biUnion]
+          refine mem_union_left _ ?_
+          simp only [B2, mem_biUnion]
           refine ⟨g₁, hg₁, g₂, hg₂, ?_⟩
           rw [if_pos hne]
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          simp only [mem_filter, mem_univ, true_and]
           exact heq
       have hB2 : (B2.card : ℝ) ≤ (E.card * E.card : ℕ) * (δ * (N : ℝ)) := by
         have hle : B2.card ≤ ∑ g₁ ∈ E, ∑ g₂ ∈ E,
-            (if g₁ ≠ g₂ then Finset.univ.filter fun i : Fin N => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅).card :=
-          Finset.card_biUnion_le.trans (Finset.sum_le_sum fun _ _ => Finset.card_biUnion_le)
+            (if g₁ ≠ g₂ then univ.filter fun i : Fin N => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅).card :=
+          card_biUnion_le.trans (sum_le_sum fun _ _ => card_biUnion_le)
         have hle_r : (B2.card : ℝ) ≤ ∑ g₁ ∈ E, ∑ g₂ ∈ E,
-            ((if g₁ ≠ g₂ then Finset.univ.filter fun i : Fin N => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅).card : ℝ) := by
+            ((if g₁ ≠ g₂ then univ.filter fun i : Fin N => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅).card : ℝ) := by
           exact_mod_cast hle
         have hterm : ∀ g₁ ∈ E, ∀ g₂ ∈ E,
-            ((if g₁ ≠ g₂ then Finset.univ.filter fun i : Fin N => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅).card : ℝ) ≤ δ * (N : ℝ) := by
+            ((if g₁ ≠ g₂ then univ.filter fun i : Fin N => (θ g₁)⁻¹ i = (θ g₂)⁻¹ i else ∅).card : ℝ) ≤ δ * (N : ℝ) := by
           intro g₁ hg₁ g₂ hg₂
           split_ifs with hne
           · have h1 := hsep g₁ (hEF g₁ hg₁) g₂ (hEF g₂ hg₂) hne
             rw [hammingDistNorm, lt_div_iff₀ hN_r] at h1
             have hleN : hammingDist (⇑(θ g₁)) (⇑(θ g₂)) ≤ N := by
-              calc hammingDist (⇑(θ g₁)) (⇑(θ g₂)) ≤ (Finset.univ : Finset (Fin N)).card := Finset.card_filter_le _ _
+              calc hammingDist (⇑(θ g₁)) (⇑(θ g₂)) ≤ (univ : Finset (Fin N)).card := card_filter_le _ _
                 _ = N := by simp
             rw [card_inv_eq_eq_sub_hammingDist, Nat.cast_sub hleN]
             linarith
           · simp; positivity
         calc (B2.card : ℝ)
             ≤ ∑ g₁ ∈ E, ∑ g₂ ∈ E, (δ * (N : ℝ)) :=
-              hle_r.trans (Finset.sum_le_sum fun g₁ hg₁ => Finset.sum_le_sum fun g₂ hg₂ => hterm g₁ hg₁ g₂ hg₂)
+              hle_r.trans (sum_le_sum fun g₁ hg₁ => sum_le_sum fun g₂ hg₂ => hterm g₁ hg₁ g₂ hg₂)
           _ = (E.card * E.card : ℕ) * (δ * (N : ℝ)) := by simp [mul_assoc]
       have hB3 : (B3.card : ℝ) ≤ (E.card * S.card : ℕ) * (δ * (N : ℝ)) := by
         have hle : B3.card ≤ ∑ g ∈ E, ∑ u ∈ S,
-            (Finset.univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card :=
-          Finset.card_biUnion_le.trans (Finset.sum_le_sum fun _ _ => Finset.card_biUnion_le)
+            (univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card :=
+          card_biUnion_le.trans (sum_le_sum fun _ _ => card_biUnion_le)
         have hle_r : (B3.card : ℝ) ≤ ∑ g ∈ E, ∑ u ∈ S,
-            ((Finset.univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) := by
+            ((univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) := by
           exact_mod_cast hle
         have hterm : ∀ g ∈ E, ∀ u ∈ S,
-            ((Finset.univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) ≤ δ * (N : ℝ) := by
+            ((univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card : ℝ) ≤ δ * (N : ℝ) := by
           intro g hg u hu
           have h1 := hmul g (hEF g hg) u (hSF u hu) (hESF g hg u hu)
           rw [hammingDistNorm, div_lt_iff₀ hN_r] at h1
@@ -660,14 +618,11 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
           exact h1.le
         calc (B3.card : ℝ)
             ≤ ∑ g ∈ E, ∑ u ∈ S, (δ * (N : ℝ)) :=
-              hle_r.trans (Finset.sum_le_sum fun g hg => Finset.sum_le_sum fun u hu => hterm g hg u hu)
+              hle_r.trans (sum_le_sum fun g hg => sum_le_sum fun u hu => hterm g hg u hu)
           _ = (E.card * S.card : ℕ) * (δ * (N : ℝ)) := by simp [mul_assoc]
-      have hcard_le : ((Finset.univ \ V₂).card : ℝ) ≤ (B2.card : ℝ) + (B3.card : ℝ) := by
-        exact_mod_cast (Finset.card_le_card hsub_bad).trans (Finset.card_union_le B2 B3)
-      have hC2 : ((C₂ : ℝ) * δ * (N : ℝ)) =
-          (E.card * E.card : ℕ) * (δ * (N : ℝ)) + (E.card * S.card : ℕ) * (δ * (N : ℝ)) := by
-        simp only [C₂, Nat.cast_add, Nat.cast_mul]; ring
-      linarith
+      have hcard_le : ((univ \ V₂).card : ℝ) ≤ (B2.card : ℝ) + (B3.card : ℝ) := by
+        exact_mod_cast (card_le_card hsub_bad).trans (card_union_le B2 B3)
+      grind
     -- Maximal packing A ⊆ V₂ of disjoint E-translates B i = E.image (fun g => (θ g)⁻¹ i)
     let B : Fin N → Finset (Fin N) := fun i => E.image fun g => (θ g)⁻¹ i
     have hB_ne : ∀ i ∈ V₂, (B i).Nonempty := fun i _ => hE_ne.image _
@@ -676,44 +631,44 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
     have hpack_card : V₂.card ≤ E.card * E.card * A.card := by
       let U : Finset (Fin N) := A.biUnion B
       have hU_card : U.card ≤ A.card * E.card := by
-        calc U.card ≤ ∑ a ∈ A, (B a).card := Finset.card_biUnion_le
-          _ ≤ ∑ _a ∈ A, E.card := Finset.sum_le_sum fun a _ => Finset.card_image_le
+        calc U.card ≤ ∑ a ∈ A, (B a).card := card_biUnion_le
+          _ ≤ ∑ _a ∈ A, E.card := sum_le_sum fun a _ => card_image_le
           _ = A.card * E.card := by simp
       have hV₂_sub : V₂ ⊆ U.biUnion fun j => E.image fun g => θ g j := by
         intro i hi
         obtain ⟨a, haA, hnotdisj⟩ := hAmax i hi
-        rw [Finset.not_disjoint_iff] at hnotdisj
+        rw [not_disjoint_iff] at hnotdisj
         obtain ⟨j, hjBi, hjBa⟩ := hnotdisj
-        simp only [B, Finset.mem_image] at hjBi
+        simp only [B, mem_image] at hjBi
         obtain ⟨g, hgE, rfl⟩ := hjBi
-        simp only [Finset.mem_biUnion, Finset.mem_image]
-        refine ⟨(θ g)⁻¹ i, Finset.mem_biUnion.mpr ⟨a, haA, hjBa⟩, g, hgE, by simp⟩
-      calc V₂.card ≤ (U.biUnion fun j => E.image fun g => θ g j).card := Finset.card_le_card hV₂_sub
-        _ ≤ ∑ j ∈ U, (E.image fun g => θ g j).card := Finset.card_biUnion_le
-        _ ≤ ∑ _j ∈ U, E.card := Finset.sum_le_sum fun _ _ => Finset.card_image_le
+        simp only [mem_biUnion, mem_image]
+        refine ⟨(θ g)⁻¹ i, mem_biUnion.mpr ⟨a, haA, hjBa⟩, g, hgE, by simp⟩
+      calc V₂.card ≤ (U.biUnion fun j => E.image fun g => θ g j).card := card_le_card hV₂_sub
+        _ ≤ ∑ j ∈ U, (E.image fun g => θ g j).card := card_biUnion_le
+        _ ≤ ∑ _j ∈ U, E.card := sum_le_sum fun _ _ => card_image_le
         _ = U.card * E.card := by simp
         _ ≤ (A.card * E.card) * E.card := Nat.mul_le_mul_right E.card hU_card
         _ = E.card * E.card * A.card := by ring
     -- Surjective annihilator Ψ : (Fin N → K) →ₗ[K] (A → K) vanishing on range τN
     let Ψ : (Fin N → K) →ₗ[K] (A → K) :=
       { toFun := fun w a => ∑ g : E, c g * w ((θ g.1)⁻¹ a.1)
-        map_add' := fun w₁ w₂ => by ext a; simp [mul_add, Finset.sum_add_distrib]
+        map_add' := fun w₁ w₂ => by ext a; simp [mul_add, sum_add_distrib]
         map_smul' := fun r w => by
           ext a
-          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun g _ => by ring }
+          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, mul_sum]
+          refine sum_congr rfl fun g _ => by ring }
     have hrange_le_ker : LinearMap.range τN ≤ LinearMap.ker Ψ := by
       rintro _ ⟨z, rfl⟩
       rw [LinearMap.mem_ker]
       ext ⟨a, haA⟩
       have haV₂ := hAV₂ haA
-      simp only [V₂, Finset.mem_filter, Finset.mem_univ, true_and] at haV₂
+      simp only [V₂, mem_filter, mem_univ, true_and] at haV₂
       let x : G → K := fun g => z ((θ g)⁻¹ a)
       have heq : ∀ g : E, τN z ((θ g.1)⁻¹ a) = tau b x g.1 := by
         intro g
         change ∑ u ∈ S, b.coeff u * z ((θ u)⁻¹ ((θ g.1)⁻¹ a)) =
           ∑ u ∈ S, b.coeff u * z ((θ (g.1 * u))⁻¹ a)
-        refine Finset.sum_congr rfl fun u hu => ?_
+        refine sum_congr rfl fun u hu => ?_
         rw [haV₂.2 g.1 g.2 u hu]
       simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply]
       simp_rw [heq]
@@ -726,12 +681,12 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
       ext a
       simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk]
       have haV₂ := hAV₂ a.2
-      simp only [V₂, Finset.mem_filter, Finset.mem_univ, true_and] at haV₂
-      rw [Finset.sum_eq_single g₀]
+      simp only [V₂, mem_filter, mem_univ, true_and] at haV₂
+      rw [sum_eq_single g₀]
       · have hex : ∃ a' : A, (θ g₀.1)⁻¹ a.1 = (θ g₀.1)⁻¹ a'.1 := ⟨a, rfl⟩
         have hch : Classical.choose hex = a := by
           apply Subtype.ext
-          exact (θ g₀.1)⁻¹.injective (Classical.choose_spec hex).symm
+          simp
         simp only [w, hex, ↓reduceDIte, hch]
         exact mul_div_cancel₀ (v a) hg₀
       · intro g _ hgg₀
@@ -741,13 +696,13 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
           · rw [← haa'] at ha'
             exact haV₂.1 g.1 g.2 g₀.1 g₀.2 (fun h => hgg₀ (Subtype.ext h)) ha'
           · have hdisj := hAdisj a.1 a.2 a'.1 a'.2 haa'
-            have hmem1 : (θ g.1)⁻¹ a.1 ∈ B a.1 := Finset.mem_image.mpr ⟨g.1, g.2, rfl⟩
+            have hmem1 : (θ g.1)⁻¹ a.1 ∈ B a.1 := mem_image.mpr ⟨g.1, g.2, rfl⟩
             have hmem2 : (θ g.1)⁻¹ a.1 ∈ B a'.1 := by
               rw [ha']
-              exact Finset.mem_image.mpr ⟨g₀.1, g₀.2, rfl⟩
-            exact Finset.disjoint_left.mp hdisj hmem1 hmem2
+              grind
+            exact disjoint_left.mp hdisj hmem1 hmem2
         simp only [w, dif_neg hno, mul_zero]
-      · intro h; exact absurd (Finset.mem_univ g₀) h
+      · intro h; exact absurd (mem_univ g₀) h
     -- Combine rank-nullity bounds to get a contradiction
     have hkerΨ : Module.finrank K (LinearMap.ker Ψ) + A.card = N := by
       have hrn := LinearMap.finrank_range_add_finrank_ker Ψ
@@ -757,31 +712,23 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
     have hrnτ : Module.finrank K (LinearMap.range τN) + Module.finrank K (LinearMap.ker τN) = N := by
       have hrn := LinearMap.finrank_range_add_finrank_ker τN
       simp only [Module.finrank_pi, Fintype.card_fin] at hrn
-      exact hrn
+      omega
     have hrange_le : Module.finrank K (LinearMap.range τN) ≤ Module.finrank K (LinearMap.ker Ψ) :=
       Submodule.finrank_mono hrange_le_ker
-    have hA_le_bad₁ : A.card ≤ (Finset.univ \ V₁).card := by omega
-    have hV₂_eq : (V₂.card : ℝ) + ((Finset.univ \ V₂).card : ℝ) = (N : ℝ) := by
-      have h := Finset.card_sdiff_add_card_eq_card (Finset.subset_univ V₂)
-      simp only [Finset.card_univ, Fintype.card_fin] at h
-      exact_mod_cast (by omega : V₂.card + (Finset.univ \ V₂).card = N)
+    have hA_le_bad₁ : A.card ≤ (univ \ V₁).card := by omega
+    have hV₂_eq : (V₂.card : ℝ) + ((univ \ V₂).card : ℝ) = (N : ℝ) := by
+      have h := card_sdiff_add_card_eq_card (subset_univ V₂)
+      simp only [card_univ, Fintype.card_fin] at h
+      exact_mod_cast (by omega : V₂.card + (univ \ V₂).card = N)
     have hpack_r : (V₂.card : ℝ) ≤ (E.card : ℝ) ^ 2 * (A.card : ℝ) := by
       have : (V₂.card : ℝ) ≤ (E.card : ℝ) * (E.card : ℝ) * (A.card : ℝ) := by exact_mod_cast hpack_card
       linarith [sq (E.card : ℝ)]
     have hA_lt : (A.card : ℝ) < (C₁ : ℝ) * δ * (N : ℝ) :=
       lt_of_le_of_lt (by exact_mod_cast hA_le_bad₁) hbad₁
     have hE2_pos : (0 : ℝ) < (E.card : ℝ) ^ 2 := by positivity
-    have h1 : (N : ℝ) - (C₂ : ℝ) * δ * (N : ℝ) ≤ (V₂.card : ℝ) := by linarith
-    have h2 : (V₂.card : ℝ) < (E.card : ℝ) ^ 2 * ((C₁ : ℝ) * δ * (N : ℝ)) :=
-      lt_of_le_of_lt hpack_r (mul_lt_mul_of_pos_left hA_lt hE2_pos)
-    have h3 : (N : ℝ) < ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ * (N : ℝ) := by linarith
     have h4 : (1 : ℝ) < ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ := by
       nlinarith
     have h5 : ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ < 1 := by
-      have hlt_denom : (C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ) < denom := by
-        dsimp [denom]; linarith
-      have hmul_le : ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ < denom * δ :=
-        mul_lt_mul_of_pos_right hlt_denom hδ_pos
       have hdd : denom * δ = 1 / 2 := by
         dsimp [δ]; field_simp [hdenom_pos.ne']
       linarith

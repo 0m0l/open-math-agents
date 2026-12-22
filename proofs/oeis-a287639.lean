@@ -10,20 +10,6 @@ def S (l : List ℕ) : Set ℕ := {k : ℕ | 1 ≤ k ∧ k ∉ l ∧ 10 ≤ wt (
 theorem mem_S {l : List ℕ} {k : ℕ} :
     k ∈ S l ↔ 1 ≤ k ∧ k ∉ l ∧ 10 ≤ wt (l.getLastD 0 + k) := Iff.rfl
 
-theorem lt_two_pow' (n : ℕ) : n < 2 ^ n := by
-  induction n with
-  | zero => norm_num
-  | succ n ih => rw [pow_succ]; omega
-
-theorem le_sum_of_mem' : ∀ (l : List ℕ) (k : ℕ), k ∈ l → k ≤ l.sum
-  | [], k, h => by simp at h
-  | (b :: l), k, h => by
-    rw [List.sum_cons]
-    rcases List.mem_cons.mp h with h1 | h1
-    · omega
-    · have := le_sum_of_mem' l k h1
-      omega
-
 -- Binary weight
 
 theorem wt_eq (n : ℕ) : wt n = n % 2 + wt (n / 2) := by
@@ -140,25 +126,23 @@ theorem pre_succ (n : ℕ) (hn : 1 ≤ n) : pre (n + 1) = pre n ++ [sInf (S (pre
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
   rfl
 
-theorem getLastD_snoc (l : List ℕ) (b d : ℕ) : (l ++ [b]).getLastD d = b := by
-  simp
-
 theorem a_one : a 1 = 1 := rfl
 
 theorem a_succ (n : ℕ) (hn : 1 ≤ n) : a (n + 1) = sInf (S (pre n)) := by
   show (pre (n + 1)).getLastD 0 = _
-  rw [pre_succ n hn, getLastD_snoc]
+  rw [pre_succ n hn]
+  simp
 
 theorem S_nonempty (l : List ℕ) : (S l).Nonempty := by
-  have hK := lt_two_pow' (l.getLastD 0 + l.sum + 10)
-  refine ⟨2 ^ (l.getLastD 0 + l.sum + 10) - 1 - l.getLastD 0, ?_⟩
+  let N := l.getLastD 0 + l.sum + 10
+  have hK : N < 2 ^ N := Nat.lt_two_pow_self
+  refine ⟨2 ^ N - 1 - l.getLastD 0, ?_⟩
   rw [mem_S]
   refine ⟨by omega, ?_, ?_⟩
   · intro hmem
-    have := le_sum_of_mem' l _ hmem
+    have := List.le_sum_of_mem hmem
     omega
-  · have e : l.getLastD 0 + (2 ^ (l.getLastD 0 + l.sum + 10) - 1 - l.getLastD 0)
-        = 2 ^ (l.getLastD 0 + l.sum + 10) - 1 := by omega
+  · have e : l.getLastD 0 + (2 ^ N - 1 - l.getLastD 0) = 2 ^ N - 1 := by omega
     rw [e, wt_two_pow_sub_one]
     omega
 
@@ -174,11 +158,12 @@ theorem pre_eq_map (n : ℕ) : pre n = (List.range n).map (fun i => a (i + 1)) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    rcases Nat.eq_zero_or_pos n with h0 | hn
-    · aesop
-    · rw [pre_succ n hn, List.range_succ, List.map_append, ← ih]
-      simp only [List.map_cons, List.map_nil]
-      rw [a_succ n hn]
+    by_cases h : n = 0
+    · subst n
+      rfl
+    · have hn : 1 ≤ n := by omega
+      rw [pre_succ n hn, List.range_succ, List.map_append, ← ih]
+      simp [a_succ n hn]
 
 theorem mem_pre (n k : ℕ) : k ∈ pre n ↔ ∃ j, 1 ≤ j ∧ j ≤ n ∧ a j = k := by
   rw [pre_eq_map, List.mem_map]
@@ -190,12 +175,12 @@ theorem mem_pre (n k : ℕ) : k ∈ pre n ↔ ∃ j, 1 ≤ j ∧ j ≤ n ∧ a j
     rw [Nat.sub_add_cancel hj1]
 
 theorem a_pos (n : ℕ) (hn : 1 ≤ n) : 1 ≤ a n := by
-  rcases Nat.lt_or_ge n 2 with h | h
-  · have h1 : n = 1 := by omega
-    subst h1
-    exact le_of_eq a_one.symm
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    exact (mem_S.mp (a_succ_mem k (by omega))).1
+  rcases n with _ | n
+  · omega
+  · by_cases h : n = 0
+    · simpa [h, a_one]
+    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+      exact (mem_S.mp (a_succ_mem (k + 1) (by omega))).1
 
 theorem a_ne (i j : ℕ) (hi : 1 ≤ i) (hij : i < j) : a i ≠ a j := by
   intro h

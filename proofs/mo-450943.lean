@@ -1,13 +1,17 @@
 import OMAStatements.S_mo_450943
-import Mathlib
 
+/-!
+Use Bogdan Grechuk's polynomial family for part (b), previously formalized by
+oceancheol and AmitPinchasi. With t = 64n + 13, factoring t³ - 13³ gives
+an explicitly negative multiplier without expanding a cubic in n.
+-/
 theorem OMA.solution : type_of% @OMA.S_mo_450943.main := by
-  let u (v : ℕ) : ℤ := 64 * v + 13
-  let fam (v : ℕ) : ℤ × ℤ := (9 * u v ^ 4 + 8 * u v, 27 * u v ^ 6 + 36 * u v ^ 3 + 8)
-  have hinj : Function.Injective fam := .of_comp (f := Prod.fst) <| StrictMono.injective fun a b (h : a < b) => by
-    dsimp [fam, u]; gcongr
-  refine Set.infinite_of_injective_forall_mem hinj fun v =>
-    ⟨by intro h; linarith [show (0 : ℤ) ≤ (fam v).2 by dsimp [fam, u]; positivity],
-      -9 * (12288 * (v : ℤ) ^ 3 + 7488 * (v : ℤ) ^ 2 + 1521 * v + 103),
-      by intro h; linarith [show (0 : ℤ) < 12288 * (v : ℤ) ^ 3 + 7488 * (v : ℤ) ^ 2 + 1521 * v + 103 by positivity],
-      by dsimp [fam, u]; ring⟩
+  let t (n : ℕ) : ℤ := 64 * n + 13
+  let f (n : ℕ) : ℤ × ℤ := (9 * t n ^ 4 + 8 * t n, 27 * t n ^ 6 + 36 * t n ^ 3 + 8)
+  have mono : StrictMono (Prod.fst ∘ f) := fun _ _ _ => by dsimp [f, t]; gcongr
+  refine Set.infinite_of_injective_forall_mem mono.injective.of_comp fun n =>
+    ⟨?_, -(27 * n * (t n ^ 2 + 13 * t n + 169) + 927), ?_, ?_⟩
+  · have : 0 ≤ (f n).2 := by dsimp [f, t]; positivity
+    omega
+  · exact neg_ne_zero.mpr (by dsimp [t]; positivity)
+  · dsimp [f, t]; ring

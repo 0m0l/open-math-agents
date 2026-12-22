@@ -1,260 +1,201 @@
 import OMAStatements.S_mo_354351
-import Mathlib
 
-namespace InverseVectorCost
+namespace OMA.S_mo_354351
+open Matrix Finset
 
-open OMA.S_mo_354351 Finset Filter
-open Matrix hiding gram
+private lemma length_sq {d : ℕ} (x : Vec d) : length x ^ 2 = x ⬝ᵥ x :=
+  Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg (x i))
 
-private theorem dot_nonneg {d : ℕ} (v : Vec d) : 0 ≤ v ⬝ᵥ v := by
-  simpa [dotProduct, pow_two] using
-    (Finset.sum_nonneg (s := Finset.univ) fun i _ => sq_nonneg (v i))
+private lemma gram_succ {d : ℕ} (x : ℕ → Vec d) (t : ℕ) :
+    gram x (t+1)=gram x t+outer (x t) := by simp [gram,sum_range_succ,add_assoc]
 
-private theorem length_sq {d : ℕ} (v : Vec d) : length v ^ 2 = v ⬝ᵥ v :=
-  Real.sq_sqrt (dot_nonneg v)
+private lemma gram_psd {d : ℕ} (x : ℕ → Vec d) (t : ℕ) : (gram x t-1).PosSemidef := by
+  have unit (v : Vec d) : (outer v).PosSemidef := by
+    simpa [outer] using posSemidef_vecMulVec_self_star v
+  induction t with
+  | zero => simpa [gram] using (Matrix.PosSemidef.zero : (0:Mat d).PosSemidef)
+  | succ t ih =>
+    rw [gram_succ,add_sub_right_comm]
+    exact ih.add (unit _)
 
-private theorem length_nonneg {d : ℕ} (v : Vec d) : 0 ≤ length v :=
-  Real.sqrt_nonneg _
+private lemma gram_pd {d : ℕ} (x : ℕ → Vec d) (t : ℕ) : (gram x t).PosDef := by
+  simpa using Matrix.PosDef.posSemidef_add (gram_psd x t) (Matrix.PosDef.one (n:=Fin d) (R:=ℝ))
 
-private theorem dot_cauchy {d : ℕ} (v w : Vec d) :
-    (v ⬝ᵥ w)^2 ≤ (v ⬝ᵥ v) * (w ⬝ᵥ w) := by
-  simpa [dotProduct, pow_two] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ v w
-
-private theorem outer_psd {d : ℕ} (v : Vec d) : (outer v).PosSemidef := by
-  simpa [outer] using posSemidef_vecMulVec_self_star v
-
-private theorem gram_succ {d : ℕ} (x : ℕ → Vec d) (t : ℕ) :
-    gram x (t + 1) = gram x t + outer (x t) := by
-  simp only [gram, Finset.sum_range_succ, add_assoc]
-
-private theorem gram_posDef {d : ℕ} (x : ℕ → Vec d) (t : ℕ) :
-    (gram x t).PosDef := by
-  apply Matrix.PosDef.one.add_posSemidef
-  exact Matrix.posSemidef_sum _ (fun i _ => outer_psd (x i))
-
-private theorem gram_sub_one_psd {d : ℕ} (x : ℕ → Vec d) (t : ℕ) :
-    (gram x t - 1).PosSemidef := by
-  simpa [gram] using Matrix.posSemidef_sum (Finset.range t) (fun i _ => outer_psd (x i))
-
-private theorem inverse_rank_update {d : ℕ} (S : Mat d) (hS : S.PosDef) (v : Vec d) :
-    let u := S⁻¹ *ᵥ v
-    (S + outer v)⁻¹ = S⁻¹ - (1 + v ⬝ᵥ u)⁻¹ • outer u := by
-  let u := S⁻¹ *ᵥ v
-  let _ : Invertible S := hS.isUnit.invertible
-  let _ : Invertible (S + outer v) := (hS.add_posSemidef (outer_psd v)).isUnit.invertible
-  have hnon : 0 ≤ v ⬝ᵥ u := by simpa [u] using hS.inv.posSemidef.dotProduct_mulVec_nonneg v
-  have hden : (1 + v ⬝ᵥ u) ≠ 0 := by linarith
-  have hu : S *ᵥ u = v := by
-    rw [show u = S⁻¹ *ᵥ v by rfl, mulVec_mulVec, mul_inv_of_invertible, one_mulVec]
-  have huv : v ᵥ* S⁻¹ = u := by
-    have hs : (S⁻¹)ᵀ = S⁻¹ := by simpa using hS.inv.isHermitian.eq
-    rw [← hs, vecMul_transpose]
-  change (S + outer v)⁻¹ = S⁻¹ - (1 + v ⬝ᵥ u)⁻¹ • outer u
-  rw [← mul_one (S + outer v)⁻¹]
-  apply (inv_mul_eq_iff_eq_mul_of_invertible _ _ _).2
-  symm
-  have houter : outer v * outer u = (v ⬝ᵥ u) • vecMulVec v u := by
-    rw [outer, outer, vecMulVec_mul_vecMulVec, vecMulVec_smul]
-  have hp : (S + outer v) * outer u = (1 + v ⬝ᵥ u) • vecMulVec v u := by
-    rw [add_mul, houter, outer, mul_vecMulVec, hu, add_smul, one_smul]
-  have hInv : (S + outer v) * S⁻¹ = 1 + vecMulVec v u := by
-    rw [add_mul, mul_inv_of_invertible, outer, vecMulVec_mul, huv]
-  rw [mul_sub, hInv, mul_smul_comm, hp, smul_smul, inv_mul_cancel₀ hden, one_smul,
-    add_sub_cancel_right]
-
-private theorem trace_step {d : ℕ} (x : ℕ → Vec d) (hx : ∀ i, length (x i) = 1)
-    (t : ℕ) :
-    length ((gram x t)⁻¹ *ᵥ x t)^2 ≤
-      2 * ((gram x t)⁻¹.trace - (gram x (t+1))⁻¹.trace) := by
-  let S := gram x t
-  let v := x t
-  let u := S⁻¹ *ᵥ v
-  let q := v ⬝ᵥ u
-  have hS : S.PosDef := gram_posDef x t
-  let _ : Invertible S := hS.isUnit.invertible
-  have hq : 0 ≤ q := by simpa [q, u] using hS.inv.posSemidef.dotProduct_mulVec_nonneg v
-  have hu : S *ᵥ u = v := by
-    rw [show u = S⁻¹ *ᵥ v by rfl, mulVec_mulVec, mul_inv_of_invertible, one_mulVec]
-  have hle : u ⬝ᵥ u ≤ q := by
-    have h := (gram_sub_one_psd x t).dotProduct_mulVec_nonneg u
-    change 0 ≤ star u ⬝ᵥ ((S - 1) *ᵥ u) at h
-    simpa [sub_mulVec, hu, dotProduct_sub, dotProduct_comm u v, q, sub_nonneg] using h
-  have hunit : v ⬝ᵥ v = 1 := by
-    have h := length_sq (x t)
-    rw [hx, one_pow] at h
-    exact h.symm
-  have hb : q ≤ 1 := by
-    have h := dot_cauchy v u
-    rw [hunit, one_mul] at h
-    change q ^ 2 ≤ u ⬝ᵥ u at h
-    by_contra! hc
-    nlinarith [mul_pos (show 0 < q by linarith) (sub_pos.mpr hc)]
-  have hd : 0 < 1 + q := by linarith
-  change length u ^ 2 ≤ 2 * (S⁻¹.trace - (gram x (t+1))⁻¹.trace)
-  rw [gram_succ, inverse_rank_update S hS v, trace_sub, trace_smul]
-  change length u ^ 2 ≤ 2 * (S⁻¹.trace - (S⁻¹.trace - ((1 + q)⁻¹ * (outer u).trace)))
-  rw [show (outer u).trace = u ⬝ᵥ u by simp [outer, trace_vecMulVec], length_sq]
-  have h := (le_div_iff₀ hd).2 (show (u ⬝ᵥ u) * (1 + q) ≤ 2 * (u ⬝ᵥ u) by
-    nlinarith [mul_nonneg (dot_nonneg u) (sub_nonneg.mpr hb)])
-  rw [div_eq_mul_inv, mul_comm (2 * (u ⬝ᵥ u))] at h
+private lemma inv_step {d : ℕ} (A : Mat d) (v : Vec d) (hA : A.PosDef)
+    (hI : (A-1).PosSemidef) (hv : v ⬝ᵥ v = 1) :
+    length (A⁻¹ *ᵥ v)^2 ≤ 2*(A⁻¹.trace-(A+outer v)⁻¹.trace) := by
+  let y := A⁻¹ *ᵥ v
+  let q := v ⬝ᵥ y
+  have hi := A.mul_nonsing_inv (A.isUnit_iff_isUnit_det.mp hA.isUnit)
+  have hy : A *ᵥ y = v := by simp [y,mulVec_mulVec,hi]
+  have ht : (A⁻¹)ᵀ=A⁻¹ := by simpa using hA.inv.1.eq
+  have hvr : v ᵥ* A⁻¹ = y := by rw [← ht,vecMul_transpose]
+  have hle : y ⬝ᵥ y ≤ q := by
+    have h := hI.dotProduct_mulVec_nonneg y
+    rw [Matrix.sub_mulVec,hy,Matrix.one_mulVec] at h
+    simpa [q,dotProduct_sub,sub_nonneg,dotProduct_comm] using h
+  have hnn : 0 ≤ y ⬝ᵥ y := Finset.sum_nonneg fun j _ => mul_self_nonneg (y j)
+  have hq0 : 0 ≤ q := hnn.trans hle
+  have hc : q^2 ≤ (v ⬝ᵥ v)*(y ⬝ᵥ y) := by
+    simpa [q,dotProduct,pow_two] using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ v y
+  rw [hv,one_mul] at hc
+  have hq1 : q ≤ 1 := by nlinarith
+  have hpos : 0 < 1+q := by linarith
+  have hB : (A+outer v)⁻¹=A⁻¹-(1+q)⁻¹ • outer y := by
+    apply Matrix.inv_eq_right_inv
+    have h1 : (A+outer v)*A⁻¹ = 1+vecMulVec v y := by
+      rw [Matrix.add_mul,hi,outer,vecMulVec_mul,hvr]
+    have h2 : (A+outer v)*outer y = (1+q) • vecMulVec v y := by
+      rw [Matrix.add_mul,outer,outer,mul_vecMulVec,hy,vecMulVec_mul_vecMulVec]
+      simp [q,vecMulVec_smul,add_smul]
+    rw [Matrix.mul_sub,h1,Matrix.mul_smul,h2,smul_smul,inv_mul_cancel₀ hpos.ne',one_smul,add_sub_cancel_right]
+  rw [hB,trace_sub,trace_smul,outer,trace_vecMulVec,length_sq]
+  change y ⬝ᵥ y ≤ 2*(A⁻¹.trace-(A⁻¹.trace-(1+q)⁻¹*(y ⬝ᵥ y)))
+  have hm : (1+q)*(y ⬝ᵥ y) ≤ 2*(y ⬝ᵥ y) := by gcongr; linarith
+  field_simp [hpos.ne']
   nlinarith
 
-private theorem upper {d : ℕ} (x : ℕ → Vec d) (hx : ∀ i, length (x i) = 1)
-    (T : ℕ) : (cost x T)^2 ≤ 2*d*T := by
-  let s : ℕ → ℝ := fun t => length ((gram x t)⁻¹ *ᵥ x t)
-  have hsum (T : ℕ) : (∑ t ∈ range T, s t ^ 2) ≤ 2 * (d - (gram x T)⁻¹.trace) := by
-    induction T with
+private lemma upper {d : ℕ} (x : ℕ → Vec d) (hx : ∀ i, length (x i)=1) (T : ℕ) :
+    (cost x T)^2 ≤ 2*d*T := by
+  let s := fun i => length ((gram x i)⁻¹ *ᵥ x i)
+  have hs (t : ℕ) : (∑ i ∈ range t, s i ^2) ≤ 2*((d:ℝ)-((gram x t)⁻¹).trace) := by
+    induction t with
     | zero => simp [gram]
-    | succ T ih =>
-      rw [Finset.sum_range_succ]
-      have h := trace_step x hx T
-      change s T ^ 2 ≤ _ at h
-      nlinarith
-  have htd : 0 ≤ (gram x T)⁻¹.trace := (gram_posDef x T).inv.posSemidef.trace_nonneg
-  have hs : (∑ t ∈ range T, s t ^ 2) ≤ 2*d := (hsum T).trans (by linarith)
-  have hc := Finset.sum_mul_sq_le_sq_mul_sq (range T) (fun _ => (1:ℝ)) s
-  simp at hc
-  change (∑ t ∈ range T, s t)^2 ≤ 2*d*T
-  exact hc.trans (by nlinarith [mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg T)])
-
-private theorem alternating_gram (a b : ℝ) (k : ℕ) :
-    gram (fun t => (![a, if Even t then b else -b] : Vec 2)) (2*k) =
-      diagonal ![1 + (2 * (k : ℝ)) * a^2, 1 + (2 * (k : ℝ)) * b^2] := by
-  induction k with
-  | zero =>
-    simp only [Nat.cast_zero, mul_zero, zero_mul, add_zero, gram, range_zero, sum_empty]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp
-  | succ k ih =>
-    have h₀ : Even (2 * k) := even_two_mul k
-    have h₁ : ¬ Even (2 * k + 1) := by simp
-    rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, gram_succ, gram_succ, ih]
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [outer, h₀, h₁, pow_two] <;> ring
-
-private theorem diagonal_inverse {d : ℕ} (v : Vec d) (hv : ∀ i, v i ≠ 0) :
-    (diagonal v)⁻¹ = diagonal (fun i => (v i)⁻¹) := by
-  have hvU : IsUnit v := Pi.isUnit_iff.mpr (fun i => isUnit_iff_ne_zero.mpr (hv i))
-  let _ : Invertible (diagonal v) := (isUnit_diagonal.mpr hvU).invertible
-  rw [← mul_one (diagonal v)⁻¹]
-  apply (inv_mul_eq_iff_eq_mul_of_invertible _ _ _).2
-  rw [diagonal_mul_diagonal]
-  have h : (fun i => v i * (v i)⁻¹) = (1 : Vec d) := by
-    funext i
-    exact mul_inv_cancel₀ (hv i)
-  rw [h]
-  exact (diagonal_one : diagonal (fun _ : Fin d => (1 : ℝ)) = 1).symm
-
-private theorem coordinate_le_length (v : Vec 2) : v 1 ≤ length v := by
-  apply Real.le_sqrt_of_sq_le
-  simp only [dotProduct, Fin.sum_univ_two, pow_two]
-  nlinarith [sq_nonneg (v 0)]
-
-private theorem lower (T : ℕ) (hT : 2 ≤ T) :
-    ∃ x : ℕ → Vec 2, (∀ t, length (x t)=1) ∧ Real.sqrt T ≤ 9*cost x T := by
-  let τ : ℝ := T
-  have hτ : 2 ≤ τ := by change (2 : ℝ) ≤ (T:ℝ); exact_mod_cast hT
-  have hs : 0 < Real.sqrt τ := Real.sqrt_pos.2 (by linarith)
-  let b := (Real.sqrt τ)⁻¹
-  let a := Real.sqrt (1 - τ⁻¹)
-  have hb : 0 < b := inv_pos.mpr hs
-  have hb2 : b ^ 2 = τ⁻¹ := by rw [inv_pow, Real.sq_sqrt (by linarith)]
-  have ha2 : a ^ 2 = 1 - τ⁻¹ := by
-    apply Real.sq_sqrt
-    have : τ⁻¹ ≤ (1 : ℝ) := (inv_le_one₀ (by linarith : 0 < τ)).mpr (by linarith)
-    linarith
-  let x : ℕ → Vec 2 := fun t => ![a, if Even t then b else -b]
-  have hunit (t : ℕ) : length (x t) = 1 := by
-    have h := length_sq (x t)
-    rw [show x t ⬝ᵥ x t = 1 by
-      simp only [x, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
-      split_ifs <;> nlinarith] at h
-    nlinarith [length_nonneg (x t)]
-  refine ⟨x, hunit, ?_⟩
-  let s : ℕ → ℝ := fun t => length ((gram x t)⁻¹ *ᵥ x t)
-  have hpoint (k : ℕ) (hk : k < T/2) : b / 2 ≤ s (2*k) := by
-    let u := (gram x (2*k))⁻¹ *ᵥ x (2*k)
-    have hu : u 1 = b / (1 + (2 * (k:ℝ)) * b^2) := by
-      change ((gram x (2*k))⁻¹ *ᵥ x (2*k)) 1 = _
-      rw [alternating_gram, diagonal_inverse, mulVec_diagonal]
-      · simp [x, div_eq_mul_inv, mul_comm]
-      · intro i
-        fin_cases i
-        · exact (show 1 + (2 * (k:ℝ)) * a^2 ≠ 0 by positivity)
-        · exact (show 1 + (2 * (k:ℝ)) * b^2 ≠ 0 by positivity)
-    have hk' : (2 * (k:ℝ)) ≤ τ := by
-      change 2 * (k:ℝ) ≤ (T:ℝ)
-      exact_mod_cast (show 2*k ≤ T by omega)
-    have hd : 0 < 1 + (2 * (k:ℝ)) * b^2 := by positivity
-    have hbound : 1 + (2 * (k:ℝ)) * b^2 ≤ 2 := by
-      rw [hb2, ← div_eq_mul_inv]
-      have hh := (div_le_one (show 0 < τ by linarith)).mpr hk'
+    | succ t ih =>
+      have hu : (x t) ⬝ᵥ (x t)=1 := by rw [← length_sq,hx]; norm_num
+      have h := inv_step (gram x t) (x t) (gram_pd x t) (gram_psd x t) hu
+      rw [← gram_succ] at h
+      rw [sum_range_succ]
+      dsimp [s] at *
       linarith
-    change b/2 ≤ length u
-    refine le_trans ?_ (coordinate_le_length u)
-    rw [hu]
-    exact (div_le_div_iff₀ (by norm_num) hd).mpr (mul_le_mul_of_nonneg_left hbound hb.le)
-  have hsums : (∑ k ∈ range (T/2), s (2*k)) ≤ cost x T := by
-    rw [← Finset.sum_image (fun i _ j _ h => by omega)]
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · intro i hi
-      obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hi
-      exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hk; omega)
-    · intro t _ _
-      exact length_nonneg _
-  have hcost : ((T/2:ℕ):ℝ) * (b/2) ≤ cost x T := by
-    have h := Finset.sum_le_sum (s := range (T/2))
-      (fun k hk => hpoint k (Finset.mem_range.mp hk))
-    exact (by simpa using h : ((T/2:ℕ):ℝ) * (b/2) ≤ _).trans hsums
-  have hh : τ ≤ 3 * ((T/2:ℕ):ℝ) := by
-    change (T:ℝ) ≤ 3 * ((T/2:ℕ):ℝ)
-    exact_mod_cast (show T ≤ 3*(T/2) by omega)
-  have hbτ : τ * b = Real.sqrt τ := by
-    dsimp [b]
-    have hsq := Real.sq_sqrt (show 0 ≤ τ by linarith)
-    calc
-      τ * (Real.sqrt τ)⁻¹ = (Real.sqrt τ)^2 * (Real.sqrt τ)⁻¹ :=
-        congrArg (fun v : ℝ => v * (Real.sqrt τ)⁻¹) hsq.symm
-      _ = Real.sqrt τ := by rw [pow_two, mul_assoc, mul_inv_cancel₀ hs.ne', mul_one]
-  change Real.sqrt τ ≤ 9 * cost x T
-  nlinarith [mul_le_mul_of_nonneg_right hh hb.le]
-
-private theorem growth (C : ℝ) (T₀ : ℕ) :
-    ∃ T : ℕ, T₀ ≤ T ∧ ∃ x : ℕ → Vec 2,
-      (∀ t, length (x t)=1) ∧ C*Real.log ((T:ℝ)+1) < cost x T := by
-  let δ : ℝ := (18 * (|C| + 1))⁻¹
-  have hδ : 0 < δ := by dsimp [δ]; positivity
-  have hlog := (isLittleO_log_rpow_atTop (r := (1/2 : ℝ)) (by norm_num)).def hδ
-  obtain ⟨M, hM⟩ := eventually_atTop.1 hlog
-  obtain ⟨N, hN⟩ := exists_nat_ge M
-  let T := max (max T₀ 2) N
-  have hT : 2 ≤ T := le_trans (le_max_right _ _) (le_max_left _ _)
-  have hTN : N ≤ T := le_max_right _ _
-  have hMT : M ≤ (T:ℝ)+1 := by exact hN.trans (by exact_mod_cast (show N ≤ T+1 by omega))
-  have hreal : 2 ≤ (T:ℝ) := by exact_mod_cast hT
-  have hpos : 0 < Real.sqrt (T:ℝ) := Real.sqrt_pos.2 (by linarith)
-  have hL : 0 ≤ Real.log ((T:ℝ)+1) := Real.log_nonneg (by linarith)
-  have hL' := hM _ hMT
-  rw [← Real.sqrt_eq_rpow, Real.norm_eq_abs, abs_of_nonneg hL,
-    Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)] at hL'
-  have hsq : Real.sqrt ((T:ℝ)+1) ≤ 2*Real.sqrt (T:ℝ) := by
-    apply Real.sqrt_le_iff.mpr
-    exact ⟨by positivity, by nlinarith [Real.sq_sqrt (show 0 ≤ (T:ℝ) by linarith)]⟩
-  obtain ⟨x, hx, hcost⟩ := lower T hT
-  refine ⟨T, (le_max_left _ _).trans (le_max_left _ _), x, hx, ?_⟩
-  have hδid : δ * (18 * (|C|+1)) = 1 := inv_mul_cancel₀ (by positivity)
-  have hcoef : |C| * δ * 2 < 1/9 := by nlinarith
+  have hc := sq_sum_le_card_mul_sum_sq (s:=range T) (f:=s)
+  have ht := (gram_pd x T).inv.posSemidef.trace_nonneg
+  have hsum : ∑ i ∈ range T, s i ^2 ≤ 2*d := by linarith [hs T]
   calc
-    _ ≤ |C| * Real.log ((T:ℝ)+1) := mul_le_mul_of_nonneg_right (le_abs_self C) hL
-    _ ≤ |C| * (δ * Real.sqrt ((T:ℝ)+1)) := mul_le_mul_of_nonneg_left hL' (abs_nonneg _)
-    _ ≤ (|C| * δ * 2) * Real.sqrt (T:ℝ) := by
-      nlinarith [mul_le_mul_of_nonneg_left hsq (mul_nonneg (abs_nonneg C) hδ.le)]
-    _ < (1/9) * Real.sqrt (T:ℝ) := mul_lt_mul_of_pos_right hcoef hpos
-    _ ≤ cost x T := by linarith
+    (cost x T)^2 ≤ T * (∑ i ∈ range T, s i^2) := by simpa [cost,s] using hc
+    _ ≤ T*(2*d) := by gcongr
+    _ = _ := by ring
 
-theorem result : type_of% @main := ⟨upper, lower, growth⟩
+private def alternating (a b : ℝ) (t : ℕ) : Vec 2 :=
+  ![a, if t%2=0 then b else -b]
 
-end InverseVectorCost
+private lemma alternating_even (a b : ℝ) (i : ℕ) :
+    alternating a b (2*i) = ![a,b] := by simp [alternating]
+private lemma alternating_odd (a b : ℝ) (i : ℕ) :
+    alternating a b (2*i+1) = ![a,-b] := by simp [alternating,Nat.add_mod]
+private lemma alternating_unit (a b : ℝ) (hu : a^2+b^2=1) (t : ℕ) :
+    length (alternating a b t)=1 := by
+  by_cases h : t%2=0 <;> simp [length,alternating,h,dotProduct,Fin.sum_univ_two,← pow_two,hu]
 
-theorem OMA.solution : type_of% @OMA.S_mo_354351.main := InverseVectorCost.result
+private lemma alternating_gram (a b : ℝ) (i : ℕ) :
+    gram (alternating a b) (2*i)=diagonal ![1+2*(i:ℝ)*a^2,1+2*(i:ℝ)*b^2] := by
+  induction i with
+  | zero =>
+    ext u v
+    fin_cases u <;> fin_cases v <;> simp [gram]
+  | succ i ih =>
+    rw [Nat.mul_succ,show 2*i+2=(2*i+1)+1 by omega,gram_succ,gram_succ,ih,
+      alternating_even,alternating_odd]
+    ext u v
+    fin_cases u <;> fin_cases v <;> simp [outer] <;> ring
+
+private lemma coord_le (x : Vec 2) : x 1 ≤ length x := by
+  have h := length_sq x
+  have h0 := Real.sqrt_nonneg (x ⬝ᵥ x)
+  change 0 ≤ length x at h0
+  simp [dotProduct,Fin.sum_univ_two] at h
+  nlinarith [sq_nonneg (x 0)]
+
+private lemma lower (m : ℕ) (hm : 0 < m) : ∃ x : ℕ → Vec 2,
+    (∀ t, length (x t)=1) ∧ (m:ℝ)≤3*cost x (2*m^2) := by
+  let b : ℝ := (m:ℝ)⁻¹
+  let a : ℝ := Real.sqrt (1-b^2)
+  let x := alternating a b
+  have hm' : (1:ℝ) ≤ m := by exact_mod_cast hm
+  have hb : 0 < b := by dsimp [b]; positivity
+  have hb1 : b ≤ 1 := (inv_le_one₀ (by positivity : (0:ℝ) < m)).2 hm'
+  have hu : a^2+b^2=1 := by
+    have h : 0 ≤ 1-b^2 := by nlinarith
+    simp [a,Real.sq_sqrt h]
+  refine ⟨x,alternating_unit a b hu,?_⟩
+  have he (i : ℕ) (hi : i < m^2) :
+      b/3 ≤ length ((gram x (2*i))⁻¹ *ᵥ x (2*i)) := by
+    apply le_trans _ (coord_le _)
+    let M := gram x (2*i)
+    let y := M⁻¹ *ᵥ x (2*i)
+    have hiM := M.mul_nonsing_inv (M.isUnit_iff_isUnit_det.mp (gram_pd x (2*i)).isUnit)
+    have heq : M *ᵥ y = x (2*i) := by simp only [y,mulVec_mulVec,hiM,one_mulVec]
+    have hj := congrFun heq 1
+    change ((gram (alternating a b) (2*i)) *ᵥ y) 1 = alternating a b (2*i) 1 at hj
+    rw [alternating_gram,alternating_even,Matrix.mulVec_diagonal] at hj
+    change (1+2*(i:ℝ)*b^2)*y 1=b at hj
+    have hden : 0 < 1+2*(i:ℝ)*b^2 := by positivity
+    change b/3 ≤ y 1
+    rw [show y 1=b/(1+2*(i:ℝ)*b^2) from (eq_div_iff hden.ne').2 (by linarith)]
+    apply (div_le_div_iff₀ (by norm_num) hden).2
+    have him : (i:ℝ) ≤ (m:ℝ)^2 := by exact_mod_cast hi.le
+    have hprod : (m:ℝ)^2*b^2=1 := by dsimp [b]; field_simp
+    have hshort : (i:ℝ)*b^2 ≤ 1 := by simpa only [hprod] using mul_le_mul_of_nonneg_right him (sq_nonneg b)
+    nlinarith [mul_nonneg hb.le (sub_nonneg.mpr hshort)]
+  have hl (k : ℕ) (hk : k ≤ m^2) : (k:ℝ)*(b/3) ≤ cost x (2*k) := by
+    induction k with
+    | zero => simp [cost]
+    | succ k ih =>
+      have hprev := ih (by omega)
+      have hnext := he k (by omega)
+      have hnn := Real.sqrt_nonneg (((gram x (2*k+1))⁻¹ *ᵥ x (2*k+1)) ⬝ᵥ
+        ((gram x (2*k+1))⁻¹ *ᵥ x (2*k+1)))
+      change 0 ≤ length _ at hnn
+      unfold cost at *
+      rw [Nat.mul_succ,show 2*k+2=(2*k+1)+1 by omega,sum_range_succ,sum_range_succ]
+      push_cast
+      linarith
+  have h := hl (m^2) le_rfl
+  push_cast at h
+  have hm2 : (m:ℝ)^2*b=m := by dsimp [b]; field_simp
+  linarith
+
+private lemma exceeds (C : ℝ) (T₀ : ℕ) : ∃ T : ℕ, T₀ ≤ T ∧
+    ∃ x : ℕ → Vec 2, (∀ t, length (x t)=1) ∧ C*Real.log ((T:ℝ)+1)<cost x T := by
+  obtain ⟨L,hL⟩ := exists_nat_gt (18*(|C|+1)+(T₀:ℝ))
+  have hL1 : (1:ℝ)≤L := by linarith [abs_nonneg C,(Nat.cast_nonneg T₀ : (0:ℝ) ≤ T₀)]
+  have hLnat : 1≤L := by exact_mod_cast hL1
+  have hT0' : (T₀:ℝ) ≤ L := by linarith [abs_nonneg C]
+  have hT0 : T₀ ≤ L := by exact_mod_cast hT0'
+  obtain ⟨x,hx,hb⟩ := lower (L^2) (by positivity)
+  refine ⟨2*(L^2)^2,by nlinarith [Nat.le_self_pow (n:=2) (by decide : 2≠0) L],x,hx,?_⟩
+  push_cast at hb ⊢
+  have hp : (0:ℝ) < L := by positivity
+  have hlog : Real.log (2*((L:ℝ)^2)^2+1) ≤ 6*L := by
+    have hpow : (1:ℝ) ≤ (L:ℝ)^4 := one_le_pow₀ hL1
+    calc
+      _ ≤ Real.log (3*(L:ℝ)^4) := by apply Real.log_le_log (by positivity); nlinarith
+      _ = Real.log 3 + 4*Real.log (L:ℝ) := by rw [Real.log_mul (by norm_num) (by positivity),Real.log_pow]; norm_num
+      _ ≤ 6*L := by linarith [Real.log_le_sub_one_of_pos hp,Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<3)]
+  have hnn : 0 ≤ Real.log (2*((L:ℝ)^2)^2+1) := Real.log_nonneg (by nlinarith [sq_nonneg ((L:ℝ)^2)])
+  have hmul : C*Real.log (2*((L:ℝ)^2)^2+1) ≤ |C| * (6*L) :=
+    mul_le_mul (le_abs_self C) hlog hnn (abs_nonneg C)
+  have hgap : 18 * |C| < L := by linarith [(Nat.cast_nonneg T₀ : (0:ℝ) ≤ T₀)]
+  nlinarith [mul_lt_mul_of_pos_right hgap hp]
+
+private lemma every_horizon (T : ℕ) (hT : 2 ≤ T) : ∃ x : ℕ → Vec 2,
+    (∀ t, length (x t)=1) ∧ Real.sqrt T ≤ 9*cost x T := by
+  let m := (T/2).sqrt
+  have hm : 1 ≤ m := Nat.le_sqrt'.2 (by omega)
+  have hlo : 2*m^2 ≤ T := by have := Nat.sqrt_le' (T/2); dsimp [m]; omega
+  have hhi : T < 2*(m+1)^2 := by
+    have h := Nat.lt_succ_sqrt' (T/2)
+    change T/2 < (m+1)^2 at h
+    omega
+  have hsq : T ≤ (3*m)^2 := by nlinarith [Nat.mul_le_mul hm hm]
+  obtain ⟨x,hx,h⟩ := lower m hm
+  have hmono : cost x (2*m^2) ≤ cost x T := Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.range_mono hlo) (fun i _ _ => Real.sqrt_nonneg _)
+  have hroot : Real.sqrt (T:ℝ) ≤ 3*(m:ℝ) := Real.sqrt_le_iff.mpr
+    ⟨by positivity,by exact_mod_cast hsq⟩
+  exact ⟨x,hx,by linarith⟩
+
+end OMA.S_mo_354351
+open OMA.S_mo_354351 in
+theorem OMA.solution : type_of% @OMA.S_mo_354351.main := by
+  exact ⟨upper,every_horizon,exceeds⟩

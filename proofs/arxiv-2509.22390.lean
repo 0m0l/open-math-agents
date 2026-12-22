@@ -1,109 +1,22 @@
 import OMAStatements.S_arxiv_2509_22390
-import Mathlib
 
--- The congruence in the proof of Theorem 3.12 of arXiv:2509.22390. In each of the cases
--- N = 2k, N = 4j + 1, N = 4j + 3 the claimed value s = M - 1 satisfies m * s = ±1 mod 2N by an
--- explicit identity, and 0 < 2s < 2N. If r * m = ±1 too, then 2N divides r - s or r + s, and
--- 0 < r < s is impossible.
-
-namespace OMA.Proof_arxiv_2509_22390
-
-theorem key (n m s : ℤ) (hs : 0 < s) (h2 : 2 * s < n)
-    (hms : n ∣ m * s - 1 ∨ n ∣ m * s + 1) :
-    IsLeast {r : ℤ | 0 < r ∧ (r * m ≡ 1 [ZMOD n] ∨ r * m ≡ -1 [ZMOD n])} s := by
-  constructor
-  · refine ⟨hs, ?_⟩
-    rcases hms with ⟨c, hc⟩ | ⟨c, hc⟩
-    · left
-      exact Int.modEq_iff_dvd.mpr ⟨-c, by linear_combination -hc⟩
-    · right
-      exact Int.modEq_iff_dvd.mpr ⟨-c, by linear_combination -hc⟩
-  · rintro r ⟨hr, hrm⟩
-    by_contra hlt
-    have hlt' : r < s := not_le.mp hlt
-    have hd : n ∣ r * m - 1 ∨ n ∣ r * m + 1 := by
-      rcases hrm with h | h
-      · left
-        obtain ⟨c, hc⟩ := Int.modEq_iff_dvd.mp h
-        exact ⟨-c, by linear_combination -hc⟩
-      · right
-        obtain ⟨c, hc⟩ := Int.modEq_iff_dvd.mp h
-        exact ⟨-c, by linear_combination -hc⟩
-    have hz : ∀ x : ℤ, n ∣ x → |x| < n → x = 0 := fun x hx hl => Int.eq_zero_of_abs_lt_dvd hx hl
-    rcases hd with ⟨c1, h1⟩ | ⟨c1, h1⟩ <;> rcases hms with ⟨c3, h3⟩ | ⟨c3, h3⟩
-    · have := hz (r - s) ⟨s * c1 - r * c3, by linear_combination s * h1 - r * h3⟩
-        (by rw [abs_lt]; constructor <;> linarith)
-      linarith
-    · have := hz (r + s) ⟨r * c3 - s * c1, by linear_combination r * h3 - s * h1⟩
-        (by rw [abs_lt]; constructor <;> linarith)
-      linarith
-    · have := hz (r + s) ⟨s * c1 - r * c3, by linear_combination s * h1 - r * h3⟩
-        (by rw [abs_lt]; constructor <;> linarith)
-      linarith
-    · have := hz (r - s) ⟨r * c3 - s * c1, by linear_combination r * h3 - s * h1⟩
-        (by rw [abs_lt]; constructor <;> linarith)
-      linarith
-
-end OMA.Proof_arxiv_2509_22390
-
+-- The congruence in the proof of Theorem 3.12 of arXiv:2509.22390. With k = N / 2 and s = 2k - 1,
+-- s * m = +-1 mod 2N by an explicit witness in each case N = 2k, 4j + 1, 4j + 3. If also r * m = +-1
+-- with 0 < r < s, then 2N divides r -+ s, impossible since |r -+ s| < 2N.
+open OMA.S_arxiv_2509_22390 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2509_22390.main := by
   intro N hN
-  rcases Nat.even_or_odd N with he | ho
-  · obtain ⟨k, rfl⟩ := he
-    have hk : 1 ≤ k := by omega
-    have hm : OMA.S_arxiv_2509_22390.m (k + k) = 2 * (k : ℤ) + 1 := by
-      unfold OMA.S_arxiv_2509_22390.m
-      rw [if_pos ⟨k, rfl⟩]
-      push_cast
-      ring
-    have hdiv : (k + k) / 2 = k := by omega
-    rw [hm, hdiv]
-    apply OMA.Proof_arxiv_2509_22390.key
-    · have : (1 : ℤ) ≤ k := by exact_mod_cast hk
-      linarith
-    · push_cast
-      linarith
-    · right
-      exact ⟨k, by push_cast; ring⟩
-  · have hne : ¬ Even N := Nat.not_even_iff_odd.mpr ho
-    obtain ⟨k, rfl⟩ := ho
-    rcases Nat.even_or_odd k with hke | hko
-    · obtain ⟨j, rfl⟩ := hke
-      have hj : 1 ≤ j := by omega
-      have hm : OMA.S_arxiv_2509_22390.m (2 * (j + j) + 1) = 6 * (j : ℤ) + 1 := by
-        unfold OMA.S_arxiv_2509_22390.m
-        rw [if_neg hne]
-        have h1 : (2 * (j + j) + 1 + 1) / 2 = 2 * j + 1 := by omega
-        rw [h1, pow_succ, pow_mul]
-        push_cast
-        norm_num
-        omega
-      have hdiv : (2 * (j + j) + 1) / 2 = 2 * j := by omega
-      rw [hm, hdiv]
-      have hj' : (1 : ℤ) ≤ j := by exact_mod_cast hj
-      apply OMA.Proof_arxiv_2509_22390.key
-      · push_cast
-        linarith
-      · push_cast
-        linarith
-      · left
-        exact ⟨3 * (j : ℤ) - 1, by push_cast; ring⟩
-    · obtain ⟨j, rfl⟩ := hko
-      have hm : OMA.S_arxiv_2509_22390.m (2 * (2 * j + 1) + 1) = 6 * (j : ℤ) + 5 := by
-        unfold OMA.S_arxiv_2509_22390.m
-        rw [if_neg hne]
-        have h1 : (2 * (2 * j + 1) + 1 + 1) / 2 = 2 * (j + 1) := by omega
-        rw [h1, pow_mul]
-        push_cast
-        norm_num
-        omega
-      have hdiv : (2 * (2 * j + 1) + 1) / 2 = 2 * j + 1 := by omega
-      rw [hm, hdiv]
-      have hj' : (0 : ℤ) ≤ j := by exact_mod_cast Nat.zero_le j
-      apply OMA.Proof_arxiv_2509_22390.key
-      · push_cast
-        linarith
-      · push_cast
-        linarith
-      · right
-        exact ⟨3 * (j : ℤ) + 1, by push_cast; ring⟩
+  obtain ⟨k, h⟩ := Nat.even_or_odd' N
+  rw [show N / 2 = k by omega]
+  suffices H : (2*k-1:ℤ) * m N ≡ 1 [ZMOD 2*N] ∨ (2*k-1:ℤ) * m N ≡ -1 [ZMOD 2*N] by
+    refine ⟨⟨by omega, H⟩, fun r ⟨_, h'⟩ => not_lt.1 fun _ => ?_⟩
+    rcases H with H | H <;> rcases h' with h' | h' <;>
+      have := Int.eq_zero_of_abs_lt_dvd ((h'.mul_left _).symm.trans (mul_left_comm r _ _ ▸ H.mul_left r)).dvd (abs_lt.2 (by omega)) <;> omega
+  rcases h with rfl | rfl
+  · simp [m]
+    exact .inr (Int.modEq_of_dvd ⟨-k, by ring⟩)
+  rcases Nat.even_or_odd' k with ⟨j, rfl | rfl⟩
+  · rw [show m (2*(2*j)+1) = 6*j+1 by simp [m, show (2*(2*j)+1+1)/2 = 2*j+1 by omega, pow_succ, pow_mul]; omega]
+    exact .inl (Int.modEq_of_dvd ⟨1-3*j, by push_cast; ring⟩)
+  · rw [show m (2*(2*j+1)+1) = 6*j+5 by simp [m, show (2*(2*j+1)+1+1)/2 = 2*(j+1) by omega, pow_mul]; omega]
+    exact .inr (Int.modEq_of_dvd ⟨-3*j-1, by push_cast; ring⟩)

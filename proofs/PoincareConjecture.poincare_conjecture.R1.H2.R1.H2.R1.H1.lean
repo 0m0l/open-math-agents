@@ -17,6 +17,14 @@ unions of the compact sets). Apply it to the underlying chain of the cycle.
 
 open CategoryTheory Limits AlgebraicTopology
 
+noncomputable abbrev SCx (M : Type) [TopologicalSpace M] :=
+  ((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).obj (TopCat.of M)
+
+noncomputable abbrev SCmap {M : Type} [TopologicalSpace M] {x : M} :
+    (SCx ↥({x}ᶜ : Set M)).X 3 ⟶ (SCx M).X 3 :=
+  (((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).map
+    (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).f 3
+
 namespace OMA.PoincareSupport
 
 theorem mem_closure {T : Type} (w : ↑(∐ (fun _ : T => of ℤ))) :
@@ -43,10 +51,8 @@ theorem mem_closure {T : Type} (w : ↑(∐ (fun _ : T => of ℤ))) :
 theorem gen_case (M : Type) [TopologicalSpace M]
     (σ : (TopCat.toSSet.obj (TopCat.of M)).obj (Opposite.op (SimplexCategory.mk 3))) (n : ℤ)
     (x : M) (hx : x ∉ Set.range ((TopCat.of M).toSSetObjEquiv _ σ)) :
-    ∃ c : (((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).obj
-        (TopCat.of ↥({x}ᶜ : Set M))).X 3,
-      ((((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).map
-          (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).f 3) c =
+    ∃ c : (SCx ↥({x}ᶜ : Set M)).X 3,
+      SCmap c =
         Limits.Sigma.ι (fun _ => of ℤ) σ n := by
   let e := (TopCat.of M).toSSetObjEquiv (Opposite.op (SimplexCategory.mk 3))
   let e' := (TopCat.of ↥({x}ᶜ : Set M)).toSSetObjEquiv (Opposite.op (SimplexCategory.mk 3))
@@ -78,18 +84,13 @@ end OMA.PoincareSupport
 theorem OMA.solution : OMA.R_PoincareConjecture_poincare_conjecture_R1_H2_R1_H2_R1.H1 := by
   unfold OMA.R_PoincareConjecture_poincare_conjecture_R1_H2_R1_H2_R1.H1
   intro M _ z
-  have key : ∀ w : (((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).obj
-      (TopCat.of M)).X 3, ∃ K : Set M, IsCompact K ∧ ∀ x ∉ K,
-        ∃ c : (((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).obj
-            (TopCat.of ↥({x}ᶜ : Set M))).X 3,
-          ((((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).map
-              (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).f 3) c = w := by
+  have key : ∀ w : (SCx M).X 3, ∃ K : Set M, IsCompact K ∧ ∀ x ∉ K,
+        ∃ c : (SCx ↥({x}ᶜ : Set M)).X 3,
+          SCmap c = w := by
     intro w
     refine AddSubgroup.closure_induction (p := fun w _ => ∃ K : Set M, IsCompact K ∧ ∀ x ∉ K,
-        ∃ c : (((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).obj
-            (TopCat.of ↥({x}ᶜ : Set M))).X 3,
-          ((((singularChainComplexFunctor AddCommGrpCat).obj (of ℤ)).map
-              (TopCat.ofHom ⟨Subtype.val, continuous_subtype_val⟩)).f 3) c = w)
+        ∃ c : (SCx ↥({x}ᶜ : Set M)).X 3,
+          SCmap c = w)
       ?_ ?_ ?_ ?_ (OMA.PoincareSupport.mem_closure w)
     · intro y hy
       obtain ⟨σ, hσ⟩ := Set.mem_iUnion.mp hy

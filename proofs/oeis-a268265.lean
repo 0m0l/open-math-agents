@@ -255,12 +255,8 @@ theorem poly_all (n : ℕ) (hn : 2 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 7 + (n : �
 theorem recurrence (n : ℕ) (hn : 9 < n) :
     (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
   obtain ⟨q, rfl⟩ : ∃ q, n = q + 10 := ⟨n - 10, by omega⟩
-  simp only [show q + 10 - 1 = q + 9 by omega, show q + 10 - 2 = q + 8 by omega, show q + 10 - 3 =
-    q + 7 by omega, show q + 10 - 4 = q + 6 by omega, show q + 10 - 5 = q + 5 by omega, show q +
-    10 - 6 = q + 4 by omega, show q + 10 - 7 = q + 3 by omega, show q + 10 - 8 = q + 2 by omega]
-  rw [poly_all (q + 10) (by omega), poly_all (q + 9) (by omega), poly_all (q + 8) (by omega),
-    poly_all (q + 7) (by omega), poly_all (q + 6) (by omega), poly_all (q + 5) (by omega), poly_all
-    (q + 4) (by omega), poly_all (q + 3) (by omega), poly_all (q + 2) (by omega)]
+  simp only [Nat.reduceSubDiff]
+  simp (disch := omega) only [poly_all]
   push_cast
   ring
 
@@ -285,18 +281,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp_all
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 10 := ⟨n - 10, by omega⟩
     have h := recurrence (q + 10) (by omega)
-    simp only [show q + 10 - 1 = q + 9 by omega, show q + 10 - 2 = q + 8 by omega, show q + 10 - 3 =
-      q + 7 by omega, show q + 10 - 4 = q + 6 by omega, show q + 10 - 5 = q + 5 by omega, show q +
-      10 - 6 = q + 4 by omega, show q + 10 - 7 = q + 3 by omega, show q + 10 - 8 = q + 2 by omega]
-      at h ⊢
-    simp only [show ¬ q + 10 = 0 by omega, show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega,
-      show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q +
-      4 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show 1 ≤ q + 10 by
-      omega, show 2 ≤ q + 10 by omega, show 3 ≤ q + 10 by omega, show 4 ≤ q + 10 by omega, show 5 ≤
-      q + 10 by omega, show 6 ≤ q + 10 by omega, show 7 ≤ q + 10 by omega, show 8 ≤ q + 10 by omega,
-      show ¬ q + 10 = 1 by omega, show ¬ q + 10 = 2 by omega, show ¬ q + 10 = 3 by omega, show ¬ q +
-      10 = 4 by omega, show ¬ q + 10 = 5 by omega, show ¬ q + 10 = 6 by omega, show ¬ q + 10 = 7 by
-      omega, show ¬ q + 10 = 8 by omega, show ¬ q + 10 = 9 by omega, if_true, if_false]
+    simp only [Nat.reduceSubDiff] at h ⊢
+    simp (disch := omega) only [if_pos, if_neg]
     rw [h]
     ring
 

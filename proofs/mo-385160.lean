@@ -15,20 +15,13 @@ private lemma closedAll {X ι : Type*} [TopologicalSpace X] {p : ι → X → Pr
 
 private lemma compactReach {n : ℕ} (y : V n) : IsCompact (reachable y) := by
   have hclosed : IsClosed {M : Mat n | Ordered M} := by
-    simp only [Ordered,mem_doublyStochastic_iff_sum, Monotone]
-    apply IsClosed.inter
-    · apply IsClosed.inter
-      · apply closedAll; intro i; apply closedAll; intro j
-        exact isClosed_le continuous_const (by fun_prop)
-      · apply IsClosed.inter <;> apply closedAll <;> intro i <;> exact isClosed_eq (by fun_prop) continuous_const
-    · apply closedAll; intro k
-      change IsClosed {M : Mat n | ∀ i j, i≤j → (∑ a ∈ Finset.Ici k, M i a) ≤ ∑ a ∈ Finset.Ici k, M j a}
-      apply closedAll; intro i; apply closedAll; intro j
-      by_cases h : i≤j
-      · simpa only [h,true_implies] using
-          (isClosed_le (f := fun M : Mat n => ∑ a ∈ Finset.Ici k, M i a)
-            (g := fun M => ∑ a ∈ Finset.Ici k,M j a) (by fun_prop) (by fun_prop))
-      · simp [h]
+    simp only [Ordered, mem_doublyStochastic]
+    refine ((isClosed_Ici (a := (0 : Fin (n+1) → Fin (n+1) → ℝ))).inter
+      ((isClosed_eq (contRow 1) continuous_const).inter ?_)).inter ?_
+    · apply isClosed_eq _ continuous_const
+      unfold Matrix.vecMul dotProduct
+      fun_prop
+    · exact closedAll fun k => isClosed_monotone.preimage (by fun_prop)
   have hc : IsCompact {M : Mat n | Ordered M} := by
     apply (isCompact_Icc (a:=(0:ℝ)) (b:=1)).matrix.of_isClosed_subset hclosed
     intro M hm i j
@@ -137,10 +130,8 @@ private lemma edge_flows {n : ℕ} (x y : V n) (hx : StrictMono x)
   let H (i : Fin (n+1)) := ∑ j ∈ Finset.Iic i,(x j-y j)
   let G (i : Fin (n+1)) := ∑ j ∈ Finset.Iio i,(x j-y j)
   have hH (i) : 0≤H i := by simpa [H,sum_sub_distrib] using sub_nonneg.mpr (hpre i)
-  have hull : Finset.Iic (Fin.last n) = Finset.univ := by
-    ext j; simp [Fin.le_last]
-  have hlast : H (Fin.last n)=0 := by unfold H; rw [hull,sum_sub_distrib,ht,sub_self]
-  have hzero : G 0=0 := by simp [G,show Finset.Iio (0:Fin (n+1))=∅ by ext j; simp]
+  have hlast : H (Fin.last n)=0 := by simp [H, ← Fin.top_eq_last, sum_sub_distrib, ht]
+  have hzero : G 0=0 := by simp [G, ← bot_eq_zero]
   have hsucc (i : Fin n) : G i.succ=H i.castSucc := by
     have he : Finset.Iio i.succ=Finset.Iic i.castSucc := by ext j; simp only [Finset.mem_Iio,Finset.mem_Iic]; change (j.val < i.val+1) ↔ j.val ≤ i.val; omega
     simp [G,H,he]
@@ -195,13 +186,11 @@ private lemma reach_of_flows {n : ℕ} (x y : V n) (w : Fin n → ℝ) (hw : ∀
       simp only [smul_sub,sum_sub_distrib]
     rw [he,norm_smul,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr hW),mul_assoc]
     apply mul_le_mul_of_nonneg_left _ (inv_pos.mpr hW).le
-    calc
-      _ ≤ ∑ i,‖w i • (step i *ᵥ z-step i *ᵥ x)‖ := norm_sum_le _ _
-      _ ≤ ∑ i,w i * ‖z-x‖ := by
-        apply sum_le_sum; intro i _
-        rw [norm_smul,Real.norm_eq_abs,abs_of_nonneg (hw i)]
-        exact mul_le_mul_of_nonneg_left (step_lipschitz _ _ _) (hw _)
-      _ = _ := (Finset.sum_mul _ _ _).symm
+    rw [Finset.sum_mul]
+    apply norm_sum_le_of_le
+    intro i _
+    rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (hw i)]
+    exact mul_le_mul_of_nonneg_left (step_lipschitz _ _ _) (hw _)
   obtain ⟨z,hz,hmin⟩ := (compactReach y).exists_infDist_eq_dist ⟨y,selfReach y⟩ x
   by_contra hx
   have hn : 0<‖z-x‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (fun he => hx (he ▸ hz)))
@@ -222,11 +211,8 @@ private lemma sufficient {n : ℕ} (x y : V n) (hx : Monotone x) (hy : StrictMon
     intro t h
     have h0 := h.1
     have h1 := h.2
-    have hlt : StrictMono (z t) := by
-      intro i j hij
-      change (1-t)*x i+t*y i < (1-t)*x j+t*y j
-      exact add_lt_add_of_le_of_lt (mul_le_mul_of_nonneg_left (hx hij.le) (by linarith))
-        (mul_lt_mul_of_pos_left (hy hij) h0)
+    have hlt : StrictMono (z t) :=
+      (hx.const_smul (sub_nonneg.mpr h1.le)).add_strictMono (hy.const_smul h0)
     have ht' : (∑ i,z t i) = ∑ i,y i := by
       simp only [z,Pi.add_apply,Pi.smul_apply,smul_eq_mul,sum_add_distrib,←Finset.mul_sum,ht]
       ring

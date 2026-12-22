@@ -1,179 +1,102 @@
 import OMAReductions.R_wp_artin_conjecture_l_functions_R1_H2_R1
 
--- Credit: @Oceanswave
+-- Step wp-artin-conjecture-l-functions.R1.H2.R1.H1: hypothesis H1 of reduction wp-artin-conjecture-l-functions.R1.H2.R1
+-- Credit: @PhantasticUniverse
 
-/-!
-# Proof of `wp-artin-conjecture-l-functions.R1.H2.R1.H1`
+namespace ArtinH2R1H1
 
-We prove that every finite Galois extension `M / K` of number fields carrying an irreducible
-2-dimensional complex representation `ρ : Representation ℂ (M ≃ₐ[K] M) (Fin 2 → ℂ)` has a
-non-abelian Galois group of cardinality at least `6`:
-1. **Schur's lemma over `ℂ`**: if `M ≃ₐ[K] M` were abelian, then for each `g`, `ρ g` has a
-   complex eigenvalue `c` (`Module.End.exists_eigenvalue`), whose eigenspace is a nonzero
-   `G`-invariant subspace and therefore equals `⊤` by irreducibility. Thus every `ρ g` acts as
-   scalar multiplication, making the 1-dimensional subspace `ℂ ∙ Pi.single 0 1` invariant,
-   contradicting irreducibility.
-2. **Classification of groups of order `≤ 5`**: every finite group `G` with `Nat.card G ≤ 5` is
-   abelian (orders `1, 2, 3, 5` contain an element of order `Nat.card G`; order `4` either has
-   an element of order `4` or satisfies `x * x = 1` for all `x`). Since `Nat.card (M ≃ₐ[K] M) =
-   Module.finrank K M > 0`, `M ≃ₐ[K] M` is finite, so non-abelianity forces `6 ≤ Nat.card (M ≃ₐ[K] M)`.
--/
+open NumberField IsDedekindDomain OMA.S_wp_artin_conjecture_l_functions
 
-private lemma abelian_of_orderOf_eq_card {G : Type*} [Group G] [Finite G] (x : G)
-    (hx : orderOf x = Nat.card G) : ∀ g h : G, g * h = h * g := by
-  let f : Fin (orderOf x) → G := fun k => x ^ k.1
-  have hinj : Function.Injective f := by
-    intro a b hab
-    have hpow : x ^ a.1 = x ^ b.1 := hab
-    rcases le_total a.1 b.1 with hle | hle
-    · by_cases hlt : a.1 < b.1
-      · exfalso
-        have hdiff : x ^ (b.1 - a.1) = 1 := by
-          apply mul_right_cancel (b := x ^ a.1)
-          rw [← pow_add, Nat.sub_add_cancel hle, one_mul, hpow]
-        have hord := orderOf_le_of_pow_eq_one (by omega) hdiff
-        have hb : b.1 < orderOf x := b.2
-        omega
-      · exact Fin.ext (by omega)
-    · by_cases hlt : b.1 < a.1
-      · exfalso
-        have hdiff : x ^ (a.1 - b.1) = 1 := by
-          apply mul_right_cancel (b := x ^ b.1)
-          rw [← pow_add, Nat.sub_add_cancel hle, one_mul, hpow]
-        have hord := orderOf_le_of_pow_eq_one (by omega) hdiff
-        have ha : a.1 < orderOf x := a.2
-        omega
-      · exact Fin.ext (by omega)
-  have hbij : Function.Bijective f :=
-    (@Fintype.bijective_iff_injective_and_card (Fin (orderOf x)) G inferInstance
-      (Fintype.ofFinite G) f).mpr
-      ⟨hinj, by rw [Fintype.card_fin, ← @Nat.card_eq_fintype_card G (Fintype.ofFinite G)]; exact hx⟩
-  intro g h
-  obtain ⟨i, rfl⟩ := hbij.2 g
-  obtain ⟨j, rfl⟩ := hbij.2 h
-  dsimp only [f]
-  rw [← pow_add, ← pow_add, Nat.add_comm]
+private lemma six_le_card_of_nonabelian {G : Type*} [Group G] [Fintype G]
+    (hnonab : ∃ g h : G, g * h ≠ h * g) : 6 ≤ Fintype.card G := by
+  classical
+  obtain ⟨g, h, hgh⟩ := hnonab
+  have hg1 : g ≠ 1 := by rintro rfl; simp at hgh
+  have hh1 : h ≠ 1 := by rintro rfl; simp at hgh
+  have hne : g ≠ h := by rintro rfl; exact hgh rfl
+  have hgh1 : g * h ≠ 1 := by
+    intro heq
+    have hinv : h = g⁻¹ := eq_inv_of_mul_eq_one_right heq
+    subst hinv; simp at hgh
+  have hhg1 : h * g ≠ 1 := by
+    intro heq
+    have hinv : g = h⁻¹ := eq_inv_of_mul_eq_one_right heq
+    subst hinv; simp at hgh
+  have hgh_g : g * h ≠ g := fun heq => hh1 (by simpa using mul_left_cancel (heq.trans (mul_one g).symm))
+  have hgh_h : g * h ≠ h := fun heq => hg1 (by simpa using mul_right_cancel (heq.trans (one_mul h).symm))
+  have hhg_g : h * g ≠ g := fun heq => hh1 (by simpa using mul_right_cancel (heq.trans (one_mul g).symm))
+  have hhg_h : h * g ≠ h := fun heq => hg1 (by simpa using mul_left_cancel (heq.trans (mul_one h).symm))
+  let s : Finset G := {1, g, h, g * h, h * g}
+  have hs_card : s.card = 5 := by
+    simp only [s]
+    rw [Finset.card_insert_of_notMem (by simp [hg1.symm, hh1.symm, hgh1.symm, hhg1.symm]),
+        Finset.card_insert_of_notMem (by simp [hne, hgh_g.symm, hhg_g.symm]),
+        Finset.card_insert_of_notMem (by simp [hgh_h.symm, hhg_h.symm]),
+        Finset.card_pair hgh]
+  have h5 : 5 ≤ Fintype.card G := by
+    rw [← hs_card]; exact Finset.card_le_univ s
+  by_contra hlt
+  have hcard5 : Fintype.card G = 5 := by omega
+  have : Fact (Nat.Prime 5) := ⟨by decide⟩
+  have hcyc : IsCyclic G := isCyclic_of_prime_card (p := 5) (by rwa [Nat.card_eq_fintype_card])
+  obtain ⟨x, hx⟩ := hcyc
+  obtain ⟨m, rfl⟩ := hx g
+  obtain ⟨n, rfl⟩ := hx h
+  exact hgh (zpow_mul_comm x m n)
 
-private lemma exists_ne_one_of_one_lt_card {G : Type*} [Group G] [Finite G]
-    (hgt : 1 < Nat.card G) : ∃ x : G, x ≠ 1 := by
-  by_contra hno
-  have h1 : Nat.card G = 1 := Nat.card_eq_one_iff_exists.mpr
-    ⟨1, fun x => by by_contra hx; exact hno ⟨x, hx⟩⟩
-  omega
-
-private lemma abelian_of_card_le_five {G : Type*} [Group G] [Finite G]
-    (hcard : Nat.card G ≤ 5) : ∀ g h : G, g * h = h * g := by
-  have hpos : 0 < Nat.card G := Nat.card_pos
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, Nat.card G = n := ⟨Nat.card G, rfl⟩
-  have h1 : 1 ≤ n := by omega
-  have h5 : n ≤ 5 := by omega
-  interval_cases n
-  · exact abelian_of_orderOf_eq_card (1 : G) (by rw [orderOf_one, hn])
-  · obtain ⟨x, hx⟩ := exists_ne_one_of_one_lt_card (G := G) (by omega)
-    have hdvd : orderOf x ∣ 2 := hn ▸ orderOf_dvd_natCard x
-    rcases (Nat.dvd_prime (by decide : Nat.Prime 2)).mp hdvd with h | h
-    · exact (hx (orderOf_eq_one_iff.mp h)).elim
-    · exact abelian_of_orderOf_eq_card x (by rw [hn]; exact h)
-  · obtain ⟨x, hx⟩ := exists_ne_one_of_one_lt_card (G := G) (by omega)
-    have hdvd : orderOf x ∣ 3 := hn ▸ orderOf_dvd_natCard x
-    rcases (Nat.dvd_prime (by decide : Nat.Prime 3)).mp hdvd with h | h
-    · exact (hx (orderOf_eq_one_iff.mp h)).elim
-    · exact abelian_of_orderOf_eq_card x (by rw [hn]; exact h)
-  · by_cases hex : ∃ x : G, orderOf x = 4
-    · obtain ⟨x, hx⟩ := hex
-      exact abelian_of_orderOf_eq_card x (by rw [hn]; exact hx)
-    · have hsq : ∀ x : G, x * x = 1 := by
-        intro x
-        have hdvd : orderOf x ∣ 4 := hn ▸ orderOf_dvd_natCard x
-        have hle : orderOf x ≤ 4 := Nat.le_of_dvd (by decide) hdvd
-        have hpos' : 0 < orderOf x := Nat.pos_of_dvd_of_pos hdvd (by decide)
-        have hne4 : orderOf x ≠ 4 := fun h => hex ⟨x, h⟩
-        obtain ⟨m, hm⟩ : ∃ m : ℕ, orderOf x = m := ⟨orderOf x, rfl⟩
-        have hm1 : 1 ≤ m := by omega
-        have hm3 : m ≤ 3 := by omega
-        interval_cases m
-        · have hx1 : x = 1 := orderOf_eq_one_iff.mp hm
-          rw [hx1, mul_one]
-        · have hp := pow_orderOf_eq_one x
-          rw [hm, sq] at hp
-          exact hp
-        · rw [hm] at hdvd
-          exact absurd hdvd (by decide)
-      have hinv : ∀ x : G, x⁻¹ = x := fun x => inv_eq_of_mul_eq_one_right (hsq x)
-      intro g h
-      rw [← hinv (g * h), mul_inv_rev, hinv g, hinv h]
-  · obtain ⟨x, hx⟩ := exists_ne_one_of_one_lt_card (G := G) (by omega)
-    have hdvd : orderOf x ∣ 5 := hn ▸ orderOf_dvd_natCard x
-    rcases (Nat.dvd_prime (by decide : Nat.Prime 5)).mp hdvd with h | h
-    · exact (hx (orderOf_eq_one_iff.mp h)).elim
-    · exact abelian_of_orderOf_eq_card x (by rw [hn]; exact h)
-
-theorem OMA.solution : OMA.R_wp_artin_conjecture_l_functions_R1_H2_R1.H1 := by
+theorem schur_nonabelian_six : OMA.R_wp_artin_conjecture_l_functions_R1_H2_R1.H1 := by
   intro K M _ _ _ _ _ _ _ ρ hirr
   have hnonab : ∃ g h : M ≃ₐ[K] M, g * h ≠ h * g := by
-    by_contra hcomm
-    have hab : ∀ g h : M ≃ₐ[K] M, g * h = h * g := fun g h => by
-      by_contra hne
-      exact hcomm ⟨g, h, hne⟩
-    have hscal : ∀ g : M ≃ₐ[K] M, ∃ c : ℂ, ∀ v : Fin 2 → ℂ, ρ g v = c • v := by
+    by_contra hab
+    push_neg at hab
+    have hscalar : ∀ g : M ≃ₐ[K] M, ∃ μ : ℂ, ∀ v : Fin 2 → ℂ, ρ g v = μ • v := by
       intro g
-      obtain ⟨c, hc⟩ := Module.End.exists_eigenvalue (ρ g)
-      let W : Submodule ℂ (Fin 2 → ℂ) := Module.End.eigenspace (ρ g) c
-      have hW_ne : W ≠ ⊥ := Module.End.hasEigenvalue_iff.mp hc
-      have hW_stab : ∀ h : M ≃ₐ[K] M, ∀ v ∈ W, ρ h v ∈ W := by
+      have hfin : 0 < Module.finrank ℂ (Fin 2 → ℂ) := by
+        rw [Module.finrank_fin_fun]; omega
+      obtain ⟨μ, hμ⟩ := Module.End.exists_eigenvalue (ρ g)
+      let W : Submodule ℂ (Fin 2 → ℂ) := Module.End.eigenspace (ρ g) μ
+      have hW_inv : ∀ h : M ≃ₐ[K] M, ∀ v ∈ W, ρ h v ∈ W := by
         intro h v hv
-        dsimp only [W] at hv ⊢
         rw [Module.End.mem_eigenspace_iff] at hv ⊢
-        calc (ρ g) ((ρ h) v) = (ρ g * ρ h) v := rfl
-          _ = (ρ (g * h)) v := by rw [map_mul]
-          _ = (ρ (h * g)) v := by rw [hab g h]
-          _ = (ρ h * ρ g) v := by rw [map_mul]
-          _ = (ρ h) ((ρ g) v) := rfl
-          _ = (ρ h) (c • v) := by rw [hv]
-          _ = c • (ρ h) v := map_smul (ρ h) c v
-      have hW_top : W = ⊤ := by
-        rcases hirr.2 W hW_stab with hbot | htop
-        · exact (hW_ne hbot).elim
-        · exact htop
-      refine ⟨c, fun v => Module.End.mem_eigenspace_iff.mp ?_⟩
-      change v ∈ W
-      rw [hW_top]
-      exact Submodule.mem_top
+        have hcomm : ρ g (ρ h v) = ρ h (ρ g v) := by
+          change (ρ g * ρ h) v = (ρ h * ρ g) v
+          rw [← map_mul, ← map_mul, hab g h]
+        rw [hcomm, hv, map_smul]
+      have hW_ne_bot : W ≠ ⊥ := hμ
+      have hW_top : W = ⊤ := (hirr.2 W hW_inv).resolve_left hW_ne_bot
+      refine ⟨μ, fun v => ?_⟩
+      have hv : v ∈ W := by rw [hW_top]; trivial
+      exact Module.End.mem_eigenspace_iff.mp hv
+    -- 1-dimensional line `ℂ ∙ e₀` is G-invariant, contradicting irreducibility!
     let e₀ : Fin 2 → ℂ := Pi.single (0 : Fin 2) (1 : ℂ)
     let e₁ : Fin 2 → ℂ := Pi.single (1 : Fin 2) (1 : ℂ)
-    let L₀ : Submodule ℂ (Fin 2 → ℂ) := Submodule.span ℂ {e₀}
-    have hL_stab : ∀ g : M ≃ₐ[K] M, ∀ v ∈ L₀, ρ g v ∈ L₀ := by
+    let L : Submodule ℂ (Fin 2 → ℂ) := Submodule.span ℂ {e₀}
+    have hL_inv : ∀ g : M ≃ₐ[K] M, ∀ v ∈ L, ρ g v ∈ L := by
       intro g v hv
-      obtain ⟨c, hc⟩ := hscal g
-      rw [hc v]
-      exact L₀.smul_mem c hv
-    have hL_ne_bot : L₀ ≠ ⊥ := by
+      obtain ⟨μ, hμ⟩ := hscalar g
+      rw [hμ v]
+      exact L.smul_mem μ hv
+    have hL_ne_bot : L ≠ ⊥ := by
       intro hbot
-      have hmem : e₀ ∈ L₀ := Submodule.subset_span (Set.mem_singleton e₀)
-      rw [hbot, Submodule.mem_bot] at hmem
-      have h0 := congrFun hmem 0
-      simp only [e₀, Pi.single_eq_same, Pi.zero_apply] at h0
-      exact one_ne_zero h0
-    have hL_ne_top : L₀ ≠ ⊤ := by
+      have he0 : e₀ ∈ L := Submodule.subset_span (Set.mem_singleton e₀)
+      rw [hbot, Submodule.mem_bot] at he0
+      have := congrFun he0 0
+      simp [e₀] at this
+    have hL_ne_top : L ≠ ⊤ := by
       intro htop
-      have hmem : e₁ ∈ L₀ := by
-        rw [htop]
-        exact Submodule.mem_top
-      dsimp only [L₀] at hmem
-      rw [Submodule.mem_span_singleton] at hmem
-      obtain ⟨a, ha⟩ := hmem
-      have h1 := congrFun ha 1
-      simp only [e₀, e₁, Pi.smul_apply, smul_eq_mul, Pi.single_eq_same,
-        Pi.single_eq_of_ne (by decide : (1 : Fin 2) ≠ 0), mul_zero] at h1
-      exact zero_ne_one h1
-    rcases hirr.2 L₀ hL_stab with hbot | htop
-    · exact hL_ne_bot hbot
-    · exact hL_ne_top htop
+      have he1 : e₁ ∈ L := by rw [htop]; trivial
+      rw [Submodule.mem_span_singleton] at he1
+      obtain ⟨c, hc⟩ := he1
+      have := congrFun hc 1
+      simp [e₀, e₁] at this
+    rcases hirr.2 L hL_inv with h | h
+    · exact hL_ne_bot h
+    · exact hL_ne_top h
   refine ⟨hnonab, ?_⟩
-  have hfin : Finite (M ≃ₐ[K] M) := Nat.finite_of_card_ne_zero (by
-    rw [IsGalois.card_aut_eq_finrank K M]
-    exact (Module.finrank_pos (R := K) (M := M)).ne')
-  by_contra hlt
-  have hle : Nat.card (M ≃ₐ[K] M) ≤ 5 := by omega
-  obtain ⟨g, h, hne⟩ := hnonab
-  exact hne (@abelian_of_card_le_five (M ≃ₐ[K] M) _ hfin hle g h)
+  rw [Nat.card_eq_fintype_card]
+  exact six_le_card_of_nonabelian hnonab
+
+end ArtinH2R1H1
+
+theorem OMA.solution : OMA.R_wp_artin_conjecture_l_functions_R1_H2_R1.H1 :=
+  ArtinH2R1H1.schur_nonabelian_six

@@ -18,33 +18,33 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2308_16306.main := by
   intro ι _ B p m hB hpp hmm
   obtain ⟨hsym, hdiag, hoff⟩ := hB
   -- The merged diagonal entry equals `B p p`.
-  have hnn : B p p + B p m + B m p + B m m = B p p := by rw [hsym m p, hmm]; linarith
+  have hnn : B p p + B p m + B m p + B m m = B p p := by rw [hsym m p]; linarith
   refine ⟨?_, ?_, ?_⟩
   · -- Symmetry.
     rintro (_ | i) (_ | j)
     · rfl
-    · simp only [contracted]; rw [hsym p j.1, hsym m j.1]
+    · simp only [contracted]; rw [hsym p, hsym m]
     · simp only [contracted]; rw [hsym i.1 p, hsym i.1 m]
     · exact hsym _ _
   · -- Diagonal entries.
     rintro (_ | i)
     · obtain ⟨n, hn, hn'⟩ := hdiag p
-      refine ⟨n, hn, ?_⟩
-      simp only [contracted]
-      rw [hsym m p, hmm]; linarith
+      use n, hn
+      simp only [contracted, hnn]; exact hn'
     · exact hdiag i.1
   · -- Off-diagonal entries.
     rintro (_ | i) (_ | j) hij
     · exact absurd rfl hij
     · obtain ⟨a, ha⟩ := hoff p j.1 (Ne.symm j.2.1)
       obtain ⟨b, hb⟩ := hoff m j.1 (Ne.symm j.2.2)
-      refine ⟨a + b, ?_⟩
+      use a + b
       simp only [contracted]
       rw [hnn]; rw [hmm] at hb; push_cast; linarith
     · obtain ⟨a, ha⟩ := hoff i.1 p i.2.1
       obtain ⟨b, hb⟩ := hoff i.1 m i.2.2
-      refine ⟨a + b, ?_⟩
+      use a + b
       simp only [contracted]
       push_cast; linarith
     · have : i.1 ≠ j.1 := fun h => hij (by rw [Subtype.ext h])
       simpa only [contracted] using hoff i.1 j.1 this
+

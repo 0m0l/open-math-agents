@@ -21,7 +21,7 @@ private noncomputable def poly (x : ι → ℚ) : ℚ[X] := ∏ i, (X + C (x i))
 
 omit [Nonempty ι] [DecidableEq ι] in
 private theorem poly_monic (x : ι → ℚ) : (poly x).Monic :=
-  monic_prod_of_monic _ _ (fun i _ => monic_X_add_C _)
+  monic_prod_of_monic _ _ (fun _ _ => monic_X_add_C _)
 
 omit [Nonempty ι] [DecidableEq ι] in
 private theorem poly_degree (x : ι → ℚ) : (poly x).natDegree = Fintype.card ι := by
@@ -155,46 +155,18 @@ theorem V_perm (x : Fin n → ℚ) (σ : Equiv.Perm (Fin n)) :
   rw [V_det,V_det]
   exact Matrix.det_permute σ (Matrix.vandermonde x)
 
-private def edges (n : ℕ) := (Finset.univ : Finset (Fin n × Fin n)).filter (fun e => e.1 < e.2)
+-- The Vandermonde products of x and of its squares pick up the same sign.
+private theorem V_sq (x : Fin n → ℚ) : V (fun i => x i ^ 2) = P x * V x := by
+  simp only [V, P, sq_sub_sq, Finset.prod_mul_distrib]
 
-private theorem P_edges (x : Fin n → ℚ) : P x = ∏ e ∈ edges n, (x e.2 + x e.1) := by
-  simp only [edges,Finset.prod_filter,Fintype.prod_prod_type]
-  unfold P
-  rw [Finset.prod_comm]
-  apply Finset.prod_congr rfl
-  intro i _
-  rw [← Finset.prod_filter]
-  congr 1
-  ext j
-  simp
-
-private def action (σ : Equiv.Perm (Fin n)) (e : Fin n × Fin n) : Fin n × Fin n :=
-  if σ e.1 < σ e.2 then (σ e.1, σ e.2) else (σ e.2, σ e.1)
-
-private theorem action_mem (σ : Equiv.Perm (Fin n)) {e : Fin n × Fin n} (he : e ∈ edges n) :
-    action σ e ∈ edges n := by
-  have he' : e.1 < e.2 := (Finset.mem_filter.mp he).2
-  have hn := σ.injective.ne he'.ne
-  simp only [edges,Finset.mem_filter,Finset.mem_univ,true_and,action]
-  split_ifs with h
-  · exact h
-  · exact lt_of_le_of_ne (le_of_not_gt h) hn.symm
-
-private theorem action_inv (σ : Equiv.Perm (Fin n)) {e : Fin n × Fin n} (he : e ∈ edges n) :
-    action σ.symm (action σ e) = e := by
-  have he' : e.1 < e.2 := (Finset.mem_filter.mp he).2
-  rcases e with ⟨i,j⟩
-  change i < j at he'
-  by_cases h : σ i < σ j <;> simp [action,h,he',not_lt.mpr he'.le]
-
-theorem P_perm (x : Fin n → ℚ) (σ : Equiv.Perm (Fin n)) : P (x ∘ σ) = P x := by
-  rw [P_edges,P_edges]
-  apply Finset.prod_bij' (fun e _ => action σ e) (fun e _ => action σ.symm e)
-    (fun _ he => action_mem σ he) (fun _ he => action_mem σ.symm he)
-    (fun _ he => action_inv σ he) (fun _ he => by simpa using action_inv σ.symm he)
-  intro e _
-  simp only [action,Function.comp_apply]
-  split_ifs <;> simp [add_comm]
+theorem P_perm (x : Fin n → ℚ) (σ : Equiv.Perm (Fin n)) (v : V x ≠ 0) :
+    P (x ∘ σ) = P x := by
+  have h := V_perm (fun i => x i ^ 2) σ
+  change V (fun i => (x ∘ σ) i ^ 2) = _ at h
+  rw [V_sq, V_sq, V_perm, mul_left_comm _ (P x)] at h
+  have hs : ((Equiv.Perm.sign σ : ℤ) : ℚ) ≠ 0 := by
+    exact_mod_cast (Equiv.Perm.sign σ).ne_zero
+  exact mul_right_cancel₀ (mul_ne_zero hs v) h
 
 theorem prod_perm (x : Fin n → ℚ) (σ : Equiv.Perm (Fin n)) : (∏ i, x (σ i)) = ∏ i, x i :=
   Equiv.prod_comp σ x
@@ -290,10 +262,10 @@ theorem signedSum {n : ℕ} (x : Fin n → ℚ) (hx : Function.Injective x) (hp 
     _ = ∑ σ : Equiv.Perm (Fin n), MO344Orders.H (x ∘ σ)*g := by
       apply Finset.sum_congr rfl
       intro σ _
-      rw [splitH, MO344Sign.P_perm, MO344Sign.V_perm, show (∏ i, (x ∘ σ) i) = ∏ i, x i from MO344Sign.prod_perm x σ]
+      rw [splitH, MO344Sign.P_perm x σ v, MO344Sign.V_perm, show (∏ i, (x ∘ σ) i) = ∏ i, x i from MO344Sign.prod_perm x σ]
       dsimp only [g]
       rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h | h <;>
-        rw [h] <;> push_cast <;> field_simp [px,p,v] <;> ring
+        rw [h] <;> push_cast <;> field_simp [px,p,v]
     _ = g := by rw [← Finset.sum_mul, hnorm, one_mul]
 
 end MO344

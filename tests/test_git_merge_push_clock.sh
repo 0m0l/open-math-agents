@@ -20,7 +20,12 @@ mkdir -p "$fixture/bin"
 cat > "$fixture/bin/git" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
-  if [[ \$a == push ]]; then /bin/sleep "\${PUSH_SECONDS:-0}"; break; fi
+  if [[ \$a == push ]]; then
+    /bin/sleep "\${PUSH_SECONDS:-0}"
+    # A push whose answer is lost after main was updated: GitHub reports an error, the refs check finds the chain.
+    if [[ -n \${PUSH_LOST_ANSWER:-} ]]; then "$real_git" "\$@" >/dev/null 2>&1; echo "error: RPC failed; HTTP 502" >&2; exit 1; fi
+    break
+  fi
 done
 exec "$real_git" "\$@"
 EOF
@@ -52,4 +57,20 @@ stamp=$(tr -cd '0-9' < "$CLOCK")
 # Stamped before the 3 s push began: at least 2 s before the merge returned, and not before it was started.
 (( stamp >= before )) || { echo "clock $stamp earlier than the start $before" >&2; exit 1; }
 (( stamp <= after - 2 )) || { echo "clock $stamp is the end of the push (returned at $after), not its start" >&2; cat "$fixture/work_1/gm.log" >&2; exit 1; }
+
+# A push confirmed only afterwards (refs-confirmed) keeps the clock at the end, as before 4 Dec: the next group must not
+# start ~gap after a first attempt that GitHub struggled with (Metavert's review, 4 Dec).
+git -C "$fixture/seed" checkout -q -b pr12 main
+echo "theorem t12 : True := trivial" > "$fixture/seed/proofs/p12.lean"
+git -C "$fixture/seed" add -A && git -C "$fixture/seed" commit -qm p12
+git -C "$fixture/seed" push -q "file://$fixture/origin.git" "HEAD:refs/pull/12/head"
+head=$(git -C "$fixture/seed" rev-parse pr12)
+rm -f "$CLOCK"
+( cd "$fixture/work_1" && env PATH="$fixture/bin:$PATH" PUSH_SECONDS=3 PUSH_LOST_ANSWER=1 REPO=o/r PR=12 HEAD_SHA=$head FPATH=proofs/p12.lean \
+    MODE=new TITLE=p12 bash "$here/tools/git_merge.sh" 2> "$fixture/work_1/gm2.log" )
+after=$(date +%s)
+git --git-dir="$fixture/origin.git" cat-file -e main:proofs/p12.lean
+grep -q 'refs-confirmed\|confirmed-push' "$fixture/work_1/gm2.log" || { echo "the lost answer was not confirmed through the refs" >&2; cat "$fixture/work_1/gm2.log" >&2; exit 1; }
+stamp=$(tr -cd '0-9' < "$CLOCK")
+(( stamp >= after - 1 )) || { echo "clock $stamp is the start of a push that needed confirmation (returned at $after)" >&2; cat "$fixture/work_1/gm2.log" >&2; exit 1; }
 echo "test_git_merge_push_clock: ok"

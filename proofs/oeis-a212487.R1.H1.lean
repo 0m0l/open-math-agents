@@ -26,51 +26,39 @@ theorem primeB_spec {p : ℕ} (h : primeB p = true) : p.Prime := by
   · omega
   · exact h1 (Nat.mod_eq_zero_of_dvd hdvd)
 
-set_option maxRecDepth 100000 in
 theorem m1 : Nat.Prime ((5 ^ 1 + 1) * 5 ^ 1 - 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem p1 : Nat.Prime ((5 ^ 1 + 1) * 5 ^ 1 + 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem m2 : Nat.Prime ((5 ^ 2 + 17) * 5 ^ 2 - 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem p2 : Nat.Prime ((5 ^ 2 + 17) * 5 ^ 2 + 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem m3 : Nat.Prime ((5 ^ 3 + 85) * 5 ^ 3 - 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem p3 : Nat.Prime ((5 ^ 3 + 85) * 5 ^ 3 + 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem m4 : Nat.Prime ((5 ^ 4 + 47) * 5 ^ 4 - 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem p4 : Nat.Prime ((5 ^ 4 + 47) * 5 ^ 4 + 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem m5 : Nat.Prime ((5 ^ 5 + 19) * 5 ^ 5 - 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem p5 : Nat.Prime ((5 ^ 5 + 19) * 5 ^ 5 + 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem m6 : Nat.Prime ((5 ^ 6 + 71) * 5 ^ 6 - 1) :=
   primeB_spec (by decide +kernel)
 
-set_option maxRecDepth 100000 in
 theorem p6 : Nat.Prime ((5 ^ 6 + 71) * 5 ^ 6 + 1) :=
   primeB_spec (by decide +kernel)
 

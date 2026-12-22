@@ -8,10 +8,8 @@ private theorem eq_of_displacement (p q r : ℤ × ℤ) (hq : HexAdj p q) (hr : 
     (he : decide (p.1 = q.1) = decide (p.1 = r.1))
     (hx : decide (p.1 < q.1) = decide (p.1 < r.1))
     (hy : decide (p.2 < q.2) = decide (p.2 < r.2)) : q = r := by
-  simp only [decide_eq_decide] at he hx hy
-  rcases hq with ⟨h0, h1|h1⟩ | ⟨h0,⟨hp0,h1⟩|⟨hp0,h1⟩⟩ <;>
-    rcases hr with ⟨h2, h3|h3⟩ | ⟨h2,⟨hp1,h3⟩|⟨hp1,h3⟩⟩ <;>
-    apply Prod.ext <;> omega
+  simp_all only [decide_eq_decide]
+  rcases hq <;> rcases hr <;> grind
 
 private theorem count_pos (n : ℕ) : 0 < a n := by
   let code (w : SAW n) (i : Fin n) : Bool × Bool × Bool :=
@@ -36,8 +34,8 @@ private theorem count_pos (n : ℕ) : 0 < a n := by
   have straight : (fun i : Fin (n+1) => ((i:ℤ), (0:ℤ))) ∈ SAW n := by
     refine ⟨by simp, ?_, ?_⟩
     · intro i j h
-      have hj : (i.val : ℤ) = (j.val : ℤ) := congrArg Prod.fst h
-      exact Fin.ext (by exact_mod_cast hj)
+      apply Fin.ext
+      simpa using congrArg Prod.fst h
     · intro i
       exact Or.inl ⟨rfl, Or.inl (by simp)⟩
   let : Nonempty (SAW n) := ⟨⟨_,straight⟩⟩

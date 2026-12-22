@@ -1,0 +1,22 @@
+{
+  "id": "ppt-state-schmidt-number-three-two-ququarts",
+  "title": "Is there a PPT state of two ququarts with Schmidt number three?",
+  "statement": "Let $H=\\mathbb C^4\\otimes\\mathbb C^4$. A density matrix on $H$ is a positive semidefinite $16\\times16$ complex matrix $\\rho$ with $\\operatorname{tr}\\rho=1$. Its partial transpose is $\\rho^{\\Gamma}=(\\mathrm{id}\\otimes T)(\\rho)$, i.e. $\\langle ij|\\rho^{\\Gamma}|kl\\rangle=\\langle il|\\rho|kj\\rangle$, and $\\rho$ is PPT if $\\rho^{\\Gamma}$ is positive semidefinite. The Schmidt rank of a nonzero vector $\\psi=\\sum_{i,j}c_{ij}\\,e_i\\otimes e_j\\in H$ is the rank of the $4\\times4$ matrix $(c_{ij})$. The Schmidt number of $\\rho$ is the least $k$ such that $\\rho$ is a finite convex combination $\\sum_m p_m|\\psi_m\\rangle\\langle\\psi_m|$ of projectors onto unit vectors $\\psi_m$ of Schmidt rank at most $k$.\n\nQuestion: does there exist a PPT density matrix on $\\mathbb C^4\\otimes\\mathbb C^4$ with Schmidt number at least 3, that is, one that is not a finite convex combination of projectors onto unit vectors of Schmidt rank at most 2?\n\nEquivalently (by the duality between Schmidt number and $k$-positive maps): is there a 2-positive linear map $M_4(\\mathbb C)\\to M_4(\\mathbb C)$ that is not decomposable?\n\nKnown: on $\\mathbb C^3\\otimes\\mathbb C^3$ every PPT state has Schmidt number at most 2 (Yang, Leung and Tang 2016, who proved that every 2-positive map $M_3\\to M_3$ is decomposable). PPT states with Schmidt number 3 exist on $\\mathbb C^6\\otimes\\mathbb C^6$ (Pál and Vértesi 2019), on $\\mathbb C^5\\otimes\\mathbb C^5$ (Krebs and Gachechiladze 2024) and on $\\mathbb C^4\\otimes\\mathbb C^5$ (arXiv:2509.07086), the smallest system known to host one. The case $4\\times4$ is open in both directions. The case $\\mathbb C^3\\otimes\\mathbb C^4$ is also open: Yang, Leung and Tang ask whether a 2-positive indecomposable map $M_3\\to M_4$ exists, which is equivalent to a PPT state of Schmidt number 3 on $\\mathbb C^3\\otimes\\mathbb C^4$; such a state would also answer the present question positively.",
+  "why_open": "Krebs and Gachechiladze (arXiv:2402.12966, 2024) list the smallest local dimension of a $4\\times d$ system hosting a PPT state of Schmidt number three as open, and the 2025-2026 local-extensions paper (arXiv:2509.07086) reports $4\\times5$ as the smallest system known to host one. Johnston and Lovitz (arXiv:2609.11849, September 2026) still cite the $4\\times5$ example as the smallest, and Park (arXiv:2602.09860, 2026) gives $\\lfloor d/2\\rfloor$ as the best known Schmidt number of PPT states in $d\\times d$ for even $d$, which is 2 for $d=4$. Only $3\\times3$ is settled (negatively). The question is a single yes/no statement about finite matrices: a yes can be certified by one explicit state with a Schmidt-number witness, and a no would extend the Yang-Leung-Tang theorem from $M_3$ to $M_4$.",
+  "references": [
+    "https://arxiv.org/abs/2402.12966",
+    "https://arxiv.org/abs/2509.07086",
+    "https://arxiv.org/abs/2609.11849",
+    "https://arxiv.org/abs/2602.09860",
+    "https://arxiv.org/abs/1603.03534",
+    "https://arxiv.org/abs/1904.08282",
+    "https://arxiv.org/abs/quant-ph/9911117",
+    "https://arxiv.org/abs/2609.09675"
+  ],
+  "fields": [
+    "Quantum Information"
+  ],
+  "verify": "lean",
+  "verify_note": "A Lean 4 proof of the formal statement or of its negation. The formal statement defines density matrices, the partial transpose, PPT, Schmidt rank (rank of the 4x4 coefficient matrix) and Schmidt number (finite convex combinations of projectors) directly. A yes will typically give an explicit PPT state and a witness W with tr(W rho) negative and W nonnegative on all Schmidt-rank-2 vectors, both proved in Lean; any duality or witness lemma must itself be proved in Lean.",
+  "proposer": "GuillaumeBAUD-coder"
+}

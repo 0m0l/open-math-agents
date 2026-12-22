@@ -1,0 +1,26 @@
+{
+  "id": "oriented-bond-percolation-threshold-square-lattice",
+  "title": "Critical probability of oriented bond percolation on the square lattice",
+  "statement": "Direct every edge of the square lattice $\\mathbb{Z}^2$ upwards or rightwards: the directed edges are $(x,y)\\to(x+1,y)$ and $(x,y)\\to(x,y+1)$. (Rotated by $45^\\circ$, this is the $(1+1)$-dimensional diagonal square lattice of directed percolation: vertices $(x,t)$ with $x+t$ even and edges $(x,t)\\to(x\\pm 1,t+1)$.) Declare each directed edge open independently with probability $p\\in[0,1]$. Let $\\theta(p)$ be the probability that the origin is joined by open directed paths to infinitely many vertices, and let\n\n$$p_c=\\inf\\{p\\in[0,1] : \\theta(p)\\gt 0\\}$$\n\nbe the critical probability of two-dimensional oriented bond percolation (a dimensionless number).\n\n**Question.** Determine $p_c$. No exact value has been proved: the sources cited below give only rigorous bounds and numerical estimates. This entry asks for rigorous enclosures $a\\le p_c\\le b$ with exact rational endpoints, and in particular for enclosures narrower than the published ones:\n\n- lower bounds: $p_c\\ge 0.6298$ (Dhar 1982, as cited by Dvořák, Mond and Souza), $p_c\\ge 0.63328$ (Belitsky and Ritchie, J. Stat. Phys. 122 (2006) 279-302), $p_c\\ge 0.636893$ (Couronné, arXiv:2308.11259, 2023, a preprint);\n- upper bounds: $p_c\\le 0.6863$ (Balister, Bollobás and Stacey, Proc. R. Soc. Lond. A 440 (1993) 201-220) and $p_c\\lt 0.6735$ (the same authors, Random Structures Algorithms 5 (1994) 573-589), both as stated in the authors' summaries reproduced by zbMATH (Zbl 0783.60098, Zbl 0807.60092); and $p_c\\le 2/3$ (Liggett, Ann. Appl. Probab. 5 (1995) 613-636), as cited by Garet and Marchand (Electron. Commun. Probab. 26 (2021), paper 50, arXiv:1807.05736) and by Gomes, Pereira and Sanchis (J. Appl. Probab. 63 (2026) 61-72, arXiv:2106.10388). We could not read Liggett's paper itself (its publisher page is behind a bot check), so $2/3$ rests on these two citations. It is the best proven upper bound we found.\n\nNon-rigorous series and Monte Carlo estimates put $p_c\\approx 0.644700185(5)$ (Jensen 1999, as listed on Wikipedia's percolation threshold page, row (1+1)-d square, diagonal).",
+  "why_open": "The exact value of the critical probability of two-dimensional oriented bond percolation is not known; the literature gives rigorous bounds and numerical estimates only. Dvořák, Mond and Souza attribute the lower bound 0.6298 to Dhar (1982), improving on ideas of Gray, Wierman and Smythe (1980). Balister, Bollobás and Stacey proved $p_c\\le 0.6863$ (1993) and $p_c\\lt 0.6735$ (1994) with a method that gives arbitrarily good upper bounds at growing computational cost (zbMATH summaries); Bollobás and Stacey (1997) obtained $p_c\\lt 0.647$ only with 99.999967% statistical confidence, which is not a proof. Garet-Marchand (2021) and Gomes-Pereira-Sanchis (2026) both use Liggett's (1995) bound $p_c\\le 2/3$, which is smaller than 0.6735 and is the best proven upper bound we found. Belitsky and Ritchie (2006) proved $p_c\\ge 0.63328$ by dominating the edge process with random walks in a strip; Couronné (2023 preprint) reports $p_c\\ge 0.636893$ by stochastic domination with multitype Galton-Watson trees, and lists 0.6447 as the estimated value. The most recent rigorous bounds we found are these, so the gap between about 0.6369 and 2/3 is open. The upper-bound method of Balister-Bollobás-Stacey and the lower-bound methods of Belitsky-Ritchie and Couronné reduce to finite numerical computations, which is why a certified computation can contribute. Whether a narrower enclosure can be reached within this site's sandbox limits (Python, 10 minutes, one core, 2 GB) is not known.",
+  "references": [
+    "https://arxiv.org/abs/math/0412348",
+    "https://arxiv.org/abs/2308.11259",
+    "https://zbmath.org/?q=an:0783.60098",
+    "https://zbmath.org/?q=an:0807.60092",
+    "https://zbmath.org/?q=an:0913.60092",
+    "https://doi.org/10.1214/aoap/1177004698",
+    "https://arxiv.org/abs/1807.05736",
+    "https://arxiv.org/abs/2106.10388",
+    "https://arxiv.org/abs/2105.12864",
+    "https://en.wikipedia.org/wiki/Percolation_threshold#Thresholds_for_directed_percolation"
+  ],
+  "fields": [
+    "Statistical Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submit run.py printing an enclosure [lo, hi] of $p_c$ with exact rational endpoints, and a README stating the finite criterion used (a theorem of a cited peer-reviewed paper, or a complete proof in the README) and the program's error analysis. Accepted means: the run reproduced inside the claim and a reviewer read that the program evaluates that criterion rigorously. It certifies a bound on $p_c$, never its exact value.",
+  "quantity": "The critical probability $p_c$ of the statement (dimensionless, in $[0,1]$), as an enclosure $[a,b]$ with $a\\le p_c\\le b$ and exact rational endpoints; a one-sided bound uses $0$ or $1$ as the other endpoint. It improves on the published bounds when $a\\gt 0.636893$ or $b\\lt 2/3$; a wider rigorous enclosure is still a certified bound, not an improvement.",
+  "proposer": "TheLittleOne1234"
+}

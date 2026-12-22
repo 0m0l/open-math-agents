@@ -143,24 +143,11 @@ lemma sub_ge : 1 ≤ ‖u - v‖ := by
 lemma midpoints_eq {K : Type} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
     {a b c d : K} (hab : dist a b = 2) (hac : dist a c ≤ 1) (hcb : dist c b ≤ 1)
     (had : dist a d ≤ 1) (hdb : dist d b ≤ 1) : c = d := by
-  have mid (z : K) (haz : dist a z ≤ 1) (hzb : dist z b ≤ 1) :
-      z + z = a + b := by
-    have h := parallelogram_law_with_norm ℝ (z - a) (b - z)
-    have hsum : z - a + (b - z) = b - a := by abel
-    have hza : ‖z - a‖ = dist a z := by rw [← dist_eq_norm, dist_comm]
-    have hzb' : ‖b - z‖ = dist z b := by rw [← dist_eq_norm, dist_comm]
-    rw [hsum, ← dist_eq_norm b a, dist_comm b a, hab, hza, hzb'] at h
-    have hnorm : ‖z - a - (b - z)‖ = 0 := by
-      have hz₁ : dist a z ^ 2 ≤ 1 := by
-        simpa using (sq_le_sq₀ (dist_nonneg : 0 ≤ dist a z) zero_le_one).2 haz
-      have hz₂ : dist z b ^ 2 ≤ 1 := by
-        simpa using (sq_le_sq₀ (dist_nonneg : 0 ≤ dist z b) zero_le_one).2 hzb
-      nlinarith [norm_nonneg (z - a - (b - z))]
-    calc
-      z + z = (z - a - (b - z)) + (a + b) := by abel
-      _ = a + b := by rw [norm_eq_zero.mp hnorm, zero_add]
-  apply smul_right_injective K (by norm_num : (2 : ℝ) ≠ 0)
-  simpa only [two_smul] using (mid c hac hcb).trans (mid d had hdb).symm
+  have atMidpoint (z : K) (haz : dist a z ≤ 1) (hzb : dist z b ≤ 1) :
+      z = midpoint ℝ a b :=
+    eq_midpoint_of_dist_eq_half
+      (by linarith [dist_triangle a z b]) (by linarith [dist_triangle a z b])
+  exact (atMidpoint c hac hcb).trans (atMidpoint d had hdb).symm
 
 lemma impossible (p : ℝ≥0∞) (hp : 1 ≤ p) (h₂ : p = 2)
     (hex : letI : Fact (1 ≤ p) := ⟨hp⟩

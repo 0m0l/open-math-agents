@@ -74,6 +74,14 @@ theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
   rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
   simp
 
+private theorem sum_by_image {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (f : ι → κ) (P : κ → Prop) [DecidablePred P] (Q : ι → Prop) [DecidablePred Q] :
+    (∑ t : κ, if P t then ∑ x : ι, if f x = t ∧ Q x then 1 else 0 else 0) =
+      ∑ x : ι, if P (f x) ∧ Q x then 1 else 0 := by
+  simpa only [Finset.sum_filter, Finset.mem_filter, Finset.mem_univ, true_and, ite_and] using
+    Finset.sum_fiberwise_eq_sum_filter Finset.univ (Finset.univ.filter P) f
+      (fun x => if Q x then (1 : ℕ) else 0)
+
 theorem F_succ (n : ℕ) (s : R) :
     F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
   have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
@@ -95,27 +103,9 @@ theorem F_succ (n : ℕ) (s : R) :
     simp
   rw [lhs]
   unfold F
-  have h2 : ∀ t : R, (if ok s ∧ compat s t then
-      ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = t then 1 else 0) else 0) =
-      ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-    intro t
-    split_ifs with ht
-    · apply Finset.sum_congr rfl
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy; simp [ht]
-      · simp [hy]
-    · symm
-      apply Finset.sum_eq_zero
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
-      · rw [if_neg hy]
-  rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _
-  rw [Finset.sum_ite_eq]
-  simp
+  have commute (y : Fin (n + 1) → R) (t : R) : y 0 = t ∧ Walk y ↔ Walk y ∧ y 0 = t := and_comm
+  simpa only [and_assoc, commute] using
+    (sum_by_image (fun y : Fin (n + 1) → R => y 0) (fun t => ok s ∧ compat s t) Walk).symm
 
 def α : ℕ → ℕ
   | 0 => 1
@@ -144,16 +134,7 @@ theorem c0B : (Finset.univ.filter (fun t : R => t 0 = 0 ∧ ok t ∧ ¬ X t)).ca
 theorem split_V (n : ℕ) (P : Prop) [Decidable P] (t : R) :
     (if P then V n t else 0) = (if P ∧ ok t ∧ X t then α n else 0) +
       (if P ∧ ok t ∧ ¬ X t then α.β n else 0) := by
-  unfold V
-  by_cases h1 : P
-  · rw [if_pos h1]
-    by_cases h2 : ok t
-    · rw [if_pos h2]
-      by_cases h3 : X t
-      · rw [if_pos h3, if_pos ⟨h1, h2, h3⟩, if_neg (fun h => h.2.2 h3)]; ring
-      · rw [if_neg h3, if_neg (fun h => h3 h.2.2), if_pos ⟨h1, h2, h3⟩]; ring
-    · rw [if_neg h2, if_neg (fun h => h2 h.2.1), if_neg (fun h => h2 h.2.1)]
-  · rw [if_neg h1, if_neg (fun h => h1 h.1), if_neg (fun h => h1 h.1)]
+  by_cases hp : P <;> by_cases ht : ok t <;> by_cases hx : X t <;> simp [V, hp, ht, hx]
 
 theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n s := by
   induction n with
@@ -185,27 +166,8 @@ theorem a_succ (n : ℕ) : a (n + 1) = 2 * α n + 2 * α.β n := by
   have h1 : (∑ x : Fin (n + 1) → R, if Walk x ∧ x 0 0 = 0 then 1 else 0) =
       ∑ s : R, if s 0 = 0 then F n s else 0 := by
     unfold F
-    have h2 : ∀ s : R, (if s 0 = 0 then ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = s then 1 else 0)
-        else 0) = ∑ y : Fin (n + 1) → R, if y 0 = s then (if Walk y ∧ y 0 0 = 0 then 1 else 0)
-          else 0 := by
-      intro s
-      split_ifs with hs
-      · apply Finset.sum_congr rfl
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; simp [hs]
-        · simp [hy]
-      · symm
-        apply Finset.sum_eq_zero
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; rw [if_pos rfl, if_neg (fun h => hs h.2)]
-        · rw [if_neg hy]
-    rw [Finset.sum_congr rfl (fun s _ => h2 s), Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    rw [Finset.sum_ite_eq]
-    simp
+    simpa only [and_comm] using
+      (sum_by_image (fun x : Fin (n + 1) → R => x 0) (fun s => s 0 = 0) Walk).symm
   rw [h1]
   simp only [F_eq]
   rw [Finset.sum_congr rfl (fun t _ => split_V n (t 0 = 0) t), Finset.sum_add_distrib,

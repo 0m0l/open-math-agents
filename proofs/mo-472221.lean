@@ -1,9 +1,7 @@
 import OMAStatements.S_mo_472221
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_472221.main := by
-  rintro ⟨A, rA, B, z, intg, pt, gw, p, hp, hpt, hzero, hall⟩
-  let _ : Ring A := rA
-  have hd := hall 3 z ![pt, (1 : A), (1 : A)]
-  rw [hzero, mul_one, mul_one, hpt] at hd
-  exact hp.ne_one (by simpa using Int.natAbs_dvd_natAbs.mpr hd)
+  rintro ⟨A, _, B, z, I, x, G, p, hp, hx, h, H⟩
+  have hd := H 3 z ![x,1,1]
+  rw [h, mul_one, mul_one, hx] at hd
+  exact hp.not_dvd_one (by exact_mod_cast hd)

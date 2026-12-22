@@ -28,24 +28,6 @@ private theorem completion_rank_le {K : Type*} [Field K] {n m k : ℕ}
   exact (finrank_add_le_finrank_add_finrank _ _).trans
     (by rw [← rank_eq_finrank_span_cols, ← rank_eq_finrank_span_cols]; exact Nat.add_le_add_left U.rank_le_width _)
 
-/-- When the upper bound is witnessed by explicit left-null relations, choose
-their pivot columns as the first block of rows. Those rows can be dropped. -/
-theorem omit_known_dependent_rows {K : Type*} [Field K] {k r m : ℕ}
-    (P : Matrix (Fin k) (Fin k) K) (Q : Matrix (Fin k) (Fin r) K)
-    (A₀ : Matrix (Fin k) (Fin m) K) (A₁ : Matrix (Fin r) (Fin m) K)
-    (hP : IsUnit P) (relations : P*A₀+Q*A₁ = 0) : (fromRows A₀ A₁).rank = A₁.rank := by
-  obtain ⟨e,rfl⟩ := hP
-  have hp : (↑e : Matrix (Fin k) (Fin k) K)*A₀ = -(Q*A₁) := eq_neg_of_add_eq_zero_left relations
-  have hl := congrArg (fun t : Matrix (Fin k) (Fin m) K => (↑e⁻¹ : Matrix (Fin k) (Fin k) K)*t) hp
-  have hrow : A₀ = (-(↑e⁻¹ : Matrix (Fin k) (Fin k) K)*Q)*A₁ := by
-    simpa [← Matrix.mul_assoc] using hl
-  apply le_antisymm
-  · calc (fromRows A₀ A₁).rank =
-        ((fromRows (-(↑e⁻¹ : Matrix (Fin k) (Fin k) K)*Q) (1 : Matrix (Fin r) (Fin r) K))*A₁).rank := by
-          rw [fromRows_mul,Matrix.one_mul,← hrow]
-       _ ≤ A₁.rank := rank_mul_le_right _ _
-  · exact (fromRows A₀ A₁).rank_submatrix_le Sum.inr id
-
 private theorem map_completion {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S)
     {n m k : ℕ} (A : Matrix (Fin n) (Fin m) R) (d : Fin m → R)
     (U : Matrix (Fin n) (Fin k) R) :

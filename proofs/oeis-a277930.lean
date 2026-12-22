@@ -52,13 +52,6 @@ lemma Z5 (n m : ℕ) (t : ℤ) :
       pow_succ t (m+1)]
     linear_combination ih
 
-lemma Z6 (n : ℕ) (t : ℤ) :
-    Q n t + (t-1)*Q (n+1) t = ↑(catalan (n+1))*t^(n+2) := by
-  have h := Z5 n (n+1) t
-  rw [sum_range_succ (fun s => C n s*t^s), Z3, zero_mul, add_zero,
-    Z4] at h
-  exact h
-
 lemma Z7 (m N : ℕ) (h : m ≤ N) (k : ℤ) :
     (∑ i ∈ range (N+1), (choose m i : ℤ)*k^i) = (k+1)^m := by
   have he : (∑ i ∈ range (m+1), (choose m i : ℤ)*k^i) = (k+1)^m := by
@@ -83,17 +76,14 @@ lemma Z9 (k n : ℕ) :
   induction n with
   | zero => simp [evenCoeff, Q, C]; ring
   | succ n ih =>
-    have h := Z6 n (↑k+1)
-    simp only [add_sub_cancel_right] at h
+    have h := Z5 n (n+1) (↑k+1)
+    rw [sum_range_succ (fun s => C n s*_^s), Z3, Z4] at h
+    simp only [Q, add_sub_cancel_right] at *
     have ha : evenCoeff k (n+1) = evenCoeff k n - 2*↑(catalan (n+1))*(-↑k*(↑k+1))^(n+2) := by
       simp only [evenCoeff, sum_range_succ]
       ring
     rw [ha, ih, mul_pow, pow_succ (-(k:ℤ)) (n+2)]
     linear_combination 2*(-(k:ℤ))^(n+2)*h
 
-lemma Z10 (k n : ℕ) :
-    evenCoeff k n = 1+2*↑k+2*(-↑k)^(n+2)*
-      (∑ i ∈ range (n+1), B n i*↑k^i) := by
-  rw [Z8, Z9]
-theorem OMA.solution : type_of% @OMA.S_oeis_a277930.main :=
-  Z10
+theorem OMA.solution : type_of% @OMA.S_oeis_a277930.main := by
+  intros; rw [Z8, Z9]

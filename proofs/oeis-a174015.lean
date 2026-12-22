@@ -14,12 +14,6 @@ theorem cXd (F : PowerSeries ℚ) (k : ℕ) : coeff k (X * d⁄dX ℚ F) = coeff
   · simp
   · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
 
-theorem two_ne : (2 : PowerSeries ℚ) ≠ 0 := by
-  intro h
-  have := congrArg constantCoeff h
-  rw [map_ofNat, map_zero] at this
-  norm_num at this
-
 noncomputable def cat : PowerSeries ℚ := map (Nat.castRingHom ℚ) catalanSeries
 
 theorem cat_eq : cat ^ 2 * X + 1 = cat := by
@@ -40,16 +34,9 @@ theorem sqrt_exists (u : PowerSeries ℚ) (hu : constantCoeff u = 0) :
 
 theorem exists_gf : ∃ S A, IsGF S A := by
   obtain ⟨S, hS, hS0⟩ := sqrt_exists ((1 - (1 - 2 * X + X ^ 2 + 4 * X ^ 3)) * C (1 / 4)) (by simp)
-  have hd : X ∣ (3 * X - 1 + S) := by
-    rw [X_dvd_iff]
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one, hS0,
-      map_ofNat]
-    norm_num
+  have hd : X ∣ (3 * X - 1 + S) := by simp [X_dvd_iff, hS0]
   obtain ⟨B, hB⟩ := hd
-  have hW : constantCoeff (2 * (1 - X) : PowerSeries ℚ) ≠ 0 := by
-    simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-      map_ofNat]
-    norm_num
+  have hW : constantCoeff (2 * (1 - X) : PowerSeries ℚ) ≠ 0 := by simp [nC]
   have hinv := PowerSeries.mul_inv_cancel (2 * (1 - X) : PowerSeries ℚ) hW
   refine ⟨S, B * (2 * (1 - X))⁻¹, ?_, hS0, ?_⟩
   · linear_combination hS - (1 - (1 - 2 * X + X ^ 2 + 4 * X ^ 3)) * h4
@@ -60,16 +47,7 @@ theorem quad (S0 A : PowerSeries ℚ) (h : IsGF S0 A) : (X * (1 - X)) * A ^ 2 + 
   have h2 : (2 * (2 * X * (1 - X))) * ((X * (1 - X)) * A ^ 2 + (1 - 3 * X) * A + (-1 + X)) = 0 := by
     linear_combination hS + (2 * X * (1 - X) * A - (3 * X - 1) + S0) * hA
   have hne : (2 * (2 * X * (1 - X)) : PowerSeries ℚ) ≠ 0 := by
-    refine mul_ne_zero two_ne ?_
-    intro h0
-    have h1 : (2 * X * (1 - X) : PowerSeries ℚ) = X * (2 * (1 - X)) := by ring
-    rw [h1] at h0
-    rcases mul_eq_zero.mp h0 with h0 | h0
-    · exact X_ne_zero h0
-    · have := congrArg constantCoeff h0
-      simp only [map_add, map_sub, map_mul, map_pow, map_neg, constantCoeff_X, constantCoeff_one,
-        map_ofNat, map_zero] at this
-      norm_num at this
+    simp [X_ne_zero, sub_eq_zero]; and_intros <;> intro h <;> simpa [nC] using congrArg constantCoeff h
   exact (mul_eq_zero.mp h2).resolve_left hne
 
 theorem ode (S0 A : PowerSeries ℚ) (h : IsGF S0 A) : (X - 3 * X ^ 2 + 3 * X ^ 3 + 3 * X ^ 4 - 4 * X ^ 5) * d⁄dX ℚ A + (1 - 3 * X + 3 * X ^ 2 - 3 * X ^ 3 - 2 * X ^ 4) * A = 1 - X + 3 * X ^ 2 - 3 * X ^ 3 := by
@@ -110,18 +88,7 @@ theorem ode (S0 A : PowerSeries ℚ) (h : IsGF S0 A) : (X - 3 * X ^ 2 + 3 * X ^ 
     linear_combination (2 * ((1 - 3 * X) ^ 2 - 4 * (X * (1 - X)) * (-1 + X)) * (X - 3 * X ^ 2 + 3 * X ^ 3 + 3 * X ^ 4 - 4 * X ^ 5)) * E1 +
       (X - 3 * X ^ 2 + 3 * X ^ 3 + 3 * X ^ 4 - 4 * X ^ 5) * E2 - ((X - 3 * X ^ 2 + 3 * X ^ 3 + 3 * X ^ 4 - 4 * X ^ 5) * (-2 + 2 * X + 12 * X ^ 2)) * hA
   have hne : ((2 : PowerSeries ℚ) * ((1 - 3 * X) ^ 2 - 4 * (X * (1 - X)) * (-1 + X)) * (2 * (X * (1 - X)))) ≠ 0 := by
-    refine mul_ne_zero (mul_ne_zero two_ne ?_) (mul_ne_zero two_ne ?_)
-    · intro h0
-      have := congrArg constantCoeff h0
-      simp only [map_ofNat, map_mul, map_sub, map_add, map_neg, map_pow, constantCoeff_X,
-        constantCoeff_one, map_one] at this
-      norm_num at this
-    · refine mul_ne_zero X_ne_zero ?_
-      intro h0
-      have := congrArg constantCoeff h0
-      simp only [map_ofNat, map_mul, map_sub, map_add, map_neg, map_pow, constantCoeff_X,
-        constantCoeff_one, map_one] at this
-      norm_num at this
+    simp [X_ne_zero, sub_eq_zero]; and_intros <;> intro h <;> simpa [nC] using congrArg constantCoeff h
   exact sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_left hne)
 
 end Pa174015

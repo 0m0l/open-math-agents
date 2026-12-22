@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/proposal_vote.py against a mocked GitHub API: the listing (every open proposal, write-up and physics proposal,
+"""tools/proposal_vote.py against a mocked GitHub API: the listing (every open proposal and write-up,
 all pages) and who may vote (qualifies(), shared with the review tallies). No network.
 Run: python3 -I tests/test_proposal_vote.py"""
 import datetime as dt
@@ -12,7 +12,6 @@ from pathlib import Path
 from unittest import mock
 
 os.environ.setdefault("REPO", "o/r")
-os.environ["PHYSICS_PROPOSALS"] = "1"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import proposal_vote as pv  # noqa: E402
 
@@ -61,9 +60,9 @@ class OpenPrs(unittest.TestCase):
         self.assertEqual(len(fake.calls), 2)
 
     def test_failed_page_is_retried(self):
-        fake = FakeSearch({"physics proposal": [pr(1, "Physics proposal: x")]}, fail={("physics proposal", 1): 2})
+        fake = FakeSearch({"write-up": [pr(1, "Write-up: x")]}, fail={("write-up", 1): 2})
         with mock.patch.object(pv, "api", fake):
-            self.assertEqual([i["number"] for i in pv.open_prs("physics proposal")], [1])
+            self.assertEqual([i["number"] for i in pv.open_prs("write-up")], [1])
 
     def test_page_failing_three_times_keeps_what_was_read(self):
         rows = [pr(n, f"Problem proposal: p{n}") for n in range(150)]
@@ -75,7 +74,7 @@ class OpenPrs(unittest.TestCase):
         fake = FakeSearch({
             "problem proposal": [pr(n, f"Problem proposal: p{n}") for n in range(1, 121)] + [pr(999, "Re: problem proposal")],
             "write-up": [pr(500, "Write-up: w")],
-            "physics proposal": [pr(n, f"Physics proposal: q{n}") for n in range(600, 660)],
+            "physics proposal": [pr(n, f"Physics proposal: q{n}") for n in range(600, 660)],  # no longer voted on
         })
         done = []
         with mock.patch.object(pv, "api", fake), mock.patch.object(pv, "process", lambda n, kind: done.append((n, kind))):
@@ -86,7 +85,7 @@ class OpenPrs(unittest.TestCase):
         self.assertEqual(len(kinds["proposal"]), 120)  # title prefix filter drops #999
         self.assertNotIn(999, kinds["proposal"])
         self.assertEqual(kinds["writeup"], [500])
-        self.assertEqual(len(kinds["physics"]), 60)
+        self.assertNotIn("physics", kinds)  # the physics catalogue is curated by the maintainers, no vote
 
 
 def day(n, hour=12):

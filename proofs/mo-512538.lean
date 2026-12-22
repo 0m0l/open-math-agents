@@ -1,27 +1,10 @@
 import OMAStatements.S_mo_512538
-import Mathlib
 
-open OMA.S_mo_512538
-
-theorem OMA.solution : type_of% @OMA.S_mo_512538.main := by
-  intro p hp
-  have h : Candidates p ⊆ Set.Icc (-(4*(p : ℤ))) (-1) := by
-    intro D hD
-    obtain ⟨hd,t,v,he⟩ := hD
-    have hv : v ≠ 0 := by
-      intro hz
-      subst v
-      have ht : t^2 = 4*(p : ℤ) := by linarith
-      rcases Int.even_or_odd t with ⟨k,rfl⟩ | ⟨k,rfl⟩
-      · have hk2 : k^2 = (p : ℤ) := by nlinarith
-        have hh : k.natAbs ^ 2 = p := by simpa using congrArg Int.natAbs hk2
-        exact (Nat.prime_iff_prime_int.mp hp).not_isSquare ⟨k, by nlinarith⟩
-      · have : 4 * (k*k + k - (p : ℤ)) = -1 := by nlinarith
-        omega
-    have hsq : 1 ≤ v^2 := by
-      have := sq_pos_of_ne_zero hv
-      omega
-    constructor
-    · nlinarith [mul_nonneg (show 0 ≤ v^2 - 1 by omega) (show 0 ≤ -D by omega), sq_nonneg t]
-    · omega
-  exact ⟨h, Set.finite_Icc _ _ |>.subset h⟩
+-- v = 0 forces t^2 = 4p, impossible by parity or since p is not a square; otherwise v^2 ≥ 1 gives D ≥ v^2 D ≥ -4p.
+theorem OMA.solution : type_of% @OMA.S_mo_512538.main := fun p hp =>
+  (fun h => ⟨h, (Set.finite_Icc _ _).subset h⟩) fun D ⟨hd, t, v, he⟩ => by
+    obtain rfl | hv := eq_or_ne v 0
+    · obtain ⟨k, rfl | rfl⟩ := Int.even_or_odd' t
+      · cases (Nat.prime_iff_prime_int.mp hp).not_isSquare ⟨k, by linarith⟩
+      · ring_nf at he; omega
+    constructor <;> nlinarith [sq_pos_of_ne_zero hv]

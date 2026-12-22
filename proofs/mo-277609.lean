@@ -1,66 +1,24 @@
 import OMAStatements.S_mo_277609
 import Mathlib
-
-open OMA.S_mo_277609 Polynomial Matrix
-
-private noncomputable def basisM : Mat P := !![X, 0; 0, 1]
-private theorem actionM (v : Fin 2 → P) : basisM.mulVec v = ![X * v 0, v 1] := by
-  ext i
-  fin_cases i <;> simp [basisM, Matrix.mulVec, dotProduct, Fin.sum_univ_two]
-
-private theorem detChart (z : K) (A : Mat P) :
-    (chart z A).det = Polynomial.aeval z A.det := by
-  simp [chart, Matrix.det_fin_two]
-
-private theorem degChart (z : K) (A : Mat P) (h : IsUnit A.det) :
-    (chart z A).det ≠ 0 ∧ (chart z A).det.intDegree = 0 := by
-  obtain ⟨r, hr, he⟩ := Polynomial.isUnit_iff.mp h
-  rw [detChart, ← he, Polynomial.aeval_C]
-  change RatFunc.C r ≠ 0 ∧ _
-  constructor
-  · simpa using hr.ne_zero
-  · exact RatFunc.intDegree_C r
+open OMA.S_mo_277609 Polynomial
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_277609.main) := by
   intro H
-  have hi : Function.Injective basisM.mulVec := by
-    intro v w h
-    rw [actionM, actionM] at h
-    have h0 := congrFun h 0
-    have h1 := congrFun h 1
-    funext i
-    fin_cases i
-    · exact mul_left_cancel₀ Polynomial.X_ne_zero h0
-    · exact h1
-  have hk : Set.range basisM.mulVec = kerSections := by
-    ext v
-    constructor
-    · rintro ⟨w, rfl⟩
-      change ((basisM.mulVec w) 0).eval 0 = 0
-      rw [actionM]
-      simp
-    · intro hv
-      change (v 0).eval 0 = 0 at hv
-      have hv' : (v 0).coeff 0 = 0 := by
-        rw [Polynomial.coeff_zero_eq_eval_zero]
-        exact hv
-      have hd : X ∣ v 0 := Polynomial.X_dvd_iff.mpr hv'
-      obtain ⟨p, hp⟩ := hd
-      refine ⟨![p, v 1], ?_⟩
-      rw [actionM]
-      ext i
-      fin_cases i <;> simp [hp]
-  obtain ⟨A, B, ha, hb, c, hc, eqn⟩ := H basisM hi hk
-  have eqd := congrArg Matrix.det eqn
-  rw [Matrix.det_mul, Matrix.det_smul] at eqd
-  have hm : (chart RatFunc.X basisM).det = RatFunc.X := by
-    rw [detChart]
-    simp [basisM, Matrix.det_fin_two]
-  rw [hm] at eqd
-  simp only [Fintype.card_fin, pow_two] at eqd
-  obtain ⟨hA, dA⟩ := degChart RatFunc.X A ha
-  obtain ⟨hB, dB⟩ := degChart RatFunc.X⁻¹ B hb
-  have e := congrArg RatFunc.intDegree eqd
-  rw [RatFunc.intDegree_mul RatFunc.X_ne_zero hA, RatFunc.intDegree_X, dA,
-    RatFunc.intDegree_mul (mul_ne_zero hc hc) hB, RatFunc.intDegree_mul hc hc, dB] at e
+  have m (v : Fin 2 → P) : (!![X, 0; 0, 1] : Mat P).mulVec v = ![X * v 0, v 1] := by ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct]
+  have dc (z : K) (A : Mat P) : (chart z A).det = aeval z A.det := by simp [chart, Matrix.det_fin_two]
+  have d (z : K) (A : Mat P) (h : IsUnit A.det) : (chart z A).det ≠ 0 ∧ (chart z A).det.intDegree = 0 := by
+    obtain ⟨r, hr, he⟩ := Polynomial.isUnit_iff.1 h
+    rw [dc, ← he, aeval_C]
+    exact ⟨by simpa using hr.ne_zero, RatFunc.intDegree_C r⟩
+  obtain ⟨A, B, ha, hb, c, hc, e⟩ := H _ (fun v w h => funext fun i => by
+      rw [m, m] at h; fin_cases i; simpa [X_ne_zero] using congrFun h 0; simpa using congrFun h 1)
+    (Set.ext fun v => ⟨by rintro ⟨w, rfl⟩; simp [m, kerSections], fun hv => by
+      obtain ⟨p, hp⟩ := X_dvd_iff.2 (show (v 0).coeff 0 = 0 by rwa [coeff_zero_eq_eval_zero])
+      exact ⟨![p, v 1], by rw [m]; ext i; fin_cases i <;> simp [hp]⟩⟩)
+  have := congrArg RatFunc.intDegree (congrArg Matrix.det e)
+  rw [Matrix.det_mul, Matrix.det_smul, dc] at this
+  simp only [Matrix.det_fin_two_of, Fintype.card_fin, pow_two] at this
+  obtain ⟨hA, dA⟩ := d _ A ha; obtain ⟨hB, dB⟩ := d _ B hb
+  simp only [mul_one, mul_zero, sub_zero, aeval_X] at this
+  rw [RatFunc.intDegree_mul RatFunc.X_ne_zero hA, RatFunc.intDegree_X, dA, RatFunc.intDegree_mul (mul_ne_zero hc hc) hB, RatFunc.intDegree_mul hc hc, dB] at this
   omega

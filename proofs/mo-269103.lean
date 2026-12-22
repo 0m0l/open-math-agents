@@ -1,36 +1,16 @@
 import OMAStatements.S_mo_269103
+import Mathlib.Analysis.Convex.Mul
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Positivity
 
+-- Original proof by @marcusbuffett (Left to Solve PR 73648).
 open OMA.S_mo_269103
 
 private theorem tangentInv (w z : ℝ) (hz : 0 < z) : 2 * w - z ≤ w ^ 2 / z := by
   rw [le_div_iff₀ hz]
   nlinarith [sq_nonneg (z - w)]
-
-private theorem inverseJensen (u v a b : ℝ) (hu : 0 < u) (hv : 0 < v)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-    (a * u + b * v)⁻¹ ≤ a * u⁻¹ + b * v⁻¹ := by
-  let w := a * u + b * v
-  have hw : 0 < w := by
-    rcases lt_or_eq_of_le ha with ha' | ha'
-    · exact add_pos_of_pos_of_nonneg (mul_pos ha' hu) (mul_nonneg hb hv.le)
-    · have hb' : 0 < b := by linarith
-      exact add_pos_of_nonneg_of_pos (mul_nonneg ha hu.le) (mul_pos hb' hv)
-  have hmix : w ≤ w ^ 2 * (a / u + b / v) := calc
-    w = a * (2*w-u) + b * (2*w-v) := by
-      rw [show a * (2*w-u) + b * (2*w-v) = 2*w*(a+b) - w by dsimp [w]; ring, hab]
-      ring
-    _ ≤ a * (w ^ 2 / u) + b * (w ^ 2 / v) :=
-      add_le_add (mul_le_mul_of_nonneg_left (tangentInv w u hu) ha)
-        (mul_le_mul_of_nonneg_left (tangentInv w v hv) hb)
-    _ = _ := by ring
-  change w⁻¹ ≤ _
-  rw [← one_div, div_le_iff₀ hw]
-  apply le_of_mul_le_mul_left _ hw
-  simpa [pow_two, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using hmix
 
 theorem OMA.solution : type_of% @OMA.S_mo_269103.main := by
   intro n A entries positive
@@ -103,6 +83,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_269103.main := by
       ← Finset.mul_sum]
     linarith
   rw [hadd]
-  have H := inverseJensen _ _ a b (den x hx) (den y hy) ha hb hab
-  simp only [smul_eq_mul]
+  have H := (convexOn_zpow (𝕜 := ℝ) (-1)).2 (x := 1 + s x) (y := 1 + s y)
+    (den x hx) (den y hy) ha hb hab
+  simp only [smul_eq_mul, zpow_neg_one] at H ⊢
   linarith

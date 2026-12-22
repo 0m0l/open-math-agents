@@ -5,9 +5,7 @@ open CategoryTheory Opposite
 
 namespace OMA.S_mo_49546
 
-theorem aux : ∀ (C D : Type) [SmallCategory C] [SmallCategory D] (f : C ⥤ D),
-    Nonempty (extendPresheaf f ⊣ restrictPresheaf f) ∧
-      Nonempty (yoneda ⋙ extendPresheaf f ≅ f ⋙ yoneda) := by
+theorem aux : type_of% @OMA.S_mo_49546.main := by
   intro C D _ _ f
   refine ⟨⟨f.op.lanAdjunction (Type)⟩, ⟨?_⟩⟩
   exact (Functor.isoWhiskerRight uliftYonedaIsoYoneda.symm (extendPresheaf f)).trans

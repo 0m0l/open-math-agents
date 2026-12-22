@@ -1,88 +1,22 @@
 import OMAStatements.S_mo_212525
 import Mathlib
-
-noncomputable section
 open OMA.S_mo_212525
-
-private def rl (ι : Type) : (ι → ℂ) ≃ₗ[ℝ] (ι × Bool → ℝ) where
-  toFun := realify
-  invFun := unpack
-  left_inv z := by ext i <;> rfl
-  right_inv Y := by funext ⟨i,k⟩; cases k <;> rfl
-  map_add' x y := by funext ⟨i,k⟩; cases k <;> rfl
-  map_smul' a x := by funext ⟨i,k⟩; cases k <;> simp [realify, Complex.real_smul]
-
-private theorem norm_split (z : ℂ) : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]; ring
-
-private theorem d_eq {ι : Type} [Fintype ι] (x y : ι → ℂ) :
-    rSq (rl ι x) (rl ι y) = cSq x y := by
-  unfold rSq cSq
-  rw [Fintype.sum_prod_type]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [norm_split, Fintype.sum_bool]
-  simp [rl, realify, add_comm]
-
-private theorem res_eq (N L : ℕ) (e : Fin L → Fin N → ℂ) (b : Fin L → ℂ)
-    (X : Fin N × Fin L → ℂ) : realError e b (realify X) = dataError e b X := by
-  unfold realError dataError
-  apply Finset.sum_congr rfl
-  intro l hl
-  rw [norm_split]
-  simp [realify, Complex.star_def, Complex.mul_re, Complex.mul_im, Complex.re_sum,
-    Complex.im_sum, sub_eq_add_neg]
-
 theorem OMA.solution : type_of% @OMA.S_mo_212525.main := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro ι _ f x z
-    have nonneg (w : ι → ℂ) : 0 ≤ cSq x w := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-    have self : cSq x x = 0 := by simp [cSq]
-    rw [isMinOn_iff]
-    constructor
-    · intro h
-      have hh := h x (Set.mem_univ x)
-      rw [self, zero_div, add_zero] at hh
-      have hz : cSq x z = 0 := by linarith [nonneg z]
-      funext i
-      have hi : ‖x i - z i‖ ^ 2 ≤ cSq x z := by
-        apply Finset.single_le_sum (f := fun j => ‖x j - z j‖ ^ 2)
-        · intros; positivity
-        · exact Finset.mem_univ i
-      have hzero : ‖x i - z i‖ = 0 := by rw [hz] at hi; nlinarith
-      exact (sub_eq_zero.mp (norm_eq_zero.mp hzero)).symm
-    · rintro rfl w -
-      rw [self, zero_div, add_zero]; linarith [nonneg w]
-  · intro h
-    have hh := (isMinOn_iff.mp h) (fun _ : Fin 1 => 0) (Set.mem_univ _)
-    norm_num [cSq] at hh
-  · intro ι _
-    let R := rl ι
-    refine ⟨R, fun _ => rfl, d_eq, ?_, ?_⟩
-    · intro f
-      constructor
-      · constructor
-        · intro h
-          simpa [Function.comp_def] using h.comp_linearMap R.toLinearMap
-        · intro h
-          exact h.comp_linearMap R.symm.toLinearMap
-      · intro S γ x z
-        simp only [isMinOn_iff, Set.forall_mem_image, LinearEquiv.symm_apply_apply]
-        simp only [R, d_eq]
-    · intros; simp
-  · intro N L e b δ X
-    rw [res_eq]
-    apply and_congr_right
-    intro _
-    rw [isMinOn_iff, isMinOn_iff]
-    let R := rl (Fin N × Fin L)
-    change (∀ W, dataError e b W ≤ δ → nuclear X ≤ nuclear W) ↔ (∀ Y, realError e b Y ≤ δ → nuclear (R.symm (R X)) ≤ nuclear (R.symm Y))
-    constructor
-    · intro h Y hY
-      have he := res_eq N L e b (R.symm Y)
-      change realError e b (R (R.symm Y)) = _ at he
-      rw [R.apply_symm_apply] at he
-      simpa using h (R.symm Y) (he ▸ hY)
-    · intro h W hW
-      simpa using h (R W) (by change realError e b (realify W) ≤ δ; rwa [res_eq])
-end
+  let R (ι : Type) : (ι → ℂ) ≃ₗ[ℝ] (ι × Bool → ℝ) := ⟨⟨⟨realify, fun x y => by funext ⟨i, k⟩; cases k <;> rfl⟩, fun a x => by funext ⟨i, k⟩; cases k <;> simp [realify]⟩, unpack, fun z => by ext i <;> rfl, fun Y => by funext ⟨i, k⟩; cases k <;> rfl⟩
+  have n (z : ℂ) : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by rw [Complex.sq_norm, Complex.normSq_apply]; ring
+  have d {ι : Type} [Fintype ι] (x y : ι → ℂ) : rSq (R ι x) (R ι y) = cSq x y := by
+    simp [rSq, cSq, Fintype.sum_prod_type, n, R, realify, add_comm]
+  have r (N L : ℕ) e b (X : Fin N × Fin L → ℂ) : realError e b (realify X) = dataError e b X := by
+    simp [realError, dataError, n, realify, Complex.mul_re, Complex.mul_im, Complex.re_sum, Complex.im_sum, sub_eq_add_neg]
+  refine ⟨fun ι _ f x z => ?_, fun h => by have := isMinOn_iff.1 h 0 trivial; norm_num [cSq] at this, fun ι _ => ⟨R ι, fun _ => rfl, d, fun f => ⟨⟨fun h => by simpa [Function.comp_def] using h.comp_linearMap (R ι).toLinearMap, fun h => h.comp_linearMap (R ι).symm.toLinearMap⟩, fun S γ x z => by simp only [isMinOn_iff, Set.forall_mem_image, LinearEquiv.symm_apply_apply, d]⟩, by simp⟩, fun N L e b δ X => ?_⟩
+  · simp only [isMinOn_iff, Set.mem_univ, true_implies, add_le_add_iff_left, cSq]
+    refine ⟨fun h => funext fun i => ?_, by rintro rfl w; simp; positivity⟩
+    have := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => sq_nonneg ‖x i - z i‖)).1 (le_antisymm (by have := h x; simp at this; linarith) (by positivity)) i (by simp)
+    simp_all [sub_eq_zero, eq_comm]
+  · rw [r, isMinOn_iff, isMinOn_iff]
+    have u (W : Fin N × Fin L → ℂ) : unpack (realify W) = W := (R _).symm_apply_apply W
+    simp only [Set.mem_setOf_eq, Function.comp, u]
+    refine and_congr_right fun _ => ⟨fun h Y hY => ?_, fun h W hW => by simpa [R, u] using h (R _ W) (by rwa [← r] at hW)⟩
+    have := r N L e b (unpack Y)
+    rw [show realify (unpack Y) = Y from (R _).apply_symm_apply Y] at this
+    simpa [R] using h (unpack Y) (this ▸ hY)

@@ -2,189 +2,73 @@ import OMAStatements.S_oeis_a183634
 import Mathlib
 
 namespace OMA.S_oeis_a183634
+open Classical PowerSeries
 
-open Classical
+def R (r : Fin 2 → Fin 4) : ℕ := r 0 + (r 1 : ℕ)
+def V n (x : Fin (n + 1) → Fin 2 → Fin 4) := ∀ i : Fin n, BlockOK (x i.castSucc) (x i.succ)
+def T (s j : ℕ) := if j % 2 = 0 then s else 6 - s
+def c t := Fintype.card {r : Fin 2 → Fin 4 // R r = t}
 
-def rsum (r : Fin 2 → Fin 4) : ℕ := (r 0 : ℕ) + r 1
+lemma L (r) : R r ≤ 6 := by unfold R; omega
 
-def Valid (n : ℕ) (x : Fin (n + 1) → Fin 2 → Fin 4) : Prop :=
-  ∀ i : Fin n, BlockOK (x i.castSucc) (x i.succ)
-
-def T (s : ℕ) (j : ℕ) : ℕ := if j % 2 = 0 then s else 6 - s
-
-lemma rsum_le (r : Fin 2 → Fin 4) : rsum r ≤ 6 := by
-  unfold rsum
-  have h0 := (r 0).isLt
-  have h1 := (r 1).isLt
-  omega
-
-lemma valid_iff (n : ℕ) (x : Fin (n + 1) → Fin 2 → Fin 4) :
-    Valid n x ↔ ∀ j : Fin (n + 1), rsum (x j) = T (rsum (x 0)) j := by
-  constructor
-  · intro h
-    have key : ∀ j : ℕ, (hj : j < n + 1) → rsum (x ⟨j, hj⟩) = T (rsum (x 0)) j := by
-      intro j
-      induction j with
-      | zero => intro hj; simp [T]
+lemma VI n x : V n x ↔ ∀ j : Fin (n + 1), R (x j) = T (R (x 0)) j := by
+  refine ⟨fun h j => ?_, fun h i => ?_⟩
+  · have : ∀ j (hj : j < n + 1), R (x ⟨j, hj⟩) = T (R (x 0)) j := by
+      intro j; induction j with
+      | zero => simp [T]
       | succ k ih =>
-        intro hj
-        have hk : k < n := by omega
-        have ih' := ih (by omega)
-        have hb := h ⟨k, hk⟩
-        unfold BlockOK at hb
-        have e1 : rsum (x ⟨k, by omega⟩) + rsum (x ⟨k + 1, hj⟩) = 6 := by
-          unfold rsum; simp at hb ⊢; omega
-        have := rsum_le (x 0)
-        unfold T at ih' ⊢
-        split_ifs at ih' ⊢ <;> omega
-    intro j
-    exact key j.val j.isLt
-  · intro h i
-    have h1 := h i.castSucc
-    have h2 := h i.succ
-    have h0 := rsum_le (x 0)
-    unfold T at h1 h2
-    unfold BlockOK
-    have : rsum (x i.castSucc) + rsum (x i.succ) = 6 := by
-      simp only [Fin.val_castSucc, Fin.val_succ] at h1 h2
-      split_ifs at h1 h2 <;> omega
-    unfold rsum at this; omega
+        intro hj; have := ih (by omega); have hb := h ⟨k, by omega⟩
+        unfold BlockOK at hb; have := L (x 0); unfold T R at *; simp at hb ⊢
+        split_ifs at * <;> omega
+    exact this j j.2
+  · have h1 := h i.castSucc; have h2 := h i.succ; have := L (x 0)
+    unfold T at h1 h2; unfold BlockOK; unfold R at *
+    simp only [Fin.val_castSucc, Fin.val_succ] at h1 h2; split_ifs at h1 h2 <;> omega
 
-def cnt (t : ℕ) : ℕ := Fintype.card {r : Fin 2 → Fin 4 // rsum r = t}
+lemma F n s : Fintype.card {x : {x // V n x} // R (x.1 0) = s} = ∏ j : Fin (n + 1), c (T s j) := by
+  exact (Fintype.card_congr (β := ∀ j : Fin (n + 1), {r // R r = T s j})
+    { toFun := fun x j => ⟨x.1.1 j, by rw [(VI n _).1 x.1.2 j, x.2]⟩
+      invFun := fun f => ⟨⟨fun j => (f j).1, (VI n _).2 fun j => by
+        rw [(f j).2, (f 0).2]; simp [T]⟩, by simpa [T] using (f 0).2⟩
+      left_inv := fun _ => rfl
+      right_inv := fun _ => rfl }).trans Fintype.card_pi
 
-lemma cnt_symm : ∀ s : Fin 7, cnt (6 - s.val) = cnt s.val := by
-  unfold cnt rsum; decide
-
-lemma cnt_vals : cnt 0 = 1 ∧ cnt 1 = 2 ∧ cnt 2 = 3 ∧ cnt 3 = 4 ∧ cnt 4 = 3 ∧ cnt 5 = 2 ∧ cnt 6 = 1 := by
-  unfold cnt rsum; decide
-
-lemma fiber_card (n s : ℕ) :
-    Fintype.card {x : {x : Fin (n + 1) → Fin 2 → Fin 4 // Valid n x} // rsum (x.1 0) = s} =
-      ∏ j : Fin (n + 1), cnt (T s j) := by
-  have : Fintype.card {x : {x : Fin (n + 1) → Fin 2 → Fin 4 // Valid n x} // rsum (x.1 0) = s} =
-      Fintype.card (∀ j : Fin (n + 1), {r : Fin 2 → Fin 4 // rsum r = T s j}) := by
-    apply Fintype.card_congr
-    refine
-      { toFun := fun x j => ⟨x.1.1 j, ?_⟩
-        invFun := fun f => ⟨⟨fun j => (f j).1, ?_⟩, ?_⟩
-        left_inv := ?_
-        right_inv := ?_ }
-    · have := (valid_iff n x.1.1).1 x.1.2 j
-      rw [this, x.2]
-    · rw [valid_iff]
-      intro j
-      have h0 : rsum (f 0).1 = T s 0 := (f 0).2
-      have hj : rsum (f j).1 = T s j := (f j).2
-      show rsum (f j).1 = T (rsum (f 0).1) j
-      rw [hj, h0]
-      simp [T]
-    · have h0 : rsum (f 0).1 = T s 0 := (f 0).2
-      simpa [T] using h0
-    · intro x; rfl
-    · intro f; rfl
-  rw [this, Fintype.card_pi]
-  rfl
-
-lemma a_eq (n : ℕ) : a n = ∑ s ∈ Finset.range 7, cnt s ^ (n + 1) := by
-  unfold a
-  rw [Nat.card_eq_fintype_card]
-  rw [Fintype.card_subtype]
-  have hv : ∀ x : Fin (n + 1) → Fin 2 → Fin 4,
-      (∀ i : Fin n, BlockOK (x i.castSucc) (x i.succ)) ↔ Valid n x := fun _ => Iff.rfl
-  have e : (Finset.univ.filter fun x : Fin (n + 1) → Fin 2 → Fin 4 =>
-      ∀ i : Fin n, BlockOK (x i.castSucc) (x i.succ)) =
-      Finset.univ.filter fun x => Valid n x := by
-    ext x; simp only [Finset.mem_filter, Finset.mem_univ, true_and]; rfl
-  rw [e]
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun x => rsum (x 0)) (t := Finset.range 7)]
-  · apply Finset.sum_congr rfl
-    intro s hs
-    have : (Finset.filter (fun x => rsum (x 0) = s) (Finset.filter (fun x => Valid n x) Finset.univ)).card
-        = Fintype.card {x : {x : Fin (n + 1) → Fin 2 → Fin 4 // Valid n x} // rsum (x.1 0) = s} := by
-      symm
-      rw [Fintype.card_subtype]
-      rw [← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
-      congr 1
-      ext x
-      simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+lemma A n : a n = 2 + 2 ^ (2 + n) + 2 * 3 ^ (1 + n) + 4 ^ (1 + n) := by
+  have : a n = ∑ s ∈ Finset.range 7, c s ^ (n + 1) := by
+    rw [a, Nat.card_eq_fintype_card, Fintype.card_subtype,
+      Finset.card_eq_sum_card_fiberwise (f := fun x => R (x 0)) (t := Finset.range 7)]
+    · refine Finset.sum_congr rfl fun s hs => ?_
+      rw [Finset.mem_range] at hs
+      have : ∀ j : Fin (n + 1), c (T s j) = c s := by
+        intro j; unfold T; split_ifs; rfl
+        exact (show ∀ s : Fin 7, c (6 - s.1) = c s by unfold c R; decide) ⟨s, hs⟩
+      rw [show c s ^ (n + 1) = ∏ j : Fin (n + 1), c (T s j) by simp [this], ← F, Fintype.card_subtype, ← Finset.card_map ⟨Subtype.val, Subtype.val_injective⟩]
+      congr 1; ext x; simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
         Function.Embedding.coeFn_mk]
-      constructor
-      · rintro ⟨⟨y, hy⟩, hs', rfl⟩
-        exact ⟨hy, hs'⟩
-      · rintro ⟨hy, hs'⟩
-        exact ⟨⟨x, hy⟩, hs', rfl⟩
-    rw [this, fiber_card]
-    have hs7 : s < 7 := Finset.mem_range.1 hs
-    have : ∀ j : Fin (n + 1), cnt (T s j) = cnt s := by
-      intro j
-      unfold T
-      split_ifs
-      · rfl
-      · exact cnt_symm ⟨s, hs7⟩
-    simp [this]
-  · intro x _
-    have := rsum_le (x 0)
-    show rsum (x 0) ∈ Finset.range 7
-    rw [Finset.mem_range]; omega
+      exact ⟨fun ⟨h, e⟩ => ⟨⟨x, h⟩, e, rfl⟩, fun ⟨⟨y, h⟩, e, r⟩ => by subst r; exact ⟨h, e⟩⟩
+    · intro x _; have := L (x 0); simp; omega
+  rw [this]; simp [Finset.sum_range_succ, show c 0 = 1 ∧ c 1 = 2 ∧ c 2 = 3 ∧ c 3 = 4 ∧ c 4 = 3 ∧
+    c 5 = 2 ∧ c 6 = 1 by unfold c R; decide]; ring
 
-lemma closed (n : ℕ) : a n = 2 + 2 ^ (2 + n) + 2 * 3 ^ (1 + n) + 4 ^ (1 + n) := by
-  rw [a_eq]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cnt_vals.1, cnt_vals.2.1,
-    cnt_vals.2.2.1, cnt_vals.2.2.2.1, cnt_vals.2.2.2.2.1, cnt_vals.2.2.2.2.2.1,
-    cnt_vals.2.2.2.2.2.2]
-  ring
-
-lemma closedQ (n : ℕ) : (a n : ℚ) = 2 + 2 ^ (2 + n) + 2 * 3 ^ (1 + n) + 4 ^ (1 + n) := by
-  rw [closed]; push_cast; ring
-
-open PowerSeries in
-theorem sol : type_of% @OMA.S_oeis_a183634.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have e1 : m + 5 - 1 = m + 4 := by omega
-    have e2 : m + 5 - 2 = m + 3 := by omega
-    have e3 : m + 5 - 3 = m + 2 := by omega
-    have e4 : m + 5 - 4 = m + 1 := by omega
-    rw [e1, e2, e3, e4]
-    simp only [closed]
-    push_cast
-    ring
-  · set b : ℕ → ℚ := fun n => if n = 0 then (0 : ℚ) else (a n : ℚ) with hb
-    have hD : constantCoeff ((1 - X) * (1 - 2 * X) * (1 - 3 * X) * (1 - 4 * X) : PowerSeries ℚ) ≠ 0 := by
-      simp
-    unfold G
-    rw [eq_mul_inv_iff_mul_eq hD]
-    have hX : ∀ (k : ℕ) (n : ℕ), coeff n ((X : PowerSeries ℚ) ^ k * mk b) = if k ≤ n then b (n - k) else 0 := by
-      intro k n; rw [coeff_X_pow_mul']; simp
-    have e : mk b * ((1 - X) * (1 - 2 * X) * (1 - 3 * X) * (1 - 4 * X) : PowerSeries ℚ) =
+theorem sol : type_of% @main := by
+  refine ⟨fun n hn => ?_, ?_, fun n _ => A n⟩
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
+      show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega, A]; push_cast; ring
+  · have Q n : (a n : ℚ) = 2 + 2 ^ (2 + n) + 2 * 3 ^ (1 + n) + 4 ^ (1 + n) := by rw [A]; push_cast; ring
+    set b : ℕ → ℚ := fun n => if n = 0 then 0 else (a n : ℚ) with hb
+    unfold G; rw [eq_mul_inv_iff_mul_eq (by simp)]
+    have hX (k n) : coeff n ((X : ℚ⟦X⟧) ^ k * mk b) = if k ≤ n then b (n - k) else 0 := by
+      rw [coeff_X_pow_mul']; simp
+    rw [show mk b * ((1 - X) * (1 - 2 * X) * (1 - 3 * X) * (1 - 4 * X) : ℚ⟦X⟧) =
         mk b - C (10:ℚ) * (X ^ 1 * mk b) + C (35:ℚ) * (X ^ 2 * mk b) - C (50:ℚ) * (X ^ 3 * mk b)
-          + C (24:ℚ) * (X ^ 4 * mk b) := by
-      have h10 : (C (10:ℚ) : PowerSeries ℚ) = 10 := map_ofNat C 10
-      have h35 : (C (35:ℚ) : PowerSeries ℚ) = 35 := map_ofNat C 35
-      have h50 : (C (50:ℚ) : PowerSeries ℚ) = 50 := map_ofNat C 50
-      have h24 : (C (24:ℚ) : PowerSeries ℚ) = 24 := map_ofNat C 24
-      rw [h10, h35, h50, h24]; ring
-    have eN : (4 * X * (11 - 76 * X + 158 * X ^ 2 - 96 * X ^ 3) : PowerSeries ℚ) =
-        C (44:ℚ) * X ^ 1 - C (304:ℚ) * X ^ 2 + C (632:ℚ) * X ^ 3 - C (384:ℚ) * X ^ 4 := by
-      have h1 : (C (44:ℚ) : PowerSeries ℚ) = 44 := map_ofNat C 44
-      have h2 : (C (304:ℚ) : PowerSeries ℚ) = 304 := map_ofNat C 304
-      have h3 : (C (632:ℚ) : PowerSeries ℚ) = 632 := map_ofNat C 632
-      have h4 : (C (384:ℚ) : PowerSeries ℚ) = 384 := map_ofNat C 384
-      rw [h1, h2, h3, h4]; ring
-    rw [e, eN]
+          + C (24:ℚ) * (X ^ 4 * mk b) by simp only [map_ofNat]; ring,
+      show (4 * X * (11 - 76 * X + 158 * X ^ 2 - 96 * X ^ 3) : ℚ⟦X⟧) =
+        C (44:ℚ) * X ^ 1 - C (304:ℚ) * X ^ 2 + C (632:ℚ) * X ^ 3 - C (384:ℚ) * X ^ 4 by
+          simp only [map_ofNat]; ring]
     ext n
     simp only [map_sub, map_add, coeff_C_mul, hX, coeff_X_pow]
-    rcases n with _ | _ | _ | _ | _ | m
-    · simp [hb]
-    · simp [hb, closedQ]; norm_num
-    · simp [hb, closedQ]; norm_num
-    · simp [hb, closedQ]; norm_num
-    · simp [hb, closedQ]; norm_num
-    · simp [hb, closedQ]
-      ring
-  · intro n hn
-    exact closed n
+    rcases n with _ | _ | _ | _ | _ | m <;> simp [hb, Q] <;> ring
 
 end OMA.S_oeis_a183634
 

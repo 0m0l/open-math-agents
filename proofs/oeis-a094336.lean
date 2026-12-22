@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a094336
 
+-- Credit: @vavo. Compute the finite factorial brackets by downward search.
+
 namespace OMA.A094336Proof
 
 open Finset Nat OMA.S_oeis_a094336
@@ -116,14 +118,15 @@ private theorem block_not_factorial_large {n k : ℕ} (hn : 128 ≤ n) :
       ((upper_le_square n (by omega)).trans_lt (small_log_bound n hn))
   omega
 
-private def smallBounds : List ℕ := [0, 0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 42, 44, 46, 48, 50, 52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82, 84, 86, 88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108, 110, 112, 114, 116, 118, 120, 122, 124, 126, 128, 130, 132, 134, 136, 138, 140, 142, 144, 146, 148, 150, 152, 154, 156, 158, 160, 162, 164, 166, 168, 169, 171, 173, 175, 177, 179, 181, 183, 185, 187, 189, 191, 193, 195, 197, 199, 201, 203, 205, 207, 209, 211, 213, 215, 217, 219, 221, 223, 225, 227, 229, 231, 233, 235, 237, 239, 241, 243, 245, 247, 249, 251]
+private def smallBound (n : ℕ) : ℕ :=
+  Nat.findGreatest (fun k => k.factorial < blockProd n) (2 * n)
 
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 12000 in
 private theorem small_certificate :
     ∀ n : Fin 128, 4 < n.val →
-      (smallBounds.getD n.val 0).factorial < blockProd n.val ∧
-      blockProd n.val < (smallBounds.getD n.val 0 + 1).factorial := by
+      (smallBound n.val).factorial < blockProd n.val ∧
+      blockProd n.val < (smallBound n.val + 1).factorial := by
   decide
 
 private theorem block_not_factorial {n k : ℕ} (hn : 4 < n) : blockProd n ≠ k.factorial := by
@@ -132,10 +135,9 @@ private theorem block_not_factorial {n k : ℕ} (hn : 4 < n) : blockProd n ≠ k
   · obtain ⟨hlo, hhi⟩ := small_certificate ⟨n, by omega⟩ hn
     intro heq
     rw [heq] at hlo hhi
-    have h₁ : smallBounds.getD n 0 < k := by
-      by_contra! hle
-      exact (not_le_of_gt hlo) (Nat.factorial_le hle)
-    have h₂ : k < smallBounds.getD n 0 + 1 :=
+    have h₁ : smallBound n < k :=
+      lt_of_not_ge fun hk => (not_le_of_gt hlo) (Nat.factorial_le hk)
+    have h₂ : k < smallBound n + 1 :=
       lt_of_not_ge fun hle => (not_le_of_gt hhi) (Nat.factorial_le hle)
     omega
 

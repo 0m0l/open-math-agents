@@ -40,8 +40,13 @@ theorem OMA.solution : type_of% @OMA.S_mse_3563821.main := by
   have h3 : 3 ∣ m := hm_of 3 (by norm_num) (by omega) (dvd_trans (by norm_num) h105)
   have h7 : 7 ∣ m := hm_of 7 (by norm_num) (by omega) (dvd_trans (by norm_num) h105)
   have h21 : 21 ∣ m := Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) h3 h7
-  have hmul : ∀ {a b : ℕ}, a.Coprime b → σ 1 (a * b) = σ 1 a * σ 1 b := fun h =>
-    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
+  have hmul : ∀ {a b : ℕ}, a.Coprime b → σ 1 (a * b) = σ 1 a * σ 1 b :=
+    ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime
+  have e7 : ∀ q : ℕ, q.Prime → σ 1 (q ^ 2) = q ^ 2 + q + 1 := by
+    intro q hq
+    rw [ArithmeticFunction.sigma_one_apply_prime_pow hq]
+    simp [Finset.sum_range_succ]
+    ring
   by_cases h5m : 5 ∣ m
   · have h105m : 105 ∣ m := Nat.Coprime.mul_dvd_of_dvd_of_dvd (by norm_num) h21 h5m
     have hD : 11025 ∣ p ^ k * m ^ 2 :=
@@ -50,10 +55,8 @@ theorem OMA.solution : type_of% @OMA.S_mse_3563821.main := by
     have e : σ 1 11025 = 22971 := by
       rw [show (11025 : ℕ) = 3 ^ 2 * 5 ^ 2 * 7 ^ 2 by norm_num, hmul (by norm_num),
         hmul (by norm_num),
-        ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 3),
-        ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 5),
-        ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 7)]
-      simp [Finset.sum_range_succ]
+        e7 3 (by norm_num), e7 5 (by norm_num), e7 7 (by norm_num)]
+      norm_num
     exact OMA.not_perf3563821 11025 _ hn hD (by rw [e]; norm_num) hperf
   · have h5 : 5 ∣ p ^ k * m ^ 2 := dvd_trans (by norm_num) h105
     rcases (Nat.Prime.dvd_mul (by norm_num)).mp h5 with h | h
@@ -66,9 +69,8 @@ theorem OMA.solution : type_of% @OMA.S_mse_3563821.main := by
       have e : σ 1 2205 = 4446 := by
         rw [show (2205 : ℕ) = 5 ^ 1 * 3 ^ 2 * 7 ^ 2 by norm_num, hmul (by norm_num),
           hmul (by norm_num),
-          ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 3),
           ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 5),
-          ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 7)]
-        simp [Finset.sum_range_succ]
+          e7 3 (by norm_num), e7 7 (by norm_num)]
+        norm_num [Finset.sum_range_succ]
       exact OMA.not_perf3563821 2205 _ hn hD (by rw [e]; norm_num) hperf
     · exact absurd ((Nat.prime_five).dvd_of_dvd_pow h) h5m

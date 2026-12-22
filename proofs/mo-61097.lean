@@ -1,26 +1,7 @@
 import OMAStatements.S_mo_61097
-
-open OMA.S_mo_61097
-
-theorem OMA.solution : type_of% @OMA.S_mo_61097.main := by
-  intro k F _ _ _ B _
-  constructor
-  · intro σ
-    constructor
-    · intro he
-      let e := (σ.subalgebraMap B).trans (Subalgebra.equivOfEq _ _ he)
-      refine ⟨e,fun _ => rfl,?_⟩
-      intro g hg
-      ext b
-      exact hg b
-    · rintro ⟨e,h,_⟩
-      ext y
-      constructor
-      · rintro ⟨x,hx,rfl⟩
-        exact h ⟨x,hx⟩ ▸ (e ⟨x,hx⟩).property
-      · intro hy
-        obtain ⟨x,hx⟩ := e.surjective ⟨y,hy⟩
-        exact ⟨x,x.property,(h x).symm.trans (congrArg Subtype.val hx)⟩
-  · intro e
-    refine ⟨IsFractionRing.algEquivOfAlgEquiv e,fun b => ?_⟩
-    exact (IsFractionRing.algEquivOfAlgEquiv_algebraMap e b).symm
+-- Term-mode proof; the restriction of a setwise-stable sigma is subalgebraMap composed with equivOfEq,
+-- and every automorphism of B extends via IsFractionRing.algEquivOfAlgEquiv.
+theorem OMA.solution : type_of% @OMA.S_mo_61097.main := fun _ _ _ _ _ B _ =>
+  ⟨fun σ => ⟨fun he => ⟨(σ.subalgebraMap B).trans (Subalgebra.equivOfEq _ _ he), fun _ => rfl, fun g hg => by ext; apply hg⟩,
+    fun ⟨e, h, _⟩ => by ext y; exact ⟨fun ⟨x, hx, hy⟩ => hy ▸ h ⟨x,hx⟩ ▸ (e _).2, fun hy => ⟨_, (e.symm ⟨y,hy⟩).2, by simp [← h]⟩⟩⟩,
+   fun e => ⟨_, (IsFractionRing.algEquivOfAlgEquiv_algebraMap e · |>.symm)⟩⟩

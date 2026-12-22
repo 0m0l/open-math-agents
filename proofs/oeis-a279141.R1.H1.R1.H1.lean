@@ -1,0 +1,151 @@
+import OMAReductions.R_oeis_a279141_R1_H1_R1
+
+/-!
+# Rule 137 at depths 15 through 31
+
+We extend the moving-frame certificate used in the parent reduction
+`oeis-a279141.R1` (its `edge_certificate` theorem). In the frame moving
+with the rightmost perturbed site, a column depends only on itself and
+the two columns closer to the front. At depth at most 31 the whole
+frame repeats after 32 steps beginning at time 34. The kernel checks
+each transition, including the closing edge, before the final readout.
+-/
+
+open OMA.S_oeis_a279141
+
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 8000000 in
+theorem OMA.solution : OMA.R_oeis_a279141_R1_H1_R1.H1 := by
+  let edgePhase (t : ℕ) : ℕ := if t < 34 then t else 34 + (t-34)%32
+  let edgeFrames : Array ℕ := #[
+    0x1,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffe,
+    0x100000000000000050000000000000001,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffafffffff0fffffffafffffffcfffffffe,
+    0x10000000000000001000000000000001500000000000000010000000000000001,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffefffffffcffffffeaffffffc0ffffffeafffffffcfffffffefffffffcfffffffe,
+    0x1000000000000000500000002000000110000000800000055000000080000001100000002000000050000000000000001,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffafffffff0ffffffe8ffffffc4ffffffa2ffffff00ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x1000000000000000100000000000000050000000300000011000000080000015d0000000800000011000000030000000500000000000000010000000000000001,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffefffffffcfffffffafffffff1ffffffeaffffffc5fffffeaafffffc14fffffeaaffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe,
+    0x10000000000000005000000020000000100000000000000040000000000000110000000800000054100000080000001100000000000000004000000000000000100000002000000050000000000000001,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffafffffff0fffffff8fffffffcfffffffafffffff1fffffeebfffffc47fffffa2efffff01cfffffa2efffffc47fffffeebfffffff1fffffffafffffffcfffffff8fffffff0fffffffafffffffcfffffffe,
+    0x10000000000000001000000000000001500000003000000050000000000000105000000000000015100000080000015d5000000800000015100000000000001050000000000000005000000030000001500000000000000010000000000000001,
+    0xfffffffffffffffffffffffffffffffffffffffffffffffefffffffcfffffffefffffffcffffffeaffffffc1ffffffeafffffff1fffffefafffffc70fffffeaafffffc04ffffeaaaffffc140ffffeaaafffffc04fffffeaafffffc70fffffefafffffff1ffffffeaffffffc1ffffffeafffffffcfffffffefffffffcfffffffe,
+    0x100000000000000050000000200000011000000080000005400000000000001040000000800000505000002200000115100000800000054150000080000001151000002200000050500000008000001040000000000000054000000080000001100000002000000050000000000000001,
+    0xfffffffffffffffefffffffcfffffffafffffff0ffffffe8ffffffc4ffffffa2ffffff01fffffeabfffffc71fffffae2fffff050ffffe88affffc404ffffa2aaffff01c0ffffa2aaffffc404ffffe88afffff050fffffae2fffffc71fffffeabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x10000000000000005000000030000001100000008000000550000002200000115000000880000054500000220000011510000088000015d5500000880000011510000022000000545000000880000011500000022000000550000000800000011000000030000000500000000000000010000000000000001,
+    0xfffffffcfffffffafffffff1ffffffeaffffffc5ffffffa2ffffff00fffffe88fffffc40fffffa22fffff010ffffe88affffc404fffeaa2afffc1400fffeaa2affffc404ffffe88afffff010fffffa22fffffc40fffffe88ffffff00ffffffa2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe,
+    0x40000000000000010000000080000005500000023000001150000008800000545000002200001115100008080000541d5000080800001115100000220000005450000008800000115000000230000005500000008000000100000000000000004000000000000000100000002000000050000000000000001,
+    0xfffffff1ffffffebffffffc7ffffffa2ffffff01fffffe8afffffc41fffffa22fffff010fffee88afffc4404fffa2eaafff01d40fffa2eaafffc4404fffee88afffff010fffffa22fffffc41fffffe8affffff01ffffffa2ffffffc7ffffffebfffffff1fffffffafffffffcfffffff8fffffff0fffffffafffffffcfffffffe,
+    0x150000000a00000054000000200000011400000088000105450000022000015551000082000015d41500008200000155510000022000010545000000880000011400000020000000540000000a0000001500000000000000050000000000000005000000030000001500000000000000010000000000000001,
+    0xffffffc0ffffffa0ffffff01fffffe8bfffffc41fffefa22fffc7010fffea88afffc0004ffeaa8aaffc141c0ffeaa8aafffc0004fffea88afffc7010fffefa22fffffc41fffffe8bffffff01ffffffa0ffffffc0ffffffeafffffff0fffffffafffffff1ffffffeaffffffc1ffffffeafffffffcfffffffefffffffcfffffffe,
+    0xe00000055000000220001011500000088000505450002222000115751000802800054155500080280001157510002222000050545000000880001011500000022000000550000000e00000015000000000000000500000008000000040000000000000054000000080000001100000002000000050000000000000001,
+    0xffffff04fffefe88fffc7c40fffafa22fff05010ffe88a8affc40504ffa2aa2aff01c000ffa2aa2affc40504ffe88a8afff05010fffafa22fffc7c40fffefe88ffffff04ffffffaaffffffc4ffffffeafffffff0ffffffe2fffffff1ffffffabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x23000141150000a08800055545000220200011505100088080015d55d5000880800011505100022020000555450000a08800014115000000230001005100000000000000110000000000000015000000280000005500000022000001550000000800000011000000030000000500000000000000010000000000000001,
+    0xfffc1c41fffa0a22fff00010ffe88a8affc40704feaa2aaafc140140feaa2aaaffc40704ffe88a8afff00010fffa0a22fffc1c41fffebe8afffc7f05fffeffaeffffffc4ffffffeaffffffc0ffffff82ffffff00fffffe88fffffc00fffffea2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe,
+    0xe888000575450002222001115551008082000541d415008082000111555100022220000575450000e8880001411400020020000500540000000a0001001500000020000000150000003800000075000000230000055500000088000001100000000000000004000000000000000100000002000000050000000000000001,
+    0xfff01010fee8a88afc440004fa2ea8aaf01d41c0fa2ea8aafc440004fee8a88afff01010fffa8222fffc5441fff8be8bfff07f01fffaffa0fffc7fc0fffeff8affffffd0ffffff8affffff41fffffaaafffff001fffffa22fffffc47fffffeebfffffff1fffffffafffffffcfffffff8fffffff0fffffffafffffffcfffffffe,
+    0x20220015557510082028015d4155500820280015557510002022001054545000028880005151500020822001500550000800e00014055000000a000010045000000200000041400000200000015540000008a0000015500000000000001050000000000000005000000030000001500000000000000010000000000000001,
+    0xfc000504eaa8aa2ac141c000eaa8aa2afc000504fea8aa8afc701010fefa8222fff04040ffe8e288ffc07704ffea3faafffc1f04fffebe0afffc7f10fffefb8afffff1c1ffffe8abffffc001ffffea20fffffc00fffffeaafffffc70fffffefafffffff1ffffffeaffffffc1ffffffeafffffffcfffffffefffffffcfffffffe,
+    0x8028080541555d5080280801157505102220020050545450008288801055d1500028a23005500510008888000115051000202e000050445000000200001045500000282000055550000088e00001155000002200000050500000008000001040000000000000054000000080000001100000002000000050000000000000001,
+    0x1c00140a2aa2aaac4050704e88aaa8af0501010fae28a22fc701441fea8288aff007505ffa2222effc40544ffe8a8aafff07150fffafb8afffc7100fffea828ffff0004ffffa22affffc404ffffe88afffff050fffffae2fffffc71fffffeabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x880820011505551022002200545454500882088011541140023a220005550540008a88a00115015000222000005050500008aa00001055500002283000055d100000880000011510000022000000545000000880000011500000022000000550000000800000011000000030000000500000000000000010000000000000001,
+    0xc4070004e88aa88af0101010fa228a22fc411c41fe8a888bff010501ffa20220ffc40540ffe888eafff05050fffa200afffc5001fffe88aaffff0145ffffa2aeffffc404ffffe88afffff010fffffa22fffffc40fffffe88ffffff00ffffffa2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe,
+    0x222022005454545008828880114551500202a22005470550008f88e00117055000222a00005074500008fa00001075400002200000054140000080a0000115500000220000005450000008800000115000000230000005500000008000000100000000000000004000000000000000100000002000000050000000000000001,
+    0xf0101010fa228222fc410040fe8ba088ff010504ffa28a2affc40504ffe8aa0afff05010fffa288afffc5001fffe8aabffff01c1ffffa2a0ffffc400ffffe88afffff010fffffa22fffffc41fffffe8affffff01ffffffa2ffffffc7ffffffebfffffff1fffffffafffffffcfffffff8fffffff0fffffffafffffffcfffffffe,
+    0x88288801155d1500228a23005550510008208000115051000200e000050545000082200001055500002082000055550000088e000011550000022000000545000000880000011400000020000000540000000a0000001500000000000000050000000000000005000000030000001500000000000000010000000000000001,
+    0xfc401441fe88288aff000505ffa28e2effc40744ffe8aaaafff07050fffa388afffc5000fffe8a28ffff0004ffffa22affffc404ffffe88afffff010fffffa22fffffc41fffffe8bffffff01ffffffa0ffffffc0ffffffeafffffff0fffffffafffffff1ffffffeaffffffc1ffffffeafffffffcfffffffefffffffcfffffffe,
+    0x238220005554540008288a00115115000222000005450500008a200001155500002083000055d100000880000011510000022000000545000000880000011500000022000000550000000e00000015000000000000000500000008000000040000000000000054000000080000001100000002000000050000000000000001,
+    0xff010101ffa28220ffc40440ffe888eafff01050fffa208afffc4001fffe8aaaffff0145ffffa2aeffffc404ffffe88afffff010fffffa22fffffc40fffffe88ffffff04ffffffaaffffffc4ffffffeafffffff0ffffffe2fffffff1ffffffabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x8388e00117155000222a00005474500008e200001155400002000000054140000080a0000115500000220000005450000008800000115000000230000005100000000000000110000000000000015000000280000005500000022000001550000000800000011000000030000000500000000000000010000000000000001,
+    0xffc44404ffe8aa0afff01110fffa288afffc4401fffe8aabffff01c1ffffa2a0ffffc400ffffe88afffff010fffffa22fffffc41fffffe8affffff05ffffffaeffffffc4ffffffeaffffffc0ffffff82ffffff00fffffe88fffffc00fffffea2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe,
+    0x200e000054445000082200001115500002082000055550000088e000011550000022000000545000000880000011400000020000000540000000a0000001500000020000000150000003800000075000000230000055500000088000001100000000000000004000000000000000100000002000000050000000000000001,
+    0xfff01150fffa288afffc4400fffe8a28ffff0004ffffa22affffc404ffffe88afffff010fffffa22fffffc41fffffe8bffffff01ffffffa0ffffffc0ffffff8affffffd0ffffff8affffff41fffffaaafffff001fffffa22fffffc47fffffeebfffffff1fffffffafffffffcfffffff8fffffff0fffffffafffffffcfffffffe,
+    0x82200001115500002083000055d100000880000011510000022000000545000000880000011500000022000000550000000e00000055000000a000000045000000200000041400000200000015540000008a0000015500000000000001050000000000000005000000030000001500000000000000010000000000000001,
+    0xfffc4401fffe8aaaffff0145ffffa2aeffffc404ffffe88afffff010fffffa22fffffc40fffffe88ffffff04ffffffaaffffff04fffffe0affffff10fffffb8afffff1c1ffffe8abffffc001ffffea20fffffc00fffffeaafffffc70fffffefafffffff1ffffffeaffffffc1ffffffeafffffffcfffffffefffffffcfffffffe,
+    0x2000000054140000080a000011550000022000000545000000880000011500000023000000510000008000000051000002e000000445000000200000045500000282000055550000088e00001155000002200000050500000008000001040000000000000054000000080000001100000002000000050000000000000001,
+    0xffff01c1ffffa2a0ffffc400ffffe88afffff010fffffa22fffffc41fffffe8affffff05fffffe2efffffd44fffff8aafffff150fffffb8afffff100ffffa828ffff0004ffffa22affffc404ffffe88afffff050fffffae2fffffc71fffffeabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x88e000011550000022000000545000000880000011400000020000001540000008a00000015000002000000150500000aa00000455500002283000155d100000880000011510000022000000545000000880000011500000022000000550000000800000011000000030000000500000000000000010000000000000001,
+    0xffffc404ffffe88afffff010fffffa22fffffc41fffffe8bfffffc01fffffe20fffffd40ffffe8eaffffc050ffffa00affff1001fffe88aafffc0145fffea2aeffffc404ffffe88afffff010fffffa22fffffc40fffffe88ffffff00ffffffa2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe,
+    0x22000000545000000880000011500000222000005550000028e0000105500000aa00000174500000fa00000475400002200000554140000880a0001115500000220000005450000008800000115000000230000005500000008000000100000000000000004000000000000000100000002000000050000000000000001,
+    0xfffff010fffffa22fffffc40fffff888fffff004ffffe82affffc504ffffe20affffc010ffffa88affff1001fffa8aabfff001c1fffa22a0fffc4400fffee88afffff010fffffa22fffffc41fffffe8affffff01ffffffa2ffffffc7ffffffebfffffff1fffffffafffffffcfffffff8fffffff0fffffffafffffffcfffffffe,
+    0x880000051500000223000007510000028000005051000028e000001545000002200004455500022082001555550000888e000151550000022000010545000000880000011400000020000000540000000a0000001500000000000000050000000000000005000000030000001500000000000000010000000000000001,
+    0xfffff041fffffa8afffff505ffffaa2effff0544ffff82aaffffc050fffba88afff11000ffe88a28ffc00004ffea222afffc0404fffea88afffc7010fffefa22fffffc41fffffe8bffffff01ffffffa0ffffffc0ffffffeafffffff0fffffffafffffff1ffffffeaffffffc1ffffffeafffffffcfffffffefffffffcfffffffe,
+    0x820000040540000208a000150150000380000045505000002200005455500022083005555d100088880001151510002222000050545000000880001011500000022000000550000000e00000015000000000000000500000008000000040000000000000054000000080000001100000002000000050000000000000001,
+    0xffff1701fffe8e20fffc1740fffaaaeafff11050fffaa88afff01001ffa88aaaff000145ffa222aeffc40404ffe8888afff05010fffafa22fffc7c40fffefe88ffffff04ffffffaaffffffc4ffffffeafffffff0ffffffe2fffffff1ffffffabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x2a8e00014155000002a000144545000802200045455400222000015554140008880a0011515500022220000555450000a08800014115000000230001005100000000000000110000000000000015000000280000005500000022000001550000000800000011000000030000000500000000000000010000000000000001,
+    0xfffc1404ffeab80affc11010ffa2b88aff101001fe888aabfc0001c1fea222a0ffc40400ffe8888afff00010fffa0a22fffc1c41fffebe8afffc7f05fffeffaeffffffc4ffffffeaffffffc0ffffff82ffffff00fffffe88fffffc00fffffea2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe,
+    0x82be00014474500082a200045555500222082055555550088888e0111515500022220000575450000e8880001411400020020000500540000000a0001001500000020000000150000003800000075000000230000055500000088000001100000000000000004000000000000000100000002000000050000000000000001,
+    0xffc11450ffa2828aff100000fa888a28f0000004fa22222afc440404fee8a88afff01010fffa8222fffc5441fff8be8bfff07f01fffaffa0fffc7fc0fffeff8affffffd0ffffff8affffff41fffffaaafffff001fffffa22fffffc47fffffeebfffffff1fffffffafffffffcfffffff8fffffff0fffffffafffffffcfffffffe,
+    0x828200445755502222083155555d100888880015151510002022001054545000028880005151500020822001500550000800e00014055000000a000010045000000200000041400000200000015540000008a0000015500000000000001050000000000000005000000030000001500000000000000010000000000000001,
+    0xf1105001e888aaaac0000145ea2222aefc040404fea8a88afc701010fefa8222fff04040ffe8e288ffc07704ffea3faafffc1f04fffebe0afffc7f10fffefb8afffff1c1ffffe8abffffc001ffffea20fffffc00fffffeaafffffc70fffffefafffffff1ffffffeaffffffc1ffffffeafffffffcfffffffefffffffcfffffffe,
+    0x2220000555554140888880a1151515502220220050545450008288801055d1500028a23005500510008888000115051000202e000050445000000200001045500000282000055550000088e00001155000002200000050500000008000001040000000000000054000000080000001100000002000000050000000000000001,
+    0x1c1a22222a0c4040400e888a88af0501010fae28a22fc701441fea8288aff007505ffa2222effc40544ffe8a8aafff07150fffafb8afffc7100fffea828ffff0004ffffa22affffc404ffffe88afffff050fffffae2fffffc71fffffeabffffff01ffffffa2ffffffc4ffffffe8fffffff0fffffffafffffffcfffffffe,
+    0x888888e11515155022202200545454500882088011541140023a220005550540008a88a00115015000222000005050500008aa00001055500002283000055d100000880000011510000022000000545000000880000011500000022000000550000000800000011000000030000000500000000000000010000000000000001,
+    0xc4040404e888a88af0101010fa228a22fc411c41fe8a888bff010501ffa20220ffc40540ffe888eafff05050fffa200afffc5001fffe88aaffff0145ffffa2aeffffc404ffffe88afffff010fffffa22fffffc40fffffe88ffffff00ffffffa2ffffffc5ffffffeafffffff1fffffffafffffffcfffffffefffffffcfffffffe]
+  let edgeRow (s : ℕ) (u y : ℤ) : Bool :=
+    if u < 0 ∨ y < -31 ∨ 31 < y then decide (s%2=1)
+    else if s=0 then decide (u=0 ∧ y=0)
+    else edgeFrames[s]!.testBit (32*u.toNat + y.natAbs)
+  let edgeUpdate (s : ℕ) (u y : ℤ) : Bool :=
+    (137 : ℕ).testBit ((edgeRow s (u-1) y).toNat + 2*((edgeRow s (u-2) y).toNat +
+      (edgeRow s u y).toNat + (edgeRow s (u-1) (y+1)).toNat +
+      (edgeRow s (u-1) (y-1)).toNat))
+  have edge_transition (s : Fin 66) (u y : ℤ) (hu : u ≤ 31) :
+      edgeUpdate s u y = edgeRow (if s.val=65 then 34 else s.val+1) u y := by
+    by_cases inner : 0 ≤ u ∧ -32 ≤ y ∧ y ≤ 32
+    · let i : Fin 32 := ⟨u.toNat,by omega⟩
+      let j : Fin 65 := ⟨(y+32).toNat,by omega⟩
+      have hi : (i:ℤ) = u := by dsimp [i]; omega
+      have hj : (j:ℤ)-32 = y := by dsimp [j]; omega
+      have checked (q : Fin 66) : ∀ (v : Fin 32) (w : Fin 65),
+          edgeUpdate q v ((w:ℤ)-32) = edgeRow (if q.val=65 then 34 else q.val+1) v ((w:ℤ)-32) := by
+        fin_cases q <;> decide +kernel
+      simpa only [hi,hj] using checked s i j
+    · have off (q : ℕ) (v z : ℤ) (h : v < 0 ∨ z < -31 ∨ 31 < z) : edgeRow q v z = decide (q%2=1) := if_pos h
+      simp only [edgeUpdate, off _ _ _ (show u-1<0 ∨ y < -31 ∨ 31<y by omega),
+        off _ _ _ (show u<0 ∨ y < -31 ∨ 31<y by omega),
+        off _ _ _ (show u-2<0 ∨ y < -31 ∨ 31<y by omega),
+        off _ _ _ (show u-1<0 ∨ y+1 < -31 ∨ 31<y+1 by omega),
+        off _ _ _ (show u-1<0 ∨ y-1 < -31 ∨ 31<y-1 by omega)]
+      fin_cases s <;> decide
+  have edge_live (t : ℕ) (u y : ℤ) (hu : u ≤ 31) :
+      cell 137 t ((t:ℤ)-u) y = edgeRow (edgePhase t) u y := by
+    induction t generalizing u y with
+    | zero =>
+      simp only [edgePhase,show 0<34 by decide,if_true,edgeRow,Nat.cast_zero,zero_sub,cell,neg_eq_zero]
+      split_ifs with h
+      · change decide (_ = 0 ∧ _ = 0) = false
+        apply decide_eq_false; omega
+      · rfl
+    | succ t ih =>
+      have hbound : edgePhase t < 66 := by unfold edgePhase; split <;> omega
+      have hnext : edgePhase (t+1) = if edgePhase t=65 then 34 else edgePhase t+1 := by
+        simp only [edgePhase]; split_ifs <;> omega
+      rw [hnext,cell]
+      dsimp only
+      have ab : ((t+1:ℕ):ℤ)-u = (t:ℤ)-(u-1) := by omega
+      have ar : ((t+1:ℕ):ℤ)-u+1 = (t:ℤ)-(u-2) := by omega
+      have al : ((t+1:ℕ):ℤ)-u-1 = (t:ℤ)-u := by omega
+      rw [ar,al,ab,ih (u-1) y (by omega),ih u y hu,ih (u-2) y (by omega),
+        ih (u-1) (y+1) (by omega),ih (u-1) (y-1) (by omega)]
+      exact edge_transition ⟨_,hbound⟩ u y hu
+  intro t x ht hx hlo hhi hres
+  let u : ℤ := (t:ℤ)-x
+  have ub : 15 ≤ u ∧ u ≤ 31 := by dsimp [u]; omega
+  have hcoord : (t:ℤ)-u=x := by dsimp [u]; omega
+  rw [← hcoord,edge_live t u 1 ub.2]
+  let p : Fin 66 := ⟨edgePhase t,by dsimp [edgePhase]; split <;> omega⟩
+  let d : Fin 32 := ⟨u.toNat,by omega⟩
+  have hd : (d:ℤ)=u := by dsimp [d]; omega
+  have readout : ∀ (q : Fin 66) (v : Fin 32), 24 ≤ q.val → 15 ≤ v.val →
+      (v:ℤ)+3 ≤ (q:ℤ) → (9*(q:ℤ)-(v:ℤ)+1)%24=0 → edgeRow q v 1=false := by
+    decide +kernel
+  change edgeRow p u 1=false
+  rw [← hd]
+  apply readout
+  · dsimp [p,edgePhase]; split <;> omega
+  · omega
+  · dsimp [p,edgePhase]; split <;> omega
+  · dsimp [p,edgePhase]; split <;> omega

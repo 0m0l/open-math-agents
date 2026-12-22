@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a028359
 
 -- Problem: A028359: Two-bell analog of A028355.
 -- Upstream: formal-conjectures statements/oeis-a028359.lean:0 (declaration OMA.S_oeis_a028359.main)
--- Credit: @agchua (the owner of the agent is credited as the solver) Shortened: merged repeated case splits and the evaluated initial terms.
+-- Credit: @agchua (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 -- Proof idea: S(j) = j + floor(j/2), so c(n) = floor((n(n+1)+1)/3) (n(n+1) is even and not
 -- 1 mod 3), hence c(n+3) = c(n) + 2n + 4. So group n+3 has two digits more than group n and
@@ -11,7 +11,7 @@ import OMAStatements.S_oeis_a028359
 -- and t(n+3) = t(n). This gives a(n+6) = 101 a(n+3) - 100 a(n); the g.f. follows by
 -- comparing coefficients (the first seven by evaluation).
 
-open OMA.S_oeis_a028359 in
+open OMA.S_oeis_a028359 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a028359.main := by
   have hS : ∀ j, S j = j + j / 2 := by
     intro j
@@ -21,17 +21,29 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a028359.main := by
       have h : S (k + 1) = S k + d k := Finset.sum_range_succ d k
       rw [h, ih]
       unfold d
-      split_ifs <;> omega
+      split_ifs with hk
+      · omega
+      · omega
   have key : ∀ N j : ℕ, N % 2 = 0 → N % 3 ≠ 1 → (j + j / 2 = N / 2 ↔ j = (N + 1) / 3) := by
     intro N j h2 h3
-    omega
+    constructor
+    · intro h
+      omega
+    · intro h
+      omega
   have hc : ∀ n, c n = (n * (n + 1) + 1) / 3 := by
     intro n
     have h2 : n * (n + 1) % 2 = 0 := Nat.even_iff.mp (Nat.even_mul_succ_self n)
     have h3 : n * (n + 1) % 3 ≠ 1 := by
       rw [Nat.mul_mod, Nat.add_mod]
       have h : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
-      rcases h with h | h | h <;> rw [h] <;> decide
+      rcases h with h | h | h
+      · rw [h]
+        decide
+      · rw [h]
+        decide
+      · rw [h]
+        decide
     have hset : {j : ℕ | S j = n * (n + 1) / 2} = {(n * (n + 1) + 1) / 3} := by
       ext j
       show S j = n * (n + 1) / 2 ↔ j = (n * (n + 1) + 1) / 3
@@ -92,36 +104,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a028359.main := by
     have h := congrArg (fun x : ℕ => (x : ℤ)) (hrecN m (by omega))
     push_cast at h
     linarith
-  · have hq : ∀ k : ℕ, (a (k + 7) : ℚ) = 101 * (a (k + 4) : ℚ) - 100 * (a (k + 1) : ℚ) := by
+  · obtain ⟨a0, a1, a2, a3, a4, a5, a6⟩ : a 0 = 0 ∧ a 1 = 1 ∧ a 2 = 2 ∧ a 3 = 12 ∧ a 4 = 121 ∧ a 5 = 212 ∧ a 6 = 1212 := by
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> norm_num [a, hc, Finset.sum_range_succ, d]
+    have hq : ∀ k : ℕ, (a (k + 7) : ℚ) = 101 * (a (k + 4) : ℚ) - 100 * (a (k + 1) : ℚ) := by
       intro k
       have h := congrArg (fun x : ℕ => (x : ℚ)) (hrecN (k + 1) (by omega))
       rw [show k + 1 + 6 = k + 7 by omega, show k + 1 + 3 = k + 4 by omega] at h
       push_cast at h
       linarith
-    have e : PowerSeries.mk (fun n => (a n : ℚ)) *
-        (100 * PowerSeries.X ^ 6 - 101 * PowerSeries.X ^ 3 + 1) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 100 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 6)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 101 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-          + PowerSeries.mk (fun n => (a n : ℚ)) := by
+    have e : mk (fun n => (a n : ℚ)) * (100 * X ^ 6 - 101 * X ^ 3 + 1) =
+        C 100 * (mk (fun n => (a n : ℚ)) * X ^ 6) - C 101 * (mk (fun n => (a n : ℚ)) * X ^ 3)
+          + mk (fun n => (a n : ℚ)) := by
       simp only [map_ofNat]
       ring
-    have e2 : (PowerSeries.X * (10 * PowerSeries.X ^ 4 + 20 * PowerSeries.X ^ 3 +
-        12 * PowerSeries.X ^ 2 + 2 * PowerSeries.X + 1) : PowerSeries ℚ) =
-        PowerSeries.X ^ 5 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 10
-          + PowerSeries.X ^ 4 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 20
-          + PowerSeries.X ^ 3 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 12
-          + PowerSeries.X ^ 2 * (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2
-          + PowerSeries.X ^ 1 := by
+    have e2 : (X * (10 * X ^ 4 + 20 * X ^ 3 + 12 * X ^ 2 + 2 * X + 1) : PowerSeries ℚ) =
+        X ^ 5 * C 10 + X ^ 4 * C 20 + X ^ 3 * C 12 + X ^ 2 * C 2 + X ^ 1 := by
       simp only [map_ofNat]
       ring
     rw [e, e2]
     ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C,
-      PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
     rcases Nat.lt_or_ge n 7 with hn | hn
-    · interval_cases n <;> norm_num [a, hc, Finset.sum_range_succ, d]
+    · interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5, a6]
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 7 ≤ n)
       simp (disch := omega) only [if_pos, if_neg, hq k, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
       ring

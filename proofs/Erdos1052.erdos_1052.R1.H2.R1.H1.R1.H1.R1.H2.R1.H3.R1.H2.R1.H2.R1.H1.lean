@@ -79,67 +79,39 @@ end OMA.CurioSAI404.Pratt
 
 namespace OMA.CurioSAI404
 
-theorem prime_2 : Nat.Prime 2 := by decide +kernel
+theorem prime_2 : Nat.Prime 2 := by norm_num
 
-theorem prime_5 : Nat.Prime 5 := by decide +kernel
+theorem prime_5 : Nat.Prime 5 := by norm_num
 
-theorem prime_3 : Nat.Prime 3 := by decide +kernel
+theorem prime_3 : Nat.Prime 3 := by norm_num
 
-theorem prime_11 : Nat.Prime 11 := by decide +kernel
+theorem prime_11 : Nat.Prime 11 := by norm_num
 
-theorem prime_13 : Nat.Prime 13 := by decide +kernel
+theorem prime_13 : Nat.Prime 13 := by norm_num
 
-theorem prime_43 : Nat.Prime 43 := by decide +kernel
+theorem prime_43 : Nat.Prime 43 := by norm_num
 
-theorem prime_19 : Nat.Prime 19 := by decide +kernel
+theorem prime_19 : Nat.Prime 19 := by norm_num
 
-theorem prime_23 : Nat.Prime 23 := by decide +kernel
+theorem prime_23 : Nat.Prime 23 := by norm_num
 
-theorem prime_37 : Nat.Prime 37 := by decide +kernel
+theorem prime_37 : Nat.Prime 37 := by norm_num
 
-theorem prime_101 : Nat.Prime 101 := by decide +kernel
+theorem prime_101 : Nat.Prime 101 := by norm_num
 
-theorem prime_25301 : Nat.Prime 25301 := by
-  apply OMA.CurioSAI404.Pratt.verify (g:=3) (fs:=[(2,2),(5,2),(11,1),(23,1)]) (by decide +kernel)
-  intro w hw
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
-  rcases hw with rfl | rfl | rfl | rfl
-  · exact prime_2
-  · exact prime_5
-  · exact prime_11
-  · exact prime_23
+theorem prime_25301 : Nat.Prime 25301 := by norm_num
 
-theorem prime_191 : Nat.Prime 191 := by decide +kernel
+theorem prime_191 : Nat.Prime 191 := by norm_num
 
-theorem prime_383 : Nat.Prime 383 := by
-  apply OMA.CurioSAI404.Pratt.verify (g:=5) (fs:=[(2,1),(191,1)]) (by decide +kernel)
-  intro w hw
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
-  rcases hw with rfl | rfl
-  · exact prime_2
-  · exact prime_191
+theorem prime_383 : Nat.Prime 383 := by norm_num
 
-theorem prime_109 : Nat.Prime 109 := by decide +kernel
+theorem prime_109 : Nat.Prime 109 := by norm_num
 
-theorem prime_31393 : Nat.Prime 31393 := by
-  apply OMA.CurioSAI404.Pratt.verify (g:=5) (fs:=[(2,5),(3,2),(109,1)]) (by decide +kernel)
-  intro w hw
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
-  rcases hw with rfl | rfl | rfl
-  · exact prime_2
-  · exact prime_3
-  · exact prime_109
+theorem prime_31393 : Nat.Prime 31393 := by norm_num
 
-theorem prime_103 : Nat.Prime 103 := by decide +kernel
+theorem prime_103 : Nat.Prime 103 := by norm_num
 
-theorem prime_7829 : Nat.Prime 7829 := by
-  apply OMA.CurioSAI404.Pratt.verify (g:=2) (fs:=[(2,2),(19,1),(103,1)]) (by decide +kernel)
-  intro w hw
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hw
-  rcases hw with rfl | rfl | rfl
-  · exact prime_2
-  · exact prime_19
-  · exact prime_103
+theorem prime_7829 : Nat.Prime 7829 := by norm_num
 
 theorem prime_1831987 : Nat.Prime 1831987 := by
   apply OMA.CurioSAI404.Pratt.verify (g:=3) (fs:=[(2,1),(3,2),(13,1),(7829,1)]) (by decide +kernel)

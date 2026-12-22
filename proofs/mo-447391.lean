@@ -11,38 +11,6 @@ noncomputable section
 open Set
 open scoped NNReal
 
-private lemma invariant_subset {F : Family} (hF : FiniteIFS F) {A B : Set Plane}
-    (hA : IsCompact A) (ha : A.Nonempty) (hfixedA : stage F A = A)
-    (hB : IsCompact B) (hb : B.Nonempty) (hfixedB : stage F B = B) : A ⊆ B := by
-  obtain ⟨x, hx, hmax⟩ := hA.exists_isMaxOn ha (Metric.continuous_infDist_pt B).continuousOn
-  have hx' : x ∈ stage F A := by rwa [hfixedA]
-  obtain ⟨f, hf, y, hy, hfy⟩ := hx'
-  obtain ⟨K, hlt, hlip⟩ := hF.2 _ hf
-  obtain ⟨z, hz, hdist⟩ := hB.exists_infDist_eq_dist hb y
-  have hfz : f z ∈ B := hfixedB ▸ (show f z ∈ stage F B from ⟨f, hf, z, hz, rfl⟩)
-  have hclose : Metric.infDist x B ≤ K * Metric.infDist x B := calc
-    Metric.infDist x B ≤ dist x (f z) := Metric.infDist_le_dist_of_mem hfz
-    _ = dist (f y) (f z) := by rw [hfy]
-    _ ≤ K * dist y z := hlip.dist_le_mul _ _
-    _ = K * Metric.infDist y B := by rw [hdist]
-    _ ≤ K * Metric.infDist x B := mul_le_mul_of_nonneg_left (hmax hy) K.coe_nonneg
-  have hzero : Metric.infDist x B = 0 := by
-    by_contra! h
-    have hpos := lt_of_le_of_ne Metric.infDist_nonneg (Ne.symm h)
-    have hK : (K : ℝ) < 1 := hlt
-    nlinarith
-  intro y hy
-  apply (hB.isClosed.mem_iff_infDist_zero hb).2
-  exact le_antisymm (hzero ▸ hmax hy) Metric.infDist_nonneg
-
-/-- This identifies the invariant compact sets used in `Attractor` with the actual unique
-nonempty compact fixed points from the question. -/
-theorem compact_invariant_unique {F : Family} (hF : FiniteIFS F) {A B : Set Plane}
-    (hA : IsCompact A) (ha : A.Nonempty) (hfixedA : stage F A = A)
-    (hB : IsCompact B) (hb : B.Nonempty) (hfixedB : stage F B = B) : A = B :=
-  Set.Subset.antisymm (invariant_subset hF hA ha hfixedA hB hb hfixedB)
-    (invariant_subset hF hB hb hfixedB hA ha hfixedA)
-
 /-- This stronger complement witness records that the one-step images partition the ambient
 compact set disjointly, and that the ambient set contains an open subset of the plane. -/
 def StrongComplement (A B : Set Plane) : Prop :=

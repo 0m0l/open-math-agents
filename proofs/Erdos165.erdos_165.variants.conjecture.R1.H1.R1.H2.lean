@@ -6,8 +6,7 @@ theorem OMA.solution : OMA.R_Erdos165_erdos_165_variants_conjecture_R1_H1_R1.H2 
   intro η hη0 hηhalf
   refine ⟨η / 4, by linarith, ?_⟩
   intro n0
-  let k0 : ℕ := max 3 (max ⌈(n0 : ℝ) / (1 / 2 - η)⌉₊ ⌈2 / η⌉₊)
-  refine ⟨k0, ?_⟩
+  refine ⟨(max 3 (max ⌈(n0 : ℝ) / (1 / 2 - η)⌉₊ ⌈2 / η⌉₊)), ?_⟩
   intro k hk
   have hk3 : (3 : ℝ) ≤ (k : ℝ) := by
     exact_mod_cast le_trans (le_max_left 3 _) hk
@@ -47,10 +46,7 @@ theorem OMA.solution : OMA.R_Erdos165_erdos_165_variants_conjecture_R1_H1_R1.H2 
   have hN_lt : (N : ℝ) < x + 1 := Nat.ceil_lt_add_one hx_pos.le
   have h1_le : (1 : ℝ) ≤ (η / 2) * ((k : ℝ) ^ 2 / Real.log (k : ℝ)) := by
     have h1 : 2 / η ≤ (k : ℝ) := by
-      have hceil : 2 / η ≤ (⌈2 / η⌉₊ : ℝ) := Nat.le_ceil _
-      have hk' : (⌈2 / η⌉₊ : ℝ) ≤ (k : ℝ) := by
-        exact_mod_cast le_trans (le_trans (le_max_right _ _) (le_max_right 3 _)) hk
-      exact hceil.trans hk'
+      exact (Nat.le_ceil _).trans (by exact_mod_cast le_trans (le_trans (le_max_right _ _) (le_max_right 3 _)) hk)
     have h2 : 2 ≤ η * (k : ℝ) := by
       have := (div_le_iff₀ hη0).mp h1
       linarith
@@ -86,13 +82,9 @@ theorem OMA.solution : OMA.R_Erdos165_erdos_165_variants_conjecture_R1_H1_R1.H2 
       nlinarith
     have hsq_lt : ((1 + η / 4) * Real.sqrt ((N : ℝ) * Real.log (N : ℝ))) ^ 2 < (k : ℝ) ^ 2 := by
       rw [mul_pow, Real.sq_sqrt (mul_nonneg hN_pos.le hln)]
-      have h1 : (1 + η / 4) ^ 2 * ((N : ℝ) * Real.log (N : ℝ)) ≤
-          (1 + η / 4) ^ 2 * ((1 - η) * (k : ℝ) ^ 2) :=
-        mul_le_mul_of_nonneg_left hprod (by positivity)
-      have h2 : (1 + η / 4) ^ 2 * ((1 - η) * (k : ℝ) ^ 2) < (k : ℝ) ^ 2 := by
-        have hk2 : 0 < (k : ℝ) ^ 2 := sq_pos_of_pos hk_pos
-        nlinarith
-      exact h1.trans_lt h2
+      exact (mul_le_mul_of_nonneg_left hprod (by positivity)).trans_lt (by
+          have hk2 : 0 < (k : ℝ) ^ 2 := sq_pos_of_pos hk_pos
+          nlinarith)
     have hlhs_nonneg : 0 ≤ (1 + η / 4) * Real.sqrt ((N : ℝ) * Real.log (N : ℝ)) := by positivity
     nlinarith
   · have hneg : (N : ℝ) * Real.log (N : ℝ) ≤ 0 :=

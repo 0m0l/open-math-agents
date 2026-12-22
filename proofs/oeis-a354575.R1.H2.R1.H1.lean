@@ -48,16 +48,6 @@ private theorem fresh_differences : H1 := by
   obtain ⟨N, hN⟩ := below_all_old_differences m K
   exact ⟨N, fun n hn hb hd => (lt_irrefl _) (hN n hn hb _ hd)⟩
 
-/-- A prime which never appears must divide every sufficiently late term
-within any specified distance of the running maximum. -/
-theorem omitted_prime (p K : ℕ) (hp : p.Prime)
-    (missing : ∀ i : ℕ, a (i + 1) ≠ p) :
-    ∃ N : ℕ, ∀ n ≥ N, (∀ i ≤ n, a (i + 1) ≤ a (n + 1) + K) → p ∣ a (n + 1) := by
-  obtain ⟨N, hN⟩ := coprime_obstruction fresh_differences p K hp.pos missing
-  refine ⟨N, fun n hn hband => ?_⟩
-  by_contra h
-  exact hN n hn hband (hp.coprime_iff_not_dvd.mpr h)
-
 end OMA.R_oeis_a354575_R1_H2_R1
 
 theorem OMA.solution : OMA.R_oeis_a354575_R1_H2_R1.H1 :=

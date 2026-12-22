@@ -170,173 +170,52 @@ lemma V_fl (t : ℕ) (ht : 15 ≤ t) (i : ℤ) (h1 : (12 : ℤ) < i + t) (h2 : (
   unfold V
   rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
 
-lemma phase_exists (t : ℕ) : ∃ q, q < 4 ∧ (t - 15) % 4 = q :=
-  ⟨_, Nat.mod_lt _ (by norm_num), rfl⟩
-
-lemma phase_succ (t q : ℕ) (ht : 15 ≤ t) (hqq : (t - 15) % 4 = q) :
-    (t + 1 - 15) % 4 = (q + 1) % 4 := by
-  omega
 
 
 set_option maxHeartbeats 4000000 in
 lemma stepV (t : ℕ) (ht : 15 ≤ t) (i : ℤ) :
     rule (V t (i - 1)) (V t i) (V t (i + 1)) = V (t + 1) i := by
   rcases (by omega : (i ≤ -(t : ℤ) - 3) ∨ (i = -(t : ℤ) - 2) ∨ (i + t + 1 = 0) ∨ (i + t + 1 = 1) ∨ (i + t + 1 = 2) ∨ (i + t + 1 = 3) ∨ (i + t + 1 = 4) ∨ (i + t + 1 = 5) ∨ (i + t + 1 = 6) ∨ (i + t + 1 = 7) ∨ (i + t + 1 = 8) ∨ (i + t + 1 = 9) ∨ (i + t + 1 = 10) ∨ (i + t + 1 = 11) ∨ (i + t + 1 = 12) ∨ (i + t + 1 = 13) ∨ (i + t + 1 = 14) ∨ (14 < i + t + 1 ∧ i < -0 - 1) ∨ (i = -1) ∨ (i = 0) ∨ (i = 1) ∨ (0 + 1 < i ∧ 14 < (t : ℤ) + 1 - i) ∨ ((t : ℤ) + 1 - i = 14) ∨ ((t : ℤ) + 1 - i = 13) ∨ ((t : ℤ) + 1 - i = 12) ∨ ((t : ℤ) + 1 - i = 11) ∨ ((t : ℤ) + 1 - i = 10) ∨ ((t : ℤ) + 1 - i = 9) ∨ ((t : ℤ) + 1 - i = 8) ∨ ((t : ℤ) + 1 - i = 7) ∨ ((t : ℤ) + 1 - i = 6) ∨ ((t : ℤ) + 1 - i = 5) ∨ ((t : ℤ) + 1 - i = 4) ∨ ((t : ℤ) + 1 - i = 3) ∨ ((t : ℤ) + 1 - i = 2) ∨ ((t : ℤ) + 1 - i = 1) ∨ ((t : ℤ) + 1 - i = 0) ∨ (i = (t : ℤ) + 2) ∨ ((t : ℤ) + 3 ≤ i)) with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h
-  · rw [V_out t (i - 1) (by omega), V_out t i (by omega), V_out t (i + 1) (by omega), V_out (t + 1) i (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_out t (i - 1) (by omega), V_out t i (by omega), V_out t (i + 1) (by omega), V_out (t + 1) i (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_out t (i - 1) (by omega), V_out t i (by omega), V_el t ht (i + 1) 0 (by omega) (by norm_num), V_el (t + 1) (by omega) i 0 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_out t (i - 1) (by omega), V_el t ht i 0 (by omega) (by norm_num), V_el t ht (i + 1) 1 (by omega) (by norm_num), V_el (t + 1) (by omega) i 1 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 0 (by omega) (by norm_num), V_el t ht i 1 (by omega) (by norm_num), V_el t ht (i + 1) 2 (by omega) (by norm_num), V_el (t + 1) (by omega) i 2 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 1 (by omega) (by norm_num), V_el t ht i 2 (by omega) (by norm_num), V_el t ht (i + 1) 3 (by omega) (by norm_num), V_el (t + 1) (by omega) i 3 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 2 (by omega) (by norm_num), V_el t ht i 3 (by omega) (by norm_num), V_el t ht (i + 1) 4 (by omega) (by norm_num), V_el (t + 1) (by omega) i 4 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 3 (by omega) (by norm_num), V_el t ht i 4 (by omega) (by norm_num), V_el t ht (i + 1) 5 (by omega) (by norm_num), V_el (t + 1) (by omega) i 5 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 4 (by omega) (by norm_num), V_el t ht i 5 (by omega) (by norm_num), V_el t ht (i + 1) 6 (by omega) (by norm_num), V_el (t + 1) (by omega) i 6 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 5 (by omega) (by norm_num), V_el t ht i 6 (by omega) (by norm_num), V_el t ht (i + 1) 7 (by omega) (by norm_num), V_el (t + 1) (by omega) i 7 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 6 (by omega) (by norm_num), V_el t ht i 7 (by omega) (by norm_num), V_el t ht (i + 1) 8 (by omega) (by norm_num), V_el (t + 1) (by omega) i 8 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 7 (by omega) (by norm_num), V_el t ht i 8 (by omega) (by norm_num), V_el t ht (i + 1) 9 (by omega) (by norm_num), V_el (t + 1) (by omega) i 9 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 8 (by omega) (by norm_num), V_el t ht i 9 (by omega) (by norm_num), V_el t ht (i + 1) 10 (by omega) (by norm_num), V_el (t + 1) (by omega) i 10 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 9 (by omega) (by norm_num), V_el t ht i 10 (by omega) (by norm_num), V_el t ht (i + 1) 11 (by omega) (by norm_num), V_el (t + 1) (by omega) i 11 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 10 (by omega) (by norm_num), V_el t ht i 11 (by omega) (by norm_num), V_el t ht (i + 1) 12 (by omega) (by norm_num), V_el (t + 1) (by omega) i 12 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 11 (by omega) (by norm_num), V_el t ht i 12 (by omega) (by norm_num), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_el t ht (i - 1) 12 (by omega) (by norm_num), V_fl t ht i (by omega) (by omega) (by omega), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_fl t ht i (by omega) (by omega) (by omega), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_fl t ht i (by omega) (by omega) (by omega), V_co t ht (i + 1) 0 (by omega) (by norm_num), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_co t ht i 0 (by omega) (by norm_num), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_co (t + 1) (by omega) i 0 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_co t ht (i - 1) 0 (by omega) (by norm_num), V_fl t ht i (by omega) (by omega) (by omega), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_fl t ht i (by omega) (by omega) (by omega), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_fl t ht i (by omega) (by omega) (by omega), V_er t ht (i + 1) 12 (by omega) (by norm_num), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_er t ht i 12 (by omega) (by norm_num), V_er t ht (i + 1) 11 (by omega) (by norm_num), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 12 (by omega) (by norm_num), V_er t ht i 11 (by omega) (by norm_num), V_er t ht (i + 1) 10 (by omega) (by norm_num), V_er (t + 1) (by omega) i 12 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 11 (by omega) (by norm_num), V_er t ht i 10 (by omega) (by norm_num), V_er t ht (i + 1) 9 (by omega) (by norm_num), V_er (t + 1) (by omega) i 11 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 10 (by omega) (by norm_num), V_er t ht i 9 (by omega) (by norm_num), V_er t ht (i + 1) 8 (by omega) (by norm_num), V_er (t + 1) (by omega) i 10 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 9 (by omega) (by norm_num), V_er t ht i 8 (by omega) (by norm_num), V_er t ht (i + 1) 7 (by omega) (by norm_num), V_er (t + 1) (by omega) i 9 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 8 (by omega) (by norm_num), V_er t ht i 7 (by omega) (by norm_num), V_er t ht (i + 1) 6 (by omega) (by norm_num), V_er (t + 1) (by omega) i 8 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 7 (by omega) (by norm_num), V_er t ht i 6 (by omega) (by norm_num), V_er t ht (i + 1) 5 (by omega) (by norm_num), V_er (t + 1) (by omega) i 7 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 6 (by omega) (by norm_num), V_er t ht i 5 (by omega) (by norm_num), V_er t ht (i + 1) 4 (by omega) (by norm_num), V_er (t + 1) (by omega) i 6 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 5 (by omega) (by norm_num), V_er t ht i 4 (by omega) (by norm_num), V_er t ht (i + 1) 3 (by omega) (by norm_num), V_er (t + 1) (by omega) i 5 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 4 (by omega) (by norm_num), V_er t ht i 3 (by omega) (by norm_num), V_er t ht (i + 1) 2 (by omega) (by norm_num), V_er (t + 1) (by omega) i 4 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 3 (by omega) (by norm_num), V_er t ht i 2 (by omega) (by norm_num), V_er t ht (i + 1) 1 (by omega) (by norm_num), V_er (t + 1) (by omega) i 3 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 2 (by omega) (by norm_num), V_er t ht i 1 (by omega) (by norm_num), V_er t ht (i + 1) 0 (by omega) (by norm_num), V_er (t + 1) (by omega) i 2 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 1 (by omega) (by norm_num), V_er t ht i 0 (by omega) (by norm_num), V_out t (i + 1) (by omega), V_er (t + 1) (by omega) i 1 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_er t ht (i - 1) 0 (by omega) (by norm_num), V_out t i (by omega), V_out t (i + 1) (by omega), V_er (t + 1) (by omega) i 0 (by omega) (by norm_num)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_out t (i - 1) (by omega), V_out t i (by omega), V_out t (i + 1) (by omega), V_out (t + 1) i (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
-    interval_cases q <;> decide
-  · rw [V_out t (i - 1) (by omega), V_out t i (by omega), V_out t (i + 1) (by omega), V_out (t + 1) i (by omega)]
-    obtain ⟨q, hq, hqq⟩ := phase_exists t
-    rw [phase_succ t q ht hqq, hqq]
+  all_goals first
+    | rw [V_out t (i - 1) (by omega), V_out t i (by omega), V_out t (i + 1) (by omega), V_out (t + 1) i (by omega)]
+    | rw [V_out t (i - 1) (by omega), V_out t i (by omega), V_el t ht (i + 1) 0 (by omega) (by norm_num), V_el (t + 1) (by omega) i 0 (by omega) (by norm_num)]
+    | rw [V_out t (i - 1) (by omega), V_el t ht i 0 (by omega) (by norm_num), V_el t ht (i + 1) 1 (by omega) (by norm_num), V_el (t + 1) (by omega) i 1 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 0 (by omega) (by norm_num), V_el t ht i 1 (by omega) (by norm_num), V_el t ht (i + 1) 2 (by omega) (by norm_num), V_el (t + 1) (by omega) i 2 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 1 (by omega) (by norm_num), V_el t ht i 2 (by omega) (by norm_num), V_el t ht (i + 1) 3 (by omega) (by norm_num), V_el (t + 1) (by omega) i 3 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 2 (by omega) (by norm_num), V_el t ht i 3 (by omega) (by norm_num), V_el t ht (i + 1) 4 (by omega) (by norm_num), V_el (t + 1) (by omega) i 4 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 3 (by omega) (by norm_num), V_el t ht i 4 (by omega) (by norm_num), V_el t ht (i + 1) 5 (by omega) (by norm_num), V_el (t + 1) (by omega) i 5 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 4 (by omega) (by norm_num), V_el t ht i 5 (by omega) (by norm_num), V_el t ht (i + 1) 6 (by omega) (by norm_num), V_el (t + 1) (by omega) i 6 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 5 (by omega) (by norm_num), V_el t ht i 6 (by omega) (by norm_num), V_el t ht (i + 1) 7 (by omega) (by norm_num), V_el (t + 1) (by omega) i 7 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 6 (by omega) (by norm_num), V_el t ht i 7 (by omega) (by norm_num), V_el t ht (i + 1) 8 (by omega) (by norm_num), V_el (t + 1) (by omega) i 8 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 7 (by omega) (by norm_num), V_el t ht i 8 (by omega) (by norm_num), V_el t ht (i + 1) 9 (by omega) (by norm_num), V_el (t + 1) (by omega) i 9 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 8 (by omega) (by norm_num), V_el t ht i 9 (by omega) (by norm_num), V_el t ht (i + 1) 10 (by omega) (by norm_num), V_el (t + 1) (by omega) i 10 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 9 (by omega) (by norm_num), V_el t ht i 10 (by omega) (by norm_num), V_el t ht (i + 1) 11 (by omega) (by norm_num), V_el (t + 1) (by omega) i 11 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 10 (by omega) (by norm_num), V_el t ht i 11 (by omega) (by norm_num), V_el t ht (i + 1) 12 (by omega) (by norm_num), V_el (t + 1) (by omega) i 12 (by omega) (by norm_num)]
+    | rw [V_el t ht (i - 1) 11 (by omega) (by norm_num), V_el t ht i 12 (by omega) (by norm_num), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
+    | rw [V_el t ht (i - 1) 12 (by omega) (by norm_num), V_fl t ht i (by omega) (by omega) (by omega), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
+    | rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_fl t ht i (by omega) (by omega) (by omega), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
+    | rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_fl t ht i (by omega) (by omega) (by omega), V_co t ht (i + 1) 0 (by omega) (by norm_num), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
+    | rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_co t ht i 0 (by omega) (by norm_num), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_co (t + 1) (by omega) i 0 (by omega) (by norm_num)]
+    | rw [V_co t ht (i - 1) 0 (by omega) (by norm_num), V_fl t ht i (by omega) (by omega) (by omega), V_fl t ht (i + 1) (by omega) (by omega) (by omega), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
+    | rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_fl t ht i (by omega) (by omega) (by omega), V_er t ht (i + 1) 12 (by omega) (by norm_num), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
+    | rw [V_fl t ht (i - 1) (by omega) (by omega) (by omega), V_er t ht i 12 (by omega) (by norm_num), V_er t ht (i + 1) 11 (by omega) (by norm_num), V_fl (t + 1) (by omega) i (by omega) (by omega) (by omega)]
+    | rw [V_er t ht (i - 1) 12 (by omega) (by norm_num), V_er t ht i 11 (by omega) (by norm_num), V_er t ht (i + 1) 10 (by omega) (by norm_num), V_er (t + 1) (by omega) i 12 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 11 (by omega) (by norm_num), V_er t ht i 10 (by omega) (by norm_num), V_er t ht (i + 1) 9 (by omega) (by norm_num), V_er (t + 1) (by omega) i 11 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 10 (by omega) (by norm_num), V_er t ht i 9 (by omega) (by norm_num), V_er t ht (i + 1) 8 (by omega) (by norm_num), V_er (t + 1) (by omega) i 10 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 9 (by omega) (by norm_num), V_er t ht i 8 (by omega) (by norm_num), V_er t ht (i + 1) 7 (by omega) (by norm_num), V_er (t + 1) (by omega) i 9 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 8 (by omega) (by norm_num), V_er t ht i 7 (by omega) (by norm_num), V_er t ht (i + 1) 6 (by omega) (by norm_num), V_er (t + 1) (by omega) i 8 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 7 (by omega) (by norm_num), V_er t ht i 6 (by omega) (by norm_num), V_er t ht (i + 1) 5 (by omega) (by norm_num), V_er (t + 1) (by omega) i 7 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 6 (by omega) (by norm_num), V_er t ht i 5 (by omega) (by norm_num), V_er t ht (i + 1) 4 (by omega) (by norm_num), V_er (t + 1) (by omega) i 6 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 5 (by omega) (by norm_num), V_er t ht i 4 (by omega) (by norm_num), V_er t ht (i + 1) 3 (by omega) (by norm_num), V_er (t + 1) (by omega) i 5 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 4 (by omega) (by norm_num), V_er t ht i 3 (by omega) (by norm_num), V_er t ht (i + 1) 2 (by omega) (by norm_num), V_er (t + 1) (by omega) i 4 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 3 (by omega) (by norm_num), V_er t ht i 2 (by omega) (by norm_num), V_er t ht (i + 1) 1 (by omega) (by norm_num), V_er (t + 1) (by omega) i 3 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 2 (by omega) (by norm_num), V_er t ht i 1 (by omega) (by norm_num), V_er t ht (i + 1) 0 (by omega) (by norm_num), V_er (t + 1) (by omega) i 2 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 1 (by omega) (by norm_num), V_er t ht i 0 (by omega) (by norm_num), V_out t (i + 1) (by omega), V_er (t + 1) (by omega) i 1 (by omega) (by norm_num)]
+    | rw [V_er t ht (i - 1) 0 (by omega) (by norm_num), V_out t i (by omega), V_out t (i + 1) (by omega), V_er (t + 1) (by omega) i 0 (by omega) (by norm_num)]
+  all_goals
+    rw [show (t + 1 - 15) % 4 = ((t - 15) % 4 + 1) % 4 by omega]
+    have := Nat.mod_lt (t - 15) (show 4 > 0 by norm_num)
+    generalize (t - 15) % 4 = q at *
     interval_cases q <;> decide
 
 lemma base_ok : (∀ j < 2 * W + 1, decode (stages.getD 15 default) ((j : ℤ) - W) = V 15 ((j : ℤ) - W)) ∧
@@ -386,28 +265,6 @@ lemma vals : ∀ n ≤ 39, ca n = ([1, 4, 11, 110, 119, 1978, 475, 32510, 1799, 
   revert n
   decide +kernel
 
-lemma v0 : ca 0 = 1 := vals 0 (by norm_num)
-lemma v1 : ca 1 = 4 := vals 1 (by norm_num)
-lemma v2 : ca 2 = 11 := vals 2 (by norm_num)
-lemma v3 : ca 3 = 110 := vals 3 (by norm_num)
-lemma v4 : ca 4 = 119 := vals 4 (by norm_num)
-lemma v5 : ca 5 = 1978 := vals 5 (by norm_num)
-lemma v6 : ca 6 = 475 := vals 6 (by norm_num)
-lemma v7 : ca 7 = 32510 := vals 7 (by norm_num)
-lemma v8 : ca 8 = 1799 := vals 8 (by norm_num)
-lemma v9 : ca 9 = 523002 := vals 9 (by norm_num)
-lemma v10 : ca 10 = 6939 := vals 10 (by norm_num)
-lemma v11 : ca 11 = 8388350 := vals 11 (by norm_num)
-lemma v12 : ca 12 = 1799 := vals 12 (by norm_num)
-lemma v13 : ca 13 = 134216442 := vals 13 (by norm_num)
-lemma v14 : ca 14 = 6939 := vals 14 (by norm_num)
-lemma v15 : ca 15 = 2147483390 := vals 15 (by norm_num)
-lemma v16 : ca 16 = 1799 := vals 16 (by norm_num)
-lemma v17 : ca 17 = 34359737082 := vals 17 (by norm_num)
-lemma v18 : ca 18 = 6939 := vals 18 (by norm_num)
-lemma v19 : ca 19 = 549755813630 := vals 19 (by norm_num)
-lemma v20 : ca 20 = 1799 := vals 20 (by norm_num)
-lemma v21 : ca 21 = 8796093020922 := vals 21 (by norm_num)
 lemma geo (c L : ℕ) : ((2 : ℚ) - 1) * ∑ k ∈ Finset.range L, (2 : ℚ) ^ (c + k) =
     (2 : ℚ) ^ (c + L) - (2 : ℚ) ^ c := by
   induction L with
@@ -561,7 +418,7 @@ lemma cfn3 (n : ℕ) (h1 : 15 ≤ n) (h2 : n % 4 = 3) :
 /-- a(n) = 16*a(n-2)+a(n-4)-16*a(n-6) for n>12 -/
 theorem recurrence0 (n : ℕ) (hn : 13 ≤ n) : (ca n : ℤ) = ((((16 : ℤ) * (ca (n - 2) : ℤ)) + (ca (n - 4) : ℤ)) - ((16 : ℤ) * (ca (n - 6) : ℤ))) := by
   rcases Nat.lt_or_ge n 21 with hlt | hge
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21] at *
+  · interval_cases n <;> norm_num [vals] at *
   · suffices hq : (ca n : ℚ) = ((((16 : ℚ) * (ca (n - 2) : ℚ)) + (ca (n - 4) : ℚ)) - ((16 : ℚ) * (ca (n - 6) : ℚ))) by exact_mod_cast hq
     rcases (by omega : n % 4 = 0 ∨ n % 4 = 1 ∨ n % 4 = 2 ∨ n % 4 = 3) with hpar | hpar | hpar | hpar
     · obtain ⟨q, rfl⟩ : ∃ q, n = 24 + 4 * q := ⟨(n - 24) / 4, by omega⟩
@@ -625,7 +482,7 @@ theorem gf1 : PowerSeries.mk (fun n => (ca n : ℚ)) = ((1+4*X-5*X ^ 2+46*X ^ 3-
     ext n
     simp only [map_add, coeff_C_mul, coeff_mul_X_pow', G, coeff_mk, coeff_C]
     rcases Nat.lt_or_ge n 13 with hn | hn
-    · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19, v20, v21]
+    · interval_cases n <;> norm_num [vals]
     · simp only [show 1 ≤ n by omega, show 2 ≤ n by omega, show 3 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega, show 6 ≤ n by omega, show 7 ≤ n by omega, show 8 ≤ n by omega, show 9 ≤ n by omega, show 10 ≤ n by omega, show 11 ≤ n by omega, show 12 ≤ n by omega, show n ≠ 0 by omega, show n - 1 ≠ 0 by omega, show n - 2 ≠ 0 by omega, show n - 3 ≠ 0 by omega, show n - 4 ≠ 0 by omega, show n - 5 ≠ 0 by omega, show n - 6 ≠ 0 by omega, show n - 7 ≠ 0 by omega, show n - 8 ≠ 0 by omega, show n - 9 ≠ 0 by omega, show n - 10 ≠ 0 by omega, show n - 11 ≠ 0 by omega, show n - 12 ≠ 0 by omega, ↓reduceIte]
       have hr := gfrec1 n hn
       linear_combination ((1 : ℚ)) * hr

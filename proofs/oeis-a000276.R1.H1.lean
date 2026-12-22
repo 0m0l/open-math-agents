@@ -19,12 +19,9 @@ open OMA.S_oeis_a000276
 theorem OMA.solution : OMA.R_oeis_a000276_R1.H1 := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = m + 4 := ⟨n - 4, by omega⟩
-  have h1 : m + 4 - 1 = m + 3 := by omega
-  have h2 : m + 4 - 2 = m + 2 := by omega
-  have h3 : m + 3 - 1 = m + 2 := by omega
-  have h4 : m + 3 - 2 = m + 1 := by omega
-  have h5 : m + 2 - 1 = m + 1 := by omega
-  have h6 : m + 2 - 2 = m := by omega
+  have ⟨h1, h2, h3, h4, h5, h6⟩ :
+      m + 4 - 1 = m + 3 ∧ m + 4 - 2 = m + 2 ∧ m + 3 - 1 = m + 2 ∧
+      m + 3 - 2 = m + 1 ∧ m + 2 - 1 = m + 1 ∧ m + 2 - 2 = m := by omega
   simp only [a, h1, h2, h3, h4, h5, h6]
   have hf3 : ((m + 3).factorial : ℚ) = ((m : ℚ) + 3) * ((m : ℚ) + 2) * ((m + 1).factorial : ℚ) := by
     rw [show m + 3 = (m + 2) + 1 by omega, Nat.factorial_succ,

@@ -599,50 +599,47 @@ open PowerSeries
 
 private lemma recurrence (n : ℕ) (hn : 19 < n) : (a n : ℚ) = -a (n - 1) + a (n - 3) + a (n - 4) + 256 * a (n - 8) + 256 * a (n - 9) - 256 * a (n - 11) - 256 * a (n - 12) := rec0 n (by omega)
 
-private lemma v0 : (a 0 : ℚ) = 1 := by exact_mod_cast (show a 0 = 1 by rw [a_eq, A_Al 0 (by norm_num)]; rfl)
-private lemma v1 : (a 1 : ℚ) = 1 := by exact_mod_cast (show a 1 = 1 by rw [a_eq, A_Al 1 (by norm_num)]; rfl)
-private lemma v2 : (a 2 : ℚ) = 7 := by exact_mod_cast (show a 2 = 7 by rw [a_eq, A_Al 2 (by norm_num)]; rfl)
-private lemma v3 : (a 3 : ℚ) = 4 := by exact_mod_cast (show a 3 = 4 by rw [a_eq, A_Al 3 (by norm_num)]; rfl)
-private lemma v4 : (a 4 : ℚ) = 29 := by exact_mod_cast (show a 4 = 29 by rw [a_eq, A_Al 4 (by norm_num)]; rfl)
-private lemma v5 : (a 5 : ℚ) = 23 := by exact_mod_cast (show a 5 = 23 by rw [a_eq, A_Al 5 (by norm_num)]; rfl)
-private lemma v6 : (a 6 : ℚ) = 116 := by exact_mod_cast (show a 6 = 116 by rw [a_eq, A_Al 6 (by norm_num)]; rfl)
-private lemma v7 : (a 7 : ℚ) = 85 := by exact_mod_cast (show a 7 = 85 by rw [a_eq, A_Al 7 (by norm_num)]; rfl)
-private lemma v8 : (a 8 : ℚ) = 471 := by exact_mod_cast (show a 8 = 471 by rw [a_eq, A_Al 8 (by norm_num)]; rfl)
-private lemma v9 : (a 9 : ℚ) = 372 := by exact_mod_cast (show a 9 = 372 by rw [a_eq, A_Al 9 (by norm_num)]; rfl)
-private lemma v10 : (a 10 : ℚ) = 1877 := by exact_mod_cast (show a 10 = 1877 by rw [a_eq, A_Al 10 (by norm_num)]; rfl)
-private lemma v11 : (a 11 : ℚ) = 1399 := by exact_mod_cast (show a 11 = 1399 by rw [a_eq, A_Al 11 (by norm_num)]; rfl)
-private lemma v12 : (a 12 : ℚ) = 7508 := by exact_mod_cast (show a 12 = 7508 by rw [a_eq, A_Al 12 (by norm_num)]; rfl)
-private lemma v13 : (a 13 : ℚ) = 6005 := by exact_mod_cast (show a 13 = 6005 by rw [a_eq, A_Al 13 (by norm_num)]; rfl)
-private lemma v14 : (a 14 : ℚ) = 30039 := by exact_mod_cast (show a 14 = 30039 by rw [a_eq, A_Al 14 (by norm_num)]; rfl)
-private lemma v15 : (a 15 : ℚ) = 22388 := by exact_mod_cast (show a 15 = 22388 by rw [a_eq, A_Al 15 (by norm_num)]; rfl)
-private lemma v16 : (a 16 : ℚ) = 120149 := by exact_mod_cast (show a 16 = 120149 by rw [a_eq, A_Al 16 (by norm_num)]; rfl)
-private lemma v17 : (a 17 : ℚ) = 95607 := by exact_mod_cast (show a 17 = 95607 by rw [a_eq, A_Al 17 (by norm_num)]; rfl)
-private lemma v18 : (a 18 : ℚ) = 480596 := by exact_mod_cast (show a 18 = 480596 by rw [a_eq, A_Al 18 (by norm_num)]; rfl)
-private lemma v19 : (a 19 : ℚ) = 357749 := by exact_mod_cast (show a 19 = 357749 by rw [a_eq, A_Al 19 (by norm_num)]; rfl)
 
-private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 20) : ℚ) + (1 : ℚ) * (a (m + 19) : ℚ) + (-1 : ℚ) * (a (m + 17) : ℚ) + (-1 : ℚ) * (a (m + 16) : ℚ) + (-256 : ℚ) * (a (m + 12) : ℚ) + (-256 : ℚ) * (a (m + 11) : ℚ) + (256 : ℚ) * (a (m + 9) : ℚ) + (256 : ℚ) * (a (m + 8) : ℚ) = 0 := by
+private lemma hr (m : ℕ) : (a (m + 20) : ℚ) = -a (m + 19) + a (m + 17) + a (m + 16) + 256 * a (m + 12) + 256 * a (m + 11) - 256 * a (m + 9) - 256 * a (m + 8) := by
   have h := recurrence (m + 20) (by omega)
-  rw [show m + 20 - 1 = m + 19 by omega, show m + 20 - 3 = m + 17 by omega, show m + 20 - 4 = m + 16 by omega, show m + 20 - 8 = m + 12 by omega, show m + 20 - 9 = m + 11 by omega, show m + 20 - 11 = m + 9 by omega, show m + 20 - 12 = m + 8 by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 set_option maxHeartbeats 0 in
 private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * (256 * X ^ 12 + 256 * X ^ 11 - 256 * X ^ 9 - 256 * X ^ 8 - X ^ 4 - X ^ 3 + X + 1 : PowerSeries ℚ) = -512 * X ^ 19 - 512 * X ^ 18 - 512 * X ^ 17 + 512 * X ^ 15 + 128 * X ^ 12 + 160 * X ^ 11 + 192 * X ^ 9 + 248 * X ^ 8 + 168 * X ^ 7 + 128 * X ^ 6 + 44 * X ^ 5 + 31 * X ^ 4 + 10 * X ^ 3 + 8 * X ^ 2 + 2 * X + 1 := by
-  have el : ∀ S : PowerSeries ℚ, S * (256 * X ^ 12 + 256 * X ^ 11 - 256 * X ^ 9 - 256 * X ^ 8 - X ^ 4 - X ^ 3 + X + 1 : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (1 : ℚ) * (S * X ^ 1) + PowerSeries.C (-1 : ℚ) * (S * X ^ 3) + PowerSeries.C (-1 : ℚ) * (S * X ^ 4) + PowerSeries.C (-256 : ℚ) * (S * X ^ 8) + PowerSeries.C (-256 : ℚ) * (S * X ^ 9) + PowerSeries.C (256 : ℚ) * (S * X ^ 11) + PowerSeries.C (256 : ℚ) * (S * X ^ 12) := by
-    intro S
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  have er : (-512 * X ^ 19 - 512 * X ^ 18 - 512 * X ^ 17 + 512 * X ^ 15 + 128 * X ^ 12 + 160 * X ^ 11 + 192 * X ^ 9 + 248 * X ^ 8 + 168 * X ^ 7 + 128 * X ^ 6 + 44 * X ^ 5 + 31 * X ^ 4 + 10 * X ^ 3 + 8 * X ^ 2 + 2 * X + 1 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (2 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (8 : ℚ) + (X ^ 3 : PowerSeries ℚ) * PowerSeries.C (10 : ℚ) + (X ^ 4 : PowerSeries ℚ) * PowerSeries.C (31 : ℚ) + (X ^ 5 : PowerSeries ℚ) * PowerSeries.C (44 : ℚ) + (X ^ 6 : PowerSeries ℚ) * PowerSeries.C (128 : ℚ) + (X ^ 7 : PowerSeries ℚ) * PowerSeries.C (168 : ℚ) + (X ^ 8 : PowerSeries ℚ) * PowerSeries.C (248 : ℚ) + (X ^ 9 : PowerSeries ℚ) * PowerSeries.C (192 : ℚ) + (X ^ 11 : PowerSeries ℚ) * PowerSeries.C (160 : ℚ) + (X ^ 12 : PowerSeries ℚ) * PowerSeries.C (128 : ℚ) + (X ^ 15 : PowerSeries ℚ) * PowerSeries.C (512 : ℚ) + (X ^ 17 : PowerSeries ℚ) * PowerSeries.C (-512 : ℚ) + (X ^ 18 : PowerSeries ℚ) * PowerSeries.C (-512 : ℚ) + (X ^ 19 : PowerSeries ℚ) * PowerSeries.C (-512 : ℚ) := by
-    simp only [map_neg, map_one, map_ofNat]
-    ring
-  rw [el, er]
-  ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-  rcases Nat.lt_or_ge n 20 with h | h
-  · interval_cases n <;> norm_num [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16, v17, v18, v19]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 20 := ⟨n - 20, by omega⟩
-    have hr := recD m
-    simp
-    linarith
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : PowerSeries ℚ), PowerSeries.coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * PowerSeries.coeff k p :=
+    fun c _ k p => by rw [← map_ofNat PowerSeries.C, PowerSeries.coeff_C_mul]
+  obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19⟩ : (a 0 : ℚ) = 1 ∧ (a 1 : ℚ) = 1 ∧ (a 2 : ℚ) = 7 ∧ (a 3 : ℚ) = 4 ∧ (a 4 : ℚ) = 29 ∧ (a 5 : ℚ) = 23 ∧ (a 6 : ℚ) = 116 ∧ (a 7 : ℚ) = 85 ∧ (a 8 : ℚ) = 471 ∧ (a 9 : ℚ) = 372 ∧ (a 10 : ℚ) = 1877 ∧ (a 11 : ℚ) = 1399 ∧ (a 12 : ℚ) = 7508 ∧ (a 13 : ℚ) = 6005 ∧ (a 14 : ℚ) = 30039 ∧ (a 15 : ℚ) = 22388 ∧ (a 16 : ℚ) = 120149 ∧ (a 17 : ℚ) = 95607 ∧ (a 18 : ℚ) = 480596 ∧ (a 19 : ℚ) = 357749 := by
+    exact_mod_cast (show a 0 = 1 ∧ a 1 = 1 ∧ a 2 = 7 ∧ a 3 = 4 ∧ a 4 = 29 ∧ a 5 = 23 ∧ a 6 = 116 ∧ a 7 = 85 ∧ a 8 = 471 ∧ a 9 = 372 ∧ a 10 = 1877 ∧ a 11 = 1399 ∧ a 12 = 7508 ∧ a 13 = 6005 ∧ a 14 = 30039 ∧ a 15 = 22388 ∧ a 16 = 120149 ∧ a 17 = 95607 ∧ a 18 = 480596 ∧ a 19 = 357749 by
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      · rw [a_eq, A_Al 0 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 1 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 2 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 3 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 4 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 5 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 6 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 7 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 8 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 9 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 10 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 11 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 12 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 13 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 14 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 15 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 16 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 17 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 18 (by norm_num)]; rfl
+      · rw [a_eq, A_Al 19 (by norm_num)]; rfl)
+  ext k
+  rw [show ∀ g : PowerSeries ℚ, g * (256 * X ^ 12 + 256 * X ^ 11 - 256 * X ^ 9 - 256 * X ^ 8 - X ^ 4 - X ^ 3 + X + 1 : PowerSeries ℚ) = g + (g * X ^ 1) - (g * X ^ 3) - (g * X ^ 4) - 256 * (g * X ^ 8) - 256 * (g * X ^ 9) + 256 * (g * X ^ 11) + 256 * (g * X ^ 12) by intro; ring]
+  rcases Nat.lt_or_ge k 20 with h | h
+  · interval_cases k <;> simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13, h14, h15, h16, h17, h18, h19, hr,
+      -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
+  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 20 := ⟨k - 20, by omega⟩
+    simp [e, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_X, hr,
+      -PowerSeries.coeff_zero_eq_constantCoeff] <;> (try norm_num) <;> ring
 
 end OMA.Helpers_oeis_a281750
 

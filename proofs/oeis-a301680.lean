@@ -12,8 +12,6 @@ only uses that `b` has period 7.
 
 open PowerSeries
 
-namespace OMA.A301680proof
-
 open OMA.S_oeis_a301680
 
 theorem b_period (k : ℕ) : b (k + 7) = b k := by
@@ -58,7 +56,7 @@ theorem mk_mul :
     push_cast
     ring
 
-theorem a301680 : type_of% @OMA.S_oeis_a301680.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a301680.main := by
   intro n hn
   have hD : constantCoeff (X ^ 8 - X ^ 7 - X + 1 : ℚ⟦X⟧) ≠ 0 := by simp
   have key : (1 + 3 * X + 5 * X ^ 2 + 6 * X ^ 3 + 5 * X ^ 4 + 6 * X ^ 5 + 6 * X ^ 6 + 3 * X ^ 7 +
@@ -67,7 +65,3 @@ theorem a301680 : type_of% @OMA.S_oeis_a301680.main := by
   unfold a
   rw [key, coeff_mk, f_large n hn]
   ring
-
-end OMA.A301680proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a301680.main := OMA.A301680proof.a301680

@@ -316,109 +316,25 @@ def t2L : List (List (List ℕ)) :=
     [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [925, 0, 0, 925, 0, 925, 0, 0, 0, 925, 1345, 0], [925, 925, 0, 0, 925, 0, 925, 0, 0, 0, 1345, 0], [0, 925, 0, 0, 0, 925, 0, 925, 0, 0, 1345, 925], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 925, 925, 0, 0, 0, 925, 0, 1345, 925], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 925, 925, 925, 925, 1345, 0]],
     [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], [0, 925, 0, 0, 0, 925, 0, 925, 0, 0, 925, 1345], [0, 925, 925, 0, 0, 0, 925, 0, 925, 0, 0, 1345], [0, 0, 925, 925, 0, 0, 0, 925, 0, 925, 0, 1345], [0, 0, 0, 925, 925, 0, 0, 0, 925, 0, 925, 1345], [0, 0, 0, 0, 925, 925, 925, 0, 0, 925, 0, 1345], [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]]]
 
-lemma W1_0 (y z : Fin 12) : W 1 (0, y, z) = tb t1L (0, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_1 (y z : Fin 12) : W 1 (1, y, z) = tb t1L (1, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_2 (y z : Fin 12) : W 1 (2, y, z) = tb t1L (2, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_3 (y z : Fin 12) : W 1 (3, y, z) = tb t1L (3, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_4 (y z : Fin 12) : W 1 (4, y, z) = tb t1L (4, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_5 (y z : Fin 12) : W 1 (5, y, z) = tb t1L (5, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_6 (y z : Fin 12) : W 1 (6, y, z) = tb t1L (6, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_7 (y z : Fin 12) : W 1 (7, y, z) = tb t1L (7, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_8 (y z : Fin 12) : W 1 (8, y, z) = tb t1L (8, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_9 (y z : Fin 12) : W 1 (9, y, z) = tb t1L (9, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_10 (y z : Fin 12) : W 1 (10, y, z) = tb t1L (10, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
-lemma W1_11 (y z : Fin 12) : W 1 (11, y, z) = tb t1L (11, y, z) := by
-  rw [W_succ']; simp only [W_zero]; revert y z; decide +kernel
-
+set_option maxHeartbeats 4000000 in
 lemma W1 (s : S) : W 1 s = tb t1L s := by
   obtain ⟨x, y, z⟩ := s
   fin_cases x
-  · exact W1_0 y z
-  · exact W1_1 y z
-  · exact W1_2 y z
-  · exact W1_3 y z
-  · exact W1_4 y z
-  · exact W1_5 y z
-  · exact W1_6 y z
-  · exact W1_7 y z
-  · exact W1_8 y z
-  · exact W1_9 y z
-  · exact W1_10 y z
-  · exact W1_11 y z
+  all_goals
+    rw [W_succ']
+    simp only [W_zero]
+    revert y z
+    decide +kernel
 
-lemma W2_0 (y z : Fin 12) : W 2 (0, y, z) = tb t2L (0, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_1 (y z : Fin 12) : W 2 (1, y, z) = tb t2L (1, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_2 (y z : Fin 12) : W 2 (2, y, z) = tb t2L (2, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_3 (y z : Fin 12) : W 2 (3, y, z) = tb t2L (3, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_4 (y z : Fin 12) : W 2 (4, y, z) = tb t2L (4, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_5 (y z : Fin 12) : W 2 (5, y, z) = tb t2L (5, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_6 (y z : Fin 12) : W 2 (6, y, z) = tb t2L (6, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_7 (y z : Fin 12) : W 2 (7, y, z) = tb t2L (7, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_8 (y z : Fin 12) : W 2 (8, y, z) = tb t2L (8, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_9 (y z : Fin 12) : W 2 (9, y, z) = tb t2L (9, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_10 (y z : Fin 12) : W 2 (10, y, z) = tb t2L (10, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
-lemma W2_11 (y z : Fin 12) : W 2 (11, y, z) = tb t2L (11, y, z) := by
-  rw [W_succ']; simp only [W1]; revert y z; decide +kernel
-
+set_option maxHeartbeats 4000000 in
 lemma W2 (s : S) : W 2 s = tb t2L s := by
   obtain ⟨x, y, z⟩ := s
   fin_cases x
-  · exact W2_0 y z
-  · exact W2_1 y z
-  · exact W2_2 y z
-  · exact W2_3 y z
-  · exact W2_4 y z
-  · exact W2_5 y z
-  · exact W2_6 y z
-  · exact W2_7 y z
-  · exact W2_8 y z
-  · exact W2_9 y z
-  · exact W2_10 y z
-  · exact W2_11 y z
+  all_goals
+    rw [W_succ']
+    simp only [W1]
+    revert y z
+    decide +kernel
 
 lemma Wrec0 (s : S) : W 2 s + 90 * W 0 s = 35 * W 1 s := by
   rw [W2, W1, W_zero]; revert s; decide +kernel

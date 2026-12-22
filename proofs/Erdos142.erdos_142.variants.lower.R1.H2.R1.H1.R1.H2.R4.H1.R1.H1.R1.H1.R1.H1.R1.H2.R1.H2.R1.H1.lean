@@ -84,14 +84,14 @@ namespace Erdos3
 
 open scoped BigOperators
 
-structure FiniteProbabilityWeights (Ω : Type*) [Fintype Ω] where
+structure q1 (Ω : Type*) [Fintype Ω] where
   weight : Ω → ℝ
   nonneg : ∀ x, 0 ≤ weight x
   total : ∑ x, weight x = 1
 
-namespace FiniteProbabilityWeights
+namespace q1
 
-variable {Ω : Type*} [Fintype Ω] (p : FiniteProbabilityWeights Ω)
+variable {Ω : Type*} [Fintype Ω] (p : q1 Ω)
 
 noncomputable def mean (f : Ω → ℝ) : ℝ := ∑ x, p.weight x * f x
 
@@ -117,7 +117,7 @@ theorem mean_square_le (f : Ω → ℝ) : (p.mean f) ^ 2 ≤ p.mean (fun x => f 
   have h := p.mean_mul_sq_le f (fun _ => 1)
   simpa only [mul_one, one_pow, p.mean_const] using h
 
-end FiniteProbabilityWeights
+end q1
 
 end Erdos3
 
@@ -131,14 +131,14 @@ namespace OAI
 
 section
 
-namespace Erdos3.FiniteProbabilityWeights
+namespace Erdos3.q1
 
 open scoped BigOperators
 
 variable {J : Type*} [Fintype J] [DecidableEq J] {Ω : J → Type*} [∀ j, Fintype (Ω j)]
 
-noncomputable def pi (p : ∀ j, FiniteProbabilityWeights (Ω j)) :
-    FiniteProbabilityWeights (∀ j, Ω j) := by
+noncomputable def pi (p : ∀ j, q1 (Ω j)) :
+    q1 (∀ j, Ω j) := by
   classical
   exact {
     weight := fun x => ∏ j, (p j).weight (x j)
@@ -149,7 +149,7 @@ noncomputable def pi (p : ∀ j, FiniteProbabilityWeights (Ω j)) :
         _ = ∏ _j : J, (1 : ℝ) := Finset.prod_congr rfl (fun j _ => (p j).total)
         _ = 1 := by simp }
 
-end Erdos3.FiniteProbabilityWeights
+end Erdos3.q1
 
 end
 
@@ -161,11 +161,11 @@ namespace OAI
 
 section
 
-namespace Erdos3.FiniteProbabilityWeights
+namespace Erdos3.q1
 
 open scoped BigOperators
 
-noncomputable def uniform (Ω : Type*) [Fintype Ω] [Nonempty Ω] : FiniteProbabilityWeights Ω where
+noncomputable def uniform (Ω : Type*) [Fintype Ω] [Nonempty Ω] : q1 Ω where
   weight _ := (Fintype.card Ω : ℝ)⁻¹
   nonneg _ := by positivity
   total := by
@@ -177,18 +177,18 @@ theorem uniform_mean {Ω : Type*} [Fintype Ω] [Nonempty Ω] (f : Ω → ℝ) :
   simp only [mean, uniform, ← Finset.mul_sum, Fintype.expect_eq_sum_div_card, div_eq_mul_inv]
   exact mul_comm _ _
 
-end Erdos3.FiniteProbabilityWeights
+end Erdos3.q1
 
 end
 
 section
 
-namespace Erdos3.FiniteProbabilityWeights
+namespace Erdos3.q1
 
 open scoped BigOperators
 
 theorem mean_pi_product {J : Type*} [Fintype J] [DecidableEq J]
-    {Ω : J → Type*} [∀ j, Fintype (Ω j)] (p : ∀ j, FiniteProbabilityWeights (Ω j))
+    {Ω : J → Type*} [∀ j, Fintype (Ω j)] (p : ∀ j, q1 (Ω j))
     (v : ∀ j, Ω j → ℝ) :
     (pi p).mean (fun x => ∏ j, v j (x j)) = ∏ j, (p j).mean (v j) := by
   classical
@@ -197,7 +197,7 @@ theorem mean_pi_product {J : Type*} [Fintype J] [DecidableEq J]
   simp_rw [← Finset.prod_mul_distrib]
   exact (Fintype.prod_sum (fun j (x : Ω j) => (p j).weight x * v j x)).symm
 
-end Erdos3.FiniteProbabilityWeights
+end Erdos3.q1
 
 end
 
@@ -209,17 +209,17 @@ namespace OAI
 
 section
 
-namespace Erdos3.FiniteProbabilityWeights
+namespace Erdos3.q1
 
 open scoped BigOperators
 
 noncomputable def ofPositiveWeights {X : Type*} [Fintype X] (w : X → ℝ)
-    (hw : ∀ x, 0 ≤ w x) (hmass : 0 < ∑ x, w x) : FiniteProbabilityWeights X where
+    (hw : ∀ x, 0 ≤ w x) (hmass : 0 < ∑ x, w x) : q1 X where
   weight x := w x / ∑ y, w y
   nonneg x := div_nonneg (hw x) hmass.le
   total := by rw [← Finset.sum_div, div_self hmass.ne']
 
-end Erdos3.FiniteProbabilityWeights
+end Erdos3.q1
 
 end
 
@@ -235,7 +235,7 @@ namespace Erdos3
 
 open scoped BigOperators Classical
 
-theorem expect_prod_split {X Y M : Type*} [Fintype X] [Fintype Y]
+theorem q4 {X Y M : Type*} [Fintype X] [Fintype Y]
     [AddCommMonoid M] [Module ℚ≥0 M] (F : X × Y → M) :
     (𝔼 p, F p) = 𝔼 x, 𝔼 y, F (x,y) := by
   simpa using (Finset.expect_product' (Finset.univ : Finset X)
@@ -253,24 +253,24 @@ namespace OAI
 
 section
 
-namespace Erdos3.FiniteProbabilityWeights
+namespace Erdos3.q1
 
 open scoped BigOperators Classical
 
-noncomputable def reweightPositive {X : Type*} [Fintype X] (p : FiniteProbabilityWeights X)
-    (w : X → ℝ) (hw : ∀ x, 0 ≤ w x) (hm : 0 < p.mean w) : FiniteProbabilityWeights X :=
+noncomputable def reweightPositive {X : Type*} [Fintype X] (p : q1 X)
+    (w : X → ℝ) (hw : ∀ x, 0 ≤ w x) (hm : 0 < p.mean w) : q1 X :=
   ofPositiveWeights (fun x => p.weight x * w x) (fun x => mul_nonneg (p.nonneg x) (hw x)) hm
 
-theorem reweightPositive_weight {X : Type*} [Fintype X] (p : FiniteProbabilityWeights X)
+theorem reweightPositive_weight {X : Type*} [Fintype X] (p : q1 X)
     (w : X → ℝ) (hw : ∀ x, 0 ≤ w x) (hm : 0 < p.mean w) (x : X) :
     (p.reweightPositive w hw hm).weight x = p.weight x * w x / p.mean w := rfl
 
-theorem reweightPositive_mean {X : Type*} [Fintype X] (p : FiniteProbabilityWeights X)
+theorem reweightPositive_mean {X : Type*} [Fintype X] (p : q1 X)
     (w : X → ℝ) (hw : ∀ x, 0 ≤ w x) (hm : 0 < p.mean w) (f : X → ℝ) :
     (p.reweightPositive w hw hm).mean f = p.mean (fun x => w x * f x) / p.mean w := by
   simp only [mean, reweightPositive_weight, div_mul_eq_mul_div, mul_assoc, Finset.sum_div]
 
-end Erdos3.FiniteProbabilityWeights
+end Erdos3.q1
 
 end
 
@@ -286,16 +286,16 @@ namespace Erdos3
 
 open scoped BigOperators
 
-namespace FiniteProbabilityWeights
+namespace q1
 
-theorem mean_finset_expect {X Z : Type*} [Fintype Z] (p : FiniteProbabilityWeights Z)
+theorem mean_finset_expect {X Z : Type*} [Fintype Z] (p : q1 Z)
     (A : Finset X) (f : Z → X → ℝ) :
     p.mean (fun z => 𝔼 x ∈ A, f z x) = 𝔼 x ∈ A, p.mean (fun z => f z x) := by
   unfold mean
   simp_rw [Finset.mul_expect]
   exact (Finset.expect_sum_comm _ _ _).symm
 
-end FiniteProbabilityWeights
+end q1
 end Erdos3
 
 end
@@ -352,43 +352,43 @@ namespace Erdos3
 
 open scoped BigOperators
 
-noncomputable def countingFeature (b t : ℝ) (sigma : Bool) (u : ℝ) : ℝ :=
+noncomputable def q7 (b t : ℝ) (sigma : Bool) (u : ℝ) : ℝ :=
   1 + (b + if sigma then t else -t) * (u - 1)
 
-noncomputable def countingKernel (b u v : ℝ) : ℝ :=
+noncomputable def q13 (b u v : ℝ) : ℝ :=
   1 + b * (u + v - 2) + (2 * b ^ 2 - b) * (u - 1) * (v - 1)
 
 noncomputable def positiveCountingKernel (b u v : ℝ) : ℝ := 1 - b + b * u * v
 
 theorem countingFeature_pair (b t r u v : ℝ) :
-    (𝔼 sigma : Bool, countingFeature b t sigma u * countingFeature b r sigma v) =
+    (𝔼 sigma : Bool, q7 b t sigma u * q7 b r sigma v) =
       1 + b * (u + v - 2) + (b ^ 2 + t * r) * (u - 1) * (v - 1) := by
   rw [Fintype.expect_eq_sum_div_card]
-  norm_num [countingFeature]
+  norm_num [q7]
   ring
 
 theorem countingFeature_opposite {b t : ℝ} (ht : t ^ 2 = b * (1 - b)) (u v : ℝ) :
-    (𝔼 sigma : Bool, countingFeature b t sigma u * countingFeature b (-t) sigma v) =
-      countingKernel b u v := by
+    (𝔼 sigma : Bool, q7 b t sigma u * q7 b (-t) sigma v) =
+      q13 b u v := by
   have hc : b ^ 2 + t * (-t) = 2 * b ^ 2 - b := by nlinarith
   rw [countingFeature_pair, hc]
   rfl
 
 theorem countingFeature_same {b t : ℝ} (ht : t ^ 2 = b * (1 - b)) (u v : ℝ) :
-    (𝔼 sigma : Bool, countingFeature b t sigma u * countingFeature b t sigma v) =
+    (𝔼 sigma : Bool, q7 b t sigma u * q7 b t sigma v) =
       positiveCountingKernel b u v := by
   have hc : b ^ 2 + t * t = b := by nlinarith
   rw [countingFeature_pair, hc]
   unfold positiveCountingKernel
   ring
 
-theorem countingKernel_one (u v : ℝ) : countingKernel 1 u v = u * v := by
-  unfold countingKernel
+theorem countingKernel_one (u v : ℝ) : q13 1 u v = u * v := by
+  unfold q13
   ring
 
 theorem countingKernel_quarter (u v : ℝ) :
-    countingKernel (1 / 4) u v = 3 / 8 + (3 / 8) * u + (3 / 8) * v - (1 / 8) * u * v := by
-  unfold countingKernel
+    q13 (1 / 4) u v = 3 / 8 + (3 / 8) * u + (3 / 8) * v - (1 / 8) * u * v := by
+  unfold q13
   ring
 
 end Erdos3
@@ -401,33 +401,33 @@ namespace Erdos3
 
 open scoped BigOperators
 
-noncomputable def countingFeatureProduct {I X : Type*} [Fintype I] [DecidableEq I]
+noncomputable def q3 {I X : Type*} [Fintype I] [DecidableEq I]
     (b t : ℝ) (f : I → X → ℝ) (sigma : I → Bool) (x : X) : ℝ :=
-  ∏ i, countingFeature b t (sigma i) (f i x)
+  ∏ i, q7 b t (sigma i) (f i x)
 
-noncomputable def countingKernelProductAverage {I X Y : Type*}
+noncomputable def q2 {I X Y : Type*}
     [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y] (b : ℝ) (f : I → X → ℝ) (g : I → Y → ℝ) : ℝ :=
-  𝔼 x, 𝔼 y, ∏ i, countingKernel b (f i x) (g i y)
+  𝔼 x, 𝔼 y, ∏ i, q13 b (f i x) (g i y)
 
-noncomputable def positiveKernelGram {I X : Type*} [Fintype I] [DecidableEq I] [Fintype X]
+noncomputable def q9 {I X : Type*} [Fintype I] [DecidableEq I] [Fintype X]
     (b : ℝ) (f : I → X → ℝ) : ℝ := 𝔼 x, 𝔼 y, ∏ i, positiveCountingKernel b (f i x) (f i y)
 
 theorem countingFeatureProduct_pair {I X Y : Type*} [Fintype I] [DecidableEq I]
     (b t r : ℝ) (f : I → X → ℝ) (g : I → Y → ℝ) (x : X) (y : Y) :
-    (𝔼 sigma : I → Bool, countingFeatureProduct b t f sigma x * countingFeatureProduct b r g sigma y) =
-      ∏ i, (𝔼 sigma : Bool, countingFeature b t sigma (f i x) * countingFeature b r sigma (g i y)) := by
+    (𝔼 sigma : I → Bool, q3 b t f sigma x * q3 b r g sigma y) =
+      ∏ i, (𝔼 sigma : Bool, q7 b t sigma (f i x) * q7 b r sigma (g i y)) := by
   classical
-  simp only [countingFeatureProduct, ← Finset.prod_mul_distrib]
-  exact (FixedDensity.prod_mean (fun i sigma => countingFeature b t sigma (f i x) *
-    countingFeature b r sigma (g i y))).symm
+  simp only [q3, ← Finset.prod_mul_distrib]
+  exact (FixedDensity.prod_mean (fun i sigma => q7 b t sigma (f i x) *
+    q7 b r sigma (g i y))).symm
 
 theorem countingFeatureProduct_mean_pair {I X Y : Type*}
     [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y] (b t r : ℝ)
     (f : I → X → ℝ) (g : I → Y → ℝ) :
-    (𝔼 sigma : I → Bool, (𝔼 x, countingFeatureProduct b t f sigma x) *
-      (𝔼 y, countingFeatureProduct b r g sigma y)) =
+    (𝔼 sigma : I → Bool, (𝔼 x, q3 b t f sigma x) *
+      (𝔼 y, q3 b r g sigma y)) =
       𝔼 x, 𝔼 y, ∏ i, (𝔼 sigma : Bool,
-        countingFeature b t sigma (f i x) * countingFeature b r sigma (g i y)) := by
+        q7 b t sigma (f i x) * q7 b r sigma (g i y)) := by
   simp_rw [Finset.expect_mul_expect]
   rw [Finset.expect_comm]
   apply Finset.expect_congr rfl
@@ -440,20 +440,20 @@ theorem countingFeatureProduct_mean_pair {I X Y : Type*}
 theorem countingKernelProductAverage_factorization {I X Y : Type*}
     [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y] {b t : ℝ} (ht : t ^ 2 = b * (1 - b))
     (f : I → X → ℝ) (g : I → Y → ℝ) :
-    countingKernelProductAverage b f g =
-      𝔼 sigma : I → Bool, (𝔼 x, countingFeatureProduct b t f sigma x) *
-        (𝔼 y, countingFeatureProduct b (-t) g sigma y) := by
-  simpa only [countingFeature_opposite ht, countingKernelProductAverage] using
+    q2 b f g =
+      𝔼 sigma : I → Bool, (𝔼 x, q3 b t f sigma x) *
+        (𝔼 y, q3 b (-t) g sigma y) := by
+  simpa only [countingFeature_opposite ht, q2] using
     (countingFeatureProduct_mean_pair b t (-t) f g).symm
 
 theorem countingFeatureProduct_square {I X : Type*} [Fintype I] [DecidableEq I] [Fintype X]
     {b t : ℝ} (ht : t ^ 2 = b * (1 - b)) (f : I → X → ℝ) :
-    (𝔼 sigma : I → Bool, (𝔼 x, countingFeatureProduct b t f sigma x) ^ 2) = positiveKernelGram b f := by
-  simpa only [pow_two, countingFeature_same ht, positiveKernelGram] using
+    (𝔼 sigma : I → Bool, (𝔼 x, q3 b t f sigma x) ^ 2) = q9 b f := by
+  simpa only [pow_two, countingFeature_same ht, q9] using
     countingFeatureProduct_mean_pair b t t f f
 
 theorem positiveKernelGram_nonneg {I X : Type*} [Fintype I] [DecidableEq I] [Fintype X]
-    {b : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (f : I → X → ℝ) : 0 ≤ positiveKernelGram b f := by
+    {b : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (f : I → X → ℝ) : 0 ≤ q9 b f := by
   rw [← countingFeatureProduct_square (Real.sq_sqrt (mul_nonneg hb (sub_nonneg.mpr hb1))) f]
   exact Finset.expect_nonneg (fun _ _ => sq_nonneg _)
 
@@ -468,20 +468,20 @@ namespace Erdos3
 open scoped BigOperators
 
 noncomputable def countingBernoulli {b : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) :
-    FiniteProbabilityWeights Bool where
+    q1 Bool where
   weight sigma := if sigma then b else 1 - b
   nonneg sigma := by cases sigma <;> simp <;> linarith
   total := by simp
 
 theorem countingBernoulli_mean {b : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (u : ℝ) :
     (countingBernoulli hb hb1).mean (fun sigma => if sigma then u else 1) = 1 - b + b * u := by
-  simpa [FiniteProbabilityWeights.mean, countingBernoulli] using add_comm (b * u) (1 - b)
+  simpa [q1.mean, countingBernoulli] using add_comm (b * u) (1 - b)
 
 theorem countingBernoulli_product {I : Type*} [Fintype I] [DecidableEq I]
     {b : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (u : I → ℝ) :
-    (FiniteProbabilityWeights.pi (fun _ : I => countingBernoulli hb hb1)).mean
+    (q1.pi (fun _ : I => countingBernoulli hb hb1)).mean
       (fun choice => ∏ i, if choice i then u i else 1) = ∏ i, (1 - b + b * u i) := by
-  rw [FiniteProbabilityWeights.mean_pi_product (fun _ : I => countingBernoulli hb hb1)
+  rw [q1.mean_pi_product (fun _ : I => countingBernoulli hb hb1)
     (fun i sigma => if sigma then u i else 1)]
   simp only [countingBernoulli_mean]
 
@@ -499,21 +499,21 @@ theorem countingKernelProductAverage_outer_sq_le {I X Y Z : Type*}
     [Fintype I] [DecidableEq I] [Fintype X] [Fintype Y] [Fintype Z]
     {b : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1)
     (f : Z → I → X → ℝ) (g : Z → I → Y → ℝ) :
-    (𝔼 z, countingKernelProductAverage b (f z) (g z)) ^ 2 ≤
-      (𝔼 z, positiveKernelGram b (f z)) * (𝔼 z, positiveKernelGram b (g z)) := by
+    (𝔼 z, q2 b (f z) (g z)) ^ 2 ≤
+      (𝔼 z, q9 b (f z)) * (𝔼 z, q9 b (g z)) := by
   let t := Real.sqrt (b * (1 - b))
   have ht : t ^ 2 = b * (1 - b) := Real.sq_sqrt (mul_nonneg hb (sub_nonneg.mpr hb1))
   have hnt : (-t) ^ 2 = b * (1 - b) := by simpa only [neg_sq] using ht
-  let U : Z × (I → Bool) → ℝ := fun q => 𝔼 x, countingFeatureProduct b t (f q.1) q.2 x
-  let V : Z × (I → Bool) → ℝ := fun q => 𝔼 y, countingFeatureProduct b (-t) (g q.1) q.2 y
-  have hleft : (𝔼 q, U q * V q) = 𝔼 z, countingKernelProductAverage b (f z) (g z) := by
-    rw [expect_prod_split]
+  let U : Z × (I → Bool) → ℝ := fun q => 𝔼 x, q3 b t (f q.1) q.2 x
+  let V : Z × (I → Bool) → ℝ := fun q => 𝔼 y, q3 b (-t) (g q.1) q.2 y
+  have hleft : (𝔼 q, U q * V q) = 𝔼 z, q2 b (f z) (g z) := by
+    rw [q4]
     simp only [U, V, ← countingKernelProductAverage_factorization ht]
-  have hrightU : (𝔼 q, U q ^ 2) = 𝔼 z, positiveKernelGram b (f z) := by
-    rw [expect_prod_split]
+  have hrightU : (𝔼 q, U q ^ 2) = 𝔼 z, q9 b (f z) := by
+    rw [q4]
     simp only [U, countingFeatureProduct_square ht]
-  have hrightV : (𝔼 q, V q ^ 2) = 𝔼 z, positiveKernelGram b (g z) := by
-    rw [expect_prod_split]
+  have hrightV : (𝔼 q, V q ^ 2) = 𝔼 z, q9 b (g z) := by
+    rw [q4]
     simp only [V, countingFeatureProduct_square hnt]
   simpa only [hleft, hrightU, hrightV] using
     Finset.expect_mul_sq_le_sq_mul_sq Finset.univ U V
@@ -523,17 +523,17 @@ theorem mean_positiveKernelGram_le_of_boolean_products {I X Z : Type*}
     {b A : ℝ} (hb : 0 ≤ b) (hb1 : b ≤ 1) (f : Z → I → X → ℝ)
     (h : ∀ choice : I → Bool,
       (𝔼 z, 𝔼 x, 𝔼 y, ∏ i, if choice i then f z i x * f z i y else 1) ≤ A) :
-    (𝔼 z, positiveKernelGram b (f z)) ≤ A := by
+    (𝔼 z, q9 b (f z)) ≤ A := by
   classical
-  let p := FiniteProbabilityWeights.pi (fun _ : I => countingBernoulli hb hb1)
+  let p := q1.pi (fun _ : I => countingBernoulli hb hb1)
   have hpoint (z : Z) (x y : X) : (∏ i, positiveCountingKernel b (f z i x) (f z i y)) =
       p.mean (fun choice => ∏ i, if choice i then f z i x * f z i y else 1) := by
     simpa only [positiveCountingKernel, mul_assoc] using
       (countingBernoulli_product hb hb1 (fun i => f z i x * f z i y)).symm
   calc
-    (𝔼 z, positiveKernelGram b (f z)) =
+    (𝔼 z, q9 b (f z)) =
         p.mean (fun choice => 𝔼 z, 𝔼 x, 𝔼 y, ∏ i, if choice i then f z i x * f z i y else 1) := by
-      simp only [positiveKernelGram, hpoint, FiniteProbabilityWeights.mean_finset_expect]
+      simp only [q9, hpoint, q1.mean_finset_expect]
     _ ≤ p.mean (fun _ => A) := p.mean_mono h
     _ = A := p.mean_const A
 
@@ -545,13 +545,13 @@ theorem countingKernelProductAverage_outer_abs_le {I X Y Z : Type*}
       (𝔼 z, 𝔼 x, 𝔼 y, ∏ i, if choice i then f z i x * f z i y else 1) ≤ A)
     (hg : ∀ choice : I → Bool,
       (𝔼 z, 𝔼 x, 𝔼 y, ∏ i, if choice i then g z i x * g z i y else 1) ≤ A) :
-    |𝔼 z, countingKernelProductAverage b (f z) (g z)| ≤ A := by
+    |𝔼 z, q2 b (f z) (g z)| ≤ A := by
   have hsq := (countingKernelProductAverage_outer_sq_le hb hb1 f g).trans
     (mul_le_mul (mean_positiveKernelGram_le_of_boolean_products hb hb1 f hf)
       (mean_positiveKernelGram_le_of_boolean_products hb hb1 g hg)
       (Finset.expect_nonneg (fun z _ => positiveKernelGram_nonneg hb hb1 (g z))) hA)
-  nlinarith [sq_abs (𝔼 z, countingKernelProductAverage b (f z) (g z)),
-    abs_nonneg (𝔼 z, countingKernelProductAverage b (f z) (g z))]
+  nlinarith [sq_abs (𝔼 z, q2 b (f z) (g z)),
+    abs_nonneg (𝔼 z, q2 b (f z) (g z))]
 
 end Erdos3
 
@@ -690,7 +690,7 @@ theorem expect_two_slopes {R : Type*} [CommRing R] [Fintype R]
     apply Fintype.expect_equiv e
     intro q
     rfl
-  simpa only [expect_prod_split] using h
+  simpa only [q4] using h
 
 end Erdos3
 
@@ -702,8 +702,8 @@ namespace Erdos3
 
 open scoped BigOperators
 
-theorem FiniteProbabilityWeights.mean_pow_two_pow_le {X : Type*} [Fintype X]
-    (p : FiniteProbabilityWeights X) (n : ℕ) (f : X → ℝ) (hf : ∀ x, 0 ≤ f x) :
+theorem q1.mean_pow_two_pow_le {X : Type*} [Fintype X]
+    (p : q1 X) (n : ℕ) (f : X → ℝ) (hf : ∀ x, 0 ≤ f x) :
     p.mean f ^ (2 ^ n) ≤ p.mean (fun x => f x ^ (2 ^ n)) := by
   induction n with
   | zero => simp
@@ -734,14 +734,14 @@ theorem weighted_dyadic_holder {X : Type*} [Fintype X] [Nonempty X]
     simp only [hzero, zero_mul, Fintype.expect_const, abs_zero, zero_pow hq0]
     positivity
   · have hmpos : 0 < 𝔼 x, D x := lt_of_le_of_ne hmean (Ne.symm hm)
-    let p := FiniteProbabilityWeights.uniform X
-    have hpm : 0 < p.mean D := by simpa only [p, FiniteProbabilityWeights.uniform_mean] using hmpos
+    let p := q1.uniform X
+    have hpm : 0 < p.mean D := by simpa only [p, q1.uniform_mean] using hmpos
     let w := p.reweightPositive D hD hpm
     have hnorm := w.mean_pow_two_pow_le n (fun x => |F x|) (fun x => abs_nonneg _)
     have hnorm' : ((𝔼 x, D x * |F x|) / (𝔼 x, D x)) ^ (2 ^ n) ≤
         (𝔼 x, D x * |F x| ^ (2 ^ n)) / (𝔼 x, D x) := by
-      simpa only [w, FiniteProbabilityWeights.reweightPositive_mean, p,
-        FiniteProbabilityWeights.uniform_mean] using hnorm
+      simpa only [w, q1.reweightPositive_mean, p,
+        q1.uniform_mean] using hnorm
     rw [div_pow] at hnorm'
     have hweighted := (div_le_iff₀ (pow_pos hmpos (2 ^ n))).mp hnorm'
     have hfactor : (𝔼 x, D x) ^ (2 ^ n) = (𝔼 x, D x) ^ (2 ^ n - 1) * (𝔼 x, D x) := by
@@ -809,19 +809,19 @@ noncomputable def pivotRootFactor {R : Type*} [CommRing R] {l q : ℕ}
 noncomputable def pivotKernelFactor {R : Type*} [CommRing R] {l q : ℕ}
     (v : Fin l → R) (a b : R) (parameter : ℝ) (f g : R → ℝ)
     (z : Fin l → Fin q → R) (x d : R) : ℝ :=
-  ∏ beta : Fin l → Fin q, countingKernel parameter
+  ∏ beta : Fin l → Fin q, q13 parameter
     (f (pivotCellForm v a z x d beta)) (g (pivotCellForm v b z x d beta))
 
-noncomputable def pivotStageIntegrand {I R : Type*} [CommRing R] {l q : ℕ}
+noncomputable def q5 {I R : Type*} [CommRing R] {l q : ℕ}
     (v : Fin l → R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (parameter : ℝ) (f g : R → ℝ) (z : Fin l → Fin q → R) (x d : R) : ℝ :=
   (∏ i ∈ S, pivotGridFactor v (slopes i) (mu i) z x d) *
     pivotKernelFactor v a b parameter f g z x d
 
-noncomputable def pivotStageCount {I R : Type*} [CommRing R] [Fintype R] {l q : ℕ}
+noncomputable def q6 {I R : Type*} [CommRing R] [Fintype R] {l q : ℕ}
     (v : Fin l → R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (parameter : ℝ) (f g : R → ℝ) : ℝ :=
-  𝔼 z : Fin l → Fin q → R, 𝔼 x, 𝔼 d, pivotStageIntegrand v S slopes mu a b parameter f g z x d
+  𝔼 z : Fin l → Fin q → R, 𝔼 x, 𝔼 d, q5 v S slopes mu a b parameter f g z x d
 
 theorem pivotGridFactor_root {R : Type*} [CommRing R] {l q : ℕ}
     (v : Fin l → R) (slope : R) (f : R → ℝ) (z : Fin l → Fin q → R) (x d : R) :
@@ -872,7 +872,7 @@ theorem pivot_weighted_dyadic_step {R Z : Type*} [CommRing R] [Fintype R]
   let H' : Z × R → ℝ := fun u => 𝔼 d, H u.1 (u.2 - p * d) d
   have h := weighted_dyadic_holder (n + 1) D' H' hB (fun u => hD u.1 u.2) (fun u => hcap u.1 u.2)
   have hm (z : Z) := pivot_even_moment (2 ^ (n + 1)) heven p (H z)
-  simpa only [D', H', expect_prod_split, hchange, hm] using h
+  simpa only [D', H', q4, hchange, hm] using h
 
 end Erdos3
 
@@ -956,31 +956,31 @@ theorem pivotKernelFactor_cons {R : Type*} [CommRing R] {l q : ℕ}
 theorem pivotStageIntegrand_cons {I R : Type*} [CommRing R] {l q : ℕ}
     (v : Fin l → R) (pivot : R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (parameter : ℝ) (f g : R → ℝ) (z : Fin l → Fin q → R) (t : Fin q → R) (x d : R) :
-    pivotStageIntegrand (Fin.cons pivot v) S slopes mu a b parameter f g (Fin.cons t z) x d =
-      ∏ i : Fin q, pivotStageIntegrand v S slopes mu a b parameter f g z
+    q5 (Fin.cons pivot v) S slopes mu a b parameter f g (Fin.cons t z) x d =
+      ∏ i : Fin q, q5 v S slopes mu a b parameter f g z
         (x - pivot * t i) (d + t i) := by
-  simp only [pivotStageIntegrand, pivotGridFactor_cons, pivotKernelFactor_cons, Finset.prod_mul_distrib]
+  simp only [q5, pivotGridFactor_cons, pivotKernelFactor_cons, Finset.prod_mul_distrib]
   rw [Finset.prod_comm]
 
 theorem pivotStageIntegrand_peel {I R : Type*} [DecidableEq I] [CommRing R] {l q : ℕ}
     (v : Fin l → R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (parameter : ℝ) (f g : R → ℝ) (z : Fin l → Fin q → R) (x d : R)
     {i : I} (hi : i ∈ S) :
-    pivotStageIntegrand v S slopes mu a b parameter f g z x d =
+    q5 v S slopes mu a b parameter f g z x d =
       pivotRootFactor v (slopes i) (mu i) z (x + slopes i * d) *
-        pivotStageIntegrand v (S.erase i) slopes mu a b parameter f g z x d := by
-  unfold pivotStageIntegrand
+        q5 v (S.erase i) slopes mu a b parameter f g z x d := by
+  unfold q5
   rw [← Finset.mul_prod_erase S _ hi, pivotGridFactor_root]
   ring
 
 theorem pivotStageCount_cons {I R : Type*} [CommRing R] [Fintype R] {l q : ℕ}
     (v : Fin l → R) (pivot : R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (parameter : ℝ) (f g : R → ℝ) :
-    pivotStageCount (q := q) (Fin.cons pivot v) S slopes mu a b parameter f g =
+    q6 (q := q) (Fin.cons pivot v) S slopes mu a b parameter f g =
       𝔼 z : Fin l → Fin q → R, 𝔼 x, 𝔼 d, 𝔼 t : Fin q → R,
-        ∏ i : Fin q, pivotStageIntegrand v S slopes mu a b parameter f g z
+        ∏ i : Fin q, q5 v S slopes mu a b parameter f g z
           (x - pivot * t i) (d + t i) := by
-  rw [pivotStageCount, expect_fin_cons]
+  rw [q6, expect_fin_cons]
   simp only [pivotStageIntegrand_cons]
   rw [Finset.expect_comm]
   apply Finset.expect_congr rfl
@@ -1004,19 +1004,19 @@ theorem pivotStageCount_step {I R : Type*} [DecidableEq I] [CommRing R] [Fintype
     {l : ℕ} (n : ℕ) (v : Fin l → R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (parameter : ℝ) (f g : R → ℝ) {i : I} (hi : i ∈ S) {p : ℝ}
     (hmu : ∀ x, 0 ≤ mu i x ∧ mu i x ≤ Real.exp p) :
-    |pivotStageCount (q := 2 ^ (n + 1)) v S slopes mu a b parameter f g| ^ (2 ^ (n + 1)) ≤
+    |q6 (q := 2 ^ (n + 1)) v S slopes mu a b parameter f g| ^ (2 ^ (n + 1)) ≤
       (𝔼 z : Fin l → Fin (2 ^ (n + 1)) → R, 𝔼 w, pivotRootFactor v (slopes i) (mu i) z w) ^
         (2 ^ (n + 1) - 1) * Real.exp (((2 ^ (n + 1)) ^ l : ℕ) * p) *
-      pivotStageCount (q := 2 ^ (n + 1)) (Fin.cons (slopes i) v) (S.erase i) slopes mu a b parameter f g := by
+      q6 (q := 2 ^ (n + 1)) (Fin.cons (slopes i) v) (S.erase i) slopes mu a b parameter f g := by
   let D : (Fin l → Fin (2 ^ (n + 1)) → R) → R → ℝ := pivotRootFactor v (slopes i) (mu i)
   let H : (Fin l → Fin (2 ^ (n + 1)) → R) → R → R → ℝ :=
-    pivotStageIntegrand v (S.erase i) slopes mu a b parameter f g
+    q5 v (S.erase i) slopes mu a b parameter f g
   have h := pivot_weighted_dyadic_step n (slopes i) D H (Real.exp_nonneg _)
     (fun z w => pivotRootFactor_nonneg v (slopes i) (mu i) (fun x => (hmu x).1) z w)
     (fun z w => pivotRootFactor_le_exp v (slopes i) (mu i) hmu z w)
   have hleft : (𝔼 z, 𝔼 x, 𝔼 d, D z (x + slopes i * d) * H z x d) =
-      pivotStageCount (q := 2 ^ (n + 1)) v S slopes mu a b parameter f g := by
-    unfold pivotStageCount
+      q6 (q := 2 ^ (n + 1)) v S slopes mu a b parameter f g := by
+    unfold q6
     apply Finset.expect_congr rfl
     intro z _
     apply Finset.expect_congr rfl
@@ -1026,7 +1026,7 @@ theorem pivotStageCount_step {I R : Type*} [DecidableEq I] [CommRing R] [Fintype
     exact (pivotStageIntegrand_peel v S slopes mu a b parameter f g z x d hi).symm
   have hright : (𝔼 z, 𝔼 x, 𝔼 d, 𝔼 t : Fin (2 ^ (n + 1)) → R,
       ∏ j, H z (x - slopes i * t j) (d + t j)) =
-        pivotStageCount (q := 2 ^ (n + 1)) (Fin.cons (slopes i) v) (S.erase i) slopes mu a b parameter f g := by
+        q6 (q := 2 ^ (n + 1)) (Fin.cons (slopes i) v) (S.erase i) slopes mu a b parameter f g := by
     exact (pivotStageCount_cons v (slopes i) (S.erase i) slopes mu a b parameter f g).symm
   rw [hleft, hright] at h
   exact h
@@ -1050,7 +1050,7 @@ theorem pivotGridFactor_zero {R : Type*} [CommRing R] {q : ℕ}
 
 theorem pivotKernelFactor_zero {R : Type*} [CommRing R] {q : ℕ}
     (v : Fin 0 → R) (a b : R) (parameter : ℝ) (f g : R → ℝ) (z : Fin 0 → Fin q → R) (x d : R) :
-    pivotKernelFactor v a b parameter f g z x d = countingKernel parameter (f (x + a * d)) (g (x + b * d)) := by
+    pivotKernelFactor v a b parameter f g z x d = q13 parameter (f (x + a * d)) (g (x + b * d)) := by
   unfold pivotKernelFactor
   rw [Fintype.prod_subsingleton _ (fun i => Fin.elim0 i)]
   simp [pivotCellForm]
@@ -1058,24 +1058,24 @@ theorem pivotKernelFactor_zero {R : Type*} [CommRing R] {q : ℕ}
 theorem pivotStageCount_zero {I R : Type*} [CommRing R] [Fintype R] {q : ℕ}
     (v : Fin 0 → R) (S : Finset I) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (parameter : ℝ) (f g : R → ℝ) :
-    pivotStageCount (q := q) v S slopes mu a b parameter f g =
+    q6 (q := q) v S slopes mu a b parameter f g =
       𝔼 x, 𝔼 d, (∏ i ∈ S, mu i (x + slopes i * d)) *
-        countingKernel parameter (f (x + a * d)) (g (x + b * d)) := by
-  simp only [pivotStageCount, pivotStageIntegrand, pivotGridFactor_zero,
+        q13 parameter (f (x + a * d)) (g (x + b * d)) := by
+  simp only [q6, q5, pivotGridFactor_zero,
     pivotKernelFactor_zero, Fintype.expect_const]
 
 theorem pivotStageCount_terminal {I R : Type*} [CommRing R] [Fintype R] {l q : ℕ}
     (v : Fin l → R) (slopes : I → R) (mu : I → R → ℝ)
     (a b : R) (hab : IsUnit (b - a)) (parameter : ℝ) (f g : R → ℝ) :
-    pivotStageCount (q := q) v (∅ : Finset I) slopes mu a b parameter f g =
-      𝔼 z : Fin l → Fin q → R, countingKernelProductAverage parameter
+    q6 (q := q) v (∅ : Finset I) slopes mu a b parameter f g =
+      𝔼 z : Fin l → Fin q → R, q2 parameter
         (fun (beta : Fin l → Fin q) (u : R) => f (u + ∑ j, (a - v j) * z j (beta j)))
         (fun (beta : Fin l → Fin q) (w : R) => g (w + ∑ j, (b - v j) * z j (beta j))) := by
-  simp only [pivotStageCount, pivotStageIntegrand, Finset.prod_empty, one_mul]
+  simp only [q6, q5, Finset.prod_empty, one_mul]
   apply Finset.expect_congr rfl
   intro z _
   exact expect_two_slopes a b hab (fun u w => ∏ beta : Fin l → Fin q,
-    countingKernel parameter (f (u + ∑ j, (a - v j) * z j (beta j)))
+    q13 parameter (f (u + ∑ j, (a - v j) * z j (beta j)))
       (g (w + ∑ j, (b - v j) * z j (beta j))))
 
 end Erdos3
@@ -1092,22 +1092,22 @@ section
 
 namespace Erdos3
 
-noncomputable def pivotIterationBound (q r m : ℕ) (p B : ℝ) : ℝ :=
+noncomputable def q11 (q r m : ℕ) (p B : ℝ) : ℝ :=
   Real.exp ((r : ℝ) * p * m / q) * B ^ ((r + 2) * m)
 
 theorem pivotIterationBound_nonneg (q r m : ℕ) (p : ℝ) {B : ℝ} (hB : 0 ≤ B) :
-    0 ≤ pivotIterationBound q r m p B :=
+    0 ≤ q11 q r m p B :=
   mul_nonneg (Real.exp_nonneg _) (pow_nonneg hB _)
 
 theorem pivotIterationBound_zero (q m : ℕ) (p B : ℝ) :
-    pivotIterationBound q 0 m p B = B ^ (2 * m) := by
-  simp [pivotIterationBound]
+    q11 q 0 m p B = B ^ (2 * m) := by
+  simp [q11]
 
 theorem pivotIterationBound_step {q : ℕ} (hq : 1 ≤ q) (r m : ℕ) (p : ℝ)
     {B : ℝ} (hB : 1 ≤ B) :
     (B ^ m) ^ (q - 1) * Real.exp ((m : ℝ) * p) *
-        pivotIterationBound q r (q * m) p B ≤
-      (pivotIterationBound q (r + 1) m p B) ^ q := by
+        q11 q r (q * m) p B ≤
+      (q11 q (r + 1) m p B) ^ q := by
   have hq0 : (q : ℝ) ≠ 0 := by exact_mod_cast (show q ≠ 0 by omega)
   have he : (m : ℝ) * p + r * p * (q * m) / q =
       q * (((r + 1 : ℕ) : ℝ) * p * m / q) := by
@@ -1117,7 +1117,7 @@ theorem pivotIterationBound_step {q : ℕ} (hq : 1 ≤ q) (r m : ℕ) (p : ℝ)
   have hn : m * (q - 1) + (r + 2) * (q * m) ≤ ((r + 1 + 2) * m) * q := by
     have hsub : q - 1 + 1 = q := Nat.sub_add_cancel hq
     nlinarith
-  unfold pivotIterationBound
+  unfold q11
   simp only [Nat.cast_mul]
   rw [mul_pow, ← Real.exp_nat_mul]
   calc
@@ -1158,7 +1158,7 @@ theorem pivotStageCount_terminal_le {I R : Type*} [CommRing R] [Fintype R]
         if choice beta then
           g (u + ∑ j, (b - v j) * z j (beta j)) *
           g (w + ∑ j, (b - v j) * z j (beta j)) else 1) ≤ A) :
-    |pivotStageCount (q := q) v (∅ : Finset I) slopes mu a b parameter f g| ≤ A := by
+    |q6 (q := q) v (∅ : Finset I) slopes mu a b parameter f g| ≤ A := by
   rw [pivotStageCount_terminal v slopes mu a b hab]
   exact countingKernelProductAverage_outer_abs_le hparameter hparameter1 hA _ _ hf hg
 
@@ -1172,12 +1172,12 @@ theorem pivotStageCount_iterate {I R : Type*} [DecidableEq I] [CommRing R] [Fint
         pivotRootFactor v (slopes i) (mu i) z w) ≤ B ^ ((2 ^ (n + 1)) ^ l))
     (hterminal : ∀ {l : ℕ}, l ≤ s → ∀ (v : Fin l → R),
       PivotCompatible v (∅ : Finset I) slopes a b →
-      |pivotStageCount (q := 2 ^ (n + 1)) v (∅ : Finset I) slopes mu a b parameter f g| ≤
+      |q6 (q := 2 ^ (n + 1)) v (∅ : Finset I) slopes mu a b parameter f g| ≤
         B ^ (2 * (2 ^ (n + 1)) ^ l))
     {l : ℕ} (v : Fin l → R) (S : Finset I) (hsize : l + S.card ≤ s)
     (hcompatible : PivotCompatible v S slopes a b) :
-    |pivotStageCount (q := 2 ^ (n + 1)) v S slopes mu a b parameter f g| ≤
-      pivotIterationBound (2 ^ (n + 1)) S.card ((2 ^ (n + 1)) ^ l) p B := by
+    |q6 (q := 2 ^ (n + 1)) v S slopes mu a b parameter f g| ≤
+      q11 (2 ^ (n + 1)) S.card ((2 ^ (n + 1)) ^ l) p B := by
   have hq : 1 ≤ 2 ^ (n + 1) := Nat.one_le_pow (n + 1) 2 (by omega)
   have hB0 : 0 ≤ B := le_trans (by norm_num) hB
   induction S using Finset.induction_on generalizing l with
@@ -1239,7 +1239,7 @@ def complexMaskComponent (b : Bool) (z : ℂ) : ℝ := if b then z.re else z.im
 
 def complexMaskSign (b : Bool) : ℝ := if b then 1 else -1
 
-noncomputable def complexPositiveMask (t : Bool × Bool) (z : ℂ) : ℝ :=
+noncomputable def q8 (t : Bool × Bool) (z : ℂ) : ℝ :=
   (1 + complexMaskSign t.2 * complexMaskComponent t.1 z) / 2
 
 def complexMaskCoefficient (t : Bool × Bool) : ℂ :=
@@ -1252,13 +1252,13 @@ theorem complexMaskComponent_abs_le (b : Bool) (z : ℂ) :
   · exact Complex.abs_re_le_norm z
 
 theorem complexPositiveMask_bounds (t : Bool × Bool) {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    0 ≤ complexPositiveMask t z ∧ complexPositiveMask t z ≤ 1 := by
+    0 ≤ q8 t z ∧ q8 t z ≤ 1 := by
   have hs : |complexMaskSign t.2| = 1 := by cases t.2 <;> norm_num [complexMaskSign]
   have h : |complexMaskSign t.2 * complexMaskComponent t.1 z| ≤ 1 := by
     rw [abs_mul, hs, one_mul]
     exact (complexMaskComponent_abs_le t.1 z).trans hz
   obtain ⟨hl, hu⟩ := abs_le.mp h
-  dsimp [complexPositiveMask]
+  dsimp [q8]
   constructor <;> linarith
 
 theorem complexMaskCoefficient_norm (t : Bool × Bool) : ‖complexMaskCoefficient t‖ = 1 := by
@@ -1266,10 +1266,10 @@ theorem complexMaskCoefficient_norm (t : Bool × Bool) : ‖complexMaskCoefficie
   cases b <;> cases c <;> norm_num [complexMaskCoefficient, complexMaskSign]
 
 theorem complexPositiveMask_expansion (z : ℂ) :
-    z = ∑ t : Bool × Bool, complexMaskCoefficient t * (complexPositiveMask t z : ℂ) := by
+    z = ∑ t : Bool × Bool, complexMaskCoefficient t * (q8 t z : ℂ) := by
   apply Complex.ext <;>
     simp [Fintype.sum_prod_type, complexMaskCoefficient,
-      complexPositiveMask, complexMaskSign, complexMaskComponent] <;> ring
+      q8, complexMaskSign, complexMaskComponent] <;> ring
 
 end Erdos3
 
@@ -1287,23 +1287,23 @@ namespace Erdos3
 
 open scoped BigOperators
 
-noncomputable def countingKernelAverage {X : Type*} [Fintype X]
-    (b : ℝ) (w f g : X → ℝ) : ℝ := 𝔼 x, w x * countingKernel b (f x) (g x)
+noncomputable def q10 {X : Type*} [Fintype X]
+    (b : ℝ) (w f g : X → ℝ) : ℝ := 𝔼 x, w x * q13 b (f x) (g x)
 
 theorem countingKernelAverage_one {X : Type*} [Fintype X] (w f g : X → ℝ) :
-    countingKernelAverage 1 w f g = 𝔼 x, w x * f x * g x := by
-  simp only [countingKernelAverage, countingKernel_one, mul_assoc]
+    q10 1 w f g = 𝔼 x, w x * f x * g x := by
+  simp only [q10, countingKernel_one, mul_assoc]
 
 theorem countingKernelAverage_quarter {X : Type*} [Fintype X] (w f g : X → ℝ) :
-    countingKernelAverage (1 / 4) w f g =
+    q10 (1 / 4) w f g =
       (3 / 8) * (𝔼 x, w x) + (3 / 8) * (𝔼 x, w x * f x) +
       (3 / 8) * (𝔼 x, w x * g x) - (1 / 8) * (𝔼 x, w x * f x * g x) := by
-  have hpoint (x) : w x * countingKernel (1 / 4) (f x) (g x) =
+  have hpoint (x) : w x * q13 (1 / 4) (f x) (g x) =
       (3 / 8) * w x + (3 / 8) * (w x * f x) +
       (3 / 8) * (w x * g x) - (1 / 8) * (w x * f x * g x) := by
     rw [countingKernel_quarter]
     ring
-  simp only [countingKernelAverage, hpoint, Finset.expect_add_distrib,
+  simp only [q10, hpoint, Finset.expect_add_distrib,
     Finset.expect_sub_distrib, ← Finset.mul_expect]
 
 theorem quarterKernel_deficit_surplus {A00 A10 A01 A11 tau : ℝ}
@@ -1320,7 +1320,7 @@ theorem exists_countingKernel_surplus {X : Type*} [Fintype X] {tau : ℝ} (htau 
     (h10 : |(𝔼 x, w x * f x) - 1| ≤ tau / 18)
     (h01 : |(𝔼 x, w x * g x) - 1| ≤ tau / 18)
     (hbad : tau < |(𝔼 x, w x * f x * g x) - 1|) :
-    ∃ b : ℝ, (b = 1 ∨ b = 1 / 4) ∧ 1 + tau / 16 < countingKernelAverage b w f g := by
+    ∃ b : ℝ, (b = 1 ∨ b = 1 / 4) ∧ 1 + tau / 16 < q10 b w f g := by
   rcases lt_abs.mp hbad with hsurplus | hdeficit
   · refine ⟨1, Or.inl rfl, ?_⟩
     rw [countingKernelAverage_one]
@@ -1349,7 +1349,7 @@ theorem exists_counting_kernel_parameters (s : ℕ) {tau : ℝ} (htau : 0 < tau)
     ∃ delta : ℝ, 0 < delta ∧ ∃ C0 : ℝ, 1 ≤ C0 ∧
       ∀ p : ℝ, 2 ≤ p → ∃ n : ℕ, ((2 ^ (n + 1) : ℕ) : ℝ) ≤ C0 * p ∧
         ∀ r : ℕ, r ≤ s →
-          pivotIterationBound (2 ^ (n + 1)) r 1 p (1 + delta) < 1 + tau := by
+          q11 (2 ^ (n + 1)) r 1 p (1 + delta) < 1 + tau := by
   have hcontinuous : ContinuousAt
       (fun x : ℝ => Real.exp ((s : ℝ) * x) * (1 + x) ^ (s + 2)) 0 := by fun_prop
   have htend : Tendsto (fun x : ℝ => Real.exp ((s : ℝ) * x) * (1 + x) ^ (s + 2))
@@ -1399,7 +1399,7 @@ theorem exists_counting_kernel_parameters (s : ℕ) {tau : ℝ} (htau : 0 < tau)
         (Nat.cast_nonneg s)
     have hpow : (1 + delta) ^ (r + 2) ≤ (1 + delta) ^ (s + 2) :=
       pow_le_pow_right₀ (by linarith) (by omega)
-    unfold pivotIterationBound
+    unfold q11
     simp only [Nat.cast_one, mul_one]
     exact (mul_le_mul (Real.exp_le_exp.mpr hexp) hpow
       (pow_nonneg (by linarith) _) (Real.exp_nonneg _)).trans_lt hsmall
@@ -1468,7 +1468,7 @@ theorem finite_products_near_one_of_kernel_bound {I X : Type*}
     (F : I → X → ℝ) (hmean : ∀ i, |(𝔼 x, F i x) - 1| ≤ delta)
     (hkernel : ∀ (S : Finset I), S.card ≤ s → ∀ i j : I, i ∉ S → j ∉ S → i ≠ j →
       ∀ b : ℝ, (b = 1 ∨ b = 1 / 4) →
-        countingKernelAverage b (fun x => ∏ k ∈ S, F k x) (F i) (F j) ≤ 1 + delta / 16)
+        q10 b (fun x => ∏ k ∈ S, F k x) (F i) (F j) ≤ 1 + delta / 16)
     (T : Finset I) (hT : T.card ≤ s + 2) :
     |(𝔼 x, ∏ i ∈ T, F i x) - 1| ≤ (18 : ℝ) ^ T.card * delta := by
   induction T using Finset.strongInductionOn
@@ -1544,16 +1544,16 @@ namespace Erdos3
 
 open scoped BigOperators
 
-def maskedNormalized {X : Type*} (mu phi : X → ℝ) (x : X) : ℝ :=
+def q12 {X : Type*} (mu phi : X → ℝ) (x : X) : ℝ :=
   1 + phi x * (mu x - 1)
 
 theorem maskedNormalized_bounds {X : Type*} (mu phi : X → ℝ) {B : ℝ} (hB : 1 ≤ B)
     (hmu : ∀ x, 0 ≤ mu x ∧ mu x ≤ B) (hphi : ∀ x, 0 ≤ phi x ∧ phi x ≤ 1) (x : X) :
-    0 ≤ maskedNormalized mu phi x ∧ maskedNormalized mu phi x ≤ B := by
+    0 ≤ q12 mu phi x ∧ q12 mu phi x ≤ B := by
   have h1 := mul_nonneg (hphi x).1 (hmu x).1
   have h2 := mul_nonneg (hphi x).1 (sub_nonneg.mpr (hmu x).2)
   have h3 := mul_nonneg (sub_nonneg.mpr (hphi x).2) (sub_nonneg.mpr hB)
-  dsimp [maskedNormalized]
+  dsimp [q12]
   constructor <;> nlinarith [(hphi x).2]
 
 end Erdos3
@@ -1701,13 +1701,13 @@ theorem positive (s : ℕ) {τ : ℝ} (hτ : 0 < τ) :
   let F : I → (ZMod N × ZMod N) → ℝ := fun i z => mu i (z.1 + slopes i * z.2)
   have hmeanF (i : I) : |(𝔼 z, F i z) - 1| ≤ delta := by
     dsimp only [F]
-    rw [expect_prod_split,expect_single_slope]
+    rw [q4,expect_single_slope]
     exact (grid i).1.trans (min_le_left _ _)
   have grow (m : ℕ) : (1 + min delta γ)^m ≤ (1+γ)^m :=
     pow_le_pow_left₀ (by have := (lt_min hdelta hγ); linarith) (by linarith [min_le_right delta γ]) _
   have hkernelF (S : Finset I) (hS : S.card ≤ s) (i j : I)
       (hi : i ∉ S) (hj : j ∉ S) (hij : i ≠ j) (b : ℝ) (hb : b = 1 ∨ b = 1/4) :
-      countingKernelAverage b (fun z => ∏ k ∈ S, F k z) (F i) (F j) ≤ 1+delta/16 := by
+      q10 b (fun z => ∏ k ∈ S, F k z) (F i) (F j) ≤ 1+delta/16 := by
     have hb0 : 0 ≤ b := by rcases hb with rfl | rfl <;> norm_num
     have hb1 : b ≤ 1 := by rcases hb with rfl | rfl <;> norm_num
     let v : Fin 0 → ZMod N := Fin.elim0
@@ -1730,12 +1730,12 @@ theorem positive (s : ℕ) {τ : ℝ} (hτ : 0 < τ) :
       v S (by simpa only [zero_add] using hS) hc
     rw [pivotStageCount_zero] at h
     simp only [pow_zero] at h
-    unfold countingKernelAverage
-    rw [expect_prod_split]
+    unfold q10
+    rw [q4]
     exact (le_abs_self _).trans (h.trans (hsmall S.card hS).le)
   have h := finite_products_near_one_of_kernel_bound s hdelta F hmeanF hkernelF T hT
   dsimp only [F] at h
-  rw [expect_prod_split] at h
+  rw [q4] at h
   apply h.trans
   calc
     (18 : ℝ) ^ T.card * delta ≤ (18 : ℝ) ^ (s + 2) * delta :=
@@ -1747,7 +1747,7 @@ theorem masked (s : ℕ) {epsilon : ℝ} (hepsilon : 0 < epsilon) :
     ∀ mu : ZMod N → ℝ, (∀ x, 0 ≤ mu x ∧ mu x ≤ exp p) →
     ∀ {I : Type} [DecidableEq I] (slopes : I → ZMod N) (phi : I → ZMod N → ℝ),
     (∀ i j, i ≠ j → IsUnit (slopes i-slopes j)) →
-    (∀ i x, 0 ≤ phi i x ∧ phi i x ≤ 1) → (∀ i, Grid s p δ B (maskedNormalized mu (phi i))) →
+    (∀ i x, 0 ≤ phi i x ∧ phi i x ≤ 1) → (∀ i, Grid s p δ B (q12 mu (phi i))) →
     ∀ T : Finset I, T.Nonempty → T.card ≤ s+2 →
     |𝔼 x, 𝔼 d, ∏ i ∈ T, phi i (x+slopes i*d)*(mu (x+slopes i*d)-1)| ≤ epsilon := by
   let tau := epsilon / (2:ℝ)^(s+2)
@@ -1756,20 +1756,20 @@ theorem masked (s : ℕ) {epsilon : ℝ} (hepsilon : 0 < epsilon) :
   refine ⟨δ,B,hδ,hB,?_⟩
   intro N _ p hp mu hmu I _ slopes phi hsep hphi grid T hT hcard
   let F : I → (ZMod N × ZMod N) → ℝ :=
-    fun i z => maskedNormalized mu (phi i) (z.1 + slopes i * z.2)
+    fun i z => q12 mu (phi i) (z.1 + slopes i * z.2)
   have hsub (U : Finset I) (hU : U ⊆ T) : |(𝔼 z, ∏ i ∈ U, F i z) - 1| ≤ tau := by
     dsimp only [F]
-    rw [expect_prod_split]
-    exact hcount hp slopes (fun i => maskedNormalized mu (phi i)) hsep
+    rw [q4]
+    exact hcount hp slopes (fun i => q12 mu (phi i)) hsep
       (fun i => maskedNormalized_bounds mu (phi i) (Real.one_le_exp (by linarith)) hmu (hphi i)) grid U
       ((Finset.card_le_card hU).trans hcard)
   have h := centered_product_mean_abs_le T hT F hsub
   have heq (i : I) (z : ZMod N × ZMod N) :
       F i z - 1 = phi i (z.1 + slopes i * z.2) * (mu (z.1 + slopes i * z.2) - 1) := by
-    dsimp [F, maskedNormalized]
+    dsimp [F, q12]
     ring
   simp only [heq] at h
-  rw [expect_prod_split] at h
+  rw [q4] at h
   apply h.trans
   calc
     (2 : ℝ) ^ T.card * tau ≤ (2 : ℝ) ^ (s + 2) * tau :=
@@ -1777,7 +1777,7 @@ theorem masked (s : ℕ) {epsilon : ℝ} (hepsilon : 0 < epsilon) :
     _ = epsilon := by dsimp [tau]; field_simp
 
 def MaskGrid {N : ℕ} [NeZero N] (s : ℕ) (p δ B : ℝ) (mu : ZMod N → ℝ) : Prop :=
-  ∀ (c : AddChar (ZMod N) ℂ) (t : Bool × Bool), Grid s p δ B (maskedNormalized mu (fun x => complexPositiveMask t (c x)))
+  ∀ (c : AddChar (ZMod N) ℂ) (t : Bool × Bool), Grid s p δ B (q12 mu (fun x => q8 t (c x)))
 
 theorem characters (s : ℕ) {epsilon : ℝ} (hepsilon : 0 < epsilon) :
     ∃ δ B : ℝ, 0 < δ ∧ 1 ≤ B ∧ ∀ {N : ℕ} [NeZero N] {p : ℝ}, 2 ≤ p →
@@ -1793,17 +1793,17 @@ theorem characters (s : ℕ) {epsilon : ℝ} (hepsilon : 0 < epsilon) :
   refine ⟨δ,B,hδ,hB,?_⟩
   intro N _ p hp mu hmu grid I _ _ _ hI slopes chi hsep
   let A : I → (Bool × Bool) → (ZMod N × ZMod N) → ℂ := fun i t z =>
-    (complexPositiveMask t (chi i (z.1 + slopes i * z.2)) : ℂ) *
+    (q8 t (chi i (z.1 + slopes i * z.2)) : ℂ) *
       ((mu (z.1 + slopes i * z.2) - 1 : ℝ) : ℂ)
   have hA (choice : I → Bool × Bool) : ‖𝔼 z, ∏ i, A i (choice i) z‖ ≤ delta := by
-    let phi : I → ZMod N → ℝ := fun i x => complexPositiveMask (choice i) (chi i x)
+    let phi : I → ZMod N → ℝ := fun i x => q8 (choice i) (chi i x)
     have h := hcount hp mu hmu slopes phi hsep
       (fun i x => complexPositiveMask_bounds _ (by simp)) (fun i => grid (chi i) (choice i))
       Finset.univ Finset.univ_nonempty (by simpa using hI)
     have he : (𝔼 z, ∏ i, A i (choice i) z) =
         (((𝔼 x, 𝔼 d, ∏ i, phi i (x + slopes i * d) * (mu (x + slopes i * d) - 1)) : ℝ) : ℂ) := by
       simp only [A, ← Complex.ofReal_mul, ← Complex.ofReal_prod]
-      rw [expect_prod_split]
+      rw [q4]
       simp only [phi, Fintype.expect_eq_sum_div_card, Complex.ofReal_div,
         Complex.ofReal_sum, Complex.ofReal_natCast]
     rw [he]
@@ -1819,7 +1819,7 @@ theorem characters (s : ℕ) {epsilon : ℝ} (hepsilon : 0 < epsilon) :
     congr 1
     exact (complexPositiveMask_expansion _).symm
   simp only [he, Fintype.card_prod, Fintype.card_bool, Nat.cast_mul, Nat.cast_ofNat] at h
-  rw [expect_prod_split] at h
+  rw [q4] at h
   apply h.trans
   calc
     ((2 : ℝ) * 2) ^ Fintype.card I * delta ≤ (4 : ℝ) ^ (s + 2) * delta := by
@@ -1891,7 +1891,7 @@ theorem count : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R4_H1_
     simp only [Finset.card_univ,Fintype.card_fin] at hc
     omega
   let F := fun (c : AddChar (ZMod N) ℂ) (t : Bool × Bool) =>
-    maskedNormalized μ (fun u => complexPositiveMask t (c u))
+    q12 μ (fun u => q8 t (c u))
   have upper (c : AddChar (ZMod N) ℂ) (t : Bool × Bool) : (𝔼 u, F c t u) ≤ 1+δ := by
     have h := (tests c t 0 (by omega) 1 (by omega) (by norm_num; nlinarith [mul_nonneg (sub_nonneg.mpr hB) (show 0 ≤ p by linarith)]) Fin.elim0 0
       (fun j => Fin.elim0 j)).1
@@ -1903,7 +1903,7 @@ theorem count : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R4_H1_
     refine ⟨?_, tests c t⟩
     have he (u : ZMod N) : F c t u + F c (t.1,!t.2) u = 1 + μ u := by
       rcases t with ⟨t₁,t₂⟩
-      cases t₂ <;> simp [F,maskedNormalized,complexPositiveMask,complexMaskSign] <;> ring
+      cases t₂ <;> simp [F,q12,q8,complexMaskSign] <;> ring
     have hm : (𝔼 u, F c t u) + (𝔼 u, F c (t.1,!t.2) u) = 2 := by
       rw [← Finset.expect_add_distrib]
       simp_rw [he]
@@ -1917,7 +1917,7 @@ theorem count : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R4_H1_
       (∏ j : U, ((μ (x+slopes j.val*d)-1:ℝ):ℂ)) = ∏ j ∈ U, ((μ (x+slopes j*d)-1:ℝ):ℂ) :=
     Finset.prod_coe_sort (s := U) (f := fun j => ((μ (x+slopes j*d)-1:ℝ):ℂ))
   simp only [hprod] at h
-  simpa only [slopes,expect_prod_split,Complex.ofReal_sub,Complex.ofReal_one] using h
+  simpa only [slopes,q4,Complex.ofReal_sub,Complex.ofReal_one] using h
 
 end Erdos142Pivot
 end

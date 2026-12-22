@@ -1,73 +1,71 @@
 import OMAStatements.S_oeis_a383165
-import Mathlib
--- Problem oeis-a383165 (Bala: A383165 is eventually periodic modulo every m), shorter proof
--- Credit: @yongukpark
--- Proof: m divides the Stirling number [k,2] for k >= 2m+1, so modulo m only the columns k <= 2m of
--- 2^(n-k) S(n,k) matter; they form a state vector over ZMod m that moves by a fixed map, so it is
--- eventually periodic by pigeonhole.
 
-namespace OMA383165Aux
+/-! Peter Bala's conjecture, with first Lean proof #45501 and the finite-state
+argument of shortening #52653. The cutoff below works for every column of the
+first-kind Stirling triangle, and the period works for every output weight. -/
 
-theorem z (m : ℕ) (hm : 0 < m) (k : ℕ) (hk : 2 * m + 1 ≤ k) : (Nat.stirlingFirst k 2 : ZMod m) = 0 := by
-  have f : ∀ j, m ≤ j → (j.factorial : ZMod m) = 0 :=
-    fun j h => (ZMod.natCast_eq_zero_iff _ _).2 (Nat.dvd_factorial hm h)
-  induction k, hk using Nat.le_induction with
-  | base =>
-    obtain ⟨r, hr⟩ : ∃ r, 2 * m = r + 1 := ⟨2 * m - 1, by omega⟩
-    have : ((r + 1 : ℕ) : ZMod m) = 0 := by rw [← hr]; simp
-    push_cast at this
-    rw [hr, Nat.stirlingFirst_succ_succ, Nat.stirlingFirst_one_right]
-    push_cast
-    rw [this, f r (by omega)]
-    ring
-  | succ k hk ih =>
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    rw [Nat.stirlingFirst_succ_succ, Nat.stirlingFirst_one_right]
-    push_cast at ih ⊢
-    rw [ih, f j (by omega)]
-    ring
+namespace StirlingTransform
+open Nat Finset
 
-variable (m : ℕ)
+/-- After each block of m rows, one more low column vanishes modulo m. -/
+theorem cutoff {m : ℕ} (hm : 0 < m) (r k : ℕ) (hk : r*m < k) :
+    (stirlingFirst k r : ZMod m) = 0 := by
+  induction r generalizing k with
+  | zero => cases k <;> simp_all
+  | succ r ih =>
+    induction k, hk using Nat.le_induction with
+    | base =>
+      rw [stirlingFirst_succ_succ]
+      push_cast
+      simp [ih _ (by rw [Nat.succ_mul]; omega : r*m < (r+1)*m)]
+    | succ k hk prev =>
+      rw [stirlingFirst_succ_succ]
+      push_cast
+      rw [prev, ih k (by rw [Nat.succ_mul] at hk; omega)]
+      ring
 
-def V (n : ℕ) : Fin (2 * m + 1) → ZMod m := fun k => 2 ^ (n - k) * Nat.stirlingSecond n k
+def entry {m : ℕ} (b : ZMod m) (t k : ℕ) := b^(t-k) * stirlingSecond t k
 
-theorem V_succ (n : ℕ) : V m (n + 1) = fun k =>
-    if k.val = 0 then 0 else 2 * k.val * V m n k + V m n ⟨k - 1, by omega⟩ := by
-  funext ⟨k, hk⟩
-  rcases k with _ | j
-  · simp [V]
-  simp only [V, Nat.stirlingSecond_succ_succ]
-  rcases Nat.lt_or_ge n (j + 1) with h | h
-  · simp [Nat.stirlingSecond_eq_zero_of_lt h, show n + 1 - (j + 1) = n - j by omega]
-  · simp [show n + 1 - (j + 1) = n - (j + 1) + 1 by omega, show n - j = n - (j + 1) + 1 by omega,
-      pow_succ]
-    ring
+/-- A single eventual period serves every linear combination of the retained columns. -/
+theorem periodic {m : ℕ} (hm : 0 < m) (r : ℕ) (b : ZMod m) :
+    ∃ N p : ℕ, 0 < p ∧ ∀ n ≥ N, ∀ w : ℕ → ZMod m,
+      let row t := ∑ k ∈ range (t+1),
+        entry b t k * (w k * stirlingFirst k r)
+      row (n+p) = row n := by
+  have : NeZero m := ⟨hm.ne'⟩
+  let L := r*m
+  let V (n : ℕ) (k : Fin (L+1)) : ZMod m := entry b n k
+  obtain ⟨i,j,hij,he⟩ := Set.finite_univ.exists_lt_map_eq_of_forall_mem
+    (f := fun n => V (L+n)) (fun _ => Set.mem_univ _)
+  have step (s : ℕ) (hs : L ≤ s) : V (s+1) = fun k =>
+      if k.val = 0 then 0 else b*k*V s k + V s ⟨k-1,by omega⟩ := by
+    funext ⟨k,hk⟩
+    cases k with
+    | zero => simp [V,entry]
+    | succ k =>
+      simp [V,entry,stirlingSecond_succ_succ,show s-k = s-(k+1)+1 by omega,pow_succ]
+      ring
+  refine ⟨L+i,j-i,by omega,fun n hn w => ?_⟩
+  have cycle : V (n+(j-i)) = V n := by
+    induction n, hn using Nat.le_induction with
+    | base => rwa [show L+i+(j-i) = L+j by omega,eq_comm]
+    | succ n hn ih =>
+      rw [Nat.succ_add,step (n+(j-i)) (by omega),step n (by omega),ih]
+  have trunc (t : ℕ) (ht : L ≤ t) :
+      (∑ k ∈ range (t+1), entry b t k * (w k * stirlingFirst k r)) =
+      ∑ k : Fin (L+1), V t k * (w k * stirlingFirst k r) := by
+    rw [← sum_range_add_sum_Ico _ (Nat.succ_le_succ ht), sum_eq_zero (s := Ico _ _) (fun k hk => ?_),
+      add_zero, ← Fin.sum_univ_eq_sum_range]
+    simp [cutoff hm r k (mem_Ico.mp hk).1]
+  dsimp only
+  rw [trunc _ (by omega),trunc _ (by omega),cycle]
 
-end OMA383165Aux
+end StirlingTransform
 
-open OMA383165Aux in
+open StirlingTransform OMA.S_oeis_a383165 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a383165.main := by
   intro m hm
-  have : NeZero m := ⟨by omega⟩
-  obtain ⟨i, j, hij, h⟩ := Finite.exists_ne_map_eq_of_infinite (V m)
-  wlog hl : i < j generalizing i j
-  · exact this j i hij.symm h.symm (by omega)
-  have per : ∀ d, V m (i + d + (j - i)) = V m (i + d) := by
-    intro d
-    induction d with
-    | zero => simp [show i + (j - i) = j by omega, h]
-    | succ d ih => rw [← add_assoc, add_right_comm, V_succ, ih, V_succ]
-  have am : ∀ n, 2 * m ≤ n → ((OMA.S_oeis_a383165.a n : ℤ) : ZMod m) =
-      ∑ k : Fin (2 * m + 1), V m n k * (((-1) ^ (k.val + 2) * Nat.stirlingFirst k 2 : ℤ) : ZMod m) := by
-    intro n hn
-    unfold OMA.S_oeis_a383165.a
-    push_cast
-    rw [← Finset.sum_range_add_sum_Ico _ (show 2 * m + 1 ≤ n + 1 by omega), Finset.sum_eq_zero
-      (s := Finset.Ico _ _) fun k hk => ?_, add_zero, ← Fin.sum_univ_eq_sum_range]
-    · simp only [V]
-    · rw [z m hm k (Finset.mem_Ico.1 hk).1, mul_zero, mul_zero]
-  refine ⟨i + 2 * m, j - i, by omega, fun n hn => ?_⟩
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le (show i ≤ n by omega)
-  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  push_cast
-  rw [am _ (by omega), am _ (by omega), per, sub_self]
+  obtain ⟨N,p,hp,h⟩ := periodic hm 2 2
+  refine ⟨N,p,hp,fun n hn => ?_⟩
+  rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, Int.cast_sub, sub_eq_zero]
+  simpa [a, entry] using h n hn (fun k => (-1)^(k+2))

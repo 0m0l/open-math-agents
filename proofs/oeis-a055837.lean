@@ -6,131 +6,94 @@ open OMA.S_oeis_a055837
 
 def U (n : ℕ) (k : ℤ) : ℤ := if k < 0 then 0 else (T n k.toNat : ℤ)
 
-theorem T_rec0 (m : ℕ) : T (m + 2) 0 = T (m + 1) 0 + T m 0 := by
-  simp [T]
-
-theorem T_recS (m k : ℕ) :
-    T (m + 2) (k + 1) = T (m + 1) k + T (m + 1) (k + 1) + T m (k + 1) := by
-  simp [T]
-
-theorem U_neg (r : ℕ) (k : ℤ) (h : k < 0) : U r k = 0 := by
-  simp [U, h]
-
-theorem U_nat (r c : ℕ) : U r (c : ℤ) = (T r c : ℤ) := by
-  simp [U]
+theorem U_nat (r c : ℕ) : U r (c : ℤ) = (T r c : ℤ) := by simp [U]
 
 theorem U_rec (m : ℕ) (k : ℤ) : U (m + 2) k = U (m + 1) (k - 1) + U (m + 1) k + U m k := by
-  rcases lt_or_ge k 0 with h | h
-  · have hz : ∀ r, U r k = 0 := fun r => U_neg r k h
-    have hz' : ∀ r, U r (k - 1) = 0 := fun r => U_neg r (k - 1) (by omega)
-    simp only [hz, hz']
-    ring
-  · obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le h
-    cases c with
-    | zero =>
-      have e : ((0 : ℕ) : ℤ) - 1 < 0 := by norm_num
-      rw [U_neg _ _ e, U_nat, U_nat, U_nat, T_rec0]
-      push_cast
-      ring
-    | succ c =>
-      have e : ((c + 1 : ℕ) : ℤ) - 1 = (c : ℤ) := by omega
-      rw [e, U_nat, U_nat, U_nat, U_nat, T_recS]
-      push_cast
-      ring
+  by_cases h : k < 0
+  · simp [U, h, show k - 1 < 0 by omega]
+  obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le (le_of_not_gt h)
+  cases c with
+  | zero => simp [U, T]
+  | succ c =>
+    rw [show ((c + 1 : ℕ) : ℤ) - 1 = c by omega]
+    simp only [U_nat]
+    simp [T]
 
-theorem U0 (k : ℤ) : U 0 k = if k = 0 then 1 else 0 := by
-  rcases lt_or_ge k 0 with h | h
-  · rw [U_neg _ _ h, if_neg (by omega)]
-  · obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le h
-    rw [U_nat]
-    cases c <;> simp [T]
-    omega
+theorem RECg (m m1 m2 : ℕ) (a b : ℤ) (h1 : m1 = m + 1) (h2 : m2 = m + 2) (hb : b = a - 1) :
+    U m2 a = U m1 b + U m1 a + U m a := by
+  subst h1 h2 hb
+  exact U_rec m a
 
-theorem U1 (k : ℤ) : U 1 k = if k = 0 then 1 else 0 := by
-  rcases lt_or_ge k 0 with h | h
-  · rw [U_neg _ _ h, if_neg (by omega)]
-  · obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le h
-    rw [U_nat]
-    cases c <;> simp [T]
-    omega
+theorem initial (r : ℕ) (hr : r ≤ 1) (k : ℤ) : U r k = if k = 0 then 1 else 0 := by
+  by_cases h : k < 0
+  · simp [U, h, ne_of_lt h]
+  obtain ⟨c, rfl⟩ := Int.eq_ofNat_of_zero_le (le_of_not_gt h)
+  interval_cases r <;> simp [U, T]
 
 theorem U2 (k : ℤ) : U 2 k = if k = 0 then 2 else if k = 1 then 1 else 0 := by
-  have h := U_rec 0 k
-  simp only [zero_add] at h
-  rw [h, U1, U1, U0]
+  rw [U_rec 0, initial 1 (by decide), initial 1 (by decide), initial 0 (by decide)]
   split_ifs <;> omega
 
-def E1P (n : ℕ) : Prop := ∀ k : ℤ,
-  -((n : ℤ) + k) * U n k + (k + 1) * U n (k + 1)
-    + (k - n) * U (n + 1) k + 3 * (k + 1) * U (n + 1) (k + 1) = 0
+-- These two identities propagate across rows by the three-term recurrence for U.
+def E1P (n : ℕ) : Prop := ∀ (n1 : ℕ) (N k k1 : ℤ), n1 = n + 1 → (n : ℤ) = N → k1 = k + 1 →
+  -(N + k) * U n k + (k + 1) * U n k1 + (k - N) * U n1 k + 3 * (k + 1) * U n1 k1 = 0
 
-def E2P (n : ℕ) : Prop := ∀ k : ℤ,
-  (k + n) * (2 * k - n + 3) * U n k + 5 * (k + 1) * (2 * k - n) * U n (k + 1)
-    + (k - n) * (4 * k - 2 * n + 3) * U (n + 1) k = 0
+def E2P (n : ℕ) : Prop := ∀ (n1 : ℕ) (N k k1 : ℤ), n1 = n + 1 → (n : ℤ) = N → k1 = k + 1 →
+  (k + N) * (2 * k - N + 3) * U n k + 5 * (k + 1) * (2 * k - N) * U n k1
+    + (k - N) * (4 * k - 2 * N + 3) * U n1 k = 0
+
+theorem bases (n : ℕ) (hn : n ≤ 1) : E1P n ∧ E2P n := by
+  interval_cases n <;> constructor <;> rintro _ _ k _ rfl rfl rfl <;>
+    simp only [Nat.reduceAdd, initial 0 (by decide), initial 1 (by decide), U2,
+      Nat.cast_zero, Nat.cast_one] <;>
+    rcases (show k < -1 ∨ k = -1 ∨ k = 0 ∨ k = 1 ∨ 1 < k by omega) with h | rfl | rfl | rfl | h <;>
+    first | (solve | norm_num) | (split_ifs <;> omega)
 
 theorem E1_step (n : ℕ) (h0 : E1P n) (h1 : E1P (n + 1)) : E1P (n + 2) := by
-  intro k
-  have A := h1 (k - 1)
-  have B := h1 k
-  have C := h0 k
-  have r2 := U_rec n (k + 1)
-  have r4 := U_rec (n + 1) (k + 1)
-  rw [sub_add_cancel] at A
-  rw [add_sub_cancel_right] at r2 r4
-  push_cast at A B ⊢
-  linear_combination A + B + C + (-k - (n : ℤ)) * U_rec n k
-    + (1 + k) * r2 + (k - n - 2) * U_rec (n + 1) k + (3 + 3 * k) * r4
+  intro n1 N k k1 hn1 hN hk
+  have hN1 : ((n + 1 : ℕ) : ℤ) = N - 1 := by omega
+  have hN0 : ((n : ℕ) : ℤ) = N - 2 := by omega
+  have A := h1 (n + 2) (N - 1) (k - 1) k (by omega) hN1 (by ring)
+  have B := h1 (n + 2) (N - 1) k k1 (by omega) hN1 hk
+  have C := h0 (n + 1) (N - 2) k k1 rfl hN0 hk
+  have r1 := RECg n (n + 1) (n + 2) k (k - 1) rfl rfl rfl
+  have r2 := RECg n (n + 1) (n + 2) k1 k rfl rfl (by omega)
+  have r3 := RECg (n + 1) (n + 2) n1 k (k - 1) rfl (by omega) rfl
+  have r4 := RECg (n + 1) (n + 2) n1 k1 k rfl (by omega) (by omega)
+  linear_combination A + B + C + (2 - k - N) * r1 + (1 + k) * r2 + (k - N) * r3 + (3 + 3 * k) * r4
 
 theorem E1_both (n : ℕ) : E1P n ∧ E1P (n + 1) := by
   induction n with
-  | zero =>
-    constructor <;> intro k <;>
-      rcases (show k < -1 ∨ k = -1 ∨ k = 0 ∨ k = 1 ∨ 1 < k by omega)
-        with h | rfl | rfl | rfl | h <;>
-      norm_num [U0, U1, U2] <;> split_ifs <;> omega
+  | zero => exact ⟨(bases 0 (by decide)).1, (bases 1 (by decide)).1⟩
   | succ n ih => exact ⟨ih.2, E1_step n ih.1 ih.2⟩
 
 theorem E1_all (n : ℕ) : E1P n := (E1_both n).1
 
 theorem E2_step (n : ℕ) (h0 : E2P n) (h1 : E2P (n + 1)) : E2P (n + 2) := by
-  intro k
-  have A := h1 (k - 1)
-  have B := h1 k
-  have C := h0 k
-  have r2 := U_rec n (k + 1)
-  have e1 := E1_all n k
-  have e2 := E1_all (n + 1) (k - 1)
-  have e3 := E1_all (n + 1) k
-  rw [sub_add_cancel] at A e2
-  rw [add_sub_cancel_right] at r2
-  push_cast at A B e2 e3 ⊢
-  let N : ℤ := (n : ℤ) + 2
-  linear_combination A + B + C + (k + N - 2) * (2 * k - N) * U_rec n k
-    + 5 * (k + 1) * (2 * k - N + 3) * r2
-    + (k - N) * (4 * k - 2 * N + 3) * U_rec (n + 1) k + 5 * e1 + 2 * e2 - 5 * e3
+  intro n1 N k k1 hn1 hN hk
+  have hN1 : ((n + 1 : ℕ) : ℤ) = N - 1 := by omega
+  have hN0 : ((n : ℕ) : ℤ) = N - 2 := by omega
+  have A := h1 (n + 2) (N - 1) (k - 1) k (by omega) hN1 (by ring)
+  have B := h1 (n + 2) (N - 1) k k1 (by omega) hN1 hk
+  have C := h0 (n + 1) (N - 2) k k1 rfl hN0 hk
+  have r1 := RECg n (n + 1) (n + 2) k (k - 1) rfl rfl rfl
+  have r2 := RECg n (n + 1) (n + 2) k1 k rfl rfl (by omega)
+  have r3 := RECg (n + 1) (n + 2) n1 k (k - 1) rfl (by omega) rfl
+  have e1 := E1_all n (n + 1) (N - 2) k k1 rfl hN0 hk
+  have e2 := E1_all (n + 1) (n + 2) (N - 1) (k - 1) k (by omega) hN1 (by ring)
+  have e3 := E1_all (n + 1) (n + 2) (N - 1) k k1 (by omega) hN1 hk
+  linear_combination A + B + C + (-4 * k + 2 * k ^ 2 + 2 * N + N * k - N ^ 2) * r1
+    + (15 + 25 * k + 10 * k ^ 2 - 5 * N - 5 * N * k) * r2
+    + (3 * k + 4 * k ^ 2 - 3 * N - 6 * N * k + 2 * N ^ 2) * r3 + 5 * e1 + 2 * e2 - 5 * e3
 
 theorem E2_both (n : ℕ) : E2P n ∧ E2P (n + 1) := by
   induction n with
-  | zero =>
-    constructor <;> intro k <;>
-      rcases (show k < -1 ∨ k = -1 ∨ k = 0 ∨ k = 1 ∨ 1 < k by omega)
-        with h | rfl | rfl | rfl | h <;>
-      norm_num [U0, U1, U2] <;> split_ifs <;> omega
+  | zero => exact ⟨(bases 0 (by decide)).2, (bases 1 (by decide)).2⟩
   | succ n ih => exact ⟨ih.2, E2_step n ih.1 ih.2⟩
 
 theorem E2_all (n : ℕ) : E2P n := (E2_both n).1
 
-theorem diag (m : ℕ) : a (m + 2) = U (2 * m + 7) ((m : ℤ) + 2) ∧ a (m + 1) = U (2 * m + 5) ((m : ℤ) + 1)
-    ∧ a m = U (2 * m + 3) (m : ℤ) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [show ((m : ℤ) + 2) = ((m + 2 : ℕ) : ℤ) by omega, U_nat]
-    simp only [a]
-    rw [show 2 * (m + 2) + 3 = 2 * m + 7 by ring]
-  · rw [show ((m : ℤ) + 1) = ((m + 1 : ℕ) : ℤ) by omega, U_nat]
-    simp only [a]
-    rw [show 2 * (m + 1) + 3 = 2 * m + 5 by ring]
-  · rw [U_nat]
-    rfl
+theorem diag (n : ℕ) : a n = U (2*n+3) (n : ℤ) := by rw [U_nat]; rfl
 
 end A055837Sol
 
@@ -139,34 +102,27 @@ open A055837Sol
 theorem OMA.solution : type_of% @OMA.S_oeis_a055837.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  obtain ⟨d2, d1, d0⟩ := diag m
-  rw [show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega, d2, d1, d0]
+  simp only [show m + 2 - 1 = m + 1 by omega, show m + 2 - 2 = m by omega, diag,
+    show 2 * (m + 2) + 3 = 2 * m + 7 by ring, show 2 * (m + 1) + 3 = 2 * m + 5 by ring]
   push_cast
-  have h0 := E1_all (2 * m + 3) (m : ℤ)
-  have h1 := E2_all (2 * m + 3) (m : ℤ)
-  have h2 := E2_all (2 * m + 4) (m : ℤ)
-  have h3 := E1_all (2 * m + 4) ((m : ℤ) + 1)
-  have h4 := E2_all (2 * m + 4) ((m : ℤ) + 1)
-  have h5 := E1_all (2 * m + 5) (m : ℤ)
-  have h6 := E2_all (2 * m + 5) (m : ℤ)
-  have h7 := E2_all (2 * m + 5) ((m : ℤ) + 1)
-  have h8 := E1_all (2 * m + 6) (m : ℤ)
-  have h9 := E2_all (2 * m + 6) (m : ℤ)
-  have h10 := E1_all (2 * m + 6) ((m : ℤ) + 1)
-  have h11 := E2_all (2 * m + 6) ((m : ℤ) + 1)
-  push_cast at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11
-  simp only [add_assoc, Int.reduceAdd, Nat.reduceAdd] at h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11
-  have hD : ((540 + 540*(m : ℤ)) : ℤ) ≠ 0 := by positivity
-  apply mul_left_cancel₀ hD
-  linear_combination (313200 + 541620*(m : ℤ) + 301320*(m : ℤ)^2 + 53460*(m : ℤ)^3) * h0
-    + (20880 + 36108*(m : ℤ) + 20088*(m : ℤ)^2 + 3564*(m : ℤ)^3) * h1
-    + (-187920 - 246672*(m : ℤ) - 104112*(m : ℤ)^2 - 14256*(m : ℤ)^3) * h2
-    + (1044000 + 1875000*(m : ℤ) + 996000*(m : ℤ)^2 + 165000*(m : ℤ)^3) * h3
-    + (104400 + 187500*(m : ℤ) + 99600*(m : ℤ)^2 + 16500*(m : ℤ)^3) * h4
-    + (-613440 - 602000*(m : ℤ) - 194880*(m : ℤ)^2 - 20680*(m : ℤ)^3) * h5
-    + (-69120 - 60800*(m : ℤ) - 17040*(m : ℤ)^2 - 1540*(m : ℤ)^3) * h6
-    + (208800 + 375000*(m : ℤ) + 199200*(m : ℤ)^2 + 33000*(m : ℤ)^3) * h7
-    + (81000 + 85950*(m : ℤ) + 26325*(m : ℤ)^2 + 2475*(m : ℤ)^3) * h8
-    + (9000 + 9550*(m : ℤ) + 2925*(m : ℤ)^2 + 275*(m : ℤ)^3) * h9
-    + (64800 + 120600*(m : ℤ) + 65700*(m : ℤ)^2 + 9900*(m : ℤ)^3) * h10
-    + (3240 + 6030*(m : ℤ) + 3285*(m : ℤ)^2 + 495*(m : ℤ)^3) * h11
+  have relations (i : ℕ) (k l : ℤ) (hk : l = k + 1) :=
+    And.intro (E1_all (2*m+i) _ (2*(m:ℤ)+i) k l rfl (by push_cast; rfl) hk)
+      (E2_all (2*m+i) _ (2*(m:ℤ)+i) k l rfl (by push_cast; rfl) hk)
+  obtain ⟨h0, h1⟩ := relations 3 m (m+1) rfl
+  obtain ⟨_, h2⟩ := relations 4 m (m+1) rfl
+  obtain ⟨h3, h4⟩ := relations 4 (m+1) (m+2) (by ring)
+  obtain ⟨h5, h6⟩ := relations 5 m (m+1) rfl
+  obtain ⟨_, h7⟩ := relations 5 (m+1) (m+2) (by ring)
+  obtain ⟨h8, h9⟩ := relations 6 m (m+1) rfl
+  obtain ⟨h10, h11⟩ := relations 6 (m+1) (m+2) (by ring)
+  -- Combine the two row identities at adjacent points along the diagonal.
+  let x : ℤ := m
+  apply mul_left_cancel₀ (show 540 + 540*x ≠ 0 by dsimp [x]; positivity)
+  linear_combination
+      36*(3*x+4)*(3*x+5)*(11*x+29) * (15*h0 + h1)
+    - 432*(x+3)*(3*x+5)*(11*x+29) * h2
+    + 300*(x+1)*(5*x+12)*(11*x+29) * (10*h3 + h4 + 2*h7)
+    - 40*(x+4)*(517*x^2+2804*x+3834) * h5
+    - 20*(x+4)*(77*x^2+544*x+864) * h6
+    + 25*(x+4)*(x+5)*(11*x+18) * (9*h8 + h9)
+    + 45*(x+1)*(x+4)*(11*x+18) * (20*h10 + h11)

@@ -1,877 +1,489 @@
 import OMAReductions.R_oeis_a233183_R1
+import Mathlib
 
-open OMA.S_oeis_a233183
+/-! For each `3 ≤ n ≤ 1000` the table `a233183_ks` gives a `k` (all `k ≤ 32`), with `m = n - k`.
+`Nat.nth Nat.Prime (m - 1)` is read from the list `a233183_P` of the first 999 primes, which one
+kernel sweep over `j ≤ 7907` checks against `Nat.count` (`Nat.nth_count`). `choose (2k) k` is
+computed from factorials. The value `choose (2k) k + nth Prime (m - 1)` is shown prime by trial
+division when it is small, and otherwise by a chain of Lucas certificates (`lucas_primality`,
+46 certificates up to `1832624140942595543`; the factors of each `p - 1` are themselves small or
+certified earlier in the chain). Modular powers use repeated squaring (`a233183_pm`). -/
 
-private def periodMask (d : ℕ) := (2^(d*(32768/d+1))-1)/(2^d-1)
-private def periods := (List.range 254).map (fun i => i+2)
-private def checks (d : ℕ) := decide (0 < d ∧
-  periodMask d % 2^d = 1 ∧
-  (periodMask d >>> d) % 2^(32768-d) = periodMask d % 2^(32768-d))
+/-- `a233183_trial p fuel d`: no `m` with `d ≤ m` and `m * m ≤ p` divides `p` (given enough fuel). -/
+def a233183_trial (p : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => p < d * d || (p % d != 0 && a233183_trial p fuel (d + 1))
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1800000 in
-private theorem allPeriods : periods.all checks = true := by decide +kernel
-
-private theorem marks (d : ℕ) (hd : d ∈ periods) (n : ℕ) (hn : n < 32768) :
-    (periodMask d).testBit n = true ↔ d ∣ n := by
-  obtain ⟨hp, hlow, hshift⟩ : 0 < d ∧ periodMask d % 2^d = 1 ∧
-      (periodMask d >>> d) % 2^(32768-d) = periodMask d % 2^(32768-d) :=
-    of_decide_eq_true (List.all_eq_true.mp allPeriods d hd)
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases ht : n < d
-    · have h := congrArg (fun w : ℕ => w.testBit n) hlow
-      simp only [Nat.testBit_mod_two_pow, ht, decide_true, Bool.true_and] at h
-      rw [h, Nat.testBit_one_eq_true_iff_self_eq_zero]
-      constructor
-      · rintro rfl
-        exact dvd_zero _
-      · intro hv
-        by_contra hn'
-        have := Nat.le_of_dvd (Nat.pos_of_ne_zero hn') hv
+theorem a233183_trial_spec (p : ℕ) :
+    ∀ fuel d, p < (d + fuel) * (d + fuel) →
+      (a233183_trial p fuel d = true ↔ ∀ m, d ≤ m → m * m ≤ p → ¬ m ∣ p) := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro d hd
+    simp only [a233183_trial, true_iff]
+    intro m hm hmm
+    have : d * d ≤ m * m := Nat.mul_le_mul hm hm
+    simp at hd
+    omega
+  | succ fuel ih =>
+    intro d hd
+    have ih' := ih (d + 1) (by rw [show d + 1 + fuel = d + (fuel + 1) by omega]; exact hd)
+    simp only [a233183_trial, Bool.or_eq_true, decide_eq_true_eq, Bool.and_eq_true, bne_iff_ne,
+      ne_eq, ih']
+    constructor
+    · rintro (h | ⟨h1, h2⟩) m hm hmm hdvd
+      · have : d * d ≤ m * m := Nat.mul_le_mul hm hm
         omega
-    · have hb : n-d < 32768-d := by omega
-      have h := congrArg (fun w : ℕ => w.testBit (n-d)) hshift
-      simp only [Nat.testBit_mod_two_pow, hb, decide_true, Bool.true_and, Nat.testBit_shiftRight,
-        Nat.add_sub_of_le (show d ≤ n by omega)] at h
-      rw [h, ih (n-d) (by omega) (by omega), Nat.dvd_sub_iff_left (by omega) (dvd_refl d)]
+      · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
+        · exact h1 (Nat.mod_eq_zero_of_dvd hdvd)
+        · exact h2 m hlt hmm hdvd
+    · intro h
+      by_cases hp : p < d * d
+      · exact Or.inl hp
+      · refine Or.inr ⟨fun h0 => h d le_rfl (by omega) (Nat.dvd_of_mod_eq_zero h0), ?_⟩
+        intro m hm hmm
+        exact h m (by omega) hmm
 
-private def unionMask : List ℕ → ℕ
-  | [] => 0
-  | d :: ds => periodMask d ||| unionMask ds
+/-- Boolean primality test by trial division, agreeing with `Nat.Prime`. -/
+def a233183_isPrime (p : ℕ) : Bool := 2 ≤ p && a233183_trial p p 2
 
-private theorem union_spec (ds : List ℕ) (n : ℕ) :
-    (unionMask ds).testBit n = true ↔ ∃ d ∈ ds, (periodMask d).testBit n = true := by
-  induction ds with
-  | nil => simp [unionMask]
-  | cons d ds ih => simp [unionMask, ih]
-
-private def bits : ℕ := 2699777665545821821380008993952308306372144542515865821943225261472669257528010863576418593567585874095822045697424220371363367044880260622361628032988257293730106765399063700035681805044638414846213653709610817482205063285143127207982977751371724980318096948033339549531791476477196518066101907182072015250518126437707111127636001339869723144778160661990463281980138855318894632898988299705309521572719934223008590101195353004869668480787439540851239750047505829942060786127547691504497216867294676956795600963117238100260205025053521094937177620846742900448338290014020247535749836558282774134745852967074804888829073740293205215537546621335403656479005235224828916178459345792703177331671838915634095475205818296921124427729354271044750902207386710229689000716275319790543632705736200981979977685129097450726918301536099130890216611781971271385157427206135867706250867955511975847637353311350224260224924151886001199280452454014349407123730547776545395113473650163341206201881683108819786903596533404685883042831502139056876653348875375322731555268745409745838555152901567020751601699164451606083986616555466835143961138040510544118471018182775806493095636896212611088968789682553602390652980313547747769955567536916626140245910320588918210729343118344345663123831142673984187065740052927413604944705004807880547798375489969811128510434957669062843656109316945944631327244525077332875766901759863795306906318322658680750267935802451596875362527496466729177645321684201519714821200290171651062364297343174449720947370033063603458002938173994688045780751814947879961202253933666662761792035005069655248821005075289728114224622916852829132774373236449843165896762001773027915323303731756743410355812509183645931184885485239848879421201132748850724321457865882093638290828689201463838058267498409082643829327595455064854990819502551963402562185067230231025718434653108619784231672464975264950286708114101482585700559011204632189505914803743019258459106650729810547442842548473015621567390559674861200728680710931514597256814427207534935361707457818936359059359473420081132301393482785655054003081205450522610018000675707541457993857209230579027950595978036493737512919329664459282217413037383915983834687892465602883934659674863488356882601436845966105256742785327235742161413302728550720785419725705269115441765868696422995797582277315854466772383305509636887891466118913514002322003498361844201231982243724326835477436255529691554803833510631369041592154873542700035760221762870664054487434760345834703308166828675190386742186738620038916904950127560926217101576607088269723790257483510571789594654782447148077123914279591241553208608959770040621029597820840504186316633329346253661974102309637008615370779867268140977994328073270694656518038152675849947705988275357942947267815443566530051192229953538717176992538917781462469446915338186633706536662974231705953841539556145149844670172712073313340893381623710235205260419839432021960438827224164962481315940608561551083248766408702345206012536310584674954644637746695568893763846317275416242798010243958293319118020690397686752958996838769067862019522089194055442523257646046098939981428114208550092239100504926754496535931616579978029169418797422380064383118476877670478352701766658282487137638646367876643169339898618800523335603725247874837090148687367645683165693471235416502024765263311982487670494390732135910102980621447144638984568913884231542272117499770517450052843299781131934590858538534282203859772940260358900150164685700896324488776333568034419305728542842761025214728509172351693700789172832886060348261821993505540394517916433568976545807716745510017277963147673294194911838699438685358991068195449717019358253163321388010895152799552906174694123114879504125417711607968433326671539590427792078756082741852376027402081698603442560329463794735319099318916600912706139396097901690283756529616650704370499824285336559039148522484284899904932835296515779355202970903651248101139577563526393211775756844531652442453665925841964770131717588039258506072852337426668017742514082382690212885853350854622967663224773729357396839570191639344005177690452883374054971924940458520351756971247808993269182889039586692699378385167999025821269090828448111270383423969747389585748436038319034755604017073883394600750767882224864069016656479953594932216587888174497404818723903522668632896775409068113446785155540366122213376999668905402388636497592223842552237507926649891779623028966981251256488686445636679351777608167546447648843715499427668280868446197850337503011534046023786157530998196391426483919923988995632258403923056271165388275789641883511446060126937199636152723706999370843392590709741130369087035808520441219184016156189046459949794621803393633498625015896717814662345964699252189958538873035287322746062126058306980092464146895862825813617555317932348130885787982010159532749829085647235640156918388426573201199083499965847326515489004422802767880838137147695844362932716061200664136100228294977671859136847337877405568575757743083224179293916951566176207006113324319464195891789374199868382939493337544846172327070770320658977764762391235165075950293281456128267062923061035707428392019929758720511863440630677233836469464227119210624079535555996732882707865628702861660023638815595468945228915595942724246737893674575670212103151627323327662083165702736135324510155093793888377390743692951461818812963177203154597459490200631640331107058679665838290705101235163335248307315112192136483563633159152313102420693365450489353314346019886912191397602117355765483508821903129474028391898821361042568345968654539086076967759086904785112207827182912291042651620505101371753764992430348115591884356314985609485011427688146510984055142533686780682827784843612421166903757502672961128946531889396024114879217731961315727567930552567007616720543521781664761584629679227538656388329095970232240682084992313167735015409729082145908847173013226946316775855897495626451011582795425189633651671446924133605513649137873361312309903222900425488492221539352084668149898034289730219230062579042743804884265339779028867939627917128672959840088384433113664890020565571588467902084472385462343152918176519137532162561056288403721444909820836291039041713176962053406026143365355615177039223531400649843777888784479951099042747703941991486509867610494221069423353020039726437686493970393004983426058969537705779083792435939336194945351732573275544250610048142536952262315356317584151459630928394685329476788283468361297162103101169631918088949862561753766619942887738069193080029719337890886952138836211872548137263378530873950525055735186188085723616876434157203189885029918122933429706411657334466622983771576541223443796045152205065604899642336543674456963654930452753425344126150536793546840919545349340909048753987113107277195077500218689959345580147401052901382152982022931181191048326986514065676356978428360269794096940263473918490132802325105819425804387523755147672128436111454063592798024012795743549902765467260898788197652883370988496257698592954153283928410991721250295361111507869643078875764336085187624293950374750141005792956598949630428816344045893841257371493321553242404122943142673315185207045156937074227674105319969213762951492050828445867150291830948715278872353694641057937188101161654067401664326613802483968337815286385954116151828608945755749445243546284501700511998493847991269762125240854675895835698533019515797542004541503159192237124120888194142530132064692723694518897941880101316792853127638761014592784664255906698123759811503959024531504636131649709547102948664418494120932207162864554459932011697238269948265126616863106172111949807702270685489354347908921031206640832375371821881501507819023244835391612258759444259252325091892794338908055579675450149883354804544129180852172730495673876919817439542683416590457862610388443662234892080482752189376006997821776120488802743679073903855566635965220970411334192395467912285372130244165682546531340334520119019272959603420437385304913207388002723779722864121326913811269169444579487239733106026178358109389729132997722877913419417993536623310320381418195066447756452017011235401192181809634817668040687326854060181431841025593270994125296761232354775325410223563834806936760115183524554373161685666019251836629972584340630449275595902915621101398076453218160785311802292182523376931027765479826279283440731881855615473170693416427562447441696215122576069818226733362693772945140139395476021670948653889297264786346530584035460476922490314249817126107014447744207875034210225095188667146175465767323295734478276645618583678310730368275902615425243489991719869076972631786502845943602902257033500586150584544706227048383744975303761023976540274423345804226904272783158517212564001061935543502798561809532091557169081217248403608753238837131305165249426959232354157936689635054987797316362770173470336898449613134905893021270446515022179322461716800871613499742544209729130371364250486982255962959431709940372758031983387525377292334222041263520038883224083979626255395186495797529867395138249868255983365469563571236569734631096927912486542110840992869304782292339595007924604874083422195391218670697361399998679989704517874987527490260791212443841445854390246026893975628831304461976039916735775569992106086452461278044225829802824376869965882519773989429334644743631992334824205709842348894484787925222455516353883387383396098844431727387788620819736912890854565531896486964780512030827130389521673527555014676160740787882555215768395689500698455919984150099234644930895068336363247831164538435419344513739259611588742355071260130726819087660245108785743529830521154823049706542025930096742144055491009276806882604553013202817123791792938516132401830443060813503710127185240394954449547546337298751624024610663164844702598016669993490966308537481992344606267816771142063735457022953647808288354682858946792225079597392899902941356
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1800000 in
-private theorem sieve_eq : bits >>> 256 =
-    (((2^32768-1) ^^^ (unionMask periods % 2^32768)) >>> 256) := by decide +kernel
-
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 1800000 in
-private theorem bit_prime (n : ℕ) (hb : n < 32768) : bits.testBit n = true ↔ n.Prime := by
-  by_cases h : n < 256
-  · have ht : ∀ i : Fin 256, bits.testBit i.val = true ↔ i.val.Prime := by decide +kernel
-    exact ht ⟨n,h⟩
-  have he := congrArg (fun w : ℕ => w.testBit (n-256)) sieve_eq
-  simp only [Nat.testBit_shiftRight, Nat.add_sub_of_le (show 256 ≤ n by omega),
-    Nat.testBit_xor, Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, hb, decide_true,
-    Bool.true_and, Bool.true_xor] at he
-  rw [he, Bool.not_eq_true']
-  have hperiod (d : ℕ) : d ∈ periods ↔ 2 ≤ d ∧ d ≤ 255 := by
-    simp only [periods, List.mem_map, List.mem_range]
-    constructor
-    · rintro ⟨x,hx,rfl⟩
-      omega
-    · rintro ⟨hx,hy⟩
-      exact ⟨d-2, by omega, by omega⟩
+theorem a233183_isPrime_iff (p : ℕ) : a233183_isPrime p = true ↔ p.Prime := by
+  rw [Nat.prime_def_le_sqrt]
+  simp only [a233183_isPrime, Bool.and_eq_true, decide_eq_true_eq]
+  rw [a233183_trial_spec p p 2 (by nlinarith)]
   constructor
-  · intro hv
-    apply Nat.prime_def_le_sqrt.mpr
-    refine ⟨by omega, ?_⟩
-    intro d hd hle hdiv
-    have hroot : n.sqrt < 256 := Nat.sqrt_lt.mpr (by omega)
-    have hm := (hperiod d).mpr ⟨hd,by omega⟩
-    have ht := (union_spec periods n).mpr ⟨d,hm,(marks d hm n hb).mpr hdiv⟩
-    simp_all
-  · intro hp
-    cases hv : (unionMask periods).testBit n with
-    | false => rfl
-    | true =>
-      obtain ⟨d,hd,hh⟩ := (union_spec periods n).mp hv
-      have hl := (hperiod d).mp hd
-      have h1 := Nat.prime_def_lt.mp hp |>.2 d (by omega) ((marks d hd n hb).mp hh)
-      omega
+  · rintro ⟨h2, h⟩
+    exact ⟨h2, fun m hm hms => h m hm (Nat.le_sqrt.mp hms)⟩
+  · rintro ⟨h2, h⟩
+    exact ⟨h2, fun m hm hmm => h m hm (Nat.le_sqrt.mpr hmm)⟩
 
--- Consecutive prime gaps certify the zero-indexed lookup table.
-private def valueWord (j : ℕ) : ℕ :=
-  (if j < 16 then (if j < 8 then (if j < 4 then (if j < 2 then (if j < 1 then 2706518166530124440671683594342531289929296561419454426544313631567253462705110500689552902796087302315795780276658150334466 else 6425411957502265628641870282577055965204768500952036135259149465130940318935610260773960931263525086597779170369473518592137) else (if j < 3 then 10392232003053543404083659371196705077742122427158697459479453759506545194252955077350591974524298172537272962018309015314745 else 14854889420002583983624603258433325440317778149811225498199076274510803993260854077659534001061073488030696072598367693251069)) else (if j < 6 then (if j < 5 then 19441540227752743493727975167390779247930921616160995435660521160753171364455434023119241951393844777109222908920237016195799 else 24028160772914498678748328080403034262475955348293220275270006904106595223570489605568685126163886493837618568278871396262835) else (if j < 7 then 29399886158155647748477410775218333361196211700772440207145277709074611995682372882586514255570558078481673829153465074689171 else 33449368464241230335281659580966555098909296092904221558643708804397314784601364159057109435608875000114718976677241620178323))) else (if j < 12 then (if j < 10 then (if j < 9 then 38779787942656470231614139173522241427678926169314523854746887780113217213276757977538830478149203015325875061710352804439637 else 43986208985582335021837848625057049970225564751543799940787430987397468935963442645366965659718849801616820916562213775091543) else (if j < 11 then 49110043425368277695332856387608637251552852508003718375314771928155420059257098180743801223874629155569038714045527558400083 else 54894979234291128851815432686700980104363992547159940553024266923706518300299991917340591422072296296247622402149394735032653)) else (if j < 14 then (if j < 13 then 59109740665407128047687698060167801348609041164471388088199922474260916159799208459130175625678172953354452393921552505956963 else 65431860103902535670811154228961238660761008707273295356589352844563964126842816407521905411001085265489815482012188843502399) else (if j < 15 then 70514343243904762433250629790204048913568912255504332270149167413608700024139314326938641671357529698347735970013320714234977 else 75844742545414097112167667386759090598064997753075214706390000161155528567550249824160377528516891573595442251438985143332201)))) else (if j < 24 then (if j < 20 then (if j < 18 then (if j < 17 then 81051214033375629624048102408296091876505716764048918228192514708633304913642755329794761705953132835321116949019923665628761 else 87001428959940344792468044647761541731445318491849569304065082520701731359204248620213937988918825506181851282694336773058393) else (if j < 19 then 92579749475650830764702382489865278181214484712303635343311892686528250330928285886113142984759434616171762216992423631876217 else 98158090162725112296602419295055047496485788437601455567093360421691523559158090414506306245760081124999400446384582809465219)) else (if j < 22 then (if j < 21 then 103529865990538627201192286433965332153075301014888676808387350591792406324407166596886014199082859764411228365680953833943703 else 109686691178558489555971270741546217407821867336848070217877639301642486823822279192247875989463177376237349601725432777143197) else (if j < 23 then 115141073782724194363932032255636657093917531589818765093075649449554927267916433095515140194896055141412302956143859709162699 else 120843372552091471398802305647901421199644168824583440836529463529595697102736772247968807306238943157846029951106516283749837))) else (if j < 28 then (if j < 26 then (if j < 25 then 126710970619701432774346661300850724233243885244539128390498911007765390879737884553560195008120075590050094624257002169972443 else 131793448713783489495739642810417877616895878723395110516972523416084506845755418810087257261550534172940244153957310521210879) else (if j < 27 then 138446126408498097706089846721025146443060353218529770566205001456198689810750398627132476491585894319829841492474459785771253 else 144024482225943059276107928340916991556859861088855916124699869620760318166048875329154558736803394780731141829203053831961135)) else (if j < 30 then (if j < 29 then 149850744121676156946790478889585050380142529369155003476066101533923461081684595310579507627369886730453285974480717414464321 else 156214194694749100582450902283450319261121145547575086936909055448358981590120861767848554634502319195587820568783018557193331) else (if j < 31 then 162247041623570212560261002669160192821143366768076455034000881952116022309746789498609875678362847580339161015928786280201621 else 1318256509590029727106420378760505736891)))))
+theorem a233183_isPrime_false (p : ℕ) (h : ¬ p.Prime) : a233183_isPrime p = false := by
+  cases hb : a233183_isPrime p
+  · rfl
+  · exact absurd ((a233183_isPrime_iff p).mp hb) h
 
-private def value (i : ℕ) := (valueWord (i/32) >>> (13*(i%32))) % 8192
+/-! ### The primes `nth Nat.Prime i` for `i < 999` -/
 
-private def checkGap (i : ℕ) : Bool :=
-  let q := value i
-  let r := value (i+1)
-  decide (q < r ∧ r ≤ 32768 ∧ (bits >>> q) % 2^(r-q) = 1)
+/-- Walk `j` upwards with `c` = the number of primes below `j`; each prime met must be the
+next entry of the list. -/
+def a233183_sweep : ℕ → ℕ → ℕ → List ℕ → Bool
+  | _, _, _, [] => true
+  | 0, _, _, _ :: _ => false
+  | f + 1, j, c, p :: t =>
+    if a233183_isPrime j = true then p == j && a233183_sweep f (j + 1) (c + 1) t
+    else a233183_sweep f (j + 1) c (p :: t)
 
-private theorem gap_primes {q r : ℕ} (hqr : q < r) (hb : r ≤ 32768)
-    (hword : (bits >>> q) % 2^(r-q) = 1) (t : ℕ) (ht : t < r-q) :
-    (q+t).Prime ↔ t = 0 := by
-  have he := congrArg (fun w : ℕ => w.testBit t) hword
-  simp only [Nat.testBit_mod_two_pow, ht, decide_true, Bool.true_and, Nat.testBit_shiftRight] at he
-  rw [← bit_prime (q+t) (by omega), he, Nat.testBit_one_eq_true_iff_self_eq_zero]
+theorem a233183_sweep_sound : ∀ f j (L : List ℕ),
+    a233183_sweep f j (Nat.count Nat.Prime j) L = true →
+      ∀ i, i < L.length → Nat.nth Nat.Prime (Nat.count Nat.Prime j + i) = L.getD i 0 := by
+  intro f
+  induction f with
+  | zero =>
+    intro j L h i hi
+    cases L with
+    | nil => simp at hi
+    | cons p t => simp [a233183_sweep] at h
+  | succ f ih =>
+    intro j L h i hi
+    cases L with
+    | nil => simp at hi
+    | cons p t =>
+      by_cases hp : j.Prime
+      · have hb := (a233183_isPrime_iff j).mpr hp
+        simp only [a233183_sweep, hb, if_true, Bool.and_eq_true, beq_iff_eq] at h
+        obtain ⟨rfl, h2⟩ := h
+        have hc : Nat.count Nat.Prime (p + 1) = Nat.count Nat.Prime p + 1 := by
+          rw [Nat.count_succ, if_pos hp]
+        rcases i with _ | i
+        · simpa using Nat.nth_count hp
+        · rw [← hc] at h2
+          have := ih (p + 1) t h2 i (by simpa using hi)
+          rw [hc] at this
+          rw [show Nat.count Nat.Prime p + (i + 1) = Nat.count Nat.Prime p + 1 + i by omega, this]
+          simp
+      · have hb := a233183_isPrime_false j hp
+        simp only [a233183_sweep, hb, Bool.false_eq_true, if_false] at h
+        have hc : Nat.count Nat.Prime (j + 1) = Nat.count Nat.Prime j := by
+          rw [Nat.count_succ, if_neg hp, Nat.add_zero]
+        rw [← hc] at h
+        have := ih (j + 1) (p :: t) h i hi
+        rwa [hc] at this
 
-private theorem gap_count {q r : ℕ} (hqr : q < r) (hb : r ≤ 32768)
-    (hw : (bits >>> q) % 2^(r-q) = 1) : Nat.count (fun d => (q+d).Prime) (r-q) = 1 := by
-  rw [Nat.count_eq_card_filter_range]
-  have he : ((Finset.range (r-q)).filter fun k => (q+k).Prime) = {0} := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_singleton]
-    constructor
-    · rintro ⟨hk,hp⟩
-      exact (gap_primes hqr hb hw k hk).mp hp
-    · rintro rfl
-      exact ⟨by omega, (gap_primes hqr hb hw 0 (by omega)).mpr rfl⟩
-  rw [he, Finset.card_singleton]
+/-! ### Fast modular powers and Lucas certificates -/
 
-private def gapBlock (j : ℕ) := (List.range 50).all (fun i => checkGap (50*j+i))
+/-- `b ^ e % m` by repeated squaring, with fuel `f` (enough when `e < 2 ^ f`). -/
+def a233183_pm (m : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, _, _ => 1 % m
+  | f + 1, b, e =>
+    if e = 0 then 1 % m
+    else (if e % 2 = 1 then b else 1) * a233183_pm m f (b * b % m) (e / 2) % m
 
-private theorem gap_0 : gapBlock 0 = true := by decide +kernel
-private theorem gap_1 : gapBlock 1 = true := by decide +kernel
-private theorem gap_2 : gapBlock 2 = true := by decide +kernel
-private theorem gap_3 : gapBlock 3 = true := by decide +kernel
-private theorem gap_4 : gapBlock 4 = true := by decide +kernel
-private theorem gap_5 : gapBlock 5 = true := by decide +kernel
-private theorem gap_6 : gapBlock 6 = true := by decide +kernel
-private theorem gap_7 : gapBlock 7 = true := by decide +kernel
-private theorem gap_8 : gapBlock 8 = true := by decide +kernel
-private theorem gap_9 : gapBlock 9 = true := by decide +kernel
-private theorem gap_10 : gapBlock 10 = true := by decide +kernel
-private theorem gap_11 : gapBlock 11 = true := by decide +kernel
-private theorem gap_12 : gapBlock 12 = true := by decide +kernel
-private theorem gap_13 : gapBlock 13 = true := by decide +kernel
-private theorem gap_14 : gapBlock 14 = true := by decide +kernel
-private theorem gap_15 : gapBlock 15 = true := by decide +kernel
-private theorem gap_16 : gapBlock 16 = true := by decide +kernel
-private theorem gap_17 : gapBlock 17 = true := by decide +kernel
-private theorem gap_18 : gapBlock 18 = true := by decide +kernel
-private theorem gap_19 : gapBlock 19 = true := by decide +kernel
+theorem a233183_pm_spec (m : ℕ) : ∀ f b e, e < 2 ^ f → a233183_pm m f b e = b ^ e % m := by
+  intro f
+  induction f with
+  | zero =>
+    intro b e he
+    have : e = 0 := by simpa using he
+    subst this
+    simp [a233183_pm]
+  | succ f ih =>
+    intro b e he
+    by_cases h0 : e = 0
+    · subst h0
+      simp [a233183_pm]
+    · simp only [a233183_pm, if_neg h0]
+      rw [ih (b * b % m) (e / 2) (by rw [pow_succ] at he; omega)]
+      have he2 : b ^ e = b ^ (e % 2) * (b * b) ^ (e / 2) := by
+        rw [← pow_two, ← pow_mul, ← pow_add]
+        congr 1
+        omega
+      rw [he2, ← Nat.pow_mod, Nat.mul_mod_mod]
+      congr 2
+      rcases Nat.mod_two_eq_zero_or_one e with h | h <;> simp [h]
 
-private theorem gapBlocks (j : Fin 20) : gapBlock j.val = true := by
-  fin_cases j
-  · exact gap_0
-  · exact gap_1
-  · exact gap_2
-  · exact gap_3
-  · exact gap_4
-  · exact gap_5
-  · exact gap_6
-  · exact gap_7
-  · exact gap_8
-  · exact gap_9
-  · exact gap_10
-  · exact gap_11
-  · exact gap_12
-  · exact gap_13
-  · exact gap_14
-  · exact gap_15
-  · exact gap_16
-  · exact gap_17
-  · exact gap_18
-  · exact gap_19
+/-- `∏ q ^ e` over a list of pairs `(q, e)`. -/
+def a233183_prod : List (ℕ × ℕ) → ℕ
+  | [] => 1
+  | (q, e) :: t => q ^ e * a233183_prod t
 
-private theorem gapAt (i : ℕ) (hi : i < 1000) : checkGap i = true := by
-  have h := List.all_eq_true.mp (gapBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
-  change checkGap (50*(i/50)+i%50) = true at h
-  rwa [show 50*(i/50)+i%50=i by omega] at h
+theorem a233183_prod_factor : ∀ (L : List (ℕ × ℕ)) (r : ℕ), r.Prime →
+    (∀ x ∈ L, x.1.Prime) → r ∣ a233183_prod L → ∃ x ∈ L, x.1 = r := by
+  intro L
+  induction L with
+  | nil =>
+    intro r hr _ h
+    simp only [a233183_prod, Nat.dvd_one] at h
+    exact absurd h hr.one_lt.ne'
+  | cons x t ih =>
+    intro r hr hL h
+    obtain ⟨q, e⟩ := x
+    simp only [a233183_prod] at h
+    rcases (Nat.Prime.dvd_mul hr).mp h with h1 | h1
+    · have hq : q.Prime := hL (q, e) (List.mem_cons_self ..)
+      have := (Nat.prime_dvd_prime_iff_eq hr hq).mp (hr.dvd_of_dvd_pow h1)
+      exact ⟨(q, e), List.mem_cons_self .., this.symm⟩
+    · obtain ⟨y, hy, hy2⟩ := ih r hr (fun y hy => hL y (List.mem_cons_of_mem _ hy)) h1
+      exact ⟨y, List.mem_cons_of_mem _ hy, hy2⟩
 
-private theorem indexedCount (i : ℕ) (hi : i ≤ 1000) : Nat.count Nat.Prime (value i) = i := by
-  induction i with
-  | zero => decide +kernel
-  | succ i ih =>
-    obtain ⟨hl,hb,hw⟩ : value i < value (i+1) ∧ value (i+1) ≤ 32768 ∧
-        (bits >>> value i) % 2^(value (i+1)-value i) = 1 :=
-      of_decide_eq_true (gapAt i (by omega))
-    have h := Nat.count_add (p := Nat.Prime) (value i) (value (i+1)-value i)
-    rwa [Nat.add_sub_of_le hl.le, gap_count hl hb hw, ih (by omega)] at h
+/-- Lucas test: `a ^ (p - 1) = 1` and `a ^ ((p - 1) / q) ≠ 1` modulo `p` for every `q` in the
+factorisation `L` of `p - 1`. -/
+def a233183_lucas (p a : ℕ) (L : List (ℕ × ℕ)) : Bool :=
+  2 ≤ p && p < 2 ^ 64 && a233183_prod L == p - 1 && a233183_pm p 64 a (p - 1) == 1 &&
+    L.all (fun x => a233183_pm p 64 a ((p - 1) / x.1) != 1)
 
-private theorem indexed (k : ℕ) (hk : 0 < k) (hb : k ≤ 1000) : Nat.nth Nat.Prime (k-1) = value (k-1) := by
-  let i := k-1
-  obtain ⟨hl,ht,hw⟩ : value i < value (i+1) ∧ value (i+1) ≤ 32768 ∧
-      (bits >>> value i) % 2^(value (i+1)-value i) = 1 :=
-    of_decide_eq_true (gapAt i (by dsimp [i]; omega))
-  have hp : (value i).Prime := by simpa using (gap_primes hl ht hw 0 (by omega)).mpr rfl
-  exact (congrArg (Nat.nth Nat.Prime) (indexedCount (k-1) (by omega)).symm).trans (Nat.nth_count hp)
+theorem a233183_lucas_sound (p a : ℕ) (L : List (ℕ × ℕ)) (h : a233183_lucas p a L = true)
+    (hL : ∀ x ∈ L, x.1.Prime) : p.Prime := by
+  simp only [a233183_lucas, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true,
+    bne_iff_ne, ne_eq] at h
+  obtain ⟨⟨⟨⟨h2, h64⟩, hprod⟩, hpow⟩, hall⟩ := h
+  have hcast : ∀ x : ℕ, x < 2 ^ 64 → (((a : ZMod p) ^ x = 1) ↔ a ^ x % p = 1) := by
+    intro x _
+    rw [← Nat.cast_pow, ← Nat.cast_one, ZMod.natCast_eq_natCast_iff',
+      Nat.mod_eq_of_lt (show 1 < p by omega)]
+  apply lucas_primality p (a : ZMod p)
+  · rw [hcast _ (by omega), ← a233183_pm_spec p 64 a (p - 1) (by omega)]
+    exact hpow
+  · intro r hr hdvd
+    rw [← hprod] at hdvd
+    obtain ⟨x, hx, rfl⟩ := a233183_prod_factor L r hr hL hdvd
+    have hlt : (p - 1) / x.1 < 2 ^ 64 := lt_of_le_of_lt (Nat.div_le_self _ _) (by omega)
+    rw [ne_eq, hcast _ hlt, ← a233183_pm_spec p 64 a _ hlt]
+    exact hall x hx
 
+/-- Membership in a list of naturals, as a `Bool`. -/
+def a233183_mem : List ℕ → ℕ → Bool
+  | [], _ => false
+  | x :: t, q => x == q || a233183_mem t q
 
-private def powMod (a m : ℕ) : ℕ → ℕ :=
-  Nat.binaryRec (1 % m) fun b _ r =>
-    let square := r * r % m
-    if b then square * a % m else square
+theorem a233183_mem_sound : ∀ (K : List ℕ) q, a233183_mem K q = true → q ∈ K := by
+  intro K
+  induction K with
+  | nil => intro q h; simp [a233183_mem] at h
+  | cons x t ih =>
+    intro q h
+    simp only [a233183_mem, Bool.or_eq_true, beq_iff_eq] at h
+    rcases h with rfl | h
+    · exact List.mem_cons_self ..
+    · exact List.mem_cons_of_mem _ (ih q h)
 
-private theorem powMod_eq (a m e : ℕ) : powMod a m e = a ^ e % m := by
-  induction e using Nat.binaryRec' with
-  | zero => simp [powMod]
-  | bit b n hb ih =>
-    unfold powMod at ih ⊢
-    rw [Nat.binaryRec_eq b n (Or.inr hb), ih]
-    cases b
-    · simp only [Nat.bit_false, Bool.false_eq_true, if_false]
-      rw [Nat.mul_comm 2 n, pow_mul, pow_two]
-      exact (Nat.mul_mod _ _ _).symm
-    · simp only [Nat.bit_true, if_true]
-      rw [Nat.mul_comm 2 n, pow_succ, pow_mul, pow_two]
-      rw [← Nat.mul_mod (a ^ n) (a ^ n) m, Nat.mod_mul_mod]
+/-- A prime, either small enough for trial division or already in the list `K`. -/
+def a233183_known (K : List ℕ) (q : ℕ) : Bool := a233183_mem K q || a233183_isPrime q
 
-private theorem powMod_eq_one_iff {a m e : ℕ} (hm : 1 < m) :
-    powMod a m e = 1 ↔ (a : ZMod m) ^ e = 1 := by
-  rw [powMod_eq, ← Nat.cast_pow]
-  simpa only [Nat.cast_one, Nat.mod_eq_of_lt hm] using
-    (ZMod.natCast_eq_natCast_iff' (a ^ e) 1 m).symm
+theorem a233183_known_sound (K : List ℕ) (hK : ∀ x ∈ K, x.Prime) (q : ℕ)
+    (h : a233183_known K q = true) : q.Prime := by
+  simp only [a233183_known, Bool.or_eq_true] at h
+  rcases h with h | h
+  · exact hK q (a233183_mem_sound K q h)
+  · exact (a233183_isPrime_iff q).mp h
 
-private structure Certificate where
-  prime : ℕ
-  generator : ℕ
-  factors : List ℕ
-
-private def check (c : Certificate) (verified : List ℕ) : Bool :=
-  decide (1 < c.prime) && decide (c.factors.prod = c.prime - 1) &&
-    (c.factors.all (fun q => verified.contains q)) &&
-    decide (powMod c.generator c.prime (c.prime - 1) = 1) &&
-    c.factors.all (fun q => decide (powMod c.generator c.prime ((c.prime - 1) / q) ≠ 1))
-
-private theorem check_sound {verified : List ℕ} (hv : ∀ p ∈ verified, Nat.Prime p)
-    {c : Certificate} (h : check c verified = true) : c.prime.Prime := by
-  simp only [check, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-    List.contains_eq_mem] at h
-  obtain ⟨⟨⟨⟨hp, hprod⟩, hknown⟩, hg⟩, horder⟩ := h
-  apply lucas_primality c.prime (c.generator : ZMod c.prime) ((powMod_eq_one_iff hp).mp hg)
-  intro q hq hd
-  rw [← hprod] at hd
-  have hqmem := mem_list_primes_of_dvd_prod hq.prime
-    (fun r hr => (hv r (hknown r hr)).prime) hd
-  exact fun heq => horder q hqmem ((powMod_eq_one_iff hp).mpr heq)
-
-private def checkAll : List Certificate → List ℕ → Bool
+/-- Check a chain of Lucas certificates `(p, a, L)`; every prime in `L` is either small or
+certified earlier in the chain. -/
+def a233183_chain : List (ℕ × ℕ × List (ℕ × ℕ)) → List ℕ → Bool
   | [], _ => true
-  | c :: cs, verified => check c verified && checkAll cs (c.prime :: verified)
+  | (p, a, L) :: t, K =>
+    a233183_lucas p a L && L.all (fun x => a233183_known K x.1) && a233183_chain t (p :: K)
 
-private theorem checkAll_sound (cs : List Certificate) (verified : List ℕ)
-    (hv : ∀ p ∈ verified, Nat.Prime p) (h : checkAll cs verified = true) :
-    ∀ p ∈ cs.map Certificate.prime, Nat.Prime p := by
-  induction cs generalizing verified with
-  | nil => simp
-  | cons c cs ih =>
-    change (check c verified && checkAll cs (c.prime :: verified)) = true at h
-    rw [Bool.and_eq_true] at h
-    obtain ⟨hc, hs⟩ := h
-    have hp := check_sound hv hc
-    intro p hmem
-    rcases List.mem_cons.mp hmem with rfl | hmem
+theorem a233183_chain_sound : ∀ (C : List (ℕ × ℕ × List (ℕ × ℕ))) (K : List ℕ),
+    a233183_chain C K = true → (∀ x ∈ K, x.Prime) → ∀ x ∈ C, x.1.Prime := by
+  intro C
+  induction C with
+  | nil => intro K _ _ x hx; simp at hx
+  | cons c t ih =>
+    intro K h hK x hx
+    obtain ⟨p, a, L⟩ := c
+    simp only [a233183_chain, Bool.and_eq_true, List.all_eq_true] at h
+    obtain ⟨⟨hl, hk⟩, ht⟩ := h
+    have hp : p.Prime := a233183_lucas_sound p a L hl
+      (fun y hy => a233183_known_sound K hK y.1 (hk y hy))
+    rcases List.mem_cons.mp hx with rfl | hx
     · exact hp
-    · refine ih (c.prime :: verified) (fun r hr => ?_) hs p hmem
-      rcases List.mem_cons.mp hr with rfl | hr
+    · refine ih (p :: K) ht ?_ x hx
+      intro y hy
+      rcases List.mem_cons.mp hy with rfl | hy
       · exact hp
-      · exact hv r hr
-
-private def known_0 : List ℕ := []
-private theorem known_0_sound : ∀ q ∈ known_0, Nat.Prime q := by simp [known_0]
-
-private def group_1 : List Certificate := [
-  ⟨2, 1, []⟩,
-  ⟨3, 2, [2]⟩,
-  ⟨5, 2, [2, 2]⟩,
-  ⟨7, 3, [2, 3]⟩,
-  ⟨11, 2, [2, 5]⟩,
-  ⟨13, 2, [2, 2, 3]⟩,
-  ⟨17, 3, [2, 2, 2, 2]⟩,
-  ⟨19, 2, [2, 3, 3]⟩,
-  ⟨23, 5, [2, 11]⟩,
-  ⟨29, 2, [2, 2, 7]⟩]
-private def known_1 := group_1.map Certificate.prime ++ known_0
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_1_checked : checkAll group_1 known_0 = true := by decide +kernel
-
-private theorem known_1_sound : ∀ q ∈ known_1, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_0_sound group_1_checked q h
-  · exact known_0_sound q h
-
-private def group_2 : List Certificate := [
-  ⟨31, 3, [2, 3, 5]⟩,
-  ⟨37, 2, [2, 2, 3, 3]⟩,
-  ⟨41, 6, [2, 2, 2, 5]⟩,
-  ⟨43, 3, [2, 3, 7]⟩,
-  ⟨47, 5, [2, 23]⟩,
-  ⟨53, 2, [2, 2, 13]⟩,
-  ⟨59, 2, [2, 29]⟩,
-  ⟨61, 2, [2, 2, 3, 5]⟩,
-  ⟨67, 2, [2, 3, 11]⟩,
-  ⟨71, 7, [2, 5, 7]⟩]
-private def known_2 := group_2.map Certificate.prime ++ known_1
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_2_checked : checkAll group_2 known_1 = true := by decide +kernel
-
-private theorem known_2_sound : ∀ q ∈ known_2, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_1_sound group_2_checked q h
-  · exact known_1_sound q h
-
-private def group_3 : List Certificate := [
-  ⟨79, 3, [2, 3, 13]⟩,
-  ⟨83, 2, [2, 41]⟩,
-  ⟨89, 3, [2, 2, 2, 11]⟩,
-  ⟨101, 2, [2, 2, 5, 5]⟩,
-  ⟨103, 5, [2, 3, 17]⟩,
-  ⟨107, 2, [2, 53]⟩,
-  ⟨109, 6, [2, 2, 3, 3, 3]⟩,
-  ⟨137, 3, [2, 2, 2, 17]⟩,
-  ⟨139, 2, [2, 3, 23]⟩,
-  ⟨149, 2, [2, 2, 37]⟩]
-private def known_3 := group_3.map Certificate.prime ++ known_2
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_3_checked : checkAll group_3 known_2 = true := by decide +kernel
-
-private theorem known_3_sound : ∀ q ∈ known_3, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_2_sound group_3_checked q h
-  · exact known_2_sound q h
-
-private def group_4 : List Certificate := [
-  ⟨163, 2, [2, 3, 3, 3, 3]⟩,
-  ⟨173, 2, [2, 2, 43]⟩,
-  ⟨179, 2, [2, 89]⟩,
-  ⟨191, 19, [2, 5, 19]⟩,
-  ⟨197, 2, [2, 2, 7, 7]⟩,
-  ⟨211, 2, [2, 3, 5, 7]⟩,
-  ⟨223, 3, [2, 3, 37]⟩,
-  ⟨233, 3, [2, 2, 2, 29]⟩,
-  ⟨257, 3, [2, 2, 2, 2, 2, 2, 2, 2]⟩,
-  ⟨277, 5, [2, 2, 3, 23]⟩]
-private def known_4 := group_4.map Certificate.prime ++ known_3
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_4_checked : checkAll group_4 known_3 = true := by decide +kernel
-
-private theorem known_4_sound : ∀ q ∈ known_4, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_3_sound group_4_checked q h
-  · exact known_3_sound q h
-
-private def group_5 : List Certificate := [
-  ⟨283, 3, [2, 3, 47]⟩,
-  ⟨337, 10, [2, 2, 2, 2, 3, 7]⟩,
-  ⟨367, 6, [2, 3, 61]⟩,
-  ⟨373, 2, [2, 2, 3, 31]⟩,
-  ⟨383, 5, [2, 191]⟩,
-  ⟨397, 5, [2, 2, 3, 3, 11]⟩,
-  ⟨431, 7, [2, 5, 43]⟩,
-  ⟨457, 13, [2, 2, 2, 3, 19]⟩,
-  ⟨487, 3, [2, 3, 3, 3, 3, 3]⟩,
-  ⟨571, 3, [2, 3, 5, 19]⟩]
-private def known_5 := group_5.map Certificate.prime ++ known_4
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_5_checked : checkAll group_5 known_4 = true := by decide +kernel
-
-private theorem known_5_sound : ∀ q ∈ known_5, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_4_sound group_5_checked q h
-  · exact known_4_sound q h
-
-private def group_6 : List Certificate := [
-  ⟨601, 7, [2, 2, 2, 3, 5, 5]⟩,
-  ⟨617, 3, [2, 2, 2, 7, 11]⟩,
-  ⟨653, 2, [2, 2, 163]⟩,
-  ⟨659, 2, [2, 7, 47]⟩,
-  ⟨727, 5, [2, 3, 11, 11]⟩,
-  ⟨739, 3, [2, 3, 3, 41]⟩,
-  ⟨769, 11, [2, 2, 2, 2, 2, 2, 2, 2, 3]⟩,
-  ⟨811, 3, [2, 3, 3, 3, 3, 5]⟩,
-  ⟨821, 2, [2, 2, 5, 41]⟩,
-  ⟨857, 3, [2, 2, 2, 107]⟩]
-private def known_6 := group_6.map Certificate.prime ++ known_5
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_6_checked : checkAll group_6 known_5 = true := by decide +kernel
-
-private theorem known_6_sound : ∀ q ∈ known_6, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_5_sound group_6_checked q h
-  · exact known_5_sound q h
-
-private def group_7 : List Certificate := [
-  ⟨1069, 6, [2, 2, 3, 89]⟩,
-  ⟨1093, 5, [2, 2, 3, 7, 13]⟩,
-  ⟨1307, 2, [2, 653]⟩,
-  ⟨1319, 13, [2, 659]⟩,
-  ⟨1409, 3, [2, 2, 2, 2, 2, 2, 2, 11]⟩,
-  ⟨1493, 2, [2, 2, 373]⟩,
-  ⟨1559, 19, [2, 19, 41]⟩,
-  ⟨1567, 3, [2, 3, 3, 3, 29]⟩,
-  ⟨1783, 10, [2, 3, 3, 3, 3, 11]⟩,
-  ⟨1877, 2, [2, 2, 7, 67]⟩]
-private def known_7 := group_7.map Certificate.prime ++ known_6
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_7_checked : checkAll group_7 known_6 = true := by decide +kernel
-
-private theorem known_7_sound : ∀ q ∈ known_7, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_6_sound group_7_checked q h
-  · exact known_6_sound q h
-
-private def group_8 : List Certificate := [
-  ⟨2003, 5, [2, 7, 11, 13]⟩,
-  ⟨2399, 11, [2, 11, 109]⟩,
-  ⟨2593, 7, [2, 2, 2, 2, 2, 3, 3, 3, 3]⟩,
-  ⟨2663, 5, [2, 11, 11, 11]⟩,
-  ⟨2797, 2, [2, 2, 3, 233]⟩,
-  ⟨2909, 2, [2, 2, 727]⟩,
-  ⟨2957, 2, [2, 2, 739]⟩,
-  ⟨3001, 14, [2, 2, 2, 3, 5, 5, 5]⟩,
-  ⟨3119, 7, [2, 1559]⟩,
-  ⟨4931, 6, [2, 5, 17, 29]⟩]
-private def known_8 := group_8.map Certificate.prime ++ known_7
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_8_checked : checkAll group_8 known_7 = true := by decide +kernel
-
-private theorem known_8_sound : ∀ q ∈ known_8, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_7_sound group_8_checked q h
-  · exact known_7_sound q h
-
-private def group_9 : List Certificate := [
-  ⟨4937, 3, [2, 2, 2, 617]⟩,
-  ⟨6269, 2, [2, 2, 1567]⟩,
-  ⟨6569, 3, [2, 2, 2, 821]⟩,
-  ⟨7213, 5, [2, 2, 3, 601]⟩,
-  ⟨10457, 3, [2, 2, 2, 1307]⟩,
-  ⟨12539, 2, [2, 6269]⟩,
-  ⟨13099, 3, [2, 3, 37, 59]⟩,
-  ⟨13553, 3, [2, 2, 2, 2, 7, 11, 11]⟩,
-  ⟨16111, 7, [2, 3, 3, 5, 179]⟩,
-  ⟨17489, 3, [2, 2, 2, 2, 1093]⟩]
-private def known_9 := group_9.map Certificate.prime ++ known_8
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_9_checked : checkAll group_9 known_8 = true := by decide +kernel
-
-private theorem known_9_sound : ∀ q ∈ known_9, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_8_sound group_9_checked q h
-  · exact known_8_sound q h
-
-private def group_10 : List Certificate := [
-  ⟨23297, 3, [2, 2, 2, 2, 2, 2, 2, 2, 7, 13]⟩,
-  ⟨26723, 2, [2, 31, 431]⟩,
-  ⟨28789, 7, [2, 2, 3, 2399]⟩,
-  ⟨31511, 7, [2, 5, 23, 137]⟩,
-  ⟨35569, 11, [2, 2, 2, 2, 3, 3, 13, 19]⟩,
-  ⟨59141, 3, [2, 2, 5, 2957]⟩,
-  ⟨82723, 2, [2, 3, 17, 811]⟩,
-  ⟨90031, 3, [2, 3, 5, 3001]⟩,
-  ⟨95813, 2, [2, 2, 17, 1409]⟩,
-  ⟨96667, 2, [2, 3, 16111]⟩]
-private def known_10 := group_10.map Certificate.prime ++ known_9
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_10_checked : checkAll group_10 known_9 = true := by decide +kernel
-
-private theorem known_10_sound : ∀ q ∈ known_10, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_9_sound group_10_checked q h
-  · exact known_9_sound q h
-
-private def group_11 : List Certificate := [
-  ⟨99809, 3, [2, 2, 2, 2, 2, 3119]⟩,
-  ⟨117833, 6, [2, 2, 2, 11, 13, 103]⟩,
-  ⟨186377, 3, [2, 2, 2, 23297]⟩,
-  ⟨188999, 13, [2, 53, 1783]⟩,
-  ⟨189743, 5, [2, 7, 13553]⟩,
-  ⟨191627, 2, [2, 95813]⟩,
-  ⟨192377, 3, [2, 2, 2, 139, 173]⟩,
-  ⟨193789, 2, [2, 2, 3, 3, 7, 769]⟩,
-  ⟨453833, 3, [2, 2, 2, 17, 47, 71]⟩,
-  ⟨496339, 7, [2, 3, 82723]⟩]
-private def known_11 := group_11.map Certificate.prime ++ known_10
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_11_checked : checkAll group_11 known_10 = true := by decide +kernel
-
-private theorem known_11_sound : ∀ q ∈ known_11, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_10_sound group_11_checked q h
-  · exact known_10_sound q h
-
-private def group_12 : List Certificate := [
-  ⟨540187, 2, [2, 3, 90031]⟩,
-  ⟨540577, 10, [2, 2, 2, 2, 2, 3, 3, 1877]⟩,
-  ⟨677107, 2, [2, 3, 3, 3, 12539]⟩,
-  ⟨706109, 2, [2, 2, 13, 37, 367]⟩,
-  ⟨706999, 6, [2, 3, 117833]⟩,
-  ⟨707683, 3, [2, 3, 79, 1493]⟩,
-  ⟨708359, 7, [2, 7, 19, 2663]⟩,
-  ⟨709201, 7, [2, 2, 2, 2, 3, 3, 5, 5, 197]⟩,
-  ⟨709651, 3, [2, 3, 3, 5, 5, 19, 83]⟩,
-  ⟨709693, 5, [2, 2, 3, 59141]⟩]
-private def known_12 := group_12.map Certificate.prime ++ known_11
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_12_checked : checkAll group_12 known_11 = true := by decide +kernel
-
-private theorem known_12_sound : ∀ q ∈ known_12, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_11_sound group_12_checked q h
-  · exact known_11_sound q h
-
-private def group_13 : List Certificate := [
-  ⟨710483, 2, [2, 137, 2593]⟩,
-  ⟨711023, 10, [2, 13, 23, 29, 41]⟩,
-  ⟨1336151, 11, [2, 5, 5, 26723]⟩,
-  ⟨2672303, 5, [2, 1336151]⟩,
-  ⟨2706167, 5, [2, 47, 28789]⟩,
-  ⟨2706677, 3, [2, 2, 7, 96667]⟩,
-  ⟨2708429, 2, [2, 2, 677107]⟩,
-  ⟨4411541, 2, [2, 2, 5, 7, 31511]⟩,
-  ⟨6394513, 5, [2, 2, 2, 2, 3, 101, 1319]⟩,
-  ⟨9730387, 3, [2, 3, 3, 540577]⟩]
-private def known_13 := group_13.map Certificate.prime ++ known_12
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_13_checked : checkAll group_13 known_12 = true := by decide +kernel
-
-private theorem known_13_sound : ∀ q ∈ known_13, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_12_sound group_13_checked q h
-  · exact known_12_sound q h
-
-private def group_14 : List Certificate := [
-  ⟨10402321, 7, [2, 2, 2, 2, 3, 5, 89, 487]⟩,
-  ⟨10404841, 13, [2, 2, 2, 3, 5, 31, 2797]⟩,
-  ⟨13203691, 2, [2, 3, 5, 67, 6569]⟩,
-  ⟨14890171, 2, [2, 3, 5, 496339]⟩,
-  ⟨25853057, 3, [2, 2, 2, 2, 2, 2, 2, 17, 109, 109]⟩,
-  ⟨29918117, 2, [2, 2, 571, 13099]⟩,
-  ⟨38921549, 2, [2, 2, 9730387]⟩,
-  ⟨40118731, 3, [2, 3, 5, 37, 47, 769]⟩,
-  ⟨40119767, 5, [2, 31, 37, 17489]⟩,
-  ⟨40121833, 7, [2, 2, 2, 3, 47, 35569]⟩]
-private def known_14 := group_14.map Certificate.prime ++ known_13
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_14_checked : checkAll group_14 known_13 = true := by decide +kernel
-
-private theorem known_14_sound : ∀ q ∈ known_14, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_13_sound group_14_checked q h
-  · exact known_13_sound q h
-
-private def group_15 : List Certificate := [
-  ⟨40123219, 10, [2, 3, 67, 99809]⟩,
-  ⟨40123847, 5, [2, 7, 7, 383, 1069]⟩,
-  ⟨77843099, 2, [2, 38921549]⟩,
-  ⟨79222147, 2, [2, 3, 13203691]⟩,
-  ⟨155118343, 3, [2, 3, 25853057]⟩,
-  ⟨155123167, 3, [2, 3, 11, 37, 139, 457]⟩,
-  ⟨216074801, 6, [2, 2, 2, 2, 5, 5, 540187]⟩,
-  ⟨416924789, 3, [2, 2, 7, 14890171]⟩,
-  ⟨601080853, 2, [2, 2, 3, 67, 257, 2909]⟩,
-  ⟨601084223, 5, [2, 47, 6394513]⟩]
-private def known_15 := group_15.map Certificate.prime ++ known_14
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_15_checked : checkAll group_15 known_14 = true := by decide +kernel
-
-private theorem known_15_sound : ∀ q ∈ known_15, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_14_sound group_15_checked q h
-  · exact known_14_sound q h
-
-private def group_16 : List Certificate := [
-  ⟨601087231, 6, [2, 3, 3, 3, 3, 3, 5, 19, 47, 277]⟩,
-  ⟨601088143, 12, [2, 3, 17, 19, 43, 7213]⟩,
-  ⟨2333609287, 3, [2, 3, 857, 453833]⟩,
-  ⟨2333613127, 5, [2, 3, 13, 29918117]⟩,
-  ⟨9075138871, 3, [2, 3, 5, 7, 223, 193789]⟩,
-  ⟨9075140989, 2, [2, 2, 3, 283, 2672303]⟩,
-  ⟨9075141643, 3, [2, 3, 7, 216074801]⟩,
-  ⟨13784653579, 2, [2, 3, 29, 79222147]⟩,
-  ⟨35345266493, 2, [2, 2, 2003, 4411541]⟩,
-  ⟨35345266507, 2, [2, 3, 3, 11, 43, 397, 10457]⟩]
-private def known_16 := group_16.map Certificate.prime ++ known_15
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_16_checked : checkAll group_16 known_15 = true := by decide +kernel
-
-private theorem known_16_sound : ∀ q ∈ known_16, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_15_sound group_16_checked q h
-  · exact known_15_sound q h
-
-private def group_17 : List Certificate := [
-  ⟨51996063631, 6, [2, 3, 5, 7, 149, 337, 4931]⟩,
-  ⟨137846535791, 23, [2, 5, 13784653579]⟩,
-  ⟨2104098965971, 3, [2, 3, 5, 17, 53, 77843099]⟩,
-  ⟨8233430733173, 2, [2, 2, 4937, 416924789]⟩,
-  ⟨789924198682153, 5, [2, 2, 2, 3, 3, 211, 51996063631]⟩,
-  ⟨3159696794728613, 2, [2, 2, 789924198682153]⟩,
-  ⟨916312070471297771, 2, [2, 5, 29, 3159696794728613]⟩,
-  ⟨1832624140942595543, 5, [2, 916312070471297771]⟩]
-private def known_17 := group_17.map Certificate.prime ++ known_16
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 1600000 in
-private theorem group_17_checked : checkAll group_17 known_16 = true := by decide +kernel
-
-private theorem known_17_sound : ∀ q ∈ known_17, Nat.Prime q := by
-  intro q hq
-  rcases List.mem_append.mp hq with h | h
-  · exact checkAll_sound _ _ known_16_sound group_17_checked q h
-  · exact known_16_sound q h
-
-private def eligible (x : ℕ) : Bool :=
-  if x ≤ 255 then decide x.Prime
-  else if x ≤ 65535 then decide (x.gcd (Nat.factorial 255) = 1)
-  else known_17.contains x
-
-private theorem eligible_sound {x : ℕ} (h : eligible x = true) : x.Prime := by
-  unfold eligible at h
-  split at h
-  · exact of_decide_eq_true h
-  · rename_i hx
-    split at h
-    · rename_i ht
-      have hg := of_decide_eq_true h
-      refine Nat.prime_def_le_sqrt.mpr ⟨by omega, ?_⟩
-      intro m hm hsmall hd
-      have hs : x.sqrt < 256 := Nat.sqrt_lt.mpr (by omega)
-      have hf : m ∣ Nat.factorial 255 := Nat.dvd_factorial (by omega) (by omega)
-      have he := Nat.dvd_gcd hd hf
-      rw [hg, Nat.dvd_one] at he
-      omega
-    · exact known_17_sound x (List.contains_iff_mem.mp h)
-
-
-private def central (k : ℕ) :=
-  (2*k).factorial / (k.factorial * (2*k-k).factorial)
-
-private def valid (n k : ℕ) :=
-  let m := n-k
-  decide (0 < k ∧ k < m ∧ n = k+m ∧ m ≤ 1000) && eligible (central k + value (m-1))
-
-private theorem represented (n k : ℕ) (h : valid n k = true) :
-    ∃ k m : ℕ, 0 < k ∧ k < m ∧ n = k+m ∧
-      ((2*k).choose k + Nat.nth Nat.Prime (m-1)).Prime := by
-  let m := n-k
-  obtain ⟨hb,hp⟩ := Bool.and_eq_true_iff.mp h
-  obtain ⟨hk,hm,he,hmax⟩ : 0 < k ∧ k < m ∧ n = k+m ∧ m ≤ 1000 := of_decide_eq_true hb
-  refine ⟨k,m,hk,hm,he,?_⟩
-  rw [indexed m (by omega) hmax, Nat.choose_eq_factorial_div_factorial (show k ≤ 2*k by omega)]
-  exact eligible_sound hp
-
-private def block (start data : ℕ) : Prop :=
-  (List.range 50).all (fun i => decide (start+i+1 ≤ 2) ||
-    valid (start+i+1) (data / 64 ^ i % 64)) = true
-
-private theorem block_at {start data : ℕ} (h : block start data) (i : Fin 50)
-    (hi : 2 < start+i.val+1) : valid (start+i.val+1) (data / 64 ^ i.val % 64) = true := by
-  have hv := List.all_eq_true.mp h i.val (List.mem_range.mpr i.isLt)
-  simpa only [show ¬ start+i.val+1 ≤ 2 by omega, decide_false, Bool.false_or] using hv
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_0 : block 0 35341641528307419676695141646153788898811314475549042819111784918574447545632027775864832 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_1 : block 50 159656795481944908304318741477998856498152078301324740595642737291761752967794299204014338 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_2 : block 100 64209951659749899085977893967903778311555045492143729971527743294707367456287692834750595 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_3 : block 150 160674505487001414658400687888126151009156846767157654558512247773949108436829292680712643 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_4 : block 200 192495425675722268944643356985720700058834112601071129315519262484168656974570249209282626 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_5 : block 250 65701189073877192469408312497862664251007997818934392578620522334198788470338532275409412 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_6 : block 300 223826681520705075881682002953035616859491194845091427097603881584388728546761741252956291 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_7 : block 350 159657030726528092921313367058218149586661660511693723837703229168992647240585792203268290 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_8 : block 400 159680352181019814902474061025424137154560545098242495104414255115276807779678305264615747 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_9 : block 450 191485596439934203600228043511035057005446923548761533631858220958289772767262195290501251 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_10 : block 500 130920708281579236560098759203040843125893178908823968580067074826363469018190942670721092 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_11 : block 550 69664370272297553261912639080031052362992931579497228042093560078709036272918763397718083 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_12 : block 600 225808192319036158370692179811091764599509076396337363765295193493237295293151104323047494 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_13 : block 650 129832692285619069184545613380780611478088736580070880683872638700306278217234218691883524 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_14 : block 700 69167756530152546281503987446883836748470836705896887894638187953005709749294992970088897 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_15 : block 750 33368017012837995904364210350021052426769807043348399381131764857137222177457104602296838 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_16 : block 800 33351870571169807182177452307695092276338538847466952082816003909287524631914302046752965 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_17 : block 850 96498195974731038880277604175215609717035572580114328349821159253874155340458221750476933 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_18 : block 900 127851298902796808647791807159038087312448651607139865414408572005192392052398485095866690 := by
-  unfold block
-  decide +kernel
-
-set_option maxRecDepth 6000 in
-set_option maxHeartbeats 1600000 in
-private theorem block_19 : block 950 71669185564842142083725364350753549941767441578240454926216627517114969289216411124122051 := by
-  unfold block
-  decide +kernel
-
-private def packed : ℕ → ℕ
-  | 0 => 35341641528307419676695141646153788898811314475549042819111784918574447545632027775864832
-  | 1 => 159656795481944908304318741477998856498152078301324740595642737291761752967794299204014338
-  | 2 => 64209951659749899085977893967903778311555045492143729971527743294707367456287692834750595
-  | 3 => 160674505487001414658400687888126151009156846767157654558512247773949108436829292680712643
-  | 4 => 192495425675722268944643356985720700058834112601071129315519262484168656974570249209282626
-  | 5 => 65701189073877192469408312497862664251007997818934392578620522334198788470338532275409412
-  | 6 => 223826681520705075881682002953035616859491194845091427097603881584388728546761741252956291
-  | 7 => 159657030726528092921313367058218149586661660511693723837703229168992647240585792203268290
-  | 8 => 159680352181019814902474061025424137154560545098242495104414255115276807779678305264615747
-  | 9 => 191485596439934203600228043511035057005446923548761533631858220958289772767262195290501251
-  | 10 => 130920708281579236560098759203040843125893178908823968580067074826363469018190942670721092
-  | 11 => 69664370272297553261912639080031052362992931579497228042093560078709036272918763397718083
-  | 12 => 225808192319036158370692179811091764599509076396337363765295193493237295293151104323047494
-  | 13 => 129832692285619069184545613380780611478088736580070880683872638700306278217234218691883524
-  | 14 => 69167756530152546281503987446883836748470836705896887894638187953005709749294992970088897
-  | 15 => 33368017012837995904364210350021052426769807043348399381131764857137222177457104602296838
-  | 16 => 33351870571169807182177452307695092276338538847466952082816003909287524631914302046752965
-  | 17 => 96498195974731038880277604175215609717035572580114328349821159253874155340458221750476933
-  | 18 => 127851298902796808647791807159038087312448651607139865414408572005192392052398485095866690
-  | 19 => 71669185564842142083725364350753549941767441578240454926216627517114969289216411124122051
-  | _ => 0
-
-private theorem blocks (j : Fin 20) : block (50 * j.val) (packed j.val) := by
-  fin_cases j
-  · exact block_0
-  · exact block_1
-  · exact block_2
-  · exact block_3
-  · exact block_4
-  · exact block_5
-  · exact block_6
-  · exact block_7
-  · exact block_8
-  · exact block_9
-  · exact block_10
-  · exact block_11
-  · exact block_12
-  · exact block_13
-  · exact block_14
-  · exact block_15
-  · exact block_16
-  · exact block_17
-  · exact block_18
-  · exact block_19
+      · exact hK y hy
+
+/-! ### Central binomial coefficients -/
+
+def a233183_cb (k : ℕ) : ℕ := (2 * k).factorial / (k.factorial * k.factorial)
+
+theorem a233183_cb_eq (k : ℕ) : Nat.choose (2 * k) k = a233183_cb k := by
+  rw [Nat.choose_eq_factorial_div_factorial (by omega), show 2 * k - k = k by omega]
+  rfl
+
+/-! ### Data -/
+
+/-- The first 999 primes. -/
+def a233183_P : List ℕ := [
+  2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+  59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131,
+  137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223,
+  227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311,
+  313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409,
+  419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503,
+  509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613,
+  617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719,
+  727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827,
+  829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941,
+  947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049,
+  1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163,
+  1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283,
+  1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423,
+  1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511,
+  1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619,
+  1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747,
+  1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877,
+  1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003,
+  2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129,
+  2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267,
+  2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377,
+  2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503,
+  2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657,
+  2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741,
+  2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861,
+  2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011,
+  3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167,
+  3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301,
+  3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413,
+  3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541,
+  3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671,
+  3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797,
+  3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923,
+  3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057,
+  4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211,
+  4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337,
+  4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481,
+  4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621,
+  4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751,
+  4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909,
+  4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011,
+  5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167,
+  5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309,
+  5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443,
+  5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573,
+  5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711,
+  5717, 5737, 5741, 5743, 5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849,
+  5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007,
+  6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133,
+  6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271,
+  6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379,
+  6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563,
+  6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701,
+  6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833,
+  6841, 6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971,
+  6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121,
+  7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253,
+  7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457,
+  7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561,
+  7573, 7577, 7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669, 7673, 7681, 7687, 7691,
+  7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853,
+  7867, 7873, 7877, 7879, 7883, 7901, 7907]
+
+/-- Lucas certificates `(p, a, factorisation of p - 1)`, each using only earlier entries. -/
+def a233183_C : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (601080853, 2, [(2, 2), (3, 1), (67, 1), (257, 1), (2909, 1)]),
+  (25853057, 3, [(2, 7), (17, 1), (109, 2)]),
+  (155118343, 3, [(2, 1), (3, 1), (25853057, 1)]),
+  (10402321, 7, [(2, 4), (3, 1), (5, 1), (89, 1), (487, 1)]),
+  (2706167, 5, [(2, 1), (47, 1), (28789, 1)]),
+  (40118731, 3, [(2, 1), (3, 1), (5, 1), (37, 1), (47, 1), (769, 1)]),
+  (9730387, 3, [(2, 1), (3, 2), (540577, 1)]),
+  (38921549, 2, [(2, 2), (9730387, 1)]),
+  (77843099, 2, [(2, 1), (38921549, 1)]),
+  (2104098965971, 3, [(2, 1), (3, 1), (5, 1), (17, 1), (53, 1), (77843099, 1)]),
+  (2706677, 3, [(2, 2), (7, 1), (96667, 1)]),
+  (4411541, 2, [(2, 2), (5, 1), (7, 1), (31511, 1)]),
+  (35345266493, 2, [(2, 2), (2003, 1), (4411541, 1)]),
+  (35345266507, 2, [(2, 1), (3, 2), (11, 1), (43, 1), (397, 1), (10457, 1)]),
+  (2333609287, 3, [(2, 1), (3, 1), (857, 1), (453833, 1)]),
+  (40119767, 5, [(2, 1), (31, 1), (37, 1), (17489, 1)]),
+  (9075138871, 3, [(2, 1), (3, 1), (5, 1), (7, 1), (223, 1), (193789, 1)]),
+  (6394513, 5, [(2, 4), (3, 1), (101, 1), (1319, 1)]),
+  (601084223, 5, [(2, 1), (47, 1), (6394513, 1)]),
+  (10404841, 13, [(2, 3), (3, 1), (5, 1), (31, 1), (2797, 1)]),
+  (2708429, 2, [(2, 2), (677107, 1)]),
+  (51996063631, 6, [(2, 1), (3, 1), (5, 1), (7, 1), (149, 1), (337, 1), (4931, 1)]),
+  (789924198682153, 5, [(2, 3), (3, 2), (211, 1), (51996063631, 1)]),
+  (3159696794728613, 2, [(2, 2), (789924198682153, 1)]),
+  (916312070471297771, 2, [(2, 1), (5, 1), (29, 1), (3159696794728613, 1)]),
+  (1832624140942595543, 5, [(2, 1), (916312070471297771, 1)]),
+  (40121833, 7, [(2, 3), (3, 1), (47, 1), (35569, 1)]),
+  (155123167, 3, [(2, 1), (3, 1), (11, 1), (37, 1), (139, 1), (457, 1)]),
+  (14890171, 2, [(2, 1), (3, 1), (5, 1), (496339, 1)]),
+  (416924789, 3, [(2, 2), (7, 1), (14890171, 1)]),
+  (8233430733173, 2, [(2, 2), (4937, 1), (416924789, 1)]),
+  (1336151, 11, [(2, 1), (5, 2), (26723, 1)]),
+  (2672303, 5, [(2, 1), (1336151, 1)]),
+  (9075140989, 2, [(2, 2), (3, 1), (283, 1), (2672303, 1)]),
+  (216074801, 6, [(2, 4), (5, 2), (540187, 1)]),
+  (9075141643, 3, [(2, 1), (3, 1), (7, 1), (216074801, 1)]),
+  (40123219, 10, [(2, 1), (3, 1), (67, 1), (99809, 1)]),
+  (601087231, 6, [(2, 1), (3, 5), (5, 1), (19, 1), (47, 1), (277, 1)]),
+  (29918117, 2, [(2, 2), (571, 1), (13099, 1)]),
+  (2333613127, 5, [(2, 1), (3, 1), (13, 1), (29918117, 1)]),
+  (13203691, 2, [(2, 1), (3, 1), (5, 1), (67, 1), (6569, 1)]),
+  (79222147, 2, [(2, 1), (3, 1), (13203691, 1)]),
+  (13784653579, 2, [(2, 1), (3, 1), (29, 1), (79222147, 1)]),
+  (137846535791, 23, [(2, 1), (5, 1), (13784653579, 1)]),
+  (40123847, 5, [(2, 1), (7, 2), (383, 1), (1069, 1)]),
+  (601088143, 12, [(2, 1), (3, 1), (17, 1), (19, 1), (43, 1), (7213, 1)])]
+
+/-- The certified primes (the first components of `a233183_C`). -/
+def a233183_B : List ℕ := [
+  601080853, 25853057, 155118343, 10402321,
+  2706167, 40118731, 9730387, 38921549,
+  77843099, 2104098965971, 2706677, 4411541,
+  35345266493, 35345266507, 2333609287, 40119767,
+  9075138871, 6394513, 601084223, 10404841,
+  2708429, 51996063631, 789924198682153, 3159696794728613,
+  916312070471297771, 1832624140942595543, 40121833, 155123167,
+  14890171, 416924789, 8233430733173, 1336151,
+  2672303, 9075140989, 216074801, 9075141643,
+  40123219, 601087231, 29918117, 2333613127,
+  13203691, 79222147, 13784653579, 137846535791,
+  40123847, 601088143]
+
+/-- The witness `k` for `n = 3, 4, …, 1000`. -/
+def a233183_ks : List ℕ := [
+  1, 1, 2, 1, 2, 1, 2, 3, 2, 3, 2, 1, 2, 3, 2, 2, 3, 2, 1, 4, 2, 7, 2, 3, 1, 2, 1, 2, 3, 7, 4, 2,
+  3, 1, 5, 2, 2, 5, 2, 2, 3, 1, 2, 1, 5, 4, 7, 1, 2, 4, 2, 5, 6, 2, 2, 2, 3, 2, 1, 5, 4, 7, 1, 2,
+  3, 6, 2, 1, 2, 3, 2, 3, 2, 2, 6, 2, 4, 3, 6, 1, 8, 1, 5, 2, 5, 2, 3, 1, 2, 5, 5, 3, 3, 5, 4, 2,
+  1, 5, 3, 2, 4, 2, 2, 16, 2, 6, 2, 2, 3, 2, 2, 1, 4, 4, 1, 2, 3, 2, 2, 3, 6, 6, 2, 4, 7, 5, 4, 6,
+  2, 2, 4, 11, 2, 5, 4, 4, 5, 4, 1, 4, 1, 2, 1, 5, 7, 7, 1, 2, 3, 7, 1, 2, 4, 5, 3, 15, 4, 6, 5, 2,
+  2, 3, 5, 2, 2, 3, 2, 5, 4, 2, 3, 1, 6, 2, 1, 4, 1, 5, 2, 5, 1, 2, 5, 2, 2, 3, 2, 2, 1, 4, 3, 5,
+  4, 2, 2, 5, 3, 5, 2, 2, 8, 2, 6, 4, 1, 3, 3, 2, 3, 2, 1, 2, 3, 1, 3, 2, 5, 2, 2, 5, 5, 5, 4, 1,
+  2, 3, 2, 3, 1, 8, 2, 5, 1, 2, 1, 2, 4, 2, 4, 5, 3, 3, 2, 4, 2, 4, 3, 6, 4, 8, 5, 2, 2, 3, 2, 11,
+  2, 7, 5, 3, 1, 5, 4, 1, 10, 6, 1, 5, 3, 8, 2, 2, 2, 5, 2, 1, 4, 5, 13, 5, 3, 5, 5, 2, 1, 2, 1, 7,
+  6, 8, 2, 2, 1, 3, 1, 7, 4, 2, 3, 2, 1, 2, 3, 8, 2, 1, 4, 4, 5, 4, 2, 1, 2, 1, 12, 4, 1, 5, 1, 5,
+  2, 1, 5, 3, 5, 4, 7, 6, 2, 4, 1, 2, 14, 5, 1, 2, 3, 5, 2, 2, 4, 1, 5, 11, 2, 4, 2, 7, 2, 3, 2, 1,
+  4, 2, 22, 2, 4, 2, 2, 3, 5, 2, 7, 3, 2, 5, 5, 4, 6, 5, 3, 2, 4, 2, 6, 1, 5, 7, 12, 4, 7, 4, 1, 2,
+  3, 6, 2, 2, 1, 2, 3, 2, 3, 1, 6, 2, 1, 5, 3, 5, 4, 7, 4, 1, 3, 2, 1, 4, 19, 5, 19, 2, 3, 2, 5, 6,
+  4, 5, 2, 2, 6, 7, 6, 7, 5, 2, 2, 6, 1, 6, 3, 11, 5, 5, 4, 5, 3, 2, 4, 5, 2, 5, 3, 6, 6, 5, 1, 5,
+  3, 2, 7, 4, 2, 17, 3, 7, 1, 2, 1, 14, 4, 1, 4, 2, 2, 2, 7, 2, 3, 5, 6, 1, 4, 1, 7, 1, 5, 5, 2, 4,
+  3, 5, 1, 2, 1, 5, 4, 8, 3, 2, 1, 2, 3, 2, 5, 2, 1, 6, 4, 1, 9, 6, 5, 2, 9, 2, 3, 2, 2, 4, 1, 2,
+  3, 5, 2, 18, 4, 4, 7, 2, 2, 4, 2, 6, 6, 5, 5, 2, 1, 3, 5, 6, 1, 11, 4, 5, 4, 8, 4, 5, 2, 2, 5, 2,
+  3, 16, 7, 4, 3, 1, 2, 3, 2, 2, 9, 2, 1, 4, 2, 7, 2, 1, 3, 2, 7, 1, 2, 7, 2, 3, 1, 7, 3, 9, 4, 2,
+  3, 1, 5, 1, 7, 3, 2, 3, 1, 6, 11, 2, 5, 10, 1, 13, 3, 11, 2, 5, 12, 2, 6, 1, 5, 3, 2, 4, 2, 2, 1, 3,
+  7, 6, 2, 1, 2, 4, 1, 6, 3, 2, 5, 5, 2, 2, 7, 1, 2, 3, 2, 3, 2, 2, 4, 2, 4, 6, 1, 3, 2, 7, 4, 4,
+  6, 1, 2, 5, 2, 3, 6, 7, 4, 8, 7, 2, 4, 5, 2, 7, 1, 2, 3, 2, 3, 2, 1, 2, 3, 5, 2, 2, 8, 2, 3, 1,
+  6, 4, 10, 3, 7, 8, 2, 1, 3, 2, 2, 2, 11, 2, 3, 6, 5, 4, 5, 3, 5, 1, 2, 4, 5, 4, 2, 7, 32, 2, 2, 3,
+  8, 6, 4, 14, 2, 2, 2, 3, 2, 1, 4, 3, 2, 1, 4, 2, 5, 2, 2, 5, 1, 3, 3, 1, 3, 2, 6, 4, 2, 2, 5, 9,
+  4, 5, 1, 7, 2, 1, 2, 1, 8, 5, 11, 2, 6, 8, 7, 2, 8, 3, 15, 2, 23, 4, 8, 4, 2, 2, 3, 2, 18, 8, 2, 5,
+  2, 6, 2, 3, 1, 5, 4, 2, 5, 3, 7, 8, 6, 2, 8, 3, 7, 9, 2, 5, 2, 3, 2, 2, 1, 4, 6, 6, 3, 1, 5, 3,
+  5, 3, 9, 1, 2, 3, 8, 2, 5, 7, 4, 5, 2, 2, 8, 2, 7, 1, 6, 5, 2, 2, 2, 3, 2, 7, 2, 3, 2, 2, 2, 6,
+  5, 4, 2, 1, 4, 3, 5, 4, 5, 18, 4, 5, 1, 4, 3, 2, 5, 2, 6, 6, 5, 3, 5, 7, 2, 3, 3, 2, 1, 6, 1, 7,
+  2, 7, 14, 4, 1, 4, 1, 7, 1, 7, 6, 6, 3, 2, 6, 6, 4, 2, 2, 3, 5, 7, 5, 6, 2, 1, 5, 1, 10, 2, 16, 2,
+  2, 3, 2, 5, 6, 2, 17, 3, 7, 6, 4, 6, 4, 2, 5, 2, 7, 20, 8, 8, 8, 2, 3, 1, 6, 2, 5, 4, 2, 9, 2, 5,
+  6, 1, 6, 8, 1, 5, 1, 5, 3, 7, 14, 2, 5, 4, 2, 5, 3, 5, 2, 4, 3, 7, 4, 2, 2, 5, 3, 2, 3, 1, 5, 8,
+  7, 2, 2, 3, 5, 6, 5, 4, 9, 2, 5, 3, 6, 2, 6, 10, 4, 9, 2, 5, 6, 4, 1, 6, 4, 7, 4, 2, 2, 6, 5, 6,
+  2, 1, 2, 7, 16, 2]
+
+/-! ### The check -/
+
+/-- `k` is a witness for `n`: `0 < k < n - k` and `choose (2k) k + P[n - k - 1]` is prime
+(by trial division, or because it is in `K`). -/
+def a233183_one (K : List ℕ) (n k : ℕ) : Bool :=
+  0 < k && k < n - k && n - k - 1 < 999 &&
+    a233183_known K (a233183_cb k + a233183_P.getD (n - k - 1) 0)
+
+def a233183_go (K : List ℕ) : ℕ → List ℕ → Bool
+  | _, [] => true
+  | n, k :: t => a233183_one K n k && a233183_go K (n + 1) t
+
+theorem a233183_one_sound (K : List ℕ) (hK : ∀ x ∈ K, x.Prime)
+    (hP : ∀ i, i < 999 → Nat.nth Nat.Prime i = a233183_P.getD i 0) (n k : ℕ)
+    (h : a233183_one K n k = true) :
+    ∃ k m : ℕ, 0 < k ∧ k < m ∧ n = k + m ∧
+      Nat.Prime (Nat.choose (2 * k) k + Nat.nth Nat.Prime (m - 1)) := by
+  simp only [a233183_one, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨⟨⟨hk0, hkm⟩, hi⟩, hv⟩ := h
+  refine ⟨k, n - k, hk0, hkm, by omega, ?_⟩
+  rw [a233183_cb_eq, hP _ hi]
+  exact a233183_known_sound K hK _ hv
+
+theorem a233183_go_sound (K : List ℕ) (hK : ∀ x ∈ K, x.Prime)
+    (hP : ∀ i, i < 999 → Nat.nth Nat.Prime i = a233183_P.getD i 0) :
+    ∀ (ks : List ℕ) n, a233183_go K n ks = true → ∀ n', n ≤ n' → n' < n + ks.length →
+      ∃ k m : ℕ, 0 < k ∧ k < m ∧ n' = k + m ∧
+        Nat.Prime (Nat.choose (2 * k) k + Nat.nth Nat.Prime (m - 1)) := by
+  intro ks
+  induction ks with
+  | nil => intro n _ n' h1 h2; simp at h2; omega
+  | cons k t ih =>
+    intro n h n' h1 h2
+    simp only [a233183_go, Bool.and_eq_true] at h
+    by_cases hn : n' = n
+    · subst hn
+      exact a233183_one_sound K hK hP n' k h.1
+    · exact ih (n + 1) h.2 n' (by omega) (by simp at h2; omega)
+
+theorem a233183_len : a233183_P.length = 999 := by decide +kernel
+
+theorem a233183_ks_len : a233183_ks.length = 998 := by decide +kernel
+
+theorem a233183_sweep_ok : a233183_sweep 8000 0 0 a233183_P = true := by decide +kernel
+
+theorem a233183_BC : a233183_B = a233183_C.map Prod.fst := by decide +kernel
+
+theorem a233183_chain_ok : a233183_chain a233183_C [] = true := by decide +kernel
+
+theorem a233183_go_ok : a233183_go a233183_B 3 a233183_ks = true := by decide +kernel
+
+theorem a233183_nth (i : ℕ) (hi : i < 999) : Nat.nth Nat.Prime i = a233183_P.getD i 0 := by
+  have h0 : Nat.count Nat.Prime 0 = 0 := Nat.count_zero _
+  have h := a233183_sweep_sound 8000 0 a233183_P (by rw [h0]; exact a233183_sweep_ok) i
+    (by rw [a233183_len]; exact hi)
+  rwa [h0, Nat.zero_add] at h
+
+theorem a233183_B_prime : ∀ x ∈ a233183_B, x.Prime := by
+  intro x hx
+  rw [a233183_BC, List.mem_map] at hx
+  obtain ⟨c, hc, rfl⟩ := hx
+  exact a233183_chain_sound a233183_C [] a233183_chain_ok (by simp) c hc
 
 theorem OMA.solution : OMA.R_oeis_a233183_R1.H1 := by
-  intro n hn ht
-  let j : Fin 20 := ⟨(n - 1) / 50, by omega⟩
-  let i : Fin 50 := ⟨(n - 1) % 50, Nat.mod_lt _ (by decide)⟩
-  have e : 50 * j.val + i.val + 1 = n := by dsimp [i, j]; omega
-  have h := block_at (blocks j) i
-  rw [e] at h
-  exact represented n _ (h hn)
+  unfold OMA.R_oeis_a233183_R1.H1
+  intro n h2 h1000
+  exact a233183_go_sound a233183_B a233183_B_prime a233183_nth a233183_ks 3 a233183_go_ok n
+    (by omega) (by rw [a233183_ks_len]; omega)

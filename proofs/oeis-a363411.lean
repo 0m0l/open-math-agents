@@ -2,162 +2,113 @@ import OMAStatements.S_oeis_a363411
 import Mathlib
 
 /-!
-# OEIS A363411: the type 1 primes up to 101
-
-Outline. Write t = sqrt(-3) and P(n) = Product_{k=0..n} (1 + k*t) in Z[t], so a(n) = Re P(n).
-Since 1 + (p+k)*t = (1 + k*t) + p*t, we get P(p+n) = P(p) * (P(n) + p*z) for some z, hence modulo p
-Re P(p+n) = Re P(p) * Re P(n) - 3 * Im P(p) * Im P(n). If p divides 3 * Im P(p), then
-Re P(p+n) = Re P(p) * Re P(n) mod p, and if moreover Re P(n) is nonzero mod p for all n <= p, an
-induction shows that p divides no a(n). For the twelve listed primes these finitely many residues
-are checked by a kernel computation; every other prime up to 101 divides an explicit term.
+Peter Bala's type-one prime question, https://oeis.org/A363411.
+The first Lean proof (#48388) used a separate divisibility certificate for each
+excluded prime. Here one full block gives a decision criterion for every odd
+prime: negation permutes the factors modulo p and conjugates their product.
 -/
 
-open OMA.S_oeis_a363411
+namespace OMA.A363411
+open OMA.S_oeis_a363411 Finset
+open scoped QuadraticAlgebra
 
-namespace OMA.A363411Proof
+abbrev Q (R : Type) [CommRing R] := QuadraticAlgebra R (-3) 0
+def factor (R : Type) [CommRing R] (k : ℕ) : Q R := ⟨1,k⟩
+def block (R : Type) [CommRing R] (n : ℕ) := ∏ k ∈ range n, factor R k
 
-def P (n : ℕ) : Zsqrtd (-3) :=
-  ∏ k ∈ Finset.Icc 0 n, (⟨1, k⟩ : Zsqrtd (-3))
-
-lemma complex_root :
-    ((Real.sqrt 3 : ℂ) * Complex.I) * ((Real.sqrt 3 : ℂ) * Complex.I) =
-      ((-3 : ℤ) : ℂ) := by
-  have hs : (Real.sqrt 3 : ℂ) * (Real.sqrt 3 : ℂ) = 3 := by
-    exact_mod_cast Real.mul_self_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
-  calc
-    _ = ((Real.sqrt 3 : ℂ) * (Real.sqrt 3 : ℂ)) *
-        (Complex.I * Complex.I) := by ring
-    _ = _ := by rw [hs, Complex.I_mul_I]; norm_num
-
-lemma a_eq_re (n : ℕ) : a n = ((P n).re : ℝ) := by
-  let φ : Zsqrtd (-3) →+* ℂ :=
-    Zsqrtd.lift ⟨(Real.sqrt 3 : ℂ) * Complex.I, complex_root⟩
-  have hprod : φ (P n) =
-      ∏ k ∈ Finset.Icc 0 n, (1 + (k : ℂ) * (Real.sqrt 3 : ℂ) * Complex.I) := by
-    simp only [P, map_prod]
-    apply Finset.prod_congr rfl
-    intro k hk
-    simp [φ, Zsqrtd.lift, mul_assoc]
-  have hre : (φ (P n)).re = ((P n).re : ℝ) := by
-    simp [φ, Zsqrtd.lift]
+theorem value (n : ℕ) : a n = ((block ℤ (n+1)).re : ℝ) := by
+  let z : ℂ := (Real.sqrt 3 : ℂ) * Complex.I
+  have hz : z*z = -3 := by
+    dsimp [z]
+    rw [mul_mul_mul_comm, Complex.I_mul_I]
+    have h : (Real.sqrt 3 : ℂ) * Real.sqrt 3 = 3 := by
+      exact_mod_cast Real.mul_self_sqrt (by norm_num : (0:ℝ) ≤ 3)
+    rw [h]; norm_num
+  let f : Q ℤ →ₐ[ℤ] ℂ := QuadraticAlgebra.lift ⟨z, by simpa using hz⟩
+  have h : f (block ℤ (n+1)) = ∏ k ∈ range (n+1), (1 + (k : ℂ)*z) := by
+    rw [block, map_prod]
+    apply prod_congr rfl
+    intro k _
+    simp [f, QuadraticAlgebra.lift, factor]
+  have hset : Icc 0 n = range (n+1) := by ext; simp
   unfold a
-  rw [← hprod, hre]
+  rw [hset]
+  rw [show (∏ k ∈ range (n+1), (1 + (k : ℂ) * Real.sqrt 3 * Complex.I)) = f (block ℤ (n+1)) by simpa [z, mul_assoc] using h.symm]
+  simp [f, QuadraticAlgebra.lift, z]
 
-lemma P_zero : P 0 = 1 := by
-  unfold P
-  simp only [Finset.Icc_self, Finset.prod_singleton]
-  ext <;> simp
-
-lemma P_succ (n : ℕ) : P (n + 1) = P n * ⟨1, ((n + 1 : ℕ) : ℤ)⟩ := by
-  unfold P
-  rw [Finset.prod_Icc_succ_top (by omega)]
-
-lemma shift (p n : ℕ) :
-    ∃ z : Zsqrtd (-3), P (p + n) = P p * (P n + (p : Zsqrtd (-3)) * z) := by
+theorem castBlock (p n : ℕ) :
+    block (ZMod p) n = ⟨((block ℤ n).re : ZMod p), ((block ℤ n).im : ZMod p)⟩ := by
   induction n with
-  | zero => exact ⟨0, by simp [P_zero]⟩
+  | zero => ext <;> simp [block]
   | succ n ih =>
-    obtain ⟨z, hz⟩ := ih
-    have hk : (⟨1, ((p + n + 1 : ℕ) : ℤ)⟩ : Zsqrtd (-3)) =
-        ⟨1, ((n + 1 : ℕ) : ℤ)⟩ + (p : Zsqrtd (-3)) * ⟨0, 1⟩ := by
-      ext <;> simp; ring
-    refine ⟨z * ⟨1, ((n + 1 : ℕ) : ℤ)⟩ + P n * ⟨0, 1⟩ + (p : Zsqrtd (-3)) * z * ⟨0, 1⟩, ?_⟩
-    rw [show p + (n + 1) = (p + n) + 1 by ring, P_succ, P_succ, hz, hk]
-    ring
+    simp only [block, prod_range_succ] at ih ⊢
+    rw [ih]
+    ext <;> simp [factor]
 
-lemma re_shift (p n : ℕ) : ((P (p + n)).re : ZMod p) =
-    ((P p).re : ZMod p) * ((P n).re : ZMod p) -
-      3 * ((P p).im : ZMod p) * ((P n).im : ZMod p) := by
-  obtain ⟨z, hz⟩ := shift p n
-  rw [hz]
-  simp only [Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_add, Zsqrtd.im_add,
-    Zsqrtd.re_natCast, Zsqrtd.im_natCast]
-  push_cast
-  rw [ZMod.natCast_self]
-  ring
-
-lemma never_zero (p : ℕ) (hp : p.Prime)
-    (h1 : ∀ n < p, ((P n).re : ZMod p) ≠ 0) (h2 : ((P p).re : ZMod p) ≠ 0)
-    (h3 : 3 * ((P p).im : ZMod p) = 0) : ∀ n, ((P n).re : ZMod p) ≠ 0 := by
-  have := Fact.mk hp
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases hn : n < p
-    · exact h1 n hn
-    · obtain ⟨m, rfl⟩ : ∃ m, n = p + m := ⟨n - p, by omega⟩
-      rw [re_shift, h3, zero_mul, sub_zero]
-      exact mul_ne_zero h2 (ih m (by have := hp.pos; omega))
-
-def step (p k : ℕ) (x : ZMod p × ZMod p) : ZMod p × ZMod p :=
-  (x.1 - 3 * (k : ZMod p) * x.2, x.2 + (k : ZMod p) * x.1)
-
-def S (p : ℕ) : ℕ → ZMod p × ZMod p
-  | 0 => (1, 0)
-  | n + 1 => step p (n + 1) (S p n)
-
-lemma S_eq (p n : ℕ) : S p n = (((P n).re : ZMod p), ((P n).im : ZMod p)) := by
-  induction n with
-  | zero => simp [S, P_zero]
-  | succ n ih =>
-    rw [S, ih, P_succ]
-    simp only [step, Zsqrtd.re_mul, Zsqrtd.im_mul]
-    push_cast
-    ext <;> simp only <;> ring
-
-lemma type_one_iff (p : ℕ) :
-    TypeOne p ↔ p.Prime ∧ ∀ n, ((P n).re : ZMod p) ≠ 0 := by
-  unfold TypeOne
-  refine and_congr Iff.rfl (forall_congr' fun n => ?_)
-  rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd, not_iff_not]
+theorem type_iff (p : ℕ) : TypeOne p ↔ p.Prime ∧ ∀ n, (block (ZMod p) n).re ≠ 0 := by
+  have aux (n : ℕ) : (block (ZMod p) (n+1)).re = 0 ↔ ∃ q : ℤ, a n = p * q := by
+    rw [castBlock, value, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    exact exists_congr fun q => by norm_cast
   constructor
-  · rintro ⟨q, hq⟩
-    rw [a_eq_re] at hq
-    exact ⟨q, by exact_mod_cast hq⟩
-  · rintro ⟨q, hq⟩
-    exact ⟨q, by rw [a_eq_re, hq]; push_cast; rfl⟩
+  · rintro ⟨hp,h⟩
+    refine ⟨hp, ?_⟩
+    intro n
+    cases n with
+    | zero => have : Fact p.Prime := ⟨hp⟩; simp [block]
+    | succ n => exact fun he => h n ((aux n).mp he)
+  · rintro ⟨hp,h⟩
+    exact ⟨hp, fun n he => h (n+1) ((aux n).mpr he)⟩
 
-def L : List ℕ := [3, 11, 17, 23, 29, 41, 47, 53, 59, 83, 89, 101]
+theorem block_real {p : ℕ} (hp : p.Prime) (h2 : p ≠ 2) :
+    (block (ZMod p) p).im = 0 := by
+  have : Fact p.Prime := ⟨hp⟩
+  let F := factor (ZMod p)
+  have reflect : star (block (ZMod p) (p+1)) = block (ZMod p) (p+1) := by
+    unfold block
+    rw [star_prod, ← prod_range_reflect F (p+1)]
+    apply prod_congr rfl
+    intro k hk
+    have hk' : k ≤ p := by simpa using mem_range.mp hk
+    simp [F, factor, Nat.cast_sub hk']
+  have hs := congrArg QuadraticAlgebra.im reflect
+  rw [QuadraticAlgebra.im_star] at hs
+  have he : -(block (ZMod p) p).im = (block (ZMod p) p).im := by
+    simpa [block, prod_range_succ, factor] using hs
+  have hz : (2:ZMod p) ≠ 0 := by
+    have hlt : 2 < p := by have := hp.two_le; omega
+    exact mt (ZMod.natCast_eq_zero_iff 2 p).mp (Nat.not_dvd_of_pos_of_lt (by decide) hlt)
+  exact (mul_eq_zero.mp (show (2:ZMod p) * (block (ZMod p) p).im = 0 by linear_combination -he)).resolve_left hz
 
-def W : List (ℕ × ℕ) :=
-  [(2, 3), (5, 2), (7, 4), (13, 11), (19, 14), (31, 17), (37, 30), (43, 33), (61, 52),
-    (67, 16), (71, 26), (73, 43), (79, 5), (97, 18)]
+/-- A complete finite test, valid without a bound on the prime. -/
+theorem finite_test (p : ℕ) : TypeOne p ↔
+    p.Prime ∧ p ≠ 2 ∧ ∀ n ≤ p, (block (ZMod p) n).re ≠ 0 := by
+  rw [type_iff]
+  constructor
+  · rintro ⟨hp,h⟩
+    exact ⟨hp, fun he => by subst p; exact h 4 (by decide), fun n _ => h n⟩
+  · rintro ⟨hp,h2,h⟩
+    have : Fact p.Prime := ⟨hp⟩
+    refine ⟨hp, fun n => ?_⟩
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      by_cases hn : n ≤ p
+      · exact h n hn
+      obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le (by omega : p ≤ n)
+      have shift : block (ZMod p) (p+m) = block (ZMod p) p * block (ZMod p) m := by
+        simp [block, prod_range_add, factor]
+      rw [shift, QuadraticAlgebra.re_mul, block_real hp h2]
+      simpa using mul_ne_zero (h p le_rfl) (ih m (by have := hp.pos; omega))
 
-lemma L_good : ∀ p ∈ L, p.Prime ∧ (∀ n < p, (S p n).1 ≠ 0) ∧ (S p p).1 ≠ 0 ∧
-    3 * (S p p).2 = 0 := by
-  decide +kernel
+end OMA.A363411
 
-lemma W_good : ∀ q ∈ W, (S q.1 q.2).1 = 0 := by
-  decide +kernel
-
-lemma enum : ∀ p < 102, p.Prime → p ∈ L ∨ ∃ q ∈ W, q.1 = p := by
-  decide +kernel
-
-end OMA.A363411Proof
-
-open OMA.A363411Proof in
+open OMA.A363411 OMA.S_oeis_a363411 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a363411.main := by
   ext p
-  simp only [Set.mem_ofPred_eq, type_one_iff]
-  constructor
-  · rintro ⟨⟨hp, hall⟩, hle⟩
-    rcases enum p (by omega) hp with hL | ⟨q, hq, rfl⟩
-    · simpa [L] using hL
-    · exfalso
-      apply hall q.2
-      have h := W_good q hq
-      rw [S_eq] at h
-      exact h
-  · intro h
-    have hle : p ≤ 101 := by
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-      omega
-    have hL : p ∈ L := by simpa [L] using h
-    obtain ⟨hp, h1, h2, h3⟩ := L_good p hL
-    refine ⟨⟨hp, never_zero p hp ?_ ?_ ?_⟩, ?_⟩
-    · intro n hn
-      have := h1 n hn
-      rwa [S_eq] at this
-    · rwa [S_eq] at h2
-    · rwa [S_eq] at h3
-    · exact hle
+  change TypeOne p ∧ p ≤ 101 ↔ _
+  rw [finite_test]
+  have table : ∀ p < 102, (Nat.Prime p ∧ p ≠ 2 ∧ ∀ n ≤ p, (block (ZMod p) n).re ≠ 0) ↔
+      p ∈ ({3,11,17,23,29,41,47,53,59,83,89,101} : Finset ℕ) := by decide +kernel
+  by_cases hp : p < 102
+  · simpa [show p ≤ 101 by omega] using table p hp
+  · simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+    omega

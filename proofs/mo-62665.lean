@@ -10,12 +10,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_62665.main := by
   · apply (div_eq_div_iff (by positivity) (by positivity)).2
     linarith
   · have hw : ((ω (γ B) : ℝ) : AddCircle (1 : ℝ)) = 0 := by
-      have ht := AddCircle.coe_zsmul (1 : ℝ) (n := ω (γ B)) (x := (1 : ℝ))
-      simpa using ht
-    rw [← AddCircle.coe_nsmul]
-    have hn0 : (n : ℝ) ≠ 0 := by positivity
-    have heq : (n : ℝ) * ((I B - (ω (γ B) : ℝ)) / n) = I B - (ω (γ B) : ℝ) := by
-      field_simp
-    rw [show n • ((I B - (ω (γ B) : ℝ)) / n) =
-        (n : ℝ) * ((I B - (ω (γ B) : ℝ)) / n) by simp [nsmul_eq_mul], heq]
-    rw [AddCircle.coe_sub, hw, sub_zero]
+      simpa using AddCircle.coe_zsmul (1 : ℝ) (n := ω (γ B)) (x := (1 : ℝ))
+    rw [← AddCircle.coe_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (by positivity), AddCircle.coe_sub, hw, sub_zero]

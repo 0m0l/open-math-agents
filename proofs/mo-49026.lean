@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_49026.main := by
     have hk (k : G) : k = 1 := by
       by_contra hn
       have H := he k 1 k⁻¹ k
-      simp only [mul_one, mul_inv_cancel, inv_mul_cancel] at H
+      simp at H
       rw [hc k 1 k, hu, hu] at H
       have hi : k⁻¹ ≠ 1 := by simpa using hn
       simp [hn, hi] at H

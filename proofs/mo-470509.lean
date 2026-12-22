@@ -43,21 +43,15 @@ def d : Perm (Fin 4) := swap 0 3 * swap 1 2
 def V : Subgroup (Perm (Fin 4)) where
   carrier := {1, a, b, d}
   one_mem' := Or.inl rfl
-  mul_mem' := by
-    intro x z hx hz
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx hz ⊢
-    rcases hx with rfl | rfl | rfl | rfl <;> rcases hz with rfl | rfl | rfl | rfl <;> decide
-  inv_mem' := by
-    intro x hx
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx ⊢
-    rcases hx with rfl | rfl | rfl | rfl <;> decide
+  mul_mem' := by decide
+  inv_mem' := by decide
 
 lemma mem_V (σ : Perm (Fin 4)) : σ ∈ V ↔ σ = 1 ∨ σ = a ∨ σ = b ∨ σ = d := Iff.rfl
 
 lemma V_le : V ≤ symSubgroup y0 := by
   intro σ hσ
   rcases (mem_V σ).mp hσ with rfl | rfl | rfl | rfl
-  · exact ⟨1, 0, one_ne_zero, fun i => by rw [show (1 : Perm (Fin 4)).symm = 1 from rfl]; simp⟩
+  · simp
   · refine ⟨1, 0, one_ne_zero, fun i => ?_⟩
     have ha : ∀ j, a.symm j = ![1, 0, 3, 2] j := by decide
     rw [ha]
@@ -95,12 +89,9 @@ lemma not_V : ¬ IsSymmetryGroup V := by
   have e30 := h3 0
   have e33 := h3 3
   have e31 := h3 1
-  simp only [ha, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Matrix.cons_val_two, Matrix.tail_cons] at e10 e11 e12
-  simp only [hb, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Matrix.cons_val_two, Matrix.tail_cons] at e20 e22 e21
-  simp only [hd, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
-    Matrix.tail_cons, Matrix.cons_val_three] at e30 e33 e31
+  simp [ha, Matrix.head_cons, Matrix.cons_val_two, Matrix.tail_cons] at e10 e11 e12
+  simp [hb, Matrix.head_cons, Matrix.cons_val_two, Matrix.tail_cons] at e20 e22 e21
+  simp [hd, Matrix.head_cons, Matrix.tail_cons, Matrix.cons_val_three] at e30 e33 e31
   -- a transposition that fixes `y` would lie in `V`
   have swap_sym : ∀ p q : Fin 4, y p = y q → swap p q ∈ V := by
     intro p q hpq
@@ -128,12 +119,9 @@ lemma not_V : ¬ IsSymmetryGroup V := by
     intro k
     fin_cases k
     · rfl
-    · show y 1 = y 0
-      linear_combination (-1 / 2 : ℂ) * (B + C)
-    · show y 2 = y 0
-      linear_combination (-1 / 2 : ℂ) * (A + C)
-    · show y 3 = y 0
-      linear_combination (-1 / 2 : ℂ) * (A + B)
+    · grind
+    · grind
+    · grind
   exact hij (by rw [hall i, hall j])
 
 theorem solution : ¬ (∀ H H' : Subgroup (Perm (Fin 4)), H' ≤ H →

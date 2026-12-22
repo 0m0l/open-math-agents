@@ -1,9 +1,5 @@
 import OMAStatements.S_oeis_a363558
-import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Tactic
-
-namespace OMA.P_oeis_a363558
+import Mathlib
 
 open OMA.S_oeis_a363558 PowerSeries
 
@@ -38,26 +34,9 @@ private lemma coeff_neg (c : ℤ) (j N : ℕ) (hj : 1 ≤ j) :
     coeff N (negTerm c j) = if j ∣ N ∧ 2 * j - 1 ≤ N / j then
       (-c) ^ (N / j - (2 * j - 1)) * ((N / j).choose (2 * j - 1) : ℤ) else 0 := by
   have hbase : ∀ d s : ℕ, coeff s ((mk fun k => (-c) ^ k) ^ (d + 1)) =
-      (-c) ^ s * ((s + d).choose s : ℤ) := fun d => by
-    induction d with
-    | zero => intro s; simp
-    | succ d ih =>
-      intro s
-      have hhs : ∀ r : ℕ, ∑ i ∈ Finset.range (r + 1), (i + d).choose i = (r + d + 1).choose r := fun r => by
-        induction r with
-        | zero => simp
-        | succ r ihr =>
-          have h := Nat.choose_succ_succ (r + d + 1) r
-          rw [Finset.sum_range_succ, ihr, show r + 1 + d + 1 = r + d + 2 by omega,
-            show r + 1 + d = r + d + 1 by omega]; linarith
-      rw [pow_succ, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i l => coeff i ((mk fun k => (-c) ^ k) ^ (d + 1)) * coeff l (mk fun k => (-c) ^ k))]
-      have ht : ∀ i ∈ Finset.range (s + 1), coeff i ((mk fun k => (-c) ^ k) ^ (d + 1)) *
-          coeff (s - i) (mk fun k => (-c) ^ k) = (-c) ^ s * ((i + d).choose i : ℤ) := fun i hi => by
-        rw [ih i, coeff_mk, show (-c) ^ i * ((i + d).choose i : ℤ) * (-c) ^ (s - i) =
-          ((-c) ^ i * (-c) ^ (s - i)) * ((i + d).choose i : ℤ) by ring,
-          ← pow_add, show i + (s - i) = s by have := Finset.mem_range.mp hi; omega]
-      rw [Finset.sum_congr rfl ht, ← Finset.mul_sum, ← Nat.cast_sum, hhs s, show s + d + 1 = s + (d + 1) by omega]
+      (-c) ^ s * ((s + d).choose s : ℤ) := fun d s => by
+    rw [show (mk fun k => (-c) ^ k : PowerSeries ℤ) = rescale (-c) (mk 1) by simp [rescale_mk], ← map_pow,
+      mk_one_pow_eq_mk_choose_add, coeff_rescale, coeff_mk, add_comm, Nat.choose_symm_add]
   have hexp : negTerm c j = (X ^ (2 * j - 1) * (mk fun k => (-c) ^ k) ^ (2 * j)).expand j (by omega) := by
     have hi : invGeom c j = (mk fun k => (-c) ^ k).expand j (by omega) := by
       ext k; rw [invGeom, coeff_mk, coeff_expand]; simp
@@ -84,7 +63,7 @@ private lemma sum_Icc_pow2 (m : ℕ) (f : ℕ → ℤ) (hf : ∀ n ∈ Finset.Ic
       exact hnot (Finset.mem_image.mpr ⟨a, Finset.mem_range.mpr (by omega), rfl⟩)
   rw [hsub, Finset.sum_image fun _ _ _ _ h => Nat.pow_right_injective (by decide : 2 ≤ 2) h]
 
-theorem main_proof : type_of% @OMA.S_oeis_a363558.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a363558.main := by
   refine ⟨fun m hm => ?_, fun p hp hp3 => ?_⟩
   · have h2m : 0 < 2 ^ m := by positivity
     rw [A, coeff_mk, if_neg (by omega), zero_add, Finset.sum_add_distrib,
@@ -147,7 +126,3 @@ theorem main_proof : type_of% @OMA.S_oeis_a363558.main := by
         · rw [Nat.div_self hp.pos] at hle; omega
       · intro h; exact absurd (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩) h
     rw [hpos, hneg, add_comm]
-
-end OMA.P_oeis_a363558
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a363558.main := OMA.P_oeis_a363558.main_proof

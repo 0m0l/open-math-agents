@@ -25,27 +25,30 @@ namespace MO259420
 
 open OMA.S_mo_259420 MeasureTheory Filter Manifold Bundle Set
 open scoped ENNReal ContDiff Topology Bundle Matrix
+private abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
+private noncomputable abbrev I (d : ℕ) := 𝓘(ℝ, EuclideanSpace ℝ (Fin d))
+variable {d k : ℕ} {M : Type}
+  [TopologicalSpace M] [SecondCountableTopology M]
+  [ChartedSpace (E d) M]
+  [IsManifold (I d) ∞ M]
+  [MeasurableSpace M] [BorelSpace M]
+  [RiemannianBundle (fun x : M => TangentSpace (I d) x)]
+  [IsContinuousRiemannianBundle (E d) (fun x : M => TangentSpace (I d) x)]
 
 section Fiberwise
 
-private abbrev E (d : ℕ) := EuclideanSpace ℝ (Fin d)
-private noncomputable abbrev I (d : ℕ) := 𝓘(ℝ, EuclideanSpace ℝ (Fin d))
-
-private lemma finrank_tangentSpace {d : ℕ} {M : Type}
-    [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M] (x : M) :
+private lemma q23
+    (x : M) :
     Module.finrank ℝ (TangentSpace (I d) x) = d := by
-  change Module.finrank ℝ (EuclideanSpace ℝ (Fin d)) = d
+  change Module.finrank ℝ (E d) = d
   simp
 
-variable {d k : ℕ} {M : Type}
-  [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-  [RiemannianBundle (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
 
-private noncomputable def tensorEquiv (k : ℕ) (x : M) :
+private noncomputable def q24 (k : ℕ) (x : M) :
     MultilinearMap ℝ (fun _ : Fin k => TangentSpace (I d) x) ℝ ≃ₗ[ℝ]
       EuclideanSpace ℝ (Fin k → Fin (Module.finrank ℝ (TangentSpace (I d) x))) :=
   letI : FiniteDimensional ℝ (TangentSpace (I d) x) :=
-    inferInstanceAs (FiniteDimensional ℝ (EuclideanSpace ℝ (Fin d)))
+    inferInstanceAs (FiniteDimensional ℝ (E d))
   let e := stdOrthonormalBasis ℝ (TangentSpace (I d) x)
   { toFun := fun S => WithLp.toLp 2 (fun idx => S (fun r => e (idx r)))
     map_add' := fun S₁ S₂ => by ext idx; simp
@@ -115,63 +118,63 @@ private noncomputable def tensorEquiv (k : ℕ) (x : M) :
           exact (orthonormal_iff_ite.mp e.orthonormal _ _).trans (if_neg hr)
       simp [hprod] }
 
-private lemma tensorNorm_eq_norm_tensorEquiv (T : TensorField d k M) (x : M) :
-    tensorNorm T x = ‖tensorEquiv k x (T x)‖ := by
+private lemma q12 (T : TensorField d k M) (x : M) :
+    tensorNorm T x = ‖q24 k x (T x)‖ := by
   rw [EuclideanSpace.norm_eq]
-  simp only [tensorNorm, tensorEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
+  simp only [tensorNorm, q24, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
     WithLp.ofLp_toLp, Real.norm_eq_abs, sq_abs]
 
-private lemma tensorNorm_nonneg (T : TensorField d k M) (x : M) :
+private lemma q13 (T : TensorField d k M) (x : M) :
     0 ≤ tensorNorm T x := by
-  rw [tensorNorm_eq_norm_tensorEquiv]
+  rw [q12]
   exact norm_nonneg _
 
-private lemma tensorNorm_add_le (S T : TensorField d k M) (x : M) :
+private lemma q14 (S T : TensorField d k M) (x : M) :
     tensorNorm (S + T) x ≤ tensorNorm S x + tensorNorm T x := by
-  simp only [tensorNorm_eq_norm_tensorEquiv, Pi.add_apply, map_add]
+  simp only [q12, Pi.add_apply, map_add]
   exact norm_add_le _ _
 
-private lemma tensorNorm_sub_comm (S T : TensorField d k M) (x : M) :
+private lemma q15 (S T : TensorField d k M) (x : M) :
     tensorNorm (S - T) x = tensorNorm (T - S) x := by
-  simp only [tensorNorm_eq_norm_tensorEquiv, Pi.sub_apply, map_sub]
+  simp only [q12, Pi.sub_apply, map_sub]
   exact norm_sub_rev _ _
 
-private lemma tensorNorm_sub_le (S T U : TensorField d k M) (x : M) :
+private lemma q16 (S T U : TensorField d k M) (x : M) :
     tensorNorm (S - U) x ≤ tensorNorm (S - T) x + tensorNorm (T - U) x := by
-  simp only [tensorNorm_eq_norm_tensorEquiv, Pi.sub_apply, map_sub]
+  simp only [q12, Pi.sub_apply, map_sub]
   exact norm_sub_le_norm_sub_add_norm_sub _ _ _
 
-private lemma fiberwise_limit_of_summable (S : ℕ → TensorField d k M) (x : M)
+private lemma q11 (S : ℕ → TensorField d k M) (x : M)
     (hsum : Summable (fun m => tensorNorm (S (m + 1) - S m) x)) :
     ∃ L : MultilinearMap ℝ (fun _ : Fin k => TangentSpace (I d) x) ℝ,
-      Tendsto (fun m => ‖tensorEquiv k x (S m x - L)‖) atTop (𝓝 0) ∧
+      Tendsto (fun m => ‖q24 k x (S m x - L)‖) atTop (𝓝 0) ∧
       ∀ w : Fin k → TangentSpace (I d) x, Tendsto (fun m => S m x w) atTop (𝓝 (L w)) := by
   let u : ℕ → EuclideanSpace ℝ (Fin k → Fin (Module.finrank ℝ (TangentSpace (I d) x))) :=
-    fun m => tensorEquiv k x (S m x)
+    fun m => q24 k x (S m x)
   have hcauchy : CauchySeq u := by
     refine cauchySeq_of_summable_dist ?_
     refine hsum.congr fun m => ?_
-    rw [dist_eq_norm, ← map_sub, ← Pi.sub_apply, ← tensorNorm_eq_norm_tensorEquiv,
-      tensorNorm_sub_comm]
+    rw [dist_eq_norm, ← map_sub, ← Pi.sub_apply, ← q12,
+      q15]
   obtain ⟨c, hc⟩ := cauchySeq_tendsto_of_complete hcauchy
-  refine ⟨(tensorEquiv k x).symm c, ?_, ?_⟩
+  refine ⟨(q24 k x).symm c, ?_, ?_⟩
   · have hnorm : Tendsto (fun m => ‖u m - c‖) atTop (𝓝 0) := by
       simpa [dist_eq_norm] using tendsto_iff_dist_tendsto_zero.mp hc
     refine hnorm.congr fun m => ?_
     simp [u]
   · intro w
     let _ : FiniteDimensional ℝ (TangentSpace (I d) x) :=
-      inferInstanceAs (FiniteDimensional ℝ (EuclideanSpace ℝ (Fin d)))
+      inferInstanceAs (FiniteDimensional ℝ (E d))
     let e := stdOrthonormalBasis ℝ (TangentSpace (I d) x)
     have hval : ∀ m, S m x w =
         ∑ idx : Fin k → Fin (Module.finrank ℝ (TangentSpace (I d) x)),
           u m idx * ∏ r : Fin k, inner ℝ (e (idx r)) (w r) := by
       intro m
-      have h1 : (tensorEquiv k x).symm (u m) w = S m x w := by
+      have h1 : (q24 k x).symm (u m) w = S m x w := by
         simp [u]
       rw [← h1]
       rfl
-    have hlim : (tensorEquiv k x).symm c w =
+    have hlim : (q24 k x).symm c w =
         ∑ idx : Fin k → Fin (Module.finrank ℝ (TangentSpace (I d) x)),
           c idx * ∏ r : Fin k, inner ℝ (e (idx r)) (w r) := rfl
     simp_rw [hval, hlim]
@@ -184,23 +187,19 @@ end Fiberwise
 
 section ChartGeometry
 
-private lemma coordBasis_eq_linearEquivAt_symm {d : ℕ} {M : Type}
-    [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-    [IsManifold (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) ∞ M]
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) {x : M} (hx : x ∈ φ.1.source) (i : Fin d) :
+private lemma q3
+   
+   
+    (φ : atlas (E d) M) {x : M} (hx : x ∈ φ.1.source) (i : Fin d) :
     coordBasis φ x i =
       (((tangentBundleCore (I d) M).localTriv φ).linearEquivAt ℝ x hx).symm
         (EuclideanSpace.single i (1 : ℝ)) :=
   (((tangentBundleCore (I d) M).localTriv φ).linearEquivAt_symm_apply x hx
     (EuclideanSpace.single i (1 : ℝ))).symm
 
-variable {d k : ℕ} {M : Type}
-  [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-  [IsManifold (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) ∞ M]
-  [RiemannianBundle (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
 
-private lemma metricMatrix_det_pos_and_coord_norm
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) {x : M} (hx : x ∈ φ.1.source) :
+private lemma q1
+    (φ : atlas (E d) M) {x : M} (hx : x ∈ φ.1.source) :
     0 < (metricMatrix φ x).det ∧
     ∀ T : TensorField d k M,
       (tensorNorm T x) ^ 2 =
@@ -209,9 +208,9 @@ private lemma metricMatrix_det_pos_and_coord_norm
           T x (fun r => coordBasis φ x (jdx r)) *
           ∏ r : Fin k, (metricMatrix φ x)⁻¹ (idx r) (jdx r) := by
   let _ : FiniteDimensional ℝ (TangentSpace (I d) x) :=
-    inferInstanceAs (FiniteDimensional ℝ (EuclideanSpace ℝ (Fin d)))
+    inferInstanceAs (FiniteDimensional ℝ (E d))
   let e0 := stdOrthonormalBasis ℝ (TangentSpace (I d) x)
-  have hdim : Module.finrank ℝ (TangentSpace (I d) x) = d := finrank_tangentSpace x
+  have hdim : Module.finrank ℝ (TangentSpace (I d) x) = d := q23 x
   let e : OrthonormalBasis (Fin d) ℝ (TangentSpace (I d) x) := e0.reindex (finCongr hdim)
   let C : Matrix (Fin d) (Fin d) ℝ := Matrix.of fun a i => inner ℝ (e a) (coordBasis φ x i)
   have hC_mulVec_inj : Function.Injective C.mulVec := by
@@ -227,10 +226,10 @@ private lemma metricMatrix_det_pos_and_coord_norm
         simpa [C, Matrix.mulVec, dotProduct, inner_smul_right, mul_comm] using ha
       rw [hinner, zero_smul]
     have hsum : (∑ i : Fin d, (v₁ - v₂) i • EuclideanSpace.single i (1 : ℝ)) = 0 := by
-      let L : TangentSpace (I d) x ≃ₗ[ℝ] EuclideanSpace ℝ (Fin d) :=
+      let L : TangentSpace (I d) x ≃ₗ[ℝ] E d :=
         ((tangentBundleCore (I d) M).localTriv φ).linearEquivAt ℝ x hx
       have h1 : ∀ i, L (coordBasis φ x i) = EuclideanSpace.single i (1 : ℝ) := fun i => by
-        rw [coordBasis_eq_linearEquivAt_symm φ hx]
+        rw [q3 φ hx]
         exact L.apply_symm_apply _
       calc ∑ i : Fin d, (v₁ - v₂) i • EuclideanSpace.single i (1 : ℝ)
           = ∑ i : Fin d, (v₁ - v₂) i • L (coordBasis φ x i) := by simp_rw [h1]
@@ -394,13 +393,13 @@ end ChartGeometry
 
 section ContinuityAndMeasure
 
-private lemma continuousOn_coordBasis {d : ℕ} {M : Type}
-    [TopologicalSpace M]
-    [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-    [IsManifold (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) ∞ M]
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) (i : Fin d) :
+private lemma q9
+   
+   
+   
+    (φ : atlas (E d) M) (i : Fin d) :
     ContinuousOn
-      (fun x : M => TotalSpace.mk' (EuclideanSpace ℝ (Fin d)) x (coordBasis φ x i))
+      (fun x : M => TotalSpace.mk' (E d) x (coordBasis φ x i))
       φ.1.source := by
   let tr := (tangentBundleCore (I d) M).localTriv φ
   have hcont : ContinuousOn (fun x : M => tr.toOpenPartialHomeomorph.symm
@@ -414,26 +413,19 @@ private lemma continuousOn_coordBasis {d : ℕ} {M : Type}
   refine hcont.congr fun x hx => ?_
   exact tr.mk_symm hx (EuclideanSpace.single i (1 : ℝ))
 
-variable {d k : ℕ} {M : Type}
-  [TopologicalSpace M]
-  [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-  [IsManifold (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) ∞ M]
-  [RiemannianBundle (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
-  [IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin d))
-    (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
 
-private lemma continuousOn_metricMatrix_entry
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) (i j : Fin d) :
+private lemma q4
+    (φ : atlas (E d) M) (i j : Fin d) :
     ContinuousOn (fun x : M => metricMatrix φ x i j) φ.1.source :=
-  (continuousOn_coordBasis φ i).inner_bundle (continuousOn_coordBasis φ j)
+  (q9 φ i).inner_bundle (q9 φ j)
 
-private lemma continuousOn_metricMatrix_target
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) (i j : Fin d) :
+private lemma q5
+    (φ : atlas (E d) M) (i j : Fin d) :
     ContinuousOn (fun y => metricMatrix φ (φ.1.symm y) i j) φ.1.target :=
-  (continuousOn_metricMatrix_entry φ i j).comp φ.1.continuousOn_symm
+  (q4 φ i j).comp φ.1.continuousOn_symm
     (OpenPartialHomeomorph.mapsTo_symm φ.1)
 
-private lemma continuousOn_matrix_det {α : Type*} [TopologicalSpace α] {s : Set α}
+private lemma q6 {α : Type*} [TopologicalSpace α] {s : Set α}
     (A : α → Matrix (Fin d) (Fin d) ℝ)
     (hA : ∀ i j : Fin d, ContinuousOn (fun y => A y i j) s) :
     ContinuousOn (fun y => (A y).det) s := by
@@ -445,17 +437,17 @@ private lemma continuousOn_matrix_det {α : Type*} [TopologicalSpace α] {s : Se
   refine continuousOn_finsetSum _ fun σ _ => continuousOn_const.mul ?_
   exact continuousOn_finsetProd _ fun i _ => hA (σ i) i
 
-private lemma continuousOn_metricMatrix_det_target
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) :
+private lemma q7
+    (φ : atlas (E d) M) :
     ContinuousOn (fun y => (metricMatrix φ (φ.1.symm y)).det) φ.1.target :=
-  continuousOn_matrix_det (fun y => metricMatrix φ (φ.1.symm y))
-    (fun i j => continuousOn_metricMatrix_target φ i j)
+  q6 (fun y => metricMatrix φ (φ.1.symm y))
+    (fun i j => q5 φ i j)
 
-private lemma continuousOn_metricMatrix_inv_target
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) (i j : Fin d) :
+private lemma q8
+    (φ : atlas (E d) M) (i j : Fin d) :
     ContinuousOn (fun y => (metricMatrix φ (φ.1.symm y))⁻¹ i j) φ.1.target := by
   have hdet_ne : ∀ y ∈ φ.1.target, (metricMatrix φ (φ.1.symm y)).det ≠ 0 := fun y hy =>
-    (metricMatrix_det_pos_and_coord_norm (k := 0) φ (φ.1.map_target hy)).1.ne'
+    (q1 (k := 0) φ (φ.1.map_target hy)).1.ne'
   have hinv_eq : ∀ y ∈ φ.1.target,
       (metricMatrix φ (φ.1.symm y))⁻¹ i j =
         ((metricMatrix φ (φ.1.symm y)).det)⁻¹ *
@@ -465,17 +457,17 @@ private lemma continuousOn_metricMatrix_inv_target
   refine ContinuousOn.congr ?_ hinv_eq
   have hadj : ContinuousOn (fun y => (metricMatrix φ (φ.1.symm y)).adjugate i j) φ.1.target := by
     simp only [Matrix.adjugate_apply]
-    refine continuousOn_matrix_det (fun y => (metricMatrix φ (φ.1.symm y)).updateRow j (Pi.single i 1))
+    refine q6 (fun y => (metricMatrix φ (φ.1.symm y)).updateRow j (Pi.single i 1))
       fun a b => ?_
     by_cases h : a = j
     · subst h
       simp only [Matrix.updateRow_self]
       exact continuousOn_const
     · simp only [Matrix.updateRow_ne h]
-      exact continuousOn_metricMatrix_target φ a b
-  exact ((continuousOn_metricMatrix_det_target φ).inv₀ hdet_ne).mul hadj
+      exact q5 φ a b
+  exact ((q7 φ).inv₀ hdet_ne).mul hadj
 
-private lemma measurableSet_inter_preimage_of_continuousOn {α β : Type*}
+private lemma q2 {α β : Type*}
     [TopologicalSpace α] [MeasurableSpace α] [BorelSpace α]
     [TopologicalSpace β] [MeasurableSpace β] [BorelSpace β]
     {f : α → β} {s : Set α} {t : Set β}
@@ -492,19 +484,19 @@ private lemma measurableSet_inter_preimage_of_continuousOn {α β : Type*}
   exact (MeasurableEmbedding.subtype_coe hs).measurableSet_image.mpr
     ((continuousOn_iff_continuous_domRestrict.mp hf).measurable ht)
 
-private lemma chart_null_iff
-    [MeasurableSpace M] [BorelSpace M]
+private lemma q22
+   
     {μ : Measure M} (hμ : IsRiemannianVolumeMeasure d μ)
-    (φ : atlas (EuclideanSpace ℝ (Fin d)) M) {S : Set M} (hS : S ⊆ φ.1.source) :
+    (φ : atlas (E d) M) {S : Set M} (hS : S ⊆ φ.1.source) :
     μ S = 0 ↔ volume (φ.1 '' S) = 0 := by
-  let ρ : EuclideanSpace ℝ (Fin d) → ℝ≥0∞ := fun y =>
+  let ρ : E d → ℝ≥0∞ := fun y =>
     ENNReal.ofReal (Real.sqrt (metricMatrix φ (φ.1.symm y)).det)
   have hρ_cont : ContinuousOn ρ φ.1.target :=
     (ENNReal.continuous_ofReal.comp Real.continuous_sqrt).comp_continuousOn
-      (continuousOn_metricMatrix_det_target φ)
+      (q7 φ)
   have hρ_pos : ∀ y ∈ φ.1.target, 0 < ρ y := fun y hy =>
     ENNReal.ofReal_pos.mpr (Real.sqrt_pos.mpr
-      (metricMatrix_det_pos_and_coord_norm (k := 0) φ (φ.1.map_target hy)).1)
+      (q1 (k := 0) φ (φ.1.map_target hy)).1)
   have hmeas_iff : ∀ A : Set M, MeasurableSet A → A ⊆ φ.1.source →
       (μ A = 0 ↔ volume (φ.1 '' A) = 0) := by
     intro A hA hAsub
@@ -523,7 +515,7 @@ private lemma chart_null_iff
         · rintro ⟨hy, hyA⟩
           exact ⟨φ.1.symm y, hyA, φ.1.right_inv hy⟩
       rw [hpre]
-      exact measurableSet_inter_preimage_of_continuousOn φ.1.continuousOn_symm
+      exact q2 φ.1.continuousOn_symm
         φ.1.open_target.measurableSet hA
     have hρ_aem : AEMeasurable ρ (volume.restrict (φ.1 '' A)) :=
       (hρ_cont.mono himg_sub).aemeasurable himg_meas
@@ -559,7 +551,7 @@ private lemma chart_null_iff
       rwa [measure_toMeasurable]
     let A := φ.1.source ∩ φ.1 ⁻¹' B
     have hA_meas : MeasurableSet A :=
-      measurableSet_inter_preimage_of_continuousOn φ.1.continuousOn
+      q2 φ.1.continuousOn
         φ.1.open_source.measurableSet hB_meas
     have hA_sub : A ⊆ φ.1.source := inter_subset_left
     have himgA : φ.1 '' A = B := by
@@ -575,12 +567,12 @@ private lemma chart_null_iff
     intro x hx
     exact ⟨hS hx, ⟨subset_toMeasurable volume (φ.1 '' S) ⟨x, hx, rfl⟩, φ.1.map_source (hS hx)⟩⟩
 
-private lemma aemeasurable_tensorNorm
-    [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+private lemma q21
+   
     {μ : Measure M} (hμ : IsRiemannianVolumeMeasure d μ)
     {T : TensorField d k M} (hT : IsMeasurableTensor T) :
     AEMeasurable (tensorNorm T) μ := by
-  have hchart : ∀ φ : atlas (EuclideanSpace ℝ (Fin d)) M,
+  have hchart : ∀ φ : atlas (E d) M,
       AEMeasurable (tensorNorm T) (μ.restrict φ.1.source) := by
     intro φ
     let ν := volume.restrict φ.1.target
@@ -588,7 +580,7 @@ private lemma aemeasurable_tensorNorm
       fun idx => (hT φ idx).aemeasurable
     have hinv : ∀ a b : Fin d,
         AEMeasurable (fun y => (metricMatrix φ (φ.1.symm y))⁻¹ a b) ν :=
-      fun a b => (continuousOn_metricMatrix_inv_target φ a b).aemeasurable
+      fun a b => (q8 φ a b).aemeasurable
         φ.1.open_target.measurableSet
     have hsum_aem : AEMeasurable
         (fun y => Real.sqrt (∑ idx : Fin k → Fin d, ∑ jdx : Fin k → Fin d,
@@ -601,9 +593,9 @@ private lemma aemeasurable_tensorNorm
     have hnorm_target : AEMeasurable (fun y => tensorNorm T (φ.1.symm y)) ν := by
       refine hsum_aem.congr ?_
       filter_upwards [ae_restrict_mem φ.1.open_target.measurableSet] with y hy
-      have hsq := (metricMatrix_det_pos_and_coord_norm (k := k) φ (φ.1.map_target hy)).2 T
+      have hsq := (q1 (k := k) φ (φ.1.map_target hy)).2 T
       have h1 : Real.sqrt ((tensorNorm T (φ.1.symm y)) ^ 2) = tensorNorm T (φ.1.symm y) :=
-        Real.sqrt_sq (tensorNorm_nonneg T (φ.1.symm y))
+        Real.sqrt_sq (q13 T (φ.1.symm y))
       simp only [tensorCoordComponent]
       rw [← hsq, h1]
     obtain ⟨g, hg_meas, hg_ae⟩ := hnorm_target
@@ -617,7 +609,7 @@ private lemma aemeasurable_tensorNorm
         · simp [indicator, hx]
         · simp [indicator, hx]
       rw [hpre]
-      refine (measurableSet_inter_preimage_of_continuousOn φ.1.continuousOn
+      refine (q2 φ.1.continuousOn
         φ.1.open_source.measurableSet (hg_meas hB)).union ?_
       split_ifs
       · exact φ.1.open_source.measurableSet.compl
@@ -628,7 +620,7 @@ private lemma aemeasurable_tensorNorm
           φ.1.source := fun x hx => hx.1
       change μ {x | ¬ (x ∈ φ.1.source → tensorNorm T x = φ.1.source.indicator (g ∘ φ.1) x)} = 0
       simp only [Classical.not_imp]
-      rw [chart_null_iff hμ φ hdiff_sub]
+      rw [q22 hμ φ hdiff_sub]
       have hsub_null : φ.1 '' {x | x ∈ φ.1.source ∧
           tensorNorm T x ≠ φ.1.source.indicator (g ∘ φ.1) x} ⊆
           φ.1.target ∩ {y | tensorNorm T (φ.1.symm y) ≠ g y} := by
@@ -641,13 +633,13 @@ private lemma aemeasurable_tensorNorm
       have hg_null : ν {y | tensorNorm T (φ.1.symm y) ≠ g y} = 0 := hg_ae
       rwa [Measure.restrict_apply' φ.1.open_target.measurableSet, inter_comm] at hg_null
   obtain ⟨s, hs_count, hs_eq⟩ :=
-    TopologicalSpace.isOpen_iUnion_countable (fun φ : atlas (EuclideanSpace ℝ (Fin d)) M => φ.1.source)
+    TopologicalSpace.isOpen_iUnion_countable (fun φ : atlas (E d) M => φ.1.source)
       (fun φ => φ.1.open_source)
   have huniv : (⋃ φ ∈ s, φ.1.source) = Set.univ := by
     rw [hs_eq]
     ext x
     simp only [mem_iUnion, mem_univ, iff_true]
-    exact ⟨achart (EuclideanSpace ℝ (Fin d)) x, mem_chart_source _ x⟩
+    exact ⟨achart (E d) x, mem_chart_source _ x⟩
   have : Countable s := hs_count.to_subtype
   have hfull : (⋃ φ : s, φ.1.1.source) = Set.univ := by
     simpa [iUnion_subtype] using huniv
@@ -655,8 +647,8 @@ private lemma aemeasurable_tensorNorm
   intro φ
   exact hchart φ.1
 
-private lemma isMeasurableTensor_of_ae_tendsto
-    [MeasurableSpace M] [BorelSpace M]
+private lemma q10
+   
     {μ : Measure M} (hμ : IsRiemannianVolumeMeasure d μ)
     {S : ℕ → TensorField d k M} (hS : ∀ m, IsMeasurableTensor (S m))
     {T_lim : TensorField d k M} {N : Set M} (hN : μ N = 0)
@@ -668,7 +660,7 @@ private lemma isMeasurableTensor_of_ae_tendsto
   have hS_aem : ∀ m, AEMeasurable (tensorCoordComponent φ (S m) idx) ν :=
     fun m => (hS m φ idx).aemeasurable
   have hnull_img : volume (φ.1 '' (N ∩ φ.1.source)) = 0 := by
-    rw [← chart_null_iff hμ φ inter_subset_right]
+    rw [← q22 hμ φ inter_subset_right]
     exact measure_mono_null inter_subset_left hN
   have hae : ∀ᵐ y ∂ν, Tendsto (fun m => tensorCoordComponent φ (S m) idx y) atTop
       (𝓝 (tensorCoordComponent φ T_lim idx y)) := by
@@ -687,9 +679,9 @@ end ContinuityAndMeasure
 
 section Completeness
 
-private lemma isMeasurableTensor_sub {d k : ℕ} {M : Type}
-    [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-    [IsManifold (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) ∞ M]
+private lemma q17
+   
+   
     {S T : TensorField d k M}
     (hS : IsMeasurableTensor S) (hT : IsMeasurableTensor T) :
     IsMeasurableTensor (S - T) := by
@@ -701,18 +693,18 @@ private lemma isMeasurableTensor_sub {d k : ℕ} {M : Type}
   rw [heq]
   exact ((hS φ idx).aemeasurable.sub (hT φ idx).aemeasurable).nullMeasurable
 
-private lemma tensorLpENorm_sub_comm {d k : ℕ} {M : Type}
-    [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-    [MeasurableSpace M]
-    [RiemannianBundle (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
+private lemma q18
+   
+   
+   
     (μ : Measure M) (p : ℝ) (S T : TensorField d k M) :
     tensorLpENorm μ p (S - T) = tensorLpENorm μ p (T - S) := by
-  simp only [tensorLpENorm, tensorNorm_sub_comm]
+  simp only [tensorLpENorm, q15]
 
-private lemma exists_fast_subseq {d k : ℕ} {M : Type}
-    [TopologicalSpace M] [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-    [MeasurableSpace M]
-    [RiemannianBundle (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
+private lemma q20
+   
+   
+   
     {μ : Measure M} {p : ℝ} {T : ℕ → TensorField d k M}
     (hcauchy : ∀ ε : ℝ≥0∞, 0 < ε → ∃ N : ℕ, ∀ m n, N ≤ m → N ≤ n →
       tensorLpENorm μ p (T m - T n) < ε) :
@@ -736,16 +728,8 @@ private lemma exists_fast_subseq {d k : ℕ} {M : Type}
   have h1 : N m ≤ sub (m + 1) := (hge m).trans (hmono (Nat.lt_succ_self m)).le
   exact (hN m (sub (m + 1)) (sub m) h1 (hge m)).le
 
-variable {d k : ℕ} {M : Type}
-  [TopologicalSpace M] [SecondCountableTopology M]
-  [ChartedSpace (EuclideanSpace ℝ (Fin d)) M]
-  [IsManifold (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) ∞ M]
-  [MeasurableSpace M] [BorelSpace M]
-  [RiemannianBundle (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
-  [IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin d))
-    (fun x : M => TangentSpace (𝓘(ℝ, EuclideanSpace ℝ (Fin d))) x)]
 
-private lemma tensorLpENorm_add_le
+private lemma q19
     {μ : Measure M} (hμ : IsRiemannianVolumeMeasure d μ) {p : ℝ} (hp : 1 ≤ p)
     {S T : TensorField d k M} (hS : IsMeasurableTensor S) (hT : IsMeasurableTensor T) :
     tensorLpENorm μ p (S + T) ≤ tensorLpENorm μ p S + tensorLpENorm μ p T := by
@@ -755,15 +739,15 @@ private lemma tensorLpENorm_add_le
         (1 / p) := by
     refine ENNReal.rpow_le_rpow (lintegral_mono fun x => ENNReal.rpow_le_rpow ?_ hp_pos.le)
       (by positivity)
-    rw [← ENNReal.ofReal_add (tensorNorm_nonneg S x) (tensorNorm_nonneg T x)]
-    exact ENNReal.ofReal_le_ofReal (tensorNorm_add_le S T x)
+    rw [← ENNReal.ofReal_add (q13 S x) (q13 T x)]
+    exact ENNReal.ofReal_le_ofReal (q14 S T x)
   have hf : AEMeasurable (fun x => ENNReal.ofReal (tensorNorm S x)) μ :=
-    ENNReal.continuous_ofReal.measurable.comp_aemeasurable (aemeasurable_tensorNorm hμ hS)
+    ENNReal.continuous_ofReal.measurable.comp_aemeasurable (q21 hμ hS)
   have hg : AEMeasurable (fun x => ENNReal.ofReal (tensorNorm T x)) μ :=
-    ENNReal.continuous_ofReal.measurable.comp_aemeasurable (aemeasurable_tensorNorm hμ hT)
+    ENNReal.continuous_ofReal.measurable.comp_aemeasurable (q21 hμ hT)
   exact h1.trans (ENNReal.lintegral_Lp_add_le hf hg hp)
 
-private theorem complete_tensorLp
+private theorem q25
     {p : ℝ} (hp : 1 ≤ p)
     {μ : Measure M} (hμ : IsRiemannianVolumeMeasure d μ)
     (T : ℕ → TensorField d k M)
@@ -774,13 +758,13 @@ private theorem complete_tensorLp
       MemTensorLp μ p T_lim ∧
       Tendsto (fun n => tensorLpENorm μ p (T n - T_lim)) atTop (𝓝 0) := by
   have hp_pos : 0 < p := lt_of_lt_of_le zero_lt_one hp
-  obtain ⟨sub, hmono, hfast⟩ := exists_fast_subseq hcauchy
+  obtain ⟨sub, hmono, hfast⟩ := q20 hcauchy
   let S : ℕ → TensorField d k M := fun m => T (sub m)
   have hS_meas : ∀ m, IsMeasurableTensor (S m) := fun m => (hT (sub m)).1
   let g : ℕ → M → ℝ≥0∞ := fun m x => ENNReal.ofReal (tensorNorm (S (m + 1) - S m) x)
   have hg_aem : ∀ m, AEMeasurable (g m) μ := fun m =>
     ENNReal.continuous_ofReal.measurable.comp_aemeasurable
-      (aemeasurable_tensorNorm hμ (isMeasurableTensor_sub (hS_meas (m + 1)) (hS_meas m)))
+      (q21 hμ (q17 (hS_meas (m + 1)) (hS_meas m)))
   let G_part : ℕ → M → ℝ≥0∞ := fun K x => ∑ m ∈ Finset.range K, g m x
   have hG_part_aem : ∀ K, AEMeasurable (G_part K) μ := fun K =>
     Finset.aemeasurable_fun_sum _ fun m _ => hg_aem m
@@ -840,13 +824,13 @@ private theorem complete_tensorLp
     have hne : ∀ᵐ x ∂μ, G x ≠ (∞ : ℝ≥0∞) := hG_lt_top.mono fun _ hx => hx.ne
     simpa [N, ae_iff] using hne
   have hex_lim : ∀ x ∉ N, ∃ L : MultilinearMap ℝ (fun _ : Fin k => TangentSpace (I d) x) ℝ,
-      Tendsto (fun m => ‖tensorEquiv k x (S m x - L)‖) atTop (𝓝 0) ∧
+      Tendsto (fun m => ‖q24 k x (S m x - L)‖) atTop (𝓝 0) ∧
       ∀ w : Fin k → TangentSpace (I d) x, Tendsto (fun m => S m x w) atTop (𝓝 (L w)) := by
     intro x hx
-    apply fiberwise_limit_of_summable S x
+    apply q11 S x
     have hne_top : ∑' m, ENNReal.ofReal (tensorNorm (S (m + 1) - S m) x) ≠ (∞ : ℝ≥0∞) := hx
     exact ENNReal.summable_toReal hne_top |>.congr fun m =>
-      ENNReal.toReal_ofReal (tensorNorm_nonneg _ x)
+      ENNReal.toReal_ofReal (q13 _ x)
   classical
   let T_lim : TensorField d k M := fun x =>
     if hx : x ∉ N then Classical.choose (hex_lim x hx) else 0
@@ -857,9 +841,9 @@ private theorem complete_tensorLp
     have hspec := Classical.choose_spec (hex_lim x hx)
     have hEq : T_lim x = Classical.choose (hex_lim x hx) := dif_pos hx
     refine ⟨hspec.1.congr fun m => ?_, fun w => by simpa [hEq] using hspec.2 w⟩
-    rw [tensorNorm_eq_norm_tensorEquiv, Pi.sub_apply, hEq]
+    rw [q12, Pi.sub_apply, hEq]
   have hT_lim_meas : IsMeasurableTensor T_lim :=
-    isMeasurableTensor_of_ae_tendsto hμ hS_meas hN (fun x hx => (hT_lim_spec x hx).2)
+    q10 hμ hS_meas hN (fun x hx => (hT_lim_spec x hx).2)
   have hbound_of_cauchy : ∀ ε : ℝ≥0∞, 0 < ε → ∃ N₀ : ℕ, ∀ a, N₀ ≤ a →
       tensorLpENorm μ p (T a - T_lim) ≤ ε := by
     intro ε hε
@@ -881,18 +865,18 @@ private theorem complete_tensorLp
         rw [Real.dist_eq]
         have h1 : tensorNorm (T a - S j) x - tensorNorm (T a - T_lim) x ≤
             tensorNorm (S j - T_lim) x := by
-          have := tensorNorm_sub_le (T a) T_lim (S j) x
-          rw [tensorNorm_sub_comm T_lim (S j) x] at this
+          have := q16 (T a) T_lim (S j) x
+          rw [q15 T_lim (S j) x] at this
           linarith
         have h2 : tensorNorm (T a - T_lim) x - tensorNorm (T a - S j) x ≤
             tensorNorm (S j - T_lim) x := by
-          have := tensorNorm_sub_le (T a) (S j) T_lim x
+          have := q16 (T a) (S j) T_lim x
           linarith
         have h3 : |tensorNorm (T a - S j) x - tensorNorm (T a - T_lim) x| ≤
             tensorNorm (S j - T_lim) x := abs_le.mpr ⟨by linarith, h1⟩
         have h4 : tensorNorm (S j - T_lim) x < δ := by
           have hJ' := hJ j hj
-          rw [Real.dist_eq, sub_zero, abs_of_nonneg (tensorNorm_nonneg _ x)] at hJ'
+          rw [Real.dist_eq, sub_zero, abs_of_nonneg (q13 _ x)] at hJ'
           exact hJ'
         exact lt_of_le_of_lt h3 h4
       exact ((ENNReal.continuous_rpow_const.comp ENNReal.continuous_ofReal).tendsto _).comp
@@ -907,7 +891,7 @@ private theorem complete_tensorLp
       rw [hlim_eq]
       refine lintegral_liminf_le' fun j => ?_
       exact (ENNReal.continuous_ofReal.measurable.comp_aemeasurable
-        (aemeasurable_tensorNorm hμ (isMeasurableTensor_sub (hT a).1 (hS_meas j)))).pow_const p
+        (q21 hμ (q17 (hT a).1 (hS_meas j)))).pow_const p
     have hliminf_le :
         atTop.liminf (fun j => ∫⁻ x, ENNReal.ofReal (tensorNorm (T a - S j) x) ^ p ∂μ) ≤
           ε ^ p := by
@@ -932,8 +916,8 @@ private theorem complete_tensorLp
     have hle : tensorLpENorm μ p T_lim ≤
         tensorLpENorm μ p (T N₀) + tensorLpENorm μ p (T N₀ - T_lim) := by
       conv_lhs => rw [heq]
-      rw [← tensorLpENorm_sub_comm μ p T_lim (T N₀)]
-      exact tensorLpENorm_add_le hμ hp (hT N₀).1 (isMeasurableTensor_sub hT_lim_meas (hT N₀).1)
+      rw [← q18 μ p T_lim (T N₀)]
+      exact q19 hμ hp (hT N₀).1 (q17 hT_lim_meas (hT N₀).1)
     have hlt : tensorLpENorm μ p T_lim < (∞ : ℝ≥0∞) :=
       lt_of_le_of_lt hle (ENNReal.add_lt_top.mpr
         ⟨lt_top_iff_ne_top.mpr (hT N₀).2, lt_of_le_of_lt h1 ENNReal.one_lt_top⟩)
@@ -949,4 +933,4 @@ end MO259420
 
 theorem OMA.solution : type_of% @OMA.S_mo_259420.main := by
   intro d k p hp M _ _ _ _ _ _ _ _ _ μ hμ T hT hcauchy
-  exact MO259420.complete_tensorLp hp hμ T hT hcauchy
+  exact MO259420.q25 hp hμ T hT hcauchy

@@ -1,61 +1,49 @@
 import OMAStatements.S_mo_154783
+import Mathlib
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_154783.main) := by
   intro h
-  let g (x : ℝ) := x ^ 2 + 1
-  have hg (x : ℝ) : 1 ≤ g x := by dsimp [g]; linarith [sq_nonneg x]
-  have hdiff : deriv g = fun x => 2 * x := by
-    funext x
-    have hd := (hasDerivAt_pow 2 x).add_const (1 : ℝ)
-    simpa [g] using hd.deriv
-  have hdiff₂ : iteratedDeriv 2 g = fun _ => 2 := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one, hdiff]
-    funext x
-    simpa using ((hasDerivAt_id x).const_mul (2 : ℝ)).deriv
-  have hzero : {x : ℝ | g x = 0} = ∅ := by
-    apply Set.eq_empty_of_forall_notMem
-    intro x hx
-    exact (ne_of_gt (zero_lt_one.trans_le (hg x))) hx
-  obtain ⟨L, C, hC, hL, hbound⟩ := h 2 g (1 / 4)
-    (by norm_num) (by norm_num) (by dsimp [g]; fun_prop)
-    (by intro x; rw [hdiff₂]; norm_num) (by rw [hzero]; simp)
-  have hz (z : ℝ) (hzL : z ∈ L) : z = 0 := by
-    obtain ⟨j, hj, hj'⟩ := hL z hzL
+  have hd1 : deriv (fun x : ℝ => x ^ 2 + 1) = fun x => 2 * x := by
+    funext x; simp
+  have hd2 : deriv (fun x : ℝ => 2 * x) = fun _ => 2 := by
+    funext x; simp
+  have hi2 : iteratedDeriv 2 (fun x : ℝ => x ^ 2 + 1) = fun _ => 2 := by
+    rw [iteratedDeriv_succ, iteratedDeriv_one, hd1, hd2]
+  obtain ⟨cs, C, hC, hz, hx⟩ := h 2 (fun x : ℝ => x ^ 2 + 1) (1 / 4) le_rfl (by norm_num)
+    (by fun_prop)
+    (by intro x; rw [hi2]; norm_num)
+    (by
+      have : {x : ℝ | x ^ 2 + 1 = 0} = ∅ := by
+        ext x; simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]; positivity
+      rw [this]; simp)
+  have hall : ∀ z ∈ cs, z = 0 := by
+    intro z hzc
+    obtain ⟨j, hj, hj0⟩ := hz z hzc
     interval_cases j
-    · rw [iteratedDeriv_zero] at hj'
-      linarith [hg z]
-    · rw [iteratedDeriv_one, hdiff] at hj'
-      linarith
-  cases L with
-  | nil =>
-    let x := C⁻¹ + 1
-    have hb := (hbound x (by simp)).2
-    simp only [List.map_nil, List.prod_nil, mul_one, abs_of_nonneg (zero_le_one.trans (hg x))] at hb
-    have hpos : 0 < C⁻¹ := inv_pos.mpr hC
-    dsimp [g, x] at hb
-    nlinarith [sq_nonneg C⁻¹]
-  | cons z L =>
-    let x := min 1 (C / 2)
-    have hx : 0 < x := lt_min (by norm_num) (by positivity)
-    have hx₁ : x ≤ 1 := min_le_left _ _
-    have hx₂ : x ≤ C / 2 := min_le_right _ _
-    have hxL : x ∉ z :: L := fun hm => hx.ne' (hz x hm)
-    have hz₀ := hz z (by simp)
-    have hp (K : List ℝ) (hK : ∀ z' ∈ K, z' = 0) :
-        (K.map (fun z' => |x - z'|)).prod ≤ 1 := by
-      induction K with
-      | nil => simp
-      | cons z' K ih =>
-        rw [List.map_cons, List.prod_cons, hK z' (by simp), sub_zero, abs_of_pos hx]
-        have hK' (w : ℝ) (hw : w ∈ K) : w = 0 := hK w (by simp [hw])
-        exact (mul_le_mul_of_nonneg_left (ih hK') hx.le).trans (by simpa using hx₁)
-    have hs := hp L (fun w hw => hz w (by simp [hw]))
-    have hb := (hbound x hxL).2
-    rw [List.map_cons, List.prod_cons, hz₀, sub_zero, abs_of_pos hx,
-      abs_of_nonneg (zero_le_one.trans (hg x))] at hb
-    have hlast : C⁻¹ * x ≤ 1 / 2 := by
-      rw [inv_mul_eq_div]
-      exact (div_le_iff₀ hC).2 (by linarith)
-    have hmul := mul_le_mul_of_nonneg_left hs (show 0 ≤ C⁻¹ * x by positivity)
-    rw [mul_assoc, mul_one] at hmul
-    linarith [hg x]
+    · simp at hj0; nlinarith [sq_nonneg z]
+    · rw [iteratedDeriv_one, hd1] at hj0; simp at hj0; exact hj0
+  have hprod : ∀ x : ℝ, (cs.map (fun z => |x - z|)).prod = |x| ^ cs.length := by
+    intro x
+    have : cs.map (fun z => |x - z|) = cs.map (fun _ => |x|) := by
+      apply List.map_congr_left
+      intro z hzc; rw [hall z hzc, sub_zero]
+    rw [this, List.map_const', List.prod_replicate]
+  have hnot : ∀ x : ℝ, x ≠ 0 → x ∉ cs := fun x hx0 hxc => hx0 (hall x hxc)
+  rcases Nat.eq_zero_or_pos cs.length with hl | hl
+  · have hC1 : (0 : ℝ) < C⁻¹ := inv_pos.mpr hC
+    have := (hx C⁻¹ (hnot _ hC1.ne')).2
+    rw [hprod, hl, pow_zero, mul_one, abs_of_pos (by positivity)] at this
+    nlinarith [sq_nonneg (C⁻¹ - 1)]
+  · set t : ℝ := min 1 C / 2 with ht
+    have ht0 : 0 < t := by positivity
+    have ht1 : t ≤ 1 / 2 := by rw [ht]; linarith [min_le_left 1 C]
+    have htC : t ≤ C / 2 := by rw [ht]; linarith [min_le_right 1 C]
+    have := (hx t (hnot _ ht0.ne')).2
+    rw [hprod, abs_of_pos ht0, abs_of_pos (by positivity)] at this
+    have hp : t ^ cs.length ≤ t := by
+      calc t ^ cs.length ≤ t ^ 1 := pow_le_pow_of_le_one ht0.le (by linarith) hl
+        _ = t := pow_one t
+    have h2 : C⁻¹ * t ^ cs.length ≤ C⁻¹ * t := mul_le_mul_of_nonneg_left hp (by positivity)
+    have h3 : C⁻¹ * t ≤ 1 / 2 := by
+      rw [inv_mul_le_iff₀ hC]; linarith
+    nlinarith [sq_nonneg t]

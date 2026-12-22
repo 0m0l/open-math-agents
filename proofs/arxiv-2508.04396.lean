@@ -8,15 +8,10 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2508_04396.main := by
   · intro hsum
     by_cases hjm : j ≤ m
     · exact hinc i j hij hjm
-    · have h1 : r i ≤ r (n - 1 - i) := (hsym i (by omega)).1
-      have h2 : r (n - 1 - i) ≤ r j := hdec j (n - 1 - i) (by omega) (by omega) (by omega)
-      exact le_trans h1 h2
+    · exact (hsym i (by omega)).1.trans (hdec j (n - 1 - i) (by omega) (by omega) (by omega))
   · intro hsum
     by_cases hmi : m ≤ i
     · exact hdec i j hmi hij hjn
-    · set k := n - j
-      have hk1 : r (n - k) ≤ r (k + 1) := (hsym k (by omega)).2
-      have hnk : n - k = j := by omega
-      rw [hnk] at hk1
-      have hk2 : r (k + 1) ≤ r i := hinc (k + 1) i (by omega) (by omega)
-      exact le_trans hk1 hk2
+    · have := (hsym (n - j) (by omega)).2
+      rw [show n - (n - j) = j by omega] at this
+      exact this.trans (hinc _ i (by omega) (by omega))

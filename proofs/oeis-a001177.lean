@@ -12,7 +12,8 @@ import OMAStatements.S_oeis_a001177
 -- on (ZMod n)^2, so finite injectivity supplies periodic points directly and
 -- inverse iterates cancel by Function.LeftInverse.iterate. Cancelling the common
 -- gcd in the divisibility condition uses Nat.div_dvd_iff_dvd_mul and
--- Nat.dvd_gcd_mul_iff_dvd_mul, avoiding a separate coprime factorization.
+-- Nat.dvd_gcd_mul_iff_dvd_mul. The final count uses the orders of elements
+-- in the cyclic additive group ZMod n.
 
 open OMA.S_oeis_a001177 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a001177.main := by
@@ -217,52 +218,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a001177.main := by
   refine Finset.sum_congr rfl ?_
   intro d hd
   have hd_dvd : d ∣ n := (Nat.mem_divisors.mp hd).1
-  have hd_pos : 1 ≤ d := Nat.pos_of_dvd_of_pos hd_dvd (by omega)
   have hinner : ∑ c ∈ Finset.univ.filter (fun c : ZMod n => dFun c = d), entryPoint (dFun c) =
       (Finset.univ.filter (fun c : ZMod n => dFun c = d)).card * entryPoint d := by
     rw [Finset.sum_congr rfl (fun c hc => by rw [(Finset.mem_filter.mp hc).2]), Finset.sum_const, smul_eq_mul]
   rw [hinner]
   congr 1
-  set q := n / d
-  have hqd : q * d = n := Nat.div_mul_cancel hd_dvd
-  have hq_pos : 1 ≤ q := Nat.div_pos (Nat.le_of_dvd (by omega) hd_dvd) hd_pos
-  have htot : Nat.totient d = ((Finset.range d).filter d.Coprime).card := rfl
-  rw [htot]
-  refine (Finset.card_bij (fun r _ => ((q * r : ℕ) : ZMod n)) ?_ ?_ ?_).symm
-  · intro r hr
-    simp only [Finset.mem_filter, Finset.mem_range] at hr
-    obtain ⟨hr_lt, hcop⟩ := hr
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    have hqr_lt : q * r < n := by nlinarith
-    dsimp [dFun]
-    rw [ZMod.val_natCast_of_lt hqr_lt, ← hqd, Nat.gcd_mul_left, hcop.gcd_eq_one, mul_one,
-      Nat.mul_div_cancel_left d (by omega : 0 < q)]
-  · intro r1 hr1 r2 hr2 heq
-    simp only [Finset.mem_filter, Finset.mem_range] at hr1 hr2
-    have h1 : q * r1 < n := by nlinarith
-    have h2 : q * r2 < n := by nlinarith
-    have hval := congrArg ZMod.val heq
-    rw [ZMod.val_natCast_of_lt h1, ZMod.val_natCast_of_lt h2] at hval
-    exact Nat.eq_of_mul_eq_mul_left (by omega : 0 < q) hval
-  · intro c hc
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hc
-    dsimp [dFun] at hc
-    have hgcd_eq : Nat.gcd n c.val = q := by
-      have h1 : Nat.gcd n c.val * (n / Nat.gcd n c.val) = n := Nat.mul_div_cancel' (Nat.gcd_dvd_left n c.val)
-      rw [hc] at h1
-      have h2 : q * d = n := hqd
-      nlinarith
-    have hq_dvd_c : q ∣ c.val := hgcd_eq ▸ Nat.gcd_dvd_right n c.val
-    refine ⟨c.val / q, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_range]
-      have hmul : q * (c.val / q) = c.val := Nat.mul_div_cancel' hq_dvd_c
-      have hlt : c.val / q < d := by
-        have hc_lt : c.val < q * d := hqd.symm ▸ ZMod.val_lt c
-        nlinarith
-      have hcop : d.Coprime (c.val / q) := by
-        have h1 : q * Nat.gcd d (c.val / q) = q := by
-          rw [← Nat.gcd_mul_left, hqd, hmul, hgcd_eq]
-        have h2 : Nat.gcd d (c.val / q) = 1 := Nat.eq_of_mul_eq_mul_left (by omega : 0 < q) (by linarith)
-        exact h2
-      exact ⟨hlt, hcop⟩
-    · rw [Nat.mul_div_cancel' hq_dvd_c, ZMod.natCast_zmod_val]
+  have order_eq (c : ZMod n) : dFun c = addOrderOf c := by
+    simpa only [dFun, ZMod.natCast_zmod_val] using
+      (ZMod.addOrderOf_coe c.val (by omega : n ≠ 0)).symm
+  have hfilter : (Finset.univ.filter fun c : ZMod n => dFun c = d) =
+      Finset.univ.filter (fun c : ZMod n => addOrderOf c = d) :=
+    Finset.filter_congr fun c _ => by rw [order_eq c]
+  rw [hfilter]
+  exact IsAddCyclic.card_addOrderOf_eq_totient (α := ZMod n) (by simpa only [ZMod.card] using hd_dvd)

@@ -100,68 +100,33 @@ end A236283P
 namespace A236283P
 open OMA.S_oeis_a236283 PowerSeries
 
-lemma two_a (n : ℕ) (hn : 1 ≤ n) :
-    (a n : ℚ) * 2 = (n : ℚ) ^ 2 + ((if Even n then 2 else 1 : ℕ) : ℚ) ^ 2 := by
-  haveI : NeZero n := ⟨by omega⟩
+lemma two_a (n : ℕ) (hn : 1 ≤ n) : a n * 2 = n ^ 2 + (if Even n then 2 else 1) ^ 2 := by
+  have : NeZero n := ⟨by omega⟩
   have h : a n * (2 * n) = n ^ 3 + n * (if Even n then 2 else 1) ^ 2 := burnside n 2
-  have hq := congrArg (Nat.cast : ℕ → ℚ) h
-  simp only [Nat.cast_mul, Nat.cast_pow, Nat.cast_add, Nat.cast_ofNat] at hq
-  have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
-  have e : ((a n : ℚ) * 2 - (n : ℚ) ^ 2 - ((if Even n then 2 else 1 : ℕ) : ℚ) ^ 2) * n = 0 := by
-    linear_combination hq
-  rcases mul_eq_zero.mp e with e | e
-  · linear_combination e
-  · exact absurd e hn0
+  exact Nat.eq_of_mul_eq_mul_left hn (by rw [show n * (a n * 2) = a n * (2 * n) by ring, h]; ring)
 
 lemma cf (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (5 + 3 * (-1) ^ n + 2 * (n : ℚ) ^ 2) / 4 := by
-  have h := two_a n hn
-  rcases Nat.even_or_odd n with he | ho
-  · rw [if_pos he] at h
-    rw [he.neg_one_pow]
-    push_cast at h
-    linarith
-  · rw [if_neg (Nat.not_even_iff_odd.mpr ho)] at h
-    rw [ho.neg_one_pow]
-    push_cast at h
-    linarith
+  have := congrArg (Nat.cast (R := ℚ)) (two_a n hn)
+  rcases Nat.even_or_odd n with h | h
+  · simp [h, h.neg_one_pow] at this ⊢; linarith
+  · simp [h.neg_one_pow, Nat.not_even_iff_odd.2 h] at this ⊢; linarith
+
+lemma cf' (n : ℕ) : (a (n + 1) : ℚ) = (5 + 3 * (-1) ^ (n + 1) + 2 * ((n + 1 : ℕ) : ℚ) ^ 2) / 4 :=
+  cf _ (by omega)
 
 lemma rec (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 3) + a (n - 4) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-  simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 3 = m + 2 by omega,
-    show m + 5 - 4 = m + 1 by omega]
-  have e : ((a (m + 5) : ℤ) : ℚ) = ((2 * a (m + 4) - 2 * a (m + 2) + a (m + 1) : ℤ) : ℚ) := by
-    push_cast
-    rw [cf (m + 5) (by omega), cf (m + 4) (by omega), cf (m + 2) (by omega), cf (m + 1) (by omega)]
-    push_cast
-    ring
-  exact_mod_cast e
-
-lemma cm (f : ℕ → ℚ) (d n : ℕ) :
-    coeff n (PowerSeries.mk f * X ^ d) = if d ≤ n then f (n - d) else 0 := by
-  rw [coeff_mul_X_pow', coeff_mk]
+  have : (a (m + 5) : ℚ) = 2 * a (m + 4) - 2 * a (m + 2) + a (m + 1) := by simp [cf']; ring
+  simp; exact_mod_cast this
 
 lemma gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n) * ((X - 1) ^ 3 * (X + 1) : ℚ⟦X⟧) =
     -X * (2 * X ^ 3 - 3 * X ^ 2 + 2 * X + 1) := by
-  set F : ℕ → ℚ := fun n => if n = 0 then (0 : ℚ) else a n with hF
-  have key : PowerSeries.mk F * ((X - 1) ^ 3 * (X + 1) : ℚ⟦X⟧) =
-      PowerSeries.mk F * X ^ 4 - PowerSeries.mk F * X ^ 3 - PowerSeries.mk F * X ^ 3 + PowerSeries.mk F * X ^ 1 + PowerSeries.mk F * X ^ 1 - PowerSeries.mk F := by ring
-  rw [key, show (-X * (2 * X ^ 3 - 3 * X ^ 2 + 2 * X + 1) : ℚ⟦X⟧) = X ^ 3 + X ^ 3 + X ^ 3 - X ^ 4 - X ^ 4 - X ^ 2 - X ^ 2 - X ^ 1 by ring]
+  rw [show ((X - 1) ^ 3 * (X + 1) : ℚ⟦X⟧) = X ^ 4 - X ^ 3 - X ^ 3 + X ^ 1 + X ^ 1 - 1 by ring,
+    show (-X * (2 * X ^ 3 - 3 * X ^ 2 + 2 * X + 1) : ℚ⟦X⟧) =
+      X ^ 3 + X ^ 3 + X ^ 3 - X ^ 4 - X ^ 4 - X ^ 2 - X ^ 2 - X ^ 1 by ring]
   ext n
-  simp only [map_sub, map_add, map_neg, cm, coeff_mk, coeff_X_pow]
-  by_cases hn : 5 ≤ n
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    simp only [hF, show 1 ≤ m + 5 by omega, show 3 ≤ m + 5 by omega, show 4 ≤ m + 5 by omega, if_true, show m + 5 ≠ 1 by omega, show m + 5 ≠ 2 by omega, show m + 5 ≠ 3 by omega, show m + 5 ≠ 4 by omega, show m + 5 ≠ 0 by omega, show m + 5 - 1 ≠ 0 by omega, show m + 5 - 3 ≠ 0 by omega, show m + 5 - 4 ≠ 0 by omega, if_false]
-    rw [cf (m + 5) (by omega), cf (m + 5 - 1) (by omega), cf (m + 5 - 3) (by omega), cf (m + 5 - 4) (by omega)]
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
-    push_cast
-    ring
-  · have v0 : (0 : ℕ) = 0 := rfl
-    have v1 := cf 1 (by norm_num)
-    have v2 := cf 2 (by norm_num)
-    have v3 := cf 3 (by norm_num)
-    have v4 := cf 4 (by norm_num)
-    norm_num at v1 v2 v3 v4
-    interval_cases n <;> simp [hF, v1, v2, v3, v4] <;> norm_num
+  simp only [mul_sub, mul_add, mul_one, map_sub, map_add, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
+  rcases n with _ | _ | _ | _ | _ | m <;> simp [cf'] <;> ring
 
 end A236283P
 

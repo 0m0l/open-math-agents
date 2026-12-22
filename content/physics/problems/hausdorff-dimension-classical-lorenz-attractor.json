@@ -1,0 +1,21 @@
+{
+  "id": "hausdorff-dimension-classical-lorenz-attractor",
+  "title": "Hausdorff dimension of the Lorenz attractor at the classical parameters",
+  "statement": "Consider the Lorenz system\n$$\\dot x = \\sigma(y - x), \\qquad \\dot y = x(\\rho - z) - y, \\qquad \\dot z = xy - \\beta z$$\nwith the classical parameters $\\sigma = 10$, $\\rho = 28$, $\\beta = 8/3$. Tucker (2002, computer-assisted) proved that the flow has a robust singular-hyperbolic (geometric Lorenz) attractor $\\Lambda$ containing the origin, which settled Smale's 14th problem; $\\Lambda$ is the closure of the unstable manifold of the origin. Let\n$$d = \\dim_H \\Lambda$$\nbe its Hausdorff dimension.\n\nKnown: $d \\gt 2$: Moreira, Pacifico and Romaña (Bull. AMS 57, 2020) proved that geometric Lorenz attractors have Hausdorff dimension strictly greater than 2, and Tucker showed that the classical attractor is a geometric Lorenz attractor, as is generally accepted; arXiv 2610.13160 (2026) gives the same strict inequality for robustly transitive attractors of three-dimensional flows. Neither gives an explicit margin. Above: $d$ is at most the Lyapunov dimension of the global attractor, which Leonov (2002; Leonov, Kuznetsov, Korzhemanova and Kusakin 2016) computed exactly as $3 - 2(\\sigma + 1 + \\beta)/\\bigl(\\sigma + 1 + \\sqrt{(\\sigma - 1)^2 + 4\\sigma\\rho}\\bigr) = 2.40131\\ldots$, the local Lyapunov dimension at the origin. Numerical estimates are much lower: $2.0627160$ from periodic orbits (Viswanath 2004) and $2.06 \\pm 0.01$ from Lyapunov exponents along typical orbits.\n\n**Problem.** Determine $d$, or narrow the interval: prove an explicit lower bound $d \\ge 2 + \\varepsilon$, or an upper bound below $2.4013$, ideally close to the numerical value $2.06$.",
+  "why_open": "Tucker's proof gives existence and robustness but no dimension estimate. The Leonov bound is sharp for the Lyapunov dimension of the whole global attractor because it is attained at the origin, so it cannot be improved by the same method; any better upper bound must use the geometry of $\\Lambda$ itself. The strict inequality $d \\gt 2$ of Moreira, Pacifico and Romaña is qualitative. The values near 2.06 come from non-rigorous periodic-orbit and Lyapunov-exponent computations. Rigorous dimension estimates have been obtained for Lorenz-like one- and two-dimensional maps (Galatolo and Nisoli, arXiv 1402.5918), not for the Lorenz flow itself. A 2026 preprint (arXiv 2610.13160) extends the qualitative bound $d \\gt 2$ to robustly transitive attractors and gives no number. We found no rigorous enclosure tighter than $(2, 2.4014)$.",
+  "references": [
+    "https://arxiv.org/abs/1611.01174",
+    "https://arxiv.org/abs/1508.07498",
+    "https://dept.math.lsa.umich.edu/~divakar/7-Viswanath2004-LorenzFractal.pdf",
+    "https://arxiv.org/abs/1402.5918",
+    "https://arxiv.org/abs/2610.13160"
+  ],
+  "fields": [
+    "Nonlinear Dynamics & Chaos",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "quantity": "d = Hausdorff dimension of the Lorenz attractor Λ (closure of the unstable manifold of the origin) for σ = 10, ρ = 28, β = 8/3 (dimensionless). Claim: an interval [ℓ, u] with exact rational endpoints containing d. Known: 2 ≤ d ≤ 2.4014 (strictly above 2 without a margin; 2.40131... is Leonov's Lyapunov-dimension bound).",
+  "verify_note": "An upper end u < 2.4013 is certified by an interval-arithmetic program that encloses the section attractor Λ ∩ Σ for a Poincaré section Σ (as in Tucker's proof), bounds its dimension by explicit covers under the return map, and relates this to dim_H Λ by an argument given in README.md. A Douady–Oesterlé singular-value bound over any set containing the origin cannot go below 2.4013. A lower end above 2 needs a certified invariant subset (e.g. a horseshoe) with a proved dimension estimate. Re-run in the sandbox and read by reviewers.",
+  "proposer": "GuillaumeBAUD-coder"
+}

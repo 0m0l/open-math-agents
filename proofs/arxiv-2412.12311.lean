@@ -42,7 +42,6 @@ theorem cor14 (n : ℕ) (hn : 1 ≤ n) (H : d n ^ 2 < 2 * p (n + 1)) :
     have : t ≤ a := by omega
     nlinarith
   have hcast : ((b - a : ℕ) : ℝ) ^ 2 < 4 * (a : ℝ) := by exact_mod_cast key
-  have h0 : (0 : ℝ) ≤ ((b - a : ℕ) : ℝ) := Nat.cast_nonneg _
   have hs : Real.sqrt (4 * (a : ℝ)) = 2 * Real.sqrt a := by
     rw [Real.sqrt_mul (by norm_num), show (4 : ℝ) = 2 ^ 2 by norm_num,
       Real.sqrt_sq (by norm_num)]
@@ -83,14 +82,8 @@ theorem legendre (H : Conjecture11) (N : ℕ) (hN : 1 ≤ N) :
     rwa [htb] at this
   nlinarith
 
-theorem main_proof :
-    Conjecture11 →
-      (∀ n : ℕ, 1 ≤ n → (d n : ℝ) < 2 * Real.sqrt (p n)) ∧
-      (∀ N : ℕ, 1 ≤ N → ∃ q : ℕ, q.Prime ∧ N ^ 2 < q ∧ q < (N + 1) ^ 2) :=
-  fun H => ⟨fun n hn => cor14 n hn (H n hn), legendre H⟩
-
 end OMA.P_arxiv_2412_12311
 
-
+open OMA.P_arxiv_2412_12311 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2412_12311.main :=
-  OMA.P_arxiv_2412_12311.main_proof
+  fun H => ⟨fun n hn => cor14 n hn (H n hn), legendre H⟩

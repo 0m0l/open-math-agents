@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a022028
+open PowerSeries
 
 -- Problem: A022028: Define the sequence T(a(0),a(1)) by a(n+2) is the greatest integer such that a(n+2)/a(n+1) < a(n+1)/a(n) for n >= 0. This is T(2,32).
 -- Upstream: formal-conjectures statements/oeis-a022028.lean:0 (declaration OMA.S_oeis_a022028.main)
@@ -91,24 +92,24 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a022028.main := by
     have a2 : (a 2 : ℚ) = 511 := by
       have h : a 2 = 511 := (ha 2).1.trans hb2
       exact_mod_cast h
-    have e : PowerSeries.mk (fun n => (a n : ℚ)) *
-        (8 * PowerSeries.X ^ 3 - 16 * PowerSeries.X + 1) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 3)
-          - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 16 *
-            (PowerSeries.mk (fun n => (a n : ℚ)) * PowerSeries.X ^ 1)
-          + PowerSeries.mk (fun n => (a n : ℚ)) := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8,
-        map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 16]
+    have e : mk (fun n => (a n : ℚ)) *
+        (8 * X ^ 3 - 16 * X + 1) =
+        (C : ℚ →+* PowerSeries ℚ) 8 *
+            (mk (fun n => (a n : ℚ)) * X ^ 3)
+          - (C : ℚ →+* PowerSeries ℚ) 16 *
+            (mk (fun n => (a n : ℚ)) * X ^ 1)
+          + mk (fun n => (a n : ℚ)) := by
+      rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 8,
+        map_ofNat (C : ℚ →+* PowerSeries ℚ) 16]
       ring
-    have e2 : -(PowerSeries.X ^ 2 - 2 : PowerSeries ℚ) =
-        (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2 - PowerSeries.X ^ 2 := by
-      rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 2]
+    have e2 : -(X ^ 2 - 2 : PowerSeries ℚ) =
+        (C : ℚ →+* PowerSeries ℚ) 2 - X ^ 2 := by
+      rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 2]
       ring
     rw [e, e2]
     ext m
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow]
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+      coeff_mk, coeff_C, coeff_X_pow]
     rcases Nat.lt_or_ge m 3 with hm | hm
     · interval_cases m
       · norm_num [a0]

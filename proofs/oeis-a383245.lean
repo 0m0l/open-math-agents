@@ -21,52 +21,31 @@ private def repunit (k : ℕ) : ℕ := Nat.ofDigits 10 (List.replicate (k + 1) 1
 /-- The decimal digit list of a repunit is precisely its string of ones. -/
 private lemma repunit_digits (k : ℕ) :
     Nat.digits 10 (repunit k) = List.replicate (k + 1) 1 := by
-  apply Nat.digits_ofDigits 10 (by decide)
-  · intro x hx
-    have hx' : x = 1 := (List.mem_replicate.mp hx).2
-    omega
-  · intro h
-    simp
+  apply Nat.digits_ofDigits 10 (by decide) <;> simp +contextual
 
 /-- Repunits with different lengths are distinct. -/
-private lemma infinite_repunits : (Set.range repunit).Infinite := by
-  apply Set.infinite_range_of_injective
-  intro i j hij
-  have h := congrArg (fun x => (Nat.digits 10 x).length) hij
-  simp only [repunit_digits, List.length_replicate] at h
-  omega
+private lemma infinite_repunits : (Set.range repunit).Infinite :=
+  Set.infinite_range_of_injective fun i j h => by
+    simpa [repunit_digits] using congrArg (fun x => (Nat.digits 10 x).length) h
 
 /-- All digits of a repunit are odd, so its internal steps are allowed. -/
 private lemma repunit_admissible (k : ℕ) : admissible (repunit k) := by
-  refine ⟨?_, ?_, ?_⟩
-  · apply Nat.pos_of_ne_zero
-    apply (Nat.digits_ne_nil_iff_ne_zero (b := 10)).mp
-    rw [repunit_digits, List.replicate_succ]
-    simp
-  · simp [repunit_digits]
-  · rw [repunit_digits, List.reverse_replicate]
-    exact List.isChain_replicate_of_rel _ (by norm_num [digitStep] : digitStep 1 1)
+  refine ⟨Nat.pos_of_ne_zero fun h => by simpa [h] using repunit_digits k, by simp [repunit_digits], ?_⟩
+  rw [repunit_digits, List.reverse_replicate]
+  exact List.isChain_replicate_of_rel _ fun h => absurd h (by decide)
 
 /-- An admissible value has a nonzero last digit. -/
-private lemma lastDigit_ne_zero {m : ℕ} (hm : admissible m) : lastDigit m ≠ 0 := by
-  cases h : Nat.digits 10 m with
-  | nil => exact (((Nat.digits_ne_nil_iff_ne_zero (b := 10)).mpr hm.1.ne') h).elim
-  | cons d ds =>
-    have hd : d ≠ 0 := fun hz => hm.2.1 (by simp [h, hz])
-    simpa [lastDigit, h] using hd
+private lemma lastDigit_ne_zero {m : ℕ} (hm : admissible m) : lastDigit m ≠ 0 :=
+  fun h => hm.2.1 (by simp_all [lastDigit, Nat.digits_def' (by decide : 1 < 10) hm.1])
 
 /-- A repunit may follow any number with a nonzero last digit. -/
 private lemma before_repunit (previous k : ℕ) (hp : lastDigit previous ≠ 0) :
     follows previous (repunit k) := by
-  rw [follows, firstDigit, repunit_digits, List.reverse_replicate,
-    List.replicate_succ, List.headD_cons]
-  unfold digitStep
-  omega
+  simp [follows, firstDigit, repunit_digits, List.head?_replicate, digitStep]; omega
 
 /-- A repunit ends in one, so it may precede any number. -/
 private lemma after_repunit (k m : ℕ) : follows (repunit k) m := by
-  simp only [follows, lastDigit, repunit_digits, List.replicate_succ, List.headD_cons, digitStep]
-  norm_num
+  simp [follows, lastDigit, repunit_digits, List.replicate_succ, digitStep]
 
 /-- The state records the new choice and inserts it among the used values. -/
 private lemma state_step (n : ℕ) : state (n + 1) = (insert (a n) (state n).1, a n) := rfl
@@ -94,20 +73,16 @@ private lemma step_spec (n : ℕ) :
 
 /-- A candidate bounds the least choice from above. -/
 private lemma step_le (n m : ℕ) (hm : admissible m) (hfresh : m ∉ (state n).1)
-    (hfollow : follows (state n).2 m) : a n ≤ m := by
-  exact Nat.sInf_le (s := {v | admissible v ∧ v ∉ (state n).1 ∧ follows (state n).2 v})
+    (hfollow : follows (state n).2 m) : a n ≤ m :=
+  Nat.sInf_le (s := {v | admissible v ∧ v ∉ (state n).1 ∧ follows (state n).2 v})
     ⟨hm, hfresh, hfollow⟩
 
 /-- Every entry persists in all later states. -/
-private lemma used_mono : Monotone (fun n => (state n).1) := by
-  apply monotone_nat_of_le_succ
-  intro n m hm
-  rw [state_step]
-  exact Finset.mem_insert_of_mem hm
+private lemma used_mono : Monotone (fun n => (state n).1) :=
+  monotone_nat_of_le_succ fun n => Finset.subset_insert (a n) _
 
 /-- A just-chosen value is in the next state. -/
-private lemma used_next (n : ℕ) : a n ∈ (state (n + 1)).1 := by
-  simp [state_step]
+private lemma used_next (n : ℕ) : a n ∈ (state (n + 1)).1 := Finset.mem_insert_self _ _
 
 /-- Any used value is an output of the sequence. -/
 private lemma used_occurs {m : ℕ} (n : ℕ) (hm : m ∈ (state n).1) : ∃ i, a i = m := by
@@ -120,15 +95,8 @@ private lemma used_occurs {m : ℕ} (n : ℕ) (hm : m ∈ (state n).1) : ∃ i, 
     · exact ih h
 
 /-- A later choice cannot equal an earlier one. -/
-private lemma injective_a : Function.Injective a := by
-  have distinct (i j : ℕ) (hij : i < j) : a i ≠ a j := by
-    intro h
-    exact (step_spec j).2.1 (h ▸ used_mono (Nat.succ_le_of_lt hij) (used_next i))
-  intro i j h
-  rcases lt_trichotomy i j with hij | hij | hij
-  · exact False.elim (distinct i j hij h)
-  · exact hij
-  · exact False.elim (distinct j i hij h.symm)
+private lemma injective_a : Function.Injective a :=
+  .of_lt_imp_ne fun i j hij h => (step_spec j).2.1 (h ▸ used_mono hij (used_next i))
 
 /-- Skipping an always-eligible repunit would bound every output. -/
 private lemma repunit_occurs (k : ℕ) : ∃ i, a i = repunit k := by

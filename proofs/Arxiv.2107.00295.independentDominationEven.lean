@@ -1,11 +1,16 @@
 import FormalConjectures.Arxiv.«2107.00295».IndependentDomination
 
 /-!
+Golfed version of the incumbent proof; the whole argument is the incumbent's.
 For an even degree bound D, use the closed-neighborhood deletion argument
 also used for the odd-degree case. Prune by Lemma 2.1 of Cho, Kim, Kim and
 Oum (arXiv:2202.09594) until each non-leaf has a leaf neighbor. At a vertex of
 degree d maximizing the number t of leaf neighbors, at most (d-t)t vertices
 become isolated. The even case uses t(D-t) ≤ (D/2)².
+Reused from the incumbent: all helper definitions and lemmas (nb, lost, Result,
+extend, leaves, loss_bound, ratio, cut, lift_cut, solve) and the final reduction.
+Changes: the measure def is inlined into termination_by, the empty case and the
+final arithmetic are closed by simp and nlinarith, and several steps are merged.
 -/
 namespace OMA.DominationBound
 
@@ -101,10 +106,8 @@ private lemma extend {S : Finset V} {D B : ℕ}
     have ha : A.card = N.card + 1 := card_insert_of_notMem vn
     have hz : R.card + Z.card = (S \ A).card := card_sdiff_add_card_eq_card zsub
     have hrest := card_sdiff_add_card_eq_card asub
-    have hci : C.card ≤ Z.card + I.card + 1 := by omega
-    have hc' := Nat.mul_le_mul_left (B+D) hci
-    have hsc : R.card + Z.card + (N.card+1) = S.card := by omega
-    rw [← hsc]
+    have := Nat.mul_le_mul_left (B+D) (show C.card ≤ Z.card + I.card + 1 by omega)
+    rw [← (show R.card + Z.card + (N.card+1) = S.card by omega)]
     nlinarith
 
 private def leaves (S : Finset V) (v : V) :=
@@ -128,11 +131,7 @@ private lemma loss_bound {S : Finset V} (hn : ∀ x ∈ S, (nb G S x).Nonempty)
       have hys := (nm.mp hy).1
       have hyx := nm.mpr ⟨hxs,(nm.mp hy).2.symm⟩
       have hyv := nm.mpr ⟨hv,(nm.mp (hsub hy)).2.symm⟩
-      have h : ({x,v} : Finset V) ⊆ N y := by
-        intro a ha
-        rcases mem_insert.mp ha with rfl | h
-        · exact hyx
-        · exact mem_singleton.mp h ▸ hyv
+      have h : ({x,v} : Finset V) ⊆ N y := insert_subset hyx (singleton_subset_iff.mpr hyv)
       simpa [card_pair hxv] using card_le_card h
     have hxc : (N x).card = 1 := by
       have hp := card_pos.mpr (hn x hxs)
@@ -246,18 +245,12 @@ private lemma lift_cut {v w : V} {S : Finset V} {D B : ℕ} (hw : w ∈ S) :
       · exact Or.inr ⟨y,mem_insert_of_mem hy,hxy⟩
     · exact (Nat.mul_le_mul_left _ ((card_insert_le w E).trans_eq ec)).trans hcard
 
-private noncomputable def measure [Fintype V] (G : SimpleGraph V) (S : Finset V) : ℕ := by
-  exact S.card + G.edgeSet.ncard
-
 private lemma solve (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype V] (D k : ℕ) (hD : D = 2*k)
     (S : Finset V) (hn : ∀ x ∈ S, (nb G S x).Nonempty)
     (hd : ∀ x ∈ S, (nb G S x).card ≤ D) : Result G S D (k*k+1) := by
   classical
-  let B := k*k+1
-  by_cases hS : S.Nonempty
-  case neg =>
-    rw [Finset.not_nonempty_iff_eq_empty.mp hS]
-    exact ⟨∅, by simp, by simp [SimpleGraph.IsIndepSet], by simp, by simp⟩
+  rcases S.eq_empty_or_nonempty with rfl | hS
+  · exact ⟨∅, by simp [IsIndepSet]⟩
   by_cases hl : ∀ x ∈ S, 2 ≤ (nb G S x).card → (leaves G S x).Nonempty
   · obtain ⟨v,hv,hm⟩ := S.exists_max_image (fun x ↦ (leaves G S x).card) hS
     have h₁ := loss_bound G hn hl hv hm
@@ -265,12 +258,9 @@ private lemma solve (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype V] (D k : 
       (card_le_card (show leaves G S v ⊆ nb G S v from filter_subset _ _))
     apply extend G hv ((Nat.mul_le_mul_left D (Nat.add_le_add_right h₁ 1)).trans h₂)
     intro R hR hr
-    have hlt : measure G R < measure G S := by
-      dsimp [measure]; exact Nat.add_lt_add_right (card_lt_card hR) _
-    apply solve G D k hD R hr
-    intro x hx
-    exact (card_le_card (filter_subset_filter _ (Finset.ssubset_iff_subset_ne.mp hR).1)).trans
-      (hd x ((Finset.ssubset_iff_subset_ne.mp hR).1 hx))
+    have := Nat.add_lt_add_right (card_lt_card hR) G.edgeSet.ncard
+    exact solve G D k hD R hr fun x hx ↦
+      (card_le_card (filter_subset_filter _ hR.subset)).trans (hd x (hR.subset hx))
   · push Not at hl
     obtain ⟨v,hv,hvc,hvl⟩ := hl
     obtain ⟨w,hw⟩ := hn v hv
@@ -301,24 +291,16 @@ private lemma solve (G : SimpleGraph V) [DecidableRel G.Adj] [Fintype V] (D k : 
         obtain ⟨hys,hxy⟩ := nm.mp hy
         exact ⟨y,km.mpr ⟨hys,hxy,fun h ↦ False.elim (hxv h),
           fun h ↦ False.elim (hxa (h ▸ hxy.symm))⟩⟩
-    have hle : K ≤ G := fun _ _ h ↦ h.1
     have hstrict : K < G := by
-      refine lt_iff_le_not_ge.mpr ⟨hle,?_⟩
-      intro hback
+      refine lt_iff_le_not_ge.mpr ⟨fun _ _ h ↦ h.1,fun hback ↦ ?_⟩
       have he := card_erase_of_mem hw
       obtain ⟨z,hz⟩ := card_pos.mp (show 0 < ((nb G S v).erase w).card by omega)
       obtain ⟨hzw,hz'⟩ := mem_erase.mp hz
       exact hzw ((hback (nm.mp hz').2).2.1 rfl)
-    have hlt : measure K S < measure G S := by
-      dsimp [measure]
-      apply Nat.add_lt_add_left
-      exact Set.ncard_lt_ncard (edgeSet_strict_mono hstrict)
-    apply lift_cut G (v := v) hws
-    apply solve K D k hD S hK
-    intro x hx
-    exact (card_le_card (show nb K S x ⊆ nb G S x from
+    have := Nat.add_lt_add_left (Set.ncard_lt_ncard (edgeSet_strict_mono hstrict)) S.card
+    exact lift_cut G (v := v) hws <| solve K D k hD S hK fun x hx ↦ (card_le_card (show nb K S x ⊆ nb G S x from
       fun y hy ↦ nm.mpr ⟨(km.mp hy).1,(km.mp hy).2.1⟩)).trans (hd x hx)
-termination_by measure G S
+termination_by S.card + G.edgeSet.ncard
 decreasing_by all_goals assumption
 
 end OMA.DominationBound
@@ -327,29 +309,14 @@ end OMA.DominationBound
 open Finset SimpleGraph
 
 theorem OMA.solution : type_of% @Arxiv.«2107.00295».independentDominationEven := by
-  intro V _ _ G _ hmin hEven
-  let D := G.maxDegree
-  obtain ⟨k,hk⟩ := hEven
-  have he : D = 2*k := by dsimp [D]; omega
-  let B := k*k+1
+  rintro V _ _ G _ hmin ⟨k,hk⟩
   have hnb (x : V) : OMA.DominationBound.nb G univ x = G.neighborFinset x := by
-    ext y
-    simp [OMA.DominationBound.nb]
-  have hn : ∀ x ∈ (univ : Finset V), (OMA.DominationBound.nb G univ x).Nonempty := by
-    intro x _
-    rw [hnb, ← card_pos, card_neighborFinset_eq_degree]
-    exact hmin.trans_le (G.minDegree_le_degree _)
-  have hd : ∀ x ∈ (univ : Finset V), (OMA.DominationBound.nb G univ x).card ≤ D := by
-    intro x _
-    rw [hnb, card_neighborFinset_eq_degree]
-    exact G.degree_le_maxDegree x
-  obtain ⟨I,_,hi,hdom,hc⟩ := OMA.DominationBound.solve G D k he univ hn hd
-  have hI : G.IsNIndepDominatingSet I.card I := ⟨hi,fun x ↦ hdom x (mem_univ x),rfl⟩
-  have hle : G.indepDominationNumber ≤ I.card := Nat.sInf_le ⟨I,hI⟩
-  have h : (B+D)*G.indepDominationNumber ≤ B*Fintype.card V := by
-    simpa [B] using (Nat.mul_le_mul_left (B+D) hle).trans hc
-  change (D+2)^2 * G.indepDominationNumber ≤ (D^2+4)*Fintype.card V
-  calc (D+2)^2 * G.indepDominationNumber = 4*((B+D)*G.indepDominationNumber) := by
-         dsimp [B]; rw [he]; ring
-       _ ≤ 4*(B*Fintype.card V) := Nat.mul_le_mul_left 4 h
-       _ = (D^2+4)*Fintype.card V := by dsimp [B]; rw [he]; ring
+    ext; simp [OMA.DominationBound.nb]
+  obtain ⟨I,-,hi,hdom,hc⟩ := OMA.DominationBound.solve G G.maxDegree k (by omega) univ
+    (fun x _ ↦ by
+      rw [hnb, ← card_pos, card_neighborFinset_eq_degree]; exact hmin.trans_le (G.minDegree_le_degree _))
+    fun x _ ↦ by rw [hnb, card_neighborFinset_eq_degree]; exact G.degree_le_maxDegree x
+  have := (Nat.mul_le_mul_left _ (show G.indepDominationNumber ≤ I.card from
+    Nat.sInf_le ⟨I,hi,fun x ↦ hdom x (mem_univ x),rfl⟩)).trans hc
+  simp only [hk, card_univ] at this ⊢
+  nlinarith

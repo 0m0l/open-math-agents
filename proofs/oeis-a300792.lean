@@ -49,39 +49,15 @@ def loopXR (lo : ℕ) : ℕ → Bool
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem chunk0 : loopXR 0 6 = true := by decide +kernel
+theorem chunks : loopXR 0 6 = true ∧ loopXR 6 6 = true ∧ loopXR 12 6 = true ∧ loopXR 18 6 = true ∧ loopXR 24 6 = true ∧ loopXR 30 6 = true ∧ loopXR 36 6 = true ∧ loopXR 42 6 = true ∧ loopXR 48 3 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk1 : loopXR 6 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk2 : loopXR 12 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk3 : loopXR 18 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk4 : loopXR 24 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk5 : loopXR 30 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk6 : loopXR 36 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk7 : loopXR 42 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem chunk8 : loopXR 48 3 = true := by decide +kernel
 
 lemma loopZ_spec {x y n : ℕ} (h : loopZ x y n = true) : ∀ z < n, good x y z = false := by
   induction n with
@@ -117,22 +93,22 @@ lemma loopXR_spec {lo n : ℕ} (h : loopXR lo n = true) :
 lemma loopX_rows : ∀ x < 51, loopY x 51 = true := by
   intro x hx
   by_cases h0 : x < 6
-  · exact loopXR_spec chunk0 x (by omega) (by omega)
+  · exact loopXR_spec chunks.1 x (by omega) (by omega)
   by_cases h1 : x < 12
-  · exact loopXR_spec chunk1 x (by omega) (by omega)
+  · exact loopXR_spec chunks.2.1 x (by omega) (by omega)
   by_cases h2 : x < 18
-  · exact loopXR_spec chunk2 x (by omega) (by omega)
+  · exact loopXR_spec chunks.2.2.1 x (by omega) (by omega)
   by_cases h3 : x < 24
-  · exact loopXR_spec chunk3 x (by omega) (by omega)
+  · exact loopXR_spec chunks.2.2.2.1 x (by omega) (by omega)
   by_cases h4 : x < 30
-  · exact loopXR_spec chunk4 x (by omega) (by omega)
+  · exact loopXR_spec chunks.2.2.2.2.1 x (by omega) (by omega)
   by_cases h5 : x < 36
-  · exact loopXR_spec chunk5 x (by omega) (by omega)
+  · exact loopXR_spec chunks.2.2.2.2.2.1 x (by omega) (by omega)
   by_cases h6 : x < 42
-  · exact loopXR_spec chunk6 x (by omega) (by omega)
+  · exact loopXR_spec chunks.2.2.2.2.2.2.1 x (by omega) (by omega)
   by_cases h7 : x < 48
-  · exact loopXR_spec chunk7 x (by omega) (by omega)
-  exact loopXR_spec chunk8 x (by omega) (by omega)
+  · exact loopXR_spec chunks.2.2.2.2.2.2.2.1 x (by omega) (by omega)
+  exact loopXR_spec chunks.2.2.2.2.2.2.2.2 x (by omega) (by omega)
 
 lemma good_false {x y z : ℕ} (hx : x < 51) (hy : y < 51) (hz : z < 51) : good x y z = false :=
   loopZ_spec (loopY_spec (loopX_rows x hx) y hy) z hz

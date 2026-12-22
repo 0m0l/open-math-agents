@@ -6,7 +6,6 @@ Copyright 2025 The Formal Conjectures Authors. Used under the Apache License, Ve
 The stabilization to all dimensions n >= 3 is new here.
 -/
 import OMAStatements.S_arxiv_2608_00222
-namespace OMA.P_arxiv_2608_00222
 
 open MvPolynomial OMA.S_arxiv_2608_00222
 
@@ -88,12 +87,7 @@ lemma det_F (m : ℕ) : (jacobian (F m)).det = 1 := by
       ← RingHom.map_det, ih, map_one]
     simp [jacobian, F, pderiv_X]
 
-theorem main_proof :
-    ∀ n : ℕ, 3 ≤ n → ∃ F : Fin n → MvPolynomial (Fin n) ℂ,
-      (∃ c : ℂ, c ≠ 0 ∧ (jacobian F).det = C c) ∧
-      ¬ Function.Injective (toFun F) ∧
-      ¬ ∃ G : Fin n → MvPolynomial (Fin n) ℂ,
-          ∀ x : Fin n → ℂ, toFun G (toFun F x) = x ∧ toFun F (toFun G x) = x := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2608_00222.main := by
   intro n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have hni : ¬ Function.Injective (toFun (F m)) := fun hinj => (PQ m).2 (hinj (PQ m).1)
@@ -102,8 +96,3 @@ theorem main_proof :
   apply hni
   intro x y hxy
   rw [← (hG x).1, ← (hG y).1, hxy]
-
-end OMA.P_arxiv_2608_00222
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2608_00222.main :=
-  OMA.P_arxiv_2608_00222.main_proof

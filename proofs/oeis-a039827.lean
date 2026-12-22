@@ -125,75 +125,58 @@ private lemma coeff_P_symm (n : ℕ) :
     omega
 
 /-! ### Section 2: Computable list engine and verification for n = 1..36 -/
+-- Changes in this section: the list engine is replaced by a packed-ℕ engine (P n evaluated at
+-- 2 ^ 64, coefficients read off as base-2 ^ 64 digits). Removed: addList, getD_addList,
+-- length_addList, getD_replicate_append, polyStep, polyCoeffs, length_polyCoeffs, coeff_P_eq_getD,
+-- a_eq_dedup_length, checkIncAux, checkIncAux_spec, checkIncRange, getD_drop, checkIncRange_spec,
+-- checkPeakSteps, checkPeakSteps_spec. Added: E, dig, eval_P, coeff_P_le, coeff_eq_dig,
+-- coeff_P_dig, a_eq_card, chk, chk_spec. Rewritten (proofs): coeff_P_small, a_1, a_2, a_3, a_4,
+-- a_5, a_6, a_7, a_8, a_9, a_10, strict_inc_P11, peak_inc_small.
 
-private def addList : List ℕ → List ℕ → List ℕ
-  | [], ys => ys
-  | xs, [] => xs
-  | x :: xs, y :: ys => (x + y) :: addList xs ys
+private def E : ℕ → ℕ
+  | 0 => 1
+  | n + 1 => E n * (1 + (2 ^ 64) ^ (n + 1) + (2 ^ 64) ^ (2 * (n + 1)))
 
-private lemma getD_addList : ∀ (xs ys : List ℕ) (k : ℕ),
-    (addList xs ys).getD k 0 = xs.getD k 0 + ys.getD k 0
-  | [], ys, k => by simp [addList]
-  | x :: xs, [], k => by simp [addList]
-  | x :: xs, y :: ys, 0 => by simp [addList]
-  | x :: xs, y :: ys, k + 1 => by simp only [addList, List.getD_cons_succ, getD_addList xs ys k]
+private def dig (n k : ℕ) : ℕ := E n / (2 ^ 64) ^ k % 2 ^ 64
 
-private lemma length_addList : ∀ (xs ys : List ℕ),
-    (addList xs ys).length = max xs.length ys.length
-  | [], ys => by simp [addList]
-  | x :: xs, [] => by simp [addList]
-  | x :: xs, y :: ys => by simp [addList, length_addList xs ys]
-
-private lemma getD_replicate_append (d : ℕ) (xs : List ℕ) (k : ℕ) :
-    (List.replicate d 0 ++ xs).getD k 0 = if d ≤ k then xs.getD (k - d) 0 else 0 := by
-  induction d generalizing k with
-  | zero => simp
-  | succ d ih =>
-    cases k with
-    | zero => simp [List.replicate]
-    | succ k =>
-      simp only [List.replicate_succ, List.cons_append, List.getD_cons_succ, ih k]
-      split_ifs with h1 h2 h2
-      · congr 1; omega
-      · omega
-      · omega
-      · rfl
-
-private def polyStep (d : ℕ) (xs : List ℕ) : List ℕ :=
-  addList (addList xs (List.replicate d 0 ++ xs)) (List.replicate (2 * d) 0 ++ xs)
-
-private def polyCoeffs : ℕ → List ℕ
-  | 0 => [1]
-  | n + 1 => polyStep (n + 1) (polyCoeffs n)
-
-private lemma length_polyCoeffs (n : ℕ) :
-    (polyCoeffs n).length = n * (n + 1) + 1 := by
+private lemma eval_P (n : ℕ) : (P n).eval (2 ^ 64) = E n := by
   induction n with
-  | zero => rfl
-  | succ n ih =>
-    simp only [polyCoeffs, polyStep, length_addList, List.length_append, List.length_replicate, ih]
-    set L := n * (n + 1) + 1
-    have hL : (n + 1) * (n + 2) + 1 = 2 * (n + 1) + L := by dsimp [L]; ring
-    rw [hL, Nat.max_eq_right (show L ≤ n + 1 + L by omega),
-      Nat.max_eq_right (show n + 1 + L ≤ 2 * (n + 1) + L by omega)]
+  | zero => simp [P_zero, E]
+  | succ n ih => simp only [P_succ, E, eval_mul, eval_add, eval_pow, eval_X, eval_one, ih]
 
-private lemma coeff_P_eq_getD (n k : ℕ) :
-    (P n).coeff k = (polyCoeffs n).getD k 0 := by
+private lemma coeff_P_le (n k : ℕ) : (P n).coeff k ≤ 3 ^ n := by
   induction n generalizing k with
-  | zero =>
-    cases k with
-    | zero => simp [P_zero, polyCoeffs]
-    | succ k => simp [P_zero, polyCoeffs, Polynomial.coeff_one]
+  | zero => rw [P_zero, coeff_one]; split_ifs <;> simp
   | succ n ih =>
-    rw [coeff_P_succ]
-    simp only [polyCoeffs, polyStep, getD_addList, getD_replicate_append, ih]
+    rw [coeff_P_succ, pow_succ]
+    have := ih k
+    have := ih (k - (n + 1))
+    have := ih (k - 2 * (n + 1))
+    split_ifs <;> omega
+
+private lemma coeff_eq_dig {B : ℕ} (hB : 0 < B) (k : ℕ) :
+    ∀ p : ℕ[X], (∀ i, p.coeff i < B) → p.coeff k = p.eval B / B ^ k % B := by
+  have e : ∀ p : ℕ[X], p.eval B = B * (divX p).eval B + p.coeff 0 := fun p => by
+    conv_lhs => rw [← X_mul_divX_add p]
+    simp
+  induction k with
+  | zero => intro p hp; rw [e, pow_zero, Nat.div_one, Nat.mul_add_mod, Nat.mod_eq_of_lt (hp 0)]
+  | succ k ih =>
+    intro p hp
+    rw [← coeff_divX, ih _ (fun i => by rw [coeff_divX]; exact hp _), e p, pow_succ',
+      ← Nat.div_div_eq_div_mul, Nat.mul_add_div hB, Nat.div_eq_of_lt (hp 0), add_zero]
+
+private lemma coeff_P_dig (n k : ℕ) (hn : n ≤ 36) : (P n).coeff k = dig n k := by
+  rw [dig, ← eval_P]
+  exact coeff_eq_dig (by norm_num) k _ fun i => (coeff_P_le n i).trans_lt
+    ((Nat.pow_le_pow_right (by norm_num) hn).trans_lt (by norm_num))
 
 private lemma coeff_P_small (n : ℕ) (hn : 3 ≤ n) :
     (P n).coeff 0 = 1 ∧ (P n).coeff 1 = 1 ∧ (P n).coeff 2 = 2 ∧ (P n).coeff 3 = 2 := by
   induction n, hn using Nat.le_induction with
   | base =>
-    simp only [coeff_P_eq_getD]
-    decide
+    simp only [coeff_P_dig 3 _ (by norm_num)]
+    decide +kernel
   | succ n hn ih =>
     rcases ih with ⟨h0, h1, h2, h3⟩
     refine ⟨?_, ?_, ?_, ?_⟩
@@ -202,119 +185,52 @@ private lemma coeff_P_small (n : ℕ) (hn : 3 ≤ n) :
     · rw [coeff_P_succ, if_neg (by omega), if_neg (by omega)]; omega
     · rw [coeff_P_succ, if_neg (by omega), if_neg (by omega)]; omega
 
-private lemma a_eq_dedup_length (n : ℕ) : a n = (polyCoeffs n).dedup.length := by
+private lemma a_eq_card (n : ℕ) (hn : n ≤ 36) :
+    a n = ((Finset.range (n * (n + 1) + 1)).image (dig n)).card := by
   unfold a
-  have hdeg : (P n).natDegree + 1 = (polyCoeffs n).length := by
-    rw [natDegree_P, length_polyCoeffs]
-  have himg : ((Finset.range ((P n).natDegree + 1)).image (P n).coeff) =
-      (polyCoeffs n).dedup.toFinset := by
-    ext v
-    simp only [mem_image, mem_range, List.mem_toFinset, List.mem_dedup]
-    rw [hdeg]
-    constructor
-    · rintro ⟨k, hk, rfl⟩
-      rw [coeff_P_eq_getD, List.getD_eq_getElem _ _ hk]
-      exact List.getElem_mem hk
-    · intro hv
-      rcases List.mem_iff_getElem.mp hv with ⟨k, hk, rfl⟩
-      exact ⟨k, hk, by rw [coeff_P_eq_getD, List.getD_eq_getElem _ _ hk]⟩
-  rw [himg, List.toFinset_card_of_nodup (List.nodup_dedup _)]
+  rw [natDegree_P]
+  congr 1
+  exact Finset.image_congr fun k _ => coeff_P_dig n k hn
 
-private lemma a_1 : a 1 = 1 := by rw [a_eq_dedup_length]; decide
-private lemma a_2 : a 2 = 2 := by rw [a_eq_dedup_length]; decide
-private lemma a_3 : a 3 = 3 := by rw [a_eq_dedup_length]; decide
-private lemma a_4 : a 4 = 6 := by rw [a_eq_dedup_length]; decide
-private lemma a_5 : a 5 = 11 := by rw [a_eq_dedup_length]; decide
-private lemma a_6 : a 6 = 19 := by rw [a_eq_dedup_length]; decide
-private lemma a_7 : a 7 = 26 := by rw [a_eq_dedup_length]; decide
-private lemma a_8 : a 8 = 34 := by rw [a_eq_dedup_length]; decide
-set_option maxRecDepth 20000 in
-private lemma a_9 : a 9 = 44 := by rw [a_eq_dedup_length]; decide
-set_option maxRecDepth 20000 in
-private lemma a_10 : a 10 = 54 := by rw [a_eq_dedup_length]; decide
+private lemma a_1 : a 1 = 1 := by rw [a_eq_card 1 (by norm_num)]; decide +kernel
+private lemma a_2 : a 2 = 2 := by rw [a_eq_card 2 (by norm_num)]; decide +kernel
+private lemma a_3 : a 3 = 3 := by rw [a_eq_card 3 (by norm_num)]; decide +kernel
+private lemma a_4 : a 4 = 6 := by rw [a_eq_card 4 (by norm_num)]; decide +kernel
+private lemma a_5 : a 5 = 11 := by rw [a_eq_card 5 (by norm_num)]; decide +kernel
+private lemma a_6 : a 6 = 19 := by rw [a_eq_card 6 (by norm_num)]; decide +kernel
+private lemma a_7 : a 7 = 26 := by rw [a_eq_card 7 (by norm_num)]; decide +kernel
+private lemma a_8 : a 8 = 34 := by rw [a_eq_card 8 (by norm_num)]; decide +kernel
+private lemma a_9 : a 9 = 44 := by rw [a_eq_card 9 (by norm_num)]; decide +kernel
+private lemma a_10 : a 10 = 54 := by rw [a_eq_card 10 (by norm_num)]; decide +kernel
 
-private def checkIncAux : ℕ → List ℕ → Bool
-  | 0, _ => true
-  | _ + 1, [] => false
-  | _ + 1, [_] => false
-  | m + 1, x :: y :: rest => decide (x < y) && checkIncAux m (y :: rest)
+private def chk (n lo : ℕ) : ℕ → Bool
+  | 0 => true
+  | c + 1 => decide (dig n lo < dig n (lo + 1)) && chk n (lo + 1) c
 
-private lemma checkIncAux_spec : ∀ (count : ℕ) (xs : List ℕ),
-    checkIncAux count xs = true → ∀ j < count, xs.getD j 0 < xs.getD (j + 1) 0
-  | 0, _, _, _, hj => by omega
-  | _ + 1, [], h, _, _ => by simp [checkIncAux] at h
-  | _ + 1, [_], h, _, _ => by simp [checkIncAux] at h
-  | m + 1, x :: y :: rest, h, j, hj => by
-    simp only [checkIncAux, Bool.and_eq_true, decide_eq_true_eq] at h
-    cases j with
-    | zero => simpa using h.1
-    | succ j =>
-      simpa using checkIncAux_spec m (y :: rest) h.2 j (by omega)
-
-private def checkIncRange (lo count : ℕ) (xs : List ℕ) : Bool :=
-  checkIncAux count (xs.drop lo)
-
-private lemma getD_drop (lo j : ℕ) (xs : List ℕ) :
-    (xs.drop lo).getD j 0 = xs.getD (lo + j) 0 := by
-  induction lo generalizing xs with
-  | zero => simp
-  | succ lo ih =>
-    cases xs with
-    | nil => simp
-    | cons x xs =>
-      simp only [List.drop_succ_cons, ih, Nat.succ_add, List.getD_cons_succ]
-
-private lemma checkIncRange_spec (lo count : ℕ) (xs : List ℕ)
-    (h : checkIncRange lo count xs = true) :
-    ∀ k, lo ≤ k → k < lo + count → xs.getD k 0 < xs.getD (k + 1) 0 := by
-  intro k hk1 hk2
-  have hspec := checkIncAux_spec count (xs.drop lo) h (k - lo) (by omega)
-  rw [getD_drop, getD_drop] at hspec
-  have heq1 : lo + (k - lo) = k := by omega
-  have heq2 : lo + (k - lo + 1) = k + 1 := by omega
-  rwa [heq1, heq2] at hspec
-
-private def checkPeakSteps : ℕ → ℕ → List ℕ → Bool
-  | _, 0, _ => true
-  | n, steps + 1, xs =>
-    let xs' := polyStep (n + 1) xs
-    checkIncRange (n * (n + 1) / 2) (n + 1) xs' && checkPeakSteps (n + 1) steps xs'
-
-private lemma checkPeakSteps_spec : ∀ (steps n : ℕ),
-    checkPeakSteps n steps (polyCoeffs n) = true →
-    ∀ m, n < m → m ≤ n + steps →
-    ∀ k, (m - 1) * m / 2 ≤ k → k < m * (m + 1) / 2 →
-      (P m).coeff k < (P m).coeff (k + 1)
-  | 0, n, _, m, h1, h2 => by omega
-  | steps + 1, n, h, m, h1, h2 => by
-    simp only [checkPeakSteps, Bool.and_eq_true] at h
-    have hstep : polyStep (n + 1) (polyCoeffs n) = polyCoeffs (n + 1) := rfl
-    rw [hstep] at h
-    by_cases hm : m = n + 1
-    · subst hm
-      intro k hk1 hk2
-      rw [coeff_P_eq_getD, coeff_P_eq_getD]
-      apply checkIncRange_spec (n * (n + 1) / 2) (n + 1) (polyCoeffs (n + 1)) h.1 k
-      · simpa using hk1
-      · rw [← half_succ n]
-        exact hk2
-    · exact checkPeakSteps_spec steps (n + 1) h.2 m (by omega) (by omega)
+private lemma chk_spec (n : ℕ) : ∀ c lo, chk n lo c = true →
+    ∀ j, lo ≤ j → j < lo + c → dig n j < dig n (j + 1)
+  | 0, _, _, _, _, _ => by omega
+  | c + 1, lo, h, j, h1, h2 => by
+    simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases (show j = lo ∨ lo + 1 ≤ j by omega) with rfl | hj
+    · exact h.1
+    · exact chk_spec n c (lo + 1) h.2 j hj (by omega)
 
 private lemma strict_inc_P11 :
     ∀ k, 3 ≤ k → k < 11 * 12 / 2 → (P 11).coeff k < (P 11).coeff (k + 1) := by
-  have h11 : checkIncRange 3 63 (polyCoeffs 11) = true := by decide
   intro k hk1 hk2
-  rw [coeff_P_eq_getD, coeff_P_eq_getD]
-  exact checkIncRange_spec 3 63 (polyCoeffs 11) h11 k hk1 (by omega)
+  rw [coeff_P_dig _ _ (by norm_num), coeff_P_dig _ _ (by norm_num)]
+  exact chk_spec 11 63 3 (by decide +kernel) k hk1 (by omega)
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 2000000 in
 private lemma peak_inc_small :
     ∀ m, 11 < m → m ≤ 36 →
     ∀ k, (m - 1) * m / 2 ≤ k → k < m * (m + 1) / 2 →
       (P m).coeff k < (P m).coeff (k + 1) := by
-  have hpeak : checkPeakSteps 11 25 (polyCoeffs 11) = true := by decide
-  exact checkPeakSteps_spec 25 11 hpeak
+  have h : ∀ m < 37, 11 < m →
+      chk m ((m - 1) * m / 2) (m * (m + 1) / 2 - (m - 1) * m / 2) = true := by decide +kernel
+  intro m h1 h2 k hk1 hk2
+  rw [coeff_P_dig _ _ h2, coeff_P_dig _ _ h2]
+  exact chk_spec m _ _ (h m (by omega) h1) k hk1 (by omega)
 
 /-! ### Section 3: Real Fourier representation of coefficient differences -/
 
@@ -578,69 +494,12 @@ private lemma integral_F_diff (n r : ℕ) (hr : r < n * (n + 1) / 2) :
     _ = 2 * (F n θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)) := by ring
 
 /-! ### Section 4: Elementary trigonometry, Bernoulli, AM-GM, and Dirichlet kernel -/
+-- Changes in this section: removed cos_ge_one_sub_sq_div_two, sin_ge_sub_cube_div_six (Mathlib's
+-- Real.one_sub_sq_div_two_le_cos and Real.sin_ge_sub_cube are used instead), sin_ge_23_24,
+-- sin_ge_5_6, integral_sin_half and integral_sin_half_le_sq; added sin_ge.
 
-private lemma cos_ge_one_sub_sq_div_two {x : ℝ} (hx : 0 ≤ x) :
-    1 - x ^ 2 / 2 ≤ Real.cos x := by
-  have hmono : MonotoneOn (fun t => Real.cos t - (1 - t ^ 2 / 2)) (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    · exact (by fun_prop : Continuous _).continuousOn
-    · exact (by fun_prop : Differentiable ℝ _).differentiableOn
-    · intro t ht
-      have ht0 : 0 ≤ t := le_of_lt (by simpa [interior_Ici] using ht)
-      have hd : HasDerivAt (fun s : ℝ => Real.cos s - (1 - s ^ 2 / 2)) (-Real.sin t + t) t := by
-        have h1 : HasDerivAt (fun s : ℝ => Real.cos s) (-Real.sin t) t := Real.hasDerivAt_cos t
-        have h2 : HasDerivAt (fun s : ℝ => (1 : ℝ)) 0 t := hasDerivAt_const t (1 : ℝ)
-        have h3 : HasDerivAt (fun s : ℝ => s ^ 2 / 2) (↑(2 : ℕ) * t ^ (2 - 1) / 2) t :=
-          (hasDerivAt_pow 2 t).div_const 2
-        have h4 := h1.sub (h2.sub h3)
-        have heq : -Real.sin t - (0 - ↑(2 : ℕ) * t ^ (2 - 1) / 2) = -Real.sin t + t := by
-          norm_num
-        rw [← heq]
-        exact h4
-      rw [hd.deriv]
-      linarith [Real.sin_le ht0]
-  have h := hmono (by simp : (0 : ℝ) ∈ Set.Ici 0) hx hx
-  simp at h
-  linarith
-
-private lemma sin_ge_sub_cube_div_six {x : ℝ} (hx : 0 ≤ x) :
-    x - x ^ 3 / 6 ≤ Real.sin x := by
-  have hmono : MonotoneOn (fun t => Real.sin t - (t - t ^ 3 / 6)) (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    · exact (by fun_prop : Continuous _).continuousOn
-    · exact (by fun_prop : Differentiable ℝ _).differentiableOn
-    · intro t ht
-      have ht0 : 0 ≤ t := le_of_lt (by simpa [interior_Ici] using ht)
-      have hd : HasDerivAt (fun s : ℝ => Real.sin s - (s - s ^ 3 / 6))
-          (Real.cos t - (1 - t ^ 2 / 2)) t := by
-        have h1 : HasDerivAt (fun s : ℝ => Real.sin s) (Real.cos t) t := Real.hasDerivAt_sin t
-        have h2 : HasDerivAt (fun s : ℝ => s) 1 t := hasDerivAt_id' t
-        have h3 : HasDerivAt (fun s : ℝ => s ^ 3 / 6) (↑(3 : ℕ) * t ^ (3 - 1) / 6) t :=
-          (hasDerivAt_pow 3 t).div_const 6
-        have h4 := h1.sub (h2.sub h3)
-        have heq : Real.cos t - (1 - ↑(3 : ℕ) * t ^ (3 - 1) / 6) = Real.cos t - (1 - t ^ 2 / 2) := by
-          norm_num; ring
-        rw [← heq]
-        exact h4
-      rw [hd.deriv]
-      linarith [cos_ge_one_sub_sq_div_two ht0]
-  have h := hmono (by simp : (0 : ℝ) ∈ Set.Ici 0) hx hx
-  simp at h
-  linarith
-
-private lemma sin_ge_23_24 {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1 / 2) :
-    (23 / 24 : ℝ) * x ≤ Real.sin x := by
-  have h := sin_ge_sub_cube_div_six hx0
-  have hsq : x ^ 2 ≤ 1 / 4 := by nlinarith
-  have hcube : x ^ 3 ≤ x / 4 := by nlinarith
-  linarith
-
-private lemma sin_ge_5_6 {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
-    (5 / 6 : ℝ) * x ≤ Real.sin x := by
-  have h := sin_ge_sub_cube_div_six hx0
-  have hsq : x ^ 2 ≤ 1 := by nlinarith
-  have hcube : x ^ 3 ≤ x := by nlinarith
-  linarith
+private lemma sin_ge {x a : ℝ} (hx : 0 ≤ x) (h : x ^ 2 ≤ a) : x - a * x / 6 ≤ Real.sin x := by
+  linarith [Real.sin_ge_sub_cube hx, mul_le_mul_of_nonneg_left h hx]
 
 private lemma bernoulli_prod {ι : Type*} [DecidableEq ι] (s : Finset ι) (a : ι → ℝ)
     (h0 : ∀ i ∈ s, 0 ≤ a i) (h1 : ∀ i ∈ s, a i ≤ 1) :
@@ -763,46 +622,10 @@ private lemma pair_bound {θ : ℝ} (h1 : 3 * Real.pi / 4 ≤ θ) (h2 : θ ≤ R
   rw [abs_le]
   constructor <;> nlinarith
 
-private lemma integral_sin_half (a b : ℝ) :
-    ∫ θ in a..b, Real.sin (θ / 2) = 2 * Real.cos (a / 2) - 2 * Real.cos (b / 2) := by
-  have hd : ∀ θ ∈ Set.uIcc a b,
-      HasDerivAt (fun t : ℝ => -2 * Real.cos (t / 2)) (Real.sin (θ / 2)) θ := by
-    intro θ _
-    have h1 : HasDerivAt (fun t : ℝ => t / 2) (1 / 2) θ :=
-      (hasDerivAt_id' θ).div_const 2
-    have h2 : HasDerivAt (fun t : ℝ => -2 * Real.cos (t / 2))
-        (-2 * (-Real.sin (θ / 2) * (1 / 2))) θ :=
-      (h1.cos).const_mul (-2 : ℝ)
-    have heq : (-2 : ℝ) * (-Real.sin (θ / 2) * (1 / 2)) = Real.sin (θ / 2) := by ring
-    rw [← heq]
-    exact h2
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-    (Continuous.intervalIntegrable (by fun_prop) _ _)]
-  ring
-
-private lemma integral_sin_half_le_sq {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
-    ∫ θ in a..b, Real.sin (θ / 2) ≤ b ^ 2 / 4 := by
-  have h1 : ∫ θ in a..b, Real.sin (θ / 2) ≤ ∫ θ in a..b, θ / 2 := by
-    apply intervalIntegral.integral_mono_on hab
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-      (Continuous.intervalIntegrable (by fun_prop) _ _)
-    intro θ hθ
-    exact Real.sin_le (by linarith [hθ.1])
-  have h2 : ∫ θ in a..b, θ / 2 = (b ^ 2 - a ^ 2) / 4 := by
-    have hd : ∀ θ ∈ Set.uIcc a b, HasDerivAt (fun t : ℝ => t ^ 2 / 4) (θ / 2) θ := by
-      intro θ _
-      have h1 : HasDerivAt (fun t : ℝ => t ^ 2 / 4) (↑(2 : ℕ) * θ ^ (2 - 1) / 4) θ :=
-        (hasDerivAt_pow 2 θ).div_const 4
-      have heq : ↑(2 : ℕ) * θ ^ (2 - 1) / 4 = θ / 2 := by norm_num; ring
-      rw [← heq]
-      exact h1
-    rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hd
-      (Continuous.intervalIntegrable (by fun_prop) _ _)]
-    ring
-  rw [h2] at h1
-  nlinarith
-
 /-! ### Section 5: Main integral lower bound and piecewise tail upper bounds for n ≥ 37 -/
+-- Changes in this section: removed abs_F_le_piece2a and abs_F_le_piece2b; added abs_F_le_piece2
+-- (one lemma for both pieces); rewritten: main_integral_lb (proof), abs_integral_piece_le
+-- (statement and proof), tail_integral_ub (statement and proof), tail_lt_main (statement and proof).
 
 private lemma main_integral_lb (n r : ℕ) (hn : 37 ≤ n) (hr : r < n) :
     (2 / 3 : ℝ) * (3 : ℝ) ^ n / ((n : ℝ) ^ 4 * Real.sqrt n) ≤
@@ -914,8 +737,8 @@ private lemma main_integral_lb (n r : ℕ) (hn : 37 ≤ n) (hr : r < n) :
           _ ≤ 1 := by rw [div_le_one (by positivity)]; linarith
       linarith
     have hsin_half : (23 / 48 : ℝ) * θ ≤ Real.sin (θ / 2) := by
-      have h := sin_ge_23_24 (by linarith : 0 ≤ θ / 2) hθ_half
-      linarith
+      linarith [sin_ge (a := 1 / 4) (by linarith : 0 ≤ θ / 2)
+        (by linarith [pow_le_pow_left₀ (by linarith : 0 ≤ θ / 2) hθ_half 2])]
     have hrR : ((r : ℝ) + 1 / 2) ≤ (n : ℝ) := by
       have : (r : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast hr
       linarith
@@ -971,8 +794,7 @@ private lemma main_integral_lb (n r : ℕ) (hn : 37 ≤ n) (hr : r < n) :
           have hjt0 : 0 ≤ (j : ℝ) * θ := by positivity
           nlinarith
         · intro j _
-          have hc := cos_ge_one_sub_sq_div_two (show 0 ≤ (j : ℝ) * θ by positivity)
-          linarith
+          linarith [Real.one_sub_sq_div_two_le_cos (x := (j : ℝ) * θ)]
       have hF_div : ∏ j ∈ Finset.Icc 1 n, ((1 + 2 * Real.cos ((j : ℝ) * θ)) / 3) =
           F n θ / (3 : ℝ) ^ n := by
         unfold F
@@ -1225,114 +1047,25 @@ private lemma abs_F_le_amgm (n : ℕ) (hn : 1 ≤ n) {θ B : ℝ} (hB : 0 < B)
     linarith
   exact (hmaj.trans hcomb).trans (mul_le_mul_of_nonneg_left hbound hn0.le)
 
-private lemma abs_F_le_piece2a (n : ℕ) (hn : 37 ≤ n) {θ : ℝ}
-    (h1 : Real.pi / (n : ℝ) ≤ θ) (h2 : θ ≤ 2 * Real.pi / (n : ℝ)) :
-    |F n θ| ≤ (213 / 100 : ℝ) ^ n := by
-  have hnR : (37 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
-  have hpi1 : (3.14 : ℝ) < Real.pi := Real.pi_gt_d2
-  have hpi2 : Real.pi < (3.15 : ℝ) := Real.pi_lt_d2
-  have hθ0 : 0 ≤ θ := le_trans (by positivity) h1
-  have hθ1 : θ ≤ 1 := by
-    calc θ ≤ 2 * Real.pi / (n : ℝ) := h2
-      _ ≤ 1 := by rw [div_le_one hn0]; linarith
-  have hθh : θ / 2 ≤ 1 / 2 := by linarith
-  have hs1 : 3 / (n : ℝ) ≤ 2 * Real.sin (θ / 2) := by
-    have h := sin_ge_23_24 (by linarith : 0 ≤ θ / 2) hθh
-    have : 3 / (n : ℝ) ≤ (23 / 24 : ℝ) * θ := by
-      calc 3 / (n : ℝ) ≤ (23 / 24 : ℝ) * (Real.pi / (n : ℝ)) := by
-            rw [div_le_iff₀ hn0]
-            have : (23 / 24 : ℝ) * (Real.pi / (n : ℝ)) * (n : ℝ) = (23 / 24 : ℝ) * Real.pi := by
-              field_simp
-            rw [this]; linarith
-        _ ≤ (23 / 24 : ℝ) * θ := mul_le_mul_of_nonneg_left h1 (by norm_num)
-    linarith
-  have hs2 : (26 / 5 : ℝ) / (n : ℝ) ≤ 2 * Real.sin θ := by
-    have h := sin_ge_5_6 hθ0 hθ1
-    have : (26 / 5 : ℝ) / (n : ℝ) ≤ (5 / 3 : ℝ) * θ := by
-      calc (26 / 5 : ℝ) / (n : ℝ) ≤ (5 / 3 : ℝ) * (Real.pi / (n : ℝ)) := by
-            rw [div_le_iff₀ hn0]
-            have : (5 / 3 : ℝ) * (Real.pi / (n : ℝ)) * (n : ℝ) = (5 / 3 : ℝ) * Real.pi := by
-              field_simp
-            rw [this]; linarith
-        _ ≤ (5 / 3 : ℝ) * θ := mul_le_mul_of_nonneg_left h1 (by norm_num)
-    linarith
-  have hsin1_pos : 0 < Real.sin (θ / 2) := by
-    have : 0 < 3 / (n : ℝ) := by positivity
-    linarith
-  have hsin2_pos : 0 < Real.sin θ := by
-    have : 0 < (26 / 5 : ℝ) / (n : ℝ) := by positivity
-    linarith
-  apply abs_F_le_amgm n (by omega) (by norm_num) hsin1_pos hsin2_pos
-  have hb1 : (10 / 9 : ℝ) / (2 * (n : ℝ) * Real.sin (θ / 2)) ≤ 10 / 27 := by
-    have hden : 3 ≤ 2 * (n : ℝ) * Real.sin (θ / 2) := by
-      have := mul_le_mul_of_nonneg_left hs1 hn0.le
-      have hmul : (n : ℝ) * (3 / (n : ℝ)) = 3 := by field_simp
-      linarith
-    rw [div_le_iff₀ (by positivity)]
-    linarith
-  have hb2 : (4 / 9 : ℝ) / (2 * (n : ℝ) * Real.sin θ) ≤ 1 / 11 := by
-    have hden : (26 / 5 : ℝ) ≤ 2 * (n : ℝ) * Real.sin θ := by
-      have := mul_le_mul_of_nonneg_left hs2 hn0.le
-      have hmul : (n : ℝ) * ((26 / 5 : ℝ) / (n : ℝ)) = 26 / 5 := by field_simp
-      linarith
-    rw [div_le_iff₀ (by positivity)]
-    linarith
-  linarith
-
-private lemma abs_F_le_piece2b (n : ℕ) (hn : 37 ≤ n) {θ : ℝ}
-    (h1 : 2 * Real.pi / (n : ℝ) ≤ θ) (h2 : θ ≤ 5 * Real.pi / (n : ℝ)) :
-    |F n θ| ≤ (19 / 10 : ℝ) ^ n := by
-  have hnR : (37 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
-  have hpi1 : (3.14 : ℝ) < Real.pi := Real.pi_gt_d2
-  have hpi2 : Real.pi < (3.15 : ℝ) := Real.pi_lt_d2
-  have hθ0 : 0 ≤ θ := le_trans (by positivity) h1
-  have hθ1 : θ ≤ 1 := by
-    calc θ ≤ 5 * Real.pi / (n : ℝ) := h2
-      _ ≤ 1 := by rw [div_le_one hn0]; linarith
-  have hθh : θ / 2 ≤ 1 / 2 := by linarith
-  have hs1 : 6 / (n : ℝ) ≤ 2 * Real.sin (θ / 2) := by
-    have h := sin_ge_23_24 (by linarith : 0 ≤ θ / 2) hθh
-    have : 6 / (n : ℝ) ≤ (23 / 24 : ℝ) * θ := by
-      calc 6 / (n : ℝ) ≤ (23 / 24 : ℝ) * (2 * Real.pi / (n : ℝ)) := by
-            rw [div_le_iff₀ hn0]
-            have : (23 / 24 : ℝ) * (2 * Real.pi / (n : ℝ)) * (n : ℝ) =
-                (23 / 12 : ℝ) * Real.pi := by field_simp; ring
-            rw [this]; linarith
-        _ ≤ (23 / 24 : ℝ) * θ := mul_le_mul_of_nonneg_left h1 (by norm_num)
-    linarith
-  have hs2 : 10 / (n : ℝ) ≤ 2 * Real.sin θ := by
-    have h := sin_ge_5_6 hθ0 hθ1
-    have : 10 / (n : ℝ) ≤ (5 / 3 : ℝ) * θ := by
-      calc 10 / (n : ℝ) ≤ (5 / 3 : ℝ) * (2 * Real.pi / (n : ℝ)) := by
-            rw [div_le_iff₀ hn0]
-            have : (5 / 3 : ℝ) * (2 * Real.pi / (n : ℝ)) * (n : ℝ) =
-                (10 / 3 : ℝ) * Real.pi := by field_simp; ring
-            rw [this]; linarith
-        _ ≤ (5 / 3 : ℝ) * θ := mul_le_mul_of_nonneg_left h1 (by norm_num)
-    linarith
-  have hsin1_pos : 0 < Real.sin (θ / 2) := by
-    have : 0 < 6 / (n : ℝ) := by positivity
-    linarith
-  have hsin2_pos : 0 < Real.sin θ := by
-    have : 0 < 10 / (n : ℝ) := by positivity
-    linarith
-  apply abs_F_le_amgm n (by omega) (by norm_num) hsin1_pos hsin2_pos
-  have hb1 : (10 / 9 : ℝ) / (2 * (n : ℝ) * Real.sin (θ / 2)) ≤ 5 / 27 := by
-    have hden : 6 ≤ 2 * (n : ℝ) * Real.sin (θ / 2) := by
-      have := mul_le_mul_of_nonneg_left hs1 hn0.le
-      have hmul : (n : ℝ) * (6 / (n : ℝ)) = 6 := by field_simp
-      linarith
-    rw [div_le_iff₀ (by positivity)]
-    linarith
-  have hb2 : (4 / 9 : ℝ) / (2 * (n : ℝ) * Real.sin θ) ≤ 2 / 45 := by
-    have hden : 10 ≤ 2 * (n : ℝ) * Real.sin θ := by
-      have := mul_le_mul_of_nonneg_left hs2 hn0.le
-      have hmul : (n : ℝ) * (10 / (n : ℝ)) = 10 := by field_simp
-      linarith
-    rw [div_le_iff₀ (by positivity)]
-    linarith
+private lemma abs_F_le_piece2 (n : ℕ) (hn : 37 ≤ n) {θ c B : ℝ} (hc : 1 ≤ c) (hB0 : 0 < B)
+    (hB : 5 / 3 + 10 / 27 / c + 10 / 117 / c ≤ B) (h1 : c * (Real.pi / n) ≤ θ) (h2 : θ ≤ 1) :
+    |F n θ| ≤ B ^ n := by
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hθ0 : 0 ≤ θ := (mul_nonneg (by linarith) (by positivity)).trans h1
+  rw [← mul_div_assoc, div_le_iff₀ hn0] at h1
+  have := mul_le_mul_of_nonneg_left Real.pi_gt_d2.le (by linarith : (0 : ℝ) ≤ c)
+  have hsq := pow_le_one₀ (n := 2) hθ0 h2
+  have hs1 := mul_le_mul_of_nonneg_left (sin_ge (a := 1 / 4) (by linarith : 0 ≤ θ / 2)
+    (by linarith)) hn0.le
+  have hs2 := mul_le_mul_of_nonneg_left (sin_ge (a := 1) hθ0 hsq) hn0.le
+  have hd1 : 3 * c ≤ 2 * n * Real.sin (θ / 2) := by linarith
+  have hd2 : 26 / 5 * c ≤ 2 * n * Real.sin θ := by linarith
+  apply abs_F_le_amgm n (by omega) hB0 (pos_of_mul_pos_right (a := 2 * (n : ℝ)) (by linarith)
+    (by positivity)) (pos_of_mul_pos_right (a := 2 * (n : ℝ)) (by linarith) (by positivity))
+  have e1 : (10 / 9 : ℝ) / (2 * n * Real.sin (θ / 2)) ≤ 10 / 27 / c := by
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
+  have e2 : (4 / 9 : ℝ) / (2 * n * Real.sin θ) ≤ 10 / 117 / c := by
+    rw [div_le_div_iff₀ (by linarith) (by linarith)]; linarith
   linarith
 
 private lemma abs_F_le_piece3 (n : ℕ) (hn : 37 ≤ n) {θ : ℝ}
@@ -1425,151 +1158,62 @@ private lemma abs_F_le_piece4 (n : ℕ) {θ : ℝ}
         ≤ (9 / 5 : ℝ) ^ (2 * k) * 3 := mul_le_mul (haux k) hfac (abs_nonneg _) (by positivity)
       _ = (5 / 3 : ℝ) * (9 / 5 : ℝ) ^ (2 * k + 1) := by rw [pow_succ]; ring
 
-private lemma abs_integral_piece_le {f : ℝ → ℝ} {a b M : ℝ} (hab : a ≤ b)
-    (ha : 0 ≤ a) (hb : b ≤ Real.pi) (hf : Continuous f) (hM : 0 ≤ M)
+private lemma abs_integral_piece_le {f : ℝ → ℝ} {a b M : ℝ} (hab : a ≤ b) (ha : 0 ≤ a) (hM : 0 ≤ M)
     (hbound : ∀ θ ∈ Set.Icc a b, |f θ| ≤ M) (r : ℕ) :
     |∫ θ in a..b, f θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)| ≤
-      M * ∫ θ in a..b, Real.sin (θ / 2) := by
-  have h1 : |∫ θ in a..b, f θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)| ≤
-      ∫ θ in a..b, |f θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)| :=
-    intervalIntegral.abs_integral_le_integral_abs hab
-  have h2 : ∫ θ in a..b, |f θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)| ≤
-      ∫ θ in a..b, M * Real.sin (θ / 2) := by
-    have hi1 : IntervalIntegrable
-        (fun θ => |f θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)|)
-        MeasureTheory.volume a b :=
-      (((hf.mul (by fun_prop)).mul (by fun_prop)).abs).intervalIntegrable a b
-    have hi2 : IntervalIntegrable (fun θ => M * Real.sin (θ / 2)) MeasureTheory.volume a b :=
-      (continuous_const.mul (by fun_prop)).intervalIntegrable a b
-    apply intervalIntegral.integral_mono_on hab hi1 hi2
-    intro θ hθ
-    rw [abs_mul, abs_mul]
-    have hs_nn : 0 ≤ Real.sin (θ / 2) :=
-      Real.sin_nonneg_of_nonneg_of_le_pi (by linarith [hθ.1]) (by linarith [hθ.2])
-    rw [abs_of_nonneg hs_nn]
-    have hsin1 : |Real.sin (((r : ℝ) + 1 / 2) * θ)| ≤ 1 := Real.abs_sin_le_one _
-    have hfM := hbound θ hθ
-    calc |f θ| * |Real.sin (((r : ℝ) + 1 / 2) * θ)| * Real.sin (θ / 2)
-        ≤ M * 1 * Real.sin (θ / 2) := by
-          apply mul_le_mul_of_nonneg_right _ hs_nn
-          exact mul_le_mul hfM hsin1 (abs_nonneg _) hM
-      _ = M * Real.sin (θ / 2) := by ring
-  rw [intervalIntegral.integral_const_mul] at h2
-  exact h1.trans h2
+      M / 4 * (b ^ 2 - a ^ 2) := by
+  have h : ‖∫ θ in a..b, f θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)‖ ≤
+      ∫ θ in a..b, M / 2 * θ := intervalIntegral.norm_integral_le_of_norm_le hab
+    (MeasureTheory.ae_of_all _ fun θ hθ => ?_)
+    ((by fun_prop : Continuous fun θ : ℝ => M / 2 * θ).intervalIntegrable _ _)
+  · rw [intervalIntegral.integral_const_mul, integral_id, Real.norm_eq_abs] at h
+    linarith
+  rw [Real.norm_eq_abs, abs_mul, abs_mul]
+  have h2 := Real.abs_sin_le_abs (x := θ / 2)
+  rw [abs_of_nonneg (a := θ / 2) (by linarith [hθ.1])] at h2
+  calc _ ≤ M * 1 * (θ / 2) := mul_le_mul (mul_le_mul (hbound θ ⟨hθ.1.le, hθ.2⟩)
+        (Real.abs_sin_le_one _) (abs_nonneg _) hM) h2 (abs_nonneg _) (by positivity)
+    _ = M / 2 * θ := by ring
 
 private lemma tail_integral_ub (n r : ℕ) (hn : 37 ≤ n) :
     |∫ θ in (2 * Real.pi / (3 * (n : ℝ)))..Real.pi,
         F n θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)| ≤
-      3 / (n : ℝ) ^ 2 * (31 / 15 : ℝ) ^ n +
-      10 / (n : ℝ) ^ 2 * (213 / 100 : ℝ) ^ n +
-      63 / (n : ℝ) ^ 2 * (19 / 10 : ℝ) ^ n +
-      (10 / 3 : ℝ) * (9 / 5 : ℝ) ^ n := by
+      (Real.pi / n) ^ 2 * ((31 / 15 : ℝ) ^ n / 4 + (213 / 100 : ℝ) ^ n + 25 / 4 * (19 / 10 : ℝ) ^ n) +
+      10 / 3 * (9 / 5 : ℝ) ^ n := by
   have hnR : (37 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < (n : ℝ) := by linarith
-  have hpi0 : 0 < Real.pi := Real.pi_pos
+  have hpi0 := Real.pi_pos
   have hpi2 : Real.pi < (3.15 : ℝ) := Real.pi_lt_d2
   have hpi_sq : Real.pi ^ 2 < 10 := by nlinarith
+  set t := Real.pi / n
+  have ht0 : 0 < t := by positivity
+  have ht : t ≤ Real.pi / 37 := div_le_div_of_nonneg_left hpi0.le (by norm_num) hnR
+  have e0 : 2 * Real.pi / (3 * (n : ℝ)) = 2 / 3 * t := by ring
+  rw [e0]
+  have p1 := abs_integral_piece_le (f := F n) (a := 2 / 3 * t) (b := t) (by linarith) (by positivity) (by positivity)
+    (fun θ hθ => abs_F_le_piece1 n (by omega) (by rw [e0]; exact hθ.1) hθ.2) r
+  have p2 := abs_integral_piece_le (f := F n) (a := t) (b := 2 * t) (by linarith) ht0.le (by positivity)
+    (fun θ hθ => abs_F_le_piece2 n hn (c := 1) (B := 213 / 100) le_rfl (by norm_num) (by norm_num)
+      (by rw [one_mul]; exact hθ.1) (by linarith [hθ.2])) r
+  have p3 := abs_integral_piece_le (f := F n) (a := 2 * t) (b := 5 * t) (by linarith) (by positivity) (by positivity)
+    (fun θ hθ => abs_F_le_piece2 n hn (c := 2) (B := 19 / 10) (by norm_num) (by norm_num) (by norm_num)
+      hθ.1 (by linarith [hθ.2])) r
+  have p4 := abs_integral_piece_le (f := F n) (a := 5 * t) (b := 3 * Real.pi / 4) (by linarith) (by positivity) (by positivity)
+    (fun θ hθ => abs_F_le_piece3 n hn (by rw [mul_div_assoc]; exact hθ.1) hθ.2) r
+  have p5 := abs_integral_piece_le (f := F n) (b := Real.pi) (by linarith) (by positivity) (by positivity)
+    (fun θ hθ => abs_F_le_piece4 n hθ.1 hθ.2) r
   set g : ℝ → ℝ := fun θ => F n θ * Real.sin (((r : ℝ) + 1 / 2) * θ) * Real.sin (θ / 2)
   have hg : Continuous g := ((continuous_F n).mul (by fun_prop)).mul (by fun_prop)
-  set x0 := 2 * Real.pi / (3 * (n : ℝ))
-  set x1 := Real.pi / (n : ℝ)
-  set x2 := 2 * Real.pi / (n : ℝ)
-  set x3 := 5 * Real.pi / (n : ℝ)
-  set x4 := 3 * Real.pi / 4
-  set x5 := Real.pi
-  have hx0 : 0 ≤ x0 := by positivity
-  have h01 : x0 ≤ x1 := by
-    dsimp [x0, x1]; rw [div_le_div_iff₀ (by positivity) hn0]; nlinarith
-  have h12 : x1 ≤ x2 := by
-    dsimp [x1, x2]; rw [div_le_div_iff₀ hn0 hn0]; nlinarith
-  have h23 : x2 ≤ x3 := by
-    dsimp [x2, x3]; rw [div_le_div_iff₀ hn0 hn0]; nlinarith
-  have h34 : x3 ≤ x4 := by
-    dsimp [x3, x4]; rw [div_le_div_iff₀ hn0 (by norm_num)]; nlinarith
-  have h45 : x4 ≤ x5 := by dsimp [x4, x5]; linarith
-  have hsplit : ∫ θ in x0..x5, g θ =
-      (∫ θ in x0..x1, g θ) + (∫ θ in x1..x2, g θ) + (∫ θ in x2..x3, g θ) +
-      (∫ θ in x3..x4, g θ) + (∫ θ in x4..x5, g θ) := by
-    have s1 : ∫ θ in x0..x5, g θ = (∫ θ in x0..x1, g θ) + ∫ θ in x1..x5, g θ :=
-      (intervalIntegral.integral_add_adjacent_intervals
-        (hg.intervalIntegrable x0 x1) (hg.intervalIntegrable x1 x5)).symm
-    have s2 : ∫ θ in x1..x5, g θ = (∫ θ in x1..x2, g θ) + ∫ θ in x2..x5, g θ :=
-      (intervalIntegral.integral_add_adjacent_intervals
-        (hg.intervalIntegrable x1 x2) (hg.intervalIntegrable x2 x5)).symm
-    have s3 : ∫ θ in x2..x5, g θ = (∫ θ in x2..x3, g θ) + ∫ θ in x3..x5, g θ :=
-      (intervalIntegral.integral_add_adjacent_intervals
-        (hg.intervalIntegrable x2 x3) (hg.intervalIntegrable x3 x5)).symm
-    have s4 : ∫ θ in x3..x5, g θ = (∫ θ in x3..x4, g θ) + ∫ θ in x4..x5, g θ :=
-      (intervalIntegral.integral_add_adjacent_intervals
-        (hg.intervalIntegrable x3 x4) (hg.intervalIntegrable x4 x5)).symm
-    linarith
-  have hp1 : |∫ θ in x0..x1, g θ| ≤ 3 / (n : ℝ) ^ 2 * (31 / 15 : ℝ) ^ n := by
-    have ha := abs_integral_piece_le h01 hx0 (h12.trans (h23.trans (h34.trans h45)))
-      (continuous_F n) (by positivity)
-      (fun θ hθ => abs_F_le_piece1 n (by omega) hθ.1 hθ.2) r
-    have hi := integral_sin_half_le_sq hx0 h01
-    have hsq : x1 ^ 2 / 4 ≤ 3 / (n : ℝ) ^ 2 := by
-      dsimp [x1]; rw [div_pow, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [sq_nonneg (n : ℝ)]
-    have hcomb := ha.trans (mul_le_mul_of_nonneg_left (hi.trans hsq) (by positivity))
-    linarith
-  have hp2a : |∫ θ in x1..x2, g θ| ≤ 10 / (n : ℝ) ^ 2 * (213 / 100 : ℝ) ^ n := by
-    have ha := abs_integral_piece_le h12 (hx0.trans h01) (h23.trans (h34.trans h45))
-      (continuous_F n) (by positivity)
-      (fun θ hθ => abs_F_le_piece2a n hn hθ.1 hθ.2) r
-    have hi := integral_sin_half_le_sq (hx0.trans h01) h12
-    have hsq : x2 ^ 2 / 4 ≤ 10 / (n : ℝ) ^ 2 := by
-      dsimp [x2]; rw [div_pow, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [sq_nonneg (n : ℝ)]
-    have hcomb := ha.trans (mul_le_mul_of_nonneg_left (hi.trans hsq) (by positivity))
-    linarith
-  have hp2b : |∫ θ in x2..x3, g θ| ≤ 63 / (n : ℝ) ^ 2 * (19 / 10 : ℝ) ^ n := by
-    have ha := abs_integral_piece_le h23 (hx0.trans (h01.trans h12)) (h34.trans h45)
-      (continuous_F n) (by positivity)
-      (fun θ hθ => abs_F_le_piece2b n hn hθ.1 hθ.2) r
-    have hi := integral_sin_half_le_sq (hx0.trans (h01.trans h12)) h23
-    have hsq : x3 ^ 2 / 4 ≤ 63 / (n : ℝ) ^ 2 := by
-      dsimp [x3]; rw [div_pow, div_div, div_le_div_iff₀ (by positivity) (by positivity)]
-      nlinarith [sq_nonneg (n : ℝ)]
-    have hcomb := ha.trans (mul_le_mul_of_nonneg_left (hi.trans hsq) (by positivity))
-    linarith
-  have hp3 : |∫ θ in x3..x4, g θ| ≤ 2 * (9 / 5 : ℝ) ^ n := by
-    have ha := abs_integral_piece_le h34 (hx0.trans (h01.trans (h12.trans h23))) h45
-      (continuous_F n) (by positivity)
-      (fun θ hθ => abs_F_le_piece3 n hn hθ.1 hθ.2) r
-    have hi : ∫ θ in x3..x4, Real.sin (θ / 2) ≤ 2 := by
-      rw [integral_sin_half]
-      have hc1 : Real.cos (x3 / 2) ≤ 1 := Real.cos_le_one _
-      have hc2 : 0 ≤ Real.cos (x4 / 2) := by
-        apply Real.cos_nonneg_of_mem_Icc
-        constructor <;> linarith
-      linarith
-    have hcomb := ha.trans (mul_le_mul_of_nonneg_left hi (by positivity))
-    linarith
-  have hp4 : |∫ θ in x4..x5, g θ| ≤ (4 / 3 : ℝ) * (9 / 5 : ℝ) ^ n := by
-    have ha := abs_integral_piece_le h45 (by dsimp [x4]; positivity) le_rfl
-      (continuous_F n) (by positivity)
-      (fun θ hθ => abs_F_le_piece4 n hθ.1 hθ.2) r
-    have hi : ∫ θ in x4..x5, Real.sin (θ / 2) ≤ 4 / 5 := by
-      rw [integral_sin_half]
-      have hx4 : x4 / 2 = 3 * Real.pi / 8 := by dsimp [x4]; ring
-      have hx5 : x5 / 2 = Real.pi / 2 := rfl
-      rw [hx4, hx5, Real.cos_pi_div_two]
-      linarith [cos_three_pi_div_eight_le]
-    have hcomb := ha.trans (mul_le_mul_of_nonneg_left hi (by positivity))
-    linarith
-  rw [hsplit]
-  have htri1 := abs_add_le
-    ((((∫ θ in x0..x1, g θ) + ∫ θ in x1..x2, g θ) + ∫ θ in x2..x3, g θ) + ∫ θ in x3..x4, g θ)
-    (∫ θ in x4..x5, g θ)
-  have htri2 := abs_add_le
-    (((∫ θ in x0..x1, g θ) + ∫ θ in x1..x2, g θ) + ∫ θ in x2..x3, g θ)
-    (∫ θ in x3..x4, g θ)
-  have htri3 := abs_add_le
-    ((∫ θ in x0..x1, g θ) + ∫ θ in x1..x2, g θ)
-    (∫ θ in x2..x3, g θ)
-  have htri4 := abs_add_le (∫ θ in x0..x1, g θ) (∫ θ in x1..x2, g θ)
-  linarith
+  have tri : ∀ a b c, |∫ θ in a..c, g θ| ≤ |∫ θ in a..b, g θ| + |∫ θ in b..c, g θ| := fun a b c => by
+    rw [← intervalIntegral.integral_add_adjacent_intervals (hg.intervalIntegrable a b)
+      (hg.intervalIntegrable b c)]
+    exact abs_add_le _ _
+  have hD : (0 : ℝ) ≤ (9 / 5) ^ n := by positivity
+  have h1 : 0 ≤ (31 / 15 : ℝ) ^ n * t ^ 2 := by positivity
+  have h2 : 0 ≤ (213 / 100 : ℝ) ^ n * t ^ 2 := by positivity
+  have h3 : 0 ≤ (19 / 10 : ℝ) ^ n * t ^ 2 := by positivity
+  linarith [tri (2 / 3 * t) t Real.pi, tri t (2 * t) Real.pi, tri (2 * t) (5 * t) Real.pi,
+    tri (5 * t) (3 * Real.pi / 4) Real.pi, mul_le_mul_of_nonneg_left hpi_sq.le hD,
+    mul_nonneg hD (sq_nonneg t)]
 
 private lemma pow_mul_lt_pow {K a b : ℝ} {k N : ℕ} (hN : 1 ≤ N) (hK : 0 < K) (ha : 0 ≤ a)
     (hb : 0 < b) (hstep : ((N + 1 : ℝ) / (N : ℝ)) ^ k * a ≤ b)
@@ -1603,95 +1247,33 @@ private lemma pow_mul_lt_pow {K a b : ℝ} {k N : ℕ} (hN : 1 ≤ N) (hK : 0 < 
       _ < b ^ m * b := mul_lt_mul_of_pos_right ih hb
 
 private lemma tail_lt_main (n : ℕ) (hn : 37 ≤ n) :
-    3 / (n : ℝ) ^ 2 * (31 / 15 : ℝ) ^ n +
-    10 / (n : ℝ) ^ 2 * (213 / 100 : ℝ) ^ n +
-    63 / (n : ℝ) ^ 2 * (19 / 10 : ℝ) ^ n +
-    (10 / 3 : ℝ) * (9 / 5 : ℝ) ^ n <
-    (2 / 3 : ℝ) * (3 : ℝ) ^ n / ((n : ℝ) ^ 4 * Real.sqrt n) := by
-  have hn0 : (0 : ℝ) < (n : ℝ) := by positivity
-  have hsqrt_pos : 0 < Real.sqrt (n : ℝ) := Real.sqrt_pos.mpr hn0
-  have hsq_n : Real.sqrt (n : ℝ) ^ 2 = (n : ℝ) := Real.sq_sqrt hn0.le
-  have hden_pos : 0 < (n : ℝ) ^ 4 * Real.sqrt n := by positivity
-  have h9 : ((3 : ℝ) ^ n) ^ 2 = (9 : ℝ) ^ n := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  set M : ℝ := (2 / 3 : ℝ) * (3 : ℝ) ^ n / ((n : ℝ) ^ 4 * Real.sqrt n)
-  have h1 : 3 / (n : ℝ) ^ 2 * (31 / 15 : ℝ) ^ n < (1 / 10 : ℝ) * M := by
-    have hsq := pow_mul_lt_pow (K := 2025) (a := 961 / 225) (b := 9) (k := 5) (N := 37)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn
-    dsimp [M]
-    rw [← mul_div_assoc, lt_div_iff₀ hden_pos]
-    have hrew : 3 / (n : ℝ) ^ 2 * (31 / 15 : ℝ) ^ n * ((n : ℝ) ^ 4 * Real.sqrt n) =
-        3 * (n : ℝ) ^ 2 * Real.sqrt n * (31 / 15 : ℝ) ^ n := by field_simp
-    rw [hrew]
-    have hsq_lt : (3 * (n : ℝ) ^ 2 * Real.sqrt n * (31 / 15 : ℝ) ^ n) ^ 2 <
-        ((1 / 10 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n)) ^ 2 := by
-      have ha : ((31 / 15 : ℝ) ^ n) ^ 2 = (961 / 225 : ℝ) ^ n := by
-        rw [← pow_mul, mul_comm, pow_mul]; norm_num
-      simp only [mul_pow, hsq_n, h9, ha]
-      have hl : (3 : ℝ) ^ 2 * ((n : ℝ) ^ 2) ^ 2 * (n : ℝ) * (961 / 225 : ℝ) ^ n =
-          (1 / 225 : ℝ) * (2025 * (n : ℝ) ^ 5 * (961 / 225 : ℝ) ^ n) := by ring
-      have hr : (1 / 10 : ℝ) ^ 2 * ((2 / 3 : ℝ) ^ 2 * (9 : ℝ) ^ n) =
-          (1 / 225 : ℝ) * (9 : ℝ) ^ n := by ring
-      linarith
-    nlinarith [show 0 ≤ 3 * (n : ℝ) ^ 2 * Real.sqrt n * (31 / 15 : ℝ) ^ n by positivity,
-      show 0 ≤ (1 / 10 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n) by positivity]
-  have h2a : 10 / (n : ℝ) ^ 2 * (213 / 100 : ℝ) ^ n < (2 / 5 : ℝ) * M := by
-    have hsq := pow_mul_lt_pow (K := 5625 / 4) (a := 45369 / 10000) (b := 9) (k := 5) (N := 37)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn
-    dsimp [M]
-    rw [← mul_div_assoc, lt_div_iff₀ hden_pos]
-    have hrew : 10 / (n : ℝ) ^ 2 * (213 / 100 : ℝ) ^ n * ((n : ℝ) ^ 4 * Real.sqrt n) =
-        10 * (n : ℝ) ^ 2 * Real.sqrt n * (213 / 100 : ℝ) ^ n := by field_simp
-    rw [hrew]
-    have hsq_lt : (10 * (n : ℝ) ^ 2 * Real.sqrt n * (213 / 100 : ℝ) ^ n) ^ 2 <
-        ((2 / 5 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n)) ^ 2 := by
-      have ha : ((213 / 100 : ℝ) ^ n) ^ 2 = (45369 / 10000 : ℝ) ^ n := by
-        rw [← pow_mul, mul_comm, pow_mul]; norm_num
-      simp only [mul_pow, hsq_n, h9, ha]
-      have hl : (10 : ℝ) ^ 2 * ((n : ℝ) ^ 2) ^ 2 * (n : ℝ) * (45369 / 10000 : ℝ) ^ n =
-          (16 / 225 : ℝ) * (5625 / 4 * (n : ℝ) ^ 5 * (45369 / 10000 : ℝ) ^ n) := by ring
-      have hr : (2 / 5 : ℝ) ^ 2 * ((2 / 3 : ℝ) ^ 2 * (9 : ℝ) ^ n) =
-          (16 / 225 : ℝ) * (9 : ℝ) ^ n := by ring
-      linarith
-    nlinarith [show 0 ≤ 10 * (n : ℝ) ^ 2 * Real.sqrt n * (213 / 100 : ℝ) ^ n by positivity,
-      show 0 ≤ (2 / 5 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n) by positivity]
-  have h2b : 63 / (n : ℝ) ^ 2 * (19 / 10 : ℝ) ^ n < (1 / 10 : ℝ) * M := by
-    have hsq := pow_mul_lt_pow (K := 893025) (a := 361 / 100) (b := 9) (k := 5) (N := 37)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn
-    dsimp [M]
-    rw [← mul_div_assoc, lt_div_iff₀ hden_pos]
-    have hrew : 63 / (n : ℝ) ^ 2 * (19 / 10 : ℝ) ^ n * ((n : ℝ) ^ 4 * Real.sqrt n) =
-        63 * (n : ℝ) ^ 2 * Real.sqrt n * (19 / 10 : ℝ) ^ n := by field_simp
-    rw [hrew]
-    have hsq_lt : (63 * (n : ℝ) ^ 2 * Real.sqrt n * (19 / 10 : ℝ) ^ n) ^ 2 <
-        ((1 / 10 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n)) ^ 2 := by
-      have ha : ((19 / 10 : ℝ) ^ n) ^ 2 = (361 / 100 : ℝ) ^ n := by
-        rw [← pow_mul, mul_comm, pow_mul]; norm_num
-      simp only [mul_pow, hsq_n, h9, ha]
-      have hl : (63 : ℝ) ^ 2 * ((n : ℝ) ^ 2) ^ 2 * (n : ℝ) * (361 / 100 : ℝ) ^ n =
-          (1 / 225 : ℝ) * (893025 * (n : ℝ) ^ 5 * (361 / 100 : ℝ) ^ n) := by ring
-      have hr : (1 / 10 : ℝ) ^ 2 * ((2 / 3 : ℝ) ^ 2 * (9 : ℝ) ^ n) =
-          (1 / 225 : ℝ) * (9 : ℝ) ^ n := by ring
-      linarith
-    nlinarith [show 0 ≤ 63 * (n : ℝ) ^ 2 * Real.sqrt n * (19 / 10 : ℝ) ^ n by positivity,
-      show 0 ≤ (1 / 10 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n) by positivity]
-  have h34 : (10 / 3 : ℝ) * (9 / 5 : ℝ) ^ n < (2 / 5 : ℝ) * M := by
-    have hsq := pow_mul_lt_pow (K := 625 / 4) (a := 81 / 25) (b := 9) (k := 9) (N := 37)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn
-    dsimp [M]
-    rw [← mul_div_assoc, lt_div_iff₀ hden_pos]
-    have hsq_lt : ((10 / 3 : ℝ) * (9 / 5 : ℝ) ^ n * ((n : ℝ) ^ 4 * Real.sqrt n)) ^ 2 <
-        ((2 / 5 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n)) ^ 2 := by
-      have ha : ((9 / 5 : ℝ) ^ n) ^ 2 = (81 / 25 : ℝ) ^ n := by
-        rw [← pow_mul, mul_comm, pow_mul]; norm_num
-      simp only [mul_pow, hsq_n, h9, ha]
-      have hl : (10 / 3 : ℝ) ^ 2 * (81 / 25 : ℝ) ^ n * (((n : ℝ) ^ 4) ^ 2 * (n : ℝ)) =
-          (16 / 225 : ℝ) * (625 / 4 * (n : ℝ) ^ 9 * (81 / 25 : ℝ) ^ n) := by ring
-      have hr : (2 / 5 : ℝ) ^ 2 * ((2 / 3 : ℝ) ^ 2 * (9 : ℝ) ^ n) =
-          (16 / 225 : ℝ) * (9 : ℝ) ^ n := by ring
-      linarith
-    nlinarith [show 0 ≤ (10 / 3 : ℝ) * (9 / 5 : ℝ) ^ n * ((n : ℝ) ^ 4 * Real.sqrt n) by positivity,
-      show 0 ≤ (2 / 5 : ℝ) * ((2 / 3 : ℝ) * (3 : ℝ) ^ n) by positivity]
-  linarith
+    (Real.pi / n) ^ 2 * ((31 / 15 : ℝ) ^ n / 4 + (213 / 100 : ℝ) ^ n + 25 / 4 * (19 / 10 : ℝ) ^ n) +
+      10 / 3 * (9 / 5 : ℝ) ^ n < (2 / 3 : ℝ) * (3 : ℝ) ^ n / ((n : ℝ) ^ 4 * Real.sqrt n) := by
+  have hn0 : (0 : ℝ) < n := by positivity
+  have hpi : Real.pi ^ 2 ≤ 10 := by nlinarith [Real.pi_lt_d2, Real.pi_pos]
+  have key : ∀ (k : ℕ) (c y : ℝ), 0 ≤ c → 0 ≤ y → c ^ 2 * (n : ℝ) ^ (2 * k + 1) * (y ^ 2) ^ n < 9 ^ n →
+      c * (n : ℝ) ^ k * Real.sqrt n * y ^ n < 3 ^ n := by
+    intro k c y hc hy h
+    apply lt_of_pow_lt_pow_left₀ 2 (by positivity)
+    calc (c * (n : ℝ) ^ k * Real.sqrt n * y ^ n) ^ 2
+        = c ^ 2 * (n : ℝ) ^ (2 * k) * Real.sqrt n ^ 2 * (y ^ 2) ^ n := by ring
+      _ = c ^ 2 * (n : ℝ) ^ (2 * k + 1) * (y ^ 2) ^ n := by rw [Real.sq_sqrt hn0.le]; ring
+      _ < 9 ^ n := h
+      _ = (3 ^ n) ^ 2 := by rw [← pow_mul, mul_comm n 2, pow_mul]; norm_num
+  have k1 := key 2 45 (31 / 15) (by norm_num) (by norm_num) (pow_mul_lt_pow (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn)
+  have k2 := key 2 (75 / 2) (213 / 100) (by norm_num) (by norm_num) (pow_mul_lt_pow (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn)
+  have k3 := key 2 945 (19 / 10) (by norm_num) (by norm_num) (pow_mul_lt_pow (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn)
+  have k4 := key 4 (25 / 2) (9 / 5) (by norm_num) (by norm_num) (pow_mul_lt_pow (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) n hn)
+  rw [lt_div_iff₀ (by positivity), add_mul, mul_right_comm,
+    show (Real.pi / n) ^ 2 * ((n : ℝ) ^ 4 * Real.sqrt n) = Real.pi ^ 2 * (n ^ 2 * Real.sqrt n) by
+      field_simp]
+  have hS : 0 ≤ (n : ℝ) ^ 2 * Real.sqrt n *
+      ((31 / 15 : ℝ) ^ n / 4 + (213 / 100 : ℝ) ^ n + 25 / 4 * (19 / 10 : ℝ) ^ n) := by positivity
+  linarith [mul_le_mul_of_nonneg_right hpi hS]
 
 private lemma peak_inc_large (n : ℕ) (hn : 37 ≤ n) :
     ∀ k, (n - 1) * n / 2 ≤ k → k < n * (n + 1) / 2 →

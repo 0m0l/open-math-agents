@@ -309,92 +309,37 @@ def terms : List ℕ :=
 private def checkBlock (i : ℕ) : Bool :=
   (List.range 64).all (fun j => prefixCheck terms 8 (i * 64 + j))
 
-private theorem rows00 : checkBlock 0 = true := by decide +kernel
 
-private theorem rows01 : checkBlock 1 = true := by decide +kernel
 
-private theorem rows02 : checkBlock 2 = true := by decide +kernel
 
-private theorem rows03 : checkBlock 3 = true := by decide +kernel
 
-private theorem rows04 : checkBlock 4 = true := by decide +kernel
 
-private theorem rows05 : checkBlock 5 = true := by decide +kernel
 
-private theorem rows06 : checkBlock 6 = true := by decide +kernel
 
-private theorem rows07 : checkBlock 7 = true := by decide +kernel
 
-private theorem rows08 : checkBlock 8 = true := by decide +kernel
 
-private theorem rows09 : checkBlock 9 = true := by decide +kernel
 
-private theorem rows10 : checkBlock 10 = true := by decide +kernel
 
-private theorem rows11 : checkBlock 11 = true := by decide +kernel
 
-private theorem rows12 : checkBlock 12 = true := by decide +kernel
 
-private theorem rows13 : checkBlock 13 = true := by decide +kernel
 
-private theorem rows14 : checkBlock 14 = true := by decide +kernel
 
-private theorem rows15 : checkBlock 15 = true := by decide +kernel
 
-private theorem rows16 : checkBlock 16 = true := by decide +kernel
 
-private theorem rows17 : checkBlock 17 = true := by decide +kernel
 
-private theorem rows18 : checkBlock 18 = true := by decide +kernel
 
-private theorem rows19 : checkBlock 19 = true := by decide +kernel
 
-private theorem rows20 : checkBlock 20 = true := by decide +kernel
 
-private theorem rows21 : checkBlock 21 = true := by decide +kernel
 
-private theorem rows22 : checkBlock 22 = true := by decide +kernel
 
-private theorem rows23 : checkBlock 23 = true := by decide +kernel
 
-private theorem rows24 : checkBlock 24 = true := by decide +kernel
 
-private theorem rows25 : checkBlock 25 = true := by decide +kernel
 
-private theorem rows26 : checkBlock 26 = true := by decide +kernel
 
-private theorem rows27 : checkBlock 27 = true := by decide +kernel
 
+set_option maxHeartbeats 400000000 in
 private theorem checked_block {i : ℕ} (hi : i < 28) : checkBlock i = true := by
-  interval_cases i
-  · exact rows00
-  · exact rows01
-  · exact rows02
-  · exact rows03
-  · exact rows04
-  · exact rows05
-  · exact rows06
-  · exact rows07
-  · exact rows08
-  · exact rows09
-  · exact rows10
-  · exact rows11
-  · exact rows12
-  · exact rows13
-  · exact rows14
-  · exact rows15
-  · exact rows16
-  · exact rows17
-  · exact rows18
-  · exact rows19
-  · exact rows20
-  · exact rows21
-  · exact rows22
-  · exact rows23
-  · exact rows24
-  · exact rows25
-  · exact rows26
-  · exact rows27
+  interval_cases i <;> decide +kernel
 
 /-- The prefix search accepts exactly the permitted terminal numerals and
 exhausts every branch for each possible digit sum. -/

@@ -138,58 +138,6 @@ theorem first_five_hundred (a : Pell.Solution₁ 3) (hx : a.x = 2) (hy : a.y = 1
   have bound : m < table.length := length_check.symm ▸ hm
   simpa only [Nat.zero_add] using scan_sound a hx hy table 0 m bound init
 
-/-- After the five hundred certified indices the smaller absolute value
-exceeds 10^571, and both Pell coordinates are nondecreasing. -/
-theorem tail_size (a : Solution₁ 3) (hx : a.x = 2) (hy : a.y = 1)
-    (m : ℕ) (hm : 500 ≤ m) : (10 : ℤ)^571 < (a^(m+1)).x * (a^m).y := by
-  have xp (i : ℕ) := x_pow_pos (a := a) (by omega) i
-  have yp (i : ℕ) : 0 ≤ (a^i).y := by
-    cases i with
-    | zero => simp
-    | succ i => exact (y_pow_succ_pos (a := a) (by omega) (by omega) i).le
-  have mx : Monotone (fun i : ℕ => (a^i).x) := by
-    apply monotone_nat_of_le_succ
-    intro i
-    simp only [pow_succ, x_mul, hx, hy]
-    linarith [yp i, xp i]
-  have my : Monotone (fun i : ℕ => (a^i).y) := by
-    apply monotone_nat_of_le_succ
-    intro i
-    simp only [pow_succ, y_mul, hx, hy]
-    linarith [yp i, xp i]
-  have g : a = Solution₁.mk (d := 3) 2 1 (by decide) := Solution₁.ext hx hy
-  have start : (10 : ℤ)^571 < (a^501).x * (a^500).y := by
-    rw [g]
-    set_option maxRecDepth 8192 in decide +kernel
-  exact start.trans_le (mul_le_mul (mx (show 501 ≤ m+1 by omega)) (my hm) (yp 500) (xp _).le)
-
-/-- The three exceptions exhaust all powerful-away-from-three candidates
-of absolute value at most 10^571 in the square branch. -/
-theorem bounded_classification {k : ℤ} {u : ℕ} (small : |k| ≤ 10^571)
-    (square : 3*k^2 - 3*k + 1 = (u : ℤ)^2)
-    (powerful : ∀ p : ℕ, p.Prime → p ≠ 3 → (p : ℤ) ∣ k → (p : ℤ)^2 ∣ k) :
-    k = 0 ∨ k = 1 ∨ k = 8 := by
-  let a := Solution₁.mk (d := 3) 2 1 (by decide)
-  obtain ⟨m, branches⟩ := OMA.R_mo_432432_R1_H2_R1.parametrization a rfl rfl square
-  have index : m < 500 := by
-    by_contra h
-    have low := tail_size a rfl rfl m (Nat.le_of_not_lt h)
-    have det := OMA.R_mo_432432_R1_H2_R1.adjacent a rfl rfl m
-    have pos := le_abs_self k
-    have neg := le_abs_self (-k)
-    rw [abs_neg] at neg
-    rcases branches with eq | eq <;> omega
-  obtain ⟨pos,neg⟩ := first_five_hundred a rfl rfl m index
-  have result : explained k := by
-    rcases branches with rfl | rfl
-    · exact pos
-    · exact neg
-  rcases result with zero | one | eight | ⟨p,prime,other,div,once⟩
-  · exact Or.inl zero
-  · exact Or.inr (Or.inl one)
-  · exact Or.inr (Or.inr eight)
-  · exact (once (powerful p prime other div)).elim
-
 end OMA.HexPellTable
 
 theorem OMA.solution : OMA.R_mo_432432_R1_H2_R1.H1 := by

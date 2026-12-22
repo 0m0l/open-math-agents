@@ -1,52 +1,18 @@
 import OMAStatements.S_mo_307184
 import Mathlib
-
-open MeasureTheory Set Filter
-
-noncomputable section
+open MeasureTheory Filter
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_307184.main) := by
   intro H
-  let P : Measure ℝ := volume.restrict (Icc 0 1)
-  haveI : IsProbabilityMeasure P := ⟨by simp [P, Real.volume_Icc]⟩
-  let M : ℝ → Icc (0 : ℝ) 1 → (Fin 1 → ℝ) → ℝ := fun ω _ x => if x 0 = ω then 1 else 0
-  have hm (x : Fin 1 → ℝ) : Measurable (fun z : ℝ × Icc (0 : ℝ) 1 => M z.1 z.2 x) := by
-    have h : MeasurableSet {z : ℝ × Icc (0 : ℝ) 1 | x 0 = z.1} := measurableSet_eq_fun measurable_const measurable_fst
-    exact Measurable.ite h measurable_const measurable_const
-  have HH := H P 1 (by norm_num) 1 0 1 (by norm_num) (by norm_num) M hm
-  dsimp only at HH
-  specialize HH (by
-    intro p hp
-    refine ⟨1, by norm_num, ?_⟩
-    intro x y θ ϑ hθ hϑ
-    let e : Fin 1 → ℝ := fun j => if j = 0 then 1 else 0
-    have avoid (a : ℝ) : ∀ᵐ ω ∂P, a ≠ ω := by
-      rw [ae_iff]
-      have he : {ω : ℝ | ¬ a ≠ ω} = {a} := by ext ω; simp [eq_comm]
-      rw [he]
-      simp [P]
-    have hz : (fun ω => ⨆ t : Icc (0 : ℝ) 1, ENNReal.ofReal
-      (|((M ω t (x + θ • e) - M ω t x) / θ) - ((M ω t (y + ϑ • e) - M ω t y) / ϑ)| ^ p)) =ᵐ[P] fun _ => 0 := by
-      filter_upwards [avoid ((x + θ • e) 0), avoid (x 0), avoid ((y + ϑ • e) 0), avoid (y 0)] with ω ha hb hc hd
-      have hha : x 0 + θ * e 0 ≠ ω := by simpa using ha
-      have hhc : y 0 + ϑ * e 0 ≠ ω := by simpa using hc
-      simp [M, hha, hb, hhc, hd, Real.zero_rpow (by linarith : p ≠ 0)]
-    change (∫⁻ ω, (⨆ t : Icc (0 : ℝ) 1, ENNReal.ofReal
-      (|((M ω t (x + θ • e) - M ω t x) / θ) - ((M ω t (y + ϑ • e) - M ω t y) / ϑ)| ^ p)) ∂P) ≤ _
-    rw [lintegral_congr_ae hz, lintegral_zero]
-    exact bot_le)
-  have hfalse : ∀ᵐ ω ∂P, False := by
-    filter_upwards [HH] with ω hω
-    have hc := (hω ⟨0, by norm_num⟩ (fun _ => ω)).continuousAt
-    have hn : ∀ᶠ h : ℝ in nhds (0 : ℝ), M ω ⟨0, by norm_num⟩ ((fun _ : Fin 1 => ω) + h • (fun j : Fin 1 => if j = 0 then 1 else 0)) ∈ Set.Ioo (1/2 : ℝ) 2 := by
-      apply hc
-      apply Ioo_mem_nhds <;> norm_num [M]
-    have hn' : ∀ᶠ h : ℝ in nhds (0 : ℝ), h = 0 := by
-      filter_upwards [hn] with h hh
-      by_contra hne
-      have hh' : ω + h ≠ ω := by intro he; apply hne; linarith
-      norm_num [M, hh'] at hh
-    have hs : ({0} : Set ℝ) ∈ nhds (0 : ℝ) := hn'
-    have hi : (0 : ℝ) ∈ interior ({0} : Set ℝ) := mem_interior_iff_mem_nhds.mpr hs
-    simpa using hi
-  simpa [ae_iff] using hfalse
+  have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  have := H (volume.restrict (Set.Icc 0 1)) 1 one_pos 1 0 1 one_pos le_rfl (fun ω _ x => if x 0 = ω then 1 else 0)
+    (fun x => Measurable.ite (measurableSet_eq_fun measurable_const measurable_fst) measurable_const measurable_const)
+    fun p hp => ⟨1, one_pos, fun x y θ ϑ _ _ => (le_of_eq ((lintegral_congr_ae ((measure_eq_zero_iff_ae_notMem.1
+      ((Set.toFinite {x 0 + θ, x 0, y 0 + ϑ, y 0}).measure_zero _)).mono fun ω hω => ?_)).trans lintegral_zero)).trans bot_le⟩
+  · obtain ⟨ω, h⟩ := this.exists
+    have := ((h ⟨0, by simp⟩ fun _ => ω).continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {(0 : ℝ)}ᶜ)))
+    simp at this
+    exact one_ne_zero (tendsto_nhds_unique this (tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono fun h hh => (if_neg (Set.mem_compl_singleton_iff.1 hh)).symm)))
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hω
+  obtain ⟨a, b, c, d⟩ := hω
+  simp [Ne.symm a, Ne.symm b, Ne.symm c, Ne.symm d, Real.zero_rpow (by linarith : p ≠ 0)]

@@ -6,36 +6,16 @@ namespace OMAa327263
 open OMA.S_oeis_a327263
 
 lemma U_ee (s t : ℕ) : U 3 (2 * s) (2 * t) = 6 * (s * t) := by
-  have h1 : (2 * s) % 2 = 0 := by omega
-  have h2 : (2 * t) % 2 = 0 := by omega
-  have h3 : (2 * s) / 2 = s := by omega
-  have h4 : (2 * t) / 2 = t := by omega
-  simp [U, offset, h1, h2, h3, h4]; ring
+  simp [U, offset]; ring
 
 lemma U_eo (s t : ℕ) : U 3 (2 * s) (2 * t + 1) = 6 * (s * t) + 2 * s := by
-  have h1 : (2 * s) % 2 = 0 := by omega
-  have h2 : (2 * t + 1) % 2 = 1 := by omega
-  have h3 : (2 * s) / 2 = s := by omega
-  have h4 : (2 * t + 1) / 2 = t := by omega
-  simp [U, offset, h1, h2, h3, h4]; ring
+  simp [U, offset, Nat.mul_add_div]; ring
 
 lemma U_oe (s t : ℕ) : U 3 (2 * s + 1) (2 * t) = 6 * (s * t) + 2 * t := by
-  have h1 : (2 * s + 1) % 2 = 1 := by omega
-  have h2 : (2 * t) % 2 = 0 := by omega
-  have h3 : (2 * s + 1) / 2 = s := by omega
-  have h4 : (2 * t) / 2 = t := by omega
-  simp [U, offset, h1, h2, h3, h4]; ring
+  simp [U, offset, Nat.mul_add_div]; ring
 
 lemma U_oo (s t : ℕ) : U 3 (2 * s + 1) (2 * t + 1) = 6 * (s * t) + 2 * s + 2 * t + 1 := by
-  have h1 : (2 * s + 1) % 2 = 1 := by omega
-  have h2 : (2 * t + 1) % 2 = 1 := by omega
-  have h3 : (2 * s + 1) / 2 = s := by omega
-  have h4 : (2 * t + 1) / 2 = t := by omega
-  unfold U offset
-  rw [if_neg (show ¬ ((2 * s + 1) % 2 = 0) by omega),
-    if_neg (show ¬ ((2 * t + 1) % 2 = 0) by omega), h3, h4]
-  have e : 2 * 3 * s * t = 6 * (s * t) := by ring
-  omega
+  simp [U, offset, Nat.mul_add_div]; ring
 
 end OMAa327263
 

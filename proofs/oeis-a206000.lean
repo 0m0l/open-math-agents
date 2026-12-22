@@ -363,107 +363,25 @@ abbrev Bivariate := PowerSeries Series
 
 def geom : Series := mk 1
 def plusInv : Series := invOfUnit (1+X) 1
-def evenGeom : Series := expand 2 (by decide) geom
 
 theorem geom_inverse : geom*(1-X) = 1 := mk_one_mul_one_sub_eq_one ℚ
 
-theorem plus_inverse : (1+X)*plusInv = 1 :=
-  mul_invOfUnit _ _ (by simp)
 
-theorem even_inverse : evenGeom*(1-X^2) = 1 := by
-  have h := congrArg (expand 2 (by decide) (R := ℚ)) geom_inverse
-  simpa [evenGeom,expand_X] using h
 
-theorem cancellation : geom*plusInv = evenGeom := by
-  calc geom*plusInv = (geom*plusInv)*(evenGeom*(1-X^2)) := by rw [even_inverse,mul_one]
-       _ = (geom*(1-X))*((1+X)*plusInv)*evenGeom := by ring
-       _ = evenGeom := by rw [geom_inverse,plus_inverse,one_mul,one_mul]
 
-def Nonnegative (P : Series) := ∀ n, 0 ≤ coeff n P
 
-theorem mul_nonnegative {P Q : Series} (hP : Nonnegative P) (hQ : Nonnegative Q) :
-    Nonnegative (P*Q) := by
-  intro n
-  rw [coeff_mul]
-  exact Finset.sum_nonneg (fun i _ ↦ mul_nonneg (hP i.1) (hQ i.2))
 
-theorem pow_nonnegative {P : Series} (hP : Nonnegative P) (k : ℕ) :
-    Nonnegative (P^k) := by
-  induction k with
-  | zero => intro n; simp [coeff_one]; split <;> norm_num
-  | succ k ih => simpa [pow_succ] using mul_nonnegative ih hP
 
-theorem geom_nonnegative : Nonnegative geom := by intro n; simp [geom]
 
-theorem even_nonnegative : Nonnegative evenGeom := by
-  intro n
-  rw [evenGeom,coeff_expand]
-  split <;> simp [geom]
-
-/-- Coefficients of `(1-x)⁻ᵏ/(1+x-ux)` in the outer variable `u`. -/
 def kernel (k : ℕ) : Bivariate :=
   mk fun j ↦ (geom^k * plusInv^(j+1))*(X:Series)^j
 
-theorem kernel_equation (k : ℕ) :
-    (C (1+(X:Series)) - X*C (X:Series))*kernel k = C (geom^k) := by
-  apply PowerSeries.ext
-  intro j
-  rw [sub_mul,mul_assoc,map_sub,coeff_C_mul]
-  cases j with
-  | zero =>
-    simp only [sub_zero,kernel,coeff_mk,zero_add,pow_one,pow_zero,mul_one,
-      coeff_zero_eq_constantCoeff_apply,constantCoeff_C,map_mul,constantCoeff_X,zero_mul]
-    calc (1+X)*(geom^k*plusInv) = geom^k*((1+X)*plusInv) := by ring
-         _ = geom^k := by rw [plus_inverse,mul_one]
-  | succ j =>
-    rw [coeff_succ_X_mul,coeff_C_mul]
-    simp only [kernel,coeff_mk,coeff_C,Nat.succ_ne_zero,if_false]
-    apply sub_eq_zero.mpr
-    rw [show plusInv^(j+1+1)=plusInv^(j+1)*plusInv by rw [pow_succ],
-      show (X:Series)^(j+1)=X^j*X by rw [pow_succ]]
-    calc (1+X) * (geom^k*(plusInv^(j+1)*plusInv)*(X^j*X)) =
-             ((1+X)*plusInv)*(X*(geom^k*plusInv^(j+1)*X^j)) := by ring
-         _ = _ := by rw [plus_inverse,one_mul]
 
-theorem cancelled_coefficient (k j : ℕ) (hj : j<k) :
-    coeff j (kernel k) = (geom^(k-(j+1))*evenGeom^(j+1))*(X:Series)^j := by
-  rw [kernel,coeff_mk,←cancellation,mul_pow]
-  apply congrArg (· * (X:Series)^j)
-  rw [←mul_assoc,←pow_add,Nat.sub_add_cancel (by omega : j+1≤k)]
 
-theorem vanishes_above_degree (k n j : ℕ) (hj : n<j) :
-    coeff n (coeff j (kernel k)) = 0 := by
-  rw [kernel,coeff_mk,coeff_mul_X_pow',if_neg (by omega)]
 
-/-- The first `k` inner coefficients are polynomials in the outer variable with
-nonnegative rational coefficients. -/
-theorem triangular_nonnegative (k n j : ℕ) (hn : n<k) :
-    0 ≤ coeff n (coeff j (kernel k)) := by
-  by_cases hj : j≤n
-  · rw [cancelled_coefficient k j (by omega),coeff_mul_X_pow',if_pos hj]
-    exact mul_nonnegative (pow_nonnegative geom_nonnegative _) (pow_nonnegative even_nonnegative _) _
-  · rw [vanishes_above_degree k n j (by omega)]
 
-/-- The polynomial `G_k(u) = [x^(k-1)] (1-x)^(-k)/(1+x-ux)`. -/
-def lagrangePolynomial (k : ℕ) : Polynomial ℚ :=
-  trunc k (mk fun j ↦ coeff (k-1) (coeff j (kernel k)))
 
-theorem polynomial_coefficient {k : ℕ} (hk : 0<k) (j : ℕ) :
-    (lagrangePolynomial k).coeff j = coeff (k-1) (coeff j (kernel k)) := by
-  rw [lagrangePolynomial,PowerSeries.coeff_trunc,coeff_mk]
-  split
-  · rfl
-  · exact (vanishes_above_degree k (k-1) j (by omega)).symm
 
-theorem polynomial_coefficient_nonnegative {k : ℕ} (hk : 0<k) (j : ℕ) :
-    0 ≤ (lagrangePolynomial k).coeff j := by
-  rw [polynomial_coefficient hk]
-  exact triangular_nonnegative k (k-1) j (by omega)
-
-theorem full_inverse (k : ℕ) :
-    C ((1-(X:Series))^k)*(C (1+(X:Series))-X*C (X:Series))*kernel k = 1 := by
-  rw [mul_assoc,kernel_equation,←map_mul,←mul_pow,mul_comm (1-(X:Series)),
-    geom_inverse,one_pow,map_one]
 
 
 end PartialThetaLagrangeKernel
@@ -496,52 +414,19 @@ theorem geom2_eq_invOfUnit : geom2 = invOfUnit t 1 := by
        _ = (t*geom2)*invOfUnit t 1 := by ring
        _ = _ := by rw [geom2_inverse,one_mul]
 
-theorem coeff_geom2 (n : ℕ) : coeff n geom2 = (2:ℚ)^n := by simp [geom2,coeff_rescale,geom]
 
 theorem coeff_geom2_sq (n : ℕ) : coeff n (geom2^2) = (2:ℚ)^n*(n+1) := by
   rw [geom2,←map_pow,coeff_rescale,geom,mk_one_pow_eq_mk_choose_add ℚ 1,coeff_mk]
   simp [Nat.add_comm]
 
-theorem geom2_nonnegative : Nonnegative geom2 := fun n ↦ (coeff_geom2 n).symm ▸ (by positivity)
 
-private theorem FormalWeight_nonneg_Xpow (k : ℕ) : Nonnegative (X^k) := by
-  intro n
-  rw [coeff_X_pow]
-  split <;> norm_num
 
-private theorem FormalWeight_nonneg_one_add {A : Series} (h : Nonnegative A) : Nonnegative (1+A) := by
-  intro n
-  rw [map_add,coeff_one]
-  split <;> linarith [h n]
 
-theorem W_expansion : W = 1 + X*geom2 := by
-  calc W = t*geom2 + X*geom2 := by unfold W t; ring
-       _ = _ := by rw [geom2_inverse]
 
-theorem W_nonnegative : Nonnegative W := by
-  rw [W_expansion]
-  exact FormalWeight_nonneg_one_add (mul_nonnegative (by simpa using FormalWeight_nonneg_Xpow 1) geom2_nonnegative)
 
-theorem t_W_sq : t*W^2 = 1+X^2*geom2 := by
-  calc t*W^2 = (t*geom2)*(1-X)^2*geom2 := by unfold W; ring
-       _ = (t+X^2)*geom2 := by rw [geom2_inverse]; unfold t; ring
-       _ = _ := by rw [add_mul,geom2_inverse]
 
-theorem t_W_pow_nonnegative (k : ℕ) (hk : 2 ≤ k) : Nonnegative (t*W^k) := by
-  have power : W^k = W^2*W^(k-2) := by rw [←pow_add]; congr 1; omega
-  rw [power,←mul_assoc,t_W_sq]
-  exact mul_nonnegative (FormalWeight_nonneg_one_add (mul_nonnegative (FormalWeight_nonneg_Xpow 2) geom2_nonnegative))
-    (pow_nonnegative W_nonnegative _)
 
-theorem t_sq_W_double_nonnegative (k : ℕ) (hk : 2 ≤ k) : Nonnegative (t^2*W^(2*k)) := by
-  rw [Nat.mul_comm 2 k,pow_mul,←mul_pow]
-  exact pow_nonnegative (t_W_pow_nonnegative k hk) 2
 
-theorem K_nonnegative : Nonnegative K :=
-  mul_nonnegative (FormalWeight_nonneg_Xpow _) (pow_nonnegative geom_nonnegative 2)
-
-/-- The first unsigned and second signed Lagrange terms use the same exact
-denominator cancellation. -/
 theorem first_weight : t*W^2*K = X^4*geom2 := by
   calc t*W^2*K = (t*geom2)*(geom*(1-X))^2*X^4*geom2 := by unfold W K; ring
        _ = _ := by rw [geom2_inverse,geom_inverse]; ring
@@ -550,8 +435,6 @@ theorem second_weight : t^2*W^4*K^2 = X^8*geom2^2 := by
   calc t^2*W^4*K^2 = (t*W^2*K)^2 := by ring
        _ = _ := by rw [first_weight]; ring
 
-theorem first_weight_coeff (d : ℕ) : coeff (d+4) (t*W^2*K) = (2:ℚ)^d := by
-  rw [first_weight,coeff_X_pow_mul,coeff_geom2]
 
 theorem second_weight_coeff (d : ℕ) :
     coeff (d+8) (C (1/2:ℚ)*((1+2*X)*(t^2*W^4*K^2))) = (2:ℚ)^d*(2*d+1)/2 := by
@@ -829,61 +712,9 @@ namespace PartialThetaBallotDerivative
 open PowerSeries
 variable {R : Type*} [CommRing R]
 
-theorem derivative_identity (P : PowerSeries R) (hP : P-P^2=X) :
-    derivative R P = 1+(P*derivative R P+P*derivative R P) := by
-  have hd := congrArg (derivative R) hP
-  simp only [map_sub,pow_two,Derivation.leibniz,smul_eq_mul,derivative_X] at hd
-  linear_combination hd
 
-theorem ballot_step (P : PowerSeries R) (hP : P-P^2=X) (k j : ℕ) :
-    coeff (k+1) (P^(j+1)*derivative R P) =
-      coeff (k+1) (P^(j+2)*derivative R P) + coeff k (P^j*derivative R P) := by
-  have eq : P^(j+1)*derivative R P =
-      P^(j+2)*derivative R P+X*(P^j*derivative R P) := by
-    rw [show P^(j+2)=P^j*P^2 by rw [pow_add],pow_succ]
-    linear_combination (P^j*derivative R P)*hP
-  simpa [coeff_succ_X_mul] using congrArg (coeff (k+1)) eq
 
-theorem ballot_zero_of_lt (P : PowerSeries R) (h0 : constantCoeff P=0) (k j : ℕ) (hj : k<j) :
-    coeff k (P^j*derivative R P) = 0 := by
-  obtain ⟨Q,hQ⟩ := X_dvd_iff.mpr h0
-  have hp : P^j=(X:PowerSeries R)^j*Q^j := by rw [hQ,mul_pow]
-  rw [hp,mul_assoc,coeff_X_pow_mul',if_neg (by omega)]
 
-theorem ballot_coefficient (P : PowerSeries R) (hP : P-P^2=X) (h0 : constantCoeff P=0) :
-    ∀ k j : ℕ, j≤k → coeff k (P^j*derivative R P) = ((2*k-j).choose k : R) := by
-  have hd := derivative_identity P hP
-  intro k
-  induction k with
-  | zero =>
-    intro j hj
-    have hz : j=0 := by omega
-    subst j
-    have hdz := congrArg (constantCoeff (R:=R)) hd
-    simpa [h0] using hdz
-  | succ k ih =>
-    have positive (j : ℕ) (hj : j≤k) : coeff (k+1) (P^(j+1)*derivative R P) =
-        ((2*(k+1)-(j+1)).choose (k+1) : R) := by
-      induction hj using Nat.decreasingInduction with
-      | self =>
-        rw [ballot_step P hP,ballot_zero_of_lt P h0 _ _ (by omega),zero_add,ih k (by omega)]
-        rw [show 2*k-k=k by omega,show 2*(k+1)-(k+1)=k+1 by omega]
-        simp
-      | of_succ j hj inner =>
-        rw [ballot_step P hP,inner,ih j (by omega)]
-        have hs : 2*(k+1)-(j+1)=(2*k-j)+1 := by omega
-        have hp : 2*(k+1)-(j+1+1)=2*k-j := by omega
-        rw [hp,hs,Nat.choose_succ_succ',Nat.cast_add,add_comm]
-    rintro (_|j) hj
-    · have hdz := congrArg (coeff (R:=R) (k+1)) hd
-      simp only [map_add,coeff_one,Nat.succ_ne_zero,if_false,zero_add] at hdz
-      have one_case := positive 0 (by omega)
-      simp only [zero_add,pow_one] at one_case
-      rw [one_case] at hdz
-      rw [pow_zero,one_mul,hdz,Nat.sub_zero,
-        show 2*(k+1)=(2*k+1)+1 by omega,Nat.choose_succ_succ',Nat.cast_add,Nat.choose_symm_half]
-      simp [Nat.choose_symm_half]
-    · exact positive j (by omega)
 
 
 end PartialThetaBallotDerivative
@@ -901,47 +732,7 @@ namespace PartialThetaBallotDerivative
 open PowerSeries Finset
 variable {R : Type*} [CommRing R]
 
-theorem inverse_weighted_sum (P D : PowerSeries R) (h0 : constantCoeff P=0)
-    (t : R) (k : ℕ) :
-    coeff k (invOfUnit (1+C t*P) 1*D) =
-      ∑ j ∈ range (k+1), (-t)^j*coeff k (P^j*D) := by
-  let z := C (-t)*P
-  let J := invOfUnit (1+C t*P) 1
-  have hz : constantCoeff z = 0 := by simp [z,h0]
-  have hi : (1-z)*J = 1 := by
-    have hz' : 1-z=1+C t*P := by simp [z]
-    rw [hz']
-    apply mul_invOfUnit
-    simp [h0]
-  have hj : J = (∑ j ∈ range (k+1), z^j) + z^(k+1)*J := by
-    calc J = ((∑ j ∈ range (k+1), z^j)*(1-z) + z^(k+1))*J := by
-              rw [geom_sum_mul_neg]; ring
-         _ = _ := by rw [add_mul,mul_assoc,hi,mul_one]
-  have hv : coeff k (z^(k+1)*(J*D))=0 := by
-    obtain ⟨Q,hQ⟩ := X_dvd_iff.mpr hz
-    have hpow : z^(k+1)=(X:PowerSeries R)^(k+1)*Q^(k+1) := by rw [hQ,mul_pow]
-    rw [hpow,mul_assoc,coeff_X_pow_mul',if_neg (by omega)]
-  change coeff k (J*D) = _
-  calc coeff k (J*D) = coeff k (((∑ j ∈ range (k+1), z^j)+z^(k+1)*J)*D) :=
-          congrArg (fun B ↦ coeff k (B*D)) hj
-       _ = ∑ j ∈ range (k+1), (-t)^j*coeff k (P^j*D) := by
-          rw [add_mul,map_add,mul_assoc,hv,add_zero,Finset.sum_mul,map_sum]
-          apply Finset.sum_congr rfl
-          intro j hj'
-          dsimp [z]
-          rw [mul_pow,←map_pow,mul_assoc,coeff_C_mul]
 
-theorem signed_logarithmic_derivative (P : PowerSeries R) (hP : P-P^2=X)
-    (h0 : constantCoeff P=0) (t : R) (k : ℕ) :
-    coeff k (invOfUnit (1+C t*P) 1 * derivative R (1+C t*P)) =
-      t*(∑ j ∈ range (k+1), (-t)^j*((2*k-j).choose k : R)) := by
-  have hd : derivative R (1+C t*P)=C t*derivative R P := by
-    simp [Derivation.leibniz,smul_eq_mul]
-  rw [hd,←mul_assoc,mul_comm _ (C t),mul_assoc,coeff_C_mul,inverse_weighted_sum P _ h0]
-  apply congrArg (t * ·)
-  apply Finset.sum_congr rfl
-  intro j hj
-  rw [ballot_coefficient P hP h0 k j (by simpa using hj)]
 
 
 end PartialThetaBallotDerivative
@@ -985,13 +776,6 @@ theorem logOf_derivative (B : PowerSeries R) (h0 : constantCoeff B=1) :
   rw [logOf_eq,derivative_subst hs,heq]
   simp
 
-theorem signed_log_coefficient (P : PowerSeries R) (hP : P-P^2=X)
-    (h0 : constantCoeff P=0) (t : R) (k : ℕ) :
-    ((k:R)+1) * coeff (k+1) (logOf (1+C t*P)) =
-      t*(∑ j ∈ range (k+1), (-t)^j*((2*k-j).choose k : R)) := by
-  have eq := signed_logarithmic_derivative P hP h0 t k
-  rw [←logOf_derivative _ (by simp [h0]),coeff_derivative] at eq
-  simpa [mul_comm] using eq
 
 
 end PartialThetaBallotDerivative
@@ -1067,16 +851,6 @@ theorem second_remainder (t M : Series) (h0 : constantCoeff M=0)
   rw [map_sub,map_sub,mul_assoc (C _),coeff_C_mul]
   linarith
 
-/-- Dropping every term of degree at least two in the Mercator argument also
-gives a coefficientwise lower bound. -/
-theorem first_remainder (t M : Series) (h0 : constantCoeff M=0)
-    (hM : Nonneg M) (htM : Nonneg (t*M)) :
-    Nonneg (t*(-logOf (1-M)) - t*M) := by
-  have sq : Nonneg (C (1/2:ℚ)*t*M^2) := by
-    intro n
-    rw [mul_assoc (C _),coeff_C_mul]
-    exact mul_nonneg (by norm_num) (Mercator_weighted_power_nonneg t M hM htM 1 n)
-  simpa only [sub_add_cancel] using nonneg_add (second_remainder t M h0 hM htM) sq
 
 
 end PartialThetaMercator
@@ -1161,28 +935,7 @@ theorem signed_growth_threshold {n : ℕ} (hn : 32 ≤ n) :
   calc (32 : ℚ) = 2^5 := by norm_num
        _ ≤ 2^n := pow_le_pow_right₀ (by norm_num) hfive
 
-/-- For the unsigned logarithm, the first Catalan term supplies `2^n/16`.
-The remaining terms on the right are exactly the contribution from `log W`. -/
-theorem unsigned_scalar_threshold {n b : ℚ} (hn : 50 ≤ n) (hb : 0 ≤ b) :
-    3*b/n ≤ b/16 + (b-1)/n - 2*(b/2-1)/(n-1) := by
-  have hpos : 0 < n := by linarith
-  have hpred : 0 < n-1 := by linarith
-  have marg : 3 ≤ n/16 - 1/(n-1) := by
-    have hsmall : 1/(n-1) ≤ 1/8 := (div_le_iff₀ hpred).mpr (by linarith)
-    linarith
-  have hm := mul_le_mul_of_nonneg_left marg hb
-  have hid : n*(b/16 + (b-1)/n - 2*(b/2-1)/(n-1)) =
-      b*(n/16 - 1/(n-1)) + (n+1)/(n-1) := by
-    field_simp
-    ring
-  have hgood : 0 ≤ (n+1)/(n-1) := div_nonneg (by linarith) hpred.le
-  apply (div_le_iff₀ hpos).mpr
-  linarith
 
-theorem unsigned_growth_threshold {n : ℕ} (hn : 50 ≤ n) :
-    3*(2:ℚ)^n/n ≤ (2:ℚ)^n/16 + ((2:ℚ)^n-1)/n -
-      2*((2:ℚ)^n/2-1)/((n:ℚ)-1) :=
-  unsigned_scalar_threshold (by exact_mod_cast hn) (by positivity)
 
 
 end PartialThetaSignedGrowth
@@ -2051,21 +1804,12 @@ open PowerSeries PartialThetaFerrers PartialThetaHeine
 
 namespace RegisteredPartialTheta
 
-/-- Either registered root definition implies the full Ferrers fixed point. -/
-theorem a205999_ferrers {T : Series} (h : OMA.S_oeis_a206000.IsLeadingRoot T) :
-    IsFerrersFixedPoint T := leading_root_ferrers h
 
-theorem a206000_ferrers {T : Series} (h : OMA.S_oeis_a206000.IsLeadingRoot T) :
-    IsFerrersFixedPoint T := leading_root_ferrers h
-
-/-- Extract the quadratic and the nonnegative degree-four correction directly from the native root. -/
 theorem registered_structure {T : Series} (h : OMA.S_oeis_a206000.IsLeadingRoot T) :
     constantCoeff T=1 ∧ Nonneg T ∧
     ∃ D : Series, constantCoeff D=0 ∧ (1-X*geom X)*T=1+T^2*D ∧
       ∀ n, coeff n ((X : Series)^4) ≤ coeff n ((1-X)^2*D) := leading_root_structure h
 
-theorem registered_reciprocal_coeff {T : Series} (h : OMA.S_oeis_a206000.IsLeadingRoot T) (n : ℕ) :
-    1 ≤ coeff (n+1) (1-invOfUnit T 1) := positive_reciprocal_coeff h n
 
 
 end RegisteredPartialTheta
@@ -2474,9 +2218,6 @@ def hasMargin (f : ℕ → ℤ) (m : ℕ) :=
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-private theorem FiniteCertificate_margin_a_check : ∀ m : Fin 49, 9 ≤ m.val → hasMargin g m := by
-  unfold hasMargin
-  decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
@@ -2486,8 +2227,6 @@ private theorem FiniteCertificate_margin_b_check : ∀ m : Fin 31, 12 ≤ m.val 
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
-theorem margin_a (m : ℕ) (lo : 9 ≤ m) (hi : m ≤ 48) : hasMargin g m :=
-  FiniteCertificate_margin_a_check ⟨m, by omega⟩ lo
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 10000000 in
@@ -2516,19 +2255,6 @@ theorem ghost_prefix (A : PowerSeries ℚ) (ha : FiniteRoot.RootThrough 49 A) :
     (fun n hn ↦ (series_products n hn).2.1)
     (fun n hn ↦ (series_products n hn).2.2)
 
-/-- The finite portion of the registered principal-term bound for A205999. -/
-theorem finite_a205999 (A : PowerSeries ℚ) (ha : OMA.S_oeis_a206000.IsLeadingRoot A)
-    (m : ℕ) (lo : 9 ≤ m) (hi : m ≤ 48) :
-    let g := fun n : ℕ ↦ coeff n (invOfUnit A 1 * (X * derivative ℚ A))
-    3*(m:ℚ)*(2:ℚ)^(m+1) ≤ (m:ℚ)*g (m+1) - 2*((m:ℚ)+1)*g m := by
-  change _ ≤ (m:ℚ)*FiniteCertificate_ghost A (m+1) - 2*((m:ℚ)+1)*FiniteCertificate_ghost A m
-  have vals := (ghost_prefix A (fun n _ ↦ ha n)).1
-  rw [vals _ (by omega), vals _ (by omega)]
-  have hm := FiniteEulerData.margin_a m lo hi
-  unfold FiniteEulerData.hasMargin at hm
-  exact_mod_cast hm
-
-/-- The finite portion of the registered principal-term bound for A206000. -/
 theorem finite_a206000 (A : PowerSeries ℚ) (ha : OMA.S_oeis_a206000.IsLeadingRoot A)
     (m : ℕ) (lo : 12 ≤ m) (hi : m ≤ 30) :
     let B := 2-invOfUnit A 1
@@ -3037,17 +2763,6 @@ theorem common_envelope (T : PowerSeries ℚ) (root : OMA.S_oeis_a206000.IsLeadi
       exact_mod_cast hi
   exact ⟨by simpa only [abs_of_nonneg (hg n)] using upper, (dom n).trans upper⟩
 
-theorem common_envelope_real (T : PowerSeries ℚ) (root : OMA.S_oeis_a206000.IsLeadingRoot T)
-    (t0 : constantCoeff T=1) (ht : ∀ n, 0 ≤ coeff n T)
-    (hS : ∀ n, 0 ≤ coeff n (1-invOfUnit T 1))
-    (weight : ∀ n, (coeff (R:=ℚ) n T : ℝ)*(3/10:ℝ)^n ≤ 2) (n : ℕ) (hn : 0<n) :
-    |coeff n (logDerivative T)| ≤ (4:ℚ)^(n-1) ∧
-    |coeff n (logDerivative (2-invOfUnit T 1))| ≤ (4:ℚ)^(n-1) := by
-  apply common_envelope T root t0 ht hS _ n hn
-  intro j
-  apply (Rat.cast_le (K:=ℝ)).mp
-  push_cast
-  exact weight j
 
 
 end PartialThetaEnvelope
@@ -3073,15 +2788,6 @@ theorem registered_envelope (T : PowerSeries ℚ) (root : OMA.S_oeis_a206000.IsL
   | succ j =>
     exact (by norm_num : (0:ℚ) ≤ 1).trans (PartialThetaHeine.positive_reciprocal_coeff root j)
 
-theorem registered_envelope_real (T : PowerSeries ℚ) (root : OMA.S_oeis_a206000.IsLeadingRoot T)
-    (weight : ∀ n, (coeff (R:=ℚ) n T : ℝ)*(3/10:ℝ)^n ≤ 2) (n : ℕ) (hn : 0<n) :
-    |coeff n (logDerivative T)| ≤ (4:ℚ)^(n-1) ∧
-    |coeff n (logDerivative (2-invOfUnit T 1))| ≤ (4:ℚ)^(n-1) := by
-  apply registered_envelope T root _ n hn
-  intro j
-  apply (Rat.cast_le (K:=ℝ)).mp
-  push_cast
-  exact weight j
 
 
 end PartialThetaEnvelope
@@ -3230,10 +2936,6 @@ theorem common_from_native_root (T : PowerSeries ℚ) (root : OMA.S_oeis_a206000
   registered_envelope T root
     (PartialThetaTruncatedMass.fixed_point_coeff (PartialThetaHeine.leading_root_ferrers root)) n hn
 
-theorem a205999_H2 (T : PowerSeries ℚ) (root : OMA.S_oeis_a206000.IsLeadingRoot T)
-    (n : ℕ) (hn : 0 < n) :
-    |coeff n (invOfUnit T 1 * (X * derivative ℚ T))| ≤ (4:ℚ)^(n-1) :=
-  (common_from_native_root T root n hn).1
 
 theorem a206000_H2 (T : PowerSeries ℚ) (root : OMA.S_oeis_a206000.IsLeadingRoot T)
     (n : ℕ) (hn : 0 < n) :

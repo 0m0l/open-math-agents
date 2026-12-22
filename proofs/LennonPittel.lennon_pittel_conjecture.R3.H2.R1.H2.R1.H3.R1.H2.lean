@@ -65,12 +65,6 @@ open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal StepD
 namespace StepD
 variable {n : ℕ}
-private def maleSpouseScore (x : ScoreProfile n) (μ : Matching n) (i : Fin n) : ℝ :=
-  x (.inl i) (μ i)
-private def femaleSpouseScore (x : ScoreProfile n) (μ : Matching n) (j : Fin n) : ℝ :=
-  x (.inr j) (μ.symm j)
-private def femaleSpouseTotal (x : ScoreProfile n) (μ : Matching n) : ℝ :=
-  ∑ j, femaleSpouseScore x μ j
 end StepD
 end
 
@@ -117,8 +111,6 @@ private abbrev DiagonalScorePairs (n : ℕ) := {q : ScorePairIndex n // q.1 = q.
 
 
 
-private def diagonalPairAt {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) : ℝ × ℝ :=
-  d ⟨(i,i), rfl⟩
 end StepD
 end
 
@@ -301,7 +293,6 @@ open scoped BigOperators ENNReal
 namespace StepD
 private def reverseScoreIncrement {n : ℕ} (x : ScoreProfile n) (μ : Matching n)
     (w j : Fin n) : ℝ := x (.inr w) j - x (.inr w) (μ.symm w)
-private noncomputable def reverseIncrementCutoff (n : ℕ) (X : ℝ) : ℝ := 16 * Real.log (n : ℝ) / X
 end StepD
 end
 
@@ -358,8 +349,6 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepD
-private def reverseDiagonalMaleTotal {n : ℕ} (d : DiagonalScorePairs n) : ℝ :=
-  ∑ i, (diagonalPairAt d i).1
 namespace ReverseMaskGeometry
 variable {n : ℕ} {d : DiagonalScorePairs n} {flag : OffDiagonalCellIndex n → Bool}
   {μ ρ : Matching n} {s u p : ℝ}
@@ -372,15 +361,6 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepD
-private def pivotDiagonalFemaleTotal {n : ℕ} (d : DiagonalScorePairs n) : ℝ :=
-  ∑ i, (diagonalPairAt d i).2
-private def pivotBaseDiagonalBand (n : ℕ) : Set (DiagonalScorePairs n) :=
-  {d | let X := reverseDiagonalMaleTotal d
-       let Y := pivotDiagonalFemaleTotal d
-       (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1 ∧ (diagonalPairAt d i).2 ∈ Ico 0 1) ∧
-       2 ≤ Y ∧ Y ≤ (n : ℝ) ^ (2 / 5 : ℝ) ∧ (n : ℝ) / 128 ≤ X * Y ∧
-       (∀ i, (diagonalPairAt d i).2 / Y ≤ 12 * Real.log n / n) ∧
-       ∀ i, (diagonalPairAt d i).1 ≤ 8 * Real.log n / (Y - 1)}
 end StepD
 end
 
@@ -467,11 +447,6 @@ open Filter MeasureTheory Set StableMarriage
 open scoped Topology
 namespace StepD
 variable {n : ℕ}
-private def InResidualEndpointScoreDomain (x : ScoreProfile n) (μ : Matching n) : Prop :=
-  (n : ℝ) ^ (1 / 10 : ℝ) ≤ femaleSpouseTotal x μ ∧
-  femaleSpouseTotal x μ ≤ 2 * (n : ℝ) ^ (2 / 5 : ℝ) ∧
-  (∀ w, femaleSpouseScore x μ w / femaleSpouseTotal x μ ≤ 2060 * Real.log n / n) ∧
-  ∀ m, maleSpouseScore x μ m ≤ 16 * Real.log n / (n : ℝ) ^ (1 / 10 : ℝ)
 namespace ResidualMarkedPair
 variable {x : ScoreProfile n} {μ₀ : Matching n} {K L : ℕ}
   {flag : Matching n → Matching n → OffDiagonalCellIndex n → Bool}

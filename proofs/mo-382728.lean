@@ -3,7 +3,7 @@ import OMAStatements.S_mo_382728
 namespace OMA
 open S_mo_382728 CategoryTheory Limits Pretriangulated ZeroObject
 
-private noncomputable def precompAdd {A : Type} [Ring A]
+private noncomputable def q0 {A : Type} [Ring A]
     {P K : CochainComplex (ModuleCat A) ℤ} (f : P ⟶ K)
     (L : CochainComplex (ModuleCat A) ℤ) :
     CochainComplex.HomComplex K L ⟶ CochainComplex.HomComplex P L where
@@ -15,16 +15,16 @@ private noncomputable def precompAdd {A : Type} [Ring A]
     ext γ
     exact CochainComplex.HomComplex.δ_ofHom_comp f γ m
 
-private lemma precompAdd_id {A : Type} [Ring A]
+private lemma q1 {A : Type} [Ring A]
     (K L : CochainComplex (ModuleCat A) ℤ) :
-    precompAdd (𝟙 K) L = 𝟙 (CochainComplex.HomComplex K L) := by
+    q0 (𝟙 K) L = 𝟙 (CochainComplex.HomComplex K L) := by
   ext n γ
   exact CochainComplex.HomComplex.Cochain.id_comp γ
 
-private lemma precompAdd_comp {A : Type} [Ring A]
+private lemma q2 {A : Type} [Ring A]
     {P K M : CochainComplex (ModuleCat A) ℤ} (f : P ⟶ K) (g : K ⟶ M)
     (L : CochainComplex (ModuleCat A) ℤ) :
-    precompAdd (f ≫ g) L = precompAdd g L ≫ precompAdd f L := by
+    q0 (f ≫ g) L = q0 g L ≫ q0 f L := by
   ext n γ
   let γ' : CochainComplex.HomComplex.Cochain M L n := γ
   change (CochainComplex.HomComplex.Cochain.ofHom (f ≫ g)).comp γ' (zero_add n) =
@@ -37,10 +37,10 @@ private lemma precompAdd_comp {A : Type} [Ring A]
     simp
   rw [hof, CochainComplex.HomComplex.Cochain.comp_assoc_of_first_is_zero_cochain]
 
-private noncomputable def precompAdd_homotopy {A : Type} [Ring A]
+private noncomputable def q3 {A : Type} [Ring A]
     {P K : CochainComplex (ModuleCat A) ℤ} {f₁ f₂ : P ⟶ K}
     (h : Homotopy f₁ f₂) (L : CochainComplex (ModuleCat A) ℤ) :
-    Homotopy (precompAdd f₁ L) (precompAdd f₂ L) where
+    Homotopy (q0 f₁ L) (q0 f₂ L) where
   hom i j :=
     if hij : j + 1 = i then
       AddCommGrpCat.ofHom
@@ -74,7 +74,7 @@ private noncomputable def precompAdd_homotopy {A : Type} [Ring A]
       abel
     exact h_eq
 
-private noncomputable def homBimoduleForgetIso {A B : Type} [Ring A] [Ring B]
+private noncomputable def q4 {A B : Type} [Ring A] [Ring B]
     (K : CochainComplex (ModuleCat A) ℤ) (X : BimoduleComplex A B) :
     ((forget₂ (ModuleCat Bᵐᵒᵖ) AddCommGrpCat).mapHomologicalComplex _).obj
       (homComplexBimodule K X) ≅ CochainComplex.HomComplex K X.complex :=
@@ -82,15 +82,15 @@ private noncomputable def homBimoduleForgetIso {A B : Type} [Ring A] [Ring B]
     (fun n => AddEquiv.toAddCommGrpIso (AddEquiv.refl (CochainComplex.HomComplex.Cochain K X.complex n)))
     (fun _ _ _ => rfl)
 
-private lemma quasiIso_precompBimodule_iff {A B : Type} [Ring A] [Ring B]
+private lemma q5 {A B : Type} [Ring A] [Ring B]
     {P K : CochainComplex (ModuleCat A) ℤ} (f : P ⟶ K) (X : BimoduleComplex A B) :
-    QuasiIso (precompBimodule f X) ↔ QuasiIso (precompAdd f X.complex) := by
+    QuasiIso (precompBimodule f X) ↔ QuasiIso (q0 f X.complex) := by
   let F := forget₂ (ModuleCat Bᵐᵒᵖ) AddCommGrpCat
   rw [← HomologicalComplex.quasiIso_map_iff_of_preservesHomology (precompBimodule f X) F]
-  have hcomp : precompAdd f X.complex =
-      (homBimoduleForgetIso K X).inv ≫
+  have hcomp : q0 f X.complex =
+      (q4 K X).inv ≫
         (F.mapHomologicalComplex _).map (precompBimodule f X) ≫
-        (homBimoduleForgetIso P X).hom := by
+        (q4 P X).hom := by
     ext n γ
     rfl
   constructor
@@ -99,21 +99,21 @@ private lemma quasiIso_precompBimodule_iff {A B : Type} [Ring A] [Ring B]
     infer_instance
   · intro h
     have h1 : (F.mapHomologicalComplex _).map (precompBimodule f X) =
-        (homBimoduleForgetIso K X).hom ≫ precompAdd f X.complex ≫
-          (homBimoduleForgetIso P X).inv := by
+        (q4 K X).hom ≫ q0 f X.complex ≫
+          (q4 P X).inv := by
       ext n γ
       rfl
     rw [h1]
     infer_instance
 
-private lemma quasiIso_precompAdd_of_projective_resolutions {A : Type} [Ring A]
+private lemma q6 {A : Type} [Ring A]
     {P P₀ : CochainComplex (ModuleCat A) ℤ} {G : ModuleCat A}
     (ε : P ⟶ (CochainComplex.singleFunctor (ModuleCat A) 0).obj G)
     (ε₀ : P₀ ⟶ (CochainComplex.singleFunctor (ModuleCat A) 0).obj G)
     [P.IsStrictlyLE 0] [∀ n, Projective (P.X n)] [QuasiIso ε]
     [P₀.IsStrictlyLE 0] [∀ n, Projective (P₀.X n)] [QuasiIso ε₀]
-    (L : CochainComplex (ModuleCat A) ℤ) (hL : QuasiIso (precompAdd ε₀ L)) :
-    QuasiIso (precompAdd ε L) := by
+    (L : CochainComplex (ModuleCat A) ℤ) (hL : QuasiIso (q0 ε₀ L)) :
+    QuasiIso (q0 ε L) := by
   let := HasDerivedCategory.standard (ModuleCat A)
   have : P.IsKProjective := CochainComplex.isKProjective_of_projective P 0
   have : P₀.IsKProjective := CochainComplex.isKProjective_of_projective P₀ 0
@@ -150,16 +150,16 @@ private lemma quasiIso_precompAdd_of_projective_resolutions {A : Type} [Ring A]
     (CochainComplex.IsKProjective.quasiIso_iff h).mp hq_h
   obtain ⟨e, rfl⟩ := hh_he
   let e_pre : HomotopyEquiv (CochainComplex.HomComplex P₀ L) (CochainComplex.HomComplex P L) :=
-    { hom := precompAdd e.hom L
-      inv := precompAdd e.inv L
+    { hom := q0 e.hom L
+      inv := q0 e.inv L
       homotopyHomInvId := by
-        rw [← precompAdd_comp, ← precompAdd_id]
-        exact precompAdd_homotopy e.homotopyInvHomId L
+        rw [← q2, ← q1]
+        exact q3 e.homotopyInvHomId L
       homotopyInvHomId := by
-        rw [← precompAdd_comp, ← precompAdd_id]
-        exact precompAdd_homotopy e.homotopyHomInvId L }
+        rw [← q2, ← q1]
+        exact q3 e.homotopyHomInvId L }
   let := HasDerivedCategory.standard AddCommGrpCat
-  have hq_pre_h : QuasiIso (precompAdd e.hom L) := by
+  have hq_pre_h : QuasiIso (q0 e.hom L) := by
     rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
     refine ⟨⟨DerivedCategory.Q.map e_pre.inv, ?_, ?_⟩⟩
     · have h1 : DerivedCategory.Q.map (e_pre.hom ≫ e_pre.inv) =
@@ -188,18 +188,18 @@ private lemma quasiIso_precompAdd_of_projective_resolutions {A : Type} [Ring A]
       rw [← Functor.map_comp]
       change DerivedCategory.Q.map (e_pre.inv ≫ e_pre.hom) = 𝟙 _
       rw [h2, CategoryTheory.Functor.map_id]
-  have hq_comp : QuasiIso (precompAdd (e.hom ≫ ε₀) L) := by
-    rw [precompAdd_comp]
+  have hq_comp : QuasiIso (q0 (e.hom ≫ ε₀) L) := by
+    rw [q2]
     infer_instance
-  have hHpre : Homotopy (precompAdd (e.hom ≫ ε₀) L) (precompAdd ε L) :=
-    precompAdd_homotopy Hε L
+  have hHpre : Homotopy (q0 (e.hom ≫ ε₀) L) (q0 ε L) :=
+    q3 Hε L
   rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
-  have hQeq : DerivedCategory.Q.map (precompAdd (e.hom ≫ ε₀) L) =
-      DerivedCategory.Q.map (precompAdd ε L) := by
+  have hQeq : DerivedCategory.Q.map (q0 (e.hom ≫ ε₀) L) =
+      DerivedCategory.Q.map (q0 ε L) := by
     have hnat1 := (DerivedCategory.quotientCompQhIso AddCommGrpCat).hom.naturality
-      (precompAdd (e.hom ≫ ε₀) L)
+      (q0 (e.hom ≫ ε₀) L)
     have hnat2 := (DerivedCategory.quotientCompQhIso AddCommGrpCat).hom.naturality
-      (precompAdd ε L)
+      (q0 ε L)
     dsimp at hnat1 hnat2
     rw [HomotopyCategory.eq_of_homotopy _ _ hHpre] at hnat1
     rw [← cancel_epi ((DerivedCategory.quotientCompQhIso AddCommGrpCat).hom.app _),
@@ -207,7 +207,7 @@ private lemma quasiIso_precompAdd_of_projective_resolutions {A : Type} [Ring A]
   rw [← hQeq, DerivedCategory.isIso_Q_map_iff_quasiIso]
   exact hq_comp
 
-private lemma exactAt_of_isZero_X {C : Type*} [Category* C] [Abelian C]
+private lemma q7 {C : Type*} [Category* C] [Abelian C]
     (K : CochainComplex C ℤ) (i : ℤ) (h : IsZero (K.X i)) : K.ExactAt i := by
   rw [HomologicalComplex.exactAt_iff, ShortComplex.exact_iff_isZero_homology, IsZero.iff_id_eq_zero,
     ← cancel_epi ((K.sc i).homologyπ), Limits.comp_zero]
@@ -216,7 +216,7 @@ private lemma exactAt_of_isZero_X {C : Type*} [Category* C] [Abelian C]
     exact h.eq_of_tgt _ _
   exact hcyc.eq_of_src _ _
 
-private noncomputable def canonicalComplex {A : Type} [Ring A]
+private noncomputable def q8 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) : CochainComplex (ModuleCat A) ℤ where
   X n := if n ≤ 0 then T.X (n - 1) else 0
   d n m :=
@@ -244,67 +244,67 @@ private noncomputable def canonicalComplex {A : Type} [Ring A]
       · simp [h0, h1]
     · simp [h0]
 
-private lemma canonicalComplex_isStrictlyLE {A : Type} [Ring A]
-    (T : CochainComplex (ModuleCat A) ℤ) : (canonicalComplex T).IsStrictlyLE 0 := by
+private lemma q9 {A : Type} [Ring A]
+    (T : CochainComplex (ModuleCat A) ℤ) : (q8 T).IsStrictlyLE 0 := by
   rw [CochainComplex.isStrictlyLE_iff]
   intro i hi
   change IsZero (if i ≤ 0 then T.X (i - 1) else 0)
   rw [if_neg (by lia)]
   exact isZero_zero _
 
-private lemma canonicalComplex_projective {A : Type} [Ring A]
+private lemma q10 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) (hT : ∀ n : ℤ, Projective (T.X n)) (n : ℤ) :
-    Projective ((canonicalComplex T).X n) := by
+    Projective ((q8 T).X n) := by
   change Projective (if n ≤ 0 then T.X (n - 1) else 0)
   by_cases hn : n ≤ 0
   · rw [if_pos hn]; exact hT (n - 1)
   · rw [if_neg hn]; infer_instance
 
-private lemma canonicalComplex_X_zero {A : Type} [Ring A]
+private lemma q11 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) :
-    (canonicalComplex T).X 0 = T.X (-1) := by
-  simp [canonicalComplex]
+    (q8 T).X 0 = T.X (-1) := by
+  simp [q8]
 
-private lemma canonicalComplex_X_neg_one {A : Type} [Ring A]
+private lemma q12 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) :
-    (canonicalComplex T).X (-1) = T.X (-2) := by
-  simp [canonicalComplex]
+    (q8 T).X (-1) = T.X (-2) := by
+  simp [q8]
 
-private noncomputable def canonicalResolutionMap {A : Type} [Ring A]
+private noncomputable def q13 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) {G : ModuleCat A} (eG : G ≅ T.cycles 0) :
-    canonicalComplex T ⟶ (CochainComplex.singleFunctor (ModuleCat A) 0).obj G :=
+    q8 T ⟶ (CochainComplex.singleFunctor (ModuleCat A) 0).obj G :=
   HomologicalComplex.mkHomToSingle
-    (eqToHom (canonicalComplex_X_zero T) ≫ T.toCycles (-1) 0 ≫ eG.inv)
+    (eqToHom (q11 T) ≫ T.toCycles (-1) 0 ≫ eG.inv)
     (fun i hi => by
       change i + 1 = 0 at hi
       obtain rfl : i = -1 := by lia
-      have hsub : (canonicalComplex T).d (-1) 0 ≫
-          eqToHom (canonicalComplex_X_zero T) ≫
+      have hsub : (q8 T).d (-1) 0 ≫
+          eqToHom (q11 T) ≫
           T.toCycles (-1) 0 ≫ eG.inv =
-          eqToHom (canonicalComplex_X_neg_one T) ≫
+          eqToHom (q12 T) ≫
           T.d (-2) (-1) ≫ T.toCycles (-1) 0 ≫ eG.inv := by
-        simp [canonicalComplex]
+        simp [q8]
       rw [hsub, HomologicalComplex.d_toCycles_assoc, Limits.zero_comp, Limits.comp_zero])
 
-private noncomputable def singleFunctorObjXZeroIso {A : Type} [Ring A] (G : ModuleCat A) :
+private noncomputable def q14 {A : Type} [Ring A] (G : ModuleCat A) :
     ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G).X 0 ≅ G :=
   HomologicalComplex.singleObjXSelf (.up ℤ) 0 G
 
-private lemma canonicalResolutionMap_f_zero {A : Type} [Ring A]
+private lemma q15 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) (hTex : ∀ n : ℤ, T.ExactAt n)
     {G : ModuleCat A} (eG : G ≅ T.cycles 0) :
-    Epi ((canonicalResolutionMap T eG).f 0) ∧
-      ∀ (x : (canonicalComplex T).X 0),
-        (canonicalResolutionMap T eG).f 0 x = 0 →
-        ∃ y : (canonicalComplex T).X (-1), (canonicalComplex T).d (-1) 0 y = x := by
+    Epi ((q13 T eG).f 0) ∧
+      ∀ (x : (q8 T).X 0),
+        (q13 T eG).f 0 x = 0 →
+        ∃ y : (q8 T).X (-1), (q8 T).d (-1) 0 y = x := by
   have hprev : (ComplexShape.up ℤ).prev 0 = (-1 : ℤ) := by simp
   have hepiT : Epi (T.toCycles (-1) 0) := by
     rw [← hprev]
     exact (hTex 0).epi_toCycles
-  have hfeq : (canonicalResolutionMap T eG).f 0 =
-      eqToHom (canonicalComplex_X_zero T) ≫
-        T.toCycles (-1) 0 ≫ eG.inv ≫ (singleFunctorObjXZeroIso G).inv := by
-    dsimp [canonicalResolutionMap, singleFunctorObjXZeroIso]
+  have hfeq : (q13 T eG).f 0 =
+      eqToHom (q11 T) ≫
+        T.toCycles (-1) 0 ≫ eG.inv ≫ (q14 G).inv := by
+    dsimp [q13, q14]
     rw [HomologicalComplex.mkHomToSingle_f]
     simp only [Category.assoc]
     rfl
@@ -312,25 +312,25 @@ private lemma canonicalResolutionMap_f_zero {A : Type} [Ring A]
   · refine ⟨fun {Z} g₁ g₂ hg => ?_⟩
     rw [hfeq] at hg
     simp only [Category.assoc] at hg
-    have hg1 := (cancel_epi (eqToHom (canonicalComplex_X_zero T))).mp hg
+    have hg1 := (cancel_epi (eqToHom (q11 T))).mp hg
     have hg2 := hepiT.left_cancellation _ _ hg1
-    exact (cancel_epi (eG.inv ≫ (singleFunctorObjXZeroIso G).inv)).mp
+    exact (cancel_epi (eG.inv ≫ (q14 G).inv)).mp
       (by simpa [Category.assoc] using hg2)
   · intro x hx
-    have hcomp0 : (canonicalResolutionMap T eG).f 0 ≫
-        (singleFunctorObjXZeroIso G).hom ≫ eG.hom =
-        eqToHom (canonicalComplex_X_zero T) ≫ T.toCycles (-1) 0 := by
+    have hcomp0 : (q13 T eG).f 0 ≫
+        (q14 G).hom ≫ eG.hom =
+        eqToHom (q11 T) ≫ T.toCycles (-1) 0 := by
       rw [hfeq]
       simp only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id, Category.comp_id]
-    have hx1 : (T.toCycles (-1) 0) (eqToHom (canonicalComplex_X_zero T) x) = 0 := by
+    have hx1 : (T.toCycles (-1) 0) (eqToHom (q11 T) x) = 0 := by
       have h0 := congrArg (fun u =>
-        ((singleFunctorObjXZeroIso G).hom ≫ eG.hom) u) hx
-      change ((canonicalResolutionMap T eG).f 0 ≫
-        (singleFunctorObjXZeroIso G).hom ≫ eG.hom) x =
-        ((singleFunctorObjXZeroIso G).hom ≫ eG.hom) 0 at h0
+        ((q14 G).hom ≫ eG.hom) u) hx
+      change ((q13 T eG).f 0 ≫
+        (q14 G).hom ≫ eG.hom) x =
+        ((q14 G).hom ≫ eG.hom) 0 at h0
       rw [map_zero, hcomp0, ConcreteCategory.comp_apply] at h0
       exact h0
-    have hx2 : T.d (-1) 0 (eqToHom (canonicalComplex_X_zero T) x) = 0 := by
+    have hx2 : T.d (-1) 0 (eqToHom (q11 T) x) = 0 := by
       have := congrArg (T.iCycles 0) hx1
       rw [← ConcreteCategory.comp_apply, HomologicalComplex.toCycles_i, map_zero] at this
       exact this
@@ -338,30 +338,30 @@ private lemma canonicalResolutionMap_f_zero {A : Type} [Ring A]
       simpa [HomologicalComplex.exactAt_iff'] using hTex (-1)
     rw [ShortComplex.moduleCat_exact_iff] at hT1
     dsimp only [HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor'] at hT1
-    obtain ⟨y, hy⟩ := hT1 (eqToHom (canonicalComplex_X_zero T) x) hx2
-    refine ⟨eqToHom (canonicalComplex_X_neg_one T).symm y, ?_⟩
-    have hact : ((canonicalComplex T).d (-1) 0)
-        (eqToHom (canonicalComplex_X_neg_one T).symm y) =
-        eqToHom (canonicalComplex_X_zero T).symm (T.d (-2) (-1) y) := by
+    obtain ⟨y, hy⟩ := hT1 (eqToHom (q11 T) x) hx2
+    refine ⟨eqToHom (q12 T).symm y, ?_⟩
+    have hact : ((q8 T).d (-1) 0)
+        (eqToHom (q12 T).symm y) =
+        eqToHom (q11 T).symm (T.d (-2) (-1) y) := by
       rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
       congr 1
-    calc ((canonicalComplex T).d (-1) 0) (eqToHom (canonicalComplex_X_neg_one T).symm y)
-        = eqToHom (canonicalComplex_X_zero T).symm (T.d (-2) (-1) y) := hact
-      _ = eqToHom (canonicalComplex_X_zero T).symm
-            (eqToHom (canonicalComplex_X_zero T) x) := congrArg _ hy
-      _ = (eqToHom (canonicalComplex_X_zero T) ≫
-            eqToHom (canonicalComplex_X_zero T).symm) x :=
+    calc ((q8 T).d (-1) 0) (eqToHom (q12 T).symm y)
+        = eqToHom (q11 T).symm (T.d (-2) (-1) y) := hact
+      _ = eqToHom (q11 T).symm
+            (eqToHom (q11 T) x) := congrArg _ hy
+      _ = (eqToHom (q11 T) ≫
+            eqToHom (q11 T).symm) x :=
           (ConcreteCategory.comp_apply _ _ x).symm
       _ = x := by rw [eqToHom_trans, eqToHom_refl]; rfl
 
-private lemma canonicalResolutionMap_quasiIso {A : Type} [Ring A]
+private lemma q16 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) (hTex : ∀ n : ℤ, T.ExactAt n)
     {G : ModuleCat A} (eG : G ≅ T.cycles 0) :
-    QuasiIso (canonicalResolutionMap T eG) := by
+    QuasiIso (q13 T eG) := by
   refine ⟨fun n => ?_⟩
   rcases lt_trichotomy n 0 with hn | rfl | hn
-  · have h1 : (canonicalComplex T).ExactAt n := by
-      rw [HomologicalComplex.exactAt_iff' (canonicalComplex T) (n - 1) n (n + 1) (by simp) (by simp)]
+  · have h1 : (q8 T).ExactAt n := by
+      rw [HomologicalComplex.exactAt_iff' (q8 T) (n - 1) n (n + 1) (by simp) (by simp)]
       have hT1 : (T.sc' (n - 1 - 1) (n - 1) (n + 1 - 1)).Exact := by
         have hx := hTex (n - 1)
         rw [HomologicalComplex.exactAt_iff' _ (n - 1 - 1) (n - 1) (n + 1 - 1)
@@ -370,32 +370,32 @@ private lemma canonicalResolutionMap_quasiIso {A : Type} [Ring A]
       have hn1 : n - 1 ≤ 0 := by omega
       have hn0 : n ≤ 0 := by omega
       have hn_p1 : n + 1 ≤ 0 := by omega
-      have hiso : (canonicalComplex T).sc' (n - 1) n (n + 1) ≅
+      have hiso : (q8 T).sc' (n - 1) n (n + 1) ≅
           T.sc' (n - 1 - 1) (n - 1) (n + 1 - 1) := by
         refine ShortComplex.isoMk
-          (eqToIso (show ((canonicalComplex T).sc' (n - 1) n (n + 1)).X₁ =
+          (eqToIso (show ((q8 T).sc' (n - 1) n (n + 1)).X₁ =
             (T.sc' (n - 1 - 1) (n - 1) (n + 1 - 1)).X₁ from if_pos hn1))
-          (eqToIso (show ((canonicalComplex T).sc' (n - 1) n (n + 1)).X₂ =
+          (eqToIso (show ((q8 T).sc' (n - 1) n (n + 1)).X₂ =
             (T.sc' (n - 1 - 1) (n - 1) (n + 1 - 1)).X₂ from if_pos hn0))
-          (eqToIso (show ((canonicalComplex T).sc' (n - 1) n (n + 1)).X₃ =
+          (eqToIso (show ((q8 T).sc' (n - 1) n (n + 1)).X₃ =
             (T.sc' (n - 1 - 1) (n - 1) (n + 1 - 1)).X₃ from if_pos hn_p1)) ?_ ?_
-        · dsimp [canonicalComplex, HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']
+        · dsimp [q8, HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']
           rw [dif_pos hn1, dif_pos hn0]
           simp
-        · dsimp [canonicalComplex, HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']
+        · dsimp [q8, HomologicalComplex.sc', HomologicalComplex.shortComplexFunctor']
           rw [dif_pos hn0, dif_pos hn_p1]
           simp
       exact (ShortComplex.exact_iff_of_iso hiso).mpr hT1
     have h2 : ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G).ExactAt n :=
-      exactAt_of_isZero_X _ n
+      q7 _ n
         (HomologicalComplex.isZero_single_obj_X _ 0 G n (by omega))
     exact (quasiIsoAt_iff_exactAt _ n h1).mpr h2
   · rw [quasiIsoAt_iff' _ (-1) 0 1 (by simp) (by simp)]
-    let S₁ := (canonicalComplex T).sc' (-1) 0 1
+    let S₁ := (q8 T).sc' (-1) 0 1
     let S₂ := ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G).sc' (-1) 0 1
     have hg₁ : S₁.g = 0 := by
-      have := canonicalComplex_isStrictlyLE T
-      apply (CochainComplex.isZero_of_isStrictlyLE (canonicalComplex T) 0 1 (by omega)).eq_of_tgt
+      have := q9 T
+      apply (CochainComplex.isZero_of_isStrictlyLE (q8 T) 0 1 (by omega)).eq_of_tgt
     have hf₂ : S₂.f = 0 := by
       change ((HomologicalComplex.single (ModuleCat A) (ComplexShape.up ℤ) 0).obj G).d (-1) 0 = 0
       exact (HomologicalComplex.isZero_single_obj_X _ 0 G (-1) (by omega)).eq_of_src _ _
@@ -403,12 +403,12 @@ private lemma canonicalResolutionMap_quasiIso {A : Type} [Ring A]
       change ((HomologicalComplex.single (ModuleCat A) (ComplexShape.up ℤ) 0).obj G).d 0 1 = 0
       exact (HomologicalComplex.isZero_single_obj_X _ 0 G 1 (by omega)).eq_of_tgt _ _
     let β_sc := (HomologicalComplex.shortComplexFunctor' (ModuleCat A)
-      (ComplexShape.up ℤ) (-1) 0 1).map (canonicalResolutionMap T eG)
+      (ComplexShape.up ℤ) (-1) 0 1).map (q13 T eG)
     change ShortComplex.QuasiIso β_sc
     rw [ShortComplex.quasiIso_iff_isIso_descOpcycles β_sc hg₁ hf₂ hg₂]
     rw [ConcreteCategory.isIso_iff_bijective]
-    obtain ⟨hepi, hker⟩ := canonicalResolutionMap_f_zero T hTex eG
-    have hsurj_f0 : Function.Surjective ((canonicalResolutionMap T eG).f 0) :=
+    obtain ⟨hepi, hker⟩ := q15 T hTex eG
+    have hsurj_f0 : Function.Surjective ((q13 T eG).f 0) :=
       (ModuleCat.epi_iff_surjective _).mp hepi
     constructor
     · intro x y hxy
@@ -418,8 +418,8 @@ private lemma canonicalResolutionMap_quasiIso {A : Type} [Ring A]
         β_sc.comm₁₂.symm.trans (by rw [hf₂, Limits.comp_zero])
       have hdiff : (S₁.descOpcycles β_sc.τ₂ hk) (S₁.pOpcycles (x' - y')) = 0 := by
         rw [map_sub, map_sub, hxy, sub_self]
-      let x₀ : ↑((canonicalComplex T).X 0) := x' - y'
-      have hdiff' : (canonicalResolutionMap T eG).f 0 x₀ = 0 := by
+      let x₀ : ↑((q8 T).X 0) := x' - y'
+      have hdiff' : (q13 T eG).f 0 x₀ = 0 := by
         refine Eq.trans ?_ hdiff
         change β_sc.τ₂ (x' - y') = (S₁.pOpcycles ≫ S₁.descOpcycles β_sc.τ₂ _) (x' - y')
         rw [ShortComplex.p_descOpcycles]
@@ -433,31 +433,31 @@ private lemma canonicalResolutionMap_quasiIso {A : Type} [Ring A]
       change (S₁.pOpcycles ≫ S₁.descOpcycles _ _) x' = _
       rw [ShortComplex.p_descOpcycles]
       rfl
-  · have := canonicalComplex_isStrictlyLE T
-    have h1 : (canonicalComplex T).ExactAt n :=
-      exactAt_of_isZero_X _ n
-        (CochainComplex.isZero_of_isStrictlyLE (canonicalComplex T) 0 n hn)
+  · have := q9 T
+    have h1 : (q8 T).ExactAt n :=
+      q7 _ n
+        (CochainComplex.isZero_of_isStrictlyLE (q8 T) 0 n hn)
     have h2 : ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G).ExactAt n :=
-      exactAt_of_isZero_X _ n
+      q7 _ n
         (HomologicalComplex.isZero_single_obj_X _ 0 G n (by lia))
     exact (quasiIsoAt_iff_exactAt _ n h1).mpr h2
 
-private lemma singleObj_cochain_eq_zero_of_ne {A : Type} [Ring A]
+private lemma q17 {A : Type} [Ring A]
     (K : CochainComplex (ModuleCat A) ℤ) (Q : ModuleCat A) {n : ℤ}
     (γ : CochainComplex.HomComplex.Cochain K ((CochainComplex.singleFunctor (ModuleCat A) 0).obj Q) n)
     {p q : ℤ} (hpq : p + n = q) (hq : q ≠ 0) : γ.v p q hpq = 0 :=
   (HomologicalComplex.isZero_single_obj_X _ 0 Q q hq).eq_of_tgt _ _
 
-private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
+private lemma q18 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) (hTex : ∀ n : ℤ, T.ExactAt n)
     {G : ModuleCat A} (eG : G ≅ T.cycles 0)
     (Q : ModuleCat A) (hTQ : ∀ n : ℤ,
       (CochainComplex.HomComplex T ((CochainComplex.singleFunctor (ModuleCat A) 0).obj Q)).ExactAt n) :
-    QuasiIso (precompAdd (canonicalResolutionMap T eG)
+    QuasiIso (q0 (q13 T eG)
       ((CochainComplex.singleFunctor (ModuleCat A) 0).obj Q)) := by
   let S₀ := (CochainComplex.singleFunctor (ModuleCat A) 0).obj Q
-  let P₀ := canonicalComplex T
-  let ε₀ := canonicalResolutionMap T eG
+  let P₀ := q8 T
+  let ε₀ := q13 T eG
   refine ⟨fun n => ?_⟩
   rcases lt_trichotomy n 0 with hn | rfl | hn
   · have hz1 : IsZero ((CochainComplex.HomComplex ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G) S₀).X n) := by
@@ -467,21 +467,21 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
       · subst hq
         have hp : p ≠ 0 := by lia
         exact (HomologicalComplex.isZero_single_obj_X _ 0 G p hp).eq_of_src _ _
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q γ₁ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q γ₂ hpq hq]
+      · rw [q17 _ Q γ₁ hpq hq,
+          q17 _ Q γ₂ hpq hq]
     have hz2 : IsZero ((CochainComplex.HomComplex P₀ S₀).X n) := by
       rw [AddCommGrpCat.isZero_iff_subsingleton]
       refine ⟨fun γ₁ γ₂ => CochainComplex.HomComplex.Cochain.ext _ _ fun p q hpq => ?_⟩
       by_cases hq : q = 0
       · subst hq
         have hp : 0 < p := by lia
-        have := canonicalComplex_isStrictlyLE T
-        exact (CochainComplex.isZero_of_isStrictlyLE (canonicalComplex T) 0 p hp).eq_of_src _ _
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q γ₁ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q γ₂ hpq hq]
+        have := q9 T
+        exact (CochainComplex.isZero_of_isStrictlyLE (q8 T) 0 p hp).eq_of_src _ _
+      · rw [q17 _ Q γ₁ hpq hq,
+          q17 _ Q γ₂ hpq hq]
     exact (quasiIsoAt_iff_exactAt _ n
-      (exactAt_of_isZero_X _ n hz1)).mpr
-      (exactAt_of_isZero_X _ n hz2)
+      (q7 _ n hz1)).mpr
+      (q7 _ n hz2)
   · rw [quasiIsoAt_iff' _ (-1) 0 1 (by simp) (by simp)]
     let K₁ := (CochainComplex.HomComplex ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G) S₀).sc' (-1) 0 1
     let K₂ := (CochainComplex.HomComplex P₀ S₀).sc' (-1) 0 1
@@ -491,30 +491,30 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
       by_cases hq : q = 0
       · subst hq
         exact (HomologicalComplex.isZero_single_obj_X _ 0 G p (by omega)).eq_of_src _ _
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q γ₁ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q γ₂ hpq hq]
+      · rw [q17 _ Q γ₁ hpq hq,
+          q17 _ Q γ₂ hpq hq]
     have hz_pos : IsZero K₁.X₃ := by
       rw [AddCommGrpCat.isZero_iff_subsingleton]
       refine ⟨fun γ₁ γ₂ => CochainComplex.HomComplex.Cochain.ext _ _ fun p q hpq => ?_⟩
       by_cases hq : q = 0
       · subst hq
         exact (HomologicalComplex.isZero_single_obj_X _ 0 G p (by omega)).eq_of_src _ _
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q γ₁ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q γ₂ hpq hq]
+      · rw [q17 _ Q γ₁ hpq hq,
+          q17 _ Q γ₂ hpq hq]
     have hz2_neg : IsZero K₂.X₁ := by
       rw [AddCommGrpCat.isZero_iff_subsingleton]
       refine ⟨fun γ₁ γ₂ => CochainComplex.HomComplex.Cochain.ext _ _ fun p q hpq => ?_⟩
       by_cases hq : q = 0
       · subst hq
-        have := canonicalComplex_isStrictlyLE T
-        exact (CochainComplex.isZero_of_isStrictlyLE (canonicalComplex T) 0 p (by lia)).eq_of_src _ _
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q γ₁ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q γ₂ hpq hq]
+        have := q9 T
+        exact (CochainComplex.isZero_of_isStrictlyLE (q8 T) 0 p (by lia)).eq_of_src _ _
+      · rw [q17 _ Q γ₁ hpq hq,
+          q17 _ Q γ₂ hpq hq]
     have hf₁ : K₁.f = 0 := hz_neg.eq_of_src _ _
     have hg₁ : K₁.g = 0 := hz_pos.eq_of_tgt _ _
     have hf₂ : K₂.f = 0 := hz2_neg.eq_of_src _ _
     let α := (HomologicalComplex.shortComplexFunctor' AddCommGrpCat
-      (ComplexShape.up ℤ) (-1) 0 1).map (precompAdd ε₀ S₀)
+      (ComplexShape.up ℤ) (-1) 0 1).map (q0 ε₀ S₀)
     change ShortComplex.QuasiIso α
     rw [ShortComplex.quasiIso_iff_isIso_liftCycles α hf₁ hg₁ hf₂]
     have hcomp_iso : IsIso (K₂.liftCycles α.τ₂
@@ -527,7 +527,7 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
       · intro h
         infer_instance
     rw [← hcomp_iso, ConcreteCategory.isIso_iff_bijective]
-    obtain ⟨hepi, hker⟩ := canonicalResolutionMap_f_zero T hTex eG
+    obtain ⟨hepi, hker⟩ := q15 T hTex eG
     have hsurj_ε : Function.Surjective (ε₀.f 0) := (ModuleCat.epi_iff_surjective _).mp hepi
     constructor
     · intro γ₁ γ₂ hγ
@@ -555,8 +555,8 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
       · subst hq
         obtain rfl : p = 0 := by omega
         exact hv0
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q γ₁ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q γ₂ hpq hq]
+      · rw [q17 _ Q γ₁ hpq hq,
+          q17 _ Q γ₂ hpq hq]
     · intro ⟨β, hβ⟩
       change CochainComplex.HomComplex.Cochain P₀ S₀ 0 at β
       have hβ0 : P₀.d (-1) 0 ≫ β.v 0 0 (add_zero 0) = 0 := by
@@ -634,18 +634,18 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
         dsimp [γ]
         rw [CochainComplex.HomComplex.Cochain.single_v]
         exact hg_comp x
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q _ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q β hpq hq]
+      · rw [q17 _ Q _ hpq hq,
+          q17 _ Q β hpq hq]
         simp
   · have h1 : (CochainComplex.HomComplex ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G) S₀).ExactAt n := by
-      refine exactAt_of_isZero_X _ n ?_
+      refine q7 _ n ?_
       rw [AddCommGrpCat.isZero_iff_subsingleton]
       refine ⟨fun γ₁ γ₂ => CochainComplex.HomComplex.Cochain.ext _ _ fun p q hpq => ?_⟩
       by_cases hq : q = 0
       · subst hq
         exact (HomologicalComplex.isZero_single_obj_X _ 0 G p (by omega)).eq_of_src _ _
-      · rw [singleObj_cochain_eq_zero_of_ne _ Q γ₁ hpq hq,
-          singleObj_cochain_eq_zero_of_ne _ Q γ₂ hpq hq]
+      · rw [q17 _ Q γ₁ hpq hq,
+          q17 _ Q γ₂ hpq hq]
     have h2 : (CochainComplex.HomComplex P₀ S₀).ExactAt n := by
       rw [HomologicalComplex.exactAt_iff' _ (n - 1) n (n + 1) (by simp) (by simp)]
       rw [ShortComplex.ab_exact_iff]
@@ -674,7 +674,7 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
           have hS0 : S₀.d (-1) 0 = 0 :=
             (HomologicalComplex.isZero_single_obj_X _ 0 Q (-1) (by omega)).eq_of_src _ _
           have hγT_1 : γT.v (-n - 2) (-1) (by omega) = 0 :=
-            singleObj_cochain_eq_zero_of_ne _ Q γT (by omega) (by omega)
+            q17 _ Q γT (by omega) (by omega)
           rw [hγT_1, hS0, Limits.comp_zero, zero_add]
           have hv : γT.v (-n - 1) 0 (by omega) = γT_mor :=
             CochainComplex.HomComplex.Cochain.single_v γT_mor (n + 1) (by omega)
@@ -683,14 +683,14 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
           rw [CochainComplex.HomComplex.δ_v n (n + 1) rfl γ (-n - 1) 0 (by omega)
             (-1) (-n) rfl (by omega)] at hδ
           have hγ_1 : γ.v (-n - 1) (-1) (by omega) = 0 :=
-            singleObj_cochain_eq_zero_of_ne _ Q γ (by omega) (by omega)
+            q17 _ Q γ (by omega) (by omega)
           rw [hγ_1, hS0, Limits.comp_zero, zero_add] at hδ
           have hP0_d : P₀.d (-n - 1) (-n) =
               eqToHom (show P₀.X (-n - 1) = T.X (-n - 1 - 1) from
                 if_pos (by omega : -n - 1 ≤ 0)) ≫ T.d (-n - 1 - 1) (-n - 1) ≫
                 eqToHom (show T.X (-n - 1) = P₀.X (-n) from
                   (if_pos (by omega : -n ≤ 0)).symm) := by
-            dsimp [P₀, canonicalComplex]
+            dsimp [P₀, q8]
             rw [dif_pos (by omega), dif_pos (by omega)]
           have h0 : P₀.d (-n - 1) (-n) ≫ γ.v (-n) 0 (by omega) = 0 := by
             rw [CochainComplex.HomComplex.Cochain.zero_v] at hδ
@@ -713,7 +713,7 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
               have hd : S₀.d (1 - 1) 1 = 0 :=
                 (HomologicalComplex.isZero_single_obj_X _ 0 Q 1 (by lia)).eq_of_tgt _ _
               rw [hd, Limits.comp_zero]
-            · rw [singleObj_cochain_eq_zero_of_ne _ Q γT (by lia) (by lia), Limits.zero_comp]
+            · rw [q17 _ Q γT (by lia) (by lia), Limits.zero_comp]
           have hv2 : γT.v (p + 1) q (by lia) = 0 := by
             by_cases hp1 : p + 1 = -n - 1
             · exfalso; apply hq; lia
@@ -739,7 +739,7 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
         have hS0 : S₀.d (-1) 0 = 0 :=
           (HomologicalComplex.isZero_single_obj_X _ 0 Q (-1) (by omega)).eq_of_src _ _
         have hβ_1 : (CochainComplex.HomComplex.Cochain.single β_mor (n - 1)).v (-n) (-1) (by omega) = 0 :=
-          singleObj_cochain_eq_zero_of_ne _ Q _ (by omega) (by omega)
+          q17 _ Q _ (by omega) (by omega)
         rw [hβ_1, hS0, Limits.comp_zero, zero_add]
         have hvβ : (CochainComplex.HomComplex.Cochain.single β_mor (n - 1)).v (-(n - 1)) 0 (by omega) =
             β_mor :=
@@ -749,7 +749,7 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
         rw [CochainComplex.HomComplex.δ_v n (n + 1) rfl βT (-n - 1) 0 (by omega)
           (-1) (-(n - 1) - 1) rfl (by omega)] at hδT
         have hβT_1 : βT.v (-n - 1) (-1) (by omega) = 0 :=
-          singleObj_cochain_eq_zero_of_ne _ Q βT (by omega) (by omega)
+          q17 _ Q βT (by omega) (by omega)
         rw [hβT_1, hS0, Limits.comp_zero, zero_add] at hδT
         have hvγT : γT.v (-n - 1) 0 (by omega) = γT_mor :=
           CochainComplex.HomComplex.Cochain.single_v γT_mor (n + 1) (by omega)
@@ -757,10 +757,10 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
         have hP0_d : P₀.d (-n) (-(n - 1)) =
             eqToHom (if_pos (by omega : -n ≤ 0)) ≫ T.d (-n - 1) (-(n - 1) - 1) ≫
               eqToHom (if_pos (by omega : -(n - 1) ≤ 0)).symm := by
-          dsimp [P₀, canonicalComplex]
+          dsimp [P₀, q8]
           rw [dif_pos (by omega), dif_pos (by omega)]
         rw [hP0_d]
-        dsimp [P₀, canonicalComplex, β_mor]
+        dsimp [P₀, q8, β_mor]
         simp only [Category.assoc, Linear.comp_units_smul, eqToHom_trans_assoc, eqToHom_refl,
           Category.id_comp]
         have hsign : n.negOnePow * ((n + 1).negOnePow * n.negOnePow) = (n + 1).negOnePow := by
@@ -771,14 +771,14 @@ private lemma canonicalResolution_quasiIso_single_zero {A : Type} [Ring A]
           rw [smul_smul, hsign,
             ← Linear.comp_units_smul (eqToHom (if_pos (by omega : -n ≤ 0))) (n + 1).negOnePow,
             hδT]
-          dsimp [P₀, canonicalComplex, γT_mor]
+          dsimp [P₀, q8, γT_mor]
           simp [← Category.assoc]
         exact hgoal
-      · exact singleObj_cochain_eq_zero_of_ne _ Q _ hpq hq |>.trans
-          (singleObj_cochain_eq_zero_of_ne _ Q γ hpq hq).symm
+      · exact q17 _ Q _ hpq hq |>.trans
+          (q17 _ Q γ hpq hq).symm
     exact (quasiIsoAt_iff_exactAt _ n h1).mpr h2
 
-private noncomputable def homComplexShiftIso {A : Type} [Ring A]
+private noncomputable def q19 {A : Type} [Ring A]
     (K L : CochainComplex (ModuleCat A) ℤ) (a : ℤ) :
     CochainComplex.HomComplex K (L⟦a⟧) ≅ (CochainComplex.HomComplex K L)⟦a⟧ :=
   HomologicalComplex.Hom.isoOfComponents
@@ -794,13 +794,13 @@ private noncomputable def homComplexShiftIso {A : Type} [Ring A]
       rw [CochainComplex.HomComplex.Cochain.δ_rightUnshift γ (n' + a) rfl (m' + a) m' rfl,
         smul_smul, Int.units_mul_self, one_smul])
 
-private lemma precompAdd_single_quasiIso {A : Type} [Ring A]
+private lemma q20 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) (hTex : ∀ n : ℤ, T.ExactAt n)
     {G : ModuleCat A} (eG : G ≅ T.cycles 0)
     (Q : ModuleCat A) (hTQ : ∀ n : ℤ,
       (CochainComplex.HomComplex T ((CochainComplex.singleFunctor (ModuleCat A) 0).obj Q)).ExactAt n)
     (b : ℤ) :
-    QuasiIso (precompAdd (canonicalResolutionMap T eG)
+    QuasiIso (q0 (q13 T eG)
       ((CochainComplex.singleFunctor (ModuleCat A) b).obj Q)) := by
   let S₀ := (CochainComplex.singleFunctor (ModuleCat A) 0).obj Q
   let Sb := (CochainComplex.singleFunctor (ModuleCat A) b).obj Q
@@ -852,45 +852,45 @@ private lemma precompAdd_single_quasiIso {A : Type} [Ring A]
       (fun n m _ => by
         ext γ
         exact CochainComplex.HomComplex.δ_comp_ofHom γ isoS.hom m)
-  have hq0 : QuasiIso (precompAdd (canonicalResolutionMap T eG) S₀) :=
-    canonicalResolution_quasiIso_single_zero T hTex eG Q hTQ
-  have hqshift : QuasiIso ((precompAdd (canonicalResolutionMap T eG) S₀)⟦-b⟧') := by
+  have hq0 : QuasiIso (q0 (q13 T eG) S₀) :=
+    q18 T hTex eG Q hTQ
+  have hqshift : QuasiIso ((q0 (q13 T eG) S₀)⟦-b⟧') := by
     let := HasDerivedCategory.standard AddCommGrpCat
     rw [← DerivedCategory.isIso_Q_map_iff_quasiIso] at hq0 ⊢
     have hcomm := ((DerivedCategory.Q (C := AddCommGrpCat)).commShiftIso (-b)).hom.naturality
-      (precompAdd (canonicalResolutionMap T eG) S₀)
+      (q0 (q13 T eG) S₀)
     have : IsIso (((DerivedCategory.Q (C := AddCommGrpCat)).commShiftIso (-b)).hom.app
         (((CochainComplex.singleFunctor (ModuleCat A) 0).obj G).HomComplex S₀) ≫
-        (DerivedCategory.Q.map (precompAdd (canonicalResolutionMap T eG) S₀))⟦-b⟧') :=
+        (DerivedCategory.Q.map (q0 (q13 T eG) S₀))⟦-b⟧') :=
       inferInstance
-    have : IsIso (DerivedCategory.Q.map ((precompAdd (canonicalResolutionMap T eG) S₀)⟦-b⟧') ≫
+    have : IsIso (DerivedCategory.Q.map ((q0 (q13 T eG) S₀)⟦-b⟧') ≫
         ((DerivedCategory.Q (C := AddCommGrpCat)).commShiftIso (-b)).hom.app
-          ((canonicalComplex T).HomComplex S₀)) := by
+          ((q8 T).HomComplex S₀)) := by
       change IsIso ((shiftFunctor (CochainComplex AddCommGrpCat ℤ) (-b) ⋙
           (DerivedCategory.Q (C := AddCommGrpCat))).map
-        (precompAdd (canonicalResolutionMap T eG) S₀) ≫
+        (q0 (q13 T eG) S₀) ≫
         ((DerivedCategory.Q (C := AddCommGrpCat)).commShiftIso (-b)).hom.app
-          ((canonicalComplex T).HomComplex S₀))
+          ((q8 T).HomComplex S₀))
       rw [hcomm]
       change IsIso (((DerivedCategory.Q (C := AddCommGrpCat)).commShiftIso (-b)).hom.app
           (((CochainComplex.singleFunctor (ModuleCat A) 0).obj G).HomComplex S₀) ≫
-          (DerivedCategory.Q.map (precompAdd (canonicalResolutionMap T eG) S₀))⟦-b⟧')
+          (DerivedCategory.Q.map (q0 (q13 T eG) S₀))⟦-b⟧')
       infer_instance
     exact IsIso.of_isIso_comp_right _
       (((DerivedCategory.Q (C := AddCommGrpCat)).commShiftIso (-b)).hom.app
-        ((canonicalComplex T).HomComplex S₀))
-  have hnat : precompAdd (canonicalResolutionMap T eG) Sb ≫
-      (postIso _).hom ≫ (homComplexShiftIso _ S₀ (-b)).hom =
-      (postIso _).hom ≫ (homComplexShiftIso _ S₀ (-b)).hom ≫
-        (precompAdd (canonicalResolutionMap T eG) S₀)⟦-b⟧' := by
+        ((q8 T).HomComplex S₀))
+  have hnat : q0 (q13 T eG) Sb ≫
+      (postIso _).hom ≫ (q19 _ S₀ (-b)).hom =
+      (postIso _).hom ≫ (q19 _ S₀ (-b)).hom ≫
+        (q0 (q13 T eG) S₀)⟦-b⟧' := by
     ext n' γ
     change CochainComplex.HomComplex.Cochain
       ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G) Sb n' at γ
     change CochainComplex.HomComplex.Cochain.rightUnshift
-      (((CochainComplex.HomComplex.Cochain.ofHom (canonicalResolutionMap T eG)).comp
+      (((CochainComplex.HomComplex.Cochain.ofHom (q13 T eG)).comp
         γ (zero_add n')).comp (CochainComplex.HomComplex.Cochain.ofHom isoS.hom) (add_zero n'))
       (n' + -b) rfl =
-      (CochainComplex.HomComplex.Cochain.ofHom (canonicalResolutionMap T eG)).comp
+      (CochainComplex.HomComplex.Cochain.ofHom (q13 T eG)).comp
         (CochainComplex.HomComplex.Cochain.rightUnshift
           (γ.comp (CochainComplex.HomComplex.Cochain.ofHom isoS.hom) (add_zero n'))
           (n' + -b) rfl) (zero_add (n' + -b))
@@ -902,17 +902,17 @@ private lemma precompAdd_single_quasiIso {A : Type} [Ring A]
       CochainComplex.HomComplex.Cochain.rightUnshift_v _ (n' + -b) rfl p q hpq (p + n') rfl,
       CochainComplex.HomComplex.Cochain.comp_zero_cochain_v]
     simp only [Category.assoc]
-  have hcomp_q : QuasiIso (precompAdd (canonicalResolutionMap T eG) Sb ≫
-      (postIso _).hom ≫ (homComplexShiftIso _ S₀ (-b)).hom) := by
+  have hcomp_q : QuasiIso (q0 (q13 T eG) Sb ≫
+      (postIso _).hom ≫ (q19 _ S₀ (-b)).hom) := by
     rw [hnat]
     infer_instance
   let := HasDerivedCategory.standard AddCommGrpCat
   rw [← DerivedCategory.isIso_Q_map_iff_quasiIso] at hcomp_q ⊢
   rw [DerivedCategory.Q.map_comp] at hcomp_q
   exact IsIso.of_isIso_comp_right _
-    (DerivedCategory.Q.map ((postIso _).hom ≫ (homComplexShiftIso _ S₀ (-b)).hom))
+    (DerivedCategory.Q.map ((postIso _).hom ≫ (q19 _ S₀ (-b)).hom))
 
-private noncomputable def truncDropTop {A : Type} [Ring A]
+private noncomputable def q21 {A : Type} [Ring A]
     (X : CochainComplex (ModuleCat A) ℤ) (b : ℤ) [X.IsStrictlyLE b] :
     CochainComplex (ModuleCat A) ℤ where
   X i := if i = b then 0 else X.X i
@@ -936,7 +936,7 @@ private noncomputable def truncDropTop {A : Type} [Ring A]
         · simp [hi, hj, hl]
         · simp [hi, hj, hl]
 
-private noncomputable def postcompAdd {A : Type} [Ring A]
+private noncomputable def q22 {A : Type} [Ring A]
     (K : CochainComplex (ModuleCat A) ℤ) {L₁ L₂ : CochainComplex (ModuleCat A) ℤ}
     (g : L₁ ⟶ L₂) :
     CochainComplex.HomComplex K L₁ ⟶ CochainComplex.HomComplex K L₂ where
@@ -948,18 +948,18 @@ private noncomputable def postcompAdd {A : Type} [Ring A]
     ext γ
     exact CochainComplex.HomComplex.δ_comp_ofHom γ g m
 
-private lemma postcompAdd_precompAdd_comm {A : Type} [Ring A]
+private lemma q23 {A : Type} [Ring A]
     {P K L₁ L₂ : CochainComplex (ModuleCat A) ℤ} (f : P ⟶ K) (g : L₁ ⟶ L₂) :
-    precompAdd f L₁ ≫ postcompAdd P g = postcompAdd K g ≫ precompAdd f L₂ := by
+    q0 f L₁ ≫ q22 P g = q22 K g ≫ q0 f L₂ := by
   ext n γ
   exact CochainComplex.HomComplex.Cochain.comp_assoc_of_first_is_zero_cochain
     (CochainComplex.HomComplex.Cochain.ofHom f) γ
     (CochainComplex.HomComplex.Cochain.ofHom g) (add_zero n)
 
-private lemma postcompAdd_comp {A : Type} [Ring A]
+private lemma q24 {A : Type} [Ring A]
     (K : CochainComplex (ModuleCat A) ℤ) {L₁ L₂ L₃ : CochainComplex (ModuleCat A) ℤ}
     (g₁ : L₁ ⟶ L₂) (g₂ : L₂ ⟶ L₃) :
-    postcompAdd K (g₁ ≫ g₂) = postcompAdd K g₁ ≫ postcompAdd K g₂ := by
+    q22 K (g₁ ≫ g₂) = q22 K g₁ ≫ q22 K g₂ := by
   ext n γ
   change CochainComplex.HomComplex.Cochain K L₁ n at γ
   change γ.comp (CochainComplex.HomComplex.Cochain.ofHom (g₁ ≫ g₂)) (add_zero n) =
@@ -971,15 +971,15 @@ private lemma postcompAdd_comp {A : Type} [Ring A]
     ext p; simp
   rw [hof, ← CochainComplex.HomComplex.Cochain.comp_assoc_of_third_is_zero_cochain]
 
-private lemma postcompAdd_zero {A : Type} [Ring A]
+private lemma q25 {A : Type} [Ring A]
     (K : CochainComplex (ModuleCat A) ℤ) {L₁ L₂ : CochainComplex (ModuleCat A) ℤ} :
-    postcompAdd K (0 : L₁ ⟶ L₂) = 0 := by
+    q22 K (0 : L₁ ⟶ L₂) = 0 := by
   ext n γ
   change CochainComplex.HomComplex.Cochain K L₁ n at γ
   change γ.comp (CochainComplex.HomComplex.Cochain.ofHom (0 : L₁ ⟶ L₂)) (add_zero n) = 0
   simp [CochainComplex.HomComplex.Cochain.ofHom_zero]
 
-private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
+private lemma q26 {A : Type} [Ring A]
     (T : CochainComplex (ModuleCat A) ℤ) (hTex : ∀ n : ℤ, T.ExactAt n)
     {G : ModuleCat A} (eG : G ≅ T.cycles 0)
     (hTQ : ∀ (Q : ModuleCat A), Projective Q → ∀ n : ℤ,
@@ -987,7 +987,7 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
     ∀ (k : ℕ) (a b : ℤ) (X : CochainComplex (ModuleCat A) ℤ),
       X.IsStrictlyGE a → X.IsStrictlyLE b → (∀ n : ℤ, Projective (X.X n)) →
       b - a < (k : ℤ) →
-      QuasiIso (precompAdd (canonicalResolutionMap T eG) X) := by
+      QuasiIso (q0 (q13 T eG) X) := by
   intro k
   induction k with
   | zero =>
@@ -1011,7 +1011,7 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
         (CochainComplex.HomComplex ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G) X)) := by
       rw [IsZero.iff_id_eq_zero, ← DerivedCategory.Q.map_id,
         (IsZero.iff_id_eq_zero _).mp (h1 _), Functor.map_zero]
-    have hQ2 : IsZero (DerivedCategory.Q.obj (CochainComplex.HomComplex (canonicalComplex T) X)) := by
+    have hQ2 : IsZero (DerivedCategory.Q.obj (CochainComplex.HomComplex (q8 T) X)) := by
       rw [IsZero.iff_id_eq_zero, ← DerivedCategory.Q.map_id,
         (IsZero.iff_id_eq_zero _).mp (h1 _), Functor.map_zero]
     exact ⟨⟨0, hQ1.eq_of_src _ _, hQ2.eq_of_src _ _⟩⟩
@@ -1020,30 +1020,30 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
     by_cases hlt : b < a
     · exact ih a b X hGE hLE hProj (by lia)
     have hab : a ≤ b := by lia
-    let X' := truncDropTop X b
+    let X' := q21 X b
     have hX'_GE : X'.IsStrictlyGE a := by
       rw [CochainComplex.isStrictlyGE_iff]
       intro i hi
-      dsimp [X', truncDropTop]
+      dsimp [X', q21]
       split_ifs
       · exact isZero_zero _
       · exact X.isZero_of_isStrictlyGE a i hi
     have hX'_LE : X'.IsStrictlyLE (b - 1) := by
       rw [CochainComplex.isStrictlyLE_iff]
       intro i hi
-      dsimp [X', truncDropTop]
+      dsimp [X', q21]
       split_ifs with h
       · exact isZero_zero _
       · exact X.isZero_of_isStrictlyLE b i (by lia)
     have hX'_Proj : ∀ n : ℤ, Projective (X'.X n) := fun n => by
-      dsimp [X', truncDropTop]
+      dsimp [X', q21]
       split_ifs
       · exact ⟨fun f e _ => ⟨0, (isZero_zero _).eq_of_src _ _⟩⟩
       · exact hProj n
     let Sb := (HomologicalComplex.single (ModuleCat A) (ComplexShape.up ℤ) b).obj (X.X b)
-    have hq_top : QuasiIso (precompAdd (canonicalResolutionMap T eG) Sb) :=
-      precompAdd_single_quasiIso T hTex eG (X.X b) (hTQ (X.X b) (hProj b)) b
-    have hq_rest : QuasiIso (precompAdd (canonicalResolutionMap T eG) X') :=
+    have hq_top : QuasiIso (q0 (q13 T eG) Sb) :=
+      q20 T hTex eG (X.X b) (hTQ (X.X b) (hProj b)) b
+    have hq_rest : QuasiIso (q0 (q13 T eG) X') :=
       ih a (b - 1) X' hX'_GE hX'_LE hX'_Proj (by lia)
     let ι : Sb ⟶ X :=
       HomologicalComplex.mkHomFromSingle (𝟙 (X.X b)) (fun j hj => by
@@ -1059,18 +1059,18 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
             have hj : j = i + 1 := by change i + 1 = j at hij; exact hij.symm
             have hjb : j ≠ i := by lia
             have hz : IsZero (X'.X j) := by
-              dsimp [X', truncDropTop]
+              dsimp [X', q21]
               rw [if_neg hjb]
               exact X.isZero_of_isStrictlyLE i j (by lia)
             exact hz.eq_of_tgt _ _
           · by_cases hj : j = b
             · subst hj
               have hz : IsZero (X'.X j) := by
-                dsimp [X', truncDropTop]
+                dsimp [X', q21]
                 rw [if_pos rfl]
                 exact isZero_zero _
               exact hz.eq_of_tgt _ _
-            · dsimp [X', truncDropTop]
+            · dsimp [X', q21]
               simp [hi, hj] }
     have hιπ : ι ≫ π = 0 := by
       refine HomologicalComplex.Hom.ext (funext fun i => ?_)
@@ -1081,8 +1081,8 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
       · exact (HomologicalComplex.isZero_single_obj_X _ b (X.X b) i hi).eq_of_src _ _
     let S (K : CochainComplex (ModuleCat A) ℤ) :
         ShortComplex (CochainComplex AddCommGrpCat ℤ) :=
-      ShortComplex.mk (postcompAdd K ι) (postcompAdd K π)
-        (by rw [← postcompAdd_comp, hιπ, postcompAdd_zero])
+      ShortComplex.mk (q22 K ι) (q22 K π)
+        (by rw [← q24, hιπ, q25])
     have hS : ∀ K : CochainComplex (ModuleCat A) ℤ, (S K).ShortExact := fun K => by
       rw [HomologicalComplex.shortExact_iff_degreewise_shortExact]
       intro n
@@ -1156,22 +1156,22 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
           dsimp [γ, π]
           rw [dif_pos rfl, dif_pos rfl, Limits.zero_comp]
           have hz : IsZero (X'.X q) := by
-            dsimp [X', truncDropTop]
+            dsimp [X', q21]
             rw [if_pos rfl]
             exact isZero_zero _
           exact hz.eq_of_tgt _ _
         · dsimp [γ, π]
           rw [dif_neg hq, dif_neg hq, Category.assoc]
-          dsimp [X', truncDropTop] at γ' ⊢
+          dsimp [X', q21] at γ' ⊢
           simp
     let := HasDerivedCategory.standard AddCommGrpCat
     let φS : S ((CochainComplex.singleFunctor (ModuleCat A) 0).obj G) ⟶
-        S (canonicalComplex T) :=
-      { τ₁ := precompAdd (canonicalResolutionMap T eG) Sb
-        τ₂ := precompAdd (canonicalResolutionMap T eG) X
-        τ₃ := precompAdd (canonicalResolutionMap T eG) X'
-        comm₁₂ := postcompAdd_precompAdd_comm (canonicalResolutionMap T eG) ι
-        comm₂₃ := postcompAdd_precompAdd_comm (canonicalResolutionMap T eG) π }
+        S (q8 T) :=
+      { τ₁ := q0 (q13 T eG) Sb
+        τ₂ := q0 (q13 T eG) X
+        τ₃ := q0 (q13 T eG) X'
+        comm₁₂ := q23 (q13 T eG) ι
+        comm₂₃ := q23 (q13 T eG) π }
     let φTri : DerivedCategory.triangleOfSES (hS _) ⟶ DerivedCategory.triangleOfSES (hS _) :=
       { hom₁ := DerivedCategory.Q.map φS.τ₁
         hom₂ := DerivedCategory.Q.map φS.τ₂
@@ -1186,11 +1186,11 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
           simp only [← DerivedCategory.Q.map_comp, φS.comm₂₃]
         comm₃ := DerivedCategory.triangleOfSESδ_naturality (hS _) (hS _) φS }
     have hiso1 : IsIso φTri.hom₁ := by
-      change IsIso (DerivedCategory.Q.map (precompAdd (canonicalResolutionMap T eG) Sb))
+      change IsIso (DerivedCategory.Q.map (q0 (q13 T eG) Sb))
       rw [DerivedCategory.isIso_Q_map_iff_quasiIso]
       exact hq_top
     have hiso3 : IsIso φTri.hom₃ := by
-      change IsIso (DerivedCategory.Q.map (precompAdd (canonicalResolutionMap T eG) X'))
+      change IsIso (DerivedCategory.Q.map (q0 (q13 T eG) X'))
       rw [DerivedCategory.isIso_Q_map_iff_quasiIso]
       exact hq_rest
     have hiso2 : IsIso φTri.hom₂ :=
@@ -1198,7 +1198,7 @@ private lemma precompAdd_bounded_quasiIso {A : Type} [Ring A]
         (DerivedCategory.triangleOfSES_distinguished (hS _))
         (DerivedCategory.triangleOfSES_distinguished (hS _))
         hiso1 hiso3
-    change IsIso (DerivedCategory.Q.map (precompAdd (canonicalResolutionMap T eG) X)) at hiso2
+    change IsIso (DerivedCategory.Q.map (q0 (q13 T eG) X)) at hiso2
     rwa [DerivedCategory.isIso_Q_map_iff_quasiIso] at hiso2
 
 end OMA
@@ -1206,18 +1206,18 @@ end OMA
 open OMA OMA.S_mo_382728 CategoryTheory Limits in
 theorem OMA.solution : type_of% @OMA.S_mo_382728.main := by
   intro k _ A B _ _ _ _ _ _ G hG P ε hPLE hPProj hε X hX _
-  rw [DerivedCategory.isIso_Q_map_iff_quasiIso, quasiIso_precompBimodule_iff]
+  rw [DerivedCategory.isIso_Q_map_iff_quasiIso, q5]
   obtain ⟨T, hTProj, hTEx, ⟨eG⟩, hTQ⟩ := hG
   obtain ⟨⟨a, b, hGE, hLE⟩, hXProj⟩ := hX
   have : P.IsStrictlyLE 0 := hPLE
-  have : (canonicalComplex T).IsStrictlyLE 0 := canonicalComplex_isStrictlyLE T
-  have hP0Proj : ∀ n : ℤ, Projective ((canonicalComplex T).X n) :=
-    canonicalComplex_projective T hTProj
-  have hε0 : QuasiIso (canonicalResolutionMap T eG) :=
-    canonicalResolutionMap_quasiIso T hTEx eG
+  have : (q8 T).IsStrictlyLE 0 := q9 T
+  have hP0Proj : ∀ n : ℤ, Projective ((q8 T).X n) :=
+    q10 T hTProj
+  have hε0 : QuasiIso (q13 T eG) :=
+    q16 T hTEx eG
   obtain ⟨k, hk⟩ : ∃ k : ℕ, b - a < (k : ℤ) :=
     ⟨(b - a).toNat + 1, by lia⟩
-  have hq0 : QuasiIso (precompAdd (canonicalResolutionMap T eG) X.complex) :=
-    precompAdd_bounded_quasiIso T hTEx eG hTQ k a b X.complex hGE hLE hXProj hk
-  exact quasiIso_precompAdd_of_projective_resolutions ε (canonicalResolutionMap T eG)
+  have hq0 : QuasiIso (q0 (q13 T eG) X.complex) :=
+    q26 T hTEx eG hTQ k a b X.complex hGE hLE hXProj hk
+  exact q6 ε (q13 T eG)
     X.complex hq0
