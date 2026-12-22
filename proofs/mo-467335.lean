@@ -7,6 +7,16 @@ import Mathlib.RingTheory.LocalRing.Basic
 import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.QuasiIso
 import Mathlib.Algebra.MvPolynomial.CommRing
+open Algebra renaming smul_def → 𝓗,ofId → 𝓪
+open CategoryTheory renaming shiftFunctor → 𝓈
+open CategoryTheory.Limits.IsZero renaming iff_id_eq_zero → 𝓆
+open CategoryTheory.Pretriangulated.Triangle renaming mk → 𝒷
+open Finset renaming card_erase_of_mem → 𝒞,card_insert_of_notMem → 𝒢,erase_subset → 𝒥,card_pos → 𝒦,mem_erase → 𝒩,card_singleton → 𝒬,sum_congr → 𝒲,notMem_erase → 𝒳,erase_insert → 𝒴,univ → 𝒶,sum_eq_zero → 𝒸,filter_insert → 𝒹,add_sum_erase → 𝒻,mem_univ → 𝒾,mem_insert_self → 𝒿,mem_insert → 𝓀,card_empty → 𝓁,subset_insert → 𝓂,filter_erase → 𝓅,sum_add_distrib → 𝓇,prod_pair → 𝓉,sum_eq_single → 𝓊,singleton_subset_iff → 𝓌,insert_subset_insert → 𝓍,card_eq_one → 𝓎,singleton_injective → 𝓏,erase_eq_of_notMem → 𝓐,mem_filter → 𝓑,mem_antidiagonal → 𝓓,card_pair → 𝓘,mul_sum → 𝓚,mem_insert_of_mem → 𝓜,insert_erase → 𝓠,card_le_univ → 𝓢,subset_univ → 𝓣,sum_subset → 𝓥,pair_comm → 𝓦,sum_mul → 𝓧,sum_singleton → 𝓴,sum_pair → 𝓵,sum_comm → 𝓶,sum_apply → 𝓷,smul_sum → 𝓸,prod_singleton → 𝓹,prod_insert → 𝓺,notMem_empty → 𝓻,mem_singleton_self → 𝓼,mem_singleton → 𝓽,filter_empty → 𝓾,dvd_prod_of_mem → 𝓿,card_eq_two → 𝔀
+open Function renaming Injective → 𝓋,comp_apply → 𝓖,RightInverse → 𝓲,LeftInverse → 𝓳
+open MvPolynomial renaming X → 𝒜,coeff → 𝒯,X_pow_eq_monomial → 𝒵,X_ne_zero → 𝒽,coeff_monomial → 𝓃,monomial → 𝓒,eval → 𝓔,coeff_mul → 𝓙,eval_X → 𝓛,monomial_mul → 𝓮,mem_support_iff → 𝓯,coeff_sub → 𝓰,as_sum → 𝓱
+open Nat renaming cast_sub → 𝒪,cast_one → 𝒰,cast_add → 𝒱,even_or_odd → 𝓫,even_iff → 𝓬,odd_iff → 𝓭
+open Set renaming range → 𝓩
+
 
 /-!
 # Proof of `mo-467335`: Quasicompact quasiaffine classical schemes are nonconnectively-affine
@@ -72,21 +82,21 @@ noncomputable def koszulHomotopyMap {A : Type} [CommRing A] {m : ℕ}
             ((-1 : A) ^ (v.1.filter (· < j)).card) * c j *
               β ⟨v.1.erase j, by
                 have hv : (v.1.card : ℤ) = -q := v.2
-                have hpos : 1 ≤ v.1.card := Finset.card_pos.mpr ⟨j, hj⟩
-                rw [Finset.card_erase_of_mem hj, Nat.cast_sub hpos]; omega⟩
+                have hpos : 1 ≤ v.1.card := 𝒦.mpr               ⟨j, hj⟩
+                rw [𝒞                        hj, 𝒪            hpos]; omega⟩
           else 0
         map_add' := fun α β => by
           funext v
           simp only [Pi.add_apply]
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          rw [← 𝓇                     ]
+          refine 𝒲                rfl fun j _ => ?_
           by_cases hj : j ∈ v.1
           · simp only [dif_pos hj]; ring
           · simp only [dif_neg hj, add_zero]
         map_smul' := fun r β => by
           funext v
-          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, 𝓚             ]
+          refine 𝒲                rfl fun j _ => ?_
           by_cases hj : j ∈ v.1
           · simp only [dif_pos hj]; ring
           · simp only [dif_neg hj, mul_zero] }
@@ -122,9 +132,9 @@ noncomputable def koszulHomotopy {A : Type} [CommRing A] {m : ℕ}
                 if hj : j ∉ u.1.erase k then
                   ((-1 : A) ^ ((u.1.erase k).filter (· < j)).card) * a j *
                     α ⟨insert j (u.1.erase k), by
-                      have hpos : 1 ≤ u.1.card := Finset.card_pos.mpr ⟨k, hk⟩
-                      rw [Finset.card_insert_of_notMem hj, Finset.card_erase_of_mem hk, Nat.cast_add,
-                        Nat.cast_one, Nat.cast_sub hpos]; omega⟩
+                      have hpos : 1 ≤ u.1.card := 𝒦.mpr               ⟨k, hk⟩
+                      rw [𝒢                            hj, 𝒞                        hk, 𝒱           ,
+                        𝒰           , 𝒪            hpos]; omega⟩
                 else 0
           else 0 := by
       dsimp only [koszulComplex, koszulDiff, koszulHomotopyMap]
@@ -138,8 +148,8 @@ noncomputable def koszulHomotopy {A : Type} [CommRing A] {m : ℕ}
                 if hk : k ∈ insert j u.1 then
                   ((-1 : A) ^ ((insert j u.1).filter (· < k)).card) * c k *
                     α ⟨(insert j u.1).erase k, by
-                      have hpos : 1 ≤ (insert j u.1).card := Finset.card_pos.mpr ⟨k, hk⟩
-                      rw [Finset.card_erase_of_mem hk, Nat.cast_sub hpos, Finset.card_insert_of_notMem hj]; omega⟩
+                      have hpos : 1 ≤ (insert j u.1).card := 𝒦.mpr               ⟨k, hk⟩
+                      rw [𝒞                        hk, 𝒪            hpos, 𝒢                            hj]; omega⟩
                 else 0
           else 0 := by
       dsimp only [koszulComplex, koszulDiff, koszulHomotopyMap]
@@ -151,17 +161,17 @@ noncomputable def koszulHomotopy {A : Type} [CommRing A] {m : ℕ}
         ((-1 : A) ^ ((u.1.filter (· < b.1)).card + ((u.1.erase b.1).filter (· < b.2)).card)) *
           (c b.1 * a b.2) *
           α ⟨insert b.2 (u.1.erase b.1), by
-            have hpos : 1 ≤ u.1.card := Finset.card_pos.mpr ⟨b.1, h.1⟩
-            rw [Finset.card_insert_of_notMem h.2, Finset.card_erase_of_mem h.1, Nat.cast_add,
-              Nat.cast_one, Nat.cast_sub hpos]; omega⟩
+            have hpos : 1 ≤ u.1.card := 𝒦.mpr               ⟨b.1, h.1⟩
+            rw [𝒢                            h.2, 𝒞                        h.1, 𝒱           ,
+              𝒰           , 𝒪            hpos]; omega⟩
       else 0
     let term2 : Fin m × Fin m → A := fun b =>
       if h : b.2 ∉ u.1 ∧ b.1 ∈ insert b.2 u.1 then
         ((-1 : A) ^ ((u.1.filter (· < b.2)).card + ((insert b.2 u.1).filter (· < b.1)).card)) *
           (a b.2 * c b.1) *
           α ⟨(insert b.2 u.1).erase b.1, by
-            have hpos : 1 ≤ (insert b.2 u.1).card := Finset.card_pos.mpr ⟨b.1, h.2⟩
-            rw [Finset.card_erase_of_mem h.2, Nat.cast_sub hpos, Finset.card_insert_of_notMem h.1]; omega⟩
+            have hpos : 1 ≤ (insert b.2 u.1).card := 𝒦.mpr               ⟨b.1, h.2⟩
+            rw [𝒞                        h.2, 𝒪            hpos, 𝒢                            h.1]; omega⟩
       else 0
     have hs1 : (∑ k : Fin m,
         if hk : k ∈ u.1 then
@@ -170,21 +180,21 @@ noncomputable def koszulHomotopy {A : Type} [CommRing A] {m : ℕ}
               if hj : j ∉ u.1.erase k then
                 ((-1 : A) ^ ((u.1.erase k).filter (· < j)).card) * a j *
                   α ⟨insert j (u.1.erase k), by
-                    have hpos : 1 ≤ u.1.card := Finset.card_pos.mpr ⟨k, hk⟩
-                    rw [Finset.card_insert_of_notMem hj, Finset.card_erase_of_mem hk, Nat.cast_add,
-                      Nat.cast_one, Nat.cast_sub hpos]; omega⟩
+                    have hpos : 1 ≤ u.1.card := 𝒦.mpr               ⟨k, hk⟩
+                    rw [𝒢                            hj, 𝒞                        hk, 𝒱           ,
+                      𝒰           , 𝒪            hpos]; omega⟩
               else 0
         else 0) = ∑ k : Fin m, ∑ j : Fin m, term1 (k, j) := by
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine 𝒲                rfl fun k _ => ?_
       by_cases hk : k ∈ u.1
-      · rw [dif_pos hk, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+      · rw [dif_pos hk, 𝓚             ]
+        refine 𝒲                rfl fun j _ => ?_
         by_cases hj : j ∉ u.1.erase k
         · simp only [term1, dif_pos hj, dif_pos (And.intro hk hj), pow_add]; ring
         · rw [dif_neg hj, mul_zero]; simp only [term1]; rw [dif_neg (fun h => hj h.2)]
       · rw [dif_neg hk]
         symm
-        exact Finset.sum_eq_zero fun j _ => dif_neg (fun h => hk h.1)
+        exact 𝒸                  fun j _ => dif_neg (fun h => hk h.1)
     have hs2 : (∑ j : Fin m,
         if hj : j ∉ u.1 then
           ((-1 : A) ^ (u.1.filter (· < j)).card) * a j *
@@ -192,127 +202,127 @@ noncomputable def koszulHomotopy {A : Type} [CommRing A] {m : ℕ}
               if hk : k ∈ insert j u.1 then
                 ((-1 : A) ^ ((insert j u.1).filter (· < k)).card) * c k *
                   α ⟨(insert j u.1).erase k, by
-                    have hpos : 1 ≤ (insert j u.1).card := Finset.card_pos.mpr ⟨k, hk⟩
-                    rw [Finset.card_erase_of_mem hk, Nat.cast_sub hpos, Finset.card_insert_of_notMem hj]; omega⟩
+                    have hpos : 1 ≤ (insert j u.1).card := 𝒦.mpr               ⟨k, hk⟩
+                    rw [𝒞                        hk, 𝒪            hpos, 𝒢                            hj]; omega⟩
               else 0
         else 0) = ∑ j : Fin m, ∑ k : Fin m, term2 (k, j) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine 𝒲                rfl fun j _ => ?_
       by_cases hj : j ∉ u.1
-      · rw [dif_pos hj, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ => ?_
+      · rw [dif_pos hj, 𝓚             ]
+        refine 𝒲                rfl fun k _ => ?_
         by_cases hk : k ∈ insert j u.1
         · simp only [term2, dif_pos hk, dif_pos (And.intro hj hk), pow_add]; ring
         · rw [dif_neg hk, mul_zero]; simp only [term2]; rw [dif_neg (fun h => hk h.2)]
       · rw [dif_neg hj]
         symm
-        exact Finset.sum_eq_zero fun k _ => dif_neg (fun h => hj h.1)
-    rw [hs1, hs2, Finset.sum_comm (s := Finset.univ) (t := Finset.univ) (f := fun j k => term2 (k, j))]
-    rw [← Finset.sum_add_distrib, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [← Finset.sum_add_distrib]
+        exact 𝒸                  fun k _ => dif_neg (fun h => hj h.1)
+    rw [hs1, hs2, 𝓶               (s := 𝒶          ) (t := 𝒶          ) (f := fun j k => term2 (k, j))]
+    rw [← 𝓇                     , 𝓧             ]
+    refine 𝒲                rfl fun k _ => ?_
+    rw [← 𝓇                     ]
     by_cases hk : k ∈ u.1
-    · rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k)]
+    · rw [← 𝒻                    𝒶           _ (𝒾               k)]
       have hdiag : term1 (k, k) + term2 (k, k) = c k * a k * α u := by
-        have hkk1 : k ∈ u.1 ∧ k ∉ u.1.erase k := ⟨hk, Finset.notMem_erase k u.1⟩
+        have hkk1 : k ∈ u.1 ∧ k ∉ u.1.erase k := ⟨hk, 𝒳                   k u.1⟩
         have hkk2 : ¬ (k ∉ u.1 ∧ k ∈ insert k u.1) := fun h => h.1 hk
         rw [show term2 (k, k) = 0 from dif_neg hkk2, add_zero]
         dsimp only [term1]
         rw [dif_pos hkk1]
         have heq1 : (u.1.erase k).filter (· < k) = u.1.filter (· < k) := by
-          rw [Finset.filter_erase, Finset.erase_eq_of_notMem (by simp)]
-        have hset : insert k (u.1.erase k) = u.1 := Finset.insert_erase hk
+          rw [𝓅                  , 𝓐                         (by simp)]
+        have hset : insert k (u.1.erase k) = u.1 := 𝓠                   hk
         have hsub : (⟨insert k (u.1.erase k), by
-            have hpos : 1 ≤ u.1.card := Finset.card_pos.mpr ⟨k, hkk1.1⟩
-            rw [Finset.card_insert_of_notMem hkk1.2, Finset.card_erase_of_mem hkk1.1, Nat.cast_add,
-              Nat.cast_one, Nat.cast_sub hpos]; omega⟩ :
+            have hpos : 1 ≤ u.1.card := 𝒦.mpr               ⟨k, hkk1.1⟩
+            rw [𝒢                            hkk1.2, 𝒞                        hkk1.1, 𝒱           ,
+              𝒰           , 𝒪            hpos]; omega⟩ :
             KoszulIndex m p) = u := Subtype.ext hset
         rw [heq1, congr_arg α hsub, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
-      have hoff : ∑ j ∈ Finset.univ.erase k, (term1 (k, j) + term2 (k, j)) = 0 := by
-        refine Finset.sum_eq_zero fun j hj => ?_
-        have hjk : j ≠ k := (Finset.mem_erase.mp hj).1
+      have hoff : ∑ j ∈ 𝒶.erase           k, (term1 (k, j) + term2 (k, j)) = 0 := by
+        refine 𝒸                  fun j hj => ?_
+        have hjk : j ≠ k := (𝒩.mp                hj).1
         by_cases hju : j ∈ u.1
         · have h1 : ¬ (k ∈ u.1 ∧ j ∉ u.1.erase k) := by
-            rintro ⟨_, hnot⟩; exact hnot (Finset.mem_erase.mpr ⟨hjk, hju⟩)
+            rintro ⟨_, hnot⟩; exact hnot (𝒩.mpr                ⟨hjk, hju⟩)
           have h2 : ¬ (j ∉ u.1 ∧ k ∈ insert j u.1) := fun h => h.1 hju
           rw [show term1 (k, j) = 0 from dif_neg h1, show term2 (k, j) = 0 from dif_neg h2, add_zero]
-        · have h1 : k ∈ u.1 ∧ j ∉ u.1.erase k := ⟨hk, fun hm => hju (Finset.mem_erase.mp hm).2⟩
-          have h2 : j ∉ u.1 ∧ k ∈ insert j u.1 := ⟨hju, Finset.mem_insert_of_mem hk⟩
+        · have h1 : k ∈ u.1 ∧ j ∉ u.1.erase k := ⟨hk, fun hm => hju (𝒩.mp                hm).2⟩
+          have h2 : j ∉ u.1 ∧ k ∈ insert j u.1 := ⟨hju, 𝓜                        hk⟩
           dsimp only [term1, term2]
           rw [dif_pos h1, dif_pos h2]
           have hset : insert j (u.1.erase k) = (insert j u.1).erase k := by
             ext x
             by_cases hxj : x = j
-            · simp [Finset.mem_insert, Finset.mem_erase, hxj, hjk]
-            · simp [Finset.mem_insert, Finset.mem_erase, hxj]
+            · simp [𝓀                , 𝒩               , hxj, hjk]
+            · simp [𝓀                , 𝒩               , hxj]
           have hsub : (⟨insert j (u.1.erase k), by
-              have hpos : 1 ≤ u.1.card := Finset.card_pos.mpr ⟨k, h1.1⟩
-              rw [Finset.card_insert_of_notMem h1.2, Finset.card_erase_of_mem h1.1, Nat.cast_add,
-                Nat.cast_one, Nat.cast_sub hpos]; omega⟩ :
+              have hpos : 1 ≤ u.1.card := 𝒦.mpr               ⟨k, h1.1⟩
+              rw [𝒢                            h1.2, 𝒞                        h1.1, 𝒱           ,
+                𝒰           , 𝒪            hpos]; omega⟩ :
               KoszulIndex m p) =
               ⟨(insert j u.1).erase k, by
-              have hpos : 1 ≤ (insert j u.1).card := Finset.card_pos.mpr ⟨k, h2.2⟩
-              rw [Finset.card_erase_of_mem h2.2, Nat.cast_sub hpos, Finset.card_insert_of_notMem h2.1]; omega⟩ :=
+              have hpos : 1 ≤ (insert j u.1).card := 𝒦.mpr               ⟨k, h2.2⟩
+              rw [𝒞                        h2.2, 𝒪            hpos, 𝒢                            h2.1]; omega⟩ :=
             Subtype.ext hset
           have hexp :
               ((u.1.filter (· < k)).card + ((u.1.erase k).filter (· < j)).card) % 2 ≠
               ((u.1.filter (· < j)).card + ((insert j u.1).filter (· < k)).card) % 2 := by
             rcases lt_or_gt_of_ne hjk with hlt | hgt
             · have ha : (u.1.erase k).filter (· < j) = u.1.filter (· < j) := by
-                rw [Finset.filter_erase, Finset.erase_eq_of_notMem (by simp [not_lt.mpr (le_of_lt hlt)])]
+                rw [𝓅                  , 𝓐                         (by simp [not_lt.mpr (le_of_lt hlt)])]
               have hb : (insert j u.1).filter (· < k) = insert j (u.1.filter (· < k)) := by
-                rw [Finset.filter_insert, if_pos hlt]
-              have hjn : j ∉ u.1.filter (· < k) := fun hm => hju (Finset.mem_filter.mp hm).1
-              rw [ha, hb, Finset.card_insert_of_notMem hjn]
+                rw [𝒹                   , if_pos hlt]
+              have hjn : j ∉ u.1.filter (· < k) := fun hm => hju (𝓑.mp                 hm).1
+              rw [ha, hb, 𝒢                            hjn]
               omega
             · have ha : (u.1.erase k).filter (· < j) = (u.1.filter (· < j)).erase k :=
-                Finset.filter_erase _ _ _
+                𝓅                   _ _ _
               have hb : (insert j u.1).filter (· < k) = u.1.filter (· < k) := by
-                rw [Finset.filter_insert, if_neg (not_lt.mpr (le_of_lt hgt))]
-              have hkmem : k ∈ u.1.filter (· < j) := Finset.mem_filter.mpr ⟨hk, hgt⟩
-              rw [ha, hb, Finset.card_erase_of_mem hkmem]
-              have hpos : 0 < (u.1.filter (· < j)).card := Finset.card_pos.mpr ⟨k, hkmem⟩
+                rw [𝒹                   , if_neg (not_lt.mpr (le_of_lt hgt))]
+              have hkmem : k ∈ u.1.filter (· < j) := 𝓑.mpr                 ⟨hk, hgt⟩
+              rw [ha, hb, 𝒞                        hkmem]
+              have hpos : 0 < (u.1.filter (· < j)).card := 𝒦.mpr               ⟨k, hkmem⟩
               omega
           have hsign : ((-1 : A) ^ ((u.1.filter (· < k)).card + ((u.1.erase k).filter (· < j)).card)) =
               - ((-1 : A) ^ ((u.1.filter (· < j)).card + ((insert j u.1).filter (· < k)).card)) := by
-            rcases Nat.even_or_odd ((u.1.filter (· < j)).card + ((insert j u.1).filter (· < k)).card) with ⟨d, hd⟩ | ⟨d, hd⟩
+            rcases 𝓫               ((u.1.filter (· < j)).card + ((insert j u.1).filter (· < k)).card) with ⟨d, hd⟩ | ⟨d, hd⟩
             · have hodd : Odd ((u.1.filter (· < k)).card + ((u.1.erase k).filter (· < j)).card) :=
-                Nat.odd_iff.mpr (by omega)
+                𝓭.mpr           (by omega)
               rw [hodd.neg_one_pow, Even.neg_one_pow ⟨d, hd⟩]
             · have heven : Even ((u.1.filter (· < k)).card + ((u.1.erase k).filter (· < j)).card) :=
-                Nat.even_iff.mpr (by omega)
+                𝓬.mpr            (by omega)
               rw [heven.neg_one_pow, Odd.neg_one_pow ⟨d, hd⟩, neg_neg]
           rw [hsign, congr_arg α hsub]
           ring
       rw [hdiag, hoff, add_zero]
-    · rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ k)]
+    · rw [← 𝒻                    𝒶           _ (𝒾               k)]
       have hdiag : term1 (k, k) + term2 (k, k) = c k * a k * α u := by
         have hkk1 : ¬ (k ∈ u.1 ∧ k ∉ u.1.erase k) := fun h => hk h.1
-        have hkk2 : k ∉ u.1 ∧ k ∈ insert k u.1 := ⟨hk, Finset.mem_insert_self k u.1⟩
+        have hkk2 : k ∉ u.1 ∧ k ∈ insert k u.1 := ⟨hk, 𝒿                      k u.1⟩
         rw [show term1 (k, k) = 0 from dif_neg hkk1, zero_add]
         dsimp only [term2]
         rw [dif_pos hkk2]
         have heq1 : (insert k u.1).filter (· < k) = u.1.filter (· < k) := by
-          rw [Finset.filter_insert, if_neg (lt_irrefl k)]
-        have hset : (insert k u.1).erase k = u.1 := Finset.erase_insert hk
+          rw [𝒹                   , if_neg (lt_irrefl k)]
+        have hset : (insert k u.1).erase k = u.1 := 𝒴                   hk
         have hsub : (⟨(insert k u.1).erase k, by
-            have hpos : 1 ≤ (insert k u.1).card := Finset.card_pos.mpr ⟨k, hkk2.2⟩
-            rw [Finset.card_erase_of_mem hkk2.2, Nat.cast_sub hpos, Finset.card_insert_of_notMem hkk2.1]; omega⟩ :
+            have hpos : 1 ≤ (insert k u.1).card := 𝒦.mpr               ⟨k, hkk2.2⟩
+            rw [𝒞                        hkk2.2, 𝒪            hpos, 𝒢                            hkk2.1]; omega⟩ :
             KoszulIndex m p) = u := Subtype.ext hset
         rw [heq1, congr_arg α hsub, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
         ring
-      have hoff : ∑ j ∈ Finset.univ.erase k, (term1 (k, j) + term2 (k, j)) = 0 := by
-        refine Finset.sum_eq_zero fun j hj => ?_
+      have hoff : ∑ j ∈ 𝒶.erase           k, (term1 (k, j) + term2 (k, j)) = 0 := by
+        refine 𝒸                  fun j hj => ?_
         have h1 : ¬ (k ∈ u.1 ∧ j ∉ u.1.erase k) := fun h => hk h.1
         have h2 : ¬ (j ∉ u.1 ∧ k ∈ insert j u.1) := by
           rintro ⟨_, hkin⟩
-          rcases Finset.mem_insert.mp hkin with hjk | hku
-          · exact (Finset.mem_erase.mp hj).1 hjk.symm
+          rcases 𝓀.mp                 hkin with hjk | hku
+          · exact (𝒩.mp                hj).1 hjk.symm
           · exact hk hku
         rw [show term1 (k, j) = 0 from dif_neg h1, show term2 (k, j) = 0 from dif_neg h2, add_zero]
       rw [hdiag, hoff, add_zero]
 
 lemma koszulComplex_acyclic_iff_span_eq_top {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A) :
-    (koszulComplex a).Acyclic ↔ Ideal.span (Set.range a) = ⊤ := by
+    (koszulComplex a).Acyclic ↔ Ideal.span (𝓩         a) = ⊤ := by
   constructor
   · intro hacyc
     have hex : (koszulComplex a).ExactAt 0 := hacyc 0
@@ -340,7 +350,7 @@ lemma koszulComplex_acyclic_iff_span_eq_top {A : Type} [CommRing A] {m : ℕ} (a
     rw [hsum] at hval
     rw [Ideal.eq_top_iff_one, ← hval]
     refine Submodule.sum_mem _ fun j _ => ?_
-    rw [dif_pos (Finset.notMem_empty j), Finset.filter_empty, Finset.card_empty, pow_zero, one_mul]
+    rw [dif_pos (𝓻                   j), 𝓾                  , 𝓁                , pow_zero, one_mul]
     rw [mul_comm]
     exact Ideal.mul_mem_left _ _ (Ideal.subset_span ⟨j, rfl⟩)
   · intro htop
@@ -353,7 +363,7 @@ lemma koszulComplex_acyclic_iff_span_eq_top {A : Type} [CommRing A] {m : ℕ} (a
       rwa [hc', one_smul] at h
     intro n
     rw [HomologicalComplex.exactAt_iff_isZero_homology]
-    rw [CategoryTheory.Limits.IsZero.iff_id_eq_zero]
+    rw [𝓆                                          ]
     have hmap := hhom.homologyMap_eq n
     simpa using hmap
 
@@ -411,7 +421,7 @@ lemma part2 :
       rw [Ideal.eq_top_iff_one] at htop
       by_contra hnone
       push Not at hnone
-      have hle : Ideal.span (Set.range (φ ∘ a)) ≤ q.asIdeal := by
+      have hle : Ideal.span (𝓩         (φ ∘ a)) ≤ q.asIdeal := by
         rw [Ideal.span_le]
         rintro _ ⟨i, rfl⟩
         exact hnone i
@@ -426,10 +436,10 @@ lemma koszul_smul_id_eq_zero {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A)
   letI := HasDerivedCategory.standard (ModuleCat.{0} A)
   let c : Fin m → A := Pi.single i 1
   have hsum : ∑ j : Fin m, c j * a j = a i := by
-    rw [Finset.sum_eq_single i]
+    rw [𝓊                    i]
     · simp [c]
     · intro j _ hj; simp [c, hj]
-    · intro h; exact absurd (Finset.mem_univ i) h
+    · intro h; exact absurd (𝒾               i) h
   have hhom : Homotopy (a i • 𝟙 (koszulComplex a)) 0 := by
     have h := koszulHomotopy a c
     rwa [hsum] at h
@@ -474,11 +484,11 @@ lemma derived_orthogonal_extension {A : Type} [CommRing A]
   suffices h0 : ∀ α : K ⟶ T.obj₂⟦n⟧, α = 0 from (h0 f).trans (h0 g).symm
   intro α
   have hTn := Triangle.shift_distinguished T hT n
-  have hzero : α ≫ ((CategoryTheory.shiftFunctor (Triangle (DerivedCategory (ModuleCat.{0} A))) n).obj T).mor₂ = 0 := by
-    have : Subsingleton (K ⟶ ((CategoryTheory.shiftFunctor (Triangle (DerivedCategory (ModuleCat.{0} A))) n).obj T).obj₃) := h3 n
+  have hzero : α ≫ ((𝓈                           (Triangle (DerivedCategory (ModuleCat.{0} A))) n).obj T).mor₂ = 0 := by
+    have : Subsingleton (K ⟶ ((𝓈                           (Triangle (DerivedCategory (ModuleCat.{0} A))) n).obj T).obj₃) := h3 n
     exact Subsingleton.elim _ _
   obtain ⟨β, hβ⟩ := Triangle.coyoneda_exact₂ _ hTn α hzero
-  have : Subsingleton (K ⟶ ((CategoryTheory.shiftFunctor (Triangle (DerivedCategory (ModuleCat.{0} A))) n).obj T).obj₁) := h1 n
+  have : Subsingleton (K ⟶ ((𝓈                           (Triangle (DerivedCategory (ModuleCat.{0} A))) n).obj T).obj₁) := h1 n
   have hβ0 : β = 0 := Subsingleton.elim _ _
   rw [hβ, hβ0, zero_comp]
   rfl
@@ -525,12 +535,12 @@ lemma cechSingle_orthogonal {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A) 
     apply LinearMap.ext; intro x
     funext s'
     simp only [ModuleCat.hom_sum, ModuleCat.hom_comp, ModuleCat.hom_id, LinearMap.sum_apply,
-      LinearMap.coe_comp, Function.comp_apply, LinearMap.id_apply, Finset.sum_apply,
+      LinearMap.coe_comp, 𝓖                  , LinearMap.id_apply, 𝓷               ,
       cechProj, cechIncl, ModuleCat.hom_ofHom, LinearMap.coe_mk, AddHom.coe_mk]
-    rw [Finset.sum_eq_single s']
+    rw [𝓊                    s']
     · simp
     · intro b _ hb; simp [dif_neg (Ne.symm hb)]
-    · intro h; exact absurd (Finset.mem_univ s') h
+    · intro h; exact absurd (𝒾               s') h
   have hdecomp : α = ∑ s : CechIndex m k,
       (α ≫ (DerivedCategory.Q.map ((CochainComplex.singleFunctor (ModuleCat.{0} A) k).map
         (cechProj a k s)))⟦n⟧') ≫
@@ -555,11 +565,11 @@ lemma cechSingle_orthogonal {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A) 
       rw [DerivedCategory.Q.map_id, (shiftFunctor (DerivedCategory (ModuleCat.{0} A)) n).map_id] at h2
       exact h2
     rw [← hmap_id, Preadditive.comp_sum]
-    refine Finset.sum_congr rfl fun s _ => (Category.assoc _ _ _).symm
+    refine 𝒲                rfl fun s _ => (Category.assoc _ _ _).symm
   rw [hdecomp]
-  refine Finset.sum_eq_zero fun s _ => ?_
+  refine 𝒸                  fun s _ => ?_
   have hne : s.1.Nonempty := by
-    rw [← Finset.card_pos]
+    rw [← 𝒦              ]
     have h1 : 0 ≤ k := s.2.1
     have h2 : (s.1.card : ℤ) = k + 1 := s.2.2
     omega
@@ -567,18 +577,18 @@ lemma cechSingle_orthogonal {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A) 
   have hiso0 : IsIso (a i₀ • 𝟙 (ModuleCat.of A (CechLoc a s.1))) := by
     have hprod_u : IsUnit (algebraMap A (CechLoc a s.1) (cechProd a s.1)) :=
       IsLocalization.Away.algebraMap_isUnit (cechProd a s.1)
-    have hdvd : a i₀ ∣ cechProd a s.1 := Finset.dvd_prod_of_mem a hi₀
+    have hdvd : a i₀ ∣ cechProd a s.1 := 𝓿                      a hi₀
     have ha_u : IsUnit (algebraMap A (CechLoc a s.1) (a i₀)) :=
       isUnit_of_dvd_unit (map_dvd (algebraMap A _) hdvd) hprod_u
     obtain ⟨u, hu_eq⟩ := ha_u
     refine ⟨⟨ModuleCat.ofHom
       { toFun := fun x => u.inv * x
         map_add' := fun x y => mul_add _ _ _
-        map_smul' := fun r x => by simp [Algebra.smul_def]; ring }, ?_, ?_⟩⟩
+        map_smul' := fun r x => by simp [𝓗               ]; ring }, ?_, ?_⟩⟩
     · apply ModuleCat.hom_ext; apply LinearMap.ext; intro x
-      simp [Algebra.smul_def, ← hu_eq]
+      simp [𝓗               , ← hu_eq]
     · apply ModuleCat.hom_ext; apply LinearMap.ext; intro x
-      simp [Algebra.smul_def, ← hu_eq]
+      simp [𝓗               , ← hu_eq]
   have hiso1 : IsIso (a i₀ • 𝟙 ((CochainComplex.singleFunctor (ModuleCat.{0} A) k).obj
       (ModuleCat.of A (CechLoc a s.1)))) := by
     rw [← (CochainComplex.singleFunctor (ModuleCat.{0} A) k).map_id,
@@ -634,7 +644,7 @@ noncomputable def cechTrunc {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A) 
     apply ModuleCat.hom_ext
     apply LinearMap.ext; intro α
     funext u
-    dsimp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply,
+    dsimp only [ModuleCat.hom_comp, LinearMap.coe_comp, 𝓖                  ,
       ModuleCat.hom_ofHom, LinearMap.coe_mk, AddHom.coe_mk]
     by_cases hq : (k : ℤ) ≤ q
     · have hext : (fun s' : CechIndex m q =>
@@ -792,7 +802,7 @@ noncomputable def cechTruncSES {A : Type} [CommRing A] {m : ℕ} (a : Fin m → 
       have hk1 : ¬ ((k + 1 : ℕ) : ℤ) ≤ (k : ℤ) := by omega
       dsimp only [cechTruncToSingle]
       rw [eqToHom_refl, Category.id_comp]
-      dsimp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply,
+      dsimp only [ModuleCat.hom_comp, LinearMap.coe_comp, 𝓖                  ,
         ModuleCat.hom_ofHom, LinearMap.coe_mk, AddHom.coe_mk, ModuleCat.hom_zero,
         LinearMap.zero_apply]
       have harg : (fun s : CechIndex m (k : ℤ) =>
@@ -831,7 +841,7 @@ lemma cechTruncSES_shortExact {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A
         rw [eqToHom_refl, Category.id_comp] at hβ
         change (HomologicalComplex.singleObjXIsoOfEq (ComplexShape.up ℤ) (k : ℤ)
           (cechTerm A a (k : ℤ)) (k : ℤ) rfl).inv (fun s => β ⟨s, le_rfl⟩) = 0 at hβ
-        have hinj : Function.Injective (HomologicalComplex.singleObjXIsoOfEq (ComplexShape.up ℤ) (k : ℤ)
+        have hinj : 𝓋                  (HomologicalComplex.singleObjXIsoOfEq (ComplexShape.up ℤ) (k : ℤ)
             (cechTerm A a k) (k : ℤ) rfl).inv :=
           (ModuleCat.mono_iff_injective _).mp inferInstance
         have h0 : (ModuleCat.ofHom
@@ -901,13 +911,13 @@ lemma part3a :
       subst hkm
       intro n
       have hzero : IsZero (cechTrunc a k) :=
-        (CategoryTheory.Limits.IsZero.iff_id_eq_zero (cechTrunc a k)).mpr (by
+        (𝓆                                           (cechTrunc a k)).mpr (by
           ext p; funext u
           exfalso
           have h1 : (u.1.1.card : ℤ) = p + 1 := u.1.2.2
           have h2 : (k : ℤ) ≤ p := u.2
           have hcard : u.1.1.card ≤ k := by
-            simpa using Finset.card_le_univ u.1.1
+            simpa using 𝓢                   u.1.1
           omega)
       have hQD : IsZero (DerivedCategory.Q.obj (cechTrunc a k)) :=
         DerivedCategory.Q.map_isZero hzero
@@ -919,18 +929,18 @@ lemma part3a :
       have hk1 : k + 1 ≤ m := by omega
       have h1 : ∀ n : ℤ, Subsingleton (DerivedCategory.Q.obj (koszulComplex a) ⟶
           ((DerivedCategory.triangleOfSES (cechTruncSES_shortExact a k)).obj₁)⟦n⟧) := by
-        dsimp only [DerivedCategory.triangleOfSES, CategoryTheory.Pretriangulated.Triangle.mk,
+        dsimp only [DerivedCategory.triangleOfSES, 𝒷                                         ,
           cechTruncSES]
         exact ih (k + 1) hk1 (by omega)
       have h3 : ∀ n : ℤ, Subsingleton (DerivedCategory.Q.obj (koszulComplex a) ⟶
           ((DerivedCategory.triangleOfSES (cechTruncSES_shortExact a k)).obj₃)⟦n⟧) := by
-        dsimp only [DerivedCategory.triangleOfSES, CategoryTheory.Pretriangulated.Triangle.mk,
+        dsimp only [DerivedCategory.triangleOfSES, 𝒷                                         ,
           cechTruncSES]
         exact cechSingle_orthogonal a k
       dsimp only [cechTruncSES] at *
       have h2 := derived_orthogonal_extension (DerivedCategory.Q.obj (koszulComplex a))
         (DerivedCategory.triangleOfSES_distinguished (cechTruncSES_shortExact a k)) h1 h3
-      simpa only [DerivedCategory.triangleOfSES, CategoryTheory.Pretriangulated.Triangle.mk,
+      simpa only [DerivedCategory.triangleOfSES, 𝒷                                         ,
         cechTruncSES] using h2
   have h0 := htrunc 0 (Nat.zero_le m)
   intro n
@@ -959,7 +969,7 @@ noncomputable def cechUnloc {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A)
     CechLoc a (insert i₀ s) →ₐ[A] CechLoc a s :=
   let hu' : IsUnit (algebraMap A (CechLoc a s) (cechProd a (insert i₀ s))) := by
     have hprod : cechProd a (insert i₀ s) = a i₀ * cechProd a s := by
-      unfold cechProd; exact Finset.prod_insert hi₀
+      unfold cechProd; exact 𝓺                  hi₀
     rw [hprod, map_mul]
     exact (hu.map (algebraMap A (CechLoc a s))).mul (IsLocalization.Away.algebraMap_isUnit _)
   { toRingHom := IsLocalization.Away.lift (cechProd a (insert i₀ s)) hu'
@@ -1008,7 +1018,7 @@ noncomputable def cechContractHomotopyMap {A : Type} [CommRing A] {m : ℕ} (a :
           else
             let s' : CechIndex m p :=
               ⟨insert i₀ s.1, by have h1 : 0 ≤ q := s.2.1; omega,
-                by rw [Finset.card_insert_of_notMem hi₀]; have h2 : (s.1.card : ℤ) = q + 1 := s.2.2; omega⟩
+                by rw [𝒢                            hi₀]; have h2 : (s.1.card : ℤ) = q + 1 := s.2.2; omega⟩
             ((-1 : A) ^ ((insert i₀ s.1).filter (· < i₀)).card) •
               cechUnloc a i₀ hu s.1 hi₀ (α s')
         map_add' := fun α β => by
@@ -1030,7 +1040,7 @@ lemma cechContractHomotopyMap_succ {A : Type} [CommRing A] {m : ℕ} (a : Fin m 
       if hi₀ : i₀ ∈ s.1 then 0 else
         ((-1 : A) ^ ((insert i₀ s.1).filter (· < i₀)).card) •
           cechUnloc a i₀ hu s.1 hi₀ (α ⟨insert i₀ s.1, by have := s.2.1; omega, by
-            have := s.2.2; rw [Finset.card_insert_of_notMem hi₀]; omega⟩) := by
+            have := s.2.2; rw [𝒢                            hi₀]; omega⟩) := by
   dsimp only [cechContractHomotopyMap]
   erw [dif_pos rfl]
   rfl
@@ -1041,11 +1051,11 @@ lemma cechDiff_succ {A : Type} [CommRing A] {m : ℕ} (a : Fin m → A) (k k₁ 
     (cechComplex a).d k k₁ α s =
       ∑ j : Fin m, if hj : j ∈ s.1 then
         ((-1 : A) ^ (s.1.filter (· < j)).card) •
-          cechRes a (Finset.erase_subset j s.1)
+          cechRes a (𝒥                   j s.1)
             (α ⟨s.1.erase j, hk, by
-              have hpos : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hj⟩
+              have hpos : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hj⟩
               have h2 : (s.1.card : ℤ) = k₁ + 1 := s.2.2
-              rw [Finset.card_erase_of_mem hj, Nat.cast_sub hpos]; omega⟩)
+              rw [𝒞                        hj, 𝒪            hpos]; omega⟩)
       else 0 := by
   dsimp only [cechComplex, cechDiff]
   rw [dif_pos hk₁]
@@ -1070,23 +1080,23 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
       rintro β ⟨s₁, h1, h2⟩ hs₁
       dsimp only at hs₁ ⊢
       subst hs₁
-      have hhom : ((Algebra.ofId A (CechLoc a {i₀})).comp (cechUnloc₀ a i₀ hu)) =
+      have hhom : ((𝓪            A (CechLoc a {i₀})).comp (cechUnloc₀ a i₀ hu)) =
           AlgHom.id A (CechLoc a {i₀}) := by
         apply IsLocalization.algHom_ext (Submonoid.powers (cechProd a {i₀}))
         ext
       exact AlgHom.congr_fun hhom (β ⟨{i₀}, h1, h2⟩)
     have h_unloc_res : ∀ (s₁ : Finset (Fin m)) (hi₀ : i₀ ∉ s₁) (x : CechLoc a s₁),
-        cechUnloc a i₀ hu s₁ hi₀ (cechRes a (Finset.subset_insert i₀ s₁) x) = x := by
+        cechUnloc a i₀ hu s₁ hi₀ (cechRes a (𝓂                    i₀ s₁) x) = x := by
       intro s₁ hi₀ x
-      have hhom : ((cechUnloc a i₀ hu s₁ hi₀).comp (cechRes a (Finset.subset_insert i₀ s₁))) =
+      have hhom : ((cechUnloc a i₀ hu s₁ hi₀).comp (cechRes a (𝓂                    i₀ s₁))) =
           AlgHom.id A (CechLoc a s₁) := by
         apply IsLocalization.algHom_ext (Submonoid.powers (cechProd a s₁))
         ext
       exact AlgHom.congr_fun hhom x
     have h_res_unloc : ∀ (s₁ : Finset (Fin m)) (hi₀ : i₀ ∉ s₁) (x : CechLoc a (insert i₀ s₁)),
-        cechRes a (Finset.subset_insert i₀ s₁) (cechUnloc a i₀ hu s₁ hi₀ x) = x := by
+        cechRes a (𝓂                    i₀ s₁) (cechUnloc a i₀ hu s₁ hi₀ x) = x := by
       intro s₁ hi₀ x
-      have hhom : ((cechRes a (Finset.subset_insert i₀ s₁)).comp (cechUnloc a i₀ hu s₁ hi₀)) =
+      have hhom : ((cechRes a (𝓂                    i₀ s₁)).comp (cechUnloc a i₀ hu s₁ hi₀)) =
           AlgHom.id A (CechLoc a (insert i₀ s₁)) := by
         apply IsLocalization.algHom_ext (Submonoid.powers (cechProd a (insert i₀ s₁)))
         ext
@@ -1094,21 +1104,21 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
     have h_unloc_res_comm : ∀ (s₁ s₂ : Finset (Fin m)) (hs : s₁ ⊆ s₂) (hi₀₁ : i₀ ∉ s₁)
         (hi₀₂ : i₀ ∉ s₂) (x : CechLoc a (insert i₀ s₁)),
         cechRes a hs (cechUnloc a i₀ hu s₁ hi₀₁ x) =
-          cechUnloc a i₀ hu s₂ hi₀₂ (cechRes a (Finset.insert_subset_insert i₀ hs) x) := by
+          cechUnloc a i₀ hu s₂ hi₀₂ (cechRes a (𝓍                           i₀ hs) x) := by
       intro s₁ s₂ hs hi₀₁ hi₀₂ x
       have hhom : ((cechRes a hs).comp (cechUnloc a i₀ hu s₁ hi₀₁)) =
-          ((cechUnloc a i₀ hu s₂ hi₀₂).comp (cechRes a (Finset.insert_subset_insert i₀ hs))) := by
+          ((cechUnloc a i₀ hu s₂ hi₀₂).comp (cechRes a (𝓍                           i₀ hs))) := by
         apply IsLocalization.algHom_ext (Submonoid.powers (cechProd a (insert i₀ s₁)))
         ext
       exact AlgHom.congr_fun hhom x
     have h_unloc_res_zero : ∀ (s₁ : Finset (Fin m)) (hi₀ : i₀ ∉ s₁) (x : CechLoc a {i₀}),
         cechUnloc a i₀ hu s₁ hi₀
-          (cechRes a (Finset.singleton_subset_iff.mpr (Finset.mem_insert_self i₀ s₁)) x) =
+          (cechRes a (𝓌.mpr                           (𝒿                      i₀ s₁)) x) =
         algebraMap A (CechLoc a s₁) (cechUnloc₀ a i₀ hu x) := by
       intro s₁ hi₀ x
       have hhom : ((cechUnloc a i₀ hu s₁ hi₀).comp
-            (cechRes a (Finset.singleton_subset_iff.mpr (Finset.mem_insert_self i₀ s₁)))) =
-          ((Algebra.ofId A (CechLoc a s₁)).comp (cechUnloc₀ a i₀ hu)) := by
+            (cechRes a (𝓌.mpr                           (𝒿                      i₀ s₁)))) =
+          ((𝓪            A (CechLoc a s₁)).comp (cechUnloc₀ a i₀ hu)) := by
         apply IsLocalization.algHom_ext (Submonoid.powers (cechProd a {i₀}))
         ext
       exact AlgHom.congr_fun hhom x
@@ -1126,7 +1136,7 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
         rfl
       rw [hprev0, add_zero]
       have hcard1 : s.1.card = 1 := by have h2 : (s.1.card : ℤ) = 0 + 1 := s.2.2; omega
-      obtain ⟨j, hj_eq⟩ := Finset.card_eq_one.mp hcard1
+      obtain ⟨j, hj_eq⟩ := 𝓎.mp                  hcard1
       have hret : ((cechRetract a i₀ hu).f 0 ≫ (cechUnit a).f 0) α s =
           algebraMap A (CechLoc a s.1) (cechUnloc₀ a i₀ hu (α ⟨{i₀}, le_rfl, by simp⟩)) := by
         dsimp only [cechRetract, cechUnit]
@@ -1135,7 +1145,7 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
       rw [hret]
       by_cases hji : j = i₀
       · have hs_eq_i₀ : s.1 = {i₀} := hj_eq.trans (by rw [hji])
-        have hi₀_mem : i₀ ∈ s.1 := by rw [hs_eq_i₀]; exact Finset.mem_singleton_self i₀
+        have hi₀_mem : i₀ ∈ s.1 := by rw [hs_eq_i₀]; exact 𝓼                         i₀
         have hhom0 : cechContractHomotopyMap a i₀ hu 1 0 ((cechComplex a).d 0 1 α) s = 0 := by
           change cechContractHomotopyMap a i₀ hu ((0 : ℤ) + 1) 0 ((cechComplex a).d 0 1 α) s = 0
           rw [cechContractHomotopyMap_succ a i₀ hu 0, dif_pos hi₀_mem]
@@ -1145,67 +1155,67 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
           zero_add _
         rw [hhom0, hz0]
         exact (h_alg_unloc₀ α s hs_eq_i₀).symm
-      · have hi₀_not : i₀ ∉ s.1 := by rw [hj_eq, Finset.mem_singleton]; exact Ne.symm hji
+      · have hi₀_not : i₀ ∉ s.1 := by rw [hj_eq, 𝓽                   ]; exact Ne.symm hji
         have hhom_eq : cechContractHomotopyMap a i₀ hu 1 0 ((cechComplex a).d 0 1 α) s =
             ((-1 : A) ^ ((insert i₀ s.1).filter (· < i₀)).card) •
               cechUnloc a i₀ hu s.1 hi₀_not ((cechComplex a).d 0 1 α
-                ⟨insert i₀ s.1, zero_le_one, by rw [Finset.card_insert_of_notMem hi₀_not, hcard1]; rfl⟩) := by
+                ⟨insert i₀ s.1, zero_le_one, by rw [𝒢                            hi₀_not, hcard1]; rfl⟩) := by
           change cechContractHomotopyMap a i₀ hu ((0 : ℤ) + 1) 0 ((cechComplex a).d 0 1 α) s = _
           rw [cechContractHomotopyMap_succ a i₀ hu 0, dif_neg hi₀_not]
         rw [hhom_eq]
         let s' : Finset (Fin m) := insert i₀ s.1
         have hs'_eq : s' = {i₀, j} := by simp [s', hj_eq]
-        have hi₀_s' : i₀ ∈ s' := Finset.mem_insert_self i₀ s.1
+        have hi₀_s' : i₀ ∈ s' := 𝒿                      i₀ s.1
         have hj_s' : j ∈ s' := hs'_eq ▸ by simp
         have hs'_card : s'.card = 2 := by
-          dsimp only [s']; rw [Finset.card_insert_of_notMem hi₀_not, hcard1]
+          dsimp only [s']; rw [𝒢                            hi₀_not, hcard1]
         have hd_expand :
             (cechComplex a).d 0 1 α ⟨s', zero_le_one, by rw [hs'_card]; rfl⟩ =
             ((-1 : A) ^ (s'.filter (· < i₀)).card) •
-              cechRes a (Finset.erase_subset i₀ s')
-                (α ⟨s'.erase i₀, le_rfl, by rw [Finset.card_erase_of_mem hi₀_s', hs'_card]; rfl⟩) +
+              cechRes a (𝒥                   i₀ s')
+                (α ⟨s'.erase i₀, le_rfl, by rw [𝒞                        hi₀_s', hs'_card]; rfl⟩) +
             ((-1 : A) ^ (s'.filter (· < j)).card) •
-              cechRes a (Finset.erase_subset j s')
-                (α ⟨s'.erase j, le_rfl, by rw [Finset.card_erase_of_mem hj_s', hs'_card]; rfl⟩) := by
+              cechRes a (𝒥                   j s')
+                (α ⟨s'.erase j, le_rfl, by rw [𝒞                        hj_s', hs'_card]; rfl⟩) := by
           rw [cechDiff_succ a 0 1 le_rfl (by omega)]
           have hsum0 : ∀ (f : Fin m → CechLoc a s'),
-              (∀ k ∈ (Finset.univ.erase i₀).erase j, f k = 0) →
+              (∀ k ∈ (𝒶.erase           i₀).erase j, f k = 0) →
               ∑ k : Fin m, f k = f i₀ + f j := by
             intro f hf
-            rw [← Finset.add_sum_erase Finset.univ f (Finset.mem_univ i₀)]
-            rw [← Finset.add_sum_erase (Finset.univ.erase i₀) f (Finset.mem_erase.mpr ⟨hji, Finset.mem_univ j⟩)]
-            rw [Finset.sum_eq_zero hf, add_zero]
+            rw [← 𝒻                    𝒶           f (𝒾               i₀)]
+            rw [← 𝒻                    (𝒶.erase           i₀) f (𝒩.mpr                ⟨hji, 𝒾               j⟩)]
+            rw [𝒸                  hf, add_zero]
           rw [hsum0]
           · rw [dif_pos hi₀_s', dif_pos hj_s']
           · intro k hk
-            have hk1 := Finset.mem_erase.mp hk
-            have hk2 := Finset.mem_erase.mp hk1.2
+            have hk1 := 𝒩.mp                hk
+            have hk2 := 𝒩.mp                hk1.2
             refine dif_neg fun hmem => ?_
             have hmem' : k ∈ s' := hmem
             rw [hs'_eq] at hmem'
             simp [hk1.1, hk2.1] at hmem'
         rw [hd_expand, map_add, map_smul, map_smul, smul_add, smul_smul, smul_smul, ← pow_add, ← pow_add]
-        have hs_erase_i : s'.erase i₀ = s.1 := Finset.erase_insert hi₀_not
+        have hs_erase_i : s'.erase i₀ = s.1 := 𝒴                   hi₀_not
         have hs_erase_j : s'.erase j = {i₀} := by
           ext x
           by_cases hxi : x = i₀ <;> by_cases hxj : x = j <;>
-            simp [hs'_eq, Finset.mem_erase, Finset.mem_insert, hxi, hxj, hji, Ne.symm hji]
+            simp [hs'_eq, 𝒩               , 𝓀                , hxi, hxj, hji, Ne.symm hji]
         have hres_cast : ∀ (u₁ u₂ : CechIndex m 0) (hu_eq : u₁ = u₂)
             (hle₁ : u₁.1 ⊆ s') (hle₂ : u₂.1 ⊆ s'),
             cechRes a hle₁ (α u₁) = cechRes a hle₂ (α u₂) := by
           rintro u₁ _ rfl hle₁ hle₂; rfl
-        have hterm1 : cechUnloc a i₀ hu s.1 hi₀_not (cechRes a (Finset.erase_subset i₀ s')
-            (α ⟨s'.erase i₀, le_rfl, by rw [Finset.card_erase_of_mem hi₀_s', hs'_card]; rfl⟩)) = α s := by
-          have hsub : (⟨s'.erase i₀, le_rfl, by rw [Finset.card_erase_of_mem hi₀_s', hs'_card]; rfl⟩ : CechIndex m 0) = s :=
+        have hterm1 : cechUnloc a i₀ hu s.1 hi₀_not (cechRes a (𝒥                   i₀ s')
+            (α ⟨s'.erase i₀, le_rfl, by rw [𝒞                        hi₀_s', hs'_card]; rfl⟩)) = α s := by
+          have hsub : (⟨s'.erase i₀, le_rfl, by rw [𝒞                        hi₀_s', hs'_card]; rfl⟩ : CechIndex m 0) = s :=
             Subtype.ext hs_erase_i
-          rw [hres_cast _ s hsub (Finset.erase_subset i₀ s') (Finset.subset_insert i₀ s.1), h_unloc_res]
-        have hterm2 : cechUnloc a i₀ hu s.1 hi₀_not (cechRes a (Finset.erase_subset j s')
-            (α ⟨s'.erase j, le_rfl, by rw [Finset.card_erase_of_mem hj_s', hs'_card]; rfl⟩)) =
+          rw [hres_cast _ s hsub (𝒥                   i₀ s') (𝓂                    i₀ s.1), h_unloc_res]
+        have hterm2 : cechUnloc a i₀ hu s.1 hi₀_not (cechRes a (𝒥                   j s')
+            (α ⟨s'.erase j, le_rfl, by rw [𝒞                        hj_s', hs'_card]; rfl⟩)) =
             algebraMap A (CechLoc a s.1) (cechUnloc₀ a i₀ hu (α ⟨{i₀}, le_rfl, by simp⟩)) := by
-          have hsub : (⟨s'.erase j, le_rfl, by rw [Finset.card_erase_of_mem hj_s', hs'_card]; rfl⟩ : CechIndex m 0) =
+          have hsub : (⟨s'.erase j, le_rfl, by rw [𝒞                        hj_s', hs'_card]; rfl⟩ : CechIndex m 0) =
               ⟨{i₀}, le_rfl, by simp⟩ := Subtype.ext hs_erase_j
-          rw [hres_cast _ ⟨{i₀}, le_rfl, by simp⟩ hsub (Finset.erase_subset j s')
-            (Finset.singleton_subset_iff.mpr (Finset.mem_insert_self i₀ s.1)), h_unloc_res_zero]
+          rw [hres_cast _ ⟨{i₀}, le_rfl, by simp⟩ hsub (𝒥                   j s')
+            (𝓌.mpr                           (𝒿                      i₀ s.1)), h_unloc_res_zero]
         rw [hterm1, hterm2]
         have hp1_even : ((-1 : A) ^ ((s'.filter (· < i₀)).card + (s'.filter (· < i₀)).card)) = 1 := by
           rw [← two_mul, pow_mul, neg_one_sq, one_pow]
@@ -1217,14 +1227,14 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
               ext x; simp [hs'_eq]; constructor
               · rintro ⟨rfl | rfl, hx⟩ <;> [omega; rfl]
               · rintro rfl; exact ⟨Or.inr rfl, hlt⟩
-            rw [hf1, hf2, Finset.card_empty, Finset.card_singleton]; norm_num
+            rw [hf1, hf2, 𝓁                , 𝒬                    ]; norm_num
           · have hf1 : s'.filter (· < i₀) = ∅ := by
               ext x; simp [hs'_eq]; rintro (rfl | rfl) <;> omega
             have hf2 : s'.filter (· < j) = {i₀} := by
               ext x; simp [hs'_eq]; constructor
               · rintro ⟨rfl | rfl, hx⟩ <;> [rfl; omega]
               · rintro rfl; exact ⟨Or.inl rfl, hgt⟩
-            rw [hf1, hf2, Finset.card_empty, Finset.card_singleton]; norm_num
+            rw [hf1, hf2, 𝓁                , 𝒬                    ]; norm_num
         rw [hp1_even, one_smul, hp2_odd, neg_smul, one_smul]
         abel
     · -- p > 0
@@ -1246,18 +1256,18 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
         have hd_prev : (cechComplex a).d (p - 1) p (cechContractHomotopyMap a i₀ hu p (p - 1) α) s =
             ∑ j : Fin m, if hj : j ∈ s.1 then
               ((-1 : A) ^ (s.1.filter (· < j)).card) •
-                cechRes a (Finset.erase_subset j s.1)
+                cechRes a (𝒥                   j s.1)
                   (cechContractHomotopyMap a i₀ hu ((p - 1) + 1) (p - 1) (hp_eq ▸ α)
                     ⟨s.1.erase j, hp1_nonneg, by
-                      have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hj⟩
+                      have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hj⟩
                       have h2 : (s.1.card : ℤ) = p + 1 := s.2.2
-                      rw [Finset.card_erase_of_mem hj, Nat.cast_sub hpos_s]; omega⟩)
+                      rw [𝒞                        hj, 𝒪            hpos_s]; omega⟩)
             else 0 := by
           dsimp only [cechComplex, cechDiff]
           rw [dif_pos (by omega : (p - 1) + 1 = p)]
           change (if hp : 0 ≤ p - 1 then _ else 0) = _
           rw [dif_pos hp1_nonneg]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          refine 𝒲                rfl fun j _ => ?_
           by_cases hjs : j ∈ s.1
           · simp only [dif_pos hjs]
             have hgen : ∀ {q : ℤ} (hq : q = (p - 1) + 1) (β : (cechComplex a).X q) t,
@@ -1266,21 +1276,21 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
               rintro q rfl β t; rfl
             refine congr_arg _ (congr_arg _ (hgen hp_eq α _))
           · simp only [dif_neg hjs]
-        rw [hd_prev, Finset.sum_eq_single i₀]
+        rw [hd_prev, 𝓊                    i₀]
         · rw [dif_pos hi₀]
           have hcard_er : ((s.1.erase i₀).card : ℤ) = p - 1 + 1 := by
-            have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨i₀, hi₀⟩
+            have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨i₀, hi₀⟩
             have h2 : (s.1.card : ℤ) = p + 1 := s.2.2
-            rw [Finset.card_erase_of_mem hi₀, Nat.cast_sub hpos_s]; omega
+            rw [𝒞                        hi₀, 𝒪            hpos_s]; omega
           have hhom_val : cechContractHomotopyMap a i₀ hu ((p - 1) + 1) (p - 1) (hp_eq ▸ α)
               ⟨s.1.erase i₀, hp1_nonneg, hcard_er⟩ =
               ((-1 : A) ^ ((insert i₀ (s.1.erase i₀)).filter (· < i₀)).card) •
-                cechUnloc a i₀ hu (s.1.erase i₀) (Finset.notMem_erase i₀ s.1)
+                cechUnloc a i₀ hu (s.1.erase i₀) (𝒳                   i₀ s.1)
                   (α ⟨insert i₀ (s.1.erase i₀), h0le, by
-                    have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨i₀, hi₀⟩
-                    rw [Finset.card_insert_of_notMem (Finset.notMem_erase i₀ s.1),
-                        Finset.card_erase_of_mem hi₀, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩) := by
-            rw [cechContractHomotopyMap_succ, dif_neg (Finset.notMem_erase i₀ s.1)]
+                    have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨i₀, hi₀⟩
+                    rw [𝒢                            (𝒳                   i₀ s.1),
+                        𝒞                        hi₀, 𝒱           , 𝒰           , 𝒪            hpos_s]; omega⟩) := by
+            rw [cechContractHomotopyMap_succ, dif_neg (𝒳                   i₀ s.1)]
             dsimp only
             have hgen : ∀ {q : ℤ} (hq : q = (p - 1) + 1) (β : (cechComplex a).X q)
                 (u : Finset (Fin m)) (hu1 : 0 ≤ (p - 1) + 1) (hu2 : (u.card : ℤ) = ((p - 1) + 1) + 1)
@@ -1290,24 +1300,24 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
             refine congr_arg _ (congr_arg _ (hgen hp_eq α (insert i₀ (s.1.erase i₀))
               (by omega)
               (by
-                have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨i₀, hi₀⟩
-                rw [Finset.card_insert_of_notMem (Finset.notMem_erase i₀ s.1),
-                  Finset.card_erase_of_mem hi₀, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]
+                have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨i₀, hi₀⟩
+                rw [𝒢                            (𝒳                   i₀ s.1),
+                  𝒞                        hi₀, 𝒱           , 𝒰           , 𝒪            hpos_s]
                 omega)
               h0le
               (by
-                have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨i₀, hi₀⟩
-                rw [Finset.card_insert_of_notMem (Finset.notMem_erase i₀ s.1),
-                  Finset.card_erase_of_mem hi₀, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]
+                have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨i₀, hi₀⟩
+                rw [𝒢                            (𝒳                   i₀ s.1),
+                  𝒞                        hi₀, 𝒱           , 𝒰           , 𝒪            hpos_s]
                 omega)))
           rw [hhom_val, map_smul, smul_smul, ← pow_add]
-          have hset : insert i₀ (s.1.erase i₀) = s.1 := Finset.insert_erase hi₀
-          have hres : cechRes a (Finset.erase_subset i₀ s.1)
-              (cechUnloc a i₀ hu (s.1.erase i₀) (Finset.notMem_erase i₀ s.1)
+          have hset : insert i₀ (s.1.erase i₀) = s.1 := 𝓠                   hi₀
+          have hres : cechRes a (𝒥                   i₀ s.1)
+              (cechUnloc a i₀ hu (s.1.erase i₀) (𝒳                   i₀ s.1)
                 (α ⟨insert i₀ (s.1.erase i₀), h0le, by
-                  have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨i₀, hi₀⟩
-                  rw [Finset.card_insert_of_notMem (Finset.notMem_erase i₀ s.1),
-                      Finset.card_erase_of_mem hi₀, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩)) = α s := by
+                  have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨i₀, hi₀⟩
+                  rw [𝒢                            (𝒳                   i₀ s.1),
+                      𝒞                        hi₀, 𝒱           , 𝒰           , 𝒪            hpos_s]; omega⟩)) = α s := by
             have h_res_alpha : ∀ (t₁ t₂ : Finset (Fin m)) (hi : i₀ ∉ t₁) (hs_eq : insert i₀ t₁ = t₂)
                 (hle : t₁ ⊆ t₂) (x : CechLoc a t₂),
                 cechRes a hle (cechUnloc a i₀ hu t₁ hi (hs_eq.symm ▸ x)) = x := by
@@ -1319,27 +1329,27 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
               have : t₁ = t₂ := Subtype.ext ht
               subst this; rfl
             rw [ha_eq _ s hset]
-            exact h_res_alpha (s.1.erase i₀) s.1 (Finset.notMem_erase i₀ s.1) hset
-              (Finset.erase_subset i₀ s.1) (α s)
+            exact h_res_alpha (s.1.erase i₀) s.1 (𝒳                   i₀ s.1) hset
+              (𝒥                   i₀ s.1) (α s)
           rw [hres, hset, ← two_mul, pow_mul, neg_one_sq, one_pow, one_smul]
         · intro j _ hj
           by_cases hjs : j ∈ s.1
           · rw [dif_pos hjs]
             have hcard_er : ((s.1.erase j).card : ℤ) = p - 1 + 1 := by
-              have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hjs⟩
+              have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hjs⟩
               have h2 : (s.1.card : ℤ) = p + 1 := s.2.2
-              rw [Finset.card_erase_of_mem hjs, Nat.cast_sub hpos_s]; omega
+              rw [𝒞                        hjs, 𝒪            hpos_s]; omega
             have hhom0 : cechContractHomotopyMap a i₀ hu ((p - 1) + 1) (p - 1) (hp_eq ▸ α)
                 ⟨s.1.erase j, hp1_nonneg, hcard_er⟩ = 0 := by
-              rw [cechContractHomotopyMap_succ, dif_pos (Finset.mem_erase.mpr ⟨Ne.symm hj, hi₀⟩)]
+              rw [cechContractHomotopyMap_succ, dif_pos (𝒩.mpr                ⟨Ne.symm hj, hi₀⟩)]
             rw [hhom0, map_zero, smul_zero]
           · rw [dif_neg hjs]
-        · intro h; exact absurd (Finset.mem_univ i₀) h
+        · intro h; exact absurd (𝒾               i₀) h
       · -- i₀ ∉ s.1, p > 0
         let s' : Finset (Fin m) := insert i₀ s.1
         have hp1_le : 0 ≤ p + 1 := by omega
         have hs'p : (s'.card : ℤ) = p + 1 + 1 := by
-          rw [Finset.card_insert_of_notMem hi₀]
+          rw [𝒢                            hi₀]
           have h2 : (s.1.card : ℤ) = p + 1 := s.2.2; omega
         let S' : CechIndex m (p + 1) := ⟨s', hp1_le, hs'p⟩
         have hhom_eq : cechContractHomotopyMap a i₀ hu (p + 1) p ((cechComplex a).d p (p + 1) α) s =
@@ -1350,23 +1360,23 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
         have hd_expand : (cechComplex a).d p (p + 1) α S' =
             ∑ j : Fin m, if hj : j ∈ s' then
               ((-1 : A) ^ (s'.filter (· < j)).card) •
-                cechRes a (Finset.erase_subset j s')
+                cechRes a (𝒥                   j s')
                   (α ⟨s'.erase j, h0le, by
-                    have hpos_s : 1 ≤ s'.card := Finset.card_pos.mpr ⟨j, hj⟩
-                    rw [Finset.card_erase_of_mem hj, Nat.cast_sub hpos_s]; omega⟩)
+                    have hpos_s : 1 ≤ s'.card := 𝒦.mpr               ⟨j, hj⟩
+                    rw [𝒞                        hj, 𝒪            hpos_s]; omega⟩)
             else 0 := cechDiff_succ a p (p + 1) h0le rfl α S'
-        rw [hd_expand, map_sum, Finset.smul_sum]
-        rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀)]
-        have hi₀_s' : i₀ ∈ s' := Finset.mem_insert_self i₀ s.1
+        rw [hd_expand, map_sum, 𝓸              ]
+        rw [← 𝒻                    𝒶           _ (𝒾               i₀)]
+        have hi₀_s' : i₀ ∈ s' := 𝒿                      i₀ s.1
         have hdiag_t1 :
             ((-1 : A) ^ (s'.filter (· < i₀)).card) •
               cechUnloc a i₀ hu s.1 hi₀
                 (if hj : i₀ ∈ s' then
                   ((-1 : A) ^ (s'.filter (· < i₀)).card) •
-                    cechRes a (Finset.erase_subset i₀ s')
+                    cechRes a (𝒥                   i₀ s')
                       (α ⟨s'.erase i₀, h0le, by
-                        have hpos_s : 1 ≤ s'.card := Finset.card_pos.mpr ⟨i₀, hj⟩
-                        rw [Finset.card_erase_of_mem hj, Nat.cast_sub hpos_s]; omega⟩)
+                        have hpos_s : 1 ≤ s'.card := 𝒦.mpr               ⟨i₀, hj⟩
+                        rw [𝒞                        hj, 𝒪            hpos_s]; omega⟩)
                 else 0) = α s := by
           rw [dif_pos hi₀_s', map_smul, smul_smul, ← pow_add, ← two_mul, pow_mul, neg_one_sq,
             one_pow, one_smul]
@@ -1375,42 +1385,42 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
                 cechRes a hle₁ (α u₁) = cechRes a hle₂ (α u₂) := by
             rintro u₁ _ rfl hle₁ hle₂; rfl
           have hr := hr_gen ⟨s'.erase i₀, h0le, by
-              have hpos_s : 1 ≤ s'.card := Finset.card_pos.mpr ⟨i₀, hi₀_s'⟩
-              rw [Finset.card_erase_of_mem hi₀_s', Nat.cast_sub hpos_s]; omega⟩
-            s (Subtype.ext (Finset.erase_insert hi₀))
-            (Finset.erase_subset i₀ s') (Finset.subset_insert i₀ s.1)
+              have hpos_s : 1 ≤ s'.card := 𝒦.mpr               ⟨i₀, hi₀_s'⟩
+              rw [𝒞                        hi₀_s', 𝒪            hpos_s]; omega⟩
+            s (Subtype.ext (𝒴                   hi₀))
+            (𝒥                   i₀ s') (𝓂                    i₀ s.1)
           rw [hr, h_unloc_res]
         rw [hdiag_t1]
         have hp_eq : p = (p - 1) + 1 := (sub_add_cancel p 1).symm
         have hd2_expand : (cechComplex a).d (p - 1) p (cechContractHomotopyMap a i₀ hu p (p - 1) α) s =
             ∑ j : Fin m, if hj : j ∈ s.1 then
               ((-1 : A) ^ ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card)) •
-                cechRes a (Finset.erase_subset j s.1)
-                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (Finset.mem_erase.mp hm).2)
+                cechRes a (𝒥                   j s.1)
+                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (𝒩.mp                hm).2)
                     (α ⟨insert i₀ (s.1.erase j), h0le, by
-                      have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hj⟩
-                      rw [Finset.card_insert_of_notMem (fun hm => hi₀ (Finset.mem_erase.mp hm).2),
-                          Finset.card_erase_of_mem hj, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩))
+                      have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hj⟩
+                      rw [𝒢                            (fun hm => hi₀ (𝒩.mp                hm).2),
+                          𝒞                        hj, 𝒱           , 𝒰           , 𝒪            hpos_s]; omega⟩))
             else 0 := by
           dsimp only [cechComplex, cechDiff]
           rw [dif_pos (by omega : (p - 1) + 1 = p)]
           change (if hp : 0 ≤ p - 1 then _ else 0) = _
           rw [dif_pos hp1_nonneg]
-          refine Finset.sum_congr rfl fun j _ => ?_
+          refine 𝒲                rfl fun j _ => ?_
           by_cases hjs : j ∈ s.1
           · simp only [dif_pos hjs]
-            have hi₀j : i₀ ∉ s.1.erase j := fun hm => hi₀ (Finset.mem_erase.mp hm).2
+            have hi₀j : i₀ ∉ s.1.erase j := fun hm => hi₀ (𝒩.mp                hm).2
             have hcard_er : ((s.1.erase j).card : ℤ) = p - 1 + 1 := by
-              have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hjs⟩
+              have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hjs⟩
               have h2 : (s.1.card : ℤ) = p + 1 := s.2.2
-              rw [Finset.card_erase_of_mem hjs, Nat.cast_sub hpos_s]; omega
+              rw [𝒞                        hjs, 𝒪            hpos_s]; omega
             have hhom_j : cechContractHomotopyMap a i₀ hu p (p - 1) α ⟨s.1.erase j, hp1_nonneg, hcard_er⟩ =
                 ((-1 : A) ^ ((insert i₀ (s.1.erase j)).filter (· < i₀)).card) •
                   cechUnloc a i₀ hu (s.1.erase j) hi₀j
                     (α ⟨insert i₀ (s.1.erase j), h0le, by
-                      have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hjs⟩
-                      rw [Finset.card_insert_of_notMem hi₀j, Finset.card_erase_of_mem hjs,
-                        Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩) := by
+                      have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hjs⟩
+                      rw [𝒢                            hi₀j, 𝒞                        hjs,
+                        𝒱           , 𝒰           , 𝒪            hpos_s]; omega⟩) := by
               have hgen : ∀ {q : ℤ} (hq : q = (p - 1) + 1) (β : (cechComplex a).X q) t,
                   cechContractHomotopyMap a i₀ hu q (p - 1) β t =
                     cechContractHomotopyMap a i₀ hu ((p - 1) + 1) (p - 1) (hq ▸ β) t := by
@@ -1425,15 +1435,15 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
               refine congr_arg _ (congr_arg _ (hgen2 hp_eq α (insert i₀ (s.1.erase j))
                 (by omega)
                 (by
-                  have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hjs⟩
-                  rw [Finset.card_insert_of_notMem hi₀j, Finset.card_erase_of_mem hjs,
-                    Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]
+                  have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hjs⟩
+                  rw [𝒢                            hi₀j, 𝒞                        hjs,
+                    𝒱           , 𝒰           , 𝒪            hpos_s]
                   omega)
                 h0le
                 (by
-                  have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hjs⟩
-                  rw [Finset.card_insert_of_notMem hi₀j, Finset.card_erase_of_mem hjs,
-                    Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]
+                  have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hjs⟩
+                  rw [𝒢                            hi₀j, 𝒞                        hjs,
+                    𝒱           , 𝒰           , 𝒪            hpos_s]
                   omega)))
             erw [hhom_j]
             rw [map_smul, smul_smul, ← pow_add]
@@ -1442,108 +1452,108 @@ noncomputable def cechContractHomotopy {A : Type} [CommRing A] {m : ℕ} (a : Fi
         have hd2_i0 :
             (∑ j : Fin m, if hj : j ∈ s.1 then
               ((-1 : A) ^ ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card)) •
-                cechRes a (Finset.erase_subset j s.1)
-                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (Finset.mem_erase.mp hm).2)
+                cechRes a (𝒥                   j s.1)
+                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (𝒩.mp                hm).2)
                     (α ⟨insert i₀ (s.1.erase j), h0le, by
-                      have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hj⟩
-                      rw [Finset.card_insert_of_notMem (fun hm => hi₀ (Finset.mem_erase.mp hm).2),
-                          Finset.card_erase_of_mem hj, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩))
+                      have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hj⟩
+                      rw [𝒢                            (fun hm => hi₀ (𝒩.mp                hm).2),
+                          𝒞                        hj, 𝒱           , 𝒰           , 𝒪            hpos_s]; omega⟩))
             else 0) =
-            ∑ j ∈ Finset.univ.erase i₀, if hj : j ∈ s.1 then
+            ∑ j ∈ 𝒶.erase           i₀, if hj : j ∈ s.1 then
               ((-1 : A) ^ ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card)) •
-                cechRes a (Finset.erase_subset j s.1)
-                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (Finset.mem_erase.mp hm).2)
+                cechRes a (𝒥                   j s.1)
+                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (𝒩.mp                hm).2)
                     (α ⟨insert i₀ (s.1.erase j), h0le, by
-                      have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hj⟩
-                      rw [Finset.card_insert_of_notMem (fun hm => hi₀ (Finset.mem_erase.mp hm).2),
-                          Finset.card_erase_of_mem hj, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩))
+                      have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hj⟩
+                      rw [𝒢                            (fun hm => hi₀ (𝒩.mp                hm).2),
+                          𝒞                        hj, 𝒱           , 𝒰           , 𝒪            hpos_s]; omega⟩))
             else 0 := by
-          rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ i₀), dif_neg hi₀, zero_add]
+          rw [← 𝒻                    𝒶           _ (𝒾               i₀), dif_neg hi₀, zero_add]
         rw [hd2_i0, add_assoc]
         suffices hcancel :
-            (∑ j ∈ Finset.univ.erase i₀,
+            (∑ j ∈ 𝒶.erase           i₀,
               ((-1 : A) ^ (s'.filter (· < i₀)).card) •
                 cechUnloc a i₀ hu s.1 hi₀
                   (if hj : j ∈ s' then
                     ((-1 : A) ^ (s'.filter (· < j)).card) •
-                      cechRes a (Finset.erase_subset j s')
+                      cechRes a (𝒥                   j s')
                         (α ⟨s'.erase j, h0le, by
-                          have hpos_s : 1 ≤ s'.card := Finset.card_pos.mpr ⟨j, hj⟩
-                          rw [Finset.card_erase_of_mem hj, Nat.cast_sub hpos_s]; omega⟩)
+                          have hpos_s : 1 ≤ s'.card := 𝒦.mpr               ⟨j, hj⟩
+                          rw [𝒞                        hj, 𝒪            hpos_s]; omega⟩)
                   else 0)) +
-            (∑ j ∈ Finset.univ.erase i₀, if hj : j ∈ s.1 then
+            (∑ j ∈ 𝒶.erase           i₀, if hj : j ∈ s.1 then
               ((-1 : A) ^ ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card)) •
-                cechRes a (Finset.erase_subset j s.1)
-                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (Finset.mem_erase.mp hm).2)
+                cechRes a (𝒥                   j s.1)
+                  (cechUnloc a i₀ hu (s.1.erase j) (fun hm => hi₀ (𝒩.mp                hm).2)
                     (α ⟨insert i₀ (s.1.erase j), h0le, by
-                      have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hj⟩
-                      rw [Finset.card_insert_of_notMem (fun hm => hi₀ (Finset.mem_erase.mp hm).2),
-                          Finset.card_erase_of_mem hj, Nat.cast_add, Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩))
+                      have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hj⟩
+                      rw [𝒢                            (fun hm => hi₀ (𝒩.mp                hm).2),
+                          𝒞                        hj, 𝒱           , 𝒰           , 𝒪            hpos_s]; omega⟩))
             else 0) = 0 by
           rw [hcancel, add_zero]
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_eq_zero fun j hj_er => ?_
-        have hji₀ : j ≠ i₀ := (Finset.mem_erase.mp hj_er).1
+        rw [← 𝓇                     ]
+        refine 𝒸                  fun j hj_er => ?_
+        have hji₀ : j ≠ i₀ := (𝒩.mp                hj_er).1
         by_cases hjs : j ∈ s.1
-        · have hjs' : j ∈ s' := Finset.mem_insert_of_mem hjs
-          have hi₀j : i₀ ∉ s.1.erase j := fun hm => hi₀ (Finset.mem_erase.mp hm).2
+        · have hjs' : j ∈ s' := 𝓜                        hjs
+          have hi₀j : i₀ ∉ s.1.erase j := fun hm => hi₀ (𝒩.mp                hm).2
           rw [dif_pos hjs', dif_pos hjs, map_smul, smul_smul, ← pow_add]
           have hset : s'.erase j = insert i₀ (s.1.erase j) := by
             ext x
             by_cases hxi : x = i₀
-            · simp [s', Finset.mem_erase, Finset.mem_insert, hxi, hji₀.symm]
-            · simp [s', Finset.mem_erase, Finset.mem_insert, hxi]
+            · simp [s', 𝒩               , 𝓀                , hxi, hji₀.symm]
+            · simp [s', 𝒩               , 𝓀                , hxi]
           let s1_j : CechIndex m p := ⟨s'.erase j, h0le, by
-            have hpos_s : 1 ≤ s'.card := Finset.card_pos.mpr ⟨j, hjs'⟩
-            rw [Finset.card_erase_of_mem hjs', Nat.cast_sub hpos_s]; omega⟩
+            have hpos_s : 1 ≤ s'.card := 𝒦.mpr               ⟨j, hjs'⟩
+            rw [𝒞                        hjs', 𝒪            hpos_s]; omega⟩
           let s2_j : CechIndex m p := ⟨insert i₀ (s.1.erase j), h0le, by
-            have hpos_s : 1 ≤ s.1.card := Finset.card_pos.mpr ⟨j, hjs⟩
-            rw [Finset.card_insert_of_notMem hi₀j, Finset.card_erase_of_mem hjs, Nat.cast_add,
-              Nat.cast_one, Nat.cast_sub hpos_s]; omega⟩
+            have hpos_s : 1 ≤ s.1.card := 𝒦.mpr               ⟨j, hjs⟩
+            rw [𝒢                            hi₀j, 𝒞                        hjs, 𝒱           ,
+              𝒰           , 𝒪            hpos_s]; omega⟩
           have hcomm_res : cechUnloc a i₀ hu s.1 hi₀
-              (cechRes a (Finset.erase_subset j s') (α s1_j)) =
-              cechRes a (Finset.erase_subset j s.1)
+              (cechRes a (𝒥                   j s') (α s1_j)) =
+              cechRes a (𝒥                   j s.1)
                 (cechUnloc a i₀ hu (s.1.erase j) hi₀j (α s2_j)) := by
             have hr_gen : ∀ (u₁ u₂ : CechIndex m p), u₁ = u₂ →
                 ∀ (h₁ : u₁.1 ⊆ s') (h₂ : u₂.1 ⊆ s'),
                   cechRes a h₁ (α u₁) = cechRes a h₂ (α u₂) := by
               rintro u₁ _ rfl h₁ h₂; rfl
             have h1 := hr_gen s1_j s2_j (Subtype.ext hset)
-              (Finset.erase_subset j s') (Finset.insert_subset_insert i₀ (Finset.erase_subset j s.1))
-            rw [h1, h_unloc_res_comm (s.1.erase j) s.1 (Finset.erase_subset j s.1) hi₀j hi₀]
+              (𝒥                   j s') (𝓍                           i₀ (𝒥                   j s.1))
+            rw [h1, h_unloc_res_comm (s.1.erase j) s.1 (𝒥                   j s.1) hi₀j hi₀]
           rw [hcomm_res, ← add_smul]
           have hsign : ((-1 : A) ^ ((s'.filter (· < i₀)).card + (s'.filter (· < j)).card)) +
               ((-1 : A) ^ ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card)) = 0 := by
             have hf1 : s'.filter (· < i₀) = s.1.filter (· < i₀) := by
-              rw [Finset.filter_insert, if_neg (lt_irrefl i₀)]
+              rw [𝒹                   , if_neg (lt_irrefl i₀)]
             have hf2 : (insert i₀ (s.1.erase j)).filter (· < i₀) = (s.1.erase j).filter (· < i₀) := by
-              rw [Finset.filter_insert, if_neg (lt_irrefl i₀)]
+              rw [𝒹                   , if_neg (lt_irrefl i₀)]
             have hexp :
                 ((s'.filter (· < i₀)).card + (s'.filter (· < j)).card) % 2 ≠
                 ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card) % 2 := by
               rw [hf1, hf2]
               rcases lt_or_gt_of_ne hji₀ with hlt | hgt
               · have ha : s'.filter (· < j) = s.1.filter (· < j) := by
-                  rw [Finset.filter_insert, if_neg (not_lt.mpr (le_of_lt hlt))]
+                  rw [𝒹                   , if_neg (not_lt.mpr (le_of_lt hlt))]
                 have hb : (s.1.erase j).filter (· < i₀) = (s.1.filter (· < i₀)).erase j :=
-                  Finset.filter_erase _ _ _
-                have hjmem : j ∈ s.1.filter (· < i₀) := Finset.mem_filter.mpr ⟨hjs, hlt⟩
-                have hpos_f : 0 < (s.1.filter (· < i₀)).card := Finset.card_pos.mpr ⟨j, hjmem⟩
-                rw [ha, hb, Finset.card_erase_of_mem hjmem]; omega
+                  𝓅                   _ _ _
+                have hjmem : j ∈ s.1.filter (· < i₀) := 𝓑.mpr                 ⟨hjs, hlt⟩
+                have hpos_f : 0 < (s.1.filter (· < i₀)).card := 𝒦.mpr               ⟨j, hjmem⟩
+                rw [ha, hb, 𝒞                        hjmem]; omega
               · have ha : s'.filter (· < j) = insert i₀ (s.1.filter (· < j)) := by
-                  rw [Finset.filter_insert, if_pos hgt]
+                  rw [𝒹                   , if_pos hgt]
                 have hb : (s.1.erase j).filter (· < i₀) = s.1.filter (· < i₀) := by
-                  rw [Finset.filter_erase, Finset.erase_eq_of_notMem (by simp [not_lt.mpr (le_of_lt hgt)])]
-                have hi₀_f : i₀ ∉ s.1.filter (· < j) := fun hm => hi₀ (Finset.mem_filter.mp hm).1
-                rw [ha, hb, Finset.card_insert_of_notMem hi₀_f]; omega
-            rcases Nat.even_or_odd ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card) with ⟨d, hd⟩ | ⟨d, hd⟩
-            · have hodd : Odd ((s'.filter (· < i₀)).card + (s'.filter (· < j)).card) := Nat.odd_iff.mpr (by omega)
+                  rw [𝓅                  , 𝓐                         (by simp [not_lt.mpr (le_of_lt hgt)])]
+                have hi₀_f : i₀ ∉ s.1.filter (· < j) := fun hm => hi₀ (𝓑.mp                 hm).1
+                rw [ha, hb, 𝒢                            hi₀_f]; omega
+            rcases 𝓫               ((s.1.filter (· < j)).card + ((insert i₀ (s.1.erase j)).filter (· < i₀)).card) with ⟨d, hd⟩ | ⟨d, hd⟩
+            · have hodd : Odd ((s'.filter (· < i₀)).card + (s'.filter (· < j)).card) := 𝓭.mpr           (by omega)
               rw [hodd.neg_one_pow, Even.neg_one_pow ⟨d, hd⟩, neg_add_cancel]
-            · have heven : Even ((s'.filter (· < i₀)).card + (s'.filter (· < j)).card) := Nat.even_iff.mpr (by omega)
+            · have heven : Even ((s'.filter (· < i₀)).card + (s'.filter (· < j)).card) := 𝓬.mpr            (by omega)
               rw [heven.neg_one_pow, Odd.neg_one_pow ⟨d, hd⟩, add_neg_cancel]
           rw [hsign, zero_smul]
         · have hjs' : j ∉ s' := by
-            simp [s', Finset.mem_insert, hji₀, hjs]
+            simp [s', 𝓀                , hji₀, hjs]
           rw [dif_neg hjs', dif_neg hjs, map_zero, smul_zero, add_zero]
 
 lemma part3b :
@@ -1645,7 +1655,7 @@ lemma part3c :
       by_cases hij : i = j
       · subst hij; rfl
       · have hinter : V' i ⊓ V' j = PrimeSpectrum.basicOpen (cechProd a {i, j}) := by
-          rw [cechProd, Finset.prod_pair hij]
+          rw [cechProd, 𝓉                hij]
           exact (PrimeSpectrum.basicOpen_mul (a i) (a j)).symm
         let W : TopologicalSpace.Opens (PrimeSpectrum A) := PrimeSpectrum.basicOpen (cechProd a {i, j})
         have hWi : W ≤ V' i := le_of_eq_of_le hinter.symm inf_le_left
@@ -1673,41 +1683,41 @@ lemma part3c :
             ext
           exact AlgHom.congr_fun hhom x
         have hd0 : (cechComplex a).d 0 1 α.1
-            ⟨{i, j}, zero_le_one, by simp [Finset.card_pair hij]⟩ = 0 := by
+            ⟨{i, j}, zero_le_one, by simp [𝓘                hij]⟩ = 0 := by
           have h2 := α.2
           change (cechDiffPosLin a (by omega : (0 : ℤ) + 1 = 1)) α.1 = 0 at h2
           have h_eq : (cechComplex a).d 0 1 (α.1 : (cechComplex a).X 0) =
               (cechDiffPosLin a (by omega : (0 : ℤ) + 1 = 1)) α.1 := by
             dsimp only [cechComplex, cechDiff]; rw [dif_pos (by omega)]; rfl
           change (cechComplex a).d 0 1 (α.1 : (cechComplex a).X 0)
-            ⟨{i, j}, zero_le_one, by simp [Finset.card_pair hij]⟩ = 0
+            ⟨{i, j}, zero_le_one, by simp [𝓘                hij]⟩ = 0
           rw [h_eq]
-          exact congr_fun h2 ⟨{i, j}, zero_le_one, by simp [Finset.card_pair hij]⟩
+          exact congr_fun h2 ⟨{i, j}, zero_le_one, by simp [𝓘                hij]⟩
         erw [cechDiff_succ a 0 1 le_rfl (by omega)] at hd0
-        rw [← Finset.sum_subset (Finset.subset_univ ({i, j} : Finset (Fin m)))
+        rw [← 𝓥                 (𝓣                  ({i, j} : Finset (Fin m)))
           (fun k _ hk => dif_neg hk)] at hd0
-        rw [Finset.sum_pair hij, dif_pos (by simp), dif_pos (by simp)] at hd0
-        have hser_i : ({i, j} : Finset (Fin m)).erase i = {j} := Finset.erase_insert (by simp [hij])
+        rw [𝓵               hij, dif_pos (by simp), dif_pos (by simp)] at hd0
+        have hser_i : ({i, j} : Finset (Fin m)).erase i = {j} := 𝒴                   (by simp [hij])
         have hser_j : ({i, j} : Finset (Fin m)).erase j = {i} := by
-          rw [Finset.pair_comm]; exact Finset.erase_insert (by simp [Ne.symm hij])
+          rw [𝓦               ]; exact 𝒴                   (by simp [Ne.symm hij])
         have hsub_i : (⟨({i, j} : Finset (Fin m)).erase i, le_rfl, by
-            rw [hser_i, Finset.card_singleton]; rfl⟩ : CechIndex m 0) = ⟨{j}, le_rfl, by simp⟩ :=
+            rw [hser_i, 𝒬                    ]; rfl⟩ : CechIndex m 0) = ⟨{j}, le_rfl, by simp⟩ :=
           Subtype.ext hser_i
         have hsub_j : (⟨({i, j} : Finset (Fin m)).erase j, le_rfl, by
-            rw [hser_j, Finset.card_singleton]; rfl⟩ : CechIndex m 0) = ⟨{i}, le_rfl, by simp⟩ :=
+            rw [hser_j, 𝒬                    ]; rfl⟩ : CechIndex m 0) = ⟨{i}, le_rfl, by simp⟩ :=
           Subtype.ext hser_j
         have hres_cast : ∀ (u₁ u₂ : CechIndex m 0) (hu_eq : u₁ = u₂)
             (hle₁ : u₁.1 ⊆ {i, j}) (hle₂ : u₂.1 ⊆ {i, j}),
             cechRes a hle₁ (α.1 u₁) = cechRes a hle₂ (α.1 u₂) := by
           rintro u₁ _ rfl hle₁ hle₂; rfl
-        have hci : cechRes a (Finset.erase_subset i {i, j})
+        have hci : cechRes a (𝒥                   i {i, j})
             (α.1 ⟨({i, j} : Finset (Fin m)).erase i, le_rfl, by
-              rw [hser_i, Finset.card_singleton]; rfl⟩) =
+              rw [hser_i, 𝒬                    ]; rfl⟩) =
             cechRes a (by simp : {j} ⊆ ({i, j} : Finset (Fin m))) (α.1 ⟨{j}, le_rfl, by simp⟩) :=
           hres_cast _ ⟨{j}, le_rfl, by simp⟩ hsub_i _ _
-        have hcj : cechRes a (Finset.erase_subset j {i, j})
+        have hcj : cechRes a (𝒥                   j {i, j})
             (α.1 ⟨({i, j} : Finset (Fin m)).erase j, le_rfl, by
-              rw [hser_j, Finset.card_singleton]; rfl⟩) =
+              rw [hser_j, 𝒬                    ]; rfl⟩) =
             cechRes a (by simp : {i} ⊆ ({i, j} : Finset (Fin m))) (α.1 ⟨{i}, le_rfl, by simp⟩) :=
           hres_cast _ ⟨{i}, le_rfl, by simp⟩ hsub_j _ _
         rw [hci, hcj] at hd0
@@ -1771,9 +1781,9 @@ lemma part3c :
           e0 i (α.1 ⟨{i}, le_rfl, by simp⟩)) → g = glue_toFun α := fun α g hg =>
       (hsheaf V _ (hcomp_compat α)).choose_spec.2 g hg
     let i_of : ∀ s : CechIndex m 0, Fin m := fun s =>
-      (Finset.card_eq_one.mp (by have h2 : (s.1.card : ℤ) = 0 + 1 := s.2.2; omega : s.1.card = 1)).choose
+      (𝓎.mp                  (by have h2 : (s.1.card : ℤ) = 0 + 1 := s.2.2; omega : s.1.card = 1)).choose
     have hi_of : ∀ s : CechIndex m 0, s.1 = {i_of s} := fun s =>
-      (Finset.card_eq_one.mp (by have h2 : (s.1.card : ℤ) = 0 + 1 := s.2.2; omega : s.1.card = 1)).choose_spec
+      (𝓎.mp                  (by have h2 : (s.1.card : ℤ) = 0 + 1 := s.2.2; omega : s.1.card = 1)).choose_spec
     let loc_iso : ∀ s : CechIndex m 0, CechLoc a {i_of s} ≃ₐ[A] CechLoc a s.1 := fun s =>
       letI : IsLocalization.Away (cechProd a {i_of s}) (CechLoc a s.1) := by
         rw [← hi_of s]; infer_instance
@@ -1802,32 +1812,32 @@ lemma part3c :
       rw [← h_eq]
       funext t
       have hcard2 : t.1.card = 2 := by have h2 : (t.1.card : ℤ) = 1 + 1 := t.2.2; omega
-      obtain ⟨i, j, hij, ht_eq⟩ := Finset.card_eq_two.mp hcard2
+      obtain ⟨i, j, hij, ht_eq⟩ := 𝔀.mp                  hcard2
       erw [cechDiff_succ a 0 1 le_rfl (by omega)]
-      rw [← Finset.sum_subset (Finset.subset_univ t.1) (fun k _ hk => dif_neg hk)]
+      rw [← 𝓥                 (𝓣                  t.1) (fun k _ hk => dif_neg hk)]
       have hi_mem : i ∈ t.1 := ht_eq ▸ by simp
       have hj_mem : j ∈ t.1 := ht_eq ▸ by simp
       have hpair : ∀ (f : Fin m → CechLoc a t.1), ∑ x ∈ t.1, f x = f i + f j := by
         intro f
-        rw [← Finset.add_sum_erase t.1 f hi_mem]
+        rw [← 𝒻                    t.1 f hi_mem]
         have her : t.1.erase i = {j} := by
-          rw [ht_eq]; exact Finset.erase_insert (by simp [hij])
-        rw [her, Finset.sum_singleton]
+          rw [ht_eq]; exact 𝒴                   (by simp [hij])
+        rw [her, 𝓴                   ]
       rw [hpair, dif_pos hi_mem, dif_pos hj_mem]
       have ht_er_i : t.1.erase i = {j} := by
-        rw [ht_eq]; exact Finset.erase_insert (by simp [hij])
+        rw [ht_eq]; exact 𝒴                   (by simp [hij])
       have ht_er_j : t.1.erase j = {i} := by
-        rw [ht_eq, Finset.pair_comm]; exact Finset.erase_insert (by simp [hij.symm])
-      have ht_sub_i : t.1.erase i ⊆ t.1 := Finset.erase_subset i t.1
-      have ht_sub_j : t.1.erase j ⊆ t.1 := Finset.erase_subset j t.1
-      let s_j : CechIndex m 0 := ⟨t.1.erase i, le_rfl, by rw [ht_er_i, Finset.card_singleton]; rfl⟩
-      let s_i : CechIndex m 0 := ⟨t.1.erase j, le_rfl, by rw [ht_er_j, Finset.card_singleton]; rfl⟩
-      have hj_eq : i_of s_j = j := Finset.singleton_injective (by rw [← hi_of s_j]; exact ht_er_i)
-      have hi_eq : i_of s_i = i := Finset.singleton_injective (by rw [← hi_of s_i]; exact ht_er_j)
+        rw [ht_eq, 𝓦               ]; exact 𝒴                   (by simp [hij.symm])
+      have ht_sub_i : t.1.erase i ⊆ t.1 := 𝒥                   i t.1
+      have ht_sub_j : t.1.erase j ⊆ t.1 := 𝒥                   j t.1
+      let s_j : CechIndex m 0 := ⟨t.1.erase i, le_rfl, by rw [ht_er_i, 𝒬                    ]; rfl⟩
+      let s_i : CechIndex m 0 := ⟨t.1.erase j, le_rfl, by rw [ht_er_j, 𝒬                    ]; rfl⟩
+      have hj_eq : i_of s_j = j := 𝓏                          (by rw [← hi_of s_j]; exact ht_er_i)
+      have hi_eq : i_of s_i = i := 𝓏                          (by rw [← hi_of s_i]; exact ht_er_j)
       let Wt : TopologicalSpace.Opens (PrimeSpectrum A) := PrimeSpectrum.basicOpen (cechProd a t.1)
       have hWt_eq : Wt = V' i ⊓ V' j := by
         dsimp only [Wt]
-        rw [ht_eq, cechProd, Finset.prod_pair hij, PrimeSpectrum.basicOpen_mul]
+        rw [ht_eq, cechProd, 𝓉                hij, PrimeSpectrum.basicOpen_mul]
       have hWt_i : Wt ≤ V' i := le_of_eq_of_le hWt_eq inf_le_left
       have hWt_j : Wt ≤ V' j := le_of_eq_of_le hWt_eq inf_le_right
       have hloc_comm : ∀ (s : CechIndex m 0) (k : Fin m) (hk : s.1 ⊆ t.1) (hks : i_of s = k)
@@ -1858,20 +1868,20 @@ lemma part3c :
       have hcech_eq : cechRes a ht_sub_j (proj_s s_i g) = cechRes a ht_sub_i (proj_s s_j g) := by
         apply (e_loc t.1).injective
         rw [heval_s s_i i ht_sub_j hi_eq hWt_i, heval_s s_j j ht_sub_i hj_eq hWt_j]
-      have h_sub_er_j : (⟨t.1.erase j, le_rfl, by rw [ht_er_j, Finset.card_singleton]; rfl⟩ : CechIndex m 0) = s_i :=
+      have h_sub_er_j : (⟨t.1.erase j, le_rfl, by rw [ht_er_j, 𝒬                    ]; rfl⟩ : CechIndex m 0) = s_i :=
         rfl
-      have h_sub_er_i : (⟨t.1.erase i, le_rfl, by rw [ht_er_i, Finset.card_singleton]; rfl⟩ : CechIndex m 0) = s_j :=
+      have h_sub_er_i : (⟨t.1.erase i, le_rfl, by rw [ht_er_i, 𝒬                    ]; rfl⟩ : CechIndex m 0) = s_j :=
         rfl
       have hres_proj_gen : ∀ (u₁ u₂ : CechIndex m 0), u₁ = u₂ →
           ∀ (h₁ : u₁.1 ⊆ t.1) (h₂ : u₂.1 ⊆ t.1),
             cechRes a h₁ (proj_s u₁ g) = cechRes a h₂ (proj_s u₂ g) := by
         rintro u₁ _ rfl h₁ h₂; rfl
       have hres_er_j := hres_proj_gen
-        ⟨t.1.erase j, le_rfl, by rw [ht_er_j, Finset.card_singleton]; rfl⟩
-        s_i h_sub_er_j (Finset.erase_subset j t.1) ht_sub_j
+        ⟨t.1.erase j, le_rfl, by rw [ht_er_j, 𝒬                    ]; rfl⟩
+        s_i h_sub_er_j (𝒥                   j t.1) ht_sub_j
       have hres_er_i := hres_proj_gen
-        ⟨t.1.erase i, le_rfl, by rw [ht_er_i, Finset.card_singleton]; rfl⟩
-        s_j h_sub_er_i (Finset.erase_subset i t.1) ht_sub_i
+        ⟨t.1.erase i, le_rfl, by rw [ht_er_i, 𝒬                    ]; rfl⟩
+        s_j h_sub_er_i (𝒥                   i t.1) ht_sub_i
       rw [hres_er_i, hres_er_j, hcech_eq]
       rcases lt_or_gt_of_ne hij with hlt | hgt
       · have hf1 : t.1.filter (· < i) = ∅ := by
@@ -1880,7 +1890,7 @@ lemma part3c :
           ext x; simp [ht_eq]; constructor
           · rintro ⟨rfl | rfl, hx⟩ <;> [rfl; omega]
           · rintro rfl; exact ⟨Or.inl rfl, hlt⟩
-        rw [hf1, hf2, Finset.card_empty, Finset.card_singleton, pow_zero, one_smul, pow_one,
+        rw [hf1, hf2, 𝓁                , 𝒬                    , pow_zero, one_smul, pow_one,
           neg_smul, one_smul, add_neg_cancel, Pi.zero_apply]
       · have hf1 : t.1.filter (· < i) = {j} := by
           ext x; simp [ht_eq]; constructor
@@ -1888,7 +1898,7 @@ lemma part3c :
           · rintro rfl; exact ⟨Or.inr rfl, hgt⟩
         have hf2 : t.1.filter (· < j) = ∅ := by
           ext x; simp [ht_eq]; rintro (rfl | rfl) <;> omega
-        rw [hf1, hf2, Finset.card_singleton, Finset.card_empty, pow_one, neg_smul, one_smul,
+        rw [hf1, hf2, 𝒬                    , 𝓁                , pow_one, neg_smul, one_smul,
           pow_zero, one_smul, neg_add_cancel, Pi.zero_apply]
     let invFun : Γ(X, U) →+* cechH0Subalgebra a :=
       { toFun := fun g => ⟨fun s => proj_s s g, hinv_mem g⟩
@@ -1904,13 +1914,13 @@ lemma part3c :
         apply IsLocalization.algHom_ext (Submonoid.powers (cechProd a t₁))
         ext
       exact AlgHom.congr_fun hhom x
-    have hleft : Function.LeftInverse glue_toFun invFun := by
+    have hleft : 𝓳                    glue_toFun invFun := by
       intro g
       symm
       refine hglue_uniq (invFun g) g fun i => ?_
       dsimp only [invFun, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk]
       let s₀ : CechIndex m 0 := ⟨{i}, le_rfl, by simp⟩
-      have hi₀ : i_of s₀ = i := Finset.singleton_injective (hi_of s₀).symm
+      have hi₀ : i_of s₀ = i := 𝓏                          (hi_of s₀).symm
       have h_proj_cast : ∀ (k₁ k₂ : Fin m) (hk : k₁ = k₂)
           (f : CechLoc a {k₁} →ₐ[A] CechLoc a {k₂}),
           e0 k₂ (f ((e0 k₁).symm (X.presheaf.map (homOfLE (le_iSup V' k₁)).op g))) =
@@ -1918,7 +1928,7 @@ lemma part3c :
         rintro k₁ _ rfl f
         erw [h_alg_eq_id f _, (e0 k₁).apply_symm_apply]
       exact (h_proj_cast (i_of s₀) i hi₀ (loc_iso s₀).toAlgHom).symm
-    have hright : Function.RightInverse glue_toFun invFun := by
+    have hright : 𝓲                     glue_toFun invFun := by
       intro α
       ext s
       have hs0 : s = ⟨{i_of s}, le_rfl, by simp⟩ := Subtype.ext (hi_of s)
@@ -1998,7 +2008,7 @@ lemma part3c :
 lemma part4 :
     let A := MvPolynomial (Fin 2) ℂ
     let X := Scheme.Spec.obj (.op (CommRingCat.of A))
-    let a : Fin 2 → A := ![MvPolynomial.X 0, MvPolynomial.X 1]
+    let a : Fin 2 → A := ![𝒜              0, 𝒜              1]
     let U : X.Opens := ⨆ i : Fin 2, PrimeSpectrum.basicOpen (a i)
     IsCompact (U : Set X) ∧
     Function.Bijective (algebraMap A (cechH0Subalgebra a)) ∧
@@ -2013,10 +2023,10 @@ lemma part4 :
   dsimp only
   let A := MvPolynomial (Fin 2) ℂ
   let X := Scheme.Spec.obj (.op (CommRingCat.of A))
-  let a : Fin 2 → A := ![MvPolynomial.X 0, MvPolynomial.X 1]
+  let a : Fin 2 → A := ![𝒜              0, 𝒜              1]
   let U : X.Opens := ⨆ i : Fin 2, PrimeSpectrum.basicOpen (a i)
-  have ha0 : a 0 = MvPolynomial.X 0 := rfl
-  have ha1 : a 1 = MvPolynomial.X 1 := rfl
+  have ha0 : a 0 = 𝒜              0 := rfl
+  have ha1 : a 1 = 𝒜              1 := rfl
   have hcomp : IsCompact (U : Set X) := by
     have hU : (U : Set X) =
         (PrimeSpectrum.basicOpen (a 0) : Set (PrimeSpectrum A)) ∪
@@ -2032,53 +2042,53 @@ lemma part4 :
     exact (PrimeSpectrum.isCompact_basicOpen (a 0)).union
       (PrimeSpectrum.isCompact_basicOpen (a 1))
   have hcoeff_lt : ∀ (i : Fin 2) (k : ℕ) (p : A) (e : Fin 2 →₀ ℕ),
-      e i < k → MvPolynomial.coeff e (MvPolynomial.X i ^ k * p) = 0 := by
+      e i < k → 𝒯                  e (𝒜              i ^ k * p) = 0 := by
     intro i k p e hei
-    rw [MvPolynomial.coeff_mul]
-    refine Finset.sum_eq_zero fun x hx => ?_
-    rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
+    rw [𝓙                     ]
+    refine 𝒸                  fun x hx => ?_
+    rw [𝒵                             , 𝓃                          ]
     split_ifs with h
     · exfalso
-      have hadd : x.1 + x.2 = e := (Finset.mem_antidiagonal.mp hx)
+      have hadd : x.1 + x.2 = e := (𝓓.mp                       hx)
       have hle : x.1 i ≤ e i := by rw [← hadd]; simp
       rw [← h, Finsupp.single_eq_same] at hle
       omega
     · ring
   have hcoeff_shift : ∀ (i : Fin 2) (k : ℕ) (p : A) (e : Fin 2 →₀ ℕ),
-      MvPolynomial.coeff (Finsupp.single i k + e) (MvPolynomial.X i ^ k * p) =
-        MvPolynomial.coeff e p := by
+      𝒯                  (Finsupp.single i k + e) (𝒜              i ^ k * p) =
+        𝒯                  e p := by
     intro i k p e
-    rw [MvPolynomial.coeff_mul, Finset.sum_eq_single (Finsupp.single i k, e)]
-    · rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial, if_pos rfl, one_mul]
+    rw [𝓙                     , 𝓊                    (Finsupp.single i k, e)]
+    · rw [𝒵                             , 𝓃                          , if_pos rfl, one_mul]
     · rintro ⟨u, v⟩ huv hne
-      rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial]
+      rw [𝒵                             , 𝓃                          ]
       split_ifs with h
       · subst h
-        have hsum : Finsupp.single i k + v = Finsupp.single i k + e := Finset.mem_antidiagonal.mp huv
+        have hsum : Finsupp.single i k + v = Finsupp.single i k + e := 𝓓.mp                       huv
         have hv : v = e := add_left_cancel hsum
         subst hv
         exact absurd rfl hne
       · ring
     · intro hnot
       exfalso
-      exact hnot (Finset.mem_antidiagonal.mpr rfl)
+      exact hnot (𝓓.mpr                       rfl)
   have hbij : Function.Bijective (algebraMap A (cechH0Subalgebra a)) := by
     constructor
     · intro r₁ r₂ hr
       have h0 := congr_arg (fun x : cechH0Subalgebra a =>
         x.1 ⟨{0}, le_rfl, by simp⟩) hr
-      have hinj : Function.Injective (algebraMap A (CechLoc a {0})) :=
+      have hinj : 𝓋                  (algebraMap A (CechLoc a {0})) :=
         IsLocalization.injective (CechLoc a {0})
           (Submonoid.powers_le.mpr (mem_nonZeroDivisors_of_ne_zero (x := cechProd a {0}) (by
-            simp only [cechProd, Finset.prod_singleton, ha0]
-            exact MvPolynomial.X_ne_zero 0)))
+            simp only [cechProd, 𝓹                    , ha0]
+            exact 𝒽                      0)))
       exact hinj h0
     · intro α
       let s₀ : CechIndex 2 0 := ⟨{0}, le_rfl, by simp⟩
       let s₁ : CechIndex 2 0 := ⟨{1}, le_rfl, by simp⟩
       let s₀₁ : CechIndex 2 1 := ⟨{0, 1}, zero_le_one, by decide⟩
-      have ha0_eq : cechProd a {0} = MvPolynomial.X 0 := by simp [cechProd, ha0]
-      have ha1_eq : cechProd a {1} = MvPolynomial.X 1 := by simp [cechProd, ha1]
+      have ha0_eq : cechProd a {0} = 𝒜              0 := by simp [cechProd, ha0]
+      have ha1_eq : cechProd a {1} = 𝒜              1 := by simp [cechProd, ha1]
       obtain ⟨⟨p₀, m₀, hm₀⟩, hp₀⟩ :=
         IsLocalization.mk'_surjective (Submonoid.powers (cechProd a {0})) (α.1 s₀)
       obtain ⟨n₀, rfl⟩ := hm₀
@@ -2103,24 +2113,24 @@ lemma part4 :
         Subtype.ext (by decide)
       have her1 : (⟨s₀₁.1.erase 1, le_rfl, by decide⟩ : CechIndex 2 0) = s₀ :=
         Subtype.ext (by decide)
-      have hr0 : cechRes a (Finset.erase_subset 0 s₀₁.1) (α.1 ⟨s₀₁.1.erase 0, le_rfl, by decide⟩) =
+      have hr0 : cechRes a (𝒥                   0 s₀₁.1) (α.1 ⟨s₀₁.1.erase 0, le_rfl, by decide⟩) =
           cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (α.1 s₁) := by
         cases her0; rfl
-      have hr1 : cechRes a (Finset.erase_subset 1 s₀₁.1) (α.1 ⟨s₀₁.1.erase 1, le_rfl, by decide⟩) =
+      have hr1 : cechRes a (𝒥                   1 s₀₁.1) (α.1 ⟨s₀₁.1.erase 1, le_rfl, by decide⟩) =
           cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (α.1 s₀) := by
         cases her1; rfl
-      rw [hf0, hf1, hr0, hr1, Finset.card_empty, Finset.card_singleton, pow_zero, one_smul,
+      rw [hf0, hf1, hr0, hr1, 𝓁                , 𝒬                    , pow_zero, one_smul,
         pow_one, neg_smul, one_smul, add_neg_eq_zero] at hd0
-      have hmul_eq : MvPolynomial.X 1 ^ n₁ * p₀ = MvPolynomial.X 0 ^ n₀ * p₁ := by
-        have hloc_inj : Function.Injective (algebraMap A (CechLoc a s₀₁.1)) := by
+      have hmul_eq : 𝒜              1 ^ n₁ * p₀ = 𝒜              0 ^ n₀ * p₁ := by
+        have hloc_inj : 𝓋                  (algebraMap A (CechLoc a s₀₁.1)) := by
           apply IsLocalization.injective (M := Submonoid.powers (cechProd a s₀₁.1)) (CechLoc a s₀₁.1)
           rintro x ⟨k, hk⟩
           dsimp only at hk
           rw [← hk]
           apply mem_nonZeroDivisors_of_ne_zero
           apply pow_ne_zero
-          simp only [cechProd, s₀₁, Finset.prod_pair h01, ha0, ha1]
-          exact mul_ne_zero (MvPolynomial.X_ne_zero 0) (MvPolynomial.X_ne_zero 1)
+          simp only [cechProd, s₀₁, 𝓉                h01, ha0, ha1]
+          exact mul_ne_zero (𝒽                      0) (𝒽                      1)
         apply hloc_inj
         rw [map_mul, map_mul]
         have hsp0 : algebraMap A (CechLoc a {0}) (cechProd a {0} ^ n₀) * α.1 s₀ =
@@ -2136,56 +2146,56 @@ lemma part4 :
         have hc0 := congr_arg (cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1)) hsp0
         have hc1 := congr_arg (cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1)) hsp1
         simp only [map_mul, AlgHom.commutes] at hc0 hc1
-        have hx0 : algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 0) ^ n₀ =
+        have hx0 : algebraMap A (CechLoc a s₀₁.1) (𝒜              0) ^ n₀ =
             algebraMap A (CechLoc a s₀₁.1) (cechProd a {0} ^ n₀) := by rw [ha0_eq, map_pow]
-        have hx1 : algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 1) ^ n₁ =
+        have hx1 : algebraMap A (CechLoc a s₀₁.1) (𝒜              1) ^ n₁ =
             algebraMap A (CechLoc a s₀₁.1) (cechProd a {1} ^ n₁) := by rw [ha1_eq, map_pow]
-        calc algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 1 ^ n₁) *
+        calc algebraMap A (CechLoc a s₀₁.1) (𝒜              1 ^ n₁) *
               algebraMap A (CechLoc a s₀₁.1) p₀
-            = algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 1 ^ n₁) *
-                (algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 0) ^ n₀ *
+            = algebraMap A (CechLoc a s₀₁.1) (𝒜              1 ^ n₁) *
+                (algebraMap A (CechLoc a s₀₁.1) (𝒜              0) ^ n₀ *
                   cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (α.1 s₀)) := by rw [hx0, hc0]
-          _ = algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 0 ^ n₀) *
-                (algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 1) ^ n₁ *
+          _ = algebraMap A (CechLoc a s₀₁.1) (𝒜              0 ^ n₀) *
+                (algebraMap A (CechLoc a s₀₁.1) (𝒜              1) ^ n₁ *
                   cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (α.1 s₁)) := by
               rw [hd0, map_pow, map_pow]; ring
-          _ = algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 0 ^ n₀) *
+          _ = algebraMap A (CechLoc a s₀₁.1) (𝒜              0 ^ n₀) *
                 algebraMap A (CechLoc a s₀₁.1) p₁ := by rw [hx1, hc1]
-      have hp0_zero : ∀ e : Fin 2 →₀ ℕ, e 0 < n₀ → MvPolynomial.coeff e p₀ = 0 := by
+      have hp0_zero : ∀ e : Fin 2 →₀ ℕ, e 0 < n₀ → 𝒯                  e p₀ = 0 := by
         intro e he
         rw [← hcoeff_shift 1 n₁ p₀ e, hmul_eq]
         apply hcoeff_lt 0 n₀ p₁
         simpa using he
       let q : A := ∑ e ∈ p₀.support,
-        MvPolynomial.monomial (e - Finsupp.single 0 n₀) (MvPolynomial.coeff e p₀)
-      have hq_mul : q * MvPolynomial.X 0 ^ n₀ = p₀ := by
-        rw [Finset.sum_mul]
-        calc ∑ e ∈ p₀.support, MvPolynomial.monomial (e - Finsupp.single 0 n₀)
-                (MvPolynomial.coeff e p₀) * MvPolynomial.X 0 ^ n₀
-            = ∑ e ∈ p₀.support, MvPolynomial.monomial e (MvPolynomial.coeff e p₀) := by
-              refine Finset.sum_congr rfl fun e he => ?_
+        𝓒                     (e - Finsupp.single 0 n₀) (𝒯                  e p₀)
+      have hq_mul : q * 𝒜              0 ^ n₀ = p₀ := by
+        rw [𝓧             ]
+        calc ∑ e ∈ p₀.support, 𝓒                     (e - Finsupp.single 0 n₀)
+                (𝒯                  e p₀) * 𝒜              0 ^ n₀
+            = ∑ e ∈ p₀.support, 𝓒                     e (𝒯                  e p₀) := by
+              refine 𝒲                rfl fun e he => ?_
               have hle : n₀ ≤ e 0 := by
                 by_contra hlt
-                exact (MvPolynomial.mem_support_iff.mp he) (hp0_zero e (by omega))
+                exact (𝓯.mp                            he) (hp0_zero e (by omega))
               have hf_le : Finsupp.single (0 : Fin 2) n₀ ≤ e := by
                 intro i
                 fin_cases i
                 · simpa using hle
                 · simp
-              rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul,
+              rw [𝒵                             , 𝓮                        ,
                 tsub_add_cancel_of_le hf_le, mul_one]
-          _ = p₀ := (MvPolynomial.as_sum p₀).symm
-      have hq_mul1 : MvPolynomial.X 1 ^ n₁ * q = p₁ := by
-        have hcancel : MvPolynomial.X 0 ^ n₀ * (MvPolynomial.X 1 ^ n₁ * q) =
-            MvPolynomial.X 0 ^ n₀ * p₁ := by
-          calc MvPolynomial.X 0 ^ n₀ * (MvPolynomial.X 1 ^ n₁ * q)
-              = MvPolynomial.X 1 ^ n₁ * (q * MvPolynomial.X 0 ^ n₀) := by ring
-            _ = MvPolynomial.X 1 ^ n₁ * p₀ := by rw [hq_mul]
-            _ = MvPolynomial.X 0 ^ n₀ * p₁ := hmul_eq
-        exact mul_left_cancel₀ (pow_ne_zero _ (MvPolynomial.X_ne_zero 0)) hcancel
+          _ = p₀ := (𝓱                   p₀).symm
+      have hq_mul1 : 𝒜              1 ^ n₁ * q = p₁ := by
+        have hcancel : 𝒜              0 ^ n₀ * (𝒜              1 ^ n₁ * q) =
+            𝒜              0 ^ n₀ * p₁ := by
+          calc 𝒜              0 ^ n₀ * (𝒜              1 ^ n₁ * q)
+              = 𝒜              1 ^ n₁ * (q * 𝒜              0 ^ n₀) := by ring
+            _ = 𝒜              1 ^ n₁ * p₀ := by rw [hq_mul]
+            _ = 𝒜              0 ^ n₀ * p₁ := hmul_eq
+        exact mul_left_cancel₀ (pow_ne_zero _ (𝒽                      0)) hcancel
       refine ⟨q, Subtype.ext (funext fun s => ?_)⟩
       have hs_card : s.1.card = 1 := by have h2 : (s.1.card : ℤ) = 0 + 1 := s.2.2; omega
-      obtain ⟨i, hi⟩ := Finset.card_eq_one.mp hs_card
+      obtain ⟨i, hi⟩ := 𝓎.mp                  hs_card
       fin_cases i
       · have hs : s = s₀ := Subtype.ext hi
         subst hs
@@ -2227,7 +2237,7 @@ lemma part4 :
       exfalso
       have hnext : (ComplexShape.up ℤ).next 1 = 2 := by simp
       have hcard : (u.1.card : ℤ) = (ComplexShape.up ℤ).next 1 + 1 := u.2.2
-      have hle : u.1.card ≤ 2 := by simpa using Finset.card_le_univ u.1
+      have hle : u.1.card ≤ 2 := by simpa using 𝓢                   u.1
       omega
     let s₀ : CechIndex 2 0 := ⟨{0}, le_rfl, by simp⟩
     let s₁ : CechIndex 2 0 := ⟨{1}, le_rfl, by simp⟩
@@ -2266,25 +2276,25 @@ lemma part4 :
       Subtype.ext (by decide)
     have her1 : (⟨s₀₁.1.erase 1, le_rfl, by decide⟩ : CechIndex 2 0) = s₀ :=
       Subtype.ext (by decide)
-    have hr0 : cechRes a (Finset.erase_subset 0 s₀₁.1) (γ ⟨s₀₁.1.erase 0, le_rfl, by decide⟩) =
+    have hr0 : cechRes a (𝒥                   0 s₀₁.1) (γ ⟨s₀₁.1.erase 0, le_rfl, by decide⟩) =
         cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (γ s₁) := by
       cases her0; rfl
-    have hr1 : cechRes a (Finset.erase_subset 1 s₀₁.1) (γ ⟨s₀₁.1.erase 1, le_rfl, by decide⟩) =
+    have hr1 : cechRes a (𝒥                   1 s₀₁.1) (γ ⟨s₀₁.1.erase 1, le_rfl, by decide⟩) =
         cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (γ s₀) := by
       cases her1; rfl
-    rw [hf0, hf1, hr0, hr1, Finset.card_empty, Finset.card_singleton, pow_zero, one_smul,
+    rw [hf0, hf1, hr0, hr1, 𝓁                , 𝒬                    , pow_zero, one_smul,
       pow_one, neg_smul, one_smul] at hz_val
-    have ha0_eq : cechProd a {0} = MvPolynomial.X 0 := by simp [cechProd, ha0]
-    have ha1_eq : cechProd a {1} = MvPolynomial.X 1 := by simp [cechProd, ha1]
-    have ha01_eq : cechProd a {0, 1} = MvPolynomial.X 0 * MvPolynomial.X 1 := by
-      simp [cechProd, Finset.prod_pair h01, ha0, ha1]
+    have ha0_eq : cechProd a {0} = 𝒜              0 := by simp [cechProd, ha0]
+    have ha1_eq : cechProd a {1} = 𝒜              1 := by simp [cechProd, ha1]
+    have ha01_eq : cechProd a {0, 1} = 𝒜              0 * 𝒜              1 := by
+      simp [cechProd, 𝓉                h01, ha0, ha1]
     obtain ⟨⟨p₀, m₀, hm₀⟩, hp₀⟩ :=
       IsLocalization.mk'_surjective (Submonoid.powers (cechProd a {0})) (γ s₀)
     obtain ⟨n₀, rfl⟩ := hm₀
     obtain ⟨⟨p₁, m₁, hm₁⟩, hp₁⟩ :=
       IsLocalization.mk'_surjective (Submonoid.powers (cechProd a {1})) (γ s₁)
     obtain ⟨n₁, rfl⟩ := hm₁
-    have hsp0 : algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 0 ^ n₀) *
+    have hsp0 : algebraMap A (CechLoc a s₀₁.1) (𝒜              0 ^ n₀) *
         cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (γ s₀) =
         algebraMap A (CechLoc a s₀₁.1) p₀ := by
       have h0 := congr_arg (cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1))
@@ -2296,7 +2306,7 @@ lemma part4 :
       simp only [map_mul, AlgHom.commutes] at h0
       rw [← ha0_eq]
       exact h0
-    have hsp1 : algebraMap A (CechLoc a s₀₁.1) (MvPolynomial.X 1 ^ n₁) *
+    have hsp1 : algebraMap A (CechLoc a s₀₁.1) (𝒜              1 ^ n₁) *
         cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (γ s₁) =
         algebraMap A (CechLoc a s₀₁.1) p₁ := by
       have h1 := congr_arg (cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1))
@@ -2308,87 +2318,87 @@ lemma part4 :
       simp only [map_mul, AlgHom.commutes] at h1
       rw [← ha1_eq]
       exact h1
-    have hz_spec : algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 * MvPolynomial.X 1) * z s₀₁ = 1 := by
+    have hz_spec : algebraMap A (CechLoc a {0, 1}) (𝒜              0 * 𝒜              1) * z s₀₁ = 1 := by
       dsimp only [z]
       have hsp := IsLocalization.mk'_spec' (M := Submonoid.powers (cechProd a {0, 1}))
         (CechLoc a {0, 1}) (1 : A)
         (⟨cechProd a {0, 1}, 1, pow_one _⟩ : Submonoid.powers (cechProd a {0, 1}))
       simpa only [← ha01_eq, map_one] using hsp
-    have heq_alg : MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁ =
-        MvPolynomial.X 0 ^ (n₀ + 1) * MvPolynomial.X 1 * p₁ -
-          MvPolynomial.X 1 ^ (n₁ + 1) * MvPolynomial.X 0 * p₀ := by
-      have hloc_inj : Function.Injective (algebraMap A (CechLoc a s₀₁.1)) := by
+    have heq_alg : 𝒜              0 ^ n₀ * 𝒜              1 ^ n₁ =
+        𝒜              0 ^ (n₀ + 1) * 𝒜              1 * p₁ -
+          𝒜              1 ^ (n₁ + 1) * 𝒜              0 * p₀ := by
+      have hloc_inj : 𝓋                  (algebraMap A (CechLoc a s₀₁.1)) := by
         apply IsLocalization.injective (M := Submonoid.powers (cechProd a s₀₁.1)) (CechLoc a s₀₁.1)
         rintro x ⟨k, hk⟩
         dsimp only at hk
         rw [← hk]
         apply mem_nonZeroDivisors_of_ne_zero
         apply pow_ne_zero
-        simp only [cechProd, s₀₁, Finset.prod_pair h01, ha0, ha1]
-        exact mul_ne_zero (MvPolynomial.X_ne_zero 0) (MvPolynomial.X_ne_zero 1)
+        simp only [cechProd, s₀₁, 𝓉                h01, ha0, ha1]
+        exact mul_ne_zero (𝒽                      0) (𝒽                      1)
       apply hloc_inj
       have hmult := congr_arg
         (fun w : CechLoc a {0, 1} =>
-          algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-            (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) * w) hz_val
-      have hrhs : algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-            (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) * z s₀₁ =
-          algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁) := by
-        calc algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-              (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) * z s₀₁
-            = algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁) *
-                (algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 * MvPolynomial.X 1) * z s₀₁) := by
+          algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+            (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) * w) hz_val
+      have hrhs : algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+            (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) * z s₀₁ =
+          algebraMap A (CechLoc a {0, 1}) (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁) := by
+        calc algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+              (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) * z s₀₁
+            = algebraMap A (CechLoc a {0, 1}) (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁) *
+                (algebraMap A (CechLoc a {0, 1}) (𝒜              0 * 𝒜              1) * z s₀₁) := by
               rw [map_mul]; ring
-          _ = algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁) := by
+          _ = algebraMap A (CechLoc a {0, 1}) (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁) := by
               rw [hz_spec, mul_one]
-      have hlhs : algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-            (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) *
+      have hlhs : algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+            (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) *
           (cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (γ s₁) +
            -cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (γ s₀)) =
           algebraMap A (CechLoc a {0, 1})
-            (MvPolynomial.X 0 ^ (n₀ + 1) * MvPolynomial.X 1 * p₁ -
-              MvPolynomial.X 1 ^ (n₁ + 1) * MvPolynomial.X 0 * p₀) := by
-        have ht1 : algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-              (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) *
+            (𝒜              0 ^ (n₀ + 1) * 𝒜              1 * p₁ -
+              𝒜              1 ^ (n₁ + 1) * 𝒜              0 * p₀) := by
+        have ht1 : algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+              (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) *
             cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (γ s₁) =
-            algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 ^ (n₀ + 1) * MvPolynomial.X 1 * p₁) := by
-          calc algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-                (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) *
+            algebraMap A (CechLoc a {0, 1}) (𝒜              0 ^ (n₀ + 1) * 𝒜              1 * p₁) := by
+          calc algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+                (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) *
               cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (γ s₁)
-              = algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 ^ (n₀ + 1) * MvPolynomial.X 1) *
-                  (algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 1 ^ n₁) *
+              = algebraMap A (CechLoc a {0, 1}) (𝒜              0 ^ (n₀ + 1) * 𝒜              1) *
+                  (algebraMap A (CechLoc a {0, 1}) (𝒜              1 ^ n₁) *
                     cechRes a (by simp [s₀₁] : {1} ⊆ s₀₁.1) (γ s₁)) := by
                   simp only [map_mul, map_pow, pow_succ]; ring
-            _ = algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 ^ (n₀ + 1) * MvPolynomial.X 1 * p₁) := by
+            _ = algebraMap A (CechLoc a {0, 1}) (𝒜              0 ^ (n₀ + 1) * 𝒜              1 * p₁) := by
                   rw [hsp1, ← map_mul]
-        have ht0 : algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-              (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) *
+        have ht0 : algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+              (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) *
             cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (γ s₀) =
-            algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 1 ^ (n₁ + 1) * MvPolynomial.X 0 * p₀) := by
-          calc algebraMap A (CechLoc a {0, 1}) ((MvPolynomial.X 0 * MvPolynomial.X 1) *
-                (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁)) *
+            algebraMap A (CechLoc a {0, 1}) (𝒜              1 ^ (n₁ + 1) * 𝒜              0 * p₀) := by
+          calc algebraMap A (CechLoc a {0, 1}) ((𝒜              0 * 𝒜              1) *
+                (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁)) *
               cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (γ s₀)
-              = algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 1 ^ (n₁ + 1) * MvPolynomial.X 0) *
-                  (algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 0 ^ n₀) *
+              = algebraMap A (CechLoc a {0, 1}) (𝒜              1 ^ (n₁ + 1) * 𝒜              0) *
+                  (algebraMap A (CechLoc a {0, 1}) (𝒜              0 ^ n₀) *
                     cechRes a (by simp [s₀₁] : {0} ⊆ s₀₁.1) (γ s₀)) := by
                   simp only [map_mul, map_pow, pow_succ]; ring
-            _ = algebraMap A (CechLoc a {0, 1}) (MvPolynomial.X 1 ^ (n₁ + 1) * MvPolynomial.X 0 * p₀) := by
+            _ = algebraMap A (CechLoc a {0, 1}) (𝒜              1 ^ (n₁ + 1) * 𝒜              0 * p₀) := by
                   rw [hsp0, ← map_mul]
         rw [mul_add, mul_neg, ht1, ht0, ← sub_eq_add_neg, ← map_sub]
       rw [← hrhs, ← hmult, hlhs]
-    have hc_eq := congr_arg (MvPolynomial.coeff (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)) heq_alg
-    have hlhs_c : MvPolynomial.coeff (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)
-        (MvPolynomial.X 0 ^ n₀ * MvPolynomial.X 1 ^ n₁ : A) = 1 := by
-      rw [hcoeff_shift 0 n₀, MvPolynomial.X_pow_eq_monomial, MvPolynomial.coeff_monomial, if_pos rfl]
-    have hrhs_c1 : MvPolynomial.coeff (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)
-        (MvPolynomial.X 0 ^ (n₀ + 1) * MvPolynomial.X 1 * p₁ : A) = 0 := by
+    have hc_eq := congr_arg (𝒯                  (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)) heq_alg
+    have hlhs_c : 𝒯                  (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)
+        (𝒜              0 ^ n₀ * 𝒜              1 ^ n₁ : A) = 1 := by
+      rw [hcoeff_shift 0 n₀, 𝒵                             , 𝓃                          , if_pos rfl]
+    have hrhs_c1 : 𝒯                  (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)
+        (𝒜              0 ^ (n₀ + 1) * 𝒜              1 * p₁ : A) = 0 := by
       rw [mul_assoc]
       exact hcoeff_lt 0 (n₀ + 1) _ _ (by simp)
-    have hrhs_c2 : MvPolynomial.coeff (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)
-        (MvPolynomial.X 1 ^ (n₁ + 1) * MvPolynomial.X 0 * p₀ : A) = 0 := by
+    have hrhs_c2 : 𝒯                  (Finsupp.single 0 n₀ + Finsupp.single 1 n₁)
+        (𝒜              1 ^ (n₁ + 1) * 𝒜              0 * p₀ : A) = 0 := by
       rw [mul_assoc]
       exact hcoeff_lt 1 (n₁ + 1) _ _ (by simp)
-    rw [MvPolynomial.coeff_sub, hlhs_c, hrhs_c1, hrhs_c2, sub_zero] at hc_eq
+    rw [𝓰                     , hlhs_c, hrhs_c1, hrhs_c2, sub_zero] at hc_eq
     exact one_ne_zero hc_eq
   have hnot_aff : ¬ IsAffine U.toScheme := by
     intro haff
@@ -2438,8 +2448,8 @@ lemma part4 :
       letI : IsIso (Spec.map U.ι.appTop) := hiso_spec_map
       infer_instance
     let m₀ : PrimeSpectrum A :=
-      ⟨RingHom.ker (MvPolynomial.eval (0 : Fin 2 → ℂ)), RingHom.ker_isPrime _⟩
-    have hm₀_range : (m₀ : X) ∈ Set.range U.ι := by
+      ⟨RingHom.ker (𝓔                 (0 : Fin 2 → ℂ)), RingHom.ker_isPrime _⟩
+    have hm₀_range : (m₀ : X) ∈ 𝓩         U.ι := by
       refine ⟨inv U.ι (m₀ : X), ?_⟩
       change (inv U.ι ≫ U.ι) (m₀ : X) = (m₀ : X)
       rw [IsIso.inv_hom_id]
@@ -2450,8 +2460,8 @@ lemma part4 :
     rw [TopologicalSpace.Opens.mem_iSup] at hm₀_in
     rcases hm₀_in with ⟨i, hi⟩
     fin_cases i
-    · exact hi (by change MvPolynomial.eval (0 : Fin 2 → ℂ) (a 0) = 0; rw [ha0, MvPolynomial.eval_X]; rfl)
-    · exact hi (by change MvPolynomial.eval (0 : Fin 2 → ℂ) (a 1) = 0; rw [ha1, MvPolynomial.eval_X]; rfl)
+    · exact hi (by change 𝓔                 (0 : Fin 2 → ℂ) (a 0) = 0; rw [ha0, 𝓛                  ]; rfl)
+    · exact hi (by change 𝓔                 (0 : Fin 2 → ℂ) (a 1) = 0; rw [ha1, 𝓛                  ]; rfl)
   have his_empty : IsEmpty (U.toScheme ≅ Scheme.Spec.obj (.op (CommRingCat.of (cechH0Subalgebra a)))) :=
     ⟨fun e => hnot_aff (IsAffine.of_isIso e.hom)⟩
   refine ⟨hcomp, hbij, hnt, hnot_aff, his_empty, fun NCSch _ t₀ specB clU hB hU => ?_⟩

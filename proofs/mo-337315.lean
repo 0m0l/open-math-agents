@@ -204,7 +204,7 @@ section
 set_option maxHeartbeats 0 in
 section
 
-def witnesses : List Pt := [(0,512), (1792,1536), (3072,3584), (768,3328), (1794,3442), (2432,2560), (384,1920), (896,1024), (243,1403), (1386,1304), (448,768), (534,2470), (2361,3505), (2787,3128), (2147,2104), (1162,1176), (171,1139), (1589,1420), (1452,3404), (2118,3478), (312,1656), (714,920), (2292,2336), (287,676), (1029,1100), (2597,2824), (1274,1240), (459,2195), (123,963), (2028,3468), (1992,1856), (623,868), (1687,1476), (1686,3430), (1491,1364), (182,616), (1920,3456), (1119,3367), (2253,3493), (1099,1140), (1605,3421), (1218,1208), (805,972), (1330,1272), (560,832), (1272,3384), (2073,3473), (225,1337), (1435,1332), (966,1064), (348,1788)]
+def wt : List Pt := [(0,512), (1792,1536), (3072,3584), (768,3328), (1794,3442), (2432,2560), (384,1920), (896,1024), (243,1403), (1386,1304), (448,768), (534,2470), (2361,3505), (2787,3128), (2147,2104), (1162,1176), (171,1139), (1589,1420), (1452,3404), (2118,3478), (312,1656), (714,920), (2292,2336), (287,676), (1029,1100), (2597,2824), (1274,1240), (459,2195), (123,963), (2028,3468), (1992,1856), (623,868), (1687,1476), (1686,3430), (1491,1364), (182,616), (1920,3456), (1119,3367), (2253,3493), (1099,1140), (1605,3421), (1218,1208), (805,972), (1330,1272), (560,832), (1272,3384), (2073,3473), (225,1337), (1435,1332), (966,1064), (348,1788)]
 end
 
 end
@@ -212,349 +212,83 @@ end
 end RectCertificate
 
 namespace RectCertificate
+section
+section
+
+def L0 : List (ℤ × ℤ) := [(64,-64), (64,-63), (64,-62), (64,-61), (64,-60), (64,-59), (64,-58), (64,-57), (64,-56), (64,-55), (64,-54), (64,-53), (64,-52), (64,-51), (128,-100), (128,-99), (128,-98), (128,-97), (64,-48), (128,-94), (128,-93)]
+
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c0 : ∀ c ∈ L0, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-abbrev ok (d k : ℤ) : Prop := valid witnesses 100 (9501*256^2) d k
+def L1 : List (ℤ × ℤ) := [(128,-92), (128,-91), (128,-90), (128,-89), (128,-88), (256,-174), (256,-173), (256,-172), (256,-171), (256,-170), (256,-169), (256,-168), (256,-167), (256,-166), (256,-165), (128,-82), (128,-81), (256,-160), (256,-159), (128,-79), (128,-78)]
 
-theorem cell0 : ok 64 (-64) := by apply leaf <;> decide +kernel
-theorem cell1 : ok 64 (-63) := by apply leaf <;> decide +kernel
-theorem cell2 : ok 64 (-62) := by apply leaf <;> decide +kernel
-theorem cell3 : ok 64 (-61) := by apply leaf <;> decide +kernel
-theorem cell4 : ok 64 (-60) := by apply leaf <;> decide +kernel
-theorem cell5 : ok 64 (-59) := by apply leaf <;> decide +kernel
-theorem cell6 : ok 64 (-58) := by apply leaf <;> decide +kernel
-theorem cell7 : ok 64 (-57) := by apply leaf <;> decide +kernel
-theorem cell8 : ok 64 (-56) := by apply leaf <;> decide +kernel
-theorem cell9 : ok 64 (-55) := by apply leaf <;> decide +kernel
-theorem cell10 : ok 64 (-54) := by apply leaf <;> decide +kernel
-theorem cell11 : ok 64 (-53) := by apply leaf <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c1 : ∀ c ∈ L1, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell12 : ok 64 (-52) := by apply leaf <;> decide +kernel
-theorem cell13 : ok 64 (-51) := by apply leaf <;> decide +kernel
-theorem cell14 : ok 128 (-100) := by apply leaf <;> decide +kernel
-theorem cell15 : ok 128 (-99) := by apply leaf <;> decide +kernel
-theorem cell16 : ok 128 (-98) := by apply leaf <;> decide +kernel
-theorem cell17 : ok 128 (-97) := by apply leaf <;> decide +kernel
-theorem cell18 : ok 64 (-48) := by apply leaf <;> decide +kernel
-theorem cell19 : ok 128 (-94) := by apply leaf <;> decide +kernel
-theorem cell20 : ok 128 (-93) := by apply leaf <;> decide +kernel
-theorem cell21 : ok 128 (-92) := by apply leaf <;> decide +kernel
-theorem cell22 : ok 128 (-91) := by apply leaf <;> decide +kernel
-theorem cell23 : ok 128 (-90) := by apply leaf <;> decide +kernel
-end
+def L2 : List (ℤ × ℤ) := [(128,-77), (128,-76), (128,-75), (128,-74), (128,-73), (128,-72), (128,-71), (128,-70), (128,-69), (128,-68), (128,-67), (128,-66), (128,-65), (128,-64), (128,-63), (128,-62), (128,-61), (128,-60), (128,-59), (128,-58), (128,-57)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c2 : ∀ c ∈ L2, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell24 : ok 128 (-89) := by apply leaf <;> decide +kernel
-theorem cell25 : ok 128 (-88) := by apply leaf <;> decide +kernel
-theorem cell26 : ok 256 (-174) := by apply leaf <;> decide +kernel
-theorem cell27 : ok 256 (-173) := by apply leaf <;> decide +kernel
-theorem cell28 : ok 256 (-172) := by apply leaf <;> decide +kernel
-theorem cell29 : ok 256 (-171) := by apply leaf <;> decide +kernel
-theorem cell30 : ok 256 (-170) := by apply leaf <;> decide +kernel
-theorem cell31 : ok 256 (-169) := by apply leaf <;> decide +kernel
-theorem cell32 : ok 256 (-168) := by apply leaf <;> decide +kernel
-theorem cell33 : ok 256 (-167) := by apply leaf <;> decide +kernel
-theorem cell34 : ok 256 (-166) := by apply leaf <;> decide +kernel
-theorem cell35 : ok 256 (-165) := by apply leaf <;> decide +kernel
-end
+def L3 : List (ℤ × ℤ) := [(128,-56), (128,-55), (128,-54), (128,-53), (128,-52), (128,-51), (128,-50), (128,-49), (128,-48), (128,-47), (128,-46), (128,-45), (128,-44), (128,-43), (256,-84), (256,-83), (256,-82), (256,-81), (256,-80), (256,-79), (256,-78)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c3 : ∀ c ∈ L3, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell36 : ok 128 (-82) := by apply leaf <;> decide +kernel
-theorem cell37 : ok 128 (-81) := by apply leaf <;> decide +kernel
-theorem cell38 : ok 256 (-160) := by apply leaf <;> decide +kernel
-theorem cell39 : ok 256 (-159) := by apply leaf <;> decide +kernel
-theorem cell40 : ok 128 (-79) := by apply leaf <;> decide +kernel
-theorem cell41 : ok 128 (-78) := by apply leaf <;> decide +kernel
-theorem cell42 : ok 128 (-77) := by apply leaf <;> decide +kernel
-theorem cell43 : ok 128 (-76) := by apply leaf <;> decide +kernel
-theorem cell44 : ok 128 (-75) := by apply leaf <;> decide +kernel
-theorem cell45 : ok 128 (-74) := by apply leaf <;> decide +kernel
-theorem cell46 : ok 128 (-73) := by apply leaf <;> decide +kernel
-theorem cell47 : ok 128 (-72) := by apply leaf <;> decide +kernel
-end
+def L4 : List (ℤ × ℤ) := [(256,-77), (256,-76), (256,-75), (256,-74), (256,-73), (256,-72), (256,-71), (256,-70), (256,-69), (128,-34), (128,-33), (128,-32), (128,-31), (64,-15), (64,-14), (64,-13), (32,-6), (32,-5), (32,-4), (32,-3), (32,-2)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c4 : ∀ c ∈ L4, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell48 : ok 128 (-71) := by apply leaf <;> decide +kernel
-theorem cell49 : ok 128 (-70) := by apply leaf <;> decide +kernel
-theorem cell50 : ok 128 (-69) := by apply leaf <;> decide +kernel
-theorem cell51 : ok 128 (-68) := by apply leaf <;> decide +kernel
-theorem cell52 : ok 128 (-67) := by apply leaf <;> decide +kernel
-theorem cell53 : ok 128 (-66) := by apply leaf <;> decide +kernel
-theorem cell54 : ok 128 (-65) := by apply leaf <;> decide +kernel
-theorem cell55 : ok 128 (-64) := by apply leaf <;> decide +kernel
-theorem cell56 : ok 128 (-63) := by apply leaf <;> decide +kernel
-theorem cell57 : ok 128 (-62) := by apply leaf <;> decide +kernel
-theorem cell58 : ok 128 (-61) := by apply leaf <;> decide +kernel
-theorem cell59 : ok 128 (-60) := by apply leaf <;> decide +kernel
-end
+def L5 : List (ℤ × ℤ) := [(32,-1), (64,0), (64,1), (64,2), (64,3), (64,4), (128,10), (128,11), (256,24), (256,25), (256,26), (256,27), (128,14), (128,15), (64,8), (64,9), (32,5), (64,12), (64,13), (32,7), (32,8)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c5 : ∀ c ∈ L5, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell60 : ok 128 (-59) := by apply leaf <;> decide +kernel
-theorem cell61 : ok 128 (-58) := by apply leaf <;> decide +kernel
-theorem cell62 : ok 128 (-57) := by apply leaf <;> decide +kernel
-theorem cell63 : ok 128 (-56) := by apply leaf <;> decide +kernel
-theorem cell64 : ok 128 (-55) := by apply leaf <;> decide +kernel
-theorem cell65 : ok 128 (-54) := by apply leaf <;> decide +kernel
-theorem cell66 : ok 128 (-53) := by apply leaf <;> decide +kernel
-theorem cell67 : ok 128 (-52) := by apply leaf <;> decide +kernel
-theorem cell68 : ok 128 (-51) := by apply leaf <;> decide +kernel
-theorem cell69 : ok 128 (-50) := by apply leaf <;> decide +kernel
-theorem cell70 : ok 128 (-49) := by apply leaf <;> decide +kernel
-theorem cell71 : ok 128 (-48) := by apply leaf <;> decide +kernel
-end
+def L6 : List (ℤ × ℤ) := [(32,9), (32,10), (32,11), (32,12), (32,13), (32,14), (32,15), (64,32), (64,33), (64,34), (64,35), (64,36), (64,37), (128,76), (128,77), (128,78), (128,79), (128,80), (128,81), (64,41), (64,42)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c6 : ∀ c ∈ L6, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell72 : ok 128 (-47) := by apply leaf <;> decide +kernel
-theorem cell73 : ok 128 (-46) := by apply leaf <;> decide +kernel
-theorem cell74 : ok 128 (-45) := by apply leaf <;> decide +kernel
-theorem cell75 : ok 128 (-44) := by apply leaf <;> decide +kernel
-theorem cell76 : ok 128 (-43) := by apply leaf <;> decide +kernel
-theorem cell77 : ok 256 (-84) := by apply leaf <;> decide +kernel
-theorem cell78 : ok 256 (-83) := by apply leaf <;> decide +kernel
-theorem cell79 : ok 256 (-82) := by apply leaf <;> decide +kernel
-theorem cell80 : ok 256 (-81) := by apply leaf <;> decide +kernel
-theorem cell81 : ok 256 (-80) := by apply leaf <;> decide +kernel
-theorem cell82 : ok 256 (-79) := by apply leaf <;> decide +kernel
-theorem cell83 : ok 256 (-78) := by apply leaf <;> decide +kernel
-end
+def L7 : List (ℤ × ℤ) := [(64,43), (64,44), (64,45), (32,23), (64,48), (64,49), (64,50), (64,51), (32,26), (32,27), (32,28), (32,29), (32,30), (64,62), (64,63)]
 
-end
-
-end RectCertificate
-
-namespace RectCertificate
 set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem c7 : ∀ c ∈ L7, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by decide +kernel
 
-theorem cell84 : ok 256 (-77) := by apply leaf <;> decide +kernel
-theorem cell85 : ok 256 (-76) := by apply leaf <;> decide +kernel
-theorem cell86 : ok 256 (-75) := by apply leaf <;> decide +kernel
-theorem cell87 : ok 256 (-74) := by apply leaf <;> decide +kernel
-theorem cell88 : ok 256 (-73) := by apply leaf <;> decide +kernel
-theorem cell89 : ok 256 (-72) := by apply leaf <;> decide +kernel
-theorem cell90 : ok 256 (-71) := by apply leaf <;> decide +kernel
-theorem cell91 : ok 256 (-70) := by apply leaf <;> decide +kernel
-theorem cell92 : ok 256 (-69) := by apply leaf <;> decide +kernel
-theorem cell93 : ok 128 (-34) := by apply leaf <;> decide +kernel
-theorem cell94 : ok 128 (-33) := by apply leaf <;> decide +kernel
-theorem cell95 : ok 128 (-32) := by apply leaf <;> decide +kernel
-end
+def LL : List (ℤ × ℤ) := L0 ++ (L1 ++ (L2 ++ (L3 ++ (L4 ++ (L5 ++ (L6 ++ L7))))))
 
-end
+theorem cLL : ∀ c ∈ LL, 0 < c.1 ∧ slopeCheck wt c.1 100 (9501*256^2) c.2 = true := by
+  intro c hc
+  simp only [LL, List.mem_append] at hc
+  rcases hc with hc|hc|hc|hc|hc|hc|hc|hc
+  exacts [c0 _ hc, c1 _ hc, c2 _ hc, c3 _ hc, c4 _ hc, c5 _ hc, c6 _ hc, c7 _ hc]
 
-end RectCertificate
+def T : ℕ → ℤ → ℤ → Bool
+  | 0, d, k => decide ((d, k) ∈ LL)
+  | f + 1, d, k => decide ((d, k) ∈ LL) || (T f (2 * d) (2 * k) && T f (2 * d) (2 * k + 1))
 
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
+theorem T_sound : ∀ f d k, T f d k = true → valid wt 100 (9501*256^2) d k := by
+  intro f
+  induction f with
+  | zero =>
+    intro d k h
+    simp only [T, decide_eq_true_eq] at h
+    have := cLL _ h
+    exact leaf this.1 (by norm_num) (by norm_num) this.2
+  | succ f ih =>
+    intro d k h
+    simp only [T, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with h | ⟨h₁, h₂⟩
+    · have := cLL _ h
+      exact leaf this.1 (by norm_num) (by norm_num) this.2
+    · exact node (ih _ _ h₁) (ih _ _ h₂)
 
-theorem cell96 : ok 128 (-31) := by apply leaf <;> decide +kernel
-theorem cell97 : ok 64 (-15) := by apply leaf <;> decide +kernel
-theorem cell98 : ok 64 (-14) := by apply leaf <;> decide +kernel
-theorem cell99 : ok 64 (-13) := by apply leaf <;> decide +kernel
-theorem cell100 : ok 32 (-6) := by apply leaf <;> decide +kernel
-theorem cell101 : ok 32 (-5) := by apply leaf <;> decide +kernel
-theorem cell102 : ok 32 (-4) := by apply leaf <;> decide +kernel
-theorem cell103 : ok 32 (-3) := by apply leaf <;> decide +kernel
-theorem cell104 : ok 32 (-2) := by apply leaf <;> decide +kernel
-theorem cell105 : ok 32 (-1) := by apply leaf <;> decide +kernel
-theorem cell106 : ok 64 (0) := by apply leaf <;> decide +kernel
-theorem cell107 : ok 64 (1) := by apply leaf <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell108 : ok 64 (2) := by apply leaf <;> decide +kernel
-theorem cell109 : ok 64 (3) := by apply leaf <;> decide +kernel
-theorem cell110 : ok 64 (4) := by apply leaf <;> decide +kernel
-theorem cell111 : ok 128 (10) := by apply leaf <;> decide +kernel
-theorem cell112 : ok 128 (11) := by apply leaf <;> decide +kernel
-theorem cell113 : ok 256 (24) := by apply leaf <;> decide +kernel
-theorem cell114 : ok 256 (25) := by apply leaf <;> decide +kernel
-theorem cell115 : ok 256 (26) := by apply leaf <;> decide +kernel
-theorem cell116 : ok 256 (27) := by apply leaf <;> decide +kernel
-theorem cell117 : ok 128 (14) := by apply leaf <;> decide +kernel
-theorem cell118 : ok 128 (15) := by apply leaf <;> decide +kernel
-theorem cell119 : ok 64 (8) := by apply leaf <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell120 : ok 64 (9) := by apply leaf <;> decide +kernel
-theorem cell121 : ok 32 (5) := by apply leaf <;> decide +kernel
-theorem cell122 : ok 64 (12) := by apply leaf <;> decide +kernel
-theorem cell123 : ok 64 (13) := by apply leaf <;> decide +kernel
-theorem cell124 : ok 32 (7) := by apply leaf <;> decide +kernel
-theorem cell125 : ok 32 (8) := by apply leaf <;> decide +kernel
-theorem cell126 : ok 32 (9) := by apply leaf <;> decide +kernel
-theorem cell127 : ok 32 (10) := by apply leaf <;> decide +kernel
-theorem cell128 : ok 32 (11) := by apply leaf <;> decide +kernel
-theorem cell129 : ok 32 (12) := by apply leaf <;> decide +kernel
-theorem cell130 : ok 32 (13) := by apply leaf <;> decide +kernel
-theorem cell131 : ok 32 (14) := by apply leaf <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell132 : ok 32 (15) := by apply leaf <;> decide +kernel
-theorem cell133 : ok 64 (32) := by apply leaf <;> decide +kernel
-theorem cell134 : ok 64 (33) := by apply leaf <;> decide +kernel
-theorem cell135 : ok 64 (34) := by apply leaf <;> decide +kernel
-theorem cell136 : ok 64 (35) := by apply leaf <;> decide +kernel
-theorem cell137 : ok 64 (36) := by apply leaf <;> decide +kernel
-theorem cell138 : ok 64 (37) := by apply leaf <;> decide +kernel
-theorem cell139 : ok 128 (76) := by apply leaf <;> decide +kernel
-theorem cell140 : ok 128 (77) := by apply leaf <;> decide +kernel
-theorem cell141 : ok 128 (78) := by apply leaf <;> decide +kernel
-theorem cell142 : ok 128 (79) := by apply leaf <;> decide +kernel
-theorem cell143 : ok 128 (80) := by apply leaf <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell144 : ok 128 (81) := by apply leaf <;> decide +kernel
-theorem cell145 : ok 64 (41) := by apply leaf <;> decide +kernel
-theorem cell146 : ok 64 (42) := by apply leaf <;> decide +kernel
-theorem cell147 : ok 64 (43) := by apply leaf <;> decide +kernel
-theorem cell148 : ok 64 (44) := by apply leaf <;> decide +kernel
-theorem cell149 : ok 64 (45) := by apply leaf <;> decide +kernel
-theorem cell150 : ok 32 (23) := by apply leaf <;> decide +kernel
-theorem cell151 : ok 64 (48) := by apply leaf <;> decide +kernel
-theorem cell152 : ok 64 (49) := by apply leaf <;> decide +kernel
-theorem cell153 : ok 64 (50) := by apply leaf <;> decide +kernel
-theorem cell154 : ok 64 (51) := by apply leaf <;> decide +kernel
-theorem cell155 : ok 32 (26) := by apply leaf <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem cell156 : ok 32 (27) := by apply leaf <;> decide +kernel
-theorem cell157 : ok 32 (28) := by apply leaf <;> decide +kernel
-theorem cell158 : ok 32 (29) := by apply leaf <;> decide +kernel
-theorem cell159 : ok 32 (30) := by apply leaf <;> decide +kernel
-theorem cell160 : ok 64 (62) := by apply leaf <;> decide +kernel
-theorem cell161 : ok 64 (63) := by apply leaf <;> decide +kernel
-end
-
-end
-
-end RectCertificate
-
-namespace RectCertificate
-set_option maxRecDepth 12000 in
-section
-set_option maxHeartbeats 0 in
-section
-
-theorem lowerNeg : valid witnesses 100 (9501*256^2) 1 (-1) := (@node witnesses 100 (9501*256^2) 1 (-1) (@node witnesses 100 (9501*256^2) 2 (-2) (@node witnesses 100 (9501*256^2) 4 (-4) (@node witnesses 100 (9501*256^2) 8 (-8) (@node witnesses 100 (9501*256^2) 16 (-16) (@node witnesses 100 (9501*256^2) 32 (-32) cell0 cell1) (@node witnesses 100 (9501*256^2) 32 (-31) cell2 cell3)) (@node witnesses 100 (9501*256^2) 16 (-15) (@node witnesses 100 (9501*256^2) 32 (-30) cell4 cell5) (@node witnesses 100 (9501*256^2) 32 (-29) cell6 cell7))) (@node witnesses 100 (9501*256^2) 8 (-7) (@node witnesses 100 (9501*256^2) 16 (-14) (@node witnesses 100 (9501*256^2) 32 (-28) cell8 cell9) (@node witnesses 100 (9501*256^2) 32 (-27) cell10 cell11)) (@node witnesses 100 (9501*256^2) 16 (-13) (@node witnesses 100 (9501*256^2) 32 (-26) cell12 cell13) (@node witnesses 100 (9501*256^2) 32 (-25) (@node witnesses 100 (9501*256^2) 64 (-50) cell14 cell15) (@node witnesses 100 (9501*256^2) 64 (-49) cell16 cell17))))) (@node witnesses 100 (9501*256^2) 4 (-3) (@node witnesses 100 (9501*256^2) 8 (-6) (@node witnesses 100 (9501*256^2) 16 (-12) (@node witnesses 100 (9501*256^2) 32 (-24) cell18 (@node witnesses 100 (9501*256^2) 64 (-47) cell19 cell20)) (@node witnesses 100 (9501*256^2) 32 (-23) (@node witnesses 100 (9501*256^2) 64 (-46) cell21 cell22) (@node witnesses 100 (9501*256^2) 64 (-45) cell23 cell24))) (@node witnesses 100 (9501*256^2) 16 (-11) (@node witnesses 100 (9501*256^2) 32 (-22) (@node witnesses 100 (9501*256^2) 64 (-44) cell25 (@node witnesses 100 (9501*256^2) 128 (-87) cell26 cell27)) (@node witnesses 100 (9501*256^2) 64 (-43) (@node witnesses 100 (9501*256^2) 128 (-86) cell28 cell29) (@node witnesses 100 (9501*256^2) 128 (-85) cell30 cell31))) (@node witnesses 100 (9501*256^2) 32 (-21) (@node witnesses 100 (9501*256^2) 64 (-42) (@node witnesses 100 (9501*256^2) 128 (-84) cell32 cell33) (@node witnesses 100 (9501*256^2) 128 (-83) cell34 cell35)) (@node witnesses 100 (9501*256^2) 64 (-41) cell36 cell37)))) (@node witnesses 100 (9501*256^2) 8 (-5) (@node witnesses 100 (9501*256^2) 16 (-10) (@node witnesses 100 (9501*256^2) 32 (-20) (@node witnesses 100 (9501*256^2) 64 (-40) (@node witnesses 100 (9501*256^2) 128 (-80) cell38 cell39) cell40) (@node witnesses 100 (9501*256^2) 64 (-39) cell41 cell42)) (@node witnesses 100 (9501*256^2) 32 (-19) (@node witnesses 100 (9501*256^2) 64 (-38) cell43 cell44) (@node witnesses 100 (9501*256^2) 64 (-37) cell45 cell46))) (@node witnesses 100 (9501*256^2) 16 (-9) (@node witnesses 100 (9501*256^2) 32 (-18) (@node witnesses 100 (9501*256^2) 64 (-36) cell47 cell48) (@node witnesses 100 (9501*256^2) 64 (-35) cell49 cell50)) (@node witnesses 100 (9501*256^2) 32 (-17) (@node witnesses 100 (9501*256^2) 64 (-34) cell51 cell52) (@node witnesses 100 (9501*256^2) 64 (-33) cell53 cell54)))))) (@node witnesses 100 (9501*256^2) 2 (-1) (@node witnesses 100 (9501*256^2) 4 (-2) (@node witnesses 100 (9501*256^2) 8 (-4) (@node witnesses 100 (9501*256^2) 16 (-8) (@node witnesses 100 (9501*256^2) 32 (-16) (@node witnesses 100 (9501*256^2) 64 (-32) cell55 cell56) (@node witnesses 100 (9501*256^2) 64 (-31) cell57 cell58)) (@node witnesses 100 (9501*256^2) 32 (-15) (@node witnesses 100 (9501*256^2) 64 (-30) cell59 cell60) (@node witnesses 100 (9501*256^2) 64 (-29) cell61 cell62))) (@node witnesses 100 (9501*256^2) 16 (-7) (@node witnesses 100 (9501*256^2) 32 (-14) (@node witnesses 100 (9501*256^2) 64 (-28) cell63 cell64) (@node witnesses 100 (9501*256^2) 64 (-27) cell65 cell66)) (@node witnesses 100 (9501*256^2) 32 (-13) (@node witnesses 100 (9501*256^2) 64 (-26) cell67 cell68) (@node witnesses 100 (9501*256^2) 64 (-25) cell69 cell70)))) (@node witnesses 100 (9501*256^2) 8 (-3) (@node witnesses 100 (9501*256^2) 16 (-6) (@node witnesses 100 (9501*256^2) 32 (-12) (@node witnesses 100 (9501*256^2) 64 (-24) cell71 cell72) (@node witnesses 100 (9501*256^2) 64 (-23) cell73 cell74)) (@node witnesses 100 (9501*256^2) 32 (-11) (@node witnesses 100 (9501*256^2) 64 (-22) cell75 cell76) (@node witnesses 100 (9501*256^2) 64 (-21) (@node witnesses 100 (9501*256^2) 128 (-42) cell77 cell78) (@node witnesses 100 (9501*256^2) 128 (-41) cell79 cell80)))) (@node witnesses 100 (9501*256^2) 16 (-5) (@node witnesses 100 (9501*256^2) 32 (-10) (@node witnesses 100 (9501*256^2) 64 (-20) (@node witnesses 100 (9501*256^2) 128 (-40) cell81 cell82) (@node witnesses 100 (9501*256^2) 128 (-39) cell83 cell84)) (@node witnesses 100 (9501*256^2) 64 (-19) (@node witnesses 100 (9501*256^2) 128 (-38) cell85 cell86) (@node witnesses 100 (9501*256^2) 128 (-37) cell87 cell88))) (@node witnesses 100 (9501*256^2) 32 (-9) (@node witnesses 100 (9501*256^2) 64 (-18) (@node witnesses 100 (9501*256^2) 128 (-36) cell89 cell90) (@node witnesses 100 (9501*256^2) 128 (-35) cell91 cell92)) (@node witnesses 100 (9501*256^2) 64 (-17) cell93 cell94))))) (@node witnesses 100 (9501*256^2) 4 (-1) (@node witnesses 100 (9501*256^2) 8 (-2) (@node witnesses 100 (9501*256^2) 16 (-4) (@node witnesses 100 (9501*256^2) 32 (-8) (@node witnesses 100 (9501*256^2) 64 (-16) cell95 cell96) cell97) (@node witnesses 100 (9501*256^2) 32 (-7) cell98 cell99)) (@node witnesses 100 (9501*256^2) 16 (-3) cell100 cell101)) (@node witnesses 100 (9501*256^2) 8 (-1) (@node witnesses 100 (9501*256^2) 16 (-2) cell102 cell103) (@node witnesses 100 (9501*256^2) 16 (-1) cell104 cell105)))))
-theorem lowerPos : valid witnesses 100 (9501*256^2) 1 0 := (@node witnesses 100 (9501*256^2) 1 (0) (@node witnesses 100 (9501*256^2) 2 (0) (@node witnesses 100 (9501*256^2) 4 (0) (@node witnesses 100 (9501*256^2) 8 (0) (@node witnesses 100 (9501*256^2) 16 (0) (@node witnesses 100 (9501*256^2) 32 (0) cell106 cell107) (@node witnesses 100 (9501*256^2) 32 (1) cell108 cell109)) (@node witnesses 100 (9501*256^2) 16 (1) (@node witnesses 100 (9501*256^2) 32 (2) cell110 (@node witnesses 100 (9501*256^2) 64 (5) cell111 cell112)) (@node witnesses 100 (9501*256^2) 32 (3) (@node witnesses 100 (9501*256^2) 64 (6) (@node witnesses 100 (9501*256^2) 128 (12) cell113 cell114) (@node witnesses 100 (9501*256^2) 128 (13) cell115 cell116)) (@node witnesses 100 (9501*256^2) 64 (7) cell117 cell118)))) (@node witnesses 100 (9501*256^2) 8 (1) (@node witnesses 100 (9501*256^2) 16 (2) (@node witnesses 100 (9501*256^2) 32 (4) cell119 cell120) cell121) (@node witnesses 100 (9501*256^2) 16 (3) (@node witnesses 100 (9501*256^2) 32 (6) cell122 cell123) cell124))) (@node witnesses 100 (9501*256^2) 4 (1) (@node witnesses 100 (9501*256^2) 8 (2) (@node witnesses 100 (9501*256^2) 16 (4) cell125 cell126) (@node witnesses 100 (9501*256^2) 16 (5) cell127 cell128)) (@node witnesses 100 (9501*256^2) 8 (3) (@node witnesses 100 (9501*256^2) 16 (6) cell129 cell130) (@node witnesses 100 (9501*256^2) 16 (7) cell131 cell132)))) (@node witnesses 100 (9501*256^2) 2 (1) (@node witnesses 100 (9501*256^2) 4 (2) (@node witnesses 100 (9501*256^2) 8 (4) (@node witnesses 100 (9501*256^2) 16 (8) (@node witnesses 100 (9501*256^2) 32 (16) cell133 cell134) (@node witnesses 100 (9501*256^2) 32 (17) cell135 cell136)) (@node witnesses 100 (9501*256^2) 16 (9) (@node witnesses 100 (9501*256^2) 32 (18) cell137 cell138) (@node witnesses 100 (9501*256^2) 32 (19) (@node witnesses 100 (9501*256^2) 64 (38) cell139 cell140) (@node witnesses 100 (9501*256^2) 64 (39) cell141 cell142)))) (@node witnesses 100 (9501*256^2) 8 (5) (@node witnesses 100 (9501*256^2) 16 (10) (@node witnesses 100 (9501*256^2) 32 (20) (@node witnesses 100 (9501*256^2) 64 (40) cell143 cell144) cell145) (@node witnesses 100 (9501*256^2) 32 (21) cell146 cell147)) (@node witnesses 100 (9501*256^2) 16 (11) (@node witnesses 100 (9501*256^2) 32 (22) cell148 cell149) cell150))) (@node witnesses 100 (9501*256^2) 4 (3) (@node witnesses 100 (9501*256^2) 8 (6) (@node witnesses 100 (9501*256^2) 16 (12) (@node witnesses 100 (9501*256^2) 32 (24) cell151 cell152) (@node witnesses 100 (9501*256^2) 32 (25) cell153 cell154)) (@node witnesses 100 (9501*256^2) 16 (13) cell155 cell156)) (@node witnesses 100 (9501*256^2) 8 (7) (@node witnesses 100 (9501*256^2) 16 (14) cell157 cell158) (@node witnesses 100 (9501*256^2) 16 (15) cell159 (@node witnesses 100 (9501*256^2) 32 (31) cell160 cell161))))))
+theorem lowerNeg : valid wt 100 (9501*256^2) 1 (-1) := T_sound 8 _ _ (by decide +kernel)
+theorem lowerPos : valid wt 100 (9501*256^2) 1 0 := T_sound 8 _ _ (by decide +kernel)
 
 theorem common_lower {A B : RB} (ha : good A) (hb : good B) {t : ℝ}
     (ht₀ : -1 ≤ t) (ht₁ : t ≤ 1)
-    (hc : ∀ p ∈ witnesses, inside A t ((p.1:ℝ)/256) ((p.2:ℝ)/256) ∨
+    (hc : ∀ p ∈ wt, inside A t ((p.1:ℝ)/256) ((p.2:ℝ)/256) ∨
       inside B t ((p.1:ℝ)/256) ((p.2:ℝ)/256)) :
     (95.01:ℝ)*(1+t^2) < vol A + vol B := by
   let S : RB → RB := scale 256
@@ -564,7 +298,7 @@ theorem common_lower {A B : RB} (ha : good A) (hb : good B) {t : ℝ}
       inside (S r) t p.1 p.2 := by
     rcases h with ⟨h₁,h₂,h₃,h₄⟩
     refine ⟨?_,?_,?_,?_⟩ <;> dsimp [S,scale] <;> linarith
-  have hc' : ∀ p ∈ witnesses, inside (S A) t p.1 p.2 ∨ inside (S B) t p.1 p.2 :=
+  have hc' : ∀ p ∈ wt, inside (S A) t p.1 p.2 ∨ inside (S B) t p.1 p.2 :=
     fun p hp => (hc p hp).imp (si A p) (si B p)
   have hlarge : ((9501*256^2:ℤ):ℝ) * (1+t^2) < 100*(vol (S A)+vol (S B)) := by
     by_cases h : t ≤ 0
@@ -678,9 +412,9 @@ private def inScaledBody (p : Pt) : Bool :=
     -p.1+9*p.2 ≤ 29184 ∧ -11*p.1+3*p.2 ≤ 1536)
 
 set_option maxRecDepth 3000 in
-private theorem all_scaled : witnesses.all inScaledBody = true := by decide +kernel
+private theorem all_scaled : wt.all inScaledBody = true := by decide +kernel
 
-theorem witness_mem {p : Pt} (hp : p ∈ witnesses) :
+theorem witness_mem {p : Pt} (hp : p ∈ wt) :
     ((p.1 : ℝ)/256, (p.2 : ℝ)/256) ∈ body := by
   have h := List.all_eq_true.mp all_scaled p hp
   simp only [inScaledBody, decide_eq_true_eq] at h
@@ -710,7 +444,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_337315.main) := by
   have heq : (r 1).slope = (r 0).slope := hparallel 1 0
   have gr (i : Fin 2) : RectCertificate.good (measuredBounds (r i)) :=
     ⟨(hr.1 i).2.2.1.le, (hr.1 i).2.2.2.le⟩
-  have hc : ∀ p ∈ RectCertificate.witnesses,
+  have hc : ∀ p ∈ RectCertificate.wt,
       RectCertificate.inside (measuredBounds (r 0)) t ((p.1:ℝ)/256) ((p.2:ℝ)/256) ∨
       RectCertificate.inside (measuredBounds (r 1)) t ((p.1:ℝ)/256) ((p.2:ℝ)/256) := by
     intro p hp

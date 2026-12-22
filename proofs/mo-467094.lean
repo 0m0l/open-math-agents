@@ -12,11 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_467094.main := by
   · intro hs g hg
     rw [key]
     rcases hs.eq_bot_or_eq_top_of_normal (Subgroup.normalClosure {g}) Subgroup.normalClosure_normal with h | h
-    · exfalso
-      apply hg
-      have : g ∈ Subgroup.normalClosure {g} := Subgroup.subset_normalClosure rfl
-      rw [h] at this
-      exact this
+    · simp_all
     · exact h
   · intro h
     refine ⟨fun N hN => ?_⟩

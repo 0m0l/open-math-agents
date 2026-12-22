@@ -1,4 +1,9 @@
 import OMAStatements.S_mo_500733
+open Bool renaming false_eq_true → 𝒳
+open Int renaming mul_zero → 𝒲,zero_mul → 𝒴,one_mul → 𝒽,mul_one → 𝓂,mul_assoc → 𝓅,zero_add → 𝓆,add_zero → 𝓋,neg_mul → 𝓖,mul_add → 𝓗
+open List renaming length_map → 𝒩,getElem_append_left → 𝒪,getElem_append_right → 𝒬,getElem_map → 𝒯,length_append → 𝒰,length_singleton → 𝒵,mem_map → 𝒷,getElem_mem → 𝒻,flatMap_cons → 𝒾,getElem_singleton → 𝓀,flatMap_append → 𝓃,flatMap_nil → 𝓇,flatMap_map → 𝓈,append_nil → 𝓉,mem_singleton → 𝓍,not_mem_nil → 𝓐,map_flatMap → 𝓑,mem_append → 𝓒,map_map → 𝓔,mem_flatMap → 𝓙,mem_cons → 𝓚,getElem_of_mem → 𝓛
+open Nat renaming lt_succ_of_lt → 𝒜,zero_lt_one → 𝒞,succ_lt_succ → 𝒢,lt_succ_self → 𝒥,zero_lt_succ → 𝒦,le_refl → 𝒱,le_of_not_lt → 𝒶,le_of_lt → 𝒸,le_of_succ_le_succ → 𝒹,lt_succ_of_le → 𝒿,eq_zero_of_le_zero → 𝓁,lt_irrefl → 𝓊,zero_le → 𝓌,le_of_lt_succ → 𝓏,not_lt_zero → 𝓓
+
 
 namespace OMA.P_mo_500733
 
@@ -60,7 +65,7 @@ private theorem fSum_congr (K : FieldData) {n : Nat} {f g : Fin n -> K.α}
   | zero => rfl
   | succ n ih =>
     dsimp only [fSum]
-    rw [ih (fun i => h ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩), h ⟨n, Nat.lt_succ_self n⟩]
+    rw [ih (fun i => h ⟨i.val, 𝒜                 i.isLt⟩), h ⟨n, 𝒥                n⟩]
 
 private theorem fSum_zero (K : FieldData) (n : Nat) :
     fSum K n (fun _ => K.zero) = K.zero := by
@@ -111,26 +116,26 @@ private theorem fSum_ite_eq (K : FieldData) {n : Nat} (j : Fin n) (f : Fin n -> 
   | succ n ih =>
     dsimp only [fSum]
     by_cases hlt : j.val < n
-    · have hneq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) ≠ j := by
+    · have hneq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) ≠ j := by
         intro h; have hv : n = j.val := congrArg Fin.val h; omega
       rw [if_neg hneq, add_zero]
-      have hsub : fSum K n (fun i => if (⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = j
-                                     then f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ else K.zero) =
+      have hsub : fSum K n (fun i => if (⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)) = j
+                                     then f ⟨i.val, 𝒜                 i.isLt⟩ else K.zero) =
                   fSum K n (fun i => if i = ⟨j.val, hlt⟩
-                                     then f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ else K.zero) := by
+                                     then f ⟨i.val, 𝒜                 i.isLt⟩ else K.zero) := by
         apply fSum_congr; intro i
-        have hiff : ((⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = j) ↔ (i = ⟨j.val, hlt⟩) := by
+        have hiff : ((⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)) = j) ↔ (i = ⟨j.val, hlt⟩) := by
           constructor
           · intro h; have hv : i.val = j.val := congrArg Fin.val h; exact Fin.ext hv
           · intro h; have hv : i.val = j.val := congrArg Fin.val h; exact Fin.ext hv
         by_cases h : i = ⟨j.val, hlt⟩
         · rw [if_pos (hiff.2 h), if_pos h]
         · rw [if_neg (fun hh => h (hiff.1 hh)), if_neg h]
-      rw [hsub, ih ⟨j.val, hlt⟩ (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)]
-    · have heq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
+      rw [hsub, ih ⟨j.val, hlt⟩ (fun i => f ⟨i.val, 𝒜                 i.isLt⟩)]
+    · have heq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
       rw [if_pos heq]
-      have hz : fSum K n (fun i => if (⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = j
-                                   then f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ else K.zero) = K.zero := by
+      have hz : fSum K n (fun i => if (⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)) = j
+                                   then f ⟨i.val, 𝒜                 i.isLt⟩ else K.zero) = K.zero := by
         rw [fSum_congr K (fun i => if_neg (by intro h; have hv : i.val = j.val := congrArg Fin.val h; omega)), fSum_zero]
       rw [hz, K.zero_add, heq]
 
@@ -151,14 +156,14 @@ private theorem fin_choice {α : Type} {n : Nat} {P : Fin n -> α -> Prop}
   induction n with
   | zero => exact ⟨fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
   | succ n ih =>
-    rcases ih (fun i => h ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) with ⟨f, hf⟩
-    rcases h ⟨n, Nat.lt_succ_self n⟩ with ⟨x, hx⟩
+    rcases ih (fun i => h ⟨i.val, 𝒜                 i.isLt⟩) with ⟨f, hf⟩
+    rcases h ⟨n, 𝒥                n⟩ with ⟨x, hx⟩
     refine ⟨fun i => if hi : i.val < n then f ⟨i.val, hi⟩ else x, fun i => ?_⟩
     by_cases hi : i.val < n
     · simp only [dif_pos hi]
       exact hf ⟨i.val, hi⟩
     · simp only [dif_neg hi]
-      have heq : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp only; omega)
+      have heq : i = ⟨n, 𝒥                n⟩ := Fin.ext (by dsimp only; omega)
       rw [heq]; exact hx
 
 private theorem fin_exists_or_forall {n : Nat} (P : Fin n -> Prop) [∀ i, Decidable (P i)] :
@@ -166,14 +171,14 @@ private theorem fin_exists_or_forall {n : Nat} (P : Fin n -> Prop) [∀ i, Decid
   induction n with
   | zero => exact Or.inr (fun i => Fin.elim0 i)
   | succ n ih =>
-    rcases ih (fun i => P ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) with ⟨i, hi⟩ | hno
-    · exact Or.inl ⟨⟨i.val, Nat.lt_succ_of_lt i.isLt⟩, hi⟩
-    · by_cases hn : P ⟨n, Nat.lt_succ_self n⟩
-      · exact Or.inl ⟨⟨n, Nat.lt_succ_self n⟩, hn⟩
+    rcases ih (fun i => P ⟨i.val, 𝒜                 i.isLt⟩) with ⟨i, hi⟩ | hno
+    · exact Or.inl ⟨⟨i.val, 𝒜                 i.isLt⟩, hi⟩
+    · by_cases hn : P ⟨n, 𝒥                n⟩
+      · exact Or.inl ⟨⟨n, 𝒥                n⟩, hn⟩
       · refine Or.inr (fun i hi => ?_)
         by_cases hlt : i.val < n
         · exact hno ⟨i.val, hlt⟩ hi
-        · have heq : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp only; omega)
+        · have heq : i = ⟨n, 𝒥                n⟩ := Fin.ext (by dsimp only; omega)
           rw [heq] at hi; exact hn hi
 
 -- ============================================================================
@@ -238,8 +243,8 @@ private theorem matVec_id (K : FieldData) {a : Nat} (v : Fin a -> K.α) :
   · rw [if_neg h, if_neg h, zero_mul]
 
 private def skipIdx {k : Nat} (p : Fin (k + 1)) (j : Fin k) : Fin (k + 1) :=
-  if j.val < p.val then ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩
-  else ⟨j.val + 1, Nat.succ_lt_succ j.isLt⟩
+  if j.val < p.val then ⟨j.val, 𝒜                 j.isLt⟩
+  else ⟨j.val + 1, 𝒢                j.isLt⟩
 
 private theorem skipIdx_ne {k : Nat} (p : Fin (k + 1)) (j : Fin k) : skipIdx p j ≠ p := by
   dsimp only [skipIdx]
@@ -260,35 +265,35 @@ private theorem fSum_split_at (K : FieldData) {k : Nat} (p : Fin (k + 1)) (f : F
     fSum K (k + 1) f = K.add (f p) (fSum K k (fun j => f (skipIdx p j))) := by
   induction k with
   | zero =>
-    have hp : p = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by omega)
+    have hp : p = ⟨0, 𝒞              ⟩ := Fin.ext (by omega)
     rw [hp]; dsimp only [fSum]; rw [K.zero_add, add_zero]
   | succ k ih =>
     by_cases hlt : p.val < k + 1
     · let p' : Fin (k + 1) := ⟨p.val, hlt⟩
-      have h1 := ih p' (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-      change K.add (fSum K (k + 1) (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩))
-                   (f ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) = _
+      have h1 := ih p' (fun i => f ⟨i.val, 𝒜                 i.isLt⟩)
+      change K.add (fSum K (k + 1) (fun i => f ⟨i.val, 𝒜                 i.isLt⟩))
+                   (f ⟨k + 1, 𝒥                (k + 1)⟩) = _
       rw [h1]
-      have hlast : skipIdx p ⟨k, Nat.lt_succ_self k⟩ = ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := by
+      have hlast : skipIdx p ⟨k, 𝒥                k⟩ = ⟨k + 1, 𝒥                (k + 1)⟩ := by
         dsimp only [skipIdx]
         have hnot : ¬ (k < p.val) := by omega
         rw [if_neg hnot]
       rw [← hlast, K.add_assoc]
       congr 1
-      change K.add (fSum K k (fun j => f ⟨(skipIdx p' j).val, Nat.lt_succ_of_lt (skipIdx p' j).isLt⟩))
-                   (f (skipIdx p ⟨k, Nat.lt_succ_self k⟩)) =
-             K.add (fSum K k (fun j => f (skipIdx p ⟨j.val, Nat.lt_succ_of_lt j.isLt⟩)))
-                   (f (skipIdx p ⟨k, Nat.lt_succ_self k⟩))
+      change K.add (fSum K k (fun j => f ⟨(skipIdx p' j).val, 𝒜                 (skipIdx p' j).isLt⟩))
+                   (f (skipIdx p ⟨k, 𝒥                k⟩)) =
+             K.add (fSum K k (fun j => f (skipIdx p ⟨j.val, 𝒜                 j.isLt⟩)))
+                   (f (skipIdx p ⟨k, 𝒥                k⟩))
       congr 1
       apply fSum_congr; intro j
       dsimp only [skipIdx, p']
       by_cases hj : j.val < p.val
       · simp only [if_pos hj]
       · simp only [if_neg hj]
-    · have hp : p = ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := Fin.ext (by dsimp only; omega)
+    · have hp : p = ⟨k + 1, 𝒥                (k + 1)⟩ := Fin.ext (by dsimp only; omega)
       rw [hp]
-      change K.add (fSum K (k + 1) (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩))
-                   (f ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) = _
+      change K.add (fSum K (k + 1) (fun i => f ⟨i.val, 𝒜                 i.isLt⟩))
+                   (f ⟨k + 1, 𝒥                (k + 1)⟩) = _
       rw [K.add_comm]
       congr 1
       apply fSum_congr; intro j
@@ -374,19 +379,19 @@ private theorem exists_ker_basis (K : FieldData) {a b : Nat} (M : Fin b -> Fin a
     · intro v hv; rw [matVec_id] at hv; exact hv
     · intro w _; exact ⟨w, matVec_id K w⟩
   | succ b ih =>
-    let M' : Fin b -> Fin a -> K.α := fun i => M ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
+    let M' : Fin b -> Fin a -> K.α := fun i => M ⟨i.val, 𝒜                 i.isLt⟩
     rcases ih M' with ⟨k, B, hMB, hBinj, hBsurj⟩
-    let r : Fin a -> K.α := M ⟨b, Nat.lt_succ_self b⟩
+    let r : Fin a -> K.α := M ⟨b, 𝒥                b⟩
     let ℓ : Fin k -> K.α := fun j => fSum K a (fun i => K.mul (r i) (B i j))
     have hrow : ∀ v : Fin k -> K.α,
-        matVec K M (matVec K B v) ⟨b, Nat.lt_succ_self b⟩ =
+        matVec K M (matVec K B v) ⟨b, 𝒥                b⟩ =
         fSum K k (fun j => K.mul (ℓ j) (v j)) := by
       intro v; dsimp only [matVec, ℓ, r]
-      calc fSum K a (fun i => K.mul (M ⟨b, Nat.lt_succ_self b⟩ i) (fSum K k (fun j => K.mul (B i j) (v j))))
-          = fSum K a (fun i => fSum K k (fun j => K.mul (M ⟨b, Nat.lt_succ_self b⟩ i) (K.mul (B i j) (v j)))) := by
+      calc fSum K a (fun i => K.mul (M ⟨b, 𝒥                b⟩ i) (fSum K k (fun j => K.mul (B i j) (v j))))
+          = fSum K a (fun i => fSum K k (fun j => K.mul (M ⟨b, 𝒥                b⟩ i) (K.mul (B i j) (v j)))) := by
             apply fSum_congr; intro i; exact fSum_mul_left K k _ _
-        _ = fSum K k (fun j => fSum K a (fun i => K.mul (M ⟨b, Nat.lt_succ_self b⟩ i) (K.mul (B i j) (v j)))) := fSum_comm K a k _
-        _ = fSum K k (fun j => K.mul (fSum K a (fun i => K.mul (M ⟨b, Nat.lt_succ_self b⟩ i) (B i j))) (v j)) := by
+        _ = fSum K k (fun j => fSum K a (fun i => K.mul (M ⟨b, 𝒥                b⟩ i) (K.mul (B i j) (v j)))) := fSum_comm K a k _
+        _ = fSum K k (fun j => K.mul (fSum K a (fun i => K.mul (M ⟨b, 𝒥                b⟩ i) (B i j))) (v j)) := by
             apply fSum_congr; intro j; rw [fSum_mul_right]; apply fSum_congr; intro i; exact (K.mul_assoc _ _ _).symm
     let _ : DecidableEq K.α := K.decEq
     rcases fin_exists_or_forall (fun j : Fin k => ℓ j ≠ K.zero) with ⟨p, hp⟩ | hzero
@@ -401,16 +406,16 @@ private theorem exists_ker_basis (K : FieldData) {a b : Nat} (M : Fin b -> Fin a
           funext i
           by_cases hlt : i.val < b
           · exact congrFun (hMB (matVec K H u)) ⟨i.val, hlt⟩
-          · have heq : i = ⟨b, Nat.lt_succ_self b⟩ := Fin.ext (by dsimp only; omega)
+          · have heq : i = ⟨b, 𝒥                b⟩ := Fin.ext (by dsimp only; omega)
             rw [heq, hrow]
             exact hyperMat_dot_zero K ℓ p hp u
         · intro u hu
           rw [← matVec_comp] at hu
           exact hyperMat_inj K ℓ p u (hBinj (matVec K H u) hu)
         · intro w hw
-          rcases hBsurj w (funext fun i => congrFun hw ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) with ⟨v, hv⟩
+          rcases hBsurj w (funext fun i => congrFun hw ⟨i.val, 𝒜                 i.isLt⟩) with ⟨v, hv⟩
           have hdot : fSum K (k' + 1) (fun j => K.mul (ℓ j) (v j)) = K.zero := by
-            rw [← hrow v, hv]; exact congrFun hw ⟨b, Nat.lt_succ_self b⟩
+            rw [← hrow v, hv]; exact congrFun hw ⟨b, 𝒥                b⟩
           refine ⟨fun j => v (skipIdx p j), ?_⟩
           rw [← matVec_comp, hyperMat_surj K ℓ p hp v hdot, hv]
     · have hℓ0 : ∀ j, ℓ j = K.zero := fun j =>
@@ -421,25 +426,25 @@ private theorem exists_ker_basis (K : FieldData) {a b : Nat} (M : Fin b -> Fin a
       · intro v; funext i
         by_cases hlt : i.val < b
         · exact congrFun (hMB v) ⟨i.val, hlt⟩
-        · have heq : i = ⟨b, Nat.lt_succ_self b⟩ := Fin.ext (by dsimp only; omega)
+        · have heq : i = ⟨b, 𝒥                b⟩ := Fin.ext (by dsimp only; omega)
           rw [heq, hrow]
           apply fSum_eq_zero_of_all; intro j; rw [hℓ0 j, zero_mul]
       · intro w hw
-        exact hBsurj w (funext fun i => congrFun hw ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
+        exact hBsurj w (funext fun i => congrFun hw ⟨i.val, 𝒜                 i.isLt⟩)
 
 private theorem lin_inj_le (K : FieldData) {a k : Nat} (B : Fin a -> Fin k -> K.α)
     (hinj : ∀ v, matVec K B v = zeroVec K a -> v = zeroVec K k) : k ≤ a := by
   induction a generalizing k with
   | zero =>
     cases k with
-    | zero => exact Nat.le_refl 0
+    | zero => exact 𝒱           0
     | succ k' =>
       have h0 : matVec K B (fun _ => K.one) = zeroVec K 0 := funext fun i => Fin.elim0 i
-      have h1 := congrFun (hinj (fun _ => K.one) h0) ⟨0, Nat.zero_lt_succ k'⟩
+      have h1 := congrFun (hinj (fun _ => K.one) h0) ⟨0, 𝒦                k'⟩
       exact absurd h1 K.one_ne_zero
   | succ a ih =>
-    let B' : Fin a -> Fin k -> K.α := fun i => B ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
-    let ℓ : Fin k -> K.α := B ⟨a, Nat.lt_succ_self a⟩
+    let B' : Fin a -> Fin k -> K.α := fun i => B ⟨i.val, 𝒜                 i.isLt⟩
+    let ℓ : Fin k -> K.α := B ⟨a, 𝒥                a⟩
     let _ : DecidableEq K.α := K.decEq
     rcases fin_exists_or_forall (fun j : Fin k => ℓ j ≠ K.zero) with ⟨p, hp⟩ | hzero
     · cases k with
@@ -454,7 +459,7 @@ private theorem lin_inj_le (K : FieldData) {a k : Nat} (B : Fin a -> Fin k -> K.
           funext i
           by_cases hlt : i.val < a
           · rw [← matVec_comp] at hu; exact congrFun hu ⟨i.val, hlt⟩
-          · have heq : i = ⟨a, Nat.lt_succ_self a⟩ := Fin.ext (by dsimp only; omega)
+          · have heq : i = ⟨a, 𝒥                a⟩ := Fin.ext (by dsimp only; omega)
             rw [heq]; exact hyperMat_dot_zero K ℓ p hp u
         exact Nat.succ_le_succ (ih B'' hinj'')
     · have hℓ0 : ∀ j, ℓ j = K.zero := fun j =>
@@ -465,10 +470,10 @@ private theorem lin_inj_le (K : FieldData) {a k : Nat} (B : Fin a -> Fin k -> K.
         intro v hv; apply hinj v; funext i
         by_cases hlt : i.val < a
         · exact congrFun hv ⟨i.val, hlt⟩
-        · have heq : i = ⟨a, Nat.lt_succ_self a⟩ := Fin.ext (by dsimp only; omega)
+        · have heq : i = ⟨a, 𝒥                a⟩ := Fin.ext (by dsimp only; omega)
           rw [heq]; dsimp only [matVec]
           apply fSum_eq_zero_of_all; intro j
-          have : B ⟨a, Nat.lt_succ_self a⟩ j = K.zero := hℓ0 j
+          have : B ⟨a, 𝒥                a⟩ j = K.zero := hℓ0 j
           rw [this, zero_mul]
       exact Nat.le_succ_of_le (ih B' hinj')
 
@@ -594,18 +599,18 @@ private theorem zSum_congr {n : Nat} {f g : Fin n -> Int} (h : ∀ i, f i = g i)
   | zero => rfl
   | succ n ih =>
     dsimp only [zSum]
-    rw [ih (fun i => h ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩), h ⟨n, Nat.lt_succ_self n⟩]
+    rw [ih (fun i => h ⟨i.val, 𝒜                 i.isLt⟩), h ⟨n, 𝒥                n⟩]
 
 private theorem zSum_succ_head (n : Nat) (f : Fin (n + 1) -> Int) :
-    zSum (n + 1) f = f ⟨0, Nat.zero_lt_succ n⟩ +
-      zSum n (fun i => f ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩) := by
+    zSum (n + 1) f = f ⟨0, 𝒦                n⟩ +
+      zSum n (fun i => f ⟨i.val + 1, 𝒢                i.isLt⟩) := by
   induction n with
   | zero => dsimp only [zSum]; omega
   | succ n ih =>
-    change zSum (n + 1) (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) + f ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ = _
-    rw [ih (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)]
-    change f ⟨0, Nat.zero_lt_succ (n + 1)⟩ + zSum n (fun i => f ⟨i.val + 1, Nat.lt_succ_of_lt (Nat.succ_lt_succ i.isLt)⟩) + f ⟨n + 1, Nat.lt_succ_self (n + 1)⟩ =
-           f ⟨0, Nat.zero_lt_succ (n + 1)⟩ + (zSum n (fun i => f ⟨i.val + 1, Nat.lt_succ_of_lt (Nat.succ_lt_succ i.isLt)⟩) + f ⟨n + 1, Nat.lt_succ_self (n + 1)⟩)
+    change zSum (n + 1) (fun i => f ⟨i.val, 𝒜                 i.isLt⟩) + f ⟨n + 1, 𝒥                (n + 1)⟩ = _
+    rw [ih (fun i => f ⟨i.val, 𝒜                 i.isLt⟩)]
+    change f ⟨0, 𝒦                (n + 1)⟩ + zSum n (fun i => f ⟨i.val + 1, 𝒜                 (𝒢                i.isLt)⟩) + f ⟨n + 1, 𝒥                (n + 1)⟩ =
+           f ⟨0, 𝒦                (n + 1)⟩ + (zSum n (fun i => f ⟨i.val + 1, 𝒜                 (𝒢                i.isLt)⟩) + f ⟨n + 1, 𝒥                (n + 1)⟩)
     omega
 
 private theorem zSum_neg (n : Nat) (f : Fin n -> Int) :
@@ -616,111 +621,111 @@ private theorem zSum_neg (n : Nat) (f : Fin n -> Int) :
 
 private theorem les_euler (K : FieldData) :
     ∀ (d : Nat) (dims : Fin (d + 1) -> Nat) (n_out : Nat)
-      (M0 : Fin n_out -> Fin (dims ⟨0, Nat.zero_lt_succ d⟩) -> K.α)
+      (M0 : Fin n_out -> Fin (dims ⟨0, 𝒦                d⟩) -> K.α)
       (Ms : (r : Fin d) ->
-        Fin (dims ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ->
-        Fin (dims ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) -> K.α),
+        Fin (dims ⟨r.val, 𝒜                 r.isLt⟩) ->
+        Fin (dims ⟨r.val + 1, 𝒢                r.isLt⟩) -> K.α),
       (∀ z, ∃ x, matVec K M0 x = z) ->
-      (d = 0 -> ∀ x, matVec K M0 x = zeroVec K n_out -> x = zeroVec K (dims ⟨0, Nat.zero_lt_succ d⟩)) ->
+      (d = 0 -> ∀ x, matVec K M0 x = zeroVec K n_out -> x = zeroVec K (dims ⟨0, 𝒦                d⟩)) ->
       (∀ (hd : 0 < d) x, matVec K M0 (matVec K (Ms ⟨0, hd⟩) x) = zeroVec K n_out) ->
       (∀ (hd : 0 < d) y, matVec K M0 y = zeroVec K n_out -> ∃ x, matVec K (Ms ⟨0, hd⟩) x = y) ->
       (∀ (r : Fin d) (hr : r.val + 1 < d) x,
-        matVec K (Ms r) (matVec K (Ms ⟨r.val + 1, hr⟩) x) = zeroVec K (dims ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩)) ->
+        matVec K (Ms r) (matVec K (Ms ⟨r.val + 1, hr⟩) x) = zeroVec K (dims ⟨r.val, 𝒜                 r.isLt⟩)) ->
       (∀ (r : Fin d) (hr : r.val + 1 < d) y,
-        matVec K (Ms r) y = zeroVec K (dims ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ->
+        matVec K (Ms r) y = zeroVec K (dims ⟨r.val, 𝒜                 r.isLt⟩) ->
         ∃ x, matVec K (Ms ⟨r.val + 1, hr⟩) x = y) ->
       (∀ (r : Fin d), r.val + 1 = d ->
-        ∀ x, matVec K (Ms r) x = zeroVec K (dims ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ->
-        x = zeroVec K (dims ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)) ->
+        ∀ x, matVec K (Ms r) x = zeroVec K (dims ⟨r.val, 𝒜                 r.isLt⟩) ->
+        x = zeroVec K (dims ⟨r.val + 1, 𝒢                r.isLt⟩)) ->
       zSum (d + 1) (fun r => altSign r.val * Int.ofNat (dims r)) = Int.ofNat n_out := by
   intro d
   induction d with
   | zero =>
     intro dims n_out M0 _ hsurj hinj _ _ _ _ _
-    have hdim := ses_dim K (a := 0) (b := dims ⟨0, Nat.zero_lt_one⟩) (c := n_out)
+    have hdim := ses_dim K (a := 0) (b := dims ⟨0, 𝒞              ⟩) (c := n_out)
       (fun _ i => Fin.elim0 i) M0
       (fun u _ => funext fun i => Fin.elim0 i)
       hsurj
       (fun u => by
-        have hu : matVec K (fun _ (i : Fin 0) => Fin.elim0 i) u = zeroVec K (dims ⟨0, Nat.zero_lt_one⟩) := rfl
+        have hu : matVec K (fun _ (i : Fin 0) => Fin.elim0 i) u = zeroVec K (dims ⟨0, 𝒞              ⟩) := rfl
         rw [hu, matVec_zero])
       (fun w hw => ⟨fun i => Fin.elim0 i, (hinj rfl w hw).symm⟩)
-    change (0 : Int) + (1 : Int) * Int.ofNat (dims ⟨0, Nat.zero_lt_one⟩) = Int.ofNat n_out
-    rw [Int.zero_add, Int.one_mul]
+    change (0 : Int) + (1 : Int) * Int.ofNat (dims ⟨0, 𝒞              ⟩) = Int.ofNat n_out
+    rw [𝓆           , 𝒽          ]
     exact congrArg Int.ofNat (by omega)
   | succ d ih =>
     intro dims n_out M0 Ms hsurj _ hcomp0 hex0 hcomp hmid htop
     rcases exists_ker_basis K M0 with ⟨k, B, hMB, hBinj, hBsurj⟩
-    have hses : k + n_out = dims ⟨0, Nat.zero_lt_succ (d + 1)⟩ :=
+    have hses : k + n_out = dims ⟨0, 𝒦                (d + 1)⟩ :=
       ses_dim K B M0 hBinj hsurj hMB hBsurj
-    have hlift : ∀ j : Fin (dims ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ d)⟩),
+    have hlift : ∀ j : Fin (dims ⟨1, 𝒢                (𝒦                d)⟩),
         ∃ col : Fin k -> K.α,
-          matVec K B col = matVec K (Ms ⟨0, Nat.zero_lt_succ d⟩) (fDelta K j) := by
+          matVec K B col = matVec K (Ms ⟨0, 𝒦                d⟩) (fDelta K j) := by
       intro j
-      exact hBsurj _ (hcomp0 (Nat.zero_lt_succ d) (fDelta K j))
+      exact hBsurj _ (hcomp0 (𝒦                d) (fDelta K j))
     rcases fin_choice hlift with ⟨Lcols, hLcols⟩
-    let M0' : Fin k -> Fin (dims ⟨1, Nat.succ_lt_succ (Nat.zero_lt_succ d)⟩) -> K.α :=
+    let M0' : Fin k -> Fin (dims ⟨1, 𝒢                (𝒦                d)⟩) -> K.α :=
       fun p j => Lcols j p
-    have hBM0' : ∀ x, matVec K B (matVec K M0' x) = matVec K (Ms ⟨0, Nat.zero_lt_succ d⟩) x := by
+    have hBM0' : ∀ x, matVec K B (matVec K M0' x) = matVec K (Ms ⟨0, 𝒦                d⟩) x := by
       intro x
       rw [matVec_comp]
       funext i; dsimp only [matVec, matMulK]
       apply fSum_congr; intro j
       have h1 : fSum K k (fun p => K.mul (B i p) (M0' p j)) =
-                Ms ⟨0, Nat.zero_lt_succ d⟩ i j := by
+                Ms ⟨0, 𝒦                d⟩ i j := by
         have hc := congrFun (hLcols j) i
         dsimp only [matVec] at hc
         rw [hc]
-        rw [← fSum_ite_eq_symm K j (fun q => Ms ⟨0, Nat.zero_lt_succ d⟩ i q)]
+        rw [← fSum_ite_eq_symm K j (fun q => Ms ⟨0, 𝒦                d⟩ i q)]
         apply fSum_congr; intro q; dsimp only [fDelta]
         by_cases h : j = q
         · rw [if_pos h, if_pos h, mul_one]
         · rw [if_neg h, if_neg h, mul_zero]
       rw [h1]
-    let dims' : Fin (d + 1) -> Nat := fun r => dims ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+    let dims' : Fin (d + 1) -> Nat := fun r => dims ⟨r.val + 1, 𝒢                r.isLt⟩
     let Ms' : (r : Fin d) ->
-        Fin (dims' ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ->
-        Fin (dims' ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) -> K.α :=
-      fun r => Ms ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+        Fin (dims' ⟨r.val, 𝒜                 r.isLt⟩) ->
+        Fin (dims' ⟨r.val + 1, 𝒢                r.isLt⟩) -> K.α :=
+      fun r => Ms ⟨r.val + 1, 𝒢                r.isLt⟩
     have hih := ih dims' k M0' Ms'
       (fun z => by
-        rcases hex0 (Nat.zero_lt_succ d) (matVec K B z) (hMB z) with ⟨x, hx⟩
+        rcases hex0 (𝒦                d) (matVec K B z) (hMB z) with ⟨x, hx⟩
         refine ⟨x, ?_⟩
         have hdiff : matVec K B (fun p => K.add (matVec K M0' x p) (K.neg (z p))) =
-            zeroVec K (dims ⟨0, Nat.zero_lt_succ (d + 1)⟩) := by
+            zeroVec K (dims ⟨0, 𝒦                (d + 1)⟩) := by
           rw [matVec_add, matVec_neg, hBM0', hx]
           funext i; exact K.add_neg _
         have h0 := hBinj _ hdiff
         funext p; exact eq_of_add_neg_eq_zero K (congrFun h0 p))
       (fun hd0 x hx => by
-        have h1 : matVec K (Ms ⟨0, Nat.zero_lt_succ d⟩) x =
-            zeroVec K (dims ⟨0, Nat.zero_lt_succ (d + 1)⟩) := by
+        have h1 : matVec K (Ms ⟨0, 𝒦                d⟩) x =
+            zeroVec K (dims ⟨0, 𝒦                (d + 1)⟩) := by
           rw [← hBM0', hx, matVec_zero]
-        exact htop ⟨0, Nat.zero_lt_succ d⟩ (by omega) x h1)
+        exact htop ⟨0, 𝒦                d⟩ (by omega) x h1)
       (fun hd x => by
-        have h1 := hcomp ⟨0, Nat.zero_lt_succ d⟩ (Nat.succ_lt_succ hd) x
+        have h1 := hcomp ⟨0, 𝒦                d⟩ (𝒢                hd) x
         rw [← hBM0'] at h1
         exact hBinj _ h1)
       (fun hd y hy => by
-        have h1 : matVec K (Ms ⟨0, Nat.zero_lt_succ d⟩) y =
-            zeroVec K (dims ⟨0, Nat.zero_lt_succ (d + 1)⟩) := by
+        have h1 : matVec K (Ms ⟨0, 𝒦                d⟩) y =
+            zeroVec K (dims ⟨0, 𝒦                (d + 1)⟩) := by
           rw [← hBM0', hy, matVec_zero]
-        exact hmid ⟨0, Nat.zero_lt_succ d⟩ (Nat.succ_lt_succ hd) y h1)
-      (fun r hr x => hcomp ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ (Nat.succ_lt_succ hr) x)
-      (fun r hr y hy => hmid ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ (Nat.succ_lt_succ hr) y hy)
-      (fun r hr x hx => htop ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ (by dsimp only; omega) x hx)
+        exact hmid ⟨0, 𝒦                d⟩ (𝒢                hd) y h1)
+      (fun r hr x => hcomp ⟨r.val + 1, 𝒢                r.isLt⟩ (𝒢                hr) x)
+      (fun r hr y hy => hmid ⟨r.val + 1, 𝒢                r.isLt⟩ (𝒢                hr) y hy)
+      (fun r hr x hx => htop ⟨r.val + 1, 𝒢                r.isLt⟩ (by dsimp only; omega) x hx)
     rw [zSum_succ_head (d + 1)]
-    have htail : zSum (d + 1) (fun i => altSign (i.val + 1) * Int.ofNat (dims ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩)) =
+    have htail : zSum (d + 1) (fun i => altSign (i.val + 1) * Int.ofNat (dims ⟨i.val + 1, 𝒢                i.isLt⟩)) =
         - Int.ofNat k := by
       rw [← hih, ← zSum_neg]
       apply zSum_congr; intro r
-      rw [altSign_succ, Int.neg_mul]
-    change altSign 0 * Int.ofNat (dims ⟨0, Nat.zero_lt_succ (d + 1)⟩) +
-           zSum (d + 1) (fun i => altSign (i.val + 1) * Int.ofNat (dims ⟨i.val + 1, Nat.succ_lt_succ i.isLt⟩)) =
+      rw [altSign_succ, 𝓖          ]
+    change altSign 0 * Int.ofNat (dims ⟨0, 𝒦                (d + 1)⟩) +
+           zSum (d + 1) (fun i => altSign (i.val + 1) * Int.ofNat (dims ⟨i.val + 1, 𝒢                i.isLt⟩)) =
            Int.ofNat n_out
     rw [htail]
     have h1 : altSign 0 = 1 := rfl
-    rw [h1, Int.one_mul, ← hses]
+    rw [h1, 𝒽          , ← hses]
     have hcast : Int.ofNat (k + n_out) = Int.ofNat k + Int.ofNat n_out := rfl
     rw [hcast]; omega
 
@@ -743,13 +748,13 @@ private theorem zSum_add (n : Nat) (f g : Fin n -> Int) :
 private theorem zSum_mul_left (n : Nat) (c : Int) (f : Fin n -> Int) :
     c * zSum n f = zSum n (fun i => c * f i) := by
   induction n with
-  | zero => dsimp only [zSum]; rw [Int.mul_zero]
-  | succ n ih => dsimp only [zSum]; rw [Int.mul_add, ih]
+  | zero => dsimp only [zSum]; rw [𝒲           ]
+  | succ n ih => dsimp only [zSum]; rw [𝓗          , ih]
 
 private theorem zSum_mul_right (n : Nat) (c : Int) (f : Fin n -> Int) :
     zSum n f * c = zSum n (fun i => f i * c) := by
   induction n with
-  | zero => dsimp only [zSum]; rw [Int.zero_mul]
+  | zero => dsimp only [zSum]; rw [𝒴           ]
   | succ n ih => dsimp only [zSum]; rw [Int.add_mul, ih]
 
 private theorem zSum_comm (m n : Nat) (f : Fin m -> Fin n -> Int) :
@@ -766,44 +771,44 @@ private theorem zSum_ite_eq {n : Nat} (j : Fin n) (f : Fin n -> Int) :
   | succ n ih =>
     dsimp only [zSum]
     by_cases hlt : j.val < n
-    · have hneq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) ≠ j := by
+    · have hneq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) ≠ j := by
         intro h; have hv : n = j.val := congrArg Fin.val h; omega
-      rw [if_neg hneq, Int.add_zero]
-      have hsub : zSum n (fun i => if (⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = j
-                                   then f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ else 0) =
+      rw [if_neg hneq, 𝓋           ]
+      have hsub : zSum n (fun i => if (⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)) = j
+                                   then f ⟨i.val, 𝒜                 i.isLt⟩ else 0) =
                   zSum n (fun i => if i = ⟨j.val, hlt⟩
-                                   then f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ else 0) := by
+                                   then f ⟨i.val, 𝒜                 i.isLt⟩ else 0) := by
         apply zSum_congr; intro i
-        have hiff : ((⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = j) ↔ (i = ⟨j.val, hlt⟩) := by
+        have hiff : ((⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)) = j) ↔ (i = ⟨j.val, hlt⟩) := by
           constructor
           · intro h; have hv : i.val = j.val := congrArg Fin.val h; exact Fin.ext hv
           · intro h; have hv : i.val = j.val := congrArg Fin.val h; exact Fin.ext hv
         by_cases h : i = ⟨j.val, hlt⟩
         · rw [if_pos (hiff.2 h), if_pos h]
         · rw [if_neg (fun hh => h (hiff.1 hh)), if_neg h]
-      rw [hsub, ih ⟨j.val, hlt⟩ (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)]
-    · have heq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
+      rw [hsub, ih ⟨j.val, hlt⟩ (fun i => f ⟨i.val, 𝒜                 i.isLt⟩)]
+    · have heq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
       rw [if_pos heq]
-      have hz : zSum n (fun i => if (⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = j
-                                 then f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ else 0) = 0 := by
+      have hz : zSum n (fun i => if (⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)) = j
+                                 then f ⟨i.val, 𝒜                 i.isLt⟩ else 0) = 0 := by
         rw [zSum_congr (fun i => if_neg (by intro h; have hv : i.val = j.val := congrArg Fin.val h; omega)), zSum_zero]
-      rw [hz, Int.zero_add, heq]
+      rw [hz, 𝓆           , heq]
 
 private theorem zSum_delta_right {n : Nat} (j : Fin n) (f : Fin n -> Int) :
     zSum n (fun i => f i * zDelta i j) = f j := by
   rw [← zSum_ite_eq j f]
   apply zSum_congr; intro i; dsimp only [zDelta]
   by_cases h : i = j
-  · rw [if_pos h, if_pos h, Int.mul_one]
-  · rw [if_neg h, if_neg h, Int.mul_zero]
+  · rw [if_pos h, if_pos h, 𝓂          ]
+  · rw [if_neg h, if_neg h, 𝒲           ]
 
 private theorem zSum_delta_left {n : Nat} (i : Fin n) (f : Fin n -> Int) :
     zSum n (fun j => zDelta i j * f j) = f i := by
   rw [← zSum_ite_eq i f]
   apply zSum_congr; intro j; dsimp only [zDelta]
   by_cases h : j = i
-  · rw [if_pos h.symm, if_pos h, Int.one_mul]
-  · rw [if_neg (fun hh => h hh.symm), if_neg h, Int.zero_mul]
+  · rw [if_pos h.symm, if_pos h, 𝒽          ]
+  · rw [if_neg (fun hh => h hh.symm), if_neg h, 𝒴           ]
 
 private theorem natCount_congr {n : Nat} {f g : Fin n -> Bool} (h : ∀ i, f i = g i) :
     natCount n f = natCount n g := by
@@ -811,7 +816,7 @@ private theorem natCount_congr {n : Nat} {f g : Fin n -> Bool} (h : ∀ i, f i =
   | zero => rfl
   | succ n ih =>
     dsimp only [natCount]
-    rw [ih (fun i => h ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩), h ⟨n, Nat.lt_succ_self n⟩]
+    rw [ih (fun i => h ⟨i.val, 𝒜                 i.isLt⟩), h ⟨n, 𝒥                n⟩]
 
 private theorem natCount_eq_zero {n : Nat} {f : Fin n -> Bool} (h : ∀ i, f i = false) :
     natCount n f = 0 := by
@@ -819,7 +824,7 @@ private theorem natCount_eq_zero {n : Nat} {f : Fin n -> Bool} (h : ∀ i, f i =
   | zero => rfl
   | succ n ih =>
     dsimp only [natCount]
-    rw [ih (fun i => h ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩), h ⟨n, Nat.lt_succ_self n⟩]; rfl
+    rw [ih (fun i => h ⟨i.val, 𝒜                 i.isLt⟩), h ⟨n, 𝒥                n⟩]; rfl
 
 private theorem natCount_pos_of_true {n : Nat} {f : Fin n -> Bool} (j : Fin n) (hj : f j = true) :
     0 < natCount n f := by
@@ -828,9 +833,9 @@ private theorem natCount_pos_of_true {n : Nat} {f : Fin n -> Bool} (j : Fin n) (
   | succ n ih =>
     dsimp only [natCount]
     by_cases hlt : j.val < n
-    · have h1 := ih (f := fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) ⟨j.val, hlt⟩ hj
+    · have h1 := ih (f := fun i => f ⟨i.val, 𝒜                 i.isLt⟩) ⟨j.val, hlt⟩ hj
       omega
-    · have heq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
+    · have heq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
       rw [heq, hj]; simp only [if_true]; omega
 
 private theorem natCount_exists_true {n : Nat} {f : Fin n -> Bool} (h : 0 < natCount n f) :
@@ -839,11 +844,11 @@ private theorem natCount_exists_true {n : Nat} {f : Fin n -> Bool} (h : 0 < natC
   | zero => dsimp only [natCount] at h; omega
   | succ n ih =>
     dsimp only [natCount] at h
-    cases hn : f ⟨n, Nat.lt_succ_self n⟩
-    · rw [hn] at h; simp only [Bool.false_eq_true, if_false] at h
+    cases hn : f ⟨n, 𝒥                n⟩
+    · rw [hn] at h; simp only [𝒳                 , if_false] at h
       rcases ih (by omega) with ⟨j, hj⟩
-      exact ⟨⟨j.val, Nat.lt_succ_of_lt j.isLt⟩, hj⟩
-    · exact ⟨⟨n, Nat.lt_succ_self n⟩, hn⟩
+      exact ⟨⟨j.val, 𝒜                 j.isLt⟩, hj⟩
+    · exact ⟨⟨n, 𝒥                n⟩, hn⟩
 
 private theorem natCount_eq_one_of_unique {n : Nat} {f : Fin n -> Bool} (j : Fin n)
     (hj : f j = true) (huniq : ∀ i, f i = true -> i = j) : natCount n f = 1 := by
@@ -852,25 +857,25 @@ private theorem natCount_eq_one_of_unique {n : Nat} {f : Fin n -> Bool} (j : Fin
   | succ n ih =>
     dsimp only [natCount]
     by_cases hlt : j.val < n
-    · have hfn : f ⟨n, Nat.lt_succ_self n⟩ = false := by
-        cases h : f ⟨n, Nat.lt_succ_self n⟩
+    · have hfn : f ⟨n, 𝒥                n⟩ = false := by
+        cases h : f ⟨n, 𝒥                n⟩
         · rfl
-        · have heq := huniq ⟨n, Nat.lt_succ_self n⟩ h
+        · have heq := huniq ⟨n, 𝒥                n⟩ h
           have hv : n = j.val := congrArg Fin.val heq
           omega
-      rw [hfn]; simp only [Bool.false_eq_true, if_false]
-      have h1 := ih (f := fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) ⟨j.val, hlt⟩ hj (fun i hi => by
-        have heq := huniq ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ hi
+      rw [hfn]; simp only [𝒳                 , if_false]
+      have h1 := ih (f := fun i => f ⟨i.val, 𝒜                 i.isLt⟩) ⟨j.val, hlt⟩ hj (fun i hi => by
+        have heq := huniq ⟨i.val, 𝒜                 i.isLt⟩ hi
         have hv : i.val = j.val := congrArg Fin.val heq
         exact Fin.ext hv)
       omega
-    · have heq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
+    · have heq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) = j := Fin.ext (by dsimp only; omega)
       rw [heq, hj]
-      have hz : natCount n (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) = 0 := by
+      have hz : natCount n (fun i => f ⟨i.val, 𝒜                 i.isLt⟩) = 0 := by
         apply natCount_eq_zero; intro i
-        cases h : f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
+        cases h : f ⟨i.val, 𝒜                 i.isLt⟩
         · rfl
-        · have h2 := huniq ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ h
+        · have h2 := huniq ⟨i.val, 𝒜                 i.isLt⟩ h
           have hv : i.val = j.val := congrArg Fin.val h2
           omega
       rw [hz]; rfl
@@ -886,15 +891,15 @@ private theorem natCount_inj_image {d m : Nat} (a : Fin d -> Fin m)
     have hno : ¬ ∃ r : Fin 0, a r = j := fun ⟨r, _⟩ => Fin.elim0 r
     exact decide_eq_false hno
   | succ d ih =>
-    let a' : Fin d -> Fin m := fun r => a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩
+    let a' : Fin d -> Fin m := fun r => a ⟨r.val, 𝒜                 r.isLt⟩
     have hinj' : ∀ r1 r2, a' r1 = a' r2 -> r1 = r2 := fun r1 r2 h => by
-      have h1 := hinj ⟨r1.val, Nat.lt_succ_of_lt r1.isLt⟩ ⟨r2.val, Nat.lt_succ_of_lt r2.isLt⟩ h
+      have h1 := hinj ⟨r1.val, 𝒜                 r1.isLt⟩ ⟨r2.val, 𝒜                 r2.isLt⟩ h
       have hv : r1.val = r2.val := congrArg (@Fin.val (d + 1)) h1
       exact Fin.ext hv
     have hprev := ih a' hinj'
-    let j0 := a ⟨d, Nat.lt_succ_self d⟩
+    let j0 := a ⟨d, 𝒥                d⟩
     have hnot : ∀ r : Fin d, a' r ≠ j0 := fun r h => by
-      have h1 := hinj ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ ⟨d, Nat.lt_succ_self d⟩ h
+      have h1 := hinj ⟨r.val, 𝒜                 r.isLt⟩ ⟨d, 𝒥                d⟩ h
       have hv : r.val = d := congrArg Fin.val h1
       omega
     have hstep : ∀ (n : Nat) (f g : Fin n -> Bool) (j0 : Fin n),
@@ -906,38 +911,38 @@ private theorem natCount_inj_image {d m : Nat} (a : Fin d -> Fin m)
       | succ n ihn =>
         dsimp only [natCount]
         by_cases hlt : j0.val < n
-        · have hneq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) ≠ j0 := by
+        · have hneq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) ≠ j0 := by
             intro h; have hv : n = j0.val := congrArg Fin.val h; omega
-          rw [hrest ⟨n, Nat.lt_succ_self n⟩ hneq]
-          have h1 := ihn (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-                         (fun i => g ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-                         ⟨j0.val, hlt⟩ hf0 hg0 (fun i hi => hrest ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
+          rw [hrest ⟨n, 𝒥                n⟩ hneq]
+          have h1 := ihn (fun i => f ⟨i.val, 𝒜                 i.isLt⟩)
+                         (fun i => g ⟨i.val, 𝒜                 i.isLt⟩)
+                         ⟨j0.val, hlt⟩ hf0 hg0 (fun i hi => hrest ⟨i.val, 𝒜                 i.isLt⟩
                            (fun he => hi (Fin.ext (congrArg (@Fin.val (n + 1)) he))))
           omega
-        · have heq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = j0 := Fin.ext (by dsimp only; omega)
+        · have heq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) = j0 := Fin.ext (by dsimp only; omega)
           rw [heq, hf0, hg0]
-          have hsame : natCount n (fun i => g ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) =
-                       natCount n (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) := by
+          have hsame : natCount n (fun i => g ⟨i.val, 𝒜                 i.isLt⟩) =
+                       natCount n (fun i => f ⟨i.val, 𝒜                 i.isLt⟩) := by
             apply natCount_congr; intro i
-            exact (hrest ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ (fun he => by
+            exact (hrest ⟨i.val, 𝒜                 i.isLt⟩ (fun he => by
               have hv : i.val = j0.val := congrArg Fin.val he; omega)).symm
-          rw [hsame]; simp only [Bool.false_eq_true, if_false, if_true]
+          rw [hsame]; simp only [𝒳                 , if_false, if_true]
     have hfinal : natCount m (fun j => decide (∃ r : Fin (d + 1), a r = j)) =
         natCount m (fun j => decide (∃ r : Fin d, a' r = j)) + 1 := by
       apply hstep m (fun j => decide (∃ r : Fin d, a' r = j))
                   (fun j => decide (∃ r : Fin (d + 1), a r = j)) j0
       · exact decide_eq_false (fun ⟨r, hr⟩ => hnot r hr)
-      · exact decide_eq_true ⟨⟨d, Nat.lt_succ_self d⟩, rfl⟩
+      · exact decide_eq_true ⟨⟨d, 𝒥                d⟩, rfl⟩
       · intro j hne
         by_cases hex : ∃ r : Fin d, a' r = j
         · rcases hex with ⟨r, hr⟩
-          rw [decide_eq_true ⟨r, hr⟩, decide_eq_true ⟨⟨r.val, Nat.lt_succ_of_lt r.isLt⟩, hr⟩]
+          rw [decide_eq_true ⟨r, hr⟩, decide_eq_true ⟨⟨r.val, 𝒜                 r.isLt⟩, hr⟩]
         · rw [decide_eq_false hex]
           apply Eq.symm; apply decide_eq_false
           intro ⟨r, hr⟩
           by_cases hlt : r.val < d
           · exact hex ⟨⟨r.val, hlt⟩, hr⟩
-          · have heq : r = ⟨d, Nat.lt_succ_self d⟩ := Fin.ext (by dsimp only; omega)
+          · have heq : r = ⟨d, 𝒥                d⟩ := Fin.ext (by dsimp only; omega)
             rw [heq] at hr; exact hne hr.symm
     rw [hfinal, hprev]
 
@@ -945,9 +950,9 @@ private theorem natCount_inj_image {d m : Nat} (a : Fin d -> Fin m)
 private def finFilter : (n : Nat) -> (Fin n -> Bool) -> List (Fin n)
   | 0, _ => []
   | n + 1, p =>
-    let rest := (finFilter n (fun i => p ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)).map
-                  (fun i => ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-    if p ⟨n, Nat.lt_succ_self n⟩ then rest ++ [⟨n, Nat.lt_succ_self n⟩] else rest
+    let rest := (finFilter n (fun i => p ⟨i.val, 𝒜                 i.isLt⟩)).map
+                  (fun i => ⟨i.val, 𝒜                 i.isLt⟩)
+    if p ⟨n, 𝒥                n⟩ then rest ++ [⟨n, 𝒥                n⟩] else rest
 
 private theorem finFilter_length (n : Nat) (p : Fin n -> Bool) :
     (finFilter n p).length = natCount n p := by
@@ -955,9 +960,9 @@ private theorem finFilter_length (n : Nat) (p : Fin n -> Bool) :
   | zero => rfl
   | succ n ih =>
     dsimp only [finFilter, natCount]
-    cases hp : p ⟨n, Nat.lt_succ_self n⟩
-    · simp only [Bool.false_eq_true, if_false, List.length_map, ih]; omega
-    · simp only [if_true, List.length_append, List.length_map, List.length_singleton, ih]
+    cases hp : p ⟨n, 𝒥                n⟩
+    · simp only [𝒳                 , if_false, 𝒩              , ih]; omega
+    · simp only [if_true, 𝒰                 , 𝒩              , 𝒵                    , ih]
 
 private theorem finFilter_mem {n : Nat} (p : Fin n -> Bool) (i : Fin n) :
     i ∈ finFilter n p ↔ p i = true := by
@@ -966,84 +971,84 @@ private theorem finFilter_mem {n : Nat} (p : Fin n -> Bool) (i : Fin n) :
   | succ n ih =>
     dsimp only [finFilter]
     by_cases hlt : i.val < n
-    · have hne : i ≠ ⟨n, Nat.lt_succ_self n⟩ := fun h => by
+    · have hne : i ≠ ⟨n, 𝒥                n⟩ := fun h => by
         have hv : i.val = n := congrArg Fin.val h; omega
-      cases hp : p ⟨n, Nat.lt_succ_self n⟩
-      · simp only [Bool.false_eq_true, if_false, List.mem_map]
+      cases hp : p ⟨n, 𝒥                n⟩
+      · simp only [𝒳                 , if_false, 𝒷           ]
         constructor
         · rintro ⟨j, hj, hji⟩
-          have h1 := (ih (fun x => p ⟨x.val, Nat.lt_succ_of_lt x.isLt⟩) j).1 hj
+          have h1 := (ih (fun x => p ⟨x.val, 𝒜                 x.isLt⟩) j).1 hj
           rw [← hji]; exact h1
         · intro hi
           refine ⟨⟨i.val, hlt⟩, ?_, rfl⟩
-          exact (ih (fun x => p ⟨x.val, Nat.lt_succ_of_lt x.isLt⟩) ⟨i.val, hlt⟩).2 hi
-      · simp only [if_true, List.mem_append, List.mem_map, List.mem_singleton]
+          exact (ih (fun x => p ⟨x.val, 𝒜                 x.isLt⟩) ⟨i.val, hlt⟩).2 hi
+      · simp only [if_true, 𝓒              , 𝒷           , 𝓍                 ]
         constructor
         · rintro (⟨j, hj, hji⟩ | hEq)
-          · have h1 := (ih (fun x => p ⟨x.val, Nat.lt_succ_of_lt x.isLt⟩) j).1 hj
+          · have h1 := (ih (fun x => p ⟨x.val, 𝒜                 x.isLt⟩) j).1 hj
             rw [← hji]; exact h1
           · exact absurd hEq hne
         · intro hi
           left
           refine ⟨⟨i.val, hlt⟩, ?_, rfl⟩
-          exact (ih (fun x => p ⟨x.val, Nat.lt_succ_of_lt x.isLt⟩) ⟨i.val, hlt⟩).2 hi
-    · have heq : i = ⟨n, Nat.lt_succ_self n⟩ := Fin.ext (by dsimp only; omega)
+          exact (ih (fun x => p ⟨x.val, 𝒜                 x.isLt⟩) ⟨i.val, hlt⟩).2 hi
+    · have heq : i = ⟨n, 𝒥                n⟩ := Fin.ext (by dsimp only; omega)
       rw [heq]
-      cases hp : p ⟨n, Nat.lt_succ_self n⟩
-      · simp only [Bool.false_eq_true, if_false, List.mem_map]
+      cases hp : p ⟨n, 𝒥                n⟩
+      · simp only [𝒳                 , if_false, 𝒷           ]
         constructor
         · rintro ⟨j, _, hji⟩
           have hv : j.val = n := congrArg Fin.val hji; omega
         · intro h; exact absurd h (by decide)
-      · simp only [if_true, List.mem_append, List.mem_singleton]
+      · simp only [if_true, 𝓒              , 𝓍                 ]
         exact ⟨fun _ => trivial, fun _ => Or.inr trivial⟩
 
 private theorem finFilter_getElem_inj {n : Nat} (p : Fin n -> Bool) :
     ∀ (a b : Nat) (ha : a < (finFilter n p).length) (hb : b < (finFilter n p).length),
       (finFilter n p)[a]'ha = (finFilter n p)[b]'hb -> a = b := by
   induction n with
-  | zero => intro a _ ha; exact False.elim (Nat.not_lt_zero a ha)
+  | zero => intro a _ ha; exact False.elim (𝓓               a ha)
   | succ n ih =>
     intro a b ha hb heq
-    let L' := finFilter n (fun i => p ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-    let M := L'.map (fun i => (⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)))
+    let L' := finFilter n (fun i => p ⟨i.val, 𝒜                 i.isLt⟩)
+    let M := L'.map (fun i => (⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)))
     have hMinj : ∀ (x y : Nat) (hx : x < M.length) (hy : y < M.length),
         M[x]'hx = M[y]'hy -> x = y := by
       intro x y hx hy hxy
-      simp only [M, List.getElem_map] at hxy
-      have hv : (L'[x]'(by simp only [M, List.length_map] at hx; exact hx)).val =
-                (L'[y]'(by simp only [M, List.length_map] at hy; exact hy)).val :=
+      simp only [M, 𝒯               ] at hxy
+      have hv : (L'[x]'(by simp only [M, 𝒩              ] at hx; exact hx)).val =
+                (L'[y]'(by simp only [M, 𝒩              ] at hy; exact hy)).val :=
         congrArg (@Fin.val (n + 1)) hxy
       exact ih _ x y _ _ (Fin.ext hv)
     have htrans : ∀ (X Y : List (Fin (n + 1))), X = Y ->
         (∀ (x y : Nat) (hx : x < Y.length) (hy : y < Y.length), Y[x]'hx = Y[y]'hy -> x = y) ->
         (∀ (x y : Nat) (hx : x < X.length) (hy : y < X.length), X[x]'hx = X[y]'hy -> x = y) := by
       intro X Y h; subst h; exact id
-    by_cases hp : p ⟨n, Nat.lt_succ_self n⟩ = true
-    · have hF : finFilter (n + 1) p = M ++ [(⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1))] := by
+    by_cases hp : p ⟨n, 𝒥                n⟩ = true
+    · have hF : finFilter (n + 1) p = M ++ [(⟨n, 𝒥                n⟩ : Fin (n + 1))] := by
         dsimp only [finFilter, M, L']; rw [if_pos hp]
       refine htrans _ _ hF ?_ a b ha hb heq
       intro x y hx hy hxy
       by_cases h1 : x < M.length <;> by_cases h2 : y < M.length
-      · simp only [List.getElem_append_left h1, List.getElem_append_left h2] at hxy
+      · simp only [𝒪                        h1, 𝒪                        h2] at hxy
         exact hMinj x y h1 h2 hxy
-      · simp only [List.getElem_append_left h1, List.getElem_append_right (Nat.le_of_not_lt h2)] at hxy
+      · simp only [𝒪                        h1, 𝒬                         (𝒶                h2)] at hxy
         have hy0 : y - M.length = 0 := by
-          simp only [List.length_append, List.length_singleton] at hy; omega
-        simp only [hy0, List.getElem_singleton, M, List.getElem_map] at hxy
-        have hlt := (L'[x]'(by simp only [M, List.length_map] at h1; exact h1)).isLt
-        have hv : (L'[x]'(by simp only [M, List.length_map] at h1; exact h1)).val = n :=
+          simp only [𝒰                 , 𝒵                    ] at hy; omega
+        simp only [hy0, 𝓀                     , M, 𝒯               ] at hxy
+        have hlt := (L'[x]'(by simp only [M, 𝒩              ] at h1; exact h1)).isLt
+        have hv : (L'[x]'(by simp only [M, 𝒩              ] at h1; exact h1)).val = n :=
           congrArg (@Fin.val (n + 1)) hxy
         omega
-      · simp only [List.getElem_append_right (Nat.le_of_not_lt h1), List.getElem_append_left h2] at hxy
+      · simp only [𝒬                         (𝒶                h1), 𝒪                        h2] at hxy
         have hx0 : x - M.length = 0 := by
-          simp only [List.length_append, List.length_singleton] at hx; omega
-        simp only [hx0, List.getElem_singleton, M, List.getElem_map] at hxy
-        have hlt := (L'[y]'(by simp only [M, List.length_map] at h2; exact h2)).isLt
-        have hv : n = (L'[y]'(by simp only [M, List.length_map] at h2; exact h2)).val :=
+          simp only [𝒰                 , 𝒵                    ] at hx; omega
+        simp only [hx0, 𝓀                     , M, 𝒯               ] at hxy
+        have hlt := (L'[y]'(by simp only [M, 𝒩              ] at h2; exact h2)).isLt
+        have hv : n = (L'[y]'(by simp only [M, 𝒩              ] at h2; exact h2)).val :=
           congrArg (@Fin.val (n + 1)) hxy
         omega
-      · simp only [List.length_append, List.length_singleton] at hx hy; omega
+      · simp only [𝒰                 , 𝒵                    ] at hx hy; omega
     · have hF : finFilter (n + 1) p = M := by
         dsimp only [finFilter, M, L']; rw [if_neg hp]
       exact htrans _ _ hF hMinj a b ha hb heq
@@ -1055,36 +1060,36 @@ private def pairFilter (r d : Nat) (p : Fin r -> Fin d -> Bool) : List (Fin r ×
 private theorem pairFilter_mem {r d : Nat} (p : Fin r -> Fin d -> Bool) (u : Fin r) (b : Fin d) :
     (u, b) ∈ pairFilter r d p ↔ p u b = true := by
   dsimp only [pairFilter]
-  rw [List.mem_flatMap]
+  rw [𝓙               ]
   constructor
   · rintro ⟨u', _, hmem⟩
-    rw [List.mem_map] at hmem
+    rw [𝒷           ] at hmem
     rcases hmem with ⟨b', hb', hpair⟩
     cases hpair
     exact (finFilter_mem (fun b => p u b) b).1 hb'
   · intro hp
     refine ⟨u, (finFilter_mem (fun _ => true) u).2 rfl, ?_⟩
-    rw [List.mem_map]
+    rw [𝒷           ]
     exact ⟨b, (finFilter_mem (fun b => p u b) b).2 hp, rfl⟩
 
 private theorem pairFilter_getElem_inj {r d : Nat} (p : Fin r -> Fin d -> Bool) :
     ∀ (a b : Nat) (ha : a < (pairFilter r d p).length) (hb : b < (pairFilter r d p).length),
       (pairFilter r d p)[a]'ha = (pairFilter r d p)[b]'hb -> a = b := by
   induction r with
-  | zero => intro a _ ha; exact False.elim (Nat.not_lt_zero a ha)
+  | zero => intro a _ ha; exact False.elim (𝓓               a ha)
   | succ r ih =>
     intro a b ha hb heq
     let L1 := (finFilter r (fun _ => true)).flatMap (fun u =>
-      (finFilter d (fun b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0)).map (fun b0 => ((⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ : Fin (r + 1)), b0)))
-    let L2 := (finFilter d (fun b0 => p ⟨r, Nat.lt_succ_self r⟩ b0)).map (fun b0 => ((⟨r, Nat.lt_succ_self r⟩ : Fin (r + 1)), b0))
+      (finFilter d (fun b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0)).map (fun b0 => ((⟨u.val, 𝒜                 u.isLt⟩ : Fin (r + 1)), b0)))
+    let L2 := (finFilter d (fun b0 => p ⟨r, 𝒥                r⟩ b0)).map (fun b0 => ((⟨r, 𝒥                r⟩ : Fin (r + 1)), b0))
     have hPF : pairFilter (r + 1) d p = L1 ++ L2 := by
       dsimp only [pairFilter, finFilter, L1, L2]
-      simp only [if_true, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil, List.flatMap_map]
-    have hL1_eq : L1 = (pairFilter r d (fun u b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0)).map
-        (fun ub => (⟨ub.1.val, Nat.lt_succ_of_lt ub.1.isLt⟩, ub.2)) := by
+      simp only [if_true, 𝓃                  , 𝒾                , 𝓇               , 𝓉              , 𝓈               ]
+    have hL1_eq : L1 = (pairFilter r d (fun u b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0)).map
+        (fun ub => (⟨ub.1.val, 𝒜                 ub.1.isLt⟩, ub.2)) := by
       dsimp only [L1, pairFilter]
-      rw [List.map_flatMap]
-      congr 1; funext u; rw [List.map_map]; rfl
+      rw [𝓑               ]
+      congr 1; funext u; rw [𝓔           ]; rfl
     have ha' : a < (L1 ++ L2).length := hPF ▸ ha
     have hb' : b < (L1 ++ L2).length := hPF ▸ hb
     have heq' : (L1 ++ L2)[a]'ha' = (L1 ++ L2)[b]'hb' := by
@@ -1092,50 +1097,50 @@ private theorem pairFilter_getElem_inj {r d : Nat} (p : Fin r -> Fin d -> Bool) 
           X[k]'hk1 = Y[k]'hk2 := by intro X Y hXY; subst hXY; intro _ _ _; rfl
       rw [← h1 _ _ hPF a ha ha', ← h1 _ _ hPF b hb hb']; exact heq
     by_cases h1 : a < L1.length <;> by_cases h2 : b < L1.length
-    · simp only [List.getElem_append_left h1, List.getElem_append_left h2] at heq'
-      have h1' : a < (pairFilter r d (fun u b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0)).length := by
-        rw [hL1_eq, List.length_map] at h1; exact h1
-      have h2' : b < (pairFilter r d (fun u b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0)).length := by
-        rw [hL1_eq, List.length_map] at h2; exact h2
+    · simp only [𝒪                        h1, 𝒪                        h2] at heq'
+      have h1' : a < (pairFilter r d (fun u b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0)).length := by
+        rw [hL1_eq, 𝒩              ] at h1; exact h1
+      have h2' : b < (pairFilter r d (fun u b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0)).length := by
+        rw [hL1_eq, 𝒩              ] at h2; exact h2
       have hget : ∀ (X Y : List (Fin (r + 1) × Fin d)) (hXY : X = Y) (k : Nat) (hk1 : k < X.length) (hk2 : k < Y.length),
           X[k]'hk1 = Y[k]'hk2 := by intro X Y hXY; subst hXY; intro _ _ _; rfl
-      have heq'' := hget _ _ hL1_eq a h1 (by rw [List.length_map]; exact h1')
-      have heq''' := hget _ _ hL1_eq b h2 (by rw [List.length_map]; exact h2')
-      rw [heq'', heq''', List.getElem_map, List.getElem_map] at heq'
-      have hf1 : ((pairFilter r d (fun u b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0))[a]'h1').1 =
-                 ((pairFilter r d (fun u b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0))[b]'h2').1 :=
+      have heq'' := hget _ _ hL1_eq a h1 (by rw [𝒩              ]; exact h1')
+      have heq''' := hget _ _ hL1_eq b h2 (by rw [𝒩              ]; exact h2')
+      rw [heq'', heq''', 𝒯               , 𝒯               ] at heq'
+      have hf1 : ((pairFilter r d (fun u b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0))[a]'h1').1 =
+                 ((pairFilter r d (fun u b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0))[b]'h2').1 :=
         Fin.ext (congrArg (@Fin.val (r + 1)) (congrArg Prod.fst heq'))
-      have hf2 : ((pairFilter r d (fun u b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0))[a]'h1').2 =
-                 ((pairFilter r d (fun u b0 => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b0))[b]'h2').2 :=
+      have hf2 : ((pairFilter r d (fun u b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0))[a]'h1').2 =
+                 ((pairFilter r d (fun u b0 => p ⟨u.val, 𝒜                 u.isLt⟩ b0))[b]'h2').2 :=
         congrArg (@Prod.snd (Fin (r + 1)) (Fin d)) heq'
       exact ih _ a b h1' h2' (Prod.ext hf1 hf2)
-    · simp only [List.getElem_append_left h1, List.getElem_append_right (Nat.le_of_not_lt h2)] at heq'
+    · simp only [𝒪                        h1, 𝒬                         (𝒶                h2)] at heq'
       have hmem1 : (L1[a]'h1).1.val < r := by
         let x := L1[a]'h1
-        have hmem : x ∈ L1 := List.getElem_mem h1
-        rw [hL1_eq, List.mem_map] at hmem
+        have hmem : x ∈ L1 := 𝒻                h1
+        rw [hL1_eq, 𝒷           ] at hmem
         rcases hmem with ⟨ub, _, hub⟩
         change x.1.val < r; rw [← hub]; exact ub.1.isLt
-      have hmem2 : (L2[b - L1.length]'(by rw [List.length_append] at hb'; omega)).1.val = r := by
-        dsimp only [L2]; simp only [List.getElem_map]
+      have hmem2 : (L2[b - L1.length]'(by rw [𝒰                 ] at hb'; omega)).1.val = r := by
+        dsimp only [L2]; simp only [𝒯               ]
       have hv := congrArg (fun x => x.1.val) heq'
       omega
-    · simp only [List.getElem_append_right (Nat.le_of_not_lt h1), List.getElem_append_left h2] at heq'
+    · simp only [𝒬                         (𝒶                h1), 𝒪                        h2] at heq'
       have hmem2 : (L1[b]'h2).1.val < r := by
         let x := L1[b]'h2
-        have hmem : x ∈ L1 := List.getElem_mem h2
-        rw [hL1_eq, List.mem_map] at hmem
+        have hmem : x ∈ L1 := 𝒻                h2
+        rw [hL1_eq, 𝒷           ] at hmem
         rcases hmem with ⟨ub, _, hub⟩
         change x.1.val < r; rw [← hub]; exact ub.1.isLt
-      have hmem1 : (L2[a - L1.length]'(by rw [List.length_append] at ha'; omega)).1.val = r := by
-        dsimp only [L2]; simp only [List.getElem_map]
+      have hmem1 : (L2[a - L1.length]'(by rw [𝒰                 ] at ha'; omega)).1.val = r := by
+        dsimp only [L2]; simp only [𝒯               ]
       have hv := congrArg (fun x => x.1.val) heq'
       omega
-    · simp only [List.getElem_append_right (Nat.le_of_not_lt h1),
-                 List.getElem_append_right (Nat.le_of_not_lt h2)] at heq'
+    · simp only [𝒬                         (𝒶                h1),
+                 𝒬                         (𝒶                h2)] at heq'
       dsimp only [L2] at heq'
-      simp only [List.getElem_map] at heq'
-      have hsub := finFilter_getElem_inj (fun b0 => p ⟨r, Nat.lt_succ_self r⟩ b0)
+      simp only [𝒯               ] at heq'
+      have hsub := finFilter_getElem_inj (fun b0 => p ⟨r, 𝒥                r⟩ b0)
         (a - L1.length) (b - L1.length) _ _ (congrArg Prod.snd heq')
       omega
 
@@ -1151,51 +1156,51 @@ private theorem pairFilter_length_zSum {m r d : Nat} (s : Fin r -> Fin m)
     have hL : (pairFilter 0 d (fun u b => decide (src b = s u ∧ tgt b = k))).length = 0 := rfl
     rw [hL]
     apply Eq.symm
-    rw [zSum_congr (fun j => by change _ * (0 : Int) = 0; exact Int.mul_zero _), zSum_zero]; rfl
+    rw [zSum_congr (fun j => by change _ * (0 : Int) = 0; exact 𝒲            _), zSum_zero]; rfl
   | succ r ih =>
-    let s' : Fin r -> Fin m := fun u => s ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩
+    let s' : Fin r -> Fin m := fun u => s ⟨u.val, 𝒜                 u.isLt⟩
     have hL : (pairFilter (r + 1) d (fun u b => decide (src b = s u ∧ tgt b = k))).length =
         (pairFilter r d (fun u b => decide (src b = s' u ∧ tgt b = k))).length +
-        natCount d (fun b => decide (src b = s ⟨r, Nat.lt_succ_self r⟩ ∧ tgt b = k)) := by
+        natCount d (fun b => decide (src b = s ⟨r, 𝒥                r⟩ ∧ tgt b = k)) := by
       dsimp only [pairFilter, finFilter]
-      simp only [if_true, List.flatMap_append, List.length_append, List.flatMap_cons,
-                 List.flatMap_nil, List.append_nil, List.length_map, finFilter_length]
+      simp only [if_true, 𝓃                  , 𝒰                 , 𝒾                ,
+                 𝓇               , 𝓉              , 𝒩              , finFilter_length]
       congr 1
-      rw [List.flatMap_map]
+      rw [𝓈               ]
       have hmap_len : ∀ (xs : List (Fin r)) (f : Fin r -> List (Fin d)),
-          (xs.flatMap (fun a => (f a).map (fun b => ((⟨a.val, Nat.lt_succ_of_lt a.isLt⟩ : Fin (r + 1)), b)))).length =
+          (xs.flatMap (fun a => (f a).map (fun b => ((⟨a.val, 𝒜                 a.isLt⟩ : Fin (r + 1)), b)))).length =
           (xs.flatMap (fun a => (f a).map (fun b => (a, b)))).length := by
         intro xs f; induction xs with
         | nil => rfl
-        | cons x xs ihx => simp only [List.flatMap_cons, List.length_append, List.length_map, ihx]
+        | cons x xs ihx => simp only [𝒾                , 𝒰                 , 𝒩              , ihx]
       exact hmap_len (finFilter r (fun _ => true)) (fun u => finFilter d (fun b => decide (src b = s' u ∧ tgt b = k)))
     rw [hL]
     have hcast : Int.ofNat ((pairFilter r d (fun u b => decide (src b = s' u ∧ tgt b = k))).length +
-        natCount d (fun b => decide (src b = s ⟨r, Nat.lt_succ_self r⟩ ∧ tgt b = k))) =
+        natCount d (fun b => decide (src b = s ⟨r, 𝒥                r⟩ ∧ tgt b = k))) =
         Int.ofNat (pairFilter r d (fun u b => decide (src b = s' u ∧ tgt b = k))).length +
-        Int.ofNat (natCount d (fun b => decide (src b = s ⟨r, Nat.lt_succ_self r⟩ ∧ tgt b = k))) := rfl
+        Int.ofNat (natCount d (fun b => decide (src b = s ⟨r, 𝒥                r⟩ ∧ tgt b = k))) := rfl
     rw [hcast, ih s']
-    let j0 := s ⟨r, Nat.lt_succ_self r⟩
+    let j0 := s ⟨r, 𝒥                r⟩
     have hadd : Int.ofNat (natCount d (fun b => decide (src b = j0 ∧ tgt b = k))) =
         zSum m (fun j => Int.ofNat (natCount d (fun b => decide (src b = j ∧ tgt b = k))) *
                          (if j = j0 then 1 else 0)) := by
       rw [← zSum_ite_eq j0 (fun j => Int.ofNat (natCount d (fun b => decide (src b = j ∧ tgt b = k))))]
       apply zSum_congr; intro j
       by_cases h : j = j0
-      · rw [if_pos h, if_pos h, Int.mul_one]
-      · rw [if_neg h, if_neg h, Int.mul_zero]
+      · rw [if_pos h, if_pos h, 𝓂          ]
+      · rw [if_neg h, if_neg h, 𝒲           ]
     rw [hadd, ← zSum_add]
     apply zSum_congr; intro j
-    rw [← Int.mul_add]
+    rw [← 𝓗          ]
     congr 1
     dsimp only [projMult, natCount, j0]
-    by_cases h : j = s ⟨r, Nat.lt_succ_self r⟩
+    by_cases h : j = s ⟨r, 𝒥                r⟩
     · rw [if_pos h]
-      have hd : decide (s ⟨r, Nat.lt_succ_self r⟩ = j) = true := decide_eq_true h.symm
+      have hd : decide (s ⟨r, 𝒥                r⟩ = j) = true := decide_eq_true h.symm
       simp only [hd, if_true]; rfl
     · rw [if_neg h]
-      have hd : decide (s ⟨r, Nat.lt_succ_self r⟩ = j) = false := decide_eq_false (fun hh => h hh.symm)
-      simp only [hd, Bool.false_eq_true, if_false]; rfl
+      have hd : decide (s ⟨r, 𝒥                r⟩ = j) = false := decide_eq_false (fun hh => h hh.symm)
+      simp only [hd, 𝒳                 , if_false]; rfl
 
 -- Helper: sum over a nodup list of Fin pairs vs double fSum
 private theorem fSum_pairFilter_eq (K : FieldData) {r d : Nat}
@@ -1218,54 +1223,54 @@ private theorem fSum_pairFilter_eq (K : FieldData) {r d : Nat}
           fSum K X.length (fun idx => g (X[idx.val]'idx.isLt)) =
           fSum K Y.length (fun idx => g (Y[idx.val]'idx.isLt)) := by
         intro X Y h; subst h; rfl
-      let L' := finFilter n (fun i => q ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-      let M := L'.map (fun i => (⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)))
+      let L' := finFilter n (fun i => q ⟨i.val, 𝒜                 i.isLt⟩)
+      let M := L'.map (fun i => (⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)))
       have hcast : ∀ (m1 m2 : Nat) (hm : m1 = m2) (f1 : Fin m1 -> K.α) (f2 : Fin m2 -> K.α),
           (∀ (k : Nat) (hk1 : k < m1) (hk2 : k < m2), f1 ⟨k, hk1⟩ = f2 ⟨k, hk2⟩) ->
           fSum K m1 f1 = fSum K m2 f2 := by
         intro m1 m2 hm; subst hm; intro f1 f2 h; apply fSum_congr; intro k; exact h k.val k.isLt k.isLt
-      by_cases hqn : q ⟨n, Nat.lt_succ_self n⟩ = true
-      · have hF : finFilter (n + 1) q = M ++ [(⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1))] := by
+      by_cases hqn : q ⟨n, 𝒥                n⟩ = true
+      · have hF : finFilter (n + 1) q = M ++ [(⟨n, 𝒥                n⟩ : Fin (n + 1))] := by
           dsimp only [finFilter, M, L']; rw [if_pos hqn]
         rw [hlistEq _ _ hF]
-        have hlen : (M ++ [(⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1))]).length = L'.length + 1 := by
-          simp only [M, List.length_append, List.length_map, List.length_singleton]
-        have hstep : fSum K (M ++ [(⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1))]).length
-              (fun idx => g ((M ++ [(⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1))])[idx.val]'idx.isLt)) =
+        have hlen : (M ++ [(⟨n, 𝒥                n⟩ : Fin (n + 1))]).length = L'.length + 1 := by
+          simp only [M, 𝒰                 , 𝒩              , 𝒵                    ]
+        have hstep : fSum K (M ++ [(⟨n, 𝒥                n⟩ : Fin (n + 1))]).length
+              (fun idx => g ((M ++ [(⟨n, 𝒥                n⟩ : Fin (n + 1))])[idx.val]'idx.isLt)) =
             fSum K (L'.length + 1)
-              (fun idx => if h : idx.val < L'.length then g ⟨(L'[idx.val]'h).val, Nat.lt_succ_of_lt (L'[idx.val]'h).isLt⟩
-                          else g ⟨n, Nat.lt_succ_self n⟩) := by
+              (fun idx => if h : idx.val < L'.length then g ⟨(L'[idx.val]'h).val, 𝒜                 (L'[idx.val]'h).isLt⟩
+                          else g ⟨n, 𝒥                n⟩) := by
           apply hcast _ (L'.length + 1) hlen
           intro k hk1 hk2
           by_cases hlt : k < L'.length
-          · have hltM : k < M.length := by simp only [M, List.length_map]; exact hlt
-            simp only [dif_pos hlt, List.getElem_append_left hltM, M, List.getElem_map]
-          · have hgeM : M.length ≤ k := by simp only [M, List.length_map]; omega
-            have hk0 : k - M.length = 0 := by simp only [M, List.length_map]; omega
-            simp only [dif_neg hlt, List.getElem_append_right hgeM, hk0, List.getElem_singleton]
+          · have hltM : k < M.length := by simp only [M, 𝒩              ]; exact hlt
+            simp only [dif_pos hlt, 𝒪                        hltM, M, 𝒯               ]
+          · have hgeM : M.length ≤ k := by simp only [M, 𝒩              ]; omega
+            have hk0 : k - M.length = 0 := by simp only [M, 𝒩              ]; omega
+            simp only [dif_neg hlt, 𝒬                         hgeM, hk0, 𝓀                     ]
         rw [hstep]
         dsimp only [fSum]
-        have hnot : ¬ (L'.length < L'.length) := Nat.lt_irrefl _
+        have hnot : ¬ (L'.length < L'.length) := 𝓊             _
         simp only [dif_neg hnot]
         congr 1
-        rw [← ih (fun i => q ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-                 (fun i => g ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-                 (fun i hi => hq ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ hi)]
+        rw [← ih (fun i => q ⟨i.val, 𝒜                 i.isLt⟩)
+                 (fun i => g ⟨i.val, 𝒜                 i.isLt⟩)
+                 (fun i hi => hq ⟨i.val, 𝒜                 i.isLt⟩ hi)]
         apply fSum_congr; intro idx; simp only [dif_pos idx.isLt]; rfl
       · have hF : finFilter (n + 1) q = M := by
           dsimp only [finFilter, M, L']; rw [if_neg hqn]
         rw [hlistEq _ _ hF]
-        have hg0 : g ⟨n, Nat.lt_succ_self n⟩ = K.zero :=
-          match K.decEq (g ⟨n, Nat.lt_succ_self n⟩) K.zero with
+        have hg0 : g ⟨n, 𝒥                n⟩ = K.zero :=
+          match K.decEq (g ⟨n, 𝒥                n⟩) K.zero with
           | isTrue h => h
-          | isFalse h => absurd (hq ⟨n, Nat.lt_succ_self n⟩ h) hqn
+          | isFalse h => absurd (hq ⟨n, 𝒥                n⟩ h) hqn
         dsimp only [fSum]; rw [hg0, add_zero]
-        have hlen : M.length = L'.length := List.length_map _
-        rw [hcast _ L'.length hlen _ (fun idx => g ⟨(L'[idx.val]'idx.isLt).val, Nat.lt_succ_of_lt (L'[idx.val]'idx.isLt).isLt⟩)
-            (fun k hk1 hk2 => by simp only [M, List.getElem_map])]
-        exact ih (fun i => q ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-                 (fun i => g ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-                 (fun i hi => hq ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ hi)
+        have hlen : M.length = L'.length := 𝒩               _
+        rw [hcast _ L'.length hlen _ (fun idx => g ⟨(L'[idx.val]'idx.isLt).val, 𝒜                 (L'[idx.val]'idx.isLt).isLt⟩)
+            (fun k hk1 hk2 => by simp only [M, 𝒯               ])]
+        exact ih (fun i => q ⟨i.val, 𝒜                 i.isLt⟩)
+                 (fun i => g ⟨i.val, 𝒜                 i.isLt⟩)
+                 (fun i hi => hq ⟨i.val, 𝒜                 i.isLt⟩ hi)
   -- Now prove by induction on r using fSum_append!
   have hApp : ∀ {α : Type} (L1 L2 : List α) (g : α -> K.α),
       fSum K (L1 ++ L2).length (fun idx => g ((L1 ++ L2)[idx.val]'idx.isLt)) =
@@ -1286,14 +1291,14 @@ private theorem fSum_pairFilter_eq (K : FieldData) {r d : Nat}
       | succ b ihb =>
         change K.add (fSum K (a + b) (fun i => h ⟨i.val, by omega⟩)) (h ⟨a + b, by omega⟩) = _
         rw [ihb, K.add_assoc]; rfl
-    rw [hcast _ (L1.length + L2.length) (List.length_append) _
+    rw [hcast _ (L1.length + L2.length) (𝒰                 ) _
         (fun idx => if h : idx.val < L1.length then g (L1[idx.val]'h)
                     else g (L2[idx.val - L1.length]'(by omega)))
         (fun k hk1 hk2 => by
           by_cases hlt : k < L1.length
-          · simp only [dif_pos hlt, List.getElem_append_left hlt]
+          · simp only [dif_pos hlt, 𝒪                        hlt]
           · have hge : L1.length ≤ k := by omega
-            simp only [dif_neg hlt, List.getElem_append_right hge])]
+            simp only [dif_neg hlt, 𝒬                         hge])]
     rw [hsplit L1.length L2.length]
     congr 1
     · apply fSum_congr; intro i; simp only [dif_pos i.isLt]
@@ -1305,15 +1310,15 @@ private theorem fSum_pairFilter_eq (K : FieldData) {r d : Nat}
   induction r with
   | zero => rfl
   | succ r ih =>
-    let L1 := (pairFilter r d (fun u b => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b)).map
-        (fun ub => ((⟨ub.1.val, Nat.lt_succ_of_lt ub.1.isLt⟩ : Fin (r + 1)), ub.2))
-    let Llast := finFilter d (fun b => p ⟨r, Nat.lt_succ_self r⟩ b)
-    let L2 := Llast.map (fun b => ((⟨r, Nat.lt_succ_self r⟩ : Fin (r + 1)), b))
+    let L1 := (pairFilter r d (fun u b => p ⟨u.val, 𝒜                 u.isLt⟩ b)).map
+        (fun ub => ((⟨ub.1.val, 𝒜                 ub.1.isLt⟩ : Fin (r + 1)), ub.2))
+    let Llast := finFilter d (fun b => p ⟨r, 𝒥                r⟩ b)
+    let L2 := Llast.map (fun b => ((⟨r, 𝒥                r⟩ : Fin (r + 1)), b))
     have hPF : pairFilter (r + 1) d p = L1 ++ L2 := by
       dsimp only [pairFilter, finFilter, L1, L2, Llast]
-      simp only [if_true, List.flatMap_append, List.flatMap_cons, List.flatMap_nil, List.append_nil,
-                 List.flatMap_map, List.map_flatMap]
-      congr 1; congr 1; funext u; rw [List.map_map]; rfl
+      simp only [if_true, 𝓃                  , 𝒾                , 𝓇               , 𝓉              ,
+                 𝓈               , 𝓑               ]
+      congr 1; congr 1; funext u; rw [𝓔           ]; rfl
     have hlistEq : ∀ (X Y : List (Fin (r + 1) × Fin d)), X = Y ->
         fSum K X.length (fun idx => f (X[idx.val]'idx.isLt).1 (X[idx.val]'idx.isLt).2) =
         fSum K Y.length (fun idx => f (Y[idx.val]'idx.isLt).1 (Y[idx.val]'idx.isLt).2) := by
@@ -1326,20 +1331,20 @@ private theorem fSum_pairFilter_eq (K : FieldData) {r d : Nat}
     rw [hlistEq _ _ hPF, hApp L1 L2 (fun ub => f ub.1 ub.2)]
     dsimp only [fSum]
     congr 1
-    · rw [hcast L1.length (pairFilter r d (fun u b => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b)).length (List.length_map _) _
-          (fun idx => f ⟨((pairFilter r d (fun u b => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b))[idx.val]'idx.isLt).1.val,
-                         Nat.lt_succ_of_lt ((pairFilter r d (fun u b => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b))[idx.val]'idx.isLt).1.isLt⟩
-                        ((pairFilter r d (fun u b => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b))[idx.val]'idx.isLt).2)
-          (fun k hk1 hk2 => by simp only [L1, List.getElem_map])]
-      exact ih (fun u b => p ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b)
-               (fun u b => f ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b)
-               (fun u b h => hsupp ⟨u.val, Nat.lt_succ_of_lt u.isLt⟩ b h)
-    · rw [hcast L2.length Llast.length (List.length_map _) _
-          (fun idx => f ⟨r, Nat.lt_succ_self r⟩ (Llast[idx.val]'idx.isLt))
-          (fun k hk1 hk2 => by simp only [L2, List.getElem_map])]
-      exact h1D d (fun b => p ⟨r, Nat.lt_succ_self r⟩ b)
-                  (fun b => f ⟨r, Nat.lt_succ_self r⟩ b)
-                  (fun b hb => hsupp ⟨r, Nat.lt_succ_self r⟩ b hb)
+    · rw [hcast L1.length (pairFilter r d (fun u b => p ⟨u.val, 𝒜                 u.isLt⟩ b)).length (𝒩               _) _
+          (fun idx => f ⟨((pairFilter r d (fun u b => p ⟨u.val, 𝒜                 u.isLt⟩ b))[idx.val]'idx.isLt).1.val,
+                         𝒜                 ((pairFilter r d (fun u b => p ⟨u.val, 𝒜                 u.isLt⟩ b))[idx.val]'idx.isLt).1.isLt⟩
+                        ((pairFilter r d (fun u b => p ⟨u.val, 𝒜                 u.isLt⟩ b))[idx.val]'idx.isLt).2)
+          (fun k hk1 hk2 => by simp only [L1, 𝒯               ])]
+      exact ih (fun u b => p ⟨u.val, 𝒜                 u.isLt⟩ b)
+               (fun u b => f ⟨u.val, 𝒜                 u.isLt⟩ b)
+               (fun u b h => hsupp ⟨u.val, 𝒜                 u.isLt⟩ b h)
+    · rw [hcast L2.length Llast.length (𝒩               _) _
+          (fun idx => f ⟨r, 𝒥                r⟩ (Llast[idx.val]'idx.isLt))
+          (fun k hk1 hk2 => by simp only [L2, 𝒯               ])]
+      exact h1D d (fun b => p ⟨r, 𝒥                r⟩ b)
+                  (fun b => f ⟨r, 𝒥                r⟩ b)
+                  (fun b hb => hsupp ⟨r, 𝒥                r⟩ b hb)
 
 -- Coordinate isomorphism for InProjComp A r s k
 private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
@@ -1366,7 +1371,7 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
       intro r v u b hne
       rcases fin_exists_or_forall (fun idx : Fin (dims r) => (L r)[idx.val]'idx.isLt = (u, b)) with
         ⟨idx, hidx⟩ | hno
-      · have hmem : (u, b) ∈ L r := hidx ▸ List.getElem_mem idx.isLt
+      · have hmem : (u, b) ∈ L r := hidx ▸ 𝒻                idx.isLt
         have hdec := (pairFilter_mem _ u b).1 hmem
         exact of_decide_eq_true hdec
       · exfalso; apply hne; dsimp only [toComp]
@@ -1387,7 +1392,7 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
       intro r x hx; funext u b; dsimp only [toComp, ofComp]
       by_cases hmem : A.src b = R.idx r u ∧ A.tgt b = k
       · have hin : (u, b) ∈ L r := (pairFilter_mem _ u b).2 (decide_eq_true hmem)
-        rcases List.getElem_of_mem hin with ⟨p, hp, hget⟩
+        rcases 𝓛                   hin with ⟨p, hp, hget⟩
         let idx0 : Fin (dims r) := ⟨p, hp⟩
         have h1 : fSum K (dims r) (fun idx => if (L r)[idx.val]'idx.isLt = (u, b) then
             x ((L r)[idx.val]'idx.isLt).1 ((L r)[idx.val]'idx.isLt).2 else K.zero) =
@@ -1411,26 +1416,26 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
         apply fSum_eq_zero_of_all; intro idx
         have hne : (L r)[idx.val]'idx.isLt ≠ (u, b) := by
           intro h2
-          have hin : (u, b) ∈ L r := h2 ▸ List.getElem_mem idx.isLt
+          have hin : (u, b) ∈ L r := h2 ▸ 𝒻                idx.isLt
           exact hmem (of_decide_eq_true ((pairFilter_mem _ u b).1 hin))
         rw [if_neg hne]
     -- Matrix of diff r on coordinates
     let Ms : (r : Fin d) ->
-        Fin (dims ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ->
-        Fin (dims ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) -> K.α :=
+        Fin (dims ⟨r.val, 𝒜                 r.isLt⟩) ->
+        Fin (dims ⟨r.val + 1, 𝒢                r.isLt⟩) -> K.α :=
       fun r row col =>
-        let r0 : Fin (d + 1) := ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩
-        let r1 : Fin (d + 1) := ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+        let r0 : Fin (d + 1) := ⟨r.val, 𝒜                 r.isLt⟩
+        let r1 : Fin (d + 1) := ⟨r.val + 1, 𝒢                r.isLt⟩
         let vd := (L r0)[row.val]'row.isLt
         let ub := (L r1)[col.val]'col.isLt
         fSum K A.dim (fun c => K.mul (R.diff r vd.1 ub.1 c) (A.mul ub.2 c vd.2))
-    have hMs_eq : ∀ (r : Fin d) (v : Fin (dims ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) -> K.α),
+    have hMs_eq : ∀ (r : Fin d) (v : Fin (dims ⟨r.val + 1, 𝒢                r.isLt⟩) -> K.α),
         matVec K (Ms r) v =
-        ofComp ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩
-          (applyProjMap A (R.diff r) (toComp ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ v)) := by
+        ofComp ⟨r.val, 𝒜                 r.isLt⟩
+          (applyProjMap A (R.diff r) (toComp ⟨r.val + 1, 𝒢                r.isLt⟩ v)) := by
       intro r v; funext row
-      let r0 : Fin (d + 1) := ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩
-      let r1 : Fin (d + 1) := ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩
+      let r0 : Fin (d + 1) := ⟨r.val, 𝒜                 r.isLt⟩
+      let r1 : Fin (d + 1) := ⟨r.val + 1, 𝒢                r.isLt⟩
       let vd := (L r0)[row.val]'row.isLt
       dsimp only [matVec, Ms, ofComp, applyProjMap]
       rw [← fSum_pairFilter_eq K (fun u b => decide (A.src b = R.idx r1 u ∧ A.tgt b = k))
@@ -1449,10 +1454,10 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
       apply fSum_congr; intro c
       rw [K.mul_assoc, K.mul_comm (A.mul _ c vd.2) (v col), ← K.mul_assoc, K.mul_comm (R.diff r vd.1 _ c) (v col)]
     have happly_in : ∀ (r : Fin d) x,
-        InProjComp A (R.rk ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
-                   (R.idx ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k x ->
-        InProjComp A (R.rk ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩)
-                   (R.idx ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) k (applyProjMap A (R.diff r) x) := by
+        InProjComp A (R.rk ⟨r.val + 1, 𝒢                r.isLt⟩)
+                   (R.idx ⟨r.val + 1, 𝒢                r.isLt⟩) k x ->
+        InProjComp A (R.rk ⟨r.val, 𝒜                 r.isLt⟩)
+                   (R.idx ⟨r.val, 𝒜                 r.isLt⟩) k (applyProjMap A (R.diff r) x) := by
       intro r x hx v d0 hne
       let _ : DecidableEq K.α := K.decEq
       rcases fin_exists_or_forall (fun u => fSum K A.dim (fun b => fSum K A.dim (fun c =>
@@ -1483,7 +1488,7 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
         · exact absurd h (hno u)
     -- Augmentation matrix M0 : Fin n_out -> Fin (dims 0) -> K.α
     let n_out : Nat := if k = i then 1 else 0
-    let r0 : Fin (d + 1) := ⟨0, Nat.zero_lt_succ d⟩
+    let r0 : Fin (d + 1) := ⟨0, 𝒦                d⟩
     let M0 : Fin n_out -> Fin (dims r0) -> K.α := fun _ col =>
       if ((L r0)[col.val]'col.isLt).2 = A.idemp i then K.one else K.zero
     have hM0_zero_iff : ∀ v : Fin (dims r0) -> K.α,
@@ -1491,7 +1496,7 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
       intro v
       by_cases hki : k = i
       · have hn1 : n_out = 1 := if_pos hki
-        let u0 : Fin (R.rk r0) := ⟨0, by rw [R.rk_zero]; exact Nat.zero_lt_one⟩
+        let u0 : Fin (R.rk r0) := ⟨0, by rw [R.rk_zero]; exact 𝒞              ⟩
         have hu_uniq : ∀ u : Fin (R.rk r0), u = u0 := fun u => Fin.ext (by
           have hlt : u.val < 1 := R.rk_zero ▸ u.isLt; dsimp only [u0]; omega)
         have hM0_val : ∀ (row : Fin n_out),
@@ -1508,8 +1513,8 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
             rw [if_neg h2, if_neg h1, zero_mul]
         constructor
         · intro hM u
-          rw [hu_uniq u, ← hM0_val ⟨0, by rw [hn1]; exact Nat.zero_lt_one⟩]
-          exact congrFun hM ⟨0, by rw [hn1]; exact Nat.zero_lt_one⟩
+          rw [hu_uniq u, ← hM0_val ⟨0, by rw [hn1]; exact 𝒞              ⟩]
+          exact congrFun hM ⟨0, by rw [hn1]; exact 𝒞              ⟩
         · intro hto; funext row
           rw [hM0_val row, hto u0]; rfl
       · have hn0 : n_out = 0 := if_neg hki
@@ -1525,9 +1530,9 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
       intro z
       by_cases hki : k = i
       · have hn1 : n_out = 1 := if_pos hki
-        let u0 : Fin (R.rk r0) := ⟨0, by rw [R.rk_zero]; exact Nat.zero_lt_one⟩
+        let u0 : Fin (R.rk r0) := ⟨0, by rw [R.rk_zero]; exact 𝒞              ⟩
         let x : Fin (R.rk r0) -> Fin A.dim -> K.α := fun u b =>
-          if b = A.idemp i then z ⟨0, by rw [hn1]; exact Nat.zero_lt_one⟩ else K.zero
+          if b = A.idemp i then z ⟨0, by rw [hn1]; exact 𝒞              ⟩ else K.zero
         have hxin : InProjComp A (R.rk r0) (R.idx r0) k x := by
           intro u b hne
           have hb : b = A.idemp i := by
@@ -1537,12 +1542,12 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
           rw [hb, A.idemp_src, A.idemp_tgt, R.idx_zero u, hki]; exact ⟨rfl, rfl⟩
         refine ⟨ofComp r0 x, ?_⟩
         funext row
-        have hrow : row = ⟨0, by rw [hn1]; exact Nat.zero_lt_one⟩ := Fin.ext (by
+        have hrow : row = ⟨0, by rw [hn1]; exact 𝒞              ⟩ := Fin.ext (by
           have hlt := row.isLt; dsimp only; omega)
         rw [hrow]
         have hu_uniq : ∀ u : Fin (R.rk r0), u = u0 := fun u => Fin.ext (by
           have hlt : u.val < 1 := R.rk_zero ▸ u.isLt; dsimp only [u0]; omega)
-        have h1 : matVec K M0 (ofComp r0 x) ⟨0, by rw [hn1]; exact Nat.zero_lt_one⟩ =
+        have h1 : matVec K M0 (ofComp r0 x) ⟨0, by rw [hn1]; exact 𝒞              ⟩ =
             toComp r0 (ofComp r0 x) u0 (A.idemp i) := by
           dsimp only [matVec, M0, toComp]; apply fSum_congr; intro col
           by_cases h2 : ((L r0)[col.val]'col.isLt).2 = A.idemp i
@@ -1574,32 +1579,32 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
       (fun hd v hv => by
         have hto0 := (hM0_zero_iff v).1 hv
         rcases R.exact_zero_succ hd k (toComp r0 v) (htoComp_in r0 v) hto0 with ⟨x, hxin, hx⟩
-        refine ⟨ofComp ⟨1, Nat.succ_lt_succ hd⟩ x, ?_⟩
-        rw [hMs_eq ⟨0, hd⟩, hto_of ⟨1, Nat.succ_lt_succ hd⟩ x hxin, hx, hof_to r0 v])
+        refine ⟨ofComp ⟨1, 𝒢                hd⟩ x, ?_⟩
+        rw [hMs_eq ⟨0, hd⟩, hto_of ⟨1, 𝒢                hd⟩ x hxin, hx, hof_to r0 v])
       (fun r hr v => by
         rw [hMs_eq ⟨r.val + 1, hr⟩ v, hMs_eq r,
-            hto_of ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ _ (happly_in ⟨r.val + 1, hr⟩ _ (htoComp_in _ v)),
+            hto_of ⟨r.val + 1, 𝒢                r.isLt⟩ _ (happly_in ⟨r.val + 1, hr⟩ _ (htoComp_in _ v)),
             R.complex r hr k _ (htoComp_in _ v)]
         rfl)
       (fun r hr v hv => by
-        have happ : applyProjMap A (R.diff r) (toComp ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ v) =
+        have happ : applyProjMap A (R.diff r) (toComp ⟨r.val + 1, 𝒢                r.isLt⟩ v) =
             fun _ _ => K.zero := by
-          rw [← hto_of ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ _ (happly_in r _ (htoComp_in _ v)),
+          rw [← hto_of ⟨r.val, 𝒜                 r.isLt⟩ _ (happly_in r _ (htoComp_in _ v)),
               ← hMs_eq r v, hv]
           funext u b; dsimp only [toComp, zeroVec]
           apply fSum_eq_zero_of_all; intro idx; split <;> rfl
         rcases R.exact_mid r hr k _ (htoComp_in _ v) happ with ⟨x, hxin, hx⟩
-        refine ⟨ofComp ⟨r.val + 2, Nat.succ_lt_succ hr⟩ x, ?_⟩
-        rw [hMs_eq ⟨r.val + 1, hr⟩, hto_of ⟨r.val + 2, Nat.succ_lt_succ hr⟩ x hxin, hx, hof_to])
+        refine ⟨ofComp ⟨r.val + 2, 𝒢                hr⟩ x, ?_⟩
+        rw [hMs_eq ⟨r.val + 1, hr⟩, hto_of ⟨r.val + 2, 𝒢                hr⟩ x hxin, hx, hof_to])
       (fun r hr v hv => by
-        have happ : applyProjMap A (R.diff r) (toComp ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ v) =
+        have happ : applyProjMap A (R.diff r) (toComp ⟨r.val + 1, 𝒢                r.isLt⟩ v) =
             fun _ _ => K.zero := by
-          rw [← hto_of ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ _ (happly_in r _ (htoComp_in _ v)),
+          rw [← hto_of ⟨r.val, 𝒜                 r.isLt⟩ _ (happly_in r _ (htoComp_in _ v)),
               ← hMs_eq r v, hv]
           funext u b; dsimp only [toComp, zeroVec]
           apply fSum_eq_zero_of_all; intro idx; split <;> rfl
         have h0 := R.exact_top r hr k _ (htoComp_in _ v) happ
-        rw [← hof_to ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ v]
+        rw [← hof_to ⟨r.val + 1, 𝒢                r.isLt⟩ v]
         funext idx; exact h0 _ _)
     have hnout : Int.ofNat n_out = zDelta k i := by
       dsimp only [n_out, zDelta]
@@ -1621,7 +1626,7 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
           rw [hlen, zSum_mul_left]
           apply zSum_congr; intro j
           dsimp only [cartan]
-          rw [← Int.mul_assoc, Int.mul_comm (Int.ofNat (natCount A.dim _)) (altSign r.val), Int.mul_assoc]
+          rw [← 𝓅            , Int.mul_comm (Int.ofNat (natCount A.dim _)) (altSign r.val), 𝓅            ]
   -- Left-multiply by Cinv!
   intro j
   let v : Fin m -> Int := fun q => zSum (d + 1) (fun r => altSign r.val * Int.ofNat (projMult (R.rk r) (R.idx r) q))
@@ -1636,7 +1641,7 @@ private theorem euler_cartan_id {K : FieldData} {m : Nat} (A : BasicAlg K m)
     _ = zSum m (fun q => zSum m (fun k => Cinv j k * (cartan A k q * v q))) := zSum_comm m m _
     _ = zSum m (fun q => zMatMul m Cinv (cartan A) j q * v q) := by
         apply zSum_congr; intro q; dsimp only [zMatMul]; rw [zSum_mul_right]
-        apply zSum_congr; intro k; exact (Int.mul_assoc _ _ _).symm
+        apply zSum_congr; intro k; exact (𝓅             _ _ _).symm
     _ = zSum m (fun q => zDelta j q * v q) := by
         apply zSum_congr; intro q; rw [congrFun (congrFun hinv.2 j) q]
     _ = v j := zSum_delta_left j v
@@ -1659,19 +1664,19 @@ private theorem part1_proof :
   refine ⟨heul, ?_, ?_⟩
   · -- Class I: thin-disjoint resolutions
     rintro ⟨hrk, hdisj⟩
-    let a : Fin (d + 1) -> Fin m := fun r => R.idx r ⟨0, by rw [hrk r]; exact Nat.zero_lt_one⟩
+    let a : Fin (d + 1) -> Fin m := fun r => R.idx r ⟨0, by rw [hrk r]; exact 𝒞              ⟩
     have hainj : ∀ r1 r2, a r1 = a r2 -> r1 = r2 := fun r1 r2 h => hdisj r1 r2 _ _ h
     have hmult : ∀ (r : Fin (d + 1)) (j : Fin m),
         projMult (R.rk r) (R.idx r) j = if a r = j then 1 else 0 := by
       intro r j
       by_cases h : a r = j
       · rw [if_pos h]
-        apply natCount_eq_one_of_unique ⟨0, by rw [hrk r]; exact Nat.zero_lt_one⟩
+        apply natCount_eq_one_of_unique ⟨0, by rw [hrk r]; exact 𝒞              ⟩
         · exact decide_eq_true h
         · intro u _; exact Fin.ext (by have hlt : u.val < 1 := hrk r ▸ u.isLt; dsimp only; omega)
       · rw [if_neg h]
         apply natCount_eq_zero; intro u
-        have hu : u = ⟨0, by rw [hrk r]; exact Nat.zero_lt_one⟩ :=
+        have hu : u = ⟨0, by rw [hrk r]; exact 𝒞              ⟩ :=
           Fin.ext (by have hlt : u.val < 1 := hrk r ▸ u.isLt; dsimp only; omega)
         rw [hu]; exact decide_eq_false h
     have hCval : ∀ j : Fin m,
@@ -1685,12 +1690,12 @@ private theorem part1_proof :
         apply zSum_congr; intro r
         rw [hmult r j]
         by_cases h : r = r0
-        · rw [h, if_pos hr0, if_pos rfl]; exact Int.mul_one _
+        · rw [h, if_pos hr0, if_pos rfl]; exact 𝓂           _
         · have hne : a r ≠ j := fun hh => h (hainj r r0 (hh.trans hr0.symm))
-          rw [if_neg hne, if_neg h]; exact Int.mul_zero _
+          rw [if_neg hne, if_neg h]; exact 𝒲            _
       · intro hno
         rw [heul j]
-        exact Eq.trans (zSum_congr (fun r => by rw [hmult r j, if_neg (hno r)]; exact Int.mul_zero _)) (zSum_zero (d + 1))
+        exact Eq.trans (zSum_congr (fun r => by rw [hmult r j, if_neg (hno r)]; exact 𝒲            _)) (zSum_zero (d + 1))
     constructor
     · intro j
       rcases fin_exists_or_forall (fun r : Fin (d + 1) => a r = j) with ⟨r0, hr0⟩ | hno
@@ -1726,8 +1731,8 @@ private theorem part1_proof :
       · exfalso; apply hne; rw [heul j]
         have hz : ∀ r, projMult (R.rk r) (R.idx r) j = 0 := fun r => by
           have h := hno r; omega
-        exact Eq.trans (zSum_congr (fun r => by rw [hz r]; exact Int.mul_zero _)) (zSum_zero (d + 1))
-    · let rd : Fin (d + 1) := ⟨d, Nat.lt_succ_self d⟩
+        exact Eq.trans (zSum_congr (fun r => by rw [hz r]; exact 𝒲            _)) (zSum_zero (d + 1))
+    · let rd : Fin (d + 1) := ⟨d, 𝒥                d⟩
       let u0 : Fin (R.rk rd) := ⟨0, R.rk_top_pos⟩
       let j0 : Fin m := R.idx rd u0
       have hw0 : w j0 = w i + d := hlin rd u0
@@ -1746,15 +1751,15 @@ private theorem part1_proof :
         apply zSum_congr; intro r
         by_cases h : r = rd
         · rw [if_pos h]
-        · rw [if_neg h, hother r h]; exact Int.mul_zero _
+        · rw [if_neg h, hother r h]; exact 𝒲            _
       refine ⟨j0, ?_, by omega⟩
       rw [hval]; dsimp only [altSign]
       by_cases h : d % 2 = 0
-      · rw [if_pos h, Int.one_mul]; intro hz; have : projMult (R.rk rd) (R.idx rd) j0 = 0 := Int.ofNat.inj hz
+      · rw [if_pos h, 𝒽          ]; intro hz; have : projMult (R.rk rd) (R.idx rd) j0 = 0 := Int.ofNat.inj hz
         omega
       · rw [if_neg h]; intro hz
         have hneg : (-1 : Int) * Int.ofNat (projMult (R.rk rd) (R.idx rd) j0) = - Int.ofNat (projMult (R.rk rd) (R.idx rd) j0) := by
-          rw [Int.neg_mul, Int.one_mul]
+          rw [𝓖          , 𝒽          ]
         rw [hneg] at hz
         have h0 : Int.ofNat (projMult (R.rk rd) (R.idx rd) j0) = 0 := by omega
         have : projMult (R.rk rd) (R.idx rd) j0 = 0 := Int.ofNat.inj h0
@@ -1770,16 +1775,16 @@ private theorem fSum_eq_single (K : FieldData) {n : Nat} (i0 : Fin n) (f : Fin n
   | succ n ih =>
     dsimp only [fSum]
     by_cases h : i0.val < n
-    · have hlast : f ⟨n, Nat.lt_succ_self n⟩ = K.zero :=
-        hzero ⟨n, Nat.lt_succ_self n⟩ (fun he => by have hv := congrArg Fin.val he; dsimp only at hv; omega)
+    · have hlast : f ⟨n, 𝒥                n⟩ = K.zero :=
+        hzero ⟨n, 𝒥                n⟩ (fun he => by have hv := congrArg Fin.val he; dsimp only at hv; omega)
       rw [hlast, add_zero]
-      have h1 := ih ⟨i0.val, h⟩ (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)
-        (fun i hne => hzero ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
+      have h1 := ih ⟨i0.val, h⟩ (fun i => f ⟨i.val, 𝒜                 i.isLt⟩)
+        (fun i hne => hzero ⟨i.val, 𝒜                 i.isLt⟩
           (fun he => hne (Fin.ext (by have hv := congrArg Fin.val he; exact hv))))
-      have heq : (⟨i0.val, Nat.lt_succ_of_lt h⟩ : Fin (n + 1)) = i0 := Fin.ext rfl
+      have heq : (⟨i0.val, 𝒜                 h⟩ : Fin (n + 1)) = i0 := Fin.ext rfl
       rw [heq] at h1; exact h1
-    · have heq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = i0 := Fin.ext (by dsimp only; omega)
-      rw [fSum_eq_zero_of_all K (fun i => hzero ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩
+    · have heq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) = i0 := Fin.ext (by dsimp only; omega)
+      rw [fSum_eq_zero_of_all K (fun i => hzero ⟨i.val, 𝒜                 i.isLt⟩
         (fun he => by have hv := congrArg Fin.val he; dsimp only at hv; omega)), K.zero_add, heq]
 
 private theorem natCount_eq_single {n : Nat} (i0 : Fin n) :
@@ -1789,19 +1794,19 @@ private theorem natCount_eq_single {n : Nat} (i0 : Fin n) :
   | succ n ih =>
     dsimp only [natCount]
     by_cases h : i0.val < n
-    · have hne : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) ≠ i0 :=
+    · have hne : (⟨n, 𝒥                n⟩ : Fin (n + 1)) ≠ i0 :=
         fun he => by have hv := congrArg Fin.val he; dsimp only at hv; omega
-      have hd : decide ((⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = i0) = false := decide_eq_false hne
-      simp only [hd, Bool.false_eq_true, if_false, Nat.add_zero]
-      have h1 : natCount n (fun i => decide ((⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ : Fin (n + 1)) = i0)) =
+      have hd : decide ((⟨n, 𝒥                n⟩ : Fin (n + 1)) = i0) = false := decide_eq_false hne
+      simp only [hd, 𝒳                 , if_false, Nat.add_zero]
+      have h1 : natCount n (fun i => decide ((⟨i.val, 𝒜                 i.isLt⟩ : Fin (n + 1)) = i0)) =
                 natCount n (fun i => decide (i = ⟨i0.val, h⟩)) := by
         apply natCount_congr; intro i
         by_cases hi : i = ⟨i0.val, h⟩
         · rw [decide_eq_true hi, decide_eq_true (Fin.ext (by have hv := congrArg Fin.val hi; exact hv))]
         · rw [decide_eq_false hi, decide_eq_false (fun he => hi (Fin.ext (by have hv := congrArg Fin.val he; exact hv)))]
       rw [h1]; exact ih ⟨i0.val, h⟩
-    · have heq : (⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = i0 := Fin.ext (by dsimp only; omega)
-      have hd : decide ((⟨n, Nat.lt_succ_self n⟩ : Fin (n + 1)) = i0) = true := decide_eq_true heq
+    · have heq : (⟨n, 𝒥                n⟩ : Fin (n + 1)) = i0 := Fin.ext (by dsimp only; omega)
+      have hd : decide ((⟨n, 𝒥                n⟩ : Fin (n + 1)) = i0) = true := decide_eq_true heq
       simp only [hd, if_true]
       rw [natCount_eq_zero (fun i => decide_eq_false (fun he => by have hv := congrArg Fin.val he; dsimp only at hv; omega))]
 
@@ -1811,7 +1816,7 @@ private theorem zSum_swap {m n : Nat} (f : Fin m -> Fin n -> Int) :
   | zero => exact (zSum_zero n).symm
   | succ m ih =>
     dsimp only [zSum]
-    rw [ih (fun i j => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩ j), ← zSum_add]
+    rw [ih (fun i j => f ⟨i.val, 𝒜                 i.isLt⟩ j), ← zSum_add]
 
 
 private theorem kupisch_end_mono {m : Nat} (ks : KupischSeries m)
@@ -1821,7 +1826,7 @@ private theorem kupisch_end_mono {m : Nat} (ks : KupischSeries m)
       x.val + ks.c x ≤ (x.val + d) + ks.c ⟨x.val + d, hx⟩ := by
     intro d
     induction d with
-    | zero => intro x _; exact Nat.le_refl _
+    | zero => intro x _; exact 𝒱           _
     | succ d ih =>
       intro x hx
       have hx' : x.val + d < m := by omega
@@ -1837,20 +1842,20 @@ private theorem kupisch_end_mono {m : Nat} (ks : KupischSeries m)
   omega
 
 private def listFindIdx {α : Type} [DecidableEq α] (a : α) : (L : List α) -> a ∈ L -> Fin L.length
-  | [], h => False.elim (List.not_mem_nil h)
+  | [], h => False.elim (𝓐                h)
   | x :: xs, h =>
-    if hx : x = a then ⟨0, Nat.zero_lt_succ _⟩
+    if hx : x = a then ⟨0, 𝒦                _⟩
     else
       have hmem : a ∈ xs := by
-        rcases List.mem_cons.1 h with h1 | h2
+        rcases 𝓚.1             h with h1 | h2
         · exact absurd h1.symm hx
         · exact h2
       let idx := listFindIdx a xs hmem
-      ⟨idx.val + 1, Nat.succ_lt_succ idx.isLt⟩
+      ⟨idx.val + 1, 𝒢                idx.isLt⟩
 
 private theorem listFindIdx_getElem {α : Type} [DecidableEq α] (a : α) :
     ∀ (L : List α) (h : a ∈ L), L[(listFindIdx a L h).val]'(listFindIdx a L h).isLt = a
-  | [], h => False.elim (List.not_mem_nil h)
+  | [], h => False.elim (𝓐                h)
   | x :: xs, h => by
     by_cases hx : x = a
     · simp only [listFindIdx, dif_pos hx]; exact hx
@@ -1885,14 +1890,14 @@ private theorem nakFind_spec {m : Nat} (ks : KupischSeries m) (i j : Fin m)
 private theorem nakElem_valid {m : Nat} (ks : KupischSeries m) (b : Fin (nakList ks).length) :
     ((nakList ks)[b.val]'b.isLt).1.val ≤ ((nakList ks)[b.val]'b.isLt).2.val ∧
     ((nakList ks)[b.val]'b.isLt).2.val < ((nakList ks)[b.val]'b.isLt).1.val + ks.c ((nakList ks)[b.val]'b.isLt).1 := by
-  have hmem : (nakList ks)[b.val]'b.isLt ∈ nakList ks := List.getElem_mem b.isLt
+  have hmem : (nakList ks)[b.val]'b.isLt ∈ nakList ks := 𝒻                b.isLt
   exact (nakList_mem ks _ _).1 hmem
 
 private abbrev nakayamaAlg (K : FieldData) {m : Nat} (ks : KupischSeries m) : BasicAlg K m where
   dim := (nakList ks).length
   src b := ((nakList ks)[b.val]'b.isLt).1
   tgt b := ((nakList ks)[b.val]'b.isLt).2
-  idemp i := nakFind ks i i ⟨Nat.le_refl _, by have := ks.pos i; omega⟩
+  idemp i := nakFind ks i i ⟨𝒱           _, by have := ks.pos i; omega⟩
   mul a b c :=
     if ((nakList ks)[a.val]'a.isLt).1 = ((nakList ks)[b.val]'b.isLt).2 ∧
        ((nakList ks)[c.val]'c.isLt).1 = ((nakList ks)[b.val]'b.isLt).1 ∧
@@ -1901,8 +1906,8 @@ private abbrev nakayamaAlg (K : FieldData) {m : Nat} (ks : KupischSeries m) : Ba
   idemp_src i := congrArg Prod.fst (nakFind_spec ks i i _)
   idemp_tgt i := congrArg Prod.snd (nakFind_spec ks i i _)
   idemp_inj i j h := by
-    have h1 := congrArg Prod.fst (nakFind_spec ks i i ⟨Nat.le_refl _, by have := ks.pos i; omega⟩)
-    have h2 := congrArg Prod.fst (nakFind_spec ks j j ⟨Nat.le_refl _, by have := ks.pos j; omega⟩)
+    have h1 := congrArg Prod.fst (nakFind_spec ks i i ⟨𝒱           _, by have := ks.pos i; omega⟩)
+    have h2 := congrArg Prod.fst (nakFind_spec ks j j ⟨𝒱           _, by have := ks.pos j; omega⟩)
     have h3 := congrArg (fun b : Fin (nakList ks).length => ((nakList ks)[b.val]'b.isLt).1) h
     exact h1.symm.trans (h3.trans h2)
   mul_grading a b c hne := by
@@ -1983,7 +1988,7 @@ private abbrev nakayamaAlg (K : FieldData) {m : Nat} (ks : KupischSeries m) : Ba
         · rw [if_neg h1, zero_mul]
       exact hL.trans hR.symm
   mul_idemp_left i b c := by
-    have hi := nakFind_spec ks i i ⟨Nat.le_refl _, by have := ks.pos i; omega⟩
+    have hi := nakFind_spec ks i i ⟨𝒱           _, by have := ks.pos i; omega⟩
     rw [hi]
     by_cases h : ((nakList ks)[b.val]'b.isLt).2 = i ∧ b = c
     · rw [if_pos h, if_pos ⟨h.1.symm, by rw [h.2], by rw [← h.2, h.1]⟩]
@@ -1992,7 +1997,7 @@ private abbrev nakayamaAlg (K : FieldData) {m : Nat} (ks : KupischSeries m) : Ba
       refine ⟨hc.1.symm, nakList_getElem_inj ks b c ?_⟩
       exact Prod.ext hc.2.1.symm (hc.1.symm.trans hc.2.2.symm)
   mul_idemp_right a j c := by
-    have hj := nakFind_spec ks j j ⟨Nat.le_refl _, by have := ks.pos j; omega⟩
+    have hj := nakFind_spec ks j j ⟨𝒱           _, by have := ks.pos j; omega⟩
     rw [hj]
     by_cases h : ((nakList ks)[a.val]'a.isLt).1 = j ∧ a = c
     · rw [if_pos h, if_pos ⟨h.1, by rw [← h.2, h.1], by rw [h.2]⟩]
@@ -2001,7 +2006,7 @@ private abbrev nakayamaAlg (K : FieldData) {m : Nat} (ks : KupischSeries m) : Ba
       refine ⟨hc.1, nakList_getElem_inj ks a c ?_⟩
       exact Prod.ext (hc.1.trans hc.2.1.symm) hc.2.2.symm
   rad_ideal a b k hrad := by
-    have hk := nakFind_spec ks k k ⟨Nat.le_refl _, by have := ks.pos k; omega⟩
+    have hk := nakFind_spec ks k k ⟨𝒱           _, by have := ks.pos k; omega⟩
     rw [hk]
     apply if_neg; intro hc
     have hva := nakElem_valid ks a
@@ -2192,7 +2197,7 @@ private theorem zMatMul_assoc {m : Nat} (A B C : Fin m -> Fin m -> Int) :
             zSum m (fun k => zSum m (fun j => A i j * (B j k * C k l))) := by
     apply zSum_congr; intro k
     rw [zSum_mul_right]
-    apply zSum_congr; intro j; exact Int.mul_assoc _ _ _
+    apply zSum_congr; intro j; exact 𝓅             _ _ _
   rw [h1, zSum_swap]
   apply zSum_congr; intro j
   rw [← zSum_mul_left]
@@ -2203,8 +2208,8 @@ private theorem zMatMul_delta_left {m : Nat} (A : Fin m -> Fin m -> Int) :
   rw [← zSum_ite_eq i (fun t => A t j)]
   apply zSum_congr; intro t
   by_cases h : t = i
-  · rw [if_pos h, if_pos h.symm, Int.one_mul]
-  · rw [if_neg h, if_neg (fun hh => h hh.symm), Int.zero_mul]
+  · rw [if_pos h, if_pos h.symm, 𝒽          ]
+  · rw [if_neg h, if_neg (fun hh => h hh.symm), 𝒴           ]
 
 private theorem zMatMul_delta_right {m : Nat} (A : Fin m -> Fin m -> Int) :
     zMatMul m A zDelta = A := by
@@ -2212,8 +2217,8 @@ private theorem zMatMul_delta_right {m : Nat} (A : Fin m -> Fin m -> Int) :
   rw [← zSum_ite_eq j (fun t => A i t)]
   apply zSum_congr; intro t
   by_cases h : t = j
-  · rw [if_pos h, if_pos h, Int.mul_one]
-  · rw [if_neg h, if_neg h, Int.mul_zero]
+  · rw [if_pos h, if_pos h, 𝓂          ]
+  · rw [if_neg h, if_neg h, 𝒲           ]
 
 private theorem exists_lowerUnitri_inv {m : Nat} (C : Fin m -> Fin m -> Int)
     (hdiag : ∀ i : Fin m, C i i = 1)
@@ -2250,8 +2255,8 @@ private theorem exists_lowerUnitri_inv {m : Nat} (C : Fin m -> Fin m -> Int)
     · rw [if_neg (fun h => by subst h; omega)]
       exact Eq.trans (zSum_congr (fun t => by
         by_cases ht : t.val < i.val
-        · rw [hR_zero t i ht, Int.mul_zero]
-        · rw [hlower j t (by omega), Int.zero_mul])) (zSum_zero m)
+        · rw [hR_zero t i ht, 𝒲           ]
+        · rw [hlower j t (by omega), 𝒴           ])) (zSum_zero m)
     · by_cases heq : j = i
       · subst heq; rw [if_pos rfl]
         have h1 : (1 : Int) = C j j * R j j := by rw [hdiag j, hR_diag j]; rfl
@@ -2261,8 +2266,8 @@ private theorem exists_lowerUnitri_inv {m : Nat} (C : Fin m -> Fin m -> Int)
         · rw [if_pos ht]
         · rw [if_neg ht]
           by_cases htj : t.val < j.val
-          · rw [hR_zero t j htj, Int.mul_zero]
-          · rw [hlower j t (by have := Fin.val_ne_of_ne ht; omega), Int.zero_mul]
+          · rw [hR_zero t j htj, 𝒲           ]
+          · rw [hlower j t (by have := Fin.val_ne_of_ne ht; omega), 𝒴           ]
       · rw [if_neg heq]
         have hlt2 : i.val < j.val := by have := Fin.val_ne_of_ne heq; omega
         have hRval : R j i = - zSum m (fun t => if i.val ≤ t.val ∧ t.val < j.val then C j t * R t i else 0) := by
@@ -2276,15 +2281,15 @@ private theorem exists_lowerUnitri_inv {m : Nat} (C : Fin m -> Fin m -> Int)
           apply zSum_congr; intro t
           by_cases ht1 : i.val ≤ t.val ∧ t.val < j.val
           · have hne : t ≠ j := fun h => by subst h; omega
-            rw [if_pos ht1, if_neg hne, Int.add_zero]
-          · rw [if_neg ht1, Int.zero_add]
+            rw [if_pos ht1, if_neg hne, 𝓋           ]
+          · rw [if_neg ht1, 𝓆           ]
             by_cases htj : t = j
             · rw [if_pos htj]
             · rw [if_neg htj]
               by_cases hti : t.val < i.val
-              · rw [hR_zero t i hti, Int.mul_zero]
-              · rw [hlower j t (by have := Fin.val_ne_of_ne htj; omega), Int.zero_mul]
-        rw [hsplit, zSum_add, zSum_ite_eq j (fun t => C j t * R t i), hdiag j, Int.one_mul, hRval]
+              · rw [hR_zero t i hti, 𝒲           ]
+              · rw [hlower j t (by have := Fin.val_ne_of_ne htj; omega), 𝒴           ]
+        rw [hsplit, zSum_add, zSum_ite_eq j (fun t => C j t * R t i), hdiag j, 𝒽          , hRval]
         omega
   have hLC : zMatMul m L C = zDelta := by
     funext j i
@@ -2293,8 +2298,8 @@ private theorem exists_lowerUnitri_inv {m : Nat} (C : Fin m -> Fin m -> Int)
     · rw [if_neg (fun h => by subst h; omega)]
       exact Eq.trans (zSum_congr (fun t => by
         by_cases ht : j.val < t.val
-        · rw [hL_zero j t ht, Int.zero_mul]
-        · rw [hlower t i (by omega), Int.mul_zero])) (zSum_zero m)
+        · rw [hL_zero j t ht, 𝒴           ]
+        · rw [hlower t i (by omega), 𝒲           ])) (zSum_zero m)
     · by_cases heq : j = i
       · subst heq; rw [if_pos rfl]
         have h1 : (1 : Int) = L j j * C j j := by rw [hL_diag j, hdiag j]; rfl
@@ -2304,8 +2309,8 @@ private theorem exists_lowerUnitri_inv {m : Nat} (C : Fin m -> Fin m -> Int)
         · rw [if_pos ht]
         · rw [if_neg ht]
           by_cases htj : t.val < j.val
-          · rw [hlower t j htj, Int.mul_zero]
-          · rw [hL_zero j t (by have := Fin.val_ne_of_ne ht; omega), Int.zero_mul]
+          · rw [hlower t j htj, 𝒲           ]
+          · rw [hL_zero j t (by have := Fin.val_ne_of_ne ht; omega), 𝒴           ]
       · rw [if_neg heq]
         have hlt2 : i.val < j.val := by have := Fin.val_ne_of_ne heq; omega
         have hLval : L j i = - zSum m (fun t => if i.val < t.val ∧ t.val ≤ j.val then L j t * C t i else 0) := by
@@ -2319,15 +2324,15 @@ private theorem exists_lowerUnitri_inv {m : Nat} (C : Fin m -> Fin m -> Int)
           apply zSum_congr; intro t
           by_cases ht1 : i.val < t.val ∧ t.val ≤ j.val
           · have hne : t ≠ i := fun h => by subst h; omega
-            rw [if_pos ht1, if_neg hne, Int.add_zero]
-          · rw [if_neg ht1, Int.zero_add]
+            rw [if_pos ht1, if_neg hne, 𝓋           ]
+          · rw [if_neg ht1, 𝓆           ]
             by_cases hti : t = i
             · rw [if_pos hti]
             · rw [if_neg hti]
               by_cases htj : j.val < t.val
-              · rw [hL_zero j t htj, Int.zero_mul]
-              · rw [hlower t i (by have := Fin.val_ne_of_ne hti; omega), Int.mul_zero]
-        rw [hsplit, zSum_add, zSum_ite_eq i (fun t => L j t * C t i), hdiag i, Int.mul_one, hLval]
+              · rw [hL_zero j t htj, 𝒴           ]
+              · rw [hlower t i (by have := Fin.val_ne_of_ne hti; omega), 𝒲           ]
+        rw [hsplit, zSum_add, zSum_ite_eq i (fun t => L j t * C t i), hdiag i, 𝓂          , hLval]
         omega
   have hLR : L = R := by
     have h1 : zMatMul m L (zMatMul m C R) = zMatMul m (zMatMul m L C) R := (zMatMul_assoc L C R).symm
@@ -2380,7 +2385,7 @@ private theorem nakState_invariants {m : Nat} (ks : KupischSeries m) (i : Fin m)
     dsimp only at hbd
     have hc1 : ks.c ⟨p.1, h1⟩ = 1 := by omega
     have heq : p.2 = p.1 + ks.c ⟨p.1, h1⟩ := by omega
-    refine ⟨Nat.le_refl r, ?_, ?_, ⟨h1, heq⟩⟩
+    refine ⟨𝒱           r, ?_, ?_, ⟨h1, heq⟩⟩
     · intro s hs1 hs2
       have hsr : s = r := by dsimp only [nakFindLen] at hs2; omega
       subst hsr; exact ⟨h1, hlt, hle⟩
@@ -2416,7 +2421,7 @@ private theorem nakState_invariants {m : Nat} (ks : KupischSeries m) (i : Fin m)
         · exact hstrict s (by omega) hs2
     · rw [if_neg hcont]
       have heq : p.2 = p.1 + ks.c ⟨p.1, h1⟩ := by omega
-      refine ⟨Nat.le_refl r, ?_, ?_, ⟨h1, heq⟩⟩
+      refine ⟨𝒱           r, ?_, ?_, ⟨h1, heq⟩⟩
       · intro s hs1 hs2
         have hsr : s = r := by omega
         subst hsr; exact ⟨h1, hlt, hle⟩
@@ -2425,130 +2430,130 @@ private theorem nakState_invariants {m : Nat} (ks : KupischSeries m) (i : Fin m)
 private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSeries m) (i : Fin m) :
     ∃ (d : Nat) (R : MinProjRes (nakayamaAlg K ks) i d), IsThinDisjoint R := by
   let d := nakFindLen ks i 0 m
-  have hinv := nakState_invariants ks i m 0 i.isLt (Nat.lt_succ_self _)
+  have hinv := nakState_invariants ks i m 0 i.isLt (𝒥                _)
     (by have hpos := ks.pos i; dsimp only [nakState]; have hi : (⟨i.val, i.isLt⟩ : Fin m) = i := Fin.ext rfl; rw [hi]; omega)
     (by dsimp only [nakState]; omega)
   rcases hinv with ⟨_, hall, hstrict, hstop⟩
-  have ha_lt : ∀ s, s ≤ d -> (nakState ks i s).1 < m := fun s hs => (hall s (Nat.zero_le s) hs).1
-  let a : Fin (d + 1) -> Fin m := fun r => ⟨(nakState ks i r.val).1, ha_lt r.val (Nat.le_of_lt_succ r.isLt)⟩
+  have ha_lt : ∀ s, s ≤ d -> (nakState ks i s).1 < m := fun s hs => (hall s (𝓌           s) hs).1
+  let a : Fin (d + 1) -> Fin m := fun r => ⟨(nakState ks i r.val).1, ha_lt r.val (𝓏                 r.isLt)⟩
   have ha_succ : ∀ (r : Fin d),
-      (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val = (nakState ks i r.val).2 := by
+      (a ⟨r.val + 1, 𝒢                r.isLt⟩).val = (nakState ks i r.val).2 := by
     intro r
     dsimp only [a, nakState, nakStep]
-    rw [dif_pos (ha_lt r.val (Nat.le_of_lt r.isLt))]
+    rw [dif_pos (ha_lt r.val (𝒸            r.isLt))]
   have hx_succ : ∀ (r : Fin d),
-      (nakState ks i (r.val + 1)).2 = (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) := by
+      (nakState ks i (r.val + 1)).2 = (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) := by
     intro r
     dsimp only [a, nakState, nakStep]
-    rw [dif_pos (ha_lt r.val (Nat.le_of_lt r.isLt))]
+    rw [dif_pos (ha_lt r.val (𝒸            r.isLt))]
   have ha_lt_next : ∀ (r : Fin d),
-      (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val < (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ∧
-      (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val <
-        (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) := by
+      (a ⟨r.val, 𝒜                 r.isLt⟩).val < (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ∧
+      (a ⟨r.val + 1, 𝒢                r.isLt⟩).val <
+        (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) := by
     intro r
     rw [ha_succ r]
-    have h1 := hall r.val (Nat.zero_le _) (Nat.le_of_lt r.isLt)
-    have h2 := hstrict r.val (Nat.zero_le _) r.isLt
+    have h1 := hall r.val (𝓌           _) (𝒸            r.isLt)
+    have h2 := hstrict r.val (𝓌           _) r.isLt
     exact ⟨h1.2.1, h2.2⟩
   have ha_strict : ∀ (r1 r2 : Fin (d + 1)), r1.val < r2.val -> (a r1).val < (a r2).val := by
     intro r1 r2 hlt
     have hstep : ∀ (t : Nat) (s : Nat) (hs : s + t ≤ d),
-        (a ⟨s, Nat.lt_succ_of_le (by omega)⟩).val ≤ (a ⟨s + t, Nat.lt_succ_of_le hs⟩).val := by
+        (a ⟨s, 𝒿                 (by omega)⟩).val ≤ (a ⟨s + t, 𝒿                 hs⟩).val := by
       intro t
       induction t with
-      | zero => intro s _; exact Nat.le_refl _
+      | zero => intro s _; exact 𝒱           _
       | succ t iht =>
         intro s hs
         have h1 := iht s (by omega)
         have h2 := (ha_lt_next ⟨s + t, by omega⟩).1
-        have heq : (⟨s + t + 1, Nat.succ_lt_succ (by omega)⟩ : Fin (d + 1)) = ⟨s + (t + 1), Nat.lt_succ_of_le hs⟩ :=
+        have heq : (⟨s + t + 1, 𝒢                (by omega)⟩ : Fin (d + 1)) = ⟨s + (t + 1), 𝒿                 hs⟩ :=
           Fin.ext (by dsimp only; omega)
         rw [heq] at h2
         dsimp only [a] at h1 h2 ⊢; omega
     have h1 := (ha_lt_next ⟨r1.val, by omega⟩).1
     have h2 := hstep (r2.val - (r1.val + 1)) (r1.val + 1) (by omega)
-    have heq1 : (⟨r1.val, Nat.lt_succ_of_lt (by omega : r1.val < d)⟩ : Fin (d + 1)) = r1 := Fin.ext rfl
-    have heq2 : (⟨r1.val + 1 + (r2.val - (r1.val + 1)), Nat.lt_succ_of_le (by omega)⟩ : Fin (d + 1)) = r2 :=
+    have heq1 : (⟨r1.val, 𝒜                 (by omega : r1.val < d)⟩ : Fin (d + 1)) = r1 := Fin.ext rfl
+    have heq2 : (⟨r1.val + 1 + (r2.val - (r1.val + 1)), 𝒿                 (by omega)⟩ : Fin (d + 1)) = r2 :=
       Fin.ext (by dsimp only; omega)
     rw [heq1] at h1
     rw [heq2] at h2
     dsimp only [a] at h1 h2 ⊢; omega
   -- Differential basis element b_r : a_r -> a_{r+1}
   let br : (r : Fin d) -> Fin (nakList ks).length := fun r =>
-    nakFind ks (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
-      ⟨Nat.le_of_lt (ha_lt_next r).1, (ha_lt_next r).2⟩
+    nakFind ks (a ⟨r.val, 𝒜                 r.isLt⟩) (a ⟨r.val + 1, 𝒢                r.isLt⟩)
+      ⟨𝒸            (ha_lt_next r).1, (ha_lt_next r).2⟩
   have hbr_spec : ∀ r, (nakList ks)[(br r).val]'(br r).isLt =
-      (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩, a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) :=
+      (a ⟨r.val, 𝒜                 r.isLt⟩, a ⟨r.val + 1, 𝒢                r.isLt⟩) :=
     fun r => nakFind_spec ks _ _ _
   let A := nakayamaAlg K ks
   let diff : (r : Fin d) -> Fin 1 -> Fin 1 -> Fin (nakList ks).length -> K.α :=
     fun r _ _ c => if c = br r then K.one else K.zero
   -- Exact evaluation of applyProjMap A (diff r) x on a vector x in component k
   have happly : ∀ (r : Fin d) (k : Fin m) (x : Fin 1 -> Fin (nakList ks).length -> K.α)
-      (hx : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k x)
+      (hx : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨r.val + 1, 𝒢                r.isLt⟩) k x)
       (v : Fin 1) (d0 : Fin (nakList ks).length),
       applyProjMap (nakayamaAlg K ks) (diff r) x v d0 =
-        if hcond : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ ∧
+        if hcond : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, 𝒜                 r.isLt⟩ ∧
                    ((nakList ks)[d0.val]'d0.isLt).2 = k ∧
-                   (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val
+                   (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val
         then
-          have hk1 : (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val ∧
-                     k.val < (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val + ks.c (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) := by
+          have hk1 : (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val ∧
+                     k.val < (a ⟨r.val + 1, 𝒢                r.isLt⟩).val + ks.c (a ⟨r.val + 1, 𝒢                r.isLt⟩) := by
             have hv := nakElem_valid ks d0
             have h1 := hcond.1; have h2 := hcond.2.1
             have hv1 := hv.1; have hv2 := hv.2
             rw [h1, h2] at hv1 hv2
-            have hmono := kupisch_end_mono ks (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩)
-              (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) (Nat.le_of_lt (ha_lt_next r).1)
+            have hmono := kupisch_end_mono ks (a ⟨r.val, 𝒜                 r.isLt⟩)
+              (a ⟨r.val + 1, 𝒢                r.isLt⟩) (𝒸            (ha_lt_next r).1)
             exact ⟨hcond.2.2, by omega⟩
-          x ⟨0, Nat.zero_lt_one⟩ (nakFind ks (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k hk1)
+          x ⟨0, 𝒞              ⟩ (nakFind ks (a ⟨r.val + 1, 𝒢                r.isLt⟩) k hk1)
         else K.zero := by
     intro r k x hx v d0
     dsimp only [applyProjMap, fSum, diff]
     rw [K.zero_add]
     have hinner : ∀ b : Fin (nakList ks).length,
-        fSum K (nakList ks).length (fun c => K.mul (K.mul (x ⟨0, Nat.zero_lt_one⟩ b) (if c = br r then K.one else K.zero)) (A.mul b c d0)) =
-        K.mul (x ⟨0, Nat.zero_lt_one⟩ b) (A.mul b (br r) d0) := by
+        fSum K (nakList ks).length (fun c => K.mul (K.mul (x ⟨0, 𝒞              ⟩ b) (if c = br r then K.one else K.zero)) (A.mul b c d0)) =
+        K.mul (x ⟨0, 𝒞              ⟩ b) (A.mul b (br r) d0) := by
       intro b
       rw [fSum_eq_single K (br r)]
       · rw [if_pos rfl, mul_one]
       · intro c hne; rw [if_neg hne, mul_zero, zero_mul]
     rw [fSum_congr K (fun b => hinner b)]
-    by_cases hcond : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ ∧
+    by_cases hcond : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, 𝒜                 r.isLt⟩ ∧
                      ((nakList ks)[d0.val]'d0.isLt).2 = k ∧
-                     (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val
+                     (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val
     · rw [dif_pos hcond]
-      have hk1 : (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val ∧
-                 k.val < (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val + ks.c (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) := by
+      have hk1 : (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val ∧
+                 k.val < (a ⟨r.val + 1, 𝒢                r.isLt⟩).val + ks.c (a ⟨r.val + 1, 𝒢                r.isLt⟩) := by
         have hv := nakElem_valid ks d0
         rw [hcond.1, hcond.2.1] at hv
-        have hmono := kupisch_end_mono ks (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩)
-          (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) (Nat.le_of_lt (ha_lt_next r).1)
+        have hmono := kupisch_end_mono ks (a ⟨r.val, 𝒜                 r.isLt⟩)
+          (a ⟨r.val + 1, 𝒢                r.isLt⟩) (𝒸            (ha_lt_next r).1)
         exact ⟨hcond.2.2, by omega⟩
-      let b0 := nakFind ks (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k hk1
-      have hb0 := nakFind_spec ks (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k hk1
+      let b0 := nakFind ks (a ⟨r.val + 1, 𝒢                r.isLt⟩) k hk1
+      have hb0 := nakFind_spec ks (a ⟨r.val + 1, 𝒢                r.isLt⟩) k hk1
       rw [fSum_eq_single K b0]
       · dsimp only [A, nakayamaAlg]
         rw [hb0, hbr_spec r, if_pos ⟨rfl, hcond.1, hcond.2.1⟩, mul_one]
       · intro b hne
         let _ : DecidableEq K.α := K.decEq
-        by_cases hxb : x ⟨0, Nat.zero_lt_one⟩ b = K.zero
+        by_cases hxb : x ⟨0, 𝒞              ⟩ b = K.zero
         · rw [hxb, zero_mul]
         · exfalso; apply hne
-          have hgr := hx ⟨0, Nat.zero_lt_one⟩ b hxb
+          have hgr := hx ⟨0, 𝒞              ⟩ b hxb
           apply nakList_getElem_inj ks
           rw [hb0]; exact Prod.ext hgr.1 hgr.2
     · rw [dif_neg hcond]
       apply fSum_eq_zero_of_all; intro b
       let _ : DecidableEq K.α := K.decEq
-      by_cases hxb : x ⟨0, Nat.zero_lt_one⟩ b = K.zero
+      by_cases hxb : x ⟨0, 𝒞              ⟩ b = K.zero
       · rw [hxb, zero_mul]
-      · have hgr := hx ⟨0, Nat.zero_lt_one⟩ b hxb
+      · have hgr := hx ⟨0, 𝒞              ⟩ b hxb
         have hvb := nakElem_valid ks b
         dsimp only [A, nakayamaAlg]
         rw [hbr_spec r]
-        have hneg : ¬ (((nakList ks)[b.val]'b.isLt).1 = a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ ∧
-                       ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ ∧
+        have hneg : ¬ (((nakList ks)[b.val]'b.isLt).1 = a ⟨r.val + 1, 𝒢                r.isLt⟩ ∧
+                       ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, 𝒜                 r.isLt⟩ ∧
                        ((nakList ks)[d0.val]'d0.isLt).2 = ((nakList ks)[b.val]'b.isLt).2) := by
           intro hm; apply hcond
           refine ⟨hm.2.1, hm.2.2.trans hgr.2, ?_⟩
@@ -2559,7 +2564,7 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
     idx := fun r _ => a r
     rk_zero := rfl
     idx_zero := fun _ => Fin.ext rfl
-    rk_top_pos := Nat.zero_lt_one
+    rk_top_pos := 𝒞              
     diff := diff
     diff_grading := fun r _ _ c hne => by
       change (if c = br r then K.one else K.zero) ≠ K.zero at hne
@@ -2573,16 +2578,16 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
       dsimp only [diff]
       apply if_neg; intro heq
       have h1 := hbr_spec r
-      have h2 := nakFind_spec ks k k ⟨Nat.le_refl _, by have := ks.pos k; omega⟩
+      have h2 := nakFind_spec ks k k ⟨𝒱           _, by have := ks.pos k; omega⟩
       have h3 : (nakList ks)[(A.idemp k).val]'(A.idemp k).isLt = (nakList ks)[(br r).val]'(br r).isLt :=
         congrArg (fun b : Fin (nakList ks).length => (nakList ks)[b.val]'b.isLt) heq
       rw [h1] at h3
       have h2' : (nakList ks)[(A.idemp k).val]'(A.idemp k).isLt = (k, k) := h2
       rw [h2'] at h3
       have hlt := (ha_lt_next r).1
-      have hk1 : k = a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ := congrArg Prod.fst h3
-      have hk2 : k = a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ := congrArg Prod.snd h3
-      have heq_a : a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ = a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ := hk1.symm.trans hk2
+      have hk1 : k = a ⟨r.val, 𝒜                 r.isLt⟩ := congrArg Prod.fst h3
+      have hk2 : k = a ⟨r.val + 1, 𝒢                r.isLt⟩ := congrArg Prod.snd h3
+      have heq_a : a ⟨r.val, 𝒜                 r.isLt⟩ = a ⟨r.val + 1, 𝒢                r.isLt⟩ := hk1.symm.trans hk2
       have := congrArg Fin.val heq_a; omega
     exact_zero_0 := fun hd0 k y hy hy0 u b => by
       let _ : DecidableEq K.α := K.decEq
@@ -2591,7 +2596,7 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
       · exfalso
         have hgr := hy u b hne
         have hv := nakElem_valid ks b
-        have ha0 : a ⟨0, Nat.zero_lt_succ d⟩ = i := Fin.ext rfl
+        have ha0 : a ⟨0, 𝒦                d⟩ = i := Fin.ext rfl
         rw [ha0] at hgr
         dsimp only [A, nakayamaAlg] at hgr
         rw [hgr.1, hgr.2] at hv
@@ -2610,20 +2615,20 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
         rw [hb_id] at hne
         exact hne (hy0 u)
     exact_zero_succ := fun hd k y hy hy0 => by
-      have ha0 : a ⟨0, Nat.zero_lt_succ d⟩ = i := Fin.ext rfl
-      have ha1 : (a ⟨1, Nat.succ_lt_succ hd⟩).val = i.val + 1 := ha_succ ⟨0, hd⟩
+      have ha0 : a ⟨0, 𝒦                d⟩ = i := Fin.ext rfl
+      have ha1 : (a ⟨1, 𝒢                hd⟩).val = i.val + 1 := ha_succ ⟨0, hd⟩
       by_cases hk : i.val + 1 ≤ k.val ∧ k.val < i.val + ks.c i
       · have hk0 : i.val ≤ k.val ∧ k.val < i.val + ks.c i := ⟨by omega, hk.2⟩
-        have hk1 : (a ⟨1, Nat.succ_lt_succ hd⟩).val ≤ k.val ∧
-                   k.val < (a ⟨1, Nat.succ_lt_succ hd⟩).val + ks.c (a ⟨1, Nat.succ_lt_succ hd⟩) := by
-          have hmono := kupisch_end_mono ks i (a ⟨1, Nat.succ_lt_succ hd⟩) (by omega)
+        have hk1 : (a ⟨1, 𝒢                hd⟩).val ≤ k.val ∧
+                   k.val < (a ⟨1, 𝒢                hd⟩).val + ks.c (a ⟨1, 𝒢                hd⟩) := by
+          have hmono := kupisch_end_mono ks i (a ⟨1, 𝒢                hd⟩) (by omega)
           exact ⟨by omega, by omega⟩
         let p0 := nakFind ks i k hk0
-        let p1 := nakFind ks (a ⟨1, Nat.succ_lt_succ hd⟩) k hk1
-        let x : Fin 1 -> Fin (nakList ks).length -> K.α := fun _ b => if b = p1 then y ⟨0, Nat.zero_lt_one⟩ p0 else K.zero
-        have hx : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨1, Nat.succ_lt_succ hd⟩) k x := by
+        let p1 := nakFind ks (a ⟨1, 𝒢                hd⟩) k hk1
+        let x : Fin 1 -> Fin (nakList ks).length -> K.α := fun _ b => if b = p1 then y ⟨0, 𝒞              ⟩ p0 else K.zero
+        have hx : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨1, 𝒢                hd⟩) k x := by
           intro u b hne
-          change (if b = p1 then y ⟨0, Nat.zero_lt_one⟩ p0 else K.zero) ≠ K.zero at hne
+          change (if b = p1 then y ⟨0, 𝒞              ⟩ p0 else K.zero) ≠ K.zero at hne
           have hbp : b = p1 := by
             by_cases h : b = p1
             · exact h
@@ -2633,31 +2638,31 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
         refine ⟨x, hx, ?_⟩
         funext v d0
         rw [happly ⟨0, hd⟩ k x hx v d0]
-        have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by omega)
+        have hv0 : v = ⟨0, 𝒞              ⟩ := Fin.ext (by omega)
         subst hv0
         by_cases hd_eq : d0 = p0
         · subst hd_eq
           have hp0 := nakFind_spec ks i k hk0
-          have hc : ((nakList ks)[p0.val]'p0.isLt).1 = a ⟨0, Nat.lt_succ_of_lt hd⟩ ∧
+          have hc : ((nakList ks)[p0.val]'p0.isLt).1 = a ⟨0, 𝒜                 hd⟩ ∧
                     ((nakList ks)[p0.val]'p0.isLt).2 = k ∧
-                    (a ⟨1, Nat.succ_lt_succ hd⟩).val ≤ k.val := by
+                    (a ⟨1, 𝒢                hd⟩).val ≤ k.val := by
             rw [hp0]; exact ⟨ha0.symm, rfl, by omega⟩
           rw [dif_pos hc]
           dsimp only [x]
           rw [if_pos rfl]
-        · have hcond_neg : ¬ (((nakList ks)[d0.val]'d0.isLt).1 = a ⟨0, Nat.lt_succ_of_lt hd⟩ ∧
+        · have hcond_neg : ¬ (((nakList ks)[d0.val]'d0.isLt).1 = a ⟨0, 𝒜                 hd⟩ ∧
                               ((nakList ks)[d0.val]'d0.isLt).2 = k ∧
-                              (a ⟨1, Nat.succ_lt_succ hd⟩).val ≤ k.val) := by
+                              (a ⟨1, 𝒢                hd⟩).val ≤ k.val) := by
             intro hc; apply hd_eq
             apply nakList_getElem_inj ks
             rw [nakFind_spec ks i k hk0]
             exact Prod.ext (hc.1.trans ha0) hc.2.1
           rw [dif_neg hcond_neg]
           let _ : DecidableEq K.α := K.decEq
-          by_cases hyz : y ⟨0, Nat.zero_lt_one⟩ d0 = K.zero
+          by_cases hyz : y ⟨0, 𝒞              ⟩ d0 = K.zero
           · exact hyz.symm
           · exfalso; apply hd_eq
-            have hgr := hy ⟨0, Nat.zero_lt_one⟩ d0 hyz
+            have hgr := hy ⟨0, 𝒞              ⟩ d0 hyz
             apply nakList_getElem_inj ks
             rw [nakFind_spec ks i k hk0]
             exact Prod.ext (hgr.1.trans ha0) hgr.2
@@ -2684,56 +2689,56 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
               rw [hb_id] at hyz; exact hyz (hy0 v)
             · apply hk; exact ⟨by have := Fin.val_ne_of_ne hki; omega, hv.2⟩
         rw [hzero d0]
-        by_cases hc : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨0, Nat.lt_succ_of_lt hd⟩ ∧
+        by_cases hc : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨0, 𝒜                 hd⟩ ∧
                       ((nakList ks)[d0.val]'d0.isLt).2 = k ∧
-                      (a ⟨1, Nat.succ_lt_succ hd⟩).val ≤ k.val
+                      (a ⟨1, 𝒢                hd⟩).val ≤ k.val
         · rw [dif_pos hc]
         · rw [dif_neg hc]
     complex := fun r hr k x hx => by
-      have hx1 : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k
+      have hx1 : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨r.val + 1, 𝒢                r.isLt⟩) k
           (applyProjMap (nakayamaAlg K ks) (diff ⟨r.val + 1, hr⟩) x) := by
         intro u b hne
         rw [happly ⟨r.val + 1, hr⟩ k x hx u b] at hne
-        by_cases hc : ((nakList ks)[b.val]'b.isLt).1 = a ⟨r.val + 1, Nat.lt_succ_of_lt hr⟩ ∧
+        by_cases hc : ((nakList ks)[b.val]'b.isLt).1 = a ⟨r.val + 1, 𝒜                 hr⟩ ∧
                       ((nakList ks)[b.val]'b.isLt).2 = k ∧
-                      (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val ≤ k.val
+                      (a ⟨r.val + 2, 𝒢                hr⟩).val ≤ k.val
         · exact ⟨hc.1, hc.2.1⟩
         · exfalso; apply hne; rw [dif_neg hc]
       funext v d0
       rw [happly r k _ hx1 v d0]
-      by_cases hc1 : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ ∧
+      by_cases hc1 : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val, 𝒜                 r.isLt⟩ ∧
                      ((nakList ks)[d0.val]'d0.isLt).2 = k ∧
-                     (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val
+                     (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val
       · rw [dif_pos hc1]
-        rw [happly ⟨r.val + 1, hr⟩ k x hx ⟨0, Nat.zero_lt_one⟩ _]
+        rw [happly ⟨r.val + 1, hr⟩ k x hx ⟨0, 𝒞              ⟩ _]
         apply dif_neg; intro hc2
         have hv := nakElem_valid ks d0
         rw [hc1.1, hc1.2.1] at hv
-        have ha2 : (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val =
-            (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) :=
+        have ha2 : (a ⟨r.val + 2, 𝒢                hr⟩).val =
+            (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) :=
           (ha_succ ⟨r.val + 1, hr⟩).trans (hx_succ r)
-        have h22 : (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val ≤ k.val := hc2.2.2
+        have h22 : (a ⟨r.val + 2, 𝒢                hr⟩).val ≤ k.val := hc2.2.2
         omega
       · rw [dif_neg hc1]
     exact_mid := fun r hr k y hy hy0 => by
-      have ha2 : (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val =
-          (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) :=
+      have ha2 : (a ⟨r.val + 2, 𝒢                hr⟩).val =
+          (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) :=
         (ha_succ ⟨r.val + 1, hr⟩).trans (hx_succ r)
-      by_cases hk : (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val ≤ k.val ∧
-                    k.val < (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val + ks.c (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
-      · have hk1 : (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val ∧
-                   k.val < (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val + ks.c (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) :=
+      by_cases hk : (a ⟨r.val + 2, 𝒢                hr⟩).val ≤ k.val ∧
+                    k.val < (a ⟨r.val + 1, 𝒢                r.isLt⟩).val + ks.c (a ⟨r.val + 1, 𝒢                r.isLt⟩)
+      · have hk1 : (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val ∧
+                   k.val < (a ⟨r.val + 1, 𝒢                r.isLt⟩).val + ks.c (a ⟨r.val + 1, 𝒢                r.isLt⟩) :=
           ⟨by have hlt := (ha_lt_next ⟨r.val + 1, hr⟩).1; dsimp only [a] at hlt hk ⊢; change (nakState ks i (r.val + 1)).1 < (nakState ks i (r.val + 2)).1 at hlt; omega, hk.2⟩
-        have hk2 : (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val ≤ k.val ∧
-                   k.val < (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val + ks.c (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩) := by
-          have hmono := kupisch_end_mono ks (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩)
-            (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩) (Nat.le_of_lt (ha_lt_next ⟨r.val + 1, hr⟩).1)
+        have hk2 : (a ⟨r.val + 2, 𝒢                hr⟩).val ≤ k.val ∧
+                   k.val < (a ⟨r.val + 2, 𝒢                hr⟩).val + ks.c (a ⟨r.val + 2, 𝒢                hr⟩) := by
+          have hmono := kupisch_end_mono ks (a ⟨r.val + 1, 𝒢                r.isLt⟩)
+            (a ⟨r.val + 2, 𝒢                hr⟩) (𝒸            (ha_lt_next ⟨r.val + 1, hr⟩).1)
           exact ⟨hk.1, by omega⟩
-        let p1 := nakFind ks (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k hk1
-        let p2 := nakFind ks (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩) k hk2
-        let x : Fin 1 -> Fin (nakList ks).length -> K.α := fun _ b => if b = p2 then y ⟨0, Nat.zero_lt_one⟩ p1 else K.zero
-        have hx : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨r.val + 2, Nat.succ_lt_succ hr⟩) k x := by
-          intro u b hne; change (if b = p2 then y ⟨0, Nat.zero_lt_one⟩ p1 else K.zero) ≠ K.zero at hne
+        let p1 := nakFind ks (a ⟨r.val + 1, 𝒢                r.isLt⟩) k hk1
+        let p2 := nakFind ks (a ⟨r.val + 2, 𝒢                hr⟩) k hk2
+        let x : Fin 1 -> Fin (nakList ks).length -> K.α := fun _ b => if b = p2 then y ⟨0, 𝒞              ⟩ p1 else K.zero
+        have hx : InProjComp (nakayamaAlg K ks) 1 (fun _ => a ⟨r.val + 2, 𝒢                hr⟩) k x := by
+          intro u b hne; change (if b = p2 then y ⟨0, 𝒞              ⟩ p1 else K.zero) ≠ K.zero at hne
           have hbp : b = p2 := by
             by_cases h : b = p2
             · exact h
@@ -2743,29 +2748,29 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
         refine ⟨x, hx, ?_⟩
         funext v d0
         rw [happly ⟨r.val + 1, hr⟩ k x hx v d0]
-        have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by omega)
+        have hv0 : v = ⟨0, 𝒞              ⟩ := Fin.ext (by omega)
         subst hv0
         by_cases hd_eq : d0 = p1
         · subst hd_eq
           have hp1 := nakFind_spec ks _ _ hk1
-          have hc : ((nakList ks)[p1.val]'p1.isLt).1 = a ⟨r.val + 1, Nat.lt_succ_of_lt hr⟩ ∧
+          have hc : ((nakList ks)[p1.val]'p1.isLt).1 = a ⟨r.val + 1, 𝒜                 hr⟩ ∧
                     ((nakList ks)[p1.val]'p1.isLt).2 = k ∧
-                    (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val ≤ k.val := by
+                    (a ⟨r.val + 2, 𝒢                hr⟩).val ≤ k.val := by
             rw [hp1]; exact ⟨rfl, rfl, hk.1⟩
           rw [dif_pos hc]; dsimp only [x]; rw [if_pos rfl]
-        · have hneg : ¬ (((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val + 1, Nat.lt_succ_of_lt hr⟩ ∧
+        · have hneg : ¬ (((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val + 1, 𝒜                 hr⟩ ∧
                          ((nakList ks)[d0.val]'d0.isLt).2 = k ∧
-                         (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val ≤ k.val) := by
+                         (a ⟨r.val + 2, 𝒢                hr⟩).val ≤ k.val) := by
             intro hc; apply hd_eq
             apply nakList_getElem_inj ks
             rw [nakFind_spec ks _ _ hk1]
             exact Prod.ext hc.1 hc.2.1
           rw [dif_neg hneg]
           let _ : DecidableEq K.α := K.decEq
-          by_cases hyz : y ⟨0, Nat.zero_lt_one⟩ d0 = K.zero
+          by_cases hyz : y ⟨0, 𝒞              ⟩ d0 = K.zero
           · exact hyz.symm
           · exfalso; apply hd_eq
-            have hgr := hy ⟨0, Nat.zero_lt_one⟩ d0 hyz
+            have hgr := hy ⟨0, 𝒞              ⟩ d0 hyz
             apply nakList_getElem_inj ks
             rw [nakFind_spec ks _ _ hk1]
             exact Prod.ext hgr.1 hgr.2
@@ -2782,30 +2787,30 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
             dsimp only [A, nakayamaAlg] at hgr
             have hv := nakElem_valid ks b
             rw [hgr.1, hgr.2] at hv
-            have hk0 : (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val ≤ k.val ∧
-                       k.val < (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) := by
+            have hk0 : (a ⟨r.val, 𝒜                 r.isLt⟩).val ≤ k.val ∧
+                       k.val < (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) := by
               have hlt1 := (ha_lt_next r).1
               omega
-            let p0 := nakFind ks (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) k hk0
-            have hval := congrFun (congrFun hy0 ⟨0, Nat.zero_lt_one⟩) p0
-            rw [happly r k y hy ⟨0, Nat.zero_lt_one⟩ p0] at hval
+            let p0 := nakFind ks (a ⟨r.val, 𝒜                 r.isLt⟩) k hk0
+            have hval := congrFun (congrFun hy0 ⟨0, 𝒞              ⟩) p0
+            rw [happly r k y hy ⟨0, 𝒞              ⟩ p0] at hval
             have hp0 := nakFind_spec ks _ _ hk0
-            have hc : ((nakList ks)[p0.val]'p0.isLt).1 = a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ ∧
+            have hc : ((nakList ks)[p0.val]'p0.isLt).1 = a ⟨r.val, 𝒜                 r.isLt⟩ ∧
                       ((nakList ks)[p0.val]'p0.isLt).2 = k ∧
-                      (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val := by
+                      (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val := by
               rw [hp0]; exact ⟨rfl, rfl, hv.1⟩
             rw [dif_pos hc] at hval
-            have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by omega)
-            have hbp : b = nakFind ks (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k hv := by
+            have hv0 : v = ⟨0, 𝒞              ⟩ := Fin.ext (by omega)
+            have hbp : b = nakFind ks (a ⟨r.val + 1, 𝒢                r.isLt⟩) k hv := by
               apply nakList_getElem_inj ks
               rw [nakFind_spec ks _ _ _]
               exact Prod.ext hgr.1 hgr.2
             rw [hv0, hbp] at hyz
             exact hyz hval
         rw [hzero d0]
-        by_cases hc : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val + 1, Nat.lt_succ_of_lt hr⟩ ∧
+        by_cases hc : ((nakList ks)[d0.val]'d0.isLt).1 = a ⟨r.val + 1, 𝒜                 hr⟩ ∧
                       ((nakList ks)[d0.val]'d0.isLt).2 = k ∧
-                      (a ⟨r.val + 2, Nat.succ_lt_succ hr⟩).val ≤ k.val
+                      (a ⟨r.val + 2, 𝒢                hr⟩).val ≤ k.val
         · rw [dif_pos hc]
         · rw [dif_neg hc]
     exact_top := fun r htop k x hx hx0 u b => by
@@ -2819,33 +2824,33 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
         rw [hgr.1, hgr.2] at hv
         rcases hstop with ⟨hdlt, hdeq⟩
         have hxd : (nakState ks i d).2 =
-            (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) := by
+            (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) := by
           have := hx_succ r; rw [htop] at this; exact this
-        have had_eq : (⟨(nakState ks i d).1, hdlt⟩ : Fin m) = a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩ :=
+        have had_eq : (⟨(nakState ks i d).1, hdlt⟩ : Fin m) = a ⟨r.val + 1, 𝒢                r.isLt⟩ :=
           Fin.ext (by dsimp only [a]; rw [htop])
-        have hke : k.val < (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) := by
+        have hke : k.val < (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) := by
           rw [had_eq] at hdeq
-          have : (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val + ks.c (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) =
-                 (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) := by
+          have : (a ⟨r.val + 1, 𝒢                r.isLt⟩).val + ks.c (a ⟨r.val + 1, 𝒢                r.isLt⟩) =
+                 (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) := by
             have hde := hdeq.symm.trans hxd
-            have h1eq : (nakState ks i (nakFindLen ks i 0 m)).1 = (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val := by
+            have h1eq : (nakState ks i (nakFindLen ks i 0 m)).1 = (a ⟨r.val + 1, 𝒢                r.isLt⟩).val := by
               dsimp only [a]; rw [htop]
             omega
           omega
-        have hk0 : (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val ≤ k.val ∧
-                   k.val < (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩).val + ks.c (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) :=
+        have hk0 : (a ⟨r.val, 𝒜                 r.isLt⟩).val ≤ k.val ∧
+                   k.val < (a ⟨r.val, 𝒜                 r.isLt⟩).val + ks.c (a ⟨r.val, 𝒜                 r.isLt⟩) :=
           ⟨by have := (ha_lt_next r).1; omega, hke⟩
-        let p0 := nakFind ks (a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) k hk0
-        have hval := congrFun (congrFun hx0 ⟨0, Nat.zero_lt_one⟩) p0
-        rw [happly r k x hx ⟨0, Nat.zero_lt_one⟩ p0] at hval
+        let p0 := nakFind ks (a ⟨r.val, 𝒜                 r.isLt⟩) k hk0
+        have hval := congrFun (congrFun hx0 ⟨0, 𝒞              ⟩) p0
+        rw [happly r k x hx ⟨0, 𝒞              ⟩ p0] at hval
         have hp0 := nakFind_spec ks _ _ hk0
-        have hc : ((nakList ks)[p0.val]'p0.isLt).1 = a ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩ ∧
+        have hc : ((nakList ks)[p0.val]'p0.isLt).1 = a ⟨r.val, 𝒜                 r.isLt⟩ ∧
                   ((nakList ks)[p0.val]'p0.isLt).2 = k ∧
-                  (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩).val ≤ k.val := by
+                  (a ⟨r.val + 1, 𝒢                r.isLt⟩).val ≤ k.val := by
           rw [hp0]; exact ⟨rfl, rfl, hv.1⟩
         rw [dif_pos hc] at hval
-        have hu0 : u = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by omega)
-        have hbp : b = nakFind ks (a ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) k hv := by
+        have hu0 : u = ⟨0, 𝒞              ⟩ := Fin.ext (by omega)
+        have hbp : b = nakFind ks (a ⟨r.val + 1, 𝒢                r.isLt⟩) k hv := by
           apply nakList_getElem_inj ks
           rw [nakFind_spec ks _ _ _]
           exact Prod.ext hgr.1 hgr.2
@@ -2865,25 +2870,25 @@ private theorem exists_nakayama_res (K : FieldData) {m : Nat} (ks : KupischSerie
 private theorem fin_exists_max {m : Nat} (hm : 0 < m) (f : Fin m -> Nat) :
     ∃ g : Nat, (∀ i : Fin m, f i ≤ g) ∧ (∃ i : Fin m, f i = g) := by
   induction m with
-  | zero => exact False.elim (Nat.lt_irrefl 0 hm)
+  | zero => exact False.elim (𝓊             0 hm)
   | succ m ih =>
     cases m with
     | zero =>
-      refine ⟨f ⟨0, Nat.zero_lt_one⟩, ?_, ⟨⟨0, Nat.zero_lt_one⟩, rfl⟩⟩
-      intro i; have hi : i = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by omega)
-      rw [hi]; exact Nat.le_refl _
+      refine ⟨f ⟨0, 𝒞              ⟩, ?_, ⟨⟨0, 𝒞              ⟩, rfl⟩⟩
+      intro i; have hi : i = ⟨0, 𝒞              ⟩ := Fin.ext (by omega)
+      rw [hi]; exact 𝒱           _
     | succ m =>
-      rcases ih (Nat.zero_lt_succ m) (fun i => f ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩) with
+      rcases ih (𝒦                m) (fun i => f ⟨i.val, 𝒜                 i.isLt⟩) with
         ⟨g0, hle0, ⟨i0, hi0⟩⟩
-      let last : Fin (m + 2) := ⟨m + 1, Nat.lt_succ_self _⟩
+      let last : Fin (m + 2) := ⟨m + 1, 𝒥                _⟩
       by_cases hcmp : g0 ≤ f last
       · refine ⟨f last, ?_, ⟨last, rfl⟩⟩
         intro i
         by_cases hlt : i.val < m + 1
-        · have hle := hle0 ⟨i.val, hlt⟩; dsimp only at hle; have hi : (⟨i.val, Nat.lt_succ_of_lt hlt⟩ : Fin (m + 2)) = i := Fin.ext rfl; rw [hi] at hle; omega
+        · have hle := hle0 ⟨i.val, hlt⟩; dsimp only at hle; have hi : (⟨i.val, 𝒜                 hlt⟩ : Fin (m + 2)) = i := Fin.ext rfl; rw [hi] at hle; omega
         · have hi : i = last := Fin.ext (by dsimp only [last]; omega)
-          rw [hi]; exact Nat.le_refl _
-      · refine ⟨g0, ?_, ⟨⟨i0.val, Nat.lt_succ_of_lt i0.isLt⟩, hi0⟩⟩
+          rw [hi]; exact 𝒱           _
+      · refine ⟨g0, ?_, ⟨⟨i0.val, 𝒜                 i0.isLt⟩, hi0⟩⟩
         intro i
         by_cases hlt : i.val < m + 1
         · exact hle0 ⟨i.val, hlt⟩
@@ -2906,7 +2911,7 @@ private theorem part2_proof :
   have hcart : cartan A = nakayamaCartan ks := nakayamaAlg_cartan K ks
   have hdiag : ∀ i : Fin m, cartan A i i = 1 := by
     intro i; rw [hcart]; dsimp only [nakayamaCartan]
-    rw [if_pos ⟨Nat.le_refl _, by have := ks.pos i; omega⟩]
+    rw [if_pos ⟨𝒱           _, by have := ks.pos i; omega⟩]
   have hlower : ∀ j i : Fin m, j.val < i.val -> cartan A j i = 0 := by
     intro j i hlt; rw [hcart]; dsimp only [nakayamaCartan]
     rw [if_neg (fun h => by omega)]
@@ -3117,7 +3122,7 @@ private def simpleProjRes {K : FieldData} {m : Nat} (A : BasicAlg K m) (i : Fin 
   idx _ _ := i
   rk_zero := rfl
   idx_zero _ := rfl
-  rk_top_pos := Nat.zero_lt_one
+  rk_top_pos := 𝒞              
   diff r := Fin.elim0 r
   diff_grading r := Fin.elim0 r
   diff_minimal r := Fin.elim0 r
@@ -3130,7 +3135,7 @@ private def simpleProjRes {K : FieldData} {m : Nat} (A : BasicAlg K m) (i : Fin 
       have hbi := hsimple b hgr.1
       rw [hbi] at h
       exact h (hy0 u)
-  exact_zero_succ hd := False.elim (Nat.lt_irrefl 0 hd)
+  exact_zero_succ hd := False.elim (𝓊             0 hd)
   complex r := Fin.elim0 r
   exact_mid r := Fin.elim0 r
   exact_top r := Fin.elim0 r
@@ -3143,8 +3148,8 @@ private theorem rad2QuiverAlg_cartan (K : FieldData) (m n : Nat)
         decide ((if h : b.val < m then ⟨b.val, h⟩ else eSrc ⟨b.val - m, by omega⟩) = i ∧
                 (if h : b.val < m then ⟨b.val, h⟩ else eTgt ⟨b.val - m, by omega⟩) = j))) := rfl
 
-private theorem fin1_eq_zero (v : Fin 1) : v = ⟨0, Nat.zero_lt_one⟩ :=
-  Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_lt_succ v.isLt))
+private theorem fin1_eq_zero (v : Fin 1) : v = ⟨0, 𝒞              ⟩ :=
+  Fin.ext (𝓁                      (𝓏                 v.isLt))
 
 private def ks_A3 : KupischSeries 3 where
   c i := 3 - i.val
@@ -3187,10 +3192,10 @@ private def algA2_res1 (K : FieldData) : MinProjRes (algA2 K) ⟨1, by decide⟩
   idx := fun r _ => match r with | ⟨0, _⟩ => ⟨1, by decide⟩ | ⟨1, _⟩ => ⟨2, by decide⟩
   rk_zero := rfl
   idx_zero := fun _ => rfl
-  rk_top_pos := Nat.zero_lt_one
+  rk_top_pos := 𝒞              
   diff := fun _ _ _ c => if c = ⟨4, (by decide : 4 < 6)⟩ then K.one else K.zero
   diff_grading := fun r _ _ c hne => by
-    have hr0 : r = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero r
+    have hr0 : r = ⟨0, 𝒞              ⟩ := fin1_eq_zero r
     subst hr0
     have hc : c = ⟨4, (by decide : 4 < 6)⟩ := by
       by_cases h : c = ⟨4, (by decide : 4 < 6)⟩
@@ -3242,7 +3247,7 @@ private def algA2_res1 (K : FieldData) : MinProjRes (algA2 K) ⟨1, by decide⟩
         | ⟨4, _⟩ => exact False.elim (by have hval := congrArg Fin.val hgr.2; cases hval)
         | ⟨5, _⟩ => exact False.elim (by have hval := congrArg Fin.val hgr.1; cases hval)
     | ⟨2, _⟩ =>
-      let x : Fin 1 -> Fin 6 -> K.α := fun _ b => if b = ⟨2, (by decide : 2 < 6)⟩ then y ⟨0, Nat.zero_lt_one⟩ ⟨4, (by decide : 4 < 6)⟩ else K.zero
+      let x : Fin 1 -> Fin 6 -> K.α := fun _ b => if b = ⟨2, (by decide : 2 < 6)⟩ then y ⟨0, 𝒞              ⟩ ⟨4, (by decide : 4 < 6)⟩ else K.zero
       refine ⟨x, fun _ b hne => ?_, ?_⟩
       · have hb : b = ⟨2, (by decide : 2 < 6)⟩ := by
           by_cases h : b = ⟨2, (by decide : 2 < 6)⟩
@@ -3250,15 +3255,15 @@ private def algA2_res1 (K : FieldData) : MinProjRes (algA2 K) ⟨1, by decide⟩
           · exfalso; apply hne; dsimp only [x]; rw [if_neg h]
         rw [hb]; exact ⟨rfl, rfl⟩
       · funext v d0
-        have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v
+        have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v
         subst hv0
         dsimp only [applyProjMap, x]
         rw [fSum, fSum, K.zero_add]
         have hstep : fSum K 6 (fun b => fSum K 6 (fun c =>
-            K.mul (K.mul (if b = ⟨2, (by decide : 2 < 6)⟩ then y ⟨0, Nat.zero_lt_one⟩ ⟨4, (by decide : 4 < 6)⟩ else K.zero)
+            K.mul (K.mul (if b = ⟨2, (by decide : 2 < 6)⟩ then y ⟨0, 𝒞              ⟩ ⟨4, (by decide : 4 < 6)⟩ else K.zero)
                          (if c = ⟨4, (by decide : 4 < 6)⟩ then K.one else K.zero))
                   ((algA2 K).mul b c d0))) =
-            K.mul (y ⟨0, Nat.zero_lt_one⟩ ⟨4, (by decide : 4 < 6)⟩) ((algA2 K).mul ⟨2, (by decide : 2 < 6)⟩ ⟨4, (by decide : 4 < 6)⟩ d0) := by
+            K.mul (y ⟨0, 𝒞              ⟩ ⟨4, (by decide : 4 < 6)⟩) ((algA2 K).mul ⟨2, (by decide : 2 < 6)⟩ ⟨4, (by decide : 4 < 6)⟩ d0) := by
           rw [fSum_eq_single K ⟨2, (by decide : 2 < 6)⟩]
           · rw [if_pos rfl, fSum_eq_single K ⟨4, (by decide : 4 < 6)⟩]
             · rw [if_pos rfl, mul_one]
@@ -3270,45 +3275,45 @@ private def algA2_res1 (K : FieldData) : MinProjRes (algA2 K) ⟨1, by decide⟩
         | ⟨0, _⟩ =>
           rw [show (algA2 K).mul _ _ _ = K.zero from rfl, mul_zero]
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨0, (by decide : 0 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨0, (by decide : 0 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨1, _⟩ =>
           rw [show (algA2 K).mul _ _ _ = K.zero from rfl, mul_zero]
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨1, (by decide : 1 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨1, (by decide : 1 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
         | ⟨2, _⟩ =>
           rw [show (algA2 K).mul _ _ _ = K.zero from rfl, mul_zero]
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨2, (by decide : 2 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨2, (by decide : 2 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨3, _⟩ =>
           rw [show (algA2 K).mul _ _ _ = K.zero from rfl, mul_zero]
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨3, (by decide : 3 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨3, (by decide : 3 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨5, _⟩ =>
           rw [show (algA2 K).mul _ _ _ = K.zero from rfl, mul_zero]
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨5, (by decide : 5 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨5, (by decide : 5 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
   complex := fun r hr => False.elim (by omega)
   exact_mid := fun r hr => False.elim (by omega)
   exact_top := fun r _ k x hx hx0 u b => by
-    have hr0 : r = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero r
+    have hr0 : r = ⟨0, 𝒞              ⟩ := fin1_eq_zero r
     subst hr0
     let _ : DecidableEq K.α := K.decEq
     by_cases h : x u b = K.zero
     · exact h
     · exfalso
-      have hu0 : u = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero u
+      have hu0 : u = ⟨0, 𝒞              ⟩ := fin1_eq_zero u
       subst hu0
-      have hgr := hx ⟨0, Nat.zero_lt_one⟩ b h
+      have hgr := hx ⟨0, 𝒞              ⟩ b h
       have hb2 : b = ⟨2, (by decide : 2 < 6)⟩ := by
         match b with
         | ⟨2, _⟩ => rfl
@@ -3318,21 +3323,21 @@ private def algA2_res1 (K : FieldData) : MinProjRes (algA2 K) ⟨1, by decide⟩
         | ⟨4, _⟩ => exact False.elim (by have hval := congrArg Fin.val hgr.1; cases hval)
         | ⟨5, _⟩ => exact False.elim (by have hval := congrArg Fin.val hgr.1; cases hval)
       subst hb2
-      have hval := congrFun (congrFun hx0 ⟨0, Nat.zero_lt_one⟩) ⟨4, (by decide : 4 < 6)⟩
+      have hval := congrFun (congrFun hx0 ⟨0, 𝒞              ⟩) ⟨4, (by decide : 4 < 6)⟩
       dsimp only [applyProjMap] at hval
       rw [fSum, fSum, K.zero_add] at hval
       have hstep : fSum K 6 (fun b0 => fSum K 6 (fun c =>
-          K.mul (K.mul (x ⟨0, Nat.zero_lt_one⟩ b0) (if c = ⟨4, (by decide : 4 < 6)⟩ then K.one else K.zero))
-                ((algA2 K).mul b0 c ⟨4, (by decide : 4 < 6)⟩))) = x ⟨0, Nat.zero_lt_one⟩ ⟨2, (by decide : 2 < 6)⟩ := by
+          K.mul (K.mul (x ⟨0, 𝒞              ⟩ b0) (if c = ⟨4, (by decide : 4 < 6)⟩ then K.one else K.zero))
+                ((algA2 K).mul b0 c ⟨4, (by decide : 4 < 6)⟩))) = x ⟨0, 𝒞              ⟩ ⟨2, (by decide : 2 < 6)⟩ := by
         rw [fSum_eq_single K ⟨2, (by decide : 2 < 6)⟩]
         · rw [fSum_eq_single K ⟨4, (by decide : 4 < 6)⟩]
           · rw [if_pos rfl, mul_one]; rw [show (algA2 K).mul _ _ _ = K.one from rfl, mul_one]
           · intro c hne; rw [if_neg hne, mul_zero, zero_mul]
         · intro b0 hne; apply fSum_eq_zero_of_all; intro c
-          by_cases hx0b : x ⟨0, Nat.zero_lt_one⟩ b0 = K.zero
+          by_cases hx0b : x ⟨0, 𝒞              ⟩ b0 = K.zero
           · rw [hx0b, zero_mul, zero_mul]
           · exfalso; apply hne
-            have hg := hx ⟨0, Nat.zero_lt_one⟩ b0 hx0b
+            have hg := hx ⟨0, 𝒞              ⟩ b0 hx0b
             match b0 with
             | ⟨2, _⟩ => rfl
             | ⟨0, _⟩ => exact False.elim (by have hval := congrArg Fin.val hg.1; cases hval)
@@ -3355,8 +3360,8 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
     | ⟨1, _⟩, ⟨0, _⟩ => ⟨1, by decide⟩
     | ⟨1, _⟩, ⟨1, _⟩ => ⟨2, by decide⟩
     | ⟨2, _⟩, _ => ⟨2, by decide⟩
-  let diffA2_0 : (r : Fin 2) -> Fin (rkA2_0 ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ->
-      Fin (rkA2_0 ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) -> Fin 6 -> K.α
+  let diffA2_0 : (r : Fin 2) -> Fin (rkA2_0 ⟨r.val, 𝒜                 r.isLt⟩) ->
+      Fin (rkA2_0 ⟨r.val + 1, 𝒢                r.isLt⟩) -> Fin 6 -> K.α
     | ⟨0, _⟩, _, ⟨0, _⟩, c => if c = ⟨3, (by decide : 3 < 6)⟩ then K.one else K.zero
     | ⟨0, _⟩, _, ⟨1, _⟩, c => if c = ⟨5, (by decide : 5 < 6)⟩ then K.one else K.zero
     | ⟨1, _⟩, ⟨0, _⟩, _, c => if c = ⟨4, (by decide : 4 < 6)⟩ then K.one else K.zero
@@ -3364,7 +3369,7 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
   -- Helper evaluation for diffA2_0 0 and diffA2_0 1
   have hd0_eval : ∀ (x : Fin 2 -> Fin 6 -> K.α) (d0 : Fin 6),
       (∀ u b, x u b ≠ K.zero -> (algA2 K).src b = idxA2_0 ⟨1, by decide⟩ u) ->
-      applyProjMap (algA2 K) (diffA2_0 ⟨0, by decide⟩) x ⟨0, Nat.zero_lt_one⟩ d0 =
+      applyProjMap (algA2 K) (diffA2_0 ⟨0, by decide⟩) x ⟨0, 𝒞              ⟩ d0 =
         if d0 = ⟨3, (by decide : 3 < 6)⟩ then x ⟨0, by decide⟩ ⟨1, by decide⟩
         else if d0 = ⟨5, (by decide : 5 < 6)⟩ then x ⟨1, by decide⟩ ⟨2, by decide⟩
         else K.zero := by
@@ -3437,16 +3442,16 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
     | ⟨4, _⟩ => exact K.zero_add _
   have hd1_eval : ∀ (x : Fin 1 -> Fin 6 -> K.α) (v : Fin 2) (d0 : Fin 6),
       applyProjMap (algA2 K) (diffA2_0 ⟨1, by decide⟩) x v d0 =
-        if v = ⟨0, by decide⟩ ∧ d0 = ⟨4, (by decide : 4 < 6)⟩ then x ⟨0, Nat.zero_lt_one⟩ ⟨2, by decide⟩ else K.zero := by
+        if v = ⟨0, by decide⟩ ∧ d0 = ⟨4, (by decide : 4 < 6)⟩ then x ⟨0, 𝒞              ⟩ ⟨2, by decide⟩ else K.zero := by
     intro x v d0
     match v with
     | ⟨0, _⟩ =>
       dsimp only [applyProjMap, diffA2_0]
       rw [fSum, fSum, K.zero_add]
       have h1 : ∀ b : Fin 6, fSum K 6 (fun c =>
-          K.mul (K.mul (x ⟨0, Nat.zero_lt_one⟩ b) (if c = ⟨4, (by decide : 4 < 6)⟩ then K.one else K.zero))
+          K.mul (K.mul (x ⟨0, 𝒞              ⟩ b) (if c = ⟨4, (by decide : 4 < 6)⟩ then K.one else K.zero))
                 ((algA2 K).mul b c d0)) =
-          K.mul (x ⟨0, Nat.zero_lt_one⟩ b) ((algA2 K).mul b ⟨4, (by decide : 4 < 6)⟩ d0) := by
+          K.mul (x ⟨0, 𝒞              ⟩ b) ((algA2 K).mul b ⟨4, (by decide : 4 < 6)⟩ d0) := by
         intro b; rw [fSum_eq_single K ⟨4, (by decide : 4 < 6)⟩]
         · rw [if_pos rfl, mul_one]
         · intro c hne; rw [if_neg hne, mul_zero, zero_mul]
@@ -3478,7 +3483,7 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
     idx := idxA2_0
     rk_zero := rfl
     idx_zero := fun _ => rfl
-    rk_top_pos := Nat.zero_lt_one
+    rk_top_pos := 𝒞              
     diff := diffA2_0
     diff_grading := fun r v u c hne => by
       match r, v, u with
@@ -3510,12 +3515,12 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
       | ⟨0, _⟩ =>
         refine ⟨fun _ _ => K.zero, fun _ _ h => absurd rfl h, ?_⟩
         funext v d0
-        have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v
+        have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v
         subst hv0
         rw [hd0_eval _ _ (fun _ _ h => absurd rfl h)]
-        have hyz : y ⟨0, Nat.zero_lt_one⟩ d0 = K.zero := by
+        have hyz : y ⟨0, 𝒞              ⟩ d0 = K.zero := by
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ d0 = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ d0 = K.zero
           · exact h
           · exfalso; have hg := hy _ _ h
             match d0 with
@@ -3528,7 +3533,7 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
         rw [hyz]; split <;> (try split) <;> rfl
       | ⟨1, _⟩ =>
         let x : Fin 2 -> Fin 6 -> K.α := fun u b =>
-          if u = ⟨0, by decide⟩ ∧ b = ⟨1, (by decide : 1 < 6)⟩ then y ⟨0, Nat.zero_lt_one⟩ ⟨3, (by decide : 3 < 6)⟩ else K.zero
+          if u = ⟨0, by decide⟩ ∧ b = ⟨1, (by decide : 1 < 6)⟩ then y ⟨0, 𝒞              ⟩ ⟨3, (by decide : 3 < 6)⟩ else K.zero
         have hx : InProjComp (algA2 K) 2 (idxA2_0 ⟨1, by decide⟩) ⟨1, by decide⟩ x := by
           intro u b hne
           by_cases h : u = ⟨0, by decide⟩ ∧ b = ⟨1, (by decide : 1 < 6)⟩
@@ -3536,7 +3541,7 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
           · exfalso; apply hne; exact if_neg h
         refine ⟨x, hx, ?_⟩
         funext v d0
-        have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v
+        have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v
         subst hv0
         rw [hd0_eval x d0 (fun u b h => (hx u b h).1)]
         match d0 with
@@ -3546,32 +3551,32 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
           have hu10 : ¬ ((⟨1, by decide⟩ : Fin 2) = ⟨0, by decide⟩ ∧ (⟨2, (by decide : 2 < 6)⟩ : Fin 6) = ⟨1, (by decide : 1 < 6)⟩) := by decide
           rw [if_neg h53, if_pos rfl]; dsimp only [x]; rw [if_neg hu10]
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨5, (by decide : 5 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨5, (by decide : 5 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
         | ⟨0, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨0, (by decide : 0 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨0, (by decide : 0 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
         | ⟨1, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨1, (by decide : 1 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨1, (by decide : 1 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨2, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨2, (by decide : 2 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨2, (by decide : 2 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨4, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨4, (by decide : 4 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨4, (by decide : 4 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
       | ⟨2, _⟩ =>
         let x : Fin 2 -> Fin 6 -> K.α := fun u b =>
-          if u = ⟨1, by decide⟩ ∧ b = ⟨2, (by decide : 2 < 6)⟩ then y ⟨0, Nat.zero_lt_one⟩ ⟨5, (by decide : 5 < 6)⟩ else K.zero
+          if u = ⟨1, by decide⟩ ∧ b = ⟨2, (by decide : 2 < 6)⟩ then y ⟨0, 𝒞              ⟩ ⟨5, (by decide : 5 < 6)⟩ else K.zero
         have hx : InProjComp (algA2 K) 2 (idxA2_0 ⟨1, by decide⟩) ⟨2, by decide⟩ x := by
           intro u b hne
           by_cases h : u = ⟨1, by decide⟩ ∧ b = ⟨2, (by decide : 2 < 6)⟩
@@ -3579,7 +3584,7 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
           · exfalso; apply hne; exact if_neg h
         refine ⟨x, hx, ?_⟩
         funext v d0
-        have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v
+        have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v
         subst hv0
         rw [hd0_eval x d0 (fun u b h => (hx u b h).1)]
         match d0 with
@@ -3590,34 +3595,34 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
           have hu01 : ¬ ((⟨0, by decide⟩ : Fin 2) = ⟨1, by decide⟩ ∧ (⟨1, (by decide : 1 < 6)⟩ : Fin 6) = ⟨2, (by decide : 2 < 6)⟩) := by decide
           rw [if_pos rfl]; dsimp only [x]; rw [if_neg hu01]
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨3, (by decide : 3 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨3, (by decide : 3 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
         | ⟨0, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨0, (by decide : 0 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨0, (by decide : 0 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
         | ⟨1, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨1, (by decide : 1 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨1, (by decide : 1 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨2, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨2, (by decide : 2 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨2, (by decide : 2 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨4, _⟩ =>
           let _ : DecidableEq K.α := K.decEq
-          by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨4, (by decide : 4 < 6)⟩ = K.zero
+          by_cases h : y ⟨0, 𝒞              ⟩ ⟨4, (by decide : 4 < 6)⟩ = K.zero
           · exact h.symm
           · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
     complex := fun r hr k x hx => by
-      have hr0 : r = ⟨0, by decide⟩ := Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ hr)))
+      have hr0 : r = ⟨0, by decide⟩ := Fin.ext (𝓁                      (𝒹                      (𝒹                      hr)))
       subst hr0
       funext v d0
-      have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v
+      have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v
       subst hv0
       rw [hd0_eval _ d0 (fun u b hne => by
         rw [hd1_eval] at hne
@@ -3635,14 +3640,14 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
         · rw [if_pos hc2]
         · rw [if_neg hc2]
     exact_mid := fun r hr k y hy hy0 => by
-      have hr0 : r = ⟨0, by decide⟩ := Fin.ext (Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ (Nat.le_of_succ_le_succ hr)))
+      have hr0 : r = ⟨0, by decide⟩ := Fin.ext (𝓁                      (𝒹                      (𝒹                      hr)))
       subst hr0
       have hy0_3 : y ⟨0, by decide⟩ ⟨1, (by decide : 1 < 6)⟩ = K.zero := by
-        have h := congrFun (congrFun hy0 ⟨0, Nat.zero_lt_one⟩) ⟨3, (by decide : 3 < 6)⟩
+        have h := congrFun (congrFun hy0 ⟨0, 𝒞              ⟩) ⟨3, (by decide : 3 < 6)⟩
         rw [hd0_eval y ⟨3, (by decide : 3 < 6)⟩ (fun u b hb => (hy u b hb).1), if_pos rfl] at h
         exact h
       have hy0_5 : y ⟨1, by decide⟩ ⟨2, (by decide : 2 < 6)⟩ = K.zero := by
-        have h := congrFun (congrFun hy0 ⟨0, Nat.zero_lt_one⟩) ⟨5, (by decide : 5 < 6)⟩
+        have h := congrFun (congrFun hy0 ⟨0, 𝒞              ⟩) ⟨5, (by decide : 5 < 6)⟩
         rw [hd0_eval y ⟨5, (by decide : 5 < 6)⟩ (fun u b hb => (hy u b hb).1),
             if_neg (fun h => by have hval := congrArg Fin.val h; cases hval), if_pos rfl] at h
         exact h
@@ -3755,9 +3760,9 @@ private def algA2_res0 (K : FieldData) : MinProjRes (algA2 K) ⟨0, by decide⟩
       by_cases h : x u b = K.zero
       · exact h
       · exfalso
-        have hu0 : u = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero u
+        have hu0 : u = ⟨0, 𝒞              ⟩ := fin1_eq_zero u
         subst hu0
-        have hg := hx ⟨0, Nat.zero_lt_one⟩ b h
+        have hg := hx ⟨0, 𝒞              ⟩ b h
         have hb2 : b = ⟨2, (by decide : 2 < 6)⟩ := by
           match b with
           | ⟨2, _⟩ => rfl
@@ -3881,20 +3886,20 @@ private theorem part3_proof :
     constructor
     · intro i
       match i with
-      | ⟨0, _⟩ => exact ⟨2, Nat.le_refl 2, ⟨R0⟩⟩
+      | ⟨0, _⟩ => exact ⟨2, 𝒱           2, ⟨R0⟩⟩
       | ⟨1, _⟩ => exact ⟨1, by decide, ⟨R1⟩⟩
       | ⟨2, _⟩ => exact ⟨0, by decide, hpd2⟩
     · exact ⟨⟨0, by decide⟩, ⟨R0⟩⟩
   -- Prove ¬ HasProjDim A2 0 0 and ¬ HasProjDim A2 0 1
   have hno0 : ¬ HasProjDim A2 ⟨0, by decide⟩ 0 := by
     rintro ⟨R⟩
-    let y : Fin (R.rk ⟨0, Nat.zero_lt_one⟩) -> Fin 6 -> K.α := fun _ b => if b = ⟨3, (by decide : 3 < 6)⟩ then K.one else K.zero
-    have hy : InProjComp A2 (R.rk ⟨0, Nat.zero_lt_one⟩) (R.idx ⟨0, Nat.zero_lt_one⟩) ⟨1, by decide⟩ y := by
+    let y : Fin (R.rk ⟨0, 𝒞              ⟩) -> Fin 6 -> K.α := fun _ b => if b = ⟨3, (by decide : 3 < 6)⟩ then K.one else K.zero
+    have hy : InProjComp A2 (R.rk ⟨0, 𝒞              ⟩) (R.idx ⟨0, 𝒞              ⟩) ⟨1, by decide⟩ y := by
       intro u b hne
       have hb : b = ⟨3, (by decide : 3 < 6)⟩ := if h : b = ⟨3, (by decide : 3 < 6)⟩ then h else False.elim (hne (if_neg h))
       rw [hb, R.idx_zero u]; exact ⟨rfl, rfl⟩
     have hy0 : ∀ u, y u (A2.idemp ⟨0, by decide⟩) = K.zero := fun _ => if_neg (by intro h; have hval := congrArg Fin.val h; cases hval)
-    have hzero := R.exact_zero_0 rfl ⟨1, by decide⟩ y hy hy0 ⟨0, by rw [R.rk_zero]; exact Nat.zero_lt_one⟩ ⟨3, (by decide : 3 < 6)⟩
+    have hzero := R.exact_zero_0 rfl ⟨1, by decide⟩ y hy hy0 ⟨0, by rw [R.rk_zero]; exact 𝒞              ⟩ ⟨3, (by decide : 3 < 6)⟩
     dsimp only [y] at hzero
     rw [if_pos rfl] at hzero
     exact K.one_ne_zero hzero
@@ -3915,7 +3920,7 @@ private theorem part3_proof :
             natCount n (fun u => decide (s u = ⟨0, by decide⟩)) = 1 := by
           intro n hn; subst hn; intro s hs
           rw [natCount, natCount]
-          have hs0 : s ⟨0, Nat.zero_lt_one⟩ = ⟨0, by decide⟩ := hs ⟨0, Nat.zero_lt_one⟩
+          have hs0 : s ⟨0, 𝒞              ⟩ = ⟨0, by decide⟩ := hs ⟨0, 𝒞              ⟩
           rw [hs0]; rfl
         exact this _ hrk0 _ R.idx_zero
       rw [h0] at h'; omega
@@ -3948,10 +3953,10 @@ private theorem part3_proof :
       have hb : b = ⟨5, (by decide : 5 < 6)⟩ := if h : b = ⟨5, (by decide : 5 < 6)⟩ then h else False.elim (hne (if_neg h))
       rw [hb, R.idx_zero u]; exact ⟨rfl, rfl⟩
     have hy0 : ∀ u, y u (A2.idemp ⟨0, by decide⟩) = K.zero := fun _ => if_neg (by intro h; have hval := congrArg Fin.val h; cases hval)
-    rcases R.exact_zero_succ Nat.zero_lt_one ⟨2, by decide⟩ y hy hy0 with ⟨x, hx, hxy⟩
-    have hval := congrFun (congrFun hxy ⟨0, by rw [R.rk_zero]; exact Nat.zero_lt_one⟩) ⟨5, (by decide : 5 < 6)⟩
+    rcases R.exact_zero_succ 𝒞               ⟨2, by decide⟩ y hy hy0 with ⟨x, hx, hxy⟩
+    have hval := congrFun (congrFun hxy ⟨0, by rw [R.rk_zero]; exact 𝒞              ⟩) ⟨5, (by decide : 5 < 6)⟩
     dsimp only [y] at hval; rw [if_pos rfl] at hval
-    have hzero : applyProjMap A2 (R.diff ⟨0, Nat.zero_lt_one⟩) x ⟨0, by rw [R.rk_zero]; exact Nat.zero_lt_one⟩ ⟨5, (by decide : 5 < 6)⟩ = K.zero := by
+    have hzero : applyProjMap A2 (R.diff ⟨0, 𝒞              ⟩) x ⟨0, by rw [R.rk_zero]; exact 𝒞              ⟩ ⟨5, (by decide : 5 < 6)⟩ = K.zero := by
       dsimp only [applyProjMap]
       apply fSum_eq_zero_of_all; intro u
       apply fSum_eq_zero_of_all; intro b
@@ -3959,11 +3964,11 @@ private theorem part3_proof :
       let _ : DecidableEq K.α := K.decEq
       by_cases hxb : x u b = K.zero
       · rw [hxb, zero_mul, zero_mul]
-      · by_cases hdc : R.diff ⟨0, Nat.zero_lt_one⟩ ⟨0, by rw [R.rk_zero]; exact Nat.zero_lt_one⟩ u c = K.zero
+      · by_cases hdc : R.diff ⟨0, 𝒞              ⟩ ⟨0, by rw [R.rk_zero]; exact 𝒞              ⟩ u c = K.zero
         · rw [hdc, mul_zero, zero_mul]
         · have hbgr := hx u b hxb
           rw [hall1 u] at hbgr
-          have hcgr := R.diff_grading ⟨0, Nat.zero_lt_one⟩ ⟨0, by rw [R.rk_zero]; exact Nat.zero_lt_one⟩ u c hdc
+          have hcgr := R.diff_grading ⟨0, 𝒞              ⟩ ⟨0, by rw [R.rk_zero]; exact 𝒞              ⟩ u c hdc
           rw [R.idx_zero, hall1 u] at hcgr
           -- b has src=1, tgt=2 => b = 4 (beta); c has src=0, tgt=1 => c = 3 (alpha); mul 4 3 5 = 0!
           have hb4 : b = ⟨4, (by decide : 4 < 6)⟩ := by
@@ -4060,16 +4065,16 @@ private theorem part4_proof :
         IsConnected A ∧
         IsIntMatInv 3 (cartan A) Cinv ∧
         HasGlobalDim A 1 ∧
-        (∃ R : MinProjRes A ⟨0, Nat.zero_lt_succ 2⟩ 1, IsLinearlyResolved w R) ∧
-        colSupport 3 Cinv ⟨0, Nat.zero_lt_succ 2⟩ - 1 = 2 ∧
-        (∀ j : Fin 3, Cinv j ⟨0, Nat.zero_lt_succ 2⟩ ≠ 0 -> w j - w ⟨0, Nat.zero_lt_succ 2⟩ ≤ 1) ∧
-        (∃ j : Fin 3, Cinv j ⟨0, Nat.zero_lt_succ 2⟩ ≠ 0 ∧ w j - w ⟨0, Nat.zero_lt_succ 2⟩ = 1)) ∧
+        (∃ R : MinProjRes A ⟨0, 𝒦                2⟩ 1, IsLinearlyResolved w R) ∧
+        colSupport 3 Cinv ⟨0, 𝒦                2⟩ - 1 = 2 ∧
+        (∀ j : Fin 3, Cinv j ⟨0, 𝒦                2⟩ ≠ 0 -> w j - w ⟨0, 𝒦                2⟩ ≤ 1) ∧
+        (∃ j : Fin 3, Cinv j ⟨0, 𝒦                2⟩ ≠ 0 ∧ w j - w ⟨0, 𝒦                2⟩ = 1)) ∧
       (∃ (ks : KupischSeries 4) (A : BasicAlg K 4) (Cinv : Fin 4 -> Fin 4 -> Int),
         IsConnected A ∧
         cartan A = nakayamaCartan ks ∧
         IsIntMatInv 4 (cartan A) Cinv ∧
         HasGlobalDim A 3 ∧
-        colSupport 4 Cinv ⟨0, Nat.zero_lt_succ 3⟩ - 1 = 3) := by
+        colSupport 4 Cinv ⟨0, 𝒦                3⟩ - 1 = 3) := by
   intro K
   constructor
   · -- Part 4a: Fork quiver
@@ -4152,12 +4157,12 @@ private theorem part4_proof :
       | ⟨0, _⟩, _ => ⟨0, by decide⟩
       | ⟨1, _⟩, ⟨0, _⟩ => ⟨1, by decide⟩
       | ⟨1, _⟩, ⟨1, _⟩ => ⟨2, by decide⟩
-    let diffF : (r : Fin 1) -> Fin (rkF ⟨r.val, Nat.lt_succ_of_lt r.isLt⟩) ->
-        Fin (rkF ⟨r.val + 1, Nat.succ_lt_succ r.isLt⟩) -> Fin 5 -> K.α
+    let diffF : (r : Fin 1) -> Fin (rkF ⟨r.val, 𝒜                 r.isLt⟩) ->
+        Fin (rkF ⟨r.val + 1, 𝒢                r.isLt⟩) -> Fin 5 -> K.α
       | ⟨0, _⟩, _, ⟨0, _⟩, c => if c = ⟨3, (by decide : 3 < 5)⟩ then K.one else K.zero
       | ⟨0, _⟩, _, ⟨1, _⟩, c => if c = ⟨4, (by decide : 4 < 5)⟩ then K.one else K.zero
     have hdf_eval : ∀ (x : Fin 2 -> Fin 5 -> K.α) (d0 : Fin 5),
-        applyProjMap (algFork K) (diffF ⟨0, Nat.zero_lt_one⟩) x ⟨0, Nat.zero_lt_one⟩ d0 =
+        applyProjMap (algFork K) (diffF ⟨0, 𝒞              ⟩) x ⟨0, 𝒞              ⟩ d0 =
           if d0 = ⟨3, (by decide : 3 < 5)⟩ then x ⟨0, by decide⟩ ⟨1, by decide⟩
           else if d0 = ⟨4, (by decide : 4 < 5)⟩ then x ⟨1, by decide⟩ ⟨2, by decide⟩
           else K.zero := by
@@ -4226,7 +4231,7 @@ private theorem part4_proof :
       idx := idxF
       rk_zero := rfl
       idx_zero := fun _ => rfl
-      rk_top_pos := Nat.zero_lt_succ 1
+      rk_top_pos := 𝒦                1
       diff := diffF
       diff_grading := fun r v u c hne => by
         match r, v, u with
@@ -4249,11 +4254,11 @@ private theorem part4_proof :
         match k with
         | ⟨0, _⟩ =>
           refine ⟨fun _ _ => K.zero, fun _ _ h => absurd rfl h, ?_⟩
-          funext v d0; have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v; subst hv0
+          funext v d0; have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v; subst hv0
           rw [hdf_eval]
-          have hyz : y ⟨0, Nat.zero_lt_one⟩ d0 = K.zero := by
+          have hyz : y ⟨0, 𝒞              ⟩ d0 = K.zero := by
             let _ : DecidableEq K.α := K.decEq
-            by_cases h : y ⟨0, Nat.zero_lt_one⟩ d0 = K.zero
+            by_cases h : y ⟨0, 𝒞              ⟩ d0 = K.zero
             · exact h
             · exfalso; have hg := hy _ _ h
               match d0 with
@@ -4265,12 +4270,12 @@ private theorem part4_proof :
           rw [hyz]; split <;> (try split) <;> rfl
         | ⟨1, _⟩ =>
           let x : Fin 2 -> Fin 5 -> K.α := fun u b =>
-            if u = ⟨0, by decide⟩ ∧ b = ⟨1, (by decide : 1 < 5)⟩ then y ⟨0, Nat.zero_lt_one⟩ ⟨3, (by decide : 3 < 5)⟩ else K.zero
+            if u = ⟨0, by decide⟩ ∧ b = ⟨1, (by decide : 1 < 5)⟩ then y ⟨0, 𝒞              ⟩ ⟨3, (by decide : 3 < 5)⟩ else K.zero
           refine ⟨x, fun u b hne => ?_, ?_⟩
           · by_cases h : u = ⟨0, (by decide : 0 < 2)⟩ ∧ b = ⟨1, (by decide : 1 < 5)⟩
             · rw [h.1, h.2]; exact ⟨rfl, rfl⟩
             · exfalso; apply hne; exact if_neg h
-          · funext v d0; have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v; subst hv0
+          · funext v d0; have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v; subst hv0
             rw [hdf_eval]
             match d0 with
             | ⟨3, _⟩ => rw [if_pos rfl]; dsimp only [x]; rw [if_pos ⟨rfl, rfl⟩]
@@ -4279,32 +4284,32 @@ private theorem part4_proof :
               have hu10 : ¬ ((⟨1, by decide⟩ : Fin 2) = ⟨0, by decide⟩ ∧ (⟨2, (by decide : 2 < 5)⟩ : Fin 5) = ⟨1, (by decide : 1 < 5)⟩) := by decide
               rw [if_neg h43, if_pos rfl]; dsimp only [x]; rw [if_neg hu10]
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨4, (by decide : 4 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨4, (by decide : 4 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
             | ⟨0, _⟩ =>
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨0, (by decide : 0 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨0, (by decide : 0 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
             | ⟨1, _⟩ =>
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨1, (by decide : 1 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨1, (by decide : 1 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
             | ⟨2, _⟩ =>
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨2, (by decide : 2 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨2, (by decide : 2 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
         | ⟨2, _⟩ =>
           let x : Fin 2 -> Fin 5 -> K.α := fun u b =>
-            if u = ⟨1, by decide⟩ ∧ b = ⟨2, (by decide : 2 < 5)⟩ then y ⟨0, Nat.zero_lt_one⟩ ⟨4, (by decide : 4 < 5)⟩ else K.zero
+            if u = ⟨1, by decide⟩ ∧ b = ⟨2, (by decide : 2 < 5)⟩ then y ⟨0, 𝒞              ⟩ ⟨4, (by decide : 4 < 5)⟩ else K.zero
           refine ⟨x, fun u b hne => ?_, ?_⟩
           · by_cases h : u = ⟨1, (by decide : 1 < 2)⟩ ∧ b = ⟨2, (by decide : 2 < 5)⟩
             · rw [h.1, h.2]; exact ⟨rfl, rfl⟩
             · exfalso; apply hne; exact if_neg h
-          · funext v d0; have hv0 : v = ⟨0, Nat.zero_lt_one⟩ := fin1_eq_zero v; subst hv0
+          · funext v d0; have hv0 : v = ⟨0, 𝒞              ⟩ := fin1_eq_zero v; subst hv0
             rw [hdf_eval]
             match d0 with
             | ⟨4, _⟩ =>
@@ -4314,28 +4319,28 @@ private theorem part4_proof :
               have hu01 : ¬ ((⟨0, by decide⟩ : Fin 2) = ⟨1, by decide⟩ ∧ (⟨1, (by decide : 1 < 5)⟩ : Fin 5) = ⟨2, (by decide : 2 < 5)⟩) := by decide
               rw [if_pos rfl]; dsimp only [x]; rw [if_neg hu01]
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨3, (by decide : 3 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨3, (by decide : 3 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
             | ⟨0, _⟩ =>
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨0, (by decide : 0 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨0, (by decide : 0 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).2; cases hval)
             | ⟨1, _⟩ =>
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨1, (by decide : 1 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨1, (by decide : 1 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
             | ⟨2, _⟩ =>
               let _ : DecidableEq K.α := K.decEq
-              by_cases h : y ⟨0, Nat.zero_lt_one⟩ ⟨2, (by decide : 2 < 5)⟩ = K.zero
+              by_cases h : y ⟨0, 𝒞              ⟩ ⟨2, (by decide : 2 < 5)⟩ = K.zero
               · exact h.symm
               · exfalso; exact False.elim (by have hval := congrArg Fin.val (hy _ _ h).1; cases hval)
       complex := fun r hr => False.elim (by omega)
       exact_mid := fun r hr => False.elim (by omega)
       exact_top := fun r _ k x hx hx0 u b => by
-        have hr0 : r = ⟨0, Nat.zero_lt_one⟩ := Fin.ext (by omega)
+        have hr0 : r = ⟨0, 𝒞              ⟩ := Fin.ext (by omega)
         subst hr0
         let _ : DecidableEq K.α := K.decEq
         by_cases h : x u b = K.zero
@@ -4344,10 +4349,10 @@ private theorem part4_proof :
           have hg := hx u b h
           match u, b with
           | ⟨0, _⟩, ⟨1, _⟩ =>
-            have hv := congrFun (congrFun hx0 ⟨0, Nat.zero_lt_one⟩) ⟨3, (by decide : 3 < 5)⟩
+            have hv := congrFun (congrFun hx0 ⟨0, 𝒞              ⟩) ⟨3, (by decide : 3 < 5)⟩
             rw [hdf_eval, if_pos rfl] at hv; exact h hv
           | ⟨1, _⟩, ⟨2, _⟩ =>
-            have hv := congrFun (congrFun hx0 ⟨0, Nat.zero_lt_one⟩) ⟨4, (by decide : 4 < 5)⟩
+            have hv := congrFun (congrFun hx0 ⟨0, 𝒞              ⟩) ⟨4, (by decide : 4 < 5)⟩
             rw [hdf_eval, if_neg (fun h => by have hval := congrArg Fin.val h; cases hval), if_pos rfl] at hv
             exact h hv
           | ⟨0, _⟩, ⟨0, _⟩ => exact False.elim (by have hval := congrArg Fin.val hg.1; cases hval)
@@ -4369,7 +4374,7 @@ private theorem part4_proof :
       constructor
       · intro i
         match i with
-        | ⟨0, _⟩ => exact ⟨1, Nat.le_refl 1, ⟨RF⟩⟩
+        | ⟨0, _⟩ => exact ⟨1, 𝒱           1, ⟨RF⟩⟩
         | ⟨1, _⟩ => exact ⟨0, by decide, hpd1⟩
         | ⟨2, _⟩ => exact ⟨0, by decide, hpd2⟩
       · exact ⟨⟨0, by decide⟩, ⟨RF⟩⟩

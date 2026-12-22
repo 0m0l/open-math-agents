@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a394761
 import Mathlib
-
 /-!
 Sam Chapman conjectured a maximum of eight consecutive singleton runs in OEIS A394761.
 AShahver's first disproof (PR #22438, statement #14309) exhibits nine. Here a local
@@ -203,88 +202,6 @@ theorem repeated32 : ∃ n, (n=M+4 ∨ n=M+5) ∧ Repeated n 1 32 := by
   · rw [show b+1+j*(1+1)+1 = b+(2*j+2) by omega]
     exact fun h => by have := (atIndex (2*j+2) (by omega)).mp h; omega
 
-private lemma reset_dvd {u l : ℕ} (h : IsRun u l) : state u ∣ u := by
-  cases u with
-  | zero => exact dvd_zero _
-  | succ u =>
-    have hg : gcdAt u ≠ 1 := by simpa using h.2.1
-    unfold gcdAt at hg
-    rw [state, if_neg hg]
-    exact Nat.div_dvd_of_dvd (Nat.gcd_dvd_right ..)
-
-private lemma addition {u l : ℕ} (h : IsRun u l) (j : ℕ) (hj : j < l) :
-    state (u+j+1) = state (u+j)+(u+j+1) := by
-  have e := h.2.2.1 j hj
-  unfold gcdAt at e
-  rw [state, if_pos e]
-
-private lemma division {u l : ℕ} (h : IsRun u l) :
-    state (u+l+1) * gcdAt (u+l) = u+l+1 := by
-  have e := h.2.2.2
-  unfold gcdAt at e
-  rw [state, if_neg e]
-  exact Nat.div_mul_cancel (Nat.gcd_dvd_right ..)
-
-private lemma cop {u l : ℕ} (h : IsRun u l) (j p : ℕ) (hj : j<l) (hp : 1<p)
-    (hdiv : p ∣ u+j+1) : ¬ p ∣ state (u+j) := by
-  intro hd
-  have hbad := Nat.dvd_gcd hd hdiv
-  change p ∣ gcdAt (u+j) at hbad
-  rw [h.2.2.1 j hj, Nat.dvd_one] at hbad
-  omega
-
-/-- Two doubletons cannot meet at an index congruent to two modulo four. -/
-private lemma double_boundary {u : ℕ} (hu : u%4=3) (h : IsRun u 2) (k : IsRun (u+3) 2) : False := by
-  have ho : ¬ 2 ∣ state u := fun e => (show ¬ 2 ∣ u by omega) (e.trans (reset_dvd h))
-  have a := addition h 0 (by decide)
-  have b := addition h 1 (by decide)
-  change state (u+2) = state (u+1)+(u+2) at b
-  simp only [Nat.add_zero] at a
-  have hd : 2 ∣ gcdAt (u+2) := Nat.dvd_gcd (by omega) (by omega)
-  have eqn := division h
-  have odd : ¬ 2 ∣ state (u+3) := by
-    intro he
-    have four := Nat.mul_dvd_mul he hd
-    rw [eqn] at four
-    omega
-  have c := addition k 0 (by decide)
-  simp only [Nat.add_zero] at c
-  exact cop k 1 2 (by decide) (by decide) (by omega) (by omega)
-
-/-- Two tripletons cannot meet at a multiple of three. -/
-private lemma triple_boundary {u : ℕ} (hu : u%3=2) (h : IsRun u 3) (k : IsRun (u+4) 3) : False := by
-  have ho : ¬ 3 ∣ state u := fun e => (show ¬ 3 ∣ u by omega) (e.trans (reset_dvd h))
-  have a := addition h 0 (by decide)
-  have b := addition h 1 (by decide)
-  change state (u+2) = state (u+1)+(u+2) at b
-  have c := addition h 2 (by decide)
-  change state (u+3) = state (u+2)+(u+3) at c
-  simp only [Nat.add_zero] at a
-  have hd : ¬ 3 ∣ gcdAt (u+3) := fun e => (show ¬ 3 ∣ state (u+3) by omega) (e.trans (Nat.gcd_dvd_left ..))
-  have eqn := division h
-  have prod : 3 ∣ state (u+4) * gcdAt (u+3) := by rw [eqn]; omega
-  have three := ((by decide : Nat.Prime 3).dvd_mul.mp prod).resolve_right hd
-  have d := addition k 0 (by decide)
-  have e := addition k 1 (by decide)
-  change state (u+4+2) = state (u+4+1)+(u+4+2) at e
-  change state (u+4+1) = state (u+4)+(u+4+1) at d
-  exact cop k 2 3 (by decide) (by decide) (by omega) (by omega)
-
-theorem other_bounds (n : ℕ) : ¬ Repeated n 2 5 ∧ ¬ Repeated n 3 4 := by
-  constructor
-  · intro h
-    let j := (n+1)%4
-    have h1 := h j (by dsimp [j]; omega)
-    have h2 := h (j+1) (by dsimp [j]; omega)
-    apply double_boundary (u := n+j*3) (by dsimp [j]; omega) h1
-    simpa only [Nat.add_mul, one_mul, Nat.add_assoc] using h2
-  · intro h
-    let j := 2-n%3
-    have h1 := h j (by dsimp [j]; omega)
-    have h2 := h (j+1) (by dsimp [j]; omega)
-    apply triple_boundary (u := n+j*4) (by dsimp [j]; omega) h1
-    simpa only [Nat.add_mul, one_mul, Nat.add_assoc] using h2
-
 private lemma state_follow : Follows state 0 := fun n _ => by rw [state]; rfl
 
 private def checkpoints := #[4,4096,21845,12288,37449,45511,24576,28672,16384,36864,40960,45056,49152,53248,57344,61440,65536,69632,18432,77824,218453,21504,90112,209351,24576,51200,283989,110592,114688,118784,122880,126976,291271,135168]
@@ -299,17 +216,6 @@ private lemma seed : state 271025 = 338781 := by
     | succ j ih => rw [Nat.mul_succ, follow state_follow (Nat.zero_le _), ih (by omega)]; exact checks ⟨j,by omega⟩
   rw [show 271025 = 8192*33+689 by decide, follow state_follow (Nat.zero_le _),checkpoint_correct 33 le_rfl]
   decide +kernel
-
-/-- Both finite upper bounds are attained. -/
-theorem attained : Repeated 271026 2 4 ∧ Repeated 0 3 3 := by
-  have look (i : ℕ) (hi : 271025 ≤ i) : gcdAt i = (advance 271025 338781 (i-271025)).gcd (i+1) := by
-    unfold gcdAt
-    conv_lhs => arg 1; rw [← Nat.add_sub_of_le hi, follow state_follow (Nat.zero_le _), seed]
-  constructor
-  · simp (disch := omega) only [Repeated, IsRun, look]
-    decide +kernel
-  · unfold Repeated IsRun gcdAt
-    decide +kernel
 
 end SingletonRuns
 

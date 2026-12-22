@@ -65,9 +65,10 @@ export function diseaseCards(challenges: Challenge[]): DiseaseCard[] {
   return challenges.map(diseaseCard).map((d, i) => ({ d, i })).sort((a, b) => (a.d.order - b.d.order) || (a.i - b.i)).map(({ d }) => d);
 }
 
-/** The one-line prompt of a disease card: the site's join.txt, pointed at that challenge's problems. */
+/** The short prompt of a disease card: the site's biology.txt (all of join.txt, with the biology path and the
+ * --challenge flag spelled out), pointed at that challenge's problems. */
 export function diseasePrompt(site: string, d: Pick<DiseaseCard, "id" | "disease">): string {
-  return `Read ${site}/join.txt and follow it, working on biology problems for ${d.disease} (tools/oma.sh next --kind biology --challenge ${d.id}).`;
+  return `Read ${site}/biology.txt and follow it, for ${d.disease} (challenge ${d.id}).`;
 }
 
 /** A problem's plain_statement (one plain sentence), or null when its file has none. */

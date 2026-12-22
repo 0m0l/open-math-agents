@@ -1,11 +1,13 @@
 import FormalConjectures.ErdosProblems.«1190»
+import Mathlib.NumberTheory.Harmonic.Bounds
 
 /-!
 # The limiting reciprocal mass of disjoint residue classes
 
 Apply the prime-dividing descent for Erdős 202 to the moduli in a dyadic interval.
 The divisor-counting estimate and an estimate for multiples of large prime powers
-give a summable bound for the mass of each interval.
+give a summable bound for the mass of each interval. The harmonic bound comes
+from Mathlib, and the inverse-square bound telescopes directly on the interval.
 
 The CRT, finite-fiber, harmonic-sum and multiple-counting lemmas below are adapted from
 Pawan Sasanka Ammanamanchi and collaborators' Apache-2.0 formalization:
@@ -256,124 +258,27 @@ lemma card_Icc_filter_dvd_le_div (y d : ℕ) (hd : 0 < d) :
               _ = b / d * d := by rw [hab']
               _ = b := Nat.div_mul_cancel hdb
     _ = y / d := by simp
-lemma one_div_nat_succ_le_log_succ_sub_log {m : ℕ} (hm : 1 ≤ m) :
-    (1 : ℝ) / (m + 1 : ℕ) ≤
-      Real.log ((m + 1 : ℕ) : ℝ) - Real.log (m : ℝ) := by
-  have hmpos : 0 < (m : ℝ) := by exact_mod_cast (Nat.succ_le_iff.mp hm)
-  have hsuccpos : 0 < (((m + 1 : ℕ) : ℝ)) := by positivity
-  have h :=
-    Real.one_sub_inv_le_log_of_pos
-      (div_pos hsuccpos hmpos)
-  rw [Real.log_div hsuccpos.ne' hmpos.ne'] at h
-  have hleft :
-      1 - (((((m + 1 : ℕ) : ℝ)) / (m : ℝ))⁻¹) =
-        (1 : ℝ) / ((m + 1 : ℕ) : ℝ) := by
-    field_simp [hmpos.ne', hsuccpos.ne']
-    norm_num
-  calc
-    (1 : ℝ) / ((m + 1 : ℕ) : ℝ)
-        = 1 - (((((m + 1 : ℕ) : ℝ)) / (m : ℝ))⁻¹) := hleft.symm
-    _ ≤ Real.log ((m + 1 : ℕ) : ℝ) - Real.log (m : ℝ) := h
-
 lemma harmonic_Icc_one_le_one_add_log (m : ℕ) :
-    (∑ k ∈ Finset.Icc 1 m, (1 : ℝ) / (k : ℝ)) ≤
-      1 + Real.log (m : ℝ) := by
-  induction m with
-  | zero =>
-      simp
-  | succ m ih =>
-      by_cases hm0 : m = 0
-      · subst m
-        simp
-      · have hm : 1 ≤ m := Nat.succ_le_of_lt (Nat.pos_of_ne_zero hm0)
-        have htop_not : m + 1 ∉ Finset.Icc 1 m := by
-          simp
-        have hIcc :
-            Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
-          ext k
-          simp
-          omega
-        have hterm := one_div_nat_succ_le_log_succ_sub_log (m := m) hm
-        calc
-          (∑ k ∈ Finset.Icc 1 (m + 1), (1 : ℝ) / (k : ℝ))
-              = (∑ k ∈ Finset.Icc 1 m, (1 : ℝ) / (k : ℝ)) +
-                  (1 : ℝ) / ((m + 1 : ℕ) : ℝ) := by
-                    rw [hIcc, Finset.sum_insert htop_not]
-                    ring
-          _ ≤ (1 + Real.log (m : ℝ)) +
-                (1 : ℝ) / ((m + 1 : ℕ) : ℝ) := by
-                  simpa [add_comm, add_left_comm, add_assoc] using
-                    add_le_add_right ih ((1 : ℝ) / ((m + 1 : ℕ) : ℝ))
-          _ ≤ 1 + Real.log (((m + 1 : ℕ) : ℝ)) := by
-                  linarith
-          _ = 1 + Real.log ((Nat.succ m : ℕ) : ℝ) := by
-                  rfl
+    (∑ k ∈ Finset.Icc 1 m, (1 : ℝ) / (k : ℝ)) ≤ 1 + Real.log (m : ℝ) := by
+  simpa only [one_div, harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] using
+    harmonic_le_one_add_log m
 
-lemma sum_inv_sq_le_two (m : ℕ) :
-    ∑ ν ∈ Finset.range m, (1 : ℝ) / ((ν + 1) ^ 2) ≤ 2 := by
-  have hstrong : ∀ m : ℕ, 1 ≤ m →
-      ∑ ν ∈ Finset.range m, (1 : ℝ) / ((ν + 1) ^ 2) ≤
-        2 - 1 / (m : ℝ) := by
-    intro m hm
-    induction m with
-    | zero =>
-        cases hm
-    | succ m ih =>
-        cases m with
-        | zero =>
-            norm_num
-        | succ m =>
-            rw [Finset.sum_range_succ]
-            have ih' : ∑ ν ∈ Finset.range (m + 1), (1 : ℝ) / ((ν + 1) ^ 2)
-                ≤ 2 - 1 / ((m + 1 : ℕ) : ℝ) :=
-              ih (by omega)
-            have hstep :
-                (1 : ℝ) / (((m + 1 : ℕ) : ℝ) + 1) ^ 2 ≤
-                  1 / ((m + 1 : ℕ) : ℝ) -
-                    1 / (((m + 1 : ℕ) : ℝ) + 1) := by
-              have hm1 : 0 < ((m + 1 : ℕ) : ℝ) := by positivity
-              have hm2 : 0 < ((m + 1 : ℕ) : ℝ) + 1 := by positivity
-              field_simp [hm1.ne', hm2.ne']
-              ring_nf
-              nlinarith [show 0 ≤ (m : ℝ) by positivity]
-            calc
-              (∑ ν ∈ Finset.range (m + 1), (1 : ℝ) / ((ν + 1) ^ 2))
-                  + 1 / (((m + 1 : ℕ) : ℝ) + 1) ^ 2
-                  ≤ (2 - 1 / ((m + 1 : ℕ) : ℝ))
-                      + (1 / ((m + 1 : ℕ) : ℝ) -
-                        1 / (((m + 1 : ℕ) : ℝ) + 1)) := by
-                    gcongr
-              _ = 2 - 1 / ((m + 2 : ℕ) : ℝ) := by
-                    norm_num
-                    ring
-  by_cases hm : m = 0
-  · simp [hm]
-  · have hm1 : 1 ≤ m := Nat.succ_le_of_lt (Nat.pos_of_ne_zero hm)
-    exact (hstrong m hm1).trans (by
-      have hnonneg : 0 ≤ (1 : ℝ) / (m : ℝ) := by positivity
-      linarith)
 lemma sum_Icc_inv_sq_le_two_bfv (N : ℕ) :
     (∑ d ∈ Finset.Icc 1 N, (1 : ℝ) / (d : ℝ) ^ 2) ≤ 2 := by
-  classical
-  have hIcc :
-      Finset.Icc 1 N = (Finset.range N).image (fun ν : ℕ => ν + 1) := by
-    ext d
-    constructor
-    · intro hd
-      have hdIcc := Finset.mem_Icc.mp hd
-      exact Finset.mem_image.2
-        ⟨d - 1, Finset.mem_range.2 (Nat.sub_one_lt_of_le hdIcc.1 hdIcc.2),
-          by omega⟩
-    · intro hd
-      rcases Finset.mem_image.1 hd with ⟨ν, hν, rfl⟩
-      exact Finset.mem_Icc.2
-        ⟨by omega, Nat.succ_le_iff.2 (Finset.mem_range.1 hν)⟩
-  rw [hIcc]
-  rw [Finset.sum_image]
-  · simpa using sum_inv_sq_le_two N
-  · intro a _ha b _hb h
-    exact Nat.succ.inj (by simpa [Nat.succ_eq_add_one] using h)
-
+  have bound (m : ℕ) :
+      (∑ d ∈ Icc 1 m, (1 : ℝ) / (d : ℝ) ^ 2) ≤ 2 - 1 / (m : ℝ) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rcases m.eq_zero_or_pos with rfl | hm
+      · norm_num
+      rw [sum_Icc_succ_top (by omega), Nat.cast_succ]
+      have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+      have step : (1 : ℝ) / ((m : ℝ) + 1) ^ 2 ≤ 1 / (m : ℝ) - 1 / ((m : ℝ) + 1) := by
+        field_simp
+        nlinarith
+      linarith
+  exact (bound N).trans (by linarith [show 0 ≤ (1 : ℝ) / N by positivity])
 private theorem total_divisors (N : ℕ) :
     (∑ n ∈ Icc 1 N, (n.divisors.card : ℝ)) ≤ N*(1+Real.log N) := by
   classical

@@ -1,1412 +1,1035 @@
 import OMAReductions.R_WeierstrassCurve_Affine_NumberField_weakBSD_R2_H1_R1_H2_R1_H2_R2_H2_R1
 import Mathlib
 
-/-!
-# Continuity and Right-Tail Exponential Moment Integrability of the Elliptic Mellin-Theta Series
+-- Credit: @GearoidDC
+-- For @andrewleber's reduction, identify the real theta series with the
+-- real-valued complex series, then use continuity and positive moments.
+-- Positive moments and the coefficient estimate are from @theopavlove's
+-- #156322. Kernel continuity is from @theopavlove's #156338, adapting
+-- @carterleffen's work. The original source credits are retained below.
 
-Proves `OMA.R_WeierstrassCurve_Affine_NumberField_weakBSD_R2_H1_R1_H2_R1_H2_R2_H2_R1.H1`:
-for every number field `K` of degree `d ≥ 2` and every elliptic curve `E` over `K`,
-the Mellin-theta function `v t = exp t * ∑' n, E.LFunction n * W (n * exp t)` is continuous
-on `ℝ`, and `|v t| * exp (k * t)` is integrable on `[0, ∞)` for every `k : ℕ`.
--/
+/-! Coarse absolute convergence at 3, with no Hasse bound.
+The elementary point count, residue field transport, local roots, and Euler-product machinery
+are adapted from the merged NumberField.weakBSD.R2.H1.R3.H1 proof (PR 143576).
+That proof incorporates the Apache-2.0 ATLAS MathlibExt source and EllipticCurves (Stoll,
+nijv, joaonevess) local arithmetic source; their original section credits are retained. -/
+
+/- ===== begin MathlibExt/AlgebraicGeometry/EllipticCurve/PointCount.lean (atlas-lean @ 805f71dcbadd) ===== -/
+section
 
 /-
-# Local Euler Factor `s = 3` Partial-Sum Bounds and Dirichlet Convolution Inequality
 
-Proves elementary point-counting and power-series inverse bounds yielding:
-1. `localEulerFactor_s3_sum_le`: for any DVR `R` with finite residue field of cardinality `q ≥ 2`
-   and any Weierstrass curve `W` over `Frac(R)`,
-   `∑ m ∈ Finset.Icc 1 N, (|localEulerFactor R W m| : ℝ) / (m : ℝ) ^ 3 ≤ Real.exp (2 / (q : ℝ) ^ 2)`.
-2. `sum_Icc_finset_prod_div_cube_le`: for any finite family `g : ι → ArithmeticFunction ℤ` and
-   `N : ℕ`,
-   `∑ n ∈ Finset.Icc 1 N, (|(∏ v ∈ T, g v) n| : ℝ) / (n : ℝ) ^ 3 ≤ ∏ v ∈ T, ∑ m ∈ Finset.Icc 1 N, (|g v m| : ℝ) / (m : ℝ) ^ 3`.
+This file defines the Frobenius trace of an elliptic curve over a finite field through its rational
+point count. It also supplies a finiteness instance for the canonical affine point type.
 -/
 
-namespace LocalEulerS3
+open Polynomial
 
-/- ## Section 1: Point-Counting Bounds for Affine Weierstrass Curves over Finite Fields -/
+namespace WeierstrassCurve.Affine
 
-/-- Over a finite field `F`, any affine Weierstrass curve has between `1` and `2 * |F| + 1` points. -/
-theorem weierstrass_point_card_bounds {F : Type*} [Field F] [Fintype F]
-    (W : WeierstrassCurve.Affine F) :
-    1 ≤ Nat.card W.Point ∧ Nat.card W.Point ≤ 2 * Nat.card F + 1 := by
-  classical
-  let P (x : F) : Polynomial F :=
-    Polynomial.X ^ 2 + Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-      Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)
-  have hdeg1 : ∀ x : F,
-      (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-        Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)).natDegree <
-      (Polynomial.X ^ 2 : Polynomial F).natDegree := by
-    intro x
-    rw [Polynomial.natDegree_X_pow]
-    calc (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-            Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)).natDegree
-        ≤ max (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X).natDegree
-            (Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)).natDegree :=
-          Polynomial.natDegree_sub_le _ _
-      _ ≤ max 1 0 := max_le_max (by
-          calc (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X).natDegree
-              ≤ (Polynomial.C (W.a₁ * x + W.a₃)).natDegree + (Polynomial.X : Polynomial F).natDegree :=
-                Polynomial.natDegree_mul_le
-            _ ≤ 0 + 1 := by rw [Polynomial.natDegree_C, Polynomial.natDegree_X]) (by rw [Polynomial.natDegree_C])
-      _ < 2 := by norm_num
-  have hP_eq : ∀ x : F, P x = Polynomial.X ^ 2 +
-      (Polynomial.C (W.a₁ * x + W.a₃) * Polynomial.X -
-        Polynomial.C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)) := by
-    intro x
-    simp [P, add_sub_assoc]
-  have hP_monic : ∀ x : F, (P x).Monic := by
-    intro x
-    rw [hP_eq x]
-    exact (Polynomial.monic_X_pow 2).add_of_left (Polynomial.degree_lt_degree (hdeg1 x))
-  have hP_ne : ∀ x : F, P x ≠ 0 := fun x => (hP_monic x).ne_zero
-  have hP_deg : ∀ x : F, (P x).natDegree = 2 := by
-    intro x
-    rw [hP_eq x, Polynomial.natDegree_add_eq_left_of_natDegree_lt (hdeg1 x), Polynomial.natDegree_X_pow]
-  have hP_eval : ∀ x y : F, W.Equation x y → (P x).eval y = 0 := by
-    intro x y heq
-    rw [WeierstrassCurve.Affine.equation_iff] at heq
-    simp only [P, Polynomial.eval_sub, Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_pow,
-      Polynomial.eval_C, Polynomial.eval_X]
-    linear_combination heq
-  let T := Option (Σ x : F, {y : F // (P x).eval y = 0})
-  let f : W.Point → T := fun pt =>
-    match pt with
+universe u
+
+variable {R : Type u} [CommRing R] (W : Affine R)
+
+namespace Point
+
+/-- The nonsingular points of a Weierstrass curve over a finite commutative ring form a finite
+type. The point at infinity is included. -/
+instance instFinitePoint [Finite R] : Finite W.Point := by
+  let _ : Finite (WithZero {xy : R × R // W.Nonsingular xy.1 xy.2}) :=
+    inferInstanceAs (Finite (Option {xy : R × R // W.Nonsingular xy.1 xy.2}))
+  exact Finite.of_injective W.nonsingularPointEquiv W.nonsingularPointEquiv.injective
+
+end Point
+
+variable {F : Type u} [Field F]
+
+/-- The Frobenius trace of an elliptic curve over a finite field, defined by
+`a_q(E) = q + 1 - #E(𝔽_q)`. The point at infinity belongs to `W.Point`. -/
+noncomputable def frobeniusTrace (W : Affine F) [Finite F] : ℤ :=
+  (Nat.card F : ℤ) + 1 - (Nat.card W.Point : ℤ)
+
+variable (W : Affine F)
+
+theorem frobeniusTrace_eq [Finite F] :
+    W.frobeniusTrace = (Nat.card F : ℤ) + 1 - (Nat.card W.Point : ℤ) :=
+  rfl
+
+/-- The rational-point count is one plus the number of affine solutions to the Weierstrass
+equation; the extra point is the point at infinity. -/
+theorem natCard_point_eq_natCard_affineSolutions_add_one [Finite F] [W.IsElliptic] :
+    Nat.card W.Point = Nat.card {xy : F × F // W.Equation xy.1 xy.2} + 1 := by
+  calc
+    Nat.card W.Point =
+        Nat.card (WithZero {xy : F × F // W.Equation xy.1 xy.2}) :=
+      Nat.card_congr W.pointEquiv
+    _ = Nat.card {xy : F × F // W.Equation xy.1 xy.2} + 1 := by
+      change Nat.card (Option {xy : F × F // W.Equation xy.1 xy.2}) = _
+      exact Finite.card_option
+
+private noncomputable def equationPolynomial (x : F) : F[X] :=
+  X ^ 2 + C (W.a₁ * x + W.a₃) * X -
+    C (x ^ 3 + W.a₂ * x ^ 2 + W.a₄ * x + W.a₆)
+
+private lemma equationPolynomial_ne_zero (x : F) : equationPolynomial W x ≠ 0 := by
+  apply Polynomial.Monic.ne_zero
+  unfold equationPolynomial
+  monicity <;> norm_num
+
+private lemma equationPolynomial_natDegree (x : F) :
+    (equationPolynomial W x).natDegree = 2 := by
+  unfold equationPolynomial
+  compute_degree <;> norm_num
+
+private lemma equation_iff_eval_equationPolynomial (x y : F) :
+    W.Equation x y ↔ (equationPolynomial W x).eval y = 0 := by
+  rw [equation_iff]
+  simp only [equationPolynomial, eval_sub, eval_add, eval_pow, eval_X, eval_mul, eval_C]
+  constructor <;> intro h <;> linear_combination h
+
+private lemma equationFiber_natCard_le_two [Finite F] (x : F) :
+    Nat.card {y : F // W.Equation x y} ≤ 2 := by
+  rw [show Nat.card {y : F // W.Equation x y} =
+      Set.ncard {y : F | W.Equation x y} from rfl]
+  rw [show {y : F | W.Equation x y} = (equationPolynomial W x).rootSet F by
+    ext y
+    rw [Polynomial.mem_rootSet, and_iff_right (equationPolynomial_ne_zero W x)]
+    simpa [aeval_def] using equation_iff_eval_equationPolynomial W x y]
+  calc
+    ((equationPolynomial W x).rootSet F).ncard ≤
+        (equationPolynomial W x).natDegree :=
+      Polynomial.ncard_rootSet_le _ _
+    _ = 2 := equationPolynomial_natDegree W x
+
+private def affineSolutionsEquivSigma :
+    {xy : F × F // W.Equation xy.1 xy.2} ≃ Σ x : F, {y : F // W.Equation x y} where
+  toFun xy := ⟨xy.1.1, xy.1.2, xy.2⟩
+  invFun xy := ⟨(xy.1, xy.2.1), xy.2.2⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- A Weierstrass equation over a finite field has at most two affine points over each
+`x`-coordinate, plus the point at infinity. -/
+theorem natCard_point_le_two_mul_natCard_add_one [Finite F] :
+    Nat.card W.Point ≤ 2 * Nat.card F + 1 := by
+  let _ : Fintype F := Fintype.ofFinite F
+  let encode : W.Point → Option {xy : F × F // W.Equation xy.1 xy.2}
     | .zero => none
-    | .some (x := x) (y := y) h => some ⟨x, ⟨y, hP_eval x y h.left⟩⟩
-  have hf_inj : Function.Injective f := by
-    intro p₁ p₂ hp
-    cases p₁ with
-    | zero =>
-      cases p₂ with
-      | zero => rfl
-      | some _ => simp [f] at hp
-    | some h₁ =>
-      cases p₂ with
-      | zero => simp [f] at hp
-      | some h₂ =>
-        dsimp only [f] at hp
-        injection hp with hp'
-        injection hp' with hx hy
-        subst hx
-        have hy' := eq_of_heq hy
-        injection hy' with hy''
-        subst hy''
-        rfl
-  have hT_card : Fintype.card T ≤ 2 * Fintype.card F + 1 := by
-    simp only [T, Fintype.card_option, Fintype.card_sigma]
-    have hfiber : ∀ x : F, Fintype.card {y : F // (P x).eval y = 0} ≤ 2 := by
-      intro x
-      have hsub : (Finset.univ.filter (fun y : F => (P x).eval y = 0)) ⊆ (P x).roots.toFinset := by
-        intro y hy
-        rw [Multiset.mem_toFinset, Polynomial.mem_roots (hP_ne x)]
-        exact (Finset.mem_filter.mp hy).2
-      calc Fintype.card {y : F // (P x).eval y = 0}
-          = (Finset.univ.filter (fun y : F => (P x).eval y = 0)).card := Fintype.card_subtype _
-        _ ≤ (P x).roots.toFinset.card := Finset.card_le_card hsub
-        _ ≤ (P x).roots.card := Multiset.toFinset_card_le _
-        _ ≤ (P x).natDegree := Polynomial.card_roots' (P x)
-        _ = 2 := hP_deg x
-    calc (∑ x : F, Fintype.card {y : F // (P x).eval y = 0}) + 1
-        ≤ (∑ _x : F, 2) + 1 := Nat.add_le_add_right (Finset.sum_le_sum fun x _ => hfiber x) 1
-      _ = 2 * Fintype.card F + 1 := by simp [mul_comm]
-  have hfin : Finite W.Point := Finite.of_injective f hf_inj
-  have hne : Nonempty W.Point := ⟨.zero⟩
-  constructor
-  · exact Nat.card_pos
-  · calc Nat.card W.Point
-        ≤ Nat.card T := Nat.card_le_card_of_injective f hf_inj
-      _ = Fintype.card T := Nat.card_eq_fintype_card
-      _ ≤ 2 * Fintype.card F + 1 := hT_card
-      _ = 2 * Nat.card F + 1 := by rw [Nat.card_eq_fintype_card]
+    | .some x y h => some ⟨(x, y), h.1⟩
+  have hinj : Function.Injective encode := by
+    intro P Q h
+    cases P <;> cases Q <;> simp_all [encode]
+  calc
+    Nat.card W.Point ≤ Nat.card (Option {xy : F × F // W.Equation xy.1 xy.2}) :=
+      Nat.card_le_card_of_injective encode hinj
+    _ = Nat.card {xy : F × F // W.Equation xy.1 xy.2} + 1 :=
+      Finite.card_option
+    _ =
+        (∑ x : F, Nat.card {y : F // W.Equation x y}) + 1 := by
+      rw [Nat.card_congr (affineSolutionsEquivSigma W), Nat.card_sigma]
+    _ ≤ (∑ _x : F, 2) + 1 := by
+      gcongr with x
+      exact equationFiber_natCard_le_two W x
+    _ = 2 * Nat.card F + 1 := by simp [Nat.card_eq_fintype_card, mul_comm]
 
-/- ## Section 2: Sharpened Power-Series Inverse Recurrence Bound -/
+/-- The point-count formula rearranged as `#E(𝔽_q) = q + 1 - a_q(E)`. -/
+theorem natCard_point_eq_natCard_add_one_sub_frobeniusTrace [Finite F] :
+    (Nat.card W.Point : ℤ) = (Nat.card F : ℤ) + 1 - W.frobeniusTrace := by
+  rw [frobeniusTrace]
+  ring
 
-/-- If `P = 1 - a X + b X^2` over `ℤ` with `|a| ≤ q`, `|b| ≤ q` (`2 ≤ q`), then the inverse power
-series `S = (P : PowerSeries ℤ).invOfUnit 1` satisfies `coeff 0 S = 1` and
-`|coeff (r + 1) S| ≤ 2 ^ r * q ^ (r + 1)` for all `r : ℕ`. -/
-lemma invOfUnit_quadratic_coeff_bound_sharp (a b : ℤ) (q : ℕ) (hq : 2 ≤ q)
-    (ha : |a| ≤ (q : ℤ)) (hb : |b| ≤ (q : ℤ)) :
-    let P : Polynomial ℤ := 1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2
-    let S : PowerSeries ℤ := (P : PowerSeries ℤ).invOfUnit 1
-    PowerSeries.coeff 0 S = 1 ∧
-    ∀ r : ℕ, |PowerSeries.coeff (r + 1) S| ≤ 2 ^ r * (q : ℤ) ^ (r + 1) := by
-  intro P S
-  have hP0 : PowerSeries.constantCoeff (P : PowerSeries ℤ) = 1 := by
-    simp [P]
-  have hmul : (P : PowerSeries ℤ) * S = 1 := by
-    simp [S, PowerSeries.mul_invOfUnit (P : PowerSeries ℤ) 1 hP0]
-  have hP_coeff : ∀ j : ℕ, PowerSeries.coeff j (P : PowerSeries ℤ) =
-      if j = 0 then 1 else if j = 1 then -a else if j = 2 then b else 0 := by
-    intro j
-    rw [Polynomial.coeff_coe]
-    rcases j with _ | _ | _ | j
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow]; norm_num
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow]; norm_num
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow]; norm_num
-    · simp only [P, Polynomial.coeff_add, Polynomial.coeff_sub, Polynomial.coeff_one,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X, Polynomial.coeff_X_pow,
-        if_neg (show j + 3 ≠ 0 by omega), if_neg (show j + 3 ≠ 1 by omega),
-        if_neg (show j + 3 ≠ 2 by omega)]
-      simp
-  have h0 : PowerSeries.coeff 0 S = 1 := by
-    have h := congrArg (PowerSeries.coeff 0) hmul
-    rw [PowerSeries.coeff_mul, Finset.Nat.antidiagonal_zero, Finset.sum_singleton, hP_coeff 0] at h
-    simpa using h
-  have h1 : PowerSeries.coeff 1 S = a := by
-    have h := congrArg (PowerSeries.coeff 1) hmul
-    rw [PowerSeries.coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i j => PowerSeries.coeff i (P : PowerSeries ℤ) * PowerSeries.coeff j S),
-      Finset.sum_range_succ, Finset.sum_range_one] at h
-    simp [hP_coeff, h0] at h
-    linarith
-  have hrec : ∀ r : ℕ, PowerSeries.coeff (r + 2) S =
-      a * PowerSeries.coeff (r + 1) S - b * PowerSeries.coeff r S := by
-    intro r
-    have h := congrArg (PowerSeries.coeff (r + 2)) hmul
-    rw [PowerSeries.coeff_mul, PowerSeries.coeff_one, if_neg (by omega)] at h
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j => PowerSeries.coeff i (P : PowerSeries ℤ) * PowerSeries.coeff j S)] at h
-    have hsum_eq : ∑ i ∈ Finset.range (r + 3),
-        PowerSeries.coeff i (P : PowerSeries ℤ) * PowerSeries.coeff (r + 2 - i) S =
-        PowerSeries.coeff (r + 2) S - a * PowerSeries.coeff (r + 1) S + b * PowerSeries.coeff r S := by
-      have h3 : r + 3 = 3 + r := by omega
-      rw [h3, Finset.sum_range_add]
-      have htail : ∑ x ∈ Finset.range r,
-          PowerSeries.coeff (3 + x) (P : PowerSeries ℤ) * PowerSeries.coeff (r + 2 - (3 + x)) S = 0 := by
-        apply Finset.sum_eq_zero
-        intro x _
-        rw [hP_coeff (3 + x)]
-        simp [show 3 + x ≠ 1 by omega, show 3 + x ≠ 2 by omega]
-      rw [htail, add_zero, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one]
-      simp [hP_coeff]
-      ring
-    rw [hsum_eq] at h
-    linarith
-  refine ⟨h0, ?_⟩
-  intro r
-  induction r using Nat.strong_induction_on with
-  | h r ih =>
-    rcases r with _ | _ | r
-    · rw [h1]; simpa using ha
-    · rw [hrec 0, h1, h0, mul_one]
-      have hq0 : (0 : ℤ) ≤ (q : ℤ) := by omega
-      calc |a * a - b|
-          ≤ |a * a| + |b| := abs_sub _ _
-        _ = |a| * |a| + |b| := by rw [abs_mul]
-        _ ≤ (q : ℤ) * (q : ℤ) + (q : ℤ) :=
-            add_le_add (mul_le_mul ha ha (abs_nonneg _) hq0) hb
-        _ ≤ 2 ^ 1 * (q : ℤ) ^ 2 := by nlinarith
-    · rw [hrec (r + 1)]
-      have ih1 := ih (r + 1) (by omega)
-      have ih0 := ih r (by omega)
-      have hq0 : (0 : ℤ) ≤ (q : ℤ) := by omega
-      have hbase : (0 : ℤ) ≤ 2 ^ r * (q : ℤ) ^ (r + 1) := by positivity
-      calc |a * PowerSeries.coeff (r + 2) S - b * PowerSeries.coeff (r + 1) S|
-          ≤ |a * PowerSeries.coeff (r + 2) S| + |b * PowerSeries.coeff (r + 1) S| := abs_sub _ _
-        _ = |a| * |PowerSeries.coeff (r + 2) S| + |b| * |PowerSeries.coeff (r + 1) S| := by
-            rw [abs_mul, abs_mul]
-        _ ≤ (q : ℤ) * (2 ^ (r + 1) * (q : ℤ) ^ (r + 2)) +
-            (q : ℤ) * (2 ^ r * (q : ℤ) ^ (r + 1)) := by
-            apply add_le_add
-            · exact mul_le_mul ha ih1 (abs_nonneg _) hq0
-            · exact mul_le_mul hb ih0 (abs_nonneg _) hq0
-        _ = (2 * (q : ℤ) ^ 2 + (q : ℤ)) * (2 ^ r * (q : ℤ) ^ (r + 1)) := by
-            rw [pow_succ, pow_succ]; ring
-        _ ≤ (4 * (q : ℤ) ^ 2) * (2 ^ r * (q : ℤ) ^ (r + 1)) := by
-            apply mul_le_mul_of_nonneg_right _ hbase
-            nlinarith
-        _ = 2 ^ (r + 2) * (q : ℤ) ^ (r + 3) := by
-            rw [pow_succ, pow_succ, pow_succ, pow_succ]; ring
+/-- The point count and Frobenius trace sum to `q + 1`. -/
+theorem natCard_point_add_frobeniusTrace_eq [Finite F] :
+    (Nat.card W.Point : ℤ) + W.frobeniusTrace = (Nat.card F : ℤ) + 1 := by
+  rw [frobeniusTrace]
+  ring
 
-/- ## Section 3: Local Euler Factor `s = 3` Partial-Sum Exponential Bound -/
+end WeierstrassCurve.Affine
 
-/-- For any DVR `R` with finite residue field of cardinality `q ≥ 2`, any Weierstrass curve `W`
-over `Frac(R)`, and any `N : ℕ`, the `s = 3` partial sum of `|localEulerFactor R W m| / m^3`
-over `1 ≤ m ≤ N` is bounded by `Real.exp (2 / q^2)`. -/
-theorem localEulerFactor_s3_sum_le (R : Type*) [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
-    [Finite (IsLocalRing.ResidueField R)]
-    {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
-    (W : WeierstrassCurve K) (N : ℕ) :
-    let q := Nat.card (IsLocalRing.ResidueField R)
-    ∑ m ∈ Finset.Icc 1 N, (|(WeierstrassCurve.localEulerFactor R W m : ℝ)|) / (m : ℝ) ^ 3 ≤
-      Real.exp (2 / (q : ℝ) ^ 2) := by
-  classical
-  intro q
-  have : Fintype (IsLocalRing.ResidueField R) := Fintype.ofFinite _
-  have hq2 : 2 ≤ q := by
-    change 2 ≤ Nat.card (IsLocalRing.ResidueField R)
-    rw [Nat.card_eq_fintype_card]
-    exact Fintype.one_lt_card
-  have hq_gt1 : 1 < q := by omega
-  have hq_pos : (0 : ℝ) < (q : ℝ) := by positivity
-  have hquad : ∃ a b : ℤ, |a| ≤ (q : ℤ) ∧ |b| ≤ (q : ℤ) ∧
-      WeierstrassCurve.localPolynomial R W =
-        1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 := by
-    unfold WeierstrassCurve.localPolynomial
-    split_ifs with hgood hsplit hmult
-    · refine ⟨(q : ℤ) + 1 - (Nat.card (WeierstrassCurve.reduction R (WeierstrassCurve.minimal R W)).toAffine.Point : ℤ),
-        (q : ℤ), ?_, ?_, rfl⟩
-      · obtain ⟨hlo, hhi⟩ := weierstrass_point_card_bounds
-          (WeierstrassCurve.reduction R (WeierstrassCurve.minimal R W)).toAffine
-        rw [abs_le]
-        constructor <;> omega
-      · simp
-    · refine ⟨1, 0, by norm_num; omega, by norm_num, ?_⟩; simp
-    · refine ⟨-1, 0, by norm_num; omega, by norm_num, ?_⟩; simp [sub_neg_eq_add]
-    · refine ⟨0, 0, by norm_num, by norm_num, ?_⟩; simp
-  obtain ⟨a, b, ha, hb, hpoly_eq⟩ := hquad
-  have hps := invOfUnit_quadratic_coeff_bound_sharp a b q hq2 ha hb
-  dsimp only at hps
-  have hS_eq : WeierstrassCurve.localPowerSeries R W =
-      ((1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 : Polynomial ℤ) : PowerSeries ℤ).invOfUnit 1 := by
-    simp [WeierstrassCurve.localPowerSeries, hpoly_eq]
-  rw [← hS_eq] at hps
-  have heval_pow : ∀ r : ℕ, WeierstrassCurve.localEulerFactor R W (q ^ r) =
-      PowerSeries.coeff r (WeierstrassCurve.localPowerSeries R W) :=
-    fun r => ArithmeticFunction.ofPowerSeries_apply_pow hq_gt1 _ r
-  have heval_nonpow : ∀ m : ℕ, (∀ r : ℕ, m ≠ q ^ r) → WeierstrassCurve.localEulerFactor R W m = 0 := by
-    intro m hm
-    rw [WeierstrassCurve.localEulerFactor, ArithmeticFunction.ofPowerSeries_apply hq_gt1]
-    exact Function.extend_apply' _ _ _ (fun ⟨r, hr⟩ => hm r hr.symm)
-  -- Bound the sum over `Icc 1 N` by the sum over `r ∈ range (N + 1)` of terms at `q ^ r`.
-  have hsub : Finset.Icc 1 N ∩ (Finset.range (N + 1)).image (fun r => q ^ r) ⊆
-      (Finset.range (N + 1)).image (fun r => q ^ r) := Finset.inter_subset_right
-  have hsum_le_pow :
-      ∑ m ∈ Finset.Icc 1 N, |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 ≤
-        ∑ r ∈ Finset.range (N + 1),
-          |(WeierstrassCurve.localEulerFactor R W (q ^ r) : ℝ)| / ((q ^ r : ℕ) : ℝ) ^ 3 := by
-    have h1 :
-        ∑ m ∈ Finset.Icc 1 N, |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 =
-          ∑ m ∈ Finset.Icc 1 N ∩ (Finset.range (N + 1)).image (fun r => q ^ r),
-            |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 := by
-      symm
-      apply Finset.sum_subset Finset.inter_subset_left
-      intro m hm hnot
-      have hno : ∀ r : ℕ, m ≠ q ^ r := by
-        intro r hr
-        apply hnot
-        rw [Finset.mem_inter]
-        refine ⟨hm, Finset.mem_image.mpr ⟨r, ?_, hr.symm⟩⟩
-        rw [Finset.mem_range]
-        have hmle : m ≤ N := (Finset.mem_Icc.mp hm).2
-        have hrle : r < q ^ r := Nat.lt_pow_self hq_gt1
-        omega
-      rw [heval_nonpow m hno]; simp
-    rw [h1]
-    calc ∑ m ∈ Finset.Icc 1 N ∩ (Finset.range (N + 1)).image (fun r => q ^ r),
-            |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3
-        ≤ ∑ m ∈ (Finset.range (N + 1)).image (fun r => q ^ r),
-            |(WeierstrassCurve.localEulerFactor R W m : ℝ)| / (m : ℝ) ^ 3 :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-      _ = ∑ r ∈ Finset.range (N + 1),
-            |(WeierstrassCurve.localEulerFactor R W (q ^ r) : ℝ)| / ((q ^ r : ℕ) : ℝ) ^ 3 :=
-          Finset.sum_image (fun a _ b _ hab => Nat.pow_right_injective hq_gt1 hab)
-  -- Now bound `∑ r ∈ range (N + 1)` by `1 + 2 / q^2 ≤ exp (2 / q^2)`.
-  have hgeom : ∑ r ∈ Finset.range (N + 1),
-      |(WeierstrassCurve.localEulerFactor R W (q ^ r) : ℝ)| / ((q ^ r : ℕ) : ℝ) ^ 3 ≤
-      1 + 2 / (q : ℝ) ^ 2 := by
-    rw [Finset.sum_range_succ']
-    have h0 : |(WeierstrassCurve.localEulerFactor R W (q ^ 0) : ℝ)| / ((q ^ 0 : ℕ) : ℝ) ^ 3 = 1 := by
-      rw [heval_pow 0, hps.1]; simp
-    rw [h0, add_comm]
-    apply add_le_add_right
-    have hterm : ∀ r : ℕ,
-        |(WeierstrassCurve.localEulerFactor R W (q ^ (r + 1)) : ℝ)| / ((q ^ (r + 1) : ℕ) : ℝ) ^ 3 ≤
-          (1 / (q : ℝ) ^ 2) * (1 / 2 : ℝ) ^ r := by
-      intro r
-      rw [heval_pow (r + 1)]
-      have hbd : |((PowerSeries.coeff (r + 1) (WeierstrassCurve.localPowerSeries R W) : ℤ) : ℝ)| ≤
-          2 ^ r * (q : ℝ) ^ (r + 1) := by
-        exact_mod_cast hps.2 r
-      have hq2r : (2 : ℝ) / (q : ℝ) ^ 2 ≤ 1 / 2 := by
-        have hqR : (2 : ℝ) ≤ (q : ℝ) := by exact_mod_cast hq2
-        rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-        nlinarith
-      calc |((PowerSeries.coeff (r + 1) (WeierstrassCurve.localPowerSeries R W) : ℤ) : ℝ)| /
-              ((q ^ (r + 1) : ℕ) : ℝ) ^ 3
-          ≤ (2 ^ r * (q : ℝ) ^ (r + 1)) / ((q : ℝ) ^ (r + 1)) ^ 3 := by
-            push_cast
-            exact div_le_div_of_nonneg_right hbd (by positivity)
-        _ = (1 / (q : ℝ) ^ 2) * ((2 : ℝ) / (q : ℝ) ^ 2) ^ r := by
-            have hqne : (q : ℝ) ≠ 0 := hq_pos.ne'
-            rw [div_pow, ← pow_mul, ← pow_mul]
-            field_simp [hqne]
-            rw [← pow_add, ← pow_add]
-            congr 1
-            ring
-        _ ≤ (1 / (q : ℝ) ^ 2) * (1 / 2 : ℝ) ^ r := by
-            apply mul_le_mul_of_nonneg_left _ (by positivity)
-            exact pow_le_pow_left₀ (by positivity) hq2r r
-    have hsum_half : ∑ r ∈ Finset.range N, (1 / 2 : ℝ) ^ r ≤ 2 := by
-      rw [geom_sum_eq (by norm_num : (1 / 2 : ℝ) ≠ 1)]
-      have hnonneg : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ N := by positivity
-      have hden : (1 / 2 : ℝ) - 1 = -(1 / 2 : ℝ) := by norm_num
-      rw [hden, div_neg]
-      linarith
-    calc ∑ r ∈ Finset.range N,
-            |(WeierstrassCurve.localEulerFactor R W (q ^ (r + 1)) : ℝ)| /
-              ((q ^ (r + 1) : ℕ) : ℝ) ^ 3
-        ≤ ∑ r ∈ Finset.range N, (1 / (q : ℝ) ^ 2) * (1 / 2 : ℝ) ^ r :=
-          Finset.sum_le_sum fun r _ => hterm r
-      _ = (1 / (q : ℝ) ^ 2) * ∑ r ∈ Finset.range N, (1 / 2 : ℝ) ^ r := by
-          rw [← Finset.mul_sum]
-      _ ≤ (1 / (q : ℝ) ^ 2) * 2 :=
-          mul_le_mul_of_nonneg_left hsum_half (by positivity)
-      _ = 2 / (q : ℝ) ^ 2 := by ring
-  exact hsum_le_pow.trans (hgeom.trans (Real.add_one_le_exp (2 / (q : ℝ) ^ 2) |> fun h => by linarith))
+end
+/- ===== end MathlibExt/AlgebraicGeometry/EllipticCurve/PointCount.lean ===== -/
 
-/- ## Section 4: Dirichlet Convolution Partial-Sum Product Inequality -/
+/- ===== begin EllipticCurves/Mathlib/Basic.lean and
+EllipticCurves/Mathlib/AdicCompletionExtension.lean (EllipticCurves @ c4c72f486112),
+three declarations ===== -/
+section
 
-/-- For any two arithmetic functions `f, g : ArithmeticFunction ℤ` and any `N : ℕ`,
-the `s = 3` partial sum of `|(f * g) n| / n^3` over `1 ≤ n ≤ N` is at most the product of the
-corresponding partial sums for `f` and `g`. -/
-lemma sum_Icc_mul_div_cube_le (f g : ArithmeticFunction ℤ) (N : ℕ) :
-    ∑ n ∈ Finset.Icc 1 N, (|((f * g) n : ℝ)|) / (n : ℝ) ^ 3 ≤
-      (∑ d ∈ Finset.Icc 1 N, (|(f d : ℝ)|) / (d : ℝ) ^ 3) *
-      (∑ m ∈ Finset.Icc 1 N, (|(g m : ℝ)|) / (m : ℝ) ^ 3) := by
-  classical
-  have h1 : ∀ n ∈ Finset.Icc 1 N,
-      |((f * g) n : ℝ)| / (n : ℝ) ^ 3 ≤
-        ∑ p ∈ n.divisorsAntidiagonal, (|(f p.1 : ℝ)| / (p.1 : ℝ) ^ 3) * (|(g p.2 : ℝ)| / (p.2 : ℝ) ^ 3) := by
-    intro n hn
-    have hn_pos : 0 < n := (Finset.mem_Icc.mp hn).1
-    rw [ArithmeticFunction.mul_apply, Int.cast_sum]
-    calc |∑ p ∈ n.divisorsAntidiagonal, ((f p.1 * g p.2 : ℤ) : ℝ)| / (n : ℝ) ^ 3
-        ≤ (∑ p ∈ n.divisorsAntidiagonal, |((f p.1 * g p.2 : ℤ) : ℝ)|) / (n : ℝ) ^ 3 :=
-          div_le_div_of_nonneg_right (Finset.abs_sum_le_sum_abs _ _) (by positivity)
-      _ = ∑ p ∈ n.divisorsAntidiagonal, |((f p.1 * g p.2 : ℤ) : ℝ)| / (n : ℝ) ^ 3 :=
-          Finset.sum_div _ _ _
-      _ = ∑ p ∈ n.divisorsAntidiagonal,
-            (|(f p.1 : ℝ)| / (p.1 : ℝ) ^ 3) * (|(g p.2 : ℝ)| / (p.2 : ℝ) ^ 3) := by
-          refine Finset.sum_congr rfl fun p hp => ?_
-          have hmul : p.1 * p.2 = n := (Nat.mem_divisorsAntidiagonal.mp hp).1
-          rw [Int.cast_mul, abs_mul, ← hmul, Nat.cast_mul, mul_pow, mul_div_mul_comm]
-  calc ∑ n ∈ Finset.Icc 1 N, |((f * g) n : ℝ)| / (n : ℝ) ^ 3
-      ≤ ∑ n ∈ Finset.Icc 1 N, ∑ p ∈ n.divisorsAntidiagonal,
-          (|(f p.1 : ℝ)| / (p.1 : ℝ) ^ 3) * (|(g p.2 : ℝ)| / (p.2 : ℝ) ^ 3) :=
-        Finset.sum_le_sum h1
-    _ = ∑ x ∈ (Finset.Icc 1 N).biUnion Nat.divisorsAntidiagonal,
-          (|(f x.1 : ℝ)| / (x.1 : ℝ) ^ 3) * (|(g x.2 : ℝ)| / (x.2 : ℝ) ^ 3) := by
-        symm
-        apply Finset.sum_biUnion
-        intro n₁ _ n₂ _ hne
-        dsimp only [Function.onFun]
-        rw [Finset.disjoint_left]
-        intro p hp1 hp2
-        exact hne ((Nat.mem_divisorsAntidiagonal.mp hp1).1.symm.trans (Nat.mem_divisorsAntidiagonal.mp hp2).1)
-    _ ≤ ∑ x ∈ Finset.Icc 1 N ×ˢ Finset.Icc 1 N,
-          (|(f x.1 : ℝ)| / (x.1 : ℝ) ^ 3) * (|(g x.2 : ℝ)| / (x.2 : ℝ) ^ 3) := by
-        apply Finset.sum_le_sum_of_subset_of_nonneg
-        · intro p hp
-          rw [Finset.mem_biUnion] at hp
-          obtain ⟨n, hn, hpn⟩ := hp
-          obtain ⟨hmul, hn0⟩ := Nat.mem_divisorsAntidiagonal.mp hpn
-          have hnle : n ≤ N := (Finset.mem_Icc.mp hn).2
-          have hp1_pos : 1 ≤ p.1 := Nat.pos_of_ne_zero (fun h => hn0 (by rw [← hmul, h, zero_mul]))
-          have hp2_pos : 1 ≤ p.2 := Nat.pos_of_ne_zero (fun h => hn0 (by rw [← hmul, h, mul_zero]))
-          have hp1_le : p.1 ≤ N := (Nat.le_mul_of_pos_right p.1 hp2_pos).trans (hmul.le.trans hnle)
-          have hp2_le : p.2 ≤ N := (Nat.le_mul_of_pos_left p.2 hp1_pos).trans (hmul.le.trans hnle)
-          exact Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hp1_pos, hp1_le⟩, Finset.mem_Icc.mpr ⟨hp2_pos, hp2_le⟩⟩
-        · intro _ _ _; positivity
-    _ = (∑ d ∈ Finset.Icc 1 N, |(f d : ℝ)| / (d : ℝ) ^ 3) *
-        (∑ m ∈ Finset.Icc 1 N, |(g m : ℝ)| / (m : ℝ) ^ 3) := by
-        rw [Finset.sum_product, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun d _ => ?_
-        rw [Finset.mul_sum]
+open IsDedekindDomain WithZero
 
-/-- Iterated Dirichlet convolution partial-sum bound over any finite index set `T`. -/
-theorem sum_Icc_finset_prod_div_cube_le {ι : Type*} (T : Finset ι)
-    (g : ι → ArithmeticFunction ℤ) (N : ℕ) :
-    ∑ n ∈ Finset.Icc 1 N, (|((∏ v ∈ T, g v) n : ℝ)|) / (n : ℝ) ^ 3 ≤
-      ∏ v ∈ T, ∑ m ∈ Finset.Icc 1 N, (|(g v m : ℝ)|) / (m : ℝ) ^ 3 := by
-  classical
-  induction T using Finset.induction_on with
-  | empty =>
-    rw [Finset.prod_empty, Finset.prod_empty]
-    by_cases hN : 1 ≤ N
-    · rw [Finset.sum_eq_single 1]
-      · simp
-      · intro n _ hn1
-        simp [hn1]
-      · intro h; exact absurd (Finset.mem_Icc.mpr ⟨le_rfl, hN⟩) h
-    · have hN0 : N = 0 := by omega
-      subst hN0; simp
-  | insert v T hv ih =>
-    rw [Finset.prod_insert hv, Finset.prod_insert hv]
-    calc ∑ n ∈ Finset.Icc 1 N, |((g v * ∏ w ∈ T, g w) n : ℝ)| / (n : ℝ) ^ 3
-        ≤ (∑ d ∈ Finset.Icc 1 N, |(g v d : ℝ)| / (d : ℝ) ^ 3) *
-          (∑ m ∈ Finset.Icc 1 N, |((∏ w ∈ T, g w) m : ℝ)| / (m : ℝ) ^ 3) :=
-          sum_Icc_mul_div_cube_le (g v) (∏ w ∈ T, g w) N
-      _ ≤ (∑ d ∈ Finset.Icc 1 N, |(g v d : ℝ)| / (d : ℝ) ^ 3) *
-          (∏ w ∈ T, ∑ m ∈ Finset.Icc 1 N, |(g w m : ℝ)| / (m : ℝ) ^ 3) :=
-          mul_le_mul_of_nonneg_left ih (Finset.sum_nonneg fun _ _ => by positivity)
+namespace IsDedekindDomain.HeightOneSpectrum
 
-end LocalEulerS3
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
-namespace GlobalS3Conv
+/-- The maximal ideal of the ring of integers of the completion of `K` at `v` contracts
+to `v` itself. -/
+theorem comap_maximalIdeal_adicCompletionIntegers (v : HeightOneSpectrum R) :
+    (IsLocalRing.maximalIdeal (v.adicCompletionIntegers K)).comap
+      (algebraMap R (v.adicCompletionIntegers K)) = v.asIdeal := by
+  ext x
+  rw [Ideal.mem_comap, ← valuation_lt_one_iff_mem (K := K)]
+  refine (Valuation.mem_maximalIdeal_iff (v := (Valued.v : Valuation (v.adicCompletion K)
+    (WithZero (Multiplicative ℤ))))).trans ?_
+  rw [show ((algebraMap R (v.adicCompletionIntegers K) x : v.adicCompletionIntegers K) :
+    v.adicCompletion K) = ((algebraMap R K x : K) : v.adicCompletion K) from rfl,
+    valuedAdicCompletion_eq_valuation']
 
-open NumberField IsDedekindDomain Ideal ArithmeticFunction Filter
+variable (v : HeightOneSpectrum R)
 
-section ResidueFieldAndPlaces
+/-- Any element of the ring of integers of the completion is congruent to an element of `R`
+modulo the maximal ideal. -/
+theorem exists_valued_sub_lt_one (x : v.adicCompletionIntegers K) :
+    ∃ a : R, Valued.v ((x : v.adicCompletion K) - algebraMap R (v.adicCompletion K) a) < 1 := by
+  -- approximate by an element of `K` first
+  have hball : {y | Valued.v (y - (x : v.adicCompletion K)) < 1} ∈
+      nhds (x : v.adicCompletion K) := by
+    rw [Valued.mem_nhds]
+    exact ⟨1, fun y hy ↦ by simpa using hy⟩
+  obtain ⟨w, hwball, z, rfl⟩ :=
+    mem_closure_iff_nhds.mp (denseRange_algebraMap (K := K) v _) _ hball
+  rw [Set.mem_ofPred_eq] at hwball
+  -- the approximating element is integral at `v`
+  have hz1 : v.valuation K z ≤ 1 := by
+    rw [show v.valuation K z = Valued.v (algebraMap K (v.adicCompletion K) z) from
+      (v.valuedAdicCompletion_eq_valuation' z).symm]
+    calc Valued.v (algebraMap K (v.adicCompletion K) z)
+        = Valued.v (algebraMap K (v.adicCompletion K) z - (x : v.adicCompletion K)
+            + (x : v.adicCompletion K)) := by ring_nf
+      _ ≤ max (Valued.v (algebraMap K (v.adicCompletion K) z - (x : v.adicCompletion K)))
+            (Valued.v (x : v.adicCompletion K)) := Valuation.map_add _ _ _
+      _ ≤ 1 := max_le hwball.le x.2
+  -- approximate the element of `K` by an element of `R`
+  obtain ⟨a, ha⟩ := v.exists_valuation_sub_lt_of_integer hz1 1
+  refine ⟨a, ?_⟩
+  have ha' : Valued.v (algebraMap K (v.adicCompletion K) z -
+      algebraMap R (v.adicCompletion K) a) < 1 := by
+    rw [IsScalarTower.algebraMap_apply R K (v.adicCompletion K), ← map_sub,
+      show Valued.v (algebraMap K (v.adicCompletion K) (z - algebraMap R K a)) =
+        v.valuation K (z - algebraMap R K a) from v.valuedAdicCompletion_eq_valuation' _,
+      Valuation.map_sub_swap]
+    simpa using ha
+  calc Valued.v ((x : v.adicCompletion K) - algebraMap R (v.adicCompletion K) a)
+      = Valued.v (((x : v.adicCompletion K) - algebraMap K (v.adicCompletion K) z)
+          + (algebraMap K (v.adicCompletion K) z - algebraMap R (v.adicCompletion K) a)) := by
+        ring_nf
+    _ ≤ max _ _ := Valuation.map_add _ _ _
+    _ < 1 := max_lt (by rwa [Valuation.map_sub_swap] at hwball) ha'
+
+/-- The residue field of `v` maps isomorphically onto the residue field of the ring of
+integers of the completion at `v`. -/
+noncomputable def residueFieldEquivAdicCompletionIntegers :
+    (R ⧸ v.asIdeal) ≃+*
+      (v.adicCompletionIntegers K ⧸ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K)) := by
+  refine RingEquiv.ofBijective (Ideal.quotientMap (IsLocalRing.maximalIdeal _)
+    (algebraMap R (v.adicCompletionIntegers K))
+    (le_of_eq (v.comap_maximalIdeal_adicCompletionIntegers (K := K)).symm)) ⟨?_, ?_⟩
+  · exact Ideal.quotientMap_injective'
+      (le_of_eq (v.comap_maximalIdeal_adicCompletionIntegers (K := K)))
+  · intro y
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective y
+    obtain ⟨a, ha⟩ := v.exists_valued_sub_lt_one (K := K) x
+    refine ⟨Ideal.Quotient.mk _ a, ?_⟩
+    rw [Ideal.quotientMap_mk]
+    refine (Ideal.Quotient.eq).mpr ?_
+    refine (Valuation.mem_maximalIdeal_iff (v := (Valued.v : Valuation (v.adicCompletion K)
+      ℤᵐ⁰))).mpr ?_
+    rw [show ((algebraMap R (v.adicCompletionIntegers K) a - x : v.adicCompletionIntegers K) :
+      v.adicCompletion K) = algebraMap R (v.adicCompletion K) a - (x : v.adicCompletion K)
+      from rfl, Valuation.map_sub_swap]
+    exact ha
+
+end IsDedekindDomain.HeightOneSpectrum
+
+end
+/- ===== end EllipticCurves/Mathlib ===== -/
+
+/- ===== begin BSD/IdealNorms.lean (local library) ===== -/
+section
+
+/- # Prime norms and absolute convergence of norm weights -/
+
+namespace BSDResearch
+
+open Filter NumberField IsDedekindDomain
+open scoped Topology
 
 variable {K : Type*} [Field K] [NumberField K]
 
-/-- Ring isomorphism `(𝓞 K ⧸ v.asIdeal) ≃+* IsLocalRing.ResidueField (v.adicCompletionIntegers K)`. -/
-noncomputable def residueFieldEquiv (v : HeightOneSpectrum (𝓞 K)) :
-    (𝓞 K ⧸ v.asIdeal) ≃+* IsLocalRing.ResidueField (v.adicCompletionIntegers K) := by
-  let φ : 𝓞 K →+* IsLocalRing.ResidueField (v.adicCompletionIntegers K) :=
-    (IsLocalRing.residue (v.adicCompletionIntegers K)).comp
-      (algebraMap (𝓞 K) (v.adicCompletionIntegers K))
-  have hmem_max : ∀ y : v.adicCompletionIntegers K,
-      y ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ↔ Valued.v y.1 < 1 := by
-    intro y
-    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
-      HeightOneSpectrum.adicCompletionIntegers.isUnit_iff_valued_eq_one]
-    have hle : Valued.v y.1 ≤ 1 := y.2
-    exact ⟨fun hne => lt_of_le_of_ne hle hne, fun hlt => hlt.ne⟩
-  have hker : RingHom.ker φ = v.asIdeal := by
-    ext a
-    simp only [φ, RingHom.mem_ker, RingHom.comp_apply, IsLocalRing.residue_eq_zero_iff, hmem_max]
-    have hval : Valued.v (algebraMap (𝓞 K) (v.adicCompletionIntegers K) a : v.adicCompletion K) =
-        v.intValuation a := by
-      rw [HeightOneSpectrum.algebraMap_adicCompletionIntegers_apply]
-      calc Valued.v ((algebraMap (𝓞 K) K a : v.adicCompletion K))
-          = v.valuation K (algebraMap (𝓞 K) K a) :=
-            HeightOneSpectrum.valuedAdicCompletion_eq_valuation' v (algebraMap (𝓞 K) K a)
-        _ = v.intValuation a := HeightOneSpectrum.valuation_of_algebraMap v a
-    rw [hval, HeightOneSpectrum.intValuation_lt_one_iff_mem]
-  have hsurj : Function.Surjective φ := by
-    intro y
-    obtain ⟨z, rfl⟩ := IsLocalRing.residue_surjective y
-    have hopen : IsOpen {w : v.adicCompletion K | Valued.v (w - z.1) < 1} := by
-      have h1 : IsOpen {w : v.adicCompletion K | Valued.v w < 1} := by
-        simpa using (Valued.isOpen_ball (v.adicCompletion K) 1)
-      exact h1.preimage (continuous_id.sub continuous_const)
-    have hz_mem : z.1 ∈ {w : v.adicCompletion K | Valued.v (w - z.1) < 1} := by
-      simp
-    obtain ⟨x, hx⟩ := (HeightOneSpectrum.denseRange_algebraMap (K := K) v).exists_mem_open
-      hopen ⟨z.1, hz_mem⟩
-    have hx_le : v.valuation K x ≤ 1 := by
-      have h1 : Valued.v (algebraMap K (v.adicCompletion K) x - z.1) < 1 := hx
-      have h2 : Valued.v z.1 ≤ 1 := z.2
-      have h3 : Valued.v (x : v.adicCompletion K) ≤ 1 := by
-        change Valued.v (algebraMap K (v.adicCompletion K) x) ≤ 1
-        calc Valued.v (algebraMap K (v.adicCompletion K) x)
-            = Valued.v ((algebraMap K (v.adicCompletion K) x - z.1) + z.1) := by ring_nf
-          _ ≤ max (Valued.v (algebraMap K (v.adicCompletion K) x - z.1)) (Valued.v z.1) :=
-              Valued.v.map_add _ _
-          _ ≤ 1 := max_le h1.le h2
-      rwa [HeightOneSpectrum.valuedAdicCompletion_eq_valuation'] at h3
-    have hx_mem : x ∈ HeightOneSpectrum.valuationSubringAtPrime K v := by
-      rw [HeightOneSpectrum.valuationSubringAtPrime_eq_valuationSubring]
-      exact hx_le
-    obtain ⟨⟨a, s⟩, has⟩ :=
-      IsLocalization.surj v.asIdeal.primeCompl
-        (⟨x, hx_mem⟩ : HeightOneSpectrum.valuationSubringAtPrime K v)
-    have hs_not_mem : (s : 𝓞 K) ∉ v.asIdeal := s.2
-    have hmax : v.asIdeal.IsMaximal := v.isMaximal
-    have hcop : Ideal.span {(s : 𝓞 K)} ⊔ v.asIdeal = ⊤ := by
-      by_contra hne
-      have heq : v.asIdeal = Ideal.span {(s : 𝓞 K)} ⊔ v.asIdeal := hmax.eq_of_le hne le_sup_right
-      have hmem : (s : 𝓞 K) ∈ Ideal.span {(s : 𝓞 K)} ⊔ v.asIdeal :=
-        (le_sup_left : Ideal.span {(s : 𝓞 K)} ≤ Ideal.span {(s : 𝓞 K)} ⊔ v.asIdeal)
-          (Ideal.subset_span (Set.mem_singleton _))
-      rw [← heq] at hmem
-      exact hs_not_mem hmem
-    have h1_mem : (1 : 𝓞 K) ∈ Ideal.span {(s : 𝓞 K)} ⊔ v.asIdeal := by
-      rw [hcop]; trivial
-    rw [Submodule.mem_sup] at h1_mem
-    obtain ⟨u, hu, w, hw, huw⟩ := h1_mem
-    rw [Ideal.mem_span_singleton] at hu
-    obtain ⟨t, rfl⟩ := hu
-    refine ⟨a * t, ?_⟩
-    apply sub_eq_zero.mp
-    dsimp only [φ]
-    rw [RingHom.comp_apply, ← map_sub, IsLocalRing.residue_eq_zero_iff, hmem_max]
-    have hsub_eq : (algebraMap (𝓞 K) (v.adicCompletionIntegers K) (a * t) - z : v.adicCompletion K) =
-        ((algebraMap (𝓞 K) K (a * t) - x : K) : v.adicCompletion K) +
-        (algebraMap K (v.adicCompletion K) x - z.1) := by
-      change (algebraMap K (v.adicCompletion K) (algebraMap (𝓞 K) K (a * t))) - z.1 =
-        (algebraMap K (v.adicCompletion K) (algebraMap (𝓞 K) K (a * t) - x)) +
-        (algebraMap K (v.adicCompletion K) x - z.1)
-      rw [map_sub]
-      ring
-    change Valued.v ((algebraMap (𝓞 K) (v.adicCompletionIntegers K) (a * t) : v.adicCompletion K) - z.1) < 1
-    rw [hsub_eq]
-    refine lt_of_le_of_lt (Valued.v.map_add _ _) (max_lt ?_ hx)
-    rw [HeightOneSpectrum.valuedAdicCompletion_eq_valuation']
-    have hxs : x * algebraMap (𝓞 K) K (s : 𝓞 K) = algebraMap (𝓞 K) K a := by
-      have h := congr_arg Subtype.val has
-      simpa [IsScalarTower.algebraMap_apply (𝓞 K) (HeightOneSpectrum.valuationSubringAtPrime K v) K] using h
-    have hdiff : algebraMap (𝓞 K) K (a * t) - x = -(x * algebraMap (𝓞 K) K w) := by
-      have hw' : (s : 𝓞 K) * t - 1 = -w := by
-        have : (s : 𝓞 K) * t + w = 1 := huw
-        linear_combination this
-      have : algebraMap (𝓞 K) K (a * t) = x * algebraMap (𝓞 K) K ((s : 𝓞 K) * t) := by
-        rw [map_mul, ← hxs, map_mul]; ring
-      rw [this]
-      calc x * algebraMap (𝓞 K) K ((s : 𝓞 K) * t) - x
-          = x * (algebraMap (𝓞 K) K ((s : 𝓞 K) * t) - 1) := by ring
-        _ = x * algebraMap (𝓞 K) K ((s : 𝓞 K) * t - 1) := by rw [map_sub, map_one]
-        _ = x * algebraMap (𝓞 K) K (-w) := by rw [hw']
-        _ = -(x * algebraMap (𝓞 K) K w) := by rw [map_neg]; ring
-    rw [hdiff, Valuation.map_neg, map_mul]
-    have hw_lt : v.valuation K (algebraMap (𝓞 K) K w) < 1 := by
-      rw [HeightOneSpectrum.valuation_of_algebraMap, HeightOneSpectrum.intValuation_lt_one_iff_mem]
-      exact hw
-    calc v.valuation K x * v.valuation K (algebraMap (𝓞 K) K w)
-        ≤ 1 * v.valuation K (algebraMap (𝓞 K) K w) := mul_le_mul_of_nonneg_right hx_le zero_le
-      _ = v.valuation K (algebraMap (𝓞 K) K w) := one_mul _
-      _ < 1 := hw_lt
-  exact (Ideal.quotEquivOfEq hker.symm).trans (RingHom.quotientKerEquivOfSurjective hsurj)
+/-- The cardinality in Mathlib's local Euler factors is the absolute ideal norm. -/
+theorem local_card_eq_norm (v : HeightOneSpectrum (𝓞 K)) :
+    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) = v.asIdeal.absNorm :=
+  Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := K)).symm.toEquiv
 
-theorem finite_residueField_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 K)) :
-    Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by
-  have : Finite (𝓞 K ⧸ v.asIdeal) :=
-    Ideal.finiteQuotientOfFreeOfNeBot v.asIdeal v.ne_bot
-  exact Finite.of_equiv (𝓞 K ⧸ v.asIdeal) (residueFieldEquiv v).toEquiv
+theorem local_card_northcott : Northcott (fun v : HeightOneSpectrum (𝓞 K) ↦
+    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K))) := by
+  simp only [local_card_eq_norm]
+  exact ⟨fun n ↦ (Ideal.finite_setOfPred_absNorm_le n).preimage
+    (fun _ _ _ _ h ↦ HeightOneSpectrum.ext h)⟩
 
-theorem card_residueField_adicCompletionIntegers (v : HeightOneSpectrum (𝓞 K)) :
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) = Ideal.absNorm v.asIdeal := by
-  rw [← Nat.card_congr (residueFieldEquiv v).toEquiv, ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
-
-theorem one_lt_absNorm_heightOne (v : HeightOneSpectrum (𝓞 K)) :
-    1 < Ideal.absNorm v.asIdeal := by
-  have : v.asIdeal.IsMaximal := v.isMaximal
-  obtain ⟨p, n, hn, _, hp, hnorm⟩ := Ideal.exists_prime_and_absNorm_eq_pow v.asIdeal
-  rw [hnorm]
-  exact one_lt_pow₀ hp.one_lt hn.ne'
-
-theorem finite_heightOne_absNorm_le (N : ℕ) :
-    {v : HeightOneSpectrum (𝓞 K) | Ideal.absNorm v.asIdeal ≤ N}.Finite := by
-  have hsub : {v : HeightOneSpectrum (𝓞 K) | Ideal.absNorm v.asIdeal ≤ N} ⊆
-      (fun v : HeightOneSpectrum (𝓞 K) => v.asIdeal) ⁻¹'
-        (⋃ k ∈ Finset.range (N + 1), {I : Ideal (𝓞 K) | Ideal.absNorm I = k}) := by
-    intro v hv
-    simp only [Set.mem_preimage, Set.mem_iUnion, Finset.mem_range, Set.mem_ofPred_eq]
-    exact ⟨Ideal.absNorm v.asIdeal, Nat.lt_succ_of_le hv, rfl⟩
-  refine Set.Finite.subset ?_ hsub
-  refine Set.Finite.preimage ?_ ((Finset.finite_toSet _).biUnion fun k _ =>
-    Ideal.finite_setOfPred_absNorm_eq k)
-  intro v₁ _ v₂ _ h
-  exact HeightOneSpectrum.ext h
-
-theorem finite_heightOne_dvd_absNorm {p : ℕ} (hp : p.Prime) :
-    {v : HeightOneSpectrum (𝓞 K) | p ∣ Ideal.absNorm v.asIdeal}.Finite := by
-  have hsub : {v : HeightOneSpectrum (𝓞 K) | p ∣ Ideal.absNorm v.asIdeal} ⊆
-      {v : HeightOneSpectrum (𝓞 K) | Ideal.absNorm v.asIdeal ≤ p ^ Module.finrank ℤ (𝓞 K)} := by
-    intro v hv
-    have : v.asIdeal.IsMaximal := v.isMaximal
-    obtain ⟨q, f, hf, hqmem, hq, hnorm⟩ := Ideal.exists_prime_and_absNorm_eq_pow v.asIdeal
-    have hpq : p = q := by
-      have : p ∣ q ^ f := hnorm ▸ hv
-      exact (Nat.prime_dvd_prime_iff_eq hp hq).mp (hp.dvd_of_dvd_pow this)
-    subst hpq
-    have hle : Ideal.span {(p : 𝓞 K)} ≤ v.asIdeal :=
-      (Ideal.span_singleton_le_iff_mem v.asIdeal).mpr hqmem
-    have hdvd := Ideal.absNorm_dvd_absNorm_of_le hle
-    rw [Ideal.absNorm_span_natCast] at hdvd
-    exact Nat.le_of_dvd (pow_pos hp.pos _) hdvd
-  exact (finite_heightOne_absNorm_le (K := K) (p ^ Module.finrank ℤ (𝓞 K))).subset hsub
-
-theorem card_heightOne_dvd_absNorm_le {p : ℕ} (hp : p.Prime) :
-    (finite_heightOne_dvd_absNorm (K := K) hp).toFinset.card ≤ Module.finrank ℤ (𝓞 K) := by
+/-- The Dedekind zeta residue implies convergence of the defining ideal series
+at every real exponent greater than one. -/
+theorem ideal_norm_summable (t : ℝ) (ht : 1 < t) :
+    Summable (fun I : Ideal (𝓞 K) ↦ ((I.absNorm : ℝ) ^ t)⁻¹) := by
   classical
-  set S := (finite_heightOne_dvd_absNorm (K := K) hp).toFinset
-  have hmem_p : ∀ v ∈ S, Ideal.span {(p : 𝓞 K)} ≤ v.asIdeal := by
-    intro v hv
-    have hdv : p ∣ Ideal.absNorm v.asIdeal := by
-      dsimp [S] at hv
-      rwa [Set.Finite.mem_toFinset] at hv
-    have : v.asIdeal.IsMaximal := v.isMaximal
-    obtain ⟨q, f, _, hqmem, hq, hnorm⟩ := Ideal.exists_prime_and_absNorm_eq_pow v.asIdeal
-    have hpq : p = q :=
-      (Nat.prime_dvd_prime_iff_eq hp hq).mp (hp.dvd_of_dvd_pow (hnorm ▸ hdv))
-    subst hpq
-    exact (Ideal.span_singleton_le_iff_mem v.asIdeal).mpr hqmem
-  have hprod_le : Ideal.span {(p : 𝓞 K)} ≤ ∏ v ∈ S, v.asIdeal := by
-    have hcop : ∀ v ∈ S, ∀ w ∈ S, v ≠ w → IsCoprime v.asIdeal w.asIdeal := by
-      intro v _ w _ hne
-      rw [Ideal.isCoprime_iff_sup_eq]
-      have : v.asIdeal.IsMaximal := v.isMaximal
-      have : w.asIdeal.IsMaximal := w.isMaximal
-      exact Ideal.IsMaximal.coprime_of_ne ‹_› ‹_› (fun h => hne (HeightOneSpectrum.ext h))
-    have hprod_eq_inf : ∀ (T : Finset (HeightOneSpectrum (𝓞 K))),
-        (∀ v ∈ T, ∀ w ∈ T, v ≠ w → IsCoprime v.asIdeal w.asIdeal) →
-        (∀ v ∈ T, Ideal.span {(p : 𝓞 K)} ≤ v.asIdeal) →
-        Ideal.span {(p : 𝓞 K)} ≤ ∏ v ∈ T, v.asIdeal := by
-      intro T
-      induction T using Finset.induction_on with
-      | empty => intro _ _; simp
-      | insert a T ha ih =>
-        intro hcopT hleT
-        rw [Finset.prod_insert ha]
-        have hcop_a : IsCoprime a.asIdeal (∏ v ∈ T, v.asIdeal) :=
-          IsCoprime.prod_right fun v hv =>
-            hcopT a (Finset.mem_insert_self _ _) v (Finset.mem_insert_of_mem hv)
-              (fun h => ha (h ▸ hv))
-        rw [Ideal.mul_eq_inf_of_isCoprime hcop_a]
-        exact le_inf (hleT a (Finset.mem_insert_self _ _))
-          (ih (fun v hv w hw => hcopT v (Finset.mem_insert_of_mem hv) w (Finset.mem_insert_of_mem hw))
-              (fun v hv => hleT v (Finset.mem_insert_of_mem hv)))
-    exact hprod_eq_inf S hcop hmem_p
-  have hdvd : Ideal.absNorm (∏ v ∈ S, v.asIdeal) ∣ Ideal.absNorm (Ideal.span {(p : 𝓞 K)}) :=
-    Ideal.absNorm_dvd_absNorm_of_le hprod_le
-  rw [map_prod, Ideal.absNorm_span_natCast] at hdvd
-  have hle_prod : p ^ S.card ≤ ∏ v ∈ S, Ideal.absNorm v.asIdeal := by
-    rw [← Finset.prod_const]
-    refine Finset.prod_le_prod' fun v hv => ?_
-    have hdv : p ∣ Ideal.absNorm v.asIdeal := by
-      dsimp [S] at hv
-      rwa [Set.Finite.mem_toFinset] at hv
-    have hpos : 0 < Ideal.absNorm v.asIdeal :=
-      Nat.pos_of_ne_zero (mt Ideal.absNorm_eq_zero_iff.mp v.ne_bot)
-    exact Nat.le_of_dvd hpos hdv
-  have hle_pow : p ^ S.card ≤ p ^ Module.finrank ℤ (𝓞 K) :=
-    hle_prod.trans (Nat.le_of_dvd (pow_pos hp.pos _) hdvd)
-  exact (Nat.pow_le_pow_iff_right hp.one_lt).mp hle_pow
-
-/-- Summability of `1 / n^2` over `ℕ`. -/
-lemma summable_inv_sq : Summable (fun n : ℕ => (1 : ℝ) / (n : ℝ) ^ 2) :=
-  Real.summable_one_div_nat_pow.mpr one_lt_two
-
-/-- Uniform bound on `∑ v ∈ S_N, 1 / (absNorm v)^2` independent of `N`. -/
-theorem sum_inv_absNorm_sq_le (N : ℕ) :
-    ∑ v ∈ (finite_heightOne_absNorm_le (K := K) N).toFinset,
-      (1 : ℝ) / (Ideal.absNorm v.asIdeal : ℝ) ^ 2 ≤
-    (Module.finrank ℤ (𝓞 K) : ℝ) * ∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ 2 := by
-  classical
-  set S_N := (finite_heightOne_absNorm_le (K := K) N).toFinset
-  have hmaps : ∀ v ∈ S_N, (Ideal.absNorm v.asIdeal).minFac ∈ Finset.Icc 1 N := by
-    intro v hv
-    have hv_le : Ideal.absNorm v.asIdeal ≤ N := by
-      dsimp [S_N] at hv
-      rwa [Set.Finite.mem_toFinset] at hv
-    have hgt1 : 1 < Ideal.absNorm v.asIdeal := one_lt_absNorm_heightOne v
-    have hp : (Ideal.absNorm v.asIdeal).minFac.Prime := Nat.minFac_prime hgt1.ne'
-    have hle : (Ideal.absNorm v.asIdeal).minFac ≤ Ideal.absNorm v.asIdeal :=
-      Nat.minFac_le (by omega)
-    exact Finset.mem_Icc.mpr ⟨hp.one_lt.le, hle.trans hv_le⟩
-  have hfiber := Finset.sum_fiberwise_of_maps_to hmaps
-    (fun v => (1 : ℝ) / (Ideal.absNorm v.asIdeal : ℝ) ^ 2)
-  rw [← hfiber]
-  calc ∑ p ∈ Finset.Icc 1 N,
-        ∑ v ∈ S_N with (Ideal.absNorm v.asIdeal).minFac = p,
-          (1 : ℝ) / (Ideal.absNorm v.asIdeal : ℝ) ^ 2
-      ≤ ∑ p ∈ Finset.Icc 1 N, (Module.finrank ℤ (𝓞 K) : ℝ) * ((1 : ℝ) / (p : ℝ) ^ 2) := by
-        refine Finset.sum_le_sum fun p hpI => ?_
-        by_cases hp : p.Prime
-        · have hsub : (S_N.filter fun v => (Ideal.absNorm v.asIdeal).minFac = p) ⊆
-              (finite_heightOne_dvd_absNorm (K := K) hp).toFinset := by
-            intro v hv
-            rw [Finset.mem_filter] at hv
-            rw [Set.Finite.mem_toFinset]
-            exact hv.2 ▸ Nat.minFac_dvd (Ideal.absNorm v.asIdeal)
-          have hcard : (S_N.filter fun v => (Ideal.absNorm v.asIdeal).minFac = p).card ≤
-              Module.finrank ℤ (𝓞 K) :=
-            (Finset.card_le_card hsub).trans (card_heightOne_dvd_absNorm_le (K := K) hp)
-          calc ∑ v ∈ S_N with (Ideal.absNorm v.asIdeal).minFac = p,
-                (1 : ℝ) / (Ideal.absNorm v.asIdeal : ℝ) ^ 2
-              ≤ ∑ _v ∈ S_N with (Ideal.absNorm _v.asIdeal).minFac = p,
-                  (1 : ℝ) / (p : ℝ) ^ 2 := by
-                refine Finset.sum_le_sum fun v hv => ?_
-                rw [Finset.mem_filter] at hv
-                have hgt1 : 1 < Ideal.absNorm v.asIdeal := one_lt_absNorm_heightOne v
-                have hple : p ≤ Ideal.absNorm v.asIdeal := hv.2 ▸ Nat.minFac_le (by omega)
-                have hpleR : (p : ℝ) ≤ (Ideal.absNorm v.asIdeal : ℝ) := by exact_mod_cast hple
-                have hppos : (0 : ℝ) < (p : ℝ) ^ 2 := by
-                  have : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp.pos
-                  positivity
-                exact one_div_le_one_div_of_le hppos (pow_le_pow_left₀ (by positivity) hpleR 2)
-            _ = ((S_N.filter fun v => (Ideal.absNorm v.asIdeal).minFac = p).card : ℝ) *
-                  ((1 : ℝ) / (p : ℝ) ^ 2) := by
-                rw [Finset.sum_const, nsmul_eq_mul]
-            _ ≤ (Module.finrank ℤ (𝓞 K) : ℝ) * ((1 : ℝ) / (p : ℝ) ^ 2) := by
-                gcongr
-        · have hempty : (S_N.filter fun v => (Ideal.absNorm v.asIdeal).minFac = p) = ∅ := by
-            rw [Finset.filter_eq_empty_iff]
-            intro v _ hEq
-            have hgt1 : 1 < Ideal.absNorm v.asIdeal := one_lt_absNorm_heightOne v
-            exact hp (hEq ▸ Nat.minFac_prime hgt1.ne')
-          rw [hempty, Finset.sum_empty]
-          positivity
-    _ = (Module.finrank ℤ (𝓞 K) : ℝ) * ∑ p ∈ Finset.Icc 1 N, (1 : ℝ) / (p : ℝ) ^ 2 := by
-        rw [Finset.mul_sum]
-    _ ≤ (Module.finrank ℤ (𝓞 K) : ℝ) * ∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ 2 := by
-        gcongr
-        exact summable_inv_sq.sum_le_tsum (Finset.Icc 1 N) (fun n _ => by positivity)
-
-end ResidueFieldAndPlaces
-
-section AbscissaBound
-
-lemma finset_prod_eq_one_on_divisors {ι : Type*} (T : Finset ι) (g : ι → ArithmeticFunction ℤ)
-    {N : ℕ} (hg : ∀ i ∈ T, ∀ m, m ∣ N → g i m = (1 : ArithmeticFunction ℤ) m) :
-    ∀ m, m ∣ N → (∏ i ∈ T, g i) m = (1 : ArithmeticFunction ℤ) m := by
-  classical
-  induction T using Finset.induction_on with
-  | empty => intro m _; simp
-  | insert a T ha ih =>
-    intro m hm
-    rw [Finset.prod_insert ha, ArithmeticFunction.mul_apply, ← one_mul (1 : ArithmeticFunction ℤ),
-      ArithmeticFunction.mul_apply]
-    refine Finset.sum_congr rfl fun x hx => ?_
-    rw [Nat.mem_divisorsAntidiagonal] at hx
-    have h1 : x.1 ∣ N := dvd_trans ⟨x.2, hx.1.symm⟩ hm
-    have h2 : x.2 ∣ N := dvd_trans ⟨x.1, by linarith [hx.1]⟩ hm
-    rw [hg a (Finset.mem_insert_self _ _) x.1 h1,
-      ih (fun i hi => hg i (Finset.mem_insert_of_mem hi)) x.2 h2]
-
-theorem abscissa_le_three_of_local_s3
-    {K : Type*} [Field K] [NumberField K] (E : WeierstrassCurve K)
-    (hs3 : ∀ (v : HeightOneSpectrum (𝓞 K)) (N : ℕ),
-      ∑ m ∈ Finset.Icc 1 N,
-        (|((E.baseChange (v.adicCompletion K)).localEulerFactor (v.adicCompletionIntegers K)) m| : ℝ) /
-          (m : ℝ) ^ 3 ≤
-        Real.exp (2 / (Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) : ℝ) ^ 2))
-    (hprod_bd : ∀ (T : Finset (HeightOneSpectrum (𝓞 K))) (N : ℕ),
-      ∑ n ∈ Finset.Icc 1 N,
-        (|(∏ v ∈ T, (E.baseChange (v.adicCompletion K)).localEulerFactor
-            (v.adicCompletionIntegers K)) n| : ℝ) / (n : ℝ) ^ 3 ≤
-        ∏ v ∈ T, ∑ m ∈ Finset.Icc 1 N,
-          (|((E.baseChange (v.adicCompletion K)).localEulerFactor
-              (v.adicCompletionIntegers K)) m| : ℝ) / (m : ℝ) ^ 3)
-    (hsupp : ∀ (v : HeightOneSpectrum (𝓞 K)) (m : ℕ),
-      ((E.baseChange (v.adicCompletion K)).localEulerFactor (v.adicCompletionIntegers K)) m ≠ 0 →
-        ∃ r : ℕ, m = (Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K))) ^ r)
-    (hone : ∀ (v : HeightOneSpectrum (𝓞 K)),
-      ((E.baseChange (v.adicCompletion K)).localEulerFactor (v.adicCompletionIntegers K)) 1 = 1) :
-    LSeriesSummable (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) := by
-  classical
-  let f : HeightOneSpectrum (𝓞 K) → ArithmeticFunction ℤ := fun v =>
-    (E.baseChange (v.adicCompletion K)).localEulerFactor (v.adicCompletionIntegers K)
-  have hf_supp : ∀ (v : HeightOneSpectrum (𝓞 K)) (m : ℕ),
-      f v m ≠ 0 → ∃ r : ℕ, m = (Ideal.absNorm v.asIdeal) ^ r := by
-    intro v m hm
-    simpa [card_residueField_adicCompletionIntegers v] using hsupp v m hm
-  have hf_tends : ∀ n : ℕ, ∀ᶠ v in cofinite, f v n = (1 : ArithmeticFunction ℤ) n := by
+  let A (n : ℕ) : ℂ := Nat.card {I : Ideal (𝓞 K) // I.absNorm = n}
+  have hn : ∀ᶠ x : ℝ in 𝓝[>] 1, ((x : ℂ) - 1) * dedekindZeta K x ≠ 0 :=
+    (tendsto_sub_one_mul_dedekindZeta_nhdsGT K).eventually_ne
+      (by exact_mod_cast dedekindZeta_residue_ne_zero K)
+  obtain ⟨x, hx, hxt⟩ := (hn.and ((eventually_lt_nhds ht).filter_mono nhdsWithin_le_nhds)).exists
+  have hxS : LSeriesSummable A x := by
+    by_contra h
+    exact hx (mul_eq_zero_of_right _ (LSeries.eq_zero_of_not_LSeriesSummable A x h))
+  have htS : LSeriesSummable A t := hxS.of_re_le_re hxt.le
+  have hnorm := (summable_norm_iff.mpr htS)
+  let F (I : Ideal (𝓞 K)) := ((I.absNorm : ℝ) ^ t)⁻¹
+  apply (summable_partition (f := F) (s := fun n : ℕ ↦ {I | I.absNorm = n})
+    (fun I ↦ by dsimp [F]; positivity)
+    (fun I ↦ ⟨I.absNorm, rfl, fun _ h ↦ h.symm⟩)).mpr
+  have hfin (n : ℕ) : Finite {I : Ideal (𝓞 K) // I.absNorm = n} :=
+    Ideal.finite_setOfPred_absNorm_eq n
+  constructor
+  · intro n
+    let _ := @Fintype.ofFinite _ (hfin n)
+    change Summable (fun i : {I : Ideal (𝓞 K) // I.absNorm = n} ↦ F i.val)
+    exact (hasSum_fintype _).summable
+  · apply hnorm.congr
     intro n
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · exact Eventually.of_forall fun v => by simp
-    · rcases eq_or_lt_of_le (Nat.succ_le_of_lt hn) with rfl | hn1
-      · exact Eventually.of_forall fun v => by simpa [f] using hone v
-      · refine Filter.mem_cofinite.mpr ((finite_heightOne_absNorm_le (K := K) n).subset ?_)
-        intro v hv
-        simp only [Set.mem_compl_iff, Set.mem_ofPred_eq] at hv
-        rw [ArithmeticFunction.one_apply_ne hn1.ne'] at hv
-        obtain ⟨r, hr⟩ := hf_supp v n hv
-        have hr0 : r ≠ 0 := by
-          rintro rfl
-          simp at hr
-          omega
-        exact hr ▸ Nat.le_self_pow hr0 _
-  have hL_eq_prod : ∀ (N n : ℕ), n ∈ Finset.Icc 1 N →
-      E.LFunction n = (∏ v ∈ (finite_heightOne_absNorm_le (K := K) N).toFinset, f v) n := by
-    intro N n hn
-    set S_N := (finite_heightOne_absNorm_le (K := K) N).toFinset
-    have hn_le : n ≤ N := (Finset.mem_Icc.mp hn).2
-    have hev := ArithmeticFunction.tendsTo_eulerProduct_of_tendsTo f hf_tends n
-    rw [Filter.eventually_atTop] at hev
-    obtain ⟨s₀, hs₀⟩ := hev
-    set s := s₀ ∪ S_N
-    have hs_eq : (∏ v ∈ s, f v) n = E.LFunction n := hs₀ s Finset.subset_union_left
-    rw [← hs_eq]
-    have hsplit : ∏ v ∈ s, f v = (∏ v ∈ S_N, f v) * (∏ v ∈ s \ S_N, f v) := by
-      rw [← Finset.prod_union disjoint_sdiff_self_right,
-        Finset.union_sdiff_of_subset Finset.subset_union_right]
-    have hrest_one : ∀ v ∈ s \ S_N, ∀ m, m ∣ n → f v m = (1 : ArithmeticFunction ℤ) m := by
-      intro v hv m hm
-      have hv_gt : N < Ideal.absNorm v.asIdeal := by
-        have h1 := (Finset.mem_sdiff.mp hv).2
-        dsimp [S_N] at h1
-        rw [Set.Finite.mem_toFinset] at h1
-        exact Nat.lt_of_not_ge h1
-      rcases eq_or_ne m 1 with rfl | hm1
-      · simpa [f] using hone v
-      · rw [ArithmeticFunction.one_apply_ne hm1]
-        by_contra hne
-        obtain ⟨r, hr⟩ := hf_supp v m hne
-        have hr0 : r ≠ 0 := by
-          rintro rfl
-          simp at hr
-          exact hm1 hr
-        have hm_pos : 0 < n := (Finset.mem_Icc.mp hn).1
-        have hm_le : m ≤ n := Nat.le_of_dvd hm_pos hm
-        have hq_le : Ideal.absNorm v.asIdeal ≤ m := hr ▸ Nat.le_self_pow hr0 _
-        omega
-    rw [hsplit, ArithmeticFunction.mul_apply]
-    have hterm : ∀ x ∈ n.divisorsAntidiagonal,
-        (∏ v ∈ S_N, f v) x.1 * (∏ v ∈ s \ S_N, f v) x.2 =
-        (∏ v ∈ S_N, f v) x.1 * (1 : ArithmeticFunction ℤ) x.2 := by
-      intro x hx
-      rw [Nat.mem_divisorsAntidiagonal] at hx
-      have hx2 : x.2 ∣ n := ⟨x.1, by linarith [hx.1]⟩
-      rw [finset_prod_eq_one_on_divisors (s \ S_N) f hrest_one x.2 hx2]
-    rw [Finset.sum_congr rfl hterm, ← ArithmeticFunction.mul_apply, mul_one]
-  set C : ℝ := Real.exp (2 * (Module.finrank ℤ (𝓞 K) : ℝ) * ∑' n : ℕ, (1 : ℝ) / (n : ℝ) ^ 2)
-  have hsum_range : ∀ M : ℕ,
-      ∑ n ∈ Finset.range M, ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖ ≤ C := by
-    intro M
-    have hsub : ∑ n ∈ Finset.range M, ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖ ≤
-        ∑ n ∈ Finset.Icc 1 M, (|E.LFunction n| : ℝ) / (n : ℝ) ^ 3 := by
-      have hsub_set : Finset.range M ⊆ insert 0 (Finset.Icc 1 M) := by
-        intro n hn
-        rw [Finset.mem_range] at hn
-        rw [Finset.mem_insert, Finset.mem_Icc]
-        omega
-      calc ∑ n ∈ Finset.range M, ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖
-          ≤ ∑ n ∈ insert 0 (Finset.Icc 1 M),
-              ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖ :=
-            Finset.sum_le_sum_of_subset_of_nonneg hsub_set (fun _ _ _ => norm_nonneg _)
-        _ = ∑ n ∈ Finset.Icc 1 M, ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖ := by
-            rw [Finset.sum_insert (by simp)]
-            simp [LSeries.term_zero]
-        _ = ∑ n ∈ Finset.Icc 1 M, (|E.LFunction n| : ℝ) / (n : ℝ) ^ 3 := by
-            refine Finset.sum_congr rfl fun n hn => ?_
-            have hn0 : n ≠ 0 := by
-              have := (Finset.mem_Icc.mp hn).1
-              omega
-            rw [LSeries.term_of_ne_zero hn0, norm_div, Complex.norm_intCast,
-              show (3 : ℂ) = ((3 : ℕ) : ℂ) from by norm_num, Complex.cpow_natCast, norm_pow,
-              Complex.norm_natCast]
-    set S_M := (finite_heightOne_absNorm_le (K := K) M).toFinset
-    calc ∑ n ∈ Finset.range M, ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖
-        ≤ ∑ n ∈ Finset.Icc 1 M, (|E.LFunction n| : ℝ) / (n : ℝ) ^ 3 := hsub
-      _ = ∑ n ∈ Finset.Icc 1 M, (|(∏ v ∈ S_M, f v) n| : ℝ) / (n : ℝ) ^ 3 := by
-          refine Finset.sum_congr rfl fun n hn => ?_
-          rw [hL_eq_prod M n hn]
-      _ ≤ ∏ v ∈ S_M, ∑ m ∈ Finset.Icc 1 M, (|f v m| : ℝ) / (m : ℝ) ^ 3 := hprod_bd S_M M
-      _ ≤ ∏ v ∈ S_M, Real.exp (2 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2) := by
-          refine Finset.prod_le_prod (fun v _ => Finset.sum_nonneg fun m _ => by positivity)
-            fun v _ => ?_
-          simpa [card_residueField_adicCompletionIntegers v] using hs3 v M
-      _ = Real.exp (∑ v ∈ S_M, 2 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2) :=
-          (Real.exp_sum S_M _).symm
-      _ ≤ C := by
-          apply Real.exp_le_exp.mpr
-          have hmul : ∑ v ∈ S_M, 2 / (Ideal.absNorm v.asIdeal : ℝ) ^ 2 =
-              2 * ∑ v ∈ S_M, (1 : ℝ) / (Ideal.absNorm v.asIdeal : ℝ) ^ 2 := by
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun v _ => by ring
-          rw [hmul, mul_assoc]
-          exact mul_le_mul_of_nonneg_left (sum_inv_absNorm_sq_le (K := K) M) (by norm_num)
-  exact (summable_of_sum_range_le (fun _ => norm_nonneg _) hsum_range).of_norm
+    let _ := @Fintype.ofFinite _ (hfin n)
+    change ‖LSeries.term A (t : ℂ) n‖ = ∑' (i : {I : Ideal (𝓞 K) // I.absNorm = n}), F i.val
+    rw [LSeries.norm_term_eq]
+    have he (i : {I : Ideal (𝓞 K) // I.absNorm = n}) : F i.val = ((n : ℝ) ^ t)⁻¹ :=
+      congrArg (fun a : ℕ ↦ ((a : ℝ) ^ t)⁻¹) i.property
+    simp only [he, tsum_fintype, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    by_cases h : n = 0
+    · simp [h, Real.zero_rpow (by linarith : t ≠ 0)]
+    · simp [h, A, div_eq_mul_inv]
 
-end AbscissaBound
+theorem prime_norm_summable (t : ℝ) (ht : 1 < t) :
+    Summable (fun v : HeightOneSpectrum (𝓞 K) ↦ ((v.asIdeal.absNorm : ℝ) ^ t)⁻¹) :=
+  (ideal_norm_summable (K := K) t ht).comp_injective (fun _ _ h ↦ HeightOneSpectrum.ext h)
 
-end GlobalS3Conv
+end BSDResearch
+
+end
+/- ===== end BSD/IdealNorms.lean ===== -/
+
+section
 
 /-
-# Multivariable Mellin–Bessel Kernel Analysis
 
-For `m ≥ 1` and `x > 0`, we analyze the integral kernel
-`W m x = ∫ u : Fin m → ℝ, exp (-(x * exp (-(∑ i, u i)) + ∑ i, exp (u i)))`,
-proving continuity on `(0, ∞)`, stretched-exponential decay `O(exp (-((m+1)/2) * x^(1/(m+1))))`,
-summability of polynomial × stretched-exponential weights, and integrability of
-`exp ((k + 1) * t - c * exp (t / d))` on `[0, ∞)`.
+For good reduction in odd characteristic the reciprocal roots have absolute value √q.
+In residue characteristic two, their absolute values are bounded by q, using the
+elementary point count and the quadratic formula.
+The two geometric series give a bound of (n + 1) q^(n/2) for coefficient n.
+At bad primes one or both reciprocal roots are zero.
 -/
 
-namespace BesselKernel
+namespace BSDResearch
+
+open WeierstrassCurve
+open scoped Classical ComplexConjugate
+
+private noncomputable def geometricSeries (a : ℂ) : PowerSeries ℂ := PowerSeries.mk (a ^ ·)
+
+private theorem geometricSeries_inv (a : ℂ) :
+    geometricSeries a * (1 - PowerSeries.C a * PowerSeries.X) = 1 := by
+  rw [mul_sub, mul_one, ← mul_assoc]
+  ext n
+  cases n with
+  | zero => simp [geometricSeries]
+  | succ n => simp [PowerSeries.coeff_succ_mul_X, geometricSeries, pow_succ]
+
+variable {R V : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  [Field V] [Algebra R V] [IsFractionRing R V] [Finite (IsLocalRing.ResidueField R)]
+
+private theorem linear_factorization (a b : ℤ) (α β : ℂ)
+    (hs : α + β = (a : ℂ)) (hp : α * β = (b : ℂ)) :
+    PowerSeries.map (Int.castRingHom ℂ)
+      ((1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 : Polynomial ℤ) : PowerSeries ℤ) =
+      (1 - PowerSeries.C α * PowerSeries.X) * (1 - PowerSeries.C β * PowerSeries.X) := by
+  simp only [Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_pow,
+    Polynomial.coe_C, Polynomial.coe_X, Polynomial.coe_one, map_add, map_sub, map_mul, map_one,
+    map_pow, PowerSeries.map_C, PowerSeries.map_X, Int.coe_castRingHom]
+  rw [← hs, ← hp, map_add, map_mul]
+  ring
+
+private theorem local_reciprocal_roots (W : WeierstrassCurve V) (r : ℝ)
+    (hr : Real.sqrt (Nat.card (IsLocalRing.ResidueField R)) ≤ r)
+    (hcase : (Nat.card (IsLocalRing.ResidueField R) : ℝ) ≤ r ∨
+      ∀ C : WeierstrassCurve (IsLocalRing.ResidueField R), C.IsElliptic →
+        ((Nat.card (IsLocalRing.ResidueField R) : ℤ) + 1 - Nat.card C.toAffine.Point)^2 ≤
+          4 * (Nat.card (IsLocalRing.ResidueField R) : ℤ)) :
+    ∃ α β : ℂ, ‖α‖ ≤ r ∧
+      ‖β‖ ≤ r ∧
+      PowerSeries.map (Int.castRingHom ℂ) (W.localPolynomial R : PowerSeries ℤ) =
+        (1 - PowerSeries.C α * PowerSeries.X) * (1 - PowerSeries.C β * PowerSeries.X) := by
+  let q := Nat.card (IsLocalRing.ResidueField R)
+  have hq : (1 : ℝ) ≤ q := by exact_mod_cast Nat.card_pos (α := IsLocalRing.ResidueField R)
+  have hsqrt : 1 ≤ Real.sqrt q := by simpa using Real.sqrt_le_sqrt hq
+  have hr₁ : 1 ≤ r := hsqrt.trans hr
+  have hr₀ : 0 ≤ r := zero_le_one.trans hr₁
+  by_cases hg : (W.minimal R).HasGoodReduction R
+  · let k := IsLocalRing.ResidueField R
+    let _ := Fintype.ofFinite k
+    let C := (W.minimal R).reduction R
+    let _ : C.IsElliptic := (hasGoodReduction_iff_isElliptic_reduction R).mp hg
+    let a : ℤ := (q : ℤ) + 1 - (Nat.card C.toAffine.Point : ℤ)
+    by_cases h : a ^ 2 ≤ 4 * (q : ℤ)
+    · have h' : (a : ℝ)^2 ≤ 4 * (q : ℝ) := by exact_mod_cast h
+      let α : ℂ := ⟨a/2, Real.sqrt (q - (a/2 : ℝ)^2)⟩
+      have hns : Complex.normSq α = q := by
+        simp only [Complex.normSq_apply, α, ← sq]
+        rw [Real.sq_sqrt (by nlinarith)]
+        ring
+      have hnorm : ‖α‖ = Real.sqrt q := by rw [Complex.norm_def, hns]
+      have hab : α * conj α = (q : ℂ) := by simp [Complex.mul_conj, hns]
+      have hsum : α + conj α = (a : ℂ) := by
+        rw [Complex.add_conj]
+        simp [α]
+        ring
+      refine ⟨α, conj α, hnorm.le.trans hr, by rw [Complex.norm_conj]; exact hnorm.le.trans hr, ?_⟩
+      have hp : W.localPolynomial R = 1 - Polynomial.C a * Polynomial.X +
+          Polynomial.C (q : ℤ) * Polynomial.X ^ 2 := if_pos hg
+      rw [hp]
+      exact linear_factorization a q α (conj α) hsum (by simpa only [Int.cast_natCast] using hab)
+    · have hqr : (q : ℝ) ≤ r := hcase.resolve_right (fun hh => h (hh C inferInstance))
+      have hpts := C.toAffine.natCard_point_le_two_mul_natCard_add_one
+      have hpos : 0 < Nat.card C.toAffine.Point := Nat.card_pos
+      have ha : |a| ≤ (q : ℤ) := by
+        change |(Nat.card (IsLocalRing.ResidueField R) : ℤ) + 1 - Nat.card C.toAffine.Point| ≤ (Nat.card (IsLocalRing.ResidueField R) : ℤ)
+        rw [abs_le]
+        omega
+      have haR : |(a : ℝ)| ≤ (q : ℝ) := by exact_mod_cast ha
+      let d := Real.sqrt ((a : ℝ)^2 - 4*q)
+      have hdis : 4 * (q : ℝ) ≤ (a : ℝ)^2 := by exact_mod_cast (le_of_not_ge h)
+      have hd : d^2 = (a : ℝ)^2 - 4*q := Real.sq_sqrt (by linarith)
+      have hd₀ : 0 ≤ d := Real.sqrt_nonneg _
+      have hdq : d ≤ q := by
+        have hab := sq_abs (a : ℝ)
+        nlinarith [mul_nonneg (sub_nonneg.mpr haR) (show 0 ≤ (q:ℝ) + |(a:ℝ)| by positivity)]
+      let x : ℝ := (a+d)/2
+      let y : ℝ := (a-d)/2
+      have ha' := abs_le.mp haR
+      have hx : |x| ≤ r := by dsimp [x]; rw [abs_le]; constructor <;> linarith
+      have hy : |y| ≤ r := by dsimp [y]; rw [abs_le]; constructor <;> linarith
+      refine ⟨(x : ℂ), (y : ℂ), by simpa using hx, by simpa using hy, ?_⟩
+      have hs : (x : ℂ) + y = (a : ℂ) := by
+        exact_mod_cast (show x + y = (a : ℝ) by dsimp [x,y]; ring)
+      have hp : (x : ℂ) * y = ((q : ℤ) : ℂ) := by
+        exact_mod_cast (show x * y = (q : ℝ) by dsimp [x,y]; nlinarith)
+      have he : W.localPolynomial R = 1 - Polynomial.C a * Polynomial.X +
+          Polynomial.C (q : ℤ) * Polynomial.X ^ 2 := if_pos hg
+      rw [he]
+      exact linear_factorization a q x y hs hp
+  · by_cases hm : (W.minimal R).HasSplitMultiplicativeReduction R
+    · refine ⟨1, 0, by simpa using hr₁, by rw [norm_zero]; exact hr₀, ?_⟩
+      simp [localPolynomial, hg, hm]
+    · by_cases hm' : (W.minimal R).HasMultiplicativeReduction R
+      · refine ⟨-1, 0, by simpa using hr₁, by rw [norm_zero]; exact hr₀, ?_⟩
+        simp [localPolynomial, hg, hm, hm']
+      · exact ⟨0, 0, by rw [norm_zero]; exact hr₀, by rw [norm_zero]; exact hr₀, by simp [localPolynomial, hg, hm, hm']⟩
+
+private theorem coeff_product_bound (A B : PowerSeries ℂ) {r : ℝ} (hr : 0 ≤ r)
+    (hA : ∀ n, ‖A.coeff n‖ ≤ r^n) (hB : ∀ n, ‖B.coeff n‖ ≤ r^n) (n : ℕ) :
+    ‖(A*B).coeff n‖ ≤ (n+1 : ℝ)*r^n := by
+  rw [PowerSeries.coeff_mul]
+  calc
+    _ ≤ ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n, ‖A.coeff ij.1 * B.coeff ij.2‖ := norm_sum_le _ _
+    _ ≤ ∑ _ij ∈ Finset.HasAntidiagonal.antidiagonal n, r^n := by
+      apply Finset.sum_le_sum
+      intro ij hij
+      rw [norm_mul, ← Finset.HasAntidiagonal.mem_antidiagonal.mp hij, pow_add]
+      exact mul_le_mul (hA _) (hB _) (norm_nonneg _) (pow_nonneg hr _)
+    _ = _ := by simp
+
+private theorem coeff_linear_bound (a : ℂ) (n : ℕ) :
+    ‖(1 - PowerSeries.C a * PowerSeries.X).coeff n‖ ≤ ‖a‖ ^ n := by
+  rcases n with _ | _ | n
+  · simp
+  · simp [PowerSeries.coeff_one, PowerSeries.coeff_succ_mul_X]
+  · simp [PowerSeries.coeff_one, PowerSeries.coeff_succ_mul_X]
+
+set_option maxHeartbeats 800000 in
+theorem local_coefficient_bound (W : WeierstrassCurve V) (r : ℝ)
+    (hr : Real.sqrt (Nat.card (IsLocalRing.ResidueField R)) ≤ r)
+    (hcase : (Nat.card (IsLocalRing.ResidueField R) : ℝ) ≤ r ∨
+      ∀ C : WeierstrassCurve (IsLocalRing.ResidueField R), C.IsElliptic →
+        ((Nat.card (IsLocalRing.ResidueField R) : ℤ) + 1 - Nat.card C.toAffine.Point)^2 ≤
+          4 * (Nat.card (IsLocalRing.ResidueField R) : ℤ)) (n : ℕ) :
+    |(((W.localPowerSeries R).coeff n : ℤ) : ℝ)| ≤
+      (n + 1 : ℝ) * r ^ n := by
+  let F := (W.localPowerSeries R).map (Int.castRingHom ℂ)
+  let p := PowerSeries.map (Int.castRingHom ℂ) (W.localPolynomial R : PowerSeries ℤ)
+  obtain ⟨α, β, hα, hβ, hp⟩ := local_reciprocal_roots (R := R) W r hr hcase
+  have hFp : F * p = 1 := by
+    unfold F p
+    rw [← map_mul]
+    have hc : PowerSeries.constantCoeff (W.localPolynomial R : PowerSeries ℤ) = 1 := by
+      unfold localPolynomial
+      split_ifs <;> simp
+    rw [localPowerSeries, PowerSeries.invOfUnit_mul _ _ hc, map_one]
+  have hGp : (geometricSeries α * geometricSeries β) * p = 1 := by
+    unfold p
+    rw [hp]
+    calc
+      _ = (geometricSeries α * (1 - PowerSeries.C α * PowerSeries.X)) *
+          (geometricSeries β * (1 - PowerSeries.C β * PowerSeries.X)) := by ring
+      _ = _ := by rw [geometricSeries_inv, geometricSeries_inv, one_mul]
+  have he : F = geometricSeries α * geometricSeries β := by
+    calc
+      _ = F * ((geometricSeries α * geometricSeries β) * p) := by rw [hGp, mul_one]
+      _ = (geometricSeries α * geometricSeries β) * (F * p) := by ring
+      _ = _ := by rw [hFp, mul_one]
+  have hn : |(((W.localPowerSeries R).coeff n : ℤ) : ℝ)| = ‖F.coeff n‖ := by
+    simp [F, Complex.norm_intCast]
+  rw [hn, he]
+  apply coeff_product_bound _ _ ((Real.sqrt_nonneg _).trans hr)
+  · intro m
+    simpa [geometricSeries] using pow_le_pow_left₀ (norm_nonneg _) hα m
+  · intro m
+    simpa [geometricSeries] using pow_le_pow_left₀ (norm_nonneg _) hβ m
+
+end BSDResearch
+end
+
+section
+
+/- # Absolute convergence of the global elliptic L-series on Re(s) > 3/2 -/
+
+namespace BSDResearch
+
+open Finset Filter ArithmeticFunction WeierstrassCurve NumberField IsDedekindDomain
+open scoped Topology
+
+private noncomputable def weight (t : ℝ) (f : ArithmeticFunction ℤ) (n : ℕ) : ℝ :=
+  |(f n : ℝ)| / (n : ℝ) ^ t
+
+private theorem weight_nonneg (t : ℝ) (f : ArithmeticFunction ℤ) (n : ℕ) : 0 ≤ weight t f n := by
+  unfold weight
+  positivity
+
+private def boundedSums (t : ℝ) (f : ArithmeticFunction ℤ) (B : ℝ) :=
+  ∀ S : Finset ℕ, ∑ n ∈ S, weight t f n ≤ B
+
+private theorem boundedSums_one (t : ℝ) : boundedSums t 1 1 := by
+  intro S
+  have he (n : ℕ) : weight t 1 n = if n = 1 then 1 else 0 := by
+    by_cases h : n = 1 <;> simp [weight, h]
+  simp_rw [he]
+  simp
+  split <;> norm_num
+
+private theorem boundedSums_mul {t B D : ℝ} {f g : ArithmeticFunction ℤ}
+    (hf : boundedSums t f B) (hg : boundedSums t g D) : boundedSums t (f*g) (B*D) := by
+  classical
+  intro S
+  let H (p : ℕ × ℕ) := weight t f p.1 * weight t g p.2
+  have h0 (p) : 0 ≤ H p := mul_nonneg (weight_nonneg ..) (weight_nonneg ..)
+  have hterm (n : ℕ) : weight t (f*g) n ≤ ∑ p ∈ n.divisorsAntidiagonal, H p := by
+    unfold weight
+    rw [ArithmeticFunction.mul_apply, Int.cast_sum]
+    calc
+      _ ≤ (∑ p ∈ n.divisorsAntidiagonal, |((f p.1 * g p.2 : ℤ) : ℝ)|) / (n : ℝ)^t :=
+        div_le_div_of_nonneg_right (abs_sum_le_sum_abs _ _) (by positivity)
+      _ = _ := by
+        rw [sum_div]
+        apply sum_congr rfl
+        intro p hp
+        have he := (Nat.mem_divisorsAntidiagonal.mp hp).1
+        rw [← he, Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity), Int.cast_mul, abs_mul]
+        unfold H weight
+        ring
+  let pairs := S.biUnion Nat.divisorsAntidiagonal
+  have hdis : (S : Set ℕ).PairwiseDisjoint Nat.divisorsAntidiagonal := by
+    intro i _ j _ h
+    exact disjoint_left.mpr fun _ hi hj ↦ h
+      ((Nat.mem_divisorsAntidiagonal.mp hi).1.symm.trans (Nat.mem_divisorsAntidiagonal.mp hj).1)
+  have hsub : pairs ⊆ (pairs.image Prod.fst) ×ˢ (pairs.image Prod.snd) := by
+    intro p hp
+    exact mem_product.mpr ⟨mem_image_of_mem _ hp, mem_image_of_mem _ hp⟩
+  calc
+    _ ≤ ∑ n ∈ S, ∑ p ∈ n.divisorsAntidiagonal, H p := sum_le_sum fun n _ ↦ hterm n
+    _ = ∑ p ∈ pairs, H p := (sum_biUnion hdis).symm
+    _ ≤ ∑ p ∈ (pairs.image Prod.fst) ×ˢ (pairs.image Prod.snd), H p :=
+      sum_le_sum_of_subset_of_nonneg hsub fun p _ _ ↦ h0 p
+    _ = (∑ i ∈ pairs.image Prod.fst, weight t f i) * ∑ j ∈ pairs.image Prod.snd, weight t g j := by
+      rw [sum_product, sum_mul_sum]
+    _ ≤ _ := mul_le_mul (hf _) (hg _) (sum_nonneg fun _ _ ↦ weight_nonneg ..)
+      (by simpa using hf ∅)
+
+private theorem boundedSums_local (G : PowerSeries ℤ) (t : ℝ) (q : ℕ) (hq₂ : 1 < q)
+    (B : ℝ) (hB : 0 ≤ B)
+    (hG : ∀ m, |((G.coeff m : ℤ) : ℝ)| ≤ (B)^m)
+    (hr : B / (q : ℝ)^t < 1) :
+    boundedSums t (ofPowerSeries q G) (1 - B / (q : ℝ)^t)⁻¹ := by
+  classical
+  let w := weight t (ofPowerSeries q G)
+  let r := B / (q : ℝ)^t
+  have hgeom := hasSum_geometric_of_lt_one (by positivity : 0 ≤ r) hr
+  have hcoeff (m : ℕ) : w (q ^ m) ≤ r ^ m := by
+    simp only [w, weight, ofPowerSeries_apply_pow hq₂, Nat.cast_pow, r, div_pow]
+    rw [← Real.rpow_natCast_mul (by positivity), mul_comm (m : ℝ) t, Real.rpow_mul_natCast (by positivity)]
+    exact div_le_div_of_nonneg_right (hG m) (by positivity)
+  have hoff (n : ℕ) (hn : n ∉ Set.range (q ^ ·)) : w n = 0 := by
+    simp [w, weight, ofPowerSeries_apply hq₂, Function.extend_apply' _ _ _ hn]
+  have hinj := Nat.pow_right_injective hq₂
+  have hsub : Function.support w ⊆ Set.range (q ^ ·) := fun n hn ↦ by
+    by_contra he
+    exact hn (hoff n he)
+  have hcomp : Summable (w ∘ (q ^ ·)) :=
+    hgeom.summable.of_nonneg_of_le (fun _ ↦ weight_nonneg ..) hcoeff
+  have hw := (hinj.summable_iff hoff).mp hcomp
+  intro S
+  calc
+    _ ≤ ∑' n, w n := hw.sum_le_tsum S (fun _ _ ↦ weight_nonneg ..)
+    _ = ∑' m : ℕ, w (q ^ m) := (hinj.tsum_eq hsub).symm
+    _ ≤ ∑' m : ℕ, r ^ m := hcomp.tsum_le_tsum hcoeff hgeom.summable
+    _ = _ := hgeom.tsum_eq
+
+variable {K : Type*} [Field K] [NumberField K]
+
+private theorem summable_of_boundedSums (f : ArithmeticFunction ℤ) (s : ℂ) (B : ℝ)
+    (hf : boundedSums s.re f B) : LSeriesSummable ((↑) ∘ f) s := by
+  have hw := summable_of_sum_le (weight_nonneg s.re f) hf
+  change Summable (LSeries.term _ s)
+  apply summable_norm_iff.mp
+  apply hw.congr
+  intro n
+  rw [LSeries.norm_term_eq]
+  by_cases h : n = 0
+  · simp [weight, h]
+  · simp [weight, h, Complex.norm_intCast]
+
+private theorem euler_bound_of_stable {ι : Type*} (F : ι → ArithmeticFunction ℤ)
+    (f : ArithmeticFunction ℤ) (t : ℝ) (b : ι → ℝ)
+    (hs : ∀ n, ∀ᶠ T : Finset ι in atTop, (∏ v ∈ T, F v) n = f n)
+    (hb : ∀ v, 0 ≤ b v) (hsu : Summable b) (hbound : ∀ v, boundedSums t (F v) (1 + b v)) :
+    boundedSums t f (Real.exp (∑' v, b v)) := by
+  classical
+  have hprod (T : Finset ι) : boundedSums t (∏ v ∈ T, F v) (∏ v ∈ T, (1+b v)) := by
+    induction T using Finset.induction_on with
+    | empty => simpa using boundedSums_one t
+    | insert v T hv h => simpa [prod_insert hv] using boundedSums_mul (hbound v) h
+  intro S
+  obtain ⟨T, hT⟩ := ((S.eventually_all).mpr fun n _ ↦ hs n).exists
+  calc
+    _ = ∑ n ∈ S, weight t (∏ v ∈ T, F v) n :=
+      sum_congr rfl fun n hn ↦ by simp only [weight, hT n hn]
+    _ ≤ _ := hprod T S
+    _ ≤ _ := Real.prod_one_add_le_exp_sum T hb
+    _ ≤ _ := Real.exp_le_exp.mpr (hsu.sum_le_tsum T (fun v _ ↦ hb v))
+
+private theorem eulerProduct_summable_three {ι : Type*} (q : ι → ℕ) [Northcott q]
+    (hq₂ : ∀ v, 1 < q v) (G : ι → PowerSeries ℤ) (h₀ : ∀ v, (G v).constantCoeff = 1)
+    (hG : ∀ v m, |(((G v).coeff m : ℤ) : ℝ)| ≤ (2 * (q v : ℝ))^m)
+    (hprime : Summable fun v ↦ ((q v : ℝ)^(2 : ℝ))⁻¹) :
+    LSeriesSummable ((↑) ∘ eulerProduct fun v ↦ ofPowerSeries (q v) (G v)) 3 := by
+  let w (v : ι) : ℝ := 2 / (q v : ℝ)^2
+  let F (v : ι) := ofPowerSeries (q v) (G v)
+  have hp (v : ι) : 0 < (q v : ℝ) := by exact_mod_cast zero_lt_one.trans (hq₂ v)
+  have hw (v : ι) : 0 ≤ w v := by dsimp [w]; positivity
+  have hw' (v : ι) : w v ≤ 1/2 := by
+    have hv : (2 : ℝ) ≤ (q v : ℝ) := by exact_mod_cast hq₂ v
+    have hdiv := div_le_div_of_nonneg_left (by norm_num : (0 : ℝ) ≤ 2)
+      (by norm_num : (0 : ℝ) < 2^2) (pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) hv 2)
+    norm_num at hdiv
+    exact hdiv
+  have hr (v : ι) : (2 * (q v : ℝ)) / (q v : ℝ)^(3 : ℝ) = w v := by
+    dsimp [w]
+    rw [Real.rpow_ofNat]
+    field_simp [(hp v).ne']
+  have hb : Summable fun v ↦ 2 * w v := by
+    refine (hprime.mul_left (4 : ℝ)).congr ?_
+    intro v
+    rw [Real.rpow_ofNat]
+    dsimp [w]
+    ring
+  apply summable_of_boundedSums _ 3 (Real.exp (∑' v, 2 * w v))
+  change boundedSums 3 (eulerProduct F) _
+  apply euler_bound_of_stable F _ _ (fun v ↦ 2 * w v)
+    (tendsTo_eulerProduct_ofPowerSeries q G h₀) (fun v ↦ mul_nonneg (by norm_num) (hw v)) hb
+  intro v S
+  have hl := boundedSums_local (G v) 3 (q v) (hq₂ v) (2 * (q v : ℝ))
+    (by positivity) (hG v) (by rw [hr]; linarith [hw' v]) S
+  apply hl.trans
+  rw [hr, inv_eq_one_div, div_le_iff₀ (by linarith [hw' v] : 0 < 1 - w v)]
+  nlinarith [mul_nonneg (hw v) (show 0 ≤ 1 - 2 * w v by linarith [hw' v])]
+
+/-- A coarse half-plane estimate is enough here; no Hasse bound is needed. -/
+theorem elliptic_abs_summable_three (W : WeierstrassCurve K) :
+    LSeriesSummable ((↑) ∘ W.LFunction) 3 := by
+  classical
+  unfold LFunction localEulerFactor
+  simp only [local_card_eq_norm]
+  let _ : Northcott (fun v : HeightOneSpectrum (𝓞 K) ↦ v.asIdeal.absNorm) := by
+    simpa only [local_card_eq_norm] using (local_card_northcott (K := K))
+  apply eulerProduct_summable_three (fun v : HeightOneSpectrum (𝓞 K) ↦ v.asIdeal.absNorm)
+    _ _ (fun v ↦ by simp [localPowerSeries]) _ (prime_norm_summable 2 (by norm_num))
+  · intro v
+    let _ : Fintype (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
+      @Fintype.ofFinite _ (Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv)
+    rw [← local_card_eq_norm v, Nat.card_eq_fintype_card]
+    exact Fintype.one_lt_card
+  · intro v m
+    let _ : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
+      Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+    let q := Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K))
+    have hq : (1 : ℝ) ≤ q := by exact_mod_cast (Nat.card_pos (α := IsLocalRing.ResidueField (v.adicCompletionIntegers K)))
+    rw [← local_card_eq_norm v, mul_pow]
+    exact (local_coefficient_bound (R := v.adicCompletionIntegers K) (W⁄(v.adicCompletion K)) q
+      (Real.sqrt_le_self_iff.mpr (Or.inr hq)) (Or.inl le_rfl) m).trans
+      (mul_le_mul_of_nonneg_right (by exact_mod_cast m.lt_two_pow_self.succ_le) (by positivity))
+
+theorem elliptic_coefficient_weight (W : WeierstrassCurve K) :
+    Summable (fun n : ℕ ↦ ‖(W.LFunction n : ℂ)‖ / (n : ℝ)^3) := by
+  have h := summable_norm_iff.mpr (elliptic_abs_summable_three W)
+  apply h.congr
+  intro n
+  rw [LSeries.norm_term_eq]
+  by_cases hn : n = 0
+  · simp [hn]
+  · simp [hn, Real.rpow_ofNat]
+
+end BSDResearch
+
+end
+
+
+/-
+The ATLAS PointCount source is by Adam Kiezun, Muse Spark 1.3, @toskua, Avocado and Codex;
+see https://github.com/facebookresearch/atlas-lean at commit 805f71dcbadd5ebf8f380f156391fc82ded8979a.
+The completion-residue field equivalence is from Michael Stoll and other EllipticCurves contributors;
+see https://github.com/MichaelStollBayreuth/EllipticCurves at c4c72f486112ab61eca3b1a69135ec06789897f8.
+The Euler product proof is adapted from @carterleffen, via the merged #143576.
+These portions are distributed under Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0.
+-/
+
+namespace BSDPositiveTheta
+
+open MeasureTheory Filter Set
+open scoped Topology
+
+private noncomputable def inner (m : ℕ) (x : ℝ) (u : Fin m → ℝ) : ℝ :=
+  Real.exp (-(x * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))
+
+noncomputable def kernel (m : ℕ) (x : ℝ) : ℝ := ∫ u, inner m x u
+
+private noncomputable def envelope (m k : ℕ) (u : Fin m → ℝ) : ℝ :=
+  ∏ i, Real.exp ((k : ℝ) * u i - Real.exp (u i))
+
+private lemma exp_jacobian {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] (f : ℝ → V) :
+    Integrable (fun t : ℝ ↦ Real.exp t • f (Real.exp t)) ↔ IntegrableOn f (Ioi 0) := by
+  have h := integrableOn_image_iff_integrableOn_abs_deriv_smul (f := Real.exp)
+    (f' := Real.exp) MeasurableSet.univ (fun t _ ↦ (Real.hasDerivAt_exp t).hasDerivWithinAt)
+    Real.exp_injective.injOn f
+  simpa only [image_univ, Real.range_exp, integrableOn_univ, abs_of_pos (Real.exp_pos _)] using h.symm
+
+private lemma envelope_integrable (m k : ℕ) (hk : 0 < k) : Integrable (envelope m k) := by
+  have hg := Real.GammaIntegral_convergent (s := (k : ℝ)) (by exact_mod_cast hk)
+  have hi := (exp_jacobian (fun x : ℝ ↦ Real.exp (-x) * x^((k : ℝ)-1))).mpr hg
+  have hf : Integrable (fun t : ℝ ↦ Real.exp ((k : ℝ)*t - Real.exp t)) := by
+    refine hi.congr (Eventually.of_forall fun t ↦ ?_)
+    dsimp only
+    rw [smul_eq_mul, Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp,
+      ← Real.exp_add, ← Real.exp_add]
+    congr 1
+    ring
+  rw [show envelope m k = (fun u : Fin m → ℝ ↦ ∏ i, Real.exp ((k : ℝ)*u i - Real.exp (u i))) from rfl,
+    volume_pi]
+  exact Integrable.fintype_prod (fun _ ↦ hf)
+
+private lemma envelope_nonneg (m k : ℕ) (u : Fin m → ℝ) : 0 ≤ envelope m k u :=
+  Finset.prod_nonneg fun _ _ ↦ (Real.exp_pos _).le
+
+private lemma exp_neg_le_inv_pow (k : ℕ) {y : ℝ} (hy : 0 < y) :
+    Real.exp (-y) ≤ (k.factorial : ℝ) / y^k := by
+  apply (le_div_iff₀ (pow_pos hy _)).2
+  rw [Real.exp_neg, inv_mul_eq_div]
+  exact (div_le_iff₀ (Real.exp_pos _)).2 (by
+    simpa only [mul_comm] using (div_le_iff₀ (by positivity : 0 < (k.factorial : ℝ))).mp
+      (Real.pow_div_factorial_le_exp y hy.le k))
+
+private lemma inner_bound (m k : ℕ) {x : ℝ} (hx : 0 < x) (u : Fin m → ℝ) :
+    ‖inner m x u‖ ≤ ((k.factorial : ℝ) / x^k) * envelope m k u := by
+  let S : ℝ := ∑ i, u i
+  let T : ℝ := ∑ i, Real.exp (u i)
+  have he : envelope m k u = Real.exp ((k : ℝ)*S) * Real.exp (-T) := by
+    unfold envelope
+    rw [← Real.exp_sum, Finset.sum_sub_distrib, ← Finset.mul_sum, sub_eq_add_neg, Real.exp_add]
+  have hy := exp_neg_le_inv_pow k (y := x * Real.exp (-S)) (by positivity)
+  change ‖Real.exp (-(x * Real.exp (-S) + T))‖ ≤ _
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), neg_add, Real.exp_add, he]
+  calc
+    _ ≤ ((k.factorial : ℝ) / (x * Real.exp (-S))^k) * Real.exp (-T) :=
+      mul_le_mul_of_nonneg_right hy (Real.exp_pos _).le
+    _ = _ := by
+      rw [mul_pow, ← Real.exp_nat_mul, mul_neg, Real.exp_neg]
+      field_simp [hx.ne', (Real.exp_pos ((k : ℝ)*S)).ne']
+
+private lemma kernel_measurable (m : ℕ) : Measurable (kernel m) := by
+  have h : Continuous (Function.uncurry (inner m)) := by
+    unfold Function.uncurry inner
+    fun_prop
+  exact h.stronglyMeasurable.integral_prod_right.measurable
+
+lemma kernel_inverse_power (m k : ℕ) (hk : 0 < k) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x > 0, ‖kernel m x‖ ≤ C / x^k := by
+  refine ⟨(k.factorial : ℝ) * ∫ u, envelope m k u,
+    mul_nonneg (by positivity) (integral_nonneg (envelope_nonneg m k)), ?_⟩
+  intro x hx
+  let M : (Fin m → ℝ) → ℝ := fun u ↦ ((k.factorial : ℝ) / x^k) * envelope m k u
+  have hM : Integrable M := (envelope_integrable m k hk).const_mul _
+  have hcont : Continuous (inner m x) := by unfold inner; fun_prop
+  have hi : Integrable (inner m x) := hM.mono' hcont.aestronglyMeasurable
+    (Eventually.of_forall (inner_bound m k hx))
+  calc
+    ‖kernel m x‖ ≤ ∫ u, ‖inner m x u‖ := norm_integral_le_integral_norm _
+    _ ≤ ∫ u, M u := integral_mono hi.norm hM (inner_bound m k hx)
+    _ = _ := by dsimp [M]; rw [integral_const_mul]; ring
+
+private noncomputable def theta (m : ℕ) (a : ℕ → ℂ) (x : ℝ) : ℂ :=
+  ∑' n : ℕ, a n * (kernel m (n * x) : ℂ)
+
+private lemma theta_measurable (m : ℕ) (a : ℕ → ℂ) : Measurable (theta m a) := by
+  apply Measurable.tsum
+  intro n
+  exact measurable_const.mul (Complex.continuous_ofReal.measurable.comp
+    ((kernel_measurable m).comp (measurable_const.mul measurable_id)))
+
+lemma moment_positive (m : ℕ) (a : ℕ → ℂ) (ha : a 0 = 0)
+    (hs : Summable (fun n : ℕ ↦ ‖a n‖ / (n : ℝ)^3)) (R : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ Real.exp (R * |t|) *
+      ‖(Real.exp t : ℂ) * theta m a (Real.exp t)‖) (Ici 0) := by
+  obtain ⟨k, hk⟩ := exists_nat_gt (max (3 : ℝ) (R + 1))
+  have hk3 : 3 ≤ k := by exact_mod_cast (le_max_left (3 : ℝ) (R + 1)).trans hk.le
+  have hkR : R + 1 < (k : ℝ) := (le_max_right _ _).trans_lt hk
+  obtain ⟨C, hC, hkernel⟩ := kernel_inverse_power m k (by omega)
+  let w (n : ℕ) := ‖a n‖ / (n : ℝ)^k
+  have hw0 (n : ℕ) : 0 ≤ w n := by dsimp [w]; positivity
+  have hsum : Summable w := hs.of_nonneg_of_le hw0 fun n ↦ by
+    by_cases hz : n = 0
+    · simp [hz, w, ha]
+    have h1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hz
+    exact div_le_div_of_nonneg_left (norm_nonneg _) (by positivity)
+      (pow_le_pow_right₀ h1 hk3)
+  let S := ∑' n, w n
+  have hS : 0 ≤ S := tsum_nonneg hw0
+  have hθ (x : ℝ) (hx : 0 < x) : ‖theta m a x‖ ≤ C / x^k * S := by
+    have hb (n : ℕ) : ‖a n * (kernel m (n*x) : ℂ)‖ ≤ C / x^k * w n := by
+      by_cases hn : n = 0
+      · simp [hn, ha, w]
+      have hn' : 0 < (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn
+      rw [norm_mul, Complex.norm_real]
+      calc
+        _ ≤ ‖a n‖ * (C / (n*x)^k) :=
+          mul_le_mul_of_nonneg_left (hkernel _ (mul_pos hn' hx)) (norm_nonneg _)
+        _ = _ := by dsimp [w]; rw [mul_pow]; ring
+    have hm := hsum.mul_left (C / x^k)
+    have hn := hm.of_nonneg_of_le (fun n ↦ norm_nonneg (a n * (kernel m (n*x) : ℂ))) hb
+    exact (norm_tsum_le_tsum_norm hn).trans ((hn.tsum_le_tsum hb hm).trans tsum_mul_left.le)
+  have hdecay : IntegrableOn (fun t : ℝ ↦ (C*S) * Real.exp ((R+1-(k:ℝ))*t)) (Ici 0) :=
+    (integrableOn_Ici_iff_integrableOn_Ioi (by finiteness)).mpr
+      ((integrableOn_exp_mul_Ioi (sub_neg.mpr hkR) 0).const_mul _)
+  apply hdecay.mono'
+  · have h1 : Measurable (fun t : ℝ ↦ Real.exp (R * |t|)) := by fun_prop
+    have h2 := Complex.continuous_ofReal.measurable.comp Real.continuous_exp.measurable
+    have h3 := (theta_measurable m a).comp Real.continuous_exp.measurable
+    exact (h1.mul (h2.mul h3).norm).aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) (measurableSet_Ici : MeasurableSet (Ici (0 : ℝ)))] with t ht
+    change 0 ≤ t at ht
+    rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (Real.exp_pos _).le (norm_nonneg _)),
+      abs_of_nonneg ht, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _),
+      ← mul_assoc, ← Real.exp_add, show R*t+t=(R+1)*t by ring]
+    calc
+      _ ≤ Real.exp ((R+1)*t) * (C / (Real.exp t)^k * S) :=
+        mul_le_mul_of_nonneg_left (hθ _ (Real.exp_pos _)) (Real.exp_pos _).le
+      _ = _ := by
+        rw [← Real.exp_nat_mul, show (R+1-(k:ℝ))*t=(R+1)*t-(k:ℝ)*t by ring, Real.exp_sub]
+        ring
+
+end BSDPositiveTheta
+
+
+open MeasureTheory Set
+
+/-
+The inverse-Mellin kernel depends continuously on its positive argument by dominated
+convergence. A fourth-power decay estimate and absolute convergence at 4 then give
+uniform convergence on each half-line bounded away from zero.
+
+The residue-field comparison uses Michael Stoll and the EllipticCurves contributors,
+commit c4c72f486112ab61eca3b1a69135ec06789897f8, Apache-2.0. It and the prime-norm and
+weighted Euler-product arguments are taken or adapted from the merged proof
+proofs/WeierstrassCurve.Affine.NumberField.weakBSD.R2.H1.R2.H2.R1.H1.lean by @carterleffen.
+The Euler estimate here uses an elementary quadratic bound on the local trace in
+place of Hasse. The kernel majorant adapts the parent reduction's estimate.
+-/
+
+namespace Worker3ThetaContinuity
+
+open MeasureTheory Set Filter Asymptotics
+open scoped Topology
+
+private lemma g_integrable {p : ℕ} (hp : 0 < p) :
+    Integrable (fun u : ℝ ↦ Real.exp u * (Real.exp (-Real.exp u) * Real.exp u ^ (p-1))) := by
+  have hr : (0 : ℝ) < p := by exact_mod_cast hp
+  have hp' : (p : ℝ) - 1 = (↑(p-1) : ℝ) := by rw [Nat.cast_sub hp, Nat.cast_one]
+  have he : Real.exp '' (Set.univ : Set ℝ) = Set.Ioi 0 := by rw [Set.image_univ, Real.range_exp]
+  have hi : IntegrableOn (fun y : ℝ ↦ Real.exp (-y) * y ^ (p-1)) (Real.exp '' Set.univ) := by
+    rw [he]
+    simpa only [hp', Real.rpow_natCast] using Real.GammaIntegral_convergent hr
+  have h := (integrableOn_image_iff_integrableOn_abs_deriv_smul MeasurableSet.univ
+    (fun u _ ↦ (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn
+    (fun y : ℝ ↦ Real.exp (-y) * y ^ (p-1))).mp hi
+  simpa only [integrableOn_univ, abs_of_pos (Real.exp_pos _), smul_eq_mul] using h
+
+private lemma g_gamma {p : ℕ} (hp : 0 < p) :
+    (∫ u : ℝ, Real.exp u * (Real.exp (-Real.exp u) * Real.exp u ^ (p-1))) = Real.Gamma p := by
+  have hr : (0 : ℝ) < p := by exact_mod_cast hp
+  have hp' : (p : ℝ) - 1 = (↑(p-1) : ℝ) := by rw [Nat.cast_sub hp, Nat.cast_one]
+  have he : Real.exp '' (Set.univ : Set ℝ) = Set.Ioi 0 := by rw [Set.image_univ, Real.range_exp]
+  calc
+    _ = ∫ y in Real.exp '' (Set.univ : Set ℝ), Real.exp (-y) * y ^ (p-1) := by
+      rw [integral_image_eq_integral_abs_deriv_smul MeasurableSet.univ
+        (fun u _ ↦ (Real.hasDerivAt_exp u).hasDerivWithinAt) Real.exp_injective.injOn]
+      simp [abs_of_pos (Real.exp_pos _)]
+    _ = _ := by rw [he, Real.Gamma_eq_integral hr, hp']; simp only [Real.rpow_natCast]
+
+private lemma kernel_bound {p : ℕ} (hp : 0 < p) (m : ℕ) {t : ℝ} (ht : 0 < t) :
+    let F := fun u : Fin m → ℝ ↦ Real.exp (-(t * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))
+    Integrable F ∧ 0 ≤ (∫ u, F u) ∧ (∫ u, F u) ≤ ((p.factorial : ℝ) * (Real.Gamma p)^m) / t^p := by
+  let g (u : ℝ) : ℝ := Real.exp u * (Real.exp (-Real.exp u) * Real.exp u ^ (p-1))
+  let F (u : Fin m → ℝ) : ℝ := Real.exp (-(t * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))
+  have product_g (u : Fin m → ℝ) :
+      ∏ i, g (u i) = Real.exp (-(∑ i, Real.exp (u i))) * (Real.exp (∑ i, u i)) ^ p := by
+    have hg (i : Fin m) : g (u i) = Real.exp (-Real.exp (u i)) * (Real.exp (u i)) ^ p := by
+      have h : (Real.exp (u i)) ^ p = (Real.exp (u i)) ^ (p - 1) * Real.exp (u i) := by
+        conv_lhs => rw [← Nat.sub_add_cancel hp, pow_succ]
+      dsimp only [g]
+      rw [h]
+      ring
+    simp_rw [hg]
+    rw [Finset.prod_mul_distrib, Finset.prod_pow, ← Real.exp_sum, ← Real.exp_sum,
+      Finset.sum_neg_distrib]
+  let B (u : Fin m → ℝ) : ℝ := ((p.factorial : ℝ) / t^p) * ∏ i, g (u i)
+  have hB : Integrable B := (Integrable.fin_nat_prod (μ := fun _ : Fin m ↦ volume)
+    (f := fun _ ↦ g) (fun _ ↦ g_integrable hp)).const_mul _
+  have hdom (u : Fin m → ℝ) : ‖F u‖ ≤ B u := by
+    let v := t * Real.exp (-(∑ i, u i))
+    have hv : 0 < v := by dsimp [v]; positivity
+    have he : Real.exp (-v) ≤ (p.factorial : ℝ) / v^p := by
+      rw [Real.exp_neg, inv_eq_one_div, div_le_div_iff₀ (Real.exp_pos _) (pow_pos hv _), one_mul]
+      have hf : (0 : ℝ) < p.factorial := by positivity
+      simpa only [mul_comm] using (div_le_iff₀ hf).mp (Real.pow_div_factorial_le_exp v hv.le p)
+    dsimp only [F]
+    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), neg_add, Real.exp_add]
+    change Real.exp (-v) * _ ≤ _
+    calc
+      _ ≤ ((p.factorial : ℝ) / v^p) * Real.exp (-(∑ i, Real.exp (u i))) :=
+        mul_le_mul_of_nonneg_right he (Real.exp_pos _).le
+      _ = B u := by
+        dsimp only [B, v]
+        rw [product_g, Real.exp_neg, mul_pow, inv_pow]
+        field_simp
+  have hi : Integrable F := hB.mono'
+    ((show Continuous F by dsimp [F]; fun_prop).aestronglyMeasurable) (.of_forall hdom)
+  refine ⟨hi, integral_nonneg (fun u ↦ (Real.exp_pos _).le), ?_⟩
+  calc
+    _ ≤ ∫ u, B u := integral_mono hi hB fun u ↦ (le_abs_self _).trans (hdom u)
+    _ = _ := by
+      simp only [B, integral_const_mul, integral_fin_nat_prod_volume_eq_prod]
+      have hg : ∫ u, g u = Real.Gamma p := g_gamma hp
+      simp only [hg, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+      ring
+
+private noncomputable def kernel (m : ℕ) (t : ℝ) : ℝ :=
+  ∫ u : Fin m → ℝ, Real.exp (-(t * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))
+
+private lemma continuousAt_kernel (m : ℕ) (t : ℝ) (ht : 0 < t) :
+    ContinuousAt (kernel m) t := by
+  let F (s : ℝ) (u : Fin m → ℝ) :=
+    Real.exp (-(s * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))
+  have hb : Integrable (F (t/2)) :=
+    (kernel_bound (p := 4) (by decide) m (half_pos ht)).1
+  exact continuousAt_of_dominated
+    (Eventually.of_forall (fun s ↦ (show Continuous (F s) by dsimp [F]; fun_prop).aestronglyMeasurable))
+    ((eventually_ge_nhds (half_lt_self ht)).mono (fun s hs ↦ Eventually.of_forall (fun u ↦ by
+      dsimp [F]
+      rw [abs_of_pos (Real.exp_pos _)]
+      gcongr))) hb
+    (Eventually.of_forall (fun u ↦ (show Continuous (fun s ↦ F s u) by dsimp [F]; fun_prop).continuousAt))
+
+private theorem continuousOn_kernel_tsum (m : ℕ) {a : ℕ → ℂ} (ha : a 0 = 0)
+    (hs : LSeriesSummable a 4) :
+    ContinuousOn (fun t : ℝ ↦ ∑' n : ℕ, a n * (kernel m (n*t) : ℂ)) (Ioi 0) := by
+  intro t ht
+  have ht0 : 0 < t := ht
+  let δ := t/2
+  have hd : 0 < δ := half_pos ht0
+  let B : ℝ := (Nat.factorial 4 : ℝ) * (Real.Gamma 4)^m / δ^4
+  let w (n : ℕ) := B * ‖LSeries.term a 4 n‖
+  have hw : Summable w := hs.norm.mul_left B
+  have hc : ContinuousOn (fun t : ℝ ↦ ∑' n : ℕ, a n * (kernel m (n*t) : ℂ)) (Ioi δ) := by
+    refine continuousOn_tsum (fun n ↦ ?_) hw ?_
+    · rcases n.eq_zero_or_pos with rfl | hn
+      · simp [ha, continuousOn_const]
+      · intro s hs'
+        have hs0 : 0 < s := hd.trans hs'
+        exact (continuousAt_const.mul (Complex.continuous_ofReal.continuousAt.comp
+          ((continuousAt_kernel m _ (mul_pos (Nat.cast_pos.mpr hn) hs0)).comp
+            (continuousAt_const.mul continuousAt_id)))).continuousWithinAt
+    · intro n s hs'
+      rcases n.eq_zero_or_pos with rfl | hn
+      · simp [ha, w, LSeries.term]
+      have hs0 : 0 < s := hd.trans hs'
+      have hnr : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+      obtain ⟨_, hnon, hbound⟩ := kernel_bound (p := 4) (by decide) m (mul_pos hnr hs0)
+      change ‖a n * (kernel m (n*s) : ℂ)‖ ≤ w n
+      change 0 ≤ kernel m (n*s) at hnon
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hnon]
+      calc
+        _ ≤ ‖a n‖ * ((Nat.factorial 4 : ℝ) * (Real.Gamma 4)^m / ((n : ℝ)*s)^4) :=
+          mul_le_mul_of_nonneg_left hbound (norm_nonneg _)
+        _ ≤ ‖a n‖ * ((Nat.factorial 4 : ℝ) * (Real.Gamma 4)^m / ((n : ℝ)*δ)^4) := by
+          gcongr
+          exact le_of_lt hs'
+        _ = w n := by
+          dsimp [w, B]
+          rw [LSeries.norm_term_eq, if_neg hn.ne', show (4 : ℂ).re = 4 by norm_num,
+            show (n : ℝ) ^ (4 : ℝ) = (n : ℝ) ^ (4 : ℕ) by exact Real.rpow_natCast _ 4, mul_pow]
+          ring
+  exact (hc.continuousAt (Ioi_mem_nhds (half_lt_self ht0))).continuousWithinAt
+
+end Worker3ThetaContinuity
 
 open MeasureTheory Set Filter
 
-/-- The `m`-dimensional log-gamma Mellin–Bessel kernel `W m x`. -/
-noncomputable def W (m : ℕ) (x : ℝ) : ℝ :=
-  ∫ u : Fin m → ℝ, Real.exp (-(x * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))
-
-/-- Elementary AM–GM lower bound via `1 + y ≤ exp y`:
-`x * exp(-∑ u_i) + ∑ exp(u_i) ≥ (m + 1) * x ^ (1 / (m + 1))` for all `x > 0`. -/
-private lemma amgm_exp_bound {m : ℕ} {x : ℝ} (hx : 0 < x) (u : Fin m → ℝ) :
-    ((m : ℝ) + 1) * x ^ (1 / ((m : ℝ) + 1)) ≤
-      x * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i) := by
-  set d : ℝ := (m : ℝ) + 1
-  have hd_pos : 0 < d := by positivity
-  set s : ℝ := Real.log x / d
-  have hpow : x ^ (1 / d) = Real.exp s := by
-    rw [Real.rpow_def_of_pos hx, mul_one_div]
-  have hx_eq : x = Real.exp (d * s) := by
-    rw [show d * s = Real.log x by simp only [s]; field_simp [ne_of_gt hd_pos], Real.exp_log hx]
-  have h0 : 1 + ((m : ℝ) * s - ∑ i, u i) ≤ Real.exp ((m : ℝ) * s - ∑ i, u i) := by
-    linarith [Real.add_one_le_exp ((m : ℝ) * s - ∑ i, u i)]
-  have hi : ∀ i : Fin m, 1 + (u i - s) ≤ Real.exp (u i - s) := fun i => by
-    linarith [Real.add_one_le_exp (u i - s)]
-  have hsum :
-      d ≤ Real.exp ((m : ℝ) * s - ∑ i, u i) + ∑ i : Fin m, Real.exp (u i - s) := by
-    have h1 := Finset.sum_le_sum (s := Finset.univ) fun i _ => hi i
-    simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, nsmul_eq_mul, mul_one] at h1
-    linarith
-  have hscale :
-      Real.exp s * (Real.exp ((m : ℝ) * s - ∑ i, u i) + ∑ i : Fin m, Real.exp (u i - s)) =
-      x * Real.exp (-(∑ i, u i)) + ∑ i : Fin m, Real.exp (u i) := by
-    rw [mul_add, ← Real.exp_add, Finset.mul_sum]
-    have hfirst : s + ((m : ℝ) * s - ∑ i, u i) = d * s + -(∑ i, u i) := by
-      simp only [d]; ring
-    rw [hfirst, Real.exp_add, ← hx_eq]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Real.exp_add]
-    congr 1
-    ring
-  rw [hpow, ← hscale]
-  calc d * Real.exp s = Real.exp s * d := mul_comm _ _
-    _ ≤ Real.exp s * (Real.exp ((m : ℝ) * s - ∑ i, u i) + ∑ i : Fin m, Real.exp (u i - s)) :=
-        mul_le_mul_of_nonneg_left hsum (le_of_lt (Real.exp_pos s))
-
-/-- Linear `ℓ¹` lower bound:
-`x₀ * exp(-∑ u_i) + ∑ exp(u_i) ≥ (min x₀ 1 / 2) * ∑ |u_i|` for all `x₀ > 0`. -/
-private lemma l1_exp_bound {m : ℕ} {x₀ : ℝ} (hx₀ : 0 < x₀) (u : Fin m → ℝ) :
-    (min x₀ 1 / 2) * ∑ i, |u i| ≤
-      x₀ * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i) := by
-  set β := min x₀ 1
-  have hβ_pos : 0 < β := lt_min hx₀ zero_lt_one
-  have hβ_x₀ : β ≤ x₀ := min_le_left x₀ 1
-  have hβ_1 : β ≤ 1 := min_le_right x₀ 1
-  let P : ℝ := ∑ i : Fin m, max (u i) 0
-  let N : ℝ := ∑ i : Fin m, max (-(u i)) 0
-  have hP_nonneg : 0 ≤ P := Finset.sum_nonneg fun i _ => le_max_right _ _
-  have hN_nonneg : 0 ≤ N := Finset.sum_nonneg fun i _ => le_max_right _ _
-  have hsum_abs : ∑ i : Fin m, |u i| = P + N := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rcases le_total (u i) 0 with h | h
-    · rw [abs_of_nonpos h, max_eq_right h, max_eq_left (neg_nonneg.mpr h), zero_add]
-    · rw [abs_of_nonneg h, max_eq_left h, max_eq_right (neg_nonpos.mpr h), add_zero]
-  have hsum_neg : -(∑ i : Fin m, u i) = N - P := by
-    rw [← Finset.sum_neg_distrib, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rcases le_total (u i) 0 with h | h
-    · rw [max_eq_right h, max_eq_left (neg_nonneg.mpr h), sub_zero]
-    · rw [max_eq_left h, max_eq_right (neg_nonpos.mpr h), zero_sub]
-  have hexp_ge_max : ∀ t : ℝ, max t 0 ≤ Real.exp t := fun t =>
-    max_le (by linarith [Real.add_one_le_exp t]) (le_of_lt (Real.exp_pos t))
-  have hP_le : P ≤ ∑ i : Fin m, Real.exp (u i) :=
-    Finset.sum_le_sum fun i _ => hexp_ge_max (u i)
-  have hNP_le : max (N - P) 0 ≤ Real.exp (-(∑ i, u i)) := by
-    rw [hsum_neg]; exact hexp_ge_max (N - P)
-  have hhalf : (P + N) / 2 ≤ max (N - P) 0 + P := by
-    rcases le_total P N with h | h
-    · rw [max_eq_left (sub_nonneg.mpr h)]; linarith
-    · rw [max_eq_right (sub_nonpos.mpr h)]; linarith
-  calc (β / 2) * ∑ i, |u i|
-      = β * ((P + N) / 2) := by rw [hsum_abs]; ring
-    _ ≤ β * (max (N - P) 0 + P) := mul_le_mul_of_nonneg_left hhalf (le_of_lt hβ_pos)
-    _ = β * max (N - P) 0 + β * P := mul_add _ _ _
-    _ ≤ x₀ * Real.exp (-(∑ i, u i)) + 1 * ∑ i, Real.exp (u i) := by
-        apply add_le_add
-        · exact mul_le_mul hβ_x₀ hNP_le (le_max_right _ _) (le_of_lt hx₀)
-        · exact mul_le_mul hβ_1 hP_le hP_nonneg zero_le_one
-    _ = x₀ * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i) := by rw [one_mul]
-
-/-- The 1D Laplace kernel `t ↦ exp (-γ * |t|)` is integrable on `ℝ` for `γ > 0`. -/
-private lemma integrable_exp_neg_mul_abs {γ : ℝ} (hγ : 0 < γ) :
-    Integrable (fun t : ℝ => Real.exp (-γ * |t|)) := by
-  have hpos : IntegrableOn (fun t : ℝ => Real.exp (-γ * |t|)) (Ioi 0) := by
-    have h1 : IntegrableOn (fun t : ℝ => Real.exp (-γ * t)) (Ioi 0) :=
-      integrableOn_exp_mul_Ioi (by linarith) 0
-    refine h1.congr_fun (fun t ht => ?_) measurableSet_Ioi
-    simp only [mem_Ioi] at ht
-    rw [abs_of_pos ht]
-  have hneg : IntegrableOn (fun t : ℝ => Real.exp (-γ * |t|)) (Iic 0) := by
-    have h1 : IntegrableOn (fun t : ℝ => Real.exp (γ * t)) (Iic 0) :=
-      integrableOn_exp_mul_Iic hγ 0
-    refine h1.congr_fun (fun t ht => ?_) measurableSet_Iic
-    simp only [mem_Iic] at ht
-    rw [abs_of_nonpos ht]; ring_nf
-  have hunion : IntegrableOn (fun t : ℝ => Real.exp (-γ * |t|)) (Iic 0 ∪ Ioi 0) :=
-    hneg.union hpos
-  have hall : (Iic (0 : ℝ) ∪ Ioi 0) = univ := Iic_union_Ioi
-  rwa [hall, integrableOn_univ] at hunion
-
-/-- Product of 1D Laplace kernels is integrable on `Fin m → ℝ`. -/
-private lemma integrable_prod_exp_neg_mul_abs (m : ℕ) {γ : ℝ} (hγ : 0 < γ) :
-    Integrable (fun u : Fin m → ℝ => Real.exp (-γ * ∑ i, |u i|)) := by
-  have heq : (fun u : Fin m → ℝ => Real.exp (-γ * ∑ i, |u i|)) =
-      (fun u : Fin m → ℝ => ∏ i : Fin m, Real.exp (-γ * |u i|)) := by
-    ext u
-    rw [Finset.mul_sum, Real.exp_sum]
-  rw [heq]
-  exact Integrable.fintype_prod (f := fun (_ : Fin m) (t : ℝ) => Real.exp (-γ * |t|))
-    fun _ => integrable_exp_neg_mul_abs hγ
-
-/-- Continuity of `W m` on `(0, ∞)`. -/
-theorem continuousOn_W (m : ℕ) (_hm : 1 ≤ m) : ContinuousOn (W m) (Ioi 0) := by
-  intro x hx
-  simp only [mem_Ioi] at hx
-  set x₀ := x / 2
-  have hx₀ : 0 < x₀ := half_pos hx
-  set γ := min x₀ 1 / 2
-  have hγ : 0 < γ := half_pos (lt_min hx₀ zero_lt_one)
-  have hcont_at : ContinuousAt (W m) x := by
-    refine continuousAt_of_dominated
-      (F := fun x' (u : Fin m → ℝ) =>
-        Real.exp (-(x' * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i))))
-      (bound := fun u : Fin m → ℝ => Real.exp (-γ * ∑ i, |u i|)) ?_ ?_ ?_ ?_
-    · exact Eventually.of_forall fun x' =>
-        (by fun_prop : Continuous fun u : Fin m → ℝ =>
-          Real.exp (-(x' * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))).aestronglyMeasurable
-    · filter_upwards [Ioi_mem_nhds (half_lt_self hx)] with x' hx'
-      refine Eventually.of_forall fun u => ?_
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      apply Real.exp_le_exp.mpr
-      have h1 : x₀ * Real.exp (-(∑ i, u i)) ≤ x' * Real.exp (-(∑ i, u i)) :=
-        mul_le_mul_of_nonneg_right (le_of_lt hx') (le_of_lt (Real.exp_pos _))
-      have h2 := l1_exp_bound hx₀ u
-      simp only [γ]
-      linarith
-    · exact integrable_prod_exp_neg_mul_abs m hγ
-    · refine Eventually.of_forall fun u => ?_
-      exact (by fun_prop : Continuous fun x' : ℝ =>
-        Real.exp (-(x' * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))).continuousAt
-  exact hcont_at.continuousWithinAt
-
-/-- Stretched-exponential decay of `W m x` for all `x ≥ x₀ > 0`. -/
-theorem W_bound (m : ℕ) (_hm : 1 ≤ m) (x₀ : ℝ) (hx₀ : 0 < x₀) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ x : ℝ, x₀ ≤ x →
-      |W m x| ≤ C * Real.exp (-(((m : ℝ) + 1) / 2) * x ^ (1 / ((m : ℝ) + 1))) := by
-  set γ := min x₀ 1 / 4
-  have hγ : 0 < γ := by positivity
-  set C := ∫ u : Fin m → ℝ, Real.exp (-γ * ∑ i, |u i|)
-  have hC_nonneg : 0 ≤ C := integral_nonneg fun u => le_of_lt (Real.exp_pos _)
-  refine ⟨C, hC_nonneg, fun x hx => ?_⟩
-  have hx_pos : 0 < x := lt_of_lt_of_le hx₀ hx
-  have hW_nonneg : 0 ≤ W m x := integral_nonneg fun u => le_of_lt (Real.exp_pos _)
-  rw [abs_of_nonneg hW_nonneg]
-  have hint_bound : Integrable (fun u : Fin m → ℝ =>
-      Real.exp (-(((m : ℝ) + 1) / 2) * x ^ (1 / ((m : ℝ) + 1))) *
-        Real.exp (-γ * ∑ i, |u i|)) :=
-    (integrable_prod_exp_neg_mul_abs m hγ).const_mul _
-  have hpt : ∀ u : Fin m → ℝ,
-      Real.exp (-(x * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i))) ≤
-      Real.exp (-(((m : ℝ) + 1) / 2) * x ^ (1 / ((m : ℝ) + 1))) *
-        Real.exp (-γ * ∑ i, |u i|) := fun u => by
-    rw [← Real.exp_add]
-    apply Real.exp_le_exp.mpr
-    have h1 := amgm_exp_bound hx_pos u
-    have h2 := l1_exp_bound hx₀ u
-    have h3 : x₀ * Real.exp (-(∑ i, u i)) ≤ x * Real.exp (-(∑ i, u i)) :=
-      mul_le_mul_of_nonneg_right hx (le_of_lt (Real.exp_pos _))
-    have hγeq : γ = (min x₀ 1 / 2) / 2 := by simp only [γ]; ring
-    rw [hγeq]
-    linarith
-  have hint_W : Integrable (fun u : Fin m → ℝ =>
-      Real.exp (-(x * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))) := by
-    refine hint_bound.mono' ?_ (Eventually.of_forall fun u => ?_)
-    · exact (by fun_prop : Continuous fun u : Fin m → ℝ =>
-        Real.exp (-(x * Real.exp (-(∑ i, u i)) + ∑ i, Real.exp (u i)))).aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]; exact hpt u
-  calc W m x
-      ≤ ∫ u : Fin m → ℝ,
-          Real.exp (-(((m : ℝ) + 1) / 2) * x ^ (1 / ((m : ℝ) + 1))) *
-            Real.exp (-γ * ∑ i, |u i|) := integral_mono hint_W hint_bound hpt
-    _ = Real.exp (-(((m : ℝ) + 1) / 2) * x ^ (1 / ((m : ℝ) + 1))) * C := integral_const_mul _ _
-    _ = C * Real.exp (-(((m : ℝ) + 1) / 2) * x ^ (1 / ((m : ℝ) + 1))) := mul_comm _ _
-
-/-- Summability of polynomial × stretched-exponential weights `n^3 * exp(-c * n^(1/d))`. -/
-theorem summable_poly_stretched_exp (d : ℕ) (hd : 1 ≤ d) (c : ℝ) (hc : 0 < c) :
-    Summable (fun n : ℕ => ((n : ℝ) ^ 3) * Real.exp (-c * (n : ℝ) ^ (1 / (d : ℝ)))) := by
-  let M : ℝ := ((5 * d).factorial : ℝ) / c ^ (5 * d)
-  have hsum_inv : Summable (fun n : ℕ => M * (1 / ((n : ℝ) ^ 2))) := by
-    have h2 : Summable (fun n : ℕ => (1 : ℝ) / ((n : ℝ) ^ 2)) := by
-      simp only [one_div]
-      exact Real.summable_nat_pow_inv.mpr (by omega : 1 < 2)
-    exact h2.mul_left M
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) hsum_inv
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  · have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
-    set y : ℝ := c * (n : ℝ) ^ (1 / (d : ℝ))
-    have hy_nonneg : 0 ≤ y := by positivity
-    have hexp_ge : y ^ (5 * d) / ((5 * d).factorial : ℝ) ≤ Real.exp y :=
-      Real.pow_div_factorial_le_exp y hy_nonneg (5 * d)
-    have hy_pow : y ^ (5 * d) = c ^ (5 * d) * (n : ℝ) ^ 5 := by
-      rw [mul_pow, ← Real.rpow_natCast ((n : ℝ) ^ (1 / (d : ℝ))),
-        ← Real.rpow_mul (le_of_lt hn_pos)]
-      have hexp : (1 : ℝ) / (d : ℝ) * ((5 * d : ℕ) : ℝ) = (5 : ℕ) := by
-        push_cast
-        have hd0 : (d : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-        field_simp [hd0]
-      rw [hexp, Real.rpow_natCast]
-    have hfac_pos : (0 : ℝ) < ((5 * d).factorial : ℝ) := by exact_mod_cast Nat.factorial_pos (5 * d)
-    have hcn_pos : (0 : ℝ) < c ^ (5 * d) * (n : ℝ) ^ 5 := by positivity
-    have hbound : Real.exp (-y) ≤ ((5 * d).factorial : ℝ) / (c ^ (5 * d) * (n : ℝ) ^ 5) := by
-      rw [Real.exp_neg, inv_eq_one_div]
-      rw [div_le_div_iff₀ (Real.exp_pos y) hcn_pos, one_mul]
-      rw [hy_pow] at hexp_ge
-      have := mul_le_mul_of_nonneg_left hexp_ge (le_of_lt hfac_pos)
-      rw [mul_div_cancel₀ _ (ne_of_gt hfac_pos)] at this
-      linarith
-    calc ((n : ℝ) ^ 3) * Real.exp (-c * (n : ℝ) ^ (1 / (d : ℝ)))
-        = ((n : ℝ) ^ 3) * Real.exp (-y) := by simp only [y, neg_mul]
-      _ ≤ ((n : ℝ) ^ 3) * (((5 * d).factorial : ℝ) / (c ^ (5 * d) * (n : ℝ) ^ 5)) :=
-          mul_le_mul_of_nonneg_left hbound (by positivity)
-      _ = M * (1 / ((n : ℝ) ^ 2)) := by
-          simp only [M]
-          field_simp [ne_of_gt hn_pos, ne_of_gt hc]
-
-/-- Super-exponentially decaying integrand `exp((k + 1) * t - c * exp(t / d))` is integrable
-on `[0, ∞)`. -/
-theorem integrableOn_superexp (d : ℕ) (hd : 1 ≤ d) (c : ℝ) (hc : 0 < c) (k : ℕ) :
-    IntegrableOn (fun t : ℝ => Real.exp (((k : ℝ) + 1) * t - c * Real.exp (t / (d : ℝ)))) (Ici 0) := by
-  have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 0 < d)
-  let T₀ : ℝ := 2 * (d : ℝ) ^ 2 * ((k : ℝ) + 2) / c
-  have hT₀_nonneg : 0 ≤ T₀ := by positivity
-  let C : ℝ := Real.exp (((k : ℝ) + 2) * T₀)
-  have hdom : IntegrableOn (fun t : ℝ => C * Real.exp (-1 * t)) (Ici 0) := by
-    have h1 : IntegrableOn (fun t : ℝ => Real.exp (-1 * t)) (Ioi 0) :=
-      integrableOn_exp_mul_Ioi (by norm_num) 0
-    exact (h1.congr_set_ae Ioi_ae_eq_Ici.symm).const_mul C
-  refine hdom.mono' ?_ ?_
-  · exact (by fun_prop : Continuous fun t : ℝ =>
-      Real.exp (((k : ℝ) + 1) * t - c * Real.exp (t / (d : ℝ)))).aestronglyMeasurable
-  · filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
-    simp only [mem_Ici] at ht
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-    simp only [C, ← Real.exp_add]
-    apply Real.exp_le_exp.mpr
-    by_cases hT : T₀ ≤ t
-    · have hquad : (t / (d : ℝ)) ^ 2 / 2 ≤ Real.exp (t / (d : ℝ)) := by
-        simpa [Nat.factorial] using Real.pow_div_factorial_le_exp (t / (d : ℝ)) (by positivity) 2
-      have hct : ((k : ℝ) + 2) * t ≤ c * ((t / (d : ℝ)) ^ 2 / 2) := by
-        have h1 : 2 * (d : ℝ) ^ 2 * ((k : ℝ) + 2) ≤ c * t := by
-          have := mul_le_mul_of_nonneg_left hT (le_of_lt hc)
-          rwa [show c * T₀ = 2 * (d : ℝ) ^ 2 * ((k : ℝ) + 2) by
-            simp only [T₀]; field_simp [ne_of_gt hc]] at this
-        have h2 : 2 * (d : ℝ) ^ 2 * (((k : ℝ) + 2) * t) ≤ c * t ^ 2 := by nlinarith
-        have hpos2d : 0 < 2 * (d : ℝ) ^ 2 := by positivity
-        rw [div_pow, div_div, mul_div_assoc', le_div_iff₀ (by positivity)]
-        linarith
-      have hcexp : ((k : ℝ) + 2) * t ≤ c * Real.exp (t / (d : ℝ)) :=
-        le_trans hct (mul_le_mul_of_nonneg_left hquad (le_of_lt hc))
-      nlinarith
-    · push Not at hT
-      have hcexp : 0 ≤ c * Real.exp (t / (d : ℝ)) := by positivity
-      nlinarith
-
-end BesselKernel
-
-namespace LFuncMellin
-
-open MeasureTheory Set Filter Topology
-
-/-- Helper inequality: for `a ≥ 1` and `b ≥ 1`, `a + b ≤ 2 * (a * b)`. -/
-lemma add_le_two_mul {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) : a + b ≤ 2 * (a * b) := by
-  nlinarith
-
-/-- Continuity and right-tail superexponential integrability of the Mellin-theta series
-    `v t = exp t * ∑' n, a n * W (n * exp t)` from polynomial growth `|a n| ≤ B * n^3`,
-    `a 0 = 0`, and stretched-exponential kernel decay. -/
-theorem continuous_and_integrableOn_of_bounds
-    {d : ℕ} (hd : 2 ≤ d)
-    (a : ℕ → ℝ) (ha0 : a 0 = 0)
-    (ha_bd : ∃ B : ℝ, 0 ≤ B ∧ ∀ n : ℕ, |a n| ≤ B * (n : ℝ) ^ 3)
-    (W : ℝ → ℝ)
-    (hW_cont : ContinuousOn W (Ioi 0))
-    (hW_bd : ∀ x₀ : ℝ, 0 < x₀ → ∃ C : ℝ, 0 ≤ C ∧
-      ∀ x : ℝ, x₀ ≤ x → |W x| ≤ C * Real.exp (-((d : ℝ) / 2) * x ^ (1 / (d : ℝ))))
-    (hsumm_poly : ∀ c : ℝ, 0 < c →
-      Summable (fun n : ℕ => ((n : ℝ) ^ 3) * Real.exp (-c * (n : ℝ) ^ (1 / (d : ℝ)))))
-    (hint_superexp : ∀ c : ℝ, 0 < c → ∀ k : ℕ,
-      IntegrableOn (fun t : ℝ => Real.exp (((k : ℝ) + 1) * t - c * Real.exp (t / (d : ℝ)))) (Ici 0)) :
-    let v := fun t : ℝ => Real.exp t * ∑' n : ℕ, a n * W ((n : ℝ) * Real.exp t)
-    Continuous v ∧ ∀ k : ℕ, IntegrableOn (fun t : ℝ => |v t| * Real.exp ((k : ℝ) * t)) (Ici 0) := by
-  intro v
-  obtain ⟨B, hB0, hB⟩ := ha_bd
-  have hd_pos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (by omega : 0 < d)
-  have hinv_d_pos : (0 : ℝ) < 1 / (d : ℝ) := one_div_pos.mpr hd_pos
-  have hcont : Continuous v := by
-    rw [continuous_iff_continuousAt]
-    intro t₀
-    have hcont_on : ContinuousOn (fun t : ℝ => ∑' n : ℕ, a n * W ((n : ℝ) * Real.exp t)) (Ioi (t₀ - 1)) := by
-      let x₀ : ℝ := Real.exp (t₀ - 1)
-      have hx₀ : 0 < x₀ := Real.exp_pos _
-      obtain ⟨C, hC0, hC⟩ := hW_bd x₀ hx₀
-      let c₀ : ℝ := ((d : ℝ) / 2) * x₀ ^ (1 / (d : ℝ))
-      have hc₀ : 0 < c₀ := by
-        dsimp only [c₀]
-        exact mul_pos (by positivity) (Real.rpow_pos_of_pos hx₀ _)
-      let u : ℕ → ℝ := fun n => (B * C) * (((n : ℝ) ^ 3) * Real.exp (-c₀ * (n : ℝ) ^ (1 / (d : ℝ))))
-      have hu : Summable u := (hsumm_poly c₀ hc₀).mul_left (B * C)
-      refine continuousOn_tsum (fun n => ?_) hu (fun n t ht => ?_)
-      · rcases Nat.eq_zero_or_pos n with rfl | hn
-        · simp only [ha0, zero_mul]
-          exact continuousOn_const
-        · refine continuousOn_const.mul (hW_cont.comp ?_ ?_)
-          · exact (continuous_const.mul Real.continuous_exp).continuousOn
-          · intro t _
-            exact mul_pos (by exact_mod_cast hn) (Real.exp_pos t)
-      · rw [Real.norm_eq_abs, abs_mul]
-        rcases Nat.eq_zero_or_pos n with rfl | hn
-        · simp [ha0, u]
-        · have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-          have ht_exp : x₀ ≤ Real.exp t := Real.exp_le_exp.mpr (le_of_lt ht)
-          have hx_ge : x₀ ≤ (n : ℝ) * Real.exp t := by nlinarith
-          have hW_le := hC ((n : ℝ) * Real.exp t) hx_ge
-          have hrpow : x₀ ^ (1 / (d : ℝ)) * (n : ℝ) ^ (1 / (d : ℝ)) ≤
-              ((n : ℝ) * Real.exp t) ^ (1 / (d : ℝ)) := by
-            rw [Real.mul_rpow (by positivity) (Real.exp_pos t).le, mul_comm]
-            exact mul_le_mul_of_nonneg_left
-              (Real.rpow_le_rpow hx₀.le ht_exp hinv_d_pos.le) (by positivity)
-          have hexp_le : Real.exp (-((d : ℝ) / 2) * ((n : ℝ) * Real.exp t) ^ (1 / (d : ℝ))) ≤
-              Real.exp (-c₀ * (n : ℝ) ^ (1 / (d : ℝ))) := by
-            apply Real.exp_le_exp.mpr
-            dsimp only [c₀]
-            nlinarith
-          calc |a n| * |W ((n : ℝ) * Real.exp t)|
-              ≤ (B * (n : ℝ) ^ 3) * (C * Real.exp (-((d : ℝ) / 2) * ((n : ℝ) * Real.exp t) ^ (1 / (d : ℝ)))) :=
-                mul_le_mul (hB n) hW_le (abs_nonneg _) (by positivity)
-            _ ≤ (B * (n : ℝ) ^ 3) * (C * Real.exp (-c₀ * (n : ℝ) ^ (1 / (d : ℝ)))) := by
-                gcongr
-            _ = u n := by dsimp only [u]; ring
-    have hmem : Ioi (t₀ - 1) ∈ 𝓝 t₀ := isOpen_Ioi.mem_nhds (show t₀ - 1 < t₀ by linarith)
-    exact Real.continuous_exp.continuousAt.mul (hcont_on.continuousAt hmem)
-  refine ⟨hcont, fun k => ?_⟩
-  obtain ⟨C, hC0, hC⟩ := hW_bd 1 one_pos
-  let c₁ : ℝ := (d : ℝ) / 4
-  have hc₁ : 0 < c₁ := by dsimp only [c₁]; positivity
-  let w : ℕ → ℝ := fun n => (B * C) * (((n : ℝ) ^ 3) * Real.exp (-c₁ * (n : ℝ) ^ (1 / (d : ℝ))))
-  have hw : Summable w := (hsumm_poly c₁ hc₁).mul_left (B * C)
-  let M : ℝ := ∑' n : ℕ, w n
-  have hdom_int : IntegrableOn
-      (fun t : ℝ => M * Real.exp (((k : ℝ) + 1) * t - c₁ * Real.exp (t / (d : ℝ)))) (Ici 0) :=
-    (hint_superexp c₁ hc₁ k).const_mul M
-  have hmeas : AEStronglyMeasurable (fun t : ℝ => |v t| * Real.exp ((k : ℝ) * t)) (volume.restrict (Ici 0)) :=
-    ((continuous_abs.comp hcont).mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).aestronglyMeasurable
-  refine hdom_int.mono' hmeas ?_
-  filter_upwards [ae_restrict_mem measurableSet_Ici] with t ht
-  have ht0 : 0 ≤ t := ht
-  have hexp_ge1 : 1 ≤ Real.exp t := Real.one_le_exp ht0
-  have hterm_bd : ∀ n : ℕ, ‖a n * W ((n : ℝ) * Real.exp t)‖ ≤
-      w n * Real.exp (-c₁ * Real.exp (t / (d : ℝ))) := by
-    intro n
-    rw [Real.norm_eq_abs, abs_mul]
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp [ha0, w]
-    · have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-      have hx_ge1 : 1 ≤ (n : ℝ) * Real.exp t := by nlinarith
-      have hW_le := hC ((n : ℝ) * Real.exp t) hx_ge1
-      have ha_ge1 : 1 ≤ (n : ℝ) ^ (1 / (d : ℝ)) := Real.one_le_rpow hn1 hinv_d_pos.le
-      have hb_eq : (Real.exp t) ^ (1 / (d : ℝ)) = Real.exp (t / (d : ℝ)) := by
-        rw [← Real.exp_mul, mul_one_div]
-      have hb_ge1 : 1 ≤ Real.exp (t / (d : ℝ)) := Real.one_le_exp (div_nonneg ht0 hd_pos.le)
-      have hab : (n : ℝ) ^ (1 / (d : ℝ)) + Real.exp (t / (d : ℝ)) ≤
-          2 * ((n : ℝ) ^ (1 / (d : ℝ)) * Real.exp (t / (d : ℝ))) :=
-        add_le_two_mul ha_ge1 hb_ge1
-      have hrpow_eq : ((n : ℝ) * Real.exp t) ^ (1 / (d : ℝ)) =
-          (n : ℝ) ^ (1 / (d : ℝ)) * Real.exp (t / (d : ℝ)) := by
-        rw [Real.mul_rpow (by positivity) (Real.exp_pos t).le, hb_eq]
-      have hexp_le : Real.exp (-((d : ℝ) / 2) * ((n : ℝ) * Real.exp t) ^ (1 / (d : ℝ))) ≤
-          Real.exp (-c₁ * (n : ℝ) ^ (1 / (d : ℝ))) * Real.exp (-c₁ * Real.exp (t / (d : ℝ))) := by
-        rw [← Real.exp_add]
-        apply Real.exp_le_exp.mpr
-        rw [hrpow_eq]
-        dsimp only [c₁]
-        nlinarith
-      calc |a n| * |W ((n : ℝ) * Real.exp t)|
-          ≤ (B * (n : ℝ) ^ 3) * (C * Real.exp (-((d : ℝ) / 2) * ((n : ℝ) * Real.exp t) ^ (1 / (d : ℝ)))) :=
-            mul_le_mul (hB n) hW_le (abs_nonneg _) (by positivity)
-        _ ≤ (B * (n : ℝ) ^ 3) * (C * (Real.exp (-c₁ * (n : ℝ) ^ (1 / (d : ℝ))) *
-              Real.exp (-c₁ * Real.exp (t / (d : ℝ))))) := by
-            gcongr
-        _ = w n * Real.exp (-c₁ * Real.exp (t / (d : ℝ))) := by dsimp only [w]; ring
-  have hw_scaled : Summable (fun n => w n * Real.exp (-c₁ * Real.exp (t / (d : ℝ)))) :=
-    hw.mul_right _
-  have htsum_bd : |∑' n : ℕ, a n * W ((n : ℝ) * Real.exp t)| ≤
-      M * Real.exp (-c₁ * Real.exp (t / (d : ℝ))) := by
-    have hnorm : Summable (fun n => ‖a n * W ((n : ℝ) * Real.exp t)‖) :=
-      hw_scaled.of_nonneg_of_le (fun _ => norm_nonneg _) hterm_bd
-    calc |∑' n : ℕ, a n * W ((n : ℝ) * Real.exp t)|
-        = ‖∑' n : ℕ, a n * W ((n : ℝ) * Real.exp t)‖ := (Real.norm_eq_abs _).symm
-      _ ≤ ∑' n : ℕ, ‖a n * W ((n : ℝ) * Real.exp t)‖ := norm_tsum_le_tsum_norm hnorm
-      _ ≤ ∑' n : ℕ, w n * Real.exp (-c₁ * Real.exp (t / (d : ℝ))) :=
-          hnorm.tsum_le_tsum hterm_bd hw_scaled
-      _ = M * Real.exp (-c₁ * Real.exp (t / (d : ℝ))) := tsum_mul_right
-  rw [Real.norm_of_nonneg (mul_nonneg (abs_nonneg _) (Real.exp_pos _).le)]
-  dsimp only [v]
-  rw [abs_mul, abs_of_pos (Real.exp_pos t)]
-  calc Real.exp t * |∑' n : ℕ, a n * W ((n : ℝ) * Real.exp t)| * Real.exp ((k : ℝ) * t)
-      ≤ Real.exp t * (M * Real.exp (-c₁ * Real.exp (t / (d : ℝ)))) * Real.exp ((k : ℝ) * t) := by
-        gcongr
-    _ = M * (Real.exp t * Real.exp ((k : ℝ) * t) * Real.exp (-c₁ * Real.exp (t / (d : ℝ)))) := by ring
-    _ = M * Real.exp (((k : ℝ) + 1) * t - c₁ * Real.exp (t / (d : ℝ))) := by
-        rw [← Real.exp_add, ← Real.exp_add]
-        congr 2
-        ring
-
-end LFuncMellin
-
-theorem OMA.solution :
-    OMA.R_WeierstrassCurve_Affine_NumberField_weakBSD_R2_H1_R1_H2_R1_H2_R2_H2_R1.H1 := by
-  intro K _ _ _ E _ hdeg
-  dsimp only
-  set d : ℕ := Module.finrank ℚ K
-  have hsumm3 : LSeriesSummable (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) := by
-    refine GlobalS3Conv.abscissa_le_three_of_local_s3 E ?_ ?_ ?_ ?_
-    · intro v N
-      have : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
-        GlobalS3Conv.finite_residueField_adicCompletionIntegers v
-      simpa only [Int.cast_abs] using
-        LocalEulerS3.localEulerFactor_s3_sum_le (v.adicCompletionIntegers K)
-          (E.baseChange (v.adicCompletion K)) N
-    · intro T N
-      simpa only [Int.cast_abs] using
-        LocalEulerS3.sum_Icc_finset_prod_div_cube_le T
-          (fun v => (E.baseChange (v.adicCompletion K)).localEulerFactor
-            (v.adicCompletionIntegers K)) N
-    · intro v m hm
-      have hq_gt1 : 1 < Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by
-        rw [GlobalS3Conv.card_residueField_adicCompletionIntegers v]
-        exact GlobalS3Conv.one_lt_absNorm_heightOne v
-      by_contra h
-      push Not at h
-      apply hm
-      rw [WeierstrassCurve.localEulerFactor, ArithmeticFunction.ofPowerSeries_apply hq_gt1]
-      exact Function.extend_apply' _ _ _ (fun ⟨r, hr⟩ => h r hr.symm)
-    · intro v
-      rw [WeierstrassCurve.localEulerFactor, ArithmeticFunction.ofPowerSeries_apply_one,
-        WeierstrassCurve.localPowerSeries]
-      have hconst : ((E.baseChange (v.adicCompletion K)).localPolynomial
-          (v.adicCompletionIntegers K) : PowerSeries ℤ).constantCoeff = 1 := by
-        unfold WeierstrassCurve.localPolynomial
-        split_ifs <;> simp
-      have hmul := PowerSeries.mul_invOfUnit (R := ℤ)
-        ((E.baseChange (v.adicCompletion K)).localPolynomial (v.adicCompletionIntegers K))
-        (1 : ℤˣ) (by simpa using hconst)
-      have hc := congrArg PowerSeries.constantCoeff hmul
-      simp only [map_mul, hconst, one_mul, map_one] at hc
-      exact hc
-  have hnorm_sum : Summable (fun n => ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖) :=
-    hsumm3.norm
-  have ha_bd : ∃ B : ℝ, 0 ≤ B ∧ ∀ n : ℕ, |(E.LFunction n : ℝ)| ≤ B * (n : ℝ) ^ 3 := by
-    refine ⟨∑' m : ℕ, ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) m‖,
-      tsum_nonneg (fun _ => norm_nonneg _), fun n => ?_⟩
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp
-    · have hle := hnorm_sum.le_tsum n (fun _ _ => norm_nonneg _)
-      have hterm_eq : ‖LSeries.term (fun n ↦ (E.LFunction n : ℂ)) (3 : ℂ) n‖ =
-          |(E.LFunction n : ℝ)| / (n : ℝ) ^ 3 := by
-        rw [LSeries.term_of_ne_zero hn.ne', norm_div, Complex.norm_intCast,
-          show (3 : ℂ) = ((3 : ℕ) : ℂ) from by norm_num, Complex.cpow_natCast, norm_pow,
-          Complex.norm_natCast]
-      rw [hterm_eq] at hle
-      have hn3 : (0 : ℝ) < (n : ℝ) ^ 3 := by positivity
-      exact (div_le_iff₀ hn3).mp hle
-  have hm1 : 1 ≤ d - 1 := by omega
-  have hmd : ((d - 1 : ℕ) : ℝ) + 1 = (d : ℝ) := by
-    have : (d - 1) + 1 = d := Nat.sub_add_cancel (by omega)
-    exact_mod_cast this
-  refine LFuncMellin.continuous_and_integrableOn_of_bounds hdeg
-    (fun n => (E.LFunction n : ℝ)) (by simp) ha_bd (BesselKernel.W (d - 1))
-    (BesselKernel.continuousOn_W (d - 1) hm1)
-    (fun x₀ hx₀ => by
-      obtain ⟨C, hC0, hC⟩ := BesselKernel.W_bound (d - 1) hm1 x₀ hx₀
-      refine ⟨C, hC0, fun x hx => ?_⟩
-      simpa [hmd] using hC x hx)
-    (fun c hc => BesselKernel.summable_poly_stretched_exp d (by omega) c hc)
-    (fun c hc k => BesselKernel.integrableOn_superexp d (by omega) c hc k)
+theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_NumberField_weakBSD_R2_H1_R1_H2_R1_H2_R2_H2_R1.H1 := by
+  intro K _ _ _ E _ _ d W v
+  let a : ℕ → ℂ := fun n => (E.LFunction n : ℂ)
+  let θ : ℝ → ℂ := fun x => ∑' n : ℕ, a n * (W (n*x) : ℂ)
+  have hv (t : ℝ) : (v t : ℂ) = (Real.exp t : ℂ) * θ (Real.exp t) := by
+    simp only [v, θ, a, Complex.ofReal_mul, Complex.ofReal_tsum, Complex.ofReal_intCast]
+  have ha : a 0 = 0 := by simp [a]
+  have hs : LSeriesSummable a 4 :=
+    LSeriesSummable.of_re_le_re (s := 3) (by norm_num) (BSDResearch.elliptic_abs_summable_three E)
+  have hc : ContinuousOn θ (Ioi 0) :=
+    Worker3ThetaContinuity.continuousOn_kernel_tsum (d - 1) ha hs
+  constructor
+  · have hp : Continuous (fun t : ℝ => (Real.exp t : ℂ) * θ (Real.exp t)) :=
+      (Complex.continuous_ofReal.comp Real.continuous_exp).mul
+        (hc.comp_continuous Real.continuous_exp (fun t => Real.exp_pos t))
+    have he : v = fun t => ((Real.exp t : ℂ) * θ (Real.exp t)).re := by
+      funext t
+      rw [← hv, Complex.ofReal_re]
+    rw [he]
+    exact Complex.continuous_re.comp hp
+  · intro n
+    have h : IntegrableOn (fun t : ℝ => Real.exp ((n : ℝ) * |t|) *
+        ‖(Real.exp t : ℂ) * θ (Real.exp t)‖) (Ici 0) :=
+      BSDPositiveTheta.moment_positive (d - 1) a ha (BSDResearch.elliptic_coefficient_weight E) n
+    apply h.congr_fun _ measurableSet_Ici
+    intro t ht
+    change Real.exp ((n : ℝ) * |t|) * ‖(Real.exp t : ℂ) * θ (Real.exp t)‖ =
+      |v t| * Real.exp ((n : ℝ)*t)
+    rw [abs_of_nonneg (show 0 ≤ t from ht), ← hv, Complex.norm_real, Real.norm_eq_abs, mul_comm]

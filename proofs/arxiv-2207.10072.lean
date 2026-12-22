@@ -9,14 +9,8 @@ namespace OMA.P_arxiv_2207_10072
 theorem grad_smooth {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [CompleteSpace E] (f : E → ℝ) (U : Set E) (hU : IsOpen U)
     (hf : ContDiffOn ℝ ∞ f U) : ContDiffOn ℝ ∞ (fun x => ∇ f x) U := by
-  let L0 : StrongDual ℝ E →ₗ[ℝ] E :=
-    { toFun := fun φ => (InnerProductSpace.toDual ℝ E).symm φ
-      map_add' := fun a b => by simp
-      map_smul' := fun c a => by simp }
-  let L : StrongDual ℝ E →L[ℝ] E := L0.mkContinuous 1 (fun φ => by simp [L0])
   have hfd : ContDiffOn ℝ ∞ (fderiv ℝ f) U := hf.fderiv_of_isOpen hU (by simp)
-  have := L.contDiff.comp_contDiffOn hfd
-  exact this.congr (fun x _ => rfl)
+  exact ((InnerProductSpace.toDual ℝ E).symm.contDiff.comp_contDiffOn hfd).congr (fun x _ => rfl)
 
 theorem key {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     (d g : E) (hg : g ≠ 0) (hli : LinearIndependent ℝ ![d, g]) :
@@ -57,9 +51,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2207_10072.main := by
   refine ⟨ε / 2, by positivity, hsub, ?_⟩
   refine ⟨fun x => (x - x₀) - (⟪x - x₀, ∇ f x⟫_ℝ / ‖∇ f x‖ ^ 2) • ∇ f x, ?_, ?_⟩
   · have hG := OMA.P_arxiv_2207_10072.grad_smooth f U hU hf
-    have hS : {x ∈ Metric.closedBall x₀ (ε / 2) | f x = f x₀ ∧ x ≠ x₀} ⊆ U \ {x₀} := by
-      intro x hx
-      exact ⟨hsub hx.1, hx.2.2⟩
+    have hS : {x ∈ Metric.closedBall x₀ (ε / 2) | f x = f x₀ ∧ x ≠ x₀} ⊆ U \ {x₀} :=
+      fun x hx => ⟨hsub hx.1, hx.2.2⟩
     have hG' : ContDiffOn ℝ ∞ (fun x => ∇ f x) (U \ {x₀}) := hG.mono Set.sdiff_subset
     have hd : ContDiffOn ℝ ∞ (fun x : E => x - x₀) (U \ {x₀}) :=
       (contDiff_id.sub contDiff_const).contDiffOn
@@ -72,8 +65,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2207_10072.main := by
     have hxU : x ∈ U := hsub hx
     obtain ⟨h1, h2, h3⟩ := OMA.P_arxiv_2207_10072.key (x - x₀) (∇ f x) (hgne x hxU hne)
       (hli x hxU hfx hne)
-    have hfd : ∀ w, fderiv ℝ f x w = ⟪∇ f x, w⟫_ℝ := by
-      intro w
+    have hfd : ∀ w, fderiv ℝ f x w = ⟪∇ f x, w⟫_ℝ := fun w => by
       simp [gradient, InnerProductSpace.toDual_symm_apply]
     refine ⟨?_, h2, ?_⟩
     · rw [hfd]; exact h1

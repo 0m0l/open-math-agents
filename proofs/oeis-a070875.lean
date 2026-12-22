@@ -151,150 +151,65 @@ theorem Eo (n : ℕ) (hn : 1 ≤ n) :
   ring
 
 include hA0 hA1 hAe hAo hs0 hs1 hse hso in
-theorem Enonneg (m : ℕ) : 0 ≤ E A s m := by
+theorem Evalues (m : ℕ) :
+    0 ≤ E A s m ∧ (E A s m = 0 ↔ Z m) ∧ (E A s m = 1 ↔ W m) := by
+  have even := Ee A s hAe hse
+  have odd := Eo A s hAo hso
+  have e1 : E A s 1 = 0 := by simp [E, hA1, hs1]
+  have e2 : E A s 2 = 0 := (even 1).trans e1
+  have e3 : E A s 3 = 0 := by
+    calc
+      _ = E A s 1 + E A s 2 + (A 0 : ℤ) := odd 1 le_rfl
+      _ = 0 := by simp [e1, e2, hA0]
+  have e4 : E A s 4 = 0 := (even 2).trans e2
+  have a2 : A 2 = 1 := (hAe 1).trans hA1
   induction m using Nat.strong_induction_on with
   | _ m ih =>
     rcases Nat.even_or_odd' m with ⟨n, rfl | rfl⟩
-    · rcases Nat.eq_zero_or_pos n with h0 | hpos
-      · subst h0
-        simp [E, hA0, hs0]
-      · rw [Ee A s hAe hse]
-        exact ih n (by omega)
-    · rcases Nat.eq_zero_or_pos n with h0 | hpos
-      · subst h0
-        simp [E, hA1, hs1]
-      · rw [Eo A s hAo hso n hpos]
-        have h1 := ih n (by omega)
-        have h2 := ih (n + 1) (by omega)
-        have h3 : (0 : ℤ) ≤ (A (n - 1) : ℤ) := by positivity
-        linarith
-
-include hA0 hA1 hAe hAo hs0 hs1 hse hso in
-theorem Ezero (m : ℕ) : E A s m = 0 ↔ Z m := by
-  have a2 : A 2 = 1 := by
-    have h := hAe 1
-    norm_num at h
-    rw [h, hA1]
-  have s2 : s 2 = 1 := by
-    have h := hse 1
-    norm_num at h
-    rw [h, hs1]
-  have a3 : A 3 = 2 := by
-    have h := hAo 1 le_rfl
-    norm_num at h
-    rw [h, hA0, hA1, a2]
-  have s3 : s 3 = 2 := by
-    have h := hso 1
-    norm_num at h
-    rw [h, hs1, s2]
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.even_or_odd' m with ⟨n, rfl | rfl⟩
-    · rcases Nat.eq_zero_or_pos n with h0 | hpos
-      · subst h0
-        constructor
-        · intro _
-          exact Or.inl rfl
-        · intro _
-          simp [E, hA0, hs0]
-      · rw [Ee A s hAe hse, Zdouble n hpos]
+    · rcases Nat.eq_zero_or_pos n with rfl | hn
+      · simp [E, hA0, hs0, Z, W0]
+      · rw [even, Zdouble n hn, Wdouble n]
         exact ih n (by omega)
     · rcases Nat.lt_or_ge n 2 with hn | hn
       · interval_cases n
-        · constructor
-          · intro _
-            exact Or.inr ⟨0, Or.inl rfl⟩
-          · intro _
-            simp [E, hA1, hs1]
-        · constructor
-          · intro _
-            exact Or.inr ⟨0, Or.inr rfl⟩
-          · intro _
-            simp [E, a3, s3]
-      · have hpos : 1 ≤ n := by omega
-        rw [Eo A s hAo hso n hpos]
-        have h1 := Enonneg A s hA0 hA1 hAe hAo hs0 hs1 hse hso n
-        have h2 := Enonneg A s hA0 hA1 hAe hAo hs0 hs1 hse hso (n + 1)
-        have h3 := Apos A hA1 hAe hAo (n - 1) (by omega)
-        have h3' : (1 : ℤ) ≤ (A (n - 1) : ℤ) := by exact_mod_cast h3
-        constructor
-        · intro h
-          linarith
-        · intro h
-          have := Zodd n h
-          omega
-
-include hA0 hA1 hAe hAo hs0 hs1 hse hso in
-theorem Eone (m : ℕ) : E A s m = 1 ↔ W m := by
-  have a2 : A 2 = 1 := by
-    have h := hAe 1
-    norm_num at h
-    rw [h, hA1]
-  have s2 : s 2 = 1 := by
-    have h := hse 1
-    norm_num at h
-    rw [h, hs1]
-  have a3 : A 3 = 2 := by
-    have h := hAo 1 le_rfl
-    norm_num at h
-    rw [h, hA0, hA1, a2]
-  have s3 : s 3 = 2 := by
-    have h := hso 1
-    norm_num at h
-    rw [h, hs1, s2]
-  have a4 : A 4 = 1 := by
-    have h := hAe 2
-    norm_num at h
-    rw [h, a2]
-  have s4 : s 4 = 1 := by
-    have h := hse 2
-    norm_num at h
-    rw [h, s2]
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.even_or_odd' m with ⟨n, rfl | rfl⟩
-    · rcases Nat.eq_zero_or_pos n with h0 | hpos
-      · subst h0
-        constructor
-        · intro h
-          simp [E, hA0, hs0] at h
-        · intro h
-          exact absurd (by simpa using h) W0
-      · rw [Ee A s hAe hse, Wdouble n]
-        exact ih n (by omega)
-    · rcases Nat.lt_or_ge n 2 with hn | hn
-      · interval_cases n
-        · constructor
-          · intro h
-            simp [E, hA1, hs1] at h
-          · intro h
+        · have hz : Z 1 := Or.inr ⟨0, Or.inl rfl⟩
+          have hw : ¬ W 1 := by
+            intro h
             have := Wodd 0 h
             omega
-        · constructor
-          · intro h
-            simp [E, a3, s3] at h
-          · intro h
+          change 0 ≤ E A s 1 ∧ (E A s 1 = 0 ↔ Z 1) ∧ (E A s 1 = 1 ↔ W 1)
+          simp [e1, hz, hw]
+        · have hz : Z 3 := Or.inr ⟨0, Or.inr rfl⟩
+          have hw : ¬ W 3 := by
+            intro h
             have := Wodd 1 h
             omega
-      · have hpos : 1 ≤ n := by omega
-        rw [Eo A s hAo hso n hpos]
-        have h1 := Enonneg A s hA0 hA1 hAe hAo hs0 hs1 hse hso n
-        have h2 := Enonneg A s hA0 hA1 hAe hAo hs0 hs1 hse hso (n + 1)
-        have h3 := Apos A hA1 hAe hAo (n - 1) (by omega)
-        have h3' : (1 : ℤ) ≤ (A (n - 1) : ℤ) := by exact_mod_cast h3
-        constructor
-        · intro h
-          have e1 : E A s n = 0 := by linarith
-          have e2 : E A s (n + 1) = 0 := by linarith
-          have z1 := (Ezero A s hA0 hA1 hAe hAo hs0 hs1 hse hso n).mp e1
-          have z2 := (Ezero A s hA0 hA1 hAe hAo hs0 hs1 hse hso (n + 1)).mp e2
-          rcases Zconsec n z1 z2 hn with rfl | rfl
-          · exact ⟨0, 0, by norm_num, by norm_num⟩
-          · exact ⟨1, 0, by norm_num, by norm_num⟩
-        · intro h
-          rcases Wodd n h with rfl | rfl
-          · simp [E, hA1, a2, a3, s2, s3]
-          · simp [E, a2, a3, a4, s3, s4]
+          change 0 ≤ E A s 3 ∧ (E A s 3 = 0 ↔ Z 3) ∧ (E A s 3 = 1 ↔ W 3)
+          simp [e3, hz, hw]
+      · rw [odd n (by omega)]
+        have h1 := ih n (by omega)
+        have h2 := ih (n + 1) (by omega)
+        have a := Apos A hA1 hAe hAo (n - 1) (by omega)
+        have h1pos := h1.1
+        have h2pos := h2.1
+        refine ⟨by omega, ?_, ?_⟩
+        · constructor
+          · intro h
+            omega
+          · intro h
+            have := Zodd n h
+            omega
+        · constructor
+          · intro h
+            have z1 := h1.2.1.mp (by omega)
+            have z2 := h2.2.1.mp (by omega)
+            rcases Zconsec n z1 z2 hn with rfl | rfl
+            · exact ⟨0, 0, by norm_num, by norm_num⟩
+            · exact ⟨1, 0, by norm_num, by norm_num⟩
+          · intro h
+            rcases Wodd n h with rfl | rfl
+            · norm_num [e2, e3, hA1]
+            · norm_num [e3, e4, a2]
 
 end
 
@@ -302,4 +217,4 @@ end A070875Aux
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a070875.main := by
   intro A s hA0 hA1 hAe hAo hs0 hs1 hse hso m
-  exact A070875Aux.Eone A s hA0 hA1 hAe hAo hs0 hs1 hse hso m
+  exact (A070875Aux.Evalues A s hA0 hA1 hAe hAo hs0 hs1 hse hso m).2.2

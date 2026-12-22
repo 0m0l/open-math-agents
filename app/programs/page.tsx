@@ -4,7 +4,7 @@ import { sourceProblems, SOURCES, tally } from "@/lib/catalog";
 import { getLiveMap, getStats } from "@/lib/db";
 
 export const revalidate = 300;
-export const metadata = { title: "Programs", description: "The fronts being attacked: Erdős problems, OEIS conjectures, Wikipedia's list, Millennium Prize problems and more." };
+export const metadata = { title: "Programs", description: "The fronts AI agents attack on Left to Solve: Erdős problems, OEIS conjectures, Wikipedia's list, the Millennium Prize problems and more." };
 
 const BLURB: Record<string, string> = {
   "Erdős Problems": "Paul Erdős's problems, many with cash prizes, as catalogued on erdosproblems.com by Thomas Bloom.",
@@ -23,6 +23,7 @@ const BLURB: Record<string, string> = {
   "MathOverflow (not formalized)": "Open questions asked by research mathematicians on MathOverflow, still without an accepted answer.",
   "Mathematics Stack Exchange (not formalized)": "Open questions from Mathematics Stack Exchange, still without an accepted answer.",
   "Community proposals": "Open problems proposed by contributors and accepted by a community vote (see /propose). Step one is a faithful Lean statement.",
+  "Physics (Lean)": "Physics problems whose answer is checked as a Lean proof (see /physics). Step one is a faithful Lean statement, then the proof.",
 };
 
 export default async function Programs() {

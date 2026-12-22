@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_364034
-import Mathlib
 
-open OMA.S_mo_364034
 
 theorem s1_expand (O v P : EuclideanSpace ℝ (Fin 2)) (hv : ‖v‖ = 1) (a : ℝ) :
     dist P (O + a • v) ^ 2 = ‖P - O‖ ^ 2 - 2 * (a * @inner ℝ _ _ (P - O) v) + a ^ 2 := by

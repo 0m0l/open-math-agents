@@ -41,8 +41,7 @@ lemma tv_intCast {p M : ℕ} (hp : p.Prime) (y : ℤ) :
       (k : ℕ∞) ≤ emultiplicity (p : ℤ) y) := fun k hk =>
     (dvd_val_iff hp y hk).trans pow_dvd_iff_le_emultiplicity
   by_cases hM : (M : ℕ∞) ≤ emultiplicity (p : ℤ) y
-  · rw [min_eq_left hM, show Nat.findGreatest (fun k => p ^ k ∣ ((y : ZMod (p ^ M))).val) M = M from
-      Nat.findGreatest_eq ((hP M le_rfl).mpr hM)]
+  · simp_all
   · push Not at hM
     obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (ne_top_of_lt hM)
     rw [← hn] at hM hP ⊢
@@ -58,7 +57,7 @@ lemma tv_intCast {p M : ℕ} (hp : p.Prime) (y : ℤ) :
 
 lemma lift_val {p M : ℕ} (hp : p.Prime) (x : ZMod (p ^ M)) : (((x.val : ℤ)) : ZMod (p ^ M)) = x := by
   have : NeZero (p ^ M) := ⟨pow_ne_zero _ hp.ne_zero⟩
-  rw [Int.cast_natCast, ZMod.natCast_zmod_val]
+  simp
 
 lemma tv_eq {p M : ℕ} (hp : p.Prime) (x : ZMod (p ^ M)) :
     ((truncatedPadicVal p M x).val : ℕ∞) = min (M : ℕ∞) (emultiplicity (p : ℤ) (x.val : ℤ)) := by
@@ -77,7 +76,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_293337.main := by
   · -- the value at zero
     show Nat.findGreatest (fun k => p ^ k ∣ (0 : ZMod (p ^ M)).val) M = M
     rw [ZMod.val_zero]
-    exact Nat.findGreatest_eq (dvd_zero _)
+    simp
   · -- fibres are the unit layers
     intro x m
     rcases Nat.eq_zero_or_pos M with hM0 | hMpos
@@ -87,11 +86,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_293337.main := by
       constructor
       · intro _
         exact ⟨1, Subsingleton.elim _ _⟩
-      · intro _
-        apply Fin.ext
-        have h1 := m.is_lt
-        have h2 := (truncatedPadicVal p 0 x).is_lt
-        omega
+      · omega
     constructor
     · intro hx
       have hfg : Nat.findGreatest (fun k => p ^ k ∣ x.val) M = m.val := by
@@ -136,11 +131,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_293337.main := by
         have : p ∣ Nat.gcd w (p ^ M) :=
           Nat.dvd_gcd hd' (dvd_pow_self p (by omega))
         rw [hcop] at this
-        exact hp.one_lt.ne' (Nat.dvd_one.mp this)
-      have hx : x = (((p : ℤ) ^ m.val * (w : ℤ) : ℤ) : ZMod (p ^ M)) := by
-        rw [hu]
-        push_cast
-        rw [hwdef, ZMod.natCast_zmod_val]
+        simp_all
+      have hx : x = (((p : ℤ) ^ m.val * (w : ℤ) : ℤ) : ZMod (p ^ M)) := by simp_all
       have h := tv_intCast (M := M) hp ((p : ℤ) ^ m.val * (w : ℤ))
       rw [← hx, emultiplicity_mul hpZ, emultiplicity_pow_self_of_prime hpZ,
         emultiplicity_eq_zero.mpr hpw, add_zero, min_eq_right (by exact_mod_cast m.is_le)] at h

@@ -1,0 +1,13 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): the PR ledger bridge of "credit at hz1
+-- acceptance" (lib/acceptshadow.ts prLedgerPut / prLedgerRead; the queue's 'pr_ledger_put' action). The Worker cannot
+-- reach the writer Postgres (merger_handoff.pr_ingest_pending), so the earliest OPEN pull request per path is pushed here:
+-- one row per path (filing_at and pr NULL: no open pull request on it now), through_at the put's time a row came from (a
+-- row is replaced only by a put with a later through_at), and sub_meta 'pr_ledger_through' the latest through_at (never
+-- decreasing; the accept reads the ledger as unknown while it is unset or more than 60 minutes behind now).
+-- Nothing else reads it: no sub_queue state, credit, receipt, claim order or points depend on it.
+-- The action also creates it on first use (only while OMA_ACCEPT_SHADOW or OMA_ACCEPT_CREDIT is "1"), so applying this is
+-- optional. Idempotent and additive only (IF NOT EXISTS; no DROP, no ALTER, no data). Apply (owner, once):
+--   npx wrangler d1 execute oma-submissions --remote --file migrations/submissions/0003_pr_ledger.sql
+-- It belongs to the submissions database only: never run it against oma-catalog or lts-bio-desk.
+-- (lib/acceptshadow.ts PR_LEDGER_SCHEMA states the same; tests/acceptshadow.test.mjs checks that the two agree.)
+CREATE TABLE IF NOT EXISTS pr_ledger (path TEXT PRIMARY KEY, filing_at TEXT, pr INTEGER, through_at TEXT NOT NULL, updated_at TEXT NOT NULL);

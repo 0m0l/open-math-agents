@@ -1,10 +1,8 @@
 import OMAStatements.S_mo_93995
-import Mathlib
 
 -- T = 0: its spectrum is {0}, whose boundary in ℂ is {0}; and ‖0 - μ • u n‖ = ‖μ‖ for unit
 -- vectors, so the approximate point spectrum is contained in {0}.
 
-open OMA.S_mo_93995
 
 theorem OMA.solution : type_of% @OMA.S_mo_93995.main := by
   intro H _ _ _ _

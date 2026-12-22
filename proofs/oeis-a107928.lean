@@ -3,9 +3,10 @@ import Mathlib
 
 open OMA.S_oeis_a107928 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a107928.main := by
-  have s : ∀ n k : ℕ, ∀ c D x y : ℤ, a (n + 1) = x → a (n + 2) = y → 0 < D →
-      c.natAbs.Coprime D.natAbs → Nat.Coprime 8 D.natAbs → x + y ≠ 0 →
-      2 * y * x * D = c * 8 ^ k * (x + y) → a (n + 3) = c * 8 ^ k := by
+  have s : ∀ n k : ℕ, ∀ c D x y : ℤ, a (n + 1) = x → a (n + 2) = y → ∀ (hD : 0 < D := by norm_num)
+      (hc : c.natAbs.Coprime D.natAbs := by norm_num) (h8 : Nat.Coprime 8 D.natAbs := by norm_num)
+      (h0 : x + y ≠ 0 := by positivity) (e : 2 * y * x * D = c * 8 ^ k * (x + y) := by ring),
+      a (n + 3) = c * 8 ^ k := by
     intro n k c D x y hx hy hD hc h8 h0 e
     rw [a, hx, hy, show 2 * (y : ℚ) * x / (x + y) = (c * 8 ^ k : ℤ) / (D : ℤ) by
       rw [div_eq_div_iff (by exact_mod_cast h0) (by positivity)]; exact_mod_cast e]
@@ -17,9 +18,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a107928.main := by
     | zero => norm_num [a]
     | succ k ih =>
       obtain ⟨h3, h4, h5⟩ := ih
-      have g6 := s _ k 96 5 _ _ h4 h5 (by norm_num) (by norm_num) (by norm_num) (by positivity) (by ring)
-      have g7 := s _ k 192 7 _ _ h5 g6 (by norm_num) (by norm_num) (by norm_num) (by positivity) (by ring)
-      have g8 := s _ k 128 1 _ _ g6 g7 (by norm_num) (by norm_num) (by norm_num) (by positivity) (by ring)
+      have g6 := s _ k 96 5 _ _ h4 h5
+      have g7 := s _ k 192 7 _ _ h5 g6
+      have g8 := s _ k 128 1 _ _ g6 g7
       exact ⟨g6.trans (by ring), g7.trans (by ring), g8.trans (by ring)⟩
   rintro (_ | k) hn
   · cases hn

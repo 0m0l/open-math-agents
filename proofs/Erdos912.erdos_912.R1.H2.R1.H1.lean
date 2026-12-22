@@ -1,46 +1,35 @@
 import OMAReductions.R_Erdos912_erdos_912_R1_H2_R1
 
-open Filter Asymptotics Topology
+/-!
+# Convergence from the cleared-denominator estimate in Erdős 912
 
-theorem OMA.solution :
-    OMA.R_Erdos912_erdos_912_R1_H2_R1.H1 := by
-  intro hcore
-  let g : ℕ → ℝ := fun n => ((n : ℝ) / Real.log n) ^ (1 / 2 : ℝ)
-  let u : ℕ → ℝ := fun n => (Erdos912.h n : ℝ) / g n
-  have hcauchy : CauchySeq u := by
-    rw [Metric.cauchySeq_iff]
-    intro ε hε
-    obtain ⟨m0, hm0⟩ := exists_nat_gt (1 / ε)
-    set m : ℕ := max m0 1
-    have hm1 : 1 ≤ m := le_max_right _ _
-    have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-    obtain ⟨N, hN2, hN⟩ := hcore m hm1
-    have hstep : ∀ j k : ℕ, N ≤ j → j ≤ k → dist (u j) (u k) ≤ 1 / (m : ℝ) := by
-      intro j k hj hjk
-      have hj_pos : (0 : ℝ) < (j : ℝ) := by exact_mod_cast (by omega : 0 < j)
-      have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-      have hlogj : 0 < Real.log (j : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < j))
-      have hlogk : 0 < Real.log (k : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < k))
-      have hgj : 0 < g j := Real.rpow_pos_of_pos (div_pos hj_pos hlogj) _
-      have hgk : 0 < g k := Real.rpow_pos_of_pos (div_pos hk_pos hlogk) _
-      have hgjgk : 0 < g j * g k := mul_pos hgj hgk
-      have hbound : (m : ℝ) * |(Erdos912.h j : ℝ) * g k - (Erdos912.h k : ℝ) * g j| ≤ g j * g k :=
-        hN j k hj hjk
-      rw [Real.dist_eq]
-      have heq : u j - u k =
-          ((Erdos912.h j : ℝ) * g k - (Erdos912.h k : ℝ) * g j) / (g j * g k) := by
-        dsimp only [u]
-        field_simp [hgj.ne', hgk.ne']
-      rw [heq, abs_div, abs_of_pos hgjgk, div_le_div_iff₀ hgjgk hm_pos]
-      linarith
-    refine ⟨N, fun j hj k hk => ?_⟩
-    have hlt : 1 / (m : ℝ) < ε := by
-      rw [div_lt_iff₀ hm_pos]
-      have hm0' : 1 / ε < (m : ℝ) := lt_of_lt_of_le hm0 (by exact_mod_cast le_max_left m0 1)
-      have := (div_lt_iff₀ hε).mp hm0'
-      linarith
-    rcases le_total j k with hjk | hkj
-    · exact lt_of_le_of_lt (hstep j k hj hjk) hlt
-    · rw [dist_comm]
-      exact lt_of_le_of_lt (hstep k j hk hkj) hlt
-  exact cauchySeq_tendsto_of_complete hcauchy
+Beyond index two the normalizing factors are positive. Dividing the assumed
+estimate by their product bounds the distance between normalized terms by
+the reciprocal of any prescribed positive integer. Completeness gives the limit.
+-/
+
+-- Step Erdos912.erdos_912.R1.H2.R1.H1
+-- Credit: @deepqntm
+
+theorem OMA.solution : OMA.R_Erdos912_erdos_912_R1_H2_R1.H1 := by
+  intro bound
+  let g (n : ℕ) : ℝ := ((n : ℝ) / Real.log n) ^ (1 / 2 : ℝ)
+  have positive (n : ℕ) (hn : 2 ≤ n) : 0 < g n := by
+    have hn' : 1 < (n : ℝ) := by exact_mod_cast (show 1 < n by omega)
+    exact Real.rpow_pos_of_pos (div_pos (by linarith) (Real.log_pos hn')) _
+  apply cauchySeq_tendsto_of_complete
+  apply Metric.cauchySeq_iff'.2
+  intro ε hε
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
+  obtain ⟨N, hN, h⟩ := bound (k + 1) (by omega)
+  refine ⟨N, fun n hn => ?_⟩
+  have hp := positive N hN
+  have hq := positive n (hN.trans hn)
+  have cross := h N n le_rfl hn
+  change ((k + 1 : ℕ) : ℝ) * |(Erdos912.h N : ℝ) * g n - (Erdos912.h n : ℝ) * g N|
+    ≤ g N * g n at cross
+  change dist ((Erdos912.h n : ℝ) / g n) ((Erdos912.h N : ℝ) / g N) < ε
+  rw [dist_comm, Real.dist_eq, div_sub_div _ _ hp.ne' hq.ne', abs_div, abs_of_pos (mul_pos hp hq)]
+  apply lt_of_le_of_lt _ hk
+  apply (div_le_div_iff₀ (mul_pos hp hq) (by positivity)).2
+  simpa only [Nat.cast_succ, one_mul, mul_one, mul_comm] using cross

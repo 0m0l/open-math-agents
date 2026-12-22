@@ -2,149 +2,127 @@ import OMAReductions.R_WeierstrassCurve_Affine_NumberField_weakBSD_R2_H1_R3_H2_R
 import Mathlib
 
 /-!
-# Proof of `WeierstrassCurve.Affine.NumberField.weakBSD.R2.H1.R3.H2.R1.H2.R1.H2`
-
-For a number field `K` and a nonzero prime ideal `p : HeightOneSpectrum (𝓞 K)`, the canonical
-ring homomorphism `𝓞 K →+* IsLocalRing.ResidueField (p.adicCompletionIntegers K)` has kernel
-`p.asIdeal` and is surjective (by density of `K` in `p.adicCompletion K` and approximation of
-elements of the localization at `p` modulo `p`). Hence `𝓞 K ⧸ p.asIdeal` is isomorphic to the
-residue field of `p.adicCompletionIntegers K`, so their cardinalities both equal `p.asIdeal.absNorm`.
+Proof of `WeierstrassCurve.Affine.NumberField.weakBSD.R2.H1.R3.H2.R1.H2.R1.H2`:
+The natural ring homomorphism `𝓞 K →+* IsLocalRing.ResidueField (p.adicCompletionIntegers K)`
+is surjective (by density of `K` in `p.adicCompletion K` and `exists_primeCompl_mul_eq_of_integer`)
+with kernel `p.asIdeal`, yielding `𝓞 K ⧸ p.asIdeal ≃+* ResidueField (p.adicCompletionIntegers K)`
+and hence equal cardinalities.
 -/
 
-open IsDedekindDomain NumberField
-open scoped Topology
+-- Step WeierstrassCurve.Affine.NumberField.weakBSD.R2.H1.R3.H2.R1.H2.R1.H2
+-- Credit: @pankajarm
 
-private lemma mem_maxIdeal_iff_val_lt_one {K : Type} [Field K] [NumberField K]
-    (p : HeightOneSpectrum (𝓞 K)) (x : p.adicCompletionIntegers K) :
-    x ∈ IsLocalRing.maximalIdeal (p.adicCompletionIntegers K) ↔
-      Valued.v (x : p.adicCompletion K) < 1 := by
-  have hx_le : Valued.v (x : p.adicCompletion K) ≤ 1 := x.2
-  rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, lt_iff_le_and_ne]
-  simp only [hx_le, true_and, ne_eq]
-  apply not_congr
-  constructor
-  · rintro ⟨u, hu⟩
-    have hmul : Valued.v ((u : p.adicCompletionIntegers K) : p.adicCompletion K) *
-        Valued.v (((u⁻¹ : (p.adicCompletionIntegers K)ˣ) : p.adicCompletionIntegers K) :
-          p.adicCompletion K) = 1 := by
-      rw [← map_mul]
-      have h1 : (((u : p.adicCompletionIntegers K) : p.adicCompletion K) *
-          (((u⁻¹ : (p.adicCompletionIntegers K)ˣ) : p.adicCompletionIntegers K) :
-            p.adicCompletion K)) = 1 := by
-        exact_mod_cast congrArg (fun z : p.adicCompletionIntegers K => (z : p.adicCompletion K))
-          (Units.mul_inv u)
-      rw [h1, map_one]
-    have hle1 : Valued.v ((u : p.adicCompletionIntegers K) : p.adicCompletion K) ≤ 1 := u.1.2
-    have hle2 : Valued.v (((u⁻¹ : (p.adicCompletionIntegers K)ˣ) : p.adicCompletionIntegers K) :
-        p.adicCompletion K) ≤ 1 := (u⁻¹).1.2
-    rw [← hu]
-    by_contra hne
-    have hlt : Valued.v ((u : p.adicCompletionIntegers K) : p.adicCompletion K) < 1 :=
-      lt_of_le_of_ne hle1 hne
-    have hprod_lt : Valued.v ((u : p.adicCompletionIntegers K) : p.adicCompletion K) *
-        Valued.v (((u⁻¹ : (p.adicCompletionIntegers K)ˣ) : p.adicCompletionIntegers K) :
-          p.adicCompletion K) < 1 := by
-      calc _ ≤ Valued.v ((u : p.adicCompletionIntegers K) : p.adicCompletion K) * 1 :=
-              mul_le_mul_of_nonneg_left hle2 zero_le
-        _ = Valued.v ((u : p.adicCompletionIntegers K) : p.adicCompletion K) := mul_one _
-        _ < 1 := hlt
-    exact (ne_of_lt hprod_lt) hmul
-  · intro hv1
-    have hx_ne : (x : p.adicCompletion K) ≠ 0 := by
-      intro h0
-      rw [h0, map_zero] at hv1
-      exact zero_ne_one hv1
-    have hinv_mem : (x : p.adicCompletion K)⁻¹ ∈ p.adicCompletionIntegers K := by
-      change Valued.v (x : p.adicCompletion K)⁻¹ ≤ 1
-      rw [map_inv₀, hv1, inv_one]
-    let y : p.adicCompletionIntegers K := ⟨(x : p.adicCompletion K)⁻¹, hinv_mem⟩
-    refine ⟨⟨x, y, Subtype.ext (mul_inv_cancel₀ hx_ne), Subtype.ext (inv_mul_cancel₀ hx_ne)⟩, rfl⟩
+open NumberField IsDedekindDomain IsDedekindDomain.HeightOneSpectrum
+open scoped Topology
 
 theorem OMA.solution :
     OMA.R_WeierstrassCurve_Affine_NumberField_weakBSD_R2_H1_R3_H2_R1_H2_R1.H2 := by
   intro K _ _ p
-  let R := p.adicCompletionIntegers K
-  have hvalK : ∀ z : K, Valued.v (algebraMap K (p.adicCompletion K) z) = p.valuation K z :=
-    fun z => HeightOneSpectrum.valuedAdicCompletion_eq_valuation' p z
-  let φ : 𝓞 K →+* IsLocalRing.ResidueField R :=
-    (IsLocalRing.residue R).comp (algebraMap (𝓞 K) R)
+  let O := p.adicCompletionIntegers K
+  let κ := IsLocalRing.ResidueField O
+  let φ : 𝓞 K →+* κ := (IsLocalRing.residue O).comp (algebraMap (𝓞 K) O)
+  have hmem_max : ∀ a : O, a ∈ IsLocalRing.maximalIdeal O ↔ Valued.v (a.1 : p.adicCompletion K) < 1 := by
+    intro a
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff,
+      adicCompletionIntegers.isUnit_iff_valued_eq_one]
+    have hle : Valued.v (a.1 : p.adicCompletion K) ≤ 1 := a.2
+    exact ⟨fun hne => lt_of_le_of_ne hle hne, fun hlt => ne_of_lt hlt⟩
   have hker : RingHom.ker φ = p.asIdeal := by
     ext r
-    simp only [RingHom.mem_ker, φ, RingHom.coe_comp, Function.comp_apply,
-      IsLocalRing.residue_eq_zero_iff]
-    rw [mem_maxIdeal_iff_val_lt_one]
-    have hval : Valued.v ((algebraMap (𝓞 K) R r : p.adicCompletion K)) = p.intValuation r := by
-      change Valued.v (algebraMap K (p.adicCompletion K) (algebraMap (𝓞 K) K r)) = p.intValuation r
-      rw [hvalK, HeightOneSpectrum.valuation_of_algebraMap]
-    rw [hval, HeightOneSpectrum.intValuation_lt_one_iff_mem]
+    rw [RingHom.mem_ker]
+    change IsLocalRing.residue O (algebraMap (𝓞 K) O r) = 0 ↔ r ∈ p.asIdeal
+    rw [IsLocalRing.residue_eq_zero_iff, hmem_max,
+      algebraMap_adicCompletionIntegers_apply, adicCompletion.valued_coe,
+      valuation_of_algebraMap, intValuation_lt_one_iff_mem]
   have hsurj : Function.Surjective φ := by
-    intro q
-    obtain ⟨x, rfl⟩ := IsLocalRing.residue_surjective q
-    have hball_nhds : {z : p.adicCompletion K | Valued.v (z - (x : p.adicCompletion K)) < 1} ∈
-        𝓝 (x : p.adicCompletion K) := by
-      rw [Valued.mem_nhds]
-      refine ⟨1, fun z hz => ?_⟩
-      simpa only [Set.mem_ofPred_eq, Units.val_one, Valuation.restrict_lt_iff_lt_embedding,
-        map_one] using hz
-    have hdense := p.denseRange_algebraMap (K := K)
-    obtain ⟨y, hy_ball⟩ :=
-      DenseRange.exists_mem_open hdense isOpen_interior
-        ⟨(x : p.adicCompletion K), mem_interior_iff_mem_nhds.mpr hball_nhds⟩
-    have hy_close : Valued.v (algebraMap K (p.adicCompletion K) y - (x : p.adicCompletion K)) < 1 := by
-      have hmem := interior_subset hy_ball
-      exact hmem
-    have hy_le : p.valuation K y ≤ 1 := by
-      rw [← hvalK y]
-      have htri : Valued.v (algebraMap K (p.adicCompletion K) y) ≤
-          max (Valued.v (algebraMap K (p.adicCompletion K) y - (x : p.adicCompletion K)))
-            (Valued.v (x : p.adicCompletion K)) := by
-        have h := map_add_le_max Valued.v
-          (algebraMap K (p.adicCompletion K) y - (x : p.adicCompletion K)) (x : p.adicCompletion K)
-        simpa [sub_add_cancel] using h
-      exact htri.trans (max_le hy_close.le x.2)
-    obtain ⟨a, b, habK⟩ := HeightOneSpectrum.exists_primeCompl_mul_eq_of_integer p y hy_le
-    have : p.asIdeal.IsMaximal := p.isMaximal
-    letI : Field (𝓞 K ⧸ p.asIdeal) := Ideal.Quotient.field p.asIdeal
-    have hb_ne : Ideal.Quotient.mk p.asIdeal b.1 ≠ 0 := by
-      rw [ne_eq, Ideal.Quotient.eq_zero_iff_mem]
-      exact b.2
-    obtain ⟨c, hc⟩ := Ideal.Quotient.mk_surjective (Ideal.Quotient.mk p.asIdeal b.1)⁻¹
-    have hm_mem : 1 - b.1 * c ∈ p.asIdeal := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_one, map_mul, hc,
-        mul_inv_cancel₀ hb_ne, sub_self]
-    have hdiff_val : p.valuation K (algebraMap (𝓞 K) K (a * c) - y) < 1 := by
-      have hdiff_eq : algebraMap (𝓞 K) K (a * c) - y = -(y * algebraMap (𝓞 K) K (1 - b.1 * c)) := by
-        rw [map_mul, ← habK, map_sub, map_one, map_mul]
-        ring
-      rw [hdiff_eq, Valuation.map_neg, map_mul, HeightOneSpectrum.valuation_of_algebraMap]
-      have hm_lt : p.intValuation (1 - b.1 * c) < 1 :=
-        (HeightOneSpectrum.intValuation_lt_one_iff_mem p _).mpr hm_mem
-      calc p.valuation K y * p.intValuation (1 - b.1 * c)
-          ≤ 1 * p.intValuation (1 - b.1 * c) := mul_le_mul_of_nonneg_right hy_le zero_le
-        _ = p.intValuation (1 - b.1 * c) := one_mul _
-        _ < 1 := hm_lt
-    refine ⟨a * c, ?_⟩
-    have hsub_val : Valued.v ((algebraMap (𝓞 K) R (a * c) - x : R) : p.adicCompletion K) < 1 := by
-      have hcoe : ((algebraMap (𝓞 K) R (a * c) - x : R) : p.adicCompletion K) =
-          algebraMap K (p.adicCompletion K) (algebraMap (𝓞 K) K (a * c) - y) +
-            (algebraMap K (p.adicCompletion K) y - (x : p.adicCompletion K)) := by
-        simp only [AddSubgroupClass.coe_sub, map_sub]
-        change algebraMap K (p.adicCompletion K) (algebraMap (𝓞 K) K (a * c)) -
-            (x : p.adicCompletion K) = _
+    intro y
+    obtain ⟨z, rfl⟩ := IsLocalRing.residue_surjective y
+    let w : (p.valuation K).Completion := z.1.toCompletion
+    let U : Set (p.valuation K).Completion := {t | Valued.v (t - w) < (1 : WithZero (Multiplicative ℤ))}
+    have hU : U ∈ 𝓝 w := Valued.mem_nhds.mpr ⟨1, fun y hy => by
+      rw [Set.mem_ofPred_eq, Valuation.restrict_lt_iff_lt_embedding, Units.val_one, map_one] at hy
+      exact hy⟩
+    have hcl : w ∈ closure (Set.range ((↑) : WithVal (p.valuation K) → (p.valuation K).Completion)) :=
+      UniformSpace.Completion.denseRange_coe w
+    obtain ⟨_, htU, x0, rfl⟩ := mem_closure_iff_nhds.mp hcl U hU
+    let x : K := WithVal.equiv (p.valuation K) x0
+    have hx_coe : (x : p.adicCompletion K).toCompletion = (x0 : (p.valuation K).Completion) := by
+      change ((WithVal.equiv (p.valuation K)).symm (WithVal.equiv (p.valuation K) x0) :
+        (p.valuation K).Completion) = _
+      rw [RingEquiv.symm_apply_apply]
+    have hxz : Valued.v ((x : p.adicCompletion K) - z.1) < 1 := by
+      have hsub : ((x : p.adicCompletion K) - z.1).toCompletion =
+          (x0 : (p.valuation K).Completion) - w := by
+        have hadd : (((x : p.adicCompletion K) - z.1) + z.1).toCompletion =
+            ((x : p.adicCompletion K) - z.1).toCompletion + z.1.toCompletion :=
+          adicCompletion.toCompletion_add K p _ _
+        rw [sub_add_cancel, hx_coe] at hadd
+        exact eq_sub_of_add_eq hadd.symm
+      rw [← adicCompletion.valued_toCompletion, hsub]
+      exact htU
+    have hx_le : p.valuation K x ≤ 1 := by
+      rw [← adicCompletion.valued_coe]
+      have hsum : (x : p.adicCompletion K) = ((x : p.adicCompletion K) - z.1) + z.1 := by ring
+      rw [hsum]
+      exact (Valuation.map_add_le_max' Valued.v _ _).trans (max_le hxz.le z.2)
+    obtain ⟨a, d, hxd⟩ := exists_primeCompl_mul_eq_of_integer p x hx_le
+    have hd_notMem : (d : 𝓞 K) ∉ p.asIdeal := d.2
+    have hsup : Ideal.span {(d : 𝓞 K)} ⊔ p.asIdeal = ⊤ := by
+      by_contra hne
+      have heq : p.asIdeal = Ideal.span {(d : 𝓞 K)} ⊔ p.asIdeal :=
+        p.isMaximal.eq_of_le hne le_sup_right
+      have hdmem : (d : 𝓞 K) ∈ Ideal.span {(d : 𝓞 K)} ⊔ p.asIdeal :=
+        Ideal.mem_sup_left (Ideal.subset_span rfl)
+      exact hd_notMem ((SetLike.ext_iff.mp heq (d : 𝓞 K)).mpr hdmem)
+    have h1mem : (1 : 𝓞 K) ∈ Ideal.span {(d : 𝓞 K)} ⊔ p.asIdeal := by rw [hsup]; trivial
+    obtain ⟨t, ht, c, hc, htc⟩ := Submodule.mem_sup.mp h1mem
+    obtain ⟨u, rfl⟩ := Ideal.mem_span_singleton.mp ht
+    have hdiff_mul : (x - algebraMap (𝓞 K) K (a * u)) * algebraMap (𝓞 K) K d =
+        algebraMap (𝓞 K) K (a * c) := by
+      calc (x - algebraMap (𝓞 K) K (a * u)) * algebraMap (𝓞 K) K d
+          = x * algebraMap (𝓞 K) K d - algebraMap (𝓞 K) K (a * (d * u)) := by
+            rw [sub_mul, ← map_mul]
+            ring_nf
+        _ = algebraMap (𝓞 K) K a - algebraMap (𝓞 K) K (a * (d * u)) := by rw [hxd]
+        _ = algebraMap (𝓞 K) K (a * (1 - d * u)) := by rw [← map_sub]; congr 1; ring
+        _ = algebraMap (𝓞 K) K (a * c) := by
+            congr 2
+            have : (d : 𝓞 K) * u + c = 1 := htc
+            calc 1 - (d : 𝓞 K) * u = ((d : 𝓞 K) * u + c) - (d : 𝓞 K) * u := by rw [this]
+              _ = c := by ring
+    have hd_val : p.valuation K (algebraMap (𝓞 K) K d) = 1 := by
+      rw [valuation_of_algebraMap, intValuation_eq_one_iff.mpr hd_notMem]
+    have hxa_lt : p.valuation K (x - algebraMap (𝓞 K) K (a * u)) < 1 := by
+      have h1 : p.valuation K ((x - algebraMap (𝓞 K) K (a * u)) * algebraMap (𝓞 K) K d) =
+          p.valuation K (x - algebraMap (𝓞 K) K (a * u)) := by
+        rw [map_mul, hd_val, mul_one]
+      rw [← h1, hdiff_mul, valuation_of_algebraMap, map_mul]
+      have ha_le : p.intValuation a ≤ 1 := intValuation_le_one p a
+      have hc_lt : p.intValuation c < 1 := (intValuation_lt_one_iff_mem p c).mpr hc
+      calc p.intValuation a * p.intValuation c ≤ 1 * p.intValuation c := by gcongr
+        _ = p.intValuation c := one_mul _
+        _ < 1 := hc_lt
+    have hza_lt : Valued.v ((algebraMap (𝓞 K) O (a * u) - z).1 : p.adicCompletion K) < 1 := by
+      have hcoe : ((algebraMap (𝓞 K) O (a * u) - z).1 : p.adicCompletion K) =
+          ((algebraMap (𝓞 K) K (a * u) - x : K) : p.adicCompletion K) + ((x : p.adicCompletion K) - z.1) := by
+        change (algebraMap (𝓞 K) O (a * u)).1 - z.1 = _
+        rw [algebraMap_adicCompletionIntegers_apply]
+        have hsub : ((algebraMap (𝓞 K) K (a * u) - x : K) : p.adicCompletion K) =
+            ((algebraMap (𝓞 K) K (a * u) : K) : p.adicCompletion K) - (x : p.adicCompletion K) := by
+          have := adicCompletion.coe_add (K := K) (v := p) (algebraMap (𝓞 K) K (a * u) - x) x
+          rw [sub_add_cancel] at this
+          exact eq_sub_of_add_eq this.symm
+        rw [hsub]
         ring
       rw [hcoe]
-      have htri := map_add_le_max Valued.v
-        (algebraMap K (p.adicCompletion K) (algebraMap (𝓞 K) K (a * c) - y))
-        (algebraMap K (p.adicCompletion K) y - (x : p.adicCompletion K))
-      rw [hvalK] at htri
-      exact htri.trans_lt (max_lt hdiff_val hy_close)
-    have hsub_max : algebraMap (𝓞 K) R (a * c) - x ∈ IsLocalRing.maximalIdeal R :=
-      (mem_maxIdeal_iff_val_lt_one p _).mpr hsub_val
-    have hres_zero : IsLocalRing.residue R (algebraMap (𝓞 K) R (a * c) - x) = 0 :=
-      (IsLocalRing.residue_eq_zero_iff _).mpr hsub_max
-    rw [map_sub, sub_eq_zero] at hres_zero
-    exact hres_zero
-  have hequiv : (𝓞 K ⧸ p.asIdeal) ≃+* IsLocalRing.ResidueField R :=
+      have hneg : Valued.v (((algebraMap (𝓞 K) K (a * u) - x : K) : p.adicCompletion K)) < 1 := by
+        rw [adicCompletion.valued_coe, ← neg_sub, Valuation.map_neg]
+        exact hxa_lt
+      exact (Valuation.map_add_le_max' Valued.v _ _).trans_lt (max_lt hneg hxz)
+    refine ⟨a * u, ?_⟩
+    change IsLocalRing.residue O (algebraMap (𝓞 K) O (a * u)) = IsLocalRing.residue O z
+    rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff, hmem_max]
+    exact hza_lt
+  have eQuot : (𝓞 K ⧸ p.asIdeal) ≃+* κ :=
     (Ideal.quotEquivOfEq hker.symm).trans (RingHom.quotientKerEquivOfSurjective hsurj)
-  rw [← Nat.card_congr hequiv.toEquiv]
-  rfl
+  rw [← Nat.card_congr eQuot.toEquiv, ← Submodule.cardQuot_apply, ← Ideal.absNorm_apply]
