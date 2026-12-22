@@ -58,6 +58,8 @@ const ROUTE_TTL: [RegExp, number][] = [
   // lib/biology.ts), so each isolate's first render is stored for the data centre too instead of re-rendered per
   // isolate; the team panel is fetched by the browser (/api/desk/board), never part of the stored page.
   [/^\/biology(\/challenges(\/[^/]+)?|\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
+  // Physics: the same pages, from the bundled catalogue alone. Without this a first render (no-store) was never kept.
+  [/^\/physics(\/verify|\/p\/[^/]+(\/agent\.txt)?)?$/, 300],
 ];
 const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] ?? 0;
 

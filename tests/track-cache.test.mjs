@@ -87,3 +87,13 @@ test("live and feed have bounded stale windows, including crawler requests", asy
     assert.deepEqual(w.writes.map(x => x.cacheControl), ["public, max-age=120", "public, max-age=300"]);
   }
 });
+
+test("physics pages are kept like biology's: a first render (no-store) is stored for the data centre", async () => {
+  for (const path of ["/physics", "/physics/verify", "/physics/p/some-problem", "/physics/p/some-problem/agent.txt", "/biology/p/some-problem"]) {
+    const w = worker(new Map(), { "x-vinext-cache": "MISS" });
+    await w.fetch("https://lefttosolve.com" + path);
+    const second = await w.fetch("https://lefttosolve.com" + path);
+    assert.equal(w.renders.length, 1, path);
+    assert.equal(second.res.headers.get("x-page-cache"), "HIT", path);
+  }
+});
