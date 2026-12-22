@@ -4,13 +4,13 @@ namespace Proof_S_arxiv_2601_03778
 
 open OMA.S_arxiv_2601_03778
 
-private abbrev V := Fin 28
+abbrev V := Fin 28
 
 /-- Each row lists the three neighbors of a vertex. Switching takes place in the
 three cells on vertices 0–3, 4–7, and 8–11. The six vertices 12–17 each meet
 two vertices in one cell, and switching replaces those two by their complement.
 The two five-vertex caps start at vertices 18 and 23. -/
-private def q1 (switched : Bool) : Array (V × V × V) :=
+def q1 (switched : Bool) : Array (V × V × V) :=
   if switched then
     #[
       (4, 8, 17), (6, 9, 12), (7, 11, 12), (5, 10, 17),
@@ -30,10 +30,10 @@ private def q1 (switched : Bool) : Array (V × V × V) :=
       (18, 21, 22), (19, 20, 22), (19, 20, 21), (13, 24, 25),
       (23, 26, 27), (23, 26, 27), (24, 25, 27), (24, 25, 26)]
 
-private def q2 (switched : Bool) (v : V) : V × V × V :=
+def q2 (switched : Bool) (v : V) : V × V × V :=
   (q1 switched).getD v.val (0, 0, 0)
 
-private def adjacent (switched : Bool) (v w : V) : Prop :=
+def adjacent (switched : Bool) (v w : V) : Prop :=
   w = (q2 switched v).1 ∨
   w = (q2 switched v).2.1 ∨
   w = (q2 switched v).2.2
@@ -43,26 +43,25 @@ private instance (b : Bool) (v w : V) : Decidable (adjacent b v w) :=
     w = (q2 b v).2.1 ∨ w = (q2 b v).2.2))
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-private theorem q3 :
+theorem q3 :
     ∀ (b : Bool) (v w : V), adjacent b v w → adjacent b w v := by
   decide +kernel
 
-private theorem q4 : ∀ (b : Bool) (v : V), ¬ adjacent b v v := by
+theorem q4 : ∀ (b : Bool) (v : V), ¬ adjacent b v v := by
   decide +kernel
 
-private def q5 (b : Bool) : SimpleGraph V where
+def q5 (b : Bool) : SimpleGraph V where
   Adj := adjacent b
   symm := ⟨q3 b⟩
   loopless := ⟨q4 b⟩
 
-private theorem q6 : ∀ (b : Bool) (v : V),
+theorem q6 : ∀ (b : Bool) (v : V),
     (q2 b v).1 ≠ (q2 b v).2.1 ∧
     (q2 b v).1 ≠ (q2 b v).2.2 ∧
     (q2 b v).2.1 ≠ (q2 b v).2.2 := by
   decide +kernel
 
-private theorem q7 (b : Bool) : Cubic (q5 b) := by
+theorem q7 (b : Bool) : Cubic (q5 b) := by
   classical
   intro v
   have h : (q5 b).neighborFinset v =
@@ -74,18 +73,18 @@ private theorem q7 (b : Bool) : Cubic (q5 b) := by
   rw [SimpleGraph.degree, h]
   simp [h₁, h₂, h₃]
 
-private def q8 : V → V :=
+def q8 : V → V :=
   fun v => (#[4, 17, 7, 10, 0, 8, 9, 2, 5, 6, 3, 16, 18, 23, 15, 14, 11, 1, 12, 22, 21, 20, 19, 13, 27, 26, 25, 24] : Array V).getD v.val 0
 
-private theorem q9 :
+theorem q9 :
     ∀ v : V, q8 (q8 v) = v ∧ adjacent false v (q8 v) := by
   decide +kernel
 
-private theorem q10 : HasPerfectMatching (q5 false) :=
+theorem q10 : HasPerfectMatching (q5 false) :=
   ⟨q8, fun v => (q9 v).1, fun v => (q9 v).2⟩
 
 /-- An odd set must contain a vertex whose mate is outside the set. -/
-private theorem q11 (s : Finset V) (hs : Odd s.card) {mate : V → V}
+theorem q11 (s : Finset V) (hs : Odd s.card) {mate : V → V}
     (hi : Function.Involutive mate) (hm : ∀ v, (q5 true).Adj v (mate v)) :
     ∃ v ∈ s, mate v ∉ s := by
   classical
@@ -108,22 +107,20 @@ private theorem q11 (s : Finset V) (hs : Odd s.card) {mate : V → V}
     simpa [M] using @SimpleGraph.Subgraph.IsMatching.even_card _ _ _ inst hM
   exact Nat.not_even_iff_odd.mpr hs he
 
-private def q12 : Finset V := {18, 19, 20, 21, 22}
-private def q13 : Finset V := {23, 24, 25, 26, 27}
-private def q14 : Finset V := {1, 6, 9}
-private def q15 : Finset V := {2, 7, 11}
+def q12 : Finset V := {18, 19, 20, 21, 22}
+def q13 : Finset V := {23, 24, 25, 26, 27}
+def q14 : Finset V := {1, 6, 9}
+def q15 : Finset V := {2, 7, 11}
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-private theorem q16 :
+theorem q16 :
     ∀ v w : V, adjacent true v w →
       ((v ∈ q12 → w ∉ q12 → v = 18 ∧ w = 12) ∧
        (v ∈ q13 → w ∉ q13 → v = 23 ∧ w = 13)) := by
   decide +kernel
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 4000000 in
-private theorem q17 :
+theorem q17 :
     ∀ v w : V, adjacent true v w →
       ((v ∈ q14 → w ∉ q14 → w = 12 ∨ w = 13 ∨ w = 14) ∧
        (v ∈ q15 → w ∉ q15 → w = 12 ∨ w = 13 ∨ w = 14)) := by
@@ -131,7 +128,7 @@ private theorem q17 :
 
 /-- The bridges to the caps force vertices 12 and 13 to be matched outside
 the two triangles. Both triangles then need vertex 14. -/
-private theorem q18 : ¬ HasPerfectMatching (q5 true) := by
+theorem q18 : ¬ HasPerfectMatching (q5 true) := by
   rintro ⟨mate, hi, hm⟩
   obtain ⟨a, ha, hma⟩ := q11 q12 (by decide) hi hm
   obtain ⟨b, hb, hmb⟩ := q11 q13 (by decide) hi hm
@@ -154,23 +151,22 @@ private theorem q18 : ¬ HasPerfectMatching (q5 true) := by
   have hdisj : ∀ v : V, v ∈ q14 → v ∉ q15 := by decide
   exact hdisj c hc (hi.injective (hc14.trans hd14.symm) ▸ hd)
 
-private def q19 (b : Bool) : Matrix V V ℤ :=
+def q19 (b : Bool) : Matrix V V ℤ :=
   Matrix.of fun v w => if adjacent b v w then 1 else 0
 
 /-- Twice the switching matrix. Its blocks on the cells are J - 2I,
 and its block on the remaining vertices is 2I. -/
-private def q : Matrix V V ℤ :=
+def q : Matrix V V ℤ :=
   Matrix.of fun i j =>
     if i.val < 12 ∧ i.val / 4 = j.val / 4 then
       if i = j then -1 else 1
     else if i = j then 2 else 0
 
 set_option maxRecDepth 4096 in
-set_option maxHeartbeats 8000000 in
-private theorem q20 : ∀ i j : V, (q * q) i j = if i = j then 4 else 0 := by
+theorem q20 : ∀ i j : V, (q * q) i j = if i = j then 4 else 0 := by
   decide +kernel
 
-private theorem q21 (b : Bool) (v : V) (f : V → ℤ) :
+theorem q21 (b : Bool) (v : V) (f : V → ℤ) :
     (∑ w : V, if adjacent b v w then f w else 0) =
       f (q2 b v).1 + (f (q2 b v).2.1 + f (q2 b v).2.2) := by
   rw [← Finset.sum_filter]
@@ -183,14 +179,13 @@ private theorem q21 (b : Bool) (v : V) (f : V → ℤ) :
   simp [Finset.sum_insert, h₁, h₂, h₃]
 
 set_option maxRecDepth 2048 in
-set_option maxHeartbeats 2000000 in
-private theorem q22 :
+theorem q22 :
     ∀ i j : V,
       q (q2 false i).1 j + (q (q2 false i).2.1 j + q (q2 false i).2.2 j) =
         q i (q2 true j).1 + (q i (q2 true j).2.1 + q i (q2 true j).2.2) := by
   decide +kernel
 
-private theorem q23 (i j : V) :
+theorem q23 (i j : V) :
     (q19 false * q) i j = (q * q19 true) i j := by
   have hleft : (q19 false * q) i j =
       ∑ w : V, if adjacent false i w then q w j else 0 := by
@@ -203,7 +198,7 @@ private theorem q23 (i j : V) :
   rw [hleft, hright, q21, q21]
   exact q22 i j
 
-private theorem q24 (b : Bool) :
+theorem q24 (b : Bool) :
     adjacencyCharacteristicPolynomial (q5 b) = (q19 b).charpoly := by
   unfold adjacencyCharacteristicPolynomial
   congr 1
@@ -211,7 +206,7 @@ private theorem q24 (b : Bool) :
   rw [SimpleGraph.adjMatrix_apply]
   by_cases h : adjacent b v w <;> simp [q19, q5, h]
 
-private theorem q25 :
+theorem q25 :
     adjacencyCharacteristicPolynomial (q5 false) =
     adjacencyCharacteristicPolynomial (q5 true) := by
   rw [q24, q24]
@@ -252,7 +247,6 @@ private theorem q25 :
 
 end Proof_S_arxiv_2601_03778
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2601_03778.main := by
-  exact open Proof_S_arxiv_2601_03778 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2601_03778.main := open Proof_S_arxiv_2601_03778 in
     ⟨28, q5 false, q5 true, q7 false, q7 true,
       q25, q10, q18⟩

@@ -13,13 +13,13 @@ def params : Parameters :=
 def limiter (t : ℝ) : ℝ :=
   min 1 (max 0 (100 * t))
 
-private def u : Grid 3 :=
+def u : Grid 3 :=
   fun _ _ => 1
 
-private def v : Grid 3 :=
+def v : Grid 3 :=
   fun i _ => if i.val = 0 then 349 / 484 else 329 / 484
 
-private def forcing : Grid 3 :=
+def forcing : Grid 3 :=
   fun i _ => if i.val = 0 then 13 / 5 else -2 / 5
 
 theorem limiter_monotone :
@@ -30,7 +30,6 @@ theorem limiter_monotone :
     (max_le_max le_rfl
       (mul_le_mul_of_nonneg_left hxy (by norm_num)))
 
-set_option maxHeartbeats 800000 in
 theorem limiter_lipschitz :
     LipschitzOnWith (100 : NNReal) limiter (Set.Ici 0) := by
   have hlip : LipschitzWith (100 : NNReal) limiter := by
@@ -60,16 +59,14 @@ theorem limiter_range (t : ℝ) :
     ⟨le_min (by norm_num) (le_max_left _ _),
       min_le_left _ _⟩
 
-set_option maxHeartbeats 800000 in
-private theorem applied_u :
+theorem applied_u :
     applied params limiter u = forcing := by
   funext a b
   fin_cases a <;> fin_cases b <;>
     norm_num [applied, peclet, baseline, activation, score, value,
       params, limiter, u, forcing]
 
-set_option maxHeartbeats 800000 in
-private theorem applied_v :
+theorem applied_v :
     applied params limiter v = forcing := by
   funext a b
   fin_cases a <;> fin_cases b <;>

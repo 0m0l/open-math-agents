@@ -1,28 +1,23 @@
 import FormalConjectures.ErdosProblems.«189»
 
-/-! Direct 9-coloring of ℝ² by half-unit grid cells modulo 3 in each coordinate:
-two points of the same color at distance 1 must share the same half-unit cell in
-both coordinates, forcing squared distance < 1/4 + 1/4 = 1/2 < 1. -/
+/-! 9-coloring of ℝ² by unit grid cells modulo 3 in each coordinate:
+two same-color points at distance √2 must share the same unit cell in both
+coordinates, forcing squared distance < 1 + 1 = 2. -/
 
 theorem OMA.solution : type_of% @Erdos189.erdos_189.variants.square := by
   intro h
-  obtain ⟨_, hk⟩ := h 9 (by decide) fun x =>
-    ⟨((⌊2 * x 0⌋ % 3) * 3 + ⌊2 * x 1⌋ % 3).toNat, by omega⟩
-  obtain ⟨a, b, c, d, mono, _, area, shape⟩ := hk 1 zero_lt_one
-  have hc := congrArg Fin.val ((mono (by simp : a ∈ ({a, b, c, d} : Set _))).trans
-    (mono (by simp : b ∈ ({a, b, c, d} : Set _))).symm)
-  change ((⌊2 * a 0⌋ % 3) * 3 + ⌊2 * a 1⌋ % 3).toNat =
-    ((⌊2 * b 0⌋ % 3) * 3 + ⌊2 * b 1⌋ % 3).toNat at hc
-  change dist a b * dist b c = 1 at area
-  rw [← shape.2.2.2, ← sq, EuclideanSpace.dist_sq_eq] at area
-  simp only [Fin.sum_univ_two, Real.dist_eq, sq_abs] at area
-  have bound : ∀ i : Fin 2, ⌊2 * a i⌋ % 3 = ⌊2 * b i⌋ % 3 → (a i - b i) ^ 2 ≤ 1 →
-      (a i - b i) ^ 2 < 1 / 4 := fun i hm hu => by
-    have h1 := Int.floor_le (2 * a i); have h2 := Int.lt_floor_add_one (2 * a i)
-    have h3 := Int.floor_le (2 * b i); have h4 := Int.lt_floor_add_one (2 * b i)
-    have hlo : (⌊2 * b i⌋ : ℤ) < ⌊2 * a i⌋ + 3 := by exact_mod_cast (by nlinarith : (⌊2 * b i⌋ : ℝ) < ⌊2 * a i⌋ + 3)
-    have hhi : (⌊2 * a i⌋ : ℤ) < ⌊2 * b i⌋ + 3 := by exact_mod_cast (by nlinarith : (⌊2 * a i⌋ : ℝ) < ⌊2 * b i⌋ + 3)
-    have heq : ⌊2 * a i⌋ = ⌊2 * b i⌋ := by omega
-    rw [heq] at h1 h2; nlinarith
-  linarith [bound 0 (by omega) (by nlinarith [sq_nonneg (a 1 - b 1)]),
-    bound 1 (by omega) (by nlinarith [sq_nonneg (a 0 - b 0)])]
+  let f (x : EuclideanSpace ℝ (Fin 2)) : ℕ := ((⌊x 0⌋ % 3) * 3 + ⌊x 1⌋ % 3).toNat
+  obtain ⟨_, hk⟩ := h 9 (by omega) fun x => ⟨f x, by dsimp [f]; omega⟩
+  obtain ⟨a, b, _, _, hm, _, ha, hs⟩ := hk 2 two_pos
+  have hc : f a = f b := congrArg Fin.val ((hm (by simp)).trans (hm (by simp)).symm)
+  dsimp [f] at hc; dsimp at ha
+  rw [← hs.2.2.2, ← sq, EuclideanSpace.dist_sq_eq] at ha
+  simp [Fin.sum_univ_two, Real.dist_eq] at ha
+  have bd : ∀ i, ⌊a i⌋ % 3 = ⌊b i⌋ % 3 → (a i - b i) ^ 2 ≤ 2 → (a i - b i) ^ 2 < 1 := fun i e u => by
+    have := Int.floor_le (a i); have := Int.lt_floor_add_one (a i)
+    have := Int.floor_le (b i); have := Int.lt_floor_add_one (b i)
+    have : ⌊a i⌋ < ⌊b i⌋ + 3 := by exact_mod_cast (by nlinarith : (⌊a i⌋ : ℝ) < ⌊b i⌋ + 3)
+    have : ⌊b i⌋ < ⌊a i⌋ + 3 := by exact_mod_cast (by nlinarith : (⌊b i⌋ : ℝ) < ⌊a i⌋ + 3)
+    have : (⌊a i⌋ : ℝ) = ⌊b i⌋ := by exact_mod_cast (by omega : ⌊a i⌋ = ⌊b i⌋)
+    nlinarith
+  linarith [bd 0 (by omega) (by nlinarith), bd 1 (by omega) (by nlinarith)]

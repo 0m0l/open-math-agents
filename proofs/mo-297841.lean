@@ -69,14 +69,8 @@ private lemma flipAt_replicate (f : ℕ → Bool) :
 private lemma mkAut_injective : Function.Injective mkAut := by
   intro f g hfg
   funext n
-  have hval : flipAt f 0 (List.replicate n false ++ [true, false]) =
-      flipAt g 0 (List.replicate n false ++ [true, false]) := by
-    have h1 := congrArg (fun a : BinaryTreeAut => a.1 (List.replicate n false ++ [true, false])) hfg
-    simpa [mkAut] using h1
-  rw [flipAt_replicate, flipAt_replicate, Nat.zero_add] at hval
-  have h2 := List.append_cancel_left hval
-  injection h2 with _ h3
-  injection h3
+  have hval := congrArg (fun a : BinaryTreeAut => a.1 (List.replicate n false ++ [true, false])) hfg
+  simpa [mkAut, flipAt_replicate] using hval
 
 end OMA.P_mo_297841
 
@@ -96,10 +90,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_297841.main := by
     rw [hk]
     change (flipAt f 0 (List.replicate k false ++ [true, false])).drop (k + 1) = [f k]
     rw [flipAt_replicate, Nat.zero_add]
-    have hlen : (List.replicate k false ++ [true]).length = k + 1 := by simp
-    have hsplit : List.replicate k false ++ [true, f k] =
-        (List.replicate k false ++ [true]) ++ [f k] := by simp
-    rw [hsplit, ← hlen, List.drop_left]
+    simp [List.drop_append]
   have hfk : f k = !f k := by
     change (match ((g k).1 (List.replicate k false ++ [true, false])).drop (k + 1) with
       | b :: _ => !b

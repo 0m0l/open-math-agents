@@ -1,490 +1,235 @@
 import OMAReductions.R_opg_list_colorings_of_edge_critical_graphs_R1_H1_R1
-import Mathlib
 
-open OMA.S_opg_list_colorings_of_edge_critical_graphs
+-- Step opg-list-colorings-of-edge-critical-graphs.R1.H1.R1.H1: hypothesis H1 of reduction opg-list-colorings-of-edge-critical-graphs.R1.H1.R1
+-- Credit: @para1lel
+
+open Finset OMA.S_opg_list_colorings_of_edge_critical_graphs
+
+/- Work in the conflict graph on edges as in the first reduction by
+   @Air-crypto (#168666). Criticality keeps it connected after removing any
+   single vertex. This lets us peel the graph while fixing a starting color. -/
+section
+variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+private def Conflict (e f : G.edgeSet) : Prop :=
+  e ≠ f ∧ ∃ u v w, G.Adj u v ∧ G.Adj u w ∧ e.val = s(u,v) ∧ f.val = s(u,w)
+
+omit [Fintype V] [DecidableEq V] in
+private theorem conflict_ne_eta {u v w : V} (hne : v ≠ w) :
+    s(u,v) ≠ (s(u,w) : Sym2 V) := by
+  intro he
+  rcases (Sym2.mk_eq_mk_iff (p := (u,v)) (q := (u,w))).1 he with h | h
+  · exact hne (congrArg Prod.snd h)
+  · have h₁ : u = w := congrArg Prod.fst h
+    have h₂ : v = u := congrArg Prod.snd h
+    exact hne (h₂.trans h₁)
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+private theorem proper_iff {α : Type} {c : Sym2 V → α} :
+    IsProperEdgeColoring G c ↔
+      ∀ e f : G.edgeSet, Conflict G e f → c e.val ≠ c f.val := by
+  constructor
+  · intro hc e f h
+    obtain ⟨hne, u,v,w,huv,huw,he,hf⟩ := h
+    have hneq : v ≠ w := by
+      intro hr
+      subst w
+      exact hne (Subtype.ext (he.trans hf.symm))
+    rw [he,hf]
+    exact hc u v w huv huw hneq
+  · intro hc u v w huv huw hne
+    let e : G.edgeSet := ⟨s(u,v), huv⟩
+    let f : G.edgeSet := ⟨s(u,w), huw⟩
+    have hef : e ≠ f := fun h => conflict_ne_eta hne (congrArg Subtype.val h)
+    exact hc e f ⟨hef, u, v, w, huv, huw, rfl, rfl⟩
+
+omit [Fintype V] [DecidableEq V] [DecidableRel G.Adj] in
+private lemma conflict_symm {x y : G.edgeSet} (h : Conflict G x y) : Conflict G y x := by
+  obtain ⟨hne,u,v,w,hv,hw,hx,hy⟩ := h
+  exact ⟨hne.symm,u,w,v,hw,hv,hy,hx⟩
+
+omit [DecidableEq V] in
+private lemma delete_color (crit : ∀ e ∈ G.edgeSet, EdgeColorable (G.deleteEdges {e}) G.maxDegree)
+    (x : G.edgeSet) : ∃ c : G.edgeSet → Fin G.maxDegree,
+    ∀ i j, i ≠ x → j ≠ x → Conflict G i j → c i ≠ c j := by
+  obtain ⟨c,hc⟩ := crit _ x.property
+  refine ⟨fun i => c i.val, ?_⟩
+  rintro i j hi hj ⟨hne,u,v,w,hv,hw,he,hf⟩
+  change c i.val ≠ c j.val
+  rw [he,hf]
+  apply hc u v w
+  · exact SimpleGraph.deleteEdges_adj.2 ⟨hv,fun h => hi (Subtype.ext (he.trans h))⟩
+  · exact SimpleGraph.deleteEdges_adj.2 ⟨hw,fun h => hj (Subtype.ext (hf.trans h))⟩
+  · rintro rfl
+    exact hne (Subtype.ext (he.trans hf.symm))
+
+/-- The sides of a cut cannot meet only at a fixed edge b, since the two
+colorings could be matched by permuting the colors at b. -/
+private lemma crossing (bad : ¬ EdgeColorable G G.maxDegree)
+    (crit : ∀ e ∈ G.edgeSet, EdgeColorable (G.deleteEdges {e}) G.maxDegree)
+    (S : Finset G.edgeSet) (hs : S.Nonempty) (b z : G.edgeSet)
+    (hb : b ∉ S) (hz : z ∉ S) (hzb : z ≠ b) :
+    ∃ x ∈ S, ∃ w ∉ S, w ≠ b ∧ Conflict G x w := by
+  classical
+  by_contra! h
+  obtain ⟨a,ha⟩ := hs
+  obtain ⟨d,hd⟩ := delete_color G crit a
+  obtain ⟨f,hf⟩ := delete_color G crit z
+  let p := Equiv.swap (f b) (d b)
+  let c (i : G.edgeSet) := if i ∈ S then p (f i) else d i
+  have inside (i : G.edgeSet) (hi : i ∈ S ∨ i = b) : c i = p (f i) ∧ i ≠ z := by
+    rcases hi with hi|rfl
+    · exact ⟨if_pos hi,fun e => hz (e ▸ hi)⟩
+    · exact ⟨by simp [c,hb,p],hzb.symm⟩
+  have onLeft (i j : G.edgeSet) (hi : i ∈ S) (hij : Conflict G i j) : c i ≠ c j := by
+    obtain ⟨ei,ni⟩ := inside i (Or.inl hi)
+    have hj : j ∈ S ∨ j = b := by
+      by_contra! hw
+      exact h i hi j hw.1 hw.2 hij
+    obtain ⟨ej,nj⟩ := inside j hj
+    rw [ei,ej]
+    exact p.injective.ne (hf _ _ ni nj hij)
+  let C (e : Sym2 V) := if h : e ∈ G.edgeSet then c ⟨e,h⟩ else c b
+  apply bad
+  refine ⟨C,(proper_iff G).2 ?_⟩
+  intro i j hij
+  have hiC (w : G.edgeSet) : C w.val = c w := by simp [C,w.property]
+  rw [hiC, hiC]
+  by_cases hi : i ∈ S
+  · exact onLeft i j hi hij
+  by_cases hj : j ∈ S
+  · exact (onLeft j i hj (conflict_symm G hij)).symm
+  simp only [c,if_neg hi,if_neg hj]
+  exact hd _ _ (fun e => hi (e.symm ▸ ha)) (fun e => hj (e.symm ▸ ha)) hij
+
+private lemma endpoint_unique (hdeg : G.maxDegree ≤ 2) {u v s t : V}
+    (hv : G.Adj u v) (hs : G.Adj u s) (ht : G.Adj u t) (sn : s ≠ v) (tn : t ≠ v) : s = t := by
+  have h : ((G.neighborFinset u).erase v).card ≤ 1 := by
+    rw [card_erase_of_mem ((G.mem_neighborFinset _ _).mpr hv),G.card_neighborFinset_eq_degree]
+    have hh := G.degree_le_maxDegree u
+    omega
+  exact card_le_one_iff.mp h (mem_erase.mpr ⟨sn,(G.mem_neighborFinset _ _).mpr hs⟩)
+    (mem_erase.mpr ⟨tn,(G.mem_neighborFinset _ _).mpr ht⟩)
+
+private lemma other_endpoint (hdeg : G.maxDegree ≤ 2) {x w y : G.edgeSet} {u v t : V}
+    (hx : x.val = s(u,v)) (hw : w.val = s(u,t)) (hv : G.Adj u v) (ht : G.Adj u t)
+    (xw : x ≠ w) (hy : Conflict G x y) (ny : y ≠ w) :
+    ∃ r, G.Adj v r ∧ r ≠ u ∧ y.val = s(v,r) := by
+  obtain ⟨hne,i,j,r,hj,hr,hx',hy'⟩ := hy
+  rcases Sym2.eq_iff.mp (hx'.symm.trans hx) with ⟨rfl,rfl⟩|⟨rfl,rfl⟩
+  · have e : r = t := by
+      apply endpoint_unique G hdeg hv hr ht
+      · rintro rfl; exact hne (Subtype.ext (hx.trans hy'.symm))
+      · rintro rfl; exact xw (Subtype.ext (hx.trans hw.symm))
+    subst t
+    exact (ny (Subtype.ext (hy'.trans hw.symm))).elim
+  · refine ⟨r,hr,?_,hy'⟩
+    rintro rfl
+    exact hne (Subtype.ext (hx'.trans hy'.symm))
+
+private lemma one_other (hdeg : G.maxDegree ≤ 2) {x w : G.edgeSet} (hxw : Conflict G x w)
+    {y z : G.edgeSet} (hy : Conflict G x y) (hz : Conflict G x z)
+    (ny : y ≠ w) (nz : z ≠ w) : y = z := by
+  obtain ⟨n,u,v,t,hv,ht,hx,hw⟩ := hxw
+  obtain ⟨r,hr,nr,ey⟩ := other_endpoint G hdeg hx hw hv ht n hy ny
+  obtain ⟨s,hs,ns,ez⟩ := other_endpoint G hdeg hx hw hv ht n hz nz
+  have eq := endpoint_unique G hdeg hv.symm hr hs nr ns
+  subst s
+  exact Subtype.ext (ey.trans ez.symm)
+
+private lemma color_with_anchor (hdeg : G.maxDegree ≤ 2) (bad : ¬ EdgeColorable G G.maxDegree)
+    (crit : ∀ e ∈ G.edgeSet, EdgeColorable (G.deleteEdges {e}) G.maxDegree)
+    (L : G.edgeSet → Finset ℕ) (hsize : ∀ x, 1 < (L x).card)
+    {e f : G.edgeSet} (hef : Conflict G f e) {a : ℕ} (ha : a ∈ L e) (hf : a ∉ L f)
+    (S : Finset G.edgeSet) (he : e ∈ S) :
+    ∃ c : G.edgeSet → ℕ, c e = a ∧ (∀ i ∈ S, c i ∈ L i) ∧
+      ∀ i ∈ S, ∀ j ∈ S, Conflict G i j → c i ≠ c j := by
+  classical
+  induction S using Finset.strongInductionOn with
+  | _ S ih =>
+  by_cases h : (S.erase e).Nonempty
+  case neg =>
+    have only (i) (hi : i ∈ S) : i = e := by
+      by_contra hn
+      exact h ⟨i,mem_erase.mpr ⟨hn,hi⟩⟩
+    refine ⟨fun _ => a,rfl,fun i hi => ?_,fun i hi j hj hij => ?_⟩
+    · rwa [only i hi]
+    · exact (hij.1 ((only i hi).trans (only j hj).symm)).elim
+  -- Peel f first. In subsequent subsets, criticality supplies a neighbor
+  -- outside the subset, leaving only one possible conflict on reinsertion.
+  have step : ∃ x ∈ S.erase e, ∃ w, Conflict G x w ∧ (w ∈ S → w = e ∧ x = f) := by
+    by_cases hs : f ∈ S
+    · exact ⟨f,mem_erase.mpr ⟨hef.1,hs⟩,e,hef,fun _ => ⟨rfl,rfl⟩⟩
+    obtain ⟨x,hx,w,hw,ne,hc⟩ := crossing G bad crit (S.erase e) h e f
+      (notMem_erase _ _) (fun k => hs (mem_erase.mp k).2) hef.1
+    exact ⟨x,hx,w,hc,fun k => (hw (mem_erase.mpr ⟨ne,k⟩)).elim⟩
+  obtain ⟨x,hx,w,hxw,hw⟩ := step
+  obtain ⟨nxe,hxs⟩ := mem_erase.mp hx
+  obtain ⟨c,hc,hL,hP⟩ := ih (S.erase x) (erase_ssubset hxs) (mem_erase.mpr ⟨nxe.symm,he⟩)
+  let F := S.filter fun i => Conflict G x i ∧ i ≠ w
+  have hF : F.card ≤ 1 := by
+    apply card_le_one.mpr
+    intro i hi j hj
+    obtain ⟨_,ri,ni⟩ := mem_filter.mp hi
+    obtain ⟨_,rj,nj⟩ := mem_filter.mp hj
+    exact one_other G hdeg hxw ri rj ni nj
+  obtain ⟨b,hb,hfree⟩ := exists_mem_notMem_of_card_lt_card
+    (lt_of_le_of_lt (card_image_le (f := c) (s := F) |>.trans hF) (hsize x))
+  have avail (i) (hi : i ∈ S) (hxi : Conflict G x i) : b ≠ c i := by
+    intro eq
+    by_cases ni : i = w
+    · subst i
+      obtain ⟨ew,ex⟩ := hw hi
+      rw [eq,ew,hc,ex] at hb
+      exact hf hb
+    · exact hfree (mem_image.mpr ⟨i,mem_filter.mpr ⟨hi,hxi,ni⟩,eq.symm⟩)
+  refine ⟨fun i => if i = x then b else c i,by simp [nxe.symm,hc],?_,?_⟩
+  · intro i hi
+    dsimp only
+    split
+    · rename_i eq; rwa [eq]
+    · rename_i ni; exact hL i (mem_erase.mpr ⟨ni,hi⟩)
+  · intro i hi j hj hij
+    by_cases ni : i = x
+    · subst i; simpa [hij.1.symm] using avail j hj hij
+    by_cases nj : j = x
+    · subst j; simpa [ni] using (avail i hi (conflict_symm G hij)).symm
+    simp only [if_neg ni,if_neg nj]
+    exact hP i (mem_erase.mpr ⟨ni,hi⟩) j (mem_erase.mpr ⟨nj,hj⟩) hij
+
+end
 
 theorem OMA.solution : OMA.R_opg_list_colorings_of_edge_critical_graphs_R1_H1_R1.H1 := by
-  intro V _ _ G _ hdeg hnot hcrit L hsize hlt hcard hocc
   classical
-  -- Step 1: Prove G.maxDegree = 2
-  have hΔ : G.maxDegree = 2 := by
-    have hpos : (Finset.univ.biUnion (fun e : G.edgeSet => L e.val)).Nonempty := by
-      rw [← Finset.card_pos, hcard]
-      omega
-    obtain ⟨a, ha⟩ := hpos
-    obtain ⟨u, v, w, huv, huw, hvw, -, -⟩ := hocc a ha
-    have hv : v ∈ G.neighborFinset u := (G.mem_neighborFinset u v).2 huv
-    have hw : w ∈ G.neighborFinset u := (G.mem_neighborFinset u w).2 huw
-    have h2 : 2 ≤ (G.neighborFinset u).card := by
-      have hsub : ({v, w} : Finset V) ⊆ G.neighborFinset u := by
-        intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-        rcases hx with rfl | rfl <;> assumption
-      have hc : ({v, w} : Finset V).card = 2 := Finset.card_pair hvw
-      linarith [Finset.card_le_card hsub]
-    have hdeg_u : 2 ≤ G.degree u := by
-      rwa [← G.card_neighborFinset_eq_degree]
-    have hle : G.degree u ≤ G.maxDegree := G.degree_le_maxDegree u
-    omega
-  rw [hΔ] at hnot hcrit hsize hcard
-  -- Step 2: Conflict relation on W := G.edgeSet
-  let Conf : G.edgeSet → G.edgeSet → Prop := fun e f =>
-    e ≠ f ∧ ∃ u v w : V, G.Adj u v ∧ G.Adj u w ∧ e.val = s(u, v) ∧ f.val = s(u, w)
-  have hConf_symm : ∀ {e f : G.edgeSet}, Conf e f → Conf f e := by
-    rintro e f ⟨hne, u, v, w, huv, huw, he, hf⟩
-    exact ⟨hne.symm, u, w, v, huw, huv, hf, he⟩
-  have hConf_irrefl : ∀ e : G.edgeSet, ¬ Conf e e := fun e h => h.1 rfl
-  -- Helper: proper coloring of W lifts to EdgeColorable G 2 / IsProperEdgeColoring G
-  have lift_fin2 : ∀ c : G.edgeSet → Fin 2,
-      (∀ e f : G.edgeSet, Conf e f → c e ≠ c f) → EdgeColorable G 2 := by
-    intro c hc
-    refine ⟨fun s => if hs : s ∈ G.edgeSet then c ⟨s, hs⟩ else 0, ?_⟩
-    intro u v w huv huw hvw
-    have he1 : s(u, v) ∈ G.edgeSet := huv
-    have he2 : s(u, w) ∈ G.edgeSet := huw
-    have hne : (⟨s(u, v), he1⟩ : G.edgeSet) ≠ ⟨s(u, w), he2⟩ := by
-      intro h
-      have hval : s(u, v) = s(u, w) := congrArg Subtype.val h
-      rw [Sym2.eq_iff] at hval
-      rcases hval with ⟨_, h1⟩ | ⟨_, h2⟩
-      · exact hvw h1
-      · exact G.ne_of_adj huv h2.symm
-    have hconf : Conf ⟨s(u, v), he1⟩ ⟨s(u, w), he2⟩ :=
-      ⟨hne, u, v, w, huv, huw, rfl, rfl⟩
-    simpa [he1, he2] using hc _ _ hconf
-  -- Helper: deleteEdges {e₀.val} coloring respects Conf away from e₀
-  have del_conf : ∀ (e₀ : G.edgeSet) (c : Sym2 V → Fin 2),
-      IsProperEdgeColoring (G.deleteEdges {e₀.val}) c →
-      ∀ e f : G.edgeSet, e ≠ e₀ → f ≠ e₀ → Conf e f → c e.val ≠ c f.val := by
-    intro e₀ c hc e f he₀ hf₀ ⟨hne, u, v, w, huv, huw, he, hf⟩
-    have hvw : v ≠ w := by
-      rintro rfl
-      apply hne
-      apply Subtype.ext
-      rw [he, hf]
-    have he_ne : s(u, v) ≠ e₀.val := fun h => he₀ (Subtype.ext (he.trans h))
-    have hf_ne : s(u, w) ≠ e₀.val := fun h => hf₀ (Subtype.ext (hf.trans h))
-    have huv' : (G.deleteEdges {e₀.val}).Adj u v := by
-      rw [SimpleGraph.deleteEdges_adj]
-      exact ⟨huv, by simpa using he_ne⟩
-    have huw' : (G.deleteEdges {e₀.val}).Adj u w := by
-      rw [SimpleGraph.deleteEdges_adj]
-      exact ⟨huw, by simpa using hf_ne⟩
-    have := hc u v w huv' huw' hvw
-    rwa [← he, ← hf] at this
-  -- Step 3: Max conflict degree ≤ 2
-  have hdeg_conf : ∀ e : G.edgeSet, (Finset.univ.filter (Conf e)).card ≤ 2 := by
-    intro e
-    have he_mem : e.val ∈ G.edgeSet := e.prop
-    obtain ⟨a, b, hab, he_eq⟩ : ∃ a b : V, G.Adj a b ∧ e.val = s(a, b) := by
-      rcases e with ⟨s, hs⟩
-      induction s using Sym2.ind with
-      | _ x y => exact ⟨x, y, hs, rfl⟩
-    let A : Finset (Sym2 V) := ((G.neighborFinset a).erase b).image (fun w => s(a, w))
-    let B : Finset (Sym2 V) := ((G.neighborFinset b).erase a).image (fun w => s(b, w))
-    have hA_card : A.card ≤ 1 := by
-      have hb : b ∈ G.neighborFinset a := (G.mem_neighborFinset a b).2 hab
-      have h1 : ((G.neighborFinset a).erase b).card = (G.neighborFinset a).card - 1 :=
-        Finset.card_erase_of_mem hb
-      have h2 : (G.neighborFinset a).card ≤ 2 := by
-        rw [G.card_neighborFinset_eq_degree]
-        exact (G.degree_le_maxDegree a).trans_eq hΔ
-      calc A.card ≤ ((G.neighborFinset a).erase b).card := Finset.card_image_le
-        _ ≤ 1 := by omega
-    have hB_card : B.card ≤ 1 := by
-      have ha : a ∈ G.neighborFinset b := (G.mem_neighborFinset b a).2 hab.symm
-      have h1 : ((G.neighborFinset b).erase a).card = (G.neighborFinset b).card - 1 :=
-        Finset.card_erase_of_mem ha
-      have h2 : (G.neighborFinset b).card ≤ 2 := by
-        rw [G.card_neighborFinset_eq_degree]
-        exact (G.degree_le_maxDegree b).trans_eq hΔ
-      calc B.card ≤ ((G.neighborFinset b).erase a).card := Finset.card_image_le
-        _ ≤ 1 := by omega
-    have hsub : (Finset.univ.filter (Conf e)).image Subtype.val ⊆ A ∪ B := by
-      intro s hs
-      rw [Finset.mem_image] at hs
-      rcases hs with ⟨f, hf, rfl⟩
-      rw [Finset.mem_filter] at hf
-      rcases hf.2 with ⟨hne, u, v, w, huv, huw, he', hf'⟩
-      have heq : s(a, b) = s(u, v) := he_eq.symm.trans he'
-      rw [Sym2.eq_iff] at heq
-      rw [Finset.mem_union]
-      rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · left
-        rw [Finset.mem_image]
-        refine ⟨w, Finset.mem_erase.2 ⟨?_, (G.mem_neighborFinset a w).2 huw⟩, hf'.symm⟩
-        intro hwb
-        apply hne
-        apply Subtype.ext
-        rw [he_eq, hf', hwb]
-      · right
-        rw [Finset.mem_image]
-        refine ⟨w, Finset.mem_erase.2 ⟨?_, (G.mem_neighborFinset b w).2 huw⟩, hf'.symm⟩
-        intro hwa
-        apply hne
-        apply Subtype.ext
-        rw [he_eq, hf', hwa, Sym2.eq_swap]
-    have hinj : ((Finset.univ.filter (Conf e)).image Subtype.val).card =
-        (Finset.univ.filter (Conf e)).card :=
-      Finset.card_image_of_injective _ Subtype.val_injective
-    calc (Finset.univ.filter (Conf e)).card
-        = ((Finset.univ.filter (Conf e)).image Subtype.val).card := hinj.symm
-      _ ≤ (A ∪ B).card := Finset.card_le_card hsub
-      _ ≤ A.card + B.card := Finset.card_union_le A B
-      _ ≤ 1 + 1 := Nat.add_le_add hA_card hB_card
-      _ = 2 := rfl
-  -- Step 4: W has no proper nonempty clopen subset
-  have hclopen_W : ∀ T : Finset G.edgeSet, T.Nonempty → T ≠ Finset.univ →
-      ∃ x ∈ T, ∃ y ∉ T, Conf x y := by
-    intro T hTne hTuniv
-    by_contra hno
-    push Not at hno
-    obtain ⟨e₁, he₁⟩ := hTne
-    have hnotuniv : ∃ e₂ : G.edgeSet, e₂ ∉ T := by
-      by_contra h
-      push Not at h
-      exact hTuniv (Finset.eq_univ_iff_forall.2 h)
-    obtain ⟨e₂, he₂⟩ := hnotuniv
-    obtain ⟨c₁, hc₁⟩ := hcrit e₂.val e₂.prop
-    obtain ⟨c₂, hc₂⟩ := hcrit e₁.val e₁.prop
-    apply hnot
-    refine lift_fin2 (fun w => if w ∈ T then c₁ w.val else c₂ w.val) ?_
-    intro x y hxy
-    by_cases hx : x ∈ T <;> by_cases hy : y ∈ T
-    · simp only [hx, hy, ↓reduceIte]
-      exact del_conf e₂ c₁ hc₁ x y (fun h => he₂ (h ▸ hx)) (fun h => he₂ (h ▸ hy)) hxy
-    · exact absurd hxy (hno x hx y hy)
-    · exact absurd (hConf_symm hxy) (hno y hy x hx)
-    · simp only [hx, hy, ↓reduceIte]
-      exact del_conf e₁ c₂ hc₂ x y (fun h => hx (h ▸ he₁)) (fun h => hy (h ▸ he₁)) hxy
-  -- Step 5: ∃ e₀ f₀, Conf e₀ f₀ ∧ L e₀.val ≠ L f₀.val
-  have hdiff : ∃ e₀ f₀ : G.edgeSet, Conf e₀ f₀ ∧ L e₀.val ≠ L f₀.val := by
-    by_contra hno
-    push Not at hno
-    have hEne : G.edgeFinset.Nonempty := by
-      rw [← Finset.card_pos]
-      omega
-    obtain ⟨e₀_val, he₀_mem⟩ := hEne
-    let e₀ : G.edgeSet := ⟨e₀_val, (G.mem_edgeFinset).1 he₀_mem⟩
-    let T : Finset G.edgeSet := Finset.univ.filter (fun w => L w.val = L e₀.val)
-    have he₀_T : e₀ ∈ T := by simp [T]
-    have hTuniv : T = Finset.univ := by
-      by_contra hne
-      obtain ⟨x, hx, y, hy, hxy⟩ := hclopen_W T ⟨e₀, he₀_T⟩ hne
-      have hx_eq : L x.val = L e₀.val := (Finset.mem_filter.1 hx).2
-      have hxy_eq : L x.val = L y.val := hno x y hxy
-      exact hy (Finset.mem_filter.2 ⟨Finset.mem_univ y, hxy_eq.symm.trans hx_eq⟩)
-    have hconst : ∀ w : G.edgeSet, L w.val = L e₀.val := fun w => by
-      have hwT : w ∈ T := hTuniv ▸ Finset.mem_univ w
-      exact (Finset.mem_filter.1 hwT).2
-    have hsub : Finset.univ.biUnion (fun e : G.edgeSet => L e.val) ⊆ L e₀.val := by
-      intro a ha
-      rw [Finset.mem_biUnion] at ha
-      rcases ha with ⟨w, _, haw⟩
-      rwa [hconst w] at haw
-    have hle : (Finset.univ.biUnion (fun e : G.edgeSet => L e.val)).card ≤ (L e₀.val).card :=
-      Finset.card_le_card hsub
-    have hLcard : (L e₀.val).card = 2 := hsize e₀.val e₀.prop
-    omega
-  obtain ⟨e₀, f₀, hConf₀, hLdiff₀⟩ := hdiff
-  let S : Finset G.edgeSet := Finset.univ.erase e₀
-  have hf₀_ne : f₀ ≠ e₀ := hConf₀.1.symm
-  have hf₀_S : f₀ ∈ S := Finset.mem_erase.2 ⟨hf₀_ne, Finset.mem_univ f₀⟩
-  -- Step 6: S has no nonempty clopen subset T ⊆ S with f₀ ∉ T
-  have hclopen_S : ∀ T : Finset G.edgeSet, T ⊆ S → T.Nonempty → f₀ ∉ T →
-      ∃ x ∈ T, ∃ y ∈ S \ T, Conf x y := by
-    intro T hTS hTne hf₀T
-    by_contra hno
-    push Not at hno
-    have hTuniv : T ≠ Finset.univ := by
-      intro h
-      have : e₀ ∈ T := h ▸ Finset.mem_univ e₀
-      exact (Finset.mem_erase.1 (hTS this)).1 rfl
-    obtain ⟨x₀, hx₀, z, hz, hx₀z⟩ := hclopen_W T hTne hTuniv
-    have hz_eq : z = e₀ := by
-      by_contra hze
-      have hzS : z ∈ S \ T := Finset.mem_sdiff.2 ⟨Finset.mem_erase.2 ⟨hze, Finset.mem_univ z⟩, hz⟩
-      exact hno x₀ hx₀ z hzS hx₀z
-    rw [hz_eq] at hx₀z
-    have hx₀_ne_f₀ : x₀ ≠ f₀ := fun h => hf₀T (h ▸ hx₀)
-    have hx₀_ne_e₀ : x₀ ≠ e₀ := (Finset.mem_erase.1 (hTS hx₀)).1
-    have hConf_e₀x₀ : Conf e₀ x₀ := hConf_symm hx₀z
-    have hN_e₀ : ∀ w : G.edgeSet, Conf e₀ w → w = f₀ ∨ w = x₀ := by
-      intro w hw
-      by_contra hboth
-      push Not at hboth
-      have hsub3 : ({w, f₀, x₀} : Finset G.edgeSet) ⊆ Finset.univ.filter (Conf e₀) := by
-        intro t ht
-        simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-        rcases ht with rfl | rfl | rfl
-        · exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hw⟩
-        · exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hConf₀⟩
-        · exact Finset.mem_filter.2 ⟨Finset.mem_univ _, hConf_e₀x₀⟩
-      have hcard3 : ({w, f₀, x₀} : Finset G.edgeSet).card = 3 := by
-        rw [Finset.card_insert_of_notMem, Finset.card_pair hx₀_ne_f₀.symm]
-        simp [hboth.1, hboth.2]
-      have := Finset.card_le_card hsub3
-      have := hdeg_conf e₀
-      omega
-    obtain ⟨c₁, hc₁⟩ := hcrit f₀.val f₀.prop
-    obtain ⟨c₂_raw, hc₂_raw⟩ := hcrit x₀.val x₀.prop
-    let c₂ : Sym2 V → Fin 2 :=
-      if c₁ e₀.val = c₂_raw e₀.val then c₂_raw else fun s => 1 - c₂_raw s
-    have hc₂ : IsProperEdgeColoring (G.deleteEdges {x₀.val}) c₂ := by
-      by_cases h : c₁ e₀.val = c₂_raw e₀.val
-      · simpa [c₂, h] using hc₂_raw
-      · intro u v w huv huw hvw
-        simp only [c₂, h, ↓reduceIte]
-        have hne := hc₂_raw u v w huv huw hvw
-        intro heq
-        apply hne
-        omega
-    have hc_agree : c₁ e₀.val = c₂ e₀.val := by
-      by_cases h : c₁ e₀.val = c₂_raw e₀.val
-      · simp [c₂, h]
-      · simp only [c₂, h, ↓reduceIte]
-        have hfin : ∀ a b : Fin 2, a ≠ b → 1 - b = a := by decide
-        exact (hfin _ _ h).symm
-    apply hnot
-    refine lift_fin2 (fun w => if w ∈ T ∨ w = e₀ then c₁ w.val else c₂ w.val) ?_
-    intro u v huv
-    by_cases hu : u ∈ T ∨ u = e₀ <;> by_cases hv : v ∈ T ∨ v = e₀
-    · simp only [hu, hv, ↓reduceIte]
-      have hu_ne : u ≠ f₀ := by
-        rcases hu with huT | rfl
-        · exact fun h => hf₀T (h ▸ huT)
-        · exact hf₀_ne.symm
-      have hv_ne : v ≠ f₀ := by
-        rcases hv with hvT | rfl
-        · exact fun h => hf₀T (h ▸ hvT)
-        · exact hf₀_ne.symm
-      exact del_conf f₀ c₁ hc₁ u v hu_ne hv_ne huv
-    · simp only [hu, hv, ↓reduceIte]
-      have hv_ne_e₀ : v ≠ e₀ := fun h => hv (Or.inr h)
-      have hv_not_T : v ∉ T := fun h => hv (Or.inl h)
-      rcases hu with huT | rfl
-      · have hvS : v ∈ S \ T := Finset.mem_sdiff.2 ⟨Finset.mem_erase.2 ⟨hv_ne_e₀, Finset.mem_univ v⟩, hv_not_T⟩
-        exact absurd huv (hno u huT v hvS)
-      · have hv_fx : v = f₀ ∨ v = x₀ := hN_e₀ v huv
-        have hv_eq_f₀ : v = f₀ := by
-          rcases hv_fx with rfl | rfl
-          · rfl
-          · exact absurd hx₀ hv_not_T
-        rw [hv_eq_f₀, hc_agree]
-        exact del_conf x₀ c₂ hc₂ u f₀ hx₀_ne_e₀.symm hx₀_ne_f₀.symm hConf₀
-    · simp only [hu, hv, ↓reduceIte]
-      have hu_ne_e₀ : u ≠ e₀ := fun h => hu (Or.inr h)
-      have hu_not_T : u ∉ T := fun h => hu (Or.inl h)
-      rcases hv with hvT | rfl
-      · have huS : u ∈ S \ T := Finset.mem_sdiff.2 ⟨Finset.mem_erase.2 ⟨hu_ne_e₀, Finset.mem_univ u⟩, hu_not_T⟩
-        exact absurd (hConf_symm huv) (hno v hvT u huS)
-      · have hu_fx : u = f₀ ∨ u = x₀ := hN_e₀ u (hConf_symm huv)
-        have hu_eq_f₀ : u = f₀ := by
-          rcases hu_fx with rfl | rfl
-          · rfl
-          · exact absurd hx₀ hu_not_T
-        rw [hu_eq_f₀, hc_agree]
-        exact del_conf x₀ c₂ hc₂ f₀ v hx₀_ne_f₀.symm hx₀_ne_e₀.symm (hConf_symm hConf₀)
-    · simp only [hu, hv, ↓reduceIte]
-      have hu_ne : u ≠ x₀ := fun h => hu (Or.inl (h ▸ hx₀))
-      have hv_ne : v ≠ x₀ := fun h => hv (Or.inl (h ▸ hx₀))
-      exact del_conf x₀ c₂ hc₂ u v hu_ne hv_ne huv
-  -- Step 7: Pick c₀ ∈ L e₀.val \ L f₀.val, define L' on S, and color by strong induction
-  have hc₀_ex : (L e₀.val \ L f₀.val).Nonempty := by
-    by_contra h
-    rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at h
-    have hcard_le : (L f₀.val).card ≤ (L e₀.val).card := by
-      rw [hsize f₀.val f₀.prop, hsize e₀.val e₀.prop]
-    exact hLdiff₀ (Finset.eq_of_subset_of_card_le h hcard_le)
-  obtain ⟨c₀, hc₀⟩ := hc₀_ex
-  have hc₀_e₀ : c₀ ∈ L e₀.val := (Finset.mem_sdiff.1 hc₀).1
-  have hc₀_f₀ : c₀ ∉ L f₀.val := (Finset.mem_sdiff.1 hc₀).2
-  let L' : G.edgeSet → Finset ℕ := fun w =>
-    if Conf e₀ w then (L w.val).erase c₀ else L w.val
-  have hL'_sub : ∀ w, L' w ⊆ L w.val := by
-    intro w
-    by_cases h : Conf e₀ w
-    · simp [L', h, Finset.erase_subset]
-    · simp [L', h]
-  have hL'_card_ge1 : ∀ w, 1 ≤ (L' w).card := by
-    intro w
-    have hw : (L w.val).card = 2 := hsize w.val w.prop
-    by_cases h : Conf e₀ w
-    · simp only [L', h, ↓reduceIte]
-      have := Finset.pred_card_le_card_erase (s := L w.val) (a := c₀)
-      omega
-    · simp [L', h, hw]
-  have hL'_f₀ : (L' f₀).card = 2 := by
-    simp only [L', hConf₀, ↓reduceIte, Finset.erase_eq_of_notMem hc₀_f₀]
-    exact hsize f₀.val f₀.prop
-  have hL'_not_c₀ : ∀ w, Conf e₀ w → c₀ ∉ L' w := by
-    intro w hw
-    simp [L', hw]
-  -- Strong induction on n = A.card for A ⊆ S
-  have hInd : ∀ n : ℕ, ∀ A : Finset G.edgeSet, A.card = n → A ⊆ S →
-      ∃ c : G.edgeSet → ℕ, (∀ w ∈ A, c w ∈ L' w) ∧
-        ∀ u ∈ A, ∀ v ∈ A, Conf u v → c u ≠ c v := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro A hAn hAS
-      by_cases hAne : A.Nonempty
-      · -- Choose r ∈ A with (N(r) ∩ A.erase r).card < (L' r).card
-        have hr_ex : ∃ r ∈ A, (Finset.univ.filter (Conf r) ∩ A.erase r).card < (L' r).card := by
-          by_cases hf₀A : f₀ ∈ A
-          · refine ⟨f₀, hf₀A, ?_⟩
-            have he₀_not : e₀ ∉ A.erase f₀ := fun h =>
-              (Finset.mem_erase.1 (hAS (Finset.mem_of_mem_erase h))).1 rfl
-            have hsub_erase : Finset.univ.filter (Conf f₀) ∩ A.erase f₀ ⊆
-                (Finset.univ.filter (Conf f₀)).erase e₀ := by
-              intro w hw
-              rw [Finset.mem_inter] at hw
-              exact Finset.mem_erase.2 ⟨fun h => he₀_not (h ▸ hw.2), hw.1⟩
-            have he₀_mem_N : e₀ ∈ Finset.univ.filter (Conf f₀) :=
-              Finset.mem_filter.2 ⟨Finset.mem_univ _, hConf_symm hConf₀⟩
-            have h1 : ((Finset.univ.filter (Conf f₀)).erase e₀).card =
-                (Finset.univ.filter (Conf f₀)).card - 1 :=
-              Finset.card_erase_of_mem he₀_mem_N
-            have h2 : (Finset.univ.filter (Conf f₀)).card ≤ 2 := hdeg_conf f₀
-            have h3 : (Finset.univ.filter (Conf f₀) ∩ A.erase f₀).card ≤ 1 := by
-              have := Finset.card_le_card hsub_erase
-              omega
-            omega
-          · obtain ⟨r, hrA, y, hySA, hry⟩ := hclopen_S A hAS hAne hf₀A
-            refine ⟨r, hrA, ?_⟩
-            have hy_not_A : y ∉ A := (Finset.mem_sdiff.1 hySA).2
-            have hy_not_erase : y ∉ A.erase r := fun h => hy_not_A (Finset.mem_of_mem_erase h)
-            have hy_mem_N : y ∈ Finset.univ.filter (Conf r) :=
-              Finset.mem_filter.2 ⟨Finset.mem_univ _, hry⟩
-            by_cases hcr : Conf e₀ r
-            · have hy_ne_e₀ : y ≠ e₀ := (Finset.mem_erase.1 (Finset.mem_sdiff.1 hySA).1).1
-              have he₀_not_A : e₀ ∉ A := fun h => (Finset.mem_erase.1 (hAS h)).1 rfl
-              have he₀_not_erase : e₀ ∉ A.erase r := fun h => he₀_not_A (Finset.mem_of_mem_erase h)
-              have he₀_mem_N : e₀ ∈ Finset.univ.filter (Conf r) :=
-                Finset.mem_filter.2 ⟨Finset.mem_univ _, hConf_symm hcr⟩
-              have hsub_erase : Finset.univ.filter (Conf r) ∩ A.erase r ⊆
-                  ((Finset.univ.filter (Conf r)).erase e₀).erase y := by
-                intro w hw
-                rw [Finset.mem_inter] at hw
-                exact Finset.mem_erase.2 ⟨fun h => hy_not_erase (h ▸ hw.2),
-                  Finset.mem_erase.2 ⟨fun h => he₀_not_erase (h ▸ hw.2), hw.1⟩⟩
-              have hy_in_er : y ∈ (Finset.univ.filter (Conf r)).erase e₀ :=
-                Finset.mem_erase.2 ⟨hy_ne_e₀, hy_mem_N⟩
-              have h1 : (((Finset.univ.filter (Conf r)).erase e₀).erase y).card =
-                  ((Finset.univ.filter (Conf r)).erase e₀).card - 1 :=
-                Finset.card_erase_of_mem hy_in_er
-              have h2 : ((Finset.univ.filter (Conf r)).erase e₀).card =
-                  (Finset.univ.filter (Conf r)).card - 1 :=
-                Finset.card_erase_of_mem he₀_mem_N
-              have h3 : (Finset.univ.filter (Conf r)).card ≤ 2 := hdeg_conf r
-              have h4 : (Finset.univ.filter (Conf r) ∩ A.erase r).card = 0 := by
-                have := Finset.card_le_card hsub_erase
-                omega
-              have := hL'_card_ge1 r
-              omega
-            · have hsub_erase : Finset.univ.filter (Conf r) ∩ A.erase r ⊆
-                  (Finset.univ.filter (Conf r)).erase y := by
-                intro w hw
-                rw [Finset.mem_inter] at hw
-                exact Finset.mem_erase.2 ⟨fun h => hy_not_erase (h ▸ hw.2), hw.1⟩
-              have h1 : ((Finset.univ.filter (Conf r)).erase y).card =
-                  (Finset.univ.filter (Conf r)).card - 1 :=
-                Finset.card_erase_of_mem hy_mem_N
-              have h2 : (Finset.univ.filter (Conf r)).card ≤ 2 := hdeg_conf r
-              have h3 : (Finset.univ.filter (Conf r) ∩ A.erase r).card ≤ 1 := by
-                have := Finset.card_le_card hsub_erase
-                omega
-              have hL'r : (L' r).card = 2 := by
-                simp only [L', hcr, ↓reduceIte]
-                exact hsize r.val r.prop
-              omega
-        obtain ⟨r, hrA, hr_lt⟩ := hr_ex
-        let A' := A.erase r
-        have hA'card : A'.card < n := by
-          rw [← hAn]
-          exact Finset.card_erase_lt_of_mem hrA
-        have hA'S : A' ⊆ S := (Finset.erase_subset r A).trans hAS
-        obtain ⟨c', hc'L, hc'P⟩ := ih A'.card hA'card A' rfl hA'S
-        let forb : Finset ℕ := (Finset.univ.filter (Conf r) ∩ A').image c'
-        have hforb_lt : forb.card < (L' r).card := by
-          calc forb.card ≤ (Finset.univ.filter (Conf r) ∩ A').card := Finset.card_image_le
-            _ < (L' r).card := hr_lt
-        have hcol_ex : (L' r \ forb).Nonempty := by
-          by_contra h
-          rw [Finset.not_nonempty_iff_eq_empty, Finset.sdiff_eq_empty_iff_subset] at h
-          have := Finset.card_le_card h
-          omega
-        obtain ⟨cr, hcr⟩ := hcol_ex
-        have hcrL : cr ∈ L' r := (Finset.mem_sdiff.1 hcr).1
-        have hcr_not : cr ∉ forb := (Finset.mem_sdiff.1 hcr).2
-        refine ⟨fun w => if w = r then cr else c' w, ?_, ?_⟩
-        · intro w hw
-          by_cases hwr : w = r
-          · simp [hwr, hcrL]
-          · simp [hwr, hc'L w (Finset.mem_erase.2 ⟨hwr, hw⟩)]
-        · intro u hu v hv huv
-          by_cases hur : u = r <;> by_cases hvr : v = r
-          · rw [hur, hvr] at huv
-            exact absurd huv (hConf_irrefl r)
-          · subst hur
-            simp only [↓reduceIte, hvr]
-            intro heq
-            apply hcr_not
-            rw [Finset.mem_image]
-            refine ⟨v, Finset.mem_inter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, huv⟩,
-              Finset.mem_erase.2 ⟨hvr, hv⟩⟩, heq.symm⟩
-          · subst hvr
-            simp only [hur, ↓reduceIte]
-            intro heq
-            apply hcr_not
-            rw [Finset.mem_image]
-            refine ⟨u, Finset.mem_inter.2 ⟨Finset.mem_filter.2 ⟨Finset.mem_univ _, hConf_symm huv⟩,
-              Finset.mem_erase.2 ⟨hur, hu⟩⟩, heq⟩
-          · simp only [hur, hvr, ↓reduceIte]
-            exact hc'P u (Finset.mem_erase.2 ⟨hur, hu⟩) v (Finset.mem_erase.2 ⟨hvr, hv⟩) huv
-      · rw [Finset.not_nonempty_iff_eq_empty] at hAne
-        subst hAne
-        exact ⟨fun _ => 0, by simp, by simp⟩
-  -- Step 8: Apply hInd to S and extend to e₀
-  obtain ⟨cS, hcSL, hcSP⟩ := hInd S.card S rfl (Finset.Subset.refl S)
-  let cW : G.edgeSet → ℕ := fun w => if w = e₀ then c₀ else cS w
-  have hcWL : ∀ w : G.edgeSet, cW w ∈ L w.val := by
-    intro w
-    by_cases hw : w = e₀
-    · simp [cW, hw, hc₀_e₀]
-    · have hwS : w ∈ S := Finset.mem_erase.2 ⟨hw, Finset.mem_univ w⟩
-      simp only [cW, hw, ↓reduceIte]
-      exact hL'_sub w (hcSL w hwS)
-  have hcWP : ∀ u v : G.edgeSet, Conf u v → cW u ≠ cW v := by
-    intro u v huv
-    by_cases hu : u = e₀ <;> by_cases hv : v = e₀
-    · rw [hu, hv] at huv
-      exact absurd huv (hConf_irrefl e₀)
-    · subst hu
-      have hvS : v ∈ S := Finset.mem_erase.2 ⟨hv, Finset.mem_univ v⟩
-      simp only [cW, ↓reduceIte, hv]
-      intro heq
-      exact hL'_not_c₀ v huv (heq ▸ hcSL v hvS)
-    · subst hv
-      have huS : u ∈ S := Finset.mem_erase.2 ⟨hu, Finset.mem_univ u⟩
-      simp only [cW, hu, ↓reduceIte]
-      intro heq
-      exact hL'_not_c₀ u (hConf_symm huv) (heq.symm ▸ hcSL u huS)
-    · have huS : u ∈ S := Finset.mem_erase.2 ⟨hu, Finset.mem_univ u⟩
-      have hvS : v ∈ S := Finset.mem_erase.2 ⟨hv, Finset.mem_univ v⟩
-      simp only [cW, hu, hv, ↓reduceIte]
-      exact hcSP u huS v hvS huv
-  refine ⟨fun s => if hs : s ∈ G.edgeSet then cW ⟨s, hs⟩ else 0, ?_, ?_⟩
-  · intro u v w huv huw hvw
-    have he1 : s(u, v) ∈ G.edgeSet := huv
-    have he2 : s(u, w) ∈ G.edgeSet := huw
-    have hne : (⟨s(u, v), he1⟩ : G.edgeSet) ≠ ⟨s(u, w), he2⟩ := by
-      intro h
-      have hval : s(u, v) = s(u, w) := congrArg Subtype.val h
-      rw [Sym2.eq_iff] at hval
-      rcases hval with ⟨_, h1⟩ | ⟨_, h2⟩
-      · exact hvw h1
-      · exact G.ne_of_adj huv h2.symm
-    simpa [he1, he2] using hcWP _ _ ⟨hne, u, v, w, huv, huw, rfl, rfl⟩
-  · intro e he
-    simpa [he] using hcWL ⟨e, he⟩
+  intro V _ _ G _ hdeg bad crit L hsize _ hpal hocc
+  let P := univ.biUnion fun e : G.edgeSet => L e.val
+  have hP : P.card = G.maxDegree + 1 := hpal
+  obtain ⟨d,hd⟩ := card_pos.mp (show 0 < P.card by omega)
+  obtain ⟨i,_,hi⟩ := mem_biUnion.mp hd
+  obtain ⟨a,ha,hmiss⟩ := exists_mem_notMem_of_card_lt_card
+    (show (L i.val).card < P.card by rw [hsize _ i.property,hP];omega)
+  obtain ⟨u,v,w,hv,hw,hne,hab,haz⟩ := hocc a ha
+  have hl : 1 < G.maxDegree := by
+    apply lt_of_lt_of_le _ (G.degree_le_maxDegree u)
+    rw [← G.card_neighborFinset_eq_degree, one_lt_card]
+    exact ⟨v,(G.mem_neighborFinset _ _).mpr hv,w,(G.mem_neighborFinset _ _).mpr hw,hne⟩
+  let b : G.edgeSet := ⟨s(u,v),hv⟩
+  let z : G.edgeSet := ⟨s(u,w),hw⟩
+  let S := univ.filter fun j : G.edgeSet => a ∉ L j.val
+  have hS : S.Nonempty := ⟨i,mem_filter.mpr ⟨mem_univ _,hmiss⟩⟩
+  have hb : b ∉ S := fun h => (mem_filter.mp h).2 hab
+  have hz : z ∉ S := fun h => (mem_filter.mp h).2 haz
+  have hzb : z ≠ b := fun h => conflict_ne_eta hne (congrArg Subtype.val h.symm)
+  obtain ⟨f,hf,e,he,_,hfe⟩ := crossing G bad crit S hS b z hb hz hzb
+  have hae : a ∈ L e.val := by
+    by_contra hn
+    exact he (mem_filter.mpr ⟨mem_univ _,hn⟩)
+  have hL (x : G.edgeSet) : 1 < (L x.val).card := by rwa [hsize _ x.property]
+  obtain ⟨c,_,hc,hcol⟩ := color_with_anchor G hdeg bad crit (fun x => L x.val) hL
+    hfe hae (mem_filter.mp hf).2 univ (mem_univ _)
+  let C (i : Sym2 V) := if h : i ∈ G.edgeSet then c ⟨i,h⟩ else 0
+  refine ⟨C,(proper_iff G).2 ?_,?_⟩
+  · intro i j hij
+    simpa [C,i.property,j.property] using hcol i (mem_univ _) j (mem_univ _) hij
+  · intro i hi
+    simpa [C,hi] using hc ⟨i,hi⟩ (mem_univ _)

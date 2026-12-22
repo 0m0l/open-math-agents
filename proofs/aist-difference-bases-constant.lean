@@ -1,5 +1,15 @@
 import OMAStatements.S_aist_difference_bases_constant
 
+/-!
+# Difference bases, finite and asymptotic
+
+The convergence argument below is from @xor2k, PR #52166. We adapt its Fourier
+calculation by summing the nonnegative weights 1 - cos over a subset of pairs.
+Evaluating the Dirichlet kernel at a finite-size frequency gives a lower bound
+with n + 1/2 in place of n. The upper bound uses the same AlphaEvolve example
+(arXiv:2511.02864, Problem 6.7) as #52166, checked directly as a bitset.
+-/
+
 namespace OMA.P_aist_difference_bases_constant
 
 open Filter Topology Set Finset
@@ -9,6 +19,7 @@ open OMA.S_aist_difference_bases_constant
 
 /-! ### Section 1: Basic properties of Δ and C -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L12-L20 (via LTS Wiki)
 private lemma exists_basis (n : ℕ) :
     ∃ B : Finset ℤ, Finset.Icc (1 : ℤ) n ⊆ B - B := by
   refine ⟨Finset.Icc (0 : ℤ) n, ?_⟩
@@ -19,19 +30,23 @@ private lemma exists_basis (n : ℕ) :
   · exact Finset.mem_Icc.mpr ⟨by omega, hd.2⟩
   · exact Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L22-L25 (via LTS Wiki)
 private lemma delta_set_nonempty (n : ℕ) :
     {k : ℕ | ∃ B : Finset ℤ, B.card = k ∧ Finset.Icc (1 : ℤ) n ⊆ B - B}.Nonempty := by
   rcases exists_basis n with ⟨B, hB⟩
   exact ⟨B.card, B, rfl, hB⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L27-L29 (via LTS Wiki)
 private lemma delta_le_of_basis {n : ℕ} {B : Finset ℤ}
     (hB : Finset.Icc (1 : ℤ) n ⊆ B - B) : Δ n ≤ B.card :=
   Nat.sInf_le ⟨B, rfl, hB⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L31-L33 (via LTS Wiki)
 private lemma exists_opt_basis (n : ℕ) :
     ∃ B : Finset ℤ, B.card = Δ n ∧ Finset.Icc (1 : ℤ) n ⊆ B - B :=
   Nat.sInf_mem (delta_set_nonempty n)
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L35-L42 (via LTS Wiki)
 private lemma delta_mono : Monotone Δ := by
   intro m n hmn
   rcases exists_opt_basis n with ⟨B, hcard, hcov⟩
@@ -41,15 +56,18 @@ private lemma delta_mono : Monotone Δ := by
   rw [Finset.mem_Icc] at hd ⊢
   exact ⟨hd.1, le_trans hd.2 (by exact_mod_cast hmn)⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L44-L48 (via LTS Wiki)
 private lemma C_bddBelow :
     BddBelow (Set.range fun n : {n : ℕ // 1 ≤ n} => (Δ n.1 : ℝ) ^ 2 / (n.1 : ℝ)) := by
   refine ⟨0, ?_⟩
   rintro _ ⟨n, rfl⟩
   positivity
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L50-L51 (via LTS Wiki)
 private lemma C_le (n : ℕ) (hn : 1 ≤ n) : C ≤ (Δ n : ℝ) ^ 2 / (n : ℝ) :=
   ciInf_le C_bddBelow ⟨n, hn⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L53-L56 (via LTS Wiki)
 private lemma C_nonneg : 0 ≤ C := by
   refine le_ciInf ?_
   intro n
@@ -57,6 +75,7 @@ private lemma C_nonneg : 0 ≤ C := by
 
 /-! ### Section 2: General Singer difference set from a degree-3 finite field extension -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L60-L336 (via LTS Wiki)
 private lemma singer_from_field
     (F K : Type*) [Field F] [Fintype F] [DecidableEq F]
     [Field K] [Fintype K] [DecidableEq K] [Algebra F K]
@@ -204,7 +223,7 @@ private lemma singer_from_field
     rw [hrange, finrank_top, Module.finrank_self, hdim] at hrn
     omega
   constructor
-  · haveI : Fintype (LinearMap.ker φ) := Fintype.ofFinite _
+  · let _ : Fintype (LinearMap.ker φ) := Fintype.ofFinite _
     have hker_card : Fintype.card (LinearMap.ker φ) = q ^ 2 := by
       rw [Module.card_eq_pow_finrank (K := F) (V := LinearMap.ker φ), hq, hker_dim]
     have hker_u_card : (Finset.univ.filter fun x : Kˣ => φ (x : K) = 0).card = q ^ 2 - 1 := by
@@ -335,6 +354,7 @@ private lemma singer_from_field
     rcases hMdvd with ⟨k, hk⟩
     exact Int.modEq_iff_dvd.mpr ⟨-k, by linarith⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L338-L365 (via LTS Wiki)
 private lemma exists_singer_prime_pow (p e : ℕ) [Fact p.Prime] (he : 1 ≤ e) :
     let q := p ^ e
     let M := q ^ 2 + q + 1
@@ -345,8 +365,8 @@ private lemma exists_singer_prime_pow (p e : ℕ) [Fact p.Prime] (he : 1 ≤ e) 
   have : NeZero e := ⟨by omega⟩
   have : NeZero (3 : ℕ) := ⟨by decide⟩
   let K := FiniteField.Extension F p 3
-  haveI : Fintype F := Fintype.ofFinite F
-  haveI : Fintype K := Fintype.ofFinite K
+  let _ : Fintype F := Fintype.ofFinite F
+  let _ : Fintype K := Fintype.ofFinite K
   classical
   have hq : Fintype.card F = q := by
     rw [Fintype.card_eq_nat_card]
@@ -366,6 +386,7 @@ private lemma exists_singer_prime_pow (p e : ℕ) [Fact p.Prime] (he : 1 ≤ e) 
 
 /-! ### Section 3: Product construction and Rédei–Rényi convergence -/
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L369-L463 (via LTS Wiki)
 private lemma delta_mul_le_of_cyclic {m M k : ℕ} (hm : 1 ≤ m) (hM : 2 ≤ M)
     (S : Finset ℕ) (hScard : S.card ≤ k) (hSlt : ∀ s ∈ S, s < M)
     (hSdiff : ∀ d : ℕ, 0 < d → d < M →
@@ -462,6 +483,7 @@ private lemma delta_mul_le_of_cyclic {m M k : ℕ} (hm : 1 ≤ m) (hM : 2 ≤ M)
         _ = q * (M : ℤ) + r := by ring
         _ = x := hqr
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L465-L470 (via LTS Wiki)
 private lemma delta_mul_singer (m p e : ℕ) [Fact p.Prime] (hm : 1 ≤ m) (he : 1 ≤ e) :
     Δ (m * ((p ^ e) ^ 2 + p ^ e + 1)) ≤ Δ m * (p ^ e + 1) := by
   rcases exists_singer_prime_pow p e he with ⟨S, hcard, hlt, hdiff⟩
@@ -469,6 +491,7 @@ private lemma delta_mul_singer (m p e : ℕ) [Fact p.Prime] (hm : 1 ≤ m) (he :
   have hq2 : 2 ≤ p ^ e := le_trans hp2 (Nat.le_self_pow (by omega) p)
   exact delta_mul_le_of_cyclic hm (by nlinarith) S (le_of_eq hcard) hlt hdiff
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L472-L488 (via LTS Wiki)
 private lemma log3_div_log2_ne_nat (u v : ℕ) (hu : 1 ≤ u) :
     (u : ℝ) * (Real.log 3 / Real.log 2) ≠ (v : ℝ) := by
   intro h
@@ -487,6 +510,7 @@ private lemma log3_div_log2_ne_nat (u v : ℕ) (hu : 1 ≤ u) :
   have h32 : 3 ∣ 2 := (Nat.Prime.dvd_of_dvd_pow (by decide : Nat.Prime 3) hdvd)
   omega
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L490-L711 (via LTS Wiki)
 private lemma dense_pow2_pow3 (A₀ B₀ : ℕ) (η : ℝ) (hη : 0 < η) :
     ∃ X₀ : ℝ, ∀ X : ℝ, X₀ ≤ X →
       ∃ a b : ℕ, A₀ ≤ a ∧ B₀ ≤ b ∧
@@ -710,6 +734,7 @@ private lemma dense_pow2_pow3 (A₀ B₀ : ℕ) (η : ℝ) (hη : 0 < η) :
       ring
     exact ⟨a, b, ha_ge, hb_ge, hstep_exp a b X Y hXpos rfl (by linarith) (by linarith)⟩
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L713-L837 (via LTS Wiki)
 private lemma tendsto_delta_sq_div :
     Tendsto (fun n : ℕ => (Δ n : ℝ) ^ 2 / (n : ℝ)) atTop (𝓝 C) := by
   rw [Metric.tendsto_atTop]
@@ -838,7 +863,8 @@ private lemma tendsto_delta_sq_div :
 
 /-! ### Section 4: Leech's lower bound `leechBound ≤ C` -/
 
-private lemma cos_sum_lower_bound (n : ℕ) (hn : 1 ≤ n) (θ : ℝ) :
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L841-L985 (via LTS Wiki)
+private lemma cos_sum_lower_bound (n : ℕ) (θ : ℝ) :
     0 ≤ (Δ n : ℝ) ^ 2 - 2 * (n : ℝ) +
       2 * ∑ d ∈ Finset.Icc 1 n, Real.cos ((d : ℝ) * θ) := by
   rcases exists_opt_basis n with ⟨B, hBcard, hBcov⟩
@@ -856,20 +882,14 @@ private lemma cos_sum_lower_bound (n : ℕ) (hn : 1 ≤ n) (θ : ℝ) :
     intro d hd
     simp only [pick, dif_pos hd]
     exact (hchoose d hd).choose_spec
-  let D : Finset (ℤ × ℤ) := B.image (fun x => (x, x))
   let W₁ : Finset (ℤ × ℤ) := (Finset.Icc 1 n).image pick
   let W₂ : Finset (ℤ × ℤ) := (Finset.Icc 1 n).image (fun d => ((pick d).2, (pick d).1))
-  have hD_sub : D ⊆ B ×ˢ B := by
-    intro p hp; rcases Finset.mem_image.mp hp with ⟨x, hx, rfl⟩
-    exact Finset.mem_product.mpr ⟨hx, hx⟩
   have hW₁_sub : W₁ ⊆ B ×ˢ B := by
     intro p hp; rcases Finset.mem_image.mp hp with ⟨d, hd, rfl⟩
     exact Finset.mem_product.mpr ⟨(hpick_spec d hd).1, (hpick_spec d hd).2.1⟩
   have hW₂_sub : W₂ ⊆ B ×ˢ B := by
     intro p hp; rcases Finset.mem_image.mp hp with ⟨d, hd, rfl⟩
     exact Finset.mem_product.mpr ⟨(hpick_spec d hd).2.1, (hpick_spec d hd).1⟩
-  have hD_card : D.card = B.card :=
-    Finset.card_image_of_injective B (fun x y h => (Prod.mk.inj h).1)
   have hpick_inj : Set.InjOn pick (Finset.Icc 1 n : Set ℕ) := by
     intro d₁ hd₁ d₂ hd₂ heq
     have h1 := (hpick_spec d₁ hd₁).2.2
@@ -882,29 +902,6 @@ private lemma cos_sum_lower_bound (n : ℕ) (hn : 1 ≤ n) (θ : ℝ) :
     have h2 := (hpick_spec d₂ hd₂).2.2
     have hp1 : (pick d₁).2 = (pick d₂).2 := (Prod.mk.inj heq).1
     have hp2 : (pick d₁).1 = (pick d₂).1 := (Prod.mk.inj heq).2
-    omega
-  have hW₁_card : W₁.card = n := by
-    rw [Finset.card_image_of_injOn hpick_inj, Nat.card_Icc]; omega
-  have hW₂_card : W₂.card = n := by
-    rw [Finset.card_image_of_injOn hpick_swap_inj, Nat.card_Icc]; omega
-  have hdisj_DW₁ : Disjoint D W₁ := by
-    rw [Finset.disjoint_left]
-    intro p hpD hpW
-    rcases Finset.mem_image.mp hpD with ⟨x, _, rfl⟩
-    rcases Finset.mem_image.mp hpW with ⟨d, hd, hpd⟩
-    have h1 := (hpick_spec d hd).2.2
-    rw [hpd] at h1
-    rw [Finset.mem_Icc] at hd
-    omega
-  have hdisj_DW₂ : Disjoint D W₂ := by
-    rw [Finset.disjoint_left]
-    intro p hpD hpW
-    rcases Finset.mem_image.mp hpD with ⟨x, _, rfl⟩
-    rcases Finset.mem_image.mp hpW with ⟨d, hd, hpd⟩
-    have h1 := (hpick_spec d hd).2.2
-    have h2 : (pick d).2 = x := (Prod.mk.inj hpd).1
-    have h3 : (pick d).1 = x := (Prod.mk.inj hpd).2
-    rw [Finset.mem_Icc] at hd
     omega
   have hdisj_W₁W₂ : Disjoint W₁ W₂ := by
     rw [Finset.disjoint_left]
@@ -931,59 +928,33 @@ private lemma cos_sum_lower_bound (n : ℕ) (hn : 1 ≤ n) (θ : ℝ) :
       push_cast
       rw [sub_mul, Real.cos_sub]
     linarith
-  let U : Finset (ℤ × ℤ) := D ∪ W₁ ∪ W₂
-  have hU_sub : U ⊆ B ×ˢ B :=
-    Finset.union_subset (Finset.union_subset hD_sub hW₁_sub) hW₂_sub
-  have hU_card : U.card = B.card + n + n := by
-    have h1 : Disjoint (D ∪ W₁) W₂ := Finset.disjoint_union_left.mpr ⟨hdisj_DW₂, hdisj_W₁W₂⟩
-    rw [Finset.card_union_of_disjoint h1, Finset.card_union_of_disjoint hdisj_DW₁,
-        hD_card, hW₁_card, hW₂_card]
-  have hsum_split :
-      ∑ p ∈ B ×ˢ B, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) =
-      ∑ p ∈ U, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) +
-      ∑ p ∈ (B ×ˢ B) \ U, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) := by
-    rw [← Finset.sum_sdiff hU_sub]
-    ring
-  have hsum_rem :
-      ∑ p ∈ (B ×ˢ B) \ U, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) ≤
-      (((B ×ˢ B) \ U).card : ℝ) := by
-    calc ∑ p ∈ (B ×ˢ B) \ U, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ)
-        ≤ ∑ _p ∈ (B ×ˢ B) \ U, (1 : ℝ) := Finset.sum_le_sum fun _ _ => Real.cos_le_one _
-      _ = (((B ×ˢ B) \ U).card : ℝ) := by simp
-  have hrem_card : (((B ×ˢ B) \ U).card : ℝ) = (B.card : ℝ) ^ 2 - (B.card : ℝ) - 2 * (n : ℝ) := by
-    have h1 : ((B ×ˢ B) \ U).card + U.card = (B ×ˢ B).card :=
-      Finset.card_sdiff_add_card_eq_card hU_sub
-    rw [Finset.card_product, hU_card] at h1
-    have h2 : (((B ×ˢ B) \ U).card : ℝ) + ((B.card + n + n : ℕ) : ℝ) = ((B.card * B.card : ℕ) : ℝ) := by
-      exact_mod_cast h1
-    push_cast at h2
-    linarith
-  have hsum_D : ∑ p ∈ D, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) = (B.card : ℝ) := by
-    rw [Finset.sum_image (fun x _ y _ h => (Prod.mk.inj h).1)]
-    simp
-  have hsum_W₁ : ∑ p ∈ W₁, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) =
-      ∑ d ∈ Finset.Icc 1 n, Real.cos ((d : ℝ) * θ) := by
+  let f (p : ℤ × ℤ) := 1 - Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ)
+  have hsub : ∑ p ∈ W₁ ∪ W₂, f p ≤ ∑ p ∈ B ×ˢ B, f p :=
+    Finset.sum_le_sum_of_subset_of_nonneg (Finset.union_subset hW₁_sub hW₂_sub)
+      fun _ _ _ => sub_nonneg.mpr (Real.cos_le_one _)
+  have hsum : (∑ p ∈ W₂, f p) = ∑ p ∈ W₁, f p := by
+    rw [Finset.sum_image hpick_swap_inj, Finset.sum_image hpick_inj]
+    refine Finset.sum_congr rfl fun d hd => ?_
+    dsimp only [f]
+    rw [← neg_sub (pick d).1 (pick d).2, Int.cast_neg, neg_mul, Real.cos_neg]
+  rw [Finset.sum_union hdisj_W₁W₂, hsum] at hsub
+  have first : ∑ p ∈ W₁, f p =
+      (n : ℝ) - ∑ d ∈ Finset.Icc 1 n, Real.cos ((d : ℝ) * θ) := by
     rw [Finset.sum_image hpick_inj]
+    unfold f
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Nat.card_Icc, nsmul_eq_mul]
+    simp only [Nat.add_sub_cancel, mul_one]
+    congr 1
     refine Finset.sum_congr rfl fun d hd => ?_
-    rw [(hpick_spec d hd).2.2]
-    push_cast; rfl
-  have hsum_W₂ : ∑ p ∈ W₂, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) =
-      ∑ d ∈ Finset.Icc 1 n, Real.cos ((d : ℝ) * θ) := by
-    rw [Finset.sum_image hpick_swap_inj]
-    refine Finset.sum_congr rfl fun d hd => ?_
-    have hsub : (pick d).2 - (pick d).1 = -((d : ℤ)) := by
-      have := (hpick_spec d hd).2.2; omega
-    rw [hsub]
-    push_cast
-    rw [neg_mul, Real.cos_neg]
-  have hsum_U : ∑ p ∈ U, Real.cos (((p.1 - p.2 : ℤ) : ℝ) * θ) =
-      (B.card : ℝ) + 2 * ∑ d ∈ Finset.Icc 1 n, Real.cos ((d : ℝ) * θ) := by
-    have h1 : Disjoint (D ∪ W₁) W₂ := Finset.disjoint_union_left.mpr ⟨hdisj_DW₂, hdisj_W₁W₂⟩
-    rw [Finset.sum_union h1, Finset.sum_union hdisj_DW₁, hsum_D, hsum_W₁, hsum_W₂]
-    ring
+    rw [(hpick_spec d hd).2.2, Int.cast_natCast]
+  rw [first] at hsub
+  unfold f at hsub
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_product, nsmul_eq_mul] at hsub
+  push_cast at hsub hF_nonneg
   rw [← hBcard]
-  linarith
+  linarith only [hsub, hF_nonneg]
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e835e266fc82ada5bcbdbb93bc94d1196a792aba/proofs/aist-difference-bases-constant.lean#L987-L1006 (via LTS Wiki)
 private lemma dirichlet_cos_sum (n : ℕ) (θ : ℝ) :
     2 * Real.sin (θ / 2) * ∑ d ∈ Finset.Icc 1 n, Real.cos ((d : ℝ) * θ) =
       Real.sin (((n : ℝ) + 1 / 2) * θ) - Real.sin (θ / 2) := by
@@ -1005,610 +976,130 @@ private lemma dirichlet_cos_sum (n : ℕ) (θ : ℝ) :
       ring
     linarith
 
-private lemma leech_point_le (φ : ℝ) (hφ : φ ∈ Ioo 0 Real.pi) :
-    2 + 2 * Real.sin φ / (φ + Real.pi) ≤ C := by
-  have hφ0 : 0 < φ := hφ.1
-  have hφpi : φ < Real.pi := hφ.2
-  have hα_pos : 0 < φ + Real.pi := by linarith [Real.pi_pos]
-  let α : ℝ := φ + Real.pi
-  let rhs : ℕ → ℝ := fun n =>
-    2 - (Real.sin (α + α / (2 * (n : ℝ))) - Real.sin (α / (2 * (n : ℝ)))) /
-      ((n : ℝ) * Real.sin (α / (2 * (n : ℝ))))
-  have hle_ev : ∀ᶠ n : ℕ in atTop, rhs n ≤ (Δ n : ℝ) ^ 2 / (n : ℝ) := by
-    filter_upwards [eventually_ge_atTop 2] with n hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-    let θ : ℝ := α / (n : ℝ)
-    have hθ2_pos : 0 < θ / 2 := by dsimp only [θ]; positivity
-    have hθ2_lt : θ / 2 < Real.pi := by
-      dsimp only [θ, α]
-      have hn2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-      rw [div_div, div_lt_iff₀ (by positivity : (0 : ℝ) < (n : ℝ) * 2)]
-      nlinarith [Real.pi_pos]
-    have hsin_pos : 0 < Real.sin (θ / 2) := Real.sin_pos_of_pos_of_lt_pi hθ2_pos hθ2_lt
-    have hlow := cos_sum_lower_bound n (by omega) θ
-    have hdir := dirichlet_cos_sum n θ
-    have hsum_eq : 2 * ∑ d ∈ Finset.Icc 1 n, Real.cos ((d : ℝ) * θ) =
-        (Real.sin (((n : ℝ) + 1 / 2) * θ) - Real.sin (θ / 2)) / Real.sin (θ / 2) := by
-      rw [eq_div_iff hsin_pos.ne']
-      linarith
-    have harg1 : ((n : ℝ) + 1 / 2) * θ = α + α / (2 * (n : ℝ)) := by
-      dsimp only [θ]; field_simp [hn_pos.ne']
-    have harg2 : θ / 2 = α / (2 * (n : ℝ)) := by dsimp only [θ]; ring
-    rw [hsum_eq, harg1, harg2] at hlow
-    dsimp only [rhs]
-    rw [le_div_iff₀ hn_pos]
-    have hdiv_eq : (Real.sin (α + α / (2 * (n : ℝ))) - Real.sin (α / (2 * (n : ℝ)))) /
-        ((n : ℝ) * Real.sin (α / (2 * (n : ℝ)))) * (n : ℝ) =
-        (Real.sin (α + α / (2 * (n : ℝ))) - Real.sin (α / (2 * (n : ℝ)))) /
-          Real.sin (α / (2 * (n : ℝ))) := by
-      field_simp [hn_pos.ne', hsin_pos.ne']
-    have hsub_mul : (2 - (Real.sin (α + α / (2 * (n : ℝ))) - Real.sin (α / (2 * (n : ℝ)))) /
-        ((n : ℝ) * Real.sin (α / (2 * (n : ℝ))))) * (n : ℝ) =
-        2 * (n : ℝ) - (Real.sin (α + α / (2 * (n : ℝ))) - Real.sin (α / (2 * (n : ℝ)))) /
-          Real.sin (α / (2 * (n : ℝ))) := by
-      rw [sub_mul, hdiv_eq]
-    linarith
-  have htend_zero : Tendsto (fun n : ℕ => α / (2 * (n : ℝ))) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-    have h2 : Tendsto (fun n : ℕ => 2 * (n : ℝ)) atTop atTop :=
-      Tendsto.const_mul_atTop (by norm_num) h1
-    exact tendsto_const_nhds.div_atTop h2
-  have htend_num :
-      Tendsto (fun n : ℕ => Real.sin (α + α / (2 * (n : ℝ))) - Real.sin (α / (2 * (n : ℝ))))
-        atTop (𝓝 (-Real.sin φ)) := by
-    have h1 : Tendsto (fun n : ℕ => Real.sin (α + α / (2 * (n : ℝ)))) atTop (𝓝 (Real.sin (α + 0))) :=
-      (Real.continuous_sin.tendsto _).comp (tendsto_const_nhds.add htend_zero)
-    have h2 : Tendsto (fun n : ℕ => Real.sin (α / (2 * (n : ℝ)))) atTop (𝓝 (Real.sin 0)) :=
-      (Real.continuous_sin.tendsto _).comp htend_zero
-    have h3 := h1.sub h2
-    simp only [add_zero, Real.sin_zero, sub_zero, α, Real.sin_add_pi] at h3
-    exact h3
-  have htend_den :
-      Tendsto (fun n : ℕ => (n : ℝ) * Real.sin (α / (2 * (n : ℝ)))) atTop (𝓝 (α / 2)) := by
-    have hderiv : HasDerivAt Real.sin 1 0 := by
-      simpa using Real.hasDerivAt_sin 0
-    have hslope := hderiv.tendsto_slope_zero
-    have hnz : ∀ᶠ n : ℕ in atTop, α / (2 * (n : ℝ)) ≠ 0 := by
-      filter_upwards [eventually_ge_atTop 1] with n hn
-      have : (0 : ℝ) < (n : ℝ) := by positivity
-      positivity
-    have hcomp : Tendsto (fun n : ℕ => (α / (2 * (n : ℝ)))⁻¹ * Real.sin (α / (2 * (n : ℝ))))
-        atTop (𝓝 1) := by
-      have h0 : Tendsto (fun n : ℕ => α / (2 * (n : ℝ))) atTop (𝓝[≠] 0) :=
-        tendsto_nhdsWithin_iff.mpr ⟨htend_zero, hnz⟩
-      have h1 := hslope.comp h0
-      simpa [Function.comp_def, smul_eq_mul, Real.sin_zero] using h1
-    have hmul := hcomp.const_mul (α / 2)
-    simp only [mul_one] at hmul
-    refine hmul.congr' ?_
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
-    have hα_ne : α ≠ 0 := hα_pos.ne'
-    have hmul_eq : α / 2 * (α / (2 * (n : ℝ)))⁻¹ = (n : ℝ) := by
-      rw [inv_div]
-      field_simp [hα_ne, hn_pos.ne']
-    rw [← mul_assoc, hmul_eq]
-  have htend_rhs : Tendsto rhs atTop (𝓝 (2 + 2 * Real.sin φ / α)) := by
-    have hα2ne : α / 2 ≠ 0 := by positivity
-    have hdiv := htend_num.div htend_den hα2ne
-    have hsub := (tendsto_const_nhds (x := (2 : ℝ))).sub hdiv
-    have hlim : (2 : ℝ) - (-Real.sin φ) / (α / 2) = 2 + 2 * Real.sin φ / α := by
-      field_simp [hα_pos.ne']; ring
-    rwa [hlim] at hsub
-  exact le_of_tendsto_of_tendsto htend_rhs tendsto_delta_sq_div hle_ev
+open Real
+
+/-- Align the frequency with the half-integer in the Dirichlet kernel.
+This retains the entire finite correction. -/
+theorem leech_kernel (n : ℕ) (hn : 1 ≤ n) (φ : ℝ) (hφ : φ ∈ Ioo 0 π) :
+    2 * n + 1 + sin φ / sin ((φ+π)/(2*n+1)) ≤ (Δ n : ℝ)^2 := by
+  let t := (φ+π)/(2*(n:ℝ)+1)
+  have hn' : (1:ℝ) ≤ n := by exact_mod_cast hn
+  have hp : 0 < φ := hφ.1
+  have ht : 0 < t := by unfold t; positivity
+  have ht' : t < π := by
+    unfold t
+    rw [div_lt_iff₀ (by positivity : 0 < 2*(n:ℝ)+1)]
+    nlinarith [hφ.2, Real.pi_pos]
+  have hs : 0 < sin t := sin_pos_of_pos_of_lt_pi ht ht'
+  have lo := mul_nonneg hs.le (cos_sum_lower_bound n (2*t))
+  have ds := dirichlet_cos_sum n (2*t)
+  have h : ((n : ℝ) + 1 / 2) * (2*t) = φ + π := by
+    unfold t
+    field_simp
+  rw [h, Real.sin_add_pi, mul_div_cancel_left₀ t (by norm_num : (2:ℝ) ≠ 0)] at ds
+  rw [← le_sub_iff_add_le', div_le_iff₀ hs]
+  linarith only [lo, ds]
+
+/-- A uniform finite version, with n+1/2 in place of n. -/
+theorem leech_finite (n : ℕ) (hn : 1 ≤ n) :
+    ((n : ℝ) + 1/2) * leechBound ≤ (Δ n : ℝ)^2 := by
+  rw [mul_comm, ← le_div_iff₀ (by positivity : (0 : ℝ) < n + 1/2), leechBound,
+    ← le_sub_iff_add_le']
+  refine csSup_le ?_ ?_
+  · exact ⟨_, Real.pi / 2, ⟨by linarith [pi_pos], by linarith [pi_pos]⟩, rfl⟩
+  rintro _ ⟨φ, hφ, rfl⟩
+  have hp := hφ.1
+  have hs := sin_pos_of_pos_of_lt_pi hp hφ.2
+  have hn' : (1:ℝ) ≤ n := by exact_mod_cast hn
+  let t := (φ+π)/(2*(n:ℝ)+1)
+  have ht : 0 < t := by unfold t; positivity
+  have ht' : t < π := by
+    unfold t
+    rw [div_lt_iff₀ (by positivity : 0 < 2*(n:ℝ)+1)]
+    nlinarith [hφ.2, Real.pi_pos]
+  rw [le_sub_iff_add_le, le_div_iff₀ (by positivity : (0 : ℝ) < n + 1/2)]
+  calc
+    _ = 2*(n:ℝ)+1 + sin φ / t := by unfold t; field_simp; ring
+    _ ≤ 2*(n:ℝ)+1 + sin φ / sin t :=
+      add_le_add_right (div_le_div_of_nonneg_left hs.le (sin_pos_of_pos_of_lt_pi ht ht')
+        (Real.sin_lt ht).le) _
+    _ ≤ _ := leech_kernel n hn φ hφ
 
 private lemma leechBound_le_C : leechBound ≤ C := by
-  unfold leechBound
-  have hne : ((fun φ : ℝ => 2 * Real.sin φ / (φ + Real.pi)) '' Ioo 0 Real.pi).Nonempty := by
-    refine ⟨2 * Real.sin (Real.pi / 2) / (Real.pi / 2 + Real.pi), Real.pi / 2, ?_, rfl⟩
-    exact ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
-  have hsup : sSup ((fun φ : ℝ => 2 * Real.sin φ / (φ + Real.pi)) '' Ioo 0 Real.pi) ≤ C - 2 := by
-    refine csSup_le hne ?_
-    rintro _ ⟨φ, hφ, rfl⟩
-    have := leech_point_le φ hφ
-    linarith
-  linarith
+  apply le_ciInf
+  intro n
+  exact (le_div_iff₀ (by exact_mod_cast (show 0 < n.val from n.property) : (0:ℝ) < n.val)).mpr (by
+    have h := leech_finite n.val n.property
+    rcases le_total 0 leechBound with hb | hb
+    · nlinarith
+    · exact le_trans (mul_nonpos_of_nonpos_of_nonneg hb (by positivity)) (sq_nonneg _))
 
-/-! ### Section 5: Explicit upper bound `C ≤ 360^2 / 49109` via Singer set for `q = 89` -/
 
-private def step89 (v : ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ :=
-  ((70 * v.2.2) % 89, (v.1 + 88 * v.2.2) % 89, v.2.1)
+/-! ### A bitset certificate for the AlphaEvolve example -/
 
-private def mul89 (a b : ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ :=
-  let c0 := a.1 * b.1
-  let c1 := a.1 * b.2.1 + a.2.1 * b.1
-  let c2 := a.1 * b.2.2 + a.2.1 * b.2.1 + a.2.2 * b.1
-  let c3 := a.2.1 * b.2.2 + a.2.2 * b.2.1
-  let c4 := a.2.2 * b.2.2
-  ((c0 + 70 * c3) % 89, (c1 + 88 * c3 + 70 * c4) % 89, (c2 + 88 * c4) % 89)
+private def bits : List ℕ → ℕ
+  | [] => 0
+  | a :: l => (1 <<< a) ||| bits l
 
-private def pow89Aux : ℕ → (ℕ × ℕ × ℕ) → ℕ → ℕ × ℕ × ℕ
-  | 0, _, _ => (1, 0, 0)
-  | fuel + 1, b, n =>
-    if n == 0 then (1, 0, 0)
-    else
-      let h := pow89Aux fuel b (n / 2)
-      let hh := mul89 h h
-      if n % 2 == 0 then hh else mul89 b hh
+private lemma bits_spec (l : List ℕ) (i : ℕ) :
+    (bits l).testBit i = true ↔ i ∈ l := by
+  induction l with
+  | nil => simp [bits]
+  | cons a l ih =>
+    rw [bits, Nat.testBit_or, Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow]
+    rw [Bool.or_eq_true, decide_eq_true_eq, ih, List.mem_cons]
+    exact or_congr eq_comm Iff.rfl
 
-private def checkGapBin : ℕ → ℕ → (ℕ × ℕ × ℕ) → Bool × (ℕ × ℕ × ℕ)
-  | 0, i, v =>
-    let ok := if i < 8011 && v.2.2 == 0 then (2008 * i + 3935) % 8011 ≤ 6967 else true
-    (ok, step89 v)
-  | d + 1, i, v =>
-    let (ok1, v1) := checkGapBin d i v
-    if ok1 then checkGapBin d (i + 2 ^ d) v1 else (false, v1)
+private def shifts (M : ℕ) : List ℕ → ℕ
+  | [] => 0
+  | b :: l => (M >>> b) ||| shifts M l
 
-private lemma checkGapBin_spec (d i : ℕ) (v : ℕ × ℕ × ℕ) :
-    (checkGapBin d i v).1 = true →
-    (checkGapBin d i v).2 = step89^[2 ^ d] v ∧
-    ∀ k < 2 ^ d, i + k < 8011 → (step89^[k] v).2.2 = 0 →
-      (2008 * (i + k) + 3935) % 8011 ≤ 6967 := by
-  induction d generalizing i v with
-  | zero =>
-    intro h
-    simp only [checkGapBin, pow_zero, Function.iterate_one] at h ⊢
-    refine ⟨trivial, ?_⟩
-    intro k hk hi hv
-    have hk0 : k = 0 := by omega
-    subst hk0
-    simp only [Nat.add_zero, Function.iterate_zero, id_eq] at hi hv ⊢
-    simp [hi, hv] at h
-    exact h
-  | succ d ih =>
-    intro h
-    simp only [checkGapBin] at h ⊢
-    cases h1 : (checkGapBin d i v).1
-    · simp [h1] at h
-    · simp only [h1, ↓reduceIte] at h ⊢
-      rcases ih i v h1 with ⟨hv1, hall1⟩
-      rcases ih (i + 2 ^ d) (checkGapBin d i v).2 h with ⟨hv2, hall2⟩
-      refine ⟨?_, ?_⟩
-      · rw [hv2, hv1, ← Function.iterate_add_apply, show 2 ^ d + 2 ^ d = 2 ^ (d + 1) by ring]
-      · intro k hk hik hzk
-        by_cases hkd : k < 2 ^ d
-        · exact hall1 k hkd hik hzk
-        · let k' := k - 2 ^ d
-          have hk' : k' < 2 ^ d := by
-            have : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by ring
-            omega
-          have hik' : i + 2 ^ d + k' = i + k := by omega
-          have hzk' : (step89^[k'] (checkGapBin d i v).2).2.2 = 0 := by
-            rw [hv1, ← Function.iterate_add_apply, show k' + 2 ^ d = k by omega]
-            exact hzk
-          have := hall2 k' hk' (by omega) hzk'
-          rwa [hik'] at this
+private lemma shifts_spec (l : List ℕ) (M i : ℕ) :
+    (shifts M l).testBit i = true ↔ ∃ b ∈ l, M.testBit (b+i) = true := by
+  induction l with
+  | nil => simp [shifts]
+  | cons b l ih => simp [shifts, ih]
 
-private lemma gap_check_8011 :
-    ∀ i < 8011, (step89^[i] (1, 0, 0)).2.2 = 0 → (2008 * i + 3935) % 8011 ≤ 6967 := by
-  have hdec : (checkGapBin 13 0 (1, 0, 0)).1 = true := by decide
-  have hspec := (checkGapBin_spec 13 0 (1, 0, 0) hdec).2
-  intro i hi hz
-  have hi2 : i < 2 ^ 13 := by omega
-  simpa using hspec i hi2 (by omega) hz
+/-- A bit in position d is covered when b+d and b are both marks. -/
+private lemma certify (l : List ℕ) (n : ℕ)
+    (ok : (shifts (bits l) l &&& (2^(n+1) - 1)) = (2^(n+1) - 1)) :
+    Δ n ≤ l.length := by
+  let B := l.toFinset.image (fun x : ℕ => (x : ℤ))
+  have hc : B.card ≤ l.length := card_image_le.trans (List.toFinset_card_le l)
+  refine le_trans (delta_le_of_basis ?_) hc
+  intro d hd
+  rw [Finset.mem_Icc] at hd
+  have hbit := congrArg (fun x : ℕ => x.testBit d.toNat) ok
+  simp [show d.toNat < n+1 by omega] at hbit
+  obtain ⟨b, hb, hbd⟩ := (shifts_spec _ _ _).mp hbit
+  rw [bits_spec] at hbd
+  exact Finset.mem_sub.mpr ⟨_, mem_image.mpr ⟨_, List.mem_toFinset.mpr hbd, rfl⟩,
+    _, mem_image.mpr ⟨_, List.mem_toFinset.mpr hb, rfl⟩, by omega⟩
 
-private lemma pow89_full : pow89Aux 25 (0, 1, 0) 704968 = (1, 0, 0) := by decide
-private lemma pow89_d2 : pow89Aux 25 (0, 1, 0) (704968 / 2) ≠ (1, 0, 0) := by decide
-private lemma pow89_d11 : pow89Aux 25 (0, 1, 0) (704968 / 11) ≠ (1, 0, 0) := by decide
-private lemma pow89_d8011 : pow89Aux 25 (0, 1, 0) (704968 / 8011) ≠ (1, 0, 0) := by decide
-private lemma prime_89 : Nat.Prime 89 := by norm_num
-private lemma prime_8011 : Nat.Prime 8011 := by norm_num
-private lemma prime_11 : Nat.Prime 11 := by norm_num
-private lemma coprime_3052_8011 : Nat.Coprime 3052 8011 := by decide
-private lemma inv_2008_8011 : (2008 : ℤ) * 3052 ≡ 1 [ZMOD 8011] := by decide
+/-- The 90 representatives generated by step89 in the previous proof. -/
+private def reps : List ℕ :=
+[
+    0, 1, 70, 83, 255, 297, 384, 391, 550, 555, 647, 656,
+    710, 996, 1020, 1232, 1257, 1272, 1452, 1456, 1536, 1614, 1745, 1765,
+    1948, 2047, 2150, 2188, 2214, 2395, 2407, 2585, 2612, 2628, 2739, 2758,
+    2858, 2902, 2974, 3006, 3027, 3245, 3392, 3477, 3526, 3615, 3675, 3727,
+    3849, 3906, 3935, 4043, 4049, 4253, 4410, 4445, 4578, 4580, 4821, 4855,
+    4911, 4934, 4973, 5032, 5099, 5149, 5160, 5411, 5452, 5518, 5526, 5658,
+    5833, 5855, 5926, 5943, 5957, 5994, 6139, 6185, 6281, 6592, 6622, 6669,
+    6687, 6697, 6742, 6745, 6778, 6967]
+private def marks : List ℕ :=
+  [0,1,4,6].flatMap fun a => reps.map fun b => a * 8011 + b
 
-private lemma step89_lt (v : ℕ × ℕ × ℕ) (hv : v.1 < 89 ∧ v.2.1 < 89 ∧ v.2.2 < 89) :
-    (step89 v).1 < 89 ∧ (step89 v).2.1 < 89 ∧ (step89 v).2.2 < 89 := by
-  dsimp only [step89]
-  exact ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide), hv.2.1⟩
+theorem finite_upper : Δ 49109 ≤ 360 := by
+  have ok : (shifts (bits marks) marks &&& (2^(49109+1) - 1)) = (2^(49109+1) - 1) := by
+    decide +kernel
+  exact (certify marks 49109 ok).trans (by decide +kernel)
 
-private lemma step89_iter_lt (i : ℕ) :
-    (step89^[i] (1, 0, 0)).1 < 89 ∧
-    (step89^[i] (1, 0, 0)).2.1 < 89 ∧
-    (step89^[i] (1, 0, 0)).2.2 < 89 := by
-  induction i with
-  | zero => decide
-  | succ k ih =>
-    rw [Function.iterate_succ_apply']
-    exact step89_lt _ ih
-
-private lemma pow89Aux_lt (fuel : ℕ) (b : ℕ × ℕ × ℕ) (n : ℕ) :
-    (pow89Aux fuel b n).1 < 89 ∧ (pow89Aux fuel b n).2.1 < 89 ∧ (pow89Aux fuel b n).2.2 < 89 := by
-  cases fuel with
-  | zero => simp [pow89Aux]
-  | succ f =>
-    simp only [pow89Aux]
-    split_ifs
-    · simp
-    · exact ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide)⟩
-    · exact ⟨Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide), Nat.mod_lt _ (by decide)⟩
-
-private noncomputable def f89 : Polynomial (ZMod 89) :=
-  Polynomial.X ^ 3 + Polynomial.X + Polynomial.C 19
-
-private lemma f89_natDegree : f89.natDegree = 3 := by
-  unfold f89
-  compute_degree!
-
-private lemma f89_monic : f89.Monic := by
-  unfold f89
-  monicity!
-
-private lemma f89_no_root : ∀ x : ZMod 89, ¬ f89.IsRoot x := by
-  have h : ∀ x : ZMod 89, x ^ 3 + x + 19 ≠ 0 := by decide
-  intro x hx
-  rw [Polynomial.IsRoot.def] at hx
-  unfold f89 at hx
-  simp only [Polynomial.eval_add, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C] at hx
-  exact h x hx
-
-private lemma f89_irred : Irreducible f89 := by
-  haveI : Fact (Nat.Prime 89) := ⟨prime_89⟩
-  refine ⟨?_, ?_⟩
-  · intro hu
-    have := Polynomial.natDegree_eq_zero_of_isUnit hu
-    rw [f89_natDegree] at this
-    omega
-  · intro a b hab
-    have ha0 : a ≠ 0 := by rintro rfl; simp [f89_monic.ne_zero] at hab
-    have hb0 : b ≠ 0 := by rintro rfl; simp [f89_monic.ne_zero] at hab
-    have hdeg : a.natDegree + b.natDegree = 3 := by
-      rw [← Polynomial.natDegree_mul ha0 hb0, ← hab, f89_natDegree]
-    have hlin_absurd : ∀ p : Polynomial (ZMod 89), p.natDegree = 1 → p ∣ f89 → False := by
-      intro p hp1 hdvd
-      have hp0 : p ≠ 0 := by intro h0; simp [h0] at hp1
-      have hc1 : p.coeff 1 ≠ 0 := by
-        have hlc := Polynomial.leadingCoeff_ne_zero.mpr hp0
-        rwa [Polynomial.leadingCoeff, hp1] at hlc
-      have hr : p.IsRoot (-(p.coeff 0 / p.coeff 1)) := by
-        have hp_eq := Polynomial.eq_X_add_C_of_natDegree_le_one (le_of_eq hp1)
-        have hev := congrArg (Polynomial.eval (-(p.coeff 0 / p.coeff 1))) hp_eq
-        rw [Polynomial.IsRoot.def, hev]
-        simp only [Polynomial.eval_add, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X]
-        field_simp [hc1]
-        ring
-      rcases hdvd with ⟨q, hq⟩
-      apply f89_no_root (-(p.coeff 0 / p.coeff 1))
-      rw [Polynomial.IsRoot.def, hq, Polynomial.eval_mul, Polynomial.IsRoot.def.mp hr, zero_mul]
-    by_cases ha : a.natDegree = 0
-    · left
-      rw [Polynomial.eq_C_of_natDegree_eq_zero ha]
-      refine Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr ?_)
-      intro hc
-      apply ha0
-      rw [Polynomial.eq_C_of_natDegree_eq_zero ha, hc, map_zero]
-    · by_cases hb : b.natDegree = 0
-      · right
-        rw [Polynomial.eq_C_of_natDegree_eq_zero hb]
-        refine Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr ?_)
-        intro hc
-        apply hb0
-        rw [Polynomial.eq_C_of_natDegree_eq_zero hb, hc, map_zero]
-      · exfalso
-        have h1 : a.natDegree = 1 ∨ b.natDegree = 1 := by omega
-        rcases h1 with ha1 | hb1
-        · exact hlin_absurd a ha1 ⟨b, hab⟩
-        · exact hlin_absurd b hb1 ⟨a, by rw [mul_comm]; exact hab⟩
-
-private lemma exists_singer_89_gap :
-    ∃ S : Finset ℕ, S.card = 90 ∧ (∀ i ∈ S, (2008 * i + 3935) % 8011 ≤ 6967) ∧
-      ∀ d : ℕ, 0 < d → d < 8011 →
-        ∃ i ∈ S, ∃ j ∈ S, (i : ℤ) - (j : ℤ) ≡ (d : ℤ) [ZMOD 8011] := by
-  haveI : Fact (Nat.Prime 89) := ⟨prime_89⟩
-  haveI : Fact (Irreducible f89) := ⟨f89_irred⟩
-  let K := AdjoinRoot f89
-  let pb := AdjoinRoot.powerBasis f89_monic.ne_zero
-  have hpb_dim : pb.dim = 3 := by
-    rw [AdjoinRoot.powerBasis_dim, f89_natDegree]
-  have hdim : Module.finrank (ZMod 89) K = 3 := by
-    rw [pb.finrank, hpb_dim]
-  haveI : FiniteDimensional (ZMod 89) K := Module.finite_of_finrank_eq_succ hdim
-  haveI : Finite K := Module.finite_of_finite (ZMod 89)
-  haveI : Fintype K := Fintype.ofFinite K
-  classical
-  let r : K := AdjoinRoot.root f89
-  have h89K : (89 : K) = 0 := by
-    have h1 := congrArg (algebraMap (ZMod 89) K) (ZMod.natCast_self 89)
-    rw [map_natCast, map_zero] at h1
-    exact_mod_cast h1
-  have hr_cube : r ^ 3 = (70 : K) + (88 : K) * r := by
-    have h0 : Polynomial.aeval r f89 = 0 := by
-      rw [AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
-    have h1 : r ^ 3 + r + (19 : K) = 0 := by
-      simpa [f89, map_ofNat] using h0
-    linear_combination h1 - (1 + r) * h89K
-  let ofT : ℕ × ℕ × ℕ → K := fun v =>
-    (v.1 : K) + (v.2.1 : K) * r + (v.2.2 : K) * r ^ 2
-  have hmodK : ∀ n : ℕ, ((n % 89 : ℕ) : K) = (n : K) := by
-    intro n
-    have hdiv := Nat.div_add_mod n 89
-    have hcast : ((89 * (n / 89) + n % 89 : ℕ) : K) = (n : K) := by rw [hdiv]
-    rw [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, h89K, zero_mul, zero_add] at hcast
-    exact hcast
-  have hcast_add : ∀ x y : ℕ, ((x + y : ℕ) : K) = (x : K) + (y : K) := fun x y => Nat.cast_add x y
-  have hcast_mul : ∀ x y : ℕ, ((x * y : ℕ) : K) = (x : K) * (y : K) := fun x y => Nat.cast_mul x y
-  have hcast_70 : ((70 : ℕ) : K) = (70 : K) := Nat.cast_ofNat
-  have hcast_88 : ((88 : ℕ) : K) = (88 : K) := Nat.cast_ofNat
-  have hofT_step : ∀ v : ℕ × ℕ × ℕ, ofT (step89 v) = r * ofT v := by
-    intro ⟨a, b, c⟩
-    dsimp only [ofT, step89]
-    rw [hmodK, hmodK]
-    simp only [hcast_add, hcast_mul, hcast_70, hcast_88]
-    linear_combination -(c : K) * hr_cube
-  have hofT_mul : ∀ u v : ℕ × ℕ × ℕ, ofT (mul89 u v) = ofT u * ofT v := by
-    intro ⟨a0, a1, a2⟩ ⟨b0, b1, b2⟩
-    dsimp only [ofT, mul89]
-    rw [hmodK, hmodK, hmodK]
-    simp only [hcast_add, hcast_mul, hcast_70, hcast_88]
-    have hr4 : r ^ 4 = (70 : K) * r + (88 : K) * r ^ 2 := by
-      calc r ^ 4 = r * r ^ 3 := by ring
-        _ = r * ((70 : K) + (88 : K) * r) := by rw [hr_cube]
-        _ = (70 : K) * r + (88 : K) * r ^ 2 := by ring
-    linear_combination
-      -((a1 : K) * (b2 : K) + (a2 : K) * (b1 : K)) * hr_cube -
-      ((a2 : K) * (b2 : K)) * hr4
-  have hofT_iter : ∀ i : ℕ, ofT (step89^[i] (1, 0, 0)) = r ^ i := by
-    intro i
-    induction i with
-    | zero => simp [ofT]
-    | succ k ih =>
-      rw [Function.iterate_succ_apply', hofT_step, ih, pow_succ']
-  have hofT_powAux : ∀ fuel b n, n < 2 ^ fuel → ofT (pow89Aux fuel b n) = (ofT b) ^ n := by
-    intro fuel
-    induction fuel with
-    | zero =>
-      intro b n hn
-      have hn0 : n = 0 := by omega
-      subst hn0; simp [pow89Aux, ofT]
-    | succ f ih =>
-      intro b n hn
-      simp only [pow89Aux]
-      split_ifs with h0 hev
-      · have hn0 : n = 0 := by simpa using h0
-        subst hn0; simp [ofT]
-      · have hhalf : n / 2 < 2 ^ f := by
-          have : 2 ^ (f + 1) = 2 * 2 ^ f := by ring
-          omega
-        rw [hofT_mul, ih b (n / 2) hhalf, ← pow_add]
-        have h2 : n / 2 + n / 2 = n := by
-          have : n % 2 = 0 := by simpa using hev
-          omega
-        rw [h2]
-      · have hhalf : n / 2 < 2 ^ f := by
-          have : 2 ^ (f + 1) = 2 * 2 ^ f := by ring
-          omega
-        rw [hofT_mul, hofT_mul, ih b (n / 2) hhalf, ← pow_add, ← pow_succ']
-        have h2 : n / 2 + n / 2 + 1 = n := by
-          have : n % 2 ≠ 0 := by simpa using hev
-          omega
-        rw [h2]
-  let idx0 : Fin pb.dim := ⟨0, by rw [hpb_dim]; decide⟩
-  let idx1 : Fin pb.dim := ⟨1, by rw [hpb_dim]; decide⟩
-  let idx2 : Fin pb.dim := ⟨2, by rw [hpb_dim]; decide⟩
-  have hpb0 : pb.basis idx0 = 1 := by simp [pb, idx0]
-  have hpb1 : pb.basis idx1 = r := by simp [pb, r, idx1]
-  have hpb2 : pb.basis idx2 = r ^ 2 := by simp [pb, r, idx2]
-  have hofT_lin : ∀ w : ℕ × ℕ × ℕ, ofT w =
-      (w.1 : ZMod 89) • pb.basis idx0 +
-      (w.2.1 : ZMod 89) • pb.basis idx1 +
-      (w.2.2 : ZMod 89) • pb.basis idx2 := by
-    intro ⟨w0, w1, w2⟩
-    rw [hpb0, hpb1, hpb2, Algebra.smul_def, Algebra.smul_def, Algebra.smul_def, mul_one]
-    simp [ofT]
-  have hrepr_ofT : ∀ w : ℕ × ℕ × ℕ,
-      pb.basis.repr (ofT w) idx0 = (w.1 : ZMod 89) ∧
-      pb.basis.repr (ofT w) idx1 = (w.2.1 : ZMod 89) ∧
-      pb.basis.repr (ofT w) idx2 = (w.2.2 : ZMod 89) := by
-    intro w
-    rw [hofT_lin w, map_add, map_add, map_smul, map_smul, map_smul,
-        pb.basis.repr_self, pb.basis.repr_self, pb.basis.repr_self]
-    have h01 : idx0 ≠ idx1 := by intro h; simp [idx0, idx1] at h
-    have h02 : idx0 ≠ idx2 := by intro h; simp [idx0, idx2] at h
-    have h12 : idx1 ≠ idx2 := by intro h; simp [idx1, idx2] at h
-    refine ⟨?_, ?_, ?_⟩
-    · simp [Finsupp.single_apply, h01, h02, h01.symm, h02.symm]
-    · simp [Finsupp.single_apply, h01, h12, h01.symm, h12.symm]
-    · simp [Finsupp.single_apply, h02, h12, h02.symm, h12.symm]
-  have hofT_inj : ∀ u v : ℕ × ℕ × ℕ,
-      u.1 < 89 → u.2.1 < 89 → u.2.2 < 89 →
-      v.1 < 89 → v.2.1 < 89 → v.2.2 < 89 →
-      ofT u = ofT v → u = v := by
-    intro ⟨a0, a1, a2⟩ ⟨b0, b1, b2⟩ ha0 ha1 ha2 hb0 hb1 hb2 heq
-    have hu := hrepr_ofT (a0, a1, a2)
-    have hv := hrepr_ofT (b0, b1, b2)
-    have h0 : (a0 : ZMod 89) = (b0 : ZMod 89) := by rw [← hu.1, heq, hv.1]
-    have h1 : (a1 : ZMod 89) = (b1 : ZMod 89) := by rw [← hu.2.1, heq, hv.2.1]
-    have h2 : (a2 : ZMod 89) = (b2 : ZMod 89) := by rw [← hu.2.2, heq, hv.2.2]
-    have hval : ∀ x y : ℕ, x < 89 → y < 89 → (x : ZMod 89) = (y : ZMod 89) → x = y := by
-      intro x y hx hy hxy
-      have := congrArg ZMod.val hxy
-      simpa [ZMod.val_natCast, Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] using this
-    exact Prod.ext (hval a0 b0 ha0 hb0 h0) (Prod.ext (hval a1 b1 ha1 hb1 h1) (hval a2 b2 ha2 hb2 h2))
-  have hr_ne : r ≠ 0 := by
-    intro h0
-    have h1 : ofT (0, 1, 0) = ofT (0, 0, 0) := by simp [ofT, h0]
-    have h2 := hofT_inj (0, 1, 0) (0, 0, 0) (by decide) (by decide) (by decide)
-      (by decide) (by decide) (by decide) h1
-    simp at h2
-  let g : Kˣ := Units.mk0 r hr_ne
-  have hg_pow : ∀ n < 2 ^ 25, ((g ^ n : Kˣ) : K) = ofT (pow89Aux 25 (0, 1, 0) n) := by
-    intro n hn
-    rw [hofT_powAux 25 (0, 1, 0) n hn]
-    simp [g, ofT]
-  have hg_full : g ^ 704968 = 1 := by
-    apply Units.ext
-    rw [hg_pow 704968 (by omega), pow89_full]
-    simp [ofT]
-  have hg_ne_of : ∀ n < 2 ^ 25, pow89Aux 25 (0, 1, 0) n ≠ (1, 0, 0) → g ^ n ≠ 1 := by
-    intro n hn hne h1
-    have hval : ofT (pow89Aux 25 (0, 1, 0) n) = ofT (1, 0, 0) := by
-      rw [← hg_pow n hn, h1]; simp [ofT]
-    have hlt := pow89Aux_lt 25 (0, 1, 0) n
-    exact hne (hofT_inj _ _ hlt.1 hlt.2.1 hlt.2.2 (by decide) (by decide) (by decide) hval)
-  have hord : orderOf g = 704968 := by
-    have hdvd : orderOf g ∣ 704968 := orderOf_dvd_of_pow_eq_one hg_full
-    have hpos : 0 < orderOf g := orderOf_pos g
-    by_contra hne
-    have hlt : orderOf g < 704968 := lt_of_le_of_ne (Nat.le_of_dvd (by omega) hdvd) hne
-    rcases hdvd with ⟨k, hk⟩
-    have hk1 : 1 < k := by nlinarith
-    obtain ⟨p, hp, hpk⟩ := Nat.exists_prime_and_dvd (by omega : k ≠ 1)
-    have hp704 : p ∣ 704968 := dvd_trans hpk ⟨orderOf g, by linarith⟩
-    have hp_cases : p = 2 ∨ p = 11 ∨ p = 8011 := by
-      have hfac : 704968 = 2 ^ 3 * 11 * 8011 := by norm_num
-      rw [hfac] at hp704
-      rcases hp.dvd_mul.mp hp704 with h1 | h8011
-      · rcases hp.dvd_mul.mp h1 with h2 | h11
-        · left; exact (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp (hp.dvd_of_dvd_pow h2)
-        · right; left; exact (Nat.prime_dvd_prime_iff_eq hp prime_11).mp h11
-      · right; right; exact (Nat.prime_dvd_prime_iff_eq hp prime_8011).mp h8011
-    have hdvd_div : orderOf g ∣ 704968 / p := by
-      rcases hpk with ⟨m, rfl⟩
-      refine ⟨m, ?_⟩
-      have : 704968 = p * (orderOf g * m) := by linarith
-      rw [this, Nat.mul_div_cancel_left _ hp.pos]
-    have hpow_one : g ^ (704968 / p) = 1 := orderOf_dvd_iff_pow_eq_one.mp hdvd_div
-    rcases hp_cases with rfl | rfl | rfl
-    · exact hg_ne_of _ (by omega) pow89_d2 hpow_one
-    · exact hg_ne_of _ (by omega) pow89_d11 hpow_one
-    · exact hg_ne_of _ (by omega) pow89_d8011 hpow_one
-  have hg_gen : ∀ x : Kˣ, x ∈ Subgroup.zpowers g := by
-    have hcardKu : Fintype.card Kˣ = 704968 := by
-      rw [Fintype.card_units, Module.card_eq_pow_finrank (K := ZMod 89) (V := K),
-          ZMod.card, hdim]
-      norm_num
-    have htop : Subgroup.zpowers g = ⊤ := by
-      apply Subgroup.eq_top_of_card_eq
-      rw [Nat.card_zpowers, hord, Nat.card_eq_fintype_card, hcardKu]
-    intro x; rw [htop]; trivial
-  let φ : K →ₗ[ZMod 89] ZMod 89 := pb.basis.coord idx2
-  have hφ_ne : φ ≠ 0 := by
-    intro h0
-    have h1 : φ (pb.basis idx2) = 0 := by rw [h0]; rfl
-    have h2 : φ (pb.basis idx2) = 1 := by
-      dsimp only [φ]
-      rw [Module.Basis.coord_apply, pb.basis.repr_self, Finsupp.single_eq_same]
-    rw [h2] at h1
-    exact one_ne_zero h1
-  have hφ_ofT : ∀ v : ℕ × ℕ × ℕ, φ (ofT v) = (v.2.2 : ZMod 89) := by
-    intro v
-    dsimp only [φ]
-    rw [Module.Basis.coord_apply]
-    exact (hrepr_ofT v).2.2
-  have hq89 : Fintype.card (ZMod 89) = 89 := ZMod.card 89
-  rcases singer_from_field (ZMod 89) K 89 hq89 hdim g hg_gen φ hφ_ne with ⟨hScard, hSdiff⟩
-  let S : Finset ℕ := (Finset.range 8011).filter (fun i => φ ((g ^ i : Kˣ) : K) = 0)
-  refine ⟨S, hScard, ?_, hSdiff⟩
-  intro i hi
-  simp only [S, Finset.mem_filter, Finset.mem_range] at hi
-  have hgi : ((g ^ i : Kˣ) : K) = ofT (step89^[i] (1, 0, 0)) := by
-    rw [hofT_iter]; simp [g]
-  rw [hgi, hφ_ofT] at hi
-  have hlt := (step89_iter_lt i).2.2
-  have hval0 : (step89^[i] (1, 0, 0)).2.2 = 0 := by
-    have := congrArg ZMod.val hi.2
-    simpa [ZMod.val_natCast, Nat.mod_eq_of_lt hlt] using this
-  exact gap_check_8011 i hi.1 hval0
-
-private lemma C_le_upper_bound : C ≤ (360 : ℝ) ^ 2 / 49109 := by
-  rcases exists_singer_89_gap with ⟨S, hScard', hS_gap, hSdiff⟩
-  let B : Finset ℤ := S.image (fun i => (((2008 * i + 3935) % 8011 : ℕ) : ℤ))
-  have hBcard : B.card ≤ 90 := le_trans Finset.card_image_le (le_of_eq hScard')
-  have hBbounds : ∀ b ∈ B, 0 ≤ b ∧ b ≤ 6967 := by
-    intro b hb
-    rcases Finset.mem_image.mp hb with ⟨i, hi, rfl⟩
-    exact ⟨Nat.cast_nonneg _, by exact_mod_cast hS_gap i hi⟩
-  have hBdiff : ∀ d : ℕ, 0 < d → d < 8011 →
-      ∃ b₁ ∈ B, ∃ b₂ ∈ B, b₁ - b₂ ≡ (d : ℤ) [ZMOD 8011] := by
-    intro d hd0 hdM
-    let d' : ℕ := (3052 * d) % 8011
-    have hd'_pos : 0 < d' := by
-      by_contra h0
-      have hdvd : 8011 ∣ 3052 * d := Nat.dvd_of_mod_eq_zero (by omega)
-      have : 8011 ∣ d := coprime_3052_8011.symm.dvd_of_dvd_mul_left hdvd
-      have := Nat.le_of_dvd hd0 this
-      omega
-    have hd'_lt : d' < 8011 := Nat.mod_lt _ (by omega)
-    rcases hSdiff d' hd'_pos hd'_lt with ⟨i, hi, j, hj, hij⟩
-    refine ⟨(((2008 * i + 3935) % 8011 : ℕ) : ℤ), Finset.mem_image.mpr ⟨i, hi, rfl⟩,
-            (((2008 * j + 3935) % 8011 : ℕ) : ℤ), Finset.mem_image.mpr ⟨j, hj, rfl⟩, ?_⟩
-    rw [Int.modEq_iff_dvd] at hij ⊢
-    rcases hij with ⟨k, hk⟩
-    refine ⟨(((2008 * i + 3935) / 8011 : ℕ) : ℤ) - (((2008 * j + 3935) / 8011 : ℕ) : ℤ) +
-      2008 * k + 2008 * (((3052 * d) / 8011 : ℕ) : ℤ) - 765 * (d : ℤ), ?_⟩
-    have hdi := Nat.div_add_mod (2008 * i + 3935) 8011
-    have hdj := Nat.div_add_mod (2008 * j + 3935) 8011
-    have hdd := Nat.div_add_mod (3052 * d) 8011
-    omega
-  let A4 : Finset ℤ := {0, 1, 4, 6}
-  let L : Finset ℤ := (A4 ×ˢ B).image (fun p => p.1 * 8011 + p.2)
-  have hA4card : A4.card ≤ 4 := by decide
-  have hLcard : L.card ≤ 360 := by
-    calc L.card ≤ (A4 ×ˢ B).card := Finset.card_image_le
-      _ = A4.card * B.card := Finset.card_product A4 B
-      _ ≤ 4 * 90 := Nat.mul_le_mul hA4card hBcard
-      _ = 360 := by norm_num
-  have hA4_cov : ∀ t : ℤ, 0 ≤ t → t ≤ 6 → ∃ a₁ ∈ A4, ∃ a₂ ∈ A4, a₁ - a₂ = t := by
-    intro t ht0 ht6
-    interval_cases t
-    · exact ⟨0, by simp [A4], 0, by simp [A4], by norm_num⟩
-    · exact ⟨1, by simp [A4], 0, by simp [A4], by norm_num⟩
-    · exact ⟨6, by simp [A4], 4, by simp [A4], by norm_num⟩
-    · exact ⟨4, by simp [A4], 1, by simp [A4], by norm_num⟩
-    · exact ⟨4, by simp [A4], 0, by simp [A4], by norm_num⟩
-    · exact ⟨6, by simp [A4], 1, by simp [A4], by norm_num⟩
-    · exact ⟨6, by simp [A4], 0, by simp [A4], by norm_num⟩
-  have hBne : B.Nonempty := by
-    rcases hBdiff 1 (by omega) (by omega) with ⟨b, hb, _⟩
-    exact ⟨b, hb⟩
-  have hLcov : Finset.Icc (1 : ℤ) 49109 ⊆ L - L := by
-    intro x hx
-    rw [Finset.mem_Icc] at hx
-    let q := x / 8011
-    let r := x % 8011
-    have hqr : q * 8011 + r = x := by
-      dsimp only [q, r]
-      linarith [Int.mul_ediv_add_emod x 8011]
-    have hr0 : 0 ≤ r := Int.emod_nonneg x (by omega)
-    have hrM : r < 8011 := Int.emod_lt_of_pos x (by omega)
-    have hq0 : 0 ≤ q := Int.ediv_nonneg (by omega) (by omega)
-    have hq6 : q ≤ 6 := by omega
-    by_cases hr : r = 0
-    · rcases hA4_cov q hq0 hq6 with ⟨a₁, ha₁, a₂, ha₂, ha⟩
-      rcases hBne with ⟨b, hb⟩
-      rw [Finset.mem_sub]
-      refine ⟨a₁ * 8011 + b, Finset.mem_image.mpr ⟨(a₁, b), Finset.mem_product.mpr ⟨ha₁, hb⟩, rfl⟩,
-              a₂ * 8011 + b, Finset.mem_image.mpr ⟨(a₂, b), Finset.mem_product.mpr ⟨ha₂, hb⟩, rfl⟩, ?_⟩
-      linarith
-    · rcases hBdiff r.toNat (by omega) (by omega) with ⟨b₁, hb₁, b₂, hb₂, hmod⟩
-      have hrnat : (r.toNat : ℤ) = r := Int.toNat_of_nonneg hr0
-      rw [hrnat] at hmod
-      have hb1_b := hBbounds b₁ hb₁
-      have hb2_b := hBbounds b₂ hb₂
-      have hdvd : (8011 : ℤ) ∣ (b₁ - b₂ - r) := Int.modEq_iff_dvd.mp hmod.symm
-      rcases hdvd with ⟨c, hc⟩
-      have hc_cases : c = 0 ∨ c = -1 := by
-        have h1 : -2 < c := by nlinarith
-        have h2 : c < 1 := by nlinarith
-        omega
-      rcases hc_cases with rfl | rfl
-      · rcases hA4_cov q hq0 hq6 with ⟨a₁, ha₁, a₂, ha₂, ha⟩
-        rw [Finset.mem_sub]
-        refine ⟨a₁ * 8011 + b₁, Finset.mem_image.mpr ⟨(a₁, b₁), Finset.mem_product.mpr ⟨ha₁, hb₁⟩, rfl⟩,
-                a₂ * 8011 + b₂, Finset.mem_image.mpr ⟨(a₂, b₂), Finset.mem_product.mpr ⟨ha₂, hb₂⟩, rfl⟩, ?_⟩
-        linarith
-      · have hr_big : 1044 ≤ r := by omega
-        have hq5 : q + 1 ≤ 6 := by omega
-        rcases hA4_cov (q + 1) (by omega) hq5 with ⟨a₁, ha₁, a₂, ha₂, ha⟩
-        rw [Finset.mem_sub]
-        refine ⟨a₁ * 8011 + b₁, Finset.mem_image.mpr ⟨(a₁, b₁), Finset.mem_product.mpr ⟨ha₁, hb₁⟩, rfl⟩,
-                a₂ * 8011 + b₂, Finset.mem_image.mpr ⟨(a₂, b₂), Finset.mem_product.mpr ⟨ha₂, hb₂⟩, rfl⟩, ?_⟩
-        linarith
-  have hΔ49109 : Δ 49109 ≤ 360 := le_trans (delta_le_of_basis hLcov) hLcard
-  calc C ≤ (Δ 49109 : ℝ) ^ 2 / (49109 : ℝ) := C_le 49109 (by omega)
-    _ ≤ (360 : ℝ) ^ 2 / 49109 := by
-        gcongr
-        exact_mod_cast hΔ49109
+private lemma C_le_upper_bound : C ≤ (360 : ℝ)^2 / 49109 := by
+  apply (C_le 49109 (by decide)).trans
+  gcongr
+  · exact_mod_cast finite_upper
+  · norm_num
 
 end OMA.P_aist_difference_bases_constant
 

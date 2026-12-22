@@ -1,27 +1,63 @@
 import OMAReductions.R_oeis_a306513_R1
-import Mathlib
 
-namespace A306513W
+-- Step oeis-a306513.R1.H1
+-- Credit: @walterreade
 
-def W : List (ℕ × ℕ) := [(1, 1), (3, 4), (3, 5), (3, 7), (3, 16), (3, 11), (3, 13), (5, 13), (3, 17), (3, 19), (3, 25), (3, 23), (3, 35), (5, 39), (3, 29), (3, 31), (3, 64), (5, 51), (3, 37), (5, 37), (3, 41), (3, 43), (3, 92), (3, 47), (3, 65), (5, 104), (3, 53), (4, 81), (3, 116), (3, 59), (3, 61), (5, 61), (3, 85), (3, 67), (5, 67), (3, 71), (3, 73), (5, 73), (7, 73), (3, 79), (3, 164), (3, 83), (3, 172), (5, 129), (3, 89), (5, 89), (3, 188), (5, 141), (3, 97), (5, 97), (3, 101), (3, 103), (3, 212), (3, 107), (3, 109), (3, 121), (3, 113), (5, 113), (3, 236), (5, 177), (3, 143), (5, 143), (7, 143), (3, 127), (3, 256), (3, 131), (3, 161), (5, 161), (3, 137), (3, 139), (3, 284), (5, 213), (3, 185), (5, 219), (3, 149), (3, 151), (5, 151), (7, 151), (3, 157), (5, 157), (3, 187), (3, 163), (3, 332), (3, 167), (3, 203), (5, 203), (3, 173), (5, 173), (3, 356), (3, 179), (3, 181), (5, 181), (3, 235), (5, 376), (7, 235), (3, 191), (3, 193), (5, 193), (3, 197), (3, 199), (3, 275), (5, 303), (3, 412), (5, 309), (3, 265), (3, 211), (3, 428), (5, 321), (3, 247), (5, 247), (3, 253), (3, 223), (3, 452), (3, 227), (3, 229), (5, 229), (3, 233), (5, 233), (7, 233), (3, 239), (3, 241), (5, 241), (7, 241), (15, 241), (11, 241), (3, 251), (3, 301), (5, 301), (3, 257), (5, 257), (3, 524), (3, 263), (3, 299), (5, 299), (3, 269), (3, 271), (3, 289), (5, 289), (3, 277), (5, 277), (3, 281), (3, 283), (5, 283), (7, 283), (3, 323), (5, 323), (3, 293), (3, 343), (3, 596), (5, 447), (3, 341), (5, 341), (7, 341), (3, 307), (5, 307), (3, 311), (3, 313), (5, 313), (3, 317), (5, 317), (3, 425), (5, 561), (3, 652), (5, 489), (3, 415), (3, 331), (3, 668), (5, 501), (3, 337), (5, 337), (7, 337), (3, 361), (3, 692), (3, 347), (3, 349), (5, 349), (3, 353), (5, 353), (3, 716), (3, 359), (3, 403), (5, 403), (7, 403), (3, 367), (3, 752), (5, 752), (3, 373), (5, 373), (7, 373), (3, 379), (3, 764), (3, 383), (3, 485), (5, 579), (3, 389), (5, 389), (3, 788), (5, 591), (3, 397), (5, 397), (3, 401), (5, 401), (7, 401), (15, 401), (3, 409), (5, 409), (7, 409), (15, 409), (3, 848), (3, 419), (3, 421), (5, 421), (3, 535), (5, 856), (7, 535), (3, 431), (3, 433), (5, 433), (7, 433), (3, 439), (3, 575), (3, 443), (3, 892), (5, 669), (3, 449), (5, 449), (3, 908), (5, 681), (3, 457), (5, 457), (3, 461), (3, 463), (3, 932), (3, 467), (3, 553), (5, 553), (7, 711), (15, 553), (3, 956), (3, 479), (3, 527), (5, 527), (7, 527), (3, 487), (5, 487), (3, 491), (3, 581), (5, 581), (7, 747), (3, 499), (3, 625), (3, 503), (3, 551), (3, 529), (3, 509), (5, 509), (3, 1024), (5, 771), (7, 771), (15, 1024), (3, 521), (3, 523), (3, 1052), (5, 789), (3, 623), (5, 623), (7, 801), (15, 623), (3, 1076), (5, 807), (3, 541), (5, 541), (3, 685), (3, 547), (5, 547), (7, 547), (3, 611), (5, 611), (3, 557), (5, 557), (3, 725), (3, 563), (3, 1132), (5, 849), (3, 569), (3, 571), (5, 571), (7, 571), (3, 577), (5, 577), (3, 649), (5, 649), (3, 1172), (3, 587), (3, 1372), (5, 1029), (3, 593), (5, 593), (7, 593), (3, 599)]
+namespace OeisA306513H1
 
-def tot (n : ℕ) : ℕ := ((List.range n).filter (fun k => decide (Nat.Coprime n k))).length
+private def isPrime620 (n : ℕ) : Bool :=
+  2 ≤ n && [2, 3, 5, 7, 11, 13, 17, 19, 23].all (fun d => n ≤ d || n % d != 0)
 
-lemma tot_eq (n : ℕ) : Nat.totient n = tot n := rfl
+private lemma smallPrimes_cover : ∀ q < 29, q.Prime → q ∈ ([2, 3, 5, 7, 11, 13, 17, 19, 23] : List ℕ) := by decide +kernel
 
-lemma all_ok : (List.range 300).all (fun i => 0 < (W.getD i (0, 0)).1 && 0 < (W.getD i (0, 0)).2 &&
-    Nat.gcd (W.getD i (0, 0)).1 (W.getD i (0, 0)).2 == 1 &&
-    tot (W.getD i (0, 0)).1 + tot (W.getD i (0, 0)).2 == 2 * (i + 1)) = true := by
-  decide +kernel
+private lemma isPrime620_sound (n : ℕ) (hn : n ≤ 620) (h : isPrime620 n = true) : n.Prime := by
+  simp only [isPrime620, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
+    Bool.or_eq_true, bne_iff_ne, ne_eq] at h
+  rcases h with ⟨h2, hall⟩
+  by_contra hnp
+  have hq_prime : n.minFac.Prime := Nat.minFac_prime (by omega)
+  have hq_dvd : n.minFac ∣ n := Nat.minFac_dvd n
+  have hq_lt : n.minFac < n := lt_of_le_of_ne (Nat.minFac_le (by omega)) (fun heq => hnp (heq ▸ hq_prime))
+  have hq_sq : n.minFac * n.minFac ≤ n := by
+    simpa [sq] using Nat.minFac_sq_le_self (by omega) hnp
+  have hq_lt29 : n.minFac < 29 := by nlinarith
+  rcases hall n.minFac (smallPrimes_cover _ hq_lt29 hq_prime) with hle | hne
+  · omega
+  · exact hne (Nat.mod_eq_zero_of_dvd hq_dvd)
 
-end A306513W
 
-open A306513W in
+private def witnesses : List ℕ :=
+  [3, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 3, 5, 3, 3, 5, 7, 11, 11, 13, 3, 5, 7, 23, 11, 13, 3, 5, 3, 3, 5, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 5, 7, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 7, 11, 11, 3, 5, 7, 19, 11, 13, 31, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 7, 3, 5, 7, 29, 11, 3, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 5, 7, 13, 3, 5, 7, 17, 11, 3, 3, 5, 7, 11, 11, 3, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 3, 5, 7, 31, 3, 5, 3, 5, 7, 13, 3, 5, 3, 5, 7, 3, 5, 7, 19, 11, 13, 3, 3, 5, 7, 11, 11, 13, 17, 17, 19, 3, 5, 7, 3, 5, 7, 47, 11, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 7, 17, 11, 3, 5, 7, 3, 5, 7, 3]
+
+private def checkAll : Bool :=
+  (List.range 298).all (fun i =>
+    let n := i + 3
+    let p := witnesses.getD i 0
+    let q := 2 * n + 2 - p
+    p < q && p ≤ 620 && q ≤ 620 && isPrime620 p && isPrime620 q)
+
+private lemma checkAll_ok : checkAll = true := by decide +kernel
+
+end OeisA306513H1
+
 theorem OMA.solution : OMA.R_oeis_a306513_R1.H1 := by
-  intro n h1 h2
-  have h := List.all_eq_true.mp all_ok (n - 1) (List.mem_range.mpr (by omega))
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  obtain ⟨⟨⟨hq, hr⟩, hc⟩, ht⟩ := h
-  refine ⟨_, _, hq, hr, hc, ?_⟩
-  rw [tot_eq, tot_eq, ht]
+  intro n h1 h300
+  by_cases hn1 : n = 1
+  · subst hn1; exact ⟨1, 2, by omega, by omega, by decide, by decide⟩
+  by_cases hn2 : n = 2
+  · subst hn2; exact ⟨3, 4, by omega, by omega, by decide, by decide⟩
+  have h := List.all_eq_true.mp OeisA306513H1.checkAll_ok (n - 3) (List.mem_range.mpr (by omega))
+  have hneq : n - 3 + 3 = n := by omega
+  dsimp only at h
+  rw [hneq] at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨hlt, hbp⟩, hbq⟩, hp⟩, hq⟩
+  set p := OeisA306513H1.witnesses.getD (n - 3) 0
+  set q := 2 * n + 2 - p
+  have hp' : p.Prime := OeisA306513H1.isPrime620_sound p hbp hp
+  have hq' : q.Prime := OeisA306513H1.isPrime620_sound q hbq hq
+  refine ⟨p, q, hp'.pos, hq'.pos, (Nat.coprime_primes hp' hq').mpr (by omega), ?_⟩
+  rw [Nat.totient_prime hp', Nat.totient_prime hq']
+  have := hp'.two_le
+  have := hq'.two_le
   omega

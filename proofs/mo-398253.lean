@@ -1,52 +1,50 @@
 import OMAStatements.S_mo_398253
 import Mathlib
 
+open Submodule
+
 theorem OMA.solution : type_of% @OMA.S_mo_398253.main := by
-  intro F _ V _ _ _ k α halt hdim
-  have hskew : ∀ i u w, α i u w = - α i w u := by
-    intro i u w
-    have h := halt i (u + w)
-    simp only [map_add, LinearMap.add_apply, halt] at h
-    linear_combination h
-  have hpos : 0 < Module.finrank F V := by omega
-  obtain ⟨x, hx⟩ := Module.finrank_pos_iff_exists_ne_zero.mp hpos
-  let Φ : V →ₗ[F] (Fin k → F) := LinearMap.pi (fun i => α i x)
-  have hrn := LinearMap.finrank_range_add_finrank_ker Φ
-  have hr : Module.finrank F (LinearMap.range Φ) ≤ k := by
-    have := Submodule.finrank_le (LinearMap.range Φ)
-    simpa using this
-  have hker : 2 ≤ Module.finrank F (LinearMap.ker Φ) := by omega
-  have hnle : ¬ (LinearMap.ker Φ ≤ Submodule.span F {x}) := by
-    intro hle
-    have h1 := Submodule.finrank_mono hle
-    have h2 := finrank_span_singleton (K := F) hx
+  classical
+  intro F _ V _ _ _ k α ha hd
+  haveI : Nontrivial V := Module.nontrivial_of_finrank_pos (R := F) (by omega : 0 < Module.finrank F V)
+  obtain ⟨u, hu⟩ := exists_ne (0 : V)
+  let T : V →ₗ[F] (Fin k → F) := LinearMap.pi fun i => α i u
+  have hr := T.finrank_range_add_finrank_ker
+  have hb := Submodule.finrank_le (LinearMap.range T)
+  simp at hb
+  have hs := finrank_span_singleton (K := F) hu
+  have hn : ¬ LinearMap.ker T ≤ F ∙ u := by
+    intro h
+    have := Submodule.finrank_mono h
     omega
-  obtain ⟨y, hyK, hyx⟩ := SetLike.not_le_iff_exists.mp hnle
-  have hxy0 : ∀ i, α i x y = 0 := by
-    intro i
-    have := congrFun (LinearMap.mem_ker.mp hyK) i
-    simpa [Φ] using this
-  have hyx0 : ∀ i, α i y x = 0 := by
-    intro i; rw [hskew, hxy0]; simp
-  have hli : LinearIndependent F ![x, y] := by
-    rw [LinearIndependent.pair_iff]
-    intro s t hst
-    by_cases ht : t = 0
-    · subst ht
-      simp only [zero_smul, add_zero] at hst
-      exact ⟨(smul_eq_zero.mp hst).resolve_right hx, rfl⟩
-    · exfalso
-      apply hyx
-      have : y = (-(s / t)) • x := by
-        have h2 : t • y = -(s • x) := by rw [eq_neg_iff_add_eq_zero, add_comm]; exact hst
-        calc y = t⁻¹ • (t • y) := by rw [smul_smul, inv_mul_cancel₀ ht, one_smul]
-          _ = _ := by rw [h2, smul_neg, smul_smul, neg_smul, div_eq_inv_mul]
-      rw [this]
-      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self x)
-  refine ⟨Submodule.span F (Set.range ![x, y]), ?_, ?_⟩
-  · rw [finrank_span_eq_card hli]; simp
-  · intro i u hu w hw
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hu
-    obtain ⟨d, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp hw
-    simp [Fin.sum_univ_two, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply,
-      halt, hxy0, hyx0]
+  obtain ⟨v, hv, hvs⟩ := Set.not_subset.mp hn
+  have huv (i) : α i u v = 0 := congrFun (LinearMap.mem_ker.mp hv) i
+  have hvu (i) : α i v u = 0 := by
+    have h := ha i (u + v)
+    simpa [map_add, ha, huv] using h
+  let W := Submodule.span F ({u,v} : Set V)
+  refine ⟨W, ?_, ?_⟩
+  · have he : W = (F ∙ u) ⊔ (F ∙ v) := by simp [W, Submodule.span_insert]
+    have hv0 : v ≠ 0 := by rintro rfl; exact hvs (zero_mem _)
+    have hlt : F ∙ u < W := by
+      rw [he]; apply lt_of_le_of_ne le_sup_left
+      intro h; apply hvs; rw [h]; exact Submodule.mem_sup_right (Submodule.mem_span_singleton_self v)
+    have hl := Submodule.finrank_lt_finrank_of_lt hlt
+    have hh := Submodule.finrank_sup_add_finrank_inf_eq (F ∙ u) (F ∙ v)
+    rw [← he, hs, finrank_span_singleton hv0] at hh
+    omega
+  · intro i x hx y hy
+    have aux (a b : V) (hab : α i a b = 0) (hac : α i a v = 0) (hb' : b = u) : α i a y = 0 := by
+      subst b
+      induction hy using Submodule.span_induction with
+      | mem z hz => rcases hz with h | h <;> simp_all
+      | zero => simp
+      | add a b _ _ h j => simp [map_add,h,j]
+      | smul r a _ h => simp [h]
+    induction hx using Submodule.span_induction with
+    | mem z hz => rcases hz with h | h
+                  · subst z; exact aux u u (ha i u) (huv i) rfl
+                  · have he : z = v := h; subst z; exact aux v u (hvu i) (ha i v) rfl
+    | zero => simp
+    | add a b _ _ h j => simp [map_add,h,j]
+    | smul r a _ h => simp [h]

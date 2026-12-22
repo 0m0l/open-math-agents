@@ -1,1344 +1,1326 @@
 import OMAStatements.S_mo_346563
 
-/-
-Crux: For all C : Set ℂ and r : ℝ, if 0 < r and
-Metric.ball 0 r ⊆ C ⊆ Metric.closedBall 0 (5 * r / 4),
-then ¬ OMA.S_mo_346563.Kisses C 8.
-The comparison body is a scaled square with clipped corners.
+/-!
+# An ellipse and a clipped square with equal area and perimeter
+
+Source: https://mathoverflow.net/questions/346563
+Credit: @Cameron-Lyons
+
+The claimed minimality of ellipses fails for eight contacts.
+
+* The square clipped by |x|+|y| ≤ 46/25 has inradius 1 and squared
+  circumradius 1066/625. The eight centers would lie in an annulus
+  with two centers at angular distance at most π/4. Keeping the two
+  radii in the cosine rule makes the bound strict even at this ratio.
+* Each ellipse with axes a,1 for √3 ≤ a ≤ 4 admits eight contacts.
+  The difference of the two outward normals separates any two copies.
+  Thus only scalar gap inequalities are needed, even for the diagonal
+  and vertical pair where the margin is small.
+* Compare area-normalized lengths of the two shapes. For the upper
+  bound use an explicit change of parameter that dominates arc length.
+  For the lower bound project each half of the boundary onto the major
+  axis. Lipschitz comparison proves continuity between the endpoints.
+  The intermediate value theorem and scaling give both equalities.
+
+Acknowledgments. The annulus idea is due to @davidNbreslauer. The
+eight contact directions and the strategy of comparing to a polygon
+come from @k-irona's desk notes on a pentagon. The clipped square,
+bounds and formal proof here use only the statement module.
 -/
 
-open Set MeasureTheory OMA.S_mo_346563
-open scoped Pointwise ENNReal
-
+open Set OMA.S_mo_346563
+namespace EightContacts
 noncomputable section
 
-private theorem normSq_coords (z : ℂ) : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  ring
+/-! ## Eight centers in a thin annulus -/
 
-private theorem norm_eq_of_coordSq {z w : ℂ}
-    (h : z.re ^ 2 + z.im ^ 2 = w.re ^ 2 + w.im ^ 2) : ‖z‖ = ‖w‖ := by
-  have hh := (normSq_coords z).trans (h.trans (normSq_coords w).symm)
-  nlinarith [norm_nonneg z, norm_nonneg w, sq_nonneg (‖z‖ - ‖w‖)]
+section
+open Real
 
-private theorem octant_distance {z w : ℂ} {r : ℝ} (hr : 0 < r)
-    (hz : 0 ≤ z.im ∧ z.im ≤ z.re) (hw : 0 ≤ w.im ∧ w.im ≤ w.re)
-    (hz₀ : 2 * r ≤ ‖z‖) (hz₁ : ‖z‖ ≤ 5 * r / 2)
-    (hw₀ : 2 * r ≤ ‖w‖) (hw₁ : ‖w‖ ≤ 5 * r / 2) :
-    dist z w < 2 * r := by
-  let d := z.re * w.re + z.im * w.im
-  let c := z.re * w.im - z.im * w.re
-  have hzx : 0 ≤ z.re := hz.1.trans hz.2
-  have hwx : 0 ≤ w.re := hw.1.trans hw.2
-  have hd : 0 ≤ d := add_nonneg (mul_nonneg hzx hwx) (mul_nonneg hz.1 hw.1)
-  have hc₁ : -d ≤ c := by
-    dsimp [c, d]
-    nlinarith [mul_nonneg (sub_nonneg.mpr hz.2) hwx, mul_nonneg hzx hw.1,
-      mul_nonneg hz.1 hw.1]
-  have hc₂ : c ≤ d := by
-    dsimp [c, d]
-    nlinarith [mul_nonneg hzx (sub_nonneg.mpr hw.2), mul_nonneg hz.1 hwx,
-      mul_nonneg hz.1 hw.1]
-  have hc : c ^ 2 ≤ d ^ 2 := by
-    nlinarith [mul_nonneg (sub_nonneg.mpr hc₂) ((show 0 ≤ d + c by linarith))]
-  have hp : d ^ 2 + c ^ 2 = (‖z‖ * ‖w‖) ^ 2 := by
-    rw [mul_pow, normSq_coords, normSq_coords]
-    dsimp [c, d]
-    ring
-  have hdot : (141 / 200 : ℝ) * (‖z‖ * ‖w‖) ≤ d := by
-    have hs : ((141 / 200 : ℝ) * (‖z‖ * ‖w‖)) ^ 2 ≤ d ^ 2 := by
-      nlinarith [sq_nonneg (‖z‖ * ‖w‖)]
-    exact (sq_le_sq₀ (by positivity) hd).mp hs
-  have hdiff : (‖z‖ - ‖w‖) ^ 2 ≤ (r / 2) ^ 2 := by
-    have h₁ : ‖z‖ - ‖w‖ ≤ r / 2 := by linarith
-    have h₂ : -(r / 2) ≤ ‖z‖ - ‖w‖ := by linarith
-    nlinarith [mul_nonneg (sub_nonneg.mpr h₁) (show 0 ≤ r / 2 + (‖z‖ - ‖w‖) by linarith)]
-  have hprod : ‖z‖ * ‖w‖ ≤ (5 * r / 2) ^ 2 := by
-    simpa [pow_two] using mul_le_mul hz₁ hw₁ (norm_nonneg w) (by positivity : 0 ≤ 5 * r / 2)
-  have hdist : dist z w ^ 2 = (‖z‖ - ‖w‖) ^ 2 + 2 * (‖z‖ * ‖w‖) - 2 * d := by
-    rw [dist_eq_norm, normSq_coords]
-    simp only [Complex.sub_re, Complex.sub_im]
-    have hzz := normSq_coords z
-    have hww := normSq_coords w
-    dsimp [d]
-    nlinarith
-  exact (sq_lt_sq₀ dist_nonneg (by positivity)).mp (by nlinarith [sq_pos_of_pos hr])
+lemma coord_sq (z : ℂ) : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply, sq, sq]
 
-private noncomputable def octantIndex (z : ℂ) : Fin 6 :=
-  if 0 ≤ z.im then
-    if 0 ≤ z.re then 0 else if -z.re ≤ z.im then 1 else 2
-  else
-    if 0 ≤ z.re then 3 else if -z.re ≤ -z.im then 4 else 5
+/-- The eight cyclic gaps cannot all exceed one eighth of a turn. -/
+lemma close_two (v : Fin 8 → ℂ) :
+    ∃ i j : Fin 8, i ≠ j ∧ 707/1000 ≤ cos ((v i).arg - (v j).arg) := by
+  let f (i : Fin 8) := (v i).arg
+  let e := Tuple.sort f
+  let t := f ∘ e
+  have ht : Monotone t := Tuple.monotone_sort f
+  have aux (x : ℝ) (hx : 0 ≤ x) (hy : x ≤ π/4) : 707/1000 ≤ cos x := by
+    apply le_trans _ (cos_le_cos_of_nonneg_of_le_pi hx (by linarith [pi_pos]) hy)
+    rw [cos_pi_div_four]
+    nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg (2 : ℝ)]
+  by_contra! h
+  have gap (i j : Fin 8) (hij : i < j) : π/4 < t j - t i := by
+    by_contra! hle
+    exact (h (e j) (e i) (e.injective.ne (ne_of_gt hij))).not_ge
+      (aux _ (sub_nonneg.mpr (ht hij.le)) hle)
+  have endgap : π/4 < t 0 - t 7 + 2*π := by
+    by_contra! hle
+    have hl : -π < t 0 := Complex.neg_pi_lt_arg _
+    have hu : t 7 ≤ π := Complex.arg_le_pi _
+    have hh := aux _ (by linarith : 0 ≤ t 0 - t 7 + 2*π) hle
+    rw [cos_add_two_pi] at hh
+    exact (h (e 0) (e 7) (e.injective.ne (by decide))).not_ge hh
+  linarith [gap 0 1 (by decide), gap 1 2 (by decide), gap 2 3 (by decide),
+    gap 3 4 (by decide), gap 4 5 (by decide), gap 5 6 (by decide), gap 6 7 (by decide)]
 
-private def octantMap (i : Fin 6) (z : ℂ) : ℂ :=
-  ![⟨z.im, z.re⟩, ⟨z.im, -z.re⟩, ⟨-z.re, z.im⟩,
-    ⟨-z.im, z.re⟩, ⟨-z.im, -z.re⟩, ⟨-z.re, -z.im⟩] i
-
-private theorem octantMap_norm (i : Fin 6) (z : ℂ) : ‖octantMap i z‖ = ‖z‖ := by
-  apply norm_eq_of_coordSq
-  fin_cases i <;> simp [octantMap, Matrix.cons_val_zero, Matrix.cons_val_succ] <;> ring
-
-private theorem octantMap_dist (i : Fin 6) (z w : ℂ) :
-    dist (octantMap i z) (octantMap i w) = dist z w := by
-  simp only [dist_eq_norm]
-  apply norm_eq_of_coordSq
-  fin_cases i <;> simp [octantMap, Matrix.cons_val_zero, Matrix.cons_val_succ] <;> ring
-
-private theorem octantMap_mem (z : ℂ) (h : z.re < |z.im|) :
-    0 ≤ (octantMap (octantIndex z) z).im ∧
-      (octantMap (octantIndex z) z).im ≤ (octantMap (octantIndex z) z).re := by
-  by_cases hy : 0 ≤ z.im
-  · rw [abs_of_nonneg hy] at h
-    by_cases hx : 0 ≤ z.re
-    · simpa [octantIndex, octantMap, hy, hx] using And.intro hx h.le
-    · by_cases hxy : -z.re ≤ z.im
-      · simpa [octantIndex, octantMap, hy, hx, hxy] using And.intro
-          (neg_nonneg.mpr (le_of_not_ge hx)) hxy
-      · simpa [octantIndex, octantMap, hy, hx, hxy] using And.intro hy (le_of_not_ge hxy)
-  · rw [abs_of_nonpos (le_of_not_ge hy)] at h
-    by_cases hx : 0 ≤ z.re
-    · simpa [octantIndex, octantMap, hy, hx] using And.intro hx h.le
-    · by_cases hxy : -z.re ≤ -z.im
-      · simpa [octantIndex, octantMap, hy, hx, hxy] using And.intro
-          (neg_nonneg.mpr (le_of_not_ge hx)) hxy
-      · simpa [octantIndex, octantMap, hy, hx, hxy] using And.intro
-          (neg_nonneg.mpr (le_of_not_ge hy)) (le_of_not_ge hxy)
-
-private theorem eight_centers_impossible {r : ℝ} (hr : 0 < r) (v : Fin 8 → ℂ)
-    (hlo : ∀ i, 2 * r ≤ ‖v i‖) (hhi : ∀ i, ‖v i‖ ≤ 5 * r / 2)
-    (hsep : Pairwise fun i j => 2 * r ≤ dist (v i) (v j)) : False := by
-  have hv : v 0 ≠ 0 := by
-    intro hv
-    have h := hlo 0
-    rw [hv, norm_zero] at h
-    linarith
-  let u : ℂ := (‖v 0‖ : ℂ) / v 0
-  have hu : ‖u‖ = 1 := by
-    simp [u, norm_div, Complex.norm_real, abs_of_nonneg (norm_nonneg _), hv]
-  let w (i : Fin 8) := u * v i
-  have hn (i : Fin 8) : ‖w i‖ = ‖v i‖ := by simp [w, norm_mul, hu]
-  have hd (i j : Fin 8) : dist (w i) (w j) = dist (v i) (v j) := by
-    simp [w, dist_eq_norm, ← mul_sub, norm_mul, hu]
-  have h0 : w 0 = (‖v 0‖ : ℂ) := by
-    simpa [w, u] using div_mul_cancel₀ (↑‖v 0‖ : ℂ) hv
-  have he (i : Fin 7) : (w i.succ).re < |(w i.succ).im| := by
-    by_contra! h
-    let z : ℂ := ⟨(w i.succ).re, |(w i.succ).im|⟩
-    have hzn : ‖z‖ = ‖w i.succ‖ := by
-      apply norm_eq_of_coordSq
-      simp [z, sq_abs]
-    have hdis : dist z (w 0) = dist (w i.succ) (w 0) := by
-      simp only [dist_eq_norm]
-      apply norm_eq_of_coordSq
-      simp [z, h0, sq_abs]
-    have hlt := octant_distance hr (z := z) (w := w 0) (by exact ⟨abs_nonneg _, h⟩)
-      (by simp [h0]) (by rw [hzn, hn]; exact hlo _) (by rw [hzn, hn]; exact hhi _)
-      (by rw [hn]; exact hlo _) (by rw [hn]; exact hhi _)
-    rw [hdis, hd] at hlt
-    exact (not_lt_of_ge (hsep i.succ_ne_zero)) hlt
-  obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
-    (fun i : Fin 7 => octantIndex (w i.succ)) (by decide)
-  change octantIndex (w i.succ) = octantIndex (w j.succ) at heq
-  have hlt := octant_distance hr
-    (octantMap_mem (w i.succ) (he i))
-    (heq ▸ octantMap_mem (w j.succ) (he j))
-    (by rw [octantMap_norm, hn]; exact hlo _)
-    (by rw [octantMap_norm, hn]; exact hhi _)
-    (by rw [octantMap_norm, hn]; exact hlo _)
-    (by rw [octantMap_norm, hn]; exact hhi _)
-  rw [octantMap_dist, hd] at hlt
-  exact (not_lt_of_ge (hsep (by simpa using hij : i.succ ≠ j.succ))) hlt
-
-private theorem ball_copy_subset {C : Set ℂ} {r : ℝ} {u v : ℂ}
-    (hu : ‖u‖ = 1) (hC : Metric.ball 0 r ⊆ C) :
-    Metric.ball v r ⊆ interior (copy C u v) := by
-  apply interior_maximal _ Metric.isOpen_ball
-  intro z hz
-  have hu₀ : u ≠ 0 := by
-    intro h
-    simp [h] at hu
-  refine ⟨(z - v) / u, hC ?_, ?_⟩
-  · simpa [Metric.mem_ball, dist_eq_norm, norm_div, hu] using hz
-  · field_simp
-    <;> ring
-
-private theorem separated_of_disjoint_balls {z w : ℂ} {r : ℝ}
-    (h : Disjoint (Metric.ball z r) (Metric.ball w r)) : 2 * r ≤ dist z w := by
-  by_contra! hd
-  apply (Set.disjoint_left.mp h) (a := (1 / 2 : ℝ) • (z + w))
-  · rw [Metric.mem_ball, dist_eq_norm]
-    have he : (1 / 2 : ℝ) • (z + w) - z = (1 / 2 : ℝ) • (w - z) := by module
-    rw [he, norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2),
-      ← dist_eq_norm, dist_comm]
-    linarith
-  · rw [Metric.mem_ball, dist_eq_norm]
-    have he : (1 / 2 : ℝ) • (z + w) - w = (1 / 2 : ℝ) • (z - w) := by module
-    rw [he, norm_smul, Real.norm_eq_abs, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2),
-      ← dist_eq_norm]
-    linarith
-
-private theorem no_eight_of_balls {C : Set ℂ} {r : ℝ} (hr : 0 < r)
-    (hin : Metric.ball 0 r ⊆ C) (hout : C ⊆ Metric.closedBall 0 (5 * r / 4)) :
-    ¬ Kisses C 8 := by
-  rintro ⟨u, v, hu, htouch, hcenter, hpair⟩
-  have hb (i) := ball_copy_subset (hu i) hin (v := v i)
-  have hc := interior_maximal hin Metric.isOpen_ball
-  apply eight_centers_impossible hr v
-  · intro i
-    have hh := separated_of_disjoint_balls ((hcenter i).mono (hb i) hc)
-    simpa [dist_eq_norm] using hh
-  · intro i
-    obtain ⟨z, ⟨y, hy, rfl⟩, hz⟩ := htouch i
-    have h₁ : ‖y‖ ≤ 5 * r / 4 := by simpa using hout hy
-    have h₂ : ‖u i * y + v i‖ ≤ 5 * r / 4 := by simpa using hout hz
-    have h₃ := norm_sub_le (u i * y + v i) (u i * y)
-    rw [add_sub_cancel_left, norm_mul, hu i, one_mul] at h₃
-    linarith
-  · intro i j hij
-    exact separated_of_disjoint_balls ((hpair hij).mono (hb i) (hb j))
-
-private def clipped (t : ℝ) : Set ℂ :=
-  {z | |z.re| ≤ 1 ∧ |z.im| ≤ 1 ∧ |z.re| + |z.im| ≤ 1 + t}
-
-private def ea : ℝ := 41 / 25
-
-private def dot (d z : ℂ) : ℝ := d.re * z.re + d.im * z.im
-
-private theorem dot_le_norm (d z : ℂ) : dot d z ≤ ‖d‖ * ‖z‖ := by
+lemma cosine_rule (z w : ℂ) : ‖z-w‖^2 =
+    ‖z‖^2 + ‖w‖^2 - 2 * ‖z‖ * ‖w‖ * cos (z.arg - w.arg) := by
+  rw [coord_sq, Complex.sub_re, Complex.sub_im, Real.cos_sub]
+  have hs := coord_sq z
+  have ht := coord_sq w
   calc
-    dot d z = ((starRingEnd ℂ) d * z).re := by simp [dot, Complex.mul_re]
-    _ ≤ ‖(starRingEnd ℂ) d * z‖ := (le_abs_self _).trans (Complex.abs_re_le_norm _)
-    _ = _ := by rw [norm_mul, Complex.norm_conj]
-
-private def diskMap (u x : ℂ) : ℂ := u * ⟨ea * x.re, x.im⟩
-
-private def supportVec (u d : ℂ) : ℂ := ⟨ea * dot d u, dot d (u * Complex.I)⟩
-
-private def supportPt (u d : ℂ) : ℂ := diskMap u (‖supportVec u d‖⁻¹ • supportVec u d)
-
-private theorem dot_diskMap (d u x : ℂ) : dot d (diskMap u x) = dot (supportVec u d) x := by
-  simp [dot, diskMap, supportVec, Complex.mul_re, Complex.mul_im]
-  ring
-
-private theorem ellipse_diskMap : ellipse ea 1 = diskMap 1 '' Metric.closedBall 0 1 := by
-  ext z
-  change ((z.re / ea) ^ 2 + (z.im / 1) ^ 2 ≤ 1) ↔ _
-  constructor
-  · intro hz
-    refine ⟨⟨z.re / ea, z.im⟩, ?_, ?_⟩
-    · simp only [Metric.mem_closedBall, dist_zero_right]
-      apply (sq_le_sq₀ (norm_nonneg _) zero_le_one).mp
-      rw [normSq_coords]
-      simpa using hz
-    · apply Complex.ext <;> simp [diskMap, ea] <;> ring
-  · rintro ⟨x, hx, rfl⟩
-    have hs := (sq_le_sq₀ (norm_nonneg x) zero_le_one).mpr (by simpa using hx)
-    rw [normSq_coords] at hs
-    simp only [diskMap, one_mul, div_one]
-    change (ea * x.re / ea)^2 + x.im^2 ≤ 1
-    rw [mul_comm ea, mul_div_cancel_right₀ _ (by norm_num [ea] : ea ≠ 0)]
-    simpa using hs
-
-private theorem copy_diskMap (u v : ℂ) :
-    copy (ellipse ea 1) u v = (fun x => diskMap u x + v) '' Metric.closedBall 0 1 := by
-  rw [ellipse_diskMap]
-  simp [copy, image_image, Function.comp_def, diskMap]
-
-private theorem diskMap_support {x : ℂ} (hx : ‖x‖ ≤ 1) (u d : ℂ) :
-    dot d (diskMap u x) ≤ ‖supportVec u d‖ := by
-  rw [dot_diskMap]
-  exact (dot_le_norm _ _).trans (mul_le_of_le_one_right (norm_nonneg _) hx)
-
-private theorem diskMap_support_lower {x : ℂ} (hx : ‖x‖ ≤ 1) (u d : ℂ) :
-    -‖supportVec u d‖ ≤ dot d (diskMap u x) := by
-  have h := diskMap_support (x := -x) (by simpa using hx) u d
-  rw [dot_diskMap] at h ⊢
-  simp only [dot, Complex.neg_re, Complex.neg_im] at h
-  simp only [dot]
-  linarith
-
-private theorem support_arg_norm (s : ℂ) : ‖‖s‖⁻¹ • s‖ ≤ 1 := by
-  by_cases hs : s = 0
-  · simp [hs]
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  exact (inv_mul_cancel₀ (norm_ne_zero_iff.mpr hs)).le
-
-private theorem supportPt_eq (u d : ℂ) : dot d (supportPt u d) = ‖supportVec u d‖ := by
-  let s := supportVec u d
-  rw [supportPt, dot_diskMap]
-  change dot s (‖s‖⁻¹ • s) = ‖s‖
-  by_cases hs : s = 0
-  · simp [hs, dot]
-  have h : dot s (‖s‖⁻¹ • s) = ‖s‖⁻¹ * ‖s‖ ^ 2 := by
-    rw [normSq_coords]
-    simp [dot, Complex.smul_re, Complex.smul_im]
-    ring
-  rw [h]
-  field_simp
-
-private theorem dot_add (d x y : ℂ) : dot d (x + y) = dot d x + dot d y := by
-  simp [dot, add_mul, mul_add]
-  ring
-
-private theorem dot_sub (d x y : ℂ) : dot d (x - y) = dot d x - dot d y := by
-  simp [dot, sub_mul, mul_sub]
-  ring
-
-private theorem dot_strict_interior {D : Set ℂ} {d : ℂ} {c : ℝ}
-    (hd : d ≠ 0) (h : ∀ x ∈ D, dot d x ≤ c) {z : ℂ} (hz : z ∈ interior D) :
-    dot d z < c := by
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_interior z hz
-  let k := ε / (2 * ‖d‖)
-  have hk : 0 < k := by dsimp [k]; positivity
-  have hkdist : k * ‖d‖ = ε / 2 := by
-    dsimp [k]
-    field_simp
-  have hw : z + k • d ∈ D := by
-    apply interior_subset
-    apply hball
-    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
-      abs_of_pos hk, hkdist]
-    linarith
-  have hdot : 0 < dot d (k • d) := by
-    have he : dot d (k • d) = k * ‖d‖ ^ 2 := by
-      rw [normSq_coords]
-      simp [dot, Complex.smul_re, Complex.smul_im]
+    _ = ‖z‖^2 + ‖w‖^2 - 2 * (z.re*w.re + z.im*w.im) := by rw [hs, ht]; ring
+    _ = _ := by
+      rw [← Complex.norm_mul_cos_arg z, ← Complex.norm_mul_sin_arg z,
+        ← Complex.norm_mul_cos_arg w, ← Complex.norm_mul_sin_arg w]
       ring
-    rw [he]
-    positivity
-  have hb := h _ hw
-  rw [dot_add] at hb
+
+lemma distance_bound {r s t : ℝ} (hr : r^2 ≤ 4*(1066/625)) (hs : 2 ≤ s)
+    (hsr : s ≤ r) (ht : 707/1000 ≤ t) :
+    r^2 + s^2 - 2*r*s*t < 4 := by
+  have hu : r ≤ 3 := by nlinarith
+  have h₁ := mul_nonneg (sub_nonneg.mpr hsr) (show 0 ≤ s - (414/1000)*r by linarith)
+  have rs : 0 ≤ r*s := mul_nonneg (by linarith) (by linarith)
+  have h₂ := mul_nonneg rs (sub_nonneg.mpr ht)
   linarith
 
-private theorem touching_copy (u d : ℂ) (hd : d ≠ 0) :
-    let v := supportPt 1 d + supportPt u d
-    (copy (ellipse ea 1) u v ∩ ellipse ea 1).Nonempty ∧
-      Disjoint (interior (copy (ellipse ea 1) u v)) (interior (ellipse ea 1)) := by
-  dsimp only
-  refine ⟨⟨supportPt 1 d, ?_, ?_⟩, ?_⟩
-  · rw [copy_diskMap]
-    refine ⟨-(‖supportVec u d‖⁻¹ • supportVec u d), ?_, ?_⟩
-    · simpa using support_arg_norm (supportVec u d)
-    · have hn (x : ℂ) : diskMap u (-x) = -diskMap u x := by
-        apply Complex.ext <;> simp [diskMap, Complex.mul_re, Complex.mul_im] <;> ring
-      change diskMap u (-(‖supportVec u d‖⁻¹ • supportVec u d)) + _ = _
-      rw [hn, ← supportPt]
-      abel
-  · rw [ellipse_diskMap]
-    exact ⟨_, by simpa using support_arg_norm (supportVec 1 d), rfl⟩
-  · apply Set.disjoint_left.mpr
-    intro z hcopy hcentral
-    have hlt : dot d z < ‖supportVec 1 d‖ := by
-      apply dot_strict_interior hd _ hcentral
-      rw [ellipse_diskMap]
-      rintro _ ⟨x, hx, rfl⟩
-      exact diskMap_support (by simpa using hx) 1 d
-    have hmem := interior_subset hcopy
-    rw [copy_diskMap] at hmem
-    obtain ⟨x, hx, rfl⟩ := hmem
-    have hlow := diskMap_support_lower (by simpa using hx : ‖x‖ ≤ 1) u d
-    rw [dot_add, dot_add, supportPt_eq, supportPt_eq] at hlt
+lemma annulus (v : Fin 8 → ℂ) (lo : ∀ i, 2 ≤ ‖v i‖)
+    (hi : ∀ i, ‖v i‖ ^ 2 ≤ 4 * (1066/625))
+    (sep : ∀ i j, i ≠ j → 2 ≤ ‖v i - v j‖) : False := by
+  obtain ⟨i,j,hij,hc⟩ := close_two v
+  have hs : 4 ≤ ‖v i - v j‖ ^ 2 := by nlinarith [sep i j hij]
+  rw [cosine_rule] at hs
+  rcases le_total ‖v i‖ ‖v j‖ with h|h
+  · linarith [distance_bound (hi j) (lo i) h hc]
+  · exact (distance_bound (hi i) (lo j) h hc).not_ge hs
+
+end
+
+/-! ## The clipped square -/
+
+section
+open Metric
+
+/-- Cut a right isosceles triangle with legs 4/25 off each corner. -/
+def box : Set ℂ := {z | |z.re| ≤ 1 ∧ |z.im| ≤ 1 ∧ |z.re| + |z.im| ≤ 46/25}
+
+lemma box_inner : closedBall (0 : ℂ) 1 ⊆ box := by
+  intro z hz
+  rw [mem_closedBall, dist_zero_right] at hz
+  refine ⟨(Complex.abs_re_le_norm z).trans hz, (Complex.abs_im_le_norm z).trans hz, ?_⟩
+  have h : |z.re|^2 + |z.im|^2 ≤ 1 := by
+    rw [sq_abs, sq_abs, ← coord_sq]
+    nlinarith [norm_nonneg z]
+  nlinarith [sq_nonneg (|z.re|-|z.im|)]
+
+lemma box_outer {z : ℂ} (hz : z ∈ box) : ‖z‖^2 ≤ 1066/625 := by
+  rcases hz with ⟨hx,hy,hs⟩
+  rw [coord_sq, ← sq_abs z.re, ← sq_abs z.im]
+  have hn := mul_nonneg (sub_nonneg.mpr hx) (sub_nonneg.mpr hy)
+  by_cases h : |z.re| + |z.im| ≤ 1
+  · nlinarith [mul_nonneg (abs_nonneg z.re) (abs_nonneg z.im),
+      abs_nonneg z.re, abs_nonneg z.im]
+  · nlinarith [mul_nonneg (show 0 ≤ 46/25-(|z.re|+|z.im|) by linarith)
+      (show 0 ≤ |z.re|+|z.im| - 4/25 by linarith)]
+
+lemma box_closed : IsClosed box := by
+  exact (isClosed_le Complex.continuous_re.abs continuous_const).inter
+    ((isClosed_le Complex.continuous_im.abs continuous_const).inter
+      (isClosed_le (Complex.continuous_re.abs.add Complex.continuous_im.abs) continuous_const))
+
+lemma box_region : IsConvexRegion box := by
+  refine ⟨(isCompact_closedBall (0 : ℂ) 2).of_isClosed_subset box_closed ?_, ?_, ?_⟩
+  · intro z hz
+    rw [mem_closedBall, dist_zero_right]
+    nlinarith [box_outer hz]
+  · rintro x ⟨hx,hy,hs⟩ y ⟨hu,hv,ht⟩ a b ha hb hab
+    have comb (s t : ℝ) : |a*s+b*t| ≤ a*|s|+b*|t| := by
+      simpa only [abs_mul, abs_of_nonneg ha, abs_of_nonneg hb] using abs_add_le (a*s) (b*t)
+    simp only [box, mem_ofPred_eq, Complex.add_re, Complex.add_im, Complex.smul_re,
+      Complex.smul_im, smul_eq_mul]
+    refine ⟨(comb _ _).trans ?_, (comb _ _).trans ?_, (add_le_add (comb _ _) (comb _ _)).trans ?_⟩
+    · nlinarith
+    · nlinarith
+    · nlinarith [mul_le_mul_of_nonneg_left hs ha, mul_le_mul_of_nonneg_left ht hb]
+  · have h : ball (0 : ℂ) 1 ⊆ interior box :=
+      interior_maximal (ball_subset_closedBall.trans box_inner) isOpen_ball
+    exact ⟨0, h (mem_ball_self (by norm_num))⟩
+
+lemma inner_copy {u : ℂ} (hu : ‖u‖ = 1) (v : ℂ) :
+    ball v 1 ⊆ interior (copy box u v) := by
+  have hn : u ≠ 0 := norm_ne_zero_iff.mp (hu ▸ one_ne_zero)
+  apply interior_maximal _ isOpen_ball
+  intro z hz
+  refine ⟨(z-v)/u, box_inner ?_, ?_⟩
+  · rw [mem_closedBall, dist_zero_right, norm_div, hu, div_one, ← dist_eq_norm]
+    exact (mem_ball.mp hz).le
+  · dsimp only
+    rw [mul_div_cancel₀ _ hn, sub_add_cancel]
+
+lemma centers_apart {C D : Set ℂ} {v w : ℂ}
+    (hv : ball v 1 ⊆ interior C) (hw : ball w 1 ⊆ interior D)
+    (hd : Disjoint (interior C) (interior D)) : 2 ≤ ‖v-w‖ := by
+  by_contra! h
+  have mid (v w : ℂ) (h : ‖v-w‖ < 2) : (v+w)/2 ∈ ball v 1 := by
+    rw [mem_ball, dist_eq_norm, show (v+w)/2-v = (w-v)/2 by ring, norm_div,
+      norm_sub_rev, Complex.norm_two]
+    linarith
+  apply disjoint_left.mp hd (hv (mid v w h))
+  rw [add_comm]
+  exact hw (mid w v (by rwa [norm_sub_rev]))
+
+theorem box_no_eight : ¬ Kisses box 8 := by
+  rintro ⟨u,v,hu,hc,hd,h⟩
+  apply annulus v
+  · intro i
+    simpa using centers_apart (inner_copy (hu i) (v i))
+      (interior_maximal (ball_subset_closedBall.trans box_inner) isOpen_ball) (hd i)
+  · intro i
+    obtain ⟨_, ⟨x,hx,rfl⟩, hy⟩ := hc i
+    have hv : ‖v i‖ ≤ ‖u i * x + v i‖ + ‖x‖ := by
+      simpa only [add_sub_cancel_left, norm_mul, hu, one_mul] using
+        norm_sub_le (u i * x + v i) (u i * x)
+    have hsq := mul_self_le_mul_self (norm_nonneg _) hv
+    nlinarith [box_outer hx, box_outer hy, sq_nonneg (‖u i * x + v i‖ - ‖x‖)]
+  · exact fun i j hij => centers_apart (inner_copy (hu i) _) (inner_copy (hu j) _) (h hij)
+
+end
+
+/-! ## Widths and supporting lines of an ellipse -/
+
+section
+def dot (u v : ℂ) : ℝ := u.re * v.re + u.im * v.im
+
+def gram (a : ℝ) (u v : ℂ) : ℝ := a^2*u.re*v.re + u.im*v.im
+
+lemma dot_self (u : ℂ) : dot u u = ‖u‖^2 := by rw [coord_sq]; unfold dot; ring
+lemma dot_comm (u v : ℂ) : dot u v = dot v u := by unfold dot; ring
+lemma dot_sub (u v w : ℂ) : dot (u-v) w = dot u w - dot v w := by
+  simp only [dot, Complex.sub_re, Complex.sub_im]
+  ring
+lemma dot_add (u v w : ℂ) : dot u (v+w) = dot u v + dot u w := by
+  simp only [dot, Complex.add_re, Complex.add_im]
+  ring
+lemma dot_neg (u v : ℂ) : dot (-u) v = -dot u v := by simp [dot]; ring
+lemma dot_real (u v : ℂ) (r : ℝ) : dot u (r * v) = r * dot u v := by
+  simp [dot]; ring
+
+/-- A nonzero linear functional is strictly below its upper bound on the interior. -/
+lemma interior_lt {C : Set ℂ} {v z : ℂ} {r : ℝ} (hv : v ≠ 0) (hz : z ∈ interior C)
+    (h : ∀ x ∈ C, dot v x ≤ r) : dot v z < r := by
+  obtain ⟨ε,hε,hb⟩ := Metric.isOpen_iff.mp isOpen_interior z hz
+  let t := ε / (2 * ‖v‖)
+  have hp : 0 < ‖v‖ := norm_pos_iff.mpr hv
+  have ht : 0 < t := by unfold t; positivity
+  have hmem : z + (t : ℂ)*v ∈ Metric.ball z ε := by
+    rw [Metric.mem_ball, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
+      Real.norm_eq_abs, abs_of_pos ht]
+    unfold t
+    field_simp
+    linarith
+  have h₁ := h _ (interior_subset (hb hmem))
+  rw [dot_add, dot_real, dot_self] at h₁
+  exact lt_of_lt_of_le (lt_add_of_pos_right _ (by positivity)) h₁
+
+lemma ellipse_sq {a : ℝ} (ha : 0 < a) {z : ℂ} (hz : z ∈ ellipse a 1)
+    (r s : ℝ) : (r*z.re+s*z.im)^2 ≤ a^2*r^2+s^2 := by
+  change (z.re/a)^2 + (z.im/1)^2 ≤ 1 at hz
+  rw [div_one] at hz
+  have h₁ : z.re^2 + (a*z.im)^2 ≤ a^2 := by
+    field_simp at hz
+    linarith
+  have h₂ := mul_le_mul_of_nonneg_left h₁
+      (show 0 ≤ a^2*r^2 + s^2 by positivity)
+  apply le_of_mul_le_mul_left _ (show 0 < a^2 by positivity)
+  linarith [sq_nonneg (r*a^2*z.im - s*z.re)]
+
+/-- Half-width squared of the rotated ellipse, in a not necessarily unit direction. -/
+lemma rotated_sq {a : ℝ} (ha : 0 < a) {u : ℂ} (hu : ‖u‖ = 1)
+    {z : ℂ} (hz : z ∈ ellipse a 1) (v : ℂ) :
+    dot v (u*z)^2 ≤ dot v v + (a^2-1)*(dot v u)^2 := by
+  have hs := ellipse_sq ha hz (dot v u) (v.im*u.re-v.re*u.im)
+  have h₁ : u.re^2 + u.im^2 = 1 := by rw [← coord_sq, hu, one_pow]
+  have h₂ : dot v (u*z) = dot v u*z.re+(v.im*u.re-v.re*u.im)*z.im := by
+    simp only [dot, Complex.mul_re, Complex.mul_im]
+    ring
+  rw [h₂]
+  refine hs.trans (le_of_eq ?_)
+  unfold dot
+  linear_combination (v.re^2+v.im^2)*h₁
+
+def foot (a : ℝ) (u : ℂ) (h : ℝ) : ℂ :=
+  ⟨a^2*u.re/h, u.im/h⟩
+
+def center (a : ℝ) (u : ℂ) (h : ℝ) : ℂ := foot a u h + (a : ℂ) * u
+
+lemma dot_foot (a : ℝ) (u v : ℂ) (h : ℝ) :
+    dot v (foot a u h) = gram a v u / h := by
+  dsimp [dot, gram, foot]
+  ring
+
+structure Normal (a : ℝ) where
+  u : ℂ
+  h : ℝ
+  unit : ‖u‖ = 1
+  pos : 0 < h
+  sq : gram a u u = h^2
+
+end
+
+/-! ## Contacts and a common separation test -/
+
+section
+namespace Normal
+
+variable {a : ℝ} (p q : Normal a)
+
+def shape := copy (ellipse a 1) p.u (center a p.u p.h)
+
+lemma uu : dot p.u p.u = 1 := by rw [dot_self, p.unit, one_pow]
+
+lemma touch (ha : 0 < a) : (p.shape ∩ ellipse a 1).Nonempty := by
+  refine ⟨foot a p.u p.h, ⟨-(a : ℂ), ?_, ?_⟩, ?_⟩
+  · simp [ellipse, neg_div, div_self ha.ne']
+  · dsimp only [center]
+    ring
+  · change (a^2*p.u.re/p.h/a)^2 + (p.u.im/p.h/1)^2 ≤ 1
+    have hp := p.pos
+    have hh := p.sq
+    unfold gram at hh
+    rw [div_one]
+    field_simp
     linarith
 
-private theorem copies_separated {u u' v v' d : ℂ}
-    (h : ‖supportVec u d‖ + ‖supportVec u' d‖ < dot d (v' - v)) :
-    Disjoint (interior (copy (ellipse ea 1) u v)) (interior (copy (ellipse ea 1) u' v')) := by
-  apply Set.disjoint_left.mpr
-  intro z hz hz'
-  have hm := interior_subset hz
-  have hm' := interior_subset hz'
-  rw [copy_diskMap] at hm hm'
-  obtain ⟨x, hx, hxe⟩ := hm
-  obtain ⟨x', hx', hxe'⟩ := hm'
-  have hh := diskMap_support (by simpa using hx : ‖x‖ ≤ 1) u d
-  have hh' := diskMap_support_lower (by simpa using hx' : ‖x'‖ ≤ 1) u' d
-  have he := congrArg (dot d) (hxe.trans hxe'.symm)
-  rw [dot_add, dot_add] at he
-  rw [dot_sub] at h
-  linarith
-
-private def packingRot (i : Fin 8) : ℂ :=
-  ![1, ⟨3/5, 4/5⟩, Complex.I, ⟨3/5, -4/5⟩,
-    1, ⟨3/5, 4/5⟩, Complex.I, ⟨3/5, -4/5⟩] i
-
-private def packingNormal (i : Fin 8) : ℂ :=
-  ![1, ⟨5, 8⟩, Complex.I, ⟨-5, 8⟩, -1, ⟨-5, -8⟩, -Complex.I, ⟨5, -8⟩] i
-
-private noncomputable def invH₀ : ℝ := (Real.sqrt ((ea * 5)^2 + 8^2))⁻¹
-private noncomputable def invH₁ : ℝ := (Real.sqrt ((ea * (47/5))^2 + (4/5)^2))⁻¹
-private noncomputable def centerX : ℝ := ea^2 * 5 * invH₀ + ((3/5) * ea^2 * (47/5) - (4/5)^2) * invH₁
-private noncomputable def centerY : ℝ := 8 * invH₀ + ((4/5) * ea^2 * (47/5) + (3/5) * (4/5)) * invH₁
-
-private noncomputable def packingCenter (i : Fin 8) : ℂ :=
-  ![⟨2*ea, 0⟩, ⟨centerX, centerY⟩, ⟨0, 1+ea⟩, ⟨-centerX, centerY⟩,
-    ⟨-2*ea, 0⟩, ⟨-centerX, -centerY⟩, ⟨0, -(1+ea)⟩, ⟨centerX, -centerY⟩] i
-
-private theorem packingCenter_eq (i : Fin 8) :
-    packingCenter i = supportPt 1 (packingNormal i) + supportPt (packingRot i) (packingNormal i) := by
-  fin_cases i <;> apply Complex.ext <;>
-    norm_num [packingCenter, packingRot, packingNormal, centerX, centerY, invH₀, invH₁,
-      supportPt, diskMap, supportVec, dot, Complex.mul_re, Complex.mul_im, Complex.smul_re,
-      Complex.smul_im, Complex.norm_def, Complex.normSq_apply, ea] <;>
-    ring_nf
-
-private theorem inv_sqrt_bounds {s lo hi : ℝ} (hs : 0 < s) (hlo : 0 < lo) (hhi : 0 < hi)
-    (hl : lo ^ 2 * s < 1) (hh : 1 < hi ^ 2 * s) :
-    lo < (Real.sqrt s)⁻¹ ∧ (Real.sqrt s)⁻¹ < hi := by
-  have hs' := Real.sqrt_pos.2 hs
-  constructor
-  · rw [← one_div]
-    apply (lt_div_iff₀ hs').2
-    apply (sq_lt_sq₀ (by positivity) zero_le_one).mp
-    rwa [mul_pow, Real.sq_sqrt hs.le, one_pow]
-  · rw [← one_div]
-    apply (div_lt_iff₀ hs').2
-    apply (sq_lt_sq₀ zero_le_one (by positivity)).mp
-    rwa [mul_pow, Real.sq_sqrt hs.le, one_pow]
-
-private theorem center_bounds :
-    211/100 < centerX ∧ centerX < 212/100 ∧
-    203/100 < centerY ∧ centerY < 205/100 := by
-  obtain ⟨h0lo, h0hi⟩ : (8729/100000 : ℝ) < invH₀ ∧ invH₀ < 8730/100000 := by
-    unfold invH₀
-    apply inv_sqrt_bounds <;> norm_num [ea]
-  obtain ⟨h1lo, h1hi⟩ : (6478/100000 : ℝ) < invH₁ ∧ invH₁ < 6479/100000 := by
-    unfold invH₁
-    apply inv_sqrt_bounds <;> norm_num [ea]
-  unfold centerX centerY
-  norm_num [ea]
-  exact ⟨by linarith, by linarith, by linarith, by linarith⟩
-
-private def packingCertificate (i j : Fin 8) : ℂ × ℝ × ℝ :=
-  match i.val, j.val with
-  | 0, 1 => (⟨-1, 2⟩, 13/5, 13/5)
-  | 0, 7 | 3, 4 => (⟨-1, -2⟩, 13/5, 13/5)
-  | 4, 5 => (⟨1, -2⟩, 13/5, 13/5)
-  | 1, 2 => (⟨-3, 1⟩, 343/100, 343/100)
-  | 2, 3 => (⟨-3, -1⟩, 343/100, 343/100)
-  | 5, 6 => (⟨3, -1⟩, 343/100, 343/100)
-  | 6, 7 => (⟨3, 1⟩, 343/100, 343/100)
-  | 0, 2 | 0, 6 => (-1, ea, 1)
-  | 2, 4 => (-1, 1, ea)
-  | 4, 6 => (1, ea, 1)
-  | 0, 3 | 0, 5 | 1, 3 | 1, 4 | 1, 5 => (-1, ea, ea)
-  | 0, 4 => (-1, ea, ea)
-  | 1, 6 | 1, 7 | 2, 5 | 2, 6 | 2, 7 | 3, 5 | 3, 6 => (-Complex.I, ea, ea)
-  | 3, 7 | 4, 7 | 5, 7 => (1, ea, ea)
-  | _, _ => (0, 0, 0)
-
-set_option maxHeartbeats 1600000 in
-private theorem packing_separates (i j : Fin 8) (hij : i < j) :
-    Disjoint (interior (copy (ellipse ea 1) (packingRot i) (packingCenter i)))
-      (interior (copy (ellipse ea 1) (packingRot j) (packingCenter j))) := by
-  let c := packingCertificate i j
-  have h₁ : ‖supportVec (packingRot i) c.1‖ ≤ c.2.1 := by
-    apply (sq_le_sq₀ (norm_nonneg _) (show 0 ≤ c.2.1 by
-      fin_cases i <;> fin_cases j <;> norm_num [c, packingCertificate, ea])).mp
-    rw [normSq_coords]
-    fin_cases i <;> fin_cases j <;>
-      norm_num [c, packingCertificate, packingRot, supportVec, dot, Complex.mul_re, Complex.mul_im, ea]
-  have h₂ : ‖supportVec (packingRot j) c.1‖ ≤ c.2.2 := by
-    apply (sq_le_sq₀ (norm_nonneg _) (show 0 ≤ c.2.2 by
-      fin_cases i <;> fin_cases j <;> norm_num [c, packingCertificate, ea])).mp
-    rw [normSq_coords]
-    fin_cases i <;> fin_cases j <;>
-      norm_num [c, packingCertificate, packingRot, supportVec, dot, Complex.mul_re, Complex.mul_im, ea]
-  have h₃ : c.2.1 + c.2.2 < dot c.1 (packingCenter j - packingCenter i) := by
-    obtain ⟨hx₀, hx₁, hy₀, hy₁⟩ := center_bounds
-    fin_cases i <;> fin_cases j <;> norm_num at hij
-    all_goals
-      norm_num [c, packingCertificate, packingCenter, dot, ea]
-    all_goals linarith only [hx₀, hx₁, hy₀, hy₁]
-  apply copies_separated (d := c.1)
-  linarith
-
-private theorem eight_ellipse : Kisses (ellipse (41 / 25) 1) 8 := by
-  change Kisses (ellipse ea 1) 8
-  have hn (i : Fin 8) : packingNormal i ≠ 0 := by
-    intro h
-    have hc := congrArg (fun z : ℂ => z.re ^ 2 + z.im ^ 2) h
-    fin_cases i <;> norm_num [packingNormal] at hc
-  have ht (i : Fin 8) := touching_copy (packingRot i) (packingNormal i) (hn i)
-  refine ⟨packingRot, packingCenter, ?_, ?_, ?_, ?_⟩
-  · intro i
-    have hs : ‖packingRot i‖ ^ 2 = 1 := by
-      rw [normSq_coords]
-      fin_cases i <;> norm_num [packingRot]
-    nlinarith [norm_nonneg (packingRot i)]
-  · intro i
-    rw [packingCenter_eq]
-    exact (ht i).1
-  · intro i
-    rw [packingCenter_eq]
-    exact (ht i).2
-  · intro i j hij
-    obtain h | h := lt_or_gt_of_ne hij
-    · exact packing_separates i j h
-    · exact (packing_separates j i h).symm
-
-private theorem clipped_closed (t : ℝ) : IsClosed (clipped t) := by
-  exact ((isClosed_le Complex.continuous_re.abs continuous_const).inter
-    ((isClosed_le Complex.continuous_im.abs continuous_const).inter
-      (isClosed_le (Complex.continuous_re.abs.add Complex.continuous_im.abs) continuous_const)))
-
-private theorem clipped_convex (t : ℝ) : Convex ℝ (clipped t) := by
-  intro z hz w hw a b ha hb hab
-  change |z.re| ≤ 1 ∧ |z.im| ≤ 1 ∧ |z.re| + |z.im| ≤ 1 + t at hz
-  change |w.re| ≤ 1 ∧ |w.im| ≤ 1 ∧ |w.re| + |w.im| ≤ 1 + t at hw
-  change |(a • z + b • w).re| ≤ 1 ∧ |(a • z + b • w).im| ≤ 1 ∧
-    |(a • z + b • w).re| + |(a • z + b • w).im| ≤ 1 + t
-  simp only [Complex.add_re, Complex.add_im, Complex.smul_re, Complex.smul_im, smul_eq_mul]
-  have h (x y : ℝ) : |a*x + b*y| ≤ a*|x| + b*|y| := by
-    simpa [abs_mul, abs_of_nonneg ha, abs_of_nonneg hb] using abs_add_le (a*x) (b*y)
-  refine ⟨(h _ _).trans ?_, (h _ _).trans ?_, ?_⟩
-  · nlinarith [mul_le_mul_of_nonneg_left hz.1 ha, mul_le_mul_of_nonneg_left hw.1 hb]
-  · nlinarith [mul_le_mul_of_nonneg_left hz.2.1 ha, mul_le_mul_of_nonneg_left hw.2.1 hb]
-  · have hh := add_le_add (h z.re w.re) (h z.im w.im)
-    nlinarith [mul_le_mul_of_nonneg_left hz.2.2 ha, mul_le_mul_of_nonneg_left hw.2.2 hb,
-      congrArg (fun x : ℝ => x * (1+t)) hab]
-
-private theorem clipped_inner {t : ℝ} (ht : 1 / 2 ≤ t) :
-    Metric.ball 0 1 ⊆ clipped t := by
-  intro z hz
-  have hn : ‖z‖ < 1 := by simpa using hz
-  refine ⟨(Complex.abs_re_le_norm z).trans hn.le, (Complex.abs_im_le_norm z).trans hn.le, ?_⟩
-  have hs := (sq_lt_sq₀ (norm_nonneg z) zero_le_one).2 hn
-  rw [normSq_coords, ← sq_abs z.re, ← sq_abs z.im] at hs
-  have hh : |z.re| + |z.im| ≤ 3/2 := by
-    by_contra! h
-    have hk := (sq_lt_sq₀ (by norm_num : (0 : ℝ) ≤ 3/2) (by positivity)).2 h
-    nlinarith [sq_nonneg (|z.re| - |z.im|)]
-  linarith
-
-private theorem clipped_outer {t : ℝ} (ht : t ≤ 3 / 4) :
-    clipped t ⊆ Metric.closedBall 0 (5/4) := by
-  intro z hz
-  obtain ⟨hx, hy, hs⟩ : |z.re| ≤ 1 ∧ |z.im| ≤ 1 ∧ |z.re| + |z.im| ≤ 1+t := hz
-  rw [Metric.mem_closedBall, dist_zero_right]
-  apply (sq_le_sq₀ (norm_nonneg _) (by norm_num)).mp
-  rw [normSq_coords, ← sq_abs z.re, ← sq_abs z.im]
-  by_cases hxl : |z.re| ≤ 3/4
-  · have h₁ := (sq_le_sq₀ (abs_nonneg z.re) (by norm_num)).2 hxl
-    have h₂ := (sq_le_sq₀ (abs_nonneg z.im) zero_le_one).2 hy
-    nlinarith
-  by_cases hyl : |z.im| ≤ 3/4
-  · have h₁ := (sq_le_sq₀ (abs_nonneg z.re) zero_le_one).2 hx
-    have h₂ := (sq_le_sq₀ (abs_nonneg z.im) (by norm_num)).2 hyl
-    nlinarith
-  have h₁ := mul_nonneg (sub_nonneg.mpr hx) (sub_nonneg.mpr (le_of_not_ge hxl))
-  have h₂ := mul_nonneg (sub_nonneg.mpr hy) (sub_nonneg.mpr (le_of_not_ge hyl))
+lemma avoids (ha : 0 < a) : Disjoint (interior p.shape) (interior (ellipse a 1)) := by
+  rw [disjoint_left]
+  intro x hx hy
+  have hn : p.u ≠ 0 := norm_ne_zero_iff.mp (by rw [p.unit]; norm_num)
+  have ht : dot p.u x < p.h := by
+    refine interior_lt hn hy (fun z hz => ?_)
+    have he := ellipse_sq ha hz p.u.re p.u.im
+    have hs := p.sq
+    unfold gram at hs
+    unfold dot
+    nlinarith [p.pos]
+  obtain ⟨z,hz,rfl⟩ := interior_subset hx
+  change dot p.u (p.u*z + (foot a p.u p.h + (a : ℂ)*p.u)) < p.h at ht
+  rw [dot_add, dot_add, dot_real, dot_foot, p.sq, p.uu, pow_two, mul_div_cancel_right₀ _ p.pos.ne'] at ht
+  have hs := rotated_sq ha p.unit hz p.u
+  rw [p.uu] at hs
   nlinarith
 
-private def clippedArea (t : ℝ) : ℝ := 4 - 2*(1-t)^2
-private def clippedPerim (t : ℝ) : ℝ := 8*t + 4*Real.sqrt 2 * (1-t)
+/-- The same normal, with opposite sign, bounds both translates. -/
+lemma inside {v z : ℂ} (hv : v ≠ 0) (hz : z ∈ interior p.shape) (ha : 0 < a)
+    {r : ℝ} (hr : 0 ≤ r) (hr' : dot v v + (a^2-1)*(dot v p.u)^2 ≤ r^2) :
+    dot v z < r + dot v (center a p.u p.h) := by
+  apply interior_lt hv hz
+  rintro _ ⟨x,hx,rfl⟩
+  dsimp only
+  rw [dot_add]
+  exact add_le_add_left (by nlinarith [(rotated_sq ha p.unit hx v).trans hr']) _
 
-private theorem clipped_volume {t : ℝ} (ht : t ∈ Icc (1/2 : ℝ) (3/4)) :
-    volume (clipped t) = ENNReal.ofReal (clippedArea t) := by
-  let S : Set (ℝ × ℝ) := {z | |z.1| ≤ 1 ∧ |z.2| ≤ 1 ∧ |z.1| + |z.2| ≤ 1+t}
-  have hS : MeasurableSet S := by
-    apply IsClosed.measurableSet
-    exact ((isClosed_le continuous_fst.abs continuous_const).inter
-      ((isClosed_le continuous_snd.abs continuous_const).inter
-        (isClosed_le (continuous_fst.abs.add continuous_snd.abs) continuous_const)))
-  have hv : volume (clipped t) = volume S := by
-    exact Complex.volume_preserving_equiv_real_prod.measure_preimage hS.nullMeasurableSet
-  let f (x : ℝ) := 2 * min 1 (1+t-|x|)
-  have hf : Continuous f := by dsimp [f]; fun_prop
-  have hsection (x : ℝ) :
-      volume (Prod.mk x ⁻¹' S) =
-        (Icc (-1 : ℝ) 1).indicator (fun x => ENNReal.ofReal (f x)) x := by
-    by_cases hx : x ∈ Icc (-1 : ℝ) 1
-    · have hxa := abs_le.mpr hx
-      rw [indicator_of_mem hx]
-      have he : Prod.mk x ⁻¹' S = Icc (-(min 1 (1+t-|x|))) (min 1 (1+t-|x|)) := by
-        ext y
-        change (|x| ≤ 1 ∧ |y| ≤ 1 ∧ |x| + |y| ≤ 1+t) ↔ _
-        change _ ↔ (-(min 1 (1+t-|x|)) ≤ y ∧ y ≤ min 1 (1+t-|x|))
-        rw [← abs_le, le_min_iff]
-        exact ⟨fun h => ⟨h.2.1, by linarith [h.2.2]⟩,
-          fun h => ⟨hxa, h.1, by linarith [h.2]⟩⟩
-      rw [he, Real.volume_Icc]
-      congr 1
-      unfold f
-      ring
-    · rw [indicator_of_notMem hx]
-      have he : Prod.mk x ⁻¹' S = ∅ := by
-        apply Set.eq_empty_iff_forall_notMem.mpr
-        intro y hy
-        exact hx (abs_le.mp (show |x| ≤ 1 from hy.1))
-      rw [he, measure_empty]
-  have hfI : IntegrableOn f (Icc (-1 : ℝ) 1) volume := hf.integrableOn_Icc
-  rw [hv, Measure.volume_eq_prod, Measure.prod_apply hS, funext hsection,
-    lintegral_indicator measurableSet_Icc, ← ofReal_integral_eq_lintegral_ofReal hfI]
-  · rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1)]
-    have hsplit₁ := intervalIntegral.integral_add_adjacent_intervals
-      (hf.intervalIntegrable (μ := volume) (a := -1) (b := -t)) (hf.intervalIntegrable (μ := volume) (a := -t) (b := t))
-    have hsplit₂ := intervalIntegral.integral_add_adjacent_intervals
-      (hf.intervalIntegrable (μ := volume) (a := -1) (b := t)) (hf.intervalIntegrable (μ := volume) (a := t) (b := 1))
-    rw [← hsplit₂, ← hsplit₁]
-    have hleft : (∫ x in (-1 : ℝ)..(-t), f x) = (2*(1+t)*(-t)+(-t)^2) - (2*(1+t)*(-1)+(-1)^2) := by
-      trans ∫ x in (-1 : ℝ)..(-t), 2*(1+t)+2*x
-      · apply intervalIntegral.integral_congr
-        intro x hx
-        rw [uIcc_of_le (by linarith [ht.2] : (-1 : ℝ) ≤ -t)] at hx
-        dsimp [f]
-        rw [abs_of_nonpos (by linarith [hx.2, ht.1]), min_eq_right (by linarith [hx.2])]
-        ring
-      · apply intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x => 2*(1+t)*x+x^2)
-        · intro x _
-          have he : 2 * (1+t) * 1 + (2 : ℝ) * x^(2-1) * 1 = 2*(1+t)+2*x := by ring
-          rw [← he]
-          exact (((hasDerivAt_id x).const_mul (2*(1+t))).add ((hasDerivAt_id x).pow 2))
-        · exact (by fun_prop : Continuous fun x : ℝ => 2*(1+t)+2*x).intervalIntegrable _ _
-    have hright : (∫ x in t..(1 : ℝ), f x) = (2*(1+t)*1-1^2) - (2*(1+t)*t-t^2) := by
-      trans ∫ x in t..(1 : ℝ), 2*(1+t)-2*x
-      · apply intervalIntegral.integral_congr
-        intro x hx
-        rw [uIcc_of_le (by linarith [ht.2] : t ≤ 1)] at hx
-        dsimp [f]
-        rw [abs_of_nonneg (by linarith [hx.1, ht.1]), min_eq_right (by linarith [hx.1])]
-        ring
-      · apply intervalIntegral.integral_eq_sub_of_hasDerivAt (f := fun x => 2*(1+t)*x-x^2)
-        · intro x _
-          have he : 2 * (1+t) * 1 - (2 : ℝ) * x^(2-1) * 1 = 2*(1+t)-2*x := by ring
-          rw [← he]
-          exact (((hasDerivAt_id x).const_mul (2*(1+t))).sub ((hasDerivAt_id x).pow 2))
-        · exact (by fun_prop : Continuous fun x : ℝ => 2*(1+t)-2*x).intervalIntegrable _ _
-    have hmid : (∫ x in (-t)..t, f x) = (t-(-t))*2 := by
-      trans ∫ _x in (-t)..t, (2 : ℝ)
-      · apply intervalIntegral.integral_congr
-        intro x hx
-        rw [uIcc_of_le (by linarith [ht.1] : -t ≤ t)] at hx
-        have hh : |x| ≤ t := abs_le.mpr hx
-        dsimp [f]
-        rw [min_eq_left (by linarith)]
-        ring
-      · simp [intervalIntegral.integral_const, smul_eq_mul]
-    rw [hleft, hmid, hright]
-    congr 1
-    unfold clippedArea
+def apart : Prop := Disjoint (interior p.shape) (interior q.shape)
+
+lemma apart_symm (h : p.apart q) : q.apart p := Disjoint.symm h
+
+lemma apart_of_gap (ha : 0 < a) (d B : ℝ)
+    (hd : 1 - dot p.u q.u = d) (hdp : 0 < d) (hB : 0 ≤ B)
+    (hs : 4*d*(2-d) ≤ B^2 + 4*a*d*B)
+    (hgap : B * (p.h*q.h) ≤ (p.h+q.h) * (p.h*q.h - gram a p.u q.u)) :
+    p.apart q := by
+  let v := p.u - q.u
+  have vp : dot v p.u = d := by unfold v; rw [dot_sub, p.uu, dot_comm q.u, hd]
+  have vq : dot v q.u = -d := by unfold v; rw [dot_sub, q.uu]; linarith
+  have vv : dot v v = 2*d := by
+    change dot (p.u-q.u) v = _
+    rw [dot_sub, dot_comm p.u, dot_comm q.u, vp, vq]
     ring
-  · filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Icc] with x hx
-    have hh := abs_le.mpr (show x ∈ Icc (-1 : ℝ) 1 from hx)
-    dsimp [f]
-    exact mul_nonneg (by norm_num) (le_min (by norm_num) (by linarith [ht.1]))
+  have hn : v ≠ 0 := by
+    intro e
+    rw [dot_self, e, norm_zero] at vv
+    linarith
+  let r := a*d + B/2
+  have hr : 0 ≤ r := by unfold r; positivity
+  have hsq : 2*d + (a^2-1)*d^2 ≤ r^2 := by unfold r; linarith
+  have hg : gram a q.u p.u = gram a p.u q.u := by unfold gram; ring
+  have hc : 2*r ≤ dot v (center a p.u p.h) - dot v (center a q.u q.h) := by
+    have hp := p.pos
+    have hq := q.pos
+    dsimp only [center, r]
+    rw [dot_add, dot_add, dot_real, dot_real, vp, vq]
+    unfold v
+    rw [dot_sub, dot_sub, dot_foot, dot_foot, dot_foot, dot_foot, p.sq, q.sq, hg]
+    field_simp
+    linarith
+  rw [apart, disjoint_left]
+  intro z hz hq
+  have h₁ := p.inside (neg_ne_zero.mpr hn) hz ha hr (by
+    rw [dot_neg, dot_comm v, dot_neg, dot_neg, vv, vp]; nlinarith)
+  have h₂ := q.inside hn hq ha hr (by rw [vv,vq,neg_sq]; exact hsq)
+  rw [dot_neg, dot_neg] at h₁
+  linarith
 
-private abbrev lengthMeasure : Measure ℂ := Measure.hausdorffMeasure 1
+end Normal
 
-private theorem len_singleton (z : ℂ) : lengthMeasure ({z} : Set ℂ) = 0 := by
-  let f (x : ℝ) := z + (x : ℂ)
-  have hf : Isometry f := Isometry.of_dist_eq fun x y => by
-    have he : f x - f y = ((x-y : ℝ) : ℂ) := by
-      simp only [f, add_sub_add_left_eq_sub, Complex.ofReal_sub]
-    rw [dist_eq_norm, dist_eq_norm, he, Complex.norm_real]
-  have he : ({z} : Set ℂ) = f '' ({0} : Set ℝ) := by simp [f]
-  rw [he, hf.hausdorffMeasure_image (Or.inl (by norm_num)), hausdorffMeasure_real]
-  exact measure_singleton 0
+end
 
-private theorem len_union {s t : Set ℂ} (ht : MeasurableSet t) (h : (s ∩ t).Finite) :
-    lengthMeasure (s ∪ t) = lengthMeasure s + lengthMeasure t := by
-  apply measure_union₀ ht.nullMeasurableSet
-  letI : NullSingletonClass lengthMeasure := ⟨len_singleton⟩
-  exact h.measure_zero _
+/-! ## Uniform estimates for the three acute or oblique configurations -/
 
-private def flipX (z : ℂ) : ℂ := ⟨-z.re, z.im⟩
-private def flipY (z : ℂ) : ℂ := ⟨z.re, -z.im⟩
+section
+open Real
 
-private theorem len_split {s : Set ℂ} (hs : MeasurableSet s)
-    {f : ℂ → ℂ} (hf : Isometry f) (hff : Function.Involutive f)
-    {p : ℂ → ℝ} (hp : Continuous p) (hpf : ∀ z, p (f z) = - p z)
-    (hfs : ∀ z, f z ∈ s ↔ z ∈ s)
-    (hfin : (s ∩ {z | p z = 0}).Finite) :
-    lengthMeasure s = 2 * lengthMeasure (s ∩ {z | 0 ≤ p z}) := by
-  let a := s ∩ {z | 0 ≤ p z}
-  let b := s ∩ {z | p z ≤ 0}
-  have hb : MeasurableSet b := hs.inter (isClosed_le hp continuous_const).measurableSet
-  have hU : s = a ∪ b := by
-    ext z
-    change z ∈ s ↔ (z ∈ s ∧ 0 ≤ p z) ∨ (z ∈ s ∧ p z ≤ 0)
-    constructor
-    · intro hz
-      exact (le_total 0 (p z)).elim (fun h => Or.inl ⟨hz,h⟩) (fun h => Or.inr ⟨hz,h⟩)
-    · rintro (⟨h,_⟩ | ⟨h,_⟩) <;> exact h
-  have hass : b = f '' a := by
-    ext z
-    constructor
-    · intro hz
-      refine ⟨f z, ⟨(hfs z).2 hz.1, ?_⟩, hff z⟩
-      change 0 ≤ p (f z)
-      rw [hpf]
-      exact neg_nonneg.mpr hz.2
-    · rintro ⟨z, hz, rfl⟩
-      refine ⟨(hfs z).2 hz.1, ?_⟩
-      change p (f z) ≤ 0
-      rw [hpf]
-      exact neg_nonpos.mpr hz.2
-  have hfin' : (a ∩ b).Finite := hfin.subset (by
-    rintro z ⟨⟨hz,h₁⟩,⟨_,h₂⟩⟩
-    exact ⟨hz, le_antisymm h₂ h₁⟩)
-  calc
-    lengthMeasure s = lengthMeasure (a ∪ b) := congrArg lengthMeasure hU
-    _ = lengthMeasure a + lengthMeasure b := len_union hb hfin'
-    _ = 2 * lengthMeasure a := by
-      rw [hass, hf.hausdorffMeasure_image (Or.inl (by norm_num)), two_mul]
-
-private theorem first_quadrant_length {s : Set ℂ} (hs : MeasurableSet s)
-    (hx : ∀ z, flipX z ∈ s ↔ z ∈ s) (hy : ∀ z, flipY z ∈ s ↔ z ∈ s)
-    (hfx : (s ∩ {z | z.re = 0}).Finite) (hfy : (s ∩ {z | z.im = 0}).Finite) :
-    lengthMeasure s = 4 * lengthMeasure (s ∩ {z | 0 ≤ z.im} ∩ {z | 0 ≤ z.re}) := by
-  have hisoX : Isometry flipX := Isometry.of_dist_eq fun z w => by
-    simp only [dist_eq_norm]
-    apply norm_eq_of_coordSq
-    simp [flipX]
-    ring
-  have hisoY : Isometry flipY := Isometry.of_dist_eq fun z w => by
-    simp only [dist_eq_norm]
-    apply norm_eq_of_coordSq
-    simp [flipY]
-    ring
-  have hiy : Function.Involutive flipY := by intro z; apply Complex.ext <;> simp [flipY]
-  have hix : Function.Involutive flipX := by intro z; apply Complex.ext <;> simp [flipX]
-  have h₁ := len_split hs hisoY hiy Complex.continuous_im (fun _ => rfl) hy hfy
-  have hs' : MeasurableSet (s ∩ {z : ℂ | 0 ≤ z.im}) :=
-    hs.inter ((isClosed_le continuous_const Complex.continuous_im).measurableSet)
-  have hx' (z : ℂ) : flipX z ∈ s ∩ {z : ℂ | 0 ≤ z.im} ↔ z ∈ s ∩ {z : ℂ | 0 ≤ z.im} := by
-    change (flipX z ∈ s ∧ 0 ≤ z.im) ↔ (z ∈ s ∧ 0 ≤ z.im)
-    rw [hx]
-  have hfx' : ((s ∩ {z : ℂ | 0 ≤ z.im}) ∩ {z | z.re = 0}).Finite :=
-    hfx.subset (fun _ hz => ⟨hz.1.1, hz.2⟩)
-  rw [h₁, len_split hs' hisoX hix Complex.continuous_re (fun _ => rfl) hx' hfx', ← mul_assoc]
+lemma three_sq : √3 ^ 2 = (3:ℝ) := Real.sq_sqrt (by norm_num)
+lemma three_lo : (1732:ℝ)/1000 ≤ √3 := by
+  rw [Real.le_sqrt (by norm_num) (by norm_num)]
+  norm_num
+lemma three_hi : √3 ≤ (1733:ℝ)/1000 := by
+  rw [Real.sqrt_le_left (by norm_num)]
   norm_num
 
-private theorem curve_length_lower {f : ℝ → ℂ} {a b : ℝ} (hab : a ≤ b)
-    (hf : ContinuousOn f (Icc a b)) :
-    ENNReal.ofReal (dist (f a) (f b)) ≤ lengthMeasure (f '' Icc a b) := by
-  let g (z : ℂ) := dist z (f a)
-  have hg : LipschitzWith 1 g := LipschitzWith.of_dist_le_mul fun x y => by
-    simpa [g, Real.dist_eq] using abs_dist_sub_le x y (f a)
-  have hI : Icc 0 (dist (f a) (f b)) ⊆ g '' (f '' Icc a b) := by
-    rw [image_image]
-    simpa [g, dist_comm] using intermediate_value_Icc hab (hg.continuous.comp_continuousOn hf)
-  have hle := hg.hausdorffMeasure_image_le (by norm_num : (0 : ℝ) ≤ 1) (f '' Icc a b)
-  have hmeas := measure_mono (μ := (Measure.hausdorffMeasure 1 : Measure ℝ)) hI
-  rw [hausdorffMeasure_real, Real.volume_Icc, sub_zero] at hmeas
-  exact hmeas.trans (by simpa using hle)
+def width (a : ℝ) := √((a^2+3)/4)
 
-private def edge (a b : ℂ) : Set ℂ :=
-  (fun s : ℝ => a + s • (b-a)) '' Icc 0 1
+lemma width_sq (a : ℝ) : width a ^ 2 = (a^2+3)/4 :=
+  Real.sq_sqrt (by positivity)
 
-private theorem edge_compact (a b : ℂ) : IsCompact (edge a b) :=
-  isCompact_Icc.image (by fun_prop)
+lemma width_lo {a : ℝ} (ha : √3 ≤ a) : 1224/1000 ≤ width a := by
+  unfold width
+  rw [Real.le_sqrt (by norm_num) (by positivity)]
+  nlinarith [three_sq, three_lo]
 
-private theorem edge_length {a b : ℂ} (hab : a ≠ b) :
-    lengthMeasure (edge a b) = ENNReal.ofReal (dist a b) := by
-  let d := dist a b
-  have hd : 0 < d := dist_pos.mpr hab
-  let g (s : ℝ) := a + (s / d) • (b-a)
-  have hnorm : ‖b-a‖ = d := by rw [← dist_eq_norm, dist_comm]
-  have hg : Isometry g := Isometry.of_dist_eq fun x y => by
-    rw [dist_eq_norm, Real.dist_eq]
-    have he : g x - g y = ((x-y)/d) • (b-a) := by
-      simp only [g, sub_div]
-      module
-    rw [he, norm_smul, Real.norm_eq_abs, abs_div, abs_of_pos hd, hnorm, div_mul_cancel₀ _ hd.ne']
-  have him : edge a b = g '' Icc 0 d := by
-    unfold edge
-    ext z
-    constructor
-    · rintro ⟨s, ⟨hs,hs'⟩, rfl⟩
-      refine ⟨s*d, ⟨mul_nonneg hs hd.le, by simpa using mul_le_mul_of_nonneg_right hs' hd.le⟩, ?_⟩
-      change a + ((s*d)/d) • (b-a) = _
-      rw [mul_div_cancel_right₀ _ hd.ne']
-    · rintro ⟨s, ⟨hs,hs'⟩, rfl⟩
-      exact ⟨s/d, ⟨div_nonneg hs hd.le, (div_le_one₀ hd).2 hs'⟩, rfl⟩
-  rw [him, hg.hausdorffMeasure_image (Or.inl (by norm_num)), hausdorffMeasure_real, Real.volume_Icc, sub_zero]
+namespace Normal
 
-private theorem mem_clipped_frontier {t : ℝ} {z : ℂ} :
-    z ∈ frontier (clipped t) ↔ z ∈ clipped t ∧
-      (|z.re| = 1 ∨ |z.im| = 1 ∨ |z.re| + |z.im| = 1+t) := by
-  rw [frontier, (clipped_closed t).closure_eq]
-  constructor
-  · rintro ⟨hz, hn⟩
-    refine ⟨hz, ?_⟩
-    by_contra! h
-    exact hn (interior_maximal
-      (t := {z : ℂ | |z.re| < 1 ∧ |z.im| < 1 ∧ |z.re|+|z.im| < 1+t})
-      (show {z : ℂ | |z.re| < 1 ∧ |z.im| < 1 ∧ |z.re|+|z.im| < 1+t} ⊆ clipped t from
-        fun _ h => ⟨h.1.le,h.2.1.le,h.2.2.le⟩)
-      ((isOpen_lt Complex.continuous_re.abs continuous_const).inter
-        ((isOpen_lt Complex.continuous_im.abs continuous_const).inter
-          (isOpen_lt (Complex.continuous_re.abs.add Complex.continuous_im.abs) continuous_const)))
-      ⟨lt_of_le_of_ne hz.1 h.1, lt_of_le_of_ne hz.2.1 h.2.1, lt_of_le_of_ne hz.2.2 h.2.2⟩)
-  · rintro ⟨hz, he⟩
-    refine ⟨hz, ?_⟩
-    intro hi
-    let a : ℝ := if 0 ≤ z.re then 1 else -1
-    let b : ℝ := if 0 ≤ z.im then 1 else -1
-    have ha (x : ℝ) : a*x ≤ |x| := by unfold a; split <;> linarith [le_abs_self x, neg_le_abs x]
-    have hb (x : ℝ) : b*x ≤ |x| := by unfold b; split <;> linarith [le_abs_self x, neg_le_abs x]
-    have haz : a*z.re = |z.re| := by unfold a; split <;> simp_all [abs_of_nonneg, abs_of_neg]
-    have hbz : b*z.im = |z.im| := by unfold b; split <;> simp_all [abs_of_nonneg, abs_of_neg]
-    have ha₀ : a ≠ 0 := by unfold a; split <;> norm_num
-    have hb₀ : b ≠ 0 := by unfold b; split <;> norm_num
-    rcases he with h | h | h
-    · have hd : (⟨a, 0⟩ : ℂ) ≠ 0 := fun he => ha₀ (congrArg Complex.re he)
-      have he := dot_strict_interior hd (c := 1)
-        (fun x hx => by simpa [dot] using (ha x.re).trans hx.1) hi
-      simpa [dot, haz, h] using he
-    · have hd : (⟨0, b⟩ : ℂ) ≠ 0 := fun he => hb₀ (congrArg Complex.im he)
-      have he := dot_strict_interior hd (c := 1)
-        (fun x hx => by simpa [dot] using (hb x.im).trans hx.2.1) hi
-      simpa [dot, hbz, h] using he
-    · have hd : (⟨a, b⟩ : ℂ) ≠ 0 := fun he => ha₀ (congrArg Complex.re he)
-      have he := dot_strict_interior hd (c := 1+t)
-        (fun x hx => (add_le_add (ha x.re) (hb x.im)).trans hx.2.2) hi
-      simpa [dot, haz, hbz, h] using he
+variable {a : ℝ} (p q : Normal a)
 
-private theorem clipped_perimeter {t : ℝ} (ht : t ∈ Icc (1/2 : ℝ) (3/4)) :
-    Measure.hausdorffMeasure 1 (frontier (clipped t)) = ENNReal.ofReal (clippedPerim t) := by
-  let a : ℂ := 1
-  let b : ℂ := ⟨1,t⟩
-  let c : ℂ := ⟨t,1⟩
-  let d : ℂ := Complex.I
-  have H (z : ℂ) (hx : 0 ≤ z.re) (hy : 0 ≤ z.im) :
-      z ∈ frontier (clipped t) ↔
-        z.re ≤ 1 ∧ z.im ≤ 1 ∧ z.re + z.im ≤ 1+t ∧
-          (z.re = 1 ∨ z.im = 1 ∨ z.re+z.im = 1+t) := by
-    rw [mem_clipped_frontier]
-    simp only [clipped, mem_setOf_eq, abs_of_nonneg hx, abs_of_nonneg hy]
-    tauto
-  have edge₁ (z : ℂ) : z ∈ edge a b ↔ z.re = 1 ∧ 0 ≤ z.im ∧ z.im ≤ t := by
-    constructor
-    · rintro ⟨u, hu, rfl⟩
-      rcases hu with ⟨hu₁,hu₂⟩
-      simp [a,b,Complex.smul_re,Complex.smul_im]
-      exact ⟨mul_nonneg hu₁ (by linarith [ht.1]), by nlinarith [mul_nonneg (show 0 ≤ t by linarith [ht.1]) (show 0 ≤ 1-u by linarith)]⟩
-    · rintro ⟨hz, hzl, hzu⟩
-      have ht₀ : 0 < t := by linarith [ht.1]
-      refine ⟨z.im/t, ⟨div_nonneg hzl ht₀.le, (div_le_one₀ ht₀).2 hzu⟩, ?_⟩
-      apply Complex.ext <;> simp [a,b,Complex.smul_re,Complex.smul_im,hz, div_mul_cancel₀ _ ht₀.ne']
-  have edge₃ (z : ℂ) : z ∈ edge c d ↔ z.im = 1 ∧ 0 ≤ z.re ∧ z.re ≤ t := by
-    constructor
-    · rintro ⟨u, hu, rfl⟩
-      rcases hu with ⟨hu₁,hu₂⟩
-      simp [c,d,Complex.smul_re,Complex.smul_im]
-      constructor <;> nlinarith [mul_nonneg (show 0 ≤ t by linarith [ht.1]) hu₁,
-        mul_nonneg (show 0 ≤ t by linarith [ht.1]) (show 0 ≤ 1-u by linarith)]
-    · rintro ⟨hz, hzl, hzu⟩
-      have ht₀ : 0 < t := by linarith [ht.1]
-      refine ⟨(t-z.re)/t, ⟨div_nonneg (by linarith) ht₀.le, (div_le_one₀ ht₀).2 (by linarith)⟩, ?_⟩
-      apply Complex.ext <;> simp [c,d,Complex.smul_re,Complex.smul_im,hz]
-      field_simp
+lemma min_height (ha : √3 ≤ a) : 1 ≤ p.h := by
+  have he := p.sq
+  unfold gram at he
+  have h₁ : p.u.re^2 + p.u.im^2 = 1 := by rw [← coord_sq, p.unit, one_pow]
+  have h₂ : 1 ≤ a^2 := by nlinarith [three_lo]
+  nlinarith [p.pos, mul_le_mul_of_nonneg_right h₂ (sq_nonneg p.u.re)]
+
+lemma opposite (ha : √3 ≤ a) (ht : dot p.u q.u < 1)
+    (hg : gram a p.u q.u ≤ 0) : p.apart q := by
+  have h : 0 < a := by linarith [three_lo]
+  apply p.apart_of_gap q h (1-dot p.u q.u) 2 rfl (by linarith) (by norm_num)
+  · nlinarith [sq_nonneg (dot p.u q.u), mul_nonneg h.le (sub_nonneg.mpr ht.le)]
+  · have hp := p.pos
+    have hq := q.pos
+    exact (mul_le_mul (by linarith [p.min_height ha, q.min_height ha])
+      (by linarith) (by positivity) (by positivity))
+
+lemma wide_gap (ha : √3 ≤ a) (hp : p.h = a) (hq : q.h = width a)
+    (ht : dot p.u q.u = 1/2) (hg : gram a p.u q.u = a^2/2) : p.apart q := by
+  have h : 0 < a := by linarith [three_lo]
+  have hw := width_lo ha
+  have hh := width_sq a
+  have hm : a ≤ 2*width a := by nlinarith
+  have hx : a^2+1 ≤ 2*a*width a := by
+    have he : (a^2+1)^2 ≤ (2*a*width a)^2 := by
+      nlinarith [congrArg (fun t => 4*a^2*t) hh, three_lo]
+    exact le_of_sq_le_sq he (by positivity)
+  apply p.apart_of_gap q h (1/2) (2*width a - a) (by linarith) (by norm_num) (by linarith)
+  · linarith
+  · rw [hp,hq,hg]
+    have hx' : 0 ≤ 3*a*width a - a^2 - 2*width a^2 := by linarith
+    linarith [mul_nonneg h.le hx']
+
+lemma narrow_gap (ha : √3 ≤ a) (hp : p.h = 1) (hq : q.h = width a)
+    (ht : dot p.u q.u = √3/2) (hg : gram a p.u q.u = √3/2) : p.apart q := by
+  have h : 0 < a := by linarith [three_lo]
+  have hw := width_lo ha
+  have hd : 0 < 1 - √3/2 := by linarith [three_hi]
+  apply p.apart_of_gap q h (1-√3/2) (645/1000) (by linarith) hd (by norm_num)
+  · linarith [mul_le_mul_of_nonneg_right ha hd.le, three_sq, three_lo]
+  · rw [hp,hq,hg]
+    have hs : (291/1000)*width a ≤ width a - √3/2 := by linarith [three_hi]
+    have hu : 0 ≤ width a := by linarith
+    have ht' := mul_le_mul (show 2224/1000 ≤ 1 + width a by linarith) hs
+      (by positivity) (by positivity)
+    linarith
+
+lemma cross_gap (ha : √3 ≤ a) (hb : a ≤ 4) (hp : p.h = width a)
+    (hq : q.h = width a) (ht : dot p.u q.u = -(1/2))
+    (hg : gram a p.u q.u = a^2/4 - 3/4) : p.apart q := by
+  have h : 0 < a := by linarith [three_lo]
+  have hw := width_lo ha
+  have hh := width_sq a
+  have hu : width a ≤ 3 := by nlinarith
+  apply p.apart_of_gap q h (3/2) 1 (by linarith) (by norm_num) (by norm_num)
+  · linarith [three_lo]
+  · rw [hp,hq,hg, ← pow_two, hh]
+    nlinarith
+
+end Normal
+
+end
+
+/-! ## The eight normals -/
+
+section
+open Real
+
+def sgn : Bool → ℝ
+  | true => 1
+  | false => -1
+
+lemma same (i : Bool) : sgn i * sgn i = 1 := by cases i <;> norm_num [sgn]
+lemma opposite_sign {i j : Bool} (hn : i ≠ j) : sgn i * sgn j = -1 := by
+  cases i <;> cases j <;> first | contradiction | norm_num [sgn]
+
+variable {a : ℝ}
+
+def east (ha : √3 ≤ a) (i : Bool) : Normal a where
+  u := ⟨sgn i, 0⟩
+  h := a
+  unit := by
+    apply (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp
+    rw [coord_sq]
+    simp [pow_two, same]
+  pos := by linarith only [ha, three_lo]
+  sq := by
+    simp [gram, mul_assoc, same]
+
+def north (i : Bool) : Normal a where
+  u := ⟨0, sgn i⟩
+  h := 1
+  unit := by
+    apply (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp
+    rw [coord_sq]
+    simp [pow_two, same]
+  pos := zero_lt_one
+  sq := by simp [gram, same]
+
+def diagonal (i j : Bool) : Normal a where
+  u := ⟨sgn i / 2, sgn j * √3 / 2⟩
+  h := width a
+  unit := by
+    apply (sq_eq_sq₀ (norm_nonneg _) zero_le_one).mp
+    rw [coord_sq]
+    dsimp
+    rw [div_pow, div_pow, mul_pow, three_sq]
+    norm_num [pow_two, same]
+  pos := by unfold width; positivity
+  sq := by
+    rw [width_sq]
+    dsimp [gram]
+    have h : sgn j * √3 * (sgn j * √3) = 3 := by
+      rw [← pow_two, mul_pow, three_sq, pow_two, same, one_mul]
+    linear_combination a^2/4 * same i + h/4
+
+variable (ha : √3 ≤ a)
+
+lemma ee {i j : Bool} (hn : i ≠ j) :
+    (east ha i).apart (east ha j) := by
+  apply Normal.opposite _ _ ha
+  · norm_num [east, dot, opposite_sign hn]
+  · simp [east, gram, mul_assoc, opposite_sign hn, sq_nonneg]
+
+include ha in
+lemma nn {i j : Bool} (hn : i ≠ j) :
+    (north (a := a) i).apart (north j) := by
+  apply Normal.opposite _ _ ha
+  · norm_num [north, dot, opposite_sign hn]
+  · norm_num [north, gram, opposite_sign hn]
+
+lemma en (i j : Bool) : (east ha i).apart (north j) := by
+  apply Normal.opposite _ _ ha
+  · simp [east, north, dot]
+  · simp [east, north, gram]
+
+lemma ed (i j k : Bool) : (east ha i).apart (diagonal j k) := by
+  by_cases e : i = j
+  · subst j
+    apply Normal.wide_gap _ _ ha rfl rfl
+    · simp [east, diagonal, dot, ← mul_div_assoc, same]
+    · simp [east, diagonal, gram, mul_assoc, ← mul_div_assoc (sgn i), same]
       ring
-  have edge₂ (z : ℂ) : z ∈ edge b c ↔ z.re+z.im = 1+t ∧ t ≤ z.im ∧ z.im ≤ 1 := by
-    constructor
-    · rintro ⟨u, hu, rfl⟩
-      rcases hu with ⟨hu₁,hu₂⟩
-      simp only [b,c,Complex.add_re,Complex.add_im,Complex.smul_re,Complex.smul_im,
-        Complex.sub_re,Complex.sub_im,smul_eq_mul]
-      exact ⟨by ring,
-        by nlinarith [mul_nonneg hu₁ (show 0 ≤ 1-t by linarith [ht.2])],
-        by nlinarith [mul_nonneg (show 0 ≤ 1-u by linarith) (show 0 ≤ 1-t by linarith [ht.2])]⟩
-    · rintro ⟨hz, hzl, hzu⟩
-      have ht₀ : 0 < 1-t := by linarith [ht.2]
-      let u := (z.im-t)/(1-t)
-      have hu : u*(1-t) = z.im-t := div_mul_cancel₀ _ ht₀.ne'
-      refine ⟨u, ⟨div_nonneg (by linarith) ht₀.le, (div_le_one₀ ht₀).2 (by linarith)⟩, ?_⟩
-      apply Complex.ext <;> simp [b,c,Complex.smul_re,Complex.smul_im] <;> nlinarith
-  have hfront : frontier (clipped t) ∩ {z : ℂ | 0 ≤ z.im} ∩ {z | 0 ≤ z.re} =
-      (edge a b ∪ edge b c) ∪ edge c d := by
+  · apply Normal.opposite _ _ ha
+    · norm_num [east, diagonal, dot, ← mul_div_assoc, opposite_sign e]
+    · simp [east, diagonal, gram, mul_assoc, ← mul_div_assoc (sgn i), opposite_sign e]
+      nlinarith [sq_nonneg a]
+
+include ha in
+lemma nd (i j k : Bool) : (north (a := a) i).apart (diagonal j k) := by
+  by_cases e : i = k
+  · subst k
+    apply Normal.narrow_gap _ _ ha rfl rfl
+    · dsimp [north, diagonal, dot]
+      linear_combination √3/2 * same i
+    · dsimp [north, diagonal, gram]
+      linear_combination √3/2 * same i
+  · apply Normal.opposite _ _ ha
+    · dsimp [north, diagonal, dot]
+      have hn := congrArg (fun t => t * √3) (opposite_sign e)
+      linarith [three_lo]
+    · dsimp [north, diagonal, gram]
+      have hn := congrArg (fun t => t * √3) (opposite_sign e)
+      linarith [three_lo]
+
+include ha in
+lemma dd (hb : a ≤ 4) {i j k l : Bool} (h : i ≠ k ∨ j ≠ l) :
+    (diagonal (a := a) i j).apart (diagonal k l) := by
+  have ht : dot (diagonal (a := a) i j).u (diagonal (a := a) k l).u =
+      sgn i * sgn k / 4 + (sgn j * sgn l) * 3 / 4 := by
+    dsimp [diagonal, dot]
+    linear_combination sgn j * sgn l / 4 * three_sq
+  have hg : gram a (diagonal (a := a) i j).u (diagonal (a := a) k l).u =
+      a^2 * (sgn i * sgn k) / 4 + (sgn j * sgn l) * 3 / 4 := by
+    dsimp [diagonal, gram]
+    linear_combination sgn j * sgn l / 4 * three_sq
+  by_cases e : i = k
+  · subst k
+    have f : j ≠ l := h.resolve_left (not_not.mpr rfl)
+    apply Normal.cross_gap _ _ ha hb rfl rfl
+    · rw [ht, same, opposite_sign f]; norm_num
+    · rw [hg, same, opposite_sign f]; ring
+  · have he : sgn j * sgn l ≤ 1 := by
+      by_cases f : j = l
+      · rw [f,same]
+      · rw [opposite_sign f]; norm_num
+    apply Normal.opposite _ _ ha
+    · rw [ht, opposite_sign e]; linarith
+    · rw [hg, opposite_sign e]; nlinarith [three_sq, three_lo]
+
+end
+
+/-! ## Assembly of the packing -/
+
+section
+open Real
+
+abbrev Direction := Bool ⊕ Bool ⊕ (Bool × Bool)
+
+variable {a : ℝ}
+
+def ray (ha : √3 ≤ a) : Direction → Normal a
+  | .inl i => east ha i
+  | .inr (.inl i) => north i
+  | .inr (.inr (i,j)) => diagonal i j
+
+lemma ray_apart (ha : √3 ≤ a) (hb : a ≤ 4) : Pairwise (fun i j => (ray ha i).apart (ray ha j)) := by
+  rintro (i|i|⟨i,j⟩) (k|k|⟨k,l⟩) hn
+  · exact ee ha (by simpa using hn)
+  · exact en ha i k
+  · exact ed ha i k l
+  · exact Disjoint.symm (en ha k i)
+  · exact nn ha (by simpa using hn)
+  · exact nd ha i k l
+  · exact Disjoint.symm (ed ha k i j)
+  · exact Disjoint.symm (nd ha k i j)
+  · apply dd ha hb
+    by_contra! he
+    exact hn (by rw [he.1,he.2])
+
+/-- Four axis normals and the four signed copies of (1/2, √3/2). -/
+theorem ellipse_eight (ha : √3 ≤ a) (hb : a ≤ 4) : Kisses (ellipse a 1) 8 := by
+  let e := (Fintype.equivFinOfCardEq (α := Direction) (n := 8) (by decide)).symm
+  let p (i : Fin 8) := ray ha (e i)
+  have h : 0 < a := by linarith [three_lo]
+  exact ⟨fun i => (p i).u, fun i => center a (p i).u (p i).h, fun i => (p i).unit,
+    fun i => (p i).touch h, fun i => (p i).avoids h,
+    fun _ _ hij => ray_apart ha hb (e.injective.ne hij)⟩
+
+end
+
+/-! ## Disjoint decomposition of the polygon boundary -/
+
+section
+def wall (i : Bool) : Set ℂ := {z | z.re = sgn i ∧ |z.im| ≤ 21/25}
+def base (i : Bool) : Set ℂ := {z | z.im = sgn i ∧ |z.re| ≤ 21/25}
+def bevel (i j : Bool) : Set ℂ :=
+  {z | 21/25 < sgn i*z.re ∧ sgn i*z.re < 1 ∧ sgn i*z.re + sgn j*z.im = 46/25}
+
+def edge : Direction → Set ℂ
+  | .inl i => wall i
+  | .inr (.inl i) => base i
+  | .inr (.inr (i,j)) => bevel i j
+
+lemma sign_abs (i : Bool) : |sgn i| = 1 := by cases i <;> norm_num [sgn]
+lemma sign_bound (i : Bool) (x : ℝ) : sgn i * x ≤ |x| := by
+  simpa [abs_mul, sign_abs] using le_abs_self (sgn i*x)
+lemma sign_eq_abs {i : Bool} {x : ℝ} (h : 0 ≤ sgn i * x) : sgn i * x = |x| := by
+  simpa [abs_mul, sign_abs] using (abs_of_nonneg h).symm
+lemma sign_exists (x : ℝ) : ∃ i : Bool, sgn i*x = |x| := by
+  rcases le_total 0 x with h|h
+  · exact ⟨true, by simp [sgn,abs_of_nonneg h]⟩
+  · exact ⟨false, by simp [sgn,abs_of_nonpos h]⟩
+lemma sign_uniq {i j : Bool} {x : ℝ} (hi : 0 < sgn i*x) (hj : 0 < sgn j*x) : i = j := by
+  cases i <;> cases j <;> first | rfl | (simp [sgn] at hi hj; linarith)
+lemma sign_nn (i : Bool) : sgn i ≠ 0 := by cases i <;> norm_num [sgn]
+
+lemma bevel_coords {i j : Bool} {z : ℂ} (h : z ∈ bevel i j) :
+    21/25 < |z.re| ∧ |z.re| < 1 ∧ 21/25 < |z.im| ∧ |z.im| < 1 ∧
+      |z.re| + |z.im| = 46/25 := by
+  rcases h with ⟨hl, hu, hs⟩
+  rw [← sign_eq_abs (i := i) (x := z.re) (by linarith),
+    ← sign_eq_abs (i := j) (x := z.im) (by linarith)]
+  exact ⟨hl,hu,by linarith,by linarith,hs⟩
+
+lemma edge_front (i : Direction) : edge i ⊆ frontier box := by
+  rw [box_closed.frontier_eq]
+  intro z hz
+  rcases i with i|i|⟨i,j⟩
+  · obtain ⟨hr,hi⟩ : z ∈ wall i := hz
+    refine ⟨⟨by rw [hr,sign_abs], by linarith, by rw [hr,sign_abs]; linarith⟩, fun h => ?_⟩
+    have ht := interior_lt (v := ⟨sgn i,0⟩) (r := 1) (by
+      intro e; exact sign_nn i (congrArg Complex.re e)) h (fun x hx => by
+        simpa [dot] using (sign_bound i x.re).trans hx.1)
+    simp [dot,hr,same] at ht
+  · obtain ⟨hi,hr⟩ : z ∈ base i := hz
+    refine ⟨⟨by linarith, by rw [hi,sign_abs], by rw [hi,sign_abs]; linarith⟩, fun h => ?_⟩
+    have ht := interior_lt (v := ⟨0,sgn i⟩) (r := 1) (by
+      intro e; exact sign_nn i (congrArg Complex.im e)) h (fun x hx => by
+        simpa [dot] using (sign_bound i x.im).trans hx.2.1)
+    simp [dot,hi,same] at ht
+  · obtain ⟨_,hr,_,hi,hs⟩ := bevel_coords (i := i) (j := j) hz
+    refine ⟨⟨hr.le,hi.le,hs.le⟩, fun h => ?_⟩
+    have ht := interior_lt (v := ⟨sgn i,sgn j⟩) (r := 46/25) (by
+      intro e; exact sign_nn i (congrArg Complex.re e)) h (fun x hx =>
+        (add_le_add (sign_bound i x.re) (sign_bound j x.im)).trans hx.2.2)
+    exact ht.ne ((show z ∈ bevel i j from hz).2.2)
+
+lemma front_edges : frontier box = ⋃ i : Direction, edge i := by
+  refine Subset.antisymm ?_ (iUnion_subset edge_front)
+  intro z hz
+  obtain ⟨hx,hy,hs⟩ := box_closed.frontier_subset hz
+  obtain ⟨i,hi⟩ := sign_exists z.re
+  obtain ⟨j,hj⟩ := sign_exists z.im
+  rcases hx.eq_or_lt with he|he
+  · refine mem_iUnion.mpr ⟨.inl i, ?_⟩
+    have h : z.re = sgn i := by
+      calc
+        _ = sgn i*(sgn i*z.re) := by rw [← mul_assoc,same,one_mul]
+        _ = _ := by rw [hi,he,mul_one]
+    exact (show z ∈ wall i from ⟨h,by linarith⟩)
+  rcases hy.eq_or_lt with hf|hf
+  · refine mem_iUnion.mpr ⟨.inr (.inl j), ?_⟩
+    have h : z.im = sgn j := by
+      calc
+        _ = sgn j*(sgn j*z.im) := by rw [← mul_assoc,same,one_mul]
+        _ = _ := by rw [hj,hf,mul_one]
+    exact (show z ∈ base j from ⟨h,by linarith⟩)
+  rcases hs.eq_or_lt with hg|hg
+  · exact mem_iUnion.mpr ⟨.inr (.inr (i,j)),
+       (show z ∈ bevel i j from ⟨by linarith, by linarith, by linarith⟩)⟩
+  let U : Set ℂ := {x | |x.re| < 1 ∧ |x.im| < 1 ∧ |x.re| + |x.im| < 46/25}
+  have ho : IsOpen U :=
+    (isOpen_lt Complex.continuous_re.abs continuous_const).inter
+      ((isOpen_lt Complex.continuous_im.abs continuous_const).inter
+        (isOpen_lt (Complex.continuous_re.abs.add Complex.continuous_im.abs) continuous_const))
+  exact (hz.2 (interior_maximal (show U ⊆ box from fun _ h =>
+    ⟨h.1.le, h.2.1.le, h.2.2.le⟩) ho ⟨he,hf,hg⟩)).elim
+
+
+lemma edge_disjoint : Pairwise (fun i j => Disjoint (edge i) (edge j)) := by
+  have h1 (i j) : Disjoint (wall i) (base j) := by
+    rw [disjoint_left]
+    intro z he hf
+    exact by
+      rcases he with ⟨he, _⟩
+      rcases hf with ⟨_,hf⟩
+      rw [he,sign_abs] at hf
+      norm_num at hf
+  have h2 (i j k) : Disjoint (wall i) (bevel j k) := by
+    rw [disjoint_left]
+    rintro z ⟨he,_⟩ hf
+    have ht := (bevel_coords hf).2.1
+    rw [he,sign_abs] at ht
+    exact lt_irrefl _ ht
+  have h3 (i j k) : Disjoint (base i) (bevel j k) := by
+    rw [disjoint_left]
+    rintro z ⟨he,_⟩ hf
+    have ht := (bevel_coords hf).2.2.2.1
+    rw [he,sign_abs] at ht
+    exact lt_irrefl _ ht
+  have si : Function.Injective sgn := by
+    rintro i j h
+    cases i <;> cases j <;> first | rfl | norm_num [sgn] at h
+  rintro (i|i|⟨i,j⟩) (k|k|⟨k,l⟩) hn
+  · exact disjoint_left.mpr (fun _ h g => hn (by rw [si ((show _ ∈ wall i from h).1.symm.trans
+      (show _ ∈ wall k from g).1)]))
+  · exact h1 i k
+  · exact h2 i k l
+  · exact (h1 k i).symm
+  · exact disjoint_left.mpr (fun _ h g => hn (by rw [si ((show _ ∈ base i from h).1.symm.trans
+      (show _ ∈ base k from g).1)]))
+  · exact h3 i k l
+  · exact (h2 k i j).symm
+  · exact (h3 k i j).symm
+  · rw [disjoint_left]
+    intro z h g
+    obtain ⟨hi,hi',hj⟩ : z ∈ bevel i j := h
+    obtain ⟨hk,hk',hl⟩ : z ∈ bevel k l := g
+    have e : i = k := sign_uniq (x := z.re) (by linarith) (by linarith)
+    have f : j = l := sign_uniq (x := z.im) (by linarith) (by linarith)
+    exact hn (by rw [e,f])
+
+end
+
+/-! ## Hausdorff lengths of its sides -/
+
+section
+open MeasureTheory Real
+open scoped ENNReal NNReal Pointwise
+
+abbrev lengthM : Measure ℂ := Measure.hausdorffMeasure 1
+
+lemma edge_meas (i : Direction) : MeasurableSet (edge i) := by
+  rcases i with i|i|⟨i,j⟩
+  · exact ((isClosed_eq Complex.continuous_re continuous_const).inter
+      (isClosed_le Complex.continuous_im.abs continuous_const)).measurableSet
+  · exact ((isClosed_eq Complex.continuous_im continuous_const).inter
+      (isClosed_le Complex.continuous_re.abs continuous_const)).measurableSet
+  · have hr := Complex.continuous_re.const_mul (sgn i)
+    have hi := Complex.continuous_im.const_mul (sgn j)
+    exact (isOpen_lt continuous_const hr).measurableSet.inter
+      ((isOpen_lt hr continuous_const).measurableSet.inter
+        (isClosed_eq (hr.add hi) continuous_const).measurableSet)
+
+lemma line_length (z v : ℂ) (s : Set ℝ) :
+    lengthM ((fun x : ℝ => z + x • v) '' s) = ENNReal.ofReal ‖v‖ * volume s := by
+  have hi := (isometry_add_left z).hausdorffMeasure_image (Or.inl (zero_le_one : (0:ℝ) ≤ 1))
+    ((fun x : ℝ => x • v) '' s)
+  rw [image_image, hausdorffMeasure_smul_right_image, hausdorffMeasure_real,
+    ENNReal.smul_def, ENNReal.coe_nnreal_eq] at hi
+  exact hi
+
+lemma wall_length (i : Bool) : lengthM (wall i) = ENNReal.ofReal (42/25) := by
+  have hw : wall i = (fun x : ℝ => (⟨sgn i,0⟩ : ℂ) + x • Complex.I) ''
+      Icc (-(21/25)) (21/25) := by
     ext z
-    simp only [mem_inter_iff, mem_setOf_eq, mem_union, edge₁, edge₂, edge₃]
+    simp only [wall, mem_ofPred_eq, mem_image, mem_Icc, abs_le]
     constructor
-    · rintro ⟨⟨hz,hy⟩,hx⟩
-      obtain ⟨h₁,h₂,h₃,he⟩ := (H z hx hy).1 hz
-      rcases he with h | h | h
-      · exact Or.inl (Or.inl ⟨h,hy,by linarith⟩)
-      · exact Or.inr ⟨h,hx,by linarith⟩
-      · exact Or.inl (Or.inr ⟨h,by linarith,h₂⟩)
-    · intro hz
-      rcases hz with ((⟨h,hl,hu⟩ | ⟨h,hl,hu⟩) | ⟨h,hl,hu⟩)
-      · have hx : 0 ≤ z.re := by linarith
-        exact ⟨⟨(H z hx hl).2 ⟨h.le, by linarith [ht.2], by linarith, Or.inl h⟩,hl⟩,hx⟩
-      · have hx : 0 ≤ z.re := by linarith [ht.1]
-        have hy : 0 ≤ z.im := by linarith [ht.1]
-        exact ⟨⟨(H z hx hy).2 ⟨by linarith,hu,h.le,Or.inr (Or.inr h)⟩,hy⟩,hx⟩
-      · have hy : 0 ≤ z.im := by linarith
-        exact ⟨⟨(H z hl hy).2 ⟨by linarith [ht.2],h.le,by linarith,Or.inr (Or.inl h)⟩,hy⟩,hl⟩
-  have hfx : ((frontier (clipped t)) ∩ {z : ℂ | z.re = 0}).Finite := by
-    apply (Set.finite_singleton (Complex.I : ℂ)).insert (-Complex.I) |>.subset
-    rintro z ⟨hz,he⟩
-    change z.re = 0 at he
-    obtain ⟨hc, h⟩ := mem_clipped_frontier.1 hz
-    change |z.re| ≤ 1 ∧ |z.im| ≤ 1 ∧ _ at hc
-    rw [he, abs_zero, zero_add] at h
-    have hi : |z.im| = 1 := by rcases h with h|h|h <;> linarith [hc.2.1,ht.1]
-    rcases eq_or_eq_neg_of_abs_eq hi with h | h
-    · right
-      exact Complex.ext he h
-    · left
-      exact Complex.ext (by simp [he]) (by simpa using h)
-  have hfy : ((frontier (clipped t)) ∩ {z : ℂ | z.im = 0}).Finite := by
-    apply (Set.finite_singleton (1 : ℂ)).insert (-1) |>.subset
-    rintro z ⟨hz,he⟩
-    change z.im = 0 at he
-    obtain ⟨hc, h⟩ := mem_clipped_frontier.1 hz
-    change |z.re| ≤ 1 ∧ |z.im| ≤ 1 ∧ _ at hc
-    rw [he, abs_zero, add_zero] at h
-    have hi : |z.re| = 1 := by rcases h with h|h|h <;> linarith [hc.1,ht.1]
-    rcases eq_or_eq_neg_of_abs_eq hi with h | h
-    · right
-      exact Complex.ext h he
-    · left
-      exact Complex.ext (by simpa using h) (by simp [he])
-  have h₁ : (edge a b ∩ edge b c).Finite := (Set.finite_singleton b).subset (by
-    intro z hz
-    obtain ⟨h₁,_,_⟩ := (edge₁ z).1 hz.1
-    obtain ⟨h₂,_,_⟩ := (edge₂ z).1 hz.2
-    apply Complex.ext h₁
-    dsimp [b]
-    linarith)
-  have h₂ : ((edge a b ∪ edge b c) ∩ edge c d).Finite := (Set.finite_singleton c).subset (by
-    rintro z ⟨(hz|hz),hw⟩
-    · obtain ⟨h₁,_,_⟩ := (edge₁ z).1 hz
-      obtain ⟨_,_,h₂⟩ := (edge₃ z).1 hw
-      linarith [ht.2]
-    · obtain ⟨h₁,_,_⟩ := (edge₂ z).1 hz
-      obtain ⟨h₂,_,_⟩ := (edge₃ z).1 hw
-      apply Complex.ext _ h₂
-      dsimp [c]
-      linarith)
-  rw [first_quadrant_length isClosed_frontier.measurableSet
-    (fun z => by rw [mem_clipped_frontier, mem_clipped_frontier]; simp [clipped, flipX])
-    (fun z => by rw [mem_clipped_frontier, mem_clipped_frontier]; simp [clipped, flipY]) hfx hfy, hfront,
-    len_union (edge_compact c d).isClosed.measurableSet h₂,
-    len_union (edge_compact b c).isClosed.measurableSet h₁]
-  have hd₁ : dist a b = t := by
-    rw [dist_eq_norm, Complex.norm_def, Complex.normSq_apply]
-    simpa [a,b,pow_two, abs_of_nonneg (show 0 ≤ t by linarith [ht.1])] using
-      Real.sqrt_sq_eq_abs t
-  have hd₃ : dist c d = t := by
-    rw [dist_eq_norm, Complex.norm_def, Complex.normSq_apply]
-    simpa [c,d,pow_two, abs_of_nonneg (show 0 ≤ t by linarith [ht.1])] using
-      Real.sqrt_sq_eq_abs t
-  have hd₂ : dist b c = Real.sqrt 2 * (1-t) := by
-    rw [dist_eq_norm]
-    have he : ‖b-c‖^2 = (Real.sqrt 2 * (1-t))^2 := by
-      rw [normSq_coords, mul_pow, Real.sq_sqrt (by norm_num)]
-      simp [b,c]
-      ring
-    exact le_antisymm ((sq_le_sq₀ (norm_nonneg _) (show 0 ≤ Real.sqrt 2 * (1-t) from mul_nonneg (by positivity) (by linarith [ht.2]))).mp he.le)
-      ((sq_le_sq₀ (show 0 ≤ Real.sqrt 2 * (1-t) from mul_nonneg (by positivity) (by linarith [ht.2])) (norm_nonneg _)).mp he.ge)
-  have hab : a ≠ b := dist_pos.mp (by rw [hd₁]; linarith [ht.1])
-  have hbc : b ≠ c := dist_pos.mp (by rw [hd₂]; exact mul_pos (by positivity) (by linarith [ht.2]))
-  have hcd : c ≠ d := dist_pos.mp (by rw [hd₃]; linarith [ht.1])
-  rw [edge_length hab, edge_length hbc, edge_length hcd, hd₁, hd₂, hd₃]
-  have hnon : 0 ≤ t := by linarith [ht.1]
-  have hnon' : 0 ≤ Real.sqrt 2 * (1-t) := mul_nonneg (by positivity) (by linarith [ht.2])
-  rw [← ENNReal.ofReal_add hnon hnon', ← ENNReal.ofReal_add (add_nonneg hnon hnon') hnon,
-    show (4 : ℝ≥0∞) = ENNReal.ofReal 4 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
+    · rintro ⟨hr,hi⟩
+      exact ⟨z.im,hi,by apply Complex.ext <;> simp [hr]⟩
+    · rintro ⟨x,hx,rfl⟩
+      simpa using hx
+  rw [hw,line_length,Complex.norm_I,Real.volume_Icc,ENNReal.ofReal_one,one_mul]
+  norm_num
+
+lemma base_length (i : Bool) : lengthM (base i) = ENNReal.ofReal (42/25) := by
+  have hw : base i = (fun x : ℝ => (⟨0,sgn i⟩ : ℂ) + x • (1 : ℂ)) ''
+      Icc (-(21/25)) (21/25) := by
+    ext z
+    simp only [base, mem_ofPred_eq, mem_image, mem_Icc, abs_le]
+    constructor
+    · rintro ⟨hi,hr⟩
+      exact ⟨z.re,hr,by apply Complex.ext <;> simp [hi]⟩
+    · rintro ⟨x,hx,rfl⟩
+      simpa using hx
+  rw [hw,line_length,norm_one,Real.volume_Icc,ENNReal.ofReal_one,one_mul]
+  norm_num
+
+lemma bevel_length (i j : Bool) :
+    lengthM (bevel i j) = ENNReal.ofReal (√2 * (4/25)) := by
+  let v : ℂ := ⟨sgn i,-sgn j⟩
+  let z : ℂ := ⟨0, (46/25)*sgn j⟩
+  have hv : ‖v‖ = √2 := by
+    apply (sq_eq_sq₀ (norm_nonneg _) (sqrt_nonneg _)).mp
+    rw [coord_sq,Real.sq_sqrt (by norm_num)]
+    simp [v, pow_two, same]
+    norm_num
+  have he : bevel i j = (fun x : ℝ => z + x • v) '' Ioo (21/25) 1 := by
+    ext w
+    simp only [bevel, mem_ofPred_eq, mem_image, mem_Ioo]
+    constructor
+    · rintro ⟨hl,hr,he⟩
+      refine ⟨sgn i*w.re,⟨hl,hr⟩,?_⟩
+      apply Complex.ext
+      · simp only [z, v, Complex.add_re, Complex.smul_re, smul_eq_mul]
+        linear_combination w.re * same i
+      · simp only [z, v, Complex.add_im, Complex.smul_im, smul_eq_mul]
+        linear_combination w.im * same j - sgn j * he
+    · rintro ⟨x,⟨hl,hr⟩,rfl⟩
+      simp only [z,v,Complex.add_re,Complex.add_im,Complex.smul_re,Complex.smul_im,smul_eq_mul]
+      have hh : sgn i * (0 + x*sgn i) = x := by linear_combination x * same i
+      rw [hh]
+      refine ⟨hl,hr,?_⟩
+      linear_combination (46/25-x) * same j
+  rw [he,line_length,hv,Real.volume_Ioo,ENNReal.ofReal_mul (by positivity)]
+  norm_num
+
+def boxP : ℝ := 168/25 + 16/25 * √2
+
+theorem box_length : lengthM (frontier box) = ENNReal.ofReal boxP := by
+  rw [front_edges, measure_iUnion edge_disjoint edge_meas, tsum_fintype,
+    Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool, edge, wall_length, base_length, bevel_length]
+  repeat rw [← ENNReal.ofReal_add] <;> try positivity
   congr 1
-  unfold clippedPerim
+  unfold boxP
   ring
 
-private def axisScale : ℂ ≃ₗ[ℝ] ℂ where
-  toFun z := ⟨ea * z.re, z.im⟩
-  invFun z := ⟨z.re / ea, z.im⟩
-  left_inv z := by apply Complex.ext <;> simp [ea] <;> ring
-  right_inv z := by apply Complex.ext <;> simp [ea] <;> ring
-  map_add' z w := by apply Complex.ext <;> simp <;> ring
-  map_smul' r z := by apply Complex.ext <;> simp [Complex.smul_re, Complex.smul_im] <;> ring
+end
 
-private theorem axisScale_eq (z : ℂ) : axisScale z = diskMap 1 z := by simp [axisScale, diskMap]
+/-! ## Area comparison and horizontal dilation -/
 
-private theorem ellipse_volume : volume (ellipse ea 1) = ENNReal.ofReal (Real.pi * ea) := by
-  rw [ellipse_diskMap, show diskMap 1 = ⇑axisScale.toLinearMap from funext fun z => (axisScale_eq z).symm,
-    Measure.addHaar_image_linearMap, Complex.volume_closedBall]
-  have hd : LinearMap.det axisScale.toLinearMap = ea := by
-    rw [← LinearMap.det_toMatrix Complex.basisOneI, Matrix.det_fin_two]
-    simp [LinearMap.toMatrix_apply, axisScale, ea]
-  rw [hd, abs_of_pos (by norm_num [ea])]
-  simp only [ENNReal.ofReal_one, one_pow, one_mul]
-  rw [show (↑NNReal.pi : ℝ≥0∞) = ENNReal.ofReal Real.pi by rw [← NNReal.coe_real_pi, ENNReal.ofReal_coe_nnreal],
-    ← ENNReal.ofReal_mul (by norm_num [ea]), mul_comm]
+section
+open MeasureTheory Real
+open scoped ENNReal NNReal Pointwise
 
-private theorem ellipse_frontier :
-    frontier (ellipse ea 1) = axisScale '' Metric.sphere 0 1 := by
-  rw [ellipse_diskMap, show diskMap 1 = ⇑axisScale from funext fun z => (axisScale_eq z).symm]
-  exact (axisScale.toContinuousLinearEquiv.toHomeomorph.image_frontier _).symm.trans
-    (congrArg (fun s => axisScale '' s) (frontier_closedBall (0 : ℂ) one_ne_zero))
+open Metric
 
-private theorem mem_ellipse_frontier {z : ℂ} :
-    z ∈ frontier (ellipse ea 1) ↔ (z.re / ea)^2 + z.im^2 = 1 := by
-  rw [ellipse_frontier]
-  constructor
-  · rintro ⟨w, hw, rfl⟩
-    have hn : ‖w‖ = 1 := by simpa using hw
-    have h := normSq_coords w
-    rw [hn, one_pow] at h
-    simpa [axisScale, ea] using h.symm
-  · intro hz
-    refine ⟨axisScale.symm z, ?_, axisScale.apply_symm_apply z⟩
-    have h : ‖axisScale.symm z‖ ^ 2 = 1 := by
-      rw [normSq_coords]
-      exact hz
-    have he : ‖axisScale.symm z‖ = 1 := by nlinarith [norm_nonneg (axisScale.symm z)]
-    simpa using he
+def boxA : ℝ := (volume box).toReal
 
-private def ellipseGraph (x : ℝ) : ℂ := ⟨x, Real.sqrt (1-(x/ea)^2)⟩
+lemma disk_area : volume (closedBall (0 : ℂ) 1) = ENNReal.ofReal π := by
+  rw [Complex.volume_closedBall, ENNReal.ofReal_one, one_pow, one_mul, ENNReal.coe_nnreal_eq]
+  rfl
 
-private theorem ellipseGraph_continuous : Continuous ellipseGraph := by
-  have he (x : ℝ) : ellipseGraph x = (x : ℂ) + (Real.sqrt (1-(x/ea)^2) : ℂ) * Complex.I := by
-    apply Complex.ext <;> simp [ellipseGraph, Complex.mul_re, Complex.mul_im]
-  rw [show ellipseGraph = _ from funext he]
-  fun_prop
+lemma box_area_hi : volume box ≤ ENNReal.ofReal 4 := by
+  let s := Icc (-1 : ℝ) 1 ×ˢ Icc (-1 : ℝ) 1
+  have h : box ⊆ Complex.measurableEquivRealProd ⁻¹' s :=
+    fun _ hz => ⟨abs_le.mp hz.1, abs_le.mp hz.2.1⟩
+  apply (measure_mono h).trans
+  rw [Complex.volume_preserving_equiv_real_prod.measure_preimage_equiv s,
+    Measure.volume_eq_prod]
+  unfold s
+  rw [Measure.prod_prod, Real.volume_Icc, ← ENNReal.ofReal_mul (by norm_num)]
+  norm_num
 
-private theorem curve_adjacent_add {f : ℝ → ℂ} (hf : Continuous f) (hi : Function.Injective f)
-    {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c) :
-    lengthMeasure (f '' Icc a c) =
-      lengthMeasure (f '' Icc a b) + lengthMeasure (f '' Icc b c) := by
-  rw [← Icc_union_Icc_eq_Icc hab hbc, image_union]
-  refine len_union (isCompact_Icc.image hf).isClosed.measurableSet
-    ((Set.finite_singleton (f b)).subset ?_)
-  rintro z ⟨⟨x,hx,rfl⟩,⟨y,hy,he⟩⟩
-  have hxy := hi he
-  have heq : x = b := by have h₁ := hx.2; have h₂ := hy.1; linarith
-  rw [heq]
-  exact mem_singleton _
+theorem box_area : volume box = ENNReal.ofReal boxA ∧ π ≤ boxA ∧ boxA ≤ 4 := by
+  have h := box_area_hi
+  have hf := ne_top_of_le_ne_top ENNReal.ofReal_ne_top h
+  refine ⟨(ENNReal.ofReal_toReal hf).symm, ?_, ?_⟩
+  · have hl : ENNReal.ofReal π ≤ volume box := disk_area ▸ measure_mono box_inner
+    simpa [boxA, ENNReal.toReal_ofReal pi_pos.le] using ENNReal.toReal_mono hf hl
+  · simpa [boxA, ENNReal.toReal_ofReal (by norm_num : (0:ℝ) ≤ 4)] using
+      ENNReal.toReal_mono ENNReal.ofReal_ne_top h
 
-private theorem ellipse_perim_lower :
-    ENNReal.ofReal (83/10 : ℝ) ≤ lengthMeasure (frontier (ellipse ea 1)) := by
-  let s := frontier (ellipse ea 1)
-  have hfx : (s ∩ {z : ℂ | z.re = 0}).Finite := ((Set.finite_singleton Complex.I).insert (-Complex.I)).subset (by
-    rintro z ⟨hz,hx⟩
-    change z.re = 0 at hx
-    have hh := mem_ellipse_frontier.1 hz
-    rw [hx, zero_div, zero_pow (by decide : (2:ℕ) ≠ 0), zero_add] at hh
-    have he : z.im = 1 ∨ z.im = -1 := by
-      have h := mul_eq_zero.mp (show (z.im-1)*(z.im+1)=0 by nlinarith)
-      exact h.elim (fun h => Or.inl (by linarith)) (fun h => Or.inr (by linarith))
-    rcases he with h | h
-    · right
-      exact Complex.ext hx h
-    · left
-      exact Complex.ext (by simp [hx]) (by simpa using h))
-  have hfy : (s ∩ {z : ℂ | z.im = 0}).Finite :=
-    ((Set.finite_singleton (ea : ℂ)).insert (-(ea : ℂ))).subset (by
-      rintro z ⟨hz,hy⟩
-      change z.im = 0 at hy
-      have hh := mem_ellipse_frontier.1 hz
-      rw [hy, zero_pow (by decide : (2:ℕ) ≠ 0), add_zero] at hh
-      have he : z.re / ea = 1 ∨ z.re / ea = -1 := by
-        have h := mul_eq_zero.mp (show (z.re/ea-1)*(z.re/ea+1)=0 by nlinarith)
-        exact h.elim (fun h => Or.inl (by linarith)) (fun h => Or.inr (by linarith))
-      rcases he with h | h
-      · right
-        exact Complex.ext (by simpa using (div_eq_iff (by norm_num [ea])).mp h) hy
-      · left
-        exact Complex.ext (by simpa using (div_eq_iff (by norm_num [ea])).mp h) (by simp [hy]))
-  have hq := first_quadrant_length (s := s) isClosed_frontier.measurableSet
-    (fun z => by simp [s, mem_ellipse_frontier, flipX, neg_div])
-    (fun z => by simp [s, mem_ellipse_frontier, flipY]) hfx hfy
-  have him : ellipseGraph '' Icc 0 ea ⊆ s ∩ {z | 0 ≤ z.im} ∩ {z | 0 ≤ z.re} := by
+def stretch (a : ℝ) : ℂ →ₗ[ℝ] ℂ where
+  toFun z := ⟨a*z.re,z.im⟩
+  map_add' z w := by apply Complex.ext <;> simp [mul_add]
+  map_smul' r z := by apply Complex.ext <;> simp; ring
+
+lemma stretch_re (a : ℝ) (z : ℂ) : (stretch a z).re = a*z.re := rfl
+lemma stretch_im (a : ℝ) (z : ℂ) : (stretch a z).im = z.im := rfl
+
+lemma stretch_det (a : ℝ) : LinearMap.det (stretch a) = a := by
+  rw [← LinearMap.det_toMatrix Complex.basisOneI, Matrix.det_fin_two]
+  simp [LinearMap.toMatrix_apply, Complex.coe_basisOneI, Complex.coe_basisOneI_repr,
+    stretch_re,stretch_im]
+
+def flatten {a : ℝ} (ha : 0 < a) : ℂ ≃ₜ ℂ where
+  toFun := stretch a
+  invFun := stretch a⁻¹
+  left_inv z := by apply Complex.ext <;> simp [stretch_re,stretch_im,ha.ne']
+  right_inv z := by apply Complex.ext <;> simp [stretch_re,stretch_im,ha.ne']
+  continuous_toFun := (stretch a).continuous_of_finiteDimensional
+  continuous_invFun := (stretch a⁻¹).continuous_of_finiteDimensional
+
+lemma stretch_disk {a : ℝ} (ha : 0 < a) :
+    stretch a '' closedBall (0 : ℂ) 1 = ellipse a 1 := by
+  ext z
+  change z ∈ flatten ha '' closedBall (0 : ℂ) 1 ↔ _
+  rw [Homeomorph.image_eq_preimage_symm, mem_preimage, mem_closedBall, dist_zero_right]
+  change ‖stretch a⁻¹ z‖ ≤ 1 ↔ (z.re/a)^2 + (z.im/1)^2 ≤ 1
+  rw [← sq_le_sq₀ (norm_nonneg _) zero_le_one, coord_sq, stretch_re, stretch_im,
+    div_one, one_pow, div_eq_inv_mul]
+
+lemma ellipse_front {a : ℝ} (ha : 0 < a) :
+    frontier (ellipse a 1) = stretch a '' sphere (0 : ℂ) 1 := by
+  rw [← stretch_disk ha]
+  change frontier (flatten ha '' _) = _
+  rw [← Homeomorph.image_frontier, frontier_closedBall _ one_ne_zero]
+  rfl
+
+lemma ellipse_area {a : ℝ} (ha : 0 < a) :
+    volume (ellipse a 1) = ENNReal.ofReal (a*π) := by
+  rw [← stretch_disk ha, Measure.addHaar_image_linearMap, stretch_det,
+    abs_of_pos ha, disk_area, ENNReal.ofReal_mul ha.le]
+
+end
+
+/-! ## Length comparison for parametrized sets -/
+
+section
+open MeasureTheory Real
+open scoped ENNReal NNReal Pointwise
+
+open Metric
+
+/-- A distance comparison on a common parametrization controls Hausdorff length.
+Neither parametrization is assumed to be injective. -/
+lemma length_compare {ι X Y : Type} [Nonempty ι]
+    [MetricSpace X] [MeasurableSpace X] [BorelSpace X]
+    [MetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+    (s : Set ι) (f : ι → X) (g : ι → Y) {K : ℝ} (hk : 0 ≤ K)
+    (hd : ∀ x ∈ s, ∀ y ∈ s, dist (f x) (f y) ≤ K * dist (g x) (g y)) :
+    Measure.hausdorffMeasure 1 (f '' s) ≤ ENNReal.ofReal K * Measure.hausdorffMeasure 1 (g '' s) := by
+  let w := Function.invFunOn g s
+  have h (x : Y) (hx : x ∈ g '' s) : w x ∈ s ∧ g (w x) = x := Function.invFunOn_pos hx
+  let k : ℝ≥0 := ⟨K,hk⟩
+  have hl : LipschitzOnWith k (f ∘ w) (g '' s) := by
+    apply LipschitzOnWith.of_dist_le_mul
+    intro x hx y hy
+    have hh := hd _ (h x hx).1 _ (h y hy).1
+    rw [(h x hx).2,(h y hy).2] at hh
+    exact hh
+  have hi : f '' s ⊆ (f ∘ w) '' (g '' s) := by
     rintro _ ⟨x,hx,rfl⟩
-    refine ⟨⟨mem_ellipse_frontier.2 ?_, Real.sqrt_nonneg _⟩,hx.1⟩
-    change (x/ea)^2 + (Real.sqrt (1-(x/ea)^2))^2 = 1
-    have hp : 0 < ea := by norm_num [ea]
-    have hu : (x/ea)^2 ≤ 1 := by
-      simpa using (sq_le_sq₀ (div_nonneg hx.1 hp.le) zero_le_one).2 ((div_le_one₀ hp).2 hx.2)
-    rw [Real.sq_sqrt (sub_nonneg.2 hu)]
-    ring
-  let b := ea * (8/17)
-  let c := ea * (15/17)
-  have hab : 0 ≤ b := by norm_num [b,ea]
-  have hbc : b ≤ c := by norm_num [b,c,ea]
-  have hcd : c ≤ ea := by norm_num [c,ea]
-  have hinj : Function.Injective ellipseGraph := fun _ _ h => congrArg Complex.re h
-  have hu := curve_adjacent_add ellipseGraph_continuous hinj hab hbc
-  have hv := curve_adjacent_add ellipseGraph_continuous hinj (hab.trans hbc) hcd
-  have h0 : ellipseGraph 0 = Complex.I := by
-    apply Complex.ext <;> norm_num [ellipseGraph]
-  have h1 : ellipseGraph b = ⟨b,15/17⟩ := by
-    refine Complex.ext ?_ ?_
-    · rfl
-    · change Real.sqrt (1-(b/ea)^2) = 15/17
-      rw [show 1-(b/ea)^2 = (15/17:ℝ)^2 by norm_num [b,ea], Real.sqrt_sq (by norm_num)]
-  have h2 : ellipseGraph c = ⟨c,8/17⟩ := by
-    refine Complex.ext ?_ ?_
-    · rfl
-    · change Real.sqrt (1-(c/ea)^2) = 8/17
-      rw [show 1-(c/ea)^2 = (8/17:ℝ)^2 by norm_num [c,ea], Real.sqrt_sq (by norm_num)]
-  have h3 : ellipseGraph ea = ⟨ea,0⟩ := by
-    refine Complex.ext ?_ ?_
-    · rfl
-    · norm_num [ellipseGraph,ea]
-  have hd₁ : (78/100 : ℝ) ≤ dist (ellipseGraph 0) (ellipseGraph b) := by
-    rw [h0,h1,dist_eq_norm]
-    apply (sq_le_sq₀ (by norm_num) (norm_nonneg _)).mp
-    rw [normSq_coords]
-    norm_num [b,ea]
-  have hd₂ : (79/100 : ℝ) ≤ dist (ellipseGraph b) (ellipseGraph c) := by
-    rw [h1,h2,dist_eq_norm]
-    apply (sq_le_sq₀ (by norm_num) (norm_nonneg _)).mp
-    rw [normSq_coords]
-    norm_num [b,c,ea]
-  have hd₃ : (505/1000 : ℝ) ≤ dist (ellipseGraph c) (ellipseGraph ea) := by
-    rw [h2,h3,dist_eq_norm]
-    apply (sq_le_sq₀ (by norm_num) (norm_nonneg _)).mp
-    rw [normSq_coords]
-    norm_num [c,ea]
-  have h₁ := (ENNReal.ofReal_le_ofReal hd₁).trans (curve_length_lower hab ellipseGraph_continuous.continuousOn)
-  have h₂ := (ENNReal.ofReal_le_ofReal hd₂).trans (curve_length_lower hbc ellipseGraph_continuous.continuousOn)
-  have h₃ := (ENNReal.ofReal_le_ofReal hd₃).trans (curve_length_lower hcd ellipseGraph_continuous.continuousOn)
-  have hadd := add_le_add (add_le_add h₁ h₂) h₃
-  rw [← hu, ← hv, ← ENNReal.ofReal_add (by norm_num) (by norm_num), ← ENNReal.ofReal_add (by norm_num) (by norm_num)] at hadd
-  rw [show frontier (ellipse ea 1) = s from rfl, hq,
-    show (4 : ℝ≥0∞) = ENNReal.ofReal 4 by norm_num]
-  have he : (83/10 : ℝ) = 4 * (78/100 + 79/100 + 505/1000) := by norm_num
-  rw [he, ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 4)]
-  exact mul_le_mul_right (hadd.trans (measure_mono him)) _
+    have hm := mem_image_of_mem g hx
+    refine ⟨g x,hm,dist_eq_zero.mp ?_⟩
+    have hh := hd _ (h (g x) hm).1 x hx
+    rw [(h _ hm).2,dist_self,mul_zero] at hh
+    exact le_antisymm hh dist_nonneg
+  apply (measure_mono hi).trans
+  have hu := hl.hausdorffMeasure_image_le (zero_le_one : 0 ≤ (1:ℝ))
+  rw [ENNReal.rpow_one, ENNReal.coe_nnreal_eq] at hu
+  exact hu
 
-private theorem curve_length_upper {f : ℝ → ℂ} {g : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
-    (hd : ∀ x y : ℝ, x ≤ y → dist (f x) (f y) ≤ g y-g x) :
-    lengthMeasure (f '' Icc a b) ≤ ENNReal.ofReal (g b-g a) := by
-  classical
-  let S := g '' Icc a b
-  let F (y : ℝ) : ℂ := if h : y ∈ S then f h.choose else 0
-  have he' (x : ℝ) (hx : x ∈ Icc a b) : F (g x) = f x := by
-    have hmem : g x ∈ S := mem_image_of_mem _ hx
-    dsimp only [F]
-    rw [dif_pos hmem]
-    have hEq : g hmem.choose = g x := hmem.choose_spec.2
-    apply dist_eq_zero.mp
-    rcases le_total hmem.choose x with h|h
-    · have hh := hd _ _ h
-      rw [hEq, sub_self] at hh
-      exact le_antisymm hh dist_nonneg
-    · have hh := hd _ _ h
-      rw [hEq, sub_self] at hh
-      rw [dist_comm]
-      exact le_antisymm hh dist_nonneg
-  have hLip : LipschitzOnWith 1 F S := LipschitzOnWith.of_dist_le_mul (by
-    rintro _ ⟨x,hx,rfl⟩ _ ⟨y,hy,rfl⟩
-    rw [he' x hx, he' y hy, NNReal.coe_one, one_mul, Real.dist_eq]
-    rcases le_total x y with h|h
-    · exact (hd x y h).trans (by simpa only [neg_sub] using neg_le_abs (g x - g y))
-    · rw [dist_comm]
-      exact (hd y x h).trans (le_abs_self _))
-  have hIm : f '' Icc a b ⊆ F '' S := by
-    rintro _ ⟨x,hx,rfl⟩
-    exact ⟨g x,mem_image_of_mem _ hx,he' x hx⟩
-  have hS : S ⊆ Icc (g a) (g b) := by
-    rintro _ ⟨x,hx,rfl⟩
-    exact ⟨by linarith [hd a x hx.1, (show 0 ≤ dist (f a) (f x) from dist_nonneg)],
-      by linarith [hd x b hx.2, (show 0 ≤ dist (f x) (f b) from dist_nonneg)]⟩
-  have hh := hLip.hausdorffMeasure_image_le (by norm_num : (0 : ℝ) ≤ 1)
-  have hm := measure_mono (μ := (Measure.hausdorffMeasure 1 : Measure ℝ)) hS
-  rw [hausdorffMeasure_real, Real.volume_Icc] at hm
-  have hle : lengthMeasure (F '' S) ≤ (Measure.hausdorffMeasure 1 : Measure ℝ) S := by simpa using hh
-  exact (measure_mono hIm).trans (hle.trans (by simpa only [hausdorffMeasure_real] using hm))
+lemma stretch_dist {a b : ℝ} (hb : 1 ≤ b) (x y : ℂ) :
+    dist (stretch a x) (stretch a y) ≤
+      (1 + |a-b|) * dist (stretch b x) (stretch b y) := by
+  rw [dist_eq_norm, dist_eq_norm, ← map_sub, ← map_sub]
+  let z := x-y
+  have hr : |z.re| ≤ ‖stretch b z‖ := by
+    apply le_trans _ (Complex.abs_re_le_norm (stretch b z))
+    rw [stretch_re, abs_mul, abs_of_pos (by linarith : 0 < b)]
+    exact le_mul_of_one_le_left (abs_nonneg _) hb
+  have he : stretch a z = stretch b z + (↑((a-b)*z.re) : ℂ) := by
+    apply Complex.ext <;> simp [stretch_re,stretch_im]; ring
+  calc
+    ‖stretch a z‖ = _ := congrArg norm he
+    _ ≤ _ := norm_add_le _ _
+    _ ≤ _ := by
+      rw [Complex.norm_real,Real.norm_eq_abs,abs_mul,add_mul,one_mul]
+      exact add_le_add_right (mul_le_mul_of_nonneg_left hr (abs_nonneg _)) _
 
-private def ellipseCurve (x : ℝ) : ℂ :=
-  ((ea * Real.cos x : ℝ) : ℂ) + (Real.sin x : ℂ) * Complex.I
+def ep (a : ℝ) : ℝ≥0∞ := lengthM (frontier (ellipse a 1))
 
-private def ellipseVelocity (x : ℝ) : ℂ :=
-  ((-ea * Real.sin x : ℝ) : ℂ) + (Real.cos x : ℂ) * Complex.I
+lemma ep_compare {a b : ℝ} (ha : 1 ≤ a) (hb : 1 ≤ b) :
+    ep a ≤ ENNReal.ofReal (1+|a-b|) * ep b := by
+  unfold ep
+  rw [ellipse_front (by linarith : 0 < a), ellipse_front (by linarith : 0 < b)]
+  exact length_compare _ _ _ (by positivity) (fun x _ y _ => stretch_dist hb x y)
 
-private theorem ellipseCurve_deriv (x : ℝ) : HasDerivAt ellipseCurve (ellipseVelocity x) x := by
-  have h₁ := Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt x ((Real.hasDerivAt_cos x).const_mul ea)
-  have h₂ := (Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt x (Real.hasDerivAt_sin x)).mul_const Complex.I
-  have he : Complex.ofRealCLM (ea * -Real.sin x) + Complex.ofRealCLM (Real.cos x) * Complex.I =
-      ellipseVelocity x := by
-    change ((ea * -Real.sin x : ℝ) : ℂ) + (Real.cos x : ℂ) * Complex.I = _
-    rw [show ea * -Real.sin x = -ea * Real.sin x by ring]
-    rfl
-  rw [← he]
-  exact h₁.add h₂
+end
 
-private theorem ellipse_perim_upper :
-    lengthMeasure (frontier (ellipse ea 1)) ≤ ENNReal.ofReal (427/50 : ℝ) := by
-  let k := Real.sqrt ((ea^2+1)/2)
-  have hk : 0 < k := by dsimp [k]; positivity
-  have hks : k^2 = (ea^2+1)/2 := Real.sq_sqrt (by positivity)
-  let c := (ea^2-1)/(8*k)
-  let g (x : ℝ) := k*x - c*Real.sin (2*x)
-  let g' (x : ℝ) := k - 2*c*Real.cos (2*x)
-  have hgd (x : ℝ) : HasDerivAt g (g' x) x := by
-    have hs := (Real.hasDerivAt_sin (2*x)).comp x ((hasDerivAt_id x).const_mul 2)
-    have he : k * 1 - c * (Real.cos (2*x) * (2*1)) = g' x := by dsimp [g']; ring
-    rw [← he]
-    exact ((hasDerivAt_id x).const_mul k).sub (hs.const_mul c)
-  have hm (x : ℝ) : ‖ellipseVelocity x‖ ≤ g' x := by
-    let n := ‖ellipseVelocity x‖
-    have hns : n^2 = (ea^2+1)/2 - (ea^2-1)/2*Real.cos (2*x) := by
-      dsimp [n]
-      rw [normSq_coords]
-      simp only [ellipseVelocity, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
-        Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
-        mul_zero, zero_mul, mul_one, add_zero, zero_add, sub_zero, Real.cos_two_mul]
-      nlinarith [Real.sin_sq_add_cos_sq x, congrArg (fun t : ℝ => ea^2*t) (Real.sin_sq_add_cos_sq x)]
-    have he : 2*k*g' x = k^2+n^2 := by
-      dsimp [g',c]
-      rw [hns, ← hks]
-      field_simp
+/-! ## A majorant of the speed at aspect ratio √3 -/
+
+section
+open MeasureTheory Real
+open scoped ENNReal NNReal Pointwise
+
+open Metric
+
+def loop (x : ℝ) : ℂ := ((√3*cos x : ℝ) : ℂ) + (sin x : ℂ) * Complex.I
+def tangent (x : ℝ) : ℂ := ((√3*(-sin x) : ℝ) : ℂ) + (cos x : ℂ) * Complex.I
+def clock (x : ℝ) : ℝ := √2 * (x - sin (2*x)/8)
+def speed (x : ℝ) : ℝ := √2 * (1 - cos (2*x)/4)
+
+lemma loop_hasDeriv (x : ℝ) : HasDerivAt loop (tangent x) x :=
+  ((Real.hasDerivAt_cos x).const_mul (√3)).ofReal_comp.add
+    ((Real.hasDerivAt_sin x).ofReal_comp.mul_const Complex.I)
+
+lemma clock_hasDeriv (x : ℝ) : HasDerivAt clock (speed x) x := by
+  have h := ((hasDerivAt_id' x).sub
+    (((hasDerivAt_id' x).const_mul 2).sin.div_const 8)).const_mul (√2)
+  unfold speed
+  rw [show cos (2*x) * (2*1) / 8 = cos (2*x) / 4 by ring] at h
+  exact h
+
+/-- Along the ellipse with axes √3 and 1, the squared speed is 2 − cos(2x).
+Use the tangent majorant to the square root at 2. -/
+lemma tangent_le (x : ℝ) : ‖tangent x‖ ≤ speed x := by
+  have ht : ‖tangent x‖^2 = 2 - cos (2*x) := by
+    rw [coord_sq]
+    simp only [tangent, Complex.add_re, Complex.add_im, Complex.mul_I_re, Complex.mul_I_im,
+      Complex.ofReal_im, Complex.ofReal_re, neg_zero, add_zero, zero_add, mul_pow,
+      three_sq, neg_sq, Real.cos_two_mul]
+    linarith [Real.sin_sq_add_cos_sq x]
+  have hp : 0 ≤ speed x := mul_nonneg (sqrt_nonneg _) (by linarith [Real.cos_le_one (2*x)])
+  apply le_of_sq_le_sq _ hp
+  rw [ht, speed, mul_pow, Real.sq_sqrt (by norm_num)]
+  nlinarith [sq_nonneg (cos (2*x))]
+
+lemma clock_diff {x y : ℝ} (h : x ≤ y) : ‖loop y - loop x‖ ≤ clock y - clock x := by
+  have hf (t : ℝ) : HasDerivAt (fun s => loop s - loop x) (tangent t) t :=
+    (loop_hasDeriv t).sub_const _
+  have hg (t : ℝ) : HasDerivAt (fun s => clock s - clock x) (speed t) t :=
+    (clock_hasDeriv t).sub_const _
+  exact image_norm_le_of_norm_deriv_right_le_deriv_boundary
+    (fun t _ => (hf t).continuousAt.continuousWithinAt)
+    (fun t _ => (hf t).hasDerivWithinAt) (by simp) hg
+    (fun t _ => tangent_le t) (right_mem_Icc.mpr h)
+
+lemma loop_cover : frontier (ellipse (√3) 1) ⊆ loop '' Icc (-π) π := by
+  rw [ellipse_front (by positivity)]
+  rintro _ ⟨z,hz,rfl⟩
+  rw [mem_sphere,dist_zero_right] at hz
+  have hr := Complex.norm_mul_cos_arg z
+  have hi := Complex.norm_mul_sin_arg z
+  rw [hz,one_mul] at hr hi
+  refine ⟨z.arg, ⟨(Complex.neg_pi_lt_arg _).le, Complex.arg_le_pi _⟩, ?_⟩
+  apply Complex.ext <;> simp [loop,hr,hi,stretch_re,stretch_im]
+
+theorem ep_upper : ep (√3) ≤ ENNReal.ofReal (2*π*√2) := by
+  have hl (x y : ℝ) (h : x ≤ y) : dist (loop x) (loop y) ≤ dist (clock x) (clock y) := by
+    rw [dist_comm, dist_comm (clock x), dist_eq_norm, Real.dist_eq]
+    exact (clock_diff h).trans (le_abs_self _)
+  have hc := length_compare (Icc (-π) π) loop clock zero_le_one (by
+    intro x _ y _
+    rw [one_mul]
+    rcases le_total x y with he|he
+    · exact hl x y he
+    · rw [dist_comm, dist_comm (clock x)]
+      exact hl y x he)
+  rw [ENNReal.ofReal_one, one_mul, hausdorffMeasure_real] at hc
+  have hm : Monotone clock := fun x y h =>
+    sub_nonneg.mp ((norm_nonneg _).trans (clock_diff h))
+  refine (measure_mono loop_cover).trans (hc.trans ((measure_mono
+    (hm.image_Icc_subset (a := -π) (b := π))).trans ?_))
+  rw [Real.volume_Icc]
+  apply ENNReal.ofReal_le_ofReal
+  simp only [clock, mul_neg, Real.sin_neg, Real.sin_two_pi]
+  exact le_of_eq (by ring)
+
+end
+
+/-! ## Projection bound and continuity -/
+
+section
+open MeasureTheory Real
+open scoped ENNReal NNReal Pointwise
+
+open Metric
+
+def halfRim (i : Bool) : Set ℂ :=
+  frontier (ellipse 4 1) ∩ {z | 0 < sgn i * z.im}
+
+lemma half_length (i : Bool) : ENNReal.ofReal 8 ≤ lengthM (halfRim i) := by
+  have hs : Ioo (-4:ℝ) 4 ⊆ Complex.re '' halfRim i := by
+    rintro x ⟨hl,hr⟩
+    have h : 0 < 1 - (x/4)^2 := by nlinarith
+    let z : ℂ := ⟨x/4, sgn i * √(1-(x/4)^2)⟩
+    refine ⟨stretch 4 z, ⟨?_,?_⟩, ?_⟩
+    · rw [ellipse_front (by norm_num)]
+      refine ⟨z,?_,rfl⟩
+      rw [mem_sphere, dist_zero_right, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one, coord_sq]
+      dsimp only [z]
+      rw [mul_pow, Real.sq_sqrt h.le, pow_two (sgn i), same]
       ring
-    change n ≤ g' x
-    apply le_of_mul_le_mul_left _ (show 0 < 2*k by positivity)
-    rw [he]
-    nlinarith [sq_nonneg (n-k)]
-  have hdist (a b : ℝ) (hab : a ≤ b) : dist (ellipseCurve a) (ellipseCurve b) ≤ g b-g a := by
-    have hv : Continuous ellipseVelocity := by unfold ellipseVelocity; fun_prop
-    have hg : Continuous g' := by dsimp [g']; fun_prop
-    have h₁ := intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun x _ => ellipseCurve_deriv x) (hv.intervalIntegrable a b)
-    have h₂ := intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun x _ => hgd x) (hg.intervalIntegrable a b)
-    rw [dist_comm, dist_eq_norm, ← h₁, ← h₂]
-    exact (intervalIntegral.norm_integral_le_integral_norm hab).trans
-      (intervalIntegral.integral_mono_on hab (hv.norm.intervalIntegrable a b) (hg.intervalIntegrable a b) (fun x _ => hm x))
-  have hf : frontier (ellipse ea 1) ⊆ ellipseCurve '' Icc (-Real.pi) Real.pi := by
-    rw [ellipse_frontier]
-    rintro _ ⟨z,hz,rfl⟩
-    have hn : ‖z‖ = 1 := by simpa using hz
-    have hz₀ : z ≠ 0 := by intro he; simp [he] at hn
-    refine ⟨z.arg, ⟨(Complex.arg_mem_Ioc z).1.le, (Complex.arg_mem_Ioc z).2⟩, ?_⟩
-    apply Complex.ext <;> simp [ellipseCurve, axisScale, Complex.mul_re, Complex.mul_im,
-      Complex.cos_arg hz₀, Complex.sin_arg, hn]
-  have hu := curve_length_upper (a := -Real.pi) (b := Real.pi) (by linarith [Real.pi_pos]) hdist
-  have he : g Real.pi - g (-Real.pi) = 2*Real.pi*k := by
-    have hn : Real.sin (2*(-Real.pi)) = 0 := by rw [show 2*(-Real.pi) = -(2*Real.pi) by ring, Real.sin_neg, Real.sin_two_pi, neg_zero]
-    simp [g, Real.sin_two_pi, hn]
-    ring
-  have hkb : k ≤ (1359/1000 : ℝ) := by
-    apply (sq_le_sq₀ hk.le (by norm_num)).mp
-    rw [hks]
-    norm_num [ea]
-  have hπ : Real.pi ≤ (31416/10000 : ℝ) := by linarith [Real.pi_lt_d20]
-  have hb : 2*Real.pi*k ≤ (427/50 : ℝ) := by
-    have hh := mul_le_mul hπ hkb hk.le (by norm_num : (0 : ℝ) ≤ 31416/10000)
-    nlinarith
-  apply (measure_mono hf).trans
-  rw [he] at hu
-  exact hu.trans (ENNReal.ofReal_le_ofReal hb)
+    · change 0 < sgn i * (sgn i * √(1-(x/4)^2))
+      rw [← mul_assoc, same,one_mul]
+      exact Real.sqrt_pos.mpr h
+    · rw [stretch_re]
+      dsimp [z]; ring
+  have hr : LipschitzWith 1 Complex.re := by
+    apply LipschitzWith.of_dist_le_mul
+    intro z w
+    simpa only [NNReal.coe_one,one_mul,dist_eq_norm,Real.norm_eq_abs,Complex.sub_re]
+      using Complex.abs_re_le_norm (z-w)
+  have hu := hr.hausdorffMeasure_image_le (zero_le_one : 0 ≤ (1:ℝ)) (halfRim i)
+  rw [hausdorffMeasure_real, ENNReal.coe_one, ENNReal.rpow_one, one_mul] at hu
+  have hh := (measure_mono hs).trans hu
+  rw [Real.volume_Ioo, show (4:ℝ)-(-4) = 8 by norm_num] at hh
+  exact hh
 
-private theorem ellipse_perim_bounds :
-    ENNReal.ofReal (83/10 : ℝ) ≤ Measure.hausdorffMeasure 1 (frontier (ellipse ea 1)) ∧
-      Measure.hausdorffMeasure 1 (frontier (ellipse ea 1)) ≤ ENNReal.ofReal (427/50 : ℝ) :=
-  ⟨ellipse_perim_lower,ellipse_perim_upper⟩
+theorem ep_lower : ENNReal.ofReal 16 ≤ ep 4 := by
+  have hd : Disjoint (halfRim true) (halfRim false) := by
+    rw [disjoint_left]
+    rintro z ⟨_,hp⟩ ⟨_,hn⟩
+    simp [sgn] at hp hn
+    linarith
+  have hm : MeasurableSet (halfRim false) := isClosed_frontier.measurableSet.inter
+    (isOpen_lt continuous_const (Complex.continuous_im.const_mul (sgn false))).measurableSet
+  have hs : halfRim true ∪ halfRim false ⊆ frontier (ellipse 4 1) :=
+    union_subset inter_subset_left inter_subset_left
+  change _ ≤ lengthM _
+  refine le_trans ?_ (measure_mono hs)
+  rw [measure_union hd hm,show (16:ℝ) = 8+8 by norm_num,
+    ENNReal.ofReal_add (by norm_num) (by norm_num)]
+  exact add_le_add (half_length true) (half_length false)
 
-private theorem clipped_area_pos {t : ℝ} (ht : t ∈ Icc (1/2 : ℝ) (3/4)) :
-    0 < clippedArea t := by
-  have h := (sq_le_sq₀ (show 0 ≤ 1-t by linarith [ht.2]) (by norm_num : (0:ℝ) ≤ 1/2)).2
-    (by linarith [ht.1] : 1-t ≤ 1/2)
-  unfold clippedArea
-  nlinarith
+def P (a : ℝ) : ℝ := (ep a).toReal
 
-private theorem matching_clipped :
-    ∃ C : Set ℂ, ∃ r : ℝ, 0 < r ∧ IsConvexRegion C ∧
-      Metric.ball 0 r ⊆ C ∧ C ⊆ Metric.closedBall 0 (5 * r / 4) ∧
-      volume (ellipse ea 1) = volume C ∧
-      Measure.hausdorffMeasure 1 (frontier (ellipse ea 1)) =
-        Measure.hausdorffMeasure 1 (frontier C) := by
-  let M := Measure.hausdorffMeasure 1 (frontier (ellipse ea 1))
-  let p := M.toReal
-  let A := Real.pi * ea
-  have hA : 0 < A := mul_pos Real.pi_pos (by norm_num [ea])
-  have hM : M ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top ellipse_perim_bounds.2
-  have hp₀ : (83/10 : ℝ) ≤ p := by
-    simpa only [p, ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 83/10)] using ENNReal.toReal_mono hM ellipse_perim_bounds.1
-  have hp₁ : p ≤ (427/50 : ℝ) := by
-    simpa only [p, M, ENNReal.toReal_ofReal (by norm_num : (0 : ℝ) ≤ 427/50)] using ENNReal.toReal_mono ENNReal.ofReal_ne_top ellipse_perim_bounds.2
-  have has₀ := (sq_le_sq₀ (by norm_num : (0 : ℝ) ≤ 83/10) (by linarith : 0 ≤ p)).2 hp₀
-  have has₁ := (sq_le_sq₀ (by linarith : 0 ≤ p) (by norm_num : (0 : ℝ) ≤ 427/50)).2 hp₁
-  let f (t : ℝ) := (clippedPerim t)^2 / clippedArea t
-  have hf : ContinuousOn f (Icc (1/2 : ℝ) (3/4)) := by
-    apply (by unfold clippedPerim; fun_prop : Continuous fun t => (clippedPerim t)^2).continuousOn.div
-      (by unfold clippedArea; fun_prop)
-    exact fun t ht => (clipped_area_pos ht).ne'
-  have sqrtlo : (14142/10000 : ℝ) < Real.sqrt 2 := by
-    apply (sq_lt_sq₀ (by norm_num) (by positivity)).mp
-    rw [Real.sq_sqrt (by norm_num)]
+lemma ep_bdd {a : ℝ} (ha : 1 ≤ a) :
+    ep a ≤ ENNReal.ofReal ((1+|a-√3|)*(2*π*√2)) := by
+  rw [ENNReal.ofReal_mul (by positivity)]
+  exact (ep_compare ha (by linarith [three_lo] : 1 ≤ √3)).trans (mul_le_mul_right ep_upper _)
+
+lemma ep_finite {a : ℝ} (ha : 1 ≤ a) : ep a ≠ ∞ :=
+  ne_top_of_le_ne_top ENNReal.ofReal_ne_top (ep_bdd ha)
+
+lemma P_le {a b : ℝ} (ha : a ∈ Icc (√3) 4) (hb : b ∈ Icc (√3) 4) :
+    P a - P b ≤ 10*π*√2 * |a-b| := by
+  have ha' : 1 ≤ a := by linarith [ha.1, three_lo]
+  have hb' : 1 ≤ b := by linarith [hb.1, three_lo]
+  have h := ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (ep_finite hb'))
+    (ep_compare ha' hb')
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at h
+  have hl := ENNReal.toReal_mono ENNReal.ofReal_ne_top (ep_bdd hb')
+  rw [ENNReal.toReal_ofReal (by positivity)] at hl
+  have hu : (ep b).toReal ≤ 10*π*√2 := by
+    apply hl.trans
+    have he : 1+|b-√3| ≤ 5 := by rw [abs_of_nonneg (sub_nonneg.mpr hb.1)]; linarith [hb.2,three_lo]
+    linarith [mul_le_mul_of_nonneg_right he (show 0 ≤ 2*π*√2 by positivity)]
+  unfold P
+  linarith [mul_le_mul_of_nonneg_right hu (abs_nonneg (a-b))]
+
+theorem P_cont : ContinuousOn P (Icc (√3) 4) := by
+  let K : ℝ≥0 := ⟨10*π*√2,by positivity⟩
+  apply LipschitzOnWith.continuousOn (K := K)
+  apply LipschitzOnWith.of_dist_le_mul
+  intro a ha b hb
+  rw [Real.dist_eq,Real.dist_eq]
+  have h := P_le hb ha
+  rw [abs_sub_comm b a] at h
+  exact abs_le.mpr ⟨by change -(10*π*√2*|a-b|) ≤ _; linarith, P_le ha hb⟩
+
+end
+
+/-! ## Matching the shapes -/
+
+section
+open MeasureTheory Real
+open scoped ENNReal NNReal Pointwise
+
+lemma bp_low : 7624/1000 ≤ boxP := by
+  have hr : 1414/1000 ≤ √2 := by
+    rw [Real.le_sqrt (by norm_num) (by norm_num)]
     norm_num
-  have sqrthi : Real.sqrt 2 < (14143/10000 : ℝ) := by
-    apply (sq_lt_sq₀ (by positivity) (by norm_num)).mp
-    rw [Real.sq_sqrt (by norm_num)]
-    norm_num
-  have hlo : f (1/2) ≤ p^2/A := by
-    apply (le_div_iff₀ hA).2
-    have hf₀ : f (1/2) ≤ (1333/100 : ℝ) := by
-      unfold f clippedArea clippedPerim
-      apply (div_le_iff₀ (by norm_num)).2
-      have he := (sq_le_sq₀ (show 0 ≤ 8*(1/2) + 4*Real.sqrt 2*(1-1/2) by positivity)
-        (by norm_num : (0 : ℝ) ≤ 68286/10000)).2 (by linarith : 8*(1/2) + 4*Real.sqrt 2*(1-1/2) ≤ 68286/10000)
-      nlinarith
-    have hAf := mul_le_mul_of_nonneg_right hf₀ hA.le
-    have hπ : Real.pi < 31416/10000 := by linarith [Real.pi_lt_d20]
-    dsimp [A, ea] at *
-    nlinarith
-  have hhi : p^2/A ≤ f (3/4) := by
-    apply (div_le_iff₀ hA).2
-    have hf₁ : (1418/100 : ℝ) ≤ f (3/4) := by
-      unfold f clippedArea clippedPerim
-      apply (le_div_iff₀ (by norm_num)).2
-      have he := (sq_le_sq₀ (by norm_num : (0 : ℝ) ≤ 74142/10000)
-        (show 0 ≤ 8*(3/4) + 4*Real.sqrt 2*(1-3/4) by positivity)).2
-        (by linarith : (74142/10000 : ℝ) ≤ 8*(3/4) + 4*Real.sqrt 2*(1-3/4))
-      nlinarith
-    have hAf := mul_le_mul_of_nonneg_right hf₁ hA.le
-    have hπ : (31415/10000 : ℝ) < Real.pi := by linarith [Real.pi_gt_d20]
-    dsimp [A, ea] at *
-    nlinarith
-  obtain ⟨t, ht, hratio⟩ := intermediate_value_Icc (by norm_num : (1/2 : ℝ) ≤ 3/4) hf
-    (show p^2/A ∈ Icc (f (1/2)) (f (3/4)) from ⟨hlo,hhi⟩)
-  have haft := clipped_area_pos ht
-  have hpt : 0 ≤ clippedPerim t := by
-    unfold clippedPerim
-    exact add_nonneg (by linarith [ht.1]) (mul_nonneg (by positivity) (by linarith [ht.2]))
-  let r := Real.sqrt (A / clippedArea t)
-  have hr : 0 < r := Real.sqrt_pos.2 (div_pos hA haft)
-  have hrs : r^2 * clippedArea t = A := by
-    dsimp [r]
-    rw [Real.sq_sqrt (by positivity), div_mul_cancel₀ _ haft.ne']
-  have hrp : r * clippedPerim t = p := by
-    have he : (r * clippedPerim t)^2 = p^2 := by
-      have ht' : clippedPerim t ^ 2 = (p ^ 2 / A) * clippedArea t :=
-        (div_eq_iff haft.ne').mp hratio
-      rw [mul_pow, ht']
-      calc
-        r ^ 2 * (p ^ 2 / A * clippedArea t) = (r ^ 2 * clippedArea t) * (p ^ 2 / A) := by ring
-        _ = p ^ 2 := by rw [hrs]; field_simp
-    exact le_antisymm ((sq_le_sq₀ (by positivity) (by linarith)).mp he.le)
-      ((sq_le_sq₀ (by linarith) (by positivity)).mp he.ge)
-  let C : Set ℂ := r • clipped t
-  have hcompact : IsCompact (clipped t) :=
-    (isCompact_closedBall (0 : ℂ) (5/4)).of_isClosed_subset (clipped_closed _) (clipped_outer ht.2)
-  have hin : Metric.ball 0 r ⊆ C := by
-    intro z hz
-    refine ⟨r⁻¹ • z, clipped_inner ht.1 ?_, ?_⟩
-    · rw [Metric.mem_ball, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-      exact (inv_mul_lt_one₀ hr).2 (by simpa using hz)
-    · change r • (r⁻¹ • z) = z
-      rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
-  have hout : C ⊆ Metric.closedBall 0 (5*r/4) := by
-    rintro _ ⟨z, hz, rfl⟩
-    have h := clipped_outer ht.2 hz
-    rw [Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_of_pos hr]
-    have hn : ‖z‖ ≤ 5/4 := by simpa using h
-    nlinarith [mul_le_mul_of_nonneg_left hn hr.le]
-  refine ⟨C, r, hr, ⟨hcompact.smul _, (clipped_convex t).smul r, ?_⟩, hin, hout, ?_, ?_⟩
-  · exact ⟨0, interior_maximal hin Metric.isOpen_ball (Metric.mem_ball_self hr)⟩
-  · rw [ellipse_volume, Measure.addHaar_smul_of_nonneg volume hr.le, clipped_volume ht,
-      Complex.finrank_real_complex, ← ENNReal.ofReal_mul (sq_nonneg _), hrs]
-  · have hfront : frontier C = r • frontier (clipped t) :=
-      ((Homeomorph.smul (Units.mk0 r hr.ne') : ℂ ≃ₜ ℂ).image_frontier (clipped t)).symm
-    rw [hfront, Measure.hausdorffMeasure_smul₀ (by norm_num : (0 : ℝ) ≤ 1) hr.ne', NNReal.rpow_one,
-      ENNReal.smul_def, ← ENNReal.ofReal_coe_nnreal, coe_nnnorm, Real.norm_eq_abs, abs_of_pos hr, clipped_perimeter ht]
-    change M = ENNReal.ofReal r * ENNReal.ofReal (clippedPerim t)
-    rw [← ENNReal.ofReal_mul hr.le, hrp]
-    exact (ENNReal.ofReal_toReal hM).symm
+  unfold boxP
+  linarith
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_346563.main) := by
+lemma bp_high : boxP ≤ 8 := by
+  have hr : √2 ≤ 2 := by rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  unfold boxP
+  linarith
+
+lemma left_bound : boxA * (P (√3))^2 ≤ boxP^2 * (√3 * π) := by
+  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top ep_upper
+  rw [ENNReal.toReal_ofReal (by positivity)] at h
+  have hl : (P (√3))^2 ≤ (2*π*√2)^2 :=
+    pow_le_pow_left₀ ENNReal.toReal_nonneg h 2
+  have hb : (7624/1000 : ℝ)^2 ≤ boxP^2 := pow_le_pow_left₀ (by norm_num) bp_low 2
+  have hu : 32*π ≤ boxP^2*√3 := by
+    have hh := mul_le_mul hb three_lo (by norm_num) (sq_nonneg boxP)
+    linarith [Real.pi_lt_d4]
+  calc
+    _ ≤ 4 * (2*π*√2)^2 := mul_le_mul box_area.2.2 hl (sq_nonneg _) (by norm_num)
+    _ = (32*π)*π := by rw [mul_pow, Real.sq_sqrt (by norm_num)]; ring
+    _ ≤ _ := by rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hu pi_pos.le
+
+lemma right_bound : boxP^2 * (4*π) ≤ boxA * (P 4)^2 := by
+  have h := ENNReal.toReal_mono (ep_finite (by norm_num : (1:ℝ) ≤ 4)) ep_lower
+  rw [ENNReal.toReal_ofReal (by norm_num)] at h
+  have hp : (16:ℝ)^2 ≤ (P 4)^2 := pow_le_pow_left₀ (by norm_num) h 2
+  have hb := pow_le_pow_left₀ (by linarith [bp_low] : 0 ≤ boxP) bp_high 2
+  calc
+    _ ≤ 8^2 * (4*π) := mul_le_mul_of_nonneg_right hb (by positivity)
+    _ = π * 16^2 := by ring
+    _ ≤ _ := mul_le_mul box_area.2.1 hp (by norm_num) (pi_pos.le.trans box_area.2.1)
+
+/-- Interpolate the scale-invariant ratio, then set the scale by area. -/
+theorem match_shape : ∃ a b : ℝ, √3 ≤ a ∧ a ≤ 4 ∧ 0 < b ∧
+    b^2 * (a * π) = boxA ∧ b*P a = boxP := by
+  let f := fun a : ℝ => boxA * (P a)^2 - boxP^2 * (a * π)
+  have hc : ContinuousOn f (Icc (√3) 4) :=
+    (continuousOn_const.mul (P_cont.pow 2)).sub
+      (continuousOn_const.mul (continuousOn_id.mul continuousOn_const))
+  obtain ⟨a,ha,he⟩ := intermediate_value_Icc (by linarith [three_hi] : √3 ≤ 4)
+    hc (show 0 ∈ Icc (f (√3)) (f 4) from
+      ⟨sub_nonpos.mpr left_bound,sub_nonneg.mpr right_bound⟩)
+  have hpos : 0 < a := by linarith [ha.1,three_lo]
+  have hA := pi_pos.trans_le box_area.2.1
+  let b := √(boxA/(a*π))
+  have hb : 0 < b := by unfold b; positivity
+  have hb' : b^2 * (a*π) = boxA := by
+    unfold b
+    rw [Real.sq_sqrt (by positivity), div_mul_cancel₀ _ (by positivity)]
+  refine ⟨a,b,ha.1,ha.2,hb,hb',?_⟩
+  have hp : 0 ≤ P a := ENNReal.toReal_nonneg
+  apply (sq_eq_sq₀ (by positivity) (by linarith [bp_low] : 0 ≤ boxP)).mp
+  apply mul_right_cancel₀ (by positivity : a*π ≠ 0)
+  unfold f at he
+  rw [mul_pow,mul_right_comm (b^2),hb']
+  exact sub_eq_zero.mp he
+
+end
+
+/-! ## Scaling the areas, perimeters and contacts together -/
+
+section
+open MeasureTheory Real
+open scoped ENNReal NNReal Pointwise
+
+lemma dilate_copy (C : Set ℂ) (b : ℝ) (u v : ℂ) :
+    copy (b • C) u (b • v) = b • copy C u v := by
+  unfold copy
+  rw [← image_smul, ← image_smul, image_image, image_image]
+  congr 1
+  funext z
+  rw [smul_add, mul_smul_comm]
+
+lemma dilate_disjoint {b : ℝ} (hb : 0 < b) {S T : Set ℂ}
+    (h : Disjoint (interior S) (interior T)) :
+    Disjoint (interior (b • S)) (interior (b • T)) := by
+  let f : ℂ ≃ₜ ℂ := Homeomorph.smulOfNeZero b hb.ne'
+  change Disjoint (interior (f '' S)) (interior (f '' T))
+  rw [← f.image_interior, ← f.image_interior, disjoint_image_iff f.injective]
+  exact h
+
+lemma dilate_kisses {b : ℝ} (hb : 0 < b) {C : Set ℂ} {n : ℕ}
+    (hc : Kisses C n) : Kisses (b • C) n := by
+  obtain ⟨u,v,hu,ht,hd,hp⟩ := hc
+  refine ⟨u,fun i => b • v i,hu,?_,?_,?_⟩
+  · intro i
+    rw [dilate_copy]
+    obtain ⟨z,hz,hz'⟩ := ht i
+    exact ⟨b • z, mem_smul_set.mpr ⟨z,hz,rfl⟩, mem_smul_set.mpr ⟨z,hz',rfl⟩⟩
+  · intro i
+    rw [dilate_copy]
+    exact dilate_disjoint hb (hd i)
+  · intro i j hij
+    rw [dilate_copy, dilate_copy]
+    exact dilate_disjoint hb (hp hij)
+
+lemma dilate_ellipse (a : ℝ) {b : ℝ} (hb : 0 < b) :
+    ellipse (b*a) b = b • ellipse a 1 := by
+  ext z
+  rw [mem_smul_set_iff_inv_smul_mem₀ hb.ne']
+  simp only [ellipse,mem_ofPred_eq,Complex.smul_re,Complex.smul_im,smul_eq_mul,inv_one,one_mul,
+    div_eq_inv_mul,mul_inv_rev, mul_assoc]
+
+lemma dilate_length {b : ℝ} (hb : 0 < b) (C : Set ℂ) :
+    lengthM (frontier (b • C)) = ENNReal.ofReal b * lengthM (frontier C) := by
+  let f : ℂ ≃ₜ ℂ := Homeomorph.smulOfNeZero b hb.ne'
+  change lengthM (frontier (f '' C)) = _
+  have e : ⇑f = ⇑(AffineMap.homothety (0:ℂ) b) := by
+    funext z
+    simp [f, Homeomorph.smulOfNeZero_apply, AffineMap.homothety_apply]
+  rw [← f.image_frontier,e]
+  have h := hausdorffMeasure_homothety_image (zero_le_one : 0 ≤ (1:ℝ)) (0:ℂ)
+    hb.ne' (frontier C)
+  rw [NNReal.rpow_one, ENNReal.smul_def, ENNReal.coe_nnreal_eq,
+    coe_nnnorm,Real.norm_eq_abs, abs_of_pos hb] at h
+  exact h
+
+theorem counterexample : ¬ (type_of% @OMA.S_mo_346563.main) := by
   intro h
-  obtain ⟨C, r, hr, hC, hin, hout, hA, hP⟩ := matching_clipped
-  exact no_eight_of_balls hr hin hout
-    (h C hC (41 / 25) 1 (by norm_num) (by norm_num) hA hP 8 eight_ellipse)
+  obtain ⟨a,b,ha,hu,hb,he,hp⟩ := match_shape
+  have ha' : 1 ≤ a := by linarith [three_lo]
+  have ha0 : 0 < a := by linarith
+  have hv : volume (ellipse (b*a) b) = volume box := by
+    rw [dilate_ellipse _ hb, Measure.addHaar_smul_of_nonneg _ hb.le,
+      Complex.finrank_real_complex,ellipse_area ha0,
+      ← ENNReal.ofReal_mul (sq_nonneg b),he,box_area.1]
+  have hl : lengthM (frontier (ellipse (b*a) b)) = lengthM (frontier box) := by
+    rw [dilate_ellipse _ hb, dilate_length hb, box_length]
+    change ENNReal.ofReal b * ep a = _
+    rw [← hp, ENNReal.ofReal_mul hb.le, P, ENNReal.ofReal_toReal (ep_finite ha')]
+  apply box_no_eight
+  apply h box box_region (b*a) b (by positivity) hb hv hl 8
+  rw [dilate_ellipse _ hb]
+  exact dilate_kisses hb (ellipse_eight ha hu)
+
+end
+
+end
+end EightContacts
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_346563.main) :=
+  EightContacts.counterexample

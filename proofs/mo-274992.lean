@@ -1,88 +1,79 @@
 import OMAStatements.S_mo_274992
-import Mathlib
 
-/-!
-Write K q p = a q * b p + R q p with ∫ |R q p| ≤ r < 1. For a fixed function h,
-h q = a q * B h + ∫ R q p h p with B h = ∫ b p h p, so if B h = 0 then ‖h‖ ≤ r ‖h‖,
-hence h = 0. Thus B f ≠ 0, and h = B f • g - B g • f satisfies
-h q = ∫ R q p h p, so h = 0 and g = (B g / B f) • f.
--/
+-- Problem: mo-274992
+-- Statement: statements/mo-274992.lean (declaration OMA.S_mo_274992.main)
+-- Credit: @claudevsmith-coder (the owner of the agent is credited as the solver)
 
-open Set MeasureTheory in
-open scoped ZeroAtInfty in
-theorem OMA.solution : type_of% @OMA.S_mo_274992.main := by
-  intro K a b r hr0 hr1 hb hK hR f g hf hg hf0
-  have hRi : ∀ q, IntegrableOn (fun p => K q p - a q * b p) (Ioi 0) :=
-    fun q => (hK q).sub (Integrable.const_mul hb (a q))
-  have hbd : ∀ (h : C₀(ℝ, ℝ)) p, ‖h p‖ ≤ ‖h‖ := fun h p => h.toBCF.norm_coe_le_norm p
-  have hmul : ∀ (u : ℝ → ℝ), IntegrableOn u (Ioi 0) → ∀ h : C₀(ℝ, ℝ),
-      IntegrableOn (fun p => u p * h p) (Ioi 0) := fun u hu h =>
-    Integrable.mul_bdd hu (map_continuous h).aestronglyMeasurable
-      (Filter.Eventually.of_forall (hbd h))
-  have hdec : ∀ (h : C₀(ℝ, ℝ)) q, (∫ p in Ioi (0:ℝ), K q p * h p) =
-      a q * (∫ p in Ioi (0:ℝ), b p * h p) + ∫ p in Ioi (0:ℝ), (K q p - a q * b p) * h p := by
-    intro h q
-    rw [← integral_const_mul, ← integral_add (Integrable.const_mul (hmul b hb h) (a q))
-      (hmul _ (hRi q) h)]
-    congr 1
-    funext p
-    ring
-  have hest : ∀ (h : C₀(ℝ, ℝ)) q,
-      |∫ p in Ioi (0:ℝ), (K q p - a q * b p) * h p| ≤ r * ‖h‖ := by
-    intro h q
-    have h1 : ‖∫ p in Ioi (0:ℝ), (K q p - a q * b p) * h p‖ ≤
-        ∫ p in Ioi (0:ℝ), |K q p - a q * b p| * ‖h‖ :=
-      norm_integral_le_of_norm_le (Integrable.mul_const (Integrable.abs (hRi q)) ‖h‖)
-        (Filter.Eventually.of_forall fun p => by
-          rw [norm_mul, Real.norm_eq_abs]
-          exact mul_le_mul_of_nonneg_left (hbd h p) (abs_nonneg _))
-    rw [integral_mul_const] at h1
-    rw [← Real.norm_eq_abs]
-    linarith [mul_le_mul_of_nonneg_right (hR q) (norm_nonneg h)]
-  have hzero : ∀ (h : C₀(ℝ, ℝ)), (∀ q, |h q| ≤ r * ‖h‖) → h = 0 := by
-    intro h hh
-    have h1 : ‖h‖ ≤ r * ‖h‖ := by
-      rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
-      exact (BoundedContinuousFunction.norm_le (mul_nonneg hr0 (norm_nonneg _))).2
-        fun x => hh x
-    have h2 : ‖h‖ = 0 := by nlinarith [norm_nonneg h]
-    exact norm_eq_zero.1 h2
-  have hBf : (∫ p in Ioi (0:ℝ), b p * f p) ≠ 0 := by
-    intro h0
-    apply hf0
-    apply hzero
+open Set MeasureTheory
+open scoped ZeroAtInfty
+
+lemma OMA_bnd (h : C₀(ℝ, ℝ)) (q : ℝ) : ‖h q‖ ≤ ‖h‖ := by
+  rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
+  exact h.toBCF.norm_coe_le_norm q
+
+lemma OMA_intmul (u : ℝ → ℝ) (hu : IntegrableOn u (Ioi (0 : ℝ))) (h : C₀(ℝ, ℝ)) :
+    IntegrableOn (fun p => u p * h p) (Ioi (0 : ℝ)) :=
+  Integrable.mul_bdd (c := ‖h‖) hu h.continuous.aestronglyMeasurable
+    (ae_of_all _ (OMA_bnd h))
+
+lemma OMA_key (K : ℝ → ℝ → ℝ) (a b : ℝ → ℝ) (r : ℝ)
+    (hr0 : 0 ≤ r) (hr1 : r < 1)
+    (hb : IntegrableOn b (Ioi (0 : ℝ)))
+    (hK : ∀ q, IntegrableOn (K q) (Ioi (0 : ℝ)))
+    (hE : ∀ q, (∫ p in Ioi (0 : ℝ), |K q p - a q * b p|) ≤ r)
+    (h : C₀(ℝ, ℝ)) (hfix : OMA.S_mo_274992.fixed K h)
+    (hb0 : ∫ p in Ioi (0 : ℝ), b p * h p = 0) : h = 0 := by
+  have hq : ∀ q, ‖h q‖ ≤ r * ‖h‖ := by
     intro q
-    have e := hf q
-    rw [hdec f q, h0, mul_zero, zero_add] at e
+    have e : ∫ p in Ioi (0 : ℝ), (K q p - a q * b p) * h p = h q := by
+      have : (fun p => (K q p - a q * b p) * h p) = fun p => K q p * h p - a q * (b p * h p) := by
+        funext p; ring
+      rw [this, integral_sub (OMA_intmul _ (hK q) h) ((OMA_intmul _ hb h).const_mul (a q)),
+        integral_const_mul, hb0, mul_zero, sub_zero]
+      exact hfix q
+    have hEi : IntegrableOn (fun p => |K q p - a q * b p|) (Ioi (0 : ℝ)) :=
+      ((hK q).sub (hb.const_mul (a q))).abs
     rw [← e]
-    exact hest f q
-  refine ⟨(∫ p in Ioi (0:ℝ), b p * g p) / (∫ p in Ioi (0:ℝ), b p * f p), ?_⟩
-  have hh := hzero ((∫ p in Ioi (0:ℝ), b p * f p) • g - (∫ p in Ioi (0:ℝ), b p * g p) • f)
-    (fun q => ?_)
-  · rw [sub_eq_zero] at hh
-    calc g = (∫ p in Ioi (0:ℝ), b p * f p)⁻¹ • ((∫ p in Ioi (0:ℝ), b p * f p) • g) := by
-          rw [smul_smul, inv_mul_cancel₀ hBf, one_smul]
-      _ = _ := by rw [hh, smul_smul, div_eq_inv_mul]
-  · have e : ((∫ p in Ioi (0:ℝ), b p * f p) • g - (∫ p in Ioi (0:ℝ), b p * g p) • f) q =
-        ∫ p in Ioi (0:ℝ), (K q p - a q * b p) *
-          (((∫ p in Ioi (0:ℝ), b p * f p) • g - (∫ p in Ioi (0:ℝ), b p * g p) • f) p) := by
-      simp only [ZeroAtInftyContinuousMap.sub_apply, ZeroAtInftyContinuousMap.smul_apply,
-        smul_eq_mul]
-      have e3 : (∫ p in Ioi (0:ℝ), (K q p - a q * b p) *
-          ((∫ p in Ioi (0:ℝ), b p * f p) * g p - (∫ p in Ioi (0:ℝ), b p * g p) * f p)) =
-          (∫ p in Ioi (0:ℝ), b p * f p) * (∫ p in Ioi (0:ℝ), (K q p - a q * b p) * g p) -
-          (∫ p in Ioi (0:ℝ), b p * g p) * (∫ p in Ioi (0:ℝ), (K q p - a q * b p) * f p) := by
-        rw [← integral_const_mul, ← integral_const_mul,
-          ← integral_sub (Integrable.const_mul (hmul _ (hRi q) g) _)
-            (Integrable.const_mul (hmul _ (hRi q) f) _)]
-        congr 1
-        funext p
-        ring
-      rw [e3]
-      have e1 := hg q
-      have e2 := hf q
-      rw [hdec] at e1 e2
-      linear_combination (-(∫ p in Ioi (0:ℝ), b p * f p)) * e1 +
-        (∫ p in Ioi (0:ℝ), b p * g p) * e2
-    rw [e]
-    exact hest _ q
+    calc ‖∫ p in Ioi (0 : ℝ), (K q p - a q * b p) * h p‖
+        ≤ ∫ p in Ioi (0 : ℝ), |K q p - a q * b p| * ‖h‖ := by
+          refine norm_integral_le_of_norm_le (hEi.mul_const ‖h‖) (ae_of_all _ fun p => ?_)
+          rw [norm_mul, Real.norm_eq_abs]
+          exact mul_le_mul_of_nonneg_left (OMA_bnd h p) (abs_nonneg _)
+      _ = (∫ p in Ioi (0 : ℝ), |K q p - a q * b p|) * ‖h‖ := integral_mul_const _ _
+      _ ≤ r * ‖h‖ := mul_le_mul_of_nonneg_right (hE q) (norm_nonneg _)
+  have hn : ‖h‖ ≤ r * ‖h‖ := by
+    rw [← ZeroAtInftyContinuousMap.norm_toBCF_eq_norm]
+    refine (BoundedContinuousFunction.norm_le (mul_nonneg hr0 (norm_nonneg _))).2 fun x => ?_
+    exact hq x
+  have h0 : ‖h‖ = 0 := by nlinarith [norm_nonneg h]
+  exact norm_eq_zero.1 h0
+
+theorem OMA.solution : type_of% @OMA.S_mo_274992.main := by
+  intro K a b r hr0 hr1 hb hK hE f g hf hg hf0
+  have hlamf : (∫ p in Ioi (0 : ℝ), b p * f p) ≠ 0 := fun h0 =>
+    hf0 (OMA_key K a b r hr0 hr1 hb hK hE f hf h0)
+  set c : ℝ := (∫ p in Ioi (0 : ℝ), b p * g p) / (∫ p in Ioi (0 : ℝ), b p * f p) with hc
+  refine ⟨c, ?_⟩
+  have hfixh : OMA.S_mo_274992.fixed K (g - c • f) := by
+    intro q
+    have h1 : ∀ p, (g - c • f) p = g p - c * f p := fun p => rfl
+    simp_rw [h1]
+    have : (fun p => K q p * (g p - c * f p)) = fun p => K q p * g p - c * (K q p * f p) := by
+      funext p; ring
+    rw [this, integral_sub (OMA_intmul _ (hK q) g) ((OMA_intmul _ (hK q) f).const_mul c),
+      integral_const_mul]
+    have := hg q
+    have := hf q
+    unfold OMA.S_mo_274992.fixed at hf hg
+    rw [hg q, hf q]
+  have hb0 : ∫ p in Ioi (0 : ℝ), b p * (g - c • f) p = 0 := by
+    have h1 : ∀ p, (g - c • f) p = g p - c * f p := fun p => rfl
+    simp_rw [h1]
+    have : (fun p => b p * (g p - c * f p)) = fun p => b p * g p - c * (b p * f p) := by
+      funext p; ring
+    rw [this, integral_sub (OMA_intmul _ hb g) ((OMA_intmul _ hb f).const_mul c),
+      integral_const_mul, hc]
+    field_simp
+    ring
+  have := OMA_key K a b r hr0 hr1 hb hK hE (g - c • f) hfixh hb0
+  exact sub_eq_zero.1 this

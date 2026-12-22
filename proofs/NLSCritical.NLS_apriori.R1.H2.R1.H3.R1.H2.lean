@@ -1,4 +1,16 @@
 import OMAReductions.R_NLSCritical_NLS_apriori_R1_H2_R1_H3_R1
+open Complex renaming conjCLE → 𝒢,imCLM → 𝒳,normSq_eq_norm_sq → 𝒸,reCLM → 𝒽,conj_re → 𝒿,conj_im → 𝓀,continuous_im → 𝓇,conjCLE_apply → 𝓈,imCLM_apply → 𝓊,mul_re → 𝓌,norm_conj → 𝓍,abs_im_le_norm → 𝓎,continuous_re → 𝓒,normSq_apply → 𝓓,mul_im → 𝓖,ofRealCLM → 𝓙,add_im → 𝓠,sub_re → 𝓧,add_re → 𝓨,reCLM_apply → 𝓱,ofReal_re → 𝓳,mul_conj → 𝓵,I_mul_I → 𝓷,re_sum → 𝓻,ofReal_im → 𝔊,ofRealCLM_apply → 𝔍,normSq → 𝔎,conj_ofReal → 𝔏,conj_I → 𝔐,abs_re_le_norm → 𝔑,I_re → 𝔒,I_mul_re → 𝔓,I_mul_im → 𝔔,I_im → 𝔖
+open ENNReal renaming ofReal → 𝒜,continuous_ofReal → 𝒰,ofReal_ne_top → 𝒹,ofReal_mul → 𝓃,toReal_ofReal → 𝓑,mul_ne_top → 𝓢,ofReal_le_ofReal → 𝓩,toReal_nonneg → 𝓫,ofReal_toReal → 𝓬,toReal_mono → 𝓰,div_lt_iff → 𝓲,ofReal_pow → 𝔇,ofReal_lt_ofReal_iff → 𝔈,ofReal_le_ofReal_iff → 𝔉
+open Filter renaming eventually_of_mem → 𝓋,eventually_ge_atTop → 𝓗,mem_of_superset → 𝓪
+open Filter.EventuallyEq renaming fderiv_eq → 𝓅
+open Finset renaming sum_nonneg → 𝒞,sum_congr → 𝒥,mul_sum → 𝒪,sum_add_distrib → 𝒬,sum_le_sum → 𝒯,abs_sum_le_sum_abs → 𝒲,single_le_sum → 𝒵,sum_sub_distrib → 𝒶,mem_univ → 𝒷,sum_const → 𝒻,card_univ → 𝓂,sum_mul → 𝓉,sum_div → 𝓏,sum_neg_distrib → 𝓐,univ → 𝓚,sum_mul_sq_le_sq_mul_sq → 𝓦,sum_eq_single → 𝓯,sum_comm → 𝓺,prod_const → 𝔗
+open Fintype renaming card_fin → 𝓁
+open Function renaming uncurry → 𝒱,comp_def → 𝔅
+open MeasureTheory renaming integral_Icc_eq_integral_Ioo → 𝓘,integral_mul_deriv_eq_deriv_mul_of_integrable → 𝔁,integral_Icc_eq_integral_Ioc → 𝔂,continuousOn_of_dominated → 𝔃
+open Nat renaming cast_ofNat → 𝓛,cast_le → 𝓴,cast_one → 𝔀
+open Real renaming norm_eq_abs → 𝒦,sqrt → 𝒴,norm_of_nonneg → 𝓆,sqrt_pos → 𝓣,sq_sqrt → 𝓭,dist_eq → 𝓮,mul_self_sqrt → 𝓶,sqrt_le_sqrt → 𝓸,sqrt_eq_rpow → 𝓹,sqrt_nonneg → 𝓼,volume_Icc → 𝓽,zero_rpow → 𝓾,sqrt_sq → 𝓿,sqrt_mul → 𝔘,sqrt_div → 𝔙,rpow_one → 𝔚,rpow_add → 𝔛,hasDerivAt_sqrt → 𝔜
+open Set renaming indicator → 𝒾,indicator_of_mem → 𝓔,indicator_of_notMem → 𝓜,prod_mono → 𝓥,univ → 𝔄
+
 
 /-!
 Proof of `NLSCritical.NLS_apriori.R1.H2.R1.H3.R1.H2`:
@@ -133,7 +145,7 @@ lemma laplacian_eq_sum_pdc {u : R3 → ℂ} (hu : ContDiff ℝ 2 u) (x : R3) :
   have hlap := congrFun (InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis u
     (EuclideanSpace.basisFun (Fin 3) ℝ)) x
   rw [hlap]
-  refine Finset.sum_congr rfl fun j _ => ?_
+  refine 𝒥                rfl fun j _ => ?_
   rw [EuclideanSpace.basisFun_apply, iteratedFDeriv_two_apply]
   have hfd_u : ContDiff ℝ 1 (fderiv ℝ u) := hu.fderiv_right (m := 1) (by norm_num)
   have hcomp : fderiv ℝ (fun y => fderiv ℝ u y (e3 j)) x =
@@ -167,14 +179,14 @@ lemma ibp_line_real {g f : R3 → ℝ} (hg : ContDiff ℝ 1 g) (hg_supp : HasCom
     have hleR : ‖x₀ + s • e3 j‖ ≤ R := by
       simpa [Metric.mem_closedBall, dist_zero_right] using hR hmem
     have habs : |s| ≤ ‖x₀ + s • e3 j‖ + ‖x₀‖ := by
-      have h1 : |s| = ‖s • e3 j‖ := by rw [norm_smul, Real.norm_eq_abs, norm_e3, mul_one]
+      have h1 : |s| = ‖s • e3 j‖ := by rw [norm_smul, 𝒦               , norm_e3, mul_one]
       calc |s| = ‖s • e3 j‖ := h1
         _ = ‖(x₀ + s • e3 j) - x₀‖ := by congr 1; abel
         _ ≤ ‖x₀ + s • e3 j‖ + ‖x₀‖ := norm_sub_le _ _
     exact abs_le.mp (by linarith [le_max_left R 0])
   have ha_supp := hsupp_slice hg_supp
   have ha'_supp := hsupp_slice hdg_supp
-  exact MeasureTheory.integral_mul_deriv_eq_deriv_mul_of_integrable
+  exact 𝔁                                                          
     (fun s _ => (hg.differentiable (by simp) _).hasFDerivAt.comp_hasDerivAt s (hline_at s))
     (fun s _ => (hf.differentiable (by simp) _).hasFDerivAt.comp_hasDerivAt s (hline_at s))
     (((hg.continuous.comp hcont_line).mul (hdf_cont.comp hcont_line)).integrable_of_hasCompactSupport
@@ -248,14 +260,14 @@ lemma cutoffFun_le_one (R : ℝ) (x : R3) : cutoffFun R x ≤ 1 := cutoffBump.le
 lemma cutoffFun_eq_one_of_norm_le {R : ℝ} (hR : 0 < R) {x : R3} (hx : ‖x‖ ≤ R) :
     cutoffFun R x = 1 := by
   apply cutoffBump.one_of_mem_closedBall
-  simp only [cutoffBump, Metric.mem_closedBall, dist_zero_right, norm_smul, Real.norm_eq_abs,
+  simp only [cutoffBump, Metric.mem_closedBall, dist_zero_right, norm_smul, 𝒦               ,
     abs_inv, abs_of_pos hR, inv_mul_le_iff₀ hR, mul_one]
   exact hx
 
 lemma cutoffFun_eq_zero_of_le_norm {R : ℝ} (hR : 0 < R) {x : R3} (hx : 2 * R ≤ ‖x‖) :
     cutoffFun R x = 0 := by
   apply cutoffBump.zero_of_le_dist
-  simp only [cutoffBump, dist_zero_right, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hR,
+  simp only [cutoffBump, dist_zero_right, norm_smul, 𝒦               , abs_inv, abs_of_pos hR,
     le_inv_mul_iff₀ hR]
   linarith
 
@@ -325,12 +337,12 @@ lemma pd_cutoffFun_eq_zero_of_not_annulus {R : ℝ} (hR : 0 < R) (j : Fin 3) {x 
     (hor : ‖x‖ < R ∨ 2 * R < ‖x‖) : pd j (cutoffFun R) x = 0 := by
   have hev : ∃ c : ℝ, cutoffFun R =ᶠ[𝓝 x] fun _ => c := by
     rcases hor with hlt | hgt
-    · refine ⟨1, Filter.eventually_of_mem
+    · refine ⟨1, 𝓋                       
         ((Metric.isOpen_ball (x := (0 : R3)) (ε := R)).mem_nhds
           (by simpa [Metric.mem_ball, dist_zero_right] using hlt)) fun y hy => ?_⟩
       exact cutoffFun_eq_one_of_norm_le hR
         (by rw [Metric.mem_ball, dist_zero_right] at hy; exact hy.le)
-    · refine ⟨0, Filter.eventually_of_mem
+    · refine ⟨0, 𝓋                       
         ((Metric.isClosed_closedBall (x := (0 : R3)) (ε := 2 * R)).isOpen_compl.mem_nhds
           (by simp [Metric.mem_closedBall, dist_zero_right, not_le.mpr hgt])) fun y hy => ?_⟩
       exact cutoffFun_eq_zero_of_le_norm hR
@@ -350,14 +362,14 @@ lemma cutoffFun_pd_bounds :
     have hc := (contDiff_infty_fderiv_apply hχ (e3 j)).continuous
     have hs := hasCompactSupport_fderiv_apply cutoffBump.hasCompactSupport (e3 j)
     obtain ⟨C, hC⟩ := hs.exists_bound_of_continuous hc
-    exact ⟨C, fun y => by dsimp only [pd]; simpa [Real.norm_eq_abs] using hC y⟩
+    exact ⟨C, fun y => by dsimp only [pd]; simpa [𝒦               ] using hC y⟩
   have hb2 : ∀ j k : Fin 3, ∃ C : ℝ, ∀ y : R3, |pd k (pd j cutoffBump) y| ≤ C := fun j k => by
     have hc : Continuous (pd k (pd j cutoffBump)) :=
       (contDiff_infty_fderiv_apply (contDiff_infty_fderiv_apply hχ (e3 j)) (e3 k)).continuous
     have hs : HasCompactSupport (pd k (pd j cutoffBump)) := hasCompactSupport_fderiv_apply
       (hasCompactSupport_fderiv_apply cutoffBump.hasCompactSupport (e3 j)) (e3 k)
     obtain ⟨C, hC⟩ := hs.exists_bound_of_continuous hc
-    exact ⟨C, fun y => by simpa [Real.norm_eq_abs] using hC y⟩
+    exact ⟨C, fun y => by simpa [𝒦               ] using hC y⟩
   have hb3 : ∀ j k m : Fin 3, ∃ C : ℝ, ∀ y : R3, |pd m (pd k (pd j cutoffBump)) y| ≤ C :=
     fun j k m => by
     have hc : Continuous (pd m (pd k (pd j cutoffBump))) := (contDiff_infty_fderiv_apply
@@ -366,7 +378,7 @@ lemma cutoffFun_pd_bounds :
       hasCompactSupport_fderiv_apply (hasCompactSupport_fderiv_apply
         (hasCompactSupport_fderiv_apply cutoffBump.hasCompactSupport (e3 j)) (e3 k)) (e3 m)
     obtain ⟨C, hC⟩ := hs.exists_bound_of_continuous hc
-    exact ⟨C, fun y => by simpa [Real.norm_eq_abs] using hC y⟩
+    exact ⟨C, fun y => by simpa [𝒦               ] using hC y⟩
   choose C1 hC1 using hb1
   choose C2 hC2 using hb2
   choose C3 hC3 using hb3
@@ -374,48 +386,48 @@ lemma cutoffFun_pd_bounds :
     (∑ j : Fin 3, ∑ k : Fin 3, max (C2 j k) 0) +
     (∑ j : Fin 3, ∑ k : Fin 3, ∑ m : Fin 3, max (C3 j k m) 0)
   have hMpos : 0 < M := by
-    have h1 : 0 ≤ ∑ j : Fin 3, max (C1 j) 0 := Finset.sum_nonneg fun _ _ => le_max_right _ _
+    have h1 : 0 ≤ ∑ j : Fin 3, max (C1 j) 0 := 𝒞                 fun _ _ => le_max_right _ _
     have h2 : 0 ≤ ∑ j : Fin 3, ∑ k : Fin 3, max (C2 j k) 0 :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒞                 fun _ _ => 𝒞                 fun _ _ => le_max_right _ _
     have h3 : 0 ≤ ∑ j : Fin 3, ∑ k : Fin 3, ∑ m : Fin 3, max (C3 j k m) 0 :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
-        Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒞                 fun _ _ => 𝒞                 fun _ _ =>
+        𝒞                 fun _ _ => le_max_right _ _
     linarith
   refine ⟨M, hMpos, fun R hR j k m x => ?_⟩
   have hC1_le : C1 j ≤ M := by
     have hle : max (C1 j) 0 ≤ ∑ a : Fin 3, max (C1 a) 0 :=
-      Finset.single_le_sum (fun a _ => le_max_right (C1 a) 0) (Finset.mem_univ j)
+      𝒵                    (fun a _ => le_max_right (C1 a) 0) (𝒷               j)
     have h2 : 0 ≤ ∑ a : Fin 3, ∑ b : Fin 3, max (C2 a b) 0 :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒞                 fun _ _ => 𝒞                 fun _ _ => le_max_right _ _
     have h3 : 0 ≤ ∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, max (C3 a b c) 0 :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
-        Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒞                 fun _ _ => 𝒞                 fun _ _ =>
+        𝒞                 fun _ _ => le_max_right _ _
     linarith [le_max_left (C1 j) 0]
   have hC2_le : C2 j k ≤ M := by
     have hle1 : max (C2 j k) 0 ≤ ∑ b : Fin 3, max (C2 j b) 0 :=
-      Finset.single_le_sum (fun b _ => le_max_right (C2 j b) 0) (Finset.mem_univ k)
+      𝒵                    (fun b _ => le_max_right (C2 j b) 0) (𝒷               k)
     have hle2 : ∑ b : Fin 3, max (C2 j b) 0 ≤ ∑ a : Fin 3, ∑ b : Fin 3, max (C2 a b) 0 :=
-      Finset.single_le_sum (fun a _ => Finset.sum_nonneg fun _ _ => le_max_right _ _)
-        (Finset.mem_univ j)
-    have h1 : 0 ≤ ∑ a : Fin 3, max (C1 a) 0 := Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒵                    (fun a _ => 𝒞                 fun _ _ => le_max_right _ _)
+        (𝒷               j)
+    have h1 : 0 ≤ ∑ a : Fin 3, max (C1 a) 0 := 𝒞                 fun _ _ => le_max_right _ _
     have h3 : 0 ≤ ∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, max (C3 a b c) 0 :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
-        Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒞                 fun _ _ => 𝒞                 fun _ _ =>
+        𝒞                 fun _ _ => le_max_right _ _
     linarith [le_max_left (C2 j k) 0]
   have hC3_le : C3 j k m ≤ M := by
     have hle1 : max (C3 j k m) 0 ≤ ∑ c : Fin 3, max (C3 j k c) 0 :=
-      Finset.single_le_sum (fun c _ => le_max_right (C3 j k c) 0) (Finset.mem_univ m)
+      𝒵                    (fun c _ => le_max_right (C3 j k c) 0) (𝒷               m)
     have hle2 : ∑ c : Fin 3, max (C3 j k c) 0 ≤ ∑ b : Fin 3, ∑ c : Fin 3, max (C3 j b c) 0 :=
-      Finset.single_le_sum (fun b _ => Finset.sum_nonneg fun _ _ => le_max_right _ _)
-        (Finset.mem_univ k)
+      𝒵                    (fun b _ => 𝒞                 fun _ _ => le_max_right _ _)
+        (𝒷               k)
     have hle3 : ∑ b : Fin 3, ∑ c : Fin 3, max (C3 j b c) 0 ≤
         ∑ a : Fin 3, ∑ b : Fin 3, ∑ c : Fin 3, max (C3 a b c) 0 :=
-      Finset.single_le_sum
-        (fun a _ => Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => le_max_right _ _)
-        (Finset.mem_univ j)
-    have h1 : 0 ≤ ∑ a : Fin 3, max (C1 a) 0 := Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒵                   
+        (fun a _ => 𝒞                 fun _ _ => 𝒞                 fun _ _ => le_max_right _ _)
+        (𝒷               j)
+    have h1 : 0 ≤ ∑ a : Fin 3, max (C1 a) 0 := 𝒞                 fun _ _ => le_max_right _ _
     have h2 : 0 ≤ ∑ a : Fin 3, ∑ b : Fin 3, max (C2 a b) 0 :=
-      Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => le_max_right _ _
+      𝒞                 fun _ _ => 𝒞                 fun _ _ => le_max_right _ _
     linarith [le_max_left (C3 j k m) 0]
   refine ⟨?_, ?_, ?_⟩
   · rw [pd_cutoffFun_eq, abs_mul, abs_inv, abs_of_pos hR, div_eq_inv_mul]
@@ -430,17 +442,17 @@ lemma cutoffFun_pd_bounds :
 
 lemma sol_contDiff_space {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
     {t : ℝ} (ht : t ∈ Icc (-l) l) : ContDiff ℝ ∞ (s.u t) := by
-  have hcomp : ContDiffOn ℝ ∞ (Function.uncurry s.u ∘ fun x : R3 => (t, x)) univ :=
+  have hcomp : ContDiffOn ℝ ∞ (𝒱                s.u ∘ fun x : R3 => (t, x)) univ :=
     s.smooth.comp (contDiff_const.prodMk contDiff_id).contDiffOn (fun x _ => ⟨ht, mem_univ x⟩)
   exact contDiffOn_univ.mp hcomp
 
 lemma sol_contDiffAt_open {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
     {t : ℝ} (ht : t ∈ Ioo (-l) l) (x : R3) :
-    ContDiffAt ℝ ∞ (Function.uncurry s.u) (t, x) := by
+    ContDiffAt ℝ ∞ (𝒱                s.u) (t, x) := by
   have hmem : Icc (-l) l ×ˢ (univ : Set R3) ∈ 𝓝 (t, x) := by
     have hopen : IsOpen (Ioo (-l) l ×ˢ (univ : Set R3)) := isOpen_Ioo.prod isOpen_univ
-    exact Filter.mem_of_superset (hopen.mem_nhds ⟨ht, mem_univ x⟩)
-      (Set.prod_mono Ioo_subset_Icc_self Subset.rfl)
+    exact 𝓪                      (hopen.mem_nhds ⟨ht, mem_univ x⟩)
+      (𝓥             Ioo_subset_Icc_self Subset.rfl)
   exact (s.smooth (t, x) ⟨Ioo_subset_Icc_self ht, mem_univ x⟩).contDiffAt hmem
 
 lemma contDiffOn_spatial_pdc {l : ℝ} (hl : 0 < l) {F : ℝ × R3 → ℂ}
@@ -483,8 +495,8 @@ lemma deriv_eq_fderivWithin_time {l : ℝ} {F : ℝ × R3 → ℂ}
     HasDerivAt (fun τ => F (τ, x))
       (fderivWithin ℝ F (Icc (-l) l ×ˢ univ) (t, x) ((1 : ℝ), 0)) t := by
   have hmem : Icc (-l) l ×ˢ (univ : Set R3) ∈ 𝓝 (t, x) :=
-    Filter.mem_of_superset ((isOpen_Ioo.prod isOpen_univ).mem_nhds ⟨ht, mem_univ x⟩)
-      (Set.prod_mono Ioo_subset_Icc_self Subset.rfl)
+    𝓪                      ((isOpen_Ioo.prod isOpen_univ).mem_nhds ⟨ht, mem_univ x⟩)
+      (𝓥             Ioo_subset_Icc_self Subset.rfl)
   have hcd : ContDiffAt ℝ ∞ F (t, x) :=
     (hF (t, x) ⟨Ioo_subset_Icc_self ht, mem_univ x⟩).contDiffAt hmem
   have hdiff : DifferentiableAt ℝ F (t, x) := hcd.differentiableAt (by simp)
@@ -526,11 +538,11 @@ lemma time_spatial_comm {F : ℝ × R3 → ℂ} {t : ℝ} {x : R3}
       (hasDerivAt_id t).prodMk (hasDerivAt_const t x)
     have hcomp := ((ContinuousLinearMap.apply ℝ ℂ ((0 : ℝ), e3 j)).hasFDerivAt.comp (t, x)
       hfd_diff.hasFDerivAt).comp_hasDerivAt t hline
-    simpa [Function.comp_def] using hcomp
+    simpa [𝔅                ] using hcomp
   have hR : pdc j (fun y => deriv (fun τ => F (τ, y)) t) x =
       fderiv ℝ (fderiv ℝ F) (t, x) (0, e3 j) (1, 0) := by
     change fderiv ℝ (fun y => deriv (fun τ => F (τ, y)) t) x (e3 j) = _
-    rw [Filter.EventuallyEq.fderiv_eq hfd_dt]
+    rw [𝓅                             hfd_dt]
     have hline : HasFDerivAt (fun y : R3 => (t, y)) (ContinuousLinearMap.inr ℝ ℝ R3) x :=
       (hasFDerivAt_const t x).prodMk (hasFDerivAt_id x)
     have hcomp : fderiv ℝ (fun y : R3 => fderiv ℝ F (t, y) (1, 0)) x =
@@ -562,7 +574,7 @@ lemma energy_components_le {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
     obtain ⟨C, hC⟩ := f.decay' 0 0
     refine (h1.const_mul C).mono' (h1.aestronglyMeasurable.pow 2) (Eventually.of_forall fun x => ?_)
     have hfx : ‖f x‖ ≤ C := by change ‖f.toFun x‖ ≤ C; simpa using hC x
-    rw [Real.norm_of_nonneg (sq_nonneg _), sq]
+    rw [𝓆                   (sq_nonneg _), sq]
     exact mul_le_mul_of_nonneg_right hfx (norm_nonneg _)
   have hint_u6 : Integrable (fun x : R3 => ‖s.u t x‖ ^ 6) volume := by
     rw [hf]
@@ -570,7 +582,7 @@ lemma energy_components_le {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
     have h1 : Integrable (fun x : R3 => ‖f x‖) volume := f.integrable.norm
     refine (h1.const_mul (C ^ 5)).mono' (h1.aestronglyMeasurable.pow 6) (Eventually.of_forall fun x => ?_)
     have hfx : ‖f x‖ ≤ C := by change ‖f.toFun x‖ ≤ C; simpa using hC x
-    rw [Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) 6)]
+    rw [𝓆                   (pow_nonneg (norm_nonneg _) 6)]
     calc ‖f x‖ ^ 6 = ‖f x‖ ^ 5 * ‖f x‖ := by ring
       _ ≤ C ^ 5 * ‖f x‖ := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hfx 5) (norm_nonneg _)
   have hint_du2 : ∀ j : Fin 3, Integrable (fun x : R3 => ‖pdc j (s.u t) x‖ ^ 2) volume := fun j => by
@@ -582,7 +594,7 @@ lemma energy_components_le {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
     have h1 : Integrable (fun x : R3 => ‖g x‖) volume := g.integrable.norm
     refine (h1.const_mul C).mono' (h1.aestronglyMeasurable.pow 2) (Eventually.of_forall fun x => ?_)
     have hgx : ‖g x‖ ≤ C := by change ‖g.toFun x‖ ≤ C; simpa using hC x
-    rw [Real.norm_of_nonneg (sq_nonneg _), sq]
+    rw [𝓆                   (sq_nonneg _), sq]
     exact mul_le_mul_of_nonneg_right hgx (norm_nonneg _)
   have hint_kin : Integrable (fun x : R3 => (1 / 2 : ℝ) * ∑ j : Fin 3, ‖pdc j (s.u t) x‖ ^ 2) volume :=
     (integrable_finset_sum _ fun j _ => hint_du2 j).const_mul (1 / 2)
@@ -596,7 +608,7 @@ lemma energy_components_le {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
     rw [integral_add hint_kin hint_pot, integral_const_mul, integral_const_mul,
       integral_finset_sum _ fun j _ => hint_du2 j]
   have hkin_nn : 0 ≤ ∑ j : Fin 3, ∫ x : R3, ‖pdc j (s.u t) x‖ ^ 2 :=
-    Finset.sum_nonneg fun _ _ => integral_nonneg fun _ => sq_nonneg _
+    𝒞                 fun _ _ => integral_nonneg fun _ => sq_nonneg _
   have hpot_nn : 0 ≤ ∫ x : R3, ‖s.u t x‖ ^ 6 :=
     integral_nonneg fun _ => pow_nonneg (norm_nonneg _) 6
   have hEt := hE t ht
@@ -606,10 +618,10 @@ lemma energy_components_le {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
 /- Section 2: Mass conservation -/
 
 lemma volume_cube_R3 (x : R3) {ε : ℝ} (hε : 0 < ε) :
-    volume {y : R3 | ∀ i : Fin 3, |y.ofLp i - x.ofLp i| ≤ ε} = ENNReal.ofReal (8 * ε ^ 3) := by
+    volume {y : R3 | ∀ i : Fin 3, |y.ofLp i - x.ofLp i| ≤ ε} = 𝒜              (8 * ε ^ 3) := by
   have heq : {y : R3 | ∀ i : Fin 3, |y.ofLp i - x.ofLp i| ≤ ε} =
       (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)) ''
-        (Set.univ.pi fun i : Fin 3 => Icc (x.ofLp i - ε) (x.ofLp i + ε)) := by
+        (𝔄.pi        fun i : Fin 3 => Icc (x.ofLp i - ε) (x.ofLp i + ε)) := by
     ext y
     simp only [Set.mem_setOf_eq, Set.mem_image, Set.mem_pi, Set.mem_univ, forall_true_left,
       mem_Icc]
@@ -625,12 +637,12 @@ lemma volume_cube_R3 (x : R3) {ε : ℝ} (hε : 0 < ε) :
   have hmp := EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 3)
   rw [hmp.measure_preimage_emb (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding _]
   change (Measure.pi fun _ : Fin 3 => (volume : Measure ℝ))
-    (Set.univ.pi fun i : Fin 3 => Icc (x.ofLp i - ε) (x.ofLp i + ε)) = ENNReal.ofReal (8 * ε ^ 3)
+    (𝔄.pi        fun i : Fin 3 => Icc (x.ofLp i - ε) (x.ofLp i + ε)) = 𝒜              (8 * ε ^ 3)
   rw [Measure.pi_pi]
-  have hlen : ∀ i : Fin 3, volume (Icc (x.ofLp i - ε) (x.ofLp i + ε)) = ENNReal.ofReal (2 * ε) :=
-    fun i => by rw [Real.volume_Icc]; congr 1; ring
+  have hlen : ∀ i : Fin 3, volume (Icc (x.ofLp i - ε) (x.ofLp i + ε)) = 𝒜              (2 * ε) :=
+    fun i => by rw [𝓽              ]; congr 1; ring
   simp_rw [hlen]
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← ENNReal.ofReal_pow (by positivity)]
+  rw [𝔗                , 𝓂               , 𝓁               , ← 𝔇                  (by positivity)]
   congr 1; ring
 
 lemma volume_closedBall_R3_le {r : ℝ} (hr : 0 ≤ r) :
@@ -641,13 +653,13 @@ lemma volume_closedBall_R3_le {r : ℝ} (hr : 0 ≤ r) :
         {y : R3 | ∀ i : Fin 3, |y.ofLp i - (0 : R3).ofLp i| ≤ r} := by
       intro y hy i
       rw [Metric.mem_closedBall, dist_zero_right] at hy
-      have hi : |y.ofLp i| ≤ ‖y‖ := by simpa [Real.norm_eq_abs] using PiLp.norm_apply_le y i
+      have hi : |y.ofLp i| ≤ ‖y‖ := by simpa [𝒦               ] using PiLp.norm_apply_le y i
       simpa using hi.trans hy
-    have hvol_le : volume (Metric.closedBall (0 : R3) r) ≤ ENNReal.ofReal (8 * r ^ 3) :=
+    have hvol_le : volume (Metric.closedBall (0 : R3) r) ≤ 𝒜              (8 * r ^ 3) :=
       (measure_mono hsub).trans (le_of_eq (volume_cube_R3 0 hr_pos))
     calc (volume (Metric.closedBall (0 : R3) r)).toReal
-        ≤ (ENNReal.ofReal (8 * r ^ 3)).toReal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hvol_le
-      _ = 8 * r ^ 3 := ENNReal.toReal_ofReal (by positivity)
+        ≤ (𝒜              (8 * r ^ 3)).toReal := 𝓰                   𝒹                     hvol_le
+      _ = 8 * r ^ 3 := 𝓑                     (by positivity)
       _ = (2 * r) ^ 3 := by ring
 
 lemma pointwise_mass_continuity {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l)
@@ -659,14 +671,14 @@ lemma pointwise_mass_continuity {l : ℝ} (s : NLSCritical.LocalSchwartzSolution
     have hline : HasDerivAt (fun τ : ℝ => (τ, x)) ((1 : ℝ), (0 : R3)) t :=
       (hasDerivAt_id t).prodMk (hasDerivAt_const t x)
     exact (((hcd.differentiableAt (by simp)).hasFDerivAt.comp_hasDerivAt t hline).differentiableAt).hasDerivAt
-  have hrho_eq : (fun τ => rho (s.u τ) x) = fun τ => Complex.normSq (s.u τ x) := by
-    ext τ; simp [rho, Complex.normSq_eq_norm_sq]
+  have hrho_eq : (fun τ => rho (s.u τ) x) = fun τ => 𝔎              (s.u τ x) := by
+    ext τ; simp [rho, 𝒸                        ]
   have hderiv_rho : HasDerivAt (fun τ => rho (s.u τ) x)
       (2 * (starRingEnd ℂ (s.u t x) * deriv (s.u · x) t).re) t := by
     have hre : HasDerivAt (fun τ => (s.u τ x).re) (deriv (s.u · x) t).re t :=
-      Complex.reCLM.hasFDerivAt.comp_hasDerivAt t hu_t
+      𝒽.hasFDerivAt.comp_hasDerivAt             t hu_t
     have him : HasDerivAt (fun τ => (s.u τ x).im) (deriv (s.u · x) t).im t :=
-      Complex.imCLM.hasFDerivAt.comp_hasDerivAt t hu_t
+      𝒳.hasFDerivAt.comp_hasDerivAt             t hu_t
     have hsq : HasDerivAt (fun τ => (s.u τ x).re ^ 2 + (s.u τ x).im ^ 2)
         (2 * (s.u t x).re * (deriv (s.u · x) t).re + 2 * (s.u t x).im * (deriv (s.u · x) t).im) t := by
       have h1 : HasDerivAt (fun τ => (s.u τ x).re * (s.u τ x).re)
@@ -684,10 +696,10 @@ lemma pointwise_mass_continuity {l : ℝ} (s : NLSCritical.LocalSchwartzSolution
       rw [hf, hd]
       exact h1.add h2
     have hfun : (fun τ => rho (s.u τ) x) = fun τ => (s.u τ x).re ^ 2 + (s.u τ x).im ^ 2 := by
-      ext τ; rw [rho, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+      ext τ; rw [rho, ← 𝒸                        , 𝓓                   ]; ring
     rw [hfun]
     convert hsq using 1
-    simp [Complex.mul_re, Complex.conj_re, Complex.conj_im]
+    simp [𝓌             , 𝒿              , 𝓀              ]
     ring
   have hpde := s.solution t (Ioo_subset_Icc_self ht) x
   have hdtu : deriv (s.u · x) t =
@@ -697,7 +709,7 @@ lemma pointwise_mass_continuity {l : ℝ} (s : NLSCritical.LocalSchwartzSolution
     have h1 : (-Complex.I) * (Complex.I * deriv (s.u · x) t) =
         (-Complex.I) * ((‖s.u t x‖ ^ 4 : ℂ) * s.u t x - Δ (s.u t) x) := congrArg _ hmul
     rw [← mul_assoc] at h1
-    simp only [neg_mul, Complex.I_mul_I, neg_neg, one_mul] at h1
+    simp only [neg_mul, 𝓷              , neg_neg, one_mul] at h1
     rw [h1]; push_cast; ring
   have hdiv_mom : ∀ j : Fin 3, pd j (mom (s.u t) j) x =
       (starRingEnd ℂ (s.u t x) * pdc j (pdc j (s.u t)) x).im := fun j => by
@@ -706,48 +718,48 @@ lemma pointwise_mass_continuity {l : ℝ} (s : NLSCritical.LocalSchwartzSolution
     have hu_d : HasFDerivAt (s.u t) (fderiv ℝ (s.u t) x) x :=
       (hu_cd.differentiable (by simp) x).hasFDerivAt
     have hconj_d : HasFDerivAt (fun y => starRingEnd ℂ (s.u t y))
-        (Complex.conjCLE.toContinuousLinearMap.comp (fderiv ℝ (s.u t) x)) x :=
-      Complex.conjCLE.hasFDerivAt.comp x hu_d
+        (𝒢.toContinuousLinearMap.comp               (fderiv ℝ (s.u t) x)) x :=
+      𝒢.hasFDerivAt.comp               x hu_d
     have hdu_d : HasFDerivAt (pdc j (s.u t)) (fderiv ℝ (pdc j (s.u t)) x) x :=
       (hdu_cd.differentiable (by simp) x).hasFDerivAt
     have him_d : HasFDerivAt (fun y => (starRingEnd ℂ (s.u t y) * pdc j (s.u t) y).im)
-        (Complex.imCLM.comp (starRingEnd ℂ (s.u t x) • fderiv ℝ (pdc j (s.u t)) x +
-          pdc j (s.u t) x • (Complex.conjCLE.toContinuousLinearMap.comp (fderiv ℝ (s.u t) x)))) x :=
-      Complex.imCLM.hasFDerivAt.comp x (hconj_d.mul hdu_d)
+        (𝒳.comp             (starRingEnd ℂ (s.u t x) • fderiv ℝ (pdc j (s.u t)) x +
+          pdc j (s.u t) x • (𝒢.toContinuousLinearMap.comp               (fderiv ℝ (s.u t) x)))) x :=
+      𝒳.hasFDerivAt.comp             x (hconj_d.mul hdu_d)
     change fderiv ℝ (fun y => (starRingEnd ℂ (s.u t y) * pdc j (s.u t) y).im) x (e3 j) = _
     rw [him_d.fderiv]
-    simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, Complex.imCLM_apply,
-      ContinuousLinearMap.coe_coe, Complex.conjCLE_apply, smul_eq_mul]
+    simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, 𝓊                  ,
+      ContinuousLinearMap.coe_coe, 𝓈                    , smul_eq_mul]
     have hself : (pdc j (s.u t) x * starRingEnd ℂ (pdc j (s.u t) x)).im = 0 := by
-      simp [Complex.mul_im, Complex.conj_re, Complex.conj_im]; ring
+      simp [𝓖             , 𝒿              , 𝓀              ]; ring
     change (starRingEnd ℂ (s.u t x) * pdc j (pdc j (s.u t)) x +
       pdc j (s.u t) x * starRingEnd ℂ (pdc j (s.u t) x)).im = _
-    rw [Complex.add_im, hself, add_zero]
+    rw [𝓠             , hself, add_zero]
   convert hderiv_rho using 1
   have hu2 : ContDiff ℝ 2 (s.u t) :=
     (sol_contDiff_space s (Ioo_subset_Icc_self ht)).of_le (WithTop.coe_le_coe.mpr le_top)
   rw [hdtu, laplacian_eq_sum_pdc hu2 x]
   simp_rw [hdiv_mom]
-  rw [mul_sub, Complex.sub_re]
+  rw [mul_sub, 𝓧             ]
   have hnl : (starRingEnd ℂ (s.u t x) * (Complex.I * ((‖s.u t x‖ ^ 4 : ℝ) * s.u t x))).re = 0 := by
     have hre : starRingEnd ℂ (s.u t x) * (Complex.I * ((‖s.u t x‖ ^ 4 : ℝ) * s.u t x)) =
         Complex.I * (((‖s.u t x‖ ^ 4 : ℝ) * ‖s.u t x‖ ^ 2 : ℝ) : ℂ) := by
       have hmul : starRingEnd ℂ (s.u t x) * s.u t x = ((‖s.u t x‖ ^ 2 : ℝ) : ℂ) := by
-        rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]
+        rw [mul_comm, 𝓵               , 𝒸                        ]
       calc starRingEnd ℂ (s.u t x) * (Complex.I * ((‖s.u t x‖ ^ 4 : ℝ) * s.u t x))
           = Complex.I * ((‖s.u t x‖ ^ 4 : ℝ) * (starRingEnd ℂ (s.u t x) * s.u t x)) := by ring
         _ = Complex.I * (((‖s.u t x‖ ^ 4 : ℝ) * ‖s.u t x‖ ^ 2 : ℝ) : ℂ) := by
           rw [hmul]; push_cast; ring
-    rw [hre, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
+    rw [hre, 𝓌             , 𝔒           , 𝔖           , 𝓳                , 𝔊                ]
     ring
   rw [hnl, sub_zero]
   have hlin : (starRingEnd ℂ (s.u t x) * (Complex.I * ∑ j : Fin 3, pdc j (pdc j (s.u t)) x)).re =
       - ∑ j : Fin 3, (starRingEnd ℂ (s.u t x) * pdc j (pdc j (s.u t)) x).im := by
-    rw [Finset.mul_sum, Finset.mul_sum, Complex.re_sum, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [𝒪             , 𝒪             , 𝓻             , ← 𝓐                     ]
+    refine 𝒥                rfl fun j _ => ?_
     have h1 : starRingEnd ℂ (s.u t x) * (Complex.I * pdc j (pdc j (s.u t)) x) =
         Complex.I * (starRingEnd ℂ (s.u t x) * pdc j (pdc j (s.u t)) x) := by ring
-    rw [h1, Complex.I_mul_re]
+    rw [h1, 𝔓               ]
   rw [hlin]; ring
 
 /- Continuity and differentiation of compactly supported smooth integrals in time -/
@@ -755,16 +767,16 @@ lemma pointwise_mass_continuity {l : ℝ} (s : NLSCritical.LocalSchwartzSolution
 lemma continuousOn_integral_compact {E : Type*} [TopologicalSpace E] [MeasurableSpace E]
     [BorelSpace E] {μ : Measure E} {l : ℝ} {K : Set E} (hK_comp : IsCompact K)
     (hK_meas : MeasurableSet K) (hK_fin : μ K ≠ ⊤)
-    {F : ℝ → E → ℝ} (hF_cont : ContinuousOn (Function.uncurry F) (Icc (-l) l ×ˢ univ))
+    {F : ℝ → E → ℝ} (hF_cont : ContinuousOn (𝒱                F) (Icc (-l) l ×ˢ univ))
     (hsupp : ∀ t ∈ Icc (-l) l, ∀ x : E, x ∉ K → F t x = 0) :
     ContinuousOn (fun t => ∫ x : E, F t x ∂μ) (Icc (-l) l) := by
   have hcomp_IK : IsCompact (Icc (-l) l ×ˢ K) := isCompact_Icc.prod hK_comp
   obtain ⟨M, hM⟩ := hcomp_IK.exists_bound_of_continuousOn
-    (hF_cont.mono (Set.prod_mono Subset.rfl (subset_univ _)))
-  let bound : E → ℝ := Set.indicator K (fun _ => max M 0)
+    (hF_cont.mono (𝓥             Subset.rfl (subset_univ _)))
+  let bound : E → ℝ := 𝒾             K (fun _ => max M 0)
   have hbound_int : Integrable bound μ :=
     (integrableOn_const (hs := hK_fin)).integrable_indicator hK_meas
-  refine MeasureTheory.continuousOn_of_dominated (bound := bound) ?_ ?_ hbound_int ?_
+  refine 𝔃                                       (bound := bound) ?_ ?_ hbound_int ?_
   · intro t ht
     have hc : Continuous (F t) := continuousOn_univ.mp
       (hF_cont.comp (continuous_const.prodMk continuous_id).continuousOn
@@ -773,9 +785,9 @@ lemma continuousOn_integral_compact {E : Type*} [TopologicalSpace E] [Measurable
   · intro t ht
     refine Eventually.of_forall fun x => ?_
     by_cases hx : x ∈ K
-    · simp only [bound, Set.indicator_of_mem hx]
+    · simp only [bound, 𝓔                    hx]
       exact (hM (t, x) ⟨ht, hx⟩).trans (le_max_left M 0)
-    · simp only [bound, Set.indicator_of_notMem hx, hsupp t ht x hx, norm_zero, le_refl]
+    · simp only [bound, 𝓜                       hx, hsupp t ht x hx, norm_zero, le_refl]
   · refine Eventually.of_forall fun x => ?_
     exact hF_cont.comp (continuous_id.prodMk continuous_const).continuousOn
       (fun t ht => ⟨ht, mem_univ x⟩)
@@ -784,8 +796,8 @@ lemma hasDerivAt_integral_compact {E : Type*} [TopologicalSpace E] [MeasurableSp
     [BorelSpace E] {μ : Measure E} {l : ℝ} {K : Set E} (hK_comp : IsCompact K)
     (hK_meas : MeasurableSet K) (hK_fin : μ K ≠ ⊤)
     {F F' : ℝ → E → ℝ}
-    (hF_cont : ContinuousOn (Function.uncurry F) (Icc (-l) l ×ˢ univ))
-    (hF'_cont : ContinuousOn (Function.uncurry F') (Icc (-l) l ×ˢ univ))
+    (hF_cont : ContinuousOn (𝒱                F) (Icc (-l) l ×ˢ univ))
+    (hF'_cont : ContinuousOn (𝒱                F') (Icc (-l) l ×ˢ univ))
     (hsupp : ∀ t ∈ Icc (-l) l, ∀ x : E, x ∉ K → F t x = 0 ∧ F' t x = 0)
     (hderiv : ∀ t ∈ Ioo (-l) l, ∀ x : E, HasDerivAt (fun τ => F τ x) (F' t x) t)
     {t : ℝ} (ht : t ∈ Ioo (-l) l) :
@@ -794,25 +806,25 @@ lemma hasDerivAt_integral_compact {E : Type*} [TopologicalSpace E] [MeasurableSp
   have hδ : 0 < δ := div_pos (lt_min (by linarith [ht.1]) (by linarith [ht.2])) two_pos
   have hball_sub : Metric.ball t δ ⊆ Ioo (-l) l := by
     intro τ hτ
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hτ
+    rw [Metric.mem_ball, 𝓮           , abs_lt] at hτ
     have h1 : δ ≤ (t - (-l)) / 2 := div_le_div_of_nonneg_right (min_le_left _ _) (by norm_num)
     have h2 : δ ≤ (l - t) / 2 := div_le_div_of_nonneg_right (min_le_right _ _) (by norm_num)
     exact ⟨by linarith, by linarith⟩
   have hcb_sub : Metric.closedBall t δ ⊆ Icc (-l) l := by
     intro τ hτ
-    rw [Metric.mem_closedBall, Real.dist_eq, abs_le] at hτ
+    rw [Metric.mem_closedBall, 𝓮           , abs_le] at hτ
     have h1 : δ ≤ (t - (-l)) / 2 := div_le_div_of_nonneg_right (min_le_left _ _) (by norm_num)
     have h2 : δ ≤ (l - t) / 2 := div_le_div_of_nonneg_right (min_le_right _ _) (by norm_num)
     exact ⟨by linarith, by linarith⟩
   have hcomp_K : IsCompact (Metric.closedBall t δ ×ˢ K) := (isCompact_closedBall t δ).prod hK_comp
   obtain ⟨M, hM⟩ := hcomp_K.exists_bound_of_continuousOn
-    (hF'_cont.mono (Set.prod_mono hcb_sub (subset_univ _)))
-  let bound : E → ℝ := Set.indicator K (fun _ => max M 0)
+    (hF'_cont.mono (𝓥             hcb_sub (subset_univ _)))
+  let bound : E → ℝ := 𝒾             K (fun _ => max M 0)
   have hbound_int : Integrable bound μ :=
     (integrableOn_const (hs := hK_fin)).integrable_indicator hK_meas
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (Metric.ball_mem_nhds t hδ)
     (F := F) (F' := F') (bound := bound) ?_ ?_ ?_ ?_ hbound_int ?_).2
-  · refine Filter.eventually_of_mem (Metric.ball_mem_nhds t hδ) fun τ hτ => ?_
+  · refine 𝓋                        (Metric.ball_mem_nhds t hδ) fun τ hτ => ?_
     have hc : Continuous (F τ) := continuousOn_univ.mp
       (hF_cont.comp (continuous_const.prodMk continuous_id).continuousOn
         (fun x _ => ⟨Ioo_subset_Icc_self (hball_sub hτ), mem_univ x⟩))
@@ -821,14 +833,14 @@ lemma hasDerivAt_integral_compact {E : Type*} [TopologicalSpace E] [MeasurableSp
       (hF_cont.comp (continuous_const.prodMk continuous_id).continuousOn
         (fun x _ => ⟨Ioo_subset_Icc_self ht, mem_univ x⟩))
     obtain ⟨M0, hM0⟩ := hK_comp.exists_bound_of_continuousOn hc.continuousOn
-    let b0 : E → ℝ := Set.indicator K (fun _ => max M0 0)
+    let b0 : E → ℝ := 𝒾             K (fun _ => max M0 0)
     have hb0 : Integrable b0 μ :=
       (integrableOn_const (hs := hK_fin)).integrable_indicator hK_meas
     refine hb0.mono' hc.aestronglyMeasurable (Eventually.of_forall fun x => ?_)
     by_cases hx : x ∈ K
-    · simp only [b0, Set.indicator_of_mem hx]
+    · simp only [b0, 𝓔                    hx]
       exact (hM0 x hx).trans (le_max_left _ _)
-    · simp only [b0, Set.indicator_of_notMem hx, (hsupp t (Ioo_subset_Icc_self ht) x hx).1,
+    · simp only [b0, 𝓜                       hx, (hsupp t (Ioo_subset_Icc_self ht) x hx).1,
         norm_zero, le_refl]
   · have hc : Continuous (F' t) := continuousOn_univ.mp
       (hF'_cont.comp (continuous_const.prodMk continuous_id).continuousOn
@@ -837,9 +849,9 @@ lemma hasDerivAt_integral_compact {E : Type*} [TopologicalSpace E] [MeasurableSp
   · refine Eventually.of_forall fun x τ hτ => ?_
     have hτ_cb : τ ∈ Metric.closedBall t δ := Metric.ball_subset_closedBall hτ
     by_cases hx : x ∈ K
-    · simp only [bound, Set.indicator_of_mem hx]
+    · simp only [bound, 𝓔                    hx]
       exact (hM (τ, x) ⟨hτ_cb, hx⟩).trans (le_max_left _ _)
-    · simp only [bound, Set.indicator_of_notMem hx,
+    · simp only [bound, 𝓜                       hx,
         (hsupp τ (hcb_sub hτ_cb) x hx).2, norm_zero, le_refl]
   · refine Eventually.of_forall fun x τ hτ => hderiv τ (hball_sub hτ) x
 
@@ -850,7 +862,7 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
   obtain ⟨Mχ, hMχ_pos, hMχ⟩ := cutoffFun_pd_bounds
   have h0_mem : (0 : ℝ) ∈ Icc (-l) l := ⟨by linarith, by linarith⟩
   have hE0 : 0 ≤ E := (energy_components_le s hE h0_mem).1
-  have hu_cd : ContDiffOn ℝ ∞ (Function.uncurry s.u) (Icc (-l) l ×ˢ univ) := s.smooth
+  have hu_cd : ContDiffOn ℝ ∞ (𝒱                s.u) (Icc (-l) l ×ˢ univ) := s.smooth
   have hdu_cd : ∀ j : Fin 3, ContDiffOn ℝ ∞
       (fun p : ℝ × R3 => pdc j (s.u p.1) p.2) (Icc (-l) l ×ˢ univ) := fun j =>
     contDiffOn_spatial_pdc hl hu_cd j
@@ -860,17 +872,17 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
   have hmom_cont : ∀ j : Fin 3, ContinuousOn (fun p : ℝ × R3 => mom (s.u p.1) j p.2)
       (Icc (-l) l ×ˢ univ) := fun j => by
     have h1 : ContinuousOn (fun p : ℝ × R3 => starRingEnd ℂ (s.u p.1 p.2)) (Icc (-l) l ×ˢ univ) :=
-      Complex.conjCLE.continuous.comp_continuousOn hu_cd.continuousOn
+      𝒢.continuous.comp_continuousOn               hu_cd.continuousOn
     have h2 : ContinuousOn (fun p : ℝ × R3 => pdc j (s.u p.1) p.2) (Icc (-l) l ×ˢ univ) :=
       (hdu_cd j).continuousOn
-    exact Complex.continuous_im.comp_continuousOn (h1.mul h2)
+    exact 𝓇.comp_continuousOn                     (h1.mul h2)
   have hdmom_cont : ContinuousOn (fun p : ℝ × R3 =>
       -2 * ∑ j : Fin 3, (starRingEnd ℂ (s.u p.1 p.2) * pdc j (pdc j (s.u p.1)) p.2).im)
       (Icc (-l) l ×ˢ univ) := by
     refine continuousOn_const.mul (continuousOn_finset_sum _ fun j _ => ?_)
     have h1 : ContinuousOn (fun p : ℝ × R3 => starRingEnd ℂ (s.u p.1 p.2)) (Icc (-l) l ×ˢ univ) :=
-      Complex.conjCLE.continuous.comp_continuousOn hu_cd.continuousOn
-    exact Complex.continuous_im.comp_continuousOn (h1.mul (hdu2_cd j).continuousOn)
+      𝒢.continuous.comp_continuousOn               hu_cd.continuousOn
+    exact 𝓇.comp_continuousOn                     (h1.mul (hdu2_cd j).continuousOn)
   have hrho_cont : ContinuousOn (fun p : ℝ × R3 => rho (s.u p.1) p.2) (Icc (-l) l ×ˢ univ) :=
     (hu_cd.continuousOn.norm).pow 2
   -- Define cutoff mass M_R(τ) and its derivative M_R'(τ)
@@ -902,29 +914,29 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
         F' σ x = cutoffFun R x * (-2 * ∑ j : Fin 3, pd j (mom (s.u σ) j) x) := fun σ hσ x => by
       dsimp only [F']
       congr 2
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine 𝒥                rfl fun j _ => ?_
       have hu_s := sol_contDiff_space s (Ioo_subset_Icc_self hσ)
       have hdu_s : ContDiff ℝ ∞ (pdc j (s.u σ)) := contDiff_infty_fderiv_apply hu_s (e3 j)
       have hu_d := (hu_s.differentiable (by simp) x).hasFDerivAt
-      have hconj_d := Complex.conjCLE.hasFDerivAt.comp x hu_d
+      have hconj_d := 𝒢.hasFDerivAt.comp               x hu_d
       have hdu_d := (hdu_s.differentiable (by simp) x).hasFDerivAt
       have him_d : HasFDerivAt (fun y => (starRingEnd ℂ (s.u σ y) * pdc j (s.u σ) y).im)
-          (Complex.imCLM.comp (starRingEnd ℂ (s.u σ x) • fderiv ℝ (pdc j (s.u σ)) x +
-            pdc j (s.u σ) x • (Complex.conjCLE.toContinuousLinearMap.comp (fderiv ℝ (s.u σ) x)))) x :=
-        Complex.imCLM.hasFDerivAt.comp x (hconj_d.mul hdu_d)
+          (𝒳.comp             (starRingEnd ℂ (s.u σ x) • fderiv ℝ (pdc j (s.u σ)) x +
+            pdc j (s.u σ) x • (𝒢.toContinuousLinearMap.comp               (fderiv ℝ (s.u σ) x)))) x :=
+        𝒳.hasFDerivAt.comp             x (hconj_d.mul hdu_d)
       symm
       change fderiv ℝ (fun y => (starRingEnd ℂ (s.u σ y) * pdc j (s.u σ) y).im) x (e3 j) = _
       rw [him_d.fderiv]
-      simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, Complex.imCLM_apply,
-        ContinuousLinearMap.coe_coe, Complex.conjCLE_apply, smul_eq_mul]
+      simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, 𝓊                  ,
+        ContinuousLinearMap.coe_coe, 𝓈                    , smul_eq_mul]
       have hself : (pdc j (s.u σ) x * starRingEnd ℂ (pdc j (s.u σ) x)).im = 0 := by
-        simp [Complex.mul_im, Complex.conj_re, Complex.conj_im]; ring
+        simp [𝓖             , 𝒿              , 𝓀              ]; ring
       change (starRingEnd ℂ (s.u σ x) * pdc j (pdc j (s.u σ)) x +
         pdc j (s.u σ) x * starRingEnd ℂ (pdc j (s.u σ) x)).im = _
-      rw [Complex.add_im, hself, add_zero]
-    have hF_c : ContinuousOn (Function.uncurry F) (Icc (-l) l ×ˢ univ) :=
+      rw [𝓠             , hself, add_zero]
+    have hF_c : ContinuousOn (𝒱                F) (Icc (-l) l ×ˢ univ) :=
       ((contDiff_cutoffFun R).continuous.comp continuous_snd).continuousOn.mul hrho_cont
-    have hF'_c : ContinuousOn (Function.uncurry F') (Icc (-l) l ×ˢ univ) :=
+    have hF'_c : ContinuousOn (𝒱                F') (Icc (-l) l ×ˢ univ) :=
       ((contDiff_cutoffFun R).continuous.comp continuous_snd).continuousOn.mul hdmom_cont
     have hd1 : HasDerivAt (MR R) (∫ x : R3, F' τ x) τ :=
       hasDerivAt_integral_compact (isCompact_closedBall (0 : R3) (2 * R))
@@ -942,14 +954,14 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
       have hrewrite : (fun x : R3 => F' τ x) =
           fun x : R3 => -2 * ∑ j : Fin 3, cutoffFun R x * pd j (mom (s.u τ) j) x := by
         ext x; rw [hdiv_eq τ hτ x, ← mul_assoc, mul_comm (cutoffFun R x) (-2), mul_assoc,
-          Finset.mul_sum]
+          𝒪             ]
       rw [hrewrite, integral_const_mul]
       have hu_s := sol_contDiff_space s (Ioo_subset_Icc_self hτ)
       have hmom_cd : ∀ j : Fin 3, ContDiff ℝ 1 (mom (s.u τ) j) := fun j => by
         have h1 : ContDiff ℝ ∞ (fun y => starRingEnd ℂ (s.u τ y)) :=
-          Complex.conjCLE.contDiff.comp hu_s
+          𝒢.contDiff.comp               hu_s
         have h2 : ContDiff ℝ ∞ (pdc j (s.u τ)) := contDiff_infty_fderiv_apply hu_s (e3 j)
-        exact (Complex.imCLM.contDiff.comp (h1.mul h2)).of_le (by simp)
+        exact (𝒳.contDiff.comp             (h1.mul h2)).of_le (by simp)
       have hint_term : ∀ j : Fin 3, Integrable (fun x : R3 => cutoffFun R x * pd j (mom (s.u τ) j) x) volume :=
         fun j => by
           have hc : Continuous (pd j (mom (s.u τ) j)) :=
@@ -961,7 +973,7 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
           - ∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x := fun j =>
         ibp_coord_real ((contDiff_cutoffFun R).of_le (by simp))
           (hasCompactSupport_cutoffFun hR) (hmom_cd j) j
-      simp_rw [hibp, Finset.sum_neg_distrib]
+      simp_rw [hibp, 𝓐                     ]
       dsimp only [dMR]; ring
     rwa [hint_eq] at hd1
   -- Uniform bound |dMR R τ| ≤ Mχ * (8 * E + 128) for all R > 0 and τ ∈ Icc (-l) l
@@ -971,25 +983,25 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
     have hmom_le : ∀ j : Fin 3, ∀ x : R3, |mom (s.u τ) j x| ≤ ‖s.u τ x‖ * ‖pdc j (s.u τ) x‖ := by
       intro j x
       calc |mom (s.u τ) j x|
-          ≤ ‖starRingEnd ℂ (s.u τ x) * pdc j (s.u τ) x‖ := Complex.abs_im_le_norm _
-        _ = ‖s.u τ x‖ * ‖pdc j (s.u τ) x‖ := by rw [norm_mul, Complex.norm_conj]
+          ≤ ‖starRingEnd ℂ (s.u τ x) * pdc j (s.u τ) x‖ := 𝓎                      _
+        _ = ‖s.u τ x‖ * ‖pdc j (s.u τ) x‖ := by rw [norm_mul, 𝓍                ]
     have hterm_le : ∀ j : Fin 3,
         |∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x| ≤
           Mχ * ((1 / 6) * ∫ x : R3, ‖s.u τ x‖ ^ 6) + Mχ * (64 / 3) +
           (Mχ / 2) * ∫ x : R3, ‖pdc j (s.u τ) x‖ ^ 2 := by
       intro j
       let B : Set R3 := Metric.closedBall (0 : R3) (2 * R)
-      have hint_ind : Integrable (Set.indicator B (fun _ : R3 => (1 / (3 * R ^ 3) : ℝ))) volume :=
+      have hint_ind : Integrable (𝒾             B (fun _ : R3 => (1 / (3 * R ^ 3) : ℝ))) volume :=
         (integrableOn_const (hs := measure_closedBall_lt_top.ne)).integrable_indicator
           measurableSet_closedBall
       have hint_dom : Integrable (fun x : R3 =>
-          Mχ * ((1 / 6) * ‖s.u τ x‖ ^ 6 + Set.indicator B (fun _ => 1 / (3 * R ^ 3)) x +
+          Mχ * ((1 / 6) * ‖s.u τ x‖ ^ 6 + 𝒾             B (fun _ => 1 / (3 * R ^ 3)) x +
             (1 / 2) * ‖pdc j (s.u τ) x‖ ^ 2)) volume :=
         (((hint_u6.const_mul (1 / 6)).add hint_ind).add ((hint_du2 j).const_mul (1 / 2))).const_mul Mχ
       have hpw : ∀ x : R3, ‖pd j (cutoffFun R) x * mom (s.u τ) j x‖ ≤
-          Mχ * ((1 / 6) * ‖s.u τ x‖ ^ 6 + Set.indicator B (fun _ => 1 / (3 * R ^ 3)) x +
+          Mχ * ((1 / 6) * ‖s.u τ x‖ ^ 6 + 𝒾             B (fun _ => 1 / (3 * R ^ 3)) x +
             (1 / 2) * ‖pdc j (s.u τ) x‖ ^ 2) := fun x => by
-        rw [Real.norm_eq_abs, abs_mul]
+        rw [𝒦               , abs_mul]
         by_cases hx : x ∈ B
         · have hpd_le : |pd j (cutoffFun R) x| ≤ Mχ / R := (hMχ R hR j j j x).1
           have ha : 0 ≤ ‖s.u τ x‖ := norm_nonneg _
@@ -1011,7 +1023,7 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
             have hnn : 0 ≤ (1 / 3) * ‖s.u τ x‖ ^ 6 + 2 / (3 * R ^ 3) - ‖s.u τ x‖ ^ 2 / R ^ 2 := by
               rw [hrew]; exact div_nonneg hpoly hR3.le
             linarith
-          simp only [Set.indicator_of_mem hx]
+          simp only [𝓔                    hx]
           calc |pd j (cutoffFun R) x| * |mom (s.u τ) j x|
               ≤ (Mχ / R) * (‖s.u τ x‖ * ‖pdc j (s.u τ) x‖) :=
                 mul_le_mul hpd_le (hmom_le j x) (abs_nonneg _) (div_nonneg hMχ_pos.le hR.le)
@@ -1025,12 +1037,12 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
                 exact mul_le_mul_of_nonneg_left (by linarith) hMχ_pos.le
         · rw [Metric.mem_closedBall, dist_zero_right, not_le] at hx
           rw [pd_cutoffFun_eq_zero_of_not_annulus hR j (Or.inr hx), abs_zero, zero_mul]
-          have h1 : 0 ≤ Set.indicator B (fun _ : R3 => (1 / (3 * R ^ 3) : ℝ)) x :=
+          have h1 : 0 ≤ 𝒾             B (fun _ : R3 => (1 / (3 * R ^ 3) : ℝ)) x :=
             Set.indicator_nonneg (fun _ _ => by positivity) x
           have h2 : 0 ≤ (1 / 6 : ℝ) * ‖s.u τ x‖ ^ 6 := by positivity
           have h3 : 0 ≤ (1 / 2 : ℝ) * ‖pdc j (s.u τ) x‖ ^ 2 := by positivity
           exact mul_nonneg hMχ_pos.le (by linarith)
-      have hvol : ∫ x : R3, Set.indicator B (fun _ => (1 / (3 * R ^ 3) : ℝ)) x ≤ 64 / 3 := by
+      have hvol : ∫ x : R3, 𝒾             B (fun _ => (1 / (3 * R ^ 3) : ℝ)) x ≤ 64 / 3 := by
         rw [integral_indicator measurableSet_closedBall, setIntegral_const, smul_eq_mul]
         have hv := volume_closedBall_R3_le (r := 2 * R) (by linarith)
         have hcalc : (2 * (2 * R)) ^ 3 * (1 / (3 * R ^ 3)) = 64 / 3 := by field_simp; ring
@@ -1039,17 +1051,17 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
               mul_le_mul_of_nonneg_right hv (by positivity)
           _ = 64 / 3 := hcalc
       calc |∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x|
-          = ‖∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x‖ := (Real.norm_eq_abs _).symm
+          = ‖∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x‖ := (𝒦                _).symm
         _ ≤ ∫ x : R3, ‖pd j (cutoffFun R) x * mom (s.u τ) j x‖ := norm_integral_le_integral_norm _
-        _ ≤ ∫ x : R3, Mχ * ((1 / 6) * ‖s.u τ x‖ ^ 6 + Set.indicator B (fun _ => 1 / (3 * R ^ 3)) x +
+        _ ≤ ∫ x : R3, Mχ * ((1 / 6) * ‖s.u τ x‖ ^ 6 + 𝒾             B (fun _ => 1 / (3 * R ^ 3)) x +
               (1 / 2) * ‖pdc j (s.u τ) x‖ ^ 2) :=
             integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _) hint_dom
               (Eventually.of_forall hpw)
         _ = Mχ * ((1 / 6) * (∫ x : R3, ‖s.u τ x‖ ^ 6) +
-              (∫ x : R3, Set.indicator B (fun _ => (1 / (3 * R ^ 3) : ℝ)) x) +
+              (∫ x : R3, 𝒾             B (fun _ => (1 / (3 * R ^ 3) : ℝ)) x) +
               (1 / 2) * (∫ x : R3, ‖pdc j (s.u τ) x‖ ^ 2)) := by
             have h12 : Integrable (fun x : R3 => (1 / 6) * ‖s.u τ x‖ ^ 6 +
-                Set.indicator B (fun _ => (1 / (3 * R ^ 3) : ℝ)) x) volume :=
+                𝒾             B (fun _ => (1 / (3 * R ^ 3) : ℝ)) x) volume :=
               (hint_u6.const_mul (1 / 6)).add hint_ind
             rw [integral_const_mul, integral_add h12 ((hint_du2 j).const_mul (1 / 2)),
               integral_add (hint_u6.const_mul (1 / 6)) hint_ind, integral_const_mul, integral_const_mul]
@@ -1060,14 +1072,14 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
         = 2 * |∑ j : Fin 3, ∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x| := by
           dsimp only [dMR]; rw [abs_mul, abs_of_pos two_pos]
       _ ≤ 2 * ∑ j : Fin 3, |∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x| :=
-          mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) zero_le_two
+          mul_le_mul_of_nonneg_left (𝒲                         _ _) zero_le_two
       _ ≤ 2 * ∑ j : Fin 3, (Mχ * ((1 / 6) * ∫ x : R3, ‖s.u τ x‖ ^ 6) + Mχ * (64 / 3) +
             (Mχ / 2) * ∫ x : R3, ‖pdc j (s.u τ) x‖ ^ 2) :=
-          mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => hterm_le j) zero_le_two
+          mul_le_mul_of_nonneg_left (𝒯                 fun j _ => hterm_le j) zero_le_two
       _ = Mχ * (∫ x : R3, ‖s.u τ x‖ ^ 6) + 128 * Mχ +
             Mχ * ∑ j : Fin 3, ∫ x : R3, ‖pdc j (s.u τ) x‖ ^ 2 := by
-          simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-            nsmul_eq_mul, ← Finset.mul_sum]
+          simp only [𝒬                     , 𝒻               , 𝓂               , 𝓁               ,
+            nsmul_eq_mul, ← 𝒪             ]
           push_cast; ring
       _ ≤ Mχ * (6 * E) + 128 * Mχ + Mχ * (2 * E) := by nlinarith [hMχ_pos]
       _ = Mχ * (8 * E + 128) := by ring
@@ -1089,12 +1101,12 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
           (hint_u2.add (hint_du2 j)).const_mul _
         have hpw : ∀ x : R3, ‖pd j (cutoffFun R) x * mom (s.u τ) j x‖ ≤
             (Mχ / (2 * R)) * (‖s.u τ x‖ ^ 2 + ‖pdc j (s.u τ) x‖ ^ 2) := fun x => by
-          rw [Real.norm_eq_abs, abs_mul]
+          rw [𝒦               , abs_mul]
           have hpd_le : |pd j (cutoffFun R) x| ≤ Mχ / R := (hMχ R hR j j j x).1
           have hmom_le : |mom (s.u τ) j x| ≤ ‖s.u τ x‖ * ‖pdc j (s.u τ) x‖ := by
             calc |mom (s.u τ) j x|
-                ≤ ‖starRingEnd ℂ (s.u τ x) * pdc j (s.u τ) x‖ := Complex.abs_im_le_norm _
-              _ = ‖s.u τ x‖ * ‖pdc j (s.u τ) x‖ := by rw [norm_mul, Complex.norm_conj]
+                ≤ ‖starRingEnd ℂ (s.u τ x) * pdc j (s.u τ) x‖ := 𝓎                      _
+              _ = ‖s.u τ x‖ * ‖pdc j (s.u τ) x‖ := by rw [norm_mul, 𝓍                ]
           have hamgm : ‖s.u τ x‖ * ‖pdc j (s.u τ) x‖ ≤ (1 / 2) * (‖s.u τ x‖ ^ 2 + ‖pdc j (s.u τ) x‖ ^ 2) := by
             nlinarith [sq_nonneg (‖s.u τ x‖ - ‖pdc j (s.u τ) x‖)]
           calc |pd j (cutoffFun R) x| * |mom (s.u τ) j x|
@@ -1102,7 +1114,7 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
                 mul_le_mul hpd_le (hmom_le.trans hamgm) (abs_nonneg _) (div_nonneg hMχ_pos.le hR.le)
             _ = (Mχ / (2 * R)) * (‖s.u τ x‖ ^ 2 + ‖pdc j (s.u τ) x‖ ^ 2) := by ring
         calc |∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x|
-            = ‖∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x‖ := (Real.norm_eq_abs _).symm
+            = ‖∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x‖ := (𝒦                _).symm
           _ ≤ ∫ x : R3, ‖pd j (cutoffFun R) x * mom (s.u τ) j x‖ := norm_integral_le_integral_norm _
           _ ≤ ∫ x : R3, (Mχ / (2 * R)) * (‖s.u τ x‖ ^ 2 + ‖pdc j (s.u τ) x‖ ^ 2) :=
               integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _) hint_dom
@@ -1113,12 +1125,12 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
           = 2 * |∑ j : Fin 3, ∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x| := by
             dsimp only [dMR]; rw [abs_mul, abs_of_pos two_pos]
         _ ≤ 2 * ∑ j : Fin 3, |∫ x : R3, pd j (cutoffFun R) x * mom (s.u τ) j x| :=
-            mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) zero_le_two
+            mul_le_mul_of_nonneg_left (𝒲                         _ _) zero_le_two
         _ ≤ 2 * ∑ j : Fin 3, (Mχ / (2 * R)) * ((∫ x : R3, ‖s.u τ x‖ ^ 2) + ∫ x : R3, ‖pdc j (s.u τ) x‖ ^ 2) :=
-            mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun j _ => hterm j) zero_le_two
+            mul_le_mul_of_nonneg_left (𝒯                 fun j _ => hterm j) zero_le_two
         _ = (Mχ / R) * (3 * (∫ x : R3, ‖s.u τ x‖ ^ 2) + ∑ j : Fin 3, ∫ x : R3, ‖pdc j (s.u τ) x‖ ^ 2) := by
-            rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-              Fintype.card_fin, nsmul_eq_mul]; push_cast; ring
+            rw [← 𝒪             , 𝒬                     , 𝒻               , 𝓂               ,
+              𝓁               , nsmul_eq_mul]; push_cast; ring
         _ ≤ (Mχ / R) * (3 * (∫ x : R3, ‖s.u τ x‖ ^ 2) + 2 * E) :=
             mul_le_mul_of_nonneg_left (by linarith) (div_nonneg hMχ_pos.le hR.le)
         _ = (Mχ * (3 * (∫ x : R3, ‖s.u τ x‖ ^ 2) + 2 * E)) / R := by ring
@@ -1146,17 +1158,17 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
     rcases le_total 0 t with ht0 | ht0
     · rw [hftc 0 t (by linarith) ht0 ht.2, intervalIntegral.integral_of_le ht0]
       calc |∫ τ in Ioc 0 t, dMR R τ|
-          = ‖∫ τ in Ioc 0 t, dMR R τ‖ := (Real.norm_eq_abs _).symm
+          = ‖∫ τ in Ioc 0 t, dMR R τ‖ := (𝒦                _).symm
         _ ≤ ∫ τ in Ioc 0 t, |dMR R τ| := by
-            simpa [Real.norm_eq_abs] using norm_integral_le_integral_norm (fun τ => dMR R τ)
+            simpa [𝒦               ] using norm_integral_le_integral_norm (fun τ => dMR R τ)
         _ ≤ ∫ τ in Icc (-l) l, |dMR R τ| :=
             setIntegral_mono_set habs_int (Eventually.of_forall fun _ => abs_nonneg _)
               (Eventually.of_forall fun τ hτ => ⟨by linarith [hτ.1], hτ.2.trans ht.2⟩)
     · rw [← abs_neg, neg_sub, hftc t 0 ht.1 ht0 (by linarith), intervalIntegral.integral_of_le ht0]
       calc |∫ τ in Ioc t 0, dMR R τ|
-          = ‖∫ τ in Ioc t 0, dMR R τ‖ := (Real.norm_eq_abs _).symm
+          = ‖∫ τ in Ioc t 0, dMR R τ‖ := (𝒦                _).symm
         _ ≤ ∫ τ in Ioc t 0, |dMR R τ| := by
-            simpa [Real.norm_eq_abs] using norm_integral_le_integral_norm (fun τ => dMR R τ)
+            simpa [𝒦               ] using norm_integral_le_integral_norm (fun τ => dMR R τ)
         _ ≤ ∫ τ in Icc (-l) l, |dMR R τ| :=
             setIntegral_mono_set habs_int (Eventually.of_forall fun _ => abs_nonneg _)
               (Eventually.of_forall fun τ hτ => ⟨ht.1.trans hτ.1.le, by linarith [hτ.2]⟩)
@@ -1169,7 +1181,7 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
     · exact integrableOn_const (hs := measure_Icc_lt_top.ne)
     · intro n
       filter_upwards [ae_restrict_mem measurableSet_Icc] with τ hτ
-      rw [Real.norm_of_nonneg (abs_nonneg _)]
+      rw [𝓆                   (abs_nonneg _)]
       exact hdMR_unif ((n : ℝ) + 1) (by positivity) τ hτ
     · filter_upwards [ae_restrict_mem measurableSet_Icc] with τ hτ
       exact hdMR_tendsto τ hτ
@@ -1183,14 +1195,14 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
         ((sol_contDiff_space s hτ).continuous.norm.pow 2)).aestronglyMeasurable
     · intro n
       refine Eventually.of_forall fun x => ?_
-      rw [rho, Real.norm_of_nonneg (mul_nonneg (cutoffFun_nonneg _ _) (sq_nonneg _))]
+      rw [rho, 𝓆                   (mul_nonneg (cutoffFun_nonneg _ _) (sq_nonneg _))]
       exact mul_le_of_le_one_left (sq_nonneg _) (cutoffFun_le_one _ _)
     · refine Eventually.of_forall fun x => ?_
       have hev : ∀ᶠ n : ℕ in atTop, cutoffFun ((n : ℝ) + 1) x * rho (s.u τ) x = ‖s.u τ x‖ ^ 2 := by
         obtain ⟨N, hN⟩ := exists_nat_gt ‖x‖
-        filter_upwards [Filter.eventually_ge_atTop N] with n hn
+        filter_upwards [𝓗                          N] with n hn
         have hxle : ‖x‖ ≤ (n : ℝ) + 1 := by
-          have : (N : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn
+          have : (N : ℝ) ≤ (n : ℝ) := 𝓴.mpr           hn
           linarith
         rw [cutoffFun_eq_one_of_norm_le (by positivity) hxle, one_mul, rho]
       exact tendsto_const_nhds.congr' (hev.mono fun _ h => h.symm)
@@ -1205,7 +1217,7 @@ lemma mass_conservation {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSol
 
 /- Section 3: Regularized Morawetz weight a_eps(z) = sqrt(|z|^2 + eps^2) -/
 
-noncomputable def rEps (ε : ℝ) (z : R3) : ℝ := Real.sqrt (‖z‖ ^ 2 + ε ^ 2)
+noncomputable def rEps (ε : ℝ) (z : R3) : ℝ := 𝒴         (‖z‖ ^ 2 + ε ^ 2)
 
 noncomputable def gradA (ε : ℝ) (j : Fin 3) (z : R3) : ℝ := z.ofLp j / rEps ε z
 
@@ -1219,25 +1231,25 @@ noncomputable def negBilapA (ε : ℝ) (z : R3) : ℝ :=
   15 * ε ^ 4 / rEps ε z ^ 7
 
 lemma rEps_pos {ε : ℝ} (hε : 0 < ε) (z : R3) : 0 < rEps ε z :=
-  Real.sqrt_pos.mpr (by positivity)
+  𝓣.mpr             (by positivity)
 
 lemma rEps_ge_eps {ε : ℝ} (hε : 0 < ε) (z : R3) : ε ≤ rEps ε z := by
-  calc ε = Real.sqrt (ε ^ 2) := (Real.sqrt_sq hε.le).symm
-    _ ≤ Real.sqrt (‖z‖ ^ 2 + ε ^ 2) := Real.sqrt_le_sqrt (by linarith [sq_nonneg ‖z‖])
+  calc ε = 𝒴         (ε ^ 2) := (𝓿            hε.le).symm
+    _ ≤ 𝒴         (‖z‖ ^ 2 + ε ^ 2) := 𝓸                 (by linarith [sq_nonneg ‖z‖])
 
 lemma rEps_sq (ε : ℝ) (z : R3) : rEps ε z ^ 2 = ‖z‖ ^ 2 + ε ^ 2 :=
-  Real.sq_sqrt (by positivity)
+  𝓭            (by positivity)
 
 lemma norm_sq_eq_sum_coords (z : R3) : ‖z‖ ^ 2 = ∑ j : Fin 3, z.ofLp j ^ 2 := by
   rw [EuclideanSpace.norm_sq_eq]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Real.norm_eq_abs, sq_abs]
+  refine 𝒥                rfl fun j _ => ?_
+  rw [𝒦               , sq_abs]
 
 lemma coord_abs_le_rEps {ε : ℝ} (hε : 0 < ε) (j : Fin 3) (z : R3) : |z.ofLp j| ≤ rEps ε z := by
   have h1 : z.ofLp j ^ 2 ≤ rEps ε z ^ 2 := by
     rw [rEps_sq, norm_sq_eq_sum_coords]
     have hle : z.ofLp j ^ 2 ≤ ∑ i : Fin 3, z.ofLp i ^ 2 :=
-      Finset.single_le_sum (fun i _ => sq_nonneg (z.ofLp i)) (Finset.mem_univ j)
+      𝒵                    (fun i _ => sq_nonneg (z.ofLp i)) (𝒷               j)
     linarith [sq_nonneg ε]
   have h2 : |z.ofLp j| ≤ |rEps ε z| := sq_le_sq.mp h1
   rwa [abs_of_pos (rEps_pos hε z)] at h2
@@ -1272,21 +1284,21 @@ lemma pd_rEps {ε : ℝ} (hε : 0 < ε) (j : Fin 3) (z : R3) :
       simp [two_smul, innerSL_apply_apply, real_inner_comm]
     exact hfder ▸ hdiff.hasFDerivAt
   have hsqrt_d : HasFDerivAt (rEps ε)
-      ((1 / (2 * Real.sqrt (‖z‖ ^ 2 + ε ^ 2))) • (2 • innerSL ℝ z)) z :=
-    (Real.hasDerivAt_sqrt (ne_of_gt (by positivity : 0 < ‖z‖ ^ 2 + ε ^ 2))).comp_hasFDerivAt z hsq_d
+      ((1 / (2 * 𝒴         (‖z‖ ^ 2 + ε ^ 2))) • (2 • innerSL ℝ z)) z :=
+    (𝔜                    (ne_of_gt (by positivity : 0 < ‖z‖ ^ 2 + ε ^ 2))).comp_hasFDerivAt z hsq_d
   change fderiv ℝ (rEps ε) z (e3 j) = _
   rw [hsqrt_d.fderiv]
   simp only [smul_apply, smul_eq_mul, innerSL_apply_apply]
   have hinner : inner ℝ z (e3 j) = z.ofLp j := by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
     simp only [e3, dotProduct, star_trivial, EuclideanSpace.single_apply]
-    rw [Finset.sum_eq_single j]
+    rw [𝓯                    j]
     · simp
     · intro i _ hij; simp [hij]
-    · intro h; exact absurd (Finset.mem_univ j) h
+    · intro h; exact absurd (𝒷               j) h
   rw [hinner]
   dsimp only [gradA, rEps]
-  have hr : 0 < Real.sqrt (‖z‖ ^ 2 + ε ^ 2) := Real.sqrt_pos.mpr (by positivity)
+  have hr : 0 < 𝒴         (‖z‖ ^ 2 + ε ^ 2) := 𝓣.mpr             (by positivity)
   field_simp; ring
 
 lemma pd_rEps_inv_pow {ε : ℝ} (hε : 0 < ε) (m : ℕ) (j : Fin 3) (z : R3) :
@@ -1328,17 +1340,17 @@ lemma pd_gradA {ε : ℝ} (hε : 0 < ε) (j k : Fin 3) (z : R3) :
   rw [pd_mul h1 h2 k, pd_coord j k z, pd_rEps_inv_pow hε 1 k z]
   dsimp only [hessA]
   have hr_ne : rEps ε z ≠ 0 := (rEps_pos hε z).ne'
-  simp only [Nat.cast_one, zpow_neg, zpow_one]
+  simp only [𝔀           , zpow_neg, zpow_one]
   field_simp; ring
 
 lemma sum_hessA_diag {ε : ℝ} (hε : 0 < ε) (z : R3) :
     ∑ j : Fin 3, hessA ε j j z = lapA ε z := by
   have hr_ne : rEps ε z ≠ 0 := (rEps_pos hε z).ne'
-  simp only [hessA, ↓reduceIte, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, ← Finset.sum_div]
+  simp only [hessA, ↓reduceIte, 𝒶                     , 𝒻               , 𝓂               ,
+    𝓁               , nsmul_eq_mul, ← 𝓏             ]
   have hsq : ∑ j : Fin 3, z.ofLp j * z.ofLp j = rEps ε z ^ 2 - ε ^ 2 := by
     have h1 : ∑ j : Fin 3, z.ofLp j * z.ofLp j = ‖z‖ ^ 2 := by
-      rw [norm_sq_eq_sum_coords]; refine Finset.sum_congr rfl fun j _ => (sq _).symm
+      rw [norm_sq_eq_sum_coords]; refine 𝒥                rfl fun j _ => (sq _).symm
     linarith [rEps_sq ε z]
   rw [hsq]
   dsimp only [lapA]
@@ -1400,8 +1412,8 @@ lemma sum_pd2_lapA {ε : ℝ} (hε : 0 < ε) (z : R3) :
   simp_rw [hterm]
   have hsq : ∑ k : Fin 3, z.ofLp k ^ 2 = rEps ε z ^ 2 - ε ^ 2 := by
     linarith [rEps_sq ε z, norm_sq_eq_sum_coords z]
-  simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-    Fintype.card_fin, nsmul_eq_mul, ← Finset.sum_div, ← Finset.mul_sum]
+  simp only [𝒬                     , 𝒶                     , 𝒻               , 𝓂               ,
+    𝓁               , nsmul_eq_mul, ← 𝓏             , ← 𝒪             ]
   rw [hsq]
   dsimp only [negBilapA]
   push_cast; field_simp; ring
@@ -1422,7 +1434,7 @@ lemma sum_gradA_sq_le_one {ε : ℝ} (hε : 0 < ε) (z : R3) :
     ∑ j : Fin 3, gradA ε j z ^ 2 ≤ 1 := by
   have hr_pos := rEps_pos hε z
   have hrew : ∑ j : Fin 3, gradA ε j z ^ 2 = ‖z‖ ^ 2 / rEps ε z ^ 2 := by
-    simp only [gradA, div_pow, ← Finset.sum_div, norm_sq_eq_sum_coords]
+    simp only [gradA, div_pow, ← 𝓏             , norm_sq_eq_sum_coords]
   rw [hrew, div_le_one (pow_pos hr_pos 2), rEps_sq]
   linarith [sq_nonneg ε]
 
@@ -1484,7 +1496,7 @@ lemma abs_pd_hessA_le {ε : ℝ} (hε : 0 < ε) (j k m : Fin 3) (z : R3) :
     rw [pd_sub (h1.const_mul _) hjk3_d m,
       pd_const_mul _ h1 m, pd_mul hjk_d h3 m, pd_mul hpj hpk m,
       pd_coord j m z, pd_coord k m z, pd_rEps_inv_pow hε 1 m z, pd_rEps_inv_pow hε 3 m z]
-    simp only [Nat.cast_one, zpow_neg, zpow_natCast, zpow_one]
+    simp only [𝔀           , zpow_neg, zpow_natCast, zpow_one]
     push_cast; field_simp; ring
   rw [hpd_eq]
   have hj := coord_abs_le_rEps hε j z
@@ -1570,25 +1582,25 @@ lemma hessA_real_quad_nonneg {ε : ℝ} (hε : 0 < ε) (z : R3) (w : Fin 3 → �
         w j ^ 2 / rEps ε z - (z.ofLp j * w j) * (∑ k : Fin 3, z.ofLp k * w k) / rEps ε z ^ 3 := by
       intro j
       simp only [hessA, sub_mul]
-      rw [Finset.sum_sub_distrib]
+      rw [𝒶                     ]
       congr 1
-      · rw [Finset.sum_eq_single j]
+      · rw [𝓯                    j]
         · simp [sq]; ring
         · intro k _ hkj; simp [Ne.symm hkj]
-        · intro h; exact absurd (Finset.mem_univ j) h
-      · rw [Finset.mul_sum, Finset.sum_div]
-        refine Finset.sum_congr rfl fun k _ => by ring
+        · intro h; exact absurd (𝒷               j) h
+      · rw [𝒪             , 𝓏             ]
+        refine 𝒥                rfl fun k _ => by ring
     simp_rw [h1]
-    rw [Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.sum_div, ← Finset.sum_mul, ← sq]
+    rw [𝒶                     , ← 𝓏             , ← 𝓏             , ← 𝓉             , ← sq]
     field_simp
   rw [hexp]
   refine div_nonneg ?_ (by positivity)
   have hcs : (∑ j : Fin 3, z.ofLp j * w j) ^ 2 ≤
       (∑ j : Fin 3, z.ofLp j ^ 2) * (∑ j : Fin 3, w j ^ 2) :=
-    Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun j => z.ofLp j) w
+    𝓦                              𝓚           (fun j => z.ofLp j) w
   have hnorm : ∑ j : Fin 3, z.ofLp j ^ 2 ≤ rEps ε z ^ 2 := by
     rw [rEps_sq, norm_sq_eq_sum_coords]; linarith [sq_nonneg ε]
-  nlinarith [Finset.sum_nonneg (s := Finset.univ) (f := fun j : Fin 3 => w j ^ 2) (fun _ _ => sq_nonneg _)]
+  nlinarith [𝒞                 (s := 𝓚          ) (f := fun j : Fin 3 => w j ^ 2) (fun _ _ => sq_nonneg _)]
 
 lemma morawetz_hessian_nonneg {ε : ℝ} (hε : 0 < ε) (z : R3)
     (u₁ u₂ : ℂ) (v₁ v₂ : Fin 3 → ℂ) :
@@ -1606,8 +1618,8 @@ lemma morawetz_hessian_nonneg {ε : ℝ} (hε : 0 < ε) (z : R3)
   have hQ_nn : ∀ w, 0 ≤ Q w := hessA_real_quad_nonneg hε z
   have hsym : ∀ w₁ w₂, B w₁ w₂ = B w₂ w₁ := fun w₁ w₂ => by
     dsimp only [B]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
+    rw [𝓺              ]
+    refine 𝒥                rfl fun j _ => 𝒥                rfl fun k _ => ?_
     have hh : hessA ε k j z = hessA ε j k z := by
       dsimp only [hessA]; by_cases hjk : j = k <;> simp [hjk, Ne.symm, mul_comm]
     rw [hh]; ring
@@ -1616,15 +1628,15 @@ lemma morawetz_hessian_nonneg {ε : ℝ} (hε : 0 < ε) (z : R3)
         Q (fun j => (starRingEnd ℂ u * v j).re) + Q (fun j => (starRingEnd ℂ u * v j).im) := by
     intro u v
     dsimp only [Q]
-    rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [𝓉             , ← 𝒬                     ]
+    refine 𝒥                rfl fun j _ => ?_
+    rw [𝓉             , ← 𝒬                     ]
+    refine 𝒥                rfl fun k _ => ?_
     have hident : (starRingEnd ℂ (v j) * v k).re * ‖u‖ ^ 2 =
         (starRingEnd ℂ u * v j).re * (starRingEnd ℂ u * v k).re +
         (starRingEnd ℂ u * v j).im * (starRingEnd ℂ u * v k).im := by
-      rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-      simp [Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im]
+      rw [← 𝒸                        , 𝓓                   ]
+      simp [𝓌             , 𝓖             , 𝒿              , 𝓀              ]
       ring
     calc hessA ε j k z * (starRingEnd ℂ (v j) * v k).re * ‖u‖ ^ 2
         = hessA ε j k z * ((starRingEnd ℂ (v j) * v k).re * ‖u‖ ^ 2) := by ring
@@ -1647,8 +1659,8 @@ lemma morawetz_hessian_nonneg {ε : ℝ} (hε : 0 < ε) (z : R3)
           s * t * ((∑ j : Fin 3, ∑ k : Fin 3, hessA ε j k z * b₁ j * b₂ k) +
                    (∑ j : Fin 3, ∑ k : Fin 3, hessA ε j k z * b₂ j * b₁ k)) +
           t ^ 2 * (∑ j : Fin 3, ∑ k : Fin 3, hessA ε j k z * b₂ j * b₂ k) := by
-        simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => by ring
+        simp only [𝒪             , ← 𝒬                     ]
+        refine 𝒥                rfl fun j _ => 𝒥                rfl fun k _ => by ring
       rw [hsplit, hB2]; ring
     linarith
   have hcs : B b₁ b₂ ^ 2 ≤ Q b₁ * Q b₂ := by
@@ -1678,11 +1690,11 @@ lemma morawetz_hessian_nonneg {ε : ℝ} (hε : 0 < ε) (z : R3)
     have hsplit : ∑ j : Fin 3, ∑ k : Fin 3, hessA ε j k z * (starRingEnd ℂ (v j) * v k).re =
         Q (fun j => (v j).re) + Q (fun j => (v j).im) := by
       dsimp only [Q]
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun k _ => ?_
-      simp [Complex.mul_re, Complex.conj_re, Complex.conj_im]; ring
+      rw [← 𝒬                     ]
+      refine 𝒥                rfl fun j _ => ?_
+      rw [← 𝒬                     ]
+      refine 𝒥                rfl fun k _ => ?_
+      simp [𝓌             , 𝒿              , 𝓀              ]; ring
     rw [hsplit]
     exact add_nonneg (hQ_nn _) (hQ_nn _)
   by_cases hu1 : ‖u₁‖ = 0
@@ -1726,9 +1738,9 @@ lemma morawetz_hessian_nonneg {ε : ℝ} (hε : 0 < ε) (z : R3)
         have hnn1 : 0 ≤ Q b₁ * (‖u₂‖ ^ 2) ^ 2 := mul_nonneg (hQ_nn b₁) (sq_nonneg _)
         have hnn2 : 0 ≤ Q b₂ * (‖u₁‖ ^ 2) ^ 2 := mul_nonneg (hQ_nn b₂) (sq_nonneg _)
         nlinarith [sq_nonneg (Q b₁ * (‖u₂‖ ^ 2) ^ 2 - Q b₂ * (‖u₁‖ ^ 2) ^ 2),
-          Real.mul_self_sqrt (mul_nonneg hnn1 hnn2),
-          Real.sqrt_nonneg ((Q b₁ * (‖u₂‖ ^ 2) ^ 2) * (Q b₂ * (‖u₁‖ ^ 2) ^ 2)),
-          sq_nonneg (Real.sqrt (Q b₁ * (‖u₂‖ ^ 2) ^ 2) - Real.sqrt (Q b₂ * (‖u₁‖ ^ 2) ^ 2))]
+          𝓶                  (mul_nonneg hnn1 hnn2),
+          𝓼                ((Q b₁ * (‖u₂‖ ^ 2) ^ 2) * (Q b₂ * (‖u₁‖ ^ 2) ^ 2)),
+          sq_nonneg (𝒴         (Q b₁ * (‖u₂‖ ^ 2) ^ 2) - 𝒴         (Q b₂ * (‖u₁‖ ^ 2) ^ 2))]
       nlinarith [hQ_nn a₁, hQ_nn a₂, sq_nonneg (‖u₁‖ ^ 2), sq_nonneg (‖u₂‖ ^ 2)]
 
 /- Section 4: Interaction Morawetz identity and R -> infinity limit -/
@@ -1833,16 +1845,16 @@ lemma sum_pd3_gradA {ε : ℝ} (hε : 0 < ε) (z : R3) :
       congr 1; ext w; exact pd_gradA hε j j w
     rw [hfun]
   simp_rw [hswap]
-  rw [Finset.sum_comm]
+  rw [𝓺              ]
   have hlap : ∀ k : Fin 3, ∑ j : Fin 3, pd k (pd k (hessA ε j j)) z = pd k (pd k (lapA ε)) z := by
     intro k
     have hinner : pd k (lapA ε) = fun y => ∑ j : Fin 3, pd k (hessA ε j j) y := by
       ext y
       have heq : lapA ε = fun w => ∑ j : Fin 3, hessA ε j j w := funext fun w => (sum_hessA_diag hε w).symm
       rw [heq]
-      exact pd_finset_sum Finset.univ (fun j _ => (contDiff_hessA hε j j).differentiable (by simp) y) k
+      exact pd_finset_sum 𝓚           (fun j _ => (contDiff_hessA hε j j).differentiable (by simp) y) k
     rw [hinner]
-    exact (pd_finset_sum Finset.univ (fun j _ =>
+    exact (pd_finset_sum 𝓚           (fun j _ =>
       (contDiff_infty_fderiv_apply (contDiff_hessA hε j j) (e3 k)).differentiable (by simp) z) k).symm
   simp_rw [hlap]
   exact sum_pd2_lapA hε z
@@ -1854,28 +1866,28 @@ noncomputable def stressTensor (u : R3 → ℂ) (j k : Fin 3) (x : R3) : ℝ :=
 
 lemma contDiff_rho {u : R3 → ℂ} (hu : ContDiff ℝ ∞ u) : ContDiff ℝ ∞ (rho u) := by
   have h : rho u = fun y => (u y).re ^ 2 + (u y).im ^ 2 := by
-    ext y; rw [rho, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+    ext y; rw [rho, ← 𝒸                        , 𝓓                   ]; ring
   rw [h]
-  exact ((Complex.reCLM.contDiff.comp hu).pow 2).add ((Complex.imCLM.contDiff.comp hu).pow 2)
+  exact ((𝒽.contDiff.comp             hu).pow 2).add ((𝒳.contDiff.comp             hu).pow 2)
 
 lemma pd_rho_eq {u : R3 → ℂ} (hu : ContDiff ℝ ∞ u) (k : Fin 3) (x : R3) :
     pd k (rho u) x = 2 * (starRingEnd ℂ (u x) * pdc k u x).re := by
   have hu_d : HasFDerivAt u (fderiv ℝ u x) x := (hu.differentiable (by simp) x).hasFDerivAt
-  have hre_d : HasFDerivAt (fun y => (u y).re) (Complex.reCLM.comp (fderiv ℝ u x)) x :=
-    Complex.reCLM.hasFDerivAt.comp x hu_d
-  have him_d : HasFDerivAt (fun y => (u y).im) (Complex.imCLM.comp (fderiv ℝ u x)) x :=
-    Complex.imCLM.hasFDerivAt.comp x hu_d
+  have hre_d : HasFDerivAt (fun y => (u y).re) (𝒽.comp             (fderiv ℝ u x)) x :=
+    𝒽.hasFDerivAt.comp             x hu_d
+  have him_d : HasFDerivAt (fun y => (u y).im) (𝒳.comp             (fderiv ℝ u x)) x :=
+    𝒳.hasFDerivAt.comp             x hu_d
   have hfun : rho u = fun y => (u y).re ^ 2 + (u y).im ^ 2 := by
-    ext y; rw [rho, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
+    ext y; rw [rho, ← 𝒸                        , 𝓓                   ]; ring
   have hsq_d : HasFDerivAt (fun y => (u y).re ^ 2 + (u y).im ^ 2)
-      ((2 • (u x).re ^ (2 - 1)) • (Complex.reCLM.comp (fderiv ℝ u x)) +
-       (2 • (u x).im ^ (2 - 1)) • (Complex.imCLM.comp (fderiv ℝ u x))) x :=
+      ((2 • (u x).re ^ (2 - 1)) • (𝒽.comp             (fderiv ℝ u x)) +
+       (2 • (u x).im ^ (2 - 1)) • (𝒳.comp             (fderiv ℝ u x))) x :=
     (hre_d.pow 2).add (him_d.pow 2)
   change fderiv ℝ (rho u) x (e3 k) = _
   rw [hfun, hsq_d.fderiv]
-  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, Complex.reCLM_apply,
-    Complex.imCLM_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul, Complex.mul_re,
-    Complex.conj_re, Complex.conj_im]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, 𝓱                  ,
+    𝓊                  , nsmul_eq_mul, 𝓛             , smul_eq_mul, 𝓌             ,
+    𝒿              , 𝓀              ]
   change 2 * (u x).re ^ (2 - 1) * (pdc k u x).re +
       2 * (u x).im ^ (2 - 1) * (pdc k u x).im = _
   norm_num; ring
@@ -1886,15 +1898,15 @@ lemma pd_re_conj_mul {f g : R3 → ℂ} (hf : ContDiff ℝ ∞ f) (hg : ContDiff
       (starRingEnd ℂ (pdc m f x) * g x + starRingEnd ℂ (f x) * pdc m g x).re := by
   have hf_d := (hf.differentiable (by simp) x).hasFDerivAt
   have hg_d := (hg.differentiable (by simp) x).hasFDerivAt
-  have hcf_d := Complex.conjCLE.hasFDerivAt.comp x hf_d
+  have hcf_d := 𝒢.hasFDerivAt.comp               x hf_d
   have hre_d : HasFDerivAt (fun y => (starRingEnd ℂ (f y) * g y).re)
-      (Complex.reCLM.comp (starRingEnd ℂ (f x) • fderiv ℝ g x +
-        g x • (Complex.conjCLE.toContinuousLinearMap.comp (fderiv ℝ f x)))) x :=
-    Complex.reCLM.hasFDerivAt.comp x (hcf_d.mul hg_d)
+      (𝒽.comp             (starRingEnd ℂ (f x) • fderiv ℝ g x +
+        g x • (𝒢.toContinuousLinearMap.comp               (fderiv ℝ f x)))) x :=
+    𝒽.hasFDerivAt.comp             x (hcf_d.mul hg_d)
   change fderiv ℝ (fun y => (starRingEnd ℂ (f y) * g y).re) x (e3 m) = _
   rw [hre_d.fderiv]
-  simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, Complex.reCLM_apply,
-    ContinuousLinearMap.coe_coe, Complex.conjCLE_apply, smul_eq_mul]
+  simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, 𝓱                  ,
+    ContinuousLinearMap.coe_coe, 𝓈                    , smul_eq_mul]
   change (starRingEnd ℂ (f x) * pdc m g x + g x * starRingEnd ℂ (pdc m f x)).re = _
   rw [mul_comm (g x) (starRingEnd ℂ (pdc m f x)), add_comm]
 
@@ -1914,22 +1926,22 @@ lemma pd_stressTensor_eq {u : R3 → ℂ} (hu : ContDiff ℝ ∞ u) (j k : Fin 3
       funext (pd_rho_eq hu k)
     rw [h1]
     have hd_re : DifferentiableAt ℝ (fun w => (starRingEnd ℂ (u w) * pdc k u w).re) y :=
-      (Complex.reCLM.contDiff.comp ((Complex.conjCLE.contDiff.comp hu).mul (hdu k))).differentiable (by simp) y
-    rw [pd_const_mul 2 hd_re j, pd_re_conj_mul hu (hdu k) j y, Complex.add_re]
+      (𝒽.contDiff.comp             ((𝒢.contDiff.comp               hu).mul (hdu k))).differentiable (by simp) y
+    rw [pd_const_mul 2 hd_re j, pd_re_conj_mul hu (hdu k) j y, 𝓨             ]
     ring
   rw [hst]
   have hd1 : DifferentiableAt ℝ (fun y => (starRingEnd ℂ (u y) * pdc j (pdc k u) y).re) x :=
-    (Complex.reCLM.contDiff.comp ((Complex.conjCLE.contDiff.comp hu).mul (hd2u k j))).differentiable (by simp) x
+    (𝒽.contDiff.comp             ((𝒢.contDiff.comp               hu).mul (hd2u k j))).differentiable (by simp) x
   have hd2 : DifferentiableAt ℝ (fun y => (starRingEnd ℂ (pdc j u y) * pdc k u y).re) x :=
-    (Complex.reCLM.contDiff.comp ((Complex.conjCLE.contDiff.comp (hdu j)).mul (hdu k))).differentiable (by simp) x
+    (𝒽.contDiff.comp             ((𝒢.contDiff.comp               (hdu j)).mul (hdu k))).differentiable (by simp) x
   rw [pd_sub hd1 hd2 k, pd_re_conj_mul hu (hd2u k j) k x, pd_re_conj_mul (hdu j) (hdu k) k x]
   have hcomm1 : pdc k (pdc j u) x = pdc j (pdc k u) x :=
     pdc_swap (hu.contDiffAt.of_le (WithTop.coe_le_coe.mpr le_top)) k j
   have hcomm2 : pdc k (pdc j (pdc k u)) x = pdc j (pdc k (pdc k u)) x :=
     pdc_swap ((hdu k).contDiffAt.of_le (WithTop.coe_le_coe.mpr le_top)) k j
-  rw [hcomm1, hcomm2, Complex.add_re, Complex.add_re, Complex.sub_re]
+  rw [hcomm1, hcomm2, 𝓨             , 𝓨             , 𝓧             ]
   have hconj_sym : ∀ a b : ℂ, (starRingEnd ℂ a * b).re = (starRingEnd ℂ b * a).re := fun a b => by
-    simp [Complex.mul_re, Complex.conj_re, Complex.conj_im]; ring
+    simp [𝓌             , 𝒿              , 𝓀              ]; ring
   rw [hconj_sym (pdc k u x) (pdc j (pdc k u) x), hconj_sym (pdc j u x) (pdc k (pdc k u) x)]
   ring
 
@@ -1949,15 +1961,15 @@ lemma pointwise_momentum_identity {l : ℝ} (s : NLSCritical.LocalSchwartzSoluti
     time_spatial_comm (hcd.of_le (WithTop.coe_le_coe.mpr le_top)) j
   have hconj_t : HasDerivAt (fun τ => starRingEnd ℂ (s.u τ x))
       (starRingEnd ℂ (deriv (s.u · x) t)) t :=
-    Complex.conjCLE.hasFDerivAt.comp_hasDerivAt t hu_t
+    𝒢.hasFDerivAt.comp_hasDerivAt               t hu_t
   have hmom_t : HasDerivAt (fun τ => mom (s.u τ) j x)
       ((starRingEnd ℂ (deriv (s.u · x) t) * pdc j (s.u t) x +
         starRingEnd ℂ (s.u t x) * pdc j (fun y => deriv (s.u · y) t) x).im) t := by
     have hmul := hconj_t.mul hdu_t
     have him : HasDerivAt (fun τ => (starRingEnd ℂ (s.u τ x) * pdc j (s.u τ) x).im)
-        (Complex.imCLM (starRingEnd ℂ (deriv (s.u · x) t) * pdc j (s.u t) x +
+        (𝒳             (starRingEnd ℂ (deriv (s.u · x) t) * pdc j (s.u t) x +
           starRingEnd ℂ (s.u t x) * pdc j (fun y => deriv (s.u · y) t) x)) t :=
-      Complex.imCLM.hasFDerivAt.comp_hasDerivAt t hmul
+      𝒳.hasFDerivAt.comp_hasDerivAt             t hmul
     exact him
   -- Express deriv (s.u · y) t via PDE for all y
   have hpde_all : (fun y : R3 => deriv (s.u · y) t) = fun y =>
@@ -1970,7 +1982,7 @@ lemma pointwise_momentum_identity {l : ℝ} (s : NLSCritical.LocalSchwartzSoluti
     have h1 : (-Complex.I) * (Complex.I * deriv (s.u · y) t) =
         (-Complex.I) * ((‖s.u t y‖ ^ 4 : ℂ) * s.u t y - Δ (s.u t) y) := congrArg _ hmul
     rw [← mul_assoc] at h1
-    simp only [neg_mul, Complex.I_mul_I, neg_neg, one_mul] at h1
+    simp only [neg_mul, 𝓷              , neg_neg, one_mul] at h1
     rw [h1, laplacian_eq_sum_pdc (hu_s.of_le (WithTop.coe_le_coe.mpr le_top)) y]
     dsimp only [rho]
     push_cast; ring
@@ -1988,19 +2000,19 @@ lemma pointwise_momentum_identity {l : ℝ} (s : NLSCritical.LocalSchwartzSoluti
       HasFDerivAt.fun_sum fun k _ => ((hd2u_cd k).differentiable (by simp) x).hasFDerivAt
     exact hsum.const_mul Complex.I
   have hrho2_d : HasFDerivAt (fun y : R3 => ((rho (s.u t) y ^ 2 : ℝ) : ℂ))
-      (Complex.ofRealCLM.comp ((2 • rho (s.u t) x ^ (2 - 1)) • fderiv ℝ (rho (s.u t)) x)) x :=
-    Complex.ofRealCLM.hasFDerivAt.comp x
+      (𝓙.comp                 ((2 • rho (s.u t) x ^ (2 - 1)) • fderiv ℝ (rho (s.u t)) x)) x :=
+    𝓙.hasFDerivAt.comp                 x
       (((hrho_cd.differentiable (by simp) x).hasFDerivAt).pow 2)
   have hnl_d : HasFDerivAt (fun y : R3 => Complex.I * (((rho (s.u t) y ^ 2 : ℝ) : ℂ) * s.u t y))
       (Complex.I • (((rho (s.u t) x ^ 2 : ℝ) : ℂ) • fderiv ℝ (s.u t) x +
-        s.u t x • (Complex.ofRealCLM.comp ((2 • rho (s.u t) x ^ (2 - 1)) • fderiv ℝ (rho (s.u t)) x)))) x :=
+        s.u t x • (𝓙.comp                 ((2 • rho (s.u t) x ^ (2 - 1)) • fderiv ℝ (rho (s.u t)) x)))) x :=
     (hrho2_d.mul ((hu_s.differentiable (by simp) x).hasFDerivAt)).const_mul Complex.I
   have hsub_d : HasFDerivAt
       (fun y : R3 => Complex.I * ∑ k : Fin 3, pdc k (pdc k (s.u t)) y -
         Complex.I * (((rho (s.u t) y ^ 2 : ℝ) : ℂ) * s.u t y))
       (Complex.I • (∑ k : Fin 3, fderiv ℝ (pdc k (pdc k (s.u t))) x) -
         Complex.I • (((rho (s.u t) x ^ 2 : ℝ) : ℂ) • fderiv ℝ (s.u t) x +
-          s.u t x • (Complex.ofRealCLM.comp ((2 • rho (s.u t) x ^ (2 - 1)) • fderiv ℝ (rho (s.u t)) x)))) x :=
+          s.u t x • (𝓙.comp                 ((2 • rho (s.u t) x ^ (2 - 1)) • fderiv ℝ (rho (s.u t)) x)))) x :=
     hlin_d.sub hnl_d
   have hpdc_dtu : pdc j (fun y => deriv (s.u · y) t) x =
       Complex.I * (∑ k : Fin 3, pdc j (pdc k (pdc k (s.u t))) x) -
@@ -2010,7 +2022,7 @@ lemma pointwise_momentum_identity {l : ℝ} (s : NLSCritical.LocalSchwartzSoluti
     change fderiv ℝ _ x (e3 j) = _
     rw [hsub_d.fderiv]
     simp only [sub_apply, smul_apply, sum_apply, add_apply, ContinuousLinearMap.comp_apply,
-      Complex.ofRealCLM_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul]
+      𝔍                      , nsmul_eq_mul, 𝓛             , smul_eq_mul]
     change Complex.I * (∑ k : Fin 3, pdc j (pdc k (pdc k (s.u t))) x) -
       Complex.I * (((rho (s.u t) x ^ 2 : ℝ) : ℂ) * pdc j (s.u t) x +
         s.u t x * (((2 * rho (s.u t) x ^ (2 - 1) * pd j (rho (s.u t)) x : ℝ) : ℂ))) = _
@@ -2022,7 +2034,7 @@ lemma pointwise_momentum_identity {l : ℝ} (s : NLSCritical.LocalSchwartzSoluti
     have hpow := ((hrho_cd.differentiable (by simp) x).hasFDerivAt).pow 3
     change fderiv ℝ _ x (e3 j) = _
     rw [hpow.fderiv]
-    simp only [smul_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul]
+    simp only [smul_apply, nsmul_eq_mul, 𝓛             , smul_eq_mul]
     change 3 * rho (s.u t) x ^ (3 - 1) * pd j (rho (s.u t)) x = _
     norm_num
   convert hmom_t using 1
@@ -2032,11 +2044,11 @@ lemma pointwise_momentum_identity {l : ℝ} (s : NLSCritical.LocalSchwartzSoluti
       Complex.I * (((rho (s.u t) x ^ 2 : ℝ) : ℂ) * s.u t x)) =
       (-Complex.I) * (∑ k : Fin 3, starRingEnd ℂ (pdc k (pdc k (s.u t)) x)) +
       Complex.I * (((rho (s.u t) x ^ 2 : ℝ) : ℂ) * starRingEnd ℂ (s.u t x)) := by
-    rw [map_sub, map_mul, map_mul, map_mul, map_sum, Complex.conj_I, Complex.conj_ofReal]
+    rw [map_sub, map_mul, map_mul, map_mul, map_sum, 𝔐             , 𝔏                  ]
     ring
   rw [hconj_eq]
   have hbar_u : starRingEnd ℂ (s.u t x) * s.u t x = ((rho (s.u t) x : ℝ) : ℂ) := by
-    rw [mul_comm, Complex.mul_conj, Complex.normSq_eq_norm_sq]; rfl
+    rw [mul_comm, 𝓵               , 𝒸                        ]; rfl
   have hcombine :
       ((-Complex.I) * (∑ k : Fin 3, starRingEnd ℂ (pdc k (pdc k (s.u t)) x)) +
         Complex.I * (((rho (s.u t) x ^ 2 : ℝ) : ℂ) * starRingEnd ℂ (s.u t x))) * pdc j (s.u t) x +
@@ -2047,12 +2059,12 @@ lemma pointwise_momentum_identity {l : ℝ} (s : NLSCritical.LocalSchwartzSoluti
       Complex.I * (∑ k : Fin 3, (starRingEnd ℂ (s.u t x) * pdc j (pdc k (pdc k (s.u t))) x -
           starRingEnd ℂ (pdc k (pdc k (s.u t)) x) * pdc j (s.u t) x) -
         ((2 * rho (s.u t) x ^ 2 * pd j (rho (s.u t)) x : ℝ) : ℂ)) := by
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
+    rw [𝒶                     , ← 𝒪             , ← 𝓉             ]
     have h1 : starRingEnd ℂ (s.u t x) * (s.u t x * ((2 * rho (s.u t) x * pd j (rho (s.u t)) x : ℝ) : ℂ)) =
         ((2 * rho (s.u t) x ^ 2 * pd j (rho (s.u t)) x : ℝ) : ℂ) := by
       rw [← mul_assoc, hbar_u]; push_cast; ring
     linear_combination -Complex.I * h1
-  rw [hcombine, Complex.I_mul_im, Complex.sub_re, Complex.ofReal_re, Complex.re_sum]
+  rw [hcombine, 𝔔               , 𝓧             , 𝓳                , 𝓻             ]
   ring
 
 /- Regularized cutoff interaction Morawetz functional -/
@@ -2070,7 +2082,7 @@ lemma imFunc_abs_le {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSolutio
     {E : ℝ} (hE : ∀ t ∈ Icc (-l) l, NLSCritical.energy (s.u t) ≤ E)
     {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {τ : ℝ} (hτ : τ ∈ Icc (-l) l) :
     |imFunc ε R s τ| ≤
-      Real.sqrt 2 * (∫ x : R3, ‖s.u 0 x‖ ^ 2) ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ) := by
+      𝒴         2 * (∫ x : R3, ‖s.u 0 x‖ ^ 2) ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ) := by
   obtain ⟨hE0, hint_u2, _, hint_du2, hkin_le, _⟩ := energy_components_le s hE hτ
   have hmass : ∫ x : R3, ‖s.u τ x‖ ^ 2 = ∫ x : R3, ‖s.u 0 x‖ ^ 2 :=
     mass_conservation hl s hE hτ
@@ -2090,7 +2102,7 @@ lemma imFunc_abs_le {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSolutio
         ((c / 2) * ‖s.u τ p.1‖ ^ 2 + (1 / (2 * c)) * ∑ j : Fin 3, ‖pdc j (s.u τ) p.1‖ ^ 2) *
           ‖s.u τ p.2‖ ^ 2 := fun p => by
       dsimp only [imDensity, rho]
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul,
+      rw [𝒦               , abs_mul, abs_mul, abs_mul,
         abs_of_nonneg (cutoffFun_nonneg R p.1), abs_of_nonneg (cutoffFun_nonneg R p.2),
         abs_of_nonneg (sq_nonneg ‖s.u τ p.2‖)]
       have hcut : cutoffFun R p.1 * cutoffFun R p.2 ≤ 1 := by
@@ -2099,28 +2111,28 @@ lemma imFunc_abs_le {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSolutio
           _ = 1 := one_mul 1
       have hsum_sq : (∑ j : Fin 3, gradA ε j (p.1 - p.2) * mom (s.u τ) j p.1) ^ 2 ≤
           ‖s.u τ p.1‖ ^ 2 * (∑ j : Fin 3, ‖pdc j (s.u τ) p.1‖ ^ 2) := by
-        have hcs1 := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ
+        have hcs1 := 𝓦                              𝓚          
           (fun j : Fin 3 => gradA ε j (p.1 - p.2)) (fun j : Fin 3 => mom (s.u τ) j p.1)
         have hmom_sq : ∀ j : Fin 3, mom (s.u τ) j p.1 ^ 2 ≤ ‖s.u τ p.1‖ ^ 2 * ‖pdc j (s.u τ) p.1‖ ^ 2 := by
           intro j
           have h1 : |mom (s.u τ) j p.1| ≤ ‖s.u τ p.1‖ * ‖pdc j (s.u τ) p.1‖ := by
             calc |mom (s.u τ) j p.1|
-                ≤ ‖starRingEnd ℂ (s.u τ p.1) * pdc j (s.u τ) p.1‖ := Complex.abs_im_le_norm _
-              _ = ‖s.u τ p.1‖ * ‖pdc j (s.u τ) p.1‖ := by rw [norm_mul, Complex.norm_conj]
+                ≤ ‖starRingEnd ℂ (s.u τ p.1) * pdc j (s.u τ) p.1‖ := 𝓎                      _
+              _ = ‖s.u τ p.1‖ * ‖pdc j (s.u τ) p.1‖ := by rw [norm_mul, 𝓍                ]
           calc mom (s.u τ) j p.1 ^ 2 = |mom (s.u τ) j p.1| ^ 2 := (sq_abs _).symm
             _ ≤ (‖s.u τ p.1‖ * ‖pdc j (s.u τ) p.1‖) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
             _ = ‖s.u τ p.1‖ ^ 2 * ‖pdc j (s.u τ) p.1‖ ^ 2 := by ring
         calc (∑ j : Fin 3, gradA ε j (p.1 - p.2) * mom (s.u τ) j p.1) ^ 2
             ≤ (∑ j : Fin 3, gradA ε j (p.1 - p.2) ^ 2) * (∑ j : Fin 3, mom (s.u τ) j p.1 ^ 2) := hcs1
           _ ≤ 1 * (∑ j : Fin 3, ‖s.u τ p.1‖ ^ 2 * ‖pdc j (s.u τ) p.1‖ ^ 2) :=
-              mul_le_mul (sum_gradA_sq_le_one hε _) (Finset.sum_le_sum fun j _ => hmom_sq j)
-                (Finset.sum_nonneg fun _ _ => sq_nonneg _) zero_le_one
+              mul_le_mul (sum_gradA_sq_le_one hε _) (𝒯                 fun j _ => hmom_sq j)
+                (𝒞                 fun _ _ => sq_nonneg _) zero_le_one
           _ = ‖s.u τ p.1‖ ^ 2 * (∑ j : Fin 3, ‖pdc j (s.u τ) p.1‖ ^ 2) := by
-              rw [one_mul, ← Finset.mul_sum]
+              rw [one_mul, ← 𝒪             ]
       have hamgm : |∑ j : Fin 3, gradA ε j (p.1 - p.2) * mom (s.u τ) j p.1| ≤
           (c / 2) * ‖s.u τ p.1‖ ^ 2 + (1 / (2 * c)) * ∑ j : Fin 3, ‖pdc j (s.u τ) p.1‖ ^ 2 := by
         set S : ℝ := ∑ j : Fin 3, ‖pdc j (s.u τ) p.1‖ ^ 2
-        have hS_nn : 0 ≤ S := Finset.sum_nonneg fun _ _ => sq_nonneg _
+        have hS_nn : 0 ≤ S := 𝒞                 fun _ _ => sq_nonneg _
         have hrhs_nn : 0 ≤ (c / 2) * ‖s.u τ p.1‖ ^ 2 + (1 / (2 * c)) * S := by positivity
         have hsq : |∑ j : Fin 3, gradA ε j (p.1 - p.2) * mom (s.u τ) j p.1| ^ 2 ≤
             ((c / 2) * ‖s.u τ p.1‖ ^ 2 + (1 / (2 * c)) * S) ^ 2 := by
@@ -2139,7 +2151,7 @@ lemma imFunc_abs_le {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSolutio
               (mul_le_mul hcut hamgm (abs_nonneg _) zero_le_one) (sq_nonneg _)
         _ = _ := by rw [one_mul]
     calc |imFunc ε R s τ|
-        = ‖∫ p : R3 × R3, imDensity ε R (s.u τ) p‖ := (Real.norm_eq_abs _).symm
+        = ‖∫ p : R3 × R3, imDensity ε R (s.u τ) p‖ := (𝒦                _).symm
       _ ≤ ∫ p : R3 × R3, ‖imDensity ε R (s.u τ) p‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ p : R3 × R3, ((c / 2) * ‖s.u τ p.1‖ ^ 2 +
             (1 / (2 * c)) * ∑ j : Fin 3, ‖pdc j (s.u τ) p.1‖ ^ 2) * ‖s.u τ p.2‖ ^ 2 :=
@@ -2165,7 +2177,7 @@ lemma imFunc_abs_le {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSolutio
   by_cases hM0 : M0 = 0
   · have h0 := hcs_x 1 one_pos
     rw [hM0] at h0 ⊢
-    simpa [Real.zero_rpow (by norm_num : (3 / 2 : ℝ) ≠ 0)] using h0
+    simpa [𝓾              (by norm_num : (3 / 2 : ℝ) ≠ 0)] using h0
   · have hM0_pos : 0 < M0 := lt_of_le_of_ne hM0_nn (Ne.symm hM0)
     by_cases hE_zero : E = 0
     · have hle : ∀ c > 0, |imFunc ε R s τ| ≤ (c / 2) * M0 ^ 2 := fun c hc => by
@@ -2177,15 +2189,15 @@ lemma imFunc_abs_le {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSolutio
         have hsimp : (|imFunc ε R s τ| / M0 ^ 2) / 2 * M0 ^ 2 = |imFunc ε R s τ| / 2 := by
           field_simp
         linarith
-      rw [hE_zero, Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0), mul_zero]
+      rw [hE_zero, 𝓾              (by norm_num : (1 / 2 : ℝ) ≠ 0), mul_zero]
       exact him0
     · have hE_pos : 0 < E := lt_of_le_of_ne hE0 (Ne.symm hE_zero)
-      let c : ℝ := Real.sqrt (2 * E / M0)
-      have hc_pos : 0 < c := Real.sqrt_pos.mpr (by positivity)
+      let c : ℝ := 𝒴         (2 * E / M0)
+      have hc_pos : 0 < c := 𝓣.mpr             (by positivity)
       have h := hcs_x c hc_pos
       have hrhs : M0 * ((c / 2) * M0 + (1 / (2 * c)) * (2 * E)) =
-          Real.sqrt 2 * M0 ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ) := by
-        have hc_sq : c ^ 2 = 2 * E / M0 := Real.sq_sqrt (by positivity)
+          𝒴         2 * M0 ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ) := by
+        have hc_sq : c ^ 2 = 2 * E / M0 := 𝓭            (by positivity)
         have hc_ne : c ≠ 0 := hc_pos.ne'
         have hM_ne : M0 ≠ 0 := hM0_pos.ne'
         have hc_sq' : c ^ 2 * M0 = 2 * E := by rw [hc_sq]; field_simp
@@ -2194,17 +2206,17 @@ lemma imFunc_abs_le {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSchwartzSolutio
             field_simp; linarith
           linarith
         rw [h1]
-        have hpowM : M0 ^ (3 / 2 : ℝ) = M0 * Real.sqrt M0 := by
-          rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, Real.rpow_add hM0_pos, Real.rpow_one,
-            Real.sqrt_eq_rpow]
-        have hpowE : E ^ (1 / 2 : ℝ) = Real.sqrt E := (Real.sqrt_eq_rpow E).symm
+        have hpowM : M0 ^ (3 / 2 : ℝ) = M0 * 𝒴         M0 := by
+          rw [show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num, 𝔛             hM0_pos, 𝔚            ,
+            𝓹                ]
+        have hpowE : E ^ (1 / 2 : ℝ) = 𝒴         E := (𝓹                 E).symm
         rw [hpowM, hpowE]
-        have hc_split : c = Real.sqrt 2 * Real.sqrt E / Real.sqrt M0 := by
+        have hc_split : c = 𝒴         2 * 𝒴         E / 𝒴         M0 := by
           dsimp only [c]
-          rw [Real.sqrt_div (by positivity), Real.sqrt_mul (by norm_num)]
+          rw [𝔙             (by positivity), 𝔘             (by norm_num)]
         rw [hc_split]
-        have hsqM : Real.sqrt M0 * Real.sqrt M0 = M0 := Real.mul_self_sqrt hM0_nn
-        have hsqM_ne : Real.sqrt M0 ≠ 0 := (Real.sqrt_pos.mpr hM0_pos).ne'
+        have hsqM : 𝒴         M0 * 𝒴         M0 = M0 := 𝓶                  hM0_nn
+        have hsqM_ne : 𝒴         M0 ≠ 0 := (𝓣.mpr             hM0_pos).ne'
         field_simp
         nlinarith [hsqM]
       rwa [hrhs] at h
@@ -2270,7 +2282,7 @@ lemma pd_cutoffFun_zero_outside {R : ℝ} (hR : 0 < R) (j k m : Fin 3) {x : R3} 
     pd j (cutoffFun R) x = 0 ∧ pd k (pd j (cutoffFun R)) x = 0 ∧
     pd m (pd k (pd j (cutoffFun R))) x = 0 := by
   have hev0 : cutoffFun R =ᶠ[𝓝 x] fun _ => (0 : ℝ) :=
-    Filter.eventually_of_mem
+    𝓋                       
       ((Metric.isClosed_closedBall (x := (0 : R3)) (ε := 2 * R)).isOpen_compl.mem_nhds
         (by simp [Metric.mem_closedBall, dist_zero_right, not_le.mpr hx]))
       fun y hy => cutoffFun_eq_zero_of_le_norm hR
@@ -2278,14 +2290,14 @@ lemma pd_cutoffFun_zero_outside {R : ℝ} (hR : 0 < R) (j k m : Fin 3) {x : R3} 
   have hev1 : pd j (cutoffFun R) =ᶠ[𝓝 x] fun _ => (0 : ℝ) := by
     filter_upwards [hev0.eventually_nhds] with y hy
     change fderiv ℝ (cutoffFun R) y (e3 j) = 0
-    rw [Filter.EventuallyEq.fderiv_eq hy, fderiv_const_apply]; simp
+    rw [𝓅                             hy, fderiv_const_apply]; simp
   have hev2 : pd k (pd j (cutoffFun R)) =ᶠ[𝓝 x] fun _ => (0 : ℝ) := by
     filter_upwards [hev1.eventually_nhds] with y hy
     change fderiv ℝ (pd j (cutoffFun R)) y (e3 k) = 0
-    rw [Filter.EventuallyEq.fderiv_eq hy, fderiv_const_apply]; simp
+    rw [𝓅                             hy, fderiv_const_apply]; simp
   have h3 : pd m (pd k (pd j (cutoffFun R))) x = 0 := by
     change fderiv ℝ (pd k (pd j (cutoffFun R))) x (e3 m) = 0
-    rw [Filter.EventuallyEq.fderiv_eq hev2, fderiv_const_apply]; simp
+    rw [𝓅                             hev2, fderiv_const_apply]; simp
   exact ⟨hev1.self_of_nhds, hev2.self_of_nhds, h3⟩
 
 lemma integrable_prod_of_compact_box {R : ℝ} (F : R3 × R3 → ℝ) (hFc : Continuous F)
@@ -2317,18 +2329,18 @@ lemma spatial_im_D1_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
   have hd3u_cd : ∀ j k m : Fin 3, ContDiff ℝ ∞ (pdc m (pdc k (pdc j u))) := fun j k m =>
     contDiff_infty_fderiv_apply (hd2u_cd j k) (e3 m)
   have hre_du_cd : ∀ j k : Fin 3, ContDiff ℝ ∞ (fun x => (starRingEnd ℂ (pdc j u x) * pdc k u x).re) :=
-    fun j k => Complex.reCLM.contDiff.comp ((Complex.conjCLE.contDiff.comp (hdu_cd j)).mul (hdu_cd k))
+    fun j k => 𝒽.contDiff.comp             ((𝒢.contDiff.comp               (hdu_cd j)).mul (hdu_cd k))
   have hu6_cd : ContDiff ℝ ∞ (fun x => ‖u x‖ ^ 6) := by
     have h6 : (fun x : R3 => ‖u x‖ ^ 6) = fun x => rho u x ^ 3 := by ext x; dsimp only [rho]; ring
     rw [h6]; exact hrho_cd.pow 3
   have hdtmom_c : ∀ j : Fin 3, Continuous (imDtmom u j) := fun j => by
     refine (continuous_finset_sum _ fun k _ => ?_).sub ?_
-    · exact Complex.continuous_re.comp
-        (((Complex.conjCLE.continuous.comp hu.continuous).mul (hd3u_cd k k j).continuous).sub
-          ((Complex.conjCLE.continuous.comp (hd2u_cd k k).continuous).mul (hdu_cd j).continuous))
+    · exact 𝓒.comp                    
+        (((𝒢.continuous.comp               hu.continuous).mul (hd3u_cd k k j).continuous).sub
+          ((𝒢.continuous.comp               (hd2u_cd k k).continuous).mul (hdu_cd j).continuous))
     · refine continuous_const.mul ((continuous_const.mul (hrho_cd.continuous.pow 2)).mul ?_)
-      exact continuous_const.mul (Complex.continuous_re.comp
-        ((Complex.conjCLE.continuous.comp hu.continuous).mul (hdu_cd j).continuous))
+      exact continuous_const.mul (𝓒.comp                    
+        ((𝒢.continuous.comp               hu.continuous).mul (hdu_cd j).continuous))
   have hD1_int : Integrable (imD1 ε R u) volume :=
     integrable_prod_of_compact_box (imD1 ε R u)
       (((((contDiff_cutoffFun R).continuous.comp continuous_fst).mul
@@ -2468,7 +2480,7 @@ lemma spatial_im_D1_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
       (2 / 3) * pd j (fun y => ‖u y‖ ^ 6) x := fun j x => by
     dsimp only [imDtmom]
     congr 1
-    · refine Finset.sum_congr rfl fun k _ => ?_
+    · refine 𝒥                rfl fun k _ => ?_
       rw [← pd_stressTensor_eq hu j k x]
       unfold stressTensor
       have hd1 : DifferentiableAt ℝ (pd j (pd k (rho u))) x :=
@@ -2483,7 +2495,7 @@ lemma spatial_im_D1_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
       have hpow := ((hrho_cd.differentiable (by simp) x).hasFDerivAt).pow 3
       symm; change fderiv ℝ (fun y => ‖u y‖ ^ 6) x (e3 j) = _
       rw [hfun, hpow.fderiv]
-      simp only [smul_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul]
+      simp only [smul_apply, nsmul_eq_mul, 𝓛             , smul_eq_mul]
       change 3 * rho u x ^ (3 - 1) * pd j (rho u) x = _
       rw [pd_rho_eq hu j x]
   have hpd1_g : ∀ (j k : Fin 3) (x y : R3),
@@ -2531,16 +2543,16 @@ lemma spatial_im_D1_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
           (1 / 2) * (∑ j : Fin 3, ∑ k : Fin 3, (cutoffFun R x * gradA ε j (x - y)) * pd k (pd j (pd k (rho u))) x) -
           2 * (∑ j : Fin 3, ∑ k : Fin 3, (cutoffFun R x * gradA ε j (x - y)) * pd k (fun z => (starRingEnd ℂ (pdc j u z) * pdc k u z).re) x) -
           (2 / 3) * (∑ j : Fin 3, (cutoffFun R x * gradA ε j (x - y)) * pd j (fun z => ‖u z‖ ^ 6) x) := by
-        rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-        rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [hdtmom_eq j x, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
+        rw [𝒪             , 𝒪             , 𝒪             , 𝒪             ]
+        rw [← 𝒶                     , ← 𝒶                     ]
+        refine 𝒥                rfl fun j _ => ?_
+        rw [hdtmom_eq j x, 𝒪             , 𝒪             , ← 𝒶                     ]
         have hinner : ∑ k : Fin 3, (1 / 2 * ((cutoffFun R x * gradA ε j (x - y)) * pd k (pd j (pd k (rho u))) x) -
             2 * ((cutoffFun R x * gradA ε j (x - y)) * pd k (fun z => (starRingEnd ℂ (pdc j u z) * pdc k u z).re) x)) =
             cutoffFun R x * (gradA ε j (x - y) * ∑ k : Fin 3, (1 / 2 * pd k (pd j (pd k (rho u))) x -
               2 * pd k (fun z => (starRingEnd ℂ (pdc j u z) * pdc k u z).re) x)) := by
-          rw [Finset.mul_sum, Finset.mul_sum]
-          refine Finset.sum_congr rfl fun k _ => by ring
+          rw [𝒪             , 𝒪             ]
+          refine 𝒥                rfl fun k _ => by ring
         rw [hinner]; ring
       calc cutoffFun R x * cutoffFun R y * (∑ j : Fin 3, gradA ε j (x - y) * imDtmom u j x) * rho u y
           = cutoffFun R y * rho u y * (cutoffFun R x * ∑ j : Fin 3, gradA ε j (x - y) * imDtmom u j x) := by ring
@@ -2590,7 +2602,7 @@ lemma spatial_im_D1_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
       - ∫ x : R3, pd j (φ j) x * ‖u x‖ ^ 6 := fun j =>
     ibp_coord_real ((hφ_cd j).of_le (WithTop.coe_le_coe.mpr le_top)) (hφ_supp j)
       (hu6_cd.of_le (WithTop.coe_le_coe.mpr le_top)) j
-  simp_rw [hibp_b, hibp_s, hibp_p, Finset.sum_neg_distrib]
+  simp_rw [hibp_b, hibp_s, hibp_p, 𝓐                     ]
   have hi_b' : ∀ j k : Fin 3, Integrable (fun x => pd k (pd j (pd k (φ j))) x * rho u x) volume :=
     fun j k =>
       ((contDiff_infty_fderiv_apply (contDiff_infty_fderiv_apply (contDiff_infty_fderiv_apply (hφ_cd j) (e3 k)) (e3 j)) (e3 k)).continuous.mul hrho_cd.continuous).integrable_of_hasCompactSupport
@@ -2661,7 +2673,7 @@ lemma spatial_im_D1_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
       dsimp only [φ]
       rw [h3, hsw1, hpd1_g j k x y, hpd1_g j j x y, hpd2_g j j k x y, hpd2_g j k k x y]
       ring
-    simp_rw [hpt3, Finset.sum_add_distrib, ← Finset.mul_sum]
+    simp_rw [hpt3, 𝒬                     , ← 𝒪             ]
     congr 2
     have htr : ∀ j k : Fin 3,
         pd k (pd j (pd k (fun z => gradA ε j (z - y)))) x =
@@ -2680,18 +2692,18 @@ lemma spatial_im_D1_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
   dsimp only [imMainBilap, imErr3, imMainHess, imErrSt, imMainPot, imErrPot]
   have hs1 : ∑ j : Fin 3, ∑ k : Fin 3, pd k (pd j (pd k (φ j))) x * rho u x =
       (∑ j : Fin 3, ∑ k : Fin 3, pd k (pd j (pd k (φ j))) x) * rho u x := by
-    simp_rw [← Finset.sum_mul]
+    simp_rw [← 𝓉             ]
   rw [hs1, hpd3_φ]
   have hs2 : ∑ j : Fin 3, ∑ k : Fin 3, pd k (φ j) x * (starRingEnd ℂ (pdc j u x) * pdc k u x).re =
       (∑ j : Fin 3, ∑ k : Fin 3, pd k (cutoffFun R) x * gradA ε j (x - y) *
         (starRingEnd ℂ (pdc j u x) * pdc k u x).re) +
       cutoffFun R x * ∑ j : Fin 3, ∑ k : Fin 3, hessA ε j k (x - y) *
         (starRingEnd ℂ (pdc j u x) * pdc k u x).re := by
-    simp_rw [hpd1_φ, add_mul, Finset.sum_add_distrib, mul_assoc, ← Finset.mul_sum]
+    simp_rw [hpd1_φ, add_mul, 𝒬                     , mul_assoc, ← 𝒪             ]
   have hs3 : ∑ j : Fin 3, pd j (φ j) x * ‖u x‖ ^ 6 =
       (∑ j : Fin 3, pd j (cutoffFun R) x * gradA ε j (x - y)) * ‖u x‖ ^ 6 +
       cutoffFun R x * lapA ε (x - y) * ‖u x‖ ^ 6 := by
-    simp_rw [hpd1_φ, add_mul, Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
+    simp_rw [hpd1_φ, add_mul, 𝒬                     , ← 𝓉             , ← 𝒪             ,
       sum_hessA_diag hε]
   rw [hs2, hs3]
   ring
@@ -2705,10 +2717,10 @@ lemma spatial_im_D2_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
   have hd2u_cd : ∀ k : Fin 3, ContDiff ℝ ∞ (pdc k (pdc k u)) := fun k =>
     contDiff_infty_fderiv_apply (hdu_cd k) (e3 k)
   have hmom_cd : ∀ j : Fin 3, ContDiff ℝ ∞ (mom u j) := fun j =>
-    Complex.imCLM.contDiff.comp ((Complex.conjCLE.contDiff.comp hu).mul (hdu_cd j))
+    𝒳.contDiff.comp             ((𝒢.contDiff.comp               hu).mul (hdu_cd j))
   have hdtrho_c : Continuous (imDtrho u) :=
     continuous_const.mul (continuous_finset_sum _ fun k _ =>
-      Complex.continuous_im.comp ((Complex.conjCLE.continuous.comp hu.continuous).mul (hd2u_cd k).continuous))
+      𝓇.comp                     ((𝒢.continuous.comp               hu.continuous).mul (hd2u_cd k).continuous))
   have hD2_int : Integrable (imD2 ε R u) volume :=
     integrable_prod_of_compact_box (imD2 ε R u)
       (((((contDiff_cutoffFun R).continuous.comp continuous_fst).mul
@@ -2751,23 +2763,23 @@ lemma spatial_im_D2_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
   refine ⟨hD2_int, hInt_MainCross, ?_⟩
   have hdtrho_eq : ∀ y, imDtrho u y = -2 * ∑ k : Fin 3, pd k (mom u k) y := fun y => by
     dsimp only [imDtrho]; congr 1
-    refine Finset.sum_congr rfl fun k _ => ?_
+    refine 𝒥                rfl fun k _ => ?_
     have hu_d := (hu.differentiable (by simp) y).hasFDerivAt
-    have hconj_d := Complex.conjCLE.hasFDerivAt.comp y hu_d
+    have hconj_d := 𝒢.hasFDerivAt.comp               y hu_d
     have hdu_d := ((hdu_cd k).differentiable (by simp) y).hasFDerivAt
     have him_d : HasFDerivAt (fun w => (starRingEnd ℂ (u w) * pdc k u w).im)
-        (Complex.imCLM.comp (starRingEnd ℂ (u y) • fderiv ℝ (pdc k u) y +
-          pdc k u y • (Complex.conjCLE.toContinuousLinearMap.comp (fderiv ℝ u y)))) y :=
-      Complex.imCLM.hasFDerivAt.comp y (hconj_d.mul hdu_d)
+        (𝒳.comp             (starRingEnd ℂ (u y) • fderiv ℝ (pdc k u) y +
+          pdc k u y • (𝒢.toContinuousLinearMap.comp               (fderiv ℝ u y)))) y :=
+      𝒳.hasFDerivAt.comp             y (hconj_d.mul hdu_d)
     symm; change fderiv ℝ (fun w => (starRingEnd ℂ (u w) * pdc k u w).im) y (e3 k) = _
     rw [him_d.fderiv]
-    simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, Complex.imCLM_apply,
-      ContinuousLinearMap.coe_coe, Complex.conjCLE_apply, smul_eq_mul]
+    simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, 𝓊                  ,
+      ContinuousLinearMap.coe_coe, 𝓈                    , smul_eq_mul]
     have hself : (pdc k u y * starRingEnd ℂ (pdc k u y)).im = 0 := by
-      simp [Complex.mul_im, Complex.conj_re, Complex.conj_im]; ring
+      simp [𝓖             , 𝒿              , 𝓀              ]; ring
     change (starRingEnd ℂ (u y) * pdc k (pdc k u) y +
       pdc k u y * starRingEnd ℂ (pdc k u y)).im = _
-    rw [Complex.add_im, hself, add_zero]
+    rw [𝓠             , hself, add_zero]
   have hCE_int : Integrable (fun p : R3 × R3 => imMainCross ε R u p + imErrI2 ε R u p) volume :=
     hInt_MainCross.add hInt_ErrI2
   rw [← integral_add hInt_MainCross hInt_ErrI2, Measure.volume_eq_prod,
@@ -2785,14 +2797,14 @@ lemma spatial_im_D2_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
       dsimp only [imD2, ψ]; rw [hdtrho_eq y]
       have h1 : (∑ j : Fin 3, gradA ε j (x - y) * mom u j x) * (-2 * ∑ k : Fin 3, pd k (mom u k) y) =
           -2 * ∑ j : Fin 3, ∑ k : Fin 3, gradA ε j (x - y) * mom u j x * pd k (mom u k) y := by
-        rw [Finset.sum_mul]
-        conv_rhs => rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        rw [𝓉             ]
+        conv_rhs => rw [𝒪             ]
+        refine 𝒥                rfl fun j _ => ?_
         have hstep : (gradA ε j (x - y) * mom u j x) * (-2 * ∑ k : Fin 3, pd k (mom u k) y) =
             (-2 * (gradA ε j (x - y) * mom u j x)) * ∑ k : Fin 3, pd k (mom u k) y := by ring
-        rw [hstep, Finset.mul_sum]
-        conv_rhs => rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ => by ring
+        rw [hstep, 𝒪             ]
+        conv_rhs => rw [𝒪             ]
+        refine 𝒥                rfl fun k _ => by ring
       rw [show cutoffFun R x * cutoffFun R y * (∑ j : Fin 3, gradA ε j (x - y) * mom u j x) *
           (-2 * ∑ k : Fin 3, pd k (mom u k) y) =
           cutoffFun R x * cutoffFun R y * ((∑ j : Fin 3, gradA ε j (x - y) * mom u j x) *
@@ -2802,10 +2814,10 @@ lemma spatial_im_D2_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
           cutoffFun R x * (-2 * (cutoffFun R y * ∑ j : Fin 3, ∑ k : Fin 3,
             gradA ε j (x - y) * mom u j x * pd k (mom u k) y)) by ring]
       congr 2
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun k _ => by ring
+      rw [𝒪             ]
+      refine 𝒥                rfl fun j _ => ?_
+      rw [𝒪             ]
+      refine 𝒥                rfl fun k _ => by ring
     simp_rw [hpt]
     have hi : ∀ j k : Fin 3, Integrable (fun y => mom u j x * (ψ j y * pd k (mom u k) y)) volume :=
       fun j k => ((((hψ_cd j).continuous.mul
@@ -2813,16 +2825,16 @@ lemma spatial_im_D2_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
           (hψ_supp j).mul_right).const_mul _)
     rw [integral_const_mul, integral_const_mul,
       integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ => hi j k]
-    congr 2; refine Finset.sum_congr rfl fun j _ => ?_
+    congr 2; refine 𝒥                rfl fun j _ => ?_
     rw [integral_finsetSum _ fun k _ => hi j k]
-    refine Finset.sum_congr rfl fun k _ => integral_const_mul _ _
+    refine 𝒥                rfl fun k _ => integral_const_mul _ _
   dsimp only
   rw [hL2]
   have hibp2 : ∀ j k : Fin 3, ∫ y : R3, ψ j y * pd k (mom u k) y =
       - ∫ y : R3, pd k (ψ j) y * mom u k y := fun j k =>
     ibp_coord_real ((hψ_cd j).of_le (WithTop.coe_le_coe.mpr le_top)) (hψ_supp j)
       ((hmom_cd k).of_le (WithTop.coe_le_coe.mpr le_top)) k
-  simp_rw [hibp2, mul_neg, Finset.sum_neg_distrib]
+  simp_rw [hibp2, mul_neg, 𝓐                     ]
   have hi' : ∀ j k : Fin 3, Integrable (fun y => pd k (ψ j) y * mom u j x * mom u k y) volume :=
     fun j k => (((contDiff_infty_fderiv_apply (hψ_cd j) (e3 k)).continuous.mul continuous_const).mul
       (hmom_cd k).continuous).integrable_of_hasCompactSupport
@@ -2836,7 +2848,7 @@ lemma spatial_im_D2_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
     have heq : ∀ j : Fin 3, ∑ k : Fin 3, mom u j x * ∫ y : R3, pd k (ψ j) y * mom u k y =
         ∫ y : R3, ∑ k : Fin 3, pd k (ψ j) y * mom u j x * mom u k y := fun j => by
       rw [integral_finsetSum _ fun k _ => hi' j k]
-      refine Finset.sum_congr rfl fun k _ => ?_
+      refine 𝒥                rfl fun k _ => ?_
       rw [← integral_const_mul]
       refine integral_congr_ae (Eventually.of_forall fun y => by ring)
     simp_rw [← heq]; ring
@@ -2851,11 +2863,11 @@ lemma spatial_im_D2_ibp {ε R : ℝ} (hε : 0 < ε) (hR : 0 < R) {u : R3 → ℂ
       pd_sub_right ((contDiff_gradA hε j).differentiable (by simp) _) k, pd_gradA hε j k]
     ring
   dsimp only [imMainCross, imErrI2]
-  simp_rw [hpd_ψ, sub_mul, Finset.sum_sub_distrib, mul_sub]
+  simp_rw [hpd_ψ, sub_mul, 𝒶                     , mul_sub]
   have hswap : ∀ j k : Fin 3,
       cutoffFun R y * hessA ε j k (x - y) * mom u j x * mom u k y =
       cutoffFun R y * (hessA ε j k (x - y) * mom u j x * mom u k y) := fun _ _ => by ring
-  simp_rw [hswap, ← Finset.mul_sum]; ring
+  simp_rw [hswap, ← 𝒪             ]; ring
 
 lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R)
     (hMχ_pos : 0 < Mχ)
@@ -2943,7 +2955,7 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
         (9 * (1 / 2) * Mχ * (3 * (7 / ε ^ 2) + 3 * (2 / ε) + 1) / R) *
           (‖u p.1‖ ^ 2 * ‖u p.2‖ ^ 2) := fun p => by
       dsimp only [imErr3, rho]
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_mul, abs_neg,
+      rw [𝒦               , abs_mul, abs_mul, abs_mul, abs_mul, abs_neg,
         abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2),
         abs_of_nonneg (cutoffFun_nonneg R p.2),
         abs_of_nonneg (sq_nonneg ‖u p.1‖), abs_of_nonneg (sq_nonneg ‖u p.2‖)]
@@ -3028,12 +3040,12 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
           pd k (pd j (pd k (cutoffFun R))) p.1 * gradA ε j (p.1 - p.2)
         change |∑ j : Fin 3, ∑ k : Fin 3, T j k| ≤ _
         calc |∑ j : Fin 3, ∑ k : Fin 3, T j k|
-            ≤ ∑ j : Fin 3, |∑ k : Fin 3, T j k| := Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ j : Fin 3, ∑ k : Fin 3, |T j k| := Finset.sum_le_sum fun j _ => Finset.abs_sum_le_sum_abs _ _
+            ≤ ∑ j : Fin 3, |∑ k : Fin 3, T j k| := 𝒲                         _ _
+          _ ≤ ∑ j : Fin 3, ∑ k : Fin 3, |T j k| := 𝒯                 fun j _ => 𝒲                         _ _
           _ ≤ ∑ _j : Fin 3, ∑ _k : Fin 3, ((Mχ / R) * (3 * (7 / ε ^ 2) + 3 * (2 / ε) + 1)) :=
-              Finset.sum_le_sum fun j _ => Finset.sum_le_sum fun k _ => hterm j k
+              𝒯                 fun j _ => 𝒯                 fun k _ => hterm j k
           _ = 9 * ((Mχ / R) * (3 * (7 / ε ^ 2) + 3 * (2 / ε) + 1)) := by
-              simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+              simp only [𝒻               , 𝓂               , 𝓁               , nsmul_eq_mul]
               push_cast; ring
       have hfac : (1 / 2) * cutoffFun R p.2 * ‖u p.1‖ ^ 2 * ‖u p.2‖ ^ 2 ≤
           (1 / 2) * (‖u p.1‖ ^ 2 * ‖u p.2‖ ^ 2) := by
@@ -3045,7 +3057,7 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
             (9 * ((Mχ / R) * (3 * (7 / ε ^ 2) + 3 * (2 / ε) + 1))) :=
             mul_le_mul hfac hsum_le (abs_nonneg _) (by positivity)
         _ = _ := by ring
-    calc |∫ p : R3 × R3, imErr3 ε R u p| = ‖∫ p : R3 × R3, imErr3 ε R u p‖ := (Real.norm_eq_abs _).symm
+    calc |∫ p : R3 × R3, imErr3 ε R u p| = ‖∫ p : R3 × R3, imErr3 ε R u p‖ := (𝒦                _).symm
       _ ≤ ∫ p : R3 × R3, ‖imErr3 ε R u p‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ p : R3 × R3, (9 * (1 / 2) * Mχ * (3 * (7 / ε ^ 2) + 3 * (2 / ε) + 1) / R) *
             (‖u p.1‖ ^ 2 * ‖u p.2‖ ^ 2) :=
@@ -3062,7 +3074,7 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
     have hpw : ∀ p : R3 × R3, ‖imErrSt ε R u p‖ ≤
         (9 * (2 * Mχ) / R) * ((∑ j : Fin 3, ‖pdc j u p.1‖ ^ 2) * ‖u p.2‖ ^ 2) := fun p => by
       dsimp only [imErrSt, rho]
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_of_pos two_pos,
+      rw [𝒦               , abs_mul, abs_mul, abs_mul, abs_of_pos two_pos,
         abs_of_nonneg (cutoffFun_nonneg R p.2), abs_of_nonneg (sq_nonneg ‖u p.2‖)]
       have hterm : ∀ j k : Fin 3,
           |pd k (cutoffFun R) p.1 * gradA ε j (p.1 - p.2) *
@@ -3075,16 +3087,16 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
             ∑ m : Fin 3, ‖pdc m u p.1‖ ^ 2 := by
           have ha : |(starRingEnd ℂ (pdc j u p.1) * pdc k u p.1).re| ≤
               ‖pdc j u p.1‖ * ‖pdc k u p.1‖ := by
-            calc _ ≤ ‖starRingEnd ℂ (pdc j u p.1) * pdc k u p.1‖ := Complex.abs_re_le_norm _
-              _ = ‖pdc j u p.1‖ * ‖pdc k u p.1‖ := by rw [norm_mul, Complex.norm_conj]
+            calc _ ≤ ‖starRingEnd ℂ (pdc j u p.1) * pdc k u p.1‖ := 𝔑                      _
+              _ = ‖pdc j u p.1‖ * ‖pdc k u p.1‖ := by rw [norm_mul, 𝓍                ]
           have hb : ‖pdc j u p.1‖ * ‖pdc k u p.1‖ ≤ (1 / 2) * (‖pdc j u p.1‖ ^ 2 + ‖pdc k u p.1‖ ^ 2) := by
             nlinarith [sq_nonneg (‖pdc j u p.1‖ - ‖pdc k u p.1‖)]
           have hj : ‖pdc j u p.1‖ ^ 2 ≤ ∑ m : Fin 3, ‖pdc m u p.1‖ ^ 2 :=
-            Finset.single_le_sum (f := fun m : Fin 3 => ‖pdc m u p.1‖ ^ 2)
-              (fun m _ => sq_nonneg _) (Finset.mem_univ j)
+            𝒵                    (f := fun m : Fin 3 => ‖pdc m u p.1‖ ^ 2)
+              (fun m _ => sq_nonneg _) (𝒷               j)
           have hk : ‖pdc k u p.1‖ ^ 2 ≤ ∑ m : Fin 3, ‖pdc m u p.1‖ ^ 2 :=
-            Finset.single_le_sum (f := fun m : Fin 3 => ‖pdc m u p.1‖ ^ 2)
-              (fun m _ => sq_nonneg _) (Finset.mem_univ k)
+            𝒵                    (f := fun m : Fin 3 => ‖pdc m u p.1‖ ^ 2)
+              (fun m _ => sq_nonneg _) (𝒷               k)
           linarith
         calc _ ≤ ((Mχ / R) * 1) * (∑ m : Fin 3, ‖pdc m u p.1‖ ^ 2) :=
               mul_le_mul (mul_le_mul h1 h2 (abs_nonneg _) (by positivity)) h3 (abs_nonneg _) (by positivity)
@@ -3097,12 +3109,12 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
             (starRingEnd ℂ (pdc j u p.1) * pdc k u p.1).re
         change |∑ j : Fin 3, ∑ k : Fin 3, T j k| ≤ _
         calc |∑ j : Fin 3, ∑ k : Fin 3, T j k|
-            ≤ ∑ j : Fin 3, |∑ k : Fin 3, T j k| := Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ j : Fin 3, ∑ k : Fin 3, |T j k| := Finset.sum_le_sum fun j _ => Finset.abs_sum_le_sum_abs _ _
+            ≤ ∑ j : Fin 3, |∑ k : Fin 3, T j k| := 𝒲                         _ _
+          _ ≤ ∑ j : Fin 3, ∑ k : Fin 3, |T j k| := 𝒯                 fun j _ => 𝒲                         _ _
           _ ≤ ∑ _j : Fin 3, ∑ _k : Fin 3, ((Mχ / R) * (∑ m : Fin 3, ‖pdc m u p.1‖ ^ 2)) :=
-              Finset.sum_le_sum fun j _ => Finset.sum_le_sum fun k _ => hterm j k
+              𝒯                 fun j _ => 𝒯                 fun k _ => hterm j k
           _ = _ := by
-              simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+              simp only [𝒻               , 𝓂               , 𝓁               , nsmul_eq_mul]
               push_cast; ring
       have h1 : 2 * cutoffFun R p.2 * |_| ≤ 2 * 1 * (9 * ((Mχ / R) * (∑ m : Fin 3, ‖pdc m u p.1‖ ^ 2))) :=
         mul_le_mul (mul_le_mul_of_nonneg_left (cutoffFun_le_one R p.2) zero_le_two) hsum_le
@@ -3111,7 +3123,7 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
           ≤ (2 * 1 * (9 * ((Mχ / R) * (∑ m : Fin 3, ‖pdc m u p.1‖ ^ 2)))) * ‖u p.2‖ ^ 2 :=
             mul_le_mul_of_nonneg_right h1 (sq_nonneg _)
         _ = _ := by ring
-    calc |∫ p : R3 × R3, imErrSt ε R u p| = ‖∫ p : R3 × R3, imErrSt ε R u p‖ := (Real.norm_eq_abs _).symm
+    calc |∫ p : R3 × R3, imErrSt ε R u p| = ‖∫ p : R3 × R3, imErrSt ε R u p‖ := (𝒦                _).symm
       _ ≤ ∫ p : R3 × R3, ‖imErrSt ε R u p‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ p : R3 × R3, (9 * (2 * Mχ) / R) * ((∑ j : Fin 3, ‖pdc j u p.1‖ ^ 2) * ‖u p.2‖ ^ 2) :=
           integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _) hdom
@@ -3130,19 +3142,19 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
     have hpw : ∀ p : R3 × R3, ‖imErrPot ε R u p‖ ≤
         (3 * ((2 / 3) * Mχ) / R) * (‖u p.1‖ ^ 6 * ‖u p.2‖ ^ 2) := fun p => by
       dsimp only [imErrPot, rho]
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_mul,
+      rw [𝒦               , abs_mul, abs_mul, abs_mul, abs_mul,
         abs_of_pos (by norm_num : (0 : ℝ) < 2 / 3),
         abs_of_nonneg (cutoffFun_nonneg R p.2),
         abs_of_nonneg (pow_nonneg (norm_nonneg _) 6), abs_of_nonneg (sq_nonneg ‖u p.2‖)]
       have hsum_le : |∑ j : Fin 3, pd j (cutoffFun R) p.1 * gradA ε j (p.1 - p.2)| ≤ 3 * (Mχ / R) := by
         calc _ ≤ ∑ j : Fin 3, |pd j (cutoffFun R) p.1 * gradA ε j (p.1 - p.2)| :=
-              Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ _j : Fin 3, (Mχ / R) := Finset.sum_le_sum fun j _ => by
+              𝒲                         _ _
+          _ ≤ ∑ _j : Fin 3, (Mχ / R) := 𝒯                 fun j _ => by
               rw [abs_mul]
               calc _ ≤ (Mχ / R) * 1 := mul_le_mul (hMχ R hR j j j p.1).1 (abs_gradA_le_one hε j _)
                     (abs_nonneg _) (by positivity)
                 _ = Mχ / R := mul_one _
-          _ = 3 * (Mχ / R) := by simp [Finset.sum_const, nsmul_eq_mul]
+          _ = 3 * (Mχ / R) := by simp [𝒻               , nsmul_eq_mul]
       have h1 : (2 / 3) * cutoffFun R p.2 * |_| ≤ (2 / 3) * 1 * (3 * (Mχ / R)) :=
         mul_le_mul (mul_le_mul_of_nonneg_left (cutoffFun_le_one R p.2) (by norm_num)) hsum_le
           (abs_nonneg _) (by norm_num)
@@ -3150,7 +3162,7 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
           ≤ ((2 / 3) * 1 * (3 * (Mχ / R))) * ‖u p.1‖ ^ 6 * ‖u p.2‖ ^ 2 :=
             mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right h1 (by positivity)) (sq_nonneg _)
         _ = _ := by ring
-    calc |∫ p : R3 × R3, imErrPot ε R u p| = ‖∫ p : R3 × R3, imErrPot ε R u p‖ := (Real.norm_eq_abs _).symm
+    calc |∫ p : R3 × R3, imErrPot ε R u p| = ‖∫ p : R3 × R3, imErrPot ε R u p‖ := (𝒦                _).symm
       _ ≤ ∫ p : R3 × R3, ‖imErrPot ε R u p‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ p : R3 × R3, (3 * ((2 / 3) * Mχ) / R) * (‖u p.1‖ ^ 6 * ‖u p.2‖ ^ 2) :=
           integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _) hdom
@@ -3172,22 +3184,22 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
         integral_const_mul, integral_const_mul, integral_finsetSum _ fun j _ => hint_du2 j, hmass]
       linarith
     have hW_nn : 0 ≤ ∫ x : R3, W x := integral_nonneg fun x => by
-      dsimp only [W]; have : 0 ≤ ∑ j : Fin 3, ‖pdc j u x‖ ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _; positivity
+      dsimp only [W]; have : 0 ≤ ∑ j : Fin 3, ‖pdc j u x‖ ^ 2 := 𝒞                 fun _ _ => sq_nonneg _; positivity
     have hdom : Integrable (fun p : R3 × R3 => (9 * (2 * Mχ) / R) * (W p.1 * W p.2)) volume :=
       (hW_int.mul_prod hW_int).const_mul _
     have hmom_W : ∀ (j : Fin 3) (x : R3), |mom u j x| ≤ W x := fun j x => by
       have h1 : |mom u j x| ≤ ‖u x‖ * ‖pdc j u x‖ := by
-        calc _ ≤ ‖starRingEnd ℂ (u x) * pdc j u x‖ := Complex.abs_im_le_norm _
-          _ = ‖u x‖ * ‖pdc j u x‖ := by rw [norm_mul, Complex.norm_conj]
+        calc _ ≤ ‖starRingEnd ℂ (u x) * pdc j u x‖ := 𝓎                      _
+          _ = ‖u x‖ * ‖pdc j u x‖ := by rw [norm_mul, 𝓍                ]
       have h2 : ‖u x‖ * ‖pdc j u x‖ ≤ (1 / 2) * ‖u x‖ ^ 2 + (1 / 2) * ‖pdc j u x‖ ^ 2 := by
         nlinarith [sq_nonneg (‖u x‖ - ‖pdc j u x‖)]
       have h3 : ‖pdc j u x‖ ^ 2 ≤ ∑ m : Fin 3, ‖pdc m u x‖ ^ 2 :=
-        Finset.single_le_sum (f := fun m : Fin 3 => ‖pdc m u x‖ ^ 2)
-          (fun m _ => sq_nonneg _) (Finset.mem_univ j)
+        𝒵                    (f := fun m : Fin 3 => ‖pdc m u x‖ ^ 2)
+          (fun m _ => sq_nonneg _) (𝒷               j)
       dsimp only [W]; linarith
     have hpw : ∀ p : R3 × R3, ‖imErrI2 ε R u p‖ ≤ (9 * (2 * Mχ) / R) * (W p.1 * W p.2) := fun p => by
       dsimp only [imErrI2]
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos two_pos,
+      rw [𝒦               , abs_mul, abs_mul, abs_of_pos two_pos,
         abs_of_nonneg (cutoffFun_nonneg R p.1)]
       have hsum_le : |∑ j : Fin 3, ∑ k : Fin 3, pd k (cutoffFun R) p.2 * gradA ε j (p.1 - p.2) *
           mom u j p.1 * mom u k p.2| ≤ 9 * ((Mχ / R) * (W p.1 * W p.2)) := by
@@ -3195,10 +3207,10 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
           pd k (cutoffFun R) p.2 * gradA ε j (p.1 - p.2) * mom u j p.1 * mom u k p.2
         change |∑ j : Fin 3, ∑ k : Fin 3, T j k| ≤ _
         calc |∑ j : Fin 3, ∑ k : Fin 3, T j k|
-            ≤ ∑ j : Fin 3, |∑ k : Fin 3, T j k| := Finset.abs_sum_le_sum_abs _ _
-          _ ≤ ∑ j : Fin 3, ∑ k : Fin 3, |T j k| := Finset.sum_le_sum fun j _ => Finset.abs_sum_le_sum_abs _ _
+            ≤ ∑ j : Fin 3, |∑ k : Fin 3, T j k| := 𝒲                         _ _
+          _ ≤ ∑ j : Fin 3, ∑ k : Fin 3, |T j k| := 𝒯                 fun j _ => 𝒲                         _ _
           _ ≤ ∑ _j : Fin 3, ∑ _k : Fin 3, ((Mχ / R) * (W p.1 * W p.2)) :=
-              Finset.sum_le_sum fun j _ => Finset.sum_le_sum fun k _ => by
+              𝒯                 fun j _ => 𝒯                 fun k _ => by
                 dsimp only [T]
                 rw [abs_mul, abs_mul, abs_mul]
                 have h1 := (hMχ R hR k k k p.2).1
@@ -3212,13 +3224,13 @@ lemma spatial_im_lower_bound {ε R Mχ M0 E : ℝ} (hε : 0 < ε) (hR1 : 1 ≤ R
                           have hW1 : 0 ≤ W p.1 := le_trans (abs_nonneg _) h3; positivity)
                   _ = (Mχ / R) * (W p.1 * W p.2) := by ring
           _ = _ := by
-              simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+              simp only [𝒻               , 𝓂               , 𝓁               , nsmul_eq_mul]
               push_cast; ring
       calc 2 * cutoffFun R p.1 * |_| ≤ 2 * 1 * (9 * ((Mχ / R) * (W p.1 * W p.2))) :=
             mul_le_mul (mul_le_mul_of_nonneg_left (cutoffFun_le_one R p.1) zero_le_two) hsum_le
               (abs_nonneg _) (by norm_num)
         _ = _ := by ring
-    calc |∫ p : R3 × R3, imErrI2 ε R u p| = ‖∫ p : R3 × R3, imErrI2 ε R u p‖ := (Real.norm_eq_abs _).symm
+    calc |∫ p : R3 × R3, imErrI2 ε R u p| = ‖∫ p : R3 × R3, imErrI2 ε R u p‖ := (𝒦                _).symm
       _ ≤ ∫ p : R3 × R3, ‖imErrI2 ε R u p‖ := norm_integral_le_integral_norm _
       _ ≤ ∫ p : R3 × R3, (9 * (2 * Mχ) / R) * (W p.1 * W p.2) :=
           integral_mono_of_nonneg (Eventually.of_forall fun _ => norm_nonneg _) hdom
@@ -3250,30 +3262,30 @@ lemma im_hasDerivAt_pointwise {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l
     have h := pointwise_mass_continuity s hσ p.2
     convert h using 1
     dsimp only [imDtrho]
-    congr 1; refine Finset.sum_congr rfl fun k _ => ?_
+    congr 1; refine 𝒥                rfl fun k _ => ?_
     have hdu_s : ContDiff ℝ ∞ (pdc k (s.u σ)) := contDiff_infty_fderiv_apply hu_s (e3 k)
     have hu_d := (hu_s.differentiable (by simp) p.2).hasFDerivAt
-    have hconj_d := Complex.conjCLE.hasFDerivAt.comp p.2 hu_d
+    have hconj_d := 𝒢.hasFDerivAt.comp               p.2 hu_d
     have hdu_d := (hdu_s.differentiable (by simp) p.2).hasFDerivAt
     have him_d : HasFDerivAt (fun y => (starRingEnd ℂ (s.u σ y) * pdc k (s.u σ) y).im)
-        (Complex.imCLM.comp (starRingEnd ℂ (s.u σ p.2) • fderiv ℝ (pdc k (s.u σ)) p.2 +
-          pdc k (s.u σ) p.2 • (Complex.conjCLE.toContinuousLinearMap.comp (fderiv ℝ (s.u σ) p.2)))) p.2 :=
-      Complex.imCLM.hasFDerivAt.comp p.2 (hconj_d.mul hdu_d)
+        (𝒳.comp             (starRingEnd ℂ (s.u σ p.2) • fderiv ℝ (pdc k (s.u σ)) p.2 +
+          pdc k (s.u σ) p.2 • (𝒢.toContinuousLinearMap.comp               (fderiv ℝ (s.u σ) p.2)))) p.2 :=
+      𝒳.hasFDerivAt.comp             p.2 (hconj_d.mul hdu_d)
     symm; change fderiv ℝ (fun y => (starRingEnd ℂ (s.u σ y) * pdc k (s.u σ) y).im) p.2 (e3 k) = _
     rw [him_d.fderiv]
-    simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, Complex.imCLM_apply,
-      Complex.conjCLE_apply, smul_eq_mul]
+    simp only [ContinuousLinearMap.comp_apply, add_apply, smul_apply, 𝓊                  ,
+      𝓈                    , smul_eq_mul]
     have hself : (pdc k (s.u σ) p.2 * starRingEnd ℂ (pdc k (s.u σ) p.2)).im = 0 := by
-      simp [Complex.mul_im, Complex.conj_re, Complex.conj_im]; ring
+      simp [𝓖             , 𝒿              , 𝓀              ]; ring
     change (starRingEnd ℂ (s.u σ p.2) * pdc k (pdc k (s.u σ)) p.2 +
       pdc k (s.u σ) p.2 * starRingEnd ℂ (pdc k (s.u σ) p.2)).im = _
-    rw [Complex.add_im, hself, add_zero]
+    rw [𝓠             , hself, add_zero]
   have hd_mom : ∀ j : Fin 3, HasDerivAt (fun t => mom (s.u t) j p.1) (imDtmom (s.u σ) j p.1) σ := fun j => by
     have h := pointwise_momentum_identity s hσ j p.1
     convert h using 1
     dsimp only [imDtmom]
     congr 1
-    · refine Finset.sum_congr rfl fun k _ => (pd_stressTensor_eq hu_s j k p.1).symm
+    · refine 𝒥                rfl fun k _ => (pd_stressTensor_eq hu_s j k p.1).symm
     · congr 1
       have hrho_cd : ContDiff ℝ ∞ (rho (s.u σ)) := contDiff_rho hu_s
       have hfun : (fun y : R3 => ‖s.u σ y‖ ^ 6) = fun y => rho (s.u σ) y ^ 3 := by
@@ -3281,7 +3293,7 @@ lemma im_hasDerivAt_pointwise {l : ℝ} (s : NLSCritical.LocalSchwartzSolution l
       have hpow := ((hrho_cd.differentiable (by simp) p.1).hasFDerivAt).pow 3
       symm; change fderiv ℝ (fun y => ‖s.u σ y‖ ^ 6) p.1 (e3 j) = _
       rw [hfun, hpow.fderiv]
-      simp only [smul_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul]
+      simp only [smul_apply, nsmul_eq_mul, 𝓛             , smul_eq_mul]
       change 3 * rho (s.u σ) p.1 ^ (3 - 1) * pd j (rho (s.u σ)) p.1 = _
       rw [pd_rho_eq hu_s j p.1]
   have hsum_d : HasDerivAt (fun t => ∑ j : Fin 3, gradA ε j (p.1 - p.2) * mom (s.u t) j p.1)
@@ -3306,7 +3318,7 @@ lemma continuousOn_sol_densities {l : ℝ} (hl : 0 < l)
     (∀ j : Fin 3, ContinuousOn (fun p : ℝ × R3 => mom (s.u p.1) j p.2) (Icc (-l) l ×ˢ univ)) ∧
     ContinuousOn (fun p : ℝ × R3 => imDtrho (s.u p.1) p.2) (Icc (-l) l ×ˢ univ) ∧
     (∀ j : Fin 3, ContinuousOn (fun p : ℝ × R3 => imDtmom (s.u p.1) j p.2) (Icc (-l) l ×ˢ univ)) := by
-  have hu_cd : ContDiffOn ℝ ∞ (Function.uncurry s.u) (Icc (-l) l ×ˢ univ) := s.smooth
+  have hu_cd : ContDiffOn ℝ ∞ (𝒱                s.u) (Icc (-l) l ×ˢ univ) := s.smooth
   have hdu_cd : ∀ j : Fin 3, ContDiffOn ℝ ∞
       (fun p : ℝ × R3 => pdc j (s.u p.1) p.2) (Icc (-l) l ×ˢ univ) := fun j =>
     contDiffOn_spatial_pdc hl hu_cd j
@@ -3320,21 +3332,21 @@ lemma continuousOn_sol_densities {l : ℝ} (hl : 0 < l)
     (hu_cd.continuousOn.norm).pow 2
   refine ⟨hrho_c, ?_, ?_, ?_⟩
   · intro j
-    exact Complex.continuous_im.comp_continuousOn
-      ((Complex.conjCLE.continuous.comp_continuousOn hu_cd.continuousOn).mul (hdu_cd j).continuousOn)
+    exact 𝓇.comp_continuousOn                    
+      ((𝒢.continuous.comp_continuousOn               hu_cd.continuousOn).mul (hdu_cd j).continuousOn)
   · refine continuousOn_const.mul (continuousOn_finsetSum _ fun k _ => ?_)
-    exact Complex.continuous_im.comp_continuousOn
-      ((Complex.conjCLE.continuous.comp_continuousOn hu_cd.continuousOn).mul (hd2u_cd k k).continuousOn)
+    exact 𝓇.comp_continuousOn                    
+      ((𝒢.continuous.comp_continuousOn               hu_cd.continuousOn).mul (hd2u_cd k k).continuousOn)
   · intro j
     refine (continuousOn_finsetSum _ fun k _ => ?_).sub ?_
-    · exact Complex.continuous_re.comp_continuousOn
-        (((Complex.conjCLE.continuous.comp_continuousOn hu_cd.continuousOn).mul
+    · exact 𝓒.comp_continuousOn                    
+        (((𝒢.continuous.comp_continuousOn               hu_cd.continuousOn).mul
             (hd3u_cd k k j).continuousOn).sub
-          ((Complex.conjCLE.continuous.comp_continuousOn (hd2u_cd k k).continuousOn).mul
+          ((𝒢.continuous.comp_continuousOn               (hd2u_cd k k).continuousOn).mul
             (hdu_cd j).continuousOn))
     · refine continuousOn_const.mul ((continuousOn_const.mul (hrho_c.pow 2)).mul ?_)
-      exact continuousOn_const.mul (Complex.continuous_re.comp_continuousOn
-        ((Complex.conjCLE.continuous.comp_continuousOn hu_cd.continuousOn).mul (hdu_cd j).continuousOn))
+      exact continuousOn_const.mul (𝓒.comp_continuousOn                    
+        ((𝒢.continuous.comp_continuousOn               hu_cd.continuousOn).mul (hdu_cd j).continuousOn))
 
 lemma continuousOn_im_bilinear {l ε R : ℝ} (hε : 0 < ε)
     {G : Fin 3 → ℝ × R3 → ℝ} {F : ℝ × R3 → ℝ}
@@ -3363,15 +3375,15 @@ lemma continuousOn_im_bilinear {l ε R : ℝ} (hε : 0 < ε)
       (continuous_snd : Continuous (Prod.snd : ℝ × (R3 × R3) → R3 × R3))).continuousOn
   have hsum_c : ContinuousOn (fun q : ℝ × (R3 × R3) =>
       ∑ j : Fin 3, gradA ε j (q.2.1 - q.2.2) * G j (q.1, q.2.1)) (Icc (-l) l ×ˢ univ) :=
-    continuousOn_finsetSum Finset.univ fun j _ => (hgradA_c j).mul ((hG j).comp hproj1 hmap1)
+    continuousOn_finsetSum 𝓚           fun j _ => (hgradA_c j).mul ((hG j).comp hproj1 hmap1)
   exact (hcut12_c.mul hsum_c).mul (hF.comp hproj2 hmap2)
 
 lemma continuousOn_imDensity {l : ℝ} (hl : 0 < l)
     (s : NLSCritical.LocalSchwartzSolution l) {ε R : ℝ} (hε : 0 < ε) :
-    ContinuousOn (Function.uncurry fun τ p => imDensity ε R (s.u τ) p) (Icc (-l) l ×ˢ univ) := by
+    ContinuousOn (𝒱                fun τ p => imDensity ε R (s.u τ) p) (Icc (-l) l ×ˢ univ) := by
   obtain ⟨hrho_c, hmom_c, _, _⟩ := continuousOn_sol_densities hl s
   have h := continuousOn_im_bilinear (R := R) hε hmom_c hrho_c
-  have heq : (Function.uncurry fun τ p => imDensity ε R (s.u τ) p) =
+  have heq : (𝒱                fun τ p => imDensity ε R (s.u τ) p) =
       fun q : ℝ × (R3 × R3) =>
         cutoffFun R q.2.1 * cutoffFun R q.2.2 *
           (∑ j : Fin 3, gradA ε j (q.2.1 - q.2.2) * mom (s.u q.1) j q.2.1) * rho (s.u q.1) q.2.2 := by
@@ -3380,12 +3392,12 @@ lemma continuousOn_imDensity {l : ℝ} (hl : 0 < l)
 
 lemma continuousOn_imD12 {l : ℝ} (hl : 0 < l)
     (s : NLSCritical.LocalSchwartzSolution l) {ε R : ℝ} (hε : 0 < ε) :
-    ContinuousOn (Function.uncurry fun τ p => imD1 ε R (s.u τ) p + imD2 ε R (s.u τ) p)
+    ContinuousOn (𝒱                fun τ p => imD1 ε R (s.u τ) p + imD2 ε R (s.u τ) p)
       (Icc (-l) l ×ˢ univ) := by
   obtain ⟨hrho_c, hmom_c, hdtrho_c, hdtmom_c⟩ := continuousOn_sol_densities hl s
   have h1 := continuousOn_im_bilinear (R := R) hε hdtmom_c hrho_c
   have h2 := continuousOn_im_bilinear (R := R) hε hmom_c hdtrho_c
-  have heq : (Function.uncurry fun τ p => imD1 ε R (s.u τ) p + imD2 ε R (s.u τ) p) =
+  have heq : (𝒱                fun τ p => imD1 ε R (s.u τ) p + imD2 ε R (s.u τ) p) =
       fun q : ℝ × (R3 × R3) =>
         cutoffFun R q.2.1 * cutoffFun R q.2.2 *
           (∑ j : Fin 3, gradA ε j (q.2.1 - q.2.2) * imDtmom (s.u q.1) j q.2.1) * rho (s.u q.1) q.2.2 +
@@ -3423,7 +3435,7 @@ lemma interaction_morawetz_deriv_bound {l : ℝ} (hl : 0 < l)
   have hKR_meas : MeasurableSet KR := measurableSet_closedBall.prod measurableSet_closedBall
   have hKR_fin : (volume : Measure (R3 × R3)) KR ≠ ⊤ := by
     rw [Measure.volume_eq_prod, Measure.prod_prod]
-    exact ENNReal.mul_ne_top measure_closedBall_lt_top.ne measure_closedBall_lt_top.ne
+    exact 𝓢                  measure_closedBall_lt_top.ne measure_closedBall_lt_top.ne
   have himDens_c := continuousOn_imDensity hl s (R := R) hε
   have hdIMdens_c := continuousOn_imD12 hl s (R := R) hε
   have hsupp : ∀ τ ∈ Icc (-l) l, ∀ p : R3 × R3, p ∉ KR →
@@ -3485,20 +3497,20 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
     {E : ℝ} (hE : ∀ t ∈ Icc (-l) l, NLSCritical.energy (s.u t) ≤ E)
     {ε : ℝ} (hε : 0 < ε) :
     ∫⁻ t in Icc (-l) l, ∫⁻ p : R3 × R3,
-        ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) ≤
-      ENNReal.ofReal (4 * Real.sqrt 2 * (∫ x : R3, ‖s.u 0 x‖ ^ 2) ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ)) := by
+        𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) ≤
+      𝒜              (4 * 𝒴         2 * (∫ x : R3, ‖s.u 0 x‖ ^ 2) ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ)) := by
   obtain ⟨K, hK_nn, hK⟩ := interaction_morawetz_deriv_bound hl s hE hε
   have h0_mem : (0 : ℝ) ∈ Icc (-l) l := ⟨by linarith, by linarith⟩
-  set B : ℝ := 4 * Real.sqrt 2 * (∫ x : R3, ‖s.u 0 x‖ ^ 2) ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ)
+  set B : ℝ := 4 * 𝒴         2 * (∫ x : R3, ‖s.u 0 x‖ ^ 2) ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ)
   have hB_nn : 0 ≤ B := by
     have hM0 : 0 ≤ ∫ x : R3, ‖s.u 0 x‖ ^ 2 := integral_nonneg fun _ => sq_nonneg _
     have hE0 : 0 ≤ E := (energy_components_le s hE h0_mem).1
     positivity
   have hR_bound : ∀ n : ℕ,
       ∫⁻ t in Icc (-l) l, ∫⁻ p : R3 × R3,
-          ENNReal.ofReal (cutoffFun ((n : ℝ) + 1) p.1 * cutoffFun ((n : ℝ) + 1) p.2 *
+          𝒜              (cutoffFun ((n : ℝ) + 1) p.1 * cutoffFun ((n : ℝ) + 1) p.2 *
             negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) ≤
-        ENNReal.ofReal (B + (4 * l * K) / ((n : ℝ) + 1)) := by
+        𝒜              (B + (4 * l * K) / ((n : ℝ) + 1)) := by
     intro n
     set R : ℝ := (n : ℝ) + 1
     have hR1 : 1 ≤ R := by linarith [Nat.cast_nonneg (α := ℝ) n]
@@ -3511,8 +3523,8 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
     have hKR_meas : MeasurableSet KR := measurableSet_closedBall.prod measurableSet_closedBall
     have hKR_fin : (volume : Measure (R3 × R3)) KR ≠ ⊤ := by
       rw [Measure.volume_eq_prod, Measure.prod_prod]
-      exact ENNReal.mul_ne_top measure_closedBall_lt_top.ne measure_closedBall_lt_top.ne
-    have hG_c : ContinuousOn (Function.uncurry G) (Icc (-l) l ×ˢ univ) :=
+      exact 𝓢                  measure_closedBall_lt_top.ne measure_closedBall_lt_top.ne
+    have hG_c : ContinuousOn (𝒱                G) (Icc (-l) l ×ˢ univ) :=
       continuousOn_G_negBilapA s hε
     have hG_supp : ∀ t ∈ Icc (-l) l, ∀ p : R3 × R3, p ∉ KR → G t p = 0 := fun t _ p hp => by
       have hor : 2 * R < ‖p.1‖ ∨ 2 * R < ‖p.2‖ := by
@@ -3534,17 +3546,17 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
       have hd_i : IntegrableOn dIM (Icc (-l) l) volume := hdIM_c.integrableOn_Icc
       have hmono : ∫ t in Icc (-l) l, ((1 / 2) * (∫ p : R3 × R3, G t p) - K / R) ≤
           ∫ t in Icc (-l) l, dIM t := by
-        rw [MeasureTheory.integral_Icc_eq_integral_Ioo, MeasureTheory.integral_Icc_eq_integral_Ioo]
+        rw [𝓘                                         , 𝓘                                         ]
         have hsub_i : IntegrableOn (fun t => (1 / 2) * (∫ p : R3 × R3, G t p) - K / R) (Icc (-l) l) volume :=
           (hG_i.const_mul (1 / 2)).sub (integrableOn_const (hs := measure_Icc_lt_top.ne))
         exact setIntegral_mono_on (hsub_i.mono_set Ioo_subset_Icc_self)
           (hd_i.mono_set Ioo_subset_Icc_self) measurableSet_Ioo hlb
       have hIcc_eq_int : ∫ t in Icc (-l) l, dIM t = imFunc ε R s l - imFunc ε R s (-l) := by
         rw [← hftc, intervalIntegral.integral_of_le (by linarith),
-          MeasureTheory.integral_Icc_eq_integral_Ioc]
+          𝔂                                         ]
       rw [hIcc_eq_int, integral_sub (hG_i.const_mul _) (integrableOn_const (hs := measure_Icc_lt_top.ne)),
-        integral_const_mul, setIntegral_const, smul_eq_mul, Measure.real, Real.volume_Icc,
-        ENNReal.toReal_ofReal (by linarith)] at hmono
+        integral_const_mul, setIntegral_const, smul_eq_mul, Measure.real, 𝓽              ,
+        𝓑                     (by linarith)] at hmono
       have hb1 := imFunc_abs_le hl s hE hε hR (τ := l) ⟨by linarith, le_rfl⟩
       have hb2 := imFunc_abs_le hl s hE hε hR (τ := -l) ⟨le_rfl, by linarith⟩
       have hdiff_le : imFunc ε R s l - imFunc ε R s (-l) ≤ B / 2 := by
@@ -3554,7 +3566,7 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
       have hsub_eq2 : 2 * ((2 * l * K) / R) = (4 * l * K) / R := by ring
       linarith
     have hinner_eq : ∀ t ∈ Icc (-l) l,
-        (∫⁻ p : R3 × R3, ENNReal.ofReal (G t p)) = ENNReal.ofReal (∫ p : R3 × R3, G t p) := by
+        (∫⁻ p : R3 × R3, 𝒜              (G t p)) = 𝒜              (∫ p : R3 × R3, G t p) := by
       intro t ht
       have hnb_c : Continuous (fun p : R3 × R3 => negBilapA ε (p.1 - p.2)) :=
         (continuous_const.div ((contDiff_rEps hε).continuous.pow 7)
@@ -3575,8 +3587,8 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
           have h2 := cutoffFun_nonneg R p.2
           have h3 := negBilapA_nonneg hε (p.1 - p.2)
           positivity)).symm
-    have houter : ∫⁻ t in Icc (-l) l, ∫⁻ p : R3 × R3, ENNReal.ofReal (G t p) =
-        ENNReal.ofReal (∫ t in Icc (-l) l, ∫ p : R3 × R3, G t p) := by
+    have houter : ∫⁻ t in Icc (-l) l, ∫⁻ p : R3 × R3, 𝒜              (G t p) =
+        𝒜              (∫ t in Icc (-l) l, ∫ p : R3 × R3, G t p) := by
       rw [setLIntegral_congr_fun measurableSet_Icc hinner_eq]
       exact (ofReal_integral_eq_lintegral_ofReal hG_int_c.integrableOn_Icc
         (Eventually.of_forall fun t => integral_nonneg fun p => by
@@ -3586,16 +3598,16 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
           have h3 := negBilapA_nonneg hε (p.1 - p.2)
           positivity)).symm
     rw [houter]
-    exact ENNReal.ofReal_le_ofReal hboch_le
+    exact 𝓩                        hboch_le
   let fR : ℕ → ℝ → R3 × R3 → ℝ≥0∞ := fun n t p =>
-    ENNReal.ofReal (cutoffFun ((n : ℝ) + 1) p.1 * cutoffFun ((n : ℝ) + 1) p.2 *
+    𝒜              (cutoffFun ((n : ℝ) + 1) p.1 * cutoffFun ((n : ℝ) + 1) p.2 *
       negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)
   have hfR_meas_p : ∀ n : ℕ, ∀ t ∈ Icc (-l) l, AEMeasurable (fR n t) volume := fun n t ht => by
     have hnb_c : Continuous (fun p : R3 × R3 => negBilapA ε (p.1 - p.2)) :=
       (continuous_const.div ((contDiff_rEps hε).continuous.pow 7)
         fun z => pow_ne_zero 7 (rEps_pos hε z).ne').comp (continuous_fst.sub continuous_snd)
     have hr_c : Continuous (rho (s.u t)) := ((sol_contDiff_space s ht).continuous.norm).pow 2
-    exact (ENNReal.continuous_ofReal.comp
+    exact (𝒰.comp                        
       ((((((contDiff_cutoffFun _).continuous.comp continuous_fst).mul
         ((contDiff_cutoffFun _).continuous.comp continuous_snd)).mul hnb_c).mul
         (hr_c.comp continuous_fst)).mul (hr_c.comp continuous_snd))).aemeasurable
@@ -3608,12 +3620,12 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
     have hKR_meas : MeasurableSet KR := measurableSet_closedBall.prod measurableSet_closedBall
     have hKR_fin : (volume : Measure (R3 × R3)) KR ≠ ⊤ := by
       rw [Measure.volume_eq_prod, Measure.prod_prod]
-      exact ENNReal.mul_ne_top measure_closedBall_lt_top.ne measure_closedBall_lt_top.ne
+      exact 𝓢                  measure_closedBall_lt_top.ne measure_closedBall_lt_top.ne
     have hG_c := continuousOn_G_negBilapA (R := R) s hε
-    have hcont : ContinuousOn (fun t => ENNReal.ofReal (∫ p : R3 × R3,
+    have hcont : ContinuousOn (fun t => 𝒜              (∫ p : R3 × R3,
         cutoffFun R p.1 * cutoffFun R p.2 * negBilapA ε (p.1 - p.2) *
           rho (s.u t) p.1 * rho (s.u t) p.2)) (Icc (-l) l) :=
-      ENNReal.continuous_ofReal.comp_continuousOn
+      𝒰.comp_continuousOn                        
         (continuousOn_integral_compact hKR_comp hKR_meas hKR_fin hG_c fun t _ p hp => by
           have hor : 2 * R < ‖p.1‖ ∨ 2 * R < ‖p.2‖ := by
             by_contra h; push Not at h
@@ -3654,85 +3666,85 @@ lemma lintegral_negBilapA_bound {l : ℝ} (hl : 0 < l) (s : NLSCritical.LocalSch
         have h3 := negBilapA_nonneg hε (p.1 - p.2)
         dsimp only [rho]; positivity)
   have hliminf_t : ∀ t ∈ Icc (-l) l,
-      ∫⁻ p : R3 × R3, ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) ≤
+      ∫⁻ p : R3 × R3, 𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) ≤
         liminf (fun n : ℕ => ∫⁻ p : R3 × R3, fR n t p) atTop := fun t ht => by
     have hpw : ∀ p : R3 × R3,
-        ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) =
+        𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) =
           liminf (fun n : ℕ => fR n t p) atTop := fun p => by
       have hev : ∀ᶠ n : ℕ in atTop,
-          fR n t p = ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) := by
+          fR n t p = 𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2) := by
         obtain ⟨N, hN⟩ := exists_nat_gt (max ‖p.1‖ ‖p.2‖)
-        filter_upwards [Filter.eventually_ge_atTop N] with n hn
-        have hnR : (N : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn
+        filter_upwards [𝓗                          N] with n hn
+        have hnR : (N : ℝ) ≤ (n : ℝ) := 𝓴.mpr           hn
         have h1 : ‖p.1‖ ≤ (n : ℝ) + 1 := by linarith [le_max_left ‖p.1‖ ‖p.2‖]
         have h2 : ‖p.2‖ ≤ (n : ℝ) + 1 := by linarith [le_max_right ‖p.1‖ ‖p.2‖]
         dsimp only [fR]
         rw [cutoffFun_eq_one_of_norm_le (by positivity) h1,
           cutoffFun_eq_one_of_norm_le (by positivity) h2, one_mul, one_mul]
       exact (tendsto_const_nhds.congr' (hev.mono fun _ h => h.symm)).liminf_eq.symm
-    calc ∫⁻ p : R3 × R3, ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)
+    calc ∫⁻ p : R3 × R3, 𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)
         = ∫⁻ p : R3 × R3, liminf (fun n : ℕ => fR n t p) atTop := by
           refine lintegral_congr fun p => hpw p
       _ ≤ liminf (fun n : ℕ => ∫⁻ p : R3 × R3, fR n t p) atTop :=
           lintegral_liminf_le' fun n => hfR_meas_p n t ht
-  have hlim_rhs : Tendsto (fun n : ℕ => ENNReal.ofReal (B + (4 * l * K) / ((n : ℝ) + 1)))
-      atTop (𝓝 (ENNReal.ofReal B)) := by
+  have hlim_rhs : Tendsto (fun n : ℕ => 𝒜              (B + (4 * l * K) / ((n : ℝ) + 1)))
+      atTop (𝓝 (𝒜              B)) := by
     have h0 : Tendsto (fun n : ℕ => (4 * l * K) / ((n : ℝ) + 1)) atTop (𝓝 0) := by
       have hinv : Tendsto (fun n : ℕ => ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) :=
         tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
       simpa [div_eq_mul_inv] using hinv.const_mul (4 * l * K)
-    exact ENNReal.continuous_ofReal.continuousAt.tendsto.comp
+    exact 𝒰.continuousAt.tendsto.comp                        
       (by simpa using tendsto_const_nhds.add h0)
   calc ∫⁻ t in Icc (-l) l, ∫⁻ p : R3 × R3,
-          ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)
+          𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)
       ≤ ∫⁻ t in Icc (-l) l, liminf (fun n : ℕ => ∫⁻ p : R3 × R3, fR n t p) atTop :=
         setLIntegral_mono_ae' measurableSet_Icc (Eventually.of_forall hliminf_t)
     _ ≤ liminf (fun n : ℕ => ∫⁻ t in Icc (-l) l, ∫⁻ p : R3 × R3, fR n t p) atTop :=
         lintegral_liminf_le' hfR_meas_t
-    _ ≤ liminf (fun n : ℕ => ENNReal.ofReal (B + (4 * l * K) / ((n : ℝ) + 1))) atTop :=
+    _ ≤ liminf (fun n : ℕ => 𝒜              (B + (4 * l * K) / ((n : ℝ) + 1))) atTop :=
         liminf_le_liminf (Eventually.of_forall hR_bound)
-    _ = ENNReal.ofReal B := hlim_rhs.liminf_eq
+    _ = 𝒜              B := hlim_rhs.liminf_eq
 
 /- Local cube lower bound for negBilapA as eps -> 0 (no spherical coordinates needed) -/
 
 lemma liminf_negBilapA_cube {f : R3 → ℝ} (hf_c : Continuous f) (hf_nn : ∀ y, 0 ≤ f y) (x : R3) :
-    ENNReal.ofReal ((15 / 16) * f x) ≤
+    𝒜              ((15 / 16) * f x) ≤
       liminf (fun n : ℕ => ∫⁻ y : R3,
-        ENNReal.ofReal (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop := by
+        𝒜              (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop := by
   by_cases hfx : f x = 0
   · simp [hfx]
   · have hfx_pos : 0 < f x := lt_of_le_of_ne (hf_nn x) (Ne.symm hfx)
     -- Show ENNReal.ofReal ((15 / 16) * (f x - η)) ≤ liminf for every 0 < η < f x
     suffices hη : ∀ η : ℝ, 0 < η → η < f x →
-        ENNReal.ofReal ((15 / 16) * (f x - η)) ≤
+        𝒜              ((15 / 16) * (f x - η)) ≤
           liminf (fun n : ℕ => ∫⁻ y : R3,
-            ENNReal.ofReal (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop by
+            𝒜              (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop by
       by_contra hlt; push Not at hlt
       set L := liminf (fun n : ℕ => ∫⁻ y : R3,
-        ENNReal.ofReal (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop
+        𝒜              (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop
       have hL_lt_top : L ≠ ⊤ := ne_top_of_lt hlt
       have hL_real : L.toReal < (15 / 16) * f x := by
-        rw [← ENNReal.ofReal_toReal hL_lt_top] at hlt
-        exact (ENNReal.ofReal_lt_ofReal_iff (by positivity)).mp hlt
+        rw [← 𝓬                     hL_lt_top] at hlt
+        exact (𝔈                            (by positivity)).mp hlt
       let η : ℝ := (f x - (16 / 15) * L.toReal) / 2
       have hη_pos : 0 < η := by dsimp only [η]; linarith
-      have hη_lt : η < f x := by dsimp only [η]; linarith [ENNReal.toReal_nonneg (a := L)]
+      have hη_lt : η < f x := by dsimp only [η]; linarith [𝓫                     (a := L)]
       have hle := hη η hη_pos hη_lt
-      rw [← ENNReal.ofReal_toReal hL_lt_top] at hle
-      have hle' := (ENNReal.ofReal_le_ofReal_iff ENNReal.toReal_nonneg).mp hle
+      rw [← 𝓬                     hL_lt_top] at hle
+      have hle' := (𝔉                            𝓫                    ).mp hle
       dsimp only [η] at hle'; linarith
     intro η hη_pos hη_lt
     obtain ⟨δ, hδ_pos, hδ⟩ := Metric.continuousAt_iff.mp hf_c.continuousAt η hη_pos
     obtain ⟨N, hN⟩ := exists_nat_gt (2 / δ)
     have hev : ∀ᶠ n : ℕ in atTop,
-        ENNReal.ofReal ((15 / 16) * (f x - η)) ≤
-          ∫⁻ y : R3, ENNReal.ofReal (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y) := by
-      filter_upwards [Filter.eventually_ge_atTop N] with n hn
+        𝒜              ((15 / 16) * (f x - η)) ≤
+          ∫⁻ y : R3, 𝒜              (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y) := by
+      filter_upwards [𝓗                          N] with n hn
       set ε : ℝ := ((n : ℝ) + 1)⁻¹
       have hε : 0 < ε := by positivity
       have h2ε_lt : 2 * ε < δ := by
         have hn1 : 2 / δ < (n : ℝ) + 1 := by
-          have : (N : ℝ) ≤ (n : ℝ) := Nat.cast_le.mpr hn
+          have : (N : ℝ) ≤ (n : ℝ) := 𝓴.mpr           hn
           linarith
         dsimp only [ε]
         rw [mul_inv_lt_iff₀ (by positivity : (0 : ℝ) < (n : ℝ) + 1)]
@@ -3747,9 +3759,9 @@ lemma liminf_negBilapA_cube {f : R3 → ℝ} (hf_c : Continuous f) (hf_nn : ∀ 
           measurableSet_le ((EuclideanSpace.proj i : R3 →L[ℝ] ℝ).continuous.sub continuous_const).abs.measurable
             measurable_const
       have hQ_pw : ∀ y ∈ Q,
-          ENNReal.ofReal ((15 / (128 * ε ^ 3)) * (f x - η)) ≤
-            ENNReal.ofReal (negBilapA ε (x - y) * f y) := fun y hy => by
-        refine ENNReal.ofReal_le_ofReal ?_
+          𝒜              ((15 / (128 * ε ^ 3)) * (f x - η)) ≤
+            𝒜              (negBilapA ε (x - y) * f y) := fun y hy => by
+        refine 𝓩                        ?_
         have hnorm_sq : ‖x - y‖ ^ 2 ≤ 3 * ε ^ 2 := by
           rw [norm_sq_eq_sum_coords]
           have hterm : ∀ i : Fin 3, (x - y).ofLp i ^ 2 ≤ ε ^ 2 := fun i => by
@@ -3759,8 +3771,8 @@ lemma liminf_negBilapA_cube {f : R3 → ℝ} (hf_c : Continuous f) (hf_nn : ∀ 
               rw [this, abs_neg]; exact hy i
             calc (x - y).ofLp i ^ 2 = |(x - y).ofLp i| ^ 2 := (sq_abs _).symm
               _ ≤ ε ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hi 2
-          calc ∑ i : Fin 3, (x - y).ofLp i ^ 2 ≤ ∑ _i : Fin 3, ε ^ 2 := Finset.sum_le_sum fun i _ => hterm i
-            _ = 3 * ε ^ 2 := by simp [Finset.sum_const, nsmul_eq_mul]
+          calc ∑ i : Fin 3, (x - y).ofLp i ^ 2 ≤ ∑ _i : Fin 3, ε ^ 2 := 𝒯                 fun i _ => hterm i
+            _ = 3 * ε ^ 2 := by simp [𝒻               , nsmul_eq_mul]
         have hdist : dist y x < δ := by
           rw [dist_eq_norm, norm_sub_rev]
           have hlt4 : ‖x - y‖ ^ 2 < (2 * ε) ^ 2 := by nlinarith [sq_pos_of_pos hε]
@@ -3768,12 +3780,12 @@ lemma liminf_negBilapA_cube {f : R3 → ℝ} (hf_c : Continuous f) (hf_nn : ∀ 
           exact hlt2.trans h2ε_lt
         have hfy : f x - η ≤ f y := by
           have := hδ hdist
-          rw [Real.dist_eq, abs_lt] at this; linarith
+          rw [𝓮           , abs_lt] at this; linarith
         have hr_le : rEps ε (x - y) ≤ 2 * ε := by
           dsimp only [rEps]
           have : ‖x - y‖ ^ 2 + ε ^ 2 ≤ (2 * ε) ^ 2 := by linarith
-          calc Real.sqrt (‖x - y‖ ^ 2 + ε ^ 2) ≤ Real.sqrt ((2 * ε) ^ 2) := Real.sqrt_le_sqrt this
-            _ = 2 * ε := Real.sqrt_sq (by positivity)
+          calc 𝒴         (‖x - y‖ ^ 2 + ε ^ 2) ≤ 𝒴         ((2 * ε) ^ 2) := 𝓸                 this
+            _ = 2 * ε := 𝓿            (by positivity)
         have hnb_ge : 15 / (128 * ε ^ 3) ≤ negBilapA ε (x - y) := by
           dsimp only [negBilapA]
           have hr_pow : rEps ε (x - y) ^ 7 ≤ (2 * ε) ^ 7 :=
@@ -3783,21 +3795,21 @@ lemma liminf_negBilapA_cube {f : R3 → ℝ} (hf_c : Continuous f) (hf_nn : ∀ 
           rw [hrew]
           exact div_le_div_of_nonneg_left (by positivity) (pow_pos (rEps_pos hε _) 7) hr_pow
         exact mul_le_mul hnb_ge hfy (by linarith) (negBilapA_nonneg hε _)
-      calc ENNReal.ofReal ((15 / 16) * (f x - η))
-          = ENNReal.ofReal ((15 / (128 * ε ^ 3)) * (f x - η)) * ENNReal.ofReal (8 * ε ^ 3) := by
-            rw [← ENNReal.ofReal_mul (by positivity)]
+      calc 𝒜              ((15 / 16) * (f x - η))
+          = 𝒜              ((15 / (128 * ε ^ 3)) * (f x - η)) * 𝒜              (8 * ε ^ 3) := by
+            rw [← 𝓃                  (by positivity)]
             congr 1; have hεne : ε ≠ 0 := hε.ne'; field_simp; ring
-        _ = ∫⁻ _y in Q, ENNReal.ofReal ((15 / (128 * ε ^ 3)) * (f x - η)) := by
+        _ = ∫⁻ _y in Q, 𝒜              ((15 / (128 * ε ^ 3)) * (f x - η)) := by
             rw [setLIntegral_const, volume_cube_R3 x hε]
-        _ ≤ ∫⁻ y in Q, ENNReal.ofReal (negBilapA ε (x - y) * f y) :=
+        _ ≤ ∫⁻ y in Q, 𝒜              (negBilapA ε (x - y) * f y) :=
             setLIntegral_mono_ae' hQ_meas (Eventually.of_forall hQ_pw)
-        _ ≤ ∫⁻ y : R3, ENNReal.ofReal (negBilapA ε (x - y) * f y) :=
+        _ ≤ ∫⁻ y : R3, 𝒜              (negBilapA ε (x - y) * f y) :=
             setLIntegral_le_lintegral Q _
-    calc ENNReal.ofReal ((15 / 16) * (f x - η))
-        = liminf (fun _ : ℕ => ENNReal.ofReal ((15 / 16) * (f x - η))) atTop :=
+    calc 𝒜              ((15 / 16) * (f x - η))
+        = liminf (fun _ : ℕ => 𝒜              ((15 / 16) * (f x - η))) atTop :=
           tendsto_const_nhds.liminf_eq.symm
       _ ≤ liminf (fun n : ℕ => ∫⁻ y : R3,
-            ENNReal.ofReal (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop :=
+            𝒜              (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * f y)) atTop :=
           liminf_le_liminf hev
 
 lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
@@ -3809,13 +3821,13 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
   have hM0_nn : 0 ≤ M0 := integral_nonneg fun _ => sq_nonneg _
   have h0_mem : (0 : ℝ) ∈ Icc (-l) l := ⟨by linarith, by linarith⟩
   have hE0 : 0 ≤ E := (energy_components_le s hE h0_mem).1
-  set B : ℝ := 4 * Real.sqrt 2 * M0 ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ)
+  set B : ℝ := 4 * 𝒴         2 * M0 ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ)
   have hB_nn : 0 ≤ B := by positivity
   -- Step 1: For each ε_n = 1/(n+1), Tonelli splits ∫⁻ p into ∫⁻ x, ∫⁻ y
   let H : ℕ → ℝ → R3 → ℝ≥0∞ := fun n t x =>
-    ENNReal.ofReal (rho (s.u t) x) *
-      ∫⁻ y : R3, ENNReal.ofReal (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * rho (s.u t) y)
-  have hstep1 : ∀ n : ℕ, ∫⁻ t in Icc (-l) l, ∫⁻ x : R3, H n t x ≤ ENNReal.ofReal B := fun n => by
+    𝒜              (rho (s.u t) x) *
+      ∫⁻ y : R3, 𝒜              (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * rho (s.u t) y)
+  have hstep1 : ∀ n : ℕ, ∫⁻ t in Icc (-l) l, ∫⁻ x : R3, H n t x ≤ 𝒜              B := fun n => by
     set ε : ℝ := ((n : ℝ) + 1)⁻¹
     have hε : 0 < ε := by positivity
     have hbd := lintegral_negBilapA_bound hl s hE hε
@@ -3826,15 +3838,15 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
         fun z => pow_ne_zero 7 (rEps_pos hε z).ne').comp (continuous_fst.sub continuous_snd)
     have hr_c : Continuous (rho (s.u t)) := ((sol_contDiff_space s ht).continuous.norm).pow 2
     have hmeas : AEMeasurable (fun p : R3 × R3 =>
-        ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)) volume :=
-      (ENNReal.continuous_ofReal.comp ((hnb_c.mul (hr_c.comp continuous_fst)).mul
+        𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)) volume :=
+      (𝒰.comp                         ((hnb_c.mul (hr_c.comp continuous_fst)).mul
         (hr_c.comp continuous_snd))).aemeasurable
     rw [Measure.volume_eq_prod, lintegral_prod _ hmeas]
     refine le_of_eq (lintegral_congr fun x => ?_)
     dsimp only [H]
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    rw [← lintegral_const_mul' _ _ 𝒹                    ]
     refine lintegral_congr fun y => ?_
-    rw [← ENNReal.ofReal_mul (show 0 ≤ rho (s.u t) x from sq_nonneg _)]
+    rw [← 𝓃                  (show 0 ≤ rho (s.u t) x from sq_nonneg _)]
     congr 1; ring
   -- Step 2: Measurability of x ↦ H n t x and t ↦ ∫⁻ x, H n t x
   have hH_meas_x : ∀ n : ℕ, ∀ t ∈ Icc (-l) l, AEMeasurable (H n t) volume := fun n t ht => by
@@ -3844,9 +3856,9 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
       (continuous_const.div ((contDiff_rEps hε).continuous.pow 7)
         fun z => pow_ne_zero 7 (rEps_pos hε z).ne').comp (continuous_fst.sub continuous_snd)
     have hr_c : Continuous (rho (s.u t)) := ((sol_contDiff_space s ht).continuous.norm).pow 2
-    have hm1 : Measurable (fun p : R3 × R3 => ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.2)) :=
-      (ENNReal.continuous_ofReal.comp (hnb_c.mul (hr_c.comp continuous_snd))).measurable
-    exact (ENNReal.continuous_ofReal.comp hr_c).measurable.aemeasurable.mul
+    have hm1 : Measurable (fun p : R3 × R3 => 𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.2)) :=
+      (𝒰.comp                         (hnb_c.mul (hr_c.comp continuous_snd))).measurable
+    exact (𝒰.comp                         hr_c).measurable.aemeasurable.mul
       (hm1.lintegral_prod_right').aemeasurable
   have hH_meas_t : ∀ n : ℕ, AEMeasurable (fun t => ∫⁻ x : R3, H n t x)
       (volume.restrict (Icc (-l) l)) := fun n => by
@@ -3858,16 +3870,16 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
     have hrho_c : ContinuousOn (fun q : ℝ × R3 => rho (s.u q.1) q.2) (Icc (-l) l ×ˢ univ) :=
       (s.smooth.continuousOn.norm).pow 2
     have hcont : ContinuousOn (fun q : ℝ × (R3 × R3) =>
-        ENNReal.ofReal (negBilapA ε (q.2.1 - q.2.2) * rho (s.u q.1) q.2.1 * rho (s.u q.1) q.2.2))
+        𝒜              (negBilapA ε (q.2.1 - q.2.2) * rho (s.u q.1) q.2.1 * rho (s.u q.1) q.2.2))
         (Icc (-l) l ×ˢ univ) :=
-      ENNReal.continuous_ofReal.comp_continuousOn
+      𝒰.comp_continuousOn                        
         (((hnb_c.comp continuous_snd).continuousOn.mul
           (hrho_c.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd)).continuousOn
             fun q hq => ⟨hq.1, mem_univ _⟩)).mul
           (hrho_c.comp (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).continuousOn
             fun q hq => ⟨hq.1, mem_univ _⟩))
     have hae : AEMeasurable (fun q : ℝ × (R3 × R3) =>
-        ENNReal.ofReal (negBilapA ε (q.2.1 - q.2.2) * rho (s.u q.1) q.2.1 * rho (s.u q.1) q.2.2))
+        𝒜              (negBilapA ε (q.2.1 - q.2.2) * rho (s.u q.1) q.2.1 * rho (s.u q.1) q.2.2))
         ((volume.restrict (Icc (-l) l)).prod volume) := by
       rw [Measure.restrict_prod_eq_prod_univ]
       exact hcont.aemeasurable (measurableSet_Icc.prod MeasurableSet.univ)
@@ -3876,15 +3888,15 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
     rw [Measure.volume_eq_prod]
     have hr_c : Continuous (rho (s.u t)) := ((sol_contDiff_space s ht).continuous.norm).pow 2
     have hmeas : AEMeasurable (fun p : R3 × R3 =>
-        ENNReal.ofReal (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)) volume :=
-      (ENNReal.continuous_ofReal.comp ((hnb_c.mul (hr_c.comp continuous_fst)).mul
+        𝒜              (negBilapA ε (p.1 - p.2) * rho (s.u t) p.1 * rho (s.u t) p.2)) volume :=
+      (𝒰.comp                         ((hnb_c.mul (hr_c.comp continuous_fst)).mul
         (hr_c.comp continuous_snd))).aemeasurable
     rw [lintegral_prod _ hmeas]
     refine lintegral_congr fun x => ?_
     dsimp only [H]
-    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    rw [← lintegral_const_mul' _ _ 𝒹                    ]
     refine lintegral_congr fun y => ?_
-    rw [← ENNReal.ofReal_mul (show 0 ≤ rho (s.u t) x from sq_nonneg _)]
+    rw [← 𝓃                  (show 0 ≤ rho (s.u t) x from sq_nonneg _)]
     congr 1; ring
   -- Step 3: Fatou in x and t using liminf_negBilapA_cube
   have hmul_liminf_le : ∀ (c : ℝ≥0∞) (g : ℕ → ℝ≥0∞), c ≠ ⊤ →
@@ -3895,7 +3907,7 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
     · by_contra hlt
       push Not at hlt
       have hdiv_lt : liminf (fun n => c * g n) atTop / c < liminf g atTop := by
-        rw [ENNReal.div_lt_iff (Or.inl hc0) (Or.inl hc)]
+        rw [𝓲                  (Or.inl hc0) (Or.inl hc)]
         simpa [mul_comm] using hlt
       obtain ⟨d, hd1, hd2⟩ := exists_between hdiv_lt
       have hev : ∀ᶠ n : ℕ in atTop, d < g n := eventually_lt_of_lt_liminf hd2
@@ -3904,42 +3916,42 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
         calc c * d = liminf (fun _ : ℕ => c * d) atTop := tendsto_const_nhds.liminf_eq.symm
           _ ≤ liminf (fun n => c * g n) atTop := liminf_le_liminf hle
       have hlt2 : liminf (fun n => c * g n) atTop < c * d := by
-        rw [mul_comm, ← ENNReal.div_lt_iff (Or.inl hc0) (Or.inl hc)]
+        rw [mul_comm, ← 𝓲                  (Or.inl hc0) (Or.inl hc)]
         exact hd1
       exact not_lt.mpr hcd_le hlt2
-  have hl4_lint : ∫⁻ t in Icc (-l) l, ∫⁻ x : R3, ENNReal.ofReal ((15 / 16) * ‖s.u t x‖ ^ 4) ≤
-      ENNReal.ofReal B := by
+  have hl4_lint : ∫⁻ t in Icc (-l) l, ∫⁻ x : R3, 𝒜              ((15 / 16) * ‖s.u t x‖ ^ 4) ≤
+      𝒜              B := by
     have hpt : ∀ t ∈ Icc (-l) l, ∀ x : R3,
-        ENNReal.ofReal ((15 / 16) * ‖s.u t x‖ ^ 4) ≤ liminf (fun n : ℕ => H n t x) atTop := by
+        𝒜              ((15 / 16) * ‖s.u t x‖ ^ 4) ≤ liminf (fun n : ℕ => H n t x) atTop := by
       intro t ht x
       have hr_c : Continuous (rho (s.u t)) := ((sol_contDiff_space s ht).continuous.norm).pow 2
       have hcube := liminf_negBilapA_cube hr_c (fun _ => sq_nonneg _) x
-      have hmul : ENNReal.ofReal (rho (s.u t) x) * ENNReal.ofReal ((15 / 16) * rho (s.u t) x) =
-          ENNReal.ofReal ((15 / 16) * ‖s.u t x‖ ^ 4) := by
-        rw [← ENNReal.ofReal_mul (show 0 ≤ rho (s.u t) x from sq_nonneg _)]; congr 1; dsimp only [rho]; ring
+      have hmul : 𝒜              (rho (s.u t) x) * 𝒜              ((15 / 16) * rho (s.u t) x) =
+          𝒜              ((15 / 16) * ‖s.u t x‖ ^ 4) := by
+        rw [← 𝓃                  (show 0 ≤ rho (s.u t) x from sq_nonneg _)]; congr 1; dsimp only [rho]; ring
       rw [← hmul]
-      calc ENNReal.ofReal (rho (s.u t) x) * ENNReal.ofReal ((15 / 16) * rho (s.u t) x)
-          ≤ ENNReal.ofReal (rho (s.u t) x) *
+      calc 𝒜              (rho (s.u t) x) * 𝒜              ((15 / 16) * rho (s.u t) x)
+          ≤ 𝒜              (rho (s.u t) x) *
               liminf (fun n : ℕ => ∫⁻ y : R3,
-                ENNReal.ofReal (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * rho (s.u t) y)) atTop :=
+                𝒜              (negBilapA (((n : ℝ) + 1)⁻¹) (x - y) * rho (s.u t) y)) atTop :=
             mul_le_mul' le_rfl hcube
         _ ≤ liminf (fun n : ℕ => H n t x) atTop :=
-            hmul_liminf_le _ _ ENNReal.ofReal_ne_top
+            hmul_liminf_le _ _ 𝒹                    
     have hinner : ∀ t ∈ Icc (-l) l,
-        ∫⁻ x : R3, ENNReal.ofReal ((15 / 16) * ‖s.u t x‖ ^ 4) ≤
+        ∫⁻ x : R3, 𝒜              ((15 / 16) * ‖s.u t x‖ ^ 4) ≤
           liminf (fun n : ℕ => ∫⁻ x : R3, H n t x) atTop := fun t ht => by
-      calc ∫⁻ x : R3, ENNReal.ofReal ((15 / 16) * ‖s.u t x‖ ^ 4)
+      calc ∫⁻ x : R3, 𝒜              ((15 / 16) * ‖s.u t x‖ ^ 4)
           ≤ ∫⁻ x : R3, liminf (fun n : ℕ => H n t x) atTop := lintegral_mono (hpt t ht)
         _ ≤ liminf (fun n : ℕ => ∫⁻ x : R3, H n t x) atTop :=
             lintegral_liminf_le' fun n => hH_meas_x n t ht
-    calc ∫⁻ t in Icc (-l) l, ∫⁻ x : R3, ENNReal.ofReal ((15 / 16) * ‖s.u t x‖ ^ 4)
+    calc ∫⁻ t in Icc (-l) l, ∫⁻ x : R3, 𝒜              ((15 / 16) * ‖s.u t x‖ ^ 4)
         ≤ ∫⁻ t in Icc (-l) l, liminf (fun n : ℕ => ∫⁻ x : R3, H n t x) atTop :=
           setLIntegral_mono_ae' measurableSet_Icc (Eventually.of_forall hinner)
       _ ≤ liminf (fun n : ℕ => ∫⁻ t in Icc (-l) l, ∫⁻ x : R3, H n t x) atTop :=
           lintegral_liminf_le' hH_meas_t
-      _ ≤ liminf (fun _ : ℕ => ENNReal.ofReal B) atTop :=
+      _ ≤ liminf (fun _ : ℕ => 𝒜              B) atTop :=
           liminf_le_liminf (Eventually.of_forall hstep1)
-      _ = ENNReal.ofReal B := tendsto_const_nhds.liminf_eq
+      _ = 𝒜              B := tendsto_const_nhds.liminf_eq
   -- Step 4: Convert lintegral back to Bochner integral and simplify constant 64√2/15 ≤ 7
   have hu4_int : ∀ t ∈ Icc (-l) l, Integrable (fun x : R3 => ‖s.u t x‖ ^ 4) volume := fun t ht => by
     obtain ⟨f, hf⟩ := s.schwartz t ht
@@ -3948,52 +3960,52 @@ lemma interaction_morawetz_main {l : ℝ} (hl : 0 < l)
     have h1 : Integrable (fun x : R3 => ‖f x‖) volume := f.integrable.norm
     refine (h1.const_mul (C ^ 3)).mono' (h1.aestronglyMeasurable.pow 4) (Eventually.of_forall fun x => ?_)
     have hfx : ‖f x‖ ≤ C := by change ‖f.toFun x‖ ≤ C; simpa using hC x
-    rw [Real.norm_of_nonneg (pow_nonneg (norm_nonneg _) 4)]
+    rw [𝓆                   (pow_nonneg (norm_nonneg _) 4)]
     calc ‖f x‖ ^ 4 = ‖f x‖ ^ 3 * ‖f x‖ := by ring
       _ ≤ C ^ 3 * ‖f x‖ := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hfx 3) (norm_nonneg _)
-  have houter_lint : ∫⁻ t in Icc (-l) l, ENNReal.ofReal (∫ x : R3, ‖s.u t x‖ ^ 4) ≤
-      ENNReal.ofReal ((16 / 15) * B) := by
-    have hpull : ENNReal.ofReal (15 / 16) *
-        ∫⁻ t in Icc (-l) l, ENNReal.ofReal (∫ x : R3, ‖s.u t x‖ ^ 4) ≤ ENNReal.ofReal B := by
-      rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  have houter_lint : ∫⁻ t in Icc (-l) l, 𝒜              (∫ x : R3, ‖s.u t x‖ ^ 4) ≤
+      𝒜              ((16 / 15) * B) := by
+    have hpull : 𝒜              (15 / 16) *
+        ∫⁻ t in Icc (-l) l, 𝒜              (∫ x : R3, ‖s.u t x‖ ^ 4) ≤ 𝒜              B := by
+      rw [← lintegral_const_mul' _ _ 𝒹                    ]
       refine le_trans ?_ hl4_lint
       refine setLIntegral_mono_ae' measurableSet_Icc (Eventually.of_forall fun t ht => ?_)
       rw [ofReal_integral_eq_lintegral_ofReal (hu4_int t ht) (Eventually.of_forall fun _ => by positivity),
-        ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+        ← lintegral_const_mul' _ _ 𝒹                    ]
       refine le_of_eq (lintegral_congr fun x => ?_)
-      rw [← ENNReal.ofReal_mul (by norm_num)]
-    have hmul := mul_le_mul' (le_refl (ENNReal.ofReal (16 / 15))) hpull
-    have hinv : ENNReal.ofReal (16 / 15) * ENNReal.ofReal (15 / 16) = 1 := by
-      rw [← ENNReal.ofReal_mul (by norm_num)]; norm_num
-    rw [← mul_assoc, hinv, one_mul, ← ENNReal.ofReal_mul (by norm_num)] at hmul
+      rw [← 𝓃                  (by norm_num)]
+    have hmul := mul_le_mul' (le_refl (𝒜              (16 / 15))) hpull
+    have hinv : 𝒜              (16 / 15) * 𝒜              (15 / 16) = 1 := by
+      rw [← 𝓃                  (by norm_num)]; norm_num
+    rw [← mul_assoc, hinv, one_mul, ← 𝓃                  (by norm_num)] at hmul
     exact hmul
   have hmeas_t : AEMeasurable (fun t : ℝ => ∫ x : R3, ‖s.u t x‖ ^ 4)
       (volume.restrict (Icc (-l) l)) := by
-    have hc : ContinuousOn (fun q : ℝ × R3 => ENNReal.ofReal (‖s.u q.1 q.2‖ ^ 4)) (Icc (-l) l ×ˢ univ) :=
-      ENNReal.continuous_ofReal.comp_continuousOn ((s.smooth.continuousOn.norm).pow 4)
-    have hae : AEMeasurable (fun q : ℝ × R3 => ENNReal.ofReal (‖s.u q.1 q.2‖ ^ 4))
+    have hc : ContinuousOn (fun q : ℝ × R3 => 𝒜              (‖s.u q.1 q.2‖ ^ 4)) (Icc (-l) l ×ˢ univ) :=
+      𝒰.comp_continuousOn                         ((s.smooth.continuousOn.norm).pow 4)
+    have hae : AEMeasurable (fun q : ℝ × R3 => 𝒜              (‖s.u q.1 q.2‖ ^ 4))
         ((volume.restrict (Icc (-l) l)).prod volume) := by
       rw [Measure.restrict_prod_eq_prod_univ]
       exact hc.aemeasurable (measurableSet_Icc.prod MeasurableSet.univ)
     refine hae.lintegral_prod_right'.ennreal_toReal.congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
     rw [← ofReal_integral_eq_lintegral_ofReal (hu4_int t ht) (Eventually.of_forall fun _ => by positivity),
-      ENNReal.toReal_ofReal (integral_nonneg fun _ => by positivity)]
+      𝓑                     (integral_nonneg fun _ => by positivity)]
   have hboch_eq : ∫ t in Icc (-l) l, ∫ x : R3, ‖s.u t x‖ ^ 4 =
-      (∫⁻ t in Icc (-l) l, ENNReal.ofReal (∫ x : R3, ‖s.u t x‖ ^ 4)).toReal :=
+      (∫⁻ t in Icc (-l) l, 𝒜              (∫ x : R3, ‖s.u t x‖ ^ 4)).toReal :=
     integral_eq_lintegral_of_nonneg_ae
       (Eventually.of_forall fun _ => integral_nonneg fun _ => by positivity)
       hmeas_t.aestronglyMeasurable
   rw [hboch_eq]
-  calc (∫⁻ t in Icc (-l) l, ENNReal.ofReal (∫ x : R3, ‖s.u t x‖ ^ 4)).toReal
-      ≤ (ENNReal.ofReal ((16 / 15) * B)).toReal :=
-        ENNReal.toReal_mono ENNReal.ofReal_ne_top houter_lint
-    _ = (16 / 15) * B := ENNReal.toReal_ofReal (by positivity)
+  calc (∫⁻ t in Icc (-l) l, 𝒜              (∫ x : R3, ‖s.u t x‖ ^ 4)).toReal
+      ≤ (𝒜              ((16 / 15) * B)).toReal :=
+        𝓰                   𝒹                     houter_lint
+    _ = (16 / 15) * B := 𝓑                     (by positivity)
     _ ≤ 7 * M0 ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ) := by
         dsimp only [B]
-        have hsq2 : Real.sqrt 2 ≤ 3 / 2 := by
-          have h1 : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-          nlinarith [Real.sqrt_nonneg 2]
+        have hsq2 : 𝒴         2 ≤ 3 / 2 := by
+          have h1 : (𝒴         2) ^ 2 = 2 := 𝓭            (by norm_num)
+          nlinarith [𝓼                2]
         have hnn : 0 ≤ M0 ^ (3 / 2 : ℝ) * E ^ (1 / 2 : ℝ) := by positivity
         nlinarith
 

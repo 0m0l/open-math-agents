@@ -1,46 +1,36 @@
 import OMAStatements.S_arxiv_2306_12308
-import Mathlib
-
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2306_12308.main := by
-  intro M t hM ht0 htle
+  intro M t hM ht htM
   have hM2 : 1 ≤ M ^ 2 := by nlinarith
-  rcases eq_or_lt_of_le ht0 with h0 | hpos
+  rcases ht.eq_or_lt with h0 | hpos
   · subst h0
     simp
     nlinarith
-  · have hx : 0 < Real.sqrt t := Real.sqrt_pos.mpr hpos
-    have ht : t = Real.sqrt t ^ 2 := (Real.sq_sqrt ht0).symm
-    have hlogt : Real.log t ≤ 8 * M ^ 2 := by
-      have := Real.log_le_log hpos htle
-      rwa [Real.log_exp] at this
-    set x := Real.sqrt t with hxdef
-    rw [ht, Real.log_pow] at hlogt ⊢
-    push_cast at hlogt ⊢
-    have hlog1 : Real.log x ≤ x - 1 := Real.log_le_sub_one_of_pos hx
-    have h9 : 9 * (x - 1) ^ 2 ≤ 9 * M ^ 2 * (x - 1) ^ 2 := by nlinarith [sq_nonneg (x - 1)]
-    by_cases hx4 : x ≤ 4
-    · have h1 : x ^ 2 * Real.log x ≤ x ^ 2 * (x - 1) :=
-        mul_le_mul_of_nonneg_left hlog1 (sq_nonneg x)
-      have h2 : (x - 1) ^ 2 * (2 * x + 1) ≤ 9 * (x - 1) ^ 2 := by
-        nlinarith [sq_nonneg (x - 1)]
-      nlinarith
-    · push Not at hx4
-      by_cases hl3 : Real.log x ≤ 3
-      · have h1 : x ^ 2 * Real.log x ≤ x ^ 2 * 3 := mul_le_mul_of_nonneg_left hl3 (sq_nonneg x)
-        nlinarith
-      · push Not at hl3
-        have he : Real.exp 3 < x := by
-          rw [← Real.exp_log hx]; exact Real.exp_lt_exp.mpr hl3
-        have he3 : (18 : ℝ) < Real.exp 3 := by
-          have h := Real.exp_one_gt_d9
-          have : Real.exp 3 = Real.exp 1 ^ 3 := by
-            rw [← Real.exp_nat_mul]; norm_num
-          rw [this]
-          have h27 : (2.7 : ℝ) < Real.exp 1 := by linarith
-          have := pow_lt_pow_left₀ h27 (by norm_num) (by norm_num : (3 : ℕ) ≠ 0)
-          linarith [show (2.7 : ℝ) ^ 3 = 19.683 by norm_num]
-        have hx18 : 18 < x := by linarith
-        have h1 : x ^ 2 * (2 * Real.log x) ≤ x ^ 2 * (8 * M ^ 2) :=
-          mul_le_mul_of_nonneg_left hlogt (sq_nonneg x)
-        nlinarith [mul_le_mul_of_nonneg_left hx18.le (by positivity : (0:ℝ) ≤ (M ^ 2 + 1) * x)]
+  have hs : 0 < Real.sqrt t := Real.sqrt_pos.2 hpos
+  set s := Real.sqrt t with hsdef
+  have hts : t = s ^ 2 := by rw [hsdef, Real.sq_sqrt ht]
+  have hlog : Real.log t = 2 * Real.log s := by
+    rw [hts, Real.log_pow]; norm_num
+  have hlt : Real.log t ≤ 8 * M ^ 2 := (Real.log_le_iff_le_exp hpos).2 htM
+  have hl1 : Real.log s ≤ s - 1 := Real.log_le_sub_one_of_pos hs
+  have hl4 : Real.log s ≤ 4 * M ^ 2 := by linarith
+  rw [hlog, hts]
+  rcases le_or_gt s 4 with h4 | h4
+  · have h1 : s ^ 2 * Real.log s ≤ s ^ 2 * (s - 1) :=
+      mul_le_mul_of_nonneg_left hl1 (sq_nonneg s)
+    nlinarith [mul_nonneg (sq_nonneg (s - 1)) (sub_nonneg.2 hM2), sq_nonneg (s - 1),
+      mul_nonneg (sq_nonneg (s - 1)) (sub_nonneg.2 h4)]
+  · have hE := Real.exp_one_gt_d9
+    have hE0 : 0 < Real.exp 1 := Real.exp_pos 1
+    have h2 : Real.log (s / Real.exp 1) ≤ s / Real.exp 1 - 1 :=
+      Real.log_le_sub_one_of_pos (by positivity)
+    rw [Real.log_div hs.ne' hE0.ne', Real.log_exp] at h2
+    have h3 : Real.log s * Real.exp 1 ≤ s := by
+      have : Real.log s ≤ s / Real.exp 1 := by linarith
+      rwa [le_div_iff₀ hE0] at this
+    have hlp : 0 ≤ Real.log s := Real.log_nonneg (by linarith)
+    have h5 : Real.log s * 2.7 ≤ s := by nlinarith
+    have h6 : Real.log s * (2 * s - 1) ≤ s ^ 2 - s := by nlinarith
+    nlinarith [mul_nonneg (sq_nonneg (s - 1)) (sub_nonneg.2 hM2),
+      mul_nonneg (sq_nonneg (s - 1)) (sub_nonneg.2 hl4)]

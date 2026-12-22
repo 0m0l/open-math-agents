@@ -1,131 +1,98 @@
 import OMAStatements.S_mo_450038
-import Mathlib.Tactic
+import Mathlib
 
-open OMA.S_mo_450038
-
+open OMA.S_mo_450038 in
+/-- Orbit/stabilizer manipulations with the action axioms; the KKS form identities follow from linearity, antisymmetry and Jacobi; so(3) and sl(2) facts are explicit coordinate computations. -/
 theorem OMA.solution : type_of% @OMA.S_mo_450038.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro G M V mul one inv actM actV mu xi hassoc hone hleft hright hmone hmmul hvone hvmul hequiv
-    have cancelM (g : G) (m : M) : actM g (actM (inv g) m) = m := by
-      rw [← hmmul, hright, hmone]
-    have cancelV (g : G) (v : V) : actV (inv g) (actV g v) = v := by
-      rw [← hvmul, hleft, hvone]
-    constructor
-    · intro m eta g hg hmu
-      exact ⟨by rw [hequiv, hmu, ← hg, cancelV], cancelM g m, hg⟩
-    · intro m1 m2 eta1 eta2 g1 g2 hg1 _ hg2 _
+  · intro G M V mul one inv actM actV mu xi hassoc hone hinvl hinvr hM1 hMm hV1 hVm hmu
+    have cM : ∀ g m, actM g (actM (inv g) m) = m := by
+      intro g m; rw [← hMm, hinvr, hM1]
+    have cV : ∀ g v, actV (inv g) (actV g v) = v := by
+      intro g v; rw [← hVm, hinvl, hV1]
+    refine ⟨?_, ?_⟩
+    · intro m eta g h1 h2
+      refine ⟨?_, cM g m, h1⟩
+      rw [hmu, h2, ← h1, cV]
+    · intro m1 m2 eta1 eta2 g1 g2 h1 h2 h3 h4
       constructor
-      · rintro ⟨g, hgm, hgv⟩
+      · rintro ⟨g, hg1, hg2⟩
         refine ⟨mul (inv g2) (mul g g1), ?_, ?_⟩
-        · rw [hvmul, hvmul, hg1, hgv, ← hg2, cancelV]
-        · rw [hmmul, hmmul, cancelM, hgm]
-      · rintro ⟨h, hhv, hhm⟩
+        · rw [hVm, hVm, h1, hg2, ← h3, cV]
+        · rw [hMm, hMm, cM, hg1]
+      · rintro ⟨h, hh1, hh2⟩
         refine ⟨mul g2 (mul h (inv g1)), ?_, ?_⟩
-        · rw [hmmul, hmmul, hhm, cancelM]
-        · rw [hvmul, hvmul, ← hg1, cancelV, hhv, hg2]
-  · intro g add smul bracket xi hAdd hScale hAddL hAddR hScaleL hScaleR hAnti hAlt hJac
-    let ω := kksForm bracket xi
-    have scaleZero (x : g) : xi (smul 0 x) = 0 := by rw [hScale, zero_mul]
-    have alt (x : g) : ω x x = 0 := by
-      change xi (bracket x x) = 0
-      rw [hAlt, scaleZero]
-    have skew (x y : g) : ω x y = -ω y x := by
-      have h := congrArg xi (hAnti x y)
-      rw [hAdd, scaleZero] at h
-      change xi (bracket x y) = -xi (bracket y x)
-      linarith
-    have jac (x y z : g) : ω (bracket x y) z + ω (bracket y z) x + ω (bracket z x) y = 0 := by
-      have h := congrArg xi (hJac x y z)
-      rw [hAdd, hAdd, scaleZero] at h
-      exact h
-    have addL (x y z : g) : ω (add x y) z = ω x z + ω y z := by
-      change xi (bracket (add x y) z) = _
-      rw [hAddL, hAdd]
-      rfl
-    have addR (x y z : g) : ω x (add y z) = ω x y + ω x z := by
-      change xi (bracket x (add y z)) = _
-      rw [hAddR, hAdd]
-      rfl
-    have rightZero (x y : g) (hy : ∀ w, ω y w = 0) : ω x y = 0 := by
-      rw [skew x y, hy, neg_zero]
-    refine ⟨alt, skew, jac, ?_, ?_, ?_⟩
+        · rw [hMm, hMm, hh2, cM]
+        · rw [hVm, hVm, ← h1, cV, hh1, h3]
+  · intro g add smul bracket xi hadd hsmul hbl hbr hsl hsr hanti hxx hjac
+    have x0 : ∀ x, xi (smul 0 x) = 0 := by intro x; rw [hsmul]; ring
+    have anti : ∀ x y, xi (bracket x y) = - xi (bracket y x) := by
+      intro x y; have := hanti x y; rw [← sub_eq_zero]
+      have h := congrArg xi this; rw [hadd, x0] at h; linarith
+    have jac : ∀ x y z, xi (bracket (bracket x y) z) + xi (bracket (bracket y z) x) +
+        xi (bracket (bracket z x) y) = 0 := by
+      intro x y z; have h := congrArg xi (hjac x y z); rw [hadd, hadd, x0] at h; exact h
+    simp only [kksForm]
+    refine ⟨fun x => by rw [hxx, x0], anti, jac, ?_, ?_, ?_⟩
     · intro x y hx hy
-      change (∀ w, ω x w = 0) at hx
-      change (∀ w, ω y w = 0) at hy
-      change (∀ w, ω (add x y) w = 0) ∧
-        (∀ c w, ω (smul c x) w = 0) ∧ (∀ w, ω (bracket x y) w = 0)
-      refine ⟨?_, ?_, ?_⟩
-      · intro w
-        rw [addL, hx, hy, add_zero]
-      · intro c w
-        change xi (bracket (smul c x) w) = 0
-        rw [hScaleL, hScale, show xi (bracket x w) = 0 from hx w, mul_zero]
-      · intro w
-        simpa only [rightZero _ x hx, rightZero _ y hy, add_zero] using jac x y w
-    · intro x y z hx
-      change ω (bracket x y) z + ω y (bracket x z) = 0
-      have h'' := jac x y z
-      rw [rightZero _ x hx] at h''
-      have swap (a b : g) : ω (bracket a b) y = -ω (bracket b a) y := by
-        have hs := congrArg (fun t => xi (bracket t y)) (hAnti a b)
-        simp only [hAddL, hAdd, hScaleL, scaleZero] at hs
-        change xi (bracket (bracket a b) y) = -xi (bracket (bracket b a) y)
-        linarith
-      rw [skew y (bracket x z), swap x z]
-      linarith only [h'']
-    · intro B hB b1 b2 r1 r2 hb1 hb2 hr1 hr2
-      change ω (add b1 r1) (add b2 r2) = 0
-      have hrad : ω r1 (add b2 r2) = 0 := hr1 _
-      have hiso : ω b1 b2 = 0 := hB b1 b2 hb1 hb2
-      rw [addL, hrad, add_zero, addR, hiso, rightZero _ r2 hr2, add_zero]
-  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · intro u
-      funext i
-      fin_cases i <;> simp [so3Bracket, mul_comm]
-    · intro u v w i
-      fin_cases i <;> simp [so3Bracket] <;> ring
-    · intro u
-      constructor
-      · intro h
-        have h0 := h (fun i => if i = 1 then 1 else 0)
-        have h1 := h (fun i => if i = 0 then 1 else 0)
-        norm_num [kksForm, so3Xi, so3Bracket] at h0 h1
-        exact ⟨by linarith, by linarith⟩
-      · rintro ⟨h0, h1⟩ v
-        simp [kksForm, so3Xi, so3Bracket, h0, h1]
-    · intro B he hclosed hiso u hu
-      have h := hiso u (so3Bracket so3E3 u) hu (hclosed so3E3 u he hu)
-      simp [so3Xi, so3Bracket, so3E3] at h
-      have h0 : u 0 * u 0 = 0 := by nlinarith [mul_self_nonneg (u 1)]
-      have h1 : u 1 * u 1 = 0 := by nlinarith [mul_self_nonneg (u 0)]
-      exact ⟨mul_self_eq_zero.mp h0, mul_self_eq_zero.mp h1⟩
-    · intro X Y i j
-      fin_cases i <;> fin_cases j <;> simp [mat2Mul, sl2Mat, sl2Bracket] <;> ring
-    · intro X
-      simp [sl2Bracket, mul_comm]
-    · intro X Y Z
-      simp only [sl2Bracket, Prod.mk.injEq]
-      constructor
-      · ring
-      · constructor <;> ring
-    · intro X
-      constructor
-      · intro h
-        have hb := h (0, 0, 1)
-        have hc := h (0, 1, 0)
-        norm_num [kksForm, sl2Bracket, sl2Xi] at hb hc
-        exact ⟨by linarith, by linarith⟩
-      · rintro ⟨hb, hc⟩ Y
-        simp [kksForm, sl2Bracket, sl2Xi, hb, hc]
-    · intro X Y hx hy
-      simp [inBorel] at hx hy
-      simp [inBorel, sl2Xi, sl2Bracket, hx, hy]
-    · intro X h
-      have hc := h (0, 1, 0)
-      norm_num [kksForm, sl2Bracket, sl2Xi] at hc
-      change X.2.2 = 0
+      refine ⟨fun w => by rw [hbl, hadd, hx, hy]; ring, fun c w => by rw [hsl, hsmul, hx]; ring, ?_⟩
+      intro w
+      have := jac x y w
+      rw [anti (bracket y w) x, hx, anti (bracket w x) y, hy] at this
       linarith
-    · refine ⟨(0, 1, 0), rfl, ?_⟩
-      intro h
-      have h' := h (0, 0, 1)
-      norm_num [kksForm, sl2Bracket, sl2Xi] at h'
+    · intro x y z hx
+      have := jac x y z
+      rw [anti (bracket y z) x, hx] at this
+      have e : xi (bracket y (bracket z x)) = - xi (bracket y (bracket x z)) := by
+        have h := congrArg (fun t => xi (bracket y t)) (hanti z x)
+        rw [hbr, hadd, hsr, hsmul] at h; linarith
+      rw [anti (bracket z x) y, e] at this
+      linarith
+    · intro B hB b1 b2 r1 r2 hb1 hb2 hr1 hr2
+      rw [hbl, hadd, hbr, hbr, hadd, hadd, hB b1 b2 hb1 hb2, anti b1 r2, hr2, hr1, hr1]
+      ring
+  · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro u; funext i; fin_cases i <;> simp [so3Bracket] <;> ring
+    · intro u v w i; fin_cases i <;> simp [so3Bracket] <;> ring
+    · intro u
+      simp only [kksForm, so3Xi, so3Bracket]
+      constructor
+      · intro h
+        have h1 := h ![1, 0, 0]
+        have h2 := h ![0, 1, 0]
+        simp at h1 h2
+        exact ⟨h2, h1⟩
+      · rintro ⟨h0, h1⟩ v; rw [h0, h1]; ring
+    · intro B h3 hcl hxi u hu
+      have hw := hcl u so3E3 hu h3
+      have := hxi _ _ hw hu
+      simp [so3Xi, so3Bracket, so3E3] at this
+      constructor <;> nlinarith [sq_nonneg (u 0), sq_nonneg (u 1)]
+    · rintro ⟨a, b, c⟩ ⟨d, e, f⟩ i j
+      fin_cases i <;> fin_cases j <;> simp [mat2Mul, sl2Mat, sl2Bracket] <;> ring
+    · rintro ⟨a, b, c⟩
+      simp only [sl2Bracket, Prod.mk.injEq]
+      refine ⟨by ring, by ring, by ring⟩
+    · rintro ⟨a, b, c⟩ ⟨d, e, f⟩ ⟨p, q, r⟩
+      simp only [sl2Bracket, Prod.mk.injEq]
+      refine ⟨by ring, by ring, by ring⟩
+    · rintro ⟨a, b, c⟩
+      simp only [kksForm, sl2Xi, sl2Bracket]
+      constructor
+      · intro h
+        have h1 := h (0, 0, 1)
+        have h2 := h (0, 1, 0)
+        simp at h1 h2
+        exact ⟨h1, h2⟩
+      · rintro ⟨h0, h1⟩ Y; simp [h0, h1]
+    · rintro ⟨a, b, c⟩ ⟨d, e, f⟩ hX hY
+      simp only [inBorel] at hX hY
+      simp only [inBorel, sl2Xi, sl2Bracket, hX, hY]
+      constructor <;> ring
+    · rintro ⟨a, b, c⟩ h
+      have h1 := h (0, 1, 0)
+      simp [kksForm, sl2Xi, sl2Bracket] at h1
+      simpa [inBorel] using h1
+    · refine ⟨(0, 1, 0), rfl, fun h => ?_⟩
+      have := h (0, 0, 1)
+      simp [kksForm, sl2Xi, sl2Bracket] at this

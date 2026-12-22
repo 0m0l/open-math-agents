@@ -56,166 +56,75 @@ private theorem possibleOfTrace (xs : List (List ℕ × Fin 3)) (past : List (Fi
     apply List.any_eq_true.mpr
     exact ⟨x, (by fin_cases x <;> decide), Bool.and_eq_true_iff.mpr ⟨hx, ih _ hxs⟩⟩
 
-private def colourRows : List (List ℕ) := [
-[], [0], [1, 0], [2], [3, 0], [3], [1, 0], [1, 0], [4, 0], [7, 3], [6, 0, 1], [1, 0], [9, 0], [5, 4], [11, 1], [1], [2, 0], [0], [0, 1], [3], [2, 0], [5, 1], [1, 2], [8], [2, 0], [0, 1], [11, 2], [8], [5, 0], [1, 0], [4, 0], [4, 0, 1], [13, 4], [6, 0, 1], [8, 3], [12, 0, 6], [3, 1, 0, 2]]
+private def trace : List (List ℕ × Fin 37) := [
+  ([], 0),
+  ([0], 1),
+  ([1, 0], 2),
+  ([2], 3),
+  ([3, 0], 4),
+  ([3], 5),
+  ([1, 0], 7),
+  ([1, 0], 6),
+  ([4, 0], 9),
+  ([7, 3], 8),
+  ([6, 0, 1], 11),
+  ([1, 0], 12),
+  ([9, 0], 13),
+  ([5, 4], 10),
+  ([11, 1], 14),
+  ([1], 17),
+  ([2, 0], 18),
+  ([0], 16),
+  ([0, 1], 23),
+  ([3], 20),
+  ([2, 0], 15),
+  ([5, 1], 19),
+  ([1, 2], 22),
+  ([8], 24),
+  ([2, 0], 21),
+  ([0, 1], 25),
+  ([11, 2], 26),
+  ([8], 27),
+  ([5, 0], 33),
+  ([1, 0], 34),
+  ([4, 0], 32),
+  ([4, 0, 1], 35),
+  ([13, 4], 28),
+  ([6, 0, 1], 36),
+  ([8, 3], 29),
+  ([12, 0, 6], 30),
+  ([3, 1, 0, 2], 31)]
 
-private theorem exhausted : canColour colourRows [] = false := by decide +kernel
+private def adjOK : List (Fin 37) → List (List ℕ × Fin 37) → Bool
+  | _, [] => true
+  | past, (r, i) :: ys =>
+    r.all (fun j => decide (j < past.length ∧ i ≠ past.getD j 0 ∧
+      ((edge i).1 = (edge (past.getD j 0)).1 ∨ (edge i).1 = (edge (past.getD j 0)).2 ∨
+        (edge i).2 = (edge (past.getD j 0)).1 ∨ (edge i).2 = (edge (past.getD j 0)).2))) &&
+      adjOK (i :: past) ys
+
+private theorem exhausted : canColour (trace.map Prod.fst) [] = false := by decide +kernel
+
+private theorem adjLegal (f : Fin 37 → Fin 3) (h : internalProper f) :
+    ∀ (ys : List (List ℕ × Fin 37)) (past : List (Fin 37)), adjOK past ys = true →
+      legalTrace (ys.map fun p => (p.1, f p.2)) (past.map f)
+  | [], _, _ => trivial
+  | (r, i) :: ys, past, hb => by
+    rw [adjOK, Bool.and_eq_true] at hb
+    refine ⟨?_, adjLegal f h ys _ hb.2⟩
+    rw [allowed, List.all_eq_true]
+    intro j hj
+    obtain ⟨hl, hne, ha⟩ := of_decide_eq_true (List.all_eq_true.mp hb.1 j hj)
+    have e : (past.map f).getD j 0 = f (past.getD j 0) := by
+      rw [List.getD_eq_getElem _ _ (by simpa using hl), List.getD_eq_getElem _ _ hl,
+        List.getElem_map]
+    rw [e]
+    exact decide_eq_true (h _ _ hne (by unfold touches; tauto))
 
 private theorem noThree (f : Fin 37 → Fin 3) (h : internalProper f) : False := by
-  let xs : List (List ℕ × Fin 3) := [
-    ([], f 0),
-    ([0], f 1),
-    ([1, 0], f 2),
-    ([2], f 3),
-    ([3, 0], f 4),
-    ([3], f 5),
-    ([1, 0], f 7),
-    ([1, 0], f 6),
-    ([4, 0], f 9),
-    ([7, 3], f 8),
-    ([6, 0, 1], f 11),
-    ([1, 0], f 12),
-    ([9, 0], f 13),
-    ([5, 4], f 10),
-    ([11, 1], f 14),
-    ([1], f 17),
-    ([2, 0], f 18),
-    ([0], f 16),
-    ([0, 1], f 23),
-    ([3], f 20),
-    ([2, 0], f 15),
-    ([5, 1], f 19),
-    ([1, 2], f 22),
-    ([8], f 24),
-    ([2, 0], f 21),
-    ([0, 1], f 25),
-    ([11, 2], f 26),
-    ([8], f 27),
-    ([5, 0], f 33),
-    ([1, 0], f 34),
-    ([4, 0], f 32),
-    ([4, 0, 1], f 35),
-    ([13, 4], f 28),
-    ([6, 0, 1], f 36),
-    ([8, 3], f 29),
-    ([12, 0, 6], f 30),
-    ([3, 1, 0, 2], f 31)]
-  have valid : legalTrace xs [] := by
-    refine ⟨?_, ?_⟩
-    · rfl
-    refine ⟨?_, ?_⟩
-    · change (decide (f 1 ≠ f 0) && (true)) = true
-      simp [h 1 0 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 2 ≠ f 0) && (decide (f 2 ≠ f 1) && (true))) = true
-      simp [h 2 0 (by decide) (by unfold touches edge edges; decide), h 2 1 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 3 ≠ f 0) && (true)) = true
-      simp [h 3 0 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 4 ≠ f 0) && (decide (f 4 ≠ f 3) && (true))) = true
-      simp [h 4 0 (by decide) (by unfold touches edge edges; decide), h 4 3 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 5 ≠ f 1) && (true)) = true
-      simp [h 5 1 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 7 ≠ f 4) && (decide (f 7 ≠ f 5) && (true))) = true
-      simp [h 7 4 (by decide) (by unfold touches edge edges; decide), h 7 5 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 6 ≠ f 5) && (decide (f 6 ≠ f 7) && (true))) = true
-      simp [h 6 5 (by decide) (by unfold touches edge edges; decide), h 6 7 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 9 ≠ f 3) && (decide (f 9 ≠ f 6) && (true))) = true
-      simp [h 9 3 (by decide) (by unfold touches edge edges; decide), h 9 6 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 8 ≠ f 1) && (decide (f 8 ≠ f 5) && (true))) = true
-      simp [h 8 1 (by decide) (by unfold touches edge edges; decide), h 8 5 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 11 ≠ f 3) && (decide (f 11 ≠ f 8) && (decide (f 11 ≠ f 9) && (true)))) = true
-      simp [h 11 3 (by decide) (by unfold touches edge edges; decide), h 11 8 (by decide) (by unfold touches edge edges; decide), h 11 9 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 12 ≠ f 8) && (decide (f 12 ≠ f 11) && (true))) = true
-      simp [h 12 8 (by decide) (by unfold touches edge edges; decide), h 12 11 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 13 ≠ f 2) && (decide (f 13 ≠ f 12) && (true))) = true
-      simp [h 13 2 (by decide) (by unfold touches edge edges; decide), h 13 12 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 10 ≠ f 6) && (decide (f 10 ≠ f 9) && (true))) = true
-      simp [h 10 6 (by decide) (by unfold touches edge edges; decide), h 10 9 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 14 ≠ f 2) && (decide (f 14 ≠ f 13) && (true))) = true
-      simp [h 14 2 (by decide) (by unfold touches edge edges; decide), h 14 13 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 17 ≠ f 10) && (true)) = true
-      simp [h 17 10 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 18 ≠ f 10) && (decide (f 18 ≠ f 17) && (true))) = true
-      simp [h 18 10 (by decide) (by unfold touches edge edges; decide), h 18 17 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 16 ≠ f 18) && (true)) = true
-      simp [h 16 18 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 23 ≠ f 16) && (decide (f 23 ≠ f 18) && (true))) = true
-      simp [h 23 16 (by decide) (by unfold touches edge edges; decide), h 23 18 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 20 ≠ f 17) && (true)) = true
-      simp [h 20 17 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 15 ≠ f 16) && (decide (f 15 ≠ f 20) && (true))) = true
-      simp [h 15 16 (by decide) (by unfold touches edge edges; decide), h 15 20 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 19 ≠ f 17) && (decide (f 19 ≠ f 20) && (true))) = true
-      simp [h 19 17 (by decide) (by unfold touches edge edges; decide), h 19 20 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 22 ≠ f 15) && (decide (f 22 ≠ f 20) && (true))) = true
-      simp [h 22 15 (by decide) (by unfold touches edge edges; decide), h 22 20 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 24 ≠ f 14) && (true)) = true
-      simp [h 24 14 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 21 ≠ f 19) && (decide (f 21 ≠ f 24) && (true))) = true
-      simp [h 21 19 (by decide) (by unfold touches edge edges; decide), h 21 24 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 25 ≠ f 21) && (decide (f 25 ≠ f 24) && (true))) = true
-      simp [h 25 21 (by decide) (by unfold touches edge edges; decide), h 25 24 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 26 ≠ f 14) && (decide (f 26 ≠ f 24) && (true))) = true
-      simp [h 26 14 (by decide) (by unfold touches edge edges; decide), h 26 24 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 27 ≠ f 23) && (true)) = true
-      simp [h 27 23 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 33 ≠ f 22) && (decide (f 33 ≠ f 27) && (true))) = true
-      simp [h 33 22 (by decide) (by unfold touches edge edges; decide), h 33 27 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 34 ≠ f 27) && (decide (f 34 ≠ f 33) && (true))) = true
-      simp [h 34 27 (by decide) (by unfold touches edge edges; decide), h 34 33 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 32 ≠ f 25) && (decide (f 32 ≠ f 34) && (true))) = true
-      simp [h 32 25 (by decide) (by unfold touches edge edges; decide), h 32 34 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 35 ≠ f 26) && (decide (f 35 ≠ f 32) && (decide (f 35 ≠ f 34) && (true)))) = true
-      simp [h 35 26 (by decide) (by unfold touches edge edges; decide), h 35 32 (by decide) (by unfold touches edge edges; decide), h 35 34 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 28 ≠ f 23) && (decide (f 28 ≠ f 27) && (true))) = true
-      simp [h 28 23 (by decide) (by unfold touches edge edges; decide), h 28 27 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 36 ≠ f 26) && (decide (f 36 ≠ f 28) && (decide (f 36 ≠ f 35) && (true)))) = true
-      simp [h 36 26 (by decide) (by unfold touches edge edges; decide), h 36 28 (by decide) (by unfold touches edge edges; decide), h 36 35 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 29 ≠ f 25) && (decide (f 29 ≠ f 32) && (true))) = true
-      simp [h 29 25 (by decide) (by unfold touches edge edges; decide), h 29 32 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 30 ≠ f 22) && (decide (f 30 ≠ f 29) && (decide (f 30 ≠ f 33) && (true)))) = true
-      simp [h 30 22 (by decide) (by unfold touches edge edges; decide), h 30 29 (by decide) (by unfold touches edge edges; decide), h 30 33 (by decide) (by unfold touches edge edges; decide)]
-    refine ⟨?_, ?_⟩
-    · change (decide (f 31 ≠ f 28) && (decide (f 31 ≠ f 29) && (decide (f 31 ≠ f 30) && (decide (f 31 ≠ f 36) && (true))))) = true
-      simp [h 31 28 (by decide) (by unfold touches edge edges; decide), h 31 29 (by decide) (by unfold touches edge edges; decide), h 31 30 (by decide) (by unfold touches edge edges; decide), h 31 36 (by decide) (by unfold touches edge edges; decide)]
-    trivial
-  have hfalse := possibleOfTrace _ _ valid
-  change canColour colourRows [] = true at hfalse
-  rw [exhausted] at hfalse
-  contradiction
+  have hfalse := possibleOfTrace _ _ (adjLegal f h trace [] (by decide +kernel))
+  rw [List.map_map] at hfalse
+  exact Bool.false_ne_true (exhausted.symm.trans hfalse)
 
 /-- Possible terminal records with at most three cuts in a single block. -/
 private def singles : List Strip := [

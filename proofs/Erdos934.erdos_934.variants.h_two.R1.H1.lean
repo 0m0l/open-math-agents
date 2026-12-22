@@ -9,8 +9,6 @@ is `2k`-regular, has `5k²` edges, and any two of its edges are joined by an edg
 
 open Erdos934
 
-namespace OMA934h2
-
 /-- Blow-up of `C₅` on `Fin (5 * k)`: the class of `u` is `u % 5`, and classes `i`, `i + 1`
 (mod `5`) are completely joined. -/
 def B (k : ℕ) : SimpleGraph (Fin (5 * k)) where
@@ -65,8 +63,7 @@ lemma not_far (k : ℕ) : ¬ HasFarEdges (B k) 2 := by
   · exact bad _ _ hk (h v (by simp) w (by simp))
   · exact bad _ _ hk (h v (by simp) x (by simp))
 
-theorem main_H1 : OMA.R_Erdos934_erdos_934_variants_h_two_R1.H1 := by
-  unfold OMA.R_Erdos934_erdos_934_variants_h_two_R1.H1
+theorem OMA.solution : OMA.R_Erdos934_erdos_934_variants_h_two_R1.H1 := by
   rintro d ⟨k, rfl⟩
   refine ⟨5 * k, B k, fun v => ?_, ?_, not_far k⟩
   · rw [Set.ncard_eq_toFinset_card', ← SimpleGraph.neighborFinset_def,
@@ -78,7 +75,3 @@ theorem main_H1 : OMA.R_Erdos934_erdos_934_variants_h_two_R1.H1 := by
     have : 5 * (k + k) ^ 2 / 4 = 5 * k ^ 2 := by ring_nf; omega
     rw [this]
     nlinarith
-
-end OMA934h2
-
-theorem OMA.solution : OMA.R_Erdos934_erdos_934_variants_h_two_R1.H1 := OMA934h2.main_H1

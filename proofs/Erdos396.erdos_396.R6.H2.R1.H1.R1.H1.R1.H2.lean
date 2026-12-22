@@ -1,104 +1,44 @@
 import OMAReductions.R_Erdos396_erdos_396_R6_H2_R1_H1_R1_H1_R1
-
--- Step Erdos396.erdos_396.R6.H2.R1.H1.R1.H1.R1.H2: hypothesis H2 of reduction Erdos396.erdos_396.R6.H2.R1.H1.R1.H1.R1
--- H2 := a set A of smooth n < T/2 coprime to M has at most M times as many elements as the t < T with
--- M(t+1) - 1 - i smooth.
--- Proof: for n coprime to M pick d in [1, M] with M | d n + 1 + i (d = -(1+i)/n mod M); then
--- t = (d n + 1 + i)/M - 1 < T, M(t+1) - 1 - i = d n is smooth once M <= T^(1/s), and each t has at most
--- M preimages n (one per d).
+import Mathlib
 
 open Finset Nat
 open scoped Classical
 
-namespace OMA.Y0E396b
-
-lemma exists_mult (M n j : ℕ) (hM : 0 < M) (hn : n.Coprime M) :
-    ∃ d, 0 < d ∧ d ≤ M ∧ M ∣ d * n + j := by
-  haveI : NeZero M := ⟨hM.ne'⟩
-  let x : ZMod M := -(j : ZMod M) * (n : ZMod M)⁻¹
-  have hinv : (n : ZMod M) * (n : ZMod M)⁻¹ = 1 := ZMod.coe_mul_inv_eq_one n hn
-  have hx : x * (n : ZMod M) + (j : ZMod M) = 0 := by
-    have : x * (n : ZMod M) = -(j : ZMod M) * ((n : ZMod M) * (n : ZMod M)⁻¹) := by
-      simp only [x]; ring
-    rw [this, hinv]; ring
-  by_cases h0 : x.val = 0
-  · refine ⟨M, hM, le_rfl, ?_⟩
-    rw [← ZMod.natCast_eq_zero_iff]
-    have hx0 : x = 0 := (ZMod.val_eq_zero x).mp h0
-    push_cast
-    rw [ZMod.natCast_self]
-    rw [hx0] at hx
-    simpa using hx
-  · refine ⟨x.val, by omega, (ZMod.val_lt x).le, ?_⟩
-    rw [← ZMod.natCast_eq_zero_iff]
-    push_cast
-    rw [ZMod.natCast_zmod_val]
-    exact hx
-
-end OMA.Y0E396b
-
-open OMA.Y0E396b in
+-- Credit: @mjkang-estrella
+-- KNOWN elementary modular counting. Recover n from the multiplier and the shift.
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R6_H2_R1_H1_R1_H1_R1.H2 := by
   intro M k s hM hs
-  refine ⟨M ^ s + 2 * k + 2, fun T hT i hi A hA => ?_⟩
-  have hy : M ≤ nthRoot s T := (le_nthRoot_iff (by omega)).mpr (by omega)
-  have hex : ∀ n ∈ A, ∃ d, 0 < d ∧ d ≤ M ∧ M ∣ d * n + (1 + i) :=
-    fun n hn => exists_mult M n (1 + i) hM (hA n hn).2.1
-  choose! dd hd0 hdM hdv using hex
-  let f : ℕ → ℕ := fun n => (dd n * n + (1 + i)) / M - 1
-  have key : ∀ n ∈ A, M * (f n + 1) = dd n * n + (1 + i) := by
-    intro n hn
-    have hq := Nat.mul_div_cancel' (hdv n hn)
-    have hq1 : 0 < (dd n * n + (1 + i)) / M := by
-      rcases Nat.eq_zero_or_pos ((dd n * n + (1 + i)) / M) with h | h
-      · rw [h] at hq; omega
-      · exact h
-    have e : f n + 1 = (dd n * n + (1 + i)) / M := by simp only [f]; omega
-    rw [e, hq]
-  have hmaps : ∀ n ∈ A, f n ∈ (range T).filter (fun t =>
-      M * (t + 1) - 1 - i ∈ smoothNumbers (nthRoot s T + 1)) := by
-    intro n hn
-    obtain ⟨hnT, _, hsm⟩ := hA n hn
-    have hk := key n hn
-    rw [mem_filter, mem_range]
-    constructor
-    · have h1 : dd n * n ≤ M * n := Nat.mul_le_mul_right n (hdM n hn)
-      have h2 : M * (n + 1) ≤ M * (T / 2) := Nat.mul_le_mul_left M (by omega)
-      have h3 : T / 2 ≤ M * (T / 2) := Nat.le_mul_of_pos_left _ hM
-      have h4 : M * (T / 2) * 2 ≤ M * T := by
-        rw [Nat.mul_assoc]; exact Nat.mul_le_mul_left M (Nat.div_mul_le_self T 2)
-      have h5 : k + 1 ≤ T / 2 := by omega
-      have h6 : M * (f n + 1) ≤ M * T := by
-        have : M * (n + 1) = M * n + M := by ring
-        omega
-      have := Nat.le_of_mul_le_mul_left h6 hM
-      omega
-    · have e : M * (f n + 1) - 1 - i = dd n * n := by omega
-      rw [e]
-      exact Nat.mul_mem_smoothNumbers
-        (Nat.mem_smoothNumbers_of_lt (hd0 n hn) (by have := hdM n hn; omega)) hsm
-  calc A.card ≤ M * (A.image f).card := by
-        refine Finset.card_le_mul_card_image A M ?_
-        intro b _
-        calc (A.filter fun a => f a = b).card ≤ (Finset.Icc 1 M).card := by
-              refine Finset.card_le_card_of_injOn dd ?_ ?_
-              · intro a ha
-                have ha' := (mem_filter.mp ha).1
-                simp only [Finset.coe_Icc, Set.mem_Icc]
-                exact ⟨hd0 a ha', hdM a ha'⟩
-              · intro a ha a' ha' hdd
-                have h1 := mem_filter.mp ha
-                have h2 := mem_filter.mp ha'
-                have k1 := key a h1.1
-                have k2 := key a' h2.1
-                rw [h1.2] at k1
-                rw [h2.2, ← hdd] at k2
-                have : dd a * a = dd a * a' := by omega
-                exact Nat.eq_of_mul_eq_mul_left (hd0 a h1.1) this
-          _ = M := by simp
-    _ ≤ M * ((range T).filter fun t =>
-          M * (t + 1) - 1 - i ∈ smoothNumbers (nthRoot s T + 1)).card := by
-        refine Nat.mul_le_mul_left M (Finset.card_le_card ?_)
-        intro t ht
-        obtain ⟨n, hn, rfl⟩ := mem_image.mp ht
-        exact hmaps n hn
+  refine ⟨max (M ^ s) (2 * (k + 1)), fun T hT i hi A hA => ?_⟩
+  have hroot : M ≤ nthRoot s T := (le_nthRoot_iff (by omega : s ≠ 0)).2 (by omega)
+  let S := (range T).filter fun t =>
+    M * (t + 1) - 1 - i ∈ smoothNumbers (nthRoot s T + 1)
+  suffices A.card ≤ ((range M) ×ˢ S).card by simpa only [card_product, card_range] using this
+  apply card_le_card_of_surjOn (fun p : ℕ × ℕ => (M * (p.2 + 1) - 1 - i) / (p.1 + 1))
+  intro n hn
+  obtain ⟨hlt, hcop, hsm⟩ := hA n hn
+  -- Solve for j = c - 1, so even the zero residue gives a positive multiplier.
+  let a := n + 1 + i
+  obtain ⟨j, hj, hjm⟩ := exists_mul_mod_eq_of_coprime (M * a - a) hcop hM.ne'
+  have ha : a ≤ M * a := Nat.le_mul_of_pos_left _ hM
+  have hd : M ∣ n * (j + 1) + 1 + i := by
+    apply Nat.dvd_of_mod_eq_zero
+    rw [show n * (j + 1) + 1 + i = n * j + a by unfold a; ring,
+        Nat.add_mod, hjm, ← Nat.add_mod, Nat.sub_add_cancel ha, Nat.mul_mod_right]
+  obtain ⟨q, hq⟩ := hd
+  have hbound : M * q ≤ M * T := calc
+    _ = n * (j + 1) + 1 + i := hq.symm
+    _ ≤ M * n + M * (1 + i) := by
+      rw [mul_comm n, add_assoc]
+      exact Nat.add_le_add (Nat.mul_le_mul_right _ hj) (Nat.le_mul_of_pos_left _ hM)
+    _ ≤ M * T := by rw [← mul_add]; exact Nat.mul_le_mul_left _ (by omega)
+  have hqT := Nat.le_of_mul_le_mul_left hbound hM
+  cases q with
+  | zero => simp at hq
+  | succ t =>
+    have he : M * (t + 1) - 1 - i = n * (j + 1) := by omega
+    refine ⟨(j, t), mem_product.mpr ⟨mem_range.mpr hj, mem_filter.mpr
+      ⟨mem_range.mpr (by omega), ?_⟩⟩, ?_⟩
+    · rw [he]
+      exact mul_mem_smoothNumbers hsm (mem_smoothNumbers_of_lt (by omega) (by omega))
+    · change (M * (t + 1) - 1 - i) / (j + 1) = n
+      rw [he, Nat.mul_div_cancel _ (by omega)]

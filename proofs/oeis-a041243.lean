@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a041243
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/ce9b04c0978e9495a1c9a96ac874e1ca5bec1d4a/proofs/oeis-a041243.lean
 open GenContFract OMA.S_oeis_a041243 Int
 
 def nxt (x : ℤ × ℤ) : ℤ × ℤ :=

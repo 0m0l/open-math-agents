@@ -41,9 +41,9 @@ private lemma PDiv.natCast_pow_dvd {p k n : ℕ} (hd : p ^ k ∣ n) : PDiv p k (
   rcases hd with ⟨t, rfl⟩
   exact ⟨(t : ℤ), 1, Nat.coprime_one_left p, by push_cast; ring⟩
 
-private lemma PDiv.intCast_pow_dvd {p k : ℕ} {n : ℤ} (hd : (p : ℤ) ^ k ∣ n) : PDiv p k (n : ℚ) := by
-  rcases hd with ⟨t, rfl⟩
-  exact ⟨t, 1, Nat.coprime_one_left p, by push_cast; ring⟩
+-- PDiv.intCast_pow_dvd removed: unused (was line 44)
+-- PDiv.intCast_pow_dvd removed: unused (was line 45)
+-- PDiv.intCast_pow_dvd removed: unused (was line 46)
 
 private lemma PDiv.mono {p k₁ k₂ : ℕ} {q : ℚ} (h : PDiv p k₂ q) (hle : k₁ ≤ k₂) : PDiv p k₁ q := by
   rcases h with ⟨a, b, hcop, hq⟩
@@ -102,8 +102,8 @@ private lemma PDiv.sum {ι : Type*} {p k : ℕ} (hp : p.Prime) (s : Finset ι) (
   | empty => simpa using PDiv.zero p k
   | @insert a s ha ih =>
     rw [Finset.sum_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).add hp
-      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+    exact (hf a (mem_insert_self a s)).add hp
+      (ih fun i hi => hf i (mem_insert_of_mem hi))
 
 private lemma PDiv.div_nat_coprime {p k d : ℕ} {q : ℚ} (h : PDiv p k q) (hd : Nat.Coprime d p) :
     PDiv p k (q / d) := by
@@ -189,38 +189,38 @@ private lemma four_mul_padicValNat_le {p d : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) 
 private lemma factorial_split_nat (p : ℕ) (hp : 1 ≤ p) (q r : ℕ) :
     (q * p + r).factorial =
       p ^ q * q.factorial *
-        (∏ u ∈ Finset.range q, ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j)) *
-        (∏ j ∈ Finset.Icc 1 r, (q * p + j)) := by
+        (∏ u ∈ range q, ∏ j ∈ Icc 1 (p - 1), (u * p + j)) *
+        (∏ j ∈ Icc 1 r, (q * p + j)) := by
   induction r with
   | zero =>
-    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), Finset.prod_empty, mul_one]
+    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), prod_empty, mul_one]
     induction q with
     | zero => simp
     | succ q ih =>
       have hstep : ((q + 1) * p).factorial =
-          ((q + 1) * p) * (∏ j ∈ Finset.Icc 1 (p - 1), (q * p + j)) * (q * p).factorial := by
+          ((q + 1) * p) * (∏ j ∈ Icc 1 (p - 1), (q * p + j)) * (q * p).factorial := by
         have hrec : ∀ s : ℕ, (q * p + s).factorial =
-            (∏ j ∈ Finset.Icc 1 s, (q * p + j)) * (q * p).factorial := by
+            (∏ j ∈ Icc 1 s, (q * p + j)) * (q * p).factorial := by
           intro s
           induction s with
           | zero => simp
           | succ s ihs =>
             rw [show q * p + (s + 1) = (q * p + s) + 1 by omega, Nat.factorial_succ, ihs,
-              show Finset.Icc 1 (s + 1) = insert (s + 1) (Finset.Icc 1 s) by
-                ext x; simp [Finset.mem_Icc]; omega,
-              Finset.prod_insert (by simp)]
+              show Icc 1 (s + 1) = insert (s + 1) (Icc 1 s) by
+                ext x; simp [mem_Icc]; omega,
+              prod_insert (by simp)]
             ring
         have h1 := hrec (p - 1)
         have h2 : (q + 1) * p = (q * p + (p - 1)) + 1 := by rw [Nat.add_mul, one_mul]; omega
         rw [h2, Nat.factorial_succ, h1, ← h2]
         ring
-      rw [hstep, ih, Finset.prod_range_succ, pow_succ, Nat.factorial_succ]
+      rw [hstep, ih, prod_range_succ, pow_succ, Nat.factorial_succ]
       ring
   | succ r ih =>
     rw [show q * p + (r + 1) = (q * p + r) + 1 by omega, Nat.factorial_succ, ih,
-      show Finset.Icc 1 (r + 1) = insert (r + 1) (Finset.Icc 1 r) by
-        ext x; simp [Finset.mem_Icc]; omega,
-      Finset.prod_insert (by simp)]
+      show Icc 1 (r + 1) = insert (r + 1) (Icc 1 r) by
+        ext x; simp [mem_Icc]; omega,
+      prod_insert (by simp)]
     ring
 
 private lemma four_mul_padicValNat_factorial_le {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (n : ℕ) :
@@ -239,26 +239,26 @@ private lemma four_mul_padicValNat_factorial_le {p : ℕ} (hp : p.Prime) (h5 : 5
       have hr_lt : r < p := Nat.mod_lt n hp.pos
       have hsplit := factorial_split_nat p (by omega) q r
       rw [hqr] at hsplit
-      have hcop1 : Nat.Coprime (∏ u ∈ Finset.range q, ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j)) p := by
+      have hcop1 : Nat.Coprime (∏ u ∈ range q, ∏ j ∈ Icc 1 (p - 1), (u * p + j)) p := by
         refine Nat.Coprime.prod_left fun u _ => Nat.Coprime.prod_left fun j hj => ?_
-        rw [Finset.mem_Icc] at hj
+        rw [mem_Icc] at hj
         rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
         intro hd
         have : p ∣ j := (Nat.dvd_add_right (dvd_mul_left p u)).mp hd
         have := Nat.le_of_dvd (by omega) this; omega
-      have hcop2 : Nat.Coprime (∏ j ∈ Finset.Icc 1 r, (q * p + j)) p := by
+      have hcop2 : Nat.Coprime (∏ j ∈ Icc 1 r, (q * p + j)) p := by
         refine Nat.Coprime.prod_left fun j hj => ?_
-        rw [Finset.mem_Icc] at hj
+        rw [mem_Icc] at hj
         rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
         intro hd
         have : p ∣ j := (Nat.dvd_add_right (dvd_mul_left p q)).mp hd
         have := Nat.le_of_dvd (by omega) this; omega
       have hcop : Nat.Coprime
-          ((∏ u ∈ Finset.range q, ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j)) *
-           (∏ j ∈ Finset.Icc 1 r, (q * p + j))) p := hcop1.mul_left hcop2
+          ((∏ u ∈ range q, ∏ j ∈ Icc 1 (p - 1), (u * p + j)) *
+           (∏ j ∈ Icc 1 r, (q * p + j))) p := hcop1.mul_left hcop2
       have hval_cop : padicValNat p
-          ((∏ u ∈ Finset.range q, ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j)) *
-           (∏ j ∈ Finset.Icc 1 r, (q * p + j))) = 0 := by
+          ((∏ u ∈ range q, ∏ j ∈ Icc 1 (p - 1), (u * p + j)) *
+           (∏ j ∈ Icc 1 r, (q * p + j))) = 0 := by
         apply padicValNat.eq_zero_of_not_dvd
         intro hd
         exact hp.ne_one (Nat.dvd_one.mp (hcop.gcd_eq_one ▸ Nat.dvd_gcd hd dvd_rfl))
@@ -280,38 +280,38 @@ private lemma four_mul_padicValNat_factorial_le {p : ℕ} (hp : p.Prime) (h5 : 5
 
 -- Step 1: Truncated logarithm logM and its additivity + inversion lemmas
 private def logM (M : ℕ) (x : ℚ) : ℚ :=
-  ∑ m ∈ Finset.Icc 1 M, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * x ^ m
+  ∑ m ∈ Icc 1 M, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * x ^ m
 
 private noncomputable def logM_poly (M : ℕ) : Polynomial ℚ :=
-  ∑ m ∈ Finset.Icc 1 M, Polynomial.C ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * Polynomial.X ^ m
+  ∑ m ∈ Icc 1 M, C ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * X ^ m
 
 private lemma eval_logM_poly (M : ℕ) (x : ℚ) : (logM_poly M).eval x = logM M x := by
-  simp [logM_poly, logM, Polynomial.eval_finset_sum]
+  simp [logM_poly, logM, eval_finsetSum]
 
 private lemma natDegree_logM_poly_le (M : ℕ) : (logM_poly M).natDegree ≤ M := by
-  refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun m hm => ?_
-  rw [Finset.mem_Icc] at hm
-  calc (Polynomial.C ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * Polynomial.X ^ m).natDegree
-      ≤ (Polynomial.C ((-1 : ℚ) ^ (m - 1) / (m : ℚ))).natDegree + (Polynomial.X ^ m).natDegree :=
-        Polynomial.natDegree_mul_le
-    _ ≤ 0 + m := Nat.add_le_add (Polynomial.natDegree_C _).le (Polynomial.natDegree_X_pow_le m)
+  refine natDegree_sum_le_of_forall_le _ _ fun m hm => ?_
+  rw [mem_Icc] at hm
+  calc (C ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * X ^ m).natDegree
+      ≤ (C ((-1 : ℚ) ^ (m - 1) / (m : ℚ))).natDegree + (X ^ m).natDegree :=
+        natDegree_mul_le
+    _ ≤ 0 + m := Nat.add_le_add (natDegree_C _).le (natDegree_X_pow_le m)
     _ ≤ M := by omega
 
 private lemma deriv_logM_poly (M : ℕ) :
-    (1 + Polynomial.X) * Polynomial.derivative (logM_poly M) = 1 - (-Polynomial.X) ^ M := by
-  have hd : Polynomial.derivative (logM_poly M) = ∑ k ∈ Finset.range M, (-Polynomial.X) ^ k := by
-    simp only [logM_poly, map_sum, Polynomial.derivative_C_mul_X_pow]
+    (1 + X) * derivative (logM_poly M) = 1 - (-X) ^ M := by
+  have hd : derivative (logM_poly M) = ∑ k ∈ range M, (-X) ^ k := by
+    simp only [logM_poly, map_sum, derivative_C_mul_X_pow]
     refine Finset.sum_bij (fun m _ => m - 1) ?_ ?_ ?_ ?_
-    · intro m hm; rw [Finset.mem_Icc] at hm; rw [Finset.mem_range]; omega
-    · intro a ha b hb hab; rw [Finset.mem_Icc] at ha hb; omega
-    · intro k hk; rw [Finset.mem_range] at hk
-      exact ⟨k + 1, Finset.mem_Icc.mpr (by omega), by omega⟩
+    · intro m hm; rw [mem_Icc] at hm; rw [mem_range]; omega
+    · intro a ha b hb hab; rw [mem_Icc] at ha hb; omega
+    · intro k hk; rw [mem_range] at hk
+      exact ⟨k + 1, mem_Icc.mpr (by omega), by omega⟩
     · intro m hm
-      rw [Finset.mem_Icc] at hm
+      rw [mem_Icc] at hm
       have hm0 : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      rw [show (-Polynomial.X : Polynomial ℚ) ^ (m - 1) =
-        Polynomial.C ((-1 : ℚ) ^ (m - 1)) * Polynomial.X ^ (m - 1) by
-          rw [show (-Polynomial.X : Polynomial ℚ) = Polynomial.C (-1) * Polynomial.X by simp,
+      rw [show (-X : Polynomial ℚ) ^ (m - 1) =
+        C ((-1 : ℚ) ^ (m - 1)) * X ^ (m - 1) by
+          rw [show (-X : Polynomial ℚ) = C (-1) * X by simp,
             mul_pow, map_pow]]
       congr 2
       field_simp [hm0]
@@ -328,89 +328,89 @@ private lemma logM_mul {p M : ℕ} (hp : p.Prime) {x y : ℚ}
     PDiv p M (logM M (x + y + x * y) - logM M x - logM M y) := by
   by_cases hM : M = 0
   · subst hM; simp [logM]; exact PDiv.zero p 0
-  set u : Polynomial ℚ := Polynomial.C x + Polynomial.C (1 + x) * Polynomial.X
-  set P : Polynomial ℚ := (logM_poly M).comp u - Polynomial.C (logM M x) - logM_poly M
+  set u : Polynomial ℚ := C x + C (1 + x) * X
+  set P : Polynomial ℚ := (logM_poly M).comp u - C (logM M x) - logM_poly M
   have hP0 : P.eval 0 = 0 := by
     have hlog0 : logM M 0 = 0 := by
       simp only [logM]
       refine Finset.sum_eq_zero fun m hm => ?_
-      rw [Finset.mem_Icc] at hm; rw [zero_pow (by omega), mul_zero]
-    simp only [P, u, Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_add,
-      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, mul_zero, add_zero,
-      eval_logM_poly, hlog0, sub_self, sub_zero]
+      rw [mem_Icc] at hm; rw [zero_pow (by omega), mul_zero]
+    simp only [P, u, eval_sub, eval_comp, eval_add,
+      eval_mul, eval_C, eval_X, mul_zero, add_zero,
+      eval_logM_poly, hlog0, sub_self]
   have hPy : P.eval y = logM M (x + y + x * y) - logM M x - logM M y := by
-    simp only [P, u, Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_add,
-      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, eval_logM_poly]
+    simp only [P, u, eval_sub, eval_comp, eval_add,
+      eval_mul, eval_C, eval_X, eval_logM_poly]
     congr 2; ring
   have hPdeg : P.natDegree ≤ M := by
     have hudeg : u.natDegree ≤ 1 := by
-      calc u.natDegree ≤ max (Polynomial.C x).natDegree (Polynomial.C (1 + x) * Polynomial.X).natDegree :=
-            Polynomial.natDegree_add_le _ _
+      calc u.natDegree ≤ max (C x).natDegree (C (1 + x) * X).natDegree :=
+            natDegree_add_le _ _
         _ ≤ max 0 (0 + 1) := by
             gcongr
-            · exact (Polynomial.natDegree_C _).le
-            · calc (Polynomial.C (1 + x) * Polynomial.X).natDegree
-                  ≤ (Polynomial.C (1 + x)).natDegree + Polynomial.X.natDegree := Polynomial.natDegree_mul_le
-                _ ≤ 0 + 1 := Nat.add_le_add (Polynomial.natDegree_C _).le Polynomial.natDegree_X_le
+            · exact (natDegree_C _).le
+            · calc (C (1 + x) * X).natDegree
+                  ≤ (C (1 + x)).natDegree + X.natDegree := natDegree_mul_le
+                _ ≤ 0 + 1 := Nat.add_le_add (natDegree_C _).le natDegree_X_le
         _ = 1 := rfl
     have hcomp : ((logM_poly M).comp u).natDegree ≤ M := by
       calc ((logM_poly M).comp u).natDegree ≤ (logM_poly M).natDegree * u.natDegree :=
-            Polynomial.natDegree_comp_le
+            natDegree_comp_le
         _ ≤ M * 1 := Nat.mul_le_mul (natDegree_logM_poly_le M) hudeg
         _ = M := mul_one M
-    calc P.natDegree ≤ max ((logM_poly M).comp u - Polynomial.C (logM M x)).natDegree (logM_poly M).natDegree :=
-          Polynomial.natDegree_sub_le _ _
-      _ ≤ max (max ((logM_poly M).comp u).natDegree (Polynomial.C (logM M x)).natDegree) (logM_poly M).natDegree := by
-          gcongr; exact Polynomial.natDegree_sub_le _ _
+    calc P.natDegree ≤ max ((logM_poly M).comp u - C (logM M x)).natDegree (logM_poly M).natDegree :=
+          natDegree_sub_le _ _
+      _ ≤ max (max ((logM_poly M).comp u).natDegree (C (logM M x)).natDegree) (logM_poly M).natDegree := by
+          gcongr; exact natDegree_sub_le _ _
       _ ≤ M := by
           have := natDegree_logM_poly_le M
-          have := (Polynomial.natDegree_C (logM M x)).le
+          have := (natDegree_C (logM M x)).le
           omega
   have h1x_ne : (1 + x : ℚ) ≠ 0 := PDiv.one_add_ne_zero hp (hx.mono (by decide))
-  set R : Polynomial ℚ := (-Polynomial.X) ^ M - (-u) ^ M
-  have hode : (1 + Polynomial.X) * Polynomial.derivative P = R := by
-    have hdu : Polynomial.derivative u = Polynomial.C (1 + x) := by
-      simp [u, Polynomial.derivative_add, Polynomial.derivative_mul, Polynomial.derivative_C,
-        Polynomial.derivative_X]
-    have h1u : 1 + u = Polynomial.C (1 + x) * (1 + Polynomial.X) := by
+  set R : Polynomial ℚ := (-X) ^ M - (-u) ^ M
+  have hode : (1 + X) * derivative P = R := by
+    have hdu : derivative u = C (1 + x) := by
+      simp [u, derivative_add, derivative_mul, derivative_C,
+        derivative_X]
+    have h1u : 1 + u = C (1 + x) * (1 + X) := by
       simp only [u, map_add, map_one]; ring
-    have hdP : Polynomial.derivative P =
-        (Polynomial.derivative (logM_poly M)).comp u * Polynomial.C (1 + x) -
-        Polynomial.derivative (logM_poly M) := by
-      simp only [P, Polynomial.derivative_sub, Polynomial.derivative_comp, hdu,
-        Polynomial.derivative_C, sub_zero]
+    have hdP : derivative P =
+        (derivative (logM_poly M)).comp u * C (1 + x) -
+        derivative (logM_poly M) := by
+      simp only [P, derivative_sub, derivative_comp, hdu,
+        derivative_C, sub_zero]
       ring
-    have hcomp_id := congrArg (fun q => Polynomial.comp q u) (deriv_logM_poly M)
-    simp only [Polynomial.mul_comp, Polynomial.add_comp, Polynomial.one_comp, Polynomial.X_comp,
-      Polynomial.sub_comp, Polynomial.pow_comp, Polynomial.neg_comp] at hcomp_id
-    have hmul : Polynomial.C (1 + x) * ((1 + Polynomial.X) * Polynomial.derivative P) =
-        Polynomial.C (1 + x) * R := by
-      calc Polynomial.C (1 + x) * ((1 + Polynomial.X) * Polynomial.derivative P)
-          = Polynomial.C (1 + x) * ((1 + u) * (Polynomial.derivative (logM_poly M)).comp u) -
-            Polynomial.C (1 + x) * ((1 + Polynomial.X) * Polynomial.derivative (logM_poly M)) := by
+    have hcomp_id := congrArg (fun q => comp q u) (deriv_logM_poly M)
+    simp only [Polynomial.mul_comp, add_comp, one_comp, X_comp,
+      sub_comp, pow_comp, neg_comp] at hcomp_id
+    have hmul : C (1 + x) * ((1 + X) * derivative P) =
+        C (1 + x) * R := by
+      calc C (1 + x) * ((1 + X) * derivative P)
+          = C (1 + x) * ((1 + u) * (derivative (logM_poly M)).comp u) -
+            C (1 + x) * ((1 + X) * derivative (logM_poly M)) := by
               rw [hdP, h1u]; ring
-        _ = Polynomial.C (1 + x) * (1 - (-u) ^ M) - Polynomial.C (1 + x) * (1 - (-Polynomial.X) ^ M) := by
+        _ = C (1 + x) * (1 - (-u) ^ M) - C (1 + x) * (1 - (-X) ^ M) := by
               rw [hcomp_id, deriv_logM_poly]
-        _ = Polynomial.C (1 + x) * R := by simp only [R]; ring
-    exact mul_left_cancel₀ (Polynomial.C_ne_zero.mpr h1x_ne) hmul
+        _ = C (1 + x) * R := by simp only [R]; ring
+    exact mul_left_cancel₀ (C_ne_zero.mpr h1x_ne) hmul
   have hR_coeff : ∀ j ≤ M, PDiv p (2 * (M - j)) (R.coeff j) := by
     intro j hj
-    have hu_neg : -u = Polynomial.C (-x) + Polynomial.C (-(1 + x)) * Polynomial.X := by
+    have hu_neg : -u = C (-x) + C (-(1 + x)) * X := by
       simp only [u, map_neg]; ring
     have huM : ((-u) ^ M).coeff j =
         (Nat.choose M j : ℚ) * (-x) ^ (M - j) * (-(1 + x)) ^ j := by
-      rw [hu_neg, add_pow, Polynomial.finsetSum_coeff]
-      have hterm : ∀ i ∈ Finset.range (M + 1),
-          ((Polynomial.C (-x)) ^ i * (Polynomial.C (-(1 + x)) * Polynomial.X) ^ (M - i) *
+      rw [hu_neg, add_pow, finsetSum_coeff]
+      have hterm : ∀ i ∈ range (M + 1),
+          ((C (-x)) ^ i * (C (-(1 + x)) * X) ^ (M - i) *
             (Nat.choose M i : Polynomial ℚ)).coeff j =
           if M - i = j then (Nat.choose M i : ℚ) * (-x) ^ i * (-(1 + x)) ^ (M - i) else 0 := by
         intro i _
-        rw [mul_pow, ← map_pow, ← map_pow, ← Polynomial.C_eq_natCast]
-        have hrew : Polynomial.C ((-x) ^ i) * (Polynomial.C ((-(1 + x)) ^ (M - i)) * Polynomial.X ^ (M - i)) *
-              Polynomial.C (Nat.choose M i : ℚ) =
-            Polynomial.C ((Nat.choose M i : ℚ) * (-x) ^ i * (-(1 + x)) ^ (M - i)) * Polynomial.X ^ (M - i) := by
+        rw [mul_pow, ← map_pow, ← map_pow, ← C_eq_natCast]
+        have hrew : C ((-x) ^ i) * (C ((-(1 + x)) ^ (M - i)) * X ^ (M - i)) *
+              C (Nat.choose M i : ℚ) =
+            C ((Nat.choose M i : ℚ) * (-x) ^ i * (-(1 + x)) ^ (M - i)) * X ^ (M - i) := by
           simp only [map_mul]; ring
-        rw [hrew, Polynomial.coeff_C_mul_X_pow]
+        rw [hrew, coeff_C_mul_X_pow]
         by_cases h : j = M - i
         · rw [if_pos h, if_pos h.symm]
         · rw [if_neg h, if_neg (Ne.symm h)]
@@ -418,15 +418,15 @@ private lemma logM_mul {p M : ℕ} (hp : p.Prime) {x y : ℚ}
       rw [Finset.sum_eq_single (M - j)]
       · rw [if_pos (by omega), show M - (M - j) = j by omega, Nat.choose_symm hj]
       · intro i hi hne
-        rw [Finset.mem_range] at hi
+        rw [mem_range] at hi
         rw [if_neg (by omega)]
-      · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-    have hXM : ((-Polynomial.X : Polynomial ℚ) ^ M).coeff j =
+      · intro hnot; exfalso; exact hnot (mem_range.mpr (by omega))
+    have hXM : ((-X : Polynomial ℚ) ^ M).coeff j =
         if j = M then (-1 : ℚ) ^ M else 0 := by
-      rw [show (-Polynomial.X : Polynomial ℚ) = Polynomial.C (-1) * Polynomial.X by simp,
-        mul_pow, ← map_pow, Polynomial.coeff_C_mul_X_pow]
-    rw [show R.coeff j = ((-Polynomial.X : Polynomial ℚ) ^ M).coeff j - ((-u) ^ M).coeff j from
-      Polynomial.coeff_sub _ _ j, hXM, huM]
+      rw [show (-X : Polynomial ℚ) = C (-1) * X by simp,
+        mul_pow, ← map_pow, coeff_C_mul_X_pow]
+    rw [show R.coeff j = ((-X : Polynomial ℚ) ^ M).coeff j - ((-u) ^ M).coeff j from
+      coeff_sub _ _ j, hXM, huM]
     have h1 : PDiv p (2 * (M - j)) (if j = M then (-1 : ℚ) ^ M else 0) := by
       split_ifs with h
       · rw [h]; simp only [Nat.sub_self, mul_zero]
@@ -439,40 +439,40 @@ private lemma logM_mul {p M : ℕ} (hp : p.Prime) {x y : ℚ}
       have h1xj : PDiv p 0 ((-(1 + x)) ^ j) := by simpa using h1x.pow j
       simpa using (hc.mul hx').mul h1xj
     exact h1.sub hp h2
-  have hdP_coeff : ∀ k < M, PDiv p (2 * (M - k)) ((Polynomial.derivative P).coeff k) := by
+  have hdP_coeff : ∀ k < M, PDiv p (2 * (M - k)) ((derivative P).coeff k) := by
     intro k hk
     induction k with
     | zero =>
       have h0 := congrArg (fun q : Polynomial ℚ => q.coeff 0) hode
-      simp only [Polynomial.mul_coeff_zero, Polynomial.coeff_add, Polynomial.coeff_one_zero,
-        Polynomial.coeff_X_zero, add_zero, one_mul] at h0
+      simp only [mul_coeff_zero, coeff_add, coeff_one_zero,
+        coeff_X_zero, add_zero, one_mul] at h0
       rw [h0]
       exact hR_coeff 0 (Nat.zero_le M)
     | succ k ih =>
       have hk1 := congrArg (fun q : Polynomial ℚ => q.coeff (k + 1)) hode
-      rw [add_mul, one_mul, Polynomial.coeff_add, Polynomial.coeff_X_mul] at hk1
-      have heq : (Polynomial.derivative P).coeff (k + 1) =
-          R.coeff (k + 1) - (Polynomial.derivative P).coeff k := by linarith
+      rw [add_mul, one_mul, coeff_add, coeff_X_mul] at hk1
+      have heq : (derivative P).coeff (k + 1) =
+          R.coeff (k + 1) - (derivative P).coeff k := by linarith
       rw [heq]
       exact (hR_coeff (k + 1) (by omega)).sub hp ((ih (by omega)).mono (by omega))
   have hP_eval : P.eval y =
-      ∑ k ∈ Finset.range M, ((Polynomial.derivative P).coeff k / ((k + 1 : ℕ) : ℚ)) * y ^ (k + 1) := by
-    rw [Polynomial.eval_eq_sum_range' (n := M + 1) (by omega), Finset.sum_range_succ']
-    have hcoeff0 : P.coeff 0 = 0 := by simpa [Polynomial.coeff_zero_eq_eval_zero] using hP0
+      ∑ k ∈ range M, ((derivative P).coeff k / ((k + 1 : ℕ) : ℚ)) * y ^ (k + 1) := by
+    rw [eval_eq_sum_range' (n := M + 1) (by omega), Finset.sum_range_succ']
+    have hcoeff0 : P.coeff 0 = 0 := by simpa [coeff_zero_eq_eval_zero] using hP0
     rw [hcoeff0, pow_zero, mul_one, add_zero]
     refine Finset.sum_congr rfl fun k _ => ?_
     have hk1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
-    rw [Polynomial.coeff_derivative]
+    rw [coeff_derivative]
     push_cast
     field_simp [hk1]
   rw [← hPy, hP_eval]
-  refine PDiv.sum hp (Finset.range M) _ fun k hk => ?_
-  rw [Finset.mem_range] at hk
+  refine PDiv.sum hp (range M) _ fun k hk => ?_
+  rw [mem_range] at hk
   have hv_le : padicValNat p (k + 1) ≤ k := by
     have := padicValNat_le_pred hp (by omega : 0 < k + 1); omega
   have h1 := (hdP_coeff k hk).mul (hy.pow (k + 1))
-  have hrew : (Polynomial.derivative P).coeff k / ((k + 1 : ℕ) : ℚ) * y ^ (k + 1) =
-      ((Polynomial.derivative P).coeff k * y ^ (k + 1)) / ((k + 1 : ℕ) : ℚ) := by ring
+  have hrew : (derivative P).coeff k / ((k + 1 : ℕ) : ℚ) * y ^ (k + 1) =
+      ((derivative P).coeff k * y ^ (k + 1)) / ((k + 1 : ℕ) : ℚ) := by ring
   rw [hrew]
   exact (h1.div_nat hp (by omega) (by omega)).mono (by omega)
 
@@ -483,21 +483,21 @@ private lemma logM_prod {ι : Type*} {p M : ℕ} (hp : p.Prime) (s : Finset ι) 
   classical
   induction s using Finset.induction_on with
   | empty =>
-    simp only [Finset.prod_empty, sub_self, Finset.sum_empty, sub_zero]
+    simp only [prod_empty, sub_self, Finset.sum_empty, sub_zero]
     refine ⟨PDiv.zero p 2, ?_⟩
     have h0 : logM M 0 = 0 := by
       simp only [logM]
       refine Finset.sum_eq_zero fun m hm => ?_
-      rw [Finset.mem_Icc] at hm
+      rw [mem_Icc] at hm
       rw [zero_pow (by omega), mul_zero]
     rw [h0]; exact PDiv.zero p M
   | @insert a s ha ih =>
-    obtain ⟨hprod2, hlog_s⟩ := ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
-    have hfa := hf a (Finset.mem_insert_self a s)
+    obtain ⟨hprod2, hlog_s⟩ := ih (fun i hi => hf i (mem_insert_of_mem hi))
+    have hfa := hf a (mem_insert_self a s)
     set x := f a
     set y := (∏ i ∈ s, (1 + f i)) - 1
     have hprod_eq : (∏ i ∈ insert a s, (1 + f i)) - 1 = x + y + x * y := by
-      rw [Finset.prod_insert ha]
+      rw [prod_insert ha]
       simp only [x, y]; ring
     rw [hprod_eq, Finset.sum_insert ha]
     refine ⟨?_, ?_⟩
@@ -522,15 +522,15 @@ private lemma PDiv_of_logM {p K : ℕ} (hp : p.Prime) {q : ℚ}
     · have : k + 1 = 2 := by omega
       rw [this]; exact hq2
     · have hqk : PDiv p k q := ih (by omega) (by omega)
-      have hsplit : logM K q = q + ∑ m ∈ Finset.Icc 2 K, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * q ^ m := by
+      have hsplit : logM K q = q + ∑ m ∈ Icc 2 K, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * q ^ m := by
         simp only [logM]
-        rw [show Finset.Icc 1 K = insert 1 (Finset.Icc 2 K) by
-              ext x; simp [Finset.mem_Icc]; omega,
+        rw [show Icc 1 K = insert 1 (Icc 2 K) by
+              ext x; simp [mem_Icc]; omega,
             Finset.sum_insert (by simp)]
         simp
-      have hrest : PDiv p (k + 1) (∑ m ∈ Finset.Icc 2 K, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * q ^ m) := by
+      have hrest : PDiv p (k + 1) (∑ m ∈ Icc 2 K, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * q ^ m) := by
         refine PDiv.sum hp _ _ fun m hm => ?_
-        rw [Finset.mem_Icc] at hm
+        rw [mem_Icc] at hm
         have hv : padicValNat p m ≤ m - 1 := padicValNat_le_pred hp (by omega)
         have hqm : PDiv p (k * m) (q ^ m) := hqk.pow m
         have h1 : PDiv p (k * m) ((-1 : ℚ) ^ (m - 1) * q ^ m) := by
@@ -546,95 +546,95 @@ private lemma PDiv_of_logM {p K : ℕ} (hp : p.Prime) {q : ℚ}
           ring
         rw [hrew]
         exact h2.mono (by omega)
-      have hq_eq : q = logM K q - ∑ m ∈ Finset.Icc 2 K, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * q ^ m := by
+      have hq_eq : q = logM K q - ∑ m ∈ Icc 2 K, ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) * q ^ m := by
         linarith
       rw [hq_eq]
       exact (hlog.mono hk).sub hp hrest
 
 -- Step 2: Odd polynomial identity for S_m(n) = ∑_{u=0}^{n-1} (u*(u+1))^m
 private def Sm (m n : ℕ) : ℚ :=
-  ∑ u ∈ Finset.range n, ((u * (u + 1) : ℕ) : ℚ) ^ m
+  ∑ u ∈ range n, ((u * (u + 1) : ℕ) : ℚ) ^ m
 
 private noncomputable def descPoly (k : ℕ) : Polynomial ℤ :=
-  ∏ i ∈ Finset.range k, (Polynomial.X - Polynomial.C (i : ℤ))
+  ∏ i ∈ range k, (X - C (i : ℤ))
 
 private lemma descPoly_natDegree (k : ℕ) : (descPoly k).natDegree = k := by
   induction k with
   | zero => simp [descPoly]
   | succ k ih =>
-    rw [descPoly, Finset.prod_range_succ]
-    change (descPoly k * (Polynomial.X - Polynomial.C (k : ℤ))).natDegree = k + 1
-    have hmon : (Polynomial.X - Polynomial.C (k : ℤ)).Monic := Polynomial.monic_X_sub_C _
-    have hdeg1 : (Polynomial.X - Polynomial.C (k : ℤ)).natDegree = 1 := Polynomial.natDegree_X_sub_C _
+    rw [descPoly, prod_range_succ]
+    change (descPoly k * (X - C (k : ℤ))).natDegree = k + 1
+    have hmon : (X - C (k : ℤ)).Monic := monic_X_sub_C _
+    have hdeg1 : (X - C (k : ℤ)).natDegree = 1 := natDegree_X_sub_C _
     have hne : descPoly k ≠ 0 := by
       intro h0
       have := congrArg (Polynomial.eval (k : ℤ)) h0
-      simp only [descPoly, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
-        Polynomial.eval_C, Polynomial.eval_zero, Finset.prod_eq_zero_iff] at this
+      simp only [descPoly, eval_prod, eval_sub, eval_X,
+        eval_C, eval_zero, prod_eq_zero_iff] at this
       rcases this with ⟨i, hi, hiz⟩
-      rw [Finset.mem_range] at hi; omega
+      rw [mem_range] at hi; omega
     rw [mul_comm, hmon.natDegree_mul' hne, ih, hdeg1]; omega
 
 private lemma descPoly_monic (k : ℕ) : (descPoly k).Monic := by
   induction k with
   | zero => simp [descPoly]
   | succ k ih =>
-    rw [descPoly, Finset.prod_range_succ]
-    exact ih.mul (Polynomial.monic_X_sub_C _)
+    rw [descPoly, prod_range_succ]
+    exact ih.mul (monic_X_sub_C _)
 
 private lemma descPoly_diff (k : ℕ) :
-    (descPoly (k + 1)).comp (Polynomial.X + 1) - descPoly (k + 1) =
-      Polynomial.C ((k + 1 : ℕ) : ℤ) * descPoly k := by
-  have h1 : (descPoly (k + 1)).comp (Polynomial.X + 1) =
-      (Polynomial.X + 1) * descPoly k := by
-    simp only [descPoly, Polynomial.prod_comp, Polynomial.sub_comp, Polynomial.X_comp,
+    (descPoly (k + 1)).comp (X + 1) - descPoly (k + 1) =
+      C ((k + 1 : ℕ) : ℤ) * descPoly k := by
+  have h1 : (descPoly (k + 1)).comp (X + 1) =
+      (X + 1) * descPoly k := by
+    simp only [descPoly, Polynomial.prod_comp, sub_comp, X_comp,
       Polynomial.C_comp]
-    rw [Finset.prod_range_succ', mul_comm]
+    rw [prod_range_succ', mul_comm]
     simp only [Nat.cast_zero, map_zero, sub_zero]
     congr 1
-    refine Finset.prod_congr rfl fun i _ => ?_
+    refine prod_congr rfl fun i _ => ?_
     rw [Nat.cast_add, Nat.cast_one, map_add, map_one]; ring
-  have h2 : descPoly (k + 1) = descPoly k * (Polynomial.X - Polynomial.C (k : ℤ)) := by
-    simp only [descPoly, Finset.prod_range_succ]
+  have h2 : descPoly (k + 1) = descPoly k * (X - C (k : ℤ)) := by
+    simp only [descPoly, prod_range_succ]
   rw [h1, h2, Nat.cast_add, Nat.cast_one, map_add, map_one]
   ring
 
 private lemma exists_descPoly_combo : ∀ (d : ℕ) (g : Polynomial ℤ), g.natDegree ≤ d →
-    ∃ c : ℕ → ℤ, g = ∑ k ∈ Finset.range (d + 1), Polynomial.C (c k) * descPoly k := by
+    ∃ c : ℕ → ℤ, g = ∑ k ∈ range (d + 1), C (c k) * descPoly k := by
   intro d
   induction d with
   | zero =>
     intro g hg
     refine ⟨fun _ => g.coeff 0, ?_⟩
     rw [Finset.sum_range_one]
-    simp only [descPoly, Finset.range_zero, Finset.prod_empty, mul_one]
-    exact Polynomial.eq_C_of_natDegree_eq_zero (Nat.le_zero.mp hg)
+    simp only [descPoly, range_zero, prod_empty, mul_one]
+    exact eq_C_of_natDegree_eq_zero (Nat.le_zero.mp hg)
   | succ d ih =>
     intro g hg
     set a := g.coeff (d + 1)
-    set g' := g - Polynomial.C a * descPoly (d + 1)
+    set g' := g - C a * descPoly (d + 1)
     have hg'_deg : g'.natDegree ≤ d := by
       by_cases h0 : g' = 0
       · simp [h0]
       have hle : g'.natDegree ≤ d + 1 := by
-        calc g'.natDegree ≤ max g.natDegree (Polynomial.C a * descPoly (d + 1)).natDegree :=
-              Polynomial.natDegree_sub_le _ _
+        calc g'.natDegree ≤ max g.natDegree (C a * descPoly (d + 1)).natDegree :=
+              natDegree_sub_le _ _
           _ ≤ max (d + 1) (0 + (d + 1)) := by
               gcongr
-              calc (Polynomial.C a * descPoly (d + 1)).natDegree
-                  ≤ (Polynomial.C a).natDegree + (descPoly (d + 1)).natDegree := Polynomial.natDegree_mul_le
-                _ ≤ 0 + (d + 1) := by rw [descPoly_natDegree]; exact Nat.add_le_add_right (Polynomial.natDegree_C _).le _
+              calc (C a * descPoly (d + 1)).natDegree
+                  ≤ (C a).natDegree + (descPoly (d + 1)).natDegree := natDegree_mul_le
+                _ ≤ 0 + (d + 1) := by rw [descPoly_natDegree]; exact Nat.add_le_add_right (natDegree_C _).le _
           _ = d + 1 := by omega
       have hc0 : g'.coeff (d + 1) = 0 := by
-        simp only [g', Polynomial.coeff_sub, Polynomial.coeff_C_mul]
+        simp only [g', coeff_sub, coeff_C_mul]
         have hlc : (descPoly (d + 1)).coeff (d + 1) = 1 := by
           have h := (descPoly_monic (d + 1)).leadingCoeff
-          rwa [Polynomial.leadingCoeff, descPoly_natDegree] at h
+          rwa [leadingCoeff, descPoly_natDegree] at h
         rw [hlc, mul_one, sub_self]
       have hne : g'.natDegree ≠ d + 1 := by
         intro heq
-        have := Polynomial.leadingCoeff_ne_zero.mpr h0
-        rw [Polynomial.leadingCoeff, heq] at this
+        have := leadingCoeff_ne_zero.mpr h0
+        rw [leadingCoeff, heq] at this
         exact this hc0
       omega
     obtain ⟨c, hc⟩ := ih g' hg'_deg
@@ -642,10 +642,10 @@ private lemma exists_descPoly_combo : ∀ (d : ℕ) (g : Polynomial ℤ), g.natD
     rw [Finset.sum_range_succ]
     dsimp only
     rw [if_pos rfl]
-    have hsum : ∑ k ∈ Finset.range (d + 1), Polynomial.C (if k = d + 1 then a else c k) * descPoly k =
-        ∑ k ∈ Finset.range (d + 1), Polynomial.C (c k) * descPoly k := by
+    have hsum : ∑ k ∈ range (d + 1), C (if k = d + 1 then a else c k) * descPoly k =
+        ∑ k ∈ range (d + 1), C (c k) * descPoly k := by
       refine Finset.sum_congr rfl fun k hk => ?_
-      rw [Finset.mem_range] at hk
+      rw [mem_range] at hk
       rw [if_neg (by omega)]
     rw [hsum, ← hc]
     simp [g']
@@ -674,56 +674,56 @@ private lemma odd_dvd_add_pow_sub (b c : ℤ) (k : ℕ) (hk : 1 ≤ k) :
 private lemma Sm_diff_dvd (m b c : ℕ) :
     ∃ z : ℤ, ((2 * m + 1).factorial : ℚ) * (Sm m (b + c) - Sm m b - Sm m c) =
       (b : ℚ) * (c : ℚ) * ((b + c : ℕ) : ℚ) * (z : ℚ) := by
-  set g : Polynomial ℤ := (Polynomial.X * (Polynomial.X + 1)) ^ m
+  set g : Polynomial ℤ := (X * (X + 1)) ^ m
   have hg_deg : g.natDegree ≤ 2 * m := by
-    have h2 : (Polynomial.X * (Polynomial.X + 1) : Polynomial ℤ).natDegree ≤ 2 := by
-      calc (Polynomial.X * (Polynomial.X + 1) : Polynomial ℤ).natDegree
-          ≤ Polynomial.X.natDegree + (Polynomial.X + 1 : Polynomial ℤ).natDegree := Polynomial.natDegree_mul_le
+    have h2 : (X * (X + 1) : Polynomial ℤ).natDegree ≤ 2 := by
+      calc (X * (X + 1) : Polynomial ℤ).natDegree
+          ≤ X.natDegree + (X + 1 : Polynomial ℤ).natDegree := natDegree_mul_le
         _ ≤ 1 + 1 := by
             gcongr
-            · exact Polynomial.natDegree_X_le
-            · calc (Polynomial.X + 1 : Polynomial ℤ).natDegree
-                  ≤ max Polynomial.X.natDegree (1 : Polynomial ℤ).natDegree := Polynomial.natDegree_add_le _ _
-                _ ≤ 1 := by simp [Polynomial.natDegree_X_le]
+            · exact natDegree_X_le
+            · calc (X + 1 : Polynomial ℤ).natDegree
+                  ≤ max X.natDegree (1 : Polynomial ℤ).natDegree := natDegree_add_le _ _
+                _ ≤ 1 := by simp
         _ = 2 := rfl
-    calc g.natDegree ≤ m * (Polynomial.X * (Polynomial.X + 1) : Polynomial ℤ).natDegree :=
-          Polynomial.natDegree_pow_le
+    calc g.natDegree ≤ m * (X * (X + 1) : Polynomial ℤ).natDegree :=
+          natDegree_pow_le
       _ ≤ m * 2 := Nat.mul_le_mul_left m h2
       _ = 2 * m := mul_comm m 2
   obtain ⟨d, hd⟩ := exists_descPoly_combo (2 * m) g hg_deg
   set F : ℕ := (2 * m + 1).factorial
-  set P : Polynomial ℤ := ∑ k ∈ Finset.range (2 * m + 1),
-    Polynomial.C (d k * ((F / (k + 1) : ℕ) : ℤ)) * descPoly (k + 1)
+  set P : Polynomial ℤ := ∑ k ∈ range (2 * m + 1),
+    C (d k * ((F / (k + 1) : ℕ) : ℤ)) * descPoly (k + 1)
   have hP0 : P.eval 0 = 0 := by
-    simp only [P, Polynomial.eval_finset_sum, Polynomial.eval_mul, Polynomial.eval_C]
+    simp only [P, eval_finsetSum, eval_mul, eval_C]
     refine Finset.sum_eq_zero fun k _ => ?_
     have h0 : (descPoly (k + 1)).eval 0 = 0 := by
-      simp only [descPoly, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-      exact Finset.prod_eq_zero (Finset.mem_range.mpr (Nat.succ_pos k)) (by simp)
+      simp only [descPoly, eval_prod, eval_sub, eval_X, eval_C]
+      exact prod_eq_zero (mem_range.mpr (Nat.succ_pos k)) (by simp)
     rw [h0, mul_zero]
-  have hP_diff : P.comp (Polynomial.X + 1) - P = Polynomial.C (F : ℤ) * g := by
+  have hP_diff : P.comp (X + 1) - P = C (F : ℤ) * g := by
     simp only [P, Polynomial.sum_comp, Polynomial.mul_comp, Polynomial.C_comp, ← Finset.sum_sub_distrib]
-    have hterm : ∀ k ∈ Finset.range (2 * m + 1),
-        Polynomial.C (d k * ((F / (k + 1) : ℕ) : ℤ)) * (descPoly (k + 1)).comp (Polynomial.X + 1) -
-        Polynomial.C (d k * ((F / (k + 1) : ℕ) : ℤ)) * descPoly (k + 1) =
-        Polynomial.C (F : ℤ) * (Polynomial.C (d k) * descPoly k) := by
+    have hterm : ∀ k ∈ range (2 * m + 1),
+        C (d k * ((F / (k + 1) : ℕ) : ℤ)) * (descPoly (k + 1)).comp (X + 1) -
+        C (d k * ((F / (k + 1) : ℕ) : ℤ)) * descPoly (k + 1) =
+        C (F : ℤ) * (C (d k) * descPoly k) := by
       intro k hk
-      rw [Finset.mem_range] at hk
+      rw [mem_range] at hk
       rw [← mul_sub, descPoly_diff]
       have hdvd : (k + 1) ∣ F := Nat.dvd_factorial (Nat.succ_pos k) (by omega)
       have hF : ((F / (k + 1) : ℕ) : ℤ) * ((k + 1 : ℕ) : ℤ) = (F : ℤ) := by
         exact_mod_cast Nat.div_mul_cancel hdvd
       rw [← mul_assoc, ← map_mul, show d k * ((F / (k + 1) : ℕ) : ℤ) * ((k + 1 : ℕ) : ℤ) =
         (F : ℤ) * d k by linear_combination d k * hF, map_mul, mul_assoc]
-    rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← hd]
+    rw [Finset.sum_congr rfl hterm, ← mul_sum, ← hd]
   have hP_eval : ∀ n : ℕ, ((P.eval (n : ℤ) : ℤ) : ℚ) = (F : ℚ) * Sm m n := by
     intro n
     induction n with
     | zero => simp [Sm, hP0]
     | succ n ih =>
       have h1 := congrArg (Polynomial.eval (n : ℤ)) hP_diff
-      simp only [Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X,
-        Polynomial.eval_one, Polynomial.eval_mul, Polynomial.eval_C] at h1
+      simp only [eval_sub, eval_comp, eval_add, eval_X,
+        eval_one, eval_mul, eval_C] at h1
       have hgn : g.eval (n : ℤ) = ((n * (n + 1) : ℕ) : ℤ) ^ m := by
         simp [g]
       have hnext : P.eval ((n + 1 : ℕ) : ℤ) = P.eval (n : ℤ) + (F : ℤ) * ((n * (n + 1) : ℕ) : ℤ) ^ m := by
@@ -731,25 +731,25 @@ private lemma Sm_diff_dvd (m b c : ℕ) :
       rw [hnext, Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_natCast, Int.cast_natCast, ih]
       simp only [Sm, Finset.sum_range_succ, mul_add]
   -- Show P is an odd polynomial: P(-X) + P(X) = 0!
-  have hP_odd : P.comp (-Polynomial.X) + P = 0 := by
-    set H : Polynomial ℤ := P.comp (-Polynomial.X) + P
+  have hP_odd : P.comp (-X) + P = 0 := by
+    set H : Polynomial ℤ := P.comp (-X) + P
     have hH0 : H.eval 0 = 0 := by simp [H, hP0]
-    have hHstep : H.comp (Polynomial.X + 1) - H = 0 := by
-      have h1 : (P.comp (-Polynomial.X)).comp (Polynomial.X + 1) - P.comp (-Polynomial.X) =
-          -(P.comp (Polynomial.X + 1) - P).comp (-Polynomial.X - 1) := by
-        simp only [Polynomial.sub_comp, Polynomial.comp_assoc, Polynomial.neg_comp,
-          Polynomial.add_comp, Polynomial.X_comp, Polynomial.one_comp, Polynomial.sub_comp]
-        have hrew1 : -(Polynomial.X + 1 : Polynomial ℤ) = -Polynomial.X - 1 := by ring
-        have hrew2 : (-Polynomial.X - 1 : Polynomial ℤ) + 1 = -Polynomial.X := by ring
+    have hHstep : H.comp (X + 1) - H = 0 := by
+      have h1 : (P.comp (-X)).comp (X + 1) - P.comp (-X) =
+          -(P.comp (X + 1) - P).comp (-X - 1) := by
+        simp only [sub_comp, comp_assoc, neg_comp,
+          add_comp, X_comp, one_comp, sub_comp]
+        have hrew1 : -(X + 1 : Polynomial ℤ) = -X - 1 := by ring
+        have hrew2 : (-X - 1 : Polynomial ℤ) + 1 = -X := by ring
         rw [hrew1, hrew2]; ring
-      have hgsym : g.comp (-Polynomial.X - 1) = g := by
-        simp only [g, Polynomial.pow_comp, Polynomial.mul_comp, Polynomial.add_comp,
-          Polynomial.X_comp, Polynomial.one_comp]
+      have hgsym : g.comp (-X - 1) = g := by
+        simp only [g, pow_comp, Polynomial.mul_comp, add_comp,
+          X_comp, one_comp]
         congr 1; ring
-      have hHdiff : H.comp (Polynomial.X + 1) - H =
-          ((P.comp (-Polynomial.X)).comp (Polynomial.X + 1) - P.comp (-Polynomial.X)) +
-          (P.comp (Polynomial.X + 1) - P) := by
-        simp only [H, Polynomial.add_comp]; ring
+      have hHdiff : H.comp (X + 1) - H =
+          ((P.comp (-X)).comp (X + 1) - P.comp (-X)) +
+          (P.comp (X + 1) - P) := by
+        simp only [H, add_comp]; ring
       rw [hHdiff, h1, hP_diff, Polynomial.mul_comp, Polynomial.C_comp, hgsym, neg_add_cancel]
     have hHn : ∀ n : ℕ, H.eval (n : ℤ) = 0 := by
       intro n
@@ -757,8 +757,8 @@ private lemma Sm_diff_dvd (m b c : ℕ) :
       | zero => simpa using hH0
       | succ n ih =>
         have := congrArg (Polynomial.eval (n : ℤ)) hHstep
-        simp only [Polynomial.eval_sub, Polynomial.eval_comp, Polynomial.eval_add,
-          Polynomial.eval_X, Polynomial.eval_one, Polynomial.eval_zero] at this
+        simp only [eval_sub, eval_comp, eval_add,
+          eval_X, eval_one, eval_zero] at this
         push_cast; linarith
     by_contra hne
     have hinf : Set.Infinite {x : ℤ | H.IsRoot x} := by
@@ -766,21 +766,21 @@ private lemma Sm_diff_dvd (m b c : ℕ) :
         (Set.infinite_range_of_injective Nat.cast_injective)
       rintro _ ⟨n, rfl⟩
       exact hHn n
-    exact hinf (Polynomial.finite_setOf_isRoot hne)
+    exact hinf (finite_setOfPred_isRoot hne)
   have hP_even_zero : ∀ k : ℕ, Even k → P.coeff k = 0 := by
     intro k hk
     have h0 := congrArg (fun q : Polynomial ℤ => q.coeff k) hP_odd
-    simp only [Polynomial.coeff_add, Polynomial.coeff_zero] at h0
-    have hcomp_neg : ∀ Q : Polynomial ℤ, (Q.comp (-Polynomial.X)).coeff k = (-1 : ℤ) ^ k * Q.coeff k := by
+    simp only [coeff_add, coeff_zero] at h0
+    have hcomp_neg : ∀ Q : Polynomial ℤ, (Q.comp (-X)).coeff k = (-1 : ℤ) ^ k * Q.coeff k := by
       intro Q
       induction Q using Polynomial.induction_on' with
-      | add p q ihp ihq => simp [Polynomial.add_comp, ihp, ihq, mul_add]
+      | add p q ihp ihq => simp [add_comp, ihp, ihq, mul_add]
       | monomial n a =>
-        rw [← Polynomial.C_mul_X_pow_eq_monomial, Polynomial.mul_comp, Polynomial.C_comp,
-          Polynomial.pow_comp, Polynomial.X_comp,
-          show (-Polynomial.X : Polynomial ℤ) = Polynomial.C (-1) * Polynomial.X by simp,
-          mul_pow, ← map_pow, ← mul_assoc, ← map_mul, Polynomial.coeff_C_mul_X_pow,
-          Polynomial.coeff_C_mul_X_pow]
+        rw [← C_mul_X_pow_eq_monomial, Polynomial.mul_comp, Polynomial.C_comp,
+          pow_comp, X_comp,
+          show (-X : Polynomial ℤ) = C (-1) * X by simp,
+          mul_pow, ← map_pow, ← mul_assoc, ← map_mul, coeff_C_mul_X_pow,
+          coeff_C_mul_X_pow]
         split_ifs with h
         · rw [h]; ring
         · ring
@@ -788,8 +788,8 @@ private lemma Sm_diff_dvd (m b c : ℕ) :
     omega
   have hdvd_P : (b : ℤ) * (c : ℤ) * ((b + c : ℕ) : ℤ) ∣
       P.eval ((b + c : ℕ) : ℤ) - P.eval (b : ℤ) - P.eval (c : ℤ) := by
-    simp only [Polynomial.eval_eq_sum_range, ← Finset.sum_sub_distrib, ← mul_sub]
-    refine Finset.dvd_sum fun k _ => ?_
+    simp only [eval_eq_sum_range, ← Finset.sum_sub_distrib, ← mul_sub]
+    refine dvd_sum fun k _ => ?_
     rcases Nat.even_or_odd k with hev | ⟨j, rfl⟩
     · rw [hP_even_zero k hev, zero_mul]; exact dvd_zero _
     · by_cases hj : j = 0
@@ -811,26 +811,26 @@ private lemma Sm_diff_dvd (m b c : ℕ) :
 
 -- Step 3: Sum of 1/(j*(p-j)) is divisible by p for p ≥ 5
 private lemma sum_inv_sq_zmod_p {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) :
-    ∑ j ∈ Finset.Icc 1 (p - 1), ((j : ZMod p)⁻¹) ^ 2 = 0 := by
+    ∑ j ∈ Icc 1 (p - 1), ((j : ZMod p)⁻¹) ^ 2 = 0 := by
   have : Fact p.Prime := ⟨hp⟩
-  have hfull : ∑ j ∈ Finset.Icc 1 (p - 1), ((j : ZMod p)⁻¹) ^ 2 = ∑ x : ZMod p, (x⁻¹) ^ 2 := by
-    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ (0 : ZMod p))]
+  have hfull : ∑ j ∈ Icc 1 (p - 1), ((j : ZMod p)⁻¹) ^ 2 = ∑ x : ZMod p, (x⁻¹) ^ 2 := by
+    rw [← Finset.sum_erase_add _ _ (mem_univ (0 : ZMod p))]
     simp only [inv_zero, zero_pow two_ne_zero, add_zero]
     refine Finset.sum_bij (fun j _ => (j : ZMod p)) ?_ ?_ ?_ ?_
     · intro j hj
-      rw [Finset.mem_Icc] at hj
-      refine Finset.mem_erase.mpr ⟨?_, Finset.mem_univ _⟩
+      rw [mem_Icc] at hj
+      refine mem_erase.mpr ⟨?_, mem_univ _⟩
       intro h0
       have hdvd := (ZMod.natCast_eq_zero_iff j p).mp h0
       have := Nat.le_of_dvd (by omega) hdvd; omega
     · intro a ha b hb hab
-      rw [Finset.mem_Icc] at ha hb
+      rw [mem_Icc] at ha hb
       have h1 := congrArg ZMod.val hab
       rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h1
       exact h1
     · intro x hx
-      have hx0 : x ≠ 0 := (Finset.mem_erase.mp hx).1
-      refine ⟨x.val, Finset.mem_Icc.mpr ⟨?_, ?_⟩, ZMod.natCast_zmod_val x⟩
+      have hx0 : x ≠ 0 := (mem_erase.mp hx).1
+      refine ⟨x.val, mem_Icc.mpr ⟨?_, ?_⟩, ZMod.natCast_zmod_val x⟩
       · by_contra hlt; have : x.val = 0 := by omega
         exact hx0 (by rw [← ZMod.natCast_zmod_val x, this, Nat.cast_zero])
       · have := x.val_lt; omega
@@ -850,7 +850,7 @@ private lemma sum_inv_sq_zmod_p {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) :
   have hmul : (4 : ZMod p) * ∑ x : ZMod p, (x⁻¹) ^ 2 = ∑ x : ZMod p, (x⁻¹) ^ 2 := by
     calc (4 : ZMod p) * ∑ x : ZMod p, (x⁻¹) ^ 2
         = (4 : ZMod p) * ∑ x : ZMod p, ((2 * x)⁻¹) ^ 2 := by rw [hbij]
-      _ = ∑ x : ZMod p, (4 : ZMod p) * ((2 * x)⁻¹) ^ 2 := Finset.mul_sum _ _ _
+      _ = ∑ x : ZMod p, (4 : ZMod p) * ((2 * x)⁻¹) ^ 2 := mul_sum _ _ _
       _ = ∑ x : ZMod p, (x⁻¹) ^ 2 := by
             refine Finset.sum_congr rfl fun x _ => ?_
             rw [mul_inv, mul_pow, ← mul_assoc]
@@ -861,41 +861,41 @@ private lemma sum_inv_sq_zmod_p {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) :
   exact (mul_eq_zero.mp h3s).resolve_left (sub_ne_zero.mpr h4ne)
 
 private lemma pdiv_sum_pair_inv {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) :
-    PDiv p 1 (∑ j ∈ Finset.Icc 1 ((p - 1) / 2), (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ)) := by
+    PDiv p 1 (∑ j ∈ Icc 1 ((p - 1) / 2), (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ)) := by
   have : Fact p.Prime := ⟨hp⟩
   set h := (p - 1) / 2
   have h2h : 2 * h = p - 1 := by
     have := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega)); omega
-  set S : ℚ := ∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ)
+  set S : ℚ := ∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ)
   set F : ℕ := (p - 1).factorial
   have hF_cop : Nat.Coprime F p := by
     rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
     intro hd; have := hp.dvd_factorial.mp hd; omega
-  have h2S : 2 * S = ∑ j ∈ Finset.Icc 1 (p - 1), (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) := by
-    have hsplit : Finset.Icc 1 (p - 1) = Finset.Icc 1 h ∪ Finset.Icc (h + 1) (p - 1) := by
-      ext x; simp [Finset.mem_Icc]; omega
-    have hdisj : Disjoint (Finset.Icc 1 h) (Finset.Icc (h + 1) (p - 1)) := by
-      rw [Finset.disjoint_left]; intro x hx1 hx2
-      rw [Finset.mem_Icc] at hx1 hx2; omega
+  have h2S : 2 * S = ∑ j ∈ Icc 1 (p - 1), (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) := by
+    have hsplit : Icc 1 (p - 1) = Icc 1 h ∪ Icc (h + 1) (p - 1) := by
+      ext x; simp [mem_Icc]; omega
+    have hdisj : Disjoint (Icc 1 h) (Icc (h + 1) (p - 1)) := by
+      rw [disjoint_left]; intro x hx1 hx2
+      rw [mem_Icc] at hx1 hx2; omega
     rw [hsplit, Finset.sum_union hdisj]
-    have hsym : ∑ j ∈ Finset.Icc (h + 1) (p - 1), (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) = S := by
+    have hsym : ∑ j ∈ Icc (h + 1) (p - 1), (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) = S := by
       refine Finset.sum_bij (fun j _ => p - j) ?_ ?_ ?_ ?_
-      · intro j hj; rw [Finset.mem_Icc] at hj ⊢; omega
-      · intro a ha b hb hab; rw [Finset.mem_Icc] at ha hb; omega
-      · intro j hj; rw [Finset.mem_Icc] at hj
-        exact ⟨p - j, Finset.mem_Icc.mpr (by omega), by omega⟩
-      · intro j hj; rw [Finset.mem_Icc] at hj
+      · intro j hj; rw [mem_Icc] at hj ⊢; omega
+      · intro a ha b hb hab; rw [mem_Icc] at ha hb; omega
+      · intro j hj; rw [mem_Icc] at hj
+        exact ⟨p - j, mem_Icc.mpr (by omega), by omega⟩
+      · intro j hj; rw [mem_Icc] at hj
         rw [show p - (p - j) = j by omega, mul_comm]
     rw [hsym]; ring
-  set N : ℕ := ∑ j ∈ Finset.Icc 1 (p - 1), (F / j) * (F / (p - j))
+  set N : ℕ := ∑ j ∈ Icc 1 (p - 1), (F / j) * (F / (p - j))
   have hN_eq : (2 : ℚ) * S = (N : ℚ) / ((F * F : ℕ) : ℚ) := by
     rw [h2S]
     have hF0 : (F : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (p - 1)
-    have hterm : ∀ j ∈ Finset.Icc 1 (p - 1),
+    have hterm : ∀ j ∈ Icc 1 (p - 1),
         (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) =
         (((F / j) * (F / (p - j)) : ℕ) : ℚ) / ((F * F : ℕ) : ℚ) := by
       intro j hj
-      rw [Finset.mem_Icc] at hj
+      rw [mem_Icc] at hj
       have hj1 : j ∣ F := Nat.dvd_factorial hj.1 hj.2
       have hj2 : (p - j) ∣ F := Nat.dvd_factorial (by omega) (by omega)
       have h1 : ((F / j : ℕ) : ℚ) * (j : ℚ) = (F : ℚ) := by exact_mod_cast Nat.div_mul_cancel hj1
@@ -911,15 +911,15 @@ private lemma pdiv_sum_pair_inv {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) :
       rw [show (F : ℚ) * (F : ℚ) = (((F / j : ℕ) : ℚ) * (j : ℚ)) * (((F / (p - j) : ℕ) : ℚ) * ((p - j : ℕ) : ℚ)) by
         rw [h1, h2]]
       field_simp [hj0, hjp0, hFj0, hFpj0]
-    rw [Finset.sum_congr rfl hterm, ← Finset.sum_div, ← Nat.cast_sum]
+    rw [Finset.sum_congr rfl hterm, ← sum_div, ← Nat.cast_sum]
   have hN_dvd : p ∣ N := by
     rw [← ZMod.natCast_eq_zero_iff]
     simp only [N, Nat.cast_sum, Nat.cast_mul]
-    have hterm_z : ∀ j ∈ Finset.Icc 1 (p - 1),
+    have hterm_z : ∀ j ∈ Icc 1 (p - 1),
         ((F / j : ℕ) : ZMod p) * ((F / (p - j) : ℕ) : ZMod p) =
         -((F : ZMod p) ^ 2) * ((j : ZMod p)⁻¹) ^ 2 := by
       intro j hj
-      rw [Finset.mem_Icc] at hj
+      rw [mem_Icc] at hj
       have hjne : (j : ZMod p) ≠ 0 := by
         intro h0; have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff j p).mp h0); omega
       have hjpne : ((p - j : ℕ) : ZMod p) ≠ 0 := by
@@ -944,7 +944,7 @@ private lemma pdiv_sum_pair_inv {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) :
       have hpj : ((p - j : ℕ) : ZMod p) = -(j : ZMod p) := by
         rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]
       rw [h1, h2, hpj, inv_neg]; ring
-    rw [Finset.sum_congr rfl hterm_z, ← Finset.mul_sum, sum_inv_sq_zmod_p hp h5, mul_zero]
+    rw [Finset.sum_congr rfl hterm_z, ← mul_sum, sum_inv_sq_zmod_p hp h5, mul_zero]
   have h2S_pdiv : PDiv p 1 ((2 : ℚ) * S) := by
     rw [hN_eq]
     exact (PDiv.natCast_pow_dvd (k := 1) (by simpa using hN_dvd)).div_nat_coprime (hF_cop.mul_left hF_cop)
@@ -972,48 +972,48 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
   have h2h : 2 * h = p - 1 := by
     have := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega)); omega
   set f : ℕ → ℚ := fun u =>
-    ∏ j ∈ Finset.Icc 1 h, (1 + ((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2)
-  set Q : ℕ → ℚ := fun n => ∏ u ∈ Finset.range n, f u
+    ∏ j ∈ Icc 1 h, (1 + ((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2)
+  set Q : ℕ → ℚ := fun n => ∏ u ∈ range n, f u
   have hf_eq : ∀ u : ℕ,
-      f u = ((∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j) : ℕ) : ℚ) / ((p - 1).factorial : ℚ) := by
+      f u = ((∏ j ∈ Icc 1 (p - 1), (u * p + j) : ℕ) : ℚ) / ((p - 1).factorial : ℚ) := by
     intro u
-    have hsplit : Finset.Icc 1 (p - 1) = Finset.Icc 1 h ∪ Finset.Icc (h + 1) (p - 1) := by
-      ext x; simp [Finset.mem_Icc]; omega
-    have hdisj : Disjoint (Finset.Icc 1 h) (Finset.Icc (h + 1) (p - 1)) := by
-      rw [Finset.disjoint_left]; intro x hx1 hx2
-      rw [Finset.mem_Icc] at hx1 hx2; omega
-    have hnum : (∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j)) =
-        ∏ j ∈ Finset.Icc 1 h, ((u * p + j) * (u * p + (p - j))) := by
-      rw [hsplit, Finset.prod_union hdisj, Finset.prod_mul_distrib]
+    have hsplit : Icc 1 (p - 1) = Icc 1 h ∪ Icc (h + 1) (p - 1) := by
+      ext x; simp [mem_Icc]; omega
+    have hdisj : Disjoint (Icc 1 h) (Icc (h + 1) (p - 1)) := by
+      rw [disjoint_left]; intro x hx1 hx2
+      rw [mem_Icc] at hx1 hx2; omega
+    have hnum : (∏ j ∈ Icc 1 (p - 1), (u * p + j)) =
+        ∏ j ∈ Icc 1 h, ((u * p + j) * (u * p + (p - j))) := by
+      rw [hsplit, prod_union hdisj, prod_mul_distrib]
       congr 1
-      refine Finset.prod_bij (fun j _ => p - j) ?_ ?_ ?_ ?_
-      · intro j hj; rw [Finset.mem_Icc] at hj ⊢; omega
-      · intro x hx y hy hxy; rw [Finset.mem_Icc] at hx hy; omega
-      · intro j hj; rw [Finset.mem_Icc] at hj
-        exact ⟨p - j, Finset.mem_Icc.mpr (by omega), by omega⟩
-      · intro j hj; rw [Finset.mem_Icc] at hj; rw [show p - (p - j) = j by omega]
-    have hden : (p - 1).factorial = ∏ j ∈ Finset.Icc 1 h, (j * (p - j)) := by
-      have hfac : (p - 1).factorial = ∏ j ∈ Finset.Icc 1 (p - 1), j := by
+      refine prod_bij (fun j _ => p - j) ?_ ?_ ?_ ?_
+      · intro j hj; rw [mem_Icc] at hj ⊢; omega
+      · intro x hx y hy hxy; rw [mem_Icc] at hx hy; omega
+      · intro j hj; rw [mem_Icc] at hj
+        exact ⟨p - j, mem_Icc.mpr (by omega), by omega⟩
+      · intro j hj; rw [mem_Icc] at hj; rw [show p - (p - j) = j by omega]
+    have hden : (p - 1).factorial = ∏ j ∈ Icc 1 h, (j * (p - j)) := by
+      have hfac : (p - 1).factorial = ∏ j ∈ Icc 1 (p - 1), j := by
         clear hnum
         set m := p - 1
         induction m with
         | zero => simp
         | succ m ihm =>
           rw [Nat.factorial_succ, ihm,
-            show Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) by
-              ext x; simp [Finset.mem_Icc]; omega,
-            Finset.prod_insert (by simp)]
-      rw [hfac, hsplit, Finset.prod_union hdisj, Finset.prod_mul_distrib]
+            show Icc 1 (m + 1) = insert (m + 1) (Icc 1 m) by
+              ext x; simp [mem_Icc]; omega,
+            prod_insert (by simp)]
+      rw [hfac, hsplit, prod_union hdisj, prod_mul_distrib]
       congr 1
-      refine Finset.prod_bij (fun j _ => p - j) ?_ ?_ ?_ ?_
-      · intro j hj; rw [Finset.mem_Icc] at hj ⊢; omega
-      · intro x hx y hy hxy; rw [Finset.mem_Icc] at hx hy; omega
-      · intro j hj; rw [Finset.mem_Icc] at hj
-        exact ⟨p - j, Finset.mem_Icc.mpr (by omega), by omega⟩
-      · intro j hj; rw [Finset.mem_Icc] at hj; rw [show p - (p - j) = j by omega]
-    rw [hnum, hden, Nat.cast_prod, Nat.cast_prod, ← Finset.prod_div_distrib]
-    refine Finset.prod_congr rfl fun j hj => ?_
-    rw [Finset.mem_Icc] at hj
+      refine prod_bij (fun j _ => p - j) ?_ ?_ ?_ ?_
+      · intro j hj; rw [mem_Icc] at hj ⊢; omega
+      · intro x hx y hy hxy; rw [mem_Icc] at hx hy; omega
+      · intro j hj; rw [mem_Icc] at hj
+        exact ⟨p - j, mem_Icc.mpr (by omega), by omega⟩
+      · intro j hj; rw [mem_Icc] at hj; rw [show p - (p - j) = j by omega]
+    rw [hnum, hden, Nat.cast_prod, Nat.cast_prod, ← prod_div_distrib]
+    refine prod_congr rfl fun j hj => ?_
+    rw [mem_Icc] at hj
     have hj0 : (j : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hjp0 : ((p - j : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
     have hsub : ((p - j : ℕ) : ℚ) = (p : ℚ) - (j : ℚ) := Nat.cast_sub (by omega)
@@ -1023,8 +1023,8 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
     field_simp [hj0, hjp0']
     ring
   have hQ_pos : ∀ n : ℕ, (0 : ℚ) < Q n := fun n => by
-    refine Finset.prod_pos fun u _ => Finset.prod_pos fun j hj => ?_
-    rw [Finset.mem_Icc] at hj
+    refine prod_pos fun u _ => prod_pos fun j hj => ?_
+    rw [mem_Icc] at hj
     have : (0 : ℚ) ≤ ((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2 := by positivity
     linarith
   -- Relate choose (a*p) (b*p) to choose a b via Q(b+c) / (Q(b) * Q(c))!
@@ -1038,12 +1038,12 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
     have hsplit_a := factorial_split_nat p (by omega) a 0
     have hsplit_b := factorial_split_nat p (by omega) b 0
     have hsplit_c := factorial_split_nat p (by omega) c 0
-    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), Finset.prod_empty, mul_one] at hsplit_a hsplit_b hsplit_c
+    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), prod_empty, mul_one] at hsplit_a hsplit_b hsplit_c
     have hQ_cast : ∀ n : ℕ,
         Q n * ((p - 1).factorial : ℚ) ^ n =
-        ((∏ u ∈ Finset.range n, ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j) : ℕ) : ℚ) := by
+        ((∏ u ∈ range n, ∏ j ∈ Icc 1 (p - 1), (u * p + j) : ℕ) : ℚ) := by
       intro n
-      simp only [Q, hf_eq, Finset.prod_div_distrib, Finset.prod_const, Finset.card_range, Nat.cast_prod]
+      simp only [Q, hf_eq, prod_div_distrib, prod_const, card_range, Nat.cast_prod]
       have hF0 : ((p - 1).factorial : ℚ) ^ n ≠ 0 := pow_ne_zero n (by exact_mod_cast Nat.factorial_ne_zero _)
       field_simp [hF0]
     have hF0 : ((p - 1).factorial : ℚ) ^ a ≠ 0 := pow_ne_zero a (by exact_mod_cast Nat.factorial_ne_zero _)
@@ -1082,10 +1082,10 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
             ((Nat.choose a b : ℚ) * Q a) := by ring
   -- Now prove PDiv p K (Q a / (Q b * Q c) - 1) where K = 3 + ea + eb + ec!
   set K := 3 + ea + eb + ec
-  have hf_pdiv : ∀ (u : ℕ) (j : ℕ), j ∈ Finset.Icc 1 h →
+  have hf_pdiv : ∀ (u : ℕ) (j : ℕ), j ∈ Icc 1 h →
       PDiv p 2 (((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2) := by
     intro u j hj
-    rw [Finset.mem_Icc] at hj
+    rw [mem_Icc] at hj
     have hcop_j : Nat.Coprime j p :=
       (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))).symm
     have hcop_pj : Nat.Coprime (p - j) p :=
@@ -1099,53 +1099,53 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
   have hQ_log : ∀ n : ℕ,
       PDiv p 2 (Q n - 1) ∧
       PDiv p K (logM K (Q n - 1) -
-        ∑ m ∈ Finset.Icc 1 K,
+        ∑ m ∈ Icc 1 K,
           ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
-          (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
+          (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
           (p : ℚ) ^ (2 * m) * Sm m n) := by
     intro n
     have hinner : ∀ u : ℕ,
         PDiv p 2 (f u - 1) ∧
         PDiv p K (logM K (f u - 1) -
-          ∑ j ∈ Finset.Icc 1 h,
+          ∑ j ∈ Icc 1 h,
             logM K (((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2)) :=
-      fun u => logM_prod (M := K) hp (Finset.Icc 1 h) _ (hf_pdiv u)
-    have houter := logM_prod (M := K) hp (Finset.range n) (fun u => f u - 1) (fun u _ => (hinner u).1)
-    have hprod_eq : (∏ u ∈ Finset.range n, (1 + (f u - 1))) = Q n := by
+      fun u => logM_prod (M := K) hp (Icc 1 h) _ (hf_pdiv u)
+    have houter := logM_prod (M := K) hp (range n) (fun u => f u - 1) (fun u _ => (hinner u).1)
+    have hprod_eq : (∏ u ∈ range n, (1 + (f u - 1))) = Q n := by
       simp [Q]
     rw [hprod_eq] at houter
     refine ⟨houter.1, ?_⟩
-    have hsum_eq : ∑ u ∈ Finset.range n, ∑ j ∈ Finset.Icc 1 h,
+    have hsum_eq : ∑ u ∈ range n, ∑ j ∈ Icc 1 h,
           logM K (((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2) =
-        ∑ m ∈ Finset.Icc 1 K,
+        ∑ m ∈ Icc 1 K,
           ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
-          (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
+          (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
           (p : ℚ) ^ (2 * m) * Sm m n := by
       simp only [logM, Sm]
-      calc ∑ u ∈ Finset.range n, ∑ j ∈ Finset.Icc 1 h, ∑ m ∈ Finset.Icc 1 K,
+      calc ∑ u ∈ range n, ∑ j ∈ Icc 1 h, ∑ m ∈ Icc 1 K,
               ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
               (((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2) ^ m
-          = ∑ u ∈ Finset.range n, ∑ m ∈ Finset.Icc 1 K, ∑ j ∈ Finset.Icc 1 h,
+          = ∑ u ∈ range n, ∑ m ∈ Icc 1 K, ∑ j ∈ Icc 1 h,
               ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
               (((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2) ^ m := by
                 refine Finset.sum_congr rfl fun u _ => Finset.sum_comm
-        _ = ∑ m ∈ Finset.Icc 1 K, ∑ u ∈ Finset.range n, ∑ j ∈ Finset.Icc 1 h,
+        _ = ∑ m ∈ Icc 1 K, ∑ u ∈ range n, ∑ j ∈ Icc 1 h,
               ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
               (((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2) ^ m := Finset.sum_comm
         _ = _ := by
               refine Finset.sum_congr rfl fun m _ => ?_
-              simp only [Finset.mul_sum, Finset.sum_mul]
+              simp only [mul_sum, sum_mul]
               refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun j _ => ?_
               rw [mul_pow, div_pow, ← pow_mul]
               ring
     have hcomb : logM K (Q n - 1) -
-          ∑ m ∈ Finset.Icc 1 K,
+          ∑ m ∈ Icc 1 K,
             ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
-            (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
+            (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
             (p : ℚ) ^ (2 * m) * Sm m n =
-        (logM K (Q n - 1) - ∑ u ∈ Finset.range n, logM K (f u - 1)) +
-        ∑ u ∈ Finset.range n, (logM K (f u - 1) -
-          ∑ j ∈ Finset.Icc 1 h,
+        (logM K (Q n - 1) - ∑ u ∈ range n, logM K (f u - 1)) +
+        ∑ u ∈ range n, (logM K (f u - 1) -
+          ∑ j ∈ Icc 1 h,
             logM K (((u * (u + 1) : ℕ) : ℚ) / ((j * (p - j) : ℕ) : ℚ) * (p : ℚ) ^ 2)) := by
       rw [Finset.sum_sub_distrib, hsum_eq]; ring
     rw [hcomb]
@@ -1222,14 +1222,14 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
     have hadd2 := logM_mul (M := K) hp (hQ_log b).1 (hQ_log c).1
     rw [← hQbc_eq] at hadd2
     have hlog_diff : PDiv p K (logM K (Q a - 1) - logM K (Q b - 1) - logM K (Q c - 1)) := by
-      set L := fun n => ∑ m ∈ Finset.Icc 1 K,
+      set L := fun n => ∑ m ∈ Icc 1 K,
         ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
-        (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
+        (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
         (p : ℚ) ^ (2 * m) * Sm m n
       have hL_diff : PDiv p K (L a - L b - L c) := by
         simp only [L, ← Finset.sum_sub_distrib, ← mul_sub]
         refine PDiv.sum hp _ _ fun m hm => ?_
-        rw [Finset.mem_Icc] at hm
+        rw [mem_Icc] at hm
         obtain ⟨z, hz⟩ := Sm_diff_dvd m b c
         rw [ha_eq]
         have hF0 : ((2 * m + 1).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
@@ -1244,9 +1244,9 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
           have hz' : PDiv p 0 (z : ℚ) := PDiv.intCast p z
           have h1 := ((hb'.mul hc').mul ha').mul hz'
           simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h1
-        have hJ : PDiv p 0 (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) := by
+        have hJ : PDiv p 0 (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) := by
           refine PDiv.sum hp _ _ fun j hj => ?_
-          rw [Finset.mem_Icc] at hj
+          rw [mem_Icc] at hj
           have hcop_j : Nat.Coprime j p :=
             (hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))).symm
           have hcop_pj : Nat.Coprime (p - j) p :=
@@ -1255,7 +1255,7 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
           simpa [Nat.cast_pow] using (PDiv.natCast p 1).div_nat_coprime hcop_m
         by_cases hm1 : m = 1
         · subst hm1
-          have hJ1 : PDiv p 1 (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ 1) := by
+          have hJ1 : PDiv p 1 (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ 1) := by
             simpa only [pow_one] using pdiv_sum_pair_inv hp h5
           have h6cop : Nat.Coprime 6 p := by
             rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
@@ -1266,9 +1266,9 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
           have hp2 : PDiv p 2 ((p : ℚ) ^ (2 * 1)) := by
             exact ⟨1, 1, Nat.coprime_one_left p, by simp⟩
           have hrew : ((-1 : ℚ) ^ (1 - 1) / ((1 : ℕ) : ℚ)) *
-                (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ 1) * (p : ℚ) ^ (2 * 1) *
+                (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ 1) * (p : ℚ) ^ (2 * 1) *
                 ((b : ℚ) * (c : ℚ) * ((b + c : ℕ) : ℚ) * (z : ℚ) / ((2 * 1 + 1).factorial : ℚ)) =
-              ((∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ 1) *
+              ((∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ 1) *
                 (p : ℚ) ^ (2 * 1) * ((b : ℚ) * (c : ℚ) * ((b + c : ℕ) : ℚ) * (z : ℚ))) / (6 : ℕ) := by
             norm_num; ring
           rw [hrew]
@@ -1283,15 +1283,15 @@ theorem jacobsthal_theorem {p a b ea eb ec e0 : ℕ} (hp : p.Prime) (h5 : 5 ≤ 
             ⟨(-1 : ℤ) ^ (m - 1), 1, Nat.coprime_one_left p, by push_cast; ring⟩
           have hnum_all : PDiv p (2 * m + (ea + eb + ec))
               ((-1 : ℚ) ^ (m - 1) *
-                (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
+                (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
                 (p : ℚ) ^ (2 * m) * ((b : ℚ) * (c : ℚ) * ((b + c : ℕ) : ℚ) * (z : ℚ))) := by
             have h1 := ((hsgn.mul hJ).mul hpm).mul hbc_abc
             simpa using h1
           have hrew : ((-1 : ℚ) ^ (m - 1) / (m : ℚ)) *
-                (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) * (p : ℚ) ^ (2 * m) *
+                (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) * (p : ℚ) ^ (2 * m) *
                 ((b : ℚ) * (c : ℚ) * ((b + c : ℕ) : ℚ) * (z : ℚ) / ((2 * m + 1).factorial : ℚ)) =
               ((-1 : ℚ) ^ (m - 1) *
-                (∑ j ∈ Finset.Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
+                (∑ j ∈ Icc 1 h, (1 : ℚ) / ((j * (p - j) : ℕ) : ℚ) ^ m) *
                 (p : ℚ) ^ (2 * m) * ((b : ℚ) * (c : ℚ) * ((b + c : ℕ) : ℚ) * (z : ℚ))) /
               ((m * (2 * m + 1).factorial : ℕ) : ℚ) := by
             push_cast; ring
@@ -1348,47 +1348,47 @@ end OMA_A364299_Jacobsthal
 namespace OMA_A364299_Main
 
 private noncomputable def balaRow (R n : ℕ) : ℕ :=
-  let L : Polynomial ℕ := ∑ j ∈ Finset.range (n + 1),
+  let L : Polynomial ℕ := ∑ j ∈ range (n + 1),
     Polynomial.monomial j (n.choose j * (n + j).choose j)
-  ∑ j ∈ Finset.range (n + 1), n.choose j * (L ^ R).coeff j
+  ∑ j ∈ range (n + 1), n.choose j * (L ^ R).coeff j
 
 open OMA_A364299_Jacobsthal (jacobsthal_theorem)
 
 private lemma factorial_split_nat (p : ℕ) (hp : 1 ≤ p) (q r : ℕ) :
     (q * p + r).factorial =
       p ^ q * q.factorial *
-        (∏ u ∈ Finset.range q, ∏ j ∈ Finset.Icc 1 (p - 1), (u * p + j)) *
-        (∏ j ∈ Finset.Icc 1 r, (q * p + j)) := by
+        (∏ u ∈ range q, ∏ j ∈ Icc 1 (p - 1), (u * p + j)) *
+        (∏ j ∈ Icc 1 r, (q * p + j)) := by
   induction r with
   | zero =>
-    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), Finset.prod_empty, mul_one]
+    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), prod_empty, mul_one]
     induction q with
     | zero => simp
     | succ q ih =>
       have hstep : ((q + 1) * p).factorial =
-          ((q + 1) * p) * (∏ j ∈ Finset.Icc 1 (p - 1), (q * p + j)) * (q * p).factorial := by
+          ((q + 1) * p) * (∏ j ∈ Icc 1 (p - 1), (q * p + j)) * (q * p).factorial := by
         have hrec : ∀ s : ℕ, (q * p + s).factorial =
-            (∏ j ∈ Finset.Icc 1 s, (q * p + j)) * (q * p).factorial := by
+            (∏ j ∈ Icc 1 s, (q * p + j)) * (q * p).factorial := by
           intro s
           induction s with
           | zero => simp
           | succ s ihs =>
             rw [show q * p + (s + 1) = (q * p + s) + 1 by omega, Nat.factorial_succ, ihs,
-              show Finset.Icc 1 (s + 1) = insert (s + 1) (Finset.Icc 1 s) by
-                ext x; simp [Finset.mem_Icc]; omega,
-              Finset.prod_insert (by simp)]
+              show Icc 1 (s + 1) = insert (s + 1) (Icc 1 s) by
+                ext x; simp [mem_Icc]; omega,
+              prod_insert (by simp)]
             ring
         have h1 := hrec (p - 1)
         have h2 : (q + 1) * p = (q * p + (p - 1)) + 1 := by rw [Nat.add_mul, one_mul]; omega
         rw [h2, Nat.factorial_succ, h1, ← h2]
         ring
-      rw [hstep, ih, Finset.prod_range_succ, pow_succ, Nat.factorial_succ]
+      rw [hstep, ih, prod_range_succ, pow_succ, Nat.factorial_succ]
       ring
   | succ r ih =>
     rw [show q * p + (r + 1) = (q * p + r) + 1 by omega, Nat.factorial_succ, ih,
-      show Finset.Icc 1 (r + 1) = insert (r + 1) (Finset.Icc 1 r) by
-        ext x; simp [Finset.mem_Icc]; omega,
-      Finset.prod_insert (by simp)]
+      show Icc 1 (r + 1) = insert (r + 1) (Icc 1 r) by
+        ext x; simp [mem_Icc]; omega,
+      prod_insert (by simp)]
     ring
 
 -- ============================================================
@@ -1414,7 +1414,7 @@ private lemma invOneSubX_pow_coeff (k n : ℕ) :
   | zero => simp [coeff_invOneSubX]
   | succ k ih =>
     rw [pow_succ, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    have hterm : ∀ i ∈ Finset.range (n + 1),
+    have hterm : ∀ i ∈ range (n + 1),
         PowerSeries.coeff i (invOneSubX ^ (k + 1)) * PowerSeries.coeff (n - i) invOneSubX =
         (Nat.choose (i + k) k : ℤ) := by
       intro i _
@@ -1442,63 +1442,63 @@ private lemma Y_pow_mul_invOneSubX_coeff (j n : ℕ) :
   · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero]
 
 private noncomputable def Lps (n : ℕ) : PowerSeries ℤ :=
-  ∑ j ∈ Finset.range (n + 1),
+  ∑ j ∈ range (n + 1),
     PowerSeries.C ((n.choose j * (n + j).choose j : ℕ) : ℤ) * (PowerSeries.X * invOneSubX) ^ j
 
 private noncomputable def A_poly (n : ℕ) : Polynomial ℤ :=
-  ∑ k ∈ Finset.range (n + 1), Polynomial.C ((n.choose k ^ 2 : ℕ) : ℤ) * Polynomial.X ^ k
+  ∑ k ∈ range (n + 1), C ((n.choose k ^ 2 : ℕ) : ℤ) * X ^ k
 
 private noncomputable def B_poly (N : ℕ) : Polynomial ℤ :=
-  ∑ k ∈ Finset.range N, Polynomial.C ((Nat.choose (N + k - 1) k ^ 2 : ℕ) : ℤ) * Polynomial.X ^ k
+  ∑ k ∈ range N, C ((Nat.choose (N + k - 1) k ^ 2 : ℕ) : ℤ) * X ^ k
 
 private noncomputable def B_ps (N : ℕ) : PowerSeries ℤ :=
   PowerSeries.mk (fun k => ((Nat.choose (N + k - 1) k ^ 2 : ℕ) : ℤ))
 
 private lemma Lps_pow_mul_invOneSubX_coeff (R n : ℕ) :
     PowerSeries.coeff n (Lps n ^ R * invOneSubX) = (balaRow R n : ℤ) := by
-  set Lnat : Polynomial ℕ := ∑ j ∈ Finset.range (n + 1),
+  set Lnat : Polynomial ℕ := ∑ j ∈ range (n + 1),
     Polynomial.monomial j (n.choose j * (n + j).choose j)
   set Lint : Polynomial ℤ := Lnat.map (Nat.castRingHom ℤ)
-  have hLps : Lps n = Polynomial.aeval (PowerSeries.X * invOneSubX) Lint := by
-    simp only [Lps, Lint, Lnat, Polynomial.map_sum, Polynomial.map_monomial, map_sum,
-      Polynomial.aeval_monomial, Algebra.smul_def, PowerSeries.algebraMap_eq]
+  have hLps : Lps n = aeval (PowerSeries.X * invOneSubX) Lint := by
+    simp only [Lps, Lint, Lnat, Polynomial.map_sum, map_monomial, map_sum,
+      aeval_monomial, PowerSeries.algebraMap_eq]
     rfl
-  have hpow : Lps n ^ R = Polynomial.aeval (PowerSeries.X * invOneSubX) (Lint ^ R) := by
+  have hpow : Lps n ^ R = aeval (PowerSeries.X * invOneSubX) (Lint ^ R) := by
     rw [hLps, map_pow]
-  rw [hpow, Polynomial.aeval_eq_sum_range' (n := max ((Lint ^ R).natDegree + 1) (n + 1)) (by omega)]
-  simp only [Algebra.smul_def, PowerSeries.algebraMap_eq, Finset.sum_mul, map_sum,
+  rw [hpow, aeval_eq_sum_range' (n := max ((Lint ^ R).natDegree + 1) (n + 1)) (by omega)]
+  simp only [Algebra.smul_def, PowerSeries.algebraMap_eq, sum_mul, map_sum,
     mul_assoc, PowerSeries.coeff_C_mul, Y_pow_mul_invOneSubX_coeff]
-  have hsub : Finset.range (n + 1) ⊆ Finset.range (max ((Lint ^ R).natDegree + 1) (n + 1)) := by
-    intro j hj; rw [Finset.mem_range] at hj ⊢; omega
+  have hsub : range (n + 1) ⊆ range (max ((Lint ^ R).natDegree + 1) (n + 1)) := by
+    intro j hj; rw [mem_range] at hj ⊢; omega
   rw [← Finset.sum_subset hsub]
   · simp only [balaRow, Nat.cast_sum, Nat.cast_mul]
     refine Finset.sum_congr rfl fun j _ => ?_
     have hc : (Lint ^ R).coeff j = ((Lnat ^ R).coeff j : ℤ) := by
-      simp only [Lint, ← Polynomial.map_pow, Polynomial.coeff_map, eq_natCast]
+      simp only [Lint, ← Polynomial.map_pow, coeff_map, eq_natCast]
     rw [hc, mul_comm]
   · intro j _ hnot
-    rw [Finset.mem_range] at hnot
+    rw [mem_range] at hnot
     rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
 
 private lemma Lps_eq_A_mul_invOneSubX_pow (n : ℕ) :
     Lps n = (A_poly n : PowerSeries ℤ) * invOneSubX ^ n := by
-  have hpoly : (∑ j ∈ Finset.range (n + 1),
-        Polynomial.C ((n.choose j * (n + j).choose j : ℕ) : ℤ) * Polynomial.X ^ j) =
-      ∑ k ∈ Finset.range (n + 1),
-        Polynomial.C ((n.choose k ^ 2 : ℕ) : ℤ) * Polynomial.X ^ k * (1 + Polynomial.X) ^ (n - k) := by
+  have hpoly : (∑ j ∈ range (n + 1),
+        C ((n.choose j * (n + j).choose j : ℕ) : ℤ) * X ^ j) =
+      ∑ k ∈ range (n + 1),
+        C ((n.choose k ^ 2 : ℕ) : ℤ) * X ^ k * (1 + X) ^ (n - k) := by
     ext j
-    simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [finsetSum_coeff, coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
-    have hrhs : ∀ k ∈ Finset.range (n + 1),
-        (Polynomial.C ((n.choose k ^ 2 : ℕ) : ℤ) * Polynomial.X ^ k * (1 + Polynomial.X) ^ (n - k)).coeff j =
+    have hrhs : ∀ k ∈ range (n + 1),
+        (C ((n.choose k ^ 2 : ℕ) : ℤ) * X ^ k * (1 + X) ^ (n - k)).coeff j =
         if k ≤ j then ((n.choose k ^ 2 * (n - k).choose (j - k) : ℕ) : ℤ) else 0 := by
       intro k _
-      rw [mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul']
+      rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
       split_ifs with hkj
-      · rw [add_comm (1 : Polynomial ℤ) Polynomial.X, add_pow]
-        simp only [one_pow, mul_one, Polynomial.finsetSum_coeff, Polynomial.coeff_mul_natCast,
-          Polynomial.coeff_X_pow]
-        have hsum_ite : ∀ i ∈ Finset.range (n - k + 1),
+      · rw [add_comm (1 : Polynomial ℤ) X, add_pow]
+        simp only [one_pow, mul_one, finsetSum_coeff, coeff_mul_natCast,
+          coeff_X_pow]
+        have hsum_ite : ∀ i ∈ range (n - k + 1),
             (if j - k = i then (1 : ℤ) else 0) * ((n - k).choose i : ℤ) =
             if j - k = i then ((n - k).choose i : ℤ) else 0 := by
           intro i _
@@ -1506,25 +1506,25 @@ private lemma Lps_eq_A_mul_invOneSubX_pow (n : ℕ) :
         rw [Finset.sum_congr rfl hsum_ite, Finset.sum_ite_eq]
         split_ifs with hle
         · push_cast; ring
-        · rw [Finset.mem_range] at hle
+        · rw [mem_range] at hle
           rw [mul_zero, Nat.choose_eq_zero_of_lt (show n - k < j - k by omega), mul_zero, Nat.cast_zero]
       · rw [mul_zero]
     rw [Finset.sum_congr rfl hrhs]
     split_ifs with hjn
-    · rw [Finset.mem_range] at hjn
-      have hsum_cut : ∑ k ∈ Finset.range (n + 1),
+    · rw [mem_range] at hjn
+      have hsum_cut : ∑ k ∈ range (n + 1),
             (if k ≤ j then ((n.choose k ^ 2 * (n - k).choose (j - k) : ℕ) : ℤ) else 0) =
-          ∑ k ∈ Finset.range (j + 1), ((n.choose k ^ 2 * (n - k).choose (j - k) : ℕ) : ℤ) := by
-        rw [← Finset.sum_subset (show Finset.range (j + 1) ⊆ Finset.range (n + 1) by
-              intro k hk; rw [Finset.mem_range] at hk ⊢; omega)]
-        · refine Finset.sum_congr rfl fun k hk => by rw [Finset.mem_range] at hk; rw [if_pos (by omega)]
-        · intro k _ hnot; rw [Finset.mem_range] at hnot; rw [if_neg (by omega)]
+          ∑ k ∈ range (j + 1), ((n.choose k ^ 2 * (n - k).choose (j - k) : ℕ) : ℤ) := by
+        rw [← Finset.sum_subset (show range (j + 1) ⊆ range (n + 1) by
+              intro k hk; rw [mem_range] at hk ⊢; omega)]
+        · refine Finset.sum_congr rfl fun k hk => by rw [mem_range] at hk; rw [if_pos (by omega)]
+        · intro k _ hnot; rw [mem_range] at hnot; rw [if_neg (by omega)]
       rw [hsum_cut, ← Nat.cast_sum]
       congr 1
-      have hterm_nat : ∀ k ∈ Finset.range (j + 1),
+      have hterm_nat : ∀ k ∈ range (j + 1),
           n.choose k ^ 2 * (n - k).choose (j - k) = n.choose j * (n.choose k * j.choose (j - k)) := by
         intro k hk
-        rw [Finset.mem_range] at hk
+        rw [mem_range] at hk
         have hch : n.choose k * (n - k).choose (j - k) = n.choose j * j.choose k := by
           apply Nat.mul_right_cancel
             (mul_pos (mul_pos (Nat.factorial_pos k) (Nat.factorial_pos (j - k))) (Nat.factorial_pos (n - j)))
@@ -1545,13 +1545,13 @@ private lemma Lps_eq_A_mul_invOneSubX_pow (n : ℕ) :
           _ = n.choose k * (n.choose j * j.choose k) := by rw [hch]
           _ = n.choose j * (n.choose k * j.choose (j - k)) := by
                 rw [Nat.choose_symm (show k ≤ j by omega)]; ring
-      rw [Finset.sum_congr rfl hterm_nat, ← Finset.mul_sum]
+      rw [Finset.sum_congr rfl hterm_nat, ← mul_sum]
       congr 1
       rw [Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => n.choose a * j.choose b)]
-    · rw [Finset.mem_range] at hjn
+    · rw [mem_range] at hjn
       symm
       refine Finset.sum_eq_zero fun k hk => ?_
-      rw [Finset.mem_range] at hk
+      rw [mem_range] at hk
       split_ifs with hkj
       · rw [Nat.choose_eq_zero_of_lt (show n - k < j - k by omega), mul_zero, Nat.cast_zero]
       · rfl
@@ -1559,43 +1559,43 @@ private lemma Lps_eq_A_mul_invOneSubX_pow (n : ℕ) :
     have h := one_sub_X_mul_invOneSubX
     rw [sub_mul, one_mul] at h
     linear_combination -h
-  have haev := congrArg (Polynomial.aeval (PowerSeries.X * invOneSubX)) hpoly
-  simp only [map_sum, map_mul, map_pow, map_add, map_one, Polynomial.aeval_C, Polynomial.aeval_X,
+  have haev := congrArg (aeval (PowerSeries.X * invOneSubX)) hpoly
+  simp only [map_sum, map_mul, map_pow, map_add, map_one, aeval_C, aeval_X,
     PowerSeries.algebraMap_eq, h1Y] at haev
-  have hLHS : Lps n = ∑ j ∈ Finset.range (n + 1),
+  have hLHS : Lps n = ∑ j ∈ range (n + 1),
       PowerSeries.C ((n.choose j * (n + j).choose j : ℕ) : ℤ) * (PowerSeries.X * invOneSubX) ^ j := rfl
   rw [hLHS, haev]
   have hA_coe : (A_poly n : PowerSeries ℤ) =
-      ∑ k ∈ Finset.range (n + 1), PowerSeries.C ((n.choose k ^ 2 : ℕ) : ℤ) * PowerSeries.X ^ k := by
+      ∑ k ∈ range (n + 1), PowerSeries.C ((n.choose k ^ 2 : ℕ) : ℤ) * PowerSeries.X ^ k := by
     ext j
-    simp only [Polynomial.coeff_coe, A_poly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow,
+    simp only [coeff_coe, A_poly, finsetSum_coeff, coeff_C_mul_X_pow,
       map_sum, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
     refine Finset.sum_congr rfl fun k _ => by split_ifs <;> simp
-  rw [hA_coe, Finset.sum_mul]
+  rw [hA_coe, sum_mul]
   refine Finset.sum_congr rfl fun k hk => ?_
-  rw [Finset.mem_range] at hk
+  rw [mem_range] at hk
   rw [mul_pow, mul_assoc, mul_assoc, ← pow_add, Nat.add_sub_cancel' (by omega)]
   ring
 
 private lemma row_eq_sum_A (R n : ℕ) :
     (balaRow R n : ℤ) =
-      ∑ K ∈ Finset.range (n + 1),
+      ∑ K ∈ range (n + 1),
         (Nat.choose ((R + 1) * n - K) (R * n) : ℤ) * ((A_poly n) ^ R).coeff K := by
   rw [← Lps_pow_mul_invOneSubX_coeff, Lps_eq_A_mul_invOneSubX_pow, mul_pow, mul_assoc, ← pow_mul,
     mul_comm n R, ← pow_succ, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   refine Finset.sum_congr rfl fun K hK => ?_
-  rw [Finset.mem_range] at hK
+  rw [mem_range] at hK
   dsimp only
   rw [invOneSubX_pow_coeff, show n - K + R * n = (R + 1) * n - K by
     have : (R + 1) * n = R * n + n := by ring
     omega,
-    ← Polynomial.coe_pow, Polynomial.coeff_coe, mul_comm]
+    ← Polynomial.coe_pow, coeff_coe, mul_comm]
 
 private lemma Lps_mul_invOneSubX_pow_eq_B (N : ℕ) (hN : 1 ≤ N) :
     Lps (N - 1) * invOneSubX ^ N = B_ps N := by
   ext k
-  simp only [Lps, Finset.sum_mul, map_sum, mul_assoc, PowerSeries.coeff_C_mul]
-  have hterm : ∀ j ∈ Finset.range (N - 1 + 1),
+  simp only [Lps, sum_mul, map_sum, mul_assoc, PowerSeries.coeff_C_mul]
+  have hterm : ∀ j ∈ range (N - 1 + 1),
       (((N - 1).choose j * (N - 1 + j).choose j : ℕ) : ℤ) *
         PowerSeries.coeff k ((PowerSeries.X * invOneSubX) ^ j * invOneSubX ^ N) =
       if j ≤ k then (((N - 1).choose j * (N - 1 + j).choose j * (N + k - 1).choose (k - j) : ℕ) : ℤ)
@@ -1611,30 +1611,30 @@ private lemma Lps_mul_invOneSubX_pow_eq_B (N : ℕ) (hN : 1 ≤ N) :
     · rw [mul_zero]
   rw [Finset.sum_congr rfl hterm]
   simp only [B_ps, PowerSeries.coeff_mk]
-  have hcut : ∑ j ∈ Finset.range (N - 1 + 1),
+  have hcut : ∑ j ∈ range (N - 1 + 1),
         (if j ≤ k then (((N - 1).choose j * (N - 1 + j).choose j * (N + k - 1).choose (k - j) : ℕ) : ℤ)
          else 0) =
-      ∑ j ∈ Finset.range (k + 1),
+      ∑ j ∈ range (k + 1),
         (((N - 1).choose j * (N - 1 + j).choose j * (N + k - 1).choose (k - j) : ℕ) : ℤ) := by
-    have hsub1 : Finset.range (min (N - 1) k + 1) ⊆ Finset.range (N - 1 + 1) := by
-      intro j hj; rw [Finset.mem_range] at hj ⊢; omega
-    have hsub2 : Finset.range (min (N - 1) k + 1) ⊆ Finset.range (k + 1) := by
-      intro j hj; rw [Finset.mem_range] at hj ⊢; omega
+    have hsub1 : range (min (N - 1) k + 1) ⊆ range (N - 1 + 1) := by
+      intro j hj; rw [mem_range] at hj ⊢; omega
+    have hsub2 : range (min (N - 1) k + 1) ⊆ range (k + 1) := by
+      intro j hj; rw [mem_range] at hj ⊢; omega
     rw [← Finset.sum_subset hsub1, ← Finset.sum_subset hsub2]
-    · refine Finset.sum_congr rfl fun j hj => by rw [Finset.mem_range] at hj; rw [if_pos (by omega)]
+    · refine Finset.sum_congr rfl fun j hj => by rw [mem_range] at hj; rw [if_pos (by omega)]
     · intro j hj hnot
-      rw [Finset.mem_range] at hj hnot
+      rw [mem_range] at hj hnot
       rw [Nat.choose_eq_zero_of_lt (by omega), zero_mul, zero_mul, Nat.cast_zero]
     · intro j hj hnot
-      rw [Finset.mem_range] at hj hnot
+      rw [mem_range] at hj hnot
       rw [if_neg (by omega)]
   rw [hcut, ← Nat.cast_sum]
   congr 1
-  have hterm_nat : ∀ j ∈ Finset.range (k + 1),
+  have hterm_nat : ∀ j ∈ range (k + 1),
       (N - 1).choose j * (N - 1 + j).choose j * (N + k - 1).choose (k - j) =
       (N + k - 1).choose k * ((N - 1).choose j * k.choose (k - j)) := by
     intro j hj
-    rw [Finset.mem_range] at hj
+    rw [mem_range] at hj
     have hch : (N - 1 + j).choose j * (N + k - 1).choose (k - j) =
         (N + k - 1).choose k * k.choose (k - j) := by
       apply Nat.mul_right_cancel
@@ -1658,14 +1658,14 @@ private lemma Lps_mul_invOneSubX_pow_eq_B (N : ℕ) (hN : 1 ≤ N) :
         = (N - 1).choose j * ((N - 1 + j).choose j * (N + k - 1).choose (k - j)) := by ring
       _ = (N - 1).choose j * ((N + k - 1).choose k * k.choose (k - j)) := by rw [hch]
       _ = (N + k - 1).choose k * ((N - 1).choose j * k.choose (k - j)) := by ring
-  rw [Finset.sum_congr rfl hterm_nat, ← Finset.mul_sum, sq]
+  rw [Finset.sum_congr rfl hterm_nat, ← mul_sum, sq]
   congr 1
   rw [show N + k - 1 = (N - 1) + k by omega, Nat.add_choose_eq,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => (N - 1).choose a * k.choose b)]
 
 private lemma row_sub_one_eq_sum_B {R N : ℕ} (hR : 1 ≤ R) (hN : 1 ≤ N) :
     (balaRow R (N - 1) : ℤ) =
-      ∑ K ∈ Finset.range N,
+      ∑ K ∈ range N,
         (-1 : ℤ) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ℤ) *
           ((B_poly N) ^ R).coeff K := by
   have hL : Lps (N - 1) = (1 - PowerSeries.X) ^ N * B_ps N := by
@@ -1691,58 +1691,58 @@ private lemma row_sub_one_eq_sum_B {R N : ℕ} (hR : 1 ≤ R) (hN : 1 ≤ N) :
     induction D with
     | zero =>
       intro K _
-      simp [PowerSeries.coeff_one, Polynomial.coeff_one]
+      simp [PowerSeries.coeff_one, coeff_one]
     | succ D ih =>
       intro K hK
       rw [pow_succ, pow_succ, PowerSeries.coeff_mul, Polynomial.coeff_mul,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
         Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
       refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Finset.mem_range] at hi
+      rw [mem_range] at hi
       rw [ih i (by omega)]
       congr 1
-      simp only [B_ps, B_poly, PowerSeries.coeff_mk, Polynomial.finsetSum_coeff,
-        Polynomial.coeff_C_mul_X_pow]
-      rw [Finset.sum_ite_eq, if_pos (Finset.mem_range.mpr (by omega))]
+      simp only [B_ps, B_poly, PowerSeries.coeff_mk, finsetSum_coeff,
+        coeff_C_mul_X_pow]
+      rw [Finset.sum_ite_eq, if_pos (mem_range.mpr (by omega))]
   have h1X_coeff : ∀ s : ℕ, PowerSeries.coeff s ((1 - PowerSeries.X : PowerSeries ℤ) ^ (R * N - 1)) =
       (-1 : ℤ) ^ s * (Nat.choose (R * N - 1) s : ℤ) := by
     intro s
     have hpoly : PowerSeries.coeff s ((1 - PowerSeries.X : PowerSeries ℤ) ^ (R * N - 1)) =
-        ((1 - Polynomial.X : Polynomial ℤ) ^ (R * N - 1)).coeff s := by
+        ((1 - X : Polynomial ℤ) ^ (R * N - 1)).coeff s := by
       have h1 : (1 - PowerSeries.X : PowerSeries ℤ) ^ (R * N - 1) =
-          Polynomial.coeToPowerSeries.ringHom ((1 - Polynomial.X : Polynomial ℤ) ^ (R * N - 1)) := by
-        simp [Polynomial.coeToPowerSeries.ringHom]
+          coeToPowerSeries.ringHom ((1 - X : Polynomial ℤ) ^ (R * N - 1)) := by
+        simp [coeToPowerSeries.ringHom]
       rw [h1]
-      exact Polynomial.coeff_coe _ s
+      exact coeff_coe _ s
     rw [hpoly, sub_eq_add_neg, add_comm (1 : Polynomial ℤ), add_pow]
-    simp only [one_pow, mul_one, Polynomial.finsetSum_coeff, Polynomial.coeff_mul_natCast]
-    have hterm : ∀ i ∈ Finset.range (R * N - 1 + 1),
-        ((-Polynomial.X : Polynomial ℤ) ^ i).coeff s * ((R * N - 1).choose i : ℤ) =
+    simp only [one_pow, mul_one, finsetSum_coeff, coeff_mul_natCast]
+    have hterm : ∀ i ∈ range (R * N - 1 + 1),
+        ((-X : Polynomial ℤ) ^ i).coeff s * ((R * N - 1).choose i : ℤ) =
         if s = i then (-1 : ℤ) ^ i * ((R * N - 1).choose i : ℤ) else 0 := by
       intro i _
-      rw [show (-Polynomial.X : Polynomial ℤ) = Polynomial.C (-1) * Polynomial.X by simp,
-        mul_pow, ← map_pow, Polynomial.coeff_C_mul_X_pow]
+      rw [show (-X : Polynomial ℤ) = C (-1) * X by simp,
+        mul_pow, ← map_pow, coeff_C_mul_X_pow]
       by_cases h : s = i <;> simp [h]
     rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq]
     split_ifs with h
     · rfl
-    · rw [Finset.mem_range] at h
+    · rw [mem_range] at h
       rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
-  have hswap : ∑ K ∈ Finset.range N,
+  have hswap : ∑ K ∈ range N,
         PowerSeries.coeff K ((1 - PowerSeries.X : PowerSeries ℤ) ^ (R * N - 1)) *
         PowerSeries.coeff (N - 1 - K) ((B_ps N) ^ R) =
-      ∑ K ∈ Finset.range N,
+      ∑ K ∈ range N,
         PowerSeries.coeff (N - 1 - K) ((1 - PowerSeries.X : PowerSeries ℤ) ^ (R * N - 1)) *
         PowerSeries.coeff K ((B_ps N) ^ R) := by
     refine Finset.sum_bij (fun K _ => N - 1 - K) ?_ ?_ ?_ ?_
-    · intro K hK; rw [Finset.mem_range] at hK ⊢; omega
-    · intro a ha b hb hab; rw [Finset.mem_range] at ha hb; omega
-    · intro K hK; rw [Finset.mem_range] at hK
-      exact ⟨N - 1 - K, Finset.mem_range.mpr (by omega), by omega⟩
-    · intro K hK; rw [Finset.mem_range] at hK; rw [show N - 1 - (N - 1 - K) = K by omega]
+    · intro K hK; rw [mem_range] at hK ⊢; omega
+    · intro a ha b hb hab; rw [mem_range] at ha hb; omega
+    · intro K hK; rw [mem_range] at hK
+      exact ⟨N - 1 - K, mem_range.mpr (by omega), by omega⟩
+    · intro K hK; rw [mem_range] at hK; rw [show N - 1 - (N - 1 - K) = K by omega]
   rw [hswap]
   refine Finset.sum_congr rfl fun K hK => ?_
-  rw [Finset.mem_range] at hK
+  rw [mem_range] at hK
   rw [h1X_coeff, htrunc R K hK]
 
 -- ============================================================
@@ -1750,134 +1750,134 @@ private lemma row_sub_one_eq_sum_B {R N : ℕ} (hR : 1 ≤ R) (hN : 1 ≤ N) :
 -- ============================================================
 
 private lemma prod_Icc_shift_split (p q t : ℕ) (hp : 1 ≤ p) (f : ℕ → ℕ) :
-    ∏ j ∈ Finset.Icc 1 (q * p + t), f j =
-      (∏ i ∈ Finset.Icc 1 q, f (i * p)) *
-      (∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), f (u * p + s)) *
-      (∏ s ∈ Finset.Icc 1 t, f (q * p + s)) := by
+    ∏ j ∈ Icc 1 (q * p + t), f j =
+      (∏ i ∈ Icc 1 q, f (i * p)) *
+      (∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), f (u * p + s)) *
+      (∏ s ∈ Icc 1 t, f (q * p + s)) := by
   induction t with
   | zero =>
-    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), Finset.prod_empty, mul_one]
+    simp only [add_zero, Finset.Icc_eq_empty (by decide : ¬ 1 ≤ 0), prod_empty, mul_one]
     induction q with
     | zero => simp
     | succ q ih =>
-      have hstep : ∏ j ∈ Finset.Icc 1 ((q + 1) * p), f j =
-          f ((q + 1) * p) * (∏ s ∈ Finset.Icc 1 (p - 1), f (q * p + s)) *
-          ∏ j ∈ Finset.Icc 1 (q * p), f j := by
-        have hrec : ∀ s : ℕ, ∏ j ∈ Finset.Icc 1 (q * p + s), f j =
-            (∏ r ∈ Finset.Icc 1 s, f (q * p + r)) * ∏ j ∈ Finset.Icc 1 (q * p), f j := by
+      have hstep : ∏ j ∈ Icc 1 ((q + 1) * p), f j =
+          f ((q + 1) * p) * (∏ s ∈ Icc 1 (p - 1), f (q * p + s)) *
+          ∏ j ∈ Icc 1 (q * p), f j := by
+        have hrec : ∀ s : ℕ, ∏ j ∈ Icc 1 (q * p + s), f j =
+            (∏ r ∈ Icc 1 s, f (q * p + r)) * ∏ j ∈ Icc 1 (q * p), f j := by
           intro s
           induction s with
           | zero => simp
           | succ s ihs =>
-            rw [show Finset.Icc 1 (q * p + (s + 1)) = insert (q * p + (s + 1)) (Finset.Icc 1 (q * p + s)) by
-                  ext x; simp [Finset.mem_Icc]; omega,
-                Finset.prod_insert (by simp [Finset.mem_Icc]), ihs,
-                show Finset.Icc 1 (s + 1) = insert (s + 1) (Finset.Icc 1 s) by
-                  ext x; simp [Finset.mem_Icc]; omega,
-                Finset.prod_insert (by simp)]
+            rw [show Icc 1 (q * p + (s + 1)) = insert (q * p + (s + 1)) (Icc 1 (q * p + s)) by
+                  ext x; simp [mem_Icc]; omega,
+                prod_insert (by simp [mem_Icc]), ihs,
+                show Icc 1 (s + 1) = insert (s + 1) (Icc 1 s) by
+                  ext x; simp [mem_Icc]; omega,
+                prod_insert (by simp)]
             ring
         have h1 := hrec (p - 1)
         have h2 : (q + 1) * p = (q * p + (p - 1)) + 1 := by rw [Nat.add_mul, one_mul]; omega
-        rw [show Finset.Icc 1 ((q + 1) * p) = insert ((q + 1) * p) (Finset.Icc 1 (q * p + (p - 1))) by
-              ext x; simp [Finset.mem_Icc]; omega,
-            Finset.prod_insert (by simp [Finset.mem_Icc]; omega), h1]
+        rw [show Icc 1 ((q + 1) * p) = insert ((q + 1) * p) (Icc 1 (q * p + (p - 1))) by
+              ext x; simp [mem_Icc]; omega,
+            prod_insert (by simp [mem_Icc]; omega), h1]
         ring
-      rw [hstep, ih, Finset.prod_range_succ,
-        show Finset.Icc 1 (q + 1) = insert (q + 1) (Finset.Icc 1 q) by
-          ext x; simp [Finset.mem_Icc]; omega,
-        Finset.prod_insert (by simp)]
+      rw [hstep, ih, prod_range_succ,
+        show Icc 1 (q + 1) = insert (q + 1) (Icc 1 q) by
+          ext x; simp [mem_Icc]; omega,
+        prod_insert (by simp)]
       ring
   | succ t ih =>
-    rw [show Finset.Icc 1 (q * p + (t + 1)) = insert (q * p + (t + 1)) (Finset.Icc 1 (q * p + t)) by
-          ext x; simp [Finset.mem_Icc]; omega,
-        Finset.prod_insert (by simp [Finset.mem_Icc]), ih,
-        show Finset.Icc 1 (t + 1) = insert (t + 1) (Finset.Icc 1 t) by
-          ext x; simp [Finset.mem_Icc]; omega,
-        Finset.prod_insert (by simp)]
+    rw [show Icc 1 (q * p + (t + 1)) = insert (q * p + (t + 1)) (Icc 1 (q * p + t)) by
+          ext x; simp [mem_Icc]; omega,
+        prod_insert (by simp [mem_Icc]), ih,
+        show Icc 1 (t + 1) = insert (t + 1) (Icc 1 t) by
+          ext x; simp [mem_Icc]; omega,
+        prod_insert (by simp)]
     ring
 
 private lemma choose_add_mul_factorial (A k : ℕ) :
-    Nat.choose (A + k) k * k.factorial = ∏ j ∈ Finset.Icc 1 k, (A + j) := by
+    Nat.choose (A + k) k * k.factorial = ∏ j ∈ Icc 1 k, (A + j) := by
   induction k with
   | zero => simp
   | succ k ih =>
     have h1 := Nat.choose_mul_factorial_mul_factorial (show k + 1 ≤ A + (k + 1) by omega)
     rw [show A + (k + 1) - (k + 1) = A by omega] at h1
-    have h2 : (A + (k + 1)).factorial = (∏ j ∈ Finset.Icc 1 (k + 1), (A + j)) * A.factorial := by
+    have h2 : (A + (k + 1)).factorial = (∏ j ∈ Icc 1 (k + 1), (A + j)) * A.factorial := by
       clear h1 ih
       induction k with
       | zero => simp [Nat.factorial_succ]
       | succ k ihk =>
         rw [show A + (k + 1 + 1) = (A + (k + 1)) + 1 by omega, Nat.factorial_succ, ihk,
-          show Finset.Icc 1 (k + 2) = insert (k + 2) (Finset.Icc 1 (k + 1)) by
-            ext x; simp [Finset.mem_Icc]; omega,
-          Finset.prod_insert (by simp)]
+          show Icc 1 (k + 2) = insert (k + 2) (Icc 1 (k + 1)) by
+            ext x; simp [mem_Icc]; omega,
+          prod_insert (by simp)]
         ring
     apply Nat.mul_right_cancel (Nat.factorial_pos A)
     calc Nat.choose (A + (k + 1)) (k + 1) * (k + 1).factorial * A.factorial
         = (A + (k + 1)).factorial := h1
-      _ = (∏ j ∈ Finset.Icc 1 (k + 1), (A + j)) * A.factorial := h2
+      _ = (∏ j ∈ Icc 1 (k + 1), (A + j)) * A.factorial := h2
 
 private lemma choose_sub_one_mul_factorial (B k : ℕ) (hk : k < B) :
-    Nat.choose (B - 1) k * k.factorial = ∏ j ∈ Finset.Icc 1 k, (B - j) := by
+    Nat.choose (B - 1) k * k.factorial = ∏ j ∈ Icc 1 k, (B - j) := by
   have h1 := Nat.choose_mul_factorial_mul_factorial (show k ≤ B - 1 by omega)
-  have h2 : (B - 1).factorial = (∏ j ∈ Finset.Icc 1 k, (B - j)) * (B - 1 - k).factorial := by
+  have h2 : (B - 1).factorial = (∏ j ∈ Icc 1 k, (B - j)) * (B - 1 - k).factorial := by
     clear h1
     induction k with
     | zero => simp
     | succ k ihk =>
       have hih := ihk (by omega)
       rw [show B - 1 - k = (B - 1 - (k + 1)) + 1 by omega, Nat.factorial_succ] at hih
-      rw [show Finset.Icc 1 (k + 1) = insert (k + 1) (Finset.Icc 1 k) by
-            ext x; simp [Finset.mem_Icc]; omega,
-          Finset.prod_insert (by simp), show B - (k + 1) = B - 1 - (k + 1) + 1 by omega]
+      rw [show Icc 1 (k + 1) = insert (k + 1) (Icc 1 k) by
+            ext x; simp [mem_Icc]; omega,
+          prod_insert (by simp), show B - (k + 1) = B - 1 - (k + 1) + 1 by omega]
       linarith
   apply Nat.mul_right_cancel (Nat.factorial_pos (B - 1 - k))
   calc Nat.choose (B - 1) k * k.factorial * (B - 1 - k).factorial
       = (B - 1).factorial := h1
-    _ = (∏ j ∈ Finset.Icc 1 k, (B - j)) * (B - 1 - k).factorial := h2
+    _ = (∏ j ∈ Icc 1 k, (B - j)) * (B - 1 - k).factorial := h2
 
-private lemma choose_add_mod_pe {p e A A' q t : ℕ} (hp : p.Prime) (he : 1 ≤ e)
+private lemma choose_add_mod_pe {p e A A' q t : ℕ} (hp : p.Prime)
     (hA : A = A' * p) (hAp : p ^ e ∣ A) (ht : t < p) :
     (Nat.choose (A + q * p + t) (q * p + t) : ZMod (p ^ e)) =
       (Nat.choose (A' + q) q : ZMod (p ^ e)) := by
   have hnat : Nat.choose (A + (q * p + t)) (q * p + t) *
-        ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (u * p + s)) *
-         (∏ s ∈ Finset.Icc 1 t, (q * p + s))) =
+        ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (u * p + s)) *
+         (∏ s ∈ Icc 1 t, (q * p + s))) =
       Nat.choose (A' + q) q *
-        ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (A + (u * p + s))) *
-         (∏ s ∈ Finset.Icc 1 t, (A + (q * p + s)))) := by
+        ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (A + (u * p + s))) *
+         (∏ s ∈ Icc 1 t, (A + (q * p + s)))) := by
     apply Nat.mul_left_cancel (mul_pos (pow_pos hp.pos q) (Nat.factorial_pos q))
     have h1 := choose_add_mul_factorial A (q * p + t)
     have h2 := factorial_split_nat p hp.one_le q t
     have h3 := prod_Icc_shift_split p q t hp.one_le (fun j => A + j)
-    have h4 : ∏ i ∈ Finset.Icc 1 q, (A + i * p) = p ^ q * (Nat.choose (A' + q) q * q.factorial) := by
-      have hpq : p ^ q = ∏ _i ∈ Finset.Icc 1 q, p := by
-        rw [Finset.prod_const, Nat.card_Icc]; congr 1
-      rw [choose_add_mul_factorial A' q, hpq, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun i _ => by rw [hA]; ring
+    have h4 : ∏ i ∈ Icc 1 q, (A + i * p) = p ^ q * (Nat.choose (A' + q) q * q.factorial) := by
+      have hpq : p ^ q = ∏ _i ∈ Icc 1 q, p := by
+        rw [prod_const, Nat.card_Icc]; congr 1
+      rw [choose_add_mul_factorial A' q, hpq, ← prod_mul_distrib]
+      refine prod_congr rfl fun i _ => by rw [hA]; ring
     calc p ^ q * q.factorial * (Nat.choose (A + (q * p + t)) (q * p + t) *
-            ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (u * p + s)) *
-             (∏ s ∈ Finset.Icc 1 t, (q * p + s))))
+            ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (u * p + s)) *
+             (∏ s ∈ Icc 1 t, (q * p + s))))
         = Nat.choose (A + (q * p + t)) (q * p + t) * (q * p + t).factorial := by rw [h2]; ring
-      _ = ∏ j ∈ Finset.Icc 1 (q * p + t), (A + j) := h1
-      _ = (∏ i ∈ Finset.Icc 1 q, (A + i * p)) *
-            (∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (A + (u * p + s))) *
-            (∏ s ∈ Finset.Icc 1 t, (A + (q * p + s))) := h3
+      _ = ∏ j ∈ Icc 1 (q * p + t), (A + j) := h1
+      _ = (∏ i ∈ Icc 1 q, (A + i * p)) *
+            (∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (A + (u * p + s))) *
+            (∏ s ∈ Icc 1 t, (A + (q * p + s))) := h3
       _ = p ^ q * q.factorial * (Nat.choose (A' + q) q *
-            ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (A + (u * p + s))) *
-             (∏ s ∈ Finset.Icc 1 t, (A + (q * p + s))))) := by rw [h4]; ring
-  set U := (∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (u * p + s)) *
-    (∏ s ∈ Finset.Icc 1 t, (q * p + s))
+            ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (A + (u * p + s))) *
+             (∏ s ∈ Icc 1 t, (A + (q * p + s))))) := by rw [h4]; ring
+  set U := (∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (u * p + s)) *
+    (∏ s ∈ Icc 1 t, (q * p + s))
   have hU_cop : Nat.Coprime U (p ^ e) := by
     refine (Nat.Coprime.mul_left ?_ ?_).pow_right e
     · refine Nat.Coprime.prod_left fun u _ => Nat.Coprime.prod_left fun s hs => ?_
-      rw [Finset.mem_Icc] at hs
+      rw [mem_Icc] at hs
       rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
       intro hd; have : p ∣ s := (Nat.dvd_add_right (dvd_mul_left p u)).mp hd
       have := Nat.le_of_dvd (by omega) this; omega
     · refine Nat.Coprime.prod_left fun s hs => ?_
-      rw [Finset.mem_Icc] at hs
+      rw [mem_Icc] at hs
       rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
       intro hd; have : p ∣ s := (Nat.dvd_add_right (dvd_mul_left p q)).mp hd
       have := Nat.le_of_dvd (by omega) this; omega
@@ -1888,7 +1888,7 @@ private lemma choose_add_mod_pe {p e A A' q t : ℕ} (hp : p.Prime) (he : 1 ≤ 
   rw [add_assoc]
   exact hU_unit.mul_right_cancel (by simpa [U, Nat.cast_mul, Nat.cast_prod] using hcast)
 
-private lemma choose_sub_one_mod_pe {p e B B' q t : ℕ} (hp : p.Prime) (he : 1 ≤ e)
+private lemma choose_sub_one_mod_pe {p e B B' q t : ℕ} (hp : p.Prime)
     (hB : B = B' * p) (hBp : p ^ e ∣ B) (ht : t < p) (hqt : q * p + t < B) :
     (Nat.choose (B - 1) (q * p + t) : ZMod (p ^ e)) =
       (-1 : ZMod (p ^ e)) ^ (q * (p - 1) + t) * (Nat.choose (B' - 1) q : ZMod (p ^ e)) := by
@@ -1896,42 +1896,42 @@ private lemma choose_sub_one_mod_pe {p e B B' q t : ℕ} (hp : p.Prime) (he : 1 
     have : q * p < B' * p := by omega
     exact Nat.lt_of_mul_lt_mul_right this
   have hnat : Nat.choose (B - 1) (q * p + t) *
-        ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (u * p + s)) *
-         (∏ s ∈ Finset.Icc 1 t, (q * p + s))) =
+        ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (u * p + s)) *
+         (∏ s ∈ Icc 1 t, (q * p + s))) =
       Nat.choose (B' - 1) q *
-        ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (B - (u * p + s))) *
-         (∏ s ∈ Finset.Icc 1 t, (B - (q * p + s)))) := by
+        ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (B - (u * p + s))) *
+         (∏ s ∈ Icc 1 t, (B - (q * p + s)))) := by
     apply Nat.mul_left_cancel (mul_pos (pow_pos hp.pos q) (Nat.factorial_pos q))
     have h1 := choose_sub_one_mul_factorial B (q * p + t) hqt
     have h2 := factorial_split_nat p hp.one_le q t
     have h3 := prod_Icc_shift_split p q t hp.one_le (fun j => B - j)
-    have h4 : ∏ i ∈ Finset.Icc 1 q, (B - i * p) = p ^ q * (Nat.choose (B' - 1) q * q.factorial) := by
-      have hpq : p ^ q = ∏ _i ∈ Finset.Icc 1 q, p := by
-        rw [Finset.prod_const, Nat.card_Icc]; congr 1
-      rw [choose_sub_one_mul_factorial B' q hqB', hpq, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun i _ => by rw [hB, ← Nat.sub_mul]; ring
+    have h4 : ∏ i ∈ Icc 1 q, (B - i * p) = p ^ q * (Nat.choose (B' - 1) q * q.factorial) := by
+      have hpq : p ^ q = ∏ _i ∈ Icc 1 q, p := by
+        rw [prod_const, Nat.card_Icc]; congr 1
+      rw [choose_sub_one_mul_factorial B' q hqB', hpq, ← prod_mul_distrib]
+      refine prod_congr rfl fun i _ => by rw [hB, ← Nat.sub_mul]; ring
     calc p ^ q * q.factorial * (Nat.choose (B - 1) (q * p + t) *
-            ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (u * p + s)) *
-             (∏ s ∈ Finset.Icc 1 t, (q * p + s))))
+            ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (u * p + s)) *
+             (∏ s ∈ Icc 1 t, (q * p + s))))
         = Nat.choose (B - 1) (q * p + t) * (q * p + t).factorial := by rw [h2]; ring
-      _ = ∏ j ∈ Finset.Icc 1 (q * p + t), (B - j) := h1
-      _ = (∏ i ∈ Finset.Icc 1 q, (B - i * p)) *
-            (∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (B - (u * p + s))) *
-            (∏ s ∈ Finset.Icc 1 t, (B - (q * p + s))) := h3
+      _ = ∏ j ∈ Icc 1 (q * p + t), (B - j) := h1
+      _ = (∏ i ∈ Icc 1 q, (B - i * p)) *
+            (∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (B - (u * p + s))) *
+            (∏ s ∈ Icc 1 t, (B - (q * p + s))) := h3
       _ = p ^ q * q.factorial * (Nat.choose (B' - 1) q *
-            ((∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (B - (u * p + s))) *
-             (∏ s ∈ Finset.Icc 1 t, (B - (q * p + s))))) := by rw [h4]; ring
-  set U := (∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), (u * p + s)) *
-    (∏ s ∈ Finset.Icc 1 t, (q * p + s))
+            ((∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (B - (u * p + s))) *
+             (∏ s ∈ Icc 1 t, (B - (q * p + s))))) := by rw [h4]; ring
+  set U := (∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), (u * p + s)) *
+    (∏ s ∈ Icc 1 t, (q * p + s))
   have hU_cop : Nat.Coprime U (p ^ e) := by
     refine (Nat.Coprime.mul_left ?_ ?_).pow_right e
     · refine Nat.Coprime.prod_left fun u _ => Nat.Coprime.prod_left fun s hs => ?_
-      rw [Finset.mem_Icc] at hs
+      rw [mem_Icc] at hs
       rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
       intro hd; have : p ∣ s := (Nat.dvd_add_right (dvd_mul_left p u)).mp hd
       have := Nat.le_of_dvd (by omega) this; omega
     · refine Nat.Coprime.prod_left fun s hs => ?_
-      rw [Finset.mem_Icc] at hs
+      rw [mem_Icc] at hs
       rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
       intro hd; have : p ∣ s := (Nat.dvd_add_right (dvd_mul_left p q)).mp hd
       have := Nat.le_of_dvd (by omega) this; omega
@@ -1939,44 +1939,44 @@ private lemma choose_sub_one_mod_pe {p e B B' q t : ℕ} (hp : p.Prime) (he : 1 
   have hB0 : (B : ZMod (p ^ e)) = 0 := (ZMod.natCast_eq_zero_iff B (p ^ e)).mpr hBp
   have hcast := congrArg (fun n : ℕ => (n : ZMod (p ^ e))) hnat
   simp only [Nat.cast_mul, Nat.cast_prod] at hcast
-  have hneg1 : (∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), ((B - (u * p + s) : ℕ) : ZMod (p ^ e))) =
+  have hneg1 : (∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), ((B - (u * p + s) : ℕ) : ZMod (p ^ e))) =
       (-1 : ZMod (p ^ e)) ^ (q * (p - 1)) *
-      (∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), ((u * p + s : ℕ) : ZMod (p ^ e))) := by
-    have hinner : ∀ u ∈ Finset.range q,
-        (∏ s ∈ Finset.Icc 1 (p - 1), ((B - (u * p + s) : ℕ) : ZMod (p ^ e))) =
-        (-1 : ZMod (p ^ e)) ^ (p - 1) * ∏ s ∈ Finset.Icc 1 (p - 1), ((u * p + s : ℕ) : ZMod (p ^ e)) := by
+      (∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), ((u * p + s : ℕ) : ZMod (p ^ e))) := by
+    have hinner : ∀ u ∈ range q,
+        (∏ s ∈ Icc 1 (p - 1), ((B - (u * p + s) : ℕ) : ZMod (p ^ e))) =
+        (-1 : ZMod (p ^ e)) ^ (p - 1) * ∏ s ∈ Icc 1 (p - 1), ((u * p + s : ℕ) : ZMod (p ^ e)) := by
       intro u hu
-      rw [Finset.mem_range] at hu
-      have hterm : ∀ s ∈ Finset.Icc 1 (p - 1),
+      rw [mem_range] at hu
+      have hterm : ∀ s ∈ Icc 1 (p - 1),
           ((B - (u * p + s) : ℕ) : ZMod (p ^ e)) = (-1 : ZMod (p ^ e)) * ((u * p + s : ℕ) : ZMod (p ^ e)) := by
         intro s hs
-        rw [Finset.mem_Icc] at hs
+        rw [mem_Icc] at hs
         have hlt : u * p + s ≤ B := by
           have h1 : u * p + s < (u + 1) * p := by rw [Nat.add_mul, one_mul]; omega
           have h2 : (u + 1) * p ≤ q * p := Nat.mul_le_mul_right p (by omega)
           omega
         rw [Nat.cast_sub hlt, hB0, zero_sub, neg_one_mul]
-      rw [Finset.prod_congr rfl hterm, Finset.prod_mul_distrib, Finset.prod_const, Nat.card_Icc,
+      rw [prod_congr rfl hterm, prod_mul_distrib, prod_const, Nat.card_Icc,
         show p - 1 + 1 - 1 = p - 1 by have := hp.two_le; omega]
-    rw [Finset.prod_congr rfl hinner, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range,
+    rw [prod_congr rfl hinner, prod_mul_distrib, prod_const, card_range,
       ← pow_mul, mul_comm (p - 1) q]
-  have hneg2 : (∏ s ∈ Finset.Icc 1 t, ((B - (q * p + s) : ℕ) : ZMod (p ^ e))) =
-      (-1 : ZMod (p ^ e)) ^ t * ∏ s ∈ Finset.Icc 1 t, ((q * p + s : ℕ) : ZMod (p ^ e)) := by
-    have hterm : ∀ s ∈ Finset.Icc 1 t,
+  have hneg2 : (∏ s ∈ Icc 1 t, ((B - (q * p + s) : ℕ) : ZMod (p ^ e))) =
+      (-1 : ZMod (p ^ e)) ^ t * ∏ s ∈ Icc 1 t, ((q * p + s : ℕ) : ZMod (p ^ e)) := by
+    have hterm : ∀ s ∈ Icc 1 t,
         ((B - (q * p + s) : ℕ) : ZMod (p ^ e)) = (-1 : ZMod (p ^ e)) * ((q * p + s : ℕ) : ZMod (p ^ e)) := by
       intro s hs
-      rw [Finset.mem_Icc] at hs
+      rw [mem_Icc] at hs
       rw [Nat.cast_sub (by omega), hB0, zero_sub, neg_one_mul]
-    rw [Finset.prod_congr rfl hterm, Finset.prod_mul_distrib, Finset.prod_const, Nat.card_Icc,
+    rw [prod_congr rfl hterm, prod_mul_distrib, prod_const, Nat.card_Icc,
       show t + 1 - 1 = t by omega]
   rw [hneg1, hneg2] at hcast
   apply hU_unit.mul_right_cancel
   calc (Nat.choose (B - 1) (q * p + t) : ZMod (p ^ e)) * (U : ZMod (p ^ e))
       = (Nat.choose (B' - 1) q : ZMod (p ^ e)) *
           (((-1 : ZMod (p ^ e)) ^ (q * (p - 1)) *
-            ∏ u ∈ Finset.range q, ∏ s ∈ Finset.Icc 1 (p - 1), ((u * p + s : ℕ) : ZMod (p ^ e))) *
+            ∏ u ∈ range q, ∏ s ∈ Icc 1 (p - 1), ((u * p + s : ℕ) : ZMod (p ^ e))) *
            ((-1 : ZMod (p ^ e)) ^ t *
-            ∏ s ∈ Finset.Icc 1 t, ((q * p + s : ℕ) : ZMod (p ^ e)))) := by
+            ∏ s ∈ Icc 1 t, ((q * p + s : ℕ) : ZMod (p ^ e)))) := by
           simpa [U, Nat.cast_mul, Nat.cast_prod] using hcast
     _ = (-1 : ZMod (p ^ e)) ^ (q * (p - 1) + t) * (Nat.choose (B' - 1) q : ZMod (p ^ e)) * (U : ZMod (p ^ e)) := by
           rw [pow_add]; simp only [U, Nat.cast_mul, Nat.cast_prod]; ring
@@ -1985,23 +1985,23 @@ private lemma choose_sub_one_mod_pe {p e B B' q t : ℕ} (hp : p.Prime) (he : 1 
 -- Section 3: Power sums mod p & Unified Moment Congruences
 -- ============================================================
 
-private lemma sum_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤ k) (hnd : ¬ (p - 1) ∣ k) :
-    ∑ t ∈ Finset.Icc 1 (p - 1), (t : ZMod p) ^ k = 0 := by
+private lemma sum_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hnd : ¬ (p - 1) ∣ k) :
+    ∑ t ∈ Icc 1 (p - 1), (t : ZMod p) ^ k = 0 := by
   have : Fact p.Prime := ⟨hp⟩
-  have hfull : ∑ t ∈ Finset.Icc 1 (p - 1), (t : ZMod p) ^ k = ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k := by
+  have hfull : ∑ t ∈ Icc 1 (p - 1), (t : ZMod p) ^ k = ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k := by
     refine Finset.sum_bij (fun t ht => Units.mk0 (t : ZMod p) ?_) ?_ ?_ ?_ ?_
-    · rw [Finset.mem_Icc] at ht
+    · rw [mem_Icc] at ht
       intro h0
       have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff t p).mp h0); omega
-    · intro _ _; exact Finset.mem_univ _
+    · intro _ _; exact mem_univ _
     · intro a ha b hb hab
-      rw [Finset.mem_Icc] at ha hb
+      rw [mem_Icc] at ha hb
       have h1 : (a : ZMod p) = (b : ZMod p) := congrArg Units.val hab
       have h2 := congrArg ZMod.val h1
       rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h2
       exact h2
     · intro u _
-      refine ⟨(u : ZMod p).val, Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
+      refine ⟨(u : ZMod p).val, mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
       · by_contra h0
         have hv : (u : ZMod p).val = 0 := by omega
         exact u.ne_zero (by rw [← ZMod.natCast_zmod_val (u : ZMod p), hv, Nat.cast_zero])
@@ -2020,7 +2020,7 @@ private lemma sum_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤ k) 
     exact hnd hdvd
   have hshift : (g : ZMod p) ^ k * ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k =
       ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k := by
-    rw [Finset.mul_sum]
+    rw [mul_sum]
     calc ∑ u : (ZMod p)ˣ, (g : ZMod p) ^ k * (u : ZMod p) ^ k
         = ∑ u : (ZMod p)ˣ, (((g * u : (ZMod p)ˣ) : ZMod p)) ^ k := by
             refine Finset.sum_congr rfl fun u _ => by rw [Units.val_mul, mul_pow]
@@ -2030,31 +2030,31 @@ private lemma sum_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤ k) 
     linear_combination hshift
   exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hgk_ne)
 
-private lemma sum_range_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤ k) (hnd : ¬ (p - 1) ∣ k) :
-    ∑ t ∈ Finset.range p, (t : ZMod p) ^ k = 0 := by
-  have hsplit : Finset.range p = insert 0 (Finset.Icc 1 (p - 1)) := by
-    ext x; simp [Finset.mem_range, Finset.mem_Icc]; have := hp.two_le; omega
-  rw [hsplit, Finset.sum_insert (by simp), Nat.cast_zero, zero_pow (by omega), zero_add]
-  exact sum_pow_zmod_p_eq_zero hp hk1 hnd
+private lemma sum_range_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hnd : ¬ (p - 1) ∣ k) :
+    ∑ t ∈ range p, (t : ZMod p) ^ k = 0 := by
+  have hsplit : range p = insert 0 (Icc 1 (p - 1)) := by
+    ext x; simp [mem_range, mem_Icc]; have := hp.two_le; omega
+  rw [hsplit, Finset.sum_insert (by simp), Nat.cast_zero, zero_pow (by rintro rfl; exact hnd (dvd_zero (p - 1))), zero_add]
+  exact sum_pow_zmod_p_eq_zero hp hnd
 
-private lemma sum_inv_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤ k) (hnd : ¬ (p - 1) ∣ k) :
-    ∑ t ∈ Finset.Icc 1 (p - 1), ((t : ZMod p)⁻¹) ^ k = 0 := by
+private lemma sum_inv_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hnd : ¬ (p - 1) ∣ k) :
+    ∑ t ∈ Icc 1 (p - 1), ((t : ZMod p)⁻¹) ^ k = 0 := by
   have : Fact p.Prime := ⟨hp⟩
-  have hinv : ∑ t ∈ Finset.Icc 1 (p - 1), ((t : ZMod p)⁻¹) ^ k =
+  have hinv : ∑ t ∈ Icc 1 (p - 1), ((t : ZMod p)⁻¹) ^ k =
       ∑ u : (ZMod p)ˣ, ((u⁻¹ : (ZMod p)ˣ) : ZMod p) ^ k := by
     refine Finset.sum_bij (fun t ht => Units.mk0 (t : ZMod p) ?_) ?_ ?_ ?_ ?_
-    · rw [Finset.mem_Icc] at ht
+    · rw [mem_Icc] at ht
       intro h0
       have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff t p).mp h0); omega
-    · intro _ _; exact Finset.mem_univ _
+    · intro _ _; exact mem_univ _
     · intro a ha b hb hab
-      rw [Finset.mem_Icc] at ha hb
+      rw [mem_Icc] at ha hb
       have h1 : (a : ZMod p) = (b : ZMod p) := congrArg Units.val hab
       have h2 := congrArg ZMod.val h1
       rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h2
       exact h2
     · intro u _
-      refine ⟨(u : ZMod p).val, Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
+      refine ⟨(u : ZMod p).val, mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
       · by_contra h0
         have hv : (u : ZMod p).val = 0 := by omega
         exact u.ne_zero (by rw [← ZMod.natCast_zmod_val (u : ZMod p), hv, Nat.cast_zero])
@@ -2064,21 +2064,21 @@ private lemma sum_inv_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤
   rw [hinv, Fintype.sum_equiv (Equiv.inv (ZMod p)ˣ)
     (fun u => ((u⁻¹ : (ZMod p)ˣ) : ZMod p) ^ k) (fun u => (u : ZMod p) ^ k)
     (fun _ => rfl)]
-  have hfwd : ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k = ∑ t ∈ Finset.Icc 1 (p - 1), (t : ZMod p) ^ k := by
+  have hfwd : ∑ u : (ZMod p)ˣ, (u : ZMod p) ^ k = ∑ t ∈ Icc 1 (p - 1), (t : ZMod p) ^ k := by
     symm
     refine Finset.sum_bij (fun t ht => Units.mk0 (t : ZMod p) ?_) ?_ ?_ ?_ ?_
-    · rw [Finset.mem_Icc] at ht
+    · rw [mem_Icc] at ht
       intro h0
       have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff t p).mp h0); omega
-    · intro _ _; exact Finset.mem_univ _
+    · intro _ _; exact mem_univ _
     · intro a ha b hb hab
-      rw [Finset.mem_Icc] at ha hb
+      rw [mem_Icc] at ha hb
       have h1 : (a : ZMod p) = (b : ZMod p) := congrArg Units.val hab
       have h2 := congrArg ZMod.val h1
       rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h2
       exact h2
     · intro u _
-      refine ⟨(u : ZMod p).val, Finset.mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
+      refine ⟨(u : ZMod p).val, mem_Icc.mpr ⟨?_, ?_⟩, ?_⟩
       · by_contra h0
         have hv : (u : ZMod p).val = 0 := by omega
         exact u.ne_zero (by rw [← ZMod.natCast_zmod_val (u : ZMod p), hv, Nat.cast_zero])
@@ -2086,7 +2086,7 @@ private lemma sum_inv_pow_zmod_p_eq_zero {p k : ℕ} (hp : p.Prime) (hk1 : 1 ≤
       · exact Units.ext (ZMod.natCast_zmod_val (u : ZMod p))
     · intro _ _; rfl
   rw [hfwd]
-  exact sum_pow_zmod_p_eq_zero hp hk1 hnd
+  exact sum_pow_zmod_p_eq_zero hp hnd
 
 -- Generic moment congruence for both row_A and row_B!
 private lemma moment_cong_generic {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
@@ -2096,9 +2096,9 @@ private lemma moment_cong_generic {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
       ∀ q' < M / p, ∀ t < p,
         (F A B M (q' * p + t) : ZMod (p ^ e)) = (F (A / p) (B / p) (M / p) q' : ZMod (p ^ e))) :
     ∀ (e A B M : ℕ), P A B M → p ^ e ∣ A → p ^ e ∣ B → p ^ e ∣ M →
-      (∀ d : ℕ, ((p : ℤ) ^ (e - d)) ∣ ∑ q ∈ Finset.range M, (q : ℤ) ^ d * F A B M q) ∧
+      (∀ d : ℕ, ((p : ℤ) ^ (e - d)) ∣ ∑ q ∈ range M, (q : ℤ) ^ d * F A B M q) ∧
       (∀ d : ℕ, 1 ≤ d → ¬ (p - 1) ∣ d →
-        ((p : ℤ) ^ (e + 1 - d)) ∣ ∑ q ∈ Finset.range M, (q : ℤ) ^ d * F A B M q) := by
+        ((p : ℤ) ^ (e + 1 - d)) ∣ ∑ q ∈ range M, (q : ℤ) ^ d * F A B M q) := by
   intro e
   induction e with
   | zero =>
@@ -2138,29 +2138,29 @@ private lemma moment_cong_generic {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
         _ = p ^ e * k * p := by rw [pow_succ]; ring
     obtain ⟨ihA, ihB⟩ := ih A' B' M' (hP_step A B M hP hA1 hB1 hM1) hAe hBe hMe
     have hsum_mod : ∀ d : ℕ,
-        ((∑ q ∈ Finset.range M, (q : ℤ) ^ d * F A B M q : ℤ) : ZMod (p ^ (e + 1))) =
-        ∑ j ∈ Finset.range (d + 1),
+        ((∑ q ∈ range M, (q : ℤ) ^ d * F A B M q : ℤ) : ZMod (p ^ (e + 1))) =
+        ∑ j ∈ range (d + 1),
           ((Nat.choose d j : ℤ) : ZMod (p ^ (e + 1))) * ((p : ℤ) : ZMod (p ^ (e + 1))) ^ j *
-          ((∑ t ∈ Finset.range p, (t : ℤ) ^ (d - j) : ℤ) : ZMod (p ^ (e + 1))) *
-          ((∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q' : ℤ) : ZMod (p ^ (e + 1))) := by
+          ((∑ t ∈ range p, (t : ℤ) ^ (d - j) : ℤ) : ZMod (p ^ (e + 1))) *
+          ((∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q' : ℤ) : ZMod (p ^ (e + 1))) := by
       intro d
       -- Reindex q ∈ range (M' * p) as q' * p + t
-      have hreindex : ∑ q ∈ Finset.range M, ((q : ℤ) ^ d * F A B M q : ZMod (p ^ (e + 1))) =
-          ∑ q' ∈ Finset.range M', ∑ t ∈ Finset.range p,
+      have hreindex : ∑ q ∈ range M, ((q : ℤ) ^ d * F A B M q : ZMod (p ^ (e + 1))) =
+          ∑ q' ∈ range M', ∑ t ∈ range p,
             (((q' * p + t : ℕ) : ℤ) ^ d * F A B M (q' * p + t) : ZMod (p ^ (e + 1))) := by
         rw [← Finset.sum_product']
         refine Finset.sum_bij (fun q _ => (q / p, q % p)) ?_ ?_ ?_ ?_
         · intro q hq
-          rw [Finset.mem_range] at hq
-          refine Finset.mem_product.mpr ⟨Finset.mem_range.mpr ?_, Finset.mem_range.mpr (Nat.mod_lt q hp.pos)⟩
+          rw [mem_range] at hq
+          refine mem_product.mpr ⟨mem_range.mpr ?_, mem_range.mpr (Nat.mod_lt q hp.pos)⟩
           exact Nat.div_lt_of_lt_mul (by rw [mul_comm, hM_eq]; exact hq)
         · intro a _ b _ hab
           have h1 : a / p = b / p := congrArg Prod.fst hab
           have h2 : a % p = b % p := congrArg Prod.snd hab
           rw [← Nat.div_add_mod a p, ← Nat.div_add_mod b p, h1, h2]
         · intro ⟨q', t⟩ hqt
-          rw [Finset.mem_product, Finset.mem_range, Finset.mem_range] at hqt
-          refine ⟨q' * p + t, Finset.mem_range.mpr ?_, ?_⟩
+          rw [mem_product, mem_range, mem_range] at hqt
+          refine ⟨q' * p + t, mem_range.mpr ?_, ?_⟩
           · have : (q' + 1) * p ≤ M' * p := Nat.mul_le_mul_right p (by omega)
             rw [Nat.add_mul, one_mul] at this
             omega
@@ -2176,17 +2176,17 @@ private lemma moment_cong_generic {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
       rw [Int.cast_sum]
       simp only [Int.cast_mul, Int.cast_pow]
       rw [hreindex]
-      have hinner : ∀ q' ∈ Finset.range M', ∀ t ∈ Finset.range p,
+      have hinner : ∀ q' ∈ range M', ∀ t ∈ range p,
           (((q' * p + t : ℕ) : ℤ) ^ d * F A B M (q' * p + t) : ZMod (p ^ (e + 1))) =
-          ∑ j ∈ Finset.range (d + 1),
+          ∑ j ∈ range (d + 1),
             ((Nat.choose d j : ℤ) : ZMod (p ^ (e + 1))) * ((p : ℤ) : ZMod (p ^ (e + 1))) ^ j *
             ((t : ℤ) : ZMod (p ^ (e + 1))) ^ (d - j) *
             (((q' : ℤ) : ZMod (p ^ (e + 1))) ^ j * (F A' B' M' q' : ZMod (p ^ (e + 1)))) := by
         intro q' hq' t ht
-        rw [Finset.mem_range] at hq' ht
+        rw [mem_range] at hq' ht
         rw [hF_step (e + 1) A B M (Nat.succ_pos e) hP hA hB hM q' hq' t ht]
         have hpow : (((q' * p + t : ℕ) : ℤ) : ZMod (p ^ (e + 1))) ^ d =
-            ∑ j ∈ Finset.range (d + 1),
+            ∑ j ∈ range (d + 1),
               ((Nat.choose d j : ℤ) : ZMod (p ^ (e + 1))) * ((p : ℤ) : ZMod (p ^ (e + 1))) ^ j *
               ((t : ℤ) : ZMod (p ^ (e + 1))) ^ (d - j) * ((q' : ℤ) : ZMod (p ^ (e + 1))) ^ j := by
           have : (((q' * p + t : ℕ) : ℤ) : ZMod (p ^ (e + 1))) =
@@ -2194,39 +2194,39 @@ private lemma moment_cong_generic {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
               ((t : ℤ) : ZMod (p ^ (e + 1))) := by push_cast; rfl
           rw [this, add_pow]
           refine Finset.sum_congr rfl fun j _ => by rw [mul_pow]; push_cast; ring
-        rw [hpow, Finset.sum_mul]
+        rw [hpow, sum_mul]
         refine Finset.sum_congr rfl fun j _ => by ring
-      calc ∑ q' ∈ Finset.range M', ∑ t ∈ Finset.range p,
+      calc ∑ q' ∈ range M', ∑ t ∈ range p,
               (((q' * p + t : ℕ) : ℤ) ^ d * F A B M (q' * p + t) : ZMod (p ^ (e + 1)))
-          = ∑ q' ∈ Finset.range M', ∑ t ∈ Finset.range p, ∑ j ∈ Finset.range (d + 1),
+          = ∑ q' ∈ range M', ∑ t ∈ range p, ∑ j ∈ range (d + 1),
               ((Nat.choose d j : ℤ) : ZMod (p ^ (e + 1))) * ((p : ℤ) : ZMod (p ^ (e + 1))) ^ j *
               ((t : ℤ) : ZMod (p ^ (e + 1))) ^ (d - j) *
               (((q' : ℤ) : ZMod (p ^ (e + 1))) ^ j * (F A' B' M' q' : ZMod (p ^ (e + 1)))) := by
             refine Finset.sum_congr rfl fun q' hq' => Finset.sum_congr rfl fun t ht => hinner q' hq' t ht
-        _ = ∑ q' ∈ Finset.range M', ∑ j ∈ Finset.range (d + 1), ∑ t ∈ Finset.range p,
+        _ = ∑ q' ∈ range M', ∑ j ∈ range (d + 1), ∑ t ∈ range p,
               ((Nat.choose d j : ℤ) : ZMod (p ^ (e + 1))) * ((p : ℤ) : ZMod (p ^ (e + 1))) ^ j *
               ((t : ℤ) : ZMod (p ^ (e + 1))) ^ (d - j) *
               (((q' : ℤ) : ZMod (p ^ (e + 1))) ^ j * (F A' B' M' q' : ZMod (p ^ (e + 1)))) := by
             refine Finset.sum_congr rfl fun q' _ => Finset.sum_comm
-        _ = ∑ j ∈ Finset.range (d + 1), ∑ q' ∈ Finset.range M', ∑ t ∈ Finset.range p,
+        _ = ∑ j ∈ range (d + 1), ∑ q' ∈ range M', ∑ t ∈ range p,
               ((Nat.choose d j : ℤ) : ZMod (p ^ (e + 1))) * ((p : ℤ) : ZMod (p ^ (e + 1))) ^ j *
               ((t : ℤ) : ZMod (p ^ (e + 1))) ^ (d - j) *
               (((q' : ℤ) : ZMod (p ^ (e + 1))) ^ j * (F A' B' M' q' : ZMod (p ^ (e + 1)))) := Finset.sum_comm
         _ = _ := by
             refine Finset.sum_congr rfl fun j _ => ?_
-            simp only [Int.cast_sum, Int.cast_mul, Int.cast_pow, Finset.mul_sum, Finset.sum_mul]
+            simp only [Int.cast_sum, Int.cast_mul, Int.cast_pow, mul_sum, sum_mul]
     -- Lift congruence mod p^(e+1) to divisibility by p^k for any k ≤ e + 1
     have hlift : ∀ (d k : ℕ), k ≤ e + 1 →
-        (∀ j ∈ Finset.range (d + 1),
+        (∀ j ∈ range (d + 1),
           ((p : ℤ) ^ k) ∣ (Nat.choose d j : ℤ) * (p : ℤ) ^ j *
-            (∑ t ∈ Finset.range p, (t : ℤ) ^ (d - j)) *
-            (∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q')) →
-        ((p : ℤ) ^ k) ∣ ∑ q ∈ Finset.range M, (q : ℤ) ^ d * F A B M q := by
+            (∑ t ∈ range p, (t : ℤ) ^ (d - j)) *
+            (∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q')) →
+        ((p : ℤ) ^ k) ∣ ∑ q ∈ range M, (q : ℤ) ^ d * F A B M q := by
       intro d k hk hterms
       have hsum_dvd : ((p : ℤ) ^ k) ∣
-          ∑ j ∈ Finset.range (d + 1), (Nat.choose d j : ℤ) * (p : ℤ) ^ j *
-            (∑ t ∈ Finset.range p, (t : ℤ) ^ (d - j)) *
-            (∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q') := Finset.dvd_sum hterms
+          ∑ j ∈ range (d + 1), (Nat.choose d j : ℤ) * (p : ℤ) ^ j *
+            (∑ t ∈ range p, (t : ℤ) ^ (d - j)) *
+            (∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q') := dvd_sum hterms
       have hcast_eq := congrArg (ZMod.castHom (pow_dvd_pow p hk) (ZMod (p ^ k))) (hsum_mod d)
       simp only [map_intCast, map_sum, map_mul, map_pow] at hcast_eq
       rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
@@ -2236,62 +2236,62 @@ private lemma moment_cong_generic {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
       refine Eq.trans ?_ h0
       refine Finset.sum_congr rfl fun j _ => ?_
       simp only [Int.cast_mul, Int.cast_pow]
-    have hp_dvd_sum_pow : ∀ m : ℕ, 1 ≤ m → ¬ (p - 1) ∣ m → (p : ℤ) ∣ ∑ t ∈ Finset.range p, (t : ℤ) ^ m := by
-      intro m hm hnd
+    have hp_dvd_sum_pow : ∀ m : ℕ, ¬ (p - 1) ∣ m → (p : ℤ) ∣ ∑ t ∈ range p, (t : ℤ) ^ m := by
+      intro m hnd
       rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      simpa only [Int.cast_sum, Int.cast_pow, Int.cast_natCast] using sum_range_pow_zmod_p_eq_zero hp hm hnd
+      simpa only [Int.cast_sum, Int.cast_pow, Int.cast_natCast] using sum_range_pow_zmod_p_eq_zero hp hnd
     constructor
     · intro d
       apply hlift d (e + 1 - d) (by omega)
       intro j hj
-      rw [Finset.mem_range] at hj
+      rw [mem_range] at hj
       by_cases hd0 : d = 0
       · subst hd0
         have hj0 : j = 0 := by omega
         subst hj0
-        have htp : (∑ t ∈ Finset.range p, (t : ℤ) ^ 0) = (p : ℤ) := by simp
+        have htp : (∑ t ∈ range p, (t : ℤ) ^ 0) = (p : ℤ) := by simp
         rw [htp, pow_zero, mul_one, Nat.choose_zero_right, Nat.cast_one, one_mul, Nat.sub_zero]
-        have hih0 : (p : ℤ) ^ e ∣ ∑ q' ∈ Finset.range M', (q' : ℤ) ^ 0 * F A' B' M' q' := by
+        have hih0 : (p : ℤ) ^ e ∣ ∑ q' ∈ range M', (q' : ℤ) ^ 0 * F A' B' M' q' := by
           simpa using ihA 0
         rcases hih0 with ⟨w, hw⟩
         refine ⟨w, ?_⟩; rw [hw, pow_succ]; ring
       · have hihj := ihA j
         have hmul_dvd : (p : ℤ) ^ (j + (e - j)) ∣
-            (p : ℤ) ^ j * ∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q' := by
+            (p : ℤ) ^ j * ∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q' := by
           rw [pow_add]; exact mul_dvd_mul dvd_rfl hihj
         have hle : e + 1 - d ≤ j + (e - j) := by omega
         refine dvd_trans (pow_dvd_pow (p : ℤ) hle) ?_
         have hrew : (Nat.choose d j : ℤ) * (p : ℤ) ^ j *
-            (∑ t ∈ Finset.range p, (t : ℤ) ^ (d - j)) *
-            (∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q') =
-            ((Nat.choose d j : ℤ) * (∑ t ∈ Finset.range p, (t : ℤ) ^ (d - j))) *
-            ((p : ℤ) ^ j * ∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q') := by ring
+            (∑ t ∈ range p, (t : ℤ) ^ (d - j)) *
+            (∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q') =
+            ((Nat.choose d j : ℤ) * (∑ t ∈ range p, (t : ℤ) ^ (d - j))) *
+            ((p : ℤ) ^ j * ∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q') := by ring
         rw [hrew]; exact dvd_mul_of_dvd_right hmul_dvd _
     · intro d hd1 hnd
       apply hlift d (e + 1 + 1 - d) (by omega)
       intro j hj
-      rw [Finset.mem_range] at hj
+      rw [mem_range] at hj
       by_cases hj0 : j = 0
       · subst hj0
-        have htp : (p : ℤ) ∣ ∑ t ∈ Finset.range p, (t : ℤ) ^ d := hp_dvd_sum_pow d hd1 hnd
-        have hih0 : (p : ℤ) ^ e ∣ ∑ q' ∈ Finset.range M', (q' : ℤ) ^ 0 * F A' B' M' q' := by
+        have htp : (p : ℤ) ∣ ∑ t ∈ range p, (t : ℤ) ^ d := hp_dvd_sum_pow d hnd
+        have hih0 : (p : ℤ) ^ e ∣ ∑ q' ∈ range M', (q' : ℤ) ^ 0 * F A' B' M' q' := by
           simpa using ihA 0
         have hle : e + 1 + 1 - d ≤ e + 1 := by omega
         refine dvd_trans (pow_dvd_pow (p : ℤ) hle) ?_
         rw [Nat.sub_zero, pow_succ]
-        have hrew : (Nat.choose d 0 : ℤ) * (p : ℤ) ^ 0 * (∑ t ∈ Finset.range p, (t : ℤ) ^ d) *
-            (∑ q' ∈ Finset.range M', (q' : ℤ) ^ 0 * F A' B' M' q') =
-            (∑ q' ∈ Finset.range M', (q' : ℤ) ^ 0 * F A' B' M' q') *
-            (∑ t ∈ Finset.range p, (t : ℤ) ^ d) := by simp; ring
+        have hrew : (Nat.choose d 0 : ℤ) * (p : ℤ) ^ 0 * (∑ t ∈ range p, (t : ℤ) ^ d) *
+            (∑ q' ∈ range M', (q' : ℤ) ^ 0 * F A' B' M' q') =
+            (∑ q' ∈ range M', (q' : ℤ) ^ 0 * F A' B' M' q') *
+            (∑ t ∈ range p, (t : ℤ) ^ d) := by simp; ring
         rw [hrew]
         exact mul_dvd_mul hih0 htp
       · by_cases hd2 : d = 1
         · subst hd2
           have hj1 : j = 1 := by omega
           subst hj1
-          have htp : (∑ t ∈ Finset.range p, (t : ℤ) ^ 0) = (p : ℤ) := by simp
+          have htp : (∑ t ∈ range p, (t : ℤ) ^ 0) = (p : ℤ) := by simp
           rw [Nat.sub_self, htp, show e + 1 + 1 - 1 = e + 1 by omega]
-          have hih1 : (p : ℤ) ^ e ∣ ∑ q' ∈ Finset.range M', (q' : ℤ) ^ 1 * F A' B' M' q' := by
+          have hih1 : (p : ℤ) ^ e ∣ ∑ q' ∈ range M', (q' : ℤ) ^ 1 * F A' B' M' q' := by
             have := ihB 1 le_rfl (by intro h; have := Nat.le_of_dvd (by decide) h; omega)
             simpa using this
           have hle : e + 1 ≤ e + 2 := by omega
@@ -2301,31 +2301,31 @@ private lemma moment_cong_generic {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
           rw [hw]; simp [pow_succ]; ring
         · have hihj := ihA j
           have hmul_dvd : (p : ℤ) ^ (j + (e - j)) ∣
-              (p : ℤ) ^ j * ∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q' := by
+              (p : ℤ) ^ j * ∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q' := by
             rw [pow_add]; exact mul_dvd_mul dvd_rfl hihj
           have hle : e + 1 + 1 - d ≤ j + (e - j) := by omega
           refine dvd_trans (pow_dvd_pow (p : ℤ) hle) ?_
           have hrew : (Nat.choose d j : ℤ) * (p : ℤ) ^ j *
-              (∑ t ∈ Finset.range p, (t : ℤ) ^ (d - j)) *
-              (∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q') =
-              ((Nat.choose d j : ℤ) * (∑ t ∈ Finset.range p, (t : ℤ) ^ (d - j))) *
-              ((p : ℤ) ^ j * ∑ q' ∈ Finset.range M', (q' : ℤ) ^ j * F A' B' M' q') := by ring
+              (∑ t ∈ range p, (t : ℤ) ^ (d - j)) *
+              (∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q') =
+              ((Nat.choose d j : ℤ) * (∑ t ∈ range p, (t : ℤ) ^ (d - j))) *
+              ((p : ℤ) ^ j * ∑ q' ∈ range M', (q' : ℤ) ^ j * F A' B' M' q') := by ring
           rw [hrew]; exact dvd_mul_of_dvd_right hmul_dvd _
 
 -- Generic fixed-M non-p sum congruence using moment_cong_generic!
 private lemma weighted_inv_sq_sum_dvd {p s : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hs : 1 ≤ s)
     (M : ℕ) (c : ℕ → ℤ)
-    (hmA : ∀ d : ℕ, ((p : ℤ) ^ (s - 1 - d)) ∣ ∑ q ∈ Finset.range M, (q : ℤ) ^ d * c q)
+    (hmA : ∀ d : ℕ, ((p : ℤ) ^ (s - 1 - d)) ∣ ∑ q ∈ range M, (q : ℤ) ^ d * c q)
     (hmB : ∀ d : ℕ, 1 ≤ d → ¬ (p - 1) ∣ d →
-      ((p : ℤ) ^ (s - d)) ∣ ∑ q ∈ Finset.range M, (q : ℤ) ^ d * c q) :
-    ∑ q ∈ Finset.range M, (c q : ZMod (p ^ s)) *
-      ∑ t ∈ Finset.Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 = 0 := by
-  have hinv_exp : ∀ q : ℕ, ∀ t ∈ Finset.Icc 1 (p - 1),
+      ((p : ℤ) ^ (s - d)) ∣ ∑ q ∈ range M, (q : ℤ) ^ d * c q) :
+    ∑ q ∈ range M, (c q : ZMod (p ^ s)) *
+      ∑ t ∈ Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 = 0 := by
+  have hinv_exp : ∀ q : ℕ, ∀ t ∈ Icc 1 (p - 1),
       (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 =
-      ∑ d ∈ Finset.range s, (-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
+      ∑ d ∈ range s, (-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
         (q : ZMod (p ^ s)) ^ d * (p : ZMod (p ^ s)) ^ d * ((t : ZMod (p ^ s))⁻¹) ^ (d + 2) := by
     intro q t ht
-    rw [Finset.mem_Icc] at ht
+    rw [mem_Icc] at ht
     have hcop_t : Nat.Coprime t (p ^ s) :=
       ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))).symm).pow_right s
     have hcop_qpt : Nat.Coprime (q * p + t) (p ^ s) := by
@@ -2350,10 +2350,10 @@ private lemma weighted_inv_sq_sum_dvd {p s : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) 
           = (t : ZMod (p ^ s)) + (q : ZMod (p ^ s)) * (p : ZMod (p ^ s)) *
               ((t : ZMod (p ^ s)) * (t : ZMod (p ^ s))⁻¹) := by rw [htu, mul_one]; ring
         _ = (t : ZMod (p ^ s)) * (1 + (q : ZMod (p ^ s)) * (p : ZMod (p ^ s)) * (t : ZMod (p ^ s))⁻¹) := by ring
-    have hsum_eq : ∑ d ∈ Finset.range s, (-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
+    have hsum_eq : ∑ d ∈ range s, (-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
           (q : ZMod (p ^ s)) ^ d * (p : ZMod (p ^ s)) ^ d * ((t : ZMod (p ^ s))⁻¹) ^ (d + 2) =
-        ((t : ZMod (p ^ s))⁻¹) ^ 2 * ∑ d ∈ Finset.range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d := by
-      rw [Finset.mul_sum]
+        ((t : ZMod (p ^ s))⁻¹) ^ 2 * ∑ d ∈ range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d := by
+      rw [mul_sum]
       refine Finset.sum_congr rfl fun d _ => ?_
       rw [neg_eq_neg_one_mul a, mul_pow]
       simp only [a, mul_pow, pow_add]
@@ -2361,16 +2361,16 @@ private lemma weighted_inv_sq_sum_dvd {p s : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) 
     rw [hqpt_eq, mul_pow, hsum_eq]
     have htu2 : (t : ZMod (p ^ s)) ^ 2 * ((t : ZMod (p ^ s))⁻¹) ^ 2 = 1 := by
       rw [← mul_pow, htu, one_pow]
-    have hgeom : (1 + a) ^ 2 * ∑ d ∈ Finset.range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d = 1 := by
-      have h1 : ∀ k : ℕ, (1 + a) * ∑ d ∈ Finset.range k, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d =
-          (∑ d ∈ Finset.range k, (-a) ^ d) - (k : ZMod (p ^ s)) * (-a) ^ k := by
+    have hgeom : (1 + a) ^ 2 * ∑ d ∈ range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d = 1 := by
+      have h1 : ∀ k : ℕ, (1 + a) * ∑ d ∈ range k, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d =
+          (∑ d ∈ range k, (-a) ^ d) - (k : ZMod (p ^ s)) * (-a) ^ k := by
         intro k
         induction k with
         | zero => simp
         | succ k ih =>
           rw [Finset.sum_range_succ, mul_add, ih, Finset.sum_range_succ, pow_succ (-a)]
           push_cast; ring
-      have h2 : ∀ k : ℕ, (1 + a) * ∑ d ∈ Finset.range k, (-a) ^ d = 1 - (-a) ^ k := by
+      have h2 : ∀ k : ℕ, (1 + a) * ∑ d ∈ range k, (-a) ^ d = 1 - (-a) ^ k := by
         intro k
         induction k with
         | zero => simp
@@ -2378,50 +2378,50 @@ private lemma weighted_inv_sq_sum_dvd {p s : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) 
           rw [Finset.sum_range_succ, mul_add, ih, pow_succ (-a)]
           ring
       have hneg_as : (-a) ^ s = 0 := by rw [neg_eq_neg_one_mul, mul_pow, has, mul_zero]
-      calc (1 + a) ^ 2 * ∑ d ∈ Finset.range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d
-          = (1 + a) * ((1 + a) * ∑ d ∈ Finset.range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d) := by ring
-        _ = (1 + a) * ((∑ d ∈ Finset.range s, (-a) ^ d) - (s : ZMod (p ^ s)) * (-a) ^ s) := by rw [h1 s]
-        _ = (1 + a) * ∑ d ∈ Finset.range s, (-a) ^ d := by rw [hneg_as, mul_zero, sub_zero]
+      calc (1 + a) ^ 2 * ∑ d ∈ range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d
+          = (1 + a) * ((1 + a) * ∑ d ∈ range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d) := by ring
+        _ = (1 + a) * ((∑ d ∈ range s, (-a) ^ d) - (s : ZMod (p ^ s)) * (-a) ^ s) := by rw [h1 s]
+        _ = (1 + a) * ∑ d ∈ range s, (-a) ^ d := by rw [hneg_as, mul_zero, sub_zero]
         _ = 1 - (-a) ^ s := h2 s
         _ = 1 := by rw [hneg_as, sub_zero]
     symm
     calc (t : ZMod (p ^ s)) ^ 2 * (1 + a) ^ 2 *
-            (((t : ZMod (p ^ s))⁻¹) ^ 2 * ∑ d ∈ Finset.range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d)
+            (((t : ZMod (p ^ s))⁻¹) ^ 2 * ∑ d ∈ range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d)
         = ((t : ZMod (p ^ s)) ^ 2 * ((t : ZMod (p ^ s))⁻¹) ^ 2) *
-            ((1 + a) ^ 2 * ∑ d ∈ Finset.range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d) := by ring
+            ((1 + a) ^ 2 * ∑ d ∈ range s, ((d + 1 : ℕ) : ZMod (p ^ s)) * (-a) ^ d) := by ring
       _ = 1 := by rw [htu2, hgeom, mul_one]
-  have hrew : ∑ q ∈ Finset.range M, (c q : ZMod (p ^ s)) *
-        ∑ t ∈ Finset.Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 =
-      ∑ d ∈ Finset.range s,
+  have hrew : ∑ q ∈ range M, (c q : ZMod (p ^ s)) *
+        ∑ t ∈ Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 =
+      ∑ d ∈ range s,
         (-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
         ((p : ZMod (p ^ s)) ^ d *
-          (∑ t ∈ Finset.Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) *
-          ((∑ q ∈ Finset.range M, (q : ℤ) ^ d * c q : ℤ) : ZMod (p ^ s))) := by
-    calc ∑ q ∈ Finset.range M, (c q : ZMod (p ^ s)) *
-            ∑ t ∈ Finset.Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2
-        = ∑ q ∈ Finset.range M, (c q : ZMod (p ^ s)) *
-            ∑ t ∈ Finset.Icc 1 (p - 1), ∑ d ∈ Finset.range s,
+          (∑ t ∈ Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) *
+          ((∑ q ∈ range M, (q : ℤ) ^ d * c q : ℤ) : ZMod (p ^ s))) := by
+    calc ∑ q ∈ range M, (c q : ZMod (p ^ s)) *
+            ∑ t ∈ Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2
+        = ∑ q ∈ range M, (c q : ZMod (p ^ s)) *
+            ∑ t ∈ Icc 1 (p - 1), ∑ d ∈ range s,
               (-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
               (q : ZMod (p ^ s)) ^ d * (p : ZMod (p ^ s)) ^ d * ((t : ZMod (p ^ s))⁻¹) ^ (d + 2) := by
             refine Finset.sum_congr rfl fun q _ => by
               congr 1; exact Finset.sum_congr rfl fun t ht => hinv_exp q t ht
-      _ = ∑ q ∈ Finset.range M, ∑ d ∈ Finset.range s, ∑ t ∈ Finset.Icc 1 (p - 1),
+      _ = ∑ q ∈ range M, ∑ d ∈ range s, ∑ t ∈ Icc 1 (p - 1),
             (c q : ZMod (p ^ s)) * ((-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
               (q : ZMod (p ^ s)) ^ d * (p : ZMod (p ^ s)) ^ d * ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) := by
-            refine Finset.sum_congr rfl fun q _ => by rw [Finset.sum_comm, Finset.mul_sum]; refine Finset.sum_congr rfl fun d _ => Finset.mul_sum _ _ _
-      _ = ∑ d ∈ Finset.range s, ∑ q ∈ Finset.range M, ∑ t ∈ Finset.Icc 1 (p - 1),
+            refine Finset.sum_congr rfl fun q _ => by rw [Finset.sum_comm, mul_sum]; refine Finset.sum_congr rfl fun d _ => mul_sum _ _ _
+      _ = ∑ d ∈ range s, ∑ q ∈ range M, ∑ t ∈ Icc 1 (p - 1),
             (c q : ZMod (p ^ s)) * ((-1 : ZMod (p ^ s)) ^ d * ((d + 1 : ℕ) : ZMod (p ^ s)) *
               (q : ZMod (p ^ s)) ^ d * (p : ZMod (p ^ s)) ^ d * ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) := Finset.sum_comm
       _ = _ := by
             refine Finset.sum_congr rfl fun d _ => ?_
-            simp only [Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_natCast, Finset.mul_sum, Finset.sum_mul]
+            simp only [Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_natCast, mul_sum, sum_mul]
             refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun t _ => by ring
   rw [hrew]
   refine Finset.sum_eq_zero fun d hd => ?_
-  rw [Finset.mem_range] at hd
+  rw [mem_range] at hd
   suffices hzero : (p : ZMod (p ^ s)) ^ d *
-      (∑ t ∈ Finset.Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) *
-      ((∑ q ∈ Finset.range M, (q : ℤ) ^ d * c q : ℤ) : ZMod (p ^ s)) = 0 by
+      (∑ t ∈ Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) *
+      ((∑ q ∈ range M, (q : ℤ) ^ d * c q : ℤ) : ZMod (p ^ s)) = 0 by
     rw [hzero, mul_zero]
   have hps : (p : ZMod (p ^ s)) ^ s = 0 := by rw [← Nat.cast_pow, ZMod.natCast_self]
   by_cases hdiv : (p - 1) ∣ (d + 2)
@@ -2437,20 +2437,20 @@ private lemma weighted_inv_sq_sum_dvd {p s : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) 
     have hpow : (p : ZMod (p ^ s)) ^ d * (p : ZMod (p ^ s)) ^ (s - d) = 0 := by
       rw [← pow_add, Nat.add_sub_cancel' (by omega), hps]
     calc (p : ZMod (p ^ s)) ^ d *
-            (∑ t ∈ Finset.Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) *
+            (∑ t ∈ Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) *
             ((p : ZMod (p ^ s)) ^ (s - d) * (w : ZMod (p ^ s)))
         = ((p : ZMod (p ^ s)) ^ d * (p : ZMod (p ^ s)) ^ (s - d)) *
-            ((∑ t ∈ Finset.Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) * (w : ZMod (p ^ s))) := by ring
+            ((∑ t ∈ Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)) * (w : ZMod (p ^ s))) := by ring
       _ = 0 := by rw [hpow, zero_mul]
   · -- ¬ (p - 1) ∣ (d + 2), so ∑ t^-(d+2) ≡ 0 (mod p)!
     have : Fact p.Prime := ⟨hp⟩
-    set Sinv : ZMod (p ^ s) := ∑ t ∈ Finset.Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)
+    set Sinv : ZMod (p ^ s) := ∑ t ∈ Icc 1 (p - 1), ((t : ZMod (p ^ s))⁻¹) ^ (d + 2)
     have hcast_Sinv : ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p) Sinv = 0 := by
       simp only [Sinv, map_sum, map_pow]
-      have hterm : ∀ t ∈ Finset.Icc 1 (p - 1),
+      have hterm : ∀ t ∈ Icc 1 (p - 1),
           ZMod.castHom (dvd_pow_self p (by omega)) (ZMod p) ((t : ZMod (p ^ s))⁻¹) = (t : ZMod p)⁻¹ := by
         intro t ht
-        rw [Finset.mem_Icc] at ht
+        rw [mem_Icc] at ht
         have hcop : Nat.Coprime t (p ^ s) :=
           ((hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by omega) (by omega))).symm).pow_right s
         have htu : (t : ZMod (p ^ s)) * (t : ZMod (p ^ s))⁻¹ = 1 :=
@@ -2461,7 +2461,7 @@ private lemma weighted_inv_sq_sum_dvd {p s : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) 
           intro h0; have := Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff t p).mp h0); omega
         exact mul_left_cancel₀ htne (by rw [h1, mul_inv_cancel₀ htne])
       rw [Finset.sum_congr rfl fun t ht => by rw [hterm t ht]]
-      exact sum_inv_pow_zmod_p_eq_zero hp (by omega) hdiv
+      exact sum_inv_pow_zmod_p_eq_zero hp hdiv
     have hSinv_mul : ∃ u : ZMod (p ^ s), Sinv = (p : ZMod (p ^ s)) * u := by
       have : NeZero (p ^ s) := ⟨pow_ne_zero s hp.ne_zero⟩
       have hdvd : p ∣ Sinv.val := by
@@ -2556,13 +2556,13 @@ private lemma poly_pow_coeff_dvd {p e : ℕ} (hp : p.Prime) (P : Polynomial ℤ)
   induction D with
   | zero =>
     intro K hK
-    rw [pow_zero, Polynomial.coeff_one, if_neg hK.ne']
+    rw [pow_zero, coeff_one, if_neg hK.ne']
     exact dvd_zero _
   | succ D ih =>
     intro K hK
     rw [pow_succ, Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    refine Finset.dvd_sum fun i hi => ?_
-    rw [Finset.mem_range] at hi
+    refine dvd_sum fun i hi => ?_
+    rw [mem_range] at hi
     set v := min e (padicValNat p K)
     by_cases hve : v = e
     · rw [hve, Nat.sub_self, mul_zero, pow_zero]; exact one_dvd _
@@ -2573,7 +2573,7 @@ private lemma poly_pow_coeff_dvd {p e : ℕ} (hp : p.Prime) (P : Polynomial ℤ)
         omega
       have hor : ¬ p ^ (v + 1) ∣ i ∨ ¬ p ^ (v + 1) ∣ (K - i) := by
         by_contra hboth
-        push_neg at hboth
+        push Not at hboth
         have := Nat.dvd_add hboth.1 hboth.2
         rw [Nat.add_sub_cancel' (by omega)] at this
         exact hnd_K this
@@ -2605,9 +2605,9 @@ private lemma add_pow_eq_linear_of_sq_zero {R : Type*} [CommRing R] (a b : R) (h
 
 -- Fixed-M non-p sum for row_A!
 private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
-    (hm : 0 < m) (hr : 0 < r) (hM1 : 1 ≤ M) (hMN0 : M ≤ m * p ^ (r - 1)) :
+    (hm : 0 < m) (hr : 0 < r) (hMN0 : M ≤ m * p ^ (r - 1)) :
     ((p : ℤ) ^ (2 * r + 1 + min (r - 1) (padicValNat p M))) ∣
-      ∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+      ∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (Nat.choose (R * (m * p ^ r) + M * p - k) (R * (m * p ^ r)) : ℤ) *
           (Nat.choose (m * p ^ r) k : ℤ) ^ 2 := by
   have : Fact p.Prime := ⟨hp⟩
@@ -2621,10 +2621,10 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
   have hNs : p ^ s ∣ N := dvd_mul_of_dvd_right (pow_dvd_pow p hs_le) m
   have hN0v : p ^ v ∣ N0 := dvd_mul_of_dvd_right (pow_dvd_pow p (min_le_left _ _)) m
   have hMv : p ^ v ∣ M := dvd_trans (pow_dvd_pow p (min_le_right _ _)) pow_padicValNat_dvd
-  have hpr_dvd_ch : ∀ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+  have hpr_dvd_ch : ∀ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
       p ^ r ∣ Nat.choose N k := by
     intro k hk
-    rw [Finset.mem_filter, Finset.mem_range] at hk
+    rw [mem_filter, mem_range] at hk
     have hk0 : 0 < k := by by_contra h0; have : k = 0 := (by omega); subst this; exact hk.2 (dvd_zero p)
     have hkN : k ≤ N := by
       have : M * p ≤ N0 * p := Nat.mul_le_mul_right p hMN0
@@ -2633,11 +2633,11 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
     have h := choose_dvd_pow_sub_val hp (dvd_mul_left (p ^ r) m) hk0 hkN
     simpa [hval0] using h
   set Q : ℕ → ℕ := fun k => Nat.choose N k / p ^ r
-  have hfactor : ∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+  have hfactor : ∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (Nat.choose (R * N + M * p - k) (R * N) : ℤ) * (Nat.choose N k : ℤ) ^ 2 =
-      (p : ℤ) ^ (2 * r) * ∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+      (p : ℤ) ^ (2 * r) * ∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (Nat.choose (R * N + M * p - k) (R * N) : ℤ) * (Q k : ℤ) ^ 2 := by
-    rw [Finset.mul_sum]
+    rw [mul_sum]
     refine Finset.sum_congr rfl fun k hk => ?_
     have hch : Nat.choose N k = p ^ r * Q k := (Nat.mul_div_cancel' (hpr_dvd_ch k hk)).symm
     rw [hch, Nat.cast_mul, Nat.cast_pow, mul_pow, ← pow_mul, mul_comm r 2]
@@ -2646,32 +2646,32 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
   refine mul_dvd_mul dvd_rfl ?_
   rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
   -- Reindex filtered range (M*p) to (q, t) ∈ range M × Icc 1 (p - 1)
-  have hreindex : ((∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+  have hreindex : ((∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (Nat.choose (R * N + M * p - k) (R * N) : ℤ) * (Q k : ℤ) ^ 2 : ℤ) : ZMod (p ^ s)) =
-      ∑ q ∈ Finset.range M, ∑ t ∈ Finset.Icc 1 (p - 1),
+      ∑ q ∈ range M, ∑ t ∈ Icc 1 (p - 1),
         (Nat.choose (R * N + M * p - (q * p + t)) (R * N) : ZMod (p ^ s)) *
           (Q (q * p + t) : ZMod (p ^ s)) ^ 2 := by
     rw [Int.cast_sum, ← Finset.sum_product']
     refine Finset.sum_bij (fun k _ => (k / p, k % p)) ?_ ?_ ?_ ?_
     · intro k hk
-      rw [Finset.mem_filter, Finset.mem_range] at hk
+      rw [mem_filter, mem_range] at hk
       have hmod0 : k % p ≠ 0 := by intro h0; exact hk.2 (Nat.dvd_of_mod_eq_zero h0)
       have hmod_lt : k % p < p := Nat.mod_lt k hp.pos
-      refine Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact hk.1)),
-        Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+      refine mem_product.mpr ⟨mem_range.mpr (Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact hk.1)),
+        mem_Icc.mpr ⟨by omega, by omega⟩⟩
     · intro a _ b _ hab
       have h1 : a / p = b / p := congrArg Prod.fst hab
       have h2 : a % p = b % p := congrArg Prod.snd hab
       rw [← Nat.div_add_mod a p, ← Nat.div_add_mod b p, h1, h2]
     · intro ⟨q, t⟩ hqt
-      rw [Finset.mem_product, Finset.mem_range, Finset.mem_Icc] at hqt
+      rw [mem_product, mem_range, mem_Icc] at hqt
       have hlt : q * p + t < M * p := by
         have : (q + 1) * p ≤ M * p := Nat.mul_le_mul_right p (by omega)
         rw [Nat.add_mul, one_mul] at this; omega
       have hnd : ¬ p ∣ q * p + t := by
         intro hd; have : p ∣ t := (Nat.dvd_add_right (dvd_mul_left p q)).mp hd
         have := Nat.le_of_dvd (by omega) this; omega
-      refine ⟨q * p + t, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hnd⟩, ?_⟩
+      refine ⟨q * p + t, mem_filter.mpr ⟨mem_range.mpr hlt, hnd⟩, ?_⟩
       ext
       · dsimp; rw [mul_comm, Nat.mul_add_div hp.pos, Nat.div_eq_of_lt (by omega), add_zero]
       · dsimp; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
@@ -2680,12 +2680,12 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
       rw [show k / p * p + k % p = k by simpa [mul_comm] using Nat.div_add_mod k p]
       simp
   rw [hreindex]
-  have hQ_mod : ∀ q ∈ Finset.range M, ∀ t ∈ Finset.Icc 1 (p - 1),
+  have hQ_mod : ∀ q ∈ range M, ∀ t ∈ Icc 1 (p - 1),
       (Q (q * p + t) : ZMod (p ^ s)) ^ 2 =
       (m : ZMod (p ^ s)) ^ 2 * (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 *
         (Nat.choose (N0 - 1) q : ZMod (p ^ s)) ^ 2 := by
     intro q hq t ht
-    rw [Finset.mem_range] at hq; rw [Finset.mem_Icc] at ht
+    rw [mem_range] at hq; rw [mem_Icc] at ht
     set k := q * p + t
     have hk0 : 0 < k := by omega
     have hkN : k < N := by
@@ -2697,7 +2697,7 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
     have hkQ : k * Q k = m * Nat.choose (N - 1) (k - 1) := by
       apply Nat.mul_left_cancel (pow_pos hp.pos r)
       have hch_eq : p ^ r * Q k = Nat.choose N k := Nat.mul_div_cancel' (hpr_dvd_ch k
-        (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by
+        (mem_filter.mpr ⟨mem_range.mpr (by
           have : (q + 1) * p ≤ M * p := Nat.mul_le_mul_right p (by omega)
           rw [Nat.add_mul, one_mul] at this; omega), hnd⟩))
       have hrec : k * Nat.choose N k = N * Nat.choose (N - 1) (k - 1) := by
@@ -2722,15 +2722,15 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
             rw [hcast]
         _ = _ := by ring
     have hch_mod := choose_sub_one_mod_pe (e := s) (B := N) (B' := N0) (q := q) (t := t - 1)
-      hp (by omega) hNp hNs (by omega) (by omega)
+      hp hNp hNs (by omega) (by omega)
     rw [show q * p + (t - 1) = k - 1 by omega] at hch_mod
     rw [hQ_eq, mul_pow, mul_pow, hch_mod, mul_pow, ← pow_mul, mul_comm _ 2, pow_mul,
       show (-1 : ZMod (p ^ s)) ^ 2 = 1 by ring, one_pow, one_mul]
-  have houter_mod : ∀ q ∈ Finset.range M, ∀ t ∈ Finset.Icc 1 (p - 1),
+  have houter_mod : ∀ q ∈ range M, ∀ t ∈ Icc 1 (p - 1),
       (Nat.choose (R * N + M * p - (q * p + t)) (R * N) : ZMod (p ^ s)) =
       (Nat.choose (R * N0 + M - 1 - q) (R * N0) : ZMod (p ^ s)) := by
     intro q hq t ht
-    rw [Finset.mem_range] at hq; rw [Finset.mem_Icc] at ht
+    rw [mem_range] at hq; rw [mem_Icc] at ht
     have h1 : R * N + M * p - (q * p + t) = R * N + (M - 1 - q) * p + (p - t) := by
       have : (M - 1 - q) * p + p = (M - q) * p := by
         rw [show M - q = (M - 1 - q) + 1 by omega, Nat.add_mul, one_mul]
@@ -2748,23 +2748,23 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
         show R * N0 + (M - 1 - q) = R * N0 + M - 1 - q by omega]
     rw [h1, h2, ← h3]
     exact choose_add_mod_pe (e := s) (A := R * N) (A' := R * N0) (q := M - 1 - q) (t := p - t)
-      hp (by omega) (by rw [hNp]; ring) (dvd_mul_of_dvd_right hNs R) (by omega)
-  have hsum_eq : ∑ q ∈ Finset.range M, ∑ t ∈ Finset.Icc 1 (p - 1),
+      hp (by rw [hNp]; ring) (dvd_mul_of_dvd_right hNs R) (by omega)
+  have hsum_eq : ∑ q ∈ range M, ∑ t ∈ Icc 1 (p - 1),
         (Nat.choose (R * N + M * p - (q * p + t)) (R * N) : ZMod (p ^ s)) *
           (Q (q * p + t) : ZMod (p ^ s)) ^ 2 =
-      (m : ZMod (p ^ s)) ^ 2 * ∑ q ∈ Finset.range M,
+      (m : ZMod (p ^ s)) ^ 2 * ∑ q ∈ range M,
         (((Nat.choose (R * N0 + M - 1 - q) (R * N0) : ℤ) * (Nat.choose (N0 - 1) q : ℤ) ^ 2 : ℤ) : ZMod (p ^ s)) *
-        ∑ t ∈ Finset.Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 := by
-    rw [Finset.mul_sum]
+        ∑ t ∈ Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 := by
+    rw [mul_sum]
     refine Finset.sum_congr rfl fun q hq => ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
+    rw [mul_sum, mul_sum]
     refine Finset.sum_congr rfl fun t ht => ?_
     rw [houter_mod q hq t ht, hQ_mod q hq t ht]
     push_cast; ring
   rw [hsum_eq]
-  suffices hzero : ∑ q ∈ Finset.range M,
+  suffices hzero : ∑ q ∈ range M,
       (((Nat.choose (R * N0 + M - 1 - q) (R * N0) : ℤ) * (Nat.choose (N0 - 1) q : ℤ) ^ 2 : ℤ) : ZMod (p ^ s)) *
-      ∑ t ∈ Finset.Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 = 0 by
+      ∑ t ∈ Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 = 0 by
     rw [hzero, mul_zero]
   -- Apply moment_cong_generic to F_A!
   set FA : ℕ → ℕ → ℕ → ℕ → ℤ := fun A B M q =>
@@ -2773,7 +2773,7 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
   have hFA_mom := moment_cong_generic hp h5 FA PA
     (fun A B M hP _ hB1 hM1 => by
       refine ⟨Nat.div_pos (Nat.le_of_dvd hP.1 hB1) hp.pos, Nat.div_le_div_right hP.2⟩)
-    (fun e A B M he hP hAe hBe hMe q' hq' t ht => by
+    (fun e A B M _ hP hAe hBe hMe q' hq' t ht => by
       have hA1 : p ∣ A := dvd_trans (dvd_pow_self p (by omega)) hAe
       have hB1 : p ∣ B := dvd_trans (dvd_pow_self p (by omega)) hBe
       have hM1 : p ∣ M := dvd_trans (dvd_pow_self p (by omega)) hMe
@@ -2784,7 +2784,7 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
         have h1 : (q' + 1) * p ≤ (M / p) * p := Nat.mul_le_mul_right p (by omega)
         have h2 : M ≤ B := hP.2
         nlinarith
-      have hchB := choose_sub_one_mod_pe hp he hB_eq hBe ht hqt_lt
+      have hchB := choose_sub_one_mod_pe hp hB_eq hBe ht hqt_lt
       have hchA : (Nat.choose (A + M - 1 - (q' * p + t)) A : ZMod (p ^ e)) =
           (Nat.choose (A / p + M / p - 1 - q') (A / p) : ZMod (p ^ e)) := by
         have h1 : A + M - 1 - (q' * p + t) = A + (M / p - 1 - q') * p + (p - 1 - t) := by
@@ -2802,7 +2802,7 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
           rw [← Nat.choose_symm (Nat.le_add_left _ _), Nat.add_sub_cancel,
             Nat.sub_sub, Nat.sub_sub, Nat.add_sub_assoc (by omega : 1 + q' ≤ M / p)]
         rw [h1, h2, ← h3]
-        exact choose_add_mod_pe hp he hA_eq hAe (by omega)
+        exact choose_add_mod_pe hp hA_eq hAe (by omega)
       simp only [FA, Int.cast_mul, Int.cast_pow, Int.cast_natCast]
       rw [hchA, hchB, mul_pow, ← pow_mul, mul_comm _ 2, pow_mul,
         show (-1 : ZMod (p ^ e)) ^ 2 = 1 by ring, one_pow, one_mul])
@@ -2812,9 +2812,9 @@ private lemma fixed_M_non_p_sum_A {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
 
 -- Fixed-M non-p sum for row_B!
 private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
-    (hm : 0 < m) (hr : 0 < r) (hR : 1 ≤ R) (hM1 : 1 ≤ M) (hMN0 : M ≤ m * p ^ (r - 1)) :
+    (hm : 0 < m) (hr : 0 < r) (hR : 1 ≤ R) (hMN0 : M ≤ m * p ^ (r - 1)) :
     ((p : ℤ) ^ (2 * r + 1 + min (r - 1) (padicValNat p M))) ∣
-      ∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+      ∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (-1 : ℤ) ^ (M * p - 1 - k) * (Nat.choose (R * (m * p ^ r) - 1) (M * p - 1 - k) : ℤ) *
           (Nat.choose (m * p ^ r + k - 1) k : ℤ) ^ 2 := by
   have : Fact p.Prime := ⟨hp⟩
@@ -2829,21 +2829,21 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
   have hNs : p ^ s ∣ N := dvd_mul_of_dvd_right (pow_dvd_pow p hs_le) m
   have hN0v : p ^ v ∣ N0 := dvd_mul_of_dvd_right (pow_dvd_pow p (min_le_left _ _)) m
   have hMv : p ^ v ∣ M := dvd_trans (pow_dvd_pow p (min_le_right _ _)) pow_padicValNat_dvd
-  have hpr_dvd_ch : ∀ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+  have hpr_dvd_ch : ∀ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
       p ^ r ∣ Nat.choose (N + k - 1) k := by
     intro k hk
-    rw [Finset.mem_filter, Finset.mem_range] at hk
+    rw [mem_filter, mem_range] at hk
     have hk0 : 0 < k := by by_contra h0; have : k = 0 := (by omega); subst this; exact hk.2 (dvd_zero p)
     have hval0 : padicValNat p k = 0 := padicValNat.eq_zero_of_not_dvd hk.2
     have h := choose_add_sub_one_dvd_pow_sub_val hp (dvd_mul_left (p ^ r) m) hN_pos hk0
     simpa [hval0] using h
   set Q : ℕ → ℕ := fun k => Nat.choose (N + k - 1) k / p ^ r
-  have hfactor : ∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+  have hfactor : ∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (-1 : ℤ) ^ (M * p - 1 - k) * (Nat.choose (R * N - 1) (M * p - 1 - k) : ℤ) *
           (Nat.choose (N + k - 1) k : ℤ) ^ 2 =
-      (p : ℤ) ^ (2 * r) * ∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+      (p : ℤ) ^ (2 * r) * ∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (-1 : ℤ) ^ (M * p - 1 - k) * (Nat.choose (R * N - 1) (M * p - 1 - k) : ℤ) * (Q k : ℤ) ^ 2 := by
-    rw [Finset.mul_sum]
+    rw [mul_sum]
     refine Finset.sum_congr rfl fun k hk => ?_
     have hch : Nat.choose (N + k - 1) k = p ^ r * Q k := (Nat.mul_div_cancel' (hpr_dvd_ch k hk)).symm
     rw [hch, Nat.cast_mul, Nat.cast_pow, mul_pow, ← pow_mul, mul_comm r 2]
@@ -2851,33 +2851,33 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
   rw [hfactor, show 2 * r + 1 + v = 2 * r + s by omega, pow_add]
   refine mul_dvd_mul dvd_rfl ?_
   rw [← Nat.cast_pow, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
-  have hreindex : ((∑ k ∈ (Finset.range (M * p)).filter (fun k => ¬ p ∣ k),
+  have hreindex : ((∑ k ∈ (range (M * p)).filter (fun k => ¬ p ∣ k),
         (-1 : ℤ) ^ (M * p - 1 - k) * (Nat.choose (R * N - 1) (M * p - 1 - k) : ℤ) * (Q k : ℤ) ^ 2 : ℤ) : ZMod (p ^ s)) =
-      ∑ q ∈ Finset.range M, ∑ t ∈ Finset.Icc 1 (p - 1),
+      ∑ q ∈ range M, ∑ t ∈ Icc 1 (p - 1),
         (-1 : ZMod (p ^ s)) ^ (M * p - 1 - (q * p + t)) *
         (Nat.choose (R * N - 1) (M * p - 1 - (q * p + t)) : ZMod (p ^ s)) *
         (Q (q * p + t) : ZMod (p ^ s)) ^ 2 := by
     rw [Int.cast_sum, ← Finset.sum_product']
     refine Finset.sum_bij (fun k _ => (k / p, k % p)) ?_ ?_ ?_ ?_
     · intro k hk
-      rw [Finset.mem_filter, Finset.mem_range] at hk
+      rw [mem_filter, mem_range] at hk
       have hmod0 : k % p ≠ 0 := by intro h0; exact hk.2 (Nat.dvd_of_mod_eq_zero h0)
       have hmod_lt : k % p < p := Nat.mod_lt k hp.pos
-      refine Finset.mem_product.mpr ⟨Finset.mem_range.mpr (Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact hk.1)),
-        Finset.mem_Icc.mpr ⟨by omega, by omega⟩⟩
+      refine mem_product.mpr ⟨mem_range.mpr (Nat.div_lt_of_lt_mul (by rw [mul_comm]; exact hk.1)),
+        mem_Icc.mpr ⟨by omega, by omega⟩⟩
     · intro a _ b _ hab
       have h1 : a / p = b / p := congrArg Prod.fst hab
       have h2 : a % p = b % p := congrArg Prod.snd hab
       rw [← Nat.div_add_mod a p, ← Nat.div_add_mod b p, h1, h2]
     · intro ⟨q, t⟩ hqt
-      rw [Finset.mem_product, Finset.mem_range, Finset.mem_Icc] at hqt
+      rw [mem_product, mem_range, mem_Icc] at hqt
       have hlt : q * p + t < M * p := by
         have : (q + 1) * p ≤ M * p := Nat.mul_le_mul_right p (by omega)
         rw [Nat.add_mul, one_mul] at this; omega
       have hnd : ¬ p ∣ q * p + t := by
         intro hd; have : p ∣ t := (Nat.dvd_add_right (dvd_mul_left p q)).mp hd
         have := Nat.le_of_dvd (by omega) this; omega
-      refine ⟨q * p + t, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hlt, hnd⟩, ?_⟩
+      refine ⟨q * p + t, mem_filter.mpr ⟨mem_range.mpr hlt, hnd⟩, ?_⟩
       ext
       · dsimp; rw [mul_comm, Nat.mul_add_div hp.pos, Nat.div_eq_of_lt (by omega), add_zero]
       · dsimp; rw [mul_comm, Nat.mul_add_mod, Nat.mod_eq_of_lt (by omega)]
@@ -2886,12 +2886,12 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
       rw [show k / p * p + k % p = k by simpa [mul_comm] using Nat.div_add_mod k p]
       simp
   rw [hreindex]
-  have hQ_mod : ∀ q ∈ Finset.range M, ∀ t ∈ Finset.Icc 1 (p - 1),
+  have hQ_mod : ∀ q ∈ range M, ∀ t ∈ Icc 1 (p - 1),
       (Q (q * p + t) : ZMod (p ^ s)) ^ 2 =
       (m : ZMod (p ^ s)) ^ 2 * (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 *
         (Nat.choose (N0 + q) q : ZMod (p ^ s)) ^ 2 := by
     intro q hq t ht
-    rw [Finset.mem_range] at hq; rw [Finset.mem_Icc] at ht
+    rw [mem_range] at hq; rw [mem_Icc] at ht
     set k := q * p + t
     have hk0 : 0 < k := by omega
     have hnd : ¬ p ∣ k := by
@@ -2900,7 +2900,7 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
     have hkQ : k * Q k = m * Nat.choose (N + k - 1) (k - 1) := by
       apply Nat.mul_left_cancel (pow_pos hp.pos r)
       have hch_eq : p ^ r * Q k = Nat.choose (N + k - 1) k := Nat.mul_div_cancel' (hpr_dvd_ch k
-        (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by
+        (mem_filter.mpr ⟨mem_range.mpr (by
           have : (q + 1) * p ≤ M * p := Nat.mul_le_mul_right p (by omega)
           rw [Nat.add_mul, one_mul] at this; omega), hnd⟩))
       have hrec : k * Nat.choose (N + k - 1) k = N * Nat.choose (N + k - 1) (k - 1) := by
@@ -2925,17 +2925,17 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
             rw [hcast]
         _ = _ := by ring
     have hch_mod := choose_add_mod_pe (e := s) (A := N) (A' := N0) (q := q) (t := t - 1)
-      hp (by omega) hNp hNs (by omega)
+      hp hNp hNs (by omega)
     rw [show N + q * p + (t - 1) = N + k - 1 by omega, show q * p + (t - 1) = k - 1 by omega] at hch_mod
     rw [hQ_eq, mul_pow, mul_pow, hch_mod]
   have hodd_p : Odd p := hp.odd_of_ne_two (by omega)
   have heven_pm1 : Even (p - 1) := by rcases hodd_p with ⟨k, hk⟩; exact ⟨k, by omega⟩
-  have houter_mod : ∀ q ∈ Finset.range M, ∀ t ∈ Finset.Icc 1 (p - 1),
+  have houter_mod : ∀ q ∈ range M, ∀ t ∈ Icc 1 (p - 1),
       (-1 : ZMod (p ^ s)) ^ (M * p - 1 - (q * p + t)) *
       (Nat.choose (R * N - 1) (M * p - 1 - (q * p + t)) : ZMod (p ^ s)) =
       (-1 : ZMod (p ^ s)) ^ (M - 1 - q) * (Nat.choose (R * N0 - 1) (M - 1 - q) : ZMod (p ^ s)) := by
     intro q hq t ht
-    rw [Finset.mem_range] at hq; rw [Finset.mem_Icc] at ht
+    rw [mem_range] at hq; rw [mem_Icc] at ht
     set a := M - 1 - q
     set u := p - 1 - t
     have hidx : M * p - 1 - (q * p + t) = a * p + u := by
@@ -2949,7 +2949,7 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
       have h2 : N ≤ R * N := Nat.le_mul_of_pos_left N hR
       omega
     have hch := choose_sub_one_mod_pe (e := s) (B := R * N) (B' := R * N0) (q := a) (t := u)
-      hp (by omega) (by rw [hNp]; ring) (dvd_mul_of_dvd_right hNs R) (by omega) hlt_RN
+      hp (by rw [hNp]; ring) (dvd_mul_of_dvd_right hNs R) (by omega) hlt_RN
     rw [hidx, hch, ← mul_assoc, ← pow_add]
     congr 1
     have hpow_eq : (-1 : ZMod (p ^ s)) ^ (a * p + u + (a * (p - 1) + u)) = (-1 : ZMod (p ^ s)) ^ a := by
@@ -2960,39 +2960,39 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
       rw [h1, pow_add (-1 : ZMod (p ^ s)), pow_mul (-1 : ZMod (p ^ s)),
         show (-1 : ZMod (p ^ s)) ^ 2 = 1 by ring, one_pow, mul_one]
     exact hpow_eq
-  have hsum_eq : ∑ q ∈ Finset.range M, ∑ t ∈ Finset.Icc 1 (p - 1),
+  have hsum_eq : ∑ q ∈ range M, ∑ t ∈ Icc 1 (p - 1),
         (-1 : ZMod (p ^ s)) ^ (M * p - 1 - (q * p + t)) *
         (Nat.choose (R * N - 1) (M * p - 1 - (q * p + t)) : ZMod (p ^ s)) *
         (Q (q * p + t) : ZMod (p ^ s)) ^ 2 =
-      (m : ZMod (p ^ s)) ^ 2 * ∑ q ∈ Finset.range M,
+      (m : ZMod (p ^ s)) ^ 2 * ∑ q ∈ range M,
         (((-1 : ℤ) ^ (M - 1 - q) * (Nat.choose (R * N0 - 1) (M - 1 - q) : ℤ) *
           (Nat.choose (N0 + q) q : ℤ) ^ 2 : ℤ) : ZMod (p ^ s)) *
-        ∑ t ∈ Finset.Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 := by
-    rw [Finset.mul_sum]
+        ∑ t ∈ Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 := by
+    rw [mul_sum]
     refine Finset.sum_congr rfl fun q hq => ?_
-    rw [Finset.mul_sum, Finset.mul_sum]
+    rw [mul_sum, mul_sum]
     refine Finset.sum_congr rfl fun t ht => ?_
     rw [houter_mod q hq t ht, hQ_mod q hq t ht]
     push_cast; ring
   rw [hsum_eq]
-  suffices hzero : ∑ q ∈ Finset.range M,
+  suffices hzero : ∑ q ∈ range M,
       (((-1 : ℤ) ^ (M - 1 - q) * (Nat.choose (R * N0 - 1) (M - 1 - q) : ℤ) *
         (Nat.choose (N0 + q) q : ℤ) ^ 2 : ℤ) : ZMod (p ^ s)) *
-      ∑ t ∈ Finset.Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 = 0 by
+      ∑ t ∈ Icc 1 (p - 1), (((q * p + t : ℕ) : ZMod (p ^ s))⁻¹) ^ 2 = 0 by
     rw [hzero, mul_zero]
   set FB : ℕ → ℕ → ℕ → ℕ → ℤ := fun A B M q =>
     (-1 : ℤ) ^ (M - 1 - q) * (Nat.choose (A - 1) (M - 1 - q) : ℤ) * (Nat.choose (B + q) q : ℤ) ^ 2
   set PB : ℕ → ℕ → ℕ → Prop := fun A _ M => 0 < A ∧ M ≤ A
   have hFB_mom := moment_cong_generic hp h5 FB PB
     (fun A B M hP hA1 _ hM1 => ⟨Nat.div_pos (Nat.le_of_dvd hP.1 hA1) hp.pos, Nat.div_le_div_right hP.2⟩)
-    (fun e A B M he hP hAe hBe hMe q' hq' t ht => by
+    (fun e A B M _ hP hAe hBe hMe q' hq' t ht => by
       have hA1 : p ∣ A := dvd_trans (dvd_pow_self p (by omega)) hAe
       have hB1 : p ∣ B := dvd_trans (dvd_pow_self p (by omega)) hBe
       have hM1 : p ∣ M := dvd_trans (dvd_pow_self p (by omega)) hMe
       have hA_eq : A = (A / p) * p := (Nat.div_mul_cancel hA1).symm
       have hB_eq : B = (B / p) * p := (Nat.div_mul_cancel hB1).symm
       have hM_eq : M = (M / p) * p := (Nat.div_mul_cancel hM1).symm
-      have hchB := choose_add_mod_pe (q := q') hp he hB_eq hBe ht
+      have hchB := choose_add_mod_pe (q := q') hp hB_eq hBe ht
       set a := M / p - 1 - q'
       set u := p - 1 - t
       have hidx : M - 1 - (q' * p + t) = a * p + u := by
@@ -3007,7 +3007,7 @@ private lemma fixed_M_non_p_sum_B {p m r R M : ℕ} (hp : p.Prime) (h5 : 5 ≤ p
           have : 0 < M / p := by omega
           rw [hM_eq]; exact Nat.mul_pos this hp.pos
         rw [← hidx]; omega
-      have hchA := choose_sub_one_mod_pe hp he hA_eq hAe (by omega) hlt_A
+      have hchA := choose_sub_one_mod_pe hp hA_eq hAe (by omega) hlt_A
       simp only [FB, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast]
       rw [hidx, hchA, show B + (q' * p + t) = B + q' * p + t by omega, hchB]
       have hpow_eq : (-1 : ZMod (p ^ e)) ^ (a * p + u) * (-1 : ZMod (p ^ e)) ^ (a * (p - 1) + u) =
@@ -3204,9 +3204,9 @@ private lemma jacobsthal_sq_B {p m r k : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm 
 
 -- Helper: polynomial lifted by X -> X^p
 private lemma coeff_expand_pow {R : Type*} [CommRing R] (P : Polynomial R) (p : ℕ) (hp : 0 < p) (D k : ℕ) :
-    ((Polynomial.expand R p P) ^ D).coeff k =
+    ((expand R p P) ^ D).coeff k =
       if p ∣ k then (P ^ D).coeff (k / p) else 0 := by
-  rw [← map_pow, Polynomial.coeff_expand hp]
+  rw [← map_pow, coeff_expand hp]
 
 -- First conjecture: row R (m * p ^ r) ≡ row R (m * p ^ (r - 1)) [MOD p ^ (3 * r)]
 private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 < m) (hr : 0 < r) :
@@ -3214,7 +3214,7 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   by_cases hR0 : R = 0
   · subst hR0
     have h0 : ∀ n : ℕ, balaRow 0 n = 1 := fun n => by
-      simp [balaRow, Finset.sum_range_succ', Polynomial.coeff_one]
+      simp [balaRow, Finset.sum_range_succ', coeff_one]
     rw [h0, h0]
   have : Fact p.Prime := ⟨hp⟩
   set N := m * p ^ r
@@ -3228,22 +3228,22 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   rw [row_eq_sum_A R N, row_eq_sum_A R N0]
   -- Split A_poly N into A_div (p | k) and A_ndiv (p ∤ k)
   set A_div : Polynomial ℤ :=
-    ∑ k ∈ Finset.range (N0 + 1), Polynomial.C ((N.choose (k * p) ^ 2 : ℕ) : ℤ) * Polynomial.X ^ (k * p)
+    ∑ k ∈ range (N0 + 1), C ((N.choose (k * p) ^ 2 : ℕ) : ℤ) * X ^ (k * p)
   set A_ndiv : Polynomial ℤ :=
-    ∑ k ∈ (Finset.range (N + 1)).filter (fun k => ¬ p ∣ k),
-      Polynomial.C ((N.choose k ^ 2 : ℕ) : ℤ) * Polynomial.X ^ k
+    ∑ k ∈ (range (N + 1)).filter (fun k => ¬ p ∣ k),
+      C ((N.choose k ^ 2 : ℕ) : ℤ) * X ^ k
   have hAsplit : A_poly N = A_div + A_ndiv := by
     ext k
-    simp only [A_poly, A_div, A_ndiv, Polynomial.coeff_add, Polynomial.finsetSum_coeff,
-      Polynomial.coeff_C_mul_X_pow]
+    simp only [A_poly, A_div, A_ndiv, coeff_add, finsetSum_coeff,
+      coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     by_cases hkN : k ≤ N
-    · rw [if_pos (Finset.mem_range.mpr (by omega))]
+    · rw [if_pos (mem_range.mpr (by omega))]
       by_cases hpk : p ∣ k
-      · have hnd_zero : ∑ x ∈ (Finset.range (N + 1)).filter (fun k => ¬ p ∣ k),
+      · have hnd_zero : ∑ x ∈ (range (N + 1)).filter (fun k => ¬ p ∣ k),
             (if k = x then ((N.choose x ^ 2 : ℕ) : ℤ) else 0) = 0 := by
           refine Finset.sum_eq_zero fun x hx => ?_
-          rw [Finset.mem_filter] at hx
+          rw [mem_filter] at hx
           rw [if_neg (by intro h; subst h; exact hx.2 hpk)]
         rw [hnd_zero, add_zero]
         rcases hpk with ⟨q, rfl⟩
@@ -3253,34 +3253,34 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
         rw [Finset.sum_eq_single q]
         · rw [if_pos (by ring), mul_comm p q]
         · intro x _ hne; rw [if_neg (by intro h; apply hne; exact Nat.eq_of_mul_eq_mul_right hp.pos (by linarith))]
-        · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-      · have hd_zero : ∑ x ∈ Finset.range (N0 + 1),
+        · intro hnot; exfalso; exact hnot (mem_range.mpr (by omega))
+      · have hd_zero : ∑ x ∈ range (N0 + 1),
             (if k = x * p then ((N.choose (x * p) ^ 2 : ℕ) : ℤ) else 0) = 0 := by
           refine Finset.sum_eq_zero fun x _ => ?_
           rw [if_neg (by intro h; exact hpk ⟨x, by linarith⟩)]
         rw [hd_zero, zero_add, Finset.sum_ite_eq,
-          if_pos (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hpk⟩)]
-    · rw [if_neg (Finset.mem_range.not.mpr (by omega))]
-      have h1 : ∑ x ∈ Finset.range (N0 + 1), (if k = x * p then ((N.choose (x * p) ^ 2 : ℕ) : ℤ) else 0) = 0 := by
+          if_pos (mem_filter.mpr ⟨mem_range.mpr (by omega), hpk⟩)]
+    · rw [if_neg (mem_range.not.mpr (by omega))]
+      have h1 : ∑ x ∈ range (N0 + 1), (if k = x * p then ((N.choose (x * p) ^ 2 : ℕ) : ℤ) else 0) = 0 := by
         refine Finset.sum_eq_zero fun x hx => ?_
-        rw [Finset.mem_range] at hx
+        rw [mem_range] at hx
         have : x * p ≤ N0 * p := Nat.mul_le_mul_right p (by omega)
         rw [if_neg (by omega)]
-      have h2 : ∑ x ∈ (Finset.range (N + 1)).filter (fun k => ¬ p ∣ k),
+      have h2 : ∑ x ∈ (range (N + 1)).filter (fun k => ¬ p ∣ k),
           (if k = x then ((N.choose x ^ 2 : ℕ) : ℤ) else 0) = 0 := by
         refine Finset.sum_eq_zero fun x hx => ?_
-        rw [Finset.mem_filter, Finset.mem_range] at hx
+        rw [mem_filter, mem_range] at hx
         rw [if_neg (by omega)]
       rw [h1, h2, add_zero]
   -- Map to ZMod (p ^ (3 * r)): A_ndiv^2 = 0!
   set M := p ^ (3 * r)
-  set φ : Polynomial ℤ →+* Polynomial (ZMod M) := Polynomial.mapRingHom (Int.castRingHom (ZMod M))
+  set φ : Polynomial ℤ →+* Polynomial (ZMod M) := mapRingHom (Int.castRingHom (ZMod M))
   have hAndiv_dvd : ∀ k : ℕ, ((p : ℤ) ^ (2 * r)) ∣ A_ndiv.coeff k := by
     intro k
-    simp only [A_ndiv, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [A_ndiv, finsetSum_coeff, coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     split_ifs with hk
-    · rw [Finset.mem_filter, Finset.mem_range] at hk
+    · rw [mem_filter, mem_range] at hk
       have hk0 : 0 < k := by by_contra h0; have : k = 0 := (by omega); subst this; exact hk.2 (dvd_zero p)
       have hval0 : padicValNat p k = 0 := padicValNat.eq_zero_of_not_dvd hk.2
       have hdvd := choose_dvd_pow_sub_val hp (dvd_mul_left (p ^ r) m) hk0 (by omega)
@@ -3291,9 +3291,9 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
     · exact dvd_zero _
   have hAndiv_sq0 : (φ A_ndiv) ^ 2 = 0 := by
     ext k
-    rw [sq, Polynomial.coeff_mul, Polynomial.coeff_zero]
+    rw [sq, Polynomial.coeff_mul, coeff_zero]
     refine Finset.sum_eq_zero fun ab _ => ?_
-    simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
+    simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
     rcases hAndiv_dvd ab.1 with ⟨u, hu⟩
     rcases hAndiv_dvd ab.2 with ⟨v, hv⟩
     rw [hu, hv, Int.cast_mul, Int.cast_mul, Int.cast_pow, Int.cast_natCast]
@@ -3307,18 +3307,18 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
     rw [hAsplit, map_add, show R = (R - 1) + 1 by omega, add_pow_eq_linear_of_sq_zero _ _ hAndiv_sq0]
     simp [Nat.sub_add_cancel (by omega : 1 ≤ R)]
   -- Also φ A_div = expand p (φ (A_poly N0)) by jacobsthal_sq_A!
-  have hAdiv_eq : φ A_div = Polynomial.expand (ZMod M) p (φ (A_poly N0)) := by
+  have hAdiv_eq : φ A_div = expand (ZMod M) p (φ (A_poly N0)) := by
     ext k
-    simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast,
-      Polynomial.coeff_expand hp.pos]
-    simp only [A_div, A_poly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [φ, coe_mapRingHom, coeff_map, eq_intCast,
+      coeff_expand hp.pos]
+    simp only [A_div, A_poly, finsetSum_coeff, coeff_C_mul_X_pow]
     split_ifs with hpk
     · rcases hpk with ⟨q, rfl⟩
       rw [mul_comm p q, Nat.mul_div_cancel q hp.pos, Finset.sum_ite_eq]
       split_ifs with hq
       · rw [Finset.sum_eq_single q]
         · rw [if_pos rfl]
-          rw [Finset.mem_range] at hq
+          rw [mem_range] at hq
           have hjac := jacobsthal_sq_A hp h5 hr (by omega : q ≤ N0)
           rw [← sub_eq_zero, ← Int.cast_sub, ZMod.intCast_zmod_eq_zero_iff_dvd]
           simpa only [Nat.cast_pow, M] using hjac
@@ -3331,118 +3331,118 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
       refine Finset.sum_eq_zero fun x _ => ?_
       rw [if_neg (by intro h; exact hpk ⟨x, by linarith⟩), Int.cast_zero]
   -- Evaluate LHS sum via hpow_split
-  have hLHS : ((∑ K ∈ Finset.range (N + 1), (Nat.choose ((R + 1) * N - K) (R * N) : ℤ) * ((A_poly N) ^ R).coeff K : ℤ) : ZMod M) =
-      (∑ K ∈ Finset.range (N0 + 1),
+  have hLHS : ((∑ K ∈ range (N + 1), (Nat.choose ((R + 1) * N - K) (R * N) : ℤ) * ((A_poly N) ^ R).coeff K : ℤ) : ZMod M) =
+      (∑ K ∈ range (N0 + 1),
         (Nat.choose ((R + 1) * N - K * p) (R * N) : ZMod M) * (((A_poly N0) ^ R).coeff K : ZMod M)) +
-      (R : ZMod M) * ∑ S ∈ Finset.range N0,
+      (R : ZMod M) * ∑ S ∈ range N0,
         (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) *
-        ∑ k ∈ (Finset.range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
+        ∑ k ∈ (range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
           (Nat.choose (R * N + (N0 - S) * p - k) (R * N) : ZMod M) * (Nat.choose N k : ZMod M) ^ 2 := by
     rw [Int.cast_sum]
-    have hterm : ∀ K ∈ Finset.range (N + 1),
+    have hterm : ∀ K ∈ range (N + 1),
         (((Nat.choose ((R + 1) * N - K) (R * N) : ℤ) * ((A_poly N) ^ R).coeff K : ℤ) : ZMod M) =
         (Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) * ((φ A_div) ^ R).coeff K +
         (R : ZMod M) * (Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) *
           (((φ A_div) ^ (R - 1) * φ A_ndiv).coeff K) := by
       intro K _
       have hc : (((A_poly N) ^ R).coeff K : ZMod M) = ((φ (A_poly N)) ^ R).coeff K := by
-        rw [← map_pow]; simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
-      rw [Int.cast_mul, Int.cast_natCast, hc, hpow_split, Polynomial.coeff_add,
-        mul_assoc (R : Polynomial (ZMod M)), Polynomial.coeff_natCast_mul]
+        rw [← map_pow]; simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
+      rw [Int.cast_mul, Int.cast_natCast, hc, hpow_split, coeff_add,
+        mul_assoc (R : Polynomial (ZMod M)), coeff_natCast_mul]
       ring
     rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
     congr 1
     · -- First sum: only K = q * p (q ≤ N0) survives!
-      have hterm1 : ∀ K ∈ Finset.range (N + 1),
+      have hterm1 : ∀ K ∈ range (N + 1),
           (Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) * ((φ A_div) ^ R).coeff K =
           if p ∣ K then (Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) * (((A_poly N0) ^ R).coeff (K / p) : ZMod M)
           else 0 := by
         intro K _
         rw [hAdiv_eq, coeff_expand_pow _ p hp.pos]
         split_ifs with h
-        · congr 1; rw [← map_pow]; simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
+        · congr 1; rw [← map_pow]; simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
         · rw [mul_zero]
       rw [Finset.sum_congr rfl hterm1, ← Finset.sum_filter]
       refine Finset.sum_bij (fun K _ => K / p) ?_ ?_ ?_ ?_
       · intro K hK
-        rw [Finset.mem_filter, Finset.mem_range] at hK
-        rw [Finset.mem_range]
+        rw [mem_filter, mem_range] at hK
+        rw [mem_range]
         rcases hK.2 with ⟨q, rfl⟩
         rw [mul_comm p q, Nat.mul_div_cancel q hp.pos]
         have : q * p ≤ N0 * p := by rw [← hNp, mul_comm]; omega
         have := Nat.le_of_mul_le_mul_right this hp.pos
         omega
       · intro a ha b hb hab
-        rw [Finset.mem_filter] at ha hb
+        rw [mem_filter] at ha hb
         rcases ha.2 with ⟨qa, rfl⟩; rcases hb.2 with ⟨qb, rfl⟩
         rw [mul_comm p qa, Nat.mul_div_cancel qa hp.pos, mul_comm p qb, Nat.mul_div_cancel qb hp.pos] at hab
         rw [hab]
       · intro q hq
-        rw [Finset.mem_range] at hq
-        refine ⟨q * p, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ?_, dvd_mul_left p q⟩,
+        rw [mem_range] at hq
+        refine ⟨q * p, mem_filter.mpr ⟨mem_range.mpr ?_, dvd_mul_left p q⟩,
           Nat.mul_div_cancel q hp.pos⟩
         have : q * p ≤ N0 * p := Nat.mul_le_mul_right p (by omega); omega
       · intro K hK
-        rw [Finset.mem_filter] at hK
+        rw [mem_filter] at hK
         rcases hK.2 with ⟨q, rfl⟩
         rw [mul_comm p q, Nat.mul_div_cancel q hp.pos]
     · -- Second sum: expand coeff K of (φ A_div)^(R-1) * φ A_ndiv!
-      have hmul_R : ∑ K ∈ Finset.range (N + 1),
+      have hmul_R : ∑ K ∈ range (N + 1),
             (R : ZMod M) * (Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) *
               (((φ A_div) ^ (R - 1) * φ A_ndiv).coeff K) =
-          (R : ZMod M) * ∑ K ∈ Finset.range (N + 1),
+          (R : ZMod M) * ∑ K ∈ range (N + 1),
             (Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) *
               (((φ A_div) ^ (R - 1) * φ A_ndiv).coeff K) := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ => by ring
+        rw [mul_sum]; refine Finset.sum_congr rfl fun _ _ => by ring
       rw [hmul_R]; congr 1
-      have hconv : ∀ K ∈ Finset.range (N + 1),
+      have hconv : ∀ K ∈ range (N + 1),
           (((φ A_div) ^ (R - 1) * φ A_ndiv).coeff K) =
-          ∑ S ∈ Finset.range N0,
+          ∑ S ∈ range N0,
             if S * p < K ∧ ¬ p ∣ (K - S * p) then
               (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) * (Nat.choose N (K - S * p) : ZMod M) ^ 2
             else 0 := by
         intro K hK
-        rw [Finset.mem_range] at hK
+        rw [mem_range] at hK
         rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-        have hterm_i : ∀ i ∈ Finset.range (K + 1),
+        have hterm_i : ∀ i ∈ range (K + 1),
             ((φ A_div) ^ (R - 1)).coeff i * (φ A_ndiv).coeff (K - i) =
             if p ∣ i ∧ ¬ p ∣ (K - i) then
               (((A_poly N0) ^ (R - 1)).coeff (i / p) : ZMod M) * (Nat.choose N (K - i) : ZMod M) ^ 2
             else 0 := by
           intro i hi
-          rw [Finset.mem_range] at hi
+          rw [mem_range] at hi
           rw [hAdiv_eq, coeff_expand_pow _ p hp.pos]
           have hnd_c : (φ A_ndiv).coeff (K - i) =
               if ¬ p ∣ (K - i) then (Nat.choose N (K - i) : ZMod M) ^ 2 else 0 := by
-            simp only [φ, A_ndiv, Polynomial.coe_mapRingHom, Polynomial.coeff_map,
-              Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+            simp only [φ, A_ndiv, coe_mapRingHom, coeff_map,
+              finsetSum_coeff, coeff_C_mul_X_pow]
             rw [Finset.sum_ite_eq]
             by_cases hpk : p ∣ (K - i)
-            · rw [if_neg (by intro h; exact (Finset.mem_filter.mp h).2 hpk), if_neg (not_not.mpr hpk)]
+            · rw [if_neg (by intro h; exact (mem_filter.mp h).2 hpk), if_neg (not_not.mpr hpk)]
               simp
-            · rw [if_pos (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hpk⟩), if_pos hpk]
+            · rw [if_pos (mem_filter.mpr ⟨mem_range.mpr (by omega), hpk⟩), if_pos hpk]
               simp
           rw [hnd_c]
           by_cases h1 : p ∣ i <;> by_cases h2 : p ∣ (K - i)
           · simp [h1, h2]
           · simp only [h1, h2, ↓reduceIte, not_false_eq_true, and_self]
-            congr 1; rw [← map_pow]; simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
+            congr 1; rw [← map_pow]; simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
           · simp [h1, h2]
           · simp [h1, h2]
         rw [Finset.sum_congr rfl hterm_i]
         -- Biject i = S * p with S ∈ range N0!
-        have hdrop : ∑ i ∈ Finset.range (K + 1),
+        have hdrop : ∑ i ∈ range (K + 1),
               (if p ∣ i ∧ ¬ p ∣ (K - i) then
                 (((A_poly N0) ^ (R - 1)).coeff (i / p) : ZMod M) * (Nat.choose N (K - i) : ZMod M) ^ 2
               else 0) =
-            ∑ S ∈ Finset.range N0,
+            ∑ S ∈ range N0,
               if S * p < K ∧ ¬ p ∣ (K - S * p) then
                 (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) * (Nat.choose N (K - S * p) : ZMod M) ^ 2
               else 0 := by
           rw [← Finset.sum_filter, ← Finset.sum_filter]
           refine Finset.sum_bij (fun i _ => i / p) ?_ ?_ ?_ ?_
           · intro i hi
-            rw [Finset.mem_filter, Finset.mem_range] at hi
+            rw [mem_filter, mem_range] at hi
             rcases hi.2.1 with ⟨S, rfl⟩
             rw [mul_comm p S] at hi ⊢
             rw [Nat.mul_div_cancel S hp.pos]
@@ -3453,46 +3453,46 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
             have hSN0 : S < N0 := by
               have : S * p < N0 * p := by omega
               exact Nat.lt_of_mul_lt_mul_right this
-            exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hSN0, hlt, hi.2.2⟩
+            exact mem_filter.mpr ⟨mem_range.mpr hSN0, hlt, hi.2.2⟩
           · intro a ha b hb hab
-            rw [Finset.mem_filter] at ha hb
+            rw [mem_filter] at ha hb
             rcases ha.2.1 with ⟨qa, rfl⟩; rcases hb.2.1 with ⟨qb, rfl⟩
             rw [mul_comm p qa, Nat.mul_div_cancel qa hp.pos, mul_comm p qb, Nat.mul_div_cancel qb hp.pos] at hab
             rw [hab]
           · intro S hS
-            rw [Finset.mem_filter, Finset.mem_range] at hS
-            refine ⟨S * p, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), dvd_mul_left p S, hS.2.2⟩,
+            rw [mem_filter, mem_range] at hS
+            refine ⟨S * p, mem_filter.mpr ⟨mem_range.mpr (by omega), dvd_mul_left p S, hS.2.2⟩,
               Nat.mul_div_cancel S hp.pos⟩
           · intro i hi
-            rw [Finset.mem_filter] at hi
+            rw [mem_filter] at hi
             rcases hi.2.1 with ⟨S, rfl⟩
             rw [mul_comm p S, Nat.mul_div_cancel S hp.pos]
         exact hdrop
-      calc ∑ K ∈ Finset.range (N + 1),
+      calc ∑ K ∈ range (N + 1),
               (Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) * (((φ A_div) ^ (R - 1) * φ A_ndiv).coeff K)
-          = ∑ K ∈ Finset.range (N + 1), ∑ S ∈ Finset.range N0,
+          = ∑ K ∈ range (N + 1), ∑ S ∈ range N0,
               if S * p < K ∧ ¬ p ∣ (K - S * p) then
                 (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) *
                 ((Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) * (Nat.choose N (K - S * p) : ZMod M) ^ 2)
               else 0 := by
             refine Finset.sum_congr rfl fun K hK => ?_
-            rw [hconv K hK, Finset.mul_sum]
+            rw [hconv K hK, mul_sum]
             refine Finset.sum_congr rfl fun S _ => ?_
             split_ifs <;> ring
-        _ = ∑ S ∈ Finset.range N0, ∑ K ∈ Finset.range (N + 1),
+        _ = ∑ S ∈ range N0, ∑ K ∈ range (N + 1),
               if S * p < K ∧ ¬ p ∣ (K - S * p) then
                 (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) *
                 ((Nat.choose ((R + 1) * N - K) (R * N) : ZMod M) * (Nat.choose N (K - S * p) : ZMod M) ^ 2)
               else 0 := Finset.sum_comm
-        _ = ∑ S ∈ Finset.range N0, (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) *
-              ∑ k ∈ (Finset.range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
+        _ = ∑ S ∈ range N0, (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) *
+              ∑ k ∈ (range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
                 (Nat.choose (R * N + (N0 - S) * p - k) (R * N) : ZMod M) * (Nat.choose N k : ZMod M) ^ 2 := by
             refine Finset.sum_congr rfl fun S hS => ?_
-            rw [Finset.mem_range] at hS
-            rw [← Finset.sum_filter, Finset.mul_sum]
+            rw [mem_range] at hS
+            rw [← Finset.sum_filter, mul_sum]
             refine Finset.sum_bij (fun K _ => K - S * p) ?_ ?_ ?_ ?_
             · intro K hK
-              rw [Finset.mem_filter, Finset.mem_range] at hK
+              rw [mem_filter, mem_range] at hK
               have hklt : K - S * p < (N0 - S) * p := by
                 have h1 : S * p + (N0 - S) * p = N := by
                   rw [← Nat.add_mul, Nat.add_sub_cancel' (by omega), hNp]
@@ -3502,18 +3502,18 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
                   rw [hsub] at hK
                   exfalso; exact hK.2.2 (dvd_mul_left p (N0 - S))
                 · omega
-              exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hklt, hK.2.2⟩
+              exact mem_filter.mpr ⟨mem_range.mpr hklt, hK.2.2⟩
             · intro a ha b hb hab
-              rw [Finset.mem_filter] at ha hb; omega
+              rw [mem_filter] at ha hb; omega
             · intro k hk
-              rw [Finset.mem_filter, Finset.mem_range] at hk
+              rw [mem_filter, mem_range] at hk
               have hk0 : 0 < k := by by_contra h0; have : k = 0 := (by omega); subst this; exact hk.2 (dvd_zero p)
               have h1 : S * p + (N0 - S) * p = N := by
                 rw [← Nat.add_mul, Nat.add_sub_cancel' (by omega), hNp]
-              refine ⟨S * p + k, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by omega, by simpa using hk.2⟩,
+              refine ⟨S * p + k, mem_filter.mpr ⟨mem_range.mpr (by omega), by omega, by simpa using hk.2⟩,
                 by omega⟩
             · intro K hK
-              rw [Finset.mem_filter] at hK
+              rw [mem_filter] at hK
               have h1 : (R + 1) * N - K = R * N + (N0 - S) * p - (K - S * p) := by
                 have h2 : S * p + (N0 - S) * p = N := by
                   rw [← Nat.add_mul, Nat.add_sub_cancel' (by omega), hNp]
@@ -3525,24 +3525,24 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   have hA0_dvd : ∀ k : ℕ, 0 < k →
       ((p : ℤ) ^ (2 * (r - 1 - min (r - 1) (padicValNat p k)))) ∣ (A_poly N0).coeff k := by
     intro k hk0
-    simp only [A_poly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [A_poly, finsetSum_coeff, coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     split_ifs with hk
-    · rw [Finset.mem_range] at hk
+    · rw [mem_range] at hk
       have hdvd := choose_dvd_pow_sub_val hp (dvd_mul_left (p ^ (r - 1)) m) hk0 (by omega)
       have hdvd2 : p ^ (2 * (r - 1 - min (r - 1) (padicValNat p k))) ∣ N0.choose k ^ 2 := by
         rw [mul_comm, pow_mul]; exact pow_dvd_pow_of_dvd hdvd 2
       exact_mod_cast hdvd2
     · exact dvd_zero _
-  have hsecond_zero : ∑ S ∈ Finset.range N0,
+  have hsecond_zero : ∑ S ∈ range N0,
         (((A_poly N0) ^ (R - 1)).coeff S : ZMod M) *
-        ∑ k ∈ (Finset.range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
+        ∑ k ∈ (range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
           (Nat.choose (R * N + (N0 - S) * p - k) (R * N) : ZMod M) * (Nat.choose N k : ZMod M) ^ 2 = 0 := by
     refine Finset.sum_eq_zero fun S hS => ?_
-    rw [Finset.mem_range] at hS
+    rw [mem_range] at hS
     set M' := N0 - S
     set v := min (r - 1) (padicValNat p M')
-    have hnd_dvd := fixed_M_non_p_sum_A (R := R) hp h5 hm hr (by omega : 1 ≤ M') (by omega : M' ≤ N0)
+    have hnd_dvd := fixed_M_non_p_sum_A (R := R) hp h5 hm hr (by omega : M' ≤ N0)
     have hcoeff_dvd : ((p : ℤ) ^ (2 * (r - 1 - v))) ∣ ((A_poly N0) ^ (R - 1)).coeff S := by
       by_cases hvr : v = r - 1
       · rw [hvr, Nat.sub_self, mul_zero, pow_zero]; exact one_dvd _
@@ -3573,7 +3573,7 @@ private lemma conj_part1 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   rw [hsecond_zero, mul_zero, add_zero, Int.cast_sum]
   -- Finally match the first sum term-by-term with row R N0!
   refine Finset.sum_congr rfl fun K hK => ?_
-  rw [Finset.mem_range] at hK
+  rw [mem_range] at hK
   rw [Int.cast_mul, Int.cast_natCast]
   rw [← sub_eq_zero, ← sub_mul]
   by_cases hK0 : K = 0
@@ -3623,7 +3623,7 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   by_cases hR0 : R = 0
   · subst hR0
     have h0 : ∀ n : ℕ, balaRow 0 n = 1 := fun n => by
-      simp [balaRow, Finset.sum_range_succ', Polynomial.coeff_one]
+      simp [balaRow, Finset.sum_range_succ', coeff_one]
     rw [h0, h0]
   have hR1 : 1 ≤ R := by omega
   have : Fact p.Prime := ⟨hp⟩
@@ -3639,22 +3639,22 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   apply hcast
   rw [row_sub_one_eq_sum_B hR1 hN_pos, row_sub_one_eq_sum_B hR1 hN0_pos]
   set B_div : Polynomial ℤ :=
-    ∑ k ∈ Finset.range N0, Polynomial.C ((Nat.choose (N + k * p - 1) (k * p) ^ 2 : ℕ) : ℤ) * Polynomial.X ^ (k * p)
+    ∑ k ∈ range N0, C ((Nat.choose (N + k * p - 1) (k * p) ^ 2 : ℕ) : ℤ) * X ^ (k * p)
   set B_ndiv : Polynomial ℤ :=
-    ∑ k ∈ (Finset.range N).filter (fun k => ¬ p ∣ k),
-      Polynomial.C ((Nat.choose (N + k - 1) k ^ 2 : ℕ) : ℤ) * Polynomial.X ^ k
+    ∑ k ∈ (range N).filter (fun k => ¬ p ∣ k),
+      C ((Nat.choose (N + k - 1) k ^ 2 : ℕ) : ℤ) * X ^ k
   have hBsplit : B_poly N = B_div + B_ndiv := by
     ext k
-    simp only [B_poly, B_div, B_ndiv, Polynomial.coeff_add, Polynomial.finsetSum_coeff,
-      Polynomial.coeff_C_mul_X_pow]
+    simp only [B_poly, B_div, B_ndiv, coeff_add, finsetSum_coeff,
+      coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     by_cases hkN : k < N
-    · rw [if_pos (Finset.mem_range.mpr hkN)]
+    · rw [if_pos (mem_range.mpr hkN)]
       by_cases hpk : p ∣ k
-      · have hnd_zero : ∑ x ∈ (Finset.range N).filter (fun k => ¬ p ∣ k),
+      · have hnd_zero : ∑ x ∈ (range N).filter (fun k => ¬ p ∣ k),
             (if k = x then ((Nat.choose (N + x - 1) x ^ 2 : ℕ) : ℤ) else 0) = 0 := by
           refine Finset.sum_eq_zero fun x hx => ?_
-          rw [Finset.mem_filter] at hx
+          rw [mem_filter] at hx
           rw [if_neg (by intro h; subst h; exact hx.2 hpk)]
         rw [hnd_zero, add_zero]
         rcases hpk with ⟨q, rfl⟩
@@ -3662,33 +3662,33 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
         rw [Finset.sum_eq_single q]
         · rw [if_pos (by ring), mul_comm p q]
         · intro x _ hne; rw [if_neg (by intro h; apply hne; exact Nat.eq_of_mul_eq_mul_right hp.pos (by linarith))]
-        · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr hqN0)
-      · have hd_zero : ∑ x ∈ Finset.range N0,
+        · intro hnot; exfalso; exact hnot (mem_range.mpr hqN0)
+      · have hd_zero : ∑ x ∈ range N0,
             (if k = x * p then ((Nat.choose (N + x * p - 1) (x * p) ^ 2 : ℕ) : ℤ) else 0) = 0 := by
           refine Finset.sum_eq_zero fun x _ => ?_
           rw [if_neg (by intro h; exact hpk ⟨x, by linarith⟩)]
         rw [hd_zero, zero_add, Finset.sum_ite_eq,
-          if_pos (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hkN, hpk⟩)]
-    · rw [if_neg (Finset.mem_range.not.mpr hkN)]
-      have h1 : ∑ x ∈ Finset.range N0, (if k = x * p then ((Nat.choose (N + x * p - 1) (x * p) ^ 2 : ℕ) : ℤ) else 0) = 0 := by
+          if_pos (mem_filter.mpr ⟨mem_range.mpr hkN, hpk⟩)]
+    · rw [if_neg (mem_range.not.mpr hkN)]
+      have h1 : ∑ x ∈ range N0, (if k = x * p then ((Nat.choose (N + x * p - 1) (x * p) ^ 2 : ℕ) : ℤ) else 0) = 0 := by
         refine Finset.sum_eq_zero fun x hx => ?_
-        rw [Finset.mem_range] at hx
+        rw [mem_range] at hx
         have : x * p < N0 * p := Nat.mul_lt_mul_of_pos_right hx hp.pos
         rw [if_neg (by omega)]
-      have h2 : ∑ x ∈ (Finset.range N).filter (fun k => ¬ p ∣ k),
+      have h2 : ∑ x ∈ (range N).filter (fun k => ¬ p ∣ k),
           (if k = x then ((Nat.choose (N + x - 1) x ^ 2 : ℕ) : ℤ) else 0) = 0 := by
         refine Finset.sum_eq_zero fun x hx => ?_
-        rw [Finset.mem_filter, Finset.mem_range] at hx
+        rw [mem_filter, mem_range] at hx
         rw [if_neg (by omega)]
       rw [h1, h2, add_zero]
   set M := p ^ (3 * r)
-  set φ : Polynomial ℤ →+* Polynomial (ZMod M) := Polynomial.mapRingHom (Int.castRingHom (ZMod M))
+  set φ : Polynomial ℤ →+* Polynomial (ZMod M) := mapRingHom (Int.castRingHom (ZMod M))
   have hBndiv_dvd : ∀ k : ℕ, ((p : ℤ) ^ (2 * r)) ∣ B_ndiv.coeff k := by
     intro k
-    simp only [B_ndiv, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [B_ndiv, finsetSum_coeff, coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     split_ifs with hk
-    · rw [Finset.mem_filter, Finset.mem_range] at hk
+    · rw [mem_filter, mem_range] at hk
       have hk0 : 0 < k := by by_contra h0; have : k = 0 := (by omega); subst this; exact hk.2 (dvd_zero p)
       have hval0 : padicValNat p k = 0 := padicValNat.eq_zero_of_not_dvd hk.2
       have hdvd := choose_add_sub_one_dvd_pow_sub_val hp (dvd_mul_left (p ^ r) m) hN_pos hk0
@@ -3699,9 +3699,9 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
     · exact dvd_zero _
   have hBndiv_sq0 : (φ B_ndiv) ^ 2 = 0 := by
     ext k
-    rw [sq, Polynomial.coeff_mul, Polynomial.coeff_zero]
+    rw [sq, Polynomial.coeff_mul, coeff_zero]
     refine Finset.sum_eq_zero fun ab _ => ?_
-    simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
+    simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
     rcases hBndiv_dvd ab.1 with ⟨u, hu⟩
     rcases hBndiv_dvd ab.2 with ⟨v, hv⟩
     rw [hu, hv, Int.cast_mul, Int.cast_mul, Int.cast_pow, Int.cast_natCast]
@@ -3714,11 +3714,11 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   have hpow_split : (φ (B_poly N)) ^ R = (φ B_div) ^ R + (R : Polynomial (ZMod M)) * (φ B_div) ^ (R - 1) * φ B_ndiv := by
     rw [hBsplit, map_add, show R = (R - 1) + 1 by omega, add_pow_eq_linear_of_sq_zero _ _ hBndiv_sq0]
     simp [Nat.sub_add_cancel hR1]
-  have hBdiv_eq : φ B_div = Polynomial.expand (ZMod M) p (φ (B_poly N0)) := by
+  have hBdiv_eq : φ B_div = expand (ZMod M) p (φ (B_poly N0)) := by
     ext k
-    simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast,
-      Polynomial.coeff_expand hp.pos]
-    simp only [B_div, B_poly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [φ, coe_mapRingHom, coeff_map, eq_intCast,
+      coeff_expand hp.pos]
+    simp only [B_div, B_poly, finsetSum_coeff, coeff_C_mul_X_pow]
     split_ifs with hpk
     · rcases hpk with ⟨q, rfl⟩
       rw [mul_comm p q, Nat.mul_div_cancel q hp.pos, Finset.sum_ite_eq]
@@ -3736,32 +3736,32 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
     · rw [Int.cast_sum]
       refine Finset.sum_eq_zero fun x _ => ?_
       rw [if_neg (by intro h; exact hpk ⟨x, by linarith⟩), Int.cast_zero]
-  have hLHS : ((∑ K ∈ Finset.range N,
+  have hLHS : ((∑ K ∈ range N,
         (-1 : ℤ) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ℤ) * ((B_poly N) ^ R).coeff K : ℤ) : ZMod M) =
-      (∑ K ∈ Finset.range N0,
+      (∑ K ∈ range N0,
         (-1 : ZMod M) ^ (N - 1 - K * p) * (Nat.choose (R * N - 1) (N - 1 - K * p) : ZMod M) *
           (((B_poly N0) ^ R).coeff K : ZMod M)) +
-      (R : ZMod M) * ∑ S ∈ Finset.range N0,
+      (R : ZMod M) * ∑ S ∈ range N0,
         (((B_poly N0) ^ (R - 1)).coeff S : ZMod M) *
-        ∑ k ∈ (Finset.range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
+        ∑ k ∈ (range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
           (-1 : ZMod M) ^ ((N0 - S) * p - 1 - k) *
           (Nat.choose (R * N - 1) ((N0 - S) * p - 1 - k) : ZMod M) *
           (Nat.choose (N + k - 1) k : ZMod M) ^ 2 := by
     rw [Int.cast_sum]
-    have hterm : ∀ K ∈ Finset.range N,
+    have hterm : ∀ K ∈ range N,
         (((-1 : ℤ) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ℤ) * ((B_poly N) ^ R).coeff K : ℤ) : ZMod M) =
         (-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M) * ((φ B_div) ^ R).coeff K +
         (R : ZMod M) * ((-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M)) *
           (((φ B_div) ^ (R - 1) * φ B_ndiv).coeff K) := by
       intro K _
       have hc : (((B_poly N) ^ R).coeff K : ZMod M) = ((φ (B_poly N)) ^ R).coeff K := by
-        rw [← map_pow]; simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
+        rw [← map_pow]; simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
       rw [Int.cast_mul, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast,
-        hc, hpow_split, Polynomial.coeff_add, mul_assoc (R : Polynomial (ZMod M)), Polynomial.coeff_natCast_mul]
+        hc, hpow_split, coeff_add, mul_assoc (R : Polynomial (ZMod M)), coeff_natCast_mul]
       ring
     rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib]
     congr 1
-    · have hterm1 : ∀ K ∈ Finset.range N,
+    · have hterm1 : ∀ K ∈ range N,
           (-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M) * ((φ B_div) ^ R).coeff K =
           if p ∣ K then
             (-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M) *
@@ -3770,76 +3770,76 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
         intro K _
         rw [hBdiv_eq, coeff_expand_pow _ p hp.pos]
         split_ifs with h
-        · congr 1; rw [← map_pow]; simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
+        · congr 1; rw [← map_pow]; simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
         · rw [mul_zero]
       rw [Finset.sum_congr rfl hterm1, ← Finset.sum_filter]
       refine Finset.sum_bij (fun K _ => K / p) ?_ ?_ ?_ ?_
       · intro K hK
-        rw [Finset.mem_filter, Finset.mem_range] at hK
-        rw [Finset.mem_range]
+        rw [mem_filter, mem_range] at hK
+        rw [mem_range]
         rcases hK.2 with ⟨q, rfl⟩
         rw [mul_comm p q, Nat.mul_div_cancel q hp.pos]
         exact Nat.lt_of_mul_lt_mul_right (by linarith : q * p < N0 * p)
       · intro a ha b hb hab
-        rw [Finset.mem_filter] at ha hb
+        rw [mem_filter] at ha hb
         rcases ha.2 with ⟨qa, rfl⟩; rcases hb.2 with ⟨qb, rfl⟩
         rw [mul_comm p qa, Nat.mul_div_cancel qa hp.pos, mul_comm p qb, Nat.mul_div_cancel qb hp.pos] at hab
         rw [hab]
       · intro q hq
-        rw [Finset.mem_range] at hq
-        refine ⟨q * p, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by
+        rw [mem_range] at hq
+        refine ⟨q * p, mem_filter.mpr ⟨mem_range.mpr (by
           rw [hNp]; exact Nat.mul_lt_mul_of_pos_right hq hp.pos), dvd_mul_left p q⟩,
           Nat.mul_div_cancel q hp.pos⟩
       · intro K hK
-        rw [Finset.mem_filter] at hK
+        rw [mem_filter] at hK
         rcases hK.2 with ⟨q, rfl⟩
         rw [mul_comm p q, Nat.mul_div_cancel q hp.pos]
-    · have hmul_R : ∑ K ∈ Finset.range N,
+    · have hmul_R : ∑ K ∈ range N,
             (R : ZMod M) * ((-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M)) *
               (((φ B_div) ^ (R - 1) * φ B_ndiv).coeff K) =
-          (R : ZMod M) * ∑ K ∈ Finset.range N,
+          (R : ZMod M) * ∑ K ∈ range N,
             ((-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M)) *
               (((φ B_div) ^ (R - 1) * φ B_ndiv).coeff K) := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun _ _ => by ring
+        rw [mul_sum]; refine Finset.sum_congr rfl fun _ _ => by ring
       rw [hmul_R]; congr 1
-      have hconv : ∀ K ∈ Finset.range N,
+      have hconv : ∀ K ∈ range N,
           (((φ B_div) ^ (R - 1) * φ B_ndiv).coeff K) =
-          ∑ S ∈ Finset.range N0,
+          ∑ S ∈ range N0,
             if S * p < K ∧ ¬ p ∣ (K - S * p) then
               (((B_poly N0) ^ (R - 1)).coeff S : ZMod M) * (Nat.choose (N + (K - S * p) - 1) (K - S * p) : ZMod M) ^ 2
             else 0 := by
         intro K hK
-        rw [Finset.mem_range] at hK
+        rw [mem_range] at hK
         rw [Polynomial.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-        have hterm_i : ∀ i ∈ Finset.range (K + 1),
+        have hterm_i : ∀ i ∈ range (K + 1),
             ((φ B_div) ^ (R - 1)).coeff i * (φ B_ndiv).coeff (K - i) =
             if p ∣ i ∧ ¬ p ∣ (K - i) then
               (((B_poly N0) ^ (R - 1)).coeff (i / p) : ZMod M) * (Nat.choose (N + (K - i) - 1) (K - i) : ZMod M) ^ 2
             else 0 := by
           intro i hi
-          rw [Finset.mem_range] at hi
+          rw [mem_range] at hi
           rw [hBdiv_eq, coeff_expand_pow _ p hp.pos]
           have hnd_c : (φ B_ndiv).coeff (K - i) =
               if ¬ p ∣ (K - i) then (Nat.choose (N + (K - i) - 1) (K - i) : ZMod M) ^ 2 else 0 := by
-            simp only [φ, B_ndiv, Polynomial.coe_mapRingHom, Polynomial.coeff_map,
-              Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+            simp only [φ, B_ndiv, coe_mapRingHom, coeff_map,
+              finsetSum_coeff, coeff_C_mul_X_pow]
             rw [Finset.sum_ite_eq]
             by_cases hpk : p ∣ (K - i)
-            · rw [if_neg (by intro h; exact (Finset.mem_filter.mp h).2 hpk), if_neg (not_not.mpr hpk)]
+            · rw [if_neg (by intro h; exact (mem_filter.mp h).2 hpk), if_neg (not_not.mpr hpk)]
               simp
-            · rw [if_pos (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hpk⟩), if_pos hpk]
+            · rw [if_pos (mem_filter.mpr ⟨mem_range.mpr (by omega), hpk⟩), if_pos hpk]
               simp
           rw [hnd_c]
           by_cases h1 : p ∣ i <;> by_cases h2 : p ∣ (K - i)
           · simp [h1, h2]
           · simp only [h1, h2, ↓reduceIte, not_false_eq_true, and_self]
-            congr 1; rw [← map_pow]; simp only [φ, Polynomial.coe_mapRingHom, Polynomial.coeff_map, eq_intCast]
+            congr 1; rw [← map_pow]; simp only [φ, coe_mapRingHom, coeff_map, eq_intCast]
           · simp [h1, h2]
           · simp [h1, h2]
         rw [Finset.sum_congr rfl hterm_i, ← Finset.sum_filter, ← Finset.sum_filter]
         refine Finset.sum_bij (fun i _ => i / p) ?_ ?_ ?_ ?_
         · intro i hi
-          rw [Finset.mem_filter, Finset.mem_range] at hi
+          rw [mem_filter, mem_range] at hi
           rcases hi.2.1 with ⟨S, rfl⟩
           rw [mul_comm p S] at hi ⊢
           rw [Nat.mul_div_cancel S hp.pos]
@@ -3848,64 +3848,64 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
             have : K - S * p = 0 := by omega
             rw [this] at hi; exact hi.2.2 (dvd_zero p)
           have hSN0 : S < N0 := Nat.lt_of_mul_lt_mul_right (by omega : S * p < N0 * p)
-          exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hSN0, hlt, hi.2.2⟩
+          exact mem_filter.mpr ⟨mem_range.mpr hSN0, hlt, hi.2.2⟩
         · intro a ha b hb hab
-          rw [Finset.mem_filter] at ha hb
+          rw [mem_filter] at ha hb
           rcases ha.2.1 with ⟨qa, rfl⟩; rcases hb.2.1 with ⟨qb, rfl⟩
           rw [mul_comm p qa, Nat.mul_div_cancel qa hp.pos, mul_comm p qb, Nat.mul_div_cancel qb hp.pos] at hab
           rw [hab]
         · intro S hS
-          rw [Finset.mem_filter, Finset.mem_range] at hS
-          refine ⟨S * p, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), dvd_mul_left p S, hS.2.2⟩,
+          rw [mem_filter, mem_range] at hS
+          refine ⟨S * p, mem_filter.mpr ⟨mem_range.mpr (by omega), dvd_mul_left p S, hS.2.2⟩,
             Nat.mul_div_cancel S hp.pos⟩
         · intro i hi
-          rw [Finset.mem_filter] at hi
+          rw [mem_filter] at hi
           rcases hi.2.1 with ⟨S, rfl⟩
           rw [mul_comm p S, Nat.mul_div_cancel S hp.pos]
-      calc ∑ K ∈ Finset.range N,
+      calc ∑ K ∈ range N,
               ((-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M)) *
               (((φ B_div) ^ (R - 1) * φ B_ndiv).coeff K)
-          = ∑ K ∈ Finset.range N, ∑ S ∈ Finset.range N0,
+          = ∑ K ∈ range N, ∑ S ∈ range N0,
               if S * p < K ∧ ¬ p ∣ (K - S * p) then
                 (((B_poly N0) ^ (R - 1)).coeff S : ZMod M) *
                 ((-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M) *
                   (Nat.choose (N + (K - S * p) - 1) (K - S * p) : ZMod M) ^ 2)
               else 0 := by
             refine Finset.sum_congr rfl fun K hK => ?_
-            rw [hconv K hK, Finset.mul_sum]
+            rw [hconv K hK, mul_sum]
             refine Finset.sum_congr rfl fun S _ => ?_
             split_ifs <;> ring
-        _ = ∑ S ∈ Finset.range N0, ∑ K ∈ Finset.range N,
+        _ = ∑ S ∈ range N0, ∑ K ∈ range N,
               if S * p < K ∧ ¬ p ∣ (K - S * p) then
                 (((B_poly N0) ^ (R - 1)).coeff S : ZMod M) *
                 ((-1 : ZMod M) ^ (N - 1 - K) * (Nat.choose (R * N - 1) (N - 1 - K) : ZMod M) *
                   (Nat.choose (N + (K - S * p) - 1) (K - S * p) : ZMod M) ^ 2)
               else 0 := Finset.sum_comm
-        _ = ∑ S ∈ Finset.range N0, (((B_poly N0) ^ (R - 1)).coeff S : ZMod M) *
-              ∑ k ∈ (Finset.range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
+        _ = ∑ S ∈ range N0, (((B_poly N0) ^ (R - 1)).coeff S : ZMod M) *
+              ∑ k ∈ (range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
                 (-1 : ZMod M) ^ ((N0 - S) * p - 1 - k) *
                 (Nat.choose (R * N - 1) ((N0 - S) * p - 1 - k) : ZMod M) *
                 (Nat.choose (N + k - 1) k : ZMod M) ^ 2 := by
             refine Finset.sum_congr rfl fun S hS => ?_
-            rw [Finset.mem_range] at hS
-            rw [← Finset.sum_filter, Finset.mul_sum]
+            rw [mem_range] at hS
+            rw [← Finset.sum_filter, mul_sum]
             refine Finset.sum_bij (fun K _ => K - S * p) ?_ ?_ ?_ ?_
             · intro K hK
-              rw [Finset.mem_filter, Finset.mem_range] at hK
+              rw [mem_filter, mem_range] at hK
               have h1 : S * p + (N0 - S) * p = N := by
                 rw [← Nat.add_mul, Nat.add_sub_cancel' (by omega), hNp]
-              exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hK.2.2⟩
+              exact mem_filter.mpr ⟨mem_range.mpr (by omega), hK.2.2⟩
             · intro a ha b hb hab
-              rw [Finset.mem_filter] at ha hb; omega
+              rw [mem_filter] at ha hb; omega
             · intro k hk
-              rw [Finset.mem_filter, Finset.mem_range] at hk
+              rw [mem_filter, mem_range] at hk
               have hk0 : 0 < k := by by_contra h0; have : k = 0 := (by omega); subst this; exact hk.2 (dvd_zero p)
               have h1 : S * p + (N0 - S) * p = N := by
                 rw [← Nat.add_mul, Nat.add_sub_cancel' (by omega), hNp]
-              refine ⟨S * p + k, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by omega, by simpa using hk.2⟩,
+              refine ⟨S * p + k, mem_filter.mpr ⟨mem_range.mpr (by omega), by omega, by simpa using hk.2⟩,
                 by omega⟩
             · intro K hK
-              rw [Finset.mem_filter] at hK
+              rw [mem_filter] at hK
               have h1 : N - 1 - K = (N0 - S) * p - 1 - (K - S * p) := by
                 have h2 : S * p + (N0 - S) * p = N := by
                   rw [← Nat.add_mul, Nat.add_sub_cancel' (by omega), hNp]
@@ -3915,7 +3915,7 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   have hB0_dvd : ∀ k : ℕ, 0 < k →
       ((p : ℤ) ^ (2 * (r - 1 - min (r - 1) (padicValNat p k)))) ∣ (B_poly N0).coeff k := by
     intro k hk0
-    simp only [B_poly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    simp only [B_poly, finsetSum_coeff, coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     split_ifs with hk
     · have hdvd := choose_add_sub_one_dvd_pow_sub_val hp (dvd_mul_left (p ^ (r - 1)) m) hN0_pos hk0
@@ -3923,17 +3923,17 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
         rw [mul_comm, pow_mul]; exact pow_dvd_pow_of_dvd hdvd 2
       exact_mod_cast hdvd2
     · exact dvd_zero _
-  have hsecond_zero : ∑ S ∈ Finset.range N0,
+  have hsecond_zero : ∑ S ∈ range N0,
         (((B_poly N0) ^ (R - 1)).coeff S : ZMod M) *
-        ∑ k ∈ (Finset.range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
+        ∑ k ∈ (range ((N0 - S) * p)).filter (fun k => ¬ p ∣ k),
           (-1 : ZMod M) ^ ((N0 - S) * p - 1 - k) *
           (Nat.choose (R * N - 1) ((N0 - S) * p - 1 - k) : ZMod M) *
           (Nat.choose (N + k - 1) k : ZMod M) ^ 2 = 0 := by
     refine Finset.sum_eq_zero fun S hS => ?_
-    rw [Finset.mem_range] at hS
+    rw [mem_range] at hS
     set M' := N0 - S
     set v := min (r - 1) (padicValNat p M')
-    have hnd_dvd := fixed_M_non_p_sum_B hp h5 hm hr hR1 (by omega : 1 ≤ M') (by omega : M' ≤ N0)
+    have hnd_dvd := fixed_M_non_p_sum_B hp h5 hm hr hR1 (by omega : M' ≤ N0)
     have hcoeff_dvd : ((p : ℤ) ^ (2 * (r - 1 - v))) ∣ ((B_poly N0) ^ (R - 1)).coeff S := by
       by_cases hvr : v = r - 1
       · rw [hvr, Nat.sub_self, mul_zero, pow_zero]; exact one_dvd _
@@ -3964,7 +3964,7 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
   rw [hsecond_zero, mul_zero, add_zero, Int.cast_sum]
   -- Match first sum term-by-term with row R (N0 - 1)!
   refine Finset.sum_congr rfl fun K hK => ?_
-  rw [Finset.mem_range] at hK
+  rw [mem_range] at hK
   rw [Int.cast_mul, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast]
   have hsgn_eq : (-1 : ZMod M) ^ (N - 1 - K * p) = (-1 : ZMod M) ^ (N0 - 1 - K) := by
     have hodd_p : Odd p := hp.odd_of_ne_two (by omega)
@@ -4079,8 +4079,8 @@ private lemma conj_part2 {R p m r : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) (hm : 0 <
 private lemma Lps_constantCoeff (n : ℕ) : PowerSeries.constantCoeff (Lps n) = 1 := by
   rw [Lps_eq_A_mul_invOneSubX_pow, map_mul, map_pow]
   have hA0 : PowerSeries.constantCoeff (A_poly n : PowerSeries ℤ) = 1 := by
-    rw [Polynomial.constantCoeff_coe]
-    simp only [A_poly, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
+    rw [constantCoeff_coe]
+    simp only [A_poly, finsetSum_coeff, coeff_C_mul_X_pow]
     rw [Finset.sum_ite_eq]
     simp
   have hI0 : PowerSeries.constantCoeff invOneSubX = 1 := by
@@ -4106,9 +4106,9 @@ private noncomputable def negMap : PowerSeries ℚ →+* PowerSeries ℚ where
     · simp
   map_mul' f g := by
     ext k
-    simp only [PowerSeries.coeff_mk, PowerSeries.coeff_mul, Finset.mul_sum]
+    simp only [PowerSeries.coeff_mk, PowerSeries.coeff_mul, mul_sum]
     refine Finset.sum_congr rfl fun p hp => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+    rw [HasAntidiagonal.mem_antidiagonal] at hp
     rw [← hp, pow_add]; ring
   map_zero' := by
     ext k
@@ -4187,14 +4187,14 @@ private lemma negMap_legP (n : ℕ) :
     rw [hsum]
     linear_combination ((1 - PowerSeries.X)⁻¹) * h2C
   rw [OMA.S_oeis_a364299.legP, map_sum]
-  have hterm : ∀ k ∈ Finset.range (n + 1),
+  have hterm : ∀ k ∈ range (n + 1),
       negMap (PowerSeries.C ((n.choose k : ℚ) ^ 2) *
         (PowerSeries.C (1 / 2 : ℚ) * (t - 1)) ^ (n - k) *
         (PowerSeries.C (1 / 2 : ℚ) * (t + 1)) ^ k) =
       PowerSeries.C ((n.choose k : ℚ) ^ 2) * PowerSeries.X ^ (n - k) *
         ((1 - PowerSeries.X)⁻¹) ^ n := by
     intro k hk
-    rw [Finset.mem_range] at hk
+    rw [mem_range] at hk
     rw [map_mul, map_mul, map_pow negMap, map_pow negMap, map_mul, map_mul, map_sub, map_add,
       map_one, negMap_C, negMap_C, ht_sub, ht_add, mul_pow]
     calc PowerSeries.C ((n.choose k : ℚ) ^ 2) *
@@ -4204,23 +4204,23 @@ private lemma negMap_legP (n : ℕ) :
           (((1 - PowerSeries.X)⁻¹) ^ (n - k) * ((1 - PowerSeries.X)⁻¹) ^ k) := by ring
       _ = PowerSeries.C ((n.choose k : ℚ) ^ 2) * PowerSeries.X ^ (n - k) *
           ((1 - PowerSeries.X)⁻¹) ^ n := by rw [← pow_add, Nat.sub_add_cancel (by omega)]
-  rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul]
-  have hrefl : (∑ k ∈ Finset.range (n + 1),
+  rw [Finset.sum_congr rfl hterm, ← sum_mul]
+  have hrefl : (∑ k ∈ range (n + 1),
         PowerSeries.C ((n.choose k : ℚ) ^ 2) * PowerSeries.X ^ (n - k)) =
-      ∑ j ∈ Finset.range (n + 1),
+      ∑ j ∈ range (n + 1),
         PowerSeries.C ((n.choose j : ℚ) ^ 2) * PowerSeries.X ^ j := by
     refine Finset.sum_bij (fun k _ => n - k) ?_ ?_ ?_ ?_
-    · intro k hk; rw [Finset.mem_range] at hk ⊢; omega
-    · intro a ha b hb hab; rw [Finset.mem_range] at ha hb; omega
-    · intro j hj; rw [Finset.mem_range] at hj
-      exact ⟨n - j, Finset.mem_range.mpr (by omega), by omega⟩
-    · intro k hk; rw [Finset.mem_range] at hk
+    · intro k hk; rw [mem_range] at hk ⊢; omega
+    · intro a ha b hb hab; rw [mem_range] at ha hb; omega
+    · intro j hj; rw [mem_range] at hj
+      exact ⟨n - j, mem_range.mpr (by omega), by omega⟩
+    · intro k hk; rw [mem_range] at hk
       rw [Nat.choose_symm (by omega)]
   rw [hrefl, Lps_eq_A_mul_invOneSubX_pow, map_mul, map_pow, castPS_invOneSubX]
   congr 1
   ext m
-  simp only [castPS, PowerSeries.coeff_map, Polynomial.coeff_coe, A_poly, map_sum,
-    Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow, PowerSeries.coeff_C_mul_X_pow]
+  simp only [castPS, PowerSeries.coeff_map, coeff_coe, A_poly, map_sum,
+    finsetSum_coeff, coeff_C_mul_X_pow, PowerSeries.coeff_C_mul_X_pow]
   refine Finset.sum_congr rfl fun x _ => by split_ifs <;> simp
 
 private lemma a364299_eq_int (n : ℕ) :
@@ -4269,7 +4269,7 @@ private lemma coeff_pow_eq_zero_of_lt {g : PowerSeries ℤ} (hg : PowerSeries.co
     intro k hk
     rw [pow_succ, PowerSeries.coeff_mul]
     refine Finset.sum_eq_zero fun p hp => ?_
-    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+    rw [HasAntidiagonal.mem_antidiagonal] at hp
     by_cases hp2 : p.2 = 0
     · rw [hp2, PowerSeries.coeff_zero_eq_constantCoeff, hg, mul_zero]
     · rw [ih p.1 (by omega), zero_mul]
@@ -4320,8 +4320,8 @@ private lemma coeff_invLps_sub_balaRow_dvd {p r N n : ℕ} (hp : p.Prime) (hn : 
       rw [← hR1, pow_succ', ← mul_assoc, invLps_mul_Lps, one_mul]
     linear_combination -invOneSubX * h1
   rw [← map_sub, hdiff_ps, PowerSeries.coeff_mul]
-  refine Finset.dvd_sum fun q hq => ?_
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hq
+  refine dvd_sum fun q hq => ?_
+  rw [HasAntidiagonal.mem_antidiagonal] at hq
   refine dvd_mul_of_dvd_right ?_ _
   have hq2 : q.2 ≤ N := by omega
   set g : PowerSeries ℤ := Lps n - 1
@@ -4329,31 +4329,31 @@ private lemma coeff_invLps_sub_balaRow_dvd {p r N n : ℕ} (hp : p.Prime) (hn : 
     simp [g, Lps_constantCoeff]
   have hL_eq : Lps n = 1 + g := by simp [g]
   rw [hL_eq, add_pow]
-  have hsplit : (∑ j ∈ Finset.range (p ^ E + 1), (1 : PowerSeries ℤ) ^ j * g ^ (p ^ E - j) *
+  have hsplit : (∑ j ∈ range (p ^ E + 1), (1 : PowerSeries ℤ) ^ j * g ^ (p ^ E - j) *
         ((p ^ E).choose j : PowerSeries ℤ)) - 1 =
-      ∑ j ∈ Finset.Icc 1 (p ^ E), PowerSeries.C (((p ^ E).choose j : ℕ) : ℤ) * g ^ j := by
-    have hrew : (∑ j ∈ Finset.range (p ^ E + 1), (1 : PowerSeries ℤ) ^ j * g ^ (p ^ E - j) *
+      ∑ j ∈ Icc 1 (p ^ E), PowerSeries.C (((p ^ E).choose j : ℕ) : ℤ) * g ^ j := by
+    have hrew : (∑ j ∈ range (p ^ E + 1), (1 : PowerSeries ℤ) ^ j * g ^ (p ^ E - j) *
           ((p ^ E).choose j : PowerSeries ℤ)) =
-        ∑ j ∈ Finset.range (p ^ E + 1), PowerSeries.C (((p ^ E).choose j : ℕ) : ℤ) * g ^ j := by
+        ∑ j ∈ range (p ^ E + 1), PowerSeries.C (((p ^ E).choose j : ℕ) : ℤ) * g ^ j := by
       refine Finset.sum_bij (fun j _ => p ^ E - j) ?_ ?_ ?_ ?_
-      · intro j hj; rw [Finset.mem_range] at hj ⊢; omega
-      · intro a ha b hb hab; rw [Finset.mem_range] at ha hb; omega
-      · intro j hj; rw [Finset.mem_range] at hj
-        exact ⟨p ^ E - j, Finset.mem_range.mpr (by omega), by omega⟩
-      · intro j hj; rw [Finset.mem_range] at hj
+      · intro j hj; rw [mem_range] at hj ⊢; omega
+      · intro a ha b hb hab; rw [mem_range] at ha hb; omega
+      · intro j hj; rw [mem_range] at hj
+        exact ⟨p ^ E - j, mem_range.mpr (by omega), by omega⟩
+      · intro j hj; rw [mem_range] at hj
         rw [one_pow, one_mul, Nat.choose_symm (by omega), mul_comm]
         congr 1
     rw [hrew, Finset.sum_range_succ']
     simp only [Nat.choose_zero_right, Nat.cast_one, map_one, pow_zero, mul_one, add_sub_cancel_right]
     refine Finset.sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
-    · intro j hj; rw [Finset.mem_range] at hj; rw [Finset.mem_Icc]; omega
+    · intro j hj; rw [mem_range] at hj; rw [mem_Icc]; omega
     · intro a _ b _ hab; omega
-    · intro j hj; rw [Finset.mem_Icc] at hj
-      exact ⟨j - 1, Finset.mem_range.mpr (by omega), by omega⟩
+    · intro j hj; rw [mem_Icc] at hj
+      exact ⟨j - 1, mem_range.mpr (by omega), by omega⟩
     · intro j _; rfl
   rw [hsplit, map_sum]
-  refine Finset.dvd_sum fun j hj => ?_
-  rw [Finset.mem_Icc] at hj
+  refine dvd_sum fun j hj => ?_
+  rw [mem_Icc] at hj
   rw [PowerSeries.coeff_C_mul]
   by_cases hj_le : j ≤ q.2
   · refine dvd_mul_of_dvd_left ?_ _
