@@ -39,7 +39,7 @@ const STUBS = {
     const step = (parent) => ({ id: parent + ".R1.H1", parent, reduction: parent + ".R1", k: 1, statement: "True", module: "", points: 5,
       created_at: "", solved: false, reduction_pr: "#1", reduction_by: "x" });
     export const leaseInfo = async () => { globalThis.__deskStub.asked = true; return null; };
-    export const reportElsewhere = async (...a) => { globalThis.__deskStub.sent.push(a); };
+    export const reportElsewhere = async (...a) => { globalThis.__deskStub.sent.push(a); return !globalThis.__deskStub.full; };
     export const addNote = async () => ({ ok: true, problem: "Fine.fine_1" }), touchProblem = async () => {}, getBioExisting = async () => new Set(),
       getBioPending = async () => new Map(), deskOnlineFor = () => true;
     export const deskOnline = true, deskDown = () => false, hashIp = () => "h";
@@ -148,6 +148,17 @@ test("a solved-elsewhere note is reported, with no question to the desk about it
   assert.equal(r.status, 200);
   assert.deepEqual(state.sent, [[OK, "https://example.org/2"]]);
   assert.equal(state.asked, false, "lease_info does not exist on the mathematics desk's database");
+  assert.equal((await r.json()).elsewhere, undefined);
+  // refused, twenty links wait already: the answer says so, and that the note itself is stored
+  state.full = true;
+  const no = await POST(new Request("https://example.invalid/api/desk/note?lease=00000000-0000-0000-0000-000000000001",
+    { method: "POST", body: "SOLVED ELSEWHERE: https://example.org/3 (a published proof)" }));
+  state.full = false;
+  assert.equal(no.status, 200);
+  const { ok, elsewhere } = await no.json();
+  assert.equal(ok, true);
+  assert.equal(elsewhere.listed, false);
+  assert.match(elsewhere.hint, /^Your note is stored.*was not added.*20 already/);
 });
 
 test("without a fresh list of open pull requests the desk hands out nothing (503, try again later)", async () => {

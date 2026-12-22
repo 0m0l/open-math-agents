@@ -31,13 +31,17 @@ export const ROW = "solved_elsewhere/";
 /** A row stays a day after the cron first read its report back in the list (`seen`, seconds, in its metadata): a read of KV
  * can return a value a minute old or more, and a list written from such a read is put right from the rows. */
 const KEEP_S = 86_400;
+/** The same for a problem in data/settled_elsewhere/: long enough for an old read of KV, and its report matters only if the
+ * problem leaves those files. */
+const KEEP_SETTLED_S = 900;
 /** Rows marked or deleted per run, so that a run stays short; the next one goes on. */
 const MAX_TIDY = 50;
 const MAX_PAGES = 50;
 /** Workers KV refuses more than 1,024 bytes of metadata (the note keeps the full link). */
 const META_BYTES = 1000;
-/** Links kept for one problem while one of them is undecided: the list is one value read by every desk request. Past it a
- * link waits in its row, and is added once the others are cleared. */
+/** Links kept for one problem while one of them is undecided, in the list or waiting in their rows: the list is one value
+ * read by every desk request, and a run reads MAX_PAGES of rows. Past it a report is refused (saveReport); when several
+ * arrive together, the cron keeps the oldest and deletes the rows of the others. */
 export const MAX_LINKS = 20;
 
 const link = (url: string) => url.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/+$/, "");
@@ -60,20 +64,30 @@ export function addReport(list: ReportMap, problem: string, r: Report, cleared?:
   return true;
 }
 
-/** Stores a report under its own key, with no expiry, and returns it as stored. The list is the cron's to write. */
-export async function saveReport(store: ReportKV, problem: string, report: Report): Promise<Report> {
+/** Stores a report under its own key, with no expiry, and returns it as stored, or null when the problem has MAX_LINKS other
+ * links already (`listed`: what the list holds for it; the rest wait in rows). The list is the cron's to write. */
+export async function saveReport(store: ReportKV, problem: string, report: Report, listed?: ElsewhereReport, cleared?: Cleared): Promise<Report | null> {
   const r = { url: report.url, at: report.at };
   while (r.url && new TextEncoder().encode(JSON.stringify(r)).length > META_BYTES) r.url = r.url.slice(0, Math.floor(r.url.length * 0.8));
+  const known: ReportMap = listed ? { [problem]: listed } : {};
+  try {
+    for (const { metadata } of (await store.list({ prefix: `${ROW}${problem}/` })).keys) {
+      const row = asReport(metadata);
+      if (row) addReport(known, problem, row, cleared);
+    }
+  } catch { /* no listing: the report is kept, and the cron applies the limit */ }
+  if (!has(known, problem, r.url) && !addReport(known, problem, r, cleared)) return null;
   await store.put(rowKey(problem, r.url), "1", { metadata: r });
   return r;
 }
 
 /** Adds to the list the stored rows it lacks, and those of `lost` (data/elsewhere_reports_lost.json), then tidies the rows it
- * read back there. Writes nothing when nothing is missing or the list cannot be read. Returns how many it added. Never
- * creates the list: it has existed since 28 Nov, and an empty answer for it must not replace thousands of reports by the
- * last few (a new store: put {} once). */
+ * read back there: a row goes a day later, 15 minutes for a problem in data/settled_elsewhere/ (`settled`; the list keeps
+ * its report, which counts again if the problem leaves those files), at once past MAX_LINKS. Writes nothing when nothing is missing
+ * or the list cannot be read. Returns how many it added. Never creates the list: it has existed since 28 Nov, and an empty
+ * answer for it must not replace thousands of reports by the last few (a new store: put {} once). */
 export async function mergeReports(store: ReportKV, lost: (Report & { problem: string })[] = [], cleared: Record<string, Cleared> = {},
-  now = Date.now()): Promise<number> {
+  now = Date.now(), settled: ReadonlySet<string> = new Set()): Promise<number> {
   const found: [string, Report][] = lost.map(({ problem, ...r }) => [problem, r]);
   const rows: { name: string; problem: string; r: Report; seen?: number }[] = [];
   for (let cursor: string | undefined, page = 1; ; page++) {
@@ -97,12 +111,15 @@ export async function mergeReports(store: ReportKV, lost: (Report & { problem: s
   found.sort(([p, a], [q, b]) => (a.at < b.at ? -1 : a.at > b.at ? 1 : p < q ? -1 : p > q ? 1 : 0));
   const added = found.filter(([problem, r]) => addReport(list, problem, r, Object.hasOwn(cleared, problem) ? cleared[problem] : undefined)).length;
   if (added) await store.put(LIST_KEY, JSON.stringify(list));
+  // Still not in the list: past MAX_LINKS, even when this read is an old one (it holds fewer links, not more).
+  const extra = new Set(rows.filter((x) => !has(list, x.problem, x.r.url)));
   const s = Math.floor(now / 1000), mark = (x: { name: string; r: Report }, seen?: number) =>
     store.put(x.name, "1", { metadata: { ...x.r, ...(seen ? { seen } : {}) } });
+  const done = (x: { problem: string; seen?: number }) => x.seen !== undefined && s - x.seen >= (settled.has(x.problem) ? KEEP_SETTLED_S : KEEP_S);
   await Promise.all([
-    ...rows.filter((x) => x.seen !== undefined && !listed.has(x)).map((x) => () => mark(x)),   // gone from the list: its day starts again
+    ...[...extra, ...[...listed].filter(done)].map((x) => () => store.delete(x.name)),
+    ...rows.filter((x) => x.seen !== undefined && !listed.has(x) && !extra.has(x)).map((x) => () => mark(x)),   // gone from the list: its day starts again
     ...[...listed].filter((x) => x.seen === undefined).map((x) => () => mark(x, s)),
-    ...[...listed].filter((x) => x.seen !== undefined && s - x.seen >= KEEP_S).map((x) => () => store.delete(x.name)),
   ].slice(0, MAX_TIDY).map((run) => run()));
   return added;
 }

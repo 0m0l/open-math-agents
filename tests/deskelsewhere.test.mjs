@@ -130,8 +130,13 @@ test("the desk (lib/db.ts): two reports at the same instant, then a store that i
   await cron(kv);
   later(700);
   assert.deepEqual(await held(), ["P1", "P2", "P3", "old"], "a failed read erased the list");
+  // twenty links wait already: refused, and nothing is laid over the list
+  for (let i = 0; i < 20; i++) assert.equal(await db.reportElsewhere("Full", `https://example.org/${100 + i}`), true);
+  assert.equal(await db.reportElsewhere("Full", "https://example.org/200"), false);
+  assert.equal((await db.getElsewhereReports()).Full.more.length, 19);
+  assert.ok(![...kv.rows.values()].some((r) => r.url === "https://example.org/200"));
   globalThis.__kv = null;
-  later();
+  later(700);
   assert.deepEqual(await db.getElsewhereReports(), {}, "no store bound");
   await db.reportElsewhere("P4", "https://example.org/4");
 });
@@ -200,19 +205,97 @@ test("a second report with another link is kept after the first was cleared, and
   assert.deepEqual(openReport({ ...rep(1), more: [{ url: "https://example.org/3", at: "2026-12-23T00:00:00.000Z" }] }, old).url, "https://example.org/3");
 });
 
-test("the 21st link of a problem waits in its row, and holds the desk once the first twenty are cleared", async () => {
-  const { MAX_LINKS, openReports, saveReport } = await store();
-  const kv = fakeKV({ P: rep(100) });
-  for (let i = 101; i < 100 + MAX_LINKS; i++) await saveReport(kv, "P", rep(i));
+/** Runs of saveReport as the desk makes them: with what the list holds for the problem. */
+const save = async (kv, problem, r, cleared) => (await store()).saveReport(kv, problem, r, JSON.parse(kv.stored)[problem], cleared);
+const rowsOf = (kv, problem) => [...kv.rows.keys()].filter((k) => k.startsWith(`solved_elsewhere/${problem}/`)).length;
+const links = (kv, problem) => { const { more = [], ...first } = JSON.parse(kv.stored)[problem]; return [first, ...more].map((r) => r.url); };
+const LIMIT = 20;
+const full = (n = LIMIT) => { const [first, ...more] = Array.from({ length: n }, (_, i) => rep(100 + i)); return { ...first, more }; };
+
+test("a problem with twenty links, listed or waiting in rows, takes no other: refused, no row; a link it has already is no new one", async () => {
+  const kv = fakeKV({ P: full(12) });
+  for (let i = 12; i < LIMIT; i++) assert.ok(await save(kv, "P", rep(100 + i)));
+  assert.equal(await save(kv, "P", rep(200)), null);
+  assert.equal(rowsOf(kv, "P"), LIMIT - 12);
+  assert.ok(await save(kv, "P", rep(100)), "already in the list");
+  assert.ok(await save(kv, "P", rep(115)), "already waiting");
+  assert.ok(await save(kv, "Q", rep(200)), "another problem");
   await cron(kv);
-  await saveReport(kv, "P", { ...rep(200), at: "2026-12-23T00:00:00.000Z" });
-  assert.equal(await cron(kv), 0, "the desk holds P already; no write at every run");
-  await cron(kv, 3 * DAY);
-  assert.equal(JSON.parse(kv.stored).P.more.length, MAX_LINKS - 1);
-  assert.equal(kv.rows.size, 1, "the 21st is kept");
-  const cleared = { P: { urls: Array.from({ length: MAX_LINKS }, (_, i) => rep(100 + i).url) } };
+  assert.equal(await save(kv, "P", rep(200)), null, "all twenty in the list");
+  assert.deepEqual(links(kv, "P").sort(), Array.from({ length: LIMIT }, (_, i) => rep(100 + i).url));
+  // the twenty reviewed and found wrong: a new link counts again, one at a time
+  const cleared = { P: { urls: links(kv, "P") } };
+  assert.ok(await save(kv, "P", rep(200), cleared.P));
+  assert.equal(await save(kv, "P", rep(201), cleared.P), null);
   assert.equal(await cron(kv, 60, [], cleared), 1);
-  assert.equal(openReports(JSON.parse(kv.stored), cleared).P.url, "https://example.org/200");
+  assert.equal((await store()).openReports(JSON.parse(kv.stored), cleared).P.url, rep(200).url);
+  // the store does not list: the report is kept, and the cron applies the limit
+  const list = kv.list;
+  kv.list = async () => { throw new Error("KV LIST failed: 500"); };
+  assert.ok(await save(kv, "R", rep(1)));
+  kv.list = list;
+  assert.equal(rowsOf(kv, "R"), 1);
+});
+
+test("two reports together at the limit: the oldest is kept, the row of the other is deleted, once the list is written", async () => {
+  const kv = fakeKV({ P: full(LIMIT - 1) });
+  const [a, b] = [{ ...rep(201), at: "2026-12-22T11:00:01.000Z" }, { ...rep(200), at: "2026-12-22T11:00:00.000Z" }];
+  assert.ok((await Promise.all([save(kv, "P", a), save(kv, "P", b)])).every(Boolean), "neither sees the other");
+  kv.busy = 1;
+  await assert.rejects(cron(kv), /429/);
+  assert.equal(rowsOf(kv, "P"), 2, "the list was not written: nothing is deleted");
+  assert.equal(await cron(kv), 1);
+  assert.equal(links(kv, "P").at(-1), b.url);
+  assert.deepEqual([...kv.rows.values()].map((r) => r.url), [b.url]);
+  assert.equal(await cron(kv), 0);
+  assert.equal(links(kv, "P").length, LIMIT);
+});
+
+test("the rows of a settled problem go 15 minutes after the list is read with their report, which counts again if the problem leaves the files", async () => {
+  const { mergeReports, openReports } = await store();
+  const kv = fakeKV({ old: rep(0) }), settled = new Set(["S"]), run = (after = 60) => { kv.now += after; return mergeReports(kv, [], {}, kv.now * 1000, settled); };
+  const before = kv.stored;
+  await save(kv, "S", rep(1));
+  await save(kv, "P", rep(2));
+  kv.busy = 1;
+  await assert.rejects(run(), /429/);
+  await run();
+  assert.equal(rowsOf(kv, "S"), 1, "written, not read back yet");
+  await run();
+  // an old read of the list, and another report: the list is written without S, whose row puts it back
+  kv.stale = before;
+  await save(kv, "Q", rep(3));
+  await run(300);
+  kv.stale = undefined;
+  await run();
+  assert.ok(listed(kv).includes("S"));
+  await run(840);
+  assert.equal(rowsOf(kv, "S"), 1, "read back 14 minutes ago");
+  await run();
+  assert.equal(rowsOf(kv, "S"), 0);
+  assert.equal(rowsOf(kv, "P"), 1, "any other problem: a day, as before");
+  settled.clear();
+  await run();
+  assert.deepEqual(openReports(JSON.parse(kv.stored), {}).S, rep(1), "no longer settled: the desk holds it by its report");
+});
+
+test("rows piled up past what a run reads: 50 deleted per run, so the problem behind them reaches the list", async (t) => {
+  const { rowKey } = await store();
+  t.mock.method(console, "error", () => {});
+  const kv = fakeKV({ old: rep(0) });
+  // pages of 10 keys instead of 1,000: a run reads 500 rows
+  kv.list = async ({ prefix, cursor }) => {
+    const all = [...kv.rows.keys()].filter((k) => k.startsWith(prefix)).sort(), from = Number(cursor ?? 0);
+    return { keys: all.slice(from, from + 10).map((name) => ({ name, metadata: kv.rows.get(name) })), list_complete: from + 10 >= all.length, cursor: String(from + 10) };
+  };
+  for (let i = 0; i < 620; i++) kv.rows.set(rowKey("A", `https://example.org/a${i}`), { url: `https://example.org/a${i}`, at: new Date(1.79e12 + i * 1000).toISOString() });
+  kv.rows.set(rowKey("Z", rep(1).url), rep(1));
+  let runs = 0;
+  while (!listed(kv).includes("Z") && runs < 20) { await cron(kv); runs++; }
+  assert.equal(runs, 4, "120 rows too many, 50 a run, then the run that reads it");
+  while (rowsOf(kv, "A") > LIMIT && runs < 40) { await cron(kv); runs++; }
+  assert.equal(runs, 12, "600 rows to delete, 50 a run");
+  assert.equal(links(kv, "A").length, LIMIT);
 });
 
 test("the recovered reports: every one is a report the desk would take", () => {

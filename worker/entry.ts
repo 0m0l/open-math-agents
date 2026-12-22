@@ -245,10 +245,10 @@ export default {
     try {
       const store = (env as { DESK_KV?: import("../lib/elsewherestore").ReportKV } | null)?.DESK_KV;
       if (store) {
-        const [{ mergeReports }, lost, cleared] = await Promise.all([import("../lib/elsewherestore"), import("../data/elsewhere_reports_lost.json"),
-          import("../data/elsewhere_cleared.json")]);
+        const [{ mergeReports }, lost, cleared, settled] = await Promise.all([import("../lib/elsewherestore"), import("../data/elsewhere_reports_lost.json"),
+          import("../data/elsewhere_cleared.json"), import("../data/gen/settled_ids.json")]);
         let timer: ReturnType<typeof setTimeout> | undefined;
-        const added = await Promise.race([mergeReports(store, lost.default.reports, cleared.default.entries),
+        const added = await Promise.race([mergeReports(store, lost.default.reports, cleared.default.entries, Date.now(), new Set<string>(settled.default)),
           new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("KV did not answer in 10 s")), 10_000); })]).finally(() => clearTimeout(timer));
         if (added) console.log({ event: "elsewhere_reports_restored", added });
       }

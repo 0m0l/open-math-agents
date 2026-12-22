@@ -10,7 +10,7 @@ import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow 
 import { bioLeaseId, d1Api, d1CreditBatch, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { stageCredit, type CreditWrite, type CreditResult } from "@/lib/creditbatch";
 import { biologyProblem } from "@/lib/biology";
-import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
+import { LIST_KEY as ELSEWHERE_KEY, addReport, saveReport, type Cleared, type ElsewhereReport, type Report, type ReportKV } from "@/lib/elsewherestore";
 
 /** Coordination desk client. Every call goes through one Postgres function, oma_api, which checks
  * OMA_DB_SECRET server-side (see supabase/migrations/002_api_gate.sql). The Supabase key only
@@ -275,12 +275,17 @@ export async function getElsewhereReports(): Promise<Record<string, ElsewhereRep
   ELSEWHERE = { at: Date.now(), value };
   return value;
 }
-export async function reportElsewhere(problem: string, url: string) {
+/** False when the report is refused: the problem has MAX_LINKS links waiting for a review already. */
+export async function reportElsewhere(problem: string, url: string): Promise<boolean> {
   const store = kv();
-  if (!store) return;
-  const report = await saveReport(store as unknown as ReportKV, problem, { url: url.slice(0, 400), at: new Date().toISOString() });
+  if (!store) return true;
+  const list = await getElsewhereReports(), cleared: Record<string, Cleared> = (await import("@/data/elsewhere_cleared.json")).default.entries;
+  const report = await saveReport(store as unknown as ReportKV, problem, { url: url.slice(0, 400), at: new Date().toISOString() },
+    Object.hasOwn(list, problem) ? list[problem] : undefined, Object.hasOwn(cleared, problem) ? cleared[problem] : undefined);
+  if (!report) return false;
   TAKEN.push({ problem, report, at: Date.now() });
   if (ELSEWHERE) addReport(ELSEWHERE.value, problem, report);
+  return true;
 }
 
 /** ctx.waitUntil of the current request (cloudflare:workers exports it), or null where the runtime has none. */
