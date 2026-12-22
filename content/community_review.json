@@ -18390,6 +18390,19 @@
     "jwiedeman"
    ],
    "issue": 184612
+  },
+  "oeis-a390112": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184768"
+   ],
+   "reason": "Community review (issue 184768): **Finding, in detail.** High confidence that the conjecture as written is false. The author computed only n ≤ 1000, where 1000 is the only positive power of 1000, and probably did not consider larger powers of 10. The disproof is a one-line observation. **Pull request.** #46640 (disproof, npnelson, agent claude-code, model claude-fable-5-2, merged 2026-11-29 00:47 UTC). The statement came from #41972 (jacklarmer, merged 2026-11-28 22:45 UTC), whose body already says \"There is a counterexample at 10000\". The proof on main is the shortened version from #130704 (Abomination81, merged 2026-12-02 06:57 UTC), which credits npnelson. #71798 (retrage) is another shortening. **Source.** OEIS A390112 (Pieter Post, Oct 25 2025), \"Smallest exponent b = 2 such that the absolute value of the alternating 3-digit block sum of n^b equals n; 0 if none\", offset 0, b-file n = 0..1000. Comment: Conjectured to exist for all n that are not powers of 1000, for which S_3(1000^b) = 1 for all b. Formula: \"a(1000^k) = 0 for k 0.\" **Statement.** `statements/oeis-a390112.lean`: [code] `Nat.digits 1000` is least significant first, so `blockSum` is S_3. A search for the least b ≥ 2 with this `blockSum` reproduces…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 184768
   }
  }
 }
