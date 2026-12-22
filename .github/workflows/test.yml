@@ -36,7 +36,7 @@ jobs:
           # (batch_scope compares the merge with its first parent, and looks only at pull requests of 1 or 3 files)
           PARENTS: ${{ github.event_name == 'pull_request' && (github.event.pull_request.changed_files == 1 || github.event.pull_request.changed_files == 3) }}
         run: |
-          curl -sSf --retry 8 --retry-all-errors --retry-max-time 900 -K - -H "Accept: application/vnd.github.raw+json" \
+          curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
           bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
@@ -63,7 +63,7 @@ jobs:
           tar -xf "$tar"
           rm "$tar"
           printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
-          GIT_NO_LAZY_FETCH=1 git checkout -q --force --detach "$GITHUB_SHA"
+          GIT_NO_LAZY_FETCH=1 GIT_LFS_SKIP_SMUDGE=1 git checkout -q --force --detach "$GITHUB_SHA"
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
         with:
@@ -133,6 +133,8 @@ jobs:
         run: python3 -I tests/test_verdict_head_route.py && bash tests/test_merger_api_merge.sh
       - name: One-file batch accepts
         run: python3 -I tests/test_one_file_batch.py
+      - name: Older accepts given once more without a second Lean check; a one-file batch landed by the merger and the batch job at once
+        run: python3 -I tests/test_old_accepts.py && bash tests/test_one_file_batch_lanes.sh
       - name: One more read before an accept counts
         run: bash tests/test_verdict_accept_read.sh
       - name: GitHub read retries and gone-PR detection
@@ -366,6 +368,8 @@ jobs:
         run: bash tests/test_site_batch.sh
       - name: This run's one read of the repository (.github/read_tree.sh, a Git that refuses reads)
         run: bash tests/test_read_tree.sh
+      - name: The other readers (CodeQL, physics-check), and GitHub's archive over HTTP (redirect, export attributes, submodules)
+        run: bash tests/test_read_tree_users.sh
       - name: The site's own lane in the batch job (tools/site_lane.sh, batch-pr.yml's site-<n> jobs)
         run: bash tests/test_site_lane.sh && bash tests/test_lane_dispatch.sh && bash tests/test_ws_cache_fetch.sh && bash tests/test_batch_setup.sh && bash tests/test_lanes_restart.sh
       - name: The site gate (site-gate.yml, tools/site_lane.sh SITE_LANE_GATE=1; batch-pr.yml's job gate)
@@ -382,7 +386,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl -sSf --retry 8 --retry-all-errors --retry-max-time 900 -K - -H "Accept: application/vnd.github.raw+json" \
+          curl -sSf --connect-timeout 15 --max-time 60 --retry 8 --retry-all-errors --retry-max-time 300 -K - -H "Accept: application/vnd.github.raw+json" \
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
           bash "$RUNNER_TEMP/read_tree.sh" whole
