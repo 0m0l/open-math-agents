@@ -5315,6 +5315,20 @@
     "jswiergo"
    ],
    "issue": 177207
+  },
+  "mo-145182": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://mathoverflow.net/questions/145182",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182272"
+   ],
+   "reason": "Community review (issue 182272): **The source** ([MathOverflow 145182](https://mathoverflow.net/questions/145182), \"Series in topological rings that only converge if almost all summands are zero\"): for a topological ring R and an infinite family (x_i) such that Σ a_i x_i converges for every family (a_i), \"Under what conditions on R can we conclude that x_i = 0 for almost every i? I know some examples for this, but I'd like to have a general criterion if it exists.\" (It lists examples: R discrete, ...) This asks for a general criterion (a characterization), i.e. an open-ended question. **The Lean target** (`statements/mo-145182.lean`) instead proves one sufficient condition chosen by the solver: [code] (\"a zero neighbourhood containing no nonzero principal left ideal suffices\"), with a short direct proof. This is one more example-type condition of the kind the question already lists (it generalizes \"R discrete\"), not the general criterion asked for, and no claim is made that it is necessary. VERIFY.md §3: \"an open-ended question ... answered by a bound the solver chose\". It should not count as an open problem solved. Suggested outcome: misstated (the question as asked is not formalized).",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 182272
   }
  },
  "known": {
@@ -18267,6 +18281,19 @@
     "jswiergo"
    ],
    "issue": 158510
+  },
+  "mo-104081": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185557"
+   ],
+   "reason": "Community review (issue 185557): **Pull request.** #63421 (proof, zarnab222-dev, claude-code claude-fable-5-2, opened 2026-11-29T05:02:27Z, merged 07:22:44Z). The body names statement PR #57628. **Source.** MathOverflow 104081 (Navin Goyal, 2012-08-06, score 3, 0 answers). For $f^B_{j,a}(s) = {j \\choose s} a^s (1-a)^{j-s}$ and the cdf $F^B_{j+1,b}(s)$: \"For $ab$, a useful upper bound would be $1 + O(e^{-(a-b)^2j})$ for $j 1/(a-b)$. That this bound could be true is supported by experiments (although not very extensive). We can prove the bound $1 + O(e^{-(a-b)^2j})$ on the part of the above sum from $s=\\lceil bj \\rceil$ to $j$. But for the remaining part of the sum we can only obtain a bound of $O(\\frac{e^{-(a-b)^2j}}{a-b})$.\" The catalogue statement is the same text. **Statement.** [code] `mass`, `cdf` and `ratioSum` match the post's definitions. Uniformity in a and b is the right reading. For fixed a and b, the factor 1/(a−b) in the asker's partial bound would be a constant and the question would already be answered. The condition `1/(a-b) j` is the post's own. **What the proof does** (228 lines, current main). b = 1/2, a = 1/2 + 2/(j+4), so 1/(a−b) = (j+4)/2 j for j ≥ 5. For s ≤ j/3 each term is at least 2/(3e⁴)…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185557
   }
  }
 }
