@@ -1,6494 +1,852 @@
 import OMAReductions.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R2_H2_R1_H3_R1_H2_R1
 import Mathlib
 
-/- The step is a finite statement about a Boolean table on increasing triples of sixteen points.
-Its negation is encoded as clauses, each one an instance of a hypothesis or of the negated
-conclusion (the tags in the tables `cr*`).  A reverse unit propagation certificate (learned
-clauses in the tables `lr*`, propagation hints in `hr*`) is replayed by a small checker inside
-the kernel, and a soundness lemma for the checker turns the replay into a proof. -/
+-- Agent: OpenResearch | Codex
+-- The ordered-triple and resolution checkers are adapted from fastnormal1 and the
+-- Grok math desk (@ajghergich), with new pins and a newly generated resolution trace.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/33e31999f6db69784b58a182f49f90afc2374dc2/proofs/Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R1.H4.R1.H3.R1.H2.R1.H1.lean (via LTS Wiki)
 
-namespace OMA.CapStep
+namespace CC8
 
-/- ### Literals and clauses -/
+abbrev Lit := Nat × Bool
+abbrev Clause := List Lit
 
-/-- Literal number of the triple `(a, b, c)` with sign `p` (`1` says the entry is `true`). -/
-def lit (a b c p : ℕ) : ℕ := 2 * (256 * a + 16 * b + c) + p
+def flip (l : Lit) : Lit := (l.1, !l.2)
+def Holds (v : Nat → Bool) (l : Lit) : Prop := v l.1 = l.2
+def Sat (v : Nat → Bool) (c : Clause) : Prop := ∃ l ∈ c, Holds v l
 
-def TrueLit (s : ℕ → Bool) (i : ℕ) : Prop := (s (i / 2)).toNat = i % 2
+abbrev P := Fin 16
+abbrev Table := P → P → P → Bool
 
-/-- A clause, given as a list of literal numbers, holds. -/
-def Holds (s : ℕ → Bool) (cl : List ℕ) : Prop := ∃ l ∈ cl, TrueLit s l
+-- Dense indexing of the increasing triples is due to @sashaMSU.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/33e31999f6db69784b58a182f49f90afc2374dc2/proofs/Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.R1.H2.lean (via LTS Wiki)
+-- Lexicographic rank within the sixteen triples sharing two initial coordinates.
+private def pairBase : Nat → Nat
+  | 0 => 0x681986317c5a1504d1143c0c82706c0e00000
+  | 1 => 0xc3304be2e8b52bca828097234821d86900000
+  | 2 => 0x11143d0c421033f4f63b8e536cd03100000000
+  | 3 => 0x1535454e529454fd384c127475120000000000
+  | 4 => 0x18a621856057c5d96f59d5e550000000000000
+  | 5 => 0x1b76d5b26b9a968d9c6518b000000000000000
+  | 6 => 0x1db765d6749cd71dc06e000000000000000000
+  | 7 => 0x1f77d5f27b9e978ddc00000000000000000000
+  | 8 => 0x20c82a0780dfe7e00000000000000000000000
+  | 9 => 0x21b8661684a0d0000000000000000000000000
+  | 10 => 0x22588e20870000000000000000000000000000
+  | 11 => 0x22b8a626000000000000000000000000000000
+  | 12 => 0x22e8b000000000000000000000000000000000
+  | 13 => 0x22f00000000000000000000000000000000000
+  | 14 => 0x0
+  | 15 => 0x0
+  | _ => 0
 
-/-- A clause, given as a bit mask of literal numbers, holds. -/
-def HoldsM (s : ℕ → Bool) (m : ℕ) : Prop := ∃ i, m.testBit i = true ∧ TrueLit s i
+private def decodeBlock : Nat → Nat
+  | 0 => 0x13d13c13b13a13913813713613513412f12e12d12c12b12a1291281271261251241230ef0df0de0cf0ce0cd0bf0be0bd0bc0af0ae0ad0ac0ab09f09e09d09c09b09a08f08e08d08c08b08a08907f07e07d07c07b07a07907806f06e06d06c06b06a06906806705f05e05d05c05b05a05905805705604f04e04d04c04b04a04904804704604503f03e03d03c03b03a03903803703603503402f02e02d02c02b02a02902802702602502402301f01e01d01c01b01a019018017016015014013012
+  | 1 => 0x29c29b29a28f28e28d28c28b28a28927f27e27d27c27b27a27927826f26e26d26c26b26a26926826725f25e25d25c25b25a25925825725624f24e24d24c24b24a24924824724624523f23e23d23c23b23a2392382372362352341ef1df1de1cf1ce1cd1bf1be1bd1bc1af1ae1ad1ac1ab19f19e19d19c19b19a18f18e18d18c18b18a18917f17e17d17c17b17a17917816f16e16d16c16b16a16916816715f15e15d15c15b15a15915815715614f14e14d14c14b14a14914814714614513f13e
+  | 2 => 0x4ae4ad4ac4ab49f49e49d49c49b49a48f48e48d48c48b48a48947f47e47d47c47b47a47947846f46e46d46c46b46a46946846745f45e45d45c45b45a4594584574563ef3df3de3cf3ce3cd3bf3be3bd3bc3af3ae3ad3ac3ab39f39e39d39c39b39a38f38e38d38c38b38a38937f37e37d37c37b37a37937836f36e36d36c36b36a36936836735f35e35d35c35b35a35935835735634f34e34d34c34b34a3493483473463452ef2df2de2cf2ce2cd2bf2be2bd2bc2af2ae2ad2ac2ab29f29e29d
+  | 3 => 0x8ac8ab89f89e89d89c89b89a7ef7df7de7cf7ce7cd7bf7be7bd7bc7af7ae7ad7ac7ab79f79e79d79c79b79a78f78e78d78c78b78a7896ef6df6de6cf6ce6cd6bf6be6bd6bc6af6ae6ad6ac6ab69f69e69d69c69b69a68f68e68d68c68b68a68967f67e67d67c67b67a6796785ef5df5de5cf5ce5cd5bf5be5bd5bc5af5ae5ad5ac5ab59f59e59d59c59b59a58f58e58d58c58b58a58957f57e57d57c57b57a57957856f56e56d56c56b56a5695685674ef4df4de4cf4ce4cd4bf4be4bd4bc4af
+  | 4 => 0xdefcefcdfcdebefbdfbdebcfbcebcdaefadfadeacfaceacdabfabeabdabc9ef9df9de9cf9ce9cd9bf9be9bd9bc9af9ae9ad9ac9ab8ef8df8de8cf8ce8cd8bf8be8bd8bc8af8ae8ad
+  | _ => 0
 
-def maskOf : List ℕ → ℕ
-  | [] => 0
-  | l :: cl => (1 <<< l) ||| maskOf cl
+private def encode (i : Nat) : Nat :=
+  let a := i / 256
+  let b := (i / 16) % 16
+  let c := i % 16
+  cond (Nat.blt a b && Nat.blt b c)
+    ((((pairBase a >>> (10*b)) &&& 1023) + c) - (b+1)) (560+i)
 
-def flip (i : ℕ) : ℕ := if i % 2 = 0 then i + 1 else i - 1
+private def decode (i : Nat) : Nat :=
+  if i < 560 then (decodeBlock (i / 128) >>> (12 * (i % 128))) % 4096 else i - 560
 
-lemma flip_false {s : ℕ → Bool} {i : ℕ} (h : TrueLit s i) : ¬ TrueLit s (flip i) := by
-  unfold TrueLit at *
-  unfold flip
-  split <;> rename_i he
-  · rw [show (i + 1) / 2 = i / 2 by omega, show (i + 1) % 2 = 1 by omega, h, he]
-    decide
-  · rw [show (i - 1) / 2 = i / 2 by omega, show (i - 1) % 2 = 0 by omega, h]
-    exact he
+set_option maxRecDepth 10000 in
+set_option maxHeartbeats 0 in
+private theorem decode_encode : ∀ i : Fin 4096, decode (encode i.val) = i.val := by
+  decide +kernel
 
-lemma holds_of_mask {s : ℕ → Bool} {cl : List ℕ} (h : HoldsM s (maskOf cl)) : Holds s cl := by
-  induction cl with
-  | nil =>
-    obtain ⟨i, hi, _⟩ := h
-    simp [maskOf] at hi
-  | cons l cl ih =>
-    obtain ⟨i, hi, ht⟩ := h
-    simp only [maskOf, Nat.testBit_or, Bool.or_eq_true, Nat.shiftLeft_eq, one_mul,
-      Nat.testBit_two_pow, decide_eq_true_eq] at hi
-    rcases hi with hi | hi
-    · exact ⟨l, List.mem_cons_self, hi ▸ ht⟩
-    · obtain ⟨k, hk, hkt⟩ := ih ⟨i, hi, ht⟩
-      exact ⟨k, List.mem_cons_of_mem _ hk, hkt⟩
+def turn (a b c : P) : Nat := encode (256*a.val + 16*b.val + c.val)
+def digit (n : Nat) : P := ⟨n%16, Nat.mod_lt _ (by decide)⟩
+def value (g : Table) (n : Nat) : Bool :=
+  let x := decode n
+  g (digit (x/256)) (digit (x/16)) (digit x)
+def lt (x y : P) : Bool := Nat.blt x.val y.val
 
-/- ### The checker -/
+theorem lt_sound {x y : P} (h : lt x y = true) : x < y :=
+  @Nat.le_of_ble_eq_true (x.val + 1) y.val h
 
-/-- The literals of a clause that are not yet known to be false. -/
-def residual (blocked : ℕ) (cl : List ℕ) : List ℕ := cl.filter (fun l => !blocked.testBit l)
+theorem value_turn (g : Table) (a b c : P) : value g (turn a b c) = g a b c := by
+  have ha := a.isLt
+  have hb := b.isLt
+  have hc := c.isLt
+  have he := decode_encode ⟨256*a.val + 16*b.val + c.val, by omega⟩
+  change decode (encode (256*a.val + 16*b.val + c.val)) = _ at he
+  unfold value turn
+  dsimp only
+  rw [he]
+  congr 1 <;> apply Fin.ext <;> simp only [digit] <;> omega
 
-/-- One reverse unit propagation step: `blocked` is the mask of the literals assumed false. -/
-def stepCheck (db : ℕ → List ℕ) (limit blocked : ℕ) : List ℕ → Bool
-  | [] => false
-  | h :: hs =>
-    Nat.blt h limit &&
-      (match residual blocked (db h) with
-        | [] => true
-        | [l] => stepCheck db limit (blocked ||| (1 <<< flip l)) hs
-        | _ => false)
+def stripe (x y z : Nat) : List Clause :=
+  [[(x,false),(y,true),(z,false)],[(x,true),(y,false),(z,true)]]
 
-lemma step_sound {s : ℕ → Bool} {db : ℕ → List ℕ} {limit : ℕ}
-    (valid : ∀ i < limit, Holds s (db i)) (hs : List ℕ) (blocked : ℕ)
-    (h : stepCheck db limit blocked hs = true) : HoldsM s blocked := by
-  induction hs generalizing blocked with
-  | nil => simp [stepCheck] at h
-  | cons i hs ih =>
-    by_contra bad
-    simp only [stepCheck, Bool.and_eq_true, Nat.blt_eq] at h
-    obtain ⟨hi, h⟩ := h
-    obtain ⟨k, hk, ht⟩ := valid i hi
-    have hb : blocked.testBit k = false := Bool.eq_false_iff.mpr fun hh => bad ⟨k, hh, ht⟩
-    have hr : k ∈ residual blocked (db i) := by
-      simp [residual, hk, hb]
-    generalize residual blocked (db i) = r at h hr
-    match r, h, hr with
-    | [], _, hr => simp at hr
-    | [l], h, hr =>
-      have hkl : k = l := by simpa using hr
-      subst hkl
-      obtain ⟨t, htbit, htrue⟩ := ih _ h
-      simp only [Nat.testBit_or, Bool.or_eq_true, Nat.shiftLeft_eq, one_mul, Nat.testBit_two_pow,
-        decide_eq_true_eq] at htbit
-      rcases htbit with hb' | he
-      · exact bad ⟨t, hb', htrue⟩
-      · exact flip_false ht (he ▸ htrue)
-    | _ :: _ :: _, h, _ => simp at h
+def quads (a b c d : P) : List Clause :=
+  let x := turn a b c; let y := turn a b d; let z := turn a c d; let w := turn b c d
+  stripe x y z ++ stripe x y w ++ stripe x z w ++ stripe y z w
 
-def verifyBlock (db : ℕ → List ℕ) (hints : ℕ → List ℕ) (start : ℕ) : ℕ → Bool
-  | 0 => true
-  | n + 1 => verifyBlock db hints start n &&
-      stepCheck db (start + n) (maskOf (db (start + n))) (hints (start + n))
+def trueRow : Clause := [(0,true),(0,false)]
 
-lemma extend {s : ℕ → Bool} {db : ℕ → List ℕ} {hints : ℕ → List ℕ} {start : ℕ}
-    (prev : ∀ i < start, Holds s (db i)) (n : ℕ) (ok : verifyBlock db hints start n = true) :
-    ∀ i < start + n, Holds s (db i) := by
-  induction n with
-  | zero => simpa using prev
-  | succ n ih =>
-    simp only [verifyBlock, Bool.and_eq_true] at ok
-    obtain ⟨hl, hh⟩ := ok
-    intro i hi
-    rcases Nat.lt_or_eq_of_le (show i ≤ start + n by omega) with h | rfl
-    · exact ih hl _ h
-    · exact holds_of_mask (step_sound (ih hl) _ _ hh)
 
-/-- Entry `n` of a list, with a default. -/
-def nth {α : Type} (d : α) : List α → ℕ → α
-  | [], _ => d
-  | x :: _, 0 => x
-  | _ :: xs, n + 1 => nth d xs n
+def premise (pins : List Clause) (code : Nat) : Clause :=
+  let tag := code % 16
+  let a := digit (code >>> 4)
+  let b := digit (code >>> 8)
+  let c := digit (code >>> 12)
+  let d := digit (code >>> 16)
+  let e := digit (code >>> 20)
+  let f := digit (code >>> 24)
+  if Nat.beq tag 15 then pins[code/16]?.getD trueRow
+  else if Nat.blt tag 8 then
+    (if lt a b && (lt b c && lt c d) then (quads a b c d)[tag]?.getD trueRow else trueRow)
+  else if Nat.beq tag 8 then
+    (if lt a b && (lt b c && (lt c d && lt d e)) then
+      [(turn a b c,false),(turn b c d,false),(turn c d e,false)] else trueRow)
+  else if Nat.beq tag 9 then
+    (if lt a b && (lt b c && (lt c d && (lt d e && lt e f))) then
+      [(turn a b c,true),(turn b c d,true),(turn c d e,true),(turn d e f,true)] else trueRow)
+  else if Nat.beq tag 10 then
+    (if lt a b && (lt b c && (lt c d && (lt a e && (lt e f && lt f d)))) then
+      [(turn a b c,false),(turn b c d,false),(turn a e f,true),(turn e f d,true)] else trueRow)
+  else if Nat.beq tag 11 then
+    (if lt a b && (lt b c && (lt a d && (lt d e && (lt e f && lt f c)))) then
+      [(turn a b c,false),(turn a d e,true),(turn d e f,true),(turn e f c,true)] else trueRow)
+  else trueRow
 
-/- ### Input clauses as tagged hypothesis instances -/
+theorem trueRow_sat (v) : Sat v trueRow := by
+  cases h : v 0 <;> simp_all [Sat, Holds, trueRow]
 
-inductive Code where
-  | P (a b c d p0 p1 p2 p3 : ℕ)
-  | T (a b c d e : ℕ)
-  | F (a b c d e f : ℕ)
-  | U (k : ℕ)
-  | J (lo x y hi u v : ℕ)
-  | K (lo x y z hi u : ℕ)
+theorem read_sat {v} {db : List Clause} (hm : ∀ c ∈ db, Sat v c) (i : Nat) :
+    Sat v (db[i]?.getD trueRow) := by
+  cases h : db[i]? with
+  | none => exact trueRow_sat v
+  | some c => exact hm c (List.mem_of_getElem? h)
 
-/-- A clause that always holds, used for malformed tags. -/
-def taut : List ℕ := [0, 1]
-
-def badPattern (p0 p1 p2 p3 : ℕ) : Bool :=
-  Nat.blt p0 2 && Nat.blt p1 2 && Nat.blt p2 2 && Nat.blt p3 2 &&
-    !((Nat.beq p0 p1 && Nat.beq p1 p2) || (Nat.beq p0 p1 && Nat.beq p2 p3) ||
-      (Nat.beq p1 p2 && Nat.beq p2 p3))
-
-def clauseOf : Code → List ℕ
-  | .P a b c d p0 p1 p2 p3 =>
-    bif Nat.blt a b && Nat.blt b c && Nat.blt c d && Nat.blt d 16 && badPattern p0 p1 p2 p3 then
-      [lit a b c p0, lit a b d p1, lit a c d p2, lit b c d p3]
-    else taut
-  | .T a b c d e =>
-    bif Nat.blt a b && Nat.blt b c && Nat.blt c d && Nat.blt d e && Nat.blt e 16 then
-      [lit a b c 0, lit a b d 0, lit a b e 0, lit a c d 0, lit a c e 0, lit a d e 0,
-       lit b c d 0, lit b c e 0, lit b d e 0, lit c d e 0]
-    else taut
-  | .F a b c d e f =>
-    bif Nat.blt a b && Nat.blt b c && Nat.blt c d && Nat.blt d e && Nat.blt e f && Nat.blt f 16 then
-      [lit a b c 1, lit a b d 1, lit a b e 1, lit a b f 1, lit a c d 1, lit a c e 1, lit a c f 1,
-       lit a d e 1, lit a d f 1, lit a e f 1, lit b c d 1, lit b c e 1, lit b c f 1, lit b d e 1,
-       lit b d f 1, lit b e f 1, lit c d e 1, lit c d f 1, lit c e f 1, lit d e f 1]
-    else taut
-  | .U k =>
-    match k with
-    | 0 => [lit 6 8 9 1]
-    | 1 => [lit 4 5 7 0]
-    | 2 => [lit 5 7 8 0]
-    | 3 => [lit 7 8 9 0]
-    | _ => taut
-  | .J lo x y hi u v =>
-    bif Nat.blt lo x && Nat.blt x y && Nat.blt y hi && Nat.blt hi 16 &&
-        Nat.blt lo u && Nat.blt u v && Nat.blt v hi then
-      [lit lo x y 1, lit x y hi 1, lit lo u v 0, lit u v hi 0]
-    else taut
-  | .K lo x y z hi u =>
-    bif Nat.blt lo x && Nat.blt x y && Nat.blt y z && Nat.blt z hi && Nat.blt hi 16 &&
-        Nat.blt lo u && Nat.blt u hi then
-      [lit lo x y 1, lit x y z 1, lit y z hi 1, lit lo u hi 0]
-    else taut
-
-/- ### The hypotheses of the step as statements about sixteen points -/
-
-section Semantics
-
-variable (g : Fin 16 → Fin 16 → Fin 16 → Bool)
-
-def Packet : Prop := ∀ a b c d, a < b → b < c → c < d →
+def Packet (g : Table) : Prop := ∀ a b c d : P, a < b → b < c → c < d →
     (g a b c = g a b d ∧ g a b d = g a c d) ∨
     (g a b c = g a b d ∧ g a c d = g b c d) ∨
     (g a b d = g a c d ∧ g a c d = g b c d)
 
-def Mono (t : Bool) (n : ℕ) : Prop := ∃ S : Finset (Fin 16), S.card = n ∧
-    ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, a < b → b < c → g a b c = t
+theorem quads_sat {g : Table} (hp : Packet g) {a b c d : P} (ab : a < b) (bc : b < c)
+    (cd : c < d) : ∀ r ∈ quads a b c d, Sat (value g) r := by
+  have pa := hp a b c d ab bc cd
+  intro r h
+  simp only [quads, stripe, List.cons_append, List.nil_append, List.mem_cons,
+    List.not_mem_nil, or_false] at h
+  revert pa
+  rcases h with h|h|h|h|h|h|h|h <;> subst r <;>
+    simp only [Sat, Holds, List.mem_cons, List.not_mem_nil, or_false, exists_eq_or_imp,
+      exists_eq_left, value_turn] <;>
+    cases g a b c <;> cases g a b d <;> cases g a c d <;> cases g b c d <;> first | decide | simp
 
-def Chain (S : Finset (Fin 16)) (t : Bool) : Prop :=
-    ∀ a ∈ S, ∀ b ∈ S, ∀ c ∈ S, a < b → b < c →
-      (∀ x ∈ S, a < x → x < c → x = b) → g a b c = t
+theorem clause_of {v : Nat → Bool} {c : Clause} (h : (∀ l ∈ c, v l.1 = !l.2) → False) :
+    Sat v c := by
+  refine Classical.byContradiction fun hn => h ?_
+  intro l hl
+  obtain ⟨i, t⟩ := l
+  have hne : v i ≠ t := fun e => hn ⟨(i, t), hl, e⟩
+  cases hv : v i <;> cases t <;> first | rfl | exact absurd hv hne
 
-def Joined (n m : ℕ) : Prop := ∃ lo hi : Fin 16, ∃ A B : Finset (Fin 16),
-    lo < hi ∧ lo ∈ A ∧ lo ∈ B ∧ hi ∈ A ∧ hi ∈ B ∧
-    (∀ x ∈ A ∪ B, lo ≤ x ∧ x ≤ hi) ∧
-    Chain g A false ∧ Chain g B true ∧ A.card = n ∧ B.card = m
+theorem premise_sat {g : Table} {pins : List Clause} (hp : Packet g) (hg : ∀ r ∈ pins, Sat (value g) r)
+    (n5 : ∀ a b c d e : P, a < b → b < c → c < d → d < e →
+      ¬ (g a b c = true ∧ g b c d = true ∧ g c d e = true))
+    (n6 : ∀ a b c d e f : P, a < b → b < c → c < d → d < e → e < f →
+      ¬ (g a b c = false ∧ g b c d = false ∧ g c d e = false ∧ g d e f = false))
+    (n44 : ∀ a b x y u v : P, a < x → x < y → y < b → a < u → u < v → v < b →
+      ¬ (g a x y = true ∧ g x y b = true ∧ g a u v = false ∧ g u v b = false))
+    (n35 : ∀ a b x u v w : P, a < x → x < b → a < u → u < v → v < w → w < b →
+      ¬ (g a x b = true ∧ g a u v = false ∧ g u v w = false ∧ g v w b = false))
+    (code : Nat) : Sat (value g) (premise pins code) := by
+  unfold premise
+  dsimp only
+  split
+  · exact read_sat hg _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      exact read_sat (quads_sat hp (lt_sound h.1) (lt_sound h.2.1) (lt_sound h.2.2)) _
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4⟩ := h
+      apply clause_of; intro hc; apply n5 _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_false] at hc
+      exact hc
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4, h5⟩ := h
+      apply clause_of; intro hc; apply n6 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_true] at hc
+      exact hc
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+      apply clause_of; intro hc; apply n44 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_true, Bool.not_false] at hc
+      exact hc
+    next => exact trueRow_sat _
+  split
+  · split
+    next h =>
+      simp only [Bool.and_eq_true] at h
+      obtain ⟨h1, h2, h3, h4, h5, h6⟩ := h
+      apply clause_of; intro hc; apply n35 _ _ _ _ _ _ (lt_sound h1) (lt_sound h2) (lt_sound h3) (lt_sound h4) (lt_sound h5) (lt_sound h6)
+      simp only [List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
+        value_turn, Bool.not_true, Bool.not_false] at hc
+      exact hc
+    next => exact trueRow_sat _
+  exact trueRow_sat _
 
-lemma card3 {a b c : Fin 16} (h1 : a < b) (h2 : b < c) :
-    ({a, b, c} : Finset (Fin 16)).card = 3 := by
-  rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-  · simp only [Finset.mem_singleton]; omega
-  · simp only [Finset.mem_insert, Finset.mem_singleton]; omega
+/-! ## Clauses as bit masks -/
 
-lemma card4 {a b c d : Fin 16} (h1 : a < b) (h2 : b < c) (h3 : c < d) :
-    ({a, b, c, d} : Finset (Fin 16)).card = 4 := by
-  rw [Finset.card_insert_of_notMem, card3 h2 h3]
-  simp only [Finset.mem_insert, Finset.mem_singleton]; omega
+/-- A clause: bit `i` of `p` is the literal `value i`, bit `i` of `q` is its negation. -/
+structure Cl where
+  p : Nat
+  q : Nat
 
-lemma card5 {a b c d e : Fin 16} (h1 : a < b) (h2 : b < c) (h3 : c < d) (h4 : d < e) :
-    ({a, b, c, d, e} : Finset (Fin 16)).card = 5 := by
-  rw [Finset.card_insert_of_notMem, card4 h2 h3 h4]
-  simp only [Finset.mem_insert, Finset.mem_singleton]; omega
+def CSat (g : Table) (c : Cl) : Prop :=
+  ∃ i, (c.p.testBit i = true ∧ value g i = true) ∨ (c.q.testBit i = true ∧ value g i = false)
 
-lemma card6 {a b c d e f : Fin 16} (h1 : a < b) (h2 : b < c) (h3 : c < d) (h4 : d < e)
-    (h5 : e < f) : ({a, b, c, d, e, f} : Finset (Fin 16)).card = 6 := by
-  rw [Finset.card_insert_of_notMem, card5 h2 h3 h4 h5]
-  simp only [Finset.mem_insert, Finset.mem_singleton]; omega
+def taut : Cl := ⟨1, 1⟩
 
-lemma chain3 (t : Bool) {a b c : Fin 16} (h1 : a < b) (h2 : b < c) (e1 : g a b c = t) :
-    Chain g {a, b, c} t := by
-  intro p hp q hq r hr hpq hqr _
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq hr
-  rcases hp with rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl <;>
-    rcases hr with rfl | rfl | rfl <;> first | exact e1 | (exfalso; omega)
+theorem taut_sat (g : Table) : CSat g taut := by
+  cases h : value g 0
+  · exact ⟨0, Or.inr ⟨by decide, h⟩⟩
+  · exact ⟨0, Or.inl ⟨by decide, h⟩⟩
 
-lemma chain4 (t : Bool) {a b c d : Fin 16} (h1 : a < b) (h2 : b < c) (h3 : c < d)
-    (e1 : g a b c = t) (e2 : g b c d = t) : Chain g {a, b, c, d} t := by
-  intro p hp q hq r hr hpq hqr hm
-  have ma := hm a (by simp)
-  have mb := hm b (by simp)
-  have mc := hm c (by simp)
-  have md := hm d (by simp)
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq hr
-  rcases hp with rfl | rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl | rfl <;>
-    rcases hr with rfl | rfl | rfl | rfl <;>
-    first | exact e1 | exact e2 | (exfalso; omega)
+theorem tb_or (x y i : Nat) : (Nat.lor x y).testBit i = (x.testBit i || y.testBit i) :=
+  Nat.testBit_or x y i
 
-lemma chain5 (t : Bool) {a b c d e : Fin 16} (h1 : a < b) (h2 : b < c) (h3 : c < d) (h4 : d < e)
-    (e1 : g a b c = t) (e2 : g b c d = t) (e3 : g c d e = t) : Chain g {a, b, c, d, e} t := by
-  intro p hp q hq r hr hpq hqr hm
-  have ma := hm a (by simp)
-  have mb := hm b (by simp)
-  have mc := hm c (by simp)
-  have md := hm d (by simp)
-  have me := hm e (by simp)
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq hr
-  rcases hp with rfl | rfl | rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl | rfl | rfl <;>
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;>
-    first | exact e1 | exact e2 | exact e3 | (exfalso; omega)
+theorem tb_and (x y i : Nat) : (Nat.land x y).testBit i = (x.testBit i && y.testBit i) :=
+  Nat.testBit_and x y i
 
-lemma inst_T (h : ¬ Mono g true 5) {a b c d e : Fin 16} (h1 : a < b) (h2 : b < c) (h3 : c < d)
-    (h4 : d < e) :
-    g a b c = false ∨ g a b d = false ∨ g a b e = false ∨ g a c d = false ∨ g a c e = false ∨
-    g a d e = false ∨ g b c d = false ∨ g b c e = false ∨ g b d e = false ∨ g c d e = false := by
+theorem tb_one (u i : Nat) : (Nat.shiftLeft 1 u).testBit i = decide (u = i) := by
+  show (1 <<< u).testBit i = _
+  rw [Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow]
+
+def addLit (c : Cl) (l : Lit) : Cl :=
+  cond l.2 ⟨Nat.lor c.p (Nat.shiftLeft 1 l.1), c.q⟩ ⟨c.p, Nat.lor c.q (Nat.shiftLeft 1 l.1)⟩
+
+def ofClause : Clause → Cl
+  | [] => ⟨0, 0⟩
+  | l :: ls => addLit (ofClause ls) l
+
+theorem addLit_mono {g : Table} {c : Cl} (l : Lit) (h : CSat g c) : CSat g (addLit c l) := by
+  obtain ⟨i, hi⟩ := h
+  obtain ⟨x, t⟩ := l
+  refine ⟨i, ?_⟩
+  cases t
+  · show ((c.p).testBit i = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit i = true ∧ _)
+    rw [tb_or]
+    rcases hi with h | h
+    · exact Or.inl h
+    · exact Or.inr ⟨by rw [h.1]; rfl, h.2⟩
+  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit i = true ∧ _) ∨ ((c.q).testBit i = true ∧ _)
+    rw [tb_or]
+    rcases hi with h | h
+    · exact Or.inl ⟨by rw [h.1]; rfl, h.2⟩
+    · exact Or.inr h
+
+theorem addLit_hit {g : Table} (c : Cl) (l : Lit) (h : Holds (value g) l) : CSat g (addLit c l) := by
+  obtain ⟨x, t⟩ := l
+  refine ⟨x, ?_⟩
+  unfold Holds at h
+  cases t
+  · show ((c.p).testBit x = true ∧ _) ∨ ((Nat.lor c.q (Nat.shiftLeft 1 x)).testBit x = true ∧ _)
+    rw [tb_or, tb_one]
+    exact Or.inr ⟨by simp, h⟩
+  · show ((Nat.lor c.p (Nat.shiftLeft 1 x)).testBit x = true ∧ _) ∨ ((c.q).testBit x = true ∧ _)
+    rw [tb_or, tb_one]
+    exact Or.inl ⟨by simp, h⟩
+
+theorem ofClause_sat {g : Table} : ∀ (cl : Clause), Sat (value g) cl → CSat g (ofClause cl) := by
+  intro cl
+  induction cl with
+  | nil => intro h; obtain ⟨_, hl, _⟩ := h; exact absurd hl List.not_mem_nil
+  | cons l ls ih =>
+    intro h
+    obtain ⟨x, hx, hv⟩ := h
+    show CSat g (addLit (ofClause ls) l)
+    rcases List.mem_cons.mp hx with e | hx'
+    · subst e; exact addLit_hit _ _ hv
+    · exact addLit_mono l (ih ⟨x, hx', hv⟩)
+
+/-! ## Resolution on masks -/
+
+theorem pow2_of_and_pred : ∀ R : Nat, R ≠ 0 → R &&& (R - 1) = 0 → ∃ u, R = 2 ^ u := by
+  intro R
+  induction R using Nat.strongRecOn with
+  | ind R ih =>
+    intro h0 h
+    rcases Nat.mod_two_eq_zero_or_one R with hk | hk
+    · have hR : R = 2 * (R / 2) := by omega
+      have hk0 : R / 2 ≠ 0 := by omega
+      have : (R / 2) &&& (R / 2 - 1) = 0 := by
+        apply Nat.eq_of_testBit_eq; intro i
+        have := congrArg (fun x => x.testBit (i + 1)) h
+        simp only [Nat.testBit_and, Nat.zero_testBit] at this ⊢
+        rw [Nat.testBit_succ, Nat.testBit_succ] at this
+        rwa [show (R - 1) / 2 = R / 2 - 1 by omega] at this
+      obtain ⟨u, hu⟩ := ih (R / 2) (by omega) hk0 this
+      exact ⟨u + 1, by rw [hR, hu, Nat.pow_succ]; omega⟩
+    · have : R / 2 = 0 := by
+        apply Nat.eq_of_testBit_eq; intro i
+        have := congrArg (fun x => x.testBit (i + 1)) h
+        simp only [Nat.testBit_and, Nat.zero_testBit] at this ⊢
+        rw [Nat.testBit_succ, Nat.testBit_succ] at this
+        rw [show (R - 1) / 2 = R / 2 by omega] at this
+        simpa using this
+      exact ⟨0, by omega⟩
+
+/-- the lowest set bit -/
+def low (c : Nat) : Nat := Nat.xor c (Nat.land c (Nat.sub c 1))
+/-- `x` is a power of two inside `c` -/
+def single (c x : Nat) : Bool :=
+  Nat.beq (Nat.land x (Nat.sub x 1)) 0 && (!Nat.beq x 0 && Nat.beq (Nat.land c x) x)
+/-- `a` without the bits of `x` -/
+def drop (a x : Nat) : Nat := Nat.xor a (Nat.land a x)
+
+theorem tb_drop (a x i : Nat) : (drop a x).testBit i = (a.testBit i && !x.testBit i) := by
+  show (a ^^^ (a &&& x)).testBit i = _
+  simp only [Nat.testBit_xor, Nat.testBit_and]
+  cases a.testBit i <;> cases x.testBit i <;> rfl
+
+theorem single_bit {c x : Nat} (h : single c x = true) : ∃ u, x = 2 ^ u ∧ c.testBit u = true := by
+  unfold single at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
+  obtain ⟨h1, h2, h3⟩ := h
+  have hx0 : x ≠ 0 := fun e => by rw [e] at h2; exact absurd h2 (by decide)
+  obtain ⟨u, hu⟩ := pow2_of_and_pred x hx0 (Nat.eq_of_beq_eq_true h1)
+  refine ⟨u, hu, ?_⟩
+  have h3' : Nat.land c x = x := Nat.eq_of_beq_eq_true h3
+  have := congrArg (fun y => y.testBit u) h3'
+  simp only [tb_and, hu, Nat.testBit_two_pow_self, Bool.and_true] at this
+  exact this
+
+/-- resolve on a variable that is positive in the first clause and negative in the second -/
+theorem resolve_core {g : Table} {ap aq bp bq u : Nat} (_hau : ap.testBit u = true)
+    (_hbu : bq.testBit u = true) (ha : CSat g ⟨ap, aq⟩) (hb : CSat g ⟨bp, bq⟩) :
+    CSat g ⟨Nat.lor (drop ap (2 ^ u)) bp, Nat.lor aq (drop bq (2 ^ u))⟩ := by
+  cases hv : value g u
+  · obtain ⟨i, h | h⟩ := ha
+    · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2
+      refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
+      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
+      rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
+    · refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
+      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
+      rw [tb_or, h.1]; rfl
+  · obtain ⟨i, h | h⟩ := hb
+    · refine ⟨i, Or.inl ⟨?_, h.2⟩⟩
+      show (Nat.lor (drop ap (2 ^ u)) bp).testBit i = true
+      rw [tb_or, h.1, Bool.or_true]
+    · have hi : u ≠ i := fun e => by subst e; rw [hv] at h; exact Bool.false_ne_true h.2.symm
+      refine ⟨i, Or.inr ⟨?_, h.2⟩⟩
+      show (Nat.lor aq (drop bq (2 ^ u))).testBit i = true
+      rw [tb_or, tb_drop, Nat.testBit_two_pow, h.1]; simp [hi]
+
+/-- Linear resolution step: the first clash, positive in `a` first. No clash keeps `a`. -/
+-- The first test reads all four masks, so the kernel evaluates them here and no chain of
+-- unevaluated clauses builds up.
+def resolve (a b : Cl) : Cl :=
+  let c1 := Nat.land a.p b.q
+  let c2 := Nat.land a.q b.p
+  cond (Nat.beq (Nat.lor c1 c2) 0) a
+    (cond (Nat.beq c1 0)
+      (let x := low c2
+       cond (single c2 x) ⟨Nat.lor (drop b.p x) a.p, Nat.lor b.q (drop a.q x)⟩ taut)
+      (let x := low c1
+       cond (single c1 x) ⟨Nat.lor (drop a.p x) b.p, Nat.lor a.q (drop b.q x)⟩ taut))
+
+theorem resolve_sound {g : Table} {a b : Cl} (ha : CSat g a) (hb : CSat g b) :
+    CSat g (resolve a b) := by
+  obtain ⟨ap, aq⟩ := a
+  obtain ⟨bp, bq⟩ := b
+  unfold resolve
+  dsimp only
+  cases Nat.beq (Nat.lor (Nat.land ap bq) (Nat.land aq bp)) 0
+  case true => exact ha
+  cases Nat.beq (Nat.land ap bq) 0
+  · cases hs : single (Nat.land ap bq) (low (Nat.land ap bq))
+    · exact taut_sat g
+    · obtain ⟨u, hu, hcu⟩ := single_bit hs
+      show CSat g ⟨Nat.lor (drop ap (low (Nat.land ap bq))) bp, Nat.lor aq (drop bq (low (Nat.land ap bq)))⟩
+      rw [hu]
+      rw [tb_and] at hcu
+      simp only [Bool.and_eq_true] at hcu
+      exact resolve_core hcu.1 hcu.2 ha hb
+  · cases hs : single (Nat.land aq bp) (low (Nat.land aq bp))
+    · exact taut_sat g
+    · obtain ⟨u, hu, hcu⟩ := single_bit hs
+      show CSat g ⟨Nat.lor (drop bp (low (Nat.land aq bp))) ap, Nat.lor bq (drop aq (low (Nat.land aq bp)))⟩
+      rw [hu]
+      rw [tb_and] at hcu
+      simp only [Bool.and_eq_true] at hcu
+      exact resolve_core hcu.2 hcu.1 hb ha
+
+/-! ## The clause database: a binary trie keyed by `index + 2 ^ D` -/
+
+inductive DB where
+  | e : DB
+  | n : Cl → DB → DB → DB
+
+def DB.get : DB → Nat → Cl
+  | .e, _ => taut
+  | .n v l r, k => cond (Nat.beq k 1) v
+      (cond (Nat.beq (Nat.land k 1) 0) (DB.get l (Nat.shiftRight k 1)) (DB.get r (Nat.shiftRight k 1)))
+
+/-- A node whose new left (right) child is evaluated before the node is built: the trie never
+holds a chain of pending updates. -/
+def DB.nl (v : Cl) (l r : DB) : DB :=
+  match l with
+  | .e => .n v .e r
+  | .n a b c => .n v (.n a b c) r
+
+def DB.nr (v : Cl) (l r : DB) : DB :=
+  match r with
+  | .e => .n v l .e
+  | .n a b c => .n v l (.n a b c)
+
+def DB.set : Nat → DB → Nat → Cl → DB
+  | 0, t, _, _ => t
+  | f + 1, .e, k, x => cond (Nat.beq k 1) (.n x .e .e)
+      (cond (Nat.beq (Nat.land k 1) 0) (DB.nl taut (DB.set f .e (Nat.shiftRight k 1) x) .e)
+        (DB.nr taut .e (DB.set f .e (Nat.shiftRight k 1) x)))
+  | f + 1, .n v l r, k, x => cond (Nat.beq k 1) (.n x l r)
+      (cond (Nat.beq (Nat.land k 1) 0) (DB.nl v (DB.set f l (Nat.shiftRight k 1) x) r)
+        (DB.nr v l (DB.set f r (Nat.shiftRight k 1) x)))
+
+def Good (g : Table) : DB → Prop
+  | .e => True
+  | .n v l r => CSat g v ∧ Good g l ∧ Good g r
+
+theorem get_sat {g : Table} : ∀ (t : DB) (k : Nat), Good g t → CSat g (t.get k)
+  | .e, _, _ => taut_sat g
+  | .n v l r, k, h => by
+    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    unfold DB.get
+    cases Nat.beq k 1
+    · cases Nat.beq (Nat.land k 1) 0
+      · exact get_sat r _ h'.2.2
+      · exact get_sat l _ h'.2.1
+    · exact h'.1
+
+theorem nl_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
+    Good g (DB.nl v l r) := by
+  cases l with
+  | e => exact ⟨hv, trivial, hr⟩
+  | n a b c => exact ⟨hv, hl, hr⟩
+
+theorem nr_good {g : Table} {v : Cl} {l r : DB} (hv : CSat g v) (hl : Good g l) (hr : Good g r) :
+    Good g (DB.nr v l r) := by
+  cases r with
+  | e => exact ⟨hv, hl, trivial⟩
+  | n a b c => exact ⟨hv, hl, hr⟩
+
+theorem set_good {g : Table} {x : Cl} (hx : CSat g x) :
+    ∀ (f : Nat) (t : DB) (k : Nat), Good g t → Good g (DB.set f t k x)
+  | 0, t, _, ht => ht
+  | f + 1, .e, k, _ => by
+    unfold DB.set
+    cases Nat.beq k 1
+    · cases Nat.beq (Nat.land k 1) 0
+      · exact nr_good (taut_sat g) trivial (set_good hx f .e _ trivial)
+      · exact nl_good (taut_sat g) (set_good hx f .e _ trivial) trivial
+    · exact (⟨hx, trivial, trivial⟩ : CSat g x ∧ True ∧ True)
+  | f + 1, .n v l r, k, h => by
+    have h' : CSat g v ∧ Good g l ∧ Good g r := h
+    unfold DB.set
+    cases Nat.beq k 1
+    · cases Nat.beq (Nat.land k 1) 0
+      · exact nr_good h'.1 h'.2.1 (set_good hx f r _ h'.2.2)
+      · exact nl_good h'.1 (set_good hx f l _ h'.2.1) h'.2.2
+    · exact (⟨hx, h'.2.1, h'.2.2⟩ : CSat g x ∧ Good g l ∧ Good g r)
+
+/-! ## The certificate stream
+
+A block is a number whose top set bit marks its end. Tokens are read low bits first, as groups of six
+bits: five value bits and a continuation bit. Token 0 ends a derived clause, token 1 is a new premise
+whose 28-bit code follows, token `v + 1` refers to the entry `v` places back. -/
+
+def rdv (_ : Nat) (s : Nat) (_ _ : Nat) : Nat × Nat :=
+  (cond (Nat.beq (Nat.land s 1) 0) (cond (Nat.beq (Nat.land s 2) 0) (cond (Nat.beq (Nat.land s 4) 0) ((Nat.add 128 (Nat.land (Nat.shiftRight s 3) 127)), Nat.shiftRight s 10) (cond (Nat.beq (Nat.land s 8) 0) ((Nat.add 32 (Nat.land (Nat.shiftRight s 4) 31)), Nat.shiftRight s 9) (cond (Nat.beq (Nat.land s 16) 0) ((Nat.add 8 (Nat.land (Nat.shiftRight s 5) 7)), Nat.shiftRight s 8) (cond (Nat.beq (Nat.land s 32) 0) ((Nat.add 2 (Nat.land (Nat.shiftRight s 6) 1)), Nat.shiftRight s 7) ((Nat.add 4 (Nat.land (Nat.shiftRight s 6) 3)), Nat.shiftRight s 8))))) ((Nat.add 512 (Nat.land (Nat.shiftRight s 2) 511)), Nat.shiftRight s 11)) (cond (Nat.beq (Nat.land s 2) 0) (cond (Nat.beq (Nat.land s 4) 0) (1, Nat.shiftRight s 3) ((Nat.add 1024 (Nat.land (Nat.shiftRight s 3) 1023)), Nat.shiftRight s 13)) (cond (Nat.beq (Nat.land s 4) 0) ((Nat.add 256 (Nat.land (Nat.shiftRight s 3) 255)), Nat.shiftRight s 11) (cond (Nat.beq (Nat.land s 8) 0) ((Nat.add 64 (Nat.land (Nat.shiftRight s 4) 63)), Nat.shiftRight s 10) (cond (Nat.beq (Nat.land s 16) 0) ((Nat.add 16 (Nat.land (Nat.shiftRight s 5) 15)), Nat.shiftRight s 9) (0, Nat.shiftRight s 5))))))
+
+-- The test on the resolvent makes the kernel evaluate it at once (a tautology is replaced by `taut`).
+def join (acc : Option Cl) (c : Cl) : Option Cl :=
+  match acc with
+  | none => some c
+  | some a =>
+    let r := resolve a c
+    cond (Nat.beq (Nat.land r.p r.q) 0) (some r) (some taut)
+
+def KEY : Nat := 1
+
+structure St where
+  db : DB
+  n : Nat
+  acc : Option Cl
+  last : Cl
+
+def St.ok (g : Table) (t : St) : Prop :=
+  Good g t.db ∧ (∀ c, t.acc = some c → CSat g c) ∧ CSat g t.last
+
+/-- The tokens of one block. -/
+def inner (pins : List Clause) : Nat → St → Nat → St
+  | 0, t, _ => t
+  | f + 1, t, s =>
+    cond (Nat.beq s 1) t
+      (match rdv 8 s 0 0 with
+       | (v, s') =>
+         cond (Nat.beq v 0)
+           (match t.acc with
+            | none => inner pins f t s'
+            | some c => inner pins f ⟨DB.set 20 t.db (Nat.add t.n KEY) c, t.n + 1, none, c⟩ s')
+           (cond (Nat.beq v 1)
+             (let c := ofClause (premise pins (Nat.land s' 268435455))
+              inner pins f ⟨DB.set 20 t.db (Nat.add t.n KEY) c, t.n + 1, join t.acc c, t.last⟩
+                (Nat.shiftRight s' 28))
+             (inner pins f ⟨t.db, t.n, join t.acc (DB.get t.db (Nat.add (Nat.sub t.n (Nat.sub v 1)) KEY)),
+               t.last⟩ s')))
+
+/-- All blocks. The test on the counter makes the kernel finish a block before the next one. -/
+def outer (pins : List Clause) (blk : Nat → Nat) (NB F : Nat) : Nat → Nat → St → St
+  | 0, _, t => t
+  | f + 1, j, t =>
+    cond (Nat.blt j NB)
+      (let t' := inner pins F t (blk j)
+       cond (Nat.beq t'.n 0) (outer pins blk NB F f (j + 1) t') (outer pins blk NB F f (j + 1) t'))
+      t
+
+theorem join_sat {g : Table} {acc : Option Cl} {x : Cl} (ha : ∀ c, acc = some c → CSat g c)
+    (hx : CSat g x) : ∀ c, join acc x = some c → CSat g c := by
+  intro c h
+  cases acc with
+  | none => simp only [join, Option.some.injEq] at h; subst h; exact hx
+  | some a =>
+    simp only [join] at h
+    cases hb : Nat.beq (Nat.land (resolve a x).p (resolve a x).q) 0
+    · rw [hb] at h; simp only [cond_false, Option.some.injEq] at h; subst h; exact taut_sat g
+    · rw [hb] at h; simp only [cond_true, Option.some.injEq] at h; subst h
+      exact resolve_sound (ha a rfl) hx
+
+theorem inner_ok {g : Table} {pins : List Clause} (hprem : ∀ code, Sat (value g) (premise pins code)) :
+    ∀ f t s, St.ok g t → St.ok g (inner pins f t s) := by
+  intro f
+  induction f with
+  | zero => intro t s h; exact h
+  | succ f ih =>
+    intro t s ht
+    obtain ⟨hdb, hacc, hlast⟩ := ht
+    rw [inner]
+    cases Nat.beq s 1
+    · simp only [cond_false]
+      generalize rdv 8 s 0 0 = r
+      obtain ⟨v, s'⟩ := r
+      dsimp only
+      cases Nat.beq v 0
+      · cases Nat.beq v 1
+        · exact ih _ _ ⟨hdb, join_sat hacc (get_sat t.db _ hdb), hlast⟩
+        · have hc := ofClause_sat _ (hprem (Nat.land s' 268435455))
+          exact ih _ _ ⟨set_good hc _ _ _ hdb, join_sat hacc hc, hlast⟩
+      · cases ha : t.acc with
+        | none => exact ih _ _ ⟨hdb, hacc, hlast⟩
+        | some c =>
+          exact ih _ _ ⟨set_good (hacc c ha) _ _ _ hdb, (fun _ h => by cases h), hacc c ha⟩
+    · exact ⟨hdb, hacc, hlast⟩
+
+theorem outer_ok {g : Table} {pins : List Clause} (hprem : ∀ code, Sat (value g) (premise pins code)) (blk : Nat → Nat)
+    (NB F : Nat) : ∀ f j t, St.ok g t → St.ok g (outer pins blk NB F f j t) := by
+  intro f
+  induction f with
+  | zero => intro j t h; exact h
+  | succ f ih =>
+    intro j t ht
+    rw [outer]
+    cases Nat.blt j NB
+    · exact ht
+    · simp only [cond_true]
+      have h' := inner_ok hprem F t (blk j) ht
+      cases Nat.beq (inner pins F t (blk j)).n 0
+      · exact ih _ _ h'
+      · exact ih _ _ h'
+
+def empty (c : Cl) : Bool := match c with
+  | ⟨p, q⟩ => Nat.beq p 0 && Nat.beq q 0
+
+def start : St := ⟨.e, 0, none, taut⟩
+
+theorem refute {g : Table} {pins : List Clause} (hprem : ∀ code, Sat (value g) (premise pins code)) (blk : Nat → Nat)
+    (NB F G : Nat) (h : empty (outer pins blk NB F G 0 start).last = true) : False := by
+  have hs := (outer_ok hprem blk NB F G 0 start ⟨trivial, (fun _ h => by cases h), taut_sat g⟩).2.2
+  generalize (outer pins blk NB F G 0 start).last = r at h hs
+  obtain ⟨p, q⟩ := r
+  simp only [empty, Bool.and_eq_true] at h
+  have hp : p = 0 := Nat.eq_of_beq_eq_true h.1
+  have hq : q = 0 := Nat.eq_of_beq_eq_true h.2
+  subst hp hq
+  obtain ⟨i, hi | hi⟩ := hs <;> simp at hi
+
+end CC8
+
+namespace CC8
+
+def pins : List Clause := [[(448,true)],[(341,false)],[(404,false)],[(476,false)]]
+
+def blk (j : Nat) : Nat :=
+  (cond (Nat.blt j 8) (cond (Nat.blt j 4) (cond (Nat.blt j 2) (cond (Nat.blt j 1) 0x7281fdb4d04e8980477c52db650e88653d8a9d068b2d3a0d16a465b6ca15197c2e0ca841061789c9791edb5d4a8db6ba9d195e679de87a5fedc691a063164171346512c6207c0418bdd3eca598245032ea1a0dd43aa490232e14e821045f0e92436432d9460865b294165a742a2cb50e54661d0864dcf30e42126f765a721a374fb2567e143b0fc5415c003b188963a741a330e6212661d042488e53cc3a18c9b65d94b2cb4e874432d94e0fe900026084288702d7a7e3da7f7c60043a9a9378053a9910cb630821974a7058e95028dd2eca59fc50ec311104a0042d1ebbe1e29128c4ac6a065b19416a31d4a15155e28c3c93f08381f3c70b874f045be37cbd986a30eb283658aa5068b1d4a0d100a75142196c430432d8c60db6c3951b6d873a26f47805398810cba318201b7462403b68d484e6f47abd9eef87ed049f69ee7721d0a1da054307402c766157bad986a21974cb0432e98e0865d31410cba6183d4dba754921fdb0d07b61d52487f6bb41a6d873a34db0e5479e01db2866321ca506cc39ca0d9a6d731a201dae6a62814ea4104029d490853a90c10054200214e42107fa50824911b3e8bcee242201c1c0cb850abf9169db28212772e5064802a08010a7510830eb243661d64c6cfe4d28814325410a214e641061ce50ac993653a4aca13fa48424fcd7ddc97ed943193b29d2764150c420ff498849fecfa3e4e239202c1114db28346997652cd36ca1d10654108200ca848401950d0832a1941fe941093aebd29669b5d4a8d36ba9d19875219330ea65241948420832990c194321093f85e69d38013b90aa1851fe943092af00a7534214ea650429cc860990aa059fa13c90469d899bf2ee3abc32e9da0c3ac9959875942b3db284127b650864ee5ca14900d942520a8421040364c84f6c90849ed3210930e724364150c860ff4a1949875943b34f72874429d4c6085398841315420a3f99e5779f88b3e5d6cc59dcba94921750ed061d6a52cfd5ecb806c3b01fbbd7700c87603fd7aae0170ec07e144dc021d8c8fc288b8043b111f850f700876123f0a1ae010ec047e142dc02a1d80ff688bfe76cbaa49ff50970fe98683fea0ee01b30c47fb415c3b661a0ff681b8064c311fe50170ec98683fba7d037261a0fee9d400b98643faa6d002e6188fe69940db98683f8a5d032e61a0fe29540a986383f7a4d02a618a0fda9140a986183f5a3d02a61820fd28d400a98623f3a2d03aa61a0fca8940da98683f1a1d032a61a0fc28540ba98683f0a210021d950fc08743243acc259ff3ca844875974b3fc78d0490eb2a967f4f0a01261d50e4fe1fefe7cc3aa149fb3f5f8f98754193f47dbe9f30ea8127e4f87804c3aa9f83d9e0130ea67f98af47fcc3aa49fc61bc9fd30ea927e982f07ecc3aa49f86766664c3aa49fde56465cc3aa49f9e362654c3aa49f800001f9000000f20130eca7e78f8010ea8a7e000005e4000007c8043aa19 0x5587c007542030e926566e7fe932093f98bb9169c4b27de1b732c6fcdf5bb32671bc8e32c19ccf140ca7428394fb6765a970b70ca652822bf13e7fb9b7974381bb1c024c85499054827c999d3786e0dc5bbb3c6b0d41b8eebbcefb89b00703eaf5bc2f13c6f33cefd87370b1d8953fdd994b4f6a2dc1f606be6217e40021d494eaf1b85bd1f279dfb0f1673229ee10a8865390c1fa6b35cde018a6486a737d0ff3f63eccdb8b696bed5daab356d4dc191b49696d5759d7761c31f90cb8b1b75d3164036e8d8edf4c1d1024f184052a08419e02994bb296678a01d7c26e5c98c9aca1e9d2e4acbaea38653a9c1657421a2cae8634557e2261d4c64e2000842067fa508648021881955c314c420829908417dd57c5da73a2c3acff5768ac85afb0d6bcc8da1b586b6c45a0bf43380dc778020884169481bd07860315042086e238af8bb4e944b248181b74cb04480a006329910a4000194a6c4318c8208651904169f68fa4acf2f00661f306643a210e7927cd585b0766ed39a8be00021d0d4fef2482340f5fb64c424c1094526d3f49d965a731a2c54e6344c8e7a11297c293275a7d259fb1169efe8f23b84e696cbd82b487a857134ba51048cad986a3c390f8cbb296608fbeae194e8305de00eca225680ca65183438bdb25f53d305b8632dc39d1d9ce80a864107b64c824cc399049ca7d93b2cb4e6547e4ac3194c60865c018c62107e7ec819cb3c64ce4818ca4305a90031d3a95198743093538632994100c653430406ff00521023c400652132018ca487fe01b32e7e85e06ac41ec1a00c32f664c87a7dbf1fafa2068641d372e4864803290b11dc0194844803b2909eddd8a6b843a34d70854698ee4acb61d3b64c864ff4990c90a743283971b27675d3a4ecd35c195198321092dc0629084125f175d0a8fc158f3217fc570e435018c8420cc3a1949c6d743a330842124500a742183ae9d2567f306003cc598bb1d788501e076001b728661d6e52c865c3b41cb8d94b2d42214eb729659e194ea105de194ea5061d6482cc3ac9859987510927bcc3a9049dcb92093b9726124319442087018ca41069d2e4ecc632ba195100da73434f7087469cee4accc2190c9657321a3f037b439000c19c503195020e36d3ad17cca7d94b3b4fd2964329d460f2fd4fe31f47a000d98016cf98742093a393d8e9d0a8be78e18c4210797c6d942a38daea54597d1ff6c610b47b00ca86105f3e7000318c860e36ca1d1c6d753a3cbdeffac378ea2c7adf2718347d5fe542908c651bc7115c5509c751b8740407aef40dc4715c3fb6ce087f6db410fedba83a4fa75389b4) (cond (Nat.blt j 3) 0xc29ca0590a853282d6c2a4c860ec0012e64e71b65ce8ff81e3bda6d6d959db676c2f484864bff09e33966f6c3298c20a3d5e52db2e3bfa0e7b534a535ca151fddba1772f59ee385706f72e5524ee5ca049686012e806591b10ba059637521a224521940b34d72a547f32ec5e737b6c6e42144f230d1804ba099276c64e8366e467ed5c3bca688d30c1b612bc3d872a3f6f792efddeb9d722f1dbcb77762ecde43ce702f3dc91a9e9103cd010aa07f6e1c11e6c8330d0350af00ca6342194c63043298ca08abe4001d8c84a6532dca593d7781932a0d17c4561864210509e1eca151c3d752a244cf5fe99d539e60ca843048595028a21184c7dadb3bc0742ee9deb73736e65f0e194ca707670076531244f7869cede8130e64324adbaef3865190c1d03175d0e8e2edd1d1246543a0d851feb4ed1d537c774ec9b2394734d89c93b96d8e71d9bb67af3c0f840108557cfb5c0814cb00298c94865310410ca6218204c018c808803b10890a2610c824953a65b84b39404138f21733c758551098d028550387d49d13ac740d81ba3b2754eadd8b766af2c0b8300c84d674cd0dbe986a2af91d9eef0160f0feda58300006dd301fdc00bc00a75462ac06e5c2d033990681b054ce83c0329442088e805c1c6014ca2e7f06e15c4f1411cf8161182dfed8ea9d4ba2734e39b738a6b8e8dd338c618380f040111f9504710e92636471eaff41a6a3d35c995100a6526276fc7edfe7cb8e93b34bae8547d78e3e7347f66748d49ca34e74db30744f995b0e05846051aeed3dcecbfd09c8370744d41b23866f87aca9860283c134bcfc0ce42496f5a53ce2ce2ace0fa0b4f6c6e85d03996f6e15cd39d7fb8053a1a1b8100501807076ca188078f9c046010881c3030715e688025799ea785c8746015b21287cfda9b6173ee79cbb7971ee6187f6e5c104018080280fedca821fdb8d043fb7160e91a86b1c3903462e9dbe36cc1d1c6d873a38db74744a74de8ee10a886d19041fbbb8e722d2de6e194e870429d0c608043a119008742524833040c010c84cb307207aa3d073b81f8b43e10bfb4b45708724366610c4248f3a5f29f64ace31ec95963a721a253fe0dbcb57712e05a5b636d2dadc2b82710ced806dc9a917d8f6bdce46d1046032a1da0e546ca59ca7d069fc018a865042a10ca0b2f84420043a1b900984352b475378 0xd32e4a59f976ff64b8670c610c198ad17227c57b73a61a887ee30c10fdc7683db8ea92402ea50c80654a19edca9493db972927b725024f6e4a0c90fdca6821fb97507b231d363a8d1bac986a2c38ea1442e98420fc010f22342a82106a2644489507a0e420bf992ef87e8c8b0d2f2734e6dfeec4300bc7f1b952a92615e0e1fd96d0795b236571020ed400da943201d5286772a5024ee54a0c9dca94293b952872497875940b39af65803b28090ca6508313a3c1e1b0e430428f9bbb1d4a95137d33a5df02a1cc60a613b98ba9051fa3e1aba982a1dc348757731e42480102faed59abb6c027c470bc5bf216f241cf33a0f0a528164f107075321826bea19084929c97f8e21bc318c7876150a61042a14c608029900900532113701c05bcdb29ee582e04539421a3f15c1a95598ec750e544c725c02a14c88054a9b1ff131441eb71fe31342c85b09ed662e82d62369690d25a8144b67843e37d66f47b1d429510a76f6c816747f660cf5b153a8d162a851a2c4ea6347b69d524e12146502cc29ca0d90de1e6fc6da73a2194e650668327510a3f0e410e42105f9b600399099879432a2d8014e6487f1b2301fb4fe930c40eb21e230bc1d810a2008061176c654d0739543ef5040f04ed1c43f85e06df6f2df5b0ec1583767bff7a6f858160b41c9c1892e19bb3865c0d29584f40363f243eb1d4ba76aac1d48420f919813be31a4294a0d932a941a244b07fc864327f09eeac31c842080539931c7d852a34f72a74761790ecbe413f76fedb8ebcd89d4c28d35ca9d1622994a0d9627ef5f8bc560f81103aef73ce6dccbaa72efb8bc676d6cf24d802990113e748f650c824b5b837782bac3ff73ba60c817012055e8f09f83e2390dcb854934ce4dcd39774f72854599f2084fdf4d70a745519c686cedb9e2ec47c032235c616f1b61ca8fed1d63ca7ccc0d5c302dd8fa1de3ff742e39aab3c3e6ec64212641c936d732f686e778d0e6dce363a751a2cce71b2b9e6c6e209d763acbfd8b01d6afa5f1bb9602bf1f2b00ed9452aae75c5351779a81e46b6a6badadad365716d91804990996272ac25b03ed94329343cb3976aae61ccb9a7ff87fce25fbd65803a99397e7fdb756f2dfabfb75efd9fe3fd782f95807f4a299762cc5decfb950a9260d8112985221ee5ca1c90a942182015286842a50ca0c6b65a943a3da842127f908424c623c0350c94ee53aa49cb9d43b3f3d3dc9951a7b952a2643281661fd83630a8521830a72856761790ace36c29d1fe8bcf732dc86502c90ba9851)) (cond (Nat.blt j 6) (cond (Nat.blt j 5) 0xa96714e89230929f66c07159d80f7c1829971d2cf6e4a149edc74092708f1f05e4f0e7f6fcd798f37a724cb8b8236012842a4dd5363a951bac752a3599842fe9996f3866cc8f99f36e7049391730e6d4dd98f0a08096dc2f8fd79fe79db771d881b974d072eba62c87f65ac12a2332ba61a8807f65210feca282183cb2194a85e45d163a8d1c5c3fa9860eef4cbd2967b5ecb6a5d63a1510ba621821744210451fd2134e5c4cd9a12da0406d0de81da723dbbcaf93b8f3bfb3b1cc77d1734e40c8f99f2ce6948599901199d86b9ce040dca64821fd94d0408cfb65c94b2014ca824b3fdcc3a984932416ca6106f247cc65c743a21b94a307d98053a8911bd6ec5d0e2f371813b2e398d1f9ea574c198f0fe9a0a61642abe759071e656cab987302635ab86e53b4100ca75336d8ea745a8174ea707d1dd3e4a590dca538394bd29646f086dc62582d94420ee30b632082c481616ca4106adfd4127a4e46e96b2e25142fb45e1be6633af5c034df29fa52cdb63a151b6c743a376f2d85b190c10b6210823db098eef9ba2d48c96d2ba524a896126257cb59f72ac60ec934a7dbe0914a1c3fb2ea0fe06e531c10dca65821b94c5069add4e8e914d6ea546ed89215c2dbe5395327649c9191f186544ab92b313b09e1b96c5049e5821b0ddabd8625abdb9315f2dfa52cd363a151a6c743a2c56e83458edd0a8853108410a63218364c5b03fe4a9412524645886979f898d818f818ea210402dd4488160dcb51821a8b3e468bd27248454937286435efcbe986a21b96c90402d95049ae1386e5b1c10dcb76820196ea6625ffb004146ccb5e94b2128b05f12d8edd4a8be0c2a6c943a218ea6504298c820fe3f9da245fd28632403a50d4806015f22c758a864306b4115f48c8b8893fb77fabec0dcb52821b96a70402dd488805c299100b7532230ded85a008753720888814ca4104adce0bed971cca8ee3f49d9f9024448785507f64341ec875492d4da1cf9e1cfa1241c7c8911cadcbe98b2f4696d0fe249051ea384748f92061f4668f71fa3246410df06e574c59821903f718a087ee32c10fdc6382543207ee5ac16a3d21ed4f81dc35a165cf06040a6510835879d93cd1e0bbe748ef0b6a57e4e9b1d0688bfe5185705d328412c657420a258cb8e85474dd67c4315e3747184f2500194408803b080900a65153db8e21242e994a0b2e4a15165c872a2ca58e365f3f185a908418e612ed71d0a8ee3f4a59f86e315a4e31ee3f495965c721a3f0845f8cb08a1c6c78ea3458b1d468abc2e9946085d318c167d363a9d100621023ecdadf6e4a1c9 0x79d85a990c116cf8010864a7f2da8951e7ed25a4736ac03ad9b600b532421eb00b5c843a26f20c3dbfcbdb2e4959294c4bef4a8b40a954f8a7f0032a0a17c2de7806f90679d677aa64a000b38dd5cd03d5eaf94fd2767ee5a233eea1d3b9ff41e78d3da6b50a9e4f5a6347691caf53cb19e097c0074f9ff73f48f6cde386e3a841875910b3db922126e53246ca6710e43a10fdc8e94b2af67b720fec76822c713a6c843a39aec187f6dac10b54318216e86306d771d28e3a749d9fb6a9ad24a614ca8b4e8a5f7e68b334189a8471a0bb820580a094b9794d6e8747e59821e4a29b5a8e2f4e829169f0065310200ca624489f984e3a5506e3a9c13041b8ea305270726206d318c14e457a9b71d6889068c87e313427652a9c936a7d524a593aa784e8a4b4ae9351a803fb700f606e54341ca875492c7a47461200dc87683fb90a925200dcb868201970a6448dcf986a3fb8ea924400c7dc02e59188065ca199c278da4317c172322ae5bc016ea0440009c372d420e4e0800ec56ea345df7bdcfbbcbf9ff8ed1ca2b3c685c744812ed797d813ca8e514a1532a634c2a3743a8b4fca2b462320008a1774b33817761cdfc40dc651821b8ca70741ae303c4aad5ac24dd8800cb7432d9c495c032d944ca00174cac42e944209e20e0b53108240ad71d0e8fd832f6894c5a1940686d92cef1ce818790b00194e666971cc68e0b0feca582f3d13eb39732d6874fda1342e77cc1a1128b1fd8ace766f7b86e5b2c165b743a2388f51ee1b596fd276596dcc68fd5d3828550297140e84d049f1330a9a118a02b8cea8838b9ef722d3bd0fd953b11d7b5eb75a315ca0d163b751a34d7283443718c6086e530c1fc0a631082704878ebfdc72d672cfca0523246c042785aa10c102743a5a2fc979392624d5f73cef63c752a2d3a1a424ef05c80a2799feb19f13fa6fd4d6a87469ae50e8c6e92aa73fd6cdfda1ab79bd673f5f7acaa9f93ee7a4ea9373b3f1ee9841bd349233043a3c976216e398711cfb867d4f49b7376bc63a542a214a843042950c60abc0250c54a0646c794481c1701cfb7deb3be18c174ea306c972db1d4a896793ef295f29669cec9df3563e47dab01e012842e49f452e97252cf11a4d0b76e3a149ce784a5c743a216c621042e94c60a1efb4a0c7521835ccd7003a9901da0e11d269f6dc939af38e) (cond (Nat.blt j 7) 0x19f57eb2d346a22273e367bbc698063db5951c1d36429d18a3207c6a7f9b592a996329c542a8d61ac7594aa1636c9d3caf906ba9f879e045f801cc3ddaf73b0f4bfd3280196eae661dd1681fd9670525de088e33b29d524d3ae4259ca36100661eb3e6a832e8d530cf21b3b327dbde00ba620828f627510a2ceff55aff5d69bd34c1fb91c8565b877d364c1515170432816585d4828d36410d13c7fc2d3fb0f5feb2d5ba73606bcd43b0161ab7d6da9f1cb18718dd7adff72552480654a99fe001bcefbc3e3747b324268c00c9846262cc99e1fb90812679afa86d6d90a745c93725b6d0ecf214a8db642951bac852a3720b54b621840b31c203522582cfc8e8e1484c5274590a3458c9d46cb1b941084c6cfdd2b655eab94b2b9d79ac5582884fea119630b6fec88d8ac3b647cf19af412b3c942a36d928546eb250a8b465d772d9bf644200a6c852a2aea18fdd2b75599613f0840599084149745928346b1adb840c80ba6328394dc8767f69adf55aaa52282d95020b307824cbb3c0f80ca701907acd49c8734abbf2aa4159eb6d4e9271069c5a0f08f1533e05b290c100b652421eddb360ec20bfc9e8ed4b835d7070032a18c1fc369bd68ac358eabd698d701c1783d984d1240b1d96ea925d8960372e9608800174ea24e7e8b4a68bd64abd5c7dc78510e7bb2e50e4b4671e275f4d43967a3f15a4f51eae5629cf331720771d3d36aecb94192d598f4d3982c0920a17e8b44ead560a8f310e59f3053a9841315410a200a62025ab12e71c178a178701b8725f80d0ba575567fd05a33486aed3da1f55aae53faaf52e0a63af4a5901e69447d45c5910034215ce59cd63af4959d5d717c3da1e5bae4a5974cc397b2d3774ef9e13ca7a471d0f1de8edd3779d77fd6683d03a9754e07c5053ae4a590f6905b64a1d109753f50a8fd0483ef8a1d3ea82524aad53aaad12a35522a8544a11402a7d52a6d4f0c4d2351c8f4888a61d0a02887a53d5e840dc75282642215e4088309b214b892170321cd09bd34675ccfedc92093db926124018c0af67f3c15eafb38538c2a0b82c5e476a7d9e1fa18d6e9927657f39aac00632113c07e514aa0dc7438243b1d3a4acb36 0x2aef012c3bfc98bfbb6dd0e4dce627431a3438e9a13b55ff458cbb579ec85e2bad792e15e187146265734c10bf564a1ea383f7d1072631e158b7fe31a1ac00e8642402dd0d0c3edb210e88bc2dcc8608529884136762a1903cf1ffa178ac85dcba977ae158ab75786ca5dbb1944a5f728fc7bc55e89e9da1d660ecc5038c5018d75aaf05ba19415250ba9b4260ca6036d94a0aba652731b269acf182dc8e93b3194b6e65442948420ad27f56d9065444d653fd9afb676dcdd2bb162e720231eb00029963bc3cad53382994860d8665b732a259af3fb8b9f74ab2c5edf1535ba151ff36e9d869b862b731a337b6dfa4ecd02fec6e55cdb0722a0a532082aeacb52dba1d1db7e94b3fb8dbbb8f6f6e5d8db8b6fec4dccaeb736e3573b836d6ec07a60f43a25350108948acdc9481d8c5de14ef4dede70dec5f57ac7272b793d9f98010ea406c9c93859432a31fbd19bee535cc1d1c27bee45a8e0c2c4cfdb6cbdc9b915bee1553968345a1004211996b00fedc62014ec626208b714c0261cd4cb6831940b34a8020c854fa190849b7c832a3b91e8767f64b1d6cab45b9af96fac05c0b7f6e2d85bab5d6a21253cf5c2267c108d8b7e3f5edadb9b13ab56852a47c0190eaa43b21da0ed3fb21024b676dbaa497c40098282b5005d42991f79eedf214a886db90c1d37a8f55d8b27feb96cad55b7b63582af5a09e7353fc1c735a79d35c2951a3b852a21edb235f1241d65be429d1ad7440db732823cc1dc8b4c8d7fb6d91b4b686d6da3b635ced9dabb656b2cdd599dd2beb0c18e199d8fb98503c0732b0dcba3820f0b75108216ea41042dd486085ba9941fe3f0a3b752a30cdcdde0330a321082c570a3462938ff00db632836d92a747f62b0d68acb5a6ad16a2d3da0ae163a4c00fedc4248c10cb8754921b70ed07b6e1524fa3fec9549264cd729836d8860fc16d92a5458ee14a881bfd5ecbd9da87656b9d6fab7662cf547b23666cfc32c69f0e30f57e5c7181b8c00a9846290c032a514ab300ca841292d29b607cf727f92ccbd65c9698c6a8e26bce28934f1fd7fd4ab459ab25666a1588ac560ac9d44a491a6f9f17c9e710bb1462af37761e02c516f9af8a0f0a998c0e1e508688be9b21c68a63fd16cbd7fafb5211c641f85ab091bac9c7667e01fa2595b1f4f2))) (cond (Nat.blt j 12) (cond (Nat.blt j 10) (cond (Nat.blt j 9) 0x19deb319eead26529d7140f9e8ba17fc7ee005b299c04043f63e0b9573bf0a7005319217c0b8532823dbf1fcb7b63587971b87c932a202b72790ec822ff6e06681f41dbdf817bed81fa0f5016811cb81bec3b89c7e874fdbd9e975e3d67e44e1998f359cbbc39734b7c1da0bd01af1261f5168e78785bf7e17c8c0971323c36ffd1baf7ee03e82f40dbdd81ba0ad076f6607282d405a79fbeeed8f903de1bbd3d96eb16539a7e070fcbd96965d3e7bb1fb7b5d6c80500e9de87f9dd9e4f0ec1d6af0f92a745bd86c39941c5fe1fa3f819408a0a502af6afa40c504a8357ad033413bc2b810057c7d1c33fb21524b8f0eb92964c9e8a73d8cea762b0098403328f90c9f37afd26b4733d92e6700ba63136b86db18c13600194c808f6fa6fbdaf4bff6f706e9c01d036803412a05d04eee6fadf9bdb56e91463b57b5e41ee173f709cdddaafb00eef03a18f2acd06aecbc1b6ea7058986db29c107e5e6b7f95008f71d1a1327c509e360f6d908547e05df8c04503af06676c770e5461f4c6d4416c1db1db90d1b85b6fd2566eb7c05bf9b9f01775f00f7db6f60128155bdb21ac16e3cb8dcd8dfe43200e94253a4ae703bb6c06ffebbdf6ee3a71e89159aa1c90f8057ed732d85a0162edb74293db6e81245d4af718ee50a88e0d0ffb6b5579a50d6198dd0868e76007ffa5fcbe171af25eab5179ada58814ab468be463caa76dba0c94f424a8ee50a8856596ab8be5dda9fef6594dddef03ff9be37fed1de1bf779efc5feb4b63a90cc6d30b1673a928edd0a8a6f30a64324e3aa0630051d41f8fff05f5bf11f1e45cb7c35a4d26ec76e8347fbebe77daef5680ca2b6fed75b2dba0d15172398dd7afee2f85f2bd56f2fc59cbef6d2ed5f1be974ae84ead719f160553242984dd47ba58eb3036dd42086dba8c10db75282e09c338aac5599015c2bf488230c0dc0db8e94b2f98392953ee345a00a532434b6e854696e10e8a00e99cb7f297bed15cab91742f4dec81edad51bee89d5985161003a4c94ba3b7c842a24f674d443cc7add324ace060db74382cabf99bd763ecede4bd564ee5d819a1a7b24278266501e5b6 0x20d51128957e505d448a25d11681144cbfa834a1d50c2ae09818387699f4fa8edd6eb259d1b5f8a8a716d1d05d329c1b5dc8b8d0053a911e75759287449e44c308190bf3ddce4d1af724dcbe40b7d5e6d5d98f596654a8347ffb815a1fd11a88f7eb08742ba1ad102a908415b125615ee59e2368704f80eed0ae19de2e5d4f928744758f3f2594b2b56262a541a36f955eaa0dba5383aaa1db5643d52b0d7fef7f608687b7cf7c6046887425a1dd10683f7db7a60c6ffe0f28857d70575283a23071f6e42a49e8c4cc658d3f057ef5ec6e5efae99f3b403216463857d97dbe2e65c0c4f0a212002a148885b90841ca4186fa787c68d4e89f81a299e76be27d682f06aa7c853a2ac3e11ce098520acef0c4174e6504377c11a0ede7779a31d2be068eea0ffaa0f2849435a1ddfc40e5bbc7816172ddebad5e1b74a507b01f997590a7442974ae85b8d11a53437ff6c03d0e6871431a13d479b04c0eb10622faf61ec4516a3004cf9728d32affb201a861438bf4837a135ef418d379a0480e30f620fad61ac3c14e67739f036e98e085d318418a18f18e7828762a862cf61ca8ffd17ba04a865402a1650b6869433bf0bb90394b01c35fc4d39efa0cc1ab59f2ab7d6b9a1c2c6185b0c7d2ac5f62ab6c2430560e04511ae43b7e60b81d14212d4d92a7445887c137672f04c108197fd902142ca185002855431a15d06a8417c10656db140300b309614fa157bac53659aec8000b63243f80b89b08a122eb254e8806e5b019ecc083036e8ca0e5d3aa4932a751a3fefde5809a14dfcc15d08e8557b3033424bc18680a03d813037c9aa1de263cba85492205e2bcdc2bd5dd3e4ad90dba7682b9a6d5b6c2951b441481103eff9a05a841424a0f509af8a07e84b79d01d4400028d80b02010b753581847e652fd9a8d01e43d85bcae07a005face02e7f60cb07ff6607e82b7cb01b423a0ed09684941ebe1838fdcdf5943e663bddc7ee8980300008b6d34810381d875763d26409e7162e75d21c43fb99be01abc06dfec5f281ea0a5f2400508a839424a11de54065e640edf04d8187ce4f8c) (cond (Nat.blt j 11) 0x8650f60d6185b298c1bc84d6c807ba1b09ff649949a8cc9aea324eca014ed96a0ca8d3641951c87f1e684f421a2cd1ca8eb6d8a6175da322799ecd479a7488dfd38155c3fd5a6a7b7c46a3c50d28c1477a38dacb42905c69ed418960d49380ea59925054390c1f85541aa1251728e9444a3751be8eb476a19517ad81402d34d69cc14be6d179766bb67f249400642066614c424d7bd86b470ae1c1fb0ed07e531004dd85f43b3b93e87642dd4c608116e9f616c8b30e48a905226a7c932a2174e4307e0d50ea8c946ca2d51968d7428a22511ace11874b1de35a8343688c0ab4eea88ad481a855fbe9597bc7d264c8c5fc0194e8a6a980652a090dba7582174ea1042e9d4a0d2bdc5e94b2f7aa5786f1458c51fdbf1c01b96a069d324ec8dbac438eb97c03a18d1168bf41fa31d0468b740ba28d0f68b9462a1dd0569be8179390621e38a1e84773cc2811831b3e71933f95858e99db006eceb17e8e11143994f4ab777af6452eaf7c39bd6bae8546737c2fa00d18681f459a21d13e87745da20d16a8c141dbf0b0705d3a14107cf6da6f094397083a088e6df3c1d04b37ccb237b0bb16eb8166ece1ffac05ddbb73bc37294a0b678e00a532038ea45fe3beb6574aa1de3730ba530834b908746a974a98dfef0f55be4c31b0b70286ddb926326e9f24ecfc3da1cd0ceabcf2a1d461e7f0e286579eb4687759087442950ca0d3af847454a26d14e8137eb023455a01d0f6887439adc2f072e419bc077e118f932a09906960c8e7cdb476c2f4a59d796b37e8b75656cb1fca61edf0051b39629cb53ce8c8eb3e1dd0de89944fb30977b4d6db0a74671cabb25b7af97c33a26d0368a37ff7e60d6895450bf7998560d5c63ecff7e8782b9d9cd88e4d111c45494b0324e8f7f920fd1d4e9e7f07a891432a265032ffa142fc20a289344fa1f5d04c82a068e2de67f3f22e44be45dfae566b5a38b27650fdd3c2ba399329ba1598d6f91cedf546e652fe54e0ae572ffba07288d430a25502aff2fa423d136879432a00513ab00a019389719f8fb8eed70b2da51bd92b267ecb3d79248518cf235dbae5dc9ae4469b70ff16dfb8321eaddc5ad8b3d752a3c5be235 0x113410653001a52f6bc66f8db7c5ca31521a943464a48529a8ed4a8a53d282945496a14c09936e9e31bfb80623512c0c64bfdee6130212a0fa9be5ec73b080e655ba80cfed0035dced004a99295a4d197b2eef8a9474a52d29a93d4a4a27522a91d480a4a5232f3f6810c0188e0231dc537d6fcc44bc2c784f775192965f9c8ed974bff0da005421025800a642470700429929a5c2e8c860d1e429513c98daeadb728e8f4363a842a3d6c8314b6ed92fe25d21693b49ca4ad26e9077f8ee030766e386ae1ef9c9205ec346773ef4c2908491e69bc4f6fac64ff92b469a3dd25e89349ba49d22692949aa2bd1368e7475a103a3fa3a87f7acd119bc2fb79a08e4dcd87348149a096efaec965a9ad77c0ba7438334a67b0dc985b0f06174b23b0bee5ba74c92b2b8f6dccaa7c842a378be1bd1de927441a42d19692f48fa48525a8e3449be4710149edb736f61ad086b64a25d601b96a47175a486dcce2b05feedef302ab74addf9ad5704ae02542ca0a54a615de1d6bae874561f1b4d61908aeb7fabb577be2150fa91b482a31525292748ca37511af61b83c36b6d8c32a0f50c92da2af74a47edbce0afde0af5db5e7b3d611ad5f16d477948c2e94820dcb9d30a97210a8aabf87f45fa44d22e8ff491a1ad0de91b473a45524289b6c769c3bf31ac03af5670c4964f418da756d0da585f41baf922b3f46e648e5b4b319d367d72869613c95bcc02d94d085568da3683df3a31b3e17d1068d348fa38dfc22711a439befc792efd95be01ea93a6c842a3a5b6debb957f1b691348da42d0ee90d48ca37d1ce87f467bb3b33de33871790cd9be0436d70901550f5ce6799598f75017409bbe8a79d614a841065190d2a051f456b93139dd642151f887467a2ed1be8e3437a44d206911445a1dd20af3f58c600d48f54f3805607d57a63658a2c89c36e9920b8e06507ae4e15574f17986c2c36e94609af7cfc9eabd744aedc92193f4b535d3e4959520029c848dd6419510dba2183f1ee8ff44fa33d17e8ab469a37d186903479a4051ea877433a15d67e317c7d003d0a9532820130a6e6b1590c6d59abb076fe369e81ace9b9b23049442c6c8ba67d6)) (cond (Nat.blt j 14) (cond (Nat.blt j 13) 0x4773c682e8152bee13b056b1848d6a56149493a1db9670532e3b6f2d2addd59e439516dc2dda42697d04baf38a9ce5a511d06aef2f2aee82d2ba9594ffbcf3baaae587427286336aa0a748ea50da2364b64c52416fda75492d92d8613e3ae4e8898d95911e3ae97cd9a9b654a887ed31c1f9715374069f74a8a755bc232fe4ae8b41599131af9d34c749fa9169992cb806cf9b78c95d90ba8566297cfdacf1dcdba7fd3fa94b4e5a73dba1f141e8396b69d7652cfbc94bfdb2852487a1495dfdb28125f72d049bb750a926554537c206c3a8bd16a2b064390c11c1b753ec9951377db3e8767e7b53c294b6a869d2769b348709c30674c37ec969343fd24a95032a4356e5fda84325b93e44a73c9ce9f654e8d36ca9d11bd103701db4c5047b34264cccbe78d36a93554875d721115993261e5d8e6da7642ea1d97fdfb84f50eda7683fb86d5fa76d7cc59f9e1c9436a1da0fce1c5488bf3a29d34b7ba42eeed43aa4921e876d4341feda9493f1a6bca1a6f5b21374e00faea2106f0a3c2029bdb9db64395100dc94321bdfcf9b74e1b34262985432e94a09e5e0cb477bfdb287240250c94829450fbd094a615fed9419258095b8df3569b75680bd66cc45d6ca9d10cba3283f2e697b75e4434a9b15de43d0a210d9a97ac82d5215410a28432816603004a1829009410536fb2a544d18d543b72da08dd45baf81db74d06eb654a883d432e88608d3e3ed07f3c9da67533e96f4b5a355f4deab2e3656c8a315abe005d3a99dcb75492196e4305cb39a73cc3851ab87cb2a58518a89d5490a15852d1f7c3269917721d524fdf069a1db8ed07f707da1db90d07e57d478ff4bba61530ef6e7cc59fedc949334d50f9c2e2e9afbe17f4bebb70ea927ef830d0edb7683fb83dd0edb8683f296a60f74b1a5c52e6f6dfcc59fedb949226f397df072a01b92a67f7086a01b52a67f7068a485fed95493f12673e57d17693b4aea5451ae94f47da34d23684b0d62ca4dc3387626d1434188e985cb259b60e69e066f6a0420030434ea14408ad46c57592a547e33522a95547aa5652ae949468a44515292943805c39833fc2ccd39a96bb2248383708c4aa29b3583014fd5dc17b5a4054d92a547e1fca8a51519a947478a5552a68a1492a18c11c7381704df31189002dd8c4c6008536419d2b423d 0x14f6a3d4a8402820cfe203ff09ebcf867a6756c924d227cdc25af8325092abc025084cc01aede9b9242127ed9e60f9b9bb7e2476ea0d502a737f746e920f482590df94c1cff1fa16adee11500a742426dd0828bde86262f75b08547e1827d7874f6a3d537a9d5f1df2680fb25ae5cd2fed8000d00a8af413b9fae1b36c73861d43d418f77d23a9b54f2f6550c3a5e53069a77e9ad4928409e54eea6953aa34245548b46256f98845d6c29519a16d7906dec71c2b11f160f0a99d4e6a4144804232494bfd3c8dbbe23129a1468252ff62fad92302d4e5020e00ba21236db2a7460700b621621db6c307feba674c721cdfa6dd0c0eba88d376841f923ed002e98c8b4e2c16e99339949a56eaf55ca285fbe86d4caa6752ba8cd081f013a14292892e517aa6d942a34db08547e508424e3ffbba2352bb4ba5f507a9454badae7479cbea28d2a112e01979f5e32aee106db2812286344fa3cd2b29954aaa84b3c752a3fd5d0fa94d356a23526a96534e80e342f289f4a8e3dcb2566ae10bb6df1aec6046a4f50be876d31c1fa1b527a13e6e95d48e9c3524a95540ea0b7c7f20525f4f69eea3652c97344ca24b96d852d2cebde00532132be8a6bfdb26524c0a00ca6484bda780dd07e8bd96a10e893c3b69960d67ea8f3c4f4e9b27671d364ec8855710d743b72d609797f43b4e90546299151faf3cd100a8cd4729b96bdb3f33b15f0f3dfdf3a15c2c60e6876d29418c28ec2027d2d6861754d716469af054a174a6506e1297e711f449ac422e861447b76b9f6e498849883e7b5b5c14b794bb08747f3e7f53eab50f4b5bd611421012a794db08745f3e8c545ea214f8a795a5ef3f309f4136c30085f943219375b08747b63e52cfce7452a19512b2ba274fca7449cf8b0ebb29643b61da0ff6c2a49bc8753219228eeb614e8d36c29d1c79c2c41bb8854d7255043b1c7d0da3ba0d509a78d2df1d7652c83d6400da883471ac427c53d24da4fa6ee39834e7a82542a9635a7e7dcd203de9d8c49cc23525694348fa72753f29a70f3a4bcab382fa134c0adba0742721dc8733094a31d19a8bd7cf4bbe6c782a5b852dfa2e83d0253d09a5bd69cbfa845) (cond (Nat.blt j 15) 0xfd83b58160c2d92008cf4aeafd584ab6d9a15eb5d07881ab803b21890cb643824f832dd0e0da36e414a64304fdbc3919af58afa70fcb983a2aa2db2b69817817d42a44301620cc4aa83edeaf9017cab155e6aff532ad80c0c97291b54021d49ca134a2bcb8beb79b79c31576a1e5aeca599232dba1510ecb53823ed45a9e63ace0cdfb96fd2564e4bf572ae7576aaa59621023eee21ee8b54b769533b92db610a8fe484baae3577ab0547a9bc3080fcf5ce0f1d02b8db435c22e2adbfbb0bbd8cb75d94b396fb296432dd4e0fce0a172fff8cc410947ef16bab0d2aefff1c00edba583f7c6c03b6e8e0fcf1500edcba83f7c592ab54b2bf3c58eab76377ee22d402e9d90ff9744aa1d50ca90239565a88557aa8d55fab154013eaa056e30978ef9ef0e38241395f64b06b751039501a26851bf18f0a71519f33de44d3cd94aba46b87d50d422529d8e9b2567fd08b6c95445ffbba15510a8d5572a19563aaed43ab51643c7ac19df7c43dd848fa050355db48e125190ebb236527197a5a0d9d97e9981e5eca6d832a3f4f6abb543a8ed56aac14f864117b93cd19737f46278c5484b2b8ed42d50820fcf039de790ff23a03ee89740797d3a6c959ea56b94e947e8cd566a7f5284e6abb555a6c2ad55ca89d4f6ae158facd9bf888dbd9990b96e638c02f5a4092bdbf7ab20e55e9cd880bdd84ba3fd55c76b74fb2765b11b0a07bd0cba5082014ea044357f6c8849ba7d91b2014e4204407c3aefc9908490bef6c7c9d9bad832a3f532a9f431bc4880a68dfa9d54ba995aa12d0ff40fa1850368177ea8d160c8536a5b507a8848e99d1e14aaa85436dc00974232a38a3465a60d2a7ef1410b457127021ce90e745206a3a3aa9074ebbf3a3631d4db8f167660ecf9703bfcf6f6793df0e1cf51b4721a2a62146fe572c147aa6d4a2a4d4f03b6d8e08af2f0794f43bbe3a3c89ef162a60f3466a918b332d421510e685951d796fa0f62726144aa55120e0406b8e91d49686eefcc2969a9489afeb43753568737a727892976cf342b57741db94d07f063a23d42065d3ac1c40ab1c9434a1b5ddffb64824db653ad1b6ca73a32422a4454e7b2564081cd0fa87b7e3028953caa1d (cond (Nat.blt j 16) 0x428016ca4e7de014ca4e51f148204ed9f47c0a5cc782a384ffbce28dfbe95eaa56dfa53ca3e72c6837efc60063efb53a6047df5afa5c63e2465bec9d9f9b3b74d93b3f3f6e47fe71029ee14e8ffc7103cb7c389e5ff1fedfde9af1d602ff97a5cb62a3f297d3d1dc3951fe8e000befe6fbb8beffcf34bfab8dafe4f4b708547f8384fdcfeeed75ead17eee575aacd7ff46d2c73fb674cfbfa5c617dd8ae95452fdd1a96dfb7f7637dbebbcbeea573aa737ebd500efd7bbaabee5d872940b3f6e2ea6fb67534bf6128fbde3ec1d1e7447d82a3ad28fb955c4aa3dfb0146dee1f1a7fdb08327ebed187fdb26327ee0d6fa9e17ee1d6f6a7f7eced2eefd78a26e38fb7b5baa75dfb734e9bf6deae1ff803b72960fc11e0ff2dce9bf0261db6c507f2c461f1dcd6bf9c02a1cca0fc473aefc17e7df64aa517e0b865b1041fb27522bf63aa377e4f7bdf17c16f83e817fb341ff331d7eb125bf8cfc7f6c11afda4b1abff400ba6233f52a8e37ebede7df532803b1009f9c66ab2f4c0bf38bfd4b2fd48cdd6232b546a73611e73cdba5fdf45f546ec0cddbe19aabdd652b2f609f898d780c8988b5472865ba94117a992edfd7bb98303648aed5e6d1199ac8d64ab3154fae4b4350c21f12fae8070200621f741746206a5b7f0698db1ca9e7709a4572711c6fa2bb2dc1951b6d832a21db6cb07ebbd5d6a7753dae465695148acd5f68d0f129b918cca2750032101200a864075f10345edaa1ee9a57356e676325e9efd60d43a2ad592ab4646b17548b8c09138abc5bc462e3a321410b39ed10a0153229a093d4568f372e50864e5ca0849dad0468ab7d932a3faa2e0d7a6b58cac355a6a876f0636b0b6e78fdb920b86d248eed6aa466567ede6a2db654a880ff626af7541b7030958aaa9db7ae7698edcf003661188f0ac7f6c204947e832a8464527ee0c431bea7d84aa55622c91af1a303587b2f4facc0b155828cd46ca6f1be9e13d1e82524e865ba8c1fcdfc3a53aacbb8648c51e56e9b256466a0fd 0x7f70e16493f71f197fdc8c145f39a3fee1cffb819d4f9e3e201fb8f844fdcd7fdf2a9f7c19fef833fdf297f9e4cff3c8a7ee453e7097f9654f1baaff8ef67a3cd7c9d28af81ec51e16e1bbaf6cbb0964f7b8c7007e27bee97ff2177c479d1e7c1dd955037678de37d8225db749d5e5b93d8ae106880f4cbb09666745d570a65328313bea1dc2765ff7047e2612576a4131e141234efbb126924b23d0014c40cc3d9ecedb74d4f0c7bfd774dca791ee04fa4b249237a7ebe28ebb52088ba0e275532940b26ff9e792072dc8745eb2312da1b8113741db705dc9f439c4cb6db0874511bf2864127f3edbacea3aae24)))))
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem ok : empty (outer pins blk 17 514 18 0 start).last = true := by decide +kernel
+
+theorem branch {g : Table} (hp : ∀ code, Sat (value g) (premise pins code)) : False :=
+  refute hp blk 17 514 18 ok
+
+end CC8
+
+-- The chain-to-finite-set bridge and the packet spread lemmas are due to @tharunekam.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/33e31999f6db69784b58a182f49f90afc2374dc2/proofs/Erdos107.erdos_107.R1.H1.R1.H2.R1.H2.R2.H2.R1.H3.R1.H1.R1.H3.lean
+
+namespace W40Coloring
+
+abbrev Point := Fin 16
+abbrev Coloring := Point → Point → Point → Bool
+
+def Packet (h : Coloring) : Prop :=
+  ∀ a b c d, a < b → b < c → c < d →
+    (h a b c = h a b d ∧ h a b d = h a c d) ∨
+    (h a b c = h a b d ∧ h a c d = h b c d) ∨
+    (h a b d = h a c d ∧ h a c d = h b c d)
+
+def Outcome (h : Coloring) : Prop :=
+  (∃ a b c d e, a < b ∧ b < c ∧ c < d ∧ d < e ∧
+    h a b c = true ∧ h b c d = true ∧ h c d e = true) ∨
+  (∃ a b c d e f, a < b ∧ b < c ∧ c < d ∧ d < e ∧ e < f ∧
+    h a b c = false ∧ h b c d = false ∧ h c d e = false ∧ h d e f = false) ∨
+  (∃ a b x y u v, a < x ∧ x < y ∧ y < b ∧ a < u ∧ u < v ∧ v < b ∧
+    h a x y = true ∧ h x y b = true ∧ h a u v = false ∧ h u v b = false) ∨
+  (∃ a b x u v w, a < x ∧ x < b ∧ a < u ∧ u < v ∧ v < w ∧ w < b ∧
+    h a x b = true ∧ h a u v = false ∧ h u v w = false ∧ h v w b = false)
+
+end W40Coloring
+
+namespace W93Bridge
+open W40Coloring
+
+private abbrev On (g : Coloring) (t : Bool) (s : Finset Point) : Prop :=
+  ∀ x ∈ s, ∀ y ∈ s, ∀ z ∈ s, x < y → y < z → g x y z = t
+
+private theorem spread {g : Coloring} (hp : Packet g) {t : Bool} {a b c d : Point}
+    (ab : a < b) (bc : b < c) (cd : c < d)
+    (left : g a b c = t) (right : g b c d = t) :
+    g a b d = t ∧ g a c d = t := by
+  rcases hp a b c d ab bc cd with ⟨h, k⟩ | ⟨h, k⟩ | ⟨h, k⟩
+  · exact ⟨h.symm.trans left, k.symm.trans (h.symm.trans left)⟩
+  · exact ⟨h.symm.trans left, k.trans right⟩
+  · exact ⟨h.trans (k.trans right), k.trans right⟩
+
+private theorem card3 {a b c : Point} (ab : a < b) (bc : b < c) :
+    ({a, b, c} : Finset Point).card = 3 := by
+  simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne]
+
+set_option maxHeartbeats 1200000 in
+private theorem on3 {g : Coloring} {t : Bool} {a b c : Point}
+    (ab : a < b) (bc : b < c)
+    (sabc : g a b c = t) : On g t ({a, b, c} : Finset Point) := by
+  have naa : ¬ a < a := lt_irrefl _
+  have nba : ¬ b < a := not_lt_of_ge ab.le
+  have nca : ¬ c < a := not_lt_of_ge (ab.trans bc).le
+  have nbb : ¬ b < b := lt_irrefl _
+  have ncb : ¬ c < b := not_lt_of_ge bc.le
+  have ncc : ¬ c < c := lt_irrefl _
+  intro x hx y hy z hz hxy hyz
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy hz
+  rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
+    rcases hz with rfl | rfl | rfl <;> first | assumption | contradiction
+
+private theorem card4 {a b c d : Point} (ab : a < b) (bc : b < c) (cd : c < d) :
+    ({a, b, c, d} : Finset Point).card = 4 := by
+  simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne, ((ab.trans bc).trans cd).ne, (bc.trans cd).ne, cd.ne]
+
+set_option maxHeartbeats 1200000 in
+private theorem on4 {g : Coloring} (hp : Packet g) {t : Bool} {a b c d : Point}
+    (ab : a < b) (bc : b < c) (cd : c < d)
+    (sabc : g a b c = t)
+    (sbcd : g b c d = t) : On g t ({a, b, c, d} : Finset Point) := by
+  obtain ⟨sabd, sacd⟩ := spread hp ab bc cd sabc sbcd
+  have naa : ¬ a < a := lt_irrefl _
+  have nba : ¬ b < a := not_lt_of_ge ab.le
+  have nca : ¬ c < a := not_lt_of_ge (ab.trans bc).le
+  have nda : ¬ d < a := not_lt_of_ge ((ab.trans bc).trans cd).le
+  have nbb : ¬ b < b := lt_irrefl _
+  have ncb : ¬ c < b := not_lt_of_ge bc.le
+  have ndb : ¬ d < b := not_lt_of_ge (bc.trans cd).le
+  have ncc : ¬ c < c := lt_irrefl _
+  have ndc : ¬ d < c := not_lt_of_ge cd.le
+  have ndd : ¬ d < d := lt_irrefl _
+  intro x hx y hy z hz hxy hyz
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy hz
+  rcases hx with rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl <;>
+    rcases hz with rfl | rfl | rfl | rfl <;> first | assumption | contradiction
+
+private theorem card5 {a b c d e : Point} (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e) :
+    ({a, b, c, d, e} : Finset Point).card = 5 := by
+  simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne, ((ab.trans bc).trans cd).ne, (bc.trans cd).ne, cd.ne, (((ab.trans bc).trans cd).trans de).ne, ((bc.trans cd).trans de).ne, (cd.trans de).ne, de.ne]
+
+set_option maxHeartbeats 1200000 in
+private theorem on5 {g : Coloring} (hp : Packet g) {t : Bool} {a b c d e : Point}
+    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e)
+    (sabc : g a b c = t)
+    (sbcd : g b c d = t)
+    (scde : g c d e = t) : On g t ({a, b, c, d, e} : Finset Point) := by
+  obtain ⟨sabd, sacd⟩ := spread hp ab bc cd sabc sbcd
+  obtain ⟨sbce, sbde⟩ := spread hp bc cd de sbcd scde
+  obtain ⟨sabe, sace⟩ := spread hp ab bc (cd.trans de) sabc sbce
+  have sade := (spread hp (ab.trans bc) cd de sacd scde).2
+  have naa : ¬ a < a := lt_irrefl _
+  have nba : ¬ b < a := not_lt_of_ge ab.le
+  have nca : ¬ c < a := not_lt_of_ge (ab.trans bc).le
+  have nda : ¬ d < a := not_lt_of_ge ((ab.trans bc).trans cd).le
+  have nea : ¬ e < a := not_lt_of_ge (((ab.trans bc).trans cd).trans de).le
+  have nbb : ¬ b < b := lt_irrefl _
+  have ncb : ¬ c < b := not_lt_of_ge bc.le
+  have ndb : ¬ d < b := not_lt_of_ge (bc.trans cd).le
+  have neb : ¬ e < b := not_lt_of_ge ((bc.trans cd).trans de).le
+  have ncc : ¬ c < c := lt_irrefl _
+  have ndc : ¬ d < c := not_lt_of_ge cd.le
+  have nec : ¬ e < c := not_lt_of_ge (cd.trans de).le
+  have ndd : ¬ d < d := lt_irrefl _
+  have ned : ¬ e < d := not_lt_of_ge de.le
+  have nee : ¬ e < e := lt_irrefl _
+  intro x hx y hy z hz hxy hyz
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy hz
+  rcases hx with rfl | rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl | rfl <;>
+    rcases hz with rfl | rfl | rfl | rfl | rfl <;> first | assumption | contradiction
+
+private theorem card6 {a b c d e f : Point} (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e) (ef : e < f) :
+    ({a, b, c, d, e, f} : Finset Point).card = 6 := by
+  simp [Finset.card_insert_of_notMem, ab.ne, (ab.trans bc).ne, bc.ne, ((ab.trans bc).trans cd).ne, (bc.trans cd).ne, cd.ne, (((ab.trans bc).trans cd).trans de).ne, ((bc.trans cd).trans de).ne, (cd.trans de).ne, de.ne, ((((ab.trans bc).trans cd).trans de).trans ef).ne, (((bc.trans cd).trans de).trans ef).ne, ((cd.trans de).trans ef).ne, (de.trans ef).ne, ef.ne]
+
+set_option maxHeartbeats 1200000 in
+private theorem on6 {g : Coloring} (hp : Packet g) {t : Bool} {a b c d e f : Point}
+    (ab : a < b) (bc : b < c) (cd : c < d) (de : d < e) (ef : e < f)
+    (sabc : g a b c = t)
+    (sbcd : g b c d = t)
+    (scde : g c d e = t)
+    (sdef : g d e f = t) : On g t ({a, b, c, d, e, f} : Finset Point) := by
+  obtain ⟨sabd, sacd⟩ := spread hp ab bc cd sabc sbcd
+  obtain ⟨sbce, sbde⟩ := spread hp bc cd de sbcd scde
+  obtain ⟨scdf, scef⟩ := spread hp cd de ef scde sdef
+  obtain ⟨sabe, sace⟩ := spread hp ab bc (cd.trans de) sabc sbce
+  have sade := (spread hp (ab.trans bc) cd de sacd scde).2
+  obtain ⟨sbcf, sbdf⟩ := spread hp bc cd (de.trans ef) sbcd scdf
+  have sbef := (spread hp (bc.trans cd) de ef sbde sdef).2
+  obtain ⟨sabf, sacf⟩ := spread hp ab bc ((cd.trans de).trans ef) sabc sbcf
+  have sadf := (spread hp (ab.trans bc) cd (de.trans ef) sacd scdf).2
+  have saef := (spread hp ((ab.trans bc).trans cd) de ef sade sdef).2
+  have naa : ¬ a < a := lt_irrefl _
+  have nba : ¬ b < a := not_lt_of_ge ab.le
+  have nca : ¬ c < a := not_lt_of_ge (ab.trans bc).le
+  have nda : ¬ d < a := not_lt_of_ge ((ab.trans bc).trans cd).le
+  have nea : ¬ e < a := not_lt_of_ge (((ab.trans bc).trans cd).trans de).le
+  have nfa : ¬ f < a := not_lt_of_ge ((((ab.trans bc).trans cd).trans de).trans ef).le
+  have nbb : ¬ b < b := lt_irrefl _
+  have ncb : ¬ c < b := not_lt_of_ge bc.le
+  have ndb : ¬ d < b := not_lt_of_ge (bc.trans cd).le
+  have neb : ¬ e < b := not_lt_of_ge ((bc.trans cd).trans de).le
+  have nfb : ¬ f < b := not_lt_of_ge (((bc.trans cd).trans de).trans ef).le
+  have ncc : ¬ c < c := lt_irrefl _
+  have ndc : ¬ d < c := not_lt_of_ge cd.le
+  have nec : ¬ e < c := not_lt_of_ge (cd.trans de).le
+  have nfc : ¬ f < c := not_lt_of_ge ((cd.trans de).trans ef).le
+  have ndd : ¬ d < d := lt_irrefl _
+  have ned : ¬ e < d := not_lt_of_ge de.le
+  have nfd : ¬ f < d := not_lt_of_ge (de.trans ef).le
+  have nee : ¬ e < e := lt_irrefl _
+  have nfe : ¬ f < e := not_lt_of_ge ef.le
+  have nff : ¬ f < f := lt_irrefl _
+  intro x hx y hy z hz hxy hyz
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hx hy hz
+  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases hz with rfl | rfl | rfl | rfl | rfl | rfl <;> first | assumption | contradiction
+
+private theorem pinnedOutcome {g : Coloring} (hp : Packet g) (p0 : g 6 8 9 = true) (p1 : g 4 5 7 = false) (p2 : g 5 7 8 = false) (p3 : g 7 8 9 = false) : Outcome g := by
   by_contra hn
-  simp only [not_or, Bool.not_eq_false] at hn
-  obtain ⟨t1, t2, t3, t4, t5, t6, t7, t8, t9, t10⟩ := hn
-  refine h ⟨{a, b, c, d, e}, card5 h1 h2 h3 h4, ?_⟩
-  intro p hp q hq r hr hpq hqr
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq hr
-  rcases hp with rfl | rfl | rfl | rfl | rfl <;> rcases hq with rfl | rfl | rfl | rfl | rfl <;>
-    rcases hr with rfl | rfl | rfl | rfl | rfl <;> first | assumption | (exfalso; omega)
-
-lemma inst_F (h : ¬ Mono g false 6) {a b c d e f : Fin 16} (h1 : a < b) (h2 : b < c) (h3 : c < d)
-    (h4 : d < e) (h5 : e < f) :
-    g a b c = true ∨ g a b d = true ∨ g a b e = true ∨ g a b f = true ∨ g a c d = true ∨
-    g a c e = true ∨ g a c f = true ∨ g a d e = true ∨ g a d f = true ∨ g a e f = true ∨
-    g b c d = true ∨ g b c e = true ∨ g b c f = true ∨ g b d e = true ∨ g b d f = true ∨
-    g b e f = true ∨ g c d e = true ∨ g c d f = true ∨ g c e f = true ∨ g d e f = true := by
-  by_contra hn
-  simp only [not_or, Bool.not_eq_true] at hn
-  obtain ⟨t1, t2, t3, t4, t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t17, t18, t19,
-    t20⟩ := hn
-  refine h ⟨{a, b, c, d, e, f}, card6 h1 h2 h3 h4 h5, ?_⟩
-  intro p hp q hq r hr hpq hqr
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hp hq hr
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;> first | assumption | (exfalso; omega)
-
-lemma inst_J (h : ¬ Joined g 4 4) {lo x y hi u v : Fin 16} (h1 : lo < x) (h2 : x < y)
-    (h3 : y < hi) (h4 : lo < u) (h5 : u < v) (h6 : v < hi) :
-    g lo x y = true ∨ g x y hi = true ∨ g lo u v = false ∨ g u v hi = false := by
-  by_contra hn
-  simp only [not_or, Bool.not_eq_false, Bool.not_eq_true] at hn
-  obtain ⟨t1, t2, t3, t4⟩ := hn
-  refine h ⟨lo, hi, {lo, x, y, hi}, {lo, u, v, hi}, by omega, by simp, by simp, by simp, by simp,
-    ?_, chain4 g false h1 h2 h3 t1 t2, chain4 g true h4 h5 h6 t3 t4, card4 h1 h2 h3,
-    card4 h4 h5 h6⟩
-  intro z hz
-  simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hz
-  rcases hz with (rfl | rfl | rfl | rfl) | (rfl | rfl | rfl | rfl) <;> omega
-
-lemma inst_K (h : ¬ Joined g 5 3) {lo x y z hi u : Fin 16} (h1 : lo < x) (h2 : x < y)
-    (h3 : y < z) (h4 : z < hi) (h5 : lo < u) (h6 : u < hi) :
-    g lo x y = true ∨ g x y z = true ∨ g y z hi = true ∨ g lo u hi = false := by
-  by_contra hn
-  simp only [not_or, Bool.not_eq_false, Bool.not_eq_true] at hn
-  obtain ⟨t1, t2, t3, t4⟩ := hn
-  refine h ⟨lo, hi, {lo, x, y, z, hi}, {lo, u, hi}, by omega, by simp, by simp, by simp, by simp,
-    ?_, chain5 g false h1 h2 h3 h4 t1 t2 t3, chain3 g true h5 h6 t4, card5 h1 h2 h3 h4,
-    card3 h5 h6⟩
-  intro w hw
-  simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hw
-  rcases hw with (rfl | rfl | rfl | rfl | rfl) | (rfl | rfl | rfl) <;> omega
-
-/- ### From the table to a valuation of the literals -/
-
-def fin (n : ℕ) : Fin 16 := ⟨n % 16, Nat.mod_lt _ (by decide)⟩
-
-lemma fin_lt {a b : ℕ} (h : a < b) (hb : b < 16) : fin a < fin b := by
-  simp only [fin, Fin.lt_def]
-  omega
-
-/-- The valuation read off the table. -/
-def sv (v : ℕ) : Bool := g (fin (v / 256)) (fin (v / 16)) (fin v)
-
-lemma sv_lit {a b c p : ℕ} (hb : b < 16) (hc : c < 16) (hp : p < 2) :
-    TrueLit (sv g) (lit a b c p) ↔ (g (fin a) (fin b) (fin c)).toNat = p := by
-  have e1 : fin ((256 * a + 16 * b + c) / 256) = fin a := by
-    simp only [fin, Fin.mk.injEq]; omega
-  have e2 : fin ((256 * a + 16 * b + c) / 16) = fin b := by
-    simp only [fin, Fin.mk.injEq]; omega
-  have e3 : fin (256 * a + 16 * b + c) = fin c := by
-    simp only [fin, Fin.mk.injEq]; omega
-  unfold TrueLit lit sv
-  rw [show (2 * (256 * a + 16 * b + c) + p) / 2 = 256 * a + 16 * b + c by omega,
-    show (2 * (256 * a + 16 * b + c) + p) % 2 = p by omega, e1, e2, e3]
-
-lemma sv_pos {a b c : ℕ} (hb : b < 16) (hc : c < 16) :
-    TrueLit (sv g) (lit a b c 1) ↔ g (fin a) (fin b) (fin c) = true := by
-  rw [sv_lit g hb hc (by omega)]
-  cases g (fin a) (fin b) (fin c) <;> simp
-
-lemma sv_neg {a b c : ℕ} (hb : b < 16) (hc : c < 16) :
-    TrueLit (sv g) (lit a b c 0) ↔ g (fin a) (fin b) (fin c) = false := by
-  rw [sv_lit g hb hc (by omega)]
-  cases g (fin a) (fin b) (fin c) <;> simp
-
-lemma holds_cons {s : ℕ → Bool} {l : ℕ} {cl : List ℕ} :
-    Holds s (l :: cl) ↔ TrueLit s l ∨ Holds s cl := by
-  simp [Holds]
-
-lemma holds_nil {s : ℕ → Bool} : Holds s [] ↔ False := by
-  simp [Holds]
-
-lemma holds_one {s : ℕ → Bool} {l : ℕ} : Holds s [l] ↔ TrueLit s l := by
-  simp [Holds]
-
-lemma holds_taut (s : ℕ → Bool) : Holds s taut := by
-  unfold taut
-  rw [holds_cons, holds_one]
-  unfold TrueLit
-  cases s (0 / 2) <;> simp
-
-lemma nbeq_false (a b : ℕ) : Nat.beq a b = false ↔ a ≠ b := by
-  constructor
-  · exact Nat.ne_of_beq_eq_false
-  · intro h
-    cases hb : Nat.beq a b
-    · rfl
-    · exact absurd (Nat.eq_of_beq_eq_true hb) h
-
-lemma toNat_eq (x y : Bool) : x = y ↔ x.toNat = y.toNat := by
-  cases x <;> cases y <;> simp
-
-/-- Every tagged clause holds for the valuation of a table satisfying the hypotheses and
-violating the conclusion. -/
-lemma code_holds (hP : Packet g) (hT : ¬ Mono g true 5) (hF : ¬ Mono g false 6)
-    (hU : g 6 8 9 = true ∧ g 4 5 7 = false ∧ g 5 7 8 = false ∧ g 7 8 9 = false)
-    (hJ : ¬ Joined g 4 4) (hK : ¬ Joined g 5 3) (c : Code) : Holds (sv g) (clauseOf c) := by
-  cases c with
-  | P a b c d p0 p1 p2 p3 =>
-    simp only [clauseOf]
-    cases hc : (Nat.blt a b && Nat.blt b c && Nat.blt c d && Nat.blt d 16 && badPattern p0 p1 p2 p3)
-    · exact holds_taut _
-    · simp only [badPattern, Bool.and_eq_true, Nat.blt_eq, Bool.not_eq_true', Bool.or_eq_false_iff,
-        Bool.and_eq_false_iff, nbeq_false] at hc
-      obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, ⟨⟨⟨⟨q0, q1⟩, q2⟩, q3⟩, hbad⟩⟩ := hc
-      have hp := hP (fin a) (fin b) (fin c) (fin d) (fin_lt h1 (by omega)) (fin_lt h2 (by omega))
-        (fin_lt h3 h4)
-      simp only [cond_true, holds_cons, holds_nil, or_false, sv_lit g (show b < 16 by omega)
-        (show c < 16 by omega) q0, sv_lit g (show b < 16 by omega) h4 q1,
-        sv_lit g (show c < 16 by omega) h4 q2, sv_lit g (show c < 16 by omega) h4 q3]
-      simp only [toNat_eq] at hp
-      have b0 := Bool.toNat_lt (g (fin a) (fin b) (fin c))
-      have b1 := Bool.toNat_lt (g (fin a) (fin b) (fin d))
-      have b2 := Bool.toNat_lt (g (fin a) (fin c) (fin d))
-      have b3 := Bool.toNat_lt (g (fin b) (fin c) (fin d))
-      omega
-  | T a b c d e =>
-    simp only [clauseOf]
-    cases hc : (Nat.blt a b && Nat.blt b c && Nat.blt c d && Nat.blt d e && Nat.blt e 16)
-    · exact holds_taut _
-    · simp only [Bool.and_eq_true, Nat.blt_eq] at hc
-      obtain ⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩ := hc
-      simp (disch := omega) only [cond_true, holds_cons, holds_nil, or_false, sv_neg]
-      exact inst_T g hT (fin_lt h1 (by omega)) (fin_lt h2 (by omega)) (fin_lt h3 (by omega))
-        (fin_lt h4 h5)
-  | F a b c d e f =>
-    simp only [clauseOf]
-    cases hc : (Nat.blt a b && Nat.blt b c && Nat.blt c d && Nat.blt d e && Nat.blt e f &&
-      Nat.blt f 16)
-    · exact holds_taut _
-    · simp only [Bool.and_eq_true, Nat.blt_eq] at hc
-      obtain ⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩ := hc
-      simp (disch := omega) only [cond_true, holds_cons, holds_nil, or_false, sv_pos]
-      exact inst_F g hF (fin_lt h1 (by omega)) (fin_lt h2 (by omega)) (fin_lt h3 (by omega))
-        (fin_lt h4 (by omega)) (fin_lt h5 h6)
-  | U k =>
-    simp only [clauseOf]
-    obtain ⟨u1, u2, u3, u4⟩ := hU
-    split
-    · rw [holds_one, sv_pos g (by omega) (by omega)]; exact u1
-    · rw [holds_one, sv_neg g (by omega) (by omega)]; exact u2
-    · rw [holds_one, sv_neg g (by omega) (by omega)]; exact u3
-    · rw [holds_one, sv_neg g (by omega) (by omega)]; exact u4
-    · exact holds_taut _
-  | J lo x y hi u v =>
-    simp only [clauseOf]
-    cases hc : (Nat.blt lo x && Nat.blt x y && Nat.blt y hi && Nat.blt hi 16 &&
-        Nat.blt lo u && Nat.blt u v && Nat.blt v hi)
-    · exact holds_taut _
-    · simp only [Bool.and_eq_true, Nat.blt_eq] at hc
-      obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := hc
-      simp (disch := omega) only [cond_true, holds_cons, holds_nil, or_false, sv_pos, sv_neg]
-      exact inst_J g hJ (fin_lt h1 (by omega)) (fin_lt h2 (by omega)) (fin_lt h3 h4)
-        (fin_lt h5 (by omega)) (fin_lt h6 (by omega)) (fin_lt h7 h4)
-  | K lo x y z hi u =>
-    simp only [clauseOf]
-    cases hc : (Nat.blt lo x && Nat.blt x y && Nat.blt y z && Nat.blt z hi && Nat.blt hi 16 &&
-        Nat.blt lo u && Nat.blt u hi)
-    · exact holds_taut _
-    · simp only [Bool.and_eq_true, Nat.blt_eq] at hc
-      obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := hc
-      simp (disch := omega) only [cond_true, holds_cons, holds_nil, or_false, sv_pos, sv_neg]
-      exact inst_K g hK (fin_lt h1 (by omega)) (fin_lt h2 (by omega)) (fin_lt h3 (by omega))
-        (fin_lt h4 h5) (fin_lt h6 (by omega)) (fin_lt h7 h5)
-
-end Semantics
-
-/- ### The certificate: tagged input clauses, learned clauses, propagation hints -/
-
-def cr0 : List (Code) := [
-.P 2 3 9 14 1 1 0 1,
-.P 0 4 9 11 1 1 0 1,
-.P 5 6 10 12 0 1 0 0,
-.P 6 12 13 14 0 0 1 0,
-.P 2 6 11 13 0 1 0 0,
-.T 1 5 7 11 13,
-.J 2 3 6 11 4 9,
-.P 3 5 7 11 0 1 0 0,
-.K 2 4 7 11 12 9,
-.K 0 2 7 8 9 4,
-.T 1 2 7 11 13,
-.P 1 3 6 7 1 0 1 1,
-.K 1 2 4 8 9 4,
-.K 1 4 9 12 13 11,
-.J 2 10 11 12 4 8,
-.P 3 5 6 10 0 0 1 0,
-.T 1 2 10 11 13,
-.K 8 11 12 13 15 9,
-.T 6 7 10 13 14,
-.T 6 8 10 11 13,
-.T 3 5 7 10 11,
-.P 0 2 6 12 0 1 0 0,
-.P 6 10 11 12 0 0 1 0,
-.K 1 2 3 4 15 4,
-.J 1 2 6 11 4 5,
-.K 1 2 3 9 15 2,
-.P 6 8 9 11 0 1 1 0,
-.K 0 2 4 14 15 4,
-.T 1 5 6 10 12,
-.P 2 6 10 13 0 0 1 0,
-.P 1 2 5 7 1 1 0 1,
-.K 1 3 9 14 15 9,
-.F 4 9 10 11 12 13,
-.T 3 6 10 12 13,
-.P 1 2 7 8 0 1 0 0,
-.K 3 4 9 14 15 4,
-.P 6 9 12 13 0 0 1 0,
-.P 3 6 11 12 0 1 0 0,
-.P 1 4 9 11 1 1 0 1,
-.K 2 9 12 13 14 9,
-.K 0 1 3 4 15 2,
-.T 1 2 7 11 12,
-.K 4 5 6 10 12 9,
-.P 2 3 9 15 1 0 1 1,
-.P 1 4 5 7 1 0 0 1,
-.K 0 4 9 13 14 4,
-.T 3 6 10 11 12,
-.P 1 3 6 12 0 1 0 0,
-.P 2 6 10 13 0 1 0 0,
-.K 4 5 8 11 12 9,
-.F 4 5 7 8 9 11,
-.P 0 1 2 10 0 1 0 0,
-.T 6 8 9 12 13,
-.K 4 7 8 9 15 7,
-.J 3 6 10 13 4 9,
-.P 1 2 3 12 0 0 1 0,
-.P 0 5 7 8 1 1 0 1,
-.K 5 9 11 12 13 9,
-.J 1 2 10 11 3 7,
-.P 2 3 6 12 0 0 1 0,
-.P 5 6 10 13 0 1 1 0,
-.P 6 9 11 12 0 0 1 0,
-.P 2 6 10 13 0 1 1 0,
-.P 7 8 12 13 0 0 1 0]
-
-def cr1 : List (Code) := [
-.P 0 1 5 11 0 0 1 0,
-.P 1 2 5 6 0 1 1 0,
-.J 3 6 10 11 5 8,
-.P 5 6 7 11 1 0 1 0,
-.P 1 2 3 8 1 0 1 1,
-.K 1 2 3 6 7 2,
-.K 5 7 10 11 12 9,
-.F 2 3 4 7 8 9,
-.F 2 4 5 7 8 9,
-.T 2 3 10 11 12,
-.P 2 7 11 12 0 1 1 0,
-.P 3 6 7 10 1 0 1 0,
-.P 1 2 11 13 0 1 0 0,
-.P 0 1 5 7 1 0 0 1,
-.T 2 6 10 11 12,
-.T 6 11 12 13 14,
-.P 3 5 8 10 0 1 0 0,
-.P 5 10 11 13 0 1 1 0,
-.P 0 4 9 12 1 0 0 1,
-.P 3 11 12 13 0 1 0 0,
-.J 1 5 6 7 2 4,
-.K 0 1 4 14 15 14,
-.K 4 9 11 13 14 11,
-.P 2 3 9 15 1 1 0 1,
-.J 1 2 3 10 4 7,
-.P 0 1 2 3 0 1 0 0,
-.P 2 4 5 7 1 1 0 1,
-.P 0 1 2 6 0 0 1 0,
-.K 4 5 7 8 12 9,
-.P 6 10 13 14 0 1 1 0,
-.P 2 3 6 12 0 1 0 0,
-.J 2 6 12 13 5 8,
-.K 0 1 3 9 15 9,
-.T 1 3 5 6 10,
-.P 3 4 5 7 1 0 0 1,
-.P 1 4 9 11 1 0 0 1,
-.P 2 6 12 13 0 0 1 0,
-.P 0 1 2 7 1 0 1 1,
-.F 0 1 2 3 4 9,
-.J 2 6 10 13 5 9,
-.J 2 6 10 12 5 9,
-.P 6 8 9 15 0 1 0 0,
-.P 3 9 13 14 1 0 0 1,
-.P 7 12 13 14 0 1 1 0,
-.P 2 6 10 12 0 1 0 0,
-.T 1 2 6 11 12,
-.P 11 12 13 14 1 0 1 1,
-.P 7 10 11 13 0 1 0 0,
-.J 1 3 6 10 5 7,
-.P 3 9 14 15 1 0 0 1,
-.K 5 7 8 13 14 13,
-.K 3 8 13 14 15 9,
-.T 1 2 7 8 10,
-.P 3 10 11 13 0 1 0 0,
-.K 4 9 12 13 14 5,
-.J 6 11 13 14 8 9,
-.P 1 3 4 7 1 0 1 1,
-.P 1 4 5 7 1 1 0 1,
-.P 5 6 7 8 0 1 1 0,
-.K 1 2 3 4 15 2,
-.P 7 8 12 13 0 1 1 0,
-.J 3 5 10 11 4 7,
-.P 0 3 6 11 0 1 0 0,
-.J 1 3 6 11 5 7]
-
-def cr2 : List (Code) := [
-.P 4 9 10 14 1 1 0 1,
-.P 7 10 13 14 0 0 1 0,
-.J 2 6 10 12 4 8,
-.P 3 4 5 7 1 1 0 1,
-.P 1 3 6 11 0 0 1 0,
-.P 6 11 12 13 0 1 0 1,
-.F 0 1 3 4 14 15,
-.P 0 5 6 11 0 0 1 0,
-.K 1 4 9 14 15 4,
-.J 3 10 11 13 5 9,
-.P 0 1 3 10 0 0 1 0,
-.P 2 5 7 11 0 0 1 0,
-.P 1 2 8 10 0 0 1 0,
-.P 2 4 9 14 1 0 1 1,
-.T 5 10 11 13 14,
-.K 0 2 4 8 9 7,
-.J 3 6 11 12 5 7,
-.J 2 5 11 12 4 7,
-.T 6 7 13 14 15,
-.P 3 6 10 11 0 1 0 0,
-.T 1 3 5 7 10,
-.K 4 7 8 10 14 5,
-.P 4 9 10 13 1 1 0 1,
-.P 0 1 2 11 0 1 1 0,
-.K 8 10 11 13 14 9,
-.J 6 10 12 14 8 9,
-.P 7 10 11 12 0 1 1 0,
-.K 4 9 12 13 15 12,
-.J 3 8 11 12 5 9,
-.P 8 10 11 13 1 0 1 1,
-.P 7 8 10 11 0 1 1 0,
-.K 1 4 9 14 15 14,
-.T 1 2 6 11 13,
-.P 2 9 13 14 1 0 0 1,
-.P 0 1 2 3 1 1 0 1,
-.K 4 8 11 12 13 9,
-.J 2 7 11 12 3 9,
-.T 3 10 11 12 13,
-.P 0 1 2 9 1 0 1 1,
-.K 5 9 11 12 13 11,
-.K 3 9 12 13 14 9,
-.K 0 2 4 9 14 4,
-.P 1 2 3 12 0 1 1 0,
-.P 0 1 6 12 0 1 1 0,
-.P 0 4 5 7 1 0 1 1,
-.T 3 5 10 11 13,
-.K 4 5 10 11 13 9,
-.P 0 4 9 12 1 0 1 1,
-.P 6 11 12 13 0 0 1 0,
-.J 3 5 6 10 4 7,
-.F 0 3 4 7 8 9,
-.P 3 5 7 12 0 0 1 0,
-.P 1 2 5 8 0 0 1 0,
-.K 3 7 10 13 14 9,
-.K 5 7 8 9 15 9,
-.F 1 2 4 7 8 9,
-.P 0 4 8 9 1 1 0 1,
-.P 5 8 10 11 1 0 1 1,
-.P 2 7 11 12 0 1 0 0,
-.P 2 3 11 13 0 1 0 0,
-.P 7 11 13 14 1 0 1 1,
-.J 2 6 11 13 4 9,
-.P 0 1 5 7 0 0 1 0,
-.P 7 8 13 14 0 0 1 0]
-
-def cr3 : List (Code) := [
-.P 1 2 4 7 1 0 1 1,
-.K 0 1 2 3 5 4,
-.K 1 2 3 4 14 4,
-.K 0 4 9 11 13 11,
-.P 1 2 3 9 1 0 0 1,
-.P 5 6 13 14 0 1 1 0,
-.P 2 7 11 12 0 0 1 0,
-.K 5 7 8 12 13 9,
-.J 3 10 11 13 7 8,
-.J 1 2 3 11 5 7,
-.T 0 1 2 7 10,
-.T 1 2 5 6 12,
-.P 1 2 11 13 0 0 1 0,
-.P 1 3 9 14 1 1 0 1,
-.K 2 4 9 12 13 12,
-.U 0,
-.K 0 2 4 14 15 2,
-.J 1 2 3 6 4 5,
-.T 1 2 10 11 12,
-.P 0 1 7 10 0 1 1 0,
-.P 1 2 5 12 0 1 0 0,
-.T 2 3 5 6 11,
-.K 2 3 4 9 15 9,
-.F 0 3 4 9 14 15,
-.P 7 12 13 14 0 1 0 0,
-.K 5 7 8 9 10 7,
-.P 6 8 12 13 0 0 1 0,
-.P 1 3 6 10 0 0 1 0,
-.T 0 1 2 3 10,
-.P 0 1 6 10 0 1 1 0,
-.K 3 4 9 12 13 12,
-.T 6 8 9 11 12,
-.P 0 1 5 7 0 1 1 0,
-.P 3 12 13 15 0 1 0 0,
-.J 2 3 6 11 5 7,
-.P 2 5 8 10 0 1 1 0,
-.K 4 7 8 9 14 5,
-.K 4 7 8 9 11 7,
-.T 6 8 10 13 15,
-.K 0 5 7 8 9 8,
-.K 1 3 4 9 15 3,
-.P 0 1 3 4 1 1 0 1,
-.J 2 6 10 13 3 8,
-.P 1 2 11 13 0 1 1 0,
-.P 2 7 11 13 0 1 0 0,
-.T 6 7 8 11 12,
-.P 1 2 3 5 0 1 0 0,
-.K 4 5 9 13 14 5,
-.P 2 6 11 12 0 1 0 0,
-.P 4 5 8 10 1 1 0 1,
-.F 1 4 9 13 14 15,
-.K 3 4 7 12 13 9,
-.K 4 5 10 12 13 9,
-.J 2 6 12 13 7 8,
-.K 3 4 9 11 12 11,
-.T 0 2 3 6 10,
-.J 3 5 11 13 4 7,
-.P 3 4 9 13 1 1 0 1,
-.P 7 8 10 13 1 0 1 1,
-.P 5 7 8 10 1 0 1 1,
-.P 6 8 9 11 0 1 0 0,
-.P 7 8 10 11 1 0 1 0,
-.T 2 5 7 10 12,
-.J 2 6 10 11 4 5]
-
-def cr4 : List (Code) := [
-.J 3 6 11 13 5 9,
-.T 1 2 3 6 11,
-.P 1 2 3 5 0 0 1 0,
-.P 3 12 13 14 0 1 0 0,
-.K 1 4 9 11 12 4,
-.P 5 7 10 11 1 0 1 1,
-.J 2 5 6 11 4 8,
-.J 1 10 12 13 5 7,
-.P 10 11 12 13 0 0 1 0,
-.K 4 5 7 8 9 8,
-.P 0 3 6 10 0 0 1 0,
-.P 0 1 2 6 0 1 0 0,
-.P 5 11 13 14 0 1 1 0,
-.K 4 5 7 10 11 7,
-.T 0 1 5 7 10,
-.T 1 5 7 10 11,
-.P 2 3 5 7 1 0 1 0,
-.P 8 11 13 14 0 1 0 0,
-.P 7 10 13 14 0 1 1 0,
-.P 0 1 2 5 0 1 1 0,
-.J 2 6 10 11 3 8,
-.P 0 1 2 3 1 0 1 1,
-.P 0 2 7 10 0 1 0 0,
-.K 2 4 9 14 15 9,
-.P 3 10 11 12 0 1 1 0,
-.P 2 6 7 10 1 0 1 0,
-.K 5 7 8 9 10 8,
-.P 2 3 5 7 1 1 0 1,
-.P 2 3 4 7 1 1 0 1,
-.P 11 13 14 15 0 0 1 0,
-.J 2 3 11 13 5 7,
-.K 1 5 7 8 9 7,
-.P 0 2 3 6 0 1 1 0,
-.K 1 2 3 4 9 8,
-.K 8 10 11 12 13 9,
-.P 2 3 6 11 0 1 0 0,
-.P 0 1 3 7 1 0 0 1,
-.J 3 6 11 12 4 8,
-.T 2 3 7 8 10,
-.J 3 6 11 13 5 8,
-.P 3 5 10 12 0 1 0 0,
-.T 1 3 7 8 11,
-.T 3 10 11 13 14,
-.J 5 9 13 14 12 13,
-.P 2 3 4 8 1 1 0 1,
-.J 2 6 10 11 4 8,
-.T 3 5 7 10 12,
-.P 3 9 14 15 1 0 1 1,
-.P 7 8 10 14 1 1 0 1,
-.T 1 5 7 10 12,
-.J 1 5 6 11 2 7,
-.J 3 6 11 13 4 8,
-.T 2 3 6 10 12,
-.K 3 4 9 13 15 4,
-.P 1 2 9 13 1 0 1 1,
-.T 6 7 8 10 13,
-.P 0 1 2 7 1 0 0 1,
-.P 5 12 13 14 0 1 0 0,
-.F 0 1 3 9 14 15,
-.P 5 11 13 14 1 0 1 1,
-.F 1 4 9 12 13 14,
-.J 2 5 6 7 3 5,
-.P 6 10 11 13 0 1 1 0,
-.K 0 1 3 9 14 1]
-
-def cr5 : List (Code) := [
-.K 5 7 8 9 15 8,
-.T 3 6 10 13 14,
-.P 4 7 11 12 0 0 1 0,
-.P 8 11 12 13 1 0 1 0,
-.K 5 7 8 10 14 10,
-.P 2 6 7 8 0 1 0 0,
-.P 3 6 10 12 0 0 1 0,
-.P 2 3 4 9 1 0 1 1,
-.F 0 4 9 13 14 15,
-.P 7 8 13 14 0 1 0 0,
-.T 1 2 6 10 11,
-.T 10 11 12 13 14,
-.P 7 13 14 15 0 0 1 0,
-.J 3 8 11 12 7 8,
-.P 2 6 8 11 0 1 0 0,
-.P 10 12 13 14 1 0 1 1,
-.F 4 5 7 10 13 14,
-.P 9 10 13 14 1 0 1 1,
-.P 5 6 10 12 1 0 1 0,
-.P 1 3 5 6 0 1 0 0,
-.P 2 5 7 8 1 0 1 1,
-.F 0 2 4 9 14 15,
-.T 2 4 7 11 13,
-.P 3 5 8 10 0 1 1 0,
-.P 2 6 10 11 0 0 1 0,
-.P 8 11 12 13 0 0 1 0,
-.P 1 3 4 7 1 1 0 1,
-.J 1 5 6 10 2 7,
-.P 1 2 7 8 0 0 1 0,
-.T 6 8 10 13 14,
-.J 2 3 10 11 4 8,
-.P 2 4 7 8 1 0 1 1,
-.T 6 7 8 13 14,
-.F 1 4 5 7 8 9,
-.T 5 6 11 12 13,
-.P 1 3 5 10 0 1 1 0,
-.J 3 5 7 9 6 7,
-.K 0 1 2 4 9 2,
-.J 4 9 11 12 10 11,
-.P 1 5 11 12 0 1 0 0,
-.P 6 10 13 14 0 0 1 0,
-.P 5 9 12 13 1 1 0 1,
-.J 1 2 6 11 4 9,
-.K 0 1 5 7 8 5,
-.P 3 11 13 14 0 0 1 0,
-.T 2 6 7 8 10,
-.K 4 5 7 10 11 5,
-.P 1 2 4 9 0 1 0 1,
-.J 2 5 6 8 6 7,
-.K 1 4 9 13 14 9,
-.P 2 3 6 11 0 1 1 0,
-.J 2 6 11 12 5 7,
-.P 5 8 11 13 1 0 0 1,
-.K 0 3 4 7 8 7,
-.J 5 13 14 15 11 12,
-.P 5 11 13 14 0 0 1 0,
-.P 4 9 10 11 1 0 1 1,
-.P 4 5 7 8 1 0 0 1,
-.K 4 7 8 9 12 8,
-.P 5 9 13 14 1 0 0 1,
-.J 2 10 11 12 3 8,
-.P 6 10 13 14 0 1 0 0,
-.P 3 10 11 12 0 1 0 0,
-.K 4 5 7 10 12 9]
-
-def cr6 : List (Code) := [
-.P 7 13 14 15 0 1 1 0,
-.K 2 4 5 7 8 4,
-.K 4 5 7 8 9 7,
-.K 4 7 8 9 14 8,
-.P 3 4 9 11 1 1 0 1,
-.P 1 3 7 11 0 1 0 0,
-.P 6 7 8 11 0 1 0 1,
-.P 3 6 11 13 0 1 1 0,
-.T 2 5 7 10 11,
-.P 8 9 10 11 0 0 1 0,
-.P 0 1 3 5 0 1 0 0,
-.J 2 6 10 11 5 7,
-.P 1 2 3 9 1 1 0 1,
-.P 0 2 4 9 1 1 0 1,
-.P 3 11 13 14 0 1 1 0,
-.P 0 1 3 6 0 1 1 0,
-.P 8 10 13 15 0 0 1 0,
-.P 2 11 13 14 0 1 0 0,
-.J 3 6 10 11 4 9,
-.K 3 4 9 11 12 9,
-.K 5 7 8 9 13 9,
-.P 0 4 5 7 1 1 0 1,
-.P 10 13 14 15 0 1 0 0,
-.K 0 1 3 9 15 2,
-.P 2 3 4 8 1 0 0 1,
-.P 1 3 4 5 0 1 0 0,
-.P 5 6 11 12 0 1 0 0,
-.P 2 3 6 10 0 0 1 0,
-.K 1 3 9 14 15 3,
-.P 0 1 6 12 0 1 0 0,
-.P 6 13 14 15 0 0 1 0,
-.K 0 1 4 9 15 9,
-.T 6 7 12 13 14,
-.P 6 7 13 14 0 0 1 0,
-.P 1 4 9 13 1 0 1 1,
-.K 5 7 8 9 12 7,
-.P 1 2 9 14 1 0 0 1,
-.P 2 10 11 12 0 1 0 0,
-.J 6 11 13 15 8 9,
-.P 0 3 4 9 1 1 0 1,
-.K 3 4 7 11 12 9,
-.K 2 7 10 11 13 9,
-.K 2 3 4 8 9 8,
-.P 1 2 3 11 0 1 1 0,
-.K 0 1 4 9 14 4,
-.P 1 2 5 9 1 0 0 1,
-.P 8 10 11 12 1 0 1 1,
-.P 0 1 5 6 0 1 0 0,
-.P 10 13 14 15 0 0 1 0,
-.T 1 2 3 5 10,
-.K 2 3 4 9 15 3,
-.P 8 11 13 14 0 1 1 0,
-.P 4 5 8 11 1 0 1 1,
-.P 1 2 3 9 1 0 1 1,
-.K 2 5 8 12 13 4,
-.K 0 2 4 9 15 2,
-.K 2 7 10 12 13 9,
-.F 1 2 3 7 8 9,
-.K 4 7 8 9 15 5,
-.P 0 3 4 7 1 0 0 1,
-.P 8 10 13 14 0 0 1 0,
-.F 4 5 9 11 12 13,
-.P 0 1 2 7 0 1 0 0,
-.F 4 5 7 8 9 10]
-
-def cr7 : List (Code) := [
-.K 1 4 9 13 14 13,
-.T 0 1 2 6 10,
-.T 1 2 3 7 10,
-.K 0 1 3 4 15 1,
-.K 4 7 8 10 14 7,
-.P 1 2 3 10 0 0 1 0,
-.P 1 2 7 8 1 0 1 1,
-.P 1 5 6 12 0 1 1 0,
-.J 2 6 11 13 5 9,
-.K 0 1 2 5 9 4,
-.P 0 1 5 6 0 1 1 0,
-.P 0 1 6 10 0 0 1 0,
-.P 7 8 9 12 1 1 0 1,
-.P 3 6 10 13 0 1 1 0,
-.P 3 7 8 13 0 1 1 0,
-.K 0 1 4 7 8 7,
-.K 8 11 13 14 15 9,
-.K 3 5 7 8 9 5,
-.P 2 6 13 14 0 0 1 0,
-.P 6 8 9 14 0 0 1 0,
-.P 6 7 8 11 0 1 0 0,
-.P 5 6 10 11 0 0 1 0,
-.K 1 3 5 8 9 4,
-.P 1 5 6 10 0 1 0 0,
-.K 0 1 4 7 8 4,
-.P 5 7 8 13 1 0 1 0,
-.P 0 2 6 10 0 1 0 0,
-.P 2 4 9 13 1 1 0 1,
-.P 4 5 7 11 1 0 1 0,
-.K 4 5 6 12 13 9,
-.P 0 3 6 11 0 0 1 0,
-.K 3 4 9 13 14 12,
-.P 0 6 10 12 0 0 1 0,
-.P 11 13 14 15 1 0 1 1,
-.K 2 9 13 14 15 14,
-.P 4 9 12 13 1 1 0 1,
-.F 4 5 9 12 13 14,
-.P 3 5 7 12 0 1 0 0,
-.P 9 12 13 14 1 0 1 1,
-.P 5 9 11 12 1 0 1 1,
-.P 0 1 3 7 1 0 1 1,
-.J 1 3 6 11 5 8,
-.P 8 9 11 12 0 0 1 0,
-.J 2 5 6 11 3 8,
-.P 3 7 11 13 0 0 1 0,
-.T 0 1 2 5 12,
-.T 3 5 7 11 13,
-.K 1 3 7 8 9 4,
-.K 2 3 5 8 9 4,
-.J 1 6 12 13 5 7,
-.P 1 5 7 10 0 1 0 0,
-.P 3 4 8 9 1 1 0 1,
-.P 0 1 2 4 1 0 1 1,
-.P 2 6 8 10 0 1 0 0,
-.P 6 8 10 12 0 0 1 0,
-.K 1 4 9 11 12 11,
-.K 3 9 11 12 13 9,
-.P 0 3 7 10 0 0 1 0,
-.K 3 4 7 13 14 9,
-.P 0 3 6 10 0 1 0 0,
-.P 2 9 13 14 1 0 1 1,
-.P 1 3 8 10 0 0 1 0,
-.J 6 10 11 12 8 9,
-.T 1 2 3 5 6]
-
-def cr8 : List (Code) := [
-.P 6 10 11 12 0 1 0 0,
-.P 0 2 5 10 0 1 0 0,
-.K 4 5 9 12 13 5,
-.K 0 1 5 7 9 5,
-.P 2 7 8 9 1 1 0 1,
-.P 3 4 9 15 1 0 1 1,
-.P 5 7 8 9 1 0 1 1,
-.P 2 3 4 15 1 0 1 1,
-.T 0 1 5 6 12,
-.K 3 9 12 13 14 4,
-.J 3 6 12 13 5 7,
-.J 2 6 11 12 5 9,
-.K 2 4 9 13 14 13,
-.K 0 4 9 14 15 14,
-.P 2 3 6 11 0 0 1 0,
-.P 7 8 9 12 1 0 0 1,
-.P 1 4 9 12 1 0 0 1,
-.K 5 7 8 13 14 7,
-.J 2 7 11 13 5 9,
-.P 3 5 7 13 0 1 1 0,
-.K 4 5 9 12 13 9,
-.K 1 9 13 14 15 13,
-.P 5 8 11 13 1 1 0 1,
-.K 0 5 7 8 9 4,
-.K 2 4 7 12 13 9,
-.J 2 6 11 13 7 8,
-.P 1 5 7 8 1 0 0 1,
-.K 0 4 9 12 14 12,
-.P 2 5 6 10 0 0 1 0,
-.J 5 7 8 9 6 8,
-.P 7 8 9 13 1 0 1 1,
-.P 8 13 14 15 0 0 1 0,
-.P 3 7 8 9 1 0 0 1,
-.P 2 4 9 11 1 0 1 1,
-.J 3 10 11 12 4 8,
-.P 2 4 9 14 1 1 0 1,
-.P 0 2 4 7 1 1 0 1,
-.J 1 2 6 10 3 7,
-.K 0 3 4 9 14 3,
-.T 6 7 10 12 13,
-.K 0 2 4 9 14 9,
-.J 2 7 10 13 5 9,
-.P 0 1 5 7 0 1 0 0,
-.J 2 5 6 10 4 7,
-.J 3 6 12 13 7 8,
-.P 3 6 12 13 0 0 1 0,
-.P 1 2 3 12 0 1 0 0,
-.J 2 5 6 11 4 5,
-.K 4 5 7 8 14 7,
-.P 2 4 9 12 1 0 0 1,
-.T 1 2 5 6 11,
-.K 1 2 4 9 15 9,
-.P 1 2 3 6 0 0 1 0,
-.P 1 2 3 8 1 0 0 1,
-.P 0 3 6 10 0 1 1 0,
-.P 7 8 13 14 1 1 0 1,
-.J 2 6 10 13 4 8,
-.P 6 7 11 12 0 0 1 0,
-.P 2 6 11 13 0 1 1 0,
-.K 5 7 8 13 14 8,
-.P 5 9 11 12 1 0 0 1,
-.K 0 4 5 7 8 4,
-.K 2 9 13 14 15 13,
-.P 7 8 9 15 1 0 0 1]
-
-def cr9 : List (Code) := [
-.P 7 11 12 13 0 1 0 0,
-.P 0 1 3 9 1 0 1 1,
-.P 2 6 10 11 0 1 1 0,
-.P 4 5 6 10 1 0 1 1,
-.F 4 9 11 12 13 14,
-.F 1 2 4 9 14 15,
-.P 7 8 9 15 1 1 0 1,
-.F 0 4 9 12 13 14,
-.T 6 8 11 13 14,
-.P 1 2 5 9 1 0 1 1,
-.K 2 5 8 12 13 9,
-.P 1 2 3 4 1 1 0 1,
-.P 12 13 14 15 1 0 1 1,
-.T 6 7 8 11 13,
-.P 3 4 9 14 1 1 0 1,
-.K 8 10 12 13 14 9,
-.J 3 6 10 13 4 8,
-.P 5 10 11 13 0 0 1 0,
-.P 1 2 5 11 0 0 1 0,
-.P 6 8 9 14 0 1 1 0,
-.J 2 10 11 13 4 8,
-.P 0 4 9 11 1 0 0 1,
-.K 3 4 9 13 15 13,
-.F 1 2 9 13 14 15,
-.K 2 4 9 14 15 14,
-.P 6 13 14 15 0 1 1 0,
-.J 3 10 11 12 4 9,
-.T 0 3 6 10 11,
-.P 2 4 5 7 1 0 1 1,
-.P 3 10 11 13 0 1 1 0,
-.P 6 10 12 13 0 1 0 0,
-.P 4 10 11 12 1 0 1 0,
-.J 2 6 12 13 5 7,
-.P 2 10 11 12 0 1 1 0,
-.T 2 3 5 7 10,
-.K 0 4 9 11 12 11,
-.J 0 1 2 6 4 5,
-.P 1 4 9 14 1 0 1 1,
-.K 3 5 7 8 9 8,
-.P 1 5 6 11 0 0 1 0,
-.T 3 5 6 11 13,
-.P 7 8 9 11 1 0 1 1,
-.P 0 1 3 8 1 1 0 1,
-.T 0 3 6 10 12,
-.P 6 11 12 13 0 1 0 0,
-.P 4 5 9 12 1 1 0 1,
-.P 6 12 13 15 0 1 0 0,
-.P 0 1 2 12 0 1 0 0,
-.K 3 9 11 12 14 4,
-.P 8 10 13 15 0 1 1 0,
-.P 5 6 12 13 0 0 1 0,
-.P 3 5 6 7 1 0 1 1,
-.P 12 13 14 15 1 1 0 1,
-.P 7 8 10 11 0 1 0 0,
-.F 4 5 7 8 10 13,
-.J 2 3 11 13 7 8,
-.T 0 1 3 6 11,
-.P 0 1 2 4 0 1 1 0,
-.K 0 1 3 5 9 4,
-.P 2 4 7 11 0 1 1 0,
-.K 4 7 11 13 14 9,
-.P 5 7 8 10 1 1 0 1,
-.U 2,
-.T 0 1 2 3 5]
-
-def cr10 : List (Code) := [
-.F 4 5 8 10 12 13,
-.J 6 10 12 15 8 9,
-.P 2 3 9 14 1 0 0 1,
-.K 1 5 7 8 9 4,
-.U 1,
-.T 2 5 6 10 12,
-.P 2 3 10 11 0 0 1 0,
-.P 1 2 5 8 0 1 1 0,
-.K 3 4 9 13 14 4,
-.K 5 7 11 12 13 9,
-.K 4 5 7 13 14 9,
-.P 2 5 7 8 1 0 0 1,
-.P 0 2 4 7 1 0 1 1,
-.K 0 4 5 8 9 5,
-.P 2 5 7 12 0 1 1 0,
-.P 7 11 12 13 0 1 1 0,
-.K 1 2 3 5 9 4,
-.P 1 5 6 7 1 0 1 1,
-.J 3 7 10 11 4 9,
-.T 1 2 4 5 6,
-.K 0 1 2 9 14 9,
-.P 0 1 2 7 0 1 1 0,
-.K 2 4 9 11 13 11,
-.K 4 7 10 11 12 9,
-.P 5 11 12 13 0 1 0 0,
-.J 2 7 10 11 3 8,
-.P 1 2 4 9 1 0 1 1,
-.P 5 6 11 13 0 1 1 0,
-.P 2 5 6 11 0 0 1 0,
-.K 2 5 7 8 9 5,
-.J 0 1 2 5 3 4,
-.K 4 7 8 9 12 5,
-.J 2 5 8 9 6 7,
-.P 3 7 8 13 0 1 0 0,
-.K 1 3 9 14 15 14,
-.P 3 6 10 13 0 0 1 0,
-.K 3 8 11 13 14 9,
-.T 6 11 13 14 15,
-.J 2 7 10 12 3 9,
-.F 4 5 7 8 9 15,
-.F 4 5 9 13 14 15,
-.T 0 1 2 5 10,
-.K 5 7 10 11 13 9,
-.P 0 1 3 9 1 1 0 1,
-.K 5 7 8 10 12 9,
-.P 0 4 8 9 0 1 0 1,
-.P 2 5 7 8 1 1 0 1,
-.P 2 5 8 10 0 0 1 0,
-.P 5 7 8 9 1 1 0 1,
-.P 5 6 11 12 0 0 1 0,
-.T 1 5 7 11 12,
-.K 2 4 9 13 14 9,
-.P 2 10 11 13 0 0 1 0,
-.J 2 7 8 9 3 4,
-.K 5 9 12 13 14 9,
-.K 0 4 5 7 8 5,
-.J 2 5 10 11 4 7,
-.P 6 8 9 13 0 1 0 0,
-.P 6 7 11 13 0 0 1 0,
-.T 6 8 9 14 15,
-.P 3 5 11 13 0 1 0 0,
-.P 8 11 12 13 1 0 1 1,
-.J 3 6 12 13 5 8,
-.K 4 9 12 13 14 7]
-
-def cr11 : List (Code) := [
-.P 0 1 4 7 1 0 1 1,
-.P 0 1 5 7 1 0 1 1,
-.P 7 8 9 15 1 0 1 1,
-.P 1 4 5 6 0 1 1 0,
-.P 9 10 13 14 1 0 1 0,
-.P 1 2 4 7 1 0 0 1,
-.P 3 4 9 11 1 0 0 1,
-.J 6 11 12 15 8 9,
-.P 1 2 5 6 0 1 0 1,
-.T 10 12 13 14 15,
-.T 3 11 12 13 14,
-.P 9 12 13 15 1 0 1 1,
-.J 3 6 10 11 5 9,
-.P 8 13 14 15 0 1 0 0,
-.T 3 12 13 14 15,
-.K 1 2 5 8 9 4,
-.P 11 12 13 14 0 1 1 0,
-.P 5 6 11 13 0 1 0 0,
-.P 1 2 6 7 1 0 1 1,
-.J 2 5 6 11 4 7,
-.T 0 1 3 4 5,
-.J 2 10 11 12 4 9,
-.K 2 7 11 12 13 9,
-.P 7 8 11 13 0 0 1 0,
-.P 1 2 5 12 0 0 1 0,
-.P 6 10 11 13 0 0 1 0,
-.J 2 7 10 11 5 8,
-.K 3 4 9 12 13 11,
-.P 1 4 5 7 1 0 1 1,
-.P 3 5 7 11 0 0 1 0,
-.J 2 6 10 11 4 9,
-.P 5 7 8 9 1 0 0 1,
-.P 4 9 11 13 1 1 0 1,
-.K 1 2 3 4 14 3,
-.P 7 8 10 14 1 0 1 1,
-.P 1 2 3 6 0 1 0 0,
-.J 2 6 10 11 5 9,
-.P 2 5 11 13 0 1 0 0,
-.P 1 2 6 12 0 0 1 0,
-.K 0 3 4 9 14 4,
-.P 2 7 11 13 0 1 1 0,
-.K 3 8 10 11 12 9,
-.J 3 7 12 13 7 8,
-.P 7 8 9 11 1 1 0 1,
-.P 2 4 9 12 1 1 0 1,
-.T 2 3 5 6 12,
-.P 0 1 4 9 1 0 1 1,
-.T 6 7 8 10 12,
-.P 1 4 9 14 1 1 0 1,
-.K 3 5 8 13 14 4,
-.K 0 1 2 4 14 1,
-.T 2 6 10 13 14,
-.P 10 13 14 15 0 1 1 0,
-.T 3 6 7 8 10,
-.T 3 5 6 10 11,
-.K 4 7 8 9 12 7,
-.P 0 5 7 8 0 1 0 1,
-.P 2 3 10 11 0 1 0 0,
-.P 1 2 4 9 1 0 0 1,
-.P 3 4 9 11 1 0 1 1,
-.P 1 2 10 12 0 0 1 0,
-.J 3 6 10 12 4 8,
-.P 6 8 11 12 0 0 1 0,
-.T 1 2 7 10 12]
-
-def cr12 : List (Code) := [
-.J 3 7 10 11 5 9,
-.P 4 9 11 12 1 0 1 1,
-.P 3 5 7 8 1 0 0 1,
-.P 3 6 10 11 0 1 1 0,
-.P 1 2 9 13 1 1 0 1,
-.P 7 11 13 14 0 0 1 0,
-.P 1 3 4 9 1 0 1 1,
-.P 1 2 7 10 0 0 1 0,
-.P 5 6 10 13 0 1 0 0,
-.P 1 3 6 10 0 1 0 0,
-.P 6 11 13 14 0 1 1 0,
-.P 1 3 7 10 0 1 0 0,
-.T 5 6 11 13 14,
-.J 1 2 6 11 3 8,
-.P 2 3 6 12 0 1 1 0,
-.P 2 4 9 13 1 0 1 1,
-.P 8 9 13 15 0 0 1 0,
-.P 2 5 6 10 0 1 0 0,
-.P 2 5 7 9 0 1 0 1,
-.J 2 6 11 13 4 8,
-.P 1 2 6 12 0 1 1 0,
-.J 2 3 6 11 4 8,
-.P 3 4 9 14 1 0 0 1,
-.P 1 2 7 10 0 1 0 0,
-.P 4 9 12 13 1 0 0 1,
-.T 5 11 13 14 15,
-.K 4 7 8 9 15 8,
-.K 3 7 11 13 14 9,
-.K 3 5 7 8 9 7,
-.F 3 4 9 12 13 14,
-.P 0 2 3 7 0 1 1 0,
-.F 4 5 7 8 9 12,
-.P 0 1 3 8 1 0 0 1,
-.P 0 4 9 13 1 0 0 1,
-.F 4 5 7 8 9 14,
-.K 5 7 8 11 12 9,
-.K 2 4 9 14 15 4,
-.J 3 6 11 12 5 9,
-.P 6 12 13 14 0 1 1 0,
-.P 0 1 3 5 0 1 1 0,
-.T 0 1 3 7 10,
-.P 2 3 4 9 1 0 0 1,
-.P 3 7 8 10 0 0 1 0,
-.J 6 10 11 14 8 9,
-.K 4 7 10 12 13 9,
-.P 1 4 9 13 1 1 0 1,
-.P 3 10 11 13 0 0 1 0,
-.P 7 8 9 14 1 0 1 1,
-.P 2 3 5 11 0 1 1 0,
-.K 0 2 4 14 15 1,
-.T 0 1 2 5 11,
-.F 2 4 9 13 14 15,
-.P 1 2 5 7 1 0 1 1,
-.K 5 7 8 9 13 8,
-.P 0 1 3 7 1 1 0 1,
-.K 1 3 4 14 15 14,
-.P 0 1 3 5 0 0 1 0,
-.P 9 10 13 15 1 0 1 1,
-.T 0 2 3 6 11,
-.K 0 1 3 4 14 4,
-.J 0 1 3 7 2 5,
-.K 5 7 8 10 14 8,
-.T 0 1 2 4 5,
-.P 1 3 6 11 0 1 0 0]
-
-def cr13 : List (Code) := [
-.K 4 8 10 11 12 9,
-.P 4 5 7 10 1 0 0 1,
-.P 5 10 11 12 0 0 1 0,
-.K 1 2 4 14 15 14,
-.F 1 3 5 7 8 9,
-.T 3 5 7 11 12,
-.K 5 8 10 11 12 9,
-.J 3 10 11 13 4 8,
-.P 0 1 3 11 0 0 1 0,
-.P 0 3 4 9 1 0 0 1,
-.K 5 7 8 9 15 7,
-.J 3 10 11 12 5 9,
-.K 0 1 2 6 7 5,
-.F 4 5 7 8 10 14,
-.K 2 4 7 11 13 9,
-.K 1 5 7 8 9 8,
-.P 0 3 6 12 0 1 0 0,
-.P 4 5 8 13 1 0 1 1,
-.P 1 5 11 12 0 0 1 0,
-.P 3 4 9 15 1 1 0 1,
-.P 10 11 13 14 0 0 1 0,
-.J 2 3 11 12 7 8,
-.P 0 1 5 10 0 0 1 0,
-.J 1 7 12 13 3 7,
-.P 2 3 7 8 0 1 0 0,
-.P 7 8 9 10 1 1 0 1,
-.P 8 9 12 13 0 0 1 0,
-.P 5 10 11 13 0 1 0 0,
-.P 4 9 13 14 1 0 0 1,
-.P 2 5 10 12 0 0 1 0,
-.F 0 2 4 7 8 9,
-.K 4 7 8 10 13 10,
-.P 3 4 9 14 1 0 1 1,
-.P 2 5 10 11 0 1 0 1,
-.P 2 3 5 6 0 1 1 0,
-.P 0 4 9 12 1 1 0 1,
-.K 4 9 13 14 15 11,
-.P 10 12 13 14 0 0 1 0,
-.F 4 5 7 8 9 13,
-.K 4 5 7 8 9 5,
-.K 1 2 9 13 14 13,
-.K 1 2 9 14 15 2,
-.K 3 4 7 11 13 9,
-.P 2 5 7 10 0 0 1 0,
-.K 8 12 13 14 15 9,
-.K 4 5 9 11 12 5,
-.P 3 10 13 14 0 1 0 0,
-.K 2 3 9 12 13 9,
-.K 5 9 12 13 14 12,
-.T 0 1 5 6 11,
-.P 0 3 4 7 1 1 0 1,
-.P 0 3 7 10 0 1 0 0,
-.P 0 3 4 9 1 0 1 1,
-.P 0 1 3 7 0 1 0 0,
-.P 1 2 5 7 1 0 0 1,
-.F 0 1 2 4 9 15,
-.K 0 1 2 9 15 2,
-.P 7 8 10 12 0 0 1 0,
-.P 0 2 4 9 1 0 1 1,
-.T 6 8 12 13 14,
-.K 3 5 7 8 9 4,
-.K 2 5 7 8 9 3,
-.K 1 2 3 6 7 5,
-.P 5 7 11 13 1 0 1 1]
-
-def cr14 : List (Code) := [
-.F 4 9 10 12 13 14,
-.T 1 2 5 7 10,
-.J 1 3 6 10 4 7,
-.P 1 5 7 13 0 1 0 0,
-.P 6 7 10 11 0 0 1 0,
-.J 2 6 11 13 5 8,
-.P 4 8 9 11 1 0 1 0,
-.T 0 2 3 7 10,
-.P 4 9 10 11 1 0 0 1,
-.P 3 5 6 12 0 0 1 0,
-.T 1 2 7 10 11,
-.T 0 1 2 3 11,
-.J 3 5 6 10 4 8,
-.P 2 3 10 12 0 1 0 0,
-.P 6 7 8 10 0 1 0 0,
-.P 6 8 13 15 0 0 1 0,
-.K 0 1 9 14 15 14,
-.P 0 1 3 8 1 0 1 1,
-.J 3 5 6 8 6 7,
-.J 2 5 6 10 3 7,
-.K 8 10 13 14 15 9,
-.P 3 5 6 12 0 1 0 0,
-.K 4 8 13 14 15 9,
-.P 5 13 14 15 0 1 1 0,
-.J 2 10 11 13 5 9,
-.P 1 2 10 11 0 1 0 0,
-.P 2 4 9 14 1 0 0 1,
-.P 2 9 14 15 1 1 0 1,
-.T 6 7 10 11 13,
-.P 0 7 8 9 1 0 1 1,
-.K 3 4 9 13 15 14,
-.P 1 2 3 11 0 0 1 0,
-.T 1 2 3 5 12,
-.K 3 5 8 12 13 4,
-.P 5 6 10 11 0 1 0 1,
-.P 2 9 14 15 1 0 0 1,
-.P 3 4 9 13 1 0 1 1,
-.K 5 7 10 12 13 8,
-.K 1 2 3 4 8 3,
-.J 6 10 12 13 8 9,
-.P 6 10 11 12 0 1 1 0,
-.J 2 10 11 13 3 9,
-.P 1 3 5 7 1 0 0 1,
-.T 5 11 12 13 14,
-.J 3 6 10 11 6 7,
-.P 1 5 7 8 1 0 1 1,
-.P 1 2 5 8 0 1 0 0,
-.P 5 6 10 11 1 0 1 0,
-.P 2 3 5 8 0 1 0 0,
-.T 2 3 6 11 12,
-.J 0 1 2 12 2 7,
-.K 5 9 13 14 15 13,
-.J 3 6 11 13 7 8,
-.P 1 2 6 12 0 1 0 0,
-.P 5 6 10 11 0 1 0 0,
-.T 6 7 8 10 11,
-.K 4 7 8 9 11 8,
-.P 0 1 3 4 0 1 0 0,
-.T 1 2 6 10 12,
-.J 1 3 10 11 5 8,
-.P 4 9 14 15 1 0 0 1,
-.K 0 1 2 3 4 3,
-.J 2 6 11 13 5 7,
-.P 3 9 14 15 1 1 0 1]
-
-def cr15 : List (Code) := [
-.P 7 8 11 12 0 1 0 0,
-.J 3 6 10 12 5 9,
-.T 2 3 6 10 11,
-.P 6 7 9 13 0 1 0 1,
-.K 4 5 11 13 14 9,
-.P 3 6 11 12 0 0 1 0,
-.P 2 3 5 7 1 0 1 1,
-.P 4 8 9 14 1 0 1 0,
-.P 2 5 6 11 0 1 1 0,
-.K 5 7 8 9 11 8,
-.K 4 5 8 12 13 9,
-.P 5 13 14 15 0 0 1 0,
-.K 5 7 8 9 13 7,
-.P 1 3 7 8 0 1 1 0,
-.K 4 5 7 8 13 9,
-.P 6 11 13 15 0 1 0 0,
-.T 2 5 10 11 12,
-.K 0 1 3 8 9 4,
-.P 5 6 13 14 0 0 1 0,
-.P 2 3 10 11 0 1 1 0,
-.J 2 6 11 12 3 8,
-.P 2 3 5 6 0 1 0 0,
-.K 4 5 10 11 12 9,
-.P 3 5 6 11 0 1 1 0,
-.T 0 1 3 5 6,
-.P 2 10 11 13 0 1 0 0,
-.K 5 8 11 13 14 13,
-.P 1 2 6 10 0 1 1 0,
-.T 3 5 10 11 12,
-.T 2 6 11 13 14,
-.P 0 1 4 9 1 1 0 1,
-.P 4 9 13 15 1 1 0 1,
-.P 1 2 5 12 0 1 1 0,
-.P 7 10 11 13 0 1 1 0,
-.J 3 8 11 13 7 8,
-.P 1 5 7 11 0 0 1 0,
-.P 2 3 5 11 0 1 0 0,
-.P 0 2 5 12 0 1 0 0,
-.P 4 5 7 10 1 0 1 1,
-.P 3 5 6 11 0 0 1 0,
-.P 0 1 2 3 0 1 1 0,
-.P 6 8 9 15 0 0 1 0,
-.K 4 8 10 12 13 9,
-.P 2 3 5 9 1 0 0 1,
-.P 1 3 7 8 0 0 1 0,
-.T 3 6 11 12 13,
-.F 0 4 9 11 12 13,
-.P 6 7 10 12 0 0 1 0,
-.P 1 2 5 7 0 0 1 0,
-.P 4 7 11 13 0 0 1 0,
-.P 10 13 14 15 1 1 0 1,
-.P 7 10 11 13 0 0 1 0,
-.P 2 7 11 13 0 0 1 0,
-.T 1 2 3 6 10,
-.J 2 3 10 11 4 9,
-.K 4 5 7 8 13 7,
-.P 3 6 11 13 0 1 0 0,
-.P 2 3 9 13 0 1 0 1,
-.T 1 2 5 6 10,
-.P 6 7 8 9 1 1 0 1,
-.J 2 7 10 11 5 9,
-.P 2 3 4 13 1 0 0 1,
-.P 4 9 12 13 1 0 1 1,
-.P 0 1 2 3 0 0 1 0]
-
-def cr16 : List (Code) := [
-.J 3 6 12 13 4 9,
-.P 3 5 10 12 0 0 1 0,
-.K 0 4 9 13 15 13,
-.P 6 8 9 13 0 0 1 0,
-.P 2 4 9 11 1 1 0 1,
-.P 7 10 11 13 1 0 0 1,
-.P 5 9 13 14 1 1 0 1,
-.P 7 10 11 12 0 1 0 0,
-.P 1 4 9 13 1 0 0 1,
-.P 1 2 3 10 0 1 0 0,
-.F 2 3 4 9 14 15,
-.K 0 4 9 14 15 3,
-.P 5 7 8 10 1 0 1 0,
-.P 2 3 4 5 0 1 0 0,
-.T 6 8 9 13 14,
-.P 10 11 13 14 0 1 0 0,
-.P 1 2 3 4 1 0 1 1,
-.P 2 5 6 7 1 0 1 1,
-.F 3 4 9 11 12 13,
-.K 4 5 7 8 10 7,
-.P 3 4 9 12 1 1 0 1,
-.T 1 3 7 8 12,
-.P 3 4 5 6 0 1 1 0,
-.J 3 6 11 13 4 9,
-.P 6 10 13 15 0 1 0 0,
-.P 6 10 11 13 0 1 0 0,
-.P 3 11 12 13 0 0 1 0,
-.F 2 4 9 12 13 14,
-.F 3 4 5 7 8 9,
-.P 1 3 8 11 0 0 1 0,
-.P 2 3 6 10 0 1 1 0,
-.P 5 6 10 12 0 0 1 0,
-.J 3 6 10 11 4 5,
-.K 1 4 9 14 15 9,
-.T 0 1 2 3 12,
-.K 0 1 2 4 8 1,
-.P 5 9 11 12 1 1 0 1,
-.J 1 2 6 7 3 5,
-.T 2 5 10 11 13,
-.K 2 4 9 11 12 11,
-.K 1 2 3 9 15 9,
-.K 1 2 4 8 9 8,
-.P 4 8 9 13 1 0 1 0,
-.P 3 7 8 9 1 1 0 1,
-.K 1 2 3 9 15 3,
-.T 6 8 9 10 13,
-.K 5 7 8 9 14 9,
-.K 5 7 11 13 14 13,
-.P 2 3 7 10 0 0 1 0,
-.P 3 5 7 10 0 1 1 0,
-.K 3 4 5 7 8 4,
-.K 0 2 4 7 8 7,
-.J 3 6 10 13 5 9,
-.P 0 1 2 7 1 1 0 1,
-.P 2 5 7 10 0 1 0 0,
-.P 1 3 5 10 0 1 0 0,
-.J 1 2 3 10 5 7,
-.P 4 9 10 11 1 1 0 1,
-.P 5 9 13 14 1 0 1 1,
-.P 2 4 7 11 0 0 1 0,
-.K 1 2 4 9 15 2,
-.P 8 10 11 12 0 0 1 0,
-.P 1 2 3 10 0 1 1 0,
-.T 2 3 4 5 6]
-
-def cr17 : List (Code) := [
-.P 7 8 12 13 1 0 1 1,
-.P 2 5 6 11 0 1 0 0,
-.T 6 8 10 12 13,
-.T 2 3 5 8 10,
-.P 7 8 10 11 0 0 1 0,
-.J 4 5 6 11 6 10,
-.J 2 3 10 11 5 7,
-.P 5 10 13 14 0 1 0 0,
-.P 1 10 11 12 0 1 1 0,
-.K 5 7 8 9 11 7,
-.J 0 2 3 5 1 4,
-.K 5 7 10 13 14 10,
-.P 1 2 3 11 0 1 0 0,
-.P 1 4 5 6 0 1 0 0,
-.K 1 2 7 8 9 4,
-.P 12 13 14 15 0 0 1 0,
-.J 1 2 6 11 4 7,
-.F 1 4 9 11 12 13,
-.K 0 1 4 9 14 1,
-.P 1 2 3 5 1 0 1 0,
-.J 2 6 10 12 3 8,
-.P 8 9 13 14 0 0 1 0,
-.P 7 10 11 12 0 0 1 0,
-.P 6 8 9 13 0 1 1 0,
-.P 5 8 9 12 1 0 1 0,
-.K 2 4 9 13 14 12,
-.K 0 1 3 4 15 4,
-.P 3 6 10 11 0 0 1 0,
-.P 2 5 7 12 0 1 0 0,
-.J 2 3 6 10 4 7,
-.J 2 7 10 11 4 8,
-.K 5 7 8 9 10 9,
-.P 0 1 2 5 0 1 0 0,
-.T 3 6 7 8 12,
-.K 1 4 9 14 15 3,
-.P 6 7 9 12 0 1 0 0,
-.P 7 8 11 13 1 0 1 1,
-.P 7 10 12 13 1 0 1 1,
-.J 2 7 10 11 3 9,
-.P 5 7 10 11 0 0 1 0,
-.P 1 2 5 6 0 0 1 0,
-.J 2 6 10 12 4 9,
-.P 4 9 13 14 1 1 0 1,
-.P 2 10 13 14 0 1 0 0,
-.K 1 4 5 7 8 4,
-.T 3 5 6 11 12,
-.P 1 2 4 7 1 1 0 1,
-.P 1 3 5 6 0 0 1 0,
-.P 2 4 5 7 1 0 0 1,
-.T 6 7 8 12 13,
-.J 2 7 10 13 3 9,
-.P 0 1 2 12 0 0 1 0,
-.J 2 3 6 11 5 9,
-.P 3 5 7 8 0 1 0 1,
-.P 0 1 5 12 0 0 1 0,
-.P 3 11 12 13 0 1 1 0,
-.K 0 1 5 7 8 1,
-.J 3 5 6 11 4 8,
-.K 5 7 8 9 12 9,
-.P 3 13 14 15 0 1 0 0,
-.P 6 8 11 13 0 0 1 0,
-.J 2 5 7 9 6 7,
-.T 6 7 11 13 14,
-.P 3 5 8 10 0 0 1 0]
-
-def cr18 : List (Code) := [
-.P 1 2 10 12 0 1 0 0,
-.P 1 2 4 5 0 1 0 0,
-.P 4 5 7 13 1 0 1 1,
-.J 0 3 6 7 1 2,
-.K 4 5 11 12 13 9,
-.F 4 5 7 11 13 14,
-.F 2 3 5 7 8 9,
-.P 0 1 2 4 0 1 0 0,
-.P 0 1 4 9 1 0 0 1,
-.P 0 1 3 7 0 1 1 0,
-.P 1 2 3 5 1 0 1 1,
-.K 4 5 7 8 11 9,
-.P 0 1 4 7 1 1 0 1,
-.K 1 4 9 12 14 12,
-.P 4 9 11 12 1 1 0 1,
-.P 1 5 7 11 0 1 0 0,
-.P 7 8 9 12 1 0 1 1,
-.J 1 3 6 11 4 9,
-.P 3 11 13 14 0 1 0 0,
-.P 12 13 14 15 0 1 0 0,
-.P 0 1 2 9 1 0 0 1,
-.P 2 4 5 6 0 1 1 0,
-.P 0 5 6 11 0 1 1 0,
-.F 2 4 9 11 12 13,
-.K 0 2 5 8 9 4,
-.P 1 5 6 13 0 0 1 0,
-.K 5 9 13 14 15 14,
-.P 4 5 7 8 1 0 1 1,
-.T 1 5 6 11 13,
-.J 1 5 6 8 6 7,
-.P 6 8 10 11 0 0 1 0,
-.J 1 2 6 10 4 7,
-.P 5 11 13 14 0 1 0 0,
-.P 2 3 5 7 1 0 0 1,
-.K 3 4 9 11 12 4,
-.J 1 2 6 10 5 7,
-.J 2 5 6 7 3 4,
-.J 3 5 11 12 4 8,
-.P 3 5 10 11 0 0 1 0,
-.P 7 8 9 13 1 1 0 1,
-.P 1 2 6 11 0 1 1 0,
-.K 4 7 8 9 12 9,
-.K 4 7 8 13 14 5,
-.P 5 6 13 14 0 1 0 0,
-.P 1 2 5 7 0 1 1 0,
-.F 0 4 5 7 8 9,
-.P 5 7 11 13 1 1 0 1,
-.K 2 5 8 13 14 9,
-.J 3 8 12 13 7 8,
-.F 0 1 2 4 8 9,
-.P 8 10 11 13 1 0 1 0,
-.J 6 10 11 13 8 9,
-.T 2 6 10 12 13,
-.P 0 1 2 9 1 1 0 1,
-.P 6 7 13 15 0 1 0 0,
-.P 7 8 13 14 1 0 1 1,
-.P 2 7 10 12 0 1 1 0,
-.T 5 6 10 12 13,
-.P 6 12 13 14 0 1 0 0,
-.P 6 11 12 13 0 1 1 0,
-.P 5 10 11 12 0 1 0 0,
-.J 1 5 6 11 2 3,
-.J 2 5 8 9 3 4,
-.P 5 8 10 11 1 0 0 1]
-
-def cr19 : List (Code) := [
-.K 0 1 2 4 8 2,
-.K 4 5 7 10 11 9,
-.P 1 2 5 6 0 1 0 0,
-.P 1 2 3 8 1 1 0 1,
-.F 0 1 2 7 8 9,
-.F 0 1 2 4 14 15,
-.P 1 2 3 4 0 0 1 0,
-.P 1 2 6 11 0 0 1 0,
-.J 1 3 10 11 5 7,
-.P 1 2 9 14 1 0 1 1,
-.K 1 4 9 12 13 12,
-.K 0 3 4 7 8 4,
-.K 1 5 7 8 9 2,
-.P 6 10 12 13 0 0 1 0,
-.P 6 7 8 10 0 1 1 0,
-.F 4 5 7 8 13 14,
-.K 1 2 9 14 15 9,
-.K 4 8 10 11 13 9,
-.K 0 4 9 12 13 12,
-.P 3 10 13 14 0 1 1 0,
-.K 5 7 8 10 14 7,
-.P 1 5 7 10 0 0 1 0,
-.P 3 12 13 14 0 1 1 0,
-.T 0 1 2 6 12,
-.P 3 4 9 12 1 0 0 1,
-.P 2 6 13 14 0 1 1 0,
-.P 2 3 9 15 1 0 0 1,
-.P 8 11 13 14 0 0 1 0,
-.K 1 2 3 4 15 3,
-.P 2 6 10 12 0 1 1 0,
-.J 1 5 7 8 2 3,
-.P 2 10 11 13 0 1 1 0,
-.T 2 4 7 11 12,
-.T 2 5 6 11 12,
-.K 0 1 2 9 14 2,
-.P 3 4 9 15 1 0 0 1,
-.J 2 7 8 9 6 7,
-.F 0 1 3 7 8 9,
-.P 1 5 6 10 0 0 1 0,
-.K 4 7 10 13 14 7,
-.P 5 7 8 13 1 0 1 1,
-.K 4 8 11 13 14 9,
-.P 5 7 8 10 1 0 0 1,
-.J 3 6 11 12 8 9,
-.P 3 4 5 6 0 1 0 0,
-.P 3 9 13 14 1 0 1 1,
-.P 5 11 12 13 0 0 1 0,
-.P 5 8 10 12 1 1 0 1,
-.K 0 1 3 4 14 3,
-.J 1 2 6 11 5 8,
-.P 7 10 11 13 1 0 1 1,
-.P 6 11 13 14 0 0 1 0,
-.P 1 4 9 12 1 0 1 1,
-.P 4 9 13 14 1 0 1 1,
-.P 2 4 5 6 0 0 1 0,
-.P 5 6 11 13 0 0 1 0,
-.T 2 3 10 11 13,
-.K 2 3 11 12 13 9,
-.P 2 3 7 8 1 0 1 1,
-.P 1 2 10 11 0 1 1 0,
-.K 4 5 7 12 13 9,
-.K 0 1 2 3 9 4,
-.P 3 13 14 15 0 1 1 0,
-.T 1 3 5 8 10]
-
-def cr20 : List (Code) := [
-.P 0 1 3 10 0 1 0 0,
-.K 4 9 10 11 12 10,
-.K 2 5 7 8 9 7,
-.P 0 1 2 4 1 0 0 1,
-.T 0 2 3 6 12,
-.P 2 4 9 12 1 0 1 1,
-.P 3 13 14 15 0 0 1 0,
-.J 3 5 12 13 4 7,
-.P 1 5 7 13 0 0 1 0,
-.P 1 5 11 13 0 0 1 0,
-.P 1 3 6 12 0 0 1 0,
-.J 1 2 6 10 5 8,
-.P 2 3 7 10 0 1 1 0,
-.J 2 7 11 12 5 9,
-.P 11 13 14 15 0 1 1 0,
-.F 0 1 4 7 8 9,
-.P 3 6 11 12 0 1 1 0,
-.J 3 5 6 11 4 7,
-.P 11 12 13 14 0 0 1 0,
-.P 6 11 13 14 0 1 0 0,
-.T 5 12 13 14 15,
-.P 3 10 13 14 0 0 1 0,
-.P 2 4 9 15 1 0 0 1,
-.J 3 6 11 12 5 8,
-.J 0 3 6 7 1 5,
-.T 6 8 9 13 15,
-.T 1 2 5 8 10,
-.P 1 2 4 14 1 1 0 1,
-.T 6 7 10 11 12,
-.P 11 13 14 15 0 1 0 0,
-.P 3 4 9 12 1 0 1 1,
-.P 7 11 13 14 0 1 1 0,
-.U 3,
-.P 11 12 13 14 1 0 1 0,
-.P 4 9 14 15 1 1 0 1,
-.K 1 5 7 8 9 3,
-.K 5 8 11 13 14 11,
-.P 0 6 10 11 0 0 1 0,
-.P 2 3 4 7 1 0 1 1,
-.P 1 2 7 11 0 1 1 0,
-.K 4 9 13 14 15 5,
-.P 7 8 10 14 1 0 0 1,
-.P 0 1 4 5 0 1 0 0,
-.P 8 10 11 12 1 0 1 0,
-.P 1 5 7 13 0 1 1 0,
-.P 0 1 2 5 1 0 1 1,
-.K 4 7 8 9 11 5,
-.P 1 3 5 7 0 0 1 0,
-.P 3 6 13 14 0 1 0 0,
-.P 0 1 7 10 0 0 1 0,
-.P 2 5 10 11 0 0 1 0,
-.K 8 11 12 13 14 9,
-.P 0 2 4 9 1 0 0 1,
-.P 1 2 7 8 0 1 1 0,
-.P 1 5 11 12 0 1 1 0,
-.J 2 6 11 12 7 8,
-.P 1 2 5 10 0 0 1 0,
-.P 2 7 8 10 0 1 0 0,
-.P 5 8 10 12 1 0 1 1,
-.P 1 2 7 12 0 0 1 0,
-.J 0 1 3 5 2 4,
-.P 2 5 7 12 0 0 1 0,
-.F 0 1 2 9 14 15,
-.P 3 11 14 15 0 1 0 0]
-
-def cr21 : List (Code) := [
-.J 1 3 5 9 2 4,
-.K 1 2 4 14 15 4,
-.K 1 2 5 7 8 2,
-.K 3 5 8 12 13 9,
-.P 1 5 7 11 0 1 1 0,
-.P 7 13 14 15 0 1 0 0,
-.P 1 3 5 7 0 1 0 0,
-.J 6 11 12 14 8 9,
-.K 4 7 10 11 13 9,
-.J 2 6 11 12 5 8,
-.P 0 2 3 6 0 1 0 0,
-.P 8 10 12 13 0 0 1 0,
-.P 0 4 9 13 1 1 0 1,
-.K 0 3 5 8 9 4,
-.K 5 9 13 14 15 9,
-.J 2 3 11 12 5 7,
-.P 2 3 5 11 0 0 1 0,
-.P 3 5 7 10 0 0 1 0,
-.P 0 1 6 12 0 0 1 0,
-.J 2 6 11 13 3 8,
-.K 0 1 2 4 14 4,
-.J 6 11 12 13 8 9,
-.P 1 4 9 14 1 0 0 1,
-.P 1 2 10 11 0 0 1 0,
-.P 1 2 5 11 0 1 1 0,
-.K 0 1 5 8 9 4,
-.F 1 3 4 7 8 9,
-.T 6 10 11 13 14,
-.F 3 4 9 13 14 15,
-.P 6 8 9 11 0 0 1 0,
-.T 6 7 11 12 13,
-.K 2 3 7 8 9 4,
-.K 2 5 8 13 14 4,
-.J 1 8 12 13 3 7,
-.F 1 2 3 4 8 9,
-.P 0 1 2 5 1 0 0 1,
-.P 1 2 5 7 0 1 0 0,
-.K 5 7 8 9 12 8,
-.K 0 1 4 9 15 1,
-.P 5 10 11 12 0 1 1 0,
-.P 1 5 7 8 1 1 0 1,
-.K 5 7 8 9 14 7,
-.P 9 11 13 14 1 0 1 1,
-.P 2 4 7 13 0 1 0 0,
-.P 6 8 13 14 0 0 1 0,
-.T 11 12 13 14 15,
-.P 11 12 13 14 0 1 0 0,
-.P 2 4 9 13 0 1 0 1,
-.P 0 1 2 6 0 1 1 0,
-.P 5 7 11 13 1 0 0 1,
-.P 0 1 4 9 0 1 0 1,
-.J 3 6 10 11 5 7,
-.P 5 7 8 13 1 0 0 1,
-.K 4 5 6 10 11 9,
-.T 2 3 6 11 13,
-.P 0 2 6 11 0 1 0 0,
-.J 2 3 6 10 4 8,
-.K 2 5 7 8 9 8,
-.K 0 1 3 4 15 3,
-.P 2 5 6 12 0 1 0 0,
-.P 7 8 9 14 1 0 0 1,
-.P 2 6 10 11 0 1 0 0,
-.P 7 12 13 14 0 0 1 0,
-.J 3 7 11 12 5 9]
-
-def cr22 : List (Code) := [
-.T 5 6 10 11 13,
-.P 2 3 6 10 0 1 0 0,
-.K 3 8 12 13 14 9,
-.P 2 5 11 12 0 0 1 0,
-.K 0 1 9 14 15 1,
-.P 0 1 7 10 0 1 0 0,
-.K 0 1 3 9 14 3,
-.P 0 2 3 7 0 1 0 0,
-.P 1 4 7 8 1 0 1 1,
-.P 7 11 13 14 0 1 0 0,
-.P 1 3 6 11 0 1 1 0,
-.P 0 1 3 7 0 0 1 0,
-.J 1 5 7 9 6 7,
-.T 2 5 7 11 13,
-.P 0 1 2 4 1 1 0 1,
-.K 0 4 5 7 8 7,
-.P 0 3 10 12 0 1 1 0,
-.J 2 10 11 13 4 9,
-.P 3 10 11 12 0 0 1 0,
-.P 0 3 6 12 0 0 1 0,
-.P 0 1 5 7 1 1 0 1,
-.P 2 3 5 12 0 0 1 0,
-.J 3 6 11 12 4 9,
-.T 5 6 10 13 14,
-.P 2 4 7 11 0 1 0 0,
-.J 2 6 11 12 4 9,
-.P 2 4 5 9 0 1 0 1,
-.K 5 8 11 13 14 8,
-.J 2 3 10 11 5 8,
-.P 3 4 5 6 0 0 1 0,
-.P 0 5 6 11 0 1 0 0,
-.P 0 2 5 10 0 1 1 0,
-.P 2 5 6 12 0 0 1 0,
-.J 1 2 6 11 3 7,
-.K 4 5 7 11 13 9,
-.K 0 2 3 9 15 1,
-.J 2 6 10 11 5 8,
-.P 6 8 10 13 0 0 1 0,
-.J 0 3 6 7 2 5,
-.P 9 11 12 13 1 0 1 0,
-.J 6 10 11 15 8 9,
-.P 1 2 4 8 1 0 1 1,
-.K 1 2 4 14 15 2,
-.K 5 7 8 9 14 8,
-.P 5 9 12 13 1 0 1 1,
-.P 2 4 9 15 1 0 1 1,
-.P 7 8 10 13 0 0 1 0,
-.J 2 3 12 13 5 7,
-.P 5 12 13 14 0 0 1 0,
-.P 2 3 7 10 0 1 0 0,
-.P 2 7 10 12 0 0 1 0,
-.T 0 1 2 3 6,
-.P 1 2 7 10 0 1 1 0,
-.P 7 10 12 13 0 1 1 0,
-.P 0 1 5 12 0 1 1 0,
-.P 7 8 9 13 1 0 0 1,
-.P 4 10 13 15 1 0 1 1,
-.T 0 1 2 6 11,
-.P 2 3 4 9 1 1 0 1,
-.P 0 2 6 11 0 0 1 0,
-.J 6 13 14 15 8 9,
-.P 0 2 4 7 1 0 0 1,
-.P 1 3 5 8 0 0 1 0,
-.K 3 7 10 11 13 9]
-
-def cr23 : List (Code) := [
-.P 4 7 8 13 1 0 1 0,
-.P 1 2 3 6 0 1 1 0,
-.P 3 6 10 12 0 1 1 0,
-.P 5 12 13 15 0 1 0 0,
-.P 2 6 13 14 0 1 0 0,
-.P 4 8 9 12 1 0 1 0,
-.P 0 1 4 7 1 0 0 1,
-.P 0 1 6 11 0 1 0 0,
-.P 7 8 9 11 1 0 0 1,
-.J 2 6 11 12 4 8,
-.K 4 7 8 9 15 9,
-.P 3 5 7 11 0 1 1 0,
-.P 6 7 8 14 0 1 0 0,
-.F 0 1 5 7 8 9,
-.K 1 2 3 6 7 3,
-.P 7 8 12 13 0 1 0 0,
-.K 3 9 13 14 15 4,
-.P 1 2 4 9 1 1 0 1,
-.T 2 5 6 10 11,
-.P 6 8 9 10 0 1 1 0,
-.F 4 9 10 13 14 15,
-.P 2 3 5 7 0 1 0 0,
-.P 7 8 11 12 0 0 1 0,
-.P 1 3 5 10 0 0 1 0,
-.P 1 3 9 14 1 0 0 1,
-.J 3 10 11 13 4 9,
-.P 0 2 3 6 0 0 1 0,
-.P 0 4 9 13 1 0 1 1,
-.P 0 2 3 12 0 0 1 0,
-.P 7 8 13 14 1 0 0 1,
-.J 2 3 12 13 7 8,
-.P 7 8 10 13 1 0 0 1,
-.K 1 2 9 14 15 14,
-.P 2 3 5 10 0 1 0 0,
-.P 0 4 5 7 1 0 0 1,
-.K 0 1 3 9 14 9,
-.P 6 8 9 12 0 0 1 0,
-.P 2 3 5 12 0 1 1 0,
-.P 7 10 12 13 0 1 0 0,
-.K 0 4 9 13 14 9,
-.P 7 11 12 13 0 0 1 0,
-.P 1 5 6 12 0 1 0 0,
-.P 2 3 4 15 1 0 0 1,
-.F 4 9 12 13 14 15,
-.P 3 5 7 8 1 0 1 1,
-.P 2 6 10 12 0 0 1 0,
-.J 3 6 11 12 7 8,
-.P 7 10 13 14 0 1 0 0,
-.J 2 5 12 13 4 7,
-.P 5 8 9 13 1 0 1 0,
-.P 1 2 4 8 1 0 0 1,
-.P 1 3 4 7 1 0 0 1,
-.P 6 8 9 12 0 1 1 0,
-.J 2 3 6 11 5 8,
-.F 4 9 11 13 14 15,
-.P 11 13 14 15 1 1 0 1,
-.P 2 7 10 12 0 1 0 0,
-.J 0 1 2 10 5 7,
-.P 1 3 9 14 1 0 1 1,
-.K 4 5 6 10 13 9,
-.K 0 1 2 4 14 2,
-.P 1 4 9 11 1 0 1 1,
-.P 0 1 7 8 1 0 1 1,
-.K 4 5 7 8 13 8]
-
-def cr24 : List (Code) := [
-.P 5 12 13 14 0 1 1 0,
-.P 6 7 9 12 0 1 0 1,
-.K 0 2 4 9 14 2,
-.P 0 1 2 5 0 0 1 0,
-.J 0 1 2 7 3 5,
-.J 3 7 10 12 5 9,
-.K 0 1 2 7 8 7,
-.K 0 4 9 14 15 4,
-.P 2 4 9 15 1 1 0 1,
-.K 0 1 3 9 15 3,
-.P 5 7 13 14 1 0 1 1,
-.K 4 7 11 12 13 9,
-.P 10 11 12 14 0 0 1 0,
-.K 3 4 9 13 15 9,
-.P 1 2 6 13 0 0 1 0,
-.P 3 6 11 13 0 0 1 0,
-.J 3 5 10 11 4 8,
-.P 3 6 10 13 0 1 0 0,
-.P 7 8 11 13 1 0 0 1,
-.J 2 6 11 12 3 9,
-.T 3 6 11 13 14,
-.P 0 4 9 11 1 0 1 1,
-.K 2 4 7 13 14 9,
-.P 5 11 14 15 0 1 0 0,
-.P 0 1 2 11 0 0 1 0,
-.J 3 6 10 11 4 8,
-.P 6 7 12 13 0 0 1 0,
-.P 5 11 12 13 0 1 1 0,
-.P 3 4 14 15 1 0 1 1,
-.K 4 5 7 8 10 9,
-.K 3 4 9 13 14 13,
-.T 1 2 3 4 5,
-.P 1 4 9 12 1 1 0 1,
-.K 0 3 4 9 14 9,
-.P 3 4 5 7 1 0 1 1,
-.F 0 1 2 3 9 15,
-.P 10 11 12 13 1 0 1 1,
-.K 1 5 7 8 9 5,
-.P 2 3 9 14 1 0 1 1,
-.J 2 3 6 10 5 7,
-.P 1 3 7 11 0 0 1 0,
-.P 2 5 8 10 0 1 0 0,
-.P 0 1 3 6 0 0 1 0,
-.J 2 5 11 13 4 7,
-.P 3 4 8 9 1 0 1 1,
-.P 0 1 2 3 1 0 0 1,
-.P 0 1 3 4 1 0 1 1,
-.K 5 7 8 10 11 9,
-.P 2 4 5 7 0 1 0 1,
-.P 7 8 12 13 1 0 1 0,
-.P 1 2 11 12 0 0 1 0,
-.P 7 8 11 12 0 1 1 0,
-.J 2 10 11 13 3 8,
-.J 3 7 8 9 6 7,
-.K 0 1 4 9 14 9,
-.P 7 10 12 13 0 0 1 0,
-.P 11 13 14 15 1 0 0 1,
-.P 0 1 5 6 0 0 1 0,
-.P 0 1 6 10 0 1 0 0,
-.P 3 5 6 12 0 1 1 0,
-.P 6 7 8 9 0 1 0 1,
-.P 3 4 7 8 1 0 1 1,
-.P 2 6 11 12 0 0 1 0,
-.T 6 8 11 12 13]
-
-def cr25 : List (Code) := [
-.J 0 2 3 7 1 5,
-.P 2 3 5 12 0 1 0 0,
-.P 1 5 6 10 0 1 1 0,
-.P 0 1 3 12 0 1 0 0,
-.P 1 2 5 11 0 1 0 0,
-.P 6 8 9 10 0 0 1 0,
-.P 6 8 9 14 0 1 0 0,
-.T 3 5 6 10 12,
-.K 2 7 11 13 14 9,
-.K 3 4 9 14 15 14,
-.P 1 3 6 10 0 1 1 0,
-.P 7 10 13 14 1 0 1 1,
-.P 1 2 8 10 0 1 1 0,
-.T 0 1 5 6 10,
-.P 0 3 4 7 1 0 1 1,
-.P 4 5 8 12 1 0 1 1,
-.P 0 3 7 10 0 1 1 0,
-.P 9 11 12 13 1 0 1 1,
-.P 2 5 7 8 0 1 0 1,
-.K 4 9 11 12 13 12,
-.P 1 5 6 11 0 1 0 0,
-.J 1 2 6 8 6 7,
-.P 2 3 5 10 0 0 1 0,
-.T 3 6 10 11 13,
-.P 1 2 9 13 1 0 0 1,
-.K 5 7 8 9 11 9,
-.T 6 12 13 14 15,
-.P 1 2 6 10 0 0 1 0,
-.J 1 3 6 7 2 5,
-.P 1 4 5 6 0 0 1 0,
-.T 1 2 3 5 11,
-.P 6 7 8 14 0 1 0 1,
-.K 4 8 12 13 14 9,
-.P 1 5 10 11 0 0 1 0,
-.P 1 2 8 10 0 1 0 0,
-.K 4 5 7 11 12 9,
-.F 1 2 5 7 8 9,
-.K 3 7 11 12 13 9,
-.J 1 2 6 10 4 9,
-.K 1 2 3 4 8 2,
-.F 1 3 4 9 14 15,
-.P 5 13 14 15 0 1 0 0,
-.P 1 3 7 8 0 1 0 0,
-.T 6 8 13 14 15,
-.J 2 5 6 10 4 8,
-.P 2 5 7 11 0 1 1 0,
-.P 7 8 9 14 1 1 0 1,
-.K 0 1 2 7 8 2,
-.T 1 5 6 10 11,
-.P 3 5 7 13 0 0 1 0,
-.F 0 1 2 3 4 15,
-.J 2 8 11 12 7 8,
-.J 2 3 6 10 5 8,
-.P 2 6 11 13 0 0 1 0,
-.P 2 6 10 11 1 0 1 0,
-.K 0 4 9 13 14 13,
-.T 2 6 11 12 13,
-.P 2 4 11 12 0 1 0 0,
-.K 0 4 9 14 15 9,
-.P 1 3 7 11 0 1 1 0,
-.P 2 4 13 14 1 0 1 1,
-.P 1 5 6 12 0 0 1 0,
-.P 2 3 6 7 1 0 1 1,
-.P 0 2 3 12 0 1 1 0]
-
-def cr26 : List (Code) := [
-.K 2 4 9 11 12 4,
-.P 1 3 7 8 1 0 1 1,
-.J 2 10 11 12 5 9,
-.T 1 2 3 6 12,
-.P 1 2 10 13 0 0 1 0,
-.P 4 5 7 10 1 0 1 0,
-.P 0 1 2 4 0 0 1 0,
-.T 6 10 13 14 15,
-.P 2 3 4 15 1 1 0 1,
-.P 1 2 7 11 0 1 0 0,
-.P 2 3 5 10 0 1 1 0,
-.P 0 4 5 6 0 1 0 0,
-.T 5 10 11 12 13,
-.K 4 5 8 10 11 9,
-.P 12 13 14 15 0 1 1 0,
-.K 3 4 9 13 14 9,
-.K 5 7 8 11 13 9,
-.P 3 6 10 12 0 1 0 0,
-.T 5 6 10 11 12,
-.T 6 8 9 10 11,
-.P 0 2 3 7 0 0 1 0,
-.K 4 5 6 11 12 9,
-.P 2 5 7 10 0 1 1 0,
-.J 3 6 10 12 5 8,
-.K 5 9 12 13 14 13,
-.K 2 3 7 12 13 9,
-.P 0 1 3 9 1 0 0 1,
-.T 0 1 3 6 12,
-.P 5 8 11 13 1 0 1 1,
-.P 0 1 3 6 0 1 0 0,
-.P 3 6 7 8 0 1 0 0,
-.J 2 5 6 10 3 8,
-.P 3 5 7 10 0 1 0 0,
-.K 5 8 10 12 13 10,
-.T 0 1 4 5 6,
-.P 5 6 10 12 0 1 1 0,
-.T 3 6 7 8 11,
-.K 4 7 8 9 14 9,
-.K 1 4 9 13 14 4,
-.P 5 7 10 13 1 1 0 1,
-.F 0 1 4 9 14 15,
-.P 3 4 9 13 1 0 0 1,
-.P 0 1 5 8 0 1 0 1,
-.K 0 1 3 4 14 1,
-.K 3 5 8 13 14 9,
-.P 1 3 5 7 1 0 1 1,
-.P 10 11 12 13 0 1 0 1,
-.P 6 13 14 15 0 1 0 0,
-.P 1 2 5 7 0 1 0 1,
-.P 3 12 13 14 0 0 1 0,
-.P 4 5 7 8 1 1 0 1,
-.P 2 5 7 11 0 1 0 0,
-.P 0 2 3 10 0 1 0 0,
-.P 1 5 7 12 0 0 1 0,
-.P 1 2 7 11 0 0 1 0,
-.P 0 1 2 7 0 0 1 0,
-.P 0 1 3 4 1 0 0 1,
-.P 6 8 9 10 0 1 0 0,
-.P 2 4 14 15 1 0 1 1,
-.P 12 13 14 15 1 0 0 1,
-.P 2 9 13 14 1 1 0 1,
-.P 8 10 13 15 0 1 0 0,
-.P 2 3 4 8 1 0 1 1,
-.T 2 5 7 11 12]
-
-def cr27 : List (Code) := [
-.P 2 4 9 13 1 0 0 1,
-.P 8 12 13 14 0 1 0 0,
-.P 2 4 5 6 0 1 0 0,
-.P 2 4 9 11 1 0 0 1,
-.P 1 5 6 11 0 1 1 0,
-.J 2 6 10 13 4 9,
-.P 1 3 5 7 1 1 0 1,
-.P 1 2 6 11 0 1 0 0,
-.P 6 7 9 13 0 1 0 0,
-.P 5 7 8 13 1 1 0 1,
-.P 5 9 12 13 1 0 0 1,
-.T 10 11 13 14 15,
-.P 0 1 3 10 0 1 1 0,
-.P 0 5 6 12 0 1 0 0,
-.P 6 7 8 10 0 1 0 1,
-.J 2 7 11 13 3 9,
-.J 1 6 10 11 5 7,
-.P 2 4 5 8 0 1 0 1,
-.P 1 2 4 14 1 0 1 1,
-.J 6 12 13 14 8 9,
-.P 2 5 6 12 0 1 1 0,
-.P 5 8 10 12 1 0 0 1,
-.P 6 7 8 9 1 0 0 1,
-.K 0 1 2 4 8 4,
-.P 1 2 6 10 0 1 0 0,
-.P 6 8 9 15 0 1 1 0,
-.P 1 2 9 14 1 1 0 1,
-.T 2 5 6 11 13,
-.K 0 3 4 7 8 3,
-.P 5 6 11 12 0 1 1 0,
-.P 3 6 7 10 0 0 1 0,
-.K 2 5 7 8 9 4,
-.P 1 5 7 10 0 1 1 0,
-.P 6 8 14 15 0 0 1 0,
-.P 2 6 11 12 0 1 1 0,
-.K 9 11 13 14 15 11,
-.K 4 9 12 13 14 12,
-.P 6 7 8 10 0 0 1 0,
-.K 0 2 4 7 8 2,
-.P 2 3 5 6 0 0 1 0,
-.P 2 3 4 7 1 0 0 1,
-.P 1 3 6 12 0 1 1 0,
-.P 0 1 3 4 0 0 1 0,
-.K 1 2 3 8 9 8,
-.K 0 1 4 9 15 4,
-.P 2 9 14 15 1 0 1 1,
-.P 1 3 5 6 0 1 1 0,
-.P 3 7 8 11 0 1 0 0,
-.P 0 3 10 12 0 1 0 0,
-.P 4 9 11 12 1 0 0 1,
-.P 6 8 9 12 0 1 0 0,
-.P 3 5 7 8 1 1 0 1,
-.P 6 7 10 13 0 0 1 0,
-.K 5 8 10 12 13 9,
-.J 1 2 6 11 5 7,
-.T 6 10 11 12 13,
-.P 8 9 14 15 0 0 1 0,
-.P 0 3 6 11 0 1 1 0,
-.P 5 6 10 11 0 1 1 0,
-.P 4 9 14 15 1 0 1 1,
-.P 1 2 4 14 1 0 0 1,
-.P 2 10 11 12 0 0 1 0,
-.F 0 1 2 3 8 9,
-.K 4 5 7 10 13 9]
-
-def cr28 : List (Code) := [
-.J 0 1 2 10 4 5,
-.P 9 10 11 12 1 0 1 1,
-.T 0 1 3 6 10,
-.F 4 5 8 11 13 14,
-.P 8 11 13 14 1 0 1 1,
-.J 3 5 11 12 4 7,
-.T 0 1 2 5 6,
-.K 2 4 9 13 15 13,
-.K 0 1 2 9 14 1,
-.P 7 8 13 14 0 1 1 0,
-.K 0 1 9 14 15 9,
-.K 4 5 6 11 13 9,
-.P 5 6 10 13 0 0 1 0,
-.P 2 3 5 9 1 1 0 1,
-.P 3 5 6 11 0 1 0 0,
-.K 4 9 11 12 13 10,
-.K 3 8 11 12 13 9,
-.J 3 7 10 13 5 9,
-.P 6 10 12 13 0 1 1 0,
-.P 0 1 2 8 1 1 0 1,
-.K 1 2 4 9 15 4,
-.P 1 3 5 7 0 1 1 0,
-.P 1 2 3 7 0 1 0 0,
-.T 3 11 13 14 15,
-.P 1 2 3 4 1 0 0 1,
-.K 5 8 11 12 13 9,
-.P 1 10 11 12 0 1 0 0,
-.P 8 13 14 15 0 1 1 0,
-.K 0 2 4 7 8 4,
-.P 0 1 2 11 0 1 0 0,
-.P 1 2 4 8 1 1 0 1,
-.F 1 2 3 4 9 15,
-.K 3 4 9 14 15 9,
-.P 1 2 7 13 0 0 1 0]
-
-def codeRows : List (List (Code)) := [
-cr0, cr1, cr2, cr3, cr4, cr5, cr6, cr7, cr8, cr9, cr10, cr11, cr12, cr13, cr14, cr15, cr16, cr17, cr18, cr19, cr20, cr21, cr22, cr23, cr24, cr25, cr26, cr27, cr28]
-
-def lr0 : List (List ℕ) := [
-[3350,3352,3382,3384,3448,4406,4408,4472,4984],
-[3351,3382,4406],
-[3451,6079,4414],
-[3356,3389,4412],
-[3415,5497,4408],
-[2801,3859,2768],
-[3357,3389,4412],
-[3417,5535,4414],
-[687,3859,658],
-[2811,4029,2364],
-[1199,1200,1264],
-[1199,3859,1202],
-[2225,2227,2239,2289,2291,2303,2323,2335,2367,2803,2815,2835,2847,2879,3859,3871,3903,4415],
-[3861,4441,2872],
-[1199,1201,1264],
-[2803,2834,3859],
-[139,176],
-[3355,3386,4410],
-[3356,3358,3388,3390,3550,4412,4414,4574,5086],
-[3449,6047,4414],
-[651,654,687],
-[2802,2834,3859],
-[174,177,240],
-[1711,1712,1776],
-[1711,3859,1778],
-[2225,2227,2233,2289,2291,2297,2323,2329,2361,2803,2809,2835,2841,2873,3859,3865,3897,4409],
-[2225,2227,2237,2289,2291,2301,2323,2333,2365,2803,2813,2835,2845,2877,3859,3869,3901,4413],
-[3863,4473,2872],
-[3415,5501,4412],
-[3859,4411,2842],
-[3861,4445,2844],
-[2228,2292,2805],
-[619,623,625,627,687,689,691,753,755,787,1711,1713,1715,1777,1779,1811,2803,2835,3859],
-[3859,4415,2814],
-[2225,2229,2237,2289,2293,2301,2325,2333,2397,2805,2813,2837,2845,2909,3861,3869,3933,4445],
-[687,3859,786],
-[2225,2227,2235,2289,2291,2299,2323,2331,2363,2803,2811,2835,2843,2875,3859,3867,3899,4411],
-[3859,2226],
-[1711,3859,1682],
-[1199,3859,1138],
-[3417,5531,4410],
-[687,688,753],
-[3859,4407,2838],
-[3859,4411,2810],
-[3867,2362],
-[2228,2293,2805],
-[3358,3391,4414],
-[3867,2298],
-[3313,3315,3859],
-[3354,3387,4410],
-[2804,2837,3860],
-[3354,3356,3386,3388,3516,4410,4412,4540,5052],
-[3861,2292],
-[1675,1679,1681,1683,1711,1713,1715,1777,1779,1811,2225,2227,2289,2291,2323,2803,2835,3859],
-[3348,3354,3380,3386,3418,4404,4410,4442,4954],
-[3859,4413,2876],
-[1675,1680],
-[3859,4407,2806],
-[3355,3387,4410],
-[3859,4405,2868],
-[651,656],
-[1163,1166,1198],
-[1710,1713,1776],
-[43,687,48]]
-
-def lr1 : List (List ℕ) := [
-[3859,4409,2872],
-[2234,2299,2811],
-[2231,2235,2237,2295,2299,2301,2427,2429,2493,2807,2811,2813,2939,2941,3005,3963,3965,4029,6077],
-[1131,1135,1137,1139,1199,1201,1203,1265,1267,1299,1711,1713,1715,1777,1779,1811,2803,2835,3859],
-[3863,2358],
-[2224,2289],
-[139,143,145,147,175,177,179,241,243,275,2225,2227,2289,2291,2323,2803,2835,3859],
-[3415,5499,4410],
-[2805,3927,2358],
-[687,3859,594],
-[2225,2235,2237,2289,2299,2301,2331,2333,2493,2811,2813,2843,2845,3005,3867,3869,4029,4541],
-[3861,4445,2812],
-[687,582,1136],
-[2810,2843,3867],
-[2804,2836,3861],
-[2809,3995,2362],
-[1199,3859,1266],
-[3354,3358,3386,3390,3518,4410,4414,4542,5054],
-[2768],
-[2322],
-[2290],
-[2226],
-[687,626],
-[2289,4407,2230],
-[587,1199,592],
-[3449,6045,4412],
-[3449,6043,4410],
-[617,623,625,627,655,657,659,753,755,787,1679,1681,1683,1777,1779,1811,2289],
-[3350,3383,4406],
-[1135,1777,1170],
-[583,585,593,595,617,625,627,657,659,787,1129,1137,1139,1169,1171,1299,1681,1683,1811],
-[4409,2840],
-[687,689,752],
-[4413,2812],
-[2810,2842,3867],
-[1199,1298],
-[3868,3900,4413],
-[139,240],
-[1162,1171,1202],
-[2807,3963,2362],
-[3415,5503,4414],
-[4413,2844],
-[3866,3898,4411],
-[3517,7135,4414],
-[2328,2361,4408],
-[3862,3894,4407],
-[2289,4415,2366],
-[43,47,49,51,175,177,179,241,243,275,687,689,691,753,755,787,2803,2835],
-[3349,3381,4404],
-[139,142,174],
-[3352,3385,4408],
-[1711,1712,1777],
-[3353,3385,4408],
-[3867,2330],
-[3861,2356],
-[1675,1678,1711],
-[687,690],
-[1681,1682,1811],
-[3861,4439,2870],
-[1162,1167,1198],
-[1777,1742,3314],
-[3312,3315],
-[3348,3381,4404],
-[3357,3388,4412]]
-
-def lr2 : List (List ℕ) := [
-[1198,1201,1264],
-[4407,2870],
-[2807,3961,2360],
-[587,591,593,595,687,689,691,753,755,787,1199,1201,1203,1265,1267,1299,2803,2835],
-[3869,3900,4413],
-[2228,2293,2804],
-[3863,4475,2874],
-[3348,3350,3380,3382,3414,4404,4406,4438,4950],
-[2289,4413,2364],
-[2225,2288],
-[3349,3380,4404],
-[2811,2842,3867],
-[3483,6589,4412],
-[3313,3314],
-[3359,3391,4414],
-[1199,1170],
-[3353,3384,4408],
-[1711,1713,1776],
-[2805,3931,2362],
-[3388,3390,3550,4412,4414,4574,5086],
-[3389,4412],
-[3391,4414],
-[4412,4414,4574,5086],
-[3900,4413],
-[3355,4410],
-[3386,3354,3358,3390,5054,4410,4414,4542],
-[4410,4414,4542,5054],
-[3354,3356,3358,4540,4542,4574,7134],
-[3385,4408],
-[3484,3482,7134,3516,3518,3550,6588,6590,6622],
-[3482,3516,3518,3550,6588,6590,6622,7134],
-[3380,3382,3414,4404,4406,4438,4950],
-[3381,4404],
-[3383,4406],
-[4404,4406,4438,4950],
-[3315],
-[3313],
-[2766],
-[3322,4028,3324,3516,3518,3550,7134,4030,4062],
-[2834],
-[2802],
-[2288],
-[2224],
-[2237,4413,2301,2333,2813,2845,2877,3869,3901],
-[4413],
-[3389],
-[3357],
-[4410,4540,5052],
-[3867,4411],
-[3866,4411],
-[4411],
-[3355],
-[5052],
-[3387],
-[4540,3869,3866],
-[3864,4409],
-[4409],
-[3385],
-[3353],
-[4984,4406,3448],
-[3862,3864,3320,4472,3350,3448],
-[3863,4475,3866],
-[4474,4541,6076],
-[3321]]
-
-def lr3 : List (List ℕ) := [
-[3865,4472,3862],
-[4472,3350,3862,3448],
-[4029,3962,6076],
-[3962,3318,3324,3322,6076],
-[3994,4028,3324,3322,6588],
-[3995,3865,3866],
-[4029,3994,6588],
-[3994,3324,6588,3322],
-[3518,3482,3516,6588,6590,6622,7134],
-[3519,3516,7134],
-[3450,3452,3516,6076,6078,6110,7134],
-[3860,4438,3348,3350,3862,3414],
-[3861,4443,3866],
-[3926,3961,5496],
-[3902,4415],
-[4415],
-[3391],
-[5086],
-[3359],
-[2904,2837,4441],
-[2526,2365],
-[2228,2805],
-[2361,2229,2395,2459,2907,2359,2837,2331,2843,2971,4985,4507,4443,4441,5496,5531],
-[2360,2359,4985],
-[2229,2395,5531,2459,2907,2359,2837,2331,2843,2971,4985,4507,4443,4441,5496],
-[2837,2229,2395,2459,2359,2331,2843,2971,4985,4507,4443,4441,5496,5531],
-[1238,1240,1132,1400,1752,1750,1912,3448],
-[1239,1132,1750],
-[1132,1400,1752,1750,1912,3448],
-[1238,1401,3448],
-[1132,1752,1750,1912,3448],
-[1341,1502],
-[599,582,1142],
-[889,694,2936],
-[588,1240,601],
-[651,686],
-[1144,582,601],
-[1402,891,598],
-[597,1268,590],
-[826,2363,659],
-[822,2359,659],
-[2359,5019,2361,659,4985,6043,889],
-[2804,1198,1269],
-[1208,586,601],
-[1336,2361,1171],
-[585,605,829,1171,2527,607,659,669,671,991,831,1181,1183,1341,1343,1503,2365,2367],
-[585,2365,1181,2363,659,1171],
-[5498,1366,1403],
-[1912,1750,1748,3416,3414,5496,3448],
-[1878,1913,5496],
-[1750,1748,3416,3414,5496,3448],
-[1751,1748,3414],
-[1748,3416,3448,3414,5496],
-[4029,4541,2843,3867],
-[4028,4541,3867],
-[4541,2843,3867],
-[4574,7134,4540],
-[4575,7134,4540],
-[7134,4540],
-[659,2365,2363,5055,7135],
-[1339,1171,2365,2363,5055,7135],
-[1338,1171,2363],
-[1171,2365,7135,2363,5055],
-[1400,889,596,1366,598,5496]]
-
-def lr4 : List (List ℕ) := [
-[1401,1366,5496],
-[596,1366,598,5496],
-[1203,594,587],
-[582,1140,597],
-[2875,3005,2237,2365,2235,2363,5055,7135],
-[695,2806,686],
-[1682,2358,1130,1140,2804,3927,1198],
-[1691,1683,2365,2363,5055,7135],
-[1690,1683,2363],
-[1683,2365,7135,2363,5055],
-[1780,1130,1140,2804,1710,1198],
-[1781,2804,1710],
-[599,1366,596],
-[596,1366,5496],
-[1752,1144,600,582,620,1132],
-[3861,2804],
-[1271,2806,1198],
-[4438,3860,3348,3350,3927,3414],
-[4476,3450,3350,6076,3516,4474,4540],
-[4474,6076,3350,4540],
-[827,829,1341,607,991,1339,595,5055,7135],
-[826,1339,595],
-[828,1341,595],
-[827,1341,7135,607,991,1339,595,5055],
-[1340,1339],
-[1339,595,5055,7135],
-[37,42,587],
-[36,44,1132,588,620,70,76,108,582],
-[41,95,61,93,37,159,157,479,1181,605,991,607,1503,585,2527],
-[40,37,585],
-[95,61,2527,93,37,159,157,479,1181,605,991,607,1503,585],
-[71,36,582],
-[108,36,582,620,1132],
-[109,38,620],
-[36,582,620,1132],
-[1181,95,61,93,605,991,607,1503,159,479,585,37,2527],
-[314,147,2363],
-[315,479,2495,7135,157,159,147,155,319,445,447,2363,2367,2365,2493,2527,5055],
-[147,2365,2363,5055,7135],
-[2804,596,586,1198,686],
-[1200,689,586],
-[3317,3860],
-[3860,4438,3926,3350,3414],
-[4404,3349],
-[4405,3861],
-[3350,3319],
-[4406,3351],
-[3862,4407],
-[4407,2807],
-[3926,3316,3318,3960,3448,5496,3414],
-[3317,3861],
-[3317],
-[4407],
-[3383],
-[3351],
-[3319],
-[5019,2873,2874],
-[5018],
-[2871,4985,2872],
-[2938,3005,6076],
-[1272,1270,598,78,3960,37,590],
-[1273,1270,3960],
-[1270,598,590,78,3960,37],
-[1273,1268,3928]]
-
-def lr5 : List (List ℕ) := [
-[1268,78,3928,37,596,590],
-[655,41,46],
-[4506,3864,3867],
-[6588,3005,2970],
-[3323],
-[3963,3960,6042],
-[3450,3960,6042],
-[3960,6042],
-[3325],
-[3928,5530,3994],
-[4028,3930,3418,5564,3516],
-[4029,3930,5564],
-[3930,3418,3516,5564],
-[6622,6589,7135],
-[2365,3867,6589,5055,7135],
-[2364,2363],
-[3867,6589,5055,7135],
-[3866,4540],
-[2810,3867],
-[4506,3482,6588,4540],
-[604,1181,585],
-[2841,1201,585,4507,37,4540],
-[1713,582,1132,588,1196,1708,620,1170,586,658],
-[1130,582,1132,588,1196,1708,620,586],
-[692,1204,2836,586,596,688,592,1200,1300],
-[1204,1200,596,586,2836],
-[1205,1200,2836],
-[1200,596,2836,586],
-[38,583,37],
-[1183,1695,583,1129,585,37],
-[1182,1695,1129],
-[1695,583,37,1129,585],
-[583,1271,1129,585,37,146,3963,7135],
-[598,1750,582,1132,588,620],
-[1238,599,588],
-[583,584,1129],
-[1366,1270,598,1268,596,590,3926],
-[1238,1367,3414],
-[1813,1712,2836],
-[1810,1777],
-[693,1716,618],
-[624,1712,618,2836],
-[42,172,38,618,108,1708,620,684],
-[43,618,38],
-[172,38,684,618,108,1708,620],
-[1712,1711],
-[5054],
-[1129,1170,1683],
-[79,1265,146],
-[1169,585,658],
-[4473,6591,6043],
-[3418,4442,3414,3348,4438,3450,4474,5498],
-[627,830,1853],
-[4955,5531,2361,2363,2359,2391,2395,2425,2427,2459,4951,2357,4953,4985,4987,5497,5499,2393,6043],
-[1694,2365,1683],
-[1337,1340,6589],
-[156,147,2363],
-[2360,2839,4473],
-[175,177,240],
-[3449,4984],
-[2774,2807],
-[1167,1169,1129,1135,1139,1137,1171,1265,1267,1299,1679,1681,1683,1777,1779,1811],
-[1167,1169,1163,1171,1199,1201,1203,1265,1267,1299],
-[1748,1781,1743]]
-
-def lr6 : List (List ℕ) := [
-[685,1166,584],
-[1167,1163,1198],
-[3865,2360],
-[1678,1675,1710],
-[1852,1980,1851],
-[1853,1854,2014],
-[2236,2361,6589],
-[3451,6077],
-[1679,1675,1710],
-[670,659,2365],
-[242,1169,73],
-[4030,4062,3516,3550,7134,4028,3518],
-[3861,4445,2236],
-[6077,5499,4439],
-[3417,5533],
-[2462,2361,6591],
-[990,659,2365],
-[1849,1852,6589],
-[142,175,139],
-[1679,1681,105,111,113,115,145,241,143,275,147,243,1683,1777,1779,1811],
-[1167,753,585,591,593,595,657,655,755,787,659,1169,1171,1265,1267,1299],
-[274,145,147],
-[3865,4507,2874],
-[1434,1171,2361],
-[479,115,1693,105,125,127,147,157,159,317,319,1683,1695,1853,1855,2015,2365,2367,2527],
-[4405,2804],
-[4506,3483],
-[1946,2361,1683],
-[3422,4442,3348,3518,3418,4446,4542,5566],
-[175,274],
-[2875,2236],
-[2324,2837,2229],
-[2294,3927,2805],
-[1342,1171,2365],
-[1236,1269,1231],
-[4405,2836],
-[687,754],
-[6043,5497,4439],
-[2970,2875,6588],
-[1853,1854,2015],
-[1694,2363,1683],
-[3930,4442,3348,3860,3866,3418],
-[51,115,1855,1853,61,63,39,125,127,317,319,479,627,637,831,991,639,829,2015],
-[925,2461,659,665,667,669,829,923,827,957,2361,2363,825,2459,2365,2493,5021,6589],
-[1197,1130,1710],
-[2908,4445,3861],
-[1230,1233,1264],
-[1232,1302,1239],
-[2397,2909,2237,2235,2299,2301,2293,2395,2493,2805,2811,2813,2907,2229,3005,3931,3933,4029,5565],
-[4955,4956,5565],
-[1200,1265,1199],
-[479,83,1183,73,93,95,147,157,159,317,319,1171,1181,1341,1343,1503,2365,2367,2527],
-[3420,4442,3348,3516,3418,4444,4540,5564],
-[1167,1168,1265],
-[753,651,657,687,655,691,659,755,787,689],
-[1742,1711],
-[2970,2875,2873],
-[176,43,687],
-[1230,1232,1236,1264,1268,1300,3348,3860],
-[2230,3927,2805],
-[1230,1197],
-[828,659,2363],
-[1679,240,105],
-[2876,3004,2875]]
-
-def lr7 : List (List ℕ) := [
-[3929,2360,2805],
-[1163,1168],
-[4950,4439,4404],
-[143,139,174],
-[627,638,1853],
-[3517,4028],
-[3451,6079],
-[1298,1681,1129],
-[2230,2839,2327],
-[753,583,1779,591,593,595,623,625,627,787,755,1135,1137,1265,1267,1139,1777,1299,1811],
-[2873,2233,2235,2359,2231,2363,2361,2427,2459,2425,2871,2875,2937,2939,2971,4985,4987,6043],
-[956,659,2363],
-[3861,4445,2300],
-[240,655,41],
-[6077,4475,7135],
-[1711,1714],
-[1713,619,658],
-[144,655,41],
-[2810,2843,3866],
-[2230,2295,2806],
-[1948,2363,1683],
-[1339,1502,7135],
-[2458,2361,2363],
-[2973,2233,2237,2235,2363,5021,2459,2461,2365,2873,2875,2877,2361,2971,2493,3005,6589],
-[5020,6589],
-[623,658,1777],
-[1131,1170,1713],
-[1810,1681,1683],
-[3417,4440,3348],
-[5497,3415],
-[2873,2234],
-[178,687,43],
-[1298,1267,1265],
-[1849,1692,6589],
-[1468,1171,2363],
-[478,147,2365],
-[2873,2362],
-[175,146],
-[688,752,687],
-[3869,2300],
-[3449,3960],
-[139,144],
-[2429,4989,2363,2361,2365,2359,2427,2459,2425,2493,4985,4987,2461,5021,6043,6045,6077,6589],
-[2461,5021,147,153,155,157,313,315,317,411,413,2363,2365,2459,2361,2493,445,6589],
-[3962,4474,3862,3866,3450],
-[5531,4441,6589],
-[1502,1171,2365],
-[1163,1166,1199],
-[1711,1810],
-[2233,2873,2360],
-[1743,1710,1709],
-[3931,2395,2235,2325,2229,2331,2299,2805,2811,2837,2843,2907,2293,3867,3861,4443],
-[3861,2805,2836],
-[3417,5535],
-[687,658],
-[1692,2363,1683],
-[139,178],
-[685,719,686],
-[1199,1202],
-[1201,1230],
-[627,990,1853],
-[274,144,147],
-[1340,1171,2363],
-[1128,1265,1682]]
-
-def lr8 : List (List ℕ) := [
-[2876,6589,2873],
-[3962,3451],
-[2300,2361,6589],
-[4955,4956,5564],
-[3449,6047],
-[5022,6591],
-[587,1201,658],
-[1914,2361,1683],
-[3864,3928,4440,3416,3348,3860],
-[1742,1744,1748,1776,1780,1812,3348,3860],
-[3449,4472],
-[1266,1203,1198],
-[2362,2458,2361],
-[1711,1778],
-[1689,1849,1683,1693,1691,1851,1853,1947,1949,1981,2361,2363,2365,2459,2461,2493,5021,6589],
-[1182,1171,2365],
-[5501,3415],
-[4955,4958,5567],
-[1713,753,619,623,625,627,691,687,755,787,689,1711,1715,1777,1779,1811],
-[2397,2909,2237,2301,2325,2333,2229,2805,2813,2837,2845,2293,3861,3869,3933,4445],
-[687,786],
-[2234,2843,2331],
-[1167,243,73,79,81,83,145,241,143,275,147,1169,1171,1265,1267,1299],
-[2394,3861,4443],
-[2430,7135,2363],
-[606,595,1341],
-[4507,6589,7135],
-[2232,2871,4985],
-[1849,1139,1338],
-[2972,6589,2873],
-[1711,1682],
-[1199,1138],
-[2397,4955,2363,2361,2365,2395,2357,2459,2393,2493,4953,2461,4957,5021,5531,5533,5565,6589],
-[3415,3926],
-[2326,2359],
-[3519,4542],
-[51,478,829],
-[1742,1709],
-[5565,4443,7135],
-[3930,3962,3414,3926,3450,3418,5498],
-[242,275,241],
-[2014,2363,1683],
-[3417,5531],
-[1742,1749,3415],
-[1853,1855,2014],
-[2332,2365],
-[2362,2841,4507],
-[2494,2367,2363],
-[151,153,2425,147,411,155,311,313,315,377,379,2361,2363,2359,2427,2459,4985,4987,6043],
-[3417,3928],
-[2362,2459,2361],
-[3004,2877,2875],
-[1149,1151,1129,1139,1171,1181,1183,1341,1343,1503,1683,1693,1695,1853,1855,2015,2365,2367,2527],
-[126,147,2365],
-[1197,1231,1198],
-[1687,1689,1683,1691,1847,1849,1851,1913,1915,1947,2359,2361,2363,2425,2427,2459,4985,4987,6043],
-[2461,1339,1171,1181,1337,1177,1341,1435,1437,1469,2361,2363,2365,2459,1179,2493,5021,6589],
-[1679,1675,1713,1681,1683,1711,1715,1777,1779,1811],
-[830,659,2365],
-[786,1169,585],
-[2330,2363],
-[4442,4954,3380,3348,4404,3418],
-[1167,240,73],
-[3418,4440,3416,3348,3482,4442,4506,5530]]
-
-def lr9 : List (List ℕ) := [
-[591,1265,658],
-[2840,2873],
-[1436,1171,2363],
-[1742,1744,1752,1776,1784,1816,3864],
-[638,659,2365],
-[2492,2365,2363],
-[3864,3866,4506,3482,3994],
-[4474,3451],
-[1199,1230],
-[1137,1135,1713,1131,1199,1139,1203,1265,1267,1299,1201,1711,1715,1777,1779,1811],
-[1175,1335,1171,1177,1179,1337,1339,1401,1403,1435,2359,2361,2363,2425,2427,2459,4985,4987,6043],
-[75,1201,146],
-[718,685],
-[3415,4438,3348],
-[1128,1197,1678],
-[179,139,145,175,177,143,241,243,275,147],
-[787,49,37,41,1299,51,73,81,83,145,275,147,585,593,595,657,659,1171,1169],
-[3415,5499],
-[1128,1201,1682],
-[753,47,1267,37,49,51,79,81,83,241,275,243,591,593,595,787,755,1265,1299],
-[922,659,2361],
-[1679,144,105],
-[687,594],
-[830,595,1341],
-[410,147,2361],
-[1230,1265],
-[753,47,1779,39,49,51,111,113,115,241,275,243,623,625,627,787,755,1777,1811],
-[1810,1751,3449],
-[1852,1981,1851],
-[1199,1266],
-[753,41,659,47,49,51,145,241,143,275,147,243,657,655,755,787],
-[4473,6589,6043],
-[51,83,831,829,61,37,63,93,95,317,319,479,595,605,607,991,1341,1343,1503],
-[3449,6045],
-[1713,107,146],
-[3449,6043],
-[43,689,146],
-[1679,1681,617,623,625,627,657,655,755,787,659,753,1683,1777,1779,1811],
-[4988,4987,6077],
-[3517,4540],
-[51,62,829],
-[656,753,655],
-[718,687],
-[3419,4442,3348],
-[4986,4985,6042],
-[3415,5503],
-[2873,2874],
-[3517,7135],
-[2298,3866,2331],
-[2328,2361],
-[753,47,43,49,51,177,241,175,275,243,179,691,687,755,787,689],
-[1851,1694,7135],
-[2397,2399,2363,2365,2367,2357,2395,2493,2495,2527,4955,4957,4959,5565,5567,5599,7135],
-[990,595,1341],
-[316,147,2363],
-[5021,2461,2363,6623,2459,2361,2463,5023,6591,2365,2527,2495,6589,2493,2367,7135],
-[2842,2875],
-[2429,4989,2363,2365,2367,2359,2427,2493,2431,2527,2495,4987,4991,6077,6079,6111,7135],
-[158,147,2365],
-[1854,2363,1683],
-[3994,3483],
-[1980,2363,1683],
-[1777,1742],
-[1679,1680,1777]]
-
-def lr10 : List (List ℕ) := [
-[4506,4472,3448,3482,4474,3450,6042],
-[2014,2365,1683],
-[2232,2841,2329],
-[4986,6043,4985],
-[718,1233,589],
-[753,587,1199,591,593,595,691,687,755,787,689,1201,1203,1265,1267,1299],
-[617,627,1683,1693,637,639,659,669,671,991,831,829,1695,1853,1855,2015,2365,2367,2527],
-[444,147,2363],
-[318,147,2365],
-[2358,2837,4439],
-[1852,2363,1683],
-[2873,3004,6589],
-[1742,1745,1776],
-[1742,1744,1750,1776,1782,1814,3862],
-[668,659,2363],
-[51,63,831,829,61,41,147,157,159,317,319,479,659,669,671,991,2365,2367,2527],
-[1468,1339,1341],
-[1162,1169,1200],
-[6589,3483],
-[1679,112,105],
-[1742,1748,1781],
-[2460,2361,6589],
-[3349,3860],
-[1167,80,73],
-[1342,1341,1503],
-[3419,3930],
-[2366,2527,2365],
-[2429,2941,2237,2235,2331,2333,2231,2427,2493,2327,2843,2845,2939,2839,3005,4475,4477,4541,6077],
-[51,318,829],
-[1167,144,73],
-[1854,2365,1683],
-[4950,4438,4404],
-[4984,3448],
-[4472,3448,3862],
-[3962,6076],
-[3994,6588],
-[2359,659,2361,4985,6043,889],
-[659,2365,2363,7135],
-[1171,2365,7135,2363],
-[2875,3005,2237,2365,2235,2363,7135],
-[7135,2365,1683,2363],
-[3927,3414,4438,3348,3860],
-[4474,4540,6076],
-[1339,595,7135],
-[147,2365,2363,7135],
-[4438,3926,3860,3414],
-[3448,5496,3926,3960,3414],
-[3867,6589,7135],
-[1140,1716,596,582,586,618,1130],
-[1141,1716,1130],
-[1716,596,1130,582,586,618],
-[105,146,1683],
-[3867,4541],
-[6623,6588,7134],
-[3516,3482,6588,7134],
-[3517,3482,6588],
-[3482,6588,7134],
-[3450,3517,6076],
-[6078,6588,6042,6076,6044,6046,7134,6590,6622],
-[6079,7134,6076],
-[6588,6622,6042,6076,6044,6046,7134,6078],
-[6588,3449,7134,6076,6042],
-[2359,6589,4985,2363,1683],
-[1849,2361,6589,2363,1683]]
-
-def lr11 : List (List ℕ) := [
-[1848,2361,1683],
-[2361,6589,1683,2363],
-[3928,5530,3931],
-[3449,3931,6076,5497,4439,2805,1683],
-[3483,3448,6042],
-[3516,7134,6078,6076,6110,3450],
-[3931,6076,5497,4439,2805,1683],
-[7134,3450,6076],
-[4474,6076],
-[4540,4443,3930],
-[7135,4443,3930],
-[3448,3451,6042],
-[3928,5530,3930],
-[2362,2361],
-[2361,6589,1683],
-[5499,5497,4439,2805,1683],
-[2361,6042,1683],
-[596,1366,5498],
-[6077,6588,6042],
-[5530,3928],
-[3448,2360,5496,2805],
-[2360,5496,2805],
-[5564,3930],
-[1242,726,588,598,602,3450,1238,890,1402],
-[1238,1402,598,3450,588],
-[1675,1711],
-[1163,1198],
-[139,174],
-[687,586,1198],
-[616,138,104,650,38,618,1674],
-[76,36,684,588,42,44,1196,172,586],
-[36,1196,588,44,586,42],
-[584,582,650,586,618,1162,1128,1130,1674],
-[1679,142,105],
-[2363,105,1683],
-[3414,3930,5498,3926,3450,3418],
-[3930,3450,5498,3926,3414],
-[3930,5498,3418,3926,3414],
-[2220,1709,1674],
-[2358,4951,2357],
-[4953,5531,2361,2363,6043,2391,2395,2425,2359,2459,4951,2357,4955,4985,4987,5497,5499,2393],
-[2361,3416,4955,4951,2357,5497,3418,2363,5499,1683],
-[4984],
-[5497,2805,3926,5565,3418,2363,5499,1683],
-[5496,3926,3414],
-[2804,586,1198],
-[1238,598,3448,588],
-[3517,5564,3418],
-[3516,1242,1469],
-[3868,4445,3861],
-[3869,4445,2237,2301,2325,2333,2229,2805,2813,2837,2845,2293,3861,2397,2909],
-[3926,5497,3418,2363,5499,2805,1683],
-[3927,4438,3862],
-[1300,592,597],
-[1200,2836,586],
-[3926,4442,5497,5499,2805,1683],
-[4442,4541,5497,5499,2805,1683],
-[3860,4438,3414],
-[5497,5499,2805,1683],
-[4956,4955],
-[4445,3869,2397,3861,2333,2237,2805],
-[1181,991,1503,2527,585,37],
-[5566,4542,3518,3348,4442],
-[4062,4028,3516,7134]]
-
-def lr12 : List (List ℕ) := [
-[4063,4028,7134],
-[4028,3516,7134],
-[3004,2875],
-[3930,5499,3927],
-[4028,7134],
-[5565,4029,3931,3005,2397,2293,2811,2299,2235,2493,2237,2395,2805],
-[3861,2397,2237,5564,4541,2333,2805],
-[4440,3416,3864,3860],
-[5530,3416,3483],
-[3414,2837,2843,4507,3864,2971,3483,2459,6043,2359,2395,4443,3860,2331,2229],
-[5567,5564,7134],
-[5530,6588,5564,7134],
-[1846,2359,1683],
-[2359,2363,1683],
-[3926,3931,5498],
-[3931,5498,2805,1683],
-[3926,3930,5498],
-[2359,1683],
-[2805,1683],
-[3926,1170,1683],
-[2907,5498,2902],
-[2906,5498,1204,1366,1370,1402,1206,2902,2938],
-[5498,2902,1206,1366,1204],
-[594,583,1139],
-[829,1693,617,2365,991,2527,659,627,1683],
-[828,2365,659],
-[1692,2365,1683],
-[1340,1853,1139],
-[41,616,2365,991,2527,659,38,1683],
-[139],
-[752,687],
-[651,659],
-[655,147,41,687,659],
-[1679,113,105,243,1811,115,145,241,143,275,147,1681,1683,1777,1779],
-[2772,1238,1206,1204,1196,1366,3414,2774,2902],
-[275,143,105,1679,1811,115,145,241,1779,113,147,1681,1683,1777],
-[105,1681,1679,1711],
-[654,617,1679],
-[687,617,659,1681,1679,627,1711],
-[47,686,42],
-[3039,7134,3004],
-[7134,2938,6076],
-[4506,3482,3866,3864],
-[244,692,686,42,2804],
-[245,756,46],
-[692,686,42,2804],
-[693,686,2804],
-[686,42,2804],
-[1679,617,687,627,1711],
-[2772,3418,5564,3516,3004,2906],
-[2772,1196,1206,1204,2902,1366,3414,2774],
-[1197,1198],
-[2772,3414,2902,1204,1198],
-[1679,38,627,618,1711],
-[2363,38,627,618,1711],
-[2365,41,616,659,38,1683],
-[1206,5498,2902,1204],
-[2774,1207,1196],
-[1208,2904,1198,1268,3928,1368,2808,2804,1204],
-[3928,4441,2229,2362,1198,2804],
-[2773,2293,2362,2221,1170,1683],
-[2772,2775,2902],
-[2293,2902,2362,2221,1170,1683],
-[2902,2362,1678,2221,1709,1170,1683]]
-
-def lr13 : List (List ℕ) := [
-[1242,1240,5530,1368,1370,1236,3416,3418,3482],
-[3416,5530,1368,1370,1236],
-[5564,7134,3418],
-[6043,6589,3862],
-[2778,3450,1242,1402,2774,1196],
-[2779,3450,2774],
-[3450,1242,1196,1402,2774],
-[6589,7135,2362],
-[6042,6588,5496,5498,5500,5530,5532,5564,6076],
-[2776,3448,1206,1196,1240,1400,1238,2774,1208],
-[6043,3451,1400,2774,2362,2221,1196],
-[6110,7134,5498,5502,5500,5564,5566,6076,6078],
-[3451,5532,5530,1400,5496,5500,5498,5502,2774,2362,2221,1196],
-[3450,1402,2774,1196],
-[3451,1400,5496,5500,5498,5502,2774,2362,2221,1196],
-[1403,3450,1238],
-[3450,2774,1196],
-[2774,2772,2903,2362,2221,1196],
-[6042,1238,3450,3448],
-[7135,4475,1238,3450],
-[5530,7134,6588],
-[1238,4473,3450,3448,2772,2362,2221,1196,1204],
-[1240,2776,3416,2772,1196,1204],
-[1241,3416,1236],
-[2777,3416,2772],
-[1240,3416,1204,2772,1196],
-[3416,2772,1196,1204],
-[6043,5530,4473,2295,2362,1198],
-[7135,4443,4475,6042,5530,5532,5496,5500,5498,2362],
-[2365,38,627,618,1711],
-[1402,2938,3962,2810,2806,1198],
-[1403,3962,1270],
-[2772,2364,2903,2362,1678,2221,1709,4439,1204,1198,3862],
-[38,627,618,1709,1170,1711],
-[1678,2364,2221,1709,1170,1683],
-[2806,2295,1402,2810,3962,2364,1198],
-[1239,1236,3414],
-[1236,1368,1240,1400,5496,3448,3416,3414],
-[588,1238,3448],
-[146,41,659],
-[589,41,659,1237,2292,2804],
-[1855,1853,317,61,831,829,51,991,39,627],
-[1854,1853],
-[1853,317,627,61,831,829,51,991,39],
-[1854,2367,1683],
-[1851,1852],
-[2970,3004,6590,6588,7134],
-[216,44,588,1240,36],
-[217,44,728],
-[44,588,1240,36],
-[45,588,36],
-[588,1240,36],
-[241,275,47,51,623,687,39,627,1711],
-[48,625,39],
-[274,147],
-[240,177],
-[46,623,39],
-[50,627,39],
-[623,275,42,689,687,39,627,1711],
-[2295,1270,5565,7134,3962,5496,2229,3448,2292,3416,3414,36,2364,1852,39,627,1170,1711],
-[1270,2298,5565,7134,3962,5496,2229,3448,2292,3416,3414,36,2364,1852,39,627,1170,1711],
-[2294,1271,1166],
-[1237,623,589,2292,39,627,1711],
-[1236,1368,1240,5496,3448,3416,3414]]
-
-def lr14 : List (List ℕ) := [
-[3962,2903,2773,1679,2364,1852,39,627,2221,1170,1711],
-[1236,5496,3448,3416,3414],
-[6589,3482,5498,5496,3450,3448,4441,3416,3418,3414,3862],
-[3482,4443,4475,5498,5496,3450,3448,4441,3416,3418,3414,3862],
-[2776,1241,1196],
-[2903,2773,1679,2364,1852,39,627,2221,1170,1711],
-[3448,3931,3483,589,2292,3416,3418,3414,1852,39,627,3927,1711],
-[1242,1236,5564,3516,3418],
-[1243,1236,3418],
-[1236,5564,3418,3516],
-[3483,589,1240,2902,2773,2362,1852,39,627,2221,1170,1711],
-[6042,6044,6588,3450,3448,3516,3484,3482,6076],
-[6042,6588,3516,3448,3450,3482],
-[6043,3448,5498,4507,3482,4441,3416,3418,3414,4439,3862],
-[5498,4507,3482,2902,4441,3416,3418,3414,2360,2221,4439,1204,1198,3862],
-[6042,3448,6076,3482,2362],
-[1237,1780,589,2292,39,627,1711],
-[1240,2902,2773,36,2362,1852,39,627,2221,1170,1711],
-[1209,2808,1198],
-[3448,1368,5531,1208,1206,588,1366,6076,3482,2902,3414,2773,2362,2221,1196,4439,1204],
-[2970,3004,2936,3449,6588,6076],
-[2971,2936,6042],
-[2936,3449,7135,6588,6076],
-[215,172,2774],
-[214,1238,588,36],
-[87,598,36],
-[1238,588,36],
-[2773,1679,2364,1852,39,627,2221,1170,1711],
-[597,588,1236],
-[52,588,1236,36],
-[53,724,44],
-[588,1236,36],
-[6043,1239,4473,589,5530,2362,1850,39,627,1198,1711],
-[1239,3448,589,5530,1679,2364,1852,39,627,1198,1711],
-[1238,4473,1204,3448,2772,2362,2221,1196],
-[3448,2772,1679,2364,1852,39,627,2221,1198,1711],
-[2364,1852,39,627,1709,1170,1711],
-[1852,2365,1683],
-[686,619,1711],
-[619,1711],
-[828,1853,627],
-[317,627,39,61,831,1853,51,991],
-[2772,2774,2362,2221,1204,1198],
-[3449,36,2362,686,2221,1170,1683],
-[2774,3448,2362,2221,1196],
-[1238,3448,2362,686,2221,1170,1683],
-[2773,6043,1239,3448,36,2362,41,659,2221,1170,1683],
-[6042,36,2362,686,2221,1170,1683],
-[659,41,2365],
-[36,6043,588,2362,3448,2221,4439,1204,1170,2358],
-[105,157,147,479,319,317,2365,1683],
-[2362,3448,36,658,686,2221,1170,1683],
-[47,590,36],
-[590,36,756,1268],
-[6042,1238,3448],
-[1238,7134,3448,686,2221,1170,1683],
-[3448,36,686,2365,2221,1170,1683],
-[1371,3418,1236],
-[3416,6589,1236,3864,3860],
-[3414,2772,2774,1204,1198],
-[5498,7134,6110,5502,5500,5564,6078,6076],
-[36,686,2365,2221,1170,1683],
-[479,105,1683,157,319,147,2365],
-[105,2365,1683]]
-
-def lr15 : List (List ℕ) := [
-[2365,1709,1170,1711],
-[627,317,1709,1170,1711],
-[686,36,2362,2221,1170,1683],
-[1709,1170,1711],
-[6077,7135,3866,3862],
-[41,655,687,659],
-[622,47,38],
-[685,1708,618],
-[2772,628,618,684,1708,620,692,1716,1748],
-[38,1708,618],
-[1748,1140,3414,1132],
-[1236,1238,2773,1852,2221,36,627,2362,1170,1711],
-[1238,2773,1852,2221,36,627,2362,1170,1711],
-[6043,2773,1852,2221,36,627,2362,1170,1711],
-[2773,1852,2221,36,627,2362,1170,1711],
-[3962,2810,2938,2806,1198],
-[1852,2221,36,687,2364,1170,1711],
-[1853,627,39],
-[2220,1708,1196,1162,1128,1130,1674],
-[47,43,51,687],
-[46,687,43],
-[43,687,51],
-[687,2364,1170,1711],
-[591,46,37],
-[590,1264,753],
-[1721,2776,1708],
-[3483,2810,2362,2221,1708,1130,1198],
-[2776,1708,1196,1130],
-[3416,5496,6042,3482,3448,5498,3450,2221,1196,1204,2358],
-[1719,2774,1708],
-[3449,686,2360,2221,1708,583,1130,1170],
-[1400,2902,1204,5496,1368,1366,1208,1206,2904],
-[6043,4441,3416,3418,3414,1206,2229,3448,3482,2362,4439,1204,1170,3862],
-[1237,1206,2229,3448,3482,2362,2221,1170,1683],
-[1207,1718,1130],
-[2807,4441,3416,3418,3414,3448,3482,2362,4439,3862],
-[1237,3448,3482,2362,2221,1170,1683],
-[3962,6589,2806,2364,1170,1711],
-[1679,105,1711],
-[1716,628,2772,692,1708,618],
-[2806,2364,1170,1711],
-[2364,1170,1711],
-[1170,1711],
-[1198,658,650,1711],
-[587,1199,686],
-[595,658,1171],
-[1163,1201,1199,1171],
-[582,586,650,1674,618,1162,1128,584],
-[2365,686,1711],
-[36,586,43],
-[1343,63,1855,51,583,37,1139,39],
-[1342,2367,1171],
-[1342,1855,1139],
-[63,1855,39,51,583,37,1139],
-[1855,51,583,37,1139,39],
-[1341,1342],
-[2807,3482,2221,2362,3862],
-[2772,1678,2294,2775,692,1708,618],
-[890,598,590,3962,1274,758,602,1270,1402],
-[1270,3962,758,590],
-[762,890,2938,3962,2810,2806,686],
-[763,2810,686],
-[2938,3962,2810,2806,686],
-[2773,5498,2903,4475,2775,3450,3482,2221,2362,1683]]
-
-def lr16 : List (List ℕ) := [
-[1236,2772,586,588,724,684,692,1204,1196],
-[1236,2772,1196,586,692,684],
-[625,1137,275,51,583,37,1299,1139,39,1811],
-[624,1137,583],
-[1137,275,1811,51,583,37,1299,1139,39],
-[1237,1814,1816,2775,6077,1136,2777,2221,590,2362,686,1683],
-[6077,1136,1852,2777,2221,1196,586,2362,686,684,1683],
-[1236,2221,1196,586,2360,692,684],
-[2775,596,4441,4439,3416,3418,3414,6076,1136,1854,3482,2221,2362,3862],
-[2774,694,1196,586,684],
-[2773,1338,2775,6076,1136,1854,3482,2221,590,2362,1683],
-[2772,3414,2775],
-[1128,586,584,686,1708,1711],
-[1134,1196,582,586,1708,1711],
-[1196,582,586,1708,1711],
-[1130,1197,1708],
-[1135,1131,1713,1811,1199,1139,1203,1265,1267,1299,1201,1711,1715,1777,1779],
-[586,584,686,1708,1711],
-[584,686,1708,1711],
-[1131,1198,1711],
-[6076,4441,2229,2773,3448,4439,3414,3482,2221,588,1204,1198,2362,3862],
-[2775,3414,3482,2221,588,1198,2362,1683],
-[2774,1206,1142,1130,1196,1708],
-[37,1129,1139,583,659,585,41,39,1711],
-[2774,1239,1196],
-[2221,2775,2773,588,2777,1198,2362,1683],
-[2367,1855,1129,1139,583,659,585,1711],
-[1878,1366,5496,1142,1140],
-[1681,1136,1129],
-[2367,1129,1139,583,659,585,1711],
-[1693,2527,2015,1695,127,639,583,41,39,1129],
-[1947,1912,6042],
-[1914,1878,1366,5498,1142,1140],
-[1915,5498,1878],
-[1878,1366,1140,5498,1142],
-[1140,1142,1878,5498],
-[3926,3414,5498,3450],
-[2360,3450,2805,5498],
-[2873,2361,6589],
-[5496,6042,1878,5498],
-[6077,5497,6042,2805,5498],
-[3926,5498],
-[7134,6042,6076,6588],
-[6042,2805,1878,5498],
-[5502,5500,6110,6078,6076,5498,7134],
-[3415,7134,6076,5498],
-[3414,3451,5498],
-[7134,6076,5498],
-[5500,3414,6076,5498],
-[3863,7135,4475,2363],
-[2875,2237,3005,7135,2363],
-[3867,2842],
-[2902,2939,5498],
-[2234,2811,2331],
-[588,36,586,1196],
-[589,586,1196],
-[599,1270,590],
-[1270,37,590,3960,78],
-[1201,3960,1198,658,146,7135,3963,1682,686,583],
-[752,590,3860,756,596,592,1264,1268,1300],
-[590,1270,1300,1268,3960,3860,146],
-[37,591,2836,146,1710,1141,583],
-[1712,1236,2836,3860,2838,3415,1141,686,583],
-[590,1300,1268,587,3960,3860,2874,146,3963]]
-
-def lr17 : List (List ℕ) := [
-[2874,2903,3415,4473,4439,7135,3963,6043,1141,686,583,3927],
-[3005,6076,6043,1141,686,583,5498],
-[6076,6043,1141,686,583,5498],
-[4506,6588],
-[1200,2902,2806,2836,686,5498],
-[1198,1207,2806],
-[1199,658,583],
-[588,1236,3416,1368,596,856,728,1240,724],
-[659,6043,2361,2359],
-[4473,4440,5496],
-[3860,1742,1748],
-[4443,3861,2906,2805],
-[2875,7135,2363],
-[6589,6077,6043,2359],
-[3930,3418,3866,3860,7135],
-[1712,1717,2836],
-[6078,7135,6077],
-[7135,6077,4987,2359],
-[589,1269,618,3860,2836,1196,658,1710],
-[587,1695,1269,37,3860,2836,658,1682,650,583],
-[1695,1269,583,37,3860,2836,658,1682,650],
-[1787,2810,1710],
-[1341,51,607,831,1343,61,63,95,1503,991,595,317,319,479,37],
-[1981,1946,6588],
-[1980,2015,7134],
-[2778,3516,3005],
-[312,147,2361],
-[310,147,2359],
-[147,6043,2359],
-[1264,1268,590,3860,2836,1198],
-[1695,590,3860,2836,37,658,1682,650,583],
-[1692,590,1713,2836,1138,37,146,5531,4541,6045,1198,2805,3927],
-[1853,2014],
-[2874,2837,3864,3866,5531,3450,6043,5498],
-[2871,2971,2875,6043,2359,2231],
-[3861,2870,3866,3450,5498],
-[2837,3866,5531,6588,3450,6043,2359,2231,2229,5498],
-[4442,3418,3348,3860,3866],
-[4438,3348,3860],
-[1268,590,36],
-[2839,2939,2237,2235,2331,2333,2231,2427,2493,2327,2843,3005,6077,2941,2429,4475,4477,4541],
-[586,36,1196],
-[1752,1132,1241],
-[40,39,617],
-[1133,1200,3860,2836,686,583],
-[2871,6588,6043,2359,2231],
-[216,108,70,1752,1240,1132],
-[45,684,42],
-[121,70,1144],
-[108,70,1752,1240,1132],
-[109,70,1132],
-[70,1752,1132,1240],
-[1776,589,1240,1268,2870,1132,2836,146,5496,3416,3866,3483,658,3448,1141,686,583,3927],
-[1236,589,1264,1268,2870,1132,1300,3860,2836,5496,3416,658,3448,1710,1141,583],
-[1268,2870,36,2836,146,5496,3416,3866,3483,658,3448,1141,686,583,3927],
-[1143,1140,1878],
-[1140,1878,5498],
-[2359,6043,659],
-[1171,585,2363,659],
-[4955,5497,2361,2363,6043,2391,2395,2425,2359,2459,5531,2393,2357,4987,4951,4953,5499],
-[2871,2874,6043],
-[37,1131,583],
-[664,2359,659],
-[2871,2872]]
-
-def lr18 : List (List ℕ) := [
-[1847,1850,6043],
-[589,2220,37],
-[2360,2359],
-[72,74,650,586,42,36,40,584,1162],
-[2232,2871],
-[1400,1171,2359],
-[2424,2359,2361],
-[1175,1335,1171,1177,1179,1337,1339,1401,1403,1435,2359,2361,2363,2425,2427,2459,4987,6043],
-[40,43,650],
-[4986,6042],
-[4986,6043],
-[2458,2359,6043],
-[1176,1171,2359],
-[141,2220,172],
-[140,2220,684,652,40,42,44,172,650],
-[2228,597,37],
-[4952,5497,4951],
-[2394,2359,6043],
-[1811,1779,1713,1131,1135,1139,1203,1265,1267,1299,1201,1199,1715,1711],
-[1681,1169,583,585,787,595,617,625,627,593,659,1129,1137,1139,1171,1299,1811,1683],
-[1236,1680,2326,5496,3448,1132,1141],
-[1680,3415,1132,2326,5496,3448,1141],
-[1169,625,583,585,787,595,617,1683,627,593,659,1129,1137,1139,1171,1681,1811],
-[1681,593,583,1129,1683],
-[1298,1265,1171],
-[2293,5531,1198,4441,2362,2804],
-[2229,1206,5499,5531,5496,1208,2362,1204],
-[2905,2902,5496],
-[1400,1368,2902,1204,5496,1366,1208,1206],
-[2902,1206,5496,1208,1204],
-[685,2220,650],
-[3417,3414,5496],
-[3414,5496,1236,3416],
-[5530,3416,1236],
-[4475,3863],
-[3863,6043,3482],
-[588,3416,1236],
-[1753,1748,3416],
-[212,216,108,1748,3416],
-[213,1748,108],
-[121,1880,116],
-[3416,108,1748,120],
-[620,729,1752],
-[1776,1140,3860,1264,1268,1134,1300,1780,1812],
-[582,116,38,36,70,1140],
-[1132,70,1752],
-[1230,1236,1300,1268,3860,1264],
-[2836,1268,3860,1204,688,1230,1200,589],
-[1300,1268,3860,1230],
-[2871,2231,2359,6043],
-[3861,3450,5531,2875,3414,2870,2359,6043,2357,2805],
-[1777,1712,591,1268,2836,3927,5496,36,1200,1170,3416,3483,3866,2870,146,3448,1237,658,589],
-[3926,5531,3866,3414,2359,6043,2357],
-[3927,3861,3414,2870,2359,6043,2357,2805],
-[6589,6043],
-[4443,3867,3861,2331,2395,2805,7135],
-[2363,659,7135],
-[2220,40,650],
-[1200,1199],
-[587,687,1199,1201],
-[36,584,40,586,650,1162],
-[51,319,479,37,1341,1503,1343,829,831,991,595],
-[50,37,595],
-[319,479,595,37,1341,1503,1343,829,831,991]]
-
-def lr19 : List (List ℕ) := [
-[1340,2365,1171],
-[2365,37,687],
-[591,275,37,687],
-[583,2367,584,1265,1139,51,37],
-[1675,1710],
-[1675],
-[1710,618,687],
-[728,2776,684,42],
-[729,2776,684],
-[2776,684,42],
-[2777,3448,2774],
-[1135,1129,1137,1199,1265,1679,1711],
-[1134,1129,1679],
-[1129,1137,1711,1199,1265,1679],
-[582,584,1199,1265,1679,1711,687],
-[41,36,584],
-[36,584,1162,586,650],
-[584,687,1137,1199,1265,1711,1679],
-[1167,654,585],
-[2970,6590,6588,7134],
-[1208,600,184,88,56,36,42,586],
-[651],
-[586,584,36],
-[1163],
-[584,36],
-[1167,655,1199,586,585],
-[2805,3418,6043,7135,2362],
-[3418,2293,3414,6043,7135,2362],
-[628,1748,620,212,116,108,52,44,38],
-[629,1748,620],
-[1748,620,38,212,116,108,52,44],
-[1709,1710],
-[2907,3418,2772],
-[3418,5564,3516,3004,2772],
-[684,724,2772,172,42,44,180,52,212],
-[1718,1912,2936,1784,1710,3960,2806,2808],
-[1719,1710,2806],
-[1710,2936,1784,1912,3960,2806,2808],
-[1711,582,106,70,38,586,36],
-[1142,582,118,86,70,54,38,36],
-[2937,6043,3448,2362,1197],
-[1710,118,86,70,54,2936,3960,38,7135,687,586,36],
-[1135,623,1777,583,1779,1811,591,687,1199],
-[1749,3348,3860,1680,2326,6043,3004,7135,3516,2330,2362,1166,1197],
-[1710,86,70,54,2936,3960,38,7135,687,586,36],
-[1710,70,54,2936,3960,38,7135,687,586,36],
-[1237,1132,1748],
-[1718,1143,1130],
-[1720,1130,1209],
-[2778,3452,6076,2938,2940,3004,3450,2774,3516],
-[3450,2938,2774,3004,6076,3516],
-[1750,1912,3448,1132],
-[3450,2774,3004,6076,3516],
-[1133,1777,1743,1779,1811,583,591,687,1197],
-[1913,1750,3448],
-[1132,1750,3448],
-[71,2326,3448,591,3004,6076,3516,2330,1129,40,687,1197,36],
-[598,55,36],
-[1710,1912,2936,3960,2806,2808,3995,1338,1197],
-[582,599,70,2936,3960,38,2806,2808,3995,1338,586,36],
-[1710,583,687,1197,586],
-[583,2326,3448,38,591,3004,6076,3516,2330,1129,687,1197,586],
-[3960,3448,38,591,3004,7135,3516,2330,1129,40,687,586,36],
-[1710,1784,2774,2936,3448,2806,2808]]
-
-def lr20 : List (List ℕ) := [
-[1711,582,38,586,36],
-[6043,1784,1710,3961,3448,7135,2362,1166,1197],
-[6042,3448,6076,2362],
-[3448,38,591,3004,7135,3516,2330,1129,40,687,1166,586,36],
-[1912,3449,6076,6588],
-[3415,4443,5530,5532,6042,7135,2362],
-[3417,1716,3860,1748,1710,3449,7135,2221,2362],
-[3416,1748,108],
-[2804,1878,3926,1710,2806],
-[3415,4439,3449,7135,2362],
-[4439,1780,1748,1710,3451,2774,3449,7135,2362,1166,1197],
-[4438,2358],
-[582,38,3448,7135,687,1166,586,36],
-[1681,583,1683,1129],
-[38,3448,3004,7135,3516,2330,1129,40,687,1166,586,36],
-[582,39,36],
-[39,1129,40,36],
-[1710,3451,2774,3449,7135,2362,1166,1197],
-[1132,1748,3414],
-[6588,7134,2970],
-[2365,687,1171,585],
-[2775,1710,6077,2810,2806,2364,1166,1197],
-[2774,3448,6042,3482,2970],
-[3448,2810,2806,6042,3482,2970,38,1129,687,1166,586,36],
-[2772,1716,1748,3414,1718,1708,2774],
-[2773,1878,5499,1710,6589,2221,2362,1166,1197],
-[2805,6589,2360],
-[1748,5499,1710,2774,6589,2221,2362,1166,1197],
-[5499,1710,2774,6589,2221,2362,1166,1197],
-[1914,3450,1718,1708,2774],
-[1915,3450,1750],
-[1710,2774,6589,7134,2221,2362,1166,1197],
-[1133,1777,583,1743,1779,1811,687,1197],
-[7135,582,38,2221,687,1166,586,36],
-[1748,1716,5496,3416,1752,2776,3448,1708,2358,2221],
-[6588,3448,2810,7134,1710,70,2221,2362,1166],
-[3448,7134,1710,70,2364,2221,2362,1166,1197],
-[582,38,2221,687,1166,586,36],
-[3448,7135,1129,40,687,1166,586,36],
-[5498,5564,3414,6076],
-[2772,3418,3516,5564],
-[7135,1129,40,687,1166,586,36],
-[6076,3448,7134,1709,1680,2221,2362,1197],
-[1240,1748,1132,3416,1140,1368,1236,1752,1880],
-[3415,3416,5496,2326,3448,1132,1680],
-[6043,3448,7134,1132,1709,1680,2221,2362,1197],
-[3448,7134,38,1129,2221,687,1166,586,36],
-[6588,6042,7134],
-[5499,2328,6589,1132,1709,1680,2362],
-[1129,40,687,1166,586,36],
-[3450,2774,6076,3516],
-[70,1748,1132],
-[1400,3960,1166,2424,1272,1270,2294,2296,1174],
-[3960,2294,2296,1166],
-[598,54,1206,586,36],
-[599,1206,586],
-[1206,586,36],
-[84,596,1204,692,586,36],
-[85,1204,74],
-[2902,2906,2940,6076,2938,3004,5498,5500,5564],
-[2902,2938,3004,3415,6076],
-[2903,1782,2294,622,1166,586,36],
-[3415,2902,6076],
-[7135,622,1850,1679,2362,1166,586,36]]
-
-def lr21 : List (List ℕ) := [
-[3962,2294,2298,1166],
-[5496,2902,5498,6042,2938,2970],
-[687,655,1209,586,36],
-[4442,4439,4475],
-[2362,4475,7135,2805],
-[2363,7135,1171],
-[7135,2805,1171],
-[2360,7134,2805],
-[658,1171,585],
-[6043,38,1129,1166,7135,586,36],
-[2220,1197],
-[38,1129,1166,7135,586,36],
-[1131,1711,1199],
-[6043,1709,1132,1680,2330,7135,2362],
-[1129,1166,7135,586,36],
-[7135,1209,586,36],
-[38,5499,1209,586,36],
-[6076,1209,586,36],
-[1242,1142,3450,1132,1238,1402,1750,1754,1914],
-[38,1209,586,36],
-[6043,1680,1132,1709,7134,2362,1197],
-[1750,1132,3450],
-[1680,1132,1719,1709,6077,2364,7134,2362,1197],
-[623,1711,39,687,42],
-[1209,586,36],
-[56,586,36],
-[586,42,36],
-[586,36],
-[1199,587],
-[1980,1916,1750,1914,6076,1754,3450,3452,3516],
-[1980,3450,1750,6076,3516],
-[1981,1914,6076],
-[3450,1750,6076,3516],
-[1882,1878,5498,6076,1914,1980,1916,5500,5564],
-[1878,5498,1914,5564,6076],
-[117,628,38],
-[1140,582,38,36],
-[3414,1748,5496,3448],
-[5498,1878,6076,5564],
-[1132,621,582],
-[1132,582,36],
-[582,3927,5496,3448,38,5564,6076,2362,36],
-[1133,583,3448,6076,2362,3516,1198],
-[1239,654,589,6043,2806,2808,2362,1198],
-[3451,1751,583,1129,617,7135,687,585],
-[5498,1239,1132,6043,1710,7135,687,36],
-[2221,2228,3414,2775],
-[1878,1140,5496],
-[6043,1129,38,1710,7135,687,36],
-[582,1142,38,36],
-[1754,1980,3418,1748,5564,3516],
-[1755,3418,1748],
-[1981,1882,5564],
-[1133,583,3451,5564,2804,2362,3516,1198],
-[5496,3414,3449],
-[3419,1749,583,1129,617,7135,687,585],
-[3926,1366,2804,2806,1198],
-[86,70,1132,1142,1750,1238],
-[215,1750,108],
-[1129,38,1710,7135,687,36],
-[1130,1710,2804,1198],
-[3448,1710,7135,687,36],
-[1710,7135,687,36],
-[38,6043,2364,1711,2362,7135,627,1198]]
-
-def lr22 : List (List ℕ) := [
-[1129,1239,3448,7135,687,36],
-[589,1239,1850,622,6043,2806,2808,2362,1198],
-[3450,622,3448,7135,687,36],
-[1129,3451,1751,583,7135,687,585],
-[2221,3419,1238,3448,1204,2362,1196],
-[2220,1128,1130,1196],
-[3448,7135,687,42,36],
-[38,2292,3414,3449,1711,1204,2360,627,1198],
-[1129,3419,1749,583,7135,687,585],
-[7135,687,42,36],
-[2221,3415,1141,5498,2362,7134,1198],
-[2806,1239,654,3415,1141,5498,2362,36],
-[1946,1980,6590,6588,7134],
-[56,120,600,582,38,70,36,1144,632],
-[1144,582,38,36],
-[6043,1946,4473,7134],
-[3415,1145,1141,5498,3448,2362,7134,687,36],
-[582,3450,38,3448,2362,7134,687,36],
-[3416,1748,1236,3415,583,1204,2358,1196],
-[1750,6042,3482,3450,3448],
-[2806,3415,583,3450,1710,3448,2360,7134,687,36],
-[3415,583,3450,1710,3448,2362,7134,687,36],
-[1133,2903,3414,583,2775,3448,2804,2360,1198],
-[2776,1237,2292,1132,1710,2804,659,36],
-[6043,1132,3414,1710,4473,2362,7134,659,36],
-[2221,6042,2903,3414,5498,3450,3448,1204,2360,1196],
-[5496,3482,6589,3414,5498,3450,3448,3862],
-[2903,583,3450,1710,3448,2362,7134,687,36],
-[3450,38,1710,3448,2362,7134,687,36],
-[3451,1710,3448,2362,7134,659,36],
-[1710,3448,2362,7134,687,36],
-[2772,2775,1709,1678,2364,1204,2362,1198],
-[38,2364,1711,3448,2362,7134,627,1198],
-[6043,3415,1132,583,1130,1683,3448,1204,2362,7134,1196],
-[3415,6077,1132,622,1852,583,2364,1130,1683,3448,2362,7134,36],
-[6043,3418,3414,3927,2775,39,2810,1711,3448,2362,7134,627,659,36],
-[3450,622,3448,2362,7134,687,36],
-[3448,2362,687,42,36],
-[3415,38,3449,2360,7134,659,36],
-[582,2810,5498,3450,3414,38,2806,2804,36],
-[3450,1129,38,3449,2360,7134,659,36],
-[2221,1748,5530,3482,3449,1204,2362,1198],
-[1916,1914,7134,1980,1982,2014,6076,6078,6110],
-[1914,3451,7134],
-[582,1915,5530,38,3482,3449,2804,2362,4029,659,36],
-[1133,583,5530,3482,3449,2804,2362,1198],
-[2221,2773,1132,5499,1718,1131,1708,5530,3414,3449,2804,2362,659,36],
-[1710,38,3449,2362,7134,659,36],
-[3926,2806,2804,1198],
-[38,3449,2362,7134,627,659,36],
-[3450,583,4507,6589,3449,2360,659,1196],
-[1710,1749,2292,3451,39,2840,4507,6589,2804,3864,4029,687,36],
-[2362,687,42,36],
-[3415,1204,5498,1878,2358,2221,7134,1196],
-[2360,1133,1141,3450,2221,1170,7134,1198],
-[2358,1204,3415,1141,2221,1170,7134,1196],
-[2359,2361,2363,7134,659],
-[3415,2358,1141,2221,1170,7134,1196],
-[582,3450,38,2363,7134,659,36],
-[2360,3415,583,3450,3448,2221,1170,7134,687,36],
-[3415,3450,3448,2363,7134,687,36],
-[1133,2360,3414,3450,2221,1170,7134,1198],
-[78,110,1134,1140,84,70,1780,116,1268],
-[78,116,1134,70,1780,1268]]
-
-def lr23 : List (List ℕ) := [
-[79,1134,70],
-[117,110,1780],
-[1134,70,1780,1268],
-[2360,3414,3450,3448,40,1170,7134,1198],
-[1748,1750,3418,5498,1914,1754,1878,3414,3450],
-[1133,5498,2358,3414,3450,1170,1198],
-[664,2361,659],
-[3450,3448,2363,7134,687,36],
-[3448,2363,7134,687,36],
-[2361,6589,2363,659],
-[1748,5530,3416,3482],
-[2804,3414,2360,6589,3449,40,1170,1198],
-[687,42,36],
-[2362,2805],
-[3448,6042,6588,3516],
-[1748,3860,3416,686,42],
-[1136,1716,1300,2836,1204,1712,1200,1130,1812],
-[1712,1130,2836,1200],
-[2360,7135,42,36],
-[2358,1133,3448,4439,7135,2805],
-[6043,3450,2359,1133,3448,1200,2874,7135],
-[6589,2361,7135,2363],
-[3415,2838,5564,6076,1133,3860,4439,1200,686,36],
-[1133,3448,4439,7135,42,36],
-[3926,5496],
-[3448,4439,7135,42,36],
-[3450,583,2836,6076,3449,4507,7135,2805,587],
-[1264,618,1300,3449,3860,3864,1710,36],
-[3415,5564,6042,6044,6588],
-[1748,3414,3860,686,42],
-[70,1750,1132],
-[1268,1134,1776,1780,1812,1300,3860,658,36],
-[1269,1134,1780],
-[1134,1776,36,1780,1812,1300,3860,658],
-[1131,4439,7135,42,36],
-[4439,7135,42,36],
-[3450,4475,6076,3449,1133,3864,1170,7135],
-[1777,1231,1133,1170],
-[4443,3861,7135,2805],
-[4541,5564,4442,3861,2805],
-[4445,2397,3861,2805],
-[5564,4442,3861,3516,2805],
-[4543,5566,4442],
-[5566,4442,3348],
-[3861,7135,2805],
-[7135,42,36],
-[5531,2393,4953,6589,5565,4955,2357,2361,2363],
-[3449,3414,5565,4951,3861,2361,7134,2363],
-[6588,3414,3861,2359,7134,2805],
-[5530,4440,3482,3348,4442],
-[5497,5531,6589,5565,4955,4951,2357,2361,2363],
-[3861,4438,7134,2805],
-[4438,2805,7134],
-[3861,7134,2805],
-[4442,3860,3866],
-[2837,2359,3864,6043,2971,5531,3483,4507,3414,4443,3860,2459,2331,2229],
-[1268,1132,2836,2870,146,1237,5496,3448,3416,3483,42,36],
-[1135,1132,1170,3483,3866,686,42],
-[6588,3414,42,36],
-[1269,1134,3929,583,3451,2836,6589,42,36],
-[1135,1132,3451,1170,3866,686,42],
-[3926,3414,42,36],
-[3414,42,36],
-[1269,6588,42,36]]
-
-def lr24 : List (List ℕ) := [
-[6588,42,36],
-[2843,4475,2839,2427,2429,2237,2327,2231,6077,4541,2333,2493,2331],
-[2842,4475,2839],
-[4475,2839,2331,2427,2429,2237,2327,2231,6077,4541,2333,2493],
-[4474,3862,3450,3866],
-[2837,2838,4439],
-[582,1140,36],
-[3449,42,36],
-[4474,3448,2872,6042,3482,3450,3866],
-[42,36],
-[3860,4438],
-[3861,7135],
-[3448,6588,2839,2359,2874,7135],
-[2837,2805,7135],
-[1133,1913,3414,3864,2836,686,658,3860,36],
-[1269,1132,3931,3449,4507,2805,7135,36],
-[3926,3414,6588,2805,7135,36],
-[3414,6588,2805,7135,36],
-[3449,3415,6588],
-[6588,2805,7135,36],
-[2805,7135,36],
-[3865,4507,7135],
-[658,686,5564,1913,3449,3414,3864,7135,36],
-[582,1142,36],
-[1129,1749,583,3419,659,7135,585],
-[686,3449,3414,6588,7135,36],
-[687,43],
-[3449,6588,7135,36],
-[6076,5498,3414,7135],
-[6077,6043,3448,4507,7135],
-[658,5499,1879,583,7135,36],
-[1129,659,5499,1879,583,7135,585],
-[3414,6588,7135,36],
-[2839,4473,6043,7135],
-[2363,1714,1751,589,2838,4475,7135,43],
-[658,6588,7135,36],
-[1129,1751,3451,583,659,7135,585],
-[6588,7135,36],
-[7135,36],
-[1133,2836,3860,1915,658,3414,36],
-[147,2361,2363,6589],
-[1714,688,1749,1132,2836,5530,2872,3449,36],
-[1239,39,1713,583,1682,2527,3451,1200,36],
-[2805,2363,3451,658,3414,3449,36],
-[2804,3451,658,3414,3449,36],
-[3451,658,36,3414,3449],
-[2805,6077,5497,6042,7134],
-[1133,2804,3450,658,3414,36],
-[658,3414,3449,36],
-[1131,1681,1713,583,1198],
-[3451,3414,3449,36],
-[3414,3449,36],
-[2805,3449,36],
-[1141,2363,1170,1168,1200,1879,6077,6589,4987,4473,4541],
-[583,1682,1131,1200,658,2836,3860,3450,6589,3449,686],
-[658,3449,36],
-[3449,36],
-[2805,2363,6588,658,3414,36],
-[2804,6588,658,3414,36],
-[6588,658,36,3414],
-[2805,6589,3414,36],
-[5497,1879,1682,1714,6589],
-[658,3414,36],
-[6588,3414,36]]
-
-def lr25 : List (List ℕ) := [
-[3414,36],
-[1946,6588,7134],
-[582,2805,6588,36],
-[1752,1240,1132,3416,1748,1140,1236,1368],
-[1748,1132,3416],
-[1241,39,1713,583,1200,2527,1682,3483,36],
-[2805,6588,36],
-[582,1144,36],
-[658,6588,36],
-[6588,36],
-[2805,1200,36],
-[582,658,36],
-[2359,2363,658,36],
-[2358,658,36],
-[658,36],
-[36],
-[1200,1237,1133,5564,146,2874,2836,3516],
-[2843,585,1201,4541,2527],
-[630,54,620,108,38,44,1750],
-[631,620,1750],
-[1742,1814,1750,1776,3862],
-[624,752,1814,1776,630,622,758,1782,3862],
-[624,622,630,1814,1776,3862],
-[625,622,1776],
-[622,630,3862,1814,1776],
-[1201,3451,1133,3866,3862,4475,146,1170,658],
-[1133,3866,6076,3449,146,2874,2836,1170,3864,7135,3414,658],
-[590,1366,3926,598,1268,1270],
-[1202,1132,3866,3926,4475,3963,5497,3449,582,2874,1170,7135,658],
-[1750,1132,582],
-[618,1811,1712,146,2836,1708],
-[3866,6076,3449,582,7135,2805,3414,4507,658],
-[1200,1133,5564,3931,5497,146,2874,2836,3860,3516,3414],
-[1133,5564,3931,3449,146,2874,2836,1170,3864,3860,3516,3414,658],
-[1202,590,588,3931,3926,3963,5497,3449,2874],
-[6042,582,7135,2805,3414,6588,658],
-[6043,7135,2805,3414,4507],
-[1200,3931,3926,1130,3963,5497,3449,146,2874,2836,3860,1710,658],
-[7135,2805,3414,6588,658],
-[1780,38,756,622],
-[1715,1131,1202],
-[38,756,622,1202,1200,2870,2836,3927,658],
-[1780,582,590,1134,622,1268],
-[582,39,590,1134,622,587,2870,146,3927],
-[3451,1239,1751,1200,2870,2836,146,3927,4541,2527,1682,658],
-[1752,582,588,1132],
-[582,588,1132,1200,2870,2836,146,3927,3866,3483,658],
-[1200,2836,1237,1749,7134,2805,6588,658],
-[6076,1170,1133,1201,146,7134,658],
-[1742,1752,1784,1816,1776,3864],
-[38,1750,108,620],
-[38,108,620,1752],
-[631,1782,622],
-[4475,622,1776,3866],
-[1787,1776,3866],
-[1170,1133,74,586,1231,3866,3483,6588],
-[1198,1786,1752,1784,1816,1776,74,586,3864,6588],
-[1174,1171,2359],
-[1171,2359,2361,6043,2363],
-[1776,1198,74,586,3866,3483,6588],
-[38,1753,620,1134,622,1132,1170,588,1201,2870,3927,3483,4541,2527,1708,658],
-[582,39,620,1134,622,1811,1132,1170,588,586,2870,2836,146,3927,1708,658],
-[583,590,586,1201,2836,7134,2805,6588],
-[2805,3414,6588,658]]
-
-def lr26 : List (List ℕ) := [
-[1236,1366,1238,588,596,3414],
-[1133,6076,3449,3866,146,3864,7135,1200,2804,3414,658],
-[6042,3866,146,7135,1200,3414,6588,658],
-[6043,596,1202,7135,1170,4439,3414,4507],
-[146,7135,1200,3414,6588,658],
-[2363,147,7135],
-[3418,1748,5564,3516],
-[588,1238,1366,3414,1236],
-[3449,3866,2362,7135,1170,1710,1204,1198,2804,3414],
-[3866,2362,7135,1170,1710,1204,1198,2804,3414,6588],
-[2362,7135,6588,1170,1710,1204,1198,2804,3414],
-[7135,1200,3414,6588,658],
-[1200,3414,6588,658],
-[38,1750,620],
-[73,146,1171],
-[618,1780,2804,686,756,692,622,1710,1716],
-[1710,620,3449,72,2808,2804,686],
-[3926,2806,2804,686],
-[2220,652,584,586,588,684,1196],
-[2220,588,584,586],
-[1710,3449,2221,72,2806,5564,2808,2362,3516,2804,3414,686],
-[2772,684,2774,694,692,3414],
-[2773,1129,1709,1711,2292,2324,1265,1199],
-[685,686],
-[7135,1200,146,3415,2805,6588],
-[1200,146,3415,2805,6588],
-[38,108,620,1748],
-[1776,4473,3862,2838,3864,3860,1198,74,586,1710,3415],
-[7135,1170,146,2805,6588,658],
-[1170,146,2805,6588,658],
-[1171,2359,2361,2805,6588],
-[2805,6588,658],
-[3449,2292,2324,2806,5564,2808,2362,3516,2221,72,584,582,1265,586,3414,2804,686],
-[38,1718,1710,620,5531,5496,5499,2362,2221,3414,6588,658],
-[1710,7135,146,3414,6588,658],
-[7135,146,3414,6588,658],
-[618,1710,2804,686],
-[1710,620,3866,3483,72,2804,658],
-[6076,2324,1129,1709,1711,3927,7134,2221,1265,1199,3414,692,686],
-[1678,2294,694,5498,3450,698,1717,1709,684],
-[1679,1129,1711,1265,1199],
-[2806,1678,5498,6077,1717,2810,1709,2364,686],
-[146,3414,6588,658],
-[2220,584,586,684],
-[621,1710,6076,5564,2362,3516,2221,3414,2804,658],
-[2365,73,147,1171],
-[78,1167,73],
-[3449,620,1710,2808,7135,2221,147,1265,586,3414,2804,686],
-[2774,6043,3448,1718,1708,2362,2221],
-[2936,2902,5496,2904,1878,1716,1880,1718,1912],
-[1710,7135,3414,6588,658],
-[7135,3414,6588,658],
-[1710,3414,6588,658],
-[1716,1130,582,618,586],
-[3414,6588,658],
-[2363,7135,1710,6588,658],
-[1238,1204,1196,2362,3419,3448],
-[587,7135,1710,6588,658],
-[38,620,1748],
-[1167,1169,73,1265,1171,1299,1267],
-[3960,696,686,694,2808,2936,758,888,2806],
-[1196,1166,2221,586,2806,2808,2362,2903,6043,3415,692,686],
-[1166,2775,2221,586,2806,2808,2362,2903,6043,3448,3415,692,686],
-[7135,1710,6588,658]]
-
-def lr27 : List (List ℕ) := [
-[589,1231,2773,6043,3415],
-[1170,7134,6588,658],
-[2359,2363,1171,6043],
-[2358,2221,3416,1716,1708,3448,3415],
-[1710,6588,658],
-[7135,1678,1717,3862,2362,3415,6588,686],
-[6588,658],
-[7135,6589],
-[1230,1300,3860],
-[1131,1132,3449,1202,2872],
-[3449,587,146,2805,2527,3414,1710,658],
-[3448,2805,3414,6589],
-[1849,1694,2527,6589],
-[583,590,3929,2836,3926,3449,146,3860,1682,2527,3414,658],
-[1170,3929,2836,6076,3926,586,3449,146,2872,3860,1682,2527,3414,1708,658],
-[2805,2363,3414,1710,658],
-[2872,588,1202,5530,3449,1131,1198,2804,3414,3482],
-[146,3449,1231,1131,1682,1170,1168,587,2804,3414,6589],
-[3449,1231,1204,1131,1170,1168,587,2804,2363,3414,6589],
-[2872,1367,1202,5498,3448,3414,6589],
-[146,3448,1170,587,2804,3414,6589],
-[587,2363,3414,1710,658],
-[1435,2461,6589,1339,1337,1171,1341,1181,1437,1469,2361,2363,2365,2459,1179,2493,5021],
-[2361,1171,2363,6589],
-[2906,5498,1716,1878,2938,1882,1914,1718,2902],
-[3448,1718,2360,2221,1716,4439,3414,1708,6589],
-[2363,3414,1710,658],
-[3449,582,1204,1170,1198,1712,2362,3414,6589],
-[587,3414,1710,658],
-[3414,1710,658],
-[3449,1202,1200,174,2333,2427,2429,2327,2872,2237,2493,2331,2231,3860,4439,6077,4541],
-[1712,620,588,628,1140,2836,2838,1132,1236,1200,3415],
-[2938,2807,3963],
-[2807,3963,2299,2427,2429,2301,2237,2493,2331,2295,2231,6077,4029],
-[587,2805,1710,658],
-[2902,3415,6042],
-[583,2836,3449,3962,588,590,2527,146,3860,1682,3450,658],
-[1748,3449,2805,1710,658],
-[3449,2805,1710,658],
-[1270,3962,590],
-[1749,582,2805,1710,658],
-[582,2805,1710,658],
-[2805,1710,658],
-[1238,588,3450],
-[2872,1714,588,596,1202,582,3415,6589],
-[146,587,1710,658],
-[3449,2360,2775,1170,3450],
-[2360,587,1710,658],
-[587,1710,658],
-[2361,1171,6589],
-[1750,1718,2360,2221,3450,1708,6589],
-[1166,2810,2364,2775,2806,2360,2221,586,692,2903,6077,3415,1710,686],
-[1710,658],
-[3449,3414,658],
-[6077,658],
-[658],
-[1170,3414,6588,587,1710],
-[2367,1171,585],
-[593,1299,1169,1171,585],
-[592,1169,585],
-[1299,1169,585,1171],
-[1169,1171,587],
-[3449,3414,6588,587,1710],
-[7135,3448,1168,2366,3414,6588,587]]
-
-def lr28 : List (List ℕ) := [
-[3414,6588,587,1710],
-[7135,1748,1170,3448,3415,582,1204,2362,1196,686],
-[1170,3415,6588,1204,1716,1131,2362,1196,686,1708],
-[7135,6588,587,1710],
-[6588,587,1710],
-[1170,3414,6589,1131,2362,1198],
-[1681,1168,1129],
-[3449,1680,1168,3414,2328,6589,582,2362,1198],
-[3414,6589,1131,587],
-[1170,2775,1140,628,3450,1748,724,1236,6042,3482,582,2360,686],
-[3449,1168,3450,5530,1748,2328,3482,2362,1198],
-[587,1710],
-[2805,6588],
-[2365,2804],
-[686,584,1749,3449,3414,6588,1710],
-[694,726,42,44,2774,182,172,214,684],
-[694,684,2774,42],
-[695,684,2774],
-[684,2774,42],
-[2774,1338,687,1749,1133,5499,2806,1750,5497,3414,2804,1710],
-[1749,1133,3449,3414,6588,1710],
-[2330,1168,588,3419,3451,5499,3414],
-[588,2220,3419,3451,5499,7135,3414,2804,586],
-[2220,3419,586,3451,5499,7135,3414,2804],
-[1748,3451,5499,7135,3449,3414,2804,1710],
-[618,2804,1710],
-[583,619,586],
-[3449,3414,6588,1710],
-[2229,1718,5531,5496,5499,2362,1716],
-[2221,2228,1718,6043,3448,3414,2362,1708],
-[7135,3414,6588,1710],
-[2220,1749,2324,1752,582,1171,1299,586],
-[620,38,1752],
-[621,3929,2776,2773,1749,5531,2804],
-[1749,3414,6588,1710],
-[3414,6588,1710],
-[1749,6588,1710],
-[1168,1751,2775,2772,2326,1879,3415,582,586],
-[686,1169,1751,2775,2221,2806,2903,6043,1748,3448,3415,619,2808,2804,586],
-[692,684,42,2772],
-[693,684,2772],
-[684,2772,42],
-[591,687,1265],
-[2221,7135,6588,1710],
-[7135,6588,1710],
-[6588,1710],
-[2363,6589],
-[2221,3449,1749,3414,1710],
-[3449,1749,3414,1710],
-[3448,3414,1710],
-[2221,3414,1710],
-[3414,1710],
-[2221,3449,1710],
-[3449,1710],
-[686,2221,1710],
-[1341,595],
-[2938,3962,1710],
-[2221,1710],
-[1710],
-[1810],
-[1682],
-[1712],
-[619],
-[1170]]
-
-def lr29 : List (List ℕ) := [
-[1776],
-[2359],
-[2805],
-[3863],
-[4438],
-[2837],
-[3861],
-[2365],
-[2363],
-[3867],
-[2361],
-[4540],
-[4442],
-[3865],
-[3449,587,3414,2221],
-[6588,587,3414,2221],
-[587,3414,2221],
-[686,1168,2324,2806,2774,586,3414],
-[1168,3451,5499,7135,2324,2806,2774,586,3414],
-[686,584,7135,2806,2774,5497,586,3414],
-[1678,2296,1197,584,2937,586],
-[6588,2774,3449,586,3414],
-[1168,2774,3449,586,3414],
-[686,584,6589,2806,2774,5497,586,3414],
-[2773,2298,1709,1197,687,584,7134,5497,586],
-[1718,582,586],
-[2938,2772,7134,2774,3414],
-[582,2939,2298,687,584,586],
-[3449,3414,2221],
-[7135,1168,6588,3418,2773,686,3448,586,3414],
-[1168,6588,2773,686,3414,2221],
-[7135,584,6588,3418,2773,686,3448,586,3414],
-[6588,2775,686,3414,2221],
-[1168,5497,2326,5498,3927,2328,590],
-[2775,686,3414,2221],
-[6588,686,3414,2221],
-[686,3414,2221],
-[7135,1168,3418,2775,6588,687,3448,586,3414],
-[1168,2775,6588,3414,2221],
-[582,2324,2292,584,2773,586],
-[7135,2775,6588,3414,2221],
-[2775,6588,3414,2221],
-[2773,1168,6588,3414,2221],
-[7135,2772,2366,1168,2774,588,3414],
-[1168,6588,3414,2221],
-[7135,1269,6588,1338,3448,3414],
-[1269,1167,584,1197,6588,687,3448,586,3414],
-[5496,3416,2774,2936,3414,2902,2772,2776,3448],
-[5496,2772,2774,3448,3414],
-[6588,3414,2221],
-[1136,5497,1814,5498,1816,590],
-[583,1137,51,1299,1139],
-[3414,2221],
-[587,6588,2221],
-[6042,3448,6588],
-[1168,2775,686,6588,2221],
-[1237,3419,7135,584,2775,686,6043,586,2808,3415],
-[7135,2775,686,6588,2221],
-[7134,686,6588,2221],
-[585,1239,3451,7135,1299],
-[582,584,7135,686,586,6588,3415],
-[686,6588,2221],
-[2775,1814,685,687,2326,586,6588],
-[585,2774,588,1299,6588,3415]]
-
-def lr30 : List (List ℕ) := [
-[582,2294,2903,584,687,586],
-[7135,1167,584,2774,1239,687,586,3415],
-[6588,2221],
-[2295,686,2221],
-[1678,2775,2294,692,2772],
-[1168,2775,686,2221],
-[2775,686,2221],
-[686,2221],
-[2775,2221],
-[3448,2221],
-[2221],
-[589],
-[1197],
-[40],
-[1709],
-[38],
-[587,585],
-[585],
-[587],
-[]]
-
-def lemmaRows : List (List (List ℕ)) := [
-lr0, lr1, lr2, lr3, lr4, lr5, lr6, lr7, lr8, lr9, lr10, lr11, lr12, lr13, lr14, lr15, lr16, lr17, lr18, lr19, lr20, lr21, lr22, lr23, lr24, lr25, lr26, lr27, lr28, lr29, lr30]
-
-def hr0 : List (List ℕ) := [
-[207,223],
-[207,252],
-[207,422],
-[207,467],
-[207,510],
-[207,541],
-[207,595],
-[207,641],
-[638,643],
-[644,650],
-[638,651],
-[638,669],
-[644,638,679],
-[638,684],
-[638,686],
-[638,688],
-[644,638,695],
-[207,697],
-[207,699],
-[207,711],
-[644,732],
-[638,735],
-[638,760],
-[638,770],
-[638,796],
-[644,638,799],
-[644,638,802],
-[638,803],
-[207,811],
-[638,821],
-[638,829],
-[644,833],
-[638,836],
-[638,842],
-[644,638,845],
-[638,847],
-[644,638,870],
-[644,638,871],
-[638,892],
-[638,893],
-[207,935],
-[638,941],
-[638,969],
-[638,972],
-[644,638,974],
-[644,998],
-[207,1001],
-[644,638,1015],
-[207,1019],
-[207,1027],
-[638,1036],
-[207,1038],
-[644,638,1043],
-[644,638,1052],
-[207,1069],
-[638,1070],
-[644,638,1074],
-[638,1097],
-[207,1111],
-[638,1119],
-[644,638,1132],
-[644,1136],
-[638,1141],
-[638,1144]]
-
-def hr1 : List (List ℕ) := [
-[638,1146],
-[644,1154],
-[644,1157],
-[638,1158],
-[644,638,1163],
-[644,638,1179],
-[644,638,1197],
-[207,1203],
-[644,1217],
-[638,1228],
-[644,638,1231],
-[638,1236],
-[638,1246],
-[638,1256],
-[638,1258],
-[644,1276],
-[638,1282],
-[207,1305],
-[1312,638,1831],
-[1312,638,644,265],
-[1312,638,644,386],
-[1312,1863],
-[638,1312,1315],
-[1312,1326],
-[638,1346],
-[207,1351],
-[207,1365],
-[1910,1909,1312,1370],
-[207,1373],
-[1312,1375],
-[1909,1378],
-[638,1312,1381],
-[638,1384],
-[638,1312,1385],
-[638,1396],
-[638,1312,1401],
-[1312,1404],
-[644,638,1423],
-[1911,1434],
-[644,1442],
-[207,1448],
-[638,1312,1451],
-[1312,1463],
-[207,1468],
-[1909,1477],
-[1312,1480],
-[1312,1482],
-[638,1312,1485],
-[207,1491],
-[644,1506],
-[207,1508],
-[638,1516],
-[207,1524],
-[644,638,1535],
-[644,638,1565],
-[644,1570],
-[638,1312,1573],
-[1909,1580],
-[638,1583],
-[644,1584],
-[1312,1589],
-[207,1312,1596],
-[207,1605],
-[207,1606]]
-
-def hr2 : List (List ℕ) := [
-[638,1618],
-[638,1312,1625],
-[644,1635],
-[638,1312,1636],
-[1312,1646],
-[644,1669],
-[638,1680],
-[207,1683],
-[1312,1701],
-[644,638,1714],
-[207,1721],
-[638,1737],
-[207,1747],
-[207,1312,1750],
-[207,1753],
-[638,1312,1759],
-[207,1778],
-[638,1779],
-[644,1791],
-[207,105,1953,1844],
-[1829,1832],
-[1872,1968],
-[207,1975,105,1974,1953,1973,1761],
-[1926,1958],
-[1843,1884],
-[1907,911],
-[207,1975,105,1978,1875,1979],
-[1761,911,1388,1643],
-[1940,1942],
-[1626,622],
-[1210,1983],
-[1827,1964,1961],
-[1938,1952],
-[207,26,1918],
-[1987,1827,1986,1964,1985,1182],
-[1312,1874,1951],
-[1989,1967],
-[1990,638,1908,122],
-[146,1206],
-[1312,1841,1847],
-[1993,638,1312,518],
-[638,644,377,1963],
-[1995,1895],
-[1995,1911,1910,1909,1996,1994,1993,1312,1852,1962],
-[644,638,1312,1995,1881,1923,1931,1977,815,560,228,387,1997],
-[1998,1974],
-[1999,1998,1953],
-[1998,1999,2000,1978,1875,1388,1877],
-[638,1312,1993,1994,1909,1996,1910,1995,1911,1869,1855,404,1870,1873,1191,1943,1891,1862],
-[1312,542,1932],
-[2002,2003],
-[2004,1978],
-[1998,2004,1109,2001],
-[2005,2004,1875],
-[329,1801],
-[1312,527,1168],
-[638,1312,1993,1994,1909,1996,1910,1995,1911,419,1890,1921,378,671,759,1193,2009,460,1851],
-[2010,1982],
-[2011,2010,1970],
-[2011,2010,2012,1987,1827,490,1826],
-[2012,1990,468,1494,237],
-[1124,1554],
-[435,1243],
-[2011,1989,1123,1537]]
-
-def hr3 : List (List ℕ) := [
-[960,1587],
-[2017,2014,2018],
-[773,1311],
-[698,2020,417,1417,1299,1150],
-[2017,417,1562,216,1210,416],
-[1088,1585],
-[107,1406],
-[2022,2024],
-[414,1984],
-[601,1711],
-[2027,414,975,677],
-[1990,468,1092,910,951],
-[250,1503],
-[154,1110],
-[1312,575,582],
-[638,1312,1993,1994,1909,1996,1910,1995,1911,182,320,1859,53,442,794,1936,2032,706,1838],
-[2033,1975],
-[2033,1998,1784,1976],
-[2034,207,2033,105],
-[1263,1749],
-[2035,956,1314],
-[1857,1871],
-[2010,1996,241,2037,1338,358,849,1934,1166,1615,607,640],
-[769,1777],
-[2040,2041],
-[1697,2042],
-[94,291,945],
-[370,526],
-[2045,240,2044],
-[1598,1762],
-[2045,2046,2047],
-[2035,923,931],
-[427,1100],
-[850,1334],
-[788,949],
-[644,44,121],
-[170,558],
-[204,235],
-[791,1460],
-[813,1032],
-[38,99],
-[1617,1226,13,1619,260,1166,1022,1568,736,2057,418,2058,1533,1105],
-[1686,875],
-[212,992],
-[561,748],
-[2035,581,666],
-[2006,2035,2038,1787,804,1057,159,136,691,2049,1773,1702,369,1450,1746,2063],
-[692,1247],
-[1115,37,326,46],
-[280,1426],
-[1115,2066,2067],
-[147,771],
-[2068,2069],
-[1998,1909,2006,644,638,1996,1995,1194,571,529,114,1903,1943,849,1873,1870,1835,1207,967,1130,560,1900],
-[567,1501],
-[2071,2072],
-[2000,2005,2036,1981,717],
-[543,1819],
-[2074,2075],
-[2035,2006,2038,1787,991,1130,369,448,1702,2057,136,159,1057,418,533,242],
-[2035,2006,1799,804,600,279,691,141,524,2038,1787,991,1130,783,819],
-[475,1728],
-[2078,2079],
-[1367,1096,1586,421,1152]]
-
-def hr4 : List (List ℕ) := [
-[609,1789],
-[2082,421,1367,2081,1818,1152,210],
-[429,585],
-[1033,1086],
-[2035,2006,1911,2038,1787,991,1130,1320,1082,947,1178,1358,680],
-[1167,1348],
-[1312,2060,1078,1864,658,1493,1696,610],
-[2035,2006,1679,1566,648,1549,926,598,309,2038,1787,991,1130,249,1372],
-[932,1705],
-[2089,2090],
-[1493,2060,1078,1696,610],
-[1073,1361],
-[921,1275],
-[2083,2094],
-[55,739,59,1290,1667],
-[638,1904,251],
-[1645,139],
-[2029,158],
-[2000,2005,584,1299],
-[2000,2005,1388,273,1148,2100],
-[2035,2006,1225,482,1773,1724,1232,872,574,533,310,599],
-[772,1624],
-[420,1754],
-[2102,2104],
-[2006,161,508],
-[2035,2103,2106,873,1504,2105],
-[1325,1379],
-[1459,89],
-[1307,1722,1345,1422,817,1221],
-[500,1283],
-[2110,2111],
-[1000,1023],
-[2113,89,739,1354,2109,1693],
-[399,1578],
-[2113,89,2114,2115],
-[1364,2112],
-[801,1356],
-[2006,2035,328,1511],
-[2035,2006,2038,1787,991,1130,1026,1655,525,1543,1658,45,2118,1499,2119],
-[1380,2060,1078,775,1336,897],
-[180,647],
-[1990,910,1230],
-[1990,629,2123,2029,1765],
-[1986,1964],
-[1312,1993,1994,638,1909,1996,1910,1995,1911,644,2097,2039,637,241,1944,1878,1885,857,447],
-[1990,390,468],
-[1987,1827],
-[1312,617,1935],
-[1312,1993,1994,638,1909,1996,1910,1995,1911,644,1868,1955,229,952,1913,2129,747,1894,50],
-[2017,512,1031,1308],
-[1990,1742,2126,2125],
-[2123,2132],
-[1312,1883,2130],
-[2134,1987],
-[2134,2128],
-[2136,2127],
-[1452,1738],
-[2012,2004,2010,2011,2007,2005,207,36,858,52],
-[487,572],
-[268,375],
-[1718,198,946,1586,1339,41],
-[74,186],
-[2142,2143],
-[1208,1528]]
-
-def hr5 : List (List ℕ) := [
-[775,2145,1458,946,764,1339,767],
-[704,1478],
-[124,1487],
-[1456,1536],
-[1989,2007,963,1736],
-[576,655],
-[2137,2017,2150,2151,1512,569,176,1374],
-[2150,2137,2151,2152,698],
-[2000,1990,1484,1631],
-[2133,2017,2150,1562,1007,1510,606,551],
-[2133,2150,2154,381,1519,18],
-[129,274],
-[2156,2157],
-[628,1723],
-[2033,638,644,2035,2006,2139,876,2148,92,2159,588,155,1764,1870,483,715,486,2038,1130,1787,991,1515],
-[2006,860,1269],
-[1870,2160,2161],
-[2150,2005,2000,2154,1990,1388,2008,191,352],
-[1903,1924],
-[2012,2005,2000,1388,1210,1729,891],
-[1746,1788],
-[2006,2111,1422,2163,1870,2161,1130,2038,2076,586,438,482,2106,1724,1660,835,1450,754,1532,208,27,2166,1307,2117,85],
-[1993,1128,470,496,511],
-[1128,258,511],
-[1306,140],
-[2122,942,1336,687,2170],
-[227,1577],
-[2171,2172],
-[277,1581],
-[587,2174,1402,1114,451,40,162,1244,123,23,957,2111,1422,519,1650],
-[1514,1672],
-[2175,2176],
-[2006,1277,1743,1488,2177],
-[2045,291,1223,831,257],
-[1192,1735],
-[1040,1816],
-[1718,775,1367,906],
-[1654,344],
-[343,1151],
-[1312,544,1067],
-[355,1495],
-[2184,80,2186,1079,1470,509,1279],
-[1693,824,984],
-[394,807],
-[2188,2189],
-[1849,1941],
-[2033,2004,784,1980],
-[809,1466],
-[1312,9],
-[1909,12],
-[2033,17],
-[2005,2136,19],
-[2035,31],
-[2139,32],
-[2035,35],
-[2139,39],
-[2006,45],
-[1996,49],
-[638,56],
-[2011,2135,61],
-[1991,2137,67],
-[1995,1910,1909,1312,71],
-[644,1996,1911,1995,1910,1909,638,1994,1993,1312,72],
-[2133,75]]
-
-def hr6 : List (List ℕ) := [
-[1991,84],
-[644,90],
-[638,644,92],
-[644,98],
-[2006,106],
-[2035,113],
-[2139,118],
-[207,1998,119],
-[644,131],
-[2035,136],
-[1909,143],
-[2154,2150,1992],
-[1995,149],
-[1998,152],
-[207,1998,153],
-[2139,155],
-[2035,159],
-[2139,168],
-[644,172],
-[1995,1910,1909,1312,178],
-[1995,1910,1909,1312,183],
-[1909,184],
-[638,199],
-[2139,206],
-[2035,215],
-[638,1312,217],
-[2005,2012,218],
-[2139,222],
-[2036,2005,230],
-[638,1312,231],
-[1911,2006,239],
-[1996,241],
-[644,269],
-[2035,279],
-[2133,281],
-[638,1312,282],
-[638,1312,287],
-[2004,290],
-[2006,299],
-[2035,303],
-[2192,309],
-[1990,2005,2150,2133,311],
-[2035,314],
-[2139,2006,316],
-[1991,317],
-[638,324],
-[1990,325],
-[2136,334],
-[644,336],
-[2006,337],
-[638,340],
-[2035,341],
-[2000,2005,349],
-[1995,351],
-[1996,644,1911,1995,1910,1909,638,1994,1993,1312,353],
-[1994,1989,356],
-[2139,361],
-[638,363],
-[1990,2133,365],
-[644,366],
-[1908,1990,368],
-[2006,369],
-[1995,373],
-[2006,379]]
-
-def hr7 : List (List ℕ) := [
-[644,383],
-[638,644,385],
-[2134,393],
-[644,405],
-[2035,412],
-[2150,2154,417],
-[2033,1828],
-[1909,426],
-[1996,436],
-[1312,441],
-[1911,2139,445],
-[2006,448],
-[1995,452],
-[1995,463],
-[2033,464],
-[638,1312,465],
-[1993,470],
-[1995,472],
-[638,473],
-[644,476],
-[2006,479],
-[2006,482],
-[2139,483],
-[1911,2139,2006,484],
-[2006,2139,486],
-[1312,495],
-[1993,496],
-[1909,499],
-[2012,502],
-[2010,1830],
-[1911,2139,514],
-[1994,515],
-[1312,516],
-[2139,521],
-[2006,524],
-[2035,525],
-[1911,2139,532],
-[638,1312,535],
-[638,538],
-[638,644,560],
-[2017,2137,569],
-[638,644,573],
-[2139,2006,580],
-[2139,2006,583],
-[1990,2136,2005,2150,2137,589],
-[1998,591],
-[2035,600],
-[644,604],
-[638,1312,614],
-[1911,621],
-[1991,627],
-[644,1995,1996,638,630],
-[638,637],
-[2033,1833],
-[1312,1834],
-[2006,648],
-[1993,1996,653],
-[1991,657],
-[1312,1837],
-[1993,1989,672],
-[2035,674],
-[1909,685],
-[2006,691],
-[1312,693]]
-
-def hr8 : List (List ℕ) := [
-[2139,694],
-[2150,2137,698],
-[2139,703],
-[2006,708],
-[2033,1845],
-[2139,2192,715],
-[1993,719],
-[2139,731],
-[1990,2012,2017,2133,751],
-[1990,2133,757],
-[2012,2136,766],
-[1994,786],
-[2139,792],
-[1312,1850],
-[2139,2006,797],
-[2035,804],
-[1998,1854],
-[2192,825],
-[1994,1993,1312,1858],
-[1996,1995,1860],
-[1312,1861],
-[1996,849],
-[1995,1910,1909,1312,862],
-[1995,863],
-[2006,868],
-[2035,873],
-[2033,876],
-[1911,877],
-[2139,879],
-[2139,880],
-[1312,1864],
-[1312,1865],
-[2139,2006,896],
-[2133,2137,900],
-[1909,2134,902],
-[2005,2036,911],
-[2035,912],
-[1908,1990,914],
-[2033,916],
-[2150,2137,2133,924],
-[1312,925],
-[2192,926],
-[2004,1866],
-[2137,940],
-[2035,959],
-[1909,1998,967],
-[1996,970],
-[2192,991],
-[2139,1006],
-[2017,2133,1007],
-[2139,1022],
-[2006,1030],
-[2035,1034],
-[2035,1035],
-[1991,1041],
-[2139,1042],
-[2139,2006,1051],
-[1996,1911,1995,1910,1909,1994,1993,1312,1879],
-[2035,1057],
-[1909,1065],
-[1909,2004,1066],
-[2005,2007,2004,1880],
-[1995,1075],
-[2005,2012,1090]]
-
-def hr9 : List (List ℕ) := [
-[1312,1102],
-[1993,2010,1112],
-[2006,1113],
-[1990,2017,2012,1121],
-[2035,1122],
-[2006,1130],
-[1990,2012,2005,2150,2017,1137],
-[2005,2136,1148],
-[1994,1989,1149],
-[1994,1993,1312,1893],
-[2139,1175],
-[1993,1176],
-[1908,1990,1181],
-[2136,1182],
-[1991,1188],
-[1996,1911,1995,1910,1909,1994,1993,1312,1896],
-[1909,1201],
-[2004,1897],
-[1993,1214],
-[1312,1220],
-[2139,1226],
-[1995,1227],
-[1312,1899],
-[2035,1232],
-[2139,1234],
-[1312,1989,1252],
-[1312,1253],
-[2010,1259],
-[2006,1261],
-[1312,1906],
-[1995,1910,1909,1312,1295],
-[1998,1331],
-[2035,1342],
-[1998,1915],
-[1993,1357],
-[2004,1916],
-[1993,1369],
-[1995,1917],
-[2006,1386],
-[2000,2005,1388],
-[2035,1412],
-[1995,1416],
-[1994,1989,1420],
-[2005,1445],
-[2139,1447],
-[2033,1930],
-[2139,2138],
-[2033,1933],
-[1995,1472],
-[2010,1934],
-[1994,1993,1937],
-[2006,1488],
-[2006,2192,2035,1492],
-[2035,1504],
-[2006,1511],
-[2139,2006,2192,2035,1515],
-[1993,2004,1521],
-[2006,2192,2035,1526],
-[2035,1543],
-[2192,1549],
-[2017,2150,1562],
-[2006,1566],
-[1989,1950],
-[1995,1597]]
-
-def hr10 : List (List ℕ) := [
-[2005,2136,2012,1599],
-[2035,1609],
-[1996,1615],
-[2139,1617],
-[1990,1621],
-[1994,1993,1957],
-[2035,1640],
-[2006,1655],
-[2035,1658],
-[1996,1677],
-[2006,1679],
-[2139,1688],
-[1990,1694],
-[1990,2137,2136,1700],
-[2006,1702],
-[2035,1704],
-[2006,1724],
-[1996,1745],
-[1998,1966],
-[1995,1756],
-[2133,1758],
-[2139,1764],
-[1990,2133,1765],
-[1995,1766],
-[2035,1773],
-[2150,2133,1780],
-[2035,1787],
-[1996,1795],
-[2035,1802],
-[1995,1820],
-[2035,1824],
-[2134,1988],
-[2134,2013],
-[2136,2019],
-[2150,2137,2154,2021],
-[2154,2150,2025],
-[2139,2059],
-[2192,2077],
-[2192,2080],
-[2192,2086],
-[2192,2091],
-[2136,2099],
-[2136,2101],
-[2192,2107],
-[2192,2120],
-[2136,2124],
-[2133,2137,2131],
-[2192,2162],
-[2186,1079,1622,433],
-[1674,1505],
-[2514,2515],
-[841,423],
-[2164,2073,1965],
-[1103,1678],
-[2519,1171,2027,2026],
-[3,806],
-[2520,2521],
-[778,1267],
-[1389,285],
-[1294,1309],
-[2524,1171],
-[2435,2342,2525,2519,2526],
-[2298,2090,249,2161,2407,2476,2463,2329,2294,2041,403,1186,2487,2296,2237,2352],
-[2237,2296,2487,2298,2090,249,2161,2407,2476,2463,2329,2294,1310,2352]]
-
-def hr11 : List (List ℕ) := [
-[1044,1240],
-[2529,2530],
-[1510,1461],
-[1972,2161,2506,2247,2348,430,2527,2319,2531,2274,2532],
-[176,1211],
-[2028,1299],
-[2247,1972,2161,2506,2525,285,2533,2534,620,2523,2535],
-[2523,2525,285,2535],
-[2016,2508],
-[2491,2441,2076,2158,2376],
-[2491,2449,2376,2158],
-[2534,620],
-[2155,1591],
-[2350,2388],
-[2531,2543],
-[2247,2223,2536,2538,157,2540,2537,2541,2348,2527,430,2319,2542,2274,2544],
-[2544,2543,2161,2506,2522,2534,2435,2527,1298],
-[2065,985,2094,1367,2055,76,1668,16],
-[1298,720],
-[2532,2542],
-[2498,2041,1898,2371,2031,2512],
-[2274,2387,2549,2550,2437,22,264,2419],
-[2491,2157,2158,2279],
-[160,1550],
-[2055,76,1223,4,2553],
-[2191,1971,2368,2351,2322,2289,1882,1945,2395],
-[2211,1887],
-[2277,1939],
-[1008,1196],
-[2189,824,953,724],
-[1798,1539],
-[1128,1593,91,2560],
-[1222,1567],
-[882,443],
-[2517,884,2161,2329,2476,2379,2250,2461,2202,2456,2038,550,2309,2391,2460,2474,2492,2234],
-[2377,1011],
-[2491,2565],
-[2565,729],
-[1046,1437],
-[376,904],
-[2199,736],
-[2569,1081,150,1281,2161,2506,2544,2546,2296,2522,2437,1229,2498,1793,2469,1166,2570],
-[2498,2205],
-[2572,2161,2506,2076,2518,2419,2545,2511,1944,2126,1986,2125,2497,1281,2030,2399,150,2569,1081,1793,2041,2528,1166,2546,2296,2571,2469,2570,2224,869],
-[2031,2314,2512],
-[2558,1380,2060,2121,2056],
-[1223,2047,240,2052,742,1586,109],
-[93,360],
-[466,1241],
-[1321,738],
-[2357,304],
-[2545,2161,2506,2076,2518,2383,2419,2039,2573,2511,1878,1944,2126,2326,2030,1986,2125,2241,2399,444,2341,1856,1901,2222,2286,2255,128,2579,2580],
-[1092,253],
-[1634,1612],
-[2122,2173,2172,687,942,2583],
-[2572,2545,2419,2511,1944,2126,2125,2497,2445,2569,2581,2041,2543],
-[2572,2545,2039,2585,682,1898,70,2582,158,2240,2041,1166,2310,1878,1944,2126,2326,2544,2546,2296,2161,1986,2125,2497,2241,2469,1807,2383,2445,1281,1793,1081,2399,2571,2570,2224,869,444,2341,1856,1901,2286,2255,2579,128,2580],
-[2488,2511,2507],
-[2572,2419,2545,2587,1944,2126,2497,2569,2041,2543,2161,2506,2076,2518,2586,2030],
-[2259,2341],
-[2313,2039,2326,2241,1878,1856,1901,2255,2580],
-[2111,1422,1450,754,1532,2166,208,27,1307,2117,85],
-[2445,1048,1725,2238],
-[2027,414,1349,2221]]
-
-def hr12 : List (List ℕ) := [
-[332,384],
-[2593,2594],
-[2389,2273],
-[1266,1029],
-[2279,2595],
-[1546,1703,2039,1255,1099,1611,2258],
-[2518,2030,444,2579,2590],
-[2488,889,2346],
-[1229,1810],
-[2572,2437,2587,2247,512,2601,2043,2602],
-[406,756],
-[2519,1171,2522,2604,432,2602,2224,2327,713],
-[388,710],
-[2572,2090,249,2041,246,403,1186,1166,2237,2345,2546,2296,2469,736,2606,763,2393],
-[111,993],
-[1972,2607,1898,2608],
-[2491,2371,2567],
-[2572,2041,2607,2543],
-[2611,1898,2371,2574,2588,2609,2610],
-[1969,2612,2060,1078,2097,2371,2574,2511,2247,2153,2546,1956,725,2098,1715,1127,392],
-[81,859],
-[1062,741],
-[2065,985,2614,593,2615],
-[196,437],
-[590,2492,2406,2396,2219,2496,2467,2200,613,1530,2472],
-[752,1366],
-[790,864],
-[0,642],
-[2619,613,2492,2396,2219,1106,1590,1382,428,415,1772,85,953,2517,750,2481],
-[2315,1842,1927,2330,2557,2239,2311,2228,2378,2417],
-[2312,1922],
-[1886,2053,2246,2358,1946,1846,2624,1867,2264],
-[750,2624,2358,2246,2287,2291,2147,2443,2231,1164,1534,2378,2432],
-[2229,1614],
-[1490,540],
-[2627,2378],
-[2191,1971,2368,2351,2322,2517,884,2423,2272,2485,2231,2563,2629],
-[1523,346],
-[2631,120,2191,1971,2368,2351,2322,2246,2358,2624,2443,1665,2439],
-[224,554],
-[919,971],
-[2141,1184,2525,285,2634,1559,1641,793],
-[63,2408],
-[1237,2633,190,1413,854,270],
-[211,1329],
-[2633,1237,2637,2638],
-[498,1760],
-[2639,2640],
-[2328,2191,1971,2465,2632],
-[381,1095,776,1195,1431],
-[2628,668],
-[2270,2392],
-[2645,950,2206,2098,1715,1330,2644],
-[2623,2368,2612,2189,2641,2328,2625,2555,2191,1971,2465,2642,2630,2559],
-[2623,2368,2612,2189,2641,2328,2625,2555,2161,2329,2564,2271,2038,2226,2618,2559],
-[2038,2226,2622],
-[1330,2616],
-[968,1089],
-[254,1341],
-[2060,1078,2549,2145,244,2319,1458,2501,1905,1116,2652],
-[2543,2613,663,1352,2612,1959,2212,1870,2611,1894,2582,1969,2097,1397,1531,42,729,2601,22,2499,2653,812,2602,1783,2636,2433,701,2522,2521,1202,2376,2288,381,1299,1039,1371],
-[930,950],
-[1969,2645,2613,2612,2060,1078,1352,2650,2651,2654,2655],
-[1969,2645,2612,2060,1078,2656,177,2655,2646,2651,2419,1330,2616]]
-
-def hr13 : List (List ℕ) := [
-[1204,100],
-[108,2602,606,48,2658],
-[2604,2577,432,2027,381,414,1048,1671],
-[2437,2433,2499],
-[2651,668,1271,741,1755],
-[667,721],
-[2662,2663],
-[2543,2212,1870,2484,2364,2636],
-[331,1390],
-[1249,689],
-[2651,668,2437,240,133,477,1403,2667],
-[1739,432],
-[2217,2280,852,2668,2666,2665,285,2604,2669],
-[2651,668,4,2664],
-[2668,264,2541,2670,2435,1548],
-[1653,570],
-[2651,668,2671,2673],
-[2651,469,668,2447,2419,2354,2303,2674,2217,2280,2672,852,2047,2435,2437,1548,264,2666,2665,285,2604,2669],
-[2673,4,2047,240,2534,100,1656],
-[2673,4,2449,2578,2288,1476,401,1299,989],
-[2522,2605,2602,869,2224],
-[540,2543,2212,1870,2047,240,2676,2433,2501,63,701,2677,2522,477,1403,2678,2380,1517,1055,645],
-[1055,540,1517,1403,645],
-[108,1245],
-[1699,2],
-[2680,2682],
-[540,2681,2683],
-[2543,2212,1870,2433,1547,2501,1905,63,701,2678,2288,2500,1929,2098,2293,1715,2143,1156,1116,198,1727],
-[2376,2665,2288,2666],
-[2623,2368,2612,2189,2641,2328,2625,2555,2038,2226,2619,2620,2618,2559,2649,1770],
-[2098,1715,236,741,1421],
-[744,1012],
-[2543,2212,1870,2645,2675,1685,1803,1297,1786,2499,2419,2354,2303,2684,2224,2380,2685,2153,2534,1956,2636,2098,2293,323,1202,2686,2598,2537,1835,636,964,2688,2689],
-[2555,2568,2368,2611,1894,2613,2582,1969,2612,2060,1078,2647,2648,2657,2687,2690,177,2654],
-[2161,2611,1894,2613,2582,1969,2612,2060,1078,2657,2690,177,2654],
-[2500,2293,2688,964],
-[1405,578],
-[2694,2183,78],
-[2180,2576],
-[990,1160],
-[2697,1183,1187,2626],
-[1530,1414,2278,2494,2442,2374,683,2382,1545,2252],
-[2215,2249],
-[2699,2700],
-[851,1251],
-[2214,2430],
-[2634,1641,2519,313,1475,1300],
-[91,2052,742,413,21,1239],
-[1362,171],
-[2052,742,2705,2706],
-[267,1392],
-[2707,2708],
-[822,683,2191,1971,2624,1665,2358,2246,2351,2322,1534,2378,618,2428],
-[800,913],
-[2335,2231],
-[1848,2204],
-[292,488],
-[577,1690],
-[2624,2715,2191,1971,1665,2714,2711,2710,1706,2713],
-[2623,2689,2598,1835,2368,2612,1969,2161,2097,2543,2212,2601,2653,2611,1894,2499,2715,2235,2613,2582,2276,2569,2060,1078,1876,2693,1956,2153,2143,2433,2685,198,2501,2522,244,1125,1905,608,1116,861,2695,2709,1187,1183,1291,2246,2358,1946,2624,2443,1638,2698,2264,1394,181,1322,2712,549,2716],
-[1969,2556,1949,2689,236,1387,2717,1009,1432,342],
-[635,1083],
-[2623,2191,1971,2299,2625,2715,2368,2612,2097,1876,1187,1291,2698,1322,1394,2716,2712],
-[2694,2695,2047]]
-
-def hr14 : List (List ℕ) := [
-[2368,2612,1969,2161,2097,2543,2212,42,2601,2611,1397,943,1093,579,2653,982,1894,1685,2499,1803,2654,1531,2575,2555,2191,1971,2465,2630,670,1870,2645,2060,1078,2500,2318,2288,2598,2660,1835,506,2718,2098,1956,2153,2433,2501,2678,2522,244,1125,477,608,181,1403,2709,861,2721,549,2720],
-[2681,1517,2721],
-[2319,2661,1783],
-[2724,2522,2521,2376,2288,381,1039,1299,1371],
-[1440,1748],
-[2368,2612,2097,2161,2543,2212,42,2601,2654,1531,2611,1397,1969,2575,2555,2191,1971,2465,2630,670,1870,2645,1894,2613,2582,943,1685,1803,1093,579,982,174,2653,2722,727,1202,2723,2725,2462,477,2602,2726,1125,2709,2720,549,181,2660,2577,2288,381,1299,1039,1371],
-[2236,2703,2368,2611,1894,2582,2499,2534,2247,701,2723,2720,549,1471,181,729,2660,2577,2288,381,1299,1039,1371],
-[381,29,2578,1476,1131,755],
-[48,62],
-[2729,2730],
-[2368,2654,2543,42,1531,2611,1397,1870,2703,1969,2645,2613,2612,2060,1078,2097,2484,2462,477,2602,1905,338,1403,861,2652,1125,1454,2728,2437,22,1685,2548,725,2651,2527,2616,2449,2376,1471,2731,2720,549],
-[79,1299],
-[1210,2548,1390,2733],
-[2499,729,2247,701,2725,1202],
-[2645,2650,2651,1685,2735,2153,1956,2098,1715],
-[2541,2537,2523,2665,2734],
-[2720,549],
-[2368,2612,2097,2543,2212,42,2601,2654,1531,2611,1397,1870,2703,1894,2613,2582,1969,2060,1078,2709,2732,2636,2736,2597,1471,1454,2738,1517,2730,29,2659,2319,2522,2521,2376,2731],
-[1116,654],
-[2737,2696,2247,668,2082,1093,579,244,834,976],
-[2437,2435,664,313,1184,939],
-[1262,1563],
-[2437,2342,374,2742,2743],
-[135,1174],
-[2180,1223,2708,91,1479,1399,1465],
-[151,1560],
-[2708,91,2180,2746,1467,2747],
-[1969,2368,2612,2575,2555,2191,1971,2465,2630,670,2161,2543,2212,1870,2703,2645,2611,1894,2613,2582,2060,1078,2097,1397,1531,42,2654,2601,2727,2739,2681,2726,477,2636,2736,2223,1425,1471,2500,2738,1929,2098,1715,2748,1433,2499,2737,2247,2082,1710,421,2741,2433,2740,2501,1905],
-[987,1752],
-[2750,1627,2708,91,459,474,449],
-[221,1594],
-[2708,2750,1627,2751,2752],
-[2623,2368,2611,362,2625,24,2543,2203,1265,2212,1870,2556,1949,2322,2433,1808,2685,1156,2501,2678,781,2719,1104,1905,63,977,2740,701,2712,1341,2288,2500,1929,1715,1782,1411,2626,1727,1322,1637,2716,1441],
-[2623,2161,2543,2368,2611,1894,2499,2203,2212,1870,2703,2322,362,1265,2625,24,2754,2153,2534,2737,1956,2636,2548,964,2098,1782,323,2665,2227,676,2598,424,781,1835,1104,977,2626,2712,1322,2716,1441,795,2688,2689],
-[2679,2047,1803,2541,2668],
-[2368,2612,2575,2555,2191,1971,2465,2630,670,2645,2060,1078,540,2753,2684,2380,2161,2611,1894,2499,2755,2756],
-[2555,2568,1969,2645,2368,2612,2060,1078,2161,2543,2692,2749,2757,1685,2651,2675,2650,2646,2419],
-[590,2620],
-[1734,938],
-[2555,2191,1971,2368,2351,2322,2289,2290,2625,409,774,2760,2246,2358,1946,1709,2624,1665,1867,2356],
-[205,1496],
-[2701,2762],
-[2645,2651,2675,2646,2650,2419],
-[2543,2212,1969,2645,2611,1894,2613,2582,2612,2060,1078,2097,2437,1433,1685,2748,2674,1187,2217,2409,2764,1397,1531,42,2730,729,2601,2681,29,157,1517,2659,2319,2527,2449,2376,2731],
-[2651,2674,668,2541,2668,2047],
-[1969,2645,2766,1803,2611,1894,2499,2543,2613,2582,2612,2060,1078,2756,2696,2676,1397,42,1187,2247,2723],
-[2611,1894,2499,2543,2212,1870,2433,2501,63,701,1969,1905,2740,2613,2582,2247,1323,2645,2766,2612,2060,1078,1397,1531,42,2654,1093,2694,579,2698,2709,2726,477,2522,2735,2288,1425,174,1710,2500,2082,1929,421,2098,1715,2741],
-[2765,2767,1969,2645,2766,1803,2543,2212,2611,1894,2613,2582,2612,2060,1078,2097,2153,2534,2737,1956,2223,2548,2098,1715,1782,2650,2753,1129,734,1733,540,2601,2724,1093,982,579],
-[2038,2492,2219,2226,2396,2619,2697,1106,1590,428,1382,415,1772,613,750,2309,2481],
-[1894,2499,2543,2212,1870,2433,2501,63,701,1969,1905,2740,2247,1323,2645,2766,2709,2753,2726,1129,734,1733,540,477,1093,2522,2735,579,2288,1425,1710,174,2500,2082,1929,421,2098,1715,2741],
-[2460,2391,2759,2620,2038,2492,2496,2467,2200,884,550,2234],
-[2611,1894,2613,2582,1969,2612,2060,1078,2767,362,2769,2771],
-[446,661],
-[2056,2774,2638,1719,1413,278,202],
-[2541,2676],
-[2611,1894,2499,1969,2645,2613,2582,2612,2060,1078,2696,2776,1187,2247,2433,2678,2380,2684,2723,1397],
-[2623,2053,2612,2641,1322,2770,1969,2060,2640,1237,2775,2402,2645,2611,1894,2613,2582,1078,2097,2773,2506,2076,2518,2777,362,537,2709,2753,2674,2537,245,734,540,1093,2223,2522,1049,579,2544,2212,1129,2636,2601,2736,2724,982],
-[29,2730],
-[2484,2601,2681,2319,1517,2659,606,2779],
-[2646,469],
-[2669,2604],
-[1969,2645,2612,2060,1078,2097,2778,2437,2765,2546,2506,2212,1433,1685,2748,2674,1187,2217,2280,2527,285,2780,42,2781,2447,2419,2354,852,2782],
-[2772,1569],
-[743,2517,2309,2474,2784]]
-
-def hr15 : List (List ℕ) := [
-[2555,2568,1969,2368,2612,2575,2761,2467,2496,2759,2785,670,2783,2328,1912,2226,2396,2406,2619,2691,2715,683,96,1545,1507,319,1414,2442,1530,2374,2252],
-[2786,2761,2691,2715,2758,2198,2334,319,2763],
-[2623,2543,2212,1870,1969,2645,2611,1894,2613,2582,2612,2060,1078,2053,2641,2765,2769,1322,2499,2773,2767,2433,2771,2768,2501,1782,2684,63,1929,2380,701,2500,2678,2288],
-[1969,2368,2612,2575,2761,2555,2191,1971,2568,2786,2161,2692,2465,2630,670,2788,1912,2691,2787,2758,1507],
-[2217,2288,727,2318],
-[2626,2697],
-[885,1161],
-[1135,1774],
-[97,1254],
-[2793,339,2189,2115,1693,2190,1593],
-[2069,411,1115,2045,291,646,962],
-[2543,42,2368,2611,1397,2761,2789,2795,1894,2613,2582,2681,2739,943,1685,2723,2776,2247],
-[2368,2612,2097,2543,2212,42,2601,2654,1531,2611,1397,2703,1870,2761,2789,2795,1969,2645,1894,2613,2582,2748,2797,2720,549,1471,729,2674,1685,1093,2499,2776,579,2433,2653,2501,63,2735,2602,2728,1125],
-[2368,2612,1969,2097,2543,2212,42,2601,2611,1397,2645,2798,189,2674,1093,579,2653,1894,1433,2499,2694,2654,1531,2703,1870,2761,2789,2795,2613,2582,2060,1078,2433,2771,2754,2501,2720,549,1125,63,1471,2728,2735],
-[2543,2212,1969,2645,2368,2611,1894,2613,2582,2612,2060,1078,2097,1397,1531,42,2601,2798,189,1433,2674,1093,579,2799,2153,2534,1956,2737,2098,1715,2223,2548,2650,2724,982],
-[2098,2688,2689],
-[2328,2625,1912,2161,2543,2212,1870,2761,2789,2795,2793,339,1969,2645,2368,2612,2060,1078,2611,1894,2703,2800,540,2684,2764,2655,2753,2380,1685,2499,2757,2756,2754,24,2153,2534,1956,2636,2737,323,2288,964,2598,1835,2801,636,125,2186,1079,15,2794],
-[2715,319,2198,2334,1507,2763],
-[981,1730,1260,1087],
-[2624,1867,2438,2712,2267,2713,2378,2305,1889,1946,2358,2246,1428,2452],
-[77,705],
-[2805,2806],
-[2555,2191,2300,2368,2193,1969,2556,2645,2789,2804,2761,2795,2612,2575,1912,2715,2803,2802,2108,2807],
-[101,312],
-[1333,348],
-[1595,917],
-[2645,981,477,608,1403,2811,905,1601,749],
-[981,2726,2811,1403,905,1601,749],
-[264,2684,606,1397,1783],
-[983,1806],
-[1969,2645,981,2314,1433,1685,1956,2651,2815,201,999,213],
-[976,834],
-[2499,2543,2212,1870,2636,1969,2247,2433,2735,2501,1425,1710,174,1905,2082,244,2740,421,2817],
-[1969,2645,2766,1803,2543,2212,2611,1894,2613,2582,2612,2060,1078,2097,734,1733,1129,2601,2818,2737,2223,2650,2814,982],
-[1360,816],
-[2543,2212,1870,2636,1929,1956,2500,2153,2223,2735],
-[1969,2645,2766,2543,2212,2611,1894,2613,2582,2612,2060,1078,2097,734,1733,540,1129,1093,2601,579,2821,2819,2098,1715],
-[2161,2665,2598,1835,2543,2212,1870,2555,2191,2300,2368,2193,1969,2556,2645,2789,2804,2813,477,2636,2611,1894,2761,2612,2575,238,2808,2816,2499,2661,323,2737,1257,201,1080,2767,2822,2694,2419,1782,2750,2547,646,1224,2098,2766,1397,2655,2788,670,2640,2793,339,2689,2801,2693,964,1056,2794,1552,125,2630],
-[2191,1971,2465,2630],
-[2793,339,15,2794],
-[1969,2368,2612,2575,2555,2191,2300,2193,2556,2645,2789,2804,2161,2808,2788,670,2824,2060,1078,2611,2761,238,2543,2816,2767,2813,477,2822,2694,1397,2684,2380,2766,2655,2419,1894,2499,1080,2640,201,1782,2750,2547,646,1224,2825,125,2685,2737,2548,636,2823],
-[2191,2300,1969,2645,2789,2813,2555,2368,2193,2556,2804,2761,2612,2575,238,2611,1894,2161,1870,2543,2808,477,2816,2499,2826,1929,1956,2500,2153,2790,2433,2522],
-[2761,2368,2612,2555,2191,1969,2300,2193,2556,2575,2645,2789,2795,2804,2827,2759,2785,2803,670,1912,2783],
-[2828,2368,2612,2556,2575,1928,1153,2084,1489],
-[886,30],
-[367,1489],
-[1840,1925,2431,2332,2275,2321,2208],
-[2562,1037],
-[2623,2053,2368,2612,2641,1322,2828,2761,2097,1876,2555,2038,2200,2467,2496,2492,2620,2759,2243,2320,2353,2770,2829,2369,2621,43,1574,141,2390,2830,2584,2831,762,2617,2832,2833],
-[275,1120],
-[2617,396,96,1545,407,1064,1068,25,1205,162,683,43,1571],
-[1302,1544],
-[87,1242],
-[2836,2838],
-[162,1443,2839],
-[2049,2490],
-[2543,1870,2206,1929,1956,1685,2500,2153,2499,2790,2433,2522],
-[2793,339,2655,125,1079,15,2794],
-[10,1825],
-[2689,1673,236,2055,76,2844],
-[2087,995,899,5],
-[1288,1324],
-[2847,899,2087,2846,1289],
-[2611,1894,2612,2842,1127,2582,1202,2543,1685,2212,2097,1397,1531,42,1093,2601,2725,579,982]]
-
-def hr16 : List (List ℕ) := [
-[1018,2750],
-[1254,1218,785,2850],
-[1771,2617,1205,162,396,683,2711,618,68,1811,1790],
-[565,1219],
-[2852,2853],
-[2543,2212,1870,477,2636,2611,1894,1685,2499,2790,2522,2661,323,2217,2842,2087,995,2612,2640,1237,2097,276,1108,2587,2601,2682,2223,2319,1531,2849,1783,1633,380,271,2547,665,2056],
-[2543,2212,1870,477,2636,1218,2612,2575,1712,2640,2611,1894,2217,2790,2674,2522,1685,2661,1410,2499,2696,323,676,2855,2694,2851,1397],
-[1218,2750,1627,2851,42,2681,1517,2052,742,764,954],
-[2543,2212,1870,2636,2163,1685,1803,2737,2537,2735,2247,115,2095,1588],
-[1218,2651,668,615,1604,562],
-[2543,1685,2737,2212,1870,2636,2612,2097,2611,1894,1397,1531,42,2587,2601,2858,2056,2735,2247,425,2574],
-[2655,1786],
-[2623,2368,2612,2641,2835,2828,2575,2097,1876,2584,2832,1925,2369,1712,2834,2161,2543,2053,1322,2640,2761,2795,2793,2611,1894,2555,2265,2322,1037,2833,894,2617,1767,2831,396,2804,2813,2697,750,2803,477,2712,2703,2840,2842,2087,2854,2856,2857,2859,1685,1803,2499,2737,2537,1808,276,2861,2509,2860],
-[2761,2793,1218,2368,2612,2575,2410,339,2265,966,1662,2169],
-[2368,2612,2575,2097,1876,2584,1840,1925,2431,2369,2332,2761,2793,339,2191,1971,2351,2322,2289,1218,2863,1274,2411,981,2169],
-[1767,866],
-[2411,1274],
-[2368,2612,2097,1876,2191,1971,2351,2322,2289,2575,2584,2332,2369,2431,1925,1840,2862,2181,2864,2865,966,2866],
-[2053,2867,2830,1153,2556],
-[283,1185],
-[2543,42,1531,2499,2842,2098,1715,2212,1870,2636,2645,2737,2433,2247,2735,2501,1710,174,1905,244,1330,2740,861,2741],
-[2612,2097,2587,2611,1894,2842,2098,1715,2060,1078,2543,2212,1870,1685,1803,1093,2861,579,1531,42,2601,2870,2790,2223,2522,2724,2650,982],
-[981,668,2815,999,213],
-[587,233,2697,750,2828,666,396,683,2368,357,1422,162,102],
-[2651,668],
-[2611,477,1397,2871],
-[2838,43,1064,1068,25,587,2828,666,396,2368,517,1812,1453,1823],
-[2082,421,2067,382,909,73],
-[408,1726],
-[2368,2702,2876],
-[2181,587,1114,451,23,233,194,737,823,827,1264,1707,85,134],
-[1050,1143],
-[2065,985,187,117,1272],
-[605,814],
-[2882,2883],
-[2884,646],
-[2566,2608],
-[2572,2551,2041,2303,1898,2886],
-[2543,2161,2407,2296,2487,2216,2451,2298,2304,2403,2448,2266,2477,2367,2338,2468,2297],
-[2883,117,264,2067,382,2881,165],
-[2303,2217,2548,2887,2888,70,2886],
-[2608,2610],
-[2527,2537,2541],
-[2572,2891,1898,2041,2889,2890,70,2304,2310,2448,2888,2161,2240,2596,2505,2892],
-[2782,852],
-[2525,285,2447,2354,2894],
-[729,318],
-[2537,2895,2896],
-[2896,1049,2897,2449,1299,852,381,1371],
-[2161,2015,1960,1873,2164,2240,2596,1891,2505],
-[2161,2398,2458,2505,2359],
-[2164,1965],
-[2614,593],
-[2359,1891,2901,2450],
-[2835,2708,2561],
-[1218,65],
-[1319,1673],
-[2144,2906],
-[2645,2344,1954,2420,1380,2194,2181,2905,2904,2178,2907],
-[116,140],
-[2056,775,2775,2907,2194,2810,34,2909],
-[2623,193,1540,2515,2436,2184,80],
-[2488,2184,66,1409,894,2464,2478,2486,2347],
-[2056,2910,775,530,2775,457]]
-
-def hr17 : List (List ℕ) := [
-[2572,1080,261,2247,1323,1898,2041,2543,2161,2504,1969,2503,2510,2612,2368,2448,1817,1839,2488,185,649,2908,2584,2172,1444,730,687,2912,2290,2913,2402,2911,2753,1061,2256,2268],
-[2572,2897,2538,2891,1080,1898,2041,2543,2899,2582,1202,2376,1039,2898,2437,2499,2500,2161,2398,2141,2902,261,895,2903,2914,2240,2505],
-[2572,2437,1080,2891,1898,2041,2543,2500,2538,2897,2899,2582,2499,1202,2376,1039,2898,2915,2596,2914,2614,2902,1095,1184,142],
-[2501,2236,2165,2518,2023,63],
-[2584,2172,2830,2650,2098,1715],
-[2098,1715],
-[2369,1969,2617,2831],
-[954,2052],
-[2572,2502,503],
-[1085,1323],
-[2486,2464,2478,2488,810,2347],
-[2030,2164,2518,1703,2539],
-[2240,2596,2900],
-[2572,2469,86,2440,2041,2543,736,2161,2407,2296,1166,2298,2487,110,2316],
-[2488,2251,2540],
-[2184,80],
-[481,1592],
-[2572,86,2440,2041,2543,2161,2038,2492,2385,736,2407,1763,2362,2930,1527,2459],
-[2905,1061,2344,2427,2172,1337,687],
-[2920,2556,2344,1153,2172,2177,687,2337,1337],
-[2933,2584,2420,2181,2177],
-[531,1649],
-[1205,2104,1250,1225,2434],
-[1713,1238],
-[1278,1286],
-[197,978],
-[82,867],
-[1,597],
-[2572,2469,2041,2543,736,2296,1166,611,195,2426,2118,1499,2940,175,2941,1557,2386],
-[2056,775,1954,2810,2172,34,687,2909],
-[2920,2934,2943,2337,2181,2177],
-[2572,2326,753,624,933,1126,2056,2943,2146,2194],
-[2700,2382],
-[2572,1572,2380,2437,57,1781,2923,2601,2499,2126,1948,2030,2015,2125,2415,2445,2197],
-[2572,2041,2543,2398,2458,2359,2469,736,2296,1166,167,2365,2140,1060,2284],
-[2891,2126,2030,2125,2445,1948,2415,2582,2197,2015],
-[2572,2501,2023,1572,2380,2917,2041,2543,2398,1807,2296,2947,2458,2248,2948,2949,2488,2601,2043,2445,1454,2251],
-[1454,2251],
-[2415,2587],
-[2056,775,2775],
-[2493,1435],
-[2905,2904],
-[59,782],
-[1582,1720],
-[894,1652,2924],
-[2572,57,2948,2248],
-[1354,94,848,21,1284],
-[431,458],
-[1500,1663],
-[94,2962,2960,1427],
-[288,1498],
-[2963,2964],
-[1080,2612,2368,1888,556,2929,2515,656,768,1457,2965,1600,2438,1291,2723,1409,716],
-[2245,2125,2723,1409,716,656,2515,2929,2290,1061,2256,2268],
-[1080,2326,2920,2645,2955,2344,2958,2172,687,2245,2125,2612,2368,2953,2402,245,2709,2966,2299,2967,501,549,2256,768,1061,656,2290,2515,2929],
-[761,979],
-[2885,2969],
-[2572,2041,2922],
-[2161,2336,2064,141],
-[2572,2570],
-[2572,57],
-[2623,193],
-[2572,260],
-[2572,2140]]
-
-def hr18 : List (List ℕ) := [
-[2572,504],
-[2623,612],
-[2572,2041],
-[2623,830],
-[2572,2365],
-[2572,1063],
-[2572,1166],
-[2572,2412],
-[2623,1322],
-[2572,2446],
-[2572,2469],
-[2572,1619],
-[2572,1664],
-[2623,1675],
-[2623,1698],
-[2623,1792],
-[2572,1793],
-[2572,1807],
-[2866,1971],
-[1920,1822],
-[1409,1561,512,2723],
-[2998,1561,1054],
-[2997,2281],
-[2193,327,2617,396,2831,2181,587,289,934,2878,2301,300,3000],
-[1925,2306,2556,2349,1928],
-[1959,812,2653],
-[174,244,1330,861,2082,2817],
-[1212,1383],
-[2817,3005],
-[1330,2082,421,3006],
-[707,1629],
-[936,512],
-[2723,22],
-[2681,1517,2602,606,2659,2779],
-[1894,2980,2543,2015,2899,2518,2076],
-[2988,1894,3012,2538,2927,2931,2522],
-[2681,1517,2750,1627,2052,742,764,2921],
-[1474,1681],
-[3015,848,326,507,480,619],
-[266,566],
-[1776,1424],
-[3017,3015,3016,1427],
-[1290,1769],
-[294,856],
-[1716,2085,453,51,220],
-[2965,2956],
-[2488,2256,2268],
-[2427,687,1291,3024],
-[2488,2427,2256,3024,501],
-[2977,2974,2948,2266],
-[2458,2980,2543,2926,2076,2518,2292,2398,2450,2598,2359,2596,2240,2161,2407,2995,2989,2984,2988,1878,2126,2030,2949,1948,1986,2125,2497,2445,2399,1081,2660,2589,128,2599,2597,2574,2994,1281,2973],
-[2929,2184,2172,687,2328,2299,1919,549,1814,768,2968,656,944,1091],
-[2980,2543,2995,2989,2984,2988,2891,2574,2247,2587,2126,2030,1986,2125,2497,2445,2399,1081,2994,1281,2973],
-[1948,2326,2988,2582,3012,3013,2409,2538,2236,2484,2931,2678,2076,3028,2518,682,2232,2947],
-[2484,2661,3013],
-[2164,2903,2901,1873,2039,2326,2241,1878,2540,2925,2325],
-[2161,2503],
-[2986,3008,1101,2961,1593,2991,2992],
-[2260,1836],
-[2624,1867,1946,2424,2358,2246,1840,1925,2431,2332,820,1914,2471],
-[2986,1539,1670,2981],
-[1800,1250,660,888,1225,2363,1205,2442,2434],
-[166,1172],
-[3039,3040]]
-
-def hr19 : List (List ℕ) := [
-[547,922],
-[2424,3040,2807,2108,2558,1969,2328,2226,2396,2619,2243,2320,2494,2374,3041,3042],
-[2624,1867,2424,3040,2807,2108,2122,2558,1840,1925,2431,1205,2358,2246,454,2809,1647,1542,1077,1534,2378,2421],
-[2181,2174,2337,2840,2702],
-[2213,2218],
-[2555,3046],
-[1813,1327],
-[2961,1593,2706,413,1513,1741,520],
-[1661,455],
-[3049,3050],
-[410,1757],
-[2191,1971,2465,300,2431,2369,2828,3002,2368,2351,2322,284,2207],
-[1768,1318],
-[3053,3054],
-[3047,3036,3037,2828,2832,2761,2328,2625,1902,2833,3055],
-[633,1159],
-[3038,3057],
-[1912,2761,2647,2715,2328,2625,3036,3037,2828,2832,2369,3002,2322,3056,2853,977,2712,2854,3058],
-[1134,709],
-[2149,2704],
-[1539,728,493],
-[2053,2625,2328],
-[3063,2955,3058,2645,1969,3036,2832],
-[2556,1969,3036,2832],
-[3063,3065,3064,1153],
-[3036,1840,1969,1925,2431,2263,192,2195,2397,1712,666,2246,2624,2443,454,2230],
-[2543,2980,1870,2551,1972,2247,2928,1944,2126,2569,2497],
-[1870,2543,2980,1894,2790,3068,2235,2097,2125,2952,2951,2247,2376,2574,1352,2898,1039],
-[219,1794],
-[777,1610],
-[3070,3071],
-[2375,2324],
-[1804,60],
-[2643,3074],
-[1613,471],
-[485,733,837],
-[7,1483],
-[3078,3077],
-[2955,2645,3036,1840,1925,2431,2369,2332,2835,1539,2289,2322,2351,2191,2761,639,966,2996],
-[2050,927,907],
-[3065,1156,559,3052,689],
-[2153,3066,2955,2645,1969,2328,2972,1870,2543,2980,1894,2790,2500,1929,2665,2501,1905,2424,2509,3048,2254,1162,272,3081,1689,1273,3079],
-[2624,1665,3036,1840,454,1912,2424,2358,2246,1925,2431,2369,1274,2283],
-[1870,1561,592,3069,2951,555,2376,3075],
-[2153,3066,2955,2645,1969,2328,2972,1870,2543,2980,1894,2790,2500,1929,2665,2501,1905,2424,2509,3048,2254,3083,1162,272,840,1689,3079,1273,2050,927],
-[2153,3066,2955,2645,1969,2328,2972,1870,2543,2980,1894,2790,2500,1929,2665,2501,1905,2424,2509,3048,2254,3086,1162,272,2747,1689,2050,3079,1273],
-[1054,411],
-[2820,996],
-[1429,1509],
-[780,1195],
-[1184,1299,2663,3091],
-[2048,37],
-[2663,3092,1271],
-[2645,2270,1486,1662,3084],
-[1296,965],
-[3093,3096],
-[3063,2624,2645,3036,1840,454,2113,1098,2254,2865,2322,2351,2368,2265,2191,3001,1971,1145,3094,307,3095,3097],
-[2747,1821],
-[2645,2254,3079,272,1689],
-[2153,2835,2955,2050,1273,3100,2761,3080,824],
-[3048,2254,1162],
-[2624,2645,3036,1840,454,3102,2322,2351,2368,2265,2191,2761,3001,1971,2795,1145,3095,3094,3097,307],
-[3066,2955,2645,1969,2328,2972,2543,2980,1894,2499,1870,2790,2500,1929,2665,2501,1905,2424,2509,2835,2153,163,3082,3098,3103,3101,3099,3087,2761,3080,824],
-[3052,3073,3078,485,905,999,3096,1133]]
-
-def hr20 : List (List ℕ) := [
-[2113,2835,2761,3080,824],
-[1870,2543,2980,1894,2790,2500,1929,2665,2501,1905,1547,3082,723,3105],
-[2737,2534],
-[3066,2955,2645,1969,2328,2972,1870,2543,2980,1894,2790,2500,1929,2665,2501,1905,2499,3104,3108,163,1547,3082,3103,723,3106,3052,3105,3073,2811,179],
-[2437,2435,2881,83,2937,259,1170,714],
-[1870,2543,2980,1894,2790,2538,2419,2354,2303,2686],
-[1870,2543,2980,1894,2790,2500,1929,3078,3073,2665,2501,1905,144,1685,2437,2224,2380,42,869,2552,1454,3111,469,1115,758],
-[3017,507,3015,3019,326,3018],
-[3078,733,2093,1696,1127,20],
-[2437,2435,1870,2543,2980,1894,2790,2538,2419,2354,2303,1202,1548,264,3111],
-[1870,2543,2980,1894,2790,2500,1929,3078,3073,2665,2501,1905,144,2538,3115,2896,1115,157,2540,1972,1696,3114,1352,555,469,758],
-[1894,2582,2371,2511,1944,2126,2569,2497],
-[2955,3066,2645,1969,2328,2972,1870,2543,2980,1894,2790,3108,3082,2500,1929,2665,2501,1905,2424,2509,2113,3106,2254,272,1689,3107,3101,3087,3099],
-[3001,1639],
-[3066,2955,2645,1969,2328,2972,2543,2980,1894,2499,1870,2790,3108,163,2310,2977,3117,1948,2488,2270,3109,2953,2244,3118,3102,2368,2265,69,3088,3085,3119],
-[89,2113],
-[3066,2957,587,3121],
-[1870,2543,2980,1894,2790,2538,3117,3115,2896,157,2540,1972,2500,1929,3073,3078,2093,733,1696,3116,15,555,943,1352,1190,20],
-[3088,2796,1409],
-[2519,3061,1171],
-[2424,2328,2038,2492,2219,2226,2396,2619,2243,2320,2353,3042,1084,613,141,1225,2063],
-[3065,3078,733,2935,559,723,964,636,492,700,494],
-[2541,3052,2663,689,1271,354],
-[3066,2955,2645,1969,2328,2972,2543,2212,1870,2636,2980,1894,2153,1494,323,3126,3108,1257,3128,3127,2368,2761,3106,2795,3119,1145],
-[999,1115,469,758],
-[2543,2980,1894,2484,2842,2310,2977,3117,1948,2212,42,555,2601,1352,2319,3114,2549,2274],
-[2212,2980,1894,2661,2153,1494,3117,2551,2274,430,2549,2319],
-[2419,2543,3132,2093,1696,3073,2980,1894,2484,2842,3078,999,1115,3130,3131],
-[2543,3132,2093,1696,2980,1894,2484,2842,3078,3073,2419,3133,15,943,3131,1190],
-[2663,1271,999,700,1016,616],
-[391,1551],
-[2543,2980,1894,2484,2842,3073,3078,999,3134,2897,2217,3135,3136],
-[69,3095],
-[3106,3073,3066,2955,2645,1969,2328,2972,2543,2665,3118,2501,1685,1905,2815,3123,144,3135,3136],
-[2811,326,2070,1397,1055,1607],
-[3073,2543,2980,3117,2501,2522,2678,1905,477,2534,522,2380,2811,2247,3023,179,2551,2093,1696,3140,15,1117,338,812,1025,302],
-[2598,1835,2543,2980,1894,3141,2484,2661,3137,2842,3108,3127],
-[3066,2955,2645,1969,3126,2328,2972,2543,2113,3106,3139,3142,2437,1685,3137,2548,2892],
-[3063,3066,2955,2645,1969,2328,2972,1870,2163,2369,3035,3122,3143,3102,2879,918,2543,2980,1894,2790,2449,2322,2351,2265,2191,1971,3138,2761,2795,2368,3119,2499,3120,3097,3108,2939,307,163,2663,1145],
-[2898,1039],
-[3075,3074,2939,776],
-[3063,2955,3035,3122,3143,3102,2322,2351,2265,2191,1971,3138,2761,2795,2368,3119,2328,2645,2369,3066,2879,1969,2972,2310,2977,2543,2980,3117,1948,2488,1894,1870,2163,2449,2790,918,3144,3115,3124,592,2951,2376,3145,1233,908,3146],
-[2543,2980,3117,2537,2897,3108,1803,2419,1233,3082,2247,3052,908,3009,469,1055,1682],
-[308,94],
-[1561,2999,3088,3015,2681,326,1517,3149],
-[2543,2980,1894,2499,3117,3032,163,3082,2247,2522,2678,1145,2923,477,2380,1002,908,1055,3150,469,1682],
-[3066,2955,2645,1969,3126,2598,1835,3143,3102,2322,2351,2265,2191,1971,3138,2761,2795,2368,3119,2328,2972,2543,2980,1894,2212,1870,2499,3148,3151,2153,2534,1956,2636,3129,323,2743,1257,1145,3052,689],
-[2548,2892],
-[2484,2310,2977,2543,2980,3117,1948,2212,2419,1233,3124,908,765,2601,2682,2319,1055,606,3074,776,626,1209],
-[3063,3066,2955,2645,1969,3126,2328,2972,2543,2212,3035,1870,3122,3143,3102,2322,2351,2368,2265,2191,2761,3119,1971,2795,3138,3147,3152,2437,3153,2484,2636,1632,293,2045,291,3154,2897,2217,3136,2673,1016,4,187,1398],
-[2663,3094,2939],
-[3088,1409,2964,1354,3017,474,507,247],
-[1248,1657],
-[2719,1432,322,2143,198,3158],
-[2835,1539,2747,594,64,818],
-[1604,1368],
-[3161,3099,3160],
-[2835,1539,51,854,681],
-[513,1439],
-[142,1095],
-[1184,2419,2354,852,2614,3165],
-[3162,2835,1539,696,3164,865,58,1336,3163],
-[2419,2902,2141,3166],
-[2543,2980,3117,1894,1870,3162,2955,2449,2665,2790,2501,2500,243,874,145,723,3159,2744,3156,3108,3052,2247,1637,2031,3167,3005,3168,2896,3009,1352,1682,555]]
-
-def hr21 : List (List ℕ) := [
-[2719,1432,1009,2689,236,1387,342],
-[2614,264,3005,834,1676],
-[3065,3047,3066,2955,2645,3067,3162,1969,2835,2328,1912,2624,1867,2972,2791,2543,2980,1894,3117,3155,2416,1037,2254,2761,2647,2803,2715,2703,1394,2712,2716,3169,2598,506,1520,1579,3125,2635,2661,2227,2217,2223,2153,2891,424,723,2663,3170,795,3167,2614,3171,2303,663,1049,555,1408],
-[157,1202],
-[2543,1972,2980,2540,3117,3173],
-[2161,2504],
-[3175,1870,2543,3174,2980,2538,1894,2790],
-[2980,2551,3132,3117,2247,3153],
-[2831,762],
-[2835,2955,2645,1969,3176,2641,3066,3178,2972,1870,2543,2980,1894,2790,2449,2163,2369,2437,2499,3118,163,3102,2879,2322,2351,2368,2265,2191,2761,918,3119,1971,2795,3138,1145,3097,3156,307],
-[3065,1173,1270],
-[3066,2955,2645,1969,3178,2972,2543,2980,3117,1870,1894,2790,2538,3173,2376,2835,3176,2641,2449,3180,2163,2369,3179,3143,3108,3102,2879,3115,2322,2351,2368,2265,2191,2761,918,3145,3119,1971,2795,1233,908,3138,3146,3124,592],
-[2191,2351,2322,2289,3036,1840,1925,2431,2369,2332,966,2996],
-[1870,2543,2980,1894,2790,2449,2437,2499,3097,163,307,1145,3156],
-[3066,2955,2645,1969,3178,2972,2543,2980,3117,1870,1894,2790,2538,3173,2376,2835,3176,2641,2624,1867,1912,2449,2163,2369,3155,2697,2712,3181,3121,3102,2879,2368,2265,2716,918,3119,1486,3182,2865,3183,3108,3115,3145,3124,1233,592,908,3146],
-[3065,3047,3063,3066,2955,2645,1969,3178,2972,2835,3176,2641,1912,2624,1867,3172,3060,3184,2416,1037,2631,2254,409,2322,2191,2647,1971,2803,2703,3169,2716,1665,2712,977],
-[3066,2835,2955,2645,1969,3178,2972,2543,3185,3177,2641,3172,3060,3126,1912,3180,2212,1870,3143,3102,2322,2351,2368,2265,2191,2761,1971,2647,2795,3138,2416,3152,3119,2437,3153,2484,3154,1632,2636],
-[3066,2835,2955,2645,1969,3178,2972,2543,3185,3177,2641,3172,3060,3126,1912,2598,3180,2212,1870,3162,2897,2635,1579,3186,2803,3121,506,3102,2416,2322,2351,2368,2265,2191,3182,3119,1971,2865,3148,3138,2437,3153,2484,3154,1632,2636],
-[1398,187],
-[3187,2217,3066,2835,2955,2645,1969,3178,2972,2543,3185,3177,2641,3172,3060,3126,1912,3180,2212,1870,3143,3102,2322,2351,2368,2265,2191,2761,1971,2647,3138,2416,3152,3119,2437,3153,2484,2636,1632,293,2045,3136,2673,4,291,1016,3188],
-[3180,2437,3151],
-[2045,3136,2673,4,291,1016,3188],
-[2217,3191,2543,2980,1894,2212,1870,3190,2153,3153,1494,2484,2636,1632,323,1189,293,1257,2743,3128,1145],
-[2191,1971,2322,2624,1867,1912,2716,1665,2712,977],
-[3066,2955,2645,1969,3178,2972,2543,2980,3117,1894,3162,2835,3185,2598,3177,2641,1912,3126,3172,3060,3187,2217,2223,2891,3189,2803,3121,3102,2322,2351,2368,2265,2191,3182,1971,2865,2820,3138,3192,3119,2416,506,1520,1579,3125,2661,2227,2153,424,723,3170,2663,795,3193,3167,2614,3171,2303,663,1049,555,1408],
-[3194,2061,728,2835,1539,1142,997,3062],
-[1539,3194,2061,728,3195,623,1462,997],
-[2835,3196],
-[3036,2830,3037],
-[1556,1328],
-[3136,1016,1299,1170,3199],
-[364,398],
-[3136,3200,3201],
-[298,878],
-[1039,3201,1170,117,3203],
-[138,1740],
-[2113,2085,453,3022,3205],
-[3009,2070],
-[3204,2883],
-[1473,564],
-[2116,3209],
-[3065,2500,1929,3197,3198,1949,3206,1094,3208,2419,1352,3207,1117,3210],
-[3063,2500,1929,2645,209,226,2766,1803,3202],
-[3063,2919,2098,2740,1341,1104,24,1547,1156,198,1727],
-[2328,3034,1870,2163,1912,2424,1047,2193,3119,327,307,918,2837,563,1812,1453,2702,434,1084,232,517,1823],
-[3063,2328,3034,1870,2543,2980,1894,2790,2538,3174,2093,3117,3173,2376,2500,1929,2665,2501,1905,3197,3198,3145,3208,395,1395,1094,2753,3157,2092,3213,1098,2791],
-[2861,579,1093],
-[2969,646,2877],
-[3047,3063,3048,409,2328,3034,1870,2543,2980,1894,2790,2500,1929,3078,3073,2538,3174,3197,3198,2060,1078,3117,3173,2376,2919,2665,2501,1905,2740,2163,2449,1912,2424,3066,2437,2247,3007,1127,3211,3212,3097,999,3214,2677,3215,2419,174,1352,3216,3035,2791,88,3217,1497,2193,3119,327,839,918,2837,563,1812,1453,2702,434,1084,232,517,1823],
-[2113,2050,2747,3099,927,3081,840],
-[381,1328,675,878,321],
-[461,1553],
-[1235,1301],
-[3063,2060,1078,1575,209,1803,2764,1531,3221,675,3220,3222],
-[22,3009],
-[2328,3034,1870,2163,1912,2424,54,2193,3119,327,592,918,2837,563,1812,1453,2702,434,1084,232,517,1823],
-[2060,1078,2919,2098,1127,392],
-[2964,1354,1467,126,826],
-[478,1785],
-[3047,3063,3048,409,3073,2328,3034,2543,2980,3117,1870,1894,2790,2538,3173,2376,3197,3198,2500,1929,2919,3174,2665,2501,1905,2449,2645,3066,3218,3108,3115,3110,371,144,3145,1359,2748,2677,2183,3219,3223,3124,3225,2731,3226,1352,2698,3035,1803,2872,1098,2964,1354,3227,1399,3228],
-[2093,1696,2092,2515],
-[3065,3063,3047,2328,3048,409,3197,3198,3034,1870,2543,2980,1894,2790,2538,3174,3230,1037,3229,2957,2791,3121,2060,1078,2500,1929,2919,2665,2501,1905,2740,3117,2163,2449,1912,2424,3066,3108,3212,2247,3097,3007,3214,1127,2677,3215,1352,88,3217,1497,2193,3119,327,839,918,2837,563,1812,1453,2702,434,1084,232,517,1823],
-[3063,3065,3047,2328,3034,2543,2980,3117,1870,1894,2790,2538,3173,2376,3174,2500,1929,2665,2501,1905,2449,3197,3198,3066,3048,409,3230,1037,3229,3121,2957,3231,3115,371,3224,2748,2677,2183,3223,3226,3124,663,3225,2698,2731],
-[3047,1870,2543,2980,1894,2790,2500,1929,2919,2665,2501,1905,2740,2538,3174,2060,1078,3117,2247,3007,2761,2647,2795,2568,2690,1531,1397,177,3069]]
-
-def hr22 : List (List ℕ) := [
-[3197,3198,1912,2328,3034,3232,3066,2828,3126,1870,2543,2980,1894,2790,3108,3233,2500,1929,2919,2665,2501,1905,2740,2538,3174,2060,1078,3117,2247,3007,2499,163,2761,2869,238,2368,3173,2376,2163,327,3119,3122,2879,1552,2791,918,2515,3213,3217,2753,839,395,3145],
-[3063,2919,2098,2740,1341,1441,24,1637,1156,198,1727],
-[3047,3065,1912,3197,3198,2328,3034,3232,3066,2828,3126,1870,2543,2980,1894,2790,3108,3233,2803,2703,2869,2368,2538,3174,2060,1078,2500,1929,2665,2501,1905,2645,2674,2677,3234,3235,2709,2753,2726,540,2875,2568,2804],
-[587,3214],
-[2543,2980,1894,2499,2756,1531],
-[3047,3065,2568,2804],
-[3232,2761,3197,3198,2869,238,3066,2828,3126,2328,3034,1870,2543,2980,1894,2790,2449,1912,2645,3108,3212,3097,3233,3193,3236,3237,3239,2766,1803],
-[3047,2761,2647,2795,2568,177,1685,2781],
-[587,3225],
-[1912,2328,3197,3198,2645,3066,2449,3034,1870,2543,2665,2980,2501,1894,3117,1905,2790,2500,2538,1929,3174,3173,2060,2376,1078,3232,2761,2869,238,3240,3115,371,3145,3224,2183,2748,2677,3226,3223,663,3124,3241,2803,2703,1471,2738,2731,3242,3239,1685,1531,2764],
-[2303,2543,3177,2060,1078,2980,1894,2645,1397,2684,2380,2678,2484,2661,2842,2889,1094],
-[2303,3197,3198,1094,395,2889,2753,3032,3213,2501,1905],
-[2938,1147,2519,259,225,718],
-[1058,1139],
-[2113,2054,55,2962,1603,3247],
-[3032,2196,2937,3246],
-[3063,2543,2980,1894,2499,2598,2328,3197,3198,3244,3035,2770,2791,1835,1455,3249,2153,2776,1956,3245],
-[2543,2980,3117,2537,2223,3177,3197,3198,3206,3210,1575,3248,3250,1049,2069,1115,3221,3136,117,1623],
-[3063,2684,2681,3015,1517,1397,326,209,1409,3149],
-[3096,37,3136,1016,2881,1005],
-[3063,2537,3197,3198,3177,3230,2060,1078,2980,1894,2598,2328,2645,395,1395,2753,3252,2380,2678,2484,2661,2776,24,3253,226,3157,1098,2770,2791,1835,964,1104,2801,636],
-[3047,3065,3063,3197,3198,2543,3177,3230,1037,2980,1894,2499,2060,1078,2645,2303,3254,1956,2153,3032,163,2678,2380,2684,1397,209,3150,3119,402,3088,3252],
-[3063,1575,209,3207,3216,982],
-[3063,3197,3198,3230,3073,2645,2726,2811,2709,905,2698,3023,1098],
-[3063,2543,2980,3117,3177,2598,3197,3198,3032,2247,2522,2678,2923,3009,3003,3010,3257,477,3035,2770,2698,1835,2709,608],
-[2534,2674,2861,2980,3216,42,982,2814],
-[1049,2499,2923,3009,2724],
-[3047,3065,3063,3255,2543,2980,3117,2537,2223,2891,3197,3198,2645,2674,3177,3230,1037,1894,2499,2060,1078,2212,2076,2518,2328,3256,3258,3153,2534,2636,3259,3035,2770,2791,1632,3260,663,88,2970,546,602,3119],
-[2543,2980,1894,2499,3177,3197,3198,2060,1078,3117,2328,2537,2223,3251,3255,3261,2650,2919,1956,2153,2247,3258,3207,1575],
-[3065,2543,2980,1894,2499,3117,3177,3197,3198,1949,2217,2541,2897,2247,2419,1710,2923,3207,3258,3003,1117],
-[2543,2980,1894,2499,3177,3197,3198,2060,1078,3117,2328,3263,2537,3262,2223,3121,3255,3261,2650,2919,1956,2153,2247,3258,3207,1575],
-[3047,2568,2543,2980,3117,1894,2655,2690],
-[3047,2761,2543,3177,2060,1078,2097,2980,3117,1894,2212,2076,2518,2645,2647,2795,2568,2766,1803,1297,2537,636,2223,2318,2891,3173,3265,1397,1531,177,42,663,2601,2725,3003,2602],
-[3047,3065,2303,2543,2980,1894,2499,3032,163,2678,2380,2684,3150,1397,3119,2568,2804],
-[3063,2598,1835,2543,3177,3197,3198,2060,1078,2645,3267,2153,2776,1956,395,2753,1441,24,795,964,2801],
-[3063,2803,2543,2980,1894,2499,3117,3177,3197,3198,3032,2247,2501,2522,2678,2923,3009,608,3003,3010,2709,2698,2728,3035,1125,3216,2653],
-[3063,3047,3065,3264,2761,3197,3198,2869,238,2265,1486,1912,3066,2828,3126,3266,2803,2598,1835,2368,2543,3177,2060,1078,2980,3117,1894,2212,2076,2518,2328,2645,2674,2537,2223,2891,3268,1049,3269,2153,3153,2534,1956,2636,3260,2919,1632,663,2650,3259,3035,2568,2804,2791,3119,88,546,2970],
-[3243,2543,3177,3197,3198,2060,1078,2980,3117,1894,2598,1912,2645,3066,2499,3264,2368,2265,2761,2828,2869,3126,238,1835,3266,2803,3193,2703,1486,3270,2217,2541,958,2897,2247,3267,2748,1710,2923,3009,2574,3003,3010,1471,2738],
-[3063,3065,3047,2212,2076,2518,2437,3153,2484,2636,2314,1956,3177,3197,3198,2645,2419,2303,2897,2889,2217,1094,2674,3206,1685,209,3035,2568,3191,2770,2795,1430,1632,2761,293,3230,3119,1037],
-[1049,3197,3198,3206,3210,3219,1094,1575,226,286,117,3221,1623],
-[3063,3272,2212,2076,2518,2437,3153,2484,2636,2314,1956,2980,3117,3177,2598,3197,3198,2645,2674,2537,1685,2223,3035,2770,1835,1632,3273,209,3191,1430,293,3119],
-[2543,1685,2764,1531,42,3221,3015,675,557,326,33],
-[1815,1343],
-[2217,2280,285,3201,2938,1170,1147,3276],
-[3063,3197,3198,2060,1078,3210,3219,1575,286,3275,1835,3035,2770],
-[3063,2060,1078,1575,209,3275],
-[3063,3197,3198,2543,2314,1956,2919,2098,2060,1078,2645,1685,42,2874,999,943,3011,2748,2183,291,392,1352,2698,1098,2964,1354,3227,3228,1399],
-[3065,3047,3063,2437,3153,2543,2980,3117,2348,3272,3224,430,2319,2212,2076,2518,2484,2636,2384,2314,1956,3177,2097,2598,3197,3198,3073,2093,3230,3078,1696,1037,3274,2896,3277,3278,3279,3124,15,3280,3035,2770,1835,1632,958,2748,2183,3226,1352,2698,2780,1687,765,1888,3119,2185,1947],
-[2919,2060,1078,1127,3226,1330],
-[3197,3198,2543,3177,2314,1956,3282,2060,1078,3272,3281,3224,3241,663],
-[3063,3065,3047,2674,1685,3035,209,2770,3191,1632,1430,293,3119,1037,3239],
-[3063,3065,3047,3121,2097,2328,3197,3198,3048,3230,409,1037,2957,2770,1835,1632,958,2748,2698,2780,1687,765,1888,3119,2185,1947],
-[3243,2076,2518,2598,1912,2328,3197,3198,2645,2543,2212,2980,3177,3117,2097,2060,1078,3271,2437,2348,2314,3153,1956,2484,2636,2384,3282,3283,2803,3121,2703,3284,2217,2897,2419,1352,1471,3224,430,2319,3279,3124,3285,2368,2869,2759,1835,1632,958,2748,2738,2780,765,3119,3239,1685,42,2764],
-[2303,1397,2889,2684,3032,2380,2678],
-[2537,2645,2980,3177,3117,1014,6,2060,1575,2223,2883,1016,1078,117,3287,1049,1623],
-[2419,1014,3287],
-[2422,2296,2057,418,2480,2285,2271,2161,2407,2971,2976,3153,1568,2298,2487,1165,2253],
-[734,1397,3289,785],
-[3063,2537,2161,2770,3035,3066,2972,3197,3198,2645,3206,3210,3288,3290,3117,1014,6,3291,2223,2883,1016,1049,2891,117,1898,1623,1575],
-[2828,3197,3198,2645,2980,3254,734,1397,1956,785,2684,2153,2380,3032,2678],
-[3047,3063,2328,2161,2770,3066,2972,2828,3048,409,2957,3292,3073,3035,3197,3198,2645,2371,3293,3290,1894,734,1397,1898,785,2684,2093,3230,2380,1696,1098,2678,15,2484,2661,3157,3253,6],
-[2537,2980,3117,2223,3177,3288,6,1575,2970,1115],
-[903,505],
-[1457,1716,1684,3296]]
-
-def hr23 : List (List ℕ) := [
-[1415,798],
-[883,1616],
-[3298,1684,3297,3299],
-[3063,3035,2645,2674,3216,2861,2537,2828,2076,2518,2212,2980,3177,42,1894,3117,2097,2060,2093,3230,2601,2223,1078,1098,1049,3295,3023,3300,1919,556,2522,3260,2636,982,2736],
-[1623,117],
-[2891,1898,1049,6,1575,3136,1016,1115,3302],
-[528,1268],
-[3063,2328,2057,418,3066,2972,2828,2161,2770,2480,2285,2271,2407,2076,2518,3197,3198,2537,3294,3301,2296,2422,3290,3117,2223,2891,1898,2060,2093,3230,1098,3300,1919,3303,3023,556,2522,2298,2487,1165,3304,1568,2253],
-[3063,3066,2328,2972,2828,2161,2770,2076,2518,3197,3198,3305,2217,2541,2897,2971,2419,3117,2247,3207,2574,1898,2060,2093,3230,1575,1098,3097,3300,948,1919],
-[2298,2057,418,2480,2285,2271,2161,2407,2296,2422,3304,2487,1165,1568,2253],
-[606,3221,3015,675,557,326,33],
-[3065,3047,3063,3224,3035,1685,1433,2484,2348,2828,2235,2097,2060,3230,2125,1078,1037,1098,2952,2193,1430,2781,42,430,2319,3308,1575,2964,1354,291,3228,3227,1399],
-[3047,3063,3197,3198,3066,2328,3243,3286,2161,2972,2770,2828,3048,409,2957,3306,2437,3153,3307,3272,3309,3177],
-[1870,2310,2543,1972,2977,2980,3177,2491,3117,2928,1948],
-[2541,2534,2734],
-[2924,3113,1304],
-[1091,2515],
-[2172,687,944,2929,2184,3314],
-[3310,2641,3311,2926,2448,2977,3197,3034,2344,3176,2449,2612,2368,3198,2645,2980,2551,3132,2274,3117,2387,2475,2247,1948,2245,2172,2548,2276,687,2538,2569,3173,2376,3312,1433,2748,1638,2731,3313,1652,1076,3210,656,3315,2290,1061,2932,3026],
-[3176,2449,1898,6,2371,2891,2574,2223,2247,3202,2541],
-[2449,2988,2931,2538,3202,3012,1525,2499,1817],
-[2296,2161,2038,2492,2385,2407,2298,2159,2487,588,2343,2225,2457],
-[2419,3168,3208,185,1436,2958,3121,3206],
-[2449,3310,2641,3311,3316,3319,3312,2247,2988,2926,2448,2977,1948,3197,3034,2344,3317,3318,2931,2409,3012,3173,2499,2376,1817,3320,2896,2574,682],
-[2371,2574],
-[3310,2641,3311,2926,2448,2977,1948,3316,3319,2917,2232,3197,3034,2344,2161,2510,2449,2612,2368,3312,2988,2247,3321,3210,3097,3322,1898,682,2931,2538,2916,3012,3173,2499,2376,1817,3145,730,3168,1444,2953,185,2753,2402,2172,1651,687,3026,1061,2290,3315,66,2184,656,2924,2209,3157,256,156,1304,1600,2677,3017,3021,781,2257,507,2185,2299,977,2470,11,3071,1693,3072,1280],
-[2437,2348,323,3311,2926,2232,2448,3034,2344,3176,2449,2612,2368,3073,2677,3202,1335,1353,523,805,2337,2084,656,2509,3315,1391,2290,1347,929,2795,2703,1021,2803,1017,396],
-[1335,1337,2748,3026,1061],
-[2548,2419,2354,2303,1548,264,2666],
-[2924,2069,1115,1304,3228,3017,126,1317,507,603],
-[2045,291,2964,1354,3227,3228,1399],
-[2953,1457,2402,3021],
-[1292,1072],
-[3329,3330],
-[3197,3310,2641,3311,3316,3319,2917,3323,2437,2548,2926,2448,2435,2348,323,3173,2376,3326,3224,838,3034,2344,2977,1948,3327,1652,3210,3324,2172,687,2540,3176,2449,2300,656,2184,256,1809,1076,2045,2731,2748,549,2299,3328,1600,3331],
-[3310,2641,3311,2926,3316,3319,2917,2232,2448,2977,3197,3034,2344,3176,2612,2368,3073,1948,3323,2435,2437,2348,323,3173,2540,2376,3326,3224,838,2172,687,3327,1652,3210,3332,3315,2290,2795,3325,2427,2337,2402,1061,2953,2748,553,1353,2084,1347,929,2509,2703,1391,2803,1021,396,1017],
-[2449,2677,3202,1335,1518,2427,2464,1919,1662],
-[2464,1919,1662],
-[3311,2398,2030,2361,3033],
-[1944,3311,2161,2126,1986,2125,2445,2399,2589,128,2383,444,2600,2222],
-[3311,2161,2383,2222,2579,2590],
-[1944,3311,2161,2126,1986,2125,2445,2399,2589,128,3338,381,3337,2262],
-[400,625],
-[3340,2373,2592],
-[2449,3311,2161,2038,2492,2385,2407,1944,2126,1986,2125,3336,2445,2399,2589,150,128,3339,3341,1010,1464,2355,2454],
-[3310,2641,3333,3342,2488,2952],
-[2487,2298,2161,2589,128,150,2296,2407,335,2370],
-[2126,1986,2125,2076,2518,2030,2445,2399,1944,2437,3224,3153,2994,1281,2484,2888,1839,2302,3344,1355,2401],
-[1944,2076,2518,2678,3153,3030,2269,3031,3027],
-[2302,2445,1355,2401],
-[2994,1281,3344],
-[3117,2076,2518,3177,3311,1944,2126,2030,1986,2125,2497,2445,2399,3337,2415,3345,3346,2484,3032,2888,2541,1839,3347,3348,3322,2923,2582,3012,345,2466],
-[3349,2488,2952],
-[3350,3177,2326,1948,2475,2977,2888,3153,3346,2959,2371,2269],
-[2488,2445,1454,2251],
-[2995,2380,2601,2603,1781,2458],
-[3210,3197,3310,2641,3343,3177,3311,3322,1898,3290,2344,2172,687,3066,3178,3351,2076,2518,2612,2368,2953,3026,2402,245,2709,1061,2290,3315,2184,3029,656,556,768,3023,3331,1600],
-[1600,1919,3023,556],
-[3310,2641,3343,3351,3327,2076,2518,3352,3350,3311,3177,2296,2161,2038,2398,2612,2368,3073,2039,3197,3066,2501,2917,2522,2678,3125,3153,2023,2380,2437,2247,3322,3010,1898,2269,3290,2942,3027,2344,3178,3353,2172,1652,687,3210,3354,1337,2427,2337,587,3355,3330,768,656,3315,2290,2795,1061,3122,2709,95,1708,753,2946,1564,1402,1244,2880],
-[3197,3310,2641,3343,3177,3311,3307,2344,2172,687,2888,3351,2076,2161,2038,2612,2368,3073,3066,1337,2427,2337,587,3330,1541,656,3315,2290,2795,1061,3122,2748,901,1708,753,2946,1564,1402,1244,2880],
-[1600,1919,3328,948],
-[3066,3310,2641,3343,3177,3311,3356,3307,3178,3197,2344,2888,3032,3351,3327,3350,2076,2518,2612,2368,2891,3322,2223,838,2537,2172,1652,2541,687,3210,2348,430,2319,2549,3358,3357,2953,3026,2402,537,2748,1061,2290,3315,2184,656,961,1541,3011,3331,549,2299],
-[3343,3310,2641,3350,3177,3356,2484,3032,2888,3359,70,3224,3009,2541,2537,2223,1049,264,1783],
-[3310,2641,2612,2368,3073,3343,3177,3311,3360,2371,1898,3290,3197,2344,2419,2897,2217,2039,2269,3153,2076,2518,2678,2950,3351,2380,3313,1652,3210,2959,716,656,3315,2290,2795,2172,687,2522,2161,2038,3198,2645,3066,1337,2932,2337,2709,587,3122,95,1708,753,2946,1564,1402,1244,2880]]
-
-def hr24 : List (List ℕ) := [
-[3197,3310,2641,3343,3177,3311,3360,2371,1898,3290,2344,2419,2897,2217,2269,2303,3351,2076,2518,2612,2368,2039,2522,2678,3153,2959,2380,2950,2437,2942,3313,2172,1652,716,687,3210,656,3315,2290,3361,3026,3354,1061,2753],
-[1316,986,1796,2359,534,2954],
-[1692,372],
-[3363,3364],
-[727,2318],
-[185,1215],
-[3121,3206],
-[3310,2641,3360,2371,1898,3311,3362,3032,2987,736,3343,2419,2897,86,2893,3177,2888,2216,3197,3290,2344,2372,2217,2269,3351,3350,2076,2518,2161,2383,2407,2398,2612,2368,2348,1853,3366,3365,730,1444,1436,2753,3367,2172,687,3026,1061,2290,3315,66,2924,3368,894,656,3191,805],
-[3366,1853,345,2466],
-[3197,3310,2641,2612,2368,3311,2398,2161,2407,2383,3343,2076,3177,2518,3350,3351,3360,2419,2371,2897,1898,2269,2217,2372,3290,2344,3362,2484,3032,2216,2888,2153,2987,2893,2977,86,736,3369,2776,3253,3370,3365,730,1444,1436,3367,1525,2753,3368,2172,687,3026,1061,2290,3315,2184,66,656,3157,768,1407,1600,1441,3331,2299],
-[2488,2952],
-[2097,3342],
-[2449,3312,2988,1817,2931,2499,2538,3012],
-[3311,2926,2448,3373,3372,2475,838,3367,2980,3322,3319,682,3374,2435,2437,3224,3326,2548,2354,852],
-[3197,2344,1652,2958,2924,2069,1115,3121,3219,853,2402,1155,3017,3228,507,126,1317,603],
-[3210,3197,3311,3034,2344,3375,2172,687,3371,2161,2510,2438,2926,2448,2612,2368,3073,3176,3373,1337,553,2427,2337,2084,2244,2509,1291,1391,2748,1353,2045,805,656,3315,2290,1347,929,2795,2703,1021,2803,1017,396],
-[3311,2926,2917,2232,3197,3034,2344,3375,2172,687,3371,2161,2510,2438,2612,2368,3232,3373,3372,2449,2891,3322,2223,2247,2538,3312,3173,3110,2540,2376,3376,3210,3124,3377,2953,2402,1335,3325,2748,2290,1291,3315,2731,656,1076],
-[3311,2926,2448,3373,3372,2449,3378,1898,70,682,3224,3312,2988,2931,2538,3145,3173,2376],
-[2303,2354,2419,2435,2437,3326,1548,264,869],
-[3197,3311,3034,2344,3375,2172,687,3371,2161,2510,2438,2612,2368,3232,2926,3373,3372,2449,3379,2419,2354,2371,1898,3380,3312,3374,2988,730,1444,2931,3026,2753,2538,852,1265,1061,3320,2677,2290,3210,3097,3315,256,656],
-[3311,3381,3132,3319],
-[2212,2232,2543,2926],
-[3063,3065,3047,3197,3198,3382,2060,2953,3373,1876,2449,3066,2829,3178,2402,3376,3230,1335,3210,3124,1037,2748,656,2193,1187,2731,54,1076,2926],
-[3121,3219],
-[3034,54,1870,2163,2193,587,3119,666,327,774,592,918,232,214,2702,434,563,1812,1084,1453,517,1823],
-[3065,3047,3373,3372,2437,2917,2348,323,3173,2376,2548,3110,3383,2501,3382,3197,3198,2060,1078,2449,2645,3066,3384,3034,2543,1905,371,1359,2748,2677,1187,2731,3385,3223,3124,3386,1037,3239,1685,1531,2764],
-[3063,2986,2328,2807,2697,750],
-[3371,3388,3380,3387],
-[3373,3372,2538,3145,3173,2376],
-[2988,2931,2288,1894,701,2499],
-[3063,3065,3047,3382,3197,3198,3066,2829,3178,3230,1037,656,2193,137,1497,2926],
-[3034,1870,2163,1497,2193,587,3119,666,327,774,839,918,232,214,2702,434,563,1812,1084,1453,517,1823],
-[3065,3047,2917,3389,2449,3312,3391,3373,3372,2247,3382,3197,3198,2060,1078,3371,3388,2645,3066,3207,3009,1575,3010,2684,3210,1187,1080,2709,2748,3217,2726,2874,3390,3392,3034,1497,2875,3393,1037,3239],
-[2203,1817,2543,2926],
-[2161,2926,2510,256,2438,2677,1265],
-[3063,3065,3047,2449,3389,3312,2917,3391,2538,3012,2499,3395,3373,3372,3173,2376,3394,2419,3208,2500,3382,3371,3388,3197,3198,3066,2344,2829,3178,3230,1037,2193,1444,1436,3320,2753,3368,3097,656,3396,1929,1047,1782,2677],
-[3034,1047,1870,2163,2193,3119,587,666,327,307,774,918,232,214,2702,434,563,1812,1084,1453,517,1823],
-[3065,3047,3382,3197,3198,2060,1078,3373,3372,2449,3371,3388,2645,3066,2917,3389,3312,3391,2500,2538,3173,2376,3394,2419,3208,3397,3034,1929,395,1094,2753,2731,3368,1782,3212,2677,3238,3097,3398,1037,3239],
-[3399,2484,2513,2364,2665,3319,2636,2212],
-[3197,2344,3400,2076,2518,3371,3388,1652,2958,2924,2069,1115,3385,631,2402,1155,3017,3228,507,126,1317,603],
-[2487,2296,2161,2407,2298,2426,539,2940,2202,2456,2473,2118,175,1499,2317],
-[805,961,2045,3011,2748,1291],
-[3063,3400,2076,2518,3371,2986,3066,901,537,1708,753,2337,2946,587,1564,1402,1244,2880],
-[3063,2161,2038,3400,3277,3197,3198,2829,3073,2344,3224,2437,3153,2348,3371,2645,2612,3350,3177,3351,430,2888,2319,838,2172,687,3401,3210,3124,3402,2438,3403,656,3315,2290,2795,3404,2748,1061,2932,3026],
-[3063,3065,3047,3400,3277,3066,3178,2195,3197,3198,2829,3224,2437,3153,2348,2076,2518,3371,3388,2097,1876,2060,3230,3372,3401,2953,1037,2300,430,3210,3124,2402,2319,656,537,2748,1187,3011,1687,961,2888,2323,2468,765,2878,300],
-[3406,3311,3405],
-[3350,2890,2223],
-[3400,2537,2097,3372,2223,1049,1876,3197,3198,1575,3401,2069,1115,3221,3302],
-[3063,3065,3047,3224,3400,2437,3153,3197,3198,3066,2829,3178,3407,2537,3408,3230,1037,2193,3409,3210,3191,656,805,1430,2888],
-[3065,3047,2869,1037,1888,3119,2185,1947],
-[3063,3400,2437,3153,3224,2348,3371,2986,3410,2770,2161,2543,2980,3117,430,2319,2484,2076,2518,2212,2636,2384,1632,3311,3197,3198,2060,1078,2314,1956,3282,2598,1835,3388,2645,3277,958,286,2748,3385,1187,1080,3279,3011,3124,1687,765,3411,2088,3119,3239,1685,42,2764],
-[3063,3400,2437,3153,2484,2314,2076,2518,2598,3371,2986,3197,3198,2645,3410,2770,2161,1835,2543,3311,2212,2980,1956,2636,3117,3412,2537,3284,2223,3121,3273],
-[3400,3413,2419,2897,2217,2437,2303,2889,2371,3153,2987,2348,2076,2518,3371,3388,3197,2612,3311,3350,3177,3351,1898,2269,2368,2398,2161,2407,3307,2216,2888,3402,2372,736,86,2383,2344,1853,2438,3366,3365,730,3367,1444,1436,2172,2753,3368,3025,2958,1061,3191,2290,805,3315,656],
-[2161,2383,2407,2398,2217,2518,1014,350,1436,2980,736,86,2282,2216,2888,3365,1853,3366],
-[2958,656,3191,805,1430,2888],
-[3063,3065,3047,3414,2097,1876,3400,3413,2419,2897,2217,2437,2303,2889,3153,2987,2348,2076,3371,3388,3197,3198,3066,2344,2829,2195,3178,3230,1037,2193,3416,3368,1014,3415,2980,2543],
-[3063,3400,2076,2518,3371,2986,3197,3198,2645,2437,3153,2484,3413,2419,2897,2217,3417,2770,2161,2543,2212,3272,2636,3121,3284],
-[3063,2161,2038,2398,3400,2678,2380,2076,2518,2501,2023,3153,3125,2522,2917,3066,3178,3197,2344,3418,3371,2986,2039,2612,3350,3177,3351,2247,2296,3352,3322,3207,3010,1898,2269,2942,3353,2959,2438,1652,1291,3210,2709,2956,245,95,556,2337,2402,1919,587,2953,3330,768,656,3315,2290,1708,753,2189,2946,1564,1402,1244,2880],
-[3400,2678,2380,3153,2522,2076,2518,3371,3388,3197,3198,2097,2060,3372,2953,2247,2402,3010,245,1187,2709],
-[3420,3311,3419],
-[3400,3418,3032,2541,2537,2484,3350,3408,2223,3009,1049,264,1783],
-[843,602,2888],
-[3063,3065,3047,3418,3400,3371,3388,3197,3198,3066,2829,3178,3421,2484,3032,2541,2537,3422,2097,3409,3230,3372,3210,1037,656,2223,1080,2193,1049,2970,3423,3009,264,1783],
-[3063,3371,2986,3424,2770,2161,2543,2980,3117,3311,3400,2598,1835,3388,3197,3198,2522,2678,3153,608,2380,2247,2709,3010,1187]]
-
-def hr25 : List (List ℕ) := [
-[3063,3065,3047,3418,3400,2076,2518,3371,3388,2986,3197,3198,2645,3424,2770,2161,2543,3311,2212,2980,2060,1894,3117,1078,3425,2484,3032,2636,2153,2541,3108,1632,1956,3253,2223,2919,226,3260,2650,3210,3259,1080,2970,602,546,3119,1037,3239],
-[2519,1171,2937,3246],
-[3197,3400,3153,3426,2371,1898,2971,2344,2419,2897,2217,2039,2678,2076,2518,2269,2950,3351,3427,2380,3121,3210,3248,1652,1502,2924,3113,2402,1155],
-[3149,326],
-[3088,1409,3015,2681,1517,3429],
-[3063,3400,2076,2518,3371,2986,3066,245,95,2337,1708,753,587,2946,1564,1402,1244,2880],
-[3400,2678,2380,3153,2522,3426,2419,2897,2217,2371,2076,2518,3371,3388,3197,3198,2645,2039,2612,3311,3351,1898,2269,2368,2161,2942,2971,2959,2950,2038,2438,2344,2172,3428,2958,3430,716,656,3315,2290,2189,3431,2709,2932,3025,1061],
-[3121,3248],
-[3063,3065,3047,3197,3198,3432,2060,2953,2097,1876,3400,3427,2678,2380,3153,3426,2076,2518,3371,3388,3066,2344,2829,3178,2402,3230,1502,1037,2193,3433,2958,656,3430,1056,402,716,2959],
-[3063,3426,2303,3418,3400,2598,3371,3388,2986,3197,3198,2645,2522,2678,3153,2380,3427,3432,2060,1078,2684,3434,2770,2971,2161,1835,1894,1397,2543,608,1455,2499,2709,3433,2203,163,1187,209,3150,3252,402,66,3267,3411],
-[3418,3435,3032,2776,2987,2484,3400,3426,2419,2897,2217,2371,2076,2518,3371,3311,3177,1898,2269,2398,2161,2407,2216,2888,3402,2372,736,86,2383,3370,2438,3365,1444,1265,2753],
-[3066,3178,2195,3197,2344,3426,2303,2419,3435,3032,2889,2987,3418,3400,2897,2217,2484,3253,2076,2518,3210,3368,6,2980,2543,2888,3415,3370,2499,3012],
-[3063,2161,2383,2407,2398,3197,3198,2829,2344,3436,3230,3437,656,3371,3388,2097,1876,2958,3418,3435,3032,2776,2987,2484,3400,3426,2419,2897,2217,2076,2518,2372,2980,86,736,2216,2888,3402,2977,3370,2438,716,3088,2753,24,1265,3365],
-[3066,3178,3418,3435,3032,2776,3426,362,734,2753],
-[3439,2980,3438,2543],
-[3063,3197,3198,3371,2986,3388,3418,3426,3435,3032,2153,2776,3440,2770,2161,2543,1956,395,1782,2753],
-[3441,2584,1652,457,103,3221,675,3220,3222],
-[3441,1199,1376,2049,835,2591],
-[3228,126,132,632],
-[831,1418],
-[1775,2478,2479],
-[297,1053],
-[1775,1576,1004,3447],
-[973,1642],
-[3448,3449],
-[1969,2333,2344,2413,3335,948,994,3446,1628,1446,3445,3228,132,3450,828,1693,3444,1479],
-[3441,3373,3372,2538,3173,2376,2540,2448,2348,1853,3224,2311,2449,3334,3451,2584,2172,3442,457,687,2694,1666,553,3026,844,2750,2180,1223,1367,1627,330],
-[2182,2056],
-[3209,739,3373,3372,3173,2540,2448,523,1666,530,553,2677,2180,2179,948,2299,1919,1814,3453],
-[3209,739,2045,2179,2180],
-[2187,2795,977],
-[3441,3311,2926,2448,3224,70,2538,2500,3176,1969,2645,2161,2510,3375,3383,2038,2612,2368,3073,2407,3452,3209,739,3454,457,2584,2168,3455,2429,805,1303,438,586,2295,3456,2106,2482,1344,1660,835,2591],
-[3441,2311,2448,2584,2172,3442,457,687,2694,1666,553,3026,844,2750,2180,1223,1367,1627,330],
-[2448,2348,1853,3224,1969,3458,2333,2344,2413,3335,1518,333,3446,1628,1446,3445,3228,132,3450,828,1693,3444,1479],
-[2448,523,1666,530,553,2180,3453],
-[3441,3176,1969,2645,3311,2926,2448,3373,3372,2161,2510,3375,2917,3383,2449,2612,2368,3073,3312,2548,3224,2500,2538,70,3173,2540,2376,3457,2518,3459,3209,3455,739,2429,1518,805,2299,1919,1814,3460,457,2584,2168,1303,3456,2167,1344],
-[3373,3372,3311,2926,2437,3391,2247,3390,3322,682],
-[3441,2448,2584,2172,3315,457,687,2290,2436,523,1666,530,553,3026,1061,1540,2180,3453],
-[3441,3311,2161,2612,2368,2917,2328,2449,3373,3176,3375,2926,2510,3372,1969,2448,3462,3312,2548,3461,3224,2500,2538,3390,2975,1277,70,3173,2540,3463,2344,2420,1380,2181,2177,2178,2453,2906,1138,937,3453],
-[2792,2638,1413,1419,779,3299,808],
-[1805,1003],
-[3441,2584,2108,2189,2290,3315,3465,768,3466],
-[2056,775,1457,779,450],
-[3441,457,1020,3468,768,634,3466,238],
-[3063,3065,3441,2584,457,1020,1153,3178,2518,948,901,537,2299,1919,2337,2402,2056,775,3467,3469,2975,2177,3315,1708,753,2946,1564],
-[3209,2956,94,2096,2052],
-[3063,3065,3441,2584,457,1020,1153,3178,3471,556,2299,1919,1814,2056,775,3469,3467],
-[3063,3441,3350,3153,2247,3322,1898,2269,2959,2942,2437,2076,2518,3351,2678,2522,3311,2161,2038,2612,2368,2584,3036,1652,2108,457,3097,2438,1020,1291,2696,3470,2537,1313,3472,2975,1277,3315,2436,1540,2056,2943,2944,2945,2194,1564,2146,2946,933,1708],
-[2076,2518,2538,2537,3012,3451],
-[2478,2405],
-[3445,132,3228,1693,3444,1479],
-[3020,47,1693,2706,413,848,1691],
-[389,1659],
-[3012,994,1775,3450,3478],
-[462,673],
-[2501,2023,2917,1969,3335,1200,746,556,3475,1628,1446,3020,47,3477,828,3449,1004,3480,855,1377,1045],
-[3475,2917,2501,1628,1446,3020,47,3477,828,3449,855,1377,1004,1045],
-[545,1731],
-[2988,736,2984,2296,2079,2233,2062,662,2983,2990,783,3483,1028,2985],
-[2501,2023,2917,1200,746,556,3480,3482],
-[3441,2344,2328,1969,1380,2645,2174,2795,2168,702,3443,1344,768,3330,3468],
-[2328,1969,1380,2645,2168,3456,634,768,3330,3468],
-[3441,2522,2076,2518,3153,3350,2247,3322,1898,2942,2413,3311,3177,3484,1969,3485,2185,1954,2194,2612,2420,2678,2161,2038,2368,3073,2975,1277,2181,2177,1107,3443,3456,2458,933,682,2897,1313,2945,1564,2946,2703,2978,1126,2056,2146],
-[3441,2917,2501,2328,2039,2612,3311,2368,2398,2161,3073,2038,3464,2076,2522,2678,3125,3153,3350,3177,3351,2518,2380,2437,2247,2296,2023,3352,2070,3010,3322,1898,2269,2942,3353,2959,2311,3473,2333,2344,2413,844,3484,1969,3481,1380,3485,2464,2185,2299,1919,1628,3488,3471,3487,3486]]
-
-def hr26 : List (List ℕ) := [
-[2180,1367,1223,1627,330],
-[3063,3065,3441,3390,2538,2097,3352,2376,3036,2060,1876,2172,687,3026,2311,844,1529,2449,2584,1153,3178,1575,3452,3334,2926,189,1425,3490,1733,3221,675,3220,3222],
-[3441,3063,3036,3489,2829,3230,2097,1876,2584,457,3466,2917,3383,2449,2975,2501,3312,2548,3491,3455,144,805,1905,2448,2926],
-[2437,3391,2247,3390,2095,1425,920,2926],
-[3065,3063,3441,2917,3383,2449,3036,3489,2829,3230,2975,2097,1876,2584,1153,3178,3372,2311,457,1529,3466,3493,3312,2548,3492,2538,1870,2518,3173,2926,2539,2376,2448,3459,805,3455],
-[2161,2510],
-[3221,675,3220,3222],
-[3490,2750],
-[3047,3065,3441,2543,2980,1894,2790,3390,1425,2097,3352,2376,2449,3230,1037,2193,2975,2093,1696,2645,1433,1430,3455,1575,3496,1733,3497,2979,3112,1531,2684],
-[3441,2543,2980,1894,2501,1905,2740,2449,2097,3372,2790,2500,3390,1929,1425,2919,3498,3312,2247,2095,3007,2993,174],
-[3499,1870],
-[3063,3065,3489,2097,1876,2584,1153,3178,3036,2829,2172,3494,3495,3500],
-[3065,3063,3441,3489,2097,3372,1876,2328,2584,3036,1153,2829,2060,3178,2093,3230,2975,3501,2076,2522,2678,3153,2518,2380,2437,2247,2070,3010,1575,1187,3471,556,2299,1919,1814,3468],
-[3476,2115],
-[1332,397],
-[148,1079],
-[3065,2640,1237,2093,144,1696,3503,1340,1350,3505],
-[2087,995,2640,1237,1127,1633,271],
-[3065,3063,659,1730],
-[3063,3180,3008,1101,3508],
-[2543,1685,3073,2093,3078,3506,1696,112,3130,3496,1531],
-[615,469,1254,1633,1648],
-[177,908,3055,2878],
-[2414,2331],
-[3441,2311,2371,1898,3380,2354,2419,2612,2368,3311,2917,2449,3373,3375,2926,3374,3312,2584,2172,730,1444,3391,2108,457,687,2500,3168,852,2438,530,3026,261,3208,844,649,1436,955,2750,2696,2910,1627,456,1540,3202,3318,2436,489,3315,66,2975,1013],
-[3441,2311,2371,2269,1898,2419,2039,3514,2076,2678,3153,3351,2897,2518,2380,2959,2217,2950,2584,2172,457,687,740,1020,3026,3014,844],
-[3017,507,3071,1693,3072,1280],
-[1888,333,66,1775,2924,1628,1446,3516,828,3450,3478],
-[3441,1969,2645,2311,3489,3515,2333,844,2413,2344,2371,1898,2612,2368,3073,3380,3311,2917,2328,2449,3373,3383,3375,2926,3374,3312,2974,3391,2500,2538,3168,3012,261,2499,649,2908,3517,2464,2185,2299,3335,1919,1628,1446,3487,2168,3516,66],
-[3441,2311,3489,3515,2333,844,2413,2344,2371,2269,1898,3311,2161,2038,2612,2368,3073,2419,2039,2328,1969,1380,3518,2076,2522,2678,3153,2897,2518,2959,2217,3481,3485,2950,2464,2185,2299,1919,3488,1628,3487,3471,3486],
-[3311,3176,3484,3153],
-[3311,3489,2303,2371,2551,1898,3520,3519,3495,2942,3153],
-[3065,3047,3063,2087,2543,2575,2640,3513,3510,1685,2761,2868,3511,2833,3512],
-[3521,2093,1696,3073,2501,1905,1870,2328,2640,1237,3503,3465,999,2299,3216,200,746,174,244,2067,382,485,834,988],
-[3441,3065,2328,3521,3502,2344,2575,1840,2920,1969,3178,3504,2333,2311,844,3509,2449,3175,2501,1905,2097,1870,3352,2376,2543,2980,1894,2790,2500,1929,3372,3390,1233,3507,1352,3522,3312,2247,3207,112,1710,2640,1237,2093,3078,1696,3523,1340,1350,3505],
-[3065,3047,3063,3521,3502,2344,2575,1969,3178,2920,1840,2097,3372,2328,2640,3513,3175,1870,2543,2980,1894,2790,2500,3390,1929,1233,2087,3507,1352,3524,2761,2868,2833,3512,2861,3511],
-[2093,1696,2640,1237,1350,3505],
-[3065,2328,2640,1237,2093,3526,1340,2115,3465,3477,2299,556],
-[2834,2161,3513,2500,2537,2897,1929,1803,1352,2087,3511,3512],
-[1297,125,2663,615,2902,1177,1289,1180],
-[2191,1971,3054,3055,1274],
-[2217,2847,899,3513,2087,3529,636,2293,2848,964],
-[3441,3065,3047,3063,3521,3502,2344,2575,1969,3178,2920,1840,2333,2328,2640,1237,2097,3372,2501,3513,2311,3504,1529,844,3509,3525,2076,2598,2522,2678,3153,2518,2380,2437,2247,2023,2070,2601,3322,112,3527,2761,2834,2868,3182,2833,2161,1835,2516,1905,477,1002,497,263,1513,1717,3528,2223,3530,3531,2206,2861,177,338,812,305],
-[3441,3063,2979,3180,1101,3508],
-[2093,1696,2500,1929,3078,3073,2543,2980,2328,112,1169,3496,3202,1531,1803,3130],
-[890,2038,2492,2243,2320,2353,3042,2309,2460,2474,552,1538,169,439,141,2261],
-[652,1469],
-[2575,1969,3175,1870,2543,2980,1894,2790,2500,1929,2087,2097,3372,3390,1233,2449,2712,1925,2431,2640,3513,144,3506,1685,3202,890,2859,3511,3123,1644,2400,2489,2495,2220,3536,548,2360],
-[2766,3052,999,3082,2811,905,3096,1133],
-[988,296],
-[3521,3502,2344,2575,1969,3175,1870,2543,2980,1894,2790,2500,1929,3390,2097,3352,2376,2501,1905,2449,2328,3513,3178,3533,3532,1840,3372,3073,2093,3078,1696,3534,3537,3312,2247,1710,3538,3216,174,244,1190,834,2067,382,3539],
-[3065,3047,3063,3521,3502,2344,2575,1969,3178,2920,1840,2097,3372,2328,2640,3513,3175,1870,2543,2980,1894,2790,2500,3390,1929,1233,2087,3507,1352,3540,2761,2868,2833,3512,2861,3511],
-[2328,3521,3541,3153,2437,2097,3372,2247,3207,112,2678,2380,3010,1187,2501,2076,2518,2023,2601,2522,2598,3513,3502,2344,2575,1969,3178,3533,3532,2712,2920,1840,1925,2431,2640,1237,3073,2093,3527,1696,890,3535,15,2161,1835,1905,477,1002,497,263,522,338,1513,3471,1717,305,1400,812,2220,1117,2400,2489,2495,3536,548,2360],
-[2516,2515,2085],
-[3065,3047,3063,3521,2328,2640,1237,2097,3372,2501,3513,3502,2344,2575,1969,1840,2920,3178,3533,3541,2076,2598,2522,2678,3153,2518,2380,2247,2023,2601,3322,3542,2761,2834,2868,3182,2833,2161,1835,3530,1905,477,1002,497,263,3528,1513,2223,1717,3543,3531,2206,2861,177,338,812,305],
-[3441,3544,2328,3521,3526,2290,3380,2449,3312,2917,3391,2538,3012,2499,3395,66,2419,2354,852,3208,2641,2097,1876,3175,3495,2926,1969,2311,2438,2575,2060,3230,1529,955,2344,457,1078,2975,1444,1436,687,3026,844,2696,1627,456,3202,1525,489,1013],
-[3441,2696,3238,2979],
-[3065,3063,3441,2328,2917,3544,3380,2449,3312,3391,2419,2354,852,3208,2500,3545,1929,1224,1744,2543,2980,3521,3526,2290,2538,3012,2499,3395,66,3496,2097,1876,1153,3198,2344,3178,2645,3230,395,1094,2172,2975,2085,3546,189,362,3202,1525,127,1013],
-[2115,3516],
-[2220,3504,890,2712,2400,2489,2495,3536,548,2360],
-[690,1717],
-[3065,2543,2980,1397,2087,995,3513,2857,540,255,696,1156,1547,2051,359,3550],
-[2087,995,3551,3082,723,2051,359,1547,3550],
-[3065,2328,3521,3526,2290,3073,3544,3380,2640,2097,1876,2917,2501,3513,2449,3312,3391,2500,2538,3168,3012,2499,3395,66,3545,1905,1929,3078,3547,2584,2575,2431,1925,1969,1840,3178,3533,3538,1803,3202,127,3548,1340,3552,2263,3549]]
-
-def hr27 : List (List ℕ) := [
-[3441,2979,844,1397,2311,2942],
-[3065,3441,2678,2380,3153,3544,3521,2097,1876,1969,2645,2575,2060,2344,1078,687,2684,3026,3554,3014,255,734,2959,2942,740,457],
-[2980,3484],
-[2303,1397,2682,15,3015,3140],
-[3065,3063,3544,3380,3521,2328,3513,3073,2093,1696,3553,2678,3153,2380,3555,3178,1153,3533,3557,2980,3556,2543],
-[2501,1905,1870,3380,2449,2790,3312,2500,3168,1929,125,2087,2293,1547,995,1156,2051,359,3550],
-[3065,3047,3063,2328,3513,3521,2640,3544,3558,2368,2761,2828,2834,2829,2611,3178,2161,3036,1840,2830,2920,3182,1894,3533,2833,3543,1397,3530,1254,3559,2598,2522,2678,1835,477,2380,497,263,1055,1513,28],
-[2484,2513,2364,2665,3319,2636,2212],
-[2427,3026,1337],
-[3441,2975,3466,3455,805],
-[3063,3441,3560,3132,2888,3032,2153,457,1293,2344,2311,3561,3351,3350,2612,2484,2348,3224,523,70,838,430,1666,2172,2319,687,2549,3562,844,3497,2180,104,3308,1652,3563,3315,2290,2436,238,1540,1277,2944,3453,678,2227,2307,2946,1564],
-[3132,2888,3561,3350,2076,2518,3032,2484,2541,2537,3370,2223,3408,3012,3260],
-[2227,2307,2946,1564],
-[3063,3441,3560,3032,2153,1277,2944,3566,164,1555,678,2906,2183,3453],
-[3441,2311,2584,2333,844,3560,3561,2537,2076,2328,1969,3474,2645,1380,3567,3455,3209,2168,2429,805,295,3456,1344,3443],
-[2161,2038,2407,3073,3560,3561,3032,2298,2612,3132,3350,3351,2296,2487,2888,3402,3565,2348,3224,3564,70,3408,838,430,2319,2549,3568,2079,2336,2308,2404,2233,2062,783,141,1285,2394],
-[3224,523,1666,3563,3497,1575,104,3308],
-[3441,2097,3372,2348,3224,430,2319,2975,3198,2484,2311,457,844,3570,2403,2888,2323,725,1433,1430,2468,3497,3455,130,1575,3308],
-[3047,3441,2975,670,2564,3198,2097,3372,2484,2348,3224,430,2319,3571,3402,725,1433,1430,3455,1575,3308,1129,3497,2979,1685,42,2781],
-[3032,2541,3561,2076,2518,2484,1666,3370,3260,3012],
-[3441,2097,3372,3561,3032,2541,2537,2223,2484,2311,457,1529,2547,3573,2888,2980,725,1894,3260],
-[3065,3063,3441,3569,2097,3372,1876,3560,3561,3032,2153,2484,2328,1153,3198,2344,2195,3178,3230,2172,687,3562,3572,2541,2537,2223,3574,3402,2980,1956,1894,2918,3260,982,725,2993,2547],
-[2394,1285],
-[2161,2336,141,2079,783,2404,2308,2407,2298,2296,2487,2233,2062,3576],
-[173,700],
-[2980,1894,3561,3032,2484,2541,2537,3253,2223,999,3260,3216,982,1190,2614,2902,2883,117,3578],
-[3065,3073,3560,3032,2153,2484,2328,3513,3569,2097,1876,2640,2093,3526,3372,1696,3575,2584,2575,2431,1925,1969,1840,3178,3533,3577,2212,2980,1956,1894,2087,3507,3078,1494,3579,3224,1685,430,832,663,2859,3511,999,2319,1644,555,42,3549,3308,1340,112,3503],
-[3441,2543,2212,3032,2153,2980,1894,1494,2484,3561,2076,2518,2636,2384,3117,3311,3224,1433,1303,430,725,3455,2319,1575,3275,3308,2979,1129,3497],
-[3065,3063,3441,2328,3580,3311,3526,2290,2543,2980,3117,1894,2097,1876,3560,3032,2153,1956,2484,1153,3198,2344,3178,3230,2172,2975,3581,2541,3108,2223,2918,3260,982,725,2993,2547],
-[3065,3073,3560,3561,2076,2518,3032,2153,2484,2328,3513,3580,2543,3311,2212,2980,1956,2097,1876,2640,2093,3526,2636,1894,3117,2087,3078,1696,2290,2384,1494,3582,2584,2575,2431,1925,1969,1840,3178,3533,3579,1685,3224,1303,2859,3511,430,832,3137,1644,42,2319,3549,3308,1340,112,3503],
-[3441,2217,2518,2348,523,1853,2673,3366,3365,3367,2172,687,3562,844,2180,2554],
-[3441,2750,1627,66,3315,1013,2975],
-[1198,1393],
-[188,1071,3586,315,895,2903,1546,1892],
-[3441,3560,3311,3132,3402,2311,2888,2977,2161,2383,3561,2076,2518,2398,2450,3032,2987,3583,2371,1898,736,2419,2897,86,2372,2340,2216,2407,2242,2269,3351,3350,2217,2303,2889,2598,2153,2484,2328,2108,2344,457,2438,740,1293,3584,2776,3253,3370,1140,3365,3367,1436,955,1265,489,3585,2436,1540,2906,1718,2845,3587,261,2918],
-[2303,2419,3005,2902,834,3171,2743],
-[3063,3441,3560,3032,2153,1277,2944,3566,164,1555,2906,2689,2554],
-[3560,3561,3583,2419,2897,2217,2612,3351,3311,3132,3402,2161,2038,3577,1969,2328,3588,1380,2645,2905,2598,2371,2269,2242,2398,2407,2216,2340,3032,2987,1898,86,736,2076,2518,2450,3589,261,3587,3350,2372,2383,2888,2348,1853,3366,3365,3367,3590,2584,2413,2333,2977,3073,2924,1628,3548,828,3479,2185,3335,1919,3487],
-[3560,3561,2598,3583,2419,2897,2371,2269,2242,3311,2398,2161,2407,3132,2216,2340,3032,2987,1898,86,736,2076,2518,2450,3589,261,3587,3577,1969,2645,3588,2905,2328,1380,2038,2383,2372,3402,2888,3351,3350,2612,2217,3073,2348,1853,3366,3365,3367,2584,2333,3590,3591,2381,66,1628,1888,2168,3335],
-[2906,2845,1718],
-[3588,3560,3561,3350,3311,2161,2407,3583,2419,2897,3032,2987,2371,1898,86,2076,736,2372,3132,2216,2383,2269,2398,2518,2484,2888,2217,3592,3370,3365,3367,2584,2333,3577,1969,2645,2905,3073,2381,66,1628,1888,2168,3335],
-[3560,3311,3132,3402,3588,3561,3350,2161,2407,3583,2419,2897,3032,2987,2371,1898,86,2076,736,2372,2216,2383,2269,2398,2518,2484,2888,2217,3592,3370,3365,3367,2584,2413,2333,3577,1969,2645,2905,2977,3351,3073,3594,2924,1628,3548,828,3479,2185,3335,1919,3487],
-[3063,3441,3560,3032,3583,3589,3561,2419,2897,2217,2371,2076,2518,2598,2987,2153,2484,2328,2612,3311,3132,3350,3351,1898,2269,2242,2398,2161,2407,2216,2340,2888,3402,3577,2372,86,736,2450,2383,2038,1969,3588,1380,261,3587,3592,3370,3365,3367,3593,3595,1277,2944,164,3566],
-[2673,2180,2554],
-[3561,2419,2897,2217,3597,3032,2484,2977,740,716,1627,523,3253,1140,3209,1409,3071,1013],
-[3047,3063,3065,3441,3596,2097,2344,1876,2172,687,3562,1153,3178,3198,3230,1037,2193,2975,3560,3561,3583,2419,2897,2217,3032,2303,2889,2153,2484,2328,2311,457,1529,844,3466,3597,3598,2888,2323,2980,1956,1433,2982,734,402,1014,1744,1224,3253,1140,1169,1013],
-[3441,1433,1685,3597,2979],
-[3063,3065,3560,3561,3583,2419,2897,2217,3198,2645,2674,1153,3178,2344,2328,3596,3526,2290,2097,1876,3032,2303,2889,2153,2484,2212,2980,1956,1894,734,1014,1224,1494,2203,3600,2776,3253,362,6,1169,3585],
-[3560,3599,3601,2543,3402],
-[2543,3577],
-[3032,2484,3253,3136,1685,3135],
-[3065,2980,1397,3513,3127,2857,255,540,964,696,2848,636],
-[3065,3560,3561,2598,3032,2153,2328,3513,3073,3583,2419,2897,2217,3589,3596,2097,1876,2640,3526,3602,2575,2584,2431,1925,1969,1840,3178,3533,3603,2980,1956,1395,3078,3604,999,1169,3548,1340,3504,3535,1835,3605,2263,3549],
-[3047,3065,3063,2328,3606,2368,2612,3560,3032,2153,2544,1956,3507,2087,2829,2830,2761,2920,2828,3178,2833,2868,3513,3533,2640,2611,3117,3036,1840,3224,1685,832,663,3511,3512],
-[3047,3065,3063,3606,2829,3036,1840,2328,2830,2761,2920,2828,3178,2833,3530,3182,3543,2868,3560,3032,2153,2368,2544,1956,2611,3117,3561,2598,2834,1835,2223,3531],
-[2328,3560,3032,3561,3606,2834,2161,3608,2897,3108,2419,3607],
-[3063,3441,3609,3047,3065,3198,1153,2111,2770,2161,3311,3230,1037,2975,2060,1078,2543,2980,3117,2108,3388,3500,2193,2598,2522,2678,3153,3427,1024,1835,2380,2437,2247,1455,2070,2054,112,1575,2096],
-[3609,3441,357,666,2111,2697,750,1422,1382,1772,415,2837,439,563,1812,1084,1453,887],
-[3609,3441,1751,1216,1059,2397,357,666,2111,2697,750,2712,1422,1822,2418],
-[1449,1522],
-[3612,3613],
-[3063,3065,3198,1153,2483,1954,3002,3614],
-[3609,3063,3065,3441,3610,3615,1153,3611,2111,2770,2161,2501,1905,3198,3311,3230,2975,2060,1078,1870,2097,3352,2163,2543,2437,371,144,3153,2183,3455,2449,2376,1575,3496,918,568,3497,2979,1685,1531,2781],
-[3063,3065,3609,3441,3198,1153,2111,2770,2161,2501,1905,2740,3311,2060,1078,2543,2980,3117,1894,1870,2163,2449,2790,918,3312,2500,3390,596,2247,1929,2095,1710,2919,2993,3004]]
-
-def hr28 : List (List ℕ) := [
-[3063,3065,3609,3441,3198,1153,2111,2770,2161,3311,3230,2975,2543,2980,3117,2108,3388,3610,3611,3615,3616,3617,2598,2522,2678,3153,3427,1835,2380,2247,522,1455,2070,2054,112,1575,2096],
-[2543,2980,734,2419,1870,3311,2097,3352,1894,2449,2790,2376,2500,3208,2731,1929,1224,1014,3546,1744,2085,189,1782,3202,6,127,1013],
-[3441,2543,2980,1894,3380,2499,2203,2975,734,2300,66,3619,2678,2380,3557,3014,2979],
-[3063,3065,3609,3441,3073,2108,3388,3198,2645,1153,2111,2770,2161,3311,3230,2093,1696,2060,1078,3618,3620,3615,3611,2543,2980,1894,3380,2499,2419,2975,1870,2097,3352,2163,2449,2790,2376,918,3312,2500,3208,163,1929,1224,1094,301,1744,1395,2085,2731,3546,787,1782,3202,226,127,1013],
-[3063,3065,3609,3441,1153,2111,2770,2161,3311,3198,2060,1078,2093,1696,2543,2980,1894,3230,2645,2108,3388,3073,3618,3380,2499,3620,3615,3621,2678,3153,2380,163,3557,301,2979,3014],
-[3441,2543,3032,2153,1956,2919,2484,2975,3311,2060,1078,2980,3117,1894,2300,3581,2541,3108,2223,2650,3260,982,725,2993,2547],
-[2878,300],
-[3441,2543,2212,2980,1894,3032,2153,1494,2484,3311,2060,1078,3117,3224,1481,430,14,2319,293,3455,1575,3308,3275,130,2979,3497],
-[3047,3063,3065,3609,3441,3198,1153,2111,2770,2161,2543,3032,2153,1956,2919,2212,1870,2484,2636,1632,1037,2975,3311,2060,1078,2980,3117,1894,3623,3615,3624,3625,2541,3108,2223,2650,3260,982,14,2993,2547],
-[2085,2153,1956,2980,3600,2776,3253,1782,6,127,1013],
-[3441,3311,2060,1078,1481,3275,3597,2979],
-[3065,3063,3609,3441,1153,2108,3198,2111,3388,2645,2770,2161,1870,2543,3311,2212,3230,2975,3622,2484,3032,3561,2636,2153,1632,1956,3626,2419,2303,395,1744,1395,2897,2889,264,2217,1224,1094,2674,2085,3627,3615,3628,2776,3253,1782,226,127,1013],
-[3609,3311,3034,3153,3350,2247,2971,3322,1898],
-[3441,3609,3063,3043,2770,2641,2986],
-[3063,3609,2437,3153,2501,3630,3631,2161,1905,3629,2097,1876,2584,2575,1840,3513,2641,112,3533,2986,3537,2697],
-[881,1479],
-[2961,1593,2745,1438,615,3633],
-[1620,1732],
-[3634,3635],
-[3065,3609,3441,2424,3040,3388,3048,3631,2161,2543,2097,3372,832,1400,2093,1696,3073,15,3078,3629,1876,2584,2575,1840,1969,1925,2431,943,1190,3114,663,425,1117,3549,1340,3503,898,2791,1394,2712,3044,347,3636],
-[3441,3063,2437,3153,2548,3390,3630,3631,2161,2543,2097,3372,3224,832,2314,1956,2501,1905,144,3629,2575,1969,1925,1400,3614,3632,2424,2509,3637,1685,2979,3180,3008,1101,3508],
-[596,568,787,3497],
-[3631,2161,1870,2163,2575,1969,1925,3509,3614,3611,3639,918],
-[3441,3640,2979],
-[3631,2161,2543,2314,1956,3078,2097,1870,3352,2376,2449,2093,1696,3629,3073,3496,3641,1685,1531,3130],
-[3048,3526],
-[3441,2975,1107],
-[3629,3630,3643,3644,2501,3631,2161,1905,2437,144,3153,2548,3455,2449,3390,3202,3638,3642],
-[244,174,1190,834,2067,382,3539],
-[3538,3216],
-[3441,3645,3630,3631,2161,2543,2980,1894,1870,2163,3629,2575,1969,1925,2093,1696,2097,3372,3073,2449,2790,3312,2500,3390,2247,1929,1710,3078,3646,2993,2095,3647,2979,3509,3614,3611,596,918],
-[3441,2979,3509,3471,3614,1400],
-[2115,3477],
-[3609,3441,3631,2161,812,112,898,2424,3388,2791,3040,3051,1394,2712,3044,347,440,2106,2049,2841,2425,2455,2104,2494,2374,3041],
-[3063,3047,3065,3609,3630,3631,2161,3648,2678,2097,2501,1870,2023,2380,2601,1002,3372,3153,2247,3010,2522,2598,1835,522,3629,3643,3644,409,1905,1876,2584,2575,1840,1969,1925,2431,2093,1696,3073,15,3649,477,2811,338,179,1025,302,812,3651,3650,1340,2957,2698,3471,1400,1117,3549],
-[3630,2097,3372,3645,3648,2678,3153,2380,2247,3652,2070],
-[3047,3065,3441,3630,3631,2161,2543,2980,1894,3653,3380,2499,2203,3629,3643,3644,258,1037,2575,272,1870,2097,1876,2584,1840,1969,1925,2093,1696,3073,1395,66,15,1929,1888,1397,2339,2500,2318,1274,2979,1257,3509,1561,3614,300],
-[301,789,262,350,785,3209,739,1128,2851,2085,1336],
-[3065,3631,2161,2097,1876,2584,2575,1840,1969,1925,2431,2640,127,3552,3548,3549,1340],
-[2961,1593,1254,2752,854,459,3076],
-[471,1602],
-[3657,3658],
-[3441,2809,3044,1077,2712,2194],
-[3630,3631,2161,1870,2543,2980,1894,2790,2500,1929,3078,3653,3380,2499,2449,3312,163,3654,2097,3352,2376,3496,2419,3208,3168,3629,3643,3644,2501,1905,1876,2584,2575,1840,2410,3073,1531,3538,1803,3202,3655,3656,2424,2444,3388,2509,3659,1213,1273,3660,722,1128,306,3082,726,3100],
-[3441,3654,3630,3631,2161,2543,2980,1894,3653,3380,2499,2419,3629,3643,3644,2097,1870,3352,2163,2575,1969,1925,2449,2790,2376,3312,3208,163,3661,2979,2696,3509,3614,3611,301,350,918,2750,453,787,1627,3202,789,3209,1013],
-[3441,3629,3073,3630,2093,2575,1696,1925,1969,3631,2161,2543,2980,1894,3653,3380,2499,3662,2678,3153,2380,163,3557,2979,3509,3014,3614,301],
-[3609,3561,2161,3307,3631,3177],
-[3065,3441,3663,3664,2543,2980,3117,3224,832,3311,2093,1696,3073,15,3629,3643,3644,2097,1876,2584,2575,1840,1969,1925,2431,3032,2153,1956,3078,1685,943,999,1190,3455,3604,3114,1400,2896,663,1117,3549,1340,3503,112,2424,3637,3040,2106,2049,2841,2425,2455,2104,2363,660,1800,888,2442,2494,2374,2936],
-[3047,3065,3441,3629,3663,3664,3311,3643,3644,258,1037,3631,2484,3561,2076,2518,2543,2212,2636,1632,2575,1969,1925,2980,3117,3224,832,3665,2979,3509,3614,3624,1400,293,3455],
-[3063,3609,3441,3663,2484,3561,2076,2518,3664,2543,2212,2636,3032,2153,2980,1894,1494,323,3311,3631,1632,3629,2575,1969,1925,2093,1696,1956,3078,3117,3073,3579,2541,3108,2979,3035,2223,1257,3509,2697,2891,3260,3614,2712,14,1118,2547,2056,3044,1712],
-[3663,2484,3667,3666,3664,2543,2980,3117,2212,3032,2153,1894,1494,3224,430,2319,3308,3311,2093,1696,1956,3078,3073,1685,42,3130],
-[3441,3663,3664,2543,2212,3032,2153,2980,1894,1494,3311,3631,2484,3561,2076,2518,2636,1632,3629,2575,1969,1925,3117,3667,3224,3666,430,2319,3308,3668,2979,3509,3614,14,1481,130,3497],
-[3663,3561,3669,2419,2897,2217,3032,2153,3664,2543,1956,3078,3073,1685,3604,999],
-[3441,3663,3561,3669,2419,2897,2217,3664,3311,3631,2484,2076,2518,2543,2212,2636,1632,3629,2575,1969,1925,3670,2979,3509,3597,3614,1481],
-[3065,3629,3663,3664,3311,3643,3644,3669,3032,2419,2303,2889,2484,3561,2076,2518,2543,2212,2636,2153,2980,1894,1494,323,3631,2897,1257,2217,3671,3253,3073,1956,3078,999,1397,3655,3589,1395,2598,1835,2097,1876,2584,2575,1840,1969,1925,2431,2640,127,3605,3548,3549,1340],
-[3441,3040,2049,2841,2425,2455,2104,2363,660,1800,888,2442,2494,2374,2936],
-[3663,3561,2598,3664,3311,3631,1835,2935,3032,2153,2543,1956,3078,733,492,700,494],
-[3065,3073,3663,3032,2153,3664,2543,1956,3078,3561,3669,2419,2897,2217,2484,3671,3253,999,3629,3311,2097,1876,2584,2575,1840,2410,3631,2980,1397,3672,2424,2444,3388,3660,3659,306,3673,1608,3674,722,1128,964,559],
-[3441,3629,3663,2484,3032,3561,2153,2076,2518,3664,2543,3311,2212,2980,1956,2575,3631,3643,2636,1894,1925,1969,3644,1494,323,3669,1395,2419,2303,2897,2889,2217,1257,3671,3253,3675,2979,3509,3614,301,789,350,2750,3209,453,1627,1013],
-[3676,2322],
-[3676,2368],
-[3676,2191],
-[3676,2761],
-[3676,2828]]
-
-def hr29 : List (List ℕ) := [
-[3676,3679,1971],
-[3678,2611],
-[3678,2612],
-[3683,1894],
-[3683,3117],
-[3683,3686,2475],
-[3684,2097],
-[3684,3631],
-[3689,2161],
-[3690,1870],
-[3690,2543],
-[3691,2163],
-[3691,3688,3352],
-[3692,2212],
-[3441,3047,3676,3680,3684,3692,3198,2869,238,2060,1078,2645,670,2824,2108,3388,2314,3224,1685,1956,2781,2651,3282,201,663,2872,177],
-[3063,3065,3681,3441,3047,3676,3692,3695,3688,3689,3684,3690,3198,2645,3696,2766,2861,42,2601,2869,670,2824,1153,3611,3615,3617,2598,2522,2678,1835,3003,2812,177],
-[3441,3692,3688,3695,3690,3678,3684,2108,3198,3388,2645,3696,2766,2861,42,3697,2484,2780,2871,1187],
-[3684,3513,2640,2087,3511,2859,1644],
-[3684,3687,3694,3681,3693,2376,2449,2584,2575,1840,2410,2263,3699,2444,3388,3660,722,3636,2210,1128,3611,1644,918,3146,3639],
-[3687,3684,3692,3676,3065,3680,3047,3063,3609,3441,3677,3686,832,2584,2575,1840,1925,2369,3513,2641,2640,3507,2087,2868,3511,2986,2189,663,2859,3512,2697,2833,2712,750,2617,2854,2509,1695,2366,745],
-[3684,3676,3680,2575,3182,2416,1797,2181,2820,3089,3161,927,594,1630],
-[3684,3687,3692,3694,3681,3686,3680,3676,3441,3693,3224,832,2314,1956,2437,2584,2575,1840,1925,2410,2369,2501,3153,2548,2449,2376,2744,3390,3156,3700,3614,3701,2424,1912,2444,3388,3660,3040,2509,722,3636,2366,2210,1128,745,536,3702,2647,3056,3059,2840,1695,115,3146,1588,1363,234,3497],
-[3684,3687,3692,3686,3691,3695,3689,3703,2484,2636,1632,2348,3224,430,2319,832,2314,1956,2584,2575,1840,2410,3699,1481,14,2444,3388,3660,722,3636,3497,1128,130,1644,606,2682,3074,1055,776,626,1209],
-[3687,3684,3692,3676,3609,3065,3680,3047,3063,3441,3677,3686,832,2584,2575,1840,1925,2369,3513,2641,2640,3507,2087,2868,3511,2986,2189,663,2859,2697,3512,2712,750,2833,2840,2854,2700,1695,2227,745],
-[3687,3684,3676,3692,3686,3680,2575,2369,2424,3673,2106,2366,745,3182,2584,1840,1695,3059,2416,177,2181,663,2891,2223,2635,248,2820,3089,3161,594,927,1630],
-[3684,3676,3680,2575,3182,2820,3089,3161,594,927,1630],
-[3686,469,2635,2217,2223,2663,1049,2614,1408],
-[3684,3687,3676,2584,2575,1840,3056,3707,248],
-[3684,3687,3692,3686,3695,3691,3681,3680,3441,3677,3698,2584,2575,1840,1925,2410,2369,2348,2314,3224,1685,1956,430,3703,2484,3561,2319,2636,2598,3704,3614,3705,2424,2444,3388,3660,3040,3673,722,3636,2621,2210,1128,2793,1410,1558,3706,3708,3709,2174,1277,2712,2854,380,980,3497,1108,606,2682,3074,1055,776,626,1209],
-[3687,3684,3609,3691,3685,3690,3686,3693,3681,3441,3065,3680,3047,3063,3676,2641,2986,2697,750,2575,1712,2499,2584,1840,2369,2449,2790,3312,3390,2247,163,3069,1233,3322,1118,2056,2095,596,918,3611,3045,2868,2833,3512],
-[3692,3695,3688,3689,3690,42,2601,1531,3513,3710,3698,3711,2598,2522,2678,1835,477,497,1002,1513,1644,2905,2726,1403,2052,203],
-[3687,3684,3609,3691,3685,3690,3686,3676,3065,3680,3047,3063,3441,3677,3693,2868,2641,2986,2697,750,2712,2189,2575,1712,2584,1840,1925,2369,2449,2790,3312,3390,2247,3069,1233,3322,3512,2833,2617,2840,2854,2509,115,425,1588,2056,2095],
-[3687,3609,3685,3691,3692,3695,3688,3681,3689,3686,3684,3690,3676,3065,3680,3047,3063,3441,3677,2861,42,2601,1803,3366,1531,3216,2641,2986,2697,750,2712,2640,1237,2189,3513,3710,3698,2584,2575,1840,1925,2369,2501,1905,3712,3614,2868,3713,2598,2522,2678,3153,2537,1835,477,1002,244,2247,263,497,3010,1513,1187,1717,305,812,3512,2833,2840,2854,2700,676,491,2726,1403,2052,203],
-[14,1118,2547,2056],
-[3687,3609,3695,3691,3690,3684,3689,3685,3686,3692,3681,3676,3065,3680,3047,3063,3441,3677,2641,2986,2697,750,2712,2189,3698,2575,1712,3710,2584,1840,1925,2369,2861,1803,3366,3714,2484,3032,2636,2842,3108,1632,3507,2223,1257,3260,832,663,3715,3614,2868,3512,2833,2840,2854,2700,1410,676,380,665,2547,2056],
-[3687,3609,3695,3688,3692,3681,3689,3684,3690,3676,3065,3680,3047,3063,3441,3677,3682,2640,3513,3716,3635,3511,3710,3052,42,338,2601,1531,689,2051,359,3698,2575,3182,2766,2865,2641,2986,2697,750,2712,1237,2189,2584,1840,1925,2369,2501,3712,1905,3614,1717,3713,2598,2678,2660,1835,1002,263,305,812,1125,3512,2833,2840,2854,2700,1274,181,915],
-[3710,3716,3052,689,3717,2484,3032,3128,2743],
-[3684,3687,3691,3685,3686,3690,3693,3681,3441,3676,2861,2424,3040,2584,2575,1840,3660,2499,2369,2449,2790,3312,3390,2247,163,3069,3322,1118,262,2056,2095,596,918,3611,3045,2864,3056,177],
-[3684,3687,3692,3695,3688,3690,2861,42,2601,1531,3698,2584,2575,1840,3718,3660,2410,2444,722,3388,3710,3719,2522,2678,477,1002,3051,1644,1128],
-[3687,3684,3065,3680,3047,3063,3676,2575,3182,2584,1840,2833,3512,2864,2865],
-[3687,3692,3695,3688,3684,3681,3691,3685,3686,3690,3441,3677,3698,2575,1925,3720,3614,2861,42,2601,1531,3718,2424,3673,2106,3040,2584,1840,3660,3388,3710,2369,2449,2790,3312,3390,2247,3069,1233,3322,425,347,2056,3051,477,3721,2174,1277,2840,2712,2858,2854],
-[3685,3687,3684,3681,3690,3676,3680,3698,2575,2369,3718,2424,3673,2621,2703,2584,1840,3660,2410,2444,722,3388,3710,2499,3182,1925,3720,3614,3722,2598,2522,3125,3153,477,1808,3051,2210,1128,1558,491,3059,2416,1287,2181,3090,2061,1601,728,55,928],
-[3684,3687,3688,3695,3692,3686,3690,3698,2584,2575,1840,2263,3710,3723,2766,42,1531,1644,555,2601,1233,1002,832,2896,2678,2602,1783,3069],
-[3691,3685,3694,3693,2449,2790,2376,918,3390,3156,3146,3639],
-[3684,3687,3681,3686,3718,3388,3723,3636,3710,3052,689,3698,2584,2575,1840,3660,2410,2444,722,2263,2210,3611,3724,469,3725,2678,3153,2380,2247,1055,1682],
-[3691,3685,3686,2449,2790,3312,3390,2247,425,3322],
-[3687,3685,3684,3686,3676,3680,2575,2369,2424,3673,2621,2703,2106,2499,3182,2584,1840,3727,2598,3125,3153,1558,2247,1808,3322,665,3059,2416,1287,2181,3090,2061,1601,728,55,928],
-[1682,3005],
-[469,3052,689,3009,3729],
-[3684,3687,3681,3686,3690,3698,2584,2575,1840,3718,3660,3388,3710,1925,3723,2766,3636,3726,3614,2210,3728,347,3730,2247,3108,2548],
-[2891,380,665,2547,2056],
-[3441,3677,2174,1277,2854,2712],
-[3681,3686,3692,3685,3689,3690,3691,3695,3441,3687,3684,3698,2575,2584,2369,1925,1840,3710,2499,3718,2424,3660,3040,3673,2621,3731,2484,3032,3561,2636,2541,3108,323,1632,1410,2223,1257,676,2891,3260,663,832,3715,3614,3732,3733,3721,2861,469,3708,2902],
-[3683,3047,3441,3676,3684,3689,3691,3685,3680,3694,3690,3734,3380,2499,1397,2303,2354,2419,2108,670,3198,3388,2824,2645,2060,2640,2766,1078,1803,2684,3265,3366,2224,2380,2843,2678,2686,2685],
-[3690,3108,2548],
-[3685,3690,3684,3692,2640,3513,3734,3380,2499,3736,163,3735,301,262,2857],
-[3687,3684,3609,3685,3691,3690,3676,3065,3680,3047,3063,3441,3677,3693,2790,2500,1929,2087,995,2868,2641,2986,2697,750,2712,2189,2584,2575,1840,1925,2369,255,1156,2051,359,3550,1547,1297,3530,2833,2840,2854,115,234],
-[3683,3687,3609,3684,3681,3691,3685,3694,3692,3690,3676,3065,3680,3047,3063,3441,3677,3735,2575,1925,3737,3614,2868,2641,2986,2697,750,2712,2189,2640,3513,3734,3380,3736,2584,1840,2369,2499,2501,1905,1397,2449,2790,2376,2500,3146,1929,2087,995,3738,2857,3082,2051,359,3550,1547,1297,3530,2833,2840,2854,2700,491,2703,1808],
-[3684,3683,3689,3690,3513,3734,1397,2640,1254,2598,2522,2678,1835,477,2380,263,497,1055,1513,28],
-[3681,3693,3614,3611,787,918],
-[3687,3684,3065,3680,3047,3063,3690,3685,3676,2575,3182,2584,1840,3543,2833,3559,3530],
-[3684,3063,3680,3609,3691,3685,3690,3441,3677,3693,3735,2575,1925,2369,3734,3380,3513,2641,2986,2189,2697,2712,750,3740,2449,2790,3739,3156,2766,712,2696,3741,3742,2840,2854,115,1363],
-[3441,3684,3687,3681,3676,3691,3685,3680,2793,2584,2575,1840,3660,2410,2444,722,1128,2424,3673,2106,3040,3182,1925,2369,262,491,3614,3059,3733,2210,1297,846,2500,2790,2598,3125,1558,1287,3090,1601,2061,55,728,928],
-[3690,3681,3691,3685,3380,2696,2499,3736,163,3614,301,3014,2380,2678,2449,2790,3741,3156]]
-
-def hr30 : List (List ℕ) := [
-[3687,3684,3680,3676,2575,3182,2584,1840,3543,3056,125],
-[3684,3691,3685,3441,3693,2424,3673,2106,3040,2575,1925,2369,2449,2790,2500,3168,3156,846,3746,2174,2840,3733,115,1363],
-[3683,3685,3684,3687,3690,3441,3676,3680,3734,1397,3380,2499,3735,2575,2584,2369,2410,1925,1840,3182,3736,163,3743,2424,2444,3388,3660,3040,3673,722,3659,2621,2696,2703,1808,3744,3745,2210,3747,2598,2678,3125,1558,2380,3014,276,3059,3733,1287,3090,1601,2061,55,728,928],
-[3690,3685,3689,3748,3561,2598,1835,3734,2419,2897,2484,2842,2293,636,964,2848],
-[3680,2843,1297],
-[3685,3691,3695,3689,3684,3683,3676,3441,3047,3692,3734,1397,2640,3749,3750,2824,670,3513,2419,3748,3561,2897,3032,2484,2636,2153,1494,323,1257,301,262,2857],
-[3683,3685,3691,3695,3609,3684,3687,3676,3681,3065,3680,3047,3063,3441,3677,3692,3749,2641,2986,2697,750,2712,2189,2640,3513,3748,3032,2484,2636,2153,1494,323,3734,2419,3561,2897,1397,3750,2824,670,2575,2584,2369,1925,1840,3530,3751,3614,2833,2840,2854,2700,676,491,276,2857],
-[3690,3685,3689,3734,2419,3748,3561,2897,2217,2598,1835,2484,2842,3513,2087,2847,899,3752,2663,615,1271,1177,1289,1180],
-[3689,3680,3685,3691,3695,3687,3684,3441,3683,3681,3676,3734,1397,3753,3388,3659,2108,2444,2575,2410,2584,1840,3660,722,1128,2419,3748,3561,2897,3032,2484,2636,2153,1494,323,2424,3673,2369,2621,676,1925,2793,2201,1257,262,491,3614,3059,2210,1297,8],
-[3734,2419,3748,3561,2897,2217,3754,2663,3032,2484,3052,3128,626],
-[3683,3695,3691,3689,3441,3684,3687,3681,3734,2419,1397,3748,2484,3032,3561,2636,2153,3589,2897,1632,2217,3753,2424,2444,3388,3040,3673,2108,3659,2201,2575,2584,2369,2410,1925,1840,2621,3660,1410,722,3597,3755,1481,980,3614,3733,2210,3746,8],
-[3756,3441,2979],
-[3756,3180],
-[3756,3063,3035],
-[3756,3047,2568],
-[3760,3680,2795],
-[3680,3047,3760,3758,3065,3756,3678,3681,3441,3759,3609,3761,3676,3198,2869,238,2804,327,2873],
-[3684,3441,3759,3609,3761,3676,3047,3760,3758,3065,3756,3762,2575,2864,2369,3182,2873,2804],
-[3763,3063,3065,1153],
-[3763,3764,3756,3757,3509]]
-
-def hintRows : List (List (List ℕ)) := [
-hr0, hr1, hr2, hr3, hr4, hr5, hr6, hr7, hr8, hr9, hr10, hr11, hr12, hr13, hr14, hr15, hr16, hr17, hr18, hr19, hr20, hr21, hr22, hr23, hr24, hr25, hr26, hr27, hr28, hr29, hr30]
-
-def nIn : ℕ := 1826
-
-def db (i : ℕ) : List ℕ :=
-  bif Nat.blt i 1826 then clauseOf (nth (.U 9) (nth [] codeRows (i / 64)) (i % 64))
-  else nth [] (nth [] lemmaRows ((i - 1826) / 64)) ((i - 1826) % 64)
-
-def hints (i : ℕ) : List ℕ := nth [] (nth [] hintRows ((i - 1826) / 64)) ((i - 1826) % 64)
-
-lemma db_input (s : ℕ → Bool) (h : ∀ c, Holds s (clauseOf c)) : ∀ i < 1826, Holds s (db i) := by
-  intro i hi
-  have e : Nat.blt i 1826 = true := by rw [Nat.blt_eq]; exact hi
-  unfold db
-  rw [e]
-  exact h _
-
-lemma blk0 : verifyBlock db hints 1826 32 = true := by decide +kernel
-lemma blk1 : verifyBlock db hints 1858 32 = true := by decide +kernel
-lemma blk2 : verifyBlock db hints 1890 32 = true := by decide +kernel
-lemma blk3 : verifyBlock db hints 1922 32 = true := by decide +kernel
-lemma blk4 : verifyBlock db hints 1954 32 = true := by decide +kernel
-lemma blk5 : verifyBlock db hints 1986 32 = true := by decide +kernel
-lemma blk6 : verifyBlock db hints 2018 32 = true := by decide +kernel
-lemma blk7 : verifyBlock db hints 2050 32 = true := by decide +kernel
-lemma blk8 : verifyBlock db hints 2082 32 = true := by decide +kernel
-lemma blk9 : verifyBlock db hints 2114 32 = true := by decide +kernel
-lemma blk10 : verifyBlock db hints 2146 32 = true := by decide +kernel
-lemma blk11 : verifyBlock db hints 2178 32 = true := by decide +kernel
-lemma blk12 : verifyBlock db hints 2210 32 = true := by decide +kernel
-lemma blk13 : verifyBlock db hints 2242 32 = true := by decide +kernel
-lemma blk14 : verifyBlock db hints 2274 32 = true := by decide +kernel
-lemma blk15 : verifyBlock db hints 2306 32 = true := by decide +kernel
-lemma blk16 : verifyBlock db hints 2338 32 = true := by decide +kernel
-lemma blk17 : verifyBlock db hints 2370 32 = true := by decide +kernel
-lemma blk18 : verifyBlock db hints 2402 32 = true := by decide +kernel
-lemma blk19 : verifyBlock db hints 2434 32 = true := by decide +kernel
-lemma blk20 : verifyBlock db hints 2466 32 = true := by decide +kernel
-lemma blk21 : verifyBlock db hints 2498 32 = true := by decide +kernel
-lemma blk22 : verifyBlock db hints 2530 32 = true := by decide +kernel
-lemma blk23 : verifyBlock db hints 2562 32 = true := by decide +kernel
-lemma blk24 : verifyBlock db hints 2594 32 = true := by decide +kernel
-lemma blk25 : verifyBlock db hints 2626 32 = true := by decide +kernel
-lemma blk26 : verifyBlock db hints 2658 32 = true := by decide +kernel
-lemma blk27 : verifyBlock db hints 2690 32 = true := by decide +kernel
-lemma blk28 : verifyBlock db hints 2722 32 = true := by decide +kernel
-lemma blk29 : verifyBlock db hints 2754 32 = true := by decide +kernel
-lemma blk30 : verifyBlock db hints 2786 32 = true := by decide +kernel
-lemma blk31 : verifyBlock db hints 2818 32 = true := by decide +kernel
-lemma blk32 : verifyBlock db hints 2850 32 = true := by decide +kernel
-lemma blk33 : verifyBlock db hints 2882 32 = true := by decide +kernel
-lemma blk34 : verifyBlock db hints 2914 32 = true := by decide +kernel
-lemma blk35 : verifyBlock db hints 2946 32 = true := by decide +kernel
-lemma blk36 : verifyBlock db hints 2978 32 = true := by decide +kernel
-lemma blk37 : verifyBlock db hints 3010 32 = true := by decide +kernel
-lemma blk38 : verifyBlock db hints 3042 32 = true := by decide +kernel
-lemma blk39 : verifyBlock db hints 3074 32 = true := by decide +kernel
-lemma blk40 : verifyBlock db hints 3106 32 = true := by decide +kernel
-lemma blk41 : verifyBlock db hints 3138 32 = true := by decide +kernel
-lemma blk42 : verifyBlock db hints 3170 32 = true := by decide +kernel
-lemma blk43 : verifyBlock db hints 3202 32 = true := by decide +kernel
-lemma blk44 : verifyBlock db hints 3234 32 = true := by decide +kernel
-lemma blk45 : verifyBlock db hints 3266 32 = true := by decide +kernel
-lemma blk46 : verifyBlock db hints 3298 32 = true := by decide +kernel
-lemma blk47 : verifyBlock db hints 3330 32 = true := by decide +kernel
-lemma blk48 : verifyBlock db hints 3362 32 = true := by decide +kernel
-lemma blk49 : verifyBlock db hints 3394 32 = true := by decide +kernel
-lemma blk50 : verifyBlock db hints 3426 32 = true := by decide +kernel
-lemma blk51 : verifyBlock db hints 3458 32 = true := by decide +kernel
-lemma blk52 : verifyBlock db hints 3490 32 = true := by decide +kernel
-lemma blk53 : verifyBlock db hints 3522 32 = true := by decide +kernel
-lemma blk54 : verifyBlock db hints 3554 32 = true := by decide +kernel
-lemma blk55 : verifyBlock db hints 3586 32 = true := by decide +kernel
-lemma blk56 : verifyBlock db hints 3618 32 = true := by decide +kernel
-lemma blk57 : verifyBlock db hints 3650 32 = true := by decide +kernel
-lemma blk58 : verifyBlock db hints 3682 32 = true := by decide +kernel
-lemma blk59 : verifyBlock db hints 3714 32 = true := by decide +kernel
-lemma blk60 : verifyBlock db hints 3746 20 = true := by decide +kernel
-
-lemma last_empty : db 3765 = [] := by decide +kernel
-
-/-- No valuation satisfies all tagged clauses. -/
-lemma refute (s : ℕ → Bool) (h : ∀ c, Holds s (clauseOf c)) : False := by
-  have v0 := db_input s h
-  have v1 : ∀ i < 1858, Holds s (db i) := extend v0 32 blk0
-  have v2 : ∀ i < 1890, Holds s (db i) := extend v1 32 blk1
-  have v3 : ∀ i < 1922, Holds s (db i) := extend v2 32 blk2
-  have v4 : ∀ i < 1954, Holds s (db i) := extend v3 32 blk3
-  have v5 : ∀ i < 1986, Holds s (db i) := extend v4 32 blk4
-  have v6 : ∀ i < 2018, Holds s (db i) := extend v5 32 blk5
-  have v7 : ∀ i < 2050, Holds s (db i) := extend v6 32 blk6
-  have v8 : ∀ i < 2082, Holds s (db i) := extend v7 32 blk7
-  have v9 : ∀ i < 2114, Holds s (db i) := extend v8 32 blk8
-  have v10 : ∀ i < 2146, Holds s (db i) := extend v9 32 blk9
-  have v11 : ∀ i < 2178, Holds s (db i) := extend v10 32 blk10
-  have v12 : ∀ i < 2210, Holds s (db i) := extend v11 32 blk11
-  have v13 : ∀ i < 2242, Holds s (db i) := extend v12 32 blk12
-  have v14 : ∀ i < 2274, Holds s (db i) := extend v13 32 blk13
-  have v15 : ∀ i < 2306, Holds s (db i) := extend v14 32 blk14
-  have v16 : ∀ i < 2338, Holds s (db i) := extend v15 32 blk15
-  have v17 : ∀ i < 2370, Holds s (db i) := extend v16 32 blk16
-  have v18 : ∀ i < 2402, Holds s (db i) := extend v17 32 blk17
-  have v19 : ∀ i < 2434, Holds s (db i) := extend v18 32 blk18
-  have v20 : ∀ i < 2466, Holds s (db i) := extend v19 32 blk19
-  have v21 : ∀ i < 2498, Holds s (db i) := extend v20 32 blk20
-  have v22 : ∀ i < 2530, Holds s (db i) := extend v21 32 blk21
-  have v23 : ∀ i < 2562, Holds s (db i) := extend v22 32 blk22
-  have v24 : ∀ i < 2594, Holds s (db i) := extend v23 32 blk23
-  have v25 : ∀ i < 2626, Holds s (db i) := extend v24 32 blk24
-  have v26 : ∀ i < 2658, Holds s (db i) := extend v25 32 blk25
-  have v27 : ∀ i < 2690, Holds s (db i) := extend v26 32 blk26
-  have v28 : ∀ i < 2722, Holds s (db i) := extend v27 32 blk27
-  have v29 : ∀ i < 2754, Holds s (db i) := extend v28 32 blk28
-  have v30 : ∀ i < 2786, Holds s (db i) := extend v29 32 blk29
-  have v31 : ∀ i < 2818, Holds s (db i) := extend v30 32 blk30
-  have v32 : ∀ i < 2850, Holds s (db i) := extend v31 32 blk31
-  have v33 : ∀ i < 2882, Holds s (db i) := extend v32 32 blk32
-  have v34 : ∀ i < 2914, Holds s (db i) := extend v33 32 blk33
-  have v35 : ∀ i < 2946, Holds s (db i) := extend v34 32 blk34
-  have v36 : ∀ i < 2978, Holds s (db i) := extend v35 32 blk35
-  have v37 : ∀ i < 3010, Holds s (db i) := extend v36 32 blk36
-  have v38 : ∀ i < 3042, Holds s (db i) := extend v37 32 blk37
-  have v39 : ∀ i < 3074, Holds s (db i) := extend v38 32 blk38
-  have v40 : ∀ i < 3106, Holds s (db i) := extend v39 32 blk39
-  have v41 : ∀ i < 3138, Holds s (db i) := extend v40 32 blk40
-  have v42 : ∀ i < 3170, Holds s (db i) := extend v41 32 blk41
-  have v43 : ∀ i < 3202, Holds s (db i) := extend v42 32 blk42
-  have v44 : ∀ i < 3234, Holds s (db i) := extend v43 32 blk43
-  have v45 : ∀ i < 3266, Holds s (db i) := extend v44 32 blk44
-  have v46 : ∀ i < 3298, Holds s (db i) := extend v45 32 blk45
-  have v47 : ∀ i < 3330, Holds s (db i) := extend v46 32 blk46
-  have v48 : ∀ i < 3362, Holds s (db i) := extend v47 32 blk47
-  have v49 : ∀ i < 3394, Holds s (db i) := extend v48 32 blk48
-  have v50 : ∀ i < 3426, Holds s (db i) := extend v49 32 blk49
-  have v51 : ∀ i < 3458, Holds s (db i) := extend v50 32 blk50
-  have v52 : ∀ i < 3490, Holds s (db i) := extend v51 32 blk51
-  have v53 : ∀ i < 3522, Holds s (db i) := extend v52 32 blk52
-  have v54 : ∀ i < 3554, Holds s (db i) := extend v53 32 blk53
-  have v55 : ∀ i < 3586, Holds s (db i) := extend v54 32 blk54
-  have v56 : ∀ i < 3618, Holds s (db i) := extend v55 32 blk55
-  have v57 : ∀ i < 3650, Holds s (db i) := extend v56 32 blk56
-  have v58 : ∀ i < 3682, Holds s (db i) := extend v57 32 blk57
-  have v59 : ∀ i < 3714, Holds s (db i) := extend v58 32 blk58
-  have v60 : ∀ i < 3746, Holds s (db i) := extend v59 32 blk59
-  have v61 : ∀ i < 3766, Holds s (db i) := extend v60 20 blk60
-  have hl := v61 3765 (by decide)
-  rw [last_empty] at hl
-  exact holds_nil.mp hl
-
-end OMA.CapStep
-
-theorem OMA.solution : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R2_H2_R1_H3_R1_H2_R1.H1 := by
+  apply CC8.branch (g := g)
+  apply CC8.premise_sat (g := g) hp
+  · intro r hr
+    simp only [CC8.pins, List.mem_cons, List.not_mem_nil, or_false] at hr
+    rcases hr with rfl | rfl | rfl | rfl
+    · exact ⟨_, List.mem_cons_self, (CC8.value_turn g 6 8 9).trans p0⟩
+    · exact ⟨_, List.mem_cons_self, (CC8.value_turn g 4 5 7).trans p1⟩
+    · exact ⟨_, List.mem_cons_self, (CC8.value_turn g 5 7 8).trans p2⟩
+    · exact ⟨_, List.mem_cons_self, (CC8.value_turn g 7 8 9).trans p3⟩
+  · intro a b c d e ab bc cd de hx
+    exact hn (Or.inl ⟨a, b, c, d, e, ab, bc, cd, de, hx.1, hx.2.1, hx.2.2⟩)
+  · intro a b c d e f ab bc cd de ef hx
+    exact hn (Or.inr (Or.inl ⟨a, b, c, d, e, f, ab, bc, cd, de, ef, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩))
+  · intro a b x y u v ax xy yb au uv vb hx
+    exact hn (Or.inr (Or.inr (Or.inl
+      ⟨a, b, x, y, u, v, ax, xy, yb, au, uv, vb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
+  · intro a b x u v w ax xb au uv vw wb hx
+    exact hn (Or.inr (Or.inr (Or.inr
+      ⟨a, b, x, u, v, w, ax, xb, au, uv, vw, wb, hx.1, hx.2.1, hx.2.2.1, hx.2.2.2⟩)))
+
+theorem bridge : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R2_H2_R1_H3_R1_H2_R1.H1 := by
   intro g
   dsimp only
-  intro hP hT hF hU
-  by_contra hn
-  rw [not_or] at hn
-  exact OMA.CapStep.refute (OMA.CapStep.sv g)
-    (OMA.CapStep.code_holds g hP hT hF hU hn.1 hn.2)
+  intro hp no5 no6 hpins
+  rcases hpins with ⟨p0,p1,p2,p3⟩
+  rcases pinnedOutcome hp p0 p1 p2 p3 with h | h | h | h
+  · obtain ⟨a,b,c,d,e,ab,bc,cd,de,s1,s2,s3⟩ := h
+    exact False.elim (no5 ⟨{a,b,c,d,e}, card5 ab bc cd de,
+      on5 hp ab bc cd de s1 s2 s3⟩)
+  · obtain ⟨a,b,c,d,e,f,ab,bc,cd,de,ef,s1,s2,s3,s4⟩ := h
+    exact False.elim (no6 ⟨{a,b,c,d,e,f}, card6 ab bc cd de ef,
+      on6 hp ab bc cd de ef s1 s2 s3 s4⟩)
+  · obtain ⟨a,b,x,y,u,v,ax,xy,yb,au,uv,vb,haxy,hxyb,hauv,huvb⟩ := h
+    apply Or.inl
+    refine ⟨a,b,{a,u,v,b},{a,x,y,b},ax.trans (xy.trans yb),
+      by simp, by simp, by simp, by simp, ?_, ?_, ?_, card4 au uv vb, card4 ax xy yb⟩
+    · intro q hq
+      simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hq
+      rcases hq with (rfl | rfl | rfl | rfl) | (rfl | rfl | rfl | rfl) <;> constructor <;>
+        first | exact le_rfl | exact (ax.trans (xy.trans yb)).le | exact au.le | exact (uv.trans vb).le | exact (au.trans uv).le | exact vb.le | exact ax.le | exact (xy.trans yb).le | exact (ax.trans xy).le | exact yb.le
+    · intro i hi j hj k hk ij jk _
+      exact on4 hp au uv vb hauv huvb i hi j hj k hk ij jk
+    · intro i hi j hj k hk ij jk _
+      exact on4 hp ax xy yb haxy hxyb i hi j hj k hk ij jk
+  · obtain ⟨a,b,x,u,v,w,ax,xb,au,uv,vw,wb,haxb,hauv,huvw,hvwb⟩ := h
+    apply Or.inr
+    refine ⟨a,b,{a,u,v,w,b},{a,x,b},ax.trans xb,
+      by simp, by simp, by simp, by simp, ?_, ?_, ?_, card5 au uv vw wb, card3 ax xb⟩
+    · intro q hq
+      simp only [Finset.mem_union, Finset.mem_insert, Finset.mem_singleton] at hq
+      rcases hq with (rfl | rfl | rfl | rfl | rfl) | (rfl | rfl | rfl) <;> constructor <;>
+        first | exact le_rfl | exact (ax.trans xb).le | exact au.le | exact (uv.trans (vw.trans wb)).le | exact (au.trans uv).le | exact (vw.trans wb).le | exact (au.trans (uv.trans vw)).le | exact wb.le | exact ax.le | exact xb.le
+    · intro i hi j hj k hk ij jk _
+      exact on5 hp au uv vw wb hauv huvw hvwb i hi j hj k hk ij jk
+    · intro i hi j hj k hk ij jk _
+      exact on3 ax xb haxb i hi j hj k hk ij jk
+
+end W93Bridge
+
+theorem OMA.solution : OMA.R_Erdos107_erdos_107_R1_H1_R1_H2_R1_H2_R2_H2_R1_H3_R1_H2_R1.H1 := W93Bridge.bridge

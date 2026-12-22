@@ -1,12 +1,10 @@
 import OMAStatements.S_mo_21751
-import Mathlib
-
 open TensorProduct
 
-private noncomputable def ev (f : ℂ →ₐ[ℝ] ℂ) : ℂ ⊗[ℝ] ℂ →ₐ[ℝ] ℂ :=
+private def ev (f : ℂ →ₐ[ℝ] ℂ) : ℂ ⊗[ℝ] ℂ →ₐ[ℝ] ℂ :=
   Algebra.TensorProduct.lift (AlgHom.id ℝ ℂ) f (fun _ _ => Commute.all _ _)
 
-private noncomputable def pt (f : ℂ →ₐ[ℝ] ℂ) : PrimeSpectrum (ℂ ⊗[ℝ] ℂ) :=
+private def pt (f : ℂ →ₐ[ℝ] ℂ) : PrimeSpectrum (ℂ ⊗[ℝ] ℂ) :=
   ⟨RingHom.ker (ev f).toRingHom, RingHom.ker_isPrime _⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_21751.main := by

@@ -30,6 +30,24 @@ gh_get() {
   return 1
 }
 
+# gh_api_paced OUT ARGS...: "gh api ARGS" into OUT. While GitHub throttles this repository it refuses reads at once and at
+# random ("gitmon refuses to schedule us", "heavy server load"; 21 Dec: 15 of 30 reads of one file, 1 s apart). One such
+# refusal ended the whole review (35 of 95), which then repeated all its other reads. So only those refusals are tried
+# again here, up to 6 tries, 30 s of pauses in all. Any other failure is returned at once, as before.
+gh_api_paced() {
+  local out=$1 try err="" pause=${GH_GET_PAUSE:-2}
+  shift
+  [[ $pause =~ ^[0-5]$ ]] || pause=2
+  for try in 1 2 3 4 5 6; do
+    if err=$(gh api "$@" 2>&1 > "$out"); then return 0; fi
+    [[ $err == *"gitmon refuses"* || $err == *"heavy server load"* ]] || break
+    if (( try < 6 && pause > 0 )); then sleep "$(( try * pause ))"; fi
+  done
+  printf '%s
+' "$err" >&2
+  return 1
+}
+
 # Contents omits inline data starting at exactly 1 MiB. Fetch that blob by
 # its immutable object ID. Missing inline content must not decode as empty.
 gh_checked_file() (
@@ -38,13 +56,13 @@ gh_checked_file() (
   if [[ $out == */* ]]; then parent=${out%/*}; fi
   dir=$(mktemp -d "$parent/.gh-read.XXXXXX") || return 1
   trap 'rm -rf -- "$dir"' EXIT
-  gh api "repos/$REPO/contents/$path?ref=$ref" \
-    --jq 'select(.encoding == "none" or (.content | type == "string")) | .sha, .encoding, .content' > "$dir/meta" || return 1
+  gh_api_paced "$dir/meta" "repos/$REPO/contents/$path?ref=$ref" \
+    --jq 'select(.encoding == "none" or (.content | type == "string")) | .sha, .encoding, .content' || return 1
   {
     read -r oid && read -r encoding && [[ $oid =~ ^[0-9a-f]{40}$ ]] || return 1
     case $encoding in
       base64) base64 -d > "$dir/data" || return 1 ;;
-      none) gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/git/blobs/$oid" > "$dir/data" || return 1 ;;
+      none) gh_api_paced "$dir/data" -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/git/blobs/$oid" || return 1 ;;
       *) return 1 ;;
     esac
   } < "$dir/meta"

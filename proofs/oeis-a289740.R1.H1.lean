@@ -1,7 +1,6 @@
 import OMAReductions.R_oeis_a289740_R1
 
 -- Original proof by @rubencampanacho. Compute directly in the finite residue ring.
-open OMA.S_oeis_a289740
 
 set_option maxRecDepth 9000 in
 set_option maxHeartbeats 0 in

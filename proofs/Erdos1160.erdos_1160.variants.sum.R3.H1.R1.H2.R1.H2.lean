@@ -18,6 +18,17 @@ import Mathlib.Tactic.Ring
 import Mathlib.CategoryTheory.IsomorphismClasses
 import Mathlib.Algebra.Category.Grp.FiniteGrp
 import Mathlib.Data.Set.Card
+open CategoryTheory renaming isIsomorphicSetoid → 𝒲
+open Finset renaming univ → 𝒥,mem_filter → 𝒪,card_image_le → 𝒭,card_filter_add_card_filter_not → 𝒯,mem_image → 𝒱,mem_product → 𝒶,card_product → 𝓂,card_le_card → 𝓃,range → 𝓉,card_union_le → 𝓏,sum_le_sum → 𝓗,card_univ → 𝓚,mem_univ → 𝓣,card_range → 𝓱,mem_coe → 𝓸,sum_range_succ → 𝔍,sum_mul → 𝔎,sum_le_sum_of_subset → 𝔏,sum_image_le_of_nonneg → 𝔐,sum_const_nat → 𝔑,sum_const → 𝔒,sum_add_distrib → 𝔓,mem_union → 𝔔,mem_toList → 𝔕,mem_range → 𝔖,mem_biUnion → 𝔗,coe_range → 𝔘,card_le_card_of_injOn → 𝔙,card_image_of_injective → 𝔚,card_biUnion_le → 𝔛
+open Fintype renaming card_fin → 𝓆,card_prod → 𝓭,ofFinite → 𝔆,card_subtype_le → 𝔇,card_option → 𝔈,card_fun → 𝔉,card → 𝔊
+open Function renaming Surjective → 𝓎,Bijective → 𝓐
+open Group renaming IsNilpotent → 𝒼
+open List renaming ofFn → 𝒜,range → 𝒞,mem_map → 𝒠,mem_cons_of_mem → 𝒡,map_append → 𝒢,length_map → 𝒣,getElem_ofFn → 𝒦,length_append → 𝒩,mem_append_right → 𝒬,mem_range → 𝒰,mem_append → 𝒷,getElem_drop → 𝒽,append_assoc → 𝒾,reverse_append → 𝓄,length_ofFn → 𝓊,drop_append_length → 𝓌,getElem_of_mem → 𝓓,map_cons → 𝓔,mem_cons_self → 𝓖,mem_reverse → 𝓡,cons_append → 𝓢,range_succ → 𝓦,drop_zero → 𝓨,mem_append_left → 𝓬,mem_flatMap → 𝓶,getElem_map → 𝓷,range_add → 𝓽,mem_cons → 𝓿,map_ofFn → 𝔀,map_drop → 𝔁,map_nil → 𝔂,mem_iff_getElem → 𝔜,map_map → 𝔝,length_nil → 𝔞,getElem_mem → 𝔟,getElem?_eq_getElem → 𝔡,getElem?_append_right → 𝔢,getElem?_append_left → 𝔣,flatMap_cons → 𝔤,flatMap_append → 𝔥,findIdx_lt_length_of_exists → 𝔦,findIdx_getElem → 𝔧,ext_getElem → 𝔨,eq_nil_of_length_eq_zero → 𝔩,drop_sublist_drop_left → 𝔪,drop_length_add_append → 𝔫,drop_eq_nil_of_le → 𝔬,drop_drop → 𝔭,drop_append_of_le_length → 𝔮,drop_append → 𝔯,append_nil → 𝔰
+open Nat renaming card → 𝒝,card_le_card_of_injective → 𝒤,add_sub_cancel_left → 𝒨,card_fin → 𝒳,pow_le_pow_left → 𝒵,sub_le → 𝒸,eq_zero_or_pos → 𝒹,le_succ → 𝒻,le_induction → 𝓁,lt_or_ge → 𝓅,zero_le → 𝓇,card_eq_fintype_card → 𝓈,strong_induction_on → 𝓍,mul_le_mul → 𝓑,pow_le_pow_right → 𝓒,pos_of_ne_zero → 𝓘,add_sub_cancel → 𝓙,succ_le_of_lt → 𝓜,pow_right_injective → 𝓫,dvd_prime_pow → 𝓵,subtype_card → 𝓺,le_add_right → 𝓻,not_lt_zero → 𝓼,sub_self → 𝔄,card_fun → 𝔅
+open Option renaming isSome_iff_exists → 𝒧,map_eq_some_iff → 𝓋,some_inj → 𝓠,map → 𝓥,map_eq_none_iff → 𝓩,getD_some → 𝓲,map_some → 𝓳,bind_some → 𝔋,bind_eq_some_iff → 𝔌
+open Option.some renaming injEq → 𝒴,inj → 𝓪
+open Set renaming range → 𝒺,mem_singleton_iff → 𝓀,mem_singleton → 𝓛,univ → 𝓮,mem_Iio → 𝓯,mem_Ici → 𝓰,mem_ofPred_eq → 𝓴,mem_setOf_eq → 𝓹,range_comp → 𝓾
+
 
 -- Step Erdos1160.erdos_1160.variants.sum.R3.H1.R1.H2.R1.H2 (H2 of reduction ...R3.H1.R1.H2.R1)
 -- Credit: @FarzanAhmedHossain
@@ -70,13 +81,13 @@ lemma nf_congr : ∀ (l : List G) (e e' : ℕ → ℕ), (∀ k < l.length, e k =
       (fun k hk => h (k + 1) (by simp; omega)), h 0 (by simp)]
 
 lemma cl_drop_mono (l : List G) {a b : ℕ} (h : a ≤ b) : cl (l.drop b) ≤ cl (l.drop a) :=
-  Subgroup.closure_mono fun _ hx => (List.drop_sublist_drop_left l h).subset hx
+  Subgroup.closure_mono fun _ hx => (𝔪 l h).subset hx
 
 lemma getElem_mem_drop (l : List G) {i j : ℕ} (hij : i ≤ j) (hj : j < l.length) :
     l[j] ∈ l.drop i := by
-  rw [List.mem_iff_getElem]
+  rw [𝔜]
   refine ⟨j - i, by simp; omega, ?_⟩
-  simp only [List.getElem_drop]
+  simp only [𝒽]
   congr 1
   omega
 
@@ -102,7 +113,7 @@ theorem nf_surj (p : ℕ) (hp : 0 < p) : ∀ (X : List G),
       have hle : cl Y ≤ (cl Y).comap (MulAut.conj b).toMonoidHom := by
         rw [cl_def Y, Subgroup.closure_le]
         intro z hz
-        obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hz
+        obtain ⟨j, hj, rfl⟩ := 𝓓 hz
         exact hnorm 0 (j + 1) (by omega) (by simp; omega)
       simpa using hle hy
     have hconjm : ∀ m : ℕ, ∀ y ∈ cl Y, b ^ m * y * (b ^ m)⁻¹ ∈ cl Y := by
@@ -121,13 +132,13 @@ theorem nf_surj (p : ℕ) (hp : 0 < p) : ∀ (X : List G),
       | one => exact ⟨1, one_mem _, 0, by simp⟩
       | mul_left g hg z hz ih =>
         obtain ⟨y, hy, k, rfl⟩ := ih
-        simp only [Set.mem_ofPred_eq, List.mem_cons] at hg
+        simp only [𝓴, 𝓿] at hg
         rcases hg with rfl | hg
         · exact ⟨g * y * g⁻¹, hconj y hy, k + 1, by group⟩
         · exact ⟨g * y, mul_mem (mem_cl_of_mem hg) hy, k, by group⟩
       | inv_mul_cancel g hg z hz ih =>
         obtain ⟨y, hy, k, rfl⟩ := ih
-        simp only [Set.mem_ofPred_eq, List.mem_cons] at hg
+        simp only [𝓴, 𝓿] at hg
         rcases hg with rfl | hg
         · obtain ⟨q, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
           refine ⟨g ^ q * ((g ^ (q + 1))⁻¹ * y) * (g ^ q)⁻¹,
@@ -160,16 +171,16 @@ lemma suffix_hyps (p : ℕ) (l : List G)
       (l.drop m)[i] * (l.drop m)[j] * ((l.drop m)[i])⁻¹ ∈ cl ((l.drop m).drop (i + 1))) := by
   have hdd : ∀ i, (l.drop m).drop (i + 1) = l.drop (m + i + 1) := by
     intro i
-    rw [List.drop_drop]
+    rw [𝔭]
     congr 1
   constructor
   · intro i hi
     have hi' : m + i < l.length := by simp at hi; omega
-    rw [hdd, List.getElem_drop]
+    rw [hdd, 𝒽]
     exact h2 (m + i) hi'
   · intro i j hij hj
     have hj' : m + j < l.length := by simp at hj; omega
-    rw [hdd, List.getElem_drop, List.getElem_drop]
+    rw [hdd, 𝒽, 𝒽]
     have h := h3 (l[m + i]'(by omega)) (m + j) hj'
     have e : l[m + i] * l[m + j] * (l[m + i])⁻¹ =
         (l[m + i] * l[m + j] * (l[m + i])⁻¹ * (l[m + j])⁻¹) * l[m + j] := by group
@@ -404,18 +415,18 @@ def Shape.cidx (s : Shape m) (i : Fin m) : Option (Fin m) := s.2.2.1 i
 def Shape.st (s : Shape m) (i : Fin m) : ℕ := s.2.2.2 i
 
 /-- Number of core positions. -/
-noncomputable def Shape.ncore (s : Shape m) : ℕ := Nat.card {i : Fin m // (s.cidx i).isSome}
+noncomputable def Shape.ncore (s : Shape m) : ℕ := 𝒝 {i : Fin m // (s.cidx i).isSome}
 
 /-- Number of positions of level `< w`; by monotonicity the positions of level `≥ w` are the
 suffix starting here. -/
-noncomputable def Shape.start (s : Shape m) (w : ℕ) : ℕ := Nat.card {i : Fin m // s.lv i < w}
+noncomputable def Shape.start (s : Shape m) (w : ℕ) : ℕ := 𝒝 {i : Fin m // s.lv i < w}
 
 /-- Validity conditions V1 to V6. -/
 structure Shape.Valid (s : Shape m) : Prop where
   mono : ∀ i j : Fin m, i ≤ j → s.lv i ≤ s.lv j
   free : ∀ i, s.df i = none → s.lv i = 0
   pow : ∀ i, s.df i = some none → ∃ h : 0 < i.val,
-    s.lv ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ = s.lv i ∧ (s.lv i = 1 → s.st i = s.st ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩)
+    s.lv ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩ = s.lv i ∧ (s.lv i = 1 → s.st i = s.st ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩)
   comm : ∀ i a b, s.df i = some (some (a, b)) →
     a < i ∧ b < i ∧ (s.cidx b).isSome ∧ s.lv i = s.lv a + 1 ∧
       (s.lv i = 1 → ∃ ka kb : Fin m, s.cidx a = some ka ∧ s.cidx b = some kb ∧ ka < kb ∧
@@ -454,18 +465,17 @@ noncomputable def Code.ex {p m : ℕ} (c : Code p m) (κ : Fin 4) (i k : Fin m) 
   else 0
 
 /-- `(G, X)` realises the code `c`. -/
-def Realizes {p m : ℕ} {G : Type u} [Group G] (X : Fin m → G) (c : Code p m) : Prop :=
-  Nat.card G = p ^ m ∧
-  Subgroup.closure (Set.range X) = ⊤ ∧
-  (∀ i, c.1.1.df i = some none → ∀ h : 0 < i.val, X i = X ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ ^ p) ∧
+def Realizes {p m : ℕ} {G : Type u} [Group G] (X : Fin m → G) (c : Code p m) : Prop := 𝒝 G = p ^ m ∧
+  Subgroup.closure (𝒺 X) = ⊤ ∧
+  (∀ i, c.1.1.df i = some none → ∀ h : 0 < i.val, X i = X ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩ ^ p) ∧
   (∀ i a b, c.1.1.df i = some (some (a, b)) → X i = ⁅X a, X b⁆) ∧
-  (∀ i, X i ^ p = nf ((List.ofFn X).drop (i.val + 1)) (fun j => c.ex 0 i i (i.val + 1 + j))) ∧
+  (∀ i, X i ^ p = nf ((𝒜 X).drop (i.val + 1)) (fun j => c.ex 0 i i (i.val + 1 + j))) ∧
   (∀ i k, c.1.1.lv i = 0 → c.1.1.lv k = 0 → i < k →
-    ⁅X i, X k⁆ = nf ((List.ofFn X).drop (c.1.1.start 1)) (fun j => c.ex 1 i k (c.1.1.start 1 + j))) ∧
+    ⁅X i, X k⁆ = nf ((𝒜 X).drop (c.1.1.start 1)) (fun j => c.ex 1 i k (c.1.1.start 1 + j))) ∧
   (∀ i k (κ : Fin m), c.1.1.lv i = 1 → c.1.1.cidx k = some κ → κ.val ≤ c.1.1.st i →
-    ⁅X i, X k⁆ = nf ((List.ofFn X).drop (c.1.1.start 2)) (fun j => c.ex 2 i k (c.1.1.start 2 + j))) ∧
+    ⁅X i, X k⁆ = nf ((𝒜 X).drop (c.1.1.start 2)) (fun j => c.ex 2 i k (c.1.1.start 2 + j))) ∧
   (∀ i k, 2 ≤ c.1.1.lv i → (c.1.1.cidx k).isSome →
-    ⁅X i, X k⁆ = nf ((List.ofFn X).drop (c.1.1.start (c.1.1.lv i + 1)))
+    ⁅X i, X k⁆ = nf ((𝒜 X).drop (c.1.1.start (c.1.1.lv i + 1)))
       (fun j => c.ex 3 i k (c.1.1.start (c.1.1.lv i + 1) + j)))
 
 end Code
@@ -496,7 +506,7 @@ lemma lieM_sup_right {E : ℕ → Set D} {l : ℕ} {x : D} (h : x ∈ lcs D (l +
 
 lemma lieM_le {E : ℕ → Set D} (hcl : ∀ w, 1 ≤ w → Subgroup.closure (E w) ≤ lcs D w)
     {l : ℕ} (hl : 1 ≤ l) : lieM E l ≤ lcs D l :=
-  sup_le (hcl l hl) (lcs_antitone (Nat.le_succ l))
+  sup_le (hcl l hl) (lcs_antitone (𝒻 l))
 
 lemma lieM_normal {E : ℕ → Set D} (hcl : ∀ w, 1 ≤ w → Subgroup.closure (E w) ≤ lcs D w)
     {l : ℕ} (hl : 1 ≤ l) : (lieM E l).Normal :=
@@ -532,31 +542,31 @@ lemma lie_three (N K K' : Subgroup D) [N.Normal] [K.Normal] [K'.Normal] {a b c :
     (hK'b : ∀ z ∈ K', ⁅z, b⁆ ∈ N) : ⁅⁅a, b⁆, c⁆ ∈ N := by
   have hBC : ⁅Subgroup.closure ({b} : Set D), Subgroup.closure ({c} : Set D)⁆ ≤ K :=
     commutator_closure_le fun x hx y hy => by
-      rw [Set.mem_singleton_iff] at hx hy
+      rw [𝓀] at hx hy
       rw [hx, hy]
       exact hbc
   have hCA : ⁅Subgroup.closure ({c} : Set D), Subgroup.closure ({a} : Set D)⁆ ≤ K' :=
     commutator_closure_le fun x hx y hy => by
-      rw [Set.mem_singleton_iff] at hx hy
+      rw [𝓀] at hx hy
       rw [hx, hy]
       exact hca
   have h1 : ⁅⁅Subgroup.closure ({b} : Set D), Subgroup.closure ({c} : Set D)⁆,
       Subgroup.closure ({a} : Set D)⁆ ≤ N :=
     (Subgroup.commutator_mono hBC le_rfl).trans (lie_comm_le_closure fun z hz s hs => by
-      rw [Set.mem_singleton_iff] at hs
+      rw [𝓀] at hs
       rw [hs]
       exact hKa z hz)
   have h2 : ⁅⁅Subgroup.closure ({c} : Set D), Subgroup.closure ({a} : Set D)⁆,
       Subgroup.closure ({b} : Set D)⁆ ≤ N :=
     (Subgroup.commutator_mono hCA le_rfl).trans (lie_comm_le_closure fun z hz s hs => by
-      rw [Set.mem_singleton_iff] at hs
+      rw [𝓀] at hs
       rw [hs]
       exact hK'b z hz)
   have h3 := three_subgroup_mod N h1 h2
   exact h3 (Subgroup.commutator_mem_commutator
-    (Subgroup.commutator_mem_commutator (Subgroup.subset_closure (Set.mem_singleton a))
-      (Subgroup.subset_closure (Set.mem_singleton b)))
-    (Subgroup.subset_closure (Set.mem_singleton c)))
+    (Subgroup.commutator_mem_commutator (Subgroup.subset_closure (𝓛 a))
+      (Subgroup.subset_closure (𝓛 b)))
+    (Subgroup.subset_closure (𝓛 c)))
 
 /-- The level-`w` generators lie in `lcs D w`. -/
 theorem closure_E_le (t : ℕ) (u : ℕ → D) (P : Set (ℕ × ℕ)) (E : ℕ → Set D)
@@ -564,7 +574,7 @@ theorem closure_E_le (t : ℕ) (u : ℕ → D) (P : Set (ℕ × ℕ)) (E : ℕ �
     (hL2 : ∀ w, 1 ≤ w → ∀ x ∈ E (w + 1), ∃ y ∈ Subgroup.closure (E w), ∃ b < t, x = ⁅y, u b⁆) :
     ∀ w, 1 ≤ w → Subgroup.closure (E w) ≤ lcs D w := by
   intro w hw
-  induction w, hw using Nat.le_induction with
+  induction w, hw using 𝓁 with
   | base =>
     refine (Subgroup.closure_le (lcs D 1)).mpr ?_
     intro x hx
@@ -616,7 +626,7 @@ theorem lie_lemma (t : ℕ) (u : ℕ → D) (H1 : Set D) (P : Set (ℕ × ℕ)) 
     have := hMn 1 le_rfl
     have := hMn 2 (by omega)
     intro k
-    induction k using Nat.strong_induction_on with
+    induction k using 𝓍 with
     | _ k ih =>
       intro hk
       refine lie_sup_comm ?_ ?_
@@ -635,7 +645,7 @@ theorem lie_lemma (t : ℕ) (u : ℕ → D) (H1 : Set D) (P : Set (ℕ × ℕ)) 
   -- B(l) for all l ≥ 1
   have hB : ∀ l, 1 ≤ l → ∀ k, k < t → ∀ x ∈ lieM E l, ⁅x, u k⁆ ∈ lieM E (l + 1) := by
     intro l hl k hk
-    rcases Nat.lt_or_ge l 2 with h | h
+    rcases 𝓅 l 2 with h | h
     · have hl1 : l = 1 := by omega
       subst hl1
       exact hB1 k hk
@@ -662,7 +672,7 @@ theorem lie_lemma (t : ℕ) (u : ℕ → D) (H1 : Set D) (P : Set (ℕ × ℕ)) 
   -- A(l) for all l ≥ 1
   have hA : ∀ l, 1 ≤ l → ∀ x ∈ lieM E l, ∀ g : D, ⁅x, g⁆ ∈ lieM E (l + 1) := by
     intro l hl
-    induction l, hl using Nat.le_induction with
+    induction l, hl using 𝓁 with
     | base =>
       refine hred 1 le_rfl ?_
       have := hMn 1 le_rfl
@@ -699,7 +709,7 @@ theorem lie_lemma (t : ℕ) (u : ℕ → D) (H1 : Set D) (P : Set (ℕ × ℕ)) 
   -- conclusion
   have hfin : ∀ l, 1 ≤ l → lcs D l ≤ lieM E l := by
     intro l hl
-    induction l, hl using Nat.le_induction with
+    induction l, hl using 𝓁 with
     | base => exact hA0
     | succ j hj ih =>
       rw [lcs_succ, Subgroup.commutator_le]
@@ -733,10 +743,10 @@ theorem lie_lemma_tail (t : ℕ) (u : ℕ → D) (H1 : Set D) (P : Set (ℕ × �
       intro w hw hwd
       have h1 := ih (w + 1) (by omega) (by omega)
       refine (hL w hw).trans (sup_le ?_ (h1.trans ?_))
-      · exact Subgroup.closure_mono (Set.subset_biUnion_of_mem (u := E) (Set.mem_Ici.mpr le_rfl))
+      · exact Subgroup.closure_mono (Set.subset_biUnion_of_mem (u := E) (𝓰.mpr le_rfl))
       · refine Subgroup.closure_mono (Set.biUnion_subset_biUnion_left ?_)
         intro v hv
-        rw [Set.mem_Ici] at hv ⊢
+        rw [𝓰] at hv ⊢
         omega
   intro w hw
   exact key N w hw (by omega)
@@ -841,13 +851,13 @@ lemma strictChain_of {u : ℕ → G} {t : ℕ}
     (h : ∀ k, 1 ≤ k → k + 1 ≤ t → Wk u k ≠ Wk u (k + 1)) : StrictChain u t := by
   intro k hk hkt
   obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  rw [Nat.add_sub_cancel]
+  rw [𝓙]
   exact h j (by omega) hkt
 
 lemma StrictChain.ne_succ {u : ℕ → G} {t : ℕ} (h : StrictChain u t) {k : ℕ} (hk : 1 ≤ k)
     (hkt : k + 1 ≤ t) : Wk u k ≠ Wk u (k + 1) := by
   have := h (k + 1) (by omega) hkt
-  rw [Nat.add_sub_cancel] at this
+  rw [𝓙] at this
   exact this
 
 lemma strictChain_zero (u : ℕ → G) : StrictChain u 0 := by
@@ -856,26 +866,26 @@ lemma strictChain_zero (u : ℕ → G) : StrictChain u 0 := by
 
 /-- A strict chain has length at most `Nat.card G`: the orders of the `Wk u k` increase. -/
 lemma StrictChain.le_card [Finite G] {u : ℕ → G} {t : ℕ} (h : StrictChain u t) :
-    t ≤ Nat.card G := by
-  have key : ∀ k, 1 ≤ k → k ≤ t → k ≤ Nat.card (Wk u k) := by
+    t ≤ 𝒝 G := by
+  have key : ∀ k, 1 ≤ k → k ≤ t → k ≤ 𝒝 (Wk u k) := by
     intro k
     induction k with
     | zero => intro hk _; omega
     | succ j ih =>
       intro hk hkt
-      rcases Nat.eq_zero_or_pos j with hj | hj
+      rcases 𝒹 j with hj | hj
       · subst hj
-        show 1 ≤ Nat.card (Wk u 1)
-        have hpos : 0 < Nat.card (Wk u 1) := Nat.card_pos
+        show 1 ≤ 𝒝 (Wk u 1)
+        have hpos : 0 < 𝒝 (Wk u 1) := Nat.card_pos
         omega
       · have h1 := ih (by omega) (by omega)
         have hne := h.ne_succ (k := j) (by omega) hkt
         have hle := Wk_mono u (show j ≤ j + 1 by omega)
-        have hlt : Nat.card (Wk u j) < Nat.card (Wk u (j + 1)) := by
+        have hlt : 𝒝 (Wk u j) < 𝒝 (Wk u (j + 1)) := by
           by_contra hc
           exact hne (Subgroup.eq_of_le_of_card_ge hle (by omega))
         omega
-  rcases Nat.eq_zero_or_pos t with ht | ht
+  rcases 𝒹 t with ht | ht
   · omega
   · exact (key t (by omega) le_rfl).trans (Subgroup.card_le_card_group _)
 
@@ -899,7 +909,7 @@ lemma strict_append {u u' : ℕ → G} {t a : ℕ} {v : G} (hu : StrictChain u t
   have hW : ∀ k ≤ t, Wk u' k = Wk u k := fun k hk => Wk_congr fun i hi => e1 i (by omega)
   apply strictChain_of
   intro k hk hkt
-  rcases Nat.lt_or_ge k t with hkt' | hkt'
+  rcases 𝓅 k t with hkt' | hkt'
   · rw [hW k (by omega), hW (k + 1) (by omega)]
     exact hu.ne_succ hk (by omega)
   · rw [show k = t by omega, hW t le_rfl]
@@ -1005,7 +1015,7 @@ theorem exists_strict_chain [Finite G] :
       show StrictChain u' (n + 1 + 2)
       rw [show n + 1 + 2 = n + 2 + 1 by omega]
       exact hu'
-  obtain ⟨u, hu⟩ := key (Nat.card G)
+  obtain ⟨u, hu⟩ := key (𝒝 G)
   have := hu.le_card
   omega
 
@@ -1013,13 +1023,13 @@ theorem exists_strict_chain [Finite G] :
 theorem strict_chain_indep (u : ℕ → G) (t : ℕ) (h : StrictChain u t) (ht : 2 ≤ t) :
     ∀ k < t, u k ∉ Subgroup.closure (u '' Set.Iio k) ⊔ lcs G 1 := by
   intro k hk hmem
-  rcases Nat.eq_zero_or_pos k with hk0 | hk0
+  rcases 𝒹 k with hk0 | hk0
   · subst hk0
     have hle : Subgroup.closure (u '' Set.Iio 0) ⊔ lcs G 1 ≤ lcs G 1 := by
       refine sup_le ?_ le_rfl
       rw [Subgroup.closure_le]
       rintro _ ⟨i, hi, rfl⟩
-      exact absurd (Set.mem_Iio.mp hi) (Nat.not_lt_zero i)
+      exact absurd (𝓯.mp hi) (𝓼 i)
     have h0 : u 0 ∈ lcs G 1 := hle hmem
     refine h.ne_succ (k := 1) le_rfl (by omega)
       (le_antisymm (Wk_mono u (show 1 ≤ 1 + 1 by omega)) (Wk_succ_le ?_))
@@ -1036,7 +1046,7 @@ theorem strict_chain_indep (u : ℕ → G) (t : ℕ) (h : StrictChain u t) (ht :
         rintro _ ⟨b, hb, rfl⟩
         rw [SetLike.mem_coe, mem_zn]
         rcases lt_trichotomy a b with hab | hab | hab
-        · exact comm_mem_Wk u hab (Set.mem_Iio.mp hb)
+        · exact comm_mem_Wk u hab (𝓯.mp hb)
         · rw [hab, commutatorElement_self]
           exact (Wk u k).one_mem
         · exact commElem_mem_symm (comm_mem_Wk u hab ha)
@@ -1072,27 +1082,27 @@ section Count
 
 /-- Positions of level `0`. -/
 def Shape.cntA {m : ℕ} (s : Shape m) : Finset (Fin m) :=
-  Finset.univ.filter (fun i => s.lv i = 0)
+  𝒥.filter (fun i => s.lv i = 0)
 
 /-- Positions of level `≥ 1`. -/
 def Shape.cntN {m : ℕ} (s : Shape m) : Finset (Fin m) :=
-  Finset.univ.filter (fun i => ¬ s.lv i = 0)
+  𝒥.filter (fun i => ¬ s.lv i = 0)
 
 /-- Positions of level `1`. -/
 def Shape.cntB {m : ℕ} (s : Shape m) : Finset (Fin m) :=
-  Finset.univ.filter (fun i => s.lv i = 1)
+  𝒥.filter (fun i => s.lv i = 1)
 
 /-- Positions of level `≥ 2`. -/
 def Shape.cntC {m : ℕ} (s : Shape m) : Finset (Fin m) :=
-  Finset.univ.filter (fun i => 2 ≤ s.lv i)
+  𝒥.filter (fun i => 2 ≤ s.lv i)
 
 /-- Core positions. -/
 def Shape.cntK {m : ℕ} (s : Shape m) : Finset (Fin m) :=
-  Finset.univ.filter (fun i => (s.cidx i).isSome)
+  𝒥.filter (fun i => (s.cidx i).isSome)
 
 /-- Core positions whose core index is at most `st i`. -/
 def Shape.cntKs {m : ℕ} (s : Shape m) (i : Fin m) : Finset (Fin m) :=
-  Finset.univ.filter (fun k => ∃ c : Fin m, s.cidx k = some c ∧ c.val ≤ s.st i)
+  𝒥.filter (fun k => ∃ c : Fin m, s.cidx k = some c ∧ c.val ≤ s.st i)
 
 /-- Increasing pairs of elements of a finset. -/
 def cntPairs {m : ℕ} (S : Finset (Fin m)) : Finset (Fin m × Fin m) :=
@@ -1121,7 +1131,7 @@ lemma Shape.mem_cntKs {m : ℕ} (s : Shape m) (i k : Fin m) :
 lemma mem_cntPairs {m : ℕ} (S : Finset (Fin m)) (q : Fin m × Fin m) :
     q ∈ cntPairs S ↔ q.1 ∈ S ∧ q.2 ∈ S ∧ q.1 < q.2 := by
   unfold cntPairs
-  rw [Finset.mem_filter, Finset.mem_product, and_assoc]
+  rw [𝒪, 𝒶, and_assoc]
 
 /-! Elementary counts -/
 
@@ -1129,76 +1139,75 @@ lemma cnt_two_mul_pairs_le {m : ℕ} (S : Finset (Fin m)) :
     2 * (cntPairs S).card ≤ S.card * S.card := by
   have hXY : (cntPairs S).card ≤
       ((S ×ˢ S).filter (fun q : Fin m × Fin m => ¬ q.1 < q.2)).card := by
-    rw [← Finset.card_image_of_injective (cntPairs S) Prod.swap_injective]
-    apply Finset.card_le_card
+    rw [← 𝔚 (cntPairs S) Prod.swap_injective]
+    apply 𝓃
     intro q hq
-    rw [Finset.mem_image] at hq
+    rw [𝒱] at hq
     obtain ⟨r, hr, rfl⟩ := hq
     rw [mem_cntPairs] at hr
-    rw [Finset.mem_filter, Finset.mem_product]
+    rw [𝒪, 𝒶]
     exact ⟨⟨hr.2.1, hr.1⟩, not_lt.2 hr.2.2.le⟩
   have h : (cntPairs S).card + ((S ×ˢ S).filter (fun q : Fin m × Fin m => ¬ q.1 < q.2)).card =
       S.card * S.card := by
-    rw [← Finset.card_product]
-    exact Finset.card_filter_add_card_filter_not (fun q : Fin m × Fin m => q.1 < q.2)
+    rw [← 𝓂]
+    exact 𝒯 (fun q : Fin m × Fin m => q.1 < q.2)
   omega
 
 lemma Shape.cnt_card_A_N {m : ℕ} (s : Shape m) : s.cntA.card + s.cntN.card = m := by
-  have h : s.cntA.card + s.cntN.card = (Finset.univ : Finset (Fin m)).card :=
-    Finset.card_filter_add_card_filter_not (fun i => s.lv i = 0)
-  rw [h, Finset.card_univ, Fintype.card_fin]
+  have h : s.cntA.card + s.cntN.card = (𝒥 : Finset (Fin m)).card := 𝒯 (fun i => s.lv i = 0)
+  rw [h, 𝓚, 𝓆]
 
 lemma Shape.cnt_card_N {m : ℕ} (s : Shape m) : s.cntN.card = s.cntB.card + s.cntC.card := by
   have e1 : s.cntN.filter (fun i => s.lv i = 1) = s.cntB := by
     ext i
-    rw [Finset.mem_filter, s.mem_cntN, s.mem_cntB]
+    rw [𝒪, s.mem_cntN, s.mem_cntB]
     omega
   have e2 : s.cntN.filter (fun i => ¬ s.lv i = 1) = s.cntC := by
     ext i
-    rw [Finset.mem_filter, s.mem_cntN, s.mem_cntC]
+    rw [𝒪, s.mem_cntN, s.mem_cntC]
     omega
   rw [← e1, ← e2]
-  exact (Finset.card_filter_add_card_filter_not (fun i => s.lv i = 1)).symm
+  exact (𝒯 (fun i => s.lv i = 1)).symm
 
 lemma Shape.cnt_ncore_eq {m : ℕ} (s : Shape m) : s.ncore = s.cntK.card := by
   unfold Shape.ncore
-  exact Nat.subtype_card _ (fun x => s.mem_cntK x)
+  exact 𝓺 _ (fun x => s.mem_cntK x)
 
 /-- `t ≤ l1`: core positions are free, hence of level `0`. -/
 lemma Shape.cnt_ncore_le {m : ℕ} (s : Shape m) (hs : s.Valid) : s.ncore ≤ s.cntA.card := by
   rw [s.cnt_ncore_eq]
-  apply Finset.card_le_card
+  apply 𝓃
   intro i hi
   rw [s.mem_cntK] at hi
   rw [s.mem_cntA]
-  obtain ⟨k, hk⟩ := Option.isSome_iff_exists.1 hi
+  obtain ⟨k, hk⟩ := 𝒧.1 hi
   exact hs.free i (hs.core i k hk).1
 
 /-- At most `st i + 1` core positions have core index `≤ st i` (`core_inj`). -/
 lemma Shape.cnt_card_Ks_le {m : ℕ} (s : Shape m) (hs : s.Valid) (i : Fin m) :
     (s.cntKs i).card ≤ s.st i + 1 := by
-  calc (s.cntKs i).card ≤ (Finset.range (s.st i + 1)).card := by
-        apply Finset.card_le_card_of_injOn (fun k => ((s.cidx k).map Fin.val).getD 0)
+  calc (s.cntKs i).card ≤ (𝓉 (s.st i + 1)).card := by
+        apply 𝔙 (fun k => ((s.cidx k).map Fin.val).getD 0)
         · intro k hk
-          rw [Finset.mem_coe, s.mem_cntKs] at hk
+          rw [𝓸, s.mem_cntKs] at hk
           obtain ⟨c, hc, hle⟩ := hk
-          simp only [Finset.coe_range, Set.mem_Iio, hc, Option.map_some, Option.getD_some]
+          simp only [𝔘, 𝓯, hc, 𝓳, 𝓲]
           omega
         · intro k1 hk1 k2 hk2 hfeq
-          rw [Finset.mem_coe, s.mem_cntKs] at hk1 hk2
+          rw [𝓸, s.mem_cntKs] at hk1 hk2
           obtain ⟨c1, hc1, -⟩ := hk1
           obtain ⟨c2, hc2, -⟩ := hk2
-          simp only [hc1, hc2, Option.map_some, Option.getD_some] at hfeq
+          simp only [hc1, hc2, 𝓳, 𝓲] at hfeq
           have h12 : c1 = c2 := Fin.ext hfeq
           rw [← h12] at hc2
           exact hs.core_inj k1 k2 c1 hc1 hc2
-    _ = s.st i + 1 := Finset.card_range _
+    _ = s.st i + 1 := 𝓱 _
 
-lemma cnt_gauss (n : ℕ) : (∑ i ∈ Finset.range n, i) * 2 + n = n * n := by
+lemma cnt_gauss (n : ℕ) : (∑ i ∈ 𝓉 n, i) * 2 + n = n * n := by
   induction n with
   | zero => simp
   | succ k ih =>
-    rw [Finset.sum_range_succ]
+    rw [𝔍]
     nlinarith [ih]
 
 /-- The rho bound: the steps of (V6) give distinct witnesses, so
@@ -1209,29 +1218,26 @@ lemma Shape.cnt_rho {m : ℕ} (s : Shape m) (hs : s.Valid) :
         2 * (s.cntB.card * s.ncore) + (s.ncore - 1) := by
   have hsum : ∑ i ∈ s.cntB, (s.st i + 1) + ∑ i ∈ s.cntB, (s.ncore - 1 - s.st i) =
       s.cntB.card * s.ncore := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_const_nat
+    rw [← 𝔓]
+    apply 𝔑
     intro i hi
     have h1 := hs.st_range i ((s.mem_cntB i).1 hi)
     omega
-  have hsub : Finset.range (s.ncore - 1) ⊆ s.cntB.image (fun i => s.ncore - 1 - s.st i) := by
+  have hsub : 𝓉 (s.ncore - 1) ⊆ s.cntB.image (fun i => s.ncore - 1 - s.st i) := by
     intro g hg
-    rw [Finset.mem_range] at hg
+    rw [𝔖] at hg
     obtain ⟨i, hi1, hi2⟩ := hs.steps (s.ncore - 1 - g) (by omega) (by omega)
-    rw [Finset.mem_image]
+    rw [𝒱]
     exact ⟨i, (s.mem_cntB i).2 hi1, show s.ncore - 1 - s.st i = g by omega⟩
-  have hdef : ∑ i ∈ Finset.range (s.ncore - 1), i ≤ ∑ i ∈ s.cntB, (s.ncore - 1 - s.st i) := by
-    calc ∑ i ∈ Finset.range (s.ncore - 1), i
-        ≤ ∑ i ∈ s.cntB.image (fun i => s.ncore - 1 - s.st i), i :=
-          Finset.sum_le_sum_of_subset hsub
-      _ ≤ ∑ i ∈ s.cntB, (s.ncore - 1 - s.st i) :=
-          Finset.sum_image_le_of_nonneg (fun _ _ => Nat.zero_le _)
+  have hdef : ∑ i ∈ 𝓉 (s.ncore - 1), i ≤ ∑ i ∈ s.cntB, (s.ncore - 1 - s.st i) := by
+    calc ∑ i ∈ 𝓉 (s.ncore - 1), i
+        ≤ ∑ i ∈ s.cntB.image (fun i => s.ncore - 1 - s.st i), i := 𝔏 hsub
+      _ ≤ ∑ i ∈ s.cntB, (s.ncore - 1 - s.st i) := 𝔐 (fun _ _ => 𝓇 _)
   have hg := cnt_gauss (s.ncore - 1)
   have hcard : s.ncore - 1 ≤ s.cntB.card := by
-    have h1 := Finset.card_le_card hsub
-    have h2 : (s.cntB.image (fun i => s.ncore - 1 - s.st i)).card ≤ s.cntB.card :=
-      Finset.card_image_le
-    rw [Finset.card_range] at h1
+    have h1 := 𝓃 hsub
+    have h2 : (s.cntB.image (fun i => s.ncore - 1 - s.st i)).card ≤ s.cntB.card := 𝒭
+    rw [𝓱] at h1
     omega
   exact ⟨hcard, by omega⟩
 
@@ -1239,7 +1245,7 @@ lemma Shape.cnt_rho {m : ℕ} (s : Shape m) (hs : s.Valid) :
 
 /-- Kind-0 indices. -/
 def cntS0 (n : ℕ) : Finset (Fin 4 × Fin n × Fin n × Fin n) :=
-  (Finset.univ : Finset (Fin n × Fin n)).image
+  (𝒥 : Finset (Fin n × Fin n)).image
     (fun q => ((⟨0, by omega⟩ : Fin 4), q.1, q.1, q.2))
 
 /-- Kind-1 indices. -/
@@ -1256,55 +1262,54 @@ def Shape.cntS3 {m : ℕ} (s : Shape m) : Finset (Fin 4 × Fin m × Fin m × Fin
   ((cntPairs s.cntC) ×ˢ s.cntK).image (fun q => ((⟨3, by omega⟩ : Fin 4), q.1.1, q.2, q.1.2))
 
 lemma Shape.cnt_idx_parts {m : ℕ} (s : Shape m) (hs : s.Valid) :
-    Nat.card s.Idx ≤ m * m + (cntPairs s.cntA).card * s.cntN.card +
+    𝒝 s.Idx ≤ m * m + (cntPairs s.cntA).card * s.cntN.card +
       (∑ i ∈ s.cntB, (s.cntKs i).card) * s.cntC.card + (cntPairs s.cntC).card * s.ncore := by
   classical
-  have e : Nat.card s.Idx = (Finset.univ.filter s.IdxP).card :=
-    Nat.subtype_card _ (fun x => Finset.mem_filter.trans (and_iff_right (Finset.mem_univ _)))
-  have hsub : Finset.univ.filter s.IdxP ⊆ cntS0 m ∪ s.cntS1 ∪ s.cntS2 ∪ s.cntS3 := by
+  have e : 𝒝 s.Idx = (𝒥.filter s.IdxP).card := 𝓺 _ (fun x => 𝒪.trans (and_iff_right (𝓣 _)))
+  have hsub : 𝒥.filter s.IdxP ⊆ cntS0 m ∪ s.cntS1 ∪ s.cntS2 ∪ s.cntS3 := by
     rintro ⟨κ, i, k, j⟩ hq
     have hq2 : (κ.val = 0 ∧ k = i ∧ i < j) ∨
         (κ.val = 1 ∧ s.lv i = 0 ∧ s.lv k = 0 ∧ i < k ∧ 1 ≤ s.lv j) ∨
         (κ.val = 2 ∧ s.lv i = 1 ∧ (∃ c : Fin m, s.cidx k = some c ∧ c.val ≤ s.st i) ∧
           2 ≤ s.lv j) ∨
         (κ.val = 3 ∧ 2 ≤ s.lv i ∧ (s.cidx k).isSome ∧ s.lv i + 1 ≤ s.lv j) :=
-      (Finset.mem_filter.1 hq).2
-    simp only [Finset.mem_union]
+      (𝒪.1 hq).2
+    simp only [𝔔]
     rcases hq2 with ⟨h0, rfl, -⟩ | ⟨h1, hi, hk, hik, hj⟩ | ⟨h2, hi, hk, hj⟩ |
       ⟨h3, hi, hk, hj⟩
     · obtain rfl : κ = ⟨0, by decide⟩ := Fin.ext h0
-      exact Or.inl (Or.inl (Or.inl (Finset.mem_image.2 ⟨(_, j), Finset.mem_univ _, rfl⟩)))
+      exact Or.inl (Or.inl (Or.inl (𝒱.2 ⟨(_, j), 𝓣 _, rfl⟩)))
     · obtain rfl : κ = ⟨1, by decide⟩ := Fin.ext h1
-      refine Or.inl (Or.inl (Or.inr (Finset.mem_image.2 ⟨((i, k), j), ?_, rfl⟩)))
-      exact Finset.mem_product.2
+      refine Or.inl (Or.inl (Or.inr (𝒱.2 ⟨((i, k), j), ?_, rfl⟩)))
+      exact 𝒶.2
         ⟨(mem_cntPairs _ _).2 ⟨(s.mem_cntA i).2 hi, (s.mem_cntA k).2 hk, hik⟩,
           (s.mem_cntN j).2 (by omega)⟩
     · obtain rfl : κ = ⟨2, by decide⟩ := Fin.ext h2
-      refine Or.inl (Or.inr (Finset.mem_biUnion.2 ⟨i, (s.mem_cntB i).2 hi,
-        Finset.mem_image.2 ⟨(k, j), ?_, rfl⟩⟩))
-      exact Finset.mem_product.2 ⟨(s.mem_cntKs i k).2 hk, (s.mem_cntC j).2 hj⟩
+      refine Or.inl (Or.inr (𝔗.2 ⟨i, (s.mem_cntB i).2 hi,
+        𝒱.2 ⟨(k, j), ?_, rfl⟩⟩))
+      exact 𝒶.2 ⟨(s.mem_cntKs i k).2 hk, (s.mem_cntC j).2 hj⟩
     · obtain rfl : κ = ⟨3, by decide⟩ := Fin.ext h3
       have hij : i < j := not_le.1 (fun h => by have := hs.mono j i h; omega)
-      refine Or.inr (Finset.mem_image.2 ⟨((i, j), k), ?_, rfl⟩)
-      exact Finset.mem_product.2
+      refine Or.inr (𝒱.2 ⟨((i, j), k), ?_, rfl⟩)
+      exact 𝒶.2
         ⟨(mem_cntPairs _ _).2 ⟨(s.mem_cntC i).2 hi, (s.mem_cntC j).2 (by omega), hij⟩,
           (s.mem_cntK k).2 hk⟩
-  have hu := Finset.card_le_card hsub
-  have hu1 := Finset.card_union_le (cntS0 m ∪ s.cntS1 ∪ s.cntS2) s.cntS3
-  have hu2 := Finset.card_union_le (cntS0 m ∪ s.cntS1) s.cntS2
-  have hu3 := Finset.card_union_le (cntS0 m) s.cntS1
+  have hu := 𝓃 hsub
+  have hu1 := 𝓏 (cntS0 m ∪ s.cntS1 ∪ s.cntS2) s.cntS3
+  have hu2 := 𝓏 (cntS0 m ∪ s.cntS1) s.cntS2
+  have hu3 := 𝓏 (cntS0 m) s.cntS1
   have h0 : (cntS0 m).card ≤ m * m := by
-    refine Finset.card_image_le.trans (le_of_eq ?_)
-    rw [Finset.card_univ, Fintype.card_prod, Fintype.card_fin]
+    refine 𝒭.trans (le_of_eq ?_)
+    rw [𝓚, 𝓭, 𝓆]
   have h1 : s.cntS1.card ≤ (cntPairs s.cntA).card * s.cntN.card :=
-    Finset.card_image_le.trans (Finset.card_product _ _).le
+    𝒭.trans (𝓂 _ _).le
   have h2 : s.cntS2.card ≤ (∑ i ∈ s.cntB, (s.cntKs i).card) * s.cntC.card := by
-    refine Finset.card_biUnion_le.trans ?_
-    rw [Finset.sum_mul]
-    exact Finset.sum_le_sum (fun i _ => Finset.card_image_le.trans (Finset.card_product _ _).le)
+    refine 𝔛.trans ?_
+    rw [𝔎]
+    exact 𝓗 (fun i _ => 𝒭.trans (𝓂 _ _).le)
   have h3 : s.cntS3.card ≤ (cntPairs s.cntC).card * s.ncore := by
-    refine Finset.card_image_le.trans (le_of_eq ?_)
-    rw [Finset.card_product, s.cnt_ncore_eq]
+    refine 𝒭.trans (le_of_eq ?_)
+    rw [𝓂, s.cnt_ncore_eq]
   omega
 
 /-! The cubic inequality and the final arithmetic -/
@@ -1374,55 +1379,53 @@ lemma cnt_final (m a b c u t X1 X3 R I : ℕ) (hm : a + b + c = m) (hua : u ≤ 
 
 /-- Every valid shape has at most `(2 m^3 + 50 m^2) / 25` indices. -/
 lemma Shape.cnt_card_idx_le {m : ℕ} (s : Shape m) (hs : s.Valid) :
-    Nat.card s.Idx ≤ (2 * m ^ 3 + 50 * m ^ 2) / 25 := by
+    𝒝 s.Idx ≤ (2 * m ^ 3 + 50 * m ^ 2) / 25 := by
   have hparts := s.cnt_idx_parts hs
   rw [s.cnt_card_N] at hparts
   have hAN := s.cnt_card_A_N
   have hN := s.cnt_card_N
   have hKA := s.cnt_ncore_le hs
   have hrho := s.cnt_rho hs
-  have hks : ∑ i ∈ s.cntB, (s.cntKs i).card ≤ ∑ i ∈ s.cntB, (s.st i + 1) :=
-    Finset.sum_le_sum (fun i _ => s.cnt_card_Ks_le hs i)
+  have hks : ∑ i ∈ s.cntB, (s.cntKs i).card ≤ ∑ i ∈ s.cntB, (s.st i + 1) := 𝓗 (fun i _ => s.cnt_card_Ks_le hs i)
   have hPA := cnt_two_mul_pairs_le s.cntA
   have hPC := cnt_two_mul_pairs_le s.cntC
   exact cnt_final m s.cntA.card s.cntB.card s.cntC.card (s.ncore - 1) s.ncore
     (cntPairs s.cntA).card (cntPairs s.cntC).card (∑ i ∈ s.cntB, (s.cntKs i).card)
-    (Nat.card s.Idx) (by omega) (by omega) (by omega) (by omega) hPA hPC (by omega) hparts
+    (𝒝 s.Idx) (by omega) (by omega) (by omega) (by omega) hPA hPC (by omega) hparts
 
 /-! The number of shapes and Theorem C -/
 
-lemma cnt_card_shape_le (m : ℕ) : Nat.card (Shape m) ≤ (m + 2) ^ (5 * m) := by
-  rw [Nat.card_eq_fintype_card]
-  simp only [Fintype.card_prod, Fintype.card_fun, Fintype.card_option, Fintype.card_fin]
-  have h1 : (m + 1) ^ m ≤ (m + 2) ^ m := Nat.pow_le_pow_left (by omega) m
+lemma cnt_card_shape_le (m : ℕ) : 𝒝 (Shape m) ≤ (m + 2) ^ (5 * m) := by
+  rw [𝓈]
+  simp only [𝓭, 𝔉, 𝔈, 𝓆]
+  have h1 : (m + 1) ^ m ≤ (m + 2) ^ m := 𝒵 (by omega) m
   have h2 : (m * m + 1 + 1) ^ m ≤ (m + 2) ^ (2 * m) := by
     rw [pow_mul]
-    exact Nat.pow_le_pow_left (by nlinarith) m
-  have h3 : m ^ m ≤ (m + 2) ^ m := Nat.pow_le_pow_left (by omega) m
+    exact 𝒵 (by nlinarith) m
+  have h3 : m ^ m ≤ (m + 2) ^ m := 𝒵 (by omega) m
   have h5 : (m + 2) ^ (5 * m) =
       (m + 2) ^ m * ((m + 2) ^ (2 * m) * ((m + 2) ^ m * (m + 2) ^ m)) := by
     ring
   rw [h5]
-  exact Nat.mul_le_mul h1 (Nat.mul_le_mul h2 (Nat.mul_le_mul h1 h3))
+  exact 𝓑 h1 (𝓑 h2 (𝓑 h1 h3))
 
 /-- Theorem C: the number of codes. -/
 theorem card_code_le (p m : ℕ) (hp : 0 < p) :
-    Nat.card (Code p m) ≤ (m + 2) ^ (5 * m) * p ^ ((2 * m ^ 3 + 50 * m ^ 2) / 25) := by
+    𝒝 (Code p m) ≤ (m + 2) ^ (5 * m) * p ^ ((2 * m ^ 3 + 50 * m ^ 2) / 25) := by
   classical
   unfold Code
   rw [Nat.card_sigma]
-  have key : ∀ s : {s : Shape m // s.Valid},
-      Nat.card (s.1.Idx → Fin p) ≤ p ^ ((2 * m ^ 3 + 50 * m ^ 2) / 25) := by
+  have key : ∀ s : {s : Shape m // s.Valid}, 𝒝 (s.1.Idx → Fin p) ≤ p ^ ((2 * m ^ 3 + 50 * m ^ 2) / 25) := by
     intro s
-    rw [Nat.card_fun, Nat.card_eq_fintype_card (α := Fin p), Fintype.card_fin]
-    exact Nat.pow_le_pow_right hp (s.1.cnt_card_idx_le s.2)
-  have hS : Fintype.card {s : Shape m // s.Valid} ≤ (m + 2) ^ (5 * m) := by
-    have h1 := Fintype.card_subtype_le (fun s : Shape m => s.Valid)
+    rw [𝔅, 𝓈 (α := Fin p), 𝓆]
+    exact 𝓒 hp (s.1.cnt_card_idx_le s.2)
+  have hS : 𝔊 {s : Shape m // s.Valid} ≤ (m + 2) ^ (5 * m) := by
+    have h1 := 𝔇 (fun s : Shape m => s.Valid)
     have h2 := cnt_card_shape_le m
-    rw [Nat.card_eq_fintype_card] at h2
+    rw [𝓈] at h2
     exact h1.trans h2
-  refine (Finset.sum_le_sum (fun s _ => key s)).trans ?_
-  rw [Finset.sum_const, Finset.card_univ, smul_eq_mul]
+  refine (𝓗 (fun s _ => key s)).trans ?_
+  rw [𝔒, 𝓚, smul_eq_mul]
   exact Nat.mul_le_mul_right _ hS
 
 end Count
@@ -1451,7 +1454,7 @@ lemma fin_strong_ind {m : ℕ} {C : Fin m → Prop}
     (h : ∀ i : Fin m, (∀ j : Fin m, j.val < i.val → C j) → C i) : ∀ i, C i := by
   have key : ∀ n, ∀ i : Fin m, i.val = n → C i := by
     intro n
-    induction n using Nat.strong_induction_on with
+    induction n using 𝓍 with
     | _ n ih =>
       intro i hi
       exact h i (fun j hj => ih j.val (by omega) j rfl)
@@ -1460,7 +1463,7 @@ lemma fin_strong_ind {m : ℕ} {C : Fin m → Prop}
 /-- Positions at or after `start w` have level at least `w`. -/
 lemma le_lv_of_start_le {m : ℕ} {s : Shape m} (hs : s.Valid) {w : ℕ} {j : Fin m}
     (hj : s.start w ≤ j.val) : w ≤ s.lv j := by
-  rcases Nat.lt_or_ge (s.lv j) w with hlt | hge
+  rcases 𝓅 (s.lv j) w with hlt | hge
   · exfalso
     have hk : ∀ k : Fin (j.val + 1), k.val < m := fun k => by
       have h1 := k.isLt
@@ -1468,10 +1471,10 @@ lemma le_lv_of_start_le {m : ℕ} {s : Shape m} (hs : s.Valid) {w : ℕ} {j : Fi
       omega
     have hw : ∀ k : Fin (j.val + 1), s.lv ⟨k.val, hk k⟩ < w := fun k =>
       lt_of_le_of_lt (hs.mono ⟨k.val, hk k⟩ j (Fin.le_def.mpr (Nat.le_of_lt_succ k.isLt))) hlt
-    have hc := Nat.card_le_card_of_injective
+    have hc := 𝒤
       (fun k : Fin (j.val + 1) => (⟨⟨k.val, hk k⟩, hw k⟩ : {i : Fin m // s.lv i < w}))
       (fun a b hab => Fin.ext (congrArg (fun x : {i : Fin m // s.lv i < w} => x.1.val) hab))
-    rw [Nat.card_fin] at hc
+    rw [𝒳] at hc
     unfold Shape.start at hj
     omega
   · exact hge
@@ -1493,18 +1496,18 @@ lemma mem_freeSet {D : Type u} {m : ℕ} {s : Shape m} {Z : Fin m → D} {x : D}
 variable {D : Type u} [Group D]
 
 lemma mem_cl_drop_ofFn {m : ℕ} (Z : Fin m → D) {n : ℕ} (j : Fin m) (h : n ≤ j.val) :
-    Z j ∈ cl ((List.ofFn Z).drop n) := by
-  have hm := getElem_mem_drop (List.ofFn Z) h (lt_of_lt_of_eq j.isLt List.length_ofFn.symm)
-  rw [List.getElem_ofFn] at hm
+    Z j ∈ cl ((𝒜 Z).drop n) := by
+  have hm := getElem_mem_drop (𝒜 Z) h (lt_of_lt_of_eq j.isLt 𝓊.symm)
+  rw [𝒦] at hm
   exact mem_cl_of_mem hm
 
 lemma cl_drop_ofFn_le {m : ℕ} (Z : Fin m → D) (n : ℕ) (H : Subgroup D)
-    (h : ∀ j : Fin m, n ≤ j.val → Z j ∈ H) : cl ((List.ofFn Z).drop n) ≤ H := by
+    (h : ∀ j : Fin m, n ≤ j.val → Z j ∈ H) : cl ((𝒜 Z).drop n) ≤ H := by
   rw [cl_def, Subgroup.closure_le]
   intro x hx
-  obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hx
-  rw [List.getElem_drop, List.getElem_ofFn]
-  exact h _ (Nat.le_add_right n k)
+  obtain ⟨k, hk, rfl⟩ := 𝓓 hx
+  rw [𝒽, 𝒦]
+  exact h _ (𝓻 n k)
 
 open Classical in
 /-- The core element of core index `k` (junk value `1` when there is none). -/
@@ -1541,19 +1544,19 @@ lemma mem_coreP {m : ℕ} {s : Shape m} {ab : ℕ × ℕ} :
 /-- The counting core of Theorem R: a nilpotent group generated by a tuple satisfying the
 relations of a valid shape has at most `p ^ m` elements. -/
 theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z : Fin m → D)
-    (hgen : Subgroup.closure (Set.range Z) = ⊤)
+    (hgen : Subgroup.closure (𝒺 Z) = ⊤)
     (hN : ∃ N, lcs D N = ⊥)
     (hpow : ∀ i, s.df i = some none → ∀ _ : 0 < i.val,
-      Z i = Z ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ ^ p)
+      Z i = Z ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩ ^ p)
     (hcomm : ∀ i a b, s.df i = some (some (a, b)) → Z i = ⁅Z a, Z b⁆)
-    (h2 : ∀ i : Fin m, Z i ^ p ∈ cl ((List.ofFn Z).drop (i.val + 1)))
+    (h2 : ∀ i : Fin m, Z i ^ p ∈ cl ((𝒜 Z).drop (i.val + 1)))
     (h3 : ∀ i k, s.lv i = 0 → s.lv k = 0 → i < k →
-      ⁅Z i, Z k⁆ ∈ cl ((List.ofFn Z).drop (s.start 1)))
+      ⁅Z i, Z k⁆ ∈ cl ((𝒜 Z).drop (s.start 1)))
     (h4 : ∀ i k (κ : Fin m), s.lv i = 1 → s.cidx k = some κ → κ.val ≤ s.st i →
-      ⁅Z i, Z k⁆ ∈ cl ((List.ofFn Z).drop (s.start 2)))
+      ⁅Z i, Z k⁆ ∈ cl ((𝒜 Z).drop (s.start 2)))
     (h5 : ∀ i k, 2 ≤ s.lv i → (s.cidx k).isSome →
-      ⁅Z i, Z k⁆ ∈ cl ((List.ofFn Z).drop (s.start (s.lv i + 1)))) :
-    Nat.card D ≤ p ^ m := by
+      ⁅Z i, Z k⁆ ∈ cl ((𝒜 Z).drop (s.start (s.lv i + 1)))) :
+    𝒝 D ≤ p ^ m := by
   obtain ⟨N, hN⟩ := hN
   -- every generator lies in the term of the lower central series given by its level
   have hlv : ∀ i, Z i ∈ lcs D (s.lv i) := by
@@ -1566,7 +1569,7 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
     | some none =>
       obtain ⟨h0, hl, -⟩ := hs.pow i hdf
       have hprev : Z _ ∈ lcs D (s.lv _) :=
-        ih ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ (by show i.val - 1 < i.val; omega)
+        ih ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩ (by show i.val - 1 < i.val; omega)
       rw [hl] at hprev
       rw [hpow i hdf h0]
       exact pow_mem hprev p
@@ -1585,7 +1588,7 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
     | some none =>
       obtain ⟨h0, hl, -⟩ := hs.pow i hdf
       have hprev : Z _ ∈ Subgroup.closure (levE s Z (s.lv _)) :=
-        ih ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩
+        ih ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩
           (by show i.val - 1 < i.val; omega) (by rw [hl]; exact h1)
       rw [hl] at hprev
       rw [hpow i hdf h0]
@@ -1593,13 +1596,13 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
     | some (some (a, b)) =>
       exact Subgroup.subset_closure (mem_levE.mpr ⟨i, a, b, hdf, rfl, rfl⟩)
   -- the tail from `start w` lies in the level-`w` generators modulo the next term
-  have hdrop : ∀ w, 1 ≤ w → cl ((List.ofFn Z).drop (s.start w)) ≤
+  have hdrop : ∀ w, 1 ≤ w → cl ((𝒜 Z).drop (s.start w)) ≤
       Subgroup.closure (levE s Z w) ⊔ lcs D (w + 1) := by
     intro w hw
     apply cl_drop_ofFn_le
     intro j hj
     have hwj := le_lv_of_start_le hs hj
-    rcases Nat.lt_or_ge w (s.lv j) with hlt | hge
+    rcases 𝓅 w (s.lv j) with hlt | hge
     · exact Subgroup.mem_sup_right (lcs_antitone (D := D) (show w + 1 ≤ s.lv j by omega) (hlv j))
     · have heq : s.lv j = w := le_antisymm hge hwj
       have hj' := hE j (by omega)
@@ -1611,8 +1614,8 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
     obtain ⟨i, a, b, ka, kb, hdf, hl, hka, hkb, rfl⟩ := mem_coreP.mp hab
     obtain ⟨-, -, -, -, h1⟩ := hs.comm i a b hdf
     obtain ⟨ka', kb', hka', hkb', hlt, -⟩ := h1 hl
-    have e1 : ka' = ka := Option.some_inj.mp (hka'.symm.trans hka)
-    have e2 : kb' = kb := Option.some_inj.mp (hkb'.symm.trans hkb)
+    have e1 : ka' = ka := 𝓠.mp (hka'.symm.trans hka)
+    have e2 : kb' = kb := 𝓠.mp (hkb'.symm.trans hkb)
     rw [e1, e2] at hlt
     exact ⟨Fin.lt_def.mp hlt, (hs.core b kb hkb).2⟩
   have hE1 : levE s Z 1 =
@@ -1636,7 +1639,7 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
     intro w hw x hx
     obtain ⟨i, a, b, hdf, hl, rfl⟩ := mem_levE.mp hx
     obtain ⟨-, -, hb, hla, -⟩ := hs.comm i a b hdf
-    obtain ⟨kb, hkb⟩ := Option.isSome_iff_exists.mp hb
+    obtain ⟨kb, hkb⟩ := 𝒧.mp hb
     have hya := hE a (by omega)
     rw [show s.lv a = w by omega] at hya
     refine ⟨Z a, hya, kb.val, (hs.core b kb hkb).2, ?_⟩
@@ -1651,14 +1654,14 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
     | some none =>
       obtain ⟨h0, -, -⟩ := hs.pow i hdf
       have hprev : Z _ ∈ Subgroup.closure (freeSet s Z) ⊔ lcs D 1 :=
-        ih ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ (by show i.val - 1 < i.val; omega)
+        ih ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩ (by show i.val - 1 < i.val; omega)
       rw [hpow i hdf h0]
       exact pow_mem hprev p
     | some (some (a, b)) =>
       rw [hcomm i a b hdf]
       exact Subgroup.mem_sup_right (commElem_mem_lcs_succ (n := 0) (Subgroup.mem_top _) _)
   have hL0 : Subgroup.closure (freeSet s Z) ⊔ lcs D 1 = ⊤ := by
-    have hle : Subgroup.closure (Set.range Z) ≤ Subgroup.closure (freeSet s Z) ⊔ lcs D 1 := by
+    have hle : Subgroup.closure (𝒺 Z) ≤ Subgroup.closure (freeSet s Z) ⊔ lcs D 1 := by
       rw [Subgroup.closure_le]
       rintro x ⟨i, rfl⟩
       exact hfree i
@@ -1684,7 +1687,7 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
     obtain ⟨i, a, b, ka, kb, hdf, hl, hka, hkb, rfl⟩ := mem_coreP.mp hab
     obtain ⟨-, -, -, -, h1⟩ := hs.comm i a b hdf
     obtain ⟨-, kb', -, hkb', -, hst⟩ := h1 hl
-    have e2 : kb' = kb := Option.some_inj.mp (hkb'.symm.trans hkb)
+    have e2 : kb' = kb := 𝓠.mp (hkb'.symm.trans hkb)
     rw [e2] at hst
     have hk' : k ≤ kb.val := hk
     show ⁅⁅coreElt s Z ka.val, coreElt s Z kb.val⁆, coreElt s Z k⁆ ∈ _
@@ -1709,57 +1712,57 @@ theorem card_le_of_code {p m : ℕ} (hp : 0 < p) (s : Shape m) (hs : s.Valid) (Z
   have htail := lie_lemma_tail s.ncore (coreElt s Z) (freeSet s Z) (coreP s) (levE s Z)
     hP hE1 hL2 hL0 hH1 hH2 hH3 N hN
   -- the term of level `lv j + 1` lies in the closure of the positions after `j`
-  have htailcl : ∀ j : Fin m, lcs D (s.lv j + 1) ≤ cl ((List.ofFn Z).drop (j.val + 1)) := by
+  have htailcl : ∀ j : Fin m, lcs D (s.lv j + 1) ≤ cl ((𝒜 Z).drop (j.val + 1)) := by
     intro j
     refine le_trans (htail (s.lv j + 1) (by omega)) ?_
     rw [Subgroup.closure_le]
     intro x hx
-    simp only [Set.mem_iUnion, Set.mem_Ici, exists_prop] at hx
+    simp only [Set.mem_iUnion, 𝓰, exists_prop] at hx
     obtain ⟨v, hv, hxv⟩ := hx
     obtain ⟨k, a, b, -, hlk, rfl⟩ := mem_levE.mp hxv
     refine mem_cl_drop_ofFn Z k ?_
-    rcases Nat.lt_or_ge j.val k.val with hjk | hjk
+    rcases 𝓅 j.val k.val with hjk | hjk
     · omega
     · have hmono := hs.mono k j (Fin.le_def.mpr hjk)
       omega
   -- normal forms
-  have hsurj : ∀ x : D, ∃ e : ℕ → ℕ, (∀ k, e k < p) ∧ x = nf (List.ofFn Z) e := by
+  have hsurj : ∀ x : D, ∃ e : ℕ → ℕ, (∀ k, e k < p) ∧ x = nf (𝒜 Z) e := by
     intro x
-    refine nf_surj p hp (List.ofFn Z) ?_ ?_ x ?_
+    refine nf_surj p hp (𝒜 Z) ?_ ?_ x ?_
     · intro i hi
-      have him : i < m := lt_of_lt_of_eq hi List.length_ofFn
-      simp only [List.getElem_ofFn]
+      have him : i < m := lt_of_lt_of_eq hi 𝓊
+      simp only [𝒦]
       exact h2 ⟨i, him⟩
     · intro i j hij hj
-      have hjm : j < m := lt_of_lt_of_eq hj List.length_ofFn
+      have hjm : j < m := lt_of_lt_of_eq hj 𝓊
       have him : i < m := lt_trans hij hjm
-      simp only [List.getElem_ofFn]
+      simp only [𝒦]
       have hc : Z ⟨i, him⟩ * Z ⟨j, hjm⟩ * (Z ⟨i, him⟩)⁻¹ =
           ⁅Z ⟨i, him⟩, Z ⟨j, hjm⟩⁆ * Z ⟨j, hjm⟩ := by
         simp only [commutatorElement_def]
         group
       rw [hc]
       refine mul_mem ?_ (mem_cl_drop_ofFn Z ⟨j, hjm⟩ (show i + 1 ≤ j by omega))
-      exact cl_drop_mono (List.ofFn Z) (show i + 1 ≤ j + 1 by omega)
+      exact cl_drop_mono (𝒜 Z) (show i + 1 ≤ j + 1 by omega)
         (htailcl ⟨j, hjm⟩ (commElem_mem_lcs_succ' (Z ⟨i, him⟩) (hlv ⟨j, hjm⟩)))
-    · have hle : Subgroup.closure (Set.range Z) ≤ cl (List.ofFn Z) := by
+    · have hle : Subgroup.closure (𝒺 Z) ≤ cl (𝒜 Z) := by
         rw [Subgroup.closure_le]
         rintro y ⟨i, rfl⟩
-        have hi := mem_cl_drop_ofFn Z (n := 0) i (Nat.zero_le _)
-        rwa [List.drop_zero] at hi
+        have hi := mem_cl_drop_ofFn Z (n := 0) i (𝓇 _)
+        rwa [𝓨] at hi
       rw [hgen] at hle
       exact hle (Subgroup.mem_top x)
-  have hF : Function.Surjective (fun f : Fin m → Fin p =>
-      nf (List.ofFn Z) (fun k => if h : k < m then ((f ⟨k, h⟩ : Fin p) : ℕ) else 0)) := by
+  have hF : 𝓎 (fun f : Fin m → Fin p =>
+      nf (𝒜 Z) (fun k => if h : k < m then ((f ⟨k, h⟩ : Fin p) : ℕ) else 0)) := by
     intro x
     obtain ⟨e, he, rfl⟩ := hsurj x
     refine ⟨fun k => ⟨e k.val, he k.val⟩, ?_⟩
     apply nf_congr
     intro k hk
-    have hkm : k < m := lt_of_lt_of_eq hk List.length_ofFn
+    have hkm : k < m := lt_of_lt_of_eq hk 𝓊
     simp [hkm]
   have hc := Nat.card_le_card_of_surjective _ hF
-  simpa only [Nat.card_fun, Nat.card_fin] using hc
+  simpa only [𝔅, 𝒳] using hc
 
 end RigidityAux
 
@@ -1769,7 +1772,7 @@ variable {G G' : Type u} [Group G] [Group G'] {m : ℕ}
 
 /-- The subgroup of `G × G'` generated by the paired generators. -/
 abbrev diagSub (X : Fin m → G) (X' : Fin m → G') : Subgroup (G × G') :=
-  Subgroup.closure (Set.range fun i => (X i, X' i))
+  Subgroup.closure (𝒺 fun i => (X i, X' i))
 
 /-- The paired generators, as elements of `diagSub`. -/
 def diagGen (X : Fin m → G) (X' : Fin m → G') (i : Fin m) : diagSub X X' :=
@@ -1794,9 +1797,9 @@ lemma diag_ext (X : Fin m → G) (X' : Fin m → G') {x y : diagSub X X'}
   Subtype.ext (Prod.ext h1 h2)
 
 lemma diagGen_closure (X : Fin m → G) (X' : Fin m → G') :
-    Subgroup.closure (Set.range (diagGen X X')) = ⊤ := by
-  have hpre : Set.range (diagGen X X') =
-      ((↑) : diagSub X X' → G × G') ⁻¹' (Set.range fun i => (X i, X' i)) := by
+    Subgroup.closure (𝒺 (diagGen X X')) = ⊤ := by
+  have hpre : 𝒺 (diagGen X X') =
+      ((↑) : diagSub X X' → G × G') ⁻¹' (𝒺 fun i => (X i, X' i)) := by
     ext x
     constructor
     · rintro ⟨i, rfl⟩
@@ -1807,10 +1810,10 @@ lemma diagGen_closure (X : Fin m → G) (X' : Fin m → G') :
   exact Subgroup.closure_closure_coe_preimage
 
 lemma diagFst_surj (X : Fin m → G) (X' : Fin m → G')
-    (hX : Subgroup.closure (Set.range X) = ⊤) : Function.Surjective (diagFst X X') := by
+    (hX : Subgroup.closure (𝒺 X) = ⊤) : 𝓎 (diagFst X X') := by
   intro y
   have hy : y ∈ (diagSub X X').map (MonoidHom.fst G G') := by
-    rw [MonoidHom.map_closure, ← Set.range_comp]
+    rw [MonoidHom.map_closure, ← 𝓾]
     have hr : (⇑(MonoidHom.fst G G') ∘ fun i => (X i, X' i)) = X := rfl
     rw [hr, hX]
     exact Subgroup.mem_top y
@@ -1818,10 +1821,10 @@ lemma diagFst_surj (X : Fin m → G) (X' : Fin m → G')
   exact ⟨⟨z, hz⟩, rfl⟩
 
 lemma diagSnd_surj (X : Fin m → G) (X' : Fin m → G')
-    (hX : Subgroup.closure (Set.range X') = ⊤) : Function.Surjective (diagSnd X X') := by
+    (hX : Subgroup.closure (𝒺 X') = ⊤) : 𝓎 (diagSnd X X') := by
   intro y
   have hy : y ∈ (diagSub X X').map (MonoidHom.snd G G') := by
-    rw [MonoidHom.map_closure, ← Set.range_comp]
+    rw [MonoidHom.map_closure, ← 𝓾]
     have hr : (⇑(MonoidHom.snd G G') ∘ fun i => (X i, X' i)) = X' := rfl
     rw [hr, hX]
     exact Subgroup.mem_top y
@@ -1829,26 +1832,26 @@ lemma diagSnd_surj (X : Fin m → G) (X' : Fin m → G')
   exact ⟨⟨z, hz⟩, rfl⟩
 
 /-- The paired subgroup of two realisations of the same code has at most `p ^ m` elements. -/
-theorem diag_card_le {p : ℕ} (hp : 0 < p) [Group.IsNilpotent G] [Group.IsNilpotent G']
+theorem diag_card_le {p : ℕ} (hp : 0 < p) [𝒼 G] [𝒼 G']
     (X : Fin m → G) (X' : Fin m → G') (c : Code p m) (h : Realizes X c) (h' : Realizes X' c) :
-    Nat.card (diagSub X X') ≤ p ^ m := by
+    𝒝 (diagSub X X') ≤ p ^ m := by
   obtain ⟨-, -, hpow, hcomm, h2, h3, h4, h5⟩ := h
   obtain ⟨-, -, hpow', hcomm', h2', h3', h4', h5'⟩ := h'
-  have hmap : (List.ofFn (diagGen X X')).map (diagFst X X') = List.ofFn X := by
-    rw [List.map_ofFn]
+  have hmap : (𝒜 (diagGen X X')).map (diagFst X X') = 𝒜 X := by
+    rw [𝔀]
     rfl
-  have hmap' : (List.ofFn (diagGen X X')).map (diagSnd X X') = List.ofFn X' := by
-    rw [List.map_ofFn]
+  have hmap' : (𝒜 (diagGen X X')).map (diagSnd X X') = 𝒜 X' := by
+    rw [𝔀]
     rfl
   have hcl : ∀ (x : diagSub X X') (n : ℕ) (e : ℕ → ℕ),
-      diagFst X X' x = nf ((List.ofFn X).drop n) e →
-      diagSnd X X' x = nf ((List.ofFn X').drop n) e →
-      x ∈ cl ((List.ofFn (diagGen X X')).drop n) := by
+      diagFst X X' x = nf ((𝒜 X).drop n) e →
+      diagSnd X X' x = nf ((𝒜 X').drop n) e →
+      x ∈ cl ((𝒜 (diagGen X X')).drop n) := by
     intro x n e e1 e2
-    have hx : x = nf ((List.ofFn (diagGen X X')).drop n) e := by
+    have hx : x = nf ((𝒜 (diagGen X X')).drop n) e := by
       apply diag_ext X X'
-      · rw [e1, nf_map, List.map_drop, hmap]
-      · rw [e2, nf_map, List.map_drop, hmap']
+      · rw [e1, nf_map, 𝔁, hmap]
+      · rw [e2, nf_map, 𝔁, hmap']
     rw [hx]
     exact nf_mem _ _
   refine card_le_of_code hp c.1.1 c.1.2 (diagGen X X') (diagGen_closure X X') ?_ ?_ ?_ ?_ ?_ ?_ ?_
@@ -1901,12 +1904,12 @@ theorem rigidity {p m : Nat} (hp : p.Prime) {G G' : Type u} [Group G] [Group G']
   obtain ⟨hcard, hgen, -⟩ := hR
   obtain ⟨hcard', hgen', -⟩ := hR'
   have : Fact p.Prime := ⟨hp⟩
-  have : Group.IsNilpotent G := (IsPGroup.of_card hcard).isNilpotent
-  have : Group.IsNilpotent G' := (IsPGroup.of_card hcard').isNilpotent
+  have : 𝒼 G := (IsPGroup.of_card hcard).isNilpotent
+  have : 𝒼 G' := (IsPGroup.of_card hcard').isNilpotent
   have hK := diag_card_le hp.pos X X' c h h'
-  have hb1 : Function.Bijective (diagFst X X') :=
+  have hb1 : 𝓐 (diagFst X X') :=
     (diagFst_surj X X' hgen).bijective_of_nat_card_le (by rw [hcard]; exact hK)
-  have hb2 : Function.Bijective (diagSnd X X') :=
+  have hb2 : 𝓐 (diagSnd X X') :=
     (diagSnd_surj X X' hgen').bijective_of_nat_card_le (by rw [hcard']; exact hK)
   exact ⟨(MulEquiv.ofBijective (diagFst X X') hb1).symm.trans
     (MulEquiv.ofBijective (diagSnd X X') hb2)⟩
@@ -1955,26 +1958,26 @@ def ent (L : List (Ent G)) (i : ℕ) : Ent G := (L[i]?).getD Ent.dft
 
 lemma ent_eq (L : List (Ent G)) {i : ℕ} (h : i < L.length) : ent L i = L[i] := by
   unfold ent
-  rw [List.getElem?_eq_getElem h]
+  rw [𝔡 h]
   rfl
 
 lemma ent_append_left (L M : List (Ent G)) {i : ℕ} (h : i < L.length) :
     ent (L ++ M) i = ent L i := by
   unfold ent
-  rw [List.getElem?_append_left h]
+  rw [𝔣 h]
 
 lemma ent_append_right (L M : List (Ent G)) {i : ℕ} (h : L.length ≤ i) :
     ent (L ++ M) i = ent M (i - L.length) := by
   unfold ent
-  rw [List.getElem?_append_right h]
+  rw [𝔢 h]
 
 lemma ent_mem (L : List (Ent G)) {i : ℕ} (h : i < L.length) : ent L i ∈ L := by
   rw [ent_eq L h]
-  exact List.getElem_mem h
+  exact 𝔟 h
 
 lemma exists_ent_of_mem {L : List (Ent G)} {e : Ent G} (h : e ∈ L) :
     ∃ i < L.length, ent L i = e := by
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem h
+  obtain ⟨i, hi, rfl⟩ := 𝓓 h
   exact ⟨i, hi, ent_eq L hi⟩
 
 lemma cl_append (l l' : List G) : cl (l ++ l') = cl l ⊔ cl l' := by
@@ -2016,7 +2019,7 @@ noncomputable def clen (p : ℕ) (K : Subgroup G) (x : G) : ℕ :=
 
 /-- The chain `c, c ^ p, ..., c ^ (p ^ (n - 1))`; non-initial entries are powers. -/
 def chainE (p n : ℕ) (c : Ent G) : List (Ent G) :=
-  (List.range n).map fun e => if e = 0 then c else ⟨c.g ^ (p ^ e), c.lv, some none, none, c.st⟩
+  (𝒞 n).map fun e => if e = 0 then c else ⟨c.g ^ (p ^ e), c.lv, some none, none, c.st⟩
 
 /-- The greedy layer: the chain of each candidate is taken over the closure of the later
 candidates together with `N`. -/
@@ -2054,13 +2057,13 @@ lemma cl_chainE (p : ℕ) {n : ℕ} (hn : 0 < n) (c : Ent G) :
     cl ((chainE p n c).map Ent.g) = Subgroup.zpowers c.g := by
   apply le_antisymm
   · refine cl_le_of_forall fun y hy => ?_
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy
+    obtain ⟨e, he, rfl⟩ := 𝒠.mp hy
     obtain ⟨j, hj, rfl⟩ := exists_ent_of_mem he
     rw [length_chainE] at hj
     rw [g_ent_chainE p n c hj]
     exact pow_mem (Subgroup.mem_zpowers _) _
   · rw [Subgroup.zpowers_le]
-    exact mem_cl_of_mem (List.mem_map.mpr ⟨c, head_mem_chainE p hn c, rfl⟩)
+    exact mem_cl_of_mem (𝒠.mpr ⟨c, head_mem_chainE p hn c, rfl⟩)
 
 /-- `layer p N C` is a suffix of `layer p N (A ++ C)`. -/
 lemma layer_append (p : ℕ) (N : Subgroup G) (A C : List (Ent G)) :
@@ -2070,7 +2073,7 @@ lemma layer_append (p : ℕ) (N : Subgroup G) (A C : List (Ent G)) :
   | cons a A ih =>
     obtain ⟨P, hP⟩ := ih
     refine ⟨chainE p (clen p (cl ((A ++ C).map Ent.g) ⊔ N) a.g) a ++ P, ?_⟩
-    rw [List.cons_append, layer_cons, hP, List.append_assoc]
+    rw [𝓢, layer_cons, hP, 𝒾]
 
 /-- Every entry of a layer is a candidate or a power entry derived from one. -/
 lemma layer_src (p : ℕ) (N : Subgroup G) (C : List (Ent G)) :
@@ -2080,18 +2083,18 @@ lemma layer_src (p : ℕ) (N : Subgroup G) (C : List (Ent G)) :
   | nil => intro e he; simp at he
   | cons c C ih =>
     intro e he
-    rw [layer_cons, List.mem_append] at he
+    rw [layer_cons, 𝒷] at he
     rcases he with he | he
-    · simp only [chainE, List.mem_map, List.mem_range] at he
+    · simp only [chainE, 𝒠, 𝒰] at he
       obtain ⟨j, -, rfl⟩ := he
-      refine ⟨c, List.mem_cons_self, ?_⟩
+      refine ⟨c, 𝓖, ?_⟩
       by_cases hj : j = 0
       · rw [if_pos hj]
         exact ⟨1, (pow_one _).symm, rfl, rfl, Or.inl rfl⟩
       · rw [if_neg hj]
         exact ⟨p ^ j, rfl, rfl, rfl, Or.inr ⟨rfl, rfl⟩⟩
     · obtain ⟨c', hc', k, h1, h2, h3, h4⟩ := ih e he
-      exact ⟨c', List.mem_cons_of_mem _ hc', k, h1, h2, h3, h4⟩
+      exact ⟨c', 𝒡 _ hc', k, h1, h2, h3, h4⟩
 
 /-- Power entries of a layer follow the previous entry of the same chain. -/
 lemma layer_pow (p : ℕ) (N : Subgroup G) (C : List (Ent G)) (hC : ∀ c ∈ C, c.df ≠ some none) :
@@ -2103,23 +2106,23 @@ lemma layer_pow (p : ℕ) (N : Subgroup G) (C : List (Ent G)) (hC : ∀ c ∈ C,
   | nil => intro r hr; simp at hr
   | cons c C ih =>
     intro r hr hdf
-    have hC' : ∀ c ∈ C, c.df ≠ some none := fun c' hc' => hC c' (List.mem_cons_of_mem _ hc')
+    have hC' : ∀ c ∈ C, c.df ≠ some none := fun c' hc' => hC c' (𝒡 _ hc')
     rw [layer_cons] at hr hdf ⊢
     set n := clen p (cl (C.map Ent.g) ⊔ N) c.g with hn
     have hlen : (chainE p n c).length = n := length_chainE p n c
-    rw [List.length_append, hlen] at hr
+    rw [𝒩, hlen] at hr
     by_cases hrn : r < n
     · rw [ent_append_left (chainE p n c) (layer p N C) (by rw [hlen]; exact hrn),
         ent_chainE p n c hrn] at hdf
       have hr0 : r ≠ 0 := by
         intro h0
         rw [if_pos h0] at hdf
-        exact hC c List.mem_cons_self hdf
+        exact hC c 𝓖 hdf
       have hr1 : r - 1 < n := by omega
       rw [ent_append_left (chainE p n c) (layer p N C) (by rw [hlen]; exact hr1),
         ent_append_left (chainE p n c) (layer p N C) (by rw [hlen]; exact hrn),
         ent_chainE p n c hr1, ent_chainE p n c hrn, if_neg hr0]
-      refine ⟨Nat.pos_of_ne_zero hr0, ?_, ?_, ?_⟩
+      refine ⟨𝓘 hr0, ?_, ?_, ?_⟩
       · split_ifs <;> rfl
       · split_ifs <;> rfl
       · split_ifs with h1
@@ -2142,20 +2145,20 @@ lemma layer_pow (p : ℕ) (N : Subgroup G) (C : List (Ent G)) (hC : ∀ c ∈ C,
 lemma normal_K (w : ℕ) (C : List (Ent G)) (hC : ∀ c ∈ C, c.g ∈ lcs G w) :
     (cl (C.map Ent.g) ⊔ lcs G (w + 1)).Normal := by
   refine normal_of_sandwich (n := w) le_sup_right
-    (sup_le (cl_le_of_forall fun x hx => ?_) (lcs_antitone (Nat.le_succ w)))
-  obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hx
+    (sup_le (cl_le_of_forall fun x hx => ?_) (lcs_antitone (𝒻 w)))
+  obtain ⟨c, hc, rfl⟩ := 𝒠.mp hx
   exact hC c hc
 
 variable [Finite G] {p m : ℕ}
 
 /-- G1: chain lengths are exact `p`-power indices. -/
-lemma clen_spec (hp : p.Prime) (hG : Nat.card G = p ^ m) (K : Subgroup G) [K.Normal] (x : G) :
+lemma clen_spec (hp : p.Prime) (hG : 𝒝 G = p ^ m) (K : Subgroup G) [K.Normal] (x : G) :
     p ^ clen p K x = K.relIndex (K ⊔ Subgroup.zpowers x) ∧ x ^ (p ^ clen p K x) ∈ K ∧
       (clen p K x = 0 → x ∈ K) := by
   have hdvd : K.relIndex (K ⊔ Subgroup.zpowers x) ∣ p ^ m := by
     rw [← hG]
     exact (Subgroup.relIndex_dvd_card K _).trans (Subgroup.card_subgroup_dvd_card _)
-  obtain ⟨a, -, ha⟩ := (Nat.dvd_prime_pow hp).mp hdvd
+  obtain ⟨a, -, ha⟩ := (𝓵 hp).mp hdvd
   have hclen : clen p K x = a := by
     rw [clen, ha, Nat.log_pow hp.one_lt]
   rw [hclen, ← ha]
@@ -2165,50 +2168,50 @@ lemma clen_spec (hp : p.Prime) (hG : Nat.card G = p ^ m) (K : Subgroup G) [K.Nor
   exact ha (Subgroup.mem_sup_right (Subgroup.mem_zpowers x))
 
 /-- Y3: a layer generates the same subgroup as its candidates, modulo `lcs G (w + 1)`. -/
-lemma layer_sup (hp : p.Prime) (hG : Nat.card G = p ^ m) (w : ℕ) (C : List (Ent G))
+lemma layer_sup (hp : p.Prime) (hG : 𝒝 G = p ^ m) (w : ℕ) (C : List (Ent G))
     (hC : ∀ c ∈ C, c.g ∈ lcs G w) :
     cl ((layer p (lcs G (w + 1)) C).map Ent.g) ⊔ lcs G (w + 1) =
       cl (C.map Ent.g) ⊔ lcs G (w + 1) := by
   induction C with
   | nil => rfl
   | cons c C ih =>
-    have hC' : ∀ d ∈ C, d.g ∈ lcs G w := fun d hd => hC d (List.mem_cons_of_mem _ hd)
+    have hC' : ∀ d ∈ C, d.g ∈ lcs G w := fun d hd => hC d (𝒡 _ hd)
     haveI := normal_K w C hC'
     have e1 : cl ((layer p (lcs G (w + 1)) (c :: C)).map Ent.g) ⊔ lcs G (w + 1) =
         cl ((chainE p (clen p (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g) c).map Ent.g) ⊔
           (cl (C.map Ent.g) ⊔ lcs G (w + 1)) := by
-      rw [layer_cons, List.map_append, cl_append, sup_assoc, ih hC']
+      rw [layer_cons, 𝒢, cl_append, sup_assoc, ih hC']
     have e2 : cl ((c :: C).map Ent.g) ⊔ lcs G (w + 1) =
         Subgroup.zpowers c.g ⊔ (cl (C.map Ent.g) ⊔ lcs G (w + 1)) := by
-      rw [List.map_cons, cl_cons, sup_assoc]
+      rw [𝓔, cl_cons, sup_assoc]
     rw [e1, e2]
     obtain ⟨-, -, h3⟩ := clen_spec hp hG (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g
-    rcases Nat.eq_zero_or_pos (clen p (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g) with h0 | h0
-    · rw [sup_eq_right.mpr (Subgroup.zpowers_le.mpr (h3 h0)), h0, chainE_zero, List.map_nil,
+    rcases 𝒹 (clen p (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g) with h0 | h0
+    · rw [sup_eq_right.mpr (Subgroup.zpowers_le.mpr (h3 h0)), h0, chainE_zero, 𝔂,
         cl_nil, bot_sup_eq]
     · rw [cl_chainE p h0 c]
 
 /-- Y4: the length of a layer is the `p`-logarithm of the index it covers. -/
-lemma layer_card (hp : p.Prime) (hG : Nat.card G = p ^ m) (w : ℕ) (C : List (Ent G))
+lemma layer_card (hp : p.Prime) (hG : 𝒝 G = p ^ m) (w : ℕ) (C : List (Ent G))
     (hC : ∀ c ∈ C, c.g ∈ lcs G w) :
     p ^ (layer p (lcs G (w + 1)) C).length =
       (lcs G (w + 1)).relIndex (cl (C.map Ent.g) ⊔ lcs G (w + 1)) := by
   induction C with
   | nil =>
-    rw [layer_nil, List.length_nil, pow_zero, List.map_nil, cl_nil, bot_sup_eq,
+    rw [layer_nil, 𝔞, pow_zero, 𝔂, cl_nil, bot_sup_eq,
       Subgroup.relIndex_self]
   | cons c C ih =>
-    have hC' : ∀ d ∈ C, d.g ∈ lcs G w := fun d hd => hC d (List.mem_cons_of_mem _ hd)
+    have hC' : ∀ d ∈ C, d.g ∈ lcs G w := fun d hd => hC d (𝒡 _ hd)
     haveI := normal_K w C hC'
     obtain ⟨h1, -, -⟩ := clen_spec hp hG (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g
-    rw [layer_cons, List.length_append, length_chainE, pow_add, h1, ih hC', mul_comm,
+    rw [layer_cons, 𝒩, length_chainE, pow_add, h1, ih hC', mul_comm,
       Subgroup.relIndex_mul_relIndex _ _ _ le_sup_right le_sup_left]
     congr 1
-    rw [List.map_cons, cl_cons]
+    rw [𝓔, cl_cons]
     ac_rfl
 
 /-- Y2: `p`-th powers of layer entries lie in the later entries modulo `lcs G (w + 1)`. -/
-lemma layer_powrel (hp : p.Prime) (hG : Nat.card G = p ^ m) (w : ℕ) (C : List (Ent G))
+lemma layer_powrel (hp : p.Prime) (hG : 𝒝 G = p ^ m) (w : ℕ) (C : List (Ent G))
     (hC : ∀ c ∈ C, c.g ∈ lcs G w) :
     ∀ r < (layer p (lcs G (w + 1)) C).length,
       (ent (layer p (lcs G (w + 1)) C) r).g ^ p ∈
@@ -2217,31 +2220,31 @@ lemma layer_powrel (hp : p.Prime) (hG : Nat.card G = p ^ m) (w : ℕ) (C : List 
   | nil => intro r hr; simp at hr
   | cons c C ih =>
     intro r hr
-    have hC' : ∀ d ∈ C, d.g ∈ lcs G w := fun d hd => hC d (List.mem_cons_of_mem _ hd)
+    have hC' : ∀ d ∈ C, d.g ∈ lcs G w := fun d hd => hC d (𝒡 _ hd)
     haveI := normal_K w C hC'
     obtain ⟨-, h2, -⟩ := clen_spec hp hG (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g
     rw [layer_cons] at hr ⊢
     set n := clen p (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g with hn
     have hlen : (chainE p n c).length = n := length_chainE p n c
-    rw [List.length_append, hlen] at hr
+    rw [𝒩, hlen] at hr
     have hdrop : cl (((chainE p n c ++ layer p (lcs G (w + 1)) C).map Ent.g).drop (r + 1)) =
         cl (((chainE p n c).map Ent.g).drop (r + 1)) ⊔
           cl (((layer p (lcs G (w + 1)) C).map Ent.g).drop (r + 1 - n)) := by
-      rw [List.map_append, List.drop_append, cl_append, List.length_map, hlen]
+      rw [𝒢, 𝔯, cl_append, 𝒣, hlen]
     rw [hdrop]
     by_cases hrn : r < n
     · rw [ent_append_left (chainE p n c) _ (by rw [hlen]; exact hrn), g_ent_chainE p n c hrn,
         ← pow_mul, ← pow_succ]
-      rcases Nat.lt_or_ge (r + 1) n with hr1 | hr1
+      rcases 𝓅 (r + 1) n with hr1 | hr1
       · refine Subgroup.mem_sup_left (Subgroup.mem_sup_left (mem_cl_of_mem ?_))
         have hl : r + 1 < ((chainE p n c).map Ent.g).length := by
-          rw [List.length_map, hlen]; exact hr1
+          rw [𝒣, hlen]; exact hr1
         have hm := getElem_mem_drop ((chainE p n c).map Ent.g) (le_refl (r + 1)) hl
-        rw [List.getElem_map, ← ent_eq (chainE p n c) (by rw [hlen]; exact hr1),
+        rw [𝓷, ← ent_eq (chainE p n c) (by rw [hlen]; exact hr1),
           g_ent_chainE p n c hr1] at hm
         exact hm
       · have hrn1 : r + 1 = n := by omega
-        rw [hrn1, Nat.sub_self, List.drop_zero]
+        rw [hrn1, 𝔄, 𝓨]
         have h' : c.g ^ p ^ n ∈ cl ((layer p (lcs G (w + 1)) C).map Ent.g) ⊔ lcs G (w + 1) := by
           rw [layer_sup hp hG w C hC']
           exact h2
@@ -2254,49 +2257,47 @@ lemma layer_powrel (hp : p.Prime) (hG : Nat.card G = p ^ m) (w : ℕ) (C : List 
       exact mem_sup_mid h'
 
 /-- Y5 (head form): a candidate outside the closure of the later ones keeps its head. -/
-lemma layer_mem_head (hp : p.Prime) (hG : Nat.card G = p ^ m) (w : ℕ) (A C : List (Ent G))
+lemma layer_mem_head (hp : p.Prime) (hG : 𝒝 G = p ^ m) (w : ℕ) (A C : List (Ent G))
     (c : Ent G) (hC : ∀ x ∈ A ++ c :: C, x.g ∈ lcs G w)
     (hc : c.g ∉ cl (C.map Ent.g) ⊔ lcs G (w + 1)) :
     c ∈ layer p (lcs G (w + 1)) (A ++ c :: C) := by
   obtain ⟨P, hP⟩ := layer_append p (lcs G (w + 1)) A (c :: C)
   rw [hP, layer_cons]
   have hC' : ∀ x ∈ C, x.g ∈ lcs G w := fun x hx =>
-    hC x (List.mem_append_right _ (List.mem_cons_of_mem _ hx))
+    hC x (𝒬 _ (𝒡 _ hx))
   haveI := normal_K w C hC'
   obtain ⟨-, -, h3⟩ := clen_spec hp hG (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g
-  have hpos : 0 < clen p (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g :=
-    Nat.pos_of_ne_zero fun h => hc (h3 h)
-  exact List.mem_append_right _ (List.mem_append_left _ (head_mem_chainE p hpos c))
+  have hpos : 0 < clen p (cl (C.map Ent.g) ⊔ lcs G (w + 1)) c.g := 𝓘 fun h => hc (h3 h)
+  exact 𝒬 _ (𝓬 _ (head_mem_chainE p hpos c))
 
 /-- Y5 (block form): if a block enlarges the closure, one of its heads survives. -/
-lemma layer_head_of_ne (hp : p.Prime) (hG : Nat.card G = p ^ m) (w : ℕ) (B C : List (Ent G))
+lemma layer_head_of_ne (hp : p.Prime) (hG : 𝒝 G = p ^ m) (w : ℕ) (B C : List (Ent G))
     (hC : ∀ x ∈ B ++ C, x.g ∈ lcs G w)
     (hne : cl ((B ++ C).map Ent.g) ⊔ lcs G (w + 1) ≠ cl (C.map Ent.g) ⊔ lcs G (w + 1)) :
     ∃ c ∈ B, c ∈ layer p (lcs G (w + 1)) (B ++ C) := by
   induction B with
   | nil => exact (hne rfl).elim
   | cons b B ih =>
-    have hC' : ∀ x ∈ B ++ C, x.g ∈ lcs G w := fun x hx => hC x (List.mem_cons_of_mem _ hx)
+    have hC' : ∀ x ∈ B ++ C, x.g ∈ lcs G w := fun x hx => hC x (𝒡 _ hx)
     haveI := normal_K w (B ++ C) hC'
     obtain ⟨-, -, h3⟩ := clen_spec hp hG (cl ((B ++ C).map Ent.g) ⊔ lcs G (w + 1)) b.g
-    rw [List.cons_append, layer_cons]
+    rw [𝓢, layer_cons]
     by_cases h0 : clen p (cl ((B ++ C).map Ent.g) ⊔ lcs G (w + 1)) b.g = 0
     · have e : cl ((b :: B ++ C).map Ent.g) ⊔ lcs G (w + 1) =
           cl ((B ++ C).map Ent.g) ⊔ lcs G (w + 1) := by
-        rw [List.cons_append, List.map_cons, cl_cons, sup_assoc]
+        rw [𝓢, 𝓔, cl_cons, sup_assoc]
         exact sup_eq_right.mpr (Subgroup.zpowers_le.mpr (h3 h0))
       obtain ⟨c, hcB, hcl⟩ := ih hC' fun h => hne (e.trans h)
-      exact ⟨c, List.mem_cons_of_mem _ hcB, List.mem_append_right _ hcl⟩
-    · exact ⟨b, List.mem_cons_self,
-        List.mem_append_left _ (head_mem_chainE p (Nat.pos_of_ne_zero h0) b)⟩
+      exact ⟨c, 𝒡 _ hcB, 𝒬 _ hcl⟩
+    · exact ⟨b, 𝓖, 𝓬 _ (head_mem_chainE p (𝓘 h0) b)⟩
 
 /-- Lemma K: a group of order `p ^ m` has `lcs G m = ⊥`. -/
-lemma lcs_eq_bot_of_card (hp : p.Prime) (hG : Nat.card G = p ^ m) : lcs G m = ⊥ := by
+lemma lcs_eq_bot_of_card (hp : p.Prime) (hG : 𝒝 G = p ^ m) : lcs G m = ⊥ := by
   haveI := Fact.mk hp
-  have hnil : Group.IsNilpotent G := (IsPGroup.of_card hG).isNilpotent
+  have hnil : 𝒼 G := (IsPGroup.of_card hG).isNilpotent
   obtain ⟨N, hN⟩ := Subgroup.nilpotent_iff_lowerCentralSeries.mp hnil
   have hN' : lcs G N = ⊥ := hN
-  have key : ∀ w, lcs G w = ⊥ ∨ Nat.card (lcs G w) * p ^ w ≤ p ^ m := by
+  have key : ∀ w, lcs G w = ⊥ ∨ 𝒝 (lcs G w) * p ^ w ≤ p ^ m := by
     intro w
     induction w with
     | zero =>
@@ -2307,7 +2308,7 @@ lemma lcs_eq_bot_of_card (hp : p.Prime) (hG : Nat.card G = p ^ m) : lcs G m = �
       · exact Or.inl hb
       · right
         rcases ih with ih | ih
-        · have h := lcs_antitone (D := G) (Nat.le_succ w)
+        · have h := lcs_antitone (D := G) (𝒻 w)
           rw [ih] at h
           exact absurd (le_bot_iff.mp h) hb
         · have hlt : lcs G (w + 1) ≠ lcs G w := by
@@ -2325,25 +2326,25 @@ lemma lcs_eq_bot_of_card (hp : p.Prime) (hG : Nat.card G = p ^ m) : lcs G m = �
           have hdvd : (lcs G (w + 1)).relIndex (lcs G w) ∣ p ^ m := by
             rw [← hG]
             exact (Subgroup.relIndex_dvd_card _ _).trans (Subgroup.card_subgroup_dvd_card _)
-          obtain ⟨a, -, ha⟩ := (Nat.dvd_prime_pow hp).mp hdvd
+          obtain ⟨a, -, ha⟩ := (𝓵 hp).mp hdvd
           have ha1 : a ≠ 0 := by
             intro h0
             rw [h0, pow_zero, Subgroup.relIndex_eq_one] at ha
-            exact hlt (le_antisymm (lcs_antitone (Nat.le_succ w)) ha)
+            exact hlt (le_antisymm (lcs_antitone (𝒻 w)) ha)
           have hmul := Subgroup.relIndex_mul_relIndex ⊥ (lcs G (w + 1)) (lcs G w) bot_le
-            (lcs_antitone (Nat.le_succ w))
+            (lcs_antitone (𝒻 w))
           rw [Subgroup.relIndex_bot_left, Subgroup.relIndex_bot_left, ha] at hmul
-          calc Nat.card (lcs G (w + 1)) * p ^ (w + 1)
-              = Nat.card (lcs G (w + 1)) * p * p ^ w := by ring
-            _ ≤ Nat.card (lcs G (w + 1)) * p ^ a * p ^ w := by
+          calc 𝒝 (lcs G (w + 1)) * p ^ (w + 1)
+              = 𝒝 (lcs G (w + 1)) * p * p ^ w := by ring
+            _ ≤ 𝒝 (lcs G (w + 1)) * p ^ a * p ^ w := by
               gcongr
               exact Nat.le_self_pow ha1 p
-            _ = Nat.card (lcs G w) * p ^ w := by rw [hmul]
+            _ = 𝒝 (lcs G w) * p ^ w := by rw [hmul]
             _ ≤ p ^ m := ih
   rcases key m with h | h
   · exact h
   · have hpos : 0 < p ^ m := pow_pos hp.pos m
-    have h1 : Nat.card (lcs G m) ≤ 1 :=
+    have h1 : 𝒝 (lcs G m) ≤ 1 :=
       Nat.le_of_mul_le_mul_right (by rw [one_mul]; exact h) hpos
     exact Subgroup.eq_bot_of_card_le _ h1
 
@@ -2354,9 +2355,9 @@ end Greedy
 section ShapeCut
 
 lemma Shape.start_le {m : ℕ} (s : Shape m) (w : ℕ) : s.start w ≤ m := by
-  have h := Nat.card_le_card_of_injective (Subtype.val : {i : Fin m // s.lv i < w} → Fin m)
+  have h := 𝒤 (Subtype.val : {i : Fin m // s.lv i < w} → Fin m)
     Subtype.val_injective
-  rw [Nat.card_fin] at h
+  rw [𝒳] at h
   exact h
 
 /-- For a monotone shape, the positions of level `< w` are exactly those below `start w`. -/
@@ -2371,19 +2372,19 @@ lemma Shape.lt_start_iff {m : ℕ} (s : Shape m) (hmono : ∀ i j : Fin m, i ≤
       have h1 := hmono i j.1 (Fin.le_def.mpr (by omega))
       have h2 := j.2
       omega
-    have hle := Nat.card_le_card_of_injective
+    have hle := 𝒤
       (fun j : {j : Fin m // s.lv j < w} => (⟨j.1.val, hlt j⟩ : Fin i.val))
       (fun a b hab => Subtype.ext (Fin.ext (by simpa using hab)))
-    rw [Nat.card_fin] at hle
+    rw [𝒳] at hle
     have h' : s.start w ≤ i.val := hle
     omega
   · intro hi
-    have hle := Nat.card_le_card_of_injective
+    have hle := 𝒤
       (fun j : Fin (i.val + 1) => (⟨⟨j.val, by have := j.isLt; have := i.isLt; omega⟩,
         lt_of_le_of_lt (hmono _ i (Fin.le_def.mpr (by have := j.isLt; show j.val ≤ i.val; omega)))
           hi⟩ : {j : Fin m // s.lv j < w}))
       (fun a b hab => Fin.ext (by simpa using hab))
-    rw [Nat.card_fin] at hle
+    rw [𝒳] at hle
     have h' : i.val + 1 ≤ s.start w := hle
     omega
 
@@ -2438,64 +2439,64 @@ lemma relLhs_pos {m : ℕ} (p : ℕ) (X : Fin m → G) (κ : Fin 4) (hκ : κ.va
 /-- The code whose exponents are the chosen normal forms. -/
 noncomputable def codeOf {p m : ℕ} (hp : 0 < p) (X : Fin m → G) (s : Shape m) (hs : s.Valid) :
     Code p m :=
-  ⟨⟨s, hs⟩, fun q => ⟨nfE p ((List.ofFn X).drop (relOff s q.1.1 q.1.2.1))
+  ⟨⟨s, hs⟩, fun q => ⟨nfE p ((𝒜 X).drop (relOff s q.1.1 q.1.2.1))
     (relLhs p X q.1.1 q.1.2.1 q.1.2.2.1) (q.1.2.2.2.val - relOff s q.1.1 q.1.2.1),
     nfE_lt hp _ _ _⟩⟩
 
 lemma codeOf_ex {p m : ℕ} (hp : 0 < p) (X : Fin m → G) (s : Shape m) (hs : s.Valid)
     (κ : Fin 4) (i k : Fin m) (j : ℕ) (hj : j < m) (hq : s.IdxP (κ, i, k, ⟨j, hj⟩)) :
     (codeOf hp X s hs).ex κ i k j =
-      nfE p ((List.ofFn X).drop (relOff s κ i)) (relLhs p X κ i k) (j - relOff s κ i) := by
+      nfE p ((𝒜 X).drop (relOff s κ i)) (relLhs p X κ i k) (j - relOff s κ i) := by
   have h : ∃ hj : j < m, (codeOf hp X s hs).1.1.IdxP (κ, i, k, ⟨j, hj⟩) := ⟨hj, hq⟩
   unfold Code.ex
   exact dif_pos h
 
 /-- A tuple with a valid shape whose levels are compatible with the lower central series
 realises a code; the exponents are read off from `nf_surj`. -/
-theorem realizes_of_layout {p m : ℕ} (hp : 0 < p) (hG : Nat.card G = p ^ m) (X : Fin m → G)
+theorem realizes_of_layout {p m : ℕ} (hp : 0 < p) (hG : 𝒝 G = p ^ m) (X : Fin m → G)
     (s : Shape m) (hs : s.Valid)
     (hpowdef : ∀ i, s.df i = some none → ∀ h : 0 < i.val,
-      X i = X ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ ^ p)
+      X i = X ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩ ^ p)
     (hcommdef : ∀ i a b, s.df i = some (some (a, b)) → X i = ⁅X a, X b⁆)
     (hmem : ∀ i, X i ∈ lcs G (s.lv i))
-    (hspan : ∀ w, lcs G w ≤ cl ((List.ofFn X).drop (s.start w)))
-    (hpow : ∀ i : Fin m, X i ^ p ∈ cl ((List.ofFn X).drop (i.val + 1))) :
+    (hspan : ∀ w, lcs G w ≤ cl ((𝒜 X).drop (s.start w)))
+    (hpow : ∀ i : Fin m, X i ^ p ∈ cl ((𝒜 X).drop (i.val + 1))) :
     ∃ c : Code p m, Realizes X c := by
   have hcut := Shape.lt_start_iff s hs.mono
-  have h2 : ∀ i (hi : i < (List.ofFn X).length),
-      (List.ofFn X)[i] ^ p ∈ cl ((List.ofFn X).drop (i + 1)) := by
+  have h2 : ∀ i (hi : i < (𝒜 X).length),
+      (𝒜 X)[i] ^ p ∈ cl ((𝒜 X).drop (i + 1)) := by
     intro i hi
-    rw [List.getElem_ofFn]
+    rw [𝒦]
     exact hpow ⟨i, by simpa using hi⟩
-  have h3 : ∀ (g : G) j (hj : j < (List.ofFn X).length),
-      g * (List.ofFn X)[j] * g⁻¹ * ((List.ofFn X)[j])⁻¹ ∈ cl ((List.ofFn X).drop (j + 1)) := by
+  have h3 : ∀ (g : G) j (hj : j < (𝒜 X).length),
+      g * (𝒜 X)[j] * g⁻¹ * ((𝒜 X)[j])⁻¹ ∈ cl ((𝒜 X).drop (j + 1)) := by
     intro g j hj
     have hjm : j < m := by simpa using hj
-    rw [List.getElem_ofFn]
+    rw [𝒦]
     have hc : ⁅g, X ⟨j, hjm⟩⁆ ∈ lcs G (s.lv ⟨j, hjm⟩ + 1) := commElem_mem_lcs_succ' g (hmem _)
     rw [commutatorElement_def] at hc
     have hle : j + 1 ≤ s.start (s.lv ⟨j, hjm⟩ + 1) :=
       (hcut _ ⟨j, hjm⟩).mpr (Nat.lt_succ_self _)
     exact cl_drop_mono _ hle (hspan _ hc)
-  have key : ∀ o, ∀ x ∈ cl ((List.ofFn X).drop o),
-      ∃ e : ℕ → ℕ, (∀ k, e k < p) ∧ x = nf ((List.ofFn X).drop o) e := by
+  have key : ∀ o, ∀ x ∈ cl ((𝒜 X).drop o),
+      ∃ e : ℕ → ℕ, (∀ k, e k < p) ∧ x = nf ((𝒜 X).drop o) e := by
     intro o
-    obtain ⟨hA, hB⟩ := suffix_hyps p (List.ofFn X) h2 h3 o
+    obtain ⟨hA, hB⟩ := suffix_hyps p (𝒜 X) h2 h3 o
     exact nf_surj p hp _ hA hB
   have hlvj : ∀ (w j : ℕ) (hj : s.start w + j < m), w ≤ s.lv ⟨s.start w + j, hj⟩ := by
     intro w j hj
     by_contra hcon
     have h' : s.start w + j < s.start w := (hcut w ⟨s.start w + j, hj⟩).mpr (by omega)
     omega
-  have hdl : ∀ o j, j < ((List.ofFn X).drop o).length → o + j < m := by
+  have hdl : ∀ o j, j < ((𝒜 X).drop o).length → o + j < m := by
     intro o j hj
     simp at hj
     omega
   refine ⟨codeOf hp X s hs, hG, ?_, hpowdef, hcommdef, ?_, ?_, ?_, ?_⟩
   · have h0 : s.start 0 = 0 :=
-      Nat.card_eq_zero.mpr (Or.inl ⟨fun x => absurd x.2 (Nat.not_lt_zero _)⟩)
+      Nat.card_eq_zero.mpr (Or.inl ⟨fun x => absurd x.2 (𝓼 _)⟩)
     have h := hspan 0
-    rw [h0, List.drop_zero, lcs_zero, top_le_iff] at h
+    rw [h0, 𝓨, lcs_zero, top_le_iff] at h
     rw [← h, cl_def]
     congr 1
     ext x
@@ -2506,7 +2507,7 @@ theorem realizes_of_layout {p m : ℕ} (hp : 0 < p) (hG : Nat.card G = p ^ m) (X
     have hj' : i.val + 1 + j < m := hdl _ j hj
     refine Eq.trans ?_ (codeOf_ex hp X s hs 0 i i _ hj'
       (Or.inl ⟨rfl, rfl, by show i.val < i.val + 1 + j; omega⟩)).symm
-    rw [relOff_zero, relLhs_zero, Nat.add_sub_cancel_left]
+    rw [relOff_zero, relLhs_zero, 𝒨]
   · intro i k hi hk hik
     change s.lv i = 0 at hi
     have hc : ⁅X i, X k⁆ ∈ lcs G 1 := by
@@ -2517,7 +2518,7 @@ theorem realizes_of_layout {p m : ℕ} (hp : 0 < p) (hG : Nat.card G = p ^ m) (X
     have hj' : s.start 1 + j < m := hdl _ j hj
     refine Eq.trans ?_ (codeOf_ex hp X s hs 1 i k _ hj'
       (Or.inr (Or.inl ⟨rfl, hi, hk, hik, hlvj 1 j hj'⟩))).symm
-    rw [relOff_one, relLhs_pos p X 1 (by decide), Nat.add_sub_cancel_left]
+    rw [relOff_one, relLhs_pos p X 1 (by decide), 𝒨]
   · intro i k κ hi hk hκ
     change s.lv i = 1 at hi
     have hc : ⁅X i, X k⁆ ∈ lcs G 2 := by
@@ -2528,7 +2529,7 @@ theorem realizes_of_layout {p m : ℕ} (hp : 0 < p) (hG : Nat.card G = p ^ m) (X
     have hj' : s.start 2 + j < m := hdl _ j hj
     refine Eq.trans ?_ (codeOf_ex hp X s hs 2 i k _ hj'
       (Or.inr (Or.inr (Or.inl ⟨rfl, hi, ⟨κ, hk, hκ⟩, hlvj 2 j hj'⟩)))).symm
-    rw [relOff_two, relLhs_pos p X 2 (by decide), Nat.add_sub_cancel_left]
+    rw [relOff_two, relLhs_pos p X 2 (by decide), 𝒨]
   · intro i k hi hk
     change 2 ≤ s.lv i at hi
     have hc : ⁅X i, X k⁆ ∈ lcs G (s.lv i + 1) := commElem_mem_lcs_succ (hmem i) (X k)
@@ -2537,7 +2538,7 @@ theorem realizes_of_layout {p m : ℕ} (hp : 0 < p) (hG : Nat.card G = p ^ m) (X
     have hj' : s.start (s.lv i + 1) + j < m := hdl _ j hj
     refine Eq.trans ?_ (codeOf_ex hp X s hs 3 i k _ hj'
       (Or.inr (Or.inr (Or.inr ⟨rfl, hi, hk, hlvj _ j hj'⟩)))).symm
-    rw [relOff_three, relLhs_pos p X 3 (by decide), Nat.add_sub_cancel_left]
+    rw [relOff_three, relLhs_pos p X 3 (by decide), 𝒨]
 
 end Layout
 
@@ -2573,7 +2574,7 @@ structure LGood (p t : ℕ) (pos : ℕ → ℕ) (L : List (Ent G)) : Prop where
 inactive for good lists of length `m`). -/
 def shapeOf (m : ℕ) (pos : ℕ → ℕ) (L : List (Ent G)) : Shape m :=
   (fun i => ⟨min (ent L i.val).lv m, by omega⟩,
-   fun i => (ent L i.val).df.map (Option.map fun ab =>
+   fun i => (ent L i.val).df.map (𝓥 fun ab =>
      (⟨min ab.1 (m - 1), by have := i.isLt; omega⟩, ⟨min ab.2 (m - 1), by have := i.isLt; omega⟩)),
    fun i => (ent L i.val).ci.bind fun κ =>
      if pos κ = i.val then some ⟨min κ (m - 1), by have := i.isLt; omega⟩ else none,
@@ -2585,7 +2586,7 @@ def Xof (m : ℕ) (L : List (Ent G)) : Fin m → G := fun i => (ent L i.val).g
 variable {p t m : ℕ} {pos : ℕ → ℕ} {L : List (Ent G)}
 
 lemma LGood.t_le (hL : LGood p t pos L) : t ≤ L.length := by
-  have h := Nat.card_le_card_of_injective
+  have h := 𝒤
     (fun κ : Fin t => (⟨pos κ.val, (hL.core κ.val κ.isLt).1⟩ : Fin L.length)) (by
       intro a b hab
       have h1 := (hL.core a.val a.isLt).2
@@ -2593,15 +2594,15 @@ lemma LGood.t_le (hL : LGood p t pos L) : t ≤ L.length := by
       have hab' : pos a.val = pos b.val := by simpa using hab
       rw [hab'] at h1
       rw [h1] at h2
-      exact Fin.ext (Option.some.inj h2))
-  rw [Nat.card_fin, Nat.card_fin] at h
+      exact Fin.ext (𝓪 h2))
+  rw [𝒳, 𝒳] at h
   exact h
 
-lemma ofFn_Xof (hlen : L.length = m) : List.ofFn (Xof m L) = L.map Ent.g := by
-  apply List.ext_getElem
+lemma ofFn_Xof (hlen : L.length = m) : 𝒜 (Xof m L) = L.map Ent.g := by
+  apply 𝔨
   · simp [hlen]
   · intro i h1 h2
-    simp only [List.getElem_ofFn, List.getElem_map, Xof]
+    simp only [𝒦, 𝓷, Xof]
     rw [ent_eq L (by simpa using h2)]
 
 lemma shapeOf_lv (hL : LGood p t pos L) (hlen : L.length = m) (i : Fin m) :
@@ -2612,16 +2613,16 @@ lemma shapeOf_lv (hL : LGood p t pos L) (hlen : L.length = m) (i : Fin m) :
 
 lemma shapeOf_df_none (i : Fin m) :
     (shapeOf m pos L).df i = none ↔ (ent L i.val).df = none := by
-  show Option.map _ _ = none ↔ _
-  exact Option.map_eq_none_iff
+  show 𝓥 _ _ = none ↔ _
+  exact 𝓩
 
 lemma shapeOf_df_pow (i : Fin m) :
     (shapeOf m pos L).df i = some none ↔ (ent L i.val).df = some none := by
-  show Option.map _ _ = some none ↔ _
-  rw [Option.map_eq_some_iff]
+  show 𝓥 _ _ = some none ↔ _
+  rw [𝓋]
   constructor
   · rintro ⟨a, ha, h⟩
-    rw [ha, Option.map_eq_none_iff.mp h]
+    rw [ha, 𝓩.mp h]
   · intro h
     exact ⟨none, h, rfl⟩
 
@@ -2630,16 +2631,16 @@ lemma shapeOf_df_comm (hL : LGood p t pos L) (hlen : L.length = m) (i a b : Fin 
     (ent L i.val).df = some (some (a.val, b.val)) := by
   have hi : i.val < L.length := by omega
   have him := i.isLt
-  change Option.map _ (ent L i.val).df = _ at h
-  rw [Option.map_eq_some_iff] at h
+  change 𝓥 _ (ent L i.val).df = _ at h
+  rw [𝓋] at h
   obtain ⟨x, hx, h⟩ := h
-  rw [Option.map_eq_some_iff] at h
+  rw [𝓋] at h
   obtain ⟨⟨a', b'⟩, rfl, h⟩ := h
   obtain ⟨ha, hb, -⟩ := hL.comm i.val hi a' b' hx
   simp only [Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
   rw [hx]
-  simp only [Fin.val_mk, Option.some.injEq, Prod.mk.injEq]
+  simp only [Fin.val_mk, 𝒴, Prod.mk.injEq]
   constructor <;> omega
 
 lemma shapeOf_st (hL : LGood p t pos L) (hlen : L.length = m) (i : Fin m)
@@ -2655,7 +2656,7 @@ lemma shapeOf_cidx_pos (hL : LGood p t pos L) (hlen : L.length = m) {κ : ℕ} (
   have hci : (ent L i.val).ci = some κ := by rw [hi]; exact (hL.core κ hκ).2
   have htl := hL.t_le
   show (ent L i.val).ci.bind _ = _
-  rw [hci, Option.bind_some, if_pos hi.symm]
+  rw [hci, 𝔋, if_pos hi.symm]
   congr 1
   apply Fin.ext
   show min κ (m - 1) = κ
@@ -2665,12 +2666,12 @@ lemma shapeOf_cidx_some (hL : LGood p t pos L) (hlen : L.length = m) {i k : Fin 
     (h : (shapeOf m pos L).cidx i = some k) : (ent L i.val).ci = some k.val ∧ pos k.val = i.val := by
   have hi : i.val < L.length := by omega
   change (ent L i.val).ci.bind _ = _ at h
-  rw [Option.bind_eq_some_iff] at h
+  rw [𝔌] at h
   obtain ⟨κ, hκ, h2⟩ := h
   have hκt := (hL.ci i.val hi κ hκ).1
   have htl := hL.t_le
   by_cases hp : pos κ = i.val
-  · rw [if_pos hp, Option.some.injEq] at h2
+  · rw [if_pos hp, 𝒴] at h2
     have hk : k.val = κ := by
       rw [← h2]
       show min κ (m - 1) = κ
@@ -2686,8 +2687,8 @@ lemma shapeOf_ncore (hL : LGood p t pos L) (hlen : L.length = m) : (shapeOf m po
     omega
   let f : Fin t → {i : Fin m // ((shapeOf m pos L).cidx i).isSome} := fun κ =>
     ⟨⟨pos κ.val, hpos κ⟩,
-      Option.isSome_iff_exists.mpr ⟨_, shapeOf_cidx_pos hL hlen κ.isLt ⟨pos κ.val, hpos κ⟩ rfl⟩⟩
-  have hf : Function.Bijective f := by
+      𝒧.mpr ⟨_, shapeOf_cidx_pos hL hlen κ.isLt ⟨pos κ.val, hpos κ⟩ rfl⟩⟩
+  have hf : 𝓐 f := by
     constructor
     · intro a b hab
       have h1 := (hL.core a.val a.isLt).2
@@ -2695,14 +2696,14 @@ lemma shapeOf_ncore (hL : LGood p t pos L) (hlen : L.length = m) : (shapeOf m po
       have hab' : pos a.val = pos b.val := congrArg (fun x => x.1.val) hab
       rw [hab'] at h1
       rw [h1] at h2
-      exact Fin.ext (Option.some.inj h2)
+      exact Fin.ext (𝓪 h2)
     · rintro ⟨i, hi⟩
-      obtain ⟨k, hk⟩ := Option.isSome_iff_exists.mp hi
+      obtain ⟨k, hk⟩ := 𝒧.mp hi
       obtain ⟨hci, hpk⟩ := shapeOf_cidx_some hL hlen hk
       have hkt := (hL.ci i.val (by omega) k.val hci).1
       exact ⟨⟨k.val, hkt⟩, Subtype.ext (Fin.ext hpk)⟩
   unfold Shape.ncore
-  rw [← Nat.card_eq_of_bijective f hf, Nat.card_fin]
+  rw [← Nat.card_eq_of_bijective f hf, 𝒳]
 
 /-- V1 to V6 for the shape of a good list. -/
 lemma shapeOf_valid (hL : LGood p t pos L) (hlen : L.length = m) : (shapeOf m pos L).Valid := by
@@ -2727,7 +2728,7 @@ lemma shapeOf_valid (hL : LGood p t pos L) (hlen : L.length = m) : (shapeOf m po
     have hdf := shapeOf_df_comm hL hlen i a b h
     obtain ⟨ha, hb, ⟨κ, hκ, hbκ⟩, hlva, h1, -⟩ := hL.comm i.val (by omega) a.val b.val hdf
     refine ⟨ha, hb, ?_, ?_, fun hl => ?_⟩
-    · exact Option.isSome_iff_exists.mpr ⟨_, shapeOf_cidx_pos hL hlen hκ b hbκ⟩
+    · exact 𝒧.mpr ⟨_, shapeOf_cidx_pos hL hlen hκ b hbκ⟩
     · rw [hlv, hlv]
       exact hlva
     · rw [hlv] at hl
@@ -2762,7 +2763,7 @@ lemma shapeOf_valid (hL : LGood p t pos L) (hlen : L.length = m) : (shapeOf m po
 
 lemma Xof_pow (hL : LGood p t pos L) (hlen : L.length = m) :
     ∀ i, (shapeOf m pos L).df i = some none → ∀ h : 0 < i.val,
-      Xof m L i = Xof m L ⟨i.val - 1, lt_of_le_of_lt (Nat.sub_le _ _) i.isLt⟩ ^ p := by
+      Xof m L i = Xof m L ⟨i.val - 1, lt_of_le_of_lt (𝒸 _ _) i.isLt⟩ ^ p := by
   intro i h _
   exact (hL.pow i.val (by omega) ((shapeOf_df_pow i).mp h)).2.2.2
 
@@ -2778,7 +2779,7 @@ lemma Xof_mem (hL : LGood p t pos L) (hlen : L.length = m) :
   exact hL.mem i.val (by omega)
 
 lemma Xof_span (hL : LGood p t pos L) (hlen : L.length = m) :
-    ∀ w, lcs G w ≤ cl ((List.ofFn (Xof m L)).drop ((shapeOf m pos L).start w)) := by
+    ∀ w, lcs G w ≤ cl ((𝒜 (Xof m L)).drop ((shapeOf m pos L).start w)) := by
   intro w
   rw [ofFn_Xof hlen]
   refine hL.span w _ (by rw [hlen]; exact Shape.start_le _ w) fun i hi => ?_
@@ -2787,13 +2788,13 @@ lemma Xof_span (hL : LGood p t pos L) (hlen : L.length = m) :
   exact h
 
 lemma Xof_powrel (hL : LGood p t pos L) (hlen : L.length = m) :
-    ∀ i : Fin m, Xof m L i ^ p ∈ cl ((List.ofFn (Xof m L)).drop (i.val + 1)) := by
+    ∀ i : Fin m, Xof m L i ^ p ∈ cl ((𝒜 (Xof m L)).drop (i.val + 1)) := by
   intro i
   rw [ofFn_Xof hlen]
   exact hL.powrel i.val (by omega)
 
 /-- A good list of length `m` in a group of order `p ^ m` yields a realised code. -/
-theorem realizes_of_good (hp : 0 < p) (hG : Nat.card G = p ^ m) (hL : LGood p t pos L)
+theorem realizes_of_good (hp : 0 < p) (hG : 𝒝 G = p ^ m) (hL : LGood p t pos L)
     (hlen : L.length = m) : ∃ (X : Fin m → G) (c : Code p m), Realizes X c := by
   obtain ⟨c, hc⟩ := realizes_of_layout hp hG (Xof m L) (shapeOf m pos L) (shapeOf_valid hL hlen)
     (Xof_pow hL hlen) (Xof_comm hL hlen) (Xof_mem hL hlen) (Xof_span hL hlen) (Xof_powrel hL hlen)
@@ -2819,7 +2820,7 @@ def coreE (d : Dat G) (κ : ℕ) : Ent G := ⟨d.u κ, 0, none, some κ, 0⟩
 
 /-- Layer-0 candidates: all elements (free), then the core `u (t - 1), ..., u 0`. -/
 def cand0 (d : Dat G) : List (Ent G) :=
-  d.en.map (fun x => (⟨x, 0, none, none, 0⟩ : Ent G)) ++ (List.range d.t).reverse.map d.coreE
+  d.en.map (fun x => (⟨x, 0, none, none, 0⟩ : Ent G)) ++ (𝒞 d.t).reverse.map d.coreE
 
 /-- Layer 0. -/
 noncomputable def Y0 (d : Dat G) : List (Ent G) := layer d.p (lcs G 1) d.cand0
@@ -2829,17 +2830,17 @@ noncomputable def pos (d : Dat G) (κ : ℕ) : ℕ := d.Y0.findIdx fun e => deci
 
 /-- Block `β` of layer-1 candidates: `⁅u a, u β⁆` for `a < β`, with step `β`. -/
 noncomputable def block (d : Dat G) (β : ℕ) : List (Ent G) :=
-  (List.range β).map fun a =>
+  (𝒞 β).map fun a =>
     (⟨⁅d.u a, d.u β⁆, 1, some (some (d.pos a, d.pos β)), none, β⟩ : Ent G)
 
 /-- Layer-1 candidates: blocks `t - 1, ..., 0` (block `0` is empty). -/
-noncomputable def cand1 (d : Dat G) : List (Ent G) := (List.range d.t).reverse.flatMap d.block
+noncomputable def cand1 (d : Dat G) : List (Ent G) := (𝒞 d.t).reverse.flatMap d.block
 
 /-- Candidates of level `w ≥ 2`: `⁅y, u b⁆` for the entries `y` of the previous layer, which
 starts at position `o`. -/
 noncomputable def commC (d : Dat G) (w : ℕ) : ℕ → List (Ent G) → List (Ent G)
   | _, [] => []
-  | o, y :: Y => (List.range d.t).map (fun b =>
+  | o, y :: Y => (𝒞 d.t).map (fun b =>
       (⟨⁅y.g, d.u b⁆, w, some (some (o, d.pos b)), none, 0⟩ : Ent G)) ++ commC d w (o + 1) Y
 
 /-- Layer `w` together with its starting position. -/
@@ -2880,12 +2881,12 @@ lemma full_length (d : Dat G) (n : ℕ) : (d.full n).length = d.off n := by
   | zero => rfl
   | succ n ih =>
     show (d.full n ++ d.Y n).length = d.off (n + 1)
-    rw [List.length_append, ih, off_succ]
+    rw [𝒩, ih, off_succ]
 
 /-- Hypotheses on the data. -/
 structure Hyp (d : Dat G) (m : ℕ) : Prop where
   prime : d.p.Prime
-  card : Nat.card G = d.p ^ m
+  card : 𝒝 G = d.p ^ m
   t_ne : d.t ≠ 1
   strict : StrictChain d.u d.t
   top : lcs G 1 ≤ Wk d.u d.t
@@ -2899,11 +2900,11 @@ lemma mem_commC (d : Dat G) (w o : ℕ) (Y : List (Ent G)) (c : Ent G) :
   induction Y generalizing o with
   | nil => simp [commC]
   | cons y Y ih =>
-    simp only [commC, List.mem_append]
+    simp only [commC, 𝒷]
     rw [ih]
     constructor
     · rintro (h | ⟨r, hr, b, hb, rfl⟩)
-      · simp only [List.mem_map, List.mem_range] at h
+      · simp only [𝒠, 𝒰] at h
         obtain ⟨b, hb, rfl⟩ := h
         exact ⟨0, by simp, b, hb, rfl⟩
       · refine ⟨r + 1, by simp; omega, b, hb, ?_⟩
@@ -2912,7 +2913,7 @@ lemma mem_commC (d : Dat G) (w o : ℕ) (Y : List (Ent G)) (c : Ent G) :
     · rintro ⟨r, hr, b, hb, rfl⟩
       rcases r with _ | r
       · left
-        simp only [List.mem_map, List.mem_range]
+        simp only [𝒠, 𝒰]
         exact ⟨b, hb, rfl⟩
       · right
         refine ⟨r, by simpa using hr, b, hb, ?_⟩
@@ -2921,7 +2922,7 @@ lemma mem_commC (d : Dat G) (w o : ℕ) (Y : List (Ent G)) (c : Ent G) :
 
 lemma mem_cand1 (d : Dat G) (c : Ent G) : c ∈ d.cand1 ↔ ∃ a b, a < b ∧ b < d.t ∧
     c = ⟨⁅d.u a, d.u b⁆, 1, some (some (d.pos a, d.pos b)), none, b⟩ := by
-  simp only [cand1, block, List.mem_flatMap, List.mem_reverse, List.mem_range, List.mem_map]
+  simp only [cand1, block, 𝓶, 𝓡, 𝒰, 𝒠]
   constructor
   · rintro ⟨b, hb, a, ha, rfl⟩
     exact ⟨a, b, ha, hb, rfl⟩
@@ -2931,7 +2932,7 @@ lemma mem_cand1 (d : Dat G) (c : Ent G) : c ∈ d.cand1 ↔ ∃ a b, a < b ∧ b
 lemma cands_lv (d : Dat G) : ∀ w, ∀ c ∈ d.cands w, c.lv = w := by
   intro w c hc
   rcases w with _ | _ | w
-  · simp only [cands, cand0, List.mem_append, List.mem_map] at hc
+  · simp only [cands, cand0, 𝒷, 𝒠] at hc
     rcases hc with ⟨x, -, rfl⟩ | ⟨κ, -, rfl⟩ <;> rfl
   · obtain ⟨a, b, -, -, rfl⟩ := (d.mem_cand1 c).mp hc
     rfl
@@ -2941,7 +2942,7 @@ lemma cands_lv (d : Dat G) : ∀ w, ∀ c ∈ d.cands w, c.lv = w := by
 lemma cands_df (d : Dat G) : ∀ w, ∀ c ∈ d.cands w, c.df ≠ some none ∧ (c.df = none ↔ w = 0) := by
   intro w c hc
   rcases w with _ | _ | w
-  · simp only [cands, cand0, List.mem_append, List.mem_map] at hc
+  · simp only [cands, cand0, 𝒷, 𝒠] at hc
     rcases hc with ⟨x, -, rfl⟩ | ⟨κ, -, rfl⟩
     · exact ⟨by simp, by simp⟩
     · exact ⟨by simp [coreE], by simp [coreE]⟩
@@ -2954,11 +2955,10 @@ lemma cands_ci (d : Dat G) : ∀ w, ∀ c ∈ d.cands w, ∀ κ, c.ci = some κ 
     κ < d.t ∧ c.g = d.u κ ∧ c.df = none := by
   intro w c hc κ hκ
   rcases w with _ | _ | w
-  · simp only [cands, cand0, List.mem_append, List.mem_map, List.mem_reverse,
-      List.mem_range] at hc
+  · simp only [cands, cand0, 𝒷, 𝒠, 𝓡, 𝒰] at hc
     rcases hc with ⟨x, -, rfl⟩ | ⟨κ', hκ', rfl⟩
     · exact absurd hκ (by simp)
-    · simp only [coreE, Option.some.injEq] at hκ
+    · simp only [coreE, 𝒴] at hκ
       subst hκ
       exact ⟨hκ', rfl, rfl⟩
   · obtain ⟨a, b, -, -, rfl⟩ := (d.mem_cand1 c).mp hc
@@ -2972,12 +2972,12 @@ lemma cands_st (d : Dat G) : ∀ c ∈ d.cands 1, 1 ≤ c.st ∧ c.st < d.t := b
   exact ⟨by show 1 ≤ b; omega, hb⟩
 
 /-- Closure of the blocks `k - 1, ..., 0`: the commutators `⁅u a, u b⁆` with `a < b < k`. -/
-lemma cl_blocks (d : Dat G) (k : ℕ) : cl (((List.range k).reverse.flatMap d.block).map Ent.g) =
+lemma cl_blocks (d : Dat G) (k : ℕ) : cl (((𝒞 k).reverse.flatMap d.block).map Ent.g) =
     Subgroup.closure {x | ∃ a b, a < b ∧ b < k ∧ x = ⁅d.u a, d.u b⁆} := by
   rw [cl_def]
   congr 1
   ext x
-  simp only [Set.mem_setOf_eq, List.mem_map, List.mem_flatMap, List.mem_reverse, List.mem_range,
+  simp only [𝓹, 𝒠, 𝓶, 𝓡, 𝒰,
     block]
   constructor
   · rintro ⟨e, ⟨b, hb, a, ha, rfl⟩, rfl⟩
@@ -3016,7 +3016,7 @@ lemma Y_mem_of (d : Dat G) (w : ℕ) (h : ∀ c ∈ d.cands w, c.g ∈ lcs G w) 
 
 lemma cands_mem (d : Dat G) : ∀ w, ∀ c ∈ d.cands w, c.g ∈ lcs G w := by
   intro w
-  induction w using Nat.strong_induction_on with
+  induction w using 𝓍 with
   | _ w ih =>
     intro c hc
     rcases w with _ | _ | w
@@ -3031,20 +3031,20 @@ lemma Y_mem (d : Dat G) : ∀ w, ∀ e ∈ d.Y w, e.g ∈ lcs G w := fun w =>
   d.Y_mem_of w (d.cands_mem w)
 
 lemma off_mono (d : Dat G) {v w : ℕ} (h : v ≤ w) : d.off v ≤ d.off w := by
-  induction w, h using Nat.le_induction with
+  induction w, h using 𝓁 with
   | base => exact le_rfl
   | succ w _ ih =>
     rw [off_succ]
     omega
 
 lemma full_append (d : Dat G) {n n' : ℕ} (h : n ≤ n') : ∃ R, d.full n' = d.full n ++ R := by
-  induction n', h using Nat.le_induction with
-  | base => exact ⟨[], (List.append_nil _).symm⟩
+  induction n', h using 𝓁 with
+  | base => exact ⟨[], (𝔰 _).symm⟩
   | succ n' _ ih =>
     obtain ⟨R, hR⟩ := ih
     refine ⟨R ++ d.Y n', ?_⟩
     show d.full n' ++ d.Y n' = _
-    rw [hR, List.append_assoc]
+    rw [hR, 𝒾]
 
 lemma full_prefix (d : Dat G) {n n' : ℕ} (h : n ≤ n') {i : ℕ} (hi : i < d.off n) :
     ent (d.full n') i = ent (d.full n) i := by
@@ -3054,11 +3054,10 @@ lemma full_prefix (d : Dat G) {n n' : ℕ} (h : n ≤ n') {i : ℕ} (hi : i < d.
 lemma ent_full (d : Dat G) {n w r : ℕ} (hw : w < n) (hr : r < (d.Y w).length) :
     ent (d.full n) (d.off w + r) = ent (d.Y w) r := by
   have h1 : d.off w + r < d.off (w + 1) := by rw [off_succ]; omega
-  rw [d.full_prefix (Nat.succ_le_of_lt hw) h1]
+  rw [d.full_prefix (𝓜 hw) h1]
   show ent (d.full w ++ d.Y w) (d.off w + r) = _
   rw [ent_append_right (d.full w) (d.Y w) (i := d.off w + r) (by rw [full_length]; omega),
-    full_length,
-    Nat.add_sub_cancel_left]
+    full_length, 𝒨]
 
 lemma locate (d : Dat G) {n i : ℕ} (hi : i < (d.full n).length) :
     ∃ w < n, ∃ r < (d.Y w).length, i = d.off w + r := by
@@ -3168,20 +3167,20 @@ lemma core_Y0 {d : Dat G} (hd : d.Hyp m) :
   intro κ hκ
   have ht2 : 2 ≤ d.t := by have := hd.t_ne; omega
   have hind := strict_chain_indep d.u d.t hd.strict ht2 κ hκ
-  have hsplit : (List.range d.t).reverse =
-      ((List.range (d.t - (κ + 1))).map (κ + 1 + ·)).reverse ++ κ :: (List.range κ).reverse := by
+  have hsplit : (𝒞 d.t).reverse =
+      ((𝒞 (d.t - (κ + 1))).map (κ + 1 + ·)).reverse ++ κ :: (𝒞 κ).reverse := by
     conv_lhs => rw [show d.t = κ + 1 + (d.t - (κ + 1)) by omega]
-    rw [List.range_add, List.range_succ, List.reverse_append, List.reverse_append]
+    rw [𝓽, 𝓦, 𝓄, 𝓄]
     simp
   have hcand : d.cand0 = (d.en.map (fun x => (⟨x, 0, none, none, 0⟩ : Ent G)) ++
-      (((List.range (d.t - (κ + 1))).map (κ + 1 + ·)).reverse.map d.coreE)) ++
-      d.coreE κ :: (List.range κ).reverse.map d.coreE := by
-    rw [cand0, hsplit, List.map_append, List.map_cons, List.append_assoc]
+      (((𝒞 (d.t - (κ + 1))).map (κ + 1 + ·)).reverse.map d.coreE)) ++
+      d.coreE κ :: (𝒞 κ).reverse.map d.coreE := by
+    rw [cand0, hsplit, 𝒢, 𝓔, 𝒾]
   have hmem : d.coreE κ ∈ d.Y0 := by
     show d.coreE κ ∈ layer d.p (lcs G (0 + 1)) d.cand0
     rw [hcand]
     refine layer_mem_head hd.prime hd.card 0 _ _ _ (fun x _ => Subgroup.mem_top _) ?_
-    have e : cl (((List.range κ).reverse.map d.coreE).map Ent.g) =
+    have e : cl (((𝒞 κ).reverse.map d.coreE).map Ent.g) =
         Subgroup.closure (d.u '' Set.Iio κ) := by
       rw [cl_def]
       congr 1
@@ -3190,10 +3189,10 @@ lemma core_Y0 {d : Dat G} (hd : d.Hyp m) :
     rw [e]
     exact hind
   have hex : ∃ e ∈ d.Y0, decide (e.ci = some κ) = true := ⟨_, hmem, by simp [coreE]⟩
-  have hlt : d.pos κ < d.Y0.length := List.findIdx_lt_length_of_exists hex
+  have hlt : d.pos κ < d.Y0.length := 𝔦 hex
   refine ⟨hlt, ?_⟩
   rw [ent_eq d.Y0 hlt]
-  exact of_decide_eq_true (List.findIdx_getElem (w := hlt))
+  exact of_decide_eq_true (𝔧 (w := hlt))
 
 lemma Y_nil {d : Dat G} (hd : d.Hyp m) {w : ℕ} (hw : m ≤ w) : d.Y w = [] := by
   have hbot : ∀ v, m ≤ v → lcs G v = ⊥ := fun v hv => by
@@ -3205,53 +3204,53 @@ lemma Y_nil {d : Dat G} (hd : d.Hyp m) {w : ℕ} (hw : m ≤ w) : d.Y w = [] := 
   have hcl : cl ((d.cands w).map Ent.g) ⊔ lcs G (w + 1) = lcs G (w + 1) := by
     rw [hbot (w + 1) (by omega), sup_bot_eq, eq_bot_iff]
     refine cl_le_of_forall fun x hx => ?_
-    obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hx
+    obtain ⟨c, hc, rfl⟩ := 𝒠.mp hx
     rw [← hbot w hw]
     exact d.cands_mem w c hc
   rw [hcl, Subgroup.relIndex_self] at hcard
   have h1 : d.p ^ (d.Y w).length = d.p ^ 0 := by rw [hcard, pow_zero]
-  exact List.eq_nil_of_length_eq_zero (Nat.pow_right_injective hd.prime.two_le h1)
+  exact 𝔩 (𝓫 hd.prime.two_le h1)
 
 lemma steps_Y1 {d : Dat G} (hd : d.Hyp m) :
     ∀ β, 1 ≤ β → β < d.t → ∃ e ∈ d.Y 1, e.lv = 1 ∧ e.st = β := by
   intro β hβ1 hβ
-  have hsplit : (List.range d.t).reverse =
-      ((List.range (d.t - (β + 1))).map (β + 1 + ·)).reverse ++ β :: (List.range β).reverse := by
+  have hsplit : (𝒞 d.t).reverse =
+      ((𝒞 (d.t - (β + 1))).map (β + 1 + ·)).reverse ++ β :: (𝒞 β).reverse := by
     conv_lhs => rw [show d.t = β + 1 + (d.t - (β + 1)) by omega]
-    rw [List.range_add, List.range_succ, List.reverse_append, List.reverse_append]
+    rw [𝓽, 𝓦, 𝓄, 𝓄]
     simp
   have hcand : d.cand1 =
-      ((List.range (d.t - (β + 1))).map (β + 1 + ·)).reverse.flatMap d.block ++
-        (d.block β ++ (List.range β).reverse.flatMap d.block) := by
-    rw [cand1, hsplit, List.flatMap_append, List.flatMap_cons]
-  have hb1 : (List.range (β + 1)).reverse.flatMap d.block =
-      d.block β ++ (List.range β).reverse.flatMap d.block := by
-    simp [List.range_succ]
-  have hsub : ∀ x ∈ d.block β ++ (List.range β).reverse.flatMap d.block, x.g ∈ lcs G 1 :=
+      ((𝒞 (d.t - (β + 1))).map (β + 1 + ·)).reverse.flatMap d.block ++
+        (d.block β ++ (𝒞 β).reverse.flatMap d.block) := by
+    rw [cand1, hsplit, 𝔥, 𝔤]
+  have hb1 : (𝒞 (β + 1)).reverse.flatMap d.block =
+      d.block β ++ (𝒞 β).reverse.flatMap d.block := by
+    simp [𝓦]
+  have hsub : ∀ x ∈ d.block β ++ (𝒞 β).reverse.flatMap d.block, x.g ∈ lcs G 1 :=
     fun x hx => d.cands_mem 1 x (show x ∈ d.cand1 by
-      rw [hcand]; exact List.mem_append_right _ hx)
-  have e1 : cl ((d.block β ++ (List.range β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 =
+      rw [hcand]; exact 𝒬 _ hx)
+  have e1 : cl ((d.block β ++ (𝒞 β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 =
       Wk d.u (β + 1) := by
     rw [← hb1, cl_blocks]
     rfl
-  have e2 : cl (((List.range β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 = Wk d.u β := by
+  have e2 : cl (((𝒞 β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 = Wk d.u β := by
     rw [cl_blocks]
     rfl
   have hs := hd.strict (β + 1) (by omega) (by omega)
-  rw [Nat.add_sub_cancel] at hs
-  have hne : cl ((d.block β ++ (List.range β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 ≠
-      cl (((List.range β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 :=
+  rw [𝓙] at hs
+  have hne : cl ((d.block β ++ (𝒞 β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 ≠
+      cl (((𝒞 β).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2 :=
     fun h => hs (e2.symm.trans (h.symm.trans e1))
   obtain ⟨c, hcB, hcl⟩ := layer_head_of_ne hd.prime hd.card 1 (d.block β)
-    ((List.range β).reverse.flatMap d.block) hsub hne
+    ((𝒞 β).reverse.flatMap d.block) hsub hne
   obtain ⟨P, hP⟩ := layer_append d.p (lcs G 2)
-    (((List.range (d.t - (β + 1))).map (β + 1 + ·)).reverse.flatMap d.block)
-    (d.block β ++ (List.range β).reverse.flatMap d.block)
+    (((𝒞 (d.t - (β + 1))).map (β + 1 + ·)).reverse.flatMap d.block)
+    (d.block β ++ (𝒞 β).reverse.flatMap d.block)
   refine ⟨c, ?_, ?_⟩
   · show c ∈ layer d.p (lcs G 2) d.cand1
     rw [hcand, hP]
-    exact List.mem_append_right _ hcl
-  · simp only [block, List.mem_map, List.mem_range] at hcB
+    exact 𝒬 _ hcl
+  · simp only [block, 𝒠, 𝒰] at hcB
     obtain ⟨a, -, rfl⟩ := hcB
     exact ⟨rfl, rfl⟩
 
@@ -3265,21 +3264,21 @@ lemma lie_app {d : Dat G} (hd : d.Hyp m) :
     exact layer_sup hd.prime hd.card w _ (d.cands_mem w)
   intro w
   rw [hsup w]
-  rcases Nat.eq_zero_or_pos w with rfl | hw
+  rcases 𝒹 w with rfl | hw
   · rw [lcs_zero]
     intro x _
     apply Subgroup.mem_sup_left
     apply mem_cl_of_mem
     show x ∈ d.cand0.map Ent.g
-    simp only [cand0, List.map_append, List.mem_append, List.map_map]
+    simp only [cand0, 𝒢, 𝒷, 𝔝]
     left
-    exact List.mem_map.mpr ⟨x, hd.en x, rfl⟩
+    exact 𝒠.mpr ⟨x, hd.en x, rfl⟩
   · let E : ℕ → Set G := fun v => {x | x ∈ (d.cands v).map Ent.g}
     have hE : ∀ v, Subgroup.closure (E v) = cl ((d.cands v).map Ent.g) := fun v => rfl
     have hE1 : E 1 = (fun ab : ℕ × ℕ => ⁅d.u ab.1, d.u ab.2⁆) ''
         {ab : ℕ × ℕ | ab.1 < ab.2 ∧ ab.2 < d.t} := by
       ext x
-      simp only [E, Set.mem_setOf_eq, Set.mem_image, List.mem_map]
+      simp only [E, 𝓹, Set.mem_image, 𝒠]
       constructor
       · rintro ⟨c, hc, rfl⟩
         obtain ⟨a, b, hab, hb, rfl⟩ := (d.mem_cand1 c).mp hc
@@ -3290,22 +3289,22 @@ lemma lie_app {d : Dat G} (hd : d.Hyp m) :
         x = ⁅y, d.u b⁆ := by
       intro v hv x hx
       have hx' : x ∈ (d.cands (v + 1)).map Ent.g := hx
-      obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hx'
+      obtain ⟨c, hc, rfl⟩ := 𝒠.mp hx'
       obtain ⟨v', rfl⟩ : ∃ v', v = v' + 1 := ⟨v - 1, by omega⟩
       obtain ⟨r, hr, b, hb, rfl⟩ := (d.mem_commC _ _ _ c).mp hc
       obtain ⟨c', hc', k, hk, -⟩ := d.Y_src (v' + 1) _ (ent_mem _ hr)
       refine ⟨(ent (d.Y (v' + 1)) r).g, ?_, b, hb, rfl⟩
       rw [hk]
       exact pow_mem (Subgroup.subset_closure
-        (show c'.g ∈ E (v' + 1) from List.mem_map.mpr ⟨c', hc', rfl⟩)) k
-    have hL0 : Subgroup.closure (Set.univ : Set G) ⊔ lcs G 1 = ⊤ := by
+        (show c'.g ∈ E (v' + 1) from 𝒠.mpr ⟨c', hc', rfl⟩)) k
+    have hL0 : Subgroup.closure (𝓮 : Set G) ⊔ lcs G 1 = ⊤ := by
       rw [Subgroup.closure_univ, top_sup_eq]
     have hW : Wk d.u d.t = Subgroup.closure (E 1) ⊔ lcs G 2 := by
       rw [hE 1]
-      show _ = cl (((List.range d.t).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2
+      show _ = cl (((𝒞 d.t).reverse.flatMap d.block).map Ent.g) ⊔ lcs G 2
       rw [cl_blocks]
       rfl
-    have hH1 : ∀ x ∈ (Set.univ : Set G), ∀ y ∈ (Set.univ : Set G),
+    have hH1 : ∀ x ∈ (𝓮 : Set G), ∀ y ∈ (𝓮 : Set G),
         ⁅x, y⁆ ∈ Subgroup.closure (E 1) ⊔ lcs G 2 := by
       intro x _ y _
       rw [← hW]
@@ -3322,7 +3321,7 @@ lemma lie_app {d : Dat G} (hd : d.Hyp m) :
       have hle : cl ((d.Y v).map Ent.g) ⊔ lcs G (v + 1) ≤
           zn (cl ((d.cands (v + 1)).map Ent.g) ⊔ lcs G (v + 1 + 1)) (d.u k) := by
         refine sup_le (cl_le_of_forall fun y hy => ?_) (fun z hz => ?_)
-        · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hy
+        · obtain ⟨e, he, rfl⟩ := 𝒠.mp hy
           obtain ⟨r, hr, rfl⟩ := exists_ent_of_mem he
           rw [mem_zn]
           apply commElem_mem_symm
@@ -3330,7 +3329,7 @@ lemma lie_app {d : Dat G} (hd : d.Hyp m) :
           apply mem_cl_of_mem
           obtain ⟨v', rfl⟩ : ∃ v', v = v' + 1 := ⟨v - 1, by omega⟩
           show _ ∈ (d.commC (v' + 2) (d.off (v' + 1)) (d.Y (v' + 1))).map Ent.g
-          exact List.mem_map.mpr ⟨_, (d.mem_commC _ _ _ _).mpr ⟨r, hr, k, hk, rfl⟩, rfl⟩
+          exact 𝒠.mpr ⟨_, (d.mem_commC _ _ _ _).mpr ⟨r, hr, k, hk, rfl⟩, rfl⟩
         · rw [mem_zn]
           exact Subgroup.mem_sup_right (commElem_mem_lcs_succ' (d.u k) hz)
       exact commElem_mem_symm (mem_zn.mp (hle hx1))
@@ -3343,7 +3342,7 @@ lemma lie_app {d : Dat G} (hd : d.Hyp m) :
     have hH3 : ∀ v, 2 ≤ v → ∀ x ∈ E v, ∀ k < d.t,
         ⁅x, d.u k⁆ ∈ Subgroup.closure (E (v + 1)) ⊔ lcs G (v + 2) :=
       fun v hv => hHgen v (by omega)
-    have key := lie_lemma d.t d.u Set.univ {ab : ℕ × ℕ | ab.1 < ab.2 ∧ ab.2 < d.t} E
+    have key := lie_lemma d.t d.u 𝓮 {ab : ℕ × ℕ | ab.1 < ab.2 ∧ ab.2 < d.t} E
       (fun ab hab => hab) hE1 hL2 hL0 hH1 hH2 hH3 w hw
     rw [hE] at key
     exact key
@@ -3354,8 +3353,8 @@ lemma cands_sup {d : Dat G} (hd : d.Hyp m) (v : ℕ) :
   rw [← Y_eq] at h1
   rw [← h1]
   apply le_antisymm
-  · refine sup_le (cl_le_of_forall fun x hx => ?_) (lcs_antitone (Nat.le_succ v))
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+  · refine sup_le (cl_le_of_forall fun x hx => ?_) (lcs_antitone (𝒻 v))
+    obtain ⟨e, he, rfl⟩ := 𝒠.mp hx
     exact d.Y_mem v e he
   · exact lie_app hd v
 
@@ -3369,47 +3368,44 @@ lemma span_drop {d : Dat G} (hd : d.Hyp m) :
   induction k with
   | zero =>
     intro v hv
-    rw [show v = m by omega, lcs_eq_bot_of_card hd.prime hd.card,
-      List.drop_eq_nil_of_le (as := (d.full m).map Ent.g) (i := d.off m)
-        (by rw [List.length_map, hlen]), cl_nil]
+    rw [show v = m by omega, lcs_eq_bot_of_card hd.prime hd.card, 𝔬 (as := (d.full m).map Ent.g) (i := d.off m)
+        (by rw [𝒣, hlen]), cl_nil]
   | succ k ih =>
     intro v hv
     have hv1 := ih (v + 1) (by omega)
     obtain ⟨R, hR⟩ := d.full_append (show v + 1 ≤ m by omega)
-    have hA : d.off v = ((d.full v).map Ent.g).length := by rw [List.length_map, full_length]
+    have hA : d.off v = ((d.full v).map Ent.g).length := by rw [𝒣, full_length]
     have hB : d.off (v + 1) = ((d.full v).map Ent.g ++ (d.Y v).map Ent.g).length := by
-      rw [List.length_append, List.length_map, List.length_map, full_length, off_succ]
+      rw [𝒩, 𝒣, 𝒣, full_length, off_succ]
     have hsplit : ((d.full m).map Ent.g).drop (d.off v) =
         (d.Y v).map Ent.g ++ ((d.full m).map Ent.g).drop (d.off (v + 1)) := by
       rw [hR]
       show ((d.full v ++ d.Y v ++ R).map Ent.g).drop (d.off v) =
         (d.Y v).map Ent.g ++ ((d.full v ++ d.Y v ++ R).map Ent.g).drop (d.off (v + 1))
-      rw [List.map_append, List.map_append, hB, List.drop_append_length, hA, List.append_assoc,
-        List.drop_append_length]
+      rw [𝒢, 𝒢, hB, 𝓌, hA, 𝒾, 𝓌]
     rw [hsplit, cl_append, ← hv1]
     apply le_antisymm
     · exact lie_app hd v
-    · refine sup_le (cl_le_of_forall fun x hx => ?_) (lcs_antitone (Nat.le_succ v))
-      obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+    · refine sup_le (cl_le_of_forall fun x hx => ?_) (lcs_antitone (𝒻 v))
+      obtain ⟨e, he, rfl⟩ := 𝒠.mp hx
       exact d.Y_mem v e he
 
 lemma card_drop {d : Dat G} (hd : d.Hyp m) :
-    ∀ v ≤ m, Nat.card (lcs G v) = d.p ^ ((d.full m).length - d.off v) := by
+    ∀ v ≤ m, 𝒝 (lcs G v) = d.p ^ ((d.full m).length - d.off v) := by
   have hlen := d.full_length m
-  suffices h : ∀ k v, v + k = m → Nat.card (lcs G v) = d.p ^ ((d.full m).length - d.off v) by
+  suffices h : ∀ k v, v + k = m → 𝒝 (lcs G v) = d.p ^ ((d.full m).length - d.off v) by
     intro v hv
     exact h (m - v) v (by omega)
   intro k
   induction k with
   | zero =>
     intro v hv
-    rw [show v = m by omega, lcs_eq_bot_of_card hd.prime hd.card, Subgroup.card_bot, hlen,
-      Nat.sub_self, pow_zero]
+    rw [show v = m by omega, lcs_eq_bot_of_card hd.prime hd.card, Subgroup.card_bot, hlen, 𝔄, pow_zero]
   | succ k ih =>
     intro v hv
     have hv1 := ih (v + 1) (by omega)
     have hmul := Subgroup.relIndex_mul_relIndex ⊥ (lcs G (v + 1)) (lcs G v) bot_le
-      (lcs_antitone (Nat.le_succ v))
+      (lcs_antitone (𝒻 v))
     rw [Subgroup.relIndex_bot_left, Subgroup.relIndex_bot_left] at hmul
     have hcard := layer_card hd.prime hd.card v (d.cands v) (d.cands_mem v)
     rw [← Y_eq, cands_sup hd v] at hcard
@@ -3420,9 +3416,9 @@ lemma card_drop {d : Dat G} (hd : d.Hyp m) :
     omega
 
 lemma full_length_eq {d : Dat G} (hd : d.Hyp m) : (d.full m).length = m := by
-  have h := card_drop hd 0 (Nat.zero_le m)
+  have h := card_drop hd 0 (𝓇 m)
   rw [lcs_zero, Subgroup.card_top, hd.card, show d.off 0 = 0 from rfl, Nat.sub_zero] at h
-  exact (Nat.pow_right_injective hd.prime.two_le h).symm
+  exact (𝓫 hd.prime.two_le h).symm
 
 /-! ### The fields of `LGood` for `full m` -/
 
@@ -3461,10 +3457,10 @@ lemma good_comm {d : Dat G} (hd : d.Hyp m) :
   · rw [(d.cands_df 0 c hc).2.mpr rfl] at hdf
     exact absurd hdf (by simp)
   · obtain ⟨a', b', hab, hb, rfl⟩ := (d.mem_cand1 c).mp hc
-    simp only [Option.some.injEq, Prod.mk.injEq] at hdf
+    simp only [𝒴, Prod.mk.injEq] at hdf
     obtain ⟨rfl, rfl⟩ := hdf
     have ha' : a' < d.t := by omega
-    have hoff : d.off 1 ≤ d.off (0 + 1) + r := Nat.le_add_right _ _
+    have hoff : d.off 1 ≤ d.off (0 + 1) + r := 𝓻 _ _
     refine ⟨lt_of_lt_of_le (hcore a' ha').1 hoff, lt_of_lt_of_le (hcore b' hb).1 hoff,
       ⟨b', hb, rfl⟩, ?_, fun _ => ⟨a', b', hab, hb, rfl, rfl, rfl⟩, ?_⟩
     · show 1 = _
@@ -3472,7 +3468,7 @@ lemma good_comm {d : Dat G} (hd : d.Hyp m) :
     · show ⁅d.u a', d.u b'⁆ = _
       rw [(hgu a' ha').1, (hgu b' hb).1]
   · obtain ⟨r', hr', b', hb, rfl⟩ := (d.mem_commC _ _ _ c).mp hc
-    simp only [Option.some.injEq, Prod.mk.injEq] at hdf
+    simp only [𝒴, Prod.mk.injEq] at hdf
     obtain ⟨rfl, rfl⟩ := hdf
     have hw1 : w + 1 < m := by omega
     have hoff1 : d.off 1 ≤ d.off (w + 1 + 1) := d.off_mono (by omega)
@@ -3555,27 +3551,26 @@ lemma good_powrel {d : Dat G} (hd : d.Hyp m) :
   have hY := Y_eq d w
   have h := layer_powrel hd.prime hd.card w (d.cands w) (d.cands_mem w) r
     (by rw [← hY]; exact hr)
-  rw [← hY, span_drop hd (w + 1) (Nat.succ_le_of_lt hw)] at h
-  obtain ⟨R, hR⟩ := d.full_append (Nat.succ_le_of_lt hw)
+  rw [← hY, span_drop hd (w + 1) (𝓜 hw)] at h
+  obtain ⟨R, hR⟩ := d.full_append (𝓜 hw)
   have hA : d.off w + r + 1 = ((d.full w).map Ent.g).length + (r + 1) := by
-    rw [List.length_map, full_length]
+    rw [𝒣, full_length]
     omega
   have hle : r + 1 ≤ ((d.Y w).map Ent.g).length := by
-    rw [List.length_map]
+    rw [𝒣]
     omega
   have hsplit : ((d.full m).map Ent.g).drop (d.off w + r + 1) =
       ((d.Y w).map Ent.g).drop (r + 1) ++ R.map Ent.g := by
     rw [hR]
     show ((d.full w ++ d.Y w ++ R).map Ent.g).drop (d.off w + r + 1) = _
-    rw [List.map_append, List.map_append, List.append_assoc, hA, List.drop_length_add_append,
-      List.drop_append_of_le_length hle]
+    rw [𝒢, 𝒢, 𝒾, hA, 𝔫, 𝔮 hle]
   have hdrop : ((d.full m).map Ent.g).drop (d.off (w + 1)) = R.map Ent.g := by
     rw [hR]
     show ((d.full w ++ d.Y w ++ R).map Ent.g).drop (d.off (w + 1)) = _
-    rw [List.map_append, List.map_append, off_succ]
+    rw [𝒢, 𝒢, off_succ]
     have hB : d.off w + (d.Y w).length = ((d.full w).map Ent.g ++ (d.Y w).map Ent.g).length := by
-      rw [List.length_append, List.length_map, List.length_map, full_length]
-    rw [hB, List.drop_append_length]
+      rw [𝒩, 𝒣, 𝒣, full_length]
+    rw [hB, 𝓌]
   rw [hdrop] at h
   rw [hsplit, cl_append]
   exact h
@@ -3600,11 +3595,11 @@ end Dat
 /-! ## Theorem E -/
 
 theorem existence {p : ℕ} (hp : p.Prime) (m : ℕ) (G : Type u) [Group G] [Finite G]
-    (hG : Nat.card G = p ^ m) : ∃ (X : Fin m → G) (c : Code p m), Realizes X c := by
+    (hG : 𝒝 G = p ^ m) : ∃ (X : Fin m → G) (c : Code p m), Realizes X c := by
   obtain ⟨t, u, ht, hstr, htop⟩ := exists_strict_chain (G := G)
-  haveI : Fintype G := Fintype.ofFinite G
-  let d : Dat G := ⟨p, t, u, (Finset.univ : Finset G).toList⟩
-  have hd : d.Hyp m := ⟨hp, hG, ht, hstr, htop, fun x => Finset.mem_toList.mpr (Finset.mem_univ x)⟩
+  haveI : Fintype G := 𝔆 G
+  let d : Dat G := ⟨p, t, u, (𝒥 : Finset G).toList⟩
+  have hd : d.Hyp m := ⟨hp, hG, ht, hstr, htop, fun x => 𝔕.mpr (𝓣 x)⟩
   exact realizes_of_good hp.pos hG (Dat.good_full hd) (Dat.full_length_eq hd)
 
 end OMA.SimsLite
@@ -3621,12 +3616,12 @@ open scoped commutatorElement
 section Main
 
 
-theorem gg_le_card_code (p : ℕ) (hp : p.Prime) (m : ℕ) : Erdos1160.g (p ^ m) ≤ Nat.card (Code p m) := by
+theorem gg_le_card_code (p : ℕ) (hp : p.Prime) (m : ℕ) : Erdos1160.g (p ^ m) ≤ 𝒝 (Code p m) := by
   classical
   unfold Erdos1160.g
-  set S := (Quotient.mk (CategoryTheory.isIsomorphicSetoid FiniteGrp.{0})) ''
-    {G : FiniteGrp.{0} | Nat.card G = p ^ m} with hS
-  let Pr : Quotient (CategoryTheory.isIsomorphicSetoid FiniteGrp.{0}) → Code p m → Prop :=
+  set S := (Quotient.mk (𝒲 FiniteGrp.{0})) ''
+    {G : FiniteGrp.{0} | 𝒝 G = p ^ m} with hS
+  let Pr : Quotient (𝒲 FiniteGrp.{0}) → Code p m → Prop :=
     fun s c => ∃ G : FiniteGrp.{0}, Quotient.mk _ G = s ∧ ∃ X : Fin m → G, Realizes X c
   have key : ∀ s ∈ S, ∃ c, Pr s c := by
     rintro s ⟨G, hG, rfl⟩
@@ -3634,9 +3629,9 @@ theorem gg_le_card_code (p : ℕ) (hp : p.Prime) (m : ℕ) : Erdos1160.g (p ^ m)
     exact ⟨c, G, rfl, X, hc⟩
   rcases S.eq_empty_or_nonempty with hE | ⟨s₀, hs₀⟩
   · rw [hE, Set.ncard_empty]
-    exact Nat.zero_le _
+    exact 𝓇 _
   obtain ⟨c₀, -⟩ := key s₀ hs₀
-  let F : Quotient (CategoryTheory.isIsomorphicSetoid FiniteGrp.{0}) → Code p m :=
+  let F : Quotient (𝒲 FiniteGrp.{0}) → Code p m :=
     fun s => if h : ∃ c, Pr s c then h.choose else c₀
   have hF : ∀ s ∈ S, Pr s (F s) := by
     intro s hs
@@ -3668,20 +3663,19 @@ theorem gg_three_pow (a : ℕ) : Erdos1160.g (3 ^ a) ^ 12 ≤ 3 ^ (a ^ 3 + 84 * 
   have hq25 : 25 * (12 * q) ≤ 25 * (a ^ 3 + 24 * a ^ 2) := by
     have := Nat.div_mul_le_self (2 * a ^ 3 + 50 * a ^ 2) 25
     rw [← hq] at this
-    nlinarith [Nat.zero_le (a ^ 3)]
+    nlinarith [𝓇 (a ^ 3)]
   have h12q : 12 * q ≤ a ^ 3 + 24 * a ^ 2 := Nat.le_of_mul_le_mul_left hq25 (by norm_num)
   have h2 : (a + 2) ^ (60 * a) ≤ 3 ^ ((a + 1) * (60 * a)) :=
-    (Nat.pow_le_pow_left (add_two_le_three_pow a) _).trans_eq (pow_mul 3 (a + 1) (60 * a)).symm
-  calc Erdos1160.g (3 ^ a) ^ 12 ≤ ((a + 2) ^ (5 * a) * 3 ^ q) ^ 12 := Nat.pow_le_pow_left h1 12
+    (𝒵 (add_two_le_three_pow a) _).trans_eq (pow_mul 3 (a + 1) (60 * a)).symm
+  calc Erdos1160.g (3 ^ a) ^ 12 ≤ ((a + 2) ^ (5 * a) * 3 ^ q) ^ 12 := 𝒵 h1 12
     _ = (a + 2) ^ (60 * a) * 3 ^ (12 * q) := by
         rw [mul_pow, ← pow_mul, ← pow_mul, show 5 * a * 12 = 60 * a by ring,
           show q * 12 = 12 * q by ring]
-    _ ≤ 3 ^ ((a + 1) * (60 * a)) * 3 ^ (a ^ 3 + 24 * a ^ 2) :=
-        Nat.mul_le_mul h2 (Nat.pow_le_pow_right (by norm_num) h12q)
+    _ ≤ 3 ^ ((a + 1) * (60 * a)) * 3 ^ (a ^ 3 + 24 * a ^ 2) := 𝓑 h2 (𝓒 (by norm_num) h12q)
     _ = 3 ^ ((a + 1) * (60 * a) + (a ^ 3 + 24 * a ^ 2)) := (pow_add _ _ _).symm
     _ ≤ 3 ^ (a ^ 3 + 84 * (a + 1) ^ 2) := by
-        apply Nat.pow_le_pow_right (by norm_num)
-        nlinarith [Nat.zero_le a]
+        apply 𝓒 (by norm_num)
+        nlinarith [𝓇 a]
 
 /-- The step, for the local copy `Erdos1160.g`. -/
 theorem step_H2 : ∃ B : ℕ, ∀ a : ℕ, Erdos1160.g (3 ^ a) ^ 12 ≤ 3 ^ (a ^ 3 + B * (a + 1) ^ 2) :=

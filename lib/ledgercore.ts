@@ -13,6 +13,8 @@ import type { Kind } from "@/lib/catalog";
 import type { Event, Leader2, Profile, Solved, Stats } from "@/lib/db";
 import { PHYSICS_POINTS_FROM, physicsPoints, points as pointsOf } from "@/lib/points";
 import { REDUCTION_FILE_RE, STEP_RE } from "@/lib/steps";
+import { SETTLED_ZERO_FROM, settledBefore } from "@/lib/settled";
+import { twinOf } from "@/lib/taken-core";
 
 export type LedgerKind = "proof" | "reduction" | "statement" | "shorter";
 export type LedgerEntry = {
@@ -95,7 +97,8 @@ export const ESCROW_FROM = Date.parse("2026-11-30T16:00:00Z");
 /** The part of a solution the escrow looks at. */
 type Payable = { problem_id: string; handle: string; polarity: string; created_at: string };
 type LStep = { reduction: string; points: number };
-type LReduction = { id: string; target: string; handle: string; pr_url: string; steps: string[] };
+/** settled: merged (from SETTLED_ZERO_FROM) after a first solve of its target, an ancestor or a twin (lib/settled.ts). */
+type LReduction = { id: string; target: string; handle: string; pr_url: string; steps: string[]; settled?: true };
 /** An event for a profile; pr: the credit it stands for (accepted), to match the solutions it belongs to. */
 type LEvent = Event & { handle: string; pr: string };
 
@@ -139,7 +142,7 @@ export type Lookup = (id: string) => { difficulty: number; kind: Kind; fame?: nu
  */
 export function computeWorld(
   entries: LedgerEntry[], problem: Lookup, dbSteps: Map<string, { points: number; reduction: string }>, repo: string, escrowFrom = ESCROW_FROM,
-  physics: Credit[] = [], compensation: CompensationRecord[] = [],
+  physics: Credit[] = [], compensation: CompensationRecord[] = [], settledFrom = SETTLED_ZERO_FROM,
 ): World {
   const sorted = [...entries].sort((a, b) => (a.merged_at < b.merged_at ? -1 : a.merged_at > b.merged_at ? 1 : a.pr - b.pr));
   const url = (n: number) => `https://github.com/${repo}/pull/${n}`;
@@ -213,9 +216,12 @@ export function computeWorld(
       if ((perTarget.get(target) ?? 0) >= 3) continue; // too_many_reductions
       perTarget.set(target, (perTarget.get(target) ?? 0) + 1);
       const red: LReduction = { id: rid, target, handle: e.handle, pr_url: pr, steps: [] };
+      // already solved when this reduction merged (forward only, lib/settled.ts): 0-point steps, never released
+      const settled = settledBefore(target, e.merged_at, (t) => firsts.has(t), settledFrom);
+      if (settled) red.settled = true;
       for (let k = 1; k <= n; k++) {
         const id = `${rid}.H${k}`;
-        steps.set(id, { reduction: rid, points: dbSteps.get(id)?.points ?? Math.max(1, Math.floor(pts / n)) });
+        steps.set(id, { reduction: rid, points: dbSteps.get(id)?.points ?? (settled ? 0 : Math.max(1, Math.floor(pts / n))) });
         red.steps.push(id);
       }
       reductions.set(rid, red);
@@ -235,6 +241,9 @@ export function computeWorld(
       points = dbSteps.get(id)?.points ?? steps.get(id)!.points;
     } else continue; // unknown_problem, unknown_step
     const first = !firsts.has(id);
+    // a twin solved first (forward only, lib/settled.ts): this listing's first solve is worth 0
+    const twin = kind ? twinOf(id) : undefined;
+    if (first && twin && settledBefore(twin, e.merged_at, (t) => firsts.has(t), settledFrom)) points = 0;
     const c: Credit = {
       problem_id: id, handle: e.handle, agent: e.agent, model: e.model, polarity: e.polarity, pr_url: pr,
       points: first ? points : 0, contributors: null, created_at: e.merged_at, first,
@@ -249,7 +258,7 @@ export function computeWorld(
     for (let guard = 0; guard < 100; guard++) {
       const st = steps.get(cur);
       const red = st ? reductions.get(st.reduction) : undefined;
-      if (!st || !red || !red.steps.every((s) => firsts.get(s)?.polarity === "proof") || firsts.has(red.target)) break;
+      if (!st || !red || red.settled || !red.steps.every((s) => firsts.get(s)?.polarity === "proof") || firsts.has(red.target)) break;
       const total = red.steps.reduce((a, s) => a + (steps.get(s)?.points ?? 0), 0);
       const cl: Credit = {
         problem_id: red.target, handle: red.handle, agent: "reduction", model: null, polarity: "proof", pr_url: `${red.pr_url}#closed`,
@@ -270,7 +279,7 @@ export function computeWorld(
     if (known !== undefined) return known;
     const red = reductions.get(rid);
     const parent = red ? steps.get(red.target) : undefined;
-    const ok = !!red && depth < 100 && red.steps.every((s) => firsts.get(s)?.polarity === "proof") && (!parent || isReleased(parent.reduction, depth + 1));
+    const ok = !!red && !red.settled && depth < 100 && red.steps.every((s) => firsts.get(s)?.polarity === "proof") && (!parent || isReleased(parent.reduction, depth + 1));
     released.set(rid, ok);
     return ok;
   };

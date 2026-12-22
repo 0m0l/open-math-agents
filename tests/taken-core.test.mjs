@@ -2,7 +2,8 @@
 // node --experimental-strip-types --no-warnings --test tests/taken-core.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTaken, overCap, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
+import { readFileSync } from "node:fs";
+import { buildTaken, overCap, takenByOther, takenRows, takenView, HANDLE_CAP, LIST_MARGIN_MS, SITE_HOLD_MS, SUBMIT_HOLD_MS, SUBMIT_HOURS } from "../lib/taken-core.ts";
 
 const NOW = Date.parse("2026-12-12T12:00:00Z");
 const iso = (msAgo) => new Date(NOW - msAgo).toISOString();
@@ -147,6 +148,9 @@ test("twins: a problem listed twice is taken through its other listing", async (
   assert.equal(twinOf("mse-2335075"), "mo-272953");
   assert.equal(twinOf("erdos-1"), undefined);
   assert.equal(new Set(TWINS.flat()).size, TWINS.length * 2);   // each listing in one pair only
+  const shared = JSON.parse(readFileSync(new URL("../data/twins.json", import.meta.url), "utf8")).pairs;
+  assert.deepEqual(TWINS, shared);                                // the list tools/lint.py reads too
+  assert.equal(TWINS.length, 13);
   const m = buildTaken(takenRows([{ id: "oeis-a087811", pr: 3, since: "s", by: "bob" }]), NOW, NOW, [], NOW);
   const v = takenView(["oeis-a008621", "erdos-334", "free"], "alice", m, new Set(["Green59.green_59"]), "o/r");
   assert.equal(v["oeis-a008621"].why, "pr");
@@ -157,21 +161,58 @@ test("twins: a problem listed twice is taken through its other listing", async (
   assert.equal(v.free, undefined);
 });
 
-test("site queue: another author's receipt counts (for the twin too), your own never, 2 hours at most, not over the cap", () => {
+test("site queue: another author's receipt counts (for the twin too), your own never, 24 hours at most, not over the cap", () => {
   const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
   const t = iso(30 * MIN);
   const q = new Map([
     ["proofs/a.lean", { seq: 5, handle: "bob", receivedAt: t }],
     ["proofs/mine.lean", { seq: 6, handle: "Alice", receivedAt: t }],
     ["proofs/oeis-a212211.lean", { seq: 7, handle: "bob", receivedAt: t }],
-    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: new Date(NOW - SUBMIT_HOLD_MS - 1000).toISOString() }],
+    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: new Date(NOW - SITE_HOLD_MS - 1000).toISOString() }],
+    ["proofs/day.lean", { seq: 12, handle: "bob", receivedAt: new Date(NOW - SITE_HOLD_MS + 60_000).toISOString() }],   // 23 h 59 min: held (21 Dec)
     ["proofs/undated.lean", { seq: 9, handle: "bob", receivedAt: "t" }],
     ["proofs/g.lean", { seq: 10, handle: "Griefer", receivedAt: t }],
   ]);
-  const v = takenView(["a", "mine", "oeis-a212210", "b", "old", "undated", "g"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
-  assert.deepEqual(Object.keys(v).sort(), ["a", "oeis-a212210"]);
+  const v = takenView(["a", "mine", "oeis-a212210", "b", "old", "day", "undated", "g"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
+  assert.deepEqual(Object.keys(v).sort(), ["a", "day", "oeis-a212210"]);
+  assert.equal(SITE_HOLD_MS, 24 * 3600_000);
   assert.equal(v.a.why, "site");
   assert.equal(v.a.seq, 5);
   assert.equal(v.a.since, t);
   assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
+});
+
+test("site queue, r2 review P2: a receipt credited at acceptance (accepted) is answered whatever its age, author or cap, passed", () => {
+  const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
+  const old = new Date(NOW - SITE_HOLD_MS - 3600_000).toISOString();
+  const q = new Map([
+    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: old, accepted: true }],          // past the 24 hours
+    ["proofs/mine.lean", { seq: 6, handle: "Alice", receivedAt: old, accepted: true }],       // the asker's own
+    ["proofs/g.lean", { seq: 10, handle: "Griefer", receivedAt: old, accepted: true }],       // a capped handle
+    ["proofs/oeis-a212211.lean", { seq: 7, handle: "bob", receivedAt: old, accepted: true }], // through the twin
+    ["proofs/plain.lean", { seq: 11, handle: "bob", receivedAt: old }],                        // not accepted: 24 hours only
+  ]);
+  const v = takenView(["old", "mine", "g", "oeis-a212210", "plain"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
+  assert.deepEqual(Object.keys(v).sort(), ["g", "mine", "oeis-a212210", "old"]);
+  for (const k of ["old", "mine", "g", "oeis-a212210"]) {
+    assert.equal(v[k].why, "site"); assert.equal(v[k].passed, true); assert.equal(v[k].accepted, true);
+    assert.match(v[k].hint, /accepted and credited/);
+  }
+  assert.equal(v["oeis-a212210"].twin, "oeis-a212211");
+});
+
+test("site queue, 21 Dec (B(2)): a receipt the checking server accepted and still open (checked) holds whatever its age, author or cap", () => {
+  const m = buildTaken(takenRows([]), NOW, NOW, [], NOW);
+  const old = new Date(NOW - SITE_HOLD_MS - 3600_000).toISOString();
+  const q = new Map([
+    ["proofs/old.lean", { seq: 8, handle: "bob", receivedAt: old, checked: true }],
+    ["proofs/mine.lean", { seq: 6, handle: "Alice", receivedAt: old, checked: true }],
+    ["proofs/g.lean", { seq: 10, handle: "Griefer", receivedAt: old, checked: true }],
+  ]);
+  const v = takenView(["old", "mine", "g"], "alice", m, new Set(), "o/r", q, NOW, new Set(["griefer"]));
+  assert.deepEqual(Object.keys(v).sort(), ["g", "mine", "old"]);
+  for (const k of ["old", "mine", "g"]) {
+    assert.equal(v[k].why, "site"); assert.equal(v[k].passed, true); assert.equal(v[k].checked, true); assert.equal(v[k].accepted, undefined);
+    assert.match(v[k].hint, /passed the checking server/);
+  }
 });

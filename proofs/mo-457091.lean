@@ -1,72 +1,76 @@
 import OMAStatements.S_mo_457091
 import Mathlib
 
-namespace OMA.W236
+open OMA.S_mo_457091
 
-def vList : List ℕ := [1, 2, 1, 2, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 1, 1, 2]
+private def st : ℕ → ℕ × ℚ
+  | 0 => (0, 0)
+  | n+1 =>
+    let s := (st n).2
+    let a : ℚ := (-1)^n
+    let m : ℕ := if 0 ≤ a*s + 1/(n+1 : ℚ) then 1 else 2
+    (m, s + a*m/(n+1 : ℚ))
 
-def v (k : ℕ) : ℕ := vList.getD (k - 1) 0
+private def v (n : ℕ) : ℕ := (st n).1
 
-def Sv (n : ℕ) : ℚ := ∑ k ∈ Finset.Ico 1 n, (-1) ^ (k - 1) * (v k : ℚ) / k
-
-theorem check : ∀ n ∈ Finset.Icc 2 200, 0 < v n ∧
-    0 ≤ (-1 : ℚ) ^ (n - 1) * Sv n + (v n : ℚ) / n ∧
-    (v n = 1 ∨ ¬ (0 ≤ (-1 : ℚ) ^ (n - 1) * Sv n + ((v n - 1 : ℕ) : ℚ) / n)) := by
+private theorem good : ∀ i : Fin 200, 0 ≤ (-1 : ℚ)^(i.val) * (st i.val).2 + (v (i.val+1) : ℚ)/(i.val+1 : ℚ) := by
   decide +kernel
 
-theorem agree (u : ℕ → ℕ) (h1 : u 1 = 1)
-    (hu : ∀ n ≥ 2, IsLeast {m : ℕ | 0 < m ∧
-      0 ≤ (-1 : ℚ) ^ (n - 1) * (∑ k ∈ Finset.Ico 1 n, (-1) ^ (k - 1) * (u k : ℚ) / k)
-        + (m : ℚ) / n} (u n)) :
-    ∀ n, n ≤ 201 → ∀ k, 1 ≤ k → k < n → u k = v k := by
-  intro n
+private def blocks : ℕ → ℕ → List (Fin 3)
+  | 0, _ => []
+  | k+1, i =>
+    if v i = 2 then 0 :: blocks k (i+10)
+    else if v (i+10) = 1 then 1 :: blocks k (i+11)
+    else 2 :: blocks k (i+11)
+
+private theorem cert : (blocks 14 51).IsChain Next ∧
+    (List.range' 51 150).map v = (((blocks 14 51).map word).flatten).take 150 := by
+  decide +kernel
+
+private theorem sum_st (n : ℕ) : S v (n+1) = (st n).2 := by
   induction n with
-  | zero => intro _ k hk1 hk2; omega
+  | zero => simp [S, st]
   | succ n ih =>
-    intro hn k hk1 hk2
-    have ih' := ih (by omega)
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hk2 with hlt | rfl
-    · exact ih' k hk1 hlt
-    · by_cases hk : k = 1
-      · subst hk; rw [h1]; decide
-      · have hk2' : 2 ≤ k := by omega
-        have hS : (∑ j ∈ Finset.Ico 1 k, (-1 : ℚ) ^ (j - 1) * (u j : ℚ) / j) = Sv k := by
-          unfold Sv
-          apply Finset.sum_congr rfl
-          intro j hj
-          rw [Finset.mem_Ico] at hj
-          rw [ih' j hj.1 hj.2]
-        have hl := hu k hk2'
-        rw [hS] at hl
-        obtain ⟨c1, c2, c3⟩ := check k (Finset.mem_Icc.2 ⟨hk2', by omega⟩)
-        have hle : u k ≤ v k := hl.2 ⟨c1, c2⟩
-        obtain ⟨hpos, hcond⟩ := hl.1
-        by_contra hne
-        have hlt : u k < v k := lt_of_le_of_ne hle hne
-        rcases c3 with c3 | c3
-        · omega
-        · apply c3
-          have hkpos : (0 : ℚ) < k := by exact_mod_cast (by omega : 0 < k)
-          have hcast : (u k : ℚ) ≤ ((v k - 1 : ℕ) : ℚ) := by exact_mod_cast (by omega : u k ≤ v k - 1)
-          have : (u k : ℚ) / k ≤ ((v k - 1 : ℕ) : ℚ) / k := div_le_div_of_nonneg_right hcast hkpos.le
-          linarith
+    unfold S at ih ⊢
+    rw [Finset.sum_Ico_succ_top (by omega), ih]
+    simp [v, st]
 
-def LL : List (Fin 3) := [0, 2, 0, 1, 2, 0, 1, 1, 1, 1, 1, 1, 1, 1]
-
-theorem fin1 : LL.IsChain (fun x y : Fin 3 => (x = 0 → y ≠ 0) ∧ (x = 1 → y ≠ 0) ∧ (x = 2 → y = 0)) := by
-  decide +kernel
-
-end OMA.W236
-
-open OMA.W236 in
 theorem OMA.solution : type_of% @OMA.S_mo_457091.main := by
-  intro u h1 hu
-  have hag := agree u h1 hu 201 le_rfl
-  refine ⟨LL, fin1, ?_⟩
-  have h2 : (List.range' 51 150).map u = (List.range' 51 150).map v := by
-    apply List.map_congr_left
-    intro k hk
-    rw [List.mem_range'_1] at hk
-    exact hag k (by omega) (by omega)
-  rw [h2]
-  decide +kernel
+  intro u hu h
+  have agree : ∀ n, 1 ≤ n → n ≤ 200 → u n = v n := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro hn hb
+      by_cases he : n = 1
+      · subst n; simpa [v, st] using hu
+      have hs : S u n = S v n := by
+        unfold S
+        apply Finset.sum_congr rfl
+        intro k hk
+        have hk' := Finset.mem_Ico.mp hk
+        rw [ih k (by omega) (by omega) (by omega)]
+      obtain ⟨i, rfl⟩ : ∃ i, n = i+1 := ⟨n-1, by omega⟩
+      have hc (m : ℕ) : Cond u (i+1) m ↔ 0 ≤ (-1 : ℚ)^i * (st i).2 + (m : ℚ)/(i+1 : ℚ) := by
+        simp [Cond, hs, sum_st]
+      have hg := good ⟨i, by omega⟩
+      have hv : v (i+1) = (if 0 ≤ (-1 : ℚ)^i * (st i).2 + 1/(i+1 : ℚ) then 1 else 2) := by rfl
+      have hpos : 0 < v (i+1) := by rw [hv]; split <;> omega
+      have hl := h (i+1) (by omega)
+      have hle : u (i+1) ≤ v (i+1) := hl.2 ⟨hpos, (hc _).2 hg⟩
+      have hum : 0 < u (i+1) := hl.1.1
+      by_cases hf : 0 ≤ (-1 : ℚ)^i * (st i).2 + 1/(i+1 : ℚ)
+      · rw [hv, if_pos hf] at hle ⊢
+        omega
+      · rw [hv, if_neg hf] at hle ⊢
+        have ht := (hc _).1 hl.1.2
+        by_contra hne
+        have hh : u (i+1) = 1 := by omega
+        rw [hh, Nat.cast_one] at ht
+        exact hf ht
+  refine ⟨blocks 14 51, cert.1, ?_⟩
+  rw [← cert.2]
+  apply List.map_congr_left
+  intro n hn
+  have hn' := List.mem_range'.mp hn
+  apply agree <;> omega

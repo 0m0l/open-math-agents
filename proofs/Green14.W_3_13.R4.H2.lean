@@ -1,4 +1,8 @@
 import OMAReductions.R_Green14_W_3_13_R4
+set_option maxHeartbeats 60000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 /-
 Copyright 2026 The Formal Conjectures Authors.
@@ -15,7 +19,6 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 -/
-
 
 /-!
 # Exact mixed van der Waerden number W(3,13)
@@ -64,224 +67,6 @@ def H3 : Prop :=
     (∀ i : Fin 160, 79 - j.val < i.val → i.val < 80 + j.val → r i = false) →
     ∃ (b : Bool) (a d : Fin 160), 0 < d.val ∧ a.val + (if b then 2 else 12) * d.val < 160 ∧
       ∀ t : Fin 13, t.val ≤ (if b then 2 else 12) → r (Fin.ofNat 160 (a.val + t.val * d.val)) = b
-
-theorem mixedMonoAPGuaranteeSet_upward (k r : ℕ) {M N : ℕ} (hMN : M ≤ N)
-    (hM : M ∈ mixedMonoAPGuaranteeSet k r) :
-    N ∈ mixedMonoAPGuaranteeSet k r := by
-  intro coloring
-  let emb : Icc 1 M ↪ Icc 1 N :=
-    ⟨fun x ↦ ⟨x, x.2.1, x.2.2.trans hMN⟩, by
-      intro x y h
-      apply Subtype.ext
-      exact congrArg (fun z : Icc 1 N ↦ (z : Nat)) h⟩
-  let restricted : Icc 1 M → Fin 2 := fun x ↦ coloring (emb x)
-  rcases hM restricted with hzero | hone
-  · left
-    rcases hzero with ⟨s, hsAP, hsColor⟩
-    let t : Finset (Icc 1 N) := s.map emb
-    have hsets : ({(x : Nat) | x ∈ t} : Set Nat) = {(x : Nat) | x ∈ s} := by
-      ext z
-      constructor
-      · rintro ⟨x,hx,rfl⟩
-        obtain ⟨y,hy,rfl⟩ := Finset.mem_map.mp hx
-        exact ⟨y,hy,rfl⟩
-      · rintro ⟨y,hy,rfl⟩
-        exact ⟨emb y,Finset.mem_map.mpr ⟨y,hy,rfl⟩,rfl⟩
-    refine ⟨t, ?_, ?_⟩
-    · rw [hsets]
-      exact hsAP
-    · intro x hx
-      rcases Finset.mem_map.mp hx with ⟨y, hy, rfl⟩
-      simpa [restricted] using hsColor y hy
-  · right
-    rcases hone with ⟨s, hsAP, hsColor⟩
-    let t : Finset (Icc 1 N) := s.map emb
-    have hsets : ({(x : Nat) | x ∈ t} : Set Nat) = {(x : Nat) | x ∈ s} := by
-      ext z
-      constructor
-      · rintro ⟨x,hx,rfl⟩
-        obtain ⟨y,hy,rfl⟩ := Finset.mem_map.mp hx
-        exact ⟨y,hy,rfl⟩
-      · rintro ⟨y,hy,rfl⟩
-        exact ⟨emb y,Finset.mem_map.mpr ⟨y,hy,rfl⟩,rfl⟩
-    refine ⟨t, ?_, ?_⟩
-    · rw [hsets]
-      exact hsAP
-    · intro x hx
-      rcases Finset.mem_map.mp hx with ⟨y, hy, rfl⟩
-      simpa [restricted] using hsColor y hy
-
-/-- One bad coloring of `{1, ..., N}` proves the numerical lower bound
-`W(k,r) ≥ N+1`. -/
-private theorem W_ge_succ_of_not_mem (k r N : ℕ)
-    (hne : (mixedMonoAPGuaranteeSet k r).Nonempty) (hbad : N ∉ mixedMonoAPGuaranteeSet k r) :
-    N + 1 ≤ W k r := by
-  rw [W]
-  apply le_csInf hne
-  intro b hb
-  by_contra hle
-  have hbN : b ≤ N := Nat.lt_succ_iff.mp (Nat.lt_of_not_ge hle)
-  exact hbad (mixedMonoAPGuaranteeSet_upward k r hbN hb)
-
-private lemma progression_at {N k a d : Nat} (hd : 0 < d)
-    (c : Icc 1 N → Fin 2) (color : Fin 2)
-    (bound : ∀ i : Fin k, a+i.val*d < N)
-    (mono : ∀ (i : Fin k) (hi : a+i.val*d < N), c ⟨a+i.val*d+1, by constructor <;> omega⟩ = color) :
-    ∃ s : Finset (Icc 1 N), ({(z : Nat) | z ∈ s}).IsAPOfLength k ∧
-      ∀ z ∈ s, c z = color := by
-  classical
-  let value (i : Fin k) := a + i.val*d + 1
-  have inj : Function.Injective value := by
-    intro i j h
-    apply Fin.ext
-    exact Nat.eq_of_mul_eq_mul_right hd (by simpa [value] using h)
-  let point : Fin k ↪ Icc 1 N := ⟨fun i => ⟨value i, by
-    have := bound i
-    dsimp [value]
-    constructor <;> omega⟩, fun i j h => inj (congrArg Subtype.val h)⟩
-  let s := Finset.univ.map point
-  have eqs : ({(z : Nat) | z ∈ s} : Set Nat) = range value := by
-    ext z
-    constructor
-    · rintro ⟨y,hy,rfl⟩
-      obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp hy
-      exact ⟨i,rfl⟩
-    · rintro ⟨i,rfl⟩
-      exact ⟨point i,Finset.mem_map.mpr ⟨i,Finset.mem_univ _,rfl⟩,rfl⟩
-  refine ⟨s, ?_, ?_⟩
-  · rw [eqs]
-    refine ⟨a+1,d,?_,?_⟩
-    · rw [ENat.card_coe_set_eq, ← Set.image_univ, inj.encard_image]
-      simp
-    · ext z
-      constructor
-      · rintro ⟨i,rfl⟩
-        exact ⟨i.val,by exact_mod_cast i.isLt,by simp [value]; omega⟩
-      · rintro ⟨i,hi,rfl⟩
-        exact ⟨⟨i,by exact_mod_cast hi⟩,by simp [value]; omega⟩
-  · intro z hz
-    obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp hz
-    exact mono i (bound i)
-
-
-private lemma extract_progression {N k : ℕ} (hk : 2 ≤ k) (q : ℕ → Fin 2) (col : Fin 2)
-    (h : ∃ s : Finset (Icc 1 N), ({(x : ℕ) | x ∈ s}).IsAPOfLength k ∧
-      ∀ x ∈ s, q (x.val-1) = col) :
-    ∃ a d : Fin N, 0 < d.val ∧ a.val + (k-1)*d.val < N ∧
-      ∀ i : Fin k, q (a.val + i.val*d.val) = col := by
-  obtain ⟨s,⟨a,d,hcard,hset⟩,hc⟩ := h
-  have term (i : ℕ) (hi : i < k) :
-      ∃ x ∈ s, (x : ℕ) = a + i*d := by
-    change a + i*d ∈ ({(x : ℕ) | x ∈ s} : Set ℕ)
-    rw [hset]
-    exact ⟨i, by exact_mod_cast hi, by simp⟩
-  obtain ⟨x₀, -, hx₀⟩ := term 0 (by omega)
-  simp only [Nat.zero_mul, Nat.add_zero] at hx₀
-  obtain ⟨x₁, -, hx₁⟩ := term (k-1) (by omega)
-  have ha : 1 ≤ a := hx₀ ▸ x₀.property.1
-  have hb : a + (k-1)*d ≤ N := hx₁ ▸ x₁.property.2
-  have hpos : 0 < d := by
-    by_contra! hz
-    have hd : d = 0 := by omega
-    have heq : ({(x : ℕ) | x ∈ s} : Set ℕ) = {a} := by
-      rw [hset]
-      ext z
-      simp only [hd, nsmul_zero, add_zero, Set.mem_ofPred_eq, Set.mem_singleton_iff]
-      constructor
-      · rintro ⟨i,hi,rfl⟩
-        rfl
-      · rintro rfl
-        exact ⟨0, by exact_mod_cast (show 0 < k by omega), rfl⟩
-    have hone : (k : ℕ∞) = 1 := by rw [← hcard, heq]; simp
-    have : k = 1 := by exact_mod_cast hone
-    omega
-  have hd' : d ≤ (k-1)*d := by
-    simpa using Nat.mul_le_mul_right d (show 1 ≤ k-1 by omega)
-  refine ⟨⟨a-1,by omega⟩,⟨d,by omega⟩,hpos,by change a-1+(k-1)*d < N; omega,?_⟩
-  intro i
-  obtain ⟨x,hx,hval⟩ := term i.val i.isLt
-  have he := hc x hx
-  change q (a - 1 + i.val*d) = col
-  convert he using 2 <;> omega
-
-private def witnessStarts (mask d : ℕ) : ℕ → ℕ
-  | 0 => mask
-  | k + 1 => witnessStarts mask d k &&& (mask >>> ((k + 1) * d))
-
-private theorem witnessStarts_testBit (mask a d k : ℕ)
-    (h : ∀ i ≤ k, mask.testBit (a + i*d) = true) :
-    (witnessStarts mask d k).testBit a = true := by
-  induction k with
-  | zero => simpa [witnessStarts] using h 0 (Nat.le_refl 0)
-  | succ k ih =>
-    rw [witnessStarts, Nat.testBit_land, Nat.testBit_shiftRight,
-      ih (fun i hi => h i (by omega))]
-    simpa [Nat.add_comm] using h (k+1) (Nat.le_refl _)
-
-private theorem witnessNoProgression (mask a d k : ℕ)
-    (hz : witnessStarts mask d k = 0) :
-    ¬ ∀ i ≤ k, mask.testBit (a + i*d) = true := by
-  intro h
-  have hb := witnessStarts_testBit mask a d k h
-  simpa [hz] using hb
-
-private def witnessRedMask : ℕ := 0x2040021800c08012100144802440400b04002084
-private def witnessBlueMask : ℕ := (2^159 - 1) ^^^ witnessRedMask
-private def witnessQ (i : ℕ) : Fin 2 :=
-  if witnessRedMask.testBit i then 0 else 1
-
-set_option maxRecDepth 20000 in
-private theorem witnessBlueBits :
-    ∀ i : Fin 159,
-      witnessBlueMask.testBit i.val = !witnessRedMask.testBit i.val := by
-  decide +kernel
-
-set_option maxRecDepth 20000 in
-private theorem witnessRedZero :
-    ∀ d : Fin 79, witnessStarts witnessRedMask (d.val + 1) 2 = 0 := by
-  decide +kernel
-
-set_option maxRecDepth 20000 in
-private theorem witnessBlueZero :
-    ∀ d : Fin 13, witnessStarts witnessBlueMask (d.val + 1) 12 = 0 := by
-  decide +kernel
-
-private theorem witnessRed (a d : Fin 159) (hd : 0 < d.val)
-    (hb : a.val + 2*d.val < 159) :
-    ¬ ∀ i : Fin 3, witnessQ (a.val + i.val*d.val) = 0 := by
-  have hs : d.val - 1 + 1 = d.val := by omega
-  have hz := witnessRedZero ⟨d.val - 1, by omega⟩
-  change witnessStarts witnessRedMask (d.val - 1 + 1) 2 = 0 at hz
-  rw [hs] at hz
-  intro h
-  apply witnessNoProgression witnessRedMask a.val d.val 2 hz
-  intro i hi
-  have hc := h ⟨i, by omega⟩
-  simpa [witnessQ, apply_ite] using hc
-
-private theorem witnessBlue (a d : Fin 159) (hd : 0 < d.val)
-    (hb : a.val + 12*d.val < 159) :
-    ¬ ∀ i : Fin 13, witnessQ (a.val + i.val*d.val) = 1 := by
-  have hs : d.val - 1 + 1 = d.val := by omega
-  have hz := witnessBlueZero ⟨d.val - 1, by omega⟩
-  change witnessStarts witnessBlueMask (d.val - 1 + 1) 12 = 0 at hz
-  rw [hs] at hz
-  intro h
-  apply witnessNoProgression witnessBlueMask a.val d.val 12 hz
-  intro i hi
-  have hc := h ⟨i, by omega⟩
-  have hpos : a.val + i*d.val < 159 :=
-    lt_of_le_of_lt (Nat.add_le_add_left (Nat.mul_le_mul_right d.val hi) a.val) hb
-  rw [witnessBlueBits ⟨_, hpos⟩]
-  simpa [witnessQ, apply_ite] using hc
-
-private theorem lower_witness : 159 ∉ mixedMonoAPGuaranteeSet 3 13 := by
-  intro h
-  rcases h (fun x => witnessQ (x.val-1)) with hr | hb
-  · obtain ⟨a,d,hd,hbound,hc⟩ := extract_progression (by decide : 2 ≤ 3) witnessQ 0 hr
-    exact witnessRed a d hd hbound hc
-  · obtain ⟨a,d,hd,hbound,hc⟩ := extract_progression (by decide : 2 ≤ 13) witnessQ 1 hb
-    exact witnessBlue a d hd hbound hc
 
 private lemma idx_val (i : ℕ) (hi : i < 160) : (Fin.ofNat 160 i).val = i :=
   Nat.mod_eq_of_lt hi
@@ -364,43 +149,7 @@ lemma some_progression (h₁ : H1) (h₂ : H2) (h₃ : H3) (r : Fin 160 → Bool
     · have heq : 80+(t-7) = 73+t*1 := by omega
       exact h ⟨t-7,by omega,Or.inr (by simpa only [heq] using hh)⟩
 
-theorem main : H1 → H2 → H3 → type_of% @Green14.W_3_13 := by
-  intro h₁ h₂ h₃
-  have upper : 160 ∈ mixedMonoAPGuaranteeSet 3 13 := by
-    intro c
-    let r (i : Fin 160) := decide (c ⟨i.val+1, by constructor <;> omega⟩ = 0)
-    obtain ⟨b,a,d,hd,he,hm⟩ := some_progression h₁ h₂ h₃ r
-    cases b
-    · right
-      apply progression_at (a := a) hd c 1
-      · intro i
-        have := Nat.mul_le_mul_right d (show i.val ≤ 12 by omega)
-        simp only [Bool.false_eq_true,if_false] at he
-        omega
-      · intro i hi
-        have hh := hm i.val (by change i.val ≤ 12; omega)
-        have hx : Fin.ofNat 160 (a+i.val*d) = ⟨a+i.val*d,hi⟩ := Fin.ext (idx_val _ hi)
-        rw [hx] at hh
-        dsimp only [r] at hh
-        have hv : c ⟨a+i.val*d+1,by constructor <;> omega⟩ ≠ 0 := of_decide_eq_false hh
-        exact (show ∀ x : Fin 2, x ≠ 0 → x = 1 by decide) _ hv
-    · left
-      apply progression_at (a := a) hd c 0
-      · intro i
-        have := Nat.mul_le_mul_right d (show i.val ≤ 2 by omega)
-        simp only [if_true] at he
-        omega
-      · intro i hi
-        have hh := hm i.val (by change i.val ≤ 2; omega)
-        have hx : Fin.ofNat 160 (a+i.val*d) = ⟨a+i.val*d,hi⟩ := Fin.ext (idx_val _ hi)
-        rw [hx] at hh
-        dsimp only [r] at hh
-        exact of_decide_eq_true hh
-  exact le_antisymm (Nat.sInf_le upper)
-    (W_ge_succ_of_not_mem 3 13 159 ⟨160,upper⟩ lower_witness)
-
 end OMA.W313_R1_Local
-
 
 /-!
 # The middle two central gaps for W(3,13)
@@ -540,7 +289,6 @@ private theorem erase_safe {R : Nat → Prop} {a p : Nat}
   have hne : p ≠ t := fun he => hp (he ▸ ht)
   simp [erase, Nat.testBit_xor, ha t ht, Nat.shiftLeft_eq, Nat.testBit_two_pow, show 5*p ≠ 5*t by omega]
 
-
 private abbrev State := (Marks × Nat) × (Nat × Nat)
 private def leftStep (s : State) (p : Nat) : State :=
   (addRed s.1.1 s.1.2 p, (s.2.1 ||| pointHits p, s.2.2))
@@ -602,42 +350,6 @@ private def splitSlot (s : State) : Nat := firstSlot (active s) 14 (counts s)
 
 private def live (s : State) (i : Nat) : Nat := pattern s.2.2 i &&& s.1.2
 
-private def dfs : Nat → State → Bool
-  | 0, _ => false
-  | fuel+1, s =>
-    let rest := live s (splitSlot s)
-    if rest = 0 then true else
-      let p := pointIndex rest
-      let left := dfs fuel (leftStep s p)
-      if rest = 1 <<< (5*p) then left else left && dfs fuel (rightStep s p)
-
-private theorem dfs_sound (fuel : Nat) (s : State) (ok : dfs fuel s = true) : Closed s := by
-  induction fuel generalizing s with
-  | zero => contradiction
-  | succ fuel ih =>
-    intro R bound hn hit hs ha
-    let i := splitSlot s
-    let rest := live s i
-    let p := pointIndex rest
-    obtain ⟨t, ht, hrt⟩ := hit i
-    have hbit : rest.testBit (5*t) = true := by simp [rest, live, ht, ha t hrt]
-    change (if rest = 0 then true else if rest = 1 <<< (5*p) then dfs fuel (leftStep s p)
-      else dfs fuel (leftStep s p) && dfs fuel (rightStep s p)) = true at ok
-    split at ok
-    · rename_i he
-      simp [he] at hbit
-    · have left (hp : R p) (hl : dfs fuel (leftStep s p) = true) : False :=
-        ih _ hl R bound hn hit (join_good hs (mark_good hn hp (bound _ hp))) (add_safe hs ha hp)
-      split at ok
-      · rename_i he
-        rw [he, Nat.shiftLeft_eq, Nat.one_mul, Nat.testBit_two_pow] at hbit
-        exact left ((show t = p by have := of_decide_eq_true hbit; omega) ▸ hrt) ok
-      · obtain ⟨hl,hr⟩ := Bool.and_eq_true_iff.mp ok
-        by_cases hp : R p
-        · exact left hp hl
-        · exact ih _ hr R bound hn hit hs (erase_safe ha hp)
-
-
 private def minMask (z : Nat) : Nat → Nat → Nat
   | 0, _ => 0
   | fuel+1, tallies =>
@@ -685,7 +397,6 @@ private theorem splitCover (s : State) (p : Nat)
   · exact blue R bound free hits good (erase_safe allowed hp)
 
 end OMA.GreenH2Windows
-
 
 /-!
 # The two central gaps in W(3,13)
@@ -746,7 +457,6 @@ namespace Near
 private def Goal (r : Fin 160 → Bool) :=
   ∃ (b : Bool) (a d : Fin 160), 0 < d.val ∧ a.val + (if b then 2 else 12)*d.val < 160 ∧
     ∀ t : Fin 13, t.val ≤ (if b then 2 else 12) → r (Fin.ofNat 160 (a.val + t.val*d.val)) = b
-
 
 private def R (o : Nat) (r : Fin 160 → Bool) (x : Nat) : Prop :=
   o ≤ x ∧ x < o + 160 ∧ r (Fin.ofNat 160 (x - o)) = true
@@ -1311,7 +1021,6 @@ private theorem hits_window {n : Nat} {S : Nat → Prop} (hn : 13≤n ∧ n≤16
     refine ⟨_, ?_, hr⟩
     simpa [pattern, show ¬(12*(i/161+1) ≤ i%161 ∧ i%161 < n) from h] using lineBit (d:=1) (by decide) (by decide) ht 0
 
-
 private def Permitted (p q u x : Nat) := (x≤p ∨ q≤x) ∧ (x≤p-u ∨ p≤x) ∧ (x≤q ∨ q+u≤x)
 
 private instance (p q u x : Nat) : Decidable (Permitted p q u x) :=
@@ -1714,7 +1423,6 @@ private def advanceOne (pick : Nat → Nat) : Nat → Bool → State → Option 
         let p := pick rest
         some (if direction then rightStep s p else leftStep s p)
 
-set_option maxRecDepth 20000 in
 private theorem advanceOne_sound (pick : Nat → Nat) (fuel : Nat) (s : State)
     (hl : ClosedOpt (advanceOne pick fuel false s)) (hr : ClosedOpt (advanceOne pick fuel true s)) :
     Closed s := by
@@ -1767,7 +1475,6 @@ private def bits : Nat → Nat → List Bool
   | 0, _ => []
   | depth + 1, path => (path % 2 == 1) :: bits depth (path / 2)
 
-
 private abbrev At (s : State) (d p : Nat) := Branch medianPoint s (bits d p)
 
 private def low (q : Nat) : Nat := q ^^^ (q &&& (q-1))
@@ -1809,14 +1516,11 @@ private def reverseRest (q a : Nat) : Nat :=
   let u := Nat.xor q (Nat.land q (Nat.sub q (nat_lit 1)))
   Nat.land a (Nat.shiftRight (Nat.mul u (nat_lit 0x1084210842108421000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000802008020080200802008020080200800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000400080010002000400080010002000400080010002000400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000200002000020000200002000020000200002000020000200002000020000200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000080000040000020000010000008000004000002000001000000800000400000200000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000080000002000000080000002000000080000002000000080000002000000080000002000000080000002000000080000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000040000000080000000100000000200000000400000000800000001000000002000000004000000008000000010000000020000000040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000020000000002000000000200000000020000000002000000000200000000020000000002000000000200000000020000000002000000000200000000020000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000080000000000400000000002000000000010000000000080000000000400000000002000000000010000000000080000000000400000000002000000000010000000000000000000000000000000000000000000000000000000000000000008000000000002000000000000800000000000200000000000080000000000020000000000008000000000002000000000000800000000000200000000000080000000000020000000000008000000000000000000000000000000000000000000000000004000000000000080000000000001000000000000020000000000000400000000000008000000000000100000000000002000000000000040000000000000800000000000010000000000000200000000000004000000000000000000000000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000002000000000000000000001000000000000000080000000000000004000000000000000200000000000000010000000000000000800000000000000040000000000000002000000000000000100000000000000008000000000000000400000000000000020000000000000001)) (nat_lit 0x28cc))
 
-
 private def sitePlane : Nat := 0x108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421
 
 private theorem sitePlaneBits : ∀ p : Fin 161, sitePlane.testBit (5*p.val) = true := by
   decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem transposeLines : ∀ k : Fin 2093,
     ((masks[4]!).testBit (5*k.val+4) = true →
       (reverseRest (2^(5*k.val+4)) sitePlane = pattern 160 k.val)) := by
@@ -1858,7 +1562,6 @@ private theorem reverseRest_hits (R : Nat → Prop) (n q a : Nat) (hn : 156 ≤ 
   refine ⟨p, hr, ?_⟩
   change (a &&& _).testBit (5*p) = true
   simp only [Nat.testBit_and, allow p hr, Bool.true_and, hbit]
-
 
 private def primMin (z tallies : Nat) : Nat :=
   let q0 := Nat.land z tallies
@@ -1987,7 +1690,6 @@ private theorem pack_good {R} {s : Marks} (hs : Good R s) : PackedGood R (pack s
   intro p t hp ht hp' ht' hne
   exact packed_pack_lane s hp' ht' (hs p t hp ht hne)
 
-set_option maxRecDepth 20000 in
 private theorem packed_rows : ∀ q : Fin 161, basis q.val = pack (mark q.val) := by decide +kernel
 
 private theorem basis_good {R} (hn : NoTriple R) {q} (hq : R q) (hq' : q ≤ 160) :
@@ -2022,7 +1724,6 @@ private def hotPoint (x : Nat) : Nat :=
   Nat.land (Nat.shiftRight (nat_lit 0x519204315445807259953a869c1f07113c9a6a34337b1225573b0c6046481e528f7d833978094f757174791a5c5377660d98917c2d4d3d001d876c89815f88939f2e561c6722437a4c170a4a69906414611065133f189b5b689d299473166d057f4e42370e30381b366e508e9e7e2b40475e1526020b6b28232024a05a278a322c3e016f99970f5d8c0676632a848519498d6258704b358b4408212f96038255410000) (Nat.mul (nat_lit 8) (Nat.mod x (nat_lit 163)))) (nat_lit 255)
 
 private theorem hotRows : ∀ i : Fin 161, hotPoint (1 <<< (5*i.val)) = i.val := by decide +kernel
-
 
 private theorem binary_parts {r : Nat} (hn : r ≠ 0) (ho : r &&& (r-1) ≠ 0)
     (hp : (r &&& (r-1)) &&& ((r &&& (r-1))-1) = 0) :
@@ -2081,8 +1782,6 @@ private def legalRow (n : Nat) (i : Fin 2093) : Nat :=
 private def legalWord (n : Nat) :=
   (List.finRange 2093).foldr (fun i w => legalRow n i ||| w) 0
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem legalWords : ∀ j : Fin 5, masks[j.val]! = legalWord (156+j.val) := by
   decide +kernel
 
@@ -2210,18 +1909,11 @@ private def adviceStep (next : AdviceWorker) : AdviceWorker :=
 private def adviceLoop (fuel : Nat) : AdviceWorker :=
   Nat.rec (motive := fun _ => AdviceWorker) (fun _ _ _ _ => 0) (fun _ => adviceStep) fuel
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def AdviceZero (next : AdviceWorker) : Prop := ∀ z a m, next z a m 0 = 0
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceRed_zero {next : AdviceWorker} (zero : AdviceZero next) (p bit z a m : Nat) :
     adviceRed next p bit z a m 0 = 0 := zero _ _ _
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceFork_zero {next : AdviceWorker} (zero : AdviceZero next) (rest z a m : Nat) (flip : Bool) :
     adviceFork next rest z a m 0 flip = 0 := by
   simp only [adviceFork, Bool.cond_eq_ite]
@@ -2229,19 +1921,6 @@ private theorem adviceFork_zero {next : AdviceWorker} (zero : AdviceZero next) (
   · rw [adviceRed_zero zero, adviceRed_zero zero]
   · rw [adviceRed_zero zero, zero]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
-private theorem adviceThird_zero {next : AdviceWorker} (zero : AdviceZero next) (rest q2 z a m : Nat) :
-    adviceThird next rest q2 z a m 0 = 0 := by
-  simp only [adviceThird, Bool.cond_eq_ite]
-  split
-  · exact adviceFork_zero zero _ _ _ _ _
-  · split
-    · rfl
-    · exact adviceFork_zero zero _ _ _ _ _
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceStep_zero {next : AdviceWorker} (zero : AdviceZero next) : AdviceZero (adviceStep next) := by
   intro z a m
   simp only [adviceStep, Bool.cond_eq_ite]
@@ -2251,21 +1930,15 @@ private theorem adviceStep_zero {next : AdviceWorker} (zero : AdviceZero next) :
     · exact adviceRed_zero zero _ _ _ _ _
     · exact adviceFork_zero zero _ _ _ _ _
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceLoop_zero (fuel : Nat) : AdviceZero (adviceLoop fuel) := by
   induction fuel with
   | zero => intro z a m; rfl
   | succ fuel ih => exact adviceStep_zero ih
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def AdviceSound (n : Nat) (next : AdviceWorker) : Prop :=
   ∀ z a m tape, (∀ k, z.testBit k = true → validBit n k) →
     next z a m tape ≠ 0 → PackedBad n a m
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceRed_sound {n : Nat} {next : AdviceWorker} (sound : AdviceSound n next)
     {z a m p tape : Nat} (valid : ∀ k, z.testBit k = true → validBit n k)
     (yes : adviceRed next p (1 <<< (5*p)) z a m tape ≠ 0)
@@ -2279,8 +1952,6 @@ private theorem adviceRed_sound {n : Nat} {next : AdviceWorker} (sound : AdviceS
   simp only [Nat.testBit_xor, Nat.testBit_and] at h
   cases hz : z.testBit k <;> simp [hz] at h ⊢
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceFork_sound {n : Nat} {next : AdviceWorker} (sound : AdviceSound n next)
     (zero : AdviceZero next)
     {rest z a m tape : Nat} {flip : Bool}
@@ -2355,8 +2026,6 @@ private theorem adviceFork_sound {n : Nat} {next : AdviceWorker} (sound : Advice
         exact hp (show u = p by omega ▸ hu)
       simp [bit, Nat.shiftLeft_eq, hne, ha u hu]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem thirdMask_subset (a first second : Nat)
     (fuel q k : Nat) (h : (thirdMask a first second fuel q).testBit k = true) :
     q.testBit k = true := by
@@ -2370,8 +2039,6 @@ private theorem thirdMask_subset (a first second : Nat)
       · exact landSubset _ _ _ (ih _ h)
       · exact h
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceStep_sound {n : Nat} (window : 156 ≤ n ∧ n ≤ 160)
     (next : AdviceWorker) (sound : AdviceSound n next) (zero : AdviceZero next) :
     AdviceSound n (adviceStep next) := by
@@ -2447,23 +2114,17 @@ private theorem adviceStep_sound {n : Nat} (window : 156 ≤ n ∧ n ≤ 160)
               exact fork q3 suffix nq3 q3Valid
                 (fun h => hrest (by change Nat.beq (reverseRest q3 a &&& (reverseRest q3 a-1)) 0 = true; simp [h])) false yes
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceLoop_sound {n : Nat} (window : 156 ≤ n ∧ n ≤ 160) (fuel : Nat) :
     AdviceSound n (adviceLoop fuel) := by
   induction fuel with
   | zero => intro z a m tape valid yes; exact False.elim (yes rfl)
   | succ fuel ih => exact adviceStep_sound window _ ih (adviceLoop_zero fuel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def adviceOpt (tape : Nat) : Option State → Bool
   | none => Nat.beq tape (nat_lit 1)
   | some s => decide (156 ≤ s.2.2 ∧ s.2.2 ≤ 160) &&
       Nat.beq (adviceLoop (nat_lit 162) (active s) s.1.2 (pack s.1.1) tape) (nat_lit 1)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem adviceOpt_sound (tape : Nat) {o : Option State}
     (ok : adviceOpt tape o = true) : ClosedOpt o := by
   cases o with
@@ -2478,15 +2139,11 @@ private theorem adviceOpt_sound (tape : Nat) {o : Option State}
     intro R hb hnt hit hm ha
     exact adviceLoop_sound hwindow 162 _ _ _ _ (activeValid hwindow) nz R hb hnt hit (pack_good hm) ha
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem advised (s : State) (d p tape : Nat)
     (ok : adviceOpt tape (walkList medianPoint s (bits d p)) = true) : At s d p :=
   ⟨adviceOpt_sound tape ok⟩
 
 section
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonCatalog : List Nat := [
   0x40000000000000000000000000000040100000004010000000000000000000000000000010000000000000000000000401000000000000000000000000000400004000000100400000000000000000000000000100001000000000000000000000000000400000000000000000000010040000000000000000000000000010000100000004010000000000000000040000000000010040000000000000000000001000000000000000000000000000000,
   0x40000000000000000000000000000040100000004010000000000000000000000000000010000000000000000000000401000000000000000000000000000400004000000100400000000000000000000000000100001000000000000000000000000000400000000000000000000010040000000000000000000000000010000100000004010000000000000000040000000000010040000000000000000000001000000000000000004000000000000,
@@ -2550,33 +2207,21 @@ private def commonCatalog : List Nat := [
   0x100000004000000000000000000040000401000000000000000000000000000000004000000100000000000000000401000000000100000000000000000000000010000000401000000000000000000010000000000004000000000000000000000100000000000000000000000000040000000000010000000000000000000100400000010000000000000000000000001000000000100400000000000000000000000040000000000000000000000000000000100000004000000000000
 ]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def Committed154 (R : Nat → Prop) (m : Nat) : Prop :=
   ∀ t, t < 154 → m.testBit (10*t) = true → R t
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def Excludes154 (R : Nat → Prop) : Prop :=
   ∀ r ∈ commonCatalog, ¬ Committed154 R r
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def SharedContains (R : Nat → Prop) : Prop :=
   ∃ r ∈ commonCatalog, Committed154 R r
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem excludes_of_not_shared {R : Nat → Prop} (no : ¬ SharedContains R) :
     Excludes154 R := fun r hr hc => no ⟨r, hr, hc⟩
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonTerminal (m tape : Nat) : Nat :=
   bif commonCatalog.contains (m % (1 <<< 1601)) then tape else 0
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonTerminal_sound {R : Nat → Prop} {m tape : Nat}
     (committed : Committed154 R m) (excludes : Excludes154 R)
     (ok : commonTerminal m tape ≠ 0) : False := by
@@ -2591,8 +2236,6 @@ private theorem commonTerminal_sound {R : Nat → Prop} {m tape : Nat}
       exact (Bool.and_eq_true_iff.mp hb).2)
   · exact ok rfl
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem pack_committed_bit (s : Marks) {t : Nat} (ht : t < 154) :
     (pack s).testBit (10*t) = s.dbl.testBit (10*t) := by
   simp only [pack, Nat.testBit_or, packed_field_bit, show (1 <<< 1601 : Nat) = 2^1601 by rfl,
@@ -2600,8 +2243,6 @@ private theorem pack_committed_bit (s : Marks) {t : Nat} (ht : t < 154) :
   simp [show 10*t < 1601 by omega, show ¬ 2410 ≤ 10*t by omega,
     show ¬ 4400 ≤ 10*t by omega, show ¬ 5600 ≤ 10*t by omega]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem committed154_red {R : Nat → Prop} {m p : Nat}
     (hm : Committed154 R m) (hp : R p) (bound : p ≤ 160) :
     Committed154 R (m ||| basis p) := by
@@ -2614,8 +2255,6 @@ private theorem committed154_red {R : Nat → Prop} {m p : Nat}
       simpa [mark, Nat.shiftLeft_eq, Nat.testBit_two_pow] using new
     exact (show p = t by omega) ▸ hp
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonReverse_hits (R : Nat → Prop) (n q a : Nat) (hn : n ≤ 160)
     (hq : q ≠ 0)
     (valid : ∀ k, q.testBit k = true → ∃ i : Fin 2093, k = 5*i.val+4 ∧
@@ -2650,9 +2289,6 @@ private theorem commonReverse_hits (R : Nat → Prop) (n q a : Nat) (hn : n ≤ 
   change (a &&& _).testBit (5*p) = true
   simp only [Nat.testBit_and, allow p hr, Bool.true_and, hbit]
 
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonStep (next : AdviceWorker) : AdviceWorker :=
   fun z a m tape =>
     let q := primMin z (Nat.sub high (Nat.land (Nat.mul a convolution) fieldMask))
@@ -2673,13 +2309,9 @@ private def commonStep (next : AdviceWorker) : AdviceWorker :=
               else adviceFork next rest2 z a m suffix false
           else adviceThird next rest q2 z a m suffix
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonLoop (fuel : Nat) : AdviceWorker :=
   Nat.rec (motive := fun _ => AdviceWorker) (fun _ _ _ _ => 0) (fun _ => commonStep) fuel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonStep_zero {next : AdviceWorker} (zero : AdviceZero next) : AdviceZero (commonStep next) := by
   intro z a m
   simp only [commonStep, Bool.cond_eq_ite]
@@ -2691,23 +2323,17 @@ private theorem commonStep_zero {next : AdviceWorker} (zero : AdviceZero next) :
     · exact adviceRed_zero zero _ _ _ _ _
     · exact adviceFork_zero zero _ _ _ _ _
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonLoop_zero (fuel : Nat) : AdviceZero (commonLoop fuel) := by
   induction fuel with
   | zero => intro z a m; rfl
   | succ fuel ih => exact commonStep_zero ih
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def CommonSound (next : AdviceWorker) : Prop :=
   ∀ z a m tape, (∀ k, z.testBit k = true → validBit 154 k) → next z a m tape ≠ 0 →
     ∀ R : Nat → Prop, (∀ t, R t → t ≤ 160) → NoTriple R → Hits 154 R →
       PackedGood R m → (∀ t, R t → a.testBit (5*t) = true) →
       Committed154 R m → Excludes154 R → False
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonRed_sound {next : AdviceWorker} (sound : CommonSound next)
     {z a m p tape : Nat} (valid : ∀ k, z.testBit k = true → validBit 154 k)
     (yes : adviceRed next p (1 <<< (5*p)) z a m tape ≠ 0)
@@ -2721,8 +2347,6 @@ private theorem commonRed_sound {next : AdviceWorker} (sound : CommonSound next)
   simp only [Nat.testBit_xor, Nat.testBit_and] at h
   cases hz : z.testBit k <;> simp [hz] at h ⊢
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonFork_sound {next : AdviceWorker} (sound : CommonSound next)
     (zero : AdviceZero next)
     {rest z a m tape : Nat} {flip : Bool}
@@ -2798,8 +2422,6 @@ private theorem commonFork_sound {next : AdviceWorker} (sound : CommonSound next
         exact hp (show u = p by omega ▸ hu)
       simp [bit, Nat.shiftLeft_eq, hne, ha u hu]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonStep_sound 
     (next : AdviceWorker) (sound : CommonSound next) (zero : AdviceZero next) :
     CommonSound (commonStep next) := by
@@ -2878,16 +2500,12 @@ private theorem commonStep_sound
               exact fork q3 suffix nq3 q3Valid
                 (fun h => hrest (by change Nat.beq (reverseRest q3 a &&& (reverseRest q3 a-1)) 0 = true; simp [h])) false yes
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonLoop_sound  (fuel : Nat) :
     CommonSound (commonLoop fuel) := by
   induction fuel with
   | zero => intro z a m tape valid yes; exact False.elim (yes rfl)
   | succ fuel ih => exact commonStep_sound _ ih (commonLoop_zero fuel)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonExclusion (z a m tape : Nat)
     (valid : ∀ k, z.testBit k = true → validBit 154 k)
     (checked : commonLoop 162 z a m tape = 1)
@@ -2956,8 +2574,6 @@ private theorem commonChunkRoot (s : CommonChunkState) (mask : Nat)
 
 private def commonGap154Mask : Nat := 0x1084210842108000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000842108421084210842108421084000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000421084210842108421084210842108421084210842000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000210842108421084210842108421084210842108421084210842108421000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000108421084210842108421084210842108421084210842108421084210842108421084210800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000084210842108421084210842108421084210842108421084210842108421084210842108421084210842108400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000042108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000021084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842100000000000000000000000000000000000000000000000000000000000000000000000000000000000010842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421080000000000000000000000000000000000000000000000000000000000000000000008421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210840000000000000000000000000000000000000000000000000000004210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108420000000000000000000000000000000000000002108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210842108421084210000000000000000
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private theorem commonGap154Legal : commonGap154Mask = legalWord 154 := by decide +kernel
 
 private def commonGap9_s1 : CommonChunkState :=
@@ -2992,21 +2608,15 @@ private def commonGap13_m : Nat := commonGap13_s1.m
 
 section
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b4 : CommonChunkProves (commonChunkRed (commonChunkRed commonGap9_s1 67) 94) :=
   (commonChunkLeaf _ 0x8654615ed996fe0447d5746b030ea83ff1e8fcf1acac32cd92f49f06bd2c13832100d72b5b0d130f98799c4881d411fd8208c0a604fccfe19560de244e724007d6607e248301ec70f30105d9a56cb30b2098196b049e04c224fc8a5b132ce7e05dd0577ada06c040002b128007169e79ea02c1306321182e60d9085018a3181b67ea03b24607647addc9c67a703b97 (by decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b10 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkRed commonGap9_s1 67) 94) 90) :=
   (commonChunkSplit _ 88
     (commonChunkLeaf _ 0x7d68f040c4ec410e022425e0d2dd5f65a0866070d6e4583225c49dcd92611971629e1878a09b35a34583d099634dac7540e95b052fce2425c1 (by decide +kernel))
     (commonChunkLeaf _ 0x136c3045c06600da415193b1301488910301c5b63f473ce829c2b18d2219b72fdb56ab47977fb97021ac132cd96601a15e510a3a547c5542c485209f27e8803280cd9b6f16f53fcc30756c56bbe74f3ac2d180f780605fceaae25240e55f9a0f97684715638ae1287e84f45618dfa0f0e3eb0081b7cf31e56c4b4433bb2962b301bcf04c602a79ca60381b07191b700c26030d0fa90b8c8611b15c9e06100063d5 (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b22 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkRed commonGap9_s1 67) 94) 90) 96) :=
   (commonChunkSplit _ 45
     (commonChunkLeaf _ 0x1d5c0a32279ec38dbc1247176a29c66f6d86c0c87a83c941a3373d358caec11045c91963eb111227de5950793b88138de7f02143cf6bc1a9ffc9063ba00178e4c002c578c9861ac1285ef81605891f698f4afe031c2916f6983248281e18402a69b155cb2d0f3d88610dcf283d3785435c0dcda1121ce (by decide +kernel))
@@ -3019,8 +2629,6 @@ private def cg9b22 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonC
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b23 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkRed commonGap9_s1 67) 94) 90) 96) :=
   (commonChunkSplit _ 88
     (commonChunkLeaf _ 0xb37864cced00990b61e1280fd1c54143079ebecf11aca407c050632424f432f0432351231804804330d6cdc919d9b21caa8c6bee8346db15a05aef8a03c0f100328bd060840a11b8401015d482842dc299c8a261fcc48c921912fe9c913c3605aa146b0e0af560eb8933060826f0801719b3e3f (by decide +kernel))
@@ -3036,8 +2644,6 @@ private def cg9b23 : CommonChunkProves (commonChunkBlue (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b6 : CommonChunkProves (commonChunkRed (commonChunkBlue commonGap9_s1 67) 63) :=
   (commonChunkSplit _ 61
     (commonChunkSplit _ 42
@@ -3056,8 +2662,6 @@ private def cg9b6 : CommonChunkProves (commonChunkRed (commonChunkBlue commonGap
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue commonGap9_s1 67) 63) 69) :=
   (commonChunkSplit _ 58
     (commonChunkLeaf _ 0x4a9a1006c346c1960230469cf5980f808ee5ae246901344b34bb1205012206651b42d27806f02f9dd23832f20e01989761619d3d953ebd71270f323e6391065e52295a059b4255498034ed9e63b454f4854f492cd3494fc9e7890c2b8376b05008f547fa0e20618654fa8bc5a7e767d5b2e35a82161064183e6688bcaaae02b3811413e670bec7998400a5 (by decide +kernel))
@@ -3079,8 +2683,6 @@ private def cg9b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonC
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b60 : CommonChunkProves (commonChunkRed (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap9_s1 67) 63) 69) 61) 57) :=
   (commonChunkSplit _ 90
     (commonChunkLeaf _ 0x77c67151c0077e3cd0205adf82ea72d7e19cc07efa0c81d8090403683ec5f8e830d712031998640043ab588ff2d9adfa70c999a661e3184ff45844ce16dc0dd0afcf872841c28394ba1f3b7649b82420835d77032d7b80fcea187db405cdf88465ecff186dd44b7375c0903f9584f652b9f206c182819b9df062931 (by decide +kernel))
@@ -3093,8 +2695,6 @@ private def cg9b60 : CommonChunkProves (commonChunkRed (commonChunkRed (commonCh
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b61 : CommonChunkProves (commonChunkBlue (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap9_s1 67) 63) 69) 61) 57) :=
   (commonChunkSplit _ 54
     (commonChunkLeaf _ 0x121b3ea00b4f7127b95a3960c074cda6285021a8108d9d0625012ca19a8890635e7afc12e0052fde87584d625c090d13620e2520da226552a706cfd4bfb95b857dee6bee263ee3dde04f509b80d233c1a95041274927e40e7b15f7205c090b0d4da80446ab98180b800e3e2db0d0b (by decide +kernel))
@@ -3110,8 +2710,6 @@ private def cg9b61 : CommonChunkProves (commonChunkBlue (commonChunkRed (commonC
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap9_s1 67) 63) 69) 61) 71) :=
   (commonChunkSplit _ 62
     (commonChunkSplit _ 23
@@ -3136,8 +2734,6 @@ private def cg9b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonC
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b126 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap9_s1 67) 63) 69) 61) 71) 59) :=
   (commonChunkSplit _ 66
     (commonChunkLeaf _ 0x3abd76c69293fc8781a690a201578a86c482ad5812ee1c7968 (by decide +kernel))
@@ -3153,8 +2749,6 @@ private def cg9b126 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b127 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap9_s1 67) 63) 69) 61) 71) 59) :=
   (commonChunkSplit _ 73
     (commonChunkSplit _ 66
@@ -3179,8 +2773,6 @@ private def cg9b127 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg9b1 : CommonChunkProves commonGap9_s1 :=
   (commonChunkSplit _ 67
     (commonChunkSplit _ 94
@@ -3214,24 +2806,18 @@ private def cg9b1 : CommonChunkProves commonGap9_s1 :=
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonGap9_closed : GapClosed commonGap9_z commonGap9_a commonGap9_m :=
   commonChunkRoot commonGap9_s1 commonGap154Mask commonGap154Legal (by decide +kernel) cg9b1
 end
 
 section
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b4 : CommonChunkProves (commonChunkRed (commonChunkRed commonGap10_s1 67) 87) :=
   (commonChunkSplit _ 65
     (commonChunkLeaf _ 0x20670266460d84074054e347051c32f20c5fc85ab093c856dc7b27bc005405af890c0311680d924ff6cd41c7ea7b6da81b9a6e862cc5644108c6d3488fe4b1d951efc7e17c2017df79d879b4a153469d18d99d15 (by decide +kernel))
     (commonChunkLeaf _ 0x4cc0180614a20bfea39e255810f553d2dc39d33707866902a8a0a18d5047fa6aa1644131a1e0fa19a9e6012713be4734b009d3f0c03eab28647a06eeecb89bf9f64d2ec00f0144afa9009bf30005721186d8c6141a29b48010f758022e6802dd6833a22553b018e461115a4ca8ad81fab4626006b0841793343151a08fe1280690638884d940f484c547c022614b0993bf0affc5c957263448004a902c72850047141e59de113080f89e34f2f (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b10 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkRed commonGap10_s1 67) 87) 85) :=
   (commonChunkSplit _ 57
     (commonChunkLeaf _ 0x4157b8e7b1d1bd59a741bb98623c49f01092978bc4e482a95cb19830040000dc444441036d56d65e819597ecd1a1ffe0a0030603e502bd1ba523d0478a013 (by decide +kernel))
@@ -3253,16 +2839,12 @@ private def cg10b10 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b22 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkRed commonGap10_s1 67) 87) 85) 89) :=
   (commonChunkSplit _ 40
     (commonChunkLeaf _ 0x17007fb31ec348c016b038e9417c8a11e029152804824cb810a0f34880db8124c195a6b5181cc252fd169a92e257a505432d9ebbfe02050c4f40602014c2b93150793a42a9788521cc85b (by decide +kernel))
     (commonChunkLeaf _ 0x28387804643201f85891c32bb38198568659e21955b1dc48bc076608aeef395b2a228b02e7ff24202cd819cc004018086450dd3e0f55f43698b82180b60400011e496406d402cfc8a223c0cc58624e449ff156a13107530038f12056e3e4ac39538dc015a8296602254001bc1f85420a824032b2cda410dacbb9afd30f00bc018a09053c510046bede09c38d24dc012e642098a0101847bf716d619ec04e0a8a3f6ff7d12c4799449b4 (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b23 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkRed commonGap10_s1 67) 87) 85) 89) :=
   (commonChunkSplit _ 73
     (commonChunkLeaf _ 0xe6451d800526bcb78c818e20108309b0d18a136a1ab865b8c0ab0255b0f41708500a41c086fd8671bb88cf173003dc2464d2be4094c1c941851e8874c7024069ff63aaa1d7bbc1cced2840f36105095cd89064d3e89e6c20503728030c69d4f22360a019d70181fb8780d8000c6d6cbc598111e3c05ec6362201a51801460e83c030439fde784d93d04004f0553 (by decide +kernel))
@@ -3287,8 +2869,6 @@ private def cg10b23 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b12 : CommonChunkProves (commonChunkRed (commonChunkRed (commonChunkBlue commonGap10_s1 67) 65) 85) :=
   (commonChunkSplit _ 58
     (commonChunkLeaf _ 0x5fb7f03d87b000ff718180443d66db3963d63c3ba20db1dfdc1d859848045a (by decide +kernel))
@@ -3298,8 +2878,6 @@ private def cg10b12 : CommonChunkProves (commonChunkRed (commonChunkRed (commonC
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b13 : CommonChunkProves (commonChunkBlue (commonChunkRed (commonChunkBlue commonGap10_s1 67) 65) 85) :=
   (commonChunkSplit _ 87
     (commonChunkSplit _ 73
@@ -3324,8 +2902,6 @@ private def cg10b13 : CommonChunkProves (commonChunkBlue (commonChunkRed (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue commonGap10_s1 67) 65) 69) :=
   (commonChunkSplit _ 91
     (commonChunkSplit _ 58
@@ -3344,8 +2920,6 @@ private def cg10b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b30 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap10_s1 67) 65) 69) 63) :=
   (commonChunkSplit _ 87
     (commonChunkLeaf _ 0xecb26205b8f08f6337302c4c0020c0c893d86e7c1c900e9bdb4b14451cb3f30c07fb8fa10c6a4b0ae32115e4bd5eda87614f3fc94a8b9762b6c7c46e39fc6417288c67b10681ec9a76595ffb641b30dfb040e7ef701bb0412238c02168322201d1b0c915513998f8326261a53a0088006aefa4816bc095d43029d22d844ab36c909ea9e093265ce52c21fb698b9268df436d (by decide +kernel))
@@ -3355,8 +2929,6 @@ private def cg10b30 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap10_s1 67) 65) 69) 63) 71) :=
   (commonChunkSplit _ 61
     (commonChunkLeaf _ 0x700172f79a08fc88101f313dff1c93b676338089b87802c8902000c86961e59e6a68c602181e8ec5ac5b72d10475b098f42473f2a00985431d7c13bc5070cb7cc65b5fe1e031b279ea279eef897557b29c084987206daa9103df52ecd2ac88113d20d1f1e558e541faa0dd62c1b7384a351acae (by decide +kernel))
@@ -3369,8 +2941,6 @@ private def cg10b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b63 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap10_s1 67) 65) 69) 63) 71) :=
   (commonChunkSplit _ 61
     (commonChunkSplit _ 85
@@ -3392,8 +2962,6 @@ private def cg10b63 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg10b1 : CommonChunkProves commonGap10_s1 :=
   (commonChunkSplit _ 67
     (commonChunkSplit _ 87
@@ -3424,24 +2992,18 @@ private def cg10b1 : CommonChunkProves commonGap10_s1 :=
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonGap10_closed : GapClosed commonGap10_z commonGap10_a commonGap10_m :=
   commonChunkRoot commonGap10_s1 commonGap154Mask commonGap154Legal (by decide +kernel) cg10b1
 end
 
 section
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b4 : CommonChunkProves (commonChunkRed (commonChunkRed commonGap11_s1 67) 87) :=
   (commonChunkSplit _ 92
     (commonChunkLeaf _ 0x55c38fdd9959be3f691259fa3dc32b18b8f401b500ce31a64f54301d2f5ec1f328b01bead0af6e2600a50b819cc12cb1a091442a9104d8880028fac2d3dc0e5cf7e1ba9ba97bc0041b05d (by decide +kernel))
     (commonChunkLeaf _ 0x1f2f9e2288aa01f8cdc9f8a93480ca379812b959ab00326e85f6738da76364af29bfe76cfc8e8dbacc990d8335878650c064f63f6436024899b4b18a8b22c43524078077a3e9d19dc66cd2a91060737e0ecd0052eaa0e3b2dd4f43cd828c0e94745438ee1f8cae4ba5e60c826d8f22cbdb23b3da50941ba04b0262c207c9d698bf1137a9e5df837794cc73b7e07e9cb7332dec7320d63bed563dbfc5fe1da (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b10 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkRed commonGap11_s1 67) 87) 72) :=
   (commonChunkSplit _ 92
     (commonChunkLeaf _ 0x85c111084cf5530fd992de61366d180299a056f14d66402f079a5e20a18319eedf91c2456604ae886d8ec45c72f447cdeac40008a01a06a831f (by decide +kernel))
@@ -3454,8 +3016,6 @@ private def cg11b10 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b11 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkRed commonGap11_s1 67) 87) 72) :=
   (commonChunkSplit _ 90
     (commonChunkSplit _ 57
@@ -3471,8 +3031,6 @@ private def cg11b11 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b6 : CommonChunkProves (commonChunkRed (commonChunkBlue commonGap11_s1 67) 69) :=
   (commonChunkSplit _ 92
     (commonChunkSplit _ 58
@@ -3497,8 +3055,6 @@ private def cg11b6 : CommonChunkProves (commonChunkRed (commonChunkBlue commonGa
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue commonGap11_s1 67) 69) 65) :=
   (commonChunkSplit _ 87
     (commonChunkSplit _ 92
@@ -3520,8 +3076,6 @@ private def cg11b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b30 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap11_s1 67) 69) 65) 71) :=
   (commonChunkSplit _ 87
     (commonChunkSplit _ 92
@@ -3537,8 +3091,6 @@ private def cg11b30 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap11_s1 67) 69) 65) 71) 61) :=
   (commonChunkSplit _ 72
     (commonChunkSplit _ 47
@@ -3551,8 +3103,6 @@ private def cg11b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b63 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap11_s1 67) 69) 65) 71) 61) :=
   (commonChunkSplit _ 73
     (commonChunkSplit _ 87
@@ -3568,8 +3118,6 @@ private def cg11b63 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg11b1 : CommonChunkProves commonGap11_s1 :=
   (commonChunkSplit _ 67
     (commonChunkSplit _ 87
@@ -3594,16 +3142,12 @@ private def cg11b1 : CommonChunkProves commonGap11_s1 :=
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonGap11_closed : GapClosed commonGap11_z commonGap11_a commonGap11_m :=
   commonChunkRoot commonGap11_s1 commonGap154Mask commonGap154Legal (by decide +kernel) cg11b1
 end
 
 section
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b2 : CommonChunkProves (commonChunkRed commonGap12_s1 67) :=
   (commonChunkSplit _ 87
     (commonChunkLeaf _ 0x4f434fb3daadb166a020f321a1380e6444300000b580e819cfc66356e3c6ab9dc006c7465566e19ba06335003a19e8dc15c43de09598a6bf1896c29a7e620ed28c605c191a4810bf47d016f42c9608873904dc51e9550221f9600a16e8e1cacb046a27c882602b224a0b8f303fbee8866ba0a16c54332a23b19a514067577064416030166b0729b08c442e4d9a06181594c9eede3e037dc08bcc4acc4fd57b1 (by decide +kernel))
@@ -3619,8 +3163,6 @@ private def cg12b2 : CommonChunkProves (commonChunkRed commonGap12_s1 67) :=
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b6 : CommonChunkProves (commonChunkRed (commonChunkBlue commonGap12_s1 67) 69) :=
   (commonChunkSplit _ 61
     (commonChunkLeaf _ 0x11698430c7af07a0006010770662051e37a260f6401b071eb19961564d0d601cbbf31d45b5563e2272afc8086c167c03692f6fdd4f8f607f06ba8cf0fcb7029fa419e226cd293ece8cbdc0184dea8444426b61130ba848230a659136b760c36091c549414ced983031c0881056dcffcb2409f83988267dfa0ece18203f0 (by decide +kernel))
@@ -3636,16 +3178,12 @@ private def cg12b6 : CommonChunkProves (commonChunkRed (commonChunkBlue commonGa
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b28 : CommonChunkProves (commonChunkRed (commonChunkRed (commonChunkBlue (commonChunkBlue commonGap12_s1 67) 69) 65) 87) :=
   (commonChunkSplit _ 64
     (commonChunkLeaf _ 0x1373d0e28f98cd542008191b1e14c0344d22552e23094485e1ebed6fc0654522f49a90f6d1a06c33378d74e2520e161993d8b1fad229d912802ae64bd1ab902012cfc005361f590397b8178e043fc47bc4f438eef442338ea (by decide +kernel))
     (commonChunkLeaf _ 0x446ba1f6c31a134162b918aa03749851ea12e081d24f3d567cf4f2ce258129824050c0c03a0b2a568721376800c3bc22f5dc022a2c221d60614daa90135c803a03688c02842005e2215df19140305bc1e9185de3b4a09f45617eaa7f2572f10e3a2ad62f2cfb18003784c1f8f0f31b6e6c205260a3410a0011b65ce09851034c517eaa9 (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b58 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkRed (commonChunkBlue (commonChunkBlue commonGap12_s1 67) 69) 65) 87) 89) :=
   (commonChunkSplit _ 95
     (commonChunkSplit _ 38
@@ -3661,8 +3199,6 @@ private def cg12b58 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     (commonChunkLeaf _ 0x28d0f3e9efb4ae63a8a3c80fe0372f51080e86a8b80218959644235674180f4e823c89ab49804 (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b59 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkRed (commonChunkBlue (commonChunkBlue commonGap12_s1 67) 69) 65) 87) 89) :=
   (commonChunkSplit _ 73
     (commonChunkLeaf _ 0x941b2ebddf32150149867284a105a44010a83dd4b0e40323f608c442c19c12ee577 (by decide +kernel))
@@ -3684,8 +3220,6 @@ private def cg12b59 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b30 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap12_s1 67) 69) 65) 71) :=
   (commonChunkSplit _ 91
     (commonChunkLeaf _ 0xbf1818cb28a0240cc68fcd1701f0e80793ebe00eba651a9aff01202078c7c084180176fe430329203ec13f10233938fb6304835cf4c98f426941760123144c1024b12aa8738a8545010ae634 (by decide +kernel))
@@ -3695,8 +3229,6 @@ private def cg12b30 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b31 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap12_s1 67) 69) 65) 71) :=
   (commonChunkSplit _ 63
     (commonChunkSplit _ 87
@@ -3715,8 +3247,6 @@ private def cg12b31 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg12b1 : CommonChunkProves commonGap12_s1 :=
   (commonChunkSplit _ 67
     cg12b2
@@ -3738,24 +3268,18 @@ private def cg12b1 : CommonChunkProves commonGap12_s1 :=
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonGap12_closed : GapClosed commonGap12_z commonGap12_a commonGap12_m :=
   commonChunkRoot commonGap12_s1 commonGap154Mask commonGap154Legal (by decide +kernel) cg12b1
 end
 
 section
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b4 : CommonChunkProves (commonChunkRed (commonChunkRed commonGap13_s1 69) 94) :=
   (commonChunkSplit _ 58
     (commonChunkLeaf _ 0x76310e1e031e1ee33188ec42489cb021192874fc1b380439f40aa93c3229d10d8301be943ac022936544710db78143806f286af1c01131a635204ff0aa (by decide +kernel))
     (commonChunkLeaf _ 0xa4f3d0f5636a6b5b4cc495d1ccc09d5ba1605fa432ba44e29048df404ec58216d503c18210d69d0c3d32e47517a280101c013208031901a5e098194bc262a70d471b778342f251ce03eeee9215ef46f009a0435cbac4519da5d0f2bda8e379fa09260d853193a1e8ecc8d2df023bf8e7b802881351faf42e983280cb8160cf2651798d3a0da444a5d (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b5 : CommonChunkProves (commonChunkBlue (commonChunkRed commonGap13_s1 69) 94) :=
   (commonChunkSplit _ 92
     (commonChunkLeaf _ 0x56023108b127fc0d603cab5bcee86696fe30c3b8fd36565d6702579b8d26aed91157569f6588d3864cd63de624142e4501c11287e67f7a438c3760889801c47a85c264987f733f5e32f037a9e1578588080d7cc404031ed80057 (by decide +kernel))
@@ -3777,21 +3301,15 @@ private def cg13b5 : CommonChunkProves (commonChunkBlue (commonChunkRed commonGa
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b12 : CommonChunkProves (commonChunkRed (commonChunkRed (commonChunkBlue commonGap13_s1 69) 67) 94) :=
   (commonChunkLeaf _ 0x28b8e0f18f89bc30790860d826db56ab932c0f78c622500609954662482db98067c0e28865187e13c91e50a97f319cf0606c418d9e58106762dadc0dba581a890c23320015f2fd2f3644d270c0d18078a2004bc55a163318d80d5244d149054438a1e5ab676ca3f8fcc70014f1b703126f0ac89fce490448af90e590df46852188f3d8b6e74b7d6a2186cc1e00c49a30182eb12b19971b18e6ae0312e029799cd500164b4174f87bc98dfa489d77a63c02ca2f048460e45fb651b9 (by decide +kernel))
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b26 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkRed (commonChunkBlue commonGap13_s1 69) 67) 94) 92) :=
   (commonChunkSplit _ 91
     (commonChunkLeaf _ 0xaa38ae53f1819ec8cbfbfd024624e803ee21007c223782c2d0c5af0a6624c0 (by decide +kernel))
     (commonChunkLeaf _ 0x47ed53be8163796937b505bc22323206e2a96dd24ac650ba2f9f40c27d859fdbc7863c59453f07b2bad7040d2bc019839012cad48178963c6e72c00710adcfa85b2b28a06741480ffbef88b6d616d0a808aa1ea303541aa56e30b0eab8a38c4a3b5413b372748e891fae1ba02486fe1337fe369799e9013ff6c09c6fc7485de04824aa876f0d61265b005e1a0781a64875803515ac2fbff9755f (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b27 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkRed (commonChunkBlue commonGap13_s1 69) 67) 94) 92) :=
   (commonChunkSplit _ 96
     (commonChunkSplit _ 57
@@ -3813,8 +3331,6 @@ private def cg13b27 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue commonGap13_s1 69) 67) 71) :=
   (commonChunkSplit _ 94
     (commonChunkLeaf _ 0x1f4084dc30300f201207540c2637fe3058df05a3195dfd7a1e629dadfb1195b5a9050862005283f7f0856880a6541670f09ccf19b594d4372500319a3724004a1a69b12e04c03c17e8e063a96f5110a68c88c0231a300487327606eb529167690c30008ff3c2a860402aa3d899ee0a6fb690462b044806a440c158a1a6e9961612b6145a6c2f15cd896d4087 (by decide +kernel))
@@ -3830,8 +3346,6 @@ private def cg13b14 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b60 : CommonChunkProves (commonChunkRed (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap13_s1 69) 67) 71) 65) 94) :=
   (commonChunkSplit _ 46
     (commonChunkLeaf _ 0xb3ae358a1b4eed211cad78268f0069c5b6424364630479bf4585020041f0bbf0661ea6c552ec0a137b460a8e6074ee0b2f336d9cf9003db985b2ced0a2e819a0673a0d962a011cee397dad2dec7a3 (by decide +kernel))
@@ -3841,8 +3355,6 @@ private def cg13b60 : CommonChunkProves (commonChunkRed (commonChunkRed (commonC
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b61 : CommonChunkProves (commonChunkBlue (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap13_s1 69) 67) 71) 65) 94) :=
   (commonChunkSplit _ 92
     (commonChunkSplit _ 73
@@ -3864,8 +3376,6 @@ private def cg13b61 : CommonChunkProves (commonChunkBlue (commonChunkRed (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap13_s1 69) 67) 71) 65) 73) :=
   (commonChunkSplit _ 94
     (commonChunkLeaf _ 0x1418103763996679912d55493c6602c64f8944ac196570583a145819b7a812d14c54b4b9ef435f0d53af2c05d1e7379328082c1e6634dd6800fd2c780ba181416bff13a18c6e3976de5a1ef3862f700fd830281588ab420a57e06006024af612e061b80c2fa9c2f938f903612a08c15cc4a34605e4285fad60338380a005d46f6024a9fe2f1a33d5045b15cd063c4f404f616141e475d03606b5a86e22576de634b0dbbc89f00fc456190cb6cc143c6599986d5c5c431a00ca (by decide +kernel))
@@ -3881,8 +3391,6 @@ private def cg13b62 : CommonChunkProves (commonChunkRed (commonChunkBlue (common
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b63 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue (commonChunkBlue commonGap13_s1 69) 67) 71) 65) 73) :=
   (commonChunkSplit _ 63
     (commonChunkSplit _ 58
@@ -3895,8 +3403,6 @@ private def cg13b63 : CommonChunkProves (commonChunkBlue (commonChunkBlue (commo
     (commonChunkLeaf _ 0x1 (by decide +kernel))
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def cg13b1 : CommonChunkProves commonGap13_s1 :=
   (commonChunkSplit _ 69
     (commonChunkSplit _ 94
@@ -3927,8 +3433,6 @@ private def cg13b1 : CommonChunkProves commonGap13_s1 :=
     )
   )
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def commonGap13_closed : GapClosed commonGap13_z commonGap13_a commonGap13_m :=
   commonChunkRoot commonGap13_s1 commonGap154Mask commonGap154Legal (by decide +kernel) cg13b1
 end
@@ -4067,7 +3571,6 @@ theorem row_sound (hm : Contains R o m) (ht : NoTriple R) (hg : Gap R o)
   · simp only [Bool.and_eq_true] at h
     exact makesTriple_sound ht h.2 (center_sound hm h.1.1) (center_sound hm h.1.2) hp
 
-set_option maxHeartbeats 1000000 in
 theorem rows_sound {rows : List (Nat × Row)} (hrows : rows.all (fun (m,w) => row n o m w) = true)
     (hm : ∃ w, (m,w) ∈ rows) (hcolor : Contains R o m) (ht : NoTriple R)
     (hg : Gap R o) (hw : WindowMeets n R) : False := by
@@ -4147,8 +3650,6 @@ private def sharedBoundaryRows158_4 : List (Nat × SharedGapBoundary.Row) := com
 (0,11,0x76684e2399433609320c9109352865093523360c2309914e3219),
 (0,11,0x76684e2399433609320c9109352865093523360c2309914e3219)
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem sharedBoundaryRefute158_4 (hm : m ∈ commonCatalog)
     (hcolor : SharedGapBoundary.Contains R 4 m) (ht : SharedGapBoundary.NoTriple R)
     (hg : SharedGapBoundary.Gap R 4) (hw : SharedGapBoundary.WindowMeets 158 R) : False := by
@@ -4216,8 +3717,6 @@ private def sharedBoundaryRows159_0 : List (Nat × SharedGapBoundary.Row) := com
 (70,7,0x642e73534a08736158328d614a243f154a328b732e0800003a2e),
 (70,7,0x642e73534a08736158328d614a243f154a328b732e0800003a2e)
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem sharedBoundaryRefute159_0 (hm : m ∈ commonCatalog)
     (hcolor : SharedGapBoundary.Contains R 0 m) (ht : SharedGapBoundary.NoTriple R)
     (hg : SharedGapBoundary.Gap R 0) (hw : SharedGapBoundary.WindowMeets 159 R) : False := by
@@ -4285,8 +3784,6 @@ private def sharedBoundaryRows159_2 : List (Nat × SharedGapBoundary.Row) := com
 (72,7,0x663075554c0a75635a348f634c2641174c348d75300a00003c30),
 (72,7,0x663075554c0a75635a348f634c2641174c348d75300a00003c30)
 ]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem sharedBoundaryRefute159_2 (hm : m ∈ commonCatalog)
     (hcolor : SharedGapBoundary.Contains R 2 m) (ht : SharedGapBoundary.NoTriple R)
     (hg : SharedGapBoundary.Gap R 2) (hw : SharedGapBoundary.WindowMeets 159 R) : False := by
@@ -4353,786 +3850,392 @@ private theorem farLong : GapRule 159 74 8 :=
 
 private def sN773 := fromBits 158 0x40000000000000000000 0x3ffffffffffffffffffe7fffffffffffffffffff
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapSeed3 : State := leftStep sN773 81
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_8 : At nearGapSeed3 3 8 :=
   advised nearGapSeed3 3 8 (nat_lit 0xa3ab3c93c32dcac6c2b52e89b7b8581d396cc954141b918f1ca32346a178c7f40910e5806b9e7f4626c3f03e495e26fa7404cac3a92ab60c71f9b18717866b6fd1cf072ff41de261fab04b09220c6300637d24f37fc6b0cf0398f3d860280eaf9130d0af1b48460a92ffd997d0201a049c7638637a358897f8e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_18 : At nearGapSeed3 4 18 :=
   advised nearGapSeed3 4 18 (nat_lit 0x25e746f52515b406fb680831421f2617a038ff090f1e58e88189cab3cdc47624354cff84420fcb3819741b50e2a20759e330d007636e0a6aac57703188c312e91973891e053dd200c505856f0eb806e8e8865320635b83c8813b9cd1878660107ab154617a01f51e22710882370) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_19 : At nearGapSeed3 4 19 :=
   advised nearGapSeed3 4 19 (nat_lit 0x1286a50f3ccbcf8b11e08484a2243958140e337655b022656be66904090cedecea813f00edd0ba855dab29838e205cd946a8c8605f3b690edd7e57e7811a01f7d02c0080c88ef15888ed506fd82c9ec59f98ac3855fb692dffff640d46d8a9e0c14c0751e941227710ba8cf89204ec2aea6d340716ab34b69ea3f5229895087c4070745fe0c3be49d3d761ec36206078fdad235b8814654f748aafdd40c1be70b50e11e33f1444065f99e24f4745c12f8a0025304086c6a07f60b55a069f2f996b2c08ae9633a60ccd12cb9a5a14c615ce650542c596214231c593cef054b810ce66f5eb29701342fb35e1f82c831afd6c72f301320fb41f7140507e378b001a77e0b7ea0789fffbb1e75318858a6fcfd12a1a5637d5b8d8510285531e1a42e4ac0ccaa4148123728a2827382f2) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_10 : At nearGapSeed3 3 10 :=
   advised nearGapSeed3 3 10 (nat_lit 0xaee3ad95c05d86c000342bd7d58aaeb3017fb6475ef1802604beb0f9f7b885e2c103df901a18cd98e2e1c350080fc230a785a5f29a44f91e282bc6809a0fdcec478edd8110557337ad1dc1836e949a2af3000c19bd454ebc1e0af41a3805f94c29b8df06f60bd17140658a439a90cf469c6bfc00991c438576423629867f029e6912408c0b22f9639803ec85418bb888ba335ce30f2c91dbd01ca1344026305dc0700861b4c742f5b6dc9d654a60e855855412310c1264712d121a12890bd66fc8438746ee0ba35ae628c02c21343e6e88dc8789a439f1138fcf285890000a3ed35a99cd0ff999b5056a23142c594dd42394013b304c38904034606c47fff4d02b3b45810f8c715bec06858084a87363c2d17207d7e04090c6bb60e00bc7e37c919217f6d5003e2900626037e83db6cd3e3d94e4298aa4014e13f1e408010d3f2cd3c29caee001128634492f41ac1da98ef1e2a05639746ab12c38f9500780a307d2bda4b5570f14c5fc0796bd) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_22 : At nearGapSeed3 4 22 :=
   advised nearGapSeed3 4 22 (nat_lit 0x116fa9158008430c56bdb5541a0025c64ebd81c11edbf37c1dd9c538779b107820d286c642c4830c4d2e03371a58cdefe712fd7a6c10703efb984cf420126a042393ad00518113138a14ecd329781abb2c2562666ca2bd91c28930261539b47e5799a646ab3bcf2960c5326794610736adf70797c78bf8783424027939b9ab1abaffc486fd62222d6cb1ccec34991b5a34ea223d8aae01c0658304bf88a8874906711452dc21f1eff6ccc5cc4b09f81e2e168805bf55830e8e329ed0257a6ac7757daa9ac2c32314784d09a62631f9041407938b543f853c8616c5f1a012691b1b7760a6683b3242f8792eba0392a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_46 : At nearGapSeed3 5 46 :=
   advised nearGapSeed3 5 46 (nat_lit 0x1c79d1d2412d7e46e2c783c6923333b3bf0800903420b2a41cc6c435758b4d548ae00f2a4470534ce954fc70d56067081007cc283015402646ad74fd60d775ce010ffb6673f144dd206586525a5b0184941900434138b80248525ae88211b2a66c67a338041311367248051a92d8d61829f80d8f786dad9d3c2d86005adf847879218cb0f7e8319c173b2fef0b41190013d8fea8ec10e00229bb7406a3583800c88062b81e305109b2b01a60930bdc60f6d499e47a29b9831) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_94 : At nearGapSeed3 6 94 :=
   advised nearGapSeed3 6 94 (nat_lit 0x2ae01801c403f64c17286f4ca154378c3c03da3a4444f2400d9858901b48d76b108813333c020adfc0a18ae20a03c000c1b81a87a785f8c665d20837bc9837f9739338bcb0e42dd8f478a114696503004c0e7b68bd5097209d1e5c723b358a1acc5667f69ebf0a709aa2f3633fff65a638607919b27985462fec03603b858bf3c280f3119b7cc318f02f0cf16010288969874366006a956c05d78f63d84c063ac1e0f234b1eb8276edbb1977f6f0a4d6c409d209d6ff000d1102ade440b044dc4603aaeb33826dc89f27e0354e294818672910e10228e3210512762f560560e226e6e58c93c869c2843cf5cfc23c2fd0e5500c4f7c4f0ec8ea1c1096009c3ffce51c5d7ae1b53156a0c8c0c4467ec510b5e8838467e21656e68ca02fabd09784c236e4107dc316135d72902281816f69f50ba8bc2ba7414d9e17eaf0b50010e5c80f478d0e1bf0e56de5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_95 : At nearGapSeed3 6 95 :=
   advised nearGapSeed3 6 95 (nat_lit 0xfe1d5e8a1d1276b024d4c042e62ac4e3d9f103032615c316976d6a06efad3124ba541034030f8294ef21f85c42c164430242e3adc8458860dbc0962d8130c0188b7622b9686d3382e31180aad3410f0a0d63fe21fbbc890261fa06b1845636d47f73b239fa7057404184a81b312ae082b4dd6dbb699eed81152900480d602705d5378986430f71ed2ed9e2037cd1820d96f07a8b8f24e4c60a84cc70c918a85c9980f14692b3212556a143c0c1e81c6290e60c79186519b04427ef63544fa66123f2c74061556bbf63887814e263328ae2aaffde77945814b1be83d1dd01e6705ba402967a58037a42ed) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_12 : At nearGapSeed3 3 12 :=
   advised nearGapSeed3 3 12 (nat_lit 0x11c1f9a421805f0a1803d0acde41883e09820072a1a7ad0089406459090c608969771b7845ca3fefe066dfcf5a1da93319fe3a207a920a7a254e1ef760a8ce3a8581e37acfc362ae2f0505e255e905df8dd6bd3c8bd1112778aae059478a37c067a78c7e961254098983e3897d0ce334fde0078d253e843407f41fcb1db3ee47cd403f70c2dc146a202836ca390b340ec2a5892816c12114259f88459e31a6c00099849cce496d74d39f0dfca17b0b847328231fe2c4790518c0c5e88a303da46314057cc0f5c6d5f1379f810a9424826a88b0480848005a5c730c4ee760f951a6b0250a0dc320416a12083d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_26 : At nearGapSeed3 4 26 :=
   advised nearGapSeed3 4 26 (nat_lit 0x852d63587b805c0b0aa2b819a7e4051855bef06c63c6620b8ef985dc4019709910f340e0c036618803a051f312319b6a28d85e8ff8e8690a4a079321b7782c3bcd5c9472f2e1a8bfe4050237274e95568ffcccc2dea244e78a0210857ed22869683f07c51b5cd20181a030c514c87e436974bd7f0e1dc983098cb89054261068dcd0480e5109ed8287092b62b6a40001af6386065905ee2fc4ba266370314001dedbac5fd840d62ca531e19b8ed08c539547971480143aa552811630040de95d28020c04612fa426a504e7113d46950a31c7a166c85232e3962bf1b58f3732e6008346605db8b5e5e1879c62dd39e8281ca6b28d3cab732dc4fd8439494d38ad00375bbfd901f9ae350a451ebbb5a7809) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_54 : At nearGapSeed3 5 54 :=
   advised nearGapSeed3 5 54 (nat_lit 0xa10cc226de447034807b54f9c1a4eb3fca1772aeada6d89700a26061abc8d09c6f1de45a638604132667d6af300763a2950e1e6bcc378619c9636f6ce7046752e798824b2b4d44cc11c2a71210934d542edf6a4ce16cf483933577bc9b99e48ccfaf2362bc2019731b0130ed82f6007d96a2ffd1b1a45d732bd7199ad11140815a271b09e2c62c078341f9c7619b1716d420780b443a580401a5b11c71c43d819ea05f018bc5cb4b2063800ab73570d2b82d90001e0cc46119a88a194605d7979b86a48340b909e059d0cc0460bc0826ea36cc41cb2cd9a1fa6ea0e810a04420a1b2ae678dbe40909b27adcc49e33bcda9ede9b68486a0fe0f8219e424ad96434250351b97521be) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_110 : At nearGapSeed3 6 110 :=
   advised nearGapSeed3 6 110 (nat_lit 0x721ab6a660257210f57d2a09482036683e94720aeabc10c242cb6585c836d040dc99a5459ee0c7e1f0801dfb819e67149c888300851453c1b83be348e6202c181180336275a137dd0c674410a770c277d94f4711bb65c30a29840d97590a5805456f8bc0734d3bc09018376711c053c79f901477c5bb02398015134e21299b3368c408200e87d70208331705d81591ac2206280cb53296b220f3b58a352c89a398e8ee4ba4eee3098c94661b61bc78250b0cd204e26c2bb0ede36b287083212799e79f868104021f37994dfedec83c1d990ebb210ed052203e0c995a013a9061c20eb521090750ac8314a29bd64) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_111 : At nearGapSeed3 6 111 :=
   advised nearGapSeed3 6 111 (nat_lit 0x3b80c7104b47153a6054d048103da4810098194108d0e29c11b99d35ada094e46099a0371b0600a46b9cb52b5f70a312140980014694b0f55360ccb1e043cdccb7884c1e20a6ee63b4de07178b8bd1cf7c0465cab940f917cc7c20cb21d0165887b41ee0395897861966425e8ba1c8866001818cddb66b6fa865cd0e676211188447b410a2a2d7af6dcbf6fc09ede983027890a2edd69d950c70517986f78f389939c9741ccf2a18b898b1bda061b142a201a996912de1923390cccbf2ac2705e695b34090e1004fa018f34821fe1db7d1314b4b168256b054e08f2548510052f2d94a13d0023a58893a2c2a69d902f0064f37ae16092a01d1473512f7c3752ae5bb6d7e7b06ce489b9fc084351b11e0a2893224fcde4fc54065310466c5b58b932385ed4334a6e1bc186f97d5cd7b5c191a1a1480928ecd82f26982257371f5c4350a50398cb607b2a0008241fc30432f473804ec938ceb400ac23823382cd4c3399a0c8d57762c032c754a02e9807ea436f0da3da6e79883be028aa75f847a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_28 : At nearGapSeed3 4 28 :=
   advised nearGapSeed3 4 28 (nat_lit 0x1c6b595bc18617e2003ff117dba12ab12a096cdb128f0fc7d0380236602b58d7ef84922130613dd2a99622c674e6b3c7878f7d8ff671ae61945569fb44600912c41b48ff4dd8468f04b89116204662305a62bcd0b1407ba) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_58 : At nearGapSeed3 5 58 :=
   advised nearGapSeed3 5 58 (nat_lit 0x2c86d24bab50d06d024a44c938073c6a29a833c7709e00c87a300810ae0a30be1b801f5507bc6281d85619454c77080a7bee0150c8646da5b05c520a6e955f50897c20362e374190a840007b2b5cc1a045) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_118 : At nearGapSeed3 6 118 :=
   advised nearGapSeed3 6 118 (nat_lit 0x5fd40e3dfac2a5ec0d8065fc1c0c776729530be0d916c3c4b5e896598a063f99e0001e0a1b01fe13694807bfcf1d0038ef5cd06ff5cd69463009f846181c370b6240ed63bf33908dd5df21e614a0c34ae064e2a5117c3cd672f1b5693896e8c21808208bc08a8de63548891cb6710233fa5e62663f4108d304033bc026f760201350702fbf5811b00c2369a0d74d3a1340f0105dd39eb19c14c98118ade2c70813d048a5f00c6362fd99621c7361168) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_238 : At nearGapSeed3 7 238 :=
   advised nearGapSeed3 7 238 (nat_lit 0x43a8616adcc10cb847041424a15a22c0d5a1ec70d0a0c40284be1380a7097c0ea6d021998ff6adca85a8d3d34fd04f0700341e1ebbf043e8619ab8df293bd2db4b448c4180b0dfa4b9918c5341843bc0d047c70aa020) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_478 : At nearGapSeed3 8 478 :=
   advised nearGapSeed3 8 478 (nat_lit 0x13f0b87d5fb4f3a85a40e222081fa1807ea3aaa91f90209b312668c6f7e660bdafa455c0755aaf4906c196ac84bc32c29409852419a0b6de5fc1c8c0019d5a544d807bd1f0f0d399bf526f35a94c8f682f9a99f7cd8c16d716cfca16f032135d7a9dd1b459882c78340e708077bfcb83609d88dd60136c1383416da2f93e0ada68f1b4d8c6c395e048b2b0af) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_479 : At nearGapSeed3 8 479 :=
   advised nearGapSeed3 8 479 (nat_lit 0x1379d006508751dc509ecc61c2a7fd46b30c11f0f9580be6c73c11832f7733394b45719b9512a42ccc63e4b44856091044eb12a9aaf1bcca8c820473eb004c76a9cd50771a184710ed0340320003979c53ffc236e1a5e1ce96d00f189992c81e37b5517731807d236749b83b4c478ae55b0c07228dacd92be40ad85e433330f4c2272be0de91ec638993aefe95767efc43e87b8331b6029d8a2872c92583016c2b0d4b28cfb4342e9917a9215d1ea0be73bf71cd43735b9a8278fec3563e6640466e01b603a16a822bd86c35b98f0675d0c49705b6024a4b6d9b698f1230c8bdd41e2ea0c0070385c4f8c7fd6f4fdb0c38893a984c13011a5374379f58182b2841104b28484afff3999d3be370014306e77ac066430428f0321e0f2a63b5bdc58c06cd) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_60 : At nearGapSeed3 5 60 :=
   advised nearGapSeed3 5 60 (nat_lit 0x1ff48712a557a4db7be1813796b878f04d394233748280b9c633349e1b03627b259b0592e8dc8578225ece0069ae6863ac2ff0019f27f718d23f782cfddfb5a5256a22ccf0e6fca379e23642d5af35347bcb10000dc4770b3869cb8e5075e3488228f064) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_122 : At nearGapSeed3 6 122 :=
   advised nearGapSeed3 6 122 (nat_lit 0x5cdf6853452a89aa36aab5b598a3350b568030ea1f89860204c90081d6e19e6b2f1e019b18bcd2e2e950203d288acf1deb8a99bd0c35da6100c4610683719d68a92ffff007335282afbaad83b6bd342345bb08b42a181bbdb11e2f43711a10744edfe650e6fce2087dfa46c7ac0c59798c06012895b621bfd5e43b350e6308102e0d0e1bac1f060291f5646ee9acdb35333a4b60b7755) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_246 : At nearGapSeed3 7 246 :=
   advised nearGapSeed3 7 246 (nat_lit 0x13056af077fb3777b21798afc9460c878101e118d87594c1c5bc85fff3ab460fd16dfc3e21431b9a2623eac4c1f4de950c3b25b1b791c434b0fd67b2326b2345a2827a0c03c790810258c5023b9795099) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_494 : At nearGapSeed3 8 494 :=
   advised nearGapSeed3 8 494 (nat_lit 0x2ff8e09660824134552ae55ddf6d42ba9c9a8dc2698c6401c4254d53322d38db8fd98fcefbff05702d3417f5021e3d586be23036651387b629160565b470880296d133c03c7e250030340540494f6ce0090c37e8630cc78a8e760a1a1ff5fd90967359a34107cdad8907f66f7a9b38f0b00006d12922443672d5860037d64310a06fb20b08bae2f8409e586b6421d03d8c42695823263691836b585168095031) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_495 : At nearGapSeed3 8 495 :=
   advised nearGapSeed3 8 495 (nat_lit 0x8c10c19e1b710f46ac5403d19587fe0c3338cd80cc649fe8e23ebda6b40641320a3f51c5604a979deba3d05b31e8ab002c8ce6551001421a8e91d80ea297a1d115743578f5489a64e07feadffde5e15087b4792da2c4b70899c3d20e886cca40f82023adb01a17186e7ded22149050c13a9666680ed406a2bd0316bb181c9dfc2ff7f4e88f70f8fb2e52007e80d0426a63c8c1b912440e467c611ec325465fdf37e020a184d0ef6600891cdbc60dba0c8094bc2345e0c63fdccfc8a4f00eac8998fa40248d3540b48448a99bfc65b1af9ec821088ec452a24f779e10e0de56f5dc63834ef) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_124 : At nearGapSeed3 6 124 :=
   advised nearGapSeed3 6 124 (nat_lit 0x224f0518b7735c1bdf55e2118d06864497a4805ba893fb289019304630f946fa24e0c7b6a0d22249bcafafa1e06e64481444e07af17800117005b84e06a368add2f4c197b1f8328e1b16f2) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_250 : At nearGapSeed3 7 250 :=
   advised nearGapSeed3 7 250 (nat_lit 0x238534110cc5ef8039372ac487862bf80c60218c2a1888f87f081315bf7e5f600c0bd84f4944c46ffff2640c5fb0025bedf78b7eef3c32bc558c02037e24cf46f387bce09033fd3e007557e621c4957e55e623ed2c21be06f231361861a87d307fbae173703e75cfabd6a97302b02b6c6da04e7) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_502 : At nearGapSeed3 8 502 :=
   advised nearGapSeed3 8 502 (nat_lit 0x1cfdfc0cac2af175061e0c4aec0b5e65e0811507c6b1ab6048e815821555507510aa7084828e83db9e0b6cc356063f56344170ec6e620f6b400c33333c2e8016a4180d069e896eb141d304a296e88fc80191eab91de0e34cb9b397b63832842311271e084c1e66f3e7ef143fe80ba614fd5c0a1c38230a5951041a50afa1d3b57c6111edc176300c15350645123313f7331837720178c777f81b4801ea7b7) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_503 : At nearGapSeed3 8 503 :=
   advised nearGapSeed3 8 503 (nat_lit 0x711de667fc57821c152478ddbd2a6945a33c07b7026c05bd320dd540aac1e19aab31eecd50d8db9597a312d290280e8e199d2f95a23903199200569040cdb47c0242fc06981a5d604aafda45c2d9a6af5ac808002819e6119e2282e9def708dd3c6d377a81a8063987ac2cff002aa1aad7141884c4a1d5af599a66a4bf3c8480158008438b50a3cb3039881752fcbe99c612891813f8443082904acd5813832c0098045955f162b9a868ec01227962a9282a4198803b63f96281c47280623336a00e826fdd1978123c60c55ac6e0a5dac1049018e2100222f73d41c2b31d8f952b541462575bc0db4c0547aed83f6728935cee297dad63c60258c85e948c068a84b79caa6ac1308708081b5a5b02bf8021d5bb7b619e86518b65a74) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_252 : At nearGapSeed3 7 252 :=
   advised nearGapSeed3 7 252 (nat_lit 0x2135c208818172cbdd606a4302c86c1bce01e0cb44042cd886b2028ecb4f5c8542e9cd1436842482ae5124e00180f62448b0100008487ea43ab764a31ed1872f8baeb5b9c15021e1315d58e9cabea2136b9a0a0cd3c4ca4bc0447e12f9da84a3ad9b2cfa9d57d215e568637eab37b29b0c4cc07e1e6d65bbf30) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_253 : At nearGapSeed3 7 253 :=
   advised nearGapSeed3 7 253 (nat_lit 0xac43083043a805ac8c5eecce1f98b283ac5f64144de8cc72389052629300c723670375a6a422328c44fd42c14040257eb51aa74b158d92c3c85e4c555687890292d9e50614a78733112b04d9f5f65768badb6faffa4b33fb7cf312d8784b9c135e76300e87a825e88e0c07a84c0a97fda60900235d526943c0be34158fd6000e5433690b4044c307b6e43bfd2f9eba66ec20bc6df74932163765f0e137020179c0827a4a02215fe03cf478c1642ac76400280b01c8cb8a4c058d555faa630d8106c4f09e123158c1f89352cc2153a87c02984c2b8c590d800d57b9f78e7c155042020080c66a864db713629681424163a9238caaa13e73c3b1b09412132dc7f09128122a89c0782805afbf034e20e181812bedd36fe35d80445325a1a8d28889cb9e042094c0052a9884b6c6d8006d16003c0c8eec5de5a7de6509ad158e0bbdb3e2ab6bd6138e8fd6924f358900a5df) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_508 : At nearGapSeed3 8 508 :=
   advised nearGapSeed3 8 508 (nat_lit 0x49b55c1c8cc7ee2bb03ebd2906730a5bf21e83140a090e208c25f6fe4863fb59aabfc48989a3f1c2816a57f2ee660d60ff1c6bd00dbee9870efed8a1534998954163181eca3334317062c00143115fd586f486f85df96139288226967bf4d28e44a09b2d4921d2914196c1c9a0fc0be92760f3d28cdb6f36e5b4e0876c06cb79b2cb0c279fd5d81080fa68d7) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_1018 : At nearGapSeed3 9 1018 :=
   advised nearGapSeed3 9 1018 (nat_lit 0x880080b4375385796539c910d0632d7cb9283b29405df18782c219453cd80983805b0eec19b232528bada20023d0fd9eb4002dd18a2dad6bc27d4644b0e8117a1600c76402b8fc455a809d656060e6b7ca40447a3cc222770b30f8bc4d1c543b0a5ec0e046a016402263b24143c2820daa2846303722121e111b99b49a8450b4660464121505a4beb238c2286a75e54624080024b8) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_2038 : At nearGapSeed3 10 2038 :=
   advised nearGapSeed3 10 2038 (nat_lit 0x25343d93802fd8f3a44307a4660b46d04e06696979c2ab033b9f160a834614d0f2448ae2bee1e06cb783882b32c3e182def254440b988d2f3a0327b18bc07e6161536d15fc5fedc0de9811bb3ab640b1e2fcfacb0e0011c46e4d844301a87c24e15892bd050f345d451408ece23040439bb1d3a6cc1f1805c1d7) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_2039 : At nearGapSeed3 10 2039 :=
   advised nearGapSeed3 10 2039 (nat_lit 0x11a1f48e8a3a6375d2c16eda84090de3377e272ea580011b68353f1ca95c174ae0af422102198dc82ea0d605345a72d7e13879036c714bbc17519577d6aee088e6eb44afff87830735065d618f00a1889b1480404806f5fd674ceb4f4610475d17fa0a3362697cea8c0b42207e006f7a6e6ed35a10a119ccb0d7d680884b8b6500f028e37ee66f16608606c4c050035a79e257c9d6eef47650eab3c192e27a195a2b1518019137cfb0bed82c071840d30819933e32e6c1c11ec1f54a8e804803c3250788255e507ac0bd5398edbe4041a320d9a578e51dc2909756cad234684a93874073637b0c788381f26441e3dc66e5f446c06d6a0884ffe972fb8cbe5220c3788d13fc87278c277b3b0ccd200dc950feba1f5440395) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_510 : At nearGapSeed3 8 510 :=
   advised nearGapSeed3 8 510 (nat_lit 0x46840134435fb68d257c77c11632605e676146a4f20bec5c8706661a0438409d440ef0d287f5b300baf0459bbf030183155800a470208b2242161c034630a8212be83da5bfdaa604226fc310968d01c3769817e1940812d6073ae627ab218c41fa21f00246d6d000be007445c38605405833453226e89860103bc998c5aac359b7ff16cc01699240506c62c7bac72d93d4d5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_4088 : At nearGapSeed3 11 4088 :=
   advised nearGapSeed3 11 4088 (nat_lit 0x441840053fc6dd401812c1669b340d88f0a36444ca6c7471408add03a1337f) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_4089 : At nearGapSeed3 11 4089 :=
   advised nearGapSeed3 11 4089 (nat_lit 0x273d3a22a13f3316bd312204714fe6b6ba275ae6ad3881041ae4574c23400664d49d5ca384ef2a8284ae1383601f790432) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_2045 : At nearGapSeed3 10 2045 :=
   advised nearGapSeed3 10 2045 (nat_lit 0x251e386929284c1056b60067151bb23981702008b4a265613d71e2001e85ca12271bcfab36971aa613f4297cda4a006ef660a3bcaa456069d5942b55d31ffedb60960a4ca91ea6c33127f06760ac1888e1e79ae652389033e16ad2152a03f355314a27024376a343323aec2f2060aff84b59cc3ee6895f815d0f20f1a6340f6304961aa144c8d18b08871355868c0c14bdb5cd88153047ae780a3314d0a1807c0f2fd63e2017e5aba0d8108241f78efef7e180e3c1e4abda2c88428149e0c0e49e8b9ba324931907295e56d069e73d4ab3e39f7ec88513b1b020c621953c401441dd70ecdef2fb3a2d5527c0244b12d05893d910d80fd01dfb317c3be2d2f6ac295b5790a91c01c6f0d87589000192094c92257f29ae68560c8143033476ccd3862f3f00396954bf6d85502ebfde8208321edd86e85aa0e6ec76788460434ae5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_2046 : At nearGapSeed3 10 2046 :=
   advised nearGapSeed3 10 2046 (nat_lit 0x2ab9042fcc0701f6f5441c4ab9f41a69320ca9c161ebed31382d8a0c0404ad04fd807d09c38acc93008c5134a248c36fe30d1cbc11f50019c76d81412e702b563596fa0df2cf048ee86cf018361c9fb31203521927f91920790923e93cab00500ac103c0ac16e1a194f790746f2b8340dae001c130dae1873c0cc0355068aa0825004d4ae561065741e958b7e2645b1d3d8109cdb2c8663527bf9883f4ec9f6ba65b77070bc77c071868bd4006a38265286572742802012de330d3ec8a650aa9a210331017b15f3931cd922818c0dc351be494094d9190422b11474159c42a04600952986c7c0ced887d9651f8902a69a18438643fa4ae611200f4d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf3_2047 : At nearGapSeed3 10 2047 :=
   advised nearGapSeed3 10 2047 (nat_lit 0x254077e3bad9facb14e55d00c39d4b2143784504b83aaf1b3952a8f7060a533855446b6d80334a853f4d784c1852f071b94a4a5d924e6f3a334fa0e4c6640834000b2b0a6470743c7478697871c6de8c8c19e135413a062464328041d1e7735b27fa3248360f38d9fd68b5012574db4480d3bf0c0583ef3c8de1d2bd1a72a0620df07ec068150ca478f056109e434cb0304d6bbbc6d119bc3a561d520a47eef3f1b76813b5c9bafffc51a68d7d80f92410c18bde8af25000b3c961872491eb9a2e983f16e304007269aacab844a0bbfb5620adab39ce9416420513a6539f670d4794534216339476618c62946ecf608bc7fd40063305fe21764e20761b619a6c5812b3bec05c2bdc48788fcc5d43336f3140f20d47c12b534e58f365003821eeb110c854da48265c80ded3c032dd642a433f9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapClosed3 : Closed nearGapSeed3 :=
   (forkList (bits 0 1) (forkList (bits 1 2) (forkList (bits 2 4) nearGapLeaf3_8 (forkList (bits 3 9) nearGapLeaf3_18 nearGapLeaf3_19)) (forkList (bits 2 5) nearGapLeaf3_10 (forkList (bits 3 11) nearGapLeaf3_22 (forkList (bits 4 23) nearGapLeaf3_46 (forkList (bits 5 47) nearGapLeaf3_94 nearGapLeaf3_95))))) (forkList (bits 1 3) (forkList (bits 2 6) nearGapLeaf3_12 (forkList (bits 3 13) nearGapLeaf3_26 (forkList (bits 4 27) nearGapLeaf3_54 (forkList (bits 5 55) nearGapLeaf3_110 nearGapLeaf3_111)))) (forkList (bits 2 7) (forkList (bits 3 14) nearGapLeaf3_28 (forkList (bits 4 29) nearGapLeaf3_58 (forkList (bits 5 59) nearGapLeaf3_118 (forkList (bits 6 119) nearGapLeaf3_238 (forkList (bits 7 239) nearGapLeaf3_478 nearGapLeaf3_479))))) (forkList (bits 3 15) (forkList (bits 4 30) nearGapLeaf3_60 (forkList (bits 5 61) nearGapLeaf3_122 (forkList (bits 6 123) nearGapLeaf3_246 (forkList (bits 7 247) nearGapLeaf3_494 nearGapLeaf3_495)))) (forkList (bits 4 31) (forkList (bits 5 62) nearGapLeaf3_124 (forkList (bits 6 125) nearGapLeaf3_250 (forkList (bits 7 251) nearGapLeaf3_502 nearGapLeaf3_503))) (forkList (bits 5 63) (forkList (bits 6 126) nearGapLeaf3_252 nearGapLeaf3_253) (forkList (bits 6 127) (forkList (bits 7 254) nearGapLeaf3_508 (forkList (bits 8 509) nearGapLeaf3_1018 (forkList (bits 9 1019) nearGapLeaf3_2038 nearGapLeaf3_2039))) (forkList (bits 7 255) nearGapLeaf3_510 (forkList (bits 8 511) (forkList (bits 9 1022) (forkList (bits 10 2044) nearGapLeaf3_4088 nearGapLeaf3_4089) nearGapLeaf3_2045) (forkList (bits 9 1023) nearGapLeaf3_2046 nearGapLeaf3_2047)))))))))).closed
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapSeed4 : State := leftStep (rightStep sN773 81) 82
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_4 : At nearGapSeed4 2 4 :=
   advised nearGapSeed4 2 4 (nat_lit 0x9e9b19e568e33d067e3006c935560a002468b7ce31b4620e878a585a2540657a009aa2c0fc27385e4ed4285e73d0571e161fd3165760f32070d7eb6280920b1fe659980cc0017fbb6ab9cc381672d980eca20265f606f0ede551b1b18c519ca7f8701cd0c90b6ef963c0868938821054a821b07a7b00fe4041188155ed4082f2c5c226d422c96013d8e1cedcd45f99f19a20ed00569729889bc36b8182bf40a433834181884afc09a3cda00e93cb3a20422a8261c7d5522765a267e50a29689dccce6cca1c7a9c4026f1fb3afe83479e2d4ca300abccdc1522364aa155a60239b615c716b1ae9770310840c7d2d8d4a92200ab33c65081c223091744b69a5f6b495e8f013b0b9968e1506f31f6774240db407831870c149ad12e9d01e3a616069e5305627eda70160a0a983e85ab540af54f5c23205c8a2b0001ee757b0db8011a6aedaee3894208263bfef7b5c240d961b7382f4000f63606c57e08019510bb5163a039) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_20 : At nearGapSeed4 4 20 :=
   advised nearGapSeed4 4 20 (nat_lit 0x2881e8bec9bc5d6703ae7faf988094ef3991aa965e430b4e26ca1229c0d46abd9c23fab6e808da9f7412918c5a6436a903de24227da99120f50dd1ecf049ce106d7c661104f86b83f81808b02c02d2e2e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_21 : At nearGapSeed4 4 21 :=
   advised nearGapSeed4 4 21 (nat_lit 0x21580634016683e8007193fa68df5348b3c2e2941982be8111b71875959dd00a010f987e74644a83f0306e04fdbf6617760363fb6831ec0882dac0b913c0656885100028698833d110c05ff8fb836f78020106007c34842f01ac121ea35cae0a5ac3cc60ee0602da1ee64548862e29b5a60d230664cc08329f7c29eccf7a762f57917c010951986411331ab1bf2af1c4cdba121f900e42aea95d52ce4560462de7ab92d1e902d00c0324410002b86d6d5fbd29d5799a1029d721e6f187fe42addb30074697b2331dce408c1128ef0e0c28a6d4081d0b2a6c04e6592848854c19b8904142b88035c09c990e5fb2069bcf764bcf100489c3d0dd078081890d2011a2d12041f9f5ec8be607baa96c7f8c3ac28050c32232df8196a02a952a6c4059251481e4082691d2dbcc0789e48c3b412db3c4fc100c6aa60a5b150076b031b21640a0e0a10d0c3b0f7bd7c846f7302a098d82516cc8952af2d188cb2a3840c54f6e809907ac422e8b895e46437d3cc5c3806769bc8ec5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_22 : At nearGapSeed4 4 22 :=
   advised nearGapSeed4 4 22 (nat_lit 0x7dd7cc9a2d3df32a65e60d4b1799952a186f3b08db2f01a94afb2066850230eb343f5d0f02b53e200908aeb842106cf10f78fb96f12fd1495463e0455809a08e982540265013ac7240ec801e3875fd5d32e2ac5a109ea48942b356bd8c851f75c9d0ef3ca44c1c310b508f407ef3bf6aa79ba6490610cc2204cbf6801ce31c0ff0402dc713424108cc303d64831011859004d83642b91fc4a485a26b3a00f70e13249b1884895e904cb122a1810b8387523e813585a5198f4990a622d02fa8ddc63b6409002c2447fda5d8d90014bb0004cac8ec29a456aa4e0152a3ec3f5624a25393fda30db911f00aa8ef54350c2984be28dd116758b37b44b2076a2fbe6e2951a69dc08aa567644) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_46 : At nearGapSeed4 5 46 :=
   advised nearGapSeed4 5 46 (nat_lit 0x2560cbf5c82b26d1e3ae9ac6a0bd22e77968f54a4ba74ed4afa6c62603f5188f7f124cd42e86227aa1a09e48d9d04cc06121db2e280a1e5001c0011736b5903f8a130201431581a84b8000b7e4b479474131320eec347c4217959011baf110fd1b347f6d389c44165270d9095e6ff123848958211b1acb9b57be6a514387360d59305306fa549fe02e536068c1540b024741916a3828c44e0204289ae317c83202616036030ba8102121545bf4e9a7c9211c4daaee9f1cacc0055818df82ed1d6840f41215eb3057ce721624390a56fc961cb020f3a0f233c53156b552d166745c95b349b4014cda565c5c3ea2787eb926d576a80283c7a652) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_94 : At nearGapSeed4 6 94 :=
   advised nearGapSeed4 6 94 (nat_lit 0x435698374c3b0639c35a52fbafe9b5a5cfb33803f860f409f8a833041fbc3063a9329d558ba6a576510fa05528d51c83f6817d071991b96cc458747001598874724c0061581a30aeaa0c5657061af24e0c5008418cfbffaf45c77618eba3917628c38fbd112b59fa1be0340e34dc87b78de52100d20f4ef70939e2c3b05ace1a95090e2d21970f80aa39a2bb73a3082afa187aeae5da7c97ace28902915500994d9bfd3986f85c5494417114dff43b9538153422d80b43260e0521ab9a66611c24f394560fd07dee6e667c1b0f649cd5b941582ca00336850481607f79106459ca0248150f9f00594197cac09e502763f2608e1c7ddee1a3286738a0494cdf198caacf4619f62a39a7428773836868b37496ab6600c4d98236e74037c1a08a8524d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_190 : At nearGapSeed4 7 190 :=
   advised nearGapSeed4 7 190 (nat_lit 0xbe35b602418483b6c619a0dda1c7ae4287254c32423d79b0f8151544e4abbe7017957d9f565623aac6748b1b367eca210149431c061831baed237151b90861fd87064ad7244b2200c14faeaa68080c26538e31959280ff0fce0245835b704581e863fb77c5c49e2524d54d94eea4806979c2238973404d08fd04a8026d6fc5a107598eea16f6647810250a0a902252a6182058360707e37180c0c30c1a37c0d80c7e83fc00002404f34ac3f34d3981228c42b443227c0030ff9baea3ffd2f0649a00c8325411a92c448e03982aa3b643aa52a98b749b4d4919cd169b2028ba41d51ab072417cb1194164925e6809ecd38460b9296422348400b0015924626c8f50bf4bc07a0fd211ddf4705f010396dfe5a2cb9e02f0c17b54b5c6764f0c52d824e92103231bec6f2532a8253ac7003454b07c20cf83a81d74c348095be6007caabccbe6d3db81a202f56d7344ff932a5415090a48fe) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_191 : At nearGapSeed4 7 191 :=
   advised nearGapSeed4 7 191 (nat_lit 0x1006499919d797219586185015a72559aa713ca92b0c60a0199530c1a7e54c635c5e97c2ee03433de129b7d280c88045eb815823c3cc1b25a83469d46a60f859041c5142905de6d44a824d0ba7fb470a50555a6395329bae783047a9af4a4258f255940706601265054cc6dc4541c8a93c8d1949c4c8080001d8141978caa27017f590daf03dc10b73c8af5a5530428a3c130751c81212510f398e9b0ac3401dd1e440001e82a0db9ccd12d9b40500310cd06304758c992472413a156bc859351129bc981dcd6a4672904827bb09126dfc3dea07e851089) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_12 : At nearGapSeed4 3 12 :=
   advised nearGapSeed4 3 12 (nat_lit 0x1129e96006586e70ab598165879610101844000ae316cd6b72c0c6ae6ca1e023807aa622614681bcd08dd24040016c1b2de4aac92a0a8ef014532cf13b23c0c3f08852e437210da1e104cc524e4262758c3d031a0227080816f3e33e48281dad0e5b2a28da9181d00cb59e66331b7d60498b83441ea8dfa456058fe903c3c65818361f312576a06b3641664149d421afde0389107d94260b89d9e9b8644bb538ba057f) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_26 : At nearGapSeed4 4 26 :=
   advised nearGapSeed4 4 26 (nat_lit 0x207b102891a72dbf9c9288332700a8f510c2b7dc2f22042d5106d2fe5e5144f98bb29f8636f00f4c076dc9ca9463fef52221c0b1ea000ed611a2202110076575398119b50ce841aea603667cc56c0274623baf1e6046788c42310532ee5cbe0eb85390250f7ba583c2700f83e1c20680fa40f74aa3ee88b4997e78ccf0f82ce89e0f1e01e86c7a8053049bc40603808419cab814599d43fc4e718c6332243f85fa603e00c7a0bc19ecddb1bc74ec65096b3ab17eb6f7f37c6df00a3d0dfc81a09bae1e22e1a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_54 : At nearGapSeed4 5 54 :=
   advised nearGapSeed4 5 54 (nat_lit 0x1fc4484e0e980fd99865f7003f466f5a239b88209c44e93908d34c4c3e2302fc1ec5e279af85da87b0013aa83cf501bcc14585a20954653bb08c262e8d00f0280700551f20b035c1a9aa078878b20c3e2771b1679001782940325827c5aa7631dcba031a996ab3c2b2e56f10d9a3f3811d3d241dc824f434547a1d786f21798aba64cd9d87439421eb10723690e7a7442ad71682601806929a0005a632df4465100043c18d2809ccae4d2d8249b72185c20530001149480319688039844a910d41d0a04ae7a97) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_110 : At nearGapSeed4 6 110 :=
   advised nearGapSeed4 6 110 (nat_lit 0x71d99a859ca238147e6206201ae618d53c07053d143d4818a91b235e41bf0773b3d83e1d4f2303fd5d2f6ee1850cbd518a063db01a6006c3503a3ceceec343f9b30e4c0969c95ed18ac9a99ae1a380898a76a444948ab9e8c32b8fd8a2483cff9e26001b10cb2289dbc62901508a9e19d8d852e97f31bf29d0788a61de613201090064c953969e20fceb53d8d05889339021564ef9ea6e6062e4612f04bff18217db83950578b8c6f7f60baec7d5ba902c1786371162cddfc0b7fdf7e160c6d59644e0f2238c0565c340d668af8311e51302ec0896d26ca01c4903771e2b89c5b95b6800acf0b4e0406f166253e004231db5bc395bd285b) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_222 : At nearGapSeed4 7 222 :=
   advised nearGapSeed4 7 222 (nat_lit 0x9689200f437e41994ac4911cf682a0394110c043ac6b5522885adbc004298e5ff352d42608b1410b80c2817126c8020544a23671107263c6f543e759a78e7a23340dd177e2c998b920c96d1630b01) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_223 : At nearGapSeed4 7 223 :=
   advised nearGapSeed4 7 223 (nat_lit 0x38e5a2b91e82821fbc40a321901abbcac3332b92d8da01ee9c6861007810e48a407ec19a0b46f0b12f8820d28c20640959e1c01b3a4de4809ca63f15ed3cc750264f10420233abf4b9a021bc4ce5c89995f487ab061d49d6c00e69d5809e06c5d279c025b030432d83d208160b65f03676229abdb0680bff24f17833488cc335037224a780c180713329034191bb80190200866c76e8947ea0e25e00900d7229890ed5312e672861604230f1fed290580190590680b7b0a508dfa4ee47b06da7f0421be640ab83bbd304207644150410d224a480a1ac8e0d42207cba510c59828f3a77e733c8847e41aa25a2cc0c3d8953e8cc415b80022123aa4209b2db6c80d0281b806236adab60716f2e89617308cc88400b4011114ec0836438538e4df3dfa274024d09b05cabe0e476629a44c21c10079e8e46c3cd1ba4c882ce20801956bd12ef415252cc81bdd1f9e6189864867e8a325acb51c3208fe0f098365d980864f398481e06c0e0180016a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_28 : At nearGapSeed4 4 28 :=
   advised nearGapSeed4 4 28 (nat_lit 0x495aaca36966500f33a0c16f5b13e612a11231fa809c84e74a87829798efa0f48dea2287cc1e000645fcfb19803056f94edfd437964f638e5f459987b32b5c0c03f444ae06e79e4c19a4e2751a545e4fd4b2d82a157af2cf60e3458876ecb42623dc429926a17881a9a34a8665b270fc4402d5f0d87add9780632d082dc855e645993b92845d3c86bd844504b8e6e576eebd437438dcff50985e1aa700bd97a01ec7232b2eacf) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_58 : At nearGapSeed4 5 58 :=
   advised nearGapSeed4 5 58 (nat_lit 0x84421a133c3183127104f7c97255ffa01e010a2a246899700585b0a34e1ec2dacaaa45802b1590b8ea55d53caa0c19b4219a3000c534c0359b3428f29b182a041866264588096a7f83dee92439e31388001b1fe65f184aff929e0779800b81a83c4b040c4e94c32c541b4214ef7905c623f4ac3b8c0006318a204d1515ad76e93d6cec89d9f6c311d26448733441983a00607f8c0bd37628b01e330d7630d7fb3f1243d859f504c5cbc40e8a1ee49a052b899bb00e4c84886302438900d450a18103f3ca8179ba210c4a5243033e25ad4d28ae4a0506980280b3fa35198a733616c68a091821a20aecc022830b149c88f52e27ebc94) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_118 : At nearGapSeed4 6 118 :=
   advised nearGapSeed4 6 118 (nat_lit 0x1c0256aa06c527d1342061c11d253bc1070070096d791fdf86e0deb33a503cf3553b5f1d9c658757c2c83d288a3fa44d432a792186d86485ebe3a374f4c900505bccc3961803e05a7770c8df32bc3bb76726d86062107e03463b52c43453247e4248356c33d026f1563a27ad607aeda9fc520ec432ccc76037fc0772a05254902fe280f693f7d31babd4627636f803069000250330a56a832b2d4800e611220c6a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_238 : At nearGapSeed4 7 238 :=
   advised nearGapSeed4 7 238 (nat_lit 0x91b0103b76d130e1f043881c252c673219bb25f8cacf5b6ce5c828cf431dc26a91813d0cbd46001e18a04d341360443d95e04de0b005a8821bd70f034ff2ec3c04c83ddc36204116a083281063b396b82f08e205953a4888578b24076c068c097d5b0be0bcc375b287a15b3e71f0bd48262591e6ae208154298048261377a412d5a412e2846e0ddf9e301a0b81d6153806b8420a47af849945692c2d3943dba98efcc171f4b616b7419110786f62192048b8a36f36adf61a18f062547a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_478 : At nearGapSeed4 8 478 :=
   advised nearGapSeed4 8 478 (nat_lit 0x236919d21e4093718ff2ff5a82170d441af11e5de6d23c5c660b3637b44c5a8032351f6cab6b88b0db4e2b6602b86b1ed9eeb0376cf1cd09b0fe7b1a3722ac0c82b1b6247a32a1a66d099b0321e5bdcbd4e92413e70f58c11cf52018091e8e2c601349e4f7b13ae37930d050248a502b98a041c13007b920477330d282f861d60894b49) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_479 : At nearGapSeed4 8 479 :=
   advised nearGapSeed4 8 479 (nat_lit 0x4de776fad250a3f398409428430a0dca3534032f8c887826fbf91a7b69b91e5d54357a64c621c024650ec267f1699d868d0074f0d7524abf7303301c4c8afd09d606223305e5bd5fb713813d020f13ce60612a36ef3409eeb103f388961329c8e04c0e0da6ac77b363c2e3352d648341f1e0d33780326034fda09f98080c907318cd784c93d0385e06cf38e58a3a0016afe1e8581015a7b522aa9c8076d40143139fd8190aebd4cb340800216b84f493b92d1b93648b6bc4d950e260203ebce0841039f81ff0438483400c60c28f5708c45e2c902298c8de451663a8f700bc645bb1001e4d8d71178a0c0dd4731156c14a91059885adf3cd50403b7b94037b9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_60 : At nearGapSeed4 5 60 :=
   advised nearGapSeed4 5 60 (nat_lit 0x13d965b003e818ac6b726e60056525f6153d377ab4a7dd468a9cdfe5dd89480886daf3130650cbb3978fa8a45bf7f44ce049621c159a66e87c6b40b3256878080423216608c5c3d660801825147821106440c01d0039bdbc605a84bec005610c755cb0585c3fd8014758fd01600318ebb8382ec96e534c3109978488ff68776888d7ad492a420343f41610944193f5f7184c061036116def5bc018d0fab54a27bf2436819978c20ad3ef122408138f1a0d4902201b710799b560ca1c1a0f7a069de1b30215084819e702c00df803f2b218dc5e077cdd2207e20608f063b35811a053b754c0c035b58ae224d28615c3852192637e18c80166fb342020440dd8f4a7066e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_122 : At nearGapSeed4 6 122 :=
   advised nearGapSeed4 6 122 (nat_lit 0xf8c182373cef81de33da33282ff4949b2cba052d8be2408430ad44039f59a7349c081fea19ac847daf44886c5698388f804f6040816b5d8383d0d3211c030335db5927e24a1ad809f4e2f6a15343068708c856af1b4267f277b5307970081e718bf61e6e82e33143ad8be3c6297a2b6835754ca4af935b8231b2d1c9f446f82021064820403baef65d983db6c2d5204c0b7c8131c8cedeb8b4c0c1cc6787378b1b3ebdc63082) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_246 : At nearGapSeed4 7 246 :=
   advised nearGapSeed4 7 246 (nat_lit 0xe80cc287e00c3d61c5f4181a382b40465f47aadd0468e166336da7df91fa439c009ce03c1606b0cf466301f007c348017ea06d95db895004c5c3819e48c1c753cc91efe100d903750b78362b8258f00eff381302625e3005e515dc8fc3be11bea19931913f3182012c74843e7e326241b95e04fab86d87ef7b42fcc7804bd7a1af75) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_494 : At nearGapSeed4 8 494 :=
   advised nearGapSeed4 8 494 (nat_lit 0x9807dea251c41c1d3c37607478e3882611988fe7b0c554f7ba491b09311f0364362266c46b3f1be55408db10a743a75c619d880097f62f1b0d43da03702457b260ba9da3670c83066ee20124069ef83dc5dd8503d3e8400c06ae6071352948819bb04d40081b882584035a0e57eccc1774c27c1fff1a928014bb8df28e390f4e2780c482e9a8c9201451d5040dac0f6d259b505331ec835c7601a83d4827b243c2bafecfbc72b93863141291516c68ba5ea6ff) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_495 : At nearGapSeed4 8 495 :=
   advised nearGapSeed4 8 495 (nat_lit 0x508d0e7a100a50070402988806e50de260d7a165f926fc31812094cabe40d150c8133352d352080117d62c409a2f86081908109061831dbdb07720250c3ac3c2a21a157011176df6c4a90a9123fdb0ca12f719b2bad9a484ed9a0a83bfc636bec706f2325b80a6b0946fccd58cbe52547fe54da7f1932e1f9d72b80c94f694beaa6c4d7761b6015326e7c964460b591f0c404475316256c029c82f2d1d9019c2e37d18123c14ba6620784ff57bf4ac3fea29a08a09b240fae69a676153878c0d28d55a8b8d5415cc6004f7291063d461dbf0961d4da0194ca04688e444078c0cced986b673dd8ddcd9f38600d7ff5a17853dc0286699813d0104b0d1a576f227e4a0732a8655e5e20f850c1292e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_124 : At nearGapSeed4 6 124 :=
   advised nearGapSeed4 6 124 (nat_lit 0x1c2aa701920e5a060d0020df64b51c0c5116361c54c21a4ca053e048511501a9513c096a5edea22129a68df3bafcdf53405a78a500512452418686280f95660426f0e194c5985435acc34865355eb610c94d80ed08f0cd00890cc2059cbcd0b90c6b3042fee55ce182a3eeaeb9233781347c0ac18112d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_250 : At nearGapSeed4 7 250 :=
   advised nearGapSeed4 7 250 (nat_lit 0xe8d086052854998aebd0514892392af472ef60052fd5259194e05ffe371a708b8d12277bc10b371209a9d88118c034baf2633d4032040cbaf625fe834216bd3c32071305215f3c6dc40c0415a1f8c0a680135fa16fc88575ba0ba43f974f0f64a325f9a1171e4a14914c8dedac28fbaced5dfb57) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_502 : At nearGapSeed4 8 502 :=
   advised nearGapSeed4 8 502 (nat_lit 0x4e86f4f1a15b494381e2d57e2333d9108403adb9a71d0077c8fcf2c49668f29af2114818a1612617bd66d8e884ef86d72665381e3afc64da492a092e4553c03f29cc4bec5ae9e0934800d2bdfcbc351d0b13c466a4f8382ba560aaa86c41da6e3ceab28c2fe259c5b33c540e93cd58f04d3d027c08040d06f039d40ab1231ad87816f00fc1c6ae16224060c992657153d0e726028417913b89ede3b90697030a2f48ea8c15cce5e2c55b393f1a6420909c8a3c3ba006b6a8938e30dc19e6aa7ee73ff334ba7b6a5faa877ba5348e6a22247e92) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_503 : At nearGapSeed4 8 503 :=
   advised nearGapSeed4 8 503 (nat_lit 0x2294c00c348259ee4f3ac20d0aa2dfd50c2fd55bafebc14377c9e833be07017316c84c31153d05b047dbc43faca0968183d630caa204243f64133b7d683d464070aa85415a05600e10de02807d75d6d6774039e4455439fd95c0b60509baf7803b6c6fb9cb957d59275fb64ab8e61e98df810cc6f32513002d0160b4c0f8cf30060d045578075361113207687a7c14780a329c165fbd8516de2a27c3c7377ae6b80dfd25c0325c9cd1b1280ed013f376822) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_126 : At nearGapSeed4 6 126 :=
   advised nearGapSeed4 6 126 (nat_lit 0xf82bdd911e02213fdb04029b3b06b1b3b21c060876dc022835a4d3a063234dd470126152c40bd3b132d120ce4d7f6314140e9b003f0f046825a5e80621067b07aaf140b802c01e7bf5e51e0078036acb1ea046ac57cccdd5cb0329706efcfca3042a082986004cc03dc656cd02e1353716514ca04059707c1e06199e763b840c14250915c0546552c7f9e51b27e5ed8eff931e4ac175ffa32f26733f270ba5c4906fd2937a8e8d1002061b9aac65d7021512ffcd18a02ec6f6f191be81a663b821b483f96f8570380a7b18022d3453e3d9c387ae0086b95f9b47224a0038a8237c39b0299cbcc80009043de3ca20d6b8df71c39387e350626087bf48790a4b819005e0d17eee0ae6636fa004b14600e74bd8b259a86c19c982588a38014f6b1497823983bfcf90c2b19bddfc95861f9ad00b83683302a800015c98993460f9f2fe578ef0002c221c7044c04487146f6020816d10c60e58478dea030d4087d8923f500b608) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_508 : At nearGapSeed4 8 508 :=
   advised nearGapSeed4 8 508 (nat_lit 0x80c1e1151a0694324b6875ccd2c7ed175e13dc2705bc0cd278218def195b4c19cbc344606b003d0025b7e66e72bbf2628006305d82994d0fa29c009d997bb32ccc0e9821c992ad5062e8c42800180f3b183e7d0461fbc71a8d8fbf295e7600f2324d25f3311ec730bb) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_1018 : At nearGapSeed4 9 1018 :=
   advised nearGapSeed4 9 1018 (nat_lit 0x738eb81762da61a09fab01a661edd1b09320cf5042004d5b983ff53492ce40af659de8650dc03a21d1c038c362c107e01858638319e248f117967be62c3d05b3f882633e6690f80e23f4651b55603f2016d0843e0ceae181ca68ace37db103802d0cc21fa57c7a5a373ec52712051f5b2dfa978c1200fbc15e0669d877b3c3a7b0c7) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_1019 : At nearGapSeed4 9 1019 :=
   advised nearGapSeed4 9 1019 (nat_lit 0x11cbd60e9649fb001e7f8000566b9738c6d13040798992a241a08de584020003e802cd841315e195b6322f4a8002730dfc2e0c291eb995a3f7f3b6d3fc1210cc18200306950246d01d98027088d8c1a140e04348d3813f577b3fa0162d16e102278489c02133014d45362801000fd9f0220393ac348b4c6999f43cf08a6fb05913460d59f948181e2b023bbc59e47ae393dca58ff83cdc17251a72ab889e430e19806011cab17818513c851171a0a0daf100637a394def02f030598840260cb5cf8f1e9ecf60e825f2d0824629ec6418da6515294120ac01b1b3457da7e0877f5c3e630aae7b43c230fa5ea78887b31a9e56) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_510 : At nearGapSeed4 8 510 :=
   advised nearGapSeed4 8 510 (nat_lit 0x729d9f36208e17403290176c7e5ccf04a3120a72d29130601f4a06321f025639ec1d201ea58029ec8e392d378a19030dfd08710831ce201c34c0b89cd23d6044e180884613efff2083cc87987d0135700057c4e0d7b99ad78b11bc790879f608905430e55902e5ffd5c781810266bb1ebf1431093393124e036c98092039219b0fc74da88ba600b61b23ac0d813ce1a18512d4e66f909e8779302816f6d45731bd52eeb205bf3864dd60396410c05b75c28a745ec3ce2c28118b6d624a7aade14c0c81142431014134a5d3009602a920467ac34037fa663a12af827850796571563523ab876d2c99f0bd0c6f2d98fb00a0d48931a699095ec052d584e4a42b80ba62e5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf4_511 : At nearGapSeed4 8 511 :=
   advised nearGapSeed4 8 511 (nat_lit 0x983dead6c59581df5478bf11007f00296765410f21c6a1001e6e38dbd6af5984cf4668a925c4a4f1e7a2258c35e0741b0be2d80307bc71a4da29e5df679f4fdf01482b4c09cf500d4c7777b3791dc1d7223d44648d09217f0c3b9210cee42338eaf186901428c01647e1b27118d80386976b6f341a9ce395ff71918600e79b219a8e26c3882e1b20ae26440cd56b2423412bc180006868224e2c1722eb9c50a4dc0f0c9b613cb4a218f0e70391fa05e6e9ee2081101e7aeb5ee77280f1512e0ee02e7de36838924dd0f3f2065d96a94b2074070121922bbd865021fb27afb819448ba7973c7c1adcb610598004b) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapClosed4 : Closed nearGapSeed4 :=
   (forkList (bits 0 1) (forkList (bits 1 2) nearGapLeaf4_4 (forkList (bits 2 5) (forkList (bits 3 10) nearGapLeaf4_20 nearGapLeaf4_21) (forkList (bits 3 11) nearGapLeaf4_22 (forkList (bits 4 23) nearGapLeaf4_46 (forkList (bits 5 47) nearGapLeaf4_94 (forkList (bits 6 95) nearGapLeaf4_190 nearGapLeaf4_191)))))) (forkList (bits 1 3) (forkList (bits 2 6) nearGapLeaf4_12 (forkList (bits 3 13) nearGapLeaf4_26 (forkList (bits 4 27) nearGapLeaf4_54 (forkList (bits 5 55) nearGapLeaf4_110 (forkList (bits 6 111) nearGapLeaf4_222 nearGapLeaf4_223))))) (forkList (bits 2 7) (forkList (bits 3 14) nearGapLeaf4_28 (forkList (bits 4 29) nearGapLeaf4_58 (forkList (bits 5 59) nearGapLeaf4_118 (forkList (bits 6 119) nearGapLeaf4_238 (forkList (bits 7 239) nearGapLeaf4_478 nearGapLeaf4_479))))) (forkList (bits 3 15) (forkList (bits 4 30) nearGapLeaf4_60 (forkList (bits 5 61) nearGapLeaf4_122 (forkList (bits 6 123) nearGapLeaf4_246 (forkList (bits 7 247) nearGapLeaf4_494 nearGapLeaf4_495)))) (forkList (bits 4 31) (forkList (bits 5 62) nearGapLeaf4_124 (forkList (bits 6 125) nearGapLeaf4_250 (forkList (bits 7 251) nearGapLeaf4_502 nearGapLeaf4_503))) (forkList (bits 5 63) nearGapLeaf4_126 (forkList (bits 6 127) (forkList (bits 7 254) nearGapLeaf4_508 (forkList (bits 8 509) nearGapLeaf4_1018 nearGapLeaf4_1019)) (forkList (bits 7 255) nearGapLeaf4_510 nearGapLeaf4_511)))))))).closed
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapSeed5 : State := leftStep (rightStep (rightStep sN773 81) 82) 83
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_8 : At nearGapSeed5 3 8 :=
   advised nearGapSeed5 3 8 (nat_lit 0xab2f2016220295b8d33f3ffdc34c1655832850ccd60d5c968d16428eb01bc8ccab2cbcfe9305285135f3c10d96103c8d007847a35a906ccf049e56c102be6238e70a084079043480fc3554013191c07aa04f0d446aa5b0443e96eb4f1a99390cb41001c13b11) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_18 : At nearGapSeed5 4 18 :=
   advised nearGapSeed5 4 18 (nat_lit 0x460601a67a8166b07a8cc20a72d390c357aaddd192821c497ac6028ee3c4bc603c001125cba20cd4984b8c970c2a74e4d46457f96fcc0248a210610742f0655ba222aea4259f2543cf5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_19 : At nearGapSeed5 4 19 :=
   advised nearGapSeed5 4 19 (nat_lit 0xe5209bc9c1870cfd24562312d6794502063bb3688150ff1006a0054360e244b2927a966b4619648c3208f19b20e08169e56008606b5542067c6fd4e2ab16f86f9b1caef42e54b710fce806a1a11c2230ac1346dc957ea05c355205474060538b63f01377295e83aa7310197ba7a8f038d639d14e54181842a984ab6a33338f03842d4230141cacc6048cd0343e3b3c14c701bd2c3a8fbe7d1ea9542d20bb52de4084a14f7bb183322ef54416786771c68bfafe80a5b4bfd7dc0a891b80f7f8c2447621f74465d5e00a608c2c85424057031bf3b060152944da6029bd1848360ad6b5d9e88a4657f77d8c30559c85c662f75007c0258abb290ceb9271374c4e13904993400d0150c44a3f3c02df13556f0f61a29e70fcaaec5b4e99b09ec9f90543659b5983ca7a25aa85d739c3915f9a918d8c80f720dd66b56501a1e50496d94c2b11cf3d0e8e184dc9c9576aa84053db09829c5c4214d58c01730440773a41) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_20 : At nearGapSeed5 4 20 :=
   advised nearGapSeed5 4 20 (nat_lit 0x54966e02308594b3021900c327231c859e6e2c950f0e8158e4da253713e66b4213c48066347025e47b36c3cc39e422d8506319296f370346c484998e0a13951786b7f26e9c17895a5130b3ef08380120dfdfcf1af) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_42 : At nearGapSeed5 5 42 :=
   advised nearGapSeed5 5 42 (nat_lit 0x5293d135674ac9bb0f4cc082dea444c98767efd10cd8e5ec80e106cf278431858c2243b4044e60fc660acc0b0fca999fbc3198c7800020d532cfc6686c861308f14b58ba532042f529be) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_43 : At nearGapSeed5 5 43 :=
   advised nearGapSeed5 5 43 (nat_lit 0x44bd18ab0488d99e3dbe63d49bc518d1539007b1accb5da2108b0b08500c56a20abbe0921ad62c47daf6d4b2364800af37d2884d87ea8a58f23274bd1ae2520183f64c0f054a98f0b0f8f7f63da3229d08aa1a4d12345186b2911a96f00117e406f051ec6643f12b146ffa8398ee04df3a9235b332c2fdeae127efdf8521bb1be2274b6ee2ab84a7b0c377a46852246063860865a705ad39970408ebc09745d0ab4a228cee0193b1a0706998038228f9b8040f71e98c5cd3cc54d500ee2f2bf307d3dd08429bbb6af71003a07059cd154798d84d8341900b20cbde21cbf1df18801c0c52808e67cdcd2701a44b162bf9860fa65d4703bf5f0a0f5f0a2cf217aa81637e060ec0d3a7ca857543daa42a3814f691a0b86605203ce11e3e8b3a30cf7b95fa0c053f7f05904c67eb84e5484306a24033dbb14768c93200c258695d5d446efbdd4b80800636b5b3fcdc1151b553cae66c3b) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_44 : At nearGapSeed5 5 44 :=
   advised nearGapSeed5 5 44 (nat_lit 0x98cd26610215d440c556eb33c52c381c883a4149468720dbd4106de6cee6c37cdf58a98b63ad372017d94309282000945e5b09418c034194f8201885a6d210c90f617cb0877f9a34660ffcb00e27d2a4869a2e94cc2587ab4fd8) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_45 : At nearGapSeed5 5 45 :=
   advised nearGapSeed5 5 45 (nat_lit 0x43c902da27000c42bc8d8f777ea0ad8642143c306a6f31e7cd02e83f8d0c3a007188e8d80dda2165f02482cd1410f701af1398b0bc70c760850d479dbe628790338d8507fa1071fa3dfcd369760835fa2530802b80194c32bbf29918c380bab3c5f94d8604240ed41eeeba7fc00ec28724ab15098a07ff4b73b36d458861b3217147344a55450e3d2520633c51c89a5f0009984f2ca65fc0f95ec86cc6784847c4dfba9ae5442f0ec34f7fe10c72c5ecbf2a0b47018f0f4468afc15a7c4980acc5779851e87c0b0ded34615600294c321dc81cc09cd98cd97b95e3acf71c9374092d00256c320d828073d45eeb80456553ad779a8aa0b1097f7e0696105a2072a6b3860e683d7d663be0b53022e541817231fb78d14e023686c3009c6a660751ca0db2627b50dc616d8b894c6774b960af41a38c1e61129ff4d0c805145cc8d345bf04ce18d38d6d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_46 : At nearGapSeed5 5 46 :=
   advised nearGapSeed5 5 46 (nat_lit 0x3a01ccc193f3a762aff657548e3ee941c903bfbfdf5ed33ea179acc9f0e6d9d1aa4c1662590322972e0355de9cb3be909d5a2a87e76131059f22230577085621c6410217d6cea24050e47b9e835e82fe104e8a4e1986a296421d0c89ce662becd03d59088302676411520f598308e8026265d0d1131d1b3b189ac403ac00ca2b66480c1c4b1c3115) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_94 : At nearGapSeed5 6 94 :=
   advised nearGapSeed5 6 94 (nat_lit 0x1d334455ce3772515456d560d9e623906895fb8c3de360b9aa1e4f90350f95542c107baebca6e54d1a937a415c2b804731e50d1019914a1f9fa3a84102c2b5f6b78920ca107a396340c990011011fbb20a9da92034830044c0a04ace2530a2178806ff61fc7e9427d4a31bd1e0cee0520aa97d00bab3f96e281c0664ea41b9556811bc1814e2c82010fcc97c1053df96ee6378006e76940acec6495126205f318946070c805012107e8016a419b128c384465107850c8f2582d0175c808a722925e69ee94e4d4aaa1455000745555f5cb2232181693) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_95 : At nearGapSeed5 6 95 :=
   advised nearGapSeed5 6 95 (nat_lit 0x1278f011ecac840f451acdd84a21509559e01b5e1bda79781c5ca8e1858173cc18434476af601b8111244eb33a50abac7c548644bc42928a91fd10a7f3f0a08b0a7fff9b25f691413a02080e5f080d8320011020196294a96ab7d055eea12cb3cb4dbefb027b0c3ea6345cbbc2fc6f1e8ace14612ff732e0c7ea0f19e826be600ac032066c986c0d7a861006190060c44172598fc037790591031e9bf8b227b63f1a5c00024f7e63a1174aa0366d47962221040ac7a3ca9c1dee64069535931601b684466b81d9d60c5801e9d68c05907a487e7981b84685f517317498466836090ccf456a96571ef251e1e46b23075e66d1db4487a878b180b8e41591) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_12 : At nearGapSeed5 3 12 :=
   advised nearGapSeed5 3 12 (nat_lit 0x51d3355f0c3ee2fe3ae62190e3f0408fc8cf38044c3c276607242e57042028592d8bdca055c1090da080333212b06c230dcbef800cad9891a1fc4714f3a84fdc0155aedb5b89a8c673ff16043b0989f8cbcae4eb6b406da4a0854aa019c18100b41588936e13da6b984cb10c0c0434f221439a3203d80607e130887f948197fe70c0ca1e8374d6d973a0568c4da5c4aee95b339301c77eedf82e70128f6d05dc99a86e19783f510c90dfb1a27641e4fb3a53baa17ae9e03b14dd7a778c171f5be9dcbe489fb0046809939e30b510c1df85bf0980d2ec190c096296a6c4b13101dbcd24baa4318c1eab143d1273ff24c11ac72051983ea442101901241016d510866004246c0014066f777b3fa6f3f448aa416) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_26 : At nearGapSeed5 4 26 :=
   advised nearGapSeed5 4 26 (nat_lit 0xf89d1e76869e4fcf828e36bec2a0fcd4bff9821d47c1c67694d14c0072c3d113f59a62bdbd5f51efd07209a0e6e18bcd138629943782a428c300007b610f5ec01440e86c1969e8c1b93e0828a060a1708fa278ef04672d8164a800183d29b7d58657069bffc7a3c0134af36c084af7483cb77a236cc793a6986cc0746b3343a1bdb2e090e3d3ba3cb1ab08f135e8e5f6273b187911b093006248057894200c0dc066e0d5909d7cec00b3ec0968e63818d362136f59142b8df2fc2c04aadd531ab60bc38a1dab6302c33034a1d814c2fc3b5f478f1881403533d06786b4b23e002daf9ebbba0c01ff5e163d120adccc2610955dc8fc0e0287760f1dc0e80108f002186045e01ee87135311e58a1507f893c086de19840a08c013275eb37f20d3166458bc0d3dfb21210d8817c8259e813c084e411bc228aaf1f028e10b17a7006a341a604a5f9092c873f46c20634d0020ac239882c6eb0e23017) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_54 : At nearGapSeed5 5 54 :=
   advised nearGapSeed5 5 54 (nat_lit 0x167388e3b0a02bc593a4c742e46438813e0edad24ecec2402a9ec069094d22e04d34037128bcdce1512d0ff03b9a81cd504b604536e33d5210740188db951a008b604274290c93d1023e98060ed8bab316810502a726d3bc6d83897968210d1a3f3c0131df52309ec79c941ea8f88345c6e17deb7000025fe128b15b06ac564c0a190724a76484d2126eaf6789e0e06858052b419288a8d76e4c31807aae27e5302a94558aee0d37d01076d328021bb67beb00b1e1775e15bf22ac349a91e11b7d6c9984eccf0af33404a58aaba584c5c0f54e4811ce9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_110 : At nearGapSeed5 6 110 :=
   advised nearGapSeed5 6 110 (nat_lit 0x1dd36700836241c40e48cd75aeab160fde4395b202c461e0c2fa3b88400601350279670ee9700f4453c5063098d1a76c0799add01c1b7b0687601e49878b2ed4d15da430b82408390d1e8d2a87c48203fa30697bd1df42502080197e981f9ac7c006e50797d0d257555600b56fe7ade2304ced94e6c183aa74a805242486051c764012c15d2e91c998fd8c6050c42366d2c2500e06d20d322045c00d86c6d18332517fc1abf865106aa1bd0c01e348a85a9a970805ab82a32821d3442448e80985fe97a97b0a47028f1470d10100ae18be2d421f95283b8061e3ec2bdf84edff874290bfb93a3023ededbe22f046063cd8d20fc01eea7469362d4) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_111 : At nearGapSeed5 6 111 :=
   advised nearGapSeed5 6 111 (nat_lit 0xe81a2a546c336728c00358786f63ef4b3d01f97c743810350f8c1fb1e08b0b1e3902251a8bf74060180ec267d48509e686419e5d958129fd322a7d98128803f8625160e04ae8a8de9f9b37136108e2a9ea0c09ec0c04d3086afc4dee7f5b822e111cca9098f618709f818831b49e61f890a75932dab0c33f421c81987d12fa29903a842a4f40eeb6b915866c541f8a96a9c65b142d51f17acd84c25877335de40f4002088012d64bc07d5e159b4612c40d3e9e3c0bc0813f2a1ef44c227d4e527451b0252d6a284442d41de0df6139e6aba427f2d6bae75d73d4851020b2b422024cbcc4d710311947e5870038c170e6fb0b8082a68a223452ab2011b15d6009e8e0dc025373d99a7d423d17a081332b13e8e719f86d83623e7a5e40898a630ebea563216fd39e01b44712b5c43f501504041e82736c5f16f200b7711a1aa20283ba998f93d2a26f629) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_28 : At nearGapSeed5 4 28 :=
   advised nearGapSeed5 4 28 (nat_lit 0x551ed96310a272b0aa8170fedf7e6457581e6078ccb2a0ad01d78a8f0800e1ec26c45a3033abb5981ebb02e7327fb41e90882d0839cc8746a127df901e5085940453c3d20167980e8ba381303200784064be1aaa23f48f404433a68303f9466a4d74f28445539e830768454441c162903431080c616049f15e3878b53f1cc3b43801e354ad50ec31f7ee0410c64506e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_116 : At nearGapSeed5 6 116 :=
   advised nearGapSeed5 6 116 (nat_lit 0x1700935f98840625829b2514893f9844695604371484aca363a62749247ad91041edb3b6e984df90000a18ce814211369740e2c7c66f68c0aa) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_117 : At nearGapSeed5 6 117 :=
   advised nearGapSeed5 6 117 (nat_lit 0x58dea901000aa32120c421827776b9a78d0649c3c9f3eab137396f3eec0a8b5804b4c620490252805e9469ec542e60a3401a09e87510bd8d9fb42545ea150decdd54cf01d57269100ec1f7a12a5db792d26a6706420221d04805ed9f39d8028dd1bc90c0466c667031a92e7e9001881f9f4c891288fa35704d2f60ff81980c0006196bff0750fe3291d534f72e7ddfe9ad7e683c01556361cf5199c304f882ef84d5e976d857a27889da6f33b1866b0d08561a81f6fff33c18646cfde14aa7efa04e2a4261cca0d87b06d1a61a51334724c5dff494a0117f1ce4030170c466b013c9906bc919a9ea85dec60cc50b90587f43e2a605941ae0442bc8208b080ca38abc045c854d66690923e52fcbd27e4c426cd1ad800060f137405b2e008f0508f888ebe33598c4924b9e48905c563040ec1203f100e61514cd160e0c2d2e40c3d179096de130a3c) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_118 : At nearGapSeed5 6 118 :=
   advised nearGapSeed5 6 118 (nat_lit 0xfe43b6123a91030160f9037f871c9876f51d6197f731c6500131c2bdf444c6040cc90175742a318c85f000a1680804609262595742ece763ca5ec36303757190a8928263209c513ca079c66bc02e790e506c2e189fc94a4cbd85123002c0607a0cc18832720586d4309ff01081d046098e98f17c06c0c4fa3e0b58ef5ecdc2) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_238 : At nearGapSeed5 7 238 :=
   advised nearGapSeed5 7 238 (nat_lit 0x39e3218ca826708242f96c16814f198022484c4b425e0aa34a4360e5535b592db553ff4e65de1118bee2db22f72c093d88c854a50687f11398de4c4c8e3c5b480232f50c021dd2d1d04ae0f18a538393c0fcd848cd0283ccfee30a84263074f69486ef71460ae5551ebf99232159eb66c31d024b57ebc1892931fa12e6ef981b3e117897fa0b79c060bcc3b983090a2bc79ea0393680c763ae5ed6be0423bd95005a90b140120e1f3fa760023a5dc7d800277b5bf97216c3a02c6003d6846d08c181ac00f3b3e23b09a31f5a31a05c683fd901f63c025be72f60726d00541a190e780e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_239 : At nearGapSeed5 7 239 :=
   advised nearGapSeed5 7 239 (nat_lit 0x58d249b3670a309823d7a834c936b3099055080e608625f4366187a56b86c1e893790cd05497a16501cb45783103401bc0d0721b330630f3425227101476150001e98c806c0c22ce1bf43e184057c0c986e56e4871e2c7391e13ca2302ef1040b55c187823c3c4fa915951960545e945c55e626b0630de1eabc3a8d2f5de075390c53274077ad129a60ec724359c5c089d54017195126fe00b4ca8203d22900dcfd36006786acd6becfb3608d990ac48981c1be0236c17ca0ca817fc46b06845d18523c8fb615d41c69a203279bfa4d5da4c495044f140da15a81786b660118ca2851855766c911ed4f06c5875db238cf87061a9ef8f7847f547e66c300a201a3d222b90f2413950283f01eb64f40b5f9a590bbe0a0150c5a6dacf321cb0fda2e84f4b2927aad844affa2808131) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_60 : At nearGapSeed5 5 60 :=
   advised nearGapSeed5 5 60 (nat_lit 0x2f16203ccc6f04b6d6ff1613a053f6e1b0fc7ce307c674a0e05d46e051c004ffe3fd3797f1f483c47c7687886960aa284797217e885f0afcf93f1064181054334720b200775def610c64b4aa32171e1e80d18389b1a1a6e3502637ce045d41bc6c7a61d307a57a624018c302a4120026b1f17262404984170c6f6f6c2598d0f4b5ca7c2cc2cb8d96c069deed0661a6ea16e3fdec7864fce4c42cd1b05ac90eb348b) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_122 : At nearGapSeed5 6 122 :=
   advised nearGapSeed5 6 122 (nat_lit 0xfe900c28181e2eccac20620ca4c01fcd52d1755c78c3967c982961f5844c10c28818e3b0624aac88e9795ac698ce1a1b4def0f38f48480511fcdb9c7e5f0373c620c119f20dfab9a58c6104261009657ced25290d13496486ea0382459bd57) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_246 : At nearGapSeed5 7 246 :=
   advised nearGapSeed5 7 246 (nat_lit 0x121ada442293c1c4c20010dfe87c2f5903af0082c357c4a0224dce12057a14575ab6d2568331fa2c811d9d374caf331ccfb2fe427fece8d74a904183c2b9910cb5e4b340f0eda1d4929c9a8146513c86c62b125bd19e8fb715377b8056e2f4cec8a3210e826f20d1ca1c05a82016e07c6f50b742e3082c5788c03600104e7a012d828f1abd4042308187cc6a0602b001b05f2d4ea854c6bdbd87f03f7274e4130c21af954f3c963b15eca213c0711946accc766b010f1a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_247 : At nearGapSeed5 7 247 :=
   advised nearGapSeed5 7 247 (nat_lit 0x11b471d7c2943132598077d7146cdb762906081b81c7371493c8928b03118049d94a0e19465b1e23971dea65c6ccd2dd8be73c69e5ef78458e3c8849b5d4525f6d05295cf314c82a064c99f4200c2376190decfb88681e83f832fc8865a799172cf5870195b2363a07b4142ea7854af198346b1649f6d28f0c171b387400290784038b11421a184b507cc7b87c7c0c0985f36238d5c21b81ee7ce58a0c8c62b7c6ea1827ec3c067713c7019813074c19dc1584168b21f9a0041cbde422b4200d944ac34b43616e1603219271b0beb09f01ce27ca900980d500d5c366400761c1e0c3f28c1f538203a58d280ed4e883d040c11620b7859a4fd41e9e0bd8b800143d66b5000e9a1c15005a3c0cc7d8a0de64e4fd1075c8e50b90b759b2f320a8d862a64e13c105cc534a54e01180c046a1552a651141d5502233e1f0c32c02d4247c85489f8606e1908938d8cfc6ec028d3f0052cdc4048e080eb57e9235) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_124 : At nearGapSeed5 6 124 :=
   advised nearGapSeed5 6 124 (nat_lit 0x12dbfd26f8ca872c4a273f59860dc1bdf12c66a399bef1bf39ec219836dfaf328407a428c98b6534f77fc6ccc6be04be5c6681e191819c1f02430441c508335276d6012e91ad38b9e0683d5218491711be615185496cf015218d8e680141275d6307c846e70985e180dc3f9632d1c4c031b10) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_250 : At nearGapSeed5 7 250 :=
   advised nearGapSeed5 7 250 (nat_lit 0x1d39803900d4aa84312aa0f6560e9e9fe0f00558e61f00432259546551ace8aadd6e66cfb41828481281b2ee7a242830291a217fd51a76da15082c50f1903008f286c00b1140729c040ea68b38b18a7351) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_251 : At nearGapSeed5 7 251 :=
   advised nearGapSeed5 7 251 (nat_lit 0x1f707180d367cf20142679e5b4844ffe50c0935ba4f82a2608c415e7c98d8777e6484947b0f29857b6971802f1b9a7d4b8b8375b274308c06ea27f675d3f66070e5553643852221a0f94c158d76e562553a95b59ecc7b9ec3eb90a890fa08b30000e4922d9e100f0033269c78b2d803001f705f8e374f6070c77e20bf47ed98990a4146c3555522bc609e4a8f01810f33e92c64a4e4e03d9543d267d31436ac3a3d8689accad8dfabd005a22cda9293d83a029723c200d46550d01b50851802e740b3093fc5fd1bcf2cb46298297c28f5a5ff56a516f887e07e9384c1b98c3459b7a8a788109eb92c6d6fb1f40c548581bbe2a90f7c7ce8dcc81990a42179603294fa183c5d832da9b4e2ae741b6f819b2c995c24010e1be260dc761f9e0301210ca98d375427daf08d9351c2ef7bd42698fec02c634a2a9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_252 : At nearGapSeed5 7 252 :=
   advised nearGapSeed5 7 252 (nat_lit 0x4c3cad29fda0644f4e0f8a56d346844d088729a0c36001886bb2599687c41d8228b3b3f1e637340530ae0242d4271dd620b4821b0c88a81edc4ee3a38b4de0e55925c18af952a86aa88b709199c25b8e28fceb680024cb81e4ea72746a261484ec520ecbfc1898b15004eabed23113781bf3247862bcccd71699302639085b6aad6e4a162c80de64d1f78c1746c10250a036b780408a61838245dfe91937864035708f064819436eddc486c1d45e186badb083eb8dad6016479223114c68dde03405897b18175d51862315b1dcb7c69677f07ad766af87b92c13c0269269300d3c4556d5e5ec2edc003a1de80c14f01e5516c7b72c7f17e6d275a878fdc2eec50458d1b244f5bb667434) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_253 : At nearGapSeed5 7 253 :=
   advised nearGapSeed5 7 253 (nat_lit 0xab002d227427fe50601358de0d9bb26c872ee0b72979261a1a607141521ee21780691973e07a198521210428ccc3194c4d09b1e632ab302a6080c05f93d3014bb88c5242d03013691b44011760f43153fe2cc55c00359cd787711994c27b0690f345614ee06d80065608f708fcf050f4e08fefcc2927b151601ca61b4b1df0c0695c266336a2d304178e6407320ad51f524c860223a8477f408b1a1e473d398cf0152b5410a6e0fd7d52a910714f34326200d35844069e00c8122f03d9f59c2898a28510b59087263246bf2a9459c9db27616e2b7b8e044b81912dea0015dd55d48c0635c2cc8b8e8c5b38fa2f6c63c0ec4df98cc682d4421af22008686a6f84463b9877c0d4f7dc31631edfe101f9b0ed9e520791c92b6098006d73266df30756803b013240852c435813715b28e1830288a00d676ee0ec2831758077edac6607001146aa009cf0e01be00985881fe61da83714284100282d35fb2451c427cccd3b6577621c3bf2c46aa6560cf0e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_254 : At nearGapSeed5 7 254 :=
   advised nearGapSeed5 7 254 (nat_lit 0x4f84d58f6d8067b1a2aa7d9160eb5bc32942e8792355accf68255b734ae31fd67cd70f88320ec226f0ef04b0830a0600559e87a4b11725a583d65f941e5f9acdf03bb4e93046c1bf378c9d09a7df16b69c0034fe24ab7447d44ed80c431f5bd53454a00034d81da43e73d4e5d43e405b3c994406421b83c0a1308246a3b2dcc425f9c8109993491cc0c1c7f87d87b6e0519c1ec883a55f418d0094217042753f04e22f91613583834def53f122231183100bd4c50e750bac0ed863fd038e009516008841435121ab8fbf1d167943b6a5b1e38caec81a7bd993055807eaac0d984d00d06130dfc4d2e58df2600ce41ea260981e58027e561e3dfa823f4aa634300177acb2d4ac646f07b66af82474) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_1020 : At nearGapSeed5 9 1020 :=
   advised nearGapSeed5 9 1020 (nat_lit 0x5be5f1de94624a5ab6e308e23bba2d22e52401a1f87044fe1c7e944f0c6c582c14f17ad4304cc0c155c41afd09c248e0673ff287b03b09f8c5328a01e806308d6c46c59e076e0278651fde10a04e52024000556e220fd81c40c7feae78196186cd8339270cf1ec5b03aca91b24e8110208b507143726176c9c9752045d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_1021 : At nearGapSeed5 9 1021 :=
   advised nearGapSeed5 9 1021 (nat_lit 0x1183980a970cc01803630a1e840800090a5900c6613728414efc27ed954f8f0cdfb118422b75037a24847d16c2802a441250585806f7bb3d802085de2a54d22769df824ea6330061c02055be2b456340736818746e90063200c378f8000fbc832091dd1536632d41350802a9867e95d168a6fc7b1f784cf7a3d7a6f1e0b7e8f1b945b8dc46b318c530518cdaa59cb83e80b1ef7a865f8bd98d118d094fe018654ba79f79bb5ae805d4f2a1976c62b934088b45102a00c665779adca56be415b3c75831800c19a3ca29c01861a1466006cc00840741aac93d7ce90400248d8e80804b5961ec9e1960c2640d0ad9194158696377a9fc10658fbfc47cf7340662d0069123ac63617459f42c4c8c8a0df37a22ba) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf5_511 : At nearGapSeed5 8 511 :=
   advised nearGapSeed5 8 511 (nat_lit 0xae6ea20f26568043da6450cfc7a3d85c141cde50d0040880fe1d5ded6d4fd893053c9518fe164d2bd0633a070216008087d4d15ad81c79a3336d54bf8dcf60a5ba106655886236dffe6c7cc0e200626cc01b9583f02b84741e383a32f3063c3460cc2b700e0c81f90d0df4f6a9d98babc940684391597863b98279c02e7f3365f6ecf4abae50c0a23dbebc6cc10a8635e913856809844e9b453143c1801ea9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapClosed5 : Closed nearGapSeed5 :=
   (forkList (bits 0 1) (forkList (bits 1 2) (forkList (bits 2 4) nearGapLeaf5_8 (forkList (bits 3 9) nearGapLeaf5_18 nearGapLeaf5_19)) (forkList (bits 2 5) (forkList (bits 3 10) nearGapLeaf5_20 (forkList (bits 4 21) nearGapLeaf5_42 nearGapLeaf5_43)) (forkList (bits 3 11) (forkList (bits 4 22) nearGapLeaf5_44 nearGapLeaf5_45) (forkList (bits 4 23) nearGapLeaf5_46 (forkList (bits 5 47) nearGapLeaf5_94 nearGapLeaf5_95))))) (forkList (bits 1 3) (forkList (bits 2 6) nearGapLeaf5_12 (forkList (bits 3 13) nearGapLeaf5_26 (forkList (bits 4 27) nearGapLeaf5_54 (forkList (bits 5 55) nearGapLeaf5_110 nearGapLeaf5_111)))) (forkList (bits 2 7) (forkList (bits 3 14) nearGapLeaf5_28 (forkList (bits 4 29) (forkList (bits 5 58) nearGapLeaf5_116 nearGapLeaf5_117) (forkList (bits 5 59) nearGapLeaf5_118 (forkList (bits 6 119) nearGapLeaf5_238 nearGapLeaf5_239)))) (forkList (bits 3 15) (forkList (bits 4 30) nearGapLeaf5_60 (forkList (bits 5 61) nearGapLeaf5_122 (forkList (bits 6 123) nearGapLeaf5_246 nearGapLeaf5_247))) (forkList (bits 4 31) (forkList (bits 5 62) nearGapLeaf5_124 (forkList (bits 6 125) nearGapLeaf5_250 nearGapLeaf5_251)) (forkList (bits 5 63) (forkList (bits 6 126) nearGapLeaf5_252 nearGapLeaf5_253) (forkList (bits 6 127) nearGapLeaf5_254 (forkList (bits 7 255) (forkList (bits 8 510) nearGapLeaf5_1020 nearGapLeaf5_1021) nearGapLeaf5_511)))))))).closed
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapSeed6 : State := leftStep (rightStep (rightStep (rightStep sN773 81) 82) 83) 84
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_8 : At nearGapSeed6 3 8 :=
   advised nearGapSeed6 3 8 (nat_lit 0x17708370219f7aa500d54808a34f7bf2c29009b96d85a4a00604285093eaabaafde336e430780260ac33ae754723bc4830fc13c1c75453fd20add4c59cc8f18322a2378281b8e001afd23dfe8752ab44153fb5018114c1b3e5a650c315ffc4197d125ebbc088b012b152e050508310180c60eb94c61d379b512b8231d75063c1bc1c1d4f70fa90eae0c6125708661134fe66892818097fc97b586d4e114a13c86194c1647ec08e104c12f9ec5910180924f143040dee8afbf672f6692ba1a10007e448802624294e4bd85f3c144308e3c6e88b37d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_9 : At nearGapSeed6 3 9 :=
   advised nearGapSeed6 3 9 (nat_lit 0x5d234611024b2e640a814a6ab08c323c29dc6d0b6734ac62ff5bd0cff5440915e860ea035540a43bf6c555a06761e611807066bd723cc023817d85c672732a0a5141c900ac22012cc1fb2a39a9e5839a8534c4d2c7550da0e579b946540ad8e5031d1979edefe9e507ea6a48db28464374ceeb463582721894b6d524886476a40c1e4c0e74b60d10e0707852eab4331ca46dd2761b7438c1b06b6213920a1b6843903f88834dc6c66ddf001c095881b00e38a02a7062898b76c0e67d8cc50a07861285dd80b4de60dfe38e4b49a986b20978ce9fe36994bc0c3c62c218f1e0d0858615d8895cf4511232627a118de4e6e2d180d3831fd48018836d5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_10 : At nearGapSeed6 3 10 :=
   advised nearGapSeed6 3 10 (nat_lit 0x10098780abbcb13759fb23e35063622e420e0b9a5811ae8520832d77805be1e06207ba435f8b6ab801deb8211f00a69ba3260978d4c1058e811da5f2686de9140d57f0fed5c4b442a700330e0e86c8d5e870407bd900990c655cb8c91e018c20331a180c34c849e097872809036111b40b63600702e65aef07c619086d2e86de49e3520840401c982a1e4c4226) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_22 : At nearGapSeed6 4 22 :=
   advised nearGapSeed6 4 22 (nat_lit 0x1448f00437296811e71f1c3010878d804077040d0030104e0601e10a9935a73d2520f05c8662125ef8666e5c036cea3441c6f27b0a61b66c4010ed63046316d318660e0116885c9818036e0a3c183da4c0f19323c64c90279405e00487b801458447c4068aa783084f1e326d8c06b333826692aa6b89a01e09ba8c0c201242302872301ac8571100b4524400a4f8da00e12009601e55181b3b9b05015956d51e7c103b50360c04a2087331982b8d4826844bc3b061bd1a480804411142c68daa56518088faa42e30249041754d602dd3b192e4deccd1c381d06e844746760871f245490f84bc623d12fb8600142408d24ac157c5cf675e4c605b70914306c4730b6ba98fb0a64cd00cb4294ab2166c1a0984160286a73f5be277ba80c40006310c22082) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_46 : At nearGapSeed6 5 46 :=
   advised nearGapSeed6 5 46 (nat_lit 0x1cca608235ec6383637b110b5ed43b2e0f4c0e94880c49148410089a3705c14bc7f134a5718efb75d8a73387f9f6013c6dd3132fe9903437c0fc580798b048b0637a046c78c7769e14867789afeb8f0f76a50c80ee2201b1001f72c3781) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_47 : At nearGapSeed6 5 47 :=
   advised nearGapSeed6 5 47 (nat_lit 0x15700029568df44970562632901e05d3ca05b8b031b00f1e0c50b49135d73228ab6a01c9b83033f1280021a7d31f9b48d98b4b2af6034fb422554c4129b98d3c413f1e4028f139a49f8030a9ab446401164bf9506441256c02a4440796c27aa9912c1313301880ae8e81a7784d9359e1bc060205eddbcb5cad079214ecb72c41c0c5df8dab9a31506f9951830f6234dd0384d77a6a17871017d4872e184d28101f206433c8636b563928c57d3fb5e01d8a99d3dea2d98c84240206b9608d94c5c88ed228b44419cb965ecf8ee5fa1a519d74e6177758787b000c416648280e7902d9e359e14821819fc7256c8f8286372010640268e2d4dea2ce1ac018afd9fa1648ff028d5630000aff7c6710f452c51500d6a9f12f19f903b600cd5e4794d68d2e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_12 : At nearGapSeed6 3 12 :=
   advised nearGapSeed6 3 12 (nat_lit 0x12578242a3911edfc860b080725b97aac9b62908008978cd853293b2efd0c4080b9e86472635bd688850686686326405529fe473e0fac5809a6fdfe89827badc40cf787d18a4a011a82c1f206cdf471543ac10090c379dc447e065e6c172d10c8e6830c85b0f6e4060da883eb0458b0998885acff917d680ce900028c6c0edf5cc83606822e09a41cde089b29f631760a3a7ea79347302689ded3aae64b587e2134b27b86b7806fd554df) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_26 : At nearGapSeed6 4 26 :=
   advised nearGapSeed6 4 26 (nat_lit 0x1440a0c46fc03da91244d4a4535a1373000d426581eb1f5fd1518cd100ae1ae08f80134e534140f366a01515a404c04e57cf62830421bb22788780f66258c05f4bcdbd3ded9525310418ba7240ae35868ac003935964e519981b967a18331c4cf147fad62646709ab431265ac2af8c1d93c782ce886d9e037120cc5423f17d24f8f76488d6c7084d47e11265c6454b4bbf0f212e8e83e493513421503249e6a6b2cd7ab5135d3f6bd43440c9a5222423c66046683f02436a6879470c3c31cfd18dcb321f9e042c2284b8198301eb712280f6a525b20d9e8a708248cb95fa013a4928bf353b50eeb1ea0c10525000be832000c1913f96d45c0a902937b661cc29fef7a3d0e69c42ac2ce55) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_54 : At nearGapSeed6 5 54 :=
   advised nearGapSeed6 5 54 (nat_lit 0x75c0014d00ca98284ceb0e89784df0d876a0695c2d3b02468caacb802de798e05c48fe1403a5c003f4c4e12dec5310153c30c52003f1e120c806dbc49c3982632c02dfe3374b6905607e484c11ffe18f03d79b0e7a51fcc1ad6b692707a0c290030e05cf40d774fcea604db3034807cd140affb7336eba123f47ea8019109e94e0a0907f83760c2502c704c463a7a73c1824544714518a8cc28919) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_110 : At nearGapSeed6 6 110 :=
   advised nearGapSeed6 6 110 (nat_lit 0x1f70c010e66f5439851bd908e34b0b0969ba44053f15911321c577dbff6e3e6910ec5bea0481259c0dfa00c2b26a4d04574244a01078274570bf9f982208af82ce) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_222 : At nearGapSeed6 7 222 :=
   advised nearGapSeed6 7 222 (nat_lit 0x413d803822b27e7a0001be23c2c386a8cc41a93227a145c79a0c9aa099512e47155f4f34a7900e43258520140a02a985540d86c99b6a1ef80800cb70649e073c1ce12d54c0b51aeb55d8548a9800126a29551152051a497e2d97a208aa8cdf418bd8d1a6420c81b570f92880f7396bbe21326b00346d598fd94690d65d430c35c20ba161e2705173346020219b) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_446 : At nearGapSeed6 8 446 :=
   advised nearGapSeed6 8 446 (nat_lit 0x1cc6dd92590c1ff43d66a3aaa65f91dfbd8dea80d679d91dcb68698666784f4548117a32cd619646bf201b46176ef8a68b719558f30ca424733ea097df0bcbc7fad0f4190027611c5790049aa22179905ad5a231d16316664baa8c07797) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_447 : At nearGapSeed6 8 447 :=
   advised nearGapSeed6 8 447 (nat_lit 0x8c34ff42ebf81ce96de58a00650624107b52cffffcad886d46519b9f6f90341162708d38812dd3db00c8812348763927bba03cf45df72cbcf89de00c1455a64196edae56b3ac462401b58e3e08e678db6930363943e350203483c1eee832c877994c6ae93fd0c0f639029fc410627b0664c5a8321c30ad1d473d44583b9c891f01d80018aaac0a118aabcab009a19aabd05c81960c064091b7bc20fd20b21986edc7e740d1f780b3a942821f86d0b39a9ff03c28329b962d2c6205180134132d73427c4d69d82d7a15aade06b002805a2129604e127b320e5862d895063377f0214890819110736c3d03555296c984208932a8a407c46ef061e6eed3ae54c1ff3d85b76045cb24009b9a81801ce52149d2ed52ac038fa7da3ad65b25c61ca685511fe48fe77beab1c39308d4c0fa48aa48644a29834c0f1438d0ce4d1) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_28 : At nearGapSeed6 4 28 :=
   advised nearGapSeed6 4 28 (nat_lit 0x48667529a9b193880392d062d30079665ada055e960f11610830281b7f40001a5094077815cb815650d4437664d9b361850b43f6cae1c0d094b83cc4d018f41ed302403ac846c0bd3cb08a2947697530994d0c571f7d155ea731fd94f3af40163bef0e18b2fdc0368041ae9f8ea5e6c26cd385e71b60d88326809948991351856bb61c0086391da1e4e9f73f8499b20fffc6bf00238955b0b1beeb8a860a4bf5320723a0a0d07c6e32d02136ad30f51d8c2f6d037c142110d701121c084f587500803578c28280bc06d929d81c1a5a88406535ec02082c788ab2c69eebaec8c1f0c07af) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_58 : At nearGapSeed6 5 58 :=
   advised nearGapSeed6 5 58 (nat_lit 0x3941063814a062765ff81b02cff1d58be8bcd1cd07071066ba4e15e373cdfbb825a7d4a1ac0a3a5fcac7294237450879eab3c1ae2405e413218f9610ec102c334f892c414c30fe71ac68e227cd72661970021e2215b01adb4219c7cb584215ab81d924b0c7612a550a24dc702263c6159a4dda994ecd61540d656960c36a208681931ecf06fc986baa6e664873100f27ba069f9a0155f3a628232b9010002cb97) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_118 : At nearGapSeed6 6 118 :=
   advised nearGapSeed6 6 118 (nat_lit 0x1209e6e4420539052e31836d9b90a6cda690012094e904b781cc160c747f8ee798206fe5d810694aef84df599b220ed04c4a0f41150e7e410f202174931b8b604419dc5432c312fc85c3870348b40c1fda4c4665a2f0cd9ac5fdea32c72bf4bb598010d468e56090f300) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_119 : At nearGapSeed6 6 119 :=
   advised nearGapSeed6 6 119 (nat_lit 0x831fae034784e4402737c7879465158c2c6212215c507daeb63653fbdcdf002d6e107c0f446dea648a3a894402357bae826a2d40409003065515e0ce1fc256bcef8dbc91701520699b859c2f6d52e558060b635ecb0195b02626ce284fc70a75b181509d23d0ab67b0dd0cc0b04603c66c3b734ba17656a10f4e40da585958427200517a588b7f190058a1014bfb37b09b08f0d8af083714ad1a30fd95ed6a37a056c0100a836a9cd40fcd08e61ff068c667712d0a861340cc34c2c53a552ccad4aa51d70456f83594d4780c08845363ec4c97882c2f274c6f287c8f55984129b31128440cfe81eea2cf95c2c5d56bb73621310a1521d83824a630a26b9008dd34e1fe9aab021cc81081083a1bcea81b0aadefdb746f062e16a56be2a988863bd04f7d519e5081acd4b31e57e049ce4912cc56571de081c01be9e101e180fcdd032d02f1d1) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_60 : At nearGapSeed6 5 60 :=
   advised nearGapSeed6 5 60 (nat_lit 0x7cb2381c3db09a9fc515aa8d398328b82053533ffc04aa6d404eb4d46004bd6147127ed0ca65218c008ea8b062c345d861e45910231a52320843a860840e44336042517ae277a2fce9620e126346db2e02aa024f016c82c31daa12545a288616b04d641030a30aab6a370ae14a209e3374e3a8a0c405077651814808c28702864472c038ed283820e1101a019d56c03d8828c07bfa1f10f9f67b3130f921adea8e2d8a280d325ad9df1dfd8cf303d50d80cf08c2e278293342843e2d41c66e09c5914b04e500498e95c7c200d486ecf240f02e68a2cbc1c3d4ccaf0c3abc88db98463658f83625e3a1771f601bde008d081feefaf27aa) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_122 : At nearGapSeed6 6 122 :=
   advised nearGapSeed6 6 122 (nat_lit 0x587ff9c9b2abeca4005d0c5f1c6b81859870a7dfe819fa44cd1e536646f004f8617ac9abc4977448c7944d76ea62349c9ca20722279e2cb4a2ee2fbe519bc0007903ccd8f281d6b8346cb2938c6206c56ca6463ffe4c12367147aeb22fc85886759e368f77c0410dedecc35380c82b8c3a0a0d2481bf153ca81d341e23e1b712) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_246 : At nearGapSeed6 7 246 :=
   advised nearGapSeed6 7 246 (nat_lit 0x1cd150c4c1ad6e7b9f812247bef2d1ac000e0a5804e7a0acb3fdaf095c00981c6a9e3161295c00bb79af519089701d040143ac05c5a1c07faf449d88028d5e318c209e016893a89430f40060970b10c15c9ccaaca02a7495a53d2686b31e616c50254cd9d03501e57c00654fbc040311809e4076919cce91006139bc20880743b41594e17483986e015b6c07174545ac0838c44d4629bf9e11438c6f3069c9373ca71cb605dd8db709a12a6124eb00bbf0f9bca0137332c6fe7146d4330730e7e04ad01eb60924082270db858a6698c8581a406616b61e0905fc81b2553d493e6d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_247 : At nearGapSeed6 7 247 :=
   advised nearGapSeed6 7 247 (nat_lit 0x5f5e4137b203311d086c38b66f506d2c61129a017cb62bc154cf2cd8f7669f39028b66f15703e406c2a311a179bc7d882eecc592ea02d4dcf9cccf211e9a20059f8ebf620fbc96d1d5855c796095d9a800b280d94272698872c87f9708647ae744bf037951d54d55451a4b3363f94ee4347818cccfc1b007e628c8411c6665bc62800b01b20977b1c12848347e1203a8881a5cb78ade5b13046f98cd8a4a6ecbbea00f98d5a7f46c50704c934cf01bc12994c9a8a1ecfc61dc6201070765e83b659cbc060422041ffd7f202f84c488ed146208259751fac7b4885037d60fe811037fdc309208a0d5bc6f75141a47c72aaa09355f5e988c5d90b912f8c822572ec6c0446321dc7ddfc783fcc03edd0195fd44412835) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_124 : At nearGapSeed6 6 124 :=
   advised nearGapSeed6 6 124 (nat_lit 0x8442d0cafd03f601c6d80e63303c7b6e7470eae0010a29e3001382818031e008546de0bf37e1648bfccadb7b650c88401c6e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_250 : At nearGapSeed6 7 250 :=
   advised nearGapSeed6 7 250 (nat_lit 0xe5a08518c940b19c6000f000240f751ac0fdb1eceade063c280c00567fb600726f78e7df5e80903711df335920912e55c70666c2ed664c9a32a80cb29563767006065db0936438e2320c4b83c281e4c1868de6a99a0b824363b2c1c05a255358645cbc2d4f8014497475327372a8a4aef1c812b0600f2db95cfc939d20b) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_251 : At nearGapSeed6 7 251 :=
   advised nearGapSeed6 7 251 (nat_lit 0xe95c04e6f8257bc500fcfc20ac54627665c3a7130e5f41bc12ae33166a1ed35e941e20804054088735dcc5579821b38ed86be4e9002f9403065d884de8c632ffcb4a0d2fa40b12177e0804320eda4840c0683eb025e004a7131eae3c0260ac29a46cfabe191a6f60803e8461dde79ef216c542800a17f3bab180307e50a059504b2e851c48bbc9126d290c3c0a28cc06ff30863205c1792d414631e54a011d39a342319f3bde46145cc1fb99d8f907ac7ec13cd3e3088842f204e2d67571e2645b70bb9d09181523043744922e781f9a36cc5cb4f82bd5344216516b2d153e9b08a0ff211a83c0294c6ace8858350f0cb49e96f21488e8e4c830ecf265df010851e276705133cc3181541e12550983c078c28409eb5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_126 : At nearGapSeed6 6 126 :=
   advised nearGapSeed6 6 126 (nat_lit 0x2f1012aa27c841e168709400212c0bb28c8c0f190e15c2d60295eb306a0963c60d1024f270f6d96d8c6d83128db0f8e8c4582be78ab8a239188282f13c6a78158d763456873bc0c001488b6632c1d5556be4aff84c75c736ff88e09ea05b74a4487a728039275b14daf6cfb0d884039fb8fc0e18ee495dca07ad8e980f27c43f9522a352423819819cbd05d5052ce95bc28d020b0c25ee074b00597c169ee270f50a1e18bc84648172fce7d8cdc72814838e0f04b521a046aa131b63011d0c80af830c0870286275c4d92e00b9e321b6f55616313eda54021e832a022008e05bb7368701933eb35a50fd0a9203225820e24a02e877ea214ba8aa30985ac55372f08bb0260a0882a5cd64d0f6cc4ca45a23a632db81fbbfac91328d022c61e6b015be2151c3acc82001513147e858b2d63064e6449250036326200c6269f445d28ab8a2a03021086cefaa18c2598201110c824a50abb46d874ce8053987db80c0a8004d538f1269d50ca590c1d914b4b1) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_254 : At nearGapSeed6 7 254 :=
   advised nearGapSeed6 7 254 (nat_lit 0x9f06459700d73ffd8afee5447680b86a1a44f247744161f2cc3eafe541c6d41686780a04f0043c44444f44635800694b7fa8267a0b350646b22486606c5bdf004e417b316834eafc40c3fd0015b0ca33a3a839b36798661b57f732a1b8f7283378c9d443df022ae0cfa8867b10787e1ccd86e1608fee043360f0ae8ba81a45b10b0d75f8b5a40e5d812e052dcd506c5fc7a88360530f039469e6980046034050759c04bdd75d0532595ac10da5913d8f0056c06956a00eae649fb927acbe4089bb632e27d52a0098002330231fe102f065c7ec70f0365665362f97ae025114ecd2e60061c2e606012d483fcaf7020f7f01061d3755864b8013d4ffc52e22c6ffc9a70ab5ad8c704c3ca00973f06fa5bb01799cb9daa958a6501e022413099396dc40601120e4a73007e3ccf2c34c93fe21f5ae098470fae40ec2b234e77c62e3ae5e1dc07cb500ecf6829) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf6_255 : At nearGapSeed6 7 255 :=
   advised nearGapSeed6 7 255 (nat_lit 0x5e00736dc46fc110ae2830dc43ae980031e4581c2878a694910999a855741e6186cf289053029d17a0b7794b5461a5996f0635252f2d606b41e086299aacd0aee8c1920e366822c6b91ae0d20d40b84bbc0c57c0f03989ad6063e98ba8227ebd2222a4ac6a74bfdc820d35c1344e40f910d1165fecb192a3d61326f7fe215fcc96c0250143f3c49109b6938d78516669ad52502e280024c18de074fc0f20e03c845550680e87a4310335c6df1ee534d9973758bd9182327eaa48ffbfb1a2a20d03af1d319e940f0b5ec3a244d871240808649af4e4d0a153198bd80c4610060a004f890ea602004387321aa39355562686d7a6f86df32347847a30210135012c2a732022220502e301a6cc5d524f4cd834154f0091000c2c0a04c860d4237384a340008b210e5c83c163088b3d4) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapClosed6 : Closed nearGapSeed6 :=
   (forkList (bits 0 1) (forkList (bits 1 2) (forkList (bits 2 4) nearGapLeaf6_8 nearGapLeaf6_9) (forkList (bits 2 5) nearGapLeaf6_10 (forkList (bits 3 11) nearGapLeaf6_22 (forkList (bits 4 23) nearGapLeaf6_46 nearGapLeaf6_47)))) (forkList (bits 1 3) (forkList (bits 2 6) nearGapLeaf6_12 (forkList (bits 3 13) nearGapLeaf6_26 (forkList (bits 4 27) nearGapLeaf6_54 (forkList (bits 5 55) nearGapLeaf6_110 (forkList (bits 6 111) nearGapLeaf6_222 (forkList (bits 7 223) nearGapLeaf6_446 nearGapLeaf6_447)))))) (forkList (bits 2 7) (forkList (bits 3 14) nearGapLeaf6_28 (forkList (bits 4 29) nearGapLeaf6_58 (forkList (bits 5 59) nearGapLeaf6_118 nearGapLeaf6_119))) (forkList (bits 3 15) (forkList (bits 4 30) nearGapLeaf6_60 (forkList (bits 5 61) nearGapLeaf6_122 (forkList (bits 6 123) nearGapLeaf6_246 nearGapLeaf6_247))) (forkList (bits 4 31) (forkList (bits 5 62) nearGapLeaf6_124 (forkList (bits 6 125) nearGapLeaf6_250 nearGapLeaf6_251)) (forkList (bits 5 63) nearGapLeaf6_126 (forkList (bits 6 127) nearGapLeaf6_254 nearGapLeaf6_255))))))).closed
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapSeed7 : State := leftStep (rightStep (rightStep (rightStep (rightStep sN773 81) 82) 83) 84) 85
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_4 : At nearGapSeed7 2 4 :=
   advised nearGapSeed7 2 4 (nat_lit 0x2222a30c05535294f00664c880f307c73358f11407631a0b0fc0b5d409e24b893f02681ed9e00d02b55c09860323bf318c7059137f0f35d380a830571504258ba709898d8a0c38b3c64da425b843080850c492bad2776d9042dddc87eb2bf0cf0ed0b4e9a3107609b3ecbb62b946a505944ab2f61de85db43d4ab65b4a73e1da882f74b90207bb850aeb53d1e5ceb801a3e327f9f180040838515bd7bdb8cc0f0d24bae044dcc07983c1e2e54fc8c477402bcdfa42aa557019ab8781bea53d3c58f65585207d25932c1c15fe610d561745c2b9409e55f600e406642c29210e82a3a9bde720460d20e5c175bc4a05419576868ab03b88d46961a0c934fd4f34f684e660aa38fc794cfba843e348820b82d19aa6191f353415247201e9563fa42a8ee4a279e905f9e3070e087b7260a508997ad41cb0080790d3371b6a26b86d4e900674492c0a64a32804240080146b2e961733ab3cc044fca7b1a60b78fc2072a308b1c810b1ec3fa) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_10 : At nearGapSeed7 3 10 :=
   advised nearGapSeed7 3 10 (nat_lit 0x41ecb35a0021be9331a3342268d40939825e08104b3e8eff3034fcc66a4d1f92df8738aa301160870678d863ca7149c65e580d1c44cbe8f30c0204acc462aa15467334c79e43398e8dfdf9a05656621e74e101f363dc42497ccf197d8d35865070f06226848076d148f728cceb039ad9e807079c49dc957a782e061ec845d500b47a8088843061086300041139bba540c190de42828864ab6730c8d8ce01b00270898a1d79b52ce981090c1212cfd93787c9013d021f60c32aa705365d019607686033b3535f83819c5341d6ca16d32c5051147209641bc06b195cde02340bf41520a5dc09afd8f017a24063a78a88a9d714fdea419d0e41684072803377fef23190027e44bef6dfb328cfe2645602c17a7851ee2cba1c182bff) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_22 : At nearGapSeed7 4 22 :=
   advised nearGapSeed7 4 22 (nat_lit 0x458db023ff5f8a328096bd2a142a599052041341ab2e201d3a928056e75f9e8526eb57f00691c06f670220d55f3e64c552908125624663bc5ac9399238a87800e0763fcf4a17ff47c4a8d01b29a307a0a2a880680a1bba4097465900d91153234ce001a248ca4318945f3081e0f1edd9ff9179098f80cdb2422408140a6e782f70e1da98878852f033ac3ff2c6fd0b0ba292a059) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_46 : At nearGapSeed7 5 46 :=
   advised nearGapSeed7 5 46 (nat_lit 0xbed610b94adbff4f849443ac1d3b041a81b74831ae1844035a92505a2b55a180236a5624f28d800f0aa841b22cd88c562bb402f79602d5563915234a3e689c8f15931b5e5061428022e1e1e4a18118352db9820c4810ce62068a4aca66db018132006b4524737c597385398c8c98c202deafbe096a6001ad7c370900f673804501e70804c6718396d251a1685c8caad81bcc32ac0c28f225445909438c361d898e3d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_47 : At nearGapSeed7 5 47 :=
   advised nearGapSeed7 5 47 (nat_lit 0x11040db5105700027889f486df565f00da0e476b52e28f7344b32f2934400e0ee22b6da7634630a8f0fddee908730343adca34d16b91418ea50211956e42e8206b161ac9f19e4a69a71817b825364d4c99d68804bc5c2e9a19b5d140720cc1b06d080719038142fe48770daeb02a980495b3343e19e1132a8b27ae922a1c0fad6377199e3a09897cd1629e270d32df01d0b1aa06b3b70d6030c8d878857e126884c2b3025cb5f9a3cc26cdf0d747b18c4261fb691237f1375312f301eea0fc900d4831003ae30a08e55b8696320238699e7808951c03c46100a44f8e16037f36020fb933989dd70360d8494293a77a8985259ac1b7986cef8d5c4a28098a3360144c902904c79f90406856438944b0f4a14007b637698195cc88cdbb12104fd) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_12 : At nearGapSeed7 3 12 :=
   advised nearGapSeed7 3 12 (nat_lit 0x57cd15809a1c5b4ad0a4001cb3068440c1e22e3264475382288d3582c85d3b466e0cff7f13457c3df8868f873405fa70b12a5282e48c3919a83404162683076175084239085ab4632fc2101ee3f049300c1fe3694ac06f8364e180bcb59c02d99291ac467e0c0c16a77e21b5e994186465c0036a43409bc00002045011a3b786a4fed845c23300342ce2061d07a3466310df734cd0238207c0d3e2029069c58a052153fd25e6c93a2f493c9ee) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_26 : At nearGapSeed7 4 26 :=
   advised nearGapSeed7 4 26 (nat_lit 0x118013448d8cfec0703318786ec43c21f60201f1040588cb934114c68606860af4ad10248c0c08291317839a4b8a041119dbfd93020004804223c0063900ec780e75101fbd88a951583f74041f9c0f2cc31a6e007b985e65e64c23e9c49cd4ada1e66fc3ee030db278158a8060a5f04719a5cf3c46737a4c59736e8d3c166081829095c570c596de97cacc0398f2b700d57c83c5ac4d52bb02278bc0bbd5e5e1910942001ab5d56481a404050d1777fbefa3431131c3039f5181c303c0d46118ceba0162a58167dba3e6b505a3c06f7230fbdc50338459f66ac3d57c63f981ed) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_54 : At nearGapSeed7 5 54 :=
   advised nearGapSeed7 5 54 (nat_lit 0x10f492c0a496382eaa4b86b88804f5e124c435c182207e100c55048490681d70788811ce14483fb4cb3a4cebf7ed10c32b123ad9d0725af1842840063d87100d4cc639ed2d072ad43afdb8dbd8e88431ab8b918800da215cf18606b296142fc8c8e0d9ce1a64c0dc67f) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_55 : At nearGapSeed7 5 55 :=
   advised nearGapSeed7 5 55 (nat_lit 0x4f037c3697f9f1d0403f47807ad2ab2d01437da859773c490b71370120c86b32461407bac079018f7b9b99a1a4876690f48518ca9a25582c68159a28c814906642077f706294fdab1346002a82eb0d062d82a7b84f0f73d71e380b98da7c04b67ae9e5045406180cb081f907e9abe5c3a0d769271c49e936e498a99a2ebbde4bb0d31e4d522a62c7e4e3f5dd50a828c2ea1218911a2aa80200aa5513452977b7e8e90875279573ba309e6302e1ba043d3144a856ba033408db1038a208600b56f12104cbe980bc017d6b0bd19328164ebaa7292100f1dbc6446fcadb66afeaea34c3fc0fbdea26fa503440b48f167017334b8c2a135987cbac06b3bffcd0e14b37fed8f8512af84400bcb61d7b8f9bc1eeb5104ec2f3511c60ed10a1d48191420bd3047bd3d8c1800532631337a505d8e2adcdbdb21a46cdf0715e17ffdf60eb9f6311ab227c30adc53440004ffeb49be38e52dd8a5f860270f010051e7a6b4) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_28 : At nearGapSeed7 4 28 :=
   advised nearGapSeed7 4 28 (nat_lit 0xfe030db0e736290da59c6b4018d63399e38a56840597c0320920f7fc35330d087ef774d958659faa797e26c0c330aa8cd849b0d7de506a067e5896677332f0cf093bc82b0d6bf8c02825046509c250108bc92ac052972206028aa65a8ec050c8cd04405de0668a1af1e74969da5b1403575e4f1ebc9b15e5aa865a351598c7036f4c0d5a007cc9e81bf848052d6f73e033420e156b262f6334bd19671ce7e10a1f7ddd47f07966b22fc1e406df5d2685c3804c8e39b1cecf89e833dd0401d01ec06939bfa07cabe9b1d30d06578481b2f0587648f1bc1977c5f48323b320e81028d156fedf64bedcdcf348a2b021896186a28f13198923ffd33124fc91d0b663c990cf5110192a6263495e2d4e83905a7c055c3f3554aabcf4358fcc831c01d5480ed146ca9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_58 : At nearGapSeed7 5 58 :=
   advised nearGapSeed7 5 58 (nat_lit 0xe392ce52f95069116efeb43d0060db318cc47adc6662e08ec6d73be72a230d3179e9da28be35fa4b18352f92802dbdef12f0d0c4ae736d0f5683b921105543c372978a37d3f8e4502dd8eedd5e0c7c68c508b743c851ffb1fe31da461efdca99477fa31cbb683d9e08d06e696789e6cd861c6673e1097c1346066e32af7ee6e0799a8688f3c87f1ec99e2360008d345ad075612282da0ac5d7e10c863900f7651678179966147e0d31e00d4a3cfaf5dbf3fc402c847aee001a99a06858bcf446d01e2023c1c40b868b7536ffc2a06900918cc57971d13448a32156f4ca43098a7a467918b83c019e6bacd68c75a1078a54859a887a1df94427) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_118 : At nearGapSeed7 6 118 :=
   advised nearGapSeed7 6 118 (nat_lit 0x5462237ea195a03510075a307b18a963eaf181024525982d111af53f0cdcac7211630c3dbf1849c6661ec68413448be3a97438410d6426f267186459101b0058830f8aee29e780b1dbe25900a0034536248bb8d01a966265dc0f5000ae206ce00b2f2216d7c45f7a5d4a2b168d5c01d9c811707213306cf0d71b15be937587ec43235aff415342468590465ec7502809a0e9d8c0334726f2ee0a39f83591031f94f2e2e034e82e788772860678d58947dbb35c85c1d64c8868249f3ecc4982c78b873f1dfc94d43209ab8529a331a0e6cd3ff8eb6c11538f6fef4f7ffe76d60ed30143f32a218a410087faf3e1aa581eaad8f82202f3bb29b2c00300a2c4fd1235f5aec608f91ca1ae48cc9a70301ac777fe7e6ccb229ef42f23780c770ba40cea8410b2ecefa83d392224263a065e5ea93d81298959917801645f0b303c95af25e861cdbe81c054c9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_238 : At nearGapSeed7 7 238 :=
   advised nearGapSeed7 7 238 (nat_lit 0xf86ccdfeb27b1c59932b2d1882c650ed1f961db29812c6e09252db2212ac0ec580c330d7161a35018d4e0d53442a9c1aa1cc0063f180ca151bd89c40a7a201800cfed49988af52b353e318748559187e43e6a75b900c90c2ef5a900b9e3261f020984b89e277a4880c00513709a2686c3dda1db7cb8a11ec41d93524a4345b52979eef189cdac0207ebe38018099324347c4efa187992f50c7e9b2158bd836decc278c42b802d2854892c16e4716470c0947a2ac64fb97404e1dcc0046b63c7220d49334cf10d9b3819de) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_239 : At nearGapSeed7 7 239 :=
   advised nearGapSeed7 7 239 (nat_lit 0x3fe508de3684330f64e902cef35d33d2000d8d1147e1cd00af8ab70214b51200004c6079c8024eb2f62e0336aa1d4c69b7528abe000d49dbcb4c00946a70308021e9b676dfe5ec77126e61c6da6149028e224db70a1fe236479c1023cb10b0136ebcd258c696983b46f5340998022324b02063caea6135bb26fc51ae6b7376074ae17c0f7ed7bcd4b86d76d2c6ca873fde803fd28a75e5e344a46b485138880c0c6cd2b8f343341fb1a01130980c649bbea21eb13a083a313c20c4cf462c178d9145cc283da0e87e4fb9ad46198662e9a064d5c008d6ba399e38630956861920699f90175a62048805d5dea6d51fadfdfec73cd9d416ee018bc10000575b628eb2090412c1a9888167c42f94cf4827ece18001e441) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_60 : At nearGapSeed7 5 60 :=
   advised nearGapSeed7 5 60 (nat_lit 0x146ef58e070a0ffd4261f01972099afc413bc69b1d44011d865b030982d1d9f44771ea228df86302e3018b3c3262fff10c690222caf21ffa08750e12735e2f621deaaae114affe9298703383feff0f5b98d6cfc78fbf1f97bebc0c43d25bab6f05b88ac2db23347b007ed46d3397dd119f088d8360913515099445be1f0f8aa0bb466c29c2a30276a54832200b42c2125e674dbe7d76c524057a94d201183530a4b47e5ae15b04ab8fc79cdf54f0648602b61253400f0320538bdae181317014025) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_122 : At nearGapSeed7 6 122 :=
   advised nearGapSeed7 6 122 (nat_lit 0x82336cb809103c0d0534e3a8cb4021536f1f4eb146e1596824c8e7f82609189ac0d21dd1623759298d8c5794198ef383c66977947108a795d6286ec5c15294011a175808c5d346edf580c8d003d4890f4117f22e05fb52dc3d86d8d362987e0d68d3e3d8342ae59de7b22903d5361a63a17e48eb432554ebc9750c507810093a8001defd14daeb442467f8e845e097b710a00c12e5) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_123 : At nearGapSeed7 6 123 :=
   advised nearGapSeed7 6 123 (nat_lit 0x10239171caba25674d0427a8c0c4087e07b0512b44f4785d496800f0ff71840a39430e0280f451057a2059e463800f4a3f010219f0f4a8f591d80ec1fe0cca50e47cb6c5e6f7c5662d500a3f980d1ab100320620001a14a2004447feb98261f408809865601803792abc38c6a4f26e9c531cc5bc3320c1ce8017bf5b1158333b9e863ea0a5b090f0599a4bc0104967adf06647eeea5801e8bbaca4f536a9c3649ed30641f251d5282f4538e490006de3222d08839b985fa5f0183d5361fa4052008169f4f2d0b9ef2a8fd45f25c61e6cec287dea0ae70c5195f461c63c6815c2f0c3f18ed145091be2404348119d8f3aecb617df) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_124 : At nearGapSeed7 6 124 :=
   advised nearGapSeed7 6 124 (nat_lit 0x4e0509df6379efc5069e7132d09f6f79e04d49a373a8c6c4e015423bb0d76143e57cb06bc5620c381e65d791d7964c2ca7800a062c296c5c9ec2ec9b30) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_250 : At nearGapSeed7 7 250 :=
   advised nearGapSeed7 7 250 (nat_lit 0x1de162021f91b4d3e1b3d80540c0158a4d2a81eca613c2f236ccd3378fcd481bbcc79678455241a050ab8224d764099d4b17e26312d62d3f2db78a30232fe3af8e07400c4f4a40cdb070c50a8c01f93b2e322bfa442db083098b08ca5847b447e421d019d2c475e8c0793aea1ea906b6ae4faef3958e100caceea98c6bc72db9d269c0930584e3880998d9477289284cbf86cde39c9682d0155840d8399004220c18dc850360c34a070aa02072d4205a8bd22c3cd30493dda162e59f2581d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_502 : At nearGapSeed7 8 502 :=
   advised nearGapSeed7 8 502 (nat_lit 0x3af40432ec11394c90800641551a5ee48300c50d1aafbd61e2c8530a48da2b691d196e282bd9e0d00c6fe847d24aa77d18430283e22c207990788402faf64690f0e16a032e840eccfbceb004496b2341f101763e2ec5510ad557b008291bc44034f0df009c77933884e49d2c3ac3cf0e37ff7bce8961fa1e3da2703f0822023cc430375e314840820382406a2809f5a776f8fb9b7a6d494e852afa9dba32c91c195b1da94f0300c41700809c403e6056442b0da023d2ee87c0a56874905) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_503 : At nearGapSeed7 8 503 :=
   advised nearGapSeed7 8 503 (nat_lit 0x39c1360fa21d160f9f9c55a7694c2d0910412eb9502ab7cf00164cf50b0168d7bc154082da636797b791642cc48cfcf5d1b2070bc392c05d8c3b95b1cd2cd030586d5ee8bd11b064904a820a43c6fad6ab8d72f900f637f2593e1d1f2e472ac8cd88cb624190c487f8345dc06534063c314301717196981ed744003d8026bc719708e1f55dde1d0cfb156bee5f2f9eaac3a032fb027a34ed2aeab938df79f8329fae4678c56e44df1058e719088a070c2021a89ac7d93b6036049210dd8d6dfe1428231324c780681cadb1ad6c2458a6d51cd00a8ef58012b00034f9b62fb67e55bf5c47d0fc9f572184c7006c049ed01a87e062e007f96813bc3e788042d237f6b4a69ceca80dd50148c918a6f31c4b96845a481a6990a35804e3e5218707b7ea0709a018224a94f841b6f3be3a241aff5293761e301e7b9a6c1b35de6dc425cad1334d229391812016dd12c2740bcf65ae618c6ed0e12067fd440d3c1a3dc4bd2e1a8425b18ed) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_252 : At nearGapSeed7 7 252 :=
   advised nearGapSeed7 7 252 (nat_lit 0x10883879b0fc651a556675610e6ff98001997e350223a3111b97f088e2b824105e51036f2640d88ece07afaf23d5ca5d1b53000253751b034850ef4728063c4119881c4991c61b557484187e1016f01f8e3cf766583b17eab0601e61e143eadc634821efedba1dcbbc06db2622e946a3ecb92f38fb03e1366193f9de3a9c359466721b31af21362bc0617341cd43f1129dd6788fb) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_506 : At nearGapSeed7 8 506 :=
   advised nearGapSeed7 8 506 (nat_lit 0x8c2342b027fc11fcd2dd006deaf183e212f804610468f52b640e10ec98f6e6530582d107626010e4361599866933f3324fc63d407a8ecb0cf69cefa7883dc550de7924b87915992347a0e045a103a50f741f00d2e63d32724a0a5198d0c11e9b1772b596d74dce04c06ce588ff5241304070234680119237e1162b5a0625f044b4544374596c0dfca3d3e3a1abea96083500ebc550bd09a2b7fa6cfc0424555811bf65963c502c2039c48aa6586bdc77df303c9ca63338bda2f828002f5eb63c3f84aa22fb037dd00c4d1e7dc6505b05ebad085c2597) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_507 : At nearGapSeed7 8 507 :=
   advised nearGapSeed7 8 507 (nat_lit 0x2264f61055893f6e8971683f6a520f1289333f540e1004140674786a123cf4626bf5c90515857896b62d0800119e8988f663fa8797a7f80f7f1d0707e4d51120f0d65002cef5f988cc4c88c064a15319a076031a399057b02a4f1a3ff160c474d015d70412d091c78575d8c22bcd83090541c00bcc8316c2518068e00b7adf050ace95d63400a3c1f3894c606184c01018000b539760300a182391872378d5c45a923bb55d4d1869f68c3889087da42043cc15aad3cd23d4b56c2fb341508c1a0960780d3031918964b8260c88a9689dd0f410afef6b4c935427951d83c24a9027167a4e14cd5c0c96844e3840c504090117b3b2631883ace244dc0a423431a24cd0c00d3b2c1168e14c97d39065aaf78624b00027961ac) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_508 : At nearGapSeed7 8 508 :=
   advised nearGapSeed7 8 508 (nat_lit 0x1535bf142c076611a02423d44cafccecac000a5f1b5358417d94150c731aab8f0da0252ec0080a6b06) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_1018 : At nearGapSeed7 9 1018 :=
   advised nearGapSeed7 9 1018 (nat_lit 0x929aae18c352a34c334ac018fe40509ba4c23fde1e977166a216e3f82bbf79b0784ab349b7500622c72442af22fc04a6400c13b62e072b2d3503da3de90830264f088f253503d0e027d6bf1802d6eabd9a00027f71bee0b301b945e164eedb4e8b8f032815c07360f0b02e465f7c8240fbdb10510716aae21b02a6c3d478ae62db1230856f1169546564866a59e83333535906e880bd0486ef5412300ff98c7589870041555cb808d2803433637e51aefe3c7954576e3228342a6ba6df4043c0db006dba96976def1586097) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_1019 : At nearGapSeed7 9 1019 :=
   advised nearGapSeed7 9 1019 (nat_lit 0x4ae7d06040868c5dc1c9cd6a2b7847b06fe28e932fd36f79828a71128c27026777d01173818a0025935ae1fa890dc303e9e96ad02d0082c799166adbae227c3031fa0491b5d719487a134eeb0f852d26fe8e0f95a68244efbad057392466203423c707a7f4a743cdcbc1cec7ddb64e703262d5b247d9b79db11a920ae80b698aa47dab894481553bb0dbcdfd200b5114303c3edda73a45f97a304df8f6898564658436a44fbb10060482b3c19e91a3130fc02f1bf43fdf898000808331eb9214fa3af46903a053a6d21704e339624aba934a260c3ef500ad09f4e5cb7e69c8018c2e3d80c68c93855041761eda3c09d68e05a594dd42d83ecaac8a22c57d54e7671b0c115a419994b456a4c64a07039bfee70771d5ae2243068011905e3771f1e346699bf23f4efa9e6851460224329b1cf54e0b672008048615c04602df8501922ac283df7b8073f50046ce7a3b061184443b34e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_510 : At nearGapSeed7 8 510 :=
   advised nearGapSeed7 8 510 (nat_lit 0x4c03f1abb1c54d5632403fc73ac8be6c3d037703887b3eec80409c435403117d984d0b011704c531fd7be0970375563ca8f8552d4c54108a7d8f2e58177f662d2f0f08ff50bdbca981c1aa43aa0d3498414ce20bd9dd4ac1c4b7567e31e02160c033f2e4c10cbf6ed06ac723474c0e01db392a3f0f66ae180ac6401a9ecd4c18789df6cd011544e77a05362c13988b41e621d01541a7f1d54a5550e8a1bdcd8889df2fd4417195428b1d9a44b8535d90065a2caf0686b92d938c8201aaa03f1b39b5f8601b3b5af8c03ccce1fe60c40e050c46a90da5fc3c5e62960fe14fc8703230f1ac20d6121637d2df29e5ccd3094cef53f20d39fde5e31ca4c0c2e9b3b77a06582d1e2119b75b3fac1feb7acc46031c0581e77034b0a508b1900abf475552b4039f6e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_1022 : At nearGapSeed7 9 1022 :=
   advised nearGapSeed7 9 1022 (nat_lit 0x153e3b529ed2e94d6036f362ca30bb53e650e19c42c1060b850c2959f52fe42b58c31b30a76f9ac084da51958144428b2010ceed87ecf644c043487c067dcbcfa60e1d14eb718cfcc0a0786c92b5740de7f2718a2b34f474600678905) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf7_1023 : At nearGapSeed7 9 1023 :=
   advised nearGapSeed7 9 1023 (nat_lit 0x10b5488601909acd02607d5e7b3c36cdc8b206ffcc05c0aaa0de9d49f669a919b0d522e05c86061897efcf42c84319f11a8d0d60fc67208a418ddee65046958221cea894fe548c20299065857a9baf0c48ffce1ae1f2929c4f29cb6141b67b5c2bd642437f832416329080e641341e1a20184c94f532f0111cb6035080a18a8ecf17d3c1ebade0c5e0d30091dd4a0d1d03d79677869554961a634299b10f351fb162b1ba2c77659686c2c0b95cdbb638561881426a0c7e96b6b72c31c7eac91ff980fa931584f1e8f65e12c2fffcd34bcd87cab7a0f981b3d8471b29e01610edc0bc0c796e372ec362054752b32150c38179826e479d8313548d4b11512ed332294c60e279d808260367426880299b40f59f82153a0dbc98c4ca3d01b6a14c2349bd50c020445356680fadcfe5c4251b35bbc019c12ccab84e92d8e538fbfad4fb1a6298a193c03e2aca25507685c20c890acfe) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapClosed7 : Closed nearGapSeed7 :=
   (forkList (bits 0 1) (forkList (bits 1 2) nearGapLeaf7_4 (forkList (bits 2 5) nearGapLeaf7_10 (forkList (bits 3 11) nearGapLeaf7_22 (forkList (bits 4 23) nearGapLeaf7_46 nearGapLeaf7_47)))) (forkList (bits 1 3) (forkList (bits 2 6) nearGapLeaf7_12 (forkList (bits 3 13) nearGapLeaf7_26 (forkList (bits 4 27) nearGapLeaf7_54 nearGapLeaf7_55))) (forkList (bits 2 7) (forkList (bits 3 14) nearGapLeaf7_28 (forkList (bits 4 29) nearGapLeaf7_58 (forkList (bits 5 59) nearGapLeaf7_118 (forkList (bits 6 119) nearGapLeaf7_238 nearGapLeaf7_239)))) (forkList (bits 3 15) (forkList (bits 4 30) nearGapLeaf7_60 (forkList (bits 5 61) nearGapLeaf7_122 nearGapLeaf7_123)) (forkList (bits 4 31) (forkList (bits 5 62) nearGapLeaf7_124 (forkList (bits 6 125) nearGapLeaf7_250 (forkList (bits 7 251) nearGapLeaf7_502 nearGapLeaf7_503))) (forkList (bits 5 63) (forkList (bits 6 126) nearGapLeaf7_252 (forkList (bits 7 253) nearGapLeaf7_506 nearGapLeaf7_507)) (forkList (bits 6 127) (forkList (bits 7 254) nearGapLeaf7_508 (forkList (bits 8 509) nearGapLeaf7_1018 nearGapLeaf7_1019)) (forkList (bits 7 255) nearGapLeaf7_510 (forkList (bits 8 511) nearGapLeaf7_1022 nearGapLeaf7_1023))))))))).closed
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapSeed8 : State := leftStep (rightStep (rightStep (rightStep (rightStep (rightStep sN773 81) 82) 83) 84) 85) 86
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_4 : At nearGapSeed8 2 4 :=
   advised nearGapSeed8 2 4 (nat_lit 0x5540109008a08414820e98340c255880a01b826438414015060d98102912ce9d40b8924bb2e3691022aa20fb7e11223778c1c468dcca020776ec8757496b5c7185e89e0645f43a654f000daf8d518b4341e3749c8a8fc66c7811c14ebdfa1725e075401e15204130261865f350201e3f57172915c64468f0869d68d322425a7b6d5410f4d0312912293e4a6731fe1b2f84f8eb86313888001ab09570c84839006ac5429d081c0c0a0d34b181d1052cacbf908060f0de83780751b2307078e05b104e34278c0e4e113980985106a88840d769e9f093aab3e0ad2e31008ea3e081003f42240a014376fe59562d61d120c356100744acb3126d00639911a9519730d96b2e21b1593fc) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_10 : At nearGapSeed8 3 10 :=
   advised nearGapSeed8 3 10 (nat_lit 0xa0c1c34bc50dace6c35105c81aee009b78e6819dc41285eca0d92c7451960225ed21defd02a4b5123d7425ce38460e05afd3c3b2151a178ea695b82b21838476ecafa37c501d0d576c94922d682fc2790aca0b6862f82a13662876059ec258cbb61e414c50f49c8ce46a1a9a9e611e29ee460217962194031d9f707bd9853e81b2092809f08f7a615e237a32120c90e4410c1243632109240ad103040e753ac781adb680306f3319b) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_22 : At nearGapSeed8 4 22 :=
   advised nearGapSeed8 4 22 (nat_lit 0x23a67bcc00a7934beca643ed436a114e9bd70c94c5909ff70280e4029b668f16091bcf131012d6699090680084400f92b22e1d71189d2007984a734026fe02ab104b06de8f21edf4bd91cf2d47ffd331c08c804a661d585cda0d4fcdaeeacc1e228d67d0134b805083ec9e73e3c43b871c6547d04ea0fadf878e1787206d3103f6a438ae62ba7a17f18511036026641b544221190f08fa849bcc7554421f91b889897fd6aaf4d1285ffe82020d2afb4c27d334f30d1a88c1d36900d40b9f5e00ba58b12c8ec2441410baf) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_46 : At nearGapSeed8 5 46 :=
   advised nearGapSeed8 5 46 (nat_lit 0x4005160c19bdcd9f86bc3003241b607812b646c71981356983d0078042af066ac106c787e071e02db4a7026b843f4e124f87a46fc50c10eb0dfa152e564c7b03f045fcdd4bae2ad027e5904cf4c8c6247c08813439e1c036612023170552a88450c1b4530814bc3eb934e86064941980a3f6274fc52a9f306e076cb6c12608109cca8c5bd0023781b8c463fc18d6e34cd63a5f99d01be408567ecf) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_47 : At nearGapSeed8 5 47 :=
   advised nearGapSeed8 5 47 (nat_lit 0x1d07fcd35849245f7ad9bcf33d61383dc63d7c9016abbc31a0d7191e3467cd85017f77519d49ba250056ed5107d4e3cf8501009bc57b988a0430c80c54640476982b8ecaa92cc83c5011805d9878034b38cc27e86c322883042d8ba4c13322ab2043b270994e7d1588bb85dccae3a7f5cea08b3d7009a061b4060c7c7095f2cd00119ae3b27143ce1cec975066df1b0c24a257402806d343ba6d01410c014f25eda8ca111e05ef7cb8877c67c331127e0a8c498e881f4b42ce0cbbc4222b6364b37ec60197aa20e0e7e5fa8223c1f4ea87c862cbdb7b77e101939edfb4ba8602a0743d16c42458053444f403e3facce2dc22946fe80162849f62cf3a9f6f809a402004362f7117c30f248f92305035c7d9f28d511303c49e2dfe0bd0b1228ad2939d415ba5e2398cd60f9954104008aa1145bfa90cca7f908ee51f601741c4c0fd05cbfa09de93f7c0ed708974d820b390e588a110bf442adaebc88231947b8a03e9) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_12 : At nearGapSeed8 3 12 :=
   advised nearGapSeed8 3 12 (nat_lit 0x20f252b53a4e300f5503d15b0972d73692df3b514998b1b5bd877bcccab4407b4fb0197c7993012c8c211328c5100302aa50e380029aad4eb506a09021a4f06ee75e1d8d46b1600d1b91996275db93c7369e8dd8e7f19903c808a533c33d18ac034731837e0d3f490c0422a285a6ca2f80f4a3c50c0f929b1d42d4c1126282ec6e0c4064c8f20dbaea2e4b6879e1858e230202af663b9a506c553f38e4cf00900de11e10676d843debf4d89146397c90e20df89ff1b399dcd1d0830c683bd263f9c57f416acfcbbcc381c0a89bbd019b3f005f50024f8e8e0cd5c73f060ceb43bf33074) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_26 : At nearGapSeed8 4 26 :=
   advised nearGapSeed8 4 26 (nat_lit 0x246bfe14cc54fb8081409905124b1ba6dcb001042f041a633ffd8b7a6ac4cd6a3cd16fd1955c91e4158a198e0010f38e88636a00472930804c3e9185175d7111095d8b986b93a71ca1b90c05cf4aa17ea91d85525bad4e1b244084db034c555ccdac021de0f8fe26f60154617da83b6430d6c00b2ce3a6cc2e2c53991ecced810686803acf0c4e545046d8db02b87b6202fd30d618dfe2c7ccfa347cb03648e032c30287ecfa376b022102b336961120a275dac69eb) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_54 : At nearGapSeed8 5 54 :=
   advised nearGapSeed8 5 54 (nat_lit 0xe00fd042e35592c096e103083d934d10d1a31f3c3a0812af8385efc52f99bd467f8a0b322b604e5cb01ca0ff44bf033faef9fd4eac66b129813f88c63833010051e0789560b3a8e9a7d7f82001537d84128365d4288721216139004c) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_110 : At nearGapSeed8 6 110 :=
   advised nearGapSeed8 6 110 (nat_lit 0x3e0b05e0a8cb858eca9901f0fe5624b0140f3d86831b1bdb4db12098f28413230b3a86a082000fc51d30335549cd0a19ffbf865b22b3d80b87e10a703aca8f7e6762620d844c0f658069c36f000aaa27805312049c0f593759506da19e037ff3b93deb494cda3e6a4caa59d040b8d0a5ff65d465220583270dec5063b0e6f9c9e600e99f080bf5b091c182c3bfb16c7f4ce88b11c7d880a0fbd313eac72495a29f080400215) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_111 : At nearGapSeed8 6 111 :=
   advised nearGapSeed8 6 111 (nat_lit 0x2eddf9941d36ff5fdb7804ad715aeffe07af29ed61cbe138879963b5b33ff7adc87e12c64834103a22435d01308c7795d89f7b6cb1435a2ac887ba4a0bd37b45be7445fa6c090c5e6e486bec0b106f4f738c00bf99f627058d8f25064105d034eb1e6f7899002d49746e0009abd61016e15d6735ec99f5da43cfdf03421f7c728903383f2ad7cd3795d9be81efb690762880ceb01e12c18f00bc0c210be8201ac1ca0120af4525f734e64899ae642c069801c0baa83595fbe418fca6042a81ebfd19bf7375553ad63225eda305be6da0060c48a58478b28a751a2edf201a2b89a7d1680200b700e81a705f8563e15a5f02c7d6dcf26898fa80790ec498065c03973098f4c049d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_28 : At nearGapSeed8 4 28 :=
   advised nearGapSeed8 4 28 (nat_lit 0x24bc624450420420489055345aab80fd0f306464f7ef39b534695d32012004b5c4c17847bdfd45164563b75cd181ff8419bc1745e12242bf222767b95aace65e6fb6229bfdf4f7fb8a77caf1f10537cf07908e1491a6075811765663a526185dd7d0ba34f084d34b0862a017211491706b8c06920952782f71695fa48e7e10fc36902f83bd1f200d5902a2ff5c0d71e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_29 : At nearGapSeed8 4 29 :=
   advised nearGapSeed8 4 29 (nat_lit 0x9b01de999a807dc3fca43282c1f306b041b2070f527978da05bf6a18e0936f026f8b85310b4911c30b406ef3a36c55e36eec7243034999a6647e6610d409bbd812a48658f84e2ffcf00129fdf53c482c824318697adb679b19e3d7888aec7bc13e792daf357bc51eeb590d3641a063e012d986ffda1d1e09f0f7fc63f6f01e1150320845070000cf124106600658f707f8117b062662c0619d4806a612ac86cd5c4ffb190140f005b7b41afeb8f48cd8ef06cf6a88135407836e743032060efcc6825052c3f0d20115b223044e01b4c4b91c0012360c47b4abc4f2314110adc6c0a7853d0007bf0c090c0107478027d2fd7e690618274d1275a7957632fc505e302183fd01171681041822875e487e03bb60354307d4296661d202054c147016399c53c0dc23937a6d5226e4f32aa2cc05e2da6199a347e075c0186c643d3c660e6a4) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_60 : At nearGapSeed8 5 60 :=
   advised nearGapSeed8 5 60 (nat_lit 0x3946f8ac20bd066ccc31b6aca9070a0660cd130231109f90bcaf4026a684b3e64d6040f3ff2cc53547de68807ee30c27964d01124202c19cb950bd98382df89459f45be6fd6b20b213a81e6adac057ce83190d8862523f94060cca15466ef4948e334c4c8eb0acd049414324198dd21936fca0a5abd956327ad3508) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_61 : At nearGapSeed8 5 61 :=
   advised nearGapSeed8 5 61 (nat_lit 0x8377ca8384941604aae2db7e5c78c8f136b80986ee6330cbe317bdb9514ddad22bcd531a85d047864127b0980d8e0c8bfc516649421a354285f14f241428f0ac0e2329c101f0c15fba449c3c7fe60559f807fcb6f8203d3348c7ee5200d37c694d00cc009e45d315e1dd71c401b4052c1a57e0b4fe7cf37f4aa0625d23a9e463c46028e82b354954360078c1be1ebf4b5c1fb5396234ac43081d2fee6c02b781a1d71040942814500d0fe936f097645429a03984988c57ae817a3ab3d6d81b984383e85dba0c061067a1902849956b638043131dc30d88d1dadaa9fd1111243c3fd3b11601a30661e330ed839f9de01697b30de27a82ba2ae24227045552f41e81103880de41b4c30452622c2c4af3926e6cd2eba0a80f1c21a79f318828d061a693782ded00b97) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_124 : At nearGapSeed8 6 124 :=
   advised nearGapSeed8 6 124 (nat_lit 0x2b58f11988efc869e3c81e3003f8bf4413cca15d566d76b3c6780ad27a6da446766bc0b1b0f8cb580e7c5a90107e05b296397eae3344c5b610cd003184c697989b980e0f3d466d974780ada8b30873dfc3b2ca1eda4c29b1ce9eecc8dd1848a543ba7b9aa8274811a031460197015119e18063d1ca82c55ee882226f075bfb328a351f25d010c079df979882672b032b5dde8) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_125 : At nearGapSeed8 6 125 :=
   advised nearGapSeed8 6 125 (nat_lit 0x1f0288684945ff42b1d309bc3c664f046ffefd47d7215b60c39397f716b9add0f82fe81de6265309075dd3c62ea03dbb9c2705ab03f688fd57ef3541ab9b68270069420e0c4500e2511c090184221817cbc696084d179616910e07973e50204f4e14ab009496c658afd6a983cb85c3760b0291fef680c1ad940fe52056258354201f26c788a67300a0823abc3634d83f0eac411dcdb3437853e6480313c7fbd1b5a48502c47f243ca4cfde3251d1154082f8093f0932f0c40840120cc9d00f2d384d754ac6fa6c0c4a6d57bae542d81505b6f0a247079194b83ca229160459acd4ab87da541a1c1806bf48cae7b460882155e2a37916ddacae80bbce075100842c260a018f7a41b011f0e7c3681c05e2a17bf6408c4338abdc4880330788e65a0c40f866043284de1e4e281f9b3a94e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_126 : At nearGapSeed8 6 126 :=
   advised nearGapSeed8 6 126 (nat_lit 0x82a8c98db25e0aa54ff632aa0a463174e9f20f420d43140d02cab82b80139f83788d8795f4579bc02603afdb26ffaad379cd02e32bb7fb59eebe17de04889409f12470b350a8949598bd05c48684340c2174cbb011c53e330d88df9a491773660f1e79b59e7f818403a03cbea3c65731839f6803acbdfdca56799e2682de981ac5ee721322be04c6f4a6819b367afd507496046200daf79498b61baabcbd2aa1d331501daffb00043301474e8c1b31179711e70cc831eef09ce422cb7f83e243ac62ccd1b3a379c0e282e6f39320780c010db1f49668e12108138caf6cd5e311d8cfa1f8fe2f2457c48cc65d0d98242ca637ff463b18137c03c282f0f08c8808f0df28ea0d7756ad9ce51ad2ca99b92140669e92881fc824e3906c527e1e13381030ca6cd2e03415f3889c72d0f8c66c0154) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapLeaf8_127 : At nearGapSeed8 6 127 :=
   advised nearGapSeed8 6 127 (nat_lit 0x3aa0d98e67c5633100c8c5419bbaffaa67f2e39e387f6a158bc518923ab3f0523659e343c626588d1ec0808bcc61ca60d6b06fc4d3aa7889afb7a3d3b8b612823a3819f5875898f0440804001f8720d70830d286f3995b40f03a8610180968402319ae93bf3745a408a870c888d74b983a355861ba8679e27cfe97dfa6ac16acd3eae3631e3111f19f46b6349802e08684110f4b5535fa237699c5d9008b33c8531051036a557358b29734f2aa53537e8795d0cdc2cf4219aea346fb55f8027b836ebb158e9db1d96a0bdfe43d9ab03adf230dfe7db1847032b3bfe5bc2082099e5296a3599ee938827f4f7334238f72) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def nearGapClosed8 : Closed nearGapSeed8 :=
   (forkList (bits 0 1) (forkList (bits 1 2) nearGapLeaf8_4 (forkList (bits 2 5) nearGapLeaf8_10 (forkList (bits 3 11) nearGapLeaf8_22 (forkList (bits 4 23) nearGapLeaf8_46 nearGapLeaf8_47)))) (forkList (bits 1 3) (forkList (bits 2 6) nearGapLeaf8_12 (forkList (bits 3 13) nearGapLeaf8_26 (forkList (bits 4 27) nearGapLeaf8_54 (forkList (bits 5 55) nearGapLeaf8_110 nearGapLeaf8_111)))) (forkList (bits 2 7) (forkList (bits 3 14) nearGapLeaf8_28 nearGapLeaf8_29) (forkList (bits 3 15) (forkList (bits 4 30) nearGapLeaf8_60 nearGapLeaf8_61) (forkList (bits 4 31) (forkList (bits 5 62) nearGapLeaf8_124 nearGapLeaf8_125) (forkList (bits 5 63) nearGapLeaf8_126 nearGapLeaf8_127)))))).closed
 
@@ -5194,462 +4297,294 @@ private theorem nearFromGaps
   all_goals assumption
 
 private def sN800 := fromBits 158 0xd0000000000000000000 0x3ffffffffffffffffffad9ffffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bN800_2 : At sN800 1 2 :=
   advised sN800 1 2 (nat_lit 0x49aa6264c4403106f0c5e4e343173041107b61b6d019f68fcc019c83189332b410199b3260bf0f0f413e930572a400219927c8aa029e04a482f86e2120920a3882c522d9a3536a8990d8e4580bc6177fd8c146c62d2d80f2e088b7ee366590e20dd4bd1879fffb0d091e38e12860762211d7ba38c63db0d530ca7ee9509e11b2309d98e9512afcb18b0cc030630f3089868f6d14f159b6d5aebe234868bc50e21f804717aa790b16c0bc0069c42dc3bc18f3918a14366b8a786c3811d054aac4206aeeb27d889801507b660a84e0078e08b95004f6f1844260715013926c0a8a74270690684442015409f16be6179ae6082b900f46901c3f51e8628c9980810b83cde834d5f6176dd77caec507850f0f909873ab87a8100a00a1c078645a461718c3d0198991e615591d76150fa5db8607b1cdff9ca470591732b35e9cd8b41020cb17190740131d) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bN800_6 : At sN800 2 6 :=
   advised sN800 2 6 (nat_lit 0xbf340490e5e4f63c70ecc98004b7c7259800f748fe9cfed546c283241b31089e1d8d57722643edbaa32abe11ce27e7525f1386a0013b0066e403420387e1ed9b8d585a788bd818839d92404f1816ccda6e4e2b43e7c174c316fa7c5dbdd02d32ddfd5047605b57219848861a403426d0048a0a06c01b9d8b0a1bf03c040301e9963ff3c06c0226122508aa468964886016581447dbd3808e3013e022fb6e074f98c14742aade62d9790a09cf0c092104de0e74ffbe4b0c8f84ec26009d84c1b106f0f43f65171fa78373d8809a098e07c85019c19b280f23dcfd114ada247a064c9889b3c207398154e94bc37ae0699339d371f202de9428f600182bde58007fdc4dd4ad7a289909328374f35c0cec31ae5883fab9816b02938f4f05b529fe46cce021b3c97218ea490b182155148ead062c0a9913815405b450b4382821dc2a2a23d3db4c6891ba119c7d92e431a0ba404996fb337818a7a2a803273f5e3738c34dec594067ad017f528c40ae949a0988a5f800724233fc133bdd5316763037b2c38065b844056686be1e0d16ce39df4284408d0343a0363833aff25e45b3799e7bf2afc9a9595969415b58698304a6a0dec7144d35d4) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bN800_14 : At sN800 3 14 :=
   advised sN800 3 14 (nat_lit 0x3b2fe6d9be19c40838c02060ed3ad54587971111accdfc583308fc0c3c5ada20101159e82b860b2e57bb10a0e61bbf98da8c872d245d3066deb8478f087e8e85f0c726f835e87c2d9e1b0b02f682554300e282a81df651a00b470e0244c63f037b8406c6e9e78db140a1c017bacc37eccab4225da5912faf3f9bab3e1a115f730196879c059c22866be904c6ae23a3884b103ad9c276bb1cbd22d2be1fbff10c140fb517804f61d54f030dc64b0627c63c4dec9783d255b1baa0a4799fdae2e4d42673fc08041ac6bc367ffe4fd7c7dd208fd24f46e448bab8c0020222108c9a30304f8a97d01bac01278883e19b19ac00c864d9b5a94568be8001b642716d3a00f802ae664252dc112c9234188473644f036f8c15cb225c14b3800388692deb14ec1a001097b1122126278c3d4a2b09837e56f7b43bedce80a647e20cac2a20ec10c8f1cdb1ac483f16d7508f9737bc12405b4e720a1dc08c4aae28b957d900c214c7f430707eeb24c941101a26337c4a8e096730cfb890b9ca4d804) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bN800_30 : At sN800 4 30 :=
   advised sN800 4 30 (nat_lit 0x20a751688c3621e2d2253b0944118d62cb1408a3c9848ea94a4b1ffe52d4c40f36855d1ad78230fc5056af888c76cee0766cf70fcefc8a6c5c6f3aabaf2b868de82ea5367127ad51072488d223627e4b60ec196bca6506053091f1ebbb0f2f26383c213ec1f02b4b00c91902dd6a41421afe23743f57241e1c0b0a4f361e3cbdbcd0e62308a70d58c0281569ed009207c93622d1002cbe4c2fb847ec65cf73d00d8a47a265c0a8c2d6494997beec1405757c81b1ae1b0674814d3ffe548d0fcd847c038c60c2c047620de80d5071d82dc2512b521e615fb25602888ab7fd3673ee76519e8e037cc89019eb484e330cd317094df0f09403112051c1fe1783a768d2b42c05a015af29c525515da25b674c0864428ad2e31cf01b18cb810097403de36489ad7a482684a037433f60c4802999231d702c490d773f504081e65b057b168ea201b7eddfe20c683151a5e8632061514817f933055) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bN800_31 : At sN800 4 31 :=
   advised sN800 4 31 (nat_lit 0x40e8976b949d1536545c12a916894d24d3d3106d20292cb420662cdd51aef67acce886e10241a4433931fea19fa06c26384103427b631800e661957019655b2930985ca89a2f3e8a8821cc304e52a25c7054bf8280424caf052f30e808d547ba6c8d4e72c4cc0c8bd9bfc34cc026a2029e8b5339003de98dc2233a7a98f9e885096836a7e906006999a6d7981260d07a8b050b683a9b7a02b24638989f6ebfb4183b034b821e9b479d30867e89f7cb1987c4203e82830e38f08783226d4043566e244fe2851442e4cd285194f1fee24c01c1fdfa0545e4055a632a5db84840fae086de91f31f0c2e9952f236b2c320cb15027833164eb4609c85504946084a0e8e3e0681c2292c64900236879f59fb42f316d4025f579578a21602042b410a9d9206fdf2a1cc2239589f8930f015f026456c0d32840909c022f26d8589809a4320f2df1ec4c0869c001f83cf2c28dc750479ed90584c8359c760a65dc2fb04f1ea9024d8062551bcaadd024206001b367ae0ccddf32ad2888e58060f00602046a621ec2641914aaa8ea04fca738594a37798bae61f36463f1cf55ac9e8f335de17b8404e96dd8810519f6003edbfec74518cc0a1133bbf04200d001640684e02381014f430130260e358fba2a4c686908d2080747afe4f5ae052db2056fc055ce2ef4e3a421e106800a5b43e7f8366fe324b2f457ca2b60281a05ae27a1571154c1030146022c42444f2c4560cd32c88c376448f06f4055cddb1cd59ae02d069a36e437191fbe) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def N800 : Cover 158 0xd0000000000000000000 0x3ffffffffffffffffffad9ffffffffffffffffff :=
   (forkList (bits 0 1) bN800_2 (forkList (bits 1 3) bN800_6 (forkList (bits 2 7) bN800_14 (forkList (bits 3 15) bN800_30 bN800_31)))).closed
 
 private def sM212 := fromBits 160 0x430000000000000000000 0xfffffffffffffffffe7c36bfffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM212_2 : At sM212 1 2 :=
   advised sM212 1 2 (nat_lit 0x23f660afbfb4e2a57ca55144576966a2973146a9d3f697084e6904403b78baa59132202786c5859b0cba4065480258d6fc31e012d3cdee5a1472a4eb199b4ce9abc062856df460640cfd92a594a55d2506388e1ba5a29d9411c3185f0a206bf289c1503c8688116c9782ae7d7b00a55e51c3620145110b5b4fad445013ae5af45c888e4b0b2940b8a0319eea48c1edcf139a6dd8e86351e0f25bec16a1460e14d83326664836205b35e9c52228af6d030bdade229006064c852496085c188cbf468f29d319b8cbdd520a0f4fd7961c71d46b670f311a9c5305110559868272500468396867c75157822031e90a5e8bae043000b5524ac131117b4b6733f022de8a8619d70a4907000359ece7a65404c62011129ba6483254b6ef15d538ba0d1e4de1eb10d4784ea42201e140ff0f443b73fc28fde052281ffc844b7007af602f5d8e6d803075f86f324324db3237e919755e486bd8407992493e20134602d189bbd12205a09c5a4c9210dbf31c4383dc1cc6cb05ac0780f8318178c8ef0d5c454888600e0956f0b7fc8ff0ebcf090a67b50d455cde239113f733c84be81ead1b8423b4b0acf1908dea08fc32fbd301e8a51) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM212_3 : At sM212 1 3 :=
   advised sM212 1 3 (nat_lit 0x5503a3d2736740b36fc13046d00fa365d0f6841a294a41efbfe7c00fa37c608ab9aa8c4b8bc324f81501b49c43a60087ba4540220009b8124f0b28bb0b691ec310018bfd9032650284a5477892465f93004209aa0590a20482349e25807e0bd19837c602ffbec688cfbe0346b0fc50b96813414168f7629341c0f37d86243e73d5b47c9185204371bf6403ec517b6054c31a03539218070a3983027f63d89121ba29918465d97bde32fb1a9e118a92f719b9fa180a01284c904b3ae24b7ea540ac55c82a39773db7672231ecc9945415e981b34a0fd38fc8b6a937f063124b157068034b01aa8a2f5c16f0982882da406cf8af101119f4554a40b00200518766c3d97914710906bf6cbd17961ed1474fcc760d3040c78040944a980ecb0ae650bd5edb2b788929e0d80b351eee390449243ce4cff22e8b2800a99239806fc14f8f812e7477d876dd6be07b00ba167cd1149c98bfbbd00ac05c959282c1f0f030c2f58798c206bf0001d8e1f30603330bf80600b09ae17d4096ecda39985022bd1dd538ec84cf4d342e5210641003ad05dd0910a2080c3ad2726426382af64a4013389874906bc49a23881129860065c963ead061242bc1e6d07e0b84975feb7c9a68093db94002dac001d107bc41284cc8400885c2041e726bee3383ff0505dd3b224efdd832c80e8149442436562adafb5952d87ced84174f83086f3b45f6c34fe2e0cc665002ca79c8b5345428cf094ac8d6cff7e4fc162ab9fb600e6231505304d4349341b0451acebce6be0856add1057c703eb3bde24d3c10b530da8a44a0b1a3cbf3edf5855961c9a628621aa24990b379f78458e4f72be5b6c442589c911796cea408a303738c160c0d443862a200046ce091ca863477a88b4f48f) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M212 : Cover 160 0x430000000000000000000 0xfffffffffffffffffe7c36bfffffffffffffffff :=
   (forkList (bits 0 1) bM212_2 bM212_3).closed
 
 private def sM213 := fromBits 160 0x420080000000000000000 0xfffffffffffffffdf004200ffdefffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M213 : Cover 160 0x420080000000000000000 0xfffffffffffffffdf004200ffdefffffffffffff :=
   (advised sM213 0 1 (nat_lit 0x52f5d92a94508f095a8c306c368f9f8d060a98a155228bead33ada33a0824de03b4600871e0031050d27f43141ece07dfe760588eb6ff1c0732d431639503259e9d79b41035d9bc413343c15fb31a43e493e087ae950b7) (by decide +kernel)).closed
 
 private def sM214 := fromBits 160 0x420040000000000000000 0xfffffffffffffffbe0042007ff7bffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M214 : Cover 160 0x420040000000000000000 0xfffffffffffffffbe0042007ff7bffffffffffff :=
   (advised sM214 0 1 (nat_lit 0x91600606af32c4ac6c67f9d4b00eae9f8f26339db448f022ae64202073d9705676922906552f5fc313c801501c5000f542180b672f7061692f198424d0fa46a428b92823777e11e625de3a04e3f8630) (by decide +kernel)).closed
 
 private def sM215 := fromBits 160 0x420020000000000000000 0xfffffffffffffff7c0042003ffdeffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M215 : Cover 160 0x420020000000000000000 0xfffffffffffffff7c0042003ffdeffffffffffff :=
   (advised sM215 0 1 (nat_lit 0x81f91c0716203383c) (by decide +kernel)).closed
 
 private def sM216 := fromBits 160 0x420010000000000000000 0xffffffffffffffef80042001fff7bfffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M216 : Cover 160 0x420010000000000000000 0xffffffffffffffef80042001fff7bfffffffffff :=
   (advised sM216 0 1 (nat_lit 0x2ec362847b12eddd5540bf5efc23a2b5) (by decide +kernel)).closed
 
 private def sM237 := fromBits 160 0x428000000000000000000 0xfffffffffffffffffd742cefffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM237_2 : At sM237 1 2 :=
   advised sM237 1 2 (nat_lit 0x11ded333c7aeae74ff6c89e8db50579ffa403d5937cd2278d47f22d28514a58c6cdf79147da2803884c6446f6c59cf45fe3e06763c5700500e86ca407adebc3d1b81cff7949a0d9179b3e8099de89f005d3447c58b419880cfd672c26915d00c89c94859c0584fe9060b37e904e64e0cde1b46b2bdd2203a929a7ef6a7088285a064b0768f31044b04602d1a495da1856533fb337aa1aac2643f77f907f52c28661ba6a38791980e406e642033aab307a003934eb62089684a6004934ae0dcee85edf15dc422182eeab58dd8155c42432876bc431ccd651150a61c90d9248b55b8ecef38b64017af2284ae1523ff617985579082a05f4e268037f1eb4531e1a68eaaeb204dc06840ff0c412d0468ab881de6377c44844d771c8050038cc30a5b074abafdfe8f92035180f9e2c9205d56ebe084b40416802d853552e183dc998cf1b018008b098471972333862d00f1bcf2db4c44167e2b9d16599848a27507c98888446a914e04203e26b6cc24b26c59af181280182d41098c1318dd6a518a606d6780dfcc16a0603614c101418914851f800877080df1280355fac826e) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM237_6 : At sM237 2 6 :=
   advised sM237 2 6 (nat_lit 0x5804f4439b18c93e063d61f8bc00b0b50a9086bb91dc5ca4d8dd506187d18ad7aca1004c39aa01c914c8a008454cf0ab43468b8f2c207e320803f4e9d301388e04005d3501919d63029c06822a31bf10c0228c9555e22146958610a1e5c8e201b34d00d454fc18ceffbe0646b00caa53662c083a7d8c70768190b3d7b82a21847a18e076421dd1906def074137c0801b10d67c55814633187fc0d7a1350198cbac5bdbf132bb9ea982610380b18e724c343e35827808d697a47cc0202574a05a465cb23681870c3dc51f082026ee97e0104b1c20f816b1cb558f1a09a16303998d861be7b1f37a10d59098bcf7dc87d9d87f7) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM237_7 : At sM237 2 7 :=
   advised sM237 2 7 (nat_lit 0x49eb8df5024f1ac33664980060a25a1c7ac05418eeda930ce1051b0c2d1eb94201d7707e43d24a46fa36116cb01400302908398c32c0d040420fe49822d4af0c322f405b7ade3e4c50f2986dc2c361727a233a95b191c1c98208cc72ebc92ba5cbc08070320c02718949313a084bb24fa2997e48d43e839c84182db20fa8920e345035f5205310d18f6cd1615430300634cc06e356e4740e20780eb1806387b847eb94a351805683825ee0b32901c0f7a2ad2c6d9c58a8356b7d20c83445030bcc7cd7b7bdc5cbc5561af5010d9272312bba7841815a0c7a2fd3c1b209a32b6a18dc3fa52fa82bad9e1e42826399bf2bafe4e1dee785acc8c03204117c06b0142d1690d56661f4517cef200060d21d219d82abf4be1b001224949489b26db555a1091dc7c505ce92f8b40931860e72a1ab64ce14ba6da292e03c5ad47252b0874a0ac01bdb7fcdd1c076a2ccae187cdfc9e051de4e91e78c468400e992b06a36ba972419cf4d60e6ac2a9ded5f35f899a8b2fc2616c5023123c60556f4963440ba9c618a9fa8097e80b8a059f87c0c05e1288ff211363881a4930739f97b87080d8159054c0ecf9801eab0080cacc036248723d04100293f4da8d66f605ebc02d11e0e05b334087b1b624f0c7b54305e180ff9583410689a0bc68aad9b220845102078d85b4f5640aaa007968e6460c411836d4a57065a6030190acc90484589450d4a5354b7e1e644076a0301fb1f9fcb44a6c974d4ac6591be41da8651e0a1afc0c02e24df197446a78421953c64dd00269e023af04303bd027b7142b9904a6640a4714305016c5c822a68f8b02de60dbdf0c49e86838eef436a7e0bf0eca3e0d889ac64ba1fa1031775982b22e4631dcecfde69d8233b0636ab7b322a141ad98f380722900f00a794fa4ea1c0a8a519e0007991b109ace8d27a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M237 : Cover 160 0x428000000000000000000 0xfffffffffffffffffd742cefffffffffffffffff :=
   (forkList (bits 0 1) bM237_2 (forkList (bits 1 3) bM237_6 bM237_7)).closed
 
 private def sM240 := fromBits 160 0x424000000000000000000 0xfffffffffffffffffb64267bffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M240 : Cover 160 0x424000000000000000000 0xfffffffffffffffffb64267bffffffffffffffff :=
   (forkList (bits 0 1) (advised sM240 1 2 (nat_lit 0x3bf080b72522b0905ef06d570498d1bc2641b0934c8de5896139f873a4ee660e323ef0c787a5090ed303caaf8d15eb912ae30ec8a81e88c42b5540454a9228bf520f20e44280285b5a42a406678634ba255ecd8ac19b9141f64804cc48220) (by decide +kernel)) (advised sM240 1 3 (nat_lit 0xec9c613a901d459ddf61740035600199b04b6a8608da6ec60cc5737b436196ac1167cdabaf00377a92370c8600f8f100d40d19e85f955d01cda7db0338f0096998071af7a3b06d86f290100de2c080501ae552e60f302a2058cc8bd3b575eb43181c002de9a63cc5b313d0041837a11e5ae1e1a53be321288a60eabefaa06607aae01c02f56cdbae6824a8394da0638867b04624b0d9a6f1ea6b9401847a32602196a0bc107aa8) (by decide +kernel))).closed
 
 private def sM244 := fromBits 160 0x422000000000000000000 0xfffffffffffffffff74422deffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M244 : Cover 160 0x422000000000000000000 0xfffffffffffffffff74422deffffffffffffffff :=
   (forkList (bits 0 1) (advised sM244 1 2 (nat_lit 0x1d54b6d032af53380e37099ca8eba44523c5981aaaf8fdf07ca1a02f15ea7f7060c13429005aca5a70ce0749a237883cc8d0602a26d1204da680d96fb04843cb2e6521116f0db4201e1c46bc41ad18cc341bdff8671acf44ec3d004dbcbf3210e40765bede3027180680bb7531c919b96ee) (by decide +kernel)) (forkList (bits 1 3) (advised sM244 2 6 (nat_lit 0xbc081ea6039fb5e221fa1679632a5b087d9b32599da8d28e9ad9df6b3819db302a8069035925043c45e62300fd8f5abaadd9fd0f5a55f2532f4da7aeb8651872ddc3d33860042d8f2889c) (by decide +kernel)) (advised sM244 2 7 (nat_lit 0x11d20307798327c426031ea8abfc11308581a4024e3550308adcb49ccba16808095f08b4380188dd1e01f2f075c21a0df8644158cbab88723c4a89eb3d7e10171404ae1f30e950dee9db10c5ff0f72660d2306ed60619d80022c6815e5cb312bda5000d013d9395154a19c0ff3750da503b89e8feb785e9c4602f47403c20eb7053a626feb6c808505f2401217c067ab65a69406d) (by decide +kernel)))).closed
 
 private def sM248 := fromBits 160 0x420800000000000000000 0xffffffffffffffffdf0420fdefffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M248 : Cover 160 0x420800000000000000000 0xffffffffffffffffdf0420fdefffffffffffffff :=
   (forkList (bits 0 1) (advised sM248 1 2 (nat_lit 0x77830a868b03067aa9637894256d4c7134854e5dff800600c56e2b13c28035582eab56eda87144a29b7d3d08446120f3d0174bc3b72d815941ac2d231bf5bdf548e1138d5ea255172ffb7fcd00e1057fe20692b04098c15e894d) (by decide +kernel)) (forkList (bits 1 3) (advised sM248 2 6 (nat_lit 0x9eeb6f7c550fc80076a119c180988fd19943000444a8e78615aa8a14e717f80b1cf031578273485bf5ed5c7f115abb58902e9631d58533b959c80c99db1652f019e00438672689b304c8270c1f6c66466430f2dabbe133cda9fffa083ec29206787b94dce) (by decide +kernel)) (advised sM248 2 7 (nat_lit 0x805125e0082401a1715463a4d05246930928b060576803f5e50d19874408869789529bccc0ecf587371b2888c1c4c344e4d8c0602eb6c0001cf7a280e57891ba333129972ccff2e870f33129578e7f025263cb0b8f5d7b84302529a217629382350) (by decide +kernel)))).closed
 
 private def sM252 := fromBits 160 0x420400000000000000000 0xffffffffffffffffbe04207f7bffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M252 : Cover 160 0x420400000000000000000 0xffffffffffffffffbe04207f7bffffffffffffff :=
   (forkList (bits 0 1) (advised sM252 1 2 (nat_lit 0xb8d9ff2f5840312c6b04c344674f8a31a4c03b0da9539b003335e44f2702b26718715bc87512082a75663aba3c2ffb2307a68e1ef2712018a7059b6226e540458a7cc968eb1e410177) (by decide +kernel)) (advised sM252 1 3 (nat_lit 0x1d2c0032032e4b1c9da614c38c8e9069f6413d2b84c004b563c63ba002070449828d2a0c0e444e38728cbe7eae645c01a8d15a13d0155253c620c00ebd6224200dd01c10a666d80c6084886ad76064f0e03a18d0eef5fad67af1576aec4157095eaf379c038cb317000cce606e8d0159c1664d27229d0ef916d756086057b6aa9dee21a7d2efe8af06573b790d145c545959f2c8478949af1d305) (by decide +kernel))).closed
 
 private def sM255 := fromBits 160 0x420200000000000000000 0xffffffffffffffff7c04203fdeffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M255 : Cover 160 0x420200000000000000000 0xffffffffffffffff7c04203fdeffffffffffffff :=
   (forkList (bits 0 1) (advised sM255 1 2 (nat_lit 0x8a89e92e8a140b018205a4786cbc3a930ccc101199f6e83553683d50374c141a1125aff01225) (by decide +kernel)) (forkList (bits 1 3) (advised sM255 2 6 (nat_lit 0x8358f20084108104075eeb0342351840e04f7030b46d3f30e9e29de328e4d540809a615041977408e6040c000855b86fce6c2888485c6d448b8cd60f3364e49539d65901cb4538f783662e3b69472466a1fa88dd8570153b11286c30e2da) (by decide +kernel)) (advised sM255 2 7 (nat_lit 0x5801842a94970ae96c2bac7fe43c2227bae2b8f69286d39059929357aec56215ce4ceaa4203298c14bb5e8550c03917ca60b88ad91c2c0d954d01aaac8cbf2c41759e90c5c1ef3864d9b796c1e6b1ab06816609035132085478a88a85e7b96028b97e28c3f4a1c962163aa220e) (by decide +kernel)))).closed
 
 private def sM256 := fromBits 160 0x420100000000000000000 0xfffffffffffffffef804201ff7bfffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M256 : Cover 160 0x420100000000000000000 0xfffffffffffffffef804201ff7bfffffffffffff :=
   (advised sM256 0 1 (nat_lit 0x5ff59e920d4ab3a64a2bc596b30f20e472c6989e492ac2174c34023403d07ee744010136c041c40ff24910ff683bc98c06f137e07e7331580162321e2945c0320b8020f1c1a2e94fb1b5c5f5f7bc245755b2af7d683c1b5b) (by decide +kernel)).closed
 
 private def sM272 := fromBits 159 0x418000000000000000000 0x7ffffffffffffffffcfc1bafffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM272_2 : At sM272 1 2 :=
   advised sM272 1 2 (nat_lit 0x11ec56b83e03fd18afc5bcd482d21799c00b6a400813101ec6702780303dc84052868570713e1593f29081c0c0c55d0ac1444109eb8432e32842a50187e231e2610400aa84b34c0234b97afc4c40b0aec88d6996eb467341483f76bfc7afc060d81030a3663761259a0af8644ce93446b293c98d1f082503489e534e10a85dcf1cc5452713b66400c3e06b6605203c8a8b0ca974364c5918780609a23c1403eff3a9536f861889c46c1f2d608858883e9015fa09bd2963631c698c553e0f9430c4f02dbd07916e43c1a27c0b59a1650bb8922ff11584a9d01c4804600f606606ba560dc21a13c892bef309080813ab8e026168e7b6016ca5cfca515472a81fbe05750ee0ab7c19b57448020426024d00650860e980deaa02c13e7a05520066811528818) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM272_3 : At sM272 1 3 :=
   advised sM272 1 3 (nat_lit 0x531d2c40008430c45c179ab961a05fed04282897b13680fac46fb910cce1ae1b534635f12008ddb3c402006000c0013c730ebd27e4f31da18ccb307aebd73d82c34fdb885161c9cb31b5d855277794ff55a080cdd648e3b6b16b310dac621df6a472df28f9f201a8146f435e7a91b8d0117b5423d4dc4ff906e08c0f060a0ece7c9103012a9d0c3464f840319bf314532ac53b75c18112d4a6818b52f213115ac01d4c5e797d200a3a7a701fde4e5f10b67016e36531fe8635642c0361b805018a027d77b682eb3f4867bfc30d0c98b9c9794382afe879e6cc019736102709188c11302fd0a0158354606a80bc720d10431418005f8d7d03d48badb12926f88d4a41561c1a8f066d1946143111dc00a94d3a99ad790a13d04a7f4b34b39e47ba8e45adee355037b0f2c1d67fe9cbf79a2e62caa9165c1b1cde2b9df858195e828f2c0363d248a301188a0c5971304a030c71fde3615346512f106915a77aac914d148c044a6509881be52613a568233caeb3640d61150c0926de2f55c5347159e3d371090f409b291b05a8a29a660b6c6ee143122b09942164c3ccfb677cd1307193de7b2043bd56443a2c5c6c889d744be8863a6cc910388c07c85000f644d9c34106989ac9cbefa29a0c025e269f5cfd6f6057b081021e752296c14208315461788130e1b3ec704f263c3788fa6dc339039eb0f97919b2fde0f040f2d784302bc63518feb6218e498f878ea420d07e44705c79eb7a205d0f93ec6f1f80a5e0fb16d6b756399580f6053b0c4c56d1f08cc678bbed81bda4c222248f8d19e4ba42478336e6760ea44f09f7ffd2948ca3dc0599be2c357dc9f17290076d3c90634a3b468e651ade40e7efc6b102322018037489d028ac02417022f0830d2f82e2827a3981a200194316e0cbfe01429f72f062fc6c86a4e14e658d43e9e6591582d7409a13972447269a7d280cc28219ed0101b6f026e010522fb0dc0ea4458748044a240e06694c410910235) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M272 : Cover 159 0x418000000000000000000 0x7ffffffffffffffffcfc1bafffffffffffffffff :=
   (forkList (bits 0 1) bM272_2 bM272_3).closed
 
 private def sM273 := fromBits 159 0x410040000000000000000 0x7ffffffffffffffbf0041007fefbffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M273 : Cover 159 0x410040000000000000000 0x7ffffffffffffffbf0041007fefbffffffffffff :=
   (advised sM273 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM274 := fromBits 159 0x410020000000000000000 0x7ffffffffffffff7e0041003ffbeffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M274 : Cover 159 0x410020000000000000000 0x7ffffffffffffff7e0041003ffbeffffffffffff :=
   (advised sM274 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM275 := fromBits 159 0x410010000000000000000 0x7fffffffffffffefc0041001ffefbfffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M275 : Cover 159 0x410010000000000000000 0x7fffffffffffffefc0041001ffefbfffffffffff :=
   (advised sM275 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM276 := fromBits 159 0x410008000000000000000 0x7fffffffffffffdf80041000fffbefffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M276 : Cover 159 0x410008000000000000000 0x7fffffffffffffdf80041000fffbefffffffffff :=
   (advised sM276 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM285 := fromBits 159 0x414000000000000000000 0x7ffffffffffffffffaf416bbffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M285 : Cover 159 0x414000000000000000000 0x7ffffffffffffffffaf416bbffffffffffffffff :=
   (forkList (bits 0 1) (advised sM285 1 2 (nat_lit 0x391888a00c1d8436c01b3c0444b2804cb8cf0cfbea43a2a173c947686c0c616f927c33947f38861284087cd9990bf022a66ff70d5e368140c60df7a834ac9409e6822a59e2864baf85b54d4841d70bec413041462532db640c57475c17c28c823ee50ff0ab2f90c89a4a06807b6ac3a8d29efbc6c888f5b68032342577c1d60f7518d6066fe3c86b67821b3750600321b4c3bfb3ecc360bf0eee09016981cf8b2f4328d8d0c8c617006e167c925c96c02ca134fbc3001) (by decide +kernel)) (forkList (bits 1 3) (forkList (bits 2 6) (advised sM285 3 12 (nat_lit 0x5a476c8c201d84411586043ffc01395c45f8f2cf788a807e09a0f1d8181d9e06bacf0e3534c8da734014a024cea) (by decide +kernel)) (forkList (bits 3 13) (advised sM285 4 26 (nat_lit 0xb1ab616184127a925a03c67270114383c8ca609b3053a17a420aa4b086346295455952e254b838b909d4f0271718f85db25705d74e65096758095b3d2b71007a328ec06d1) (by decide +kernel)) (advised sM285 4 27 (nat_lit 0xe2c30712a5149600cc19b0241080de3460383aaefe4f7fec8fb85716c593e580419da0a2540eba56d1c15810238b87cf143530e7d9108ebc0f95544cbdb48334679c66cbacf4ef24fe0cb9506c0795da32c0c30701bdd0248087d510b6486434e873d0cc0772dc3b9cdeb669b6d001471b99008472422c883342a1a400a6a63807a0) (by decide +kernel)))) (forkList (bits 2 7) (advised sM285 3 14 (nat_lit 0x26cc1800f86ca0853fff743111ebd8f19ac7a98c357dea3bf78dc35f9961ef234718749f2c6027eb0f880e1a207502a06d2f497e98f9d405990e019d5409abe81762882906222a5195dd) (by decide +kernel)) (advised sM285 3 15 (nat_lit 0x2669bb9830441c303e760b5c918cbb5673512579c355631b0d677e018e5f8048e3ca2073332567db61a884dcba91f8b0065be3dca609fca49b1330b442648f2c115b649262d28e5c8313e3000ef19899b78488bb4af25608553dc51c8668008284a04081201b2a41a499e12a2ccae626edad71066b12516c14b24003635b3a4111e5e74c92fe8018f51aa971db22c54eb0b) (by decide +kernel))))).closed
 
 private def sM291 := fromBits 159 0x412000000000000000000 0x7ffffffffffffffff6e413beffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M291 : Cover 159 0x412000000000000000000 0x7ffffffffffffffff6e413beffffffffffffffff :=
   (forkList (bits 0 1) (advised sM291 1 2 (nat_lit 0x7f014f94e29d4392e22aa8de85530accc50608e6c9b24cf18670200cc933f0782129b430242a0514467a98c06e4c65c0ff66e1400271712a6313a5a3def81a0809d7800740c1923cc5e3ead2e001887acb1d9fdb09ebbe904d3551c616251011540f633) (by decide +kernel)) (forkList (bits 1 3) (advised sM291 2 6 (nat_lit 0xa0c4f530c0d32c1df1f04c0ff18300cf19f6602f8d29a9a45b82a385ccdf84845732083e8424b7de01722c7adf42639a070b9967fe3101eef43b50ac1a7701d88099d8a4531f23aae4e168f0295702f3b6fc8c6bc5ab2819c2b3dda158fe4316c4c3ac1da010380556548e320153c8a0094c9c3cf48f3567840403d868fb53d78d866aa08574d2ad59c26d1f5e8958604061c2cf1c421b004bb3aebc7e7513e50b5) (by decide +kernel)) (forkList (bits 2 7) (advised sM291 3 14 (nat_lit 0x10a75f085b117073249701e758b943aaf0a60512ceb93e91ca002c302162c9d4146e9aab4813105ee5ef681ea0006c213f9a47abbc81d11c608bf0fa890900899dc98003e35aacbfcefca8198780703198999f0ce89b3e278446c6f095fd9bf0c875b03fc9d374394e0783d1539bc4043c4f3) (by decide +kernel)) (advised sM291 3 15 (nat_lit 0x1008879a52c613af6d0c78c9c8e4a1ddc21c7afd1fec3d14712b6352d81f575315bb521132482fb8c333d9188355e6d755cc3d0d951869fe0eea0b6cbba18869c32b1cb7baa80b10095166308294ed92d14eb02a3e61bac83390cfb2d921212760352a507833daec7190630b29d7ad1e861) (by decide +kernel))))).closed
 
 private def sM296 := fromBits 159 0x411000000000000000000 0x7fffffffffffffffeec411afbfffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M296 : Cover 159 0x411000000000000000000 0x7fffffffffffffffeec411afbfffffffffffffff :=
   (forkList (bits 0 1) (advised sM296 1 2 (nat_lit 0x12f6a0a29c08c6b446c22049424c9aa38ed8cd815f93497ea42550a301f532d97da477fc38b0e606586afa7c4412f2734026d0d2d18971160280d3fd9b01e2955f40dca62f70b0d96e912281701da2400a6a6cc1373f5b82e9) (by decide +kernel)) (forkList (bits 1 3) (advised sM296 2 6 (nat_lit 0x2aba3920c58008801870a62828ec8feb18fd0d0413ee91b543478ab5f983419cc80902c8db7ba901071d063f6836ec892bc0ae29c359c1f9fb16e09735961c342d90d0f56ebcbcae7f09fc5a213c393821e7941e4b98219326fe97000866d5934b54762a6) (by decide +kernel)) (advised sM296 2 7 (nat_lit 0x3ac978660c05b604e824a9004d9f192d08cb89335184a7b8958d9595a0b04882390d81405b19ed3425e4342e0c5fb8f0da33a5980e42b8917126f808608ca78e1245239c4e380c0229ef24112e8bfcb50f5ce4829a99fd5803821c8083aadf116e22c795040bf44042007010c96c314a300f7d5681193c381316cecdc1062eb49) (by decide +kernel)))).closed
 
 private def sM300 := fromBits 159 0x410800000000000000000 0x7fffffffffffffffde8410bbefffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M300 : Cover 159 0x410800000000000000000 0x7fffffffffffffffde8410bbefffffffffffffff :=
   (forkList (bits 0 1) (advised sM300 1 2 (nat_lit 0x2d0c344309eb37332057ae5955d8d16105736e9708b8320cd405eae800e5a9ec02aa0cdefd811b70de2012939858b112a7fa18144c17ee92a9339ba0b29b42f1e03f7103eda606ddf79cf36f4864df4dcee25b2260140002ad31f2b) (by decide +kernel)) (advised sM300 1 3 (nat_lit 0x9cd4b42e57f9259eb0feb3248da8f8451ca413125b855601dbfa4e1fc69869c74f84cff63607b422291b5d5524de81576d1f5cbc384cea0d0048d230a0e5b00008202b2a813d203edda7cb49413c647473184684d91a8a0675048e608ffef796f11861c269831135785c80b7e2083c136e524281e9021f49222128b3597c8edeb1880ae126ba9402b360d2531666246389a8403a05a511e0beaad0f01a160d41633d74f976c73349af5) (by decide +kernel))).closed
 
 private def sM304 := fromBits 159 0x410200000000000000000 0x7fffffffffffffff7e04103fbeffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M304 : Cover 159 0x410200000000000000000 0x7fffffffffffffff7e04103fbeffffffffffffff :=
   (forkList (bits 0 1) (advised sM304 1 2 (nat_lit 0x7c8abc208135efb17c821190132187b57792165b94bd1bc4011baa21896692b9700c53da0259540570950de7e83c40cda11ad1afa5c554ef92ada6330479aac45c46dd67d2377c9663e88ce552200a47836f4235b50094546005f04f327725aae8e1fd00bcc89a1691e796a8d10714375385fb56bf25e1881a803a0274093f9210c06d01933e4a) (by decide +kernel)) (advised sM304 1 3 (nat_lit 0xacfe97c99002b01dd795520d8c9c4a3dfbaf46cb4b5ade1e0e4e28ee4519bd8c501def477cd3cb0f0512ab34486959ae5f76c2cb6c29f4f5403fe42f08a1ffb185b38028cf07e5d410188f205028d38c22e1c78e717c2aec7b56d2a207a3f2cc6307d0440f5e244bc19cc3ff020c78d197b141911b216d759ae1a78ce6c9df1a) (by decide +kernel))).closed
 
 private def sM305 := fromBits 159 0x410100000000000000000 0x7ffffffffffffffefc04101fefbfffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M305 : Cover 159 0x410100000000000000000 0x7ffffffffffffffefc04101fefbfffffffffffff :=
   (advised sM305 0 1 (nat_lit 0x40a3dc1e2144d5c3c1f41e251549a273ff22799989b0bbad2f631969a9adb79c33) (by decide +kernel)).closed
 
 private def sM306 := fromBits 159 0x410080000000000000000 0x7ffffffffffffffdf804100ffbefffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M306 : Cover 159 0x410080000000000000000 0x7ffffffffffffffdf804100ffbefffffffffffff :=
   (advised sM306 0 1 (nat_lit 0x4615040d42e9196019e723b6b453a23858239a785e2c25297786731e5fa9f3184b20c38a5477b388249e99d8fc) (by decide +kernel)).closed
 
 private def sM327 := fromBits 158 0x40c000000000000000000 0x3ffffffffffffffff9fc0debffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM327_2 : At sM327 1 2 :=
   advised sM327 1 2 (nat_lit 0x5260298231e801b598b382680c3f751003c56f51b50049656205c35e33514f41b725580eed973f2307ae3bf54a739000002c2849d475022ee4b2ef44e7f99b0e025835ced9e9555565c9e4a8484413c6aef603e80165507d93e74862aac0146d8ca3d642e166180c174a680afc061826558c156c6d9d0014207db290dc93149a6b0ef0c2f33f2010801285231b9060d4f129075c4e80057573021cee20e8530002e1aec3ee703c91d6c86351a304b7a5f035445e1a3eb0f12aa21725e15b2031c504e3616a1fbe80d038a1ec0ead20096004464d8657bc083d53c3b887ef3017d1f162dc00fdb6a41f02e7401290ea817c3a98ca79dccd02f0ec435c66d483e6d2e102f152bf4792e0480a47ab88a2c7988c1941fb3650865fcf7810c1337e59041a3f27401d4f85f20fc0e88ef5ee0d0332000873a85164f341306d8d80d1c0f0a3c4065) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM327_6 : At sM327 2 6 :=
   advised sM327 2 6 (nat_lit 0xe350a3f05151ac6ce939080405d18702426388d84ecabeee4cb1b047f0e87cf37411700348f7088250a88787a34e895320f296645575bc26fc7ea32a006052819fa210c60827043e81c4834db3839a9c21c0798819219c0180887ee561a2982fb01ac8e95e7d9010721c0f821b5eb063d95cb878a6d33c670e782510702508e0ce6640528007d6ac2c26b318fcb19b9dac9ba36f814cff8ba8d2bfd10c921c01063081e2c64ab5216f6ff69b90e69) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bM327_15 : At sM327 3 15 :=
   advised sM327 3 15 (nat_lit 0x84ff5784e3c0e0a065cc901edca4431163fe93ec10d245499f07e29cdf8918fde340e288cc87e6a0fc2d2840205974b6b6419e8c6e9dafc26cd5db4cbe1ef15751a199e4ad0c39032fe40a38f9bca9d442e1f3f00ad6ee234305037b0cc3232c73d2dd622f6085c09135904241ab6f0226b01845811e812bd0c4accecf623fc48a92830240c400015189248100a03ae35abc66002b1a9b8c0003cac1f58a600c44cf6ff6c38c98f54a7b45d0d4cb07166a10fa42130032320147e17be72c7df669f00803a98099013b689a11a334b31b20fbe8b71168536aca02206647c1a23b494d2a45676d261b6030668f88225a08280874da6aa6c78066aeb9a0e1e1fa4bc9717f6efc2176436b91991975b0cbd87a34e0bcda102200c9e6b1b72f840e506535d4f6b023406a7e033a97d61fe44bd5e6c6befc9d159dbd7601b5e62d1c2e074c4a3343f441201604482005639221df1febe571978c2d2da97964311e3615241ec24eb5f7699e0f8ea8a449ea988e30b20900b186881aea2eabc48e8b35027c1c62f87ace7d2802c8462ff6812d43826a9a70815097fb01f22fd0a0153200e72b08022e3827dc408ed280660200ec0904283cb89a2b289ba42a54cef6d92718a643c5e018c430a17bb7800047fd2f74fe3de324659bbf509a4a121908181e2f8168e52bfd3f51010a7802d7b1e82e34c6890fc085b3c2c74ae4025dfdb86ac297927a097815a82bef9a103916003c578ebcccf111284a8818d89c79d72e4e1b115d0c02a4d1817f1970a5025238f05fdf06f1b02208de919be81e10d02ecc639937d37980e4488d51c02596e66181c915d3fa56c8b9981b65c0e6d1d49ad4db80006fea42297aa0bf0d534c84f798a6fc61c6570c4bcd0b4aa63663b689f442905965c00dc52e81b0d8314053526ad7075bd67716505602acb7393c991355429e5eb22f0c35d4afe4096060353b99743e8e278ab01ee) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M327 : Cover 158 0x40c000000000000000000 0x3ffffffffffffffff9fc0debffffffffffffffff :=
   (forkList (bits 0 1) bM327_2 (forkList (bits 1 3) bM327_6 (forkList (bits 2 7) (advised sM327 3 14 (nat_lit 0x2afe3188ca31877bd323fd8874464a2061406163f308f410922bb19d0fd99650c50d43901a347354b712b61446001112a69d04686d9ea5fc6173535363caae11c088997ef852bd024f0bae2c1d4e5841e61298654646e77e885c939a0284ca8e22eb9094aba7ad508b6a457d48f6a40b07e36e9807146220d862e65d660e755b5cee49405830a300445598ed6c30f) (by decide +kernel)) bM327_15))).closed
 
 private def sM330 := fromBits 158 0x408020000000000000000 0x3ffffffffffffff7f0040803ff7effffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M330 : Cover 158 0x408020000000000000000 0x3ffffffffffffff7f0040803ff7effffffffffff :=
   (advised sM330 0 1 (nat_lit 0xace03132e50b6633059f692aef3c74c95d3c8285ce3a068f1ac66a3ce884ac21b1b59c3b0ca9584901b1f1fb3e6b21901ba99e1f7da481649e2c003d042471d734bb7bc3c0d5a730a24dab5c6a7df0a0a9e6caac024f922791a987457be574634d05eaa5e46ee942ba70d573f5b68716cd0ec3cc74c1dbce) (by decide +kernel)).closed
 
 private def sM331 := fromBits 158 0x408010000000000000000 0x3fffffffffffffefe0040801ffdfbfffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M331 : Cover 158 0x408010000000000000000 0x3fffffffffffffefe0040801ffdfbfffffffffff :=
   (advised sM331 0 1 (nat_lit 0x5e1617afdeb804577a700fc2114b3a3c9a78a30f822fa099063ec1474d7adae2801d5c93fb6baa672e0e12a09e41ebca71bf29072e824988b523ca7) (by decide +kernel)).closed
 
 private def sM332 := fromBits 158 0x408008000000000000000 0x3fffffffffffffdfc0040800fff7efffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M332 : Cover 158 0x408008000000000000000 0x3fffffffffffffdfc0040800fff7efffffffffff :=
   (advised sM332 0 1 (nat_lit 0xfefba761427d156c) (by decide +kernel)).closed
 
 private def sM333 := fromBits 158 0x408004000000000000000 0x3fffffffffffffbf800408007ffdfbffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M333 : Cover 158 0x408004000000000000000 0x3fffffffffffffbf800408007ffdfbffffffffff :=
   (advised sM333 0 1 (nat_lit 0x1d031c3aa65ea7e2fe4f33ac3931c9c6173637dc8a6a8c789) (by decide +kernel)).closed
 
 private def sM342 := fromBits 158 0x40a000000000000000000 0x3ffffffffffffffff5f40b6effffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M342 : Cover 158 0x40a000000000000000000 0x3ffffffffffffffff5f40b6effffffffffffffff :=
   (forkList (bits 0 1) (forkList (bits 1 2) (advised sM342 2 4 (nat_lit 0x2ed2498065070cfb597b2c75440a3029525b2a415733236d0148441979608629987cf28fd40b5f728006010130b3334ab3002a8352021ce04b8c645201911363d01cf138158befa5b50066c1be0c63f898e) (by decide +kernel)) (advised sM342 2 5 (nat_lit 0x23940860423886484404761242520003cd19a1c25843c4b96b687e2c04238c66874035308804368a885798a876e0ef1f38d5aa9d86270dc6a3c086990a54177de819767de48e116516b7ec13f1b20c2c19876307c7c8638a8b9430e4d254fe598cc845473d2918f5abe5e9000780bf478d003a00454d98dfa9a19bee155642cd0dba) (by decide +kernel))) (forkList (bits 1 3) (advised sM342 2 6 (nat_lit 0x4579b7070f06a331b0f78fb783963119289709888506a514ac9f6ceea83465713574e14e1f310ac6311e2b35fd51cd2011703828d66932b6788a7fbd69c0c946a0b5adf0ac9852aae5054d6f6bf3bf1f000c2f18639a814e40b67287e5183af75ab912e8c0fd25bfc27ee2d22797411693cdb01f84bdac323550a53815fd801c48593fde83402e59c42d7405801e7191f5e3140afc7e17d11ac0079a0c66c71130dcc09fe1796389d2876c01) (by decide +kernel)) (forkList (bits 2 7) (advised sM342 3 14 (nat_lit 0x7ccf3459f20203a1e8374e004603a6ff105fe6849383201ce6188d3f9f1208d06a372054a1cde4b1ce2668537da1f2d8d605dc9cc5a1e3398d194c3203398421708423d088d066f02f8308ef481192340bb7804a2494511ee67cafdd4238fce489b698e44a09515) (by decide +kernel)) (forkList (bits 3 15) (advised sM342 4 30 (nat_lit 0x1d866cec8c00c7e420d0232b31003a5bda7182d008019ec4a7bf7709c9c3780c19a36e45de7f04bb6727c959902162f6286aab3361e8dee9d0c404185ce014ad261bb61af50120c0d0224e54a166b4c17f886c7c61f5d4c7bd16205841b6df63e80656a4b394066867d86850c8493f6bcd3dc326f0c613b748c9436a465e20c2080f45a95) (by decide +kernel)) (advised sM342 4 31 (nat_lit 0x1618aa4de09d5f9a98024a27e0096421f752bdf09b4d7c7abb3031389ef7a3419994247bc0f708081dcca061703640a3f879b684f9fb6806762b47ac46f3999660a6b85fb2bfe6c462b3f02828ed8da5) (by decide +kernel)))))).closed
 
 private def sM347 := fromBits 158 0x409000000000000000000 0x3fffffffffffffffede409cfbfffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M347 : Cover 158 0x409000000000000000000 0x3fffffffffffffffede409cfbfffffffffffffff :=
   (forkList (bits 0 1) (advised sM347 1 2 (nat_lit 0x46bc87343a6c7aec4be0717039f00b621193c2ac3c2b78863a735cb1a37bd03c60de5fb0abd62a0c8697c02db43fd31a8148bb23ca27a27e0b1b9794269dd49b0ca8866188c5aced6630fd9fdf94cac2a6014794282000b09e3) (by decide +kernel)) (forkList (bits 1 3) (advised sM347 2 6 (nat_lit 0x3b86300da41742ae6f1ea8704d6299b9a598e34bd10c31cccad65ce15e09795ec8be2139398bc5045b2c6312cb1ab75d47f706e2e523f33f51daf5d235826900f4cfb45867b36977e64cc00f82a32c5cf3f7c0d8b4000d400f29e6fdbe10d0b05027c1b78579343fb1bb678232d4b957a556024fcba257a4060f9490b68e0a27b108acd3d5) (by decide +kernel)) (advised sM347 2 7 (nat_lit 0x20c550989602ac64e1a21045ea8a0b66110292a2893790e3f1b00c43f02fc09a3cf20a04440b651eaa77a7041e2e32a54c09860965c761af56fd39b900de2d7a3132fc82a5aed8413bce800cdb398e3161e15d6e2c7031e4c1a3c69ae5b35be027fec59e8c180fbdd137b0f9dcc94d8abea562d5bc3a8338961002c65c7e40bc7aec1bda1a5a737810b8abac93a005d87700220b02dcf76ab0065273d152fc25bc0ece565d184) (by decide +kernel)))).closed
 
 private def sM354 := fromBits 158 0x408800000000000000000 0x3fffffffffffffffddc408e7efffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M354 : Cover 158 0x408800000000000000000 0x3fffffffffffffffddc408e7efffffffffffffff :=
   (forkList (bits 0 1) (advised sM354 1 2 (nat_lit 0x5cc582b7962bdfa227531a0615e8200fd2c1c74810056bccf6caa8de85db0090e89f80c5146c5088ec76da114c443180c4d7d879bcb52c5d419d76cdd733887052ccc268521866fbc058f2e6df7bfb91640819b77398f0a885461057dd8eb4b210350ab4c030543644457cc18ceff6381b883fed83c4004a417adac64af1b8c49aad1ae6e3f912b) (by decide +kernel)) (forkList (bits 1 3) (advised sM354 2 6 (nat_lit 0x16e844f078e4d744ab9406c0408086841b8a770419e97278c260f1878280c028c1091802c407f4310dc88123d4c532af688dc511577) (by decide +kernel)) (forkList (bits 2 7) (advised sM354 3 14 (nat_lit 0x1605f5076a91891ebc9e03b60808d0733f98a6fd2a6fc402390f8bd19d60261ee1499865d11fce660c3452140bd7fc78d12637c8be064dc09720c661dff51a0350e5f28263b9e0405fa39c5f23266703b7f850b2f6b179fd2f1b0f) (by decide +kernel)) (forkList (bits 3 15) (advised sM354 4 30 (nat_lit 0x388038518d8c440c6214c9adc57a333c6df1d413bbc285ea7591542956e5aa105e373b37e4601421446c304966341edab7dbce8e1e40be428ad889cc173aab78efcd4ecfcc14844e5741ec427e602e13230fa8c09e8383028e11f461841ebb014f5d9a921691601584b65500b088d2f7ef62c59220616a838f248438df) (by decide +kernel)) (advised sM354 4 31 (nat_lit 0x44ec60516001c1a7e6ef7b7f0112e38c4d8aebca6cac00b2c04348009b82180d200dd3e8f0a3f82e06643971a18666c704c84c9f94fa6a9a02f883ca1456572c001489c2dfa071ec57f6ec780a40114e60f79) (by decide +kernel)))))).closed
 
 private def sM357 := fromBits 158 0x408400000000000000000 0x3fffffffffffffffbd84086dfbffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M357 : Cover 158 0x408400000000000000000 0x3fffffffffffffffbd84086dfbffffffffffffff :=
   (advised sM357 0 1 (nat_lit 0x8b57191280a2edc27dd29e93363ab002b376eba749792bf3bd59fc1b7f51879707203f700d5d17a6d839042285af4454af87077a0ef8215fb3b51a8310683ec0c6f7d1bc8d9308e2eb11be10f5efa35ec1492c4282379fa326e915e0083dd5f761b89ed49701499734a08f8df0800c073d73c2a6c2cdf0c6f27c778600030307808a32a2d40c295523d36bc3aae31161437254638dc8309c2c9cda6015fcf9f08420a00e651069383426160cfaa2afa247e6a) (by decide +kernel)).closed
 
 private def sM359 := fromBits 158 0x408200000000000000000 0x3fffffffffffffff7d04082f7effffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M359 : Cover 158 0x408200000000000000000 0x3fffffffffffffff7d04082f7effffffffffffff :=
   (advised sM359 0 1 (nat_lit 0x269fdced3b5c22ad0fd9ca9afc001892218300100b36ca1f859cac03aa1cdf340defa53c5521012dab045e5ada9bc108a11d55a3c886055f95276641aa70a5030f0045840d56ecb5937287450d7f4c87e8293a438345c24a0f2a6a56aca47c28ef21c8c89f177721d6bcd360bfd58204f0312c0421865224e1cb3b7978f1b65b65c0c33b78e7078207e04772d399944aa8e99b1d25a5a225d) (by decide +kernel)).closed
 
 private def sM362 := fromBits 158 0x408080000000000000000 0x3ffffffffffffffdfc04080ff7efffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M362 : Cover 158 0x408080000000000000000 0x3ffffffffffffffdfc04080ff7efffffffffffff :=
   (advised sM362 0 1 (nat_lit 0x1d2557048cc200889785e6c2a0164f4203058c3389e4230ce36322c0a8af8e6480c225b69b9b60a30c38412fea004618514242cad4e8646a52ec1d491c06ed60c3fe50052f1b787f4bf671c5d340c0286863534a66376718db487c1804394c5984006889f31eb8272a48c188fd7ea306e1ba73143a9ac0d71e5c58daa8c78feb05eae33c5fb9) (by decide +kernel)).closed
 
 private def sM365 := fromBits 158 0x408040000000000000000 0x3ffffffffffffffbf8040807fdfbffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M365 : Cover 158 0x408040000000000000000 0x3ffffffffffffffbf8040807fdfbffffffffffff :=
   (advised sM365 0 1 (nat_lit 0x56f4e8ab354970a9a046031bc0cf67361eb5b61f2acaf3818c4cf884fe1723f09ee6783d90ca070bd57d45134d7a8449a87027accce317be60cf7fe1dff2221d30db1aaf0d80e330152cdb3c6b9e4e74933b7e350db02e816eeaf8e74add4253b4611211de88741a0c8159a1dc68983f22819f2c378c1a8435f09fcc2f3fda2289b62b0e85ac588394b307a0f9c5ee0) (by decide +kernel)).closed
 
 private def sM376 := fromBits 157 0x406000000000000000000 0x1ffffffffffffffff3fc06faffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M376 : Cover 157 0x406000000000000000000 0x1ffffffffffffffff3fc06faffffffffffffffff :=
   (forkList (bits 0 1) (forkList (bits 1 2) (advised sM376 2 4 (nat_lit 0x39801383244673f9ffe3dbc19300106a5de121114639714870c11f81c43da80932465faee10d807c1e764a917e1cfbcc38c1cca51a0080d767808d2f0610ae60c1db81b6133ee489e67783a) (by decide +kernel)) (advised sM376 2 5 (nat_lit 0x2c8079295e474801ca6821803e2e63e2e5b49f8ea2933c0a01860b32ad101ed3ec0677fd8de602591bdcd13286288a84003038834c2e0d53a2e702835624c824f6f6ef9d6ad558a1c8d9ca88ff977e489957b4fbc2803187fa9d87b7cd1ae74080135c7878641eee667f8c1a2fcd801846b30a211429863524a6cff0fa00cc85d382f4a3da46c3bb48312838d3f4edc9600ef08b2ee4b68d5e186f7d91990304111602c5ce) (by decide +kernel))) (forkList (bits 1 3) (advised sM376 2 6 (nat_lit 0x12ba684447eff8df8d0fa9c3d6426103845d393a753816ecddfc009900cabf4578ac743b80100764d6ae9000860288d284fae0dc9004e7644d725c0c69e3b68fa5abb405e18b11b5066bd870b93056b86b34645e383c2f11b531c1d3d5d40fc1058eccf2c50b01a14029927249389) (by decide +kernel)) (forkList (bits 2 7) (forkList (bits 3 14) (advised sM376 4 28 (nat_lit 0x20c715bfb7853f0fd1417354ea8320187a060b790011efb01dfbdc700983c181b870731a1a04c019ab79a10c46109f186) (by decide +kernel)) (forkList (bits 4 29) (advised sM376 5 58 (nat_lit 0xa98050826aa0ddf99c36245c9645f29c8b96d0c94adf41c93169eba59d0423dbf128d903d88a02f116a6b243819cd3c2a838ab398cb90d7fc02144e00ae9ad01025964724f360edc1baf8c456858346c072645d40949842a0c5e2b8c252dc74) (by decide +kernel)) (advised sM376 5 59 (nat_lit 0x226cc37ce01ac8b7f7edf3fc17a5a934338c203f2bbf13424201a98d1e61673be404598c33cbf1c267c123f77055fc3610626496b335f4335f420f6459f6758679b000ae39bc80b28594360adb852b22cb2bed7578bf800e231e1b6b097168) (by decide +kernel)))) (forkList (bits 3 15) (advised sM376 4 30 (nat_lit 0x263a01e168cc8d1d0db2f840c8359acf8c148c603f40fcf57cb26351a73d5a4c1ccd6a0021e7e12388b6894b78f7671f344611a425193f8374bc872820047b8500b65d0e404960ada152623c6b482cc960081bc0ea4bc18a434100d4c1eab28160) (by decide +kernel)) (advised sM376 4 31 (nat_lit 0x43a0618d1fab75fcc00660021306461964c6e0049baba88c45d9b40f07bf57835deddfa92e159faaaf70275556f09a45d9520231781b5ad75262d86eaaf22caa038ea6637406f8534335d33cd3b82ad998e9038d4ee6605e139cac618c3fcb50f335a67ab5ffbe45831070608815799b7f960478578102a2a0f421434a5b984b4001233545232314d30de97) (by decide +kernel)))))).closed
 
 private def sM377 := fromBits 157 0x404010000000000000000 0x1fffffffffffffeff0040401ffbfbfffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M377 : Cover 157 0x404010000000000000000 0x1fffffffffffffeff0040401ffbfbfffffffffff :=
   (advised sM377 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM378 := fromBits 157 0x404008000000000000000 0x1fffffffffffffdfe0040400ffefefffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M378 : Cover 157 0x404008000000000000000 0x1fffffffffffffdfe0040400ffefefffffffffff :=
   (advised sM378 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM379 := fromBits 157 0x404004000000000000000 0x1fffffffffffffbfc00404007ffbfbffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M379 : Cover 157 0x404004000000000000000 0x1fffffffffffffbfc00404007ffbfbffffffffff :=
   (advised sM379 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM380 := fromBits 157 0x404002000000000000000 0x1fffffffffffff7f800404003ffefeffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M380 : Cover 157 0x404002000000000000000 0x1fffffffffffff7f800404003ffefeffffffffff :=
   (advised sM380 0 1 (nat_lit 0x1) (by decide +kernel)).closed
 
 private def sM389 := fromBits 157 0x405000000000000000000 0x1fffffffffffffffebf405bbbfffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M389 : Cover 157 0x405000000000000000000 0x1fffffffffffffffebf405bbbfffffffffffffff :=
   (forkList (bits 0 1) (forkList (bits 1 2) (advised sM389 2 4 (nat_lit 0x221214c09632ada849c606842440031d0a621518183730ff5f7e3cc01de16bb443a87ea640607) (by decide +kernel)) (forkList (bits 2 5) (advised sM389 3 10 (nat_lit 0x1c62d8285a06920f59540522cc7442b9d68840426069928ab49e62c5db78048972842407e23d660f401d6af55) (by decide +kernel)) (forkList (bits 3 11) (advised sM389 4 22 (nat_lit 0x102546c4888570228118ece1e68bc0e6a908f7833318c701a269ea2518654fb3e3437f78001e6f3031c3ff5e2462a77b5400a0b1b1986086173421e4ce8d76c0cb4460332fe827329) (by decide +kernel)) (advised sM389 4 23 (nat_lit 0x7c907041400d9811633d9141494cda7051e003054545679c0ba530472468415445f12b615a086189d3a2c02a9c492003f74f324e5628b1e1eb931991ad8843e1952b1489cd00b6623001d015dea293c63cc740186c6cc12f1c5651a6d00551430b64a0f809e2313116ae41fd) (by decide +kernel))))) (forkList (bits 1 3) (advised sM389 2 6 (nat_lit 0x22432c1e57a1f5a05b209a941400f04602bf554c538294c94020cc37338e52ba8fe10d303d55ed6d0284633b8539fe09928e974a455bfaf2fc07bcc9b88803d1118008cfe50aac7b8cd66863fa14b9ba5bfa873d841a3c5306e0246a38b0055180a98845a01c2bf98142003f01263ecc985ac8e2fce12300208f6348190cfc30640204ca896bfa5a909ff0040083135dc0fd2b20643d) (by decide +kernel)) (forkList (bits 2 7) (advised sM389 3 14 (nat_lit 0x4681e8f1772c09d5c1517181e099b092c160cd2ef327818971462bd088a19a1817606d4a28f14555443003918c32c01e94096cef660428a61580487f496b7945630c9800f5b8352682366ce01bd09abc364f8425afd1b2a6099dc320c140734f551734b03110cabefd9a478db668c99e8130d) (by decide +kernel)) (forkList (bits 3 15) (advised sM389 4 30 (nat_lit 0x4c6e1e500c71192fea6ae4cf0ca94bd4150e18a734095ea9c2ee82008ace99e31c1fc89fb459f0aac66b11177d212a015e055d695ac043c5295098b6357d89a5f1350e9b86e9fa300a39bd50408a6027181c88266f36faaa980047a071161b3041417) (by decide +kernel)) (advised sM389 4 31 (nat_lit 0xf82176e110901888afb0f4150bb006ec36ca5b0abc65dc67486040054a782d8abdbc0859470348fda0bfcff035b14d3010ccab23ca9cc73940048b9309205a05270c0393310805d70ec37f8a64686ab67e521a4285c80a21db1bb0111aae6f653d780ec183dcb0e190) (by decide +kernel)))))).closed
 
 private def sM392 := fromBits 157 0x404800000000000000000 0x1fffffffffffffffdbe404ebefffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M392 : Cover 157 0x404800000000000000000 0x1fffffffffffffffdbe404ebefffffffffffffff :=
   (advised sM392 0 1 (nat_lit 0x9469a20619822199c261f180c7c78cfeb1602e9cda707a19816a7a4d316ac2741d24073dc222b91235f9b18021d3f7504714f82803036d884c828cb4033652999f7150bdafb587b01f3104c0924f98a544d9013ba5b737850d464cdf61fa86e52d219a61b6b98c5118cf990b91d8d6e4c3fa20030cca95182ddeb2d8bfbbe9067c28e01b1bd8c20f370ecacc4ad1a81ec51a48f15df103f38715c1f5f39243c929136a16e) (by decide +kernel)).closed
 
 private def sM395 := fromBits 157 0x404400000000000000000 0x1fffffffffffffffbbc4047bfbffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M395 : Cover 157 0x404400000000000000000 0x1fffffffffffffffbbc4047bfbffffffffffffff :=
   (advised sM395 0 1 (nat_lit 0xe14cba0da80e8741bdf4e6d02c6a505d3c007efd980ae0c6980cedb1196b17c608869cc3023501f57b7be317095a757d570789fcf126411b6afad2b4c9c51261f75928fa6a0bf14ae15d069dd64215085251a1d901870035903c16a2c02122c7696eb15b6362334b93b00fff606b31817f9446d7e80c6de4c3a7e1294076db79874243c3400b8dd929d207574068a907fe0bd18f5767083ca8d587aaf1424a0020b4433533) (by decide +kernel)).closed
 
 private def sM398 := fromBits 157 0x404200000000000000000 0x1fffffffffffffff7b84043afeffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M398 : Cover 157 0x404200000000000000000 0x1fffffffffffffff7b84043afeffffffffffffff :=
   (forkList (bits 0 1) (advised sM398 1 2 (nat_lit 0x5d0ff3a65e50febb941b2b0a286eeaa2587afb62a142096be42271230fe4201a8530dbd3624854803c817900a35961d71a814e080845399880e9d108414048c66f032620331648d30241bab046b69511ae0b) (by decide +kernel)) (advised sM398 1 3 (nat_lit 0x1f0c9bc03993dde47c881b795628ea08bfe1bcb4b038dc1b8c42bab010b077b63a0c6c70b724441d05aaf5b2967ff4a5985103909837517f81c18e8357a4ae2ca0112440afdc38506d23ea08b8538f1d1c415fb7e0ac2e0c98908c57a685d59d75a56a1000b142602800918ee514287598813df3be03f11af8987558c4301237aeb9dc69391fc10566ac3133bffbe8d7d) (by decide +kernel))).closed
 
 private def sM399 := fromBits 157 0x404100000000000000000 0x1ffffffffffffffefb04041bbfbfffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M399 : Cover 157 0x404100000000000000000 0x1ffffffffffffffefb04041bbfbfffffffffffff :=
   (advised sM399 0 1 (nat_lit 0x17829c3c902b94a52429b6a1814effe412c5b90e6c81b34de9485044f52d90b6f095ffc157) (by decide +kernel)).closed
 
 private def sM400 := fromBits 157 0x404080000000000000000 0x1ffffffffffffffdfa04040befefffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M400 : Cover 157 0x404080000000000000000 0x1ffffffffffffffdfa04040befefffffffffffff :=
   (advised sM400 0 1 (nat_lit 0x2801facbd82dd9de208053a860baaea268fe2cab9efdf602bf78370acf690f4019eb9532851c048748330190d42afd3408f81803d9) (by decide +kernel)).closed
 
 private def sM401 := fromBits 157 0x404020000000000000000 0x1ffffffffffffff7f8040403fefeffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M401 : Cover 157 0x404020000000000000000 0x1ffffffffffffff7f8040403fefeffffffffffff :=
   (advised sM401 0 1 (nat_lit 0xb2f54f43f2570d49438ad2dc0c843c86cda) (by decide +kernel)).closed
 
 private def sM413 := fromBits 156 0x403000000000000000000 0xfffffffffffffffe7fc037ebfffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M413 : Cover 156 0x403000000000000000000 0xfffffffffffffffe7fc037ebfffffffffffffff :=
   (forkList (bits 0 1) (forkList (bits 1 2) (advised sM413 2 4 (nat_lit 0x3b4147241bd619b0b0a182f50cc06d7425c8ca830d6a3100c5f0662acb220c1126a4a895) (by decide +kernel)) (advised sM413 2 5 (nat_lit 0x5daae4f2796cee5487bb7c536320db2e2ab466213c9b9a9d8350c56ad3fa29e598dbcbc037ba666cd6f1493468ca946c5f0a28e0e187edded4a850f30c5aeef6762cde46fa9537215acfd8a48273871d8697397c014828814998132460b0f44ce10686080d01fbc4808911f053c689adb837b108b291356ba07009d8d9170c0119214259e2bcda093cc28305282b3585244ffd0600e0d0f3b8478d8f7a44297f6ce2dc18c8a341a0f5a9e2e4dc4572117b7ca19e03052f3379922e) (by decide +kernel))) (forkList (bits 1 3) (forkList (bits 2 6) (advised sM413 3 12 (nat_lit 0x13cec0109084340da396dfc00181452c9359fd1c204e016263eff905f34bb163d) (by decide +kernel)) (advised sM413 3 13 (nat_lit 0x23b240e013cec4787a45bc0dd4ec20eb5891abf8062695b1b450d01db2d05fe07e2759345c56a8008633785eab0160d7369b8e7386008d40a5d8b319109b2325acc42cf644ddf8d19167b939880eee63e59802fc0808e443ebeb89a6bc184e678d4a1902148c401a62b6b64cc2a5760b62402188008ed9b5479c7a35127417c10fd84781a41248f2ee9275) (by decide +kernel))) (forkList (bits 2 7) (advised sM413 3 14 (nat_lit 0xb13e30601dfbd76872e2b9bb80fb150bdfbedc06401260bd7a69fe2db50e0d26bfd8710ba7d1e39a78c7b300144db1bea6950238fa7b14dde0464ca56c0efd442f25a84a0b051c95e29b51a05d77916015e2ea04b030686b66a13d82c400a00224dfb5096fca7303a6041ffb67e696b0c3740aa189493f7efa64a0586837501842b412d81ec050c60c3f2181aa88c3f13e7850c2272b31c6c384a710b) (by decide +kernel)) (forkList (bits 3 15) (advised sM413 4 30 (nat_lit 0x4ce3260512c54bda17accb0510c5c177cbe4615635551c14e03c801c4d40bd7ec326d0c012e150188c4c63a732cd86c079e8b410691e319ce1f3140c2af46a252f55831c7f4bb63866040e8a22010c77fb18d28decdb0850462651eb0c8234c6dbb58cf459ecd1e82225f1) (by decide +kernel)) (forkList (bits 4 31) (advised sM413 5 62 (nat_lit 0x24b015297d05af193fead83917a79a5a0c8da88190f35390819b2f0fa630a013a41574b7c0685f1c2dff42d021c0e6a781e594fd3822416861e717bf0d9f00044832cff61c8c8843c34a1adabbc6a83ff4ed5914cc38c34e7e8bb3b7fb72507079630235a81ffb7c7e7ee8025865a35669e948920c35650069c) (by decide +kernel)) (advised sM413 5 63 (nat_lit 0x211052c4e15000a5832632feac3cd544c6ee51a5df3f29278380e11cf3fa5f1f059760c4efa87c86921820a2d1cfcd39ed396496a36d2004318f14a1fde7e2c3b509029c289eb9ab09f96f83bd8dbe312605c0fb609bf02f44386e4ca38cd2a6cf782c020d704d043cc7809e98bf8848650bc4808d17f630d4a2c654c347d09c12aa10252899627) (by decide +kernel))))))).closed
 
 private def sM414 := fromBits 156 0x402008000000000000000 0xfffffffffffffdff0040200ffdfefffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M414 : Cover 156 0x402008000000000000000 0xfffffffffffffdff0040200ffdfefffffffffff :=
   (advised sM414 0 1 (nat_lit 0x9fafc6cbdb201bee13c333a7bf2ca5381a1b29019534c45c96cacf2031ba9e8151e62c6a11c3cff815d072c51ded3a3f5f02a01632d82c2307b2ecbe760299dcb337a08b0a67e09acac7) (by decide +kernel)).closed
 
 private def sM415 := fromBits 156 0x402004000000000000000 0xfffffffffffffbfe00402007ff7fbffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M415 : Cover 156 0x402004000000000000000 0xfffffffffffffbfe00402007ff7fbffffffffff :=
   (advised sM415 0 1 (nat_lit 0x11583a6a158da7e06f7805086c38424035da2d1208b7323f234cc75b8b3e6f71b256406f4f83cf1a1fda7f37822d56e650de2361ee00a107) (by decide +kernel)).closed
 
 private def sM416 := fromBits 156 0x402002000000000000000 0xfffffffffffff7fc00402003ffdfeffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M416 : Cover 156 0x402002000000000000000 0xfffffffffffff7fc00402003ffdfeffffffffff :=
   (advised sM416 0 1 (nat_lit 0x2329fb9e3) (by decide +kernel)).closed
 
 private def sM417 := fromBits 156 0x402001000000000000000 0xffffffffffffeff800402001fff7fbfffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M417 : Cover 156 0x402001000000000000000 0xffffffffffffeff800402001fff7fbfffffffff :=
   (advised sM417 0 1 (nat_lit 0x17b84554779fcbf4463d150d77977692e2d3671981e616e3cc37) (by decide +kernel)).closed
 
 private def sM427 := fromBits 156 0x402800000000000000000 0xfffffffffffffffd7f402deefffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M427 : Cover 156 0x402800000000000000000 0xfffffffffffffffd7f402deefffffffffffffff :=
   (forkList (bits 0 1) (forkList (bits 1 2) (advised sM427 2 4 (nat_lit 0x9180b854dead8857896c96b09f138012ae3389145c19a6c65b66eda9cd2f6a393518a101356c64dc561219ffd314c6e6ec0dec7b3d3e9018ec92e0d6b4d9e3a07a25f60ab0e068846ea89060314de664f5641928e6ee50cdfb62fc62d072f90251f) (by decide +kernel)) (advised sM427 2 5 (nat_lit 0x1cd9b9b5deb8c58be022009f14c91d4831e6f1011607f571e5120519739fb0005411f3349d272576d8f630e62e33bab60bf722e420719df422aa08000695c9b24f1857fa6d158a56652000cc6d6f0409249fb97641e8f50abc10c828918c7fae61c11d6c758cecd15efa787c703ed61c6a50a68f92378532955270baa2d0507bcb55d07cdb0b72e13104634e252169e8828811770354b7be1f5a7c601f2ad6ef48c01a0ad3a20df4dea1ba5b218dede042c70) (by decide +kernel))) (forkList (bits 1 3) (advised sM427 2 6 (nat_lit 0x5a2a21408c8dcfd50e82ef86956bc9ec98141a0308d375c62a0a796157364136fb286698326189562252596e355a4ac80eda86dd13854648cab3660b6f012bda5a49f911880632a65f9554a37288f300fd8a4ce0f62caac5038e0cdff513066311090414c0c107) (by decide +kernel)) (forkList (bits 2 7) (advised sM427 3 14 (nat_lit 0x4df00009a88008e3ec8197211a3a5a0a0e70115de81780aa265a84e1f0b9e2c85f119110ef4b084c21e404388d2d1060ba71224fece080cba61f1ccc13bcf4639ea5889) (by decide +kernel)) (forkList (bits 3 15) (advised sM427 4 30 (nat_lit 0x27187b18be80dd867267e7cb83708d8c5cf0747360a54981856f34e3c380aa78d09510480740311ea291bd93a66d3af0e03e759c3d) (by decide +kernel)) (advised sM427 4 31 (nat_lit 0x15745e95d989ed3d3832a26182c20992669008390fcc801059ad0586065625e6b40c8466e008a981a56be0c91bb094b661031c054001b03cf219eab160776da17fd8034869acae0cc5c48c5c52f11e6ca5c02fdaa94f5a3008c8080e6639b81bc40c434c0059191291d83c01a81332c053a0c6360f7e958003c32527089ce739ae11a503428d917518c73c5bea2040c74ca00a9d4fcc827f35dcf26) (by decide +kernel)))))).closed
 
 private def sM431 := fromBits 156 0x402400000000000000000 0xfffffffffffffffb7e40276fbffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M431 : Cover 156 0x402400000000000000000 0xfffffffffffffffb7e40276fbffffffffffffff :=
   (forkList (bits 0 1) (advised sM431 1 2 (nat_lit 0xe07af201ae041ba7ae3f51f1dfa5b56424cd4ce206dcb1fc6c02bceb658282da223d4223e1e2bb0d3630fc7874c45219aab852044480318d5cb2c10cd99672003f5530465012ccc42ca623c0d9f9b020633010848b5f944bc80e04d89d39be8759a1f2f2981f424940fc931ccc04c09) (by decide +kernel)) (forkList (bits 1 3) (advised sM431 2 6 (nat_lit 0x77ba0c5a18e0ca652f7e84523f16bc6a850c7e3a2f3f631d400f47964eee5e0e461d35b35157480070f20646000bef080d59effcc642751bf0609bb2066e0c33f9b3093a21c6e725225f3bc1846e688ce1fb3c000530259f6deba298680c3) (by decide +kernel)) (advised sM431 2 7 (nat_lit 0x1001b436e942fe10c692b891ee7d16ccb66f0b07ec2fa4c26400c199f478f32f041fb941e413af6a6bf7a715d3210c51e9eefd1a0c2985e029cc341644118eb18123f0ed10741e2a2872fc023210d3b017b8cd9c78d9a78c19b1051f300905d48f7e935e7d266409b52024224a9ae278410ac84609b6eda19) (by decide +kernel)))).closed
 
 private def sM434 := fromBits 156 0x402200000000000000000 0xfffffffffffffff77c4023cfeffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M434 : Cover 156 0x402200000000000000000 0xfffffffffffffff77c4023cfeffffffffffffff :=
   (forkList (bits 0 1) (advised sM434 1 2 (nat_lit 0x293da5e024a9648cd4cc549339caa0f43887a030079faf7033521aa5b09dcaa5181d07cefe40eb13a3da0c1af84233a2a5433c864055) (by decide +kernel)) (advised sM434 1 3 (nat_lit 0x3888359d740cd006ec41310d339128c784093000c475049dff0249a84a9c7db52292c40c2892cd05557300cbd2894b8b4a8358c4859041897109b4862df40b910657209593232d5b2c1980332743456008661bcc9c05d0cbc12c1da01a4a3ee02c3400c53b5b86bd65002d2e48172ecca46bff4994c185a0d0421b203b6cf62c8907054140e0a1d09635404c8978bd10036a8053f882de2412) (by decide +kernel))).closed
 
 private def sM438 := fromBits 156 0x402100000000000000000 0xffffffffffffffef784021e7fbfffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M438 : Cover 156 0x402100000000000000000 0xffffffffffffffef784021e7fbfffffffffffff :=
   (forkList (bits 0 1) (advised sM438 1 2 (nat_lit 0x562d3524391deb0a3bc038141a0ca6d1a8d7bfd7614d11ea5dd659bae1ed2c715c53d58febb8983c3a107fc7d2f27018a5021a0ca9070aa435b167d02f52138f12) (by decide +kernel)) (forkList (bits 1 3) (advised sM438 2 6 (nat_lit 0xf85a063049f9b3642d65477be81c34fa725a2e94075d07b21019a32d6834a5bb74d857d609b5e7dd0e40d6803c22fdda0ee14cf8da86ef98545783d055867466f7ddae9bb5b5ea88d82370801e090827ac349eb9981e21860bfcf00ed2548b18cd4c9100422a212206136660589aaf28e7c080de088ab69826da0c0cc10cc407920318d99c419f613c08471d19434ed8ed802) (by decide +kernel)) (advised sM438 2 7 (nat_lit 0x13d165818aaa31f592910869865c6a6f5e23be1e34b6844b373ef082359ab16028f20c697840967c46403722f16605441f455e2d80ba1832830c71022e670767ab4118548191e0b3fdc00320e4b714e52414a0bce2f03f569e6d0229b1a270805078e40035ac6c13e5aa0ae3ab65662b672868) (by decide +kernel)))).closed
 
 private def sM441 := fromBits 156 0x402080000000000000000 0xffffffffffffffdf704020edfefffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M441 : Cover 156 0x402080000000000000000 0xffffffffffffffdf704020edfefffffffffffff :=
   (forkList (bits 0 1) (advised sM441 1 2 (nat_lit 0x9fa782a800762de14355034a0135d95dccf8f64116ef30888152882a04b7e4812c84b7e3e233e4689696fc67376174cbdba5001920f10816bb28636ff5ebe7c1ae996367f7b4c4666a48a263312479f2806855f2084cd784c50941bef0cc1c8713a5b481e) (by decide +kernel)) (advised sM441 1 3 (nat_lit 0x1d6e51e6ebbc1fc3ee25c46c27c746434146a02433b3c35ed4f23854262a50ea61ed737aa417002a188f290201ebab27c56cf2de6aab1273bfb3698d60a0e78162d72159050d935261342038322fa808818f95) (by decide +kernel))).closed
 
 private def sM443 := fromBits 156 0x402040000000000000000 0xffffffffffffffbf6040206f7fbffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M443 : Cover 156 0x402040000000000000000 0xffffffffffffffbf6040206f7fbffffffffffff :=
   (advised sM443 0 1 (nat_lit 0xe51645bd5f160e3da1403e772a7d28d8da611223ca586a9e4073161db9bf0c79b9dd274252f5e5265d2b4b84bb27aa39e5df50c4e05b9bc84ee0ac6dfa2a39802ccea21ef2d478001296ccc392849906d12f3d80b9effc4ad43c20bc0675dc680aec9604249ab6c8f6b01a1794c3c50a03b0f97b0c897ae90248ffcf8c00c19eb61ec8d) (by decide +kernel)).closed
 
 private def sM444 := fromBits 156 0x402020000000000000000 0xffffffffffffff7f4040202fdfeffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def M444 : Cover 156 0x402020000000000000000 0xffffffffffffff7f4040202fdfeffffffffffff :=
   (advised sM444 0 1 (nat_lit 0x5493ec264da9a5547b5184d8946cfd471946c205af21e92063ed41182a348470a5e3b388f28e3062d248c6132f62a9) (by decide +kernel)).closed
 
 private def sG72 := fromBits 160 0x2000000000000000000 0xffffffffffffffffffc003ffffffffffffffffff
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bG72_4 : At sG72 2 4 :=
   advised sG72 2 4 (nat_lit 0x14ae999865767b9184c28d87e4344d728100e001800bd09001b4409781303293e065481e74e829bf536989db498d2e718ed021deb4c76e5a14b40b8a7a3dd6b40142181dc30c89627d2538a17265182f250e9b1180a8765c591a7148c286cde3636e4c61c02e3cfa7221b22008a9a34c194619702c19ec7ea63337fb9b725a44d4ba0fa102f80c787b8ce61f92aa0b853930626cbbb8c03e483e532047dc3aa10b079d3a2046e2487c56ed52d16cd86938096d6046987f754504a06411aa84) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bG72_5 : At sG72 2 5 :=
   advised sG72 2 5 (nat_lit 0x1000900677020a308979ab87e91d0c83392951a66805558fdbf808842df1869777ced1c124cf0423d1e22b03e000386848cb5fd88a326e988b5ca6dc430d4039da2032cf0b42baf4c13bb72fd3f819f8022603c201e2660c5288928d4a7e2dcb8499716aae52227eb5aa630004def200c6d4a75bde38532c380c204c653a707efbcc9ebcdcf3a4fec700001a7e4887849d4e24fa58c6406dc3d494a994c84c448690248c8360704c3455d55da0d1e626f49c3e000d9bef123d2111043c1c4fb64e3aaf4057f27a42f3a7626ebf13de800107f721323c369e0e7f321727b3de7c0e9d4135dc42f0018060966cc8b1079c1020806a9bf78388906d697e01d8ae4c3dbdf7a9a53c0652009b720a19aea8f47e4c2a183ced8c8292818c6642267b4fe84ffbaa90b2b20ab359f00b9f020276b4087c8471ba7d063807b74c403140580001e47ca629c4e508112a0fc4000949253b012250e8a83c13001406b081009a48d6300a80a9a8c98acd32228e106c70a982613205236411a4baccf9f112465140641bba6963b322136465101c4ccafb75237eb6d3fbd338c45e1ca511bdced6c100e104000cf096bae7fae3c9050b374019d14de4bb8f6a36ee7c6709d718a01ab2d9bad60bb1f63c19c4b5a7542a41f40938e0402a0fd000108faabf25c579051cc1091285120971e1b0dbfc208dfc5a78b4db903c0ca5dd4643f4d959f54b0d5e6e349be3c9f55d49ecb11a70c99ac6bcc504172280e65e33b3082d1499582f61ee703829a9f986930b3f80cb0c336403c2e06151e499c8da71859444131fbe) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bG72_13 : At sG72 3 13 :=
   advised sG72 3 13 (nat_lit 0xbfd0b62fb81d8f2b2640690c10956aaa1f72443ad741430b8fcc04ab70ce1f96e3503a29426ef78007b73000cc931c540d79b09df9ebc9f97022b698848104fb5864eff0e01f1cb007b6a0d44a25783dfa3b406e53532936f4393b2f40a552c8a0017817510a64ecf8d7b1262c9d06427c201acde294c5218676d23041469a0000839416b2a872bfc8e1540443c14f4ba39c986e18f120510d74e7bb607137108dfafc8c8c88288fdf12ddc8d0f10855960ca9c038801e827b559d8a12309e9b2b0e930c5806c6607c6d79a39cd58e92f381b1ad0c40c98127c20d58a52246189f94c5642c604cbe0a6af49852b4985a3ea049354755c34066fb18dc012f6137a2b28a22fb0b88856fb1aa7785fb1511d1c4c38698800f8461d85383fceff16f875cbee6dad9c64d4ab6c68d34730ebb689ed53e24209daa13a9185018cd10d54e1c65b75e99e646d4e38ac4219d44814b00f7939480731e0e1bc10d134b23bd3f69880154abefec6a31854cb9bf34655e6003c156f872162691b45439845dbbe4701e458bda4d2f082ee4886c4fcc152ce0e6a1e98698ca016408187662140bd111442d6316495fe2fc79c119408c70d6db6065536b584018c9bd1ae55104bf8a238c20aabeb46dffc01bb9d185a32942a6a07e0fe41636d9081f5c5f3e2d5620b8e03c6c01508d8129bbd261362005bb798c187cf30709815aaaa6987acb5081cc47be310daf09c62d680f1709ab710a5fdf64cd13714b41618c4f523b35428046549d2258ca1745fd46834719440d45da092500ffc507062c1ac9711b994e3012c980f62a077e45db00c0ea85b94f6901207ea1fbac36882093aaa2d3318c42baaf054443c3afb19a382629fcc58572c310622060cf62503a13937274d2f0c3e16f602fff7c7c072e3202185415019fb9af3d46fa7fb71c35858b61601d2c7bc05904bbde411a55cb0c07369a57b030e0d9256da96161126de) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bG72_14 : At sG72 3 14 :=
   advised sG72 3 14 (nat_lit 0xbd6c837a6da747f41f86c4fce77fcb742e31d9a71f66edb98f823e8a16fd051242c424d21c934d50615bead2204ec4a17940ee4b834eb2608397d8c076ab544606e1ac5cda654f09f3ce68d7b63aa212afda6f009d4a42c2146f3514eb97ed8157091544088bd1b143660ea69e780281b00081cca1d4739c8081580726d2f1fd1067210a1e5b52085f19254f0ec8829bf0c1906a5749ca6e1a033f1e2456bfd1a6070725a8018008db40e3ccf4e162ccef77cc25103f506af35a87e588824ef6ea40e4d8a3613f032c4032e48c792b8ae5cf2d0623250d21a068d362d13ba32c18166b32818aad9ea9bd2a41192856ad800864025f2ad1dfe058944c202d76cca042db869a37cba7cc9df69209fa2c8218f8409100f09e3e0f41ca071bdfc1c024d33363731a116807fe80c2a103c216356f25a84af60577128f9ced6cba4234803655c493c687c51a89fc004464742382c1c0b89cddc44e0363c2c0f7254199c07f54829d71b9d8b73fcaddd7bb6ca2921b90a46c4662f0c065e8014c58fbea3ea3bc76c4ed09ce55674e6227441ae198666ff720bacf272bcfc76d3d9ba7e79b341310dec870332b51bb77024b6004789483180b2a2c85d8414cf7ce857316dc89b1936fcbb2ea903a8e469544b7f95ab48a717ead5a601f2be35c9221afc00a35653fe7d2939e998c7c34d1c900f5f683a1aab26f37) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bG72_60 : At sG72 5 60 :=
   advised sG72 5 60 (nat_lit 0x1c65eb6d1b1a924dac428aa265a0e96be546d074c5c2c6c5f43fe04e1f8a1020348f3b8d35b36a703031528b9192241a640011044496c4120c2490c4903839f8e42e17182e0442c5e15d86cd17587072cc50f383a2b96457eedcd16889e37952b537f0821e67a02661aa6d28f710019ec32e4882a86886bb96a743c9ab440bdbb7015323c3fa33c1702a1eee322c368894a70fe24aef77e511863d0ccf6a7e8c3e7feb13e06469f01109a200f50d2b036ea8ac40cef8b30862fe20d4ba48897f8ccf0705de2f2f13d10ca400e58cd2f46460161ac15b37a3522e48a1703f4000da606657c538a7be94afacbe61a8e43294ca0ff51129) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bG72_61 : At sG72 5 61 :=
   advised sG72 5 61 (nat_lit 0x1577f06a5c0822ea8c01851b12da62a9ed88205c3c1e1c489bbf8f1e8973eb64bb204111e918506c68bfc9b0b1284747b4a00ea98132aadb0ff29b23ff4748771a91e46dd3b0c3a2e42c0156426dbfa0db24945c5e79c0140c3ee4d955f030c001a8a83c871600d38e72b3a8b4661e4a1976f63ae5babb8e37a3b0f400961f9aec59efc5089e630009bb455c905dcc88439218366aa4959280e4c6258c0c865699b302208468b5f43086018f223ccf3699f05e69deb350e0e0e1c4800d0e70970f86f388b10406c7ae8c258a4253e52c968e06116ec5c8038a0f08b2c06df9c605ce0a3c142adbf7b8e2f727e29e1c523cc5d092cbd9500214187ea4050046e8ae508336f07656e7680327ffae7be57ec9f3db804512d7cb0879f834a368e8ead144d848f7ea428fb10184c1ed625c076948501d57c0285a0e0ec14de529ca2650433d187927adbe0dbc245082e17e4aee3c241a9bc620430a129f0d2e4d8399f4c11f79b86e71421268de8a578b5ccd887eff2e0000f96e7d36caa43f459a103b1300c06757dd7b5518fcc1957283a5d10b5f3b15080d400e2a9c53afda02603d4269cf0866712ab0679adc35b8421d068be08a3a4b5d01402e6200481fe247ad013a0af12d0805bea88edb5ef53e7c7962c4d200c5e95619f080132e5ed37fffe1903ef5d913765902020a8de5db2aab358c9e58b8fccc58014cca27dccba9b26c8cb9301017df2f57bc23d50054c6593a70be5fb508c355d9a729381706409359c6b02e4c3ca2d90dcc069a11b5d278db85e8d423154996a4a6e978905c862bc2feb87e076400359d20e0f7e02fb3e6b4838b2c789c17008a270d8cf01edd9a0b40f455df883de7c26c848aba05b8cf0fda76fd982808f185539868c0cead9e6afd1a05282c15d61a7d0ce02600165069eec8e584bbb43469918448f05a7179f46e31c653afc5731c282d126ade6e7e02400c077541f9883c6d83d790446a2249e432da63d8d657095959c5f037439a82d030c0dc880c84796c5a8c46b942733c0c639a850904be6b490967a005be) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def bG72_31 : At sG72 4 31 :=
   advised sG72 4 31 (nat_lit 0x4403a60277eb791c5410d00c42109499548c3ee0675745f21ab1e53e3ebcb62caa3e89aca386948b2da421ca373aa616e56800064baa87a8a6f0ba59d868f56c33edb87eda6164780714951be364ec0cdfbc0802c0498ea213d9f67a39c07fb2c20d369f3be79e7a7a406c0f8fb24578dcea5ea449b11ff7c40d5c0ca28d24aee5ca2ac2b2c84a92c6ecd0f37ac4363078801f192e1361a518cef85c5970e240f2f48eb90605fe6120460b05c47f140d55168d676abc4cea05d2c295625f04c15f59e6ed80a1e93aa19f1ed84f5563fc0b4416100aaaeb4a7a9445ac5705e218216f9d00aa8c3f11ba8b754e7db6f1a20bc5093f85fd1fc4f755fdf84630826e4f79208d04ea12223792443ea49a98100fa318a11e54f53641521910ff1cf1f0ff8cbb05696c2c107ba8133546bc30d5fa42090494e8ca00074eec54958a5aa48b7f175a2d8d4d21b41652e080ba80a189c08b8c6e605482c39375008f40e0e639bc82a9e7a2f84de8ee3e1dbd35f1cf46ec0cacf70141781006521234fd760c103fb5c06348bfb5950094f4819d60129bf82895961d58b23fd020d8029080c299103211df851c98b2540ebc1ce5aaa98c68750fd17921818a0b82687c8c451b503bc2ed3cf8620fcf4082e0272b18a0dc04c85d82c09a00242fd2433955e58b94c7c4107862637f150c3800ec993c55cddd95012af008118055c78f81438d6ef00fde3c59843cdc4ac18259b0e1871dd22d46b2cc421f735e86c3ea594e2008304c1986f5d194300399169d8270766d5193f0f35c4fce990301d7f3c6da0da12e6003119357c489762a250433d9c244e1723188dde393ecab051916c7957269ad3bd203787b51e468ba53103af0d3a0cb8240e1c4a85251ab2c1042a82e97e376c7a6046579404371892434acc88c03b0709698a3c363bda1c037aea13c423516a33020616481711944511006d215ba800af04001010d0f109e985ee6cc130c79c903184da4dbc46d7d6fc99752cf23103f068c7b18d06135e51603ccf5080c3334324685f2050bc895066e0361421d6ec53733381c2214f1ada8e861ec7cce7a4144a442636adf2da200d254821414f1581001b2ea8581627a81f09bcc088a040883550094cf4de13919be0645fe77664b744564a1931676636313ae7577685810d0259cf54ea3b7fcea360703041be8fc254a3984b60744006aa09a555a69d19a2eac0d57c3722dd48aaf16fc0c12d5fdaddd2fbb4779f4fe39f8f78d7c348b05c4bb8330c24873aec67f702a) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 60000000 in
 private def G72 : Cover 160 0x2000000000000000000 0xffffffffffffffffffc003ffffffffffffffffff :=
   (forkList (bits 0 1) (forkList (bits 1 2) bG72_4 bG72_5) (forkList (bits 1 3) (forkList (bits 2 6) (advised sG72 3 12 (nat_lit 0xa2e383c63e27f860f3a350a7c789b9077620614581e9ede38e2c4f7997de55570836562daf9197438a2c3f09c8660f7e84000a8106f0796003931d9a07c08d017a0378199623c7020d06ba13e07022cdf983c0a4c032b05200a4a88d0d83000758c2a41982031894690d4024cfba6861d3918669a958e761446587b9026cbb373f3fb9e4456cf650cf28015781b908fefd9b52c1c02226e22a9225e704c670f2326df46f0087a5deb976bde58e131ae) (by decide +kernel)) bG72_13) (forkList (bits 2 7) bG72_14 (forkList (bits 3 15) (forkList (bits 4 30) bG72_60 bG72_61) bG72_31)))).closed
 

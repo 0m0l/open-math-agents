@@ -14,6 +14,9 @@
 #                           quarantined receipts of its submission
 #   site_batch.sh --main-sync   the site's index of main only, full loads included (tools/batch_pr.sh, with the sweeps;
 #                           see "the site's index of main" below)
+#   site_batch.sh --main-observe   the site's main kept observed without a clone: one ls-remote of main, a confirmation
+#                           of the site's commit when main is still at it, else a short delta (tools/batch_pr.sh --loop,
+#                           every BATCH_MAIN_OBSERVE_SECONDS; see "the site's main observed" below)
 #   site_batch.sh --sweep   credit still owed (not recorded yet, held and now due, or withheld by a review flag); credit
 #                           the ledger refuses for good (unknown problem, bad reduction...) is "refused", never sent again
 # Needs: REPO, WS (the batch job's checkout of main, with history; this script moves its HEAD), BC (work dir), GH_TOKEN
@@ -35,6 +38,12 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2; exit 1; }
+# The final reservation (tools/path_reserve.sh)
+if ! { [[ -r $ROOT/tools/path_reserve.sh ]] && source "$ROOT/tools/path_reserve.sh"; }; then
+  # (tools/path_reserve.sh not there, a partial copy: the switch is still read on main; on, nothing is pushed: held)
+  path_reserve_on_commit() { local m; m=$(git -C "$1" show "$2:.github/path-reserve" 2>/dev/null) || return 1; [[ $m =~ ^on($|[[:space:]]) ]]; }
+  path_reserve() { : > "$2"; echo "path reserve: tools/path_reserve.sh is missing: held" >&2; return 2; }
+fi
 REPO="${REPO:?}"; WS="${WS:?}"; BC="${BC:?}"
 SITE="${OMA_SITE:-https://lefttosolve.com}"; LANES="${LANES:-2}"; HOLD_HOURS="${HOLD_HOURS:-48}"
 CHECK="${CHECK:-$ROOT/tools/batch_check.sh}"
@@ -70,6 +79,8 @@ tree_ready() {
     # (the id from the commit object itself: rev-parse --verify <c>^{tree} wants the tree object, missing here)
     t=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" log -1 --format=%T "$c" 2>/dev/null) && [[ $t =~ ^[0-9a-f]{40}$ ]] || return 1
     if (( ${deadline:-0} > 0 )); then s=$(( deadline - $(date +%s) )); (( s <= 120 )) || s=120; fi
+    # (and, while tools/site_batch_remote.sh waits for verdicts, at the end of that wait, r_until: never a fetch past it)
+    if (( ${r_until:-0} > 0 && r_until - $(date +%s) < s )); then s=$(( r_until - $(date +%s) )); fi
     (( s >= 1 )) || return 1
     # (noop negotiation: no "have" walk over every commit of the clone)
     # (--recurse-submodules=no: no read of HEAD's .gitmodules first, itself a lazy fetch of HEAD's whole tree)
@@ -113,18 +124,38 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
   # once it has passed; the renewal loops, started before it is ever set, never are)
   # Returns 3, not 1, when it was cut there before its tries were spent: no answer from the site, so its caller must not
   # read the failure as the site's (land_accepted: the renewal cut is not a lapsed lease).
-  local out code=000 t oidc m cut=0 lu=${land_until:-0} ao="$BC/api.$BASHPID.out"   # (one file per process: the lease renewal calls it meanwhile)
-  for t in 1 2 3; do
+  # QA_UNTIL (epoch seconds, hold_until; never under land_until): the claim's renewal or report is not given up after
+  # its 3 tries while the lease holds. A server error (5xx), a timeout or no answer is tried again, the pauses doubling
+  # from 20 s to 60 s, until QA_UNTIL (the lease's expiry less SITE_LEASE_MARGIN, and never past the run's deadline);
+  # a 4xx other than 401, 408 and 429 (a bad request, not this claim's) ends the tries at once. 18 Dec 18:04-18:09Z: a
+  # desk outage of 5 min (503 desk_unavailable) failed a renewal's 3 tries in 15 s, its lease good until 18:55Z, and
+  # a checked claim was given up as lapsed.
+  local out code=000 t=0 oidc m cut=0 lu=${land_until:-0} ao="$BC/api.$BASHPID.out" qu=0 act ts   # (one file per process: the lease renewal calls it meanwhile)
+  (( lu == 0 )) && [[ ${QA_UNTIL:-} =~ ^[0-9]{1,12}$ ]] && qu=$(( 10#$QA_UNTIL ))
+  (( qu > $(date +%s) )) || qu=0   # (a bound already passed: the 3 tries as before)
+  act=$(jq -r '.action // "?" | tostring | .[0:20]' <<< "$1" 2> /dev/null) || act="?"
+  while (( t < 3 || qu > 0 )); do
+    t=$(( t + 1 ))
     m=60; if (( lu > 0 )); then m=$(( lu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="none (the time kept for the checks here)"; cut=1; break; }; fi
+    # (QA_UNTIL: every try ends by it, the first 3 included)
+    if (( qu > 0 )); then (( qu - $(date +%s) < m )) && m=$(( qu - $(date +%s) )); (( m >= 1 )) || { code="$code, then none (the bound of its tries)"; break; }; fi
     if oidc=$(token "$(( m < 30 ? m : 30 ))"); then
       # (the token's own wait spent part of it: the call gets only what is left before land_until)
       if (( lu > 0 )); then m=$(( lu - $(date +%s) )); (( m > 60 )) && m=60; (( m >= 1 )) || { code="none (the time kept for the checks here)"; cut=1; break; }; fi
+      ts=$(date +%s)
       out=$(OIDC="$oidc" jq -c '. + {oidc: env.OIDC}' <<< "$1" |
         curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) &&
         code=$out || code=000
       # (QA_MARK, the split claim's: an answer after a retry is marked, since it may repeat a claim still being taken)
       [[ $code == 200 ]] && {
         (( t == 1 )) || [[ -z ${QA_MARK:-} ]] || : > "$QA_MARK" || { log "the claim's retry mark could not be written ($QA_MARK)"; rm -f "$ao"; return 1; }
+        # (a renewal that holds files: the lease runs at least LEASE_S from this try's start (lease_until))
+        # (one that holds nothing: the lease is gone, hold_until 0 from then on: no report held for an empty claim)
+        if [[ $act == renew ]] && jq -e '.held | length > 0' "$ao" > /dev/null 2>&1; then
+          { echo "$ts" > "$BC/lease.ok.$BASHPID" && mv -f "$BC/lease.ok.$BASHPID" "$BC/lease.ok"; } 2> /dev/null || true
+        elif [[ $act == renew ]] && jq -e '.held | length == 0' "$ao" > /dev/null 2>&1; then
+          : > "$BC/lease.gone" 2> /dev/null || true
+        fi
         cat "$ao"; rm -f "$ao"; return 0; }
       m=$(( 5 * t ))
       # (401: the site refused a valid token while it had no GitHub keys (lib/ghoidc.ts, up to 60 s before its fix):
@@ -136,16 +167,436 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
         m=$(( 60 + RANDOM % 6 ))
       fi
     else m=5; code="000 (no OIDC token)"; rm -f "$ao"; fi
-    (( t == 3 )) && break   # (the tries spent: no pause after the last one)
+    # (QA_UNTIL: a 4xx that is the site's answer (not 401, 408 or 429) is final: no more tries)
+    if (( qu > 0 )) && [[ $code =~ ^4[0-9][0-9]$ && ! $code =~ ^(401|408|429)$ ]]; then break; fi
+    # (QA_UNTIL: no pause that would reach it, the first 3 tries' included)
+    if (( qu > 0 && $(date +%s) + (t >= 3 ? (t >= 5 ? 60 : 5 << (t - 1)) : m) >= qu )); then
+      code="$code, then none (the bound of its tries: $(date -u -d "@$qu" +%H:%M:%SZ), the lease's expiry less its margin, the landing's bound or the run's deadline)"; break
+    fi
+    if (( t >= 3 )); then
+      (( qu > 0 )) || break   # (the tries spent: no pause after the last one)
+      m=$(( t >= 5 ? 60 : 5 << (t - 1) ))   # (20, 40, then 60 s: capped before the shift, which overflows from t = 62)
+      log "the site's queue ($act): try $t failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s (tried until $(date -u -d "@$qu" +%H:%M:%SZ))"
+      rm -f "$ao"; sleep "$m"; continue
+    fi
     # (its pause would reach land_until: cut there)
     if (( lu > 0 && $(date +%s) + m >= lu )); then code="$code, then none (the time kept for the checks here)"; cut=1; break; fi
     # (every failed try logged, the site's error code only (never the answer's text): a claim whose first try failed and
     # whose retry answers for the same claim id shows it)
-    log "the site's queue ($(jq -r '.action // "?" | tostring | .[0:20]' <<< "$1" 2> /dev/null)): try $t of 3 failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s"
+    log "the site's queue ($act): try $t of 3 failed, HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null): again in ${m}s"
     rm -f "$ao"
     sleep "$m"
   done
   log "the site's queue answered HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null)"; rm -f "$ao"; return $(( cut ? 3 : 1 ))
+}
+# accept_shadow: SHADOW of credit at the checking server's accept (lib/acceptshadow.ts; the queue's 'accept' action),
+# only with SITE_ACCEPT_SHADOW=1 (default 0: nothing, no call). Called by land_accepted before a landing: the files the
+# checking server accepted (HZACC: r_verdict in tools/site_batch_remote.sh) that are about to land and were not sent yet
+# (ASHADOW), in ONE call, with what the server's result says of each (content_sha256, env_commit, its signed receipt when
+# it has one). Shadow (the site's OMA_ACCEPT_SHADOW): the site only records what it would decide; this run reads nothing
+# from the answer but counts for the log. Live (the site's OMA_ACCEPT_CREDIT, off by default): a file the site answers
+# credited (state 'accepted' there: final, credit owed, mirrored to main later by tools/accept_mirror*) is no longer
+# landed nor reported here (VERDICT credited, REPORTED); every other file lands as before. An answer lost or late: the
+# files land as before (one the site made 'accepted' meanwhile is no longer held: the renewal before the push drops it).
+# Best effort, never in the lane's way: one try, cut at SITE_ACCEPT_SHADOW_TIMEOUT (10 s, 1..30), its token at 5 s, no
+# retry, no pause, never past land_until or the run's deadline; any failure is logged and the landing goes on. Not with
+# SITE_SPLIT=work (no call to the site there).
+# recheck_report [mismatch | match]: the accepts of the checking server sampled for a check here as well (RSAMPLE:
+# tools/site_batch_remote.sh r_verdict, RECHECK_ONE_IN, default 0: none) whose check here has decided (accepted or
+# rejected; a fault or a deferral decides nothing), in ONE call of the queue's 'recheck' action (match: accepted here
+# too). A mismatch sets the site's kill switch of credit at acceptance and raises its ALERT (lib/acceptshadow.ts
+# acceptRecheck); logged here too. Never changes a verdict here (the check here is the official one, as without it).
+# r2 review: the mismatches are sent BEFORE accept_shadow (recheck_report mismatch: the switch is set before any new
+# acceptance) and the matches AFTER it (recheck_report match: before, the row did not exist yet and 'ok' updated none,
+# P2). A mismatch is durable (P1-d): written to the runner's recheck outbox before it is sent, sent with up to 3 tries,
+# and dropped from it only once the site took it (HTTP 200); what is left is sent again by every later landing step and
+# every later run of this runner (recheck_outbox_send), and while anything is left, or once this run saw a mismatch,
+# this runner sends no acceptance (accept_shadow). A match is sent once (a lost answer: the next landing step of the run).
+recheck_report() {
+  local mode=${1:-all} k res=() ks=() code m=${SITE_ACCEPT_SHADOW_TIMEOUT:-10} line
+  if [[ $mode == all ]]; then recheck_report mismatch; recheck_report match; return 0; fi
+  [[ $m =~ ^[0-9]{1,2}$ ]] && (( 10#$m >= 1 && 10#$m <= 30 )) || m=10; m=$(( 10#$m ))
+  for (( k = 0; k < ${N:-0}; k++ )); do
+    # (only what recheck_settle compared: the checker here accepted it too (RMATCH) or rejected it (RMIS); a timeout,
+    # a fault, a rule of the landing (already on main, headers, not shorter) compares nothing, review P1-6)
+    [[ -n ${RSAMPLE[$k]:-} && -z ${RSENT[$k]:-} && ( -n ${RMATCH[$k]:-} || -n ${RMIS[$k]:-} ) ]] || continue
+    line=$(jq -nc --argjson s "${SEQ[$k]}" --arg m "${RMATCH[$k]:-}" --arg r "${RMIS[$k]:-}" \
+      '{seq: $s, match: ($m != ""), detail: ("here: " + (if $m != "" then "accepted" else "rejected: " + $r end))[0:300]}')
+    if [[ -n ${RMIS[$k]:-} ]]; then
+      [[ $mode == match ]] && continue
+      # (durable first: in the outbox before any send; a write that fails is ALERTed, and this run sends no acceptance
+      # anyway: RMIS)
+      if [[ -z ${RQUEUED[$k]:-} ]]; then
+        if recheck_outbox_add "$line"; then RQUEUED[$k]=1
+        else log "ALERT recheck: the mismatch of receipt ${SEQ[$k]} could not be written to the recheck outbox ($(recheck_outbox_file 2>/dev/null || echo '?'))"; fi
+      fi
+      [[ -n ${RQUEUED[$k]:-} ]] && { ks+=("$k"); continue; }   # (sent from the outbox below)
+    else
+      [[ $mode == mismatch ]] && continue
+    fi
+    ks+=("$k"); res+=("$line")
+  done
+  if [[ $mode != match ]]; then
+    recheck_outbox_send "$m" "${res[@]}" && { for k in "${ks[@]}"; do RSENT[$k]=1; done; }
+    return 0
+  fi
+  (( ${#res[@]} )) || return 0
+  if ! time_left "$(( m + 5 ))"; then log "recheck: ${#res[@]} sampled accepts not sent (no time for it)"; return 0; fi
+  code=$(recheck_post "$m" 1 "${res[@]}")
+  # (sent only once the site took it: a lost answer leaves them to the next landing step of this run, review P1-6)
+  if [[ $code == 200 ]]; then for k in "${ks[@]}"; do RSENT[$k]=1; done; fi
+  log "recheck: ${#res[@]} sampled accepts sent to the site (HTTP $code)"
+  return 0
+}
+# recheck_post <timeout> <tries> <result JSON>...: ONE 'recheck' call of these results, tried up to <tries> times (2 s,
+# then 5 s apart); prints the last HTTP code (000: none). The body, its OIDC token in it, reaches curl on its stdin:
+# never in a command's arguments (review P2)
+recheck_post() {
+  local m=$1 tries=$2 t code=000 oidc; shift 2
+  for (( t = 1; t <= tries; t++ )); do
+    oidc=$(token 5 2>/dev/null) || oidc=""
+    code=$(printf '%s\n' "$@" | OIDC="$oidc" jq -sc '{action: "recheck", results: ., oidc: env.OIDC}' 2>/dev/null |
+      curl -sS -m "$m" -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
+    [[ $code == 200 ]] && break
+    (( t < tries )) && sleep $(( t == 1 ? 2 : 5 ))
+  done
+  printf '%s' "$code"
+}
+# The recheck outbox (r2 review P1-d): SITE_RECHECK_OUTBOX, the file (default <the checkout's git dir>/
+# oma-recheck-outbox.jsonl: kept across runs of a runner that keeps its checkout, as the lanes' outbox, tools/batch_lib.sh
+# outbox_file); one mismatch a line ({seq, match: false, detail}), each seq once; written under its lock (flock).
+# Durable across hosted runners (r3 review P1-d: a hosted runner's checkout, and the outbox with it, is gone when its job
+# ends): the workflow uploads what is left in the outbox when the job ends as a GitHub Actions artifact (batch-pr.yml,
+# the batch job: oma-recheck-outbox-<shard>, kept 90 days; nothing when the outbox is empty, the file is then removed),
+# and SITE_RECHECK_ARTIFACTS (the names of those artifacts, space-separated; unset: none, as before) makes every run pull
+# them first (recheck_outbox_pull, with GH_TOKEN: actions read and write): each artifact's mismatches join the outbox,
+# so a run sends them before anything else and makes no acceptance while any is left; an artifact is deleted once the
+# site took every mismatch (recheck_outbox_send). An artifact listing, download or unzip that fails holds every acceptance of
+# the run (recheck_outbox_pending: fail closed). The simplest durable store the runner can reach when the site cannot:
+# the D1 tables are the site's, the one place a mismatch could not reach; the actions cache keeps only the newest save of
+# a key prefix (two lanes saving at once would drop one) and is evicted after 7 days unused.
+recheck_outbox_file() {
+  local g
+  if [[ -n ${SITE_RECHECK_OUTBOX:-} ]]; then printf '%s\n' "$SITE_RECHECK_OUTBOX"; return 0; fi
+  g=$("${G[@]}" rev-parse --absolute-git-dir 2>/dev/null) || return 1
+  printf '%s\n' "$g/oma-recheck-outbox.jsonl"
+}
+recheck_outbox_add() {  # <result JSON>: 0 once it is in the outbox (a seq already there: kept as it is)
+  local f s; f=$(recheck_outbox_file) || return 1
+  s=$(jq -r '.seq' <<< "$1" 2>/dev/null) && [[ $s =~ ^[0-9]+$ ]] || return 1
+  {
+    flock -x 9 || return 1
+    if [[ -s $f ]] && jq -e --argjson s "$s" 'select(.seq == $s)' "$f" > /dev/null 2>&1; then return 0; fi
+    printf '%s\n' "$1" >> "$f" || return 1
+  } 9>> "$f.lock"
+}
+# recheck_outbox_list <name>: the ids of the artifacts named <name> that are not expired, one a line, from EVERY page of
+# the listing (per_page 100, page after page until a page holds fewer than 100; Julian 19 Dec P1: one page only, so the
+# 101st artifact was never pulled). A listing of more than one page is read twice and must give the same ids (an
+# artifact deleted by another lane meanwhile shifts the pages: one could be skipped). 1 (fail closed) when a page could
+# not be read or is not a listing, the two reads differ, or there are more than RECHECK_LIST_PAGES pages (default 20)
+recheck_outbox_list() {
+  local n=$1 max=${RECHECK_LIST_PAGES:-20} p body cnt ids pass first=""
+  [[ $max =~ ^[0-9]+$ ]] && (( max >= 1 )) || max=20
+  for pass in 1 2; do
+    ids=""; p=1
+    while :; do
+      (( p <= max )) || { log "ALERT recheck: the artifacts $n: more than $max pages"; return 1; }
+      body=$(timeout 30 gh api -X GET "repos/$REPO/actions/artifacts" -f name="$n" -f per_page=100 -f page="$p" 2>/dev/null) || return 1
+      cnt=$(jq -er '.artifacts | if type == "array" then length else error("not a listing") end' <<< "$body" 2>/dev/null) || return 1
+      ids+=$(jq -r '.artifacts[] | select(.expired == false) | .id' <<< "$body" 2>/dev/null)$'\n' || return 1
+      (( cnt >= 100 )) || break
+      p=$(( p + 1 ))
+    done
+    ids=$(printf '%s' "$ids" | { grep -E '^[0-9]+$' || true; } | sort -nu)
+    (( p > 1 )) || break   # (one page: nothing to shift)
+    if (( pass == 1 )); then first=$ids; continue; fi
+    [[ $ids == "$first" ]] || { log "ALERT recheck: the artifacts $n changed while they were listed"; return 1; }
+  done
+  [[ -z $ids ]] || printf '%s\n' "$ids"
+}
+# recheck_outbox_take <outbox> <name> <id>: one artifact's mismatches into the outbox. 0 only when the zip was downloaded,
+# unzipped whole (unzip -p's own status: Julian 19 Dec P1, a failed unzip counted as recovered), every non-empty line is
+# a result ({seq: number, ...}) and every mismatch among them (match false) is in the outbox. Anything else: 1 with an
+# ALERT; the caller then neither records the artifact as pulled (so it is never deleted) nor lets this run accept, and
+# the next run pulls it again
+recheck_outbox_take() {
+  local f=$1 n=$2 id=$3 z t line rc=0
+  z=$(mktemp "$f.zip.XXXXXX") || return 1
+  t=$(mktemp "$f.txt.XXXXXX") || { rm -f "$z"; return 1; }
+  if ! timeout 60 gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" 2>/dev/null; then
+    log "ALERT recheck: the artifact $n (id $id) could not be read: kept for the next run, no acceptance from this run"; rc=1
+  elif ! unzip -p "$z" > "$t" 2>/dev/null; then
+    log "ALERT recheck: the artifact $n (id $id) could not be unzipped: NOT recovered, kept for the next run, no acceptance from this run"; rc=1
+  else
+    while IFS= read -r line || [[ -n $line ]]; do
+      [[ $line =~ [^[:space:]] ]] || continue
+      if ! jq -e 'type == "object" and (.seq | type) == "number"' <<< "$line" > /dev/null 2>&1; then
+        log "ALERT recheck: the artifact $n (id $id) holds a line that is not a result: NOT recovered, kept for the next run, no acceptance from this run"; rc=1; break
+      fi
+      jq -e '.match == false' <<< "$line" > /dev/null 2>&1 || continue
+      recheck_outbox_add "$line" || { log "ALERT recheck: a mismatch of the artifact $n (id $id) could not join the outbox: kept for the next run, no acceptance from this run"; rc=1; break; }
+    done < "$t"
+  fi
+  rm -f "$z" "$t"
+  return "$rc"
+}
+# recheck_outbox_pull: once per outbox and workflow run (<outbox>.pullrun; <outbox>.pulled: the ids pulled whole), the
+# artifacts SITE_RECHECK_ARTIFACTS names (above) joined to the outbox; 1 when a listing or an artifact failed
+# (<outbox>.pullfail: recheck_outbox_pending holds every acceptance then; an artifact that failed is not in .pulled, so
+# recheck_outbox_send never deletes it). Nothing without SITE_RECHECK_ARTIFACTS.
+recheck_outbox_pull() {
+  local f n ids id key=${GITHUB_RUN_ID:-local}.${GITHUB_RUN_ATTEMPT:-1}
+  [[ -n ${SITE_RECHECK_ARTIFACTS:-} ]] || return 0
+  f=$(recheck_outbox_file) || return 1
+  # (once per workflow run: a runner kept between runs pulls again in the next one)
+  [[ $(cat "$f.pullrun" 2>/dev/null) != "$key" ]] || { [[ ! -e $f.pullfail ]]; return; }
+  printf '%s\n' "$key" > "$f.pullrun" || return 1; touch "$f.pulled" || return 1; rm -f "$f.pullfail"
+  for n in $SITE_RECHECK_ARTIFACTS; do
+    [[ $n =~ ^[A-Za-z0-9._-]{1,100}$ ]] || continue
+    ids=$(recheck_outbox_list "$n") || { : > "$f.pullfail"; log "ALERT recheck: the artifacts $n could not be listed: no acceptance from this run"; continue; }
+    for id in $ids; do
+      [[ $id =~ ^[0-9]+$ ]] || continue
+      if recheck_outbox_take "$f" "$n" "$id"; then
+        grep -qx "$id" "$f.pulled" 2>/dev/null || printf '%s\n' "$id" >> "$f.pulled"
+        log "recheck: the mismatches of an earlier run (artifact $n, id $id) joined the recheck outbox"
+      else
+        : > "$f.pullfail"
+      fi
+    done
+  done
+  [[ ! -e $f.pullfail ]]
+}
+# recheck_outbox_pending: 0 when a mismatch waits in the outbox, an artifact of one could not be pulled, or the outbox
+# cannot be read (fail closed: no acceptance), 1 when none
+recheck_outbox_pending() {
+  local f; f=$(recheck_outbox_file) || return 0
+  [[ ! -e $f.pullfail ]] || return 0
+  [[ -e $f ]] || return 1
+  [[ -r $f ]] || return 0
+  [[ -s $f ]]
+}
+# recheck_outbox_send [<timeout> [<more result JSON>...]]: the outbox's mismatches (and any given that it could not hold),
+# RECHECK_CHUNK (200, the 'recheck' action's most) a call, each call up to 3 tries; the ones a call sent are dropped from
+# it once the site took them (HTTP 200). 0 when all reached the site (or there was nothing), 1 when not (they stay for
+# the next landing step or run). r3 review P1-d: the whole backlog went in one call, so 201 got HTTP 400 forever. Once
+# the outbox is empty: the file is removed (the job's end uploads nothing) and the artifacts pulled are deleted
+# (recheck_outbox_pull). Never waits past three cuts of <timeout> (default 10 s) and 7 s of pauses a call
+recheck_outbox_send() {
+  local m=${1:-10} f all=() code n k id ok=1 c=${RECHECK_CHUNK:-200}; shift || true
+  [[ $c =~ ^[0-9]+$ ]] && (( c >= 1 && c <= 200 )) || c=200
+  f=$(recheck_outbox_file) || f=""
+  if [[ -n $f && -s $f ]]; then mapfile -t all < <(jq -c 'select(type == "object" and (.seq | type) == "number")' "$f" 2>/dev/null); fi
+  all+=("$@")
+  n=${#all[@]}
+  for (( k = 0; k < n; k += c )); do
+    local part=("${all[@]:k:c}")
+    code=$(recheck_post "$m" 3 "${part[@]}")
+    log "recheck: ${#part[@]} re-check mismatch(es) sent to the site (HTTP $code)$([[ $code == 200 ]] || echo ': kept in the recheck outbox, sent again by the next landing step or run; no acceptance from this runner until then')"
+    [[ $code == 200 ]] || { ok=0; break; }
+    if [[ -n $f && -e $f ]]; then
+      {
+        flock -x 9 || return 1
+        jq -c --slurpfile sent <(printf '%s\n' "${part[@]}") 'select(.seq as $s | [$sent[] | .seq] | index($s) | not)' "$f" > "$f.tmp" 2>/dev/null &&
+          mv -f "$f.tmp" "$f" || { rm -f "$f.tmp"; return 1; }
+      } 9>> "$f.lock"
+    fi
+  done
+  (( ok )) || return 1
+  [[ -n $f ]] || return 0
+  # (all taken: nothing for the job's end to upload; the earlier runs' artifacts are spent)
+  [[ -s $f ]] || rm -f "$f"
+  if [[ ! -e $f && -s $f.pulled && -n ${SITE_RECHECK_ARTIFACTS:-} ]]; then
+    while read -r id; do
+      [[ $id =~ ^[0-9]+$ ]] || continue
+      timeout 30 gh api -X DELETE "repos/$REPO/actions/artifacts/$id" > /dev/null 2>&1 ||
+        log "ALERT recheck: the artifact $id (mismatches the site took) could not be deleted: its mismatches are sent again by a later run"
+    done < "$f.pulled"
+    : > "$f.pulled"
+  fi
+  return 0
+}
+# recheck_settle <index>: a file sampled for a re-check (RSAMPLE), once the check here gave its verdict: 0 when this
+# decided the file (the caller goes on to the next), 1 when the verdict here stands as for any file. The checking
+# server's result is v.<index>.hz.json (tools/site_batch_remote.sh r_verdict). Review P1-6: the verdict here no longer
+# simply replaces the checking server's accept.
+# - accepted here too: a match (RMATCH); the file goes on as accepted, and the checking server's accept is sent to the
+#   site's accept (HZACC, accept_shadow reads v.<index>.hz.json)
+# - rejected here by the checker itself (Lean, the lint, the axioms): a mismatch (RMIS: the site's kill switch); the file
+#   keeps its place for review, never rejected for it (which of the two is wrong is not known here)
+# - the check here could not decide (a timeout, a runner fault, killed, a deferral): the checking server's accept stands
+#   as if never sampled; nothing compared, nothing sent
+# - rejected by a rule of the landing, not the checker (already on main, already proved / not shorter, headers, the
+#   file's shape, the size limit): that verdict stands, as it would for any file; nothing compared, nothing sent
+RECHECK_NOT_CHECKER='^(timeout: |already proved: |already on main|replacement proof for |a pull request must |the one change must |does not compile \(exit [0-9]+: killed\)|lint: file larger than |could not )'
+recheck_settle() {
+  local i=$1 hz="$BC/v.$1.hz.json" ec
+  [[ -n ${RSAMPLE[$i]:-} && -s $hz ]] || return 1
+  case ${VERDICT[$i]} in
+    accepted) RMATCH[$i]=1; HZACC[$i]=1; return 1 ;;
+    rejected)
+      if [[ ! ${REASON[$i]} =~ $RECHECK_NOT_CHECKER ]]; then
+        RMIS[$i]=$(printf '%s' "${REASON[$i]}" | cut -c1-200)
+        log "${PATHS[$i]} (receipt ${SEQ[$i]}): RECHECK MISMATCH: the checking server accepted it, the checker here rejects it (${REASON[$i]})"
+        keep_place "$i" "a re-check here disagrees with the checking server's accept: kept for review" 7200; return 0
+      fi
+      [[ ${REASON[$i]} =~ ^(timeout: |does\ not\ compile\ \(exit\ [0-9]+:\ killed\)) ]] || return 1 ;;
+    fault|defer) ;;   # (no verdict here)
+    *) return 1 ;;
+  esac
+  ec=$(jq -r '.env_commit // "" | strings' "$hz" 2>/dev/null) || ec=""
+  [[ $ec =~ ^[0-9a-f]{40}$ ]] || return 1
+  cp -f "$hz" "$BC/v.$i.json" 2>/dev/null || return 1
+  log "${PATHS[$i]} (receipt ${SEQ[$i]}): the sampled re-check here did not decide (${VERDICT[$i]} ${REASON[$i]}): the checking server's accept stands"
+  VERDICT[$i]=accepted; REASON[$i]=""; ENVC[$i]=$ec; CHECKED[$i]=1; HZACC[$i]=1
+  return 1
+}
+# accept_index_commit <seconds>: the commit of main the site's index describes (the queue's main_state, read only; one
+# try, cut at <seconds>, its token at 5 s), when it is published (no sync pending) and its object is here; fails
+# otherwise. An index ahead of this clone (another lane landed and synced it since this run fetched main: the usual case
+# at a landing step) is fetched once (main, into refs/batch/accept-main; SITE_ACCEPT_FETCH_SECONDS, 20, cut at
+# land_until), so it can still be attested here; a commit main does not have after that fetch: fails
+accept_index_commit() {
+  local oidc c w
+  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || return 1
+  c=$(OIDC="$oidc" jq -nc '{action: "main_state", oidc: env.OIDC}' |
+    curl -sS -m "$1" -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null |
+    jq -r 'select(.ok == true and .state.pending == null) | .state.commit // empty | strings | select(test("^[0-9a-f]{40}$"))' 2>/dev/null) || return 1
+  [[ -n $c ]] || return 1
+  if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null; then
+    w=${SITE_ACCEPT_FETCH_SECONDS:-20}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=20; w=$(lu_cap "$(( 10#$w ))")
+    (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/accept-main" 2>/dev/null < /dev/null || return 1
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file -e "$c^{commit}" 2>/dev/null < /dev/null || return 1
+  fi
+  printf '%s' "$c"
+}
+# accept_admit <index> <env_commit> <main>: the lane's own landing rules on the file, as plan() applies them before a
+# landing, against <main>: the commit of main the site's index describes (accept_index_commit), the one the accept call
+# binds (admitAt) and the site checks in the row's own transaction (lib/acceptshadow.ts admit_stale). "ok", else why
+# not. The site credits a file at acceptance only on "ok" (lib/acceptshadow.ts not_admitted), so a file the site makes
+# final there passed them too: review P1-4 (accept_shadow ran before plan(): a shorter replacement that dropped main's
+# -- Credit: or -- Source: lines, or a proof of a statement flagged in review, could be credited and made final). r2
+# review P1-b: they were read at START (main as the claim began), so a flag, a rule change or a land stop that reached
+# main while the claim was checked was bypassed; no <main>: 'no_index_commit' (never "ok"). Whether the file is new or a
+# replacement is read on <main> too (not STATUS, START's). r3 review P1-b: a statement or reduction <main> already has
+# (whatever its bytes: the same file a pull request merged first) is 'already_on_main', never "ok" (only a proof is ever
+# replaced, by a shorter one, and the site refuses any path main holds at acceptance: path_on_main).
+accept_admit() {  # <index> <the env_commit it was checked at> <the index's commit of main>
+  local i=$1 c=${2:-} at=${3:-} fr st
+  [[ -n $c ]] || { printf 'no_env_commit'; return 0; }
+  [[ $at =~ ^[0-9a-f]{40}$ ]] || { printf 'no_index_commit'; return 0; }
+  land_stop_at "$at" && { printf 'land_stop'; return 0; }
+  on_tree "$at" "${PATHS[$i]}"; case $? in 0) st=M ;; 1) st=A ;; *) printf 'tree_unknown'; return 0 ;; esac
+  [[ $st == M && ${PATHS[$i]} != proofs/* ]] && { printf 'already_on_main'; return 0; }
+  if [[ ${KIND[$i]} == proofs ]]; then
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --quiet "$c" "$at" -- "${proof_rules[@]}" 2>/dev/null < /dev/null ||
+      { printf 'proof_rules_changed'; return 0; }
+    if [[ $st == M ]]; then
+      headers_kept "$i" "$at"; case $? in 0) ;; 1) printf 'headers_removed'; return 0 ;; *) printf 'headers_unknown'; return 0 ;; esac
+    fi
+  fi
+  if [[ ${PATHS[$i]} == proofs/* && $st == A ]]; then
+    flagged_on "$at" "$(basename "${PATHS[$i]}" .lean)"; fr=$?
+    case $fr in 1) ;; 0) printf 'flagged_in_review'; return 0 ;; *) printf 'flags_unknown'; return 0 ;; esac
+  fi
+  printf 'ok'
+}
+# accept_pre_state <env_commit> <path>: the file's pre-state where the checking server checked it (r2 review P1-a), sent
+# as replacesBlob: "null" when the path is not in <env_commit>'s tree (a new file), else the blob it replaces; fails when
+# the tree cannot be read here (nothing sent: the site refuses 'pre_state_unknown'). The site credits the file only
+# while its index of main still holds exactly that (a path an earlier PR merged since is no longer new)
+accept_pre_state() {
+  local o
+  [[ $1 =~ ^[0-9a-f]{40}$ ]] || return 1
+  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree "$1" -- "$2" 2>/dev/null < /dev/null) || return 1
+  if [[ -z $o ]]; then printf 'null'; return 0; fi
+  o=${o#* blob }; o=${o%%$'\t'*}
+  [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
+  printf '%s' "$o"
+}
+accept_shadow() {
+  [[ ${SITE_ACCEPT_SHADOW:-0} == 1 && $SPLIT != work ]] || return 0
+  local k m=${SITE_ACCEPT_SHADOW_TIMEOUT:-10} ks=() files oidc code ao lu=${land_until:-0}
+  [[ $m =~ ^[0-9]{1,2}$ ]] && (( 10#$m >= 1 && 10#$m <= 30 )) || m=10; m=$(( 10#$m ))
+  for (( k = 0; k < N; k++ )); do
+    [[ -n ${HZACC[$k]:-} && -z ${ASHADOW[$k]:-} && ${VERDICT[$k]} == accepted && -z ${LANDED_AT[$k]:-} && -s $BC/v.$k.json ]] && ks+=("$k")
+  done
+  (( ${#ks[@]} )) || return 0
+  # (r2 review P1-d: a runner that saw a re-check mismatch makes no new acceptance: none from this run once it saw one,
+  # none from any run of this runner while a mismatch it recorded has not reached the site (recheck_outbox); the files
+  # land as without the call)
+  if (( ${#RMIS[@]} )); then log "accept shadow: not sent: a re-check here disagreed with the checking server in this run (no acceptance from this runner)"; return 0; fi
+  if recheck_outbox_pending; then log "accept shadow: not sent: a re-check mismatch of this runner has not reached the site yet (no acceptance until it has)"; return 0; fi
+  for k in "${ks[@]}"; do ASHADOW[$k]=1; done   # (sent once, whatever comes of it: no retry)
+  # (main_state, read again after the files are read, then the accept: three calls, and a fetch of main at most twice)
+  if ! time_left "$(( 3 * m + 50 ))" || (( lu > 0 && $(date +%s) + 3 * m + 50 >= lu )); then log "accept shadow: not sent (no time for it)"; return 0; fi
+  # (the main the site's index describes, its queue's main_state (read only), so each file's env_commit can be attested
+  # an ancestor of it here: the site never compares snapshot_commit, Julian's rule S2; no answer: no attestation)
+  # Read again once the files are read (prod 19 Dec, claim c20261219161352381816038: the files' git reads took minutes,
+  # the index moved meanwhile, and all 55 rows read admit_stale and env_commit_unknown: the site binds admitAt to the
+  # index in the row's own transaction). Moved: the files are read once more on the new commit when the time that took
+  # fits again, else sent as read (the site refuses them, never credits them).
+  local ixc="" ix2 t0 tb
+  ixc=$(accept_index_commit "$m") || ixc=""
+  t0=$(date +%s); files=$(accept_files "$ixc") || files=""; tb=$(( $(date +%s) - t0 ))
+  ix2=$(accept_index_commit "$m") || ix2=""
+  if [[ $ix2 != "$ixc" ]]; then
+    if [[ -n $ix2 ]] && time_left "$(( tb + 2 * m + 30 ))" && (( lu == 0 || $(date +%s) + tb + 2 * m + 30 < lu )); then
+      log "accept shadow: the site's index of main moved from ${ixc:-none} to $ix2 while the files were read (${tb}s): read again on it"
+      ixc=$ix2; t0=$(date +%s); files=$(accept_files "$ixc") || files=""; tb=$(( $(date +%s) - t0 ))
+    else
+      log "accept shadow: the site's index of main moved from ${ixc:-none} to ${ix2:-unknown} while the files were read (${tb}s): sent as read (no time to read them again)"
+    fi
+  fi
+  log "accept shadow: index of main ${ixc:-none}, $(jq -r '[.[]? | select(.envOnMain != null)] | length' <<< "${files:-[]}" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "${files:-[]}" 2>/dev/null || echo "?") env_commits attested on it, files read in ${tb}s"
+  if [[ -z $files || $files == "[]" ]]; then log "accept shadow: nothing to send (no content_sha256 in the results)"; return 0; fi
+  oidc=$(token 5 2>/dev/null) && [[ -n $oidc ]] || { log "accept shadow: not sent (no OIDC token)"; return 0; }
+  accept_send "$m"
+}
+# accept_files <the index's commit of main, or empty>: the accept call's files (accept_shadow's ks), as one JSON array
+accept_files() {
+  local ixc=$1 k ec anc ad vf pre
+  for k in "${ks[@]}"; do
+    vf="$BC/v.$k.json"; [[ -s $BC/v.$k.hz.json ]] && vf="$BC/v.$k.hz.json"   # (a sampled file: the checking server's result)
+    ec=$(jq -r '.env_commit // "" | strings' "$vf" 2>/dev/null) || ec=""
+    anc=""; [[ $ec =~ ^[0-9a-f]{40}$ && -n $ixc ]] && GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$ec" "$ixc" 2>/dev/null < /dev/null && anc=$ixc
+    # (the landing rules against the index's commit, bound in the call as admitAt: r2 review P1-b; the file's pre-state
+    # at its env_commit, replacesBlob: P1-a; unreadable: not sent, the site refuses it)
+    ad=$(accept_admit "$k" "$ec" "$ixc") || ad=""
+    pre=$(accept_pre_state "$ec" "${PATHS[$k]}") || pre=""
+    jq -c --argjson s "${SEQ[$k]}" --arg p "${PATHS[$k]}" --arg b "${BLOB[$k]}" --arg anc "$anc" --arg ad "$ad" --arg ixc "$ixc" --arg pre "$pre" '
+      {seq: $s, path: $p, gitBlob: $b, sha256: (.content_sha256 // null), envCommit: (.env_commit // null), snapshotCommit: (.snapshot_commit // null),
+       envOnMain: (if $anc == "" then null else {env: .env_commit, main: $anc} end), admit: (if $ad == "" then null else $ad end),
+       admitAt: (if $ixc == "" then null else $ixc end)}
+      + (if $pre == "" then {} elif $pre == "null" then {replacesBlob: null} else {replacesBlob: $pre} end)
+      + {
+       ltsCheckCommit: (.lts_check_commit // null), toolchain: (.toolchain // null), prereqs: (.prereqs // null),
+       verdict: (.verdict // null), bytes: (.content_bytes // .bytes // null), jobId: (.job_id // null),
+       attempt: (.attempt // null), failedCheck: (.failed_check // null), receipt: (.receipt // null)}
+      | select((.sha256 | type) == "string" and (.sha256 | test("^[0-9a-f]{64}$")))' "$vf" 2>/dev/null
+  done | jq -sc '.' 2>/dev/null
+}
+# accept_send <seconds>: the accept call itself (accept_shadow's files, oidc and ks), its answer read as before
+accept_send() {
+  local m=$1 code ao k
+  ao="$BC/accept.$BASHPID.out"
+  code=$(OIDC="$oidc" jq -nc --arg c "$CLAIM" --argjson f "$files" '{action: "accept", claim: $c, files: $f, oidc: env.OIDC}' 2>/dev/null |
+    curl -sS -m "$m" -o "$ao" -w '%{http_code}' -H 'Content-Type: application/json' --data-binary @- "$SITE/api/queue" 2>/dev/null) || code=000
+  if [[ $code == 200 ]]; then
+    log "accept shadow: $(jq -r '[.results[]? | select(.wouldCredit == true)] | length' "$ao" 2>/dev/null || echo "?") of $(jq -r 'length' <<< "$files") files would be credited now, $(jq -r '[.results[]? | select(.wouldCreditSansLedger == true)] | length' "$ao" 2>/dev/null || echo "?") with the PR ledger check left out (recorded on the site only)"
+    local s c=0
+    while read -r s; do
+      for k in "${ks[@]}"; do
+        [[ ${SEQ[$k]} == "$s" ]] || continue
+        VERDICT[$k]=credited; REASON[$k]="credited at the checking server's accept"; REPORTED[$k]=1; c=$(( c + 1 ))
+        log "${PATHS[$k]} (receipt $s): credited at the checking server's accept (the site's state 'accepted'): not landed here, mirrored later"
+      done
+    done < <(jq -r '.results[]? | select(.credited == true) | .seq | numbers | floor' "$ao" 2>/dev/null)
+    (( c == 0 )) || log "accept: $c files credited at the checking server's accept"
+  else
+    log "accept shadow: the site answered HTTP $code$(jq -r '.error // empty | strings | select(test("^[A-Za-z0-9_]{1,40}$")) | ": " + .' "$ao" 2> /dev/null) (nothing else changes)"
+  fi
+  rm -f "$ao"; return 0
 }
 if [[ ${1:-} == --release ]]; then
   [[ ${2:-} =~ ^[1-9][0-9]*$ ]] || die "usage: site_batch.sh --release <receipt number>"
@@ -249,7 +700,7 @@ ms_gitdir() {
   if [[ ! -f $d/HEAD ]]; then
     rm -rf "$d.new" && ms_t git init -q --bare "$d.new" && mv "$d.new" "$d" || return 1
     if [[ -d $d.old ]]; then
-      for k in "$d.old"/oma-added "$d.old"/oma-normlen.*.tsv "$d.old"/oma-purge-last; do [[ -e $k ]] && mv "$k" "$d/"; done
+      for k in "$d.old"/oma-added "$d.old"/oma-normlen.*.tsv "$d.old"/oma-purge-last "$d.old"/oma-purge-len.*; do [[ -e $k ]] && mv "$k" "$d/"; done
     fi
   fi
   rm -rf "$d.old"
@@ -283,7 +734,11 @@ ms_gitdir() {
   if [[ -f $k ]]; then cp "$k" "$d/shallow.new" && mv -f "$d/shallow.new" "$d/shallow" || return 1
   else rm -f "$d/shallow"; fi
 }
-MAIN_REF=refs/batch/main; fetch_t=(); GD=$WS
+# BATCH_MAIN_REF (tools/site_lane.sh, the overlap: refs/batch/main-s<slot>): the ref main is fetched into, read and landed
+# on by this run, one per claim running at once in the checkout, so a slower fetch of one never moves the other's
+# main back; unset: refs/batch/main, as before
+[[ -z ${BATCH_MAIN_REF:-} || $BATCH_MAIN_REF =~ ^refs/batch/main-s[0-9]$ ]] || die "BATCH_MAIN_REF=$BATCH_MAIN_REF: not refs/batch/main-s<digit>"
+MAIN_REF=${BATCH_MAIN_REF:-refs/batch/main}; fetch_t=(); GD=$WS
 if [[ ${1:-} == --main-sync ]]; then
   [[ ${SITE_MAIN_SYNC:-1} != 0 ]] || exit 0
   MAIN_REF=refs/batch/main-full
@@ -299,9 +754,16 @@ if [[ ${1:-} == --main-sync ]]; then
   fetch_t=(run_grp "$t" 5)
   MAIN_OBSERVED=$(date -u +%s)
   "${fetch_t[@]}" "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
+elif [[ ${1:-} == --main-observe ]]; then
+  # (--main-observe, below: nothing fetched here; --main-sync's lock and git dir only if main moved)
+  [[ ${SITE_MAIN_SYNC:-1} != 0 ]] || exit 0
+  MAIN_REF=refs/batch/main-full
 else
   MAIN_OBSERVED=$(date -u +%s)   # (main is at least as new as this once fetched: the index's observedAt, lib/mainindex.ts)
-  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF" || die "cannot fetch main"
+  # (the lane's overlap, SITE_LAND_AFTER below: the claim before lands in the same checkout, into a ref of its own
+  # (BATCH_MAIN_REF); a fetch that failed meanwhile (a lock of the repository's) is tried again once, 5 s later)
+  "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF" ||
+    { [[ -n ${SITE_LAND_AFTER:-} ]] && sleep 5 && "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:$MAIN_REF"; } || die "cannot fetch main"
 fi
 
 # --- the first addition of each statement and reduction on main ------------------------------------------------------
@@ -478,8 +940,12 @@ ms_invalidate() {
     { log "main index: the site's ${R:0:12} could not be invalidated: $(jq -r '.result // ""' <<< "$ans" 2> /dev/null)"; return 1; }
   log "main index: main (${C:0:12}) is an ancestor of the site's ${R:0:12}, observed after it (main rolled back): the index invalidated"
 }
+# ms_left <record> <main> <cap>: a delta from the site's commit to main's left to --main-sync as too long (more than
+# <cap> calls), noted for --main-observe (MS_LEFT_FILE, in its own work dir): the next observations of the same two
+# commits ask nothing more of GitHub for it, and log nothing again (it is --main-sync's)
+ms_left() { [[ -z ${MS_LEFT_FILE:-} ]] || echo "$1 $2 $3" > "$MS_LEFT_FILE" 2> /dev/null || true; }
 main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
-  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m
+  local mode=$1 round st R P PA OBS OC GEN SID SSEQ pa C obs rel base expect esync eseq n k ans res sid s fetched=0 f full_min idx bf m rc
   full_min=${SITE_MAIN_SYNC_FULL_MIN:-300}; [[ $full_min =~ ^[0-9]+$ ]] || full_min=300; full_min=$(( 10#$full_min ))
   rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
   C=$("${G[@]}" rev-parse --verify -q "$MAIN_REF") || return 1; obs=$MAIN_OBSERVED
@@ -582,9 +1048,19 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
     rm -rf "${MS_DIR:?}/chunks"
     # (the blobs' fetches stop halfway for a full load, 25 s before the end for a delta: the calls have the rest)
     f=$(( s - 25 )); (( f < 0 )) && f=0; [[ $base == - ]] && f=$(( s / 2 ))
-    n=$(MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" run_grp "$s" 3 \
-        python3 -I "$ROOT/tools/main_sync.py" "${GD:-$WS}" "$C" "$base" "$MS_DIR/chunks" "$sid" "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" "$expect" "$esync" "$eseq") ||
-      { log "main index: the sync could not be planned in time"; return 1; }
+    # (a delta in delta mode is sized first, before any blob is read or fetched: past MS_MAX_CALLS calls even with every
+    # length unknown, main_sync.py exits 4 with that count and nothing is fetched; 20 Dec review: 10,001 missing proofs
+    # fetched 11 blob batches, then the 7 chunks were refused, every observation)
+    m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
+    rc=0
+    n=$(MAIN_SYNC_MAX_CALLS="$([[ $mode == delta && $base != - ]] && echo "$m")" \
+        MAIN_SYNC_DEADLINE=$(( $(date +%s) + f )) MAIN_SYNC_ADDED_INDEX="$idx" MAIN_SYNC_BACKFILL="$bf" run_grp "$s" 3 \
+        python3 -I "$ROOT/tools/main_sync.py" "${GD:-$WS}" "$C" "$base" "$MS_DIR/chunks" "$sid" "$(date -u -d "@$obs" +%Y-%m-%dT%H:%M:%SZ)" "$expect" "$esync" "$eseq") || rc=$?
+    if (( rc == 4 )) && [[ $mode == delta && $base != - && $n =~ ^[1-9][0-9]{0,5}$ ]] && (( n > m )); then
+      log "main index: a delta of $n calls: left to the next --main-sync run (sized before any blob was fetched: $n at least)"
+      ms_left "$R" "$C" "$m"; return 0
+    fi
+    (( rc == 0 )) || { log "main index: the sync could not be planned in time"; return 1; }
     [[ $n =~ ^[1-9][0-9]{0,5}$ && $(find "$MS_DIR/chunks" -maxdepth 1 -name '*.json' | wc -l) == "$n" ]] ||
       { log "main index: the plan is not readable: nothing sent"; return 1; }
     # (calls begun only when they can all end in time: a sync cut short leaves the site's index pending, unusable,
@@ -593,8 +1069,7 @@ main_sync() {  # $1: delta (a claim run: never a full load) | full (--main-sync)
     if [[ $base == - ]]; then
       (( s >= n * 3 + 30 )) || { log "main index: no time left to send a full load of $n calls: nothing sent"; return 0; }
     elif (( n > 1 )); then
-      m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
-      if [[ $mode == delta ]] && (( n > m )); then log "main index: a delta of $n calls: left to the next --main-sync run"; return 0; fi
+      if [[ $mode == delta ]] && (( n > m )); then log "main index: a delta of $n calls: left to the next --main-sync run"; ms_left "$R" "$C" "$m"; return 0; fi
       (( s >= n * 8 + 10 )) || { log "main index: no time left to send $n calls: nothing sent"; return 0; }
     fi
     for (( k = 1; k <= n; k++ )); do
@@ -653,37 +1128,70 @@ ms_bounded() {
 #     0 and the tail is drained (tailDone).
 # Any failure (the fetch, a call, the tree) confirms nothing: the receipts stay queued for a claim to decide.
 PG_DIR="$BC/purge"
+# main's proof lengths measured by the purge, one file per blob, in a folder of --main-sync's own git dir named by the
+# hash of tools/prooflen.py (a length is the blob's AND the rule's: another rule never reads them; older folders are
+# deleted, as main_sync.py's oma-normlen.<hash>.tsv): kept from pass to pass (21 Dec: each pass measured every blob
+# again, one lazy fetch each, and its first round ran out of time). Emptied past PG_LEN_MAX files. Set by purge_run.
+PG_LEN_MAX=100000
+PG_LEN=""
+pg_lendir() { echo "$PG_LEN"; }
 # pg_secs: a blob read's time, at most 30 s, and always 10 s left after it for the round's purge_confirm
 pg_secs() { local s=$(( ms_end - $(date +%s) - 10 )); (( s > 30 )) && s=30; (( s >= 2 )) && echo "$s"; }
 # pg_len <main's blob> <the candidate's normLen>: "shorter|not_shorter <main's length>" (cached by blob), or fails: 2
-# when it ran out of time (no time left for a read, or a read stopped at its time: the proof not judged), 1 otherwise
+# when the proof was not judged (no time left for a read, a read stopped at its time, or the blob not here: never
+# fetched by this read, GIT_NO_LAZY_FETCH, it comes only from pg_prefetch), 1 when it cannot be measured
 pg_len() {
-  local b=$1 n=$2 f="$PG_DIR/blob.$1" s m rc h
-  if [[ ! -f $f.len ]]; then
+  local b=$1 n=$2 f="$PG_DIR/blob.$1" c s m rc h
+  c="$(pg_lendir)/$1"
+  if [[ ! -f $c ]]; then
     # (each in a process group of its own, stopped whole at its time: run_grp, as every bounded git call of the job; its
     # stdin never the list of candidates being read; the time taken again for each call)
     s=$(pg_secs) || return 2
-    rc=0; run_grp "$s" 2 "${G[@]}" cat-file blob "$b" > "$f" 2> /dev/null < /dev/null || rc=$?   # (a blob-less clone fetches it)
-    (( rc == 124 )) && return 2; (( rc == 0 )) || return 1
+    rc=0; GIT_NO_LAZY_FETCH=1 run_grp "$s" 2 "${G[@]}" cat-file blob "$b" > "$f" 2> /dev/null < /dev/null || rc=$?
+    (( rc == 0 )) || return 2
     s=$(pg_secs) || return 2
     rc=0; h=$(run_grp "$s" 2 "${G[@]}" hash-object --no-filters -t blob "$f" 2> /dev/null < /dev/null) || rc=$?
     (( rc == 124 )) && return 2; [[ $rc == 0 && $h == "$b" ]] || return 1   # (read whole)
-    python3 -I "$ROOT/tools/prooflen.py" "$f" > "$f.len.tmp" 2> /dev/null && mv "$f.len.tmp" "$f.len" || return 1
+    python3 -I "$ROOT/tools/prooflen.py" "$f" > "$c.tmp" 2> /dev/null && [[ $(cat "$c.tmp") =~ ^[0-9]+$ ]] && mv "$c.tmp" "$c" ||
+      { rm -f "$c.tmp"; return 1; }
+    rm -f "$f"
   fi
-  m=$(cat "$f.len"); [[ $m =~ ^[0-9]+$ ]] || return 1
+  m=$(cat "$c"); [[ $m =~ ^[0-9]+$ ]] || return 1
   python3 -I -c 'import runpy, sys
 m = runpy.run_path(sys.argv[1])
 o, n = int(sys.argv[2]), int(sys.argv[3])
 print("shorter" if m["shorter"](o, n) else "not_shorter", o)' "$ROOT/tools/prooflen.py" "$m" "$n" 2> /dev/null
 }
+# pg_prefetch: the blobs of main that this round must measure (proofs on main with other bytes, no length kept for them:
+# $PG_DIR/need, one id a line) fetched in ONE request, as git's own lazy fetch asks for missing objects (the ids on
+# stdin, a blob-less filter, no negotiation, protocol v2: wants only, no ref listed), within the round's time (at most
+# 120 s, 10 s always left). Fails (1) when it could not: the round's proofs to measure are then not judged (whole=0: the
+# cursors stay, the pass ends; never one fetch per blob, pg_len never fetches).
+pg_prefetch() {
+  local s n
+  n=$(wc -l < "$PG_DIR/need"); (( n > 0 )) || return 0
+  s=$(( ms_end - $(date +%s) - 10 )); (( s > 120 )) && s=120
+  (( s >= 5 )) || { log "purge: no time to fetch $n of main's blobs"; return 1; }
+  if run_grp "$s" 2 "${G[@]}" -c protocol.version=2 -c fetch.negotiationAlgorithm=noop "${SYNC_FETCH[@]}" --recurse-submodules=no \
+      --filter=blob:none --stdin origin < "$PG_DIR/need" > /dev/null 2>&1; then
+    log "purge: $n of main's blobs fetched at once"
+  else
+    log "purge: $n of main's blobs could not be fetched: their proofs not judged this pass"; return 1
+  fi
+}
 purge_run() {
-  local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole
+  local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole pf h
   local -a P=()
   local -A on=()
   rm -rf "${PG_DIR:?}"; mkdir -p "$PG_DIR" "$MS_DIR" || return 1
   C0=$("${G[@]}" rev-parse --verify -q "$MAIN_REF") || return 1
   [[ $GD != "$WS" && -d $GD ]] || return 1   # (--main-sync only: its own git dir, never the checkout's)
   lastf="$GD/oma-purge-last"
+  h=$(sha256sum "$ROOT/tools/prooflen.py" | cut -c1-12) && [[ $h =~ ^[0-9a-f]{12}$ ]] || return 1
+  PG_LEN="$GD/oma-purge-len.$h"
+  for k in "$GD"/oma-purge-len*; do [[ -e $k && $k != "$PG_LEN" ]] && rm -rf "$k"; done   # (another rule's lengths)
+  mkdir -p "$PG_LEN" || return 1
+  (( $(find "$PG_LEN" -maxdepth 1 -type f | wc -l) <= PG_LEN_MAX )) || { rm -rf "$PG_LEN"; mkdir -p "$PG_LEN" || return 1; }
   last=$(cat "$lastf" 2> /dev/null) || last=""
   : > "$PG_DIR/paths"
   if [[ $last =~ ^[0-9a-f]{40}$ && $last != "$C0" ]]; then
@@ -723,6 +1231,14 @@ purge_run() {
           [[ $line =~ ^(100644|100755)\ blob\ ([0-9a-f]{40})$'\t'(.+)$ ]] && on[${BASH_REMATCH[3]}]=${BASH_REMATCH[2]}
         done < "$PG_DIR/tree"
       fi
+      # main's blobs to measure this round, fetched together (pg_prefetch) before the candidates are judged one by one
+      : > "$PG_DIR/need"
+      while IFS=$'\t' read -r seq path blob len; do
+        mb=${on[$path]:-}
+        [[ -n $mb && $mb != "$blob" && $path == proofs/* && $len =~ ^[0-9]{1,9}$ && $mb =~ ^[0-9a-f]{40}$ ]] || continue
+        [[ -f $(pg_lendir)/$mb ]] || echo "$mb"
+      done < "$PG_DIR/cands.tsv" | sort -u > "$PG_DIR/need.tmp" && mv -f "$PG_DIR/need.tmp" "$PG_DIR/need"
+      pf=1; pg_prefetch || pf=0
       while IFS=$'\t' read -r seq path blob len; do
         [[ $seq =~ ^[1-9][0-9]{0,15}$ && $path =~ $SUB_RE && $blob =~ ^[0-9a-f]{40}$ ]] || continue
         mb=${on[$path]:-}; [[ -n $mb ]] || continue   # not on main as fetched: not confirmed
@@ -731,6 +1247,8 @@ purge_run() {
         elif [[ $len =~ ^[0-9]{1,9}$ ]]; then
           # (out of time: what is confirmed so far is sent, without the cursors: the rest is offered again)
           (( ms_end - $(date +%s) >= 15 )) || { whole=0; break; }
+          # (main's blobs not fetched: not judged, the offer not whole; the statements and same blobs still confirmed)
+          (( pf )) || [[ -f $PG_LEN/$mb ]] || { whole=0; continue; }
           # (a proof not judged for want of time: as above, the offer not whole, its cursors not moved past it)
           res=$(pg_len "$mb" "$len") || { (( $? == 2 )) && { whole=0; break; }; continue; }
           [[ $res =~ ^not_shorter\ ([0-9]+)$ ]] || continue
@@ -785,6 +1303,86 @@ purge_bounded() {
   wait "$pid"
   rm -rf "${PG_DIR:?}" "${MS_DIR:?}"; return 0
 }
+# --- the site's main observed (--main-observe) --------------------------------------------------------------------------
+# The site's main is usable for the PR ledger (docs/pr-ledger-put.md section 7) and its index for the door only while
+# main was observed at the site's commit within 30 minutes (main_sync's observed_at). Claim runs observe it before each
+# claim (a delta or a confirmation, above) and --main-sync every BATCH_SWEEP_MINUTES; when GitHub stalls the claims'
+# fetches (19 Dec: 429s from 21:30Z), nothing did, and the ledger read UNKNOWN. --main-observe (tools/batch_pr.sh --loop,
+# shard 0, every BATCH_MAIN_OBSERVE_SECONDS) needs no clone, nor any fetch while main has not moved:
+#   - main's tip T from ONE ls-remote of refs/heads/main alone (protocol v2: the request names that ref only; ~0.7 s on
+#     github.com while it throttled, 19 Dec), within 20 s; observed at the second BEFORE it was asked (main was at T,
+#     or newer, by then: as a fetch's observation, MAIN_OBSERVED above);
+#   - the record read (main_state). T is the site's commit R, no sync in progress: ONE empty main_sync call from R to R
+#     (lib/mainindex.ts mainSync's confirmation: observed_at moved forward as a plain max, gen kept, nothing else
+#     written; the site applies it only while its record is still R with no sync in progress, in the same transaction,
+#     else base_mismatch and nothing written). An observation of another commit never confirms R: R's files are not
+#     main's files then, and the site would read a stale index as current;
+#   - main moved (T is not R): main fetched (SYNC_FETCH into --main-sync's own ref, in its own git dir, under its lock:
+#     the new commits' trees only, within 60 s) and a delta sent as a claim run sends it (ms_bounded delta: never a
+#     full load, never a takeover of another sync, at most MS_MAX_CALLS calls); anything more, no index, or a sync in
+#     progress: left to --main-sync and the claims.
+# The ls-remote and the confirmation take no lock and write nothing here (a --main-sync stalled in its fetch never stops
+# them; the site orders the calls); the fetch and the delta run under --main-sync's lock, in its git dir (fd 9: a
+# --main-sync running, or another observation's delta, leaves it to that one). Within SITE_MAIN_OBSERVE_SECONDS (180)
+# and before SITE_DEADLINE. SITE_MAIN_SYNC=0: nothing.
+ms_observe() {  # $1: its budget (s)
+  local b=$1 end T st R P sid ans res t wsg m
+  end=$(( $(date +%s) + b )); ms_end=$(( end - 6 ))
+  rm -rf "${MS_DIR:?}"; mkdir -p "$MS_DIR" || return 1
+  t=$(ms_secs 20) || { log "main observe: no time left"; return 1; }
+  MAIN_OBSERVED=$(date -u +%s)
+  # (the checkout's remote, read only: ls-remote takes no lock and writes nothing in it)
+  T=$(run_grp "$t" 2 "${G[@]}" -c protocol.version=2 ls-remote origin refs/heads/main 2> /dev/null | awk '$2 == "refs/heads/main" { print $1 }') &&
+    [[ $T =~ ^[0-9a-f]{40}$ ]] || { log "main observe: main's tip could not be read (ls-remote): nothing sent"; return 1; }
+  printf '{"action":"main_state"}' > "$MS_DIR/state.json"
+  st=$(main_api "$MS_DIR/state.json") && jq -e '.ok == true and (.state | type == "object")' <<< "$st" > /dev/null 2>&1 ||
+    { log "main observe: the site's record could not be read: nothing sent"; return 1; }
+  R=$(jq -r '.state.commit // ""' <<< "$st"); P=$(jq -r '.state.pending // ""' <<< "$st")
+  [[ ( -z $R || $R =~ ^[0-9a-f]{40}$ ) && ( -z $P || $P =~ ^[0-9a-f]{40}$ ) ]] ||
+    { log "main observe: the site's record is not readable: nothing sent"; return 1; }
+  [[ -n $R ]] || { log "main observe: the site holds no index: left to --main-sync"; return 0; }
+  [[ -z $P ]] || { log "main observe: a sync to ${P:0:12} is in progress: left to it"; return 0; }
+  if [[ $T == "$R" ]]; then
+    sid="o$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
+    jq -nc --arg c "$R" --arg s "$sid" --arg o "$(date -u -d "@$MAIN_OBSERVED" +%Y-%m-%dT%H:%M:%SZ)" \
+      '{action: "main_sync", commit: $c, base: $c, syncId: $s, seq: 1, observedAt: $o, added: [], removed: [], reset: false, more: false}' \
+      > "$MS_DIR/confirm.json" || return 1
+    ans=$(main_api "$MS_DIR/confirm.json") || { log "main observe: the confirmation of ${R:0:12} was not answered"; return 1; }
+    res=$(jq -r '.result // ""' <<< "$ans" 2> /dev/null)
+    if [[ $res == ok ]]; then
+      log "main observe: main is the site's ${R:0:12} (ls-remote): confirmed, observed $(date -u -d "@$MAIN_OBSERVED" +%H:%M:%SZ)"; return 0
+    fi
+    log "main observe: the confirmation of ${R:0:12} answered ${res:-nothing} (the record moved meanwhile)"; return 1
+  fi
+  # (main moved: the site's commit is not main's tip; its files are confirmed only by a delta to a fetched main, in
+  # --main-sync's git dir under its lock)
+  # (a delta from R to T already found too long for MS_MAX_CALLS calls: --main-sync's; no lock, no fetch, no new line)
+  MS_LEFT_FILE="$BC/main-observe.left"; m=${MS_MAX_CALLS:-5}; [[ $m =~ ^[1-9]$ ]] || m=5
+  [[ $(cat "$MS_LEFT_FILE" 2> /dev/null) != "$R $T $m" ]] || return 0
+  rm -f "$MS_LEFT_FILE"
+  wsg=$("${G[@]}" rev-parse --absolute-git-dir 2> /dev/null) || { log "main observe: no git dir"; return 1; }
+  exec 9> "$wsg/oma-main-sync.flock" || { log "main observe: cannot open --main-sync's lock"; return 1; }
+  flock -n 9 || { log "main observe: main moved (${R:0:12} -> ${T:0:12}); a --main-sync (or another observation) runs on this checkout: left to it"; return 0; }
+  t=$(( ms_end - $(date +%s) )); (( t <= 30 )) || t=30
+  (( t >= 2 )) && ms_gitdir "$wsg" "$wsg/oma-main-sync" $(( $(date +%s) + t )) || { log "main observe: --main-sync's git dir could not be set up"; return 1; }
+  GD="$wsg/oma-main-sync"; G=(git -C "$GD")
+  t=$(( ms_end - $(date +%s) - 40 )); (( t <= 60 )) || t=60
+  (( t >= 5 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left to fetch it"; return 0; }
+  MAIN_OBSERVED=$(date -u +%s)
+  run_grp "$t" 5 "${G[@]}" "${SYNC_FETCH[@]}" origin "+refs/heads/main:$MAIN_REF" ||
+    { log "main observe: main moved (${R:0:12} -> ${T:0:12}) and could not be fetched: nothing sent"; return 1; }
+  t=$(( end - $(date +%s) ))
+  (( t >= 30 )) || { log "main observe: main moved (${R:0:12} -> ${T:0:12}), no time left for a delta"; return 0; }
+  ms_bounded delta "$t"
+}
+if [[ ${1:-} == --main-observe ]]; then
+  b=${SITE_MAIN_OBSERVE_SECONDS:-180}; [[ $b =~ ^[0-9]+$ ]] || b=180; b=$(( 10#$b ))
+  d=${SITE_DEADLINE:-0}; [[ $d =~ ^[0-9]+$ ]] || d=0; d=$(( 10#$d ))
+  (( d == 0 || d >= $(date +%s) + b )) || b=$(( d - $(date +%s) ))
+  (( b > 30 )) || { log "main observe: no time before the deadline"; exit 0; }
+  rc=0; ms_observe "$b" || rc=$?
+  rm -rf "${MS_DIR:?}"; exit $rc
+fi
 if [[ ${1:-} == --main-sync ]]; then
   b=${SITE_MAIN_SYNC_FULL_SECONDS:-1500}; [[ $b =~ ^[0-9]+$ ]] || b=1500; b=$(( 10#$b ))
   d=${SITE_DEADLINE:-0}; [[ $d =~ ^[0-9]+$ ]] || d=0; d=$(( 10#$d ))
@@ -870,7 +1468,7 @@ credit_one() {
   if (( rc == 2 )); then echo owed; return; fi   # the history could not be read: tried again by the sweep
   if (( rc == 0 )); then
     if (( $(date -u +%s) < due )); then echo "held $due"; return; fi
-    flagged_on refs/batch/main "$(root_of "$(basename "$p" .lean)")"; fr=$?
+    flagged_on ${BATCH_MAIN_REF:-refs/batch/main} "$(root_of "$(basename "$p" .lean)")"; fr=$?
     if (( fr == 0 )); then echo withheld; return; fi
     if (( fr == 2 )); then echo "held $(( $(date -u +%s) + 7200 ))"; return; fi   # the flags could not be read: later
   fi
@@ -903,23 +1501,38 @@ credit_json() {  # stdin: "<seq> <state> [<due epoch>]" lines -> the credit acti
 # The outbox of the publisher's lane (tools/batch_lib.sh outbox_replay): landings an earlier run here could not report
 # reported now, before the sweep and before a claim. Nothing to do (no file) unless the lanes were ever used here.
 [[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || outbox_replay 1 || true
+# (the re-check mismatches an earlier run here, or an earlier job's artifact, could not report: reported now, before
+# anything else; r2 review P1-d, r3 review P1-d)
+[[ $SPLIT == work || ${1:-} == --release || ${1:-} == --main-sync ]] || { recheck_outbox_pull || true; recheck_outbox_send || true; }
 if [[ ${1:-} == --sweep ]]; then
   ans=$(queue_api '{"action": "owed", "limit": 200}') || die "cannot read the credit still owed"
   : > "$BC/credits"; rm -f "$BC/settle"
-  jq -r '.files[] | [.seq, .path, .landedSha] | @tsv' <<< "$ans" > "$BC/owed.tsv" || die "cannot read the credit still owed"
+  # (state: "accepted" for a file credited at the checking server's accept (the site's OMA_ACCEPT_CREDIT): its landedSha
+  # is the receipt's env_commit, nothing of it is on main yet, and no landing (nor the publisher's store) is involved)
+  jq -r '.files[] | [.seq, .path, .landedSha, (.state // "landed")] | @tsv' <<< "$ans" > "$BC/owed.tsv" || die "cannot read the credit still owed"
   # (which of these landings are the publisher's (round 7): a landing commit without the publisher's Published-by line
   # is a lane's own, decided locally with no store call (main's behaviour, whatever the secret or the store's health);
   # for the line-carrying ones the decision store's own record is asked ONCE for the sweep (publisher_landings_load). A
   # line-carrying landing whose owner is unknown (no secret, the store not readable, not 035 rev >= 7): its credit
   # stays owed, nothing is credited without its store settle, and the next sweep decides)
-  mapfile -t cs < <(awk -F'\t' '$3 ~ /^[0-9a-f]{40}$/ { print $3 }' "$BC/owed.tsv" | sort -u |
-    while read -r c; do "${G[@]}" merge-base --is-ancestor "$c" refs/batch/main 2>/dev/null && echo "$c"; done)
+  mapfile -t cs < <(awk -F'\t' '$3 ~ /^[0-9a-f]{40}$/ && $4 != "accepted" { print $3 }' "$BC/owed.tsv" | sort -u |
+    while read -r c; do "${G[@]}" merge-base --is-ancestor "$c" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null && echo "$c"; done)
   (( ${#cs[@]} == 0 )) || publisher_landings_load "${cs[@]}" ||
     log "whose landings some of these are could not be read (the decision store): their credit stays owed (next sweep)"
-  while IFS=$'\t' read -r seq p c; do
+  while IFS=$'\t' read -r seq p c qs; do
     [[ $seq =~ ^[0-9]+$ && $c =~ ^[0-9a-f]{40}$ ]] || continue
+    if [[ $qs == accepted ]]; then   # (credited at acceptance: c, its env_commit, must be on main; the hold and the review
+      # flags as a landing's (credit_one); a replacement when its path is on main at c; never the publisher's store)
+      if ! "${G[@]}" merge-base --is-ancestor "$c" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null; then
+        log "receipt $seq: its env_commit $c is not on main"; printf '%s owed\n' "$seq" >> "$BC/credits"; continue
+      fi
+      on_tree "$c" "$p"; ot=$?
+      if (( ot == 2 )); then log "receipt $seq: whether $p replaced a file could not be read"; printf '%s owed\n' "$seq" >> "$BC/credits"; continue; fi
+      st=added; (( ot == 0 )) && st=modified
+      printf '%s %s\n' "$seq" "$(credit_one "$seq" "$p" "$c" "$st")" >> "$BC/credits"; continue
+    fi
     # (a landing commit not on main: put back two hours as owed, else it stays first in line for every sweep)
-    if ! "${G[@]}" merge-base --is-ancestor "$c" refs/batch/main 2>/dev/null; then
+    if ! "${G[@]}" merge-base --is-ancestor "$c" ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null; then
       log "receipt $seq: $c is not on main"; printf '%s owed\n' "$seq" >> "$BC/credits"; continue
     fi
     if [[ ${PUB_LANDING[$c]:-2} == 2 ]]; then printf '%s owed\n' "$seq" >> "$BC/credits"; continue; fi
@@ -975,6 +1588,9 @@ fi
 
 # --- one claim -------------------------------------------------------------------------------------------------------
 CLAIM="c$(date -u +%Y%m%d%H%M%S)$RANDOM$RANDOM"
+# (the lane's overlap: this claim's id, for the other slot's outbox replay to leave its rows alone while this run lasts:
+# tools/batch_lib.sh outbox_open; the lane removes the file when the run ends)
+[[ -n $SPLIT || -z ${SITE_OUTBOX_LIVE_FILE:-} ]] || printf '%s\n' "$CLAIM" > "$SITE_OUTBOX_LIVE_FILE" || die "the lane's live-claim file could not be written ($SITE_OUTBOX_LIVE_FILE)"
 # SITE_DEADLINE (epoch seconds; tools/batch_pr.sh passes its loop's end plus SITE_DEADLINE_AFTER_LOOP): the run reports
 # before it, so the job is never killed with a claim unreported. Nothing is claimed, and no check started, unless a
 # check (SITE_CHECK_MAX, 3600 s: tools/batch_check.sh's 3400 s limit and the rest) can end before it; nothing is pushed
@@ -988,6 +1604,75 @@ if [[ $SPLIT == work || $SPLIT == land ]]; then split_load; [[ $SPLIT == work ]]
 [[ $SPLIT != land ]] || split_work_run
 check_max=${SITE_CHECK_MAX:-3600}; [[ $check_max =~ ^[0-9]+$ ]] || check_max=3600; check_max=$(( 10#$check_max ))
 time_left() { (( deadline == 0 || $(date +%s) + ${1:-0} <= deadline )); }   # $1 seconds still to be had before it
+# The claim's lease, known from this side (app/api/queue: LEASE_SECONDS, 3600, set again by each renewal): it runs at
+# least LEASE_S (SITE_LEASE_SECONDS, else the claim answer's leaseSeconds, else 3600) from the start of the last
+# renewal that held files ($BC/lease.ok, queue_api), or from the claim id's own time (c<YYYYmmddHHMMSS>..., made before
+# the claim was sent). hold_until: a renewal or the report is tried again until that expiry less SITE_LEASE_MARGIN
+# (120 s), never past the run's deadline (QA_UNTIL, queue_api); 0 (no such retries) under SITE_SPLIT, whose land job
+# has its own way back (a rerun, site-final's give-back).
+LEASE_S=3600
+lease_until() {
+  local t=0 c
+  if [[ $CLAIM =~ ^c([0-9]{4})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2})([0-9]{2}) ]]; then
+    t=$(date -u -d "${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]} ${BASH_REMATCH[4]}:${BASH_REMATCH[5]}:${BASH_REMATCH[6]}" +%s 2> /dev/null) || t=0
+  fi
+  c=$(head -c 20 "$BC/lease.ok" 2> /dev/null) || c=0; [[ $c =~ ^[0-9]{1,12}$ ]] || c=0
+  (( 10#$c > t )) && t=$(( 10#$c ))
+  echo $(( t > 0 ? t + LEASE_S : 0 ))
+}
+hold_until() {
+  local u m=${SITE_LEASE_MARGIN:-120}
+  [[ -z $SPLIT && ! -e $BC/lease.gone ]] || { echo 0; return 0; }
+  [[ $m =~ ^[0-9]{1,5}$ ]] || m=120
+  u=$(lease_until); (( u > 0 )) || { echo 0; return 0; }
+  u=$(( u - 10#$m )); (( deadline > 0 && deadline < u )) && u=$deadline
+  echo $(( u > 0 ? u : 0 ))
+}
+# SITE_LAND_WAIT_MAX (1800 s; 0: no bound): the landing after the checks stops pushing that long after they ended, so a
+# landing stuck behind the merger's turn, push gaps or races does not hide checked files behind a renewed lease for
+# hours (18 Dec: a lane checked its claim by 16:38:58Z and landed it at 18:24Z). What landed is reported landed; every
+# accepted file not on main goes back to the queue, keeping its place (keep_place: a deferral reported by this run, so
+# neither a lapse nor an attempt, no keep). Not under SITE_SPLIT (the land job has its own budget) nor in a wave.
+land_wait_max=${SITE_LAND_WAIT_MAX:-1800}; [[ $land_wait_max =~ ^[0-9]{1,6}$ ]] || land_wait_max=1800; land_wait_max=$(( 10#$land_wait_max ))
+LAND_WAIT_T0=0
+land_wait_over() { (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && land_until == 0 && $(date +%s) - LAND_WAIT_T0 >= land_wait_max )); }
+land_wait_reaches() {  # $1 seconds: a wait that long would end past the landing's bound
+  (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && land_until == 0 && $(date +%s) + ${1:-0} - LAND_WAIT_T0 >= land_wait_max ))
+}
+land_bound_is() {  # $1 a QA_UNTIL from land_hold_until: true when it is the landing's own bound (a renewal that failed by it,
+  # its tries stopped within a pause (60 s) of it, is the landing's end, not a lapse), not the lease's or the deadline's
+  (( LAND_WAIT_T0 > 0 && land_wait_max > 0 && ${1:-0} > 0 && ${1:-0} == LAND_WAIT_T0 + land_wait_max ))
+}
+# land_hold_until: QA_UNTIL for the landing's renewals, only in the landing after the checks (LAND_WAIT_T0: never in a
+# remote wave, whose runner may have no land_until, so a retry there would hold up its polls, sends and waves), and
+# never past the landing's own bound
+land_hold_until() {
+  local u
+  (( LAND_WAIT_T0 > 0 && land_until == 0 )) || { echo 0; return 0; }
+  u=$(hold_until)
+  (( u > 0 && land_wait_max > 0 && LAND_WAIT_T0 + land_wait_max < u )) && u=$(( LAND_WAIT_T0 + land_wait_max ))
+  echo "$u"
+}
+# The lane's overlap (tools/site_lane.sh SITE_LANE_OVERLAP=1; never under SITE_SPLIT): this claim's checks may run while
+# the lane's previous claim still lands. SITE_CHECKED_FILE (written when the checks end, right before the landing) tells
+# the lane it may claim the next; SITE_LANDED_FILE (written once the landing is over, landed or given back) tells the
+# next claim it may land. SITE_LAND_AFTER: the previous claim's SITE_LANDED_FILE (the lane also writes it when that
+# claim's process ends, however it ended): until it exists this claim lands nothing (FIFO: the lane's claims land in
+# the order they were claimed). A wave (site_batch_remote.sh) lands nothing then (its files land in a later wave or at
+# the end); the landing at the end waits for it, renewing the lease as always, within its own bounds (the run's
+# deadline, SITE_LAND_WAIT_MAX counted from the end of the checks, a lapsed lease): one reached, the push loop below
+# stops exactly as it does for it (accepted files not on main go back keeping their place, no keep). Unset: as before.
+OVL_AFTER=""; [[ -z $SPLIT && -n ${SITE_LAND_AFTER:-} ]] && OVL_AFTER=$SITE_LAND_AFTER
+prev_landing() { [[ -n $OVL_AFTER && ! -e $OVL_AFTER ]]; }
+ovl_mark() { [[ -z $SPLIT && -n ${1:-} ]] || return 0; : > "$1" 2> /dev/null || log "the lane's marker $1 could not be written"; }
+# OVL_GE: where the landing's quiet fetches (retip, a merged commit's fetch) put git's complaints under the overlap, so
+# lock-file and commit-graph ones (two claims' git at once) show in the claim's log: off, /dev/null as before
+OVL_GE=/dev/null; [[ -z $SPLIT && -n ${SITE_LANDED_FILE:-} ]] && OVL_GE="$BC/gitwarn"
+ovl_gitwarn() {
+  [[ $OVL_GE != /dev/null && -s $OVL_GE ]] || return 0
+  grep -E '\.lock|commit-graph' "$OVL_GE" | head -5 | while IFS= read -r l; do log "git (the lane's watch): $l"; done; : > "$OVL_GE"
+}
+LAND_FINAL=0; WAVE_SKIPPED=0   # (WAVE_SKIPPED: the last wave landed nothing for that, tools/site_batch_remote.sh)
 # The lease (an hour) is renewed every SITE_RENEW_SECONDS (600) while this run lasts, not only between phases and before
 # each push: one Lean check may take most of an hour (LANES at a time, up to SITE_BATCH_MAX files), and a lapsed lease
 # hands the files to another job, which checks them all again. Not a child of this shell (the checks' `wait` must not
@@ -1114,9 +1799,9 @@ fi
 LAND_STOP_FILE=.github/land-audit-stop; LAND_STOP=0; declare -A LAND_STOP_SEEN=()
 land_audit_switch() {  # 0: the auditor is on (or shadow); 1: off, absent or unreadable
   local w o
-  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree refs/batch/main -- .github/land-audit 2>/dev/null) || o="?"
+  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree ${BATCH_MAIN_REF:-refs/batch/main} -- .github/land-audit 2>/dev/null) || o="?"
   [[ -n $o ]] || return 1   # (not on main)
-  w=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "refs/batch/main:.github/land-audit" 2>/dev/null | awk 'NF {print $1; exit}') || w=""
+  w=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BATCH_MAIN_REF:-refs/batch/main}:.github/land-audit" 2>/dev/null | awk 'NF {print $1; exit}') || w=""
   [[ -n $w || ! -r $ROOT/.github/land-audit ]] || w=$(awk 'NF {print $1; exit}' "$ROOT/.github/land-audit" 2>/dev/null)
   case $w in on|shadow) return 0 ;; *) return 1 ;; esac   # (unreadable, off, or no mode (tools/land_audit.py mode_of): off)
 }
@@ -1135,7 +1820,7 @@ if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
     timeout -k 2 60 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/audit-main" 2>/dev/null &&
       am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
   fi
-  [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify refs/batch/main 2>/dev/null) || am=""
+  [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || am=""
   co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && co_stop=1   # (no main read: the stop in this checkout)
   if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! co_stop )); then :   # (the auditor off, no main, no stop: as on main)
   elif [[ -z $am ]] || land_stop_at "$am"; then
@@ -1163,6 +1848,17 @@ elif (( NOLOCAL )) && { (( ! REMOTE )) || { [[ ${SITE_REMOTE_ACCEPT:-check} != l
   log "error: SITE_NO_LOCAL_LEAN=1 ($nl_src) needs the checking server in land mode (SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL, LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing claimed, nothing checked"
   exit 9
 fi
+# (remote, files checked here kept in reserve: the wait for the server ends by the deadline less SITE_CHECK_MAX and 60 s,
+# tools/site_batch_remote.sh r_until. A claim taken later than that less the heads read (SITE_HEADS_READ_SECONDS) and a
+# minimum wait, SITE_CLAIM_REMOTE_MIN (600 s; 0: off), would reach the server with no time left and only lapse held: 19 Dec,
+# c202612191626423144324032, 101 files claimed 5 min before that end, none sent. Nothing is claimed then.)
+if (( REMOTE && ! NOLOCAL && deadline > 0 )) && [[ -z $SPLIT ]]; then
+  crm=${SITE_CLAIM_REMOTE_MIN:-600}; [[ $crm =~ ^[0-9]{1,6}$ ]] || crm=600; crm=$(( 10#$crm ))
+  chr=${SITE_HEADS_READ_SECONDS:-300}; [[ $chr =~ ^[0-9]{1,6}$ ]] || chr=300; chr=$(( 10#$chr ))
+  if (( crm > 0 )) && ! time_left "$(( check_max + 60 + chr + crm ))"; then
+    log "the run's deadline is too near for the checking server to get this claim (SITE_CHECK_MAX ${check_max}s, heads ${chr}s, SITE_CLAIM_REMOTE_MIN ${crm}s): nothing claimed"; exit 0
+  fi
+fi
 claim_n=${SITE_BATCH_MAX:-100}; LOCAL_ONLY=0
 # (0: claim nothing. The site reads a claim's n of 0 as its default, 100, so n 0 is never sent)
 if [[ $claim_n =~ ^0+$ ]]; then log "SITE_BATCH_MAX=0: nothing claimed"; exit 0; fi
@@ -1187,7 +1883,7 @@ if (( REMOTE )); then
     log "the checking server $cw: only files that need a check with Lean on a runner (needsLocal) are claimed, up to $claim_n, and checked here"
   else [[ $claim_n =~ ^[0-9]{1,6}$ ]] && (( room >= 10#$claim_n )) || claim_n=$room; log "the checking server has room for $room files: claiming up to $claim_n"; fi
 fi
-rm -f "$BC/renewal.stop" "$BC/remote.batches" "$BC/remote.done" "$BC/remote.pending"
+rm -f "$BC/renewal.stop" "$BC/remote.batches" "$BC/remote.done" "$BC/remote.pending" "$BC/lease.ok" "$BC/lease.gone"
 # (remote: the claim's batches on the checking server still open are cancelled on any exit, die and signals included)
 # (the renewal loops stopped first, so none races the cancels; r_exit then cancels with a budget of its own)
 if [[ $SPLIT == claim ]]; then trap split_claim_trap EXIT
@@ -1232,7 +1928,7 @@ fi
 # exactly that commit: lib/submitstore.ts PREREQ_HOLD_MAX_HOURS)
 # (SITE_SPLIT=work and land: the claim job's claim, as the site answered it, from claim.json)
 if [[ $SPLIT == work || $SPLIT == land ]]; then ans=$SPLIT_ANS; else
-MAIN_AT=$("${G[@]}" rev-parse refs/batch/main 2>/dev/null) || MAIN_AT=""
+MAIN_AT=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main} 2>/dev/null) || MAIN_AT=""
 # (SITE_NO_LOCAL_LEAN=1: noLocal, so the site leaves out the submissions with a file reported needsLocal)
 # (the checking server down or full, on a runner with Lean: needsLocalOnly, only the submissions with such a file)
 # (SITE_SPLIT=claim: the claim id written before the request, its receipts as soon as the answer comes (SITE_SPLIT_ACQUIRED):
@@ -1252,6 +1948,8 @@ ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end) + (if ($dead | length) > 0 then {dead: $dead} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
+LEASE_S=${SITE_LEASE_SECONDS:-}; [[ $LEASE_S =~ ^[0-9]{1,6}$ ]] || LEASE_S=$(jq -r '.leaseSeconds // empty | numbers | floor' <<< "$ans" 2> /dev/null)
+[[ $LEASE_S =~ ^[0-9]{1,6}$ ]] && (( 10#$LEASE_S >= 60 )) && LEASE_S=$(( 10#$LEASE_S )) || LEASE_S=3600
 # Bounded diagnostic from the server. Keep source files and credentials out of Actions logs.
 claim_diag=$(jq -r 'select((.claimState | IN("assigned","empty","unconfirmed")) and (.claimMs | type == "number")) | "state=\(.claimState) elapsed_ms=\(.claimMs | floor)"' <<< "$ans" 2>/dev/null) || claim_diag=""
 [[ -z $claim_diag ]] || log "queue claim: $claim_diag"
@@ -1289,6 +1987,8 @@ fi
 # (second_try_ok: set below, once the claim is read; 0 until then, so a report made before (the filing-order map not
 # built) reads it set: next_local)
 second_try_ok=0
+declare -A HZACC=() ASHADOW=()   # (accept_shadow: accepted by the checking server; sent to the site's shadow)
+declare -A RSAMPLE=() RSENT=() RMATCH=() RMIS=() RQUEUED=()   # (recheck_report: accepts the checking server gave, sampled for a check here; sent; in the recheck outbox)
 declare -A SLOWREP=() RUNREP=() PASSED=() REPORTED=() ENVC=() NEEDLOC=() CHECKED=(); declare -a NLIN=() AT_MS=() SLOW=() ATTEMPTS=() RUNF=() SEQ=() ENTRY=() PATHS=() BLOB=() HANDLE=() AT=() AT_ISO=() AGENT=() MODEL=() KIND=() STATUS=() VERDICT=() REASON=() WAIT=() RETRY=() KEEP=() SUBM=() GROUP=() REFUSED=() CLAIMS=()
 # a blocker that may clear (an earlier pull request or batch, a review flag): the file waits and is tried again, for a
 # week from its first try; after that it is rejected (and can be sent again)
@@ -1394,7 +2094,7 @@ while IFS= read -r row; do
 done < <(jq -c '.files[]' <<< "$ans")
 log "claim $CLAIM: $N files (receipts ${SEQ[0]}..${SEQ[N-1]})"
 SPLIT_TAKEN=1   # (SITE_SPLIT=claim: claimed, so a failure from here gives the files back, split_claim_exit)
-START=$("${G[@]}" rev-parse refs/batch/main)
+START=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
 [[ $SPLIT != work && $SPLIT != land ]] || START=$SPLIT_START   # (the main the claim job claimed on, as every decision of it)
 results() {  # the report: landed / defer / rejected / fault for every file (not reported in a wave already); $1 "wave":
   # only the files landed or rejected so far
@@ -1422,7 +2122,10 @@ results() {  # the report: landed / defer / rejected / fault for every file (not
 report() {
   local ans r s k
   r=$(results); [[ $r != "[]" ]] || return 0   # (remote: every file reported in a wave already)
-  ans=$(queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") ||
+  # (held through an outage while the lease holds (hold_until), except after the landing's bound (stop=landwait): that
+  # bound ends the run's wait, so its report gets the 3 tries only)
+  local qa; qa=$(hold_until); [[ ${stop:-} == landwait ]] && qa=0
+  ans=$(QA_UNTIL=$qa queue_api "$(jq -nc --arg c "$CLAIM" --argjson r "$r" '{action: "report", claim: $c, results: $r}')") ||
     die "could not report the outcomes (the claim returns to the queue in an hour; landed files are recognised on main by their Receipt line)"
   REPORT_SENT=1
   # (the files the site acknowledged (ok: true), by receipt: only those are taken as reported (the outbox below); any
@@ -1563,6 +2266,32 @@ reached_main() {
   if [[ -f $shallow ]] && grep -qx "$c" "$shallow"; then return 2; fi   # where the history begins: maybe earlier than that
   printf '%s %s\n' "$t" "$c"
 }
+# Neither the checking server's slots nor this runner's are spent on a file whose verdict is known before any check
+# (20 Dec, hz1: of its 255 site verdicts in the 16:47Z hour, 85 were "a step needs its reduction merged" and 43
+# "already proved", about half its site slots): a proof not shorter than the one on main (replace_len) is rejected
+# here, as the stock check does before Lean (tools/batch_check.sh); a file whose reduction is not on main waits (below).
+# replace_len <index> <main's blob>: "<the file's length> <main's length>" and 0 when the file is not shorter than
+# main's proof by the shortest-proof rule (tools/prooflen.py, OLD NEW: not_shorter); 1 when it is shorter; 2 when it
+# cannot be measured here (main's blob read at most SITE_REPLACE_READ_SECONDS, 30: the blob-less clone fetches it; a
+# tools tree without prooflen.py; prooflen.py failing): the checker decides, as before
+replace_len() {
+  local i=$1 w res a b rc=0
+  [[ -f $ROOT/tools/prooflen.py ]] || return 2
+  w=${SITE_REPLACE_READ_SECONDS:-30}; [[ $w =~ ^[0-9]{1,3}$ ]] || w=30; w=$(( 10#$w )); (( w >= 1 )) || return 2
+  timeout -k 2 "$w" "${G[@]}" cat-file blob "$2" > "$BC/len.main" 2> /dev/null < /dev/null &&
+    GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "${BLOB[$i]}" > "$BC/len.new" 2> /dev/null < /dev/null &&
+    res=$(python3 -I "$ROOT/tools/prooflen.py" "$BC/len.main" "$BC/len.new" 2> /dev/null) || rc=2
+  rm -f "$BC/len.main" "$BC/len.new"
+  (( rc == 0 )) || return 2
+  read -r res a b <<< "$res"
+  [[ $a =~ ^[0-9]+$ && $b =~ ^[0-9]+$ ]] || return 2
+  case $res in
+    not_shorter) printf '%s %s\n' "$a" "$b"; return 0 ;;
+    shorter) return 1 ;;
+  esac
+  return 2
+}
+prereq_retry=${SITE_PREREQ_RETRY_SECONDS:-1800}; [[ $prereq_retry =~ ^[0-9]{1,6}$ ]] || prereq_retry=1800; prereq_retry=$(( 10#$prereq_retry ))
 for (( i = 0; i < N; i++ )); do
   [[ -z ${VERDICT[$i]} ]] || continue
   p=${PATHS[$i]}
@@ -1575,6 +2304,13 @@ for (( i = 0; i < N; i++ )); do
     if [[ $on == "${BLOB[$i]}" ]]; then VERDICT[$i]=rejected; REASON[$i]="already on main"; continue; fi
     if [[ $p != proofs/* ]]; then VERDICT[$i]=rejected; REASON[$i]="already on main (a different version)"; continue; fi
     STATUS[$i]=M   # a shorter version of a proof on main: the checker applies the shortest-proof rule
+    # (the shortest-proof rule's length test here, before any check: not shorter, rejected now in the stock check's
+    # words; shorter, or not measured here, the checker decides as before: replace_len)
+    if ln=$(replace_len "$i" "$on"); then
+      read -r ln_new ln_old <<< "$ln"
+      VERDICT[$i]=rejected; REASON[$i]="already proved: $p is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: $ln_new, current: $ln_old); otherwise take another problem"
+      log "$p (receipt ${SEQ[$i]}): not shorter than the proof on main ($ln_new, main's $ln_old): rejected before any check"; continue
+    fi
   fi
   # Filed early (the owner's rule for pull requests, tools/verdict_one.sh): a new proof received before its statement
   # or reduction was on main is rejected, unless that prerequisite came in the same submission (a proof travels with its
@@ -1605,11 +2341,24 @@ for (( i = 0; i < N; i++ )); do
       fi
     fi
   fi
+  # A reduction its file is checked against that is not on main, nor in this claim: never checked now (the lint
+  # rejects it, "a step needs its reduction merged first", after a slot of the checking server or of this runner):
+  # it waits for it, as for any blocker that may clear (block: tried again in SITE_PREREQ_RETRY_SECONDS, 1800; a
+  # week at most). A statement's absence is not read so: a catalogue problem has none (the lint decides, as before)
+  if pre=$(prerequisite_of "$p") && [[ $pre == reductions/* ]]; then
+    for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} != "$pre" ]] || continue 2; done   # (in the claim: r_ready, plan())
+    on_tree "$START" "$pre"; ot=$?
+    if (( ot == 2 )); then keep_place "$i" "whether $pre is on main could not be read: tried again"; continue; fi
+    if (( ot == 1 )); then
+      block "$i" "its prerequisite $pre is not on main yet: tried again once it is" "$prereq_retry"
+      log "$p (receipt ${SEQ[$i]}): its prerequisite $pre is not on main: not checked now (${VERDICT[$i]})"; continue
+    fi
+  fi
 done
 # Filing order: an earlier open pull request or batch from another author, opened before this file was received, goes
 # first. Batches: the map of every open batch's files; single pull requests: the site's list, which must be ORDER_MARGIN
 # newer than the receipt (the claim only gives such receipts; checked again here). Unreadable: everything waits.
-rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial"
+rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial" "$BC/open-paths.moved"
 # The list of open batches: the loop's list of this pass (SITE_OPEN_QUEUE, from tools/batch_pr.sh or tools/site_lane.sh)
 # when under 2 hours old, else the list every job shares (tools/batch_lib.sh shared_open_batches). Only the receipts
 # received before that list began are checked (every batch opened before such a receipt is on it; one closed since only
@@ -1665,7 +2414,7 @@ reuse_open_paths() {
   (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
   [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
   for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
-  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls"
+  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved"
   [[ ! -f $m.tagged ]] || cp -f "$m.tagged" "$BC/open-paths.tagged" || return 1   # (tools/batch_lib.sh open_blocker_first)
   log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
 }
@@ -1735,20 +2484,26 @@ done
 #   holds only the receipts of the files it lists; one that lists none holds every receipt received after it was
 #   opened (and is read first, build_open_paths). The list is the batch author's word: a file it leaves out can be
 #   taken by a site copy while the batch is unread (the author's own loss), and one it lists without holding holds
-#   that receipt only until the batch is read (the map, from its head, then decides).
+#   that receipt only until the batch is read (the map, from its head, then decides). Except (round 2, review of 19
+#   Dec) an unread batch whose head moved since the shared heads (<map>.moved, tools/batch_lib.sh build_open_paths:
+#   pushed within that tag's window): its description may not list the files just pushed onto it yet (an older
+#   tools/oma.sh resend left it as it was), so it holds every receipt received after it was opened, as one that lists
+#   none. Bounded to the batches pushed in that window: an old batch never holds a whole claim so.
 # - .nohead: a batch that cannot land; the receipt goes ahead, and the case is logged ("not held": it holds nothing).
 #   The site holds no receipt behind it either: the next claims name it (dead_batches, tools/batch_lib.sh).
 [[ -f $BC/open-queue.paths ]] || : > "$BC/open-queue.paths"   # none: every unread batch holds every later receipt
+[[ -f $BC/open-paths.moved ]] || : > "$BC/open-paths.moved"   # (none: every unread batch as its description says)
 for kind in missing nohead; do
   [[ -s $BC/open-paths.$kind ]] || continue
   awk 'NR == FNR { if ($1 ~ /^[0-9]+$/) m[$1] = 1; next } ($1 in m) { print tolower($2) "\t" $3 "\t" $1 }' \
     "$BC/open-paths.$kind" "$BC/open-queue" > "$BC/open-$kind"
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] || continue
-    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" \
-      'FILENAME == ARGV[1] { listed[$1] = 1; has[$1 SUBSEP $2] = 1; next }
-       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || (($3, p) in has)) { print $3; exit }' \
-      "$BC/open-queue.paths" "$BC/open-$kind")
+    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" -v k="$kind" \
+      'FILENAME == ARGV[1] { if (k == "missing" && $1 ~ /^[0-9]+$/) mv[$1] = 1; next }
+       FILENAME == ARGV[2] { listed[$1] = 1; has[$1 SUBSEP $2] = 1; next }
+       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || ($3 in mv) || (($3, p) in has)) { print $3; exit }' \
+      "$BC/open-paths.moved" "$BC/open-queue.paths" "$BC/open-$kind")
     [[ -n $m_pr ]] || continue
     hold_hours=${SITE_MISSING_HOLD_HOURS:-120}; [[ $hold_hours =~ ^[0-9]+$ ]] || hold_hours=120; hold_hours=$(( 10#$hold_hours ))
     if [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 && ! -e $BC/open-paths.partial ]] && (( $(date +%s) - AT[i] > hold_hours * 3600 )); then
@@ -1765,6 +2520,38 @@ done
 
 fi   # (SITE_SPLIT=work and land: the rules above are the claim job's)
 
+# store_offered_elsewhere <index>...: under SITE_PUBLISHER_ONLY=1 (the site gate's many workers), the receipt numbers among
+# these that the decision store holds offered and not decided yet under another claim: by receipt (number, path and
+# blob), never by claim (tools/writer_admission.py site-offered). Nothing, and success, outside SITE_PUBLISHER_ONLY=1
+# (a site lane or a shard: as before) or with no index. Under it, fails closed (review round 4): returns 1 when the store
+# cannot be asked (no store here), did not answer, answered with any line that is not a receipt number (round 5), or
+# without the closing line done (round 6: an answer lost or cut short), never "nothing pending", and its callers keep the
+# files' places.
+# (Accepted, not closed here: two workers between this lookup and offer_site at the same moment may both offer the same
+# receipt. 035 is not changed for it (already applied in production): publication is protected by the publisher's own
+# never-twice rule, 035 merger_handoff.site_duplicate (no site row lands while another carrying one of its receipts'
+# entry hashes is merged, or undecided and filed earlier), so such a pair never lands the receipt twice.)
+store_offered_elsewhere() {
+  [[ ${SITE_PUBLISHER_ONLY:-0} == 1 ]] && (( $# )) || return 0
+  publisher_store_secret || return 1
+  local i out
+  out=$(for i in "$@"; do printf '%s %s %s\n' "${SEQ[$i]}" "${PATHS[$i]}" "${BLOB[$i]}"; done |
+    lane_cli site-offered "$CLAIM" 2>/dev/null) || return 1
+  # (review round 5: the whole answer is checked before any of it is used: a line that is not a receipt number means
+  # the store did not answer as it should, and the lookup failed (as for a failed call), never a partial answer.
+  # Round 6: the answer ends with the line done, also when nothing is pending: without it (no answer at all, or one
+  # cut short) it is not "nothing pending" either. No blank line anywhere)
+  local line last=
+  [[ -n $out ]] || return 1
+  while IFS= read -r line; do
+    [[ -z $last ]] || return 1   # (a line after done)
+    if [[ $line == done ]]; then last=done; continue; fi
+    [[ $line =~ ^[0-9]{1,18}$ ]] || return 1
+  done <<< "$out"
+  [[ $last == done ]] || return 1
+  grep -xE '[0-9]{1,18}' <<< "$out"
+  return 0
+}
 # a file whose statement or reduction in this claim waits (deferred, waiting, or faulted), waits with it; whole chains,
 # until nothing changes (also before each check phase, below)
 defer_dependents() {
@@ -1783,19 +2570,44 @@ defer_dependents() {
     (( moved )) || break
   done
 }
+# (the site gate, SITE_PUBLISHER_ONLY=1: review round 3) a receipt another worker offered to the publisher and that is
+# not decided yet is neither checked again here nor offered again (lane_land_site): it keeps its place until the
+# publisher decides it. Each worker's outbox is its own runner's, so the decision store answers (store_offered_elsewhere)
+so_idx=(); for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || so_idx+=("$i"); done
+# (fails closed: a store that did not answer is not "nothing pending"; every file asked about keeps its place. No grep
+# per file when nothing is pending: a site lane or a shard, outside the gate, never asks)
+so_rc=0; so_seqs=$(store_offered_elsewhere "${so_idx[@]}") || so_rc=$?
+if (( so_rc )); then
+  for i in "${so_idx[@]}"; do keep_place "$i" "offer lookup failed: tried again"; done
+else
+  [[ -z $so_seqs ]] || for i in "${so_idx[@]}"; do
+    if grep -qx "${SEQ[$i]}" <<< "$so_seqs"; then keep_place "$i" "offered to the publisher under another claim, not decided yet: tried again"; fi
+  done
+fi
 defer_dependents
 [[ $SPLIT != work && $SPLIT != land ]] || split_restore
 
 # --- checks, one phase per kind (as tools/batch_pr.sh) ---------------------------------------------------------------
 with_files() {  # a tree of commit $1 plus the files whose indexes follow
   local base=$1; shift
-  local idx tree
+  local idx tree k=1 tries p
   idx=$(mktemp "$BC/index.XXXXXX") || return 1
   GIT_INDEX_FILE=$idx "${G[@]}" read-tree "$base" || { rm -f "$idx"; return 1; }
   for i in "$@"; do
     GIT_INDEX_FILE=$idx "${G[@]}" update-index --add --cacheinfo "100644,${BLOB[$i]},${PATHS[$i]}" || { rm -f "$idx"; return 1; }
   done
-  tree=$(GIT_INDEX_FILE=$idx "${G[@]}" write-tree) || { rm -f "$idx"; return 1; }
+  # (in this blob-less clone, write-tree first fetches every blob of the index it does not have, main's files landed
+  # since: one fetch from GitHub that can fail mid-landing, 18 Dec site-0: "HTTP/2 stream CANCEL", "bad pack header",
+  # "could not fetch <blob> from promisor remote", the landing died with its files accepted. Tried again
+  # SITE_TREE_TRIES (3) times in all, a growing pause (SITE_TREE_RETRY_SECONDS, 10, times the try) between: the same
+  # tree; the blobs fetched by a try that failed are kept)
+  tries=${SITE_TREE_TRIES:-3}; [[ $tries =~ ^[1-9]$ ]] || tries=3
+  p=${SITE_TREE_RETRY_SECONDS:-10}; [[ $p =~ ^[0-9]{1,3}$ ]] || p=10
+  until tree=$(GIT_INDEX_FILE=$idx "${G[@]}" write-tree); do
+    (( k < tries )) || { rm -f "$idx"; return 1; }
+    log "the tree on ${base:0:12} could not be written (main's files not fetched?): try $(( k + 1 )) of $tries in $(( 10#$p * k )) s"
+    sleep $(( 10#$p * k )); k=$(( k + 1 ))
+  done
   rm -f "$idx"; printf '%s\n' "$tree"
 }
 check_one() {  # $1 index, $2 phase tip, $3 "alone" (the runner runs it alone: CHECK_MEM_ALONE); writes $BC/v.<index>.json
@@ -1865,9 +2677,11 @@ TIP=$START; declare -A LATE=(); checked=0
 # (a function, run after the landing's definitions below: on the remote path, after remote_checks, on what is left to
 # check here; else on every file, as before)
 run_phases() {
-if (( NOLOCAL )); then   # (no Lean here: the checks here never start; whatever is left undecided goes back for a
+if (( NOLOCAL || ${r_early:-0} )); then   # (no Lean here: the checks here never start; whatever is left undecided goes back for a
   # hosted runner, never checked: an exit here instead would leave the claim to lapse, its files neither checked nor back)
-  log "SITE_NO_LOCAL_LEAN=1 ($nl_src): the checks here do not start"
+  # (r_early, tools/site_batch_remote.sh r_checked_early: the lane's next claim may be checking: the same, LCE1 P1)
+  if (( NOLOCAL )); then log "SITE_NO_LOCAL_LEAN=1 ($nl_src): the checks here do not start"
+  else log "the lane's overlap: this claim said its checks were over (r_checked_early): the checks here do not start"; fi
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] && needs_hosted "$i" "${LOCALWHY[$i]:-not decided by the checking server}"
   done
@@ -1969,6 +2783,9 @@ for kind in statements reductions proofs; do
     # (killed: a signal, an out-of-memory kill, not the file's verdict: with second tries, "again, alone" (retry_worthy)
     # no longer runs, so a fault: tried again in a later claim, the last attempt alone (alone_due))
     if (( second_try_ok )) && [[ ${VERDICT[$i]} == rejected && ${REASON[$i]} =~ ^does\ not\ compile\ \(exit\ [0-9]+:\ killed\)$ ]]; then VERDICT[$i]=fault; fi
+    if [[ -n ${RSAMPLE[$i]:-} ]]; then   # (a sampled re-check of the checking server's accept: recheck_settle, P1-6)
+      recheck_settle "$i" && continue
+    fi
     CHECKED[$i]=1   # (checked here: its stored needsLocal no longer holds by itself, needs_lean)
     if (( second_try_ok )) && (( RUNF[i] < runner_max )) && runner_failed "$i"; then
       log "${PATHS[$i]} (receipt ${SEQ[$i]}): ${REASON[$i]}: a runner failure, tried again in a later batch"
@@ -2106,6 +2923,9 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
           if [[ ${VERDICT[$j]} == accepted && -z ${LANDED_AT[$j]:-} && -n ${PENDING[$j]:-} ]]; then
             POSTPONED+=("$i"); [[ ${PENDING[$j]} == s ]] && POSTPONE_S=1; continue
           fi
+          # (credited at the checking server's accept: final on the site, on main once mirrored (tools/accept_mirror*):
+          # this file waits for it, never rejected for it, review P1-5)
+          if [[ ${VERDICT[$j]} == credited ]]; then plan_block "$i" "its $pre was credited at the checking server's accept and is not on main yet" 900; continue; fi
           if [[ ${VERDICT[$j]} == defer ]]; then plan_block "$i" "its $pre waits" 7200; else VERDICT[$i]=rejected; REASON[$i]="its prerequisite $pre in this claim was not merged"; fi
           continue
         else
@@ -2291,12 +3111,12 @@ yield_capped() {  # 0 while this landing may still wait for the merger's turn: S
   (( $(date +%s) - yield_t0 < 10#$y ))
 }
 yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the landing's first wait for the merger's turn)
-lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set: as before, no limit of its own)
+lu_fetch() {  # main fetched into refs/batch/main (BATCH_MAIN_REF), cut at land_until (none set: as before, no limit of its own)
   local w
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
   if (( land_until > 0 )); then w=$(lu_cap 120); (( w >= 1 )) || return 1
-    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"
-  else "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main"; fi
+    timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"
+  else "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}"; fi
 }
 # retip (land_accepted, right before a push): main moved since this landing was planned (the plan's renewal, review
 # flags and checks take tens of seconds; the merger and the other lanes push to main every few seconds, so the push of
@@ -2310,9 +3130,10 @@ lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set: 
 # on a main that went back it would bring back what was removed), the caller plans again.
 retip() {
   local new ch i p pre watch=$'content/open_review.json\ncontent/community_review.json' t c rc w
-  if (( land_until > 0 )); then lu_fetch 2> /dev/null || return 1
-  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" 2> /dev/null || return 1; fi
-  new=$("${G[@]}" rev-parse -q --verify refs/batch/main) || return 1
+  if (( land_until > 0 )); then lu_fetch 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }
+  else timeout -k 2 30 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:${BATCH_MAIN_REF:-refs/batch/main}" 2> "${OVL_GE:-/dev/null}" || { { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }; return 1; }; fi
+  { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
+  new=$("${G[@]}" rev-parse -q --verify ${BATCH_MAIN_REF:-refs/batch/main}) || return 1
   [[ $new != "$LIVE" ]] || return 0
   if ! GIT_NO_LAZY_FETCH=1 "${G[@]}" merge-base --is-ancestor "$LIVE" "$new" 2> /dev/null; then
     log "main went back (or was rewritten) since the plan: planned again"; return 2
@@ -2398,9 +3219,9 @@ lane_stopped() {  # $1 why: a wave (land_until, not SITE_SPLIT=land) returns cut
 lane_commit_readable() {
   local w
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  lu_fetch 2>/dev/null
+  lu_fetch 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null && return 0
-  w=$(lu_cap 60); (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2>/dev/null
+  w=$(lu_cap 60); (( w >= 1 )) && timeout -k 2 "$w" "${G[@]}" fetch -q --no-tags --no-write-fetch-head origin "$1" 2> "${OVL_GE:-/dev/null}"; { [[ ${OVL_GE:-/dev/null} == /dev/null ]] || ovl_gitwarn; }
   "${G[@]}" cat-file -e "$1^{commit}" 2>/dev/null
 }
 lane_site_merged() {  # "<seq>=<commit>|<seq>=returned:<reason> ..." (the store's answer for the set, round 12: each
@@ -2575,6 +3396,12 @@ lane_proof_rules() {
 # are left); 1: a wave cut (return as cut); 3: .github/publisher-lanes went off between two offers (every row offered so
 # far decided): the caller pushes itself; 4: the staging push declined these files (LANE_REFUSED, LANE_REFUSED_OUT):
 # the caller splits them as a refused push
+# (what the push loop does next once the lanes' switch went off: a lane pushes itself; under SITE_PUBLISHER_ONLY=1, the
+# site gate, nothing is pushed and the files keep their place, land_accepted)
+lane_off_next() {
+  if [[ ${SITE_PUBLISHER_ONLY:-0} == 1 ]]; then echo "SITE_PUBLISHER_ONLY=1 (the site gate): this landing does not push to main, the files keep their place"
+  else echo "this landing pushes itself"; fi
+}
 lane_land_site() {
   local tries=0 max=${SITE_LANE_OFFERS:-3} res key at i o req c t again=0 rq rans held stage w sc perr pr=0 plo rules
   LANES_USED=1
@@ -2584,28 +3411,30 @@ lane_land_site() {
     lane_pending_site || return
     [[ -z $stop ]] || return 0
     lu_fetch || { lane_stopped "main could not be fetched"; return; }
-    LIVE=$("${G[@]}" rev-parse refs/batch/main)
+    LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
     plo=0; publisher_lanes_on "$LIVE" || plo=$?
     if (( plo == 2 )); then lane_stopped "the lanes' switch on main could not be read"; return; fi
-    if (( plo )); then log "the lanes' switch went off: this landing pushes itself"; return 3; fi
+    if (( plo )); then log "the lanes' switch went off: $(lane_off_next)"; return 3; fi
   fi
   while (( tries < 10#$max )); do
     if (( tries > 0 || again )); then
       lu_fetch || { lu_over && { lu_stop "the fetch of main cut"; return 1; }; sleep 5; tries=$(( tries + 1 )); continue; }
-      LIVE=$("${G[@]}" rev-parse refs/batch/main)
+      LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
       # (the switch again at every retry, on the main just fetched: the row offered before is decided (returned), so
       # once the lanes are off this landing goes back to pushing itself, as the push loop's own read would decide)
       plo=0; publisher_lanes_on "$LIVE" || plo=$?
       # (round 10: unreadable in a job started under use: nothing pushed on it; the files keep their place)
       if (( plo == 2 )); then lane_stopped "the lanes' switch on main could not be read"; return; fi
-      if (( plo )); then log "the lanes' switch went off: this landing pushes itself"; return 3; fi
+      if (( plo )); then log "the lanes' switch went off: $(lane_off_next)"; return 3; fi
     fi
     (( again )) || tries=$(( tries + 1 )); again=0
     lane_rescan "$LIVE"
     # only what this claim still holds may land (as before a push)
-    rq=0; rans=$(queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
+    qb=$(land_hold_until); rq=0; rans=$(QA_UNTIL=$qb queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
     held=""; (( rq )) || held=$(jq -r '.held[]?' <<< "$rans" 2>/dev/null) || held=""
     if [[ -z $held ]] && { (( rq == 3 )) || lu_over; }; then lu_stop "the site's renewal cut"; return 1; fi
+    # (no answer before the landing's bound: not a lapse, the landing's end)
+    if [[ -z $held ]] && (( rq )) && { land_wait_over || { land_bound_is "$qb" && land_wait_reaches 61; }; }; then stop=landwait; log "the landing's bound (${land_wait_max}s after the checks) came during the site's renewal: no more pushes"; return 0; fi
     if [[ -z $held ]]; then log "the claim holds nothing any more (its lease lapsed): nothing lands"; lapsed=1; return 0; fi
     for (( i = 0; i < N; i++ )); do
       if [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && ! grep -qx "${SEQ[$i]}" <<< "$held"; then
@@ -2624,6 +3453,16 @@ lane_land_site() {
       o=$(outbox_offered_elsewhere "$CLAIM" "${ENTRY[$i]:-}")
       [[ -z $o ]] || { keep_place "$i" "offered to the publisher under claim ${o%% *}, not decided yet: tried again"; again=1; }
     done
+    # (the site gate: the same for an offer another worker made, from the decision store, just before this offer)
+    # (fails closed, as before the checks: a store that did not answer keeps every file of this offer in its place, and
+    # the plan is made again without them)
+    if ! o=$(store_offered_elsewhere "${LANDED[@]}"); then
+      for i in "${LANDED[@]}"; do keep_place "$i" "offer lookup failed: tried again"; done; again=1
+    else
+      [[ -z $o ]] || for i in "${LANDED[@]}"; do
+        if grep -qx "${SEQ[$i]}" <<< "$o"; then keep_place "$i" "offered to the publisher under another claim, not decided yet: tried again"; again=1; fi
+      done
+    fi
     if (( again )); then continue; fi
     t=$(with_files "$LIVE" "${LANDED[@]}") || die "cannot build the landing commit"
     c=$(GIT_AUTHOR_NAME=$BOT_NAME GIT_AUTHOR_EMAIL=$BOT_EMAIL GIT_COMMITTER_NAME=$BOT_NAME GIT_COMMITTER_EMAIL=$BOT_EMAIL \
@@ -2701,7 +3540,22 @@ lane_land_site() {
 }
 land_accepted() {
 [[ $SPLIT != work ]] || split_forbidden "a landing was about to start"
+recheck_report mismatch   # (RECHECK_ONE_IN > 0 only: a mismatch here, and any the recheck outbox holds, to the site
+# BEFORE any acceptance: the kill switch; never fails, waits at most its 3 tries)
+accept_shadow   # (SITE_ACCEPT_SHADOW=1 only: the site's record of the checking server's accepts, and with the site's
+# OMA_ACCEPT_CREDIT the files it credited then, taken out of this landing; never fails, never waits past its cut; none
+# from a runner that saw a mismatch)
+recheck_report match   # (the matches AFTER the accept: their rows exist then; r2 review P2)
 has_accepted=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && has_accepted=1; done
+# (the lane's overlap: the previous claim still landing, above)
+if (( has_accepted )) && prev_landing; then
+  if (( ! LAND_FINAL )); then WAVE_SKIPPED=1; log "wave: the lane's previous claim is still landing: this claim's accepted files land after it (FIFO)"; return 0; fi
+  log "the lane's previous claim is still landing: this claim lands after it (FIFO)"
+  ovl_t0=$(date +%s)
+  while prev_landing && (( ! lapsed )) && time_left 0 && ! land_wait_over; do sleep "${SITE_LAND_AFTER_POLL:-5}"; done
+  log "landwait: $(( $(date +%s) - ovl_t0 ))s waiting for the lane's previous claim to land"   # (the lane's own watch)
+  prev_landing && log "the lane's previous claim is still landing, and this landing's time is up: no push"
+fi
 if (( has_accepted )); then
   lane_restore_pending
   # (the push gap's 40 waits, and the merger's turn's 90, are per landing (one wave), not per claim, and the gap's start
@@ -2726,9 +3580,13 @@ if (( has_accepted )); then
     iters=$(( iters + 1 ))
     if ! time_left 0; then stop=deadline; log "the run's deadline: no more pushes"; break; fi
     if lu_over; then lu_stop "before the next push"; return 0; fi
+    # (the landing's own bound, land_wait_over: a row offered to the publisher and not decided yet is waited for first)
+    if [[ -z $LANE_PEND_KEY ]] && land_wait_over; then
+      stop=landwait; log "the landing has waited ${land_wait_max}s since the checks ended (the merger's turn, push gaps, races): no more pushes; the files not landed go back to the queue, keeping their place"; break
+    fi
     ONLY=(); for i in ${Q[0]}; do ONLY[$i]=1; done
     if ! lu_fetch; then lu_over && { lu_stop "the fetch of main cut"; return 0; }; pushes=$(( pushes + 1 )); lu_sleep 5; continue; fi
-    LIVE=$("${G[@]}" rev-parse refs/batch/main)
+    LIVE=$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})
     if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then continue; fi   # a push whose answer was lost, on main after all
     # (a row this run offered and that was not decided then: its decision before anything else, whatever the switch
     # says now: 9702379 read it only through the publisher, so with the switch off it was never waited for, and its
@@ -2748,6 +3606,11 @@ if (( has_accepted )); then
     # (round 10: a switch this job cannot read after it started under use: never pushed on it, the files keep their
     # place; a wave returns cut)
     if (( plo == 2 )); then lane_stopped "the lanes' switch on main could not be read" || return 0; break; fi
+    # (SITE_PUBLISHER_ONLY=1, the site gate's workers (tools/site_lane.sh SITE_LANE_GATE=1): many at once, so they land
+    # through the publisher only and never push to main themselves; the switch off here: the files keep their place)
+    if (( plo == 1 )) && [[ ${SITE_PUBLISHER_ONLY:-0} == 1 ]]; then
+      lane_stopped "SITE_PUBLISHER_ONLY=1 (the site gate) and .github/publisher-lanes on main is not use: nothing is pushed to main" || return 0; break
+    fi
     if (( plo == 0 )); then
       lanes_seen=1; lr=0; lane_land_site || lr=$?
       if (( lr == 3 )); then continue; fi   # (the switch went off between two offers: pushed here, as before the switch)
@@ -2778,6 +3641,7 @@ if (( has_accepted )); then
     if (( w > 0 && ${yield_waits:-0} < 90 )) && yield_capped; then
       yield_stamp
       if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the merger's turn runs into the time kept for the checks here: the rest lands after them"; return 0; fi
+      if land_wait_reaches "$w"; then stop=landwait; log "the merger's turn (${w}s) runs past the landing's bound (${land_wait_max}s after the checks): no more pushes"; break; fi
       (( ${yield_waits:-0} % 6 )) || log "the merger's turn: no opening after its newest group on main: waiting for its next"
       yield_waits=$(( ${yield_waits:-0} + 1 )); sleep "$w"; continue
     fi
@@ -2785,14 +3649,16 @@ if (( has_accepted )); then
     if (( w > 0 && gap_waits < 40 )); then
       if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the push gap (${w}s) runs into the time kept for the checks here: the rest lands after them"; return 0; fi
       if ! time_left "$w"; then stop=deadline; log "the push gap (${w}s) runs past the run's deadline: no more pushes"; break; fi
+      if land_wait_reaches "$w"; then stop=landwait; log "the push gap (${w}s) runs past the landing's bound (${land_wait_max}s after the checks): no more pushes"; break; fi
       log "push gap: landing in ${w}s"; gap_waits=$(( gap_waits + 1 )); sleep "$w"; continue
     fi
     # only what this claim still holds may land (a lapsed lease: another job may have it now)
     # (a renewal cut at land_until, queue_api 3, says nothing of the lease: the wave stops as at every cut step, and the
     # files land after the checks here, renewed again then; a lapse is the site's answer, or its failure after every try)
-    rq=0; rans=$(queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
+    qb=$(land_hold_until); rq=0; rans=$(QA_UNTIL=$qb queue_api "$(jq -nc --arg c "$CLAIM" '{action: "renew", claim: $c}')") || rq=$?
     held=""; (( rq )) || held=$(jq -r '.held[]?' <<< "$rans" 2>/dev/null) || held=""
     if [[ -z $held ]] && { (( rq == 3 )) || lu_over; }; then lu_stop "the site's renewal cut"; return 0; fi
+    if [[ -z $held ]] && (( rq )) && { land_wait_over || { land_bound_is "$qb" && land_wait_reaches 61; }; }; then stop=landwait; log "the landing's bound (${land_wait_max}s after the checks) came during the site's renewal: no more pushes"; break; fi
     if [[ -z $held ]]; then log "the claim holds nothing any more (its lease lapsed): nothing lands"; lapsed=1; break; fi
     for (( i = 0; i < N; i++ )); do
       if [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] && ! grep -qx "${SEQ[$i]}" <<< "$held"; then
@@ -2835,6 +3701,22 @@ if (( has_accepted )); then
     merger_push_s=150
     if (( ${yield_waits:-0} < 90 )) && yield_capped && ! merger_push_ok "$LIVE"; then yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue; fi
     (( w <= merger_push_s )) || w=$merger_push_s   # (inside an opening: the push ends before the merger reads main)
+    # (the final reservation of every landed path, right before the push, while .github/path-reserve is on on the main
+    # pushed onto (tools/path_reserve.sh; Julian's P1, 19 Dec 13:36Z): each path as its receipt's own landing (never held
+    # by that receipt's own acceptance); a path the site reserved for ANOTHER receipt credited at acceptance keeps its
+    # place, planned again without it; no answer: not pushed, again after a pause)
+    if path_reserve_on_commit "$WS" "$LIVE"; then
+      rsv=(); for i in "${LANDED[@]}"; do rsv+=("${PATHS[$i]}#${SEQ[$i]}"); done
+      rr=0; path_reserve "site:${CLAIM:-claim}" "$BC/reserve-lost.tsv" "${rsv[@]}" || rr=$?
+      if (( rr == 2 )); then log "the landed paths could not be reserved (no answer from the site): not pushed"; lu_sleep $(( 5 + 5 * (pushes % 4) )); pushes=$(( pushes + 1 )); continue; fi
+      if (( rr == 1 )); then
+        for i in "${LANDED[@]}"; do
+          by=$(awk -F'\t' -v p="${PATHS[$i]}" '$1 == p { print $2; exit }' "$BC/reserve-lost.tsv")
+          [[ -z $by ]] || keep_place "$i" "reserved by the site for its $by (credited at acceptance): not landed beside it, tried again"
+        done
+        continue
+      fi
+    fi
     pushes=$(( pushes + 1 ))
     # A plain fast-forward could restore discarded commits if main rewound after retip.
     # Require the remote tip to equal the landing commit's sole parent.
@@ -2915,7 +3797,7 @@ land_finish() {
   (( has_accepted )) || return 0
   # the last pushes may have landed with their answers lost, and no fetch since: main once more
   if (( ${#TRIED_C[@]} )) && lu_fetch 2>/dev/null; then
-    took_late "$("${G[@]}" rev-parse refs/batch/main)" || true
+    took_late "$("${G[@]}" rev-parse ${BATCH_MAIN_REF:-refs/batch/main})" || true
   fi
   # failed ALONE: the keep, now that the run shows whether main took other files' pushes
   for i in "${!ALONE[@]}"; do
@@ -2934,6 +3816,10 @@ land_finish() {
     if [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]]; then
       if (( lapsed )); then keep_place "$i" "the claim lapsed before this file was pushed: tried again"
       elif [[ $stop == deadline ]]; then keep_place "$i" "the run's deadline came before this file was pushed: tried again"
+      elif [[ $stop == landwait ]]; then keep_place "$i" "not landed within ${land_wait_max}s of the end of its checks (the merger's turn, push gaps or races): tried again"
+        # (a push whose answer was lost, main not fetched since (took_late above): the file may be on main all the same;
+        # the next claim of it finds it there by its Receipt line, "landed earlier", and reports it landed then)
+        (( ${#TRIED_C[@]} )) && log "receipt ${SEQ[$i]}: deferred at the landing's bound; a push whose answer was lost may have landed it: if so, its next claim finds it on main"
       elif [[ $stop == outage ]]; then keep_place "$i" "the push to main failed (${last_refusal}), a push with no file too: GitHub, not a file; tried again"
       elif [[ $stop == closed ]]; then keep_place "$i" "main refuses every push for a reason no file controls (${last_refusal}): tried again"
       elif [[ $stop == publisher ]]; then keep_place "$i" "not landed by the publisher in this run (${last_refusal}): tried again"
@@ -2962,7 +3848,13 @@ fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)
 if [[ $SPLIT == land ]] && (( deadline > SPLIT_SETTLE )); then land_until=$(( deadline - SPLIT_SETTLE )); fi
-land_accepted
+# (SITE_LAND_WAIT_MAX: the landing's bound from here, the end of the checks; land_wait_over)
+[[ -n $SPLIT ]] || LAND_WAIT_T0=$(date +%s)
+# (the lane's overlap: the checks are over, the lane may claim its next; this landing waits for the previous claim's)
+[[ -n ${SITE_CHECKED_FILE:-} && -e $SITE_CHECKED_FILE ]] || ovl_mark "${SITE_CHECKED_FILE:-}"   # (said already: r_checked_early)
+LAND_FINAL=1; land_accepted; LAND_FINAL=0
+ovl_mark "${SITE_LANDED_FILE:-}"   # (the next claim of the lane may land now: this landing pushes nothing more)
+LAND_WAIT_T0=0
 if [[ $SPLIT == land ]]; then land_until=$(( $(date +%s) + 150 )); land_finish; land_until=0; fi
 for (( i = 0; i < N; i++ )); do   # filing order not decidable yet: in a quarter of an hour
   [[ -n ${WAIT[$i]:-} && -z ${VERDICT[$i]} ]] && { VERDICT[$i]=defer; RETRY[$i]=$(( $(date +%s) + 900 )); }

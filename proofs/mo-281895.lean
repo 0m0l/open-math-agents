@@ -1,75 +1,42 @@
 import OMAStatements.S_mo_281895
 
-open OMA.S_mo_281895
+-- Credit: @menelikbaye-digitalmethod
 
-namespace OMA.P_mo_281895
+open OMA.S_mo_281895 Set
 
-def f : ENat →o Prop where
-  toFun x := x = ⊤
-  monotone' := by
-    intro x y hxy hx
-    have hx' : x = ⊤ := hx
-    subst hx'
-    exact top_le_iff.mp hxy
+private def member (n : ℕ) : Set ℕ →o Prop where
+  toFun s := n ∈ s
+  monotone' := fun _ _ h hx => h hx
 
-def g (k : ℕ) : ENat →o Prop where
-  toFun x := (k : ENat) < x
-  monotone' := by
-    intro x y hxy hx
-    have hx' : (k : ENat) < x := hx
-    exact lt_of_lt_of_le hx' hxy
-
-lemma pres_g (k : ℕ) : Pres (g k) := by
+private theorem member_pres (n : ℕ) : Pres (member n) := by
   intro s _ _ a ha
   refine ⟨?_, ?_⟩
-  · rintro p ⟨x, hx, rfl⟩
-    exact (g k).monotone (ha.1 hx)
-  · intro p hp hka
-    have hka' : (k : ENat) < a := hka
-    obtain ⟨c, hc, hkc⟩ := (lt_isLUB_iff ha).mp hka'
-    have hle : (g k) c ≤ p := hp ⟨c, hc, rfl⟩
-    exact hle hkc
-
-lemma f_le_g (k : ℕ) : f ≤ g k := by
-  intro x hx
-  have hx' : x = ⊤ := hx
-  subst hx'
-  exact ENat.coe_lt_top k
-
-lemma lub_range : IsLUB (Set.range (fun n : ℕ => (n : ENat))) ⊤ := by
-  refine ⟨fun _ _ => le_top, ?_⟩
-  intro b hb
-  by_contra hne
-  have hb' : b ≠ ⊤ := fun h => hne (h ▸ le_rfl)
-  obtain ⟨m, rfl⟩ := ENat.ne_top_iff_exists.mp hb'
-  have h1 : ((m + 1 : ℕ) : ENat) ≤ (m : ENat) := hb ⟨m + 1, rfl⟩
-  have h2 : m + 1 ≤ m := Nat.cast_le.mp h1
-  omega
-
-end OMA.P_mo_281895
-
-open OMA.P_mo_281895
+  · rintro _ ⟨t, ht, rfl⟩ hnt
+    exact ha.1 ht hnt
+  · intro b hb hn
+    have sub : a ⊆ ⋃₀ s := ha.2 (fun t ht => subset_sUnion_of_mem ht)
+    obtain ⟨t, ht, hnt⟩ := sub hn
+    exact hb (mem_image_of_mem _ ht) hnt
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_281895.main) := by
   intro h
-  obtain ⟨r, hr, hfr, hmin⟩ := h ENat Prop OMA.P_mo_281895.f
-  have hfalse : ∀ n : ℕ, ¬ r (n : ENat) := by
-    intro n hn
-    have hle : r ≤ g n := hmin (g n) (pres_g n) (f_le_g n)
-    have h0 : r (n : ENat) ≤ (g n) (n : ENat) := hle (n : ENat)
-    have h1 : (n : ENat) < (n : ENat) := h0 hn
-    exact lt_irrefl _ h1
-  have hne : (Set.range (fun n : ℕ => (n : ENat))).Nonempty := ⟨_, ⟨0, rfl⟩⟩
-  have hdir : DirectedOn (· ≤ ·) (Set.range (fun n : ℕ => (n : ENat))) := by
-    intro x hx y hy
-    rcases le_total x y with hxy | hxy
-    · exact ⟨y, hy, hxy, le_rfl⟩
-    · exact ⟨x, hx, le_rfl, hxy⟩
-  have h2 := hr _ hne hdir ⊤ lub_range
-  have hub : False ∈ upperBounds (r '' Set.range (fun n : ℕ => (n : ENat))) := by
-    rintro p ⟨x, ⟨n, rfl⟩, rfl⟩
-    exact hfalse n
-  have h3 : r ⊤ ≤ False := h2.2 hub
-  have h4 : f ⊤ ≤ r ⊤ := hfr ⊤
-  have h5 : f ⊤ := (rfl : (⊤ : ENat) = ⊤)
-  exact h3 (h4 h5)
+  let f : Set ℕ →o Prop :=
+    ⟨fun s => ∀ n : ℕ, n ∈ s, fun _ _ hst hs n => hst (hs n)⟩
+  obtain ⟨r, hr, hfr, least⟩ := h (Set ℕ) Prop f
+  have bound (n : ℕ) : r ≤ member n :=
+    least _ (member_pres n) (fun _ hfull => hfull n)
+  let seg (k : ℕ) := Iic k
+  let s := range seg
+  have directed : DirectedOn (· ≤ ·) s := by
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+    exact ⟨seg (max i j), ⟨_, rfl⟩, Iic_subset_Iic.mpr (le_max_left _ _),
+      Iic_subset_Iic.mpr (le_max_right _ _)⟩
+  have topLUB : IsLUB s univ := by
+    refine ⟨fun _ _ => subset_univ _, ?_⟩
+    intro b hb n _
+    exact hb (show seg n ∈ s from ⟨n, rfl⟩) (le_refl n)
+  have lub := hr s ⟨_, 0, rfl⟩ directed _ topLUB
+  have ub : False ∈ upperBounds (r '' s) := by
+    rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩ hk
+    exact (Nat.not_succ_le_self k) (bound (k+1) (seg k) hk)
+  exact lub.2 ub (hfr univ (fun _ => mem_univ _))

@@ -1,5 +1,4 @@
 import FormalConjectures.ErdosProblems.«617»
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
 
 namespace OMA.E617
 open Finset
@@ -31,9 +30,8 @@ private lemma diamond {c : Sym2 V → Fin 3} (h : ¬ Wit c) (k : Fin 3) : ND (G 
   obtain ⟨ab1, ab2⟩ := ab; obtain ⟨ax1, ax2⟩ := ax; obtain ⟨bx1, bx2⟩ := bx
   obtain ⟨ay1, ay2⟩ := ay; obtain ⟨by1, by2⟩ := byy
   refine h ⟨{a, b, x, y}, j, by simp [ab1, ax1, bx1, ay1, by1, xy], fun u hu v hv ne => ?_⟩
-  simp only [mem_insert, mem_singleton] at hu hv
-  rcases hu with rfl | rfl | rfl | rfl <;> rcases hv with rfl | rfl | rfl | rfl <;>
-    simp_all [Sym2.eq_swap]
+  simp at hu hv
+  grind [Sym2.eq_swap]
 
 private lemma triEdge {c : Sym2 V → Fin 3} (h : ¬ Wit c) (k : Fin 3) (v : V)
     {a b d : V} (ha : a ∈ out (G c k) v) (hb : b ∈ out (G c k) v) (hd : d ∈ out (G c k) v)
@@ -44,9 +42,8 @@ private lemma triEdge {c : Sym2 V → Fin 3} (h : ¬ Wit c) (k : Fin 3) (v : V)
   by_contra! e; obtain ⟨e1, e2, e3⟩ := e
   change ¬ (_ ∧ _) at va vb vd e1 e2 e3
   refine h ⟨{v, a, b, d}, k, by simp [av.symm, bv.symm, dv.symm, ab, ad, bd], fun u hu w hw ne => ?_⟩
-  simp only [mem_insert, mem_singleton] at hu hw
-  rcases hu with rfl | rfl | rfl | rfl <;> rcases hw with rfl | rfl | rfl | rfl <;>
-    simp_all [Sym2.eq_swap, Ne.symm]
+  simp at hu hw
+  grind [Sym2.eq_swap]
 
 omit [Fintype V] in
 private lemma ramseySix (H : SimpleGraph V) (X : Finset V) (six : 6 ≤ X.card)
@@ -54,24 +51,23 @@ private lemma ramseySix (H : SimpleGraph V) (X : Finset V) (six : 6 ≤ X.card)
     ∃ T ⊆ X, Tri H T := by
   have mk (a b d) (ha : a ∈ X) (hb : b ∈ X) (hd : d ∈ X)
       (ab : H.Adj a b) (ad : H.Adj a d) (bd : H.Adj b d) : ∃ T ⊆ X, Tri H T := by
-    refine ⟨{a, b, d}, fun z hz => by simp only [mem_insert, mem_singleton] at hz; rcases hz with rfl | rfl | rfl <;> assumption,
+    refine ⟨{a, b, d}, fun z hz => by simp at hz; rcases hz with rfl | rfl | rfl <;> assumption,
       by simp [ab.ne, ad.ne, bd.ne], fun i hi j hj ne => ?_⟩
-    simp only [mem_insert, mem_singleton] at hi hj
-    rcases hi with rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl <;>
-      first | assumption | exact (ne rfl).elim | exact SimpleGraph.Adj.symm ‹_›
+    simp at hi hj
+    grind [SimpleGraph.adj_comm]
   obtain ⟨x, hx⟩ := card_pos.mp (by omega : 0 < X.card)
   let A := (X.erase x).filter (H.Adj x); let B := (X.erase x).filter fun a => ¬ H.Adj x a
   have sum : A.card + B.card = X.card - 1 := by
     simpa [A, B, card_erase_of_mem hx] using card_filter_add_card_filter_not (s := X.erase x) (p := H.Adj x)
   by_cases big : 2 < A.card
   · obtain ⟨a, b, d, ha, hb, hd, ab, ad, bd⟩ := two_lt_card_iff.mp big
-    simp only [A, mem_filter, mem_erase] at ha hb hd
+    simp [A] at ha hb hd
     rcases edges a ha.1.2 b hb.1.2 d hd.1.2 ab ad bd with e | e | e
     · exact mk x a b hx ha.1.2 hb.1.2 ha.2 hb.2 e
     · exact mk x a d hx ha.1.2 hd.1.2 ha.2 hd.2 e
     · exact mk x b d hx hb.1.2 hd.1.2 hb.2 hd.2 e
   · obtain ⟨a, b, d, ha, hb, hd, ab, ad, bd⟩ := two_lt_card_iff.mp (by omega : 2 < B.card)
-    simp only [B, mem_filter, mem_erase] at ha hb hd
+    simp [B] at ha hb hd
     have lk {y z} (hy : (y ≠ x ∧ y ∈ X) ∧ ¬ H.Adj x y) (hz : (z ≠ x ∧ z ∈ X) ∧ ¬ H.Adj x z) (ne : y ≠ z) :=
       ((edges x hx y hy.1.2 z hz.1.2 hy.1.1.symm hz.1.1.symm ne).resolve_left hy.2).resolve_left hz.2
     exact mk a b d ha.1.2 hb.1.2 hd.1.2 (lk ha hb ab) (lk ha hd ad) (lk hb hd bd)
@@ -172,4 +168,4 @@ theorem OMA.solution : type_of% @Erdos617.erdos_617.variants.r_eq_3 := fun _ _ V
         fun vt => (mem_filter.mp ((mem_filter.mp hv).2 vt)).2.1 rfl⟩
     simpa [card_sdiff_of_subset (subset_univ _), sz, card_insert_of_notMem wt, t.1] using card_le_card sub
   have cnt := card_nsmul_le_card_nsmul (s := (univ : Finset V)) (t := Ts) (r := fun v T => T ⊆ out H v) (m := 2) (n := 6) lo hi
-  simp [sz, nsmul_eq_mul] at cnt; omega
+  simp [sz] at cnt; omega

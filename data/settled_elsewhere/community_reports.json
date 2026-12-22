@@ -8876,6 +8876,28 @@
     "jswiergo",
     "NikolaACTesla"
    ]
+  },
+  "Erdos94.erdos_94.variants.regular_ngon": {
+   "reason": "Community review (issue 193926): A Lean proof of this statement is public: https://conjectures.io/results/e79e9454-4782-4504-846a-092f147ac9c9 (conjectures.io, solver shown as \"Jordan\"; verified there 10 Nov 2026, review approved 16 Nov 2026; full source: https://conjectures.io/results/e79e9454-4782-4504-846a-092f147ac9c9/solution). The credit for the proof is theirs; I only checked it. I compiled their published file, source unchanged, against the formal-conjectures revision this problem uses (`9097e2f90e66d2f6244209cb1c07f7120d17ec53`, Lean v4.33.1) with [code] No errors, and `#print axioms OMA_guard` gives `[propext, Classical.choice, Quot.sound]` (no `sorryAx`, so it does not go through the upstream `sorry`; no `native_decide`). The statements also agree in the source: I applied their audit patch to their base revision `7d1a8c9912747679d0093f6d1216420c33ee5ffa`; the target declaration and `regularNGon`, `distanceSet`, `distanceMultiplicity`, `ConvexIndep` are textually the same as at `9097e2f9`. detailssummaryHow to reproduce/summary 1. Take the `source` field of `https://conjectures.io/v1/results/e79e9454-4782-4504-846a-092f147ac9c9/solution` (29,604 lines, SHA-256 `f3030a12f4363e49dfaddcf01fdae2268d5df0fa5db…",
+   "source": "https://conjectures.io/results/e79e9454-4782-4504-846a-092f147ac9c9",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/193926",
+   "date": "2026-12-18",
+   "reporter": "StanislavHronek94",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ]
+  },
+  "Bloch.blochConstant_exact_value": {
+   "reason": "Community review (issue 163728): The statement (FormalConjectures/Wikipedia/Bloch.lean) is the Ahlfors–Grunsky conjecture: [code] A 2026 preprint claims to disprove it: *The Bloch constant is strictly smaller than the Ahlfors–Grunsky value*, arXiv:2610.16808 (v5, Oct 2026). Corollary 1.2 gives `B AG`, and Theorem 1.3 gives `B AG − 13/10^10`. The author reports a Lean 4 formalization at https://github.com/zhangteng2000/Bloch-constant (release `lean-formalization-2026-11-05`), with an axiom audit of propext, Classical.choice and Quot.sound only. Caveats for the reviewer: - The paper's Bloch radius uses an inverse-branch / `f 0 = 0` normalisation with `ENNReal` values. That differs syntactically from this file's `sSup` definition, so a definitional bridge is needed before the result transfers formally. - The repository has no license and is very large (about 43 GB extracted), so this report does not claim a site proof exists. If the preprint is correct, the conjecture as stated is false, and the problem should be marked as settled (disproved), pending review.",
+   "source": "https://github.com/zhangteng2000/Bloch-constant",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/163728",
+   "date": "2026-12-22",
+   "reporter": "mrmario2202",
+   "confirmed_by": [
+    "RoaringRagnar",
+    "drdedge"
+   ]
   }
  }
 }

@@ -1,7 +1,5 @@
 import OMAStatements.S_arxiv_2602_04034
-import Mathlib
 
-open OMA.S_arxiv_2602_04034 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2602_04034.main := by
   intro A R B _ _ _ _ ops k hU n
   classical

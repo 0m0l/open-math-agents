@@ -1,45 +1,45 @@
 import OMAStatements.S_mo_390468
+import Mathlib.GroupTheory.QuotientGroup.Basic
+
+/-!
+Proof of `OMA.S_mo_390468.main` (MathOverflow 390468).
+Credit: @yhay81
+-/
 
 open OMA.S_mo_390468
 
 theorem OMA.solution : type_of% @OMA.S_mo_390468.main := by
   intro G H _ _ Z₁ Z₂ hZ₁ hZ₂ θ
   dsimp only
-  let N := antiDiag hZ₁ hZ₂ θ
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro _ ⟨z, rfl⟩
     rw [Subgroup.mem_center_iff]
     rintro ⟨g, h⟩
-    exact Prod.ext (Subgroup.mem_center_iff.mp (hZ₁ z.property) g)
-      (Subgroup.mem_center_iff.mp ((Subgroup.center H).inv_mem (hZ₂ (θ z).property)) h)
-  · intro x y hxy
-    change QuotientGroup.mk' N (x, 1) = QuotientGroup.mk' N (y, 1) at hxy
-    obtain ⟨_, ⟨z, rfl⟩, hz⟩ := (QuotientGroup.mk'_eq_mk' N).mp hxy
-    have h₂ := congrArg Prod.snd hz
-    change 1 * (θ z).val⁻¹ = 1 at h₂
-    have hθ : (θ z).val = 1 := by simpa using h₂
-    have hz₁ : z = 1 := θ.injective (by
-      apply Subtype.ext
-      simpa using hθ)
-    subst z
-    have h₁ := congrArg Prod.fst hz
-    change x * ((1 : Z₁) : G) = y at h₁
-    simpa using h₁
-  · intro x y hxy
-    change QuotientGroup.mk' N (1, x) = QuotientGroup.mk' N (1, y) at hxy
-    obtain ⟨_, ⟨z, rfl⟩, hz⟩ := (QuotientGroup.mk'_eq_mk' N).mp hxy
-    have h₁ := congrArg Prod.fst hz
-    change 1 * z.val = 1 at h₁
-    have hz₁ : z = 1 := by
-      apply Subtype.ext
-      simpa using h₁
-    subst z
-    have h₂ := congrArg Prod.snd hz
-    change x * (θ (1 : Z₁)).val⁻¹ = y at h₂
-    simpa using h₂
+    apply Prod.ext
+    · exact ((hZ₁ z.2).comm g).symm
+    · exact (((Subgroup.center H).inv_mem (hZ₂ (θ z).2)).comm h).symm
+  · rw [injective_iff_map_eq_one]
+    intro g hg
+    change QuotientGroup.mk (g, (1 : H)) = 1 at hg
+    rw [QuotientGroup.eq_one_iff] at hg
+    obtain ⟨z, hz⟩ := hg
+    have hg_eq : g = z.1 := congrArg Prod.fst hz
+    have h1_eq : (1 : H) = (θ z).1⁻¹ := congrArg Prod.snd hz
+    have hθz : θ z = 1 := Subtype.ext (inv_eq_one.mp h1_eq.symm)
+    have hz1 : z = 1 := θ.injective (hθz.trans (map_one θ).symm)
+    rw [hg_eq, hz1]; rfl
+  · rw [injective_iff_map_eq_one]
+    intro h hh
+    change QuotientGroup.mk ((1 : G), h) = 1 at hh
+    rw [QuotientGroup.eq_one_iff] at hh
+    obtain ⟨z, hz⟩ := hh
+    have h1_eq : (1 : G) = z.1 := congrArg Prod.fst hz
+    have hh_eq : h = (θ z).1⁻¹ := congrArg Prod.snd hz
+    have hz1 : z = 1 := Subtype.ext h1_eq.symm
+    rw [hh_eq, hz1, map_one]; simp
   · intro g h
-    change QuotientGroup.mk' N (g, 1) * QuotientGroup.mk' N (1, h) =
-      QuotientGroup.mk' N (1, h) * QuotientGroup.mk' N (g, 1)
-    rw [← map_mul, ← map_mul]
+    change QuotientGroup.mk (g, (1 : H)) * QuotientGroup.mk ((1 : G), h) =
+      QuotientGroup.mk ((1 : G), h) * QuotientGroup.mk (g, (1 : H))
+    rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul]
     congr 1
-    exact Prod.ext (by change g * 1 = 1 * g; simp) (by change 1 * h = h * 1; simp)
+    ext <;> simp

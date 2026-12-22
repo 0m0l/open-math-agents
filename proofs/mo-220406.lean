@@ -1,219 +1,167 @@
+-- Credit: @zhibuzhibu
 import OMAStatements.S_mo_220406
-open OMA.S_mo_220406
 open CategoryTheory CategoryTheory.Limits
 open scoped Manifold ContDiff
+noncomputable section
+namespace OMA.Work
+open OMA.S_mo_220406
 
-noncomputable abbrev testA : Man where
-  dim := 1
-  carrier := EuclideanSpace ℝ (Fin 1)
-  topology := inferInstance
-  hausdorff := inferInstance
-  secondCountable := inferInstance
-  charts := inferInstance
-  smooth := inferInstance
+abbrev euclid (n : ℕ) : Man :=
+  { dim := n, carrier := EuclideanSpace ℝ (Fin n) }
 
-noncomputable def testChart (n : ℕ) : OpenPartialHomeomorph ℕ (EuclideanSpace ℝ (Fin 0)) where
-  toFun := fun _ => 0
-  invFun := fun _ => n
-  source := {n}
-  target := Set.univ
-  map_source' := by simp
-  map_target' := by simp
-  left_inv' := by intro x hx; exact (Set.mem_singleton_iff.mp hx).symm
-  right_inv' := by intros; exact Subsingleton.elim _ _
-  continuousOn_toFun := continuousOn_const
-  continuousOn_invFun := continuousOn_const
-  open_source := isOpen_discrete _
-  open_target := isOpen_univ
+lemma factor (M X Y : Man) (p : SmoothFamily X M) (q : SmoothFamily Y M)
+    (f₀ f₁ : X ⟶ Y) (h₀ : pullback M f₀ q = p) (h₁ : pullback M f₁ q = p)
+    (h : IsIndObject (smoothPresheaf M)) :
+    ∃ (Z : Man) (g : Y ⟶ Z) (r : SmoothFamily Z M),
+      f₀ ≫ g = f₁ ≫ g ∧ pullback M g r = q := by
+  letI := h.isFiltered
+  let A : CostructuredArrow yoneda (smoothPresheaf M) :=
+    CostructuredArrow.mk (yonedaEquiv.symm p)
+  let B : CostructuredArrow yoneda (smoothPresheaf M) :=
+    CostructuredArrow.mk (yonedaEquiv.symm q)
+  let u : A ⟶ B := CostructuredArrow.homMk f₀ (by
+    apply yonedaEquiv.injective
+    change pullback M f₀ q = p
+    exact h₀)
+  let v : A ⟶ B := CostructuredArrow.homMk f₁ (by
+    apply yonedaEquiv.injective
+    change pullback M f₁ q = p
+    exact h₁)
+  let C := IsFiltered.coeq u v
+  let c : B ⟶ C := IsFiltered.coeqHom u v
+  refine ⟨C.left, c.left, yonedaEquiv C.hom, ?_, ?_⟩
+  · exact congrArg (fun k : A ⟶ C => k.left) (IsFiltered.coeq_condition u v)
+  · have hc := c.w
+    change yoneda.map c.left ≫ C.hom = B.hom ≫ 𝟙 _ at hc
+    rw [Category.comp_id] at hc
+    have hd := congrArg (fun k => yonedaEquiv k) hc
+    rw [← yonedaEquiv_naturality] at hd
+    exact hd
 
-noncomputable instance testCharts : ChartedSpace (EuclideanSpace ℝ (Fin 0)) ℕ where
-  atlas := Set.range testChart
-  chartAt := testChart
-  mem_chart_source := by intro x; exact Set.mem_singleton x
-  chart_mem_atlas := by intro x; exact ⟨x, rfl⟩
+abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
+def e (i : Fin 2) : E 2 := EuclideanSpace.single i 1
+def point (a b : ℝ) : E 2 := a • e 0 + b • e 1
+lemma point_zero (a b : ℝ) : point a b 0 = a := by simp [point, e]
+lemma point_one (a b : ℝ) : point a b 1 = b := by simp [point, e]
+lemma point_smooth (a : ℝ) : ContDiff ℝ ∞ (point a) := by
+  exact contDiff_const.add (contDiff_id.smul contDiff_const)
 
-instance testSmooth : IsManifold (𝓡 0) ∞ ℕ := by
-  letI : HasGroupoid ℕ (contDiffGroupoid ∞ (𝓡 0)) := by
-    constructor
-    intro e e' h h'
-    change ContDiffOn ℝ ∞ _ _ ∧ ContDiffOn ℝ ∞ _ _
-    exact ⟨contDiffOn_of_subsingleton, contDiffOn_of_subsingleton⟩
-  exact IsManifold.mk
+def f₀ : euclid 1 ⟶ euclid 2 :=
+  ⟨fun a => point (a 0) 0, by
+    apply ContDiff.contMDiff
+    have hx : ContDiff ℝ ∞ (fun a : E 1 => a 0) := by
+      simpa using (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff (n := ∞)
+    have hh : ContDiff ℝ ∞ (fun a : E 1 => a 0 • e 0) := hx.smul contDiff_const
+    simpa only [point, zero_smul, add_zero] using hh⟩
 
-noncomputable abbrev testN : Man where
-  dim := 0
-  carrier := ℕ
-  topology := inferInstance
-  hausdorff := inferInstance
-  secondCountable := inferInstance
-  charts := testCharts
-  smooth := testSmooth
+def f₁ : euclid 1 ⟶ euclid 2 := ⟨fun _ => 0, contMDiff_const⟩
 
-noncomputable def testLine : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) :=
-  (EuclideanSpace.equiv (Fin 1) ℝ).symm.toContinuousLinearMap.comp
-    (ContinuousLinearMap.pi fun _ => ContinuousLinearMap.id ℝ ℝ)
+def q : SmoothFamily (euclid 2) (euclid 1) :=
+  ⟨fun ut => ut.1 1 * Real.exp (ut.1 0 * ut.2 0), by
+    have hx : ContMDiff ((𝓡 2).prod (𝓡 1)) 𝓘(ℝ, ℝ) ∞
+        (fun ut : E 2 × E 1 => ut.1 0) :=
+      by simpa [Function.comp_def] using
+        ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contDiff (n := ∞)).contMDiff.comp contMDiff_fst
+    have hy : ContMDiff ((𝓡 2).prod (𝓡 1)) 𝓘(ℝ, ℝ) ∞
+        (fun ut : E 2 × E 1 => ut.1 1) :=
+      by simpa [Function.comp_def] using
+        ((EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff (n := ∞)).contMDiff.comp contMDiff_fst
+    have ht : ContMDiff ((𝓡 2).prod (𝓡 1)) 𝓘(ℝ, ℝ) ∞
+        (fun ut : E 2 × E 1 => ut.2 0) :=
+      by simpa [Function.comp_def] using
+        ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff (n := ∞)).contMDiff.comp contMDiff_snd
+    exact hy.mul (Real.contDiff_exp.contMDiff.comp (hx.mul ht))⟩
 
-noncomputable def testCoord : EuclideanSpace ℝ (Fin 1) →L[ℝ] ℝ :=
-  (ContinuousLinearMap.proj (0 : Fin 1)).comp (EuclideanSpace.equiv (Fin 1) ℝ).toContinuousLinearMap
+def zeroFamily : SmoothFamily (euclid 1) (euclid 1) :=
+  ⟨fun _ => 0, contMDiff_const⟩
 
-lemma testCoord_line (t : ℝ) : testCoord (testLine t) = t := by
-  simp [testCoord, testLine]
-
-noncomputable def testMarks : testN ⟶ testA :=
-  ⟨fun n => testLine n, by
-    intro n
-    have he : (fun k : ℕ => testLine k) =ᶠ[nhds n] (fun _ => testLine (n : ℝ)) := by
-      change ∀ᶠ k : ℕ in nhds n, testLine k = testLine (n : ℝ)
-      simp [nhds_discrete, Filter.eventually_pure]
-    exact he.contMDiffAt_iff.mpr contMDiffAt_const⟩
-
-noncomputable def testOrigin : testN ⟶ testA := ⟨fun _ => testLine 0, contMDiff_const⟩
-
-noncomputable def testBump (t : ℝ) : ℝ :=
-  t * Real.smoothTransition (2 + 4 * t) * Real.smoothTransition (2 - 4 * t)
-
-lemma testBump_smooth : ContDiff ℝ ∞ testBump := by
-  unfold testBump
-  exact (contDiff_id.mul (Real.smoothTransition.contDiff.comp
-    (contDiff_const.add (contDiff_const.mul contDiff_id)))).mul
-    (Real.smoothTransition.contDiff.comp (contDiff_const.sub (contDiff_const.mul contDiff_id)))
-
-lemma testBump_zero (n k : ℕ) : testBump ((n : ℝ) - k) = 0 := by
-  rcases lt_trichotomy n k with h | rfl | h
-  · have hh : (n : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast h
-    simp [testBump, Real.smoothTransition.zero_of_nonpos (show 2 + 4 * ((n : ℝ) - k) ≤ 0 by linarith)]
-  · simp [testBump]
-  · have hh : (k : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast h
-    simp [testBump, Real.smoothTransition.zero_of_nonpos (show 2 - 4 * ((n : ℝ) - k) ≤ 0 by linarith)]
-
-lemma testBump_deriv (n k : ℕ) :
-    HasDerivAt (fun t : ℝ => testBump (t - k)) (if n = k then 1 else 0) (n : ℝ) := by
-  classical
-  rcases lt_trichotomy n k with h | rfl | h
-  · have hh : (n : ℝ) + 1 ≤ (k : ℝ) := by exact_mod_cast h
-    rw [if_neg h.ne]
-    apply (hasDerivAt_const (n : ℝ) (0 : ℝ)).congr_of_eventuallyEq
-    apply Metric.eventually_nhds_iff_ball.mpr
-    refine ⟨1/4, by norm_num, fun t ht => ?_⟩
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at ht
-    simp [testBump, Real.smoothTransition.zero_of_nonpos (show 2 + 4 * (t - k) ≤ 0 by linarith)]
-  · rw [if_pos rfl]
-    apply ((hasDerivAt_id (n : ℝ)).sub_const (n : ℝ)).congr_of_eventuallyEq
-    apply Metric.eventually_nhds_iff_ball.mpr
-    refine ⟨1/4, by norm_num, fun t ht => ?_⟩
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at ht
-    simp [testBump, Real.smoothTransition.one_of_one_le (show 1 ≤ 2 + 4 * (t - n) by linarith),
-      Real.smoothTransition.one_of_one_le (show 1 ≤ 2 - 4 * (t - n) by linarith)]
-  · have hh : (k : ℝ) + 1 ≤ (n : ℝ) := by exact_mod_cast h
-    rw [if_neg h.ne']
-    apply (hasDerivAt_const (n : ℝ) (0 : ℝ)).congr_of_eventuallyEq
-    apply Metric.eventually_nhds_iff_ball.mpr
-    refine ⟨1/4, by norm_num, fun t ht => ?_⟩
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt] at ht
-    simp [testBump, Real.smoothTransition.zero_of_nonpos (show 2 - 4 * (t - k) ≤ 0 by linarith)]
-
-noncomputable def testFamily : SmoothFamily testA testN :=
-  ⟨fun p => testBump (testCoord p.1 - p.2), by
-    intro p
-    have hs : ContDiff ℝ ∞ (fun x => testBump (testCoord x - (p.2 : ℝ))) :=
-      testBump_smooth.comp (testCoord.contDiff.sub contDiff_const)
-    have he : (fun s : testA.carrier × testN.carrier => testBump (testCoord s.1 - s.2)) =ᶠ[nhds p]
-        (fun s => testBump (testCoord s.1 - p.2)) := by
-      have hh : ∀ᶠ n : ℕ in nhds (p.2 : ℕ), n = p.2 := by simp [nhds_discrete, Filter.eventually_pure]
-      exact (continuous_snd.continuousAt.eventually hh).mono (by intro s h; dsimp; rw [h])
-    exact he.contMDiffAt_iff.mpr ((contMDiff_iff_contDiff.mpr hs).comp contMDiff_fst p)⟩
-
-lemma testFamily_marks : pullback testN testMarks testFamily = pullback testN testOrigin testFamily := by
+lemma pull₀ : pullback (euclid 1) f₀ q = zeroFamily := by
   apply ContMDiffMap.ext
-  intro p
-  change testBump (testCoord (testLine (p.1 : ℝ)) - p.2) = testBump (testCoord (testLine 0) - p.2)
-  rw [testCoord_line, testCoord_line, testBump_zero]
-  simpa using (testBump_zero 0 p.2).symm
+  intro a
+  simp [OMA.S_mo_220406.pullback, f₀, q, zeroFamily, point, e]
 
-lemma testFactor (h : IsIndObject (smoothPresheaf testN)) :
-    ∃ (X : Man) (f : testA ⟶ X) (q : SmoothFamily X testN),
-      pullback testN f q = testFamily ∧ testMarks ≫ f = testOrigin ≫ f := by
-  classical
-  let p := h.presentation
-  let ev (S : Man) := (evaluation Manᵒᵖ (Type 0)).obj (Opposite.op S)
-  have hc (S : Man) := isColimitOfPreserves (ev S) p.isColimit
-  have hp (S : Man) (i : p.I) (a : S ⟶ p.F.obj i) :
-      (p.ι.app i).app (Opposite.op S) a =
-        pullback testN a (yonedaEquiv (p.ι.app i)) := by
-    have hh := congrArg (fun e => e.app (Opposite.op S) a)
-      (yonedaEquiv.symm_apply_apply (p.ι.app i))
-    rw [yonedaEquiv_symm_app] at hh
-    exact hh.symm
-  obtain ⟨i, f, hf⟩ := Types.jointly_surjective _ (hc testA) testFamily
-  change (p.ι.app i).app (Opposite.op testA) f = testFamily at hf
-  have he :
-      (p.ι.app i).app (Opposite.op testN) (testMarks ≫ f) =
-        (p.ι.app i).app (Opposite.op testN) (testOrigin ≫ f) := by
-    rw [hp, hp]
-    change pullback testN testMarks (pullback testN f _) =
-      pullback testN testOrigin (pullback testN f _)
-    rw [← hp, hf, testFamily_marks]
-  have he' := (Types.FilteredColimit.isColimit_eq_iff _ (hc testN)
-    (i := i) (j := i) (xi := testMarks ≫ f) (xj := testOrigin ≫ f)).mp he
-  obtain ⟨j, a, b, hab⟩ := he'
-  change (testMarks ≫ f) ≫ p.F.map a = (testOrigin ≫ f) ≫ p.F.map b at hab
-  let c := IsFiltered.coeqHom a b
-  let k := IsFiltered.coeq a b
-  have hn := p.ι.naturality (a ≫ c)
-  change yoneda.map (p.F.map (a ≫ c)) ≫ p.ι.app k = p.ι.app i ≫ 𝟙 _ at hn
-  refine ⟨p.F.obj k, f ≫ p.F.map (a ≫ c), yonedaEquiv (p.ι.app k), ?_, ?_⟩
-  · rw [← hp]
-    change (p.ι.app k).app (Opposite.op testA) (f ≫ p.F.map (a ≫ c)) =
-      (testFamily : (smoothPresheaf testN).obj (Opposite.op testA))
-    simpa using (congrArg (fun e => e.app (Opposite.op testA) f) hn).trans hf
-  · rw [p.F.map_comp]
-    simp only [← Category.assoc]
-    rw [hab]
-    simp only [Category.assoc, ← p.F.map_comp]
-    rw [IsFiltered.coeq_condition a b]
+lemma pull₁ : pullback (euclid 1) f₁ q = zeroFamily := by
+  apply ContMDiffMap.ext
+  intro a
+  simp [OMA.S_mo_220406.pullback, f₁, q, zeroFamily]
 
-lemma testNoFactor (X : Man) (f : testA ⟶ X) (q : SmoothFamily X testN)
-    (hq : pullback testN f q = testFamily) (hf : testMarks ≫ f = testOrigin ≫ f) : False := by
-  classical
-  let g : ℝ → X.carrier := fun t => f.val (testLine t)
-  let x : X.carrier := g 0
-  have hgs : ContMDiff 𝓘(ℝ, ℝ) (𝓡 X.dim) ∞ g :=
-    f.property.comp (contMDiff_iff_contDiff.mpr testLine.contDiff)
-  have hx (n : ℕ) : g (n : ℝ) = x :=
-    congrArg (fun a : testN ⟶ X => a.val n) hf
-  let v (n : ℕ) : EuclideanSpace ℝ (Fin X.dim) :=
-    mfderiv 𝓘(ℝ, ℝ) (𝓡 X.dim) g (n : ℝ) 1
-  let e (k : ℕ) : X.carrier → ℝ := fun y => q.val (y, k)
-  have hes (k : ℕ) : ContMDiff (𝓡 X.dim) 𝓘(ℝ, ℝ) ∞ (e k) :=
-    q.property.comp (contMDiff_id.prodMk contMDiff_const)
-  let L (k : ℕ) : EuclideanSpace ℝ (Fin X.dim) →L[ℝ] ℝ :=
-    mfderiv (𝓡 X.dim) 𝓘(ℝ, ℝ) (e k) x
-  have hv (n k : ℕ) : L k (v n) = if n = k then 1 else 0 := by
-    have heq : e k ∘ g = (fun t : ℝ => testBump (t - k)) := by
-      funext t
-      have hh := congrArg (fun a : SmoothFamily testA testN => a.val (testLine t, k)) hq
-      change e k (g t) = testBump (testCoord (testLine t) - k) at hh
-      simpa only [Function.comp_apply, testCoord_line] using hh
-    have hchain := mfderiv_comp (n : ℝ)
-      ((hes k).mdifferentiableAt (by simp) : MDifferentiableAt (𝓡 X.dim) 𝓘(ℝ, ℝ) (e k) (g (n : ℝ)))
-      (hgs.mdifferentiableAt (by simp))
-    rw [heq, mfderiv_eq_fderiv, hx] at hchain
-    have hh := congrArg (fun d : ℝ →L[ℝ] ℝ => d 1) hchain
-    rw [(testBump_deriv n k).hasFDerivAt.fderiv] at hh
-    change (ContinuousLinearMap.toSpanSingleton ℝ (if n = k then 1 else 0)) 1 =
-      (mfderiv (𝓡 X.dim) 𝓘(ℝ, ℝ) (e k) x) (mfderiv 𝓘(ℝ, ℝ) (𝓡 X.dim) g (n : ℝ) 1) at hh
-    rw [ContinuousLinearMap.toSpanSingleton_apply, one_smul] at hh
-    exact hh.symm
-  have hi : LinearIndependent ℝ (fun i : Fin (X.dim + 1) => v i.val) := by
-    rw [Fintype.linearIndependent_iff]
-    intro a ha i
-    have hh := congrArg (L i.val) ha
-    simpa [map_sum, map_smul, hv, Fin.val_inj, smul_eq_mul] using hh
-  have hh := hi.fintype_card_le_finrank
-  simp [finrank_euclideanSpace] at hh
+def expChar (a : ℝ) : Multiplicative (E 1) →* ℝ where
+  toFun t := Real.exp (a * (Multiplicative.toAdd t) 0)
+  map_one' := by simp
+  map_mul' t s := by simp [mul_add, Real.exp_add]
 
-set_option maxHeartbeats 800000 in
+lemma expChar_injective : Function.Injective expChar := by
+  intro a b h
+  have ht := congrArg
+    (fun f : Multiplicative (E 1) →* ℝ =>
+      f (Multiplicative.ofAdd (EuclideanSpace.single 0 1))) h
+  apply Real.exp_injective
+  simpa [expChar] using ht
+
+lemma exp_independent : LinearIndependent ℝ (fun a : ℝ => (expChar a : Multiplicative (E 1) → ℝ)) := by
+  exact (linearIndependent_monoidHom (Multiplicative (E 1)) ℝ).comp expChar expChar_injective
+
+lemma obstruction (Z : Man) (g : euclid 2 ⟶ Z)
+    (r : SmoothFamily Z (euclid 1))
+    (hg : f₀ ≫ g = f₁ ≫ g) (hr : pullback (euclid 1) g r = q) : False := by
+  change ContMDiffMap (𝓡 2) (𝓡 Z.dim) (E 2) Z.carrier ∞ at g
+  let p := g.val (point 0 0)
+  have hp (a : ℝ) : g.val (point a 0) = p := by
+    have ht := congrArg
+      (fun k : euclid 1 ⟶ Z => k.val (EuclideanSpace.single 0 a)) hg
+    change g.val (point ((EuclideanSpace.single 0 a : E 1) 0) 0) = g.val 0 at ht
+    simpa [p, point, e] using ht
+  have hq (a b : ℝ) (t : E 1) :
+      r.val (g.val (point a b), t) = b * Real.exp (a * t 0) := by
+    have ht := congrArg (fun k : SmoothFamily (euclid 2) (euclid 1) =>
+      k.val (point a b, t)) hr
+    change r.val (g.val (point a b), t) = q.val (point a b, t) at ht
+    simpa [q, point, e] using ht
+  let R (t : E 1) : Z.carrier → ℝ := fun z => r.val (z, t)
+  have hR (t : E 1) : ContMDiff (𝓡 Z.dim) 𝓘(ℝ, ℝ) ∞ (R t) :=
+    r.property.comp (contMDiff_id.prodMk contMDiff_const)
+  let γ (a : ℝ) : ℝ → Z.carrier := fun b => g.val (point a b)
+  have hγ (a : ℝ) : ContMDiff 𝓘(ℝ, ℝ) (𝓡 Z.dim) ∞ (γ a) :=
+    g.property.comp (point_smooth a).contMDiff
+  let V (a : ℝ) : E Z.dim :=
+    mfderiv 𝓘(ℝ, ℝ) (𝓡 Z.dim) (γ a) 0 1
+  let L : E Z.dim →ₗ[ℝ] (Multiplicative (E 1) → ℝ) :=
+    { toFun := fun v t => mfderiv (𝓡 Z.dim) 𝓘(ℝ, ℝ) (R (Multiplicative.toAdd t)) p v
+      map_add' := by intros; funext t; exact map_add _ _ _
+      map_smul' := by intros; funext t; exact map_smul _ _ _ }
+  have hLV (a : ℝ) : L (V a) = expChar a := by
+    funext t
+    have hd := mfderiv_comp (I := 𝓘(ℝ, ℝ)) (I' := 𝓡 Z.dim)
+      (I'' := 𝓘(ℝ, ℝ)) (f := γ a) (g := R (Multiplicative.toAdd t)) 0
+      ((hR (Multiplicative.toAdd t)).mdifferentiable (by simp)).mdifferentiableAt
+      ((hγ a).mdifferentiable (by simp)).mdifferentiableAt
+    have hid : R (Multiplicative.toAdd t) ∘ γ a =
+        fun b : ℝ => b * Real.exp (a * (Multiplicative.toAdd t) 0) := by
+      funext b
+      exact hq a b _
+    rw [hid, mfderiv_eq_fderiv] at hd
+    have hd' := congrArg (fun f : ℝ →L[ℝ] ℝ => f 1) hd
+    have he := ((hasDerivAt_id (0 : ℝ)).mul_const
+      (Real.exp (a * (Multiplicative.toAdd t) 0))).hasFDerivAt
+    simp only [id_eq] at he
+    rw [he.fderiv] at hd'
+    simp only [ContinuousLinearMap.toSpanSingleton_apply, one_mul, one_smul] at hd'
+    change Real.exp (a * (Multiplicative.toAdd t) 0) =
+      mfderiv (𝓡 Z.dim) 𝓘(ℝ, ℝ) (R (Multiplicative.toAdd t)) (γ a 0) (V a) at hd'
+    have hp' : γ a 0 = p := hp a
+    rw [hp'] at hd'
+    change mfderiv (𝓡 Z.dim) 𝓘(ℝ, ℝ) (R (Multiplicative.toAdd t)) p (V a) =
+      Real.exp (a * (Multiplicative.toAdd t) 0)
+    exact hd'.symm
+  have hi : LinearIndependent ℝ V := by
+    apply LinearIndependent.of_comp L
+    simpa only [Function.comp_def, hLV] using exp_independent
+  haveI : Finite ℝ := hi.finite
+  exact not_finite ℝ
+end OMA.Work
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_220406.main) := by
   intro h
-  obtain ⟨X, f, q, hq, hf⟩ := testFactor (h testN)
-  exact testNoFactor X f q hq hf
+  obtain ⟨Z, g, r, hg, hr⟩ := OMA.Work.factor _ _ _ _ _
+    OMA.Work.f₀ OMA.Work.f₁ OMA.Work.pull₀ OMA.Work.pull₁ (h (OMA.Work.euclid 1))
+  exact OMA.Work.obstruction Z g r hg hr

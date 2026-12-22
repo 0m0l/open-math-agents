@@ -1,22 +1,31 @@
 import OMAStatements.S_mo_496795
-import Mathlib
-open CategoryTheory Simplicial MonoidalCategory MonoidalClosed
 
--- F m = the m-simplices of the mapping object that come from a map Δ[n] ⊗ Δ[m] ⟶ X; closed under
--- the simplicial operators by whiskering.
-theorem OMA.solution : type_of% @OMA.S_mo_496795.main := by
+namespace OMA.P_mo_496795
+
+open CategoryTheory Simplicial MonoidalCategory MonoidalClosed
+open scoped Simplicial
+
+universe u
+
+private lemma main_proof : type_of% @OMA.S_mo_496795.main.{u} := by
   intro X n k
-  let D := SSet.stdSimplex.obj (SimplexCategory.mk n)
-  let i : (SSet.horn n k).toSSet ⟶ D := (SSet.horn n k).ι
-  refine ⟨{ obj := fun m => {x | ∃ f : D ⊗ SSet.stdSimplex.obj m.unop ⟶ X,
-    SSet.yonedaEquiv (curry (i ▷ SSet.stdSimplex.obj m.unop ≫ f)) = x}
-            map := fun {a b} α x ⟨f, hf⟩ => ⟨D ◁ SSet.stdSimplex.map α.unop ≫ f, ?_⟩ },
-    fun m h => ⟨fun ⟨f, hf⟩ => ⟨f, curry_injective (SSet.yonedaEquiv.injective hf)⟩,
-      fun ⟨f, e⟩ => ⟨f, by rw [e]⟩⟩⟩
-  subst hf
-  change SSet.yonedaEquiv (curry (i ▷ SSet.stdSimplex.obj b.unop ≫
-    (D ◁ SSet.stdSimplex.map α.unop ≫ f))) =
-    SSet.yonedaEquiv (SSet.stdSimplex.map α.unop ≫ curry (i ▷ SSet.stdSimplex.obj a.unop ≫ f))
-  refine congrArg _ (uncurry_injective ?_)
-  simp only [uncurry_natural_left, uncurry_curry]
-  rw [← Category.assoc, ← whisker_exchange, Category.assoc]
+  refine ⟨{
+    obj := fun m =>
+      { g | ∃ f : Δ[n] ⊗ SSet.stdSimplex.obj m.unop ⟶ X,
+          (SSet.horn n k).ι ▷ SSet.stdSimplex.obj m.unop ≫ f =
+            uncurry (SSet.yonedaEquiv.symm g) }
+    map := fun {m₁ m₂} φ g hg => by
+      rcases hg with ⟨f, hf⟩
+      refine ⟨(Δ[n] ◁ SSet.stdSimplex.map φ.unop) ≫ f, ?_⟩
+      rw [← Category.assoc, ← whisker_exchange, Category.assoc, hf,
+        ← uncurry_natural_left, SSet.yonedaEquiv_symm_naturality_left, Quiver.Hom.op_unop]
+  }, fun m h => ?_⟩
+  change (∃ f : Δ[n] ⊗ SSet.stdSimplex.obj m ⟶ X,
+    (SSet.horn n k).ι ▷ SSet.stdSimplex.obj m ≫ f =
+      uncurry (SSet.yonedaEquiv.symm (SSet.yonedaEquiv (curry h)))) ↔ _
+  simp
+
+end OMA.P_mo_496795
+
+theorem OMA.solution : type_of% @OMA.S_mo_496795.main :=
+  OMA.P_mo_496795.main_proof

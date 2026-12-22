@@ -1,27 +1,32 @@
 import OMAStatements.S_mo_162335
+import Mathlib.Tactic.Abel
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.NormNum
 
-open OMA.S_mo_162335
+namespace OMA.S_mo_162335.Helpers
 
-namespace OMA.P_mo_162335
-
-/-! ### Part 1: Induced DGLA structure on any dGBV algebra -/
-
-private lemma d_Δ_eq_neg {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+private lemma d_delta {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     (G : DGBVAlgebra R A) (a : A) : G.d (G.Δ a) = -G.Δ (G.d a) :=
   eq_neg_of_add_eq_zero_left (G.d_Δ_anticomm a)
 
-private lemma Δ_d_eq_neg {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+private lemma delta_d {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
     (G : DGBVAlgebra R A) (a : A) : G.Δ (G.d a) = -G.d (G.Δ a) :=
   eq_neg_of_add_eq_zero_right (G.d_Δ_anticomm a)
 
-private lemma Δ_ε_eq_neg {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
-    (G : DGBVAlgebra R A) (a : A) : G.Δ (G.ε a) = -G.ε (G.Δ a) := by
-  have h := congrArg Neg.neg (G.ε_Δ a)
-  rw [neg_neg] at h
-  exact h.symm
+private lemma d_parity {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (G : DGBVAlgebra R A) (a : A) : G.d (G.ε a) = -G.ε (G.d a) := by
+  rw [G.ε_d, neg_neg]
 
-private lemma part1_dgbv_dgla
-    (R A : Type) [CommRing R] [Ring A] [Algebra R A] (G : DGBVAlgebra R A) :
+private lemma delta_parity {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (G : DGBVAlgebra R A) (a : A) : G.Δ (G.ε a) = -G.ε (G.Δ a) := by
+  rw [G.ε_Δ, neg_neg]
+
+private lemma bracket_of_cycles {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    (G : DGBVAlgebra R A) {a b : A} (ha : G.Δ a = 0) (hb : G.Δ b = 0) :
+    dgbvBracket G a b = G.Δ (G.ε a * b) := by
+  simp [dgbvBracket, delta_parity, ha, hb]
+
+private lemma part1 {R A : Type} [CommRing R] [Ring A] [Algebra R A] (G : DGBVAlgebra R A) :
     (∀ a b : A, G.d (dgbvBracket G a b) =
       dgbvBracket G (G.d a) b - dgbvBracket G (G.ε a) (G.d b)) ∧
     (∀ a ∈ LinearMap.ker G.Δ, G.d a ∈ LinearMap.ker G.Δ ∧ G.ε a ∈ LinearMap.ker G.Δ) ∧
@@ -29,287 +34,229 @@ private lemma part1_dgbv_dgla
       dgbvBracket G a b = G.Δ (G.ε a * b) ∧ dgbvBracket G a b ∈ LinearMap.ker G.Δ) := by
   refine ⟨?_, ?_, ?_⟩
   · intro a b
-    unfold dgbvBracket
-    rw [map_sub, map_sub, d_Δ_eq_neg G, G.d_leibniz, G.d_leibniz, G.d_leibniz,
-        G.ε_invol, map_add, d_Δ_eq_neg G, d_Δ_eq_neg G]
-    have hεd : G.d (G.ε a) = -G.ε (G.d a) := by
-      have h := congrArg Neg.neg (G.ε_d a)
-      rw [neg_neg] at h
-      exact h.symm
-    have hεΔ : G.ε (G.Δ (G.ε a)) = -G.Δ a := by
-      rw [G.ε_Δ, G.ε_invol]
-    rw [hεd, hεΔ, neg_mul, map_neg, map_neg, neg_mul, mul_neg]
-    simp only [sub_eq_add_neg, neg_add, neg_mul, neg_neg, add_assoc, add_left_comm, add_comm]
+    simp only [dgbvBracket, map_sub, G.d_leibniz, d_delta, d_parity, delta_parity,
+      G.ε_invol, neg_mul, mul_neg, map_neg, map_add]
+    abel
   · intro a ha
-    rw [LinearMap.mem_ker] at ha
-    constructor
-    · rw [LinearMap.mem_ker, Δ_d_eq_neg G, ha, map_zero, neg_zero]
-    · rw [LinearMap.mem_ker, Δ_ε_eq_neg G, ha, map_zero, neg_zero]
+    simp only [LinearMap.mem_ker] at ha ⊢
+    simp [delta_d, delta_parity, ha]
   · intro a ha b hb
-    rw [LinearMap.mem_ker] at ha hb
-    have hεa : G.Δ (G.ε a) = 0 := by rw [Δ_ε_eq_neg G, ha, map_zero, neg_zero]
-    have hbr : dgbvBracket G a b = G.Δ (G.ε a * b) := by
-      unfold dgbvBracket
-      rw [hεa, hb, zero_mul, mul_zero, sub_zero, sub_zero]
-    exact ⟨hbr, by rw [LinearMap.mem_ker, hbr, G.Δ_sq]⟩
+    have h := bracket_of_cycles G (LinearMap.mem_ker.mp ha) (LinearMap.mem_ker.mp hb)
+    exact ⟨h, by rw [h, LinearMap.mem_ker, G.Δ_sq]⟩
 
-/-! ### Part 2: Merkulov / Barannikov-Kontsevich dΔ-lemma implies DGLA formality -/
+private lemma quotient_equiv {R M N : Type*} [Ring R]
+    [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+    (B : Submodule R M) (f : M →ₗ[R] N)
+    (hf : ∀ x, f x = 0 ↔ x ∈ B) (hs : Function.Surjective f) :
+    ∃ e : (M ⧸ B) ≃ₗ[R] N, ∀ x, e (Submodule.Quotient.mk x) = f x := by
+  let g := B.liftQ f (fun x hx => LinearMap.mem_ker.mpr ((hf x).2 hx))
+  have hg : Function.Bijective g := by
+    refine ⟨(injective_iff_map_eq_zero g).2 ?_, ?_⟩
+    · intro z
+      refine Submodule.Quotient.induction_on _ z (fun x hx => ?_)
+      rw [Submodule.Quotient.mk_eq_zero]
+      exact (hf x).1 hx
+    · intro y
+      obtain ⟨x, rfl⟩ := hs y
+      exact ⟨Submodule.Quotient.mk x, rfl⟩
+  exact ⟨LinearEquiv.ofBijective g hg, fun _ => rfl⟩
 
-private lemma part2_ddLambda_formality
-    (R A : Type) [CommRing R] [Ring A] [Algebra R A] (G : DGBVAlgebra R A)
+private lemma part2 {R A : Type} [CommRing R] [Ring A] [Algebra R A] (G : DGBVAlgebra R A)
     (hDD : SatisfiesDDLambdaLemma G) :
     (∃ H_ι : dgbvKerΔCohomologyD G ≃ₗ[R] dgbvCohomologyD G,
       ∀ x : ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ),
         H_ι (Submodule.Quotient.mk x) = Submodule.Quotient.mk ⟨x.1, x.2.1⟩) ∧
     (let q : LinearMap.ker G.Δ →ₗ[R] dgbvCohomologyΔ G :=
         Submodule.mkQ ((LinearMap.range G.Δ).comap (LinearMap.ker G.Δ).subtype);
-      (∀ (x : LinearMap.ker G.Δ) (hx : G.d x.1 ∈ LinearMap.ker G.Δ),
+     (∀ (x : LinearMap.ker G.Δ) (hx : G.d x.1 ∈ LinearMap.ker G.Δ),
         q ⟨G.d x.1, hx⟩ = 0) ∧
-      (∀ (x y : LinearMap.ker G.Δ) (hxy : dgbvBracket G x.1 y.1 ∈ LinearMap.ker G.Δ),
+     (∀ (x y : LinearMap.ker G.Δ) (hxy : dgbvBracket G x.1 y.1 ∈ LinearMap.ker G.Δ),
         q ⟨dgbvBracket G x.1 y.1, hxy⟩ = 0) ∧
-      ∃ H_q : dgbvKerΔCohomologyD G ≃ₗ[R] dgbvCohomologyΔ G,
-        ∀ x : ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ),
-          H_q (Submodule.Quotient.mk x) = q ⟨x.1, x.2.2⟩) := by
-  let B_kerΔ : Submodule R ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ) :=
-    (LinearMap.range (G.d.domRestrict (LinearMap.ker G.Δ))).comap
-      (LinearMap.ker G.d ⊓ LinearMap.ker G.Δ).subtype
-  let B_d : Submodule R (LinearMap.ker G.d) :=
-    (LinearMap.range G.d).comap (LinearMap.ker G.d).subtype
-  let B_Δ : Submodule R (LinearMap.ker G.Δ) :=
-    (LinearMap.range G.Δ).comap (LinearMap.ker G.Δ).subtype
-  have him_eq : ∀ y : A, y ∈ LinearMap.range (G.d.comp G.Δ) →
-      ∃ b : A, G.d (G.Δ b) = y := by
-    rintro y ⟨b, rfl⟩
-    exact ⟨b, rfl⟩
-  constructor
-  · -- Left quasi-isomorphism H_ι : H(ker Δ, d) ≃ H(A, d)
-    let incl : ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ) →ₗ[R] LinearMap.ker G.d :=
-      Submodule.inclusion inf_le_left
-    let f_raw : ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ) →ₗ[R] dgbvCohomologyD G :=
-      (Submodule.mkQ B_d).comp incl
-    have hker_le : B_kerΔ ≤ LinearMap.ker f_raw := by
-      intro x hx
-      rw [LinearMap.mem_ker]
-      change Submodule.mkQ B_d ⟨x.1, x.2.1⟩ = 0
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      rcases hx with ⟨y, hy⟩
-      exact ⟨y.1, hy⟩
-    let f_ι : dgbvKerΔCohomologyD G →ₗ[R] dgbvCohomologyD G :=
-      Submodule.liftQ B_kerΔ f_raw hker_le
-    have hbij : Function.Bijective f_ι := by
-      constructor
-      · -- Injectivity of H_ι
-        rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-        intro z hz
-        rcases Submodule.Quotient.mk_surjective B_kerΔ z with ⟨x, rfl⟩
-        rw [LinearMap.mem_ker] at hz
-        change Submodule.mkQ B_d ⟨x.1, x.2.1⟩ = 0 at hz
-        rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hz
-        have hmem : x.1 ∈ LinearMap.range G.d ⊓ LinearMap.ker G.Δ := ⟨hz, x.2.2⟩
-        rw [hDD.1] at hmem
-        rcases him_eq x.1 hmem with ⟨b, hb⟩
-        rw [Submodule.Quotient.mk_eq_zero]
-        refine ⟨⟨G.Δ b, ?_⟩, hb⟩
-        rw [LinearMap.mem_ker, G.Δ_sq]
-      · -- Surjectivity of H_ι
-        intro w
-        rcases Submodule.Quotient.mk_surjective B_d w with ⟨a, rfl⟩
-        have hΔa_mem : G.Δ a.1 ∈ LinearMap.ker G.d ⊓ LinearMap.range G.Δ := by
-          refine ⟨?_, ⟨a.1, rfl⟩⟩
-          change G.d (G.Δ a.1) = 0
-          rw [d_Δ_eq_neg G, LinearMap.mem_ker.mp a.2, map_zero, neg_zero]
-        rw [hDD.2] at hΔa_mem
-        rcases him_eq (G.Δ a.1) hΔa_mem with ⟨b, hb⟩
-        let a' : A := a.1 + G.d b
-        have ha'_d : a' ∈ LinearMap.ker G.d := by
-          rw [LinearMap.mem_ker, map_add, LinearMap.mem_ker.mp a.2, G.d_sq, add_zero]
-        have ha'_Δ : a' ∈ LinearMap.ker G.Δ := by
-          rw [LinearMap.mem_ker, map_add, Δ_d_eq_neg G, hb, add_neg_cancel]
-        refine ⟨Submodule.Quotient.mk ⟨a', ⟨ha'_d, ha'_Δ⟩⟩, ?_⟩
-        change Submodule.Quotient.mk ⟨a', ha'_d⟩ = Submodule.Quotient.mk a
-        rw [Submodule.Quotient.eq]
-        refine ⟨b, ?_⟩
-        change G.d b = a.1 + G.d b - a.1
-        exact (add_sub_cancel_left a.1 (G.d b)).symm
-    exact ⟨LinearEquiv.ofBijective f_ι hbij, fun _ => rfl⟩
-  · -- Right strict DGLA quasi-isomorphism q : ker Δ → H(A, Δ)
-    let q : LinearMap.ker G.Δ →ₗ[R] dgbvCohomologyΔ G := Submodule.mkQ B_Δ
-    refine ⟨?_, ?_, ?_⟩
+     ∃ H_q : dgbvKerΔCohomologyD G ≃ₗ[R] dgbvCohomologyΔ G,
+       ∀ x : ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ),
+        H_q (Submodule.Quotient.mk x) = q ⟨x.1, x.2.2⟩) := by
+  obtain ⟨h₁, h₂⟩ := hDD
+  let Z := LinearMap.ker G.d ⊓ LinearMap.ker G.Δ
+  let B := (LinearMap.range (G.d.domRestrict (LinearMap.ker G.Δ))).comap Z.subtype
+  let q := Submodule.mkQ ((LinearMap.range G.Δ).comap (LinearMap.ker G.Δ).subtype)
+  have hb (x : Z) : x ∈ B ↔ x.1 ∈ LinearMap.range (G.d.comp G.Δ) := by
+    change (∃ y : LinearMap.ker G.Δ, G.d y.1 = x.1) ↔ _
+    constructor
+    · rintro ⟨y, hy⟩
+      rw [← h₁]
+      exact ⟨⟨y.1, hy⟩, x.2.2⟩
+    · rintro ⟨z, hz⟩
+      exact ⟨⟨G.Δ z, G.Δ_sq z⟩, hz⟩
+  refine ⟨?_, ?_⟩
+  · let f : Z →ₗ[R] dgbvCohomologyD G :=
+      (Submodule.mkQ ((LinearMap.range G.d).comap (LinearMap.ker G.d).subtype)).comp
+        (Submodule.inclusion inf_le_left)
+    apply quotient_equiv B f
+    · intro x
+      change Submodule.Quotient.mk (⟨x.1, x.2.1⟩ : LinearMap.ker G.d) = 0 ↔ _
+      rw [Submodule.Quotient.mk_eq_zero, hb, ← h₁]
+      change x.1 ∈ LinearMap.range G.d ↔
+        x.1 ∈ LinearMap.range G.d ∧ x.1 ∈ LinearMap.ker G.Δ
+      exact ⟨fun h => ⟨h, x.2.2⟩, And.left⟩
+    · intro y
+      refine Submodule.Quotient.induction_on _ y (fun a => ?_)
+      have ha : G.Δ a.1 ∈ LinearMap.ker G.d ⊓ LinearMap.range G.Δ := by
+        refine ⟨?_, ⟨a.1, rfl⟩⟩
+        simp [LinearMap.mem_ker, d_delta, LinearMap.mem_ker.mp a.2]
+      rw [h₂] at ha
+      obtain ⟨b, hb⟩ := ha
+      change G.d (G.Δ b) = G.Δ a.1 at hb
+      have hd : a.1 + G.d b ∈ LinearMap.ker G.d := by
+        simp [LinearMap.mem_ker, LinearMap.mem_ker.mp a.2, G.d_sq]
+      have hΔ : a.1 + G.d b ∈ LinearMap.ker G.Δ := by
+        simp [LinearMap.mem_ker, delta_d, hb]
+      refine ⟨⟨a.1 + G.d b, hd, hΔ⟩, ?_⟩
+      change Submodule.Quotient.mk (⟨a.1 + G.d b, hd⟩ : LinearMap.ker G.d) =
+        Submodule.Quotient.mk a
+      rw [Submodule.Quotient.eq, Submodule.mem_comap]
+      exact ⟨b, by change G.d b = a.1 + G.d b - a.1; abel⟩
+  · refine ⟨?_, ?_, ?_⟩
     · intro x hx
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      have hmem : G.d x.1 ∈ LinearMap.range G.d ⊓ LinearMap.ker G.Δ := ⟨⟨x.1, rfl⟩, hx⟩
-      rw [hDD.1] at hmem
-      rcases him_eq (G.d x.1) hmem with ⟨b, hb⟩
-      refine ⟨-G.d b, ?_⟩
-      change G.Δ (-G.d b) = G.d x.1
-      rw [map_neg, Δ_d_eq_neg G, neg_neg, hb]
-    · intro x y _
-      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-      have hbr := ((part1_dgbv_dgla R A G).2.2 x.1 x.2 y.1 y.2).1
-      exact ⟨G.ε x.1 * y.1, hbr.symm⟩
-    · let inclΔ : ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ) →ₗ[R] LinearMap.ker G.Δ :=
-        Submodule.inclusion inf_le_right
-      let g_raw : ↥(LinearMap.ker G.d ⊓ LinearMap.ker G.Δ) →ₗ[R] dgbvCohomologyΔ G :=
-        q.comp inclΔ
-      have hker_le : B_kerΔ ≤ LinearMap.ker g_raw := by
-        intro x hx
-        rw [LinearMap.mem_ker]
-        change q ⟨x.1, x.2.2⟩ = 0
-        rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-        rcases hx with ⟨y, hy⟩
-        have hmem : x.1 ∈ LinearMap.range G.d ⊓ LinearMap.ker G.Δ := ⟨⟨y.1, hy⟩, x.2.2⟩
-        rw [hDD.1] at hmem
-        rcases him_eq x.1 hmem with ⟨b, hb⟩
-        refine ⟨-G.d b, ?_⟩
-        change G.Δ (-G.d b) = x.1
-        rw [map_neg, Δ_d_eq_neg G, neg_neg, hb]
-      let f_q : dgbvKerΔCohomologyD G →ₗ[R] dgbvCohomologyΔ G :=
-        Submodule.liftQ B_kerΔ g_raw hker_le
-      have hbij : Function.Bijective f_q := by
-        constructor
-        · -- Injectivity of H_q
-          rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-          intro z hz
-          rcases Submodule.Quotient.mk_surjective B_kerΔ z with ⟨x, rfl⟩
-          rw [LinearMap.mem_ker] at hz
-          change q ⟨x.1, x.2.2⟩ = 0 at hz
-          rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hz
-          have hmem : x.1 ∈ LinearMap.ker G.d ⊓ LinearMap.range G.Δ := ⟨x.2.1, hz⟩
-          rw [hDD.2] at hmem
-          rcases him_eq x.1 hmem with ⟨b, hb⟩
-          rw [Submodule.Quotient.mk_eq_zero]
-          refine ⟨⟨G.Δ b, ?_⟩, hb⟩
-          rw [LinearMap.mem_ker, G.Δ_sq]
-        · -- Surjectivity of H_q
-          intro w
-          rcases Submodule.Quotient.mk_surjective B_Δ w with ⟨a, rfl⟩
-          have hda_mem : G.d a.1 ∈ LinearMap.range G.d ⊓ LinearMap.ker G.Δ := by
-            refine ⟨⟨a.1, rfl⟩, ?_⟩
-            change G.Δ (G.d a.1) = 0
-            rw [Δ_d_eq_neg G, LinearMap.mem_ker.mp a.2, map_zero, neg_zero]
-          rw [hDD.1] at hda_mem
-          rcases him_eq (G.d a.1) hda_mem with ⟨b, hb⟩
-          let a' : A := a.1 - G.Δ b
-          have ha'_d : a' ∈ LinearMap.ker G.d := by
-            rw [LinearMap.mem_ker, map_sub, hb, sub_self]
-          have ha'_Δ : a' ∈ LinearMap.ker G.Δ := by
-            rw [LinearMap.mem_ker, map_sub, LinearMap.mem_ker.mp a.2, G.Δ_sq, sub_zero]
-          refine ⟨Submodule.Quotient.mk ⟨a', ⟨ha'_d, ha'_Δ⟩⟩, ?_⟩
-          change Submodule.Quotient.mk ⟨a', ha'_Δ⟩ = Submodule.Quotient.mk a
-          rw [Submodule.Quotient.eq]
-          refine ⟨-b, ?_⟩
-          change G.Δ (-b) = a.1 - G.Δ b - a.1
-          rw [map_neg, sub_eq_add_neg a.1, add_comm a.1 (-G.Δ b), add_sub_cancel_right]
-      exact ⟨LinearEquiv.ofBijective f_q hbij, fun _ => rfl⟩
+      change q ⟨G.d x.1, hx⟩ = 0
+      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
+      have h : G.d x.1 ∈ LinearMap.range G.d ⊓ LinearMap.ker G.Δ := ⟨⟨x.1, rfl⟩, hx⟩
+      rw [h₁] at h
+      obtain ⟨z, hz⟩ := h
+      exact ⟨-G.d z, by simpa [delta_d] using hz⟩
+    · intro x y hxy
+      change q ⟨dgbvBracket G x.1 y.1, hxy⟩ = 0
+      rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap]
+      exact ⟨G.ε x.1 * y.1, (bracket_of_cycles G x.2 y.2).symm⟩
+    · let f : Z →ₗ[R] dgbvCohomologyΔ G := q.comp (Submodule.inclusion inf_le_right)
+      apply quotient_equiv B f
+      · intro x
+        change Submodule.Quotient.mk (⟨x.1, x.2.2⟩ : LinearMap.ker G.Δ) = 0 ↔ _
+        rw [Submodule.Quotient.mk_eq_zero, hb, ← h₂]
+        change x.1 ∈ LinearMap.range G.Δ ↔
+          x.1 ∈ LinearMap.ker G.d ∧ x.1 ∈ LinearMap.range G.Δ
+        exact ⟨fun h => ⟨x.2.1, h⟩, And.right⟩
+      · intro y
+        refine Submodule.Quotient.induction_on _ y (fun a => ?_)
+        have ha : G.d a.1 ∈ LinearMap.range G.d ⊓ LinearMap.ker G.Δ := by
+          refine ⟨⟨a.1, rfl⟩, ?_⟩
+          simp [LinearMap.mem_ker, delta_d, LinearMap.mem_ker.mp a.2]
+        rw [h₁] at ha
+        obtain ⟨b, hb⟩ := ha
+        change G.d (G.Δ b) = G.d a.1 at hb
+        have hd : a.1 - G.Δ b ∈ LinearMap.ker G.d := by
+          simp [LinearMap.mem_ker, hb]
+        have hΔ : a.1 - G.Δ b ∈ LinearMap.ker G.Δ := by
+          simp [LinearMap.mem_ker, LinearMap.mem_ker.mp a.2, G.Δ_sq]
+        refine ⟨⟨a.1 - G.Δ b, hd, hΔ⟩, ?_⟩
+        change Submodule.Quotient.mk (⟨a.1 - G.Δ b, hΔ⟩ : LinearMap.ker G.Δ) =
+          Submodule.Quotient.mk a
+        rw [Submodule.Quotient.eq, Submodule.mem_comap]
+        refine ⟨-b, ?_⟩
+        change G.Δ (-b) = a.1 - G.Δ b - a.1
+        rw [map_neg]
+        abel
 
-/-! ### Part 3: Kodaira-Thurston symplectic 4-manifold counterexample -/
+private lemma omega_basis (K : Type*) [CommRing K] :
+    ktOmega K = ktBasis K 9 + ktBasis K 6 := by
+  funext m
+  fin_cases m <;> norm_num [ktOmega, ktBasis, Fin.ext_iff]
 
-private lemma ktDelta_explicit {K : Type*} [CommRing K] (u : Fin 16 → K) (m : Fin 16) :
-    ktDelta u m =
-      if m.val = 1 then -u ⟨12, by omega⟩
-      else if m.val = 3 then u ⟨13, by omega⟩
-      else 0 := by
-  fin_cases m <;> simp [ktDelta, ktStar, ktD, maskDeg]
+private lemma wedge_add_left {K : Type*} [CommRing K] (u v w : Fin 16 → K) :
+    ktWedge (u + v) w = ktWedge u w + ktWedge v w := by
+  funext m
+  simp only [ktWedge, Pi.add_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  split <;> simp [add_mul, mul_add]
 
-private lemma sum_fin16_pair {K : Type*} [AddCommMonoid K] (f : Fin 16 → K)
-    (h0 : ∀ a : Fin 16, a.val ≠ 9 → a.val ≠ 6 → f a = 0) :
-    (∑ a : Fin 16, f a) = f ⟨9, by omega⟩ + f ⟨6, by omega⟩ := by
-  rw [← Finset.sum_subset (Finset.subset_univ ({⟨9, by omega⟩, ⟨6, by omega⟩} : Finset (Fin 16)))]
-  · rw [Finset.sum_pair (by decide)]
-  · intro a _ ha
-    simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at ha
-    exact h0 a (fun h => ha.1 (Fin.ext h)) (fun h => ha.2 (Fin.ext h))
+private lemma wedge_add_right {K : Type*} [CommRing K] (u v w : Fin 16 → K) :
+    ktWedge u (v + w) = ktWedge u v + ktWedge u w := by
+  funext m
+  simp only [ktWedge, Pi.add_apply, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  split <;> simp [mul_add]
 
-private lemma ktWedge_omega_omega_top {K : Type*} [CommRing K] :
-    ktWedge (ktOmega K) (ktOmega K) ⟨15, by omega⟩ = (2 : K) := by
+private lemma wedge_basis {K : Type*} [CommRing K] (a b m : Fin 16) :
+    ktWedge (ktBasis K a) (ktBasis K b) m =
+      if (a.val ||| b.val) = m.val then (ktWedgeSign a b : K) else 0 := by
   unfold ktWedge
-  rw [sum_fin16_pair]
-  · rw [sum_fin16_pair, sum_fin16_pair]
-    · simp [ktOmega, ktWedgeSign, one_add_one_eq_two]
-    · intro b h9 h6; simp [ktOmega, h9, h6]
-    · intro b h9 h6; simp [ktOmega, h9, h6]
-  · intro a h9 h6
-    apply Finset.sum_eq_zero
-    intro b _
-    simp [ktOmega, h9, h6]
-
-private lemma ktWedge_omega_e2 {K : Type*} [CommRing K] :
-    ktWedge (ktOmega K) (ktBasis K ⟨2, by omega⟩) =
-      ktD (fun m => -ktBasis K ⟨12, by omega⟩ m) := by
-  ext m
-  unfold ktWedge
-  have hinner : ∀ a : Fin 16,
-      (∑ b : Fin 16, if (a.val ||| b.val) = m.val then
-        (ktWedgeSign a b : K) * ktOmega K a * ktBasis K ⟨2, by omega⟩ b else 0) =
-      if (a.val ||| 2) = m.val then (ktWedgeSign a ⟨2, by omega⟩ : K) * ktOmega K a else 0 := by
-    intro a
-    rw [Finset.sum_eq_single (2 : Fin 16)]
+  rw [Finset.sum_eq_single a]
+  · rw [Finset.sum_eq_single b]
     · simp [ktBasis]
-    · intro b _ hb
-      simp [ktBasis, hb]
-    · intro h; exact absurd (Finset.mem_univ _) h
-  simp_rw [hinner]
-  rw [sum_fin16_pair]
-  · fin_cases m <;> simp [ktD, ktBasis, ktOmega, ktWedgeSign]
-  · intro a h9 h6
-    simp [ktOmega, h9, h6]
+    · intro j _ hj
+      simp [ktBasis, hj]
+    · simp
+  · intro i _ hi
+    refine Finset.sum_eq_zero fun j _ => ?_
+    simp [ktBasis, hi]
+  · simp
 
-private lemma part3_kodaira_thurston (K : Type) [CommRing K] (h2 : (2 : K) ≠ 0) :
+private lemma part3 (K : Type) [CommRing K] (h2 : (2 : K) ≠ 0) :
     (∀ u : Fin 16 → K, ktD (ktD u) = 0 ∧ ktStar (ktStar u) = u ∧
       ktDelta (ktDelta u) = 0 ∧ ktD (ktDelta u) + ktDelta (ktD u) = 0 ∧
       ktD (ktDelta u) = 0) ∧
     (ktD (ktOmega K) = 0 ∧ ktWedge (ktOmega K) (ktOmega K) ≠ 0) ∧
     (ktD (ktBasis K ⟨2, by omega⟩) = 0 ∧
       (∀ u : Fin 16 → K, ktD u ≠ ktBasis K ⟨2, by omega⟩) ∧
-      ktWedge (ktOmega K) (ktBasis K ⟨2, by omega⟩) =
-        ktD (fun m => -ktBasis K ⟨12, by omega⟩ m)) ∧
+      ktWedge (ktOmega K) (ktBasis K ⟨2, by omega⟩) = ktD (fun m => -ktBasis K ⟨12, by omega⟩ m)) ∧
     (ktBasis K ⟨3, by omega⟩ ≠ 0 ∧
       ktBasis K ⟨3, by omega⟩ = ktD (ktBasis K ⟨4, by omega⟩) ∧
       ktBasis K ⟨3, by omega⟩ = ktDelta (ktBasis K ⟨13, by omega⟩) ∧
       ktDelta (ktBasis K ⟨3, by omega⟩) = 0 ∧
       ∀ u : Fin 16 → K, ktD (ktDelta u) ≠ ktBasis K ⟨3, by omega⟩) := by
-  have h10 : (1 : K) ≠ 0 := by
-    intro h1
+  have hone : (1 : K) ≠ 0 := fun h => h2 (by rw [← one_add_one_eq_two, h, add_zero])
+  have hd_delta (u : Fin 16 → K) : ktD (ktDelta u) = 0 := by
+    funext m
+    fin_cases m <;> norm_num [ktD, ktDelta, ktStar, maskDeg]
+  refine ⟨fun u => ⟨?_, ?_, ?_, ?_, hd_delta u⟩, ⟨?_, ?_⟩, ⟨?_, ?_, ?_⟩,
+    ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+  · funext m
+    fin_cases m <;> norm_num [ktD]
+  · funext m
+    fin_cases m <;> norm_num [ktStar]
+  · funext m
+    fin_cases m <;> norm_num [ktDelta, ktStar, ktD, maskDeg]
+  · rw [hd_delta, zero_add]
+    funext m
+    fin_cases m <;> norm_num [ktDelta, ktStar, ktD, maskDeg]
+  · funext m
+    fin_cases m <;> norm_num [ktD, ktOmega]
+  · intro h
+    have hv := congrFun h (15 : Fin 16)
     apply h2
-    rw [← one_add_one_eq_two, h1, add_zero]
-  have hd_delta_zero : ∀ u : Fin 16 → K, ktD (ktDelta u) = 0 := by
-    intro u; ext m
-    fin_cases m <;> simp [ktD, ktDelta_explicit]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro u
-    refine ⟨?_, ?_, ?_, ?_, hd_delta_zero u⟩
-    · ext m; fin_cases m <;> simp [ktD]
-    · ext m; fin_cases m <;> simp [ktStar]
-    · ext m; fin_cases m <;> simp [ktDelta_explicit]
-    · ext m; fin_cases m <;> simp [ktD, ktDelta_explicit]
-  · refine ⟨?_, ?_⟩
-    · ext m; fin_cases m <;> simp [ktD, ktOmega]
-    · intro h0
-      have h15 := congrArg (fun f : Fin 16 → K => f ⟨15, by omega⟩) h0
-      rw [ktWedge_omega_omega_top] at h15
-      exact h2 h15
-  · refine ⟨?_, ?_, ktWedge_omega_e2⟩
-    · ext m; fin_cases m <;> simp [ktD, ktBasis]
-    · intro u hu
-      have hval := congrArg (fun f : Fin 16 → K => f ⟨2, by omega⟩) hu
-      simp [ktD, ktBasis] at hval
-      exact h10 hval.symm
-  · have he3_ne : ktBasis K ⟨3, by omega⟩ ≠ 0 := by
-      intro h0
-      have hval := congrArg (fun f : Fin 16 → K => f ⟨3, by omega⟩) h0
-      simp [ktBasis] at hval
-      exact h10 hval
-    refine ⟨he3_ne, ?_, ?_, ?_, ?_⟩
-    · ext m; fin_cases m <;> simp [ktD, ktBasis]
-    · ext m; fin_cases m <;> simp [ktDelta_explicit, ktBasis]
-    · ext m; fin_cases m <;> simp [ktDelta_explicit, ktBasis]
-    · intro u hu
-      rw [hd_delta_zero u] at hu
-      exact he3_ne hu.symm
+    simpa [omega_basis, wedge_add_left, wedge_add_right,
+      wedge_basis, ktWedgeSign, one_add_one_eq_two] using hv
+  · funext m
+    fin_cases m <;> norm_num [ktD, ktBasis]
+  · intro u h
+    apply hone
+    simpa [ktD, ktBasis] using (congrFun h (2 : Fin 16)).symm
+  · have hor₁ : (9 : ℕ) ||| 2 = 11 := by decide
+    have hor₂ : (6 : ℕ) ||| 2 = 6 := by decide
+    have hsign₁ : ktWedgeSign 9 ⟨2, by omega⟩ = -1 := by decide
+    have hsign₂ : ktWedgeSign 6 ⟨2, by omega⟩ = 0 := by decide
+    funext m
+    rw [omega_basis, wedge_add_left]
+    fin_cases m <;>
+      norm_num [wedge_basis, hor₁, hor₂, hsign₁, hsign₂, ktD, ktBasis]
+  · intro h
+    apply hone
+    simpa [ktBasis] using congrFun h (⟨3, by omega⟩ : Fin 16)
+  · funext m
+    fin_cases m <;> norm_num [ktD, ktBasis]
+  · funext m
+    fin_cases m <;> norm_num [ktDelta, ktStar, ktD, maskDeg, ktBasis]
+  · funext m
+    fin_cases m <;> norm_num [ktDelta, ktStar, ktD, maskDeg, ktBasis]
+  · intro u h
+    rw [hd_delta] at h
+    apply hone
+    simpa [ktBasis] using (congrFun h (⟨3, by omega⟩ : Fin 16)).symm
 
-end OMA.P_mo_162335
+end OMA.S_mo_162335.Helpers
 
-theorem OMA.solution : type_of% @OMA.S_mo_162335.main :=
-  ⟨fun R A _ _ _ G => OMA.P_mo_162335.part1_dgbv_dgla R A G,
-   fun R A _ _ _ G hDD => OMA.P_mo_162335.part2_ddLambda_formality R A G hDD,
-   fun K _ h2 => OMA.P_mo_162335.part3_kodaira_thurston K h2⟩
+theorem OMA.solution : type_of% @OMA.S_mo_162335.main := by
+  refine ⟨?_, ?_, OMA.S_mo_162335.Helpers.part3⟩
+  · intro R A _ _ _ G
+    exact OMA.S_mo_162335.Helpers.part1 G
+  · intro R A _ _ _ G h
+    exact OMA.S_mo_162335.Helpers.part2 G h

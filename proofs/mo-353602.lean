@@ -1,347 +1,216 @@
 import OMAStatements.S_mo_353602
 import Mathlib
 
-namespace OMA.S_mo_353602
+/-!
+Proof for MathOverflow 353602 (statement filed by another account, unchanged).
 
-private lemma ascPochhammer_eval_pos {x : ℝ} (hx : 0 < x) :
-    ∀ n : ℕ, 0 < (ascPochhammer ℝ n).eval x
-  | 0 => by simp
-  | n + 1 => by
-    rw [ascPochhammer_succ_eval]
-    have h1 := ascPochhammer_eval_pos hx n
-    positivity
+Idea. Put c = 1/2 + 1/k, so the second parameter is c + 1/2, and z = (1-w)/(1+w) in (0,1).
+Let b_n be the coefficients of B = 2F1(1/2, c+1/2; c; z) and a_n those of
+A = 2F1(3/2, c+1/2; c; z). Then a_n = (2n+1) b_n, all coefficients are positive, and
+4 (n+1) b_(n+1) = a_n (2 + 1/(c+n)). Shifting the index of the series of 2 a_n - 2 b_n = 4 n b_n
+gives 2A - 2B = z * sum a_n (2 + 1/(c+n)) z^n, hence 2A - 2B is at most z (2 + 1/c) A.
+The strong inequality of the question is equivalent to
+A (2 z (1-z) - kappa (1+z)^2) < 2 z B with kappa = k/(1-k), and this follows because
+1/c < kappa and A > 0.
+-/
 
-private lemma ascPochhammer_three_halves :
-    ∀ n : ℕ, (ascPochhammer ℝ n).eval (3 / 2 : ℝ) =
-      (2 * (n : ℝ) + 1) * (ascPochhammer ℝ n).eval (1 / 2 : ℝ)
-  | 0 => by simp
-  | n + 1 => by
-    simp only [ascPochhammer_succ_eval, Nat.cast_add, Nat.cast_one]
-    rw [ascPochhammer_three_halves n]
-    ring
+namespace OMA.P_mo_353602
 
-private lemma coeff_pos {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (n : ℕ) :
-    0 < ordinaryHypergeometricCoefficient a b c n := by
-  unfold ordinaryHypergeometricCoefficient
-  have h1 := ascPochhammer_eval_pos ha n
-  have h2 := ascPochhammer_eval_pos hb n
-  have h3 := ascPochhammer_eval_pos hc n
+open Nat
+
+/-- coefficient of the Gauss series -/
+noncomputable def cf (a b c : ℝ) (n : ℕ) : ℝ :=
+  (n ! : ℝ)⁻¹ * (ascPochhammer ℝ n).eval a * (ascPochhammer ℝ n).eval b *
+    ((ascPochhammer ℝ n).eval c)⁻¹
+
+lemma series_facts (a b c z : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hz0 : 0 < z)
+    (hz1 : z < 1) :
+    Summable (fun n : ℕ => cf a b c n * z ^ n) ∧
+      ordinaryHypergeometric a b c z = ∑' n : ℕ, cf a b c n * z ^ n := by
+  have hr := ordinaryHypergeometricSeries_radius_eq_one ℝ a b c (fun kn => by
+    have h0 : (0 : ℝ) ≤ kn := Nat.cast_nonneg kn
+    refine ⟨?_, ?_, ?_⟩ <;> intro h <;> linarith)
+  have hs := (ordinaryHypergeometricSeries ℝ a b c).summable (x := z) (by
+    rw [hr, Metric.mem_eball, edist_zero_right]
+    have : ‖z‖ₑ = ENNReal.ofReal z := by
+      rw [← Real.enorm_of_nonneg hz0.le]
+    rw [this]
+    exact (ENNReal.ofReal_lt_one).2 hz1)
+  simp only [ordinaryHypergeometricSeries_apply_eq, smul_eq_mul] at hs
+  refine ⟨hs, ?_⟩
+  rw [ordinaryHypergeometric_eq_tsum]
+  simp only [smul_eq_mul]
+  rfl
+
+lemma cf_nonneg (a b c : ℝ) (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (n : ℕ) :
+    0 < cf a b c n := by
+  unfold cf
+  have h1 := ascPochhammer_pos n a ha
+  have h2 := ascPochhammer_pos n b hb
+  have h3 := ascPochhammer_pos n c hc
   positivity
 
-private lemma coeff_zero (a b c : ℝ) :
-    ordinaryHypergeometricCoefficient a b c 0 = 1 := by
-  simp [ordinaryHypergeometricCoefficient]
+lemma poch_three_half (n : ℕ) :
+    (ascPochhammer ℝ n).eval (3 / 2 : ℝ) = (2 * n + 1) * (ascPochhammer ℝ n).eval (1 / 2 : ℝ) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, ih]
+    push_cast
+    ring
 
-private lemma coeff_three_halves (r : ℝ) (n : ℕ) :
-    ordinaryHypergeometricCoefficient (3 / 2 : ℝ) (1 + r) (1 / 2 + r) n =
-      (2 * (n : ℝ) + 1) *
-        ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 + r) (1 / 2 + r) n := by
-  unfold ordinaryHypergeometricCoefficient
-  rw [ascPochhammer_three_halves n]
+lemma cf_three_half (b c : ℝ) (n : ℕ) :
+    cf (3 / 2) b c n = (2 * n + 1) * cf (1 / 2) b c n := by
+  unfold cf
+  rw [poch_three_half]
   ring
 
-private lemma coeff_succ_eq {r : ℝ} (hr : 0 < r) (n : ℕ) :
-    ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 + r) (1 / 2 + r) (n + 1) *
-        (((n : ℝ) + 1) * (1 / 2 + r + (n : ℝ))) =
-      ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 + r) (1 / 2 + r) n *
-        ((1 / 2 + (n : ℝ)) * (1 + r + (n : ℝ))) := by
-  unfold ordinaryHypergeometricCoefficient
-  simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one,
-    ascPochhammer_succ_eval]
-  have hfac : ((n.factorial : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
-  have hpc : (ascPochhammer ℝ n).eval (1 / 2 + r) ≠ 0 :=
-    ne_of_gt (ascPochhammer_eval_pos (by linarith) n)
-  have h1 : (n : ℝ) + 1 ≠ 0 := by positivity
-  have h2 : 1 / 2 + r + (n : ℝ) ≠ 0 := by positivity
-  field_simp [hfac, hpc, h1, h2]
+lemma cf_succ (c : ℝ) (hc : 0 < c) (n : ℕ) :
+    cf (1 / 2) (c + 1 / 2) c (n + 1) * ((n + 1) * (c + n)) =
+      cf (1 / 2) (c + 1 / 2) c n * ((n + 1 / 2) * (c + 1 / 2 + n)) := by
+  unfold cf
+  have h3 := (ascPochhammer_pos n c hc).ne'
+  have h4 : (n ! : ℝ) ≠ 0 := by positivity
+  have h5 : c + (n : ℝ) ≠ 0 := by positivity
+  rw [ascPochhammer_succ_eval, ascPochhammer_succ_eval, ascPochhammer_succ_eval,
+    Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring
 
-private lemma coeff_diff_eq {r : ℝ} (hr : 0 < r) (n : ℕ) :
-    ordinaryHypergeometricCoefficient (3 / 2 : ℝ) (1 + r) (1 / 2 + r) (n + 1) -
-      ordinaryHypergeometricCoefficient (3 / 2 : ℝ) (1 + r) (1 / 2 + r) n =
-      (1 + ((n : ℝ) + 1) / (r + (n : ℝ) + 1)) *
-        ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 + r) (1 / 2 + r) (n + 1) := by
-  rw [coeff_three_halves r (n + 1), coeff_three_halves r n]
-  simp only [Nat.cast_add, Nat.cast_one]
-  have hrel := coeff_succ_eq hr n
-  set c0 := ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 + r) (1 / 2 + r) n
-  set c1 := ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 + r) (1 / 2 + r) (n + 1)
-  have hden : r + (n : ℝ) + 1 ≠ 0 := by positivity
-  apply mul_right_cancel₀ hden
-  have hdiv : ((n : ℝ) + 1) / (r + (n : ℝ) + 1) * (r + (n : ℝ) + 1) = (n : ℝ) + 1 :=
-    div_mul_cancel₀ _ hden
-  have hcn : (2 * (n : ℝ) + 1) * c0 * (r + (n : ℝ) + 1) =
-      2 * ((n : ℝ) + 1) * (1 / 2 + r + (n : ℝ)) * c1 := by
+/-- the key inequality `2A - 2B ≤ z (2 + 1/c) A` -/
+lemma key (c z : ℝ) (hc : 0 < c) (hz0 : 0 < z) (hz1 : z < 1) :
+    2 * (∑' n : ℕ, cf (3 / 2) (c + 1 / 2) c n * z ^ n) -
+        2 * (∑' n : ℕ, cf (1 / 2) (c + 1 / 2) c n * z ^ n) ≤
+      z * (2 + 1 / c) * (∑' n : ℕ, cf (3 / 2) (c + 1 / 2) c n * z ^ n) := by
+  have hA := (series_facts (3 / 2) (c + 1 / 2) c z (by norm_num) (by positivity) hc hz0 hz1).1
+  have hB := (series_facts (1 / 2) (c + 1 / 2) c z (by norm_num) (by positivity) hc hz0 hz1).1
+  set fa : ℕ → ℝ := fun n => cf (3 / 2) (c + 1 / 2) c n * z ^ n with hfa
+  set fb : ℕ → ℝ := fun n => cf (1 / 2) (c + 1 / 2) c n * z ^ n with hfb
+  have hu : Summable (fun n => 2 * fa n - 2 * fb n) := (hA.mul_left 2).sub (hB.mul_left 2)
+  have e1 : 2 * (∑' n, fa n) - 2 * (∑' n, fb n) = ∑' n, (2 * fa n - 2 * fb n) := by
+    rw [(hA.mul_left 2).tsum_sub (hB.mul_left 2), tsum_mul_left, tsum_mul_left]
+  have e2 : ∑' n, (2 * fa n - 2 * fb n) = ∑' n, (2 * fa (n + 1) - 2 * fb (n + 1)) := by
+    rw [hu.tsum_eq_zero_add]
+    simp [hfa, hfb, cf]
+  have e3 : z * (2 + 1 / c) * (∑' n, fa n) = ∑' n, z * (2 + 1 / c) * fa n := by
+    rw [tsum_mul_left]
+  rw [e1, e2, e3]
+  refine Summable.tsum_le_tsum ?_ ((summable_nat_add_iff 1).2 hu) (hA.mul_left _)
+  intro n
+  simp only [hfa, hfb]
+  rw [cf_three_half, cf_three_half]
+  have hs := cf_succ c hc n
+  have hpos := cf_nonneg (1 / 2) (c + 1 / 2) c (by norm_num) (by positivity) hc n
+  have hzn : 0 < z ^ n := pow_pos hz0 n
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hcn : 0 < c + (n : ℝ) := by positivity
+  -- cf (n+1) = cf n * (n+1/2)(c+1/2+n) / ((n+1)(c+n))
+  have hval : cf (1 / 2) (c + 1 / 2) c (n + 1) =
+      cf (1 / 2) (c + 1 / 2) c n * ((n + 1 / 2) * (c + 1 / 2 + n)) / ((n + 1) * (c + n)) := by
+    rw [eq_div_iff (by positivity)]
+    exact hs
+  rw [hval]
+  push_cast
+  have e : 2 * ((2 * ((n : ℝ) + 1) + 1) *
+        (cf (1 / 2) (c + 1 / 2) c n * ((n + 1 / 2) * (c + 1 / 2 + n)) / ((n + 1) * (c + n))) *
+          z ^ (n + 1)) -
+      2 * (cf (1 / 2) (c + 1 / 2) c n * ((n + 1 / 2) * (c + 1 / 2 + n)) / ((n + 1) * (c + n)) *
+          z ^ (n + 1)) =
+      z * (2 + 1 / (c + n)) * ((2 * n + 1) * cf (1 / 2) (c + 1 / 2) c n * z ^ n) := by
+    field_simp
+    ring
+  rw [e]
+  have hle : 1 / (c + (n : ℝ)) ≤ 1 / c := one_div_le_one_div_of_le hc (by linarith)
+  have hX : 0 ≤ (2 * (n : ℝ) + 1) * cf (1 / 2) (c + 1 / 2) c n * z ^ n := by positivity
+  have := mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (add_le_add_left hle 2) hz0.le) hX
+  linarith
+
+lemma core (k z : ℝ) (hk0 : 0 < k) (hk1 : k < 1 / 5) (hz0 : 0 < z) (hz1 : z < 1) :
+    ordinaryHypergeometric (3 / 2 : ℝ) (1 + 1 / k) (1 / 2 + 1 / k) z /
+        ordinaryHypergeometric (1 / 2 : ℝ) (1 + 1 / k) (1 / 2 + 1 / k) z *
+      ((1 + z) / 2 * (k / (k - 1) + (1 - z) / (1 + z) * (1 - (1 - z) / (1 + z)))) <
+      z / (1 + z) := by
+  set c : ℝ := 1 / 2 + 1 / k with hcdef
+  have hc : 0 < c := by positivity
+  have hb : (1 : ℝ) + 1 / k = c + 1 / 2 := by rw [hcdef]; ring
+  rw [hb]
+  obtain ⟨hAs, hAe⟩ :=
+    series_facts (3 / 2) (c + 1 / 2) c z (by norm_num) (by positivity) hc hz0 hz1
+  obtain ⟨hBs, hBe⟩ :=
+    series_facts (1 / 2) (c + 1 / 2) c z (by norm_num) (by positivity) hc hz0 hz1
+  have hkey := key c z hc hz0 hz1
+  rw [hAe, hBe]
+  set A : ℝ := ∑' n : ℕ, cf (3 / 2) (c + 1 / 2) c n * z ^ n with hAdef
+  set B : ℝ := ∑' n : ℕ, cf (1 / 2) (c + 1 / 2) c n * z ^ n with hBdef
+  have hA : 0 < A := by
+    refine hAs.tsum_pos (fun n => ?_) 0 ?_
+    · exact mul_nonneg (cf_nonneg _ _ _ (by norm_num) (by positivity) hc n).le
+        (pow_pos hz0 n).le
+    · exact mul_pos (cf_nonneg _ _ _ (by norm_num) (by positivity) hc 0) (pow_pos hz0 0)
+  have hB : 0 < B := by
+    refine hBs.tsum_pos (fun n => ?_) 0 ?_
+    · exact mul_nonneg (cf_nonneg _ _ _ (by norm_num) (by positivity) hc n).le
+        (pow_pos hz0 n).le
+    · exact mul_pos (cf_nonneg _ _ _ (by norm_num) (by positivity) hc 0) (pow_pos hz0 0)
+  set κ : ℝ := k / (1 - k) with hκdef
+  set q : ℝ := 1 / c with hqdef
+  have hk1' : 0 < 1 - k := by linarith
+  have hκ : 0 < κ := by positivity
+  have hq : q < κ := by
+    have e : q = 2 * k / (k + 2) := by
+      rw [hqdef, hcdef]; field_simp
+    rw [e, hκdef, div_lt_div_iff₀ (by positivity) hk1']
     nlinarith
-  have hrhs : (1 + ((n : ℝ) + 1) / (r + (n : ℝ) + 1)) * c1 * (r + (n : ℝ) + 1) =
-      (r + 2 * (n : ℝ) + 2) * c1 := by
-    calc (1 + ((n : ℝ) + 1) / (r + (n : ℝ) + 1)) * c1 * (r + (n : ℝ) + 1)
-        = (r + (n : ℝ) + 1 + ((n : ℝ) + 1) / (r + (n : ℝ) + 1) * (r + (n : ℝ) + 1)) * c1 := by
-            ring
-      _ = (r + 2 * (n : ℝ) + 2) * c1 := by rw [hdiv]; ring
-  rw [hrhs]
-  nlinarith
-
-private lemma summable_hyp {a b c z : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hz0 : 0 < z) (hz1 : z < 1) :
-    Summable (fun n : ℕ => ordinaryHypergeometricCoefficient a b c n * z ^ n) := by
-  have habc : ∀ kn : ℕ, (kn : ℝ) ≠ -a ∧ (kn : ℝ) ≠ -b ∧ (kn : ℝ) ≠ -c := fun kn =>
-    ⟨by linarith [Nat.cast_nonneg (α := ℝ) kn],
-     by linarith [Nat.cast_nonneg (α := ℝ) kn],
-     by linarith [Nat.cast_nonneg (α := ℝ) kn]⟩
-  have hrad : (ordinaryHypergeometricSeries ℝ a b c).radius = 1 :=
-    ordinaryHypergeometricSeries_radius_eq_one ℝ a b c habc
-  have hz_mem : z ∈ Metric.eball (0 : ℝ) (ordinaryHypergeometricSeries ℝ a b c).radius := by
-    rw [Metric.mem_eball, hrad, edist_dist, dist_zero_right, Real.norm_of_nonneg hz0.le,
-      ← ENNReal.ofReal_one]
-    exact (ENNReal.ofReal_lt_ofReal_iff zero_lt_one).mpr hz1
-  have hsum := (ordinaryHypergeometricSeries ℝ a b c).summable hz_mem
-  simpa only [ordinaryHypergeometricSeries_apply_eq, smul_eq_mul] using hsum
-
-private lemma hyp_eq_tsum (a b c z : ℝ) :
-    ordinaryHypergeometric a b c z =
-      ∑' n : ℕ, ordinaryHypergeometricCoefficient a b c n * z ^ n := by
-  rw [ordinaryHypergeometric_eq_tsum]
-  simp only [ordinaryHypergeometricCoefficient, smul_eq_mul]
-
-private lemma hyp_pos {a b c z : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 < c)
-    (hz0 : 0 < z) (hz1 : z < 1) :
-    0 < ordinaryHypergeometric a b c z := by
-  rw [hyp_eq_tsum]
-  have hsum := summable_hyp ha hb hc hz0 hz1
-  have hnonneg : ∀ n : ℕ, 0 ≤ ordinaryHypergeometricCoefficient a b c n * z ^ n := fun n =>
-    mul_nonneg (coeff_pos ha hb hc n).le (pow_nonneg hz0.le n)
-  have h0 : (1 : ℝ) ≤ ∑' n : ℕ, ordinaryHypergeometricCoefficient a b c n * z ^ n := by
-    have := hsum.le_tsum 0 (fun n _ => hnonneg n)
-    simpa [coeff_zero] using this
-  linarith
-
-private lemma key_bound {r z : ℝ} (hr : 0 < r) (hz0 : 0 < z) (hz1 : z < 1) :
-    (1 - z) * ordinaryHypergeometric (3 / 2 : ℝ) (1 + r) (1 / 2 + r) z ≤
-      (1 - 1 / (2 * r)) * ordinaryHypergeometric (1 / 2 : ℝ) (1 + r) (1 / 2 + r) z +
-      (1 / (2 * r)) * ordinaryHypergeometric (3 / 2 : ℝ) (1 + r) (1 / 2 + r) z := by
-  set c : ℕ → ℝ := ordinaryHypergeometricCoefficient (1 / 2 : ℝ) (1 + r) (1 / 2 + r)
-  set d : ℕ → ℝ := ordinaryHypergeometricCoefficient (3 / 2 : ℝ) (1 + r) (1 / 2 + r)
-  have hc_sum : Summable (fun n => c n * z ^ n) :=
-    summable_hyp (by norm_num) (by linarith) (by linarith) hz0 hz1
-  have hd_sum : Summable (fun n => d n * z ^ n) :=
-    summable_hyp (by norm_num) (by linarith) (by linarith) hz0 hz1
-  have hc_shift : Summable (fun n => c (n + 1) * z ^ (n + 1)) :=
-    (summable_nat_add_iff 1).2 hc_sum
-  have hd_shift : Summable (fun n => d (n + 1) * z ^ (n + 1)) :=
-    (summable_nat_add_iff 1).2 hd_sum
-  have hdz_sum : Summable (fun n => d n * z ^ (n + 1)) := by
-    have := hd_sum.mul_left z
-    refine this.congr (fun n => ?_)
-    rw [pow_succ']
+  -- the polynomial inequality
+  have K : 0 < 2 * z * B - A * (2 * z * (1 - z) - κ * (1 + z) ^ 2) := by
+    have t1 : 0 ≤ z * (z * (2 + q) * A - (2 * A - 2 * B)) :=
+      mul_nonneg hz0.le (by linarith)
+    have t2 : 0 < A * (κ - q) * z ^ 2 := by
+      have := sub_pos.2 hq
+      positivity
+    have t3 : 0 < A * κ := by positivity
+    have t4 : 0 < A * κ * z := by positivity
+    nlinarith
+  have e : (1 + z) / 2 * (k / (k - 1) + (1 - z) / (1 + z) * (1 - (1 - z) / (1 + z))) =
+      (2 * z * (1 - z) - κ * (1 + z) ^ 2) / (2 * (1 + z)) := by
+    have h1 : k - 1 ≠ 0 := by linarith
+    have h2 : 1 - k ≠ 0 := hk1'.ne'
+    have h3 : 1 + z ≠ 0 := by positivity
+    have e' : k / (k - 1) = -κ := by
+      rw [hκdef]; field_simp; ring
+    rw [e']
+    field_simp
     ring
-  have hdiff_sum : Summable (fun n => (d (n + 1) - d n) * z ^ (n + 1)) := by
-    have := hd_shift.sub hdz_sum
-    refine this.congr (fun n => ?_)
-    ring
-  have hrhs_shift : Summable (fun n =>
-      ((1 - 1 / (2 * r)) * (c (n + 1) * z ^ (n + 1)) +
-        (1 / (2 * r)) * (d (n + 1) * z ^ (n + 1)))) :=
-    (hc_shift.mul_left (1 - 1 / (2 * r))).add (hd_shift.mul_left (1 / (2 * r)))
-  have hterm_le : ∀ n : ℕ,
-      (d (n + 1) - d n) * z ^ (n + 1) ≤
-        (1 - 1 / (2 * r)) * (c (n + 1) * z ^ (n + 1)) +
-          (1 / (2 * r)) * (d (n + 1) * z ^ (n + 1)) := by
-    intro n
-    have hdiff := coeff_diff_eq hr n
-    have hd_eq := coeff_three_halves r (n + 1)
-    have hcn_pos : 0 < c (n + 1) := coeff_pos (by norm_num) (by linarith) (by linarith) (n + 1)
-    have hz_pos : 0 < z ^ (n + 1) := pow_pos hz0 (n + 1)
-    have hfrac : ((n : ℝ) + 1) / (r + (n : ℝ) + 1) ≤ ((n : ℝ) + 1) / r := by
-      apply div_le_div_of_nonneg_left (by positivity) hr (by linarith)
-    have hcomb : (1 + ((n : ℝ) + 1) / r) * c (n + 1) =
-        (1 - 1 / (2 * r)) * c (n + 1) + (1 / (2 * r)) * d (n + 1) := by
-      change (1 + ((n : ℝ) + 1) / r) * c (n + 1) =
-        (1 - 1 / (2 * r)) * c (n + 1) + (1 / (2 * r)) * d (n + 1)
-      rw [show d (n + 1) = (2 * ((n + 1 : ℕ) : ℝ) + 1) * c (n + 1) from hd_eq]
-      simp only [Nat.cast_add, Nat.cast_one]
-      field_simp [ne_of_gt hr]
-      ring
-    calc (d (n + 1) - d n) * z ^ (n + 1)
-        = (1 + ((n : ℝ) + 1) / (r + (n : ℝ) + 1)) * c (n + 1) * z ^ (n + 1) := by rw [hdiff]
-      _ ≤ (1 + ((n : ℝ) + 1) / r) * c (n + 1) * z ^ (n + 1) := by
-          gcongr
-      _ = ((1 - 1 / (2 * r)) * c (n + 1) + (1 / (2 * r)) * d (n + 1)) * z ^ (n + 1) := by
-          rw [hcomb]
-      _ = (1 - 1 / (2 * r)) * (c (n + 1) * z ^ (n + 1)) +
-            (1 / (2 * r)) * (d (n + 1) * z ^ (n + 1)) := by ring
-  have htsum_le := hdiff_sum.tsum_le_tsum hterm_le hrhs_shift
-  have hA : ordinaryHypergeometric (3 / 2 : ℝ) (1 + r) (1 / 2 + r) z = ∑' n, d n * z ^ n :=
-    hyp_eq_tsum _ _ _ _
-  have hB : ordinaryHypergeometric (1 / 2 : ℝ) (1 + r) (1 / 2 + r) z = ∑' n, c n * z ^ n :=
-    hyp_eq_tsum _ _ _ _
-  have hA_split : ∑' n, d n * z ^ n = 1 + ∑' n, d (n + 1) * z ^ (n + 1) := by
-    rw [hd_sum.tsum_eq_zero_add]
-    simp [d, coeff_zero]
-  have hB_split : ∑' n, c n * z ^ n = 1 + ∑' n, c (n + 1) * z ^ (n + 1) := by
-    rw [hc_sum.tsum_eq_zero_add]
-    simp [c, coeff_zero]
-  have hzA : z * (∑' n, d n * z ^ n) = ∑' n, d n * z ^ (n + 1) := by
-    rw [← tsum_mul_left]
-    refine tsum_congr (fun n => ?_)
-    rw [pow_succ']
-    ring
-  have hlhs_eq : (1 - z) * (∑' n, d n * z ^ n) =
-      1 + ∑' n, (d (n + 1) - d n) * z ^ (n + 1) := by
-    have hsub : (∑' n, d (n + 1) * z ^ (n + 1)) - (∑' n, d n * z ^ (n + 1)) =
-        ∑' n, (d (n + 1) - d n) * z ^ (n + 1) := by
-      rw [← hd_shift.tsum_sub hdz_sum]
-      refine tsum_congr (fun n => ?_)
-      ring
-    calc (1 - z) * (∑' n, d n * z ^ n)
-        = (∑' n, d n * z ^ n) - z * (∑' n, d n * z ^ n) := by ring
-      _ = (1 + ∑' n, d (n + 1) * z ^ (n + 1)) - ∑' n, d n * z ^ (n + 1) := by
-          rw [hzA, hA_split]
-      _ = 1 + ((∑' n, d (n + 1) * z ^ (n + 1)) - ∑' n, d n * z ^ (n + 1)) := by ring
-      _ = 1 + ∑' n, (d (n + 1) - d n) * z ^ (n + 1) := by rw [hsub]
-  have hrhs_eq : ∑' n, ((1 - 1 / (2 * r)) * (c (n + 1) * z ^ (n + 1)) +
-        (1 / (2 * r)) * (d (n + 1) * z ^ (n + 1))) =
-      (1 - 1 / (2 * r)) * (∑' n, c (n + 1) * z ^ (n + 1)) +
-        (1 / (2 * r)) * (∑' n, d (n + 1) * z ^ (n + 1)) := by
-    rw [(hc_shift.mul_left _).tsum_add (hd_shift.mul_left _), tsum_mul_left, tsum_mul_left]
-  rw [hA, hB, hlhs_eq]
-  rw [hrhs_eq] at htsum_le
-  rw [hB_split, hA_split]
-  linarith
+  rw [e, ← sub_pos]
+  have e2 : z / (1 + z) - A / B * ((2 * z * (1 - z) - κ * (1 + z) ^ 2) / (2 * (1 + z))) =
+      (2 * z * B - A * (2 * z * (1 - z) - κ * (1 + z) ^ 2)) / (2 * (1 + z) * B) := by
+    field_simp
+  rw [e2]
+  positivity
 
-end OMA.S_mo_353602
+end OMA.P_mo_353602
 
 theorem OMA.solution : type_of% @OMA.S_mo_353602.main := by
   intro w hw k hk
-  rcases hw with ⟨hw0, hw1⟩
-  rcases hk with ⟨hk0, hk1⟩
-  set r : ℝ := 1 / k
-  set z : ℝ := (1 - w) / (1 + w)
-  have hr5 : 5 < r := by
-    rw [show r = 1 / k from rfl]
-    rw [lt_div_iff₀ hk0]
-    linarith
-  have hr0 : 0 < r := by linarith
-  have hw_add : 0 < 1 + w := by linarith
-  have hz0 : 0 < z := div_pos (by linarith) hw_add
-  have hz1 : z < 1 := by
-    rw [show z = (1 - w) / (1 + w) from rfl, div_lt_one hw_add]
-    linarith
-  have h1mz : 1 - z = 2 * w / (1 + w) := by
-    rw [show z = (1 - w) / (1 + w) from rfl]
-    field_simp [ne_of_gt hw_add]
-    ring
-  have hk_eq : k / (k - 1) = -(1 / (r - 1)) := by
-    have hk_ne : k - 1 ≠ 0 := by linarith
-    have hr_ne : r - 1 ≠ 0 := by linarith
-    have hkr : r * k = 1 := by
-      rw [show r = 1 / k from rfl]
-      exact one_div_mul_cancel (ne_of_gt hk0)
-    rw [div_eq_iff hk_ne]
-    apply mul_right_cancel₀ hr_ne
-    calc k * (r - 1) = r * k - k := by ring
-      _ = 1 - k := by rw [hkr]
-      _ = -(1 / (r - 1) * (r - 1)) * (k - 1) := by rw [one_div_mul_cancel hr_ne]; ring
-      _ = -(1 / (r - 1)) * (k - 1) * (r - 1) := by ring
-  have h1k : 1 + 1 / k = 1 + r := rfl
-  have h2k : 1 / 2 + 1 / k = 1 / 2 + r := rfl
-  set A : ℝ := ordinaryHypergeometric (3 / 2 : ℝ) (1 + r) (1 / 2 + r) z
-  set B : ℝ := ordinaryHypergeometric (1 / 2 : ℝ) (1 + r) (1 / 2 + r) z
-  have hA_pos : 0 < A := OMA.S_mo_353602.hyp_pos (by norm_num) (by linarith) (by linarith) hz0 hz1
-  have hB_pos : 0 < B := OMA.S_mo_353602.hyp_pos (by norm_num) (by linarith) (by linarith) hz0 hz1
-  have hh_eq : OMA.S_mo_353602.h k w + 1 =
-      (A / B) * (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) := by
+  obtain ⟨hw0, hw1⟩ := hw
+  obtain ⟨hk0, hk1⟩ := hk
+  have hz0 : 0 < (1 - w) / (1 + w) := by
+    have : 0 < 1 - w := by linarith
+    positivity
+  have hz1 : (1 - w) / (1 + w) < 1 := by
+    rw [div_lt_one (by positivity)]; linarith
+  have hc := OMA.P_mo_353602.core k ((1 - w) / (1 + w)) hk0 hk1 hz0 hz1
+  have hw' : 1 + w ≠ 0 := by positivity
+  have e1 : (1 + (1 - w) / (1 + w)) / 2 = 1 / (1 + w) := by
+    field_simp; ring
+  have e2 : (1 - (1 - w) / (1 + w)) / (1 + (1 - w) / (1 + w)) = w := by
+    field_simp; ring
+  have e3 : (1 - w) / (1 + w) / (1 + (1 - w) / (1 + w)) = (1 - w) / 2 := by
+    field_simp; ring
+  rw [e1, e2, e3] at hc
+  have h2 : OMA.S_mo_353602.h k w + 1 < (1 - w) / 2 := by
     unfold OMA.S_mo_353602.h
-    rw [h1k, h2k, hk_eq]
-    change A / B * (1 / (1 + w) * (-(1 / (r - 1)) + w * (1 - w))) - 1 + 1 = _
-    ring
-  have hmain_lt : OMA.S_mo_353602.h k w + 1 < (1 - w) / 2 := by
-    rw [hh_eq]
-    by_cases hsign : w * (1 - w) ≤ 1 / (r - 1)
-    · have hfac : w * (1 - w) - 1 / (r - 1) ≤ 0 := by linarith
-      have hprod : (A / B) * (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (div_pos hA_pos hB_pos).le
-          (mul_nonpos_of_nonneg_of_nonpos (by positivity) hfac)
-      linarith
-    · push_neg at hsign
-      have hfac_pos : 0 < w * (1 - w) - 1 / (r - 1) := by linarith
-      have hkey := OMA.S_mo_353602.key_bound hr0 hz0 hz1
-      have hkey' : (1 - z - 1 / (2 * r)) * A ≤ (1 - 1 / (2 * r)) * B := by
-        change (1 - z) * A ≤ (1 - 1 / (2 * r)) * B + (1 / (2 * r)) * A at hkey
-        linarith
-      have hwr : 1 / (r - 1) < w := by
-        have : w * (1 - w) < w := by nlinarith
-        linarith
-      have hden_pos : 0 < 1 - z - 1 / (2 * r) := by
-        rw [h1mz]
-        have h1 : w < 2 * w / (1 + w) := by
-          rw [lt_div_iff₀ hw_add]
-          nlinarith
-        have h2 : 1 / (2 * r) < 1 / (r - 1) := by
-          apply one_div_lt_one_div_of_lt (by linarith) (by linarith)
-        linarith
-      have hAB_le : A / B ≤ (1 - 1 / (2 * r)) / (1 - z - 1 / (2 * r)) := by
-        rw [div_le_div_iff₀ hB_pos hden_pos]
-        linarith
-      have hstep1 : (A / B) * (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) ≤
-          ((1 - 1 / (2 * r)) / (1 - z - 1 / (2 * r))) *
-            (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) := by
-        apply mul_le_mul_of_nonneg_right hAB_le
-        positivity
-      have hstep2 : ((1 - 1 / (2 * r)) / (1 - z - 1 / (2 * r))) *
-            (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) < (1 - w) / 2 := by
-        have hpos_mul : 0 < 2 * (1 + w) * (1 - z - 1 / (2 * r)) := by positivity
-        rw [← sub_pos]
-        have hrew : (1 - w) / 2 - ((1 - 1 / (2 * r)) / (1 - z - 1 / (2 * r))) *
-              (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) =
-            ((4 * r - 2) - (r - 1) * (1 - w) ^ 2) /
-              (4 * r * (r - 1) * (1 + w) * (1 - z - 1 / (2 * r))) := by
-          have hr1_ne : r - 1 ≠ 0 := by linarith
-          have h2r_ne : 2 * r ≠ 0 := by positivity
-          have hw_ne : 1 + w ≠ 0 := by linarith
-          have hden_ne : 1 - z - 1 / (2 * r) ≠ 0 := ne_of_gt hden_pos
-          have hbig_ne : 4 * r * (r - 1) * (1 + w) * (1 - z - 1 / (2 * r)) ≠ 0 := by positivity
-          rw [eq_div_iff hbig_ne]
-          have hcancel1 : (1 - 1 / (2 * r)) / (1 - z - 1 / (2 * r)) *
-              (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) *
-              (4 * r * (r - 1) * (1 + w) * (1 - z - 1 / (2 * r))) =
-              2 * (2 * r - 1) * ((r - 1) * w * (1 - w) - 1) := by
-            have h1 : (1 - 1 / (2 * r)) * (2 * r) = 2 * r - 1 := by
-              rw [sub_mul, one_div_mul_cancel h2r_ne, one_mul]
-            have h2 : (w * (1 - w) - 1 / (r - 1)) * (r - 1) = (r - 1) * w * (1 - w) - 1 := by
-              rw [sub_mul, one_div_mul_cancel hr1_ne]; ring
-            have h3 : (1 - z - 1 / (2 * r))⁻¹ * (1 - z - 1 / (2 * r)) = 1 :=
-              inv_mul_cancel₀ hden_ne
-            have h4 : (1 + w)⁻¹ * (1 + w) = 1 := inv_mul_cancel₀ hw_ne
-            calc (1 - 1 / (2 * r)) / (1 - z - 1 / (2 * r)) *
-                  (1 / (1 + w) * (w * (1 - w) - 1 / (r - 1))) *
-                  (4 * r * (r - 1) * (1 + w) * (1 - z - 1 / (2 * r)))
-                = 2 * ((1 - 1 / (2 * r)) * (2 * r)) *
-                  ((w * (1 - w) - 1 / (r - 1)) * (r - 1)) *
-                  ((1 - z - 1 / (2 * r))⁻¹ * (1 - z - 1 / (2 * r))) *
-                  ((1 + w)⁻¹ * (1 + w)) := by rw [div_eq_mul_inv, one_div]; ring
-              _ = 2 * (2 * r - 1) * ((r - 1) * w * (1 - w) - 1) := by rw [h1, h2, h3, h4]; ring
-          have hcancel2 : (1 - w) / 2 * (4 * r * (r - 1) * (1 + w) * (1 - z - 1 / (2 * r))) =
-              (r - 1) * (1 - w) * (4 * r * w - (1 + w)) := by
-            have h5 : (1 + w) * (1 - z - 1 / (2 * r)) * (2 * r) = 4 * r * w - (1 + w) := by
-              rw [h1mz]
-              have ha : (1 + w) * (2 * w / (1 + w)) = 2 * w := mul_div_cancel₀ _ hw_ne
-              have hb : (1 / (2 * r)) * (2 * r) = 1 := one_div_mul_cancel h2r_ne
-              calc (1 + w) * (2 * w / (1 + w) - 1 / (2 * r)) * (2 * r)
-                  = ((1 + w) * (2 * w / (1 + w))) * (2 * r) -
-                    (1 + w) * ((1 / (2 * r)) * (2 * r)) := by ring
-                _ = 2 * w * (2 * r) - (1 + w) * 1 := by rw [ha, hb]
-                _ = 4 * r * w - (1 + w) := by ring
-            calc (1 - w) / 2 * (4 * r * (r - 1) * (1 + w) * (1 - z - 1 / (2 * r)))
-                = (r - 1) * (1 - w) * ((1 + w) * (1 - z - 1 / (2 * r)) * (2 * r)) := by ring
-              _ = (r - 1) * (1 - w) * (4 * r * w - (1 + w)) := by rw [h5]
-          rw [sub_mul, hcancel1, hcancel2]
-          ring
-        rw [hrew]
-        apply div_pos
-        · have hsq : (1 - w) ^ 2 < 1 := by nlinarith
-          nlinarith
-        · have hr1_pos : 0 < r - 1 := by linarith
-          positivity
-      linarith
-  have h12 : (1 - w) / 2 < 1 / 2 := by linarith
-  exact ⟨by linarith, hmain_lt, h12⟩
+    linarith
+  refine ⟨by linarith, h2, by linarith⟩

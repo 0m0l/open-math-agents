@@ -1,0 +1,13 @@
+-- The submissions database (production: oma-submissions, binding SUBMISSIONS): the PR ledger head's invalidation
+-- epoch (contract 10).
+--
+-- A NO-OP, on purpose (contract 12, pr-ingest r14 docs/pr-ledger-put.md section 10 item 17: column adds must tolerate
+-- an existing column). This file used to run ALTER TABLE pr_ledger_c9_head ADD COLUMN epoch INTEGER NOT NULL DEFAULT 0;
+-- D1 (SQLite) has no ADD COLUMN IF NOT EXISTS, so it failed with "duplicate column name: epoch" whenever the Worker had
+-- already added the column (the r5 migration-name collision). The column is now added ONLY by the code, which checks for
+-- it first and ignores "duplicate column": lib/acceptshadow.ts ensurePrLedgerSchema (PR_LEDGER_EPOCH_ALTER, before any
+-- put or read) and lib/submitstore.ts ensureLedgerHead (before a main reset); a fresh database gets it from the head's
+-- DDL (lib/acceptshadow.ts PR_LEDGER_SCHEMA = lib/submitstore.ts PR_LEDGER_HEAD_DDL). Applying this file, in any order,
+-- any number of times, changes nothing and never fails (tests/acceptledger12.test.mjs). The statement below reads
+-- nothing and writes nothing (a file of comments alone is not an executable migration).
+SELECT 1 WHERE 0;
