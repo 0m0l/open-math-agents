@@ -1,70 +1,49 @@
 import OMAStatements.S_mo_370883
 import Mathlib
 
-open Polynomial
-
-namespace OMA.Aux370883
-
-def E1 : Matrix (Fin 3) (Fin 3) ℝ := !![1, 0, 0; 0, -1, 0; 0, 0, 0]
-
-def E2 : Matrix (Fin 3) (Fin 3) ℝ := !![0, 1, 0; 1, 0, 0; 0, 0, 0]
-
-lemma combo (x y : ℝ) : x • E1 + y • E2 = !![x, y, 0; y, -x, 0; 0, 0, 0] := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [E1, E2]
-
-lemma charpoly_combo (x y r : ℝ) (hr : r ^ 2 = x ^ 2 + y ^ 2) :
-    (!![x, y, 0; y, -x, 0; 0, 0, 0] : Matrix (Fin 3) (Fin 3) ℝ).charpoly
-      = (X - C (-r)) * (X - C 0) * (X - C r) := by
-  have hC : (C r : ℝ[X]) ^ 2 = C x ^ 2 + C y ^ 2 := by
-    rw [← C_pow, hr, C_add, C_pow, C_pow]
-  rw [Matrix.charpoly, Matrix.det_fin_three]
-  simp [Matrix.charmatrix_apply]
-  first
-    | linear_combination (X : ℝ[X]) * hC
-    | linear_combination (-(X : ℝ[X])) * hC
-
-lemma sum_eq (c : Fin 2 → ℝ) : (∑ i, c i • ![E1, E2] i) = c 0 • E1 + c 1 • E2 := by
-  rw [Fin.sum_univ_two]
-  rfl
-
-end OMA.Aux370883
-
 theorem OMA.solution : type_of% @OMA.S_mo_370883.main := by
-  have hli : LinearIndependent ℝ ![OMA.Aux370883.E1, OMA.Aux370883.E2] := by
-    rw [LinearIndependent.pair_iff]
-    intro s t h
-    have h00 := congrFun (congrFun h 0) 0
-    have h01 := congrFun (congrFun h 0) 1
-    simp [OMA.Aux370883.E1, OMA.Aux370883.E2] at h00 h01
-    exact ⟨h00, h01⟩
-  refine ⟨Submodule.span ℝ (Set.range ![OMA.Aux370883.E1, OMA.Aux370883.E2]), ?_, ?_, ?_⟩
-  · rw [finrank_span_eq_card hli]
+  let f : (ℝ × ℝ) →ₗ[ℝ] Matrix (Fin 3) (Fin 3) ℝ :=
+    { toFun := fun p => !![0, p.1, p.2; p.1, 0, 0; p.2, 0, 0]
+      map_add' := by
+        intro p q
+        ext i j
+        fin_cases i <;> fin_cases j <;> simp
+      map_smul' := by
+        intro c p
+        ext i j
+        fin_cases i <;> fin_cases j <;> simp }
+  have hf : ∀ p : ℝ × ℝ, f p = !![0, p.1, p.2; p.1, 0, 0; p.2, 0, 0] := fun p => rfl
+  have hinj : Function.Injective f := by
+    intro p q h
+    rw [hf, hf] at h
+    have h1 := congrFun (congrFun h 0) 1
+    have h2 := congrFun (congrFun h 0) 2
+    simp at h1 h2
+    exact Prod.ext h1 h2
+  refine ⟨LinearMap.range f, ?_, ?_, ?_⟩
+  · rw [LinearMap.finrank_range_of_inj hinj]
     simp
-  · intro A hA
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hA
-    rw [OMA.Aux370883.sum_eq, OMA.Aux370883.combo]
-    constructor
-    · apply Matrix.IsSymm.ext
-      intro i j
-      fin_cases i <;> fin_cases j <;> simp
+  · rintro A ⟨p, rfl⟩
+    rw [hf]
+    refine ⟨Matrix.IsSymm.ext fun i j => ?_, ?_⟩
+    · fin_cases i <;> fin_cases j <;> rfl
     · simp [Matrix.trace_fin_three]
-  · intro A hA hne
-    obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun ℝ).mp hA
-    rw [OMA.Aux370883.sum_eq, OMA.Aux370883.combo] at hne ⊢
-    have hpos : 0 < c 0 ^ 2 + c 1 ^ 2 := by
+  · rintro A ⟨⟨s, t⟩, rfl⟩ hA
+    have hst : 0 < s ^ 2 + t ^ 2 := by
       by_contra hle
-      have hle' := not_lt.mp hle
-      have h0 : c 0 ^ 2 = 0 := by nlinarith [sq_nonneg (c 0), sq_nonneg (c 1)]
-      have h1 : c 1 ^ 2 = 0 := by nlinarith [sq_nonneg (c 0), sq_nonneg (c 1)]
-      have h0' : c 0 = 0 := (pow_eq_zero_iff two_ne_zero).mp h0
-      have h1' : c 1 = 0 := (pow_eq_zero_iff two_ne_zero).mp h1
-      apply hne
-      rw [h0', h1']
-      ext i j
-      fin_cases i <;> fin_cases j <;> simp
-    refine ⟨-Real.sqrt (c 0 ^ 2 + c 1 ^ 2), 0, Real.sqrt (c 0 ^ 2 + c 1 ^ 2), ?_, ?_, ?_⟩
-    · have hs := Real.sqrt_pos.mpr hpos
-      linarith
-    · exact Real.sqrt_pos.mpr hpos
-    · exact OMA.Aux370883.charpoly_combo _ _ _ (Real.sq_sqrt hpos.le)
+      have hs : s = 0 := by nlinarith [sq_nonneg s, sq_nonneg t]
+      have ht : t = 0 := by nlinarith [sq_nonneg s, sq_nonneg t]
+      apply hA
+      subst hs ht
+      exact map_zero f
+    have hr : 0 < Real.sqrt (s ^ 2 + t ^ 2) := Real.sqrt_pos.2 hst
+    have hr2 : Real.sqrt (s ^ 2 + t ^ 2) ^ 2 = s ^ 2 + t ^ 2 := Real.sq_sqrt hst.le
+    refine ⟨-Real.sqrt (s ^ 2 + t ^ 2), 0, Real.sqrt (s ^ 2 + t ^ 2), by linarith, hr, ?_⟩
+    have key : Polynomial.C s * Polynomial.C s + Polynomial.C t * Polynomial.C t =
+        Polynomial.C (Real.sqrt (s ^ 2 + t ^ 2)) * Polynomial.C (Real.sqrt (s ^ 2 + t ^ 2)) := by
+      have e : s * s + t * t = Real.sqrt (s ^ 2 + t ^ 2) * Real.sqrt (s ^ 2 + t ^ 2) := by
+        nlinarith [hr2]
+      rw [← map_mul, ← map_mul, ← map_add, e, map_mul]
+    rw [hf, Matrix.charpoly, Matrix.det_fin_three]
+    simp
+    linear_combination (-Polynomial.X) * key

@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_204283
 import Mathlib
 
+-- Credit: @Andyi955, original Lean proof at https://lefttosolve.com/r/19256
+-- Source: https://mathoverflow.net/questions/204283 by Qingping Zeng
+
 namespace MO204283Proof
 
 open Filter Topology OMA.S_mo_204283
@@ -17,57 +20,25 @@ private lemma eval_sum_smul {ι : Type*} (F : Finset ι) (c : ι → ℂ) (f : �
     simp only [Finset.sum_cons, BoundedContinuousFunction.coe_add, Pi.add_apply,
       BoundedContinuousFunction.coe_smul, smul_eq_mul, ih]
 
-private def enc : List Bool → ℕ
-  | [] => 0
-  | false :: bs => 2 * enc bs + 1
-  | true :: bs => 2 * enc bs + 2
-
-private lemma enc_injective : Function.Injective enc := by
-  intro l₁ l₂ h
-  induction l₁ generalizing l₂ with
-  | nil =>
-    cases l₂ with
-    | nil => rfl
-    | cons b bs =>
-      cases b <;> simp [enc] at h
-  | cons b₁ bs₁ ih =>
-    cases l₂ with
-    | nil =>
-      cases b₁ <;> simp [enc] at h
-    | cons b₂ bs₂ =>
-      cases b₁ <;> cases b₂ <;> simp [enc] at h
-      · exact congrArg (false :: ·) (ih (by omega))
-      · omega
-      · omega
-      · exact congrArg (true :: ·) (ih (by omega))
-
-private def pref (α : ℕ → Bool) : ℕ → List Bool
-  | 0 => []
-  | k + 1 => α k :: pref α k
+-- Encode finite initial segments. Distinct branches have only finitely many in common.
+private def pref (α : ℕ → Bool) (k : ℕ) : List Bool :=
+  List.ofFn (fun i : Fin k => α i)
 
 private lemma pref_length (α : ℕ → Bool) (k : ℕ) : (pref α k).length = k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [pref, ih]
+  simp [pref]
 
 private lemma pref_eq_of_lt {α β : ℕ → Bool} {k : ℕ} (h : pref α k = pref β k) :
     ∀ m < k, α m = β m := by
-  induction k with
-  | zero => intro m hm; omega
-  | succ k ih =>
-    simp [pref] at h
-    intro m hm
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hm with hlt | rfl
-    · exact ih h.2 m hlt
-    · exact h.1
+  unfold pref at h
+  exact fun m hm => congrFun (List.ofFn_injective h) ⟨m, hm⟩
 
 private def Sset (α : ℕ → Bool) : Set ℕ :=
-  Set.range (fun k => enc (pref α k))
+  Set.range (fun k => Encodable.encode (pref α k))
 
 private lemma Sset_infinite (α : ℕ → Bool) : (Sset α).Infinite := by
   apply Set.infinite_range_of_injective
   intro k₁ k₂ h
-  have hp : pref α k₁ = pref α k₂ := enc_injective h
+  have hp : pref α k₁ = pref α k₂ := Encodable.encode_injective h
   have hl := congrArg List.length hp
   simpa [pref_length] using hl
 
@@ -78,9 +49,10 @@ private lemma Sset_inter_finite {α β : ℕ → Bool} (hne : α ≠ β) :
     push Not at hall
     exact hne (funext hall)
   rcases hex with ⟨m, hm⟩
-  have hsub : Sset α ∩ Sset β ⊆ (Finset.range (m + 1) : Set ℕ).image (fun k => enc (pref α k)) := by
+  have hsub : Sset α ∩ Sset β ⊆
+      (Finset.range (m + 1) : Set ℕ).image (fun k => Encodable.encode (pref α k)) := by
     rintro n ⟨⟨k, rfl⟩, ⟨l, hl⟩⟩
-    have hp : pref α k = pref β l := enc_injective hl.symm
+    have hp : pref α k = pref β l := Encodable.encode_injective hl.symm
     have hkl : k = l := by
       have hlen := congrArg List.length hp
       simpa [pref_length] using hlen
@@ -552,61 +524,19 @@ private lemma norm_T_pow_succ (n : ℕ) (z w : Z) :
 private lemma isBoundedBelow_of_norm_ge {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
     [CompleteSpace Y] (S : Y →L[ℂ] Y) {c : ℝ} (hc : 0 < c)
     (hge : ∀ y : Y, c * ‖y‖ ≤ ‖S y‖) : IsBoundedBelow S := by
-  refine ⟨?_, ?_⟩
-  · intro y₁ y₂ h
-    have h0 : c * ‖y₁ - y₂‖ ≤ 0 := by
-      have := hge (y₁ - y₂)
-      simpa [map_sub, h] using this
-    have hnorm : ‖y₁ - y₂‖ ≤ 0 := le_of_mul_le_mul_left (by simpa using h0) hc
-    exact sub_eq_zero.mp (norm_le_zero_iff.mp hnorm)
-  · apply IsSeqClosed.isClosed
-    intro u y hu hlim
-    choose x hx using hu
-    have hcauchy : CauchySeq x := by
-      rw [Metric.cauchySeq_iff]
-      intro ε hε
-      have huC := Metric.cauchySeq_iff.mp hlim.cauchySeq (c * ε) (mul_pos hc hε)
-      rcases huC with ⟨N, hN⟩
-      refine ⟨N, fun m hm n hn => ?_⟩
-      have h1 : c * dist (x m) (x n) ≤ dist (u m) (u n) := by
-        rw [dist_eq_norm, dist_eq_norm, ← hx m, ← hx n, ← map_sub]
-        exact hge (x m - x n)
-      have h2 : dist (u m) (u n) < c * ε := hN m hm n hn
-      exact lt_of_mul_lt_mul_left (lt_of_le_of_lt h1 h2) hc.le
-    obtain ⟨x₀, hx₀⟩ := cauchySeq_tendsto_of_complete hcauchy
-    have hSx : Tendsto (fun n => S (x n)) atTop (nhds (S x₀)) :=
-      (S.continuous.tendsto x₀).comp hx₀
-    have hSu : Tendsto (fun n => S (x n)) atTop (nhds y) := by
-      simpa [hx] using hlim
-    exact ⟨x₀, tendsto_nhds_unique hSx hSu⟩
+  obtain ⟨_, hK⟩ := (antilipschitzWith_iff_exists_mul_le_norm (f := S)).mpr ⟨c, hc, hge⟩
+  exact ⟨hK.injective, hK.isClosed_range S.uniformContinuous⟩
 
 private lemma zero_mem_approxPointSpectrum : (0 : ℂ) ∈ approxPointSpectrum T := by
   intro hBB
-  let f₀ : E := BoundedContinuousFunction.ofNormedAddCommGroup
-    (fun p : ℕ × ℕ => if p = (0, 0) then (1 : ℂ) else 0)
-    continuous_of_discreteTopology 1
-    (fun p => by split_ifs <;> simp)
-  have hf₀_mem : Tendsto (fun j : ℕ => f₀ (0, j)) atTop (nhds 0) := by
-    refine tendsto_atTop_of_eventually_const (i₀ := 1) fun j hj => ?_
-    have hne : j ≠ 0 := by omega
-    change (if ((0 : ℕ), j) = (0, 0) then (1 : ℂ) else 0) = 0
-    simp [hne]
-  let z₀ : Z := Z.mk f₀ hf₀_mem
-  have hz₀_ne : z₀ ≠ 0 := by
-    intro h
-    have hval : z₀.val (0, 0) = (0 : Z).val (0, 0) := congrArg (fun z : Z => z.val (0, 0)) h
-    have h1 : z₀.val (0, 0) = (1 : ℂ) := by
-      change (if ((0 : ℕ), (0 : ℕ)) = (0, 0) then (1 : ℂ) else 0) = 1
-      simp
-    have h0 : (0 : Z).val (0, 0) = (0 : ℂ) := rfl
-    rw [h1, h0] at hval
-    exact one_ne_zero hval
-  have heq : (T - (0 : ℂ) • ContinuousLinearMap.id ℂ (Z × Z)) (z₀, 0) =
-      (T - (0 : ℂ) • ContinuousLinearMap.id ℂ (Z × Z)) (0, 0) := by
-    change T (z₀, 0) - (0 : ℂ) • (z₀, 0) = T (0, 0) - (0 : ℂ) • (0, 0)
-    simp only [zero_smul, sub_zero, T_apply, map_zero]
-  have hpair := hBB.1 heq
-  exact hz₀_ne (congrArg Prod.fst hpair)
+  have h : IsBoundedBelow T := by
+    simpa only [zero_smul, sub_zero] using
+      (show IsBoundedBelow (T - (0 : ℂ) • ContinuousLinearMap.id ℂ (Z × Z)) from hBB)
+  -- Injectivity would force every (w, 0) to vanish, making even zero a left inverse of B.
+  apply no_left_inv_B 0
+  intro w
+  have heq : ((0 : Z), (0 : Z)) = (w, 0) := h.1 (by rw [T_apply, T_apply])
+  exact congrArg Prod.fst heq
 
 private lemma zero_isIsolated : IsIsolatedIn (0 : ℂ) (approxPointSpectrum T) := by
   refine ⟨zero_mem_approxPointSpectrum, 1, zero_lt_one, ?_⟩
@@ -659,137 +589,55 @@ private lemma restrict_pow_val {Y : Type*} [NormedAddCommGroup Y] [NormedSpace �
     rw [ih]
 
 private lemma not_hasDecomp_T : ¬ HasDecomp (T - (0 : ℂ) • ContinuousLinearMap.id ℂ (Z × Z)) := by
-  have hT0 : T - (0 : ℂ) • ContinuousLinearMap.id ℂ (Z × Z) = T := by
-    rw [zero_smul, sub_zero]
-  rw [hT0]
-  rintro ⟨X₁, X₂, _, hX₂_closed, hCompl, h₁, h₂, hQuasi, hBB⟩
-  -- Step 1: Every (z, w) ∈ X₁ has w = 0
+  rw [zero_smul, sub_zero]
+  rintro ⟨X₁, X₂, hc₁, hc₂, hCompl, h₁, h₂, hQuasi, hBB⟩
+  -- After the first iterate every orbit has constant norm. If that norm were
+  -- positive on X₁, every power of the restriction would have norm at least one.
   have hX₁_snd : ∀ x ∈ X₁, x.2 = 0 := by
-    intro x hx
-    rcases x with ⟨z, w⟩
+    rintro ⟨z, w⟩ hx
+    change w = 0
     by_contra hw
-    have hw_pos : 0 < ‖w‖ := norm_pos_iff.mpr hw
-    have hx_pos : 0 < ‖(z, w)‖ := lt_of_lt_of_le hw_pos (le_max_right _ _)
-    let α : ℝ := ‖w‖ / ‖(z, w)‖
-    have hα_pos : 0 < α := div_pos hw_pos hx_pos
-    let S₁ : X₁ →L[ℂ] X₁ := restrict T X₁ h₁
-    have hpow_ge : ∀ n : ℕ, α ≤ ‖S₁ ^ (n + 1)‖ := by
-      intro n
-      rw [div_le_iff₀ hx_pos]
-      have h1 : ‖w‖ = ‖(S₁ ^ (n + 1)) ⟨(z, w), hx⟩‖ := by
-        change ‖w‖ = ‖(((S₁ ^ (n + 1)) ⟨(z, w), hx⟩ : X₁) : Z × Z)‖
-        rw [restrict_pow_val, norm_T_pow_succ]
-      rw [h1]
-      exact (S₁ ^ (n + 1)).le_opNorm ⟨(z, w), hx⟩
-    have hroot_le : ∀ n : ℕ,
-        α ^ (1 / ((n + 1 : ℕ) : ℝ)) ≤ ‖S₁ ^ (n + 1)‖ ^ (1 / ((n + 1 : ℕ) : ℝ)) := by
-      intro n
-      exact Real.rpow_le_rpow hα_pos.le (hpow_ge n) (by positivity)
-    have hTendsto_lhs : Tendsto (fun n : ℕ => α ^ (1 / ((n + 1 : ℕ) : ℝ))) atTop (nhds 1) := by
-      have hinv : Tendsto (fun n : ℕ => (1 : ℝ) / ((n + 1 : ℕ) : ℝ)) atTop (nhds 0) := by
-        simpa [one_div, Function.comp_def] using
-          (tendsto_inv_atTop_zero.comp
-            ((tendsto_natCast_atTop_atTop : Tendsto ((↑) : ℕ → ℝ) atTop atTop).comp
-              (tendsto_add_atTop_nat 1)))
-      have hcont : ContinuousAt (fun t : ℝ => α ^ t) 0 :=
-        Real.continuousAt_const_rpow hα_pos.ne'
-      have hcomp := hcont.tendsto.comp hinv
-      simpa [Function.comp_def, Real.rpow_zero] using hcomp
-    have hTendsto_rhs :
-        Tendsto (fun n : ℕ => ‖S₁ ^ (n + 1)‖ ^ (1 / ((n + 1 : ℕ) : ℝ))) atTop (nhds 0) :=
-      hQuasi.comp (tendsto_add_atTop_nat 1)
+    let S := restrict T X₁ h₁
+    let u : X₁ := ⟨T (z, w), h₁ _ hx⟩
+    have hpow (n : ℕ) : ‖(S ^ n) u‖ = ‖w‖ := by
+      change ‖(((restrict T X₁ h₁ ^ n) u : X₁) : Z × Z)‖ = ‖w‖
+      rw [restrict_pow_val]
+      have hn := norm_T_pow_succ n z w
+      rw [pow_succ] at hn
+      exact hn
+    have hu : ‖u‖ = ‖w‖ := by simpa using hpow 0
+    have hbound (n : ℕ) : 1 ≤ ‖S ^ n‖ := by
+      have h := (S ^ n).le_opNorm u
+      rw [hpow, hu] at h
+      exact le_of_mul_le_mul_right (by simpa only [one_mul] using h) (norm_pos_iff.mpr hw)
     have hle : (1 : ℝ) ≤ 0 :=
-      le_of_tendsto_of_tendsto hTendsto_lhs hTendsto_rhs (Eventually.of_forall hroot_le)
-    linarith
-  -- Step 2: Every (z, 0) belongs to X₁
-  have hZ0_mem : ∀ z : Z, (z, 0) ∈ X₁ := by
-    intro z
-    have hmem : (z, 0) ∈ X₁ ⊔ X₂ := by
-      rw [hCompl.sup_eq_top]
-      trivial
-    obtain ⟨x₁, hx₁, x₂, hx₂, hsum⟩ := Submodule.mem_sup.mp hmem
-    have hx₁_snd : x₁.2 = 0 := hX₁_snd x₁ hx₁
-    have hx₂_snd : x₂.2 = 0 := by
-      have h2 := congrArg Prod.snd hsum
-      simp [hx₁_snd] at h2
-      exact h2
-    have hTx₂ : restrict T X₂ h₂ ⟨x₂, hx₂⟩ = restrict T X₂ h₂ 0 := by
-      apply Subtype.ext
-      change T x₂ = T 0
-      rcases x₂ with ⟨z₂, w₂⟩
-      simp only at hx₂_snd
-      subst hx₂_snd
-      simp [T_apply]
-    have hx₂_zero : x₂ = 0 := congrArg Subtype.val (hBB.1 hTx₂)
-    rw [← hsum, hx₂_zero, add_zero]
-    exact hx₁
-  -- Step 3: For each w ∈ Z, there is a unique z ∈ Z with (z, w) ∈ X₂
-  have hExUniq : ∀ w : Z, ∃! z : Z, (z, w) ∈ X₂ := by
-    intro w
-    have hmem : (0, w) ∈ X₁ ⊔ X₂ := by
-      rw [hCompl.sup_eq_top]
-      trivial
-    obtain ⟨x₁, hx₁, x₂, hx₂, hsum⟩ := Submodule.mem_sup.mp hmem
-    have hx₁_snd : x₁.2 = 0 := hX₁_snd x₁ hx₁
-    have hx₂_snd : x₂.2 = w := by
-      have h2 := congrArg Prod.snd hsum
-      simp [hx₁_snd] at h2
-      exact h2
-    refine ⟨x₂.1, ?_, ?_⟩
-    · rcases x₂ with ⟨z₂, w₂⟩
-      simp only at hx₂_snd
-      subst hx₂_snd
-      exact hx₂
-    · intro z hz
-      have hdiff_X₂ : (z - x₂.1, 0) ∈ X₂ := by
-        have hx₂' : (x₂.1, w) ∈ X₂ := by
-          rcases x₂ with ⟨z₂, w₂⟩
-          simp only at hx₂_snd
-          subst hx₂_snd
-          exact hx₂
-        simpa using X₂.sub_mem hz hx₂'
-      have hdiff_X₁ : (z - x₂.1, 0) ∈ X₁ := hZ0_mem (z - x₂.1)
-      have hdiff_zero : (z - x₂.1, (0 : Z)) = (0, 0) := by
-        have hbot : (z - x₂.1, (0 : Z)) ∈ X₁ ⊓ X₂ := ⟨hdiff_X₁, hdiff_X₂⟩
-        rw [hCompl.inf_eq_bot] at hbot
-        exact (Submodule.mem_bot ℂ).mp hbot
-      exact sub_eq_zero.mp (congrArg Prod.fst hdiff_zero)
-  -- Step 4: X₂ is the graph of a bounded linear left inverse A of B
-  let A_fun : Z → Z := fun w => (hExUniq w).choose
-  have hA_mem : ∀ w : Z, (A_fun w, w) ∈ X₂ := fun w => (hExUniq w).choose_spec.1
-  have hA_uniq : ∀ w z : Z, (z, w) ∈ X₂ → z = A_fun w :=
-    fun w z hz => (hExUniq w).choose_spec.2 z hz
-  let A_lin : Z →ₗ[ℂ] Z :=
-    { toFun := A_fun
-      map_add' := fun w₁ w₂ => by
-        have hadd : (A_fun w₁ + A_fun w₂, w₁ + w₂) ∈ X₂ :=
-          X₂.add_mem (hA_mem w₁) (hA_mem w₂)
-        exact (hA_uniq (w₁ + w₂) (A_fun w₁ + A_fun w₂) hadd).symm
-      map_smul' := fun c w => by
-        have hsmul : (c • A_fun w, c • w) ∈ X₂ :=
-          X₂.smul_mem c (hA_mem w)
-        exact (hA_uniq (c • w) (c • A_fun w) hsmul).symm }
-  have hA_closed_graph : IsClosed (A_lin.graph : Set (Z × Z)) := by
-    have hgraph_eq : (A_lin.graph : Set (Z × Z)) = Prod.swap ⁻¹' (X₂ : Set (Z × Z)) := by
-      ext ⟨w, z⟩
-      simp only [LinearMap.mem_graph_iff, SetLike.mem_coe, Set.mem_preimage, Prod.swap_prod_mk]
-      constructor
-      · intro h
-        rw [h]
-        exact hA_mem w
-      · intro h
-        exact hA_uniq w z h
-    rw [hgraph_eq]
-    exact hX₂_closed.preimage continuous_swap
-  let A : Z →L[ℂ] Z :=
-    { toLinearMap := A_lin
-      cont := A_lin.continuous_of_isClosed_graph hA_closed_graph }
-  have hAB : ∀ w : Z, A (B w) = w := by
-    intro w
-    have hTw : T (A_fun w, w) ∈ X₂ := h₂ (A_fun w, w) (hA_mem w)
-    rw [T_apply] at hTw
-    exact (hA_uniq (B w) w hTw).symm
-  exact no_left_inv_B A hAB
+      ge_of_tendsto' hQuasi fun n => Real.one_le_rpow (hbound n) (by positivity)
+    exact one_pos.not_ge hle
+  -- Project onto X₂ along X₁. This preserves the second coordinate, hence T ∘ P = T.
+  have ht := Submodule.IsCompl.isTopCompl_of_isClosed hCompl hc₁ hc₂
+  let P := X₂.projectionL X₁ ht.symm
+  have hm (x : Z × Z) : P x ∈ X₂ := Submodule.projectionL_apply_mem ht.symm x
+  have hTP (x : Z × Z) : T (P x) = T x := by
+    have hs := congrArg Prod.snd (Submodule.projectionL_add_projectionL_eq_self ht x)
+    change (X₁.projectionL X₂ ht x).2 + (P x).2 = x.2 at hs
+    rw [hX₁_snd _ (Submodule.projectionL_apply_mem ht x), zero_add] at hs
+    change ((P x).2, B (P x).2) = (x.2, B x.2)
+    rw [hs]
+  -- Both P (0, B w) and (w, B w) lie in X₂ and have the same image under T.
+  -- Injectivity on X₂ makes the first coordinate of P (0, ·) a left inverse of B.
+  let A := (ContinuousLinearMap.fst ℂ Z Z).comp (P.comp (ContinuousLinearMap.inr ℂ Z Z))
+  apply no_left_inv_B A
+  intro w
+  have hw : (w, B w) ∈ X₂ := by
+    have h := h₂ _ (hm (0, w))
+    rw [hTP, T_apply] at h
+    exact h
+  have heq : (⟨P (0, B w), hm _⟩ : X₂) = ⟨(w, B w), hw⟩ := by
+    apply hBB.1
+    apply Subtype.ext
+    change T (P (0, B w)) = T (w, B w)
+    rw [hTP, T_apply, T_apply]
+  exact congrArg (fun y : X₂ => y.val.1) heq
 
 end MO204283Proof
 

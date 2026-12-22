@@ -3,7 +3,6 @@ import OMAStatements.S_oeis_a125396
 -- Problem: A125396: circular base-8 words with adjacent digits differing by at most 6.
 -- Upstream: formal-conjectures statements/oeis-a125396.lean:0 (declaration OMA.S_oeis_a125396.main)
 -- Credit: @lettucrisp (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 
 namespace OMA.A125396Proof
@@ -103,112 +102,59 @@ lemma count_eq (m : ℕ) : a (m + 1) = (A ^ (m + 1)).trace := by
   simp only [Finset.mem_univ, true_implies]
   rfl
 
-lemma A_rel : A ^ 4 + A ^ 2 + 6 • A = 8 • A ^ 3 := by decide
-
-lemma tr1 : (A ^ 1).trace = 8 := by decide
-lemma tr2 : (A ^ 2).trace = 62 := by decide
-lemma tr3 : (A ^ 3).trace = 470 := by decide
-
-lemma trace_rec (k : ℕ) : (A ^ (k + 4)).trace + (A ^ (k + 2)).trace + 6 * (A ^ (k + 1)).trace =
-    8 * (A ^ (k + 3)).trace := by
-  have h := congrArg (fun M => (A ^ k * M).trace) A_rel
-  simp only [mul_add, Matrix.mul_smul, Matrix.trace_add, Matrix.trace_smul, smul_eq_mul,
-    ← pow_add] at h
-  rw [← pow_succ] at h
-  exact h
+lemma a_rec (k : ℕ) : a (k + 4) + a (k + 2) + 6 * a (k + 1) = 8 * a (k + 3) := by
+  have h : A ^ 4 + A ^ 2 + 6 • A = 8 • A ^ 3 := by decide
+  have r := congrArg (fun M => (A ^ k * M).trace) h
+  simpa only [mul_add, Matrix.mul_smul, Matrix.trace_add, Matrix.trace_smul, smul_eq_mul,
+    ← pow_add, ← pow_succ, count_eq] using r
 
 lemma a0 : a 0 = 1 := by decide
-
-lemma a_rec (k : ℕ) : a (k + 4) + a (k + 2) + 6 * a (k + 1) = 8 * a (k + 3) := by
-  rw [count_eq, count_eq, count_eq, count_eq]
-  exact trace_rec k
-
-lemma a1 : a 1 = 8 := by rw [count_eq 0]; exact tr1
-lemma a2 : a 2 = 62 := by rw [count_eq 1]; exact tr2
-lemma a3 : a 3 = 470 := by rw [count_eq 2]; exact tr3
+lemma a1 : a 1 = 8 := by rw [count_eq 0]; decide
+lemma a2 : a 2 = 62 := by rw [count_eq 1]; decide
+lemma a3 : a 3 = 470 := by rw [count_eq 2]; decide
 
 noncomputable def lm : ℝ := (7 - Real.sqrt 73) / 2
 noncomputable def lp : ℝ := (7 + Real.sqrt 73) / 2
 noncomputable def b (n : ℕ) : ℝ := 1 + lm ^ n + lp ^ n
 
-lemma s41 : Real.sqrt 73 ^ 2 = 73 := Real.sq_sqrt (by norm_num)
-
-lemma root_lm : lm ^ 2 = 7 * lm + 6 := by
-  unfold lm; nlinarith [s41]
-lemma root_lp : lp ^ 2 = 7 * lp + 6 := by
-  unfold lp; nlinarith [s41]
-
-lemma b_rec (n : ℕ) : b (n + 3) = 8 * b (n + 2) - b (n + 1) - 6 * b n := by
-  unfold b
-  have hm : lm ^ (n + 3) = 8 * lm ^ (n + 2) - lm ^ (n + 1) - 6 * lm ^ n := by
-    linear_combination (lm ^ n * (lm - 1)) * root_lm
-  have hp : lp ^ (n + 3) = 8 * lp ^ (n + 2) - lp ^ (n + 1) - 6 * lp ^ n := by
-    linear_combination (lp ^ n * (lp - 1)) * root_lp
-  rw [hm, hp]; ring
-
-lemma b1 : b 1 = 8 := by unfold b lm lp; ring
-lemma b2 : b 2 = 62 := by
-  unfold b; rw [root_lm, root_lp]; unfold lm lp; ring
-lemma b3 : b 3 = 470 := by
-  have := b_rec 0
-  rw [b1, b2] at this
-  have h0 : b 0 = 3 := by unfold b; norm_num
-  rw [h0] at this; linarith
-
-lemma closed (k : ℕ) : (a (k + 1) : ℝ) = b (k + 1) ∧ (a (k + 2) : ℝ) = b (k + 2) ∧
-    (a (k + 3) : ℝ) = b (k + 3) := by
-  induction k with
-  | zero => refine ⟨?_, ?_, ?_⟩ <;> simp [a1, a2, a3, b1, b2, b3]
-  | succ k ih =>
-    obtain ⟨h1, h2, h3⟩ := ih
-    refine ⟨h2, h3, ?_⟩
-    have r := a_rec k
-    have r' : (a (k + 4) : ℝ) = 8 * a (k + 3) - a (k + 2) - 6 * a (k + 1) := by
-      have : ((a (k + 4) + a (k + 2) + 6 * a (k + 1) : ℕ) : ℝ) = ((8 * a (k + 3) : ℕ) : ℝ) := by
-        rw [r]
-      push_cast at this; linarith
-    have br := b_rec (k + 1)
-    rw [show k + 1 + 3 = k + 4 by ring, show k + 1 + 2 = k + 3 by ring,
-      show k + 1 + 1 = k + 2 by ring] at br
-    rw [show k + 1 + 3 = k + 4 by ring, r', h1, h2, h3, br]
+lemma closed (k : ℕ) : (a (k + 1) : ℝ) = b (k + 1) := by
+  have hs := Real.sq_sqrt (show (0 : ℝ) ≤ 73 by norm_num)
+  have hm : lm ^ 2 = 7 * lm + 6 := by unfold lm; nlinarith
+  have hp : lp ^ 2 = 7 * lp + 6 := by unfold lp; nlinarith
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    rcases k with _ | _ | _ | k
+    · rw [a1]; norm_num [b, lm, lp]; ring
+    · rw [a2]; norm_num [b, hm, hp, lm, lp]; nlinarith
+    · rw [a3]; norm_num [b, pow_succ _ 2, hm, hp, lm, lp]; nlinarith
+    · have r : (a (k + 4) : ℝ) + a (k + 2) + 6 * a (k + 1) = 8 * a (k + 3) := by
+        exact_mod_cast a_rec k
+      rw [ih k (by omega), ih (k+1) (by omega), ih (k+2) (by omega)] at r
+      unfold b at *
+      linear_combination r - (lm ^ (k+1) * (lm-1)) * hm - (lp ^ (k+1) * (lp-1)) * hp
 
 end OMA.A125396Proof
 
-open OMA.A125396Proof PowerSeries in
+open OMA.A125396Proof OMA.S_oeis_a125396 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a125396.main := by
   refine ⟨?_, ?_, ?_⟩
   · ext n
-    have e1 : ((1 - X) * (1 - 7 * X - 6 * X ^ 2) : PowerSeries ℚ) =
-        1 - C 8 * X ^ 1 + X ^ 2 + C 6 * X ^ 3 := by
-      have hB : (8 : PowerSeries ℚ) = C 8 := (map_ofNat C 8).symm
-      have hQ : (6 : PowerSeries ℚ) = C 6 := (map_ofNat C 6).symm
-      rw [← hB, ← hQ]; ring
-    have e2 : (1 - X ^ 2 - 12 * X ^ 3 : PowerSeries ℚ) = 1 - X ^ 2 - C 12 * X ^ 3 := by
-      have hR : (12 : PowerSeries ℚ) = C 12 := (map_ofNat C 12).symm
-      rw [← hR]
-    rw [e1, e2]
+    have e : ((1-X)*(1-7*X-6*X^2) : PowerSeries ℚ) =
+        1-C 8*X^1+X^2+C 6*X^3 := by simp only [map_ofNat]; ring
+    rw [e, ← map_ofNat C 12]
     simp only [mul_add, mul_sub, mul_one, map_add, map_sub, mul_left_comm _ (C _), coeff_C_mul,
-      mul_comm (PowerSeries.mk _) (X ^ _), PowerSeries.coeff_X_pow_mul', coeff_mk, coeff_one,
+      mul_comm (PowerSeries.mk _) (X ^ _), coeff_X_pow_mul', coeff_mk, coeff_one,
       coeff_X_pow, coeff_C_mul_X_pow]
-    rcases Nat.lt_or_ge n 4 with hn | hn
-    · interval_cases n <;> simp [a0, a1, a2, a3] <;> norm_num
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-      have r := a_rec k
-      have r' : ((OMA.S_oeis_a125396.a (k + 4) + OMA.S_oeis_a125396.a (k + 2) + 6 * OMA.S_oeis_a125396.a (k + 1) : ℕ) : ℚ) = ((8 * OMA.S_oeis_a125396.a (k + 3) : ℕ) : ℚ) := by
-        rw [r]
-      push_cast at r'
-      simp only [show ¬ (k + 4 = 0) by omega, show ¬ (k + 4 = 2) by omega,
-        show ¬ (k + 4 = 3) by omega, if_false, if_true, show 1 ≤ k + 4 by omega,
-        show 2 ≤ k + 4 by omega, show 3 ≤ k + 4 by omega,
-        show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-        show k + 4 - 3 = k + 1 by omega]
-      linarith
-  · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    rw [(closed k).1]; rfl
-  · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-    have r := a_rec k
-    simp only [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-      show k + 4 - 3 = k + 1 by omega]
+    rcases n with _ | _ | _ | _ | k
+    all_goals try solve | norm_num [a0, a1, a2, a3]
+    have r : (a (k + 4) : ℚ) + a (k + 2) + 6 * a (k + 1) = 8 * a (k + 3) := by
+      exact_mod_cast a_rec k
+    simp
+    linarith
+  · rintro (_ | n) hn
+    · omega
+    exact closed n
+  · rintro (_ | _ | _ | _ | k) hn <;> try omega
+    have := a_rec k
+    change (a (k + 4) : ℤ) = 8 * a (k + 3) - a (k + 2) - 6 * a (k + 1)
     omega

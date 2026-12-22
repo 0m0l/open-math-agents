@@ -36,8 +36,6 @@ theorem g_succ (j : ℕ) : g (j + 1) = ((j : ℝ) + 3 / 2) / ((j : ℝ) + 1) * g
     Real.Gamma_add_one (s := (j : ℝ) + 1) (by positivity)]
   have := (Real.Gamma_pos_of_pos (by positivity : (0 : ℝ) < (j : ℝ) + 1 / 2 + 1)).ne'
   have := (Real.Gamma_pos_of_pos (by positivity : (0 : ℝ) < (j : ℝ) + 1)).ne'
-  have := (Real.Gamma_pos_of_pos (by norm_num : (0 : ℝ) < 1 / 2 + 1)).ne'
-  have : (j : ℝ) + 1 ≠ 0 := by positivity
   field_simp
   ring
 

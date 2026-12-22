@@ -4,25 +4,20 @@ import Mathlib
 open MeasureTheory ProbabilityTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_229297.main := by
-  intro Ω _ μ _ n X δ t hn hδ ht hX hind
-  have hNpos : 0 < (n : ℝ) ^ (1 + δ) := by
-    have : (0 : ℝ) < n := by exact_mod_cast hn
-    positivity
-  set N := (n : ℝ) ^ (1 + δ) with hN
-  set S : Ω → ℝ := ∑ i, X i with hS
-  have hSm : MemLp S 2 μ := memLp_finset_sum' _ (fun i _ => hX i)
-  have hint : μ[S] = ∑ i, ∫ u, X i u ∂μ := by
-    simp only [hS, Finset.sum_apply]
-    rw [integral_finset_sum _ (fun i _ => (hX i).integrable one_le_two)]
-  have hvar : variance S μ = ∑ i, variance (X i) μ :=
-    IndepFun.variance_sum (fun i _ => hX i)
-      (fun i _ j _ hij => hind (Set.mem_univ i) (Set.mem_univ j) hij)
-  have hset : {ω | t ≤ |(∑ i, X i ω) / N - (∑ i, ∫ u, X i u ∂μ) / N|} =
-      {ω | N * t ≤ |S ω - μ[S]|} := by
-    ext ω
-    show _ ↔ N * t ≤ |S ω - μ[S]|
-    rw [hint]
-    simp only [Set.mem_setOf_eq, hS, Finset.sum_apply]
-    rw [← sub_div, abs_div, abs_of_pos hNpos, le_div_iff₀ hNpos, mul_comm]
-  rw [hset, ← hvar]
-  exact meas_ge_le_variance_div_sq hSm (by positivity)
+  intro Ω _ μ _ n X δ t hn hδ ht hX hpair
+  have hN : 0 < (n : ℝ) ^ (1 + δ) := Real.rpow_pos_of_pos (by exact_mod_cast hn) _
+  have hS : MemLp (∑ i, X i) 2 μ := memLp_finset_sum' Finset.univ (fun i _ => hX i)
+  have hE : ∫ x, (∑ i, X i) x ∂μ = ∑ i, ∫ u, X i u ∂μ := by
+    simp only [Finset.sum_apply]
+    exact integral_finset_sum _ (fun i _ => (hX i).integrable one_le_two)
+  have hV : variance (∑ i, X i) μ = ∑ i, variance (X i) μ :=
+    IndepFun.variance_sum (fun i _ => hX i) (by simpa using hpair)
+  have hc : 0 < (n : ℝ) ^ (1 + δ) * t := mul_pos hN ht
+  have hcheb := meas_ge_le_variance_div_sq hS hc
+  rw [hV] at hcheb
+  refine le_trans (measure_mono ?_) hcheb
+  intro ω hω
+  simp only [Set.mem_setOf_eq] at hω ⊢
+  rw [hE, Finset.sum_apply]
+  rw [← sub_div, abs_div, abs_of_pos hN, le_div_iff₀ hN, mul_comm] at hω
+  exact hω

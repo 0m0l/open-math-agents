@@ -1,10 +1,8 @@
 import OMAStatements.S_oeis_a192430
-import Mathlib
 
 def OMA.u : ℕ → ℤ × ℤ × ℤ × ℤ
   | 0 => (1, 0, 1, 1)
-  | n+1 => ((u n).2.2.1, (u n).2.2.2, 2*(u n).2.2.2 + 1*(u n).1,
-      2*((u n).2.2.2 + (u n).2.2.1) + 1*(u n).2.1)
+  | n+1 => let (a, b, c, d) := u n; (c, d, 2 * d + a, 2 * (d + c) + b)
 
 open Polynomial OMA OMA.S_oeis_a192430 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a192430.main := by
@@ -16,7 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192430.main := by
       | zero => exact ⟨0, 0, by simp [p, u], by simp [p, u, add_comm]⟩
       | succ n ih =>
         obtain ⟨s, t, hs, ht⟩ := ih
-        exact ⟨t, 2*X*t + C (2*(u n).2.2.2) - p n - C (-1) * s, ht,
+        exact ⟨t, 2*X*t + C (2*(u n).2.2.2) - p n + s, ht,
           by simp [p, u, hs, ht]; ring⟩
     rw [a, reduce, hs, add_modByMonic, self_mul_modByMonic m, (modByMonic_eq_self_iff m).2
       ((show degree _ ≤ 1 by compute_degree).trans_lt (by

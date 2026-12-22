@@ -42,6 +42,10 @@ private def fQ (v : ℤ × ℤ) : ℚ :=
   else if v = (0, 2) then 1 / 4
   else 0
 
+private lemma c10 {i : ℤ × ℤ} (hi : i ∈ triList) : i = (0, 0) ∨ i = (1, 0) ∨ i = (0, 1) ∨
+    i = (2, 0) ∨ i = (1, 1) ∨ i = (0, 2) ∨ i = (3, 0) ∨ i = (2, 1) ∨ i = (1, 2) ∨ i = (0, 3) := by
+  simpa only [triList, List.mem_cons, List.not_mem_nil, or_false] using hi
+
 private lemma mem_triList_iff (v : ℤ × ℤ) : v ∈ OMA.S_mo_49139.Tri 4 ↔ v ∈ triList := by
   simp only [OMA.S_mo_49139.Tri, Set.mem_ofPred_eq, triList, List.mem_cons, List.not_mem_nil,
     or_false]
@@ -59,9 +63,7 @@ private lemma mem_nbrs_iff (i j : ℤ × ℤ) :
       |i.1 - j.1| + |i.2 - j.2| = 1 := by
   simp only [mem_triList_iff]
   by_cases hi : i ∈ triList
-  · rcases (by simpa only [triList, List.mem_cons, List.not_mem_nil, or_false] using hi :
-      i = (0, 0) ∨ i = (1, 0) ∨ i = (0, 1) ∨ i = (2, 0) ∨ i = (1, 1) ∨
-      i = (0, 2) ∨ i = (3, 0) ∨ i = (2, 1) ∨ i = (1, 2) ∨ i = (0, 3)) with
+  · rcases c10 hi with
       rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     · constructor
       · intro hj
@@ -70,9 +72,7 @@ private lemma mem_nbrs_iff (i j : ℤ × ℤ) :
         norm_num at hj
         rcases hj with rfl | rfl | rfl | rfl <;> exact ⟨by decide, by decide, by decide⟩
       · rintro ⟨_, hj, hadj⟩
-        rcases (by simpa only [triList, List.mem_cons, List.not_mem_nil, or_false] using hj :
-          j = (0, 0) ∨ j = (1, 0) ∨ j = (0, 1) ∨ j = (2, 0) ∨ j = (1, 1) ∨
-          j = (0, 2) ∨ j = (3, 0) ∨ j = (2, 1) ∨ j = (1, 2) ∨ j = (0, 3)) with
+        rcases c10 hj with
           rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
         · revert hadj; simp [nbrs]
   · simp only [hi, false_and, iff_false]
@@ -88,9 +88,7 @@ private lemma neighborSet_eq_nbrs (i : ℤ × ℤ) :
 private lemma pQ_pos_check :
     ∀ i ∈ triList, ∀ j ∈ nbrs i, 0 < pQ i j := by
   intro i hi j hj
-  rcases (by simpa only [triList, List.mem_cons, List.not_mem_nil, or_false] using hi :
-    i = (0, 0) ∨ i = (1, 0) ∨ i = (0, 1) ∨ i = (2, 0) ∨ i = (1, 1) ∨
-    i = (0, 2) ∨ i = (3, 0) ∨ i = (2, 1) ∨ i = (1, 2) ∨ i = (0, 3)) with
+  rcases c10 hi with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   · simp only [nbrs, if_pos, Finset.mem_insert, Finset.mem_singleton] at hj
     norm_num at hj
@@ -99,9 +97,7 @@ private lemma pQ_pos_check :
 private lemma pQ_sum_check :
     ∀ i ∈ triList, ∑ j ∈ nbrs i, pQ i j = 1 := by
   intro i hi
-  rcases (by simpa only [triList, List.mem_cons, List.not_mem_nil, or_false] using hi :
-    i = (0, 0) ∨ i = (1, 0) ∨ i = (0, 1) ∨ i = (2, 0) ∨ i = (1, 1) ∨
-    i = (0, 2) ∨ i = (3, 0) ∨ i = (2, 1) ∨ i = (1, 2) ∨ i = (0, 3)) with
+  rcases c10 hi with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   · simp [nbrs, pQ]
     try norm_num
@@ -109,9 +105,7 @@ private lemma pQ_sum_check :
 private lemma fQ_sink_check :
     ∀ v ∈ triList, v.1 + v.2 = 3 → fQ v = 0 := by
   intro v hv hsum
-  rcases (by simpa only [triList, List.mem_cons, List.not_mem_nil, or_false] using hv :
-    v = (0, 0) ∨ v = (1, 0) ∨ v = (0, 1) ∨ v = (2, 0) ∨ v = (1, 1) ∨
-    v = (0, 2) ∨ v = (3, 0) ∨ v = (2, 1) ∨ v = (1, 2) ∨ v = (0, 3)) with
+  rcases c10 hv with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
   first | (simp [fQ]; done) | (exfalso; revert hsum; norm_num)
 
@@ -119,9 +113,7 @@ private lemma fQ_harm_check :
     ∀ i ∈ triList, i ≠ (0, 0) → i.1 + i.2 ≠ 3 →
       fQ i = ∑ j ∈ nbrs i, pQ i j * fQ j := by
   intro i hi h0 h3
-  rcases (by simpa only [triList, List.mem_cons, List.not_mem_nil, or_false] using hi :
-    i = (0, 0) ∨ i = (1, 0) ∨ i = (0, 1) ∨ i = (2, 0) ∨ i = (1, 1) ∨
-    i = (0, 2) ∨ i = (3, 0) ∨ i = (2, 1) ∨ i = (1, 2) ∨ i = (0, 3)) with
+  rcases c10 hi with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact absurd rfl h0
   · simp [nbrs, pQ, fQ]; norm_num

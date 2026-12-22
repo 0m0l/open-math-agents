@@ -1,4 +1,12 @@
 import OMAStatements.S_mo_511211
+open Finset renaming mem_univ → 𝓁,mul_sum → 𝓆,sum_le_sum → 𝓈,prod_congr → 𝓧,prod_pos → 𝓪,card_image_of_injOn → 𝓬,prod_mul_distrib → 𝓰,range → 𝓱,sum_sub_distrib → 𝓲,sum_add_distrib → 𝓳,single_le_sum → 𝓹,sum_nonneg → 𝔁,card_range → 𝔂,sum_congr → 𝔄,mem_range → 𝔅,mem_image → 𝔇,univ → 𝔒,univ_nonempty → 𝕖,sum_ite_eq' → 𝕗,sum_eq_zero → 𝕘,sum_eq_single_of_mem → 𝕙,sum_eq_multiset_sum → 𝕚,prod_nonneg → 𝕛,prod_neg → 𝕝,prod_ne_zero_iff → 𝕞,prod_le_prod → 𝕟,prod_eq_zero_iff → 𝕠,prod_eq_zero → 𝕡,prod_eq_multiset_prod → 𝕢,ne_of_mem_erase → 𝕣,mul_prod_erase → 𝕤,exists_min_image → 𝕥,card_fin → 𝕦
+open Function renaming comp_def → 𝓥,comp_apply → 𝔣,Injective → 𝔤,Bijective → 𝔥
+open Matrix renaming fromBlocks → 𝒪,diagonal → 𝒬,mulVec_mulVec → 𝒲,det_submatrix_equiv_self → 𝒵,one_mulVec → 𝓇,submatrix_apply → 𝓉,scalar → 𝓌,mul_assoc → 𝓐,ext → 𝓑,mulVec_diagonal → 𝓒,det_fin_three → 𝓖,scalar_apply → 𝓘,smul_mulVec → 𝓠,det_fin_two → 𝓢,det_fin_one → 𝓣,sub_apply → 𝓨,diagonal_mulVec_single → 𝓩,transpose_mul → 𝓷,eval_charpoly → 𝓸,mulVec_zero → 𝓻,mulVec_smul → 𝓼,sub_mulVec → 𝓿,smul_apply → 𝔀,one_apply → 𝔃,one_mul → 𝔏,det_mul → 𝔐,vecMul_vecMul → 𝔨,vecMul_transpose → 𝔩,vecMul_permMatrix → 𝔪,vecMul_one → 𝔫,transpose_transpose → 𝔬,transpose_sub → 𝔭,transpose_permMatrix → 𝔮,transpose_nonsing_inv → 𝔯,transpose_apply → 𝔰,transpose_add → 𝔱,submatrix → 𝔲,permMatrix_one → 𝔳,permMatrix_mulVec → 𝔴,permMatrix_mul → 𝔵,of_apply → 𝔶,neg_mulVec → 𝔷,neg_apply → 𝔸,mul_one → 𝔹,mul_diagonal → 𝔾,mul_apply → 𝕀,mulVec → 𝕁,invertibleOfIsUnitDet → 𝕂,exists_mulVec_eq_zero_iff → 𝕃,dotProduct_mulVec → 𝕄,diagonal_transpose → 𝕆,diagonal_one → 𝕊,diagonal_mul_diagonal → 𝕌,diagonal_mul → 𝕍,det_succ_row_zero → 𝕎,det_one → 𝕏,det_neg → 𝕐,det_isEmpty → 𝕒,charpoly_monic → 𝕓,add_mulVec → 𝕔,add_mul → 𝕕
+open Nat renaming cast_one → 𝒾,cast_zero → 𝓴,twoStepInduction → 𝓾,cast_sub → 𝔔
+open Polynomial renaming eval_sub → 𝓔,eval_X → 𝓗,continuous → 𝓭,eval_mul → 𝓯,mem_rootSet_of_ne → 𝔗,hasDerivAt → 𝔘,eval_prod → 𝔙,eval_pow → 𝔚,eval_one → 𝔛,eval_ofNat → 𝔜,eval_natCast → 𝔞,eval_add → 𝔟,eval_C → 𝔡
+open Polynomial.Chebyshev renaming U_real_cos → 𝒴,U → 𝒹,roots_U_real → 𝔈,U_eval_two_mul_zero → 𝔉,U_eval_one → 𝔊,U_add_two → 𝔍
+open Real renaming pi_pos → 𝒜,sqrt → 𝒞,sin → 𝒢,strictAntiOn_cos → 𝒥,cos → 𝒦,sin_pos_of_pos_of_lt_pi → 𝒩,sq_sqrt → 𝒯,log → 𝒰,cos_le_one → 𝒱,sqrt_nonneg → 𝒳,sin_sq_add_cos_sq → 𝒶,sqrt_pos → 𝒷,cos_arccos → 𝒸,arccos → 𝒻,sqrt_sq → 𝒽,cos_nonneg_of_mem_Icc → 𝒿,arccos_le_pi → 𝓀,arccos_pos → 𝓂,sin_nonneg_of_nonneg_of_le_pi → 𝓃,sin_add_nat_mul_pi → 𝓅,sqrt_lt_sqrt → 𝓊,sqrt_le_sqrt → 𝓋,cos_two_mul → 𝓍,hasDerivAt_sin → 𝓎,sqrt_mul → 𝓏,log_mul → 𝓓,sin_lt_sin_of_lt_of_le_pi_div_two → 𝓙,sqrt_sq_eq_abs → 𝓚,cos_pi_div_two → 𝓛,continuous_sin → 𝓜,arccos_nonneg → 𝓦,cos_pi_sub → 𝓫,arccos_le_pi_div_two → 𝓮,cos_pos_of_mem_Ioo → 𝓵,cos_pi_div_two_sub → 𝓶,sin_lt → 𝓺,log_lt_log_iff → 𝓽,sin_two_mul → 𝔎,log_prod → 𝔑,exp_log → 𝔓,exp → 𝔖,strictMonoOn_sin → 𝕧,strictMonoOn_log → 𝕨,strictAntiOn_arccos → 𝕩,sqrt_pos_of_pos → 𝕪,sqrt_one → 𝕫,sqrt_lt' → 𝕬,sin_zero → 𝕭,sin_sub → 𝕮,sin_sq_le_one → 𝕯,sin_pi_sub → 𝕰,sin_pi_div_two_sub → 𝕱,sin_pi_div_two → 𝕲,sin_nat_mul_pi → 𝕳,sin_add → 𝕴,sInf_nonneg → 𝕵,pi_lt_d20 → 𝕶,norm_eq_abs → 𝕷,log_sqrt → 𝕸,log_le_sub_one_of_pos → 𝕹,log_div → 𝕺,le_sqrt_of_sq_le → 𝕻,hasDerivAt_cos → 𝕼,exp_sub → 𝕽,exp_le_exp → 𝕾,exp_add → 𝕿,dist_eq → 𝖀,continuous_cos → 𝖁,arccos_lt_pi → 𝖂,antitoneOn_cos → 𝖃,add_one_le_exp → 𝖄
+
 
 /-!
 # Size monotonicity of the real-axis Toeplitz barrier
@@ -21,38 +29,38 @@ noncomputable def shifted (n : ℕ) (x a : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   x • (1 : Matrix (Fin n) (Fin n) ℝ) - A n a
 
 lemma energy_nonneg {n : ℕ} (v : Fin n → ℝ) : 0 ≤ energy v :=
-  Finset.sum_nonneg fun _ _ => sq_nonneg _
+  𝔁                 fun _ _ => sq_nonneg _
 
 lemma energy_smul {n : ℕ} (c : ℝ) (v : Fin n → ℝ) :
     energy (c • v) = c ^ 2 * energy v := by
   unfold energy
-  rw [Finset.mul_sum]
-  exact Finset.sum_congr rfl fun _ _ => mul_pow _ _ _
+  rw [𝓆             ]
+  exact 𝔄                rfl fun _ _ => mul_pow _ _ _
 
 lemma sMin_le_unit {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ)
     (v : Fin n → ℝ) (h : energy v = 1) :
-    sMin B ≤ Real.sqrt (energy (B.mulVec v)) := by
+    sMin B ≤ 𝒞         (energy (B.mulVec v)) := by
   apply csInf_le
   · use 0
     rintro _ ⟨w, hw, rfl⟩
-    exact Real.sqrt_nonneg _
+    exact 𝒳                _
   · exact ⟨v, h, rfl⟩
 
 lemma sMin_le_normalized {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ)
     (v : Fin n → ℝ) (h : 0 < energy v) :
-    sMin B ≤ Real.sqrt (energy (B.mulVec v)) / Real.sqrt (energy v) := by
-  let c := (Real.sqrt (energy v))⁻¹
-  have hpos := Real.sqrt_pos_of_pos h
+    sMin B ≤ 𝒞         (energy (B.mulVec v)) / 𝒞         (energy v) := by
+  let c := (𝒞         (energy v))⁻¹
+  have hpos := 𝕪                    h
   have hc : 0 ≤ c := inv_nonneg.mpr hpos.le
   have hv : energy (c • v) = 1 := by
     rw [energy_smul, show c ^ 2 = (energy v)⁻¹ by
       dsimp [c]
-      rw [inv_pow, Real.sq_sqrt h.le]]
+      rw [inv_pow, 𝒯            h.le]]
     exact inv_mul_cancel₀ h.ne'
   have hw := sMin_le_unit B (c • v) hv
   have hmul : B.mulVec (c • v) = c • B.mulVec v := by
-    exact Matrix.mulVec_smul _ _ _
-  rw [hmul, energy_smul, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc] at hw
+    exact 𝓼                  _ _ _
+  rw [hmul, energy_smul, 𝓏             (sq_nonneg c), 𝒽            hc] at hw
   simpa only [c, div_eq_mul_inv, mul_comm] using hw
 
 lemma sum_fin_val_eq {n : ℕ} (f : Fin n → ℝ) (j : ℕ) :
@@ -60,11 +68,11 @@ lemma sum_fin_val_eq {n : ℕ} (f : Fin n → ℝ) (j : ℕ) :
       if h : j < n then f ⟨j, h⟩ else 0 := by
   split_ifs with h
   · let j' : Fin n := ⟨j, h⟩
-    rw [Finset.sum_eq_single_of_mem j' (Finset.mem_univ _) (fun i _ hi => ?_)]
+    rw [𝕙                           j' (𝓁               _) (fun i _ hi => ?_)]
     · simp [j']
     · have hj : (i : ℕ) ≠ j := fun he => hi (Fin.ext he)
       rw [if_neg hj]
-  · apply Finset.sum_eq_zero
+  · apply 𝕘                 
     intro i _
     have hne : (i : ℕ) ≠ j := by have := i.isLt; omega
     rw [if_neg hne]
@@ -77,13 +85,13 @@ lemma shifted_mulVec_apply {n : ℕ} (a x : ℝ) (v : Fin n → ℝ) (i : Fin n)
       A n a i j * v j =
         (if (j : ℕ) = (i : ℕ) + 1 then v j else 0) +
         (if 0 < (i : ℕ) then if (j : ℕ) = (i : ℕ) - 1 then a * v j else 0 else 0) := by
-    simp only [A, Matrix.of_apply]
+    simp only [A, 𝔶              ]
     split_ifs <;> first | omega | ring
-  rw [shifted, Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec]
+  rw [shifted, 𝓿                , 𝓠                 , 𝓇                ]
   have hsum : (A n a).mulVec v i =
       (if hi : (i : ℕ) + 1 < n then v ⟨(i : ℕ) + 1, hi⟩ else 0) +
         (if h₀ : 0 < (i : ℕ) then a * v ⟨(i : ℕ) - 1, by have := i.isLt; omega⟩ else 0) := by
-    simp only [Matrix.mulVec, dotProduct, ha, Finset.sum_add_distrib, sum_fin_val_eq]
+    simp only [𝕁            , dotProduct, ha, 𝓳                     , sum_fin_val_eq]
     congr 1
     by_cases hi : 0 < (i : ℕ)
     · simp only [hi, if_pos, dite_true]
@@ -132,13 +140,13 @@ lemma trialVector_energy_pos {n : ℕ} (hn : 0 < n) (a x : ℝ) :
     0 < energy (trialVector n a x) := by
   have h : (trialVector n a x (⟨0, hn⟩ : Fin n)) ^ 2 ≤ energy (trialVector n a x) := by
     unfold energy
-    exact Finset.single_le_sum (fun _ _ => sq_nonneg _) (Finset.mem_univ _)
+    exact 𝓹                    (fun _ _ => sq_nonneg _) (𝓁               _)
   simpa [trialVector, recurrence] using (lt_of_lt_of_le (by norm_num : (0 : ℝ) < 1) (by
     simpa [trialVector, recurrence] using h))
 
 lemma sMin_le_recurrence {n : ℕ} (hn : 0 < n) (a x : ℝ) :
     sMin (shifted n x a) ≤ |recurrence a x (n + 1)| /
-      Real.sqrt (energy (trialVector n a x)) := by
+      𝒞         (energy (trialVector n a x)) := by
   have hu := sMin_le_normalized (shifted n x a) (trialVector n a x)
     (trialVector_energy_pos hn a x)
   have he : energy ((shifted n x a).mulVec (trialVector n a x)) =
@@ -147,10 +155,10 @@ lemma sMin_le_recurrence {n : ℕ} (hn : 0 < n) (a x : ℝ) :
     simp_rw [shifted_trialVector_apply]
     simp only [ite_pow, zero_pow (by decide : 2 ≠ 0)]
     convert sum_fin_val_eq (fun _ : Fin n => (recurrence a x (n + 1)) ^ 2) (n - 1) using 1
-    · exact Finset.sum_congr rfl fun i _ => by
+    · exact 𝔄                rfl fun i _ => by
         simp only [show ((i : ℕ) + 1 = n) ↔ ((i : ℕ) = n - 1) by omega]
     · rw [dif_pos (by omega)]
-  rw [he, Real.sqrt_sq_eq_abs] at hu
+  rw [he, 𝓚                  ] at hu
   exact hu
 
 
@@ -161,13 +169,13 @@ lemma eigenvalue_antitone (a : ℝ) (n k j : ℕ) (hkj : k ≤ j) (hj : j ≤ n 
       (i : ℝ) * Real.pi / ((n : ℝ) + 1) ∈ Set.Icc 0 Real.pi := by
     refine ⟨by positivity, (div_le_iff₀ hn).mpr ?_⟩
     have hcast : (i : ℝ) ≤ (n : ℝ) + 1 := by exact_mod_cast hi
-    simpa only [mul_comm] using mul_le_mul_of_nonneg_right hcast Real.pi_pos.le
+    simpa only [mul_comm] using mul_le_mul_of_nonneg_right hcast 𝒜.le          
   have hk : k ≤ n + 1 := hkj.trans hj
   have horder : (k : ℝ) * Real.pi / ((n : ℝ) + 1) ≤
       (j : ℝ) * Real.pi / ((n : ℝ) + 1) :=
-    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by exact_mod_cast hkj) Real.pi_pos.le) hn.le
+    div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (by exact_mod_cast hkj) 𝒜.le          ) hn.le
   unfold μ
-  exact mul_le_mul_of_nonneg_left (Real.antitoneOn_cos (harg hk) (harg hj) horder) (by positivity)
+  exact mul_le_mul_of_nonneg_left (𝖃                   (harg hk) (harg hj) horder) (by positivity)
 
 lemma in_adjacent_interval (v : ℕ → ℝ) {N : ℕ} (hN : 1 ≤ N) (x : ℝ)
     (hlow : v (N + 1) ≤ x) (hhigh : x ≤ v 1) :
@@ -208,24 +216,24 @@ def reversal (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
 
 lemma reversal_mulVec {n : ℕ} (v : Fin n → ℝ) :
     (reversal n).mulVec v = v ∘ Fin.rev := by
-  exact Matrix.permMatrix_mulVec Fin.revPerm
+  exact 𝔴                        Fin.revPerm
 
 lemma reversal_mul_reversal (n : ℕ) : reversal n * reversal n = 1 := by
   unfold reversal
-  rw [← Matrix.permMatrix_mul]
+  rw [← 𝔵                    ]
   have h : (Fin.revPerm : Equiv.Perm (Fin n)) * Fin.revPerm = 1 := by
     ext i
     exact congrArg Fin.val (Fin.rev_rev i)
-  rw [h, Matrix.permMatrix_one]
+  rw [h, 𝔳                    ]
 
 lemma mul_reversal_apply {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ) (i j : Fin n) :
     (B * reversal n) i j = B i j.rev := by
-  exact congrFun (Matrix.vecMul_permMatrix Fin.revPerm (v := B i)) j
+  exact congrFun (𝔪                        Fin.revPerm (v := B i)) j
 
 lemma shifted_apply {n : ℕ} (x a : ℝ) (i j : Fin n) :
     shifted n x a i j = (if i = j then x else 0) -
       (if (j : ℕ) = (i : ℕ) + 1 then 1 else if (i : ℕ) = (j : ℕ) + 1 then a else 0) := by
-  simp [shifted, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, A, mul_ite]
+  simp [shifted, 𝓨               , 𝔀                , 𝔃               , A, mul_ite]
 
 noncomputable def signedMatrix (n : ℕ) (x a : ℝ) : Matrix (Fin n) (Fin n) ℝ :=
   shifted n x a * reversal n
@@ -250,15 +258,15 @@ lemma sMin_mul_reversal {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ) :
   unfold sMin
   apply congrArg sInf
   ext r
-  change (∃ v, energy v = 1 ∧ r = Real.sqrt (energy ((B * reversal n).mulVec v))) ↔
-    (∃ v, energy v = 1 ∧ r = Real.sqrt (energy (B.mulVec v)))
-  simp only [← Matrix.mulVec_mulVec, reversal_mulVec]
+  change (∃ v, energy v = 1 ∧ r = 𝒞         (energy ((B * reversal n).mulVec v))) ↔
+    (∃ v, energy v = 1 ∧ r = 𝒞         (energy (B.mulVec v)))
+  simp only [← 𝒲                   , reversal_mulVec]
   constructor
   · rintro ⟨v, hv, hr⟩
     exact ⟨v ∘ Fin.rev, (energy_comp_equiv Fin.revPerm v).trans hv, hr⟩
   · rintro ⟨v, hv, hr⟩
     refine ⟨v ∘ Fin.rev, (energy_comp_equiv Fin.revPerm v).trans hv, ?_⟩
-    simpa [Function.comp_def] using hr
+    simpa [𝓥                ] using hr
 
 lemma energy_eq_dotProduct {n : ℕ} (v : Fin n → ℝ) :
     energy v = dotProduct v v := by
@@ -266,62 +274,62 @@ lemma energy_eq_dotProduct {n : ℕ} (v : Fin n → ℝ) :
 
 lemma energy_mulVec_of_transpose_mul {n : ℕ} (U : Matrix (Fin n) (Fin n) ℝ)
     (h : U.transpose * U = 1) (v : Fin n → ℝ) : energy (U.mulVec v) = energy v := by
-  rw [energy_eq_dotProduct, energy_eq_dotProduct, Matrix.dotProduct_mulVec,
-    ← Matrix.vecMul_transpose, Matrix.vecMul_vecMul, h, Matrix.vecMul_one]
+  rw [energy_eq_dotProduct, energy_eq_dotProduct, 𝕄                       ,
+    ← 𝔩                      , 𝔨                   , h, 𝔫                ]
 
 lemma sMin_mul_orthogonal_left {n : ℕ} (U B : Matrix (Fin n) (Fin n) ℝ)
     (h : U.transpose * U = 1) : sMin (U * B) = sMin B := by
   unfold sMin
   apply congrArg sInf
   ext r
-  change (∃ v, energy v = 1 ∧ r = Real.sqrt (energy ((U * B).mulVec v))) ↔
-    (∃ v, energy v = 1 ∧ r = Real.sqrt (energy (B.mulVec v)))
-  simp only [← Matrix.mulVec_mulVec, energy_mulVec_of_transpose_mul U h]
+  change (∃ v, energy v = 1 ∧ r = 𝒞         (energy ((U * B).mulVec v))) ↔
+    (∃ v, energy v = 1 ∧ r = 𝒞         (energy (B.mulVec v)))
+  simp only [← 𝒲                   , energy_mulVec_of_transpose_mul U h]
 
 lemma sMin_mul_orthogonal_right {n : ℕ} (B U : Matrix (Fin n) (Fin n) ℝ)
     (h₁ : U.transpose * U = 1) (h₂ : U * U.transpose = 1) : sMin (B * U) = sMin B := by
   unfold sMin
   apply congrArg sInf
   ext r
-  change (∃ v, energy v = 1 ∧ r = Real.sqrt (energy ((B * U).mulVec v))) ↔
-    (∃ v, energy v = 1 ∧ r = Real.sqrt (energy (B.mulVec v)))
-  simp only [← Matrix.mulVec_mulVec]
+  change (∃ v, energy v = 1 ∧ r = 𝒞         (energy ((B * U).mulVec v))) ↔
+    (∃ v, energy v = 1 ∧ r = 𝒞         (energy (B.mulVec v)))
+  simp only [← 𝒲                   ]
   constructor
   · rintro ⟨v, hv, hr⟩
     exact ⟨U.mulVec v, (energy_mulVec_of_transpose_mul U h₁ v).trans hv, hr⟩
   · rintro ⟨v, hv, hr⟩
     refine ⟨U.transpose.mulVec v, ?_, ?_⟩
     · rw [energy_mulVec_of_transpose_mul _ (by simpa using h₂), hv]
-    · simpa [Matrix.mulVec_mulVec, h₂] using hr
+    · simpa [𝒲                   , h₂] using hr
 
 lemma sMin_diagonal_min_abs {n : ℕ} (hn : 0 < n) (d : Fin n → ℝ) :
-    ∃ i : Fin n, sMin (Matrix.diagonal d) = |d i| ∧ ∀ j : Fin n, |d i| ≤ |d j| := by
+    ∃ i : Fin n, sMin (𝒬               d) = |d i| ∧ ∀ j : Fin n, |d i| ≤ |d j| := by
   let : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  obtain ⟨i, _, hmin⟩ := Finset.exists_min_image Finset.univ (fun i : Fin n => |d i|)
-    Finset.univ_nonempty
-  have hmin (j : Fin n) := hmin j (Finset.mem_univ j)
+  obtain ⟨i, _, hmin⟩ := 𝕥                       𝔒           (fun i : Fin n => |d i|)
+    𝕖                   
+  have hmin (j : Fin n) := hmin j (𝓁               j)
   have henergy : energy (Pi.single i 1 : Fin n → ℝ) = 1 := by
     simp [energy, Pi.single_apply, ite_pow]
-  have hup := sMin_le_unit (Matrix.diagonal d) (Pi.single i 1) henergy
-  have hident : Real.sqrt (energy ((Matrix.diagonal d).mulVec (Pi.single i 1))) = |d i| := by
-    rw [Matrix.diagonal_mulVec_single]
-    simp [energy, Pi.single_apply, ite_pow, Real.sqrt_sq_eq_abs]
+  have hup := sMin_le_unit (𝒬               d) (Pi.single i 1) henergy
+  have hident : 𝒞         (energy ((𝒬               d).mulVec (Pi.single i 1))) = |d i| := by
+    rw [𝓩                            ]
+    simp [energy, Pi.single_apply, ite_pow, 𝓚                  ]
   rw [hident] at hup
   refine ⟨i, le_antisymm hup ?_, hmin⟩
   apply le_csInf
   · exact ⟨_, Pi.single i 1, henergy, rfl⟩
   · rintro r ⟨v, hv, rfl⟩
     change energy v = 1 at hv
-    change |d i| ≤ Real.sqrt (energy ((Matrix.diagonal d).mulVec v))
-    apply Real.le_sqrt_of_sq_le
+    change |d i| ≤ 𝒞         (energy ((𝒬               d).mulVec v))
+    apply 𝕻                    
     calc
       |d i| ^ 2 = |d i| ^ 2 * energy v := by rw [hv, mul_one]
-      _ = ∑ j, |d i| ^ 2 * v j ^ 2 := by rw [energy, Finset.mul_sum]
-      _ ≤ energy ((Matrix.diagonal d).mulVec v) := by
+      _ = ∑ j, |d i| ^ 2 * v j ^ 2 := by rw [energy, 𝓆             ]
+      _ ≤ energy ((𝒬               d).mulVec v) := by
         unfold energy
-        apply Finset.sum_le_sum
+        apply 𝓈                
         intro j _
-        rw [Matrix.mulVec_diagonal, mul_pow, ← sq_abs (d j)]
+        rw [𝓒                     , mul_pow, ← sq_abs (d j)]
         exact mul_le_mul_of_nonneg_right
           (pow_le_pow_left₀ (abs_nonneg _) (hmin j) 2) (sq_nonneg _)
 
@@ -333,19 +341,19 @@ lemma sMin_hermitian_min_abs {n : ℕ} (hn : 0 < n) (B : Matrix (Fin n) (Fin n) 
   have hstar : star U = U.transpose := by ext i j; rfl
   have hleft : U.transpose * U = 1 := hstar ▸ Unitary.coe_star_mul_self hB.eigenvectorUnitary
   have hright : U * U.transpose = 1 := hstar ▸ Unitary.coe_mul_star_self hB.eigenvectorUnitary
-  have hs : B = U * Matrix.diagonal hB.eigenvalues * U.transpose := by
+  have hs : B = U * 𝒬               hB.eigenvalues * U.transpose := by
     calc
       B = Unitary.conjStarAlgAut ℝ _ hB.eigenvectorUnitary
-          (Matrix.diagonal (RCLike.ofReal ∘ hB.eigenvalues)) := hB.spectral_theorem
-      _ = U * Matrix.diagonal hB.eigenvalues * U.transpose := by
+          (𝒬               (RCLike.ofReal ∘ hB.eigenvalues)) := hB.spectral_theorem
+      _ = U * 𝒬               hB.eigenvalues * U.transpose := by
         rw [Unitary.conjStarAlgAut_apply]
-        change U * Matrix.diagonal (RCLike.ofReal ∘ hB.eigenvalues) * star U = _
+        change U * 𝒬               (RCLike.ofReal ∘ hB.eigenvalues) * star U = _
         rw [hstar]
         rfl
-  have hmin : sMin B = sMin (Matrix.diagonal hB.eigenvalues) := by
+  have hmin : sMin B = sMin (𝒬               hB.eigenvalues) := by
     calc
-      sMin B = sMin (U * Matrix.diagonal hB.eigenvalues * U.transpose) := congrArg sMin hs
-      _ = sMin (U * Matrix.diagonal hB.eigenvalues) :=
+      sMin B = sMin (U * 𝒬               hB.eigenvalues * U.transpose) := congrArg sMin hs
+      _ = sMin (U * 𝒬               hB.eigenvalues) :=
         sMin_mul_orthogonal_right _ _ (by simpa using hright) (by simpa using hleft)
       _ = _ := sMin_mul_orthogonal_left _ _ hleft
   rw [hmin]
@@ -357,29 +365,29 @@ noncomputable def signedDet (n : ℕ) (a x s : ℝ) : ℝ :=
 
 lemma signedDet_mul_reversal_det (n : ℕ) (a x s : ℝ) :
     signedDet n a x s * (reversal n).det = (signedMatrix n x a - s • 1).det := by
-  rw [signedDet, ← Matrix.det_mul, sub_mul, smul_mul_assoc, reversal_mul_reversal, signedMatrix]
+  rw [signedDet, ← 𝔐             , sub_mul, smul_mul_assoc, reversal_mul_reversal, signedMatrix]
 
 lemma reversal_det_sq (n : ℕ) : (reversal n).det ^ 2 = 1 := by
-  rw [pow_two, ← Matrix.det_mul, reversal_mul_reversal, Matrix.det_one]
+  rw [pow_two, ← 𝔐             , reversal_mul_reversal, 𝕏             ]
 
 lemma signedDet_mul_reversal_eq_prod (n : ℕ) (a x s : ℝ) :
     signedDet n a x s * (reversal n).det =
       ∏ i : Fin n, ((signedMatrix_isHermitian n x a).eigenvalues i - s) := by
   rw [signedDet_mul_reversal_det]
-  have hdiag : (s • (1 : Matrix (Fin n) (Fin n) ℝ)) = Matrix.scalar (Fin n) s := by
+  have hdiag : (s • (1 : Matrix (Fin n) (Fin n) ℝ)) = 𝓌             (Fin n) s := by
     ext i j
-    by_cases hij : i = j <;> simp [hij, Matrix.scalar_apply]
-  rw [hdiag, ← neg_sub, Matrix.det_neg, ← Matrix.eval_charpoly,
+    by_cases hij : i = j <;> simp [hij, 𝓘                  ]
+  rw [hdiag, ← neg_sub, 𝕐             , ← 𝓸                   ,
     (signedMatrix_isHermitian n x a).charpoly_eq]
-  simp only [Fintype.card_fin, Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X,
-    Polynomial.eval_C]
+  simp only [Fintype.card_fin, 𝔙                   , 𝓔                  , 𝓗                ,
+    𝔡                ]
   let f : Fin n → ℝ := fun i => s - ↑((signedMatrix_isHermitian n x a).eigenvalues i)
   change (-1) ^ n * (∏ i : Fin n, f i) = _
   calc
     _ = ∏ i : Fin n, -(f i) := by
-      simpa only [Finset.card_fin] using (Finset.prod_neg (s := (Finset.univ : Finset (Fin n))) f).symm
+      simpa only [𝕦              ] using (𝕝               (s := (𝔒           : Finset (Fin n))) f).symm
     _ = _ := by
-      apply Finset.prod_congr rfl
+      apply 𝓧                 rfl
       intro i hi
       change -(s - (signedMatrix_isHermitian n x a).eigenvalues i) = _
       rw [neg_sub]
@@ -392,7 +400,7 @@ lemma signedDet_eq_zero_iff (n : ℕ) (a x s : ℝ) :
   have he : (signedDet n a x s * (reversal n).det = 0) ↔
       (∏ i : Fin n, ((signedMatrix_isHermitian n x a).eigenvalues i - s)) = 0 := by
     rw [signedDet_mul_reversal_eq_prod]
-  simpa only [mul_eq_zero, hne, or_false, Finset.prod_eq_zero_iff, Finset.mem_univ, true_and,
+  simpa only [mul_eq_zero, hne, or_false, 𝕠                      , 𝓁              , true_and,
     sub_eq_zero] using he
 
 lemma signedDet_mul_negative (n : ℕ) (a x s : ℝ) :
@@ -407,8 +415,8 @@ lemma signedDet_mul_negative (n : ℕ) (a x s : ℝ) :
           signedDet n a x s * signedDet n a x (-s) * (reversal n).det ^ 2 by ring,
         reversal_det_sq, mul_one]
     _ = _ := by
-      rw [signedDet_mul_reversal_eq_prod, signedDet_mul_reversal_eq_prod, ← Finset.prod_mul_distrib]
-      exact Finset.prod_congr rfl (fun i _ => by ring)
+      rw [signedDet_mul_reversal_eq_prod, signedDet_mul_reversal_eq_prod, ← 𝓰                      ]
+      exact 𝓧                 rfl (fun i _ => by ring)
 
 lemma sMin_shifted_signedDet {n : ℕ} (hn : 0 < n) (a x : ℝ) :
     ∃ s : ℝ, signedDet n a x s = 0 ∧ sMin (shifted n x a) = |s| ∧
@@ -422,28 +430,28 @@ lemma sMin_shifted_signedDet {n : ℕ} (hn : 0 < n) (a x : ℝ) :
     exact hmin j
 
 lemma recurrence_sine (r θ : ℝ) (k : ℕ) :
-    recurrence (r ^ 2) (2 * r * Real.cos θ) (k + 1) * Real.sin θ =
-      r ^ k * Real.sin ((k + 1 : ℕ) * θ) := by
-  induction k using Nat.twoStepInduction with
+    recurrence (r ^ 2) (2 * r * 𝒦        θ) (k + 1) * 𝒢        θ =
+      r ^ k * 𝒢        ((k + 1 : ℕ) * θ) := by
+  induction k using 𝓾                    with
   | zero => simp [recurrence]
   | one =>
-    norm_num [recurrence, Real.sin_two_mul]
+    norm_num [recurrence, 𝔎               ]
     ring
   | more k h₀ h₁ =>
-    simp only [Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] at h₀ h₁ ⊢
+    simp only [Nat.cast_add, 𝒾           , Nat.cast_ofNat] at h₀ h₁ ⊢
     have hrec :
-        recurrence (r ^ 2) (2 * r * Real.cos θ) (k + 2 + 1) =
-          (2 * r * Real.cos θ) * recurrence (r ^ 2) (2 * r * Real.cos θ) (k + 2) -
-            r ^ 2 * recurrence (r ^ 2) (2 * r * Real.cos θ) (k + 1) := rfl
-    rw [hrec, sub_mul, mul_assoc (2 * r * Real.cos θ), mul_assoc (r ^ 2), h₀, h₁,
+        recurrence (r ^ 2) (2 * r * 𝒦        θ) (k + 2 + 1) =
+          (2 * r * 𝒦        θ) * recurrence (r ^ 2) (2 * r * 𝒦        θ) (k + 2) -
+            r ^ 2 * recurrence (r ^ 2) (2 * r * 𝒦        θ) (k + 1) := rfl
+    rw [hrec, sub_mul, mul_assoc (2 * r * 𝒦        θ), mul_assoc (r ^ 2), h₀, h₁,
       pow_add, pow_add]
     have hsin :
-        Real.sin (((k : ℝ) + 2 + 1) * θ) = 2 * Real.cos θ *
-          Real.sin (((k : ℝ) + 1 + 1) * θ) - Real.sin (((k : ℝ) + 1) * θ) := by
+        𝒢        (((k : ℝ) + 2 + 1) * θ) = 2 * 𝒦        θ *
+          𝒢        (((k : ℝ) + 1 + 1) * θ) - 𝒢        (((k : ℝ) + 1) * θ) := by
       let t := ((k : ℝ) + 1 + 1) * θ
       rw [show ((k : ℝ) + 2 + 1) * θ = t + θ by dsimp [t]; ring,
         show ((k : ℝ) + 1) * θ = t - θ by dsimp [t]; ring,
-        Real.sin_add, Real.sin_sub]
+        𝕴           , 𝕮           ]
       ring
     rw [hsin]
     ring
@@ -459,21 +467,21 @@ lemma recurrence_zero_at_mu {n k : ℕ} (a : ℝ) (ha : 0 ≤ a) (hk : 1 ≤ k) 
     have hlt : (k : ℝ) < (n : ℝ) + 1 := by exact_mod_cast (show k < n + 1 by omega)
     dsimp [θ]
     rw [div_lt_iff₀ hn]
-    simpa only [mul_comm] using mul_lt_mul_of_pos_right hlt Real.pi_pos
-  have hs := Real.sin_pos_of_pos_of_lt_pi hθ hθp
-  have he := recurrence_sine (Real.sqrt a) θ n
-  rw [Real.sq_sqrt ha] at he
+    simpa only [mul_comm] using mul_lt_mul_of_pos_right hlt 𝒜          
+  have hs := 𝒩                            hθ hθp
+  have he := recurrence_sine (𝒞         a) θ n
+  rw [𝒯            ha] at he
   have hmul : ((n + 1 : ℕ) : ℝ) * θ = (k : ℝ) * Real.pi := by
     push_cast
     dsimp [θ]
     field_simp
-  rw [hmul, Real.sin_nat_mul_pi, mul_zero] at he
+  rw [hmul, 𝕳                  , mul_zero] at he
   exact (mul_eq_zero.mp he).resolve_right hs.ne'
 
 lemma sMin_nonneg {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ) : 0 ≤ sMin B := by
-  apply Real.sInf_nonneg
+  apply 𝕵               
   rintro _ ⟨v, _, rfl⟩
-  exact Real.sqrt_nonneg _
+  exact 𝒳                _
 
 lemma sMin_zero_at_mu {n k : ℕ} (a : ℝ) (ha : 0 ≤ a) (hk : 1 ≤ k) (hkn : k ≤ n) :
     sMin (shifted n (μ n a k) a) = 0 := by
@@ -488,13 +496,13 @@ lemma energy_single_one {n : ℕ} (i : Fin n) :
 
 lemma sMin_values_nonempty {n : ℕ} (hn : 0 < n) (B : Matrix (Fin n) (Fin n) ℝ) :
     {r : ℝ | ∃ v : Fin n → ℝ, energy v = 1 ∧
-      r = Real.sqrt (energy (B.mulVec v))}.Nonempty :=
+      r = 𝒞         (energy (B.mulVec v))}.Nonempty :=
   ⟨_, Pi.single ⟨0, hn⟩ 1, energy_single_one _, rfl⟩
 
 lemma sqrt_energy_eq_norm {n : ℕ} (v : Fin n → ℝ) :
-    Real.sqrt (energy v) = ‖WithLp.toLp 2 v‖ := by
-  change Real.sqrt (∑ i, ((WithLp.toLp 2 v).ofLp i) ^ 2) = _
-  rw [← EuclideanSpace.real_norm_sq_eq (WithLp.toLp 2 v), Real.sqrt_sq (norm_nonneg _)]
+    𝒞         (energy v) = ‖WithLp.toLp 2 v‖ := by
+  change 𝒞         (∑ i, ((WithLp.toLp 2 v).ofLp i) ^ 2) = _
+  rw [← EuclideanSpace.real_norm_sq_eq (WithLp.toLp 2 v), 𝒽            (norm_nonneg _)]
 
 lemma shifted_sub (n : ℕ) (a x y : ℝ) :
     shifted n x a - shifted n y a = (x - y) • (1 : Matrix (Fin n) (Fin n) ℝ) := by
@@ -508,7 +516,7 @@ lemma sMin_shifted_le_add_abs {n : ℕ} (hn : 0 < n) (a x y : ℝ) :
   rintro _ ⟨v, hv, rfl⟩
   change energy v = 1 at hv
   have hv' : ‖WithLp.toLp 2 v‖ = 1 := by
-    rw [← sqrt_energy_eq_norm, hv, Real.sqrt_one]
+    rw [← sqrt_energy_eq_norm, hv, 𝕫            ]
   apply sub_le_iff_le_add.mpr
   refine (sMin_le_unit _ v hv).trans ?_
   simp only [sqrt_energy_eq_norm]
@@ -516,16 +524,16 @@ lemma sMin_shifted_le_add_abs {n : ℕ} (hn : 0 < n) (a x y : ℝ) :
       (shifted n y a).mulVec v + (x - y) • v := by
     have h := congrArg (fun B : Matrix (Fin n) (Fin n) ℝ => B.mulVec v) (shifted_sub n a x y)
     change (shifted n x a - shifted n y a).mulVec v = _ at h
-    rw [Matrix.sub_mulVec, Matrix.smul_mulVec, Matrix.one_mulVec] at h
+    rw [𝓿                , 𝓠                 , 𝓇                ] at h
     exact eq_add_of_sub_eq' h
   rw [hvec, WithLp.toLp_add, WithLp.toLp_smul]
-  exact (norm_add_le _ _).trans_eq (by rw [norm_smul, hv', mul_one, Real.norm_eq_abs])
+  exact (norm_add_le _ _).trans_eq (by rw [norm_smul, hv', mul_one, 𝕷               ])
 
 lemma sMin_shifted_lipschitz {n : ℕ} (hn : 0 < n) (a : ℝ) :
     LipschitzWith 1 (fun x : ℝ => sMin (shifted n x a)) := by
   apply LipschitzWith.of_dist_le_mul
   intro x y
-  simp only [NNReal.coe_one, one_mul, Real.dist_eq]
+  simp only [NNReal.coe_one, one_mul, 𝖀           ]
   apply abs_le.mpr
   constructor
   · have h := sMin_shifted_le_add_abs hn a y x
@@ -538,7 +546,7 @@ lemma shifted_kernel_multiple {n : ℕ} (hn : 0 < n) (a x : ℝ)
     ∀ (i : ℕ) (hi : i < n), v ⟨i, hi⟩ =
       v ⟨0, hn⟩ * recurrence a x (i + 1) := by
   intro i
-  induction i using Nat.twoStepInduction with
+  induction i using 𝓾                    with
   | zero => intro hi; simp [recurrence]
   | one =>
     intro hi
@@ -562,7 +570,7 @@ lemma shifted_kernel_multiple {n : ℕ} (hn : 0 < n) (a x : ℝ)
 
 lemma shifted_det_zero_iff_recurrence {n : ℕ} (hn : 0 < n) (a x : ℝ) :
     (shifted n x a).det = 0 ↔ recurrence a x (n + 1) = 0 := by
-  rw [← Matrix.exists_mulVec_eq_zero_iff]
+  rw [← 𝕃                               ]
   constructor
   · rintro ⟨v, hvne, hv⟩
     have hc : v ⟨0, hn⟩ ≠ 0 := by
@@ -629,7 +637,7 @@ def prependBlock {k : ℕ} {ι : Type*}
     (E : Matrix (Fin k) (Fin 2) ℝ) (F : Matrix (Fin 2) (Fin k) ℝ)
     (K : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) ℝ) :
     Matrix (Fin k ⊕ (Fin 2 ⊕ ι)) (Fin k ⊕ (Fin 2 ⊕ ι)) ℝ :=
-  Matrix.fromBlocks A (fun i => Sum.elim (E i) fun _ => 0)
+  𝒪                 A (fun i => Sum.elim (E i) fun _ => 0)
     (fun i => Sum.elim F (fun _ _ => 0) i) K
 
 lemma prependBlock_det {k : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -638,25 +646,25 @@ lemma prependBlock_det {k : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
     (H : Matrix (Fin 2) (Fin 2) ℝ)
     (B : Matrix (Fin 2) ι ℝ) (C : Matrix ι (Fin 2) ℝ)
     (D : Matrix ι ι ℝ) [Invertible D] :
-    (prependBlock A E F (Matrix.fromBlocks H B C D)).det =
-      D.det * (Matrix.fromBlocks A E F (H - B * ⅟D * C)).det := by
+    (prependBlock A E F (𝒪                 H B C D)).det =
+      D.det * (𝒪                 A E F (H - B * ⅟D * C)).det := by
   let W : Matrix (Fin k ⊕ Fin 2) ι ℝ := fun i j => Sum.elim (fun _ => 0) (fun l => B l j) i
   let Z : Matrix ι (Fin k ⊕ Fin 2) ℝ := fun i => Sum.elim (fun _ => 0) (C i)
   let e : (Fin k ⊕ Fin 2) ⊕ ι ≃ Fin k ⊕ (Fin 2 ⊕ ι) := Equiv.sumAssoc _ _ _
   have hm :
-      (prependBlock A E F (Matrix.fromBlocks H B C D)).submatrix e e =
-        Matrix.fromBlocks (Matrix.fromBlocks A E F H) W Z D := by
-    apply Matrix.ext
+      (prependBlock A E F (𝒪                 H B C D)).submatrix e e =
+        𝒪                 (𝒪                 A E F H) W Z D := by
+    apply 𝓑         
     rintro ((i | i) | i) ((j | j) | j) <;> rfl
   have hsub :
-      Matrix.fromBlocks A E F H - W * ⅟D * Z =
-        Matrix.fromBlocks A E F (H - B * ⅟D * C) := by
-    apply Matrix.ext
+      𝒪                 A E F H - W * ⅟D * Z =
+        𝒪                 A E F (H - B * ⅟D * C) := by
+    apply 𝓑         
     rintro (i | i) (j | j) <;>
-      simp only [Matrix.sub_apply, Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂,
-        Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂, Matrix.mul_apply] <;>
+      simp only [𝓨               , Matrix.fromBlocks_apply₁₁, Matrix.fromBlocks_apply₁₂,
+        Matrix.fromBlocks_apply₂₁, Matrix.fromBlocks_apply₂₂, 𝕀               ] <;>
       simp [W, Z]
-  rw [← Matrix.det_submatrix_equiv_self e, hm, Matrix.det_fromBlocks₂₂, hsub]
+  rw [← 𝒵                               e, hm, Matrix.det_fromBlocks₂₂, hsub]
 
 def minorPair {ι : Type*} (K : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) ℝ) (i j : Fin 2) :
     Matrix (Fin 1 ⊕ ι) (Fin 1 ⊕ ι) ℝ :=
@@ -666,16 +674,16 @@ lemma minorPair_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (H : Matrix (Fin 2) (Fin 2) ℝ)
     (B : Matrix (Fin 2) ι ℝ) (C : Matrix ι (Fin 2) ℝ)
     (D : Matrix ι ι ℝ) [Invertible D] (i j : Fin 2) :
-    (minorPair (Matrix.fromBlocks H B C D) i j).det = D.det * (H - B * ⅟D * C) i j := by
+    (minorPair (𝒪                 H B C D) i j).det = D.det * (H - B * ⅟D * C) i j := by
   have hblock :
-      minorPair (Matrix.fromBlocks H B C D) i j =
-      Matrix.fromBlocks (fun (_ _ : Fin 1) => H i j) (fun (_ : Fin 1) v => B i v)
+      minorPair (𝒪                 H B C D) i j =
+      𝒪                 (fun (_ _ : Fin 1) => H i j) (fun (_ : Fin 1) v => B i v)
         (fun v (_ : Fin 1) => C v j) D := by
     ext (r | r) (c | c) <;> rfl
   rw [hblock]
   have hdet := Matrix.det_fromBlocks₂₂ (fun (_ _ : Fin 1) => H i j)
     (fun (_ : Fin 1) v => B i v) (fun v (_ : Fin 1) => C v j) D
-  rw [hdet, Matrix.det_fin_one]
+  rw [hdet, 𝓣                 ]
   rfl
 
 lemma prependBlock_minorPair {ι : Type*} (A E F : Matrix (Fin 2) (Fin 2) ℝ)
@@ -683,16 +691,16 @@ lemma prependBlock_minorPair {ι : Type*} (A E F : Matrix (Fin 2) (Fin 2) ℝ)
     minorPair (prependBlock A E F K) i j =
       prependBlock (fun (_ _ : Fin 1) => A i j) (fun (_ : Fin 1) v => E i v)
         (fun v (_ : Fin 1) => F v j) K := by
-  apply Matrix.ext
+  apply 𝓑         
   rintro (u | (u | u)) (v | (v | v)) <;> rfl
 
 lemma det_block_fin2 {H : Matrix (Fin 2) (Fin 2) ℝ} (u v w a x s : ℝ)
     (h00 : H 0 0 = u) (h11 : H 1 1 = v) (h01 : H 0 1 = w) (h10 : H 1 0 = w) :
-    (Matrix.fromBlocks (interiorPair x s) (pairLink a) (pairLink a).transpose H).det =
+    (𝒪                 (interiorPair x s) (pairLink a) (pairLink a).transpose H).det =
       (s ^ 2 - x ^ 2) * (u * v - w ^ 2) + s * (a ^ 2 * v + u) - 2 * a * x * w + a ^ 2 := by
   let e : Fin 4 ≃ Fin 2 ⊕ Fin 2 := (finSumFinEquiv (m := 2) (n := 2)).symm
-  rw [← Matrix.det_submatrix_equiv_self e]
-  have hh : (Matrix.fromBlocks (interiorPair x s) (pairLink a) (pairLink a).transpose H).submatrix e e =
+  rw [← 𝒵                               e]
+  have hh : (𝒪                 (interiorPair x s) (pairLink a) (pairLink a).transpose H).submatrix e e =
       !![-s, x, 0, -1; x, -s, -a, 0; 0, -a, u, w; -1, 0, w, v] := by
     ext i j
     fin_cases i <;> fin_cases j <;> first
@@ -701,31 +709,31 @@ lemma det_block_fin2 {H : Matrix (Fin 2) (Fin 2) ℝ} (u v w a x s : ℝ)
     | exact h01
     | exact h10
     | rfl
-  rw [hh, Matrix.det_succ_row_zero]
-  simp only [Fin.sum_univ_four, Matrix.det_fin_three]
-  simp [Matrix.submatrix, Fin.succAbove, Fin.lt_def]
+  rw [hh, 𝕎                       ]
+  simp only [Fin.sum_univ_four, 𝓖                   ]
+  simp [𝔲               , Fin.succAbove, Fin.lt_def]
   ring
 
 lemma det_three_border (D : Matrix (Fin 1) (Fin 1) ℝ) (B : Matrix (Fin 1) (Fin 2) ℝ)
     (C : Matrix (Fin 2) (Fin 1) ℝ) (H : Matrix (Fin 2) (Fin 2) ℝ) :
-    (Matrix.fromBlocks D B C H).det =
+    (𝒪                 D B C H).det =
       D 0 0 * (H 0 0 * H 1 1 - H 0 1 * H 1 0) -
       B 0 0 * (C 0 0 * H 1 1 - H 0 1 * C 1 0) +
       B 0 1 * (C 0 0 * H 1 0 - H 0 0 * C 1 0) := by
   let e : Fin 3 ≃ Fin 1 ⊕ Fin 2 := (finSumFinEquiv (m := 1) (n := 2)).symm
-  rw [← Matrix.det_submatrix_equiv_self e]
-  have hh : (Matrix.fromBlocks D B C H).submatrix e e =
+  rw [← 𝒵                               e]
+  have hh : (𝒪                 D B C H).submatrix e e =
       !![D 0 0, B 0 0, B 0 1; C 0 0, H 0 0, H 0 1; C 1 0, H 1 0, H 1 1] := by
     ext i j
     fin_cases i <;> fin_cases j <;> rfl
-  rw [hh, Matrix.det_fin_three]
+  rw [hh, 𝓖                   ]
   simp
   ring
 
 lemma det_block_fin1 {H : Matrix (Fin 2) (Fin 2) ℝ} (u v w a x s : ℝ)
     (h00 : H 0 0 = u) (h11 : H 1 1 = v) (h01 : H 0 1 = w) (h10 : H 1 0 = w)
     (i j : Fin 2) :
-    (Matrix.fromBlocks (fun (_ _ : Fin 1) => interiorPair x s i j)
+    (𝒪                 (fun (_ _ : Fin 1) => interiorPair x s i j)
        (fun (_ : Fin 1) k => pairLink a i k) (fun k (_ : Fin 1) => pairLink a j k) H).det =
       if i = j then
         if i = 0 then -s * (u * v - w ^ 2) - u else -s * (u * v - w ^ 2) - a ^ 2 * v
@@ -768,7 +776,7 @@ lemma FoldData.ext' {v w : FoldData} (hd : v.d = w.d) (hp : v.p = w.p)
 noncomputable def FoldData.coords (v : FoldData) : ℝ × ℝ × ℝ × ℝ × ℝ :=
   (v.d, v.p, v.q, v.c, v.r)
 
-lemma FoldData.coords_injective : Function.Injective FoldData.coords := by
+lemma FoldData.coords_injective : 𝔤                  FoldData.coords := by
   intro v w h
   exact FoldData.ext' (congrArg (·.1) h) (congrArg (·.2.1) h) (congrArg (·.2.2.1) h)
     (congrArg (·.2.2.2.1) h) (congrArg (·.2.2.2.2) h)
@@ -777,21 +785,21 @@ lemma fold_step_invertible {ι : Type*} [Fintype ι] [DecidableEq ι]
     (H : Matrix (Fin 2) (Fin 2) ℝ) (hH : H.IsSymm) (B : Matrix (Fin 2) ι ℝ)
     (D : Matrix ι ι ℝ) (hD : D.IsSymm) [Invertible D] (a x s : ℝ) :
     FoldData.minors (prependBlock (interiorPair x s) (pairLink a) (pairLink a).transpose
-      (Matrix.fromBlocks H B B.transpose D)) =
-      (FoldData.minors (Matrix.fromBlocks H B B.transpose D)).transfer a x s := by
+      (𝒪                 H B B.transpose D)) =
+      (FoldData.minors (𝒪                 H B B.transpose D)).transfer a x s := by
   let C := H - B * ⅟D * B.transpose
-  let K := Matrix.fromBlocks H B B.transpose D
+  let K := 𝒪                 H B B.transpose D
   have hC : C.IsSymm := by
     change C.transpose = C
     unfold C
-    rw [Matrix.transpose_sub, Matrix.transpose_mul, Matrix.transpose_mul,
-      Matrix.transpose_transpose, invOf_eq_nonsing_inv, Matrix.transpose_nonsing_inv,
-      show D.transpose = D by exact hD, show H.transpose = H by exact hH, Matrix.mul_assoc]
+    rw [𝔭                   , 𝓷                   , 𝓷                   ,
+      𝔬                         , invOf_eq_nonsing_inv, 𝔯                           ,
+      show D.transpose = D by exact hD, show H.transpose = H by exact hH, 𝓐               ]
   have h10 : C 1 0 = C 0 1 := congrFun (congrFun hC 0) 1
   have hm := minorPair_det H B B.transpose D
   have hK : K.det = D.det * (C 0 0 * C 1 1 - C 0 1 ^ 2) := by
     rw [show K.det = D.det * C.det from Matrix.det_fromBlocks₂₂ H B B.transpose D,
-      Matrix.det_fin_two, h10]
+      𝓢                 , h10]
     ring
   have hr : (K.submatrix Sum.inr Sum.inr).det = D.det := rfl
   have hpre (i j : Fin 2) := prependBlock_det
@@ -843,37 +851,37 @@ lemma extend_symmetric_matrices {ι Y : Type*} [Fintype ι] [DecidableEq ι]
     (h : ∀ T : Matrix ι ι ℝ, T.IsSymm → T.det ≠ 0 → f T = g T) :
     f D = g D := by
   let P := (-D).charpoly
-  have hP : P ≠ 0 := Matrix.charpoly_monic (-D) |>.ne_zero
+  have hP : P ≠ 0 := 𝕓                     (-D) |>.ne_zero
   have hDense : Dense ((P.rootSet ℝ)ᶜ) := (P.rootSet_finite ℝ).countable.dense_compl ℝ
-  let U : ℝ → Matrix ι ι ℝ := fun t => Matrix.scalar ι t + D
+  let U : ℝ → Matrix ι ι ℝ := fun t => 𝓌             ι t + D
   have hU : Continuous U := by
     unfold U
-    have he : (fun t : ℝ => Matrix.scalar ι t) = fun t => t • (1 : Matrix ι ι ℝ) := by
+    have he : (fun t : ℝ => 𝓌             ι t) = fun t => t • (1 : Matrix ι ι ℝ) := by
       ext t i j
-      by_cases hij : i = j <;> simp [hij, Matrix.scalar_apply]
-    have hc : Continuous (fun t : ℝ => Matrix.scalar ι t) := by
+      by_cases hij : i = j <;> simp [hij, 𝓘                  ]
+    have hc : Continuous (fun t : ℝ => 𝓌             ι t) := by
       rw [he]
       fun_prop
     exact hc.add continuous_const
   have hi : ∀ t ∈ (P.rootSet ℝ)ᶜ, f (U t) = g (U t) := by
     intro t ht
     have hs : (U t).IsSymm := by
-      change (Matrix.scalar ι t + D).transpose = Matrix.scalar ι t + D
-      simp [Matrix.transpose_add, Matrix.scalar_apply, show D.transpose = D by exact hD]
+      change (𝓌             ι t + D).transpose = 𝓌             ι t + D
+      simp [𝔱                   , 𝓘                  , show D.transpose = D by exact hD]
     have hv : (U t).det ≠ 0 := by
       intro hz
       apply ht
-      rw [Polynomial.mem_rootSet_of_ne hP]
+      rw [𝔗                            hP]
       change P.eval t = 0
-      simpa [P, U, Matrix.eval_charpoly, sub_neg_eq_add] using hz
+      simpa [P, U, 𝓸                   , sub_neg_eq_add] using hz
     exact h _ hs hv
   have he := Continuous.ext_on hDense (hf.comp hU) (hg.comp hU) hi
   have he0 := congrFun he 0
-  simpa [U, Function.comp_def] using he0
+  simpa [U, 𝓥                ] using he0
 
 lemma continuous_fromBlocks_tail {ι : Type*} (H : Matrix (Fin 2) (Fin 2) ℝ)
     (B : Matrix (Fin 2) ι ℝ) :
-    Continuous (fun D : Matrix ι ι ℝ => Matrix.fromBlocks H B B.transpose D) := by
+    Continuous (fun D : Matrix ι ι ℝ => 𝒪                 H B B.transpose D) := by
   apply continuous_pi
   rintro (i | i) <;> apply continuous_pi <;> rintro (j | j) <;>
     first | exact continuous_const | exact (continuous_apply j).comp (continuous_apply i)
@@ -913,12 +921,12 @@ lemma fold_step {ι : Type*} [Fintype ι] [DecidableEq ι]
     (H : Matrix (Fin 2) (Fin 2) ℝ) (hH : H.IsSymm) (B : Matrix (Fin 2) ι ℝ)
     (D : Matrix ι ι ℝ) (hD : D.IsSymm) (a x s : ℝ) :
     FoldData.minors (prependBlock (interiorPair x s) (pairLink a) (pairLink a).transpose
-      (Matrix.fromBlocks H B B.transpose D)) =
-      (FoldData.minors (Matrix.fromBlocks H B B.transpose D)).transfer a x s := by
+      (𝒪                 H B B.transpose D)) =
+      (FoldData.minors (𝒪                 H B B.transpose D)).transfer a x s := by
   apply FoldData.coords_injective
   let f := fun T : Matrix ι ι ℝ => (FoldData.minors (prependBlock (interiorPair x s) (pairLink a)
-    (pairLink a).transpose (Matrix.fromBlocks H B B.transpose T))).coords
-  let g := fun T : Matrix ι ι ℝ => ((FoldData.minors (Matrix.fromBlocks H B B.transpose T)).transfer a x s).coords
+    (pairLink a).transpose (𝒪                 H B B.transpose T))).coords
+  let g := fun T : Matrix ι ι ℝ => ((FoldData.minors (𝒪                 H B B.transpose T)).transfer a x s).coords
   change f D = g D
   have htrail := continuous_fromBlocks_tail H B
   have hf : Continuous f := continuous_minors_coords.comp ((continuous_prependBlock
@@ -932,7 +940,7 @@ lemma fold_step {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hg : Continuous g := hG.comp (continuous_minors_coords.comp htrail)
   apply extend_symmetric_matrices D hD f g hf hg
   intro T hT hne
-  let : Invertible T := Matrix.invertibleOfIsUnitDet T (isUnit_iff_ne_zero.mpr hne)
+  let : Invertible T := 𝕂                            T (isUnit_iff_ne_zero.mpr hne)
   exact congrArg FoldData.coords (fold_step_invertible H hH B T hT a x s)
 
 end OMA.X_mo_511211
@@ -1064,12 +1072,12 @@ lemma fold_rec_unique (C B Q : ℝ) (f g : ℕ → ℝ)
 
 
 noncomputable def toeU (m : ℤ) (t : ℝ) :=
-  (Polynomial.Chebyshev.U ℝ m).eval t
+  (𝒹                      ℝ m).eval t
 
 lemma toeU_add_two (m : ℤ) (t : ℝ) :
     toeU (m + 2) t = 2 * t * toeU (m + 1) t - toeU m t := by
-  simp only [toeU, Polynomial.Chebyshev.U_add_two, Polynomial.eval_sub, Polynomial.eval_mul,
-    Polynomial.eval_ofNat, Polynomial.eval_X]
+  simp only [toeU, 𝔍                             , 𝓔                  , 𝓯                  ,
+    𝔜                    , 𝓗                ]
 
 lemma toeU_neg_one (t : ℝ) : toeU (-1) t = 0 := by simp [toeU]
 lemma toeU_zero (t : ℝ) : toeU 0 t = 1 := by simp [toeU]
@@ -1229,31 +1237,31 @@ end OMA.X_mo_511211
 
 namespace OMA.X_mo_511211
 
-noncomputable def chordCap (a : ℝ) : ℝ := (1 + a) / (2 * Real.sqrt a)
+noncomputable def chordCap (a : ℝ) : ℝ := (1 + a) / (2 * 𝒞         a)
 noncomputable def chordScale (a : ℝ) : ℝ := 4 * a / (1 + a)
 
 noncomputable def chordLeft (a x s : ℝ) : ℝ :=
-  (Real.sqrt ((1 + a + x) ^ 2 - s ^ 2) -
-    Real.sqrt ((1 + a - x) ^ 2 - s ^ 2)) / (4 * Real.sqrt a)
+  (𝒞         ((1 + a + x) ^ 2 - s ^ 2) -
+    𝒞         ((1 + a - x) ^ 2 - s ^ 2)) / (4 * 𝒞         a)
 
 noncomputable def chordRight (a x s : ℝ) : ℝ :=
-  (Real.sqrt ((1 + a + x) ^ 2 - s ^ 2) +
-    Real.sqrt ((1 + a - x) ^ 2 - s ^ 2)) / (4 * Real.sqrt a)
+  (𝒞         ((1 + a + x) ^ 2 - s ^ 2) +
+    𝒞         ((1 + a - x) ^ 2 - s ^ 2)) / (4 * 𝒞         a)
 
 lemma chordCap_gt_one {a : ℝ} (ha : 0 < a) (ha1 : a < 1) :
     1 < chordCap a := by
-  have hr := Real.sqrt_pos.2 ha
-  have hr1 : Real.sqrt a < 1 := by simpa using Real.sqrt_lt_sqrt ha.le ha1
-  have hn := mul_pos (show 0 < 1 - Real.sqrt a by linarith) (show 0 < 1 - Real.sqrt a by linarith)
+  have hr := 𝒷.2             ha
+  have hr1 : 𝒞         a < 1 := by simpa using 𝓊                 ha.le ha1
+  have hn := mul_pos (show 0 < 1 - 𝒞         a by linarith) (show 0 < 1 - 𝒞         a by linarith)
   unfold chordCap
   rw [lt_div_iff₀ (by positivity), one_mul]
-  nlinarith [Real.sq_sqrt ha.le]
+  nlinarith [𝒯            ha.le]
 
 lemma sqrt_chord_radical_le (u s : ℝ) (hu : 0 ≤ u) :
-    Real.sqrt (u ^ 2 - s ^ 2) ≤ u := by
+    𝒞         (u ^ 2 - s ^ 2) ≤ u := by
   calc
-    Real.sqrt (u ^ 2 - s ^ 2) ≤ Real.sqrt (u ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
-    _ = u := Real.sqrt_sq hu
+    𝒞         (u ^ 2 - s ^ 2) ≤ 𝒞         (u ^ 2) := 𝓋                 (by nlinarith)
+    _ = u := 𝒽            hu
 
 lemma chordCoordinates {a x s : ℝ} (ha : 0 < a) (hx : 0 ≤ x) (hs : 0 ≤ s)
     (hbound : s < 1 + a - x) :
@@ -1262,8 +1270,8 @@ lemma chordCoordinates {a x s : ℝ} (ha : 0 < a) (hx : 0 ≤ x) (hs : 0 ≤ s)
     0 ≤ y ∧ y < z ∧ z ≤ chordCap a ∧ (0 < s → z < chordCap a) ∧
       x = chordScale a * y * z ∧
       s ^ 2 = chordScale a ^ 2 * ((chordCap a) ^ 2 - y ^ 2) * ((chordCap a) ^ 2 - z ^ 2) := by
-  let u := Real.sqrt ((1 + a + x) ^ 2 - s ^ 2)
-  let v := Real.sqrt ((1 + a - x) ^ 2 - s ^ 2)
+  let u := 𝒞         ((1 + a + x) ^ 2 - s ^ 2)
+  let v := 𝒞         ((1 + a - x) ^ 2 - s ^ 2)
   have hp₀ : 0 < 1 + a - x := hs.trans_lt hbound
   have hp₁ : 0 < 1 + a + x := by linarith
   have hvpos : 0 < (1 + a - x) ^ 2 - s ^ 2 := by
@@ -1271,17 +1279,17 @@ lemma chordCoordinates {a x s : ℝ} (ha : 0 < a) (hx : 0 ≤ x) (hs : 0 ≤ s)
   have hupos : 0 < (1 + a + x) ^ 2 - s ^ 2 := by
     have hnd : (1 + a - x) ^ 2 ≤ (1 + a + x) ^ 2 := by nlinarith
     linarith
-  have hv : 0 < v := Real.sqrt_pos.2 hvpos
-  have huv : v ≤ u := Real.sqrt_le_sqrt (by nlinarith)
-  have hu2 : u ^ 2 = (1 + a + x) ^ 2 - s ^ 2 := Real.sq_sqrt hupos.le
-  have hv2 : v ^ 2 = (1 + a - x) ^ 2 - s ^ 2 := Real.sq_sqrt hvpos.le
-  have hr : 0 < Real.sqrt a := Real.sqrt_pos.2 ha
-  have hr2 := Real.sq_sqrt ha.le
-  change 0 ≤ (u - v) / (4 * Real.sqrt a) ∧
-    (u - v) / (4 * Real.sqrt a) < (u + v) / (4 * Real.sqrt a) ∧
-    (u + v) / (4 * Real.sqrt a) ≤ chordCap a ∧
-    (0 < s → (u + v) / (4 * Real.sqrt a) < chordCap a) ∧ _ ∧ _
-  have hzcap : chordCap a = (2 * (1 + a)) / (4 * Real.sqrt a) := by
+  have hv : 0 < v := 𝒷.2             hvpos
+  have huv : v ≤ u := 𝓋                 (by nlinarith)
+  have hu2 : u ^ 2 = (1 + a + x) ^ 2 - s ^ 2 := 𝒯            hupos.le
+  have hv2 : v ^ 2 = (1 + a - x) ^ 2 - s ^ 2 := 𝒯            hvpos.le
+  have hr : 0 < 𝒞         a := 𝒷.2             ha
+  have hr2 := 𝒯            ha.le
+  change 0 ≤ (u - v) / (4 * 𝒞         a) ∧
+    (u - v) / (4 * 𝒞         a) < (u + v) / (4 * 𝒞         a) ∧
+    (u + v) / (4 * 𝒞         a) ≤ chordCap a ∧
+    (0 < s → (u + v) / (4 * 𝒞         a) < chordCap a) ∧ _ ∧ _
+  have hzcap : chordCap a = (2 * (1 + a)) / (4 * 𝒞         a) := by
     unfold chordCap
     field_simp
     ring
@@ -1296,18 +1304,18 @@ lemma chordCoordinates {a x s : ℝ} (ha : 0 < a) (hx : 0 ≤ x) (hs : 0 ≤ s)
     apply div_lt_div_of_pos_right _ (by positivity)
     have hu : u < 1 + a + x := by
       dsimp only [u]
-      apply (Real.sqrt_lt' hp₁).mpr
+      apply (𝕬             hp₁).mpr
       nlinarith [sq_pos_of_pos ht]
     have hv' := sqrt_chord_radical_le (1 + a - x) s hp₀.le
     linarith
-  · change x = chordScale a * ((u - v) / (4 * Real.sqrt a)) * ((u + v) / (4 * Real.sqrt a))
+  · change x = chordScale a * ((u - v) / (4 * 𝒞         a)) * ((u + v) / (4 * 𝒞         a))
     unfold chordScale
     field_simp
     rw [hr2]
     nlinarith only [congrArg (4 * a * ·) hu2, congrArg (4 * a * ·) hv2]
   · change s ^ 2 = chordScale a ^ 2 *
-      (chordCap a ^ 2 - ((u - v) / (4 * Real.sqrt a)) ^ 2) *
-      (chordCap a ^ 2 - ((u + v) / (4 * Real.sqrt a)) ^ 2)
+      (chordCap a ^ 2 - ((u - v) / (4 * 𝒞         a)) ^ 2) *
+      (chordCap a ^ 2 - ((u + v) / (4 * 𝒞         a)) ^ 2)
     have h0 : (u - v) * (u + v) = 4 * (1 + a) * x := by
       nlinarith only [hu2, hv2]
     have h1 : (u - v) ^ 2 + (u + v) ^ 2 = 4 * ((1 + a) ^ 2 + x ^ 2 - s ^ 2) := by
@@ -1324,16 +1332,16 @@ lemma chordCoordinates {a x s : ℝ} (ha : 0 < a) (hx : 0 ≤ x) (hs : 0 ≤ s)
     unfold chordScale
     rw [div_pow]
     field_simp
-    rw [show Real.sqrt a ^ 4 = a ^ 2 by rw [show (4 : ℕ) = 2 * 2 by decide, pow_mul, hr2]]
+    rw [show 𝒞         a ^ 4 = a ^ 2 by rw [show (4 : ℕ) = 2 * 2 by decide, pow_mul, hr2]]
     linear_combination -a ^ 2 * hnum
 
 lemma chordCoordinates_zero {a x : ℝ} (ha : 0 < a) (hx : 0 ≤ x) (hx' : x ≤ 1 + a) :
-    chordLeft a x 0 = x / (2 * Real.sqrt a) ∧ chordRight a x 0 = chordCap a := by
-  have hr : 0 < Real.sqrt a := Real.sqrt_pos.2 ha
+    chordLeft a x 0 = x / (2 * 𝒞         a) ∧ chordRight a x 0 = chordCap a := by
+  have hr : 0 < 𝒞         a := 𝒷.2             ha
   have hup : 0 ≤ 1 + a + x := by linarith
   have hlo : 0 ≤ 1 + a - x := by linarith
   unfold chordLeft chordRight chordCap
-  simp only [zero_pow (by decide : 2 ≠ 0), sub_zero, Real.sqrt_sq hup, Real.sqrt_sq hlo]
+  simp only [zero_pow (by decide : 2 ≠ 0), sub_zero, 𝒽            hup, 𝒽            hlo]
   constructor <;> field_simp <;> ring
 
 lemma chordLeft_continuous (a : ℝ) : Continuous fun p : ℝ × ℝ => chordLeft a p.1 p.2 := by
@@ -1355,7 +1363,7 @@ def outerFun (n : ℕ) : Fin 2 ⊕ Fin n → Fin (n + 2)
   | Sum.inl i => ⟨if i = 0 then 0 else n + 1, by split <;> omega⟩
   | Sum.inr i => ⟨i.val + 1, by have := i.isLt; omega⟩
 
-lemma outerFun_bijective (n : ℕ) : Function.Bijective (outerFun n) := by
+lemma outerFun_bijective (n : ℕ) : 𝔥                  (outerFun n) := by
   constructor
   · rintro (i | i) (j | j) h
     · fin_cases i <;> fin_cases j <;> simp [outerFun, Fin.ext_iff] at h ⊢ <;> omega
@@ -1393,17 +1401,17 @@ lemma spectralPencil_apply {n : ℕ} (a x s : ℝ) (i j : Fin n) :
       (if i = j then s else 0) := by
   have hi := i.isLt
   have hj := j.isLt
-  simp only [spectralPencil, signedMatrix, mul_reversal_apply, shifted_apply, Matrix.sub_apply,
-    Matrix.smul_apply, Matrix.one_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, Fin.ext_iff,
+  simp only [spectralPencil, signedMatrix, mul_reversal_apply, shifted_apply, 𝓨               ,
+    𝔀                , 𝔃               , smul_eq_mul, mul_ite, mul_one, mul_zero, Fin.ext_iff,
     Fin.val_rev]
   simp only [show i.val = n - (j.val + 1) ↔ i.val + j.val + 1 = n by omega,
     show n - (j.val + 1) = i.val + 1 ↔ i.val + j.val + 2 = n by omega,
     show i.val = n - (j.val + 1) + 1 ↔ i.val + j.val = n by omega]
 
 lemma spectralPencil_isSymm (n : ℕ) (a x s : ℝ) : (spectralPencil n a x s).IsSymm := by
-  apply Matrix.ext
+  apply 𝓑         
   intro i j
-  rw [Matrix.transpose_apply, spectralPencil_apply, spectralPencil_apply, add_comm j.val i.val]
+  rw [𝔰                     , spectralPencil_apply, spectralPencil_apply, add_comm j.val i.val]
   by_cases h : i = j
   · subst j
     rfl
@@ -1419,7 +1427,7 @@ lemma pairMatrix_isSymm (n : ℕ) (a x s : ℝ) : (pairMatrix n a x s).IsSymm :=
 lemma pairMatrix_det (n : ℕ) (a x s : ℝ) :
     (pairMatrix n a x s).det = signedDet (n + 2) a x s * (reversal (n + 2)).det := by
   unfold pairMatrix
-  rw [Matrix.det_submatrix_equiv_self, signedDet_mul_reversal_det]
+  rw [𝒵                              , signedDet_mul_reversal_det]
   rfl
 
 lemma outerPairs_zero_val (n : ℕ) : (outerPairs n (Sum.inl 0)).val = 0 := rfl
@@ -1435,7 +1443,7 @@ lemma pairMatrix_ij (n : ℕ) (a x s : ℝ) (i j : Fin 2 ⊕ Fin n) :
       (if (outerPairs n i).val + (outerPairs n j).val + 2 = n + 2 then 1
         else if (outerPairs n i).val + (outerPairs n j).val = n + 2 then a else 0) -
       (if (outerPairs n i).val = (outerPairs n j).val then s else 0) := by
-  simp only [pairMatrix, Matrix.submatrix_apply, spectralPencil_apply, Fin.ext_iff]
+  simp only [pairMatrix, 𝓉                     , spectralPencil_apply, Fin.ext_iff]
 
 lemma pairMatrix_expand (n : ℕ) (a x s : ℝ) :
     let e := Equiv.sumCongr (Equiv.refl (Fin 2)) (outerPairs n)
@@ -1461,7 +1469,7 @@ lemma pairMatrix_expand (n : ℕ) (a x s : ℝ) :
       · rw [outerPairs_one_val]
         simp only [Sum.elim_inr]
         split_ifs <;> first | contradiction | omega | rfl | ring
-  apply Matrix.ext
+  apply 𝓑         
   rintro (i | i) (j | j)
   · change pairMatrix (n + 2) a x s (Sum.inl i) (Sum.inl j) = interiorPair x s i j
     have hi : i = 0 ∨ i = 1 := by omega
@@ -1506,7 +1514,7 @@ lemma minors_reindex_inner {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableE
   have ht :
       (K.submatrix (Equiv.sumCongr (Equiv.refl _) e) (Equiv.sumCongr (Equiv.refl _) e)).submatrix
         Sum.inr Sum.inr = (K.submatrix Sum.inr Sum.inr).submatrix e e := rfl
-  apply FoldData.ext' <;> simp only [FoldData.minors, hm, ht, Matrix.det_submatrix_equiv_self]
+  apply FoldData.ext' <;> simp only [FoldData.minors, hm, ht, 𝒵                              ]
 
 lemma fold_step_symmetric {ι : Type*} [Fintype ι] [DecidableEq ι]
     (K : Matrix (Fin 2 ⊕ ι) (Fin 2 ⊕ ι) ℝ) (hK : K.IsSymm) (a x s : ℝ) :
@@ -1521,8 +1529,8 @@ lemma fold_step_symmetric {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hD : D.IsSymm := by
     ext i j
     exact congrFun (congrFun hK (Sum.inr i)) (Sum.inr j)
-  have hk : Matrix.fromBlocks H B B.transpose D = K := by
-    apply Matrix.ext
+  have hk : 𝒪                 H B B.transpose D = K := by
+    apply 𝓑         
     rintro (i | i) (j | j) <;> try rfl
     exact congrFun (congrFun hK (Sum.inr i)) (Sum.inl j)
   simpa only [hk] using fold_step H hH B D hD a x s
@@ -1612,23 +1620,23 @@ open Matrix
 
 lemma small_reindex_det {m n : ℕ} (K : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ) :
     K.det = (K.submatrix finSumFinEquiv.symm finSumFinEquiv.symm).det := by
-  rw [Matrix.det_submatrix_equiv_self]
+  rw [𝒵                              ]
 
 lemma det_sum_one_one (K : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ) :
     K.det = K (Sum.inl 0) (Sum.inl 0) * K (Sum.inr 0) (Sum.inr 0) -
       K (Sum.inl 0) (Sum.inr 0) * K (Sum.inr 0) (Sum.inl 0) := by
-  rw [small_reindex_det, Matrix.det_fin_two]
+  rw [small_reindex_det, 𝓢                 ]
   rfl
 
 lemma det_sum_two_zero (K : Matrix (Fin 2 ⊕ Fin 0) (Fin 2 ⊕ Fin 0) ℝ) :
     K.det = K (Sum.inl 0) (Sum.inl 0) * K (Sum.inl 1) (Sum.inl 1) -
       K (Sum.inl 0) (Sum.inl 1) * K (Sum.inl 1) (Sum.inl 0) := by
-  rw [small_reindex_det, Matrix.det_fin_two]
+  rw [small_reindex_det, 𝓢                 ]
   rfl
 
 lemma det_sum_one_zero (K : Matrix (Fin 1 ⊕ Fin 0) (Fin 1 ⊕ Fin 0) ℝ) :
     K.det = K (Sum.inl 0) (Sum.inl 0) := by
-  rw [small_reindex_det, Matrix.det_fin_one]
+  rw [small_reindex_det, 𝓣                 ]
   rfl
 
 lemma det_sum_two_one (K : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ) :
@@ -1641,11 +1649,11 @@ lemma det_sum_two_one (K : Matrix (Fin 2 ⊕ Fin 1) (Fin 2 ⊕ Fin 1) ℝ) :
       K (Sum.inl 0) (Sum.inr 0) *
         (K (Sum.inl 1) (Sum.inl 0) * K (Sum.inr 0) (Sum.inl 1) -
           K (Sum.inl 1) (Sum.inl 1) * K (Sum.inr 0) (Sum.inl 0)) := by
-  rw [small_reindex_det, Matrix.det_fin_three]
+  rw [small_reindex_det, 𝓖                   ]
   have h₀ : (finSumFinEquiv (m := 2) (n := 1)).symm 0 = Sum.inl 0 := rfl
   have h₁ : (finSumFinEquiv (m := 2) (n := 1)).symm 1 = Sum.inl 1 := rfl
   have h₂ : (finSumFinEquiv (m := 2) (n := 1)).symm 2 = Sum.inr 0 := rfl
-  simp only [Matrix.submatrix_apply, h₀, h₁, h₂]
+  simp only [𝓉                     , h₀, h₁, h₂]
   ring
 
 lemma pairMatrix_base_even (a x s : ℝ) (ha : a ≠ 0) :
@@ -1674,7 +1682,7 @@ lemma pairMatrix_base_even (a x s : ℝ) (ha : a ≠ 0) :
     change pairMatrix 0 a x s (Sum.inl 1) (Sum.inl 0) = _
     rw [h]
     simp <;> ring
-  · rw [Matrix.det_isEmpty]
+  · rw [𝕒                 ]
     ring
 
 lemma pairMatrix_base_odd (a x s : ℝ) :
@@ -1705,10 +1713,10 @@ lemma pairMatrix_base_odd (a x s : ℝ) :
   all_goals
     first
     | rw [det_sum_one_one]
-      simp only [minorPair, Matrix.submatrix_apply, Sum.map_inl, Sum.map_inr, id_eq, h]
+      simp only [minorPair, 𝓉                     , Sum.map_inl, Sum.map_inr, id_eq, h]
       norm_num [he₀, he₁, he₂, K00, K01, K02, K10, K11, K12, K20, K21, K22] <;> ring
-    | rw [Matrix.det_fin_one]
-      simp only [Matrix.submatrix_apply, h]
+    | rw [𝓣                 ]
+      simp only [𝓉                     , h]
       norm_num [he₀, he₁, he₂, K00, K01, K02, K10, K11, K12, K20, K21, K22] <;> ring
 
 lemma fold_transfer_scale (a x s t : ℝ) (v : FoldData) :
@@ -1749,24 +1757,24 @@ end OMA.X_mo_511211
 
 namespace OMA.X_mo_511211
 
-noncomputable def chordWeight (a t : ℝ) : ℝ := Real.sqrt ((chordCap a) ^ 2 - t ^ 2)
+noncomputable def chordWeight (a t : ℝ) : ℝ := 𝒞         ((chordCap a) ^ 2 - t ^ 2)
 
 lemma chordWeight_sq {a t : ℝ} (ht : 0 ≤ t) (hC : t ≤ chordCap a) :
     (chordWeight a t) ^ 2 = (chordCap a) ^ 2 - t ^ 2 := by
   unfold chordWeight
-  exact Real.sq_sqrt (sub_nonneg.mpr (pow_le_pow_left₀ ht hC 2))
+  exact 𝒯            (sub_nonneg.mpr (pow_le_pow_left₀ ht hC 2))
 
 lemma chordWeight_pos {a t : ℝ} (ht : 0 ≤ t) (hC : t < chordCap a) :
     0 < chordWeight a t := by
-  apply Real.sqrt_pos.mpr
+  apply 𝒷.mpr            
   exact sub_pos.mpr (pow_lt_pow_left₀ hC ht (by decide))
 
 lemma scale_identities {a : ℝ} (ha : 0 < a) :
     0 < chordScale a ∧ (1 + a) * chordScale a = 4 * a ∧
       4 * a * (chordCap a) ^ 2 = (1 + a) ^ 2 ∧
       (chordScale a) ^ 2 * (chordCap a) ^ 2 = 4 * a := by
-  have hr := Real.sqrt_pos.2 ha
-  have hs := Real.sq_sqrt ha.le
+  have hr := 𝒷.2             ha
+  have hs := 𝒯            ha.le
   constructor
   · unfold chordScale
     positivity
@@ -1805,7 +1813,7 @@ lemma foldConstants_chord {a x s y z : ℝ} (ha : 0 < a)
 lemma chord_weight_strict {a y z : ℝ} (hy : 0 ≤ y) (hyz : y < z) (hz : z < chordCap a) :
     0 < chordWeight a z ∧ chordWeight a z < chordWeight a y := by
   have hz0 := hy.trans hyz.le
-  refine ⟨chordWeight_pos hz0 hz, Real.sqrt_lt_sqrt ?_ ?_⟩
+  refine ⟨chordWeight_pos hz0 hz, 𝓊                 ?_ ?_⟩
   · exact sub_nonneg.mpr (pow_le_pow_left₀ hz0 hz.le 2)
   · exact sub_lt_sub_left (pow_lt_pow_left₀ hyz hy (by decide : 2 ≠ 0)) _
 
@@ -2006,9 +2014,9 @@ lemma chordProfile_continuous (n : ℕ) (a : ℝ) : Continuous (chordProfile n a
   fun_prop
 
 lemma chordScale_mul_cap {a : ℝ} (ha : 0 < a) :
-    chordScale a * chordCap a = 2 * Real.sqrt a := by
-  have hr := Real.sqrt_pos.2 ha
-  have hs := Real.sq_sqrt ha.le
+    chordScale a * chordCap a = 2 * 𝒞         a := by
+  have hr := 𝒷.2             ha
+  have hs := 𝒯            ha.le
   unfold chordScale chordCap
   field_simp
   linear_combination -4*hs
@@ -2039,7 +2047,7 @@ lemma sMin_chord {n : ℕ} (hn : 2 ≤ n) {a x : ℝ} (ha : 0 < a)
     have hz₀ := hy.trans hyz.le
     rw [← chordWeight_sq hy (hyz.le.trans hz), ← chordWeight_sq hz₀ hz, ← mul_pow, ← mul_pow] at hs
     exact (pow_left_inj₀ hsp.le
-      (mul_nonneg (mul_nonneg hL.le (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))
+      (mul_nonneg (mul_nonneg hL.le (𝒳                _)) (𝒳                _))
       (by decide : 2 ≠ 0)).mp hs
   have hyp (h : n % 2 = 1) : 0 < y := by
     by_contra! hny
@@ -2078,7 +2086,7 @@ namespace OMA.X_mo_511211
 open Set Polynomial Polynomial.Chebyshev
 
 noncomputable def chordNode (n k : ℕ) : ℝ :=
-  Real.cos ((k : ℝ) * Real.pi / (n+1))
+  𝒦        ((k : ℝ) * Real.pi / (n+1))
 
 lemma chordNode_lt_of_lt {n j k : ℕ} (hj : j < k) (hk : k ≤ n+1) :
     chordNode n k < chordNode n j := by
@@ -2086,31 +2094,31 @@ lemma chordNode_lt_of_lt {n j k : ℕ} (hj : j < k) (hk : k ≤ n+1) :
     have hl' : (l:ℝ) ≤ n+1 := by exact_mod_cast hl
     refine ⟨by positivity, (div_le_iff₀ (by positivity)).mpr ?_⟩
     calc
-      _ ≤ (n+1) * Real.pi := mul_le_mul_of_nonneg_right hl' Real.pi_pos.le
+      _ ≤ (n+1) * Real.pi := mul_le_mul_of_nonneg_right hl' 𝒜.le          
       _ = _ := mul_comm _ _
-  apply Real.strictAntiOn_cos (bound j (hj.le.trans hk)) (bound k hk)
-  exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_right (by exact_mod_cast hj) Real.pi_pos) (by positivity)
+  apply 𝒥                     (bound j (hj.le.trans hk)) (bound k hk)
+  exact div_lt_div_of_pos_right (mul_lt_mul_of_pos_right (by exact_mod_cast hj) 𝒜          ) (by positivity)
 
 lemma chordNode_one_nonneg {n : ℕ} (hn : 1 ≤ n) : 0 ≤ chordNode n 1 := by
-  apply Real.cos_nonneg_of_mem_Icc
-  simp only [Nat.cast_one, one_mul, chordNode, Set.mem_Icc]
-  refine ⟨by linarith [show 0 ≤ Real.pi / (n+1) by positivity, Real.pi_pos], ?_⟩
-  apply (div_le_div_iff_of_pos_left Real.pi_pos (by positivity) (by norm_num)).2
+  apply 𝒿                         
+  simp only [𝒾           , one_mul, chordNode, Set.mem_Icc]
+  refine ⟨by linarith [show 0 ≤ Real.pi / (n+1) by positivity, 𝒜          ], ?_⟩
+  apply (div_le_div_iff_of_pos_left 𝒜           (by positivity) (by norm_num)).2
   exact_mod_cast (show 2 ≤ n+1 by omega)
 
 noncomputable def chordRoots (n : ℕ) : Finset ℝ :=
-  (Finset.range n).image (fun k : ℕ => Real.cos ((k+1)*Real.pi/(n+1)))
+  (𝓱            n).image (fun k : ℕ => 𝒦        ((k+1)*Real.pi/(n+1)))
 
 lemma chordRoots_le (n : ℕ) (r : ℝ) (hr : r ∈ chordRoots n) : r ≤ chordNode n 1 := by
-  obtain ⟨k,hk,rfl⟩ := Finset.mem_image.mp hr
-  have h : Real.cos ((k+1)*Real.pi/(n+1)) = chordNode n (k+1) := by
+  obtain ⟨k,hk,rfl⟩ := 𝔇.mp                hr
+  have h : 𝒦        ((k+1)*Real.pi/(n+1)) = chordNode n (k+1) := by
     unfold chordNode
     push_cast
     rfl
   rw [h]
   rcases Nat.eq_zero_or_pos k with rfl | hk₀
   · exact le_rfl
-  · have hk' := Finset.mem_range.mp hk
+  · have hk' := 𝔅.mp                hk
     exact (chordNode_lt_of_lt (by omega : 1 < k+1) (by omega : k+1 ≤ n+1)).le
 
 lemma toeU_factor (n : ℕ) (t : ℝ) :
@@ -2119,11 +2127,11 @@ lemma toeU_factor (n : ℕ) (t : ℝ) :
     rw [roots_U_real, natDegree_U_natCast]
     change ((chordRoots n).card : ℕ) = n
     unfold chordRoots
-    rw [Finset.card_image_of_injOn, Finset.card_range]
-    exact (Finset.range n).nodup_map_iff_injOn.mp (roots_U_real_nodup n)
+    rw [𝓬                         , 𝔂                ]
+    exact (𝓱            n).nodup_map_iff_injOn.mp (roots_U_real_nodup n)
   have h := congrArg (fun p : ℝ[X] => p.eval t) (C_leadingCoeff_mul_prod_multiset_X_sub_C hr)
   simpa only [toeU, eval_mul, eval_C, leadingCoeff_U_natCast, eval_multiset_prod, Multiset.map_map,
-    Function.comp_def, eval_sub, eval_X, roots_U_real, chordRoots, Finset.prod_eq_multiset_prod] using h.symm
+    𝓥                , eval_sub, eval_X, roots_U_real, chordRoots, 𝕢                           ] using h.symm
 
 lemma chordProfile_cap (n : ℕ) (a : ℝ) : chordProfile n a (chordCap a) = 0 := by
   simp [chordProfile, chordWeight]
@@ -2131,11 +2139,11 @@ lemma chordProfile_cap (n : ℕ) (a : ℝ) : chordProfile n a (chordCap a) = 0 :
 lemma chordProfile_node {n k : ℕ} {a : ℝ} (hk : 1 ≤ k) (hkn : k ≤ n) :
     chordProfile n a (chordNode n k) = 0 := by
   have hr : chordNode n k ∈ chordRoots n := by
-    apply Finset.mem_image.mpr
-    refine ⟨k-1, Finset.mem_range.mpr (by omega), ?_⟩
+    apply 𝔇.mpr               
+    refine ⟨k-1, 𝔅.mpr                (by omega), ?_⟩
     push_cast [show 1 ≤ k by omega]
     simp [chordNode]
-  simp [chordProfile, toeU_factor, Finset.prod_eq_zero hr (sub_self _)]
+  simp [chordProfile, toeU_factor, 𝕡                   hr (sub_self _)]
 
 lemma chordProfile_outer_pos {n : ℕ} (hn : 1 ≤ n) {a t : ℝ}
     (ht : t ∈ Ioo (chordNode n 1) (chordCap a)) :
@@ -2144,29 +2152,29 @@ lemma chordProfile_outer_pos {n : ℕ} (hn : 1 ≤ n) {a t : ℝ}
   rw [chordProfile, toeU_factor]
   apply mul_pos (chordWeight_pos ht₀ ht.2)
   apply abs_pos.mpr
-  exact mul_ne_zero (by positivity) (Finset.prod_ne_zero_iff.mpr
+  exact mul_ne_zero (by positivity) (𝕞.mpr                      
     fun r hr => sub_ne_zero.mpr (lt_of_le_of_lt (chordRoots_le n r hr) ht.1).ne')
 
 lemma log_chordProfile_outer {n : ℕ} (hn : 1 ≤ n) {a t : ℝ} (ht : t ∈ Ioo (chordNode n 1) (chordCap a)) :
-    Real.log (chordProfile n a t) =
-      (Real.log (chordCap a-t) + Real.log (chordCap a+t))/2 +
-      Real.log (2^n) + ∑ r ∈ chordRoots n, Real.log (t-r) := by
+    𝒰        (chordProfile n a t) =
+      (𝒰        (chordCap a-t) + 𝒰        (chordCap a+t))/2 +
+      𝒰        (2^n) + ∑ r ∈ chordRoots n, 𝒰        (t-r) := by
   have ht₀ := (chordNode_one_nonneg hn).trans ht.1.le
   have h₀ : 0 < chordCap a-t := sub_pos.mpr ht.2
   have h₁ : 0 < chordCap a+t := by linarith [ht.2]
   have hr (r : ℝ) (h : r ∈ chordRoots n) : 0 < t-r := sub_pos.mpr
     ((chordRoots_le n r h).trans_lt ht.1)
-  have hp : 0 < ∏ r ∈ chordRoots n, (t-r) := Finset.prod_pos hr
+  have hp : 0 < ∏ r ∈ chordRoots n, (t-r) := 𝓪               hr
   rw [chordProfile, toeU_factor, abs_of_pos (mul_pos (by positivity) hp),
-    Real.log_mul (chordWeight_pos ht₀ ht.2).ne' (mul_pos (by positivity) hp).ne',
-    Real.log_mul (by positivity) hp.ne', Real.log_prod (fun r h => (hr r h).ne')]
+    𝓓            (chordWeight_pos ht₀ ht.2).ne' (mul_pos (by positivity) hp).ne',
+    𝓓            (by positivity) hp.ne', 𝔑             (fun r h => (hr r h).ne')]
   unfold chordWeight
   rw [show chordCap a ^ 2-t^2 = (chordCap a-t)*(chordCap a+t) by ring,
-    Real.log_sqrt (mul_pos h₀ h₁).le, Real.log_mul h₀.ne' h₁.ne']
+    𝕸             (mul_pos h₀ h₁).le, 𝓓            h₀.ne' h₁.ne']
   ring
 
 lemma chordProfile_outer_log_strict {n : ℕ} (hn : 1 ≤ n) (a : ℝ) :
-    StrictConcaveOn ℝ (Ioo (chordNode n 1) (chordCap a)) (fun t => Real.log (chordProfile n a t)) := by
+    StrictConcaveOn ℝ (Ioo (chordNode n 1) (chordCap a)) (fun t => 𝒰        (chordProfile n a t)) := by
   let I := Ioo (chordNode n 1) (chordCap a)
   have hI : Convex ℝ I := convex_Ioo _ _
   refine ⟨hI, ?_⟩
@@ -2175,7 +2183,7 @@ lemma chordProfile_outer_log_strict {n : ℕ} (hn : 1 ≤ n) (a : ℝ) :
   simp only [smul_eq_mul] at hmid ⊢
   rw [log_chordProfile_outer hn hmid, log_chordProfile_outer hn hx, log_chordProfile_outer hn hy]
   have hlog (w q : ℝ) (hw : 0 < w) (hq : 0 < q) (hwq : w ≠ q) :
-      b * Real.log w + c * Real.log q < Real.log (b*w+c*q) :=
+      b * 𝒰        w + c * 𝒰        q < 𝒰        (b*w+c*q) :=
     strictConcaveOn_log_Ioi.2 hw hq hwq hb hc hbc
   have h₀ := hlog (chordCap a-x) (chordCap a-y) (sub_pos.mpr hx.2) (sub_pos.mpr hy.2)
     (by intro h; apply hxy; linarith)
@@ -2187,17 +2195,17 @@ lemma chordProfile_outer_log_strict {n : ℕ} (hn : 1 ≤ n) (a : ℝ) :
     (by intro h; apply hxy; linarith)
   rw [show b*(chordCap a+x)+c*(chordCap a+y) = chordCap a+(b*x+c*y) by
     linear_combination chordCap a * hbc] at h₁
-  have hsum : ∑ r ∈ chordRoots n, (b*Real.log (x-r)+c*Real.log (y-r)) ≤
-      ∑ r ∈ chordRoots n, Real.log (b*x+c*y-r) := by
-    apply Finset.sum_le_sum
+  have hsum : ∑ r ∈ chordRoots n, (b*𝒰        (x-r)+c*𝒰        (y-r)) ≤
+      ∑ r ∈ chordRoots n, 𝒰        (b*x+c*y-r) := by
+    apply 𝓈                
     intro r hr
     have hp := chordRoots_le n r hr
     have h := hlog (x-r) (y-r) (sub_pos.mpr (hp.trans_lt hx.1)) (sub_pos.mpr (hp.trans_lt hy.1))
       (by intro h; apply hxy; linarith)
     rw [show b*(x-r)+c*(y-r) = b*x+c*y-r by linear_combination -r*hbc] at h
     exact h.le
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
-  linarith only [h₀, h₁, hsum, congrArg (· * Real.log (2^n)) hbc]
+  simp only [𝓳                     , ← 𝓆             ] at hsum
+  linarith only [h₀, h₁, hsum, congrArg (· * 𝒰        (2^n)) hbc]
 
 lemma outerProfile_peak {n : ℕ} (hn : 1 ≤ n) {a : ℝ} (ha : 0 < a) (ha₁ : a < 1) :
     ∃ peak ∈ Ioo (chordNode n 1) (chordCap a),
@@ -2207,7 +2215,7 @@ lemma outerProfile_peak {n : ℕ} (hn : 1 ≤ n) {a : ℝ} (ha : 0 < a) (ha₁ :
   let lo := chordNode n 1
   let hi := chordCap a
   let W := chordProfile n a
-  have hlohi : lo < hi := (Real.cos_le_one _).trans_lt (chordCap_gt_one ha ha₁)
+  have hlohi : lo < hi := (𝒱               _).trans_lt (chordCap_gt_one ha ha₁)
   obtain ⟨p,hp,hm⟩ := isCompact_Icc.exists_isMaxOn (nonempty_Icc.mpr hlohi.le)
     (chordProfile_continuous n a).continuousOn
   have hmid : (lo+hi)/2 ∈ Ioo lo hi := ⟨by linarith, by linarith⟩
@@ -2226,9 +2234,9 @@ lemma outerProfile_peak {n : ℕ} (hn : 1 ≤ n) {a : ℝ} (ha : 0 < a) (ha₁ :
     rw [chordProfile_cap] at hp₀
     exact lt_irrefl _ hp₀
   have hc := chordProfile_outer_log_strict hn a
-  have hml : IsMaxOn (fun t => Real.log (W t)) (Ioo lo hi) p := by
+  have hml : IsMaxOn (fun t => 𝒰        (W t)) (Ioo lo hi) p := by
     intro t ht
-    exact Real.strictMonoOn_log.monotoneOn (chordProfile_outer_pos hn ht) hp₀ (hm ⟨ht.1.le,ht.2.le⟩)
+    exact 𝕨.monotoneOn                     (chordProfile_outer_pos hn ht) hp₀ (hm ⟨ht.1.le,ht.2.le⟩)
   refine ⟨p, ⟨hpl,hph⟩, hm, ?_, ?_⟩
   · intro x hx y hy hxy
     rcases hx.1.eq_or_lt with rfl | hx'
@@ -2236,40 +2244,40 @@ lemma outerProfile_peak {n : ℕ} (hn : 1 ≤ n) {a : ℝ} (ha : 0 < a) (ha₁ :
       exact chordProfile_outer_pos hn ⟨hxy,hy.2.trans_lt hph⟩
     have hy' : y ∈ Ioo lo hi := ⟨hx'.trans hxy, hy.2.trans_lt hph⟩
     have hxI : x ∈ Ioo lo hi := ⟨hx', hxy.trans hy'.2⟩
-    have hlt : Real.log (W x) < Real.log (W y) := by
+    have hlt : 𝒰        (W x) < 𝒰        (W y) := by
       rcases hy.2.eq_or_lt with rfl | hlt
       · apply lt_of_le_of_ne (hml hxI)
         intro he
-        have hm' : IsMaxOn (fun t => Real.log (W t)) (Ioo lo hi) x := by
+        have hm' : IsMaxOn (fun t => 𝒰        (W t)) (Ioo lo hi) x := by
           intro z hz
-          change Real.log (W z) ≤ Real.log (W x)
-          rw [show Real.log (W x) = Real.log (W y) from he]
+          change 𝒰        (W z) ≤ 𝒰        (W x)
+          rw [show 𝒰        (W x) = 𝒰        (W y) from he]
           exact hml hz
         exact hxy.ne (hc.eq_of_isMaxOn hml hm' ⟨hpl,hph⟩ hxI).symm
       · have h := hc.lt_on_openSegment hxI ⟨hpl,hph⟩ (hxy.trans hlt).ne
           (Ioo_subset_openSegment (𝕜 := ℝ) (show y ∈ Ioo x p from ⟨hxy,hlt⟩))
         rwa [min_eq_left (hml hxI)] at h
-    exact Real.log_lt_log_iff (chordProfile_outer_pos hn hxI) (chordProfile_outer_pos hn hy') |>.mp hlt
+    exact 𝓽                   (chordProfile_outer_pos hn hxI) (chordProfile_outer_pos hn hy') |>.mp hlt
   · intro x hx y hy hxy
     rcases hy.2.eq_or_lt with rfl | hy'
     · rw [chordProfile_cap]
       exact chordProfile_outer_pos hn ⟨hpl.trans_le hx.1,hxy⟩
     have hx' : x ∈ Ioo lo hi := ⟨hpl.trans_le hx.1,hxy.trans hy'⟩
     have hyI : y ∈ Ioo lo hi := ⟨hx'.1.trans hxy, hy'⟩
-    have hlt : Real.log (W y) < Real.log (W x) := by
+    have hlt : 𝒰        (W y) < 𝒰        (W x) := by
       rcases hx.1.eq_or_lt with rfl | hlt
       · apply lt_of_le_of_ne (hml hyI)
         intro he
-        have hm' : IsMaxOn (fun t => Real.log (W t)) (Ioo lo hi) y := by
+        have hm' : IsMaxOn (fun t => 𝒰        (W t)) (Ioo lo hi) y := by
           intro z hz
-          change Real.log (W z) ≤ Real.log (W y)
-          rw [show Real.log (W y) = Real.log (W p) from he]
+          change 𝒰        (W z) ≤ 𝒰        (W y)
+          rw [show 𝒰        (W y) = 𝒰        (W p) from he]
           exact hml hz
         exact hxy.ne (hc.eq_of_isMaxOn hml hm' ⟨hpl,hph⟩ hyI)
       · have h := hc.lt_on_openSegment ⟨hpl,hph⟩ hyI (hlt.trans hxy).ne
           (Ioo_subset_openSegment (𝕜 := ℝ) (show x ∈ Ioo p y from ⟨hlt,hxy⟩))
         rwa [min_eq_right (hml hyI)] at h
-    exact Real.log_lt_log_iff (chordProfile_outer_pos hn hyI) (chordProfile_outer_pos hn hx') |>.mp hlt
+    exact 𝓽                   (chordProfile_outer_pos hn hyI) (chordProfile_outer_pos hn hx') |>.mp hlt
 
 end OMA.X_mo_511211
 
@@ -2284,7 +2292,7 @@ lemma chordAngle_le_pi (n k : ℕ) (hk : k ≤ n+1) : chordAngle n k ≤ Real.pi
   unfold chordAngle
   have hk' : (k : ℝ) ≤ n+1 := by exact_mod_cast hk
   apply (div_le_iff₀ (by positivity)).mpr
-  nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hk')]
+  nlinarith [mul_nonneg 𝒜.le           (sub_nonneg.mpr hk')]
 
 lemma chordAngle_pos (n k : ℕ) (hk : 0 < k) : 0 < chordAngle n k := by
   unfold chordAngle
@@ -2297,58 +2305,58 @@ lemma chordAngle_monotone (n : ℕ) : Monotone (chordAngle n) := by
   gcongr
 
 noncomputable def chordAmplitude (a t : ℝ) : ℝ :=
-  Real.sqrt (1 + ((chordCap a)^2-1) / (Real.sin t)^2)
+  𝒞         (1 + ((chordCap a)^2-1) / (𝒢        t)^2)
 
 lemma chordAmplitude_pos {a t : ℝ} (hC : 1 < chordCap a) : 0 < chordAmplitude a t := by
   unfold chordAmplitude
-  apply Real.sqrt_pos.mpr
-  have h : 0 ≤ ((chordCap a)^2-1)/(Real.sin t)^2 :=
+  apply 𝒷.mpr            
+  have h : 0 ≤ ((chordCap a)^2-1)/(𝒢        t)^2 :=
     div_nonneg (by nlinarith [sq_nonneg (chordCap a-1)]) (sq_nonneg _)
   linarith
 
 lemma chordAmplitude_strictAnti {a : ℝ} (hC : 1 < chordCap a) :
     StrictAntiOn (chordAmplitude a) (Ioc 0 (Real.pi/2)) := by
   intro t ht u hu htu
-  have ht₀ : 0 < Real.sin t := Real.sin_pos_of_pos_of_lt_pi ht.1 (by linarith [ht.2,Real.pi_pos])
-  have htu' := Real.strictMonoOn_sin
-    ⟨by linarith [ht.1,Real.pi_pos], ht.2⟩ ⟨by linarith [hu.1,Real.pi_pos],hu.2⟩ htu
+  have ht₀ : 0 < 𝒢        t := 𝒩                            ht.1 (by linarith [ht.2,𝒜          ])
+  have htu' := 𝕧                    
+    ⟨by linarith [ht.1,𝒜          ], ht.2⟩ ⟨by linarith [hu.1,𝒜          ],hu.2⟩ htu
   have hcap : 0 < (chordCap a)^2-1 := by nlinarith [sq_nonneg (chordCap a-1)]
-  have hsq : 0 < (Real.sin t)^2 := sq_pos_of_pos ht₀
+  have hsq : 0 < (𝒢        t)^2 := sq_pos_of_pos ht₀
   unfold chordAmplitude
-  apply Real.sqrt_lt_sqrt
+  apply 𝓊                
   · exact add_nonneg zero_le_one (div_nonneg hcap.le (sq_nonneg _))
   · apply add_lt_add_right
     exact div_lt_div_of_pos_left hcap hsq (pow_lt_pow_left₀ htu' ht₀.le (by decide))
 
 lemma chordProfile_angle (n : ℕ) {a t : ℝ} (hC : 1 < chordCap a) (ht : 0 < t)
     (htπ : t < Real.pi) :
-    chordProfile n a (Real.cos t) = chordAmplitude a t * |Real.sin ((n+1)*t)| := by
-  have ht₀ := Real.sin_pos_of_pos_of_lt_pi ht htπ
-  have hsin := Polynomial.Chebyshev.U_real_cos (n := (n : ℤ)) (θ := t)
-  change toeU n (Real.cos t) * Real.sin t = _ at hsin
+    chordProfile n a (𝒦        t) = chordAmplitude a t * |𝒢        ((n+1)*t)| := by
+  have ht₀ := 𝒩                            ht htπ
+  have hsin := 𝒴                               (n := (n : ℤ)) (θ := t)
+  change toeU n (𝒦        t) * 𝒢        t = _ at hsin
   push_cast at hsin
-  have ha : chordWeight a (Real.cos t) = chordAmplitude a t * Real.sin t := by
-    have h₀ : 0 ≤ (chordCap a)^2-(Real.cos t)^2 := by
-      have hc := Real.sin_sq_add_cos_sq t
-      nlinarith [sq_nonneg (Real.sin t), sq_nonneg (chordCap a-1)]
+  have ha : chordWeight a (𝒦        t) = chordAmplitude a t * 𝒢        t := by
+    have h₀ : 0 ≤ (chordCap a)^2-(𝒦        t)^2 := by
+      have hc := 𝒶                      t
+      nlinarith [sq_nonneg (𝒢        t), sq_nonneg (chordCap a-1)]
     have h₁ : 0 ≤ (chordCap a)^2-1 := by nlinarith [sq_nonneg (chordCap a-1)]
     unfold chordWeight chordAmplitude
-    let S := Real.sin t
+    let S := 𝒢        t
     let H := (chordCap a)^2-1
-    change Real.sqrt ((chordCap a)^2-(Real.cos t)^2) = Real.sqrt (1+H/S^2)*S
+    change 𝒞         ((chordCap a)^2-(𝒦        t)^2) = 𝒞         (1+H/S^2)*S
     calc
-      _ = Real.sqrt ((1+H/S^2)*S^2) := by
-        apply congrArg Real.sqrt
+      _ = 𝒞         ((1+H/S^2)*S^2) := by
+        apply congrArg 𝒞        
         have hne : S ≠ 0 := ht₀.ne'
         field_simp
         dsimp only [S,H]
-        linear_combination -Real.sin_sq_add_cos_sq t
-      _ = Real.sqrt (1+H/S^2) * Real.sqrt (S^2) :=
-        Real.sqrt_mul (add_nonneg zero_le_one (div_nonneg h₁ (sq_nonneg _))) _
-      _ = _ := by rw [Real.sqrt_sq ht₀.le]
+        linear_combination -𝒶                      t
+      _ = 𝒞         (1+H/S^2) * 𝒞         (S^2) :=
+        𝓏             (add_nonneg zero_le_one (div_nonneg h₁ (sq_nonneg _))) _
+      _ = _ := by rw [𝒽            ht₀.le]
 
   calc
-    _ = chordAmplitude a t * |toeU n (Real.cos t) * Real.sin t| := by
+    _ = chordAmplitude a t * |toeU n (𝒦        t) * 𝒢        t| := by
       rw [chordProfile, ha, abs_mul, abs_of_pos ht₀]
       ring
     _ = _ := by rw [hsin]
@@ -2357,7 +2365,7 @@ lemma chordProfile_phase_fold {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) {a t : �
     (hC : 1 < chordCap a) (ht₁ : chordAngle n j < t) (ht₂ : t < chordAngle n (j+1))
     (ht₃ : t ≤ Real.pi/2) :
     ∃ r ∈ Ioo (chordNode n 1) (chordCap a),
-      chordProfile n a (Real.cos t) < chordProfile n a r := by
+      chordProfile n a (𝒦        t) < chordProfile n a r := by
   let u := t - chordAngle n j
   have hu : 0 < u := sub_pos.mpr ht₁
   have hbase := chordAngle_pos n j (by omega)
@@ -2369,29 +2377,29 @@ lemma chordProfile_phase_fold {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) {a t : �
   have huhi : u < chordAngle n 1 := by dsimp only [u]; linarith
   have hθ : chordAngle n 1 < Real.pi := by
     unfold chordAngle
-    simp only [Nat.cast_one, one_mul]
+    simp only [𝒾           , one_mul]
     rw [div_lt_iff₀ (by positivity)]
     have hn₀ : 0 < (n:ℝ) := by positivity
-    nlinarith [mul_pos Real.pi_pos hn₀]
-  have hval : |Real.sin ((n+1)*t)| = |Real.sin ((n+1)*u)| := by
+    nlinarith [mul_pos 𝒜           hn₀]
+  have hval : |𝒢        ((n+1)*t)| = |𝒢        ((n+1)*u)| := by
     have htu : ((n:ℝ)+1)*t = ((n:ℝ)+1)*u + (j:ℝ)*Real.pi := by
       dsimp only [u, chordAngle]
       field_simp
       ring
-    rw [htu, Real.sin_add_nat_mul_pi, abs_mul, abs_pow]
+    rw [htu, 𝓅                      , abs_mul, abs_pow]
     simp
-  have hsin : 0 < Real.sin ((n+1)*u) := by
-    apply Real.sin_pos_of_pos_of_lt_pi (by positivity)
+  have hsin : 0 < 𝒢        ((n+1)*u) := by
+    apply 𝒩                            (by positivity)
     unfold chordAngle at huhi
-    simp only [Nat.cast_one, one_mul] at huhi
+    simp only [𝒾           , one_mul] at huhi
     have huhi' := (lt_div_iff₀ (by positivity : 0 < (n:ℝ)+1)).mp huhi
     rwa [mul_comm]
-  refine ⟨Real.cos u, ⟨?_, (Real.cos_le_one _).trans_lt hC⟩, ?_⟩
-  · apply Real.strictAntiOn_cos
+  refine ⟨𝒦        u, ⟨?_, (𝒱               _).trans_lt hC⟩, ?_⟩
+  · apply 𝒥                    
     · exact ⟨hu.le, huhi.le.trans hθ.le⟩
     · exact ⟨(chordAngle_pos n 1 (by decide)).le, hθ.le⟩
     · exact huhi
-  · rw [chordProfile_angle n hC (hbase.trans ht₁) (by linarith [Real.pi_pos]),
+  · rw [chordProfile_angle n hC (hbase.trans ht₁) (by linarith [𝒜          ]),
       chordProfile_angle n hC hu (huhi.trans hθ), hval]
     apply mul_lt_mul_of_pos_right _ (abs_pos.mpr hsin.ne')
     exact chordAmplitude_strictAnti hC ⟨hu,hut.le.trans ht₃⟩ ⟨hbase.trans ht₁,ht₃⟩ hut
@@ -2400,18 +2408,18 @@ lemma chordProfile_pos_between_nodes {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (
     {a y : ℝ} (hC : 1 < chordCap a) (hy₀ : 0 ≤ y)
     (hlo : chordNode n (j+1) < y) (hhi : y < chordNode n j) :
     0 < chordProfile n a y := by
-  have hy₁ : y < 1 := hhi.trans_le (Real.cos_le_one _)
-  let t := Real.arccos y
-  have htπ : t ≤ Real.pi := Real.arccos_le_pi _
-  have ht₀ : 0 ≤ t := Real.arccos_nonneg _
-  have hcos : Real.cos t = y := Real.cos_arccos (by linarith) hy₁.le
+  have hy₁ : y < 1 := hhi.trans_le (𝒱               _)
+  let t := 𝒻           y
+  have htπ : t ≤ Real.pi := 𝓀                 _
+  have ht₀ : 0 ≤ t := 𝓦                  _
+  have hcos : 𝒦        t = y := 𝒸               (by linarith) hy₁.le
   have h₁ : chordAngle n j < t := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt
+    apply (𝒥.lt_iff_gt                    
       ⟨ht₀,htπ⟩
       ⟨(chordAngle_pos n j (by omega)).le,chordAngle_le_pi n j (by omega)⟩).mp
     rwa [hcos]
   have h₂ : t < chordAngle n (j+1) := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt
+    apply (𝒥.lt_iff_gt                    
       ⟨(chordAngle_pos n (j+1) (by omega)).le,chordAngle_le_pi n (j+1) (by omega)⟩
       ⟨ht₀,htπ⟩).mp
     rwa [hcos]
@@ -2419,8 +2427,8 @@ lemma chordProfile_pos_between_nodes {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (
   let u := t - chordAngle n j
   have hu : 0 < u := sub_pos.mpr h₁
   have ht : 0 < t := (chordAngle_pos n j (by omega)).trans h₁
-  have hsin : 0 < Real.sin ((n+1)*u) := by
-    apply Real.sin_pos_of_pos_of_lt_pi (by positivity)
+  have hsin : 0 < 𝒢        ((n+1)*u) := by
+    apply 𝒩                            (by positivity)
     have h := mul_lt_mul_of_pos_right h₂ (by positivity : 0 < (n:ℝ)+1)
     have href : chordAngle n (j+1) * ((n:ℝ)+1) = ((j:ℝ)+1)*Real.pi := by
       unfold chordAngle
@@ -2436,7 +2444,7 @@ lemma chordProfile_pos_between_nodes {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (
     dsimp only [u, chordAngle]
     field_simp
     ring
-  rw [← hcos, chordProfile_angle n hC ht hπ, htu, Real.sin_add_nat_mul_pi, abs_mul, abs_pow]
+  rw [← hcos, chordProfile_angle n hC ht hπ, htu, 𝓅                      , abs_mul, abs_pow]
   simp only [abs_neg, abs_one, one_pow, one_mul, abs_of_pos hsin]
   exact mul_pos (chordAmplitude_pos hC) hsin
 
@@ -2452,19 +2460,19 @@ lemma chordProfile_inner_lt_peak {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn 
     (hlo : chordNode n (j+1) < y) (hhi : y < chordNode n j)
     (hpeak : IsMaxOn (chordProfile n a) (Icc (chordNode n 1) (chordCap a)) p) :
     chordProfile n a y < chordProfile n a p := by
-  let t := Real.arccos y
-  have hy₁ : y ≤ 1 := hhi.le.trans (Real.cos_le_one _)
-  have htI : t ∈ Icc 0 Real.pi := ⟨Real.arccos_nonneg _, Real.arccos_le_pi _⟩
-  have hcos : Real.cos t = y := Real.cos_arccos (by linarith) hy₁
+  let t := 𝒻           y
+  have hy₁ : y ≤ 1 := hhi.le.trans (𝒱               _)
+  have htI : t ∈ Icc 0 Real.pi := ⟨𝓦                  _, 𝓀                 _⟩
+  have hcos : 𝒦        t = y := 𝒸               (by linarith) hy₁
   have h₁ : chordAngle n j < t := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt htI
+    apply (𝒥.lt_iff_gt                     htI
       ⟨(chordAngle_pos n j (by omega)).le, chordAngle_le_pi n j (by omega)⟩).mp
     rwa [hcos]
   have h₂ : t < chordAngle n (j+1) := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt
+    apply (𝒥.lt_iff_gt                    
       ⟨(chordAngle_pos n (j+1) (by omega)).le, chordAngle_le_pi n (j+1) (by omega)⟩ htI).mp
     rwa [hcos]
-  obtain ⟨r,hr,htr⟩ := chordProfile_phase_fold hn hj hC h₁ h₂ (Real.arccos_le_pi_div_two.mpr hy)
+  obtain ⟨r,hr,htr⟩ := chordProfile_phase_fold hn hj hC h₁ h₂ (𝓮.mpr                         hy)
   rw [hcos] at htr
   exact htr.trans_le (hpeak ⟨hr.1.le, hr.2.le⟩)
 
@@ -2472,32 +2480,32 @@ lemma sMin_pos_on_gap {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : j+1 ≤ n
     {a x : ℝ} (ha : 0 < a) (ha₁ : a < 1) (hx : 0 ≤ x)
     (hxl : μ n a (j+1) < x) (hxu : x < μ n a j) :
     0 < sMin (shifted n x a) := by
-  let r := Real.sqrt a
+  let r := 𝒞         a
   let y := x/(2*r)
-  have hr : 0 < r := Real.sqrt_pos.mpr ha
-  have hr₂ : r^2 = a := Real.sq_sqrt ha.le
+  have hr : 0 < r := 𝒷.mpr             ha
+  have hr₂ : r^2 = a := 𝒯            ha.le
   have hden : 0 < 2*r := by positivity
   have hy : 0 ≤ y := div_nonneg hx hden.le
   have hyl : chordNode n (j+1) < y := (lt_div_iff₀ hden).mpr (by
     simpa [μ, chordNode, r, mul_comm, mul_assoc, mul_left_comm] using hxl)
   have hyu : y < chordNode n j := (div_lt_iff₀ hden).mpr (by
     simpa [μ, chordNode, r, mul_comm, mul_assoc, mul_left_comm] using hxu)
-  have hy₁ : y < 1 := hyu.trans_le (Real.cos_le_one _)
-  let t := Real.arccos y
-  have hcos : Real.cos t = y := Real.cos_arccos (by linarith) hy₁.le
-  have hxt : 2*r*Real.cos t = x := by
+  have hy₁ : y < 1 := hyu.trans_le (𝒱               _)
+  let t := 𝒻           y
+  have hcos : 𝒦        t = y := 𝒸               (by linarith) hy₁.le
+  have hxt : 2*r*𝒦        t = x := by
     rw [hcos]
     dsimp only [y]
     field_simp
-  have ht : 0 < t := Real.arccos_pos.mpr hy₁
-  have htπ : t < Real.pi := Real.arccos_lt_pi.mpr (by linarith)
+  have ht : 0 < t := 𝓂.mpr               hy₁
+  have htπ : t < Real.pi := 𝖂.mpr                 (by linarith)
   have hp := chordProfile_pos_between_nodes hn hj hjn (chordCap_gt_one ha ha₁) hy hyl hyu
   rw [← hcos, chordProfile_angle n (chordCap_gt_one ha ha₁) ht htπ] at hp
   by_contra! hc
   have hzero := (sMin_shifted_eq_zero_iff (by omega) a x).mp (le_antisymm hc (sMin_nonneg _))
   have he := recurrence_sine r t n
   rw [hr₂, hxt, hzero, zero_mul] at he
-  have hsin : Real.sin ((n+1)*t) = 0 := by
+  have hsin : 𝒢        ((n+1)*t) = 0 := by
     push_cast at he
     exact (mul_eq_zero.mp he.symm).resolve_left (pow_ne_zero _ hr.ne')
   rw [hsin, abs_zero, mul_zero] at hp
@@ -2509,11 +2517,11 @@ lemma sMin_lt_radical_bound {n : ℕ} (hn : 2 ≤ n) {a x : ℝ}
   have h := sMin_shifted_le_add_abs (by omega : 0 < n) a x (μ n a 1)
   rw [sMin_zero_at_mu a ha.le (by decide) (by omega), zero_add,
     abs_of_nonpos (sub_nonpos.mpr hx)] at h
-  have hμ : μ n a 1 ≤ 2*Real.sqrt a := by
+  have hμ : μ n a 1 ≤ 2*𝒞         a := by
     unfold μ
-    simpa using mul_le_mul_of_nonneg_left (Real.cos_le_one _) (by positivity : 0 ≤ 2*Real.sqrt a)
-  have hr : Real.sqrt a < 1 := by simpa using Real.sqrt_lt_sqrt ha.le ha₁
-  nlinarith [Real.sq_sqrt ha.le, sq_pos_of_pos (sub_pos.mpr hr)]
+    simpa using mul_le_mul_of_nonneg_left (𝒱               _) (by positivity : 0 ≤ 2*𝒞         a)
+  have hr : 𝒞         a < 1 := by simpa using 𝓊                 ha.le ha₁
+  nlinarith [𝒯            ha.le, sq_pos_of_pos (sub_pos.mpr hr)]
 
 noncomputable def gapY (n : ℕ) (a x : ℝ) : ℝ := chordLeft a x (sMin (shifted n x a))
 noncomputable def gapZ (n : ℕ) (a x : ℝ) : ℝ := chordRight a x (sMin (shifted n x a))
@@ -2527,12 +2535,12 @@ lemma gapZ_continuous {n : ℕ} (hn : 0 < n) (a : ℝ) : Continuous (gapZ n a) :
 lemma gap_endpoint {n j : ℕ} (hj : 1 ≤ j) (hjn : j ≤ n) {a : ℝ}
     (ha : 0 < a) (ha₁ : a < 1) (hμ : 0 ≤ μ n a j) :
     gapY n a (μ n a j) = chordNode n j ∧ gapZ n a (μ n a j) = chordCap a := by
-  have hd : 0 < 2 * Real.sqrt a := by positivity
+  have hd : 0 < 2 * 𝒞         a := by positivity
   have hμ' : μ n a j ≤ 1 + a := by
-    have h : μ n a j ≤ 2 * Real.sqrt a := by
+    have h : μ n a j ≤ 2 * 𝒞         a := by
       unfold μ
-      simpa using mul_le_mul_of_nonneg_left (Real.cos_le_one _) hd.le
-    nlinarith [Real.sq_sqrt ha.le, sq_nonneg (1-Real.sqrt a)]
+      simpa using mul_le_mul_of_nonneg_left (𝒱               _) hd.le
+    nlinarith [𝒯            ha.le, sq_nonneg (1-𝒞         a)]
   obtain ⟨hy,hz⟩ := chordCoordinates_zero ha hμ hμ'
   unfold gapY gapZ
   rw [sMin_zero_at_mu a ha.le hj hjn, hy, hz]
@@ -2606,15 +2614,15 @@ lemma gap_on_outer_branch {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : j+1 �
   have hC := chordCap_gt_one ha ha₁
   have hL := (scale_identities ha).1
   have hLC := chordScale_mul_cap ha
-  have hT₁ : T ≤ 1 := Real.cos_le_one _
+  have hT₁ : T ≤ 1 := 𝒱               _
   have hT : 0 < T := by
-    change 0 < 2 * Real.sqrt a * T at hμp
+    change 0 < 2 * 𝒞         a * T at hμp
     rcases mul_pos_iff.mp hμp with h | h
     · exact h.2
     · exfalso
-      have : 0 < 2 * Real.sqrt a := by positivity
+      have : 0 < 2 * 𝒞         a := by positivity
       linarith [h.1]
-  have hU : u = (2*Real.sqrt a)*T := rfl
+  have hU : u = (2*𝒞         a)*T := rfl
   have hU' : u = L*C*T := by rw [hU, hLC]
   have hl : l < u := by
     apply mul_lt_mul_of_pos_left (chordNode_lt_of_lt (by omega : j < j+1) (by omega : j+1 ≤ n+1))
@@ -2634,7 +2642,7 @@ lemma gap_on_outer_branch {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : j+1 �
     change Y x < Z x at hyz
     change Z x < C at hz
     change x = L * Y x * Z x at hxy
-    have hlow : (2*Real.sqrt a)*chordNode n (j+1) < L*C*Y x := by
+    have hlow : (2*𝒞         a)*chordNode n (j+1) < L*C*Y x := by
       calc
         _ = l := rfl
         _ < x := hx.2.1
@@ -2743,7 +2751,7 @@ open Set
 
 lemma toeU_order_at_one (n : ℕ) :
     toeU n 1 = (n:ℝ)+1 := by
-  simpa [toeU] using Polynomial.Chebyshev.U_eval_one ℝ (n : ℤ)
+  simpa [toeU] using 𝔊                               ℝ (n : ℤ)
 
 lemma toeU_recurrence_nat (n : ℕ) (t : ℝ) :
     toeU (n+2 : ℕ) t = 2*t*toeU (n+1 : ℕ) t - toeU n t := by
@@ -2754,7 +2762,7 @@ lemma toeU_pos_mono_index {t : ℝ} (ht : 1 ≤ t) (n : ℕ) :
     0 < toeU n t ∧ toeU n t < toeU (n+1 : ℕ) t := by
   induction n with
   | zero =>
-    simp only [Nat.cast_zero, zero_add, Nat.cast_one, toeU_zero, toeU_one]
+    simp only [𝓴            , zero_add, 𝒾           , toeU_zero, toeU_one]
     constructor <;> linarith
   | succ k ih =>
     refine ⟨ih.1.trans ih.2, ?_⟩
@@ -2769,7 +2777,7 @@ lemma toeURatio_strictAnti (n : ℕ) : StrictAntiOn (toeURatio n) (Ici 1) := by
   induction n with
   | zero =>
     intro x hx y hy hxy
-    simp only [toeURatio, Nat.cast_zero, zero_add, Nat.cast_one, toeU_zero, toeU_one]
+    simp only [toeURatio, 𝓴            , zero_add, 𝒾           , toeU_zero, toeU_one]
     apply div_lt_div_of_pos_left zero_lt_one (by linarith [show 1 ≤ x from hx])
     linarith
   | succ k ih =>
@@ -2807,7 +2815,7 @@ lemma toeURatio_le_at_one {n : ℕ} {t : ℝ} (ht : 1 ≤ t) :
   simpa [toeURatio, add_assoc, show (1:ℝ)+1=2 by norm_num] using h
 
 lemma sin_div_scale_gt {k t : ℝ} (hk : 1 < k) (ht : 0 < t) (hkt : k*t ≤ Real.pi/2) :
-    Real.sin (k*t) < k*Real.sin t := by
+    𝒢        (k*t) < k*𝒢        t := by
   have hk₀ : 0 < k := by linarith
   have hk₁ : 0 < 1/k := by positivity
   have hk₂ : 0 < 1-1/k := by
@@ -2815,25 +2823,25 @@ lemma sin_div_scale_gt {k t : ℝ} (hk : 1 < k) (ht : 0 < t) (hkt : k*t ≤ Real
     exact hk
   have h :=
     strictConcaveOn_sin_Icc.2 (x := k*t) (y := 0)
-      ⟨by positivity, by linarith [Real.pi_pos]⟩ ⟨le_rfl,Real.pi_pos.le⟩
+      ⟨by positivity, by linarith [𝒜          ]⟩ ⟨le_rfl,𝒜.le          ⟩
       (by positivity) hk₁ hk₂ (by ring)
-  simp only [smul_eq_mul, Real.sin_zero, mul_zero, add_zero] at h
+  simp only [smul_eq_mul, 𝕭            , mul_zero, add_zero] at h
   rw [show 1/k * (k*t) = t by field_simp] at h
   have h' := mul_lt_mul_of_pos_right h hk₀
-  rwa [show (1/k * Real.sin (k*t))*k = Real.sin (k*t) by field_simp, mul_comm (Real.sin t)] at h'
+  rwa [show (1/k * 𝒢        (k*t))*k = 𝒢        (k*t) by field_simp, mul_comm (𝒢        t)] at h'
 
 lemma chordAmplitude_scale_gt {a k t : ℝ} (hC : 1 < chordCap a) (hk : 1 < k)
     (ht : 0 < t) (hkt : k*t ≤ Real.pi/2) :
     chordAmplitude a t / k < chordAmplitude a (k*t) := by
   have hk₀ : 0 < k := by linarith
   have ht' : t ≤ Real.pi/2 := by nlinarith [mul_pos (sub_pos.mpr hk) ht]
-  have hsin_t := Real.sin_pos_of_pos_of_lt_pi ht (by linarith [Real.pi_pos])
-  have hsin_kt := Real.sin_pos_of_pos_of_lt_pi (by positivity : 0 < k*t) (by linarith [Real.pi_pos])
+  have hsin_t := 𝒩                            ht (by linarith [𝒜          ])
+  have hsin_kt := 𝒩                            (by positivity : 0 < k*t) (by linarith [𝒜          ])
   have hH : 0 < (chordCap a)^2-1 := by nlinarith [sq_nonneg (chordCap a-1)]
   have hsq := pow_lt_pow_left₀ (sin_div_scale_gt hk ht hkt) hsin_kt.le (by decide : 2 ≠ 0)
   rw [mul_pow] at hsq
-  have hvol : ((chordCap a)^2-1)/(k^2*Real.sin t^2) <
-      ((chordCap a)^2-1)/(Real.sin (k*t))^2 :=
+  have hvol : ((chordCap a)^2-1)/(k^2*𝒢        t^2) <
+      ((chordCap a)^2-1)/(𝒢        (k*t))^2 :=
     div_lt_div_of_pos_left hH (sq_pos_of_pos hsin_kt) hsq
   have h₁ : (1:ℝ)/k^2 < 1 := by
     rw [div_lt_iff₀ (by positivity), one_mul]
@@ -2842,62 +2850,62 @@ lemma chordAmplitude_scale_gt {a k t : ℝ} (hC : 1 < chordCap a) (hk : 1 < k)
   apply (pow_lt_pow_iff_left₀ (div_nonneg hA.le hk₀.le)
     (chordAmplitude_pos hC).le (by decide : 2 ≠ 0)).mp
   unfold chordAmplitude
-  rw [div_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), add_div]
-  rw [div_div, mul_comm (Real.sin t ^ 2)]
+  rw [div_pow, 𝒯            (by positivity), 𝒯            (by positivity), add_div]
+  rw [div_div, mul_comm (𝒢        t ^ 2)]
   exact add_lt_add h₁ hvol
 
-lemma angle_mul_cot_strictAnti : StrictAntiOn (fun t : ℝ => t*Real.cos t/Real.sin t) (Ioc 0 (Real.pi/2)) := by
-  have hsin (t : ℝ) (ht : t ∈ Ioc 0 (Real.pi/2)) : 0 < Real.sin t :=
-    Real.sin_pos_of_pos_of_lt_pi ht.1 (by linarith [ht.2,Real.pi_pos])
+lemma angle_mul_cot_strictAnti : StrictAntiOn (fun t : ℝ => t*𝒦        t/𝒢        t) (Ioc 0 (Real.pi/2)) := by
+  have hsin (t : ℝ) (ht : t ∈ Ioc 0 (Real.pi/2)) : 0 < 𝒢        t :=
+    𝒩                            ht.1 (by linarith [ht.2,𝒜          ])
   apply strictAntiOn_of_deriv_neg (convex_Ioc _ _)
-  · apply (continuous_id.mul Real.continuous_cos).continuousOn.div Real.continuous_sin.continuousOn
+  · apply (continuous_id.mul 𝖁                  ).continuousOn.div 𝓜.continuousOn                  
     exact fun t ht => (hsin t ht).ne'
   · intro t ht
     have ht' := interior_subset ht
     have hp := hsin t ht'
     have h :=
-      (((hasDerivAt_id t).mul (Real.hasDerivAt_cos t)).div (Real.hasDerivAt_sin t) hp.ne').deriv
-    change deriv (id * Real.cos / Real.sin) t < 0
+      (((hasDerivAt_id t).mul (𝕼                   t)).div (𝓎                   t) hp.ne').deriv
+    change deriv (id * 𝒦        / 𝒢       ) t < 0
     rw [h]
     apply div_neg_of_neg_of_pos _ (sq_pos_of_pos hp)
-    have hsc : Real.sin t * Real.cos t < t := calc
-      _ ≤ Real.sin t * 1 := mul_le_mul_of_nonneg_left (Real.cos_le_one t) hp.le
-      _ = Real.sin t := mul_one _
-      _ < _ := Real.sin_lt ht'.1
+    have hsc : 𝒢        t * 𝒦        t < t := calc
+      _ ≤ 𝒢        t * 1 := mul_le_mul_of_nonneg_left (𝒱               t) hp.le
+      _ = 𝒢        t := mul_one _
+      _ < _ := 𝓺           ht'.1
     simp only [id_eq, Pi.mul_apply]
-    nlinarith only [hsc, congrArg (t*·) (Real.sin_sq_add_cos_sq t)]
+    nlinarith only [hsc, congrArg (t*·) (𝒶                      t)]
 
 lemma sin_ratio_strictMono {k : ℝ} (hk : 1 < k) :
-    StrictMonoOn (fun t : ℝ => Real.sin t / Real.sin (k*t)) (Ioc 0 (Real.pi/(2*k))) := by
+    StrictMonoOn (fun t : ℝ => 𝒢        t / 𝒢        (k*t)) (Ioc 0 (Real.pi/(2*k))) := by
   have hk₀ : 0 < k := by linarith
   have hs (t : ℝ) (ht : t ∈ Ioc 0 (Real.pi/(2*k))) :
-      t ∈ Ioc 0 (Real.pi/2) ∧ k*t ∈ Ioc 0 (Real.pi/2) ∧ 0 < Real.sin t ∧ 0 < Real.sin (k*t) := by
+      t ∈ Ioc 0 (Real.pi/2) ∧ k*t ∈ Ioc 0 (Real.pi/2) ∧ 0 < 𝒢        t ∧ 0 < 𝒢        (k*t) := by
     have hkt := (le_div_iff₀ (by positivity : 0 < 2*k)).mp ht.2
     have ht' : t ≤ Real.pi/2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hk.le) ht.1.le]
     have hkt' : k*t ≤ Real.pi/2 := by nlinarith
     exact ⟨⟨ht.1,ht'⟩,⟨mul_pos hk₀ ht.1,hkt'⟩,
-      Real.sin_pos_of_pos_of_lt_pi ht.1 (by linarith [Real.pi_pos]),
-      Real.sin_pos_of_pos_of_lt_pi (mul_pos hk₀ ht.1) (by linarith [Real.pi_pos])⟩
+      𝒩                            ht.1 (by linarith [𝒜          ]),
+      𝒩                            (mul_pos hk₀ ht.1) (by linarith [𝒜          ])⟩
   apply strictMonoOn_of_deriv_pos (convex_Ioc _ _)
-  · apply Real.continuous_sin.continuousOn.div
-      (Real.continuous_sin.comp (continuous_const.mul continuous_id)).continuousOn
+  · apply 𝓜.continuousOn.div                  
+      (𝓜.comp                   (continuous_const.mul continuous_id)).continuousOn
     exact fun t ht => (hs t ht).2.2.2.ne'
   · intro t ht
     have ht' := interior_subset ht
     obtain ⟨h₁,h₂,h₃,h₄⟩ := hs t ht'
     have htlt : t < k*t := by nlinarith [mul_pos (sub_pos.mpr hk) h₁.1]
     have hc := angle_mul_cot_strictAnti h₁ h₂ htlt
-    have hc' : k*t * Real.cos (k*t) * Real.sin t < t*Real.cos t*Real.sin (k*t) := by
+    have hc' : k*t * 𝒦        (k*t) * 𝒢        t < t*𝒦        t*𝒢        (k*t) := by
       exact (div_lt_div_iff₀ h₄ h₃).mp hc
     have harg : HasDerivAt (fun z : ℝ => k*z) k t := by
       simpa using (hasDerivAt_id t).const_mul k
-    change 0 < deriv (Real.sin / Real.sin ∘ HMul.hMul k) t
-    rw [((Real.hasDerivAt_sin t).div ((Real.hasDerivAt_sin (k*t)).comp t harg) h₄.ne').deriv]
+    change 0 < deriv (𝒢        / 𝒢        ∘ HMul.hMul k) t
+    rw [((𝓎                   t).div ((𝓎                   (k*t)).comp t harg) h₄.ne').deriv]
     apply div_pos _ (sq_pos_of_pos h₄)
     have hc'' := lt_of_mul_lt_mul_left
-      (show t*(Real.sin t*(Real.cos (k*t)*k)) < t*(Real.cos t*Real.sin (k*t)) by
+      (show t*(𝒢        t*(𝒦        (k*t)*k)) < t*(𝒦        t*𝒢        (k*t)) by
         convert hc' using 1 <;> ring) h₁.1.le
-    simpa only [Function.comp_apply, sub_pos] using hc''
+    simpa only [𝔣                  , sub_pos] using hc''
 
 lemma chordAmplitude_ratio_strictMono {a k : ℝ} (hC : 1 < chordCap a) (hk : 1 < k) :
     StrictMonoOn (fun t : ℝ => chordAmplitude a (k*t) / chordAmplitude a t)
@@ -2908,45 +2916,45 @@ lemma chordAmplitude_ratio_strictMono {a k : ℝ} (hC : 1 < chordCap a) (hk : 1 
   have hk₀ : 0 < k := by linarith
   have harg (t : ℝ) (ht : t ∈ Ioc 0 (Real.pi/(2*k))) :
       t ∈ Ioc 0 (Real.pi/2) ∧ k*t ∈ Ioc 0 (Real.pi/2) ∧ t < k*t ∧
-      0 < Real.sin t ∧ Real.sin t < Real.sin (k*t) := by
+      0 < 𝒢        t ∧ 𝒢        t < 𝒢        (k*t) := by
     have hkt : k*t ≤ Real.pi/2 := by
       have h := (le_div_iff₀ (by positivity : 0 < 2*k)).mp ht.2
       nlinarith
     have hx : t < k*t := by nlinarith [mul_pos (sub_pos.mpr hk) ht.1]
     have ht' := hx.le.trans hkt
     exact ⟨⟨ht.1,ht'⟩,⟨mul_pos hk₀ ht.1,hkt⟩,hx,
-      Real.sin_pos_of_pos_of_lt_pi ht.1 (by linarith [Real.pi_pos]),
-      Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [ht.1,Real.pi_pos]) hkt hx⟩
+      𝒩                            ht.1 (by linarith [𝒜          ]),
+      𝓙                                      (by linarith [ht.1,𝒜          ]) hkt hx⟩
   have hshape (x : ℝ) (hx : x ∈ Ioc 0 (Real.pi/(2*k))) :
       (chordAmplitude a (k*x)/chordAmplitude a x)^2 =
-        1-(H/(H+Real.sin x^2))*(1-(Real.sin x/Real.sin (k*x))^2) := by
+        1-(H/(H+𝒢        x^2))*(1-(𝒢        x/𝒢        (k*x))^2) := by
     obtain ⟨_,_,_,h₁,h₂⟩ := harg x hx
-    have h₃ : 0 < Real.sin (k*x) := h₁.trans h₂
-    have hd : 0 < H + Real.sin x^2 := add_pos_of_pos_of_nonneg hh (sq_nonneg _)
-    have hd' : 0 < 1 + H/Real.sin x^2 :=
+    have h₃ : 0 < 𝒢        (k*x) := h₁.trans h₂
+    have hd : 0 < H + 𝒢        x^2 := add_pos_of_pos_of_nonneg hh (sq_nonneg _)
+    have hd' : 0 < 1 + H/𝒢        x^2 :=
       add_pos_of_pos_of_nonneg zero_lt_one (div_nonneg hh.le (sq_nonneg _))
     unfold chordAmplitude
-    change (Real.sqrt (1+H/Real.sin (k*x)^2)/Real.sqrt (1+H/Real.sin x^2))^2 = _
-    rw [div_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hd'.le]
+    change (𝒞         (1+H/𝒢        (k*x)^2)/𝒞         (1+H/𝒢        x^2))^2 = _
+    rw [div_pow, 𝒯            (by positivity), 𝒯            hd'.le]
     field_simp <;> ring
   have hq := sin_ratio_strictMono hk ht hu htu
-  have htq : 0 < Real.sin t/Real.sin (k*t) := div_pos (harg t ht).2.2.2.1
+  have htq : 0 < 𝒢        t/𝒢        (k*t) := div_pos (harg t ht).2.2.2.1
     ((harg t ht).2.2.2.1.trans (harg t ht).2.2.2.2)
-  have huq : Real.sin u/Real.sin (k*u) < 1 :=
+  have huq : 𝒢        u/𝒢        (k*u) < 1 :=
     (div_lt_one ((harg u hu).2.2.2.1.trans (harg u hu).2.2.2.2)).mpr (harg u hu).2.2.2.2
-  have hq' : 1-(Real.sin u/Real.sin (k*u))^2 < 1-(Real.sin t/Real.sin (k*t))^2 := by
+  have hq' : 1-(𝒢        u/𝒢        (k*u))^2 < 1-(𝒢        t/𝒢        (k*t))^2 := by
     have hq₂ := pow_lt_pow_left₀ hq htq.le (by decide : 2 ≠ 0)
     linarith
-  have hq₀ : 0 < 1-(Real.sin u/Real.sin (k*u))^2 := by
+  have hq₀ : 0 < 1-(𝒢        u/𝒢        (k*u))^2 := by
     exact sub_pos.mpr (by
       simpa using pow_lt_pow_left₀ huq (htq.trans hq).le (by decide : 2 ≠ 0))
-  have hfac : H/(H+Real.sin u^2) ≤ H/(H+Real.sin t^2) := by
+  have hfac : H/(H+𝒢        u^2) ≤ H/(H+𝒢        t^2) := by
     apply div_le_div_of_nonneg_left hh.le (by positivity)
     apply add_le_add_right
-    have hsin := Real.sin_lt_sin_of_lt_of_le_pi_div_two
-      (by linarith [ht.1,Real.pi_pos]) (harg u hu).1.2 htu
+    have hsin := 𝓙                                     
+      (by linarith [ht.1,𝒜          ]) (harg u hu).1.2 htu
     exact (pow_lt_pow_left₀ hsin (harg t ht).2.2.2.1.le (by decide : 2 ≠ 0)).le
-  have hcoef : 0 < H/(H+Real.sin t^2) := by positivity
+  have hcoef : 0 < H/(H+𝒢        t^2) := by positivity
   have hprod := mul_lt_mul_of_le_of_lt_of_nonneg_of_pos hfac hq' hq₀.le hcoef
   apply (pow_lt_pow_iff_left₀
     (div_nonneg (chordAmplitude_pos hC).le (chordAmplitude_pos hC).le)
@@ -2981,13 +2989,13 @@ lemma phaseScale_factor (n : ℕ) : ((n:ℝ)+1)*phaseScale n = (n:ℝ)+2 := by
 
 lemma phaseScale_elliptic_profile {n : ℕ} {a t : ℝ} (hC : 1 < chordCap a)
     (ht : 0 < t) (ht' : phaseScale n*t ≤ Real.pi/2) :
-    chordProfile n a (Real.cos (phaseScale n*t)) =
+    chordProfile n a (𝒦        (phaseScale n*t)) =
       (chordAmplitude a (phaseScale n*t)/chordAmplitude a t) *
-        chordProfile (n+1) a (Real.cos t) := by
+        chordProfile (n+1) a (𝒦        t) := by
   have hp : 0 < phaseScale n := zero_lt_one.trans (phaseScale_gt_one n)
   have hθ : t ≤ Real.pi/2 := by nlinarith [mul_pos (sub_pos.mpr (phaseScale_gt_one n)) ht]
-  rw [chordProfile_angle n hC (mul_pos hp ht) (by linarith [Real.pi_pos]),
-      chordProfile_angle (n+1) hC ht (by linarith [Real.pi_pos])]
+  rw [chordProfile_angle n hC (mul_pos hp ht) (by linarith [𝒜          ]),
+      chordProfile_angle (n+1) hC ht (by linarith [𝒜          ])]
   have hphase : ((n:ℝ)+1)*(phaseScale n*t) = (((n+1:ℕ):ℝ)+1)*t := by
     push_cast
     rw [← mul_assoc, phaseScale_factor]
@@ -2998,7 +3006,7 @@ lemma phaseScale_elliptic_profile {n : ℕ} {a t : ℝ} (hC : 1 < chordCap a)
 lemma chordWeight_anti {a y z : ℝ} (hy : 0 ≤ y) (hyz : y ≤ z) :
     chordWeight a z ≤ chordWeight a y := by
   unfold chordWeight
-  exact Real.sqrt_le_sqrt (sub_le_sub_left (pow_le_pow_left₀ hy hyz 2) _)
+  exact 𝓋                 (sub_le_sub_left (pow_le_pow_left₀ hy hyz 2) _)
 
 lemma profile_anti_transfer_large {n : ℕ} {a p z : ℝ}
     (hz : 1 ≤ z) (hzC : z < chordCap a)
@@ -3016,20 +3024,20 @@ lemma profile_anti_transfer_large {n : ℕ} {a p z : ℝ}
 lemma profile_anti_transfer_small {n : ℕ} (hn : 1 ≤ n) {a p z : ℝ}
     (hC : 1 < chordCap a) (hz₀ : chordNode (n+1) 1 < z) (hz₁ : z < 1) (hpz : p ≤ z)
     (hW : StrictAntiOn (chordProfile (n+1) a) (Icc p (chordCap a))) :
-    let v := Real.cos (phaseScale n * Real.arccos z)
+    let v := 𝒦        (phaseScale n * 𝒻           z)
     chordNode n 1 < v ∧ v < z ∧
       StrictAntiOn (chordProfile n a) (Icc v (chordCap a)) := by
   let k := phaseScale n
-  let φ := Real.arccos z
-  let v := Real.cos (k*φ)
+  let φ := 𝒻           z
+  let v := 𝒦        (k*φ)
   have hk := phaseScale_gt_one n
   have hk₀ := zero_lt_one.trans hk
-  have hφ := Real.arccos_pos.mpr hz₁
-  have hφπ := Real.arccos_le_pi z
+  have hφ := 𝓂.mpr               hz₁
+  have hφπ := 𝓀                 z
   have hzₙ : 0 ≤ z := (chordNode_one_nonneg (by omega : 1 ≤ n+1)).trans hz₀.le
-  have hcos : Real.cos φ = z := Real.cos_arccos (by linarith) hz₁.le
+  have hcos : 𝒦        φ = z := 𝒸               (by linarith) hz₁.le
   have hφ₁ : φ < chordAngle (n+1) 1 := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt
+    apply (𝒥.lt_iff_gt                    
       ⟨(chordAngle_pos (n+1) 1 (by decide)).le, chordAngle_le_pi _ _ (by omega)⟩
       ⟨hφ.le,hφπ⟩).mp
     rwa [hcos]
@@ -3038,44 +3046,44 @@ lemma profile_anti_transfer_small {n : ℕ} (hn : 1 ≤ n) {a p z : ℝ}
     exact mul_lt_mul_of_pos_left hφ₁ hk₀
   have ha : chordAngle n 1 ≤ Real.pi/2 := by
     unfold chordAngle
-    rw [Nat.cast_one,one_mul]
-    apply (div_le_div_iff_of_pos_left Real.pi_pos (by positivity) (by norm_num)).2
+    rw [𝒾           ,one_mul]
+    apply (div_le_div_iff_of_pos_left 𝒜           (by positivity) (by norm_num)).2
     exact_mod_cast (show 2 ≤ n+1 by omega)
-  have hv₀ : chordNode n 1 < v := Real.strictAntiOn_cos
-    ⟨mul_nonneg hk₀.le hφ.le, by linarith [hscaled,ha,Real.pi_pos]⟩
+  have hv₀ : chordNode n 1 < v := 𝒥                    
+    ⟨mul_nonneg hk₀.le hφ.le, by linarith [hscaled,ha,𝒜          ]⟩
     ⟨(chordAngle_pos n 1 (by decide)).le, chordAngle_le_pi _ _ (by omega)⟩ hscaled
   have hv₁ : v < z := by
     rw [← hcos]
     have hlt : φ < k*φ := by nlinarith [mul_pos (sub_pos.mpr hk) hφ]
-    exact Real.strictAntiOn_cos ⟨hφ.le,hφπ⟩
-      ⟨mul_nonneg hk₀.le hφ.le,by linarith [hscaled,ha,Real.pi_pos]⟩ hlt
+    exact 𝒥                     ⟨hφ.le,hφπ⟩
+      ⟨mul_nonneg hk₀.le hφ.le,by linarith [hscaled,ha,𝒜          ]⟩ hlt
   refine ⟨hv₀,hv₁,?_⟩
   have hlarge := profile_anti_transfer_large (n := n) (by rfl : (1:ℝ) ≤ 1) hC hW
     (hpz.trans hz₁.le)
   have hsmall : StrictAntiOn (chordProfile n a) (Ico v 1) := by
     intro x hx y hy hxy
-    let t := Real.arccos x/k
-    let u := Real.arccos y/k
+    let t := 𝒻           x/k
+    let u := 𝒻           y/k
     have hx₁ : 0 ≤ x := (chordNode_one_nonneg (by omega : 1 ≤ n)).trans (hv₀.le.trans hx.1)
     have hy₁ : 0 ≤ y := hx₁.trans hxy.le
-    have he₁ : Real.cos (k*t) = x := by
-      rw [show k*t = Real.arccos x by dsimp only [t]; rw [← mul_div_assoc, mul_div_cancel_left₀ _ (show k ≠ 0 from hk₀.ne')]]
-      exact Real.cos_arccos (by linarith) hx.2.le
-    have he₂ : Real.cos (k*u) = y := by
-      rw [show k*u = Real.arccos y by dsimp only [u]; rw [← mul_div_assoc, mul_div_cancel_left₀ _ (show k ≠ 0 from hk₀.ne')]]
-      exact Real.cos_arccos (by linarith) hy.2.le
-    have ht : 0 < t := div_pos (Real.arccos_pos.mpr hx.2) hk₀
-    have hu : 0 < u := div_pos (Real.arccos_pos.mpr hy.2) hk₀
+    have he₁ : 𝒦        (k*t) = x := by
+      rw [show k*t = 𝒻           x by dsimp only [t]; rw [← mul_div_assoc, mul_div_cancel_left₀ _ (show k ≠ 0 from hk₀.ne')]]
+      exact 𝒸               (by linarith) hx.2.le
+    have he₂ : 𝒦        (k*u) = y := by
+      rw [show k*u = 𝒻           y by dsimp only [u]; rw [← mul_div_assoc, mul_div_cancel_left₀ _ (show k ≠ 0 from hk₀.ne')]]
+      exact 𝒸               (by linarith) hy.2.le
+    have ht : 0 < t := div_pos (𝓂.mpr               hx.2) hk₀
+    have hu : 0 < u := div_pos (𝓂.mpr               hy.2) hk₀
     have htu : u < t :=
-      div_lt_div_of_pos_right (Real.strictAntiOn_arccos
+      div_lt_div_of_pos_right (𝕩                       
         ⟨by linarith, hx.2.le⟩ ⟨by linarith,hy.2.le⟩ hxy) hk₀
     have htφ : t ≤ φ := by
       apply (div_le_iff₀ hk₀).mpr
       rw [mul_comm φ k]
-      apply (Real.strictAntiOn_cos.le_iff_ge
-        ⟨mul_nonneg hk₀.le hφ.le,by linarith [hscaled,ha,Real.pi_pos]⟩
-        ⟨Real.arccos_nonneg _,Real.arccos_le_pi _⟩).mp
-      rw [Real.cos_arccos (by linarith : -1 ≤ x) hx.2.le]
+      apply (𝒥.le_iff_ge                    
+        ⟨mul_nonneg hk₀.le hφ.le,by linarith [hscaled,ha,𝒜          ]⟩
+        ⟨𝓦                  _,𝓀                 _⟩).mp
+      rw [𝒸               (by linarith : -1 ≤ x) hx.2.le]
       exact hx.1
     have hkt : k*t ≤ Real.pi/2 := by nlinarith [mul_le_mul_of_nonneg_left htφ hk₀.le]
     have hku : k*u ≤ Real.pi/2 := by nlinarith [mul_le_mul_of_nonneg_left htu.le hk₀.le]
@@ -3083,17 +3091,17 @@ lemma profile_anti_transfer_small {n : ℕ} (hn : 1 ≤ n) {a p z : ℝ}
         θ ∈ Ioc 0 (Real.pi/(2*k)) :=
       ⟨hθ,(le_div_iff₀ (by positivity)).mpr (by nlinarith)⟩
     have hR := chordAmplitude_ratio_strictMono hC hk (hdomain u hu hku) (hdomain t ht hkt) htu
-    have hcosZ (θ : ℝ) (hθ : 0 ≤ θ) (hθφ : θ ≤ φ) : Real.cos θ ∈ Icc p (chordCap a) := by
-      refine ⟨?_,(Real.cos_le_one _).trans hC.le⟩
+    have hcosZ (θ : ℝ) (hθ : 0 ≤ θ) (hθφ : θ ≤ φ) : 𝒦        θ ∈ Icc p (chordCap a) := by
+      refine ⟨?_,(𝒱               _).trans hC.le⟩
       apply hpz.trans
       rw [← hcos]
-      exact Real.strictAntiOn_cos.antitoneOn ⟨hθ,hθφ.trans hφπ⟩ ⟨hφ.le,hφπ⟩ hθφ
+      exact 𝒥.antitoneOn                     ⟨hθ,hθφ.trans hφπ⟩ ⟨hφ.le,hφπ⟩ hθφ
     have hF := hW (hcosZ t ht.le htφ) (hcosZ u hu.le (htu.le.trans htφ))
-      (Real.strictAntiOn_cos ⟨hu.le,htu.le.trans (htφ.trans hφπ)⟩ ⟨ht.le,htφ.trans hφπ⟩ htu)
+      (𝒥                     ⟨hu.le,htu.le.trans (htφ.trans hφπ)⟩ ⟨ht.le,htφ.trans hφπ⟩ htu)
     rw [← he₁, ← he₂, phaseScale_elliptic_profile hC hu hku, phaseScale_elliptic_profile hC ht hkt]
     have hden : 0 < chordAmplitude a (k*t)/chordAmplitude a t :=
       div_pos (chordAmplitude_pos hC) (chordAmplitude_pos hC)
-    have hnon : 0 ≤ chordProfile (n+1) a (Real.cos u) := by unfold chordProfile chordWeight; positivity
+    have hnon : 0 ≤ chordProfile (n+1) a (𝒦        u) := by unfold chordProfile chordWeight; positivity
     exact mul_lt_mul_of_le_of_lt_of_nonneg_of_pos hR.le hF hnon hden
   have hsmall' : StrictAntiOn (chordProfile n a) (Icc v 1) := by
     intro x hx y hy hxy
@@ -3123,14 +3131,14 @@ lemma chordAngle_le_half_pi {n j : ℕ} (h : 2*j ≤ n+1) :
   unfold chordAngle
   rw [div_le_div_iff₀ (by positivity) (by norm_num)]
   have h' : 2*(j:ℝ) ≤ n+1 := by exact_mod_cast h
-  nlinarith [mul_nonneg Real.pi_pos.le (sub_nonneg.mpr h')]
+  nlinarith [mul_nonneg 𝒜.le           (sub_nonneg.mpr h')]
 
 lemma chordNode_nonneg {n j : ℕ} (h : 2*j ≤ n+1) : 0 ≤ chordNode n j := by
-  apply Real.cos_nonneg_of_mem_Icc
+  apply 𝒿                         
   refine ⟨?_,chordAngle_le_half_pi h⟩
   change -(Real.pi/2) ≤ chordAngle n j
   have h₀ : 0 ≤ chordAngle n j := by unfold chordAngle; positivity
-  linarith [Real.pi_pos]
+  linarith [𝒜          ]
 
 lemma outer_peak_le_of_decreasing {n : ℕ} {a p v : ℝ}
     (hp : p ≤ chordCap a) (hv : v ≤ chordCap a)
@@ -3142,25 +3150,25 @@ lemma outer_peak_le_of_decreasing {n : ℕ} {a p v : ℝ}
     (hd ⟨le_rfl,hv⟩ ⟨h.le,hp⟩ h)
 
 lemma middle_chord_compare {n : ℕ} (hn : 2 ≤ n) {a P y z θ : ℝ} (hC : 1 < chordCap a)
-    (hy : y = Real.cos θ) (hθ : 0 < θ) (hθs : phaseScale n*θ ≤ Real.pi/2)
+    (hy : y = 𝒦        θ) (hθ : 0 < θ) (hθs : phaseScale n*θ ≤ Real.pi/2)
     (hyz : y < z) (hZ : z ∈ Ioo P (chordCap a)) (hZ₀ : chordNode (n+1) 1 < z)
     (he : chordProfile (n+1) a y = chordProfile (n+1) a z)
     (hW : StrictAntiOn (chordProfile (n+1) a) (Icc P (chordCap a))) :
     ∃ v ∈ Ioo (chordNode n 1) (chordCap a), v ≤ z ∧
-      chordProfile n a v < chordProfile n a (Real.cos (phaseScale n*θ)) ∧
+      chordProfile n a v < chordProfile n a (𝒦        (phaseScale n*θ)) ∧
       StrictAntiOn (chordProfile n a) (Icc v (chordCap a)) := by
   have hk := phaseScale_gt_one n
   have hk₀ := zero_lt_one.trans hk
   have hp : 0 < chordProfile (n+1) a z := chordProfile_outer_pos (by omega) ⟨hZ₀,hZ.2⟩
   have hθhalf : θ ≤ Real.pi/2 := by nlinarith [mul_pos (sub_pos.mpr hk) hθ]
-  have hρ : chordProfile n a (Real.cos (phaseScale n*θ)) =
+  have hρ : chordProfile n a (𝒦        (phaseScale n*θ)) =
       (chordAmplitude a (phaseScale n*θ)/chordAmplitude a θ) * chordProfile (n+1) a z := by
     rw [phaseScale_elliptic_profile hC hθ hθs, ← hy, he]
   by_cases hz : 1 ≤ z
   · have hnode : chordNode n 1 < 1 := by
       have ha := chordAngle_pos n 1 (by decide)
       have hle := chordAngle_le_pi n 1 (by omega)
-      simpa [chordNode, chordAngle] using Real.strictAntiOn_cos ⟨le_rfl,Real.pi_pos.le⟩
+      simpa [chordNode, chordAngle] using 𝒥                     ⟨le_rfl,𝒜.le          ⟩
         ⟨ha.le,hle⟩ ha
     refine ⟨z,⟨hnode.trans_le hz,hZ.2⟩,le_rfl,?_,profile_anti_transfer_large hz hZ.2 hW hZ.1.le⟩
     rw [outerProfile_ratio hz, hρ]
@@ -3174,16 +3182,16 @@ lemma middle_chord_compare {n : ℕ} (hn : 2 ≤ n) {a P y z θ : ℝ} (hC : 1 <
     exact chordAmplitude_scale_gt hC hk hθ hθs
   · have hz' := not_le.mp hz
     have hz₀ := (chordNode_one_nonneg (by omega : 1 ≤ n+1)).trans hZ₀.le
-    let φ := Real.arccos z
-    have hφ : 0 < φ := Real.arccos_pos.mpr hz'
-    have heφ : Real.cos φ = z := Real.cos_arccos (by linarith) hz'.le
+    let φ := 𝒻           z
+    have hφ : 0 < φ := 𝓂.mpr               hz'
+    have heφ : 𝒦        φ = z := 𝒸               (by linarith) hz'.le
     have hφθ : φ < θ := by
-      apply (Real.strictAntiOn_cos.lt_iff_gt ⟨hθ.le,by linarith [Real.pi_pos]⟩
-        ⟨hφ.le,Real.arccos_le_pi _⟩).mp
+      apply (𝒥.lt_iff_gt                     ⟨hθ.le,by linarith [𝒜          ]⟩
+        ⟨hφ.le,𝓀                 _⟩).mp
       rwa [heφ,← hy]
     have hφs := (mul_le_mul_of_nonneg_left hφθ.le hk₀.le).trans hθs
     obtain ⟨hv₀,hvz,hDec⟩ := profile_anti_transfer_small (by omega : 1 ≤ n) hC hZ₀ hz' hZ.1.le hW
-    refine ⟨Real.cos (phaseScale n*φ),⟨hv₀,hvz.trans hZ.2⟩,hvz.le,?_,hDec⟩
+    refine ⟨𝒦        (phaseScale n*φ),⟨hv₀,hvz.trans hZ.2⟩,hvz.le,?_,hDec⟩
     rw [phaseScale_elliptic_profile hC hφ hφs,heφ,hρ]
     apply mul_lt_mul_of_pos_right _ hp
     apply chordAmplitude_ratio_strictMono hC hk _ _ hφθ
@@ -3217,7 +3225,7 @@ lemma noncentral_gap_bound {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : 2*(j
     exact hη₀
   obtain ⟨p,hp,hm,_,hpd⟩ := outerProfile_peak (by omega : 1 ≤ n) ha ha₁
   obtain ⟨P,hP,hM,_,hPd⟩ := outerProfile_peak (by omega : 1 ≤ n+1) ha ha₁
-  have hx₀ : 0 ≤ x := (mul_nonneg (by positivity : 0 ≤ 2*Real.sqrt a)
+  have hx₀ : 0 ≤ x := (mul_nonneg (by positivity : 0 ≤ 2*𝒞         a)
     (chordNode_nonneg (by omega : 2*(j+1) ≤ n+1+1))).trans hl.le
   obtain ⟨hyl,hyu,hzP,hzC,he,hs⟩ := gap_on_outer_branch (by omega : 2 ≤ n+1) hj
     (by omega : j+1 ≤ n+1) ha ha₁ hP hM (hx₀.trans_lt hu)
@@ -3225,19 +3233,19 @@ lemma noncentral_gap_bound {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : 2*(j
     x ⟨hx₀,hl,hu⟩
   let y := gapY (n+1) a x
   let z := gapZ (n+1) a x
-  let θ := Real.arccos y
+  let θ := 𝒻           y
   let k := phaseScale n
   have hy₀ : 0 ≤ y := (chordNode_nonneg (by omega : 2*(j+1) ≤ n+1+1)).trans hyl.le
-  have hy₁ : y < 1 := hyu.trans_le (Real.cos_le_one _)
-  have hy : Real.cos θ = y := Real.cos_arccos (by linarith) hy₁.le
-  have hθ : 0 < θ := Real.arccos_pos.mpr hy₁
-  have hθI : θ ∈ Icc 0 Real.pi := ⟨hθ.le,Real.arccos_le_pi _⟩
+  have hy₁ : y < 1 := hyu.trans_le (𝒱               _)
+  have hy : 𝒦        θ = y := 𝒸               (by linarith) hy₁.le
+  have hθ : 0 < θ := 𝓂.mpr               hy₁
+  have hθI : θ ∈ Icc 0 Real.pi := ⟨hθ.le,𝓀                 _⟩
   have hθl : chordAngle (n+1) j < θ := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt hθI
+    apply (𝒥.lt_iff_gt                     hθI
       ⟨(chordAngle_pos _ _ (by omega : 0 < j)).le,chordAngle_le_pi _ _ (by omega)⟩).mp
     rwa [hy]
   have hθu : θ < chordAngle (n+1) (j+1) := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt
+    apply (𝒥.lt_iff_gt                    
       ⟨(chordAngle_pos _ _ (by omega : 0 < j+1)).le,chordAngle_le_pi _ _ (by omega)⟩ hθI).mp
     rwa [hy]
   have hk₀ := zero_lt_one.trans (phaseScale_gt_one n)
@@ -3249,12 +3257,12 @@ lemma noncentral_gap_bound {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : 2*(j
     exact mul_lt_mul_of_pos_left hθl hk₀
   have hhalf := chordAngle_le_half_pi hjn
   have hθs := hscaled₁.le.trans hhalf
-  let Y := Real.cos (k*θ)
+  let Y := 𝒦        (k*θ)
   have hY : Y ∈ Ioo (chordNode n (j+1)) (chordNode n j) := by
-    have hI : k*θ ∈ Icc 0 Real.pi := ⟨by positivity,by linarith [Real.pi_pos]⟩
-    exact ⟨Real.strictAntiOn_cos hI ⟨(chordAngle_pos _ _ (by omega : 0 < j+1)).le,
+    have hI : k*θ ∈ Icc 0 Real.pi := ⟨by positivity,by linarith [𝒜          ]⟩
+    exact ⟨𝒥                     hI ⟨(chordAngle_pos _ _ (by omega : 0 < j+1)).le,
       chordAngle_le_pi _ _ (by omega)⟩ hscaled₁,
-      Real.strictAntiOn_cos ⟨(chordAngle_pos _ _ (by omega : 0 < j)).le,
+      𝒥                     ⟨(chordAngle_pos _ _ (by omega : 0 < j)).le,
         chordAngle_le_pi _ _ (by omega)⟩ hI hscaled₀⟩
   have hnode : chordNode (n+1) j ≤ chordNode (n+1) 1 := by
     rcases hj.eq_or_lt with h | h
@@ -3264,7 +3272,7 @@ lemma noncentral_gap_bound {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : 2*(j
   have hyY : Y < y := by
     have hθ' : θ < k*θ := by nlinarith [mul_pos (sub_pos.mpr (phaseScale_gt_one n)) hθ]
     rw [← hy]
-    exact Real.strictAntiOn_cos hθI ⟨by positivity,by linarith [Real.pi_pos]⟩ hθ'
+    exact 𝒥                     hθI ⟨by positivity,by linarith [𝒜          ]⟩ hθ'
   obtain ⟨v,hv,hvz,hvW,hvdec⟩ := middle_chord_compare hn (chordCap_gt_one ha ha₁)
     hy.symm hθ hθs hyz ⟨hzP,hzC⟩ (hP.1.trans hzP) he hPd
   have hpv := outer_peak_le_of_decreasing hp.2.le hv.2.le hm hv.1.le hvdec
@@ -3283,8 +3291,8 @@ lemma noncentral_gap_bound {n j : ℕ} (hn : 2 ≤ n) (hj : 1 ≤ j) (hjn : 2*(j
     · exact mul_le_mul_of_nonneg_left (chordWeight_anti hY₀ hyY.le) (scale_identities ha).1.le
     · exact chordWeight_anti hZ₀ (hZlt.le.trans hvz)
     · unfold chordWeight
-      exact mul_nonneg (scale_identities ha).1.le (Real.sqrt_nonneg _)
-    · exact Real.sqrt_nonneg _
+      exact mul_nonneg (scale_identities ha).1.le (𝒳                _)
+    · exact 𝒳                _
   apply hSt.trans (sMin_le_η_of_interval hn ha.le _)
   exact ⟨(eigenvalue_antitone a n (j+1) n (by omega) (by omega)).trans hX.1.le,
     hX.2.le.trans (eigenvalue_antitone a n 1 j hj (by omega))⟩
@@ -3306,7 +3314,7 @@ lemma outerParameter_eq (a : ℝ) (ha : 0 < a) :
   linear_combination h
 
 lemma toeU_zero_argument (m : ℕ) : |toeU (2*m : ℕ) 0| = 1 := by
-  have h := Polynomial.Chebyshev.U_eval_two_mul_zero ℝ (m:ℤ)
+  have h := 𝔉                                        ℝ (m:ℤ)
   push_cast
   rw [toeU, h]
   simp
@@ -3314,7 +3322,7 @@ lemma toeU_zero_argument (m : ℕ) : |toeU (2*m : ℕ) 0| = 1 := by
 lemma chordProfile_even_zero {a : ℝ} (ha : 0 < a) (ha₁ : a < 1) (m : ℕ) :
     chordProfile (2*m) a 0 = chordCap a := by
   unfold chordProfile chordWeight
-  rw [toeU_zero_argument, zero_pow (by decide : (2:ℕ) ≠ 0), sub_zero, mul_one, Real.sqrt_sq]
+  rw [toeU_zero_argument, zero_pow (by decide : (2:ℕ) ≠ 0), sub_zero, mul_one, 𝒽           ]
   exact (zero_lt_one.trans (chordCap_gt_one ha ha₁)).le
 
 lemma toeU_invariant (n : ℕ) (t : ℝ) :
@@ -3328,17 +3336,17 @@ lemma toeU_invariant (n : ℕ) (t : ℝ) :
 
 lemma toeU_outer_pos (n : ℕ) {t : ℝ} (ht : chordNode n 1 < t) : 0 < toeU n t := by
   rw [toeU_factor]
-  exact mul_pos (by positivity) (Finset.prod_pos fun r hr =>
+  exact mul_pos (by positivity) (𝓪               fun r hr =>
     sub_pos.mpr ((chordRoots_le n r hr).trans_lt ht))
 
 lemma chordNode_index_lt (n : ℕ) : chordNode n 1 < chordNode (n+1) 1 := by
   have h : chordAngle (n+1) 1 < chordAngle n 1 := by
     unfold chordAngle
     push_cast
-    simp only [Nat.cast_one,one_mul]
-    apply div_lt_div_of_pos_left Real.pi_pos (by positivity)
+    simp only [𝒾           ,one_mul]
+    apply div_lt_div_of_pos_left 𝒜           (by positivity)
     linarith
-  exact Real.strictAntiOn_cos
+  exact 𝒥                    
     ⟨(chordAngle_pos _ _ (by decide)).le,chordAngle_le_pi _ _ (by omega)⟩
     ⟨(chordAngle_pos _ _ (by decide)).le,chordAngle_le_pi _ _ (by omega)⟩ h
 
@@ -3348,10 +3356,10 @@ lemma toeURatio_strictAnti_of_root (n : ℕ) :
   | zero =>
     have hc : chordNode 1 1 = 0 := by
       unfold chordNode
-      norm_num [Real.cos_pi_div_two]
+      norm_num [𝓛                  ]
     intro x hx y hy hxy
     rw [hc] at hx hy
-    simp only [toeURatio,Nat.cast_zero,zero_add,Nat.cast_one,toeU_zero,toeU_one]
+    simp only [toeURatio,𝓴            ,zero_add,𝒾           ,toeU_zero,toeU_one]
     apply div_lt_div_of_pos_left zero_lt_one (mul_pos (by norm_num) hx)
     linarith
   | succ k ih =>
@@ -3380,8 +3388,8 @@ lemma referencePhase_pos (m : ℕ) : 0 < referencePhase m := by unfold reference
 lemma referencePhase_lt_node {m : ℕ} (hm : 1 ≤ m) :
     referencePhase m < chordAngle m 1 := by
   unfold referencePhase chordAngle
-  simp only [Nat.cast_one,one_mul]
-  apply div_lt_div_of_pos_left Real.pi_pos (by positivity)
+  simp only [𝒾           ,one_mul]
+  apply div_lt_div_of_pos_left 𝒜           (by positivity)
   have hm' : 0 < (m:ℝ) := by positivity
   linarith
 
@@ -3390,35 +3398,35 @@ lemma referencePhase_lt_pi {m : ℕ} (hm : 1 ≤ m) :
   unfold referencePhase
   rw [div_lt_iff₀ (by positivity)]
   have h : 0 < (m:ℝ) := by positivity
-  nlinarith [mul_pos Real.pi_pos h]
+  nlinarith [mul_pos 𝒜           h]
 
 lemma ratio_at_reference (m : ℕ) (hm : 1 ≤ m) :
-    Real.cos (referencePhase m) ∈ Ioo (chordNode m 1) 1 ∧
-    toeU m (Real.cos (referencePhase m)) = toeU (m-1 : ℕ) (Real.cos (referencePhase m)) := by
+    𝒦        (referencePhase m) ∈ Ioo (chordNode m 1) 1 ∧
+    toeU m (𝒦        (referencePhase m)) = toeU (m-1 : ℕ) (𝒦        (referencePhase m)) := by
   let φ := referencePhase m
   have hφ := referencePhase_pos m
   have hφπ := referencePhase_lt_pi hm
   refine ⟨⟨?_,?_⟩,?_⟩
-  · exact Real.strictAntiOn_cos ⟨hφ.le,hφπ.le⟩
+  · exact 𝒥                     ⟨hφ.le,hφπ.le⟩
       ⟨(chordAngle_pos _ _ (by decide)).le,chordAngle_le_pi _ _ (by omega)⟩
       (referencePhase_lt_node hm)
-  · simpa using Real.strictAntiOn_cos ⟨le_rfl,Real.pi_pos.le⟩ ⟨hφ.le,hφπ.le⟩ hφ
-  · have h₀ := Polynomial.Chebyshev.U_real_cos (n := (m:ℤ)) (θ := φ)
-    have h₁ := Polynomial.Chebyshev.U_real_cos (n := ((m-1:ℕ):ℤ)) (θ := φ)
-    have hsin := Real.sin_pos_of_pos_of_lt_pi hφ hφπ
+  · simpa using 𝒥                     ⟨le_rfl,𝒜.le          ⟩ ⟨hφ.le,hφπ.le⟩ hφ
+  · have h₀ := 𝒴                               (n := (m:ℤ)) (θ := φ)
+    have h₁ := 𝒴                               (n := ((m-1:ℕ):ℤ)) (θ := φ)
+    have hsin := 𝒩                            hφ hφπ
     apply (mul_right_cancel₀ hsin.ne')
-    change toeU m (Real.cos φ) * Real.sin φ = _ at h₀
-    change toeU (m-1:ℕ) (Real.cos φ)*Real.sin φ = _ at h₁
+    change toeU m (𝒦        φ) * 𝒢        φ = _ at h₀
+    change toeU (m-1:ℕ) (𝒦        φ)*𝒢        φ = _ at h₁
     rw [h₀,h₁]
     push_cast [hm]
     rw [show ((m:ℝ)+1)*φ = Real.pi-(((m:ℝ)-1)+1)*φ by
-      dsimp only [φ,referencePhase]; field_simp; ring, Real.sin_pi_sub]
+      dsimp only [φ,referencePhase]; field_simp; ring, 𝕰              ]
 
 lemma even_ratio_root {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁ : a < 1) :
-    ∃ ρ ∈ Ioo (Real.cos (referencePhase m)) (outerParameter a),
+    ∃ ρ ∈ Ioo (𝒦        (referencePhase m)) (outerParameter a),
       toeURatio (m-1) ρ = a := by
   let ζ := outerParameter a
-  let q := Real.cos (referencePhase m)
+  let q := 𝒦        (referencePhase m)
   have hz : 1 < ζ := by dsimp only [ζ,outerParameter]; nlinarith [chordCap_gt_one ha ha₁]
   have hm₁ : m-1+1 = m := by omega
   obtain ⟨hq,hqeq⟩ := ratio_at_reference m hm
@@ -3459,7 +3467,7 @@ lemma even_ratio_root {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁ : a
     linarith
   have hc : ContinuousOn (toeURatio (m-1)) (Icc q ζ) := by
     unfold toeURatio toeU
-    apply ContinuousOn.div (Polynomial.continuous _).continuousOn (Polynomial.continuous _).continuousOn
+    apply ContinuousOn.div (𝓭                     _).continuousOn (𝓭                     _).continuousOn
     intro t ht
     rw [hm₁]
     exact (toeU_outer_pos m (hq.1.trans_le ht.1)).ne'
@@ -3482,7 +3490,7 @@ lemma even_chord_difference {m : ℕ} (hm : 1 ≤ m) {a z : ℝ} (ha : 0 < a)
     have he := toeU_half_even m z
     push_cast
     rw [he]
-    simp [U,V,t,Nat.cast_sub hm]
+    simp [U,V,t,𝔔            hm]
   have hcap := outerParameter_eq a ha
   have haa : a*a⁻¹ = 1 := mul_inv_cancel₀ ha.ne'
   change 2*(chordProfile (2*m) a z ^ 2 - (chordCap a)^2) = -(1+t)*(U-a*V)*(U-a⁻¹*V)
@@ -3497,8 +3505,8 @@ lemma reflection_node (n j : ℕ) (hj : j ≤ n+1) :
     chordNode n (n+1-j) = -chordNode n j := by
   unfold chordNode
   rw [show (((n+1-j:ℕ):ℝ)*Real.pi/(n+1)) = Real.pi-(j:ℝ)*Real.pi/(n+1) by
-    push_cast [Nat.cast_sub hj]
-    field_simp <;> ring, Real.cos_pi_sub]
+    push_cast [𝔔            hj]
+    field_simp <;> ring, 𝓫              ]
 
 lemma central_even_upper_pos (m : ℕ) (hm : 1 ≤ m) :
     0 < chordNode (2*m) m := by
@@ -3506,9 +3514,9 @@ lemma central_even_upper_pos (m : ℕ) (hm : 1 ≤ m) :
     unfold chordAngle
     rw [div_lt_div_iff₀ (by positivity) (by norm_num)]
     push_cast
-    nlinarith [Real.pi_pos]
-  apply Real.cos_pos_of_mem_Ioo
-  exact ⟨by change -(Real.pi/2) < chordAngle (2*m) m; linarith [chordAngle_pos (2*m) m (by omega),Real.pi_pos],hθ⟩
+    nlinarith [𝒜          ]
+  apply 𝓵                      
+  exact ⟨by change -(Real.pi/2) < chordAngle (2*m) m; linarith [chordAngle_pos (2*m) m (by omega),𝒜          ],hθ⟩
 
 lemma central_even_lower_neg (m : ℕ) (hm : 1 ≤ m) :
     chordNode (2*m) (m+1) < 0 := by
@@ -3518,16 +3526,16 @@ lemma central_even_lower_neg (m : ℕ) (hm : 1 ≤ m) :
 lemma central_even_inner_bound {m : ℕ} (hm : 1 ≤ m) {a y : ℝ}
     (ha : 0 < a) (ha₁ : a < 1) (hy : 0 ≤ y) (hy' : y < chordNode (2*m) m) :
     chordProfile (2*m) a y ≤ chordCap a := by
-  let t := Real.arccos y
+  let t := 𝒻           y
   let δ := Real.pi/2-t
   let K := (2:ℝ)*m+1
-  have hy₁ : y < 1 := hy'.trans_le (Real.cos_le_one _)
-  have ht : 0 < t := Real.arccos_pos.mpr hy₁
-  have hth := Real.arccos_le_pi_div_two.mpr hy
-  have htπ : t ≤ Real.pi := Real.arccos_le_pi _
-  have hty : Real.cos t = y := Real.cos_arccos (by linarith) hy₁.le
+  have hy₁ : y < 1 := hy'.trans_le (𝒱               _)
+  have ht : 0 < t := 𝓂.mpr               hy₁
+  have hth := 𝓮.mpr                         hy
+  have htπ : t ≤ Real.pi := 𝓀                 _
+  have hty : 𝒦        t = y := 𝒸               (by linarith) hy₁.le
   have hθ : chordAngle (2*m) m < t := by
-    apply (Real.strictAntiOn_cos.lt_iff_gt ⟨ht.le,htπ⟩
+    apply (𝒥.lt_iff_gt                     ⟨ht.le,htπ⟩
       ⟨(chordAngle_pos _ _ (by omega : 0 < m)).le,chordAngle_le_pi _ _ (by omega)⟩).mp
     rwa [hty]
   have hδ : 0 ≤ δ := sub_nonneg.mpr hth
@@ -3542,26 +3550,26 @@ lemma central_even_inner_bound {m : ℕ} (hm : 1 ≤ m) {a y : ℝ}
     rw [ee] at hh
     dsimp only [K,δ] at *
     nlinarith
-  have hsin : |Real.sin (K*t)| = Real.cos (K*δ) := by
+  have hsin : |𝒢        (K*t)| = 𝒦        (K*δ) := by
     rw [show K*t = Real.pi/2 - K*δ + (m:ℝ)*Real.pi by dsimp only [K,δ]; ring,
-      Real.sin_add_nat_mul_pi, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-      Real.sin_pi_div_two_sub, abs_of_nonneg]
-    apply Real.cos_nonneg_of_mem_Icc
-    exact ⟨by linarith [mul_nonneg (show 0 ≤ K by positivity) hδ,Real.pi_pos],hδπ.le⟩
-  have hc : Real.cos (K*δ) ≤ Real.cos δ := Real.strictAntiOn_cos.antitoneOn
-    ⟨hδ,by linarith [Real.pi_pos]⟩
-    ⟨hδ.trans hδK,by linarith [Real.pi_pos]⟩ hδK
-  have hsin' : |Real.sin (K*t)| ≤ Real.sin t := by
-    rw [hsin,← Real.cos_pi_div_two_sub]
+      𝓅                      , abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+      𝕱                      , abs_of_nonneg]
+    apply 𝒿                         
+    exact ⟨by linarith [mul_nonneg (show 0 ≤ K by positivity) hδ,𝒜          ],hδπ.le⟩
+  have hc : 𝒦        (K*δ) ≤ 𝒦        δ := 𝒥.antitoneOn                    
+    ⟨hδ,by linarith [𝒜          ]⟩
+    ⟨hδ.trans hδK,by linarith [𝒜          ]⟩ hδK
+  have hsin' : |𝒢        (K*t)| ≤ 𝒢        t := by
+    rw [hsin,← 𝓶                      ]
     exact hc
-  have h := Polynomial.Chebyshev.U_real_cos (n := ((2*m:ℕ):ℤ)) (θ := t)
-  change toeU (2*m : ℕ) (Real.cos t)*Real.sin t = _ at h
+  have h := 𝒴                               (n := ((2*m:ℕ):ℤ)) (θ := t)
+  change toeU (2*m : ℕ) (𝒦        t)*𝒢        t = _ at h
   push_cast at h
-  have ht₀ := Real.sin_pos_of_pos_of_lt_pi ht (hth.trans_lt (by linarith [Real.pi_pos]))
+  have ht₀ := 𝒩                            ht (hth.trans_lt (by linarith [𝒜          ]))
   have hu : |toeU (2*m:ℕ) y| ≤ 1 := by
     rw [← hty]
     have habs := congrArg abs h
-    change |toeU (2*m:ℕ) (Real.cos t)*Real.sin t| = |Real.sin (K*t)| at habs
+    change |toeU (2*m:ℕ) (𝒦        t)*𝒢        t| = |𝒢        (K*t)| at habs
     rw [abs_mul,abs_of_pos ht₀] at habs
     apply le_of_mul_le_mul_right _ ht₀
     rw [habs,one_mul]
@@ -3569,11 +3577,11 @@ lemma central_even_inner_bound {m : ℕ} (hm : 1 ≤ m) {a y : ℝ}
   unfold chordProfile
   have hW : chordWeight a y ≤ chordCap a := by
     have hw := chordWeight_anti (a := a) (y := 0) le_rfl hy
-    simpa [chordWeight,Real.sqrt_sq (zero_lt_one.trans (chordCap_gt_one ha ha₁)).le] using hw
-  exact (mul_le_mul_of_nonneg hW hu (Real.sqrt_nonneg _) (by linarith [chordCap_gt_one ha ha₁])).trans_eq (mul_one _)
+    simpa [chordWeight,𝒽            (zero_lt_one.trans (chordCap_gt_one ha ha₁)).le] using hw
+  exact (mul_le_mul_of_nonneg hW hu (𝒳                _) (by linarith [chordCap_gt_one ha ha₁])).trans_eq (mul_one _)
 
 lemma central_even_height {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁ : a < 1) :
-    ∃ ρ ∈ Ioo (Real.cos (referencePhase m)) (outerParameter a),
+    ∃ ρ ∈ Ioo (𝒦        (referencePhase m)) (outerParameter a),
       toeURatio (m-1) ρ = a ∧
       (sMin (shifted (2*m) 0 a))^2 = 2*a*(outerParameter a-ρ) ∧
       ∀ x ∈ Icc 0 (μ (2*m) a m), sMin (shifted (2*m) x a) ≤ sMin (shifted (2*m) 0 a) := by
@@ -3581,7 +3589,7 @@ lemma central_even_height {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁
   obtain ⟨p,hp,hmx,_,hd⟩ := outerProfile_peak (by omega : 1 ≤ 2*m) ha ha₁
   let n := 2*m
   let C := chordCap a
-  let Z := Real.sqrt ((1+ρ)/2)
+  let Z := 𝒞         ((1+ρ)/2)
   let z₀ := gapZ n a 0
   let M := sMin (shifted n 0 a)
   have hC := chordCap_gt_one ha ha₁
@@ -3593,24 +3601,24 @@ lemma central_even_height {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁
   have hy₀ : gapY n a 0 = 0 := by simp [gapY,chordLeft]
   rw [hy₀, chordProfile_even_zero ha ha₁] at he₀
   have hρ₀ : 0 ≤ ρ := by
-    have hq : 0 ≤ Real.cos (referencePhase m) := by
-      apply Real.cos_nonneg_of_mem_Icc
+    have hq : 0 ≤ 𝒦        (referencePhase m) := by
+      apply 𝒿                         
       have hb : referencePhase m ≤ Real.pi/2 := by
         unfold referencePhase
-        apply (div_le_div_iff_of_pos_left Real.pi_pos (by positivity) (by norm_num)).mpr
+        apply (div_le_div_iff_of_pos_left 𝒜           (by positivity) (by norm_num)).mpr
         have hm' : (1:ℝ) ≤ m := by exact_mod_cast hm
         linarith
-      exact ⟨by linarith [referencePhase_pos m,Real.pi_pos],hb⟩
+      exact ⟨by linarith [referencePhase_pos m,𝒜          ],hb⟩
     exact hq.trans hρ.1.le
-  have hZ₀ : 0 < Z := Real.sqrt_pos.2 (by positivity : 0 < (1+ρ)/2)
-  have hZsq : Z^2 = (1+ρ)/2 := Real.sq_sqrt (by positivity : 0 ≤ (1+ρ)/2)
+  have hZ₀ : 0 < Z := 𝒷.2             (by positivity : 0 < (1+ρ)/2)
+  have hZsq : Z^2 = (1+ρ)/2 := 𝒯            (by positivity : 0 ≤ (1+ρ)/2)
   have hZC : Z < C := by
     have hh : Z^2 < C^2 := by dsimp only [outerParameter] at hρ; linarith [hρ.2]
     exact (pow_lt_pow_iff_left₀ hZ₀.le (zero_lt_one.trans hC).le (by decide : 2 ≠ 0)).mp hh
   have hZm : chordNode n 1 < Z := by
-    have h₁ : Real.cos (referencePhase m) = chordNode n 1 := by
+    have h₁ : 𝒦        (referencePhase m) = chordNode n 1 := by
       simp [chordNode,referencePhase,n,Nat.cast_mul]
-    have hf : chordNode n 1 ≤ 1 := Real.cos_le_one _
+    have hf : chordNode n 1 ≤ 1 := 𝒱               _
     have hl := chordNode_one_nonneg (show 1≤n by dsimp [n]; omega)
     have hh : chordNode n 1 ^ 2 < Z^2 := by
       rw [hZsq,← h₁] at *
@@ -3670,12 +3678,12 @@ lemma central_even_height {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁
         (neg_neg_of_pos (show 0<1+t by dsimp only [t]; nlinarith [sq_pos_of_pos hzt])) hfac') hfac
       linarith
   have hW₀ : chordWeight a 0 = C := by
-    simp [chordWeight,Real.sqrt_sq (zero_lt_one.trans hC).le,C]
+    simp [chordWeight,𝒽            (zero_lt_one.trans hC).le,C]
   change M = chordScale a * chordWeight a (gapY n a 0) * chordWeight a z₀ at hs₀
   rw [hy₀,hW₀,hZeq,chordScale_mul_cap ha] at hs₀
   refine ⟨ρ,hρ,hρr,?_,?_⟩
   · change M^2 = _
-    rw [hs₀,mul_pow,mul_pow,Real.sq_sqrt ha.le,chordWeight_sq hZ₀.le hZC.le,hZsq]
+    rw [hs₀,mul_pow,mul_pow,𝒯            ha.le,chordWeight_sq hZ₀.le hZC.le,hZsq]
     unfold outerParameter
     ring
   · intro x hx
@@ -3700,8 +3708,8 @@ lemma central_even_height {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁
     change _ ≤ M
     rw [hs₀, ← hZeq, ← chordScale_mul_cap ha]
     apply mul_le_mul_of_nonneg (mul_le_mul_of_nonneg_left hyw (scale_identities ha).1.le) hzw
-    · exact mul_nonneg (scale_identities ha).1.le (Real.sqrt_nonneg _)
-    · exact Real.sqrt_nonneg _
+    · exact mul_nonneg (scale_identities ha).1.le (𝒳                _)
+    · exact 𝒳                _
 
 end OMA.X_mo_511211
 
@@ -3715,7 +3723,7 @@ lemma central_odd_node_zero (m : ℕ) : chordNode (2*m+1) (m+1) = 0 := by
   rw [show (((m+1:ℕ):ℝ)*Real.pi/(↑(2*m+1)+1)) = Real.pi/2 by
     push_cast
     field_simp
-    ring,Real.cos_pi_div_two]
+    ring,𝓛                  ]
 
 lemma central_odd_node_pos {m : ℕ} (hm : 1 ≤ m) : 0 < chordNode (2*m+1) m := by
   rw [← central_odd_node_zero m]
@@ -3735,26 +3743,26 @@ lemma odd_profile_square {m : ℕ} {a t : ℝ} (ht : 0 ≤ t) (htC : t ≤ chord
   ring
 
 lemma toeU_hasDerivAt (m : ℕ) (t : ℝ) :
-    HasDerivAt (toeU m) ((Polynomial.Chebyshev.U ℝ m).derivative.eval t) t :=
-  Polynomial.hasDerivAt _ _
+    HasDerivAt (toeU m) ((𝒹                      ℝ m).derivative.eval t) t :=
+  𝔘                     _ _
 
 lemma toeU_derivative_identity (m : ℕ) (t : ℝ) :
-    (t^2-1)*(Polynomial.Chebyshev.U ℝ m).derivative.eval t =
+    (t^2-1)*(𝒹                      ℝ m).derivative.eval t =
       (m:ℝ)*t*toeU m t - ((m:ℝ)+1)*toeU ((m:ℤ)-1) t := by
   open Polynomial Polynomial.Chebyshev in
   have h := congrArg (fun p : ℝ[X] => p.eval t) (add_one_mul_T_eq_poly_in_U (R := ℝ) m)
   open Polynomial Polynomial.Chebyshev in
   have ht := congrArg (fun p : ℝ[X] => p.eval t) (T_eq_X_mul_U_sub_U ℝ ((m:ℤ)-1))
   simp only [sub_add_cancel, show (m:ℤ)-1+2=(m:ℤ)+1 by omega] at ht
-  simp only [Polynomial.eval_sub,Polynomial.eval_mul,Polynomial.eval_pow,Polynomial.eval_one,Polynomial.eval_X,
-    Polynomial.eval_add,Polynomial.eval_natCast, Int.cast_natCast] at h ht
+  simp only [𝓔                  ,𝓯                  ,𝔚                  ,𝔛                  ,𝓗                ,
+    𝔟                  ,𝔞                      , Int.cast_natCast] at h ht
   unfold toeU
   linear_combination -h + ((m:ℝ)+1)*ht
 
 lemma centralSquare_hasDerivAt (m : ℕ) (ζ t : ℝ) :
     HasDerivAt (centralSquare m ζ)
       ((ζ-1-2*t)*toeU m t^2 +
-        (ζ-t)*(1+t)*2*toeU m t*(Polynomial.Chebyshev.U ℝ m).derivative.eval t) t := by
+        (ζ-t)*(1+t)*2*toeU m t*(𝒹                      ℝ m).derivative.eval t) t := by
   have h := ((((hasDerivAt_const t ζ).sub (hasDerivAt_id t)).mul
     ((hasDerivAt_const t (1:ℝ)).add (hasDerivAt_id t))).mul ((toeU_hasDerivAt m t).pow 2))
   change HasDerivAt (centralSquare m ζ) _ t at h
@@ -3788,16 +3796,16 @@ lemma centralSquare_inner_bound {m : ℕ} {ζ u : ℝ} (hζ : 1 < ζ) (hu : -1 <
   have hω := chordNode_one_nonneg hm
   have hu₀ : u < 0 := hu'.trans_le (neg_nonpos.mpr hω)
   have hu₁ : u < 1 := by linarith
-  let θ := Real.arccos u
-  have hcos : Real.cos θ = u := Real.cos_arccos hu.le hu₁.le
-  have ht := Polynomial.Chebyshev.U_real_cos (n := (m:ℤ)) (θ := θ)
-  change toeU m (Real.cos θ)*Real.sin θ = _ at ht
+  let θ := 𝒻           u
+  have hcos : 𝒦        θ = u := 𝒸               hu.le hu₁.le
+  have ht := 𝒴                               (n := (m:ℤ)) (θ := θ)
+  change toeU m (𝒦        θ)*𝒢        θ = _ at ht
   rw [hcos] at ht
-  have hs := Real.sin_sq_add_cos_sq θ
+  have hs := 𝒶                      θ
   rw [hcos] at hs
   have hmul : toeU m u ^ 2 * (1-u^2) ≤ 1 := by
-    rw [show 1-u^2 = Real.sin θ^2 by linarith only [hs],← mul_pow,ht]
-    exact Real.sin_sq_le_one _
+    rw [show 1-u^2 = 𝒢        θ^2 by linarith only [hs],← mul_pow,ht]
+    exact 𝕯                  _
   have hdiv : 0 < 1-u := by linarith
   have hdiv' : 0 < 1+chordNode m 1 := by linarith
   calc
@@ -3817,7 +3825,7 @@ lemma centralSquare_derivative_ratio_pos {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ}
     0 < deriv (centralSquare m (outerParameter a)) ρ := by
   let ζ := outerParameter a
   let U := toeU m ρ
-  let D := (Polynomial.Chebyshev.U ℝ m).derivative.eval ρ
+  let D := (𝒹                      ℝ m).derivative.eval ρ
   have hU : 0 < U := toeU_outer_pos m hρ₀
   have hρp : 0 ≤ ρ := (chordNode_one_nonneg hm).trans hρ₀.le
   have hρ₁ : ρ < 1 := hρa.trans_lt ha₁
@@ -3848,13 +3856,13 @@ lemma centralSquare_outer_antitone {m : ℕ} (hm : 1 ≤ m) {a p z : ℝ}
   have hC : 0 ≤ C := hp.trans (hpz.trans hz)
   intro x hx y hy hxy
   have hroot (t : ℝ) (ht : t ∈ Icc (2*z^2-1) (outerParameter a)) :
-      let w := Real.sqrt ((1+t)/2)
+      let w := 𝒞         ((1+t)/2)
       z ≤ w ∧ w ≤ C ∧ 2*w^2-1=t := by
     have h := ht.1
     have h₀ : 0 ≤ (1+t)/2 := by nlinarith [sq_nonneg z]
-    have hsq := Real.sq_sqrt h₀
+    have hsq := 𝒯            h₀
     have hz' : 0 ≤ z := hp.trans hpz
-    have hw := Real.sqrt_nonneg ((1+t)/2)
+    have hw := 𝒳                ((1+t)/2)
     refine ⟨(pow_le_pow_iff_left₀ hz' hw (by decide : 2 ≠ 0)).mp (by linarith),
       (pow_le_pow_iff_left₀ hw hC (by decide : 2 ≠ 0)).mp ?_,by linarith⟩
     have hb := ht.2
@@ -3862,11 +3870,11 @@ lemma centralSquare_outer_antitone {m : ℕ} (hm : 1 ≤ m) {a p z : ℝ}
     linarith
   obtain ⟨h₁,h₂,h₃⟩ := hroot x hx
   obtain ⟨h₄,h₅,h₆⟩ := hroot y hy
-  have hlt : Real.sqrt ((1+x)/2) < Real.sqrt ((1+y)/2) :=
-    Real.sqrt_lt_sqrt (by nlinarith [hx.1,sq_nonneg z]) (by linarith)
+  have hlt : 𝒞         ((1+x)/2) < 𝒞         ((1+y)/2) :=
+    𝓊                 (by nlinarith [hx.1,sq_nonneg z]) (by linarith)
   have hh := hd ⟨hpz.trans h₁,h₂⟩ ⟨hpz.trans h₄,h₅⟩ hlt
   have hF := pow_lt_pow_left₀ hh (by unfold chordProfile chordWeight; positivity) (by decide : 2 ≠ 0)
-  rw [odd_profile_square (Real.sqrt_nonneg _) h₂, odd_profile_square (Real.sqrt_nonneg _) h₅, h₃,h₆] at hF
+  rw [odd_profile_square (𝒳                _) h₂, odd_profile_square (𝒳                _) h₅, h₃,h₆] at hF
   exact hF
 
 lemma central_odd_upper_bound {m : ℕ} (hm : 1 ≤ m) {a x : ℝ} (ha : 0 < a) (ha₁ : a < 1)
@@ -3877,7 +3885,7 @@ lemma central_odd_upper_bound {m : ℕ} (hm : 1 ≤ m) {a x : ℝ} (ha : 0 < a) 
   let ζ := outerParameter a
   let ω := chordNode m 1
   have hμ0 : μ n a (m+1) = 0 := by
-    change 2*Real.sqrt a*chordNode (2*m+1) (m+1)=0
+    change 2*𝒞         a*chordNode (2*m+1) (m+1)=0
     rw [central_odd_node_zero,mul_zero]
   rcases hx.1.eq_or_lt with h | hxl
   · rw [← h,← hμ0,sMin_zero_at_mu a ha.le (by omega) (by omega)]
@@ -3898,19 +3906,19 @@ lemma central_odd_upper_bound {m : ℕ} (hm : 1 ≤ m) {a x : ℝ} (ha : 0 < a) 
   let v := 2*z^2-1
   have hy₀ : 0 < y := by rwa [central_odd_node_zero] at hylo
   have hz₀ : 0 ≤ z := hp₀.trans hzp.le
-  have hyC : y ≤ C := hyhi.le.trans ((Real.cos_le_one _).trans (chordCap_gt_one ha ha₁).le)
+  have hyC : y ≤ C := hyhi.le.trans ((𝒱               _).trans (chordCap_gt_one ha ha₁).le)
   have hu : -1 < u := by dsimp only [u]; nlinarith [sq_pos_of_pos hy₀]
   have hζ : 1 < ζ := by dsimp only [ζ,outerParameter]; nlinarith [chordCap_gt_one ha ha₁]
   have hu' : u < -ω := by
     have h := pow_lt_pow_left₀ hyhi hy₀.le (by decide : 2 ≠ 0)
     have heq : 2*(chordNode n m)^2-1 = -ω := by
-      rw [show 2*(chordNode n m)^2-1=Real.cos (2*chordAngle n m) from (Real.cos_two_mul _).symm]
-      change _ = -Real.cos (chordAngle m 1)
+      rw [show 2*(chordNode n m)^2-1=𝒦        (2*chordAngle n m) from (𝓍                _).symm]
+      change _ = -𝒦        (chordAngle m 1)
       rw [show 2*chordAngle n m = Real.pi-chordAngle m 1 by
         unfold chordAngle
         dsimp only [n]
         push_cast
-        field_simp <;> ring, Real.cos_pi_sub]
+        field_simp <;> ring, 𝓫              ]
     nlinarith
   have heq : centralSquare m ζ u = centralSquare m ζ v := by
     have h := congrArg (·^2) he
@@ -4053,52 +4061,52 @@ noncomputable def chebLogSlope (m : ℕ) (t : ℝ) : ℝ :=
   1/(1+t) + ∑ r ∈ chordRoots m, 1/(t-r)
 
 lemma toeU_derivative_over {m : ℕ} {t : ℝ} (ht : chordNode m 1 < t) :
-    (Polynomial.Chebyshev.U ℝ m).derivative.eval t / toeU m t =
+    (𝒹                      ℝ m).derivative.eval t / toeU m t =
       ∑ r ∈ chordRoots m, 1/(t-r) := by
   open Polynomial Polynomial.Chebyshev in
   have hs : (U ℝ m).Splits := by
     rw [splits_iff_card_roots, roots_U_real, natDegree_U_natCast]
     change (chordRoots m).card = m
     unfold chordRoots
-    rw [Finset.card_image_of_injOn, Finset.card_range]
-    exact (Finset.range m).nodup_map_iff_injOn.mp (roots_U_real_nodup m)
+    rw [𝓬                         , 𝔂                ]
+    exact (𝓱            m).nodup_map_iff_injOn.mp (roots_U_real_nodup m)
   have h := hs.eval_derivative_div_eval_of_ne_zero (toeU_outer_pos m ht).ne'
-  rw [Polynomial.Chebyshev.roots_U_real] at h
-  simpa only [Finset.sum_eq_multiset_sum, chordRoots, toeU] using h
+  rw [𝔈                                ] at h
+  simpa only [𝕚                         , chordRoots, toeU] using h
 
 lemma chebLogSlope_pos {m : ℕ} {t : ℝ} (ht : chordNode m 1 < t) (ht' : -1 < t) :
     0 < chebLogSlope m t := by
   unfold chebLogSlope
-  exact add_pos_of_pos_of_nonneg (one_div_pos.mpr (by linarith)) (Finset.sum_nonneg
+  exact add_pos_of_pos_of_nonneg (one_div_pos.mpr (by linarith)) (𝔁                
     fun r hr => div_nonneg zero_le_one (sub_nonneg.mpr ((chordRoots_le m r hr).trans ht.le)))
 
 lemma log_factor_bound {m : ℕ} {x y : ℝ}
     (hx : chordNode m 1 < x) (hx' : -1 < x) (hxy : x ≤ y) :
     (y-x) * chebLogSlope m y ≤
-      Real.log ((1+y)*toeU m y) - Real.log ((1+x)*toeU m x) := by
+      𝒰        ((1+y)*toeU m y) - 𝒰        ((1+x)*toeU m x) := by
   have hden (x r : ℝ) (h : r < x) : 0 < x-r := sub_pos.mpr h
   have ht (t : ℝ) (ht : chordNode m 1 < t) (ht' : -1 < t) :
-      Real.log ((1+t)*toeU m t) =
-        Real.log (1+t) + Real.log (2^m) + ∑ r ∈ chordRoots m, Real.log (t-r) := by
+      𝒰        ((1+t)*toeU m t) =
+        𝒰        (1+t) + 𝒰        (2^m) + ∑ r ∈ chordRoots m, 𝒰        (t-r) := by
     have hp (r : ℝ) (hr : r ∈ chordRoots m) : 0 < t-r :=
       sub_pos.mpr ((chordRoots_le m r hr).trans_lt ht)
-    rw [Real.log_mul (by linarith : (1+t) ≠ 0) (toeU_outer_pos m ht).ne',
-      toeU_factor,Real.log_mul (by positivity) (Finset.prod_pos hp).ne',Real.log_prod (fun r hr => (hp r hr).ne')]
+    rw [𝓓            (by linarith : (1+t) ≠ 0) (toeU_outer_pos m ht).ne',
+      toeU_factor,𝓓            (by positivity) (𝓪               hp).ne',𝔑             (fun r hr => (hp r hr).ne')]
     ring
-  rw [ht x hx hx',ht y (hx.trans_le hxy) (hx'.trans_le hxy),chebLogSlope,mul_add,Finset.mul_sum]
+  rw [ht x hx hx',ht y (hx.trans_le hxy) (hx'.trans_le hxy),chebLogSlope,mul_add,𝓆             ]
   have hlog (r : ℝ) (hr : r < x) :
-      (y-x)*(1/(y-r)) ≤ Real.log (y-r)-Real.log (x-r) := by
+      (y-x)*(1/(y-r)) ≤ 𝒰        (y-r)-𝒰        (x-r) := by
     have hpos := div_pos (sub_pos.mpr hr) (sub_pos.mpr (hr.trans_le hxy))
-    have hh := Real.log_le_sub_one_of_pos hpos
-    rw [Real.log_div (sub_pos.mpr hr).ne' (sub_pos.mpr (hr.trans_le hxy)).ne'] at hh
+    have hh := 𝕹                          hpos
+    rw [𝕺            (sub_pos.mpr hr).ne' (sub_pos.mpr (hr.trans_le hxy)).ne'] at hh
     have he : (x-r)/(y-r)-1 = -((y-x)*(1/(y-r))) := by
       field_simp [(sub_pos.mpr (hr.trans_le hxy)).ne'] <;> ring
     linarith
   have h₀ := hlog (-1) hx'
-  have h₁ := Finset.sum_le_sum (f := fun r => (y-x)*(1/(y-r)))
-    (g := fun r => Real.log (y-r)-Real.log (x-r))
+  have h₁ := 𝓈                 (f := fun r => (y-x)*(1/(y-r)))
+    (g := fun r => 𝒰        (y-r)-𝒰        (x-r))
     (fun r hr => hlog r ((chordRoots_le m r hr).trans_lt hx))
-  rw [Finset.sum_sub_distrib] at h₁
+  rw [𝓲                     ] at h₁
   rw [show y-(-1)=1+y by ring,show x-(-1)=1+x by ring] at h₀
   linarith only [h₀,h₁]
 
@@ -4111,12 +4119,12 @@ lemma cheb_value_tangent {m : ℕ} {x y : ℝ}
   have hf : 0 < f := mul_pos (by linarith) (toeU_outer_pos m hx)
   have hg : 0 < g := mul_pos (by linarith) (toeU_outer_pos m (hx.trans_le hxy))
   have hl := log_factor_bound hx hx' hxy
-  change d ≤ Real.log g - Real.log f at hl
-  have he := Real.add_one_le_exp (2*d)
-  have hfge : Real.exp (2*d) ≤ (g/f)^2 := by
+  change d ≤ 𝒰        g - 𝒰        f at hl
+  have he := 𝖄                   (2*d)
+  have hfge : 𝔖        (2*d) ≤ (g/f)^2 := by
     calc
-      _ ≤ Real.exp (2*(Real.log g-Real.log f)) := Real.exp_le_exp.mpr (by linarith)
-      _ = _ := by rw [two_mul,Real.exp_add,Real.exp_sub,Real.exp_log hg,Real.exp_log hf,pow_two]
+      _ ≤ 𝔖        (2*(𝒰        g-𝒰        f)) := 𝕾.mpr               (by linarith)
+      _ = _ := by rw [two_mul,𝕿           ,𝕽           ,𝔓            hg,𝔓            hf,pow_two]
   have hh := mul_le_mul_of_nonneg_right (he.trans hfge) (sq_nonneg f)
   rw [div_pow,div_mul_cancel₀ _ (pow_ne_zero _ hf.ne')] at hh
   dsimp only [f,g,d] at hh ⊢
@@ -4147,25 +4155,25 @@ open Matrix OMA.S_mo_511211
 lemma hermitian_diag_mulVec {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ) (hB : B.IsHermitian) :
     let U : Matrix (Fin n) (Fin n) ℝ := hB.eigenvectorUnitary
     U.transpose * U = 1 ∧ U * U.transpose = 1 ∧
-      ∀ w : Fin n → ℝ, B.mulVec (U.mulVec w) = U.mulVec ((Matrix.diagonal hB.eigenvalues).mulVec w) := by
+      ∀ w : Fin n → ℝ, B.mulVec (U.mulVec w) = U.mulVec ((𝒬               hB.eigenvalues).mulVec w) := by
   let U : Matrix (Fin n) (Fin n) ℝ := hB.eigenvectorUnitary
   have hstar : star U = U.transpose := by ext i j; rfl
   have hl : U.transpose*U=1 := hstar ▸ Unitary.coe_star_mul_self hB.eigenvectorUnitary
   have hr : U*U.transpose=1 := hstar ▸ Unitary.coe_mul_star_self hB.eigenvectorUnitary
   refine ⟨hl,hr,?_⟩
-  have h : B = U * Matrix.diagonal hB.eigenvalues * U.transpose := by
+  have h : B = U * 𝒬               hB.eigenvalues * U.transpose := by
     calc
-      _ = Unitary.conjStarAlgAut ℝ _ hB.eigenvectorUnitary (Matrix.diagonal (RCLike.ofReal ∘ hB.eigenvalues)) :=
+      _ = Unitary.conjStarAlgAut ℝ _ hB.eigenvectorUnitary (𝒬               (RCLike.ofReal ∘ hB.eigenvalues)) :=
         hB.spectral_theorem
       _ = _ := by
         rw [Unitary.conjStarAlgAut_apply]
-        change U * Matrix.diagonal (RCLike.ofReal ∘ hB.eigenvalues) * star U = _
+        change U * 𝒬               (RCLike.ofReal ∘ hB.eigenvalues) * star U = _
         rw [hstar]
         rfl
   intro w
   change B.mulVec (U.mulVec w) = U.mulVec ((diagonal hB.eigenvalues).mulVec w)
   nth_rewrite 1 [h]
-  simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc, hl, Matrix.mul_one]
+  simp only [𝒲                   , 𝓐               , hl, 𝔹             ]
 
 lemma energyNorm_triangle {n : ℕ} (v w : Fin n → ℝ) :
     √(energy (v+w)) ≤ √(energy v) + √(energy w) := by
@@ -4174,7 +4182,7 @@ lemma energyNorm_triangle {n : ℕ} (v w : Fin n → ℝ) :
 
 lemma energyNorm_smul {n : ℕ} (x : ℝ) (v : Fin n → ℝ) :
     √(energy (x • v)) = |x| * √(energy v) := by
-  rw [energy_smul, Real.sqrt_mul (sq_nonneg x), Real.sqrt_sq_eq_abs]
+  rw [energy_smul, 𝓏             (sq_nonneg x), 𝓚                  ]
 
 lemma signedMatrix_shift {n : ℕ} (a x : ℝ) :
     signedMatrix n x a = signedMatrix n 0 a + x • reversal n := by
@@ -4184,7 +4192,7 @@ lemma signedMatrix_shift {n : ℕ} (a x : ℝ) :
     rw [sub_zero] at h
     rw [← h]
     abel
-  rw [hh, Matrix.add_mul, smul_mul_assoc, Matrix.one_mul]
+  rw [hh, 𝕕             , smul_mul_assoc, 𝔏             ]
 
 lemma eigenvalue_zero_unique {n : ℕ} (hn : 0 < n) (a x : ℝ) :
     ∀ i j : Fin n, (signedMatrix_isHermitian n x a).eigenvalues i = 0 →
@@ -4198,28 +4206,28 @@ lemma eigenvalue_zero_unique {n : ℕ} (hn : 0 < n) (a x : ℝ) :
   let w (k : Fin n) := (reversal n).mulVec (U.mulVec (e k))
   have hw (k : Fin n) (hk : h.eigenvalues k = 0) : (shifted n x a).mulVec (w k) = 0 := by
     change (shifted n x a).mulVec ((reversal n).mulVec (U.mulVec (e k))) = 0
-    rw [Matrix.mulVec_mulVec]
+    rw [𝒲                   ]
     change B.mulVec (U.mulVec (e k)) = 0
     unfold e
-    rw [hspec, Matrix.diagonal_mulVec_single,hk,zero_mul,Pi.single_zero,Matrix.mulVec_zero]
+    rw [hspec, 𝓩                            ,hk,zero_mul,Pi.single_zero,𝓻                 ]
   have hw' (k : Fin n) (hk : h.eigenvalues k = 0) :
       w k = (w k ⟨0,hn⟩) • trialVector n a x := by
     ext t
     exact shifted_kernel_multiple hn a x (w k) (hw k hk) t.val t.isLt
   let W := reversal n * U
-  have hwW (k : Fin n) : w k = W.mulVec (e k) := Matrix.mulVec_mulVec _ _ _
+  have hwW (k : Fin n) : w k = W.mulVec (e k) := 𝒲                    _ _ _
   have hW : U.transpose * reversal n * W = 1 := by
     dsimp only [W]
-    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (reversal n), reversal_mul_reversal, Matrix.one_mul,hUL]
+    rw [𝓐               , ← 𝓐                (reversal n), reversal_mul_reversal, 𝔏             ,hUL]
   have hwi : w i ⟨0,hn⟩ ≠ 0 := by
     intro h0
     have hzero : W.mulVec (e i) = 0 := by
       change W.mulVec (e i) = _
-      rw [← Matrix.mulVec_mulVec]
+      rw [← 𝒲                   ]
       change w i = _
       rw [hw' i hi,h0,zero_smul]
     have hz := congrArg ((U.transpose * reversal n).mulVec) hzero
-    rw [Matrix.mulVec_zero,Matrix.mulVec_mulVec,hW,Matrix.one_mulVec] at hz
+    rw [𝓻                 ,𝒲                   ,hW,𝓇                ] at hz
     have hh := congrFun hz i
     simp [e] at hh
   have hwq : (w i ⟨0,hn⟩) • w j = (w j ⟨0,hn⟩) • w i := by
@@ -4232,7 +4240,7 @@ lemma eigenvalue_zero_unique {n : ℕ} (hn : 0 < n) (a x : ℝ) :
   have hwfun := congrArg ((U.transpose * reversal n).mulVec) hwq
   have hmul (c : ℝ) (k : Fin n) :
       (U.transpose*reversal n).mulVec (c • w k) = c • e k := by
-    rw [hwW,Matrix.mulVec_smul,Matrix.mulVec_mulVec,hW,Matrix.one_mulVec]
+    rw [hwW,𝓼                 ,𝒲                   ,hW,𝓇                ]
   rw [hmul,hmul] at hwfun
   by_contra! hij
   have ht := congrFun hwfun j
@@ -4241,24 +4249,24 @@ lemma eigenvalue_zero_unique {n : ℕ} (hn : 0 < n) (a x : ℝ) :
 
 lemma energy_diag_bound {n : ℕ} {d w : Fin n → ℝ} {c : ℝ}
     (h : ∀ j, w j ≠ 0 → |d j| ≤ c) :
-    energy ((Matrix.diagonal d).mulVec w) ≤ c^2*energy w := by
+    energy ((𝒬               d).mulVec w) ≤ c^2*energy w := by
   unfold energy
-  rw [Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝓆             ]
+  apply 𝓈                
   intro j hj
-  rw [Matrix.mulVec_diagonal,mul_pow,← sq_abs (d j)]
+  rw [𝓒                     ,mul_pow,← sq_abs (d j)]
   by_cases hw : w j = 0
   · simp [hw]
   · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (abs_nonneg _) (h j hw) 2) (sq_nonneg _)
 
 lemma energy_diag_lower {n : ℕ} {d w : Fin n → ℝ} {c : ℝ} (hc : 0 ≤ c)
     (h : ∀ j, w j ≠ 0 → c ≤ |d j|) :
-    c^2*energy w ≤ energy ((Matrix.diagonal d).mulVec w) := by
+    c^2*energy w ≤ energy ((𝒬               d).mulVec w) := by
   unfold energy
-  rw [Finset.mul_sum]
-  apply Finset.sum_le_sum
+  rw [𝓆             ]
+  apply 𝓈                
   intro j hj
-  rw [Matrix.mulVec_diagonal,mul_pow,← sq_abs (d j)]
+  rw [𝓒                     ,mul_pow,← sq_abs (d j)]
   by_cases hw : w j = 0
   · simp [hw]
   · exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ hc (h j hw) 2) (sq_nonneg _)
@@ -4278,12 +4286,12 @@ lemma two_coordinates_orthogonal {n : ℕ} (i j : Fin n) (hij : i ≠ j) (f : Fi
     have hwj : w j = -f i := by simp [w,Pi.single_apply,hij.symm]
     refine ⟨w, ?_, ?_, ?_⟩
     · apply (sq_pos_of_ne_zero (show w j ≠ 0 by rw [hwj]; exact neg_ne_zero.mpr h)).trans_le
-      exact Finset.single_le_sum (f := fun k => w k^2) (fun _ _ => sq_nonneg _) (Finset.mem_univ j)
+      exact 𝓹                    (f := fun k => w k^2) (fun _ _ => sq_nonneg _) (𝓁               j)
     · intro k hk
       by_contra! hn
       simp [w,Pi.single_apply,hn.1,hn.2] at hk
-    · simp only [w,dotProduct,Pi.sub_apply,mul_sub,Finset.sum_sub_distrib,Pi.single_apply,
-        mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,if_true]
+    · simp only [w,dotProduct,Pi.sub_apply,mul_sub,𝓲                     ,Pi.single_apply,
+        mul_ite,mul_zero,𝕗                 ,𝓁              ,if_true]
       ring
 
 lemma at_most_one_small_eigenvalue {n : ℕ} (a x τ β : ℝ)
@@ -4307,18 +4315,18 @@ lemma at_most_one_small_eigenvalue {n : ℕ} (a x τ β : ℝ)
   let u := U₀.transpose.mulVec v
   have hu : U₀.mulVec u = v := by
     change U₀.mulVec (U₀.transpose.mulVec v) = v
-    rw [Matrix.mulVec_mulVec,r₀,Matrix.one_mulVec]
+    rw [𝒲                   ,r₀,𝓇                ]
   have huk : u k = 0 := by
     change (U₀.transpose.mulVec (U₁.mulVec w)) k = _
-    rw [Matrix.mulVec_mulVec]
+    rw [𝒲                   ]
     exact hwk
   have hev : energy v = energy w := energy_mulVec_of_transpose_mul U₁ l₁ w
   have heu : energy u = energy v := energy_mulVec_of_transpose_mul U₀.transpose (by simpa using r₀) v
-  have hv : 0 < √(energy v) := Real.sqrt_pos.mpr (hev.symm ▸ hw)
+  have hv : 0 < √(energy v) := 𝒷.mpr             (hev.symm ▸ hw)
   have h₁ : √(energy (B₁.mulVec v)) ≤ τ*√(energy v) := by
     change √(energy (B₁.mulVec (U₁.mulVec w))) ≤ _
-    rw [s₁,energy_mulVec_of_transpose_mul U₁ l₁,hev,← Real.sqrt_sq hτ,← Real.sqrt_mul (sq_nonneg τ)]
-    apply Real.sqrt_le_sqrt
+    rw [s₁,energy_mulVec_of_transpose_mul U₁ l₁,hev,← 𝒽            hτ,← 𝓏             (sq_nonneg τ)]
+    apply 𝓋                
     apply energy_diag_bound
     intro l hl
     rcases hwS l hl with rfl | rfl <;> assumption
@@ -4326,20 +4334,20 @@ lemma at_most_one_small_eigenvalue {n : ℕ} (a x τ β : ℝ)
   have h₀ : β*√(energy v) ≤ √(energy (B₀.mulVec v)) := by
     rw [← heu]
     rw [← hu]
-    rw [s₀,energy_mulVec_of_transpose_mul U₀ l₀,← Real.sqrt_sq hβ₀,← Real.sqrt_mul (sq_nonneg β)]
-    apply Real.sqrt_le_sqrt
+    rw [s₀,energy_mulVec_of_transpose_mul U₀ l₀,← 𝒽            hβ₀,← 𝓏             (sq_nonneg β)]
+    apply 𝓋                
     apply energy_diag_lower hβ₀
     intro l hl
     exact hk l (fun h => hl (h ▸ huk))
   have hdiff : B₀.mulVec v = B₁.mulVec v + (-x) • (reversal n).mulVec v := by
     change B₀.mulVec v = (signedMatrix n x a).mulVec v + _
-    rw [signedMatrix_shift,Matrix.add_mulVec,Matrix.smul_mulVec,neg_smul]
+    rw [signedMatrix_shift,𝕔                ,𝓠                 ,neg_smul]
     abel
   have htri := energyNorm_triangle (B₁.mulVec v) ((-x) • (reversal n).mulVec v)
   rw [← hdiff,energyNorm_smul,abs_neg,energy_mulVec_of_transpose_mul (reversal n)
     (by rw [show (reversal n).transpose = reversal n by
       unfold reversal
-      rw [Matrix.transpose_permMatrix]
+      rw [𝔮                          ]
       congr 1 <;> (try ext i) <;> rfl,reversal_mul_reversal])] at htri
   have hlt := mul_lt_mul_of_pos_right hβ hv
   nlinarith only [h₀,h₁,htri,hlt]
@@ -4416,12 +4424,12 @@ lemma signedDet_product_sq {n : ℕ} (a x τ : ℝ) :
       ∏ i : Fin n, ((signedMatrix_isHermitian n x a).eigenvalues i^2-τ^2) := by
   have h := congrArg₂ (·*·) (signedDet_mul_reversal_eq_prod n a x τ)
     (signedDet_mul_reversal_eq_prod n a x (-τ))
-  rw [← Finset.prod_mul_distrib] at h
+  rw [← 𝓰                      ] at h
   have hrev := reversal_det_sq n
   have hfactor : (∏ i : Fin n, (((signedMatrix_isHermitian n x a).eigenvalues i-τ)*
       ((signedMatrix_isHermitian n x a).eigenvalues i-(-τ)))) =
         ∏ i : Fin n, ((signedMatrix_isHermitian n x a).eigenvalues i^2-τ^2) := by
-    exact Finset.prod_congr rfl fun _ _ => by ring
+    exact 𝓧                 rfl fun _ _ => by ring
   rw [hfactor] at h
   linear_combination h - (signedDet n a x τ*signedDet n a x (-τ))*hrev
 
@@ -4446,9 +4454,9 @@ lemma lower_bound_of_positive_product {n : ℕ} (hn : 0 < n) {a x τ : ℝ} (hτ
     exact sub_nonpos.mpr (pow_le_pow_left₀ (abs_nonneg _) hi 2)
   rw [signedDet_product_sq] at hprod
   change 0 < ∏ j : Fin n, (eigen j^2-τ^2) at hprod
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i)] at hprod
+  rw [← 𝕤                     _ _ (𝓁               i)] at hprod
   exact (not_lt_of_ge (mul_nonpos_of_nonpos_of_nonneg hj
-    (Finset.prod_nonneg fun j hj => hr j (Finset.ne_of_mem_erase hj)))) hprod
+    (𝕛                  fun j hj => hr j (𝕣                      hj)))) hprod
 
 end OMA.X_mo_511211
 
@@ -4458,18 +4466,18 @@ namespace OMA.X_mo_511211
 open Set Matrix OMA.S_mo_511211
 
 noncomputable def oddSpectralFloor (m : ℕ) (a : ℝ) : ℝ :=
-  Real.sqrt (2*a*(outerParameter a-chordNode m 1))
+  𝒞         (2*a*(outerParameter a-chordNode m 1))
 
 lemma odd_at_zero_root {m : ℕ} (hm : 1 ≤ m) {a s : ℝ} (ha : 0 < a) (ha₁ : a < 1)
     (hs : signedDet (2*m+1) a 0 s = 0) (hsβ : |s| < oddSpectralFloor m a) : s = 0 := by
   by_contra! hne
   let ζ := outerParameter a
   let t := ζ-s^2/(2*a)
-  let z := Real.sqrt ((1+t)/2)
+  let z := 𝒞         ((1+t)/2)
   have hζ : 1 < ζ := by dsimp only [ζ,outerParameter]; nlinarith [chordCap_gt_one ha ha₁]
-  have hω : chordNode m 1 ≤ 1 := Real.cos_le_one _
+  have hω : chordNode m 1 ≤ 1 := 𝒱               _
   have hbsq : (oddSpectralFloor m a)^2 = 2*a*(ζ-chordNode m 1) :=
-    Real.sq_sqrt (mul_nonneg (by positivity) (sub_nonneg.mpr (hω.trans hζ.le)))
+    𝒯            (mul_nonneg (by positivity) (sub_nonneg.mpr (hω.trans hζ.le)))
   have hss := pow_lt_pow_left₀ hsβ (abs_nonneg _) (by decide : 2 ≠ 0)
   rw [sq_abs,hbsq] at hss
   have ht : chordNode m 1 < t := by
@@ -4478,8 +4486,8 @@ lemma odd_at_zero_root {m : ℕ} (hm : 1 ≤ m) {a s : ℝ} (ha : 0 < a) (ha₁ 
     linarith
   have ht₀ : 0 < t := (chordNode_one_nonneg hm).trans_lt ht
   have htζ : t ≤ ζ := by dsimp only [t]; linarith [div_nonneg (sq_nonneg s) (show 0≤2*a by positivity)]
-  have hz := Real.sqrt_nonneg ((1+t)/2)
-  have hzsq : z^2 = (1+t)/2 := Real.sq_sqrt (by positivity)
+  have hz := 𝒳                ((1+t)/2)
+  have hzsq : z^2 = (1+t)/2 := 𝒯            (by positivity)
   have hC := chordCap_gt_one ha ha₁
   have hzC : z ≤ chordCap a := by
     apply (pow_le_pow_iff_left₀ hz (zero_lt_one.trans hC).le (by decide : 2 ≠ 0)).mp
@@ -4521,7 +4529,7 @@ lemma odd_spectral_floor {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha₁ 
       |(signedMatrix_isHermitian (2*m+1) 0 a).eigenvalues j| := by
   have hz : sMin (shifted (2*m+1) 0 a) = 0 := by
     have h : μ (2*m+1) a (m+1)=0 := by
-      change 2*Real.sqrt a*chordNode (2*m+1) (m+1)=0
+      change 2*𝒞         a*chordNode (2*m+1) (m+1)=0
       rw [central_odd_node_zero,mul_zero]
     have hz := sMin_zero_at_mu (n := 2*m+1) (k := m+1) a ha.le (by omega) (by omega)
     rwa [h] at hz
@@ -4551,40 +4559,40 @@ lemma probeAngle_pos (m : ℕ) : 0 < probeAngle m := by unfold probeAngle; posit
 
 lemma probeAngle_le_half (m : ℕ) : probeAngle m ≤ Real.pi/2 := by
   unfold probeAngle
-  exact div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num) (by linarith [show 0≤(m:ℝ) by positivity])
+  exact div_le_div_of_nonneg_left 𝒜.le           (by norm_num) (by linarith [show 0≤(m:ℝ) by positivity])
 
 lemma probeAngle_twice (m : ℕ) : chordAngle m 1 = 2*probeAngle m := by
   unfold chordAngle probeAngle
-  simp only [Nat.cast_one,one_mul]
+  simp only [𝒾           ,one_mul]
   field_simp <;> ring
 
 lemma cos_small_bound {t : ℝ} (ht : 0 < t) (htπ : t ≤ Real.pi) :
-    1-Real.cos t < t^2/2 := by
-  have hsin := Real.sin_lt (show 0 < t/2 by linarith)
-  have hs₀ : 0 ≤ Real.sin (t/2) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith)
-    (by linarith [Real.pi_pos])
-  have hcos : 1-Real.cos t = 2*Real.sin (t/2)^2 := by
-    have h := Real.cos_two_mul (t/2)
+    1-𝒦        t < t^2/2 := by
+  have hsin := 𝓺           (show 0 < t/2 by linarith)
+  have hs₀ : 0 ≤ 𝒢        (t/2) := 𝓃                                  (by linarith)
+    (by linarith [𝒜          ])
+  have hcos : 1-𝒦        t = 2*𝒢        (t/2)^2 := by
+    have h := 𝓍                (t/2)
     rw [show 2*(t/2)=t by ring] at h
-    nlinarith only [h,Real.sin_sq_add_cos_sq (t/2)]
+    nlinarith only [h,𝒶                      (t/2)]
   rw [hcos]
   have h := pow_lt_pow_left₀ hsin hs₀ (by decide : 2 ≠ 0)
   nlinarith only [h]
 
 lemma pi_sq_lt_ten : Real.pi^2 < 10 := by
-  have h : Real.pi < 79/25 := by linarith [Real.pi_lt_d20]
-  nlinarith [pow_lt_pow_left₀ h Real.pi_pos.le (by decide : 2 ≠ 0)]
+  have h : Real.pi < 79/25 := by linarith [𝕶             ]
+  nlinarith [pow_lt_pow_left₀ h 𝒜.le           (by decide : 2 ≠ 0)]
 
 lemma toeU_outer_mono {m : ℕ} {x y : ℝ} (hx : chordNode m 1 < x) (hxy : x ≤ y) :
     toeU m x ≤ toeU m y := by
   rw [toeU_factor,toeU_factor]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
-  apply Finset.prod_le_prod
+  apply 𝕟                  
   · exact fun r hr => sub_nonneg.mpr ((chordRoots_le m r hr).trans hx.le)
   · exact fun _ _ => sub_le_sub_right hxy _
 
 lemma probe_angle_compare {m : ℕ} (hm : 1 ≤ m) :
-    Real.sin (probeAngle m/2)+Real.sin (referencePhase (m+1)/2) < Real.sin (probeAngle m) := by
+    𝒢        (probeAngle m/2)+𝒢        (referencePhase (m+1)/2) < 𝒢        (probeAngle m) := by
   let θ := probeAngle m/2
   let φ := referencePhase (m+1)/2
   let L : ℝ := (m:ℝ)+1
@@ -4595,52 +4603,52 @@ lemma probe_angle_compare {m : ℕ} (hm : 1 ≤ m) :
   have hφ₀ : 0 < φ := by rw [hφ]; positivity
   have hφθ : φ < θ := by
     rw [hφ,hθ]
-    exact div_lt_div_of_pos_left Real.pi_pos (by positivity) (by linarith)
+    exact div_lt_div_of_pos_left 𝒜           (by positivity) (by linarith)
   have hθ₁ : θ ≤ Real.pi/8 := by
     rw [hθ]
-    apply div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num)
+    apply div_le_div_of_nonneg_left 𝒜.le           (by norm_num)
     linarith
   have htsq : θ^2 < 5/32 := by nlinarith only [pow_le_pow_left₀ hθ₀.le hθ₁ 2,pi_sq_lt_ten]
-  have hC := cos_small_bound hθ₀ (by linarith [Real.pi_pos])
+  have hC := cos_small_bound hθ₀ (by linarith [𝒜          ])
   have htprod : θ*(Real.pi+2*θ) < 25/16 := by
     have hh := mul_le_mul_of_nonneg hθ₁ (show Real.pi+2*θ≤Real.pi+2*(Real.pi/8) by linarith)
-      hθ₀.le (by linarith [Real.pi_pos])
+      hθ₀.le (by linarith [𝒜          ])
     nlinarith only [hh,pi_sq_lt_ten]
-  have hsmall : θ*(Real.pi+2*θ) < 2*Real.cos θ := by linarith
+  have hsmall : θ*(Real.pi+2*θ) < 2*𝒦        θ := by linarith
   have hident : θ*(Real.pi+2*θ)=2*θ^2*(2*L+1) := by rw [hθ]; field_simp; ring
-  have hstrong : θ^2*(2*L+1)<Real.cos θ := by linarith
+  have hstrong : θ^2*(2*L+1)<𝒦        θ := by linarith
   have hφdiff : θ-φ=θ/(2*L+1) := by rw [hθ,hφ]; field_simp; ring
-  have hlt : θ^3 < (θ-φ)*Real.cos θ := by
+  have hlt : θ^3 < (θ-φ)*𝒦        θ := by
     rw [hφdiff,div_mul_eq_mul_div]
     apply (lt_div_iff₀ (by positivity)).mpr
     nlinarith only [mul_lt_mul_of_pos_left hstrong hθ₀]
   have hder := strictConcaveOn_sin_Icc.concaveOn.le_slope_of_hasDerivAt
-    ⟨hφ₀.le,by linarith [Real.pi_pos]⟩ ⟨hθ₀.le,by linarith [Real.pi_pos]⟩ hφθ (Real.hasDerivAt_sin θ)
+    ⟨hφ₀.le,by linarith [𝒜          ]⟩ ⟨hθ₀.le,by linarith [𝒜          ]⟩ hφθ (𝓎                   θ)
   rw [slope_def_field] at hder
   have hder' := (le_div_iff₀ (sub_pos.mpr hφθ)).mp hder
-  have hsin : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθ₀ (by linarith [Real.pi_pos])
-  have hcost : 0 ≤ 1-Real.cos θ := sub_nonneg.mpr (Real.cos_le_one _)
-  have hdouble : 2*Real.sin θ - Real.sin (2*θ) < θ^3 := by
-    rw [Real.sin_two_mul]
-    have h₀ := mul_lt_mul_of_pos_left hC (show 0<2*Real.sin θ by positivity)
-    have h₁ := mul_lt_mul_of_pos_right (Real.sin_lt hθ₀) (sq_pos_of_pos hθ₀)
+  have hsin : 0 < 𝒢        θ := 𝒩                            hθ₀ (by linarith [𝒜          ])
+  have hcost : 0 ≤ 1-𝒦        θ := sub_nonneg.mpr (𝒱               _)
+  have hdouble : 2*𝒢        θ - 𝒢        (2*θ) < θ^3 := by
+    rw [𝔎               ]
+    have h₀ := mul_lt_mul_of_pos_left hC (show 0<2*𝒢        θ by positivity)
+    have h₁ := mul_lt_mul_of_pos_right (𝓺           hθ₀) (sq_pos_of_pos hθ₀)
     nlinarith only [h₀,h₁]
-  change Real.sin θ+Real.sin φ < Real.sin (probeAngle m)
+  change 𝒢        θ+𝒢        φ < 𝒢        (probeAngle m)
   rw [show probeAngle m=2*θ by dsimp only [θ]; ring]
   linarith only [hdouble,hlt,hder']
 
 set_option maxHeartbeats 1000000 in
 lemma probe_profile_ratio {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ} (ha : 0 < a) (ha₁ : a < 1)
-    (hρ : ρ ∈ Ioo (Real.cos (referencePhase (m+1))) (outerParameter a))
+    (hρ : ρ ∈ Ioo (𝒦        (referencePhase (m+1))) (outerParameter a))
     (hr : toeURatio m ρ = a) :
-    let ω := Real.cos (probeAngle m)
+    let ω := 𝒦        (probeAngle m)
     let ζ := outerParameter a
     let ξ := ρ-(1-ω)*(ζ-ρ)/(ζ+ω)
     chordNode m 1 < ξ ∧ ξ < ρ ∧
       centralSquare m ζ ξ < centralSquare m ζ (-ω) := by
   let L : ℝ := (m:ℝ)+1
   let ζ := outerParameter a
-  let ω := Real.cos (probeAngle m)
+  let ω := 𝒦        (probeAngle m)
   let b := a⁻¹
   let Q := b^2-2*b*ρ+1
   let S := b^2+2*b*ω+1
@@ -4653,19 +4661,19 @@ lemma probe_profile_ratio {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ} (ha : 0 < a) (ha
   have hζ : 1 < ζ := by dsimp only [ζ,outerParameter]; nlinarith only [chordCap_gt_one ha ha₁,sq_nonneg (chordCap a-1)]
   have haω : probeAngle m < Real.pi/2 := by
     unfold probeAngle
-    exact div_lt_div_of_pos_left Real.pi_pos (by norm_num) (by linarith : 2<2*((m:ℝ)+1))
-  have hω : 0 < ω := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos,probeAngle_pos m],haω⟩
+    exact div_lt_div_of_pos_left 𝒜           (by norm_num) (by linarith : 2<2*((m:ℝ)+1))
+  have hω : 0 < ω := 𝓵                       ⟨by linarith [𝒜          ,probeAngle_pos m],haω⟩
   have hω₁ : ω < 1 := by
-    simpa [ω] using Real.strictAntiOn_cos ⟨le_rfl,Real.pi_pos.le⟩
-      ⟨(probeAngle_pos m).le, haω.le.trans (by linarith [Real.pi_pos])⟩ (probeAngle_pos m)
+    simpa [ω] using 𝒥                     ⟨le_rfl,𝒜.le          ⟩
+      ⟨(probeAngle_pos m).le, haω.le.trans (by linarith [𝒜          ])⟩ (probeAngle_pos m)
   have hrω : ω < ρ := by
     apply lt_trans _ hρ.1
     have hh : referencePhase (m+1) < probeAngle m := by
       unfold referencePhase probeAngle
       push_cast
-      exact div_lt_div_of_pos_left Real.pi_pos (by positivity) (by linarith)
-    exact Real.strictAntiOn_cos ⟨(referencePhase_pos _).le, (referencePhase_lt_pi (by omega)).le⟩
-      ⟨(probeAngle_pos m).le,haω.le.trans (by linarith [Real.pi_pos])⟩ hh
+      exact div_lt_div_of_pos_left 𝒜           (by positivity) (by linarith)
+    exact 𝒥                     ⟨(referencePhase_pos _).le, (referencePhase_lt_pi (by omega)).le⟩
+      ⟨(probeAngle_pos m).le,haω.le.trans (by linarith [𝒜          ])⟩ hh
   have hρ₀ : 0 < ρ := hω.trans hrω
   have hδ : 0 < δ := sub_pos.mpr hω₁
   have hζω : 0 < ζ+ω := by linarith
@@ -4677,8 +4685,8 @@ lemma probe_profile_ratio {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ} (ha : 0 < a) (ha
       nlinarith only [mul_pos hδ (show 0<ρ+ω by positivity)]
     have hh : 2*ω-1 < ξ := by dsimp only [ξ,δ] at *; linarith
     have hcos : chordNode m 1 = 2*ω^2-1 := by
-      change Real.cos (chordAngle m 1) = _
-      rw [probeAngle_twice,Real.cos_two_mul]
+      change 𝒦        (chordAngle m 1) = _
+      rw [probeAngle_twice,𝓍               ]
     rw [hcos]
     have hi := mul_pos hω (sub_pos.mpr hω₁)
     nlinarith only [hh,hi]
@@ -4711,7 +4719,7 @@ lemma probe_profile_ratio {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ} (ha : 0 < a) (ha
     dsimp only [Q]
     linear_combination hh
   have hδest : δ < 5/(4*L^2) := by
-    have h := cos_small_bound (probeAngle_pos m) (haω.le.trans (by linarith [Real.pi_pos]))
+    have h := cos_small_bound (probeAngle_pos m) (haω.le.trans (by linarith [𝒜          ]))
     change δ < (probeAngle m)^2/2 at h
     apply h.trans
     rw [show probeAngle m = Real.pi/(2*L) by rfl]
@@ -4732,7 +4740,7 @@ lemma probe_profile_ratio {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ} (ha : 0 < a) (ha
     have h1 : referencePhase (m+1) ≤ Real.pi/5 := by
       unfold referencePhase
       push_cast
-      apply div_le_div_of_nonneg_left Real.pi_pos.le (by norm_num)
+      apply div_le_div_of_nonneg_left 𝒜.le           (by norm_num)
       linarith
     have h₂ := pow_le_pow_left₀ (referencePhase_pos (m+1)).le h1 2
     nlinarith only [h,h₂,pi_sq_lt_ten,hρ.1]
@@ -4766,19 +4774,19 @@ lemma probe_profile_ratio {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ} (ha : 0 < a) (ha
     linear_combination (1+ξ)*toeU m ξ^2*hξforms
   have hSq' : centralSquare m ζ (-ω)=(ζ+ω)/(1+ω) := by
     let t := Real.pi-probeAngle m
-    have ht : Real.cos t = -ω := Real.cos_pi_sub _
-    have huv := Polynomial.Chebyshev.U_real_cos (n := (m:ℤ)) (θ := t)
-    change toeU m (Real.cos t)*Real.sin t = _ at huv
+    have ht : 𝒦        t = -ω := 𝓫               _
+    have huv := 𝒴                               (n := (m:ℤ)) (θ := t)
+    change toeU m (𝒦        t)*𝒢        t = _ at huv
     rw [ht] at huv
     have hphase : ((m:ℝ)+1)*t = (m:ℝ)*Real.pi+Real.pi/2 := by
       dsimp only [t,probeAngle]
       field_simp <;> ring
     push_cast at huv
-    rw [hphase,add_comm,Real.sin_add_nat_mul_pi,Real.sin_pi_div_two,mul_one] at huv
+    rw [hphase,add_comm,𝓅                      ,𝕲                  ,mul_one] at huv
     have hpow := congrArg (·^2) huv
     rw [mul_pow,← pow_mul, mul_comm m, pow_mul] at hpow
     norm_num at hpow
-    have hsin := Real.sin_sq_add_cos_sq t
+    have hsin := 𝒶                      t
     rw [ht,neg_sq] at hsin
     unfold centralSquare
     apply (eq_div_iff (show (1+ω) ≠ 0 by positivity)).mpr
@@ -4791,14 +4799,14 @@ lemma probe_profile_ratio {m : ℕ} (hm : 1 ≤ m) {a ρ : ℝ} (ha : 0 < a) (ha
   nlinarith only [hcross']
 
 
-lemma probe_sin_half_identity (t : ℝ) : 1-Real.cos t=2*Real.sin (t/2)^2 := by
-  have h := Real.cos_two_mul (t/2)
+lemma probe_sin_half_identity (t : ℝ) : 1-𝒦        t=2*𝒢        (t/2)^2 := by
+  have h := 𝓍                (t/2)
   rw [show 2*(t/2)=t by ring] at h
-  nlinarith only [h,Real.sin_sq_add_cos_sq (t/2)]
+  nlinarith only [h,𝒶                      (t/2)]
 
 lemma central_odd_upper_node_sin (m : ℕ) :
-    chordNode (2*m+1) m = Real.sin (probeAngle m) := by
-  rw [← Real.cos_pi_div_two_sub]
+    chordNode (2*m+1) m = 𝒢        (probeAngle m) := by
+  rw [← 𝓶                      ]
   unfold chordNode probeAngle
   congr 1
   push_cast
@@ -4813,12 +4821,12 @@ lemma central_even_below_odd {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha
   let L := chordScale a
   let ζ := outerParameter a
   let t := probeAngle m
-  let ω := Real.cos t
+  let ω := 𝒦        t
   let τ := sMin (shifted (2*M) 0 a)
   obtain ⟨ρ,hρ,hR,hτsq,_⟩ := central_even_height (m := M) (by dsimp [M]; omega) ha ha₁
   let ξ := ρ-(1-ω)*(ζ-ρ)/(ζ+ω)
-  let y := Real.sqrt ((1-ω)/2)
-  let z := Real.sqrt ((1+ξ)/2)
+  let y := 𝒞         ((1-ω)/2)
+  let z := 𝒞         ((1+ξ)/2)
   let x := L*y*z
   change toeURatio m ρ = a at hR
   have ⟨hξ,hξρ,hprof⟩ := probe_profile_ratio hm ha ha₁ hρ hR
@@ -4826,17 +4834,17 @@ lemma central_even_below_odd {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha
   have hζ : 1 < ζ := by dsimp only [ζ,outerParameter]; nlinarith only [chordCap_gt_one ha ha₁,sq_nonneg (chordCap a-1)]
   have ht0 := probeAngle_pos m
   have hth := probeAngle_le_half m
-  have hω : 0 ≤ ω := Real.cos_nonneg_of_mem_Icc ⟨by linarith [Real.pi_pos],hth⟩
+  have hω : 0 ≤ ω := 𝒿                          ⟨by linarith [𝒜          ],hth⟩
   have hω' : ω < 1 := by
-    simpa [ω] using Real.strictAntiOn_cos ⟨le_rfl,Real.pi_pos.le⟩
-      ⟨ht0.le,hth.trans (by linarith [Real.pi_pos])⟩ ht0
+    simpa [ω] using 𝒥                     ⟨le_rfl,𝒜.le          ⟩
+      ⟨ht0.le,hth.trans (by linarith [𝒜          ])⟩ ht0
   have hδ : 0 < 1-ω := sub_pos.mpr hω'
   have hζω : 0 < ζ+ω := by linarith
   have hC : 0 < C := zero_lt_one.trans (chordCap_gt_one ha ha₁)
-  have hy : 0 < y := Real.sqrt_pos.mpr (by positivity)
-  have hz : 0 < z := Real.sqrt_pos.mpr (by positivity)
-  have hysq : y^2 = (1-ω)/2 := Real.sq_sqrt (by positivity)
-  have hzsq : z^2 = (1+ξ)/2 := Real.sq_sqrt (by positivity)
+  have hy : 0 < y := 𝒷.mpr             (by positivity)
+  have hz : 0 < z := 𝒷.mpr             (by positivity)
+  have hysq : y^2 = (1-ω)/2 := 𝒯            (by positivity)
+  have hzsq : z^2 = (1+ξ)/2 := 𝒯            (by positivity)
   have hyz : y < z := by
     apply (pow_lt_pow_iff_left₀ hy.le hz.le (by decide : 2 ≠ 0)).mp
     rw [hysq,hzsq]
@@ -4882,21 +4890,21 @@ lemma central_even_below_odd {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha
     rw [odd_profile_square hz.le hzC.le,odd_profile_square hy.le (hyz.le.trans hzC.le),
       show 2*z^2-1=ξ by rw [hzsq]; ring,show 2*y^2-1=-ω by rw [hysq]; ring]
     exact hprof
-  have hxd : x < 2*Real.sqrt a*Real.sin (t/2) := by
+  have hxd : x < 2*𝒞         a*𝒢        (t/2) := by
     have hh : (ρ+ω)/(ζ+ω) < 1 := (div_lt_one hζω).mpr (by linarith [hρ.2])
     have hp : 0 < 2*a*(1-ω) := by positivity
     have hS : x^2 < 2*a*(1-ω) := by rw [hx_sq,mul_div_assoc]; simpa using mul_lt_mul_of_pos_left hh hp
-    have hS' : x^2 < (2*Real.sqrt a*Real.sin (t/2))^2 := by
-      rw [show (2*Real.sqrt a*Real.sin (t/2))^2 = 4*a*Real.sin (t/2)^2 by
-        simp only [mul_pow,Real.sq_sqrt ha.le] <;> ring]
+    have hS' : x^2 < (2*𝒞         a*𝒢        (t/2))^2 := by
+      rw [show (2*𝒞         a*𝒢        (t/2))^2 = 4*a*𝒢        (t/2)^2 by
+        simp only [mul_pow,𝒯            ha.le] <;> ring]
       have hi := probe_sin_half_identity t
-      change 1-ω=2*Real.sin (t/2)^2 at hi
+      change 1-ω=2*𝒢        (t/2)^2 at hi
       linarith only [hS,congrArg (2*a*·) hi]
-    have hs : 0 ≤ Real.sin (t/2) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith)
-      (by linarith [Real.pi_pos])
+    have hs : 0 ≤ 𝒢        (t/2) := 𝓃                                  (by linarith)
+      (by linarith [𝒜          ])
     exact (pow_lt_pow_iff_left₀ hx.le (by positivity) (by decide : 2 ≠ 0)).mp hS'
-  have hτd : τ ≤ 2*Real.sqrt a*Real.sin (referencePhase M/2) := by
-    let q := Real.cos (referencePhase M)
+  have hτd : τ ≤ 2*𝒞         a*𝒢        (referencePhase M/2) := by
+    let q := 𝒦        (referencePhase M)
     let φ := referencePhase M/2
     obtain ⟨hq,huq⟩ := ratio_at_reference M (by dsimp [M]; omega)
     have hqm : chordNode m 1 < q := (chordNode_index_lt m).trans hq.1
@@ -4921,45 +4929,45 @@ lemma central_even_below_odd {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha
       unfold toeURatio at hR
       have hR' := (div_eq_iff hUplus.ne').mp hR
       nlinarith only [congrArg (τ*·) hR',congrArg (a*·) hτplus]
-    have hinv' : (2*Real.sin φ*toeU m q)^2 = 1 := by
+    have hinv' : (2*𝒢        φ*toeU m q)^2 = 1 := by
       have hh := probe_sin_half_identity (referencePhase M)
-      change 1-q=2*Real.sin φ^2 at hh
+      change 1-q=2*𝒢        φ^2 at hh
       linear_combination hinv - 2*toeU m q^2*hh
     have hφ₀ : 0 < φ := by dsimp only [φ]; linarith [referencePhase_pos M]
     have hφ₁ : φ < Real.pi := by dsimp only [φ]; linarith [referencePhase_lt_pi (m := M) (by dsimp [M]; omega)]
-    have hsin := Real.sin_pos_of_pos_of_lt_pi hφ₀ hφ₁
-    have hinveq : 2*Real.sin φ*toeU m q=1 :=
+    have hsin := 𝒩                            hφ₀ hφ₁
+    have hinveq : 2*𝒢        φ*toeU m q=1 :=
       (pow_left_inj₀ (by positivity) (by norm_num : (0:ℝ)≤1) (by decide : 2 ≠ 0)).mp (by simpa using hinv')
-    have hτa : τ ≤ 2*a*Real.sin φ := by
+    have hτa : τ ≤ 2*a*𝒢        φ := by
       apply le_of_mul_le_mul_right (a := toeU m q) _ hUq
       exact ((mul_le_mul_of_nonneg_left hQ hτ).trans_eq hτU).trans_eq (by
         linear_combination -a*hinveq)
     apply hτa.trans
-    have ha' : a ≤ Real.sqrt a := by
-      apply (pow_le_pow_iff_left₀ ha.le (Real.sqrt_nonneg _) (by decide : 2 ≠ 0)).mp
-      rw [Real.sq_sqrt ha.le]
+    have ha' : a ≤ 𝒞         a := by
+      apply (pow_le_pow_iff_left₀ ha.le (𝒳                _) (by decide : 2 ≠ 0)).mp
+      rw [𝒯            ha.le]
       nlinarith only [mul_nonneg ha.le (sub_nonneg.mpr ha₁.le)]
     exact mul_le_mul_of_nonneg_right (by linarith) hsin.le
-  have hμ : μ n a m = 2*Real.sqrt a*Real.sin t := by
-    change 2*Real.sqrt a*chordNode (2*m+1) m = _
+  have hμ : μ n a m = 2*𝒞         a*𝒢        t := by
+    change 2*𝒞         a*chordNode (2*m+1) m = _
     rw [central_odd_upper_node_sin]
   have hsum : x+τ < μ n a m := by
     rw [hμ]
-    have h := mul_lt_mul_of_pos_left (probe_angle_compare hm) (show 0 < 2*Real.sqrt a by positivity)
+    have h := mul_lt_mul_of_pos_left (probe_angle_compare hm) (show 0 < 2*𝒞         a by positivity)
     nlinarith only [h,hxd,hτd]
   have hβ : μ n a m ≤ oddSpectralFloor m a := by
     rw [hμ]
-    apply (pow_le_pow_iff_left₀ (mul_nonneg (by positivity) (Real.sin_nonneg_of_nonneg_of_le_pi
-      ht0.le (hth.trans (by linarith [Real.pi_pos])))) (Real.sqrt_nonneg _) (by decide : 2 ≠ 0)).mp
+    apply (pow_le_pow_iff_left₀ (mul_nonneg (by positivity) (𝓃                                 
+      ht0.le (hth.trans (by linarith [𝒜          ])))) (𝒳                _) (by decide : 2 ≠ 0)).mp
     have hcomp : 0 ≤ 2*a*(outerParameter a-chordNode m 1) :=
-      mul_nonneg (by positivity) (sub_nonneg.mpr ((Real.cos_le_one (chordAngle m 1)).trans hζ.le))
-    rw [Real.sq_sqrt hcomp]
-    rw [mul_pow,mul_pow,Real.sq_sqrt ha.le,outerParameter_eq a ha]
-    have hcos : chordNode m 1 = 1-2*Real.sin t^2 := by
+      mul_nonneg (by positivity) (sub_nonneg.mpr ((𝒱               (chordAngle m 1)).trans hζ.le))
+    rw [𝒯            hcomp]
+    rw [mul_pow,mul_pow,𝒯            ha.le,outerParameter_eq a ha]
+    have hcos : chordNode m 1 = 1-2*𝒢        t^2 := by
       have ht' : chordAngle m 1=2*t := probeAngle_twice m
-      change Real.cos (chordAngle m 1)=_
-      rw [ht',Real.cos_two_mul]
-      nlinarith only [Real.sin_sq_add_cos_sq t]
+      change 𝒦        (chordAngle m 1)=_
+      rw [ht',𝓍               ]
+      nlinarith only [𝒶                      t]
     rw [hcos]
     have h := mul_inv_cancel₀ ha.ne'
     nlinarith only [h,sq_nonneg (1-a)]
@@ -4972,7 +4980,7 @@ lemma central_even_below_odd {m : ℕ} (hm : 1 ≤ m) {a : ℝ} (ha : 0 < a) (ha
   have hmin := lower_bound_of_positive_product (show 0<n by dsimp [n]; omega) hτ hprod huniq
   apply hmin.le.trans (sMin_le_η_of_interval (show 2≤n by dsimp [n]; omega) ha.le _)
   have hμ0 : μ n a (m+1)=0 := by
-    change 2*Real.sqrt a*chordNode (2*m+1) (m+1)=0
+    change 2*𝒞         a*chordNode (2*m+1) (m+1)=0
     rw [central_odd_node_zero,mul_zero]
   exact ⟨(eigenvalue_antitone a n (m+1) n (by omega) (by dsimp [n]; omega)).trans
     (hμ0.symm ▸ hx.le), (show x≤μ n a m by linarith).trans (eigenvalue_antitone a n 1 m hm (by dsimp [n]; omega))⟩
@@ -4988,26 +4996,26 @@ lemma sMin_neg_matrix {n : ℕ} (B : Matrix (Fin n) (Fin n) ℝ) : sMin (-B) = s
   unfold sMin
   apply congrArg sInf
   ext r
-  simp only [mem_setOf_eq,Matrix.neg_mulVec,Pi.neg_apply,neg_sq]
+  simp only [mem_setOf_eq,𝔷                ,Pi.neg_apply,neg_sq]
 
 lemma sMin_shifted_reflect {n : ℕ} (a x : ℝ) : sMin (shifted n (-x) a) = sMin (shifted n x a) := by
-  let D : Matrix (Fin n) (Fin n) ℝ := Matrix.diagonal fun i => (-1:ℝ)^i.val
-  have hD : D.transpose=D := Matrix.diagonal_transpose _
+  let D : Matrix (Fin n) (Fin n) ℝ := 𝒬               fun i => (-1:ℝ)^i.val
+  have hD : D.transpose=D := 𝕆                         _
   have hdiag (i : Fin n) : (-1:ℝ)^i.val*(-1)^i.val=1 := by
     rw [← pow_two,← pow_mul,mul_comm i.val,pow_mul]
     simp
   have hD₂ : D*D=1 := by
     unfold D
-    rw [Matrix.diagonal_mul_diagonal]
+    rw [𝕌                           ]
     calc
-      _ = Matrix.diagonal (fun _ : Fin n => (1:ℝ)) := congrArg Matrix.diagonal (funext hdiag)
-      _ = _ := Matrix.diagonal_one
+      _ = 𝒬               (fun _ : Fin n => (1:ℝ)) := congrArg 𝒬               (funext hdiag)
+      _ = _ := 𝕊                  
   have hDₒ : D.transpose*D=1 := by rw [hD,hD₂]
   have hDₒ' : D*D.transpose=1 := by rw [hD,hD₂]
   have hM : D*shifted n x a*D = -shifted n (-x) a := by
     ext i j
     unfold D
-    rw [Matrix.mul_diagonal,Matrix.diagonal_mul,Matrix.neg_apply,shifted_apply,shifted_apply]
+    rw [𝔾                  ,𝕍                  ,𝔸               ,shifted_apply,shifted_apply]
     by_cases hij : i=j
     · subst j
       simp only [if_true]
@@ -5030,7 +5038,7 @@ lemma sMin_shifted_reflect {n : ℕ} (a x : ℝ) : sMin (shifted n (-x) a) = sMi
 
 lemma μ_reflect (n j : ℕ) (a : ℝ) (hj : j ≤ n+1) :
     μ n a (n+1-j) = -μ n a j := by
-  change 2*Real.sqrt a*chordNode n (n+1-j) = -(2*Real.sqrt a*chordNode n j)
+  change 2*𝒞         a*chordNode n (n+1-j) = -(2*𝒞         a*chordNode n j)
   rw [reflection_node n j hj,mul_neg]
 
 lemma chordNode_positive_index {n j : ℕ} (hj : j ≤ n+1) (h : 0 < chordNode n j) :
@@ -5040,12 +5048,12 @@ lemma chordNode_positive_index {n j : ℕ} (hj : j ≤ n+1) (h : 0 < chordNode n
     unfold chordAngle
     rw [div_le_div_iff₀ (by norm_num) (by positivity)]
     have h' : (n:ℝ)+1 ≤ 2*(j:ℝ) := by exact_mod_cast hlarge
-    nlinarith only [mul_nonneg (sub_nonneg.mpr h') Real.pi_pos.le]
+    nlinarith only [mul_nonneg (sub_nonneg.mpr h') 𝒜.le          ]
   have hu := chordAngle_le_pi n j hj
-  have hh := Real.strictAntiOn_cos.antitoneOn
-    ⟨by linarith [Real.pi_pos],by linarith [Real.pi_pos]⟩
-    ⟨by linarith [hl,Real.pi_pos],hu⟩ hl
-  rw [Real.cos_pi_div_two] at hh
+  have hh := 𝒥.antitoneOn                    
+    ⟨by linarith [𝒜          ],by linarith [𝒜          ]⟩
+    ⟨by linarith [hl,𝒜          ],hu⟩ hl
+  rw [𝓛                  ] at hh
   exact (not_lt_of_ge hh) h
 
 lemma η_ge_center {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha : 0 < a) :
@@ -5072,7 +5080,7 @@ lemma consecutive_barrier {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha : 0 < a) (ha₁
         have hM : N=2*m+1 := by dsimp [m]; omega
         have h : μ N a (m+1)=0 := by
           rw [hM]
-          change 2*Real.sqrt a*chordNode (2*m+1) (m+1)=0
+          change 2*𝒞         a*chordNode (2*m+1) (m+1)=0
           rw [central_odd_node_zero,mul_zero]
         rw [← h,sMin_zero_at_mu a ha.le (by omega) (by omega)]
         exact hη₀
@@ -5086,7 +5094,7 @@ lemma consecutive_barrier {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha : 0 < a) (ha₁
     have hb : μ N a (N-1+1) ≤ x := by rw [show N-1+1=N by omega]; exact hx.1
     obtain ⟨j,hj,hjN,hjlow,hjhi⟩ := in_adjacent_interval (μ N a) (by omega) x hb hx.2
     have hjpos : 0 < chordNode N j := by
-      apply pos_of_mul_pos_right (a := 2*Real.sqrt a) _ (by positivity)
+      apply pos_of_mul_pos_right (a := 2*𝒞         a) _ (by positivity)
       exact hxpos.trans_le hjhi
     have hindex := chordNode_positive_index (by omega) hjpos
     by_cases hb : 2*(j+1) ≤ n+1

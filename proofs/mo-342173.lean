@@ -1,47 +1,35 @@
 import OMAStatements.S_mo_342173
-import Mathlib
+open MeasureTheory
 
-open MeasureTheory in
-theorem Ysing (z : Bool × Bool) :
-    ((Measure.count : Measure Bool).prod (Measure.count : Measure Bool)).real {z} = 1 := by
-  obtain ⟨a, b⟩ := z
-  rw [measureReal_def, ← Set.singleton_prod_singleton, Measure.prod_prod,
-    Measure.count_singleton, Measure.count_singleton]
-  simp
+lemma OMA.aux_memLp (u : Bool → ℝ) : MemLp u 2 (Measure.dirac true) := by
+  refine MemLp.of_bound (measurable_of_finite u).aestronglyMeasurable (|u true| + |u false|) ?_
+  refine Filter.Eventually.of_forall (fun b => ?_)
+  cases b <;> simp [abs_nonneg]
 
-open MeasureTheory in
-theorem Yval (w : Fin 2 → Bool → ℝ) :
-    OMA.S_mo_342173.value (Measure.count : Measure Bool) (fun _ _ => 1)
-      (fun i j _ => if i = 0 ∧ j = 0 then 1 else 0) w =
-      ∑ z : Bool × Bool, min (w 0 z.1) (w 0 z.2) := by
-  simp only [OMA.S_mo_342173.value]
-  rw [Fin.sum_univ_two, Fin.sum_univ_two, Fin.sum_univ_two]
-  simp only [mul_one, Fin.isValue, and_self, if_true, one_ne_zero, zero_ne_one, false_and,
-    and_false, if_false, mul_zero, integral_zero, add_zero, Fin.zero_eta]
-  rw [integral_fintype Integrable.of_finite]
-  simp only [Ysing, one_smul]
+lemma OMA.aux_int (h : Bool × Bool → ℝ) :
+    ∫ z, h z ∂((Measure.dirac true + Measure.dirac false).prod (Measure.dirac true + Measure.dirac false))
+      = h (true, true) + h (true, false) + h (false, true) + h (false, false) := by
+  have hi : ∀ (ν : Measure (Bool × Bool)) [IsFiniteMeasure ν], Integrable h ν := fun ν _ => Integrable.of_finite
+  simp only [Measure.prod_add, Measure.add_prod, Measure.dirac_prod_dirac]
+  rw [integral_add_measure (hi _) (hi _), integral_add_measure (hi _) (hi _), integral_add_measure (hi _) (hi _)]
+  simp only [integral_dirac]
+  ring
 
-open MeasureTheory in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_342173.main) := by
   intro h
-  have hac : (Measure.dirac true : Measure Bool) ≪ Measure.count := by
-    intro s hs
-    rw [Measure.count_eq_zero_iff] at hs
-    subst hs; simp
-  obtain ⟨F, hF⟩ := h Bool Measure.count (Measure.dirac true) hac (fun _ _ => 1)
-    (fun i j _ => if i = 0 ∧ j = 0 then 1 else 0)
-    (fun i => ⟨measurable_const, fun _ => zero_le_one⟩)
-    (fun i j => ⟨measurable_const, fun _ => by split_ifs <;> norm_num⟩)
-  let w1 : Fin 2 → Bool → ℝ := fun i _ => if i = 0 then 1 else 0
-  let w2 : Fin 2 → Bool → ℝ := fun i x => if i = 0 then (if x then 1 else 0) else 0
-  have hw1 : ∀ i, MemLp (w1 i) 2 (Measure.dirac true) := fun i => MemLp.of_discrete
-  have hw2 : ∀ i, MemLp (w2 i) 2 (Measure.dirac true) := fun i => MemLp.of_discrete
-  have a1 := hF w1 hw1 (by rw [ae_dirac_eq]; simp [w1])
-  have a2 := hF w2 hw2 (by rw [ae_dirac_eq]; simp [w2])
-  have heq : (fun i => (hw1 i).toLp (w1 i)) = (fun i => (hw2 i).toLp (w2 i)) := by
+  obtain ⟨F, hF⟩ := h Bool (Measure.dirac true + Measure.dirac false) (Measure.dirac true)
+    (Measure.absolutelyContinuous_of_le (Measure.le_add_right le_rfl))
+    (fun _ _ => 1) (fun _ _ _ => 1)
+    (fun _ => ⟨measurable_const, fun _ => zero_le_one⟩)
+    (fun _ _ => ⟨measurable_const, fun _ => zero_le_one⟩)
+  let w : Fin 2 → Bool → ℝ := fun i _ => if i = 0 then 1 else 0
+  let w' : Fin 2 → Bool → ℝ := fun i b => if i = 0 then (if b then 1 else 0) else 0
+  have h1 := hF w (fun i => OMA.aux_memLp _) (by simp [ae_dirac_eq, w])
+  have h2 := hF w' (fun i => OMA.aux_memLp _) (by simp [ae_dirac_eq, w'])
+  have he : (fun i => (OMA.aux_memLp (w i)).toLp (w i)) = (fun i => (OMA.aux_memLp (w' i)).toLp (w' i)) := by
     funext i
-    rw [MemLp.toLp_eq_toLp_iff, Filter.EventuallyEq, ae_dirac_eq]
-    simp [w1, w2]
-  rw [heq, a2, Yval, Yval] at a1
-  simp [w1, w2, Fintype.sum_prod_type] at a1
-  try norm_num at a1
+    rw [MemLp.toLp_eq_toLp_iff]
+    simp [ae_dirac_eq, Filter.EventuallyEq, w, w']
+  rw [he, h2] at h1
+  simp only [OMA.S_mo_342173.value, OMA.aux_int, Fin.sum_univ_two] at h1
+  norm_num [w, w'] at h1

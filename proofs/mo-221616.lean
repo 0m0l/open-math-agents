@@ -1,88 +1,94 @@
 import OMAStatements.S_mo_221616
-import Mathlib
 
 open Matrix
 
-lemma P221_pow {a b : Type*} [Fintype a] [Fintype b] [DecidableEq a] [DecidableEq b]
-    (A : Matrix a a ℝ) (B : Matrix a b ℝ) (C : Matrix b a ℝ) (D : Matrix b b ℝ) (n : ℕ) :
-    OMA.S_mo_221616.blockPowers A B C D n =
-      (((fromBlocks A B C D) ^ n).toBlocks₁₁, ((fromBlocks A B C D) ^ n).toBlocks₁₂,
-       ((fromBlocks A B C D) ^ n).toBlocks₂₁, ((fromBlocks A B C D) ^ n).toBlocks₂₂) := by
-  induction n with
-  | zero =>
-    simp only [OMA.S_mo_221616.blockPowers, pow_zero, ← fromBlocks_one, toBlocks_fromBlocks₁₁,
-      toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₁, toBlocks_fromBlocks₂₂]
-  | succ n ih =>
-    simp only [OMA.S_mo_221616.blockPowers, ih]
-    rw [pow_succ]
-    conv_rhs => rw [← fromBlocks_toBlocks ((fromBlocks A B C D) ^ n), fromBlocks_multiply]
-    simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₁,
-      toBlocks_fromBlocks₂₂]
+namespace OMA.Aux
 
-lemma P221_elim {α β γ : Type*} (f f' : α → γ) (g g' : β → γ) :
+lemma bp_eq {a b : Type*} [Fintype a] [Fintype b] [DecidableEq a] [DecidableEq b]
+    (A : Matrix a a ℝ) (B : Matrix a b ℝ) (C : Matrix b a ℝ) (D : Matrix b b ℝ) (n : ℕ) :
+    fromBlocks (OMA.S_mo_221616.blockPowers A B C D n).1
+      (OMA.S_mo_221616.blockPowers A B C D n).2.1
+      (OMA.S_mo_221616.blockPowers A B C D n).2.2.1
+      (OMA.S_mo_221616.blockPowers A B C D n).2.2.2 = (fromBlocks A B C D) ^ n := by
+  induction n with
+  | zero => simp [OMA.S_mo_221616.blockPowers, fromBlocks_one]
+  | succ n ih =>
+    rw [pow_succ, ← ih, fromBlocks_multiply]
+    rfl
+
+lemma exp_posDef {n : Type*} [Fintype n] [DecidableEq n] (H : Matrix n n ℝ)
+    (hH : H.IsHermitian) : (NormedSpace.exp H).PosDef := by
+  set K := NormedSpace.exp ((1/2 : ℝ) • H) with hK
+  have hKh : K.IsHermitian := by
+    apply Matrix.IsHermitian.exp
+    unfold Matrix.IsHermitian
+    rw [conjTranspose_smul, hH.eq]; simp
+  have hE : NormedSpace.exp H = Kᴴ * K := by
+    rw [hKh.eq, ← pow_two, hK, ← Matrix.exp_nsmul]
+    congr 1
+    rw [← Nat.cast_smul_eq_nsmul ℝ, smul_smul]; norm_num
+  rw [hE]
+  apply PosDef.conjTranspose_mul_self
+  have hu : IsUnit K := Matrix.isUnit_exp _
+  intro u v huv
+  have := congrArg (fun w => K⁻¹ *ᵥ w) huv
+  simpa [mulVec_mulVec, Matrix.nonsing_inv_mul _ ((isUnit_iff_isUnit_det K).mp hu)] using this
+
+lemma elim_eq_iff {a b : Type*} (f f' : a → ℝ) (g g' : b → ℝ) :
     Sum.elim f g = Sum.elim f' g' ↔ f = f' ∧ g = g' := by
   constructor
   · intro h
     exact ⟨funext fun i => congrFun h (Sum.inl i), funext fun i => congrFun h (Sum.inr i)⟩
   · rintro ⟨rfl, rfl⟩; rfl
 
+lemma pivot {a b : Type*} [Fintype a] [Fintype b] [DecidableEq a] [DecidableEq b]
+    (P : Matrix a a ℝ) (Q : Matrix a b ℝ) (R : Matrix b a ℝ) (S : Matrix b b ℝ)
+    (hP : IsUnit P.det) (x : a → ℝ) (y : b → ℝ) (z : a → ℝ) (w : b → ℝ) :
+    (fromBlocks P Q R S *ᵥ Sum.elim x y = Sum.elim z w) ↔
+      (fromBlocks P⁻¹ (-(P⁻¹ * Q)) (R * P⁻¹) (S - R * P⁻¹ * Q) *ᵥ Sum.elim z y =
+        Sum.elim x w) := by
+  have h1 : P⁻¹ * P = 1 := Matrix.nonsing_inv_mul _ hP
+  have h2 : P * P⁻¹ = 1 := Matrix.mul_nonsing_inv _ hP
+  rw [fromBlocks_mulVec, fromBlocks_mulVec]
+  simp only [Sum.elim_comp_inl, Sum.elim_comp_inr]
+  rw [elim_eq_iff, elim_eq_iff]
+  have k1 : ∀ v, P⁻¹ *ᵥ P *ᵥ v = v := fun v => by rw [mulVec_mulVec, h1, one_mulVec]
+  have k2 : ∀ v, P *ᵥ P⁻¹ *ᵥ v = v := fun v => by rw [mulVec_mulVec, h2, one_mulVec]
+  constructor
+  · rintro ⟨hz, hw⟩
+    subst hz hw
+    refine ⟨?_, ?_⟩
+    · simp only [mulVec_add, neg_mulVec, ← mulVec_mulVec, k1]
+      abel
+    · simp only [mulVec_add, sub_mulVec, ← mulVec_mulVec, k1]
+      abel
+  · rintro ⟨hx, hw⟩
+    subst hx hw
+    refine ⟨?_, ?_⟩
+    · simp only [mulVec_add, neg_mulVec, mulVec_neg, ← mulVec_mulVec, k2]
+      abel
+    · simp only [mulVec_add, neg_mulVec, mulVec_neg, sub_mulVec, ← mulVec_mulVec]
+      abel
+
+end OMA.Aux
+
 theorem OMA.solution : type_of% @OMA.S_mo_221616.main := by
   intro a b _ _ _ _ A B C D H hH M N
-  have hM : M = NormedSpace.exp H := by
-    rw [congrFun (NormedSpace.exp_eq_tsum ℝ) H]
-    simp only [M, P221_pow, fromBlocks_toBlocks]
-    rfl
-  have hHt : Hᵀ = H := by
-    have := hH.eq
-    rwa [conjTranspose_eq_transpose_of_trivial] at this
-  set G := NormedSpace.exp ((1/2 : ℝ) • H) with hG
-  have hGG : NormedSpace.exp H = G * G := by
-    rw [hG, ← sq, ← Matrix.exp_nsmul, two_smul, ← add_smul]; norm_num
-  have hGt : Gᵀ = G := by
-    rw [hG, ← Matrix.exp_transpose, transpose_smul, hHt]
-  have hGu : IsUnit G := Matrix.isUnit_exp _
-  have hNM : N = M := hM.symm
-  set P := M.toBlocks₁₁
-  set Q := M.toBlocks₁₂
-  set R := M.toBlocks₂₁
-  set S := M.toBlocks₂₂
-  have hMb : M = fromBlocks P Q R S := (fromBlocks_toBlocks M).symm
-  have hPdet : P.det ≠ 0 := by
-    intro h0
-    obtain ⟨v, hv, hPv⟩ := (exists_mulVec_eq_zero_iff).2 h0
-    have h1 : Sum.elim v (0 : b → ℝ) ⬝ᵥ (M *ᵥ Sum.elim v 0) = 0 := by
-      rw [hMb, fromBlocks_mulVec]
-      simp [Sum.elim_comp_inl, Sum.elim_comp_inr, hPv, dotProduct, Fintype.sum_sum_type]
-    have hvG : ∀ u, u ᵥ* G = G *ᵥ u := fun u => by
-      conv_lhs => rw [← hGt]
-      exact vecMul_transpose G u
-    rw [hM, hGG, ← mulVec_mulVec, dotProduct_mulVec, hvG, dotProduct_self_eq_zero] at h1
-    have h2 : Sum.elim v (0 : b → ℝ) = 0 :=
-      (mulVec_injective_iff_isUnit.2 hGu) (by rw [h1, mulVec_zero])
-    apply hv
-    funext i
-    have := congrFun h2 (Sum.inl i)
-    simpa using this
-  have hPu : IsUnit P.det := isUnit_iff_ne_zero.2 hPdet
-  refine ⟨hPu, fun x y z w => ?_⟩
-  have hinv : P⁻¹ * P = 1 := nonsing_inv_mul P hPu
-  have hinv' : P * P⁻¹ = 1 := mul_nonsing_inv P hPu
-  rw [hNM, hMb, fromBlocks_mulVec, fromBlocks_mulVec]
-  simp only [Sum.elim_comp_inl, Sum.elim_comp_inr, P221_elim]
-  constructor
-  · rintro ⟨h1, h2⟩
-    subst h1 h2
-    refine ⟨?_, ?_⟩ <;>
-    · simp only [mulVec_add, neg_mulVec, mulVec_neg, sub_mulVec, mulVec_mulVec, mul_neg, neg_mul,
-        ← mul_assoc, hinv, hinv', one_mul, mul_one, one_mulVec]
-      try simp only [Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_left,
-        Matrix.nonsing_inv_mul_cancel_left, hPu, hinv, hinv', Matrix.mul_one, Matrix.one_mul]
-      abel
-  · rintro ⟨h1, h2⟩
-    subst h1 h2
-    refine ⟨?_, ?_⟩ <;>
-    · simp only [mulVec_add, neg_mulVec, mulVec_neg, sub_mulVec, mulVec_mulVec, mul_neg, neg_mul,
-        ← mul_assoc, hinv, hinv', one_mul, mul_one, one_mulVec]
-      try simp only [Matrix.mul_assoc, Matrix.mul_nonsing_inv_cancel_left,
-        Matrix.nonsing_inv_mul_cancel_left, hPu, hinv, hinv', Matrix.mul_one, Matrix.one_mul]
-      abel
+  have hMN : M = N := by
+    show (∑' n : ℕ, _) = NormedSpace.exp H
+    rw [NormedSpace.exp_eq_tsum ℝ]
+    congr 1; funext n
+    rw [← OMA.Aux.bp_eq]
+  have hN : N = NormedSpace.exp H := rfl
+  clear_value M N
+  subst hMN
+  subst hN
+  have hpd := OMA.Aux.exp_posDef H hH
+  have hdet : IsUnit (NormedSpace.exp H).toBlocks₁₁.det := by
+    have h := (hpd.submatrix Sum.inl_injective).det_pos
+    exact (ne_of_gt h).isUnit
+  refine ⟨hdet, fun x y z w => ?_⟩
+  have := OMA.Aux.pivot (NormedSpace.exp H).toBlocks₁₁ (NormedSpace.exp H).toBlocks₁₂
+    (NormedSpace.exp H).toBlocks₂₁ (NormedSpace.exp H).toBlocks₂₂ hdet x y z w
+  rw [fromBlocks_toBlocks] at this
+  exact this

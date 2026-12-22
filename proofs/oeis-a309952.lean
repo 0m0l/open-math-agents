@@ -1,44 +1,50 @@
 import OMAStatements.S_oeis_a309952
 
+/-! Ivan Ianakiev's first-occurrence question, OEIS A309952. Following the
+first proof and shortenings in #15811, #28724, #64971 and #202744, use
+Florian Lang's four residue classes to locate the first two preimages. -/
+
 open OMA.S_oeis_a309952
 
-private def p (r : ℕ) : ℕ := r % 2 ^^^ r / 2
-
-private theorem pb (r : ℕ) (h : r < 4) : p r ≤ 1 ∧ p r ≤ r := by
-  interval_cases r <;> decide
-
-private theorem a_rec (n : ℕ) : a n = p (n % 4) + 2 * a (n / 4) := by
-  rcases Nat.lt_or_ge n 2 with h | h
+private theorem contract (n : ℕ) :
+    a n = 2 * a (n / 4) + min (n % 4) (3 - n % 4) := by
+  by_cases h : n < 2
   · interval_cases n <;> decide
   · unfold a
     rw [Nat.digits_def' (by decide) (by omega), Nat.digits_def' (by decide) (by omega),
-      Nat.div_div_eq_div_mul, pairXor, Nat.ofDigits_cons, p]
+      Nat.div_div_eq_div_mul, pairXor, Nat.ofDigits_cons]
+    have digit : ∀ r : Fin 4, r.val % 2 ^^^ r.val / 2 = min r.val (3 - r.val) := by decide
+    rw [← digit ⟨n % 4, by omega⟩, add_comm]
+    dsimp only
     congr 2 <;> omega
 
-private theorem mdb_rec (k : ℕ) : mdb k = k % 2 + 4 * mdb (k / 2) := by
-  rcases Nat.eq_zero_or_pos k with rfl | h
+private theorem expand (k : ℕ) : mdb k = 4 * mdb (k / 2) + k % 2 := by
+  obtain rfl | h := Nat.eq_zero_or_pos k
   · rfl
-  · rw [mdb, Nat.digits_def' (by decide) h, Nat.ofDigits_cons, mdb]
+  · rw [mdb, Nat.digits_def' (by decide) h, Nat.ofDigits_cons, add_comm, mdb]
 
-private theorem a_mdb (k : ℕ) : a (mdb k) = k := by
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    rcases Nat.eq_zero_or_pos k with rfl | h
-    · decide
-    · rw [a_rec, mdb_rec, show (k % 2 + 4 * mdb (k / 2)) / 4 = mdb (k / 2) by omega, ih _ (by omega)]
-      rcases Nat.mod_two_eq_zero_or_one k with e | e <;> simp [e, p] <;> omega
+/-- The first two preimages share all but their lowest base-four digit.
+Below the upper endpoint, division by four puts us at or below the first
+preimage of k / 2. The induction hypothesis identifies that quotient,
+and reflection of the lowest digit gives the two possible remainders. -/
+private theorem firstTwo (k m : ℕ) :
+    let x := mdb k
+    let y := x + 3 - 2 * (k % 2)
+    m ≤ y → (a m = k ↔ m = x ∨ m = y) := by
+  dsimp only
+  induction k using Nat.strong_induction_on generalizing m with
+  | h k ih =>
+    obtain rfl | hk := Nat.eq_zero_or_pos k
+    · intro hm
+      change m ≤ 3 at hm
+      interval_cases m <;> decide
+    have h := ih (k / 2) (by omega) (m / 4)
+    rw [expand k, contract m]
+    omega
 
-private theorem mdb_le (m : ℕ) : mdb (a m) ≤ m := by
-  induction m using Nat.strong_induction_on with
-  | _ m ih =>
-    rcases Nat.eq_zero_or_pos m with rfl | h
-    · decide
-    · rw [mdb_rec, a_rec]
-      obtain ⟨one, low⟩ := pb (m % 4) (by omega)
-      rw [show (p (m % 4) + 2 * a (m / 4)) % 2 = p (m % 4) by omega,
-        show (p (m % 4) + 2 * a (m / 4)) / 2 = a (m / 4) by omega]
-      have := ih (m / 4) (by omega)
-      omega
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a309952.main :=
-  fun k => ⟨a_mdb k, fun m hm h => hm.not_ge (h ▸ mdb_le m)⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a309952.main := by
+  intro k
+  refine ⟨(firstTwo k _ (by omega)).2 (Or.inl rfl), ?_⟩
+  intro m hm
+  have := firstTwo k m
+  omega

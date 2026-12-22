@@ -42,10 +42,11 @@ theorem OMA.solution : OMA.R_mo_117478_R1.H2 := by
       filter_upwards [hlim.eventually (gt_mem_nhds hneg)] with n hn'
       have hc : x ∉ cap n := not_lt_of_ge hn'.le
       have hh : x ∉ half := not_lt_of_ge hn.le
-      simp only [Set.indicator_of_notMem hc,Set.indicator_of_notMem hh]
+      simp [hc, hh]
     · have hpos : 0 < 2*x 0 := by linarith
       apply tendsto_congr' _ |>.mpr tendsto_const_nhds
       filter_upwards [hlim.eventually (lt_mem_nhds hpos)] with n hp'
       have hc : x ∈ cap n := hp'
       have hh : x ∈ half := hp
-      simp only [Set.indicator_of_mem hc,Set.indicator_of_mem hh]
+      simp [hc, hh]
+

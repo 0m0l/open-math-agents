@@ -68,23 +68,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267054.main := by
     show (a (m + 6) : ℤ) = 10101 * a (m + 4) - 1010100 * a (m + 2) + 1000000 * a m
     rcases Nat.mod_two_eq_zero_or_one m with hm | hm <;> simp [hm] at s0 s2 s4 <;> omega
   refine ⟨P, ?_⟩
-  have e : ∀ B : ℚ⟦X⟧, B * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
-      B - C 10101 * (B * X ^ 2) + C 1010100 * (B * X ^ 4) - C 1000000 * (B * X ^ 6) :=
-    fun B => by simp only [map_ofNat]; ring
-  have key : A * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
-      1 + 11 * X - X ^ 2 - 10000 * X ^ 3 - 100000 * X ^ 5 := by
-    rw [e, show (1 + 11 * X - X ^ 2 - 10000 * X ^ 3 - 100000 * X ^ 5 : ℚ⟦X⟧) =
-      1 + C 11 * X ^ 1 - C 1 * X ^ 2 - C 10000 * X ^ 3 - C 100000 * X ^ 5 by simp only [map_ofNat, map_one]; ring, A]
-    ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_one, coeff_mk]
-    rcases Nat.lt_or_ge 5 n with h | h
-    · have q : (a n : ℚ) = 10101 * a (n - 2) - 1010100 * a (n - 4) + 1000000 * a (n - 6) := by exact_mod_cast P n h
-      simp (disch := omega) only [if_neg, if_pos]; linarith
-    · have a0 : a 0 = 1 := by decide
-      have a1 : a 1 = 11 := by decide
-      have a2 : a 2 = 10100 := by have h := a_step2 0; simp [a0] at h; exact h
-      have a3 : a 3 = 101111 := by have h := a_step2 1; simp [a1] at h; exact h
-      have a4 : a 4 = 101010000 := by have h := a_step2 2; simp [a2] at h; exact h
-      have a5 : a 5 = 1010111111 := by have h := a_step2 3; simp [a3] at h; exact h
-      interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5]
-  rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
+  rw [eq_mul_inv_iff_mul_eq (by simp), show ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X) : ℚ⟦X⟧) = 1 - 10101 * X ^ 2 + 1010100 * X ^ 4 - 1000000 * X ^ 6 by ring]
+  ext n
+  simp only [mul_sub, mul_add, mul_one, ← map_ofNat (C (R := ℚ)), map_add, map_sub, coeff_C_mul,
+    mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_C, coeff_one, A, coeff_mk]
+  rcases Nat.lt_or_ge 5 n with h | h
+  · have q : (a n : ℚ) = 10101 * a (n - 2) - 1010100 * a (n - 4) + 1000000 * a (n - 6) := by exact_mod_cast P n h
+    simp (disch := omega) only [if_neg, if_pos]; linarith
+  · have a0 : a 0 = 1 := by decide
+    have a1 : a 1 = 11 := by decide
+    have a2 : a 2 = 10100 := by have h := a_step2 0; simp [a0] at h; exact h
+    have a3 : a 3 = 101111 := by have h := a_step2 1; simp [a1] at h; exact h
+    have a4 : a 4 = 101010000 := by have h := a_step2 2; simp [a2] at h; exact h
+    have a5 : a 5 = 1010111111 := by have h := a_step2 3; simp [a3] at h; exact h
+    interval_cases n <;> norm_num [a0, a1, a2, a3, a4, a5]

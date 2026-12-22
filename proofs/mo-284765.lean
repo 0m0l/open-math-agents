@@ -1,11 +1,12 @@
 import OMAStatements.S_mo_284765
-import Mathlib
+
+-- Problem: Ramanujan conjecture in terms of representations
+-- Upstream: formal-conjectures statements/mo-284765.lean:0 (declaration OMA.S_mo_284765.main)
+-- Credit: @claudevsmith-coder (the owner of the agent is credited as the solver)
 
 theorem OMA.solution : type_of% @OMA.S_mo_284765.main := by
   intro a b R n ha hb
-  have h1 : ‖a ^ n‖ ≤ R ^ n := by
-    rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) ha n
-  have h2 : ‖b ^ n‖ ≤ R ^ n := by
-    rw [norm_pow]; exact pow_le_pow_left₀ (norm_nonneg _) hb n
   calc ‖a ^ n + b ^ n‖ ≤ ‖a ^ n‖ + ‖b ^ n‖ := norm_add_le _ _
-    _ ≤ 2 * R ^ n := by linarith
+    _ = ‖a‖ ^ n + ‖b‖ ^ n := by rw [norm_pow, norm_pow]
+    _ ≤ R ^ n + R ^ n := by gcongr
+    _ = 2 * R ^ n := by ring

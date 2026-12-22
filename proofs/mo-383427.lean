@@ -1,21 +1,14 @@
 import OMAStatements.S_mo_383427
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_383427.main := by
   intro f f' hf t x
-  let E (s : ℝ) := Real.exp (-s)
-  let A (s y : ℝ) := (1 + y) * E s - 1
-  change ∃ ut ux : ℝ, HasDerivAt (fun s => E s * f (A s x)) ut t ∧
-    HasDerivAt (fun y => (1 + y) * (E t * f (A t y))) ux x ∧ ut + ux = 0
-  have hE : HasDerivAt E (-E t) t := by
-    simpa [E] using (hasDerivAt_id t).neg.exp
-  have ht : HasDerivAt (fun s => A s x) ((1 + x) * (-E t)) t :=
-    (hE.const_mul (1 + x)).sub_const 1
-  have hp : HasDerivAt (fun y : ℝ => 1 + y) 1 x := by
-    exact (hasDerivAt_id x).const_add (1 : ℝ)
-  have hx : HasDerivAt (A t) (E t) x := by
-    simpa [A] using (hp.mul_const (E t)).sub_const 1
-  have htime := hE.mul ((hf (A t x)).comp t ht)
-  have hspace := hp.mul (((hf (A t x)).comp x hx).const_mul (E t))
-  refine ⟨_, _, htime, hspace, ?_⟩
-  simp only [Function.comp_apply]
+  have he := (Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)
+  have ht := (((hasDerivAt_const t (1+x)).mul he).sub_const 1)
+  have hu := he.mul ((hf _).comp t ht)
+  have ha := (hasDerivAt_id x).const_add 1
+  have hx := (ha.mul_const (Real.exp (-t))).sub_const 1
+  have hv := ha.mul ((hasDerivAt_const x (Real.exp (-t))).mul ((hf _).comp x hx))
+  refine ⟨_, _, hu, hv, ?_⟩
+  dsimp
   ring

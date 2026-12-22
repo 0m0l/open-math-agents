@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R31_H2_R2
 import Mathlib
 
+-- Shorter replacement: removes unused declarations (shift_free); the proof is otherwise unchanged.
+
 -- Step Erdos142.erdos_142.variants.lower.R31.H2.R2.H2: hypothesis H2 of reduction Erdos142.erdos_142.variants.lower.R31.H2.R2
 -- Credit: @futurum-dev
 
@@ -66,28 +68,6 @@ lemma free_iff' (k : ℕ) (S : Set ℕ) :
     · intro _ t _ _
       exact_mod_cast hk
 
-lemma shift_free (k N t : ℕ) (S W : Finset ℕ) (hSfree : (S : Set ℕ).IsAPOfLengthFree k) :
-    (((W.filter (fun b => ∃ a ∈ S, b + N = a + t) : Finset ℕ)) : Set ℕ).IsAPOfLengthFree k := by
-  classical
-  rw [free_iff'] at hSfree ⊢
-  rcases hSfree with hk | hSfree
-  · exact Or.inl hk
-  right
-  rintro ⟨a0, d, hd, h⟩
-  have hk0 : 0 < k := by
-    by_contra hk0
-    exact hSfree ⟨0, 1, one_pos, fun i hi => absurd hi (by omega)⟩
-  have h0 := h 0 hk0
-  rw [Finset.mem_coe, Finset.mem_filter] at h0
-  obtain ⟨a', ha', e0⟩ := h0.2
-  refine hSfree ⟨a0 + N - t, d, hd, fun i hi => ?_⟩
-  have hi' := h i hi
-  rw [Finset.mem_coe, Finset.mem_filter] at hi'
-  obtain ⟨a, ha, e⟩ := hi'.2
-  have e1 : a0 + N - t + i * d = a := by
-    simp only [zero_mul, add_zero] at e0
-    omega
-  rw [e1]; exact Finset.mem_coe.2 ha
 
 lemma gavg (N : ℕ) (hN : 0 < N) (S W : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N)
     (hW : ∀ m ∈ W, m ≤ N) (w : ℕ → ℝ) :

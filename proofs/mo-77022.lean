@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_77022
-import Mathlib
 
-open OMA.S_mo_77022
 
 theorem OMA.solution : type_of% @OMA.S_mo_77022.main := by
   refine ⟨⟨by norm_num, by norm_num⟩, fun n s => ?_⟩

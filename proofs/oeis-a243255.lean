@@ -17,7 +17,7 @@ open PowerSeries
 theorem cnum (n : ℕ) [n.AtLeastTwo] :
     constantCoeff (OfNat.ofNat n : ℚ⟦X⟧) = (OfNat.ofNat n : ℚ) := map_ofNat constantCoeff n
 
-theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (OfNat.ofNat n : ℚ⟦X⟧) = 0 := by
+theorem dnum (n : ℕ) [n.AtLeastTwo] : derivative ℚ (no_index (OfNat.ofNat n) : ℚ⟦X⟧) = 0 := by
   rw [← Nat.cast_ofNat (R := ℚ⟦X⟧)]
   exact Derivation.map_natCast _ n
 
@@ -27,21 +27,10 @@ theorem key (G : ℚ⟦X⟧)
     (h0 : constantCoeff G = (0 : ℚ)) :
     (4 * X ^ 2 - 65 * X ^ 3 + 291 * X ^ 4 - 207 * X ^ 5 - 567 * X ^ 6) * derivative ℚ (derivative ℚ G) + (6 * X - 76 * X ^ 2 + 336 * X ^ 3 - 216 * X ^ 4 - 1134 * X ^ 5) * derivative ℚ G + (12 * X - 48 * X ^ 2) * G =
       6 * X - 24 * X ^ 2 := by
-  have d2 : derivative ℚ (2 : ℚ⟦X⟧) = 0 := dnum 2
-  have d4 : derivative ℚ (4 : ℚ⟦X⟧) = 0 := dnum 4
-  have d6 : derivative ℚ (6 : ℚ⟦X⟧) = 0 := dnum 6
-  have hp0 : (1 * X : ℚ⟦X⟧) + (-1 + 1 * X : ℚ⟦X⟧) * G + (1 : ℚ⟦X⟧) * G * G + (-2 * X : ℚ⟦X⟧) * G * G * G + (1 * X : ℚ⟦X⟧) * G * G * G * G = 0 := by linear_combination hP
-  have hL1 : derivative ℚ ((1 * X : ℚ⟦X⟧) + (-1 + 1 * X : ℚ⟦X⟧) * G + (1 : ℚ⟦X⟧) * G * G + (-2 * X : ℚ⟦X⟧) * G * G * G + (1 * X : ℚ⟦X⟧) * G * G * G * G) =
-      (1 : ℚ⟦X⟧) + (-1 + X : ℚ⟦X⟧) * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G + (2 : ℚ⟦X⟧) * G * (derivative ℚ G) + (-6 * X : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ G) + (-2 : ℚ⟦X⟧) * G ^ 3 + (4 * X : ℚ⟦X⟧) * G ^ 3 * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G ^ 4 := by
-    simp [Derivation.leibniz, d2]
-    ring
-  have hd1 : (1 : ℚ⟦X⟧) + (-1 + X : ℚ⟦X⟧) * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G + (2 : ℚ⟦X⟧) * G * (derivative ℚ G) + (-6 * X : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ G) + (-2 : ℚ⟦X⟧) * G ^ 3 + (4 * X : ℚ⟦X⟧) * G ^ 3 * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G ^ 4 = 0 := by rw [← hL1, hp0, map_zero]
-  have hp1 : (1 : ℚ⟦X⟧) + (-1 + 1 * X : ℚ⟦X⟧) * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G + (2 : ℚ⟦X⟧) * G * (derivative ℚ G) + (-6 * X : ℚ⟦X⟧) * G * G * (derivative ℚ G) + (-2 : ℚ⟦X⟧) * G * G * G + (4 * X : ℚ⟦X⟧) * G * G * G * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G * G * G * G = 0 := by linear_combination hd1
-  have hL2 : derivative ℚ ((1 : ℚ⟦X⟧) + (-1 + 1 * X : ℚ⟦X⟧) * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G + (2 : ℚ⟦X⟧) * G * (derivative ℚ G) + (-6 * X : ℚ⟦X⟧) * G * G * (derivative ℚ G) + (-2 : ℚ⟦X⟧) * G * G * G + (4 * X : ℚ⟦X⟧) * G * G * G * (derivative ℚ G) + (1 : ℚ⟦X⟧) * G * G * G * G) =
-      (-1 + X : ℚ⟦X⟧) * (derivative ℚ (derivative ℚ G)) + (2 : ℚ⟦X⟧) * (derivative ℚ G) + (2 : ℚ⟦X⟧) * (derivative ℚ G) ^ 2 + (2 : ℚ⟦X⟧) * G * (derivative ℚ (derivative ℚ G)) + (-12 * X : ℚ⟦X⟧) * G * (derivative ℚ G) ^ 2 + (-6 * X : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ (derivative ℚ G)) + (-12 : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ G) + (12 * X : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ G) ^ 2 + (4 * X : ℚ⟦X⟧) * G ^ 3 * (derivative ℚ (derivative ℚ G)) + (8 : ℚ⟦X⟧) * G ^ 3 * (derivative ℚ G) := by
-    simp [Derivation.leibniz, d2, d4, d6]
-    ring
-  have hd2 : (-1 + X : ℚ⟦X⟧) * (derivative ℚ (derivative ℚ G)) + (2 : ℚ⟦X⟧) * (derivative ℚ G) + (2 : ℚ⟦X⟧) * (derivative ℚ G) ^ 2 + (2 : ℚ⟦X⟧) * G * (derivative ℚ (derivative ℚ G)) + (-12 * X : ℚ⟦X⟧) * G * (derivative ℚ G) ^ 2 + (-6 * X : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ (derivative ℚ G)) + (-12 : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ G) + (12 * X : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ G) ^ 2 + (4 * X : ℚ⟦X⟧) * G ^ 3 * (derivative ℚ (derivative ℚ G)) + (8 : ℚ⟦X⟧) * G ^ 3 * (derivative ℚ G) = 0 := by rw [← hL2, hp1, map_zero]
+  have hd1 := congrArg (derivative ℚ) hP
+  simp only [Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul, nsmul_eq_mul, map_add, map_sub, map_neg, map_zero, Derivation.map_one_eq_zero, Derivation.map_natCast, derivative_X, dnum, mul_one, mul_zero, zero_mul, add_zero, zero_add, neg_zero, Nat.cast_ofNat] at hd1
+  have hd2 := congrArg (derivative ℚ) hd1
+  simp only [Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul, nsmul_eq_mul, map_add, map_sub, map_neg, map_zero, Derivation.map_one_eq_zero, Derivation.map_natCast, derivative_X, dnum, mul_one, mul_zero, zero_mul, add_zero, zero_add, neg_zero, Nat.cast_ofNat] at hd2
   have hfull : ((-1 + X : ℚ⟦X⟧) + (2 : ℚ⟦X⟧) * G + (-6 * X : ℚ⟦X⟧) * G ^ 2 + (4 * X : ℚ⟦X⟧) * G ^ 3) ^ 3 * ((4 * X ^ 2 - 65 * X ^ 3 + 291 * X ^ 4 - 207 * X ^ 5 - 567 * X ^ 6) * derivative ℚ (derivative ℚ G) + (6 * X - 76 * X ^ 2 + 336 * X ^ 3 - 216 * X ^ 4 - 1134 * X ^ 5) * derivative ℚ G + (12 * X - 48 * X ^ 2) * G - (6 * X - 24 * X ^ 2)) = 0 := by
     linear_combination ((30 * X - 136 * X ^ 2 - 408 * X ^ 3 + 1800 * X ^ 4 - 198 * X ^ 5 : ℚ⟦X⟧) + (-114 * X + 564 * X ^ 2 - 228 * X ^ 3 - 864 * X ^ 4 + 918 * X ^ 5 - 6804 * X ^ 6 : ℚ⟦X⟧) * G + (90 * X + 234 * X ^ 2 - 3186 * X ^ 3 + 2646 * X ^ 4 + 2376 * X ^ 5 : ℚ⟦X⟧) * G ^ 2 + (48 * X - 1580 * X ^ 2 + 6144 * X ^ 3 - 936 * X ^ 4 - 5904 * X ^ 5 + 6804 * X ^ 6 : ℚ⟦X⟧) * G ^ 3 + (-24 * X + 750 * X ^ 2 - 1362 * X ^ 3 - 6102 * X ^ 4 + 1242 * X ^ 5 + 13608 * X ^ 6 : ℚ⟦X⟧) * G ^ 4 + (48 * X ^ 2 - 2052 * X ^ 3 + 7884 * X ^ 4 + 2052 * X ^ 5 - 20412 * X ^ 6 : ℚ⟦X⟧) * G ^ 5 + (-16 * X ^ 2 + 684 * X ^ 3 - 2628 * X ^ 4 - 684 * X ^ 5 + 6804 * X ^ 6 : ℚ⟦X⟧) * G ^ 6) * hP +
       ((6 * X - 72 * X ^ 2 + 226 * X ^ 3 + 330 * X ^ 4 - 1776 * X ^ 5 + 198 * X ^ 6 : ℚ⟦X⟧) + (8 * X ^ 2 - 138 * X ^ 3 + 712 * X ^ 4 - 996 * X ^ 5 - 720 * X ^ 6 + 1134 * X ^ 7 : ℚ⟦X⟧) * (derivative ℚ G) + (-24 * X + 320 * X ^ 2 - 1566 * X ^ 3 + 2406 * X ^ 4 + 594 * X ^ 5 - 918 * X ^ 6 + 6804 * X ^ 7 : ℚ⟦X⟧) * G + (-16 * X ^ 2 + 212 * X ^ 3 - 336 * X ^ 4 - 3444 * X ^ 5 + 8244 * X ^ 6 + 4320 * X ^ 7 - 6804 * X ^ 8 : ℚ⟦X⟧) * G * (derivative ℚ G) + (24 * X - 280 * X ^ 2 + 1236 * X ^ 3 - 972 * X ^ 4 - 1692 * X ^ 5 - 9180 * X ^ 6 : ℚ⟦X⟧) * G ^ 2 + (192 * X ^ 3 - 3168 * X ^ 4 + 14748 * X ^ 5 - 13428 * X ^ 6 - 24732 * X ^ 7 + 6804 * X ^ 8 : ℚ⟦X⟧) * G ^ 2 * (derivative ℚ G) + (-80 * X ^ 2 + 644 * X ^ 3 - 2952 * X ^ 4 + 2640 * X ^ 5 + 19512 * X ^ 6 - 6804 * X ^ 7 : ℚ⟦X⟧) * G ^ 3 + (-128 * X ^ 3 + 1792 * X ^ 4 - 4632 * X ^ 5 - 14328 * X ^ 6 + 33048 * X ^ 7 + 40824 * X ^ 8 : ℚ⟦X⟧) * G ^ 3 * (derivative ℚ G) + (40 * X ^ 2 - 282 * X ^ 3 + 1686 * X ^ 4 - 2430 * X ^ 5 - 8046 * X ^ 6 - 13608 * X ^ 7 : ℚ⟦X⟧) * G ^ 4 + (480 * X ^ 4 - 7800 * X ^ 5 + 34920 * X ^ 6 - 24840 * X ^ 7 - 68040 * X ^ 8 : ℚ⟦X⟧) * G ^ 4 * (derivative ℚ G) + (-48 * X ^ 3 - 252 * X ^ 4 + 1332 * X ^ 5 - 2052 * X ^ 6 + 20412 * X ^ 7 : ℚ⟦X⟧) * G ^ 5 + (-192 * X ^ 4 + 3120 * X ^ 5 - 13968 * X ^ 6 + 9936 * X ^ 7 + 27216 * X ^ 8 : ℚ⟦X⟧) * G ^ 5 * (derivative ℚ G) + (16 * X ^ 3 + 84 * X ^ 4 - 444 * X ^ 5 + 684 * X ^ 6 - 6804 * X ^ 7 : ℚ⟦X⟧) * G ^ 6) * hd1 +

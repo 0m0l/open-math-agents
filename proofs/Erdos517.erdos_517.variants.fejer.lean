@@ -26,7 +26,7 @@ Reference: M. Biernacki, Sur les équations algébriques contenant des paramètr
 open Filter Polynomial Real
 open scoped BigOperators Polynomial ComplexConjugate
 
-namespace Fejer517
+namespace F517
 
 noncomputable section
 
@@ -34,7 +34,7 @@ noncomputable section
 def peel (m : ℕ) (P : Polynomial ℂ) : Polynomial ℂ :=
   P - C (m : ℂ)⁻¹ * (X * P.derivative)
 
-theorem coeff_peel (m j : ℕ) (P : Polynomial ℂ) :
+lemma cPl (m j : ℕ) (P : Polynomial ℂ) :
     (peel m P).coeff j = (1 - (j : ℂ) / m) * P.coeff j := by
   cases j with
   | zero => simp [peel]
@@ -43,15 +43,15 @@ theorem coeff_peel (m j : ℕ) (P : Polynomial ℂ) :
       coeff_derivative, Nat.cast_add, Nat.cast_one, div_eq_mul_inv]
     ring
 
-theorem coeff_peel_self {m : ℕ} (hm : 0 < m) (P : Polynomial ℂ) :
+lemma cps {m : ℕ} (hm : 0 < m) (P : Polynomial ℂ) :
     (peel m P).coeff m = 0 := by
   have hm' : (m : ℂ) ≠ 0 := by exact_mod_cast hm.ne'
-  simp [coeff_peel, hm']
+  simp [cPl, hm']
 
 /-- A descending list contains every exponent above p which occurs in P.
     The contraction hypothesis, applied only in valid degrees, yields the
     sparse coefficient bound without assumptions on the lower coefficients. -/
-theorem sparseCoefficient
+lemma sCf
     (contract : ∀ (m : ℕ) (Q : Polynomial ℂ), 0 < m → Q.natDegree ≤ m →
       (peel m Q).mahlerMeasure ≤ Q.mahlerMeasure)
     (p : ℕ) : ∀ (ds : List ℕ) (P : Polynomial ℂ),
@@ -84,8 +84,8 @@ theorem sparseCoefficient
       intro j hj hjms
       by_cases e : j = m
       · subst j
-        exact coeff_peel_self hm P
-      · rw [coeff_peel, cover j hj (by simpa only [List.mem_cons, not_or] using And.intro e hjms),
+        exact cps hm P
+      · rw [cPl, cover j hj (by simpa only [List.mem_cons, not_or] using And.intro e hjms),
           mul_zero]
     have hr := ih (peel m P) horder'
       (fun j hj => hgt j (List.mem_cons_of_mem _ hj)) tailCover
@@ -94,7 +94,7 @@ theorem sparseCoefficient
     have hpos : 0 ≤ 1 - (p : ℝ) / m :=
       sub_nonneg.mpr ((div_le_one hmR).mpr hpR)
     have hcast : ((1 - (p : ℝ) / m : ℝ) : ℂ) = 1 - (p : ℂ) / m := by push_cast; rfl
-    rw [coeff_peel, norm_mul, ← hcast, Complex.norm_real, Real.norm_eq_abs,
+    rw [cPl, norm_mul, ← hcast, Complex.norm_real, norm_eq_abs,
       abs_of_nonneg hpos] at hr
     simp only [List.map_cons, List.prod_cons]
     calc
@@ -105,10 +105,10 @@ theorem sparseCoefficient
 
 /-- A uniform upper bound on the reciprocal of the coefficient-loss factor.
     The bound remains valid if the sequence starts with exponent zero. -/
-theorem tailProductBound {n : ℕ → ℕ} (hn : HasFejerGaps n)
+lemma tpb {n : ℕ → ℕ} (hn : HasFejerGaps n)
     (p : ℕ) (s : Finset ℕ) (hs : ∀ i ∈ s, p < n i) :
     (∏ i ∈ s, (n i : ℝ) / ((n i : ℝ) - p)) ≤
-      Real.exp (((p : ℝ) * (p + 1)) * ∑' i, (n i : ℝ)⁻¹) := by
+      exp (((p : ℝ) * (p + 1)) * ∑' i, (n i : ℝ)⁻¹) := by
   let A : ℝ := (p : ℝ) * ((p : ℝ) + 1)
   have hA : 0 ≤ A := by dsimp [A]; positivity
   have factor : ∀ i ∈ s, (n i : ℝ) / ((n i : ℝ) - p) ≤
@@ -135,17 +135,17 @@ theorem tailProductBound {n : ℕ → ℕ} (hn : HasFejerGaps n)
       intro i hi
       have hi' : (p : ℝ) < n i := by exact_mod_cast hs i hi
       exact div_nonneg (by positivity) (sub_nonneg.mpr hi'.le)
-    _ ≤ Real.exp (∑ i ∈ s, A * (n i : ℝ)⁻¹) :=
-      Real.prod_one_add_le_exp_sum s (fun i => mul_nonneg hA (by positivity))
+    _ ≤ exp (∑ i ∈ s, A * (n i : ℝ)⁻¹) :=
+      prod_one_add_le_exp_sum s (fun i => mul_nonneg hA (by positivity))
     _ ≤ _ := by
       rw [← Finset.mul_sum]
-      apply Real.exp_le_exp.mpr
+      apply exp_le_exp.mpr
       apply mul_le_mul_of_nonneg_left _ hA
       exact hn.2.sum_le_tsum s (fun i _ => by positivity)
 
 /-- Reflecting an exterior root preserves the boundary norm and increases
     the exterior norm. This identity also handles points on the unit circle. -/
-theorem reflection_identity (a z : ℂ) :
+lemma rid (a z : ℂ) :
     ‖1 - conj a * z‖ ^ 2 - ‖z - a‖ ^ 2 =
       (‖a‖ ^ 2 - 1) * (‖z‖ ^ 2 - 1) := by
   simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im,
@@ -153,21 +153,21 @@ theorem reflection_identity (a z : ℂ) :
     Complex.conj_re, Complex.conj_im]
   ring
 
-theorem reflection_on_circle (a z : ℂ) (hz : ‖z‖ = 1) :
+lemma roc (a z : ℂ) (hz : ‖z‖ = 1) :
     ‖1 - conj a * z‖ = ‖z - a‖ := by
-  have h := reflection_identity a z
+  have h := rid a z
   rw [hz] at h
   nlinarith [norm_nonneg (1 - conj a * z), norm_nonneg (z - a)]
 
-theorem reflection_outside (a z : ℂ) (ha : 1 ≤ ‖a‖) (hz : 1 ≤ ‖z‖) :
+lemma rout (a z : ℂ) (ha : 1 ≤ ‖a‖) (hz : 1 ≤ ‖z‖) :
     ‖z - a‖ ≤ ‖1 - conj a * z‖ := by
   have ha' : 0 ≤ ‖a‖ ^ 2 - 1 := by nlinarith [sq_nonneg (‖a‖ - 1)]
   have hz' : 0 ≤ ‖z‖ ^ 2 - 1 := by nlinarith [sq_nonneg (‖z‖ - 1)]
   apply le_of_sq_le_sq _ (norm_nonneg _)
-  linarith [reflection_identity a z, mul_nonneg ha' hz']
+  linarith [rid a z, mul_nonneg ha' hz']
 
 /-- An exterior point cannot be a critical point if all roots are in the disk. -/
-theorem exterior_derivative_ne {Q : Polynomial ℂ} (hdeg : 0 < Q.degree)
+lemma edn {Q : Polynomial ℂ} (hdeg : 0 < Q.degree)
     (hroot : ∀ w : ℂ, 1 < ‖w‖ → Q.eval w ≠ 0) {z : ℂ} (hz : 1 < ‖z‖) :
     Q.derivative.eval z ≠ 0 := by
   intro heval
@@ -188,13 +188,13 @@ theorem exterior_derivative_ne {Q : Polynomial ℂ} (hdeg : 0 < Q.degree)
 /-- If an exterior-zero-free G dominates P outside the disk, its derivative
     dominates there too, provided no leading term cancels in the comparison
     family cG-P for |c| > 1. -/
-theorem derivative_domination {P G : Polynomial ℂ} (hdeg : 0 < G.degree)
+lemma ddom {P G : Polynomial ℂ} (hdeg : 0 < G.degree)
     (hG : ∀ w : ℂ, 1 < ‖w‖ → G.eval w ≠ 0)
     (hfamily : ∀ c : ℂ, 1 < ‖c‖ → 0 < (C c * G - P).degree)
     (hdom : ∀ w : ℂ, 1 < ‖w‖ → ‖P.eval w‖ ≤ ‖G.eval w‖)
     {z : ℂ} (hz : 1 < ‖z‖) : ‖P.derivative.eval z‖ ≤ ‖G.derivative.eval z‖ := by
   by_contra! hbad
-  have hG' := exterior_derivative_ne hdeg hG hz
+  have hG' := edn hdeg hG hz
   let c : ℂ := P.derivative.eval z / G.derivative.eval z
   have hc : 1 < ‖c‖ := by
     dsimp [c]
@@ -208,12 +208,12 @@ theorem derivative_domination {P G : Polynomial ℂ} (hdeg : 0 < G.degree)
       simpa only [one_mul] using mul_lt_mul_of_pos_right hc (norm_pos_iff.mpr (hG w hw))
     rw [heq] at hlt
     exact (hdom w hw).not_gt hlt
-  apply exterior_derivative_ne (hfamily c hc) hout hz
+  apply edn (hfamily c hc) hout hz
   rw [derivative_sub, derivative_C_mul, eval_sub, eval_mul, eval_C, sub_eq_zero]
   exact div_mul_cancel₀ _ hG'
 
 /-- Pointwise domination on the unit circle passes to Mahler measure. -/
-theorem mahler_mono_disk {P Q : ℂ[X]} (hQ : Q ≠ 0)
+lemma mmd {P Q : ℂ[X]} (hQ : Q ≠ 0)
     (h : ∀ z : ℂ, ‖z‖ = 1 → ‖P.eval z‖ ≤ ‖Q.eval z‖) :
     P.mahlerMeasure ≤ Q.mahlerMeasure := by
   classical
@@ -223,8 +223,8 @@ theorem mahler_mono_disk {P Q : ℂ[X]} (hQ : Q ≠ 0)
     apply P.roots.toFinset.finite_toSet.subset
     intro z hz
     simpa [mem_roots hP, IsRoot] using hz
-  let u := fun z : ℂ => Real.log ‖P.eval z‖
-  let v := fun z : ℂ => Real.log ‖Q.eval z‖
+  let u := fun z : ℂ => log ‖P.eval z‖
+  let v := fun z : ℂ => log ‖Q.eval z‖
   let t := fun z => min (u z) (v z)
   let S := Metric.sphere (0 : ℂ) |(1 : ℝ)|
   have hu : CircleIntegrable u 0 1 := P.intervalIntegrable_mahlerMeasure
@@ -234,17 +234,17 @@ theorem mahler_mono_disk {P Q : ℂ[X]} (hQ : Q ≠ 0)
       with z hz hS
     have hn : P.eval z ≠ 0 := hz
     have hz1 : ‖z‖ = 1 := by simpa [S, Metric.mem_sphere] using hS
-    exact (min_eq_left (Real.log_le_log (norm_pos_iff.mpr hn) (h z hz1))).symm
+    exact (min_eq_left (log_le_log (norm_pos_iff.mpr hn) (h z hz1))).symm
   have ht := (circleIntegrable_congr_codiscreteWithin heq).mp hu
   unfold Polynomial.mahlerMeasure
   simp only [hQ, hP, ne_eq, not_false_eq_true, if_true]
-  apply Real.exp_le_exp.mpr
-  change Real.circleAverage u 0 1 ≤ Real.circleAverage v 0 1
-  rw [Real.circleAverage_congr_codiscreteWithin heq one_ne_zero]
-  exact Real.circleAverage_mono ht hv (fun z _ => min_le_right _ _)
+  apply exp_le_exp.mpr
+  change circleAverage u 0 1 ≤ circleAverage v 0 1
+  rw [circleAverage_congr_codiscreteWithin heq one_ne_zero]
+  exact circleAverage_mono ht hv (fun z _ => min_le_right _ _)
 
 /-- The root-product formula collapses for polynomials with roots in the unit disk. -/
-theorem mahler_eq_leading_of_roots_inside {P : ℂ[X]}
+lemma mlri {P : ℂ[X]}
     (h : ∀ z : ℂ, 1 < ‖z‖ → P.eval z ≠ 0) :
     P.mahlerMeasure = ‖P.leadingCoeff‖ := by
   rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots]
@@ -255,7 +255,7 @@ theorem mahler_eq_leading_of_roots_inside {P : ℂ[X]}
   apply max_eq_left
   exact le_of_not_gt (fun hout => h z hout (isRoot_of_mem_roots hz))
 
-private structure DiskComparison (P G : ℂ[X]) : Prop where
+structure DC (P G : ℂ[X]) : Prop where
   nonzero : P ≠ 0
   nonzeroG : G ≠ 0
   degree_eq : G.natDegree = P.natDegree
@@ -263,8 +263,8 @@ private structure DiskComparison (P G : ℂ[X]) : Prop where
   dominates : ∀ z : ℂ, 1 < ‖z‖ → ‖P.eval z‖ ≤ ‖G.eval z‖
   boundary : ∀ z : ℂ, ‖z‖ = 1 → ‖G.eval z‖ = ‖P.eval z‖
 
-private theorem DiskComparison.mul {P G Q H : ℂ[X]} (a : DiskComparison P G)
-    (b : DiskComparison Q H) : DiskComparison (P * Q) (G * H) where
+lemma DC.mul {P G Q H : ℂ[X]} (a : DC P G)
+    (b : DC Q H) : DC (P * Q) (G * H) where
   nonzero := mul_ne_zero a.nonzero b.nonzero
   nonzeroG := mul_ne_zero a.nonzeroG b.nonzeroG
   degree_eq := by rw [natDegree_mul a.nonzeroG b.nonzeroG, natDegree_mul a.nonzero b.nonzero,
@@ -275,7 +275,7 @@ private theorem DiskComparison.mul {P G Q H : ℂ[X]} (a : DiskComparison P G)
       mul_le_mul (a.dominates z hz) (b.dominates z hz) (norm_nonneg _) (norm_nonneg _)
   boundary z hz := by simp only [eval_mul, norm_mul, a.boundary z hz, b.boundary z hz]
 
-private theorem compare_factor (a : ℂ) : ∃ G, DiskComparison (X - C a) G := by
+lemma cFac (a : ℂ) : ∃ G, DC (X - C a) G := by
   by_cases ha : ‖a‖ ≤ 1
   · refine ⟨_, X_sub_C_ne_zero a, X_sub_C_ne_zero a, rfl, ?_, fun _ _ => le_rfl,
       fun _ _ => rfl⟩
@@ -303,20 +303,20 @@ private theorem compare_factor (a : ℂ) : ∃ G, DiskComparison (X - C a) G := 
       exact hz.not_ge (inv_le_one_of_one_le₀ ha1.le)
     simpa [G, hca, sub_ne_zero] using hz'
   · intro z hz
-    simpa only [hev, eval_sub, eval_X, eval_C] using reflection_outside a z ha1.le hz.le
+    simpa only [hev, eval_sub, eval_X, eval_C] using rout a z ha1.le hz.le
   · intro z hz
-    simpa only [hev, eval_sub, eval_X, eval_C] using reflection_on_circle a z hz
+    simpa only [hev, eval_sub, eval_X, eval_C] using roc a z hz
 
-private theorem disk_comparison {P : ℂ[X]} (hP : P ≠ 0) : ∃ G, DiskComparison P G := by
+lemma dCmp {P : ℂ[X]} (hP : P ≠ 0) : ∃ G, DC P G := by
   classical
-  have cons (c : ℂ) (hc : c ≠ 0) : DiskComparison (C c) (C c) :=
+  have cons (c : ℂ) (hc : c ≠ 0) : DC (C c) (C c) :=
     ⟨by simpa, by simpa, rfl, fun z _ => by simpa, fun _ _ => le_rfl, fun _ _ => rfl⟩
-  have factors (s : Multiset ℂ) : ∃ G, DiskComparison ((s.map (X - C ·)).prod) G := by
+  have factors (s : Multiset ℂ) : ∃ G, DC ((s.map (X - C ·)).prod) G := by
     induction s using Multiset.induction_on with
-    | empty => simpa using (show ∃ G, DiskComparison (C (1 : ℂ)) G from ⟨_, cons 1 one_ne_zero⟩)
+    | empty => simpa using (show ∃ G, DC (C (1 : ℂ)) G from ⟨_, cons 1 one_ne_zero⟩)
     | cons a s ih =>
       obtain ⟨G, hG⟩ := ih
-      obtain ⟨H, hH⟩ := compare_factor a
+      obtain ⟨H, hH⟩ := cFac a
       exact ⟨_, by simpa using hH.mul hG⟩
   obtain ⟨G, hG⟩ := factors P.roots
   have h := (cons P.leadingCoeff (leadingCoeff_ne_zero.mpr hP)).mul hG
@@ -324,15 +324,15 @@ private theorem disk_comparison {P : ℂ[X]} (hP : P ≠ 0) : ∃ G, DiskCompari
   exact ⟨_, h⟩
 
 /-- The reversal has the same geometric mean on the unit circle. -/
-theorem mahler_reflect (d : ℕ) (P : ℂ[X]) (hd : P.natDegree ≤ d) :
+lemma mref (d : ℕ) (P : ℂ[X]) (hd : P.natDegree ≤ d) :
     (P.reflect d).mahlerMeasure = P.mahlerMeasure := by
   by_cases hP : P = 0
   · simp [hP, reflect_zero]
   have hH : P.reflect d ≠ 0 := mt reflect_eq_zero_iff.mp hP
   have hlog : (P.reflect d).logMahlerMeasure = P.logMahlerMeasure := by
     unfold Polynomial.logMahlerMeasure
-    rw [← Real.circleAverage_zero_one_congr_inv (f := fun z => Real.log ‖(P.reflect d).eval z‖)]
-    apply Real.circleAverage_congr_sphere
+    rw [← circleAverage_zero_one_congr_inv (f := fun z => log ‖(P.reflect d).eval z‖)]
+    apply circleAverage_congr_sphere
     intro z hz
     have hz1 : ‖z‖ = 1 := by simpa [Metric.mem_sphere] using hz
     have hz0 : z ≠ 0 := by intro e; simp [e] at hz1
@@ -340,15 +340,15 @@ theorem mahler_reflect (d : ℕ) (P : ℂ[X]) (hd : P.natDegree ≤ d) :
     have he := eval₂_reflect_mul_pow (RingHom.id ℂ) z d P hd
     have hn := congrArg norm he
     simp only [invOf_eq_inv, eval₂_id, norm_mul, norm_pow, hz1, one_pow, mul_one] at hn
-    exact congrArg Real.log hn
+    exact congrArg log hn
   simp [Polynomial.mahlerMeasure, hP, hH, hlog]
 
 /-- Differentiating the padded reversal gives the reflected elimination operator. -/
-theorem reflected_peel {d : ℕ} (P : ℂ[X]) (hd : P.natDegree ≤ d + 1) :
+lemma rpl {d : ℕ} (P : ℂ[X]) (hd : P.natDegree ≤ d + 1) :
     (P.reflect (d + 1)).derivative =
       C ((d + 1 : ℕ) : ℂ) * (peel (d + 1) P).reflect d := by
   ext j
-  rw [coeff_derivative, coeff_C_mul, coeff_reflect, coeff_reflect, coeff_peel]
+  rw [coeff_derivative, coeff_C_mul, coeff_reflect, coeff_reflect, cPl]
   by_cases hj : j ≤ d
   · rw [revAt_le hj, revAt_le (Nat.succ_le_succ hj), Nat.succ_sub_succ_eq_sub]
     have hcast : ((d - j : ℕ) : ℂ) = d - j := Nat.cast_sub hj
@@ -366,18 +366,18 @@ theorem reflected_peel {d : ℕ} (P : ℂ[X]) (hd : P.natDegree ≤ d + 1) :
     · simp [coeff_eq_zero_of_natDegree_lt (hd.trans_lt he)]
 
 /-- Mahler's derivative inequality. -/
-theorem mahler_derivative_le (P : ℂ[X]) :
+lemma mdl (P : ℂ[X]) :
     P.derivative.mahlerMeasure ≤ (P.natDegree : ℝ) * P.mahlerMeasure := by
   by_cases h0 : P.natDegree = 0
   · rw [eq_C_of_natDegree_eq_zero h0]
     simp
   have hP : P ≠ 0 := fun e => h0 (by simp [e])
-  obtain ⟨G, hc⟩ := disk_comparison hP
+  obtain ⟨G, hc⟩ := dCmp hP
   have hm : G.mahlerMeasure = P.mahlerMeasure :=
-    le_antisymm (mahler_mono_disk hP (fun z hz => (hc.boundary z hz).le))
-      (mahler_mono_disk hc.nonzeroG (fun z hz => (hc.boundary z hz).ge))
+    le_antisymm (mmd hP (fun z hz => (hc.boundary z hz).le))
+      (mmd hc.nonzeroG (fun z hz => (hc.boundary z hz).ge))
   have hlc : ‖P.leadingCoeff‖ ≤ ‖G.leadingCoeff‖ := by
-    rw [← mahler_eq_leading_of_roots_inside hc.zeroFree, hm]
+    rw [← mlri hc.zeroFree, hm]
     exact P.leadingCoeff_le_mahlerMeasure
   have hgd : 0 < G.degree :=
     natDegree_pos_iff_degree_pos.mp (Nat.pos_of_ne_zero (hc.degree_eq ▸ h0))
@@ -395,24 +395,24 @@ theorem mahler_derivative_le (P : ℂ[X]) :
   have outside : (Metric.closedBall (0 : ℂ) 1)ᶜ ⊆
       {z | ‖P.derivative.eval z‖ ≤ ‖G.derivative.eval z‖} := by
     intro z hz
-    apply derivative_domination hgd hc.zeroFree family hc.dominates
+    apply ddom hgd hc.zeroFree family hc.dominates
     simpa [Metric.mem_closedBall] using hz
   have hclosed := closure_minimal outside
     (isClosed_le P.derivative.continuous.norm G.derivative.continuous.norm)
   have hG' := derivative_ne_zero.mpr (natDegree_pos_iff_degree_pos.mpr hgd).ne'
   calc
-    _ ≤ G.derivative.mahlerMeasure := mahler_mono_disk hG' (by
+    _ ≤ G.derivative.mahlerMeasure := mmd hG' (by
       intro z hz
       apply hclosed
       rw [closure_compl, interior_closedBall (0 : ℂ) one_ne_zero]
       simp [Metric.mem_ball, hz])
     _ = ‖G.leadingCoeff‖ * (G.natDegree : ℝ) := by
-      rw [mahler_eq_leading_of_roots_inside (fun z hz => exterior_derivative_ne hgd hc.zeroFree hz),
+      rw [mlri (fun z hz => edn hgd hc.zeroFree hz),
         leadingCoeff_derivative, norm_mul, Complex.norm_natCast]
-    _ = _ := by rw [← mahler_eq_leading_of_roots_inside hc.zeroFree, hm, hc.degree_eq, mul_comm]
+    _ = _ := by rw [← mlri hc.zeroFree, hm, hc.degree_eq, mul_comm]
 
 /-- Eliminating the highest allowed exponent contracts Mahler measure. -/
-theorem peel_contract (m : ℕ) (P : ℂ[X]) (hm : 0 < m) (hp : P.natDegree ≤ m) :
+lemma pCt (m : ℕ) (P : ℂ[X]) (hm : 0 < m) (hp : P.natDegree ≤ m) :
     (peel m P).mahlerMeasure ≤ P.mahlerMeasure := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm.ne'
   have hdeg : (peel (d + 1) P).natDegree ≤ d := by
@@ -420,30 +420,30 @@ theorem peel_contract (m : ℕ) (P : ℂ[X]) (hm : 0 < m) (hp : P.natDegree ≤ 
     intro j hj
     rcases eq_or_lt_of_le (Nat.succ_le_of_lt hj) with he | he
     · subst j
-      exact coeff_peel_self hm P
-    · rw [coeff_peel, coeff_eq_zero_of_natDegree_lt (hp.trans_lt he), mul_zero]
+      exact cps hm P
+    · rw [cPl, coeff_eq_zero_of_natDegree_lt (hp.trans_lt he), mul_zero]
   have hH : (P.reflect (d+1)).natDegree ≤ d+1 :=
     natDegree_reflect_le.trans (max_le (le_refl _) hp)
-  have h := (mahler_derivative_le (P.reflect (d+1))).trans
+  have h := (mdl (P.reflect (d+1))).trans
     (mul_le_mul_of_nonneg_right (show ((P.reflect (d+1)).natDegree : ℝ) ≤ (d+1 : ℕ) by
       exact_mod_cast hH) (P.reflect (d+1)).mahlerMeasure_nonneg)
-  rw [reflected_peel P hp, mahlerMeasure_mul, mahlerMeasure_const, Complex.norm_natCast,
-    mahler_reflect d _ hdeg, mahler_reflect _ P hp] at h
+  rw [rpl P hp, mahlerMeasure_mul, mahlerMeasure_const, Complex.norm_natCast,
+    mref d _ hdeg, mref _ P hp] at h
   exact (mul_le_mul_iff_right₀ (show (0:ℝ) < (d+1:ℕ) by positivity)).mp h
 
 /-- Partial sum evaluated on a rescaled circle. -/
 def trunc (a : ℕ → ℂ) (n : ℕ → ℕ) (w : ℂ) (r : ℝ) (N : ℕ) : ℂ[X] :=
   (∑ i ∈ Finset.range N, monomial (n i) (a i * (r : ℂ) ^ n i)) - C w
 
-theorem eval_trunc (a : ℕ → ℂ) (n : ℕ → ℕ) (w : ℂ) (r : ℝ) (N : ℕ) (z : ℂ) :
+lemma eTr (a : ℕ → ℂ) (n : ℕ → ℕ) (w : ℂ) (r : ℝ) (N : ℕ) (z : ℂ) :
     (trunc a n w r N).eval z = (∑ i ∈ Finset.range N, a i * ((r : ℂ) * z) ^ n i) - w := by
   simp [trunc, eval_finsetSum, eval_monomial, mul_pow, mul_assoc]
 
-private def loss (p : ℕ) (n : ℕ → ℕ) : ℝ :=
-  Real.exp (((p : ℝ) * (p + 1)) * ∑' i, (n i : ℝ)⁻¹)
+def loss (p : ℕ) (n : ℕ → ℕ) : ℝ :=
+  exp (((p : ℝ) * (p + 1)) * ∑' i, (n i : ℝ)⁻¹)
 
 /-- Every truncation containing the selected positive exponent satisfies the same lower bound. -/
-theorem trunc_lower {a : ℕ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) (s N : ℕ)
+lemma tLo {a : ℕ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) (s N : ℕ)
     (hp : 0 < n s) (hN : s < N) (w : ℂ) (r : ℝ) (hr : 0 ≤ r) :
     ‖a s‖ / loss (n s) n * r ^ n s ≤ (trunc a n w r N).mahlerMeasure := by
   classical
@@ -475,8 +475,8 @@ theorem trunc_lower {a : ℕ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) (s
   have hprod : ((L.map n).map (fun j : ℕ => 1 - (n s : ℝ) / j)).prod = ∏ i ∈ I, F i := by
     rw [List.map_map]
     exact ((I.sort_perm_toList (· ≥ ·)).map F).prod_eq.trans (I.prod_map_toList F)
-  have hmain := sparseCoefficient peel_contract (n s) (L.map n) P horder hgt hcov
-  rw [hcoeff, hprod, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+  have hmain := sCf pCt (n s) (L.map n) P horder hgt hcov
+  rw [hcoeff, hprod, norm_mul, norm_pow, Complex.norm_real, norm_eq_abs,
     abs_of_nonneg hr] at hmain
   have hF (i : ℕ) (h : i ∈ I) : 0 < F i := by
     have h' : (n s : ℝ) < n i := by exact_mod_cast hi i h
@@ -485,13 +485,13 @@ theorem trunc_lower {a : ℕ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) (s
   have hprodpos := Finset.prod_pos hF
   have hrec : (∏ i ∈ I, F i)⁻¹ ≤ loss (n s) n := by
     rw [← Finset.prod_inv_distrib]
-    refine le_trans (le_of_eq (Finset.prod_congr rfl ?_)) (tailProductBound hn (n s) I hi)
+    refine le_trans (le_of_eq (Finset.prod_congr rfl ?_)) (tpb hn (n s) I hi)
     intro i hiI
     have hi0 : (n i : ℝ) ≠ 0 := by exact_mod_cast (hp.trans (hi i hiI)).ne'
     dsimp [F]
     rw [show 1 - (n s : ℝ) / n i = ((n i : ℝ) - n s) / n i by
       rw [sub_div, div_self hi0], inv_div]
-  have hloss : 0 < loss (n s) n := Real.exp_pos _
+  have hloss : 0 < loss (n s) n := exp_pos _
   have hfac : 1 / loss (n s) n ≤ ∏ i ∈ I, F i := by
     apply (div_le_iff₀ hloss).mpr
     have hx := (inv_le_iff_one_le_mul₀ hprodpos).mp hrec
@@ -500,26 +500,26 @@ theorem trunc_lower {a : ℕ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) (s
     _ = (‖a s‖ * r ^ n s) * (1 / loss (n s) n) := by ring
     _ ≤ _ := (mul_le_mul_of_nonneg_left hfac (mul_nonneg (norm_nonneg _) (pow_nonneg hr _))).trans hmain
 
-theorem disk_majorant {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
+lemma dMj {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
     (hf : ∀ z, HasSum (fun k => a k * z ^ n k) (f z)) (r : ℝ) (hr : 0 ≤ r) :
     Summable (fun k => ‖a k‖ * r ^ n k) := by
   have h := summable_norm_iff.mpr (hf (r : ℂ)).summable
-  simpa only [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hr] using h
+  simpa only [norm_mul, norm_pow, Complex.norm_real, norm_eq_abs, abs_of_nonneg hr] using h
 
-theorem uniform_on_disk {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
+lemma uod {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
     (hf : ∀ z, HasSum (fun k => a k * z ^ n k) (f z)) (r : ℝ) (hr : 0 ≤ r) :
     TendstoUniformlyOn (fun N z => ∑ k ∈ Finset.range N, a k * z ^ n k)
       f atTop (Metric.closedBall 0 r) := by
   have hsum : (fun z : ℂ => ∑' k, a k * z ^ n k) = f :=
     funext fun z => (hf z).tsum_eq
   rw [← hsum]
-  apply tendstoUniformlyOn_tsum_nat (disk_majorant hf r hr)
+  apply tendstoUniformlyOn_tsum_nat (dMj hf r hr)
   intro k z hz
   have hz' : ‖z‖ ≤ r := by simpa only [Metric.mem_closedBall, dist_zero_right] using hz
   rw [norm_mul, norm_pow]
   exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hz' _) (norm_nonneg _)
 
-theorem entire {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
+lemma entire {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
     (hf : ∀ z, HasSum (fun k => a k * z ^ n k) (f z)) : Differentiable ℂ f := by
   intro z
   let r := ‖z‖ + 1
@@ -530,7 +530,7 @@ theorem entire {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
     funext fun w => (hf w).tsum_eq
   rw [← hsum]
   apply DifferentiableOn.differentiableAt _ (Metric.isOpen_ball.mem_nhds hmem)
-  apply Complex.differentiableOn_tsum_of_summable_norm (disk_majorant hf r hr)
+  apply Complex.differentiableOn_tsum_of_summable_norm (dMj hf r hr)
   · intro i
     fun_prop
   · exact Metric.isOpen_ball
@@ -540,14 +540,14 @@ theorem entire {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
     exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hw'.le _) (norm_nonneg _)
 
 /-- The geometric mean of the modulus on a circle (used only beyond the zeros). -/
-def circleMean (g : ℂ → ℂ) (r : ℝ) : ℝ :=
-  Real.exp (circleAverage (fun z => Real.log ‖g z‖) 0 r)
+def cMn (g : ℂ → ℂ) (r : ℝ) : ℝ :=
+  exp (circleAverage (fun z => log ‖g z‖) 0 r)
 
 /-- Jensen's formula gives polynomial growth of the geometric mean whenever the zero set
 is finite, including functions that vanish at the center of the circles. -/
-theorem finite_zeros_upper {g : ℂ → ℂ} (hg : Differentiable ℂ g)
+lemma fzu {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (hfin : {z | g z = 0}.Finite) :
-    ∃ (m : ℕ) (C : ℝ), ∀ᶠ r : ℝ in atTop, circleMean g r ≤ C * r ^ m := by
+    ∃ (m : ℕ) (C : ℝ), ∀ᶠ r : ℝ in atTop, cMn g r ≤ C * r ^ m := by
   let D := MeromorphicOn.divisor g Set.univ
   have ha : AnalyticOnNhd ℂ g Set.univ := fun z _ => hg.analyticAt z
   have hs : D.support.Finite := by
@@ -563,41 +563,41 @@ theorem finite_zeros_upper {g : ℂ → ℂ} (hg : Differentiable ℂ g)
   obtain ⟨K, hK⟩ := Asymptotics.isBigO_iff.mp
     (Function.locallyFinsuppWithin.logCounting_isBigO_log_of_finite_support hs)
   obtain ⟨m, hm⟩ := exists_nat_gt K
-  let b := Real.log ‖meromorphicTrailingCoeffAt g 0‖
-  refine ⟨m, Real.exp b, ?_⟩
+  let b := log ‖meromorphicTrailingCoeffAt g 0‖
+  refine ⟨m, exp b, ?_⟩
   filter_upwards [hK, eventually_ge_atTop (1 : ℝ)] with r hNr hr
   have hpos := lt_of_lt_of_le zero_lt_one hr
   have hj := Function.locallyFinsuppWithin.logCounting_divisor_eq_circleAverage_sub_const
     (f := g) (fun z => (hg.analyticAt z).meromorphicAt) hpos.ne'
   change Function.locallyFinsuppWithin.logCounting D r =
-    circleAverage (fun z => Real.log ‖g z‖) 0 r - b at hj
-  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg hr)] at hNr
+    circleAverage (fun z => log ‖g z‖) 0 r - b at hj
+  rw [norm_eq_abs, norm_eq_abs, abs_of_nonneg (log_nonneg hr)] at hNr
   have hbound := (le_abs_self _).trans (hNr.trans
-    (mul_le_mul_of_nonneg_right hm.le (Real.log_nonneg hr)))
-  unfold circleMean
+    (mul_le_mul_of_nonneg_right hm.le (log_nonneg hr)))
+  unfold cMn
   calc
-    _ ≤ Real.exp (b + (m : ℝ) * Real.log r) := Real.exp_le_exp.mpr (by linarith)
-    _ = Real.exp b * r ^ m := by
-      rw [Real.exp_add, ← Real.log_pow, Real.exp_log (pow_pos hpos _)]
+    _ ≤ exp (b + (m : ℝ) * log r) := exp_le_exp.mpr (by linarith)
+    _ = exp b * r ^ m := by
+      rw [exp_add, ← log_pow, exp_log (pow_pos hpos _)]
 
 /-- On a zero-free circle, sufficiently late truncations have geometric mean at most
 twice that of the limit. A fixed factor suffices for the growth argument. -/
-theorem trunc_upper_on_circle {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
+lemma tuoc {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → ℂ}
     (hf : ∀ z, HasSum (fun k => a k * z ^ n k) (f z))
     (w : ℂ) {r : ℝ} (hr : 0 < r) (hnz : ∀ z : ℂ, ‖z‖ = r → f z ≠ w) :
     ∀ᶠ N : ℕ in atTop,
-      (trunc a n w r N).mahlerMeasure ≤ 2 * circleMean (fun z => f z - w) r := by
+      (trunc a n w r N).mahlerMeasure ≤ 2 * cMn (fun z => f z - w) r := by
   let G := fun z : ℂ => f ((r : ℂ) * z) - w
   let S := Metric.sphere (0 : ℂ) 1
   have hc : Continuous G := ((entire hf).continuous.comp (continuous_const.mul continuous_id)).sub
     continuous_const
   have rnorm {z : ℂ} (hz : z ∈ S) : ‖(r : ℂ) * z‖ = r := by
     have : ‖z‖ = 1 := by simpa [S, Metric.mem_sphere] using hz
-    simp [this, Real.norm_eq_abs, abs_of_pos hr]
+    simp [this, norm_eq_abs, abs_of_pos hr]
   have hnzG (z : ℂ) (hz : z ∈ S) : G z ≠ 0 := sub_ne_zero.mpr (hnz _ (rnorm hz))
   have hne : S.Nonempty := NormedSpace.sphere_nonempty.mpr zero_le_one
   obtain ⟨z₀, hz₀, hmin⟩ := (isCompact_sphere (0 : ℂ) 1).exists_isMinOn hne hc.norm.continuousOn
-  have hnear := Metric.tendstoUniformlyOn_iff.mp (uniform_on_disk hf r hr.le)
+  have hnear := Metric.tendstoUniformlyOn_iff.mp (uod hf r hr.le)
     ‖G z₀‖ (norm_pos_iff.mpr (hnzG z₀ hz₀))
   filter_upwards [hnear] with N hN
   let P := trunc a n w r N
@@ -605,43 +605,43 @@ theorem trunc_upper_on_circle {a : ℕ → ℂ} {n : ℕ → ℕ} {f : ℂ → �
     have hm : (r : ℂ) * z ∈ Metric.closedBall 0 r := by
       rw [Metric.mem_closedBall, dist_zero_right]
       exact (rnorm hz).le
-    simpa only [P, G, eval_trunc, dist_sub_right] using
+    simpa only [P, G, eTr, dist_sub_right] using
       (hN _ hm).trans_le (isMinOn_iff.mp hmin z hz)
   have hpn (z : ℂ) (hz : z ∈ S) : P.eval z ≠ 0 := by
     intro eqn
     simpa [eqn] using hdist z hz
   have hP : P ≠ 0 := fun eqn => hpn z₀ hz₀ (by simp [eqn])
-  have hint : CircleIntegrable (fun z => Real.log ‖G z‖) 0 1 :=
+  have hint : CircleIntegrable (fun z => log ‖G z‖) 0 1 :=
     ContinuousOn.circleIntegrable zero_le_one
       (hc.norm.continuousOn.log (fun z hz => (norm_ne_zero_iff.mpr (hnzG z hz))))
-  have hm : P.logMahlerMeasure ≤ Real.log 2 +
-      Real.circleAverage (fun z => Real.log ‖G z‖) 0 1 := by
-    rw [← Real.circleAverage_const (Real.log 2) 0 1, ← Real.circleAverage_fun_add
+  have hm : P.logMahlerMeasure ≤ log 2 +
+      circleAverage (fun z => log ‖G z‖) 0 1 := by
+    rw [← circleAverage_const (log 2) 0 1, ← circleAverage_fun_add
       (circleIntegrable_const _ _ _) hint]
-    apply Real.circleAverage_mono (show CircleIntegrable (fun z => Real.log ‖P.eval z‖) 0 1 from
+    apply circleAverage_mono (show CircleIntegrable (fun z => log ‖P.eval z‖) 0 1 from
       P.intervalIntegrable_mahlerMeasure)
       ((circleIntegrable_const _ _ _).add hint)
     intro z hz
     have hs : z ∈ S := by simpa [S] using hz
     have hh := norm_le_norm_add_const_of_dist_le (dist_comm (G z) (P.eval z) ▸ (hdist z hs).le)
-    change Real.log ‖P.eval z‖ ≤ Real.log 2 + Real.log ‖G z‖
-    rw [← Real.log_mul (by norm_num : (2 : ℝ) ≠ 0) (norm_ne_zero_iff.mpr (hnzG z hs))]
-    apply Real.log_le_log (norm_pos_iff.mpr (hpn z hs))
+    change log ‖P.eval z‖ ≤ log 2 + log ‖G z‖
+    rw [← log_mul (by norm_num : (2 : ℝ) ≠ 0) (norm_ne_zero_iff.mpr (hnzG z hs))]
+    apply log_le_log (norm_pos_iff.mpr (hpn z hs))
     linarith
-  have hchange : Real.circleAverage (fun z => Real.log ‖G z‖) 0 1 =
-      Real.circleAverage (fun z => Real.log ‖f z - w‖) 0 r := by
-    rw [Real.circleAverage_eq_circleAverage_zero_one (f := fun z => Real.log ‖f z - w‖)
+  have hchange : circleAverage (fun z => log ‖G z‖) 0 1 =
+      circleAverage (fun z => log ‖f z - w‖) 0 r := by
+    rw [circleAverage_eq_circleAverage_zero_one (f := fun z => log ‖f z - w‖)
       (c := 0) (R := r)]
     simp [G]
   change P.mahlerMeasure ≤ _
   rw [Polynomial.mahlerMeasure, if_pos hP]
-  convert Real.exp_le_exp.mpr hm using 1
-  rw [Real.exp_add, Real.exp_log (by norm_num : (0:ℝ) < 2), hchange]
+  convert exp_le_exp.mpr hm using 1
+  rw [exp_add, exp_log (by norm_num : (0:ℝ) < 2), hchange]
   rfl
 
 /-- Once the two circle-mean estimates have been established, a finite fiber
     is impossible. The high exponent is selected using only strict increase. -/
-theorem infinite_of_circle_growth {S : Set ℂ} {n : ℕ → ℕ} (hn : StrictMono n)
+lemma iocg {S : Set ℂ} {n : ℕ → ℕ} (hn : StrictMono n)
     (M : ℝ → ℝ)
     (lower : ∀ k, 0 < n k → ∃ c : ℝ, 0 < c ∧
       ∀ᶠ r : ℝ in atTop, c * r ^ n k ≤ M r)
@@ -671,7 +671,7 @@ theorem infinite_of_circle_growth {S : Set ℂ} {n : ℕ → ℕ} (hn : StrictMo
   exact impossible.exists.elim (fun _ h => h)
 
 /-- Fejér's gap condition forces every fiber of the entire function to be infinite. -/
-theorem fejer {f : ℂ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) {a : ℕ → ℂ}
+lemma fejer {f : ℂ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) {a : ℕ → ℂ}
     (ha : ∀ k, a k ≠ 0) (hf : ∀ z, HasSum (fun k => a k * z ^ n k) (f z)) (w : ℂ) :
     {x : ℂ | f x = w}.Infinite := by
   by_contra hfin
@@ -681,25 +681,25 @@ theorem fejer {f : ℂ → ℂ} {n : ℕ → ℕ} (hn : HasFejerGaps n) {a : ℕ
   let g := fun z : ℂ => f z - w
   have hg : Differentiable ℂ g := (entire hf).sub (differentiable_const w)
   have hZ : {z | g z = 0}.Finite := by simpa [g, sub_eq_zero] using hS
-  apply (infinite_of_circle_growth (S := {x : ℂ | f x = w}) hn.1 (circleMean g) ?_
-    (fun _ => finite_zeros_upper hg hZ)) hS
+  apply (iocg (S := {x : ℂ | f x = w}) hn.1 (cMn g) ?_
+    (fun _ => fzu hg hZ)) hS
   intro s hp
   let c := ‖a s‖ / loss (n s) n
-  have hc : 0 < c := div_pos (norm_pos_iff.mpr (ha s)) (Real.exp_pos _)
+  have hc : 0 < c := div_pos (norm_pos_iff.mpr (ha s)) (exp_pos _)
   refine ⟨c / 2, by positivity, ?_⟩
   filter_upwards [eventually_gt_atTop (max R 0)] with r hr
   have hr0 := (le_max_right R 0).trans_lt hr
   have hgood (z : ℂ) (hz : ‖z‖ = r) : f z ≠ w :=
     fun eqn => (le_max_left R 0).trans_lt hr |>.not_ge (hz ▸ hR z eqn)
   obtain ⟨N, hhigh, hupper⟩ :=
-    ((eventually_gt_atTop s).and (trunc_upper_on_circle hf w hr0 hgood)).exists
-  have hlow := trunc_lower (a := a) hn s N hp hhigh w r hr0.le
+    ((eventually_gt_atTop s).and (tuoc hf w hr0 hgood)).exists
+  have hlow := tLo (a := a) hn s N hp hhigh w r hr0.le
   change c * r ^ n s ≤ _ at hlow
-  change _ ≤ 2 * circleMean g r at hupper
+  change _ ≤ 2 * cMn g r at hupper
   linarith [hlow.trans hupper]
 
 end
-end Fejer517
+end F517
 
 theorem OMA.solution : type_of% @Erdos517.erdos_517.variants.fejer :=
-  @Fejer517.fejer
+  @F517.fejer

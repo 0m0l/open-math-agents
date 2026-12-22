@@ -15,8 +15,7 @@ theorem OMA.solution : OMA.R_opg_the_large_sets_conjecture_R1.H1 := by
   obtain ⟨k, hk, b, c, hmono⟩ :=
     Combinatorics.exists_mono_homothetic_copy (Finset.range (m + 1)) fun x : ℕ => f (1 + d₀ * x)
   refine ⟨1 + d₀ * b, k * d₀, by omega, hmul k hk, fun i hi => ?_⟩
-  have h0 : f (1 + d₀ * b) = c := by
-    simpa using hmono 0 ((Finset.mem_range).mpr (Nat.succ_pos m))
-  have h1 := hmono i ((Finset.mem_range).mpr (Nat.lt_succ_of_lt hi))
+  have h0 : f (1 + d₀ * b) = c := by simpa using hmono 0 (by simp)
+  have h1 := hmono i (by simp; omega)
   rw [smul_eq_mul] at h1
   rw [show 1 + d₀ * b + i * (k * d₀) = 1 + d₀ * (k * i + b) by ring, h1, h0]

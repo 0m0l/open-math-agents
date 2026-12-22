@@ -1,241 +1,247 @@
 import OMAReductions.R_OeisA214560_conjecture_R2
 import Mathlib
 
-namespace A214560Proof
+/-! Ramanujan–Nagell: an independent proof via unique factorisation of powers of two in
+the ring of integers of Q(√-7), followed by a 7-adic (Skolem) argument on the Lucas sequence. -/
+
+
+namespace OMA.RNag7
 open QuadraticAlgebra
-open scoped QuadraticAlgebra
 
-private abbrev Q := QuadraticAlgebra ℤ (-2) 1
-private abbrev Qm := QuadraticAlgebra (ZMod 841) (-2) 1
-private def w : Q := ⟨0, 1⟩
-private def wm : Qm := ⟨0, 1⟩
-private def d : Q := ⟨9, 12⟩
-private def red : Q →+* Qm where
-  toFun z := ⟨z.re, z.im⟩
-  map_zero' := by ext <;> simp
-  map_one' := by ext <;> simp
-  map_add' x y := by ext <;> simp
-  map_mul' x y := by ext <;> simp
+abbrev K := QuadraticAlgebra ℤ (-2) 1
 
-private theorem norm_formula (z : Q) : 4 * z.norm = (2*z.re+z.im)^2 + 7*z.im^2 := by
-  rw [norm_def]
-  ring
+def w0 : K := ⟨0, 1⟩
+def wb : K := ⟨1, -1⟩
+def g0 : K := ⟨201111, 114595⟩
 
-private theorem factor (m : ℕ) (z : Q) (hn : z.norm = 2^m) (ho : (z.re+z.im) % 2 = 1) :
-    z = w^m ∨ z = -(w^m) := by
-  induction m generalizing z with
-  | zero =>
-    have hb := norm_formula z
-    rw [hn, pow_zero] at hb
-    have hb0 : z.im = 0 := by
-      by_contra h
-      have hs : 1 ≤ z.im^2 := by
-        rcases lt_or_gt_of_ne h with h | h <;> nlinarith [sq_nonneg (z.im - 1), sq_nonneg (z.im + 1)]
-      nlinarith [sq_nonneg (2*z.re+z.im)]
-    rw [norm_def, hb0] at hn
-    have ha : z.re = 1 ∨ z.re = -1 := by
-      have h : (z.re-1)*(z.re+1)=0 := by push_cast at hn; nlinarith
-      rcases mul_eq_zero.mp h with h | h <;> omega
-    rcases ha with h | h
-    · left; rw [pow_zero]; exact QuadraticAlgebra.ext h hb0
-    · right; rw [pow_zero]; exact QuadraticAlgebra.ext h hb0
+theorem F1 : w0 ^ 42 = 1 + 7 * g0 := by decide +kernel
+
+theorem F2 : ∀ r < 42, r % 2 = 1 → (w0 ^ r).im % 7 = 6 → r = 3 ∨ r = 5 ∨ r = 13 := by
+  decide +kernel
+
+theorem F3 : (w0 ^ 3 * g0).im % 7 ≠ 0 ∧ (w0 ^ 5 * g0).im % 7 ≠ 0 ∧
+    (w0 ^ 13 * g0).im % 7 ≠ 0 := by decide +kernel
+
+theorem F4 : w0 ^ 2 = ⟨-2, 1⟩ := by decide +kernel
+
+theorem im_icast_mul (c : ℤ) (y : K) : (((c : ℤ) : K) * y).im = c * y.im := by
+  simp [im_mul, re_intCast, im_intCast]
+
+theorem re_icast_mul (c : ℤ) (y : K) : (((c : ℤ) : K) * y).re = c * y.re := by
+  simp [re_mul, re_intCast, im_intCast]
+
+theorem wb_pow (m : ℕ) : wb ^ m = ⟨(w0 ^ m).re + (w0 ^ m).im, -(w0 ^ m).im⟩ := by
+  induction m with
+  | zero => ext <;> simp
   | succ m ih =>
-    have hmod : z.re % 2 = 0 := by
-      by_contra h
-      have ha : z.re % 2 = 1 := by omega
-      have hb : z.im % 2 = 0 := by omega
-      have hc : z.norm % 2 = 1 := by
-        rw [norm_def]
-        simp [Int.add_emod, Int.sub_emod, Int.mul_emod, ha, hb]
-      rw [hn, pow_succ] at hc
-      simp [Int.mul_emod] at hc
-    let v : Q := ⟨z.im + z.re/2, -(z.re/2)⟩
-    have hz : z = w * v := by
-      ext <;> simp [w,v] <;> omega
-    have hw : w.norm = 2 := by decide +kernel
-    have hv : v.norm = 2^m := by
-      rw [hz, map_mul, hw, pow_succ] at hn
-      omega
-    have hvo : (v.re+v.im) % 2 = 1 := by
-      change (z.im + z.re/2 + -(z.re/2)) % 2 = 1
-      omega
-    rw [hz, pow_succ']
-    rcases ih v hv hvo with h | h <;> simp [h]
+    rw [pow_succ, pow_succ, ih]
+    ext <;> simp [w0, wb, re_mul, im_mul] <;> ring
 
-private theorem first_order {R : Type*} [CommRing R] (a : R) (n : ℕ) :
-    ∃ b : R, (1+a)^n = 1+(n:R)*a+a^2*b := by
-  induction n with
-  | zero => exact ⟨0, by simp⟩
-  | succ n ih =>
-    obtain ⟨b,hb⟩ := ih
-    refine ⟨(n:R)+(1+a)*b, ?_⟩
-    rw [pow_succ, hb, Nat.cast_succ]
-    ring
+theorem w0_re_even (m : ℕ) : (w0 ^ (m + 1)).re % 2 = 0 := by
+  rw [pow_succ']; simp [w0, re_mul]
 
-private theorem power_lift (s : ℕ) : ∃ v : Q,
-    w^(812*29^s) = 1 + 29^(s+2)*(d + 29*v) := by
-  induction s with
+theorem wb_sum_even (m : ℕ) : ((wb ^ (m + 1)).re + (wb ^ (m + 1)).im) % 2 = 0 := by
+  rw [pow_succ']; simp [wb, re_mul, im_mul]
+
+/-- Unique factorisation in the ring of integers of `ℚ(√-7)`, for powers of two. -/
+theorem descent (m : ℕ) : ∀ a b : ℤ, a ^ 2 + a * b + 2 * b ^ 2 = 2 ^ m →
+    (a % 2 = 1 ∨ b % 2 = 1) →
+    (⟨a, b⟩ : K) = w0 ^ m ∨ (⟨a, b⟩ : K) = -w0 ^ m ∨
+      (⟨a, b⟩ : K) = wb ^ m ∨ (⟨a, b⟩ : K) = -wb ^ m := by
+  induction m with
   | zero =>
-    refine ⟨⟨-4499438022704159570037010440680533313165098695137555735975778563983651341011956238154932040148117768481805718451591104, 4879998997037821047772041193084490879342943300785115007261444602307648915223251128094130709915993073093339646148399309⟩, ?_⟩
-    decide +kernel
-  | succ s ih =>
-    obtain ⟨v,hv⟩ := ih
-    let a : Q := d + 29*v
-    obtain ⟨b,hb⟩ := first_order (29^(s+2)*a) 29
-    rw [pow_succ (29:ℕ), ← Nat.mul_assoc, pow_mul, hv]
-    refine ⟨v+29^s*a^2*b, ?_⟩
-    change (1+29^(s+2)*a)^29 = _
-    rw [hb]
-    push_cast
-    rw [show s.succ+2 = (s+2)+1 by omega, pow_succ (29:Q) (s+2), pow_add (29:Q) s 2]
-    dsimp [a]
+    intro a b h _
+    have hb2 : b ^ 2 ≤ 0 := by nlinarith [sq_nonneg (2 * a + b)]
+    have hb : b = 0 := by nlinarith [sq_nonneg b]
+    subst hb
+    have ha : (a - 1) * (a + 1) = 0 := by nlinarith
+    rcases mul_eq_zero.mp ha with h1 | h1
+    · left; ext <;> simp; omega
+    · right; left; ext <;> simp; omega
+  | succ m ih =>
+    intro a b h hodd
+    rw [show (2:ℤ) ^ (m + 1) = 2 * 2 ^ m by ring] at h
+    rcases Int.even_or_odd' a with ⟨a', rfl | rfl⟩ <;>
+      rcases Int.even_or_odd' b with ⟨b', rfl | rfl⟩
+    · omega
+    · -- divisible by w0
+      have hN : (2 * b' + 1 + a') ^ 2 + (2 * b' + 1 + a') * (-a') + 2 * (-a') ^ 2 = 2 ^ m := by
+        nlinarith
+      have hw : (⟨2 * b' + 1 + a', -a'⟩ : K) = w0 ^ m ∨ (⟨2 * b' + 1 + a', -a'⟩ : K) = -w0 ^ m := by
+        rcases ih _ _ hN (by omega) with hw | hw | hw | hw
+        · exact Or.inl hw
+        · exact Or.inr hw
+        · rcases m with _ | m
+          · left; simp [hw]
+          · have := wb_sum_even m
+            rw [← hw] at this; simp at this
+        · rcases m with _ | m
+          · right; simp [hw]
+          · have := wb_sum_even m
+            rw [← neg_neg (wb ^ (m+1)), ← hw] at this; simp at this
+      rcases hw with hw | hw
+      · left
+        rw [pow_succ', ← hw]; ext <;> simp [w0]
+      · right; left
+        rw [pow_succ', neg_mul_eq_mul_neg, ← hw]; ext <;> simp [w0]
+    · have h2 : (2 * a' + 1) ^ 2 + (2 * a' + 1) * (2 * b') + 2 * (2 * b') ^ 2 =
+          2 * (2 * a' ^ 2 + 2 * a' + 2 * a' * b' + b' + 4 * b' ^ 2) + 1 := by ring
+      rw [h2] at h; omega
+    · -- divisible by wb
+      have hN : (-(2 * b' + 1)) ^ 2 + (-(2 * b' + 1)) * (a' + b' + 1) + 2 * (a' + b' + 1) ^ 2
+          = 2 ^ m := by
+        nlinarith
+      have hw : (⟨-(2 * b' + 1), a' + b' + 1⟩ : K) = wb ^ m ∨
+          (⟨-(2 * b' + 1), a' + b' + 1⟩ : K) = -wb ^ m := by
+        rcases ih _ _ hN (by omega) with hw | hw | hw | hw
+        · rcases m with _ | m
+          · left; rw [hw]; simp
+          · have := w0_re_even m
+            rw [← hw] at this; simp at this
+        · rcases m with _ | m
+          · right; rw [hw]; simp
+          · have := w0_re_even m
+            rw [← neg_neg (w0 ^ (m+1)), ← hw] at this; simp at this
+        · exact Or.inl hw
+        · exact Or.inr hw
+      rcases hw with hw | hw
+      · right; right; left
+        rw [pow_succ', ← hw]; ext <;> simp [wb] <;> ring
+      · right; right; right
+        rw [pow_succ', neg_mul_eq_mul_neg, ← hw]; ext <;> simp [wb] <;> ring
+
+
+theorem F5 : (w0 ^ 3).im = -1 ∧ (w0 ^ 5).im = -1 ∧ (w0 ^ 13).im = -1 := by decide +kernel
+
+theorem L3 (q : ℕ) : ∃ W : K, (1 + 7 * g0) ^ q = 1 + 7 * W := by
+  induction q with
+  | zero => exact ⟨0, by simp⟩
+  | succ q ih =>
+    obtain ⟨W, hW⟩ := ih
+    exact ⟨W + g0 + 7 * W * g0, by rw [pow_succ, hW]; ring⟩
+
+theorem L1 (l : ℕ) : ∃ w : K,
+    (w0 ^ 42) ^ (7 ^ l) = 1 + ((7 * 7 ^ l : ℤ) : K) * g0 + ((49 * 7 ^ l : ℤ) : K) * w := by
+  induction l with
+  | zero => exact ⟨0, by rw [F1]; simp⟩
+  | succ l ih =>
+    obtain ⟨w, hw⟩ := ih
+    set E : K := ((7 ^ l : ℤ) : K) with hE
+    set g' : K := g0 + 7 * w
+    refine ⟨w + 3 * E * g' ^ 2 + 35 * E ^ 2 * g' ^ 3 + 245 * E ^ 3 * g' ^ 4 +
+      1029 * E ^ 4 * g' ^ 5 + 2401 * E ^ 5 * g' ^ 6 + 2401 * E ^ 6 * g' ^ 7, ?_⟩
+    have h1 : ((7 * 7 ^ l : ℤ) : K) = 7 * E := by rw [hE]; push_cast; ring
+    have h2 : ((49 * 7 ^ l : ℤ) : K) = 49 * E := by rw [hE]; push_cast; ring
+    have h3 : ((7 * 7 ^ (l + 1) : ℤ) : K) = 49 * E := by rw [hE]; push_cast; ring
+    have h4 : ((49 * 7 ^ (l + 1) : ℤ) : K) = 343 * E := by rw [hE]; push_cast; ring
+    rw [pow_succ 7 l, pow_mul, hw, h1, h2, h3, h4]
     ring
 
-private def scan (i : ℕ) : ℕ → Qm → Bool
-  | 0, _ => true
-  | n+1, z => (decide (z.im = 1 ∨ z.im = -1) == decide (i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 5 ∨ i = 13)) &&
-      scan (i+1) n (z*wm)
+theorem L2 (E : ℤ) (g w : K) (s : ℕ) : ∃ w' : K,
+    (1 + ((7 * E : ℤ) : K) * g + ((49 * E : ℤ) : K) * w) ^ s =
+      1 + ((7 * E * s : ℤ) : K) * g + ((49 * E : ℤ) : K) * w' := by
+  induction s with
+  | zero => exact ⟨0, by simp⟩
+  | succ s ih =>
+    obtain ⟨w', hw'⟩ := ih
+    refine ⟨w' + w + (E : K) * (s : K) * g ^ 2 + 7 * (E : K) * (s : K) * g * w +
+      7 * (E : K) * w' * g + 49 * (E : K) * w' * w, ?_⟩
+    rw [pow_succ, hw']
+    push_cast
+    ring
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem scan_complete : scan 0 812 1 = true := by decide +kernel
+theorem skolem (m : ℕ) (hm2 : m % 2 = 1) (hu : (w0 ^ m).im = -1) : m ≤ 13 := by
+  have hm : m = m % 42 + 42 * (m / 42) := (Nat.mod_add_div m 42).symm
+  set r := m % 42 with hr
+  set q := m / 42 with hq
+  have hr42 : r < 42 := Nat.mod_lt _ (by norm_num)
+  have hpow : w0 ^ m = w0 ^ r * (w0 ^ 42) ^ q := by rw [hm, pow_add, pow_mul]
+  obtain ⟨W, hW⟩ := L3 q
+  have hmod : (w0 ^ m).im = (w0 ^ r).im + 7 * (w0 ^ r * W).im := by
+    have : w0 ^ m = w0 ^ r + ((7 : ℤ) : K) * (w0 ^ r * W) := by
+      rw [hpow, F1, hW]; push_cast; ring
+    rw [this, im_add, im_icast_mul]
+  have hr2 : r % 2 = 1 := by omega
+  have hrr := F2 r hr42 hr2 (by omega)
+  by_cases hq0 : q = 0
+  · omega
+  obtain ⟨l, s', hs', hqs⟩ := Nat.exists_eq_pow_mul_and_not_dvd hq0 7 (by norm_num)
+  obtain ⟨w, hw⟩ := L1 l
+  obtain ⟨w', hw'⟩ := L2 (7 ^ l) g0 w s'
+  have hpow2 : w0 ^ m = w0 ^ r + ((7 * 7 ^ l * s' : ℤ) : K) * (w0 ^ r * g0) +
+      ((49 * 7 ^ l : ℤ) : K) * (w0 ^ r * w') := by
+    rw [hpow, hqs, pow_mul, hw, hw']; ring
+  have him : (w0 ^ m).im = (w0 ^ r).im + (7 * 7 ^ l * s') * (w0 ^ r * g0).im +
+      (49 * 7 ^ l) * (w0 ^ r * w').im := by
+    rw [hpow2, im_add, im_add, im_icast_mul, im_icast_mul]
+  have key : ∀ I : ℤ, I % 7 ≠ 0 → (w0 ^ r).im = -1 → I = (w0 ^ r * g0).im → False := by
+    intro I hI hur hIe
+    rw [hu, hur, ← hIe] at him
+    have h7 : (7 : ℤ) ^ l ≠ 0 := pow_ne_zero _ (by norm_num)
+    have h0 : (7 * 7 ^ l : ℤ) * ((s' : ℤ) * I + 7 * (w0 ^ r * w').im) = 0 := by
+      linear_combination -him
+    have h0' : (s' : ℤ) * I + 7 * (w0 ^ r * w').im = 0 := by
+      rcases mul_eq_zero.mp h0 with h | h
+      · exfalso; exact h7 (by linarith)
+      · exact h
+    have hd : (7 : ℤ) ∣ (s' : ℤ) * I := ⟨-(w0 ^ r * w').im, by linarith⟩
+    have hp : Prime (7 : ℤ) := Int.prime_iff_natAbs_prime.mpr (by norm_num)
+    rcases hp.dvd_or_dvd hd with h | h
+    · exact hs' (Int.natCast_dvd_natCast.mp h)
+    · omega
+  rcases hrr with h | h | h
+  · exact (key _ (h ▸ F3.1) (h ▸ F5.1) (by rw [h])).elim
+  · exact (key _ (h ▸ F3.2.1) (h ▸ F5.2.1) (by rw [h])).elim
+  · exact (key _ (h ▸ F3.2.2) (h ▸ F5.2.2) (by rw [h])).elim
 
-private theorem scan_sound (n i j : ℕ) (hj : j < n) (h : scan i n (wm^i) = true)
-    (hz : (wm^(i+j)).im = 1 ∨ (wm^(i+j)).im = -1) :
-    i+j = 1 ∨ i+j = 2 ∨ i+j = 3 ∨ i+j = 5 ∨ i+j = 13 := by
-  induction n generalizing i j with
-  | zero => omega
-  | succ n ih =>
-    simp only [scan, Bool.and_eq_true] at h
-    by_cases hjz : j = 0
-    · subst j
-      simp only [Nat.add_zero] at hz ⊢
-      have hz' := h.1
-      rw [show decide ((wm^i).im = 1 ∨ (wm^i).im = -1) = true by simp [hz]] at hz'
-      simpa using hz'
-    · have hq : j-1 < n := by omega
-      rw [← pow_succ] at h
-      have hei : i+1+(j-1)=i+j := by omega
-      simpa only [hei] using ih (i+1) (j-1) hq h.2 (by simpa only [hei] using hz)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
-private theorem reducer (n : ℕ) : (red (w^n)).im = (wm^(n%812)).im := by
-  have hw : red w = wm := by decide +kernel
-  have hp : wm^812 = 1 := by decide +kernel
-  have hdiv : wm^n = wm^(n%812)*(wm^812)^(n/812) := by
-    rw [← pow_mul, ← pow_add, Nat.mod_add_div]
-  rw [map_pow, hw, hdiv, hp, one_pow, mul_one]
-
-private theorem compare (r : ℕ)
-    (hr : r = 1 ∨ r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 13) :
-    ((w^r).im = 1 ∨ (w^r).im = -1) ∧ ¬ (29 : ℤ) ∣ (w^r*d).im := by
-  rcases hr with rfl | rfl | rfl | rfl | rfl <;> decide +kernel
-
-private theorem im_cast_mul (c : ℤ) (z : Q) : ((c:Q)*z).im = c*z.im := by simp
-private theorem im_nat_mul (c : ℕ) (z : Q) : ((c:Q)*z).im = c*z.im := by simp
-private theorem im_29_mul (z : Q) : (29*z).im = 29*z.im := im_nat_mul 29 z
-
-private theorem unique (r : ℕ) (hr : ¬ (29 : ℤ) ∣ (w^r*d).im) (q : ℕ) : ∀ s : ℕ,
-    (w^(r+(812*29^s)*q)).im = (w^r).im → q = 0 := by
-  induction q using Nat.strong_induction_on with
-  | h q ih =>
-    intro s he
-    by_contra hq
-    obtain ⟨v,hv⟩ := power_lift s
-    let a : Q := d + 29*v
-    let c : ℤ := 29^(s+2)
-    have hc : c = 29*29^(s+1) := by rw [show s+2 = (s+1)+1 by omega] at *; exact pow_succ' _ _
-    have hc0 : c ≠ 0 := by simp [c]
-    have hcast : 29^(s+2) = (c:Q) := by simp [c]
-    obtain ⟨b,hb⟩ := first_order ((c:Q)*a) q
-    have heq : w^(r+(812*29^s)*q) = w^r + (c:Q) *
-        ((q:Q)*(w^r*d) + 29*((q:Q)*(w^r*v) + ((29^(s+1):ℤ):Q)*(w^r*a^2*b))) := by
-      rw [pow_add, pow_mul, hv, hcast]
-      change w^r * (1+(c:Q)*a)^q = _
-      rw [hb]
-      have hh : (c:Q) = 29*((29^(s+1):ℤ):Q) := by exact_mod_cast hc
-      rw [hh]
-      dsimp [a]
-      ring
-    have hproj := he
-    rw [heq] at hproj
-    simp only [im_add, im_cast_mul, im_nat_mul, im_29_mul] at hproj
-    have hh : c*((q:ℤ)*(w^r*d).im + 29*((q:ℤ)*(w^r*v).im + (29^(s+1):ℤ)*(w^r*a^2*b).im)) = 0 := by
-      omega
-    have hb' : (q:ℤ)*(w^r*d).im + 29*((q:ℤ)*(w^r*v).im + (29^(s+1):ℤ)*(w^r*a^2*b).im) = 0 :=
-      (mul_eq_zero.mp hh).resolve_left hc0
-    have hdiv : (29 : ℤ) ∣ (q:ℤ)*(w^r*d).im := ⟨-((q:ℤ)*(w^r*v).im + (29^(s+1):ℤ)*(w^r*a^2*b).im), by omega⟩
-    have hp : Prime (29 : ℤ) := by norm_num
-    have hqdiv : (29:ℤ) ∣ (q:ℤ) := (hp.dvd_mul.mp hdiv).resolve_right hr
-    have hqd : 29 ∣ q := by exact_mod_cast hqdiv
-    obtain ⟨u,hu⟩ := hqd
-    have hlu : u < q := by omega
-    have hx : r+(812*29^s)*q = r+(812*29^(s+1))*u := by rw [hu, pow_succ]; ring
-    have he' : (w^(r+(812*29^(s+1))*u)).im = (w^r).im := hx ▸ he
-    have hzero := ih u hlu (s+1) he'
+theorem P4 (j : ℕ) : (w0 ^ (2 * j + 3)).re % 4 = 2 ∧ (w0 ^ (2 * j + 3)).im % 4 = 3 := by
+  induction j with
+  | zero => decide +kernel
+  | succ j ih =>
+    rw [show 2 * (j + 1) + 3 = (2 * j + 3) + 2 by ring, pow_add, F4]
+    simp only [re_mul, im_mul]
     omega
 
-private theorem bounded (n : ℕ) (hn : (w^n).im = 1 ∨ (w^n).im = -1) : n ≤ 13 := by
-  let r := n%812
-  have hr0 : r < 812 := Nat.mod_lt _ (by decide)
-  have he := reducer n
-  have hz : (wm^r).im = 1 ∨ (wm^r).im = -1 := by
-    rw [← he]
-    rcases hn with h | h <;> simp [red,h]
-  have hr := scan_sound 812 0 r hr0 (by simpa using scan_complete) (by simpa using hz)
-  simp only [Nat.zero_add] at hr
-  obtain ⟨hrim,hprime⟩ := compare r hr
-  have he' : (w^n).im = (w^r).im := by
-    have hw : red w = wm := by decide +kernel
-    have hm : (red (w^r)).im = (wm^r).im := by rw [map_pow, hw]
-    rw [← hm] at he
-    change ((w^n).im : ZMod 841) = ((w^r).im : ZMod 841) at he
-    have hne : (1:ZMod 841) ≠ -1 := by decide +kernel
-    rcases hn with h | h <;> rcases hrim with g | g <;> rw [h,g] at he ⊢ <;>
-      first | rfl | exact False.elim (hne he) | exact False.elim (hne he.symm)
-  have hx : n = r+(812*29^0)*(n/812) := by simpa [r] using (Nat.mod_add_div n 812).symm
-  have hq := unique r hprime (n/812) 0 (hx ▸ he')
-  omega
+theorem main_rn (t k : ℕ) (h : t ^ 2 + 7 = 2 ^ (k + 3)) : k ≤ 12 := by
+  by_contra hk
+  push Not at hk
+  rcases Nat.even_or_odd' k with ⟨j, rfl | rfl⟩
+  · -- t is odd
+    rcases Nat.even_or_odd' t with ⟨s, rfl | rfl⟩
+    · exfalso
+      have : (2 * s) ^ 2 + 7 = 2 * (2 * s ^ 2 + 3) + 1 := by ring
+      rw [this, show 2 ^ (2 * j + 3) = 2 * 2 ^ (2 * j + 2) by ring] at h; omega
+    · have hs : s ^ 2 + s + 2 = 2 ^ (2 * j + 1) := by
+        have : 2 ^ (2 * j + 3) = 4 * 2 ^ (2 * j + 1) := by ring
+        rw [this] at h; nlinarith
+      have hsZ : (s : ℤ) ^ 2 + s * 1 + 2 * 1 ^ 2 = 2 ^ (2 * j + 1) := by
+        have := congrArg (fun x : ℕ => (x : ℤ)) hs
+        push_cast at this; linarith
+      have hu : (w0 ^ (2 * j + 1)).im = 1 ∨ (w0 ^ (2 * j + 1)).im = -1 := by
+        rcases descent (2 * j + 1) s 1 hsZ (by norm_num) with hz | hz | hz | hz
+        · left; rw [← hz]
+        · right; have := congrArg QuadraticAlgebra.im hz; simp at this; linarith
+        · right; have := congrArg QuadraticAlgebra.im hz; rw [wb_pow] at this; simp at this
+          linarith
+        · left; have := congrArg QuadraticAlgebra.im hz; rw [wb_pow] at this; simp at this
+          linarith
+      rcases hu with hu | hu
+      · obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
+        have := (P4 j').2
+        rw [show 2 * j' + 3 = 2 * (j' + 1) + 1 by ring, hu] at this
+        norm_num at this
+      · have := skolem (2 * j + 1) (by omega) hu
+        omega
+  · -- k + 3 is even
+    have hX : 2 ^ (2 * j + 1 + 3) = (2 ^ (j + 2)) ^ 2 := by ring
+    rw [hX] at h
+    have hX8 : 2 ^ 8 ≤ 2 ^ (j + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    set X := 2 ^ (j + 2)
+    have htX : t < X := by nlinarith
+    nlinarith
 
-private theorem solve (t k : ℕ) (h : t^2+7 = 2^(k+3)) : k ≤ 12 := by
-  have hpow : 2^(k+3) = 8*2^k := by rw [pow_add]; ring
-  have htodd : (t:ℤ) % 2 = 1 := by
-    have he : (t:ℤ)^2+7 = 8*(2:ℤ)^k := by exact_mod_cast (h.trans hpow)
-    by_contra hn
-    have ht0 : (t:ℤ) % 2 = 0 := by omega
-    have hh := congrArg (· % (2:ℤ)) he
-    simp [Int.add_emod, Int.mul_emod, pow_two, ht0] at hh
-  let x : ℤ := (t-1:ℤ)/2
-  have ht : 2*x+1=(t:ℤ) := by omega
-  have hT : (t:ℤ)^2+7 = 4*2^(k+1) := by
-    have he : (t:ℤ)^2+7 = 8*(2:ℤ)^k := by exact_mod_cast (h.trans hpow)
-    rw [he, pow_succ]
-    ring
-  let z : Q := if x % 2 = 0 then ⟨x,1⟩ else ⟨x+1,-1⟩
-  have hn : z.norm = 2^(k+1) := by
-    have ht' : (2*x+1)^2+7 = 4*2^(k+1) := by rw [ht]; exact hT
-    dsimp [z]
-    split <;> rw [norm_def] <;> dsimp <;> nlinarith
-  have hz : (z.re+z.im) % 2 = 1 := by
-    dsimp [z]
-    split <;> dsimp <;> omega
-  have hb : z.im = 1 ∨ z.im = -1 := by
-    dsimp [z]
-    split <;> simp
-  have hf := factor (k+1) z hn hz
-  have hw : (w^(k+1)).im = 1 ∨ (w^(k+1)).im = -1 := by
-    rcases hf with he | he <;> rw [he] at hb
-    · exact hb
-    · simp only [im_neg] at hb
-      rcases hb with hh | hh
-      · right; omega
-      · left; omega
-  have := bounded (k+1) hw
-  omega
+end OMA.RNag7
 
-end A214560Proof
-
-open A214560Proof in
 theorem OMA.solution : OMA.R_OeisA214560_conjecture_R2.H1 := by
-  exact solve
+  intro t k h
+  exact OMA.RNag7.main_rn t k h

@@ -1,28 +1,19 @@
 import OMAStatements.S_mo_471803
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_471803.main := by
-  refine ⟨fun x => 1 + |x|, ?_, fun x => by linarith [abs_nonneg x], ?_⟩
-  · apply LipschitzWith.of_dist_le_mul
-    intro x y
-    simp only [Real.dist_eq, NNReal.coe_one, one_mul]
-    rw [show 1 + |x| - (1 + |y|) = |x| - |y| by ring]
-    exact abs_abs_sub_abs_le_abs_sub x y
+  refine ⟨fun x => 1 + |x|, ?_, fun x => le_add_of_nonneg_right (abs_nonneg x), ?_⟩
+  · exact LipschitzWith.mk_one fun x y => by
+      simpa [Real.dist_eq] using abs_abs_sub_abs_le_abs_sub x y
   · rintro ⟨m, p, hm, hp, h⟩
-    have hne : ∀ x, m x * p x ≠ 0 := fun x hx => by
-      have := h x; rw [hx] at this; simp at this
-    have hd : DifferentiableAt ℝ (fun x => 2 / (m x * p x)) 0 :=
-      (differentiableAt_const 2).div ((hm.mul hp).differentiable (by simp) 0) (hne 0)
-    have heq : (fun x : ℝ => 1 + |x|) = fun x => Real.sqrt (2 / (m x * p x)) := by
+    have hn (x : ℝ) : m x * p x ≠ 0 :=
+      left_ne_zero_of_mul (by rw [h x]; norm_num)
+    have he : (fun x => (1 + |x|) ^ 2) = fun x => 2 / (m x * p x) :=
+      funext fun x => (eq_div_iff (hn x)).mpr (by rw [mul_comm]; exact h x)
+    have hd : DifferentiableAt ℝ (fun x : ℝ => (1 + |x|) ^ 2) 0 := by
+      rw [he]
+      exact (differentiableAt_const _).div
+        ((hm.differentiable (by simp) 0).mul (hp.differentiable (by simp) 0)) (hn 0)
+    have hf : (fun x : ℝ => Real.sqrt ((1 + |x|) ^ 2) - 1) = abs := by
       funext x
-      have hx := h x
-      have : 2 / (m x * p x) = (1 + |x|) ^ 2 := by
-        rw [div_eq_iff (hne x)]; linarith
-      rw [this, Real.sqrt_sq (by linarith [abs_nonneg x])]
-    have hsd : DifferentiableAt ℝ (fun x => Real.sqrt (2 / (m x * p x))) 0 :=
-      hd.sqrt (div_ne_zero two_ne_zero (hne 0))
-    rw [← heq] at hsd
-    have habs : DifferentiableAt ℝ (fun x : ℝ => |x|) 0 := by
-      have := hsd.sub_const 1
-      simpa using this
-    exact not_differentiableAt_abs_zero habs
+      rw [Real.sqrt_sq (by positivity), add_sub_cancel_left]
+    exact not_differentiableAt_abs_zero (hf ▸ (hd.sqrt (by norm_num)).sub_const 1)

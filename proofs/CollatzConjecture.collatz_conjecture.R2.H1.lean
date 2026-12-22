@@ -4,7 +4,6 @@ import OMAReductions.R_CollatzConjecture_collatz_conjecture_R2
 This replaces the bespoke Boolean checker and its soundness proof. -/
 open CollatzConjecture
 
-set_option maxHeartbeats 0 in
 set_option maxRecDepth 4096 in
 theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R2.H1 := by
   have h : ∀ n : Fin 999, 1 ∈ List.iterate collatzStep (n.val + 1) 179 := by

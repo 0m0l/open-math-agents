@@ -1,0 +1,37 @@
+import OMAReductions.R_Erdos64_erdos_64_R3_H1_R2_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1
+
+namespace OMA.R_Erdos64_erdos_64_R3_H1_R2_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1
+
+open SimpleGraph
+
+/-- The specified marked subgraph occurs. -/
+def H1 : Prop :=
+  ∀ (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (a b : V),
+    G.Reachable a b → G.dist a b = 3 → Fintype.card V ≤ 21 →
+    (∀ v, 2 ≤ G.degree v) → (∀ v, v ≠ a → v ≠ b → 3 ≤ G.degree v) →
+    G.degree a ≤ 2 → G.degree b ≤ 2 →
+    (∀ c, G.Adj a c ∨ G.Adj b c → G.degree c = 3) →
+    (∀ x y, G.Adj x y → 4 ≤ G.degree x → 4 ≤ G.degree y → False) →
+    (¬ (∃ xs : List V, xs.length = 9 ∧ xs.Nodup ∧ xs.take 2 = [a,b] ∧ ∀ e ∈ ([(2,0),(3,1),(3,2),(4,0),(5,1),(6,4),(7,2),(8,4)] : List (ℕ × ℕ)), G.Adj ((xs[e.1]?).getD a) ((xs[e.2]?).getD a))) →
+    (∃ xs : List V, xs.length = 10 ∧ xs.Nodup ∧ xs.take 2 = [a,b] ∧ ∀ e ∈ ([(2,0),(3,1),(3,2),(4,0),(4,2),(5,1),(6,5),(7,6),(8,6),(9,4)] : List (ℕ × ℕ)), G.Adj ((xs[e.1]?).getD a) ((xs[e.2]?).getD a)) →
+    ∃ k : ℕ, 2 ≤ k ∧ cycleGraph (2^k) ⊑ G
+
+/-- The specified marked subgraph is absent in the current case. -/
+def H2 : Prop :=
+  ∀ (V : Type) [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj] (a b : V),
+    G.Reachable a b → G.dist a b = 3 → Fintype.card V ≤ 21 →
+    (∀ v, 2 ≤ G.degree v) → (∀ v, v ≠ a → v ≠ b → 3 ≤ G.degree v) →
+    G.degree a ≤ 2 → G.degree b ≤ 2 →
+    (∀ c, G.Adj a c ∨ G.Adj b c → G.degree c = 3) →
+    (∀ x y, G.Adj x y → 4 ≤ G.degree x → 4 ≤ G.degree y → False) →
+    (¬ (∃ xs : List V, xs.length = 9 ∧ xs.Nodup ∧ xs.take 2 = [a,b] ∧ ∀ e ∈ ([(2,0),(3,1),(3,2),(4,0),(5,1),(6,4),(7,2),(8,4)] : List (ℕ × ℕ)), G.Adj ((xs[e.1]?).getD a) ((xs[e.2]?).getD a))) →
+    (¬ (∃ xs : List V, xs.length = 10 ∧ xs.Nodup ∧ xs.take 2 = [a,b] ∧ ∀ e ∈ ([(2,0),(3,1),(3,2),(4,0),(4,2),(5,1),(6,5),(7,6),(8,6),(9,4)] : List (ℕ × ℕ)), G.Adj ((xs[e.1]?).getD a) ((xs[e.2]?).getD a))) →
+    ∃ k : ℕ, 2 ≤ k ∧ cycleGraph (2^k) ⊑ G
+
+theorem main : H1 → H2 → OMA.R_Erdos64_erdos_64_R3_H1_R2_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1.H2 := by
+  intro present absent V _ G _ a b conn distance cap floor ordinary atA atB near independent absent0
+  by_cases found : (∃ xs : List V, xs.length = 10 ∧ xs.Nodup ∧ xs.take 2 = [a,b] ∧ ∀ e ∈ ([(2,0),(3,1),(3,2),(4,0),(4,2),(5,1),(6,5),(7,6),(8,6),(9,4)] : List (ℕ × ℕ)), G.Adj ((xs[e.1]?).getD a) ((xs[e.2]?).getD a))
+  · exact present V G a b conn distance cap floor ordinary atA atB near independent absent0 found
+  · exact absent V G a b conn distance cap floor ordinary atA atB near independent absent0 found
+
+end OMA.R_Erdos64_erdos_64_R3_H1_R2_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R1

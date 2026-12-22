@@ -4,13 +4,13 @@ import Mathlib.NumberTheory.Chebyshev
 /-!
 The weird numbers have positive natural density.
 
-A block with no prime divisors separates a smooth part of the integer from its
-remaining factors. When the smooth part is small enough and the reciprocal
-sum of the remaining divisors is small, weirdness is decided by the smooth
+A q41 with no prime divisors separates a q53 part of the integer from its
+remaining factors. When the q53 part is small enough and the reciprocal
+sum of the remaining divisors is small, weirdness is decided by the q53
 part. The reciprocal divisor criterion follows Benkoski and Erdős, *On Weird
 and Pseudoperfect Numbers* (1974). The Chinese remainder theorem gives a
 uniform chance of finding such
-a block. Iterating this estimate yields arbitrarily accurate periodic
+a q41. Iterating this estimate yields arbitrarily accurate periodic
 approximations and hence a natural density.
 
 For positivity, restrict to multiples of 70 whose multiplier has no
@@ -23,7 +23,7 @@ open scoped Topology
 
 namespace WeirdDensity
 
-private theorem scale_proper {c m : ℕ} (hc : 0 < c) :
+private theorem q0 {c m : ℕ} (hc : 0 < c) :
     ((c*m).properDivisors.filter (fun d => c ∣ d)) =
       m.properDivisors.image (fun d => c*d) := by
   ext d
@@ -43,7 +43,7 @@ private theorem scale_proper {c m : ℕ} (hc : 0 < c) :
     exact mem_filter.mpr ⟨Nat.mem_properDivisors.mpr ⟨⟨a, by ring⟩,
       Nat.mul_lt_mul_of_pos_left hlt hc⟩, dvd_mul_right _ _⟩
 
-private theorem split_proper_sum {c m : ℕ} (hc : 0 < c) {S : Finset ℕ}
+private theorem q1 {c m : ℕ} (hc : 0 < c) {S : Finset ℕ}
     (hS : S ⊆ (c*m).properDivisors) :
     (∑ d ∈ S, d) =
       c * (∑ d ∈ m.properDivisors.filter (fun d => c*d ∈ S), d) +
@@ -56,7 +56,7 @@ private theorem split_proper_sum {c m : ℕ} (hc : 0 < c) {S : Finset ℕ}
     · intro hd
       obtain ⟨hs, hcd⟩ := mem_filter.mp hd
       have hd := mem_filter.mpr ⟨hS hs, hcd⟩
-      rw [scale_proper hc] at hd
+      rw [q0 hc] at hd
       obtain ⟨a, ha, rfl⟩ := mem_image.mp hd
       exact mem_image.mpr ⟨a, mem_filter.mpr ⟨ha, hs⟩, rfl⟩
     · intro hd
@@ -65,7 +65,7 @@ private theorem split_proper_sum {c m : ℕ} (hc : 0 < c) {S : Finset ℕ}
   have hi : (R : Set ℕ).InjOn (fun d => c*d) := fun _ _ _ _ h => Nat.eq_of_mul_eq_mul_left hc h
   rw [← sum_filter_add_sum_filter_not S (fun d => c ∣ d), h, sum_image hi, ← mul_sum]
 
-private theorem weird_stable {c m : ℕ} (hc : 0 < c) (hm : 0 < m)
+private theorem q2 {c m : ℕ} (hc : 0 < c) (hm : 0 < m)
     (hsmall : (∑ d ∈ (c*m).properDivisors.filter (fun d => ¬ c ∣ d), d) < c) :
     (c*m).Weird ↔ m.Weird := by
   classical
@@ -75,7 +75,7 @@ private theorem weird_stable {c m : ℕ} (hc : 0 < c) (hm : 0 < m)
     · rintro ⟨_, S, hS, hsum⟩
       let T := m.properDivisors.filter (fun d => c*d ∈ S)
       let r := ∑ d ∈ S.filter (fun d => ¬c ∣ d), d
-      have he : c * (∑ d ∈ T, d) + r = c*m := (split_proper_sum hc hS).symm.trans hsum
+      have he : c * (∑ d ∈ T, d) + r = c*m := (q1 hc hS).symm.trans hsum
       have hd : c ∣ (c * (∑ d ∈ T, d) + r) := by rw [he]; exact dvd_mul_right _ _
       have hrd : c ∣ r := by
         simpa only [Nat.add_sub_cancel_left] using Nat.dvd_sub hd (dvd_mul_right c (∑ d ∈ T, d))
@@ -91,17 +91,17 @@ private theorem weird_stable {c m : ℕ} (hc : 0 < c) (hm : 0 < m)
       refine ⟨mul_pos hc hm, T.image (fun d => c*d), ?_, ?_⟩
       · intro d hd
         have hd' : d ∈ m.properDivisors.image (fun d => c*d) := image_subset_image hT hd
-        rw [← scale_proper hc] at hd'
+        rw [← q0 hc] at hd'
         exact (mem_filter.mp hd').1
       · rw [sum_image hi.injOn, ← mul_sum, ht]
   have hall : ∑ d ∈ (c*m).properDivisors, d = c*(∑ d ∈ m.properDivisors, d) +
       ∑ d ∈ (c*m).properDivisors.filter (fun d => ¬ c ∣ d), d := by
-    have he := split_proper_sum hc (Subset.rfl : (c*m).properDivisors ⊆ (c*m).properDivisors)
+    have he := q1 hc (Subset.rfl : (c*m).properDivisors ⊆ (c*m).properDivisors)
     have hh : m.properDivisors.filter (fun d => c*d ∈ (c*m).properDivisors) = m.properDivisors := by
       apply filter_eq_self.mpr
       intro d hd
       have hd' := mem_image.mpr (show ∃ a ∈ m.properDivisors, c*a = c*d from ⟨d,hd,rfl⟩)
-      rw [← scale_proper hc] at hd'
+      rw [← q0 hc] at hd'
       exact (mem_filter.mp hd').1
     simpa only [hh] using he
   constructor
@@ -122,12 +122,12 @@ private theorem weird_stable {c m : ℕ} (hc : 0 < c) (hm : 0 < m)
     have hlt := Nat.mul_lt_mul_of_pos_left (show m < ∑ d ∈ m.properDivisors, d from ha) hc
     omega
 
-private noncomputable def reciprocalTail (n Y : ℕ) : ℝ :=
+private noncomputable def q3 (n Y : ℕ) : ℝ :=
   ∑ d ∈ n.divisors.filter (fun d => Y < d), 1/(d : ℝ)
 
-private theorem weird_of_small_tail {c m Y : ℕ} (hc : 0 < c) (hm : 0 < m)
+private theorem q4 {c m Y : ℕ} (hc : 0 < c) (hm : 0 < m)
     (hcut : ∀ d, d ∣ c*m → d ≤ Y → d ∣ m)
-    (ht : reciprocalTail (c*m) Y < 1/(m : ℝ)) :
+    (ht : q3 (c*m) Y < 1/(m : ℝ)) :
     (c*m).Weird ↔ m.Weird := by
   let n := c*m
   let A := n.properDivisors.filter (fun d => ¬ c ∣ d)
@@ -158,7 +158,7 @@ private theorem weird_of_small_tail {c m Y : ℕ} (hc : 0 < c) (hm : 0 < m)
       b * f b = n := (hf b hb).symm
       _ = c * (f b * e) := congrArg (c * ·) he
       _ = (c * e) * f b := by ring
-  have hsum : ((∑ d ∈ A, d : ℕ) : ℝ) / n ≤ reciprocalTail n Y := by
+  have hsum : ((∑ d ∈ A, d : ℕ) : ℝ) / n ≤ q3 n Y := by
     rw [Nat.cast_sum, sum_div]
     calc
       _ = ∑ d ∈ A, (1 : ℝ)/(f d : ℝ) := by
@@ -170,7 +170,7 @@ private theorem weird_of_small_tail {c m Y : ℕ} (hc : 0 < c) (hm : 0 < m)
         field_simp
       _ = ∑ e ∈ A.image f, (1 : ℝ)/(e : ℝ) := (sum_image (f := fun e : ℕ => (1 : ℝ)/(e : ℝ)) hinj).symm
       _ ≤ _ := sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
-  apply weird_stable hc hm
+  apply q2 hc hm
   have hh := hsum.trans_lt ht
   have he : (1 : ℝ)/(m : ℝ) * n = (c : ℝ) := by
     dsimp [n]
@@ -180,7 +180,7 @@ private theorem weird_of_small_tail {c m Y : ℕ} (hc : 0 < c) (hm : 0 < m)
   rw [div_lt_iff₀ hnr, he] at hh
   exact_mod_cast hh
 
-private def Modular (m : ℕ) (f : ℕ → ℝ) := ∀ a b, a ≡ b [MOD m] → f a = f b
+private def q5 (m : ℕ) (f : ℕ → ℝ) := ∀ a b, a ≡ b [MOD m] → f a = f b
 
 private noncomputable def mean (M : ℕ) (f : ℕ → ℝ) : ℝ :=
   (∑ n ∈ range M, f n) / M
@@ -189,41 +189,41 @@ private noncomputable def flag (P : ℕ → Prop) (n : ℕ) : ℝ := by
   classical
   exact if P n then 1 else 0
 
-private theorem flag_nonneg (P : ℕ → Prop) (n : ℕ) : 0 ≤ flag P n := by
+private theorem q6 (P : ℕ → Prop) (n : ℕ) : 0 ≤ flag P n := by
   unfold flag
   split <;> norm_num
 
-private theorem flag_le_one (P : ℕ → Prop) (n : ℕ) : flag P n ≤ 1 := by
+private theorem q7 (P : ℕ → Prop) (n : ℕ) : flag P n ≤ 1 := by
   unfold flag
   split <;> norm_num
 
-private theorem modular_flag {M : ℕ} {P : ℕ → Prop}
-    (h : ∀ a b, a ≡ b [MOD M] → (P a ↔ P b)) : Modular M (flag P) := by
+private theorem q8 {M : ℕ} {P : ℕ → Prop}
+    (h : ∀ a b, a ≡ b [MOD M] → (P a ↔ P b)) : q5 M (flag P) := by
   classical
   intro a b hab
   unfold flag
   simp only [h a b hab]
 
-private theorem mean_mono {f g : ℕ → ℝ} (M : ℕ) (h : ∀ n < M, f n ≤ g n) :
+private theorem q9 {f g : ℕ → ℝ} (M : ℕ) (h : ∀ n < M, f n ≤ g n) :
     mean M f ≤ mean M g :=
   div_le_div_of_nonneg_right (sum_le_sum fun n hn => h n (mem_range.mp hn)) (by positivity)
 
-private theorem mean_add (M : ℕ) (f g : ℕ → ℝ) :
+private theorem q10 (M : ℕ) (f g : ℕ → ℝ) :
     mean M (fun n => f n + g n) = mean M f + mean M g := by
   simp [mean, sum_add_distrib, add_div]
 
-private theorem mean_sub (M : ℕ) (f g : ℕ → ℝ) :
+private theorem q11 (M : ℕ) (f g : ℕ → ℝ) :
     mean M (fun n => f n - g n) = mean M f - mean M g := by
   simp [mean, sum_sub_distrib, sub_div]
 
-private theorem mean_mul_const (M : ℕ) (f : ℕ → ℝ) (c : ℝ) :
+private theorem q12 (M : ℕ) (f : ℕ → ℝ) (c : ℝ) :
     mean M (fun n => c * f n) = c * mean M f := by
   simp [mean, ← mul_sum, mul_div_assoc]
 
-private theorem mean_one {M : ℕ} (hM : 0 < M) : mean M (fun _ => 1) = 1 := by
+private theorem q13 {M : ℕ} (hM : 0 < M) : mean M (fun _ => 1) = 1 := by
   simp [mean, show (M : ℝ) ≠ 0 by exact_mod_cast hM.ne']
 
-private theorem mean_flag (M : ℕ) (P : ℕ → Prop) [DecidablePred P] :
+private theorem q14 (M : ℕ) (P : ℕ → Prop) [DecidablePred P] :
     mean M (flag P) = ((Nat.count P M : ℕ) : ℝ) / M := by
   classical
   rw [Nat.count_eq_card_filter_range]
@@ -237,10 +237,10 @@ private theorem mean_flag (M : ℕ) (P : ℕ → Prop) [DecidablePred P] :
       by_cases hn : P n <;> simp [flag, hn]
     _ = _ := by simp
 
-private theorem modular_mul {D M : ℕ} (hD : D ∣ M) {f : ℕ → ℝ} (hf : Modular D f) :
-    Modular M f := fun a b hab => hf a b (hab.of_dvd hD)
+private theorem modular_mul {D M : ℕ} (hD : D ∣ M) {f : ℕ → ℝ} (hf : q5 D f) :
+    q5 M f := fun a b hab => hf a b (hab.of_dvd hD)
 
-private theorem sum_blocks {M : ℕ} {f : ℕ → ℝ} (hf : Modular M f) (q : ℕ) :
+private theorem q15 {M : ℕ} {f : ℕ → ℝ} (hf : q5 M f) (q : ℕ) :
     (∑ n ∈ range (M*q), f n) = (q : ℝ) * ∑ n ∈ range M, f n := by
   induction q with
   | zero => simp
@@ -251,16 +251,16 @@ private theorem sum_blocks {M : ℕ} {f : ℕ → ℝ} (hf : Modular M f) (q : �
     intro n _
     exact hf _ _ (by simp [Nat.ModEq, Nat.add_mod])
 
-private theorem mean_mul_range {M q : ℕ} (hM : 0 < M) (hq : 0 < q) {f : ℕ → ℝ}
-    (hf : Modular M f) : mean (M*q) f = mean M f := by
-  rw [mean, sum_blocks hf]
+private theorem q16 {M q : ℕ} (hM : 0 < M) (hq : 0 < q) {f : ℕ → ℝ}
+    (hf : q5 M f) : mean (M*q) f = mean M f := by
+  rw [mean, q15 hf]
   unfold mean
   push_cast
   have hM' : (M : ℝ) ≠ 0 := by exact_mod_cast hM.ne'
   have hq' : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne'
   field_simp
 
-private theorem mean_tendsto {M : ℕ} (hM : 0 < M) {f : ℕ → ℝ} (hf : Modular M f)
+private theorem q17 {M : ℕ} (hM : 0 < M) {f : ℕ → ℝ} (hf : q5 M f)
     (hlo : ∀ n, 0 ≤ f n) (hhi : ∀ n, f n ≤ 1) :
     Tendsto (fun N => mean N f) atTop (𝓝 (mean M f)) := by
   rw [Metric.tendsto_nhds]
@@ -284,7 +284,7 @@ private theorem mean_tendsto {M : ℕ} (hM : 0 < M) {f : ℕ → ℝ} (hf : Modu
     simpa using h
   have hNsum : (∑ n ∈ range N, f n) =
       ((N/M : ℕ) : ℝ) * (∑ n ∈ range M, f n) + R := by
-    conv_lhs => rw [← Nat.div_add_mod N M, sum_range_add, sum_blocks hf]
+    conv_lhs => rw [← Nat.div_add_mod N M, sum_range_add, q15 hf]
     congr 1
     apply sum_congr rfl
     intro n _
@@ -308,7 +308,7 @@ private theorem mean_tendsto {M : ℕ} (hM : 0 < M) {f : ℕ → ℝ} (hf : Modu
   rw [abs_lt]
   constructor <;> linarith
 
-private theorem range_to_mod {m : ℕ} [NeZero m] (f : ℕ → ℝ) :
+private theorem q18 {m : ℕ} [NeZero m] (f : ℕ → ℝ) :
     (∑ a ∈ range m, f a) = ∑ z : ZMod m, f z.val := by
   classical
   apply sum_bij (fun a : ℕ => fun _ => (a : ZMod m))
@@ -323,8 +323,8 @@ private theorem range_to_mod {m : ℕ} [NeZero m] (f : ℕ → ℝ) :
   · intro a ha
     rw [ZMod.val_natCast_of_lt (mem_range.mp ha)]
 
-private theorem mean_crt {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (h : m.Coprime n)
-    {f g : ℕ → ℝ} (hf : Modular m f) (hg : Modular n g) :
+private theorem q19 {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (h : m.Coprime n)
+    {f g : ℕ → ℝ} (hf : q5 m f) (hg : q5 n g) :
     mean (m*n) (fun a => f a*g a) = mean m f * mean n g := by
   let : NeZero m := ⟨hm.ne'⟩
   let : NeZero n := ⟨hn.ne'⟩
@@ -337,7 +337,7 @@ private theorem mean_crt {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (h : m.Coprime n)
   have hsum : (∑ a ∈ range (m*n), f a*g a) =
       (∑ a ∈ range m, f a) * (∑ a ∈ range n, g a) := by
     calc
-      _ = ∑ z : ZMod (m*n), f z.val*g z.val := range_to_mod _
+      _ = ∑ z : ZMod (m*n), f z.val*g z.val := q18 _
       _ = ∑ z : ZMod (m*n), f (e z).1.val * g (e z).2.val := by
         apply sum_congr rfl
         intro z _
@@ -350,31 +350,31 @@ private theorem mean_crt {m n : ℕ} (hm : 0 < m) (hn : 0 < n) (h : m.Coprime n)
           rw [ZMod.natCast_zmod_val, he]
       _ = ∑ z : ZMod m × ZMod n, f z.1.val*g z.2.val :=
         e.toEquiv.sum_comp (fun z => f z.1.val*g z.2.val)
-      _ = _ := by rw [Fintype.sum_prod_type, range_to_mod f, range_to_mod g, sum_mul]; simp_rw [mul_sum]
+      _ = _ := by rw [Fintype.sum_prod_type, q18 f, q18 g, sum_mul]; simp_rw [mul_sum]
   simp only [mean, hsum, Nat.cast_mul, div_mul_div_comm]
 
-private theorem flag_and (P Q : ℕ → Prop) (a : ℕ) :
+private theorem q20 (P Q : ℕ → Prop) (a : ℕ) :
     flag (fun n => P n ∧ Q n) a = flag P a * flag Q a := by
   classical
   by_cases hP : P a <;> by_cases hQ : Q a <;> simp [flag, hP, hQ]
 
-private theorem flag_compl (P : ℕ → Prop) (a : ℕ) :
+private theorem q21 (P : ℕ → Prop) (a : ℕ) :
     flag (fun n => ¬P n) a = 1-flag P a := by
   classical
   by_cases hp : P a <;> simp [flag, hp]
 
-private theorem modular_div {d M : ℕ} (hd : d ∣ M) : Modular M (flag (d ∣ ·)) := by
-  apply modular_flag
+private theorem q22 {d M : ℕ} (hd : d ∣ M) : q5 M (flag (d ∣ ·)) := by
+  apply q8
   intro a b h
   have he : a%d = b%d := h.of_dvd hd
   simp only [Nat.dvd_iff_mod_eq_zero, he]
 
-private theorem mean_dvd {d M : ℕ} (hM : 0 < M) (hd : d ∣ M) :
+private theorem q23 {d M : ℕ} (hM : 0 < M) (hd : d ∣ M) :
     mean M (flag (d ∣ ·)) = 1/(d : ℝ) := by
   have hd₀ : 0 < d := Nat.pos_of_dvd_of_pos hd hM
   obtain ⟨q, rfl⟩ := hd
   have hq : 0 < q := Nat.pos_of_dvd_of_pos (dvd_mul_left _ _) hM
-  rw [mean_mul_range hd₀ hq (modular_div dvd_rfl)]
+  rw [q16 hd₀ hq (q22 dvd_rfl)]
   unfold mean
   congr 1
   rw [sum_eq_single_of_mem 0 (by simpa using hd₀)]
@@ -383,29 +383,29 @@ private theorem mean_dvd {d M : ℕ} (hM : 0 < M) (hd : d ∣ M) :
     have had : ¬ d ∣ a := fun h => (mem_range.mp ha).not_ge (Nat.le_of_dvd (Nat.pos_of_ne_zero ha₀) h)
     simp [flag, had]
 
-private def primeMod (P : Finset ℕ) (E : ℕ) : ℕ := ∏ p ∈ P, p^E
+private def q24 (P : Finset ℕ) (E : ℕ) : ℕ := ∏ p ∈ P, p^E
 
-private theorem primeMod_pos {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E : ℕ) :
-    0 < primeMod P E := prod_pos fun p hp => pow_pos (hP p hp).pos E
+private theorem q25 {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E : ℕ) :
+    0 < q24 P E := prod_pos fun p hp => pow_pos (hP p hp).pos E
 
-private theorem primeMod_dvd {p E : ℕ} {P : Finset ℕ} (hp : p ∈ P) (hE : 0 < E) :
-    p ∣ primeMod P E := dvd_trans (dvd_pow_self p hE.ne') (dvd_prod_of_mem _ hp)
+private theorem q26 {p E : ℕ} {P : Finset ℕ} (hp : p ∈ P) (hE : 0 < E) :
+    p ∣ q24 P E := dvd_trans (dvd_pow_self p hE.ne') (dvd_prod_of_mem _ hp)
 
 private def gap (P : Finset ℕ) (n : ℕ) : Prop := ∀ p ∈ P, ¬ p ∣ n
 
-private theorem modular_gap {P : Finset ℕ} {E : ℕ} (hE : 0 < E) :
-    Modular (primeMod P E) (flag (gap P)) := by
-  apply modular_flag
+private theorem q27 {P : Finset ℕ} {E : ℕ} (hE : 0 < E) :
+    q5 (q24 P E) (flag (gap P)) := by
+  apply q8
   intro a b h
-  have he (p : ℕ) (hp : p ∈ P) : a%p = b%p := h.of_dvd (primeMod_dvd hp hE)
+  have he (p : ℕ) (hp : p ∈ P) : a%p = b%p := h.of_dvd (q26 hp hE)
   unfold gap
   constructor <;> intro hgap p hp <;> specialize hgap p hp
   · simpa only [Nat.dvd_iff_mod_eq_zero, ←he p hp] using hgap
   · simpa only [Nat.dvd_iff_mod_eq_zero, he p hp] using hgap
 
-private theorem coprime_primeMod {P Q : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
+private theorem q28 {P Q : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
     (hQ : ∀ q ∈ Q, q.Prime) (h : Disjoint P Q) (E : ℕ) :
-    (primeMod P E).Coprime (primeMod Q E) := by
+    (q24 P E).Coprime (q24 Q E) := by
   apply Nat.coprime_prod_left_iff.mpr
   intro p hp
   apply Nat.coprime_prod_right_iff.mpr
@@ -413,45 +413,45 @@ private theorem coprime_primeMod {P Q : Finset ℕ} (hP : ∀ p ∈ P, p.Prime)
   have hne : p ≠ q := fun h' => disjoint_left.mp h hp (h' ▸ hq)
   exact (((Nat.coprime_primes (hP p hp) (hQ q hq)).mpr hne).pow_left _).pow_right _
 
-private theorem mean_gap (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) {E : ℕ} (hE : 0 < E) :
-    mean (primeMod P E) (flag (gap P)) = ∏ p ∈ P, (1-1/(p : ℝ)) := by
+private theorem q29 (P : Finset ℕ) (hP : ∀ p ∈ P, p.Prime) {E : ℕ} (hE : 0 < E) :
+    mean (q24 P E) (flag (gap P)) = ∏ p ∈ P, (1-1/(p : ℝ)) := by
   classical
   induction P using Finset.induction_on with
-  | empty => simp [primeMod, mean, flag, gap]
+  | empty => simp [q24, mean, flag, gap]
   | @insert p P hp ih =>
     have hP' (q : ℕ) (hq : q ∈ P) : q.Prime := hP q (mem_insert_of_mem hq)
     have hp' := hP p (mem_insert_self _ _)
     have hpow : 0 < p^E := pow_pos hp'.pos _
-    have hco : (p^E).Coprime (primeMod P E) := by
-      simpa [primeMod] using coprime_primeMod (P := {p}) (Q := P)
+    have hco : (p^E).Coprime (q24 P E) := by
+      simpa [q24] using q28 (P := {p}) (Q := P)
         (fun q hq => by simpa using (mem_singleton.mp hq ▸ hp')) hP'
         (by simpa using hp) E
     have hfg : flag (gap (insert p P)) =
         (fun a => flag (fun n => ¬p ∣ n) a * flag (gap P) a) := by
       funext a
-      rw [← flag_and]
+      rw [← q20]
       have he : gap (insert p P) a ↔ ¬ p ∣ a ∧ gap P a := by simp [gap]
       by_cases hp : gap (insert p P) a
       · simp [flag, hp, he.mp hp]
       · have hh : ¬ (¬ p ∣ a ∧ gap P a) := fun h => hp (he.mpr h)
         simp only [flag, if_neg hp, if_neg hh]
-    have hM : primeMod (insert p P) E = p^E * primeMod P E := prod_insert hp
-    rw [hM, hfg, mean_crt hpow (primeMod_pos hP' E) hco _ (modular_gap hE), prod_insert hp, ih hP']
+    have hM : q24 (insert p P) E = p^E * q24 P E := prod_insert hp
+    rw [hM, hfg, q19 hpow (q25 hP' E) hco _ (q27 hE), prod_insert hp, ih hP']
     have hd : p ∣ p^E := dvd_pow_self _ hE.ne'
-    · rw [show flag (fun n => ¬ p ∣ n) = (fun n => 1-flag (p ∣ ·) n) from funext (flag_compl _) ,
-        mean_sub, mean_one hpow, mean_dvd hpow hd]
-    · apply modular_flag
+    · rw [show flag (fun n => ¬ p ∣ n) = (fun n => 1-flag (p ∣ ·) n) from funext (q21 _) ,
+        q11, q13 hpow, q23 hpow hd]
+    · apply q8
       intro a b hab
       have he : a%p = b%p := hab.of_dvd (dvd_pow_self p hE.ne')
       simp only [Nat.dvd_iff_mod_eq_zero, he]
 
-private theorem le_cast_div_succ (N p : ℕ) (hp : 0 < p) :
+private theorem q30 (N p : ℕ) (hp : 0 < p) :
     (N : ℝ)/p ≤ ((N/p : ℕ) : ℝ) + 1 := by
   apply (div_le_iff₀ (by exact_mod_cast hp : 0 < (p : ℝ))).mpr
   rw [mul_comm]
   exact_mod_cast (Nat.lt_mul_div_succ N hp).le
 
-private theorem log_factors {n : ℕ} (hn : 0 < n) :
+private theorem q31 {n : ℕ} (hn : 0 < n) :
     Real.log n = ∑ p ∈ n.primeFactors, (n.factorization p : ℝ)*Real.log p := by
   have hprod : (∏ p ∈ n.primeFactors, p^(n.factorization p)) = n :=
     Nat.prod_factorization_pow_eq_self hn.ne'
@@ -464,12 +464,12 @@ private theorem log_factors {n : ℕ} (hn : 0 < n) :
       · intro p hp
         exact pow_ne_zero _ (by exact_mod_cast (Nat.mem_primeFactors.mp hp).1.ne_zero)
 
-private theorem prime_log_sum (Y : ℕ) :
+private theorem q32 (Y : ℕ) :
     (∑ p ∈ Nat.primesLE Y, Real.log p) ≤ Real.log 4 * Y := by
   rw [← Chebyshev.theta_eq_sum_primesLE_log]
   exact Chebyshev.theta_le_log4_mul_x (by positivity)
 
-private theorem prime_log_harmonic {Y : ℕ} (hY : 0 < Y) :
+private theorem q33 {Y : ℕ} (hY : 0 < Y) :
     (∑ p ∈ Nat.primesLE Y, Real.log p / (p : ℝ)) ≤ Real.log Y + Real.log 4 := by
   let P := Nat.primesLE Y
   have hY' : 0 < (Y : ℝ) := by exact_mod_cast hY
@@ -481,13 +481,13 @@ private theorem prime_log_harmonic {Y : ℕ} (hY : 0 < Y) :
         (mem_Ico.mpr (show 1 ≤ (1 : ℕ) ∧ 1 < Nat.log p Y + 2 by omega)))
   have hmul : (Y : ℝ) * (∑ p ∈ P, Real.log p / (p : ℝ)) ≤
       Real.log Y.factorial + ∑ p ∈ P, Real.log p := by
-    rw [mul_sum, log_factors (Nat.factorial_pos Y)]
+    rw [mul_sum, q31 (Nat.factorial_pos Y)]
     calc
       _ ≤ ∑ p ∈ P, ((Y.factorial.factorization p : ℝ)+1) * Real.log p := by
         apply sum_le_sum
         intro p hP
         have hq := (hp p hP).1
-        have hbound := (le_cast_div_succ Y p hq.pos).trans
+        have hbound := (q30 Y p hq.pos).trans
           (add_le_add_left (show ((Y/p : ℕ) : ℝ) ≤ (Y.factorial.factorization p : ℝ) by
             exact_mod_cast hfac p hq) 1)
         rw [show (Y : ℝ) * (Real.log p / (p : ℝ)) = ((Y : ℝ)/p)*Real.log p by ring]
@@ -507,32 +507,32 @@ private theorem prime_log_harmonic {Y : ℕ} (hY : 0 < Y) :
     rw [← Real.log_pow]
     apply Real.log_le_log (by exact_mod_cast Nat.factorial_pos Y)
     exact_mod_cast Nat.factorial_le_pow Y
-  have hθ := prime_log_sum Y
+  have hθ := q32 Y
   apply (mul_le_mul_iff_of_pos_left hY').mp
   linarith
 
-private theorem mean_sum {α : Type*} (M : ℕ) (S : Finset α) (f : α → ℕ → ℝ) :
+private theorem q34 {α : Type*} (M : ℕ) (S : Finset α) (f : α → ℕ → ℝ) :
     mean M (fun n => ∑ a ∈ S, f a n) = ∑ a ∈ S, mean M (f a) := by
   simp only [mean, sum_div]
   rw [sum_comm]
 
-private theorem primeMod_factorization {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E p : ℕ) :
-    (primeMod P E).factorization p = if p ∈ P then E else 0 := by
+private theorem q35 {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E p : ℕ) :
+    (q24 P E).factorization p = if p ∈ P then E else 0 := by
   classical
-  rw [primeMod, Nat.factorization_prod_apply (fun q hq => pow_ne_zero _ (hP q hq).ne_zero)]
+  rw [q24, Nat.factorization_prod_apply (fun q hq => pow_ne_zero _ (hP q hq).ne_zero)]
   rw [show (∑ q ∈ P, (q^E).factorization p) = ∑ q ∈ P, if q=p then E else 0 from by
     apply sum_congr rfl
     intro q hq
     rw [(hP q hq).factorization_pow, Finsupp.single_apply]]
   simp
 
-private theorem gcd_modular (M : ℕ) (a b : ℕ) (h : a ≡ b [MOD M]) :
+private theorem q36 (M : ℕ) (a b : ℕ) (h : a ≡ b [MOD M]) :
     a.gcd M = b.gcd M := by
   have H (x : ℕ) : x.gcd M = (x%M).gcd M := by
     rw [Nat.gcd_comm x M, Nat.gcd_rec]
   rw [H a, H b, show a%M = b%M from h]
 
-private theorem geometric_tail {p : ℕ} (hp : p.Prime) (E : ℕ) :
+private theorem q37 {p : ℕ} (hp : p.Prime) (E : ℕ) :
     (∑ j ∈ Icc 1 E, (1 : ℝ)/(p : ℝ)^j) ≤ 2/(p : ℝ) := by
   let z := (p : ℝ)⁻¹
   have hz₀ : 0 ≤ z := by dsimp [z]; positivity
@@ -556,13 +556,13 @@ private theorem geometric_tail {p : ℕ} (hp : p.Prime) (E : ℕ) :
   change (∑ j ∈ Icc 1 E, z^j) ≤ 2*z
   linarith
 
-private theorem log_gcd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E n : ℕ) :
-    Real.log (n.gcd (primeMod P E)) =
+private theorem q38 {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E n : ℕ) :
+    Real.log (n.gcd (q24 P E)) =
       ∑ p ∈ P, ∑ j ∈ Icc 1 E, Real.log p * flag (p^j ∣ ·) n := by
   classical
-  let M := primeMod P E
+  let M := q24 P E
   let a := n.gcd M
-  have hM : 0 < M := primeMod_pos hP E
+  have hM : 0 < M := q25 hP E
   have ha : 0 < a := Nat.pos_of_dvd_of_pos (Nat.gcd_dvd_right n M) hM
   have hfac : a.factorization ≤ M.factorization :=
     (Nat.factorization_le_iff_dvd ha.ne' hM.ne').mpr (Nat.gcd_dvd_right _ _)
@@ -571,8 +571,8 @@ private theorem log_gcd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E n : �
     have hv := (Nat.mem_primeFactors.mp hp).1.factorization_pos_of_dvd ha.ne'
       (Nat.mem_primeFactors.mp hp).2.1
     have := hfac p
-    change a.factorization p ≤ (primeMod P E).factorization p at this
-    rw [primeMod_factorization hP] at this
+    change a.factorization p ≤ (q24 P E).factorization p at this
+    rw [q35 hP] at this
     by_contra! hn
     simp [hn] at this
     omega
@@ -581,7 +581,7 @@ private theorem log_gcd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E n : �
     let v := a.factorization p
     have hvE : v ≤ E := by
       have := hfac p
-      simpa only [M, primeMod_factorization hP, if_pos hp] using this
+      simpa only [M, q35 hP, if_pos hp] using this
     have hJ : ((Icc 1 E).filter (fun j => p^j ∣ n)) = Icc 1 v := by
       ext j
       simp only [mem_filter, mem_Icc]
@@ -607,26 +607,26 @@ private theorem log_gcd_eq {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime) (E n : �
       apply Finsupp.notMem_support_iff.mp
       simpa only [Nat.support_factorization] using hp
     simp [hnz]
-  rw [log_factors ha, hlog]
+  rw [q31 ha, hlog]
   apply sum_congr rfl
   intro p hp
   rw [← mul_sum, hsum p hp, mul_comm]
 
-private theorem log_gcd_mean (Y : ℕ) (hY : 0 < Y) (E : ℕ) :
-    mean (primeMod (Nat.primesLE Y) E) (fun n => Real.log (n.gcd (primeMod (Nat.primesLE Y) E))) ≤
+private theorem q39 (Y : ℕ) (hY : 0 < Y) (E : ℕ) :
+    mean (q24 (Nat.primesLE Y) E) (fun n => Real.log (n.gcd (q24 (Nat.primesLE Y) E))) ≤
       2 * (Real.log Y + Real.log 4) := by
   let P := Nat.primesLE Y
-  let M := primeMod P E
+  let M := q24 P E
   have hp (p : ℕ) (h : p ∈ P) : p.Prime := (Nat.mem_primesLE.mp h).2
-  have hM : 0 < M := primeMod_pos hp E
+  have hM : 0 < M := q25 hp E
   calc
     _ = ∑ p ∈ P, Real.log p * ∑ j ∈ Icc 1 E, 1 / (p : ℝ)^j := by
       have he : (fun n => Real.log (n.gcd M)) =
           (fun n => ∑ p ∈ P, ∑ j ∈ Icc 1 E, Real.log p * flag (p^j ∣ ·) n) :=
-        funext (log_gcd_eq hp E)
+        funext (q38 hp E)
       change mean M (fun n => Real.log (n.gcd M)) = _
       rw [he]
-      simp_rw [mean_sum, mean_mul_const]
+      simp_rw [q34, q12]
       apply sum_congr rfl
       intro p hp
       rw [mul_sum]
@@ -634,27 +634,27 @@ private theorem log_gcd_mean (Y : ℕ) (hY : 0 < Y) (E : ℕ) :
       intro j hj
       congr 1
       have hd : p^j ∣ M := (pow_dvd_pow p (mem_Icc.mp hj).2).trans (dvd_prod_of_mem _ hp)
-      rw [mean_dvd hM hd, Nat.cast_pow]
+      rw [q23 hM hd, Nat.cast_pow]
     _ ≤ ∑ p ∈ P, 2 * (Real.log p/(p : ℝ)) := by
       refine sum_le_sum fun p h => ?_
       calc
         _ ≤ Real.log p * (2/(p : ℝ)) :=
-          mul_le_mul_of_nonneg_left (geometric_tail (hp p h) E) (Real.log_natCast_nonneg p)
+          mul_le_mul_of_nonneg_left (q37 (hp p h) E) (Real.log_natCast_nonneg p)
         _ = _ := by ring
-    _ ≤ _ := by rw [← mul_sum]; exact mul_le_mul_of_nonneg_left (prime_log_harmonic hY) (by norm_num)
+    _ ≤ _ := by rw [← mul_sum]; exact mul_le_mul_of_nonneg_left (q33 hY) (by norm_num)
 
-private theorem mean_large_gcd (Y : ℕ) (hY : 4 ≤ Y) (E r : ℕ) (hr : 0 < r) :
-    mean (primeMod (Nat.primesLE Y) E) (flag (fun n => Y^r < n.gcd (primeMod (Nat.primesLE Y) E))) ≤
+private theorem q40 (Y : ℕ) (hY : 4 ≤ Y) (E r : ℕ) (hr : 0 < r) :
+    mean (q24 (Nat.primesLE Y) E) (flag (fun n => Y^r < n.gcd (q24 (Nat.primesLE Y) E))) ≤
       4/(r : ℝ) := by
-  let M := primeMod (Nat.primesLE Y) E
-  have hM : 0 < M := primeMod_pos (fun p hp => (Nat.mem_primesLE.mp hp).2) E
+  let M := q24 (Nat.primesLE Y) E
+  have hM : 0 < M := q25 (fun p hp => (Nat.mem_primesLE.mp hp).2) E
   have hY' : (1 : ℝ) < Y := by exact_mod_cast (show 1 < Y by omega)
   have hr' : 0 < (r : ℝ) := by exact_mod_cast hr
   have hlog : 0 < Real.log Y := Real.log_pos hY'
   have hμ : ((r : ℝ)*Real.log Y) * mean M (flag (fun n => Y^r < n.gcd M)) ≤
       2 * (Real.log Y + Real.log 4) := by
-    rw [← mean_mul_const]
-    refine (mean_mono M (fun n _ => ?_)).trans (log_gcd_mean Y (by omega) E)
+    rw [← q12]
+    refine (q9 M (fun n _ => ?_)).trans (q39 Y (by omega) E)
     have ha : 0 < n.gcd M := Nat.pos_of_dvd_of_pos (Nat.gcd_dvd_right _ _) hM
     classical
     by_cases h : Y^r < n.gcd M
@@ -672,16 +672,16 @@ private theorem mean_large_gcd (Y : ℕ) (hY : 4 ≤ Y) (E r : ℕ) (hr : 0 < r)
     _ ≤ 4*Real.log Y := hμ'
     _ = _ := by field_simp [ne_of_gt hr']
 
-private def block (Y Z : ℕ) : Finset ℕ := Nat.primesLE Z \ Nat.primesLE Y
+private def q41 (Y Z : ℕ) : Finset ℕ := Nat.primesLE Z \ Nat.primesLE Y
 
-private theorem block_prime {Y Z p : ℕ} (h : p ∈ block Y Z) : p.Prime :=
+private theorem q42 {Y Z p : ℕ} (h : p ∈ q41 Y Z) : p.Prime :=
   (Nat.mem_primesLE.mp (mem_sdiff.mp h).1).2
 
-private theorem block_pos_probability {Y r E : ℕ} (hY : 4 ≤ Y) (_hr : 0 < r) (hE : 0 < E) :
-    Real.exp (-2*(4*(r : ℝ)+1)) ≤ mean (primeMod (block Y ((Y^r)^4)) E)
-      (flag (gap (block Y ((Y^r)^4)))) := by
+private theorem q43 {Y r E : ℕ} (hY : 4 ≤ Y) (_hr : 0 < r) (hE : 0 < E) :
+    Real.exp (-2*(4*(r : ℝ)+1)) ≤ mean (q24 (q41 Y ((Y^r)^4)) E)
+      (flag (gap (q41 Y ((Y^r)^4)))) := by
   let Z := (Y^r)^4
-  let B := block Y Z
+  let B := q41 Y Z
   have hY₀ : 0 < Y := by omega
   have hZ : 0 < Z := by dsimp [Z]; positivity
   have hYlog : 0 < Real.log Y := Real.log_pos (by exact_mod_cast (show 1 < Y by omega))
@@ -692,7 +692,7 @@ private theorem block_pos_probability {Y r E : ℕ} (hY : 4 ≤ Y) (_hr : 0 < r)
       _ ≤ ∑ p ∈ B, Real.log p/(p : ℝ) := by
         apply sum_le_sum
         intro p hp
-        have hp' := block_prime hp
+        have hp' := q42 hp
         have hlt : Y < p := by
           by_contra! h
           exact (mem_sdiff.mp hp).2 (Nat.mem_primesLE.mpr ⟨h, hp'⟩)
@@ -702,7 +702,7 @@ private theorem block_pos_probability {Y r E : ℕ} (hY : 4 ≤ Y) (_hr : 0 < r)
       _ ≤ ∑ p ∈ Nat.primesLE Z, Real.log p/(p : ℝ) :=
         sum_le_sum_of_subset_of_nonneg sdiff_subset (fun p _ _ =>
           div_nonneg (Real.log_natCast_nonneg p) (by positivity))
-      _ ≤ Real.log Z + Real.log 4 := prime_log_harmonic hZ
+      _ ≤ Real.log Z + Real.log 4 := q33 hZ
       _ ≤ _ := by
         have h₄ : Real.log 4 ≤ Real.log Y := Real.log_le_log (by norm_num) (by exact_mod_cast hY)
         dsimp [Z]
@@ -716,7 +716,7 @@ private theorem block_pos_probability {Y r E : ℕ} (hY : 4 ≤ Y) (_hr : 0 < r)
     have hx₁ : x ≤ 1/2 := by
       dsimp [x]
       apply div_le_div_of_nonneg_left (by norm_num) (by norm_num)
-      exact_mod_cast (block_prime hp).two_le
+      exact_mod_cast (q42 hp).two_le
     change Real.exp (-(2*x)) ≤ 1-x
     rw [Real.exp_neg]
     apply (inv_le_iff_one_le_mul₀ (Real.exp_pos _)).mpr
@@ -727,64 +727,64 @@ private theorem block_pos_probability {Y r E : ℕ} (hY : 4 ≤ Y) (_hr : 0 < r)
     rw [mul_sum, ← sum_neg_distrib, Real.exp_sum]
     exact prod_le_prod (fun _ _ => Real.exp_nonneg _) hexp
   exact (Real.exp_le_exp.mpr (by linarith)).trans
-    (hprod.trans_eq (mean_gap B (fun _ hp => block_prime hp) hE).symm)
+    (hprod.trans_eq (q29 B (fun _ hp => q42 hp) hE).symm)
 
-private theorem prefix_split {Y Z : ℕ} (hYZ : Y ≤ Z) (E : ℕ) :
-    primeMod (Nat.primesLE Z) E = primeMod (Nat.primesLE Y) E * primeMod (block Y Z) E := by
+private theorem q44 {Y Z : ℕ} (hYZ : Y ≤ Z) (E : ℕ) :
+    q24 (Nat.primesLE Z) E = q24 (Nat.primesLE Y) E * q24 (q41 Y Z) E := by
   have hsub : Nat.primesLE Y ⊆ Nat.primesLE Z := fun p hp =>
     Nat.mem_primesLE.mpr ⟨(Nat.mem_primesLE.mp hp).1.trans hYZ, (Nat.mem_primesLE.mp hp).2⟩
-  unfold primeMod block
+  unfold q24 q41
   rw [← prod_union (disjoint_sdiff : Disjoint (Nat.primesLE Y) (Nat.primesLE Z \ Nat.primesLE Y))]
   rw [union_sdiff_of_subset hsub]
 
-private theorem level_primeMod_dvd {Y Z : ℕ} (hYZ : Y ≤ Z) (E : ℕ) :
-    primeMod (Nat.primesLE Y) E ∣ primeMod (Nat.primesLE Z) E :=
-  ⟨_, prefix_split hYZ E⟩
+private theorem q45 {Y Z : ℕ} (hYZ : Y ≤ Z) (E : ℕ) :
+    q24 (Nat.primesLE Y) E ∣ q24 (Nat.primesLE Z) E :=
+  ⟨_, q44 hYZ E⟩
 
-private theorem block_independent {Y Z E : ℕ} (hYZ : Y ≤ Z) {f g : ℕ → ℝ}
-    (hf : Modular (primeMod (Nat.primesLE Y) E) f) (hg : Modular (primeMod (block Y Z) E) g) :
-    mean (primeMod (Nat.primesLE Z) E) (fun a => f a * g a) =
-      mean (primeMod (Nat.primesLE Y) E) f * mean (primeMod (block Y Z) E) g := by
+private theorem q46 {Y Z E : ℕ} (hYZ : Y ≤ Z) {f g : ℕ → ℝ}
+    (hf : q5 (q24 (Nat.primesLE Y) E) f) (hg : q5 (q24 (q41 Y Z) E) g) :
+    mean (q24 (Nat.primesLE Z) E) (fun a => f a * g a) =
+      mean (q24 (Nat.primesLE Y) E) f * mean (q24 (q41 Y Z) E) g := by
   have hP (p : ℕ) (h : p ∈ Nat.primesLE Y) : p.Prime := (Nat.mem_primesLE.mp h).2
-  have hQ (p : ℕ) (h : p ∈ block Y Z) : p.Prime := block_prime h
-  have hd : Disjoint (Nat.primesLE Y) (block Y Z) := by unfold block; exact disjoint_sdiff
-  rw [prefix_split hYZ]
-  exact mean_crt (primeMod_pos hP E) (primeMod_pos hQ E) (coprime_primeMod hP hQ hd E) hf hg
+  have hQ (p : ℕ) (h : p ∈ q41 Y Z) : p.Prime := q42 h
+  have hd : Disjoint (Nat.primesLE Y) (q41 Y Z) := by unfold q41; exact disjoint_sdiff
+  rw [q44 hYZ]
+  exact q19 (q25 hP E) (q25 hQ E) (q28 hP hQ hd E) hf hg
 
-private theorem failure_step {Y Z E : ℕ} (hYZ : Y ≤ Z) (hE : 0 < E) (r : ℕ)
-    (A : ℕ → Prop) (hA : Modular (primeMod (Nat.primesLE Y) E) (flag A)) :
-    let B := gap (block Y Z)
-    let C := fun n : ℕ => Y^r < n.gcd (primeMod (Nat.primesLE Y) E)
-    mean (primeMod (Nat.primesLE Z) E) (flag (fun n => A n ∧ ¬(B n ∧ ¬C n))) ≤
-      (1-mean (primeMod (block Y Z) E) (flag B)) * mean (primeMod (Nat.primesLE Y) E) (flag A) +
-      mean (primeMod (block Y Z) E) (flag B) * mean (primeMod (Nat.primesLE Y) E) (flag C) := by
+private theorem q47 {Y Z E : ℕ} (hYZ : Y ≤ Z) (hE : 0 < E) (r : ℕ)
+    (A : ℕ → Prop) (hA : q5 (q24 (Nat.primesLE Y) E) (flag A)) :
+    let B := gap (q41 Y Z)
+    let C := fun n : ℕ => Y^r < n.gcd (q24 (Nat.primesLE Y) E)
+    mean (q24 (Nat.primesLE Z) E) (flag (fun n => A n ∧ ¬(B n ∧ ¬C n))) ≤
+      (1-mean (q24 (q41 Y Z) E) (flag B)) * mean (q24 (Nat.primesLE Y) E) (flag A) +
+      mean (q24 (q41 Y Z) E) (flag B) * mean (q24 (Nat.primesLE Y) E) (flag C) := by
   dsimp
-  let B := gap (block Y Z)
-  let C := fun n : ℕ => Y^r < n.gcd (primeMod (Nat.primesLE Y) E)
-  let I := primeMod (Nat.primesLE Y) E
-  let J := primeMod (block Y Z) E
-  let K := primeMod (Nat.primesLE Z) E
-  have hB₀ : Modular J (flag B) := modular_gap hE
-  have hB₁ : Modular J (flag (fun n => ¬ B n)) := by
+  let B := gap (q41 Y Z)
+  let C := fun n : ℕ => Y^r < n.gcd (q24 (Nat.primesLE Y) E)
+  let I := q24 (Nat.primesLE Y) E
+  let J := q24 (q41 Y Z) E
+  let K := q24 (Nat.primesLE Z) E
+  have hB₀ : q5 J (flag B) := q27 hE
+  have hB₁ : q5 J (flag (fun n => ¬ B n)) := by
     intro a b hab
-    rw [flag_compl, flag_compl, hB₀ _ _ hab]
-  have hC : Modular I (flag C) := modular_flag fun a b hab => by dsimp [C]; rw [gcd_modular _ _ _ hab]
-  have hJ : 0 < J := primeMod_pos (fun _ hp => block_prime hp) E
+    rw [q21, q21, hB₀ _ _ hab]
+  have hC : q5 I (flag C) := q8 fun a b hab => by dsimp [C]; rw [q36 _ _ _ hab]
+  have hJ : 0 < J := q25 (fun _ hp => q42 hp) E
   have hBμ : mean J (flag (fun n => ¬B n)) = 1-mean J (flag B) := by
-    rw [show flag (fun n => ¬B n) = (fun n => 1-flag B n) from funext (flag_compl _), mean_sub, mean_one hJ]
+    rw [show flag (fun n => ¬B n) = (fun n => 1-flag B n) from funext (q21 _), q11, q13 hJ]
   calc
     _ ≤ mean K (fun n => flag A n * flag (fun n => ¬B n) n + flag C n * flag B n) := by
-      apply mean_mono
+      apply q9
       intro n _
       change flag (fun n => A n ∧ ¬(B n ∧ ¬C n)) n ≤ _
       classical
       by_cases ha : A n <;> by_cases hb : B n <;> by_cases hc : C n <;> norm_num [flag, ha,hb,hc]
     _ = mean I (flag A) * mean J (flag (fun n => ¬ B n)) +
         mean I (flag C) * mean J (flag B) := by
-      rw [mean_add, block_independent hYZ hA hB₁, block_independent hYZ hC hB₀]
+      rw [q10, q46 hYZ hA hB₁, q46 hYZ hC hB₀]
     _ = _ := by rw [hBμ]; ring
 
-private theorem inverse_square_tail (Y N : ℕ) (hY : 0 < Y) :
+private theorem q48 (Y N : ℕ) (hY : 0 < Y) :
     (∑ d ∈ Ioc Y N, 1/(d : ℝ)^2) ≤ 1/(Y : ℝ) := by
   by_cases hYN : Y ≤ N
   · have ht (d : ℕ) (hd : d ∈ Ioc Y N) :
@@ -830,12 +830,12 @@ private theorem inverse_square_tail (Y N : ℕ) (hY : 0 < Y) :
     rw [he, sum_empty]
     positivity
 
-private theorem reciprocal_tail_mean (Y N : ℕ) (hY : 0 < Y) (hN : 0 < N) :
-    mean N (fun n => reciprocalTail n Y) ≤ 1/(Y : ℝ) := by
+private theorem q49 (Y N : ℕ) (hY : 0 < Y) (hN : 0 < N) :
+    mean N (fun n => q3 n Y) ≤ 1/(Y : ℝ) := by
   classical
   have hN' : 0 < (N : ℝ) := by exact_mod_cast hN
   have hterm (n : ℕ) (hn : n < N) :
-      reciprocalTail n Y = ∑ d ∈ Ioc Y N, (1/(d : ℝ))*flag (fun a => a ≠ 0 ∧ d ∣ a) n := by
+      q3 n Y = ∑ d ∈ Ioc Y N, (1/(d : ℝ))*flag (fun a => a ≠ 0 ∧ d ∣ a) n := by
     have he : n.divisors.filter (fun d => Y < d) = (Ioc Y N).filter (fun d => n ≠ 0 ∧ d ∣ n) := by
       ext d
       simp only [mem_filter, Nat.mem_divisors, mem_Ioc]
@@ -844,23 +844,23 @@ private theorem reciprocal_tail_mean (Y N : ℕ) (hY : 0 < Y) (hN : 0 < N) :
         exact ⟨⟨hYd, (Nat.le_of_dvd (Nat.pos_of_ne_zero hn₀) hd).trans hn.le⟩, hn₀, hd⟩
       · rintro ⟨⟨hYd,_⟩, hn₀, hd⟩
         exact ⟨⟨hd, hn₀⟩, hYd⟩
-    rw [reciprocalTail, he, sum_filter]
+    rw [q3, he, sum_filter]
     apply sum_congr rfl
     intro d _
     by_cases h : n ≠ 0 ∧ d ∣ n <;> simp [flag, h]
-  have hmean : mean N (fun n => reciprocalTail n Y) =
+  have hmean : mean N (fun n => q3 n Y) =
       ∑ d ∈ Ioc Y N, (1/(d : ℝ))*mean N (flag (fun a => a ≠ 0 ∧ d ∣ a)) := by
     calc
       _ = mean N (fun n => ∑ d ∈ Ioc Y N, (1/(d : ℝ))*flag (fun a => a ≠ 0 ∧ d ∣ a) n) := by
         unfold mean
         rw [sum_congr rfl (fun n hn => hterm n (mem_range.mp hn))]
-      _ = _ := by simp_rw [mean_sum, mean_mul_const]
+      _ = _ := by simp_rw [q34, q12]
   rw [hmean]
-  refine (sum_le_sum (g := fun d : ℕ => 1/(d : ℝ)^2) (fun d hd => ?_)).trans (inverse_square_tail Y N hY)
+  refine (sum_le_sum (g := fun d : ℕ => 1/(d : ℝ)^2) (fun d hd => ?_)).trans (q48 Y N hY)
   have hd₀ : 0 < d := hY.trans (mem_Ioc.mp hd).1
   have hdR : 0 < (d : ℝ) := by exact_mod_cast hd₀
   have hs : mean N (flag (fun a => a ≠ 0 ∧ d ∣ a)) ≤ 1/(d : ℝ) := by
-    rw [mean_flag, Nat.count_eq_card_filter_range]
+    rw [q14, Nat.count_eq_card_filter_range]
     have hc : ((range N).filter (fun a => a ≠ 0 ∧ d ∣ a)).card = (N-1)/d := by
       conv_lhs => rw [show N = (N-1).succ by omega]
       exact Nat.card_multiples' (N-1) d
@@ -874,82 +874,82 @@ private theorem reciprocal_tail_mean (Y N : ℕ) (hY : 0 < Y) (hN : 0 < N) :
   convert hh using 1
   ring
 
-private def levels (A r : ℕ) : ℕ → ℕ
+private def q50 (A r : ℕ) : ℕ → ℕ
   | 0 => A
-  | j+1 => ((levels A r j)^r)^4
+  | j+1 => ((q50 A r j)^r)^4
 
-private theorem levels_step (A r j : ℕ) (hr : 0 < r) :
-    levels A r j ≤ levels A r (j+1) :=
+private theorem q51 (A r j : ℕ) (hr : 0 < r) :
+    q50 A r j ≤ q50 A r (j+1) :=
   (Nat.le_self_pow hr.ne' _).trans (Nat.le_self_pow (by decide : 4 ≠ (0 : ℕ)) _)
 
-private theorem levels_mono (A r : ℕ) (hr : 0 < r) : Monotone (levels A r) :=
-  monotone_nat_of_le_succ (fun j => levels_step A r j hr)
+private theorem q52 (A r : ℕ) (hr : 0 < r) : Monotone (q50 A r) :=
+  monotone_nat_of_le_succ (fun j => q51 A r j hr)
 
-private def smooth (A r E j n : ℕ) : ℕ := n.gcd (primeMod (Nat.primesLE (levels A r j)) E)
+private def q53 (A r E j n : ℕ) : ℕ := n.gcd (q24 (Nat.primesLE (q50 A r j)) E)
 
 private def good (A r E j n : ℕ) : Prop :=
-  gap (block (levels A r j) (levels A r (j+1))) n ∧ smooth A r E j n ≤ (levels A r j)^r
+  gap (q41 (q50 A r j) (q50 A r (j+1))) n ∧ q53 A r E j n ≤ (q50 A r j)^r
 
-private def failure (A r E L n : ℕ) : Prop := ∀ j < L, ¬ good A r E j n
+private def q54 (A r E L n : ℕ) : Prop := ∀ j < L, ¬ good A r E j n
 
-private theorem modular_failure {A r E : ℕ} (hr : 0 < r) (hE : 0 < E) (k : ℕ) :
-    Modular (primeMod (Nat.primesLE (levels A r k)) E) (flag (failure A r E k)) := by
-  apply modular_flag
+private theorem q55 {A r E : ℕ} (hr : 0 < r) (hE : 0 < E) (k : ℕ) :
+    q5 (q24 (Nat.primesLE (q50 A r k)) E) (flag (q54 A r E k)) := by
+  apply q8
   intro a b hab
   have he (j : ℕ) (hj : j < k) : good A r E j a ↔ good A r E j b := by
-    let y := levels A r j
-    let z := levels A r (j+1)
-    have hyz := levels_step A r j hr
-    have hz := level_primeMod_dvd (levels_mono A r hr (show j+1 ≤ k from hj)) E
-    have ha := hab.of_dvd ((level_primeMod_dvd hyz E).trans hz)
-    have hb := hab.of_dvd ((show primeMod (block y z) E ∣ primeMod (Nat.primesLE z) E from
-      ⟨_, (prefix_split hyz E).trans (mul_comm _ _)⟩).trans hz)
-    change (gap (block y z) a ∧ a.gcd (primeMod (Nat.primesLE y) E) ≤ y^r) ↔
-      (gap (block y z) b ∧ b.gcd (primeMod (Nat.primesLE y) E) ≤ y^r)
-    rw [gcd_modular _ _ _ ha]
+    let y := q50 A r j
+    let z := q50 A r (j+1)
+    have hyz := q51 A r j hr
+    have hz := q45 (q52 A r hr (show j+1 ≤ k from hj)) E
+    have ha := hab.of_dvd ((q45 hyz E).trans hz)
+    have hb := hab.of_dvd ((show q24 (q41 y z) E ∣ q24 (Nat.primesLE z) E from
+      ⟨_, (q44 hyz E).trans (mul_comm _ _)⟩).trans hz)
+    change (gap (q41 y z) a ∧ a.gcd (q24 (Nat.primesLE y) E) ≤ y^r) ↔
+      (gap (q41 y z) b ∧ b.gcd (q24 (Nat.primesLE y) E) ≤ y^r)
+    rw [q36 _ _ _ ha]
     apply and_congr_left
     intro _
     unfold gap
     constructor <;> intro hg p hp
     · specialize hg p hp
-      simpa only [Nat.dvd_iff_mod_eq_zero, ←show a%p = b%p from hb.of_dvd (primeMod_dvd hp hE)] using hg
+      simpa only [Nat.dvd_iff_mod_eq_zero, ←show a%p = b%p from hb.of_dvd (q26 hp hE)] using hg
     · specialize hg p hp
-      simpa only [Nat.dvd_iff_mod_eq_zero, show a%p = b%p from hb.of_dvd (primeMod_dvd hp hE)] using hg
+      simpa only [Nat.dvd_iff_mod_eq_zero, show a%p = b%p from hb.of_dvd (q26 hp hE)] using hg
   constructor <;> intro ht j hj
   · exact fun h => ht j hj ((he j hj).mpr h)
   · exact fun h => ht j hj ((he j hj).mp h)
 
-private theorem probability_failure {A r E : ℕ} (hA : 4 ≤ A) (hr : 0 < r) (hE : 0 < E) (k : ℕ) :
-    mean (primeMod (Nat.primesLE (levels A r k)) E) (flag (failure A r E k)) ≤
+private theorem q56 {A r E : ℕ} (hA : 4 ≤ A) (hr : 0 < r) (hE : 0 < E) (k : ℕ) :
+    mean (q24 (Nat.primesLE (q50 A r k)) E) (flag (q54 A r E k)) ≤
       4/(r : ℝ) + (1-Real.exp (-2*(4*(r : ℝ)+1)))^k := by
   let ρ := Real.exp (-2*(4*(r : ℝ)+1))
   have hρ : 0 < ρ := Real.exp_pos _
   have hρ₁ : ρ ≤ 1 := Real.exp_le_one_iff.mpr (by linarith [Nat.cast_nonneg (α := ℝ) r])
   induction k with
   | zero =>
-    have hM : 0 < primeMod (Nat.primesLE A) E :=
-      primeMod_pos (fun _ hp => (Nat.mem_primesLE.mp hp).2) E
-    rw [show levels A r 0 = A from rfl,
-      show flag (failure A r E 0) = (fun _ => 1) from by
-        funext n; simp [flag, failure], mean_one hM, pow_zero]
+    have hM : 0 < q24 (Nat.primesLE A) E :=
+      q25 (fun _ hp => (Nat.mem_primesLE.mp hp).2) E
+    rw [show q50 A r 0 = A from rfl,
+      show flag (q54 A r E 0) = (fun _ => 1) from by
+        funext n; simp [flag, q54], q13 hM, pow_zero]
     linarith [show 0 ≤ (4 : ℝ)/(r : ℝ) by positivity]
   | succ k ih =>
-    let y := levels A r k
-    let z := levels A r (k+1)
-    let I := primeMod (Nat.primesLE y) E
-    let J := primeMod (block y z) E
-    let g := mean J (flag (gap (block y z)))
-    have hy : 4 ≤ y := hA.trans (levels_mono A r hr (Nat.zero_le k))
-    have hyz : y ≤ z := levels_step A r k hr
-    have hgρ : ρ ≤ g := block_pos_probability hy hr hE
+    let y := q50 A r k
+    let z := q50 A r (k+1)
+    let I := q24 (Nat.primesLE y) E
+    let J := q24 (q41 y z) E
+    let g := mean J (flag (gap (q41 y z)))
+    have hy : 4 ≤ y := hA.trans (q52 A r hr (Nat.zero_le k))
+    have hyz : y ≤ z := q51 A r k hr
+    have hgρ : ρ ≤ g := q43 hy hr hE
     have hg₀ : 0 ≤ g := hρ.le.trans hgρ
-    have hg₁ : g ≤ 1 := (mean_mono J (fun n _ => flag_le_one _ _)).trans_eq
-      (mean_one (primeMod_pos (fun _ hp => block_prime hp) E))
-    have hEq : flag (failure A r E (k+1)) =
-        flag (fun n => failure A r E k n ∧ ¬ (gap (block y z) n ∧ ¬ y^r < n.gcd I)) := by
+    have hg₁ : g ≤ 1 := (q9 J (fun n _ => q7 _ _)).trans_eq
+      (q13 (q25 (fun _ hp => q42 hp) E))
+    have hEq : flag (q54 A r E (k+1)) =
+        flag (fun n => q54 A r E k n ∧ ¬ (gap (q41 y z) n ∧ ¬ y^r < n.gcd I)) := by
       funext n
-      have he : failure A r E (k+1) n ↔
-          failure A r E k n ∧ ¬ (gap (block y z) n ∧ ¬ y^r < n.gcd I) := by
+      have he : q54 A r E (k+1) n ↔
+          q54 A r E k n ∧ ¬ (gap (q41 y z) n ∧ ¬ y^r < n.gcd I) := by
         rw [not_lt]
         constructor
         · intro h
@@ -959,15 +959,15 @@ private theorem probability_failure {A r E : ℕ} (hA : 4 ≤ A) (hr : 0 < r) (h
           · exact h₁ j h
           · exact h₂
       classical
-      by_cases h : failure A r E (k+1) n
+      by_cases h : q54 A r E (k+1) n
       · simp only [flag, if_pos h, if_pos (he.mp h)]
-      · have hn : ¬ (failure A r E k n ∧ ¬(gap (block y z) n ∧ ¬y^r<n.gcd I)) := fun hh => h (he.mpr hh)
+      · have hn : ¬ (q54 A r E k n ∧ ¬(gap (q41 y z) n ∧ ¬y^r<n.gcd I)) := fun hh => h (he.mpr hh)
         simp only [flag, if_neg h, if_neg hn]
     rw [hEq]
-    have hs := failure_step hyz hE r (failure A r E k) (modular_failure hr hE k)
-    have hbig := mean_large_gcd y hy E r hr
+    have hs := q47 hyz hE r (q54 A r E k) (q55 hr hE k)
+    have hbig := q40 y hy E r hr
     calc
-      _ ≤ (1-g)*mean I (flag (failure A r E k)) +
+      _ ≤ (1-g)*mean I (flag (q54 A r E k)) +
            g*mean I (flag (fun n => y^r < n.gcd I)) := hs
       _ ≤ (1-g)*(4/(r : ℝ)+(1-ρ)^k) + g*(4/(r : ℝ)) :=
         add_le_add (mul_le_mul_of_nonneg_left ih (sub_nonneg.mpr hg₁)) (mul_le_mul_of_nonneg_left hbig hg₀)
@@ -978,16 +978,16 @@ private theorem probability_failure {A r E : ℕ} (hA : 4 ≤ A) (hr : 0 < r) (h
         exact add_le_add_right (mul_le_mul_of_nonneg_right (sub_le_sub_left hgρ 1)
           (pow_nonneg (sub_nonneg.mpr hρ₁) k)) _
 
-private theorem stable_at_good {A r E j n : ℕ} (hn : 0 < n)
-    (hE : levels A r (j+1) ≤ E) (hg : good A r E j n)
-    (ht : reciprocalTail n (levels A r (j+1)) < 1/((levels A r j : ℝ)^r)) :
-    n.Weird ↔ (smooth A r E j n).Weird := by
-  let y := levels A r j
-  let z := levels A r (j+1)
-  let M := primeMod (Nat.primesLE y) E
+private theorem q57 {A r E j n : ℕ} (hn : 0 < n)
+    (hE : q50 A r (j+1) ≤ E) (hg : good A r E j n)
+    (ht : q3 n (q50 A r (j+1)) < 1/((q50 A r j : ℝ)^r)) :
+    n.Weird ↔ (q53 A r E j n).Weird := by
+  let y := q50 A r j
+  let z := q50 A r (j+1)
+  let M := q24 (Nat.primesLE y) E
   let b := n.gcd M
   have hP (p : ℕ) (hp : p ∈ Nat.primesLE y) : p.Prime := (Nat.mem_primesLE.mp hp).2
-  have hM : 0 < M := primeMod_pos hP E
+  have hM : 0 < M := q25 hP E
   have hbn : b ∣ n := Nat.gcd_dvd_left n M
   have hb : 0 < b := Nat.pos_of_dvd_of_pos hbn hn
   have hcut (a : ℕ) (ha : a ∣ n) (haz : a ≤ z) : a ∣ b := by
@@ -995,14 +995,14 @@ private theorem stable_at_good {A r E j n : ℕ} (hn : 0 < n)
     apply Nat.dvd_gcd ha
     apply (Nat.factorization_le_iff_dvd ha₀.ne' hM.ne').mp
     intro p
-    change a.factorization p ≤ (primeMod (Nat.primesLE y) E).factorization p
-    rw [primeMod_factorization hP]
+    change a.factorization p ≤ (q24 (Nat.primesLE y) E).factorization p
+    rw [q35 hP]
     by_cases hp : p ∈ a.primeFactors
     · obtain ⟨hprime, hdiv, _⟩ := Nat.mem_primeFactors.mp hp
       have hpz := (Nat.le_of_dvd ha₀ hdiv).trans haz
       have hpy : p ≤ y := by
         by_contra h
-        have hpB : p ∈ block y z :=
+        have hpB : p ∈ q41 y z :=
           mem_sdiff.mpr ⟨Nat.mem_primesLE.mpr ⟨hpz, hprime⟩, fun h2 => h (Nat.mem_primesLE.mp h2).1⟩
         exact hg.1 p hpB (hdiv.trans ha)
       rw [if_pos (Nat.mem_primesLE.mpr ⟨hpy,hprime⟩)]
@@ -1017,7 +1017,7 @@ private theorem stable_at_good {A r E j n : ℕ} (hn : 0 < n)
         simpa only [Nat.support_factorization] using hp
       simp [hf]
   have hbdy : (b : ℝ) ≤ (y : ℝ)^r := by exact_mod_cast hg.2
-  have ht' : reciprocalTail n z < 1/(b : ℝ) :=
+  have ht' : q3 n z < 1/(b : ℝ) :=
     ht.trans_le (div_le_div_of_nonneg_left (by norm_num) (by exact_mod_cast hb) hbdy)
   obtain ⟨c,hc⟩ := hbn
   have hc' : 0 < c := by
@@ -1026,13 +1026,13 @@ private theorem stable_at_good {A r E j n : ℕ} (hn : 0 < n)
     simp [hc₀] at hc
     omega
   have he : n = c*b := hc.trans (mul_comm _ _)
-  have h := weird_of_small_tail (Y := z) hc' hb (fun a ha haz => hcut a (he ▸ ha) haz)
+  have h := q4 (Y := z) hc' hb (fun a ha haz => hcut a (he ▸ ha) haz)
     (he ▸ ht')
   change n.Weird ↔ b.Weird
   exact he.symm ▸ h
 
-private theorem approximation_density {P : ℕ → Prop}
-    (hP : ∀ ε : ℝ, 0 < ε → ∃ M : ℕ, 0 < M ∧ ∃ f : ℕ → ℝ, Modular M f ∧
+private theorem q58 {P : ℕ → Prop}
+    (hP : ∀ ε : ℝ, 0 < ε → ∃ M : ℕ, 0 < M ∧ ∃ f : ℕ → ℝ, q5 M f ∧
       (∀ n, 0 ≤ f n) ∧ (∀ n, f n ≤ 1) ∧
       ∀ᶠ N : ℕ in atTop, dist (mean N (flag P)) (mean N f) ≤ ε) :
     ∃ d : ℝ, Tendsto (fun N => mean N (flag P)) atTop (𝓝 d) := by
@@ -1040,7 +1040,7 @@ private theorem approximation_density {P : ℕ → Prop}
   rw [Metric.cauchySeq_iff]
   intro ε hε
   obtain ⟨M,hM,f,hmod,hlo,hhi,happ⟩ := hP (ε/6) (by positivity)
-  have hf := mean_tendsto hM hmod hlo hhi
+  have hf := q17 hM hmod hlo hhi
   have hnear := (Metric.tendsto_nhds.mp hf) (ε/6) (by positivity)
   have hall : ∀ᶠ N : ℕ in atTop, dist (mean N (flag P)) (mean M f) ≤ ε/3 := by
     filter_upwards [happ, hnear] with N hN hs
@@ -1053,30 +1053,30 @@ private theorem approximation_density {P : ℕ → Prop}
   have htri := dist_triangle_right (mean m (flag P)) (mean n (flag P)) (mean M f)
   linarith
 
-private def approximant (A r E L n : ℕ) : Prop :=
-  ∃ j < L, good A r E j n ∧ (smooth A r E j n).Weird
+private def q59 (A r E L n : ℕ) : Prop :=
+  ∃ j < L, good A r E j n ∧ (q53 A r E j n).Weird
 
-private theorem modular_approx {A r E : ℕ} (hr : 0 < r) (hE : 0 < E) (L : ℕ) :
-    Modular (primeMod (Nat.primesLE (levels A r L)) E) (flag (approximant A r E L)) := by
-  apply modular_flag
+private theorem q60 {A r E : ℕ} (hr : 0 < r) (hE : 0 < E) (L : ℕ) :
+    q5 (q24 (Nat.primesLE (q50 A r L)) E) (flag (q59 A r E L)) := by
+  apply q8
   intro a b hab
-  have he (j : ℕ) (hj : j < L) : (good A r E j a ∧ (smooth A r E j a).Weird) ↔
-      (good A r E j b ∧ (smooth A r E j b).Weird) := by
-    have hset := levels_step A r j hr
-    have hL := level_primeMod_dvd (levels_mono A r hr (Nat.succ_le_of_lt hj)) E
-    have hprefix := level_primeMod_dvd hset E
+  have he (j : ℕ) (hj : j < L) : (good A r E j a ∧ (q53 A r E j a).Weird) ↔
+      (good A r E j b ∧ (q53 A r E j b).Weird) := by
+    have hset := q51 A r j hr
+    have hL := q45 (q52 A r hr (Nat.succ_le_of_lt hj)) E
+    have hprefix := q45 hset E
     have ha' := hab.of_dvd (hprefix.trans hL)
-    have hb' := hab.of_dvd ((show primeMod (block (levels A r j) (levels A r (j+1))) E ∣
-      primeMod (Nat.primesLE (levels A r (j+1))) E from ⟨_, (prefix_split hset E).trans (mul_comm _ _)⟩).trans hL)
-    have hm : smooth A r E j a = smooth A r E j b := gcd_modular _ _ _ ha'
-    have ht : gap (block (levels A r j) (levels A r (j+1))) a ↔
-        gap (block (levels A r j) (levels A r (j+1))) b := by
+    have hb' := hab.of_dvd ((show q24 (q41 (q50 A r j) (q50 A r (j+1))) E ∣
+      q24 (Nat.primesLE (q50 A r (j+1))) E from ⟨_, (q44 hset E).trans (mul_comm _ _)⟩).trans hL)
+    have hm : q53 A r E j a = q53 A r E j b := q36 _ _ _ ha'
+    have ht : gap (q41 (q50 A r j) (q50 A r (j+1))) a ↔
+        gap (q41 (q50 A r j) (q50 A r (j+1))) b := by
       constructor <;> intro h p hp
       · exact fun hd => h p hp (by
-          rw [Nat.dvd_iff_mod_eq_zero, (show a%p = b%p from hb'.of_dvd (primeMod_dvd hp hE))]
+          rw [Nat.dvd_iff_mod_eq_zero, (show a%p = b%p from hb'.of_dvd (q26 hp hE))]
           exact Nat.mod_eq_zero_of_dvd hd)
       · exact fun hd => h p hp (by
-          rw [Nat.dvd_iff_mod_eq_zero, ← (show a%p = b%p from hb'.of_dvd (primeMod_dvd hp hE))]
+          rw [Nat.dvd_iff_mod_eq_zero, ← (show a%p = b%p from hb'.of_dvd (q26 hp hE))]
           exact Nat.mod_eq_zero_of_dvd hd)
     unfold good
     rw [hm, ht]
@@ -1086,20 +1086,20 @@ private theorem modular_approx {A r E : ℕ} (hr : 0 < r) (hE : 0 < E) (L : ℕ)
   · rintro ⟨j, hj, h⟩
     exact ⟨j, hj, (he j hj).mpr h⟩
 
-private theorem tail_failure_mean {A r j N : ℕ} (hA : 1 ≤ A) (hr : 0 < r) (hN : 0 < N) :
-    mean N (flag (fun n => 1/((levels A r j : ℝ)^r) ≤ reciprocalTail n (levels A r (j+1)))) ≤ 1/(A : ℝ) := by
-  let y := levels A r j
+private theorem q61 {A r j N : ℕ} (hA : 1 ≤ A) (hr : 0 < r) (hN : 0 < N) :
+    mean N (flag (fun n => 1/((q50 A r j : ℝ)^r) ≤ q3 n (q50 A r (j+1)))) ≤ 1/(A : ℝ) := by
+  let y := q50 A r j
   let w : ℝ := (y : ℝ)^r
-  let z := levels A r (j+1)
-  let T := fun n => 1/w ≤ reciprocalTail n z
-  have hyA : A ≤ y := levels_mono A r hr (Nat.zero_le _)
+  let z := q50 A r (j+1)
+  let T := fun n => 1/w ≤ q3 n z
+  have hyA : A ≤ y := q52 A r hr (Nat.zero_le _)
   have hypos : 0 < y := hA.trans hyA
   have hwy : (y : ℝ) ≤ w := by dsimp [w]; exact_mod_cast Nat.le_self_pow hr.ne' y
   have hw : 0 < w := (show 0 < (y : ℝ) by exact_mod_cast hypos).trans_le hwy
   have hz : 0 < z := by change 0 < (y^r)^4; positivity
   have hmarkov : (1/w)*mean N (flag T) ≤ 1/(z : ℝ) := by
-    rw [← mean_mul_const]
-    refine (mean_mono N (fun n _ => ?_)).trans (reciprocal_tail_mean z N hz hN)
+    rw [← q12]
+    refine (q9 N (fun n _ => ?_)).trans (q49 z N hz hN)
     classical
     by_cases h : T n
     · rwa [flag, if_pos h, mul_one]
@@ -1124,39 +1124,39 @@ private theorem tail_failure_mean {A r j N : ℕ} (hA : 1 ≤ A) (hr : 0 < r) (h
   have h₂ : w^2 ≤ w^4 := pow_le_pow_right₀ hw1 (by decide)
   nlinarith
 
-private theorem approx_error {A r E L N : ℕ} (hA : 1 ≤ A) (hr : 0 < r)
-    (hE : levels A r L ≤ E) (hN : 0 < N) :
-    dist (mean N (flag Nat.Weird)) (mean N (flag (approximant A r E L))) ≤
-      mean N (flag (failure A r E L)) + 1/(N : ℝ) + (L : ℝ)/(A : ℝ) := by
+private theorem q62 {A r E L N : ℕ} (hA : 1 ≤ A) (hr : 0 < r)
+    (hE : q50 A r L ≤ E) (hN : 0 < N) :
+    dist (mean N (flag Nat.Weird)) (mean N (flag (q59 A r E L))) ≤
+      mean N (flag (q54 A r E L)) + 1/(N : ℝ) + (L : ℝ)/(A : ℝ) := by
   let T (j n : ℕ) : Prop :=
-    1/((levels A r j : ℝ)^r) ≤ reciprocalTail n (levels A r (j+1))
+    1/((q50 A r j : ℝ)^r) ≤ q3 n (q50 A r (j+1))
   have hpoint (n : ℕ) :
-      |flag Nat.Weird n - flag (approximant A r E L) n| ≤
-        flag (failure A r E L) n + flag (· = 0) n + ∑ j ∈ range L, flag (T j) n := by
+      |flag Nat.Weird n - flag (q59 A r E L) n| ≤
+        flag (q54 A r E L) n + flag (· = 0) n + ∑ j ∈ range L, flag (T j) n := by
     classical
-    have hbasic : |flag Nat.Weird n - flag (approximant A r E L) n| ≤ 1 :=
-      abs_le.mpr ⟨by linarith [flag_nonneg Nat.Weird n, flag_le_one (approximant A r E L) n],
-        by linarith [flag_le_one Nat.Weird n, flag_nonneg (approximant A r E L) n]⟩
-    have hsum₀ : 0 ≤ ∑ j ∈ range L, flag (T j) n := sum_nonneg fun j _ => flag_nonneg _ _
-    by_cases hfail : failure A r E L n
-    · have hf : flag (failure A r E L) n = 1 := by simp only [flag, if_pos hfail]
-      linarith [flag_nonneg (·=0) n]
+    have hbasic : |flag Nat.Weird n - flag (q59 A r E L) n| ≤ 1 :=
+      abs_le.mpr ⟨by linarith [q6 Nat.Weird n, q7 (q59 A r E L) n],
+        by linarith [q7 Nat.Weird n, q6 (q59 A r E L) n]⟩
+    have hsum₀ : 0 ≤ ∑ j ∈ range L, flag (T j) n := sum_nonneg fun j _ => q6 _ _
+    by_cases hfail : q54 A r E L n
+    · have hf : flag (q54 A r E L) n = 1 := by simp only [flag, if_pos hfail]
+      linarith [q6 (·=0) n]
     by_cases hn : n = 0
     · have hf : flag (·=0) n = 1 := by simp only [flag, if_pos hn]
-      linarith [flag_nonneg (failure A r E L) n]
+      linarith [q6 (q54 A r E L) n]
     by_cases htail : ∃ j < L, T j n
     · obtain ⟨j,hj,hj'⟩ := htail
-      have h₁ := single_le_sum (f := fun j => flag (T j) n) (fun j _ => flag_nonneg _ _)
+      have h₁ := single_le_sum (f := fun j => flag (T j) n) (fun j _ => q6 _ _)
         (mem_range.mpr hj)
       have hf : flag (T j) n = 1 := by simp only [flag, if_pos hj']
       rw [hf] at h₁
-      linarith [flag_nonneg (failure A r E L) n, flag_nonneg (·=0) n]
+      linarith [q6 (q54 A r E L) n, q6 (·=0) n]
     have hstable (j : ℕ) (hj : j < L) (hg : good A r E j n) :
-        n.Weird ↔ (smooth A r E j n).Weird :=
-      stable_at_good (Nat.pos_of_ne_zero hn)
-        ((levels_mono A r hr (Nat.succ_le_of_lt hj)).trans hE) hg
+        n.Weird ↔ (q53 A r E j n).Weird :=
+      q57 (Nat.pos_of_ne_zero hn)
+        ((q52 A r hr (Nat.succ_le_of_lt hj)).trans hE) hg
         (lt_of_not_ge (fun h => htail ⟨j,hj,h⟩))
-    have he : n.Weird ↔ approximant A r E L n := by
+    have he : n.Weird ↔ q59 A r E L n := by
       constructor
       · intro hw
         have : ∃ j < L, good A r E j n := by
@@ -1166,15 +1166,15 @@ private theorem approx_error {A r E L N : ℕ} (hA : 1 ≤ A) (hr : 0 < r)
         exact ⟨j,hj,hg,(hstable j hj hg).mp hw⟩
       · rintro ⟨j,hj,hg,hw⟩
         exact (hstable j hj hg).mpr hw
-    have hf : flag Nat.Weird n = flag (approximant A r E L) n := by
+    have hf : flag Nat.Weird n = flag (q59 A r E L) n := by
       by_cases h : n.Weird
       · simp only [flag, if_pos h, if_pos (he.mp h)]
       · simp only [flag, if_neg h, if_neg (fun ha => h (he.mpr ha))]
     rw [hf, sub_self, abs_zero]
-    exact add_nonneg (add_nonneg (flag_nonneg _ _) (flag_nonneg _ _)) hsum₀
+    exact add_nonneg (add_nonneg (q6 _ _) (q6 _ _)) hsum₀
   have hsum : (∑ j ∈ range L, mean N (flag (T j))) ≤ (L : ℝ)/(A : ℝ) := by
     calc
-      _ ≤ ∑ _j ∈ range L, (1 : ℝ)/(A : ℝ) := sum_le_sum fun j _ => tail_failure_mean hA hr hN
+      _ ≤ ∑ _j ∈ range L, (1 : ℝ)/(A : ℝ) := sum_le_sum fun j _ => q61 hA hr hN
       _ = _ := by simp [div_eq_mul_inv]
   have hzero : mean N (flag (·=0)) = 1/(N : ℝ) := by
     rw [mean]
@@ -1183,27 +1183,27 @@ private theorem approx_error {A r E L N : ℕ} (hA : 1 ≤ A) (hr : 0 < r)
     · simp [flag]
     · intro n _ hn
       simp [flag, hn]
-  have hd : dist (mean N (flag Nat.Weird)) (mean N (flag (approximant A r E L))) ≤
-      mean N (fun n => |flag Nat.Weird n - flag (approximant A r E L) n|) := by
-    rw [Real.dist_eq, ← mean_sub, mean, mean, abs_div, abs_of_nonneg (by exact_mod_cast hN.le : (0 : ℝ) ≤ (N : ℝ))]
+  have hd : dist (mean N (flag Nat.Weird)) (mean N (flag (q59 A r E L))) ≤
+      mean N (fun n => |flag Nat.Weird n - flag (q59 A r E L) n|) := by
+    rw [Real.dist_eq, ← q11, mean, mean, abs_div, abs_of_nonneg (by exact_mod_cast hN.le : (0 : ℝ) ≤ (N : ℝ))]
     exact div_le_div_of_nonneg_right (abs_sum_le_sum_abs _ _) (by exact_mod_cast hN.le : (0 : ℝ) ≤ (N : ℝ))
-  exact hd.trans ((mean_mono N (fun n _ => hpoint n)).trans (by
-    rw [mean_add, mean_add, mean_sum, hzero]
+  exact hd.trans ((q9 N (fun n _ => hpoint n)).trans (by
+    rw [q10, q10, q34, hzero]
     exact add_le_add_right hsum _))
 
-private noncomputable def oddProduct (L : ℕ) : ℝ :=
+private noncomputable def q63 (L : ℕ) : ℝ :=
   ∏ j ∈ range L, (1 - 1 / (2*(j : ℝ)+3))
 
-private theorem oddProduct_sq (L : ℕ) :
-    1/(2*(L : ℝ)+1) ≤ (oddProduct L)^2 := by
+private theorem q64 (L : ℕ) :
+    1/(2*(L : ℝ)+1) ≤ (q63 L)^2 := by
   induction L with
-  | zero => norm_num [oddProduct]
+  | zero => norm_num [q63]
   | succ L ih =>
     let x : ℝ := 2*(L : ℝ)+1
     have hx : 0 < x := by dsimp [x]; positivity
     have hpos : 0 < x+2 := by positivity
-    have he : oddProduct (L+1) = oddProduct L * (1-1/(x+2)) := by
-      unfold oddProduct
+    have he : q63 (L+1) = q63 L * (1-1/(x+2)) := by
+      unfold q63
       rw [prod_range_succ, show 2*(L : ℝ)+3 = x+2 by dsimp [x]; ring]
     rw [he, mul_pow, Nat.cast_succ,
       show 2*((L : ℝ)+1)+1 = x+2 by dsimp [x]; ring]
@@ -1212,7 +1212,7 @@ private theorem oddProduct_sq (L : ℕ) :
       nlinarith
     exact h₁.trans (mul_le_mul_of_nonneg_right ih (sq_nonneg _))
 
-private theorem prime_product_lower (L : ℕ) :
+private theorem q65 (L : ℕ) :
     4⁻¹ / (2*(L : ℝ)+1) ≤
       (∏ p ∈ Nat.primesLE (2*L+1), (1-1/(p : ℝ)))^2 := by
   let f (j : ℕ) := 2*j+3
@@ -1248,18 +1248,18 @@ private theorem prime_product_lower (L : ℕ) :
     dsimp [h]
     apply sub_nonneg.mpr
     exact (div_le_one₀ (by linarith)).mpr (by linarith)
-  have hμ : (1/2 : ℝ)*oddProduct L ≤ ∏ p ∈ Nat.primesLE (2*L+1), h p := by
-    have hse : (∏ p ∈ S, h p) = (1/2 : ℝ)*oddProduct L := by
+  have hμ : (1/2 : ℝ)*q63 L ≤ ∏ p ∈ Nat.primesLE (2*L+1), h p := by
+    have hse : (∏ p ∈ S, h p) = (1/2 : ℝ)*q63 L := by
       rw [show S = insert 2 ((range L).image f) from rfl,
         prod_insert hn2, prod_image hi.injOn]
-      unfold h f oddProduct
+      unfold h f q63
       push_cast
       norm_num
     rw [← hse]
     exact prod_le_prod_of_subset_of_le_one hsub (fun p hp => h0 p (hS p hp)) (fun p _ _ =>
       sub_le_self _ (by positivity))
-  have hprod : 0 ≤ oddProduct L := by
-    unfold oddProduct
+  have hprod : 0 ≤ q63 L := by
+    unfold q63
     apply prod_nonneg
     intro i _
     apply sub_nonneg.mpr
@@ -1267,12 +1267,12 @@ private theorem prime_product_lower (L : ℕ) :
     linarith [Nat.cast_nonneg (α := ℝ) i]
   calc
     _ = (1/4 : ℝ) * (1/(2*(L : ℝ)+1)) := by ring
-    _ ≤ (1/4 : ℝ) * (oddProduct L)^2 :=
-      mul_le_mul_of_nonneg_left (oddProduct_sq L) (by norm_num)
-    _ = ((1/2 : ℝ)*oddProduct L)^2 := by ring
+    _ ≤ (1/4 : ℝ) * (q63 L)^2 :=
+      mul_le_mul_of_nonneg_left (q64 L) (by norm_num)
+    _ = ((1/2 : ℝ)*q63 L)^2 := by ring
     _ ≤ _ := pow_le_pow_left₀ (by positivity) hμ _
 
-private theorem dilation_mean_le {c N : ℕ} (hc : 0 < c) (hN : 0 < N)
+private theorem q66 {c N : ℕ} (hc : 0 < c) (hN : 0 < N)
     {f : ℕ → ℝ} (hf : ∀ n, 0 ≤ f n) :
     mean N (fun n => f (c*n)) ≤ (c : ℝ)*mean (c*N) f := by
   have hi : Function.Injective (fun n : ℕ => c*n) := fun _ _ h => Nat.eq_of_mul_eq_mul_left hc h
@@ -1290,8 +1290,8 @@ private theorem dilation_mean_le {c N : ℕ} (hc : 0 < c) (hN : 0 < N)
       (∑ n ∈ range (c*N), f n)/N by field_simp]
   exact div_le_div_of_nonneg_right hs (by positivity)
 
-private theorem weird_at_rough {B n : ℕ} (hB : 2 ≤ B)
-    (hn : gap (Nat.primesLE B) n) (ht : reciprocalTail (70*n) B < 1/70) :
+private theorem q67 {B n : ℕ} (hB : 2 ≤ B)
+    (hn : gap (Nat.primesLE B) n) (ht : q3 (70*n) B < 1/70) :
     (70*n).Weird := by
   have hn₀ : 0 < n := by
     by_contra! hz
@@ -1307,23 +1307,23 @@ private theorem weird_at_rough {B n : ℕ} (hB : 2 ≤ B)
       apply hn p _ hpn
       exact Nat.mem_primesLE.mpr ⟨(Nat.le_of_dvd ha₀ hpa).trans haB,hp⟩
     exact hco.dvd_of_dvd_mul_left ha
-  have hh := weird_of_small_tail (Y := B) hn₀ (by decide : 0 < 70) hcut
+  have hh := q4 (Y := B) hn₀ (by decide : 0 < 70) hcut
     (by simpa only [mul_comm n 70, Nat.cast_ofNat] using ht)
   simpa only [mul_comm n 70] using hh.mpr Nat.weird_seventy
 
-private theorem rare_tail_multiple {B N : ℕ} (hB : 0 < B) (hN : 0 < N) :
-    mean N (flag (fun n => 1/(70 : ℝ) ≤ reciprocalTail (70*n) B)) ≤ 4900/(B : ℝ) := by
-  let T := fun n => 1/(70 : ℝ) ≤ reciprocalTail (70*n) B
-  have hs : mean N (fun n => reciprocalTail (70*n) B) ≤ 70/(B : ℝ) := by
-    have h₁ := dilation_mean_le (c := 70) (by decide) hN (f := fun n => reciprocalTail n B)
+private theorem q68 {B N : ℕ} (hB : 0 < B) (hN : 0 < N) :
+    mean N (flag (fun n => 1/(70 : ℝ) ≤ q3 (70*n) B)) ≤ 4900/(B : ℝ) := by
+  let T := fun n => 1/(70 : ℝ) ≤ q3 (70*n) B
+  have hs : mean N (fun n => q3 (70*n) B) ≤ 70/(B : ℝ) := by
+    have h₁ := q66 (c := 70) (by decide) hN (f := fun n => q3 n B)
       (fun n => sum_nonneg fun _ _ => by positivity)
-    have h₂ := reciprocal_tail_mean B (70*N) hB (by positivity)
+    have h₂ := q49 B (70*N) hB (by positivity)
     exact h₁.trans (by
       conv_rhs => rw [div_eq_mul_inv]
       simpa only [Nat.cast_ofNat, one_div] using mul_le_mul_of_nonneg_left h₂ (show 0 ≤ (70 : ℝ) by norm_num))
-  have hm : (1/70 : ℝ)*mean N (flag T) ≤ mean N (fun n => reciprocalTail (70*n) B) := by
-    rw [← mean_mul_const]
-    apply mean_mono
+  have hm : (1/70 : ℝ)*mean N (flag T) ≤ mean N (fun n => q3 (70*n) B) := by
+    rw [← q12]
+    apply q9
     intro n _
     classical
     by_cases h : T n
@@ -1334,12 +1334,12 @@ private theorem rare_tail_multiple {B N : ℕ} (hB : 0 < B) (hN : 0 < N) :
     _ ≤ 70*(70/(B : ℝ)) := by linarith
     _ = _ := by ring
 
-private theorem positive_limit (d : ℝ) (hd : Tendsto (fun N => mean N (flag Nat.Weird)) atTop (𝓝 d)) :
+private theorem q69 (d : ℝ) (hd : Tendsto (fun N => mean N (flag Nat.Weird)) atTop (𝓝 d)) :
     0 < d := by
   obtain ⟨L, hL⟩ := exists_nat_gt (4*(4900 : ℝ)^2)
   let B := 2*L+1
   let P := Nat.primesLE B
-  let Q := primeMod P 1
+  let Q := q24 P 1
   let μ := mean Q (flag (gap P))
   have hP : ∀ p ∈ P, p.Prime := fun p hp => (Nat.mem_primesLE.mp hp).2
   have hL₀ : 0 < L := by
@@ -1347,12 +1347,12 @@ private theorem positive_limit (d : ℝ) (hd : Tendsto (fun N => mean N (flag Na
     have hzero : L = 0 := by omega
     norm_num [hzero] at hL
   have hB : 2 ≤ B := by dsimp [B]; omega
-  have hμ₀ : 0 ≤ μ := div_nonneg (sum_nonneg fun n _ => flag_nonneg _ _) (by positivity)
+  have hμ₀ : 0 ≤ μ := div_nonneg (sum_nonneg fun n _ => q6 _ _) (by positivity)
   have hμ₂ : 4⁻¹/(B : ℝ) ≤ μ^2 := by
     dsimp [μ,Q,P,B]
-    rw [mean_gap _ hP (by decide : 0 < 1)]
+    rw [q29 _ hP (by decide : 0 < 1)]
     push_cast
-    exact prime_product_lower L
+    exact q65 L
   have hmμ : 4900/(B : ℝ) < μ := by
     have hB' : 0 < (B : ℝ) := by exact_mod_cast (show 0 < B by omega)
     have hA : 4*(4900 : ℝ)^2 < (B : ℝ) := by
@@ -1365,34 +1365,34 @@ private theorem positive_limit (d : ℝ) (hd : Tendsto (fun N => mean N (flag Na
       nlinarith
     by_contra! h
     exact (hs.trans_le hμ₂).not_ge (pow_le_pow_left₀ hμ₀ h 2)
-  have hlim := mean_tendsto (primeMod_pos hP 1) (modular_gap (by decide : 0 < 1))
-    (flag_nonneg (gap P)) (flag_le_one (gap P))
+  have hlim := q17 (q25 hP 1) (q27 (by decide : 0 < 1))
+    (q6 (gap P)) (q7 (gap P))
   have hpoint (n : ℕ) :
       flag (gap P) n ≤ flag Nat.Weird (70*n) +
-        flag (fun n => 1/(70 : ℝ) ≤ reciprocalTail (70*n) B) n := by
+        flag (fun n => 1/(70 : ℝ) ≤ q3 (70*n) B) n := by
     classical
     by_cases hp : gap P n
     · have hp' : flag (gap P) n = 1 := by simp only [flag, if_pos hp]
       rw [hp']
-      by_cases ht : 1/(70 : ℝ) ≤ reciprocalTail (70*n) B
-      · have ht' : flag (fun n => 1/(70 : ℝ) ≤ reciprocalTail (70*n) B) n = 1 := by
+      by_cases ht : 1/(70 : ℝ) ≤ q3 (70*n) B
+      · have ht' : flag (fun n => 1/(70 : ℝ) ≤ q3 (70*n) B) n = 1 := by
           simp only [flag, if_pos ht]
         rw [ht']
-        exact le_add_of_nonneg_left (flag_nonneg Nat.Weird (70*n))
-      · have hweird := weird_at_rough hB hp (lt_of_not_ge ht)
+        exact le_add_of_nonneg_left (q6 Nat.Weird (70*n))
+      · have hweird := q67 hB hp (lt_of_not_ge ht)
         have hw' : flag Nat.Weird (70*n) = 1 := by simp only [flag, if_pos hweird]
         rw [hw']
-        exact le_add_of_nonneg_right (flag_nonneg _ _)
+        exact le_add_of_nonneg_right (q6 _ _)
     · have hp' : flag (gap P) n = 0 := by simp only [flag, if_neg hp]
       rw [hp']
-      exact add_nonneg (flag_nonneg _ _) (flag_nonneg _ _)
+      exact add_nonneg (q6 _ _) (q6 _ _)
   have hbound : ∀ᶠ N : ℕ in atTop, mean N (flag (gap P)) - 4900/(B : ℝ) ≤
       (70 : ℝ)*mean (70*N) (flag Nat.Weird) := by
     filter_upwards [eventually_ge_atTop (1 : ℕ)] with N hN
-    have hlo := mean_mono N (fun n _ => hpoint n)
-    rw [mean_add] at hlo
-    have h₁ := rare_tail_multiple (show 0 < B from Nat.zero_lt_of_lt hB) hN
-    have h₂ := dilation_mean_le (c := 70) (by decide) hN (flag_nonneg Nat.Weird)
+    have hlo := q9 N (fun n _ => hpoint n)
+    rw [q10] at hlo
+    have h₁ := q68 (show 0 < B from Nat.zero_lt_of_lt hB) hN
+    have h₂ := q66 (c := 70) (by decide) hN (q6 Nat.Weird)
     norm_num only [Nat.cast_ofNat] at h₂
     linarith
   have hscale : Tendsto (fun N : ℕ => 70*N) atTop atTop :=
@@ -1402,8 +1402,8 @@ private theorem positive_limit (d : ℝ) (hd : Tendsto (fun N => mean N (flag Na
   have hh := le_of_tendsto_of_tendsto hl hr hbound
   linarith
 
-private theorem weird_limit : ∃ d : ℝ, Tendsto (fun N => mean N (flag Nat.Weird)) atTop (𝓝 d) := by
-  apply approximation_density
+private theorem q70 : ∃ d : ℝ, Tendsto (fun N => mean N (flag Nat.Weird)) atTop (𝓝 d) := by
+  apply q58
   intro ε hε
   obtain ⟨r,hr⟩ := exists_nat_gt (32/ε)
   have hr₀ : 0 < r := by
@@ -1432,16 +1432,16 @@ private theorem weird_limit : ∃ d : ℝ, Tendsto (fun N => mean N (flag Nat.We
     dsimp [A]
     push_cast
     nlinarith
-  let E := levels A r L + 1
+  let E := q50 A r L + 1
   have hE : 0 < E := by dsimp [E]; omega
-  let M := primeMod (Nat.primesLE (levels A r L)) E
-  have hM : 0 < M := primeMod_pos (fun _ hp => (Nat.mem_primesLE.mp hp).2) E
-  let P := approximant A r E L
-  refine ⟨M, hM, flag P, modular_approx hr₀ hE L, flag_nonneg P, flag_le_one P, ?_⟩
-  let F := flag (failure A r E L)
-  have hlim := mean_tendsto hM (modular_failure hr₀ hE L) (flag_nonneg _) (flag_le_one _)
+  let M := q24 (Nat.primesLE (q50 A r L)) E
+  have hM : 0 < M := q25 (fun _ hp => (Nat.mem_primesLE.mp hp).2) E
+  let P := q59 A r E L
+  refine ⟨M, hM, flag P, q60 hr₀ hE L, q6 P, q7 P, ?_⟩
+  let F := flag (q54 A r E L)
+  have hlim := q17 hM (q55 hr₀ hE L) (q6 _) (q7 _)
   have hμ : mean M F < ε/2 := by
-    have hprob := probability_failure hA hr₀ hE L
+    have hprob := q56 hA hr₀ hE L
     change mean M F ≤ 4/(r : ℝ)+(1-ρ)^L at hprob
     linarith
   have hfail : ∀ᶠ N : ℕ in atTop, mean N F < ε/2 :=
@@ -1453,7 +1453,7 @@ private theorem weird_limit : ∃ d : ℝ, Tendsto (fun N => mean N (flag Nat.We
     apply (div_le_iff₀ (by exact_mod_cast hN : 0 < (N : ℝ))).mpr
     have hh := (div_le_iff₀ hε).mp hNbig
     linarith
-  have herror := approx_error (show 1 ≤ A by omega) hr₀ (show levels A r L ≤ E from Nat.le_succ _) hN
+  have herror := q62 (show 1 ≤ A by omega) hr₀ (show q50 A r L ≤ E from Nat.le_succ _) hN
   change dist (mean N (flag Nat.Weird)) (mean N (flag P)) ≤ _
   change dist (mean N (flag Nat.Weird)) (mean N (flag P)) ≤ mean N F + 1/(N : ℝ) + (L : ℝ)/(A : ℝ) at herror
   linarith
@@ -1462,12 +1462,12 @@ end WeirdDensity
 
 theorem OMA.solution : type_of% @Erdos470.erdos_470.variants.weird_pos_density := by
   classical
-  obtain ⟨d, hd⟩ := WeirdDensity.weird_limit
-  refine ⟨d, WeirdDensity.positive_limit d hd, ?_⟩
+  obtain ⟨d, hd⟩ := WeirdDensity.q70
+  refine ⟨d, WeirdDensity.q69 d hd, ?_⟩
   rw [Set.HasDensity]
   convert hd using 1
   funext N
-  rw [WeirdDensity.mean_flag, Nat.count_eq_card_filter_range]
+  rw [WeirdDensity.q14, Nat.count_eq_card_filter_range]
   let A := (range N).filter Nat.Weird
   have hset : (A : Set ℕ) = {n : ℕ | n.Weird} ∩ Set.Iio N := by
     ext n

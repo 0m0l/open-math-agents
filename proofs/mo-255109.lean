@@ -1,24 +1,24 @@
 import OMAStatements.S_mo_255109
-import Mathlib
+
 open OMA.S_mo_255109
-private theorem degAdd (a b : Divisor) : degree (a+b) = degree a + degree b := by
-  classical
-  exact Finsupp.sum_add_index' (by simp) (by simp)
-private theorem degPt (p : Option ℂ) (c : ℚ) : degree (Finsupp.single p c) = c := by
-  classical
-  simp [degree, Finsupp.sum_single_index]
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_255109.main) := by
   classical
   intro h
-  let s : Finset (Option ℂ) := (Finset.range 6).map ⟨fun n : ℕ => some (n : ℂ), by intro a b e; simpa using e⟩
-  let D : Divisor := ∑ p ∈ s, Finsupp.single p (1/2 : ℚ)
-  have hc : degree canonical = -2 := degPt _ _
-  have hsum (t : Finset (Option ℂ)) : degree (∑ p ∈ t, Finsupp.single p (1/2 : ℚ)) = t.card * (1/2 : ℚ) := by
-    induction t using Finset.induction_on with
-    | empty => simp [degree]
-    | insert a t ha ih => rw [Finset.sum_insert ha, degAdd, degPt, ih, Finset.card_insert_of_notMem ha]; push_cast; ring
-  have hd : degree D = 3 := by rw [show degree D = _ from hsum s]; norm_num [s]
-  have hb (p : Option ℂ) : 0 ≤ D p ∧ D p < 1 := by
-    by_cases hp : p ∈ s <;> simp [D, Finsupp.finset_sum_apply, Finsupp.single_apply, Finset.sum_ite_eq', hp] <;> norm_num
-  have := h D hb (by rw [degAdd, hc, hd]; norm_num)
-  linarith
+  let points := (Finset.range 3).map
+    ⟨fun n : ℕ => some (n : ℂ), by intro a b h; simpa using h⟩
+  let D : Divisor := Finsupp.indicator points (fun _ _ => 3/4)
+  have coeff (p : Option ℂ) : 0 ≤ D p ∧ D p < 1 := by
+    by_cases hp : p ∈ points <;> norm_num [D, hp]
+  have deg : degree D = 9/4 := by
+    rw [degree, Finsupp.sum_of_support_subset D (Finsupp.support_indicator_subset points _)
+      (fun _ c => c) (fun _ _ => rfl)]
+    calc
+      ∑ p ∈ points, D p = ∑ _p ∈ points, (3/4 : ℚ) :=
+        Finset.sum_congr rfl fun _ hp => Finsupp.indicator_of_mem hp _
+      _ = _ := by norm_num [points]
+  have add : degree (canonical+D) = degree canonical + degree D :=
+    Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl)
+  have hc : degree canonical = -2 := Finsupp.sum_single_index rfl
+  have hn := h D coeff (by rw [add, hc, deg]; norm_num)
+  norm_num [hc] at hn

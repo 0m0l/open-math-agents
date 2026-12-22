@@ -1,59 +1,49 @@
 import OMAStatements.S_mo_21453
 import Mathlib
 
+open MeasureTheory Filter
+
 theorem OMA.solution : type_of% @OMA.S_mo_21453.main := by
   intro T hT
-  have hT0 : (0 : ℝ) < T := hT.out
-  have hint : ∀ x : AddCircle T, ∫ t, (fourier 1 : C(AddCircle T, ℂ)) (x - t) = 0 := by
-    intro x
-    have h1 : ∫ t, (fourier 1 : C(AddCircle T, ℂ)) (x - t)
-        = ∫ t, (fourier 1 : C(AddCircle T, ℂ)) t :=
-      MeasureTheory.integral_sub_left_eq_self (fun t => (fourier 1 : C(AddCircle T, ℂ)) t) MeasureTheory.volume x
-    have h2 : ∫ t, (fourier 1 : C(AddCircle T, ℂ)) t
-        = ∫ t, (fourier 1 : C(AddCircle T, ℂ)) (t + ((T / 2 / (1 : ℤ) : ℝ) : AddCircle T)) :=
-      (MeasureTheory.integral_add_right_eq_self (fun t => (fourier 1 : C(AddCircle T, ℂ)) t) _).symm
-    have h3 : ∀ t : AddCircle T, (fourier 1 : C(AddCircle T, ℂ)) (t + ((T / 2 / (1 : ℤ) : ℝ) : AddCircle T))
-        = - (fourier 1 : C(AddCircle T, ℂ)) t := by
-      intro t
-      exact fourier_add_half_inv_index (by norm_num) hT0 t
-    simp_rw [h3] at h2
-    rw [MeasureTheory.integral_neg] at h2
-    rw [h1]
-    have : (2 : ℂ) * ∫ t, (fourier 1 : C(AddCircle T, ℂ)) t = 0 := by linear_combination h2
-    simpa using this
-  refine ⟨fun _ => 1, fun t => (fourier 1 : C(AddCircle T, ℂ)) t, continuous_const,
-    (fourier 1 : C(AddCircle T, ℂ)).continuous, ?_, ?_, ?_, ?_⟩
+  let f : AddCircle T → ℂ := fun _ => 1
+  let g : AddCircle T → ℂ := fun x => AddCircle.toCircle x
+  have hf : Continuous f := continuous_const
+  have hg : Continuous g := continuous_subtype_val.comp AddCircle.continuous_toCircle
+  have hg_ne (x : AddCircle T) : g x ≠ 0 := by
+    have hn : ‖g x‖ = 1 := Circle.norm_coe _
+    intro h
+    simp [h] at hn
+  refine ⟨f,g,hf,hg,?_ ,?_,?_,?_⟩
   · intro p
-    constructor
-    · exact MeasureTheory.memLp_const 1
-    · exact MeasureTheory.MemLp.of_bound
-        (fourier 1 : C(AddCircle T, ℂ)).continuous.aestronglyMeasurable 1
-        (Filter.Eventually.of_forall fun t => by
-          rw [fourier_apply, one_smul]; exact (Circle.norm_coe _).le)
+    exact ⟨hf.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _),
+      hg.memLp_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)⟩
   · intro h
-    have h0 : (MeasureTheory.volume : MeasureTheory.Measure (AddCircle T)) Set.univ = 0 := by
-      have := h
-      rw [Filter.EventuallyEq, MeasureTheory.ae_iff] at this
-      simpa using this
-    rw [AddCircle.measure_univ] at h0
-    simp at h0
-    linarith
+    obtain ⟨x,hx⟩ := h.exists
+    exact one_ne_zero hx
   · intro h
-    have h0 : (MeasureTheory.volume : MeasureTheory.Measure (AddCircle T)) Set.univ = 0 := by
-      have := h
-      rw [Filter.EventuallyEq, MeasureTheory.ae_iff] at this
-      have h2 : {a : AddCircle T | ¬ (fourier 1 : C(AddCircle T, ℂ)) a = (0 : AddCircle T → ℂ) a} = Set.univ := by
-        ext a
-        simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true, Pi.zero_apply]
-        intro h0
-        have h1 : ‖(fourier 1 : C(AddCircle T, ℂ)) a‖ = 1 := by
-          rw [fourier_apply, one_smul]; exact Circle.norm_coe _
-        rw [h0] at h1
-        simp at h1
-      rw [h2] at this
-      exact this
-    rw [AddCircle.measure_univ] at h0
-    simp at h0
-    linarith
+    obtain ⟨x,hx⟩ := h.exists
+    exact hg_ne x hx
   · intro x
-    simpa using hint x
+    let u : AddCircle T := ((T/2 : ℝ) : AddCircle T)
+    have hT0 : T ≠ 0 := hT.out.ne'
+    have hgu : g (-u) = -1 := by
+      change (((AddCircle.toCircle (-((T/2 : ℝ) : AddCircle T))) : Circle) : ℂ) = -1
+      rw [← AddCircle.coe_neg, AddCircle.toCircle_apply_mk, Circle.coe_exp,
+        show 2 * Real.pi / T * (-(T/2)) = -Real.pi by field_simp <;> ring]
+      push_cast
+      rw [neg_mul, Complex.exp_neg, Complex.exp_pi_mul_I, inv_neg, inv_one]
+    let F (t : AddCircle T) := g (x-t)
+    have hshift : (fun t => F (t + u)) = fun t => -F t := by
+      funext t
+      have ht : x - (t+u) = (x-t)+(-u) := by abel
+      dsimp [F]
+      rw [ht]
+      change ((AddCircle.toCircle ((x-t)+(-u)) : Circle) : ℂ) = -g (x-t)
+      rw [AddCircle.toCircle_add, Circle.coe_mul]
+      change g (x-t) * g (-u) = -g (x-t)
+      simp [hgu]
+    have hi := integral_add_right_eq_self (μ := (volume : Measure (AddCircle T))) F u
+    rw [hshift, integral_neg] at hi
+    change (∫ t, (1 : ℂ) * F t) = 0
+    simp only [one_mul]
+    linear_combination (-1/2 : ℂ) * hi

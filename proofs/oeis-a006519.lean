@@ -1,6 +1,5 @@
 import OMAStatements.S_oeis_a006519
 import Mathlib
-
 open ArithmeticFunction OMA.S_oeis_a006519
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a006519.main := by
@@ -17,5 +16,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a006519.main := by
   rw [← mul_assoc, ← pow_succ', hs, hs, a]
   simp [Nat.factorization_mul, hm.pos.ne', Nat.prime_two.factorization_self,
     Nat.factorization_eq_zero_of_not_dvd hm.not_two_dvd_nat]
-  field_simp [show (2 : ℚ) ^ (k + 1) - 1 ≠ 0 by linarith]
-  ring
+  grind

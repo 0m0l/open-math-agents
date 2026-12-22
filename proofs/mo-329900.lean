@@ -1,117 +1,50 @@
 import OMAStatements.S_mo_329900
 import Mathlib
 
-/-!
-In `R = TrivSqZeroExt K V` every subspace `W` of `V` gives the ideal
-`J W = {x | x.fst = 0 ∧ x.snd ∈ W}`. An ideal containing an element with nonzero first
-component contains a unit, so it is `⊤`; any other ideal `I` equals `J W` with
-`W = {v | inr v ∈ I}`. Hence `none ↦ ⊤`, `W ↦ J W` is a bijection from
-`Option {W // W ≠ ⊥}` onto the nonzero ideals, and `Option {W // W ≠ ⊥} ≃ Submodule K V`.
--/
+open TrivSqZeroExt
+variable {K : Type*} [Field K] {n : ℕ}
+private abbrev SqA (K : Type*) (n : ℕ) := TrivSqZeroExt K (Fin n → K)
+private def sqLift (S : Submodule K (Fin n → K)) : Ideal (SqA K n) where
+  carrier := {x | x.fst = 0 ∧ x.snd ∈ S}
+  zero_mem' := ⟨rfl, S.zero_mem⟩
+  add_mem' := by intro x y hx hy; exact ⟨by simp [hx.1, hy.1], S.add_mem hx.2 hy.2⟩
+  smul_mem' := by
+    intro r x hx
+    change (r*x).fst = 0 ∧ (r*x).snd ∈ S
+    simp [hx.1, S.smul_mem r.fst hx.2]
+private def sqLower (I : Ideal (SqA K n)) : Submodule K (Fin n → K) where
+  carrier := {v | inr v ∈ I}
+  zero_mem' := I.zero_mem
+  add_mem' := by intro x y hx hy; change inr (x+y) ∈ I; simpa only [inr_add] using I.add_mem hx hy
+  smul_mem' := by intro r x hx; change inr (r • x) ∈ I; rw [← inl_mul_inr]; exact I.mul_mem_left _ hx
+private lemma sqProper (S : Submodule K (Fin n → K)) : sqLift S ≠ ⊤ := by
+  intro h
+  have hx : (1 : SqA K n) ∈ sqLift S := h.symm ▸ Submodule.mem_top
+  exact one_ne_zero hx.1
 
 theorem OMA.solution : type_of% @OMA.S_mo_329900.main := by
+  classical
   intro K _ _ n _
-  have hinr : ∀ x : TrivSqZeroExt K (Fin n → K), x.fst = 0 → TrivSqZeroExt.inr x.snd = x :=
-    fun x hx => TrivSqZeroExt.ext (by rw [TrivSqZeroExt.fst_inr, hx]) (TrivSqZeroExt.snd_inr _ _)
-  let J : Submodule K (Fin n → K) → Ideal (TrivSqZeroExt K (Fin n → K)) := fun W =>
-    { carrier := {x | x.fst = 0 ∧ x.snd ∈ W}
-      add_mem' := by
-        intro a b ha hb
-        obtain ⟨ha1, ha2⟩ := ha
-        obtain ⟨hb1, hb2⟩ := hb
-        show (a + b).fst = 0 ∧ (a + b).snd ∈ W
-        rw [TrivSqZeroExt.fst_add, TrivSqZeroExt.snd_add, ha1, hb1, add_zero]
-        exact ⟨rfl, W.add_mem ha2 hb2⟩
-      zero_mem' := by
-        show (0 : TrivSqZeroExt K (Fin n → K)).fst = 0 ∧ (0 : TrivSqZeroExt K (Fin n → K)).snd ∈ W
-        rw [TrivSqZeroExt.fst_zero, TrivSqZeroExt.snd_zero]
-        exact ⟨rfl, W.zero_mem⟩
-      smul_mem' := by
-        intro c x hx
-        obtain ⟨hx1, hx2⟩ := hx
-        show (c * x).fst = 0 ∧ (c * x).snd ∈ W
-        rw [TrivSqZeroExt.fst_mul, TrivSqZeroExt.snd_mul, hx1, mul_zero, MulOpposite.op_zero,
-          zero_smul, add_zero]
-        exact ⟨rfl, W.smul_mem _ hx2⟩ }
-  have hJ : ∀ W x, x ∈ J W ↔ x.fst = 0 ∧ x.snd ∈ W := fun _ _ => Iff.rfl
-  have hJinr : ∀ W v, TrivSqZeroExt.inr v ∈ J W ↔ v ∈ W := fun W v =>
-    ⟨fun h => ((hJ W _).1 h).2, fun h => (hJ W _).2 ⟨TrivSqZeroExt.fst_inr _ v, h⟩⟩
-  have hJne : ∀ W : Submodule K (Fin n → K), W ≠ ⊥ → J W ≠ ⊥ := by
-    intro W hW h
-    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hW
-    have hm := (hJinr W v).2 hv
-    rw [h, Submodule.mem_bot] at hm
-    exact hv0 (TrivSqZeroExt.inr_injective (R := K) (by rw [hm, TrivSqZeroExt.inr_zero]))
-  have hJtop : ∀ W, J W ≠ ⊤ := by
-    intro W h
-    have h1 : (1 : TrivSqZeroExt K (Fin n → K)) ∈ J W := by
-      rw [h]
-      exact Submodule.mem_top
-    have h2 := ((hJ W 1).1 h1).1
-    rw [TrivSqZeroExt.fst_one] at h2
-    exact one_ne_zero h2
-  have hJinj : ∀ W W', J W = J W' → W = W' := by
-    intro W W' h
-    ext v
-    rw [← hJinr, h, hJinr]
-  let f : Option {W : Submodule K (Fin n → K) // W ≠ ⊥} →
-      {I : Ideal (TrivSqZeroExt K (Fin n → K)) // I ≠ ⊥} :=
-    fun o => o.elim ⟨⊤, top_ne_bot⟩ (fun W => ⟨J W.1, hJne W.1 W.2⟩)
-  have hinj : Function.Injective f := by
-    rintro (_ | ⟨W, _⟩) (_ | ⟨W', _⟩) h
-    · rfl
-    · exact absurd (congrArg Subtype.val h).symm (hJtop W')
-    · exact absurd (congrArg Subtype.val h) (hJtop W)
-    · obtain rfl := hJinj W W' (congrArg Subtype.val h)
-      rfl
-  have hsurj : Function.Surjective f := by
-    rintro ⟨I, hI⟩
-    by_cases h : ∃ x ∈ I, x.fst ≠ 0
-    · obtain ⟨x, hx, hx0⟩ := h
-      have htop : I = ⊤ := Ideal.eq_top_of_isUnit_mem I hx
-        (TrivSqZeroExt.isUnit_iff_isUnit_fst.2 (isUnit_iff_ne_zero.2 hx0))
-      exact ⟨none, Subtype.ext htop.symm⟩
-    · have h0 : ∀ x ∈ I, x.fst = 0 := fun x hx => not_not.1 (fun h' => h ⟨x, hx, h'⟩)
-      let W : Submodule K (Fin n → K) :=
-        { carrier := {v | (TrivSqZeroExt.inr v : TrivSqZeroExt K (Fin n → K)) ∈ I}
-          add_mem' := by
-            intro a b ha hb
-            show (TrivSqZeroExt.inr (a + b) : TrivSqZeroExt K (Fin n → K)) ∈ I
-            rw [TrivSqZeroExt.inr_add]
-            exact I.add_mem ha hb
-          zero_mem' := by
-            show (TrivSqZeroExt.inr 0 : TrivSqZeroExt K (Fin n → K)) ∈ I
-            rw [TrivSqZeroExt.inr_zero]
-            exact I.zero_mem
-          smul_mem' := by
-            intro c v hv
-            show (TrivSqZeroExt.inr (c • v) : TrivSqZeroExt K (Fin n → K)) ∈ I
-            rw [TrivSqZeroExt.inr_smul]
-            exact I.smul_of_tower_mem c hv }
-      have hIW : I = J W := by
-        ext x
-        rw [hJ]
-        constructor
-        · intro hx
-          refine ⟨h0 x hx, ?_⟩
-          show (TrivSqZeroExt.inr x.snd : TrivSqZeroExt K (Fin n → K)) ∈ I
-          rw [hinr x (h0 x hx)]
-          exact hx
-        · rintro ⟨hx0, hx⟩
-          rw [← hinr x hx0]
-          exact hx
-      have hWne : W ≠ ⊥ := by
-        intro hW
-        obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hI
-        have hs : x.snd ∈ W := by
-          show (TrivSqZeroExt.inr x.snd : TrivSqZeroExt K (Fin n → K)) ∈ I
-          rw [hinr x (h0 x hx)]
-          exact hx
-        rw [hW, Submodule.mem_bot] at hs
-        apply hx0
-        rw [← hinr x (h0 x hx), hs, TrivSqZeroExt.inr_zero]
-      exact ⟨some ⟨W, hWne⟩, Subtype.ext hIW.symm⟩
-  calc Nat.card {I : Ideal (TrivSqZeroExt K (Fin n → K)) // I ≠ ⊥}
-      = Nat.card (Option {W : Submodule K (Fin n → K) // W ≠ ⊥}) :=
-        (Nat.card_congr (Equiv.ofBijective f ⟨hinj, hsurj⟩)).symm
-    _ = Nat.card (Submodule K (Fin n → K)) := Nat.card_congr (Equiv.optionSubtypeNe ⊥)
+  let e := Equiv.swap (⊥ : Ideal (SqA K n)) ⊤
+  apply Nat.card_congr
+  refine (e.subtypeEquiv (q := fun J => J ≠ ⊤) (fun I => ?_)).trans ?_
+  · change I ≠ ⊥ ↔ e I ≠ ⊤
+    rw [show (⊤ : Ideal (SqA K n)) = e ⊥ from (Equiv.swap_apply_left _ _).symm]
+    exact (not_congr e.injective.eq_iff).symm
+  · refine ⟨fun I => sqLower I.val, fun S => ⟨sqLift S, sqProper S⟩, ?_, ?_⟩
+    · intro I
+      apply Subtype.ext
+      ext x
+      change (x.fst = 0 ∧ inr x.snd ∈ I.val) ↔ x ∈ I.val
+      have he (h : x.fst = 0) : inr x.snd = x := TrivSqZeroExt.ext h.symm rfl
+      constructor
+      · rintro ⟨h, hm⟩; rwa [he h] at hm
+      · intro hm
+        have h : x.fst = 0 := by
+          by_contra hh
+          exact I.property (I.val.eq_top_of_isUnit_mem hm (isUnit_iff_isUnit_fst.mpr (isUnit_iff_ne_zero.mpr hh)))
+        exact ⟨h, (he h).symm ▸ hm⟩
+    · intro S
+      ext v
+      change (0 = (0 : K) ∧ v ∈ S) ↔ v ∈ S
+      simp

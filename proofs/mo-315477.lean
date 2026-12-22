@@ -1,129 +1,124 @@
 import OMAStatements.S_mo_315477
 import Mathlib
 
-/-!
-Let c = (0,0) be a corner, with neighbours a = (0,1) and b = (1,0). For s a k-subset of the other
-cells, the sets insert c (insert a s) and insert c (insert b s) are (k+2)-subsets in which c has
-exactly one neighbour, so they are not all-even. These two families are disjoint and each has
-C(N-3, k) members, so they can be removed from the C(N, k+2) subsets of size k+2.
--/
+namespace OMA.G204
+open OMA.S_mo_315477
 
+lemma adj_c {m n : ℕ} (x : Grid m n) :
+    Adjacent ((0, 0) : Grid m n) x ↔ x = (0, 1) ∨ x = (1, 0) := by
+  obtain ⟨x1, x2⟩ := x
+  simp only [Adjacent, Prod.ext_iff, Fin.ext_iff, Fin.val_zero, Fin.val_one]
+  omega
+
+lemma card_fam {m n : ℕ} (k : ℕ) (c a b : Grid m n) (hca : c ≠ a) (hcb : c ≠ b) (hab : a ≠ b) :
+    (((Finset.univ \ {c, a, b}).powersetCard k).image
+      (fun t => insert c (insert a t))).card =
+      Nat.choose ((m + 2) * (n + 2) - 3) k := by
+  rw [Finset.card_image_of_injOn, Finset.card_powersetCard, Finset.card_sdiff_of_subset
+    (Finset.subset_univ _), Finset.card_univ]
+  · simp [Finset.card_insert_of_notMem, hca, hcb, hab, Fintype.card_prod, Fintype.card_fin]
+  · intro t ht u hu htu
+    simp only [Finset.mem_coe, Finset.mem_powersetCard] at ht hu
+    have hc1 : c ∉ t := fun h => by simpa using ht.1 h
+    have ha1 : a ∉ t := fun h => by simpa using ht.1 h
+    have hc2 : c ∉ u := fun h => by simpa using hu.1 h
+    have ha2 : a ∉ u := fun h => by simpa using hu.1 h
+    ext x
+    have := congrArg (fun s => x ∈ s) htu
+    simp only [Finset.mem_insert, eq_iff_iff] at this
+    by_cases hx : x = c
+    · subst hx; simp [hc1, hc2]
+    by_cases hy : x = a
+    · subst hy; simp [ha1, ha2]
+    simpa [hx, hy] using this
+
+lemma not_even {m n : ℕ} (s : Finset (Grid m n)) (a b : Grid m n)
+    (hab : (a = (0, 1) ∧ b = (1, 0)) ∨ (a = (1, 0) ∧ b = (0, 1)))
+    (hc : ((0, 0) : Grid m n) ∈ s) (ha : a ∈ s) (hb : b ∉ s)
+    [DecidablePred (Adjacent ((0, 0) : Grid m n))]
+    (h : Even (s.filter (Adjacent ((0, 0) : Grid m n))).card) : False := by
+  have : s.filter (Adjacent ((0, 0) : Grid m n)) = {a} := by
+    ext x
+    simp only [Finset.mem_filter, adj_c, Finset.mem_singleton]
+    constructor
+    · rintro ⟨hx, h1 | h1⟩
+      · rcases hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · exact h1
+        · exact absurd (h1 ▸ hx) hb
+      · rcases hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · exact absurd (h1 ▸ hx) hb
+        · exact h1
+    · rintro rfl
+      refine ⟨ha, ?_⟩
+      rcases hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · exact Or.inl rfl
+      · exact Or.inr rfl
+  rw [this, Finset.card_singleton] at h
+  exact Nat.not_even_one h
+
+end OMA.G204
+
+open OMA.S_mo_315477 OMA.G204 in
 theorem OMA.solution : type_of% @OMA.S_mo_315477.main := by
   intro m n k
-  let c : OMA.S_mo_315477.Grid m n := (0, 0)
-  let a : OMA.S_mo_315477.Grid m n := (0, 1)
-  let b : OMA.S_mo_315477.Grid m n := (1, 0)
-  have hca : c ≠ a := by
-    intro h
-    have h' := congrArg (fun p : OMA.S_mo_315477.Grid m n => p.2.val) h
-    simp [c, a] at h'
-  have hcb : c ≠ b := by
-    intro h
-    have h' := congrArg (fun p : OMA.S_mo_315477.Grid m n => p.1.val) h
-    simp [c, b] at h'
-  have hab : a ≠ b := by
-    intro h
-    have h' := congrArg (fun p : OMA.S_mo_315477.Grid m n => p.1.val) h
-    simp [a, b] at h'
-  have hAdj : ∀ y, OMA.S_mo_315477.Adjacent c y ↔ y = a ∨ y = b := by
-    rintro ⟨y1, y2⟩
-    simp only [OMA.S_mo_315477.Adjacent, c, a, b, Prod.mk.injEq, Fin.ext_iff, Fin.val_zero,
-      Fin.val_one]
-    constructor <;> intro h <;> omega
-  let U : Finset (OMA.S_mo_315477.Grid m n) := Finset.univ \ {c, a, b}
-  have h3 : ({c, a, b} : Finset (OMA.S_mo_315477.Grid m n)).card = 3 := by
-    rw [Finset.card_insert_of_notMem (by simp [hca, hcb]), Finset.card_pair hab]
-  have hU : U.card = (m + 2) * (n + 2) - 3 := by
-    show (Finset.univ \ {c, a, b}).card = _
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), h3, Finset.card_univ,
-      Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
-  have hnot : ∀ s ∈ U.powersetCard k, c ∉ s ∧ a ∉ s ∧ b ∉ s := by
+  classical
+  set c : Grid m n := (0, 0)
+  set a : Grid m n := (0, 1)
+  set b : Grid m n := (1, 0)
+  have hca : c ≠ a := by simp [c, a, Prod.ext_iff, Fin.ext_iff]
+  have hcb : c ≠ b := by simp [c, b, Prod.ext_iff, Fin.ext_iff]
+  have hab : a ≠ b := by simp [a, b, Prod.ext_iff, Fin.ext_iff]
+  set T := (Finset.univ \ {c, a, b}).powersetCard k
+  set Fa := T.image (fun t => insert c (insert a t))
+  set Fb := T.image (fun t => insert c (insert b t))
+  set S := (Finset.univ : Finset (Grid m n)).powersetCard (k + 2)
+  have hmemT : ∀ t ∈ T, c ∉ t ∧ a ∉ t ∧ b ∉ t ∧ t.card = k := by
+    intro t ht
+    simp only [T, Finset.mem_powersetCard] at ht
+    refine ⟨fun h => ?_, fun h => ?_, fun h => ?_, ht.2⟩ <;> simpa using ht.1 h
+  have hFS : Fa ∪ Fb ⊆ S := by
     intro s hs
-    rw [Finset.mem_powersetCard] at hs
-    refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩
-    · exact (Finset.mem_sdiff.1 (hs.1 h)).2 (by simp)
-    · exact (Finset.mem_sdiff.1 (hs.1 h)).2 (by simp)
-    · exact (Finset.mem_sdiff.1 (hs.1 h)).2 (by simp)
-  have hA : ∀ s ∈ U.powersetCard k, a ∉ s := fun s hs => (hnot s hs).2.1
-  have hB : ∀ s ∈ U.powersetCard k, b ∉ s := fun s hs => (hnot s hs).2.2
-  have hcardG : ∀ x : OMA.S_mo_315477.Grid m n, c ≠ x → (∀ s ∈ U.powersetCard k, x ∉ s) →
-      ((U.powersetCard k).image (fun s => insert c (insert x s))).card = U.card.choose k := by
-    intro x hx hxs
-    rw [Finset.card_image_of_injOn, Finset.card_powersetCard]
-    intro s1 hs1 s2 hs2 heq
-    have heq' : insert c (insert x s1) = insert c (insert x s2) := heq
-    have e1 : ((insert c (insert x s1)).erase c).erase x = s1 := by
-      rw [Finset.erase_insert (by simp [hx, (hnot s1 hs1).1]), Finset.erase_insert (hxs s1 hs1)]
-    have e2 : ((insert c (insert x s2)).erase c).erase x = s2 := by
-      rw [Finset.erase_insert (by simp [hx, (hnot s2 hs2).1]), Finset.erase_insert (hxs s2 hs2)]
-    rw [← e1, ← e2, heq']
-  have hmemP : ∀ x : OMA.S_mo_315477.Grid m n, c ≠ x → (∀ s ∈ U.powersetCard k, x ∉ s) →
-      ∀ s ∈ U.powersetCard k, insert c (insert x s) ∈ Finset.univ.powersetCard (k + 2) := by
-    intro x hx hxs s hs
-    rw [Finset.mem_powersetCard]
-    refine ⟨Finset.subset_univ _, ?_⟩
-    rw [Finset.card_insert_of_notMem (by simp [hx, (hnot s hs).1]),
-      Finset.card_insert_of_notMem (hxs s hs), (Finset.mem_powersetCard.1 hs).2]
-  let B1 := (U.powersetCard k).image (fun s => insert c (insert a s))
-  let B2 := (U.powersetCard k).image (fun s => insert c (insert b s))
-  have hc1 : B1.card = U.card.choose k := hcardG a hca hA
-  have hc2 : B2.card = U.card.choose k := hcardG b hcb hB
-  have hsub : B1 ∪ B2 ⊆ Finset.univ.powersetCard (k + 2) := by
-    intro t ht
-    simp only [B1, B2, Finset.mem_union, Finset.mem_image] at ht
-    rcases ht with ⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩
-    · exact hmemP a hca hA s hs
-    · exact hmemP b hcb hB s hs
-  have hdisj : Disjoint B1 B2 := by
+    simp only [Fa, Fb, Finset.mem_union, Finset.mem_image] at hs
+    simp only [S, Finset.mem_powersetCard, Finset.subset_univ, true_and]
+    rcases hs with ⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩
+    · obtain ⟨h1, h2, -, h4⟩ := hmemT t ht
+      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem h2, h4]
+      simp [h1, hca]
+    · obtain ⟨h1, -, h3, h4⟩ := hmemT t ht
+      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem h3, h4]
+      simp [h1, hcb]
+  have hdisj : Disjoint Fa Fb := by
     rw [Finset.disjoint_left]
-    intro t h1 h2
-    simp only [B1, B2, Finset.mem_image] at h1 h2
-    obtain ⟨s, hs, rfl⟩ := h1
-    obtain ⟨s', _, heq⟩ := h2
-    have hb : b ∈ insert c (insert a s) := by
-      rw [← heq]
-      simp
-    simp [hcb.symm, hab.symm, (hnot s hs).2.2] at hb
-  have hbad : ∀ t ∈ B1 ∪ B2, t ∉ OMA.S_mo_315477.evenSubsets m n (k + 2) := by
-    intro t ht hev
-    simp only [OMA.S_mo_315477.evenSubsets, Finset.mem_filter] at hev
-    have key : ∃ x, (x = a ∨ x = b) ∧ ∃ s ∈ U.powersetCard k, t = insert c (insert x s) := by
-      simp only [B1, B2, Finset.mem_union, Finset.mem_image] at ht
-      rcases ht with ⟨s, hs, rfl⟩ | ⟨s, hs, rfl⟩
-      · exact ⟨a, Or.inl rfl, s, hs, rfl⟩
-      · exact ⟨b, Or.inr rfl, s, hs, rfl⟩
-    obtain ⟨x, hx, s, hs, rfl⟩ := key
-    have h1 := hev.2 c (Finset.mem_insert_self _ _)
-    rw [Finset.card_eq_one.2 ⟨x, Finset.ext fun y => ?_⟩] at h1
-    · exact Nat.not_even_one h1
-    · simp only [Finset.mem_filter, Finset.mem_insert, Finset.mem_singleton]
-      rw [hAdj y]
-      obtain ⟨_, ha, hb⟩ := hnot s hs
-      constructor
-      · rintro ⟨hy, hy'⟩
-        rcases hy with rfl | rfl | hy
-        · exfalso
-          rcases hy' with h | h
-          · exact hca h
-          · exact hcb h
-        · rfl
-        · exfalso
-          rcases hy' with rfl | rfl
-          · exact ha hy
-          · exact hb hy
-      · rintro rfl
-        exact ⟨Or.inr (Or.inl rfl), hx⟩
-  have hsubE : OMA.S_mo_315477.evenSubsets m n (k + 2) ⊆
-      (Finset.univ.powersetCard (k + 2)) \ (B1 ∪ B2) := by
-    intro t ht
+    intro s hs1 hs2
+    simp only [Fa, Fb, Finset.mem_image] at hs1 hs2
+    obtain ⟨t, ht, rfl⟩ := hs1
+    obtain ⟨u, hu, hEq⟩ := hs2
+    have : b ∈ insert c (insert a t) := by rw [← hEq]; simp
+    simp [hcb.symm, hab.symm, (hmemT t ht).2.2.1] at this
+  have hsub : evenSubsets m n (k + 2) ⊆ S \ (Fa ∪ Fb) := by
+    intro s hs
+    unfold evenSubsets at hs
+    rw [Finset.mem_filter] at hs
     rw [Finset.mem_sdiff]
-    refine ⟨?_, fun h => hbad t h ht⟩
-    simp only [OMA.S_mo_315477.evenSubsets, Finset.mem_filter] at ht
-    exact ht.1
-  calc (OMA.S_mo_315477.evenSubsets m n (k + 2)).card
-      ≤ ((Finset.univ.powersetCard (k + 2)) \ (B1 ∪ B2)).card := Finset.card_le_card hsubE
-    _ = (Finset.univ.powersetCard (k + 2)).card - (B1 ∪ B2).card :=
-        Finset.card_sdiff_of_subset hsub
+    refine ⟨hs.1, ?_⟩
+    intro hF
+    simp only [Fa, Fb, Finset.mem_union, Finset.mem_image] at hF
+    rcases hF with ⟨t, ht, rfl⟩ | ⟨t, ht, rfl⟩
+    · obtain ⟨h1, h2, h3, -⟩ := hmemT t ht
+      exact not_even _ a b (Or.inl ⟨rfl, rfl⟩) (by simp [c]) (by simp)
+        (by simp [hcb.symm, hab.symm, h3]) (hs.2 _ (by simp [c]))
+    · obtain ⟨h1, h2, h3, -⟩ := hmemT t ht
+      exact not_even _ b a (Or.inr ⟨rfl, rfl⟩) (by simp [c]) (by simp)
+        (by simp [hca.symm, hab, h2]) (hs.2 _ (by simp [c]))
+  calc (evenSubsets m n (k + 2)).card ≤ (S \ (Fa ∪ Fb)).card := Finset.card_le_card hsub
+    _ = S.card - (Fa.card + Fb.card) := by
+        rw [Finset.card_sdiff_of_subset hFS, Finset.card_union_of_disjoint hdisj]
     _ = _ := by
-        rw [Finset.card_powersetCard, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-          Fintype.card_fin, Finset.card_union_of_disjoint hdisj, hc1, hc2, hU, two_mul]
+        have hT : ({c, b, a} : Finset (Grid m n)) = {c, a, b} := by
+          ext x; simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
+        have h2 := card_fam k c b a hcb hca hab.symm
+        rw [hT] at h2
+        rw [card_fam k c a b hca hcb hab, h2,
+          Finset.card_powersetCard, Finset.card_univ]
+        simp [Fintype.card_prod, Fintype.card_fin, two_mul]
+
