@@ -121,6 +121,7 @@ thin_stage() {  # $1 the slot's git directory, $2 the new directory, $3 the comm
 # read); 2: something here failed.
 thin_fetch() (
   local end=$(( SECONDS + $1 )) seconds=$1 repo have stage url i oid rc p gone=0; shift
+  unset GIT_ALTERNATE_OBJECT_DIRECTORIES   # (rest_heads: a head whose trees are not here is not here)
   local -a specs=() heads=()
   (( $# )) || exit 0
   repo=$(cd base && git rev-parse --absolute-git-dir) && [[ -d $repo/objects/pack && $repo != *$'\n'* ]] &&
@@ -174,7 +175,7 @@ thin_ask() {
     for arg in "$@"; do [[ $'\n'$none == *$'\n-\t'"$arg"$'\n'* ]] || rest+=("$arg"); done
     set -- "${rest[@]}"
     wait=$(( t * ${OMA_THIN_PAUSE:-3} + RANDOM % (${OMA_THIN_PAUSE:-3} + 1) ))
-    (( rc != 2 && t < 6 && end - SECONDS >= wait + 10 )) &&
+    (( rc != 2 && t < ${THIN_TRIES:-6} && end - SECONDS >= wait + 10 )) &&
       grep -qiE "returned error: (429|5[0-9][0-9])|rate.limited|RPC failed|early EOF|unexpected disconnect|connection (was )?(reset|timed out)|gitmon refuses|fail-fast:network" gm_thin.err || break
     sleep "$wait"
   done
@@ -183,6 +184,101 @@ thin_ask() {
   if (( rc )); then cat gm_thin.err >&2; else cat gm_thin.got; fi
   rm -f gm_thin.got gm_thin.err
   return "$rc"
+}
+
+# 22 Dec 17:50-18:03Z: GitHub refused the leader's Git reads (main's new objects, then the group's heads, six tries
+# each) and five groups in a row went back unbuilt, while its REST API answered. The same objects can be had there, each
+# one kept only when its Git id is the one asked for (tools/api_objects.py): one Git try, then REST, then the other
+# tries, all within the time the reads had before. For five minutes after a refusal REST is asked first, so that Git is
+# not asked for what it refuses. A pull request whose head cannot be had is left unbuilt alone, as before.
+# The leader's "group commit:" line then says main=rest and heads=rest:<how many>.
+# Switch: .github/merger-rest-objects "on"; "query": also main's files in GraphQL queries, 25 at a time (22 Dec: not yet
+# tried on GitHub); absent or anything else: Git only. Off while the API budget is low.
+rest_on() {
+  local ctl="" root=${GITHUB_WORKSPACE:-}
+  (( ${THIN:-0} )) && [[ -n $root && ! -e $root/budget_low && $PWD != *[:$'\n']* ]] &&
+    { read -r ctl < "$root/base/.github/merger-rest-objects"; } 2>/dev/null || return 1
+  rest_query=0; [[ ${ctl,,} != query ]] || rest_query=1
+  [[ ${ctl,,} == on || ${ctl,,} == query ]]
+}
+rest_first() {  # (live_api: this leader's live ids came from the API alone, Git having refused them)
+  rest_on && { (( ${live_api:-0} )) || [[ -n $(find "$GITHUB_WORKSPACE/git-refused-at" -mmin -5 2>/dev/null) ]]; }
+}
+
+# thin_ask with REST after the first refusal. $1 seconds in all, $2 what reads the same through REST, then thin_ask's
+# own arguments.
+rest_ask() {
+  local seconds=$1 end=$(( SECONDS + $1 )) rest=$2 tries=6 rc=0; shift 2
+  rest_on || { thin_ask "$seconds" "$@"; return; }
+  if ! rest_first; then
+    THIN_TRIES=1 thin_ask "$(( seconds / 2 ))" "$@" || rc=$?
+    (( rc )) || return 0
+    (( rc == 2 )) || : > "$GITHUB_WORKSPACE/git-refused-at" || :
+    tries=5
+  fi
+  "$rest" "$(( end - SECONDS ))" && return 0
+  THIN_TRIES=$tries thin_ask "$(( end - SECONDS > 1 ? end - SECONDS : 1 ))" "$@"
+}
+
+# Main, whole: the commit the leader has just confirmed live, from the newest main on this runner. rest_left: the
+# seconds that a group has for all its reads through REST (fetch_group).
+rest_main() {  # $1 seconds
+  local cand mine t=$SECONDS rc=0 limit=$1
+  local -a others=()
+  [[ ${verified_main:-} =~ ^[0-9a-f]{40}$ && $MYREPO == /* ]] && mine=$(thin_have) || return 1
+  for cand in "$GITHUB_WORKSPACE/base/.git" "$GITHUB_WORKSPACE"/base_*/.git; do
+    [[ ! -d $cand/objects || -e $cand/objects/info/alternates || $cand == *[:$'\n']* ]] || others+=("$cand")
+  done
+  (( limit <= rest_left )) || limit=$rest_left
+  (( limit >= 5 )) || return 1
+  gm_tick gmrestmain
+  OMA_API_OBJECT_QUERY=$rest_query timeout -k 2 "$(( limit + 3 ))" python3 -I base/tools/api_objects.py main "$MYREPO" "$mine" "$verified_main" "$limit" "${others[@]}" &&
+    thin_shallow "$MYREPO" "$verified_main" && $G update-ref refs/oma/main "$verified_main" || rc=1
+  rm -rf -- "$PWD"/gm-api.*   # (left when the time limit stopped it)
+  rest_left=$(( rest_left - (SECONDS - t) ))
+  if (( rc )); then gm_tick gmrestmainfail; else gm_tick gmrestmaingot; transfer_note+=" main=rest"; fi
+  return "$rc"
+}
+
+# The heads of the requests in thin_heads' "pull". They go to a directory of this leader only, which every later git
+# command here borrows from; OMA_REST_HEADS lists them with the blob of their file (rest_blob, tools/group_commits.py).
+rest_heads() {  # $1 seconds
+  local R P H F M PID B64 SRC t=$SECONDS limit=$1 n=0 bare="$PWD/gm-rest.git"
+  local -a got=()
+  local kept="$GITHUB_WORKSPACE/rest-heads"   # GitHub's answers for the next leader, two hours
+  (( limit <= rest_left )) || limit=$rest_left
+  (( limit >= 5 )) || return 1
+  if [[ -z ${OMA_REST_HEADS:-} ]]; then rm -rf -- "$PWD/gm-rest.git" "$PWD/gm_rest_heads"; : > "$PWD/gm_rest_heads"; fi
+  gm_tick gmrestheads
+  for R in "${!pull[@]}"; do
+    IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R" 2>/dev/null || continue
+    [[ $SRC == - || -d $SRC/objects ]] || SRC=-
+    printf '%s\t%s\t%s\n' "$H" "$F" "$SRC"
+  done > gm_rest.ask
+  mkdir -p "$kept" && find "$kept" -type f -mmin +120 -delete || kept=""
+  timeout -k 2 "$(( limit + 3 ))" python3 -I base/tools/api_objects.py heads "$MYREPO" "$bare" "$limit" ${kept:+"$kept"} < gm_rest.ask > gm_rest.got || :
+  # (as every head read here, their parents are not here: the slot's shallow file says so)
+  mapfile -t got < <(cut -f1 gm_rest.got | sort -u)
+  if (( ${#got[@]} )) && thin_shallow "$MYREPO" "${got[@]}"; then n=$(wc -l < gm_rest.got); cat gm_rest.got >> "$PWD/gm_rest_heads"; fi
+  rest_left=$(( rest_left - (SECONDS - t) )); rest_unread=$(( $(wc -l < gm_rest.ask) - n ))
+  rm -f gm_rest.ask gm_rest.got
+  gm_count gmrestheadsgot "$n"
+  (( n )) || return 1
+  transfer_note+=" heads=rest:$n"
+  export OMA_REST_HEADS="$PWD/gm_rest_heads" GIT_ALTERNATE_OBJECT_DIRECTORIES="$bare/objects"
+}
+# The commits of a group whose heads came through REST have parents that go with gm-rest.git. The push notes the last one
+# in the slot's git directory; here it becomes the start of the slot's history, as a main read from GitHub is. Done when
+# the leader ends, and before the slot's next use, for a leader that was killed. (A tip that never landed does no harm.)
+rest_settle() {
+  local repo tip=""
+  repo=$(cd base 2>/dev/null && git rev-parse --absolute-git-dir 2>/dev/null) && [[ -e $repo/oma-rest-tip ]] || return 0
+  read -r tip < "$repo/oma-rest-tip" || :
+  [[ ! $tip =~ ^[0-9a-f]{40}$ ]] || thin_shallow "$repo" "$tip" || return 0
+  rm -f -- "$repo/oma-rest-tip"
+}
+rest_blob() {  # $1 head, $2 path: the file's blob, for a head read by rest_heads
+  [[ -n ${OMA_REST_HEADS:-} ]] && awk -F '\t' -v h="$1" -v f="$2" '$1 == h && $2 == f { print $3; ok = 1; exit } END { exit !ok }' "$OMA_REST_HEADS"
 }
 
 # Main, whole: $1 seconds, then git fetch's own arguments.
@@ -247,6 +343,7 @@ thin_blobs() {  # $1 seconds for GitHub
 # The leader: every waiting request's head and file that is not here yet. $1 seconds for GitHub.
 thin_heads() {
   local R P H F M PID B64 SRC n=0 linked=0 rc=0
+  local rest_unread=0
   local -a want=() keep=() gone=()
   local -A pull=()
   for R in "${REQS[@]}"; do
@@ -264,7 +361,8 @@ thin_heads() {
   gm_count gmthinlink "$linked"; gm_count gmthingh "${#want[@]}"
   if (( ${#want[@]} )); then
     gm_tick gmthinfetch
-    if thin_ask "$1" thin_fetch "${want[@]}" > gm_thin.refs; then gm_tick gmthingot
+    rest_unread=0
+    if rest_ask "$1" rest_heads thin_fetch "${want[@]}" > gm_thin.refs; then gm_tick gmthingot; (( ! rest_unread )) || rc=1
     else rc=1; gm_tick gmthinfail; fi
     # A pull request with no ref on GitHub any more goes back to its review alone, as one whose head moved.
     for R in "${REQS[@]}"; do
@@ -325,6 +423,8 @@ thin_paced_refs() {  # $1 seconds, $2 namespace
 # When the worker is done: no thin head stays named in the slot, where a later read would offer it as a have.
 thin_forget() {
   local ref
+  rest_settle
+  rm -rf -- "$PWD/gm-rest.git" "$PWD/gm_rest_heads" "$PWD/gm_rest.ask" "$PWD/gm_rest.got"
   $G for-each-ref --format='delete %(refname)' "refs/oma/req/$PR" refs/oma/paced refs/oma/paced-growth 2>/dev/null |
     $G update-ref --stdin 2>/dev/null || :
 }
