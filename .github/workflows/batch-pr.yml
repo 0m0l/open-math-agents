@@ -555,12 +555,17 @@ jobs:
           echo "older saves of main's clone dropped: $dropped"
       - name: Main's work tree, for the checks and the batch commit
         if: ${{ steps.stagger.outputs.past != '1' }}
-        timeout-minutes: 30
+        timeout-minutes: 45
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          LANES_REST: ${{ vars.LANES_REST || '1' }}
         run: |
           git -C "$WS" sparse-checkout set tools data reductions statements .github
-          # (the checkout fetches the files' blobs from GitHub: an HTTP 429 there is waited out too)
+          ROOT=$PWD; source tools/batch_lib.sh; source tools/lane_rest.sh
+          # (~93,000 files in one Git read; refused (HTTP 429), GitHub's archive of the commit: tools/lane_rest.sh lane_tree)
           for pause in 60 120 240 0; do
-            if git -C "$WS" checkout -q main; then exit 0; fi
+            if lane_tree main; then exit 0; fi
             (( pause == 0 )) || { echo "main's files not fetched; next try in about ${pause}s"; sleep "$(( pause + RANDOM % 30 ))"; }
           done
           echo "::error title=batch-pr::main's work tree could not be checked out"; exit 1
@@ -611,6 +616,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR: ${{ inputs.pr || '' }}
+          LANES_REST: ${{ vars.LANES_REST || '1' }}   # (0: a batch is read with Git alone, tools/lane_rest.sh)
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           CREDIT_ONLY: ${{ inputs.credit_only && '1' || '0' }}
           SITE_RELEASE: ${{ inputs.site_release || '' }}

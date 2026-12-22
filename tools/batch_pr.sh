@@ -33,6 +33,12 @@
 set -uo pipefail
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 source "$ROOT/tools/batch_lib.sh" || { echo "cannot load tools/batch_lib.sh" >&2; exit 1; }
+# The reads of a batch when GitHub refuses Git's (22 Dec). Not there (a partial copy): Git alone.
+if ! { [[ -r $ROOT/tools/lane_rest.sh ]] && source "$ROOT/tools/lane_rest.sh"; }; then
+  lane_rest_on() { return 1; }
+  lane_take() { git -C "$WS" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" "+refs/pull/$1/head:refs/batch/head" && LANE_START=$(git -C "$WS" rev-parse refs/batch/main) && LANE_MAIN=$LANE_START; }
+  lane_checkout() { git -C "$WS" checkout -q -f --detach "$1"; }
+fi
 # The final reservation of every path a push lands (Julian's P1, 19 Dec 13:36Z: the filing order's accepted-hold check
 # below is read once, hours before the push; a receipt credited at acceptance after it must stop the push): taken right
 # before every push, while .github/path-reserve is on on the main pushed onto (tools/path_reserve.sh). Not reserved:
@@ -669,15 +675,19 @@ if (( ! CREDIT_ONLY )) && [[ -s $ROOT/tools/hf_scope.txt ]]; then
 fi
 
 # --- the files -------------------------------------------------------------------------------------------------------
-"${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/main" "+refs/pull/$PR/head:refs/batch/head" ||
+# (a credit-only run finds the landed commit in main's own history: with Git alone)
+LANES_REST=$( (( CREDIT_ONLY )) && echo 0 || echo "${LANES_REST:-1}") lane_take "$PR" "$HEAD_SHA" ||
   die "cannot fetch main and the pull request's head"
 [[ $("${G[@]}" rev-parse refs/batch/head) == "$HEAD_SHA" ]] || die "the pull request's head moved while it was read" 3
-START=$("${G[@]}" rev-parse refs/batch/main)
+START=$LANE_START START_MAIN=$LANE_MAIN   # (START_MAIN: the same main's commit on GitHub, tools/lane_rest.sh lane_take)
 MB=$("${G[@]}" merge-base "$START" "$HEAD_SHA") || die "the pull request shares no history with main"
+# (a list that cannot be read is not a pull request that changes nothing; a credit-only run has the commit on main)
+"${G[@]}" diff --name-status --no-renames -z "$MB" "$HEAD_SHA" > "$BC/files.z" || (( CREDIT_ONLY )) ||
+  die "cannot read which files #$PR changes: tried again later"
 declare -a PATHS=() STATUS=() KIND=() VERDICT=() REASON=() BLOB=()
 while IFS= read -r -d '' st && IFS= read -r -d '' path; do
   PATHS+=("$path"); STATUS+=("$st"); BLOB+=(""); KIND+=(""); VERDICT+=(""); REASON+=("")
-done < <("${G[@]}" diff --name-status --no-renames -z "$MB" "$HEAD_SHA")
+done < "$BC/files.z"
 N=${#PATHS[@]}
 (( N > 0 || CREDIT_ONLY )) || die "#$PR changes no file" 3   # a credit-only run reads the batch commit on main instead
 if (( N > BATCH_MAX )); then
@@ -694,6 +704,12 @@ else
       REASON[$i]="not a submission: only new files under proofs/, reductions/ or statements/ (letters, digits, _ . - only), or a shorter version of a proof on main"
     fi
   done
+  # (their contents, in one read: this clone has none, and one by one each is a read that GitHub can refuse. Not here:
+  # nothing is known of them, so nothing is checked, rejected or reported)
+  if (( ! CREDIT_ONLY )) && lane_rest_on; then
+    for (( i = 0; i < N; i++ )); do [[ -z ${KIND[$i]} || -z ${BLOB[$i]} ]] || printf '%s\t%s\t%s\n' "${BLOB[$i]}" "$HEAD_SHA" "${PATHS[$i]}"; done |
+      lane_blobs || die "cannot read the pull request's files: tried again later"
+  fi
 fi
 
 # --- filing order (as the merger: the oldest open pull request for a problem goes first) ------------------------------
@@ -821,8 +837,9 @@ with_files() {
   for i in "$@"; do
     GIT_INDEX_FILE=$idx "${G[@]}" update-index --add --cacheinfo "100644,${BLOB[$i]},${PATHS[$i]}" || { rm -f "$idx"; return 1; }
   done
-  # (LAND_TREE=1, the commit pushed: main's own files are on GitHub, none fetched for it: tools/site_batch.sh with_files)
-  if [[ ${LAND_TREE:-0} == 1 ]]; then
+  # (--missing-ok: without it write-tree first fetches every file of main that this clone lacks, all of proofs/ at a job's
+  # first check: a read of tens of thousands of files, 20 min when GitHub refuses it, 22 Dec. main's own files are on GitHub)
+  if [[ ${LAND_TREE:-0} == 1 ]] || lane_rest_on; then
     mok=(--missing-ok); for i in "$@"; do "${G[@]}" cat-file -e "${BLOB[$i]}" || { rm -f "$idx"; return 1; }; done
   fi
   tree=$(GIT_INDEX_FILE=$idx "${G[@]}" write-tree "${mok[@]}") || { rm -f "$idx"; return 1; }
@@ -879,7 +896,8 @@ if (( ! TOO_MANY && ! CREDIT_ONLY && ! SAVED )); then
     for (( i = 0; i < N; i++ )); do [[ ${KIND[$i]} == "$kind" && -z ${VERDICT[$i]} ]] && todo+=("$i"); done
     (( ${#todo[@]} )) || continue
     # The checker reads main from $WS (its HEAD and its tools, data, reductions, statements): main plus this batch so far.
-    "${G[@]}" checkout -q -f --detach "$TIP" || die "cannot check out $TIP in $WS"
+    want=(); for i in "${todo[@]}"; do want+=("${PATHS[$i]}"); done
+    lane_checkout "$TIP" "$START" "${want[@]}" || die "cannot check out $TIP in $WS"
     log "$kind: ${#todo[@]} files on $TIP"
     running=0
     for i in "${todo[@]}"; do
@@ -1124,7 +1142,7 @@ lane_land() {  # sets MERGED, or HEAD_MOVED / NOTHING_LEFT (the caller sets PUSH
     c=$(batch_commit "$live") || die "cannot commit the batch"
     # (checked_base: START, the main the files were checked on (the original checked environment), not the main the
     # landing was planned on now: the publisher compares prerequisites and the lint's inputs against what the check read)
-    lane_request "$START" "$c" || die "cannot write the publisher's request"
+    lane_request "${START_MAIN:-$START}" "$c" || die "cannot write the publisher's request"
     log "#$PR: ${#LANDED[@]} files offered to the publisher (lane batch, planned on ${live:0:12})"
     res=$(lane_offer_wait batch "$PR" "$HEAD_SHA" "$at" "$BC/lane.request.json" "${BATCH_LANE_WAIT:-1200}")
     case $res in
@@ -1143,7 +1161,7 @@ lane_land() {  # sets MERGED, or HEAD_MOVED / NOTHING_LEFT (the caller sets PUSH
   done
 }
 if (( DEFER && accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
-  declare -p PATHS STATUS KIND VERDICT REASON BLOB N TOO_MANY START HEAD_SHA AUTHOR TITLE MB > "$BC/state.sh" || die "cannot save the checks"
+  declare -p PATHS STATUS KIND VERDICT REASON BLOB N TOO_MANY START START_MAIN HEAD_SHA AUTHOR TITLE MB > "$BC/state.sh" || die "cannot save the checks"
   log "#$PR checked: it lands with the loop's next group"
   exit 10
 fi
