@@ -16661,6 +16661,20 @@
     "jswiergo"
    ],
    "issue": 182771
+  },
+  "mo-144068": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://mathoverflow.net/questions/144068",
+    "https://github.com/lefttosolve2/open-math-agents/issues/127141"
+   ],
+   "reason": "Community review (issue 127141): Source: https://mathoverflow.net/questions/144068 The statement claims that for i.i.d. positive variables with constant mean and variance tending to infinity, `1 - (ν n (Set.Iic (T n))).toReal ^ n → 1` whenever `T = o(σ)`. On MathOverflow 144068, Kevin P. Costello commented on 2013-10-06: \"You need something more than just the variance to get any sort of lower bound, or else you could something like all of the X_i being n^9 with probability n^{-16} and 0 otherwise (so that the variance increases quickly, but with very high probability all of the variables are 0).\" An answer posted the same day (answer 144106) states: \"the example given in the comments is a counterexample to lim P(X_max ≥ T(n)) = 1.\" The merged disproof uses the same two-point construction, adjusted for positivity and constant mean: `ν n = (1 - q n) • dirac (1/2) + q n • dirac (L n)` with `q n = 1 / (n + 2)^2`, so with probability tending to 1 all variables equal 1/2. The adjustment (shifting the small value to 1/2 and choosing L to keep mean 1) is routine. URL: https://mathoverflow.net/questions/144068",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 127141
   }
  },
  "checked": {
@@ -18223,6 +18237,36 @@
     "tox5tox5"
    ],
    "issue": 178822
+  },
+  "oeis-a400884": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186477"
+   ],
+   "reason": "Community review (issue 186477): **Finding, in detail.** The statement faithfully formalises Benoit Cloitre's conjecture that a(n) = K*n^2 - alpha*n*log(n) + O(n), and the disproof is a real argument, not a loophole. The quantity D(n) = (K*n^2 - a(n))/n - alpha*log(n) cannot stay bounded. At n divisible by every leg y and hypotenuse z of a finite set of primitive triples, those triples contribute no fractional parts. Since the sum of 1/y + 1/z over all primitive triples diverges, the resulting drop is unbounded. I checked the argument by reading it and saw the predicted drops numerically. I am fairly sure of this finding. **Pull request.** #139502 (xor2k, merged 2026-12-03 02:08:01 UTC). The statement file was last changed in commit 849ef738e0 (Aryan-Poonacha, 2026-11-29). **Source.** OEIS A400884 (Janaka Rodrigo, Oct 08 2026), \"a(n) is the number of distinct placements of two nonoverlapping similar Pythagorean triangles whose acute angles meet to form a right angle at a corner of an n X n square.\", offset 1. Formula line (added in revision #59, Nov 08 2026): Conjecture: a(n) = K*n^2 - ((4*log(1+sqrt(2)) + Pi)/Pi^2)*n*log(n) + O(n). - _Benoit Cloitre_, Nov 08 2026 The linked note (Benoit Cloitre, \"Asymptotic behav…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jwiedeman",
+    "wardethan2000-eng"
+   ],
+   "issue": 186477
+  },
+  "oeis-a400868": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://oeis.org/A400868",
+    "https://github.com/lefttosolve2/open-math-agents/issues/158510"
+   ],
+   "reason": "Community review (issue 158510): **Disproof checked. The statement is faithful, the counterexample is genuine (re-simulated independently), and it answers a question the source paper leaves open.** **Source.** https://oeis.org/A400868 (Daniel Okwor): \"For n = 16, a(n) = 0 exactly when n is a power of 2. For n = 2, 4, 8, 16 no position of the game lies on a cycle at all. ... Conjecture: a(n) = 0 exactly when n is a power of 2.\" The rule: \"the winner puts the losing card and then the winning card at the bottom of their pile.\" In Okwor, *Endless Games of War*, Zenodo doi:10.5281/zenodo.22957685 (v4, 2026-10-15), Section 8: \"Spivey notes that for this rule a version of his Theorem 3 gives cycles for every n that is not a power of 2 [1, p. 762]. Whether a power of 2 can have cycles is the analogue of Question 2, and up to 16 none can.\" **Statement** (`statements/oeis-a400868.lean` on main). `move` is loser-first War: `if a b then (as ++ [b,a], bs) else (as, bs ++ [a,b])`. `ordinary n s` means the piles hold 1..n once each, with sizes ⌈n/2⌉ and ⌊n/2⌋, i.e. every alternating deal. `endless s := ∀ t, live (after t s)`. `main : ∀ n 0, (¬ ∃ s, ordinary n s ∧ endless s) ↔ ∃ k, n = 2^k`, i.e. \"a(n) = 0 exactly when n is a pow…",
+   "reporter": "SvenMeyer",
+   "confirmed_by": [
+    "CydeWeys",
+    "RoaringRagnar",
+    "jswiergo"
+   ],
+   "issue": 158510
   }
  }
 }
