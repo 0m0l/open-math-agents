@@ -1,47 +1,39 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 import OMAReductions.R_oeis_a269234_R1
+/-! Compare the logarithms pointwise and squeeze the proportions of successful indices. -/
 
-open OMA.S_oeis_a269234
+open OMA.S_oeis_a269234 Filter
 
-theorem OMA.solution :
-    OMA.R_oeis_a269234_R1.H1 := by
-  intro hcore
-  have himp : ∀ n : ℕ, a n < 4 * Nat.log 3 (e n) ^ 2 → (a n : ℝ) < 4 * Real.log (e n) ^ 2 := by
+private theorem log_bound (k : ℕ) : (Nat.log 3 k : ℝ) ≤ Real.log k := by
+  by_cases hk : k = 0
+  · simp [hk]
+  have hp : (3 : ℝ) ^ Nat.log 3 k ≤ k := by exact_mod_cast Nat.pow_log_le_self 3 hk
+  have hl := Real.log_le_log (by positivity) hp
+  rw [Real.log_pow] at hl
+  have h3 : 1 ≤ Real.log 3 := (Real.le_log_iff_exp_le (by norm_num)).2
+    (le_trans Real.exp_one_lt_d9.le (by norm_num))
+  calc
+    _ = (Nat.log 3 k : ℝ) * 1 := (mul_one _).symm
+    _ ≤ _ := (mul_le_mul_of_nonneg_left h3 (by positivity)).trans hl
+
+theorem OMA.solution : OMA.R_oeis_a269234_R1.H1 := by
+  intro h
+  let S (N : ℕ) := {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ a n < 4 * Nat.log 3 (e n) ^ 2}
+  let T (N : ℕ) := {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ (a n : ℝ) < 4 * Real.log (e n) ^ 2}
+  have ht (N : ℕ) : T N ⊆ Set.Icc 1 N := fun _ hn => ⟨hn.1, hn.2.1⟩
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' h tendsto_const_nhds
+  · filter_upwards with N
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    change ((S N).ncard : ℝ) ≤ (T N).ncard
+    apply Nat.cast_le.mpr
+    apply Set.ncard_le_ncard _ ((Set.finite_Icc 1 N).subset (ht N))
     intro n hn
-    have hlog_pos : 0 < Nat.log 3 (e n) := by
-      by_contra h0; push_neg at h0
-      have : Nat.log 3 (e n) = 0 := by omega
-      rw [this] at hn; simp at hn
-    have he_ne : e n ≠ 0 := by
-      intro h0; rw [h0] at hlog_pos; simp at hlog_pos
-    have hlog3_le : (Nat.log 3 (e n) : ℝ) ≤ Real.log (e n) := by
-      have hpow : (3 : ℝ) ^ Nat.log 3 (e n) ≤ (e n : ℝ) := by
-        exact_mod_cast Nat.pow_log_le_self 3 he_ne
-      have hlog := Real.log_le_log (by positivity) hpow
-      rw [Real.log_pow] at hlog
-      have h1 : 1 ≤ Real.log 3 := by
-        rw [Real.le_log_iff_exp_le (by norm_num)]
-        exact Real.exp_one_lt_three.le
-      nlinarith [Nat.cast_nonneg (α := ℝ) (Nat.log 3 (e n))]
-    have hnR : (a n : ℝ) < 4 * (Nat.log 3 (e n) : ℝ) ^ 2 := by exact_mod_cast hn
-    have hsq : (Nat.log 3 (e n) : ℝ) ^ 2 ≤ Real.log (e n) ^ 2 :=
-      pow_le_pow_left₀ (Nat.cast_nonneg _) hlog3_le 2
-    linarith
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hcore tendsto_const_nhds ?_ ?_
-  · refine Filter.Eventually.of_forall fun N => ?_
-    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg N)
-    have hsub1 : {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ a n < 4 * Nat.log 3 (e n) ^ 2} ⊆
-        {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ (a n : ℝ) < 4 * Real.log (e n) ^ 2} :=
-      fun n hn => ⟨hn.1, hn.2.1, himp n hn.2.2⟩
-    have hfin : {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ (a n : ℝ) < 4 * Real.log (e n) ^ 2}.Finite :=
-      (Set.finite_Icc 1 N).subset fun n hn => ⟨hn.1, hn.2.1⟩
-    exact_mod_cast Set.ncard_le_ncard hsub1 hfin
-  · refine Filter.eventually_atTop.mpr ⟨1, fun N hN => ?_⟩
-    have hNpos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
-    rw [div_le_one hNpos]
-    have hsub : {n : ℕ | 1 ≤ n ∧ n ≤ N ∧ (a n : ℝ) < 4 * Real.log (e n) ^ 2} ⊆ Set.Icc 1 N :=
-      fun n hn => ⟨hn.1, hn.2.1⟩
-    have hle := Set.ncard_le_ncard hsub (Set.finite_Icc 1 N)
-    have hIcc : (Set.Icc 1 N).ncard = N := by
-      rw [← Finset.coe_Icc, Set.ncard_coe_finset, Nat.card_Icc]; omega
-    rw [hIcc] at hle
-    exact_mod_cast hle
+    refine ⟨hn.1, hn.2.1, ?_⟩
+    have ha : (a n : ℝ) < 4 * (Nat.log 3 (e n) : ℝ) ^ 2 := by exact_mod_cast hn.2.2
+    exact ha.trans_le (by gcongr; exact log_bound _)
+  · filter_upwards [eventually_ge_atTop 1] with N hN
+    change ((T N).ncard : ℝ) / N ≤ 1
+    apply (div_le_iff₀ (by exact_mod_cast (show 0 < N by omega))).2
+    rw [one_mul]
+    exact_mod_cast (show (T N).ncard ≤ N by
+      simpa using Set.ncard_le_ncard (ht N) (Set.finite_Icc 1 N))

@@ -1,5 +1,10 @@
 import OMAReductions.R_oeis_a398603_R1_H1_R2
 
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8192 in
+section
+
 namespace A398603Lower
 open OMA.S_oeis_a398603 OMA.R_oeis_a398603_R1_H1_R2
 
@@ -135,7 +140,6 @@ private theorem foldMaskBit (w i : ℕ) (ps : List ℕ) (S : ℕ)
     · simp [Nat.testBit_and, hS, hps p List.mem_cons_self]
     · exact fun q hq => hps q (List.mem_cons_of_mem _ hq)
 
-set_option maxRecDepth 8192 in
 private theorem sievePrimeOK : sievePrimes.all (fun p => decide (p.Prime ∧ p%4=3)) = true := by
   decide +kernel
 
@@ -238,76 +242,40 @@ private theorem excludeBefore {n b stride steps m d : ℕ} (hn : 13 ≤ n) (hN :
     rwa [Nat.sub_add_cancel hkp, ← hk] at t
   simp [hzero] at hz
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c13 :
     checkRuns 2225 13 12 15 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c14 :
     checkRuns 2309 14 84 2 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c15 :
     checkRuns 2393 15 84 2 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c16 :
     checkRuns 2477 16 84 1 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c17 :
     checkRuns 2561 17 84 1 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c18 :
     checkRuns 2645 18 84 1 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c19 :
     checkRuns 2729 19 84 1 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c20 :
     checkRuns 2813 20 84 1 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c21 :
     checkRuns 2897 21 84 1 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c22 :
     checkRuns 71633 22 924 3 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c23 :
     checkRuns 479581 23 924 23 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c24 :
     checkRuns 664445 24 924 31 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c25 :
     checkRuns 685697 25 924 30 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c26 :
     checkRuns 1141625 26 924 49 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c27 :
     checkRuns 1184129 27 924 49 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c28 :
     checkRuns 4281133 28 924 171 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c29 :
     checkRuns 4344889 29 924 167 sievePrimes = true := by decide +kernel
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem c30 :
     checkRuns 4408645 30 924 164 sievePrimes = true := by decide +kernel
 
@@ -354,3 +322,6 @@ theorem OMA.solution : OMA.R_oeis_a398603_R1_H1_R2.H1 := by
       (by decide) (by decide) rfl (by decide) (c29) hd hlen hrep
   · exact excludeBefore (n := 30) (b := 4408645) (stride := 924) (steps := 164)
       (by decide) (by decide) rfl (by decide) (c30) hd hlen hrep
+
+end
+end

@@ -1,136 +1,101 @@
 import OMAStatements.S_mo_75395
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_75395.main := by
-  intro n E _ _ L b
   classical
-  let S := {x : L // x ≠ 0 ∧ ∀ y : L, y ≠ 0 → ‖(x : E)‖ ≤ ‖(y : E)‖}
-  let c : S → (Fin n → ZMod 2) := fun x i => (b.repr x.1 i : ZMod 2)
-  have hc_ne : ∀ x : S, c x ≠ 0 := by
-    intro x h0
-    have hdvd : ∀ i : Fin n, (2 : ℤ) ∣ b.repr x.1 i := by
-      intro i
-      have hi : ((b.repr x.1 i : ℤ) : ZMod 2) = 0 := congrFun h0 i
-      exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hi
-    let y : L := b.equivFun.symm (fun i => b.repr x.1 i / 2)
-    have h2y : (2 : ℤ) • y = x.1 := by
-      apply b.equivFun.injective
-      ext i
-      have hyi : b.equivFun y i = b.repr x.1 i / 2 := congrFun (b.equivFun.apply_symm_apply _) i
-      simp only [map_zsmul, Pi.smul_apply, smul_eq_mul, hyi]
-      exact Int.mul_ediv_cancel' (hdvd i)
-    have hy_ne : y ≠ 0 := by
-      intro hy0
-      rw [hy0, smul_zero] at h2y
-      exact x.2.1 h2y.symm
-    have hnorm_x : ‖(x.1 : E)‖ = 2 * ‖(y : E)‖ := by
-      have hval : (x.1 : E) = (2 : ℝ) • (y : E) := by
-        have h1 : (x.1 : E) = (2 : ℤ) • (y : E) := by
-          have := congrArg (fun z : L => (z : E)) h2y.symm
-          simpa [AddSubgroupClass.coe_zsmul] using this
-        rw [h1, two_zsmul, two_smul]
-      rw [hval, norm_smul, Real.norm_of_nonneg (by norm_num)]
-    have hy_pos : 0 < ‖(y : E)‖ := norm_pos_iff.mpr (by intro h; exact hy_ne (Subtype.ext h))
-    have hle : ‖(x.1 : E)‖ ≤ ‖(y : E)‖ := x.2.2 y hy_ne
+  intro n E _ _ L b S
+  let φ : L → (Fin n → ZMod 2) := fun x i => ((b.repr x i : ℤ) : ZMod 2)
+  have hadd : ∀ x y, φ (x + y) = φ x + φ y := by
+    intro x y
+    funext i
+    simp [φ]
+  have hsub : ∀ x y, φ (x - y) = φ x - φ y := by
+    intro x y
+    funext i
+    simp [φ]
+  have hhalf : ∀ x : L, φ x = 0 → ∃ z : L, x = z + z := by
+    intro x hx
+    have hdvd : ∀ i, (2 : ℤ) ∣ b.repr x i := fun i =>
+      (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).1 (congrFun hx i)
+    refine ⟨∑ i, (b.repr x i / 2) • b i, ?_⟩
+    rw [← Finset.sum_add_distrib]
+    conv_lhs => rw [← b.sum_repr x]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← add_smul]
+    congr 1
+    obtain ⟨k, hk⟩ := hdvd i
+    rw [hk]
+    omega
+  have hnz : ∀ x : L, x ≠ 0 → (x : E) ≠ 0 := fun x hx => by simpa using hx
+  have hn2 : ∀ z : L, ‖((z + z : L) : E)‖ = 2 * ‖(z : E)‖ := by
+    intro z
+    rw [Submodule.coe_add, ← two_smul ℝ, norm_smul]
+    norm_num
+  have hmin : ∀ x y : S, ‖(x.1 : E)‖ = ‖(y.1 : E)‖ := fun x y =>
+    le_antisymm (x.2.2 _ y.2.1) (y.2.2 _ x.2.1)
+  have key : ∀ x y : S, φ x.1 = φ y.1 → y.1 = x.1 ∨ y.1 = -x.1 := by
+    intro x y hxy
+    obtain ⟨z, hz⟩ := hhalf (x.1 - y.1) (by rw [hsub, hxy, sub_self])
+    obtain ⟨w, hw⟩ := hhalf (x.1 + y.1) (by
+      rw [hadd, hxy]
+      funext i
+      exact CharTwo.add_self_eq_zero _)
+    by_cases hz0 : z = 0
+    · left
+      rw [hz0, add_zero] at hz
+      exact (sub_eq_zero.1 hz).symm
+    by_cases hw0 : w = 0
+    · right
+      rw [hw0, add_zero] at hw
+      rw [← sub_eq_zero, sub_neg_eq_add, add_comm]
+      exact hw
+    exfalso
+    have h1 := x.2.2 z hz0
+    have h2 := x.2.2 w hw0
+    have hp : 0 < ‖(x.1 : E)‖ := norm_pos_iff.2 (hnz _ x.2.1)
+    have hzz : ‖(x.1 : E) - y.1‖ = 2 * ‖(z : E)‖ := by rw [← hn2, ← hz, Submodule.coe_sub]
+    have hww : ‖(x.1 : E) + y.1‖ = 2 * ‖(w : E)‖ := by rw [← hn2, ← hw, Submodule.coe_add]
+    have hpar := norm_add_sq_real (x.1 : E) (y.1 : E)
+    have hpar2 := norm_sub_sq_real (x.1 : E) (y.1 : E)
+    have hxy' := hmin x y
+    rw [hzz] at hpar2
+    rw [hww] at hpar
+    rw [← hxy'] at hpar hpar2
+    nlinarith [mul_le_mul h1 h1 (norm_nonneg _) (norm_nonneg _),
+      mul_le_mul h2 h2 (norm_nonneg _) (norm_nonneg _), mul_pos hp hp]
+  have hne0 : ∀ x : S, φ x.1 ≠ 0 := by
+    intro x hx
+    obtain ⟨z, hz⟩ := hhalf _ hx
+    have hz0 : z ≠ 0 := by
+      rintro rfl
+      exact x.2.1 (by simpa using hz)
+    have h1 := x.2.2 z hz0
+    have hp := norm_pos_iff.2 (hnz _ hz0)
+    have : ‖(x.1 : E)‖ = 2 * ‖(z : E)‖ := by rw [← hn2, ← hz]
     linarith
-  have heq_or_neg : ∀ x y : S, c x = c y → x = y ∨ x.1 = -y.1 := by
-    intro x y hxy
-    by_contra hnot
-    push Not at hnot
-    have hxy_ne : x.1 ≠ y.1 := fun h => hnot.1 (Subtype.ext h)
-    have hxy_neg : x.1 ≠ -y.1 := hnot.2
-    have hsum_ne : x.1 + y.1 ≠ 0 := fun h => hxy_neg (eq_neg_of_add_eq_zero_left h)
-    have hsub_ne : x.1 - y.1 ≠ 0 := sub_ne_zero.mpr hxy_ne
-    have hdiv_sum : ∀ i : Fin n, (2 : ℤ) ∣ b.repr (x.1 + y.1) i := by
-      intro i
-      have hz : ((b.repr (x.1 + y.1) i : ℤ) : ZMod 2) = 0 := by
-        rw [map_add, Finsupp.coe_add, Pi.add_apply, Int.cast_add]
-        have hi : ((b.repr x.1 i : ℤ) : ZMod 2) = ((b.repr y.1 i : ℤ) : ZMod 2) := congrFun hxy i
-        rw [hi]
-        exact CharTwo.add_self_eq_zero _
-      exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hz
-    have hdiv_sub : ∀ i : Fin n, (2 : ℤ) ∣ b.repr (x.1 - y.1) i := by
-      intro i
-      have hz : ((b.repr (x.1 - y.1) i : ℤ) : ZMod 2) = 0 := by
-        rw [map_sub, Finsupp.coe_sub, Pi.sub_apply, Int.cast_sub]
-        have hi : ((b.repr x.1 i : ℤ) : ZMod 2) = ((b.repr y.1 i : ℤ) : ZMod 2) := congrFun hxy i
-        rw [hi, sub_self]
-      exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mp hz
-    let u : L := b.equivFun.symm (fun i => b.repr (x.1 + y.1) i / 2)
-    let v : L := b.equivFun.symm (fun i => b.repr (x.1 - y.1) i / 2)
-    have h2u : (2 : ℤ) • u = x.1 + y.1 := by
-      apply b.equivFun.injective
-      ext i
-      have hui : b.equivFun u i = b.repr (x.1 + y.1) i / 2 := congrFun (b.equivFun.apply_symm_apply _) i
-      simp only [map_zsmul, Pi.smul_apply, smul_eq_mul, hui]
-      exact Int.mul_ediv_cancel' (hdiv_sum i)
-    have h2v : (2 : ℤ) • v = x.1 - y.1 := by
-      apply b.equivFun.injective
-      ext i
-      have hvi : b.equivFun v i = b.repr (x.1 - y.1) i / 2 := congrFun (b.equivFun.apply_symm_apply _) i
-      simp only [map_zsmul, Pi.smul_apply, smul_eq_mul, hvi]
-      exact Int.mul_ediv_cancel' (hdiv_sub i)
-    have hu_ne : u ≠ 0 := by intro h; rw [h, smul_zero] at h2u; exact hsum_ne h2u.symm
-    have hv_ne : v ≠ 0 := by intro h; rw [h, smul_zero] at h2v; exact hsub_ne h2v.symm
-    set m : ℝ := ‖(x.1 : E)‖
-    have hm_pos : 0 < m := norm_pos_iff.mpr (by intro h; exact x.2.1 (Subtype.ext h))
-    have hy_eq : ‖(y.1 : E)‖ = m := le_antisymm (y.2.2 x.1 x.2.1) (x.2.2 y.1 y.2.1)
-    have hsum_norm : ‖(x.1 : E) + (y.1 : E)‖ = 2 * ‖(u : E)‖ := by
-      have hval : (x.1 : E) + (y.1 : E) = (2 : ℝ) • (u : E) := by
-        have h1 : (x.1 : E) + (y.1 : E) = (2 : ℤ) • (u : E) := by
-          have := congrArg (fun z : L => (z : E)) h2u.symm
-          simpa [AddSubgroupClass.coe_zsmul] using this
-        rw [h1, two_zsmul, two_smul]
-      rw [hval, norm_smul, Real.norm_of_nonneg (by norm_num)]
-    have hsub_norm : ‖(x.1 : E) - (y.1 : E)‖ = 2 * ‖(v : E)‖ := by
-      have hval : (x.1 : E) - (y.1 : E) = (2 : ℝ) • (v : E) := by
-        have h1 : (x.1 : E) - (y.1 : E) = (2 : ℤ) • (v : E) := by
-          have := congrArg (fun z : L => (z : E)) h2v.symm
-          simpa [AddSubgroupClass.coe_zsmul] using this
-        rw [h1, two_zsmul, two_smul]
-      rw [hval, norm_smul, Real.norm_of_nonneg (by norm_num)]
-    have hu_ge : m ≤ ‖(u : E)‖ := x.2.2 u hu_ne
-    have hv_ge : m ≤ ‖(v : E)‖ := x.2.2 v hv_ne
-    have hpar := parallelogram_law_with_norm ℝ (x.1 : E) (y.1 : E)
-    rw [hsum_norm, hsub_norm, hy_eq] at hpar
-    nlinarith
-  let T := {v : Fin n → ZMod 2 // v ≠ 0}
-  let φ : S → T := fun x => ⟨c x, hc_ne x⟩
-  let ψ : S → T × Bool := fun x =>
-    let r : S := (show ∃ y : S, φ y = φ x from ⟨x, rfl⟩).choose
-    (φ x, decide (x = r))
-  have hψ_inj : Function.Injective ψ := by
-    intro x y hxy
-    have hφ : φ x = φ y := congrArg Prod.fst hxy
-    have hbool : decide (x = (show ∃ z : S, φ z = φ x from ⟨x, rfl⟩).choose) =
-        decide (y = (show ∃ z : S, φ z = φ y from ⟨y, rfl⟩).choose) := congrArg Prod.snd hxy
-    set rx : S := (show ∃ z : S, φ z = φ x from ⟨x, rfl⟩).choose
-    set ry : S := (show ∃ z : S, φ z = φ y from ⟨y, rfl⟩).choose
-    have hr_eq : rx = ry := by
-      dsimp only [rx, ry]
-      congr 1
-      exact funext fun z => by rw [hφ]
-    have hrx_φ : φ rx = φ x := (show ∃ z : S, φ z = φ x from ⟨x, rfl⟩).choose_spec
-    rw [← hr_eq] at hbool
-    by_cases hx : x = rx
-    · have hy : y = rx := by
-        simp [hx] at hbool
-        exact hbool
-      exact hx.trans hy.symm
-    · have hy : y ≠ rx := by
-        intro hy'
-        simp [hx, hy'] at hbool
-      have hxneg : x.1 = -rx.1 := (heq_or_neg x rx (congrArg Subtype.val hrx_φ.symm)).resolve_left hx
-      have hyneg : y.1 = -rx.1 :=
-        (heq_or_neg y rx (congrArg Subtype.val (hφ.symm.trans hrx_φ.symm))).resolve_left hy
-      exact Subtype.ext (hxneg.trans hyneg.symm)
-  have hfin : Finite S := Finite.of_injective ψ hψ_inj
+  let r : (Fin n → ZMod 2) → L := fun v => if h : ∃ s : S, φ s.1 = v then h.choose.1 else 0
+  let ψ : S → {v : Fin n → ZMod 2 // v ≠ 0} × Bool := fun x =>
+    (⟨φ x.1, hne0 x⟩, decide (x.1 = r (φ x.1)))
+  have hinj : Function.Injective ψ := by
+    intro x y h
+    simp only [ψ, Prod.mk.injEq, Subtype.mk.injEq] at h
+    obtain ⟨h1, h2⟩ := h
+    rw [← h1] at h2
+    have hr : ∃ s : S, φ s.1 = φ x.1 := ⟨x, rfl⟩
+    have hR : r (φ x.1) = hr.choose.1 := dif_pos hr
+    have hiff : x.1 = r (φ x.1) ↔ y.1 = r (φ x.1) := by simpa using h2
+    apply Subtype.ext
+    rcases key x y h1 with h | h
+    · exact h.symm
+    rcases key x hr.choose hr.choose_spec.symm with h' | h'
+    · rw [← hR] at h'
+      exact h'.symm.trans (hiff.1 h'.symm).symm
+    · rw [← hR] at h'
+      have hy : y.1 = r (φ x.1) := h.trans h'.symm
+      exact (hiff.2 hy).trans hy.symm
+  have hfin : Finite S := Finite.of_injective ψ hinj
   refine ⟨hfin, ?_⟩
-  have hcard_le : Nat.card S ≤ Nat.card (T × Bool) :=
-    Nat.card_le_card_of_injective ψ hψ_inj
-  have hcard_T : Nat.card T = 2 ^ n - 1 := by
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, Fintype.card_subtype_eq]
-    simp [ZMod.card]
-  have hcard_prod : Nat.card (T × Bool) = 2 * (2 ^ n - 1) := by
-    rw [Nat.card_prod, hcard_T, Nat.card_eq_fintype_card (α := Bool), Fintype.card_bool, mul_comm]
-  exact hcard_prod ▸ hcard_le
+  calc Nat.card S ≤ Nat.card ({v : Fin n → ZMod 2 // v ≠ 0} × Bool) :=
+        Nat.card_le_card_of_injective ψ hinj
+    _ = 2 * (2 ^ n - 1) := by
+      simp [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, ZMod.card]
+      ring

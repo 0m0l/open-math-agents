@@ -8,11 +8,9 @@ import Mathlib
 
 theorem OMA.A014573.tot_mul_sub (a m : ℕ) (ha : a ≠ 0) (hm : m ≠ 0)
     (h : a.primeFactors ⊆ m.primeFactors) : Nat.totient (a * m) = a * Nat.totient m := by
-  have e : (a * m).primeFactors = m.primeFactors := by
-    rw [Nat.primeFactors_mul ha hm, Finset.union_eq_right.2 h]
   have h1 := Nat.totient_mul_prod_primeFactors (a * m)
+  rw [Nat.primeFactors_mul ha hm, Finset.union_eq_right.2 h] at h1
   have h2 := Nat.totient_mul_prod_primeFactors m
-  rw [e] at h1
   have hP : 0 < ∏ p ∈ m.primeFactors, p :=
     Finset.prod_pos (fun p hp => (Nat.prime_of_mem_primeFactors hp).pos)
   apply Nat.eq_of_mul_eq_mul_right hP
@@ -22,24 +20,21 @@ theorem OMA.A014573.tot_mul_sub (a m : ℕ) (ha : a ≠ 0) (hm : m ≠ 0)
 theorem OMA.A014573.table : ∀ p ∈ ([5, 13, 17, 19, 29, 37, 73, 97, 109, 113, 127, 163, 173, 193, 197, 257] : List ℕ),
     p.Prime ∧ (p - 1) ∣ 1806 ^ 10 ∧ 2 ≤ p := by
   intro p hp
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
+  fin_cases hp <;> norm_num
 
 theorem OMA.solution : OMA.R_oeis_a014573_R1_H1_R1.H1 := by
   intro x p hx hd _ hp hpx hp2
   obtain ⟨hpp, hdv, hp2le⟩ := OMA.A014573.table p hp
-  have hd' : 1806 ∣ x := (Dvd.intro_left _ (by norm_num : 1806 * 1806 = 1806 ^ 2)).trans hd
   obtain ⟨m, rfl⟩ := hpx
   have hm0 : m ≠ 0 := by rintro rfl; simp at hx
-  have hpm : ¬ p ∣ m := by
-    intro h; apply hp2; rw [pow_two]; exact Nat.mul_dvd_mul_left p h
   have ha0 : p - 1 ≠ 0 := by omega
   have hsub : (p - 1).primeFactors ⊆ m.primeFactors := by
     intro q hq
     have hqp := Nat.prime_of_mem_primeFactors hq
     have hqd := Nat.dvd_of_mem_primeFactors hq
-    have hq1806 : q ∣ 1806 := hqp.dvd_of_dvd_pow (hqd.trans hdv)
-    have hqx : q ∣ p * m := hq1806.trans hd'
+    have hqx : q ∣ p * m :=
+      (hqp.dvd_of_dvd_pow (hqd.trans hdv)).trans
+        ((Dvd.intro_left _ (by norm_num : 1806 * 1806 = 1806 ^ 2)).trans hd)
     rcases (Nat.Prime.dvd_mul hqp).1 hqx with h | h
     · exfalso
       have : q ∣ p - (p - 1) := Nat.dvd_sub h hqd
@@ -52,4 +47,7 @@ theorem OMA.solution : OMA.R_oeis_a014573_R1_H1_R1.H1 := by
     have := Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hm0) h
     omega
   · rw [OMA.A014573.tot_mul_sub _ _ ha0 hm0 hsub,
-      Nat.totient_mul ((Nat.Prime.coprime_iff_not_dvd hpp).2 hpm), Nat.totient_prime hpp]
+      Nat.totient_mul ((Nat.Prime.coprime_iff_not_dvd hpp).2
+        (by intro h; apply hp2; rw [pow_two]; exact Nat.mul_dvd_mul_left p h)),
+      Nat.totient_prime hpp]
+

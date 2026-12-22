@@ -1,333 +1,238 @@
 import OMAStatements.S_mo_17712
-import Mathlib
-
-/-!
-# Proof for mo-17712: Bounded homogeneous quartics and Z-eigenvalues
-
-Proves Qi's 2005 characterization: a totally symmetric homogeneous quartic
-form on `ℝ^N` is bounded below iff every real unit Z-eigenvalue is nonnegative.
-Since the quartic is homogeneous of degree 4, boundedness below is equivalent
-to global nonnegativity, which holds iff its minimum on the unit Euclidean
-sphere is nonnegative; the spherical minimizer satisfies the Z-eigenvalue
-equation by stationarity along coordinate perturbations.
--/
-
-namespace OMA.P_mo_17712
 
 open OMA.S_mo_17712
 
-private lemma sym12 {N : ℕ} {A : Coeff N} (hA : TotallySymmetric A) (i j k l : Fin N) :
-    A i j k l = A j i k l :=
-  (hA i j k l).1
+namespace OMA.P_mo_17712
 
-private lemma sym23 {N : ℕ} {A : Coeff N} (hA : TotallySymmetric A) (i j k l : Fin N) :
-    A i j k l = A i k j l :=
-  (hA i j k l).2.1
+variable {N : ℕ}
 
-private lemma sym34 {N : ℕ} {A : Coeff N} (hA : TotallySymmetric A) (i j k l : Fin N) :
-    A i j k l = A i j l k :=
-  (hA i j k l).2.2
+noncomputable def M (A : Coeff N) (a b c d : Fin N → ℝ) : ℝ :=
+  ∑ i, ∑ j, ∑ k, ∑ l, A i j k l * a i * b j * c k * d l
 
-private lemma quartic_smul {N : ℕ} (A : Coeff N) (c : ℝ) (x : Fin N → ℝ) :
-    quartic A (fun i => c * x i) = c ^ 4 * quartic A x := by
+theorem quartic_eq (A : Coeff N) (x : Fin N → ℝ) : quartic A x = M A x x x x := rfl
+
+theorem M_swap12 (A : Coeff N) (hA : TotallySymmetric A) (a b c d : Fin N → ℝ) :
+    M A a b c d = M A b a c d := by
+  unfold M
+  conv_rhs => rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  rw [(hA j i k l).1]; ring
+
+theorem M_swap23 (A : Coeff N) (hA : TotallySymmetric A) (a b c d : Fin N → ℝ) :
+    M A a b c d = M A a c b d := by
+  unfold M
+  conv_rhs => enter [2, i]; rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  rw [(hA i k j l).2.1]; ring
+
+theorem M_swap34 (A : Coeff N) (hA : TotallySymmetric A) (a b c d : Fin N → ℝ) :
+    M A a b c d = M A a b d c := by
+  unfold M
+  conv_rhs => enter [2, i, 2, j]; rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  rw [(hA i j l k).2.2]; ring
+
+theorem term_deriv (A a1 b1 a2 b2 a3 b3 a4 b4 : ℝ) :
+    HasDerivAt (fun t => A * (a1 + t * b1) * (a2 + t * b2) * (a3 + t * b3) * (a4 + t * b4))
+      (A * b1 * a2 * a3 * a4 + A * a1 * b2 * a3 * a4 + A * a1 * a2 * b3 * a4 +
+        A * a1 * a2 * a3 * b4) 0 := by
+  have h : ∀ a b : ℝ, HasDerivAt (fun t => a + t * b) b 0 := fun a b => by
+    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const b).const_add a
+  have := ((((h a1 b1).const_mul A).mul (h a2 b2)).mul (h a3 b3)).mul (h a4 b4)
+  exact this.congr_deriv (by simp only [Pi.mul_apply]; ring)
+
+theorem line_deriv (A : Coeff N) (x v : Fin N → ℝ) :
+    HasDerivAt (fun t : ℝ => M A (x + t • v) (x + t • v) (x + t • v) (x + t • v))
+      (M A v x x x + M A x v x x + M A x x v x + M A x x x v) 0 := by
+  have : M A v x x x + M A x v x x + M A x x v x + M A x x x v =
+      ∑ i, ∑ j, ∑ k, ∑ l, (A i j k l * v i * x j * x k * x l + A i j k l * x i * v j * x k * x l +
+        A i j k l * x i * x j * v k * x l + A i j k l * x i * x j * x k * v l) := by
+    simp only [M, ← Finset.sum_add_distrib]
+  rw [this]
+  unfold M
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  refine HasDerivAt.fun_sum fun i _ => HasDerivAt.fun_sum fun j _ =>
+    HasDerivAt.fun_sum fun k _ => HasDerivAt.fun_sum fun l _ => ?_
+  exact term_deriv _ _ _ _ _ _ _ _ _
+
+theorem quartic_smul (A : Coeff N) (c : ℝ) (x : Fin N → ℝ) :
+    quartic A (c • x) = c ^ 4 * quartic A x := by
+  unfold quartic
+  simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
+  ring
+
+theorem quartic_eq_dot (A : Coeff N) (x : Fin N → ℝ) :
+    quartic A x = ∑ i, x i * ∑ j, ∑ k, ∑ l, A i j k l * x j * x k * x l := by
   unfold quartic
   simp only [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  refine Finset.sum_congr rfl fun j _ => ?_
-  refine Finset.sum_congr rfl fun k _ => ?_
-  refine Finset.sum_congr rfl fun l _ => ?_
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ =>
+    Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => ?_
   ring
 
-private lemma bounded_iff_nonneg {N : ℕ} (A : Coeff N) :
-    (∃ b : ℝ, ∀ x : Fin N → ℝ, b ≤ quartic A x) ↔ ∀ x : Fin N → ℝ, 0 ≤ quartic A x := by
-  constructor
-  · rintro ⟨b, hb⟩ x
-    by_contra hx
-    push Not at hx
-    have hpos : 0 < -quartic A x := neg_pos.mpr hx
-    set c : ℝ := max 1 ((|b| + 1) / (-quartic A x))
-    have hc1 : 1 ≤ c := le_max_left _ _
-    have hc0 : 0 ≤ c := zero_le_one.trans hc1
-    have hc_le_pow : c ≤ c ^ 4 := by
-      calc
-        c = c * 1 := (mul_one c).symm
-        _ ≤ c * c ^ 3 := mul_le_mul_of_nonneg_left (one_le_pow₀ hc1) hc0
-        _ = c ^ 4 := by ring
-    have hbig : |b| + 1 ≤ (-quartic A x) * c ^ 4 := by
-      have hc2 : (|b| + 1) / (-quartic A x) ≤ c := le_max_right _ _
-      calc
-        |b| + 1 = (-quartic A x) * ((|b| + 1) / (-quartic A x)) := (mul_div_cancel₀ _ hpos.ne').symm
-        _ ≤ (-quartic A x) * c := mul_le_mul_of_nonneg_left hc2 hpos.le
-        _ ≤ (-quartic A x) * c ^ 4 := mul_le_mul_of_nonneg_left hc_le_pow hpos.le
-    have hle : b ≤ quartic A (fun i => c * x i) := hb (fun i => c * x i)
-    rw [quartic_smul] at hle
-    have hnegb : -b ≤ |b| := neg_le_abs b
+theorem M_single (A : Coeff N) (x : Fin N → ℝ) (i : Fin N) :
+    M A (Pi.single i 1) x x x = ∑ j, ∑ k, ∑ l, A i j k l * x j * x k * x l := by
+  unfold M
+  rw [Finset.sum_eq_single i]
+  · simp
+  · intro b _ hb
+    simp [Pi.single_apply, hb]
+  · simp
+
+theorem nonneg_of_bdd (A : Coeff N) (b : ℝ) (hb : ∀ x, b ≤ quartic A x) (x : Fin N → ℝ) :
+    0 ≤ quartic A x := by
+  by_contra hneg
+  push_neg at hneg
+  set q := quartic A x with hq
+  set t : ℝ := (|b| + 1) / (-q) + 1 with ht
+  have ht1 : 1 ≤ t := by
+    have : 0 ≤ (|b| + 1) / (-q) := div_nonneg (by positivity) (by linarith)
     linarith
-  · intro h
-    exact ⟨0, h⟩
-
-private lemma quartic_eq_sum_eigen {N : ℕ} (A : Coeff N) (x : Fin N → ℝ) :
-    quartic A x = ∑ i : Fin N, x i * (∑ j, ∑ k, ∑ l, A i j k l * x j * x k * x l) := by
-  unfold quartic
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k _ => ?_
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  ring
-
-private lemma continuous_quartic {N : ℕ} (A : Coeff N) : Continuous (quartic A) := by
-  unfold quartic
-  refine continuous_finsetSum _ fun i _ => ?_
-  refine continuous_finsetSum _ fun j _ => ?_
-  refine continuous_finsetSum _ fun k _ => ?_
-  refine continuous_finsetSum _ fun l _ => ?_
-  exact (((continuous_const.mul (continuous_apply i)).mul (continuous_apply j)).mul
-    (continuous_apply k)).mul (continuous_apply l)
-
-private lemma hasDerivAt_quartic_perturb {N : ℕ} (A : Coeff N) (hA : TotallySymmetric A)
-    (x₀ : Fin N → ℝ) (i : Fin N) :
-    HasDerivAt
-      (fun t : ℝ => quartic A (fun j => x₀ j + if j = i then t else 0))
-      (4 * ∑ j, ∑ k, ∑ l, A i j k l * x₀ j * x₀ k * x₀ l) 0 := by
-  let y : ℝ → Fin N → ℝ := fun t j => x₀ j + if j = i then t else 0
-  let d : Fin N → ℝ := fun j => if j = i then 1 else 0
-  have hy : ∀ j : Fin N, HasDerivAt (fun t : ℝ => y t j) (d j) 0 := by
-    intro j
-    by_cases hj : j = i
-    · subst hj
-      simp only [y, d, ↓reduceIte]
-      simpa using (hasDerivAt_id (0 : ℝ)).const_add (x₀ j)
-    · simp only [y, d, hj, ↓reduceIte]
-      simpa using hasDerivAt_const (0 : ℝ) (x₀ j + 0)
-  have hy0 : ∀ j, y 0 j = x₀ j := by
-    intro j
-    simp [y]
-  have hsum : HasDerivAt (fun t : ℝ => quartic A (y t))
-      (∑ a, ∑ b, ∑ c, ∑ e,
-        A a b c e *
-          (((d a * x₀ b + x₀ a * d b) * x₀ c + x₀ a * x₀ b * d c) * x₀ e +
-            x₀ a * x₀ b * x₀ c * d e)) 0 := by
-    unfold quartic
-    refine HasDerivAt.fun_sum fun a _ => ?_
-    refine HasDerivAt.fun_sum fun b _ => ?_
-    refine HasDerivAt.fun_sum fun c _ => ?_
-    refine HasDerivAt.fun_sum fun e _ => ?_
-    have hprod : HasDerivAt (fun t : ℝ => y t a * y t b * y t c * y t e)
-        (((d a * y 0 b + y 0 a * d b) * y 0 c + y 0 a * y 0 b * d c) * y 0 e +
-          y 0 a * y 0 b * y 0 c * d e) 0 :=
-      (((hy a).mul (hy b)).mul (hy c)).mul (hy e)
-    simp only [hy0] at hprod
-    have hcm := hprod.const_mul (A a b c e)
-    simpa only [mul_assoc] using hcm
-  convert hsum using 1
-  have hsplit : ∀ a b c e : Fin N,
-      A a b c e *
-          (((d a * x₀ b + x₀ a * d b) * x₀ c + x₀ a * x₀ b * d c) * x₀ e +
-            x₀ a * x₀ b * x₀ c * d e) =
-        A a b c e * d a * x₀ b * x₀ c * x₀ e +
-        A a b c e * x₀ a * d b * x₀ c * x₀ e +
-        A a b c e * x₀ a * x₀ b * d c * x₀ e +
-        A a b c e * x₀ a * x₀ b * x₀ c * d e := fun a b c e => by ring
-  simp only [hsplit, Finset.sum_add_distrib]
-  have hT1 : (∑ a, ∑ b, ∑ c, ∑ e, A a b c e * d a * x₀ b * x₀ c * x₀ e) =
-      ∑ j, ∑ k, ∑ l, A i j k l * x₀ j * x₀ k * x₀ l := by
-    rw [Finset.sum_eq_single i]
-    · simp only [d, ↓reduceIte, mul_one]
-    · intro a _ ha
-      simp [d, ha]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  have hT2 : (∑ a, ∑ b, ∑ c, ∑ e, A a b c e * x₀ a * d b * x₀ c * x₀ e) =
-      ∑ j, ∑ k, ∑ l, A i j k l * x₀ j * x₀ k * x₀ l := by
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_eq_single i]
-    · simp only [d, ↓reduceIte, mul_one]
-      refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun e _ => ?_
-      rw [sym12 hA a i c e]
-    · intro b _ hb
-      simp [d, hb]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  have hT3 : (∑ a, ∑ b, ∑ c, ∑ e, A a b c e * x₀ a * x₀ b * d c * x₀ e) =
-      ∑ j, ∑ k, ∑ l, A i j k l * x₀ j * x₀ k * x₀ l := by
-    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_eq_single i]
-    · simp only [d, ↓reduceIte, mul_one]
-      refine Finset.sum_congr rfl fun e _ => ?_
-      rw [sym23 hA a b i e, sym12 hA a i b e]
-    · intro c _ hc
-      simp [d, hc]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  have hT4 : (∑ a, ∑ b, ∑ c, ∑ e, A a b c e * x₀ a * x₀ b * x₀ c * d e) =
-      ∑ j, ∑ k, ∑ l, A i j k l * x₀ j * x₀ k * x₀ l := by
-    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ =>
-      Finset.sum_congr rfl fun c _ => ?_
-    rw [Finset.sum_eq_single i]
-    · simp only [d, ↓reduceIte, mul_one]
-      rw [sym34 hA a b c i, sym23 hA a b i c, sym12 hA a i b c]
-    · intro e _ he
-      simp [d, he]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  rw [hT1, hT2, hT3, hT4]
-  ring
-
-private lemma hasDerivAt_normSq_sq_perturb {N : ℕ} (x₀ : Fin N → ℝ)
-    (hx₀ : (∑ j : Fin N, x₀ j ^ 2) = 1) (i : Fin N) :
-    HasDerivAt
-      (fun t : ℝ => (∑ j : Fin N, (x₀ j + if j = i then t else 0) ^ 2) ^ 2)
-      (4 * x₀ i) 0 := by
-  let y : ℝ → Fin N → ℝ := fun t j => x₀ j + if j = i then t else 0
-  let d : Fin N → ℝ := fun j => if j = i then 1 else 0
-  have hy : ∀ j : Fin N, HasDerivAt (fun t : ℝ => y t j) (d j) 0 := by
-    intro j
-    by_cases hj : j = i
-    · subst hj
-      simp only [y, d, ↓reduceIte]
-      simpa using (hasDerivAt_id (0 : ℝ)).const_add (x₀ j)
-    · simp only [y, d, hj, ↓reduceIte]
-      simpa using hasDerivAt_const (0 : ℝ) (x₀ j + 0)
-  have hy0 : ∀ j, y 0 j = x₀ j := fun j => by simp [y]
-  have hsum : HasDerivAt (fun t : ℝ => ∑ j : Fin N, (y t j) ^ 2)
-      (∑ j : Fin N, (2 : ℕ) * (x₀ j) ^ (2 - 1) * d j) 0 := by
-    refine HasDerivAt.fun_sum fun j _ => ?_
-    simpa [hy0 j] using (hy j).fun_pow 2
-  have hsum_val : (∑ j : Fin N, (2 : ℕ) * (x₀ j) ^ (2 - 1) * d j) = 2 * x₀ i := by
-    rw [Finset.sum_eq_single i]
-    · simp [d]
-    · intro j _ hj
-      simp [d, hj]
-    · intro hi
-      exact absurd (Finset.mem_univ i) hi
-  rw [hsum_val] at hsum
-  have hsq := hsum.fun_pow 2
-  have hbase : (∑ j : Fin N, (y 0 j) ^ 2) = 1 := by simpa [hy0] using hx₀
-  rw [hbase] at hsq
-  exact hsq.congr_deriv (by norm_num; ring)
-
-private lemma forward_dir {N : ℕ} (A : Coeff N) :
-    (∃ b : ℝ, ∀ x : Fin N → ℝ, b ≤ quartic A x) →
-    ∀ r : ℝ, IsRealUnitEigenvalue A r → 0 ≤ r := by
-  intro hbd r ⟨x, hxnorm, hxeig⟩
-  have hnonneg := (bounded_iff_nonneg A).mp hbd x
-  have hq : quartic A x = r := by
-    rw [quartic_eq_sum_eigen]
-    calc
-      ∑ i : Fin N, x i * (∑ j, ∑ k, ∑ l, A i j k l * x j * x k * x l)
-          = ∑ i : Fin N, x i * (r * x i) :=
-            Finset.sum_congr rfl fun i _ => by rw [hxeig i]
-      _ = r * ∑ i : Fin N, x i ^ 2 := by
-            rw [Finset.mul_sum]
-            refine Finset.sum_congr rfl fun i _ => by ring
-      _ = r := by rw [hxnorm, mul_one]
+  have htq : t * q = -(|b| + 1) + q := by
+    have hq0 : q ≠ 0 := hneg.ne
+    rw [ht]
+    field_simp
+  have ht4 : t ≤ t ^ 4 := by
+    have : 1 ≤ t ^ 3 := one_le_pow₀ ht1
+    nlinarith
+  have h1 := hb (t • x)
+  rw [quartic_smul, ← hq] at h1
+  have h2 : t ^ 4 * q ≤ t * q := by nlinarith
+  have h3 : b ≥ -|b| := neg_abs_le b
   linarith
-
-private lemma backward_dir {N : ℕ} (A : Coeff N) (hA : TotallySymmetric A) :
-    (∀ r : ℝ, IsRealUnitEigenvalue A r → 0 ≤ r) →
-    ∃ b : ℝ, ∀ x : Fin N → ℝ, b ≤ quartic A x := by
-  intro heig
-  rw [bounded_iff_nonneg]
-  cases N with
-  | zero =>
-    intro x
-    simp [quartic]
-  | succ n =>
-    let S : Set (Fin (n + 1) → ℝ) := {x | (∑ i, x i ^ 2) = 1}
-    have hS_closed : IsClosed S :=
-      isClosed_eq (continuous_finsetSum _ fun i _ => (continuous_apply i).pow 2) continuous_const
-    have hS_sub : S ⊆ Metric.closedBall (0 : Fin (n + 1) → ℝ) 1 := by
-      intro x hx
-      rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
-      intro i
-      have hsq : x i ^ 2 ≤ 1 := by
-        calc
-          x i ^ 2 ≤ ∑ j : Fin (n + 1), x j ^ 2 :=
-            Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ i)
-          _ = 1 := hx
-      rw [Real.norm_eq_abs]
-      nlinarith [sq_abs (x i)]
-    have hS_compact : IsCompact S :=
-      (isCompact_closedBall (0 : Fin (n + 1) → ℝ) 1).of_isClosed_subset hS_closed hS_sub
-    have hS_nonempty : S.Nonempty := by
-      refine ⟨fun j : Fin (n + 1) => if j = 0 then 1 else 0, ?_⟩
-      simp [S]
-    obtain ⟨x₀, hx₀S, hx₀min⟩ := hS_compact.exists_isMinOn hS_nonempty (continuous_quartic A).continuousOn
-    set r : ℝ := quartic A x₀
-    have hx₀norm : (∑ i : Fin (n + 1), x₀ i ^ 2) = 1 := hx₀S
-    have hglob : ∀ y : Fin (n + 1) → ℝ, r * (∑ i, y i ^ 2) ^ 2 ≤ quartic A y := by
-      intro y
-      by_cases hy0 : (∑ i : Fin (n + 1), y i ^ 2) = 0
-      · have hy_each : ∀ i : Fin (n + 1), y i = 0 := by
-          intro i
-          have hle : y i ^ 2 ≤ 0 := by
-            calc
-              y i ^ 2 ≤ ∑ j : Fin (n + 1), y j ^ 2 :=
-                Finset.single_le_sum (fun j _ => sq_nonneg (y j)) (Finset.mem_univ i)
-              _ = 0 := hy0
-          exact sq_eq_zero_iff.mp (le_antisymm hle (sq_nonneg (y i)))
-        simp [quartic, hy_each]
-      · have hypos : 0 < ∑ i : Fin (n + 1), y i ^ 2 :=
-          lt_of_le_of_ne (Finset.sum_nonneg fun i _ => sq_nonneg (y i)) (Ne.symm hy0)
-        set s : ℝ := ∑ i : Fin (n + 1), y i ^ 2
-        set t : ℝ := Real.sqrt s
-        have htpos : 0 < t := Real.sqrt_pos.mpr hypos
-        have htsq : t ^ 2 = s := Real.sq_sqrt hypos.le
-        let u : Fin (n + 1) → ℝ := fun i => t⁻¹ * y i
-        have huS : u ∈ S := by
-          change (∑ i : Fin (n + 1), (t⁻¹ * y i) ^ 2) = 1
-          calc
-            ∑ i : Fin (n + 1), (t⁻¹ * y i) ^ 2
-                = (t ^ 2)⁻¹ * ∑ i : Fin (n + 1), y i ^ 2 := by
-                  rw [Finset.mul_sum]
-                  refine Finset.sum_congr rfl fun i _ => by ring
-            _ = s⁻¹ * s := by rw [htsq]
-            _ = 1 := inv_mul_cancel₀ hy0
-        have hmin : r ≤ quartic A u := hx₀min huS
-        have hquart : quartic A u = (t ^ 4)⁻¹ * quartic A y := by
-          change quartic A (fun i => t⁻¹ * y i) = (t ^ 4)⁻¹ * quartic A y
-          rw [quartic_smul]
-          ring
-        rw [hquart] at hmin
-        have ht4pos : 0 < t ^ 4 := pow_pos htpos 4
-        have hs2 : t ^ 4 = s ^ 2 := by
-          calc
-            t ^ 4 = (t ^ 2) ^ 2 := by ring
-            _ = s ^ 2 := by rw [htsq]
-        rw [hs2] at hmin
-        have hs2pos : 0 < s ^ 2 := pow_pos hypos 2
-        calc
-          r * s ^ 2 ≤ (s ^ 2)⁻¹ * quartic A y * s ^ 2 :=
-            mul_le_mul_of_nonneg_right hmin hs2pos.le
-          _ = quartic A y := by field_simp
-    have hEig : IsRealUnitEigenvalue A r := by
-      refine ⟨x₀, hx₀norm, fun i => ?_⟩
-      let f : ℝ → ℝ := fun t =>
-        quartic A (fun j => x₀ j + if j = i then t else 0) -
-          r * (∑ j : Fin (n + 1), (x₀ j + if j = i then t else 0) ^ 2) ^ 2
-      have hf0 : f 0 = 0 := by
-        simp [f, hx₀norm, r]
-      have hf_min : IsLocalMin f 0 := by
-        refine Filter.Eventually.of_forall fun t => ?_
-        rw [hf0]
-        exact sub_nonneg.mpr (hglob _)
-      have hderiv := (hasDerivAt_quartic_perturb A hA x₀ i).sub
-        ((hasDerivAt_normSq_sq_perturb x₀ hx₀norm i).const_mul r)
-      have hzero := hf_min.hasDerivAt_eq_zero hderiv
-      linarith
-    have hr0 : 0 ≤ r := heig r hEig
-    intro y
-    have h1 := hglob y
-    have h2 : 0 ≤ r * (∑ i : Fin (n + 1), y i ^ 2) ^ 2 :=
-      mul_nonneg hr0 (sq_nonneg _)
-    linarith
 
 end OMA.P_mo_17712
 
-/-- Proof of `OMA.S_mo_17712.main`. -/
+open OMA.P_mo_17712 in
 theorem OMA.solution : type_of% @OMA.S_mo_17712.main := by
   intro N A hA
-  exact ⟨OMA.P_mo_17712.forward_dir A, OMA.P_mo_17712.backward_dir A hA⟩
+  constructor
+  · rintro ⟨b, hb⟩ r ⟨x, hx1, hx2⟩
+    have h0 := nonneg_of_bdd A b hb x
+    rw [quartic_eq_dot] at h0
+    simp only [hx2] at h0
+    have : ∑ i, x i * (r * x i) = r * ∑ i, x i ^ 2 := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    rw [this, hx1, mul_one] at h0
+    exact h0
+  · intro hev
+    refine ⟨0, ?_⟩
+    rcases Nat.eq_zero_or_pos N with hN | hN
+    · subst hN
+      intro x; simp [quartic]
+    let S : Set (Fin N → ℝ) := {x | ∑ i, x i ^ 2 = 1}
+    have hcont : Continuous (quartic A) := by unfold quartic; fun_prop
+    have hSc : IsCompact S := by
+      apply Metric.isCompact_of_isClosed_isBounded
+      · exact isClosed_eq (by fun_prop) continuous_const
+      · rw [Metric.isBounded_iff_subset_closedBall 0]
+        refine ⟨1, fun x hx => ?_⟩
+        rw [Metric.mem_closedBall, dist_zero_right, pi_norm_le_iff_of_nonneg zero_le_one]
+        intro i
+        have hxi : x i ^ 2 ≤ ∑ j, x j ^ 2 :=
+          Finset.single_le_sum (f := fun j => x j ^ 2) (fun j _ => sq_nonneg _) (Finset.mem_univ i)
+        have hx : ∑ j, x j ^ 2 = 1 := hx
+        rw [Real.norm_eq_abs]
+        rw [hx] at hxi
+        exact abs_le_one_iff_mul_self_le_one.mpr (by nlinarith)
+    have hSne : S.Nonempty := ⟨Pi.single ⟨0, hN⟩ 1, by
+      show ∑ i, (Pi.single (⟨0, hN⟩ : Fin N) (1 : ℝ) : Fin N → ℝ) i ^ 2 = 1
+      rw [Finset.sum_eq_single ⟨0, hN⟩]
+      · simp
+      · intro b _ hb; simp [Pi.single_apply, hb]
+      · simp⟩
+    obtain ⟨x0, hx0S, hmin⟩ := hSc.exists_isMinOn hSne hcont.continuousOn
+    set m := quartic A x0 with hm
+    have hx0 : ∑ i, x0 i ^ 2 = 1 := hx0S
+    -- key inequality
+    have key : ∀ y : Fin N → ℝ, m * (∑ i, y i ^ 2) ^ 2 ≤ quartic A y := by
+      intro y
+      set s := ∑ i, y i ^ 2 with hs
+      have hs0 : 0 ≤ s := Finset.sum_nonneg fun i _ => sq_nonneg _
+      rcases hs0.eq_or_lt with hs0 | hs0
+      · have hy : y = 0 := by
+          funext i
+          have := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => sq_nonneg (y j))).mp hs0.symm i
+            (Finset.mem_univ i)
+          simpa using this
+        rw [← hs0, hy]
+        have : quartic A 0 = 0 := by simp [quartic]
+        rw [this]; simp
+      · set c := Real.sqrt s with hc
+        have hcpos : 0 < c := Real.sqrt_pos.mpr hs0
+        have hcsq : c ^ 2 = s := Real.sq_sqrt hs0.le
+        have huS : c⁻¹ • y ∈ S := by
+          show ∑ i, (c⁻¹ • y) i ^ 2 = 1
+          simp only [Pi.smul_apply, smul_eq_mul, mul_pow]
+          rw [← Finset.mul_sum, ← hs, inv_pow, hcsq, inv_mul_cancel₀ hs0.ne']
+        have h1 := hmin huS
+        simp only [Set.mem_setOf_eq] at h1
+        have hy : y = c • (c⁻¹ • y) := by
+          rw [smul_smul, mul_inv_cancel₀ hcpos.ne', one_smul]
+        have h2 : quartic A y = c ^ 4 * quartic A (c⁻¹ • y) := by
+          conv_lhs => rw [hy]
+          exact quartic_smul A c _
+        rw [h2]
+        have : s ^ 2 = c ^ 4 := by rw [← hcsq]; ring
+        rw [this]
+        have hc4 : 0 ≤ c ^ 4 := by positivity
+        nlinarith
+    -- derivative condition
+    have hderiv : ∀ v : Fin N → ℝ, M A v x0 x0 x0 = m * ∑ i, x0 i * v i := by
+      intro v
+      let g : ℝ → ℝ := fun t => M A (x0 + t • v) (x0 + t • v) (x0 + t • v) (x0 + t • v) -
+        m * (∑ i, (x0 i + t * v i) ^ 2) ^ 2
+      have hs : HasDerivAt (fun t => ∑ i, (x0 i + t * v i) ^ 2) (∑ i, 2 * x0 i * v i) 0 := by
+        refine HasDerivAt.fun_sum fun i _ => ?_
+        have h1 : HasDerivAt (fun t => x0 i + t * v i) (v i) 0 := by
+          simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (v i)).const_add (x0 i)
+        refine (h1.pow 2).congr_deriv ?_
+        norm_num
+      have h2 : HasDerivAt (fun t => m * (∑ i, (x0 i + t * v i) ^ 2) ^ 2)
+          (m * (2 * 1 * ∑ i, 2 * x0 i * v i)) 0 := by
+        have := (hs.pow 2).const_mul m
+        refine this.congr_deriv ?_
+        norm_num [hx0]
+      have hg : HasDerivAt g ((M A v x0 x0 x0 + M A x0 v x0 x0 + M A x0 x0 v x0 + M A x0 x0 x0 v)
+          - m * (2 * 1 * ∑ i, 2 * x0 i * v i)) 0 :=
+        (line_deriv A x0 v).sub h2
+      have hloc : IsLocalMin g 0 := by
+        refine Filter.Eventually.of_forall fun t => ?_
+        have h0 : g 0 = 0 := by
+          simp only [g, zero_smul, add_zero, zero_mul]
+          rw [hx0, ← quartic_eq, ← hm]; ring
+        rw [h0]
+        have := key (x0 + t • v)
+        rw [quartic_eq] at this
+        simp only [g, Pi.add_apply, Pi.smul_apply, smul_eq_mul] at this ⊢
+        linarith
+      have := hloc.hasDerivAt_eq_zero hg
+      have e2 : M A x0 v x0 x0 = M A v x0 x0 x0 := M_swap12 A hA x0 v x0 x0
+      have e3 : M A x0 x0 v x0 = M A v x0 x0 x0 :=
+        (M_swap23 A hA x0 x0 v x0).trans e2
+      have e4 : M A x0 x0 x0 v = M A v x0 x0 x0 :=
+        (M_swap34 A hA x0 x0 x0 v).trans e3
+      rw [e2, e3, e4] at this
+      have hsum : ∑ i, 2 * x0 i * v i = 2 * ∑ i, x0 i * v i := by
+        rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+      rw [hsum] at this
+      linarith
+    have heig : IsRealUnitEigenvalue A m := by
+      refine ⟨x0, hx0, fun i => ?_⟩
+      have := hderiv (Pi.single i 1)
+      rw [M_single] at this
+      rw [this]
+      congr 1
+      rw [Finset.sum_eq_single i]
+      · simp
+      · intro b _ hb; simp [Pi.single_apply, hb]
+      · simp
+    have hm0 := hev m heig
+    intro y
+    have := key y
+    have : 0 ≤ m * (∑ i, y i ^ 2) ^ 2 := by positivity
+    linarith

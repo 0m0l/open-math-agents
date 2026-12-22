@@ -1,66 +1,32 @@
 import OMAStatements.S_mo_476945
-import Mathlib
-
-open Filter
-open scoped Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_476945.main := by
+  classical
   intro X Y _ _ e
   constructor
   · intro h
-    constructor
-    · rw [continuous_def]
-      intro V hV
-      rw [isOpen_iff_mem_nhds]
-      intro x hx
-      have hxV : e x ∈ V := hx
-      classical
-      let f : X → ℝ := fun z => if z ∈ e ⁻¹' V then 0 else -1
-      have hmin_y : IsLocalMin (f ∘ e.symm) (e x) := by
-        rw [IsLocalMin, IsMinFilter]
-        have hmem : V ∈ 𝓝 (e x) := hV.mem_nhds hxV
-        filter_upwards [hmem] with y hy
-        simp only [Function.comp_apply, f, Set.mem_preimage, e.apply_symm_apply, e.symm_apply_apply]
-        rw [if_pos hy, if_pos hxV]
-      have hmin_x : IsLocalMin f x := (h f x).2 hmin_y
-      rw [IsLocalMin, IsMinFilter] at hmin_x
-      filter_upwards [hmin_x] with z hz
-      simp only [f, if_pos hx] at hz
-      by_contra hzn
-      rw [if_neg hzn] at hz
-      linarith
-    · rw [continuous_def]
-      intro U hU
-      rw [isOpen_iff_mem_nhds]
-      intro y hy
-      have hyU : e.symm y ∈ U := hy
-      classical
-      let f : X → ℝ := fun z => if z ∈ U then 0 else -1
-      have hmin_x : IsLocalMin f (e.symm y) := by
-        rw [IsLocalMin, IsMinFilter]
-        have hmem : U ∈ 𝓝 (e.symm y) := hU.mem_nhds hyU
-        filter_upwards [hmem] with z hz
-        simp only [f]
-        rw [if_pos hz, if_pos hyU]
-      have hmin_y : IsLocalMin (f ∘ e.symm) y := by
-        simpa [e.apply_symm_apply] using (h f (e.symm y)).1 hmin_x
-      rw [IsLocalMin, IsMinFilter] at hmin_y
-      filter_upwards [hmin_y] with w hw
-      simp only [Function.comp_apply, f, if_pos hyU] at hw
-      by_contra hwn
-      change e.symm w ∉ U at hwn
-      rw [if_neg hwn] at hw
-      linarith
-  · rintro ⟨he, hes⟩ f x
-    constructor
-    · intro hmin
-      rw [IsLocalMin, IsMinFilter] at hmin ⊢
-      have hpre : Tendsto e.symm (𝓝 (e x)) (𝓝 x) := by
-        simpa [e.symm_apply_apply] using (hes.continuousAt (x := e x)).tendsto
-      filter_upwards [hpre.eventually hmin] with y hy
-      simpa [Function.comp_apply, e.symm_apply_apply] using hy
-    · intro hmin
-      rw [IsLocalMin, IsMinFilter] at hmin ⊢
-      have hpre : Tendsto e (𝓝 x) (𝓝 (e x)) := (he.continuousAt (x := x)).tendsto
-      filter_upwards [hpre.eventually hmin] with z hz
-      simpa [Function.comp_apply, e.symm_apply_apply] using hz
+    have e1 : ∀ (p : Prop) [Decidable p], ((0 : ℝ) ≤ if p then 0 else -1) ↔ p := by
+      intro p _
+      split_ifs with hp <;> simp [hp]
+    have key : ∀ (U : Set X) (x : X), x ∈ U → (U ∈ nhds x ↔ e.symm ⁻¹' U ∈ nhds (e x)) := by
+      intro U x hx
+      have := h (fun y => if y ∈ U then (0 : ℝ) else -1) x
+      simp only [IsLocalMin, IsMinFilter, Function.comp_apply, e.symm_apply_apply, hx, if_true,
+        e1] at this
+      exact this
+    refine ⟨continuous_iff_continuousAt.2 fun x V hV => ?_,
+      continuous_iff_continuousAt.2 fun y U hU => ?_⟩
+    · show e ⁻¹' V ∈ nhds x
+      rw [key (e ⁻¹' V) x (show e x ∈ V from mem_of_mem_nhds hV)]
+      simpa [Set.preimage_preimage] using hV
+    · show e.symm ⁻¹' U ∈ nhds y
+      have := (key U (e.symm y) (mem_of_mem_nhds hU)).1 hU
+      simpa using this
+  · rintro ⟨h1, h2⟩ f x
+    let hh : X ≃ₜ Y := ⟨e, h1, h2⟩
+    have hmap : Filter.map e.symm (nhds (e x)) = nhds x := by
+      have := hh.symm.map_nhds_eq (e x)
+      rwa [show hh.symm (e x) = x from e.symm_apply_apply x] at this
+    simp only [IsLocalMin, IsMinFilter]
+    rw [← hmap, Filter.eventually_map]
+    simp [Function.comp_apply]

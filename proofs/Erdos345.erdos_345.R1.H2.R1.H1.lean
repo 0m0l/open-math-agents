@@ -1,21 +1,4 @@
 import OMAReductions.R_Erdos345_erdos_345_R1_H2_R1
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.NumberTheory.Chebyshev
-import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Mathlib.Topology.Algebra.InfiniteSum.Real
-import Mathlib.Topology.Algebra.InfiniteSum.Constructions
-import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Tactic
-import Mathlib.Analysis.SpecialFunctions.Log.Monotone
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.Algebra.Order.Round
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Algebra.Order.Floor.Semiring
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
-import Mathlib.Analysis.Normed.Group.InfiniteSum
 
 /-!
 S3.4: a nonnegative cosine polynomial with decreasing integer coefficients.
@@ -37,23 +20,23 @@ Grant Huffman, Jensen Kohlmeyer, and Liam Kruer on Erdős problem 345.
 
 namespace S304
 
-noncomputable def mult (j : ℕ) : ℕ := 1 + ⌊Real.log ((j : ℝ) + 1)⌋₊
+noncomputable def q3 (j : ℕ) : ℕ := 1 + ⌊Real.log ((j : ℝ) + 1)⌋₊
 
-def primes (j : ℕ) : Finset ℕ := (Nat.primesLE (512 * (j + 1) ^ 2)).erase 2
+def q4 (j : ℕ) : Finset ℕ := (Nat.primesLE (512 * (j + 1) ^ 2)).erase 2
 
-noncomputable def block (p v : ℕ) (t : ℝ) : ℝ :=
+noncomputable def q13 (p v : ℕ) (t : ℝ) : ℝ :=
   ∑ i ∈ Finset.range (p * v),
     Real.sin ((2 * (i : ℝ) + 1) * (Real.pi * t / (2 * (p : ℝ))))
 
-noncomputable def level (j : ℕ) (x : ℝ) : ℝ :=
-  ∑ p ∈ primes j, block p (mult j) (x / (2 : ℝ) ^ j)
+noncomputable def q17 (j : ℕ) (x : ℝ) : ℝ :=
+  ∑ p ∈ q4 j, q13 p (q3 j) (x / (2 : ℝ) ^ j)
 
 noncomputable def total (x : ℝ) : ℝ :=
-  Real.sin (Real.pi * x) + ∑' j, level j x
+  Real.sin (Real.pi * x) + ∑' j, q17 j x
 
-abbrev LevelIndex (j : ℕ) := Σ p : primes j, Fin ((p : ℕ) * mult j)
+abbrev q6 (j : ℕ) := Σ p : q4 j, Fin ((p : ℕ) * q3 j)
 
-abbrev Family := Unit ⊕ (Σ j : ℕ, LevelIndex j)
+abbrev Family := Unit ⊕ (Σ j : ℕ, q6 j)
 
 noncomputable def freq : Family → ℝ
   | Sum.inl _ => 1
@@ -70,35 +53,35 @@ noncomputable section S304_Basic
 
 namespace S304
 
-lemma mult_pos (j : ℕ) : 0 < mult j := by
-  unfold mult
+lemma mult_pos (j : ℕ) : 0 < q3 j := by
+  unfold q3
   omega
 
 lemma mult_real_le (j : ℕ) :
-    (mult j : ℝ) ≤ 1 + Real.log ((j : ℝ) + 1) := by
+    (q3 j : ℝ) ≤ 1 + Real.log ((j : ℝ) + 1) := by
   have h := Nat.floor_le (Real.log_nonneg (show (1 : ℝ) ≤ (j : ℝ) + 1 by
     have := Nat.cast_nonneg (α := ℝ) j
     linarith))
-  simpa only [mult, Nat.cast_add, Nat.cast_one, add_comm] using add_le_add_left h 1
+  simpa only [q3, Nat.cast_add, Nat.cast_one, add_comm] using add_le_add_left h 1
 
-lemma mult_le_succ (j : ℕ) : mult j ≤ j + 1 := by
+lemma q21 (j : ℕ) : q3 j ≤ j + 1 := by
   have h := Real.log_le_sub_one_of_pos (show 0 < (j : ℝ) + 1 by positivity)
   have hm := mult_real_le j
-  have : (mult j : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by push_cast; linarith
+  have : (q3 j : ℝ) ≤ ((j + 1 : ℕ) : ℝ) := by push_cast; linarith
   exact_mod_cast this
 
-lemma mult_le_pow (j : ℕ) : mult j ≤ 2 ^ j :=
-  (mult_le_succ j).trans (Nat.succ_le_iff.mpr Nat.lt_two_pow_self)
+lemma mult_le_pow (j : ℕ) : q3 j ≤ 2 ^ j :=
+  (q21 j).trans (Nat.succ_le_iff.mpr Nat.lt_two_pow_self)
 
-lemma mult_zero : mult 0 = 1 := by simp [mult]
+lemma mult_zero : q3 0 = 1 := by simp [q3]
 
-lemma mult_mono : Monotone mult := by
+lemma mult_mono : Monotone q3 := by
   intro i j hij
-  unfold mult
+  unfold q3
   exact Nat.add_le_add_left (Nat.floor_mono (Real.log_le_log (by positivity)
     (by exact_mod_cast (show i + 1 ≤ j + 1 by omega)))) 1
 
-lemma prime_mem {j p : ℕ} (h : p ∈ primes j) :
+lemma q9 {j p : ℕ} (h : p ∈ q4 j) :
     p.Prime ∧ 3 ≤ p ∧ p ≤ 512 * (j + 1) ^ 2 := by
   obtain ⟨hne, hp⟩ := Finset.mem_erase.mp h
   obtain ⟨hle, hprime⟩ := Nat.mem_primesLE.mp hp
@@ -115,19 +98,19 @@ lemma scale_log (j : ℕ) :
   simpa using this
 
 lemma twice_mult_le_log (j : ℕ) :
-    2 * (mult j : ℝ) ≤ Real.log ((512 * (j + 1) ^ 2 : ℕ) : ℝ) := by
+    2 * (q3 j : ℝ) ≤ Real.log ((512 * (j + 1) ^ 2 : ℕ) : ℝ) := by
   rw [scale_log]
   have := mult_real_le j
   linarith [Real.log_two_gt_d9]
 
 lemma log_le_fourteen_mult (j : ℕ) :
-    Real.log ((512 * (j + 1) ^ 2 : ℕ) : ℝ) ≤ 14 * (mult j : ℝ) := by
+    Real.log ((512 * (j + 1) ^ 2 : ℕ) : ℝ) ≤ 14 * (q3 j : ℝ) := by
   rw [scale_log]
   have hfloor := Nat.lt_floor_add_one (Real.log ((j : ℝ) + 1))
-  have hpos : (1 : ℝ) ≤ mult j := by exact_mod_cast mult_pos j
+  have hpos : (1 : ℝ) ≤ q3 j := by exact_mod_cast mult_pos j
   change _ < _ at hfloor
-  have : Real.log ((j : ℝ) + 1) < (mult j : ℝ) := by
-    simpa [mult, Nat.cast_add, add_comm] using hfloor
+  have : Real.log ((j : ℝ) + 1) < (q3 j : ℝ) := by
+    simpa [q3, Nat.cast_add, add_comm] using hfloor
   nlinarith [Real.log_two_lt_d9]
 
 end S304
@@ -138,22 +121,22 @@ noncomputable section S304_TrigBlocks
 
 namespace S304
 
-noncomputable def oddSum (n : ℕ) (x : ℝ) : ℝ :=
+noncomputable def q22 (n : ℕ) (x : ℝ) : ℝ :=
   ∑ k ∈ Finset.range n, Real.sin ((2 * (k : ℝ) + 1) * x)
 
 lemma oddSum_identity (n : ℕ) (x : ℝ) :
-    Real.sin x * oddSum n x = Real.sin ((n : ℝ) * x) ^ 2 := by
+    Real.sin x * q22 n x = Real.sin ((n : ℝ) * x) ^ 2 := by
   have h := Real.sin_mul_sum_sin n (2 * x) x
   convert h using 1 <;> try ring
   · congr 1
-    unfold oddSum
+    unfold q22
     apply Finset.sum_congr rfl
     intro k hk
     congr 1
     ring
 
-lemma oddSum_abs (n : ℕ) (x : ℝ) : |oddSum n x| ≤ (n : ℝ) := by
-  unfold oddSum
+lemma oddSum_abs (n : ℕ) (x : ℝ) : |q22 n x| ≤ (n : ℝ) := by
+  unfold q22
   calc
     |∑ k ∈ Finset.range n, Real.sin ((2 * (k : ℝ) + 1) * x)| ≤
         ∑ k ∈ Finset.range n, |Real.sin ((2 * (k : ℝ) + 1) * x)| :=
@@ -163,12 +146,12 @@ lemma oddSum_abs (n : ℕ) (x : ℝ) : |oddSum n x| ≤ (n : ℝ) := by
     _ = (n : ℝ) := by simp
 
 lemma oddSum_nonneg (n : ℕ) {x : ℝ} (hx : 0 ≤ x) (hxpi : x ≤ Real.pi) :
-    0 ≤ oddSum n x := by
+    0 ≤ q22 n x := by
   rcases hx.eq_or_lt with h | h
-  · simp [← h, oddSum]
+  · simp [← h, q22]
   rcases hxpi.eq_or_lt with hpi | hpi
   · subst x
-    unfold oddSum
+    unfold q22
     apply Finset.sum_nonneg
     intro k hk
     have he : (2 * (k : ℝ) + 1) = ((2 * k + 1 : ℕ) : ℝ) := by push_cast; ring
@@ -178,7 +161,7 @@ lemma oddSum_nonneg (n : ℕ) {x : ℝ} (hx : 0 ≤ x) (hxpi : x ≤ Real.pi) :
 
 lemma oddSum_small (n : ℕ) (hn : 0 < n) {x : ℝ} (hx : 0 < x)
     (hsmall : (n : ℝ) * x ≤ Real.pi / 2) :
-    4 / Real.pi ^ 2 * (n : ℝ) ^ 2 * x ≤ oddSum n x := by
+    4 / Real.pi ^ 2 * (n : ℝ) ^ 2 * x ≤ q22 n x := by
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hnx : 0 ≤ (n : ℝ) * x := by positivity
   have hxp : x < Real.pi := by nlinarith [Real.pi_pos]
@@ -193,21 +176,21 @@ lemma oddSum_small (n : ℕ) (hn : 0 < n) {x : ℝ} (hx : 0 < x)
   exact (mul_le_mul_iff_of_pos_right hx).mp (hsq.trans (by simpa [mul_comm] using hprod))
 
 lemma oddSum_reciprocal (n : ℕ) {x : ℝ} (hx : Real.sin x ≠ 0) :
-    |oddSum n x| ≤ 1 / |Real.sin x| := by
+    |q22 n x| ≤ 1 / |Real.sin x| := by
   apply (le_div_iff₀ (abs_pos.mpr hx)).mpr
   calc
-    |oddSum n x| * |Real.sin x| = |Real.sin x * oddSum n x| := by rw [abs_mul]; ring
+    |q22 n x| * |Real.sin x| = |Real.sin x * q22 n x| := by rw [abs_mul]; ring
     _ = Real.sin ((n : ℝ) * x) ^ 2 := by rw [oddSum_identity, abs_of_nonneg (sq_nonneg _)]
     _ ≤ 1 := Real.sin_sq_le_one _
 
 lemma block_eq_oddSum (p v : ℕ) (t : ℝ) :
-    block p v t = oddSum (p * v) (Real.pi * t / (2 * (p : ℝ))) := rfl
+    q13 p v t = q22 (p * v) (Real.pi * t / (2 * (p : ℝ))) := rfl
 
-lemma block_abs_le (p v : ℕ) (t : ℝ) : |block p v t| ≤ (p : ℝ) * v := by
+lemma block_abs_le (p v : ℕ) (t : ℝ) : |q13 p v t| ≤ (p : ℝ) * v := by
   simpa [block_eq_oddSum] using oddSum_abs (p * v) (Real.pi * t / (2 * (p : ℝ)))
 
 lemma block_nonneg (p v : ℕ) (hp : 0 < p) {t : ℝ}
-    (ht : 0 ≤ t) (htp : t ≤ 2 * (p : ℝ)) : 0 ≤ block p v t := by
+    (ht : 0 ≤ t) (htp : t ≤ 2 * (p : ℝ)) : 0 ≤ q13 p v t := by
   rw [block_eq_oddSum]
   apply oddSum_nonneg _ (by positivity)
   apply (div_le_iff₀ (by positivity : 0 < 2 * (p : ℝ))).mpr
@@ -215,7 +198,7 @@ lemma block_nonneg (p v : ℕ) (hp : 0 < p) {t : ℝ}
 
 lemma block_small_lower (p v : ℕ) (hp : 0 < p) (hv : 0 < v) {t : ℝ}
     (ht : 0 < t) (hvt : (v : ℝ) * t ≤ 1) :
-    2 / Real.pi * (v : ℝ) ^ 2 * (p : ℝ) * t ≤ block p v t := by
+    2 / Real.pi * (v : ℝ) ^ 2 * (p : ℝ) * t ≤ q13 p v t := by
   have hpR : (p : ℝ) ≠ 0 := by positivity
   have he : ((p * v : ℕ) : ℝ) * (Real.pi * t / (2 * (p : ℝ))) =
       Real.pi / 2 * ((v : ℝ) * t) := by push_cast; field_simp
@@ -232,34 +215,8 @@ lemma block_small_lower (p v : ℕ) (hp : 0 < p) (hv : 0 < v) {t : ℝ}
 
 lemma block_inv_sin (p v : ℕ) (t : ℝ)
     (h : Real.sin (Real.pi * t / (2 * (p : ℝ))) ≠ 0) :
-    |block p v t| ≤ 1 / |Real.sin (Real.pi * t / (2 * (p : ℝ)))| :=
+    |q13 p v t| ≤ 1 / |Real.sin (Real.pi * t / (2 * (p : ℝ)))| :=
   oddSum_reciprocal (p * v) h
-
-lemma odd_integer_sum (n : ℕ) :
-    (∑ k ∈ Finset.range n, (2 * (k : ℝ) + 1)) = (n : ℝ) ^ 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
-
-lemma block_abs_linear (p v : ℕ) (hp : 0 < p) (t : ℝ) :
-    |block p v t| ≤ Real.pi / 2 * (p : ℝ) * (v : ℝ) ^ 2 * |t| := by
-  have hpR : (p : ℝ) ≠ 0 := by positivity
-  calc
-    |block p v t| ≤ ∑ k ∈ Finset.range (p * v),
-        |Real.sin ((2 * (k : ℝ) + 1) * (Real.pi * t / (2 * (p : ℝ))))| :=
-      Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ k ∈ Finset.range (p * v),
-        (2 * (k : ℝ) + 1) * (Real.pi * |t| / (2 * (p : ℝ))) := by
-      apply Finset.sum_le_sum
-      intro k hk
-      simpa [abs_mul, abs_div, abs_of_nonneg (show 0 ≤ 2 * (k : ℝ) + 1 by positivity),
-        abs_of_pos Real.pi_pos, abs_of_nonneg (Nat.cast_nonneg (α := ℝ) p)] using
-        (Real.abs_sin_le_abs (x := (2 * (k : ℝ) + 1) * (Real.pi * t / (2 * (p : ℝ)))))
-    _ = Real.pi / 2 * (p : ℝ) * (v : ℝ) ^ 2 * |t| := by
-      rw [← Finset.sum_mul, odd_integer_sum]
-      push_cast
-      field_simp
-      <;> ring
 
 end S304
 
@@ -453,60 +410,60 @@ lemma sum_log_primes_dvd_le (P : Finset ℕ) (n : ℤ) (t : ℝ)
       apply Real.log_le_log (by exact_mod_cast (Nat.pos_of_ne_zero hnabs))
       simpa only [Nat.cast_natAbs, Int.cast_abs] using ht
 
-noncomputable def nearestDistance (p : ℕ) (t : ℝ) : ℝ :=
+noncomputable def q1 (p : ℕ) (t : ℝ) : ℝ :=
   |t / 2 - (p : ℝ) * round (t / (2 * (p : ℝ)))|
 
-noncomputable def distanceBin (p : ℕ) (t : ℝ) : ℕ := ⌊nearestDistance p t⌋₊
+noncomputable def q11 (p : ℕ) (t : ℝ) : ℕ := ⌊q1 p t⌋₊
 
-lemma nearestDistance_nonneg (p : ℕ) (t : ℝ) : 0 ≤ nearestDistance p t := abs_nonneg _
+lemma q14 (p : ℕ) (t : ℝ) : 0 ≤ q1 p t := abs_nonneg _
 
 lemma nearestDistance_eq (p : ℕ) (t : ℝ) (hp : 0 < p) :
-    nearestDistance p t = (p : ℝ) * |t / (2 * (p : ℝ)) - round (t / (2 * (p : ℝ)))| := by
+    q1 p t = (p : ℝ) * |t / (2 * (p : ℝ)) - round (t / (2 * (p : ℝ)))| := by
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
   calc
-    nearestDistance p t =
+    q1 p t =
         |(p : ℝ) * (t / (2 * (p : ℝ)) - round (t / (2 * (p : ℝ))))| := by
-      unfold nearestDistance
+      unfold q1
       congr 1
       field_simp
     _ = _ := by rw [abs_mul, abs_of_pos hp']
 
 lemma nearestDistance_le (p : ℕ) (t : ℝ) (hp : 0 < p) :
-    nearestDistance p t ≤ (p : ℝ) / 2 := by
+    q1 p t ≤ (p : ℝ) / 2 := by
   rw [nearestDistance_eq p t hp]
   have h := mul_le_mul_of_nonneg_left (abs_sub_round (t / (2 * (p : ℝ))))
     (Nat.cast_nonneg (α := ℝ) p)
   simpa only [mul_one_div] using h
 
-lemma distanceBin_le (p : ℕ) (t : ℝ) (hp : 0 < p) : distanceBin p t ≤ p := by
-  have h := (Nat.floor_le (nearestDistance_nonneg p t)).trans (nearestDistance_le p t hp)
+lemma distanceBin_le (p : ℕ) (t : ℝ) (hp : 0 < p) : q11 p t ≤ p := by
+  have h := (Nat.floor_le (q14 p t)).trans (nearestDistance_le p t hp)
   have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg p
-  have h' : (distanceBin p t : ℝ) ≤ p := by dsimp only [distanceBin]; linarith
+  have h' : (q11 p t : ℝ) ≤ p := by dsimp only [q11]; linarith
   exact_mod_cast h'
 
 lemma distanceBin_divides_plus (p : ℕ) (t : ℝ) (j : ℕ)
-    (hj : distanceBin p t = j)
+    (hj : q11 p t = j)
     (hs : 0 ≤ t / 2 - (p : ℝ) * round (t / (2 * (p : ℝ)))) :
     (p : ℤ) ∣ ⌊t / 2⌋ - (j : ℤ) := by
   let m : ℤ := round (t / (2 * (p : ℝ)))
-  have hf : ⌊nearestDistance p t⌋ = (j : ℤ) := by
-    rw [← Int.natCast_floor_eq_floor (nearestDistance_nonneg p t)]
+  have hf : ⌊q1 p t⌋ = (j : ℤ) := by
+    rw [← Int.natCast_floor_eq_floor (q14 p t)]
     exact_mod_cast hj
-  rw [nearestDistance, abs_of_nonneg hs] at hf
+  rw [q1, abs_of_nonneg hs] at hf
   have he : t / 2 - (p : ℝ) * (m : ℝ) = t / 2 - ((p : ℤ) * m : ℤ) := by push_cast; rfl
   change ⌊t / 2 - (p : ℝ) * (m : ℝ)⌋ = (j : ℤ) at hf
   rw [he, Int.floor_sub_intCast] at hf
   exact ⟨m, by omega⟩
 
 lemma distanceBin_divides_minus (p : ℕ) (t : ℝ) (j : ℕ)
-    (hj : distanceBin p t = j)
+    (hj : q11 p t = j)
     (hs : t / 2 - (p : ℝ) * round (t / (2 * (p : ℝ))) ≤ 0) :
     (p : ℤ) ∣ ⌊-t / 2⌋ - (j : ℤ) := by
   let m : ℤ := round (t / (2 * (p : ℝ)))
-  have hf : ⌊nearestDistance p t⌋ = (j : ℤ) := by
-    rw [← Int.natCast_floor_eq_floor (nearestDistance_nonneg p t)]
+  have hf : ⌊q1 p t⌋ = (j : ℤ) := by
+    rw [← Int.natCast_floor_eq_floor (q14 p t)]
     exact_mod_cast hj
-  rw [nearestDistance, abs_of_nonpos hs] at hf
+  rw [q1, abs_of_nonpos hs] at hf
   have he : -(t / 2 - (p : ℝ) * (m : ℝ)) = -t / 2 + ((p : ℤ) * m : ℤ) := by push_cast; ring
   change ⌊-(t / 2 - (p : ℝ) * (m : ℝ))⌋ = (j : ℤ) at hf
   rw [he, Int.floor_add_intCast] at hf
@@ -516,7 +473,7 @@ lemma distanceBin_divides_minus (p : ℕ) (t : ℝ) (j : ℕ)
 
 lemma sum_log_distanceBin (P : Finset ℕ) (t : ℝ) (j : ℕ) (ht : 1 < t)
     (hP : ∀ p ∈ P, p.Prime) (hpt : ∀ p ∈ P, (p : ℝ) < t / 2)
-    (hj : ∀ p ∈ P, distanceBin p t = j) :
+    (hj : ∀ p ∈ P, q11 p t = j) :
     (∑ p ∈ P, Real.log p) ≤ 2 * Real.log t := by
   classical
   rcases P.eq_empty_or_nonempty with rfl | hne
@@ -527,8 +484,8 @@ lemma sum_log_distanceBin (P : Finset ℕ) (t : ℝ) (j : ℕ) (ht : 1 < t)
   have hpt' := hpt p hp
   have ht4 : 4 < t := by linarith
   have hjt : (j : ℝ) < t / 4 := by
-    have hfloor := Nat.floor_le (nearestDistance_nonneg p t)
-    change (distanceBin p t : ℝ) ≤ nearestDistance p t at hfloor
+    have hfloor := Nat.floor_le (q14 p t)
+    change (q11 p t : ℝ) ≤ q1 p t at hfloor
     rw [hj p hp] at hfloor
     have hd := nearestDistance_le p t (hP p hp).pos
     linarith
@@ -575,7 +532,7 @@ lemma sum_log_distanceBin (P : Finset ℕ) (t : ℝ) (j : ℕ) (ht : 1 < t)
 
 lemma sum_distanceBin_weight (P : Finset ℕ) (A j : ℕ) (t : ℝ) (hA : 4 ≤ A) (ht : 1 < t)
     (hP : ∀ p ∈ P, p.Prime) (hpA : ∀ p ∈ P, p ≤ A)
-    (hpt : ∀ p ∈ P, (p : ℝ) < t / 2) (hj : ∀ p ∈ P, distanceBin p t = j) :
+    (hpt : ∀ p ∈ P, (p : ℝ) < t / 2) (hj : ∀ p ∈ P, q11 p t = j) :
     (∑ p ∈ P, (p : ℝ)) ≤ (4 * A / Real.log A) * Real.log t := by
   have hlA : 0 < Real.log (A : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < A by omega))
   calc
@@ -587,13 +544,13 @@ lemma sum_distanceBin_weight (P : Finset ℕ) (A j : ℕ) (t : ℝ) (hA : 4 ≤ 
     _ = _ := by ring
 
 lemma block_distance_le (p v : ℕ) (t : ℝ) (hp : 0 < p)
-    (hd : 0 < nearestDistance p t) :
-    |block p v t| ≤ (p : ℝ) / (2 * nearestDistance p t) := by
+    (hd : 0 < q1 p t) :
+    |q13 p v t| ≤ (p : ℝ) / (2 * q1 p t) := by
   let u : ℝ := t / (2 * (p : ℝ))
   let m : ℤ := round u
   let θ : ℝ := Real.pi * t / (2 * (p : ℝ))
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
-  have hdist : nearestDistance p t = (p : ℝ) * |u - (m : ℝ)| :=
+  have hdist : q1 p t = (p : ℝ) * |u - (m : ℝ)| :=
     nearestDistance_eq p t hp
   have hsmall : |Real.pi * (u - (m : ℝ))| ≤ Real.pi / 2 := by
     rw [abs_mul, abs_of_pos Real.pi_pos]
@@ -604,7 +561,7 @@ lemma block_distance_le (p v : ℕ) (t : ℝ) (hp : 0 < p)
     ring
   have hsin : |Real.sin (Real.pi * (u - (m : ℝ)))| = |Real.sin θ| := by
     rw [he, Real.sin_sub_int_mul_pi, abs_mul, abs_neg_one_zpow, one_mul]
-  have hlower : 2 * nearestDistance p t / (p : ℝ) ≤ |Real.sin θ| := by
+  have hlower : 2 * q1 p t / (p : ℝ) ≤ |Real.sin θ| := by
     calc
       _ = 2 * |u - (m : ℝ)| := by rw [hdist]; field_simp
       _ = (2 / Real.pi) * |Real.pi * (u - (m : ℝ))| := by
@@ -613,21 +570,21 @@ lemma block_distance_le (p v : ℕ) (t : ℝ) (hp : 0 < p)
       _ ≤ |Real.sin (Real.pi * (u - (m : ℝ)))| := Real.mul_abs_le_abs_sin hsmall
       _ = _ := hsin
   have hs : Real.sin θ ≠ 0 := by
-    have hp0 : 0 < 2 * nearestDistance p t / (p : ℝ) := by positivity
+    have hp0 : 0 < 2 * q1 p t / (p : ℝ) := by positivity
     exact abs_pos.mp (hp0.trans_le hlower)
   calc
-    |block p v t| ≤ 1 / |Real.sin θ| := block_inv_sin p v t hs
-    _ ≤ 1 / (2 * nearestDistance p t / (p : ℝ)) :=
+    |q13 p v t| ≤ 1 / |Real.sin θ| := block_inv_sin p v t hs
+    _ ≤ 1 / (2 * q1 p t / (p : ℝ)) :=
       one_div_le_one_div_of_le (by positivity) hlower
-    _ = (p : ℝ) / (2 * nearestDistance p t) := by field_simp
+    _ = (p : ℝ) / (2 * q1 p t) := by field_simp
 
 lemma block_bin_le (p v j : ℕ) (t : ℝ) (hp : 0 < p) (hj : 0 < j)
-    (hbin : distanceBin p t = j) : |block p v t| ≤ (p : ℝ) / (2 * (j : ℝ)) := by
+    (hbin : q11 p t = j) : |q13 p v t| ≤ (p : ℝ) / (2 * (j : ℝ)) := by
   have hj' : (0 : ℝ) < j := by exact_mod_cast hj
-  have hfloor := Nat.floor_le (nearestDistance_nonneg p t)
-  change (distanceBin p t : ℝ) ≤ nearestDistance p t at hfloor
+  have hfloor := Nat.floor_le (q14 p t)
+  change (q11 p t : ℝ) ≤ q1 p t at hfloor
   rw [hbin] at hfloor
-  have hd : 0 < nearestDistance p t := hj'.trans_le hfloor
+  have hd : 0 < q1 p t := hj'.trans_le hfloor
   exact (block_distance_le p v t hp hd).trans
     (div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by positivity) (by linarith))
 
@@ -645,14 +602,14 @@ lemma harmonic_le_two_log (A : ℕ) (hA : 4 ≤ A) : (harmonic A : ℝ) ≤ 2 * 
 theorem prime_block_bound (P : Finset ℕ) (A v : ℕ) (t : ℝ)
     (hA : 4 ≤ A) (ht : 1 < t) (hP : ∀ p ∈ P, p.Prime)
     (hpA : ∀ p ∈ P, p ≤ A) (hpt : ∀ p ∈ P, (p : ℝ) < t / 2) :
-    (∑ p ∈ P, |block p v t|) ≤
+    (∑ p ∈ P, |q13 p v t|) ≤
       4 * A * (1 + (v : ℝ) / Real.log A) * Real.log t := by
   classical
   let W : ℝ := (4 * A / Real.log A) * Real.log t
   have hlA : 0 < Real.log (A : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < A by omega))
   have hlt : 0 < Real.log t := Real.log_pos ht
   have hW : 0 ≤ W := by dsimp only [W]; positivity
-  let B := fun j => P.filter (fun p => distanceBin p t = j)
+  let B := fun j => P.filter (fun p => q11 p t = j)
   have hweight (j : ℕ) : (∑ p ∈ B j, (p : ℝ)) ≤ W := by
     apply sum_distanceBin_weight (B j) A j t hA ht
     · intro p hp
@@ -663,7 +620,7 @@ theorem prime_block_bound (P : Finset ℕ) (A v : ℕ) (t : ℝ)
       exact hpt p (Finset.mem_filter.mp hp).1
     · intro p hp
       exact (Finset.mem_filter.mp hp).2
-  have hbin (j : ℕ) : (∑ p ∈ B j, |block p v t|) ≤
+  have hbin (j : ℕ) : (∑ p ∈ B j, |q13 p v t|) ≤
       if j = 0 then W * v else W / (2 * (j : ℝ)) := by
     by_cases hj : j = 0
     · rw [if_pos hj]
@@ -680,7 +637,7 @@ theorem prime_block_bound (P : Finset ℕ) (A v : ℕ) (t : ℝ)
             (Nat.pos_of_ne_zero hj) (Finset.mem_filter.mp hp).2
         _ = (∑ p ∈ B j, (p : ℝ)) / (2 * (j : ℝ)) := (Finset.sum_div _ _ _).symm
         _ ≤ W / (2 * (j : ℝ)) := div_le_div_of_nonneg_right (hweight j) (by positivity)
-  have hmaps : ∀ p ∈ P, distanceBin p t ∈ Finset.range (A + 1) := by
+  have hmaps : ∀ p ∈ P, q11 p t ∈ Finset.range (A + 1) := by
     intro p hp
     apply Finset.mem_range.mpr
     exact Nat.lt_succ_of_le ((distanceBin_le p t (hP p hp).pos).trans (hpA p hp))
@@ -697,9 +654,9 @@ theorem prime_block_bound (P : Finset ℕ) (A v : ℕ) (t : ℝ)
     push_cast
     field_simp
   calc
-    (∑ p ∈ P, |block p v t|) = ∑ j ∈ Finset.range (A + 1),
-        ∑ p ∈ B j, |block p v t| :=
-      (Finset.sum_fiberwise_of_maps_to hmaps (fun p => |block p v t|)).symm
+    (∑ p ∈ P, |q13 p v t|) = ∑ j ∈ Finset.range (A + 1),
+        ∑ p ∈ B j, |q13 p v t| :=
+      (Finset.sum_fiberwise_of_maps_to hmaps (fun p => |q13 p v t|)).symm
     _ ≤ ∑ j ∈ Finset.range (A + 1),
         if j = 0 then W * v else W / (2 * (j : ℝ)) := Finset.sum_le_sum fun j _ => hbin j
     _ = W * v + W / 2 * (harmonic A : ℝ) := hsum
@@ -720,59 +677,59 @@ noncomputable section S304_LevelBasics
 namespace S304
 
 lemma level_nonneg {j : ℕ} {x : ℝ} (hx : 0 ≤ x)
-    (hphase : x / (2 : ℝ) ^ j ≤ 6) : 0 ≤ level j x := by
+    (hphase : x / (2 : ℝ) ^ j ≤ 6) : 0 ≤ q17 j x := by
   apply Finset.sum_nonneg
   intro p hp
-  have hp3 : (3 : ℝ) ≤ p := by exact_mod_cast (prime_mem hp).2.1
-  exact block_nonneg p (mult j) (prime_mem hp).1.pos (by positivity) (by linarith)
+  have hp3 : (3 : ℝ) ≤ p := by exact_mod_cast (q9 hp).2.1
+  exact block_nonneg p (q3 j) (q9 hp).1.pos (by positivity) (by linarith)
 
-lemma level_six_gt {x : ℝ} (hx : 0 < x) (hx8 : x ≤ 8) : x < level 6 x := by
-  have hp : 131 ∈ primes 6 := by norm_num [primes, Nat.mem_primesLE]
-  have hv : (1 : ℝ) ≤ mult 6 := by exact_mod_cast mult_pos 6
-  have hv7 : (mult 6 : ℝ) ≤ 7 := by exact_mod_cast mult_le_succ 6
-  have hsafe : (mult 6 : ℝ) * (x / (2 : ℝ) ^ 6) ≤ 1 := by norm_num; nlinarith
-  have hsmall := block_small_lower 131 (mult 6) (by norm_num) (mult_pos 6)
+lemma level_six_gt {x : ℝ} (hx : 0 < x) (hx8 : x ≤ 8) : x < q17 6 x := by
+  have hp : 131 ∈ q4 6 := by norm_num [q4, Nat.mem_primesLE]
+  have hv : (1 : ℝ) ≤ q3 6 := by exact_mod_cast mult_pos 6
+  have hv7 : (q3 6 : ℝ) ≤ 7 := by exact_mod_cast q21 6
+  have hsafe : (q3 6 : ℝ) * (x / (2 : ℝ) ^ 6) ≤ 1 := by norm_num; nlinarith
+  have hsmall := block_small_lower 131 (q3 6) (by norm_num) (mult_pos 6)
     (show 0 < x / (2 : ℝ) ^ 6 by positivity) hsafe
-  have hsingle : block 131 (mult 6) (x / (2 : ℝ) ^ 6) ≤ level 6 x := by
-    change block 131 (mult 6) (x / (2 : ℝ) ^ 6) ≤
-      ∑ p ∈ primes 6, block p (mult 6) (x / (2 : ℝ) ^ 6)
+  have hsingle : q13 131 (q3 6) (x / (2 : ℝ) ^ 6) ≤ q17 6 x := by
+    change q13 131 (q3 6) (x / (2 : ℝ) ^ 6) ≤
+      ∑ p ∈ q4 6, q13 p (q3 6) (x / (2 : ℝ) ^ 6)
     refine Finset.single_le_sum
-      (f := fun p : ℕ => block p (mult 6) (x / (2 : ℝ) ^ 6)) ?_ hp
+      (f := fun p : ℕ => q13 p (q3 6) (x / (2 : ℝ) ^ 6)) ?_ hp
     intro p hmem
-    have hthree : (3 : ℝ) ≤ p := by exact_mod_cast (prime_mem hmem).2.1
-    apply block_nonneg p (mult 6) (prime_mem hmem).1.pos (by positivity)
+    have hthree : (3 : ℝ) ≤ p := by exact_mod_cast (q9 hmem).2.1
+    apply block_nonneg p (q3 6) (q9 hmem).1.pos (by positivity)
     norm_num
     linarith
-  have hcoef : 1 < (2 / Real.pi * (mult 6 : ℝ) ^ 2 * 131 / 64) := by
+  have hcoef : 1 < (2 / Real.pi * (q3 6 : ℝ) ^ 2 * 131 / 64) := by
     apply (lt_div_iff₀ (by norm_num : (0 : ℝ) < 64)).mpr
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div]
     apply (lt_div_iff₀ Real.pi_pos).mpr
-    nlinarith [Real.pi_lt_four, sq_nonneg ((mult 6 : ℝ) - 1)]
+    nlinarith [Real.pi_lt_four, sq_nonneg ((q3 6 : ℝ) - 1)]
   have := mul_lt_mul_of_pos_right hcoef hx
   norm_num at hsmall
   nlinarith
 
-lemma level_zero_lower {x : ℝ} (hx : 0 ≤ x) (hx8 : x ≤ 8) : -3 ≤ level 0 x := by
-  have h3 : 3 ∈ primes 0 := by norm_num [primes, Nat.mem_primesLE]
-  have hrest : 0 ≤ ∑ p ∈ (primes 0).erase 3, block p 1 x := by
+lemma level_zero_lower {x : ℝ} (hx : 0 ≤ x) (hx8 : x ≤ 8) : -3 ≤ q17 0 x := by
+  have h3 : 3 ∈ q4 0 := by norm_num [q4, Nat.mem_primesLE]
+  have hrest : 0 ≤ ∑ p ∈ (q4 0).erase 3, q13 p 1 x := by
     apply Finset.sum_nonneg
     intro p hp
     obtain ⟨hpne, hpmem⟩ := Finset.mem_erase.mp hp
-    have hp3 := (prime_mem hpmem).2.1
+    have hp3 := (q9 hpmem).2.1
     have hp4 : (4 : ℝ) ≤ p := by exact_mod_cast (show 4 ≤ p by omega)
-    exact block_nonneg p 1 (prime_mem hpmem).1.pos hx (by linarith)
-  have hsum := Finset.sum_erase_add (primes 0) (fun p => block p 1 x) h3
+    exact block_nonneg p 1 (q9 hpmem).1.pos hx (by linarith)
+  have hsum := Finset.sum_erase_add (q4 0) (fun p => q13 p 1 x) h3
   have habs := block_abs_le 3 1 x
-  have hneg := neg_abs_le (block 3 1 x)
-  simp only [level, mult_zero, pow_zero, div_one]
+  have hneg := neg_abs_le (q13 3 1 x)
+  simp only [q17, mult_zero, pow_zero, div_one]
   norm_num at habs
   linarith
 
-lemma total_pos_bounded (hsum : ∀ x : ℝ, Summable (fun j => level j x))
+lemma total_pos_bounded (hsum : ∀ x : ℝ, Summable (fun j => q17 j x))
     {x : ℝ} (hx : 0 < x) (hx8 : x ≤ 8) : 0 < total x := by
   have h6 := level_six_gt hx hx8
   by_cases hx6 : x ≤ 6
-  · have hnn : ∀ j, 0 ≤ level j x := by
+  · have hnn : ∀ j, 0 ≤ q17 j x := by
       intro j
       apply level_nonneg hx.le
       apply (div_le_iff₀ (by positivity : (0 : ℝ) < 2 ^ j)).mpr
@@ -786,7 +743,7 @@ lemma total_pos_bounded (hsum : ∀ x : ℝ, Summable (fun j => level j x))
         Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by nlinarith [Real.pi_pos])
       linarith
     · linarith [Real.neg_one_le_sin (Real.pi * x)]
-  · have hnn : ∀ j, j ≠ 0 → 0 ≤ level j x := by
+  · have hnn : ∀ j, j ≠ 0 → 0 ≤ q17 j x := by
       intro j hj
       apply level_nonneg hx.le
       have hpow : (2 : ℝ) ≤ 2 ^ j := by
@@ -803,14 +760,14 @@ lemma total_pos_bounded (hsum : ∀ x : ℝ, Summable (fun j => level j x))
     linarith [Real.neg_one_le_sin (Real.pi * x)]
 
 lemma safe_index_exists (x : ℝ) (hx : 0 ≤ x) :
-    ∃ r : ℕ, (mult r : ℝ) * x ≤ (2 : ℝ) ^ r := by
+    ∃ r : ℕ, (q3 r : ℝ) * x ≤ (2 : ℝ) ^ r := by
   have h1 := tendsto_pow_const_div_const_pow_of_one_lt 1 (by norm_num : (1 : ℝ) < 2)
   have h0 := tendsto_pow_const_div_const_pow_of_one_lt 0 (by norm_num : (1 : ℝ) < 2)
   have hlim : Filter.Tendsto (fun r : ℕ => (((r : ℝ) + 1) / 2 ^ r) * x)
       Filter.atTop (nhds 0) := by
     simpa [add_div] using (h1.add h0).mul_const x
   obtain ⟨r, hr⟩ := Filter.eventually_atTop.mp (hlim.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1)))
-  have hbound : (mult r : ℝ) ≤ (r : ℝ) + 1 := by exact_mod_cast mult_le_succ r
+  have hbound : (q3 r : ℝ) ≤ (r : ℝ) + 1 := by exact_mod_cast q21 r
   have hr' : ((r : ℝ) + 1) * x < (2 : ℝ) ^ r := by
     apply (div_lt_one (by positivity : (0 : ℝ) < 2 ^ r)).mp
     simpa [div_mul_eq_mul_div] using hr r le_rfl
@@ -818,13 +775,13 @@ lemma safe_index_exists (x : ℝ) (hx : 0 ≤ x) :
 
 lemma balanced_index {x : ℝ} (hx : 8 < x) :
     ∃ r : ℕ, 5 ≤ r ∧ x ≤ (2 : ℝ) ^ r ∧
-      (1 / 2 : ℝ) ≤ (mult r : ℝ) * (x / 2 ^ r) ∧
-      (mult r : ℝ) * (x / 2 ^ r) ≤ 1 := by
+      (1 / 2 : ℝ) ≤ (q3 r : ℝ) * (x / 2 ^ r) ∧
+      (q3 r : ℝ) * (x / 2 ^ r) ≤ 1 := by
   have hx0 : 0 ≤ x := by linarith
   let ex := safe_index_exists x hx0
   let r := Nat.find ex
-  have hsafe : (mult r : ℝ) * x ≤ (2 : ℝ) ^ r := Nat.find_spec ex
-  have hmult : (1 : ℝ) ≤ mult r := by exact_mod_cast mult_pos r
+  have hsafe : (q3 r : ℝ) * x ≤ (2 : ℝ) ^ r := Nat.find_spec ex
+  have hmult : (1 : ℝ) ≤ q3 r := by exact_mod_cast mult_pos r
   have hr5 : 5 ≤ r := by
     by_contra! hsmall
     by_cases h3 : r ≤ 3
@@ -838,17 +795,17 @@ lemma balanced_index {x : ℝ} (hx : 8 < x) :
           rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
           norm_num
         linarith [Real.log_two_gt_d9]
-      have hm2 : 2 ≤ mult 4 := by
+      have hm2 : 2 ≤ q3 4 := by
         have hf : 1 ≤ ⌊Real.log (5 : ℝ)⌋₊ := Nat.le_floor (by simpa using hlog)
-        norm_num [mult]
+        norm_num [q3]
         omega
-      have hm2R : (2 : ℝ) ≤ mult 4 := by exact_mod_cast hm2
+      have hm2R : (2 : ℝ) ≤ q3 4 := by exact_mod_cast hm2
       rw [hr4] at hsafe
       norm_num at hsafe
       nlinarith
-  have hprev : (2 : ℝ) ^ (r - 1) < (mult (r - 1) : ℝ) * x :=
+  have hprev : (2 : ℝ) ^ (r - 1) < (q3 (r - 1) : ℝ) * x :=
     lt_of_not_ge (Nat.find_min ex (show r - 1 < Nat.find ex by dsimp [r]; omega))
-  have hm : (mult (r - 1) : ℝ) ≤ mult r := by exact_mod_cast mult_mono (Nat.sub_le r 1)
+  have hm : (q3 (r - 1) : ℝ) ≤ q3 r := by exact_mod_cast mult_mono (Nat.sub_le r 1)
   have hpow : (2 : ℝ) ^ r = 2 * 2 ^ (r - 1) := by
     calc
       (2 : ℝ) ^ r = 2 ^ ((r - 1) + 1) := by congr 1; omega
@@ -868,11 +825,11 @@ noncomputable section S304_GlobalPositivity
 
 namespace S304
 
-def PrimeBlockEstimate : Prop :=
+def q23 : Prop :=
   ∀ (P : Finset ℕ) (A v : ℕ) (t : ℝ), 4 ≤ A → 1 < t →
     (∀ p ∈ P, p.Prime) → (∀ p ∈ P, p ≤ A) →
     (∀ p ∈ P, (p : ℝ) < t / 2) →
-    (∑ p ∈ P, |block p v t|) ≤
+    (∑ p ∈ P, |q13 p v t|) ≤
       4 * (A : ℝ) * (1 + (v : ℝ) / Real.log (A : ℝ)) * Real.log t
 
 def PrimeMassEstimate : Prop :=
@@ -882,53 +839,53 @@ def PrimeMassEstimate : Prop :=
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 800000 in
-lemma level_lower (hc : PrimeBlockEstimate) (j : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+lemma level_lower (hc : q23) (j : ℕ) {x : ℝ} (hx : 0 ≤ x) :
     -(3072 * ((j : ℝ) + 1) ^ 2 * max 0 (Real.log (x / (2 : ℝ) ^ j))) ≤
-      level j x := by
+      q17 j x := by
   let t := x / (2 : ℝ) ^ j
   let A := 512 * (j + 1) ^ 2
   have hA : 4 ≤ A := by dsimp [A]; nlinarith [Nat.one_le_pow 2 (j + 1) (by omega)]
   have ht0 : 0 ≤ t := by dsimp [t]; positivity
   by_cases ht : 1 < t
-  · let P := (primes j).filter (fun p : ℕ => (p : ℝ) < t / 2)
+  · let P := (q4 j).filter (fun p : ℕ => (p : ℝ) < t / 2)
     have hlog : 0 < Real.log (A : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < A by omega))
-    have hratio : (mult j : ℝ) / Real.log (A : ℝ) ≤ 1 / 2 := by
+    have hratio : (q3 j : ℝ) / Real.log (A : ℝ) ≤ 1 / 2 := by
       apply (div_le_iff₀ hlog).mpr
       have := twice_mult_le_log j
-      change 2 * (mult j : ℝ) ≤ Real.log (A : ℝ) at this
+      change 2 * (q3 j : ℝ) ≤ Real.log (A : ℝ) at this
       linarith
-    have hbound := hc P A (mult j) t hA ht
-      (fun p hp => (prime_mem (Finset.mem_filter.mp hp).1).1)
-      (fun p hp => (prime_mem (Finset.mem_filter.mp hp).1).2.2)
+    have hbound := hc P A (q3 j) t hA ht
+      (fun p hp => (q9 (Finset.mem_filter.mp hp).1).1)
+      (fun p hp => (q9 (Finset.mem_filter.mp hp).1).2.2)
       (fun p hp => (Finset.mem_filter.mp hp).2)
     have hlogt : 0 < Real.log t := Real.log_pos ht
-    have hcap : (∑ p ∈ P, |block p (mult j) t|) ≤ 6 * (A : ℝ) * Real.log t := by
+    have hcap : (∑ p ∈ P, |q13 p (q3 j) t|) ≤ 6 * (A : ℝ) * Real.log t := by
       have := mul_le_mul_of_nonneg_left hratio
         (show 0 ≤ 4 * (A : ℝ) * Real.log t by positivity)
       nlinarith
-    have hl : -(6 * (A : ℝ) * Real.log t) ≤ ∑ p ∈ P, block p (mult j) t := by
-      have habs := Finset.abs_sum_le_sum_abs (fun p => block p (mult j) t) P
-      have := neg_abs_le (∑ p ∈ P, block p (mult j) t)
+    have hl : -(6 * (A : ℝ) * Real.log t) ≤ ∑ p ∈ P, q13 p (q3 j) t := by
+      have habs := Finset.abs_sum_le_sum_abs (fun p => q13 p (q3 j) t) P
+      have := neg_abs_le (∑ p ∈ P, q13 p (q3 j) t)
       linarith
-    have hr : 0 ≤ ∑ p ∈ (primes j).filter (fun p : ℕ => ¬(p : ℝ) < t / 2),
-        block p (mult j) t := by
+    have hr : 0 ≤ ∑ p ∈ (q4 j).filter (fun p : ℕ => ¬(p : ℝ) < t / 2),
+        q13 p (q3 j) t := by
       apply Finset.sum_nonneg
       intro p hp
       have hpP := (Finset.mem_filter.mp hp).1
-      apply block_nonneg p (mult j) (prime_mem hpP).1.pos ht0
+      apply block_nonneg p (q3 j) (q9 hpP).1.pos ht0
       have := (Finset.mem_filter.mp hp).2
       linarith
-    have heq := Finset.sum_filter_add_sum_filter_not (primes j)
-      (fun p : ℕ => (p : ℝ) < t / 2) (fun p => block p (mult j) t)
-    have hsum : -(6 * (A : ℝ) * Real.log t) ≤ level j x := by
-      change _ ≤ ∑ p ∈ primes j, block p (mult j) t
+    have heq := Finset.sum_filter_add_sum_filter_not (q4 j)
+      (fun p : ℕ => (p : ℝ) < t / 2) (fun p => q13 p (q3 j) t)
+    have hsum : -(6 * (A : ℝ) * Real.log t) ≤ q17 j x := by
+      change _ ≤ ∑ p ∈ q4 j, q13 p (q3 j) t
       change -(6 * (A : ℝ) * Real.log t) ≤
-        ∑ p ∈ (primes j).filter (fun p : ℕ => (p : ℝ) < t / 2), block p (mult j) t at hl
+        ∑ p ∈ (q4 j).filter (fun p : ℕ => (p : ℝ) < t / 2), q13 p (q3 j) t at hl
       linarith
     change -(3072 * ((j : ℝ) + 1) ^ 2 * max 0 (Real.log t)) ≤ _
     rw [max_eq_right hlogt.le]
     convert hsum using 1 <;> dsimp [A] <;> push_cast <;> ring
-  · have hpos : 0 ≤ level j x := level_nonneg hx (by change t ≤ 6; linarith)
+  · have hpos : 0 ≤ q17 j x := level_nonneg hx (by change t ≤ 6; linarith)
     have : 0 ≤ 3072 * ((j : ℝ) + 1) ^ 2 * max 0 (Real.log (x / (2 : ℝ) ^ j)) := by positivity
     linarith
 
@@ -963,12 +920,12 @@ lemma square_triangle (r : ℕ) :
   rw [hsum]
   ring
 
-lemma level_prefix_lower (hc : PrimeBlockEstimate) (r : ℕ) {x : ℝ}
+lemma level_prefix_lower (hc : q23) (r : ℕ) {x : ℝ}
     (hx : 0 ≤ x) (hxr : x ≤ (2 : ℝ) ^ r) :
     -(256 * Real.log 2 * (r : ℝ) * ((r : ℝ) + 1) ^ 2 * ((r : ℝ) + 2)) ≤
-      ∑ j ∈ Finset.range r, level j x := by
+      ∑ j ∈ Finset.range r, q17 j x := by
   have hpoint : ∀ j ∈ Finset.range r,
-      -(3072 * ((j : ℝ) + 1) ^ 2 * (((r : ℝ) - j) * Real.log 2)) ≤ level j x := by
+      -(3072 * ((j : ℝ) + 1) ^ 2 * (((r : ℝ) - j) * Real.log 2)) ≤ q17 j x := by
     intro j hj
     have henv := log_phase_bound (Finset.mem_range.mp hj).le hx hxr
     have hmul := mul_le_mul_of_nonneg_left henv
@@ -992,51 +949,51 @@ set_option maxRecDepth 4096 in
 set_option maxHeartbeats 800000 in
 lemma level_balanced_lower (hm : PrimeMassEstimate) {r : ℕ} (hr : 5 ≤ r)
     {x : ℝ} (hx : 0 < x)
-    (hhalf : (1 / 2 : ℝ) ≤ (mult r : ℝ) * (x / (2 : ℝ) ^ r))
-    (hsafe : (mult r : ℝ) * (x / (2 : ℝ) ^ r) ≤ 1) :
-    184 * ((r : ℝ) + 1) ^ 4 ≤ level r x := by
+    (hhalf : (1 / 2 : ℝ) ≤ (q3 r : ℝ) * (x / (2 : ℝ) ^ r))
+    (hsafe : (q3 r : ℝ) * (x / (2 : ℝ) ^ r) ≤ 1) :
+    184 * ((r : ℝ) + 1) ^ 4 ≤ q17 r x := by
   let N := 512 * (r + 1) ^ 2
-  let S : ℝ := ∑ p ∈ primes r, (p : ℝ)
+  let S : ℝ := ∑ p ∈ q4 r, (p : ℝ)
   have hN : 16384 ≤ N := by dsimp [N]; nlinarith
   have hlog : 0 < Real.log (N : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < N by omega))
   have hmass : (N : ℝ) ^ 2 / (25 * Real.log (N : ℝ)) ≤ S := hm N hN
   have hS : 0 ≤ S := Finset.sum_nonneg (fun p hp => Nat.cast_nonneg p)
-  have hlevel : (2 / Real.pi * (mult r : ℝ) ^ 2 * (x / (2 : ℝ) ^ r)) * S ≤ level r x := by
-    dsimp only [S, level]
+  have hlevel : (2 / Real.pi * (q3 r : ℝ) ^ 2 * (x / (2 : ℝ) ^ r)) * S ≤ q17 r x := by
+    dsimp only [S, q17]
     rw [Finset.mul_sum]
     apply Finset.sum_le_sum
     intro p hp
-    have hb := block_small_lower p (mult r) (prime_mem hp).1.pos (mult_pos r)
+    have hb := block_small_lower p (q3 r) (q9 hp).1.pos (mult_pos r)
       (show 0 < x / (2 : ℝ) ^ r by positivity) hsafe
     calc
-      (2 / Real.pi * (mult r : ℝ) ^ 2 * (x / (2 : ℝ) ^ r)) * (p : ℝ) =
-          2 / Real.pi * (mult r : ℝ) ^ 2 * (p : ℝ) * (x / (2 : ℝ) ^ r) := by ring
-      _ ≤ block p (mult r) (x / (2 : ℝ) ^ r) := hb
+      (2 / Real.pi * (q3 r : ℝ) ^ 2 * (x / (2 : ℝ) ^ r)) * (p : ℝ) =
+          2 / Real.pi * (q3 r : ℝ) ^ 2 * (p : ℝ) * (x / (2 : ℝ) ^ r) := by ring
+      _ ≤ q13 p (q3 r) (x / (2 : ℝ) ^ r) := hb
   clear_value S
-  have hbasic : (mult r : ℝ) / Real.pi * S ≤ level r x := by
+  have hbasic : (q3 r : ℝ) / Real.pi * S ≤ q17 r x := by
     have hco :=
       (mul_nonneg
         (mul_nonneg (div_nonneg (by norm_num : (0 : ℝ) ≤ 2) Real.pi_pos.le)
-          (Nat.cast_nonneg (mult r))) hS)
+          (Nat.cast_nonneg (q3 r))) hS)
     calc
-      _ = (2 / Real.pi * (mult r : ℝ) * S) * (1 / 2 : ℝ) := by ring
-      _ ≤ (2 / Real.pi * (mult r : ℝ) * S) *
-          ((mult r : ℝ) * (x / (2 : ℝ) ^ r)) := mul_le_mul_of_nonneg_left hhalf hco
-      _ = (2 / Real.pi * (mult r : ℝ) ^ 2 * (x / (2 : ℝ) ^ r)) * S := by ring
-      _ ≤ level r x := hlevel
-  have hratio : (1 / 14 : ℝ) ≤ (mult r : ℝ) / Real.log (N : ℝ) := by
+      _ = (2 / Real.pi * (q3 r : ℝ) * S) * (1 / 2 : ℝ) := by ring
+      _ ≤ (2 / Real.pi * (q3 r : ℝ) * S) *
+          ((q3 r : ℝ) * (x / (2 : ℝ) ^ r)) := mul_le_mul_of_nonneg_left hhalf hco
+      _ = (2 / Real.pi * (q3 r : ℝ) ^ 2 * (x / (2 : ℝ) ^ r)) * S := by ring
+      _ ≤ q17 r x := hlevel
+  have hratio : (1 / 14 : ℝ) ≤ (q3 r : ℝ) / Real.log (N : ℝ) := by
     apply (le_div_iff₀ hlog).mpr
     have := log_le_fourteen_mult r
-    change Real.log (N : ℝ) ≤ 14 * (mult r : ℝ) at this
+    change Real.log (N : ℝ) ≤ 14 * (q3 r : ℝ) at this
     linarith
-  have hscale : (N : ℝ) ^ 2 / (350 * Real.pi) ≤ level r x := by
+  have hscale : (N : ℝ) ^ 2 / (350 * Real.pi) ≤ q17 r x := by
     calc
       _ = (1 / 14 : ℝ) * ((N : ℝ) ^ 2 / (25 * Real.pi)) := by ring
-      _ ≤ ((mult r : ℝ) / Real.log (N : ℝ)) * ((N : ℝ) ^ 2 / (25 * Real.pi)) :=
+      _ ≤ ((q3 r : ℝ) / Real.log (N : ℝ)) * ((N : ℝ) ^ 2 / (25 * Real.pi)) :=
         mul_le_mul_of_nonneg_right hratio (by positivity)
-      _ = ((mult r : ℝ) / Real.pi) * ((N : ℝ) ^ 2 / (25 * Real.log (N : ℝ))) := by ring
-      _ ≤ ((mult r : ℝ) / Real.pi) * S :=
-        mul_le_mul_of_nonneg_left hmass (div_nonneg (Nat.cast_nonneg (mult r)) Real.pi_pos.le)
+      _ = ((q3 r : ℝ) / Real.pi) * ((N : ℝ) ^ 2 / (25 * Real.log (N : ℝ))) := by ring
+      _ ≤ ((q3 r : ℝ) / Real.pi) * S :=
+        mul_le_mul_of_nonneg_left hmass (div_nonneg (Nat.cast_nonneg (q3 r)) Real.pi_pos.le)
       _ ≤ _ := hbasic
   have hnumeric : 184 * ((r : ℝ) + 1) ^ 4 ≤ (N : ℝ) ^ 2 / (350 * Real.pi) := by
     apply (le_div_iff₀ (by positivity : 0 < 350 * Real.pi)).mpr
@@ -1048,19 +1005,19 @@ lemma level_balanced_lower (hm : PrimeMassEstimate) {r : ℕ} (hr : 5 ≤ r)
   exact hnumeric.trans hscale
 
 theorem total_nonneg
-    (hsum : ∀ x : ℝ, Summable (fun j => level j x))
-    (hm : PrimeMassEstimate) (hc : PrimeBlockEstimate) (x : ℝ) (hx : 0 ≤ x) :
+    (hsum : ∀ x : ℝ, Summable (fun j => q17 j x))
+    (hm : PrimeMassEstimate) (hc : q23) (x : ℝ) (hx : 0 ≤ x) :
     0 ≤ total x := by
   by_cases hz : x = 0
   · subst x
-    simp [total, level, block]
+    simp [total, q17, q13]
   have hx0 : 0 < x := lt_of_le_of_ne hx (Ne.symm hz)
   by_cases h8 : x ≤ 8
   · exact (total_pos_bounded hsum hx0 h8).le
   obtain ⟨r, hr, hxr, hhalf, hsafe⟩ := balanced_index (lt_of_not_ge h8)
   have hlarge := level_balanced_lower hm hr hx0 hhalf hsafe
   have hprefix := level_prefix_lower hc r hx hxr
-  have htail : ∀ j, j ∉ Finset.range (r + 1) → 0 ≤ level j x := by
+  have htail : ∀ j, j ∉ Finset.range (r + 1) → 0 ≤ q17 j x := by
     intro j hj
     apply level_nonneg hx
     have hjr : r ≤ j := by simp only [Finset.mem_range] at hj; omega
@@ -1089,7 +1046,7 @@ noncomputable section S304_DyadicMoment
 
 namespace S304
 
-lemma summable_shift_pow (k c : ℕ) :
+lemma q2 (k c : ℕ) :
     Summable (fun n : ℕ => (((n + c : ℕ) : ℝ) ^ k) / (2 : ℝ) ^ n) := by
   have h : Summable (fun n : ℕ => (n : ℝ) ^ k / (2 : ℝ) ^ n) := by
     simpa only [div_eq_mul_inv, one_div, inv_pow] using
@@ -1101,27 +1058,27 @@ lemma summable_shift_pow (k c : ℕ) :
   rw [pow_add]
   field_simp
 
-def fifthPotential (x : ℝ) : ℝ :=
+def q10 (x : ℝ) : ℝ :=
   2*x^5 + 10*x^4 + 60*x^3 + 260*x^2 + 750*x + 1082
 
 lemma fifth_moment (c : ℕ) :
     (∑' n : ℕ, (((n + c : ℕ) : ℝ) ^ 5) / (2 : ℝ) ^ n) =
-      fifthPotential c := by
-  let u : ℕ → ℝ := fun n => fifthPotential (n + c : ℕ) / (2 : ℝ) ^ n
+      q10 c := by
+  let u : ℕ → ℝ := fun n => q10 (n + c : ℕ) / (2 : ℝ) ^ n
   have hu : Summable u := by
-    have h := (((((summable_shift_pow 5 c).mul_left 2).add
-      ((summable_shift_pow 4 c).mul_left 10)).add
-      ((summable_shift_pow 3 c).mul_left 60)).add
-      ((summable_shift_pow 2 c).mul_left 260)).add
-      ((summable_shift_pow 1 c).mul_left 750)
-    have h' := h.add ((summable_shift_pow 0 c).mul_left 1082)
+    have h := (((((q2 5 c).mul_left 2).add
+      ((q2 4 c).mul_left 10)).add
+      ((q2 3 c).mul_left 60)).add
+      ((q2 2 c).mul_left 260)).add
+      ((q2 1 c).mul_left 750)
+    have h' := h.add ((q2 0 c).mul_left 1082)
     apply h'.congr
     intro n
-    dsimp [u, fifthPotential]
+    dsimp [u, q10]
     ring
   have hd (n : ℕ) :
       u n - u (n + 1) = (((n + c : ℕ) : ℝ) ^ 5) / (2 : ℝ) ^ n := by
-    dsimp [u, fifthPotential]
+    dsimp [u, q10]
     push_cast
     rw [pow_succ]
     field_simp
@@ -1134,7 +1091,7 @@ lemma fifth_moment (c : ℕ) :
       rw [← hsub]
       exact tsum_congr fun n => (hd n).symm
     _ = u 0 := by linarith
-    _ = fifthPotential c := by simp [u]
+    _ = q10 c := by simp [u]
 
 lemma fifth_moment_bound (r : ℕ) (hr : 3 ≤ r) :
     (∑' n : ℕ, (((n + (r + 1) : ℕ) : ℝ) ^ 5) / (2 : ℝ) ^ n) ≤
@@ -1142,13 +1099,13 @@ lemma fifth_moment_bound (r : ℕ) (hr : 3 ≤ r) :
   rw [fifth_moment]
   have hr' : (3 : ℝ) ≤ r := by exact_mod_cast hr
   have h : (0 : ℝ) ≤ (r : ℝ) - 3 := by linarith
-  have he : 80 * (r : ℝ) ^ 5 - fifthPotential (r + 1 : ℕ) =
+  have he : 80 * (r : ℝ) ^ 5 - q10 (r + 1 : ℕ) =
       78 * ((r : ℝ)-3)^5 + 1150 * ((r : ℝ)-3)^4 +
       6660 * ((r : ℝ)-3)^3 + 18380 * ((r : ℝ)-3)^2 +
       21570 * ((r : ℝ)-3) + 2750 := by
-    simp only [fifthPotential, Nat.cast_add, Nat.cast_one]
+    simp only [q10, Nat.cast_add, Nat.cast_one]
     ring
-  have hp : 0 ≤ 80 * (r : ℝ) ^ 5 - fifthPotential (r + 1 : ℕ) := by
+  have hp : 0 ≤ 80 * (r : ℝ) ^ 5 - q10 (r + 1 : ℕ) := by
     rw [he]
     positivity
   linarith
@@ -1158,11 +1115,11 @@ lemma fourth_moment_one :
   let P : ℝ → ℝ := fun x => 2*x^4 + 8*x^3 + 36*x^2 + 104*x + 150
   let u : ℕ → ℝ := fun n => P (n + 1 : ℕ) / (2 : ℝ)^n
   have hu : Summable u := by
-    have h := (((((summable_shift_pow 4 1).mul_left 2).add
-      ((summable_shift_pow 3 1).mul_left 8)).add
-      ((summable_shift_pow 2 1).mul_left 36)).add
-      ((summable_shift_pow 1 1).mul_left 104)).add
-      ((summable_shift_pow 0 1).mul_left 150)
+    have h := (((((q2 4 1).mul_left 2).add
+      ((q2 3 1).mul_left 8)).add
+      ((q2 2 1).mul_left 36)).add
+      ((q2 1 1).mul_left 104)).add
+      ((q2 0 1).mul_left 150)
     apply h.congr
     intro n
     dsimp [u, P]
@@ -1196,7 +1153,7 @@ lemma freq_pos (a : Family) : 0 < freq a := by
   rcases a with a | ⟨j, p, i⟩
   · simp [freq]
   · have hp : (0 : ℝ) < (p : ℕ) := by
-      exact_mod_cast (prime_mem p.property).1.pos
+      exact_mod_cast (q9 p.property).1.pos
     dsimp [freq]
     positivity
 
@@ -1204,10 +1161,10 @@ lemma freq_le_one (a : Family) : freq a ≤ 1 := by
   rcases a with a | ⟨j, p, i⟩
   · simp [freq]
   · have hp : (0 : ℝ) < (p : ℕ) := by
-      exact_mod_cast (prime_mem p.property).1.pos
-    have hi : (i : ℝ) + 1 ≤ (p : ℕ) * (mult j : ℝ) := by
+      exact_mod_cast (q9 p.property).1.pos
+    have hi : (i : ℝ) + 1 ≤ (p : ℕ) * (q3 j : ℝ) := by
       exact_mod_cast i.isLt
-    have hm : (mult j : ℝ) ≤ (2 : ℝ) ^ j := by exact_mod_cast mult_le_pow j
+    have hm : (q3 j : ℝ) ≤ (2 : ℝ) ^ j := by exact_mod_cast mult_le_pow j
     dsimp [freq]
     apply (div_le_one (by positivity)).mpr
     rw [pow_succ]
@@ -1224,15 +1181,15 @@ lemma sum_odd_numerators (m : ℕ) :
 
 set_option maxRecDepth 2048 in
 lemma sum_freq_level (j : ℕ) :
-    (∑ a : LevelIndex j, freq (Sum.inr ⟨j, a⟩)) =
-      ((∑ p ∈ primes j, (p : ℝ)) * (mult j : ℝ)^2) / (2 : ℝ)^(j+1) := by
+    (∑ a : q6 j, freq (Sum.inr ⟨j, a⟩)) =
+      ((∑ p ∈ q4 j, (p : ℝ)) * (q3 j : ℝ)^2) / (2 : ℝ)^(j+1) := by
   classical
-  simp only [LevelIndex, Fintype.sum_sigma]
-  have h (p : primes j) :
-      (∑ i : Fin ((p : ℕ) * mult j), freq (Sum.inr ⟨j, ⟨p, i⟩⟩)) =
-        (p : ℕ) * (mult j : ℝ)^2 / (2 : ℝ)^(j+1) := by
+  simp only [q6, Fintype.sum_sigma]
+  have h (p : q4 j) :
+      (∑ i : Fin ((p : ℕ) * q3 j), freq (Sum.inr ⟨j, ⟨p, i⟩⟩)) =
+        (p : ℕ) * (q3 j : ℝ)^2 / (2 : ℝ)^(j+1) := by
     have hp : (p : ℝ) ≠ 0 := by
-      exact_mod_cast (prime_mem p.property).1.ne_zero
+      exact_mod_cast (q9 p.property).1.ne_zero
     simp only [freq]
     rw [Fin.sum_univ_eq_sum_range
       (fun i : ℕ => (2 * (i : ℝ) + 1) / ((2 : ℝ)^(j+1) * (p : ℕ))),
@@ -1240,37 +1197,37 @@ lemma sum_freq_level (j : ℕ) :
     push_cast
     field_simp [hp]
   rw [Finset.sum_congr rfl (fun p _ => h p),
-    Finset.sum_coe_sort (primes j) (fun p : ℕ => (p : ℝ) * (mult j : ℝ)^2 / (2 : ℝ)^(j+1))]
+    Finset.sum_coe_sort (q4 j) (fun p : ℕ => (p : ℝ) * (q3 j : ℝ)^2 / (2 : ℝ)^(j+1))]
   rw [← Finset.sum_div, ← Finset.sum_mul]
 
 lemma prime_sum_crude (j : ℕ) :
-    (∑ p ∈ primes j, (p : ℝ)) ≤ (512 : ℝ)^2 * ((j : ℝ)+1)^4 := by
+    (∑ p ∈ q4 j, (p : ℝ)) ≤ (512 : ℝ)^2 * ((j : ℝ)+1)^4 := by
   let X := 512 * (j + 1)^2
-  have hsub : primes j ⊆ Finset.Icc 1 X := by
+  have hsub : q4 j ⊆ Finset.Icc 1 X := by
     intro p hp
-    have h := prime_mem hp
+    have h := q9 hp
     exact Finset.mem_Icc.mpr ⟨by omega, h.2.2⟩
-  have hc : (primes j).card ≤ X := by
+  have hc : (q4 j).card ≤ X := by
     simpa using Finset.card_le_card hsub
-  have hc' : ((primes j).card : ℝ) ≤ X := by exact_mod_cast hc
+  have hc' : ((q4 j).card : ℝ) ≤ X := by exact_mod_cast hc
   calc
-    (∑ p ∈ primes j, (p : ℝ)) ≤ ∑ _p ∈ primes j, (X : ℝ) := by
+    (∑ p ∈ q4 j, (p : ℝ)) ≤ ∑ _p ∈ q4 j, (X : ℝ) := by
       apply Finset.sum_le_sum
       intro p hp
-      exact_mod_cast (prime_mem hp).2.2
-    _ = ((primes j).card : ℝ) * X := by simp only [Finset.sum_const, nsmul_eq_mul]
+      exact_mod_cast (q9 hp).2.2
+    _ = ((q4 j).card : ℝ) * X := by simp only [Finset.sum_const, nsmul_eq_mul]
     _ ≤ (X : ℝ)^2 := by
       simpa only [pow_two] using mul_le_mul_of_nonneg_right hc' (Nat.cast_nonneg X)
     _ = (512 : ℝ)^2 * ((j : ℝ)+1)^4 := by dsimp [X]; push_cast; ring
 
 lemma sum_freq_level_bound (j : ℕ) :
-    (∑ a : LevelIndex j, freq (Sum.inr ⟨j, a⟩)) ≤
+    (∑ a : q6 j, freq (Sum.inr ⟨j, a⟩)) ≤
       (512 : ℝ)^2 * (((j + 1 : ℕ) : ℝ)^6 / (2 : ℝ)^j) := by
   rw [sum_freq_level]
   have hmass := prime_sum_crude j
-  have hm : (mult j : ℝ) ≤ (j : ℝ)+1 := by exact_mod_cast mult_le_succ j
-  have hs : (mult j : ℝ)^2 ≤ ((j : ℝ)+1)^2 := by gcongr
-  have hnum : (∑ p ∈ primes j, (p : ℝ)) * (mult j : ℝ)^2 ≤
+  have hm : (q3 j : ℝ) ≤ (j : ℝ)+1 := by exact_mod_cast q21 j
+  have hs : (q3 j : ℝ)^2 ≤ ((j : ℝ)+1)^2 := by gcongr
+  have hnum : (∑ p ∈ q4 j, (p : ℝ)) * (q3 j : ℝ)^2 ≤
       (512 : ℝ)^2 * ((j : ℝ)+1)^6 := by
     calc
       _ ≤ ((512 : ℝ)^2 * ((j : ℝ)+1)^4) * ((j : ℝ)+1)^2 := by
@@ -1285,11 +1242,11 @@ lemma sum_freq_level_bound (j : ℕ) :
   rw [he]
   nlinarith [show 0 ≤ (512 : ℝ)^2 * ((j : ℝ)+1)^6 by positivity]
 
-lemma summable_freq_tail : Summable (fun a : Σ j : ℕ, LevelIndex j => freq (Sum.inr a)) := by
+lemma summable_freq_tail : Summable (fun a : Σ j : ℕ, q6 j => freq (Sum.inr a)) := by
   rw [summable_sigma_of_nonneg (fun a => (freq_pos (Sum.inr a)).le)]
   refine ⟨fun j => Summable.of_finite, ?_⟩
   simp only [tsum_fintype]
-  exact ((summable_shift_pow 6 1).mul_left ((512 : ℝ)^2)).of_nonneg_of_le
+  exact ((q2 6 1).mul_left ((512 : ℝ)^2)).of_nonneg_of_le
     (fun j => Finset.sum_nonneg fun a _ => (freq_pos _).le) sum_freq_level_bound
 
 lemma summable_freq : Summable freq :=
@@ -1306,15 +1263,15 @@ lemma summable_sine_freq (x : ℝ) :
 
 set_option maxRecDepth 2048 in
 lemma sine_freq_level (j : ℕ) (x : ℝ) :
-    (∑ a : LevelIndex j, Real.sin (Real.pi * x * freq (Sum.inr ⟨j, a⟩))) =
-      level j x := by
+    (∑ a : q6 j, Real.sin (Real.pi * x * freq (Sum.inr ⟨j, a⟩))) =
+      q17 j x := by
   classical
-  simp only [LevelIndex, Fintype.sum_sigma, level]
-  rw [← Finset.sum_coe_sort (primes j)
-    (fun p : ℕ => block p (mult j) (x / (2 : ℝ)^j))]
+  simp only [q6, Fintype.sum_sigma, q17]
+  rw [← Finset.sum_coe_sort (q4 j)
+    (fun p : ℕ => q13 p (q3 j) (x / (2 : ℝ)^j))]
   apply Finset.sum_congr rfl
   intro p _
-  simp only [block, freq]
+  simp only [q13, freq]
   rw [Fin.sum_univ_eq_sum_range
     (fun i : ℕ => Real.sin (Real.pi * x *
       ((2 * (i : ℝ) + 1) / ((2 : ℝ)^(j+1) * (p : ℕ)))))]
@@ -1324,7 +1281,7 @@ lemma sine_freq_level (j : ℕ) (x : ℝ) :
   rw [pow_succ]
   ring
 
-lemma summable_level (x : ℝ) : Summable (fun j : ℕ => level j x) := by
+lemma summable_level (x : ℝ) : Summable (fun j : ℕ => q17 j x) := by
   have h := (summable_sine_freq x).comp_injective Sum.inr_injective
   have hs := h.sigma
   simpa only [Function.comp_apply, tsum_fintype, sine_freq_level] using hs
@@ -1337,8 +1294,8 @@ lemma sine_freq_eq_total (x : ℝ) :
   rw [hl.tsum_sum hr]
   have hs := Summable.tsum_sigma' (fun j => Summable.of_finite) hr
   simp only [Function.comp_apply] at hs
-  have hs' : (∑' p : Σ j : ℕ, LevelIndex j, Real.sin (Real.pi*x*freq (Sum.inr p))) =
-      ∑' j : ℕ, level j x := by
+  have hs' : (∑' p : Σ j : ℕ, q6 j, Real.sin (Real.pi*x*freq (Sum.inr p))) =
+      ∑' j : ℕ, q17 j x := by
     rw [hs]
     apply tsum_congr
     intro j
@@ -1362,28 +1319,28 @@ noncomputable section S304_Budget
 namespace S304
 
 set_option maxRecDepth 2048 in
-lemma prime_weighted_count (j : ℕ) :
-    (∑ p ∈ primes j, (p : ℝ)) * (mult j : ℝ) ≤
+lemma q20 (j : ℕ) :
+    (∑ p ∈ q4 j, (p : ℝ)) * (q3 j : ℝ) ≤
       (5 / 2 : ℝ) * 512^2 * ((j : ℝ)+1)^4 := by
   let X := 512 * (j+1)^2
   have hX : 2 ≤ X := by dsimp [X]; nlinarith [Nat.one_le_pow 2 (j+1) (by omega)]
   have hlog : 0 < Real.log (X : ℝ) := Real.log_pos (by exact_mod_cast hX)
-  have hc : (primes j).card ≤ Nat.primeCounting X := by
+  have hc : (q4 j).card ≤ Nat.primeCounting X := by
     calc
       _ ≤ (Nat.primesLE X).card := Finset.card_le_card (Finset.erase_subset _ _)
       _ = _ := Nat.primesLE_card_eq_primeCounting X
-  have hsum : (∑ p ∈ primes j, (p : ℝ)) ≤ (X : ℝ) * Nat.primeCounting X := by
+  have hsum : (∑ p ∈ q4 j, (p : ℝ)) ≤ (X : ℝ) * Nat.primeCounting X := by
     calc
-      _ ≤ ∑ _p ∈ primes j, (X : ℝ) := by
+      _ ≤ ∑ _p ∈ q4 j, (X : ℝ) := by
         apply Finset.sum_le_sum
         intro p hp
-        exact_mod_cast (prime_mem hp).2.2
-      _ = ((primes j).card : ℝ) * X := by simp only [Finset.sum_const, nsmul_eq_mul]
+        exact_mod_cast (q9 hp).2.2
+      _ = ((q4 j).card : ℝ) * X := by simp only [Finset.sum_const, nsmul_eq_mul]
       _ ≤ (Nat.primeCounting X : ℝ) * X :=
         mul_le_mul_of_nonneg_right (by exact_mod_cast hc) (Nat.cast_nonneg X)
       _ = _ := by ring
   have hpi := (le_div_iff₀ hlog).mp (pi_upper X hX)
-  have hs0 : 0 ≤ ∑ p ∈ primes j, (p : ℝ) :=
+  have hs0 : 0 ≤ ∑ p ∈ q4 j, (p : ℝ) :=
     Finset.sum_nonneg fun p _ => Nat.cast_nonneg p
   have ht := mul_le_mul_of_nonneg_left (twice_mult_le_log j) hs0
   have hs := mul_le_mul_of_nonneg_right hsum hlog.le
@@ -1394,12 +1351,12 @@ lemma prime_weighted_count (j : ℕ) :
   nlinarith
 
 lemma sum_freq_level_sharp (j : ℕ) :
-    (∑ a : LevelIndex j, freq (Sum.inr ⟨j, a⟩)) ≤
+    (∑ a : q6 j, freq (Sum.inr ⟨j, a⟩)) ≤
       (5 / 4 : ℝ) * 512^2 * (((j+1 : ℕ) : ℝ)^5 / (2 : ℝ)^j) := by
   rw [sum_freq_level]
-  have hc := prime_weighted_count j
-  have hm : (mult j : ℝ) ≤ (j : ℝ)+1 := by exact_mod_cast mult_le_succ j
-  have hh := mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg (mult j) : (0 : ℝ) ≤ mult j)
+  have hc := q20 j
+  have hm : (q3 j : ℝ) ≤ (j : ℝ)+1 := by exact_mod_cast q21 j
+  have hh := mul_le_mul_of_nonneg_right hc (Nat.cast_nonneg (q3 j) : (0 : ℝ) ≤ q3 j)
   have ht := mul_le_mul_of_nonneg_left hm
     (show (0 : ℝ) ≤ (5/2:ℝ)*512^2*((j:ℝ)+1)^4 by positivity)
   apply (div_le_iff₀ (by positivity)).mpr
@@ -1411,7 +1368,7 @@ lemma sum_freq_level_sharp (j : ℕ) :
   rw [he]
   nlinarith
 
-lemma mult_half_linear (j : ℕ) : (mult j : ℝ) ≤ ((j : ℝ)+1)/2 + 1 := by
+lemma mult_half_linear (j : ℕ) : (q3 j : ℝ) ≤ ((j : ℝ)+1)/2 + 1 := by
   have h := Real.log_le_sub_one_of_pos (show 0 < ((j : ℝ)+1)/2 by positivity)
   rw [Real.log_div (by positivity) (by norm_num)] at h
   have h2 : Real.log 2 ≤ (1 : ℝ) := by
@@ -1421,12 +1378,12 @@ lemma mult_half_linear (j : ℕ) : (mult j : ℝ) ≤ ((j : ℝ)+1)/2 + 1 := by
   linarith [mult_real_le j]
 
 lemma sum_freq_level_refined (j : ℕ) :
-    (∑ a : LevelIndex j, freq (Sum.inr ⟨j, a⟩)) ≤
+    (∑ a : q6 j, freq (Sum.inr ⟨j, a⟩)) ≤
       (5/8:ℝ)*512^2*(((j+1:ℕ):ℝ)^5/(2:ℝ)^j) +
       (5/4:ℝ)*512^2*(((j+1:ℕ):ℝ)^4/(2:ℝ)^j) := by
   rw [sum_freq_level]
-  have hh := mul_le_mul_of_nonneg_right (prime_weighted_count j)
-    (Nat.cast_nonneg (mult j) : (0 : ℝ) ≤ mult j)
+  have hh := mul_le_mul_of_nonneg_right (q20 j)
+    (Nat.cast_nonneg (q3 j) : (0 : ℝ) ≤ q3 j)
   have ht := mul_le_mul_of_nonneg_left (mult_half_linear j)
     (show (0 : ℝ) ≤ (5/2:ℝ)*512^2*((j:ℝ)+1)^4 by positivity)
   apply (div_le_iff₀ (by positivity)).mpr
@@ -1439,49 +1396,44 @@ lemma sum_freq_level_refined (j : ℕ) :
   rw [he]
   nlinarith
 
-noncomputable def levelBudget (N j : ℕ) : ℝ :=
-  ∑ a : LevelIndex j, min 1 ((N : ℝ) * freq (Sum.inr ⟨j,a⟩))
-
-lemma levelBudget_nonneg (N j : ℕ) : 0 ≤ levelBudget N j := by
-  apply Finset.sum_nonneg
-  intro a _
-  exact le_min (by norm_num) (mul_nonneg (Nat.cast_nonneg N) (freq_pos _).le)
+noncomputable def q8 (N j : ℕ) : ℝ :=
+  ∑ a : q6 j, min 1 ((N : ℝ) * freq (Sum.inr ⟨j,a⟩))
 
 lemma levelBudget_count (N j : ℕ) :
-    levelBudget N j ≤ (5/2:ℝ)*512^2*((j:ℝ)+1)^4 := by
+    q8 N j ≤ (5/2:ℝ)*512^2*((j:ℝ)+1)^4 := by
   classical
-  have he : (Fintype.card (LevelIndex j) : ℝ) =
-      (∑ p ∈ primes j, (p : ℝ)) * (mult j : ℝ) := by
-    simp only [LevelIndex, Fintype.card_sigma, Fintype.card_fin, Nat.cast_sum, Nat.cast_mul]
-    rw [Finset.sum_coe_sort (primes j) (fun p : ℕ => (p : ℝ) * (mult j : ℝ)),
+  have he : (Fintype.card (q6 j) : ℝ) =
+      (∑ p ∈ q4 j, (p : ℝ)) * (q3 j : ℝ) := by
+    simp only [q6, Fintype.card_sigma, Fintype.card_fin, Nat.cast_sum, Nat.cast_mul]
+    rw [Finset.sum_coe_sort (q4 j) (fun p : ℕ => (p : ℝ) * (q3 j : ℝ)),
       Finset.sum_mul]
   calc
-    levelBudget N j ≤ ∑ _a : LevelIndex j, (1 : ℝ) :=
+    q8 N j ≤ ∑ _a : q6 j, (1 : ℝ) :=
       Finset.sum_le_sum fun a _ => min_le_left _ _
-    _ = (Fintype.card (LevelIndex j) : ℝ) := by simp only [Finset.sum_const,
+    _ = (Fintype.card (q6 j) : ℝ) := by simp only [Finset.sum_const,
       Finset.card_univ, nsmul_eq_mul, mul_one]
-    _ ≤ _ := by rw [he]; exact prime_weighted_count j
+    _ ≤ _ := by rw [he]; exact q20 j
 
 lemma levelBudget_frequency (N j : ℕ) :
-    levelBudget N j ≤ (N : ℝ) * ∑ a : LevelIndex j, freq (Sum.inr ⟨j,a⟩) := by
+    q8 N j ≤ (N : ℝ) * ∑ a : q6 j, freq (Sum.inr ⟨j,a⟩) := by
   rw [Finset.mul_sum]
   exact Finset.sum_le_sum fun a _ => min_le_right _ _
 
 lemma levelBudget_small (N j : ℕ) :
-    levelBudget N j ≤ (5/4:ℝ)*512^2*(N : ℝ)*
+    q8 N j ≤ (5/4:ℝ)*512^2*(N : ℝ)*
       (((j+1:ℕ):ℝ)^5/(2:ℝ)^j) := by
   have h := mul_le_mul_of_nonneg_left (sum_freq_level_sharp j) (Nat.cast_nonneg N : (0:ℝ) ≤ N)
   calc
-    _ ≤ (N : ℝ) * ∑ a : LevelIndex j, freq (Sum.inr ⟨j,a⟩) := levelBudget_frequency N j
+    _ ≤ (N : ℝ) * ∑ a : q6 j, freq (Sum.inr ⟨j,a⟩) := levelBudget_frequency N j
     _ ≤ _ := by nlinarith
 
-lemma summable_levelBudget (N : ℕ) : Summable (levelBudget N) := by
-  change Summable (fun j => levelBudget N j)
+lemma q19 (N : ℕ) : Summable (q8 N) := by
+  change Summable (fun j => q8 N j)
   have h := (summable_budget N).comp_injective Sum.inr_injective
-  simpa only [Function.comp_apply, tsum_fintype, levelBudget] using h.sigma
+  simpa only [Function.comp_apply, tsum_fintype, q8] using h.sigma
 
 lemma budget_eq_levels (N : ℕ) (hN : 0 < N) :
-    budget N = 1 + ∑' j, levelBudget N j := by
+    budget N = 1 + ∑' j, q8 N j := by
   have h := summable_budget N
   have hl := h.comp_injective Sum.inl_injective
   have hr := h.comp_injective Sum.inr_injective
@@ -1491,11 +1443,11 @@ lemma budget_eq_levels (N : ℕ) (hN : 0 < N) :
   simp only [Function.comp_apply] at hs
   rw [hs]
   have hn : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  simp only [tsum_fintype, levelBudget, freq, mul_one,
+  simp only [tsum_fintype, q8, freq, mul_one,
     min_eq_left hn, Finset.sum_const, Finset.card_univ, Fintype.card_unique, one_smul]
 
 lemma budget_head (N r : ℕ) :
-    (∑ j ∈ Finset.range r, levelBudget N j) ≤ (5/2:ℝ)*512^2*(r:ℝ)^5 := by
+    (∑ j ∈ Finset.range r, q8 N j) ≤ (5/2:ℝ)*512^2*(r:ℝ)^5 := by
   calc
     _ ≤ ∑ _j ∈ Finset.range r, ((5/2:ℝ)*512^2*(r:ℝ)^4) := by
       apply Finset.sum_le_sum
@@ -1506,10 +1458,10 @@ lemma budget_head (N r : ℕ) :
     _ = _ := by simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
 
 lemma budget_tail (N r : ℕ) (hr : 3 ≤ r) (hNr : (N:ℝ)/(2:ℝ)^r ≤ 1/2) :
-    (∑' j : ℕ, levelBudget N (j+r)) ≤ 50*512^2*(r:ℝ)^5 := by
+    (∑' j : ℕ, q8 N (j+r)) ≤ 50*512^2*(r:ℝ)^5 := by
   let C : ℝ := (5/4:ℝ)*512^2*((N:ℝ)/(2:ℝ)^r)
   have hC : 0 ≤ C := by dsimp [C]; positivity
-  have hpoint (j : ℕ) : levelBudget N (j+r) ≤
+  have hpoint (j : ℕ) : q8 N (j+r) ≤
       C * ((((j+(r+1):ℕ):ℝ)^5)/(2:ℝ)^j) := by
     have h := levelBudget_small N (j+r)
     convert h using 1
@@ -1517,8 +1469,8 @@ lemma budget_tail (N r : ℕ) (hr : 3 ≤ r) (hNr : (N:ℝ)/(2:ℝ)^r ≤ 1/2) :
     simp only [pow_add]
     push_cast
     ring
-  have hs := ((summable_nat_add_iff r).mpr (summable_levelBudget N)).tsum_le_tsum
-    hpoint ((summable_shift_pow 5 (r+1)).mul_left C)
+  have hs := ((summable_nat_add_iff r).mpr (q19 N)).tsum_le_tsum
+    hpoint ((q2 5 (r+1)).mul_left C)
   rw [tsum_mul_left] at hs
   have hmoment := mul_le_mul_of_nonneg_left (fifth_moment_bound r hr) hC
   have htail := mul_le_mul_of_nonneg_left hNr
@@ -1526,40 +1478,40 @@ lemma budget_tail (N r : ℕ) (hr : 3 ≤ r) (hNr : (N:ℝ)/(2:ℝ)^r ≤ 1/2) :
   dsimp [C] at hs hmoment
   nlinarith
 
-def budgetCutoff (N : ℕ) : ℕ := Nat.log 2 N + 2
+def q18 (N : ℕ) : ℕ := Nat.log 2 N + 2
 
-lemma budgetCutoff_three (N : ℕ) (hN : 2 ≤ N) : 3 ≤ budgetCutoff N := by
+lemma budgetCutoff_three (N : ℕ) (hN : 2 ≤ N) : 3 ≤ q18 N := by
   have h := Nat.le_log_of_pow_le (show 1<2 by decide) (show 2^1 ≤ N by simpa using hN)
-  dsimp [budgetCutoff]
+  dsimp [q18]
   omega
 
-lemma budgetCutoff_size (N : ℕ) : (N:ℝ)/(2:ℝ)^(budgetCutoff N) ≤ 1/2 := by
+lemma budgetCutoff_size (N : ℕ) : (N:ℝ)/(2:ℝ)^(q18 N) ≤ 1/2 := by
   have h : (N:ℝ) ≤ (2:ℝ)^(Nat.log 2 N+1) :=
     by exact_mod_cast (Nat.lt_pow_succ_log_self (by decide : 1<2) N).le
   apply (div_le_iff₀ (by positivity)).mpr
-  unfold budgetCutoff
+  unfold q18
   rw [show Nat.log 2 N+2 = (Nat.log 2 N+1)+1 by omega, pow_succ]
   linarith
 
 lemma budgetCutoff_log (N : ℕ) (hN : 0<N) :
-    (budgetCutoff N : ℝ) ≤ 2*(1+Real.log (N:ℝ)) := by
+    (q18 N : ℝ) ≤ 2*(1+Real.log (N:ℝ)) := by
   have hp : (2:ℝ)^(Nat.log 2 N) ≤ (N:ℝ) := by
     exact_mod_cast Nat.pow_log_le_self 2 hN.ne'
   have hl := Real.log_le_log (by positivity : (0:ℝ)<2^Nat.log 2 N) hp
   rw [Real.log_pow] at hl
   have hh := mul_le_mul_of_nonneg_right (show (1/2:ℝ) ≤ Real.log 2 by linarith [Real.log_two_gt_d9])
     (Nat.cast_nonneg (Nat.log 2 N) : (0:ℝ) ≤ Nat.log 2 N)
-  unfold budgetCutoff
+  unfold q18
   push_cast
   nlinarith
 
 lemma budget_bound_large (N : ℕ) (hN : 2≤N) :
     budget N ≤ (2:ℝ)^29*(1+Real.log (N:ℝ))^5 := by
-  let r := budgetCutoff N
+  let r := q18 N
   have hr : 3≤r := budgetCutoff_three N hN
   have hb := budget_head N r
   have ht := budget_tail N r hr (budgetCutoff_size N)
-  have he := (summable_levelBudget N).sum_add_tsum_nat_add r
+  have he := (q19 N).sum_add_tsum_nat_add r
   have h1 : (1:ℝ) ≤ 512^2*(r:ℝ)^5 := by
     have hr' : (1:ℝ) ≤ r := by exact_mod_cast (show 1≤r by omega)
     nlinarith [one_le_pow₀ hr' (n:=5)]
@@ -1573,18 +1525,18 @@ lemma budget_bound_large (N : ℕ) (hN : 2≤N) :
     _ = _ := by ring
 
 lemma budget_bound_one : budget 1 ≤ (2:ℝ)^29 := by
-  have href (j : ℕ) : levelBudget 1 j ≤
+  have href (j : ℕ) : q8 1 j ≤
       (5/8:ℝ)*512^2*(((j+1:ℕ):ℝ)^5/(2:ℝ)^j) +
       (5/4:ℝ)*512^2*(((j+1:ℕ):ℝ)^4/(2:ℝ)^j) := by
     have h := levelBudget_frequency 1 j
     simp only [Nat.cast_one, one_mul] at h
     exact h.trans (sum_freq_level_refined j)
-  have h5 := (summable_shift_pow 5 1).mul_left ((5/8:ℝ)*512^2)
-  have h4 := (summable_shift_pow 4 1).mul_left ((5/4:ℝ)*512^2)
-  have h := (summable_levelBudget 1).tsum_le_tsum href (h5.add h4)
+  have h5 := (q2 5 1).mul_left ((5/8:ℝ)*512^2)
+  have h4 := (q2 4 1).mul_left ((5/4:ℝ)*512^2)
+  have h := (q19 1).tsum_le_tsum href (h5.add h4)
   rw [h5.tsum_add h4, tsum_mul_left, tsum_mul_left, fifth_moment, fourth_moment_one] at h
   rw [budget_eq_levels 1 (by decide)]
-  norm_num [fifthPotential] at h ⊢
+  norm_num [q10] at h ⊢
   linarith
 
 lemma budget_bound (N : ℕ) (hN : 0<N) :
@@ -1606,14 +1558,14 @@ open scoped BigOperators
 
 namespace S304
 
-def floorProfile {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m k : ℕ) : ℕ :=
+def q15 {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m k : ℕ) : ℕ :=
   (F.filter fun i => k < ⌊(m : ℝ) * f i⌋₊).card
 
-def floorMass {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m : ℕ) : ℕ :=
+def q12 {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m : ℕ) : ℕ :=
   ∑ i ∈ F, ⌊(m : ℝ) * f i⌋₊
 
 lemma floorProfile_antitone {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m : ℕ) :
-    Antitone (floorProfile F f m) := by
+    Antitone (q15 F f m) := by
   classical
   intro k l hkl
   apply Finset.card_le_card
@@ -1623,9 +1575,9 @@ lemma floorProfile_antitone {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m : �
 
 lemma floorProfile_mass {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m J : ℕ)
     (hJ : ∀ i ∈ F, ⌊(m : ℝ) * f i⌋₊ ≤ J) :
-    (∑ k ∈ Finset.range J, floorProfile F f m k) = floorMass F f m := by
+    (∑ k ∈ Finset.range J, q15 F f m k) = q12 F f m := by
   classical
-  unfold floorProfile floorMass
+  unfold q15 q12
   simp_rw [Finset.card_eq_sum_ones, Finset.sum_filter]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -1644,12 +1596,12 @@ lemma floorProfile_mass {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m J : ℕ
 
 lemma floorProfile_weighted {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m J : ℕ)
     (hJ : ∀ i ∈ F, ⌊(m : ℝ) * f i⌋₊ ≤ J) (g : ℕ → ℝ) :
-    (∑ k ∈ Finset.range J, (floorProfile F f m k : ℝ) * g k) =
+    (∑ k ∈ Finset.range J, (q15 F f m k : ℝ) * g k) =
       ∑ i ∈ F, ∑ k ∈ Finset.range ⌊(m : ℝ) * f i⌋₊, g k := by
   classical
-  have hc (k : ℕ) : (floorProfile F f m k : ℝ) =
+  have hc (k : ℕ) : (q15 F f m k : ℝ) =
       ∑ i ∈ F, if k < ⌊(m : ℝ) * f i⌋₊ then 1 else 0 := by
-    simp [floorProfile]
+    simp [q15]
   simp_rw [hc, Finset.sum_mul]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -1668,9 +1620,9 @@ lemma floorProfile_weighted {ι : Type*} (F : Finset ι) (f : ι → ℝ) (m J :
 
 lemma floorMass_step {ι : Type*} (F : Finset ι) (f : ι → ℝ)
     (hpos : ∀ i ∈ F, 0 ≤ f i) (hle : ∀ i ∈ F, f i ≤ 1) (m : ℕ) :
-    floorMass F f (m + 1) ≤ floorMass F f m + F.card := by
+    q12 F f (m + 1) ≤ q12 F f m + F.card := by
   classical
-  unfold floorMass
+  unfold q12
   have hpoint : ∀ i ∈ F, ⌊((m + 1 : ℕ) : ℝ) * f i⌋₊ ≤
       ⌊(m : ℝ) * f i⌋₊ + 1 := by
     intro i hi
@@ -1686,26 +1638,26 @@ lemma floorMass_step {ι : Type*} (F : Finset ι) (f : ι → ℝ)
 lemma exists_floorMass_cutoff {ι : Type*} (F : Finset ι) (f : ι → ℝ)
     (hpos : ∀ i ∈ F, 0 ≤ f i) (hle : ∀ i ∈ F, f i ≤ 1)
     (hone : ∃ i ∈ F, f i = 1) (J : ℕ) :
-    ∃ m ≤ J, floorMass F f m ≤ J ∧ J - floorMass F f m ≤ F.card := by
+    ∃ m ≤ J, q12 F f m ≤ J ∧ J - q12 F f m ≤ F.card := by
   classical
-  have hmass : J < floorMass F f (J + 1) := by
+  have hmass : J < q12 F f (J + 1) := by
     obtain ⟨i, hiF, hi⟩ := hone
-    have hterm : J + 1 ≤ floorMass F f (J + 1) := by
+    have hterm : J + 1 ≤ q12 F f (J + 1) := by
       calc
         J + 1 = ⌊((J + 1 : ℕ) : ℝ) * f i⌋₊ := by rw [hi, mul_one, Nat.floor_natCast]
         _ ≤ _ := by
-          unfold floorMass
+          unfold q12
           exact Finset.single_le_sum (f := fun j => ⌊((J + 1 : ℕ) : ℝ) * f j⌋₊) (fun j hj => Nat.zero_le _) hiF
     omega
-  have hex : ∃ M, J < floorMass F f M := ⟨J + 1, hmass⟩
+  have hex : ∃ M, J < q12 F f M := ⟨J + 1, hmass⟩
   let M := Nat.find hex
-  have hM : J < floorMass F f M := Nat.find_spec hex
+  have hM : J < q12 F f M := Nat.find_spec hex
   have hMle : M ≤ J + 1 := Nat.find_min' hex hmass
   have hMpos : 0 < M := by
     by_contra h
     have he : M = 0 := by omega
-    simp [he, floorMass] at hM
-  have hprev : floorMass F f (M - 1) ≤ J := by
+    simp [he, q12] at hM
+  have hprev : q12 F f (M - 1) ≤ J := by
     have h := Nat.find_min hex (show M - 1 < M by omega)
     omega
   refine ⟨M - 1, by omega, hprev, ?_⟩
@@ -1726,14 +1678,14 @@ open scoped BigOperators
 
 namespace S304
 
-def cosBlock (n : ℕ) (θ : ℝ) : ℝ :=
+def q7 (n : ℕ) (θ : ℝ) : ℝ :=
   ∑ k ∈ Finset.range n, Real.cos (((k + 1 : ℕ) : ℝ) * θ)
 
 lemma cosBlock_identity (n : ℕ) (θ : ℝ) :
-    2 * Real.sin (θ / 2) * cosBlock n θ =
+    2 * Real.sin (θ / 2) * q7 n θ =
       Real.sin (((n : ℝ) + 1 / 2) * θ) - Real.sin (θ / 2) := by
   induction n with
-  | zero => simp [cosBlock, div_eq_mul_inv, mul_comm]
+  | zero => simp [q7, div_eq_mul_inv, mul_comm]
   | succ n ih =>
     have ht : Real.sin (((n : ℝ) + 3 / 2) * θ) -
         Real.sin (((n : ℝ) + 1 / 2) * θ) =
@@ -1744,9 +1696,9 @@ lemma cosBlock_identity (n : ℕ) (θ : ℝ) :
       have h2 : ((((n : ℝ) + 3 / 2) * θ - ((n : ℝ) + 1 / 2) * θ) / 2) =
           θ / 2 := by ring
       rw [h1, h2]
-    have hb : cosBlock (n + 1) θ = cosBlock n θ +
+    have hb : q7 (n + 1) θ = q7 n θ +
         Real.cos (((n : ℝ) + 1) * θ) := by
-      simp [cosBlock, Finset.sum_range_succ]
+      simp [q7, Finset.sum_range_succ]
     rw [hb]
     push_cast
     have he : ((n : ℝ) + 1 + 1 / 2) * θ = ((n : ℝ) + 3 / 2) * θ := by ring
@@ -1754,7 +1706,7 @@ lemma cosBlock_identity (n : ℕ) (θ : ℝ) :
     nlinarith
 
 lemma sine_floor_bound (t θ : ℝ) (ht : 0 ≤ t) (hθ : 0 ≤ θ) :
-    Real.sin (t * θ) ≤ 2 * Real.sin (θ / 2) * cosBlock ⌊t⌋₊ θ + θ * min 1 t := by
+    Real.sin (t * θ) ≤ 2 * Real.sin (θ / 2) * q7 ⌊t⌋₊ θ + θ * min 1 t := by
   by_cases ht1 : 1 ≤ t
   · rw [min_eq_left ht1]
     have hf := Nat.floor_le ht
@@ -1770,7 +1722,7 @@ lemma sine_floor_bound (t θ : ℝ) (ht : 0 ≤ t) (hθ : 0 ≤ θ) :
     nlinarith
   · have hf : ⌊t⌋₊ = 0 := Nat.floor_eq_zero.mpr (lt_of_not_ge ht1)
     rw [hf, min_eq_right (le_of_not_ge ht1)]
-    simpa [cosBlock, mul_comm] using Real.sin_le (mul_nonneg ht hθ)
+    simpa [q7, mul_comm] using Real.sin_le (mul_nonneg ht hθ)
 
 lemma angle_le_four_sin_half {θ : ℝ} (hθ : 0 ≤ θ) (hπ : θ ≤ Real.pi) :
     θ ≤ 4 * Real.sin (θ / 2) := by
@@ -1790,8 +1742,8 @@ lemma cos_nat_mul_reduced (n : ℕ) (θ : ℝ) :
   rw [Real.cos_arccos (Real.neg_one_le_cos θ) (Real.cos_le_one θ)] at h
   simpa only [Int.cast_natCast] using h.symm.trans h'
 
-lemma abs_cosBlock_le (n : ℕ) (θ : ℝ) : |cosBlock n θ| ≤ (n : ℝ) := by
-  unfold cosBlock
+lemma abs_cosBlock_le (n : ℕ) (θ : ℝ) : |q7 n θ| ≤ (n : ℝ) := by
+  unfold q7
   calc
     _ ≤ ∑ k ∈ Finset.range n, |Real.cos (((k + 1 : ℕ) : ℝ) * θ)| :=
       Finset.abs_sum_le_sum_abs _ _
@@ -1801,10 +1753,10 @@ lemma abs_cosBlock_le (n : ℕ) (θ : ℝ) : |cosBlock n θ| ≤ (n : ℝ) := by
       exact Real.abs_cos_le_one _
     _ = _ := by simp
 
-def frequencyBudget {ι : Type*} (f : ι → ℝ) (m : ℕ) : ℝ :=
+def q5 {ι : Type*} (f : ι → ℝ) (m : ℕ) : ℝ :=
   ∑' i, min 1 ((m : ℝ) * f i)
 
-lemma frequencyBudget_summable {ι : Type*} (f : ι → ℝ)
+lemma q16 {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hs : Summable f) (m : ℕ) :
     Summable (fun i => min 1 ((m : ℝ) * f i)) := by
   apply (hs.mul_left (m : ℝ)).of_norm_bounded
@@ -1813,16 +1765,16 @@ lemma frequencyBudget_summable {ι : Type*} (f : ι → ℝ)
   exact min_le_right _ _
 
 lemma frequencyBudget_nonneg {ι : Type*} (f : ι → ℝ)
-    (hpos : ∀ i, 0 ≤ f i) (m : ℕ) : 0 ≤ frequencyBudget f m := by
+    (hpos : ∀ i, 0 ≤ f i) (m : ℕ) : 0 ≤ q5 f m := by
   apply tsum_nonneg
   intro i
   exact le_min (by norm_num) (mul_nonneg (Nat.cast_nonneg _) (hpos i))
 
 lemma frequencyBudget_mono {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hs : Summable f) {m J : ℕ} (hmJ : m ≤ J) :
-    frequencyBudget f m ≤ frequencyBudget f J := by
-  apply (frequencyBudget_summable f hpos hs m).tsum_le_tsum _
-    (frequencyBudget_summable f hpos hs J)
+    q5 f m ≤ q5 f J := by
+  apply (q16 f hpos hs m).tsum_le_tsum _
+    (q16 f hpos hs J)
   intro i
   apply min_le_min_left
   exact mul_le_mul_of_nonneg_right (by exact_mod_cast hmJ) (hpos i)
@@ -1840,7 +1792,7 @@ lemma exists_frequency_active {ι : Type*} (f : ι → ℝ) (hs : Summable f) (J
 lemma frequency_active_card_le {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hs : Summable f) (J : ℕ) (F : Finset ι)
     (hF : ∀ i, i ∈ F ↔ 1 ≤ (J : ℝ) * f i) :
-    (F.card : ℝ) ≤ frequencyBudget f J := by
+    (F.card : ℝ) ≤ q5 f J := by
   have he : (F.card : ℝ) = ∑ i ∈ F, min 1 ((J : ℝ) * f i) := by
     symm
     calc
@@ -1850,13 +1802,13 @@ lemma frequency_active_card_le {ι : Type*} (f : ι → ℝ)
         exact min_eq_left ((hF i).mp hi)
       _ = _ := by simp
   rw [he]
-  apply (frequencyBudget_summable f hpos hs J).sum_le_tsum
+  apply (q16 f hpos hs J).sum_le_tsum
   intro i hi
   exact le_min (by norm_num) (mul_nonneg (Nat.cast_nonneg _) (hpos i))
 
 lemma cosine_family_summable {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hs : Summable f) (m : ℕ) (θ : ℝ) :
-    Summable (fun i => cosBlock ⌊(m : ℝ) * f i⌋₊ θ) := by
+    Summable (fun i => q7 ⌊(m : ℝ) * f i⌋₊ θ) := by
   apply (hs.mul_left (m : ℝ)).of_norm_bounded
   intro i
   rw [Real.norm_eq_abs]
@@ -1874,10 +1826,10 @@ lemma frequency_cosine_sum_ineq {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hs : Summable f)
     (hsine : ∀ x : ℝ, 0 ≤ x → 0 ≤ ∑' i, Real.sin (Real.pi * x * f i))
     (m : ℕ) (θ : ℝ) (hθ : 0 ≤ θ) :
-    0 ≤ 2 * Real.sin (θ / 2) * (∑' i, cosBlock ⌊(m : ℝ) * f i⌋₊ θ) +
-      θ * frequencyBudget f m := by
+    0 ≤ 2 * Real.sin (θ / 2) * (∑' i, q7 ⌊(m : ℝ) * f i⌋₊ θ) +
+      θ * q5 f m := by
   have hcos := cosine_family_summable f hpos hs m θ
-  have hbud := frequencyBudget_summable f hpos hs m
+  have hbud := q16 f hpos hs m
   have hsin := sine_family_summable f hpos hs m θ hθ
   have hle := hsin.tsum_le_tsum
     (fun i => sine_floor_bound ((m : ℝ) * f i) θ
@@ -1890,10 +1842,10 @@ lemma frequency_cosine_sum_ineq {ι : Type*} (f : ι → ℝ)
     ext i
     congr 1
     field_simp
-  have hr : (∑' i, (2 * Real.sin (θ / 2) * cosBlock ⌊(m : ℝ) * f i⌋₊ θ +
+  have hr : (∑' i, (2 * Real.sin (θ / 2) * q7 ⌊(m : ℝ) * f i⌋₊ θ +
         θ * min 1 ((m : ℝ) * f i))) =
-      2 * Real.sin (θ / 2) * (∑' i, cosBlock ⌊(m : ℝ) * f i⌋₊ θ) +
-        θ * frequencyBudget f m := by
+      2 * Real.sin (θ / 2) * (∑' i, q7 ⌊(m : ℝ) * f i⌋₊ θ) +
+        θ * q5 f m := by
     rw [(hcos.mul_left _).tsum_add (hbud.mul_left _), tsum_mul_left, tsum_mul_left]
     rfl
   exact hnonneg.trans (hle.trans_eq hr)
@@ -1902,14 +1854,14 @@ lemma frequency_cosine_nonneg_interval {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hs : Summable f)
     (hsine : ∀ x : ℝ, 0 ≤ x → 0 ≤ ∑' i, Real.sin (Real.pi * x * f i))
     (m : ℕ) (θ : ℝ) (hθ : 0 ≤ θ) (hπ : θ ≤ Real.pi) :
-    0 ≤ 2 * frequencyBudget f m + ∑' i, cosBlock ⌊(m : ℝ) * f i⌋₊ θ := by
+    0 ≤ 2 * q5 f m + ∑' i, q7 ⌊(m : ℝ) * f i⌋₊ θ := by
   have hB := frequencyBudget_nonneg f hpos m
   rcases eq_or_lt_of_le hθ with hzero | hθpos
   · subst θ
     apply add_nonneg (by positivity)
     apply tsum_nonneg
     intro i
-    simp [cosBlock]
+    simp [q7]
   · have hi := frequency_cosine_sum_ineq f hpos hs hsine m θ hθ
     have hangle := angle_le_four_sin_half hθ hπ
     have hspos : 0 < Real.sin (θ / 2) :=
@@ -1921,14 +1873,14 @@ lemma frequency_cosine_nonneg {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hs : Summable f)
     (hsine : ∀ x : ℝ, 0 ≤ x → 0 ≤ ∑' i, Real.sin (Real.pi * x * f i))
     (m : ℕ) (θ : ℝ) :
-    0 ≤ 2 * frequencyBudget f m + ∑' i, cosBlock ⌊(m : ℝ) * f i⌋₊ θ := by
+    0 ≤ 2 * q5 f m + ∑' i, q7 ⌊(m : ℝ) * f i⌋₊ θ := by
   have hi := frequency_cosine_nonneg_interval f hpos hs hsine m
     (Real.arccos (Real.cos θ)) (Real.arccos_nonneg _) (Real.arccos_le_pi _)
-  have he : (∑' i, cosBlock ⌊(m : ℝ) * f i⌋₊ (Real.arccos (Real.cos θ))) =
-      ∑' i, cosBlock ⌊(m : ℝ) * f i⌋₊ θ := by
+  have he : (∑' i, q7 ⌊(m : ℝ) * f i⌋₊ (Real.arccos (Real.cos θ))) =
+      ∑' i, q7 ⌊(m : ℝ) * f i⌋₊ θ := by
     apply tsum_congr
     intro i
-    unfold cosBlock
+    unfold q7
     apply Finset.sum_congr rfl
     intro k hk
     exact cos_nat_mul_reduced (k + 1) θ
@@ -1938,9 +1890,9 @@ lemma floorProfile_cosine_eq {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 ≤ f i) (hle : ∀ i, f i ≤ 1)
     (J m : ℕ) (hmJ : m ≤ J) (F : Finset ι)
     (hF : ∀ i, i ∈ F ↔ 1 ≤ (J : ℝ) * f i) (θ : ℝ) :
-    (∑ k ∈ Finset.range J, (floorProfile F f m k : ℝ) *
+    (∑ k ∈ Finset.range J, (q15 F f m k : ℝ) *
         Real.cos (((k + 1 : ℕ) : ℝ) * θ)) =
-      ∑' i, cosBlock ⌊(m : ℝ) * f i⌋₊ θ := by
+      ∑' i, q7 ⌊(m : ℝ) * f i⌋₊ θ := by
   have hf : ∀ i ∈ F, ⌊(m : ℝ) * f i⌋₊ ≤ J := by
     intro i hi
     apply Nat.floor_le_of_le
@@ -1955,7 +1907,7 @@ lemma floorProfile_cosine_eq {ι : Type*} (f : ι → ℝ)
   have hJ : (J : ℝ) * f i < 1 := lt_of_not_ge (by simpa only [← hF i] using hi)
   have hm : (m : ℝ) * f i < 1 :=
     (mul_le_mul_of_nonneg_right (by exact_mod_cast hmJ) (hpos i)).trans_lt hJ
-  simp [cosBlock, Nat.floor_eq_zero.mpr hm]
+  simp [q7, Nat.floor_eq_zero.mpr hm]
 
 theorem cosine_from_frequency {ι : Type*} (f : ι → ℝ)
     (hpos : ∀ i, 0 < f i) (hle : ∀ i, f i ≤ 1) (hs : Summable f)
@@ -1980,8 +1932,8 @@ theorem cosine_from_frequency {ι : Type*} (f : ι → ℝ)
     exact_mod_cast hJ
   obtain ⟨m, hmJ, hmass, hdeficit⟩ :=
     exists_floorMass_cutoff F f (fun i hi => hnonneg i) (fun i hi => hle i) honeF J
-  let d := J - floorMass F f m
-  let w : ℕ → ℕ := fun k => floorProfile F f m k + if k = 0 then d else 0
+  let d := J - q12 F f m
+  let w : ℕ → ℕ := fun k => q15 F f m k + if k = 0 then d else 0
   have hfloors : ∀ i ∈ F, ⌊(m : ℝ) * f i⌋₊ ≤ J := by
     intro i hi
     apply Nat.floor_le_of_le
@@ -2007,11 +1959,11 @@ theorem cosine_from_frequency {ι : Type*} (f : ι → ℝ)
     omega
   have hcos (θ : ℝ) :
       (∑ k ∈ Finset.range J, (w k : ℝ) * Real.cos (((k + 1 : ℕ) : ℝ) * θ)) =
-        (∑ k ∈ Finset.range J, (floorProfile F f m k : ℝ) *
+        (∑ k ∈ Finset.range J, (q15 F f m k : ℝ) *
           Real.cos (((k + 1 : ℕ) : ℝ) * θ)) + (d : ℝ) * Real.cos θ := by
     calc
       _ = ∑ k ∈ Finset.range J,
-          ((floorProfile F f m k : ℝ) * Real.cos (((k + 1 : ℕ) : ℝ) * θ) +
+          ((q15 F f m k : ℝ) * Real.cos (((k + 1 : ℕ) : ℝ) * θ) +
             if k = 0 then (d : ℝ) * Real.cos θ else 0) := by
         apply Finset.sum_congr rfl
         intro k hk
@@ -2023,16 +1975,16 @@ theorem cosine_from_frequency {ι : Type*} (f : ι → ℝ)
         rw [Finset.sum_add_distrib]
         simp [hJ]
   have hcard := frequency_active_card_le f hnonneg hs J F hF
-  have hdB : (d : ℝ) ≤ frequencyBudget f J :=
+  have hdB : (d : ℝ) ≤ q5 f J :=
     (show (d : ℝ) ≤ (F.card : ℝ) by exact_mod_cast hdeficit).trans hcard
-  refine ⟨w, 2 * frequencyBudget f J + (d : ℝ), hanti, hsum, ?_, ?_⟩
+  refine ⟨w, 2 * q5 f J + (d : ℝ), hanti, hsum, ?_, ?_⟩
   · intro θ
     rw [hcos, floorProfile_cosine_eq f hnonneg hle J m hmJ F hF θ]
     have hc := frequency_cosine_nonneg f hnonneg hs hsine m θ
     have hb := frequencyBudget_mono f hnonneg hs hmJ
     have he := mul_le_mul_of_nonneg_left (Real.neg_one_le_cos θ) (Nat.cast_nonneg d : (0 : ℝ) ≤ d)
     nlinarith
-  · have hb : frequencyBudget f J ≤ (2 : ℝ)^29 * (1 + Real.log (J : ℝ))^5 :=
+  · have hb : q5 f J ≤ (2 : ℝ)^29 * (1 + Real.log (J : ℝ))^5 :=
       hbudget J hJ
     have hB := frequencyBudget_nonneg f hnonneg J
     have hL : 0 ≤ (1 + Real.log (J : ℝ))^5 := by
@@ -2045,21 +1997,11 @@ end S304
 
 end S304_CosineTransfer
 
-noncomputable section S304_Target
-
-namespace S304
-
-theorem step_statement : OMA.R_Erdos345_erdos_345_R1_H2_R1.H1 := by
-  apply cosine_from_frequency freq freq_pos freq_le_one summable_freq
+theorem OMA.solution : OMA.R_Erdos345_erdos_345_R1_H2_R1.H1 := by
+  apply S304.cosine_from_frequency S304.freq S304.freq_pos S304.freq_le_one S304.summable_freq
   · exact ⟨Sum.inl (), rfl⟩
   · intro x hx
-    rw [sine_freq_eq_total]
-    exact total_nonneg summable_level odd_prime_mass_lower prime_block_bound x hx
-  · exact budget_bound
-
-end S304
-
-end S304_Target
-
-theorem OMA.solution : OMA.R_Erdos345_erdos_345_R1_H2_R1.H1 := by
-  exact S304.step_statement
+    rw [S304.sine_freq_eq_total]
+    exact S304.total_nonneg S304.summable_level S304.odd_prime_mass_lower
+      S304.prime_block_bound x hx
+  · exact S304.budget_bound

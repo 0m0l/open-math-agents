@@ -1,31 +1,36 @@
 import OMAStatements.S_mo_220132
-import Mathlib
 
-open OMA.S_mo_220132
-
+open OMA.S_mo_220132 in
 theorem OMA.solution : type_of% @OMA.S_mo_220132.main := by
-  refine ⟨fun n σ => by simp [Matrix.det_permutation], fun n hn => ⟨⟨Equiv.swap ⟨0, by omega⟩ ⟨1, by omega⟩, ?_⟩, fun K _ _ => ?_⟩⟩
-  · rw [Matrix.det_permutation, Equiv.Perm.sign_swap (by simp [Fin.ext_iff])]
+  refine ⟨fun n σ => ?_, fun n hn => ⟨?_, fun K _ _ => ?_⟩⟩
+  · rw [Matrix.det_permutation]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+    refine ⟨Equiv.swap 0 1, ?_⟩
+    rw [Matrix.det_permutation, Equiv.Perm.sign_swap (by simp)]
     simp
-  · have key : ∀ p q : G n × (Fin n → K), Rel n K p q → p.2 ∘ p.1 = q.2 ∘ q.1 := by
-      rintro ⟨a, v⟩ ⟨b, w⟩ ⟨h, h1, h2⟩
+  · have hwd : ∀ p q : G n × (Fin n → K), Rel n K p q → p.2 ∘ p.1 = q.2 ∘ q.1 := by
+      rintro ⟨g, v⟩ ⟨g', v'⟩ ⟨h, h1, h2⟩
       simp only at h1 h2
       subst h1 h2
-      funext i
+      funext x
       simp
-    let F : Quot (Rel n K) → (Fin n → K) := Quot.lift (fun p => p.2 ∘ p.1) key
-    have hF : Continuous F := by
-      apply continuous_quot_lift
-      exact continuous_prod_of_discrete_left.2 fun g => continuous_pi fun i => continuous_apply (g i)
-    have hmk : ∀ (g : G n) (v : Fin n → K), Quot.mk (Rel n K) (g, v) = Quot.mk _ (1, v ∘ g) :=
-      fun g v => Quot.sound ⟨g⁻¹, by simp, by funext i; simp [Equiv.Perm.inv_def]⟩
-    have li : Function.LeftInverse (fun w => Quot.mk (Rel n K) (1, w)) F := by
-      intro x
-      induction x using Quot.ind with
-      | mk p =>
-        obtain ⟨g, v⟩ := p
-        exact (hmk g v).symm
-    have ri : Function.RightInverse (fun w => Quot.mk (Rel n K) (1, w)) F := fun w => rfl
-    refine ⟨⟨⟨F, fun w => Quot.mk _ (1, w), li, ri⟩, hF,
-      continuous_quot_mk.comp (continuous_const.prodMk continuous_id)⟩,
-      fun g => ⟨LinearEquiv.funCongrLeft K K g, fun v => rfl⟩⟩
+    have hcont : Continuous (fun p : G n × (Fin n → K) => p.2 ∘ p.1) := by
+      refine continuous_pi fun i => ?_
+      rw [continuous_prod_of_discrete_left]
+      intro g
+      exact continuous_apply (g i)
+    refine ⟨{ toFun := Quot.lift (fun p : G n × (Fin n → K) => p.2 ∘ p.1) hwd
+              invFun := fun v => Quot.mk _ (1, v)
+              left_inv := ?_
+              right_inv := ?_
+              continuous_toFun := ?_
+              continuous_invFun := ?_ }, fun g => ⟨LinearEquiv.funCongrLeft K K g, fun v => ?_⟩⟩
+    · rintro ⟨g, v⟩
+      refine (Quot.sound ⟨g⁻¹, ?_, ?_⟩ : Quot.mk (Rel n K) (g, v) = Quot.mk _ (1, v ∘ g)).symm
+      · simp
+      · rfl
+    · intro v
+      rfl
+    · exact continuous_quot_lift _ hcont
+    · exact continuous_quot_mk.comp (by fun_prop)
+    · rfl

@@ -13,29 +13,10 @@ lemma side_inter_card (n : ℕ) (i j : Fin 3) (h : i ≠ j) :
     (side n i ∩ side n j).card ≤ 1 := by
   apply Finset.card_le_one.mpr
   intro p hp q hq
-  cases p with
-  | inl p =>
-    cases q with
-    | inl q =>
-      simp [side] at hp hq
-      congr 1
-      apply Fin.ext
-      have hi := i.isLt
-      have hj := j.isLt
-      have hp' := p.isLt
-      have hq' := q.isLt
-      have hij : i.val ≠ j.val := fun hh => h (Fin.ext hh)
-      have hip : p.val ≠ i.val := fun hh => hp.1 (Fin.ext hh)
-      have hjp : p.val ≠ j.val := fun hh => hp.2 (Fin.ext hh)
-      have hiq : q.val ≠ i.val := fun hh => hq.1 (Fin.ext hh)
-      have hjq : q.val ≠ j.val := fun hh => hq.2 (Fin.ext hh)
-      omega
-    | inr q =>
-      simp only [mem_inter, side, inr_mem_disjSum, mem_product, mem_singleton, mem_univ, and_true] at hq
-      exact False.elim (h (hq.1.symm.trans hq.2))
-  | inr p =>
-    simp only [mem_inter, side, inr_mem_disjSum, mem_product, mem_singleton, mem_univ, and_true] at hp
-    exact False.elim (h (hp.1.symm.trans hp.2))
+  rcases p with p | p <;> rcases q with q | q <;> simp [side] at hp hq ⊢
+  · revert h hp hq
+    decide +revert
+  all_goals grind
 
 lemma card_split {α : Type*} [Fintype α] [DecidableEq α]
     (s : Finset α) (k l : ℕ) :
@@ -54,43 +35,17 @@ lemma card_split {α : Type*} [Fintype α] [DecidableEq α]
         exact (mem_sdiff.mp hx).2
       · have := card_inter_add_card_sdiff q s
         omega
-    · intro q hq r hr he
-      have h1 := congrArg Prod.fst he
-      have h2 := congrArg Prod.snd he
-      ext x
-      have h1' := congrArg (fun t => x ∈ t) h1
-      have h2' := congrArg (fun t => x ∈ t) h2
-      simp only [mem_inter, mem_sdiff] at h1' h2'
-      tauto
+    · intro q _ r _ e
+      simpa [sdiff_union_inter] using congrArg (fun p => p.2 ∪ p.1) e
     · rintro ⟨u,v⟩ huv
-      simp only [mem_product, mem_powersetCard] at huv
-      have hd : Disjoint u v := by
-        apply disjoint_left.mpr
-        intro x hx hxv
-        exact (mem_sdiff.mp (huv.2.1 hxv)).2 (huv.1.1 hx)
-      have hu : (u ∪ v) ∩ s = u := by
-        ext x
-        simp only [mem_inter, mem_union]
-        constructor
-        · rintro ⟨hx, hs⟩
-          rcases hx with hx | hx
-          · exact hx
-          · exact False.elim ((mem_sdiff.mp (huv.2.1 hx)).2 hs)
-        · intro hx
-          exact ⟨Or.inl hx, huv.1.1 hx⟩
-      have hv : (u ∪ v) \ s = v := by
-        ext x
-        simp only [mem_sdiff, mem_union]
-        constructor
-        · rintro ⟨hx, hs⟩
-          exact hx.resolve_left (fun hx => hs (huv.1.1 hx))
-        · intro hx
-          exact ⟨Or.inr hx, (mem_sdiff.mp (huv.2.1 hx)).2⟩
-      refine ⟨u ∪ v, ?_, ?_⟩
-      · simp only [mem_filter, mem_powersetCard, subset_univ, true_and, hu]
-        rw [card_union_of_disjoint hd, huv.1.2, huv.2.2]
-        exact ⟨rfl, rfl⟩
-      · exact Prod.ext hu hv
+      obtain ⟨⟨hu, hku⟩, hv, hkv⟩ := (mem_product.mp huv).imp mem_powersetCard.mp mem_powersetCard.mp
+      have hd := disjoint_of_subset_left hv disjoint_sdiff_self_left
+      have hi : (u ∪ v) ∩ s = u := by
+        rw [union_inter_distrib_right, inter_eq_left.mpr hu, disjoint_iff_inter_eq_empty.mp hd, union_empty]
+      have hj : (u ∪ v) \ s = v := by
+        rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr hu, sdiff_eq_self_of_disjoint hd, empty_union]
+      refine ⟨u ∪ v, ?_, Prod.ext hi hj⟩
+      simp [hi, card_union_of_disjoint (disjoint_of_subset_left hu hd.symm), hku, hkv]
   rw [h, card_product, card_powersetCard, card_powersetCard,
     card_sdiff_of_subset (subset_univ _), card_univ]
 
@@ -103,24 +58,12 @@ lemma bad_card {α : Type*} [Fintype α] [DecidableEq α] (s : Finset α) :
       ((univ.powersetCard 4).filter fun q => (q ∩ s).card = 4) := by
     ext q
     simp only [mem_filter, mem_union]
-    have hh : q ∈ (univ : Finset α).powersetCard 4 → (q ∩ s).card ≤ 4 := by
-      intro hq
-      simpa [(mem_powersetCard.mp hq).2] using card_le_card (inter_subset_left : q ∩ s ⊆ q)
-    by_cases hq : q ∈ (univ : Finset α).powersetCard 4
-    · have hhq := hh hq
-      simp only [hq, true_and]
-      omega
-    · simp [hq]
-  rw [he, card_union_of_disjoint]
-  · have h3 := card_split s 3 1
-    have h4 := card_split s 4 0
-    norm_num only [Nat.add_zero, Nat.reduceAdd, Nat.choose_one_right, Nat.choose_zero_right,
-      mul_one] at h3 h4
-    rw [h3, h4, add_comm]
-  · apply disjoint_left.mpr
-    intro q h3 h4
-    simp only [mem_filter] at h3 h4
+    have := card_le_card (inter_subset_left : q ∩ s ⊆ q)
+    simp [mem_powersetCard]
     omega
+  rw [he, card_union_of_disjoint]
+  · simpa [add_comm] using congrArg₂ (· + ·) (card_split s 3 1) (card_split s 4 0)
+  · exact disjoint_left.mpr fun q h3 h4 => by grind
 
 lemma chords_count (n : ℕ) :
     (chords n).card + 3 * (n+2).choose 2 = (3*n+3).choose 2 := by
@@ -185,20 +128,33 @@ lemma crossings_count (n : ℕ) :
   rw [he, card_biUnion hd] at hh
   simpa [crossings, card_powersetCard, hB, point_card, add_comm] using hh
 
-lemma result (n : ℕ) :
-    (a n : ℚ) = (3 / 2 : ℚ) * (3 * (n : ℚ)^4 + 4 * (n : ℚ)^3 +
-      3 * (n : ℚ)^2 + 4 * (n : ℚ) + 2) := by
-  have hd : ((chords n).card : ℚ) + 3 * ((n+2).choose 2 : ℚ) =
-      ((3*n+3).choose 2 : ℚ) := by exact_mod_cast chords_count n
-  have hx : ((crossings n).card : ℚ) +
-      3 * (((n+2).choose 4 : ℚ) + ((n+2).choose 3 : ℚ) * (2*(n:ℚ)+1)) =
-      ((3*n+3).choose 4 : ℚ) := by exact_mod_cast crossings_count n
-  norm_num [Nat.cast_choose_eq_descPochhammer_div, descPochhammer_succ_right] at hd hx
-  simp only [a, point_card, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
-  nlinarith
+lemma choose_three_rat (m : ℕ) :
+    (m.choose 3 : ℚ) = (m:ℚ)*((m:ℚ)-1)*((m:ℚ)-2)/6 := by
+  induction m with
+  | zero => norm_num
+  | succ m ih =>
+    rw [Nat.choose_succ_succ]
+    simp only [Nat.cast_add, Nat.cast_succ]
+    rw [ih, Nat.cast_choose_two]
+    ring
+
+lemma choose_four_rat (m : ℕ) :
+    (m.choose 4 : ℚ) = (m:ℚ)*((m:ℚ)-1)*((m:ℚ)-2)*((m:ℚ)-3)/24 := by
+  induction m with
+  | zero => norm_num
+  | succ m ih =>
+    rw [Nat.choose_succ_succ]
+    simp only [Nat.cast_add, Nat.cast_succ]
+    rw [ih, choose_three_rat]
+    ring
 
 end OMA.P_oeis_a367119
 
+open OMA.P_oeis_a367119
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a367119.main := by
   intro n
-  exact OMA.P_oeis_a367119.result n
+  have hd := congrArg (Nat.cast : ℕ → ℚ) (chords_count n)
+  have hx := congrArg (Nat.cast : ℕ → ℚ) (crossings_count n)
+  simp [a, Nat.cast_choose_two, choose_three_rat, choose_four_rat] at hd hx ⊢
+  linarith

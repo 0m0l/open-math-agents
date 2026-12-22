@@ -1,42 +1,23 @@
 import OMAStatements.S_mo_191704
 import Mathlib
 
-/-!
-# A zero of the Wronskian need not be a zero of its derivative
+open Set
 
-Counterexample on `(0, 2)` with `q = 0`: `y₁(x) = x` solves `-y'' = 0 * y` and `y₂(x) = e^x`
-solves `-y'' = (-1) y`. Their Wronskian is `W(x) = x e^x - e^x`, which vanishes at `x₀ = 1`,
-while `W'(1) = e ≠ 0`. (In general `W' = (l₁ - l₂) y₁ y₂`.)
--/
-
-open Set OMA.S_mo_191704 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_191704.main) := by
   intro h
-  have e1 : deriv (fun x : ℝ => x) = fun _ => (1 : ℝ) := by
+  have hd1 : deriv (fun _ : ℝ => (1 : ℝ)) = fun _ => 0 := funext fun x => deriv_const x 1
+  have hW : OMA.S_mo_191704.wronskian (fun _ : ℝ => (1 : ℝ)) Real.cosh = Real.sinh := by
     funext x
-    simp
-  have s1 : IsSolution 0 2 (fun _ => 0) 0 (fun x : ℝ => x) := by
+    simp [OMA.S_mo_191704.wronskian, hd1, Real.deriv_cosh]
+  have h1 : OMA.S_mo_191704.IsSolution (-1) 1 (fun _ => 0) 0 (fun _ : ℝ => (1 : ℝ)) := by
     intro x _
-    rw [e1]
-    refine ⟨hasDerivAt_id' x, ?_⟩
-    simpa using hasDerivAt_const x (1 : ℝ)
-  have s2 : IsSolution 0 2 (fun _ => 0) (-1) Real.exp := by
+    refine ⟨by rw [hd1]; exact hasDerivAt_const x 1, ?_⟩
+    rw [hd1]; simpa using hasDerivAt_const x (0 : ℝ)
+  have h2 : OMA.S_mo_191704.IsSolution (-1) 1 (fun _ => 0) (-1) Real.cosh := by
     intro x _
-    rw [Real.deriv_exp]
-    refine ⟨Real.hasDerivAt_exp x, ?_⟩
-    simpa using Real.hasDerivAt_exp x
-  have hW : wronskian (fun x : ℝ => x) Real.exp = fun x => x * Real.exp x - Real.exp x := by
-    funext x
-    simp [wronskian, Real.deriv_exp]
-  have h0 : wronskian (fun x : ℝ => x) Real.exp 1 = 0 := by
-    rw [hW]
-    simp
-  have h1 := h 0 2 (fun _ => 0) 0 (-1) (fun x : ℝ => x) Real.exp 1 continuousOn_const
-    (by norm_num) s1 s2 ⟨by norm_num, by norm_num⟩ h0
-  rw [hW] at h1
-  have hd : HasDerivAt (fun x : ℝ => x * Real.exp x - Real.exp x)
-      (1 * Real.exp 1 + 1 * Real.exp 1 - Real.exp 1) 1 :=
-    ((hasDerivAt_id' (1 : ℝ)).mul (Real.hasDerivAt_exp 1)).sub (Real.hasDerivAt_exp 1)
-  rw [hd.deriv] at h1
-  have hpos := Real.exp_pos 1
-  linarith
+    refine ⟨by rw [Real.deriv_cosh]; exact Real.hasDerivAt_cosh x, ?_⟩
+    rw [Real.deriv_cosh]; simpa using Real.hasDerivAt_sinh x
+  have := h (-1) 1 (fun _ => 0) 0 (-1) (fun _ => 1) Real.cosh 0 continuousOn_const
+    (by norm_num) h1 h2 (by norm_num) (by rw [hW]; simp)
+  rw [hW, Real.deriv_sinh] at this
+  simp at this

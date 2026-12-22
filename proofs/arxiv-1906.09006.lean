@@ -1,34 +1,24 @@
 import OMAStatements.S_arxiv_1906_09006
 
-open OMA.S_arxiv_1906_09006
-
-/-- The operad with only the unit operation (arity one). -/
-def trivOperad : Operad where
+private def trivialOperad : OMA.S_arxiv_1906_09006.Operad where
   ops n := PLift (n = 1)
   unit := ⟨rfl⟩
-  comp := fun {k} {j} c d => by
-    obtain ⟨hk⟩ := c
-    subst hk
-    refine ⟨?_⟩
-    simpa [Fin.sum_univ_one] using (d 0).down
-  relabel := fun {m} {n} e c => by
-    obtain ⟨hm⟩ := c
-    subst hm
-    refine ⟨?_⟩
-    have h := Fintype.card_congr e
-    simpa using h.symm
-  relabel_refl := fun _ => Subsingleton.elim _ _
-  relabel_trans := fun _ _ _ => Subsingleton.elim _ _
-  comp_relabel := fun _ _ _ _ _ _ => Subsingleton.elim _ _
-  unit_comp := fun _ => Subsingleton.elim _ _
-  comp_unit := fun _ => Subsingleton.elim _ _
-  assoc := fun _ _ _ => Subsingleton.elim _ _
+  comp {_ _} c d := ⟨by
+    rcases c with ⟨rfl⟩
+    simp [Fin.sum_univ_one]
+    exact (d 0).down⟩
+  relabel {m n} e c := ⟨by
+    have hmn : m = n := by simpa using Fintype.card_congr e
+    exact hmn ▸ c.down⟩
+  relabel_refl _ := rfl
+  relabel_trans _ _ _ := rfl
+  comp_relabel _ _ _ _ _ _ := rfl
+  unit_comp _ := rfl
+  comp_unit _ := rfl
+  assoc _ _ _ := rfl
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1906_09006.main) := by
   intro h
-  let e : EndOp trivOperad 2 :=
-    { app := fun A x => x 0
-      naturality := fun _ _ _ _ => rfl }
-  obtain ⟨c, _⟩ := (h trivOperad 2).2 e
-  have := c.down
-  omega
+  have hsurj := (h trivialOperad 2).2
+  obtain ⟨c, _⟩ := hsurj ⟨fun _ x => x 0, fun _ _ _ _ => rfl⟩
+  exact absurd c.down (by decide)

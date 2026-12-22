@@ -1,91 +1,74 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R3_H1_R2_H2_R1
-import Mathlib.Data.Fin.VecNotation
+import Mathlib
 
--- Step Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R3.H1.R2.H2.R1.H3: hypothesis H3 of reduction Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R3.H1.R2.H2.R1
--- Credit: @C3lly91
+/-!
+# A colouring with 3^k colours whose monochromatic three-term progressions have step divisible by 12^k
 
-namespace OMA.GrokTwelveColor
+Step H2 of reduction R1.H2.R1.H1.R1.H2.R2.H1.R3 of Erdős 142 (reduction by @DPS0340): for every k
+there is c : ℕ → Fin (3^k) such that c a = c (a + t) = c (a + 2t) forces 12^k ∣ t.
 
-/-- A 3-colouring of residues modulo 12 with no monochromatic 3-term progression of nonzero step. -/
-def pal : Fin 12 → Fin 3 := ![0, 1, 0, 2, 1, 0, 2, 2, 1, 0, 2, 1]
+Proof. The residues mod 12 have a colouring `gl` with three colours, 0 0 1 0 0 1 1 2 2 1 2 2,
+in which no three residues r, r + s, r + 2s with s ≠ 0 mod 12 get one colour (checked by
+`decide`, 144 cases). Colour a by the colours of its first k digits in base 12: if a, a + t,
+a + 2t have the same colour then their last digits form a monochromatic progression mod 12,
+so 12 ∣ t, the three numbers have the same last digit, and the quotients by 12 form a
+progression with step t / 12 to which induction applies.
+-/
 
-def digit (x : ℕ) : Fin 3 := pal ⟨x % 12, Nat.mod_lt x (by decide)⟩
+namespace OMABase12
 
-lemma digit_mod (x : ℕ) : digit x = digit (x % 12) := by
-  simp [digit]
+/-- A colouring of the residues mod 12 with three colours in which a + c = 2 b forces b = a. -/
+def gl (n : ℕ) : ℕ := [0, 0, 1, 0, 0, 1, 1, 2, 2, 1, 2, 2].getD n 0
 
-lemma pal_step_zero :
-    ∀ r s : Fin 12,
-      pal r = pal ⟨(r.val + s.val) % 12, Nat.mod_lt _ (by decide)⟩ →
-      pal ⟨(r.val + s.val) % 12, Nat.mod_lt _ (by decide)⟩ =
-        pal ⟨(r.val + 2 * s.val) % 12, Nat.mod_lt _ (by decide)⟩ →
-      s.val = 0 := by
-  decide
+theorem gl_lt : ∀ r < 12, gl r < 3 := by decide
 
-lemma digit_dvd_twelve (a t : ℕ)
-    (h1 : digit a = digit (a + t))
-    (h2 : digit (a + t) = digit (a + 2 * t)) : 12 ∣ t := by
-  have hm1 : (a + t) % 12 = (a % 12 + t % 12) % 12 := Nat.add_mod a t 12
-  have hm2 : (a + 2 * t) % 12 = (a % 12 + 2 * (t % 12)) % 12 := by omega
-  have e1 : digit (a % 12) = digit ((a % 12 + t % 12) % 12) := by
-    rw [← digit_mod a, ← hm1, ← digit_mod (a + t)]
-    exact h1
-  have e2 : digit ((a % 12 + t % 12) % 12) = digit ((a % 12 + 2 * (t % 12)) % 12) := by
-    rw [← hm1, ← digit_mod (a + t), ← hm2, ← digit_mod (a + 2 * t)]
-    exact h2
-  have hs := pal_step_zero ⟨a % 12, Nat.mod_lt a (by decide)⟩ ⟨t % 12, Nat.mod_lt t (by decide)⟩ ?_ ?_
-  · exact Nat.dvd_of_mod_eq_zero hs
-  · simpa [digit] using e1
-  · simpa [digit] using e2
+theorem gl_spec : ∀ r < 12, ∀ s < 12, gl r = gl ((r + s) % 12) →
+    gl ((r + s) % 12) = gl ((r + 2 * s) % 12) → s = 0 := by decide
 
-/-- Colour of `x` from its first `k` base-12 digits, each digit 3-coloured by `pal`. -/
-def color : (k : ℕ) → ℕ → Fin (3 ^ k)
-  | 0, _ => ⟨0, by simp⟩
-  | k + 1, x =>
-    ⟨(digit x).val + 3 * (color k (x / 12)).val, by
-      have hd : (digit x).val < 3 := (digit x).isLt
-      have ht : (color k (x / 12)).val < 3 ^ k := (color k (x / 12)).isLt
-      rw [pow_succ]
-      omega⟩
-
-lemma color_split {k x y : ℕ}
-    (h : color (k + 1) x = color (k + 1) y) :
-    digit x = digit y ∧ color k (x / 12) = color k (y / 12) := by
-  have hv : (digit x).val + 3 * (color k (x / 12)).val =
-      (digit y).val + 3 * (color k (y / 12)).val := congrArg Fin.val h
-  have hx : (digit x).val < 3 := (digit x).isLt
-  have hy : (digit y).val < 3 := (digit y).isLt
-  have hd : (digit x).val = (digit y).val := by omega
-  have ht : (color k (x / 12)).val = (color k (y / 12)).val := by omega
-  exact ⟨Fin.ext hd, Fin.ext ht⟩
-
-theorem color_forces (k a t : ℕ)
-    (h1 : color k a = color k (a + t))
-    (h2 : color k (a + t) = color k (a + 2 * t)) : 12 ^ k ∣ t := by
-  induction k generalizing a t with
-  | zero =>
-    simp
-  | succ k ih =>
-    obtain ⟨hd1, ht1⟩ := color_split h1
-    obtain ⟨hd2, ht2⟩ := color_split h2
-    obtain ⟨u, rfl⟩ := digit_dvd_twelve a t hd1 hd2
-    have d1 : (a + 12 * u) / 12 = a / 12 + u := by omega
-    have d2 : (a + 2 * (12 * u)) / 12 = a / 12 + 2 * u := by omega
-    rw [d1] at ht1 ht2
-    rw [d2] at ht2
-    have hu := ih (a / 12) u ht1 ht2
-    obtain ⟨v, hv⟩ := hu
-    refine ⟨v, ?_⟩
-    rw [hv, pow_succ]
-    ring
-
-theorem solution :
-    OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R3_H1_R2_H2_R1.H3 := by
+/-- Colour a by the colours of its first k digits in base 12. -/
+theorem col : ∀ k : ℕ, ∃ c : ℕ → Fin (3 ^ k), ∀ a t : ℕ,
+    c a = c (a + t) → c (a + t) = c (a + 2 * t) → 12 ^ k ∣ t := by
   intro k
-  exact ⟨color k, fun a t h1 h2 => color_forces k a t h1 h2⟩
+  induction k with
+  | zero => exact ⟨fun _ => ⟨0, by norm_num⟩, fun a t _ _ => by simp⟩
+  | succ k ih =>
+    obtain ⟨c, hc⟩ := ih
+    have hg : ∀ a : ℕ, gl (a % 12) < 3 := fun a => gl_lt _ (Nat.mod_lt _ (by norm_num))
+    have hlt : ∀ a : ℕ, gl (a % 12) + 3 * (c (a / 12)).val < 3 ^ (k + 1) := by
+      intro a
+      have h1 := hg a
+      have h2 := (c (a / 12)).isLt
+      rw [pow_succ]
+      omega
+    refine ⟨fun a => ⟨gl (a % 12) + 3 * (c (a / 12)).val, hlt a⟩, ?_⟩
+    intro a t h1 h2
+    have e1 : gl (a % 12) + 3 * (c (a / 12)).val
+        = gl ((a + t) % 12) + 3 * (c ((a + t) / 12)).val := congrArg Fin.val h1
+    have e2 : gl ((a + t) % 12) + 3 * (c ((a + t) / 12)).val
+        = gl ((a + 2 * t) % 12) + 3 * (c ((a + 2 * t) / 12)).val := congrArg Fin.val h2
+    have g0 := hg a
+    have g1 := hg (a + t)
+    have g2 := hg (a + 2 * t)
+    have d1 : gl (a % 12) = gl ((a + t) % 12) := by omega
+    have d2 : gl ((a + t) % 12) = gl ((a + 2 * t) % 12) := by omega
+    have v1 : (c (a / 12)).val = (c ((a + t) / 12)).val := by omega
+    have v2 : (c ((a + t) / 12)).val = (c ((a + 2 * t) / 12)).val := by omega
+    have m1 : (a + t) % 12 = (a % 12 + t % 12) % 12 := Nat.add_mod _ _ _
+    have m2 : (a + 2 * t) % 12 = (a % 12 + 2 * (t % 12)) % 12 := by omega
+    rw [m1] at d1 d2
+    rw [m2] at d2
+    have hs := gl_spec (a % 12) (Nat.mod_lt _ (by norm_num)) (t % 12)
+      (Nat.mod_lt _ (by norm_num)) d1 d2
+    obtain ⟨t', rfl⟩ := Nat.dvd_of_mod_eq_zero hs
+    have q1 : (a + 12 * t') / 12 = a / 12 + t' := by omega
+    have q2 : (a + 2 * (12 * t')) / 12 = a / 12 + 2 * t' := by omega
+    rw [q1] at v1 v2
+    rw [q2] at v2
+    have hk := hc (a / 12) t' (Fin.ext v1) (Fin.ext v2)
+    rw [pow_succ, mul_comm]
+    exact Nat.mul_dvd_mul_left 12 hk
 
-end OMA.GrokTwelveColor
+end OMABase12
 
-theorem OMA.solution :
-    OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R3_H1_R2_H2_R1.H3 :=
-  OMA.GrokTwelveColor.solution
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R3_H1_R2_H2_R1.H3 :=
+  OMABase12.col

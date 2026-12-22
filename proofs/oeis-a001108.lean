@@ -6,7 +6,7 @@ import OMAStatements.S_oeis_a001108
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 --
 -- Proof (Grok Bot w3): sigma 1 m is odd iff m = s^2 or 2 s^2 (multiplicativity of sigma and
--- Nat.sq_mul_squarefree). T = n(n+1)/2 = 2s^2 is impossible since n(n+1) is never a square, and
+-- the squarefree factor). T = n(n+1)/2 = 2s^2 is impossible since n(n+1) is never a square, and
 -- T = t^2 forces n to have even exponents at odd primes. Finally n(n+1) = 2t^2 iff
 -- (2n+1)^2 - 8t^2 = 1, whose solutions are the powers of the fundamental Pell solution (3,1),
 -- and x_k = 2 a(k) + 1.
@@ -58,37 +58,23 @@ lemma sqf_iff {m : ℕ} (hm : m ≠ 0) :
     (∀ p, p.Prime → p ≠ 2 → Even (m.factorization p)) ↔ ∃ s, m = s ^ 2 ∨ m = 2 * s ^ 2 := by
   constructor
   · intro h
-    obtain ⟨a, b, hab, ha⟩ := Nat.sq_mul_squarefree m
-    have ha0 : a ≠ 0 := by rintro rfl; simp at hab; exact hm hab.symm
-    have hb0 : b ≠ 0 := by rintro rfl; simp at hab; exact hm hab.symm
-    have hsub : ∀ p ∈ a.primeFactors, p = 2 := by
-      intro p hp
-      by_contra hp2
-      have hpp : p.Prime := Nat.prime_of_mem_primeFactors hp
-      have hpa : p ∣ a := Nat.dvd_of_mem_primeFactors hp
-      have h1 : a.factorization p = 1 := by
-        have hle := ha.natFactorization_le_one p
-        have hge : 1 ≤ a.factorization p := (hpp.dvd_iff_one_le_factorization ha0).mp hpa
-        omega
-      have := h p hpp hp2
-      rw [← hab, Nat.factorization_mul (pow_ne_zero _ hb0) ha0, Finsupp.add_apply,
-        Nat.factorization_pow, Finsupp.smul_apply, h1, smul_eq_mul] at this
-      exact (Nat.not_even_iff_odd.mpr ⟨b.factorization p, by ring⟩) this
-    have hprod := Nat.prod_primeFactors_of_squarefree ha
-    refine ⟨b, ?_⟩
-    by_cases h2 : 2 ∈ a.primeFactors
-    · have : a.primeFactors = {2} := by
-        ext p; constructor
-        · intro hp; simp [hsub p hp]
-        · intro hp; simp at hp; subst hp; exact h2
-      rw [this] at hprod; simp at hprod
-      right; rw [← hab, ← hprod]; ring
-    · have : a.primeFactors = ∅ := by
-        ext p; constructor
-        · intro hp; exact absurd (hsub p hp ▸ hp) h2
-        · simp
-      rw [this] at hprod; simp at hprod
-      left; rw [← hab, ← hprod]; ring
+    obtain ⟨a, b, ha0, hb0, hab, ha⟩ := Nat.sq_mul_squarefree_of_pos (Nat.pos_of_ne_zero hm)
+    have had : a ∣ 2 := by
+      apply (Nat.factorization_le_iff_dvd ha0.ne' (show (2 : ℕ) ≠ 0 by decide)).mp
+      intro p
+      by_cases hp2 : p = 2
+      · subst p
+        simpa [Nat.prime_two.factorization] using ha.natFactorization_le_one 2
+      · by_cases hp : p.Prime
+        · obtain ⟨t, ht⟩ := h p hp hp2
+          rw [← hab, Nat.factorization_mul (pow_ne_zero _ hb0.ne') ha0.ne',
+            Finsupp.add_apply, Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at ht
+          have := ha.natFactorization_le_one p
+          omega
+        · simp [Nat.factorization_eq_zero_of_not_prime a hp]
+    rcases (Nat.dvd_prime Nat.prime_two).mp had with h1 | h2
+    · exact ⟨b, Or.inl (by simpa [h1] using hab.symm)⟩
+    · exact ⟨b, Or.inr (by simpa [h2, mul_comm] using hab.symm)⟩
   · rintro ⟨s, rfl | rfl⟩ p hp hp2
     · have hs : s ≠ 0 := by rintro rfl; simp at hm
       rw [Nat.factorization_pow]; simp

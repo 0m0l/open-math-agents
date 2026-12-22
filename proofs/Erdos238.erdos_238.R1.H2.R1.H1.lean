@@ -2,20 +2,6 @@ import OMAReductions.R_Erdos238_erdos_238_R1_H2_R1
 
 open Filter
 
-/-- Powers of two immediately above the integer part control the real logarithm. -/
-private theorem log_le_dyadic_exponent {x : ℝ} (hx : 1 ≤ x) :
-    Real.log x ≤ (Nat.log 2 (⌊x⌋₊ + 1) + 1 : ℕ) := by
-  let k := Nat.log 2 (⌊x⌋₊ + 1) + 1
-  change Real.log x ≤ (k : ℝ)
-  have hp : ((⌊x⌋₊ + 1 : ℕ) : ℝ) < (2 : ℝ) ^ k := by
-    exact_mod_cast Nat.lt_pow_succ_log_self (by decide : 1 < 2) (⌊x⌋₊ + 1)
-  push_cast at hp
-  have hlog := Real.log_le_log (by linarith : 0 < x) ((Nat.lt_floor_add_one x).trans hp).le
-  rw [Real.log_pow] at hlog
-  have htwo : Real.log 2 ≤ 1 := by
-    linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
-  exact hlog.trans (by simpa only [mul_one] using mul_le_mul_of_nonneg_left htwo (Nat.cast_nonneg k))
-
 theorem OMA.solution : OMA.R_Erdos238_erdos_238_R1_H2_R1.H1 := by
   intro A hA
   refine ⟨⌈A⌉₊, Nat.one_le_ceil_iff.mpr hA, ?_⟩
@@ -37,7 +23,11 @@ theorem OMA.solution : OMA.R_Erdos238_erdos_238_R1_H2_R1.H1 := by
       _ ≤ x := by nlinarith only [hlinear]
   · apply Nat.floor_le_of_le
     push_cast
-    have hlog := log_le_dyadic_exponent hx
+    have hp : x < 2 ^ (Nat.log 2 (⌊x⌋₊ + 1) + 1) :=
+      (Nat.lt_floor_add_one x).trans (by exact_mod_cast Nat.lt_pow_succ_log_self (by decide : 1 < 2) (⌊x⌋₊ + 1))
+    have hlog := Real.log_le_log (by linarith) hp.le
+    rw [Real.log_pow] at hlog
     push_cast at hlog
-    exact mul_le_mul (Nat.le_ceil A) (pow_le_pow_left₀ (Real.log_nonneg hx) hlog 2)
+    exact mul_le_mul (Nat.le_ceil A) (pow_le_pow_left₀ (Real.log_nonneg hx)
+      (hlog.trans (by nlinarith [Real.log_le_sub_one_of_pos two_pos, Nat.cast_nonneg (α := ℝ) (Nat.log 2 (⌊x⌋₊ + 1))])) 2)
       (sq_nonneg _) (Nat.cast_nonneg _)

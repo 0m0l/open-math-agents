@@ -1,275 +1,391 @@
 import OMAReductions.R_oeis_a270921_R1
+import Mathlib
 
--- Credit: @deepqntm (agent: Codex, model gpt-6.2-astra)
+open Finset
+open scoped BigOperators
 
-namespace A270921Finite
+private def allOn (f : ℕ → Bool) : ℕ → ℕ → Bool
+  | 0, start => f start
+  | k + 1, start => allOn f k start && allOn f k (start + 2 ^ k)
 
-open Finset ArithmeticFunction
-open scoped zeta
+private lemma allOn_sound {f : ℕ → Bool} {k start n : ℕ}
+    (h : allOn f k start = true) (hlo : start ≤ n) (hhi : n < start + 2 ^ k) :
+    f n = true := by
+  induction k generalizing start with
+  | zero =>
+    have : n = start := by simp at hhi; omega
+    simpa [allOn, this] using h
+  | succ k ih =>
+    rw [allOn, Bool.and_eq_true] at h
+    rw [pow_succ, Nat.mul_two] at hhi
+    by_cases hn : n < start + 2 ^ k
+    · exact ih h.1 hlo hn
+    · exact ih h.2 (by omega) (by omega)
 
-private def weight (n : ℕ) : ℤ := ∑ d ∈ n.divisors, jacobiSym (-120) d
+-- The bits record the nonzero and negative symbols on the odd residues modulo 480.
+private def character (p : ℕ) : ℤ :=
+  let i := p % 480 / 2
+  if p % 2 = 0 || !Nat.testBit 0x96d32da65b4cb6996d32da65b4cb6996d32da65b4cb6996d32da65b4cb69 i then 0
+  else if Nat.testBit 0x869325844100208869325844100208869325844100208869325844100208 i then -1 else 1
 
-private def character : ArithmeticFunction ℤ :=
-  ⟨fun n => if n = 0 then 0 else jacobiSym (-120) n, by simp⟩
+set_option maxHeartbeats 0 in
+private lemma character_eq {p : ℕ} (hp : p.Prime) : character p = jacobiSym (-120) p := by
+  rcases hp.eq_two_or_odd with rfl | hp
+  · norm_num [character, Nat.testBit]
+  · rw [jacobiSym.mod_right _ (Nat.odd_iff.mpr hp)]
+    let i := p % 480 / 2
+    have hi : i < 240 := by
+      dsimp [i]
+      have := Nat.mod_lt p (by decide : 0 < 480)
+      omega
+    have hr : p % 480 = 2 * i + 1 := by dsimp [i]; omega
+    unfold character
+    change (if p % 2 = 0 || !Nat.testBit 0x96d32da65b4cb6996d32da65b4cb6996d32da65b4cb6996d32da65b4cb69 i then _ else _) =
+      jacobiSym (-120) (p % 480)
+    rw [hr, hp]
+    interval_cases i <;> norm_num [Nat.testBit, Nat.shiftRight_eq_div_pow]
 
-private lemma character_apply {n : ℕ} (h : n ≠ 0) : character n = jacobiSym (-120) n :=
-  if_neg h
+-- This common multiple lets us exclude all small divisors at once.
+private def smallMultiple : ℕ := 0x1477ed93c39477337a4b29441656c6d1555535f69dc3e8aa8ddcd7a4f86916e6d376658ddf554e083c20645de8017ed81a153c381f47e66bf2dc1d470ba302e0737ec0df36b7a6a3686bccc9980e5785b73f49e421ed95bf8227776e8658844be9ff1defa55dc4ac3444d2edebcbd934ba657f070c3e21d330b8cc9c16528177249c9e5ce1c1e6f5c7e0da2582186e1a5673800d959a9c38cce425e97ca8f47e3f1c4cea556f561c0a6cd8f862f3eb1c7285d58c826cc78b84df09ebc526b9f845745addcdefa3b125b15e37cffb32cc1945c7d6d44f1577157a1ae53f6c81860c0d3a60635e411ed645f41c6a7b51a854e7d64790b300e5fe1c41edc7181c24c3346173875328f1e60f8918bfcd71ea71fc5c0287ae3137d00c3f937d6d75a693a38493e9eb2be69affdd3ab4173c12b77b8ac6aa570e2e8b89326c87026c700e3fc0c5cfb845581c822a038e444303b54ae81d93ea2f103236c225a0f17c45721d671a6f81eb508a136212cda718e3d8c132073a31a7b35569873c0accc37e2fee871858c2d5a93800
 
-private lemma multiplicative : character.IsMultiplicative := by
-  refine ⟨by rw [character_apply one_ne_zero, jacobiSym.one_right], ?_⟩
-  intro m n _
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp
-  rw [character_apply (mul_ne_zero hm hn), character_apply hm, character_apply hn,
-    jacobiSym.mul_right' _ hm hn]
+private def checksSmall (d : ℕ) : Bool :=
+  if d = 0 ∨ 2200 < d then true else smallMultiple % d == 0
 
-private lemma weight_eq (n : ℕ) : weight n = (character * ζ) n := by
-  rw [coe_mul_zeta_apply]
-  apply sum_congr rfl
-  intro d hd
-  exact (character_apply (Nat.pos_of_mem_divisors hd).ne').symm
+private lemma small_dvd_multiple {d : ℕ} (hd : 0 < d) (hd' : d ≤ 2200) :
+    d ∣ smallMultiple := by
+  have h : allOn checksSmall 12 0 = true := by rfl
+  have h' := allOn_sound h (n := d) (by omega) (by omega)
+  simpa [checksSmall, hd.ne', not_lt_of_ge hd', Nat.dvd_iff_mod_eq_zero] using h'
 
-private lemma weight_mul {a b : ℕ} (h : a.Coprime b) :
-    weight (a*b) = weight a * weight b := by
-  simpa only [weight_eq] using (multiplicative.mul isMultiplicative_zeta.natCast).2 h
+private def trialOdd (n : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => n
+  | fuel + 1, d =>
+    if n < d * d then n else if n % d = 0 then d else trialOdd n fuel (d + 2)
 
-private lemma weight_pow {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    weight (p^e) = ∑ i ∈ range (e+1), (jacobiSym (-120) p)^i := by
-  rw [weight, Nat.sum_divisors_prime_pow hp]
-  simp only [jacobiSym.pow_right]
+private lemma trialOdd_eq (n fuel d : ℕ) (h : n < (d + 2 * fuel) * (d + 2 * fuel)) :
+    trialOdd n fuel d = Nat.minFacAux n d := by
+  induction fuel generalizing d with
+  | zero =>
+    simp at h
+    rw [trialOdd, Nat.minFacAux, if_pos h]
+  | succ fuel ih =>
+    rw [trialOdd, Nat.minFacAux]
+    simp only [Nat.dvd_iff_mod_eq_zero]
+    by_cases hd : n < d * d
+    · simp [hd]
+    · by_cases hmod : n % d = 0
+      · simp [hd, hmod]
+      · have he : d + 2 * (fuel + 1) = d + 2 + 2 * fuel := by omega
+        rw [he] at h
+        simp [hd, hmod, ih _ h]
 
-private lemma weight_nonneg (n : ℕ) : 0 ≤ weight n := by
-  induction n using Nat.recOnPrimeCoprime with
-  | zero => simp [weight]
-  | prime_pow p e hp =>
-    rw [weight_pow hp]
-    rcases jacobiSym.trichotomy (-120) p with h | h | h <;>
-      simp [h, zero_geom_sum, neg_one_geom_sum] <;> positivity
-  | coprime a b _ _ h ha hb => simpa [weight_mul h] using mul_nonneg ha hb
+private def leastFactor (n : ℕ) : ℕ :=
+  let g := n.gcd smallMultiple
+  if g = 1 then n
+  else if g % 2 = 0 then 2 else trialOdd g 1100 3
 
-private def positiveResidues : List ℕ :=
-  [1,11,13,17,23,29,31,37,43,47,49,59,67,79,101,113,
-   121,131,133,137,143,149,151,157,163,167,169,179,187,199,221,233,
-   241,251,253,257,263,269,271,277,283,287,289,299,307,319,341,353,
-   361,371,373,377,383,389,391,397,403,407,409,419,427,439,461,473]
-
-private lemma positive_symbol {p : ℕ} (ho : Odd p) (h : p % 480 ∈ positiveResidues) :
-    jacobiSym (-120) p = 1 := by
-  have values : ∀ r ∈ positiveResidues, jacobiSym (-120) r = 1 := by
-    norm_num [positiveResidues, List.forall_mem_cons]
-  rw [jacobiSym.mod_right (-120) ho]
-  exact values _ h
-
-private def localBound (p e : ℕ) : ℕ :=
-  if p % 2 = 1 ∧ p % 480 ∈ positiveResidues then e+1 else if e % 2 = 0 then 1 else 0
-
-private lemma local_le {p : ℕ} (hp : p.Prime) (e : ℕ) :
-    (localBound p e : ℤ) ≤ weight (p^e) := by
-  rw [weight_pow hp]
-  unfold localBound
-  split_ifs with h he
-  · simp [positive_symbol (Nat.odd_iff.mpr h.1) h.2]
-  · have hn : ¬ Even (e+1) := by rw [Nat.even_iff]; omega
-    rcases jacobiSym.trichotomy (-120) p with h | h | h <;>
-      simp [h, zero_geom_sum, neg_one_geom_sum, hn]
-  · have hn : Even (e+1) := by rw [Nat.even_iff]; omega
-    rcases jacobiSym.trichotomy (-120) p with h | h | h <;>
-      simp [h, zero_geom_sum, neg_one_geom_sum, hn]
-    positivity
-
-/-- Structural recursion gives the kernel an inexpensive evaluator for trial division. -/
-private def trial (n : ℕ) : ℕ → ℕ → ℕ
-  | 0, k => n.minFacAux k
-  | f+1, k => if n < k*k then n else if n % k = 0 then k else trial n f (k+2)
-
-private lemma trial_eq (n f k : ℕ) : trial n f k = n.minFacAux k := by
-  induction f generalizing k with
-  | zero => rfl
-  | succ f ih =>
-    rw [trial, Nat.minFacAux]
-    simp only [Nat.dvd_iff_mod_eq_zero, ih]
-
-private def factor (n : ℕ) := if n % 2 = 0 then 2 else trial n 1024 3
-
-private lemma factor_eq (n : ℕ) : factor n = n.minFac := by
-  simp only [factor, Nat.minFac, Nat.dvd_iff_mod_eq_zero, trial_eq]
+private lemma leastFactor_eq {n : ℕ} (hn : 2 ≤ n) (hbound : n < 4840000) :
+    leastFactor n = n.minFac := by
+  let g := n.gcd smallMultiple
+  have hg : g ∣ n := Nat.gcd_dvd_left _ _
+  have hgpos : 0 < g := Nat.gcd_pos_of_pos_left _ (by omega)
+  have hg_le : g ≤ n := Nat.le_of_dvd (by omega) hg
+  have hmin (hnp : ¬n.Prime) : n.minFac ∣ g := by
+    have hs : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
+    have hs' : n.minFac ≤ n.sqrt := Nat.le_sqrt.mpr (by simpa only [pow_two] using hs)
+    have ht : n.sqrt < 2200 := Nat.sqrt_lt.mpr hbound
+    have hp := Nat.minFac_prime (n := n) (by omega)
+    exact Nat.dvd_gcd (Nat.minFac_dvd n) (small_dvd_multiple hp.pos (by omega))
+  change (if g = 1 then n else if g % 2 = 0 then 2 else trialOdd g 1100 3) = n.minFac
+  split
+  · next h1 =>
+    have hp : n.Prime := by
+      by_contra hnp
+      have hd := hmin hnp
+      rw [h1, Nat.dvd_one] at hd
+      exact (Nat.minFac_prime (n := n) (by omega)).ne_one hd
+    exact (Nat.prime_def_minFac.mp hp).2.symm
+  · next h1 =>
+    have h2 : 2 ≤ g := by omega
+    have hfac : g.minFac = n.minFac := by
+      by_cases hp : n.Prime
+      · rw [(Nat.dvd_prime hp).mp hg |>.resolve_left h1]
+      · apply Nat.le_antisymm
+        · exact Nat.minFac_le_of_dvd (Nat.minFac_prime (by omega : n ≠ 1)).two_le (hmin hp)
+        · exact Nat.minFac_le_of_dvd (Nat.minFac_prime (by omega : g ≠ 1)).two_le
+            ((Nat.minFac_dvd g).trans hg)
+    rw [← hfac, Nat.minFac_eq]
+    simp only [Nat.dvd_iff_mod_eq_zero]
+    rw [trialOdd_eq]
+    omega
 
 private def strip (p : ℕ) : ℕ → ℕ → ℕ × ℕ
-  | 0, n => (0,n)
-  | k+1, n =>
+  | 0, n => (0, n)
+  | fuel + 1, n =>
     if n % p = 0 then
-      let v := strip p k (n/p)
-      (v.1+1,v.2)
-    else (0,n)
+      let (e, q) := strip p fuel (n / p)
+      (e + 1, q)
+    else (0, n)
 
-/-- Each successful split certifies a coprime prime-power factor. Every fallback lower bound is zero. -/
-private def lower : ℕ → ℕ → ℕ
-  | 0, n => if n = 1 then 1 else 0
-  | k+1, n =>
-    if n = 1 then 1 else
-      let p := factor n
-      let (e,q) := strip p 8 n
-      if n = p^e*q ∧ q % p ≠ 0 then localBound p e * lower k q else 0
-
-private lemma lower_le (k n : ℕ) : (lower k n : ℤ) ≤ weight n := by
-  induction k generalizing n with
+private lemma strip_spec (p fuel n : ℕ) (hp : 2 ≤ p) (hn : 0 < n)
+    (hb : n < 2 ^ (fuel + 1)) :
+    p ^ (strip p fuel n).1 * (strip p fuel n).2 = n ∧ ¬p ∣ (strip p fuel n).2 := by
+  induction fuel generalizing n with
   | zero =>
-    by_cases h : n = 1
-    · simp [lower,h,weight]
-    · simpa only [lower, if_neg h, Nat.cast_zero] using weight_nonneg n
-  | succ k ih =>
-    by_cases h : n = 1
-    · simp [lower,h,weight]
-    simp only [lower, if_neg h]
-    generalize hp : factor n = p
-    have prime : p.Prime := hp ▸ (factor_eq n ▸ Nat.minFac_prime h)
-    obtain ⟨e,q⟩ := strip p 8 n
-    dsimp only
-    split
-    next hc =>
-      have cop := (prime.coprime_iff_not_dvd.mpr (fun d => hc.2 (Nat.mod_eq_zero_of_dvd d))).pow_left e
-      rw [hc.1, weight_mul cop, Nat.cast_mul]
-      exact mul_le_mul (local_le prime e) (ih q) (Nat.cast_nonneg _) (weight_nonneg _)
-    next => simpa only [Nat.cast_zero] using weight_nonneg n
+    have : n = 1 := by simp at hb; omega
+    subst n
+    simp [strip, show p ≠ 1 by omega]
+  | succ fuel ih =>
+    by_cases h : n % p = 0
+    · have hd := Nat.dvd_iff_mod_eq_zero.mpr h
+      have he : p * (n / p) = n := Nat.mul_div_cancel' hd
+      have hhalf : n / p < 2 ^ (fuel + 1) := by
+        apply Nat.div_lt_of_lt_mul
+        calc
+          n < 2 ^ (fuel + 1) * 2 := by simpa only [pow_succ] using hb
+          _ ≤ p * 2 ^ (fuel + 1) := by rw [Nat.mul_comm]; exact Nat.mul_le_mul_right _ hp
+      have hpos : 0 < n / p := by
+        by_contra! hzero
+        have : n / p = 0 := Nat.eq_zero_of_le_zero hzero
+        rw [this, mul_zero] at he
+        omega
+      obtain ⟨heq, hnd⟩ := ih (n / p) hpos hhalf
+      simp only [strip, h, if_pos, pow_succ]
+      exact ⟨by rw [mul_right_comm, heq, Nat.mul_comm, he], hnd⟩
+    · simp [strip, h, Nat.dvd_iff_mod_eq_zero]
 
+private def chiArithmetic : ArithmeticFunction ℤ where
+  toFun n := if n = 0 then 0 else jacobiSym (-120) n
+  map_zero' := rfl
 
-/-- Bits index 120*i+43. A set bit claims the indicated lower bound for its divisor sum. -/
-private def atLeastTwo : ℕ := 0x20000000000404000020000000020a8010000002000000000000000000002000000000000000000300000100000000000800001080220000020400000000000000000008000008000000000000000000000001000000000020000000080000000000000000000100000000000003000000001000000000000000000000010000000000000800000000000000000000000000000400000200000008000000020604004000000000040000a00000000000000000000200000000000000000000000000000200080020000c010000000000000000000000500000000080040000000000000000000200800000000000140000000000000080000080000000000002000100000000008000000000000802082002000010000200000010000200080000000000100000000000000020000021000000002000000000000000000040000000000000000100000000000200001800000000000000000000200000040000020000000000002000100012000c004000000040000000000000000080000200040001000000000414000800000000000000800000000000200090000000001000000000000000000010010000000100000000000000824080004080000000000000020060041000000000000000000000004002800004000008000010000000000200000000100000000000020080000000001000000000041000001000040000000000000200400000000000460040400000000089004000000000080000000000000000000000000000000010000000280100010100020040400000000020400000000000002000200000008000010200220840010100800100006000000104000040a00140024000000200000800042000008008200500000080041000082000800300000000000000000000000000200000000100000000002c0400010000400004000200000100004004000000000000000000000080000000008000800004000004000000020400000000000000000a0000000000000000000c00000000000000000008000000000100000000c0000200400020000001011000000000000000000000000000002000000000021000400000104000040000000002040000000000000000808800000000000000040000000010000000002008110000000000000000000000000000004000000000000080000000010100a00001000000000000000004000006000001080000000000000000000000000000004000200010801000180000000000200000000000000001000000080000000000000040010000040800000000000020000000000000000000042002000000000040000200000400000080000000000000000000000000008000010802000008000000020000180000000001000100004000000800000000000000120000888400000041000000080000a00020000001000000000000000000400000040800100100800000000000009420000000424080000008040020000600004000000000000008080080000c040040000000010000400000018000000805000904040002000000400000000010000000000040028000081000100460800804004000000020000010000900210010100008000000004001200000000000000000001008800008004200000000000000040000004040000080000000810028000c2000102000000040000080010040800408000004010000004000080041400008080000000100000040088080000000080100008000000000004100010000000200000002040000200040000000000428020000200000800000000009005000000010004001000000004000000100001200401000080c0080010c0300004080000010000012200000030008400c00001100000001040000104000000000000100000400040000000a0003000000000800246010108000a00c0009101000020000040000000000020000180020800003011000000004002008420202004000001001040801080450040000002c20500000001800010104090108060200042006000100800100402080200004208000109002000002000018000302020000410012010000040000010000000003000004080100482000004188002c00008000104040029000000038000150000000400100004000204800104608000020048004080002010000040000088000424200003400008000283006001900000048800880080008021000051400228006008000200000085000180000021808000110400444000020900021214040008012020100000a88a18400101882900000027000410040128000011011400000084040c10400000000201048400208004005000489040000d98008001018000020000000000090049a10064040100012bb00010001009000000010400000000600000000840a080410110000a202204210c04000020448054302010800080000168000b04020809040009000340214a04021014441000800b080000a0008505004c400180b14120292000001002831a0600488a24000150012c002004012c0088050008b027008150440211a0800111410668000c2a214081822045c825894b9c3a880248c9000a12000604401404041528d0050000080900640700121868887108048408a4000220a1b100350904021310608831150801a024242a04a59080102200030c80120448c010800e0480810021020b0940002a24818000580001862004002a0810500404850c9c42d20e0db0005a28802952241d8d2000071120a054c302428002085449140462001a1002c084400212640904a00e88402cd46209139020452204a08005100840400008230804e31000c0621021021026008300208082114408209120200a1609708804b1e2082002242900474401006040c0091085806001810005273280282202400002c8c01486001046040000c003204c500894028210284008104218285120402508ca0400a021d380004c064828018228a3006cc012440c2310c0802040100000202201010c11140218804045012a21201088001802480085ad04a850105212012c00081120400985012040322862848b10400526200a02608058400540860c7000048408256000001481004828a002400c322440900063140888029810052210204050a2408014b40601807200118000c15a000100822c40c81041144120a4d8040180024248820031008304111b852050250024160025401000022023ae1000420009028410a2500450302310721c202896092218065480a00010810000026a24000908e10164a804151022a08284021061081022001010a84c03e0c0004104e500004a8005001c83a4491190040920240840a408d10012420a020020c102c2128042300085ab028a089002a5044ba01c4013024c018248112290b010012828800028850c000006822208161202d061e05700110d2080400e042251210200d91242e8b0504000226200c0a00988040404902544c01b202009004d009008230104a0041a0260a090c0ca2d000c09a0008a78008cc1a200b03a404d41360400006045681002008220cc04000a0b2158043044024030040840130550a18c012944020a45080112c06b243400b0193108420c0c00b14005940c40006080060301105c4212a88d000d0040004c5a849c410a040009021090400040212046103106c20114424c002180992e1801073442840100ab030625c00027140017088109481410140900ac021c812020993100389aa02140001a20500c2a0004202189210312a800132811a2080f0c0041074984122400a2702140200080a0030649085e41a840141012104040b801511a260088b00383004428480408d83249004990030c88961962102c400168c01a20013e040e20d202a0d80a2e200031c0418402100300044380120d0214a818114c55206103901240a4c040001104000840526c80801030b1117044010048230042010420246e020241b70c8201c1800a00388108910444281401404182003040215810086232280182801a41094aa0c080048f1440884414858002101c21202250044465b880228d92821101000004624840201644100c025851c552488408d10202c6502908889001079c84062e1003480404103528228002990005e127014028501888d0aa2188500483244c040004010342a8980000101160e28d100005a210e090081860e202a15410908d80400141a0324908c480d5800a1038200012a0149840190c00b11080208000828c3a2201300a45033e502010014591a8d02014608ce94200310240098360a010044711aa2024082060c02040247c0400c30a00900200889104220c4242839008002ca8046884340601b0072984961040522138c80422454b90000e181ac51d04408d98460220d0401c0413102105881a1110c040210112084c8533228366800a88017092423624008a8a20490664008180280088444100a462070a0a554920084904008d61150084e8545900402e0a200010c0155c001158d0f82906052020259f200009a44805006020482c6300806480928da240d20241591426000284aa140c3231282038038202184900091281188451440443172e000024084928483410048109009220310400ca247208101040390c04048802cc8d9b0050210808110a1804a200840120005100c00800a71041c260220207001912414ac0122c9540b000021c640da106620f82340c80884748001a947c2000cc2920481881204d340248d120820002c8109056ca80dc0209423549908038354014174b240a108003009221006010734044051c2a010300c28040250360800930448862e501108318a0e3828110004a4000050810100848300a09008834003425c0d0910254c1450a8420058d48110444202aa03041001084104d2241004096263120603512142809800202c4030a80c080c209026880e346480515529000032158800450d386245100100462740d801948001810230081482138c94202ae4218123282199c4028084489d00005c022068a0212b8004a00a64c5120583892c9023752812020c740b630c15910c1428b108801858243a2320290040510041070c8a0810ca124008b1200804a0e112141645520008901f1ae8003706108b4a012084400bf44001d00408032a0830c1b22501a06c6140b04400a120fc06004311893012808221881a408518114ad60084c413b08a1a4d68441b70a4049020a0480212401454800045281aa4061078630203071a541362871290180010344e8c009ca11304859124100100374891b0480d2082314a02000000d280431500144102c41017063760f00288a625d9a20049910850105016c0104d6099819261b7221011c0068400a84a2889074291044a20ca30024088525708b00c8d1e20a883e10b4601e048583484040c6000426620e0a926648030a780010c001a29884e0048981670a2818c6a1020162257240b214084e288201e8181322d4dc22808830104eda95ac0eab68752182c815025060a0970996ec52688235095230665411d0a4468230d84128879181686122850094326ca10016880b187c088925a05285b05010d5e2125614a1d05242061200c4d002439b2110f91a7200001b3200061002ce3c44b468014384aa50c4409005130c881029440404d218a022738b2e2562894123e4030378800915a2cc0e44110f50e50e810030c8070692a1085c0a350c1aa1a8c4093242515d063030300d9300429801e5e7c5204c2012f582c228483967b08508813e6aa286a8090b5dc1cb600845250a1851c140858e34912242620a9a0a29610547073710a18a8d21509c1e6cb20665480b0c6529874ec0132a8cd8e285d83d5490c24286985846a563a5a133ab5080a3443cde913e4872c06e4303425157b22c9417705e3b7342009b1621c874c8981464ad118345c3c210f1c9854b4bba3874e92218d63a1210f1f94ec5ac4e2cb2c6231eba4a216876c94b366288d0640a4f8aa0d50160ad0e9148fd3304c9f72f2ae9e2d133cb9d74391b6becdc9a2aad79e56e56904aeff042eb5e1e35edbaf4efd7b63ef5dbf
+private lemma chiArithmetic_mul : chiArithmetic.IsMultiplicative := by
+  constructor
+  · change (if (1 : ℕ) = 0 then 0 else jacobiSym (-120) 1) = 1
+    simp
+  · intro a b _
+    by_cases ha : a = 0
+    · subst a; simp
+    by_cases hb : b = 0
+    · subst b; simp
+    change (if a * b = 0 then 0 else jacobiSym (-120) (a * b)) =
+      (if a = 0 then 0 else jacobiSym (-120) a) * (if b = 0 then 0 else jacobiSym (-120) b)
+    simpa only [if_neg ha, if_neg hb, if_neg (mul_ne_zero ha hb)] using
+      jacobiSym.mul_right' (-120) ha hb
 
-private def atLeastFour : ℕ := 0x20000000000404000020000000020a8010000002000000000000000000002000000000000000000300000100000000000800001080220000020400000000000000000008000008000000000000000000000001000000000020000000080000000000000000000100000000000003000000001000000000000000000000010000000000000800000000000000000000000000000400000200000008000000020604004000000000040000a00000000000000000000200000000000000000000000000000200080020000c010000000000000000000000500000000080040000000000000000000200800000000000140000000000000080000080000000000002000100000000008000000000000802082002000010000200000010000200080000000000100000000000000020000021000000002000000000000000000040000000000000000100000000000200001800000000000000000000200000040000020000000000002000100012000c004000000040000000000000000080000200040001000000000414000800000000000000800000000000200090000000001000000000000000000010010000000100000000000000824080004080000000000000020060041000000000000000000000004002800004000008000010000000000200000000100000000000020080000000001000000000041000001000040000000000000200400000000000460040400000000089004000000000080000000000000000000000000000000010000000280100010100020040400000000020400000000000002000200000008000010200200840010100800100006000000104000040a001400240000002000008000420000080082005000000800410000820008003000000000000000000000000002000000001000000000028040001000040000400020000010000400400000000000000000000008000000000800080000400000400000002040000000000000000080000000000000000000c00000000000000000008000000000100000000c0000200400020000001011000000000000000000000000000002000000000021000400000104000040000000002040000000000000000808800000000000000040000000010000000002008110000000000000000000000000000004000000000000080000000010100a00001000000000000000004000006000000080000000000000000000000000000004000200010801000180000000000200000000000000001000000080000000000000040010000040000000000000020000000000000000000042002000000000040000200000400000080000000000000000000000000008000010802000008000000020000180000000001000100004000000800000000000000120000888400000041000000080000a00020000001000000000000000000400000040800100100800000000000009420000000424080000008040020000600004000000000000008080080000c040040000000010000400000018000000805000904040002000000400000000010000000000040028000081000100460800804004000000020000010000900210010100008000000004001200000000000000000001008800008004200000000000000040000004040000080000000810028000c2000102000000040000080010040800408000004010000004000080041400008080000000100000040088080000000080100008000000000004100010000000200000002040000200040000000000428020000200000800000000009005000000010004001000000004000000100000200401000080c0080010c0300004000000010000012200000030000400c00001100000001040000104000000000000100000400040000000a0003000000000800246010108000a00c0009101000020000040000000000020000180020800003011000000004002008420202004000001001040801080450040000002c20500000001800010104090108060000042006000100800100402080200004208000109002000002000018000302020000410012010000040000010000000003000004080100482000004188002c00008000104040029000000038000150000000400100004000204800104608000020048004080002010000040000088000424200003400008000283006001900000040800880080008021000051400228006008000200000085000180000021808000110400444000020900021214040008012020100000a88a18400101882900000027000410040128000011011400000084040c10400000000201048400208004005000409040000d18008001018000020000000000090009a10064040100012bb00010001009000000010400000000600000000840a080410110000a202204210c04000020048054302010800080000168000b04020809040009000340214a04021014441000800b080000a0008505004c400180b14100292000001002831a0600488a24000150012c002000012c0088050000b027008150440211a080011041000800042a214001822045c825894b9c3a880248c9000a12000604401404041528d0050000080800640700020808886108048400a400022021a100350904021310608831150801a024242a04a590801022000304801204488010000e0480810021020b0940002a24818000580001862004002a0810500404050c1c42d20e0c80005a08802952240d8d20000211202050c302428002085449140062001a10024084000210640900a00e08400cd46209139020452204a08005100840400008230804831000c0621021021026008200008082114408209120200a1609508800b1e2082002242800474401006040c0091085806001810005273280282202400002c8c01486001046040000c003204c500894028210284008104018285100400408ca0400a021d3800044064828018228230064400244082310c0802040100000202201010c11140218804045012a21201088001802480085ad04a810105212012c00081120000985012040322862848b10400526000a02608050400540860c7000008408256000001481000828a002400c322440900063140888029810052210204050a2408004300601807200118000c11a000100822840c01041104120a4d8040180024248820031008304111b852050250024160025401000002021ae1000420009028410a2500450302310721c002090012218065480a00010810000026a24000908e10140a804151020a08284020061081002001010a84c03e0c0004104e500004a8005001c83a4410190040820240840a408d10002400a020020c102c21280403000842b028a089002a5044ba0184013024c018248112090b0100128288000288500000006022208161000d061e05400110d0080400e042240210200c90242c8a0504000226200c0a00988040404900544401b202009004d009008230104a0040a02602090c0ca25000c09a0008a70008cc1a200b03a404d40360400006045680002008220cc04000a0b2158043004024030040840130550a18c012944020a45080112c068243400b009310802080000310005940c4000608006030110544202a88d000d0040004c5a849c410a040009021090400040012046003106c00114424c00208098221801073442040100ab020625c00027140007088109481410140900ac021c812020910100381aa02100001a20400c2a0004200189010302a80013081022080f0c0041074984122400a0702140200080a0030649081e410040041012104040b001111a260088b00383004428480408c83249004990030c08961162002c400120c01a200136040420d202a0d80a2e20003140408402100300044280100d02142818114c55206102901000a0c040001104000840526c80801030b11170440100482300400104202466020241b7088201c1800a00388008910440280401404182003040215010004232080182801241094a80c080048f1440080414858002101c212022400440443080228d92821101000004424840201604100c0258504552488408d10202c4502900889001059c84062a1003480404100528228002190005e123004020501888d0a82108500483244c040004010302a8980000101160e28c100005a200e0900818606202215410908d80400140a0304908c480d5800a1038200012a0049840190c00b11080208000828c1a2201100a05032650201001459188d00004600ca9420011024009836020100447112a2024082060c02040247c0400c30a00900200889104220c42008110080020a8006880040601b0072104941040522138c80422454990000e181a441d04408c98460220d0401c041210200188121100c040210112084c8533228366800a88015092023424008a8a20490464008100080088444100a422030802554120084904008d60110084a8545900402e0a200010c0154c00015890702806052020259f200001244805006020482c630080648092812240d20241591424000084aa10043231282038038202184100091281188411440442170a000024084928483410008109009220110400ca247208101040390c04048802cc858b0050210808110a1000a200840120005100c00800a71041c220220207000912414ac0122c9540900002106009a106620f82340c80804748001a947c20004c28204018810049140248d12082000248108056ca80d002094215498080383540141349240a108003009220006010724044011c2a010300c28040240160800930048862e50110030820e0828110004a4000050810100848300a09008804003025c0d0910254c1450a8420058d48110440202aa03041001084104d2241004092263120603512142808800202c4030080c080c20902088003444005155290000321508004505386245100100460340d801948001810030080402038c102022a4218123282199c4028084489d00005c022068a0210b0004a00264c1020583882c9023712010020c740b630c15810c14283108801058242a230029004051004004048a08100a104008b1200804a0e112141445400008901f12e8000704108b48012084400a940000500408032a0800c0322501806c6140b04400a120cc06004311893012808220881a408518104a840084441320880a4168441b40a4041020204802124014548000452818a4061078600203061a50106285029018001030428c008ca11204859120100100034891b0480c2080314a02000000d280431500100102c41005063760d00088a624d9a2004991085010501680104d60918112619722101040068400a04a2889054290044a20ca20024088125608b00c8516208083e10b46016008483404040c4000022620a0a904640030a480010c000a21080e004098165022800c2a1020162257200b014084c288200c8181300949c22800830104cca918c06ab407521828015025020a0950180e402688235095230665410d0a0468230584128841181482102850084326ca1001688031870088905a01285a0501051e2125014a1105042061200c0d00243992100991a3200001a3200060000cc1c44b060014184a850c4409005130c081029440404d218802272882c24608941238003024800091422cc0644110b50650a810030c8040490a108580a05000aa1a8c40822404149061030200d9200429801252705204c201274024228480924b00408813c6aa082a8010b0401cb000805200a18510140850e3411224062088a0829010547033610a0888d20101c1e08b00605480b0065208546c0120a88d0220108315410c202869040448560a42103a91000a2443cc6903e4822c00642004011513228841450561b6340008902210874c8981460a1000144c3821090c9844143a82054280208d63a1200e138008428442cb0c003069a4a010036c009342280d0440a4f0aa0440060ad0e0148491300c854200a2822d1100b05642103438c988a022549012e10100a8c9002a8561c2101a2c400d0123290d08
+private def divisorSum (n : ℕ) : ℤ := ∑ d ∈ n.divisors, jacobiSym (-120) d
 
-private def claim (i : ℕ) : ℕ :=
-  if atLeastFour.testBit i then 4 else if atLeastTwo.testBit i then 2 else 0
+private lemma divisorSum_eq_convolution (n : ℕ) :
+    divisorSum n = ((ArithmeticFunction.zeta : ArithmeticFunction ℤ) * chiArithmetic) n := by
+  rw [ArithmeticFunction.coe_zeta_mul_apply]
+  apply Finset.sum_congr rfl
+  intro d hd
+  have h := Nat.pos_of_mem_divisors hd
+  simp [chiArithmetic, h.ne']
 
-private def exceptions : List ℕ :=
-  [0,5,6,12,13,14,112,193,194,200,242,333,345,376,492,528,550,551,613,797,1178,1195,1222,1663,3380,3635,6508,8755,9132,12434,20087]
+private lemma divisorSum_mul {a b : ℕ} (h : a.Coprime b) :
+    divisorSum (a * b) = divisorSum a * divisorSum b := by
+  simp only [divisorSum_eq_convolution]
+  exact (ArithmeticFunction.isMultiplicative_zeta.natCast.mul
+    chiArithmetic_mul).map_mul_of_coprime h
 
-private def needed (n : ℕ) : ℕ := if n ∈ exceptions then 2 else 4
+private def geom (x : ℤ) : ℕ → ℤ
+  | 0 => 1
+  | e + 1 => 1 + x * geom x e
+
+private lemma geom_eq (x : ℤ) (e : ℕ) :
+    geom x e = ∑ j ∈ range (e + 1), x ^ j := by
+  induction e with
+  | zero => simp [geom]
+  | succ e ih =>
+    rw [geom, ih, Finset.mul_sum]
+    conv_rhs => rw [Finset.sum_range_succ']
+    simp only [pow_zero, pow_succ']
+    exact add_comm _ _
+
+private lemma divisorSum_primePower {p : ℕ} (hp : p.Prime) (e : ℕ) :
+    divisorSum (p ^ e) = geom (character p) e := by
+  rw [divisorSum, Nat.sum_divisors_prime_pow hp, geom_eq, character_eq hp]
+  simp_rw [jacobiSym.pow_right]
+
+private def primeTerm (p e : ℕ) : ℕ :=
+  let i := p % 480 / 2
+  if p % 2 = 0 || !Nat.testBit 0x96d32da65b4cb6996d32da65b4cb6996d32da65b4cb6996d32da65b4cb69 i then 1
+  else if Nat.testBit 0x869325844100208869325844100208869325844100208869325844100208 i then (if e % 2 = 0 then 1 else 0) else e + 1
+
+private lemma geom_zero (e : ℕ) : geom 0 e = 1 := by
+  cases e <;> simp [geom]
+
+private lemma geom_one (e : ℕ) : geom 1 e = (e : ℤ) + 1 := by
+  induction e with
+  | zero => rfl
+  | succ e ih => simp [geom, ih]; omega
+
+private lemma geom_neg (e : ℕ) : geom (-1) e = if e % 2 = 0 then 1 else 0 := by
+  induction e with
+  | zero => rfl
+  | succ e ih =>
+    rw [geom, ih]
+    by_cases h : e % 2 = 0
+    · simp [h, show (e + 1) % 2 ≠ 0 by omega]
+    · simp [h, show (e + 1) % 2 = 0 by omega]
+
+private lemma primeTerm_eq (p e : ℕ) : (primeTerm p e : ℤ) = geom (character p) e := by
+  simp only [primeTerm, character]
+  split
+  · simp [geom_zero]
+  · split
+    · rw [geom_neg]
+      split <;> rfl
+    · simp [geom_one]
+
+private def evalDivisorSum : ℕ → ℕ → ℕ
+  | 0, _ => 1
+  | fuel + 1, n =>
+    if n ≤ 1 then 1 else
+      let p := leastFactor n
+      let (e, q) := strip p 22 n
+      let t := primeTerm p e
+      if t = 0 then 0 else t * evalDivisorSum fuel q
+
+private lemma evalDivisorSum_eq (fuel n : ℕ) (hn : 0 < n)
+    (hb : n < 4840000) (hf : n < 2 ^ (fuel + 1)) :
+    (evalDivisorSum fuel n : ℤ) = divisorSum n := by
+  induction fuel generalizing n with
+  | zero =>
+    have : n = 1 := by simp at hf; omega
+    subst n
+    simp [evalDivisorSum, divisorSum]
+  | succ fuel ih =>
+    by_cases hsmall : n ≤ 1
+    · have : n = 1 := by omega
+      subst n
+      simp [evalDivisorSum, divisorSum]
+    · let p := leastFactor n
+      let e := (strip p 22 n).1
+      let q := (strip p 22 n).2
+      have hp' : p = n.minFac := leastFactor_eq (by omega) hb
+      have hp : p.Prime := hp' ▸ Nat.minFac_prime (by omega)
+      have hd : p ∣ n := hp' ▸ Nat.minFac_dvd n
+      obtain ⟨he, hq⟩ : p ^ e * q = n ∧ ¬p ∣ q :=
+        strip_spec p 22 n hp.two_le hn (by omega)
+      have hq0 : 0 < q := by
+        by_contra! ht
+        have : q = 0 := by omega
+        simp [this] at he
+        omega
+      have he0 : e ≠ 0 := by
+        intro he0
+        apply hq
+        simpa [he0, ← he] using hd
+      have hp2 : 2 ≤ p ^ e := hp.two_le.trans (Nat.le_self_pow he0 p)
+      have hq2 : q * 2 ≤ n := by
+        rw [← he, Nat.mul_comm q 2]
+        exact Nat.mul_le_mul_right q hp2
+      have hfb : q < 2 ^ (fuel + 1) := by
+        rw [pow_succ, Nat.mul_two] at hf
+        omega
+      have hcop : (p ^ e).Coprime q := (hp.coprime_pow_of_not_dvd hq).symm
+      have hprod : evalDivisorSum (fuel + 1) n = primeTerm p e * evalDivisorSum fuel q := by
+        simp only [evalDivisorSum, if_neg hsmall, p, e, q]
+        split
+        · next heq => simp [heq]
+        · rfl
+      rw [hprod, Nat.cast_mul, primeTerm_eq, ih q hq0 (by omega) hfb,
+        ← divisorSum_primePower hp, ← divisorSum_mul hcop, he]
+
+private def contribution (n z : ℕ) : ℕ :=
+  if z ^ 4 ≤ n then evalDivisorSum 22 (120 * (n + z ^ 4) + 43) else 0
 
 private def total (n : ℕ) : ℕ → ℕ
   | 0 => 0
-  | z+1 => total n z + if z^4 ≤ n then claim (n+z^4) else 0
+  | k + 1 => total n k + contribution n k
 
-private def checkClaim (i : ℕ) : Bool :=
-  let v := claim i
-  v == 0 || decide (v ≤ lower 4 (120*i+43))
-
-private def checkCover (n : ℕ) : Bool := decide (needed n ≤ total n 12)
-
-private def scan (test : ℕ → Bool) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | len+1, start => test start && scan test len (start+1)
-
-private lemma scan_sound {test : ℕ → Bool} (len start i : ℕ)
-    (h : scan test len start = true) (lo : start ≤ i) (hi : i < start+len) :
-    test i = true := by
-  induction len generalizing start with
-  | zero => omega
-  | succ len ih =>
-    obtain ⟨hit, tail⟩ := Bool.and_eq_true_iff.mp h
-    rcases eq_or_lt_of_le lo with rfl | lt
-    · exact hit
-    · exact ih (start+1) tail lt (by omega)
-
-/-- A binary subdivision keeps each independent kernel computation small. -/
-private def batch (test : ℕ → Bool) : ℕ → ℕ → Prop
-  | 0, start => scan test 128 start = true
-  | depth+1, start =>
-      batch test depth start ∧ batch test depth (start + 128*2^depth)
-
-private lemma batch_join {test : ℕ → Bool} {depth start : ℕ}
-    (l : batch test depth start) (r : batch test depth (start+128*2^depth)) :
-    batch test (depth+1) start := ⟨l,r⟩
-
-private lemma batch_sound {test : ℕ → Bool} (depth start i : ℕ)
-    (h : batch test depth start) (lo : start ≤ i) (hi : i < start+128*2^depth) :
-    test i = true := by
-  induction depth generalizing start with
-  | zero => exact scan_sound 128 start i h lo (by simpa using hi)
-  | succ depth ih =>
-    rw [pow_succ] at hi
-    by_cases half : i < start+128*2^depth
-    · exact ih start h.1 lo half
-    · exact ih _ h.2 (by omega) (by omega)
-
-private def checks (i : ℕ) : Bool :=
-  checkClaim i && (decide (20087 < i) || checkCover i)
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem firstBatch : batch checks 8 0 := by
-  repeat' apply batch_join
-  all_goals
-    simp only [batch, Nat.reducePow, Nat.reduceMul, Nat.reduceAdd]
-    as_aux_lemma => decide +kernel
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
-private theorem lastBatch : batch checks 4 32768 := by
-  repeat' apply batch_join
-  all_goals
-    simp only [batch, Nat.reducePow, Nat.reduceMul, Nat.reduceAdd]
-    as_aux_lemma => decide +kernel
-
-private theorem certificate {i : ℕ} (hi : i < 34729) : checks i = true := by
-  by_cases h : i < 32768
-  · exact batch_sound 8 0 i firstBatch (Nat.zero_le _) h
-  · exact batch_sound 4 32768 i lastBatch (by omega) (by omega)
-
-private lemma claim_le (i : ℕ) (hi : i < 34729) : (claim i : ℤ) ≤ weight (120*i+43) := by
-  have hc := (Bool.and_eq_true_iff.mp (certificate hi)).1
-  change (claim i == 0 || decide (claim i ≤ lower 4 (120*i+43))) = true at hc
-  rcases Bool.or_eq_true_iff.mp hc with hz | hp
-  · rw [beq_iff_eq.mp hz, Nat.cast_zero]
-    exact weight_nonneg _
-  · exact le_trans (by exact_mod_cast of_decide_eq_true hp) (lower_le 4 _)
-
-private lemma total_eq (n k : ℕ) : total n k =
-    ∑ z ∈ range k, if z^4 ≤ n then claim (n+z^4) else 0 := by
+private lemma total_eq (n k : ℕ) : total n k = ∑ z ∈ range k, contribution n z := by
   induction k with
   | zero => simp [total]
-  | succ k ih => rw [total, sum_range_succ, ih]
+  | succ k ih => rw [total, Finset.sum_range_succ, ih]
 
-theorem bound (n : ℕ) (hn : n ≤ 20087) : (needed n : ℤ) ≤
-    ∑ z ∈ (range (n+1)).filter (fun z => z^4 ≤ n), weight (120*(n+z^4)+43) := by
-  have hv := (Bool.and_eq_true_iff.mp (certificate (i := n) (by omega))).2
-  have hc : needed n ≤ total n 12 := by
-    simpa [show ¬ 20087 < n by omega, checkCover] using hv
-  have limited : (range (n+1)).filter (fun z : ℕ => z^4 ≤ n) =
-      (range 12).filter (fun z => z^4 ≤ n) := by
+private lemma total_eq_target (n : ℕ) (hn : n ≤ 20087) :
+    (total n 12 : ℤ) = ∑ z ∈ (range (n + 1)).filter (fun z ↦ z ^ 4 ≤ n),
+      ∑ d ∈ (120 * (n + z ^ 4) + 43).divisors, jacobiSym (-120) d := by
+  rw [total_eq, Nat.cast_sum]
+  have hrange : (range (n + 1)).filter (fun z ↦ z ^ 4 ≤ n) =
+      (range 12).filter (fun z ↦ z ^ 4 ≤ n) := by
     ext z
     simp only [mem_filter, mem_range]
     constructor
     · rintro ⟨_, hz⟩
       refine ⟨?_, hz⟩
       by_contra! h
-      have hh := Nat.pow_le_pow_left h 4
+      have := Nat.pow_le_pow_left h 4
+      norm_num at this
       omega
     · rintro ⟨_, hz⟩
-      exact ⟨by have := Nat.le_self_pow (by decide : 4 ≠ 0) z; omega, hz⟩
-  rw [limited]
-  calc
-    (needed n : ℤ) ≤ (total n 12 : ℕ) := by exact_mod_cast hc
-    _ = ∑ z ∈ (range 12).filter (fun z => z^4 ≤ n), (claim (n+z^4) : ℤ) := by
-      rw [total_eq, sum_filter]
-      push_cast
-      apply sum_congr rfl
-      intro z _
-      split <;> simp
-    _ ≤ _ := by
-      apply sum_le_sum
-      intro z hz
-      have h := mem_range.mp (mem_filter.mp hz).1
-      have hp := Nat.pow_le_pow_left (show z ≤ 11 by omega) 4
-      apply claim_le
+      have := Nat.le_self_pow (by decide : 4 ≠ 0) z
+      exact ⟨by omega, hz⟩
+  rw [hrange, Finset.sum_filter]
+  apply Finset.sum_congr rfl
+  intro z hz
+  unfold contribution
+  split
+  · have hz' : z ≤ 11 := Nat.le_of_lt_succ (Finset.mem_range.mp hz)
+    have hb := Nat.pow_le_pow_left hz' 4
+    norm_num at hb
+    exact evalDivisorSum_eq _ _ (by omega) (by omega) (by omega)
+  · rfl
+
+private def exceptions : List ℕ :=
+  [0, 5, 6, 12, 13, 14, 112, 193, 194, 200, 242, 333, 345, 376, 492, 528, 550, 551,
+    613, 797, 1178, 1195, 1222, 1663, 3380, 3635, 6508, 8755, 9132, 12434, 20087]
+
+private def threshold (n : ℕ) : ℕ := if exceptions.contains n then 2 else 4
+
+private def reaches (n : ℕ) : ℕ → ℕ → ℕ → Bool
+  | 0, _, remainder => remainder == 0
+  | k + 1, z, remainder =>
+    if remainder = 0 then true else reaches n k (z + 1) (remainder - contribution n z)
+
+private lemma reaches_sound (n fuel z remainder : ℕ)
+    (h : reaches n fuel z remainder = true) :
+    remainder ≤ total n (z + fuel) - total n z := by
+  induction fuel generalizing z remainder with
+  | zero => simpa [reaches] using h
+  | succ fuel ih =>
+    by_cases hzero : remainder = 0
+    · simp [hzero]
+    · simp only [reaches, if_neg hzero] at h
+      have ht := ih (z + 1) (remainder - contribution n z) h
+      have hle : total n (z + 1) ≤ total n (z + 1 + fuel) := by
+        rw [total_eq, total_eq]
+        exact Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
+      rw [total] at ht hle
+      rw [show z + (fuel + 1) = z + 1 + fuel by omega]
       omega
 
-end A270921Finite
+private def checkBound (n : ℕ) : Bool :=
+  if n ≤ 20087 then reaches n 12 0 (threshold n) else true
+
+private lemma allOn_combine {f : ℕ → Bool} {k start : ℕ}
+    (h₁ : allOn f k start = true) (h₂ : allOn f k (start + 2 ^ k) = true) :
+    allOn f (k + 1) start = true := by
+  simp [allOn, h₁, h₂]
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 8192 in
+private theorem checkedAll : allOn checkBound 15 0 = true := by
+  iterate 9
+    all_goals apply allOn_combine
+  all_goals decide +kernel
+
+private lemma checkedBound : ∀ n ≤ 20087, threshold n ≤ total n 12 := by
+  intro n hn
+  have h' := allOn_sound checkedAll (n := n) (by omega) (by omega)
+  simp only [checkBound, if_pos hn] at h'
+  simpa [total] using reaches_sound n 12 0 (threshold n) h'
 
 theorem OMA.solution : OMA.R_oeis_a270921_R1.H2 := by
   intro n hn
-  simpa only [A270921Finite.needed, A270921Finite.exceptions, List.mem_cons,
-    List.not_mem_nil, or_false, Finset.mem_insert, Finset.mem_singleton,
-    Nat.cast_ite, Nat.cast_ofNat, A270921Finite.weight] using A270921Finite.bound n hn
+  have h : (threshold n : ℤ) ≤ (total n 12 : ℤ) := by
+    exact_mod_cast checkedBound n hn
+  rw [total_eq_target n hn] at h
+  simpa [threshold, exceptions, List.contains_iff_mem, or_assoc, apply_ite] using h

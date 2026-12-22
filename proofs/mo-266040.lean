@@ -1,87 +1,59 @@
 import OMAStatements.S_mo_266040
+import Mathlib
 
-/-!
-# Proof for mo-266040: Alphabet growth of powers of a full shift
-
-We prove `OMA.S_mo_266040.main` by showing `alphabetSize G A n = (Fintype.card A) ^ n`
-for every group `G`, finite alphabet `A`, and `n : ℕ`:
-1. Pointwise relabeling via an equivalence `(Fin n → A) ≃ Fin (Fintype.card A ^ n)`
-   gives a continuous, injective, `G`-equivariant map, proving the upper bound.
-2. Any `G`-equivariant map `(Fin n → G → A) → (G → Fin k)` sends constant
-   configurations to constant configurations; injectivity then embeds `Fin n → A`
-   into `Fin k`, proving `(Fintype.card A) ^ n ≤ k`.
--/
-
-namespace OMA.P_mo_266040
-
-open Filter
-open scoped Topology
-open OMA.S_mo_266040
-
-private lemma admitsEmbedding_card_pow (G A : Type*) [Group G] [Fintype A] (n : ℕ) :
-    admitsEmbedding G A n (Fintype.card A ^ n) := by
-  let _ : TopologicalSpace A := ⊥
-  let _ : TopologicalSpace (Fin (Fintype.card A ^ n)) := ⊥
-  have _ : DiscreteTopology A := ⟨rfl⟩
-  let e : (Fin n → A) ≃ Fin (Fintype.card A ^ n) :=
-    (Fintype.equivFin (Fin n → A)).trans (finCongr (by simp))
+theorem OMA.S_mo_266040.up_aux (G A : Type*) [Group G] [Fintype A] (n : ℕ) :
+    OMA.S_mo_266040.admitsEmbedding G A n (Fintype.card A ^ n) := by
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  let : TopologicalSpace (Fin (Fintype.card A ^ n)) := ⊥
+  have : DiscreteTopology (Fin (Fintype.card A ^ n)) := ⟨rfl⟩
+  have hc : Fintype.card (Fin n → A) = Fintype.card A ^ n := by simp
+  let e : (Fin n → A) ≃ Fin (Fintype.card A ^ n) := Fintype.equivFinOfCardEq hc
   refine ⟨fun x h => e (fun i => x i h), ?_, ?_, ?_⟩
   · refine continuous_pi fun h => ?_
-    exact (continuous_of_discreteTopology (f := e)).comp
-      (continuous_pi fun i => (continuous_apply h).comp (continuous_apply i))
+    have h1 : Continuous (fun x : Fin n → G → A => fun i => x i h) :=
+      continuous_pi fun i => (continuous_apply h).comp (continuous_apply i)
+    exact (continuous_of_discreteTopology (f := e)).comp h1
   · intro x y hxy
-    ext i h
-    have heq := congrArg (fun φ => e.symm (φ h)) hxy
-    simpa using congrFun heq i
+    funext i h
+    have := congrFun hxy h
+    simp only at this
+    exact congrFun (e.injective this) i
   · intro g x h
     rfl
 
-private lemma card_pow_le_of_admitsEmbedding {G A : Type*} [Group G] [Fintype A]
-    {n k : ℕ} (h : admitsEmbedding G A n k) :
-    Fintype.card A ^ n ≤ k := by
-  let _ : TopologicalSpace A := ⊥
-  let _ : TopologicalSpace (Fin k) := ⊥
-  obtain ⟨f, _, hinj, heq⟩ := h
-  let φ : (Fin n → A) → Fin k := fun c => f (fun i _ => c i) 1
-  have hconst : ∀ (c : Fin n → A) (h : G),
-      f (fun i _ => c i) h = f (fun i _ => c i) 1 := by
-    intro c h
-    have hact := heq h⁻¹ (fun i _ => c i) 1
-    simpa using hact.symm
-  have hφ : Function.Injective φ := by
-    intro c₁ c₂ h₁₂
-    have hf : f (fun i _ => c₁ i) = f (fun i _ => c₂ i) := by
+theorem OMA.S_mo_266040.low_aux (G A : Type*) [Group G] [Fintype A] (n k : ℕ)
+    (hk : OMA.S_mo_266040.admitsEmbedding G A n k) : Fintype.card A ^ n ≤ k := by
+  obtain ⟨f, -, hinj, heq⟩ := hk
+  let c : (Fin n → A) → (Fin n → G → A) := fun a i _ => a i
+  have hconst : ∀ a h, f (c a) h = f (c a) 1 := by
+    intro a h
+    have := heq h (c a) h
+    simpa [c] using this
+  have hi : Function.Injective (fun a => f (c a) 1) := by
+    intro a b hab
+    have hf : f (c a) = f (c b) := by
       funext h
-      calc f (fun i _ => c₁ i) h
-          = f (fun i _ => c₁ i) 1 := hconst c₁ h
-        _ = f (fun i _ => c₂ i) 1 := h₁₂
-        _ = f (fun i _ => c₂ i) h := (hconst c₂ h).symm
-    have hfun := hinj hf
-    ext i
-    exact congrArg (fun x => x i (1 : G)) hfun
-  simpa using Fintype.card_le_of_injective φ hφ
+      rw [hconst a h, hconst b h]
+      exact hab
+    have := hinj hf
+    funext i
+    have := congrFun (congrFun this i) 1
+    simpa [c] using this
+  have := Fintype.card_le_of_injective _ hi
+  simpa using this
 
-private lemma alphabetSize_eq (G A : Type*) [Group G] [Fintype A] (n : ℕ) :
-    alphabetSize G A n = Fintype.card A ^ n := by
-  refine le_antisymm ?_ ?_
-  · exact Nat.sInf_le (admitsEmbedding_card_pow G A n)
-  · exact le_csInf ⟨Fintype.card A ^ n, admitsEmbedding_card_pow G A n⟩
-      (fun k hk => card_pow_le_of_admitsEmbedding hk)
+theorem OMA.S_mo_266040.size_aux (G A : Type*) [Group G] [Fintype A] (n : ℕ) :
+    OMA.S_mo_266040.alphabetSize G A n = Fintype.card A ^ n := by
+  unfold OMA.S_mo_266040.alphabetSize
+  apply le_antisymm (Nat.sInf_le (OMA.S_mo_266040.up_aux G A n))
+  exact le_csInf ⟨_, OMA.S_mo_266040.up_aux G A n⟩
+    (fun k hk => OMA.S_mo_266040.low_aux G A n k hk)
 
-end OMA.P_mo_266040
-
-open Filter
-open scoped Topology
-open OMA.S_mo_266040 OMA.P_mo_266040
-
-/-- Full proof of `OMA.S_mo_266040.main`. -/
 theorem OMA.solution : type_of% @OMA.S_mo_266040.main := by
   intro G A _ _ _
-  refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨1, fun n hn => ?_⟩)
-  dsimp only
-  rw [alphabetSize_eq, Nat.cast_pow]
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  by_cases hA : Fintype.card A = 0
-  · rw [hA, Nat.cast_zero, zero_pow (by omega), Real.zero_rpow (inv_ne_zero hn0)]
-  · rw [← Real.rpow_natCast (Fintype.card A : ℝ) n,
-      ← Real.rpow_mul (Nat.cast_nonneg _), mul_inv_cancel₀ hn0, Real.rpow_one]
+  refine tendsto_const_nhds.congr' ?_
+  filter_upwards [Filter.eventually_ge_atTop 1] with n hn
+  rw [OMA.S_mo_266040.size_aux]
+  push_cast
+  rw [Real.pow_rpow_inv_natCast (by positivity) (by omega)]

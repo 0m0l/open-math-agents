@@ -103,33 +103,18 @@ private theorem a_rat (n : ℕ) :
     (a (n+1) : ℚ) = ((∑ d, counts n d : ℤ) : ℚ) := by
   exact_mod_cast a_succ n
 
-private noncomputable def term (c : ℚ) (j : ℕ) : ℚ⟦X⟧ := C c * X ^ j
-
-private theorem coeff_mulTerm (s : ℚ⟦X⟧) (c : ℚ) (n j : ℕ) :
-    coeff n (s * term c j) = if j ≤ n then c * coeff (n-j) s else 0 := by
-  rw [term, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
-  split_ifs <;> ring
-
-private theorem coeff_term (c : ℚ) (n j : ℕ) :
-    coeff n (term c j) = if n = j then c else 0 := coeff_C_mul_X_pow c j n
-
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 3000000 in
 private theorem generating : mk (fun n => (a n : ℚ)) * (1 - 6 * X + X ^ 2 + 3 * X ^ 3 - X ^ 4) = 1 + 2 * X - 3 * X ^ 2 - X ^ 3 + X ^ 4 := by
-  have hD : ((1 - 6 * X + X ^ 2 + 3 * X ^ 3 - X ^ 4) : ℚ⟦X⟧) = term (1) 0 + term (-6) 1 + term (1) 2 + term (3) 3 + term (-1) 4 := by
-    simp [term, map_neg, map_ofNat]
-    ring
-  have hN : (1 + 2 * X - 3 * X ^ 2 - X ^ 3 + X ^ 4 : ℚ⟦X⟧) = term (1) 0 + term (2) 1 + term (-3) 2 + term (-1) 3 + term (1) 4 := by
-    simp [term, map_neg, map_ofNat]
-    ring
-  rw [hD,hN]
+  have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
+    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
   ext n
-  simp only [mul_add,map_add,coeff_mulTerm,coeff_term,coeff_mk]
+  rw [show ∀ g : ℚ⟦X⟧, g * (1 - 6 * X + X ^ 2 + 3 * X ^ 3 - X ^ 4) = g - 6 * (g * X) + g * X ^ 2 + 3 * (g * X ^ 3) - g * X ^ 4 by intro; ring]
   by_cases hn : n ≤ 4
-  · interval_cases n <;> simp only [a_rat] <;> decide +kernel
+  · interval_cases n <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, a_rat] <;> decide +kernel
   · obtain ⟨m,rfl⟩ : ∃ m, n = m+5 := ⟨n-5, by omega⟩
     have h : (1) * (a (m+5) : ℚ) + (-6) * (a (m+4) : ℚ) + (1) * (a (m+3) : ℚ) + (3) * (a (m+2) : ℚ) + (-1) * (a (m+1) : ℚ) = 0 := by exact_mod_cast shifted m
-    simp
+    simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X]
     linear_combination h
 
 end OMA.DigitWalks

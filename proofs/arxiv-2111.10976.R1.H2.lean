@@ -1,129 +1,91 @@
 import OMAReductions.R_arxiv_2111_10976_R1
-import Mathlib
 
--- Projective dimension theorem: homogeneous f_1..f_k in m > k variables over an algebraically closed field have a common nonzero zero (Nullstellensatz, Krull height theorem, translation invariance of maximal ideal heights).
-
-namespace OMA.P_A2111R1H2
-
-open MvPolynomial Ideal
-
-section
-variable {F : Type} [Field F] [IsAlgClosed F] {m : ℕ}
-
-/-- translation `X i ↦ X i + a i` -/
-noncomputable def shift (a : Fin m → F) :
-    MvPolynomial (Fin m) F ≃ₐ[F] MvPolynomial (Fin m) F :=
-  AlgEquiv.ofAlgHom (aeval fun i => X i + C (a i)) (aeval fun i => X i - C (a i))
-    (by ext i : 1; simp) (by ext i : 1; simp)
-
-theorem aeval_shift (a x : Fin m → F) (p : MvPolynomial (Fin m) F) :
-    aeval x (shift a p) = aeval (x + a) p := by
-  show aeval x (aeval (fun i => X i + C (a i)) p) = _
-  rw [← AlgHom.comp_apply, MvPolynomial.comp_aeval]
-  have hfun : (fun i => aeval x (X i + C (a i))) = x + a := by
-    funext i
-    simp
-  rw [hfun]
-
-theorem vanishing_eq_comap (a : Fin m → F) :
-    (vanishingIdeal F ({a} : Set (Fin m → F)) : Ideal (MvPolynomial (Fin m) F)) =
-      (vanishingIdeal F ({0} : Set (Fin m → F))).comap (shift a).toRingEquiv := by
-  ext p
-  rw [Ideal.mem_comap, mem_vanishingIdeal_singleton_iff, mem_vanishingIdeal_singleton_iff]
-  show _ ↔ aeval 0 (shift a p) = 0
-  rw [aeval_shift, zero_add]
-
-theorem height_eq (a : Fin m → F) :
-    (vanishingIdeal F ({a} : Set (Fin m → F)) : Ideal (MvPolynomial (Fin m) F)).height =
-      (vanishingIdeal F ({0} : Set (Fin m → F)) : Ideal (MvPolynomial (Fin m) F)).height := by
-  rw [vanishing_eq_comap a, RingEquiv.height_comap]
-
-theorem dim_eq : ringKrullDim (MvPolynomial (Fin m) F) = m := by
-  rw [MvPolynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field, Nat.card_fin,
-    zero_add]
-
-theorem m_le_height : (m : WithBot ℕ∞) ≤
-    ((vanishingIdeal F ({0} : Set (Fin m → F)) : Ideal (MvPolynomial (Fin m) F)).height :
-      WithBot ℕ∞) := by
-  have h : ringKrullDim (MvPolynomial (Fin m) F) ≤
-      ((vanishingIdeal F ({0} : Set (Fin m → F)) : Ideal (MvPolynomial (Fin m) F)).height :
-        WithBot ℕ∞) := by
-    rw [ringKrullDim_le_iff_isMaximal_height_le]
-    intro P hP
-    obtain ⟨a, rfl⟩ := isMaximal_iff_eq_vanishingIdeal_singleton.mp hP
-    rw [height_eq a]
-  rwa [dim_eq] at h
-
-theorem h2_core (k : ℕ) (f : Fin k → MvPolynomial (Fin m) F) (e : Fin k → ℕ)
-    (he : ∀ i, 0 < e i) (hf : ∀ i, (f i).IsHomogeneous (e i)) (hkm : k < m) :
-    ∃ x : Fin m → F, x ≠ 0 ∧ ∀ i : Fin k, MvPolynomial.eval x (f i) = 0 := by
+private theorem origin_height_lower (F : Type) [Field F] (m : ℕ) :
+    (m : ℕ∞) ≤ (RingHom.ker (MvPolynomial.eval (0 : Fin m → F))).height := by
   classical
-  by_contra hcon
-  push Not at hcon
-  set I : Ideal (MvPolynomial (Fin m) F) := Ideal.span (Set.range f) with hI
-  set M0 : Ideal (MvPolynomial (Fin m) F) := vanishingIdeal F ({0} : Set (Fin m → F)) with hM0
-  have hzero : ∀ i, eval 0 (f i) = 0 := by
-    intro i
-    rw [MvPolynomial.eval_zero, constantCoeff_eq]
-    by_contra h
-    have := hf i h
-    simp at this
-    exact (he i).ne this
-  have hZ : zeroLocus F I = {0} := by
-    ext x
-    rw [hI, zeroLocus_span]
-    simp only [Set.mem_ofPred_eq, Set.forall_mem_range, Set.mem_singleton_iff]
-    constructor
+  -- The kernel grows as each successive variable is set to zero.
+  let T (r : ℕ) : MvPolynomial (Fin m) F →ₐ[F] MvPolynomial (Fin m) F :=
+    MvPolynomial.aeval fun i => if i.val < r then 0 else MvPolynomial.X i
+  let P (r : ℕ) := RingHom.ker (T r).toRingHom
+  have hprime (r : ℕ) : (P r).IsPrime := RingHom.ker_isPrime (T r).toRingHom
+  have hstep (r : ℕ) (hr : r < m) : P r < P (r + 1) := by
+    have hc : (T (r + 1)).comp (T r) = T (r + 1) := by
+      refine MvPolynomial.algHom_ext fun i => ?_
+      by_cases hi : i.val < r
+      · simp only [AlgHom.comp_apply, T, MvPolynomial.aeval_X, if_pos hi, map_zero,
+          if_pos (Nat.lt_succ_of_lt hi)]
+      · simp only [AlgHom.comp_apply, T, MvPolynomial.aeval_X, if_neg hi]
+    refine lt_iff_le_not_ge.mpr ⟨?_, ?_⟩
+    · intro p hp
+      change T r p = 0 at hp
+      change T (r + 1) p = 0
+      calc
+        _ = T (r + 1) (T r p) := (AlgHom.congr_fun hc p).symm
+        _ = 0 := by rw [hp, map_zero]
     · intro h
-      by_contra hx
-      obtain ⟨i, hi⟩ := hcon x hx
-      exact hi (h i)
-    · rintro rfl i
-      exact hzero i
-  have hrad : I.radical = M0 := by
-    rw [← vanishingIdeal_zeroLocus_eq_radical (K := F), hZ]
-  have hIM : I ≤ M0 := hrad ▸ Ideal.le_radical
-  have hKr := height_le_ringKrullDim_quotient_add_spanFinrank (p := M0) hIM
-  have hD : ringKrullDim (MvPolynomial (Fin m) F ⧸ I) ≤ 0 := by
-    have : Ring.KrullDimLE 0 (MvPolynomial (Fin m) F ⧸ I) := by
-      refine Ring.KrullDimLE.mk₀ fun Q hQ => ?_
-      have hc : (Q.comap (Ideal.Quotient.mk I)).IsPrime := Ideal.IsPrime.comap _
-      have hle : I ≤ Q.comap (Ideal.Quotient.mk I) := by
-        intro x hx
-        rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
-        exact Q.zero_mem
-      have hle2 : M0 ≤ Q.comap (Ideal.Quotient.mk I) := by
-        rw [← hrad]
-        exact (Ideal.IsPrime.radical_le_iff hc).mpr hle
-      have hmax0 : M0.IsMaximal := by rw [hM0]; infer_instance
-      have heq : Q.comap (Ideal.Quotient.mk I) = M0 :=
-        (hmax0.eq_of_le hc.ne_top hle2).symm
-      have hmax : (Q.comap (Ideal.Quotient.mk I)).IsMaximal := heq ▸ hmax0
-      have hQ' : Q = (Q.comap (Ideal.Quotient.mk I)).map (Ideal.Quotient.mk I) :=
-        (Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective Q).symm
-      rw [hQ']
-      refine hmax.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective ?_
-      rw [Ideal.mk_ker]
-      exact hle
-    exact Ring.krullDimLE_iff.mp this
-  have hS : I.spanFinrank ≤ k := by
-    have h1 := Submodule.spanFinrank_span_le_ncard_of_finite (R := MvPolynomial (Fin m) F)
-      (Set.finite_range f)
-    have h2 : (Set.range f).ncard ≤ k := by
-      have := Set.ncard_image_le (f := f) (Set.finite_univ (α := Fin k))
-      rw [Set.image_univ, Set.ncard_univ, Nat.card_fin] at this
-      exact this
-    exact h1.trans h2
-  have hm := m_le_height (F := F) (m := m)
-  have hchain : (m : WithBot ℕ∞) ≤ 0 + (k : WithBot ℕ∞) := by
-    refine hm.trans (hKr.trans ?_)
-    gcongr
-  rw [zero_add] at hchain
-  have : m ≤ k := by exact_mod_cast hchain
-  omega
+      let i : Fin m := ⟨r, hr⟩
+      have hx : MvPolynomial.X i ∈ P (r + 1) := by
+        change T (r + 1) (MvPolynomial.X i) = 0
+        simp [T, i]
+      have hzero := h hx
+      change T r (MvPolynomial.X i) = 0 at hzero
+      simp [T, i, MvPolynomial.X_ne_zero] at hzero
+  have hlower (r : ℕ) (hr : r ≤ m) : (r : ℕ∞) ≤ (P r).height := by
+    induction r with
+    | zero => simp
+    | succ r ih =>
+      have hlt : r < m := by omega
+      have := hprime r
+      have := hprime (r + 1)
+      rw [Nat.cast_succ]
+      exact (add_le_add (ih hlt.le) le_rfl).trans
+        (Ideal.height_add_one_le_of_lt_of_isPrime (hstep r hlt))
+  apply (hlower m le_rfl).trans (Ideal.height_mono ?_)
+  let o : MvPolynomial (Fin m) F →ₐ[F] F := MvPolynomial.aeval (0 : Fin m → F)
+  have hoc : o.comp (T m) = o := by
+    ext i
+    simp [T, o]
+  intro p hp
+  change T m p = 0 at hp
+  change o p = 0
+  calc
+    _ = o (T m p) := (AlgHom.congr_fun hoc p).symm
+    _ = 0 := by rw [hp, map_zero]
 
-end
-
-end OMA.P_A2111R1H2
-
-theorem OMA.solution : OMA.R_arxiv_2111_10976_R1.H2 := fun _ _ hAC m k f e he hf hkm => @OMA.P_A2111R1H2.h2_core _ _ hAC m k f e he hf hkm
+open MvPolynomial in
+theorem OMA.solution : OMA.R_arxiv_2111_10976_R1.H2 := by
+  classical
+  intro F _ hF m k f e he hf hkm
+  by_contra hnone
+  let I : Ideal (MvPolynomial (Fin m) F) := Ideal.span (Set.range f)
+  let M : Ideal (MvPolynomial (Fin m) F) := RingHom.ker (eval (0 : Fin m → F))
+  have hM : M.IsPrime := RingHom.ker_isPrime (eval (0 : Fin m → F))
+  have hIM : I ≤ M := by
+    apply Ideal.span_le.mpr
+    rintro _ ⟨i, rfl⟩
+    change eval (0 : Fin m → F) (f i) = 0
+    rw [eval_zero]
+    apply (hf i).coeff_eq_zero
+    simpa only [map_zero] using (he i).ne
+  have hrad : I.radical = M := by
+    refine le_antisymm (hM.radical_le_iff.mpr hIM) ?_
+    rw [← vanishingIdeal_zeroLocus_eq_radical (K := F) I]
+    intro p hp x hx
+    have hxi (i : Fin k) : eval x (f i) = 0 :=
+      hx (f i) (Ideal.subset_span (Set.mem_range_self i))
+    have hx0 : x = 0 := by
+      by_contra h
+      exact hnone ⟨x, h, hxi⟩
+    subst x
+    exact hp
+  -- Krull's height theorem bounds this minimal prime by the number of equations.
+  have hp : M ∈ I.minimalPrimes := by
+    rw [← Ideal.radical_minimalPrimes, hrad, Ideal.minimalPrimes_eq_subsingleton_self]
+    exact Set.mem_singleton M
+  have hc : (Set.range f).ncard ≤ k := by
+    simpa only [Set.fintypeCard_eq_ncard, Fintype.card_fin] using Fintype.card_range_le f
+  have hu : M.height ≤ (k : ℕ∞) :=
+    (Ideal.height_le_card_of_mem_minimalPrimes_span (Set.finite_range f) hp).trans
+      (by exact_mod_cast hc)
+  have hm : (m : ℕ∞) ≤ k := (origin_height_lower F m).trans hu
+  exact hkm.not_ge (by exact_mod_cast hm)

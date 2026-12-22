@@ -13,16 +13,10 @@ exceeds `B` on a neighbourhood of `t`. Finitely many neighbourhoods cover `[-T, 
 of the corresponding finite sets of primes works for every `t` in the interval.
 -/
 
-namespace Erdos239CompactStep
-
 open Finset Filter Real
 open scoped Topology
 
-theorem compact_step : ∀ f : ℕ → ℝ, (∀ n ≥ 1, |f n| ≤ 1) →
-    (∀ t : ℝ, ¬ Summable (fun p : Nat.Primes =>
-      (1 - f p * cos (t * log p.val)) / p.val)) →
-    ∀ T B : ℝ, ∃ S : Finset Nat.Primes, ∀ t ∈ Set.Icc (-T) T,
-      B < ∑ p ∈ S, (1 - f p * cos (t * log p.val)) / p.val := by
+theorem OMA.solution : OMA.R_Erdos239_erdos_239_R1_H2_R1.H1 := by
   intro f hf hdiv T B
   have hnn : ∀ (t : ℝ) (p : Nat.Primes),
       0 ≤ (1 - f p * cos (t * log p.val)) / p.val := by
@@ -55,8 +49,3 @@ theorem compact_step : ∀ f : ℕ → ℝ, (∀ n ≥ 1, |f n| ≤ 1) →
   obtain ⟨huF, hut⟩ := Set.mem_iUnion.mp hu
   exact lt_of_lt_of_le hut (Finset.sum_le_sum_of_subset_of_nonneg
     (Finset.subset_biUnion_of_mem S huF) (fun p _ _ => hnn t p))
-
-end Erdos239CompactStep
-
-theorem OMA.solution : OMA.R_Erdos239_erdos_239_R1_H2_R1.H1 :=
-  Erdos239CompactStep.compact_step

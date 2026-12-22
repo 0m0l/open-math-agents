@@ -17,33 +17,26 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266610.main := by
       have h : state 41 (4 * (k + 1)) = (fun x => decide (x = 4 * ((k + 1 : ℕ) : ℤ))) := (congrArg (step 41) ih.2.2.2).trans (by rw [(s _).2.2.2]; push_cast; rfl)
       have h1 := (congrArg (step 41) h).trans (s _).1; have h2 := (congrArg (step 41) h1).trans (s _).2.1
       exact ⟨h, h1, h2, (congrArg (step 41) h2).trans (s _).2.2.1⟩
-  have K : ∀ (n : ℕ) (f : ℕ → ℚ), (∀ i : ℕ, i < 2 * n + 1 → ((state 41 n ((n : ℤ) - i)).toNat : ℚ) * 2 ^ i = f i) →
-      (a n : ℚ) = ∑ i ∈ range (2 * n + 1), f i := fun n f h => by
-    rw [a, rowValue]; push_cast; exact sum_congr rfl fun i hi => h i (mem_range.1 hi)
+  have K : ∀ n (f : ℕ → ℚ) r, ∑ i ∈ range (2 * n + 1), f i = r → (∀ i < 2 * n + 1, ((state 41 n (↑n - ↑i)).toNat : ℚ) * 2 ^ i = f i) → (a n : ℚ) = r :=
+    fun n f r e h => by rw [a, rowValue, ← e]; push_cast; exact sum_congr rfl fun i hi => h i (mem_range.1 hi)
   have v : ∀ k : ℕ, (a (4 * k) : ℚ) = 1 ∧ (a (4 * k + 1) : ℚ) = 2 * 4 ^ (4 * k + 1) - 8 ∧ (a (4 * k + 2) : ℚ) = 5 ∧
       (a (4 * k + 3) : ℚ) = 2 * 4 ^ (4 * k + 3) - 28 := fun k => by
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [K _ (fun i => if i = 0 then 1 else 0) fun i hi => by rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ 4 < i) with rfl|rfl|rfl|rfl|rfl|h <;>
-        simp (disch := omega) only [so, decide_eq_true, decide_eq_false] <;> simp (disch := omega) [if_neg] <;> norm_num]; simp (disch := omega) only [sum_sub_distrib, sum_add_distrib, sum_ite_eq', mem_range, if_pos]
-    · rw [K _ (fun i => 2 ^ i - ((if i = 0 then 1 else 0) + (if i = 1 then 2 else 0) + if i = 2 then 4 else 0)) fun i hi => by rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ 4 < i) with rfl|rfl|rfl|rfl|rfl|h <;>
-        simp (disch := omega) only [so, decide_eq_true, decide_eq_false] <;> simp (disch := omega) [if_neg] <;> norm_num]
-      simp (disch := omega) only [sum_sub_distrib, sum_add_distrib, sum_ite_eq', mem_range, if_pos]; rw [geom_sum_eq (by norm_num), pow_succ, pow_mul]; norm_num; ring
-    · rw [K _ (fun i => (if i = 0 then 1 else 0) + if i = 2 then 4 else 0) fun i hi => by rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ 4 < i) with rfl|rfl|rfl|rfl|rfl|h <;>
-        simp (disch := omega) only [so, decide_eq_true, decide_eq_false] <;> simp (disch := omega) [if_neg] <;> norm_num]; simp (disch := omega) only [sum_sub_distrib, sum_add_distrib, sum_ite_eq', mem_range, if_pos]; norm_num
-    · rw [K _ (fun i => 2 ^ i - ((if i = 0 then 1 else 0) + (if i = 1 then 2 else 0) + (if i = 3 then 8 else 0) + if i = 4 then 16 else 0)) fun i hi => by rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ 4 < i) with rfl|rfl|rfl|rfl|rfl|h <;>
-        simp (disch := omega) only [so, decide_eq_true, decide_eq_false] <;> simp (disch := omega) [if_neg] <;> norm_num]
-      simp (disch := omega) only [sum_sub_distrib, sum_add_distrib, sum_ite_eq', mem_range, if_pos]; rw [geom_sum_eq (by norm_num), pow_succ, pow_mul]; norm_num; ring
+    refine ⟨K _ (fun i => if i = 0 then 1 else 0) _ ?_ ?_, K _ (fun i => 2 ^ i - ((if i = 0 then 1 else 0) + (if i = 1 then 2 else 0) + if i = 2 then 4 else 0)) _ ?_ ?_, K _ (fun i => (if i = 0 then 1 else 0) + if i = 2 then 4 else 0) _ ?_ ?_, K _ (fun i => 2 ^ i - ((if i = 0 then 1 else 0) + (if i = 1 then 2 else 0) + (if i = 3 then 8 else 0) + if i = 4 then 16 else 0)) _ ?_ ?_⟩
+    all_goals try (intro i hi; rcases (by omega : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ 4 < i) with rfl|rfl|rfl|rfl|rfl|h <;>
+      simp (disch := omega) only [so, decide_eq_true, decide_eq_false] <;> simp (disch := omega) [if_neg] <;> norm_num)
+    all_goals simp (disch := omega) only [sum_sub_distrib, sum_add_distrib, sum_ite_eq', mem_range, if_pos]
+    all_goals first | (norm_num; done) | (rw [geom_sum_eq (by norm_num), pow_succ, pow_mul]; norm_num; ring)
   have rq : ∀ n, 5 < n → (a n : ℚ) = 16 * a (n - 2) + a (n - 4) - 16 * a (n - 6) := fun n hn => by
     obtain ⟨k, rfl | rfl | rfl | rfl⟩ : ∃ k, n = 4 * (k + 1) + 2 ∨ n = 4 * (k + 1) + 3 ∨ n = 4 * (k + 2) ∨ n = 4 * (k + 2) + 1 :=
       ⟨(n - 6) / 4, by omega⟩
-    · rw [show 4 * (k + 1) + 2 - 2 = 4 * (k + 1) by omega, show 4 * (k + 1) + 2 - 4 = 4 * k + 2 by omega,
-        show 4 * (k + 1) + 2 - 6 = 4 * k by omega, (v _).1, (v _).1, (v _).2.2.1, (v _).2.2.1]; norm_num
-    · rw [show 4 * (k + 1) + 3 - 2 = 4 * (k + 1) + 1 by omega, show 4 * (k + 1) + 3 - 4 = 4 * k + 3 by omega,
-        show 4 * (k + 1) + 3 - 6 = 4 * k + 1 by omega, (v _).2.1, (v _).2.1, (v _).2.2.2, (v _).2.2.2]; ring
-    · rw [show 4 * (k + 2) - 2 = 4 * (k + 1) + 2 by omega, show 4 * (k + 2) - 4 = 4 * (k + 1) by omega,
-        show 4 * (k + 2) - 6 = 4 * k + 2 by omega, (v _).1, (v _).1, (v _).2.2.1, (v _).2.2.1]; norm_num
-    · rw [show 4 * (k + 2) + 1 - 2 = 4 * (k + 1) + 3 by omega, show 4 * (k + 2) + 1 - 4 = 4 * (k + 1) + 1 by omega,
-        show 4 * (k + 2) + 1 - 6 = 4 * k + 3 by omega, (v _).2.1, (v _).2.1, (v _).2.2.2, (v _).2.2.2]; ring
+    · rw [show 4*(k+1)+2-2 = 4*(k+1) by omega, show 4*(k+1)+2-4 = 4*k+2 by omega,
+        show 4*(k+1)+2-6 = 4*k by omega, (v _).1, (v _).1, (v _).2.2.1, (v _).2.2.1]; norm_num
+    · rw [show 4*(k+1)+3-2 = 4*(k+1)+1 by omega, show 4*(k+1)+3-4 = 4*k+3 by omega,
+        show 4*(k+1)+3-6 = 4*k+1 by omega, (v _).2.1, (v _).2.1, (v _).2.2.2, (v _).2.2.2]; ring
+    · rw [show 4*(k+2)-2 = 4*(k+1)+2 by omega, show 4*(k+2)-4 = 4*(k+1) by omega,
+        show 4*(k+2)-6 = 4*k+2 by omega, (v _).1, (v _).1, (v _).2.2.1, (v _).2.2.1]; norm_num
+    · rw [show 4*(k+2)+1-2 = 4*(k+1)+3 by omega, show 4*(k+2)+1-4 = 4*(k+1)+1 by omega,
+        show 4*(k+2)+1-6 = 4*k+3 by omega, (v _).2.1, (v _).2.1, (v _).2.2.2, (v _).2.2.2]; ring
   refine ⟨fun n hn => by exact_mod_cast rq n hn, ?_, fun n hn => ?_, fun n hn => ?_⟩
   rotate_left
   · obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 4 * k + 1 ∨ n = 4 * k + 3 := ⟨n / 4, by rcases hn with ⟨j, rfl⟩; omega⟩

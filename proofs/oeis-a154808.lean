@@ -1,6 +1,9 @@
 import OMAStatements.S_oeis_a154808
 import Mathlib
 
+/- Uses the even-parity form of powers of -1 to simplify the induction in
+   https://github.com/lefttosolve2/open-math-agents/blob/cf99bea2301236d80efa2033e2e8246cffbb5274/proofs/oeis-a154808.lean -/
+
 open OMA.S_oeis_a154808 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a154808.main := by
   have z : a 5 0 = 0 := by simp [a, digits]
@@ -11,9 +14,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a154808.main := by
     induction n with
     | zero => simp [z]
     | succ n ih =>
-      rw [neg_one_pow_eq_pow_mod_two] at ih
-      rw [st, pow_succ, neg_one_pow_eq_pow_mod_two (n := n)]
-      rcases n.mod_two_eq_zero_or_one with e | e <;> simp [e, mul_add, pow_add] at ih ⊢ <;> linarith
+      rw [st, pow_succ (-1 : ℤ)]
+      by_cases even : n % 2 = 0 <;>
+        simp [Nat.mul_succ, pow_add, neg_one_pow_eq_ite, Nat.even_iff, even] at ih ⊢ <;> linarith
   refine ⟨fun n _ => c n, ?_⟩
   rw [mul_comm]
   ext (_ | _ | _ | n) <;>

@@ -289,325 +289,204 @@ private theorem combine (L M U a b : ℕ) (hl : L ≤ M+1) (hu : M ≤ U)
     (left : census L M=a) (right : census (M+1) U=b) : census L U=a+b :=
   (join_census L M U hl hu).trans (congrArg₂ Nat.add left right)
 
-set_option maxRecDepth 30000 in
 set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 30000 in
+section
 private theorem block_1_64 : census 1 64=0 :=
   certify 1 64 8 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_65_128 : census 65 128=6 :=
   certify 65 128 11 6 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_129_192 : census 129 192=12 :=
   certify 129 192 13 12 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_193_256 : census 193 256=11 :=
   certify 193 256 16 11 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_257_320 : census 257 320=11 :=
   certify 257 320 17 11 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_321_384 : census 321 384=10 :=
   certify 321 384 19 10 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_385_448 : census 385 448=9 :=
   certify 385 448 21 9 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_449_512 : census 449 512=6 :=
   certify 449 512 22 6 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_513_576 : census 513 576=7 :=
   certify 513 576 24 7 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_577_640 : census 577 640=9 :=
   certify 577 640 25 9 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_641_704 : census 641 704=10 :=
   certify 641 704 26 10 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_705_768 : census 705 768=7 :=
   certify 705 768 27 7 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_769_832 : census 769 832=7 :=
   certify 769 832 28 7 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_833_896 : census 833 896=5 :=
   certify 833 896 29 5 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_897_960 : census 897 960=4 :=
   certify 897 960 30 4 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_961_1024 : census 961 1024=4 :=
   certify 961 1024 32 4 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1025_1088 : census 1025 1088=6 :=
   certify 1025 1088 32 6 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1089_1152 : census 1089 1152=5 :=
   certify 1089 1152 33 5 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1153_1216 : census 1153 1216=2 :=
   certify 1153 1216 34 2 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1217_1280 : census 1217 1280=6 :=
   certify 1217 1280 35 6 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1281_1344 : census 1281 1344=5 :=
   certify 1281 1344 36 5 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1345_1408 : census 1345 1408=4 :=
   certify 1345 1408 37 4 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1409_1472 : census 1409 1472=5 :=
   certify 1409 1472 38 5 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1473_1536 : census 1473 1536=1 :=
   certify 1473 1536 39 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1537_1600 : census 1537 1600=2 :=
   certify 1537 1600 40 2 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1601_1664 : census 1601 1664=3 :=
   certify 1601 1664 40 3 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1665_1728 : census 1665 1728=3 :=
   certify 1665 1728 41 3 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1729_1792 : census 1729 1792=1 :=
   certify 1729 1792 42 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1793_1856 : census 1793 1856=0 :=
   certify 1793 1856 43 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1857_1920 : census 1857 1920=3 :=
   certify 1857 1920 43 3 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1921_1984 : census 1921 1984=3 :=
   certify 1921 1984 44 3 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_1985_2048 : census 1985 2048=1 :=
   certify 1985 2048 45 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2049_2112 : census 2049 2112=1 :=
   certify 2049 2112 45 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2113_2176 : census 2113 2176=0 :=
   certify 2113 2176 46 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2177_2240 : census 2177 2240=1 :=
   certify 2177 2240 47 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2241_2304 : census 2241 2304=1 :=
   certify 2241 2304 48 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2305_2368 : census 2305 2368=2 :=
   certify 2305 2368 48 2 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2369_2432 : census 2369 2432=1 :=
   certify 2369 2432 49 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2433_2496 : census 2433 2496=1 :=
   certify 2433 2496 49 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2497_2560 : census 2497 2560=2 :=
   certify 2497 2560 50 2 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2561_2624 : census 2561 2624=1 :=
   certify 2561 2624 51 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2625_2688 : census 2625 2688=1 :=
   certify 2625 2688 51 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2689_2752 : census 2689 2752=0 :=
   certify 2689 2752 52 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2753_2816 : census 2753 2816=0 :=
   certify 2753 2816 53 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2817_2880 : census 2817 2880=0 :=
   certify 2817 2880 53 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2881_2944 : census 2881 2944=1 :=
   certify 2881 2944 54 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_2945_3008 : census 2945 3008=0 :=
   certify 2945 3008 54 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3009_3072 : census 3009 3072=0 :=
   certify 3009 3072 55 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3073_3136 : census 3073 3136=0 :=
   certify 3073 3136 56 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3137_3200 : census 3137 3200=0 :=
   certify 3137 3200 56 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3201_3264 : census 3201 3264=1 :=
   certify 3201 3264 57 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3265_3328 : census 3265 3328=0 :=
   certify 3265 3328 57 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3329_3392 : census 3329 3392=0 :=
   certify 3329 3392 58 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3393_3456 : census 3393 3456=1 :=
   certify 3393 3456 58 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3457_3520 : census 3457 3520=0 :=
   certify 3457 3520 59 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3521_3584 : census 3521 3584=1 :=
   certify 3521 3584 59 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3585_3648 : census 3585 3648=0 :=
   certify 3585 3648 60 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3649_3712 : census 3649 3712=0 :=
   certify 3649 3712 60 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3713_3776 : census 3713 3776=1 :=
   certify 3713 3776 61 1 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3777_3840 : census 3777 3840=0 :=
   certify 3777 3840 61 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3841_3904 : census 3841 3904=0 :=
   certify 3841 3904 62 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3905_3968 : census 3905 3968=0 :=
   certify 3905 3968 62 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_3969_4032 : census 3969 4032=0 :=
   certify 3969 4032 63 0 (by decide) (by decide) (by decide) (by decide +kernel)
 
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 4000000 in
 private theorem block_4033_4075 : census 4033 4075=1 :=
   certify 4033 4075 63 1 (by decide) (by decide) (by decide) (by decide +kernel)
+end
+end
+
 
 private theorem joined_1_128 : census 1 128=6 :=
   combine 1 64 128 0 6 (by decide) (by decide) block_1_64 block_65_128

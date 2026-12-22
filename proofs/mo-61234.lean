@@ -1,141 +1,127 @@
 import OMAStatements.S_mo_61234
 import Mathlib
 
-namespace OMA.P_mo_61234
-
+namespace OMA.P61234
 open OMA.S_mo_61234
 
-private abbrev settings (i : Fin 2) : ℕ := if i = 0 then 2 else 1
-private abbrev outcomes : Fin 2 → ℕ := fun _ => 2
+theorem extImage {E : Type*} [AddCommGroup E] [Module ℝ E] (T : E ≃ₗ[ℝ] E) {A F : Set E}
+    (hA : T '' A = A) (h : IsExtreme ℝ A F) : IsExtreme ℝ A (T '' F) := by
+  refine ⟨?_, ?_⟩
+  · rw [← hA]; exact Set.image_mono h.subset
+  · rintro x1 hx1 x2 hx2 _ ⟨y, hy, rfl⟩ ⟨a, b, ha, hb, hab, hxy⟩
+    have h1 : T.symm x1 ∈ A := by
+      rw [← hA] at hx1; obtain ⟨c, hc, rfl⟩ := hx1; simpa using hc
+    have h2 : T.symm x2 ∈ A := by
+      rw [← hA] at hx2; obtain ⟨c, hc, rfl⟩ := hx2; simpa using hc
+    have key := h.left_mem_of_mem_openSegment h1 h2 hy ⟨a, b, ha, hb, hab, by
+      rw [← map_smul, ← map_smul, ← map_add, hxy]; simp⟩
+    exact ⟨_, key, by simp⟩
 
-private def flipOutputs (r : Fin 2 → Fin 2) (i : Fin 2) : Fin 2 :=
-  if i = 0 ∧ r 1 = 1 then Fin.rev (r i) else r i
+abbrev M : Fin 2 → ℕ := fun _ => 1
+abbrev O : Fin 2 → ℕ := fun _ => 2
 
-private theorem flipOutputs_one (r : Fin 2 → Fin 2) : flipOutputs r 1 = r 1 := by
-  simp [flipOutputs]
+def g : Equiv.Perm (Fin 2 → Fin 2) := Equiv.swap ![0, 0] ![0, 1]
 
-private theorem flipOutputs_twice (r : Fin 2 → Fin 2) : flipOutputs (flipOutputs r) = r := by
-  funext i
-  change (if i = 0 ∧ flipOutputs r 1 = 1 then Fin.rev (flipOutputs r i) else flipOutputs r i) = r i
-  rw [flipOutputs_one]
-  by_cases h : i = 0 ∧ r 1 = 1
-  · simp [flipOutputs, h]
-  · simp [flipOutputs, h]
-
-private def flipStrategy (v : Strategy settings outcomes) : Strategy settings outcomes :=
-  fun i s => if i = 0 ∧ v 1 0 = 1 then Fin.rev (v i s) else v i s
-
-private def transform : Behavior settings outcomes ≃ₗ[ℝ] Behavior settings outcomes where
-  toFun p s r := p s (flipOutputs r)
-  invFun p s r := p s (flipOutputs r)
-  left_inv p := funext fun s => funext fun r => congrArg (p s) (flipOutputs_twice r)
-  right_inv p := funext fun s => funext fun r => congrArg (p s) (flipOutputs_twice r)
+def Tl : Behavior M O ≃ₗ[ℝ] Behavior M O where
+  toFun f s r := f s (g r)
+  invFun f s r := f s (g.symm r)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
+  left_inv f := by funext s r; simp
+  right_inv f := by funext s r; simp
 
-private theorem transform_vertex (v : Strategy settings outcomes) :
-    transform (vertex v) = vertex (flipStrategy v) := by
+def ofR (r : Fin 2 → Fin 2) : Strategy M O := fun i _ => r i
+def toR (v : Strategy M O) : Fin 2 → Fin 2 := fun i => v i 0
+
+theorem toR_ofR (r : Fin 2 → Fin 2) : toR (ofR r) = r := rfl
+
+def phi (v : Strategy M O) : Strategy M O := ofR (g.symm (toR v))
+
+theorem phi_bij : Function.Surjective phi := by
+  intro w
+  refine ⟨ofR (g (toR w)), ?_⟩
+  funext i j
+  have : j = 0 := Subsingleton.elim _ _
+  subst this
+  simp only [phi, toR_ofR, Equiv.symm_apply_apply]
+  rfl
+
+theorem Tvertex (v : Strategy M O) : Tl (vertex v) = vertex (phi v) := by
   funext s r
-  change vertex v s (flipOutputs r) = vertex (flipStrategy v) s r
-  have hs : flipOutputs (fun i => v i (s i)) = fun i => flipStrategy v i (s i) := by
-    have hb : s 1 = (0 : Fin (settings 1)) := by
-      apply Fin.ext
-      have hlt : (s 1).val < 1 := (s 1).isLt
-      change (s 1).val = 0
-      omega
-    funext i
-    simp only [flipOutputs, flipStrategy]
-    rw [hb]
-  have he : flipOutputs r = (fun i => v i (s i)) ↔ r = (fun i => flipStrategy v i (s i)) := by
-    rw [← hs]
-    constructor
-    · intro h
-      simpa only [flipOutputs_twice] using congrArg flipOutputs h
-    · intro h
-      simpa only [flipOutputs_twice] using congrArg flipOutputs h
-  simp only [vertex, he]
+  show vertex v s (g r) = vertex (phi v) s r
+  unfold vertex
+  refine if_congr ?_ rfl rfl
+  have e1 : (fun i => v i (s i)) = toR v := by
+    funext i; simp only [toR]; congr 1; exact Subsingleton.elim _ _
+  have e2 : (fun i => phi v i (s i)) = g.symm (toR v) := by
+    funext i; rfl
+  rw [e1, e2]
+  exact (Equiv.eq_symm_apply g).symm
 
-private theorem transform_twice (p : Behavior settings outcomes) : transform (transform p) = p :=
-  transform.left_inv p
+theorem vertex_inj (v w : Strategy M O) (h : vertex v = vertex w) : v = w := by
+  have h1 := congrFun (congrFun h (fun _ => 0)) (fun i => v i 0)
+  unfold vertex at h1
+  rw [if_pos rfl] at h1
+  by_cases hc : (fun i => v i 0) = fun i => w i ((fun _ => (0 : Fin 1)) i)
+  · funext i j
+    have : j = 0 := Subsingleton.elim _ _
+    subst this
+    exact congrFun hc i
+  · rw [if_neg hc] at h1; norm_num at h1
 
-private theorem transform_bell : transform '' bell settings outcomes = bell settings outcomes := by
-  let vertices := Set.range (vertex (m := settings) (o := outcomes))
-  change transform.toLinearMap '' convexHull ℝ vertices = convexHull ℝ vertices
-  rw [transform.toLinearMap.image_convexHull]
-  congr 1
-  apply Set.Subset.antisymm
-  · rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
-    exact ⟨flipStrategy v, (transform_vertex v).symm⟩
-  · rintro _ ⟨v, rfl⟩
-    refine ⟨transform (vertex v), ⟨flipStrategy v, (transform_vertex v).symm⟩, ?_⟩
-    exact transform_twice (vertex v)
+theorem agree (L : Relabeling M O) (v w : Strategy M O) (j : Fin 2) (h : v j 0 = w j 0) :
+    L.act v (L.party.symm j) 0 = L.act w (L.party.symm j) 0 := by
+  have hv : ∀ k (x : Fin 1), L.party k = j → v (L.party k) x = w (L.party k) x := by
+    intro k x hk
+    have : x = 0 := Subsingleton.elim _ _
+    subst this; rw [hk]; exact h
+  show (L.output _ 0).symm (v (L.party (L.party.symm j)) (L.input _ 0)) =
+    (L.output _ 0).symm (w (L.party (L.party.symm j)) (L.input _ 0))
+  rw [hv _ _ (Equiv.apply_symm_apply _ _)]
 
-private theorem transform_image_face {A F : Set (Behavior settings outcomes)}
-    (h : Convex ℝ F ∧ IsExtreme ℝ A F) :
-    Convex ℝ (transform '' F) ∧ IsExtreme ℝ (transform '' A) (transform '' F) := by
-  refine ⟨h.1.linear_image transform.toLinearMap, ⟨Set.image_mono h.2.subset, ?_⟩⟩
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩ _ ⟨z, hz, rfl⟩ hseg
-  have himage : transform '' openSegment ℝ x y = openSegment ℝ (transform x) (transform y) :=
-    image_openSegment ℝ transform.toLinearMap.toAffineMap x y
-  rw [← himage] at hseg
-  obtain ⟨w, hw, hwz⟩ := hseg
-  rw [transform.injective hwz] at hw
-  exact ⟨x, h.2.left_mem_of_mem_openSegment hx hy hz hw, rfl⟩
+theorem bellImage : Tl '' bell M O = bell M O := by
+  have hr : Tl '' Set.range (vertex (m := M) (o := O)) = Set.range vertex := by
+    rw [← Set.range_comp]
+    have : (Tl ∘ vertex (m := M) (o := O)) = vertex ∘ phi := by
+      funext v; exact Tvertex v
+    rw [this, phi_bij.range_comp]
+  unfold bell
+  have := LinearMap.image_convexHull (Tl.toLinearMap) (Set.range (vertex (m := M) (o := O)))
+  conv_rhs => rw [← hr]
+  exact this
 
-private theorem transform_faces (F : Set (Behavior settings outcomes)) :
-    (Convex ℝ F ∧ IsExtreme ℝ (bell settings outcomes) F) ↔
-      (Convex ℝ (transform '' F) ∧ IsExtreme ℝ (bell settings outcomes) (transform '' F)) := by
-  constructor
-  · intro h
-    simpa only [transform_bell] using transform_image_face h
-  · intro h
-    have himage : transform '' (transform '' F) = F := by
-      rw [Set.image_image]
-      change (fun x => transform (transform x)) '' F = F
-      simp [transform_twice]
-    simpa only [transform_bell, himage] using transform_image_face h
+end OMA.P61234
 
-private theorem vertex_outputs {v w : Strategy settings outcomes} (h : vertex v = vertex w)
-    (s : (i : Fin 2) → Fin (settings i)) : (fun i => v i (s i)) = fun i => w i (s i) := by
-  classical
-  by_contra hne
-  have hvalue := congrFun (congrFun h s) (fun i => v i (s i))
-  simp [vertex, hne] at hvalue
-
-private def zeroStrategy : Strategy settings outcomes := fun _ _ => 0
-private def bobOne : Strategy settings outcomes := fun i _ => i
-
-private theorem flip_bobOne (i : Fin 2) (s : Fin (settings i)) : flipStrategy bobOne i s = 1 := by
-  fin_cases i
-  · change Fin.rev (0 : Fin 2) = 1
-    decide
-  · rfl
-
-private theorem transform_not_relabeling (L : Relabeling settings outcomes) :
-    ∃ v : Strategy settings outcomes, transform (vertex v) ≠ vertex (L.act v) := by
-  by_cases h0 : transform (vertex zeroStrategy) = vertex (L.act zeroStrategy)
-  · refine ⟨bobOne, ?_⟩
-    intro h1
-    let s : (i : Fin 2) → Fin (settings i) := fun i => ⟨0, by fin_cases i <;> decide⟩
-    let i := L.party.symm 0
-    have hi : L.party i = 0 := L.party.apply_symm_apply 0
-    have hl : L.act zeroStrategy i (s i) = L.act bobOne i (s i) := by
-      exact congrArg ((L.output i (s i)).symm) hi.symm
-    have h0' := congrFun (vertex_outputs ((transform_vertex zeroStrategy).symm.trans h0) s) i
-    have h1' := congrFun (vertex_outputs ((transform_vertex bobOne).symm.trans h1) s) i
-    have hz : flipStrategy zeroStrategy i (s i) = 0 := by simp [flipStrategy, zeroStrategy]
-    exact (zero_ne_one : (0 : Fin 2) ≠ 1)
-      (hz.symm.trans (h0'.trans (hl.trans (h1'.symm.trans (flip_bobOne i (s i))))))
-  · exact ⟨zeroStrategy, h0⟩
-
-end OMA.P_mo_61234
-
-open OMA.P_mo_61234
-
+open OMA.S_mo_61234 OMA.P61234 in
 theorem OMA.solution : type_of% @OMA.S_mo_61234.main := by
-  refine ⟨2, settings, outcomes, by decide, ?_, transform.toEquiv, ?_, ?_, ?_⟩
-  · intro i
+  refine ⟨2, M, O, by norm_num, fun i => ⟨by norm_num, by norm_num⟩, Tl.toEquiv, ?_, ?_, ?_⟩
+  · simpa using bellImage
+  · intro F
+    have hA := bellImage
+    have hA' : Tl.symm '' bell M O = bell M O := by
+      conv_lhs => rw [← hA]
+      rw [Set.image_image]; simp
+    constructor
+    · rintro ⟨hc, he⟩
+      exact ⟨hc.linear_image Tl.toLinearMap, extImage Tl hA he⟩
+    · rintro ⟨hc, he⟩
+      have hF : Tl.symm '' (Tl '' F) = F := by rw [Set.image_image]; simp
+      simp only [LinearEquiv.coe_toEquiv] at hc he
+      refine ⟨?_, ?_⟩
+      · rw [← hF]; exact hc.linear_image Tl.symm.toLinearMap
+      · rw [← hF]; exact extImage Tl.symm hA' he
+  · intro L
+    by_contra hc
+    push Not at hc
+    have he : ∀ v, phi v = L.act v := fun v => vertex_inj _ _ (by rw [← Tvertex]; exact hc v)
+    have := agree L (ofR ![0, 0]) (ofR ![1, 0]) 1 rfl
+    rw [← he, ← he] at this
+    revert this
+    generalize L.party.symm 1 = i
+    have h1 : g.symm ![0, 0] = ![0, 1] := by simp [g]
+    have h2 : g.symm ![1, 0] = ![1, 0] := by
+      simp only [g, Equiv.symm_swap]
+      exact Equiv.swap_apply_of_ne_of_ne (by decide) (by decide)
+    simp only [phi, toR_ofR]
+    rw [h1, h2]
     fin_cases i <;> decide
-  · exact transform_bell
-  · exact transform_faces
-  · exact transform_not_relabeling

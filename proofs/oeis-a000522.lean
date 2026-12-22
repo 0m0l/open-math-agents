@@ -22,11 +22,6 @@ private lemma L_add (p q : Polynomial ℚ) : L (p + q) = L p + L q := by
   · intro i; simp
   · intro i a b; ring
 
-private lemma L_sub (p q : Polynomial ℚ) : L (p - q) = L p - L q := by
-  have h := L_add (p - q) q
-  rw [sub_add_cancel] at h
-  linarith
-
 private lemma L_C_mul (r : ℚ) (p : Polynomial ℚ) : L (Polynomial.C r * p) = r * L p := by
   unfold L
   rw [← Polynomial.smul_eq_C_mul, Polynomial.sum_smul_index']
@@ -356,40 +351,40 @@ private lemma L_X_add_one_pow_eq_a (n : ℕ) :
 
 /-- Shifted moment power series Htilde k = sum_n L((X+1)^(n+k) * P k) * X^n. -/
 private noncomputable def Htilde (k : ℕ) : PowerSeries ℚ :=
-  PowerSeries.mk fun n => L ((Polynomial.X + 1) ^ (n + k) * P k)
+  mk fun n => L ((Polynomial.X + 1) ^ (n + k) * P k)
 
 private lemma constantCoeff_Htilde (k : ℕ) :
-    PowerSeries.constantCoeff (Htilde k) = (k.factorial : ℚ) ^ 2 := by
+    constantCoeff (Htilde k) = (k.factorial : ℚ) ^ 2 := by
   simp [Htilde, L_X_add_one_pow_mul_P_self]
 
 private lemma isUnit_Htilde (k : ℕ) : IsUnit (Htilde k) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_Htilde]
+  rw [isUnit_iff_constantCoeff, constantCoeff_Htilde]
   exact isUnit_iff_ne_zero.mpr (pow_ne_zero 2 (fact_pos_q k))
 
 private lemma coeff_Htilde_zero (n : ℕ) :
-    PowerSeries.coeff n (Htilde 0) = (a n : ℚ) := by
+    coeff n (Htilde 0) = (a n : ℚ) := by
   simp [Htilde, P_zero, L_X_add_one_pow_eq_a]
 
 private lemma coeff_one_sub_C_mul_X_mul (c : ℚ) (F : PowerSeries ℚ) (n : ℕ) :
-    PowerSeries.coeff n ((1 - PowerSeries.C c * PowerSeries.X) * F) =
-      PowerSeries.coeff n F - if n = 0 then 0 else c * PowerSeries.coeff (n - 1) F := by
+    coeff n ((1 - C c * X) * F) =
+      coeff n F - if n = 0 then 0 else c * coeff (n - 1) F := by
   rw [sub_mul, one_mul, map_sub]
   congr 1
-  rw [mul_assoc, PowerSeries.coeff_C_mul]
+  rw [mul_assoc, coeff_C_mul]
   cases n with
   | zero => simp
   | succ n => simp
 
 private lemma coeff_X_sq_mul (F : PowerSeries ℚ) (n : ℕ) :
-    PowerSeries.coeff n (PowerSeries.X ^ 2 * F) =
-      if n < 2 then 0 else PowerSeries.coeff (n - 2) F := by
+    coeff n (X ^ 2 * F) =
+      if n < 2 then 0 else coeff (n - 2) F := by
   match n with
   | 0 => simp [pow_two, mul_assoc]
   | 1 => simp [pow_two, mul_assoc]
   | n + 2 => simp [pow_two, mul_assoc]
 
 private lemma Htilde_rec_zero :
-    (1 - PowerSeries.C 2 * PowerSeries.X) * Htilde 0 - PowerSeries.X ^ 2 * Htilde 1 = 1 := by
+    (1 - C 2 * X) * Htilde 0 - X ^ 2 * Htilde 1 = 1 := by
   ext n
   rw [map_sub, coeff_one_sub_C_mul_X_mul, coeff_X_sq_mul]
   match n with
@@ -397,7 +392,7 @@ private lemma Htilde_rec_zero :
     simp [Htilde, P_zero, L_X_add_one_pow_eq_a, a]
   | 1 =>
     simp only [Nat.one_ne_zero, ↓reduceIte, Nat.sub_self, (by omega : 1 < 2), sub_zero,
-      PowerSeries.coeff_one, Htilde, zero_add, PowerSeries.coeff_mk]
+      coeff_one, Htilde, zero_add, coeff_mk]
     have h1 : (Polynomial.X + 1 : Polynomial ℚ) ^ 1 * P 0 =
         P 1 + Polynomial.C 2 * P 0 := by
       rw [pow_one, P_rec_zero]
@@ -411,8 +406,8 @@ private lemma Htilde_rec_zero :
     have hsub1 : n + 2 - 1 = n + 1 := by omega
     have hsub2 : n + 2 - 2 = n := by omega
     simp only [Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, ↓reduceIte,
-      hsub1, hsub2, not_lt_of_ge (Nat.le_add_left 2 n), PowerSeries.coeff_one,
-      Htilde, add_zero, PowerSeries.coeff_mk]
+      hsub1, hsub2, not_lt_of_ge (Nat.le_add_left 2 n), coeff_one,
+      Htilde, add_zero, coeff_mk]
     have hstep : (Polynomial.X + 1 : Polynomial ℚ) ^ (n + 2) * P 0 =
         (Polynomial.X + 1) ^ (n + 1) * P 1 +
           Polynomial.C 2 * ((Polynomial.X + 1) ^ (n + 1) * P 0) := by
@@ -425,21 +420,21 @@ private lemma Htilde_rec_zero :
     ring
 
 private lemma Htilde_rec_succ (k : ℕ) :
-    (1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * PowerSeries.X) * Htilde (k + 1) -
-      PowerSeries.X ^ 2 * Htilde (k + 2) =
-        PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2) * Htilde k := by
+    (1 - C (2 * ((k + 2 : ℕ) : ℚ)) * X) * Htilde (k + 1) -
+      X ^ 2 * Htilde (k + 2) =
+        C (((k + 1 : ℕ) : ℚ) ^ 2) * Htilde k := by
   ext n
-  rw [map_sub, coeff_one_sub_C_mul_X_mul, coeff_X_sq_mul, PowerSeries.coeff_C_mul]
+  rw [map_sub, coeff_one_sub_C_mul_X_mul, coeff_X_sq_mul, coeff_C_mul]
   match n with
   | 0 =>
-    simp only [↓reduceIte, sub_zero, (by omega : 0 < 2), Htilde, zero_add, PowerSeries.coeff_mk,
+    simp only [↓reduceIte, sub_zero, (by omega : 0 < 2), Htilde, zero_add, coeff_mk,
       L_X_add_one_pow_mul_P_self]
     rw [Nat.factorial_succ]
     push_cast
     ring
   | 1 =>
     simp only [Nat.one_ne_zero, ↓reduceIte, Nat.sub_self, Nat.one_lt_ofNat, sub_zero,
-      Htilde, zero_add, PowerSeries.coeff_mk]
+      Htilde, zero_add, coeff_mk]
     have hstep : (Polynomial.X + 1 : Polynomial ℚ) ^ (1 + (k + 1)) * P (k + 1) =
         (Polynomial.X + 1) ^ (k + 1) * P (k + 2) +
           Polynomial.C (2 * ((k + 2 : ℕ) : ℚ)) * ((Polynomial.X + 1) ^ (k + 1) * P (k + 1)) +
@@ -453,7 +448,7 @@ private lemma Htilde_rec_succ (k : ℕ) :
     ring
   | n + 2 =>
     simp only [Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, ↓reduceIte,
-      not_lt_of_ge (Nat.le_add_left 2 n), Htilde, PowerSeries.coeff_mk]
+      not_lt_of_ge (Nat.le_add_left 2 n), Htilde, coeff_mk]
     have hstep : (Polynomial.X + 1 : Polynomial ℚ) ^ (n + 2 + (k + 1)) * P (k + 1) =
         (Polynomial.X + 1) ^ (n + (k + 2)) * P (k + 2) +
           Polynomial.C (2 * ((k + 2 : ℕ) : ℚ)) *
@@ -474,33 +469,20 @@ private lemma Htilde_rec_succ (k : ℕ) :
 private noncomputable def S : ℕ → PowerSeries ℚ
   | 0 => Htilde 0
   | k + 1 =>
-    PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde (k + 1) * Ring.inverse (Htilde k)
+    C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde (k + 1) * Ring.inverse (Htilde k)
 
-private lemma isUnit_S (k : ℕ) : IsUnit (S k) := by
-  cases k with
-  | zero => exact isUnit_Htilde 0
-  | succ k =>
-    unfold S
-    have hc : IsUnit (PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹)) := by
-      rw [PowerSeries.isUnit_iff_constantCoeff]
-      simp only [PowerSeries.constantCoeff_C, isUnit_iff_ne_zero]
-      exact inv_ne_zero (pow_ne_zero 2 (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)))
-    have hinv : IsUnit (Ring.inverse (Htilde k)) :=
-      isUnit_iff_exists_inv.mpr ⟨Htilde k, Ring.inverse_mul_cancel _ (isUnit_Htilde k)⟩
-    exact (hc.mul (isUnit_Htilde (k + 1))).mul hinv
-
-private lemma constantCoeff_S (k : ℕ) : PowerSeries.constantCoeff (S k) = 1 := by
+private lemma constantCoeff_S (k : ℕ) : constantCoeff (S k) = 1 := by
   cases k with
   | zero => simp [S, constantCoeff_Htilde]
   | succ k =>
     unfold S
-    have hinv : PowerSeries.constantCoeff (Ring.inverse (Htilde k)) =
+    have hinv : constantCoeff (Ring.inverse (Htilde k)) =
         ((k.factorial : ℚ) ^ 2)⁻¹ := by
-      have hmul := congrArg PowerSeries.constantCoeff (Ring.mul_inverse_cancel (Htilde k) (isUnit_Htilde k))
+      have hmul := congrArg constantCoeff (Ring.mul_inverse_cancel (Htilde k) (isUnit_Htilde k))
       rw [map_mul, map_one, constantCoeff_Htilde] at hmul
       have hne : (k.factorial : ℚ) ^ 2 ≠ 0 := pow_ne_zero 2 (fact_pos_q k)
       exact eq_inv_of_mul_eq_one_right hmul
-    rw [map_mul, map_mul, PowerSeries.constantCoeff_C, constantCoeff_Htilde, hinv,
+    rw [map_mul, map_mul, constantCoeff_C, constantCoeff_Htilde, hinv,
       Nat.factorial_succ]
     have h1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
     have h2 : (k.factorial : ℚ) ≠ 0 := fact_pos_q k
@@ -509,22 +491,22 @@ private lemma constantCoeff_S (k : ℕ) : PowerSeries.constantCoeff (S k) = 1 :=
 
 /-- Core J-fraction identity: (1 - 2(k+1)X - (k+1)^2 X^2 S_{k+1}) * S_k = 1. -/
 private lemma S_jfrac (k : ℕ) :
-    (1 - PowerSeries.C (2 * ((k + 1 : ℕ) : ℚ)) * PowerSeries.X -
-      PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2) * PowerSeries.X ^ 2 * S (k + 1)) * S k = 1 := by
+    (1 - C (2 * ((k + 1 : ℕ) : ℚ)) * X -
+      C (((k + 1 : ℕ) : ℚ) ^ 2) * X ^ 2 * S (k + 1)) * S k = 1 := by
   cases k with
   | zero =>
-    have hS1 : PowerSeries.C (((0 + 1 : ℕ) : ℚ) ^ 2) * PowerSeries.X ^ 2 * S 1 * S 0 =
-        PowerSeries.X ^ 2 * Htilde 1 := by
+    have hS1 : C (((0 + 1 : ℕ) : ℚ) ^ 2) * X ^ 2 * S 1 * S 0 =
+        X ^ 2 * Htilde 1 := by
       unfold S
       have hinv := Ring.inverse_mul_cancel (Htilde 0) (isUnit_Htilde 0)
       calc
-        PowerSeries.C (((0 + 1 : ℕ) : ℚ) ^ 2) * PowerSeries.X ^ 2 *
-            (PowerSeries.C ((((0 + 1 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde 1 * Ring.inverse (Htilde 0)) *
+        C (((0 + 1 : ℕ) : ℚ) ^ 2) * X ^ 2 *
+            (C ((((0 + 1 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde 1 * Ring.inverse (Htilde 0)) *
             Htilde 0
-            = PowerSeries.X ^ 2 * Htilde 1 * (Ring.inverse (Htilde 0) * Htilde 0) := by
+            = X ^ 2 * Htilde 1 * (Ring.inverse (Htilde 0) * Htilde 0) := by
               simp only [zero_add, Nat.cast_one, one_pow, inv_one, map_one, one_mul]
               ring
-        _ = PowerSeries.X ^ 2 * Htilde 1 := by rw [hinv, mul_one]
+        _ = X ^ 2 * Htilde 1 := by rw [hinv, mul_one]
     rw [sub_mul, hS1]
     simpa [S] using Htilde_rec_zero
   | succ k =>
@@ -532,95 +514,95 @@ private lemma S_jfrac (k : ℕ) :
       pow_ne_zero 2 (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k))
     have hc2_ne : ((k + 2 : ℕ) : ℚ) ^ 2 ≠ 0 :=
       pow_ne_zero 2 (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero (k + 1)))
-    have h1 : PowerSeries.C (((k + 2 : ℕ) : ℚ) ^ 2) *
-        PowerSeries.C ((((k + 2 : ℕ) : ℚ) ^ 2)⁻¹) = 1 := by
+    have h1 : C (((k + 2 : ℕ) : ℚ) ^ 2) *
+        C ((((k + 2 : ℕ) : ℚ) ^ 2)⁻¹) = 1 := by
       rw [← map_mul, mul_inv_cancel₀ hc2_ne, map_one]
-    have h2 : PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-        PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2) = 1 := by
+    have h2 : C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+        C (((k + 1 : ℕ) : ℚ) ^ 2) = 1 := by
       rw [← map_mul, inv_mul_cancel₀ hc_ne, map_one]
     have hinv_k1 : Ring.inverse (Htilde (k + 1)) * Htilde (k + 1) = 1 :=
       Ring.inverse_mul_cancel _ (isUnit_Htilde (k + 1))
     have hinv_k : Htilde k * Ring.inverse (Htilde k) = 1 :=
       Ring.mul_inverse_cancel _ (isUnit_Htilde k)
     have hterm2 :
-        PowerSeries.C (((k + 2 : ℕ) : ℚ) ^ 2) * PowerSeries.X ^ 2 * S (k + 2) * S (k + 1) =
-          PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-            (PowerSeries.X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k) := by
+        C (((k + 2 : ℕ) : ℚ) ^ 2) * X ^ 2 * S (k + 2) * S (k + 1) =
+          C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+            (X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k) := by
       unfold S
       calc
-        PowerSeries.C (((k + 2 : ℕ) : ℚ) ^ 2) * PowerSeries.X ^ 2 *
-            (PowerSeries.C ((((k + 2 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde (k + 2) *
+        C (((k + 2 : ℕ) : ℚ) ^ 2) * X ^ 2 *
+            (C ((((k + 2 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde (k + 2) *
               Ring.inverse (Htilde (k + 1))) *
-            (PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde (k + 1) *
+            (C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) * Htilde (k + 1) *
               Ring.inverse (Htilde k))
-            = (PowerSeries.C (((k + 2 : ℕ) : ℚ) ^ 2) *
-                PowerSeries.C ((((k + 2 : ℕ) : ℚ) ^ 2)⁻¹)) *
+            = (C (((k + 2 : ℕ) : ℚ) ^ 2) *
+                C ((((k + 2 : ℕ) : ℚ) ^ 2)⁻¹)) *
               (Ring.inverse (Htilde (k + 1)) * Htilde (k + 1)) *
-              (PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-                (PowerSeries.X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k)) := by ring
-        _ = PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-              (PowerSeries.X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k) := by
+              (C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+                (X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k)) := by ring
+        _ = C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+              (X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k) := by
             rw [h1, hinv_k1, one_mul, one_mul]
     rw [sub_mul, hterm2]
     have hterm1 :
-        (1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * PowerSeries.X) * S (k + 1) =
-          PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-            ((1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * PowerSeries.X) * Htilde (k + 1)) *
+        (1 - C (2 * ((k + 2 : ℕ) : ℚ)) * X) * S (k + 1) =
+          C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+            ((1 - C (2 * ((k + 2 : ℕ) : ℚ)) * X) * Htilde (k + 1)) *
             Ring.inverse (Htilde k) := by
       unfold S
       ring
     rw [hterm1]
     calc
-      PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-          ((1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * PowerSeries.X) * Htilde (k + 1)) *
+      C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+          ((1 - C (2 * ((k + 2 : ℕ) : ℚ)) * X) * Htilde (k + 1)) *
           Ring.inverse (Htilde k) -
-        PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-          (PowerSeries.X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k)
-          = PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-              ((1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * PowerSeries.X) * Htilde (k + 1) -
-                PowerSeries.X ^ 2 * Htilde (k + 2)) *
+        C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+          (X ^ 2 * Htilde (k + 2)) * Ring.inverse (Htilde k)
+          = C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+              ((1 - C (2 * ((k + 2 : ℕ) : ℚ)) * X) * Htilde (k + 1) -
+                X ^ 2 * Htilde (k + 2)) *
               Ring.inverse (Htilde k) := by ring
-      _ = PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-            (PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2) * Htilde k) *
+      _ = C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+            (C (((k + 1 : ℕ) : ℚ) ^ 2) * Htilde k) *
             Ring.inverse (Htilde k) := by rw [Htilde_rec_succ]
-      _ = (PowerSeries.C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
-            PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2)) *
+      _ = (C ((((k + 1 : ℕ) : ℚ) ^ 2)⁻¹) *
+            C (((k + 1 : ℕ) : ℚ) ^ 2)) *
             (Htilde k * Ring.inverse (Htilde k)) := by ring
       _ = 1 := by rw [h2, hinv_k, one_mul]
 
 /-- The exact formal power series T_k = (1 - 2(k+1)X) * S_k. -/
 private noncomputable def T (k : ℕ) : PowerSeries ℚ :=
-  (1 - PowerSeries.C (2 * ((k + 1 : ℕ) : ℚ)) * PowerSeries.X) * S k
+  (1 - C (2 * ((k + 1 : ℕ) : ℚ)) * X) * S k
 
 private lemma isUnit_lin (c : ℚ) :
-    IsUnit (1 - PowerSeries.C c * PowerSeries.X) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff]
+    IsUnit (1 - C c * X) := by
+  rw [isUnit_iff_constantCoeff]
   simp
 
-private lemma constantCoeff_T (k : ℕ) : PowerSeries.constantCoeff (T k) = 1 := by
+private lemma constantCoeff_T (k : ℕ) : constantCoeff (T k) = 1 := by
   simp [T, constantCoeff_S]
 
 private lemma isUnit_T (k : ℕ) : IsUnit (T k) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_T]
+  rw [isUnit_iff_constantCoeff, constantCoeff_T]
   exact isUnit_one
 
 /-- Exact fixed-point equation for T matching the recurrence of cfT. -/
 private lemma T_rec (k : ℕ) :
-    let x := (PowerSeries.X : PowerSeries ℚ)
-    let c1 := PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2) * x ^ 2
-    let lin1 := 1 - PowerSeries.C (2 * ((k + 1 : ℕ) : ℚ)) * x
-    let lin2 := 1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * x
+    let x := (X : PowerSeries ℚ)
+    let c1 := C (((k + 1 : ℕ) : ℚ) ^ 2) * x ^ 2
+    let lin1 := 1 - C (2 * ((k + 1 : ℕ) : ℚ)) * x
+    let lin2 := 1 - C (2 * ((k + 2 : ℕ) : ℚ)) * x
     T k = 1 - c1 * Ring.inverse (c1 - lin1 * lin2 * Ring.inverse (T (k + 1))) := by
   dsimp only
-  set x := (PowerSeries.X : PowerSeries ℚ)
-  set c1 := PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2) * x ^ 2
-  set lin1 := 1 - PowerSeries.C (2 * ((k + 1 : ℕ) : ℚ)) * x
-  set lin2 := 1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * x
+  set x := (X : PowerSeries ℚ)
+  set c1 := C (((k + 1 : ℕ) : ℚ) ^ 2) * x ^ 2
+  set lin1 := 1 - C (2 * ((k + 1 : ℕ) : ℚ)) * x
+  set lin2 := 1 - C (2 * ((k + 2 : ℕ) : ℚ)) * x
   set D := c1 - lin1 * lin2 * Ring.inverse (T (k + 1))
   have hD_unit : IsUnit D := by
-    rw [PowerSeries.isUnit_iff_constantCoeff]
-    have hinvT : PowerSeries.constantCoeff (Ring.inverse (T (k + 1))) = 1 := by
-      have hm := congrArg PowerSeries.constantCoeff (Ring.mul_inverse_cancel (T (k + 1)) (isUnit_T (k + 1)))
+    rw [isUnit_iff_constantCoeff]
+    have hinvT : constantCoeff (Ring.inverse (T (k + 1))) = 1 := by
+      have hm := congrArg constantCoeff (Ring.mul_inverse_cancel (T (k + 1)) (isUnit_T (k + 1)))
       rw [map_mul, map_one, constantCoeff_T, one_mul] at hm
       exact hm
     simp [D, c1, lin1, lin2, x, hinvT]
@@ -662,19 +644,19 @@ private lemma T_rec (k : ℕ) :
 
 /-- Coefficientwise agreement below degree d. -/
 private def Agree (d : ℕ) (f g : PowerSeries ℚ) : Prop :=
-  ∀ j < d, PowerSeries.coeff j f = PowerSeries.coeff j g
+  ∀ j < d, coeff j f = coeff j g
 
 private lemma agree_zero_iff (d : ℕ) (f g : PowerSeries ℚ) :
-    Agree d f g ↔ ∀ j < d, PowerSeries.coeff j (f - g) = 0 := by
+    Agree d f g ↔ ∀ j < d, coeff j (f - g) = 0 := by
   constructor
   · intro h j hj; rw [map_sub, h j hj, sub_self]
   · intro h j hj; exact sub_eq_zero.mp (by simpa [map_sub] using h j hj)
 
 private lemma agree_mul_zero_left {d : ℕ} {u v : PowerSeries ℚ}
-    (hu : ∀ j < d, PowerSeries.coeff j u = 0) :
-    ∀ j < d, PowerSeries.coeff j (u * v) = 0 := by
+    (hu : ∀ j < d, coeff j u = 0) :
+    ∀ j < d, coeff j (u * v) = 0 := by
   intro j hj
-  rw [PowerSeries.coeff_mul]
+  rw [coeff_mul]
   refine Finset.sum_eq_zero fun p hp => ?_
   have hp1 : p.1 < d := lt_of_le_of_lt (Finset.HasAntidiagonal.antidiagonal.fst_le hp) hj
   rw [hu p.1 hp1, zero_mul]
@@ -687,7 +669,7 @@ private lemma agree_sub {d : ℕ} {f1 f2 g1 g2 : PowerSeries ℚ}
 private lemma agree_mul {d : ℕ} {f1 f2 g1 g2 : PowerSeries ℚ}
     (hf : Agree d f1 f2) (hg : Agree d g1 g2) : Agree d (f1 * g1) (f2 * g2) := by
   intro j hj
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+  rw [coeff_mul, coeff_mul]
   refine Finset.sum_congr rfl fun p hp => ?_
   have hp1 : p.1 < d := lt_of_le_of_lt (Finset.HasAntidiagonal.antidiagonal.fst_le hp) hj
   have hp2 : p.2 < d := lt_of_le_of_lt (Finset.HasAntidiagonal.antidiagonal.snd_le hp) hj
@@ -712,24 +694,24 @@ private lemma agree_inv {d : ℕ} {f g : PowerSeries ℚ}
   rw [map_sub, h j hj, sub_self]
 
 private lemma agree_mul_C_X_sq {d : ℕ} (c : ℚ) {f g : PowerSeries ℚ} (h : Agree d f g) :
-    Agree (d + 2) (PowerSeries.C c * PowerSeries.X ^ 2 * f)
-      (PowerSeries.C c * PowerSeries.X ^ 2 * g) := by
+    Agree (d + 2) (C c * X ^ 2 * f)
+      (C c * X ^ 2 * g) := by
   intro j hj
-  rw [mul_assoc, mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
+  rw [mul_assoc, mul_assoc, coeff_C_mul, coeff_C_mul,
     coeff_X_sq_mul, coeff_X_sq_mul]
   split_ifs with hlt
   · rfl
   · congr 1
     exact h (j - 2) (by omega)
 
-private lemma constantCoeff_cfT (k m : ℕ) : PowerSeries.constantCoeff (cfT k m) = 1 := by
+private lemma constantCoeff_cfT (k m : ℕ) : constantCoeff (cfT k m) = 1 := by
   induction m generalizing k with
   | zero => simp [cfT]
   | succ m ih =>
     simp [cfT]
 
 private lemma isUnit_cfT (k m : ℕ) : IsUnit (cfT k m) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, constantCoeff_cfT]
+  rw [isUnit_iff_constantCoeff, constantCoeff_cfT]
   exact isUnit_one
 
 private lemma cfT_agree_T (m k : ℕ) : Agree (2 * m) (cfT k m) (T k) := by
@@ -739,24 +721,24 @@ private lemma cfT_agree_T (m k : ℕ) : Agree (2 * m) (cfT k m) (T k) := by
     omega
   | succ m ih =>
     have hih : Agree (2 * m) (cfT (k + 1) m) (T (k + 1)) := ih (k + 1)
-    set x := (PowerSeries.X : PowerSeries ℚ)
-    set c1 := PowerSeries.C (((k + 1 : ℕ) : ℚ) ^ 2) * x ^ 2
-    set lin1 := 1 - PowerSeries.C (2 * ((k + 1 : ℕ) : ℚ)) * x
-    set lin2 := 1 - PowerSeries.C (2 * ((k + 2 : ℕ) : ℚ)) * x
+    set x := (X : PowerSeries ℚ)
+    set c1 := C (((k + 1 : ℕ) : ℚ) ^ 2) * x ^ 2
+    set lin1 := 1 - C (2 * ((k + 1 : ℕ) : ℚ)) * x
+    set lin2 := 1 - C (2 * ((k + 2 : ℕ) : ℚ)) * x
     set D1 := c1 - lin1 * lin2 * Ring.inverse (cfT (k + 1) m)
     set D2 := c1 - lin1 * lin2 * Ring.inverse (T (k + 1))
     have hD1_u : IsUnit D1 := by
-      rw [PowerSeries.isUnit_iff_constantCoeff]
-      have hinv : PowerSeries.constantCoeff (Ring.inverse (cfT (k + 1) m)) = 1 := by
-        have hm := congrArg PowerSeries.constantCoeff
+      rw [isUnit_iff_constantCoeff]
+      have hinv : constantCoeff (Ring.inverse (cfT (k + 1) m)) = 1 := by
+        have hm := congrArg constantCoeff
           (Ring.mul_inverse_cancel (cfT (k + 1) m) (isUnit_cfT (k + 1) m))
         rw [map_mul, map_one, constantCoeff_cfT, one_mul] at hm
         exact hm
       simp [D1, c1, lin1, lin2, x, hinv]
     have hD2_u : IsUnit D2 := by
-      rw [PowerSeries.isUnit_iff_constantCoeff]
-      have hinv : PowerSeries.constantCoeff (Ring.inverse (T (k + 1))) = 1 := by
-        have hm := congrArg PowerSeries.constantCoeff
+      rw [isUnit_iff_constantCoeff]
+      have hinv : constantCoeff (Ring.inverse (T (k + 1))) = 1 := by
+        have hm := congrArg constantCoeff
           (Ring.mul_inverse_cancel (T (k + 1)) (isUnit_T (k + 1)))
         rw [map_mul, map_one, constantCoeff_T, one_mul] at hm
         exact hm
@@ -776,30 +758,32 @@ private lemma cfT_agree_T (m k : ℕ) : Agree (2 * m) (cfT k m) (T k) := by
 
 end OMA.S_oeis_a000522_Proof
 
+open OMA.S_oeis_a000522_Proof PowerSeries
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a000522.main := by
   intro n
   refine ⟨n + 1, fun m hm => ?_⟩
-  have hag : OMA.S_oeis_a000522_Proof.Agree (2 * m)
-      (OMA.S_oeis_a000522.cfT 0 m) (OMA.S_oeis_a000522_Proof.T 0) :=
-    OMA.S_oeis_a000522_Proof.cfT_agree_T m 0
-  have hmul : OMA.S_oeis_a000522_Proof.Agree (2 * m)
-      (OMA.S_oeis_a000522.cfT 0 m * Ring.inverse (1 - PowerSeries.C 2 * PowerSeries.X))
-      (OMA.S_oeis_a000522_Proof.T 0 * Ring.inverse (1 - PowerSeries.C 2 * PowerSeries.X)) :=
-    OMA.S_oeis_a000522_Proof.agree_mul hag (fun _ _ => rfl)
+  have hag : Agree (2 * m)
+      (OMA.S_oeis_a000522.cfT 0 m) (T 0) :=
+    cfT_agree_T m 0
+  have hmul : Agree (2 * m)
+      (OMA.S_oeis_a000522.cfT 0 m * Ring.inverse (1 - C 2 * X))
+      (T 0 * Ring.inverse (1 - C 2 * X)) :=
+    agree_mul hag (fun _ _ => rfl)
   have hlt : n < 2 * m := by omega
   rw [hmul n hlt]
-  have hT0 : OMA.S_oeis_a000522_Proof.T 0 *
-      Ring.inverse (1 - PowerSeries.C 2 * PowerSeries.X) =
-      OMA.S_oeis_a000522_Proof.Htilde 0 := by
-    have hinv := Ring.mul_inverse_cancel (1 - PowerSeries.C 2 * PowerSeries.X)
-      (OMA.S_oeis_a000522_Proof.isUnit_lin 2)
+  have hT0 : T 0 *
+      Ring.inverse (1 - C 2 * X) =
+      Htilde 0 := by
+    have hinv := Ring.mul_inverse_cancel (1 - C 2 * X)
+      (isUnit_lin 2)
     calc
-      OMA.S_oeis_a000522_Proof.T 0 * Ring.inverse (1 - PowerSeries.C 2 * PowerSeries.X)
-          = (1 - PowerSeries.C 2 * PowerSeries.X) * OMA.S_oeis_a000522_Proof.Htilde 0 *
-              Ring.inverse (1 - PowerSeries.C 2 * PowerSeries.X) := by
-            simp [OMA.S_oeis_a000522_Proof.T, OMA.S_oeis_a000522_Proof.S]
-      _ = ((1 - PowerSeries.C 2 * PowerSeries.X) *
-            Ring.inverse (1 - PowerSeries.C 2 * PowerSeries.X)) *
-            OMA.S_oeis_a000522_Proof.Htilde 0 := by ring
-      _ = OMA.S_oeis_a000522_Proof.Htilde 0 := by rw [hinv, one_mul]
-  rw [hT0, OMA.S_oeis_a000522_Proof.coeff_Htilde_zero]
+      T 0 * Ring.inverse (1 - C 2 * X)
+          = (1 - C 2 * X) * Htilde 0 *
+              Ring.inverse (1 - C 2 * X) := by
+            simp [T, S]
+      _ = ((1 - C 2 * X) *
+            Ring.inverse (1 - C 2 * X)) *
+            Htilde 0 := by ring
+      _ = Htilde 0 := by rw [hinv, one_mul]
+  rw [hT0, coeff_Htilde_zero]
