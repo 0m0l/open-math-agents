@@ -162,7 +162,10 @@ def get_file(path, local=False):
         if NOT_FOUND.search(str(e)):
             return {}, None
         raise
-    return json.loads(base64.b64decode(r["content"]).decode("utf-8")), r["sha"]
+    b = r
+    if r.get("encoding") == "none":   # over 1 MB (community_review.json, 22 Dec) the contents API leaves the text out
+        b = api(f"repos/{REPO}/git/blobs/{r['sha']}")
+    return json.loads(base64.b64decode(b["content"]).decode("utf-8")), r["sha"]
 
 
 def records(path, pid, keys):
@@ -198,16 +201,34 @@ def exists_on_main(path):
         raise
 
 
+UNNAMED = frozenset({"?"})   # proof_authors(): read, but some author has no GitHub login
+
+
 def proof_authors(pid):
     """GitHub logins of every commit author of proofs/<pid>.lean on main (the solver and anyone who replaced the proof).
-    None when it cannot be read: a check is then not recorded this time."""
+    None when it cannot be read: a check is then not recorded this time. UNNAMED when an author cannot be named: the
+    community cannot check that proof, because one of the voters could be its author."""
     try:
         cs = api(f"repos/{REPO}/commits?sha=main&path={urllib.parse.quote('proofs/' + pid + '.lean')}&per_page=100") or []
     except RuntimeError as e:
         if THROTTLED.search(str(e)):
             raise   # stops the pass (13 Dec)
         return None
-    return {(c.get("author") or {}).get("login", "").lower() for c in cs} - {""}
+    out = set()
+    for c in cs:
+        login = ((c.get("author") or {}).get("login") or "").lower()
+        if login and not login.endswith("[bot]"):
+            out.add(login)
+            continue
+        if login != "github-actions[bot]" or not (c.get("commit") or {}).get("message", "").startswith("[site] "):
+            return UNNAMED   # a "Receipt:" line in a contributor's own commit names whoever they like
+        # a [site] landing is the bot's commit: its "Receipt:" line for this file names the submitter
+        who = re.findall(rf"^Receipt: \d+ proofs/{re.escape(pid)}\.lean (\S+)",
+                         (c.get("commit") or {}).get("message") or "", re.M)
+        if not who:
+            return UNNAMED
+        out |= {w.lower().lstrip("@") for w in who}
+    return out or None
 
 
 def maintainer_reviewed():
@@ -351,12 +372,27 @@ def commit_findings(found):
     return []
 
 
+def still_stands(f):
+    """The report just before the commit is as it was decided: open, not held, same text, same comments. Findings wait
+    for the end of the pass (up to MAX_SECONDS), and an objection posted meanwhile must block."""
+    try:
+        i = api(f"repos/{REPO}/issues/{f['num']}")
+        cs = api(f"repos/{REPO}/issues/{f['num']}/comments?per_page=100", paginate=True) or []
+        seen = lambda x: [(c.get("id"), c.get("body")) for c in x]
+        return (i["state"] == "open" and HOLD not in {l["name"] for l in i["labels"]}
+                and i.get("body") == f["body"] and seen(cs) == seen(f["allc"]))
+    except Exception as e:
+        print(f"#{f['num']}: not read again before the commit: {e}")
+        return False
+
+
 def flush():
     """Writes the waiting findings in one commit, then tells and closes each report whose finding stands on main under
     its own issue. Returns (landed, finalized) issue numbers: landed are on main; finalized were also told and closed.
     A report not finalized is decided again by the next pass (which closes it if its finding is on main)."""
-    found, PENDING[:] = list(PENDING), []
+    found, PENDING[:] = [f for f in PENDING if still_stands(f)], []
     if not found:
+        _writes["reserve"] = 0
         return [], []
     landed, finalized = [], []
     try:
@@ -443,6 +479,10 @@ def process(issue, ids, reviewed):
         if authors is None:
             print(f"#{num}: proof authors unreadable, retry later")
             return "retry"
+        if authors == UNNAMED:
+            comment(num, "\n".join(head + ["An author of this proof on main cannot be matched to a GitHub account, so the vote cannot "
+                                           "rule out a check by its own author. A maintainer decides this one."]))
+            return
         if reporter.lower() in authors:
             comment(num, "\n".join(head + ["You authored this proof: a check of your own result is not counted. "
                                            "Ask someone else to open the report."]))
@@ -476,6 +516,8 @@ def process(issue, ids, reviewed):
     # for the next pass's order (main): confirmations counted now, and whether an objection blocks
     issue["_votes"] = {"c": len(confirms), "b": int(bool(objections)), "n": issue.get("comments", 0)}
     hours = (pv.NOW - pv.ts(issue["created_at"])).total_seconds() / 3600
+    if any(pv.unsure(x) for x in ignored):   # as proposal_vote: an objection must not be dropped on a failed lookup
+        raise RuntimeError(next(x for x in ignored if pv.unsure(x)))
     blockers = []
     if len(confirms) < CONFIRMS:
         blockers.append(f"{len(confirms)} of {CONFIRMS} confirmations")
@@ -560,7 +602,7 @@ def process(issue, ids, reviewed):
     if _writes["n"] + _writes["reserve"] + 2 + (0 if PENDING else 3 * COMMIT_ATTEMPTS) > MAX_WRITES:
         raise WriteBudget()
     PENDING.append({"num": num, "pid": pid, "path": path, "state": state, "entry": entry, "what": what,
-                    "done_text": told, "allc": allc})
+                    "done_text": told, "allc": allc, "body": issue.get("body")})
     _writes["reserve"] = 3 * COMMIT_ATTEMPTS + 2 * len(PENDING)
     print(f"#{num}: {pid} {what} (waits for the next commit)")
     return "pending"
@@ -706,9 +748,9 @@ def main():
         for k, it in enumerate(found):
             if PENDING and FLUSH_SECONDS and time.monotonic() - first_wait >= FLUSH_SECONDS:
                 commit_waiting()
-            # stop in time to commit, tell and close what waits (about 4 s a finding, 60 s for the commit and its
+            # stop in time to read again, commit, tell and close what waits (about 6 s a finding, 60 s for the commit and its
             # retries: 5 + 10 + 15 s of backoff between the attempts)
-            reserve = (60 + 4 * len(PENDING)) if PENDING else 0
+            reserve = (60 + 6 * len(PENDING)) if PENDING else 0
             if MAX_SECONDS and time.monotonic() - start > MAX_SECONDS - reserve:
                 print(f"time budget of {MAX_SECONDS:.0f} s reached after {k} reports: the rest waits for the next pass")
                 break

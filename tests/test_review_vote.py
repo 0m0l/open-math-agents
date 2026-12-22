@@ -283,6 +283,9 @@ class GitHub:
         if m and method == "GET":
             return [{"id": k, "user": {"login": u, "type": "User"}, "body": "/confirm checked"}
                     for k, u in enumerate(self.votes.get(int(m.group(1)), []))]
+        m = re.match(rf"repos/{rv.REPO}/issues/(\d+)$", path)
+        if m and method == "GET":
+            return {"state": "open", **next(i for i in self.labeled if i["number"] == int(m.group(1)))}
         if path.startswith(f"repos/{rv.REPO}/contents/") and method == "GET":
             for name, data in self.files.items():
                 if f"/contents/{name.replace('/', '%2F')}?" in path or f"/contents/{name}?" in path:
@@ -499,6 +502,75 @@ class GroupedCommits(Base):
         self.assertEqual(gh.commits, [])
         self.assertEqual(gh.closed(), [])
 
+    def test_a_change_while_a_finding_waits_blocks_it(self):
+        """Findings wait for the end of the pass: an objection, a hold or an edit made meanwhile must count."""
+        def objection(gh):
+            gh.late = [{"id": 99, "user": {"login": "carol", "type": "User"}, "body": "/object wrong"}]
+
+        def hold(gh):
+            gh.labeled[0]["labels"] = gh.labeled[0]["labels"] + [{"name": rv.HOLD}]
+
+        def edit(gh):
+            gh.labeled[0]["body"] += "edited"
+
+        class Later(GitHub):
+            late = []
+
+            def __call__(s, path, method="GET", fields=None, paginate=False):
+                r = super().__call__(path, method, fields, paginate)
+                return r + s.late if re.search(rf"/issues/{s.first}/comments\?", path) and method == "GET" else r
+        for change in (objection, hold, edit):
+            with self.subTest(change=change.__name__):
+                Path(self.state).unlink(missing_ok=True)
+                rv.PENDING.clear()
+                rows = [dict(i, labels=list(i["labels"])) for i in self.ready]
+                gh = Later(rows, self.votes)
+                gh.first = rows[0]["number"]
+                real = rv.flush
+
+                def flush():
+                    change(gh)
+                    return real()
+                with mock.patch.object(rv, "api", gh), mock.patch.object(rv, "flush", flush):
+                    rv.main()
+                self.assertNotIn(f"repos/{rv.REPO}/issues/{gh.first}", gh.closed())
+                self.assertNotIn(f"p-{gh.first}", gh.files[rv.CR_PATH]["flagged"])
+                self.assertEqual(len(gh.closed()), len(rows) - 1)
+
+    def test_unverified_objection_is_not_recorded_over(self):
+        def qualifies(login, strict=True):
+            return (False, "lookup failed (GET users/x: HTTP 503)") if not strict else (True, "contributor")
+
+        class Objecting(GitHub):
+            def __call__(s, path, method="GET", fields=None, paginate=False):
+                r = super().__call__(path, method, fields, paginate)
+                if "/comments?" in path and method == "GET":
+                    r = r + [{"id": 99, "user": {"login": "carol", "type": "User"}, "body": "/object wrong"}]
+                return r
+        gh = Objecting(self.ready, self.votes)
+        with mock.patch.object(rv, "api", gh), mock.patch.object(rv.pv, "qualifies", qualifies):
+            rv.main()
+        self.assertEqual((gh.commits, gh.closed()), ([], []))
+
+    def test_unnamed_author_is_told_and_left_to_a_maintainer(self):
+        row = report(15, created=NOW - dt.timedelta(hours=40), comments=3,
+                     finding="The accepted proof is correct and genuinely new")
+        said = []
+
+        class Unlinked(GitHub):
+            def __call__(s, path, method="GET", fields=None, paginate=False):
+                if "/commits?" in path:
+                    return [{"author": None, "commit": {"message": "x"}}]
+                if method == "POST" and path.endswith("/comments"):
+                    said.append(fields["body"])
+                return super().__call__(path, method, fields, paginate)
+        gh = Unlinked([row], {15: ["alice", "bob"]})
+        with mock.patch.object(rv, "api", gh):
+            rv.main()
+        self.assertEqual(gh.commits, [])
+        self.assertIn("A maintainer decides", said[0])
+        self.assertIn("15", self.saved())
+
     def test_settled_elsewhere_goes_in_the_same_commit(self):
         settled = report(14, created=NOW - dt.timedelta(hours=40), comments=3,
                          finding="The problem is already settled elsewhere")
@@ -596,6 +668,40 @@ class ObjectionsKeepTheLightRule(GroupedCommits):
         self.assertIn(("objfan", True), self.asked)
         self.assertTrue(any("1 of 2 confirmations" in b and "@objfan (pull requests merged here on 1 of" in b
                             for b in gh.bodies), gh.bodies)
+
+
+class ProofAuthors(unittest.TestCase):
+    """Nobody confirms their own proof: an author who cannot be named must never read as nobody."""
+
+    def authors(self, *commits):
+        with mock.patch.object(rv, "api", return_value=list(commits)):
+            return rv.proof_authors("mo-1.R1")
+
+    def bot(self, message):
+        return {"author": {"login": "github-actions[bot]"}, "commit": {"message": message}}
+
+    def test_site_landing_names_the_submitter(self):
+        text = ("[site] 2 files (claim c1)\n\nReceipt: 1 proofs/mo-1xR1.lean mallory aa\n"
+                "Receipt: 2 proofs/mo-1.R1.lean Alice bb\nReceipt: 3 statements/mo-1.R1.lean bob cc")
+        self.assertEqual(self.authors(self.bot(text), {"author": {"login": "Carol"}}), {"alice", "carol"})
+
+    def test_unnamed_author_is_unreadable(self):
+        self.assertEqual(self.authors(self.bot("[site] 1 files (claim c)\n\nno receipt")), rv.UNNAMED)
+        self.assertEqual(self.authors({"author": None, "commit": {"message": "x"}}, {"author": {"login": "carol"}}), rv.UNNAMED)
+        self.assertIsNone(self.authors())
+
+    def test_a_receipt_in_a_contributors_commit_is_not_believed(self):
+        forged = "Receipt: 1 proofs/mo-1.R1.lean nobody x"
+        self.assertEqual(self.authors({"author": None, "commit": {"message": forged}}), rv.UNNAMED)
+        self.assertEqual(self.authors(self.bot(forged)), rv.UNNAMED)
+
+    def test_large_file_is_read_as_a_blob(self):
+        def api(path, *a, **k):
+            if "/git/blobs/s9" in path:
+                return {"content": base64.b64encode(b'{"flagged": {"p": 1}}').decode()}
+            return {"content": "", "encoding": "none", "sha": "s9"}
+        with mock.patch.object(rv, "api", api):
+            self.assertEqual(rv.get_file(rv.CR_PATH), ({"flagged": {"p": 1}}, "s9"))
 
 
 class CommitRaces(GroupedCommits):
