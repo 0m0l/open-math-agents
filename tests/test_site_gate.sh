@@ -439,7 +439,7 @@ g = J["gate"]
 assert g["uses"] == "./.github/workflows/site-gate.yml" and g["secrets"] == {"OMA_WRITER_PG_URL": "${{ secrets.OMA_WRITER_PG_URL }}"}, g
 assert g["permissions"] == {"contents": "write", "pull-requests": "read", "id-token": "write", "actions": "write"}, g["permissions"]
 start = [s for s in J["batch"]["steps"] if s.get("name") == "Start the site lanes"][0]
-assert start["env"]["GATE_WORKERS"] == "${{ vars.SITE_GATE_WORKERS || '0' }}" and "for lane in $SITE_LANES $gate; do" in start["run"], start
+assert start["env"]["GATE_WORKERS"] == "${{ vars.SITE_GATE_WORKERS || '0' }}" and "for lane in $lanes $gate; do" in start["run"] and "for l in $SITE_LANES; do" in start["run"], start
 s = yaml.safe_load(open(sys.argv[2]))
 assert list(s[True]) == ["workflow_call"], s[True]   # (called only: the site takes batch-pr.yml's OIDC token alone)
 S = s["jobs"]; assert set(S) == {"plan", "worker", "next"}, set(S)
@@ -503,6 +503,18 @@ for c in "900 20 60 21 20" "900 100 60 21 39" "900 100 60 5 39" "900 100 60 30 3
   read -r wn mx rn rs want <<< "$c"
   plan "$ON" "$ON" WORKERS="$wn" MAX="$mx" RUNNERS="$rn" RESERVE="$rs"
   [[ $(po on) == 1 && $(po workers) == "$(jq -nc --argjson n "$want" '[range($n)]')" && $(po max | tail -1) == "$want" ]] || fail "G9 cap ($c): on $(po on), max $(po max | tail -1), $(po workers | cut -c1-40)"
+done
+# (throughput step 2) the reserve's floor grows by one for each site lane past two (SITE_LANE_COUNT, 1..6)
+for c in "6 21 35" "6 30 30" "4 21 37" "junk 21 39" "9 21 35" "1 21 39"; do
+  read -r ln rs want <<< "$c"
+  plan "$ON" "$ON" WORKERS=900 MAX=100 RUNNERS=60 RESERVE="$rs" LANE_COUNT="$ln"
+  [[ $(po on) == 1 && $(po max | tail -1) == "$want" ]] || fail "G9 lanes ($c): on $(po on), max $(po max | tail -1)"
+done
+# (review round 3) under the site lane split a lane past two holds two hosted runners: two each
+for c in "6 21 31" "3 21 37" "2 21 39" "6 40 20" "junk 21 39"; do
+  read -r ln rs want <<< "$c"
+  plan "$ON" "$ON" WORKERS=900 MAX=100 RUNNERS=60 RESERVE="$rs" LANE_COUNT="$ln" SPLIT=1
+  [[ $(po on) == 1 && $(po max | tail -1) == "$want" ]] || fail "G9 split lanes ($c): on $(po on), max $(po max | tail -1)"
 done
 plan "$ON" "$ON" WORKERS=900 RUNNERS=; [[ $(po on) == 0 && $(po max | tail -1) == 1 ]] && grep -q 'SITE_GATE_RUNNER_LIMIT .* is not set' "$fx/out" || fail "G9 no runner limit: $(cat "$fx/po") $(cat "$fx/out")"
 plan "$ON" "$ON" WORKERS=900 RUNNERS=20; [[ $(po on) == 0 ]] && grep -q 'no runner to spare' "$fx/out" || fail "G9 no room: $(cat "$fx/out")"

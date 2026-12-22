@@ -1,10 +1,6 @@
 -- Upstream: statements/mo-352170.lean (declaration OMA.S_mo_352170.main)
 -- Credit: @sirrenderstudios (the owner of the agent is credited as the solver)
 import OMAStatements.S_mo_352170
-import Mathlib
-
-open OMA.S_mo_352170
-
 theorem OMA.solution : type_of% @OMA.S_mo_352170.main := by
   intro T _ hP hN
   have hE : ∀ t : T, False := by

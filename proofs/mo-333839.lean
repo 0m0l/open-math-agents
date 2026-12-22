@@ -11,7 +11,7 @@ theorem OMA.S_cast {K : Type*} [Field K] (z : K) (hz : z ^ 2 = 2) (i : ℕ) :
   | succ i ih =>
     have hab : (3 + 2 * z) ^ (3 ^ i) * (3 - 2 * z) ^ (3 ^ i) = 1 := by
       rw [← mul_pow]
-      have h1 : (3 + 2 * z) * (3 - 2 * z) = 1 := by linear_combination (-4) * hz
+      have h1 : (3 + 2 * z) * (3 - 2 * z) = 1 := by grind
       rw [h1, one_pow]
     simp only [OMA.S_mo_333839.S]
     push_cast
@@ -63,7 +63,7 @@ theorem OMA.odd_case (m N : ℕ) (hN : N + 1 = 4 * 3 ^ (m + 1))
   rw [OMA.S_cast z hz m] at hsK
   have hab : (3 + 2 * z) ^ (3 ^ m) * (3 - 2 * z) ^ (3 ^ m) = 1 := by
     rw [← mul_pow]
-    have h1 : (3 + 2 * z) * (3 - 2 * z) = 1 := by linear_combination (-4) * hz
+    have h1 : (3 + 2 * z) * (3 - 2 * z) = 1 := by grind
     rw [h1, one_pow]
   generalize ha : (3 + 2 * z) ^ (3 ^ m) = a at hsK hab
   generalize (3 - 2 * z) ^ (3 ^ m) = b at hsK hab
@@ -74,7 +74,7 @@ theorem OMA.odd_case (m N : ℕ) (hN : N + 1 = 4 * 3 ^ (m + 1))
   have h4 : a ^ 4 ≠ 1 := by
     intro h
     apply h3K
-    linear_combination (-(a ^ 2 + 1)) * h + (a ^ 2 + 2) * h1
+    grind
   have h6n : a ^ 6 ≠ 1 := by
     intro h
     apply h2K
@@ -157,10 +157,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_333839.main := by
   have h3pos : 0 < 3 ^ (m + 1) := by positivity
   obtain ⟨N, hN⟩ : ∃ N : ℕ, N + 1 = 4 * 3 ^ (m + 1) := ⟨4 * 3 ^ (m + 1) - 1, by omega⟩
   have hNnat : 4 * 3 ^ (m + 1) - 1 = N := by omega
-  have hNZ : (4 * 3 ^ (m + 1) - 1 : ℤ) = (N : ℤ) := by
-    have := congrArg (Nat.cast : ℕ → ℤ) hN
-    push_cast at this
-    linarith
+  have hNZ : (4 * 3 ^ (m + 1) - 1 : ℤ) = (N : ℤ) := by grind
   rw [hNnat, hNZ, hSn]
   rw [hNZ] at h
   have hodd := OMA.odd_case m N hN
@@ -175,17 +172,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_333839.main := by
     have hc : (m + 1 + 1) / 2 = k := by omega
     rw [hc] at hsq h
     have hkpos : 1 ≤ k := by omega
-    have h3k : 3 ≤ 3 ^ k := by
-      calc 3 = 3 ^ 1 := by norm_num
-        _ ≤ 3 ^ k := Nat.pow_le_pow_right (by norm_num) hkpos
+    have h3k : 3 ≤ 3 ^ k := by grind
     have hNk : N + 1 = 4 * (3 ^ k) ^ 2 := by
       rw [hN, hk, ← two_mul, mul_comm 2 k, pow_mul]
     have hnotprime : ¬ N.Prime := by
       obtain ⟨u, hu⟩ : ∃ u, 2 * 3 ^ k = u + 2 := ⟨2 * 3 ^ k - 2, by omega⟩
       have h4 : N + 1 = (u + 2) ^ 2 := by rw [hNk, ← hu]; ring
-      have hprod : N = (u + 1) * (u + 3) := by
-        have e : (u + 2) ^ 2 = (u + 1) * (u + 3) + 1 := by ring
-        omega
+      have hprod : N = (u + 1) * (u + 3) := by grind
       rw [hprod]
       exact Nat.not_prime_mul (by omega) (by omega)
     have hnotdvd : ¬ ((N : ℤ) ∣ s ^ 3 - 3 * s) := by
@@ -198,31 +191,27 @@ theorem OMA.solution : type_of% @OMA.S_mo_333839.main := by
         rcases h with h | h
         · obtain ⟨e3, he3⟩ := Int.modEq_iff_dvd.mp h
           refine ⟨2 * e3 + s - s * e1 - e2, ?_⟩
-          linear_combination 2 * he3 - he2 - s * he1 - s * hNkZ
+          grind
         · obtain ⟨e3, he3⟩ := Int.modEq_iff_dvd.mp h
           refine ⟨-(2 * e3 + s - s * e1 - e2), ?_⟩
-          linear_combination (-2) * he3 + he2 + s * he1 + s * hNkZ
+          grind
       have hle := Int.le_of_dvd (by positivity) h2c
       have hmul : (3 : ℤ) ^ k * 3 ≤ 3 ^ k * 3 ^ k :=
         mul_le_mul_of_nonneg_left h3kZ (by positivity)
       nlinarith
-    exact ⟨fun hp => absurd hp hnotprime, fun hd => absurd hd hnotdvd⟩
+    grind
   · -- odd case: both sides hold
     have hc : (m + 1 + 1) / 2 = k + 1 := by omega
     rw [hc] at hsq h
     have hm : m = 2 * k := by omega
-    have hNkZ : (N : ℤ) + 1 = 4 * 3 ^ (2 * k + 1) := by
-      have := congrArg (Nat.cast : ℕ → ℤ) hN
-      push_cast at this
-      rw [hm] at this
-      exact this
+    have hNkZ : (N : ℤ) + 1 = 4 * 3 ^ (2 * k + 1) := by grind
     have hs3 : (N : ℤ) ∣ s ^ 2 - 3 := by
       obtain ⟨e1, he1⟩ := hsq
       refine ⟨3 - e1, ?_⟩
       have e : ((2 : ℤ) * 3 ^ (k + 1)) ^ 2 = 3 * (4 * 3 ^ (2 * k + 1)) := by ring
-      linear_combination (-1) * he1 + e - 3 * hNkZ
+      grind
     have hdv : (N : ℤ) ∣ s ^ 3 - 3 * s := by
       have e : s ^ 3 - 3 * s = s * (s ^ 2 - 3) := by ring
       rw [e]
       exact Dvd.dvd.mul_left hs3 s
-    exact ⟨fun _ => hdv, fun _ => hodd hs3⟩
+    grind

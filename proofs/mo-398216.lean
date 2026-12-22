@@ -1,668 +1,426 @@
 import OMAStatements.S_mo_398216
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.WLOG
-import Mathlib.Topology.Instances.Matrix
+import Mathlib
 
-open MeasureTheory Set Matrix
-open scoped ENNReal Topology
+open OMA.S_mo_398216 MeasureTheory Set Filter
+open scoped ENNReal Topology Matrix BigOperators
+noncomputable section
+namespace OMA.Marginal398216
+private theorem gamma_eq {z : ℝ} (hz : 0 < z) : eulerGamma z = Real.Gamma z := by
+  rw [eulerGamma, ← Real.volume_eq_stieltjes_id, Real.Gamma_eq_integral hz]
+  have h (x : ℝ) : gammaIntegrand z x = ENNReal.ofReal (Real.exp (-x) * x ^ (z - 1)) := by
+    unfold gammaIntegrand
+    rw [mul_comm]
+  simp only [h]
+  symm
+  apply integral_eq_lintegral_of_nonneg_ae
+  · filter_upwards [ae_restrict_mem (μ := (volume : Measure ℝ)) measurableSet_Ioi] with x hx
+    exact mul_nonneg (Real.exp_pos _).le (Real.rpow_nonneg (le_of_lt hx) _)
+  · exact ((Real.GammaIntegral_convergent hz).aestronglyMeasurable)
 
-namespace OMA.S_mo_398216
+private theorem factor_pos {q : ℕ} {n : ℝ}
+    {W : Matrix (Unit ⊕ Fin q) (Unit ⊕ Fin q) ℝ}
+    (hn : (q : ℝ) < n) (hW : W.PosDef) : 0 < densityFactor n W := by
+  unfold densityFactor multiGamma
+  apply div_pos (Real.rpow_pos_of_pos hW.det_pos _)
+  refine mul_pos (Real.rpow_pos_of_pos (by norm_num) _) (mul_pos (Real.rpow_pos_of_pos Real.pi_pos _) ?_)
+  apply Finset.prod_pos
+  intro i _
+  have hi : (i.val : ℝ) ≤ q := by exact_mod_cast (Nat.le_of_lt_succ i.isLt)
+  have hz : 0 < n / 2 - (i.val : ℝ) / 2 := by linarith
+  rw [gamma_eq hz]
+  exact Real.Gamma_pos_of_pos hz
 
-private abbrev Entries (q : ℕ) := BlockEntries q → ℝ
+open Classical in
+private theorem empty_case (n a : ℝ) (b : Fin 0 → ℝ)
+    (W : Matrix (Unit ⊕ Fin 0) (Unit ⊕ Fin 0) ℝ) (ha : 0 < a) :
+    (∫⁻ c : BlockEntries 0 → ℝ,
+      if (scaleMatrix a b c).PosDef then ENNReal.ofReal (density n W (scaleMatrix a b c))
+      else 0 ∂blockLebesgue 0) = ENNReal.ofReal (density n W (scaleMatrix a b 0)) := by
+  classical
+  let : IsEmpty (BlockEntries 0) := ⟨fun i => Fin.elim0 i.1.1⟩
+  let : Unique (BlockEntries 0 → ℝ) := ⟨⟨0⟩, fun x => funext fun i => isEmptyElim i⟩
+  have hm : blockLebesgue 0 univ = 1 := Measure.pi_empty_univ _
+  have hD : scaleMatrix a b 0 = Matrix.diagonal (fun _ => a) := by
+    ext (i | i) (j | j)
+    · cases i; cases j; simp [scaleMatrix]
+    · exact Fin.elim0 j
+    · exact Fin.elim0 i
+    · exact Fin.elim0 i
+  rw [lintegral_unique, hm, mul_one]
+  change (if (scaleMatrix a b 0).PosDef then _ else _) = _
+  have hp : (scaleMatrix a b 0).PosDef := by rw [hD]; exact Matrix.posDef_diagonal_iff.mpr (fun _ => ha)
+  rw [if_pos hp]
+  rfl
 
-private abbrev Mat (q : ℕ) := Matrix (Unit ⊕ Fin q) (Unit ⊕ Fin q) ℝ
+private theorem near_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+    (d : ι → ℝ) (m : ℝ) (hm : 0 < m) (hd : ∀ i, m ≤ d i) :
+    ∀ᶠ A : Matrix ι ι ℝ in 𝓝 (Matrix.diagonal d),
+      A.IsHermitian → A.PosDef := by
+  let N : ℝ := Fintype.card ι
+  have hN : 0 < N := by dsimp [N]; exact_mod_cast Fintype.card_pos
+  let e := m / (2 * N ^ 2)
+  have he : 0 < e := by dsimp [e]; positivity
+  have hme : e * N ^ 2 = m / 2 := by dsimp [e]; field_simp
+  have H : ∀ᶠ A : Matrix ι ι ℝ in 𝓝 (Matrix.diagonal d),
+      ∀ i j, |A i j - Matrix.diagonal d i j| < e := by
+    refine eventually_all.mpr fun i => eventually_all.mpr fun j => ?_
+    have hc : Continuous fun A : Matrix ι ι ℝ => A i j := continuous_apply_apply i j
+    have hh := hc.continuousAt.eventually (Metric.ball_mem_nhds (Matrix.diagonal d i j) he)
+    simpa [Metric.mem_ball, Real.dist_eq] using hh
+  filter_upwards [H] with A hdist
+  intro hHerm
+  refine Matrix.PosDef.of_dotProduct_mulVec_pos hHerm (fun {x} hx => ?_)
+  let S := ∑ i, (x i)^2
+  have hs : 0 < S := by
+    obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
+      by_contra! h
+      exact hx (funext h)
+    unfold S
+    exact lt_of_lt_of_le (sq_pos_of_ne_zero hi)
+      (Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ i))
+  have hxi (i : ι) : x i ^ 2 ≤ S :=
+    Finset.single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ i)
+  have hab (i j : ι) : |x i * x j| ≤ S := by
+    rw [abs_le]
+    constructor <;> nlinarith [hxi i, hxi j, sq_nonneg (x i + x j), sq_nonneg (x i - x j)]
+  have herr (i j : ι) :
+      -(e * S) ≤ x i * ((A i j - Matrix.diagonal d i j) * x j) := by
+    have h := mul_le_mul (hdist i j).le (hab i j) (abs_nonneg _) he.le
+    rw [← abs_mul] at h
+    have eq : (A i j - Matrix.diagonal d i j) * (x i * x j) =
+        x i * ((A i j - Matrix.diagonal d i j) * x j) := by ring
+    exact (abs_le.mp (eq ▸ h)).1
+  have hsum : ∑ i, ∑ j, -(e * S) ≤
+      ∑ i, ∑ j, x i * ((A i j - Matrix.diagonal d i j) * x j) :=
+    Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => herr i j
+  have hconst : (∑ _ : ι, ∑ _ : ι, -(e * S)) = -(m / 2 * S) := by
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    calc
+      N * (N * -(e * S)) = -(e * N ^ 2 * S) := by ring
+      _ = _ := by rw [hme]
+  rw [hconst] at hsum
+  have hdiag : m * S ≤ ∑ i, ∑ j, x i * (Matrix.diagonal d i j * x j) := by
+    simp only [Matrix.diagonal_apply, mul_ite, ite_mul, zero_mul, mul_zero,
+      Finset.sum_ite_eq, Finset.mem_univ, if_true]
+    unfold S
+    rw [Finset.mul_sum]
+    exact Finset.sum_le_sum fun i _ => by
+      calc m * x i ^ 2 ≤ d i * x i ^ 2 := mul_le_mul_of_nonneg_right (hd i) (sq_nonneg _)
+           _ = _ := by ring
+  simp only [star_trivial, dotProduct, Matrix.mulVec, Finset.mul_sum]
+  have hsplit : (∑ i, ∑ j, x i * ((A i j - Matrix.diagonal d i j) * x j)) +
+      (∑ i, ∑ j, x i * (Matrix.diagonal d i j * x j)) =
+      ∑ i, ∑ j, x i * (A i j * x j) := by
+    simp only [← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i _
+    apply Finset.sum_congr rfl
+    intro j _
+    ring
+  rw [← hsplit]
+  linarith [mul_pos hm hs]
 
-private def identityEntries (q : ℕ) : Entries q :=
-  fun i => (1 : Matrix (Fin q) (Fin q) ℝ) i.1.1 i.1.2
+private def dia (q : ℕ) (s : ℝ) : Matrix (Unit ⊕ Fin q) (Unit ⊕ Fin q) ℝ :=
+  Matrix.diagonal (Sum.elim (fun _ => 1) (fun _ => s))
 
-private lemma symmetricBlock_identity (q : ℕ) :
-    symmetricBlock (identityEntries q) = 1 := by
-  ext i j
-  by_cases h : i ≤ j
-  · simp [symmetricBlock, h, identityEntries]
-  · have hne : i ≠ j := fun he => h (he.le)
-    simp [symmetricBlock, h, identityEntries, Matrix.one_apply_ne hne,
-      Matrix.one_apply_ne hne.symm]
+private def center {q : ℕ} (i : BlockEntries q) : ℝ :=
+  if i.1.1 = i.1.2 then 1 else 0
 
-private lemma symmetricBlock_hermitian {q : ℕ} (c : Entries q) :
-    (symmetricBlock c).IsHermitian := by
-  ext i j
-  simp only [conjTranspose_apply, star_trivial]
-  rcases lt_trichotomy i j with hij | rfl | hji
-  · simp [symmetricBlock, hij.le, not_le.mpr hij]
-  · rfl
-  · simp [symmetricBlock, hji.le, not_le.mpr hji]
+private theorem scale_center {q : ℕ} (a : ℝ) :
+    scaleMatrix a (0 : Fin q → ℝ) center =
+      Matrix.diagonal (Sum.elim (fun _ : Unit => a) (fun _ : Fin q => 1)) := by
+  ext (i | i) (j | j)
+  · cases i; cases j; simp [scaleMatrix]
+  · simp [scaleMatrix]
+  · simp [scaleMatrix]
+  · by_cases h : i = j
+    · subst j; simp [scaleMatrix, symmetricBlock, center]
+    · simp [scaleMatrix, symmetricBlock, center, h, Ne.symm h]
 
-private lemma continuous_symmetricBlock (q : ℕ) :
-    Continuous (symmetricBlock (q := q)) := by
-  apply continuous_matrix
-  intro i j
-  by_cases h : i ≤ j
-  · simpa [symmetricBlock, h] using
-      (continuous_apply (⟨(i, j), h⟩ : BlockEntries q) :
-        Continuous fun c : Entries q => c ⟨(i, j), h⟩)
-  · simpa [symmetricBlock, h] using
-      (continuous_apply (⟨(j, i), le_of_not_ge h⟩ : BlockEntries q) :
-        Continuous fun c : Entries q => c ⟨(j, i), le_of_not_ge h⟩)
+private theorem scale_herm {q : ℕ} (a : ℝ) (b : Fin q → ℝ) (c : BlockEntries q → ℝ) :
+    (scaleMatrix a b c).IsHermitian := by
+  rw [Matrix.isHermitian_iff_isSymm]
+  ext (i | i) (j | j)
+  · simp [scaleMatrix]
+  · simp [scaleMatrix]
+  · simp [scaleMatrix]
+  · by_cases h : i = j
+    · subst j; rfl
+    · by_cases h' : i ≤ j
+      · have hj : ¬ j ≤ i := fun hj => h (le_antisymm h' hj)
+        simp [scaleMatrix, symmetricBlock, h', hj]
+      · simp [scaleMatrix, symmetricBlock, h', le_of_not_ge h']
 
-/-- Compactness gives a single neighborhood that works for all unit vectors. -/
-private lemma eventually_posDef {q : ℕ} :
-    ∀ᶠ c in 𝓝 (identityEntries q), (symmetricBlock c).PosDef := by
-  let sphere := Metric.sphere (0 : Fin q → ℝ) 1
-  let positive : Set (Entries q × (Fin q → ℝ)) :=
-    { z | 0 < z.2 ⬝ᵥ (symmetricBlock z.1 *ᵥ z.2) }
-  have hopen : IsOpen positive := by
-    have hcont : Continuous fun z : Entries q × (Fin q → ℝ) =>
-        z.2 ⬝ᵥ (symmetricBlock z.1 *ᵥ z.2) :=
-      continuous_snd.dotProduct
-        (((continuous_symmetricBlock q).comp continuous_fst).matrix_mulVec continuous_snd)
-    exact isOpen_lt continuous_const hcont
-  have hcenter : {identityEntries q} ×ˢ sphere ⊆ positive := by
-    rintro ⟨c, x⟩ ⟨hc, hx⟩
-    change c = identityEntries q at hc
-    subst c
-    have hx₀ : x ≠ 0 := by
-      intro he
-      subst x
-      simp [sphere] at hx
-    change 0 < x ⬝ᵥ (symmetricBlock (identityEntries q) *ᵥ x)
-    rw [symmetricBlock_identity]
-    simpa only [star_trivial] using
-      (Matrix.PosDef.one : (1 : Matrix (Fin q) (Fin q) ℝ).PosDef).dotProduct_mulVec_pos hx₀
-  obtain ⟨U, T, hU, _, hc, hT, hprod⟩ :=
-    generalized_tube_lemma isCompact_singleton (isCompact_sphere _ _) hopen hcenter
-  filter_upwards [hU.mem_nhds (hc rfl)] with c hc'
-  apply Matrix.PosDef.of_dotProduct_mulVec_pos (symmetricBlock_hermitian c)
-  intro x hx
-  let r : ℝ := ‖x‖⁻¹
-  have hr : 0 < r := inv_pos.mpr (norm_pos_iff.mpr hx)
-  have hxs : r • x ∈ sphere := by
-    change dist (r • x) 0 = 1
-    rw [dist_zero_right, norm_smul_of_nonneg hr.le, inv_mul_cancel₀ (norm_ne_zero_iff.mpr hx)]
-  have hpos : 0 < (r • x) ⬝ᵥ (symmetricBlock c *ᵥ (r • x)) :=
-    hprod (a := (c, r • x)) ⟨hc', hT hxs⟩
-  rw [mulVec_smul, smul_dotProduct, dotProduct_smul] at hpos
-  simp only [star_trivial]
-  exact pos_of_mul_pos_right (pos_of_mul_pos_right hpos hr.le) hr.le
+private theorem det_dia (q : ℕ) (s : ℝ) : (dia q s).det = s ^ q := by
+  simp [dia, Matrix.det_diagonal, Fintype.prod_sum_type]
 
-private noncomputable def shiftEntries {q : ℕ} (a : ℝ) (b : Fin q → ℝ) : Entries q :=
-  fun i => b i.1.1 * b i.1.2 / a
+private theorem inv_dia (q : ℕ) (s : ℝ) (hs : s ≠ 0) : (dia q s)⁻¹ = dia q s⁻¹ := by
+  apply Matrix.inv_eq_left_inv
+  unfold dia
+  rw [Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
+  congr 1
+  funext i
+  cases i <;> simp [hs]
 
-private noncomputable def lower {q : ℕ} (a : ℝ) (b : Fin q → ℝ) : Mat q :=
-  fromBlocks 1 0 (Matrix.of fun i _ => b i / a) 1
+private theorem scale_eq {q : ℕ} (a : ℝ) (b : Fin q → ℝ) (s : ℝ) (hs : s ≠ 0)
+    (c : BlockEntries q → ℝ) :
+    scaleMatrix a b c =
+      dia q s⁻¹ * scaleMatrix a (fun i => s * b i) (fun i => s ^ 2 * c i) * dia q s⁻¹ := by
+  ext (i | i) (j | j) <;>
+    simp [dia, Matrix.diagonal_mul, Matrix.mul_diagonal, scaleMatrix, symmetricBlock]
+  · field_simp
+  · field_simp
+  · split <;> field_simp
 
-private def blocks {q : ℕ} (a : ℝ) (S : Matrix (Fin q) (Fin q) ℝ) : Mat q :=
-  fromBlocks (a • (1 : Matrix Unit Unit ℝ)) 0 0 S
+private theorem scale_rescale {q : ℕ} (a : ℝ) (b : Fin q → ℝ) (s : ℝ) (hs : 0 < s)
+    (c : BlockEntries q → ℝ) :
+    let M := scaleMatrix a (fun i => s * b i) (fun i => s ^ 2 * c i)
+    let V := scaleMatrix a b c
+    (M.PosDef → V.PosDef) ∧ V.det = M.det * (s⁻¹ ^ 2) ^ q ∧
+      V⁻¹ = dia q s * M⁻¹ * dia q s := by
+  dsimp only
+  rw [scale_eq a b s hs.ne' c]
+  refine ⟨?_, ?_, ?_⟩
+  · intro hM
+    have hD : (dia q s⁻¹).PosDef := Matrix.posDef_diagonal_iff.mpr
+      (fun i => by cases i <;> simp [inv_pos.mpr hs])
+    have hstar : (dia q s⁻¹)ᴴ = dia q s⁻¹ := by simp [dia]
+    simpa only [hstar] using
+      hM.conjTranspose_mul_mul_same (Matrix.mulVec_injective_of_det_ne_zero hD.det_pos.ne')
+  · rw [Matrix.det_mul, Matrix.det_mul, det_dia, mul_comm (s⁻¹ ^ q), mul_assoc,
+        ← mul_pow, ← pow_two]
+  · simp only [Matrix.mul_inv_rev, inv_dia q s⁻¹ (inv_ne_zero hs.ne'), inv_inv, Matrix.mul_assoc]
 
-private lemma det_lower {q : ℕ} (a : ℝ) (b : Fin q → ℝ) :
-    (lower a b).det = 1 := by
-  rw [lower, det_fromBlocks_zero₁₂, det_one, det_one, one_mul]
-
-private lemma lower_isUnit {q : ℕ} (a : ℝ) (b : Fin q → ℝ) :
-    IsUnit (lower a b) := by
-  apply (isUnit_iff_isUnit_det _).mpr
-  simp only [det_lower, isUnit_one]
-
-/-- Translation by the outer product of the fixed row gives the Schur complement. -/
-private lemma scale_factorization {q : ℕ} {a : ℝ} (ha : a ≠ 0) (b : Fin q → ℝ)
-    (c : Entries q) (t : ℝ) :
-    scaleMatrix a b (shiftEntries a b + t • c) =
-      lower a b * blocks a (t • symmetricBlock c) * (lower a b)ᵀ := by
-  unfold scaleMatrix lower blocks
-  rw [fromBlocks_transpose, fromBlocks_multiply]
-  simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, Matrix.one_mul,
-    transpose_zero, transpose_one]
-  rw [fromBlocks_multiply]
-  simp only [Matrix.mul_zero, add_zero, Matrix.mul_one, fromBlocks_inj]
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · ext i j
-    simp [Subsingleton.elim i j]
-  · ext i j
-    simp [Matrix.mul_apply, Matrix.transpose_apply, ha, mul_comm a]
-  · ext i j
-    simp [Matrix.mul_apply, ha]
-  · ext i j
-    simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Matrix.mul_apply,
-      Matrix.transpose_apply, Fintype.sum_unique, Matrix.one_apply, if_true, mul_one]
-    by_cases h : i ≤ j
-    · simp [symmetricBlock, h, shiftEntries, ha]
-      ring
-    · simp [symmetricBlock, h, shiftEntries, ha]
-      ring
-
-private lemma blocks_posDef {q : ℕ} {a : ℝ} (ha : 0 < a)
-    {S : Matrix (Fin q) (Fin q) ℝ} (hS : S.PosDef) :
-    (blocks a S).PosDef := by
-  have hA : (a • (1 : Matrix Unit Unit ℝ)).PosDef := Matrix.PosDef.one.smul ha
-  apply Matrix.PosDef.of_dotProduct_mulVec_pos
-  · rw [blocks, isHermitian_fromBlocks_iff]
-    exact ⟨hA.isHermitian, by simp, by simp, hS.isHermitian⟩
-  · intro x hx
-    let A := a • (1 : Matrix Unit Unit ℝ)
-    let u := x ∘ Sum.inl
-    let v := x ∘ Sum.inr
-    have hsplit : x = Sum.elim u v := (Sum.elim_comp_inl_inr x).symm
-    have hquad : star x ⬝ᵥ (blocks a S *ᵥ x) =
-        (star u ⬝ᵥ (A *ᵥ u)) + (star v ⬝ᵥ (S *ᵥ v)) := by
-      simp only [blocks, fromBlocks_mulVec, zero_mulVec, add_zero, zero_add, ← show A =
-        a • (1 : Matrix Unit Unit ℝ) from rfl, ← show u = x ∘ Sum.inl from rfl,
-        ← show v = x ∘ Sum.inr from rfl]
-      rw [show star x = Sum.elim (star u) (star v) by rw [hsplit, Function.star_sumElim]]
-      exact sumElim_dotProduct_sumElim _ _ _ _
-    rw [hquad]
-    by_cases hu : u = 0
-    · have hv : v ≠ 0 := by
-        intro hv
-        apply hx
-        rw [hsplit, hu, hv]
-        funext i
-        cases i <;> rfl
-      simpa [hu] using hS.dotProduct_mulVec_pos hv
-    · exact add_pos_of_pos_of_nonneg (hA.dotProduct_mulVec_pos hu)
-        (hS.posSemidef.dotProduct_mulVec_nonneg v)
-
-private lemma det_scale_factorization {q : ℕ} {a : ℝ} (ha : a ≠ 0) (b : Fin q → ℝ)
-    (y : Entries q) (t : ℝ) :
-    (scaleMatrix a b (shiftEntries a b + t • y)).det =
-      a * t ^ q * (symmetricBlock y).det := by
-  rw [scale_factorization ha, det_mul, det_mul, det_transpose]
-  rw [det_lower, one_mul, mul_one, blocks, det_fromBlocks_zero₂₁]
-  simp [mul_assoc]
-
-private def tailBlock {q : ℕ} (S : Matrix (Fin q) (Fin q) ℝ) : Mat q :=
-  fromBlocks 0 0 0 S
-
-private lemma blocks_inv {q : ℕ} {a t : ℝ} (ha : a ≠ 0) (ht : t ≠ 0)
-    {S : Matrix (Fin q) (Fin q) ℝ} (hS : S.PosDef) :
-    (blocks a (t • S))⁻¹ = blocks a⁻¹ 0 + t⁻¹ • tailBlock S⁻¹ := by
-  apply inv_eq_right_inv
-  unfold blocks tailBlock
-  rw [fromBlocks_smul, fromBlocks_add]
-  simp only [smul_zero, add_zero, zero_add]
-  rw [fromBlocks_multiply]
-  simp only [Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add]
-  rw [← fromBlocks_one, fromBlocks_inj]
-  simp [smul_smul, inv_mul_cancel₀ ha, inv_mul_cancel₀ ht,
-    Matrix.mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hS.isUnit)]
-
-private noncomputable def traceConstant {q : ℕ} (a : ℝ) (b : Fin q → ℝ) (W : Mat q) :
-    ℝ :=
-  Matrix.trace ((lower a b)ᵀ⁻¹ * blocks a⁻¹ 0 * (lower a b)⁻¹ * W)
-
-private noncomputable def traceTail {q : ℕ} (a : ℝ) (b : Fin q → ℝ) (W : Mat q)
-    (y : Entries q) : ℝ :=
-  Matrix.trace ((lower a b)ᵀ⁻¹ * tailBlock (symmetricBlock y)⁻¹ * (lower a b)⁻¹ * W)
-
-private lemma trace_scale_factorization {q : ℕ} {a t : ℝ} (ha : a ≠ 0) (ht : t ≠ 0)
-    (b : Fin q → ℝ) (W : Mat q) {y : Entries q} (hy : (symmetricBlock y).PosDef) :
-    Matrix.trace ((scaleMatrix a b (shiftEntries a b + t • y))⁻¹ * W) =
-      traceConstant a b W + t⁻¹ * traceTail a b W y := by
-  rw [scale_factorization ha, Matrix.mul_inv_rev, Matrix.mul_inv_rev, blocks_inv ha ht hy]
-  simp [Matrix.mul_add, Matrix.add_mul, trace_add, trace_smul, traceConstant, traceTail, mul_assoc]
-
-private lemma continuousAt_traceTail {q : ℕ} (a : ℝ) (b : Fin q → ℝ) (W : Mat q) :
-    ContinuousAt (traceTail a b W) (identityEntries q) := by
-  have hi : ContinuousAt Inv.inv (symmetricBlock (identityEntries q)) := by
-    apply continuousAt_matrix_inv
-    rw [symmetricBlock_identity, Matrix.det_one]
-    rw [show (Ring.inverse : ℝ → ℝ) = Inv.inv from funext fun x => Ring.inverse_eq_inv x]
-    exact continuousAt_inv₀ one_ne_zero
-  have ht : Continuous fun S : Matrix (Fin q) (Fin q) ℝ => tailBlock S := by
+private theorem local_bounds {q : ℕ} (a : ℝ) (ha : 0 < a) (b : Fin q → ℝ)
+    (W : Matrix (Unit ⊕ Fin q) (Unit ⊕ Fin q) ℝ) :
+    ∃ ε > (0 : ℝ), ∃ K > (0 : ℝ), ∀ (s : ℝ) (u : BlockEntries q → ℝ),
+      |s| < ε → (∀ i, |u i - center i| < ε) →
+      let M := scaleMatrix a (fun i => s * b i) u
+      M.PosDef ∧ M.det ≤ K ∧ (dia q s * M⁻¹ * dia q s * W).trace ≤ K := by
+  let M := fun p : ℝ × (BlockEntries q → ℝ) => scaleMatrix a (fun i => p.1 * b i) p.2
+  let p₀ : ℝ × (BlockEntries q → ℝ) := (0, center)
+  let d : Unit ⊕ Fin q → ℝ := Sum.elim (fun _ => a) (fun _ => 1)
+  have hc : Continuous M := by
     apply continuous_matrix
     intro i j
     rcases i with i | i <;> rcases j with j | j
-    · exact continuous_const
-    · exact continuous_const
-    · exact continuous_const
-    · change Continuous (fun S : Matrix (Fin q) (Fin q) ℝ => S i j)
-      exact (continuous_apply (A := fun _ : Fin q => ℝ) j).comp
-        (continuous_apply i)
-  have h : ContinuousAt (fun y => tailBlock (symmetricBlock y)⁻¹) (identityEntries q) :=
-    ht.continuousAt.comp (hi.comp (continuous_symmetricBlock q).continuousAt)
-  have htrace : Continuous (fun M : Mat q => M.trace) :=
-    continuous_finsetSum _ fun i _ => (continuous_apply i).comp (continuous_apply i)
-  exact htrace.continuousAt.comp
-    (((continuousAt_const.mul h).mul continuousAt_const).mul continuousAt_const)
+    · simpa [M, scaleMatrix] using (continuous_const : Continuous fun _ : ℝ × (BlockEntries q → ℝ) => a)
+    · simpa [M, scaleMatrix] using continuous_fst.mul_const (b j)
+    · simpa [M, scaleMatrix] using continuous_fst.mul_const (b i)
+    · by_cases h : i ≤ j
+      · simp only [M, scaleMatrix, Matrix.fromBlocks_apply₂₂, symmetricBlock, Matrix.of_apply, dif_pos h]
+        fun_prop
+      · simp only [M, scaleMatrix, Matrix.fromBlocks_apply₂₂, symmetricBlock, Matrix.of_apply, dif_neg h]
+        fun_prop
+  have hc₀ : M p₀ = Matrix.diagonal d := by
+    simp only [M, p₀, zero_mul]
+    exact scale_center a
+  have hp₀ : (M p₀).PosDef := by
+    rw [hc₀]
+    exact Matrix.posDef_diagonal_iff.mpr (fun i => by cases i <;> simp [d, ha])
+  have hp : ∀ᶠ p in 𝓝 p₀, (M p).PosDef := by
+    have H := near_diagonal d (min a 1) (lt_min ha zero_lt_one)
+      (fun i => by cases i; exact min_le_left _ _; exact min_le_right _ _)
+    rw [← hc₀] at H
+    exact (hc.continuousAt.eventually H).mono fun p h => h (scale_herm _ _ _)
+  have hdet : Continuous fun p => (M p).det := hc.matrix_det
+  have hinv : ContinuousAt (fun p => (M p)⁻¹) p₀ := by
+    simp only [Matrix.inv_def, Ring.inverse_eq_inv]
+    exact (hdet.continuousAt.inv₀ hp₀.det_pos.ne').smul hc.matrix_adjugate.continuousAt
+  have hD : Continuous fun p : ℝ × (BlockEntries q → ℝ) => dia q p.1 := by
+    apply continuous_matrix
+    intro i j
+    by_cases h : i = j
+    · subst j
+      cases i with
+      | inl i => simpa [dia] using (continuous_const : Continuous fun _ : ℝ × (BlockEntries q → ℝ) => (1 : ℝ))
+      | inr i => simpa [dia] using (continuous_fst : Continuous fun p : ℝ × (BlockEntries q → ℝ) => p.1)
+    · simpa [dia, Matrix.diagonal_apply_ne _ h] using
+        (continuous_const : Continuous fun _ : ℝ × (BlockEntries q → ℝ) => (0 : ℝ))
+  let tr := fun p => (dia q p.1 * (M p)⁻¹ * dia q p.1 * W).trace
+  have htr : ContinuousAt tr p₀ := by
+    have hmat := ((hD.continuousAt.mul hinv).mul hD.continuousAt).mul
+      (continuousAt_const (x := p₀) (y := W))
+    have htrace : Continuous (fun A : Matrix (Unit ⊕ Fin q) (Unit ⊕ Fin q) ℝ => A.trace) := by
+      unfold Matrix.trace
+      fun_prop
+    exact htrace.continuousAt.comp hmat
+  let K := max ((M p₀).det) (max (tr p₀) 0) + 1
+  have hK : 0 < K := by
+    dsimp [K]
+    linarith [le_max_right (tr p₀) (0 : ℝ), le_max_right ((M p₀).det) (max (tr p₀) 0)]
+  have he₁ : ∀ᶠ p in 𝓝 p₀, (M p).det < K :=
+    hdet.continuousAt.eventually (gt_mem_nhds (by dsimp [K]; linarith [le_max_left ((M p₀).det) (max (tr p₀) 0)]))
+  have he₂ : ∀ᶠ p in 𝓝 p₀, tr p < K :=
+    htr.eventually (gt_mem_nhds (by
+      have hh := (le_max_left (tr p₀) (0 : ℝ)).trans (le_max_right ((M p₀).det) _)
+      dsimp [K]
+      linarith))
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.mp (hp.and (he₁.and he₂))
+  refine ⟨ε, hε, K, hK, fun s u hs hu => ?_⟩
+  have hmem : (s, u) ∈ Metric.ball p₀ ε := by
+    change max (dist s 0) (dist u center) < ε
+    exact max_lt (by simpa [Real.dist_eq] using hs)
+      ((dist_pi_lt_iff hε).2 (fun i => by simpa [Real.dist_eq] using hu i))
+  obtain ⟨hpos, hb₁, hb₂⟩ := hball (s, u) hmem
+  exact ⟨hpos, hb₁.le, hb₂.le⟩
 
-private lemma det_positive {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : Matrix ι ι ℝ} (hA : A.PosDef) : 0 < A.det := by
-  let segment (t : ℝ) := t • A + (1 - t) • (1 : Matrix ι ι ℝ)
-  let f (t : ℝ) := (segment t).det
-  have hc : Continuous f :=
-    ((continuous_id.smul continuous_const).add
-      ((continuous_const.sub continuous_id).smul continuous_const)).matrix_det
-  have h0 : f 0 = 1 := by simp [f, segment]
-  have h1 : f 1 = A.det := by simp [f, segment]
-  by_contra! hn
-  have hzero : (0 : ℝ) ∈ Icc (f 1) (f 0) := by simp [h0, h1, hn]
-  obtain ⟨t, ht, hz⟩ :=
-    (intermediate_value_Icc' zero_le_one hc.continuousOn) hzero
-  have hseg : (segment t).PosDef := by
-    by_cases he : t = 0
-    · simpa [segment, he] using (Matrix.PosDef.one : (1 : Matrix ι ι ℝ).PosDef)
-    · exact (hA.smul (lt_of_le_of_ne ht.1 (Ne.symm he))).add_posSemidef
-        (Matrix.PosSemidef.one.smul (sub_nonneg.mpr ht.2))
-  exact ((isUnit_iff_isUnit_det _).mp hseg.isUnit).ne_zero hz
-
-private noncomputable abbrev realLebesgue : Measure ℝ :=
-  StieltjesFunction.id.measure
-
-private lemma realLebesgue_Ioc (a b : ℝ) :
-    realLebesgue (Ioc a b) = ENNReal.ofReal (b - a) := by
-  simp [realLebesgue, StieltjesFunction.measure_Ioc]
-
-private lemma realLebesgue_Ico (a b : ℝ) :
-    realLebesgue (Ico a b) = ENNReal.ofReal (b - a) := by
-  simp [realLebesgue, StieltjesFunction.measure_Ico]
-
-private lemma lintegral_lt_top_of_geometric_cover {μ : Measure ℝ}
-    (f : ℝ → ℝ≥0∞) {s : Set ℝ} (pieces : ℕ → Set ℝ) (hcover : s ⊆ ⋃ k, pieces k)
-    {C r : ℝ≥0∞} (hC : C ≠ ∞) (hr : r < 1)
-    (hpieces : ∀ k, (∫⁻ x in pieces k, f x ∂μ) ≤ C * r ^ k) :
-    (∫⁻ x in s, f x ∂μ) < ∞ := by
-  calc
-    _ ≤ ∫⁻ x in ⋃ k, pieces k, f x ∂μ :=
-      lintegral_mono' (Measure.restrict_mono_set μ hcover) le_rfl
-    _ ≤ ∑' k, ∫⁻ x in pieces k, f x ∂μ := lintegral_iUnion_le pieces f
-    _ ≤ ∑' k : ℕ, C * r ^ k := ENNReal.tsum_le_tsum hpieces
-    _ < ∞ := by
-      rw [ENNReal.tsum_mul_left, ENNReal.tsum_geometric]
-      exact ENNReal.mul_lt_top hC.lt_top
-        (ENNReal.inv_ne_top.mpr (tsub_pos_iff_lt.mpr hr).ne').lt_top
-
-/-- On each dyadic interval near zero, use the upper endpoint for x^z and the lower
-endpoint for the denominator in x^z / x. -/
-private lemma gamma_near_zero_lt_top {z : ℝ} (hz : 0 < z) :
-    (∫⁻ x in Ioc (0 : ℝ) 1, gammaIntegrand z x ∂realLebesgue) < ∞ := by
-  let r : ℝ := 1 / 2
-  have hr₀ : 0 < r := by norm_num [r]
-  have hr₁ : r < 1 := by norm_num [r]
-  let pieces (k : ℕ) := Ioc (r ^ (k + 1)) (r ^ k)
-  have hcover : Ioc (0 : ℝ) 1 ⊆ ⋃ k, pieces k := by
-    intro x hx
-    obtain ⟨k, hk⟩ := exists_nat_pow_near_of_lt_one hx.1 hx.2 hr₀ hr₁
-    exact mem_iUnion.mpr ⟨k, hk⟩
-  have hrate : ENNReal.ofReal (r ^ z) < 1 := by
-    rw [← ENNReal.ofReal_one]
-    exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).mpr (Real.rpow_lt_one hr₀.le hr₁ hz)
-  apply lintegral_lt_top_of_geometric_cover _ pieces hcover ENNReal.ofReal_ne_top hrate
-  intro k
-  let t : ℝ := r ^ k
-  have ht : 0 < t := pow_pos hr₀ _
-  have hstep : r ^ (k + 1) = t / 2 := by simp [t, r, pow_succ, div_eq_mul_inv]
-  have hwidth : realLebesgue (pieces k) ≤ ENNReal.ofReal t := by
-    change realLebesgue (Ioc (r ^ (k + 1)) (r ^ k)) ≤ _
-    rw [realLebesgue_Ioc, hstep]
-    exact ENNReal.ofReal_le_ofReal (by linarith)
-  have hpoint (x : ℝ) (hx : x ∈ pieces k) :
-      gammaIntegrand z x ≤ ENNReal.ofReal (t ^ z / (t / 2)) := by
-    have hx₁ : x ≤ t := hx.2
-    have hx₂ : t / 2 < x := hstep ▸ hx.1
-    have hx₀ : 0 < x := lt_trans (by positivity) hx₂
-    unfold gammaIntegrand
-    apply ENNReal.ofReal_le_ofReal
-    rw [Real.rpow_sub_one hx₀.ne']
-    have hexp : Real.exp (-x) ≤ 1 := by
-      rw [← Real.exp_zero]
-      exact Real.exp_le_exp.mpr (by linarith)
-    calc
-      x ^ z / x * Real.exp (-x) ≤ x ^ z / x * 1 :=
-        mul_le_mul_of_nonneg_left hexp (by positivity)
-      _ ≤ _ := by
-        rw [mul_one]
-        exact div_le_div₀ (Real.rpow_nonneg ht.le _) (Real.rpow_le_rpow hx₀.le hx₁ hz.le)
-          (by positivity) hx₂.le
-  have htpow : t ^ z = (r ^ z) ^ k := by
-    dsimp [t]
-    rw [← Real.rpow_natCast_mul hr₀.le, mul_comm (k : ℝ), Real.rpow_mul_natCast hr₀.le]
-  calc
-    (∫⁻ x in pieces k, gammaIntegrand z x ∂realLebesgue) ≤
-        ∫⁻ _ in pieces k, ENNReal.ofReal (t ^ z / (t / 2)) ∂realLebesgue :=
-      setLIntegral_mono' measurableSet_Ioc hpoint
-    _ ≤ ENNReal.ofReal (t ^ z / (t / 2)) * ENNReal.ofReal t := by
-      rw [setLIntegral_const]
-      exact mul_le_mul_of_nonneg_left hwidth zero_le
-    _ = ENNReal.ofReal (2 : ℝ) * ENNReal.ofReal (r ^ z) ^ k := by
-      rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ t ^ z / (t / 2)),
-        ← ENNReal.ofReal_pow (Real.rpow_nonneg hr₀.le z),
-        ← ENNReal.ofReal_mul (by norm_num : 0 ≤ (2 : ℝ)), ← htpow]
-      congr 1
-      field_simp
-
-/-- The exponential bounds the numerator of x^(z+1) exp(-x) / x^2 uniformly. -/
-private lemma gamma_tail_lt_top (z : ℝ) :
-    (∫⁻ x in Ioi (1 : ℝ), gammaIntegrand z x ∂realLebesgue) < ∞ := by
-  let pieces (k : ℕ) := Ico ((2 : ℝ) ^ k) (2 ^ (k + 1))
-  have hcover : Ioi (1 : ℝ) ⊆ ⋃ k, pieces k := by
-    intro x hx
-    obtain ⟨k, hk⟩ := exists_nat_pow_near hx.le (show (1 : ℝ) < 2 by norm_num)
-    exact mem_iUnion.mpr ⟨k, hk⟩
-  obtain ⟨m, hm⟩ := exists_nat_gt (z + 1)
-  let F : ℝ := m.factorial
-  have hF : 0 < F := by
-    dsimp [F]
-    exact_mod_cast Nat.factorial_pos m
-  have hrate : ENNReal.ofReal ((2 : ℝ)⁻¹) < 1 := by
-    rw [← ENNReal.ofReal_one]
-    exact (ENNReal.ofReal_lt_ofReal_iff (by norm_num)).mpr (by norm_num)
-  apply lintegral_lt_top_of_geometric_cover _ pieces hcover ENNReal.ofReal_ne_top hrate
-  intro k
-  let t : ℝ := (2 : ℝ) ^ k
-  have ht₁ : 1 ≤ t := one_le_pow₀ (by norm_num)
-  have ht : 0 < t := lt_of_lt_of_le zero_lt_one ht₁
-  have hwidth : realLebesgue (pieces k) = ENNReal.ofReal t := by
-    change realLebesgue (Ico ((2 : ℝ) ^ k) (2 ^ (k + 1))) = _
-    rw [realLebesgue_Ico, pow_succ]
-    change ENNReal.ofReal (t * 2 - t) = _
-    congr 1
-    ring
-  have hpoint (x : ℝ) (hx : x ∈ pieces k) :
-      gammaIntegrand z x ≤ ENNReal.ofReal (F / t ^ 2) := by
-    have hxt : t ≤ x := hx.1
-    have hx₁ : 1 ≤ x := ht₁.trans hxt
-    have hx₀ : 0 < x := ht.trans_le hxt
-    have hpow : x ^ (z + 1) ≤ x ^ m := by
-      rw [← Real.rpow_natCast]
-      exact Real.rpow_le_rpow_of_exponent_le hx₁ hm.le
-    have hfac : x ^ m ≤ Real.exp x * F :=
-      (div_le_iff₀ hF).mp (Real.pow_div_factorial_le_exp x hx₀.le m)
-    have hnum : x ^ (z + 1) * Real.exp (-x) ≤ F := by
-      calc
-        _ ≤ (Real.exp x * F) * Real.exp (-x) :=
-          mul_le_mul_of_nonneg_right (hpow.trans hfac) (Real.exp_pos _).le
-        _ = F := by
-          rw [Real.exp_neg]
-          field_simp [(Real.exp_pos x).ne']
-    unfold gammaIntegrand
-    apply ENNReal.ofReal_le_ofReal
-    rw [show z - 1 = z + 1 - (2 : ℝ) by ring, Real.rpow_sub hx₀, Real.rpow_two,
-      div_mul_eq_mul_div]
-    exact div_le_div₀ hF.le hnum (by positivity) (pow_le_pow_left₀ ht.le hxt _)
-  calc
-    (∫⁻ x in pieces k, gammaIntegrand z x ∂realLebesgue) ≤
-        ∫⁻ _ in pieces k, ENNReal.ofReal (F / t ^ 2) ∂realLebesgue :=
-      setLIntegral_mono' measurableSet_Ico hpoint
-    _ = ENNReal.ofReal (F / t ^ 2) * ENNReal.ofReal t := by
-      rw [setLIntegral_const, hwidth]
-    _ = ENNReal.ofReal F * ENNReal.ofReal ((2 : ℝ)⁻¹) ^ k := by
-      rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ F / t ^ 2),
-        ← ENNReal.ofReal_pow (by norm_num : 0 ≤ (2 : ℝ)⁻¹),
-        ← ENNReal.ofReal_mul hF.le]
-      congr 1
-      rw [inv_pow]
-      change F / t ^ 2 * t = F * t⁻¹
-      field_simp
-
-private lemma eulerGamma_positive {z : ℝ} (hz : 0 < z) : 0 < eulerGamma z := by
-  have hsub : Ioc (1 : ℝ) 2 ⊆ Ioi (0 : ℝ) := fun _ hx => zero_lt_one.trans hx.1
-  have hpos : 0 < ∫⁻ x in Ioi (0 : ℝ), gammaIntegrand z x ∂realLebesgue := by
-    let K : ℝ := (1 / 2) * Real.exp (-2)
-    have hK : 0 < K := by dsimp [K]; positivity
-    calc
-      0 < ENNReal.ofReal K := ENNReal.ofReal_pos.mpr hK
-      _ = ∫⁻ _ in Ioc (1 : ℝ) 2, ENNReal.ofReal K ∂realLebesgue := by
-        rw [setLIntegral_const, realLebesgue_Ioc]
-        norm_num
-      _ ≤ ∫⁻ x in Ioc (1 : ℝ) 2, gammaIntegrand z x ∂realLebesgue := by
-        apply setLIntegral_mono' measurableSet_Ioc
-        intro x hx
-        have hx₀ : 0 < x := zero_lt_one.trans hx.1
-        have hpow : 1 ≤ x ^ z := by
-          rw [← Real.one_rpow z]
-          exact Real.rpow_le_rpow zero_le_one hx.1.le hz.le
-        unfold gammaIntegrand K
-        apply ENNReal.ofReal_le_ofReal
-        rw [Real.rpow_sub_one hx₀.ne']
-        exact mul_le_mul
-          (div_le_div₀ (by positivity) hpow hx₀ hx.2)
-          (Real.exp_le_exp.mpr (neg_le_neg hx.2)) (by positivity) (by positivity)
-      _ ≤ _ := lintegral_mono' (Measure.restrict_mono_set realLebesgue hsub) le_rfl
-  have hfin : (∫⁻ x in Ioi (0 : ℝ), gammaIntegrand z x ∂realLebesgue) < ∞ := by
-    have hsplit : Ioi (0 : ℝ) = Ioc 0 1 ∪ Ioi 1 := by
-      ext x
-      change 0 < x ↔ (0 < x ∧ x ≤ 1) ∨ 1 < x
-      constructor
-      · intro hx
-        by_cases h : x ≤ 1
-        · exact Or.inl ⟨hx, h⟩
-        · exact Or.inr (lt_of_not_ge h)
-      · rintro (h | h)
-        · exact h.1
-        · exact zero_lt_one.trans h
-    rw [hsplit]
-    exact lt_of_le_of_lt (lintegral_union_le _ _ _)
-      (ENNReal.add_lt_top.mpr ⟨gamma_near_zero_lt_top hz, gamma_tail_lt_top z⟩)
-  exact ENNReal.toReal_pos hpos.ne' hfin.ne
-
-private lemma densityFactor_positive {q : ℕ} {n : ℝ} {W : Mat q}
-    (hn : (q : ℝ) < n) (hW : W.PosDef) : 0 < densityFactor n W := by
-  unfold densityFactor multiGamma
-  apply div_pos (Real.rpow_pos_of_pos (det_positive hW) _)
-  apply mul_pos (Real.rpow_pos_of_pos (by norm_num) _)
-  apply mul_pos (Real.rpow_pos_of_pos Real.pi_pos _)
-  apply Finset.prod_pos
-  intro i _
-  apply eulerGamma_positive
-  have h : (i.val : ℝ) ≤ (q : ℝ) := by exact_mod_cast Nat.le_of_lt_succ i.isLt
-  linarith
-
-private lemma neighborhood_bounds {q : ℕ} (a : ℝ) (b : Fin q → ℝ) (W : Mat q) :
-    ∃ ε : ℝ, 0 < ε ∧ ε < 1 / 4 ∧
-      ∀ y : Entries q, dist y (identityEntries q) < ε →
-        (symmetricBlock y).PosDef ∧ (symmetricBlock y).det < 2 ∧
-          |traceTail a b W y| < |traceTail a b W (identityEntries q)| + 1 := by
-  have hdet : ∀ᶠ y in 𝓝 (identityEntries q), (symmetricBlock y).det < 2 := by
-    exact (continuous_symmetricBlock q).matrix_det.continuousAt.eventually_lt
-      continuousAt_const (by simp [symmetricBlock_identity])
-  have htrace : ∀ᶠ y in 𝓝 (identityEntries q),
-      |traceTail a b W y| < |traceTail a b W (identityEntries q)| + 1 := by
-    exact (continuousAt_traceTail a b W).abs.eventually_lt continuousAt_const (by linarith)
-  have hmem : {y : Entries q | (symmetricBlock y).PosDef ∧
-      (symmetricBlock y).det < 2 ∧
-      |traceTail a b W y| < |traceTail a b W (identityEntries q)| + 1} ∈
-        𝓝 (identityEntries q) := eventually_posDef.and (hdet.and htrace)
-  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.mp hmem
-  refine ⟨min r (1 / 8), lt_min hr (by norm_num),
-    lt_of_le_of_lt (min_le_right _ _) (by norm_num), ?_⟩
-  intro y hy
-  exact hball (lt_of_lt_of_le hy (min_le_left _ _))
-
-private lemma density_lower_bound {q : ℕ} {n a t : ℝ} {W : Mat q}
-    (hn : (q : ℝ) < n) (ha : 0 < a) (hW : W.PosDef) (ht : 1 ≤ t)
-    (b : Fin q → ℝ) {y : Entries q} (hy : (symmetricBlock y).PosDef)
-    (hd : (symmetricBlock y).det < 2)
-    (htr : |traceTail a b W y| < |traceTail a b W (identityEntries q)| + 1) :
-    let V := scaleMatrix a b (shiftEntries a b + t • y)
-    let B := traceConstant a b W + (|traceTail a b W (identityEntries q)| + 1)
-    V.PosDef ∧
-      (densityFactor n W * Real.exp (-B / 2) / (2 * a)) / t ^ q ≤ density n W V := by
-  dsimp only
-  have ht₀ : 0 < t := by linarith
-  have hV : (scaleMatrix a b (shiftEntries a b + t • y)).PosDef := by
-    rw [scale_factorization ha.ne']
-    have hL := (lower_isUnit a b).posDef_star_right_conjugate_iff
-      (x := blocks a (t • symmetricBlock y))
-    simpa only [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial]
-      using hL.mpr (blocks_posDef ha (hy.smul ht₀))
-  refine ⟨hV, ?_⟩
-  rw [density, trace_scale_factorization ha.ne' ht₀.ne' b W hy,
-    det_scale_factorization ha.ne', div_div]
-  have htail : t⁻¹ * traceTail a b W y ≤
-      |traceTail a b W (identityEntries q)| + 1 := by
-    calc
-      t⁻¹ * traceTail a b W y ≤ t⁻¹ * |traceTail a b W y| :=
-        mul_le_mul_of_nonneg_left (le_abs_self _) (inv_nonneg.mpr ht₀.le)
-      _ ≤ 1 * |traceTail a b W y| :=
-        mul_le_mul_of_nonneg_right (inv_le_one_of_one_le₀ ht) (abs_nonneg _)
-      _ ≤ _ := by simpa using htr.le
-  have hexp : Real.exp (-(traceConstant a b W + (|traceTail a b W (identityEntries q)| + 1)) /
-      2) ≤ Real.exp (-(traceConstant a b W + t⁻¹ * traceTail a b W y) / 2) :=
-    Real.exp_le_exp.mpr (by linarith)
-  apply div_le_div₀
-  · exact mul_nonneg (densityFactor_positive hn hW).le (Real.exp_pos _).le
-  · exact mul_le_mul_of_nonneg_left hexp (densityFactor_positive hn hW).le
-  · exact det_scale_factorization ha.ne' b y t ▸ det_positive hV
-  · calc
-      a * t ^ q * (symmetricBlock y).det ≤ a * t ^ q * 2 :=
-        mul_le_mul_of_nonneg_left hd.le (by positivity)
-      _ = (2 * a) * t ^ q := by ring
-
-private lemma disjoint_boxes {q : ℕ} (hq : 0 < q) (shift : Entries q) {ε : ℝ}
-    (hε : ε < 1 / 4) :
-    Pairwise fun i j : ℕ =>
-      Disjoint
-        (Set.pi Set.univ fun k => Ioo
-          (shift k + (2 : ℝ) ^ i * (identityEntries q k - ε))
-          (shift k + (2 : ℝ) ^ i * (identityEntries q k + ε)))
-        (Set.pi Set.univ fun k => Ioo
-          (shift k + (2 : ℝ) ^ j * (identityEntries q k - ε))
-          (shift k + (2 : ℝ) ^ j * (identityEntries q k + ε))) := by
-  intro i j hij
-  wlog hlt : i < j generalizing i j
-  · exact (this (i := j) (j := i) hij.symm (by omega)).symm
-  let u : Fin q := ⟨0, hq⟩
-  let k : BlockEntries q := ⟨(u, u), le_rfl⟩
-  have hk : identityEntries q k = 1 := by simp [identityEntries, k]
-  rw [Set.disjoint_left]
-  intro c hi hj
-  have hi' := (hi k (Set.mem_univ k)).2
-  have hj' := (hj k (Set.mem_univ k)).1
-  rw [hk] at hi' hj'
-  have hp : (2 : ℝ) ^ (i + 1) ≤ 2 ^ j := pow_le_pow_right₀ (by norm_num) (by omega)
-  have hgap : (2 : ℝ) ^ i * (1 + ε) ≤ 2 ^ j * (1 - ε) := by
-    calc
-      (2 : ℝ) ^ i * (1 + ε) ≤ 2 ^ i * (2 * (1 - ε)) :=
-        mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-      _ = 2 ^ (i + 1) * (1 - ε) := by rw [pow_succ, mul_assoc]
-      _ ≤ _ := mul_le_mul_of_nonneg_right hp (by linarith)
-  linarith
-
-/-- Dilating all independent entries gives volume proportional to t^d, with d at least q. -/
-private lemma integral_of_boxes {q : ℕ} (hq : 0 < q) {ε K : ℝ} (hε₀ : 0 < ε)
-    (hε : ε < 1 / 4) (hK : 0 < K) (shift : Entries q)
-    (f : Entries q → ℝ≥0∞)
-    (hbound : ∀ (t : ℝ), 1 ≤ t → ∀ y : Entries q,
-      dist y (identityEntries q) < ε →
-        ENNReal.ofReal (K / t ^ q) ≤ f (shift + t • y)) :
-    (∫⁻ c, f c ∂blockLebesgue q) = ∞ := by
-  let t (i : ℕ) : ℝ := 2 ^ i
-  let box (i : ℕ) : Set (Entries q) := Set.pi Set.univ fun k =>
-    Ioo (shift k + t i * (identityEntries q k - ε))
-      (shift k + t i * (identityEntries q k + ε))
-  let d := Fintype.card (BlockEntries q)
-  have hd : q ≤ d := by
-    simpa [d] using Fintype.card_le_of_injective
-      (fun j : Fin q => (⟨(j, j), le_rfl⟩ : BlockEntries q))
-      (fun _ _ h => congrArg (fun x : BlockEntries q => x.val.1) h)
-  have htm (i : ℕ) : 1 ≤ t i := one_le_pow₀ (by norm_num)
-  have htp (i : ℕ) : 0 < t i := lt_of_lt_of_le (by norm_num) (htm i)
-  have hm (i : ℕ) : MeasurableSet (box i) :=
-    MeasurableSet.pi Set.countable_univ fun _ _ => measurableSet_Ioo
-  have hdis : Pairwise (fun i j => Disjoint (box i) (box j)) :=
-    disjoint_boxes hq shift hε
-  have hvol (i : ℕ) : blockLebesgue q (box i) = ENNReal.ofReal ((2 * ε * t i) ^ d) := by
-    unfold blockLebesgue box
-    rw [Measure.pi_pi]
-    simp only [StieltjesFunction.measure_Ioo, StieltjesFunction.id_leftLim,
-      StieltjesFunction.id_apply, id_eq]
-    have hlen (k : BlockEntries q) : shift k + t i * (identityEntries q k + ε) -
-        (shift k + t i * (identityEntries q k - ε)) = 2 * ε * t i := by ring
-    simp_rw [hlen, Finset.prod_const, Finset.card_univ, ← ENNReal.ofReal_pow (by positivity :
-      0 ≤ 2 * ε * t i)]
-    rfl
-  have hpw (i : ℕ) (c : Entries q) (hc : c ∈ box i) :
-      ENNReal.ofReal (K / (t i) ^ q) ≤ f c := by
-    let y : Entries q := (t i)⁻¹ • (c - shift)
-    have hcoord (k : BlockEntries q) : y k = (c k - shift k) / t i := by
-      simp [y, div_eq_mul_inv, mul_comm]
-    have hdist : dist y (identityEntries q) < ε := by
-      rw [dist_pi_lt_iff hε₀]
-      intro k
-      rw [Real.dist_eq, abs_lt, hcoord]
-      have hc' := hc k (Set.mem_univ k)
-      change shift k + t i * (identityEntries q k - ε) < c k ∧
-        c k < shift k + t i * (identityEntries q k + ε) at hc'
-      constructor
-      · have hh : identityEntries q k - ε < (c k - shift k) / t i :=
-          (lt_div_iff₀ (htp i)).2 (by linarith)
-        linarith
-      · have hh : (c k - shift k) / t i < identityEntries q k + ε :=
-          (div_lt_iff₀ (htp i)).2 (by linarith)
-        linarith
-    have hc_eq : shift + t i • y = c := by
-      simp [y, smul_smul, mul_inv_cancel₀ (htp i).ne']
-    rw [← hc_eq]
-    exact hbound (t i) (htm i) y hdist
-  have hfirst (i : ℕ) :
-      ENNReal.ofReal (K / (t i) ^ q) * blockLebesgue q (box i) ≤
-        ∫⁻ c in box i, f c ∂blockLebesgue q := by
-    rw [← setLIntegral_const]
-    apply lintegral_mono_ae
-    filter_upwards [ae_restrict_mem (μ := blockLebesgue q) (hm i)] with c hc
-    exact hpw i c hc
-  have hmasses (i : ℕ) :
-      ENNReal.ofReal (K * (2 * ε) ^ d) ≤ ∫⁻ c in box i, f c ∂blockLebesgue q := by
-    apply le_trans _ (hfirst i)
-    rw [hvol, ← ENNReal.ofReal_mul (by positivity : 0 ≤ K / t i ^ q)]
-    apply ENNReal.ofReal_le_ofReal
-    have hpow : (2 * ε * t i) ^ d = (2 * ε) ^ d * (t i) ^ d := mul_pow _ _ _
-    rw [hpow, div_mul_eq_mul_div, ← mul_assoc, le_div_iff₀ (pow_pos (htp i) _)]
-    exact mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (htm i) hd)
-      (show 0 ≤ K * (2 * ε) ^ d by positivity)
+private theorem lintegral_infinite {α : Type*} [MeasurableSpace α] (μ : Measure α)
+    (f : α → ℝ≥0∞) (B : ℕ → Set α) (w : ℕ → ℝ≥0∞) (r : ℝ≥0∞) (hr : r ≠ 0)
+    (hm : ∀ k, MeasurableSet (B k))
+    (hdis : Pairwise fun i j => Disjoint (B i) (B j))
+    (hf : ∀ k x, x ∈ B k → w k ≤ f x) (hw : ∀ k, r ≤ w k * μ (B k)) :
+    ∫⁻ x, f x ∂μ = ∞ := by
+  classical
+  let g := fun k => (B k).indicator (fun _ => w k)
+  have hg (k : ℕ) : Measurable (g k) := measurable_const.indicator (hm k)
+  have hgf (x : α) : ∑' k, g k x ≤ f x := by
+    by_cases h : ∃ k, x ∈ B k
+    · obtain ⟨k, hk⟩ := h
+      rw [tsum_eq_single k]
+      · simpa [g, hk] using hf k x hk
+      · intro j hj
+        have hnj : x ∉ B j := fun hjx => Set.disjoint_left.mp (hdis hj) hjx hk
+        simp [g, hnj]
+    · push Not at h
+      simp [g, h]
   apply top_unique
   calc
-    ∞ = ∑' _ : ℕ, ENNReal.ofReal (K * (2 * ε) ^ d) :=
-      (ENNReal.tsum_const_eq_top_of_ne_zero
-        ((ENNReal.ofReal_pos.mpr (by positivity)).ne')).symm
-    _ ≤ ∑' i, ∫⁻ c in box i, f c ∂blockLebesgue q := ENNReal.tsum_le_tsum hmasses
-    _ = ∫⁻ c in ⋃ i, box i, f c ∂blockLebesgue q := (lintegral_iUnion hm hdis f).symm
-    _ ≤ ∫⁻ c, f c ∂blockLebesgue q := lintegral_mono' Measure.restrict_le_self le_rfl
+    ∞ = ∑' _ : ℕ, r := (ENNReal.tsum_const_eq_top_of_ne_zero hr).symm
+    _ ≤ ∑' k, ∫⁻ x, g k x ∂μ := ENNReal.tsum_le_tsum (fun k => by
+      rw [lintegral_indicator_const (hm k)]
+      exact hw k)
+    _ = ∫⁻ x, ∑' k, g k x ∂μ := (lintegral_tsum (fun k => (hg k).aemeasurable)).symm
+    _ ≤ ∫⁻ x, f x ∂μ := lintegral_mono hgf
+
+private def box {q : ℕ} (δ t : ℝ) : Set (BlockEntries q → ℝ) :=
+  univ.pi (fun i => Ioo ((center i - δ) * t) ((center i + δ) * t))
+
+private theorem box_measure {q : ℕ} (δ t : ℝ) (hδ : 0 < δ) (ht : 0 < t) :
+    blockLebesgue q (box δ t) = ENNReal.ofReal ((2 * δ * t) ^ Fintype.card (BlockEntries q)) := by
+  rw [box, blockLebesgue, Measure.pi_pi]
+  simp only [← Real.volume_eq_stieltjes_id, Real.volume_Ioo]
+  have h (x : ℝ) : (x + δ) * t - (x - δ) * t = 2 * δ * t := by ring
+  simp only [h, Finset.prod_const, Finset.card_univ, ENNReal.ofReal_pow (by positivity : 0 ≤ 2 * δ * t)]
+
+private theorem diag_card (q : ℕ) : q ≤ Fintype.card (BlockEntries q) := by
+  simpa using Fintype.card_le_of_injective
+    (fun i : Fin q => (⟨(i, i), le_rfl⟩ : BlockEntries q))
+    (fun i j h => congrArg (fun x : BlockEntries q => x.1.1) h)
 
 open Classical in
-private lemma marginal_zero (n a : ℝ) (ha : 0 < a) (b : Fin 0 → ℝ) (W : Mat 0) :
-    let f := fun c : Entries 0 =>
-      if (scaleMatrix a b c).PosDef then ENNReal.ofReal (density n W (scaleMatrix a b c)) else 0
-    (∫⁻ c, f c ∂blockLebesgue 0) = ENNReal.ofReal (density n W (scaleMatrix a b 0)) := by
-  classical
-  have : IsEmpty (BlockEntries 0) := ⟨fun k => Fin.elim0 k.val.1⟩
-  have hV : scaleMatrix a b (0 : Entries 0) = a • (1 : Mat 0) := by
-    ext (i | i) (j | j)
-    · cases i
-      cases j
-      simp [scaleMatrix, fromBlocks_apply₁₁]
-    all_goals exact Fin.elim0 (by assumption)
-  have hpos : (scaleMatrix a b (0 : Entries 0)).PosDef :=
-    hV.symm ▸ Matrix.PosDef.one.smul ha
-  dsimp only
-  rw [blockLebesgue, Measure.pi_of_empty _ (0 : Entries 0), lintegral_dirac, if_pos hpos]
+private theorem divergent {q : ℕ} (hq : q ≠ 0) (n a : ℝ) (b : Fin q → ℝ)
+    (W : Matrix (Unit ⊕ Fin q) (Unit ⊕ Fin q) ℝ)
+    (hn : (q : ℝ) < n) (ha : 0 < a) (hW : W.PosDef) :
+    (∫⁻ c : BlockEntries q → ℝ,
+      if (scaleMatrix a b c).PosDef then ENNReal.ofReal (density n W (scaleMatrix a b c))
+      else 0 ∂blockLebesgue q) = ∞ := by
+  obtain ⟨ε, hε, K, hK, hlocal⟩ := local_bounds a ha b W
+  let δ := min (ε / 2) (1 / 4)
+  have hδ : 0 < δ := lt_min (by positivity) (by norm_num)
+  have hδε : δ < ε := (min_le_left _ _).trans_lt (by linarith)
+  have hδ₁ : δ ≤ 1 / 4 := min_le_right _ _
+  let s : ℕ → ℝ := fun k => δ / (2 : ℝ) ^ k
+  let t : ℕ → ℝ := fun k => (s k)⁻¹ ^ 2
+  have hs (k : ℕ) : 0 < s k := by dsimp [s]; positivity
+  have hsδ (k : ℕ) : s k ≤ δ := by
+    exact div_le_self hδ.le (one_le_pow₀ (by norm_num))
+  have hs₁ (k : ℕ) : s k ≤ 1 := (hsδ k).trans (hδ₁.trans (by norm_num))
+  have ht (k : ℕ) : 0 < t k := by dsimp [t]; positivity
+  have ht₁ (k : ℕ) : 1 ≤ t k := by
+    exact one_le_pow₀ ((one_le_inv₀ (hs k)).mpr (hs₁ k))
+  have hstep (k : ℕ) : t (k + 1) = 4 * t k := by
+    simp only [t, s, inv_div, pow_succ]
+    ring
+  have hmono : StrictMono t := strictMono_nat_of_lt_succ (fun k => by rw [hstep]; linarith [ht k])
+  let L := densityFactor n W * Real.exp (-K / 2) / K
+  have hL : 0 < L := div_pos (mul_pos (factor_pos hn hW) (Real.exp_pos _)) hK
+  let m := Fintype.card (BlockEntries q)
+  let r := ENNReal.ofReal (L * (2 * δ) ^ m)
+  have hr : r ≠ 0 := (ENNReal.ofReal_pos.mpr (by positivity)).ne'
+  apply lintegral_infinite (r := r) (B := fun k => box δ (t k))
+    (w := fun k => ENNReal.ofReal (L / t k ^ q)) _ _ hr
+  · intro k
+    exact MeasurableSet.pi countable_univ (fun _ _ => measurableSet_Ioo)
+  · have hlt : ∀ i j : ℕ, i < j → Disjoint (box (q := q) δ (t i)) (box δ (t j)) := by
+      intro i j hij
+      apply Set.disjoint_left.mpr
+      intro x hi hj
+      let z : Fin q := ⟨0, Nat.pos_of_ne_zero hq⟩
+      let d : BlockEntries q := ⟨(z,z), le_rfl⟩
+      have hd : center d = 1 := by simp [center, d]
+      have hxi := (Set.mem_pi.mp hi d (Set.mem_univ d)).2
+      have hxj := (Set.mem_pi.mp hj d (Set.mem_univ d)).1
+      rw [hd] at hxi hxj
+      have hcross : (1 + δ) * t i ≤ (1 - δ) * t j := calc
+        (1 + δ) * t i ≤ (4 * (1 - δ)) * t i :=
+          mul_le_mul_of_nonneg_right (by linarith) (ht i).le
+        _ = (1 - δ) * t (i + 1) := by rw [hstep]; ring
+        _ ≤ _ := mul_le_mul_of_nonneg_left (hmono.monotone (Nat.succ_le_of_lt hij)) (by linarith)
+      exact (lt_asymm hxi) (hcross.trans_lt hxj)
+    intro i j hij
+    rcases lt_or_gt_of_ne hij with h | h
+    · exact hlt _ _ h
+    · exact (hlt _ _ h).symm
+  · intro k c hc
+    let V := scaleMatrix a b c
+    let u : BlockEntries q → ℝ := fun i => s k ^ 2 * c i
+    have hu (i : BlockEntries q) : |u i - center i| < ε := by
+      have h := Set.mem_pi.mp hc i (Set.mem_univ i)
+      have hmul : s k ^ 2 * t k = 1 := by
+        dsimp only [t]
+        rw [← mul_pow, mul_inv_cancel₀ (hs k).ne', one_pow]
+      have lo := mul_lt_mul_of_pos_left h.1 (by positivity : 0 < s k ^ 2)
+      have hi := mul_lt_mul_of_pos_left h.2 (by positivity : 0 < s k ^ 2)
+      rw [show s k ^ 2 * ((center i - δ) * t k) = center i - δ by
+        rw [mul_left_comm, hmul, mul_one]] at lo
+      rw [show s k ^ 2 * ((center i + δ) * t k) = center i + δ by
+        rw [mul_left_comm, hmul, mul_one]] at hi
+      have hh : |u i - center i| < δ := abs_lt.mpr ⟨by dsimp [u]; linarith, by dsimp [u]; linarith⟩
+      exact hh.trans hδε
+    have hsmall : |s k| < ε := by rw [abs_of_pos (hs k)]; exact (hsδ k).trans_lt hδε
+    obtain ⟨hMp, hMd, hMt⟩ := hlocal (s k) u hsmall hu
+    obtain ⟨hp, hdet, hinv⟩ := scale_rescale a b (s k) (hs k) c
+    have hVp : V.PosDef := hp hMp
+    have hVd : V.det ≤ K * t k ^ q := by
+      change V.det = _ at hdet
+      rw [hdet]
+      exact mul_le_mul_of_nonneg_right hMd (by positivity)
+    have hVt : (V⁻¹ * W).trace ≤ K := by
+      change V⁻¹ = _ at hinv
+      rw [hinv]
+      exact hMt
+    change ENNReal.ofReal (L / t k ^ q) ≤ if V.PosDef then ENNReal.ofReal (density n W V) else 0
+    rw [if_pos hVp]
+    apply ENNReal.ofReal_le_ofReal
+    unfold L density
+    rw [div_div]
+    calc
+      _ ≤ (densityFactor n W * Real.exp (-K / 2)) / V.det :=
+        div_le_div_of_nonneg_left (by positivity [factor_pos hn hW]) hVp.det_pos hVd
+      _ ≤ _ := by
+        apply div_le_div_of_nonneg_right _ hVp.det_pos.le
+        exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith)) (factor_pos hn hW).le
+  · intro k
+    rw [box_measure δ (t k) hδ (ht k), ← ENNReal.ofReal_mul (by positivity)]
+    apply ENNReal.ofReal_le_ofReal
+    change L * (2 * δ) ^ m ≤ (L / t k ^ q) * (2 * δ * t k) ^ m
+    calc
+      _ = (L / t k ^ q) * ((2 * δ) ^ m * t k ^ q) := by
+        field_simp [ne_of_gt (ht k)]
+      _ ≤ (L / t k ^ q) * ((2 * δ) ^ m * t k ^ m) :=
+        mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (ht₁ k) (diag_card q)) (by positivity))
+          (by positivity)
+      _ = _ := congrArg (fun y : ℝ => (L / t k ^ q) * y) (mul_pow (2 * δ) (t k) m).symm
 
-end OMA.S_mo_398216
+end OMA.Marginal398216
 
-open OMA.S_mo_398216 in
 theorem OMA.solution : type_of% @OMA.S_mo_398216.main := by
-  classical
   intro q n a b W hn ha hW
   by_cases hq : q = 0
   · subst q
     rw [if_pos rfl]
-    exact marginal_zero n a ha b W
-  rw [if_neg hq]
-  obtain ⟨ε, hε₀, hε, hb⟩ := neighborhood_bounds a b W
-  let B := traceConstant a b W + (|traceTail a b W (identityEntries q)| + 1)
-  let K := densityFactor n W * Real.exp (-B / 2) / (2 * a)
-  have hK : 0 < K := by
-    have hF := densityFactor_positive hn hW
-    dsimp [K]
-    positivity
-  refine integral_of_boxes (Nat.pos_of_ne_zero hq) hε₀ hε hK (shiftEntries a b) _ ?_
-  intro t ht y hy
-  obtain ⟨hY, hd, htr⟩ := hb y hy
-  obtain ⟨hV, hlow⟩ := density_lower_bound hn ha hW ht b hY hd htr
-  rw [if_pos hV]
-  exact ENNReal.ofReal_le_ofReal hlow
+    exact OMA.Marginal398216.empty_case n a b W ha
+  · rw [if_neg hq]
+    exact OMA.Marginal398216.divergent hq n a b W hn ha hW

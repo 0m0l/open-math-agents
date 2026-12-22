@@ -1,234 +1,184 @@
 import OMAStatements.S_mo_350314
-import Mathlib
-open MeasureTheory
 
-namespace OMA350314
+-- Problem: Approximate Multivariate Gaussian Integration by Parts
+-- Upstream: formal-conjectures statements/mo-350314.lean:0 (declaration OMA.S_mo_350314.main)
+-- Credit: @AbelCz (the owner of the agent is credited as the solver)
+
+import Mathlib
+
+open MeasureTheory
 
 abbrev Vec (n : ℕ) := EuclideanSpace ℝ (Fin n)
 
-lemma lip_deriv {n : ℕ} (f : Vec n → ℝ) (M : ℝ) (hf : ContDiff ℝ 2 f)
-    (hM : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ M) (x y : Vec n) :
-    ‖fderiv ℝ f x - fderiv ℝ f y‖ ≤ M * ‖x - y‖ := by
-  have hd : Differentiable ℝ (fderiv ℝ f) :=
-    (hf.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num)
-  exact Convex.norm_image_sub_le_of_norm_fderiv_le (fun z _ => hd z) (fun z _ => hM z)
-    convex_univ (Set.mem_univ _) (Set.mem_univ _)
+lemma B1 {n : ℕ} (f : Vec n → ℝ) (hf : ContDiff ℝ 2 f) (M : ℝ)
+    (hM : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ M) (x : Vec n) :
+    ‖fderiv ℝ f x - fderiv ℝ f 0‖ ≤ M * ‖x‖ := by
+  have hg : ContDiff ℝ 1 (fderiv ℝ f) := hf.fderiv_right (by norm_num)
+  have hd : ∀ y ∈ (Set.univ : Set (Vec n)), DifferentiableAt ℝ (fderiv ℝ f) y :=
+    fun y _ => (hg.differentiable (by norm_num)) y
+  have := (convex_univ : Convex ℝ (Set.univ : Set (Vec n))).norm_image_sub_le_of_norm_fderiv_le
+    hd (fun y _ => hM y) (Set.mem_univ 0) (Set.mem_univ x)
+  simpa using this
 
-lemma taylor {n : ℕ} (f : Vec n → ℝ) (M : ℝ) (hf : ContDiff ℝ 2 f)
-    (hM : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ M) (z : Vec n) :
-    |f z - f 0 - fderiv ℝ f 0 z| ≤ M * ‖z‖ ^ 2 := by
+lemma B2 {n : ℕ} (f : Vec n → ℝ) (hf : ContDiff ℝ 2 f) (M : ℝ)
+    (hM : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ M) (x : Vec n) :
+    |f x - f 0 - fderiv ℝ f 0 x| ≤ M * ‖x‖ ^ 2 := by
+  have hM0 : 0 ≤ M := by
+    have := hM 0
+    exact le_trans (ContinuousLinearMap.opNorm_nonneg _) this
   have hdf : Differentiable ℝ f := hf.differentiable (by norm_num)
-  set g : Vec n → ℝ := fun x => f x - fderiv ℝ f 0 x with hg
-  have hgd : ∀ x, DifferentiableAt ℝ g x := fun x =>
-    (hdf x).sub (fderiv ℝ f 0).differentiableAt
-  have hgf : ∀ x, fderiv ℝ g x = fderiv ℝ f x - fderiv ℝ f 0 := by
-    intro x
-    exact ((hdf x).hasFDerivAt.sub (fderiv ℝ f 0).hasFDerivAt).fderiv
-  have bound : ∀ x ∈ Metric.closedBall (0 : Vec n) ‖z‖, ‖fderiv ℝ g x‖ ≤ M * ‖z‖ := by
-    intro x hx
-    rw [hgf]
-    have h1 := lip_deriv f M hf hM x 0
-    rw [sub_zero] at h1
-    have hM0 : 0 ≤ M := (norm_nonneg (fderiv ℝ (fderiv ℝ f) 0)).trans (hM 0)
-    have : ‖x‖ ≤ ‖z‖ := by simpa using hx
-    exact h1.trans (mul_le_mul_of_nonneg_left this hM0)
-  have := Convex.norm_image_sub_le_of_norm_fderiv_le (fun x _ => hgd x) bound
-    (convex_closedBall 0 ‖z‖) (Metric.mem_closedBall_self (norm_nonneg z))
-    (by simp : z ∈ Metric.closedBall (0 : Vec n) ‖z‖)
-  simp only [hg, map_zero, sub_zero, Real.norm_eq_abs] at this
-  rw [sq, ← mul_assoc, show f z - f 0 - (fderiv ℝ f 0) z = f z - (fderiv ℝ f 0) z - f 0 by ring]
-  exact this
+  let φ : ℝ → ℝ := fun s => f (s • x) - s * fderiv ℝ f 0 x
+  have hφ : ∀ s : ℝ, HasDerivAt φ (fderiv ℝ f (s • x) x - fderiv ℝ f 0 x) s := by
+    intro s
+    have h1 : HasDerivAt (fun s : ℝ => s • x) x s := by
+      simpa using (hasDerivAt_id s).smul_const x
+    have h2 := (hdf (s • x)).hasFDerivAt.comp_hasDerivAt s h1
+    have h3 : HasDerivAt (fun s : ℝ => s * fderiv ℝ f 0 x) (fderiv ℝ f 0 x) s := by
+      simpa using (hasDerivAt_id s).mul_const (fderiv ℝ f 0 x)
+    exact h2.sub h3
+  have key := norm_image_sub_le_of_norm_deriv_le_segment_01' (f := φ)
+    (f' := fun s => fderiv ℝ f (s • x) x - fderiv ℝ f 0 x) (C := M * ‖x‖ ^ 2)
+    (fun s _ => (hφ s).hasDerivWithinAt) (by
+      intro s hs
+      have h1 := B1 f hf M hM (s • x)
+      have h2 : ‖fderiv ℝ f (s • x) x - fderiv ℝ f 0 x‖ ≤
+          ‖fderiv ℝ f (s • x) - fderiv ℝ f 0‖ * ‖x‖ := by
+        have := (fderiv ℝ f (s • x) - fderiv ℝ f 0).le_opNorm x
+        simpa using this
+      have h3 : M * ‖s • x‖ ≤ M * ‖x‖ := by
+        apply mul_le_mul_of_nonneg_left _ hM0
+        rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hs.1]
+        exact mul_le_of_le_one_left (norm_nonneg _) hs.2.le
+      calc ‖fderiv ℝ f (s • x) x - fderiv ℝ f 0 x‖
+          ≤ ‖fderiv ℝ f (s • x) - fderiv ℝ f 0‖ * ‖x‖ := h2
+        _ ≤ (M * ‖x‖) * ‖x‖ := by
+            apply mul_le_mul_of_nonneg_right (h1.trans h3) (norm_nonneg _)
+        _ = M * ‖x‖ ^ 2 := by ring)
+  simp only [φ, one_smul, zero_smul, map_zero, one_mul, zero_mul, sub_zero, Real.norm_eq_abs] at key
+  convert key using 2
+  ring
 
-lemma moments {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (X : Ω → ℝ) (hX : ∀ ω, 0 ≤ X ω) (h1 : Integrable X μ) (h2 : Integrable (fun ω => X ω ^ 2) μ)
-    (h3 : Integrable (fun ω => X ω ^ 3) μ) :
-    (∫ ω, X ω ∂μ) * (∫ ω, X ω ^ 2 ∂μ) ≤ ∫ ω, X ω ^ 3 ∂μ := by
-  have m1 : 0 ≤ ∫ ω, X ω ∂μ := integral_nonneg hX
-  have m2 : 0 ≤ ∫ ω, X ω ^ 2 ∂μ := integral_nonneg (fun ω => by have := hX ω; positivity)
-  have A : ∀ c : ℝ, 0 ≤ c → (∫ ω, X ω ∂μ) * c ^ 2 ≤ (∫ ω, X ω ^ 3 ∂μ) / 3 + 2 * c ^ 3 / 3 := by
-    intro c hc
-    have : ∫ ω, X ω * c ^ 2 ∂μ ≤ ∫ ω, (X ω ^ 3 / 3 + 2 * c ^ 3 / 3) ∂μ := by
-      apply integral_mono (h1.mul_const _) ((h3.div_const _).add (integrable_const _))
-      intro ω
-      have := hX ω
-      show X ω * c ^ 2 ≤ X ω ^ 3 / 3 + 2 * c ^ 3 / 3
-      nlinarith [mul_nonneg (sq_nonneg (X ω - c)) (by linarith : 0 ≤ X ω + 2 * c)]
-    rw [integral_mul_const, integral_add (h3.div_const _) (integrable_const _), integral_div,
-      integral_const] at this
-    simpa using this
-  have B : ∀ c : ℝ, 0 ≤ c → (∫ ω, X ω ^ 2 ∂μ) * c ≤ 2 * (∫ ω, X ω ^ 3 ∂μ) / 3 + c ^ 3 / 3 := by
-    intro c hc
-    have : ∫ ω, X ω ^ 2 * c ∂μ ≤ ∫ ω, (2 * (X ω ^ 3) / 3 + c ^ 3 / 3) ∂μ := by
-      apply integral_mono (h2.mul_const _) (((h3.const_mul 2).div_const _).add (integrable_const _))
-      intro ω
-      have := hX ω
-      show X ω ^ 2 * c ≤ 2 * X ω ^ 3 / 3 + c ^ 3 / 3
-      nlinarith [mul_nonneg (sq_nonneg (X ω - c)) (by linarith : 0 ≤ 2 * X ω + c)]
-    rw [integral_mul_const, integral_add ((h3.const_mul 2).div_const _) (integrable_const _),
-      integral_div, integral_const_mul, integral_const] at this
-    simpa using this
-  set m3 := ∫ ω, X ω ^ 3 ∂μ
-  have m3n : 0 ≤ m3 := integral_nonneg (fun ω => by have := hX ω; positivity)
-  set c := m3 ^ ((1 : ℝ) / 3) with hc
-  have c0 : 0 ≤ c := Real.rpow_nonneg m3n _
-  have c3 : c ^ 3 = m3 := by
-    rw [hc, ← Real.rpow_natCast, ← Real.rpow_mul m3n]; norm_num
-  rcases eq_or_lt_of_le c0 with h | h
-  · have hm3 : m3 = 0 := by rw [← c3, ← h]; norm_num
-    -- then the first moment vanishes
-    have key : ∀ d : ℝ, 0 < d → (∫ ω, X ω ∂μ) ≤ 2 * d / 3 := by
-      intro d hd
-      have := A d hd.le
-      rw [hm3, zero_div, zero_add] at this
-      have hd2 : 0 < d ^ 2 := by positivity
-      by_contra hc'
-      push Not at hc'
-      have : 2 * d / 3 * d ^ 2 < (∫ ω, X ω ∂μ) * d ^ 2 := mul_lt_mul_of_pos_right hc' hd2
-      nlinarith
-    have : (∫ ω, X ω ∂μ) ≤ 0 := by
-      by_contra hc'
-      push Not at hc'
-      have := key ((∫ ω, X ω ∂μ) / 2) (by positivity)
-      linarith
-    have e : (∫ ω, X ω ∂μ) = 0 := le_antisymm this m1
-    rw [e, zero_mul]; exact m3n
-  · have a := A c c0
-    have b := B c c0
-    rw [← c3] at a b ⊢
-    have h1' : (∫ ω, X ω ∂μ) ≤ c := by
-      by_contra hc'; push Not at hc'
-      have : c * c ^ 2 < (∫ ω, X ω ∂μ) * c ^ 2 := mul_lt_mul_of_pos_right hc' (by positivity)
-      nlinarith
-    have h2' : (∫ ω, X ω ^ 2 ∂μ) ≤ c ^ 2 := by
-      by_contra hc'; push Not at hc'
-      have : c ^ 2 * c < (∫ ω, X ω ^ 2 ∂μ) * c := mul_lt_mul_of_pos_right hc' h
-      nlinarith
-    calc (∫ ω, X ω ∂μ) * (∫ ω, X ω ^ 2 ∂μ) ≤ c * c ^ 2 := mul_le_mul h1' h2' m2 c0
-      _ = c ^ 3 := by ring
-
-theorem mainT (n : ℕ) (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
-    (Z : Ω → Vec n) (f : Vec n → ℝ) (M : ℝ) (hZ : MemLp Z 3 μ) (h0 : (∫ ω, Z ω ∂μ) = 0)
-    (hf : ContDiff ℝ 2 f) (hM : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ M) (i : Fin n) :
-    |(∫ ω, Z ω i * f (Z ω) ∂μ) -
-        (∫ ω, fderiv ℝ f (Z ω) (∫ s, (Z s i) • Z s ∂μ) ∂μ)| ≤
-      2 * M * ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by
-  have hM0 : 0 ≤ M := (norm_nonneg (fderiv ℝ (fderiv ℝ f) 0)).trans (hM 0)
-  have hZi : Integrable Z μ := hZ.integrable (by norm_num)
-  have I1 : Integrable (fun ω => ‖Z ω‖) μ := hZi.norm
-  have I2 : Integrable (fun ω => ‖Z ω‖ ^ 2) μ :=
-    (hZ.mono_exponent (p := ((2 : ℕ) : ENNReal)) (by norm_num)).integrable_norm_pow (by norm_num)
-  have I3 : Integrable (fun ω => ‖Z ω‖ ^ 3) μ :=
-    (hZ.mono_exponent (p := ((3 : ℕ) : ENNReal)) (by norm_num)).integrable_norm_pow (by norm_num)
-  have hco : ∀ ω, |Z ω i| ≤ ‖Z ω‖ := fun ω => by
-    simpa [Real.norm_eq_abs] using PiLp.norm_apply_le (Z ω) i
-  have mZ := hZ.1
-  have mZi : AEStronglyMeasurable (fun ω => Z ω i) μ :=
-    (EuclideanSpace.proj i : Vec n →L[ℝ] ℝ).continuous.comp_aestronglyMeasurable mZ
-  have Ici : Integrable (fun ω => Z ω i) μ := by
-    refine Integrable.mono' I1 mZi (Filter.Eventually.of_forall fun ω => ?_)
-    simpa [Real.norm_eq_abs] using hco ω
-  have hint0 : ∫ ω, Z ω i ∂μ = 0 := by
-    have := (EuclideanSpace.proj i : Vec n →L[ℝ] ℝ).integral_comp_comm hZi
-    rw [h0, map_zero] at this
-    simpa using this
-  set L := fderiv ℝ f 0 with hL
-  set v := ∫ s, (Z s i) • Z s ∂μ with hv
-  have Iv : Integrable (fun ω => Z ω i • Z ω) μ := by
-    refine Integrable.mono' I2 (mZi.smul mZ) (Filter.Eventually.of_forall fun ω => ?_)
+lemma mainpf (n : ℕ) (Ω : Type) [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
+      (Z : Ω → Vec n) (f : Vec n → ℝ) (M : ℝ)
+      (hZ : MemLp Z 3 μ) (hZ0 : (∫ ω, Z ω ∂μ) = 0) (hf : ContDiff ℝ 2 f)
+      (hM : ∀ x, ‖fderiv ℝ (fderiv ℝ f) x‖ ≤ M) (i : Fin n) :
+        |(∫ ω, Z ω i * f (Z ω) ∂μ) -
+          (∫ ω, fderiv ℝ f (Z ω) (∫ s, (Z s i) • Z s ∂μ) ∂μ)| ≤
+        2 * M * ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by
+  have hM0 : 0 ≤ M := by
+    have := hM 0
+    exact le_trans (ContinuousLinearMap.opNorm_nonneg _) this
+  have hfc : Continuous f := hf.continuous
+  have hgc : Continuous (fderiv ℝ f) := hf.continuous_fderiv (by norm_num)
+  have hZm : AEStronglyMeasurable Z μ := hZ.1
+  have hZ1 : MemLp Z 1 μ := hZ.mono_exponent (by norm_num)
+  have hZ2' : MemLp Z (2 : ℕ) μ := hZ.mono_exponent (by norm_num)
+  have hZ3' : MemLp Z (3 : ℕ) μ := by simpa using hZ
+  have hIZ : Integrable Z μ := memLp_one_iff_integrable.1 hZ1
+  have hI1 : Integrable (fun ω => ‖Z ω‖) μ := hIZ.norm
+  have hI2 : Integrable (fun ω => ‖Z ω‖ ^ 2) μ := hZ2'.integrable_norm_pow (by norm_num)
+  have hI3 : Integrable (fun ω => ‖Z ω‖ ^ 3) μ := hZ3'.integrable_norm_pow (by norm_num)
+  have hproj : ∀ ω, |Z ω i| ≤ ‖Z ω‖ := fun ω => by
+    simpa using PiLp.norm_apply_le (Z ω) i
+  have hIi : Integrable (fun ω => Z ω i) μ :=
+    (EuclideanSpace.proj i : Vec n →L[ℝ] ℝ).integrable_comp hIZ
+  have hmi : ∫ ω, Z ω i ∂μ = 0 := by
+    have := (EuclideanSpace.proj i : Vec n →L[ℝ] ℝ).integral_comp_comm hIZ
+    simpa [hZ0] using this
+  have hnsm : ∀ ω, ‖(Z ω i) • Z ω‖ ≤ ‖Z ω‖ ^ 2 := fun ω => by
     rw [norm_smul, Real.norm_eq_abs, sq]
-    exact mul_le_mul_of_nonneg_right (hco ω) (norm_nonneg _)
-  have hvn : ‖v‖ ≤ ∫ ω, ‖Z ω‖ ^ 2 ∂μ := by
-    refine (norm_integral_le_integral_norm _).trans (integral_mono Iv.norm I2 fun ω => ?_)
-    show ‖Z ω i • Z ω‖ ≤ ‖Z ω‖ ^ 2
-    rw [norm_smul, Real.norm_eq_abs, sq]
-    exact mul_le_mul_of_nonneg_right (hco ω) (norm_nonneg _)
-  have hcf : Continuous (fderiv ℝ f) := hf.continuous_fderiv (by norm_num)
-  set a : Ω → ℝ := fun ω => Z ω i * (f (Z ω) - f 0 - L (Z ω)) with ha
-  set b : Ω → ℝ := fun ω => f 0 * Z ω i with hb
-  set c : Ω → ℝ := fun ω => L (Z ω i • Z ω) with hc
-  set d : Ω → ℝ := fun ω => (fderiv ℝ f (Z ω) - L) v with hd
-  have Ia : Integrable a μ := by
-    refine Integrable.mono' (I3.const_mul M) (mZi.mul
-      (((hf.continuous.sub continuous_const).sub L.continuous).comp_aestronglyMeasurable mZ))
-      (Filter.Eventually.of_forall fun ω => ?_)
-    rw [ha, Real.norm_eq_abs, abs_mul]
-    have t1 := taylor f M hf hM (Z ω)
-    calc |Z ω i| * |f (Z ω) - f 0 - L (Z ω)| ≤ ‖Z ω‖ * (M * ‖Z ω‖ ^ 2) :=
-          mul_le_mul (hco ω) t1 (abs_nonneg _) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_right (hproj ω) (norm_nonneg _)
+  have hvint : Integrable (fun ω => (Z ω i) • Z ω) μ :=
+    Integrable.mono' hI2 (hIi.1.smul hZm) (ae_of_all _ hnsm)
+  set v := ∫ ω, (Z ω i) • Z ω ∂μ with hvdef
+  have hv : ‖v‖ ≤ ∫ ω, ‖Z ω‖ ^ 2 ∂μ :=
+    (norm_integral_le_integral_norm _).trans
+      (integral_mono hvint.norm hI2 (fun ω => hnsm ω))
+  set g := fderiv ℝ f with hgdef
+  have hg0c : Continuous (fun x : Vec n => g 0 x) := (g 0).continuous
+  let D1 : Ω → ℝ := fun ω => Z ω i * (f (Z ω) - f 0 - g 0 (Z ω))
+  let D2 : Ω → ℝ := fun ω => (g (Z ω) - g 0) v
+  have hD1m : AEStronglyMeasurable D1 μ :=
+    hIi.1.mul (((hfc.comp_aestronglyMeasurable hZm).sub aestronglyMeasurable_const).sub
+      (hg0c.comp_aestronglyMeasurable hZm))
+  have hD1b : ∀ ω, ‖D1 ω‖ ≤ M * ‖Z ω‖ ^ 3 := fun ω => by
+    simp only [D1, norm_mul, Real.norm_eq_abs]
+    have h1 := B2 f hf M hM (Z ω)
+    have h2 := hproj ω
+    calc |Z ω i| * |f (Z ω) - f 0 - g 0 (Z ω)| ≤ ‖Z ω‖ * (M * ‖Z ω‖ ^ 2) :=
+          mul_le_mul h2 h1 (abs_nonneg _) (norm_nonneg _)
       _ = M * ‖Z ω‖ ^ 3 := by ring
-  have Ib : Integrable b μ := Ici.const_mul _
-  have Ic : Integrable c μ := L.integrable_comp Iv
-  have Id : Integrable d μ := by
-    refine Integrable.mono' (I1.mul_const (M * ‖v‖))
-      (((hcf.sub continuous_const).clm_apply continuous_const).comp_aestronglyMeasurable mZ)
-      (Filter.Eventually.of_forall fun ω => ?_)
-    rw [hd]
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    have := lip_deriv f M hf hM (Z ω) 0
-    rw [sub_zero] at this
-    calc ‖fderiv ℝ f (Z ω) - L‖ * ‖v‖ ≤ (M * ‖Z ω‖) * ‖v‖ :=
-          mul_le_mul_of_nonneg_right this (norm_nonneg _)
-      _ = ‖Z ω‖ * (M * ‖v‖) := by ring
-  have e1 : (fun ω => Z ω i * f (Z ω)) = fun ω => a ω + b ω + c ω := by
-    funext ω
-    simp only [ha, hb, hc, map_smul, smul_eq_mul]
-    ring
-  have e2 : (fun ω => fderiv ℝ f (Z ω) v) = fun ω => d ω + L v := by
-    funext ω
-    simp only [hd]
-    rw [sub_apply]
-    ring
-  have hcint : ∫ ω, c ω ∂μ = L v := by
-    rw [hc, hv]; exact L.integral_comp_comm Iv
-  have hbint : ∫ ω, b ω ∂μ = 0 := by
-    rw [hb, integral_const_mul, hint0, mul_zero]
-  have s1 : ∫ ω, a ω + b ω + c ω ∂μ = (∫ ω, a ω ∂μ) + (∫ ω, b ω ∂μ) + ∫ ω, c ω ∂μ := by
-    have q1 := integral_add (Ia.add Ib) Ic
-    have q2 := integral_add Ia Ib
-    simp only [Pi.add_apply] at q1 q2
-    rw [q1, q2]
-  have s2 : ∫ ω, d ω + L v ∂μ = (∫ ω, d ω ∂μ) + L v := by
-    rw [integral_add Id (integrable_const _), integral_const]
-    simp
-  rw [e1, e2, s1, s2, hcint, hbint]
-  simp only [add_zero]
-  have hA : |∫ ω, a ω ∂μ| ≤ M * ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by
-    rw [← integral_const_mul]
-    refine (abs_integral_le_integral_abs).trans (integral_mono Ia.abs (I3.const_mul M) fun ω => ?_)
-    show |a ω| ≤ M * ‖Z ω‖ ^ 3
-    rw [ha, abs_mul]
-    have t1 := taylor f M hf hM (Z ω)
-    calc |Z ω i| * |f (Z ω) - f 0 - L (Z ω)| ≤ ‖Z ω‖ * (M * ‖Z ω‖ ^ 2) :=
-          mul_le_mul (hco ω) t1 (abs_nonneg _) (norm_nonneg _)
-      _ = M * ‖Z ω‖ ^ 3 := by ring
-  have hD : |∫ ω, d ω ∂μ| ≤ M * ‖v‖ * ∫ ω, ‖Z ω‖ ∂μ := by
-    rw [← integral_const_mul]
-    refine (abs_integral_le_integral_abs).trans
-      (integral_mono Id.abs (I1.const_mul (M * ‖v‖)) fun ω => ?_)
-    show |d ω| ≤ M * ‖v‖ * ‖Z ω‖
-    rw [hd, ← Real.norm_eq_abs]
-    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-    have := lip_deriv f M hf hM (Z ω) 0
-    rw [sub_zero] at this
-    calc ‖fderiv ℝ f (Z ω) - L‖ * ‖v‖ ≤ (M * ‖Z ω‖) * ‖v‖ :=
-          mul_le_mul_of_nonneg_right this (norm_nonneg _)
+  have hD1i : Integrable D1 μ :=
+    Integrable.mono' (hI3.const_mul M) hD1m (ae_of_all _ hD1b)
+  have hD2m : AEStronglyMeasurable D2 μ :=
+    (ContinuousLinearMap.apply ℝ ℝ v).continuous.comp_aestronglyMeasurable
+      ((hgc.comp_aestronglyMeasurable hZm).sub aestronglyMeasurable_const)
+  have hD2b : ∀ ω, ‖D2 ω‖ ≤ M * ‖v‖ * ‖Z ω‖ := fun ω => by
+    simp only [D2]
+    calc ‖(g (Z ω) - g 0) v‖ ≤ ‖g (Z ω) - g 0‖ * ‖v‖ := (g (Z ω) - g 0).le_opNorm v
+      _ ≤ (M * ‖Z ω‖) * ‖v‖ :=
+          mul_le_mul_of_nonneg_right (B1 f hf M hM (Z ω)) (norm_nonneg _)
       _ = M * ‖v‖ * ‖Z ω‖ := by ring
-  have hmom := moments μ (fun ω => ‖Z ω‖) (fun ω => norm_nonneg _) I1 I2 I3
-  have m1 : 0 ≤ ∫ ω, ‖Z ω‖ ∂μ := integral_nonneg fun ω => norm_nonneg _
-  have hvm : M * ‖v‖ * (∫ ω, ‖Z ω‖ ∂μ) ≤ M * ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by
-    rw [mul_assoc]
-    apply mul_le_mul_of_nonneg_left _ hM0
-    calc ‖v‖ * (∫ ω, ‖Z ω‖ ∂μ) ≤ (∫ ω, ‖Z ω‖ ^ 2 ∂μ) * (∫ ω, ‖Z ω‖ ∂μ) :=
-          mul_le_mul_of_nonneg_right hvn m1
-      _ ≤ ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by rw [mul_comm]; exact hmom
-  calc |(∫ ω, a ω ∂μ) + L v - ((∫ ω, d ω ∂μ) + L v)|
-      = |(∫ ω, a ω ∂μ) - ∫ ω, d ω ∂μ| := by ring_nf
-    _ ≤ |∫ ω, a ω ∂μ| + |∫ ω, d ω ∂μ| := abs_sub _ _
-    _ ≤ 2 * M * ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by linarith
+  have hD2i : Integrable D2 μ :=
+    Integrable.mono' (hI1.const_mul (M * ‖v‖)) hD2m (ae_of_all _ hD2b)
+  have hgint : Integrable (fun ω => g 0 ((Z ω i) • Z ω)) μ :=
+    (g 0).integrable_comp hvint
+  have hA : ∫ ω, Z ω i * f (Z ω) ∂μ = g 0 v + ∫ ω, D1 ω ∂μ := by
+    have e : ∀ ω, Z ω i * f (Z ω) = f 0 * Z ω i + g 0 ((Z ω i) • Z ω) + D1 ω := fun ω => by
+      simp only [D1, map_smul, smul_eq_mul]; ring
+    simp_rw [e]
+    have i1 : Integrable (fun ω => f 0 * Z ω i) μ := hIi.const_mul _
+    have i12 : Integrable (fun ω => f 0 * Z ω i + g 0 ((Z ω i) • Z ω)) μ := i1.add hgint
+    rw [integral_add i12 hD1i, integral_add i1 hgint,
+      integral_const_mul, hmi, (g 0).integral_comp_comm hvint]
+    ring
+  have hB : ∫ ω, g (Z ω) v ∂μ = g 0 v + ∫ ω, D2 ω ∂μ := by
+    have e : ∀ ω, g (Z ω) v = g 0 v + D2 ω := fun ω => by
+      simp only [D2, ContinuousLinearMap.sub_apply]; ring
+    simp_rw [e]
+    rw [integral_add (integrable_const _) hD2i]
+    simp
+  have hAB : (∫ ω, Z ω i * f (Z ω) ∂μ) - (∫ ω, g (Z ω) v ∂μ) =
+      (∫ ω, D1 ω ∂μ) - ∫ ω, D2 ω ∂μ := by
+    rw [hA, hB]; ring
+  have b1 : |∫ ω, D1 ω ∂μ| ≤ M * ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by
+    have := norm_integral_le_of_norm_le (hI3.const_mul M) (ae_of_all _ hD1b)
+    rwa [Real.norm_eq_abs, integral_const_mul] at this
+  have b2 : |∫ ω, D2 ω ∂μ| ≤ M * ‖v‖ * ∫ ω, ‖Z ω‖ ∂μ := by
+    have := norm_integral_le_of_norm_le (hI1.const_mul (M * ‖v‖)) (ae_of_all _ hD2b)
+    rwa [Real.norm_eq_abs, integral_const_mul] at this
+  set a := ∫ ω, ‖Z ω‖ ∂μ with hadef
+  have ha0 : 0 ≤ a := integral_nonneg (fun ω => norm_nonneg _)
+  have cheb : a * ∫ ω, ‖Z ω‖ ^ 2 ∂μ ≤ ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by
+    have j1 : Integrable (fun ω => a * ‖Z ω‖ ^ 2) μ := hI2.const_mul a
+    have j2 : Integrable (fun ω => a ^ 2 * ‖Z ω‖) μ := hI1.const_mul _
+    have j12 : Integrable (fun ω => ‖Z ω‖ ^ 3 - a * ‖Z ω‖ ^ 2) μ := hI3.sub j1
+    have j123 : Integrable (fun ω => ‖Z ω‖ ^ 3 - a * ‖Z ω‖ ^ 2 - a ^ 2 * ‖Z ω‖) μ := j12.sub j2
+    have hψ : 0 ≤ ∫ ω, (‖Z ω‖ ^ 3 - a * ‖Z ω‖ ^ 2 - a ^ 2 * ‖Z ω‖ + a ^ 3) ∂μ :=
+      integral_nonneg (fun ω => by
+        have hx := norm_nonneg (Z ω)
+        have e : ‖Z ω‖ ^ 3 - a * ‖Z ω‖ ^ 2 - a ^ 2 * ‖Z ω‖ + a ^ 3 =
+            (‖Z ω‖ - a) ^ 2 * (‖Z ω‖ + a) := by ring
+        show 0 ≤ ‖Z ω‖ ^ 3 - a * ‖Z ω‖ ^ 2 - a ^ 2 * ‖Z ω‖ + a ^ 3
+        rw [e]
+        exact mul_nonneg (sq_nonneg _) (add_nonneg hx ha0))
+    rw [integral_add j123 (integrable_const _), integral_sub j12 j2, integral_sub hI3 j1,
+      integral_const_mul, integral_const_mul] at hψ
+    simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at hψ
+    rw [← hadef] at hψ
+    nlinarith [hψ]
+  have hva : ‖v‖ * a ≤ ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by
+    calc ‖v‖ * a ≤ (∫ ω, ‖Z ω‖ ^ 2 ∂μ) * a := mul_le_mul_of_nonneg_right hv ha0
+      _ = a * ∫ ω, ‖Z ω‖ ^ 2 ∂μ := by ring
+      _ ≤ _ := cheb
+  rw [hAB]
+  calc |(∫ ω, D1 ω ∂μ) - ∫ ω, D2 ω ∂μ| ≤ |∫ ω, D1 ω ∂μ| + |∫ ω, D2 ω ∂μ| := abs_sub _ _
+    _ ≤ M * (∫ ω, ‖Z ω‖ ^ 3 ∂μ) + M * ‖v‖ * a := add_le_add b1 b2
+    _ ≤ M * (∫ ω, ‖Z ω‖ ^ 3 ∂μ) + M * (∫ ω, ‖Z ω‖ ^ 3 ∂μ) := by
+        have := mul_le_mul_of_nonneg_left hva hM0
+        nlinarith [this]
+    _ = 2 * M * ∫ ω, ‖Z ω‖ ^ 3 ∂μ := by ring
 
-end OMA350314
-
-open MeasureTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_350314.main := by
-  intro n Ω _ μ _ Z f M hZ h0 hf hM i
-  exact OMA350314.mainT n Ω μ Z f M hZ h0 hf hM i
+  intro n Ω _ μ _ Z f M hZ hZ0 hf hM i
+  exact mainpf n Ω μ Z f M hZ hZ0 hf hM i

@@ -482,6 +482,8 @@ theorem dig_code (r : Fin 4 → Fin 4) : dig 4 (by norm_num) (code r) = r := by
   have := (r 3).isLt
   fin_cases j <;> simp <;> omega
 
+abbrev dg (n : ℕ) : Fin 4 → Fin 4 := dig 4 (by norm_num) n
+
 /-- The sum of `Cnt_sparse` over the choices e, by their codes. -/
 def spSum (c : ℕ) (f : (Fin 4 → Fin 4) → ℕ) (r : Fin 4 → Fin 4) : ℕ :=
   ∑ n ∈ Finset.range (2 ^ 4), spTerm c f r (dig 2 (by norm_num) n)
@@ -529,101 +531,80 @@ def t9 (r : Fin 4 → Fin 4) : ℕ := T 9 >>> (19 * code r) % 524288
 def t10 (r : Fin 4 → Fin 4) : ℕ := T 10 >>> (19 * code r) % 524288
 
 lemma Cnt0 (r : Fin 4 → Fin 4) : Cnt 0 r = t0 r := by
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA 0 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then 1 else 0) = t0 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA 0 (dg (code c)) = true then 1 else 0) = t0 (dg (code c)) := by
     decide +kernel
   rw [Cnt_zero, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt1 (r : Fin 4 → Fin 4) : Cnt 1 r = t1 r := by
   have hf : Cnt 0 = t0 := funext Cnt0
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 1 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 0 3) t0 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t1 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 1 3) (dg (code c)) = true then spSum (min 0 3) t0 (dg (code c)) else 0) = t1 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt2 (r : Fin 4 → Fin 4) : Cnt 2 r = t2 r := by
   have hf : Cnt 1 = t1 := funext Cnt1
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 2 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 1 3) t1 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t2 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 2 3) (dg (code c)) = true then spSum (min 1 3) t1 (dg (code c)) else 0) = t2 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt3 (r : Fin 4 → Fin 4) : Cnt 3 r = t3 r := by
   have hf : Cnt 2 = t2 := funext Cnt2
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 3 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 2 3) t2 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t3 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 3 3) (dg (code c)) = true then spSum (min 2 3) t2 (dg (code c)) else 0) = t3 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt4 (r : Fin 4 → Fin 4) : Cnt 4 r = t4 r := by
   have hf : Cnt 3 = t3 := funext Cnt3
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 4 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 3 3) t3 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t4 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 4 3) (dg (code c)) = true then spSum (min 3 3) t3 (dg (code c)) else 0) = t4 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt5 (r : Fin 4 → Fin 4) : Cnt 5 r = t5 r := by
   have hf : Cnt 4 = t4 := funext Cnt4
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 5 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 4 3) t4 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t5 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 5 3) (dg (code c)) = true then spSum (min 4 3) t4 (dg (code c)) else 0) = t5 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt6 (r : Fin 4 → Fin 4) : Cnt 6 r = t6 r := by
   have hf : Cnt 5 = t5 := funext Cnt5
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 6 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 5 3) t5 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t6 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 6 3) (dg (code c)) = true then spSum (min 5 3) t5 (dg (code c)) else 0) = t6 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt7 (r : Fin 4 → Fin 4) : Cnt 7 r = t7 r := by
   have hf : Cnt 6 = t6 := funext Cnt6
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 7 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 6 3) t6 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t7 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 7 3) (dg (code c)) = true then spSum (min 6 3) t6 (dg (code c)) else 0) = t7 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt8 (r : Fin 4 → Fin 4) : Cnt 8 r = t8 r := by
   have hf : Cnt 7 = t7 := funext Cnt7
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 8 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 7 3) t7 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t8 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 8 3) (dg (code c)) = true then spSum (min 7 3) t7 (dg (code c)) else 0) = t8 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt9 (r : Fin 4 → Fin 4) : Cnt 9 r = t9 r := by
   have hf : Cnt 8 = t8 := funext Cnt8
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 9 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 8 3) t8 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t9 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 9 3) (dg (code c)) = true then spSum (min 8 3) t8 (dg (code c)) else 0) = t9 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 lemma Cnt10 (r : Fin 4 → Fin 4) : Cnt 10 r = t10 r := by
   have hf : Cnt 9 = t9 := funext Cnt9
-  have h : ∀ c0 c1 c2 c3 : Fin 4,
-      (if ZA (min 10 3) (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) = true then spSum (min 9 3) t9 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) else 0) =
-        t10 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+  have h : ∀ c : Fin 4 → Fin 4, (if ZA (min 10 3) (dg (code c)) = true then spSum (min 9 3) t9 (dg (code c)) else 0) = t10 (dg (code c)) := by
     decide +kernel
   rw [Cnt_sp, hf, ← dig_code r]
-  exact h (r 0) (r 1) (r 2) (r 3)
+  exact h r
 
 /-- The difference equation of order 4 on every deficit row, from m = 6 on. -/
 theorem Cnt_rec (m : ℕ) : ∀ r : Fin 4 → Fin 4, (Cnt (m + 10) r : ℤ) = 4 * Cnt (m + 9) r - 6 * Cnt (m + 8) r + 4 * Cnt (m + 7) r - Cnt (m + 6) r := by
@@ -631,11 +612,11 @@ theorem Cnt_rec (m : ℕ) : ∀ r : Fin 4 → Fin 4, (Cnt (m + 10) r : ℤ) = 4 
   | zero =>
     intro r
     simp only [Nat.zero_add, Cnt6, Cnt7, Cnt8, Cnt9, Cnt10]
-    have h : ∀ c0 c1 c2 c3 : Fin 4,
-        (t10 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) : ℤ) = 4 * t9 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) - 6 * t8 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) + 4 * t7 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) - t6 (dig 4 (by norm_num) ((c0 : ℕ) + (c1 : ℕ) * 4 + (c2 : ℕ) * 16 + (c3 : ℕ) * 64)) := by
+    have h : ∀ c : Fin 4 → Fin 4, (t10 (dg (code c)) : ℤ) =
+        4 * t9 (dg (code c)) - 6 * t8 (dg (code c)) + 4 * t7 (dg (code c)) - t6 (dg (code c)) := by
       decide +kernel
     rw [← dig_code r]
-    exact h (r 0) (r 1) (r 2) (r 3)
+    exact h r
   | succ m ih =>
     intro r
     rw [show m + 1 + 10 = m + 10 + 1 by omega, show m + 1 + 9 = m + 9 + 1 by omega, show m + 1 + 8 = m + 8 + 1 by omega, show m + 1 + 7 = m + 7 + 1 by omega, show m + 1 + 6 = m + 6 + 1 by omega,

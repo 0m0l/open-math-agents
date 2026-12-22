@@ -1,32 +1,32 @@
 import OMAStatements.S_mo_179309
-
-open OMA.S_mo_179309
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_179309.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · intro n ε hε0 hε1
-    have hn : (0:ℝ) < (n:ℝ) + 1 := by positivity
-    have hs : ∑ _j : Fin (n + 1), (ε / (2 * ((n:ℝ) + 1))) = ε / 2 := by
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      push_cast
-      field_simp
-    refine ⟨(Fin.cons (1 - ε / 2) (fun _ => ε / (2 * ((n:ℝ) + 1))) : Fin (n + 2) → ℝ),
-      ?_, ?_, ?_⟩
+    let μ : Fin (n + 2) → ℝ := fun i => if i = 0 then 1 - ε else ε / (n + 1)
+    refine ⟨μ, ?_, ?_, ?_⟩
     · intro i
-      refine Fin.cases ?_ ?_ i
-      · simp only [Fin.cons_zero]; linarith
-      · intro j; simp only [Fin.cons_succ]; positivity
-    · rw [Fin.sum_univ_succ]
-      simp only [Fin.cons_zero, Fin.cons_succ]
-      rw [hs]; ring
-    · rw [Fin.sum_univ_succ]
-      simp only [↓reduceIte, Fin.succ_ne_zero, Fin.cons_succ]
-      rw [hs]; linarith
+      by_cases h : i = 0
+      · simp [μ, h]
+        linarith
+      · simp [μ, h]
+        exact div_pos hε0 (by positivity)
+    · dsimp [μ]
+      rw [Fin.sum_univ_succ]
+      simp
+      field_simp
+      ring
+    · dsimp [μ]
+      rw [Fin.sum_univ_succ]
+      simp
+      field_simp
+      norm_num
   · intro n err ε h
-    have hn : (0:ℝ) < (n:ℝ) + 1 := by positivity
-    rw [div_le_iff₀ hn]
-    calc ∑ i, err i ≤ ∑ _i : Fin (n + 1), ε := Finset.sum_le_sum (fun i _ => h i)
-      _ = ε * ((n:ℝ) + 1) := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        push_cast
+    rw [div_le_iff₀ (by positivity : (0 : ℝ) < (n : ℝ) + 1)]
+    calc
+      ∑ i : Fin (n + 1), err i ≤ ∑ _i : Fin (n + 1), ε := by
+        exact Finset.sum_le_sum (fun i _ => h i)
+      _ = ε * ((n : ℝ) + 1) := by
+        simp
         ring

@@ -1,11 +1,9 @@
 import OMAStatements.S_mo_374537
-import Mathlib
-
 open OMA.S_mo_374537
 
-private def b (i : Fin 2) : ZMod 2 := i.val
+def b (i : Fin 2) : ZMod 2 := i.val
 
-private def a : Fin 2 ↪ Fin 2 ⊕ Fin 2 :=
+def a : Fin 2 ↪ Fin 2 ⊕ Fin 2 :=
   ⟨fun i => if i = 0 then Sum.inl 0 else Sum.inr 0, by
     intro i j h
     fin_cases i <;> fin_cases j <;> simp_all⟩
