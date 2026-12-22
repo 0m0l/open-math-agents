@@ -93,8 +93,18 @@ if newest bcensus "$T/prev"; then
   fi
 fi
 : > "$OUT/routes.tsv"
+# CENSUS_ARTIFACT_READS shard artifacts at a time (the same requests, in less time): one after another, 96 names of 1 to
+# 3 requests each could use up the budget above, always short of the same last shards, and the discovery below and
+# every shard wait for them.
+READS=${CENSUS_ARTIFACT_READS:-4}; [[ $READS =~ ^[1-9]$ ]] || READS=4
+READ_PIDS=(); rm -f "$T"/s*.read
+for (( W = 0; W < READS; W++ )); do
+  ( for (( K = W; K < MAX_SHARDS; K += READS )); do newest "bv-$K" "$T/s$K" && : > "$T/s$K.read"; done ) &
+  READ_PIDS+=($!)
+done
+wait "${READ_PIDS[@]}"
 for K in $(seq 0 $(( MAX_SHARDS - 1 ))); do
-  if newest "bv-$K" "$T/s$K"; then
+  if [[ -e "$T/s$K.read" ]]; then
     cat "$T/s$K/done.tsv" >> "$T/done.tsv" 2>/dev/null; cat "$T/s$K/verdicts.jsonl" >> "$T/verdicts.jsonl" 2>/dev/null
     if [[ -s "$T/s$K/routes.tsv" ]]; then cat "$T/s$K/routes.tsv" >> "$OUT/routes.tsv"; fi
   fi
@@ -209,10 +219,12 @@ if [[ -s "$T/rejection-gaps.tsv" ]]; then REJECTION_FILE=rej-partial.tsv; fi
 # not come along: the merger cannot read those verdicts, so a rejection from before the move never reached its pull
 # request (956 open PRs from 02:00-03:30 alone had no comment). Rejections from runs created before REJ_FROM are not
 # skipped any more: the batch checker checks those heads again and its verdict goes out like any other. Pull requests
-# that already carry a comment (a verdict was reported) stay skipped. Search API: its own budget, ~1 call per 100.
+# that already carry a comment (a verdict was reported) stay skipped. Search API: its own budget, ~1 call per 100, and
+# asked only when a run from before REJ_FROM was listed (a first census or an old gap): nothing else uses the answer.
 REJ_FROM="${REJ_FROM:-2026-11-28T08:30:00Z}"
 : > "$T/commented.txt"
-for PAGE in $(seq 1 10); do
+if LC_ALL=C awk -F'\t' -v from="$REJ_FROM" '$3 "" < from "" {old = 1; exit} END {exit !old}' "$T/runs.tsv"; then PAGES=10; else PAGES=0; fi
+for PAGE in $(seq 1 "$PAGES"); do
   timeout 30 gh api "search/issues?q=repo:$REPO+is:pr+is:open+comments:%3E0&per_page=100&page=$PAGE" --jq '.items[].number' >> "$T/commented.txt" 2>/dev/null || break
   [ "$(wc -l < "$T/commented.txt")" -lt $(( PAGE * 100 )) ] && break
 done
