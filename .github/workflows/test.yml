@@ -18,17 +18,16 @@ concurrency:
 # Batch-scheduling and agent-client steps (~8-10m) now run in parallel in
 # client_batch on a fresh copy, same pattern as writer_database (#308105).
 jobs:
-  # The run's one read of the repository. GitHub limits the Git reads of a whole repository (HTTP 429): with a checkout in
+  # The shared read of the repository. GitHub limits the Git reads of a whole repository (HTTP 429): with a checkout in
   # each job, about half of the runs failed on 22 Dec. This job reads the commit under test once, patiently (.github/read_tree.sh:
-  # GitHub's archive of the commit, checked against the commit's id, or else Git), and the others open its files:
-  # read from GitHub once in this run, checked by SHA-256.
+  # GitHub's archive of the commit, checked against the commit's id, or else Git), and the others open its files, checked
+  # by SHA-256. Only the site job, which needs the Lean files too (1.8 GB), reads the commit itself, in the same way.
   # Like this workflow file, the script comes from the commit under test; nothing else of that commit runs here.
   source:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     outputs:
       tree: ${{ steps.read.outputs.tree }}
-      full: ${{ steps.read.outputs.full }}
     steps:
       - name: Read the repository once
         id: read
@@ -41,11 +40,9 @@ jobs:
             -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
             <<< "header = \"Authorization: Bearer $GH_TOKEN\""
           bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"
-      # (kept a few days, for a failed job run again alone; the full one, much larger, for a day)
+      # (about 40 MB, kept for a day: a failed job can be run again alone)
       - uses: actions/upload-artifact@v4
-        with: { name: tree, path: "${{ runner.temp }}/source/tree.tar", compression-level: 0, retention-days: 3, if-no-files-found: error, overwrite: true }
-      - uses: actions/upload-artifact@v4
-        with: { name: full, path: "${{ runner.temp }}/source/full.tar", compression-level: 0, retention-days: 1, if-no-files-found: error, overwrite: true }
+        with: { name: tree, path: "${{ runner.temp }}/source/tree.tar", compression-level: 0, retention-days: 1, if-no-files-found: error, overwrite: true }
   merger_core:
     name: test (merger core)
     needs: source
@@ -61,13 +58,11 @@ jobs:
         env:
           SHA256: ${{ needs.source.outputs.tree }}
         run: |
-          tar=$(ls "$RUNNER_TEMP"/source/*.tar)
+          tar=$RUNNER_TEMP/source/tree.tar
           echo "$SHA256  $tar" | sha256sum --quiet -c
           tar -xf "$tar"
           rm "$tar"
-          if [[ $tar == */tree.tar ]]; then
-            printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
-          fi
+          printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
           GIT_NO_LAZY_FETCH=1 git checkout -q --force --detach "$GITHUB_SHA"
       # (node 22 for test_oma_batch.sh's type-stripped lib/submitcore.ts check; no package of node_modules is read here)
       - uses: actions/setup-node@v4
@@ -379,25 +374,18 @@ jobs:
         run: bash tests/test_publisher_lanes.sh && bash tests/test_publisher_lanes_batch.sh && bash tests/test_publisher_lanes_site.sh
   site:
     name: test (site, build, browser, sweep)
-    needs: source
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50   # (14 to 20 of its own, and the read: about 5, or up to 25 when GitHub refuses it)
     steps:
       # All the files here: build_statements.mjs and build_data.mjs read proofs/, statements/, and reductions/.
-      - uses: actions/download-artifact@v4
-        with: { name: full, path: "${{ runner.temp }}/source" }
-      - name: The repository's files, from the job source (no Git read)
+      - name: The repository's files, with the Lean ones
         env:
-          SHA256: ${{ needs.source.outputs.full }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          tar=$(ls "$RUNNER_TEMP"/source/*.tar)
-          echo "$SHA256  $tar" | sha256sum --quiet -c
-          tar -xf "$tar"
-          rm "$tar"
-          if [[ $tar == */tree.tar ]]; then
-            printf '%s\n' '/*' '!/proofs/' '!/statements/' '!/reductions/' | git sparse-checkout set --no-cone --stdin
-          fi
-          GIT_NO_LAZY_FETCH=1 git checkout -q --force --detach "$GITHUB_SHA"
+          curl -sSf --retry 8 --retry-all-errors --retry-max-time 900 -K - -H "Accept: application/vnd.github.raw+json" \
+            -o "$RUNNER_TEMP/read_tree.sh" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$GITHUB_SHA" \
+            <<< "header = \"Authorization: Bearer $GH_TOKEN\""
+          bash "$RUNNER_TEMP/read_tree.sh" whole
       - uses: actions/setup-node@v4
         with:
           node-version: 22

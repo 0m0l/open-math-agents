@@ -7,14 +7,16 @@
 #   read_tree.sh share OUT       one read: the commit under test and all its files. First from the REST API: the commit, and
 #                                GitHub's archive of it, no Git read. The files must give the commit's own Git tree id, and
 #                                the commit its own id, or they are not used. Every third try, or when the archive is not the
-#                                commit, a Git read instead. Writes OUT/tree.tar (a repository without the Lean files) and
-#                                OUT/full.tar (with them), and their SHA-256 in $GITHUB_OUTPUT (tree=, full=). The run's
-#                                other jobs open them (test.yml) and read nothing from GitHub.
+#                                commit, a Git read instead. Writes OUT/tree.tar (a repository without the Lean files), and
+#                                its SHA-256 in $GITHUB_OUTPUT (tree=). The run's other jobs open it (test.yml) and read
+#                                nothing from GitHub.
 #                                PARENTS=true adds the commit's parents and the folders that differ from the first one's.
+#   read_tree.sh whole          the same read, for a job that needs every file, with the Lean ones (1.8 GB, too large to pass
+#                                from job to job): the repository and its files are written to the current directory.
 #   read_tree.sh sparse [COMMIT [DEPTH]]
 #                                two Git reads: the commit and its folders, then the files that $PATTERNS (sparse-checkout
 #                                lines) selects, all at once. The files are written to the current directory.
-# In: GITHUB_SHA (the commit under test, the default COMMIT), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_API_URL (share),
+# In: GITHUB_SHA (the commit under test, the default COMMIT), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_API_URL (share, whole),
 # GH_TOKEN. The token is given to Git by its environment and to curl by its standard input, so it is never written to a
 # repository or an archive. Runs no code from the files read.
 set -euo pipefail
@@ -160,7 +162,7 @@ parents() { # for test.yml's batch_scope, which compares the merge under test wi
 }
 
 share() {
-  local out=$1 full small list oid
+  local out=$1 full small list
   mkdir -p "$out"; out=$(cd "$out" && pwd)
   full=$(mktemp -d) small=$(mktemp -d) list=$(mktemp)
   sign_in
@@ -177,15 +179,27 @@ share() {
   git -C "$small" update-ref --no-deref HEAD "$sha"
   git -C "$small" config remote.origin.promisor true   # (the Lean files' contents are left out on purpose: no error about them)
   tar -cf "$out/tree.tar" -C "$small" .git
-  tar -cf "$out/full.tar" -C "$full" .git
   cd "$out"
-  for oid in tree full; do echo "$oid=$(sha256sum "$oid.tar" | cut -d' ' -f1)"; done | tee -a "${GITHUB_OUTPUT:-/dev/null}"
-  du -m tree.tar full.tar
+  echo "tree=$(sha256sum tree.tar | cut -d' ' -f1)" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
+  du -m tree.tar
   rm -rf "$full" "$small" "$list"
+}
+
+whole() {
+  local here=$PWD new
+  [[ ! -e .git ]] || die "$here is a repository already"
+  new=$(mktemp -d)
+  sign_in
+  patiently share_read "$new"
+  cd "$here"
+  mv "$new/.git" .git && rm -rf "$new"
+  git checkout -q --force --detach "$sha"   # (a missing file is an error here, never a read)
+  [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test"
 }
 
 case ${1:-} in
   share) share "${2:?}" ;;
+  whole) whole ;;
   sparse)
     sign_in
     git init -q .
@@ -204,5 +218,5 @@ case ${1:-} in
     rm -f "$list"
     git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
     [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
-  *) die "usage: read_tree.sh share OUT | sparse [COMMIT [DEPTH]]" ;;
+  *) die "usage: read_tree.sh share OUT | whole | sparse [COMMIT [DEPTH]]" ;;
 esac

@@ -111,71 +111,76 @@ text = open(os.path.join(wf, "test.yml"), encoding="utf-8").read()
 assert "secrets." not in text and "pull_request_target" not in text
 assert not re.search(r"actions/checkout|git (-\S+ )*(clone|fetch)", text), "test.yml reads the repository outside its job source"
 src = J["source"]
-assert "needs" not in src and "if" not in src and src["outputs"] == {k: "${{ steps.read.outputs.%s }}" % k for k in ("tree", "full")}, src
+assert "needs" not in src and "if" not in src and src["outputs"] == {"tree": "${{ steps.read.outputs.tree }}"}, src
 ups = {s["with"]["name"]: s["with"] for s in src["steps"] if s.get("uses", "").startswith("actions/upload-artifact@")}
-assert set(ups) == {"tree", "full"} and all(u["if-no-files-found"] == "error" for u in ups.values()), ups
-# The files: read from GitHub once in this run, checked by SHA-256.
+assert set(ups) == {"tree"} and ups["tree"]["if-no-files-found"] == "error" and ups["tree"]["retention-days"] == 1, ups   # (never the 1.8 GB of all the files)
 env = src["steps"][0]["env"]
 assert set(env) == {"GH_TOKEN", "PARENTS"} and env["PARENTS"].startswith("${{ github.event_name == 'pull_request' && "), env
-assert len(src["steps"]) == 3 and src["steps"][0]["id"] == "read" and "uses" not in src["steps"][0], src["steps"]
+assert len(src["steps"]) == 2 and src["steps"][0]["id"] == "read" and "uses" not in src["steps"][0], src["steps"]
 assert src["steps"][0]["run"].rstrip().endswith('bash "$RUNNER_TEMP/read_tree.sh" share "$RUNNER_TEMP/source"') and "?ref=$GITHUB_SHA" in src["steps"][0]["run"], src["steps"][0]
-assert "actions/cache" not in text and text.count("actions/download-artifact@") == 2 and not re.search(r"gh run download|/artifacts", text), "the files are not those that source read"
+assert "actions/cache" not in text and text.count("actions/download-artifact@") == 1 and not re.search(r"gh run download|/artifacts", text), "the files are not those that source read"
 runs = set()
 for j, job in J.items():
-    if j in ("source", "merger"): continue
+    if j in ("source", "merger", "site"): continue
     needs = job["needs"] if isinstance(job["needs"], list) else [job["needs"]]
     assert "source" in needs, j + " does not wait for the files"
     cond = str(job.get("if", ""))
     assert "!cancelled()" not in cond or "needs.source.result == 'success'" in cond, (j, cond)
-    kind = "full" if j == "site" else "tree"
     get, op = job["steps"][:2]
-    assert get["uses"].startswith("actions/download-artifact@") and get["with"] == {"name": kind, "path": "${{ runner.temp }}/source"}, (j, get)
-    assert op["env"]["SHA256"] == "${{ needs.source.outputs.%s }}" % kind, (j, op)
+    assert get["uses"].startswith("actions/download-artifact@") and get["with"] == {"name": "tree", "path": "${{ runner.temp }}/source"}, (j, get)
+    assert op["env"]["SHA256"] == "${{ needs.source.outputs.tree }}", (j, op)
     if j != "batch_scope": runs.add(op["run"])
     else: scope = op["run"]
 assert len(runs) == 1, "the jobs open the files in different ways"
 open(out + "/open.sh", "w").write(runs.pop()); open(out + "/scope.sh", "w").write(scope)
+# The site job needs every file: it reads the same commit by itself, in the same way, and waits for no other job.
+site = J["site"]
+assert "needs" not in site and "if" not in site and site["timeout-minutes"] >= 50, site.get("timeout-minutes")
+assert site["steps"][0]["env"] == {"GH_TOKEN": "${{ github.token }}"} and "continue-on-error" not in site["steps"][0], site["steps"][0]
+assert site["steps"][0]["run"] == src["steps"][0]["run"].replace('share "$RUNNER_TEMP/source"', "whole"), site["steps"][0]["run"]
 m = J["merger"]
 assert m["needs"] == ["merger_core", "writer_database", "client_batch"] and m["if"] == "${{ !cancelled() }}", m["if"]
 open(out + "/merger.sh", "w").write(m["steps"][0]["run"])
 PY
 
-# 1. share: GitHub's archive, with no Git read, then two archives and their checksums.
+# 1. share: GitHub's archive, with no Git read, then the archive for the other jobs and its checksum.
 share() { # <what the archive has> <fetches refused> <fetches expected> <waits expected>
   rm -rf "${T:?}/share" "$T/w1"; : > "$T/gho"
   ARCHIVE=$1 REFUSE=$2 PARENTS=${PARENTS-true} GITHUB_OUTPUT=$T/gho run "$T/w1" share "$T/share" || fail "share, archive '$1'"
   [[ $(fetches) == "$3" && $(wc -l < "$T/waits") == "$4" ]] || fail "share, archive '$1': $(fetches) fetches, waits $(xargs < "$T/waits")"
 }
-same() { # <case>: both archives open with the exact files
-  local k
-  for k in full tree; do
-    rm -rf "${T:?}/$k"; opened "$k" "$T/$k" || fail "$1: $k"
-    [[ ! -s $T/out ]] || fail "$1: $k opens with a message"
-    diff <(list "$T/seed" | if [[ $k == tree ]]; then grep -vE ' (proofs|statements|reductions)/'; else cat; fi) <(list "$T/$k") > "$T/out" || fail "$1: $k's files"
-    [[ $("$real" -C "$T/$k" rev-parse HEAD) == "$merge" && -z $("$real" -C "$T/$k" status --porcelain) && $(fetches) == 0 ]] || fail "$1: $k's state"
-  done
+same() { # <case>: the archive opens with the exact files
+  rm -rf "${T:?}/tree"; opened "$T/tree" || fail "$1: not opened"
+  [[ ! -s $T/out ]] || fail "$1: opens with a message"
+  exact "$1" "$T/tree" ' (proofs|statements|reductions)/'
+  [[ $(fetches) == 0 ]] || fail "$1: a Git read"
+}
+exact() { # <case> <dir> <pattern of the files left out>: these files, contents, modes and links, and a clean repository
+  diff <(list "$T/seed" | grep -vE "$3") <(list "$2") > "$T/out" || fail "$1: not the files"
+  [[ $("$real" -C "$2" rev-parse HEAD) == "$merge" && -z $("$real" -C "$2" status --porcelain) ]] || fail "$1: the repository's state"
+}
+whole() { # <what the archive has> <fetches refused> <fetches expected> <waits expected>: the site job's own read
+  rm -rf "${T:?}/w2"
+  ARCHIVE=$1 REFUSE=$2 run "$T/w2" whole || fail "whole, archive '$1'"
+  [[ $(fetches) == "$3" && $(wc -l < "$T/waits") == "$4" ]] || fail "whole, archive '$1': $(fetches) fetches, waits $(xargs < "$T/waits")"
+  exact "whole, archive '$1'" "$T/w2" '^$'
+  ! grep -rqaF -e "$GH_TOKEN" -e "$basic" "$T/w2/.git" || fail "whole: the token is in the repository"
 }
 share "" 0 0 0
 # (a silence as long as a whole read took on 22 Dec, 262 s, is not a failure)
 (( $(grep tarball "$T/calls" | sed -nE 's/.*--speed-time ([0-9]+).*/\1/p') > 262 )) || fail "1: the archive's silence"
-for k in tree full; do grep -qx "$k=$(sha256sum "$T/share/$k.tar" | cut -d' ' -f1)" "$T/gho" || fail "1: $k's checksum"; done
-for w in "$GH_TOKEN" "$basic"; do ! grep -qaF "$w" "$T/share/tree.tar" "$T/share/full.tar" || fail "1: the token is in an archive"; done
+[[ $(ls "$T/share") == tree.tar && $(cat "$T/gho") == "tree=$(sha256sum "$T/share/tree.tar" | cut -d' ' -f1)" ]] || fail "1: the checksum"
+! grep -qaF -e "$GH_TOKEN" -e "$basic" "$T/share/tree.tar" || fail "1: the token is in the archive"
 grep -v '^::add-mask::' "$T/out" | grep -qF "$basic" && fail "1: the token is in the log"
 
-# 2. The jobs open them with test.yml's own step: the exact files and modes, no fetch, and another archive is refused.
-opened() { # <kind> <dir> [sha256]
-  rm -rf "${T:?}/fetches" "$T/temp/source"; touch "$T/fetches"; mkdir -p "$2" "$T/temp/source"; cp "$T/share/$1.tar" "$T/temp/source/"
-  ( cd "$2" && PATH="$T/bin:$PATH" RUNNER_TEMP="$T/temp" SHA256="${3:-$(sed -n "s/^$1=//p" "$T/gho")}" bash -e "$T/open.sh" ) > "$T/out" 2>&1
+# 2. The jobs open it with test.yml's own step: the exact files and modes, no fetch, and another archive is refused.
+opened() { # <dir> [sha256]
+  rm -rf "${T:?}/fetches" "$T/temp/source"; touch "$T/fetches"; mkdir -p "$1" "$T/temp/source"; cp "$T/share/tree.tar" "$T/temp/source/"
+  ( cd "$1" && PATH="$T/bin:$PATH" RUNNER_TEMP="$T/temp" SHA256="${2:-$(sed -n "s/^tree=//p" "$T/gho")}" bash -e "$T/open.sh" ) > "$T/out" 2>&1
 }
 list() { (cd "$1" && find . -path ./.git -prune -o \( -type f -o -type l \) -printf '%m %P %l\n' | sed 's/ $//' | sort); }
-opened full "$T/full" || fail "2: the full files"
-diff <(list "$T/seed") <(list "$T/full") > "$T/out" || fail "2: not every file"
-opened tree "$T/tree" || fail "2: the files without Lean"
-diff <(list "$T/seed" | grep -vE ' (proofs|statements|reductions)/') <(list "$T/tree") > "$T/out" || fail "2: not every file but the Lean folders"
-for d in full tree; do
-  [[ $("$real" -C "$T/$d" rev-parse HEAD) == "$merge" && -z $("$real" -C "$T/$d" status --porcelain) && $(fetches) == 0 ]] || fail "2: $d's state"
-done
-opened tree "$T/bad" "$(printf '%064d' 0)" && fail "2: an archive with another checksum opened"
+same 2
+opened "$T/bad" "$(printf '%064d' 0)" && fail "2: an archive with another checksum opened"
 [[ -z $(ls -A "$T/bad") ]] || fail "2: files of a refused archive"
 # The archive refused, and Git once: every third try is Git's, after random waits that grow; the same files in the end.
 share 429 1 2 5
@@ -190,6 +195,8 @@ for wrong in content mode missing extra; do
   same "2: $wrong"
 done
 share commit 0 1 2; same "2: another commit"
+# The site job's read: every file, from the same archive, or from Git.
+whole "" 0 0 0; whole 429 1 2 5; whole content 0 1 1
 share "" 0 0 0
 
 # 3. batch_scope from the shared files: a proposal's one added file skips; anything else does not.
@@ -227,7 +234,9 @@ printf '#!/usr/bin/env bash\necho "$1" >> "%s/waits"\nexec %s 1\n' "$T" "$(comma
 REFUSE=99 READ_PATIENCE=20 PATTERNS=/tools/ run "$T/w5" sparse && fail "5: green without the files"
 grep -q '::error::GitHub refused this read' "$T/out" || fail "5: no reason given"
 ARCHIVE=429 REFUSE=99 READ_PATIENCE=20 run "$T/w5" share "$T/none" && fail "5: share green without the files"
-[[ ! -e $T/none/tree.tar && ! -e $T/none/full.tar ]] || fail "5: an archive of nothing"
+[[ ! -e $T/none/tree.tar ]] || fail "5: an archive of nothing"
+ARCHIVE=429 REFUSE=99 READ_PATIENCE=20 run "$T/w7" whole && fail "5: whole green without the files"
+[[ ! -e $T/w7/.git ]] || fail "5: a repository of nothing"
 (( $(sed -nE 's/^PATIENCE=\$\{READ_PATIENCE:-([0-9]+)\}.*/\1/p' "$script") >= 300 )) || fail "5: the patience"
 # (a commit GitHub no longer has: three tries, not a quarter of an hour)
 REFUSE=99 REFUSAL="fatal: remote error: upload-pack: not our ref $merge" PATTERNS=/tools/ run "$T/w6" sparse && fail "5: green without the commit"
