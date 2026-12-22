@@ -1860,21 +1860,27 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   }
   /**
    * The first receipt number received at or after `since` (receipt times never go back along the chain: lib/submitcore.ts
-   * commit), by a binary search on the primary key (about 20 one-row reads); one past the last receipt when none.
+   * commit), by a binary search on the primary key; one past the last receipt when none. The search runs inside ONE
+   * query (about 65 rows read, under 1 ms): as one query per step (19 for 125,000 receipts, 22 Dec) it cost 19 round
+   * trips to the database, more than the desk's whole budget (lib/deskholds.ts QUEUE_BUDGET_MS) from a data centre 80 ms
+   * away or more, so the desk there answered 503 queue_holds_unavailable each time and never had the value to cache.
    */
   async receiptSeqAtOrAfter(since: string) {
     await this.init();
-    const top = await this.db.prepare("SELECT MAX(seq) AS hi FROM sub_receipts").first<{ hi: number | null }>();
-    let lo = 1, hi = Number(top?.hi ?? 0) + 1;
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      const r = await this.db.prepare("SELECT seq, received_at FROM sub_receipts WHERE seq >= ? ORDER BY seq LIMIT 1").bind(mid)
-        .first<{ seq: number; received_at: string }>();
-      if (!r) { hi = mid; continue; }
-      if (r.received_at >= since) hi = mid; else lo = Number(r.seq) + 1;   // (every receipt from mid on is in the window, or none is before r)
-    }
-    const first = await this.db.prepare("SELECT seq FROM sub_receipts WHERE seq >= ? ORDER BY seq LIMIT 1").bind(lo).first<{ seq: number }>();
-    return first ? Number(first.seq) : lo;
+    const at = "(SELECT received_at FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1)";
+    const inWindow = `COALESCE(${at}, ?1) >= ?1`;   // (no receipt from the middle on: look before it)
+    const r = await this.db.prepare(
+      `WITH RECURSIVE s(lo, hi, n) AS (
+         SELECT 1, COALESCE((SELECT MAX(seq) FROM sub_receipts), 0) + 1, 0
+         UNION ALL
+         SELECT CASE WHEN ${inWindow} THEN s.lo
+                     ELSE (SELECT seq FROM sub_receipts WHERE seq >= (s.lo + s.hi) / 2 ORDER BY seq LIMIT 1) + 1 END,
+                CASE WHEN ${inWindow} THEN (s.lo + s.hi) / 2 ELSE s.hi END, s.n + 1
+         FROM s WHERE s.lo < s.hi AND s.n < 64)
+       SELECT COALESCE((SELECT seq FROM sub_receipts WHERE seq >= s.lo ORDER BY seq LIMIT 1), s.lo) AS seq FROM s WHERE s.lo >= s.hi LIMIT 1`,
+    ).bind(since).first<{ seq: number }>();
+    if (!r) throw new Error("receiptSeqAtOrAfter: no answer");
+    return Number(r.seq);
   }
   /**
    * The desk's WINDOW holds (lib/deskholds.ts, B(2)): per path and per handle (any case), the earliest receipt still
