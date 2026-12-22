@@ -1784,6 +1784,82 @@ if (( OMA_NOLOCAL )); then
   nl_src="OMA_NO_LOCAL_CHECKS=1, this runner's own switch: no Lean on this runner"
   log "OMA_NO_LOCAL_CHECKS=1: no Lean on this runner; SITE_NO_LOCAL_LEAN=1, SITE_REMOTE_ACCEPT=land and SITE_REMOTE_FAULT=defer forced"
 fi
+# SITE_REMOTE_CHECK_ONLY=1 (a new checking server on one lane: tools/site_lane.sh ax_lane): nothing is decided on the
+# server's word. SITE_REMOTE_ACCEPT=check and SITE_REMOTE_FAULT=local are forced, and a rejection, a timeout or a fault
+# there is checked here as an accept is (tools/site_batch_remote.sh r_verdict): it refuses no file and counts no try,
+# slow or runnerFault. Its verdict is only compared with the one given here, in the log (check_only_said). It needs Lean
+# here: with SITE_NO_LOCAL_LEAN=1 (the split, OMA_NO_LOCAL_CHECKS=1: land mode forced above) exit 9, nothing claimed
+CHECK_ONLY=0; [[ ${SITE_REMOTE_CHECK_ONLY:-0} == 0 ]] || CHECK_ONLY=1   # (anything but 0 or unset: on, fail closed)
+if (( CHECK_ONLY )); then
+  if [[ ${SITE_NO_LOCAL_LEAN:-0} != 0 ]]; then
+    log "error: SITE_REMOTE_CHECK_ONLY=1 (a new checking server) needs Lean on this runner ($nl_src): nothing claimed, nothing checked"; exit 9
+  fi
+  SITE_REMOTE_ACCEPT=check; SITE_REMOTE_FAULT=local; SITE_ACCEPT_SHADOW=0
+fi
+declare -A RSAID=() RSAIDWHY=(); co_same=0; co_diff=0; co_none=0; co_stop=0; co_strikes=3; declare -A CO_SAID=()
+# check_only_said <index>: the new server's verdict beside the one just given here, a line a file
+# (co_limit <reason>: a rejection that is a time limit, a kill or the checker's own trouble, tools/batch_check.sh's
+# "resource": no verdict on the file. Lean's own "deterministic timeout" is one: it is the same on every machine)
+co_limit() { [[ $1 == "timeout:"* || $1 == "could not "* || $1 == "checker infrastructure:"* || $1 =~ ^does\ not\ compile\ \(exit\ [0-9]+:\ killed\)$ ]]; }
+# (co_rule <reason>: a rejection here by a rule of the landing, not by Lean: the list of the sampled re-checks above, and
+# the lint's already-proved rules when they are its only error. They depend on main's state at that moment, or are
+# applied here only, so they say nothing about the server: not compared, no strike)
+co_rule() { [[ $1 =~ $RECHECK_NOT_CHECKER || $1 =~ ^lint:\ already\ proved:\ [^\;]*\;\ take\ another\ problem$ ]]; }
+check_only_said() {
+  local i=$1 s=${RSAID[$1]} h=${VERDICT[$1]} w r
+  CO_SAID[$i]=1
+  if [[ $s != accepted && $s != rejected ]] || { [[ $s == rejected ]] && co_limit "${RSAIDWHY[$i]:-}"; }; then w="no verdict there"
+  elif [[ $h != accepted && $h != rejected ]] || { [[ $h == rejected ]] && co_limit "${REASON[$i]:-}"; }; then w="no verdict here"
+  elif [[ $h == rejected ]] && co_rule "${REASON[$i]:-}"; then w="a rule of the landing here, not compared"
+  elif [[ $s == "$h" ]]; then w=same; else w=DIFFERS; fi
+  case $w in same) co_same=$(( co_same + 1 )) ;; DIFFERS) co_diff=$(( co_diff + 1 )) ;; *) co_none=$(( co_none + 1 )) ;; esac
+  r=" (there: ${RSAIDWHY[$i]:-no reason}; here: ${REASON[$i]:0:160})"; [[ $w != same ]] || r=""
+  log "new checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): there $s, here $h: $w${r//[[:cntrl:]]/ }"   # (one line, whatever a reason holds)
+  if [[ $w == DIFFERS ]]; then check_only_stop "$i" "first wrong verdict" "the new checking server said $s, Lean on the runner says $h, and that is the verdict that counts"
+  elif [[ $w == "no verdict here" ]]; then check_only_strike "$i"; fi
+}
+# check_only_down <what>: said once for each claim the server did nothing for: this runner checks them all, slowly, and
+# that ends by itself only if the server comes back
+check_only_down() { log "NEW CHECKING SERVER DOWN: it $1. This runner checks every file of this claim itself, and of every claim of this lane until the server answers. To give the lane its usual server back: empty the repository variable SITE_AX_LANE"; }
+# check_only_total: at the claim's end, the files the server gave a verdict on that were never checked here (the deadline
+# came first, or they wait for a later batch: they go back to the queue), a line each, then the claim's total
+check_only_total() {
+  local i n=0
+  (( ! CHECK_ONLY || ! REMOTE || ! r_backoff || ${#RSAID[@]} )) || check_only_down "gave no verdict on any file of this claim"
+  for (( i = 0; i < N; i++ )); do
+    [[ -n ${RSAID[$i]:-} && -z ${CO_SAID[$i]:-} ]] || continue
+    n=$(( n + 1 )); log "new checking server: ${PATHS[$i]} (receipt ${SEQ[$i]}): there ${RSAID[$i]}, not checked here: ${VERDICT[$i]:-no verdict} (${REASON[$i]:0:160})"
+  done
+  (( co_same + co_diff + co_none + n == 0 )) || log "new checking server: this claim: $co_same the same, $co_diff different, $co_none not compared, $n not checked here"
+}
+# check_only_strike <index>: the server gave a verdict that the check here could not judge (a fault, a time limit, a kill:
+# the file goes back or is refused as ever, never landed on the server's word). It may hide a wrong one, so it counts:
+# the third file in one run of the lane is a stop too. Not the first: one GitHub 429 or one slow proof here is no fault
+# there (a slow proof is checked again at a later claim: the same receipt counts once)
+check_only_strike() {
+  local f=${SITE_AX_STOP_FILE:-$BC/ax-stop}.strikes n m
+  { printf '%s\n' "${SEQ[$1]}" >> "$f" && sort -u -o "$f" "$f" && n=$(wc -l < "$f"); } 2>/dev/null || n=$co_strikes   # (not counted: a stop)
+  m="${PATHS[$1]} (receipt ${SEQ[$1]}): the new checking server said ${RSAID[$1]}, and the check here gave no verdict: $n of $co_strikes in this run"
+  log "new checking server: $m"; echo "::warning title=New checking server, not confirmed::${m//%/%25}"
+  (( n < co_strikes )) || check_only_stop "$1" "third file that could not be checked here" "the new checking server said ${RSAID[$1]}, and the check here gave no verdict, for $n files in this run (receipts $(tr '\n' ' ' < "$f" 2>/dev/null))"
+}
+# check_only_stop <index> <what> <why>: the claim's first stop (a wrong verdict: the server accepted what Lean refuses
+# here, or the reverse; or the third strike). The server gets nothing more: this claim's files were all sent before the
+# first check here and what was left there cancelled (remote_checks), and the lane drops it before its next claim
+# (tools/site_lane.sh ax_back, at the sight of $SITE_AX_STOP_FILE). The stop goes to main at once and beside this claim
+# (.github/site-ax-stop.sh, no child of it), whose files go on being checked and decided here as if nothing had happened
+check_only_stop() {
+  local i=$1 f=${SITE_AX_STOP_FILE:-$BC/ax-stop} m="${PATHS[$1]} (receipt ${SEQ[$1]}): $3"
+  (( ! co_stop )) || return 0
+  co_stop=1; m=${m//[[:cntrl:]]/ }
+  printf '%s\n' "No site lane uses the new checking server (docs/checking-boxes.md, \"A new box on one site lane\"): stopped at its $2." "" \
+    "$m." "Lane ${SHARD:-?}, run ${GITHUB_RUN_ID:-?}, $(date -u +%FT%TZ)." "" \
+    "To clear the stop, once the cause is known and fixed: delete this file from main." > "$f"   # (a full disk: left empty, a stop all the same)
+  ( bash "$ROOT/.github/site-ax-stop.sh" write "$f" < /dev/null > /dev/null 2>&1 & )
+  m="$m. Nothing more is sent there; the runner's verdicts stand. To clear the stop: delete .github/site-ax-lane-stop from main (docs/checking-boxes.md)"
+  log "new checking server: STOPPED at its $2: $m"
+  echo "::warning title=New checking server stopped::${m//%/%25}"
+}
 # The land audit's stop (.github/land-audit-stop on main: written by .github/workflows/land-audit.yml, tools/land_audit.py,
 # at the first file the checking server accepted and the stock tools/check.sh then rejected; taken away by hand only,
 # docs in the workflow). Read only in land mode (SITE_REMOTE_ACCEPT=land, set or forced above), from main fetched now
@@ -1879,6 +1955,9 @@ if (( REMOTE )); then
   if [[ $SPLIT == work || $SPLIT == land ]]; then :   # (the claim, sized by the claim job, is read from claim.json)
   elif [[ ! $room =~ ^[0-9]+$ ]] && [[ ${SITE_REMOTE_FAULT:-defer} == local ]] && (( ! NOLOCAL )); then
     log "the checking server did not answer (capacity): this claim is checked here"; REMOTE=0
+    (( ! CHECK_ONLY )) || check_only_down "did not answer"
+  elif (( CHECK_ONLY )) && [[ $room =~ ^0+$ ]]; then   # (a new server with a full queue holds the lane up no more than one that is down)
+    log "the checking server has a full queue (room 0): this claim is checked here"; REMOTE=0
   elif [[ ! $room =~ ^[0-9]+$ ]] || (( room == 0 )); then
     cw="did not answer (capacity)"; [[ $room =~ ^[0-9]+$ ]] && cw="has a full queue (room 0)"
     (( ! NOLOCAL )) || { log "the checking server $cw: nothing claimed"; exit 0; }
@@ -2628,6 +2707,10 @@ with_files() {  # a tree of commit $1 plus the files whose indexes follow
   done
   rm -f "$idx"; printf '%s\n' "$tree"
 }
+# check_fresh <index>: before every check here. The checking server's result, an earlier try's or an earlier claim's may
+# stand in $BC/v.<index>.json: gone before the check starts, by the shell that later reads it, so that a check that died
+# before it wrote (out of memory) leaves nothing there, never another's verdict
+check_fresh() { rm -f "$BC/v.$1.json"; [[ ! -e $BC/v.$1.json ]] || die "cannot remove $BC/v.$1.json: no check here can be trusted"; }
 check_one() {  # $1 index, $2 phase tip, $3 "alone" (the runner runs it alone: CHECK_MEM_ALONE); writes $BC/v.<index>.json
   local i=$1 tip=$2 tree commit out mem=${CHECK_MEM:-}
   # (SITE_NO_LOCAL_LEAN=1: never reached, run_phases gives every file back; should it be, no Lean here, ever)
@@ -2772,7 +2855,7 @@ for kind in statements reductions proofs; do
     alone_due "$i" || continue
     if [[ $i != "$alone_turn" ]]; then keep_place "$i" "waits for a batch where it can be checked alone" "$second_retry"; continue; fi
     if ! time_left "$check_max"; then LATE[$i]=1; continue; fi
-    log "${PATHS[$i]}: checked alone (slow ${SLOW[$i]}, attempt ${ATTEMPTS[$i]})"; check_one "$i" "$TIP" alone
+    log "${PATHS[$i]}: checked alone (slow ${SLOW[$i]}, attempt ${ATTEMPTS[$i]})"; check_fresh "$i"; check_one "$i" "$TIP" alone
   done
   defer_dependents   # (a file of this phase whose prerequisite just went back waits with it)
   running=0
@@ -2780,14 +2863,14 @@ for kind in statements reductions proofs; do
     [[ -z ${VERDICT[$i]} ]] || continue
     alone_due "$i" && continue
     if ! time_left "$check_max"; then LATE[$i]=1; continue; fi   # it could not end before the deadline: not started
-    check_one "$i" "$TIP" &
+    check_fresh "$i"; check_one "$i" "$TIP" &
     running=$(( running + 1 )); if (( running >= LANES )); then wait -n; running=$(( running - 1 )); fi
   done
   wait
   if (( ! second_try_ok )); then
     for i in "${todo[@]}"; do   # (an older site: a fault or a resource failure checked once more here, alone)
       [[ -z ${LATE[$i]:-} ]] && time_left "$check_max" || continue
-      if retry_worthy "$i"; then log_times "$i"; log "${PATHS[$i]}: again, alone"; check_one "$i" "$TIP" alone; fi
+      if retry_worthy "$i"; then log_times "$i"; log "${PATHS[$i]}: again, alone"; check_fresh "$i"; check_one "$i" "$TIP" alone; fi
     done
   fi
   accepted=()
@@ -2796,7 +2879,10 @@ for kind in statements reductions proofs; do
     if [[ -n ${LATE[$i]:-} ]]; then   # (never checked: one checked here for a reason of its own still needs it, needsLocal)
       keep_place "$i" "the run's deadline came before this file was checked: tried again"; own_local "$i" && NEEDLOC[$i]=1; continue
     fi
-    VERDICT[$i]=$(jq -r '.verdict // "fault"' "$BC/v.$i.json" 2>/dev/null || echo fault)
+    # (nothing written, or not a verdict: the check here died. A runner failure, never the checking server's word)
+    jq -e '.verdict | IN("accepted", "rejected", "fault", "defer")' "$BC/v.$i.json" > /dev/null 2>&1 ||
+      echo '{"verdict":"fault","reason":"the checker printed no verdict"}' > "$BC/v.$i.json"
+    VERDICT[$i]=$(jq -r '.verdict // "fault"' "$BC/v.$i.json" 2>/dev/null || echo fault); [[ -n ${VERDICT[$i]} ]] || VERDICT[$i]=fault
     REASON[$i]=$(jq -r '.reason // ""' "$BC/v.$i.json" 2>/dev/null | tr '\n' ' ' | sed 's/ *$//' | cut -c1-300)
     # (killed: a signal, an out-of-memory kill, not the file's verdict: with second tries, "again, alone" (retry_worthy)
     # no longer runs, so a fault: tried again in a later claim, the last attempt alone (alone_due))
@@ -2805,6 +2891,7 @@ for kind in statements reductions proofs; do
       recheck_settle "$i" && continue
     fi
     CHECKED[$i]=1   # (checked here: its stored needsLocal no longer holds by itself, needs_lean)
+    [[ -z ${RSAID[$i]:-} ]] || check_only_said "$i"
     if (( second_try_ok )) && (( RUNF[i] < runner_max )) && runner_failed "$i"; then
       log "${PATHS[$i]} (receipt ${SEQ[$i]}): ${REASON[$i]}: a runner failure, tried again in a later batch"
       keep_place "$i" "the checker gave no verdict (a runner failure, not the file's): tried again in a later batch" "$second_retry"
@@ -3869,6 +3956,7 @@ elif [[ -z $SPLIT ]]; then
 if (( REMOTE )); then remote_checks; fi
 # (remote: once the claim lapsed or its landing stopped, nothing is checked here: remote_checks gave those files back)
 if (( REMOTE )) && { (( lapsed )) || [[ -n $stop ]]; }; then log "the claim's landing stopped: no checks here"; else run_phases; fi
+check_only_total
 fi
 # (SITE_SPLIT=land: no push starts within SITE_SPLIT_SETTLE seconds (600) of the deadline, and every step of the landing
 # is cut there (land_until), so the report and the credit keep their time; then land_finish, with 150 s for its fetch)

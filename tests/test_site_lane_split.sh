@@ -664,7 +664,7 @@ awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[
 # 12. batch-pr.yml and rented-lane.yml: the switch, each job's permissions, runner and secrets, what the land job reads.
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$here/.github/workflows/test.yml" "$here/.github/workflows/rented-lane.yml" <<'PY' || fail "12: batch-pr.yml or rented-lane.yml"
 import json, re, subprocess, sys, yaml
-w = yaml.safe_load(open(sys.argv[1])); J = w["jobs"]
+w = yaml.safe_load(open(sys.argv[1])); J = {n: j for n, j in w["jobs"].items() if n != "ax_lane"}   # (ax_lane reads the runs, nothing more: tests/test_site_lane.sh)
 R = yaml.safe_load(open(sys.argv[3])); RT = open(sys.argv[3]).read()
 def ev(expr, inputs, vars, needs=None, repo="lefttosolve2/open-math-agents"):
     e = expr.strip(); assert e.startswith("${{") and e.endswith("}}"), e
@@ -849,9 +849,12 @@ names = [s.get("name") for s in cl["steps"]]
 pf = st["The checking server (the split has no Lean)"]
 assert names.index("The checking server (the split has no Lean)") < names.index("Main with history, for the rules") < names.index("Claim"), names
 assert pf["env"] == {"WAVES": "${{ vars.SITE_REMOTE_WAVES || '0' }}", "URL": "${{ vars.LEANFAST_SITE_URL || vars.LEANFAST_URL || '' }}",
-                     "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}"}, pf["env"]
-okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1")
-assert runs(pf, **okpf) == 0
+                     "KEYS": "${{ secrets.LEANFAST_KEY_ID != '' && secrets.LEANFAST_SECRET != '' && '1' || '' }}",
+                     "AX": "${{ inputs.lane == vars.SITE_AX_LANE && '1' || '' }}"}, pf["env"]
+okpf = dict(WAVES="1", URL="https://leanfast.example", KEYS="1", AX="")
+assert runs(pf, **okpf) == 0 and runs(pf, **dict(okpf, AX="1")) == 0
+# (a new server on one lane, SITE_AX_LANE: never the split's, whose jobs have no Lean to check its verdicts with)
+assert "SITE_AX_LANE names this lane" in pf["run"] and not any("_AX_" in str(s.get("env", "")) for s in cl["steps"] if s is not pf), names
 for k, v in (("WAVES", "0"), ("WAVES", "true"), ("WAVES", ""), ("URL", ""), ("KEYS", "")):
     assert runs(pf, **dict(okpf, **{k: v})) == 9, (k, v)
 PY
