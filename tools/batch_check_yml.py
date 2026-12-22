@@ -50,6 +50,7 @@ jobs:
   census:
     # what the shards must not check again: heads this checker answered (every shard's artifact, whatever the shard
     # count was) and heads check-proof rejected (tools/batch_census.sh)
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -89,6 +90,7 @@ jobs:
           retention-days: 7
   check:
     needs: census
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: {JOB_MINUTES + 45}
     strategy:
@@ -276,7 +278,7 @@ TAIL = """      - name: Stop
 TRIAL = f"""  early:
     # One optional runner. Only the ordinary shard can publish bv-0, and it
     # never waits for this job.
-    if: {EARLY}
+    if: github.repository == 'lefttosolve2/open-math-agents' && ({EARLY})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     continue-on-error: true
@@ -318,6 +320,7 @@ TRIAL = f"""  early:
   fallback:
     name: check (${{{{ matrix.shard }}}})
     needs: census
+    if: github.repository == 'lefttosolve2/open-math-agents'
     runs-on: ubuntu-latest
     timeout-minutes: {JOB_MINUTES + 45}
     strategy:

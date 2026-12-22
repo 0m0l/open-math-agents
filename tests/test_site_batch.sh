@@ -230,6 +230,7 @@ build_open_paths() {
     for n in ${!v:-}; do echo "$n" >> "$2.$k"; awk -F'\t' -v n="$n" '$2 != n' "$2" > "$2.t" && mv -f "$2.t" "$2"; done
   done
   [[ -z ${PARTIAL_MAP:-} ]] || : > "$2.partial"   # (test: the time budget left heads unfetched)
+  [[ -z ${EXPIRED_BATCHES:-} ]] || printf '%s\n' $EXPIRED_BATCHES > "$2.expired"   # (test: unread for a day)
 }
 EOF
 tie=$(date -u -d "@$(( $(date +%s) - 3000 ))" +%Y-%m-%dT%H:%M:%S)
@@ -280,6 +281,24 @@ AT=$(ago 600) claim <<'EOF'
 EOF
 PARTIAL_MAP=1 MISSING_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "missing batch, partial map: $(tail -5 "$fx/err")"
 [[ $(reported 32) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "a partial map let the bound release a receipt: $(reported 32)"
+# (22 Dec, round 2) past the bound, the map partial: held behind one unread for less than a day, though another has been
+# unread for longer (.expired); released once every one that may hold it has; not before the bound
+AT=$(ago 7200) claim <<'EOF'
+132 statements/x132.lean gina x132
+EOF
+PARTIAL_MAP=1 MISSING_BATCHES="62 66" EXPIRED_BATCHES="66" SITE_MISSING_HOLD_HOURS=1 run || fail "partial map, one expired: $(tail -5 "$fx/err")"
+[[ $(reported 132) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "released though #62 is unread for less than a day: $(reported 132)"
+AT=$(ago 600) claim <<'EOF'
+133 statements/x133.lean gina x133
+EOF
+PARTIAL_MAP=1 MISSING_BATCHES="62" EXPIRED_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "partial map, expired, a young receipt: $(tail -5 "$fx/err")"
+[[ $(reported 133) == "defer an open batch from another author opened before this file was received (#62)"* ]] || fail "released before its own bound: $(reported 133)"
+AT=$(ago 7200) claim <<'EOF'
+134 statements/x134.lean gina x134
+EOF
+PARTIAL_MAP=1 MISSING_BATCHES="62" EXPIRED_BATCHES="62" SITE_MISSING_HOLD_HOURS=1 run || fail "partial map, expired: $(tail -5 "$fx/err")"
+[[ $(reported 134) == landed* ]] || fail "a partial map holds a receipt for ever: $(reported 134)"
+grep -q 'error: receipt 134 (statements/x134.lean) has waited over 1 h; batch #62 is still not read' "$fx/err" || fail "partial map, expired: no error logged"
 # an unread batch whose description lists its files holds only the receipts of those files (the map still partial)
 jq '.items[0].body = "| File | Problem |\n|---|---|\n| `statements/x12.lean` | p | none |"' "$fx/search.json" > "$fx/search.t" && mv -f "$fx/search.t" "$fx/search.json"
 AT=$(ago 600) claim <<'EOF'
@@ -660,8 +679,9 @@ git -C "$fx/ws" for-each-ref refs/batch/omv/ | grep -q . && fail "kept map: temp
 grep -q "open batches map: 1 heads from the kept file lists, 4 read now" "$fx/err" || fail "kept map: count: $(grep 'open batches map' "$fx/err")"
 [[ $(tr '\n' ' ' < "$keep/.live") == "$(printf '%s\n' "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "kept map: .live: $(cat "$keep/.live" 2>&1)"
 got=$(WS="$fx/ws" BATCH_MAP_KEEP="$keep" bash -c 'source "$1"; prune_open_map' _ "$fx/repo/tools/batch_lib.sh")
-# (and .nohead: the batches the map found cannot land, for the next claims; tools/batch_lib.sh dead_batches)
-[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
+# (and .nohead: the batches the map found cannot land, for the next claims; tools/batch_lib.sh dead_batches; .heads:
+# the heads it listed, for a map whose listing fails)
+[[ $(ls -A "$keep" | sort | tr '\n' ' ') == "$(printf '%s\n' .heads .live .nohead "$h84" "$h85" "$h86" "$h87" "$h89" | sort | tr '\n' ' ')" ]] || fail "prune: left $(ls -A "$keep" | tr '\n' ' ')"
 [[ $got == "5 5 5" ]] || fail "prune: printed '$got'"
 # a failing validation step (git cat-file here) uses no entry at all: every head is read again
 cat > "$fx/fetchlog/git" <<EOF

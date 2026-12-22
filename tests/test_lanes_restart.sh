@@ -94,14 +94,17 @@ for ev in push schedule; do
   printf '%s\n' "completed startup_failure 5 0 event=$ev batch-pr" "completed success 21 215 batch-pr site lane site-0" > "$T/runs"
   step schedule 1 0; [[ $RC == 0 && -z $GOT ]] || fail "a loop's run ($ev) that failed to start, taken for a lane's ($RC, $GOT)"
 done
-# a lane whose last run is past the first 100: found (failed: started again; still running: left alone), three pages at
-# most; every lane on the first page: one page read
+# a lane whose last run is past the first 100: found (failed: started again; still running: left alone), however
+# many runs there are since, back to 72 hours ago; every lane on the first page: one page read
 busy() { for (( i = 0; i < $1; i++ )); do echo "completed success $(( 5 + i )) 3 event=schedule batch-pr"; done; }
 { busy 130; echo "completed failure 400 5 batch-pr site lane site-0"; } > "$T/runs"
 step schedule 1 0; [[ $RC == 0 && $GOT == "site-0! " ]] || fail "a failed lane past the first 100 runs ($RC, $GOT)"
 { busy 130; echo "in_progress - 0 400 batch-pr site lane site-0"; } > "$T/runs"
 step push 1 0; [[ $RC == 0 && -z $GOT ]] || fail "a lane still running past the first 100 runs started twice ($RC, $GOT)"
-busy 450 > "$T/runs"; step schedule 1 0; [[ $(paste -sd, "$T/pages") == 1,2,3 ]] || fail "pages read: $(paste -sd, "$T/pages")"
+{ busy 730; echo "completed failure 1200 5 batch-pr site lane site-0"; } > "$T/runs"
+step schedule 1 0; [[ $RC == 0 && $GOT == "site-0! " ]] || fail "a failed lane past the first 700 runs ($RC, $GOT)"
+{ busy 250; for (( i = 0; i < 400; i++ )); do echo "completed success $(( 4400 + i )) 3 event=schedule batch-pr"; done; } > "$T/runs"
+step schedule 1 0; [[ $RC == 0 && -z $GOT && $(paste -sd, "$T/pages") == 1,2,3 ]] || fail "pages read, 72 hours back: $(paste -sd, "$T/pages") ($RC, $GOT)"
 { echo "completed success 9 200 batch-pr site lane site-0"; busy 130; } > "$T/runs"
 step schedule 1 0; [[ $(paste -sd, "$T/pages") == 1 ]] || fail "one page is enough: $(paste -sd, "$T/pages")"
 echo "ok: lanes-restart"

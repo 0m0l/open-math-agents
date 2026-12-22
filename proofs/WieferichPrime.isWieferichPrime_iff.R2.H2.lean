@@ -119,8 +119,8 @@ private def check (n a : ℕ) (qs : List (ℕ × ℕ)) : Bool :=
     powerIsOne n a (n - 1) && qs.all (fun t => !powerIsOne n a ((n - 1) / t.1))
 
 /-- A kernel-checkable Lucas certificate given the complete prime factorization of `n - 1`. -/
-theorem prime_of_certificate (n a : ℕ) (qs : List (ℕ × ℕ))
-    (hprime : qs.Forall fun t => t.1.Prime) (h : check n a qs = true) : n.Prime := by
+theorem prime_of_certificate {n : ℕ} (a : ℕ) (qs : List (ℕ × ℕ))
+    (hprime : qs.Forall fun t => t.1.Prime) (h : check n a qs = true := by decide +kernel) : n.Prime := by
   simp only [check, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
   obtain ⟨⟨⟨hprod, hbound⟩, hfull⟩, hdivs⟩ := h
   apply lucas_primality n (a : ZMod n) ((powerIsOne_iff hbound).mp hfull)
@@ -437,494 +437,298 @@ namespace WieferichCompactFactors
 -- The elliptic point data are derived from PARI ECPP certificates.
 
 private theorem prime_3 : Nat.Prime 3 :=
-  WieferichLucasCert.prime_of_certificate 3 2
-    [(2, 1)]
-    Nat.prime_two (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1)] Nat.prime_two
 
 private theorem prime_5 : Nat.Prime 5 :=
-  WieferichLucasCert.prime_of_certificate 5 2
-    [(2, 2)]
-    Nat.prime_two (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2)] Nat.prime_two
 
 private theorem prime_7 : Nat.Prime 7 :=
-  WieferichLucasCert.prime_of_certificate 7 3
-    [(2, 1), (3, 1)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_11 : Nat.Prime 11 :=
-  WieferichLucasCert.prime_of_certificate 11 2
-    [(2, 1), (5, 1)]
-    ⟨Nat.prime_two, prime_5⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (5, 1)] ⟨Nat.prime_two, prime_5⟩
 
 private theorem prime_13 : Nat.Prime 13 :=
-  WieferichLucasCert.prime_of_certificate 13 2
-    [(2, 2), (3, 1)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (3, 1)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_17 : Nat.Prime 17 :=
-  WieferichLucasCert.prime_of_certificate 17 3
-    [(2, 4)]
-    Nat.prime_two (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 4)] Nat.prime_two
 
 private theorem prime_19 : Nat.Prime 19 :=
-  WieferichLucasCert.prime_of_certificate 19 2
-    [(2, 1), (3, 2)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 2)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_23 : Nat.Prime 23 :=
-  WieferichLucasCert.prime_of_certificate 23 5
-    [(2, 1), (11, 1)]
-    ⟨Nat.prime_two, prime_11⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (11, 1)] ⟨Nat.prime_two, prime_11⟩
 
 private theorem prime_29 : Nat.Prime 29 :=
-  WieferichLucasCert.prime_of_certificate 29 2
-    [(2, 2), (7, 1)]
-    ⟨Nat.prime_two, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (7, 1)] ⟨Nat.prime_two, prime_7⟩
 
 private theorem prime_31 : Nat.Prime 31 :=
-  WieferichLucasCert.prime_of_certificate 31 3
-    [(2, 1), (3, 1), (5, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1), (5, 1)] ⟨Nat.prime_two, prime_3, prime_5⟩
 
 private theorem prime_37 : Nat.Prime 37 :=
-  WieferichLucasCert.prime_of_certificate 37 2
-    [(2, 2), (3, 2)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (3, 2)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_41 : Nat.Prime 41 :=
-  WieferichLucasCert.prime_of_certificate 41 6
-    [(2, 3), (5, 1)]
-    ⟨Nat.prime_two, prime_5⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 6 [(2, 3), (5, 1)] ⟨Nat.prime_two, prime_5⟩
 
 private theorem prime_43 : Nat.Prime 43 :=
-  WieferichLucasCert.prime_of_certificate 43 3
-    [(2, 1), (3, 1), (7, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1), (7, 1)] ⟨Nat.prime_two, prime_3, prime_7⟩
 
 private theorem prime_47 : Nat.Prime 47 :=
-  WieferichLucasCert.prime_of_certificate 47 5
-    [(2, 1), (23, 1)]
-    ⟨Nat.prime_two, prime_23⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (23, 1)] ⟨Nat.prime_two, prime_23⟩
 
 private theorem prime_53 : Nat.Prime 53 :=
-  WieferichLucasCert.prime_of_certificate 53 2
-    [(2, 2), (13, 1)]
-    ⟨Nat.prime_two, prime_13⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (13, 1)] ⟨Nat.prime_two, prime_13⟩
 
 private theorem prime_59 : Nat.Prime 59 :=
-  WieferichLucasCert.prime_of_certificate 59 2
-    [(2, 1), (29, 1)]
-    ⟨Nat.prime_two, prime_29⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (29, 1)] ⟨Nat.prime_two, prime_29⟩
 
 private theorem prime_67 : Nat.Prime 67 :=
-  WieferichLucasCert.prime_of_certificate 67 2
-    [(2, 1), (3, 1), (11, 1)]
-    ⟨Nat.prime_two, prime_3, prime_11⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 1), (11, 1)] ⟨Nat.prime_two, prime_3, prime_11⟩
 
 private theorem prime_71 : Nat.Prime 71 :=
-  WieferichLucasCert.prime_of_certificate 71 7
-    [(2, 1), (5, 1), (7, 1)]
-    ⟨Nat.prime_two, prime_5, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 7 [(2, 1), (5, 1), (7, 1)] ⟨Nat.prime_two, prime_5, prime_7⟩
 
 private theorem prime_83 : Nat.Prime 83 :=
-  WieferichLucasCert.prime_of_certificate 83 2
-    [(2, 1), (41, 1)]
-    ⟨Nat.prime_two, prime_41⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (41, 1)] ⟨Nat.prime_two, prime_41⟩
 
 private theorem prime_89 : Nat.Prime 89 :=
-  WieferichLucasCert.prime_of_certificate 89 3
-    [(2, 3), (11, 1)]
-    ⟨Nat.prime_two, prime_11⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 3), (11, 1)] ⟨Nat.prime_two, prime_11⟩
 
 private theorem prime_97 : Nat.Prime 97 :=
-  WieferichLucasCert.prime_of_certificate 97 5
-    [(2, 5), (3, 1)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 5), (3, 1)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_103 : Nat.Prime 103 :=
-  WieferichLucasCert.prime_of_certificate 103 5
-    [(2, 1), (3, 1), (17, 1)]
-    ⟨Nat.prime_two, prime_3, prime_17⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (3, 1), (17, 1)] ⟨Nat.prime_two, prime_3, prime_17⟩
 
 private theorem prime_127 : Nat.Prime 127 :=
-  WieferichLucasCert.prime_of_certificate 127 3
-    [(2, 1), (3, 2), (7, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 2), (7, 1)] ⟨Nat.prime_two, prime_3, prime_7⟩
 
 private theorem prime_151 : Nat.Prime 151 :=
-  WieferichLucasCert.prime_of_certificate 151 6
-    [(2, 1), (3, 1), (5, 2)]
-    ⟨Nat.prime_two, prime_3, prime_5⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 6 [(2, 1), (3, 1), (5, 2)] ⟨Nat.prime_two, prime_3, prime_5⟩
 
 private theorem prime_163 : Nat.Prime 163 :=
-  WieferichLucasCert.prime_of_certificate 163 2
-    [(2, 1), (3, 4)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 4)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_167 : Nat.Prime 167 :=
-  WieferichLucasCert.prime_of_certificate 167 5
-    [(2, 1), (83, 1)]
-    ⟨Nat.prime_two, prime_83⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (83, 1)] ⟨Nat.prime_two, prime_83⟩
 
 private theorem prime_197 : Nat.Prime 197 :=
-  WieferichLucasCert.prime_of_certificate 197 2
-    [(2, 2), (7, 2)]
-    ⟨Nat.prime_two, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (7, 2)] ⟨Nat.prime_two, prime_7⟩
 
 private theorem prime_199 : Nat.Prime 199 :=
-  WieferichLucasCert.prime_of_certificate 199 3
-    [(2, 1), (3, 2), (11, 1)]
-    ⟨Nat.prime_two, prime_3, prime_11⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 2), (11, 1)] ⟨Nat.prime_two, prime_3, prime_11⟩
 
 private theorem prime_223 : Nat.Prime 223 :=
-  WieferichLucasCert.prime_of_certificate 223 3
-    [(2, 1), (3, 1), (37, 1)]
-    ⟨Nat.prime_two, prime_3, prime_37⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1), (37, 1)] ⟨Nat.prime_two, prime_3, prime_37⟩
 
 private theorem prime_241 : Nat.Prime 241 :=
-  WieferichLucasCert.prime_of_certificate 241 7
-    [(2, 4), (3, 1), (5, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 7 [(2, 4), (3, 1), (5, 1)] ⟨Nat.prime_two, prime_3, prime_5⟩
 
 private theorem prime_257 : Nat.Prime 257 :=
-  WieferichLucasCert.prime_of_certificate 257 3
-    [(2, 8)]
-    Nat.prime_two (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 8)] Nat.prime_two
 
 private theorem prime_487 : Nat.Prime 487 :=
-  WieferichLucasCert.prime_of_certificate 487 3
-    [(2, 1), (3, 5)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 5)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_509 : Nat.Prime 509 :=
-  WieferichLucasCert.prime_of_certificate 509 2
-    [(2, 2), (127, 1)]
-    ⟨Nat.prime_two, prime_127⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (127, 1)] ⟨Nat.prime_two, prime_127⟩
 
 private theorem prime_523 : Nat.Prime 523 :=
-  WieferichLucasCert.prime_of_certificate 523 2
-    [(2, 1), (3, 2), (29, 1)]
-    ⟨Nat.prime_two, prime_3, prime_29⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 2), (29, 1)] ⟨Nat.prime_two, prime_3, prime_29⟩
 
 private theorem prime_577 : Nat.Prime 577 :=
-  WieferichLucasCert.prime_of_certificate 577 5
-    [(2, 6), (3, 2)]
-    ⟨Nat.prime_two, prime_3⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 6), (3, 2)] ⟨Nat.prime_two, prime_3⟩
 
 private theorem prime_631 : Nat.Prime 631 :=
-  WieferichLucasCert.prime_of_certificate 631 3
-    [(2, 1), (3, 2), (5, 1), (7, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 2), (5, 1), (7, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_7⟩
 
 private theorem prime_641 : Nat.Prime 641 :=
-  WieferichLucasCert.prime_of_certificate 641 3
-    [(2, 7), (5, 1)]
-    ⟨Nat.prime_two, prime_5⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 7), (5, 1)] ⟨Nat.prime_two, prime_5⟩
 
 private theorem prime_659 : Nat.Prime 659 :=
-  WieferichLucasCert.prime_of_certificate 659 2
-    [(2, 1), (7, 1), (47, 1)]
-    ⟨Nat.prime_two, prime_7, prime_47⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (7, 1), (47, 1)] ⟨Nat.prime_two, prime_7, prime_47⟩
 
 private theorem prime_673 : Nat.Prime 673 :=
-  WieferichLucasCert.prime_of_certificate 673 5
-    [(2, 5), (3, 1), (7, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 5), (3, 1), (7, 1)] ⟨Nat.prime_two, prime_3, prime_7⟩
 
 private theorem prime_683 : Nat.Prime 683 :=
-  WieferichLucasCert.prime_of_certificate 683 5
-    [(2, 1), (11, 1), (31, 1)]
-    ⟨Nat.prime_two, prime_11, prime_31⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (11, 1), (31, 1)] ⟨Nat.prime_two, prime_11, prime_31⟩
 
 private theorem prime_739 : Nat.Prime 739 :=
-  WieferichLucasCert.prime_of_certificate 739 3
-    [(2, 1), (3, 2), (41, 1)]
-    ⟨Nat.prime_two, prime_3, prime_41⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 2), (41, 1)] ⟨Nat.prime_two, prime_3, prime_41⟩
 
 private theorem prime_757 : Nat.Prime 757 :=
-  WieferichLucasCert.prime_of_certificate 757 2
-    [(2, 2), (3, 3), (7, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (3, 3), (7, 1)] ⟨Nat.prime_two, prime_3, prime_7⟩
 
 private theorem prime_911 : Nat.Prime 911 :=
-  WieferichLucasCert.prime_of_certificate 911 17
-    [(2, 1), (5, 1), (7, 1), (13, 1)]
-    ⟨Nat.prime_two, prime_5, prime_7, prime_13⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 17 [(2, 1), (5, 1), (7, 1), (13, 1)] ⟨Nat.prime_two, prime_5, prime_7, prime_13⟩
 
 private theorem prime_1019 : Nat.Prime 1019 :=
-  WieferichLucasCert.prime_of_certificate 1019 2
-    [(2, 1), (509, 1)]
-    ⟨Nat.prime_two, prime_509⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (509, 1)] ⟨Nat.prime_two, prime_509⟩
 
 private theorem prime_1093 : Nat.Prime 1093 :=
-  WieferichLucasCert.prime_of_certificate 1093 5
-    [(2, 2), (3, 1), (7, 1), (13, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7, prime_13⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 2), (3, 1), (7, 1), (13, 1)] ⟨Nat.prime_two, prime_3, prime_7, prime_13⟩
 
 private theorem prime_1129 : Nat.Prime 1129 :=
-  WieferichLucasCert.prime_of_certificate 1129 11
-    [(2, 3), (3, 1), (47, 1)]
-    ⟨Nat.prime_two, prime_3, prime_47⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 11 [(2, 3), (3, 1), (47, 1)] ⟨Nat.prime_two, prime_3, prime_47⟩
 
 private theorem prime_1217 : Nat.Prime 1217 :=
-  WieferichLucasCert.prime_of_certificate 1217 3
-    [(2, 6), (19, 1)]
-    ⟨Nat.prime_two, prime_19⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 6), (19, 1)] ⟨Nat.prime_two, prime_19⟩
 
 private theorem prime_1511 : Nat.Prime 1511 :=
-  WieferichLucasCert.prime_of_certificate 1511 11
-    [(2, 1), (5, 1), (151, 1)]
-    ⟨Nat.prime_two, prime_5, prime_151⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 11 [(2, 1), (5, 1), (151, 1)] ⟨Nat.prime_two, prime_5, prime_151⟩
 
 private theorem prime_1543 : Nat.Prime 1543 :=
-  WieferichLucasCert.prime_of_certificate 1543 5
-    [(2, 1), (3, 1), (257, 1)]
-    ⟨Nat.prime_two, prime_3, prime_257⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (3, 1), (257, 1)] ⟨Nat.prime_two, prime_3, prime_257⟩
 
 private theorem prime_1553 : Nat.Prime 1553 :=
-  WieferichLucasCert.prime_of_certificate 1553 3
-    [(2, 4), (97, 1)]
-    ⟨Nat.prime_two, prime_97⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 4), (97, 1)] ⟨Nat.prime_two, prime_97⟩
 
 private theorem prime_2953 : Nat.Prime 2953 :=
-  WieferichLucasCert.prime_of_certificate 2953 13
-    [(2, 3), (3, 2), (41, 1)]
-    ⟨Nat.prime_two, prime_3, prime_41⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 13 [(2, 3), (3, 2), (41, 1)] ⟨Nat.prime_two, prime_3, prime_41⟩
 
 private theorem prime_3023 : Nat.Prime 3023 :=
-  WieferichLucasCert.prime_of_certificate 3023 5
-    [(2, 1), (1511, 1)]
-    ⟨Nat.prime_two, prime_1511⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (1511, 1)] ⟨Nat.prime_two, prime_1511⟩
 
 private theorem prime_3511 : Nat.Prime 3511 :=
-  WieferichLucasCert.prime_of_certificate 3511 7
-    [(2, 1), (3, 3), (5, 1), (13, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_13⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 7 [(2, 1), (3, 3), (5, 1), (13, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_13⟩
 
 private theorem prime_4733 : Nat.Prime 4733 :=
-  WieferichLucasCert.prime_of_certificate 4733 5
-    [(2, 2), (7, 1), (13, 2)]
-    ⟨Nat.prime_two, prime_7, prime_13⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 2), (7, 1), (13, 2)] ⟨Nat.prime_two, prime_7, prime_13⟩
 
 private theorem prime_6047 : Nat.Prime 6047 :=
-  WieferichLucasCert.prime_of_certificate 6047 5
-    [(2, 1), (3023, 1)]
-    ⟨Nat.prime_two, prime_3023⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (3023, 1)] ⟨Nat.prime_two, prime_3023⟩
 
 private theorem prime_7573 : Nat.Prime 7573 :=
-  WieferichLucasCert.prime_of_certificate 7573 2
-    [(2, 2), (3, 1), (631, 1)]
-    ⟨Nat.prime_two, prime_3, prime_631⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (3, 1), (631, 1)] ⟨Nat.prime_two, prime_3, prime_631⟩
 
 private theorem prime_11801 : Nat.Prime 11801 :=
-  WieferichLucasCert.prime_of_certificate 11801 3
-    [(2, 3), (5, 2), (59, 1)]
-    ⟨Nat.prime_two, prime_5, prime_59⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 3), (5, 2), (59, 1)] ⟨Nat.prime_two, prime_5, prime_59⟩
 
 private theorem prime_15907 : Nat.Prime 15907 :=
-  WieferichLucasCert.prime_of_certificate 15907 2
-    [(2, 1), (3, 1), (11, 1), (241, 1)]
-    ⟨Nat.prime_two, prime_3, prime_11, prime_241⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 1), (11, 1), (241, 1)] ⟨Nat.prime_two, prime_3, prime_11, prime_241⟩
 
 private theorem prime_23603 : Nat.Prime 23603 :=
-  WieferichLucasCert.prime_of_certificate 23603 2
-    [(2, 1), (11801, 1)]
-    ⟨Nat.prime_two, prime_11801⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (11801, 1)] ⟨Nat.prime_two, prime_11801⟩
 
 private theorem prime_30293 : Nat.Prime 30293 :=
-  WieferichLucasCert.prime_of_certificate 30293 2
-    [(2, 2), (7573, 1)]
-    ⟨Nat.prime_two, prime_7573⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (7573, 1)] ⟨Nat.prime_two, prime_7573⟩
 
 private theorem prime_36643 : Nat.Prime 36643 :=
-  WieferichLucasCert.prime_of_certificate 36643 3
-    [(2, 1), (3, 1), (31, 1), (197, 1)]
-    ⟨Nat.prime_two, prime_3, prime_31, prime_197⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1), (31, 1), (197, 1)] ⟨Nat.prime_two, prime_3, prime_31, prime_197⟩
 
 private theorem prime_47207 : Nat.Prime 47207 :=
-  WieferichLucasCert.prime_of_certificate 47207 5
-    [(2, 1), (23603, 1)]
-    ⟨Nat.prime_two, prime_23603⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (23603, 1)] ⟨Nat.prime_two, prime_23603⟩
 
 private theorem prime_67651 : Nat.Prime 67651 :=
-  WieferichLucasCert.prime_of_certificate 67651 11
-    [(2, 1), (3, 1), (5, 2), (11, 1), (41, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_11, prime_41⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 11 [(2, 1), (3, 1), (5, 2), (11, 1), (41, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_11, prime_41⟩
 
 private theorem prime_78401 : Nat.Prime 78401 :=
-  WieferichLucasCert.prime_of_certificate 78401 13
-    [(2, 6), (5, 2), (7, 2)]
-    ⟨Nat.prime_two, prime_5, prime_7⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 13 [(2, 6), (5, 2), (7, 2)] ⟨Nat.prime_two, prime_5, prime_7⟩
 
 private theorem prime_95443 : Nat.Prime 95443 :=
-  WieferichLucasCert.prime_of_certificate 95443 3
-    [(2, 1), (3, 1), (15907, 1)]
-    ⟨Nat.prime_two, prime_3, prime_15907⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1), (15907, 1)] ⟨Nat.prime_two, prime_3, prime_15907⟩
 
 private theorem prime_109321 : Nat.Prime 109321 :=
-  WieferichLucasCert.prime_of_certificate 109321 19
-    [(2, 3), (3, 1), (5, 1), (911, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_911⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 19 [(2, 3), (3, 1), (5, 1), (911, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_911⟩
 
 private theorem prime_109717 : Nat.Prime 109717 :=
-  WieferichLucasCert.prime_of_certificate 109717 5
-    [(2, 2), (3, 1), (41, 1), (223, 1)]
-    ⟨Nat.prime_two, prime_3, prime_41, prime_223⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 2), (3, 1), (41, 1), (223, 1)] ⟨Nat.prime_two, prime_3, prime_41, prime_223⟩
 
 private theorem prime_408959 : Nat.Prime 408959 :=
-  WieferichLucasCert.prime_of_certificate 408959 11
-    [(2, 1), (11, 1), (29, 1), (641, 1)]
-    ⟨Nat.prime_two, prime_11, prime_29, prime_641⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 11 [(2, 1), (11, 1), (29, 1), (641, 1)] ⟨Nat.prime_two, prime_11, prime_29, prime_641⟩
 
 private theorem prime_564307 : Nat.Prime 564307 :=
-  WieferichLucasCert.prime_of_certificate 564307 2
-    [(2, 1), (3, 1), (163, 1), (577, 1)]
-    ⟨Nat.prime_two, prime_3, prime_163, prime_577⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 1), (163, 1), (577, 1)] ⟨Nat.prime_two, prime_3, prime_163, prime_577⟩
 
 private theorem prime_593627 : Nat.Prime 593627 :=
-  WieferichLucasCert.prime_of_certificate 593627 2
-    [(2, 1), (11, 3), (223, 1)]
-    ⟨Nat.prime_two, prime_11, prime_223⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (11, 3), (223, 1)] ⟨Nat.prime_two, prime_11, prime_223⟩
 
 private theorem prime_658303 : Nat.Prime 658303 :=
-  WieferichLucasCert.prime_of_certificate 658303 6
-    [(2, 1), (3, 1), (109717, 1)]
-    ⟨Nat.prime_two, prime_3, prime_109717⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 6 [(2, 1), (3, 1), (109717, 1)] ⟨Nat.prime_two, prime_3, prime_109717⟩
 
 private theorem prime_774523 : Nat.Prime 774523 :=
-  WieferichLucasCert.prime_of_certificate 774523 2
-    [(2, 1), (3, 4), (7, 1), (683, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7, prime_683⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 4), (7, 1), (683, 1)] ⟨Nat.prime_two, prime_3, prime_7, prime_683⟩
 
 private theorem prime_1969111 : Nat.Prime 1969111 :=
-  WieferichLucasCert.prime_of_certificate 1969111 7
-    [(2, 1), (3, 4), (5, 1), (11, 1), (13, 1), (17, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_11, prime_13, prime_17⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 7 [(2, 1), (3, 4), (5, 1), (11, 1), (13, 1), (17, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_11, prime_13, prime_17⟩
 
 private theorem prime_2180051 : Nat.Prime 2180051 :=
-  WieferichLucasCert.prime_of_certificate 2180051 2
-    [(2, 1), (5, 2), (59, 1), (739, 1)]
-    ⟨Nat.prime_two, prime_5, prime_59, prime_739⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (5, 2), (59, 1), (739, 1)] ⟨Nat.prime_two, prime_5, prime_59, prime_739⟩
 
 private theorem prime_2852249 : Nat.Prime 2852249 :=
-  WieferichLucasCert.prime_of_certificate 2852249 3
-    [(2, 3), (7, 1), (31, 2), (53, 1)]
-    ⟨Nat.prime_two, prime_7, prime_31, prime_53⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 3), (7, 1), (31, 2), (53, 1)] ⟨Nat.prime_two, prime_7, prime_31, prime_53⟩
 
 private theorem prime_5704499 : Nat.Prime 5704499 :=
-  WieferichLucasCert.prime_of_certificate 5704499 2
-    [(2, 1), (2852249, 1)]
-    ⟨Nat.prime_two, prime_2852249⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (2852249, 1)] ⟨Nat.prime_two, prime_2852249⟩
 
 private theorem prime_5735599 : Nat.Prime 5735599 :=
-  WieferichLucasCert.prime_of_certificate 5735599 3
-    [(2, 1), (3, 1), (11, 1), (43, 2), (47, 1)]
-    ⟨Nat.prime_two, prime_3, prime_11, prime_43, prime_47⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1), (11, 1), (43, 2), (47, 1)] ⟨Nat.prime_two, prime_3, prime_11, prime_43, prime_47⟩
 
 private theorem prime_18706829 : Nat.Prime 18706829 :=
-  WieferichLucasCert.prime_of_certificate 18706829 2
-    [(2, 2), (7, 2), (95443, 1)]
-    ⟨Nat.prime_two, prime_7, prime_95443⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (7, 2), (95443, 1)] ⟨Nat.prime_two, prime_7, prime_95443⟩
 
 private theorem prime_23848801 : Nat.Prime 23848801 :=
-  WieferichLucasCert.prime_of_certificate 23848801 13
-    [(2, 5), (3, 1), (5, 2), (19, 1), (523, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_19, prime_523⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 13 [(2, 5), (3, 1), (5, 2), (19, 1), (523, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_19, prime_523⟩
 
 private theorem prime_108538979 : Nat.Prime 108538979 :=
-  WieferichLucasCert.prime_of_certificate 108538979 2
-    [(2, 1), (23, 1), (71, 1), (167, 1), (199, 1)]
-    ⟨Nat.prime_two, prime_23, prime_71, prime_167, prime_199⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (23, 1), (71, 1), (167, 1), (199, 1)] ⟨Nat.prime_two, prime_23, prime_71, prime_167, prime_199⟩
 
 private theorem prime_219339509 : Nat.Prime 219339509 :=
-  WieferichLucasCert.prime_of_certificate 219339509 2
-    [(2, 2), (17, 1), (31, 1), (67, 1), (1553, 1)]
-    ⟨Nat.prime_two, prime_17, prime_31, prime_67, prime_1553⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (17, 1), (31, 1), (67, 1), (1553, 1)] ⟨Nat.prime_two, prime_17, prime_31, prime_67, prime_1553⟩
 
 private theorem prime_336722923 : Nat.Prime 336722923 :=
-  WieferichLucasCert.prime_of_certificate 336722923 3
-    [(2, 1), (3, 2), (18706829, 1)]
-    ⟨Nat.prime_two, prime_3, prime_18706829⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 2), (18706829, 1)] ⟨Nat.prime_two, prime_3, prime_18706829⟩
 
 private theorem prime_2548410413 : Nat.Prime 2548410413 :=
-  WieferichLucasCert.prime_of_certificate 2548410413 2
-    [(2, 2), (1129, 1), (564307, 1)]
-    ⟨Nat.prime_two, prime_1129, prime_564307⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (1129, 1), (564307, 1)] ⟨Nat.prime_two, prime_1129, prime_564307⟩
 
 private theorem prime_5297737321 : Nat.Prime 5297737321 :=
-  WieferichLucasCert.prime_of_certificate 5297737321 13
-    [(2, 3), (3, 2), (5, 1), (19, 1), (774523, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_19, prime_774523⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 13 [(2, 3), (3, 2), (5, 1), (19, 1), (774523, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_19, prime_774523⟩
 
 private theorem prime_31786423927 : Nat.Prime 31786423927 :=
-  WieferichLucasCert.prime_of_certificate 31786423927 3
-    [(2, 1), (3, 1), (5297737321, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5297737321⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 1), (5297737321, 1)] ⟨Nat.prime_two, prime_3, prime_5297737321⟩
 
 private theorem prime_213636681767 : Nat.Prime 213636681767 :=
-  WieferichLucasCert.prime_of_certificate 213636681767 5
-    [(2, 1), (487, 1), (219339509, 1)]
-    ⟨Nat.prime_two, prime_487, prime_219339509⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 1), (487, 1), (219339509, 1)] ⟨Nat.prime_two, prime_487, prime_219339509⟩
 
 private theorem prime_6393625060091 : Nat.Prime 6393625060091 :=
-  WieferichLucasCert.prime_of_certificate 6393625060091 6
-    [(2, 1), (5, 1), (17, 1), (19, 1), (83, 1), (23848801, 1)]
-    ⟨Nat.prime_two, prime_5, prime_17, prime_19, prime_83, prime_23848801⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 6 [(2, 1), (5, 1), (17, 1), (19, 1), (83, 1), (23848801, 1)] ⟨Nat.prime_two, prime_5, prime_17, prime_19, prime_83, prime_23848801⟩
 
 private theorem prime_52554623714683 : Nat.Prime 52554623714683 :=
-  WieferichLucasCert.prime_of_certificate 52554623714683 2
-    [(2, 1), (3, 1), (41, 1), (213636681767, 1)]
-    ⟨Nat.prime_two, prime_3, prime_41, prime_213636681767⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 1), (41, 1), (213636681767, 1)] ⟨Nat.prime_two, prime_3, prime_41, prime_213636681767⟩
 
 private theorem prime_8861085190774909 : Nat.Prime 8861085190774909 :=
-  WieferichLucasCert.prime_of_certificate 8861085190774909 6
-    [(2, 2), (3, 2), (7, 1), (13, 1), (1543, 1), (2953, 1), (593627, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7, prime_13, prime_1543, prime_2953, prime_593627⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 6 [(2, 2), (3, 2), (7, 1), (13, 1), (1543, 1), (2953, 1), (593627, 1)] ⟨Nat.prime_two, prime_3, prime_7, prime_13, prime_1543, prime_2953, prime_593627⟩
 
 private theorem prime_25174538523491239 : Nat.Prime 25174538523491239 :=
-  WieferichLucasCert.prime_of_certificate 25174538523491239 7
-    [(2, 1), (3, 2), (7, 1), (78401, 1), (2548410413, 1)]
-    ⟨Nat.prime_two, prime_3, prime_7, prime_78401, prime_2548410413⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 7 [(2, 1), (3, 2), (7, 1), (78401, 1), (2548410413, 1)] ⟨Nat.prime_two, prime_3, prime_7, prime_78401, prime_2548410413⟩
 
 private theorem prime_556338525912325157 : Nat.Prime 556338525912325157 :=
-  WieferichLucasCert.prime_of_certificate 556338525912325157 3
-    [(2, 2), (7, 1), (11, 1), (13, 1), (37, 1), (658303, 1), (5704499, 1)]
-    ⟨Nat.prime_two, prime_7, prime_11, prime_13, prime_37, prime_658303, prime_5704499⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 2), (7, 1), (11, 1), (13, 1), (37, 1), (658303, 1), (5704499, 1)] ⟨Nat.prime_two, prime_7, prime_11, prime_13, prime_37, prime_658303, prime_5704499⟩
 
 private theorem prime_4242734772486358591 : Nat.Prime 4242734772486358591 :=
-  WieferichLucasCert.prime_of_certificate 4242734772486358591 7
-    [(2, 1), (3, 3), (5, 1), (13, 1), (23, 1), (52554623714683, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_13, prime_23, prime_52554623714683⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 7 [(2, 1), (3, 3), (5, 1), (13, 1), (23, 1), (52554623714683, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_13, prime_23, prime_52554623714683⟩
 
 private theorem prime_85488365519409100951 : Nat.Prime 85488365519409100951 :=
-  WieferichLucasCert.prime_of_certificate 85488365519409100951 3
-    [(2, 1), (3, 6), (5, 2), (13, 1), (757, 1), (109321, 1), (2180051, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_13, prime_757, prime_109321, prime_2180051⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 6), (5, 2), (13, 1), (757, 1), (109321, 1), (2180051, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_13, prime_757, prime_109321, prime_2180051⟩
 
 private theorem prime_1116863232761929033081 : Nat.Prime 1116863232761929033081 :=
-  WieferichLucasCert.prime_of_certificate 1116863232761929033081 11
-    [(2, 3), (3, 2), (5, 1), (7, 1), (103, 1), (673, 1), (6393625060091, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_7, prime_103, prime_673, prime_6393625060091⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 11 [(2, 3), (3, 2), (5, 1), (7, 1), (103, 1), (673, 1), (6393625060091, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_7, prime_103, prime_673, prime_6393625060091⟩
 
 private theorem prime_2604525058800818505144893 : Nat.Prime 2604525058800818505144893 :=
-  WieferichLucasCert.prime_of_certificate 2604525058800818505144893 2
-    [(2, 2), (11, 1), (53, 1), (1116863232761929033081, 1)]
-    ⟨Nat.prime_two, prime_11, prime_53, prime_1116863232761929033081⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (11, 1), (53, 1), (1116863232761929033081, 1)] ⟨Nat.prime_two, prime_11, prime_53, prime_1116863232761929033081⟩
 
 private theorem prime_256448822047449232656602268427 : Nat.Prime 256448822047449232656602268427 :=
-  WieferichLucasCert.prime_of_certificate 256448822047449232656602268427 2
-    [(2, 1), (3, 1), (30293, 1), (408959, 1), (108538979, 1), (31786423927, 1)]
-    ⟨Nat.prime_two, prime_3, prime_30293, prime_408959, prime_108538979, prime_31786423927⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 1), (3, 1), (30293, 1), (408959, 1), (108538979, 1), (31786423927, 1)] ⟨Nat.prime_two, prime_3, prime_30293, prime_408959, prime_108538979, prime_31786423927⟩
 
 private theorem prime_2594907945361631493353391377844366993393890953 : Nat.Prime 2594907945361631493353391377844366993393890953 :=
-  WieferichLucasCert.prime_of_certificate 2594907945361631493353391377844366993393890953 5
-    [(2, 3), (3, 1), (17, 1), (97, 1), (25174538523491239, 1), (2604525058800818505144893, 1)]
-    ⟨Nat.prime_two, prime_3, prime_17, prime_97, prime_25174538523491239, prime_2604525058800818505144893⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 5 [(2, 3), (3, 1), (17, 1), (97, 1), (25174538523491239, 1), (2604525058800818505144893, 1)] ⟨Nat.prime_two, prime_3, prime_17, prime_97, prime_25174538523491239, prime_2604525058800818505144893⟩
 
 private theorem prime_43668553053750041929259821538310866907060056721613 : Nat.Prime 43668553053750041929259821538310866907060056721613 :=
-  WieferichLucasCert.prime_of_certificate 43668553053750041929259821538310866907060056721613 2
-    [(2, 2), (3, 1), (17, 1), (36643, 1), (67651, 1), (336722923, 1), (256448822047449232656602268427, 1)]
-    ⟨Nat.prime_two, prime_3, prime_17, prime_36643, prime_67651, prime_336722923, prime_256448822047449232656602268427⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 2 [(2, 2), (3, 1), (17, 1), (36643, 1), (67651, 1), (336722923, 1), (256448822047449232656602268427, 1)] ⟨Nat.prime_two, prime_3, prime_17, prime_36643, prime_67651, prime_336722923, prime_256448822047449232656602268427⟩
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
@@ -939,9 +743,7 @@ private theorem prime_5983337562834431185438060458650787669458701037950760223335
     prime_43668553053750041929259821538310866907060056721613 (by decide +kernel)
 
 private theorem prime_559791068131697034376217936561708451475280017605178661418575551 : Nat.Prime 559791068131697034376217936561708451475280017605178661418575551 :=
-  WieferichLucasCert.prime_of_certificate 559791068131697034376217936561708451475280017605178661418575551 3
-    [(2, 1), (3, 3), (5, 2), (13, 3), (89, 1), (659, 1), (1019, 1), (1217, 1), (2594907945361631493353391377844366993393890953, 1)]
-    ⟨Nat.prime_two, prime_3, prime_5, prime_13, prime_89, prime_659, prime_1019, prime_1217, prime_2594907945361631493353391377844366993393890953⟩ (by decide +kernel)
+  WieferichLucasCert.prime_of_certificate 3 [(2, 1), (3, 3), (5, 2), (13, 3), (89, 1), (659, 1), (1019, 1), (1217, 1), (2594907945361631493353391377844366993393890953, 1)] ⟨Nat.prime_two, prime_3, prime_5, prime_13, prime_89, prime_659, prime_1019, prime_1217, prime_2594907945361631493353391377844366993393890953⟩
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in

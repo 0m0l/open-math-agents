@@ -2365,7 +2365,7 @@ done
 # Filing order: an earlier open pull request or batch from another author, opened before this file was received, goes
 # first. Batches: the map of every open batch's files; single pull requests: the site's list, which must be ORDER_MARGIN
 # newer than the receipt (the claim only gives such receipts; checked again here). Unreadable: everything waits.
-rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial" "$BC/open-paths.moved"
+rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial" "$BC/open-paths.moved" "$BC/open-paths.expired"
 # The list of open batches: the loop's list of this pass (SITE_OPEN_QUEUE, from tools/batch_pr.sh or tools/site_lane.sh)
 # when under 2 hours old, else the list every job shares (tools/batch_lib.sh shared_open_batches). Only the receipts
 # received before that list began are checked (every batch opened before such a receipt is on it; one closed since only
@@ -2421,7 +2421,7 @@ reuse_open_paths() {
   (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
   [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
   for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
-  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved"
+  rm -f "$BC/open-paths.partial" "$BC/open-paths.tagged" "$BC/open-paths.recheck" "$BC/open-paths.recheck.ls" "$BC/open-paths.moved" "$BC/open-paths.expired"
   [[ ! -f $m.tagged ]] || cp -f "$m.tagged" "$BC/open-paths.tagged" || return 1   # (tools/batch_lib.sh open_blocker_first)
   log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
 }
@@ -2485,8 +2485,9 @@ done
 #   past the site's 96-hour keep limit) ago is no longer held by an unread batch (logged as an error: a batch that stays
 #   unreadable for days needs a person), so a batch that never becomes readable cannot hold receipts forever; but never
 #   while the map is partial (<map>.partial: heads left unfetched by the time budget or a failed fetch), when the batch
-#   may only be unread for want of time. (The bound is on the receipt's wait, not on how long the batch has been
-#   unread: the job keeps no state between runs.) SITE_MISSING_HOLD=0 makes the whole check a log line only.
+#   may only be unread for want of time, unless no map of this job's store has read it for BATCH_PARTIAL_HOLD_MINUTES
+#   (1440: <map>.expired, tools/batch_lib.sh _map_unread_since; 22 Dec: a map partial at every claim held for ever).
+#   SITE_MISSING_HOLD=0 makes the whole check a log line only.
 #   Only the receipts it may hold: a batch whose description lists its files (open-queue.paths, list_open_batches)
 #   holds only the receipts of the files it lists; one that lists none holds every receipt received after it was
 #   opened (and is read first, build_open_paths). The list is the batch author's word: a file it leaves out can be
@@ -2506,14 +2507,18 @@ for kind in missing nohead; do
     "$BC/open-paths.$kind" "$BC/open-queue" > "$BC/open-$kind"
   for (( i = 0; i < N; i++ )); do
     [[ -z ${VERDICT[$i]} && -z ${WAIT[$i]:-} ]] || continue
-    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" -v k="$kind" \
-      'FILENAME == ARGV[1] { if (k == "missing" && $1 ~ /^[0-9]+$/) mv[$1] = 1; next }
+    # (one that is not in .expired first: the bound below is for a receipt that only expired ones hold)
+    m_pr=$(awk -F'\t' -v me="${HANDLE[$i],,}" -v at="${AT_ISO[$i]}" -v p="${PATHS[$i]}" -v k="$kind" -v ex="$BC/open-paths.expired" \
+      'BEGIN { while (k == "missing" && (getline l < ex) > 0) e[l] = 1 }
+       FILENAME == ARGV[1] { if (k == "missing" && $1 ~ /^[0-9]+$/) mv[$1] = 1; next }
        FILENAME == ARGV[2] { listed[$1] = 1; has[$1 SUBSEP $2] = 1; next }
-       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || ($3 in mv) || (($3, p) in has)) { print $3; exit }' \
+       $1 != me && ($2 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$/ || $2 <= at) && (!($3 in listed) || ($3 in mv) || (($3, p) in has)) { if (!($3 in e)) { print $3; done = 1; exit } if (old == "") old = $3 }
+       END { if (!done && old != "") print old " expired" }' \
       "$BC/open-paths.moved" "$BC/open-queue.paths" "$BC/open-$kind")
     [[ -n $m_pr ]] || continue
     hold_hours=${SITE_MISSING_HOLD_HOURS:-120}; [[ $hold_hours =~ ^[0-9]+$ ]] || hold_hours=120; hold_hours=$(( 10#$hold_hours ))
-    if [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 && ! -e $BC/open-paths.partial ]] && (( $(date +%s) - AT[i] > hold_hours * 3600 )); then
+    m_old=0; [[ $m_pr != *" expired" ]] || { m_old=1; m_pr=${m_pr% expired}; }
+    if [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 ]] && { (( m_old )) || [[ ! -e $BC/open-paths.partial ]]; } && (( $(date +%s) - AT[i] > hold_hours * 3600 )); then
       log "error: receipt ${SEQ[$i]} (${PATHS[$i]}) has waited over ${hold_hours} h; batch #$m_pr is still not read: no longer held by it (would hold)"
     elif [[ $kind == missing && ${SITE_MISSING_HOLD:-1} != 0 ]]; then
       REASON[$i]="an open batch from another author opened before this file was received (#$m_pr) could not be read yet (filing order)"; WAIT[$i]=1

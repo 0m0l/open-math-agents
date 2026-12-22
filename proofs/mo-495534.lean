@@ -1,141 +1,129 @@
 import OMAStatements.S_mo_495534
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib
 
-open OMA.S_mo_495534
+namespace OMA.W271
+
 open Real Set
 open scoped ContDiff
 
-namespace OMA.P_mo_495534
-noncomputable def H (x y t : ℝ) := cos x + sin t * (2 + cos y)
+noncomputable def H (x y t : ℝ) : ℝ := cos x + sin t * cos y
 
-lemma X : dx H = fun x _ _ => -sin x := by
+open OMA.S_mo_495534 in
+theorem dxH : dx H = fun x _ _ => -sin x := by
+  funext x y t; simp [dx, H]
+
+open OMA.S_mo_495534 in
+theorem dyH : dy H = fun _ y t => -(sin t * sin y) := by
+  funext x y t; simp [dy, H]
+
+open OMA.S_mo_495534 in
+theorem dtH : dt H = fun _ y t => cos t * cos y := by
   funext x y t
-  simp [dx, H, deriv_add_const, Real.deriv_cos]
+  show deriv (fun t => cos x + sin t * cos y) t = _
+  simp
 
-lemma Y : dy H = fun _ y t => sin t * (-sin y) := by
-  funext x y t
-  simp [dy, H, deriv_const_add, deriv_const_mul_field, Real.deriv_cos]
+theorem fin_sin (v : ℝ) : {t ∈ Icc (-(π / 2)) (3 * π / 2) | sin t = v}.Finite := by
+  have h1 : {t ∈ Icc (-(π / 2)) (π / 2) | sin t = v}.Subsingleton := by
+    intro a ha b hb
+    exact injOn_sin ha.1 hb.1 (ha.2.trans hb.2.symm)
+  have h2 : {t ∈ Icc (π / 2) (3 * π / 2) | sin t = v}.Subsingleton := by
+    intro a ha b hb
+    have := injOn_sin (x₁ := π - a) (x₂ := π - b)
+      ⟨by linarith [ha.1.2], by linarith [ha.1.1]⟩ ⟨by linarith [hb.1.2], by linarith [hb.1.1]⟩
+      (by rw [sin_pi_sub, sin_pi_sub, ha.2, hb.2])
+    linarith
+  apply (h1.finite.union h2.finite).subset
+  rintro t ⟨⟨ht1, ht2⟩, hv⟩
+  by_cases h : t ≤ π / 2
+  · exact Or.inl ⟨⟨ht1, h⟩, hv⟩
+  · exact Or.inr ⟨⟨by linarith, ht2⟩, hv⟩
 
-lemma T : dt H = fun _ y t => cos t * (2 + cos y) := by
-  funext x y t
-  change deriv (fun a => cos x + sin a * (2 + cos y)) t = _
-  simp [deriv_const_add, deriv_mul_const_field, Real.deriv_sin]
+theorem cos_of_sin_zero {x : ℝ} (h : sin x = 0) : cos x = 1 ∨ cos x = -1 := by
+  have := sin_sq_add_cos_sq x
+  rw [h] at this
+  have : (cos x - 1) * (cos x + 1) = 0 := by nlinarith
+  rcases mul_eq_zero.1 this with h | h
+  · left; linarith
+  · right; linarith
 
-lemma XX (x y t : ℝ) : dx (dx H) x y t = -cos x := by
-  rw [X]
-  exact ((Real.hasDerivAt_sin x).neg).deriv
-
-lemma YY (x y t : ℝ) : dy (dy H) x y t = sin t * (-cos y) := by
-  rw [Y]
-  exact (((Real.hasDerivAt_sin y).neg).const_mul (sin t)).deriv
-
-lemma TT (x y t : ℝ) : dt (dt H) x y t = -sin t * (2 + cos y) := by
-  rw [T]
-  exact ((Real.hasDerivAt_cos t).mul_const (2 + cos y)).deriv
-
-lemma YT (x y t : ℝ) : dt (dy H) x y t = cos t * (-sin y) := by
-  rw [Y]
-  exact ((Real.hasDerivAt_sin t).mul_const (-sin y)).deriv
-
-lemma TY (x y t : ℝ) : dy (dt H) x y t = cos t * (-sin y) := by
-  rw [T]
-  exact (((Real.hasDerivAt_cos y).const_add 2).const_mul (cos t)).deriv
-
-lemma XY (x y t : ℝ) : dy (dx H) x y t = 0 := by rw [X]; simp [dy]
-lemma XT (x y t : ℝ) : dt (dx H) x y t = 0 := by rw [X]; simp [dt]
-lemma YX (x y t : ℝ) : dx (dy H) x y t = 0 := by rw [Y]; simp [dx]
-lemma TX (x y t : ℝ) : dx (dt H) x y t = 0 := by rw [T]; simp [dx]
-
-lemma finite_sin (C : Set ℝ) (hC : C.Finite) :
-    {t ∈ Icc (-(π / 2)) (3 * π / 2) | sin t ∈ C}.Finite := by
-  let A := {t ∈ Icc (-(π / 2)) (π / 2) | sin t ∈ C}
-  let B := {t ∈ Icc (π / 2) (3 * π / 2) | sin t ∈ C}
-  have hA : A.Finite := by
-    apply Set.Finite.of_finite_image (f := sin)
-    · apply hC.subset
-      rintro _ ⟨t, ht, rfl⟩
-      exact ht.2
-    · intro a ha b hb hab
-      exact strictMonoOn_sin.injOn ha.1 hb.1 hab
-  have hB : B.Finite := by
-    apply Set.Finite.of_finite_image (f := sin)
-    · apply hC.subset
-      rintro _ ⟨t, ht, rfl⟩
-      exact ht.2
-    · intro a ha b hb hab
-      have ha' : π - a ∈ Icc (-(π / 2)) (π / 2) :=
-        ⟨by linarith [ha.1.2], by linarith [ha.1.1]⟩
-      have hb' : π - b ∈ Icc (-(π / 2)) (π / 2) :=
-        ⟨by linarith [hb.1.2], by linarith [hb.1.1]⟩
-      have he := strictMonoOn_sin.injOn ha' hb' (by simpa only [sin_pi_sub] using hab)
-      linarith
-  apply (hA.union hB).subset
-  intro t ht
-  rcases le_or_gt t (π / 2) with h | h
-  · exact Or.inl ⟨⟨ht.1.1, h⟩, ht.2⟩
-  · exact Or.inr ⟨⟨h.le, ht.1.2⟩, ht.2⟩
-
-end OMA.P_mo_495534
-
-open OMA.P_mo_495534
-
-theorem OMA.solution : type_of% @OMA.S_mo_495534.main := by
+open OMA.S_mo_495534 in
+theorem aux : type_of% @OMA.S_mo_495534.main := by
   refine ⟨H, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact (Real.contDiff_cos.comp contDiff_fst).add
-      ((Real.contDiff_sin.comp (contDiff_snd.comp contDiff_snd)).mul
-        (contDiff_const.add (Real.contDiff_cos.comp (contDiff_fst.comp contDiff_snd))))
-  · intro y t x
-    simp [H, cos_add_two_pi]
-  · intro x t y
-    simp [H, cos_add_two_pi]
+  · simp only [H]
+    fun_prop
+  · intro y t; simp only [H]; intro x
+    simp [cos_add_two_pi]
+  · intro x t; simp only [H]; intro y
+    simp [cos_add_two_pi]
   · intro x y t
     simp [H, sin_add_two_pi]
-  · intro x y t hc
-    rcases hc with ⟨hx, hy, ht⟩
-    rw [X] at hx
-    rw [Y] at hy
-    rw [T] at ht
-    have hpos : 0 < 2 + cos y := by linarith [neg_one_le_cos y]
-    have ht' : cos t = 0 := (mul_eq_zero.mp ht).resolve_right (ne_of_gt hpos)
-    have hs : sin t ≠ 0 := by
-      rcases cos_eq_zero_iff_sin_eq.mp ht' with h | h <;> simp [h]
-    have hy' : sin y = 0 := by
-      simpa using (mul_eq_zero.mp hy).resolve_left hs
-    have hx' : sin x = 0 := by simpa using hx
-    have hcx : cos x ≠ 0 := by
-      rcases sin_eq_zero_iff_cos_eq.mp hx' with h | h <;> simp [h]
-    have hcy : cos y ≠ 0 := by
-      rcases sin_eq_zero_iff_cos_eq.mp hy' with h | h <;> simp [h]
-    simp [Hessian, Matrix.det_fin_three, XX, YY, TT, XY, XT, YX, TX, YT, TY,
-      ht', hy', hcx, hcy, hs, ne_of_gt hpos]
+  · rintro x y t ⟨hx, hy, ht⟩
+    rw [dxH] at hx
+    rw [dyH] at hy
+    rw [dtH] at ht
+    simp only at hx hy ht
+    have hdxx : dx (dx H) x y t = -cos x := by rw [dxH]; simp [dx]
+    have hdyx : dy (dx H) x y t = 0 := by rw [dxH]; simp [dy]
+    have htx : dt (dx H) x y t = 0 := by rw [dxH]; simp [dt]
+    have hxy : dx (dy H) x y t = 0 := by rw [dyH]; simp [dx]
+    have hyy : dy (dy H) x y t = -(sin t * cos y) := by rw [dyH]; simp [dy]
+    have hty : dt (dy H) x y t = -(cos t * sin y) := by rw [dyH]; simp [dt]
+    have hxt : dx (dt H) x y t = 0 := by rw [dtH]; simp [dx]
+    have hyt : dy (dt H) x y t = -(cos t * sin y) := by rw [dtH]; simp [dy]
+    have htt : dt (dt H) x y t = -(sin t * cos y) := by rw [dtH]; simp [dt]
+    rw [Hessian, Matrix.det_fin_three]
+    simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.empty_val', Matrix.cons_val_fin_one, Matrix.head_cons,
+      Matrix.tail_cons, Matrix.head_fin_const]
+    rw [hdxx, hdyx, htx, hxy, hyy, hty, hxt, hyt, htt]
+    have sx : sin x = 0 := by linarith
+    have cx := cos_of_sin_zero sx
+    have e1 := sin_sq_add_cos_sq t
+    have e2 := sin_sq_add_cos_sq y
+    have key : (sin t * cos y) ^ 2 - (cos t * sin y) ^ 2 ≠ 0 := by
+      rcases mul_eq_zero.1 (neg_eq_zero.1 hy) with h | h
+      · rw [h] at e1
+        have : cos y = 0 := by
+          rcases mul_eq_zero.1 ht with h' | h'
+          · nlinarith
+          · exact h'
+        rw [h, this]; nlinarith
+      · rw [h] at e2
+        have : cos t = 0 := by
+          rcases mul_eq_zero.1 ht with h' | h'
+          · exact h'
+          · nlinarith
+        rw [h, this]; nlinarith
+    intro hd
+    apply key
+    rcases cx with c | c <;> rw [c] at hd <;> nlinarith
   · intro s
-    let C : Set ℝ := {0, (s-1)/3, s-1, (s+1)/3, s+1}
-    have hC : C.Finite := by
-      dsimp [C]
-      exact ((((finite_singleton (s+1)).insert ((s+1)/3)).insert (s-1)).insert ((s-1)/3)).insert 0
-    apply (finite_sin C hC).subset
-    intro t ht
-    refine ⟨ht.1, ?_⟩
-    have hn := ht.2
-    unfold IsRegularSlice at hn
-    push_neg at hn
-    obtain ⟨x, y, he, hx, hy⟩ := hn
-    rw [X] at hx
-    rw [Y] at hy
-    have hx' : sin x = 0 := by simpa using hx
-    unfold H at he
-    rcases mul_eq_zero.mp hy with h | h
-    · simp [C, h]
-    · have hy' : sin y = 0 := by simpa using h
-      rcases sin_eq_zero_iff_cos_eq.mp hx' with hx1 | hx1 <;>
-        rcases sin_eq_zero_iff_cos_eq.mp hy' with hy1 | hy1 <;>
-        rw [hx1, hy1] at he <;>
-        simp only [C, mem_insert_iff, mem_singleton_iff] <;>
-        first
-        | exact Or.inr (Or.inl (by linarith))
-        | exact Or.inr (Or.inr (Or.inl (by linarith)))
-        | exact Or.inr (Or.inr (Or.inr (Or.inl (by linarith))))
-        | exact Or.inr (Or.inr (Or.inr (Or.inr (by linarith))))
+    let F : Finset ℝ := {0, s - 1, 1 - s, s + 1, -s - 1}
+    apply (F.finite_toSet.biUnion fun v _ => fin_sin v).subset
+    rintro t ⟨ht, hreg⟩
+    simp only [IsRegularSlice, not_forall, not_or, not_not] at hreg
+    obtain ⟨x, y, hs, hx, hy⟩ := hreg
+    rw [dxH] at hx
+    rw [dyH] at hy
+    simp only [neg_eq_zero] at hx hy
+    simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Finset.mem_coe]
+    have cx := cos_of_sin_zero hx
+    simp only [H] at hs
+    rcases mul_eq_zero.1 hy with h | h
+    · exact ⟨0, by simp [F], ht, h⟩
+    · have cy := cos_of_sin_zero h
+      rcases cx with c1 | c1 <;> rcases cy with c2 | c2 <;> rw [c1, c2] at hs
+      · exact ⟨s - 1, by simp [F], ht, by linarith⟩
+      · exact ⟨1 - s, by simp [F], ht, by linarith⟩
+      · exact ⟨s + 1, by simp [F], ht, by linarith⟩
+      · exact ⟨-s - 1, by simp [F], ht, by linarith⟩
   · intro y
-    rw [YY, YX, X, Y]
-    simp
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [dxH]; simp
+    · rw [dyH]; simp
+    · rw [dyH]; simp [dy]
+    · rw [dyH]; simp [dx]
+
+end OMA.W271
+
+theorem OMA.solution : type_of% @OMA.S_mo_495534.main := OMA.W271.aux

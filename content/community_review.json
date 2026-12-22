@@ -16717,6 +16717,20 @@
     "dchaplinsky"
    ],
    "issue": 184660
+  },
+  "EllipticDivisibilitySequence.silverman_eds_primitive_prime_divisors": {
+   "date": "2026-12-22",
+   "evidence": [
+    "https://doi.org/10.1016/0022-314X",
+    "https://github.com/lefttosolve2/open-math-agents/issues/162776"
+   ],
+   "reason": "Community review (issue 162776): The target [code] is exactly **J. H. Silverman, \"Wieferich's criterion and the `abc`-conjecture\", J. Number Theory 30 (1988), no. 2, 226–237**, doi:[10.1016/0022-314X(88)90019-4](https://doi.org/10.1016/0022-314X(88)90019-4) (Crossref-verified: *Journal of Number Theory* 30, 226–237, Oct 1988). Correspondence, hypothesis by hypothesis: * `IsNonsingularEDS W` = normalized (`W 1 = 1`) EDS that evaluates the division polynomials `E.ψ n` at a rational point of a curve with `Δ ≠ 0` — Silverman's \"nonsingular elliptic divisibility sequence\". * `(∀ n ≠ 0, W n ≠ 0)` = non-periodic (the point is non-torsion) — exactly Silverman's hypothesis. * conclusion `∀ᶠ n in atTop, HasPrimitivePrimeDivisor W n` = \"has a primitive prime divisor for all sufficiently large `n`\" — Silverman's theorem is an `n ≫ 1` statement, **not** a bound for every `n`, so the `∀ᶠ` is faithful and neither weakened nor strengthened. The formal-conjectures docstring itself names this 1988 paper as the theorem being formalized. There is no `abc`-conditional or GRH-conditional weakening here: Silverman's argument is unconditional (it uses the `abc`-conjecture only for the *sharper* Wieferich statements in the same paper). **…",
+   "reporter": "cappuch",
+   "confirmed_by": [
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 162776
   }
  },
  "checked": {

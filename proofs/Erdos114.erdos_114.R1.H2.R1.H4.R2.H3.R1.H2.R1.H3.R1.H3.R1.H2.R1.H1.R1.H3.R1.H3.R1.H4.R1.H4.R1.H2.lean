@@ -1,0 +1,2356 @@
+import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H3_R1_H3_R1_H2_R1_H1_R1_H3_R1_H3_R1_H4_R1_H4_R1
+import Mathlib
+
+
+/-! Draft verifier for the outward-rounded midpoint screen. Not kernel checked. -/
+
+
+namespace EHP.Certificates
+
+/-- Closed real interval with integer endpoints. Products are exact at
+the four vertices, so no rounding convention is needed. -/
+structure IntSpan where
+  lo : ℤ
+  hi : ℤ
+  deriving Inhabited
+
+namespace IntSpan
+
+def Contains (I : IntSpan) (x : ℝ) : Prop := (I.lo:ℝ)  ≤  x ∧ x  ≤  (I.hi:ℝ)
+def point (a : ℤ) : IntSpan := ⟨a,a⟩
+def add (I J : IntSpan) : IntSpan := ⟨I.lo+J.lo,I.hi+J.hi⟩
+def sub (I J : IntSpan) : IntSpan := ⟨I.lo-J.hi,I.hi-J.lo⟩
+def neg (I : IntSpan) : IntSpan := ⟨-I.hi,-I.lo⟩
+def scale (n : ℕ) (I : IntSpan) : IntSpan := ⟨(n:ℤ)*I.lo,(n:ℤ)*I.hi⟩
+def mul (I J : IntSpan) : IntSpan :=
+  let a := I.lo*J.lo
+  let b := I.lo*J.hi
+  let c := I.hi*J.lo
+  let d := I.hi*J.hi
+  ⟨min (min a b) (min c d),max (max a b) (max c d)⟩
+def absLo (I : IntSpan) : ℤ := max 0 (max I.lo (-I.hi))
+def absHi (I : IntSpan) : ℤ := max (-I.lo) I.hi
+def square (I : IntSpan) : IntSpan := ⟨I.absLo^2,I.absHi^2⟩
+
+theorem point_mem (a : ℤ) : (point a).Contains (a:ℝ) := ⟨le_rfl,le_rfl⟩
+
+theorem add_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
+    (I.add J).Contains (x+y) := by
+  simpa only [Contains,add,Int.cast_add] using ⟨add_le_add hx.1 hy.1,add_le_add hx.2 hy.2⟩
+
+theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
+    (I.sub J).Contains (x-y) := by
+  simpa only [Contains,sub,Int.cast_sub] using ⟨sub_le_sub hx.1 hy.2,sub_le_sub hx.2 hy.1⟩
+
+theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
+    I.neg.Contains (-x) := by
+  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
+
+theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
+    (scale n I).Contains ((n:ℝ)*x) := by
+  simpa only [Contains,scale,Int.cast_mul,Int.cast_natCast] using
+    ⟨mul_le_mul_of_nonneg_left hx.1 (Nat.cast_nonneg n : (0:ℝ) ≤ n),
+     mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg n : (0:ℝ) ≤ n)⟩
+
+private theorem between_mul {u v t L U : ℝ} (k : ℝ) (hu : u ≤ t) (hv : t ≤ v)
+    (hl : L ≤ u*k ∧ L ≤ v*k) (hh : u*k ≤ U ∧ v*k ≤ U) : L ≤ t*k ∧ t*k ≤ U := by
+  by_cases h : 0 ≤ k
+  · exact ⟨hl.1.trans (mul_le_mul_of_nonneg_right hu h),
+      (mul_le_mul_of_nonneg_right hv h).trans hh.2⟩
+  · exact ⟨hl.2.trans (mul_le_mul_of_nonpos_right hv (le_of_not_ge h)),
+      (mul_le_mul_of_nonpos_right hu (le_of_not_ge h)).trans hh.1⟩
+
+theorem mul_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains y) :
+    (I.mul J).Contains (x*y) := by
+  let L := ((I.mul J).lo:ℝ)
+  let U := ((I.mul J).hi:ℝ)
+  have hcorn : (L ≤ (I.lo:ℝ)*J.lo ∧ L ≤ (I.lo:ℝ)*J.hi) ∧
+      (L ≤ (I.hi:ℝ)*J.lo ∧ L ≤ (I.hi:ℝ)*J.hi) ∧
+      ((I.lo:ℝ)*J.lo ≤ U ∧ (I.lo:ℝ)*J.hi ≤ U) ∧
+      ((I.hi:ℝ)*J.lo ≤ U ∧ (I.hi:ℝ)*J.hi ≤ U) := by
+    dsimp [L,U,mul]
+    push_cast
+    simp [min_le_iff,le_max_iff]
+  have l := between_mul (I.lo:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.1)
+    (by simpa only [mul_comm] using hcorn.2.2.1)
+  have r := between_mul (I.hi:ℝ) hy.1 hy.2 (by simpa only [mul_comm] using hcorn.2.1)
+    (by simpa only [mul_comm] using hcorn.2.2.2)
+  rw [mul_comm y] at l r
+  exact between_mul y hx.1 hx.2 ⟨l.1,r.1⟩ ⟨l.2,r.2⟩
+
+theorem square_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
+    I.square.Contains (x^2) := by
+  have hl : (I.absLo:ℝ) ≤ |x| := by
+    simp only [absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
+    exact ⟨abs_nonneg _,hx.1.trans (le_abs_self _),(neg_le_neg hx.2).trans (neg_le_abs _)⟩
+  have hu : |x| ≤ (I.absHi:ℝ) := by
+    simp only [absHi,Int.cast_max,Int.cast_neg]
+    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
+      (by simpa using hx.1),hx.2.trans (le_max_right _ _)⟩
+  have h₀ : (0:ℝ) ≤ (I.absLo:ℝ) := by exact_mod_cast (le_max_left 0 (max I.lo (-I.hi)))
+  constructor
+  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ h₀ hl 2)
+  · simpa only [square,Int.cast_pow,sq_abs] using (pow_le_pow_left₀ (abs_nonneg x) hu 2)
+
+end IntSpan
+
+/-- Both coordinates have the same implicit scale, supplied by the caller. -/
+structure IntRectangle where
+  re : IntSpan
+  im : IntSpan
+  deriving Inhabited
+
+namespace IntRectangle
+
+def Contains (I : IntRectangle) (z : ℂ) : Prop := I.re.Contains z.re ∧ I.im.Contains z.im
+def realPoint (a : ℤ) : IntRectangle := ⟨.point a,.point 0⟩
+def add (I J : IntRectangle) : IntRectangle := ⟨I.re.add J.re,I.im.add J.im⟩
+def sub (I J : IntRectangle) : IntRectangle := ⟨I.re.sub J.re,I.im.sub J.im⟩
+def neg (I : IntRectangle) : IntRectangle := ⟨I.re.neg,I.im.neg⟩
+def scale (n : ℕ) (I : IntRectangle) : IntRectangle := ⟨.scale n I.re,.scale n I.im⟩
+def mul (I J : IntRectangle) : IntRectangle :=
+  ⟨(I.re.mul J.re).sub (I.im.mul J.im),(I.re.mul J.im).add (I.im.mul J.re)⟩
+def square (I : IntRectangle) : IntRectangle :=
+  ⟨I.re.square.sub I.im.square,.scale 2 (I.re.mul I.im)⟩
+def normSq (I : IntRectangle) : IntSpan := I.re.square.add I.im.square
+def det (I J : IntRectangle) : IntSpan := (I.re.mul J.im).sub (I.im.mul J.re)
+
+theorem realPoint_mem (a : ℤ) : (realPoint a).Contains (a:ℂ) := by
+  simpa only [Contains,realPoint,Complex.intCast_re,Complex.intCast_im,Int.cast_zero] using
+    And.intro (IntSpan.point_mem a) (IntSpan.point_mem 0)
+
+theorem add_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.add J).Contains (z+w) := ⟨IntSpan.add_mem hz.1 hw.1,IntSpan.add_mem hz.2 hw.2⟩
+
+theorem sub_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.sub J).Contains (z-w) := ⟨IntSpan.sub_mem hz.1 hw.1,IntSpan.sub_mem hz.2 hw.2⟩
+
+theorem neg_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    I.neg.Contains (-z) := ⟨IntSpan.neg_mem hz.1,IntSpan.neg_mem hz.2⟩
+
+theorem scale_mem (n : ℕ) {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    (scale n I).Contains ((n:ℂ)*z) := by
+  simpa only [Contains,scale,Complex.mul_re,Complex.mul_im,Complex.natCast_re,
+    Complex.natCast_im,zero_mul,sub_zero,zero_add,add_zero] using
+    And.intro (IntSpan.scale_mem n hz.1) (IntSpan.scale_mem n hz.2)
+
+theorem mul_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.mul J).Contains (z*w) := by
+  simp only [Contains,mul,Complex.mul_re,Complex.mul_im]
+  exact ⟨IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.1) (IntSpan.mul_mem hz.2 hw.2),
+    IntSpan.add_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)⟩
+
+theorem square_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    I.square.Contains (z^2) := by
+  have hr := IntSpan.sub_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
+  have hi := IntSpan.scale_mem 2 (IntSpan.mul_mem hz.1 hz.2)
+  simp only [Contains,square,pow_two,Complex.mul_re,Complex.mul_im]
+  constructor
+  · simpa only [sq] using hr
+  · rw [show z.re*z.im+z.im*z.re=2*(z.re*z.im) by ring]
+    exact hi
+
+theorem normSq_mem {I : IntRectangle} {z : ℂ} (hz : I.Contains z) :
+    I.normSq.Contains (‖z‖^2) := by
+  rw [Complex.sq_norm,Complex.normSq_apply,←sq,←sq]
+  exact IntSpan.add_mem (IntSpan.square_mem hz.1) (IntSpan.square_mem hz.2)
+
+theorem det_mem {I J : IntRectangle} {z w : ℂ} (hz : I.Contains z) (hw : J.Contains w) :
+    (I.det J).Contains (z.re*w.im-z.im*w.re) :=
+  IntSpan.sub_mem (IntSpan.mul_mem hz.1 hw.2) (IntSpan.mul_mem hz.2 hw.1)
+
+end IntRectangle
+end EHP.Certificates
+
+
+noncomputable section
+
+open scoped BigOperators
+
+namespace EHP
+
+/-- Integer derivatives at zero, in the order `(sin, cos)`. -/
+def trigZeroCoeff : ℕ → ℤ × ℤ
+  | 0 => (0, 1)
+  | n + 1 => ((trigZeroCoeff n).2, -(trigZeroCoeff n).1)
+
+theorem trigZeroCoeff_spec (n : ℕ) :
+    iteratedDeriv n Real.sin 0 = ((trigZeroCoeff n).1 : ℝ) ∧
+    iteratedDeriv n Real.cos 0 = ((trigZeroCoeff n).2 : ℝ) := by
+  induction n with
+  | zero => simp [trigZeroCoeff]
+  | succ n ih =>
+    simp only [Real.iteratedDeriv_add_one_sin, Real.iteratedDeriv_add_one_cos,
+      Pi.neg_apply, trigZeroCoeff, Int.cast_neg]
+    exact ⟨ih.2, congrArg Neg.neg ih.1⟩
+
+def sinTaylor (n : ℕ) (x : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).1 : ℝ) * x ^ k / (k.factorial : ℝ)
+
+def cosTaylor (n : ℕ) (x : ℝ) : ℝ :=
+  ∑ k ∈ Finset.range (n + 1), ((trigZeroCoeff k).2 : ℝ) * x ^ k / (k.factorial : ℝ)
+
+/-- A Taylor bound with the factorial of the first omitted degree. -/
+theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
+    (hf : ContDiff ℝ ⊤ f) (hb : ∀ y, |iteratedDeriv (n + 1) f y|  ≤  1) :
+    |f x - ∑ k ∈ Finset.range (n + 1),
+      iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ)|  ≤ 
+        |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+  by_cases hx : x = 0
+  · subst x
+    have hz : (∑ k ∈ Finset.range (n + 1),
+        iteratedDeriv k f 0 * (0 : ℝ) ^ k / (k.factorial : ℝ)) = f 0 := by
+      rw [Finset.sum_eq_single 0]
+      · simp
+      · intro k hk hk0
+        simp [zero_pow hk0]
+      · simp
+    rw [hz]
+    simp
+  have hneq : (0 : ℝ)  ≠  x := Ne.symm hx
+  have hT := taylor_mean_remainder_lagrange_iteratedDeriv (n := n) hneq
+    ((hf.of_le (by simp)).contDiffOn)
+  obtain ⟨y, _, hy⟩ := hT
+  have hpoly : taylorWithinEval f n (Set.uIcc 0 x) 0 x =
+      ∑ k ∈ Finset.range (n + 1),
+        iteratedDeriv k f 0 * x ^ k / (k.factorial : ℝ) := by
+    rw [taylor_within_apply]
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_uIcc hneq)
+      ((hf.of_le (by simp)).contDiffAt) (Set.left_mem_uIcc)]
+    simp only [sub_zero, smul_eq_mul]
+    ring
+  rw [hpoly, sub_zero] at hy
+  rw [hy, abs_div, abs_mul, abs_pow,
+    abs_of_nonneg (Nat.cast_nonneg (n + 1).factorial : (0 : ℝ)  ≤  _)]
+  exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (by positivity) (hb y))
+    (Nat.cast_nonneg _)
+
+theorem sinTaylor_error (n : ℕ) (x : ℝ) :
+    |Real.sin x - sinTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+  simpa only [sinTaylor, (trigZeroCoeff_spec _).1] using
+    taylor_at_zero_bound Real.sin n x Real.contDiff_sin
+      (Real.abs_iteratedDeriv_sin_le_one (n + 1))
+
+theorem cosTaylor_error (n : ℕ) (x : ℝ) :
+    |Real.cos x - cosTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
+  simpa only [cosTaylor, (trigZeroCoeff_spec _).2] using
+    taylor_at_zero_bound Real.cos n x Real.contDiff_cos
+      (Real.abs_iteratedDeriv_cos_le_one (n + 1))
+
+/-- Rational data enclose a sine value once the polynomial and remainder
+bounds have been checked. -/
+theorem sin_mem_of_taylor (n : ℕ) (x a b e : ℝ)
+    (ha : a + e  ≤  sinTaylor n x) (hb : sinTaylor n x  ≤  b - e)
+    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
+    Real.sin x ∈ Set.Icc a b := by
+  have H := abs_le.mp ((sinTaylor_error n x).trans he)
+  constructor <;> linarith
+
+theorem cos_mem_of_taylor (n : ℕ) (x a b e : ℝ)
+    (ha : a + e  ≤  cosTaylor n x) (hb : cosTaylor n x  ≤  b - e)
+    (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
+    Real.cos x ∈ Set.Icc a b := by
+  have H := abs_le.mp ((cosTaylor_error n x).trans he)
+  constructor <;> linarith
+
+/-- Evaluation at a rational center also encloses a nearby irrational
+argument. The displacement is controlled by the exact Lipschitz constant. -/
+theorem sin_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
+    (ha : a + e + δ  ≤  sinTaylor n y) (hb : sinTaylor n y  ≤  b - e - δ)
+    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
+    (hδ : |x - y|  ≤  δ) : Real.sin x ∈ Set.Icc a b := by
+  have happrox := abs_le.mp ((sinTaylor_error n y).trans he)
+  have hnear := abs_le.mp ((Real.abs_sin_sub_sin_le x y).trans hδ)
+  constructor <;> linarith
+
+theorem cos_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
+    (ha : a + e + δ  ≤  cosTaylor n y) (hb : cosTaylor n y  ≤  b - e - δ)
+    (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
+    (hδ : |x - y|  ≤  δ) : Real.cos x ∈ Set.Icc a b := by
+  have happrox := abs_le.mp ((cosTaylor_error n y).trans he)
+  have hnear := abs_le.mp ((Real.abs_cos_sub_cos_le x y).trans hδ)
+  constructor <;> linarith
+
+end EHP
+
+
+namespace EHP.Certificates.QuinticSineGrid
+
+noncomputable def angle (k : ℕ) : ℝ := k*Real.pi/512
+
+/-- Numerator of the degree-eleven Taylor polynomial of sine at 355k/57856,
+with common denominator 11! · 57856¹¹. -/
+def numerator (k : ℕ) : ℤ :=
+  let x : ℤ := 355*k
+  let d : ℤ := 57856
+  x*(39916800*d^10 - 6652800*x^2*d^8 + 332640*x^4*d^6 -
+      7920*x^6*d^4 + 110*x^8*d^2 - x^10)
+
+def denominator : ℤ := 39916800*57856^11
+
+def quarterCheck (a : ℕ → ℤ) (k : ℕ) : Bool :=
+  decide (|denominator * a k - 65536*numerator k|  ≤  denominator)
+
+private theorem taylor_numerator (k : ℕ) :
+    (denominator:ℝ) * EHP.sinTaylor 12 (355*(k:ℝ)/57856) = (numerator k:ℝ) := by
+  simp only [numerator,denominator,Int.cast_mul,Int.cast_add,Int.cast_sub,Int.cast_natCast,Int.cast_pow]
+  norm_num [EHP.sinTaylor, Finset.sum_range_succ,EHP.trigZeroCoeff,Nat.factorial]
+  ring
+
+private theorem quarter_correct (a : ℕ → ℤ) (k : ℕ) (hk : k ≤ 256) (hc : quarterCheck a k=true) :
+    |65536 * Real.sin (angle k) - (a k:ℝ)|  ≤  2 := by
+  let x := 355*(k:ℝ)/57856
+  have hk₀ : (0:ℝ)  ≤  k := Nat.cast_nonneg k
+  have hk₁ : (k:ℝ)  ≤  256 := by exact_mod_cast hk
+  have hdist : |angle k - x|  ≤  1/1000000 := by
+    have hπ : |Real.pi-355/113|  ≤  1/1000000 := by
+      rw [abs_le]; constructor <;> linarith only [Real.pi_gt_d6,Real.pi_lt_d6]
+    have hform : angle k - x = ((k:ℝ)/512) * (Real.pi-355/113) := by dsimp [angle,x]; ring
+    rw [hform,abs_mul,abs_of_nonneg (by positivity : 0 ≤ (k:ℝ)/512)]
+    calc
+      _  ≤  (k:ℝ)/512*(1/1000000) := mul_le_mul_of_nonneg_left hπ (by positivity)
+      _  ≤  _ := by linarith only [hk₁]
+  have hnear := (Real.abs_sin_sub_sin_le (angle k) x).trans hdist
+  have hx : |x|  ≤  2 := by
+    rw [abs_of_nonneg (by dsimp [x]; positivity)]
+    dsimp [x]; linarith only [hk₁]
+  have hT := EHP.sinTaylor_error 12 x
+  have htail : |Real.sin x-EHP.sinTaylor 12 x|  ≤  (1/100000:ℝ) := by
+    refine hT.trans ?_
+    have hb := pow_le_pow_left₀ (abs_nonneg x) hx 13
+    norm_num [Nat.factorial] at hb ⊢
+    linarith only [hb]
+  have hnum : |denominator*a k - 65536*numerator k|  ≤  denominator := of_decide_eq_true hc
+  have hr : |(denominator:ℝ)*(a k:ℝ)-65536*(numerator k:ℝ)|  ≤  (denominator:ℝ) := by
+    exact_mod_cast hnum
+  rw [←taylor_numerator k] at hr
+  change |(denominator:ℝ)*(a k:ℝ)-65536*((denominator:ℝ)*EHP.sinTaylor 12 x)|  ≤  _ at hr
+  have hpos : 0 < (denominator:ℝ) := by norm_num [denominator]
+  have hfactor : (denominator:ℝ)*(a k:ℝ)-65536*((denominator:ℝ)*EHP.sinTaylor 12 x) =
+      (denominator:ℝ)*((a k:ℝ)-65536*EHP.sinTaylor 12 x) := by ring
+  rw [hfactor,abs_mul,abs_of_pos hpos] at hr
+  have herr : |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  1 :=
+    le_of_mul_le_mul_left (by simpa only [mul_one] using hr :
+      (denominator:ℝ) * |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  (denominator:ℝ)*1) hpos
+  rcases abs_le.mp hnear with ⟨ha,hb⟩
+  rcases abs_le.mp htail with ⟨hc,hd⟩
+  rcases abs_le.mp herr with ⟨he,hf⟩
+  rw [abs_le]
+  constructor <;> linarith only [ha,hb,hc,hd,he,hf]
+
+def sample (a : ℕ → ℤ) (k : ℕ) : ℤ :=
+  let r := k % 1024
+  if r ≤ 256 then a r else if r ≤ 512 then a (512-r)
+  else if r ≤ 768 then -a (r-512) else -a (1024-r)
+
+private theorem sin_mod_angle (k : ℕ) :
+    Real.sin (angle k)=Real.sin (angle (k%1024)) := by
+  have hk : (k : ℝ)=(k%1024 : ℕ)+1024*(k/1024 : ℕ) := by
+    exact_mod_cast (Nat.mod_add_div k 1024).symm
+  have he : angle k=angle (k%1024)+((k/1024:ℕ):ℝ)*(2*Real.pi) := by
+    unfold angle
+    conv_lhs => rw [hk]
+    ring
+  rw [he,Real.sin_add_nat_mul_two_pi]
+
+theorem sample_correct (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
+    |65536*Real.sin (angle k)-(sample a k:ℝ)|  ≤  2 := by
+  have hQ (j : ℕ) (hj : j ≤ 256) := quarter_correct a j hj
+    (List.all_eq_true.mp hv j (List.mem_range.mpr (by omega)))
+  let r := k%1024
+  have hr : r<1024 := Nat.mod_lt k (by decide)
+  rw [sin_mod_angle]
+  change |65536*Real.sin (angle r)-((if r ≤ 256 then a r else if r ≤ 512 then a (512-r)
+    else if r ≤ 768 then -a (r-512) else -a (1024-r):ℤ):ℝ)| ≤ 2
+  split_ifs with h₁ h₂ h₃
+  · exact hQ r h₁
+  · have H := hQ (512-r) (by omega)
+    have he : angle (512-r)=Real.pi-angle r := by
+      unfold angle; rw [Nat.cast_sub h₂]; norm_num; ring
+    simpa only [he,Real.sin_pi_sub] using H
+  · have hn : 512 ≤ r := by omega
+    have H := hQ (r-512) (by omega)
+    have he : angle r=angle (r-512)+Real.pi := by
+      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
+    rw [he,Real.sin_add_pi,Int.cast_neg,show
+      65536*(-Real.sin (angle (r-512)))- -(a (r-512):ℝ) =
+      -(65536*Real.sin (angle (r-512))-(a (r-512):ℝ)) by ring,abs_neg]
+    exact H
+  · have hn : r ≤ 1024 := hr.le
+    have H := hQ (1024-r) (by omega)
+    have he : angle r=2*Real.pi-angle (1024-r) := by
+      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
+    rw [he,Real.sin_two_pi_sub,Int.cast_neg,show
+      65536*(-Real.sin (angle (1024-r)))- -(a (1024-r):ℝ) =
+      -(65536*Real.sin (angle (1024-r))-(a (1024-r):ℝ)) by ring,abs_neg]
+    exact H
+
+def span (a : ℕ → ℤ) (k : ℕ) : IntSpan := ⟨sample a k - 2,sample a k + 2⟩
+
+theorem sin_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
+    (span a k).Contains (65536*Real.sin (angle k)) := by
+  have hh := abs_le.mp (sample_correct a hv k)
+  simp only [IntSpan.Contains,span,Int.cast_add,Int.cast_sub,Int.cast_ofNat]
+  constructor <;> linarith only [hh.1,hh.2]
+
+theorem cos_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
+    (span a (k+256)).Contains (65536*Real.cos (angle k)) := by
+  have h := sin_mem a hv (k+256)
+  rw [show angle (k+256)=angle k+Real.pi/2 by unfold angle; push_cast; ring,Real.sin_add_pi_div_two] at h
+  exact h
+
+end EHP.Certificates.QuinticSineGrid
+
+namespace EHP.Certificates.QuinticPaired
+
+def packedQuarter : ℕ → ℕ
+  | 0 => 0xbc3857d828cc12d508a203ec81c420c8f057f025b00fb40648025b00c9003240000
+  | 1 => 0x18330bb6c5aa02bc4151b8a2a84e3a25901201089cc41ca1f560ee3870dc354e1917
+  | 2 => 0x246711d348b9444472161904f87f723e331e568ec98733e38171b470d41466f631f1
+  | 3 => 0x304197c38bb305c222d55164c4af70563e2a6194d1ca394504d27679354097a04a50
+  | 4 => 0x3ba51d794e900731938d89c124ddbe6d7436041aa6cd25a67bd332699370c6d461f7
+  | 5 => 0x467522e69149088f543d0a192d09e8839c41212039cff167e2e3e681edc0f41e78ad
+  | 6 => 0x5097a7fd93d789d7f4e2126c093384987f4b9e257d929609368490f2434d1f0e8e39
+  | 7 => 0x59f3acb216350b08557b0ab8ed5a28abeb55602a65150cca7365302a9349473aa267
+  | 8 => 0x6271b0f8985bcc1d860682ff1d7d78bdae5e502ee3d74f8b9685c292dce96c40b504
+  | 9 => 0x69fd34c61a466d14d683233de99d1acd9f665732eed958ec9d1646c31f798dc4c5e4
+  | 10 => 0x708338119bf06debe6efb374b5b8c2db946d62367c9b23cd8486bb835a55ab72d4db
+  | 11 => 0x75f43ad2dd556ea0974b2ba2fdd02ce76b735f3983dcabce4aa71fa38cf1c504e1c5
+  | 12 => 0x7a423d02de722f314794a3c84de31ef10978403bfd5ded0eed877233b6c9da38ec83
+  | 13 => 0x7d62be9cdf43cf9c77cb73e449f168f8537bf8bde2dee48f6ba7b26bd779eadaf4fa
+  | 14 => 0x7f4dbf9c1fc86fe137ef03f6adfae8fd3a7e7f3f2fdf8fcfc3b7dfabeeb1f6c2fb14
+  | 15 => 0x7fff3ffedffe8ffec7ff0bff4dff86ffb17fce3fe11fed4ff4e7f97bfc39fdd4fec4
+  | 16 => 0xffff
+  | _ => 0
+
+def quarter (k : ℕ) : ℤ :=
+  (((packedQuarter (k/16)) >>> (17*(k%16))) % 131072 : ℕ)
+
+set_option maxRecDepth 2000 in
+set_option maxHeartbeats 2000000 in
+theorem quarter_valid : (List.range 257).all (QuinticSineGrid.quarterCheck quarter) = true := by
+  decide +kernel
+
+end EHP.Certificates.QuinticPaired
+
+namespace EHP.Certificates.QuinticMidpoint
+open IntSpan QuinticSineGrid
+open scoped ENNReal
+noncomputable section
+
+def S : ℤ := 65536
+def divSpan (d : ℤ) (I : IntSpan) : IntSpan := ⟨I.lo / d, -((-I.hi) / d)⟩
+
+theorem div_mem {d : ℤ} (hd : 0 < d) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
+    (divSpan d I).Contains (x / d) := by
+  have hd' : 0 < (d:ℝ) := by exact_mod_cast hd
+  have hl : ((I.lo/d:ℤ):ℝ)*(d:ℝ) ≤ (I.lo:ℝ) := by
+    exact_mod_cast Int.ediv_mul_le I.lo hd.ne'
+  have hu₀ : (((-I.hi)/d:ℤ):ℝ)*(d:ℝ) ≤ -(I.hi:ℝ) := by
+    exact_mod_cast Int.ediv_mul_le (-I.hi) hd.ne'
+  have hu : (I.hi:ℝ) ≤ ((-((-I.hi)/d):ℤ):ℝ)*d := by push_cast; linarith only [hu₀]
+  exact ⟨(le_div_iff₀ hd').mpr (hl.trans hx.1), (div_le_iff₀ hd').mpr (hx.2.trans hu)⟩
+
+def times (I J : IntSpan) := divSpan S (I.mul J)
+def sq (I : IntSpan) := divSpan S I.square
+def cube (I : IntSpan) := times (sq I) I
+def ratScale (num den : ℕ) (I : IntSpan) := divSpan den (I.scale num)
+
+theorem times_mem {I J : IntSpan} {x y : ℝ}
+    (hx : I.Contains ((S:ℝ)*x)) (hy : J.Contains ((S:ℝ)*y)) :
+    (times I J).Contains ((S:ℝ)*(x*y)) := by
+  have h := div_mem (show 0<S by decide) (IntSpan.mul_mem hx hy)
+  unfold times
+  convert h using 1 <;> norm_num [S] <;> ring
+
+theorem sq_mem {I : IntSpan} {x : ℝ} (hx : I.Contains ((S:ℝ)*x)) :
+    (sq I).Contains ((S:ℝ)*x^2) := by
+  have h := div_mem (show 0<S by decide) (IntSpan.square_mem hx)
+  unfold sq
+  convert h using 1 <;> norm_num [S] <;> ring
+
+theorem cube_mem {I : IntSpan} {x : ℝ} (hx : I.Contains ((S:ℝ)*x)) :
+    (cube I).Contains ((S:ℝ)*x^3) := by
+  have h := times_mem (sq_mem hx) hx
+  simpa only [cube,pow_succ] using h
+
+theorem ratScale_mem {I : IntSpan} {x : ℝ} (n d : ℕ) (hd : 0<d)
+    (hx : I.Contains ((S:ℝ)*x)) : (ratScale n d I).Contains ((S:ℝ)*((n:ℝ)/d*x)) := by
+  have h := div_mem (show (0:ℤ)<d by exact_mod_cast hd) (scale_mem n hx)
+  unfold ratScale
+  convert h using 1 <;> push_cast <;> ring
+
+-- The integer error matches midpoint_screen.py: Lipschitz expansion plus
+-- two ticks from the checked sine table.
+def err (r : ℕ) : ℤ := 2 + (65536*(r:ℤ)*22+3584-1)/3584
+def phaseSpan (k r : ℕ) : IntSpan :=
+  let q := sample QuinticPaired.quarter k
+  ⟨max (-S) (q-err r), min S (q+err r)⟩
+
+theorem phaseSpan_mem (k r : ℕ) (t : ℝ) (ht : |t-angle k| ≤ angle r) :
+    (phaseSpan k r).Contains ((S:ℝ)*Real.sin t) := by
+  have htr := (Real.abs_sin_sub_sin_le t (angle k)).trans ht
+  have hs := sample_correct QuinticPaired.quarter QuinticPaired.quarter_valid k
+  have hpi : Real.pi ≤ 22/7 := by linarith only [Real.pi_lt_d6]
+  have hr : 0 ≤ (r:ℝ) := Nat.cast_nonneg _
+  have hround : (65536*(r:ℤ)*22) ≤ ((65536*(r:ℤ)*22+3584-1)/3584)*3584 := by omega
+  have hround' : (65536*(r:ℝ)*22) ≤ (((65536*(r:ℤ)*22+3584-1)/3584:ℤ):ℝ)*3584 := by exact_mod_cast hround
+  have hscale : 65536*angle r ≤ (err r:ℝ)-2 := by
+    unfold angle err
+    push_cast
+    linarith only [hround',mul_nonneg hr (sub_nonneg.mpr hpi)]
+  have h1 := (abs_le.mp htr).1
+  have h2 := (abs_le.mp htr).2
+  have h3 := (abs_le.mp hs).1
+  have h4 := (abs_le.mp hs).2
+  have hn := Real.neg_one_le_sin t
+  have hp := Real.sin_le_one t
+  simp only [phaseSpan,IntSpan.Contains,Int.cast_max,Int.cast_min,Int.cast_neg,Int.cast_sub,Int.cast_add,max_le_iff,le_min_iff,S]
+  norm_num only [Int.cast_ofNat]
+  exact ⟨⟨by norm_num at hn ⊢; linarith only [hn],by linarith only [h1,h3,hscale]⟩,
+    ⟨by linarith only [hp],by linarith only [h2,h4,hscale]⟩⟩
+
+def midpointTest (y x z v a b f h : IntSpan) : IntSpan :=
+  let h2 := sq h
+  let h3 := times h2 h
+  let h4 := sq h2
+  let h6 := times h2 h4
+  let term1 := sq ((times v y).add (times (times h f) a))
+  let term2 := ratScale 4 27 (times (times (cube f) y) (cube z))
+  let term3 := ratScale 4 3 (times (times h2 (sq f)) (sq z))
+  let term4 := (times (times h3 x) v).scale 4
+  let term5 := (times (times h4 f) b).scale 4
+  let term6 := h6.scale 4
+  ((((term1.add term2).sub term3).add term4).add term5).sub term6
+
+theorem midpointTest_mem {Y X Z V A B F H : IntSpan} {y x z v a b f h : ℝ}
+    (hy : Y.Contains ((S:ℝ)*y)) (hx : X.Contains ((S:ℝ)*x))
+    (hz : Z.Contains ((S:ℝ)*z)) (hv : V.Contains ((S:ℝ)*v))
+    (ha : A.Contains ((S:ℝ)*a)) (hb : B.Contains ((S:ℝ)*b))
+    (hf : F.Contains ((S:ℝ)*f)) (hh : H.Contains ((S:ℝ)*h)) :
+    (midpointTest Y X Z V A B F H).Contains
+      ((S:ℝ)*((v*y+h*f*a)^2+4/27*f^3*y*z^3-4/3*h^2*f^2*z^2+
+        4*h^3*x*v+4*h^4*f*b-4*h^6)) := by
+  have h2 := sq_mem hh
+  have h3 := times_mem h2 hh
+  have h4 := sq_mem h2
+  have h6 := times_mem h2 h4
+  have hsum : ((times V Y).add (times (times H F) A)).Contains ((S:ℝ)*(v*y+h*f*a)) := by
+    convert add_mem (times_mem hv hy) (times_mem (times_mem hh hf) ha) using 1 <;> ring
+  have t1 := sq_mem hsum
+  have t2 := ratScale_mem 4 27 (by decide) (times_mem (times_mem (cube_mem hf) hy) (cube_mem hz))
+  have t3 := ratScale_mem 4 3 (by decide) (times_mem (times_mem h2 (sq_mem hf)) (sq_mem hz))
+  have t4 := scale_mem 4 (times_mem (times_mem h3 hx) hv)
+  have t5 := scale_mem 4 (times_mem (times_mem h4 hf) hb)
+  have t6 := scale_mem 4 h6
+  have hAll := sub_mem (add_mem (add_mem (sub_mem (add_mem t1 t2) t3) t4) t5) t6
+  convert hAll using 1 <;> norm_num [midpointTest] <;> ring
+
+-- A finite box check can use this lower bound with (i,j) in the mesh:
+-- y=sin(5θ+α), x=cos(5θ+α), z=sin(3θ+α), v=sin(2θ+α+β),
+-- a=sin(2θ), b=cos(2θ), f in [f0/S,f1/S], h=(2j+1-448)/256.
+-- Expand the square to recover exactly the OMA midpoint polynomial.
+-- No assertion about the total number of marks is made in this draft.
+/-- One parameter cell: its angular centers and half widths are integer
+multiples of π/512; the coefficient interval uses ticks of 1/65536. -/
+def cellLower (a b da db : ℕ) (f0 f1 : ℤ) (i j : ℕ) : IntSpan :=
+  let k := 2*i+1
+  midpointTest (phaseSpan (5*k+a) da) (phaseSpan (5*k+a+256) da)
+    (phaseSpan (3*k+a) da) (phaseSpan (2*k+a+b) (da+db))
+    (phaseSpan (2*k) 0) (phaseSpan (2*k+256) 0)
+    ⟨f0,f1⟩ (point ((2*(j:ℤ)+1-448)*256))
+
+theorem cellLower_pos (a b da db : ℕ) (f0 f1 : ℤ) (α β f : ℝ)
+    (hα : |α-angle a| ≤ angle da) (hβ : |β-angle b| ≤ angle db)
+    (hf : (⟨f0,f1⟩:IntSpan).Contains ((S:ℝ)*f)) (i j : ℕ)
+    (ok : 0 < (cellLower a b da db f0 f1 i j).lo) :
+    let θ := (2*(i:ℝ)+1)*(Real.pi/512)
+    let h := (2*(j:ℝ)+1-448)*(1/256)
+    0 < Real.sin (5*θ+α)^2 * Real.sin (2*θ+α+β)^2 +
+      4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 +
+      2*h*f*Real.sin (2*θ)*Real.sin (5*θ+α)*Real.sin (2*θ+α+β) +
+      h^2*f^2*(Real.sin (2*θ)^2-4/3*Real.sin (3*θ+α)^2) +
+      4*h^3*Real.cos (5*θ+α)*Real.sin (2*θ+α+β) +
+      4*h^4*f*Real.cos (2*θ)-4*h^6 := by
+  let k := 2*i+1
+  let θ := angle k
+  let h := (2*(j:ℝ)+1-448)*(1/256)
+  have hy : |5*θ+α-angle (5*k+a)| ≤ angle da := by
+    have e : 5*θ+α-angle (5*k+a) = α-angle a := by dsimp [θ,angle]; push_cast; ring
+    rwa [e]
+  have hx : |5*θ+α+Real.pi/2-angle (5*k+a+256)| ≤ angle da := by
+    have e : 5*θ+α+Real.pi/2-angle (5*k+a+256) = α-angle a := by dsimp [θ,angle]; push_cast; ring
+    rwa [e]
+  have hz : |3*θ+α-angle (3*k+a)| ≤ angle da := by
+    have e : 3*θ+α-angle (3*k+a) = α-angle a := by dsimp [θ,angle]; push_cast; ring
+    rwa [e]
+  have hv : |2*θ+α+β-angle (2*k+a+b)| ≤ angle (da+db) := by
+    have H := (abs_add_le (α-angle a) (β-angle b)).trans (add_le_add hα hβ)
+    have e : 2*θ+α+β-angle (2*k+a+b) = (α-angle a)+(β-angle b) := by dsimp [θ,angle]; push_cast; ring
+    have e' : angle (da+db) = angle da+angle db := by unfold angle; push_cast; ring
+    rwa [e,e']
+  have ha : |2*θ-angle (2*k)| ≤ angle 0 := by
+    have e : 2*θ=angle (2*k) := by unfold θ angle; push_cast; ring
+    simp [e,angle]
+  have hb : |2*θ+Real.pi/2-angle (2*k+256)| ≤ angle 0 := by
+    have e : 2*θ+Real.pi/2=angle (2*k+256) := by unfold θ angle; push_cast; ring
+    simp [e,angle]
+  have hh : (point ((2*(j:ℤ)+1-448)*256)).Contains ((S:ℝ)*h) := by
+    convert point_mem ((2*(j:ℤ)+1-448)*256) using 1
+    unfold S h
+    push_cast
+    ring
+  have Y := phaseSpan_mem _ _ _ hy
+  have X := phaseSpan_mem _ _ _ hx
+  have Z := phaseSpan_mem _ _ _ hz
+  have V := phaseSpan_mem _ _ _ hv
+  have A := phaseSpan_mem _ _ _ ha
+  have B := phaseSpan_mem _ _ _ hb
+  rw [Real.sin_add_pi_div_two] at X B
+  have H := midpointTest_mem Y X Z V A B hf hh
+  have lo : 0 < ((cellLower a b da db f0 f1 i j).lo:ℝ) := by exact_mod_cast ok
+  have pos := lo.trans_le H.1
+  have pp : 0 < (Real.sin (2*θ+α+β)*Real.sin (5*θ+α)+h*f*Real.sin (2*θ))^2 +
+      4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 -
+      4/3*h^2*f^2*Real.sin (3*θ+α)^2 +
+      4*h^3*Real.cos (5*θ+α)*Real.sin (2*θ+α+β)+
+      4*h^4*f*Real.cos (2*θ)-4*h^6 := by
+    exact (mul_pos_iff_of_pos_left (by norm_num [S] : 0 < (S:ℝ))).mp pos
+  dsimp only
+  have et : θ=(2*(i:ℝ)+1)*(Real.pi/512) := by unfold θ angle k; push_cast; ring
+  rw [←et]
+  change 0 < _
+  dsimp [h] at pp
+  nlinarith only [pp]
+
+def marks (a b da db : ℕ) (f0 f1 : ℤ) (j : ℕ) : Finset ℕ :=
+  (Finset.range 256).filter fun i => 0 < (cellLower a b da db f0 f1 i j).lo
+
+def markCount (a b da db : ℕ) (f0 f1 : ℤ) : ℕ :=
+  ∑ j ∈ Finset.range 448, (marks a b da db f0 f1 j).card
+
+theorem witness_of_checked_count (a b da db : ℕ) (f0 f1 : ℤ) (α β f : ℝ)
+    (hα : |α-angle a| ≤ angle da) (hβ : |β-angle b| ≤ angle db)
+    (hf : (⟨f0,f1⟩:IntSpan).Contains ((S:ℝ)*f))
+    (count : 25992 ≤ markCount a b da db f0 f1) :
+    ∃ s : ℕ → Finset ℕ,
+      (∀ j < 448, s j ⊆ Finset.range 256) ∧
+      (∀ j < 448, ∀ i ∈ s j,
+        let θ := (2*(i:ℝ)+1)*(Real.pi/512)
+        let h := (2*(j:ℝ)+1-448)*(1/256)
+        0 < Real.sin (5*θ+α)^2*Real.sin (2*θ+α+β)^2 +
+          4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 +
+          2*h*f*Real.sin (2*θ)*Real.sin (5*θ+α)*Real.sin (2*θ+α+β) +
+          h^2*f^2*(Real.sin (2*θ)^2-4/3*Real.sin (3*θ+α)^2) +
+          4*h^3*Real.cos (5*θ+α)*Real.sin (2*θ+α+β) +
+          4*h^4*f*Real.cos (2*θ)-4*h^6) ∧
+      25992 ≤ ∑ j ∈ Finset.range 448, (s j).card := by
+  refine ⟨marks a b da db f0 f1,fun _ _ => Finset.filter_subset ..,?_,count⟩
+  intro j hj i hi
+  exact cellLower_pos a b da db f0 f1 α β f hα hβ hf i j (Finset.mem_filter.mp hi).2
+
+end
+end EHP.Certificates.QuinticMidpoint
+
+namespace EHP.Certificates.QuinticMidpoint
+open IntSpan QuinticSineGrid
+open scoped ENNReal
+
+def bandLower (a b da db : ℕ) (f0 f1 : ℤ) (i l u : ℕ) : IntSpan :=
+  let k := 2*i+1
+  midpointTest (phaseSpan (5*k+a) da) (phaseSpan (5*k+a+256) da)
+    (phaseSpan (3*k+a) da) (phaseSpan (2*k+a+b) (da+db))
+    (phaseSpan (2*k) 0) (phaseSpan (2*k+256) 0)
+    ⟨f0,f1⟩ ⟨(2*(l:ℤ)+1-448)*256,(2*((u-1:ℕ):ℤ)+1-448)*256⟩
+
+structure Band where
+  angle : ℕ
+  lo : ℕ
+  hi : ℕ
+  deriving Inhabited
+
+def bandGood (a b da db : ℕ) (f0 f1 : ℤ) (w : Band) : Bool :=
+  decide (w.angle < 256 ∧ w.lo < w.hi ∧ w.hi ≤ 448 ∧
+    0 < (bandLower a b da db f0 f1 w.angle w.lo w.hi).lo)
+
+def bandsSorted : List Band → Bool
+  | [] => true
+  | [_] => true
+  | w :: w' :: tail => decide (w.angle < w'.angle ∨ (w.angle = w'.angle ∧ w.hi ≤ w'.lo)) &&
+      bandsSorted (w'::tail)
+
+def countBands : List Band → ℕ
+  | [] => 0
+  | w::ws => (w.hi-w.lo)+countBands ws
+
+theorem bandLower_pos (a b da db : ℕ) (f0 f1 : ℤ) (α β f : ℝ)
+    (hα : |α-angle a| ≤ angle da) (hβ : |β-angle b| ≤ angle db)
+    (hf : (⟨f0,f1⟩:IntSpan).Contains ((S:ℝ)*f)) (i l u j : ℕ) (hlj : l ≤ j) (hju : j < u)
+    (ok : 0 < (bandLower a b da db f0 f1 i l u).lo) :
+    let θ := (2*(i:ℝ)+1)*(Real.pi/512)
+    let h := (2*(j:ℝ)+1-448)*(1/256)
+    0 < Real.sin (5*θ+α)^2 * Real.sin (2*θ+α+β)^2 +
+      4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 +
+      2*h*f*Real.sin (2*θ)*Real.sin (5*θ+α)*Real.sin (2*θ+α+β) +
+      h^2*f^2*(Real.sin (2*θ)^2-4/3*Real.sin (3*θ+α)^2) +
+      4*h^3*Real.cos (5*θ+α)*Real.sin (2*θ+α+β) +
+      4*h^4*f*Real.cos (2*θ)-4*h^6 := by
+  let k := 2*i+1
+  let θ := angle k
+  let h := (2*(j:ℝ)+1-448)*(1/256)
+  have hy : |5*θ+α-angle (5*k+a)| ≤ angle da := by
+    have e : 5*θ+α-angle (5*k+a) = α-angle a := by dsimp [θ,angle]; push_cast; ring
+    rwa [e]
+  have hx : |5*θ+α+Real.pi/2-angle (5*k+a+256)| ≤ angle da := by
+    have e : 5*θ+α+Real.pi/2-angle (5*k+a+256) = α-angle a := by dsimp [θ,angle]; push_cast; ring
+    rwa [e]
+  have hz : |3*θ+α-angle (3*k+a)| ≤ angle da := by
+    have e : 3*θ+α-angle (3*k+a) = α-angle a := by dsimp [θ,angle]; push_cast; ring
+    rwa [e]
+  have hv : |2*θ+α+β-angle (2*k+a+b)| ≤ angle (da+db) := by
+    have H := (abs_add_le (α-angle a) (β-angle b)).trans (add_le_add hα hβ)
+    have e : 2*θ+α+β-angle (2*k+a+b) = (α-angle a)+(β-angle b) := by dsimp [θ,angle]; push_cast; ring
+    have e' : angle (da+db) = angle da+angle db := by unfold angle; push_cast; ring
+    rwa [e,e']
+  have ha : |2*θ-angle (2*k)| ≤ angle 0 := by
+    have e : 2*θ=angle (2*k) := by unfold θ angle; push_cast; ring
+    simp [e,angle]
+  have hb : |2*θ+Real.pi/2-angle (2*k+256)| ≤ angle 0 := by
+    have e : 2*θ+Real.pi/2=angle (2*k+256) := by unfold θ angle; push_cast; ring
+    simp [e,angle]
+  have hh : (⟨(2*(l:ℤ)+1-448)*256,(2*((u-1:ℕ):ℤ)+1-448)*256⟩:IntSpan).Contains ((S:ℝ)*h) := by
+    have hlow : (l:ℝ) ≤ j := by exact_mod_cast hlj
+    have hup : (j:ℝ) ≤ (u-1:ℕ) := by exact_mod_cast (show j ≤ u-1 by omega)
+    simp only [IntSpan.Contains,Int.cast_mul,Int.cast_add,Int.cast_sub,Int.cast_natCast,Int.cast_ofNat,S,h]
+    constructor <;> norm_num <;> linarith
+  have Y := phaseSpan_mem _ _ _ hy
+  have X := phaseSpan_mem _ _ _ hx
+  have Z := phaseSpan_mem _ _ _ hz
+  have V := phaseSpan_mem _ _ _ hv
+  have A := phaseSpan_mem _ _ _ ha
+  have B := phaseSpan_mem _ _ _ hb
+  rw [Real.sin_add_pi_div_two] at X B
+  have H := midpointTest_mem Y X Z V A B hf hh
+  have lo : 0 < ((bandLower a b da db f0 f1 i l u).lo:ℝ) := by exact_mod_cast ok
+  have pos := lo.trans_le H.1
+  have pp : 0 < (Real.sin (2*θ+α+β)*Real.sin (5*θ+α)+h*f*Real.sin (2*θ))^2 +
+      4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 -
+      4/3*h^2*f^2*Real.sin (3*θ+α)^2 +
+      4*h^3*Real.cos (5*θ+α)*Real.sin (2*θ+α+β)+
+      4*h^4*f*Real.cos (2*θ)-4*h^6 := by
+    exact (mul_pos_iff_of_pos_left (by norm_num [S] : 0 < (S:ℝ))).mp pos
+  dsimp only
+  have et : θ=(2*(i:ℝ)+1)*(Real.pi/512) := by unfold θ angle k; push_cast; ring
+  rw [←et]
+  change 0 < _
+  dsimp [h] at pp
+  nlinarith only [pp]
+
+def bandMarks (bs : List Band) (j : ℕ) : Finset ℕ :=
+  match bs with
+  | [] => ∅
+  | w::ws => if w.lo ≤ j ∧ j < w.hi then insert w.angle (bandMarks ws j) else bandMarks ws j
+
+theorem mem_bandMarks (bs : List Band) (j i : ℕ) :
+    i ∈ bandMarks bs j ↔ ∃ w ∈ bs, w.angle=i ∧ w.lo≤j ∧ j<w.hi := by
+  induction bs with
+  | nil => simp [bandMarks]
+  | cons w ws ih =>
+    by_cases h : w.lo ≤ j ∧ j<w.hi
+    · rw [bandMarks,if_pos h,Finset.mem_insert,ih]
+      constructor
+      · rintro (e|⟨v,hv,e,hl,hu⟩)
+        · exact ⟨w,by simp,e.symm,h.1,h.2⟩
+        · exact ⟨v,by simp [hv],e,hl,hu⟩
+      · rintro ⟨v,hv,e,hl,hu⟩
+        rcases List.mem_cons.mp hv with rfl|hv
+        · exact Or.inl e.symm
+        · exact Or.inr ⟨v,hv,e,hl,hu⟩
+    · rw [bandMarks,if_neg h,ih]
+      constructor
+      · rintro ⟨v,hv,e,hl,hu⟩
+        exact ⟨v,by simp [hv],e,hl,hu⟩
+      · rintro ⟨v,hv,e,hl,hu⟩
+        rcases List.mem_cons.mp hv with rfl|hv
+        · exact (h ⟨hl,hu⟩).elim
+        · exact ⟨v,hv,e,hl,hu⟩
+
+def precedes (w v : Band) : Prop :=
+  w.angle<v.angle ∨ (w.angle=v.angle ∧ w.hi≤v.lo)
+
+theorem precedes_trans {w v q : Band} (h1 : precedes w v) (h2 : precedes v q)
+    (hv : v.lo<v.hi) : precedes w q := by
+  unfold precedes at *
+  rcases h1 with h1|⟨h1,h1'⟩ <;> rcases h2 with h2|⟨h2,h2'⟩
+  · exact Or.inl (h1.trans h2)
+  · exact Or.inl (h1.trans_eq h2)
+  · exact Or.inl (h1.trans_lt h2)
+  · exact Or.inr ⟨h1.trans h2,by omega⟩
+
+theorem sorted_later (w : Band) (ws : List Band)
+    (hvalid : ∀ v ∈ ws, v.lo<v.hi) (h : bandsSorted (w::ws)=true) :
+    ∀ v ∈ ws, precedes w v := by
+  induction ws generalizing w with
+  | nil => simp
+  | cons q qs ih =>
+    have hh : precedes w q ∧ bandsSorted (q::qs)=true := by
+      simpa [bandsSorted,precedes] using h
+    intro v hv
+    rcases List.mem_cons.mp hv with rfl|hv
+    · exact hh.1
+    · exact precedes_trans hh.1 (ih q (fun x hx=>hvalid x (by simp [hx])) hh.2 v hv)
+        (hvalid q (by simp))
+
+open Finset in
+theorem bandMarks_count (bs : List Band)
+    (valid : ∀ w ∈ bs, w.angle<256 ∧ w.lo<w.hi ∧ w.hi≤448)
+    (sorted : bandsSorted bs=true) :
+    ∑ j ∈ range 448,(bandMarks bs j).card = countBands bs := by
+  induction bs with
+  | nil => simp [bandMarks,countBands]
+  | cons w ws ih =>
+    have hw := valid w (by simp)
+    have hws : ∀ v ∈ ws, v.angle<256 ∧ v.lo<v.hi ∧ v.hi≤448 := fun v hv=>valid v (by simp [hv])
+    have hs : bandsSorted ws=true := by
+      cases ws with
+      | nil => rfl
+      | cons q qs =>
+          change (decide (w.angle < q.angle ∨ (w.angle=q.angle ∧ w.hi≤q.lo)) && bandsSorted (q::qs)) = true at sorted
+          simp only [Bool.and_eq_true] at sorted
+          exact sorted.2
+    have nonmem (j : ℕ) (hj : w.lo≤j ∧ j<w.hi) : w.angle ∉ bandMarks ws j := by
+      intro h
+      obtain ⟨v,hv,he,hl,hu⟩ := (mem_bandMarks ws j w.angle).mp h
+      have hprec := sorted_later w ws (fun v hv=>(hws v hv).2.1) sorted v hv
+      unfold precedes at hprec
+      rcases hprec with hlt|⟨heq,hsep⟩ <;> omega
+    have hcard (j : ℕ) : (bandMarks (w::ws) j).card =
+        (bandMarks ws j).card + (if w.lo≤j ∧ j<w.hi then 1 else 0) := by
+      by_cases hj : w.lo≤j ∧ j<w.hi
+      · simp [bandMarks,hj,Finset.card_insert_of_notMem (nonmem j hj)]
+      · simp [bandMarks,hj]
+    rw [Finset.sum_congr rfl (fun j _=>hcard j),Finset.sum_add_distrib,ih hws hs]
+    have he : (∑ j ∈ range 448, if w.lo≤j ∧ j<w.hi then (1:ℕ) else 0) = w.hi-w.lo := by
+      rw [←Finset.card_filter]
+      have ee : (range 448).filter (fun j=>w.lo≤j ∧ j<w.hi) = Finset.Ico w.lo w.hi := by
+        ext j
+        simp only [Finset.mem_filter,Finset.mem_range,Finset.mem_Ico]
+        omega
+      rw [ee,Nat.card_Ico]
+    rw [he]
+    simp [countBands,Nat.add_comm]
+
+theorem witness_of_bands (a b da db : ℕ) (f0 f1 : ℤ) (α β f : ℝ)
+    (hα : |α-angle a|≤angle da) (hβ : |β-angle b|≤angle db)
+    (hf : (⟨f0,f1⟩:IntSpan).Contains ((S:ℝ)*f))
+    (bs : List Band) (valid : bs.all (bandGood a b da db f0 f1)=true)
+    (sorted : bandsSorted bs=true) (count : 25992≤countBands bs) :
+    ∃ s : ℕ → Finset ℕ,
+      (∀ j < 448, s j ⊆ Finset.range 256) ∧
+      (∀ j < 448, ∀ i ∈ s j,
+        let θ := (2*(i:ℝ)+1)*(Real.pi/512)
+        let h := (2*(j:ℝ)+1-448)*(1/256)
+        0 < Real.sin (5*θ+α)^2*Real.sin (2*θ+α+β)^2 +
+          4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 +
+          2*h*f*Real.sin (2*θ)*Real.sin (5*θ+α)*Real.sin (2*θ+α+β) +
+          h^2*f^2*(Real.sin (2*θ)^2-4/3*Real.sin (3*θ+α)^2) +
+          4*h^3*Real.cos (5*θ+α)*Real.sin (2*θ+α+β) +
+          4*h^4*f*Real.cos (2*θ)-4*h^6) ∧
+      25992 ≤ ∑ j ∈ Finset.range 448, (s j).card := by
+  have hv (w : Band) (hw : w∈bs) : w.angle<256 ∧ w.lo<w.hi ∧ w.hi≤448 ∧
+      0 < (bandLower a b da db f0 f1 w.angle w.lo w.hi).lo := by
+    simpa [bandGood] using List.all_eq_true.mp valid w hw
+  refine ⟨bandMarks bs,?_,?_,?_⟩
+  · intro j hj i hi
+    obtain ⟨w,hw,rfl,hlo,hhi⟩ := (mem_bandMarks bs j i).mp hi
+    exact Finset.mem_range.mpr (hv w hw).1
+  · intro j hj i hi
+    obtain ⟨w,hw,rfl,hlo,hhi⟩ := (mem_bandMarks bs j i).mp hi
+    exact bandLower_pos a b da db f0 f1 α β f hα hβ hf w.angle w.lo w.hi j hlo hhi (hv w hw).2.2.2
+  · rw [bandMarks_count bs (fun w hw=>⟨(hv w hw).1,(hv w hw).2.1,(hv w hw).2.2.1⟩) sorted]
+    exact count
+
+
+end EHP.Certificates.QuinticMidpoint
+
+namespace EHP.Certificates.QuinticMidpoint
+open IntSpan QuinticSineGrid
+def bandGoodHoist (f f2 f3 : IntSpan) (a b da db : ℕ) (g : ℕ × List (ℕ × ℕ)) : Bool :=
+  let i := g.1
+  decide (i < 256) &&
+  let k := 2*i+1
+  let y := phaseSpan (5*k+a) da
+  let x := phaseSpan (5*k+a+256) da
+  let z := phaseSpan (3*k+a) da
+  let v := phaseSpan (2*k+a+b) (da+db)
+  let aa := phaseSpan (2*k) 0
+  let bb := phaseSpan (2*k+256) 0
+  let vy := times v y
+  let t2 := ratScale 4 27 (times (times f3 y) (cube z))
+  let z2 := sq z
+  g.2.all fun (l, u) =>
+    l < u && u ≤ 448 &&
+    let h : IntSpan := ⟨(2*(l:ℤ)+1-448)*256, (2*((u-1:ℕ):ℤ)+1-448)*256⟩
+    let h2 := sq h
+    let h3 := times h2 h
+    let h4 := sq h2
+    let h6 := times h2 h4
+    let term1 := sq ((vy).add (times (times h f) aa))
+    let term3 := ratScale 4 3 (times (times h2 f2) z2)
+    let term4 := (times (times h3 x) v).scale 4
+    let term5 := (times (times h4 f) bb).scale 4
+    let term6 := h6.scale 4
+    let res := ((((term1.add t2).sub term3).add term4).add term5).sub term6
+    decide (0 < res.lo)
+
+
+def flattenGroups (gs : List (ℕ × List (ℕ × ℕ))) : List Band :=
+  gs.flatMap fun g => g.2.map fun w => ⟨g.1,w.1,w.2⟩
+
+theorem group_check_sound (a b da db : ℕ) (f0 f1 : ℤ)
+    (gs : List (ℕ × List (ℕ × ℕ)))
+    (valid : gs.all (bandGoodHoist ⟨f0,f1⟩ (sq ⟨f0,f1⟩) (cube ⟨f0,f1⟩) a b da db) = true) :
+    (flattenGroups gs).all (bandGood a b da db f0 f1) = true := by
+  apply List.all_eq_true.mpr
+  intro w hw
+  obtain ⟨g,hg,hw⟩ := List.mem_flatMap.mp hw
+  obtain ⟨v,hv,rfl⟩ := List.mem_map.mp hw
+  have ok := List.all_eq_true.mp valid g hg
+  simp only [bandGoodHoist, Bool.and_eq_true, decide_eq_true_eq] at ok
+  have hh := List.all_eq_true.mp ok.2 v hv
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hh
+  exact decide_eq_true ⟨ok.1,hh.1.1,hh.1.2,hh.2⟩
+
+theorem witness_of_grouped_bands (a b da db : ℕ) (f0 f1 : ℤ) (α β f : ℝ)
+    (hα : |α-angle a|≤angle da) (hβ : |β-angle b|≤angle db)
+    (hf : (⟨f0,f1⟩:IntSpan).Contains ((S:ℝ)*f))
+    (gs : List (ℕ × List (ℕ × ℕ)))
+    (valid : gs.all (bandGoodHoist ⟨f0,f1⟩ (sq ⟨f0,f1⟩) (cube ⟨f0,f1⟩) a b da db) = true)
+    (sorted : bandsSorted (flattenGroups gs)=true)
+    (count : 25992≤countBands (flattenGroups gs)) :
+    ∃ s : ℕ → Finset ℕ,
+      (∀ j < 448, s j ⊆ Finset.range 256) ∧
+      (∀ j < 448, ∀ i ∈ s j,
+        let θ := (2*(i:ℝ)+1)*(Real.pi/512)
+        let h := (2*(j:ℝ)+1-448)*(1/256)
+        0 < Real.sin (5*θ+α)^2*Real.sin (2*θ+α+β)^2 +
+          4/27*f^3*Real.sin (5*θ+α)*Real.sin (3*θ+α)^3 +
+          2*h*f*Real.sin (2*θ)*Real.sin (5*θ+α)*Real.sin (2*θ+α+β) +
+          h^2*f^2*(Real.sin (2*θ)^2-4/3*Real.sin (3*θ+α)^2) +
+          4*h^3*Real.cos (5*θ+α)*Real.sin (2*θ+α+β) +
+          4*h^4*f*Real.cos (2*θ)-4*h^6) ∧
+      25992 ≤ ∑ j ∈ Finset.range 448, (s j).card := by
+  exact witness_of_bands a b da db f0 f1 α β f hα hβ hf (flattenGroups gs)
+    (group_check_sound a b da db f0 f1 gs valid) sorted count
+
+end EHP.Certificates.QuinticMidpoint
+
+namespace EHP.Certificates.QuinticMidpoint
+open IntSpan QuinticSineGrid
+
+set_option maxRecDepth 60000 in
+def cellGroups0 : List (ℕ × List (ℕ × ℕ)) := [
+  ⟨0, [(182,184),(184,192),(192,256),(256,260),(260,264)]⟩,
+  ⟨1, [(178,180),(180,184),(184,192),(192,256),(256,264),(264,266)]⟩,
+  ⟨2, [(176,178),(178,180),(180,184),(184,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨3, [(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,268)]⟩,
+  ⟨4, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨5, [(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨6, [(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨7, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272)]⟩,
+  ⟨8, [(160,162),(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨9, [(156,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨10, [(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨11, [(150,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨12, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨13, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨14, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨15, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨16, [(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨17, [(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276),(276,278)]⟩,
+  ⟨18, [(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨19, [(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨20, [(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨21, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨22, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨23, [(164,166),(166,168),(168,172),(172,176),(176,184),(184,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨24, [(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨25, [(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262),(300,302),(316,320),(320,324),(324,328),(328,332),(332,336)]⟩,
+  ⟨26, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,224),(224,240),(240,248),(248,256),(256,258),(296,298),(298,300),(300,302),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344)]⟩,
+  ⟨27, [(176,178),(178,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,256),(294,296),(296,298),(298,300),(300,302),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348)]⟩,
+  ⟨28, [(180,182),(182,184),(184,188),(188,192),(192,208),(208,224),(224,240),(240,248),(248,252),(290,292),(292,294),(294,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352)]⟩,
+  ⟨29, [(184,186),(186,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,248),(248,250),(286,288),(288,290),(290,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,320),(320,328),(328,336),(336,340),(340,344),(344,348),(348,352),(352,356)]⟩,
+  ⟨30, [(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,244),(244,246),(282,284),(284,286),(286,288),(288,292),(292,296),(296,300),(300,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356)]⟩,
+  ⟨31, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,242),(278,280),(280,282),(282,284),(284,288),(288,292),(292,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360)]⟩,
+  ⟨32, [(200,202),(202,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(272,274),(274,276),(276,278),(278,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364)]⟩,
+  ⟨33, [(208,210),(210,212),(212,216),(216,224),(224,232),(232,234),(266,268),(268,270),(270,272),(272,276),(276,280),(280,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364)]⟩,
+  ⟨34, [(260,262),(262,264),(264,268),(268,272),(272,280),(280,288),(288,296),(296,304),(304,320),(320,328),(328,336),(336,344),(344,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨35, [(252,254),(254,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨36, [(244,246),(246,248),(248,252),(252,256),(256,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨37, [(236,238),(238,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨38, [(228,230),(230,232),(232,236),(236,240),(240,248),(248,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨39, [(224,232),(232,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨40, [(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨41, [(216,224),(224,240),(240,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨42, [(212,216),(216,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨43, [(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨44, [(204,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨45, [(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨46, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨47, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨48, [(192,256),(256,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨49, [(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨50, [(186,188),(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨51, [(182,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨52, [(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨53, [(178,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨54, [(176,192),(192,256),(256,320),(320,352),(352,360),(360,368)]⟩,
+  ⟨55, [(172,174),(174,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨56, [(170,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨57, [(168,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨58, [(166,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨59, [(164,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360)]⟩,
+  ⟨60, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356),(356,360)]⟩,
+  ⟨61, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356)]⟩,
+  ⟨62, [(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,352)]⟩,
+  ⟨63, [(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348),(348,352)]⟩,
+  ⟨64, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348)]⟩,
+  ⟨65, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344)]⟩,
+  ⟨66, [(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340)]⟩,
+  ⟨67, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,288),(288,320),(320,328),(328,336)]⟩,
+  ⟨68, [(160,162),(162,164),(164,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,328),(328,332)]⟩,
+  ⟨69, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,328)]⟩,
+  ⟨70, [(164,166),(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,324)]⟩,
+  ⟨71, [(168,170),(170,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,320)]⟩,
+  ⟨72, [(172,174),(174,176),(176,178),(178,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨73, [(176,178),(178,180),(180,184),(184,192),(192,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨74, [(182,184),(184,188),(188,192),(192,224),(224,256),(256,288),(288,296),(296,304),(304,308)]⟩,
+  ⟨75, [(186,188),(188,192),(192,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300),(300,304)]⟩,
+  ⟨76, [(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,298),(298,300)]⟩,
+  ⟨77, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,294)]⟩,
+  ⟨78, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,288)]⟩,
+  ⟨79, [(198,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,276),(276,280),(280,282)]⟩,
+  ⟨80, [(200,202),(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨81, [(202,204),(204,208),(208,224),(224,240),(240,248),(248,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨82, [(206,208),(208,224),(224,240),(240,248),(248,256),(256,260),(260,262)]⟩,
+  ⟨83, [(210,212),(212,216),(216,224),(224,232),(232,240),(240,244),(244,248),(248,252),(252,254)]⟩,
+  ⟨84, [(214,216),(216,224),(224,232),(232,236),(236,240),(240,242),(242,244)]⟩,
+  ⟨85, [(222,224),(224,226),(226,228)]⟩,
+  ⟨138, [(224,226),(226,228),(228,230),(230,232)]⟩,
+  ⟨139, [(220,224),(224,232),(232,236),(236,238),(238,240)]⟩,
+  ⟨140, [(214,216),(216,224),(224,232),(232,240),(240,244)]⟩,
+  ⟨141, [(206,208),(208,210),(210,212),(212,216),(216,224),(224,240),(240,244),(244,248),(248,250)]⟩,
+  ⟨142, [(200,202),(202,204),(204,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨143, [(198,200),(200,202),(202,204),(204,208),(208,224),(224,240),(240,248),(248,256),(256,258)]⟩,
+  ⟨144, [(196,198),(198,200),(200,204),(204,208),(208,224),(224,240),(240,256),(256,260),(260,262)]⟩,
+  ⟨145, [(194,196),(196,198),(198,200),(200,208),(208,224),(224,240),(240,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨146, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,268)]⟩,
+  ⟨147, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,272)]⟩,
+  ⟨148, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨149, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨150, [(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,280),(280,282)]⟩,
+  ⟨151, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284)]⟩,
+  ⟨152, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,286)]⟩,
+  ⟨153, [(190,192),(192,224),(224,256),(256,272),(272,280),(280,288),(288,290)]⟩,
+  ⟨154, [(190,192),(192,224),(224,256),(256,272),(272,280),(280,288),(288,292)]⟩,
+  ⟨155, [(190,192),(192,224),(224,256),(256,272),(272,288),(288,292),(292,294)]⟩,
+  ⟨156, [(190,192),(192,224),(224,256),(256,272),(272,288),(288,292),(292,296),(296,298)]⟩,
+  ⟨157, [(192,224),(224,256),(256,272),(272,288),(288,296),(296,298),(298,300)]⟩,
+  ⟨158, [(192,224),(224,256),(256,288),(288,296),(296,300),(300,302)]⟩,
+  ⟨159, [(192,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,304)]⟩,
+  ⟨160, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304)]⟩,
+  ⟨161, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304),(304,308)]⟩,
+  ⟨162, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308)]⟩,
+  ⟨163, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312)]⟩,
+  ⟨164, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312)]⟩,
+  ⟨165, [(200,208),(208,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨166, [(200,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨167, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨168, [(204,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨169, [(206,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨170, [(208,224),(224,256),(256,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨171, [(210,212),(212,216),(216,224),(224,256),(256,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨172, [(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨173, [(214,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨174, [(216,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨175, [(218,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨176, [(220,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨177, [(224,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨178, [(226,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨179, [(230,232),(232,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨180, [(232,234),(234,236),(236,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨181, [(236,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨182, [(238,240),(240,242),(242,244),(244,248),(248,252),(252,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨183, [(242,244),(244,246),(246,248),(248,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨184, [(248,250),(250,252),(252,254),(254,256),(256,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,288),(288,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨185, [(254,256),(256,258),(258,260),(260,262),(262,264),(264,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨186, [(260,262),(262,264),(264,266),(266,268),(268,270),(270,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨187, [(268,270),(270,272),(272,274),(274,276),(276,278),(278,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312)]⟩,
+  ⟨188, [(276,278),(278,280),(280,282),(282,284),(284,286),(286,288),(288,290),(290,292),(292,296),(296,300),(300,304),(304,308)]⟩,
+  ⟨189, [(208,210),(210,212),(212,216),(216,224),(224,232),(232,234),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨190, [(194,196),(196,198),(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(238,240),(296,298),(298,300),(300,302)]⟩,
+  ⟨191, [(186,188),(188,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,242),(242,244)]⟩,
+  ⟨192, [(178,180),(180,184),(184,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨193, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨194, [(164,166),(166,168),(168,172),(172,176),(176,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨195, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,256)]⟩,
+  ⟨196, [(152,154),(154,156),(156,160),(160,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,256),(256,258)]⟩,
+  ⟨197, [(148,150),(150,152),(152,160),(160,176),(176,192),(192,224),(224,240),(240,256),(256,260),(260,262)]⟩,
+  ⟨198, [(142,144),(144,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨199, [(138,140),(140,144),(144,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨200, [(132,134),(134,136),(136,140),(140,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨201, [(128,130),(130,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨202, [(124,126),(126,128),(128,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨203, [(120,122),(122,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨204, [(116,118),(118,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨205, [(112,114),(114,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨206, [(108,110),(110,112),(112,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,278)]⟩,
+  ⟨207, [(104,106),(106,108),(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨208, [(100,102),(102,104),(104,108),(108,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨209, [(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨210, [(94,96),(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨211, [(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨212, [(88,90),(90,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨213, [(86,88),(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨214, [(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨215, [(80,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨216, [(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨217, [(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨218, [(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨219, [(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268)]⟩,
+  ⟨220, [(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨221, [(70,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨222, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨223, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262)]⟩,
+  ⟨224, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,258),(258,260)]⟩,
+  ⟨225, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,256),(256,258)]⟩,
+  ⟨226, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨227, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨228, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨229, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,246),(246,248)]⟩,
+  ⟨230, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244)]⟩,
+  ⟨231, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,242)]⟩,
+  ⟨232, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨233, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,224),(224,232),(232,236)]⟩,
+  ⟨234, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,208),(208,224),(224,232)]⟩,
+  ⟨235, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,224),(224,228)]⟩,
+  ⟨236, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,220),(220,222),(222,224)]⟩,
+  ⟨237, [(70,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,200),(200,208),(208,212),(212,214),(214,216),(300,302)]⟩,
+  ⟨238, [(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,200),(200,204),(204,206),(206,208),(296,298),(298,300),(300,302)]⟩,
+  ⟨239, [(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,196),(196,198),(198,200),(200,202),(296,298),(298,300),(300,302)]⟩,
+  ⟨240, [(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,160),(160,168),(168,176),(176,184),(184,188),(188,192),(192,194),(194,196),(220,224),(224,228),(228,230),(296,298),(298,300),(300,302)]⟩,
+  ⟨241, [(76,78),(78,80),(80,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,152),(152,160),(160,168),(168,176),(176,180),(180,184),(184,186),(186,188),(188,190),(216,224),(224,232),(232,234),(234,236),(298,300),(300,302)]⟩,
+  ⟨242, [(78,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,180),(180,182),(182,184),(212,216),(216,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨243, [(80,82),(82,84),(84,86),(86,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,178),(178,180),(210,212),(212,216),(216,224),(224,232),(232,236),(236,240),(240,242)]⟩,
+  ⟨244, [(82,84),(84,86),(86,88),(88,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,172),(172,174),(174,176),(206,208),(208,224),(224,240),(240,242),(242,244)]⟩,
+  ⟨245, [(86,88),(88,90),(90,92),(92,96),(96,100),(100,104),(104,108),(108,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,156),(156,160),(160,164),(164,168),(168,170),(170,172),(204,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨246, [(88,90),(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,120),(120,128),(128,136),(136,144),(144,148),(148,152),(152,156),(156,160),(160,162),(162,164),(164,166),(166,168),(202,204),(204,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨247, [(90,92),(92,94),(94,96),(96,98),(98,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,152),(152,156),(156,158),(158,160),(160,162),(162,164),(200,208),(208,224),(224,240),(240,244),(244,248)]⟩,
+  ⟨248, [(94,96),(96,98),(98,100),(100,102),(102,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,152),(152,154),(154,156),(156,158),(196,198),(198,200),(200,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨249, [(98,100),(100,102),(102,104),(104,106),(106,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,146),(146,148),(148,150),(150,152),(152,154),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨250, [(102,104),(104,106),(106,108),(108,110),(110,112),(112,114),(114,116),(116,118),(118,120),(120,124),(124,128),(128,132),(132,134),(134,136),(136,138),(138,140),(140,142),(142,144),(144,146),(146,148),(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨251, [(108,110),(110,112),(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(134,136),(136,138),(138,140),(140,142),(192,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,256)]⟩,
+  ⟨252, [(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(190,192),(192,224),(224,240),(240,256),(256,258)]⟩,
+  ⟨253, [(188,192),(192,256),(256,260)]⟩,
+  ⟨254, [(186,188),(188,192),(192,256),(256,260),(260,262)]⟩,
+  ⟨255, [(184,186),(186,188),(188,192),(192,256),(256,260),(260,264)]⟩
+]
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellBounds0 : cellGroups0.all (bandGoodHoist ⟨90112,94208⟩ (sq ⟨90112,94208⟩) (cube ⟨90112,94208⟩) 164 360 4 8) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellSorted0 : bandsSorted (flattenGroups cellGroups0) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellCount0 : 25992 ≤ countBands (flattenGroups cellGroups0) := by decide +kernel
+
+set_option maxRecDepth 60000 in
+def cellGroups1 : List (ℕ × List (ℕ × ℕ)) := [
+  ⟨0, [(178,180),(180,184),(184,192),(192,256),(256,264),(264,266)]⟩,
+  ⟨1, [(176,178),(178,180),(180,184),(184,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨2, [(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,268)]⟩,
+  ⟨3, [(170,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨4, [(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨5, [(164,166),(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨6, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨7, [(158,160),(160,162),(162,164),(164,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨8, [(154,156),(156,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨9, [(150,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨10, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨11, [(146,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨12, [(146,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨13, [(146,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨14, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨15, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨16, [(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨17, [(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276),(276,278)]⟩,
+  ⟨18, [(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨19, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272),(272,274)]⟩,
+  ⟨20, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨21, [(162,164),(164,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨22, [(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,260),(260,264),(264,266),(266,268)]⟩,
+  ⟨23, [(166,168),(168,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,264),(264,266),(324,328)]⟩,
+  ⟨24, [(168,170),(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262),(262,264),(298,300),(300,302),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340)]⟩,
+  ⟨25, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,224),(224,240),(240,248),(248,256),(256,258),(258,260),(294,296),(296,298),(298,300),(300,302),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344)]⟩,
+  ⟨26, [(174,176),(176,178),(178,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,258),(290,292),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352)]⟩,
+  ⟨27, [(178,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254),(288,290),(290,292),(292,294),(294,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352)]⟩,
+  ⟨28, [(182,184),(184,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,248),(248,250),(284,286),(286,288),(288,290),(290,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,320),(320,328),(328,336),(336,340),(340,344),(344,348),(348,352),(352,356)]⟩,
+  ⟨29, [(186,188),(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,244),(244,246),(280,282),(282,284),(284,286),(286,288),(288,292),(292,296),(296,300),(300,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360)]⟩,
+  ⟨30, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,242),(242,244),(276,278),(278,280),(280,282),(282,284),(284,288),(288,292),(292,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364)]⟩,
+  ⟨31, [(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(272,274),(274,276),(276,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364)]⟩,
+  ⟨32, [(206,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,234),(266,268),(268,270),(270,272),(272,276),(276,280),(280,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364),(364,368)]⟩,
+  ⟨33, [(220,222),(222,224),(224,226),(260,262),(262,264),(264,268),(268,272),(272,280),(280,288),(288,296),(296,304),(304,320),(320,328),(328,336),(336,344),(344,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨34, [(252,254),(254,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨35, [(244,246),(246,248),(248,252),(252,256),(256,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨36, [(236,238),(238,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨37, [(228,230),(230,232),(232,236),(236,240),(240,248),(248,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨38, [(224,232),(232,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨39, [(218,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨40, [(214,216),(216,224),(224,240),(240,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨41, [(210,212),(212,216),(216,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨42, [(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨43, [(204,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨44, [(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨45, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨46, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨47, [(192,256),(256,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨48, [(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨49, [(186,188),(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨50, [(182,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨51, [(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨52, [(178,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨53, [(174,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨54, [(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,368)]⟩,
+  ⟨55, [(170,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨56, [(168,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨57, [(166,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨58, [(164,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360)]⟩,
+  ⟨59, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,360)]⟩,
+  ⟨60, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356)]⟩,
+  ⟨61, [(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356)]⟩,
+  ⟨62, [(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,352)]⟩,
+  ⟨63, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348)]⟩,
+  ⟨64, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344)]⟩,
+  ⟨65, [(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340),(340,344)]⟩,
+  ⟨66, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340)]⟩,
+  ⟨67, [(160,162),(162,164),(164,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,328),(328,332),(332,336)]⟩,
+  ⟨68, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,328),(328,332)]⟩,
+  ⟨69, [(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,324),(324,328)]⟩,
+  ⟨70, [(168,170),(170,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,320),(320,324)]⟩,
+  ⟨71, [(174,176),(176,178),(178,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨72, [(178,180),(180,182),(182,184),(184,192),(192,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨73, [(182,184),(184,188),(188,192),(192,224),(224,256),(256,288),(288,296),(296,304),(304,308)]⟩,
+  ⟨74, [(186,188),(188,192),(192,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300),(300,304)]⟩,
+  ⟨75, [(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300)]⟩,
+  ⟨76, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,294),(294,296)]⟩,
+  ⟨77, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,288),(288,290)]⟩,
+  ⟨78, [(198,200),(200,208),(208,224),(224,240),(240,256),(256,272),(272,276),(276,280),(280,282),(282,284)]⟩,
+  ⟨79, [(200,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨80, [(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨81, [(206,208),(208,224),(224,240),(240,248),(248,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨82, [(208,212),(212,216),(216,224),(224,240),(240,248),(248,252),(252,254),(254,256)]⟩,
+  ⟨83, [(212,216),(216,224),(224,232),(232,236),(236,240),(240,244),(244,246)]⟩,
+  ⟨84, [(220,224),(224,228),(228,230),(230,232)]⟩,
+  ⟨137, [(226,228)]⟩,
+  ⟨138, [(220,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨139, [(212,214),(214,216),(216,224),(224,232),(232,240),(240,242),(242,244)]⟩,
+  ⟨140, [(202,204),(204,206),(206,208),(208,212),(212,216),(216,224),(224,240),(240,244),(244,248)]⟩,
+  ⟨141, [(198,200),(200,202),(202,204),(204,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨142, [(196,198),(198,200),(200,204),(204,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,258)]⟩,
+  ⟨143, [(194,196),(196,198),(198,200),(200,208),(208,224),(224,240),(240,248),(248,256),(256,260)]⟩,
+  ⟨144, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,260),(260,264)]⟩,
+  ⟨145, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,268)]⟩,
+  ⟨146, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨147, [(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,272),(272,274)]⟩,
+  ⟨148, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨149, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,280)]⟩,
+  ⟨150, [(190,192),(192,208),(208,224),(224,256),(256,272),(272,280),(280,282),(282,284)]⟩,
+  ⟨151, [(190,192),(192,224),(224,256),(256,272),(272,280),(280,284),(284,286)]⟩,
+  ⟨152, [(190,192),(192,224),(224,256),(256,272),(272,280),(280,284),(284,288)]⟩,
+  ⟨153, [(190,192),(192,224),(224,256),(256,272),(272,280),(280,288),(288,290),(290,292)]⟩,
+  ⟨154, [(190,192),(192,224),(224,256),(256,272),(272,288),(288,292),(292,294)]⟩,
+  ⟨155, [(190,192),(192,224),(224,256),(256,272),(272,288),(288,292),(292,296)]⟩,
+  ⟨156, [(190,192),(192,224),(224,256),(256,272),(272,288),(288,296),(296,298)]⟩,
+  ⟨157, [(192,224),(224,256),(256,288),(288,296),(296,300)]⟩,
+  ⟨158, [(192,224),(224,256),(256,288),(288,296),(296,300),(300,302)]⟩,
+  ⟨159, [(192,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,304)]⟩,
+  ⟨160, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304)]⟩,
+  ⟨161, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308)]⟩,
+  ⟨162, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308)]⟩,
+  ⟨163, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312)]⟩,
+  ⟨164, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312)]⟩,
+  ⟨165, [(200,208),(208,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨166, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨167, [(204,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨168, [(206,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨169, [(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨170, [(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨171, [(210,212),(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨172, [(214,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨173, [(216,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨174, [(218,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨175, [(220,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨176, [(222,224),(224,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨177, [(226,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨178, [(228,230),(230,232),(232,240),(240,248),(248,256),(256,272),(272,280),(280,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨179, [(232,236),(236,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨180, [(234,236),(236,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨181, [(238,240),(240,244),(244,248),(248,252),(252,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨182, [(242,244),(244,246),(246,248),(248,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨183, [(246,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,288),(288,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨184, [(252,254),(254,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨185, [(260,262),(262,264),(264,266),(266,268),(268,270),(270,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨186, [(268,270),(270,272),(272,274),(274,276),(276,278),(278,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312)]⟩,
+  ⟨187, [(276,278),(278,280),(280,282),(282,284),(284,286),(286,288),(288,290),(290,292),(292,296),(296,300),(300,304)]⟩,
+  ⟨188, [(210,212),(212,214),(214,216),(216,224),(224,232),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨189, [(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(298,300),(300,302)]⟩,
+  ⟨190, [(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,242)]⟩,
+  ⟨191, [(180,182),(182,184),(184,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨192, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨193, [(166,168),(168,172),(172,176),(176,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨194, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,256)]⟩,
+  ⟨195, [(154,156),(156,160),(160,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,256),(256,258)]⟩,
+  ⟨196, [(148,150),(150,152),(152,156),(156,160),(160,168),(168,176),(176,192),(192,224),(224,240),(240,256),(256,258),(258,260)]⟩,
+  ⟨197, [(144,146),(146,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262)]⟩,
+  ⟨198, [(138,140),(140,144),(144,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨199, [(134,136),(136,140),(140,144),(144,152),(152,160),(160,192),(192,256),(256,260),(260,264),(264,266),(266,268)]⟩,
+  ⟨200, [(130,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨201, [(126,128),(128,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨202, [(120,122),(122,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨203, [(116,118),(118,120),(120,124),(124,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨204, [(112,114),(114,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨205, [(108,110),(110,112),(112,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨206, [(106,108),(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨207, [(102,104),(104,108),(108,112),(112,120),(120,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,278)]⟩,
+  ⟨208, [(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨209, [(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨210, [(92,94),(94,96),(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨211, [(90,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,276)]⟩,
+  ⟨212, [(86,88),(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨213, [(84,86),(86,88),(88,92),(92,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨214, [(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨215, [(80,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,272)]⟩,
+  ⟨216, [(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨217, [(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨218, [(74,76),(76,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨219, [(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266)]⟩,
+  ⟨220, [(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,264)]⟩,
+  ⟨221, [(70,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262)]⟩,
+  ⟨222, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260)]⟩,
+  ⟨223, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,258)]⟩,
+  ⟨224, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,256)]⟩,
+  ⟨225, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨226, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250),(250,252)]⟩,
+  ⟨227, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨228, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨229, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244)]⟩,
+  ⟨230, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240)]⟩,
+  ⟨231, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨232, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,224),(224,232),(232,234)]⟩,
+  ⟨233, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,208),(208,224),(224,228),(228,230)]⟩,
+  ⟨234, [(70,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,224),(224,226)]⟩,
+  ⟨235, [(70,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,220),(220,222),(300,302)]⟩,
+  ⟨236, [(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,200),(200,208),(208,212),(212,214),(214,216),(296,298),(298,300),(300,302)]⟩,
+  ⟨237, [(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,200),(200,204),(204,206),(206,208),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨238, [(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,196),(196,198),(198,200),(200,202),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨239, [(76,78),(78,80),(80,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,160),(160,168),(168,176),(176,184),(184,188),(188,192),(192,194),(222,224),(224,226),(226,228),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨240, [(78,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,176),(176,180),(180,184),(184,186),(186,188),(216,224),(224,232),(232,234),(294,296),(296,298),(298,300)]⟩,
+  ⟨241, [(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,180),(180,182),(182,184),(214,216),(216,224),(224,232),(232,236),(236,238),(298,300)]⟩,
+  ⟨242, [(82,84),(84,86),(86,88),(88,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,172),(172,176),(176,178),(210,212),(212,216),(216,224),(224,232),(232,236),(236,240)]⟩,
+  ⟨243, [(84,86),(86,88),(88,90),(90,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,170),(170,172),(172,174),(208,224),(224,240),(240,242)]⟩,
+  ⟨244, [(88,90),(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,156),(156,160),(160,164),(164,166),(166,168),(168,170),(204,206),(206,208),(208,224),(224,240),(240,244)]⟩,
+  ⟨245, [(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,128),(128,136),(136,140),(140,144),(144,148),(148,152),(152,156),(156,160),(160,162),(162,164),(164,166),(202,204),(204,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨246, [(94,96),(96,98),(98,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,152),(152,154),(154,156),(156,158),(158,160),(200,204),(204,208),(208,224),(224,240),(240,244),(244,248)]⟩,
+  ⟨247, [(96,98),(98,100),(100,102),(102,104),(104,106),(106,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,150),(150,152),(152,154),(154,156),(198,200),(200,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨248, [(100,102),(102,104),(104,106),(106,108),(108,110),(110,112),(112,114),(114,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,138),(138,140),(140,142),(142,144),(144,146),(146,148),(148,150),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨249, [(106,108),(108,110),(110,112),(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(134,136),(136,138),(138,140),(140,142),(142,144),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨250, [(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(192,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,256)]⟩,
+  ⟨251, [(190,192),(192,208),(208,224),(224,256),(256,258)]⟩,
+  ⟨252, [(188,190),(190,192),(192,256),(256,260)]⟩,
+  ⟨253, [(186,188),(188,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨254, [(184,186),(186,188),(188,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨255, [(184,188),(188,192),(192,256),(256,264),(264,266),(266,268)]⟩
+]
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellBounds1 : cellGroups1.all (bandGoodHoist ⟨90112,94208⟩ (sq ⟨90112,94208⟩) (cube ⟨90112,94208⟩) 172 360 4 8) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellSorted1 : bandsSorted (flattenGroups cellGroups1) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellCount1 : 25992 ≤ countBands (flattenGroups cellGroups1) := by decide +kernel
+
+set_option maxRecDepth 60000 in
+def cellGroups2 : List (ℕ × List (ℕ × ℕ)) := [
+  ⟨0, [(117,118),(118,119),(119,120),(120,121),(121,122),(122,123),(123,124),(124,125),(182,183),(183,184),(184,186),(186,188),(188,192),(192,256),(256,260),(260,261),(261,262)]⟩,
+  ⟨1, [(180,181),(181,182),(182,184),(184,192),(192,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨2, [(177,178),(178,180),(180,184),(184,192),(192,256),(256,260),(260,262),(262,264),(264,265)]⟩,
+  ⟨3, [(174,175),(175,176),(176,178),(178,180),(180,184),(184,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨4, [(170,171),(171,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨5, [(167,168),(168,169),(169,170),(170,172),(172,174),(174,176),(176,184),(184,192),(192,256),(256,264),(264,266),(266,268),(268,269)]⟩,
+  ⟨6, [(163,164),(164,165),(165,166),(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨7, [(155,156),(156,157),(157,158),(158,159),(159,160),(160,161),(161,162),(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,271),(271,272)]⟩,
+  ⟨8, [(147,148),(148,149),(149,150),(150,151),(151,152),(152,153),(153,154),(154,155),(155,156),(156,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,273),(273,274)]⟩,
+  ⟨9, [(143,144),(144,145),(145,146),(146,147),(147,148),(148,149),(149,150),(150,151),(151,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,275),(275,276)]⟩,
+  ⟨10, [(142,143),(143,144),(144,145),(145,146),(146,147),(147,148),(148,149),(149,150),(150,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,277)]⟩,
+  ⟨11, [(142,143),(143,144),(144,145),(145,146),(146,147),(147,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,277),(277,278)]⟩,
+  ⟨12, [(142,143),(143,144),(144,145),(145,146),(146,147),(147,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,277),(277,278),(278,279)]⟩,
+  ⟨13, [(144,145),(145,146),(146,147),(147,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,278),(278,279)]⟩,
+  ⟨14, [(145,146),(146,147),(147,148),(148,149),(149,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,278),(278,279)]⟩,
+  ⟨15, [(147,148),(148,149),(149,150),(150,151),(151,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,277),(277,278),(278,279)]⟩,
+  ⟨16, [(149,150),(150,151),(151,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276),(276,277),(277,278),(278,279)]⟩,
+  ⟨17, [(151,152),(152,153),(153,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276),(276,277),(277,278)]⟩,
+  ⟨18, [(154,155),(155,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,275),(275,276)]⟩,
+  ⟨19, [(156,157),(157,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272),(272,273),(273,274),(316,317),(317,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,325),(325,326),(326,327),(327,328),(328,329),(329,330),(330,331),(331,332)]⟩,
+  ⟨20, [(159,160),(160,161),(161,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,271),(271,272),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,325),(325,326),(326,327),(327,328),(328,329),(329,330),(330,331),(331,332)]⟩,
+  ⟨21, [(162,163),(163,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,260),(260,264),(264,266),(266,268),(268,269),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,325),(325,326),(326,327),(327,328),(328,329),(329,330),(330,331),(331,332)]⟩,
+  ⟨22, [(165,166),(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,260),(260,262),(262,264),(264,265),(265,266),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334)]⟩,
+  ⟨23, [(168,169),(169,170),(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262),(262,263),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340)]⟩,
+  ⟨24, [(170,171),(171,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,224),(224,240),(240,248),(248,256),(256,258),(258,260),(260,261),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342),(342,344),(344,346)]⟩,
+  ⟨25, [(173,174),(174,176),(176,178),(178,180),(180,184),(184,192),(192,224),(224,240),(240,248),(248,252),(252,256),(256,257),(257,258),(299,300),(300,301),(301,302),(302,303),(303,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,324),(324,328),(328,332),(332,334),(334,336),(336,338),(338,340),(340,342),(342,344),(344,346),(346,348),(348,350)]⟩,
+  ⟨26, [(176,177),(177,178),(178,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,255),(295,296),(296,297),(297,298),(298,299),(299,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,346),(346,348),(348,350),(350,352),(352,354)]⟩,
+  ⟨27, [(180,181),(181,182),(182,184),(184,188),(188,192),(192,208),(208,224),(224,240),(240,248),(248,250),(250,252),(292,293),(293,294),(294,295),(295,296),(296,298),(298,300),(300,302),(302,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,350),(350,352),(352,354),(354,356),(356,358)]⟩,
+  ⟨28, [(184,185),(185,186),(186,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,248),(248,249),(289,290),(290,291),(291,292),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352),(352,354),(354,356),(356,358),(358,360)]⟩,
+  ⟨29, [(188,189),(189,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,244),(244,245),(245,246),(286,287),(287,288),(288,290),(290,292),(292,294),(294,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352),(352,356),(356,358),(358,360),(360,362)]⟩,
+  ⟨30, [(193,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,242),(282,283),(283,284),(284,286),(286,288),(288,290),(290,292),(292,296),(296,300),(300,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360),(360,362),(362,364),(364,366)]⟩,
+  ⟨31, [(199,200),(200,202),(202,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(278,279),(279,280),(280,282),(282,284),(284,288),(288,292),(292,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360),(360,362),(362,364),(364,366),(366,368)]⟩,
+  ⟨32, [(207,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,234),(273,274),(274,275),(275,276),(276,278),(278,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364),(364,366),(366,368),(368,370)]⟩,
+  ⟨33, [(220,221),(221,222),(222,224),(224,226),(226,227),(267,268),(268,269),(269,270),(270,272),(272,274),(274,276),(276,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364),(364,366),(366,368),(368,370),(370,372)]⟩,
+  ⟨34, [(261,262),(262,263),(263,264),(264,266),(266,268),(268,272),(272,276),(276,280),(280,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,370),(370,372)]⟩,
+  ⟨35, [(253,254),(254,255),(255,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,370),(370,372),(372,374)]⟩,
+  ⟨36, [(245,246),(246,247),(247,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372),(372,374)]⟩,
+  ⟨37, [(237,238),(238,240),(240,242),(242,244),(244,248),(248,256),(256,264),(264,272),(272,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨38, [(230,232),(232,236),(236,240),(240,248),(248,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,364),(364,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨39, [(224,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,374),(374,376),(376,378)]⟩,
+  ⟨40, [(219,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,374),(374,376),(376,378)]⟩,
+  ⟨41, [(215,216),(216,224),(224,240),(240,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨42, [(211,212),(212,216),(216,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨43, [(207,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨44, [(204,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨45, [(200,204),(204,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨46, [(197,198),(198,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨47, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨48, [(191,192),(192,256),(256,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨49, [(188,190),(190,192),(192,256),(256,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨50, [(186,188),(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,374)]⟩,
+  ⟨51, [(183,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,374)]⟩,
+  ⟨52, [(180,181),(181,182),(182,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨53, [(178,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,370),(370,372)]⟩,
+  ⟨54, [(176,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368),(368,370)]⟩,
+  ⟨55, [(174,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨56, [(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,366)]⟩,
+  ⟨57, [(170,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨58, [(168,170),(170,172),(172,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,360),(360,362)]⟩,
+  ⟨59, [(167,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356),(356,360)]⟩,
+  ⟨60, [(166,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356),(356,358)]⟩,
+  ⟨61, [(165,166),(166,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,352),(352,354)]⟩,
+  ⟨62, [(164,165),(165,166),(166,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348),(348,352)]⟩,
+  ⟨63, [(164,165),(165,166),(166,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348)]⟩,
+  ⟨64, [(165,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,344),(344,346)]⟩,
+  ⟨65, [(165,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340),(340,342)]⟩,
+  ⟨66, [(167,168),(168,170),(170,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,328),(328,336),(336,338)]⟩,
+  ⟨67, [(169,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,288),(288,320),(320,328),(328,332),(332,334)]⟩,
+  ⟨68, [(171,172),(172,173),(173,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,328),(328,330),(330,331),(331,332)]⟩,
+  ⟨69, [(174,175),(175,176),(176,178),(178,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,324),(324,326),(326,327),(327,328)]⟩,
+  ⟨70, [(177,178),(178,179),(179,180),(180,182),(182,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,320),(320,322),(322,323)]⟩,
+  ⟨71, [(181,182),(182,184),(184,188),(188,192),(192,224),(224,256),(256,288),(288,304),(304,312),(312,316),(316,318),(318,319)]⟩,
+  ⟨72, [(184,185),(185,186),(186,188),(188,192),(192,224),(224,256),(256,288),(288,304),(304,308),(308,312),(312,314)]⟩,
+  ⟨73, [(187,188),(188,190),(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,304),(304,306),(306,308),(308,309)]⟩,
+  ⟨74, [(190,191),(191,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300),(300,302),(302,304)]⟩,
+  ⟨75, [(193,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,296),(296,298),(298,299)]⟩,
+  ⟨76, [(195,196),(196,198),(198,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,293),(293,294)]⟩,
+  ⟨77, [(198,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,286),(286,288)]⟩,
+  ⟨78, [(200,202),(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,276),(276,280),(280,282),(282,283)]⟩,
+  ⟨79, [(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨80, [(204,206),(206,208),(208,224),(224,240),(240,248),(248,256),(256,260),(260,264),(264,266),(266,268),(268,269),(269,270)]⟩,
+  ⟨81, [(206,207),(207,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨82, [(209,210),(210,212),(212,216),(216,224),(224,232),(232,240),(240,244),(244,248),(248,252),(252,254),(254,255),(255,256)]⟩,
+  ⟨83, [(213,214),(214,216),(216,224),(224,232),(232,236),(236,240),(240,242),(242,244),(244,245),(245,246)]⟩,
+  ⟨84, [(219,220),(220,224),(224,228),(228,230),(230,232),(232,233),(233,234)]⟩,
+  ⟨138, [(223,224),(224,226),(226,228),(228,230),(230,232),(232,233),(233,234)]⟩,
+  ⟨139, [(216,217),(217,218),(218,220),(220,224),(224,232),(232,236),(236,238),(238,240),(240,241)]⟩,
+  ⟨140, [(197,198),(198,199),(199,200),(200,201),(201,202),(202,203),(203,204),(204,206),(206,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,240),(240,244),(244,246),(246,247)]⟩,
+  ⟨141, [(193,194),(194,195),(195,196),(196,197),(197,198),(198,200),(200,202),(202,204),(204,206),(206,208),(208,216),(216,224),(224,240),(240,248),(248,250),(250,251)]⟩,
+  ⟨142, [(191,192),(192,193),(193,194),(194,196),(196,198),(198,200),(200,204),(204,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,255),(255,256)]⟩,
+  ⟨143, [(190,191),(191,192),(192,193),(193,194),(194,196),(196,198),(198,200),(200,204),(204,208),(208,224),(224,240),(240,248),(248,256),(256,258),(258,259),(259,260)]⟩,
+  ⟨144, [(190,191),(191,192),(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨145, [(190,191),(191,192),(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,266),(266,267)]⟩,
+  ⟨146, [(189,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨147, [(189,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,272),(272,273)]⟩,
+  ⟨148, [(188,189),(189,190),(190,192),(192,200),(200,208),(208,224),(224,256),(256,264),(264,272),(272,274),(274,276),(276,277)]⟩,
+  ⟨149, [(188,189),(189,190),(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,278),(278,279),(279,280)]⟩,
+  ⟨150, [(188,189),(189,190),(190,192),(192,208),(208,224),(224,256),(256,272),(272,280),(280,282)]⟩,
+  ⟨151, [(188,189),(189,190),(190,192),(192,224),(224,256),(256,272),(272,280),(280,284),(284,285)]⟩,
+  ⟨152, [(188,189),(189,190),(190,192),(192,224),(224,256),(256,272),(272,280),(280,284),(284,286),(286,288)]⟩,
+  ⟨153, [(189,190),(190,192),(192,224),(224,256),(256,272),(272,280),(280,288),(288,290),(290,291)]⟩,
+  ⟨154, [(189,190),(190,192),(192,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,293)]⟩,
+  ⟨155, [(190,192),(192,224),(224,256),(256,272),(272,288),(288,292),(292,294),(294,295),(295,296)]⟩,
+  ⟨156, [(190,192),(192,224),(224,256),(256,272),(272,288),(288,292),(292,296),(296,298)]⟩,
+  ⟨157, [(191,192),(192,224),(224,256),(256,272),(272,288),(288,296),(296,298),(298,300)]⟩,
+  ⟨158, [(192,224),(224,256),(256,288),(288,296),(296,300),(300,302)]⟩,
+  ⟨159, [(193,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,302),(302,304),(304,305)]⟩,
+  ⟨160, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304),(304,306),(306,307)]⟩,
+  ⟨161, [(195,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304),(304,306),(306,308),(308,309)]⟩,
+  ⟨162, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,310)]⟩,
+  ⟨163, [(197,198),(198,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,310),(310,312)]⟩,
+  ⟨164, [(199,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312),(312,313)]⟩,
+  ⟨165, [(201,202),(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312),(312,314),(314,315)]⟩,
+  ⟨166, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,314),(314,315),(315,316)]⟩,
+  ⟨167, [(205,206),(206,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,314),(314,316),(316,317)]⟩,
+  ⟨168, [(206,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316),(316,317),(317,318)]⟩,
+  ⟨169, [(209,210),(210,212),(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,318),(318,319)]⟩,
+  ⟨170, [(211,212),(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,318),(318,319)]⟩,
+  ⟨171, [(213,214),(214,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,318),(318,319),(319,320)]⟩,
+  ⟨172, [(215,216),(216,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,318),(318,319),(319,320)]⟩,
+  ⟨173, [(218,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,318),(318,320),(320,321)]⟩,
+  ⟨174, [(220,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,318),(318,320),(320,321)]⟩,
+  ⟨175, [(223,224),(224,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,321)]⟩,
+  ⟨176, [(226,228),(228,232),(232,240),(240,256),(256,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,321)]⟩,
+  ⟨177, [(229,230),(230,232),(232,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,321),(321,322)]⟩,
+  ⟨178, [(231,232),(232,234),(234,236),(236,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,321),(321,322)]⟩,
+  ⟨179, [(234,235),(235,236),(236,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,321),(321,322),(322,323)]⟩,
+  ⟨180, [(238,240),(240,242),(242,244),(244,248),(248,252),(252,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,321),(321,322),(322,323)]⟩,
+  ⟨181, [(241,242),(242,243),(243,244),(244,246),(246,248),(248,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,321),(321,322),(322,323)]⟩,
+  ⟨182, [(246,247),(247,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,320),(320,321),(321,322),(322,323)]⟩,
+  ⟨183, [(251,252),(252,253),(253,254),(254,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,320),(320,321),(321,322),(322,323)]⟩,
+  ⟨184, [(257,258),(258,259),(259,260),(260,261),(261,262),(262,264),(264,266),(266,268),(268,270),(270,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321),(321,322)]⟩,
+  ⟨185, [(264,265),(265,266),(266,267),(267,268),(268,270),(270,272),(272,274),(274,276),(276,278),(278,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨186, [(271,272),(272,273),(273,274),(274,275),(275,276),(276,278),(278,280),(280,282),(282,284),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,317),(317,318),(318,319),(319,320)]⟩,
+  ⟨187, [(278,279),(279,280),(280,281),(281,282),(282,283),(283,284),(284,285),(285,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,313),(313,314),(314,315),(315,316),(316,317)]⟩,
+  ⟨188, [(288,289),(289,290),(290,291),(291,292),(292,293),(293,294),(294,295),(295,296),(296,297),(297,298),(298,299),(299,300),(300,301),(301,302),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313)]⟩,
+  ⟨189, [(206,207),(207,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,233)]⟩,
+  ⟨190, [(194,195),(195,196),(196,198),(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(238,239)]⟩,
+  ⟨191, [(185,186),(186,187),(187,188),(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,242),(242,243)]⟩,
+  ⟨192, [(178,179),(179,180),(180,182),(182,184),(184,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨193, [(172,173),(173,174),(174,176),(176,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,244),(244,248),(248,249)]⟩,
+  ⟨194, [(166,167),(167,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,250),(250,251)]⟩,
+  ⟨195, [(160,161),(161,162),(162,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,253),(253,254)]⟩,
+  ⟨196, [(155,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,255),(255,256)]⟩,
+  ⟨197, [(150,151),(151,152),(152,154),(154,156),(156,160),(160,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,256),(256,257),(257,258)]⟩,
+  ⟨198, [(145,146),(146,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,240),(240,248),(248,256),(256,258),(258,259),(259,260)]⟩,
+  ⟨199, [(140,141),(141,142),(142,144),(144,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,261)]⟩,
+  ⟨200, [(135,136),(136,138),(138,140),(140,144),(144,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨201, [(131,132),(132,134),(134,136),(136,140),(140,144),(144,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨202, [(127,128),(128,130),(130,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,260),(260,264),(264,265),(265,266)]⟩,
+  ⟨203, [(122,123),(123,124),(124,126),(126,128),(128,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,260),(260,264),(264,266),(266,267)]⟩,
+  ⟨204, [(118,119),(119,120),(120,122),(122,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨205, [(114,115),(115,116),(116,118),(118,120),(120,124),(124,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨206, [(110,111),(111,112),(112,114),(114,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,268),(268,269)]⟩,
+  ⟨207, [(106,107),(107,108),(108,110),(110,112),(112,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,268),(268,269)]⟩,
+  ⟨208, [(103,104),(104,106),(106,108),(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,269)]⟩,
+  ⟨209, [(99,100),(100,102),(102,104),(104,108),(108,112),(112,120),(120,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,269)]⟩,
+  ⟨210, [(96,97),(97,98),(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,269)]⟩,
+  ⟨211, [(93,94),(94,96),(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,268),(268,269)]⟩,
+  ⟨212, [(90,91),(91,92),(92,94),(94,96),(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨213, [(87,88),(88,90),(90,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨214, [(84,85),(85,86),(86,88),(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266)]⟩,
+  ⟨215, [(82,83),(83,84),(84,86),(86,88),(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,264),(264,265)]⟩,
+  ⟨216, [(80,81),(81,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨217, [(78,79),(79,80),(80,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨218, [(77,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,261)]⟩,
+  ⟨219, [(75,76),(76,77),(77,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,258),(258,259),(259,260)]⟩,
+  ⟨220, [(74,75),(75,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,256),(256,258)]⟩,
+  ⟨221, [(73,74),(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,256),(256,257)]⟩,
+  ⟨222, [(72,73),(73,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,255)]⟩,
+  ⟨223, [(71,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,253)]⟩,
+  ⟨224, [(70,71),(71,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250),(250,251)]⟩,
+  ⟨225, [(70,71),(71,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,249)]⟩,
+  ⟨226, [(69,70),(70,71),(71,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,246),(246,247),(247,248)]⟩,
+  ⟨227, [(69,70),(70,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,245)]⟩,
+  ⟨228, [(69,70),(70,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,242),(242,243)]⟩,
+  ⟨229, [(69,70),(70,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240)]⟩,
+  ⟨230, [(69,70),(70,71),(71,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,232),(232,236),(236,237),(237,238),(298,299),(299,300),(300,301),(301,302),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316)]⟩,
+  ⟨231, [(70,71),(71,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,224),(224,232),(232,234),(294,295),(295,296),(296,297),(297,298),(298,299),(299,300),(300,301),(301,302),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨232, [(70,71),(71,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,192),(192,208),(208,224),(224,228),(228,230),(230,231),(291,292),(292,293),(293,294),(294,295),(295,296),(296,297),(297,298),(298,299),(299,300),(300,301),(301,302),(302,303),(303,304),(304,306),(306,308),(308,310),(310,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324)]⟩,
+  ⟨233, [(71,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,224),(224,226),(226,227),(289,290),(290,291),(291,292),(292,293),(293,294),(294,295),(295,296),(296,297),(297,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,325),(325,326),(326,327),(327,328)]⟩,
+  ⟨234, [(72,73),(73,74),(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,220),(220,222),(222,223),(287,288),(288,289),(289,290),(290,291),(291,292),(292,293),(293,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,325),(325,326),(326,327),(327,328),(328,329),(329,330),(330,331)]⟩,
+  ⟨235, [(73,74),(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,200),(200,208),(208,212),(212,216),(216,217),(217,218),(284,285),(285,286),(286,287),(287,288),(288,289),(289,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,329),(329,330),(330,331),(331,332)]⟩,
+  ⟨236, [(74,75),(75,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,200),(200,204),(204,208),(208,210),(210,211),(211,212),(283,284),(284,285),(285,286),(286,287),(287,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,331),(331,332)]⟩,
+  ⟨237, [(75,76),(76,77),(77,78),(78,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,196),(196,200),(200,202),(202,204),(204,205),(205,206),(282,283),(283,284),(284,285),(285,286),(286,287),(287,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332)]⟩,
+  ⟨238, [(77,78),(78,79),(79,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,160),(160,168),(168,176),(176,184),(184,188),(188,192),(192,194),(194,196),(196,198),(198,199),(282,283),(283,284),(284,285),(285,286),(286,287),(287,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334)]⟩,
+  ⟨239, [(78,79),(79,80),(80,81),(81,82),(82,84),(84,86),(86,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,176),(176,180),(180,184),(184,188),(188,190),(190,191),(191,192),(282,283),(283,284),(284,285),(285,286),(286,287),(287,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,308),(308,312),(312,316),(316,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨240, [(80,81),(81,82),(82,83),(83,84),(84,86),(86,88),(88,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,180),(180,182),(182,184),(184,185),(185,186),(220,224),(224,228),(228,229),(284,285),(285,286),(286,287),(287,288),(288,289),(289,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,312),(312,316),(316,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨241, [(82,83),(83,84),(84,85),(85,86),(86,88),(88,90),(90,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,172),(172,174),(174,176),(176,178),(178,179),(179,180),(216,224),(224,228),(228,232),(232,233),(287,288),(288,289),(289,290),(290,291),(291,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨242, [(85,86),(86,87),(87,88),(88,90),(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,156),(156,160),(160,164),(164,168),(168,170),(170,172),(172,173),(173,174),(174,175),(214,216),(216,224),(224,232),(232,234),(234,235),(235,236),(290,291),(291,292),(292,293),(293,294),(294,295),(295,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨243, [(87,88),(88,89),(89,90),(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,128),(128,136),(136,144),(144,148),(148,152),(152,156),(156,160),(160,162),(162,164),(164,166),(166,168),(168,169),(169,170),(211,212),(212,216),(216,224),(224,232),(232,236),(236,238),(294,295),(295,296),(296,297),(297,298),(298,299),(299,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨244, [(90,91),(91,92),(92,93),(93,94),(94,96),(96,98),(98,100),(100,102),(102,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,152),(152,156),(156,158),(158,160),(160,162),(162,163),(163,164),(208,209),(209,210),(210,212),(212,216),(216,224),(224,232),(232,236),(236,238),(238,240),(297,298),(298,299),(299,300),(300,301),(301,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨245, [(94,95),(95,96),(96,97),(97,98),(98,100),(100,102),(102,104),(104,106),(106,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,150),(150,152),(152,154),(154,156),(156,157),(157,158),(158,159),(206,208),(208,224),(224,240),(240,241),(241,242),(299,300),(300,301),(301,302),(302,303),(303,304),(304,305),(305,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨246, [(97,98),(98,99),(99,100),(100,101),(101,102),(102,104),(104,106),(106,108),(108,110),(110,112),(112,114),(114,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,138),(138,140),(140,142),(142,144),(144,146),(146,148),(148,149),(149,150),(150,151),(151,152),(152,153),(204,206),(206,208),(208,224),(224,240),(240,242),(242,243),(243,244),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨247, [(102,103),(103,104),(104,105),(105,106),(106,107),(107,108),(108,110),(110,112),(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(134,136),(136,138),(138,140),(140,141),(141,142),(142,143),(143,144),(144,145),(145,146),(146,147),(202,204),(204,208),(208,224),(224,240),(240,244),(244,246),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨248, [(108,109),(109,110),(110,111),(111,112),(112,113),(113,114),(114,115),(115,116),(116,117),(117,118),(118,119),(119,120),(120,121),(121,122),(122,123),(123,124),(124,125),(125,126),(126,127),(127,128),(128,129),(129,130),(130,131),(131,132),(132,133),(133,134),(134,135),(135,136),(136,137),(137,138),(138,139),(200,202),(202,204),(204,208),(208,224),(224,240),(240,244),(244,246),(246,248),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334)]⟩,
+  ⟨249, [(198,200),(200,208),(208,224),(224,240),(240,248),(248,250),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334)]⟩,
+  ⟨250, [(196,197),(197,198),(198,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,253),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334)]⟩,
+  ⟨251, [(194,195),(195,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,255),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332)]⟩,
+  ⟨252, [(193,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,257),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,326),(326,328),(328,329),(329,330),(330,331),(331,332)]⟩,
+  ⟨253, [(191,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,256),(256,258),(258,259),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,325),(325,326),(326,327),(327,328),(328,329),(329,330),(330,331)]⟩,
+  ⟨254, [(189,190),(190,192),(192,224),(224,256),(256,258),(258,260),(260,261),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,325),(325,326),(326,327),(327,328),(328,329),(329,330),(330,331)]⟩,
+  ⟨255, [(188,190),(190,192),(192,256),(256,260),(260,262),(262,263),(318,319),(319,320),(320,321),(321,322),(322,323),(323,324),(324,325),(325,326),(326,327),(327,328),(328,329),(329,330),(330,331)]⟩
+]
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellBounds2 : cellGroups2.all (bandGoodHoist ⟨90112,94208⟩ (sq ⟨90112,94208⟩) (cube ⟨90112,94208⟩) 168 376 8 8) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellSorted2 : bandsSorted (flattenGroups cellGroups2) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellCount2 : 25992 ≤ countBands (flattenGroups cellGroups2) := by decide +kernel
+
+set_option maxRecDepth 60000 in
+def cellGroups3 : List (ℕ × List (ℕ × ℕ)) := [
+  ⟨0, [(180,182),(182,184),(184,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨1, [(178,180),(180,184),(184,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨2, [(176,178),(178,180),(180,184),(184,192),(192,256),(256,264),(264,268)]⟩,
+  ⟨3, [(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨4, [(170,172),(172,174),(174,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨5, [(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨6, [(164,166),(166,168),(168,170),(170,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨7, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨8, [(158,160),(160,162),(162,164),(164,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨9, [(156,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨10, [(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨11, [(150,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨12, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨13, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨14, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨15, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨16, [(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨17, [(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,278)]⟩,
+  ⟨18, [(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨19, [(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨20, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨21, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨22, [(162,164),(164,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨23, [(164,166),(166,168),(168,172),(172,176),(176,184),(184,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨24, [(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨25, [(168,170),(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262)]⟩,
+  ⟨26, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,224),(224,240),(240,248),(248,256),(256,258),(258,260),(300,302),(302,304),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340)]⟩,
+  ⟨27, [(176,178),(178,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,256),(296,298),(298,300),(300,302),(302,304),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348)]⟩,
+  ⟨28, [(178,180),(180,182),(182,184),(184,188),(188,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352)]⟩,
+  ⟨29, [(182,184),(184,186),(186,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,248),(248,250),(288,290),(290,292),(292,294),(294,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352),(352,356)]⟩,
+  ⟨30, [(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,244),(244,246),(284,286),(286,288),(288,290),(290,292),(292,296),(296,300),(300,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360)]⟩,
+  ⟨31, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,242),(280,282),(282,284),(284,288),(288,292),(292,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360)]⟩,
+  ⟨32, [(200,202),(202,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(274,276),(276,278),(278,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364)]⟩,
+  ⟨33, [(208,210),(210,212),(212,216),(216,224),(224,232),(232,234),(268,270),(270,272),(272,276),(276,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364),(364,368)]⟩,
+  ⟨34, [(262,264),(264,266),(266,268),(268,272),(272,276),(276,280),(280,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨35, [(254,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨36, [(246,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨37, [(236,238),(238,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨38, [(230,232),(232,236),(236,240),(240,248),(248,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨39, [(224,226),(226,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨40, [(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨41, [(216,224),(224,240),(240,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨42, [(212,216),(216,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨43, [(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨44, [(206,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨45, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨46, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨47, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨48, [(192,200),(200,208),(208,224),(224,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨49, [(190,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨50, [(186,188),(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨51, [(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨52, [(182,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨53, [(178,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨54, [(176,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨55, [(174,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,368)]⟩,
+  ⟨56, [(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨57, [(170,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨58, [(168,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨59, [(166,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨60, [(164,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360)]⟩,
+  ⟨61, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356)]⟩,
+  ⟨62, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356)]⟩,
+  ⟨63, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,352)]⟩,
+  ⟨64, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348)]⟩,
+  ⟨65, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348)]⟩,
+  ⟨66, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340),(340,344)]⟩,
+  ⟨67, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340)]⟩,
+  ⟨68, [(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,328),(328,332),(332,336)]⟩,
+  ⟨69, [(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,328),(328,332)]⟩,
+  ⟨70, [(168,170),(170,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,324),(324,328)]⟩,
+  ⟨71, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,320),(320,324)]⟩,
+  ⟨72, [(176,178),(178,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨73, [(180,182),(182,184),(184,188),(188,192),(192,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨74, [(184,186),(186,188),(188,192),(192,224),(224,256),(256,288),(288,296),(296,304),(304,308)]⟩,
+  ⟨75, [(186,188),(188,190),(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300),(300,304)]⟩,
+  ⟨76, [(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300)]⟩,
+  ⟨77, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,294),(294,296)]⟩,
+  ⟨78, [(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,288),(288,290)]⟩,
+  ⟨79, [(198,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,276),(276,280),(280,282),(282,284)]⟩,
+  ⟨80, [(200,202),(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨81, [(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨82, [(206,208),(208,224),(224,240),(240,248),(248,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨83, [(208,210),(210,212),(212,216),(216,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨84, [(214,216),(216,224),(224,232),(232,236),(236,240),(240,242),(242,244)]⟩,
+  ⟨85, [(222,224),(224,226),(226,228)]⟩,
+  ⟨138, [(224,226),(226,228),(228,230),(230,232)]⟩,
+  ⟨139, [(220,224),(224,232),(232,236),(236,238),(238,240)]⟩,
+  ⟨140, [(214,216),(216,224),(224,232),(232,240),(240,244),(244,246)]⟩,
+  ⟨141, [(208,210),(210,212),(212,216),(216,224),(224,240),(240,244),(244,248),(248,250)]⟩,
+  ⟨142, [(202,204),(204,206),(206,208),(208,216),(216,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨143, [(198,200),(200,202),(202,204),(204,208),(208,224),(224,240),(240,248),(248,256),(256,258)]⟩,
+  ⟨144, [(198,200),(200,204),(204,208),(208,224),(224,240),(240,256),(256,260),(260,262)]⟩,
+  ⟨145, [(196,198),(198,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,266)]⟩,
+  ⟨146, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨147, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,272)]⟩,
+  ⟨148, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨149, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨150, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,282)]⟩,
+  ⟨151, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284)]⟩,
+  ⟨152, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,286),(286,288)]⟩,
+  ⟨153, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,290)]⟩,
+  ⟨154, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292)]⟩,
+  ⟨155, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,294)]⟩,
+  ⟨156, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,296),(296,298)]⟩,
+  ⟨157, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,298),(298,300)]⟩,
+  ⟨158, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,302)]⟩,
+  ⟨159, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,304)]⟩,
+  ⟨160, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304)]⟩,
+  ⟨161, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304),(304,308)]⟩,
+  ⟨162, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308)]⟩,
+  ⟨163, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308)]⟩,
+  ⟨164, [(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312)]⟩,
+  ⟨165, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨166, [(204,208),(208,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨167, [(206,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨168, [(206,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨169, [(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨170, [(210,212),(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨171, [(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨172, [(214,216),(216,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨173, [(216,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨174, [(218,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨175, [(222,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨176, [(224,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨177, [(226,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨178, [(230,232),(232,240),(240,248),(248,256),(256,272),(272,280),(280,288),(288,296),(296,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨179, [(232,234),(234,236),(236,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨180, [(236,238),(238,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨181, [(238,240),(240,242),(242,244),(244,248),(248,252),(252,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,320)]⟩,
+  ⟨182, [(242,244),(244,246),(246,248),(248,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨183, [(246,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,268),(268,272),(272,280),(280,288),(288,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨184, [(252,254),(254,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨185, [(258,260),(260,262),(262,264),(264,266),(266,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨186, [(264,266),(266,268),(268,270),(270,272),(272,274),(274,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312)]⟩,
+  ⟨187, [(272,274),(274,276),(276,278),(278,280),(280,282),(282,284),(284,286),(286,288),(288,292),(292,296),(296,300),(300,304),(304,308)]⟩,
+  ⟨188, [(280,282),(282,284),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨189, [(206,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,234),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨190, [(194,196),(196,198),(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(238,240)]⟩,
+  ⟨191, [(186,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244)]⟩,
+  ⟨192, [(178,180),(180,184),(184,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,246),(246,248)]⟩,
+  ⟨193, [(170,172),(172,176),(176,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨194, [(164,166),(166,168),(168,172),(172,176),(176,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨195, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,256)]⟩,
+  ⟨196, [(152,154),(154,156),(156,160),(160,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,256),(256,258)]⟩,
+  ⟨197, [(146,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262)]⟩,
+  ⟨198, [(142,144),(144,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨199, [(136,138),(138,140),(140,144),(144,152),(152,160),(160,176),(176,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨200, [(132,134),(134,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨201, [(126,128),(128,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨202, [(122,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨203, [(118,120),(120,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨204, [(114,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨205, [(110,112),(112,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨206, [(106,108),(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨207, [(102,104),(104,108),(108,112),(112,120),(120,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨208, [(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨209, [(96,98),(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨210, [(92,94),(94,96),(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨211, [(90,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨212, [(86,88),(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨213, [(84,86),(86,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨214, [(80,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274)]⟩,
+  ⟨215, [(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨216, [(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨217, [(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨218, [(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨219, [(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨220, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266)]⟩,
+  ⟨221, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨222, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262)]⟩,
+  ⟨223, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260)]⟩,
+  ⟨224, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,258)]⟩,
+  ⟨225, [(64,66),(66,68),(68,72),(72,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,256)]⟩,
+  ⟨226, [(64,66),(66,68),(68,72),(72,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨227, [(64,66),(66,68),(68,72),(72,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨228, [(64,66),(66,68),(68,72),(72,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨229, [(64,66),(66,68),(68,72),(72,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨230, [(64,66),(66,68),(68,72),(72,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244)]⟩,
+  ⟨231, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,242)]⟩,
+  ⟨232, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨233, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,224),(224,232),(232,234)]⟩,
+  ⟨234, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,208),(208,224),(224,232),(302,304)]⟩,
+  ⟨235, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,224),(224,228),(298,300),(300,302)]⟩,
+  ⟨236, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,220),(220,222),(296,298),(298,300),(300,302)]⟩,
+  ⟨237, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,200),(200,208),(208,212),(212,214),(214,216),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨238, [(68,70),(70,72),(72,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,200),(200,204),(204,206),(206,208),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨239, [(70,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,196),(196,198),(198,200),(200,202),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨240, [(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,168),(168,176),(176,184),(184,188),(188,192),(192,194),(220,224),(224,228),(228,230),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨241, [(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,152),(152,160),(160,168),(168,176),(176,180),(180,184),(184,186),(186,188),(216,224),(224,232),(232,234),(234,236),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨242, [(76,78),(78,80),(80,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,180),(180,182),(182,184),(212,216),(216,224),(224,232),(232,236),(236,238),(298,300),(300,302)]⟩,
+  ⟨243, [(78,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,178),(178,180),(210,212),(212,216),(216,224),(224,232),(232,236),(236,240),(240,242),(300,302)]⟩,
+  ⟨244, [(80,82),(82,84),(84,86),(86,88),(88,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,172),(172,174),(174,176),(206,208),(208,224),(224,240),(240,242),(242,244)]⟩,
+  ⟨245, [(82,84),(84,86),(86,88),(88,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,156),(156,160),(160,164),(164,166),(166,168),(168,170),(204,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨246, [(84,86),(86,88),(88,90),(90,92),(92,96),(96,100),(100,104),(104,108),(108,112),(112,120),(120,128),(128,136),(136,144),(144,148),(148,152),(152,156),(156,160),(160,162),(162,164),(164,166),(202,204),(204,208),(208,224),(224,240),(240,244),(244,246),(246,248)]⟩,
+  ⟨247, [(88,90),(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,152),(152,156),(156,158),(158,160),(160,162),(198,200),(200,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨248, [(90,92),(92,94),(94,96),(96,98),(98,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,150),(150,152),(152,154),(154,156),(156,158),(196,198),(198,200),(200,208),(208,224),(224,240),(240,248),(248,250),(250,252)]⟩,
+  ⟨249, [(94,96),(96,98),(98,100),(100,102),(102,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,146),(146,148),(148,150),(150,152),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨250, [(98,100),(100,102),(102,104),(104,106),(106,108),(108,110),(110,112),(112,114),(114,116),(116,120),(120,124),(124,128),(128,132),(132,134),(134,136),(136,138),(138,140),(140,142),(142,144),(144,146),(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨251, [(104,106),(106,108),(108,110),(110,112),(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(134,136),(136,138),(138,140),(190,192),(192,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,258)]⟩,
+  ⟨252, [(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(188,190),(190,192),(192,256),(256,258),(258,260)]⟩,
+  ⟨253, [(186,188),(188,192),(192,256),(256,260),(260,262)]⟩,
+  ⟨254, [(184,186),(186,188),(188,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨255, [(184,188),(188,192),(192,256),(256,260),(260,264),(264,266)]⟩
+]
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellBounds3 : cellGroups3.all (bandGoodHoist ⟨94208,98304⟩ (sq ⟨94208,98304⟩) (cube ⟨94208,98304⟩) 164 360 4 8) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellSorted3 : bandsSorted (flattenGroups cellGroups3) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellCount3 : 25992 ≤ countBands (flattenGroups cellGroups3) := by decide +kernel
+
+set_option maxRecDepth 60000 in
+def cellGroups4 : List (ℕ × List (ℕ × ℕ)) := [
+  ⟨0, [(178,180),(180,184),(184,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨1, [(176,178),(178,180),(180,184),(184,192),(192,256),(256,264),(264,268)]⟩,
+  ⟨2, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨3, [(170,172),(172,174),(174,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨4, [(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨5, [(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨6, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨7, [(158,160),(160,162),(162,164),(164,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨8, [(154,156),(156,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨9, [(150,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨10, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨11, [(146,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨12, [(146,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨13, [(146,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨14, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,168),(168,176),(176,192),(192,256),(256,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨15, [(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,280)]⟩,
+  ⟨16, [(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨17, [(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,278)]⟩,
+  ⟨18, [(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨19, [(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨20, [(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨21, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨22, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,260),(260,264),(264,266),(266,268)]⟩,
+  ⟨23, [(166,168),(168,172),(172,176),(176,184),(184,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨24, [(168,170),(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262),(262,264),(302,304),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340)]⟩,
+  ⟨25, [(170,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,224),(224,240),(240,248),(248,256),(256,258),(258,260),(298,300),(300,302),(302,304),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344)]⟩,
+  ⟨26, [(174,176),(176,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,258),(294,296),(296,298),(298,300),(300,302),(302,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352)]⟩,
+  ⟨27, [(178,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254),(290,292),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352),(352,356)]⟩,
+  ⟨28, [(182,184),(184,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,248),(248,250),(288,290),(290,292),(292,294),(294,296),(296,300),(300,304),(304,308),(308,312),(312,320),(320,328),(328,336),(336,340),(340,344),(344,348),(348,352),(352,356),(356,360)]⟩,
+  ⟨29, [(186,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,246),(246,248),(284,286),(286,288),(288,292),(292,296),(296,300),(300,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360)]⟩,
+  ⟨30, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,242),(242,244),(278,280),(280,282),(282,284),(284,288),(288,292),(292,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364)]⟩,
+  ⟨31, [(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(238,240),(274,276),(276,278),(278,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364),(364,368)]⟩,
+  ⟨32, [(206,208),(208,212),(212,216),(216,224),(224,232),(232,234),(268,270),(270,272),(272,276),(276,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨33, [(220,222),(222,224),(224,226),(262,264),(264,266),(266,268),(268,272),(272,276),(276,280),(280,288),(288,296),(296,304),(304,320),(320,328),(328,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨34, [(254,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨35, [(246,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372)]⟩,
+  ⟨36, [(238,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨37, [(230,232),(232,236),(236,240),(240,248),(248,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨38, [(224,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨39, [(220,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨40, [(216,224),(224,240),(240,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨41, [(212,216),(216,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,380)]⟩,
+  ⟨42, [(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,380)]⟩,
+  ⟨43, [(204,206),(206,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,380)]⟩,
+  ⟨44, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,380)]⟩,
+  ⟨45, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,376),(376,380)]⟩,
+  ⟨46, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,376),(376,380)]⟩,
+  ⟨47, [(192,256),(256,320),(320,352),(352,368),(368,372),(372,376)]⟩,
+  ⟨48, [(190,192),(192,256),(256,320),(320,352),(352,368),(368,372),(372,376)]⟩,
+  ⟨49, [(186,188),(188,192),(192,256),(256,320),(320,352),(352,368),(368,372),(372,376)]⟩,
+  ⟨50, [(184,192),(192,256),(256,320),(320,352),(352,368),(368,372),(372,376)]⟩,
+  ⟨51, [(180,182),(182,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376)]⟩,
+  ⟨52, [(178,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨53, [(176,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨54, [(174,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372)]⟩,
+  ⟨55, [(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,368)]⟩,
+  ⟨56, [(170,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨57, [(168,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨58, [(166,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨59, [(164,168),(168,176),(176,192),(192,256),(256,320),(320,352),(352,360)]⟩,
+  ⟨60, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356),(356,360)]⟩,
+  ⟨61, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356)]⟩,
+  ⟨62, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,352)]⟩,
+  ⟨63, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348),(348,352)]⟩,
+  ⟨64, [(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348)]⟩,
+  ⟨65, [(162,164),(164,168),(168,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,344)]⟩,
+  ⟨66, [(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340)]⟩,
+  ⟨67, [(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,328),(328,336)]⟩,
+  ⟨68, [(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,288),(288,320),(320,328),(328,332)]⟩,
+  ⟨69, [(170,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,328)]⟩,
+  ⟨70, [(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,320),(320,324)]⟩,
+  ⟨71, [(176,178),(178,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,312),(312,316),(316,320)]⟩,
+  ⟨72, [(180,182),(182,184),(184,188),(188,192),(192,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨73, [(184,186),(186,188),(188,192),(192,224),(224,256),(256,288),(288,304),(304,308)]⟩,
+  ⟨74, [(186,188),(188,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,304)]⟩,
+  ⟨75, [(190,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300),(300,302)]⟩,
+  ⟨76, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,294),(294,296)]⟩,
+  ⟨77, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,288),(288,290)]⟩,
+  ⟨78, [(198,200),(200,208),(208,224),(224,240),(240,256),(256,272),(272,280),(280,284)]⟩,
+  ⟨79, [(200,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,276),(276,278)]⟩,
+  ⟨80, [(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨81, [(204,206),(206,208),(208,224),(224,240),(240,248),(248,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨82, [(208,212),(212,216),(216,224),(224,240),(240,248),(248,252),(252,254),(254,256)]⟩,
+  ⟨83, [(212,216),(216,224),(224,232),(232,236),(236,240),(240,244),(244,246)]⟩,
+  ⟨84, [(218,220),(220,224),(224,228),(228,230),(230,232)]⟩,
+  ⟨137, [(226,228),(228,230)]⟩,
+  ⟨138, [(220,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨139, [(214,216),(216,224),(224,232),(232,240),(240,244)]⟩,
+  ⟨140, [(204,206),(206,208),(208,210),(210,212),(212,216),(216,224),(224,240),(240,244),(244,248)]⟩,
+  ⟨141, [(200,202),(202,204),(204,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨142, [(196,198),(198,200),(200,204),(204,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,258)]⟩,
+  ⟨143, [(196,198),(198,200),(200,204),(204,208),(208,224),(224,240),(240,248),(248,256),(256,260),(260,262)]⟩,
+  ⟨144, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,260),(260,264)]⟩,
+  ⟨145, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,268)]⟩,
+  ⟨146, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨147, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,272),(272,274)]⟩,
+  ⟨148, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,278)]⟩,
+  ⟨149, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,280)]⟩,
+  ⟨150, [(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,282),(282,284)]⟩,
+  ⟨151, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,286)]⟩,
+  ⟨152, [(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,288)]⟩,
+  ⟨153, [(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,290),(290,292)]⟩,
+  ⟨154, [(192,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,294)]⟩,
+  ⟨155, [(192,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,296)]⟩,
+  ⟨156, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,298)]⟩,
+  ⟨157, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300)]⟩,
+  ⟨158, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,302)]⟩,
+  ⟨159, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,304)]⟩,
+  ⟨160, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304)]⟩,
+  ⟨161, [(196,198),(198,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304),(304,308)]⟩,
+  ⟨162, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,304),(304,308)]⟩,
+  ⟨163, [(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312)]⟩,
+  ⟨164, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312)]⟩,
+  ⟨165, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨166, [(204,208),(208,224),(224,256),(256,288),(288,304),(304,312)]⟩,
+  ⟨167, [(206,208),(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨168, [(208,224),(224,256),(256,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨169, [(210,212),(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨170, [(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨171, [(214,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨172, [(216,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,312),(312,316)]⟩,
+  ⟨173, [(218,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316)]⟩,
+  ⟨174, [(220,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316)]⟩,
+  ⟨175, [(224,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316)]⟩,
+  ⟨176, [(226,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316)]⟩,
+  ⟨177, [(228,230),(230,232),(232,240),(240,248),(248,256),(256,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨178, [(232,234),(234,236),(236,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨179, [(234,236),(236,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨180, [(238,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨181, [(242,244),(244,248),(248,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨182, [(246,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,268),(268,272),(272,280),(280,288),(288,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨183, [(250,252),(252,254),(254,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,316)]⟩,
+  ⟨184, [(258,260),(260,262),(262,264),(264,266),(266,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312)]⟩,
+  ⟨185, [(264,266),(266,268),(268,270),(270,272),(272,274),(274,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312)]⟩,
+  ⟨186, [(272,274),(274,276),(276,278),(278,280),(280,282),(282,284),(284,286),(286,288),(288,292),(292,296),(296,300),(300,304)]⟩,
+  ⟨187, [(280,282),(282,284),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨188, [(210,212),(212,216),(216,224),(224,232),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨189, [(196,198),(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨190, [(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,242)]⟩,
+  ⟨191, [(180,182),(182,184),(184,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨192, [(172,174),(174,176),(176,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨193, [(164,166),(166,168),(168,172),(172,176),(176,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨194, [(158,160),(160,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,256)]⟩,
+  ⟨195, [(152,154),(154,156),(156,160),(160,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,256),(256,258)]⟩,
+  ⟨196, [(148,150),(150,152),(152,160),(160,176),(176,192),(192,224),(224,240),(240,256),(256,258),(258,260)]⟩,
+  ⟨197, [(142,144),(144,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262)]⟩,
+  ⟨198, [(138,140),(140,144),(144,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨199, [(132,134),(134,136),(136,140),(140,144),(144,152),(152,160),(160,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨200, [(128,130),(130,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨201, [(124,126),(126,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨202, [(120,122),(122,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨203, [(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨204, [(112,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨205, [(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨206, [(104,106),(106,108),(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨207, [(100,102),(102,104),(104,108),(108,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276)]⟩,
+  ⟨208, [(96,98),(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨209, [(94,96),(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨210, [(90,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨211, [(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274),(274,276)]⟩,
+  ⟨212, [(84,86),(86,88),(88,92),(92,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,272),(272,274)]⟩,
+  ⟨213, [(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,272),(272,274)]⟩,
+  ⟨214, [(80,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨215, [(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270),(270,272)]⟩,
+  ⟨216, [(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,268),(268,270)]⟩,
+  ⟨217, [(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,268)]⟩,
+  ⟨218, [(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266)]⟩,
+  ⟨219, [(70,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,264)]⟩,
+  ⟨220, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨221, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262)]⟩,
+  ⟨222, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,258),(258,260)]⟩,
+  ⟨223, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,256),(256,258)]⟩,
+  ⟨224, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,256)]⟩,
+  ⟨225, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨226, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250),(250,252)]⟩,
+  ⟨227, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248)]⟩,
+  ⟨228, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨229, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,242),(242,244)]⟩,
+  ⟨230, [(64,66),(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240)]⟩,
+  ⟨231, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,232),(232,236),(236,238)]⟩,
+  ⟨232, [(66,68),(68,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,224),(224,232),(232,234),(300,302),(302,304)]⟩,
+  ⟨233, [(66,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,208),(208,224),(224,228),(228,230),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨234, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,224),(224,226),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨235, [(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,220),(220,222),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨236, [(70,72),(72,76),(76,80),(80,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,200),(200,208),(208,212),(212,214),(214,216),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨237, [(70,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,200),(200,204),(204,206),(206,208),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨238, [(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,196),(196,198),(198,200),(200,202),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨239, [(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,160),(160,168),(168,176),(176,184),(184,188),(188,190),(190,192),(192,194),(222,224),(224,226),(226,228),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304)]⟩,
+  ⟨240, [(76,78),(78,80),(80,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,152),(152,160),(160,168),(168,176),(176,180),(180,184),(184,186),(186,188),(216,224),(224,232),(232,234),(292,294),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨241, [(78,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,180),(180,182),(212,214),(214,216),(216,224),(224,232),(232,236),(236,238),(294,296),(296,298),(298,300),(300,302)]⟩,
+  ⟨242, [(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,172),(172,174),(174,176),(176,178),(210,212),(212,216),(216,224),(224,232),(232,236),(236,240),(240,242),(298,300),(300,302)]⟩,
+  ⟨243, [(82,84),(84,86),(86,88),(88,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,170),(170,172),(172,174),(206,208),(208,224),(224,240),(240,242),(242,244),(300,302)]⟩,
+  ⟨244, [(84,86),(86,88),(88,90),(90,92),(92,96),(96,100),(100,104),(104,108),(108,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,156),(156,160),(160,164),(164,166),(166,168),(204,208),(208,224),(224,240),(240,244),(244,246)]⟩,
+  ⟨245, [(88,90),(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,128),(128,136),(136,140),(140,144),(144,148),(148,152),(152,156),(156,158),(158,160),(160,162),(162,164),(202,204),(204,208),(208,224),(224,240),(240,244),(244,246),(246,248)]⟩,
+  ⟨246, [(90,92),(92,94),(94,96),(96,98),(98,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,152),(152,154),(154,156),(156,158),(158,160),(200,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨247, [(94,96),(96,98),(98,100),(100,102),(102,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,146),(146,148),(148,150),(150,152),(152,154),(196,198),(198,200),(200,208),(208,224),(224,240),(240,248),(248,250)]⟩,
+  ⟨248, [(98,100),(100,102),(102,104),(104,106),(106,108),(108,110),(110,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,138),(138,140),(140,142),(142,144),(144,146),(146,148),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252)]⟩,
+  ⟨249, [(102,104),(104,106),(106,108),(108,110),(110,112),(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(134,136),(136,138),(138,140),(140,142),(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨250, [(110,112),(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(190,192),(192,200),(200,208),(208,224),(224,240),(240,248),(248,256),(256,258)]⟩,
+  ⟨251, [(188,190),(190,192),(192,256),(256,258),(258,260)]⟩,
+  ⟨252, [(186,188),(188,192),(192,256),(256,260),(260,262)]⟩,
+  ⟨253, [(186,188),(188,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨254, [(184,188),(188,192),(192,256),(256,260),(260,264),(264,266)]⟩,
+  ⟨255, [(182,184),(184,188),(188,192),(192,256),(256,264),(264,266),(266,268)]⟩
+]
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellBounds4 : cellGroups4.all (bandGoodHoist ⟨94208,98304⟩ (sq ⟨94208,98304⟩) (cube ⟨94208,98304⟩) 172 360 4 8) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellSorted4 : bandsSorted (flattenGroups cellGroups4) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellCount4 : 25992 ≤ countBands (flattenGroups cellGroups4) := by decide +kernel
+
+set_option maxRecDepth 60000 in
+def cellGroups5 : List (ℕ × List (ℕ × ℕ)) := [
+  ⟨0, [(115,116),(116,117),(117,118),(118,119),(119,120),(120,121),(121,122),(181,182),(182,184),(184,188),(188,192),(192,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨1, [(179,180),(180,182),(182,184),(184,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨2, [(176,177),(177,178),(178,180),(180,184),(184,192),(192,256),(256,260),(260,264),(264,265),(265,266)]⟩,
+  ⟨3, [(173,174),(174,175),(175,176),(176,178),(178,180),(180,184),(184,192),(192,256),(256,264),(264,266),(266,267)]⟩,
+  ⟨4, [(170,171),(171,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,264),(264,266),(266,268),(268,269)]⟩,
+  ⟨5, [(167,168),(168,169),(169,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,269),(269,270)]⟩,
+  ⟨6, [(163,164),(164,165),(165,166),(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,264),(264,268),(268,270),(270,271)]⟩,
+  ⟨7, [(156,157),(157,158),(158,159),(159,160),(160,161),(161,162),(162,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272),(272,273)]⟩,
+  ⟨8, [(150,151),(151,152),(152,153),(153,154),(154,155),(155,156),(156,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,275)]⟩,
+  ⟨9, [(145,146),(146,147),(147,148),(148,149),(149,150),(150,151),(151,152),(152,153),(153,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,275),(275,276)]⟩,
+  ⟨10, [(143,144),(144,145),(145,146),(146,147),(147,148),(148,149),(149,150),(150,152),(152,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,277),(277,278)]⟩,
+  ⟨11, [(142,143),(143,144),(144,145),(145,146),(146,147),(147,148),(148,149),(149,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,277),(277,278)]⟩,
+  ⟨12, [(143,144),(144,145),(145,146),(146,147),(147,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,279)]⟩,
+  ⟨13, [(144,145),(145,146),(146,147),(147,148),(148,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,279),(279,280)]⟩,
+  ⟨14, [(145,146),(146,147),(147,148),(148,149),(149,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,276),(276,278),(278,279),(279,280)]⟩,
+  ⟨15, [(147,148),(148,149),(149,150),(150,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,272),(272,274),(274,276),(276,278),(278,279)]⟩,
+  ⟨16, [(149,150),(150,151),(151,152),(152,154),(154,156),(156,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276),(276,277),(277,278),(278,279)]⟩,
+  ⟨17, [(151,152),(152,153),(153,154),(154,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,276),(276,277)]⟩,
+  ⟨18, [(153,154),(154,155),(155,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,272),(272,274),(274,275),(275,276)]⟩,
+  ⟨19, [(156,157),(157,158),(158,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,272),(272,273),(273,274)]⟩,
+  ⟨20, [(159,160),(160,162),(162,164),(164,168),(168,176),(176,192),(192,256),(256,264),(264,268),(268,270),(270,271),(271,272),(320,321),(321,322)]⟩,
+  ⟨21, [(161,162),(162,163),(163,164),(164,166),(166,168),(168,172),(172,176),(176,192),(192,256),(256,264),(264,266),(266,268),(268,269),(316,317),(317,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨22, [(164,165),(165,166),(166,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,256),(256,260),(260,262),(262,264),(264,265),(265,266),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨23, [(167,168),(168,169),(169,170),(170,172),(172,176),(176,184),(184,192),(192,224),(224,256),(256,260),(260,262),(262,263),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨24, [(170,171),(171,172),(172,174),(174,176),(176,180),(180,184),(184,192),(192,224),(224,240),(240,256),(256,258),(258,260),(260,261),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342),(342,344)]⟩,
+  ⟨25, [(173,174),(174,176),(176,180),(180,184),(184,192),(192,224),(224,240),(240,248),(248,252),(252,256),(256,257),(257,258),(303,304),(304,305),(305,306),(306,307),(307,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342),(342,344),(344,346),(346,348),(348,350)]⟩,
+  ⟨26, [(176,177),(177,178),(178,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,255),(255,256),(300,301),(301,302),(302,303),(303,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,342),(342,344),(344,346),(346,348),(348,350),(350,352),(352,354)]⟩,
+  ⟨27, [(180,181),(181,182),(182,184),(184,188),(188,192),(192,208),(208,224),(224,240),(240,248),(248,250),(250,252),(252,253),(296,297),(297,298),(298,299),(299,300),(300,302),(302,304),(304,306),(306,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,350),(350,352),(352,354),(354,356),(356,358)]⟩,
+  ⟨28, [(183,184),(184,185),(185,186),(186,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,248),(248,249),(292,293),(293,294),(294,295),(295,296),(296,298),(298,300),(300,302),(302,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352),(352,354),(354,356),(356,358),(358,360),(360,362)]⟩,
+  ⟨29, [(188,189),(189,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,244),(244,246),(289,290),(290,291),(291,292),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,332),(332,336),(336,340),(340,344),(344,348),(348,352),(352,356),(356,358),(358,360),(360,362),(362,364)]⟩,
+  ⟨30, [(193,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,242),(242,243),(284,285),(285,286),(286,287),(287,288),(288,290),(290,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360),(360,362),(362,364),(364,366)]⟩,
+  ⟨31, [(199,200),(200,202),(202,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(238,239),(280,281),(281,282),(282,284),(284,286),(286,288),(288,292),(292,296),(296,300),(300,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,348),(348,352),(352,356),(356,360),(360,364),(364,366),(366,368)]⟩,
+  ⟨32, [(206,207),(207,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,234),(275,276),(276,277),(277,278),(278,280),(280,282),(282,284),(284,288),(288,292),(292,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364),(364,366),(366,368),(368,370)]⟩,
+  ⟨33, [(220,221),(221,222),(222,224),(224,226),(226,227),(269,270),(270,271),(271,272),(272,274),(274,276),(276,280),(280,284),(284,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,356),(356,360),(360,364),(364,368),(368,370),(370,372)]⟩,
+  ⟨34, [(262,263),(263,264),(264,266),(266,268),(268,272),(272,276),(276,280),(280,288),(288,296),(296,304),(304,312),(312,320),(320,328),(328,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,370),(370,372),(372,374)]⟩,
+  ⟨35, [(255,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,280),(280,288),(288,296),(296,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨36, [(247,248),(248,249),(249,250),(250,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨37, [(239,240),(240,242),(242,244),(244,248),(248,252),(252,256),(256,264),(264,272),(272,288),(288,304),(304,320),(320,336),(336,344),(344,352),(352,360),(360,364),(364,368),(368,372),(372,374),(374,376),(376,378)]⟩,
+  ⟨38, [(232,234),(234,236),(236,240),(240,248),(248,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨39, [(226,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨40, [(221,222),(222,224),(224,240),(240,256),(256,272),(272,288),(288,304),(304,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378),(378,380)]⟩,
+  ⟨41, [(216,224),(224,240),(240,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378),(378,380)]⟩,
+  ⟨42, [(212,216),(216,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378),(378,380)]⟩,
+  ⟨43, [(208,209),(209,210),(210,212),(212,216),(216,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378),(378,380)]⟩,
+  ⟨44, [(205,206),(206,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378),(378,380)]⟩,
+  ⟨45, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378),(378,380)]⟩,
+  ⟨46, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378),(378,380)]⟩,
+  ⟨47, [(195,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨48, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,320),(320,336),(336,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨49, [(189,190),(190,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,376),(376,378)]⟩,
+  ⟨50, [(187,188),(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨51, [(184,188),(188,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,374),(374,376)]⟩,
+  ⟨52, [(182,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,374)]⟩,
+  ⟨53, [(179,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,372),(372,374)]⟩,
+  ⟨54, [(177,178),(178,180),(180,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,368),(368,370),(370,372)]⟩,
+  ⟨55, [(175,176),(176,184),(184,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368),(368,370)]⟩,
+  ⟨56, [(173,174),(174,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,368)]⟩,
+  ⟨57, [(171,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364),(364,366)]⟩,
+  ⟨58, [(169,170),(170,172),(172,176),(176,192),(192,256),(256,320),(320,352),(352,360),(360,364)]⟩,
+  ⟨59, [(168,170),(170,172),(172,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,360),(360,362)]⟩,
+  ⟨60, [(167,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356),(356,358),(358,360)]⟩,
+  ⟨61, [(166,167),(167,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,352),(352,356)]⟩,
+  ⟨62, [(166,167),(167,168),(168,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,352),(352,354)]⟩,
+  ⟨63, [(166,167),(167,168),(168,172),(172,176),(176,192),(192,256),(256,320),(320,336),(336,344),(344,348),(348,350)]⟩,
+  ⟨64, [(167,168),(168,170),(170,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,344),(344,346),(346,348)]⟩,
+  ⟨65, [(168,169),(169,170),(170,172),(172,176),(176,192),(192,256),(256,288),(288,320),(320,336),(336,340),(340,344)]⟩,
+  ⟨66, [(170,171),(171,172),(172,174),(174,176),(176,184),(184,192),(192,256),(256,288),(288,320),(320,328),(328,336),(336,340)]⟩,
+  ⟨67, [(172,173),(173,174),(174,176),(176,180),(180,184),(184,192),(192,256),(256,288),(288,320),(320,328),(328,332),(332,336)]⟩,
+  ⟨68, [(174,175),(175,176),(176,178),(178,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,328),(328,332)]⟩,
+  ⟨69, [(177,178),(178,180),(180,184),(184,192),(192,256),(256,288),(288,304),(304,320),(320,324),(324,328)]⟩,
+  ⟨70, [(180,181),(181,182),(182,184),(184,188),(188,192),(192,256),(256,288),(288,304),(304,312),(312,320),(320,322),(322,324)]⟩,
+  ⟨71, [(183,184),(184,186),(186,188),(188,192),(192,224),(224,256),(256,288),(288,304),(304,312),(312,316),(316,318),(318,320)]⟩,
+  ⟨72, [(186,187),(187,188),(188,192),(192,224),(224,256),(256,288),(288,304),(304,308),(308,312),(312,314),(314,315)]⟩,
+  ⟨73, [(189,190),(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,304),(304,308),(308,310)]⟩,
+  ⟨74, [(191,192),(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300),(300,302),(302,304),(304,305)]⟩,
+  ⟨75, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,296),(296,298),(298,300)]⟩,
+  ⟨76, [(196,198),(198,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,294),(294,295)]⟩,
+  ⟨77, [(198,199),(199,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,286),(286,288),(288,289)]⟩,
+  ⟨78, [(200,202),(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,272),(272,276),(276,280),(280,282),(282,283)]⟩,
+  ⟨79, [(202,204),(204,208),(208,224),(224,240),(240,256),(256,264),(264,268),(268,272),(272,274),(274,276),(276,277)]⟩,
+  ⟨80, [(204,206),(206,208),(208,224),(224,240),(240,248),(248,256),(256,260),(260,264),(264,268),(268,270),(270,271)]⟩,
+  ⟨81, [(206,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,260),(260,262),(262,263),(263,264)]⟩,
+  ⟨82, [(209,210),(210,212),(212,216),(216,224),(224,232),(232,240),(240,244),(244,248),(248,252),(252,254),(254,255),(255,256)]⟩,
+  ⟨83, [(213,214),(214,216),(216,224),(224,232),(232,236),(236,240),(240,242),(242,244),(244,245),(245,246),(246,247)]⟩,
+  ⟨84, [(219,220),(220,224),(224,228),(228,230),(230,232),(232,233),(233,234)]⟩,
+  ⟨138, [(223,224),(224,226),(226,228),(228,230),(230,232),(232,233),(233,234)]⟩,
+  ⟨139, [(216,217),(217,218),(218,220),(220,224),(224,232),(232,236),(236,238),(238,240),(240,241)]⟩,
+  ⟨140, [(199,200),(200,201),(201,202),(202,203),(203,204),(204,205),(205,206),(206,207),(207,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,240),(240,244),(244,246),(246,247)]⟩,
+  ⟨141, [(195,196),(196,197),(197,198),(198,199),(199,200),(200,202),(202,204),(204,206),(206,208),(208,212),(212,216),(216,224),(224,240),(240,248),(248,250),(250,251),(251,252)]⟩,
+  ⟨142, [(192,193),(193,194),(194,195),(195,196),(196,198),(198,200),(200,202),(202,204),(204,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,256)]⟩,
+  ⟨143, [(192,193),(193,194),(194,196),(196,198),(198,200),(200,204),(204,208),(208,224),(224,240),(240,248),(248,256),(256,258),(258,260)]⟩,
+  ⟨144, [(191,192),(192,193),(193,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,260),(260,262),(262,263),(263,264)]⟩,
+  ⟨145, [(191,192),(192,193),(193,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,256),(256,264),(264,266),(266,267)]⟩,
+  ⟨146, [(191,192),(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,270),(270,271)]⟩,
+  ⟨147, [(190,191),(191,192),(192,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,268),(268,272),(272,273),(273,274)]⟩,
+  ⟨148, [(190,191),(191,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,264),(264,272),(272,276),(276,277)]⟩,
+  ⟨149, [(190,191),(191,192),(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,276),(276,278),(278,279),(279,280)]⟩,
+  ⟨150, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,282),(282,283)]⟩,
+  ⟨151, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,285)]⟩,
+  ⟨152, [(190,191),(191,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,284),(284,286),(286,288)]⟩,
+  ⟨153, [(191,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,290),(290,291)]⟩,
+  ⟨154, [(191,192),(192,200),(200,208),(208,224),(224,256),(256,272),(272,280),(280,288),(288,292),(292,293)]⟩,
+  ⟨155, [(192,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,294),(294,295),(295,296)]⟩,
+  ⟨156, [(192,193),(193,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,292),(292,296),(296,298)]⟩,
+  ⟨157, [(193,194),(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,298),(298,300)]⟩,
+  ⟨158, [(194,196),(196,200),(200,208),(208,224),(224,256),(256,272),(272,288),(288,296),(296,300),(300,302)]⟩,
+  ⟨159, [(195,196),(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,302),(302,304)]⟩,
+  ⟨160, [(196,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,300),(300,304),(304,306)]⟩,
+  ⟨161, [(197,198),(198,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304),(304,306),(306,308)]⟩,
+  ⟨162, [(198,200),(200,208),(208,224),(224,256),(256,288),(288,296),(296,304),(304,308),(308,310)]⟩,
+  ⟨163, [(200,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,310),(310,311),(311,312)]⟩,
+  ⟨164, [(202,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,310),(310,312),(312,313)]⟩,
+  ⟨165, [(203,204),(204,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312),(312,314)]⟩,
+  ⟨166, [(205,206),(206,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312),(312,314),(314,315)]⟩,
+  ⟨167, [(207,208),(208,224),(224,256),(256,288),(288,304),(304,308),(308,312),(312,314),(314,315),(315,316)]⟩,
+  ⟨168, [(209,210),(210,212),(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,308),(308,312),(312,314),(314,316),(316,317)]⟩,
+  ⟨169, [(212,216),(216,224),(224,256),(256,272),(272,288),(288,304),(304,312),(312,314),(314,316),(316,317),(317,318)]⟩,
+  ⟨170, [(214,216),(216,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,317),(317,318)]⟩,
+  ⟨171, [(216,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,312),(312,316),(316,318),(318,319)]⟩,
+  ⟨172, [(219,220),(220,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,319)]⟩,
+  ⟨173, [(221,222),(222,224),(224,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,319)]⟩,
+  ⟨174, [(224,228),(228,232),(232,240),(240,256),(256,272),(272,288),(288,296),(296,304),(304,308),(308,312),(312,316),(316,318),(318,319)]⟩,
+  ⟨175, [(227,228),(228,232),(232,240),(240,256),(256,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319)]⟩,
+  ⟨176, [(230,232),(232,236),(236,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319)]⟩,
+  ⟨177, [(233,234),(234,236),(236,240),(240,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319),(319,320)]⟩,
+  ⟨178, [(235,236),(236,238),(238,240),(240,244),(244,248),(248,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319),(319,320)]⟩,
+  ⟨179, [(238,239),(239,240),(240,242),(242,244),(244,248),(248,252),(252,256),(256,264),(264,272),(272,280),(280,288),(288,296),(296,300),(300,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨180, [(242,243),(243,244),(244,246),(246,248),(248,252),(252,256),(256,260),(260,264),(264,272),(272,280),(280,288),(288,296),(296,300),(300,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨181, [(245,246),(246,247),(247,248),(248,250),(250,252),(252,256),(256,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨182, [(250,251),(251,252),(252,254),(254,256),(256,258),(258,260),(260,264),(264,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨183, [(255,256),(256,257),(257,258),(258,260),(260,262),(262,264),(264,266),(266,268),(268,272),(272,276),(276,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨184, [(261,262),(262,263),(263,264),(264,265),(265,266),(266,268),(268,270),(270,272),(272,274),(274,276),(276,278),(278,280),(280,284),(284,288),(288,292),(292,296),(296,300),(300,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,317),(317,318),(318,319),(319,320)]⟩,
+  ⟨185, [(268,269),(269,270),(270,271),(271,272),(272,273),(273,274),(274,276),(276,278),(278,280),(280,282),(282,284),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,315),(315,316),(316,317),(317,318)]⟩,
+  ⟨186, [(275,276),(276,277),(277,278),(278,279),(279,280),(280,281),(281,282),(282,284),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316)]⟩,
+  ⟨187, [(283,284),(284,285),(285,286),(286,287),(287,288),(288,289),(289,290),(290,291),(291,292),(292,293),(293,294),(294,295),(295,296),(296,298),(298,300),(300,302),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313)]⟩,
+  ⟨188, [(300,301),(301,302)]⟩,
+  ⟨189, [(205,206),(206,207),(207,208),(208,210),(210,212),(212,216),(216,224),(224,232),(232,233),(233,234)]⟩,
+  ⟨190, [(194,195),(195,196),(196,198),(198,200),(200,204),(204,208),(208,216),(216,224),(224,232),(232,236),(236,238),(238,239)]⟩,
+  ⟨191, [(185,186),(186,188),(188,190),(190,192),(192,196),(196,200),(200,208),(208,224),(224,240),(240,242),(242,243)]⟩,
+  ⟨192, [(178,179),(179,180),(180,182),(182,184),(184,188),(188,192),(192,200),(200,208),(208,224),(224,240),(240,244),(244,246),(246,247)]⟩,
+  ⟨193, [(172,173),(173,174),(174,176),(176,180),(180,184),(184,192),(192,208),(208,224),(224,240),(240,244),(244,248),(248,249)]⟩,
+  ⟨194, [(165,166),(166,167),(167,168),(168,170),(170,172),(172,176),(176,184),(184,192),(192,208),(208,224),(224,240),(240,248),(248,250),(250,251),(251,252)]⟩,
+  ⟨195, [(160,161),(161,162),(162,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,253),(253,254)]⟩,
+  ⟨196, [(154,155),(155,156),(156,158),(158,160),(160,164),(164,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,255),(255,256)]⟩,
+  ⟨197, [(149,150),(150,152),(152,156),(156,160),(160,168),(168,176),(176,192),(192,224),(224,240),(240,248),(248,252),(252,256),(256,257),(257,258)]⟩,
+  ⟨198, [(144,145),(145,146),(146,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,240),(240,248),(248,256),(256,258),(258,259),(259,260)]⟩,
+  ⟨199, [(139,140),(140,142),(142,144),(144,148),(148,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,258),(258,260),(260,261)]⟩,
+  ⟨200, [(134,135),(135,136),(136,138),(138,140),(140,144),(144,152),(152,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨201, [(130,131),(131,132),(132,134),(134,136),(136,144),(144,160),(160,176),(176,192),(192,224),(224,256),(256,260),(260,262),(262,263),(263,264)]⟩,
+  ⟨202, [(125,126),(126,128),(128,132),(132,136),(136,144),(144,160),(160,192),(192,256),(256,260),(260,262),(262,264),(264,265)]⟩,
+  ⟨203, [(121,122),(122,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,260),(260,264),(264,265),(265,266)]⟩,
+  ⟨204, [(116,117),(117,118),(118,120),(120,124),(124,128),(128,136),(136,144),(144,160),(160,192),(192,256),(256,260),(260,264),(264,266),(266,267)]⟩,
+  ⟨205, [(112,113),(113,114),(114,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,267)]⟩,
+  ⟨206, [(108,109),(109,110),(110,112),(112,116),(116,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨207, [(104,105),(105,106),(106,108),(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨208, [(101,102),(102,104),(104,108),(108,112),(112,120),(120,128),(128,144),(144,160),(160,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨209, [(97,98),(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨210, [(94,95),(95,96),(96,98),(98,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,267),(267,268)]⟩,
+  ⟨211, [(91,92),(92,94),(94,96),(96,100),(100,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,267)]⟩,
+  ⟨212, [(88,89),(89,90),(90,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266),(266,267)]⟩,
+  ⟨213, [(85,86),(86,88),(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,264),(264,266)]⟩,
+  ⟨214, [(82,83),(83,84),(84,86),(86,88),(88,92),(92,96),(96,104),(104,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,264),(264,265)]⟩,
+  ⟨215, [(80,81),(81,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262),(262,264)]⟩,
+  ⟨216, [(78,79),(79,80),(80,82),(82,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,262),(262,263)]⟩,
+  ⟨217, [(76,77),(77,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,260),(260,261)]⟩,
+  ⟨218, [(74,75),(75,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,258),(258,260)]⟩,
+  ⟨219, [(73,74),(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,256),(256,258),(258,259)]⟩,
+  ⟨220, [(72,73),(73,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,256),(256,257)]⟩,
+  ⟨221, [(70,71),(71,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254),(254,255),(255,256)]⟩,
+  ⟨222, [(69,70),(70,71),(71,72),(72,74),(74,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,252),(252,254)]⟩,
+  ⟨223, [(68,69),(69,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250),(250,252)]⟩,
+  ⟨224, [(68,69),(69,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,248),(248,250),(250,251)]⟩,
+  ⟨225, [(67,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,248),(248,249)]⟩,
+  ⟨226, [(66,67),(67,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,246),(246,247)]⟩,
+  ⟨227, [(66,67),(67,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,244),(244,245),(303,304),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312)]⟩,
+  ⟨228, [(66,67),(67,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,240),(240,242),(242,243),(295,296),(296,297),(297,298),(298,299),(299,300),(300,301),(301,302),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320)]⟩,
+  ⟨229, [(66,67),(67,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,232),(232,236),(236,240),(292,293),(293,294),(294,295),(295,296),(296,297),(297,298),(298,299),(299,300),(300,301),(301,302),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨230, [(66,67),(67,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,160),(160,192),(192,224),(224,232),(232,236),(236,237),(289,290),(290,291),(291,292),(292,293),(293,294),(294,295),(295,296),(296,297),(297,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨231, [(67,68),(68,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,224),(224,232),(232,234),(287,288),(288,289),(289,290),(290,291),(291,292),(292,293),(293,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322)]⟩,
+  ⟨232, [(67,68),(68,69),(69,70),(70,72),(72,76),(76,80),(80,88),(88,96),(96,112),(112,128),(128,144),(144,160),(160,192),(192,208),(208,224),(224,228),(228,230),(286,287),(287,288),(288,289),(289,290),(290,291),(291,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326)]⟩,
+  ⟨233, [(68,69),(69,70),(70,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,224),(224,226),(226,227),(284,285),(285,286),(286,287),(287,288),(288,289),(289,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328)]⟩,
+  ⟨234, [(69,70),(70,71),(71,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,208),(208,216),(216,220),(220,222),(283,284),(284,285),(285,286),(286,287),(287,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332)]⟩,
+  ⟨235, [(70,71),(71,72),(72,74),(74,76),(76,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,192),(192,200),(200,208),(208,212),(212,214),(214,216),(216,217),(281,282),(282,283),(283,284),(284,285),(285,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,308),(308,312),(312,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334)]⟩,
+  ⟨236, [(71,72),(72,73),(73,74),(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,200),(200,204),(204,208),(208,210),(210,211),(281,282),(282,283),(283,284),(284,285),(285,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨237, [(72,73),(73,74),(74,76),(76,78),(78,80),(80,84),(84,88),(88,96),(96,104),(104,112),(112,128),(128,144),(144,160),(160,176),(176,184),(184,192),(192,196),(196,200),(200,202),(202,203),(203,204),(204,205),(280,281),(281,282),(282,283),(283,284),(284,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338)]⟩,
+  ⟨238, [(74,75),(75,76),(76,78),(78,80),(80,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,144),(144,160),(160,168),(168,176),(176,184),(184,188),(188,192),(192,194),(194,196),(196,197),(197,198),(198,199),(280,281),(281,282),(282,283),(283,284),(284,285),(285,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340)]⟩,
+  ⟨239, [(75,76),(76,77),(77,78),(78,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,176),(176,180),(180,184),(184,186),(186,188),(188,190),(190,191),(191,192),(281,282),(282,283),(283,284),(284,285),(285,286),(286,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342)]⟩,
+  ⟨240, [(77,78),(78,79),(79,80),(80,82),(82,84),(84,88),(88,92),(92,96),(96,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,168),(168,172),(172,176),(176,180),(180,182),(182,184),(184,185),(220,224),(224,228),(228,229),(283,284),(284,285),(285,286),(286,287),(287,288),(288,290),(290,292),(292,294),(294,296),(296,298),(298,300),(300,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342)]⟩,
+  ⟨241, [(79,80),(80,81),(81,82),(82,84),(84,86),(86,88),(88,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,160),(160,164),(164,168),(168,172),(172,174),(174,176),(176,178),(178,179),(216,224),(224,232),(232,233),(286,287),(287,288),(288,289),(289,290),(290,291),(291,292),(292,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,308),(308,312),(312,316),(316,320),(320,324),(324,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342)]⟩,
+  ⟨242, [(82,83),(83,84),(84,86),(86,88),(88,90),(90,92),(92,96),(96,100),(100,104),(104,112),(112,120),(120,128),(128,136),(136,144),(144,152),(152,156),(156,160),(160,164),(164,168),(168,170),(170,172),(172,173),(173,174),(213,214),(214,216),(216,224),(224,232),(232,234),(234,236),(290,291),(291,292),(292,293),(293,294),(294,296),(296,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,316),(316,320),(320,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342)]⟩,
+  ⟨243, [(84,85),(85,86),(86,87),(87,88),(88,90),(90,92),(92,94),(94,96),(96,100),(100,104),(104,108),(108,112),(112,120),(120,128),(128,136),(136,144),(144,148),(148,152),(152,156),(156,160),(160,162),(162,164),(164,166),(166,167),(167,168),(168,169),(211,212),(212,216),(216,224),(224,232),(232,236),(236,238),(293,294),(294,295),(295,296),(296,297),(297,298),(298,300),(300,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342)]⟩,
+  ⟨244, [(87,88),(88,89),(89,90),(90,92),(92,94),(94,96),(96,98),(98,100),(100,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,152),(152,156),(156,158),(158,160),(160,161),(161,162),(162,163),(208,212),(212,216),(216,224),(224,232),(232,236),(236,240),(297,298),(298,299),(299,300),(300,301),(301,302),(302,304),(304,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340),(340,342)]⟩,
+  ⟨245, [(90,91),(91,92),(92,93),(93,94),(94,96),(96,98),(98,100),(100,102),(102,104),(104,108),(108,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,140),(140,144),(144,148),(148,150),(150,152),(152,154),(154,155),(155,156),(156,157),(157,158),(206,208),(208,224),(224,240),(240,242),(299,300),(300,301),(301,302),(302,303),(303,304),(304,305),(305,306),(306,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340)]⟩,
+  ⟨246, [(94,95),(95,96),(96,97),(97,98),(98,100),(100,102),(102,104),(104,106),(106,108),(108,110),(110,112),(112,116),(116,120),(120,124),(124,128),(128,132),(132,136),(136,138),(138,140),(140,142),(142,144),(144,146),(146,148),(148,149),(149,150),(150,151),(151,152),(203,204),(204,208),(208,224),(224,240),(240,244),(302,303),(303,304),(304,305),(305,306),(306,307),(307,308),(308,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340)]⟩,
+  ⟨247, [(98,99),(99,100),(100,101),(101,102),(102,103),(103,104),(104,106),(106,108),(108,110),(110,112),(112,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,132),(132,134),(134,136),(136,138),(138,140),(140,141),(141,142),(142,143),(143,144),(144,145),(145,146),(201,202),(202,204),(204,208),(208,224),(224,240),(240,244),(244,246),(246,247),(304,305),(305,306),(306,307),(307,308),(308,309),(309,310),(310,312),(312,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340)]⟩,
+  ⟨248, [(104,105),(105,106),(106,107),(107,108),(108,109),(109,110),(110,111),(111,112),(112,113),(113,114),(114,116),(116,118),(118,120),(120,122),(122,124),(124,126),(126,128),(128,130),(130,131),(131,132),(132,133),(133,134),(134,135),(135,136),(136,137),(137,138),(138,139),(199,200),(200,204),(204,208),(208,224),(224,240),(240,248),(248,249),(306,307),(307,308),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338),(338,340)]⟩,
+  ⟨249, [(113,114),(114,115),(115,116),(116,117),(117,118),(118,119),(119,120),(120,121),(121,122),(122,123),(123,124),(124,125),(125,126),(126,127),(127,128),(197,198),(198,200),(200,208),(208,224),(224,240),(240,248),(248,250),(250,251),(308,309),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338)]⟩,
+  ⟨250, [(195,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,253),(309,310),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336),(336,338)]⟩,
+  ⟨251, [(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,254),(254,255),(255,256),(310,311),(311,312),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,322),(322,324),(324,326),(326,328),(328,330),(330,332),(332,334),(334,336)]⟩,
+  ⟨252, [(192,194),(194,196),(196,200),(200,208),(208,224),(224,240),(240,248),(248,252),(252,256),(256,257),(257,258),(312,313),(313,314),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321),(324,326),(326,328),(328,330),(330,332),(332,334)]⟩,
+  ⟨253, [(190,192),(192,200),(200,208),(208,224),(224,256),(256,258),(258,259),(259,260),(314,315),(315,316),(316,317),(317,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨254, [(188,189),(189,190),(190,192),(192,256),(256,260),(260,261),(261,262),(317,318),(318,319),(319,320),(320,321)]⟩,
+  ⟨255, [(187,188),(188,192),(192,256),(256,260),(260,262),(262,263),(263,264),(320,321)]⟩
+]
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellBounds5 : cellGroups5.all (bandGoodHoist ⟨94208,98304⟩ (sq ⟨94208,98304⟩) (cube ⟨94208,98304⟩) 168 376 8 8) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellSorted5 : bandsSorted (flattenGroups cellGroups5) = true := by decide +kernel
+
+set_option maxRecDepth 60000 in
+set_option maxHeartbeats 0 in
+theorem cellCount5 : 25992 ≤ countBands (flattenGroups cellGroups5) := by decide +kernel
+
+end EHP.Certificates.QuinticMidpoint
+open EHP.Certificates EHP.Certificates.QuinticMidpoint EHP.Certificates.QuinticSineGrid Set
+set_option maxHeartbeats 0 in
+theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H2_R1_H3_R1_H3_R1_H2_R1_H1_R1_H3_R1_H3_R1_H4_R1_H4_R1.H2 := by
+  intro α ha β hb f hf
+  by_cases hcut0 : f ≤ ((94208:ℝ)/65536)
+  · have hL0 : f ∈ Icc ((90112:ℝ)/65536) ((94208:ℝ)/65536) := ⟨hf.1,hcut0⟩
+    by_cases hcut1 : β ≤ ((368:ℝ)*(Real.pi/512))
+    · have hL1 : β ∈ Icc ((352:ℝ)*(Real.pi/512)) ((368:ℝ)*(Real.pi/512)) := ⟨hb.1,hcut1⟩
+      by_cases hcut2 : α ≤ ((168:ℝ)*(Real.pi/512))
+      · have hL2 : α ∈ Icc ((160:ℝ)*(Real.pi/512)) ((168:ℝ)*(Real.pi/512)) := ⟨ha.1,hcut2⟩
+        have A : |α-angle 164| ≤ angle 4 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hL2.1,hL2.2]
+        have B : |β-angle 360| ≤ angle 8 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hL1.1,hL1.2]
+        have F : (⟨90112,94208⟩:IntSpan).Contains ((S:ℝ)*f) := by
+          constructor <;> norm_num [S] <;> linarith only [hL0.1,hL0.2]
+        exact witness_of_grouped_bands 164 360 4 8 90112 94208 α β f A B F cellGroups0 cellBounds0 cellSorted0 cellCount0
+      · have hR2 : α ∈ Icc ((168:ℝ)*(Real.pi/512)) ((176:ℝ)*(Real.pi/512)) := ⟨(lt_of_not_ge hcut2).le,ha.2⟩
+        have A : |α-angle 172| ≤ angle 4 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hR2.1,hR2.2]
+        have B : |β-angle 360| ≤ angle 8 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hL1.1,hL1.2]
+        have F : (⟨90112,94208⟩:IntSpan).Contains ((S:ℝ)*f) := by
+          constructor <;> norm_num [S] <;> linarith only [hL0.1,hL0.2]
+        exact witness_of_grouped_bands 172 360 4 8 90112 94208 α β f A B F cellGroups1 cellBounds1 cellSorted1 cellCount1
+    · have hR1 : β ∈ Icc ((368:ℝ)*(Real.pi/512)) ((384:ℝ)*(Real.pi/512)) := ⟨(lt_of_not_ge hcut1).le,hb.2⟩
+      have A : |α-angle 168| ≤ angle 8 := by
+        rw [abs_le]
+        unfold angle
+        constructor <;> linarith only [ha.1,ha.2]
+      have B : |β-angle 376| ≤ angle 8 := by
+        rw [abs_le]
+        unfold angle
+        constructor <;> linarith only [hR1.1,hR1.2]
+      have F : (⟨90112,94208⟩:IntSpan).Contains ((S:ℝ)*f) := by
+        constructor <;> norm_num [S] <;> linarith only [hL0.1,hL0.2]
+      exact witness_of_grouped_bands 168 376 8 8 90112 94208 α β f A B F cellGroups2 cellBounds2 cellSorted2 cellCount2
+  · have hR0 : f ∈ Icc ((94208:ℝ)/65536) ((98304:ℝ)/65536) := ⟨(lt_of_not_ge hcut0).le,hf.2⟩
+    by_cases hcut1 : β ≤ ((368:ℝ)*(Real.pi/512))
+    · have hL1 : β ∈ Icc ((352:ℝ)*(Real.pi/512)) ((368:ℝ)*(Real.pi/512)) := ⟨hb.1,hcut1⟩
+      by_cases hcut2 : α ≤ ((168:ℝ)*(Real.pi/512))
+      · have hL2 : α ∈ Icc ((160:ℝ)*(Real.pi/512)) ((168:ℝ)*(Real.pi/512)) := ⟨ha.1,hcut2⟩
+        have A : |α-angle 164| ≤ angle 4 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hL2.1,hL2.2]
+        have B : |β-angle 360| ≤ angle 8 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hL1.1,hL1.2]
+        have F : (⟨94208,98304⟩:IntSpan).Contains ((S:ℝ)*f) := by
+          constructor <;> norm_num [S] <;> linarith only [hR0.1,hR0.2]
+        exact witness_of_grouped_bands 164 360 4 8 94208 98304 α β f A B F cellGroups3 cellBounds3 cellSorted3 cellCount3
+      · have hR2 : α ∈ Icc ((168:ℝ)*(Real.pi/512)) ((176:ℝ)*(Real.pi/512)) := ⟨(lt_of_not_ge hcut2).le,ha.2⟩
+        have A : |α-angle 172| ≤ angle 4 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hR2.1,hR2.2]
+        have B : |β-angle 360| ≤ angle 8 := by
+          rw [abs_le]
+          unfold angle
+          constructor <;> linarith only [hL1.1,hL1.2]
+        have F : (⟨94208,98304⟩:IntSpan).Contains ((S:ℝ)*f) := by
+          constructor <;> norm_num [S] <;> linarith only [hR0.1,hR0.2]
+        exact witness_of_grouped_bands 172 360 4 8 94208 98304 α β f A B F cellGroups4 cellBounds4 cellSorted4 cellCount4
+    · have hR1 : β ∈ Icc ((368:ℝ)*(Real.pi/512)) ((384:ℝ)*(Real.pi/512)) := ⟨(lt_of_not_ge hcut1).le,hb.2⟩
+      have A : |α-angle 168| ≤ angle 8 := by
+        rw [abs_le]
+        unfold angle
+        constructor <;> linarith only [ha.1,ha.2]
+      have B : |β-angle 376| ≤ angle 8 := by
+        rw [abs_le]
+        unfold angle
+        constructor <;> linarith only [hR1.1,hR1.2]
+      have F : (⟨94208,98304⟩:IntSpan).Contains ((S:ℝ)*f) := by
+        constructor <;> norm_num [S] <;> linarith only [hR0.1,hR0.2]
+      exact witness_of_grouped_bands 168 376 8 8 94208 98304 α β f A B F cellGroups5 cellBounds5 cellSorted5 cellCount5

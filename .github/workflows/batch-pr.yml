@@ -66,7 +66,7 @@ jobs:
     # (the input lane=gate: the site gate's workers, the job gate below, instead; lane=gate with pr, dry_run, credit_only
     # or site_release runs this job only so that its input check, "The site lane asked for", refuses it: nothing claimed;
     # the site lane split never takes such a run, so it is refused there too, never skipped without a word)
-    if: ${{ (inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((inputs.lane != 'gate' || inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && !(inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL)) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -86,6 +86,10 @@ jobs:
       # the shared open-batch map: each batch head's file list, kept across jobs and runs (tools/batch_lib.sh
       # build_open_paths; restored below, saved after the job's work)
       BATCH_MAP_KEEP: /mnt/oma/open-map
+      # since when each open batch that could not be read is unread (tools/batch_lib.sh _map_unread_since), kept across jobs
+      # in a save of its own, and this job's name in it
+      BATCH_UNREAD_KEEP: /mnt/oma/open-unread
+      BATCH_UNREAD_JOB: ${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
       # the re-check mismatches the site has not taken yet (tools/site_batch.sh recheck_outbox_*; r3 review P1-d): this
       # job's outbox, uploaded when the job ends (the artifact oma-recheck-outbox-<shard>, below) and pulled by every
       # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
@@ -574,6 +578,16 @@ jobs:
           path: /mnt/oma/open-map
           key: oma-open-map-v3-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
           restore-keys: oma-open-map-v3-
+      # (its few lines are saved whenever a batch was left unread: the map's own save needs more heads than before)
+      - uses: actions/cache/restore@v4
+        id: open_unread_restore
+        if: ${{ github.ref == 'refs/heads/main' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && steps.stagger.outputs.past != '1' }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: /mnt/oma/open-unread
+          key: oma-open-unread-v1-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+          restore-keys: oma-open-unread-v1-
       - name: Heads of the restored open-batch map
         # what this job started from, so that its save is kept only when it covers more (Prune the open-batch map); a
         # failure here: that save needs 90% of the heads
@@ -859,6 +873,32 @@ jobs:
             sleep $(( t < 6 ? 20 * t : 120 ))
           done
           echo "could not start the lane's next run in $t tries; the loop's next run starts it" >&2
+      # How long batches were left unread (tools/batch_lib.sh _map_unread_since): saved when this job left some unread, or
+      # read all of those a former job had not (an empty list then). None of this can fail or hold up the job
+      - name: How long batches were left unread
+        id: open_unread
+        if: ${{ always() && steps.work.outcome != 'skipped' && github.ref == 'refs/heads/main' && (format('{0}', matrix.shard) == '0' || startsWith(format('{0}', matrix.shard), 'site-')) && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+        continue-on-error: true
+        timeout-minutes: 1
+        env:
+          MATCHED: ${{ steps.open_unread_restore.outputs.cache-matched-key }}
+        run: |
+          f=$BATCH_UNREAD_KEEP/.unread; n=""
+          if [[ -s $f ]]; then
+            [[ $(head -n 1 "$f") != "oma-unread 2 $BATCH_UNREAD_JOB" ]] || n=$(( $(wc -l < "$f") - 1 ))
+          elif [[ -n $MATCHED && $MATCHED != *-n0 ]]; then
+            mkdir -p "$BATCH_UNREAD_KEEP"; echo "oma-unread 2 $BATCH_UNREAD_JOB" > "$f"; n=0
+          fi
+          [[ -n $n ]] || { echo "batches left unread: nothing new to save"; exit 0; }
+          echo "batches left unread: $n, saved for the next job"
+          echo "key=oma-open-unread-v1-$BATCH_UNREAD_JOB-n$n" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: ${{ always() && steps.open_unread.outputs.key }}
+        continue-on-error: true
+        timeout-minutes: 2
+        with:
+          path: /mnt/oma/open-unread
+          key: ${{ steps.open_unread.outputs.key }}
       # The open-batch map for the next jobs, saved by the jobs on main that read it the longest: the loop's shard 0 and
       # each site lane's run, last in the job (after the restarts), also when the job was cancelled (a cancelled run used
       # to drop the map it had read; best effort: GitHub gives a cancelled job a few minutes). Saved only when this job
@@ -943,6 +983,9 @@ jobs:
             ids="$ids $got"; (( $(wc -w <<< "$got") == 100 )) || break
           done
           ids=$(tr ' ' '\n' <<< "$ids" | grep -E '^[0-9]+$' | tail -n +4) || true
+          # (and all but the newest 3 lists of how long batches were left unread, a few bytes each)
+          ids="$ids $(timeout 30 gh api -X GET "repos/${{ github.repository }}/actions/caches" -f key=oma-open-unread-v1- -f ref=refs/heads/main \
+            -f sort=created_at -f direction=desc -f per_page=100 --jq '.actions_caches[3:][].id' | tr '\n' ' ')" || true
           dropped=0
           for id in $ids; do
             [[ $id =~ ^[0-9]+$ ]] && (( $(date +%s) < end )) || break
@@ -1018,7 +1061,7 @@ jobs:
   # A lane runs alone: lane=gate with pr, dry_run, credit_only or site_release never starts a worker (no claim, no offer);
   # the batch job's input check refuses that run instead.
   gate:
-    if: ${{ inputs.lane == 'gate' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane == 'gate' && !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release) }}
     permissions:
       contents: write        # the staging tags for the publisher (never main: the workers do not push there)
       pull-requests: read    # the open batches, for the filing order
@@ -1043,7 +1086,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (inputs.lane && inputs.lane != 'gate' && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
     runs-on: ubuntu-latest
     # (the claim's tries for an empty answer, 300 s apart: below; site-2 and up: 35 more, the longest clone slot wait,
     # which the claim's 100 minutes do not count: CLAIM_T0 moves by the wait)
@@ -1276,7 +1319,7 @@ jobs:
             bash tools/site_batch.sh
   site_renew:
     needs: site_claim
-    if: ${{ needs.site_claim.outputs.work == '1' }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (needs.site_claim.outputs.work == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions:
@@ -1307,7 +1350,7 @@ jobs:
     name: site-land
     needs: site_claim
     # (also after a claim that got nothing, work=0 and claimed=0: only the lane's next run is started, Start this lane again)
-    if: ${{ !cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0') }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (!cancelled() && needs.site_claim.result == 'success' && (needs.site_claim.outputs.claimed == '1' || needs.site_claim.outputs.work == '0')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
     permissions:
@@ -1452,7 +1495,7 @@ jobs:
     # claim id and its receipts, never on an artifact; idempotent, a claim that holds nothing is left alone)
     name: site-final
     needs: [site_claim, site_land]
-    if: ${{ (failure() || cancelled()) && needs.site_claim.outputs.work == '1' }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && ((failure() || cancelled()) && needs.site_claim.outputs.work == '1') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

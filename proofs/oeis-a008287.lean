@@ -5,7 +5,7 @@ open Polynomial Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a008287.main := by
   intro n k _
   let f (j : ℕ) : ℤ :=
-    (-2 : ℤ) ^ j * (n.choose j : ℤ) * ((3 * n - 2 * j).choose (k - j) : ℤ)
+    (-2 : ℤ)^j * n.choose j * (3*n-2*j).choose (k-j)
   have h : (1 + X + X ^ 2 + X ^ 3 : ℤ[X]) = C (-2) * X * (1 + X) + (1 + X) ^ 3 := by
     simp
     ring
@@ -26,10 +26,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008287.main := by
           simp [f, mul_ite]
     _ = ∑ j ∈ range (k + 1), f j := by
       rw [← sum_filter]
-      refine sum_subset ?_ ?_
-      · intro j hj
-        simp only [mem_filter, mem_range] at *
-        omega
-      · intro j hj hf
-        simp only [mem_filter, mem_range] at *
-        simp [f, Nat.choose_eq_zero_of_lt (by omega : n < j)]
+      refine sum_subset (by simp [subset_iff]) ?_
+      intro j hj hf
+      simp at hj hf
+      simp [f,Nat.choose_eq_zero_of_lt (by omega : n < j)]

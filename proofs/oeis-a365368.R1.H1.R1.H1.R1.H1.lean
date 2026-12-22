@@ -19,74 +19,13 @@ theorem OMA.solution : OMA.R_oeis_a365368_R1_H1_R1_H1_R1.H1 := by
   intro n _ _ hr
   have hit : ∃ k : ℕ, k ≤ 8 ∧ 1 ≤ k ∧ ∃ m : ℤ, orb (n % 6561) k = m ∧
       ((n % 6561 : ℕ) : ℤ) < m := by
+    suffices ∃ k < 9, 0 < k ∧ orb (n % 6561) k = ⌊orb (n % 6561) k⌋ ∧
+        ((n % 6561 : ℕ) : ℤ) < ⌊orb (n % 6561) k⌋ by
+      obtain ⟨k, h9, h0, h1, h2⟩ := this
+      exact ⟨k, by omega, h0, _, h1, h2⟩
     generalize n % 6561 = r at hr ⊢
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hr
-    rcases hr with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · exact ⟨8, by decide, by decide, 5105, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 2145, by decide +kernel, by decide⟩
-    · exact ⟨8, by decide, by decide, 14755, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 11745, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 5270, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 10520, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 12255, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 8395, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 29105, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 11520, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 34895, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 14645, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 26145, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 27880, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 17770, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 52255, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 20895, by decide +kernel, by decide⟩
-    · exact ⟨8, by decide, by decide, 106380, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 24020, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 41770, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 43505, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 27145, by decide +kernel, by decide⟩
-    · exact ⟨8, by decide, by decide, 130495, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 30270, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 89870, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 33395, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 57395, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 59130, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 36520, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 107230, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 39645, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 113020, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 42770, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 73020, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 74755, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 45895, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 130380, by decide +kernel, by decide⟩
-    · exact ⟨8, by decide, by decide, 222120, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 49020, by decide +kernel, by decide⟩
-    · exact ⟨8, by decide, by decide, 231770, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 52145, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 88645, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 90380, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 55270, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 58395, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 167995, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 61520, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 104270, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 106005, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 64645, by decide +kernel, by decide⟩
-    · exact ⟨8, by decide, by decide, 304105, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 185355, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 67770, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 191145, by decide +kernel, by decide⟩
-    · exact ⟨8, by decide, by decide, 323395, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 70895, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 119895, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 121630, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 74020, by decide +kernel, by decide⟩
-    · exact ⟨7, by decide, by decide, 208505, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 77145, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 80270, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 135520, by decide +kernel, by decide⟩
-    · exact ⟨6, by decide, by decide, 137255, by decide +kernel, by decide⟩
-    · exact ⟨5, by decide, by decide, 83395, by decide +kernel, by decide⟩
+    revert r
+    decide +kernel
   obtain ⟨k,hk,hke,m,hm,hl⟩ := hit
   let q := 3^(8-k) * (n/6561)
   have hn : n%6561 + 3^k * q = n := by

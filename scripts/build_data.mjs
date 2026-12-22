@@ -310,6 +310,9 @@ const variantStates = {};
 for (const p of core) if (/\.variants?\./.test(p.id) && p.erdosState) variantStates[p.id] = p.erdosState;
 fs.writeFileSync(path.join(ROOT, "data", "gen", "variant_states.json"), JSON.stringify(variantStates));
 
+// ---- settled_ids.json: the problems of data/settled_elsewhere/, for the cron that tidies the reports (worker/entry.ts)
+fs.writeFileSync(path.join(ROOT, "data", "gen", "settled_ids.json"), JSON.stringify(Object.keys(ELSEWHERE)));
+
 // A UTF-16 limit can land between the two halves of a single symbol.
 function prefix(text, limit) {
   return text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit);

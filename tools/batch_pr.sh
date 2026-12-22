@@ -297,24 +297,37 @@ case "${1:-}" in
     pass_min_left=${BATCH_PASS_MIN_LEFT:-900}; [[ $pass_min_left =~ ^[0-9]{1,6}$ ]] || pass_min_left=900; pass_min_left=$(( 10#$pass_min_left ))
     keep_last_map() {  # the last good map, less the batches no longer on this pass's list ($BC.queue)
       local x
-      awk -F'\t' 'FILENAME == ARGV[1] { split($0, f, /[ \t]+/); if (f[1] ~ /^[1-9][0-9]*$/) open[f[1]] = 1; next }
-        ($2 in open)' "$BC.queue" "$BC.open-paths.good" > "$BC.open-paths" || return 1
-      for x in .missing .nohead; do
-        awk 'FILENAME == ARGV[1] { split($0, f, /[ \t]+/); open[f[1]] = 1; next } ($1 in open)' \
-          "$BC.queue" "$BC.open-paths.good$x" > "$BC.open-paths$x" || return 1
-      done
-      # (its batches whose heads came from the shared heads: checked again before they turn a file away, as when built)
-      rm -f "$BC.open-paths.tagged" "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls"
-      [[ ! -f $BC.open-paths.good.tagged ]] || cp -f "$BC.open-paths.good.tagged" "$BC.open-paths.tagged" || return 1
-      # (the batches opened since it was built are not in it: unread)
-      awk 'FILENAME == ARGV[1] { c[$1] = 1; next } $1 ~ /^[1-9][0-9]*$/ && !($1 in c) { print $1 }' \
-        "$BC.open-paths.good.queue" "$BC.queue" >> "$BC.open-paths.missing" || return 1
+      # (22 Dec, round 2) only the batches whose head is still the one it read, or that had none and still have none, as
+      # the build that just failed listed them ($BC.open-paths.heads; .unheard: those whose head it does not know); the
+      # others, pushed again or opened since, are unread. It kept them all by their numbers: a batch pushed again went by
+      # its old files, and a later one could take a file just added to it
+      [[ -f $BC.open-paths.heads && -f $BC.open-paths.unheard && -f $BC.open-paths.good.heads ]] || return 1
+      awk 'function num(r) { sub(/^refs\/pull\//, "", r); sub(/\/head$/, "", r); return r }
+        FILENAME == ARGV[1] { was[num($2)] = $1; next } FILENAME == ARGV[2] { is[num($2)] = $1; next }
+        FILENAME == ARGV[3] { un[$1] = 1; next } FILENAME == ARGV[4] { un[$1] = 1; next }
+        FILENAME == ARGV[5] { c[$1] = 1; next }
+        $1 ~ /^[1-9][0-9]*$/ && ($1 in c) && !($1 in un) && was[$1] == is[$1] { print $1 }' \
+        "$BC.open-paths.good.heads" "$BC.open-paths.heads" "$BC.open-paths.unheard" "$BC.open-paths.good.missing" \
+        "$BC.open-paths.good.queue" "$BC.queue" > "$BC.open-paths.same" || return 1
+      awk -F'\t' 'FILENAME == ARGV[1] { same[$1] = 1; next } ($2 in same)' \
+        "$BC.open-paths.same" "$BC.open-paths.good" > "$BC.open-paths" || return 1
+      awk 'FILENAME == ARGV[1] { same[$1] = 1; next } ($1 in same)' \
+        "$BC.open-paths.same" "$BC.open-paths.good.nohead" > "$BC.open-paths.nohead" || return 1
+      awk 'FILENAME == ARGV[1] { same[$1] = 1; next } $1 ~ /^[1-9][0-9]*$/ && !($1 in same) { print $1 }' \
+        "$BC.open-paths.same" "$BC.queue" > "$BC.open-paths.missing" || return 1
+      # (its batches whose heads came from the shared heads, then or now: checked again before they turn a file away, as
+      # when built)
+      rm -f "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls"
+      for x in "$BC.open-paths.good.tagged" "$BC.open-paths.tagged"; do if [[ -f $x ]]; then cat "$x" || return 1; fi; done |
+        awk 'FILENAME == ARGV[1] { same[$1] = 1; next } ($1 in same) && !s[$1]++' "$BC.open-paths.same" - > "$BC.open-paths.tagged.t" &&
+        mv -f "$BC.open-paths.tagged.t" "$BC.open-paths.tagged" || return 1
+      rm -f "$BC.open-paths.same" "$BC.open-paths.expired"
       : > "$BC.open-paths.partial"
     }
     no_map() {  # no map to go by: every batch of this pass's list unread
       : > "$BC.open-paths" && : > "$BC.open-paths.nohead" && : > "$BC.open-paths.partial" &&
         awk '$1 ~ /^[1-9][0-9]*$/ { print $1 }' "$BC.queue" > "$BC.open-paths.missing" || return 1
-      rm -f "$BC.open-paths.tagged" "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls"
+      rm -f "$BC.open-paths.tagged" "$BC.open-paths.recheck" "$BC.open-paths.recheck.ls" "$BC.open-paths.expired"
     }
     while (( $(date +%s) < end )); do
       if (( ! first_pass && end - $(date +%s) < pass_min_left )); then
@@ -331,6 +344,7 @@ case "${1:-}" in
       # every open batch's files (one git fetch), for the filing order between batches: an earlier batch from someone
       # else with the same file goes first. One whose head was not read: the batches after it wait (held_n, below).
       export BATCH_OPEN_PATHS="$BC.open-paths" BATCH_OPEN_PATHS_AT=0
+      rm -f "$BC.open-paths.heads" "$BC.open-paths.unheard"   # (this pass's, for keep_last_map)
       if build_open_paths "$BC.queue" "$BC.open-paths"; then
         # (when it was built, from this pass's list $SITE_OPEN_QUEUE: this pass's site claims use it as it is when it is
         # whole, tools/site_batch.sh, instead of building it again)
@@ -339,13 +353,13 @@ case "${1:-}" in
         # when it could not be read, and an empty map would replace the last good one)
         if [[ -s $BC.queue ]]; then
           map_ok_at=$BATCH_OPEN_PATHS_AT
-          for x in "" .missing .nohead; do cp -f "$BC.open-paths$x" "$BC.open-paths.good$x" || map_ok_at=0; done
+          for x in "" .missing .nohead .heads; do cp -f "$BC.open-paths$x" "$BC.open-paths.good$x" || map_ok_at=0; done
           cp -f "$BC.queue" "$BC.open-paths.good.queue" || map_ok_at=0   # (the batches it covers)
           rm -f "$BC.open-paths.good.tagged"   # (tools/batch_lib.sh open_blocker_first)
           [[ ! -f $BC.open-paths.tagged ]] || cp -f "$BC.open-paths.tagged" "$BC.open-paths.good.tagged" || map_ok_at=0
         fi
       elif (( map_ok_at > 0 )) && keep_last_map; then
-        echo "the open batches could not be read this pass: the map from $(date -u -d "@$map_ok_at" +%H:%M:%S) kept (its batches still open)" >&2
+        echo "the open batches could not be read this pass: the map from $(date -u -d "@$map_ok_at" +%H:%M:%S) kept (its batches still open, their heads the same; $(wc -l < "$BC.open-paths.missing") others unread)" >&2
       else
         no_map || BATCH_OPEN_PATHS=unavailable   # (unavailable: every batch waits, below)
         echo "the open batches could not be read this pass: each batch waits for those opened before it by others (filing order)" >&2

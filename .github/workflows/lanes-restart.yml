@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   start:
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.repository == 'lefttosolve2/open-math-agents' && (github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -41,16 +41,20 @@ jobs:
           lanes=(); for (( i = 0; i < nl; i++ )); do lanes+=("site-$i"); done
           [[ $GATE_WORKERS =~ ^0*[1-9][0-9]{0,5}$ ]] && lanes+=(gate)
           # "<status> <conclusion or -> <end, epoch s> <minutes it ran> <event> <title>", newest first: the last 100 runs,
-          # and the hundreds before them (three in all) while a lane is in none of those read
+          # and the hundreds before them while a lane is in none of those read, back to the runs made 72 hours
+          # ago (30 pages at most; it was 300 runs: a lane that failed before them stayed stopped until the loop's next run)
           read_runs() {
-            local page got all="" lane left
-            for page in 1 2 3; do
+            local page got all="" lane left since oldest
+            since=$(( $(date +%s) - 72 * 3600 ))
+            for (( page = 1; page <= 30; page++ )); do
               got=$(timeout 40 gh api "repos/$REPO/actions/workflows/batch-pr.yml/runs?per_page=100&page=$page" --jq \
                 '.workflow_runs[] | ((.updated_at // "") | fromdateiso8601? // 0) as $e | ((.run_started_at // "") | fromdateiso8601? // $e) as $s
                  | "\(.status) \(.conclusion // "-") \($e) \((($e - $s) / 60) | floor) \(.event // "-") \(.display_title)"') || return 1
               all+="$got"$'\n'; left=0
               for lane in "${lanes[@]}"; do grep -q " batch-pr site lane $lane\$" <<< "$all" || left=1; done
-              if (( ! left || $(grep -c . <<< "$got") < 100 )); then break; fi
+              (( left )) || break
+              oldest=$(awk 'NF { t = $3 - $4 * 60 } END { print t + 0 }' <<< "$got")
+              if (( $(grep -c . <<< "$got") < 100 || oldest < since )); then break; fi
             done
             grep . <<< "$all"
           }

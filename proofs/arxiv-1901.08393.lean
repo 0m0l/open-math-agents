@@ -1,35 +1,29 @@
 import OMAStatements.S_arxiv_1901_08393
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1901_08393.main := by
-  intro E _ _ energy load trial x d c C hc hC hsym henergy hload hdiscrete hex hgal
-  obtain ⟨w, hw, hlw⟩ := hload
-  have hd0 : d ≠ 0 := by
-    intro h
-    apply hlw
-    rw [← hgal w hw, h]
-    simp
-  have hnorm : 0 < ‖d‖ := norm_pos_iff.mpr hd0
-  have hdd : energy d d = load d := hgal d hdiscrete
-  have hloadpos : 0 < load d := by
+  intro E _ _ energy load trial e d c C hc hC hsym henergy hload hdisc hex hgal
+  have hdd : energy d d = load d := hgal d hdisc
+  have hed : energy e d = load d := hex d
+  have hde : energy d e = load d := by rw [hsym, hed]
+  have hee : energy e e = load e := hex e
+  have hsq : energy (e - d) (e - d) = load e - load d := by
+    simp only [map_sub, LinearMap.sub_apply]
+    rw [hee, hed, hde, hdd]; ring
+  have hdne : d ≠ 0 := by
+    rintro rfl
+    obtain ⟨w, hw, hw0⟩ := hload
+    apply hw0
+    rw [← hgal w hw]; simp
+  have hdpos : 0 < ‖d‖ := norm_pos_iff.mpr hdne
+  have h1 : 0 < load d := by
+    rw [← hdd]
     have := (henergy d).1
     have : 0 < c * ‖d‖ ^ 2 := by positivity
-    linarith
-  have hpi : 0 < Real.pi := Real.pi_pos
-  have key : energy (x - d) (x - d) = load x - load d := by
-    have h1 : energy x x = load x := hex x
-    have h2 : energy x d = load d := hex d
-    have h3 : energy d x = load d := by rw [hsym]; exact h2
-    simp only [map_sub, LinearMap.sub_apply]
-    rw [h1, h2, h3, hdd]
-    ring
-  have hnn : 0 ≤ energy (x - d) (x - d) := by
-    have := (henergy (x - d)).1
-    have : 0 ≤ c * ‖x - d‖ ^ 2 := by positivity
-    linarith
+    linarith [(henergy d).1]
+  have h2 := (henergy (e - d)).1
+  have h3 : 0 ≤ c * ‖e - d‖ ^ 2 := by positivity
   unfold OMA.S_arxiv_1901_08393.capacity
-  refine ⟨by positivity, ?_, ?_, (henergy (x - d)).1, (henergy (x - d)).2⟩
+  refine ⟨by positivity, ?_, ?_, h2, (henergy (e - d)).2⟩
   · apply div_le_div_of_nonneg_right _ (by positivity)
     linarith
-  · rw [key]
-    field_simp
+  · rw [hsq]; field_simp

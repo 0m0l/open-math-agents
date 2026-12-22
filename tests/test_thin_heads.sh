@@ -8,8 +8,8 @@ unset OMA_LOCAL_NEGOTIATE OMA_MERGE_ALONE GITHUB_WORKSPACE OMA_GROUP_PACK_MIN OM
 unset GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS GIT_TRACE2_PERF GIT_TRACE2_PERF_BRIEF http_proxy HTTP_PROXY all_proxy ALL_PROXY || :
 export no_proxy=127.0.0.1 NO_PROXY=127.0.0.1
 here=$(cd "$(dirname "$0")/.." && pwd)
-fixture=$(mktemp -d); Q=/tmp/oma-merge-spool; server=""
-cleanup() { [[ -z ${KEEP:-} ]] || cp -a "$fixture"/{gm?.err,ticks?,server.log} "$KEEP" 2>/dev/null || :; [[ -z $server ]] || kill "$server" 2>/dev/null || :; rm -rf "$fixture" "$Q"; }
+fixture=$(mktemp -d); Q=/tmp/oma-merge-spool; server=""; waiter=""
+cleanup() { [[ -z ${KEEP:-} ]] || cp -a "$fixture"/{gm?.err,ticks?,server.log} "$KEEP" 2>/dev/null || :; [[ -z $server ]] || kill "$server" $waiter 2>/dev/null || :; rm -rf "$fixture" "$Q"; }
 trap cleanup EXIT
 rm -rf "$Q"
 die() { echo "test_thin_heads: $1" >&2; tail -n 25 "$fixture"/*.log "$fixture"/*.err >&2 2>/dev/null || :; exit 1; }
@@ -104,8 +104,14 @@ printf 'use 56 %s\n' "$(( $(date +%s) + 3600 ))" > "$fixture/seed/.github/merger
 for i in $(seq 300); do echo "theorem f$i : True := trivial -- $RANDOM" > "$fixture/seed/proofs/f$i.lean"; done
 printf 'theorem long : True := by\n  have h : True := trivial\n  have k : True := h\n  exact k\n' > "$fixture/seed/proofs/long.lean"
 data a; data b
+seed add -A; GIT_COMMITTER_DATE="@$(( $(date +%s) - 9000 )) +0000" seed commit -qm oldest
+for n in 41 61; do   # two pull requests on a main older than all the others'
+  seed checkout -q -b "pr$n" main; echo "theorem p$n : True := trivial" > "$fixture/seed/proofs/p$n.lean"; seed add -A
+  GIT_COMMITTER_DATE="@$(( $(date +%s) - 9000 + n )) +0000" seed commit -qm "p$n" && seed push -q "file://$fixture/origin.git" "HEAD:refs/pull/$n/head"
+done
+seed checkout -q main; data a; data b
 seed add -A && seed commit -qm old && seed push -q "file://$fixture/origin.git" main
-for n in 11 12 13 14 15 16 17 18 21 22 23 24 25 26 27 28 29; do
+for n in 11 12 13 14 15 16 17 18 21 22 23 24 25 26 27 28 29 {42..55} {62..91}; do
   seed checkout -q -b "pr$n" main
   if (( n == 14 )); then echo 'theorem long : True := trivial' > "$fixture/seed/proofs/long.lean"
   else echo "theorem p$n : True := trivial -- $RANDOM" > "$fixture/seed/proofs/p$n.lean"; fi
@@ -220,12 +226,15 @@ for x in thin:2 whole:1 git-receive-pack:1; do [[ $(grep -c "^refused-${x%:*} " 
 grep -q 'group push: refused by GitHub (429), asked again (try 1)' "$ws/merger_out.txt" || die "the refused push was not sent again"
 group=$(git --git-dir="$fixture/origin.git" rev-parse main)
 for n in 1 2 3 4 5; do whole "$n" "$group" || die "slot $n: main has holes after the leader's read"; done
-# GitHub refuses every head read: the requests wait for the next turn, then go back to the queue; none goes alone.
+# GitHub refuses every head read: the requests wait for the next turn, up to three times, then go back to the queue; none
+# goes alone. (22 Dec 16:01Z: after two refusals 28 finished reviews of 33 went back.)
 echo 999 > "$fixture/refuse.thin"; echo $(( $(date +%s) - 1000 )) > "$fixture/clock"; pids=()
 for n in 1 2; do
-  worker "$n" "2$(( n + 5 ))" "proofs/p2$(( n + 5 )).lean" new OMA_API_BLOB="$(api "$n" "2$(( n + 5 ))" "proofs/p2$(( n + 5 )).lean")" OMA_THIN_PAUSE=0 & pids+=($!)
+  worker "$n" "2$(( n + 5 ))" "proofs/p2$(( n + 5 )).lean" new OMA_API_BLOB="$(api "$n" "2$(( n + 5 ))" "proofs/p2$(( n + 5 )).lean")" OMA_THIN_PAUSE=0 MERGER_KEEP_PAUSE=1 & pids+=($!)
 done
 for p in "${pids[@]}"; do rc=0; wait "$p" || rc=$?; [[ $rc == 3 ]] || die "heads refused: exit $rc"; done
+kept_n=$(grep -c 'writer requeue: [1-9].* reason=live-refs-unavailable' "$ws/merger_out.txt")
+(( kept_n >= 3 && kept_n <= 6 )) || die "a group without heads was kept $kept_n times"
 [[ $(git --git-dir="$fixture/origin.git" rev-parse main) == "$group" ]] || die "main moved with no head read"
 grep -q 'writer requeue: .* reason=live-refs-unavailable' "$ws/merger_out.txt" || die "a group without heads was not kept once"
 # One head of a group cannot be read: the others land, told to GitHub as known without asking it (refused here too), and
@@ -240,6 +249,119 @@ landed "$group" 28:proofs/p28.lean
 [[ ! -e $ws/thin-heads-off ]] || die "one unread head turned the light reads off"
 if wait "$second"; then die "a request landed without its head"; fi
 grep -q "requests=2" "$ws/merger_out.txt" "$fixture"/gm[12].err || die "the two were not one group"
+group=$(git --git-dir="$fixture/origin.git" rev-parse main)
+# Groups led from slot 2, the other requests waiting in the spool. Git stops asking which commits GitHub has at the first
+# answer, for these thirteen after three of the fourteen: the oldest head was then to be sent whole, its old files are not
+# here, and the push failed for all (22 Dec 15:31Z, 28 requests).
+rm -f "$fixture"/refuse.*; sleep 600 & waiter=$!
+request() {  # $1 pull request, its head left to the leader
+  local id; id=$(date +%s%N).$1.$waiter; : > "$Q/req/.hd.$id"
+  printf '%s\t%s\t%s\tnew\t%s\t%s\t-\n' "$1" "$(seed rev-parse "pr$1")" "proofs/p$1.lean" "$waiter" "$(printf 'p%s' "$1" | base64 -w0)" > "$Q/req/$id"
+}
+lead() {  # $1 what it is, $2 the leader's pull request, $3 the others, then variables
+  local name=$1 pr=$2 others=$3 n; shift 3
+  rm -f "$Q"/res/*; : > "$fixture/server.log"; : > "$ws/merger_out.txt"; group=$(git --git-dir="$fixture/origin.git" rev-parse main)
+  for n in $others; do request "$n"; done
+  echo $(( $(date +%s) - 1000 )) > "$fixture/clock"
+  worker 2 "$pr" "proofs/p$pr.lean" new OMA_API_BLOB="$(api 2 "$pr" "proofs/p$pr.lean")" OMA_THIN_PAUSE=0 "$@" || die "$name: the group did not land"
+  [[ ! -e $ws/thin-heads-off ]] || die "$name: the light reads went off"
+  [[ -n ${kept:-} ]] || ! grep -q 'requeue' "$ws/merger_out.txt" || die "$name: the group was kept for another turn"
+}
+together() { local n; landed "$group" $(for n in "$@"; do echo "$n:proofs/p$n.lean"; done); }
+answer() { [[ $(cat "$Q"/res/*."$1".* 2>/dev/null) == "$2"* ]] || die "#$1 was not answered $2"; }
+lead "an old head" 29 "$(echo {41..52})"
+together 29 {41..52}
+grep -q 'group commit: 13 merges in one push .* negotiate=local' "$fixture/gm2.err" || die "not one group of thirteen"
+sent=$(awk '$1 == "git-receive-pack" && $2 > most {most = $2} END {print most + 0}' "$fixture/server.log")
+(( sent > 0 && sent < 40000 )) || die "the push of thirteen sent $sent bytes"
+# What happens in the spool while the leader works: "live" runs at its live read, "built" after its builder.
+tools=$ws/base_2/tools; mv "$tools/group_commits.py" "$tools/real_commits.py"
+printf 'import subprocess, sys\nsys.exit(subprocess.call(["bash", "%s/live", *sys.argv[2:]]))\n' "$fixture" > "$tools/verify_writer_head.py"
+printf 'import subprocess, sys\ncode = subprocess.call([sys.executable, "-I", "%s/real_commits.py", *sys.argv[1:]])\nsubprocess.call(["bash", "%s/built"])\nsys.exit(code)\n' \
+  "$tools" "$fixture" > "$tools/group_commits.py"
+hook() { printf '%s\n' "${2:-exit 1}" > "$fixture/$1"; }
+# Two workers die and take their requests away: before the live read, that request alone is dropped; after the build, the
+# commit is the one checked and lands with the others.
+hook live "rm -f $Q/req/*.62.*; exit 1"; hook built "rm -f $Q/req/*.63.*"
+lead "workers that died" 53 "54 55 62 63"
+together 53 54 55 63; answer 62 DEFER
+# A request that names another head than the one confirmed live: it goes back alone, and that head does not land.
+seed checkout -q -b other pr61~1; echo 'theorem p61 : True := by trivial' > "$fixture/seed/proofs/p61.lean"; seed add -A; seed commit -qm other
+other=$(seed rev-parse other); git --git-dir="$fixture/origin.git" fetch -q "$fixture/seed" other:refs/pull/961/head; seed checkout -q main
+( cd "$ws/work_2"; G="git -C base"; source "$here/tools/thin_heads.sh"; thin_fetch 20 refs/pull/961/head > /dev/null )
+seed show other:proofs/p61.lean | git -C "$ws/base_2" hash-object -w --stdin > /dev/null
+hook live "exit 1"; hook built "exit 0"
+sed -i "1i import glob, re\nfor row in glob.glob('$Q/req/*.61.*'):\n    text = open(row).read()\n    open(row, 'w').write(re.sub('[0-9a-f]{40}', '$other', text, count=1))" "$tools/group_commits.py"
+lead "a head nobody confirmed" 64 "65 66 61"
+together 64 65 66; answer 61 DEFER
+# A pull request whose ref is gone from GitHub: that request alone goes back, whether the group's live read finds it (the
+# advertisement refused, so the refs are fetched) or the read of the heads does. A refused read says nothing of a ref.
+git --git-dir="$fixture/origin.git" update-ref -d refs/pull/70/head; echo 1 > "$fixture/refuse.refs"
+lead "a missing ref" 67 "68 70 69"
+together 67 68 69; answer 70 DEFER
+grep -q '^refused-refs' "$fixture/server.log" || die "the advertisement was not refused"
+git --git-dir="$fixture/origin.git" update-ref -d refs/pull/74/head; echo 1 > "$fixture/refuse.thin"
+hook live "for r in \"\$@\"; do n=\${r//[^0-9]/}; if [[ -n \$n ]]; then echo \"\$(git -C $fixture/seed rev-parse pr\$n) \$r\"; else echo \"\$(git --git-dir=$fixture/origin.git rev-parse main) \$r\"; fi; done"
+lead "a ref that goes missing" 71 "72 74 73"
+together 71 72 73; answer 74 DEFER
+grep -q '^refused-thin' "$fixture/server.log" || die "no read of the heads was refused"
+( cd "$ws/work_2"; G="git -C base"; source "$here/tools/thin_heads.sh"
+  thin_fetch 20 refs/pull/75/head refs/pull/74/head > "$fixture/got" 2>/dev/null || die "a missing ref stopped the read of another"
+  [[ $(sort "$fixture/got") == "$(printf -- '-\trefs/pull/74/head\n%s\trefs/pull/75/head' "$(seed rev-parse pr75)")" ]] || die "the read does not name the missing ref"
+  for x in refs thin; do
+    echo 1 > "$fixture/refuse.$x"; ! thin_fetch 20 refs/pull/75/head refs/pull/11/head > "$fixture/got" 2>/dev/null || die "a refused read passed"
+    [[ ! -s $fixture/got ]] || die "a refused read named a missing ref"
+  done )
+# The check before the push (stray_heads) decides on every try. On the last one a head nobody confirmed still goes back
+# alone, and the others wait for the next group: nothing is pushed.
+swap() {  # $1 pull request: its request names another head, read here thin, once the live read has confirmed the group
+  seed checkout -q -b "swap$1" pr61~1; echo "theorem p$1 : True := by trivial" > "$fixture/seed/proofs/p$1.lean"; seed add -A; seed commit -qm "swap$1"
+  git --git-dir="$fixture/origin.git" fetch -q "$fixture/seed" "swap$1:refs/pull/9$1/head"; seed checkout -q main
+  ( cd "$ws/work_2"; G="git -C base"; source "$here/tools/thin_heads.sh"; thin_fetch 20 "refs/pull/9$1/head" > /dev/null )
+  seed show "swap$1:proofs/p$1.lean" | git -C "$ws/base_2" hash-object -w --stdin > /dev/null
+  sed -i "1i import glob, re\nfor row in glob.glob('$Q/req/*.$1.*'):\n    text = open(row).read()\n    open(row, 'w').write(re.sub('[0-9a-f]{40}', '$(seed rev-parse "swap$1")', text, count=1))" "$tools/group_commits.py"
+}
+swap 79; mkdir -p "$fixture/last/tools" "$fixture/bin"; main_tools=$here
+sed 's/for (( TRY=1; TRY<=10; TRY++ ))/for (( TRY=10; TRY<=10; TRY++ ))/' "$here/tools/git_merge.sh" > "$fixture/last/tools/git_merge.sh"
+! cmp -s "$here/tools/git_merge.sh" "$fixture/last/tools/git_merge.sh" || die "the last try is not set up"
+here=$fixture/last; kept=1 lead "the last try" 76 "77 79 78"; here=$main_tools
+together 76 77 78; answer 79 DEFER
+grep -q 'writer requeue: 3/3 .* reason=unchecked-heads' "$ws/merger_out.txt" || die "the last try: the others were not kept"
+# A check that fails stops the push as well: the group is built again, and its next answer counts.
+printf '#!/usr/bin/env bash\ncase " $* " in *" rev-list --ignore-missing --parents "*)\n  n=$(cat "%s"); if (( n )); then echo $(( n - 1 )) > "%s"; exit 128; fi ;;\nesac\nexec "%s" "$@"\n' \
+  "$fixture/cut" "$fixture/cut" "$(command -v git)" > "$fixture/bin/git"; chmod +x "$fixture/bin/git"
+swap 83; echo 1 > "$fixture/cut"
+lead "a check that failed once" 80 "81 83 82" PATH="$fixture/bin:$PATH"
+together 80 81 82; answer 83 DEFER
+# One that keeps failing: nothing is pushed, and whole heads are read for a while, which need no such check.
+echo 999 > "$fixture/cut"; group=$(git --git-dir="$fixture/origin.git" rev-parse main); echo $(( $(date +%s) - 1000 )) > "$fixture/clock"
+rc=0; worker 2 84 proofs/p84.lean new OMA_API_BLOB="$(api 2 84 proofs/p84.lean)" OMA_THIN_PAUSE=0 PATH="$fixture/bin:$PATH" || rc=$?
+[[ $rc == 3 && $(git --git-dir="$fixture/origin.git" rev-parse main) == "$group" && -e $ws/thin-heads-off ]] || die "pushed with no check (exit $rc)"
+rm -f "$ws/thin-heads-off"
+# A missing ref that is the only one left to read (the others' heads are here): that request alone goes back, noted "head".
+( cd "$ws/work_2"; G="git -C base"; source "$here/tools/thin_heads.sh"; thin_fetch 20 refs/pull/{85,86,88}/head > /dev/null )
+git --git-dir="$fixture/origin.git" update-ref -d refs/pull/87/head
+lead "only a missing ref to read" 85 "86 87 88"
+together 85 86 88; answer 87 $'DEFER\thead'
+# The refs refused to the live read, then the heads too: the missing one goes back at once, the others wait.
+hook live "exit 1"; git --git-dir="$fixture/origin.git" update-ref -d refs/pull/90/head; echo 1 > "$fixture/refuse.refs"; echo 999 > "$fixture/refuse.thin"
+quiet() {  # $1 the pull request: its worker ends with exit 3
+  local rc=0; : > "$ws/merger_out.txt"; echo $(( $(date +%s) - 1000 )) > "$fixture/clock"
+  worker 2 "$1" "proofs/p$1.lean" new OMA_API_BLOB="$(api 2 "$1" "proofs/p$1.lean")" OMA_THIN_PAUSE=0 MERGER_KEEP_PAUSE=0 || rc=$?
+  [[ $rc == 3 ]] || die "#$1: exit $rc"
+}
+request 90; quiet 89; answer 90 $'DEFER\thead'
+[[ $(grep -m1 -o 'requeue: [0-9/]* kept' "$ws/merger_out.txt") == 'requeue: 1/1 kept' ]] || die "a missing ref was kept with the others"
+# No ref left at all: back at once, no other turn.
+rm -f "$fixture"/refuse.*; echo 1 > "$fixture/refuse.refs"; git --git-dir="$fixture/origin.git" update-ref -d refs/pull/91/head
+quiet 91; ! grep -q requeue "$ws/merger_out.txt" || die "a request without a ref was kept"
+( cd "$ws/work_2"; G="git -C base"; source "$here/tools/thin_heads.sh"; gm_count() { :; }
+  thin_fetch 20 refs/pull/{70,74,87,90,91}/head > "$fixture/got" 2>/dev/null && (( $(grep -c '^-' "$fixture/got") == 5 )) || die "missing refs only: not all named"
+  echo 999 > "$fixture/refuse.thin"; ! OMA_THIN_PAUSE=0 thin_ask 12 thin_fetch refs/pull/{11,74}/head > "$fixture/got" 2>/dev/null || die "a refused read passed"
+  [[ $(< "$fixture/got") == $'-\trefs/pull/74/head' ]] || die "a refused read does not name the missing ref"
+  PR=74 HEAD_SHA=$(seed rev-parse pr74); ! thin_head 2>/dev/null || die "a review without a ref read its head" )
+rm -f "$fixture"/refuse.*
+kill "$waiter"; waiter=""; rm -f "$fixture"/refuse.* "$Q"/res/*
 group=$(git --git-dir="$fixture/origin.git" rev-parse main)
 rm -f "$fixture"/refuse.*; : > "$fixture/server.log"; rm -f "$fixture/ticks1"
 : > "$ws/intake/26.$(seed rev-parse pr26).off"; echo $(( $(date +%s) - 1000 )) > "$fixture/clock"
@@ -285,8 +407,8 @@ thin_refused "fatal: unable to read 1234" && ! thin_heads_on && grep -q 'thin he
 touch -d '9 minutes ago' "$ws/thin-heads-off"; ! thin_heads_on || die "on again too early"
 touch -d '12 minutes ago' "$ws/thin-heads-off"; thin_heads_on || die "off for longer than ten minutes"
 rm -f "$ws/thin-heads-off"
-# A read GitHub refuses, and one that something here stops.
-rc=0; thin_fetch 20 refs/pull/999/head > "$fixture/none" 2> "$fixture/none.txt" || rc=$?; [[ $rc == 1 && ! -s $fixture/none ]] || die "a missing ref: rc=$rc"
+# A ref GitHub does not have, and a read that something here stops.
+rc=0; thin_fetch 20 refs/pull/999/head > "$fixture/none" 2> "$fixture/none.txt" || rc=$?; [[ $rc == 0 && $(< "$fixture/none") == $'-\trefs/pull/999/head' ]] || die "a missing ref: rc=$rc"
 rc=0; ( mktemp() { return 1; }; thin_fetch 20 refs/pull/18/head > /dev/null 2>&1 ) || rc=$?; [[ $rc == 2 ]] || die "no room here: rc=$rc"
 # fetch_head: a refused thin read is asked again; one stopped here takes the ordinary read at once.
 eval "$(sed -n '/^fetch_head() {/,/^}/p' "$here/tools/git_merge.sh")"

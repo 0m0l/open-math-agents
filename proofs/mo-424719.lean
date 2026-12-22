@@ -1,228 +1,174 @@
 import OMAStatements.S_mo_424719
+import Mathlib
 
-namespace OMA.P_mo_424719
+open Polynomial OMA.S_mo_424719
 
-open OMA.S_mo_424719 Polynomial
+namespace Quadric
 
-abbrev cutMk {A : Type*} [CommRing A] (s : A) : A →+* Cut s :=
-  Ideal.Quotient.mk _
+variable {A : Type*} [CommRing A]
 
-lemma cutMk_zero_iff {A : Type*} [CommRing A] {s g : A} :
-    cutMk s g = 0 ↔ s ∣ g :=
-  Ideal.Quotient.eq_zero_iff_mem.trans Ideal.mem_span_singleton
-
-lemma regular_of_ne_zero {A : Type*} [CommRing A] [IsDomain A] {s : A} (hs : s ≠ 0) :
-    RegularEquation s :=
-  fun _ h => (mul_eq_zero.mp h).resolve_left hs
-
-lemma regular_one {A : Type*} [CommRing A] : RegularEquation (1 : A) :=
-  fun g h => by simpa using h
-
-lemma regular_mul {A : Type*} [CommRing A] {s t : A}
-    (hs : RegularEquation s) (ht : RegularEquation t) : RegularEquation (s * t) :=
-  fun g h => ht g (hs (t * g) (by simpa only [mul_assoc] using h))
-
-lemma prime_regular_iff_flat (A : Type*) [CommRing A] :
-    Module.Flat ℤ A ↔ ∀ q : ℕ, q.Prime → RegularEquation (q : A) := by
+private lemma regMod (s t : A) :
+    RegularEquation (Ideal.Quotient.mk (Ideal.span ({t} : Set A)) s) ↔
+      ∀ g, t ∣ s * g → t ∣ g := by
   constructor
-  · intro h q hq g hg
-    let : Module.Flat ℤ A := h
-    have hqz : (q : ℤ) ≠ 0 := by exact_mod_cast hq.ne_zero
-    apply (smul_eq_zero_iff_right (M := A) hqz).mp
-    simpa [Algebra.smul_def] using hg
-  · intro h
-    have hn (n : ℕ) : n ≠ 0 → RegularEquation (n : A) := by
-      induction n using Nat.recOnMul with
-      | zero => simp
-      | one => intro _; simpa using (regular_one (A := A))
-      | prime q hq => exact fun _ => h q hq
-      | mul a b ha hb =>
-        intro hab
-        rw [Nat.cast_mul]
-        exact regular_mul (ha (left_ne_zero_of_mul hab)) (hb (right_ne_zero_of_mul hab))
-    let : Module.IsTorsionFree ℤ A := .of_smul_eq_zero (by
-      intro n g hg
-      by_cases hnz : n = 0
-      · exact Or.inl hnz
-      right
-      cases n with
-      | ofNat n =>
-        apply hn n (fun h => hnz (by subst n; rfl)) g
-        simpa only [Algebra.smul_def, algebraMap_int_eq, Int.coe_castRingHom, Int.ofNat_eq_natCast, Int.cast_natCast] using hg
-      | negSucc n =>
-        exact hn (n + 1) (Nat.succ_ne_zero _) g (by
-          simpa only [Algebra.smul_def, algebraMap_int_eq, Int.coe_castRingHom,
-            Int.cast_negSucc, neg_mul,
-            neg_eq_zero] using hg))
-    infer_instance
+  · intro h g hg
+    rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq_zero_iff_mem]
+    apply h
+    rwa [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+  · intro h g
+    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective g
+    rw [← map_mul, Ideal.Quotient.eq_zero_iff_mem, Ideal.Quotient.eq_zero_iff_mem,
+      Ideal.mem_span_singleton, Ideal.mem_span_singleton]
+    exact h x
 
-/-- Transfer regularity across two successive cuts. -/
-lemma swap_cuts {A : Type*} [CommRing A] {s d : A} (hd : RegularEquation d)
-    (hsd : RegularEquation (cutMk d s)) : RegularEquation (cutMk s d) := by
-  rintro x hx
-  obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [← map_mul, cutMk_zero_iff] at hx
-  obtain ⟨k, hk⟩ := hx
-  have hy : cutMk d k = 0 := by
-    apply hsd
-    rw [← map_mul, ← hk, map_mul, cutMk_zero_iff.mpr (dvd_refl d), zero_mul]
-  obtain ⟨t, rfl⟩ := cutMk_zero_iff.mp hy
-  have hsub : d * (g - s * t) = 0 := by
-    rw [mul_sub, hk]
-    ring
-  exact cutMk_zero_iff.mpr ⟨t, sub_eq_zero.mp (hd _ hsub)⟩
+-- Exchange the two equations by lifting a relation and cancelling s.
+private lemma exchange {s t : A} (hs : RegularEquation s)
+    (h : ∀ g, s ∣ t * g → s ∣ g) : ∀ g, t ∣ s * g → t ∣ g := by
+  rintro g ⟨k, hk⟩
+  obtain ⟨l, rfl⟩ := h k ⟨g, hk.symm⟩
+  refine ⟨l, sub_eq_zero.mp (hs _ ?_)⟩
+  rw [mul_sub, hk, mul_left_comm, sub_self]
 
-lemma flat_cut_iff {A : Type*} [CommRing A] {s : A} (hs : RegularEquation s)
-    (hA : ∀ q : ℕ, q.Prime → RegularEquation (q : A)) :
+private lemma regNat (A : Type*) [CommRing A] [Module.Flat ℤ A]
+    (q : ℕ) (hq : q.Prime) : RegularEquation (q : A) := by
+  intro g hg
+  have h : (q : ℤ) • g = 0 := by simpa [zsmul_eq_mul] using hg
+  exact (smul_eq_zero.mp h).resolve_left (by exact_mod_cast hq.ne_zero)
+
+private lemma flatNat (h : ∀ q : ℕ, q.Prime → RegularEquation (q : A)) :
+    Module.Flat ℤ A := by
+  have hn : ∀ n : ℕ, n ≠ 0 → RegularEquation (n : A) := by
+    refine induction_on_primes (by simp) (by simp [RegularEquation]) ?_
+    intro p a hp ha hpa g hg
+    rw [Nat.cast_mul, mul_assoc] at hg
+    exact ha (right_ne_zero_of_mul hpa) g (h p hp _ hg)
+  have : Module.IsTorsionFree ℤ A := by
+    apply Module.IsTorsionFree.of_smul_eq_zero
+    intro z g hg
+    rw [zsmul_eq_mul] at hg
+    by_cases hz : z = 0
+    · exact Or.inl hz
+    right
+    apply hn z.natAbs (by simpa using hz) g
+    rcases le_total 0 z with hpos | hneg
+    · simpa using
+        (show ((z.natAbs : ℤ) : A) * g = 0 by rw [Int.natCast_natAbs, abs_of_nonneg hpos, hg])
+    · have : ((z.natAbs : ℤ) : A) * g = 0 := by
+        rw [Int.natCast_natAbs, abs_of_nonpos hneg, Int.cast_neg, neg_mul, hg, neg_zero]
+      simpa using this
+  infer_instance
+
+private lemma flatCut [Module.Flat ℤ A] {s : A} (hs : RegularEquation s) :
     Module.Flat ℤ (Cut s) ↔ RegularOnClosedFibers s := by
-  rw [prime_regular_iff_flat]
   constructor
   · intro h q hq
-    exact swap_cuts hs (by simpa only [map_natCast] using h q hq)
-  · intro h q hq
-    simpa only [map_natCast] using swap_cuts (hA q hq) (h q hq)
-
-lemma regular_cut_of_map {A B : Type*} [CommRing A] [CommRing B] [IsDomain B]
-    {s d : A} (φ : A →+* B) (hker : ∀ g, φ g = 0 ↔ d ∣ g) (hs : φ s ≠ 0) :
-    RegularEquation (cutMk d s) := by
-  intro x hx
-  obtain ⟨g, rfl⟩ := Ideal.Quotient.mk_surjective x
-  rw [← map_mul, cutMk_zero_iff] at hx
-  exact cutMk_zero_iff.mpr ((hker g).mp
-    (regular_of_ne_zero hs _ (by rw [← map_mul]; exact (hker _).mpr hx)))
-
-lemma mapRingHom_zero_iff {A B : Type*} [CommRing A] [CommRing B]
-    (φ : A →+* B) (d : A) (hker : ∀ x, φ x = 0 ↔ d ∣ x) (g : Polynomial A) :
-    mapRingHom φ g = 0 ↔ (C d : Polynomial A) ∣ g := by
-  rw [C_dvd_iff_dvd_coeff]
-  constructor
-  · intro h i
-    apply (hker _).mp
-    simpa only [coe_mapRingHom, coeff_map, coeff_zero] using
-      congrArg (fun f : B[X] => f.coeff i) h
+    apply (regMod _ _).mpr
+    apply exchange hs
+    apply (regMod _ _).mp
+    rw [map_natCast]
+    exact regNat (Cut s) q hq
   · intro h
-    ext i
-    simpa only [coe_mapRingHom, coeff_map, coeff_zero] using (hker _).mpr (h i)
+    apply flatNat
+    intro q hq
+    rw [← map_natCast (Ideal.Quotient.mk (Ideal.span ({s} : Set A))) q]
+    exact (regMod _ _).mpr (exchange (regNat A q hq) ((regMod _ _).mp (h q hq)))
 
-lemma eval_zero_iff {A : Type*} [CommRing A] (g : Polynomial A) :
-    evalRingHom 0 g = 0 ↔ X ∣ g := by
-  rw [X_dvd_iff]
-  change g.eval 0 = 0 ↔ _
-  rw [coeff_zero_eq_eval_zero]
-
-noncomputable abbrev nodeRelation (p : ℕ) : Plane := C (X : Line) * X - C (C (p : ℤ))
-
-lemma line_prime_regular (q : ℕ) (hq : q.Prime) : RegularEquation (q : Line) :=
-  regular_of_ne_zero (by exact_mod_cast hq.ne_zero)
-
-lemma node_prime_regular (p q : ℕ) (hq : q.Prime) :
-    RegularEquation (q : NodeChart p) := by
-  let : Fact q.Prime := ⟨hq⟩
-  let φ : Plane →+* Polynomial (Polynomial (ZMod q)) :=
-    mapRingHom (mapRingHom (Int.castRingHom (ZMod q)))
-  have hker (g : Plane) : φ g = 0 ↔ (q : Plane) ∣ g := by
-    simpa only [φ, map_natCast] using
-      mapRingHom_zero_iff _ (C (q : ℤ))
-        (mapRingHom_zero_iff _ (q : ℤ) (fun a => ZMod.intCast_zmod_eq_zero_iff_dvd a q)) g
-  have hrel : φ (nodeRelation p) ≠ 0 := by
-    intro h
-    have hc := congrArg (fun f : Polynomial (Polynomial (ZMod q)) => f.coeff 1) h
-    simp [φ, nodeRelation, coeff_sub] at hc
-  have h := swap_cuts
-    (regular_of_ne_zero (A := Plane) (s := (q : Plane)) (by exact_mod_cast hq.ne_zero))
-    (regular_cut_of_map φ hker hrel)
+private lemma nodeFlat (p : ℕ) : Module.Flat ℤ (NodeChart p) := by
+  refine flatNat (A := NodeChart p) ?_
+  intro q hq
+  let f : Plane := C (X : Line) * X - C (C (p : ℤ))
+  have hq' : Prime (q : ℤ) := Int.prime_iff_natAbs_prime.mpr (by simpa using hq)
+  have hprime : Prime (C (C (q : ℤ)) : Plane) :=
+    prime_C_iff.mpr (prime_C_iff.mpr hq')
+  have hnd : ¬ (C (C (q : ℤ)) : Plane) ∣ f := by
+    intro hd
+    have h1 := (C_dvd_iff_dvd_coeff _ _).mp hd 1
+    have h2 := (C_dvd_iff_dvd_coeff _ _).mp h1 1
+    apply hq'.not_isUnit
+    exact isUnit_iff_dvd_one.mpr (by simpa [f, coeff_C] using h2)
+  have hr : RegularEquation (C (C (q : ℤ)) : Plane) :=
+    fun _ h => (mul_eq_zero.mp h).resolve_left hprime.ne_zero
+  have h := (regMod (C (C (q : ℤ))) f).mpr
+    (exchange hr (fun _ hd => (hprime.dvd_mul.mp hd).resolve_left hnd))
   simpa only [map_natCast] using h
 
-lemma node_u_regular (p : ℕ) (hp : p.Prime) :
-    RegularEquation (cutMk (nodeRelation p) (C (X : Line))) := by
-  let φ : Plane →+* Line := mapRingHom (evalRingHom (0 : ℤ))
-  apply swap_cuts (regular_of_ne_zero (by simp : (C (X : Line) : Plane) ≠ 0))
-  refine regular_cut_of_map φ (mapRingHom_zero_iff _ _ eval_zero_iff) ?_
-  simp [φ, nodeRelation, hp.ne_zero]
+private lemma regLine {s : Line} (hs : s ≠ 0) : RegularEquation s :=
+  fun _ h => (mul_eq_zero.mp h).resolve_left hs
 
-lemma node_v_regular (p : ℕ) (hp : p.Prime) :
-    RegularEquation (cutMk (nodeRelation p) (X : Plane)) := by
-  apply swap_cuts (regular_of_ne_zero (X_ne_zero : (X : Plane) ≠ 0))
-  refine regular_cut_of_map (evalRingHom (0 : Line)) eval_zero_iff ?_
-  simp [nodeRelation, hp.ne_zero]
-
-lemma tangent_cut_not_flat (p : ℕ) (hp : p.Prime) :
-    ¬ Module.Flat ℤ (Cut (C (p : ℤ) * (X : Line) ^ 2)) := by
-  intro h
-  let s : Line := C (p : ℤ) * X ^ 2
-  have hkill : (p : Cut s) * cutMk s (X ^ 2) = 0 := by
-    rw [← map_natCast (cutMk s) p, ← map_mul, cutMk_zero_iff]
-    simp [s]
-  have hdiv : s ∣ (X : Line) ^ 2 :=
-    cutMk_zero_iff.mp ((prime_regular_iff_flat _).mp h p hp _ hkill)
-  have hc : C (p : ℤ) ∣ (X : Line) ^ 2 := (dvd_mul_right _ _).trans hdiv
-  have hi := (C_dvd_iff_dvd_coeff _ _).mp hc 2
-  have hunit : (p : ℤ) ∣ 1 := by simpa [coeff_X_pow] using hi
-  have hnat : p ∣ 1 := by exact_mod_cast hunit
-  exact hp.ne_one (Nat.dvd_one.mp hnat)
-
-lemma line_X_fiber_regular : RegularOnClosedFibers (X : Line) := by
+private lemma flatX : Module.Flat ℤ (Cut (X : Line)) := by
+  apply flatNat
   intro q hq
-  let : Fact q.Prime := ⟨hq⟩
-  let φ := mapRingHom (Int.castRingHom (ZMod q))
-  have hker (g : Line) : φ g = 0 ↔ (q : Line) ∣ g := by
-    simpa only [φ, map_natCast] using mapRingHom_zero_iff _ (q : ℤ)
-      (fun a => ZMod.intCast_zmod_eq_zero_iff_dvd a q) g
-  exact regular_cut_of_map φ hker (by simp [φ])
+  rw [← map_natCast (Ideal.Quotient.mk (Ideal.span ({(X : Line)} : Set Line))) q]
+  apply (regMod _ _).mpr
+  intro g hg
+  apply (prime_X.dvd_mul.mp hg).resolve_left
+  rw [X_dvd_iff, ← C_eq_natCast, coeff_C_zero]
+  exact_mod_cast hq.ne_zero
 
-lemma effective_zero (p : ℕ) (hp : p.Prime) : Effective p 1 0 0 := by
-  refine ⟨?_, ?_, ?_⟩
-  · simpa [eqOnZero] using (regular_one (A := Line))
-  · simpa [eqOnOne, eqOnZero] using
-      (regular_of_ne_zero (by simp [hp.ne_zero] : C (p : ℤ) * (X : Line) ^ 2 ≠ 0))
-  · simpa [eqOnTwo, nodeRelation] using node_u_regular p hp
+private lemma bad (p : ℕ) (hp : p.Prime) :
+    ¬ Module.Flat ℤ (Cut ((p : Line) * X ^ 2)) := by
+  intro h
+  have hprime : Prime (p : Line) := by
+    rw [← C_eq_natCast, prime_C_iff, Int.prime_iff_natAbs_prime]
+    simpa
+  have he := (flatCut (regLine (mul_ne_zero hprime.ne_zero (pow_ne_zero 2 X_ne_zero)))).mp h p hp
+  exact hprime.not_isUnit (isUnit_iff_dvd_one.mpr ((regMod _ _).mp he 1 (by simp)))
 
-lemma effective_one (p : ℕ) (hp : p.Prime) : Effective p 0 1 0 := by
-  refine ⟨?_, ?_, ?_⟩
-  · simpa [eqOnZero] using
-      (regular_of_ne_zero (by simp [hp.ne_zero] : C (p : ℤ) * (X : Line) ^ 2 ≠ 0))
-  · simpa [eqOnOne, eqOnZero] using (regular_one (A := Line))
-  · simpa [eqOnTwo, nodeRelation] using node_v_regular p hp
+private lemma regFactor {s t : A} (h : RegularEquation (s * t)) : RegularEquation s := by
+  intro g hg
+  apply h
+  rw [mul_comm s, mul_assoc, hg, mul_zero]
 
-lemma hyperplane_flat_iff (p : ℕ) (a b c : ℤ) (he : Effective p a b c) :
-    FlatOverBase p a b c ↔
-      RegularOnClosedFibers (eqOnZero p a b c) ∧
-      RegularOnClosedFibers (eqOnOne p a b c) ∧
-      RegularOnClosedFibers (eqOnTwo p a b c) := by
-  unfold FlatOverBase
-  rw [flat_cut_iff he.1 line_prime_regular, flat_cut_iff he.2.1 line_prime_regular,
-    flat_cut_iff he.2.2 (node_prime_regular p)]
+private lemma cutCongr {s t : A} (e : s = t) :
+    Module.Flat ℤ (Cut s) ↔ Module.Flat ℤ (Cut t) := by
+  subst t
+  rfl
 
-lemma relative_two (p : ℕ) : Effective p 0 0 1 ∧ FlatOverBase p 0 0 1 := by
-  have h0 : eqOnZero p 0 0 1 = X := by simp [eqOnZero]
-  have h1 : eqOnOne p 0 0 1 = X := by simp [eqOnOne, eqOnZero]
-  have h2 : eqOnTwo p 0 0 1 = 1 := by simp [eqOnTwo]
-  have he : Effective p 0 0 1 := by
-    unfold Effective
-    rw [h0, h1, h2]
-    exact ⟨regular_of_ne_zero X_ne_zero, regular_of_ne_zero X_ne_zero, regular_one⟩
-  refine ⟨he, (hyperplane_flat_iff p 0 0 1 he).mpr ?_⟩
-  rw [h0, h1, h2]
-  exact ⟨line_X_fiber_regular, line_X_fiber_regular, fun q _ => by simpa using
-    (regular_one (A := Cut (q : NodeChart p)))⟩
+end Quadric
 
-end OMA.P_mo_424719
+open Quadric
 
-open OMA.P_mo_424719 OMA.S_mo_424719
-
+set_option maxHeartbeats 800000 in
 theorem OMA.solution : type_of% @OMA.S_mo_424719.main := by
   intro p hp
-  refine ⟨⟨effective_zero p hp, ?_⟩, ⟨effective_one p hp, ?_⟩,
-    relative_two p, hyperplane_flat_iff p⟩
-  · intro h
-    have heq : eqOnOne p 1 0 0 = Polynomial.C (p : ℤ) * (Polynomial.X : Line) ^ 2 := by
-      simp [eqOnOne, eqOnZero]
-    have hf := h.2.1
-    rw [heq] at hf
-    exact tangent_cut_not_flat p hp hf
-  · intro h
-    have heq : eqOnZero p 0 1 0 = Polynomial.C (p : ℤ) * (Polynomial.X : Line) ^ 2 := by
-      simp [eqOnZero]
-    have hf := h.1
-    rw [heq] at hf
-    exact tangent_cut_not_flat p hp hf
+  have := nodeFlat p
+  let π : Plane →+* NodeChart p := Ideal.Quotient.mk _
+  have huv : π (C (X : Line)) * π X = p := by
+    rw [← map_mul, ← sub_eq_zero]
+    have h : π (C (X : Line) * X - C (C (p : ℤ))) = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))
+    simpa only [map_sub, map_natCast] using h
+  have hprod : RegularEquation (π (C (X : Line)) * π X) := huv.symm ▸ regNat _ p hp
+  have hu := regFactor hprod
+  rw [mul_comm (π (C (X : Line))) (π X)] at hprod
+  have hv := regFactor hprod
+  have hline := regLine (show (p : Line) * X ^ 2 ≠ 0 from
+    mul_ne_zero (by exact_mod_cast hp.ne_zero) (pow_ne_zero 2 X_ne_zero))
+  have h1 (A : Type) [CommRing A] : RegularEquation (1 : A) := by simp [RegularEquation]
+  have hf (A : Type) [CommRing A] : Module.Flat ℤ (Cut (1 : A)) := by
+    apply flatNat
+    intro q _
+    rw [← map_natCast (Ideal.Quotient.mk (Ideal.span ({(1 : A)} : Set A))) q]
+    exact (regMod _ _).mpr (by simp)
+  have badChart : ¬ Module.Flat ℤ (Cut (eqOnZero p 0 1 0)) := by
+    intro h
+    apply bad p hp
+    exact (cutCongr (s := eqOnZero p 0 1 0) (t := (p : Line) * X ^ 2)
+      (by simp [eqOnZero])).mp h
+  have goodChart : Module.Flat ℤ (Cut (eqOnZero p 0 0 1)) :=
+    (cutCongr (s := eqOnZero p 0 0 1) (t := (X : Line)) (by simp [eqOnZero])).mpr flatX
+  have goodNode : Module.Flat ℤ (Cut (eqOnTwo p 0 0 1)) :=
+    (cutCongr (s := eqOnTwo p 0 0 1) (t := (1 : NodeChart p)) (by simp [eqOnTwo])).mpr
+      (hf (NodeChart p))
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [Effective, eqOnOne, eqOnZero, eqOnTwo, zero_mul, one_mul,
+      map_one, map_zero, add_zero, zero_add, map_natCast]
+    exact ⟨⟨h1 _, hline, hu⟩, fun h => badChart h.2.1⟩
+  · simp only [Effective, eqOnOne, eqOnZero, eqOnTwo, zero_mul, one_mul,
+      map_one, map_zero, add_zero, zero_add, map_natCast]
+    exact ⟨⟨hline, h1 _, hv⟩, fun h => badChart h.1⟩
+  · simp only [Effective, eqOnOne, eqOnZero, eqOnTwo, zero_mul, one_mul,
+      map_one, map_zero, add_zero, zero_add]
+    exact ⟨⟨regLine X_ne_zero, regLine X_ne_zero, h1 _⟩, goodChart, goodChart, goodNode⟩
+  · intro a b c h
+    exact and_congr (flatCut h.1) (and_congr (flatCut h.2.1) (flatCut h.2.2))

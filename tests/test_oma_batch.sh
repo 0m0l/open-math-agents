@@ -560,6 +560,10 @@ OUT="$(OMA_BATCH_LOCK_WAIT=2 tools/oma.sh send 2>&1)"; RC=$?
 kill "$HOLDER" 2>/dev/null; wait "$HOLDER" 2>/dev/null
 check "lock: a live holder's lock is respected" '[ $RC -ne 0 ] && [[ "$OUT" == *"another tools/oma.sh"* ]] && [ "$(cat .oma/batch/lock/pid)" = "$HOLDER" ] && grep -q p-o3 .oma/batch/queue.tsv'
 rm -rf .oma/batch/lock
+sleep 30 & HOLDER=$!; mkdir -p .oma/batch/send.lock; echo "$HOLDER" > .oma/batch/send.lock/pid
+OUT="$(OMA_BATCH_LOCK_WAIT=2 tools/oma.sh send 2>&1)"; RC=$?
+kill "$HOLDER" 2>/dev/null; wait "$HOLDER" 2>/dev/null
+check "lock: one send at a time" '[ $RC -ne 0 ] && [[ "$OUT" == *"another tools/oma.sh"* ]] && [ "$(cat .oma/batch/send.lock/pid)" = "$HOLDER" ] && grep -q p-o3 .oma/batch/queue.tsv && [ ! -e .oma/batch/lock ]'
 PR_NUMBER=96 tools/oma.sh send > /dev/null 2>&1   # p-o3 goes; the batch is empty for what follows
 
 # 20. resubmit: your closed, unmerged pull requests come back as one batch, checked again first.
@@ -1123,6 +1127,230 @@ check "held behind held: an unrelated submit still waits in the batch (not sent 
   '[ $RC -eq 0 ] && [[ "$OUT" == *"waits in your batch"* ]] && grep -q "proofs/p-un.lean" .oma/batch/queue.tsv && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"/pull/155"* ]]'
 rm -f .oma/batch/sending.tsv .oma/batch/queue.tsv .oma/batch/branch .oma/batch/commit .oma/batch/dropped.tsv
 rm -f statements/sv.lean reductions/sv.R1.lean reductions/sv.R1.H1.R1.lean proofs/sv.R1.H1.R1.H1.lean proofs/p-un.lean .oma/leases/p-un
+
+# GitHub refuses git reads of a busy repository. Two stand-ins. (1) A git that fails the first $BUSY_N calls of the kind
+# $BUSY_OP (fetch: of upstream main only) and is the real one after: with $BUSY_SAYS as its error, or as $BUSY_HOW says:
+# slow (the answer comes after 6 s), hang (no answer), stubborn (no answer, ignores SIGTERM and leaves its ref's lock), landed (the push arrives, then no
+# answer), landed502 (it arrives, the answer is a 502). Every such call is logged. (2) upstream itself over HTTP
+# (busy_http), whose answer to the real git is $T/answer: a status or "hang", then headers.
+REAL_GIT=$(command -v git)
+cat > "$T/bin/git" <<EOF
+#!/usr/bin/env bash
+if [[ -n \${BUSY_OP:-} && " \$* " == *" \$BUSY_OP "* ]] && { [[ \$BUSY_OP != fetch ]] || [[ " \$* " == *"refs/oma/upstream/"* ]]; }; then
+  echo "x \${GIT_NET_UNTIL:-}" >> "\$BUSY_LOG"
+  if (( \$(grep -c . "\$BUSY_LOG") <= BUSY_N )); then
+    case "\${BUSY_HOW:-}" in
+      slow) sleep 6; exec "$REAL_GIT" "\$@" ;;
+      landed*) "$REAL_GIT" "\$@" ;;
+      stubborn) trap '' TERM; : > "\$("$REAL_GIT" rev-parse --git-path "\${!##*:}.lock")" ;;
+    esac
+    case "\${BUSY_HOW:-}" in hang|stubborn|landed) sleep 97531.$$; exit 1 ;; landed502) BUSY_SAYS="The requested URL returned error: 502" ;; esac
+    echo "fatal: unable to access 'https://github.com/x/y.git/': \${BUSY_SAYS:-The requested URL returned error: 429}" >&2; exit 128
+  fi
+fi
+exec "$REAL_GIT" "\$@"
+EOF
+chmod +x "$T/bin/git"; hash -r
+cat > "$T/answers.py" <<'EOF'
+import http.server, sys, time
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        with open(sys.argv[2], "a") as f: f.write("x\n")
+        status, *heads = open(sys.argv[1]).read().splitlines()
+        if status == "hang": time.sleep(60); return
+        self.send_response(int(status))
+        for h in heads: self.send_header(*h.split(": ", 1))
+        self.send_header("Content-Length", "0"); self.end_headers()
+    def log_message(self, *a): pass
+s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H); s.daemon_threads = True
+print(s.server_port, flush=True); s.serve_forever()
+EOF
+export BUSY_LOG="$T/busy.log" OMA_GIT_WAIT=0 GIT_TERMINAL_PROMPT=0
+calls() { grep -c . "$BUSY_LOG" || true; }
+busy_file() { echo "theorem $1 : True := trivial" > "proofs/p-$1.lean"; lease "p-$1"; tools/oma.sh submit "p-$1" > /dev/null 2>&1; : > "$GH_LOG"; : > "$BUSY_LOG"; }
+busy_kept() { [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/lock ] && [ ! -e .oma/batch/send.lock ] && grep -qs "proofs/p-$1.lean" .oma/batch/*.tsv; }
+no_git_left() { [[ "$(ps -A -o args=)" != *"sleep 97531.$$"* ]] && [ -z "$(find .git -name '*.lock')" ]; }
+STAMP=.oma/upstream.lefttosolve2.open-math-agents
+aged() { echo "${1:-}$(( $(date +%s) - 2400 )) $(cut -d' ' -f2 $STAMP)" > $STAMP; }   # a main saved 40 minutes ago: every try is made
+busy_file ba; aged
+OUT="$(BUSY_OP=fetch BUSY_N=2 PR_NUMBER=161 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: two refused reads of main, then the batch is sent" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/161"* ]] && [ "$(calls)" = 3 ]'
+check "busy: a plain line in place of git's error" \
+  '[[ "$OUT" == *"GitHub is busy (HTTP 429)"* ]] && [[ "$OUT" != *"returned error"* && "$OUT" != *"fatal:"* ]]'
+busy_file bb
+OUT="$(BUSY_OP=fetch BUSY_N=99 PR_NUMBER=162 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: every read refused, the main of the last send is used" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/162"* && "$OUT" == *"using upstream main as fetched"* && "$OUT" != *"run the same command again"* ]] && [ "$(calls)" = 1 ]'
+busy_file bi; aged
+OUT="$(BUSY_OP=fetch BUSY_N=99 PR_NUMBER=171 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: over half an hour old, it is used only after every try" '[ $RC -eq 0 ] && [ "$(calls)" = 4 ] && [[ "$OUT" == *"fetched 40 minutes ago"* && "$OUT" == *"/pull/171"* ]]'
+busy_file bj; rm -f $STAMP; git update-ref refs/oma/lint-main "$(git rev-parse refs/oma/upstream/lefttosolve2/open-math-agents)"
+echo "$(( $(date +%s) - 120 )) $(git rev-parse refs/oma/lint-main)" > .oma/lint.lefttosolve2.open-math-agents
+OUT="$(BUSY_OP=fetch BUSY_N=99 PR_NUMBER=172 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: the main fetched for a check serves a send too" '[ $RC -eq 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"fetched 2 minutes ago"* && "$OUT" == *"/pull/172"* ]]'
+rm -f .oma/lint.lefttosolve2.open-math-agents
+busy_file bk; OUT="$(BUSY_OP=fetch BUSY_N=0 PR_NUMBER=173 tools/oma.sh send 2>&1)"
+# lint_base alone (a check with the real checker is not run here): a main a send just fetched is used, with no read
+OUT="$(BUSY_N=99 BUSY_OP=fetch bash -c 'STATE=.oma; UPSTREAM_REPO=lefttosolve2/open-math-agents; unset OMA_CHECK OMA_LINT_BASE
+  eval "$(sed -n "/^saved_main() {/,/^}/p; /^main_saved() /p; /^lint_base() {/,/^}/p" tools/oma.sh)"; rm -f .oma/lint-main.at; lint_base; [ ! -e .oma/lint-main.at ] && echo no read' 2>&1)"
+check "busy: a check uses the main a send fetched within the hour" '[ "$OUT" = "$(cut -d" " -f2 $STAMP)"$'"'\\n'"'"no read" ]'
+busy_file bc
+FRESH="$(cat $STAMP)"
+for why in "Authentication failed for 'https://github.com/x/y.git/'" "The requested URL returned error: 403" "Could not resolve host: github.com"; do
+  : > "$BUSY_LOG"
+  OUT="$(BUSY_OP=fetch BUSY_N=99 BUSY_SAYS="$why" tools/oma.sh send 2>&1)"; RC=$?
+  check "busy: git's own error, at once and without the kept main: $why" \
+    '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"$why"* && "$OUT" != *"GitHub is busy"* && "$OUT" != *"using upstream main"* ]] && busy_kept bc'
+done
+: > "$BUSY_LOG"; cp tools/oma.sh "$T/oma.kept"
+sed -i.bak 's|^UPSTREAM_REPO="lefttosolve2/open-math-agents"|UPSTREAM_REPO="lefttosolve2/another-name"|' tools/oma.sh
+OUT="$(BUSY_OP=fetch BUSY_N=99 tools/oma.sh send 2>&1)"; RC=$?
+cp "$T/oma.kept" tools/oma.sh; rm -f tools/oma.sh.bak
+check "busy: the main kept from one repository is not used for another" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 4 ] && [[ "$OUT" == *"could not fetch upstream main"* && "$OUT" != *"using upstream main"* ]] && busy_kept bc'
+echo "$(( $(date +%s) - 30000 )) ${FRESH#* }" > $STAMP; : > "$BUSY_LOG"
+OUT="$(BUSY_OP=fetch BUSY_N=99 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a main over six hours old is not used, the batch is kept" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"run the same command again"*"could not fetch upstream main"*"your batch is kept"* ]] && busy_kept bc'
+: > "$BUSY_LOG"; BEGAN=$(date +%s)
+OUT="$(BUSY_OP=fetch BUSY_N=99 BUSY_HOW=hang OMA_GIT_TIMEOUT=1 OMA_GIT_TRIES=2 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a git that hangs is stopped, not tried again, then the lock is free and the batch kept" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && (( $(date +%s) - BEGAN < 30 )) && [[ "$OUT" == *"no answer from GitHub"*"OMA_GIT_TIMEOUT=3 gives it more time"*"your batch is kept"* ]] && busy_kept bc && no_git_left'
+: > "$BUSY_LOG"
+OUT="$(BUSY_OP=fetch BUSY_N=1 BUSY_HOW=stubborn OMA_GIT_TIMEOUT=1 tools/oma.sh send 2>&1)"; FIRST=$?
+no_git_left && CLEAN=1 || CLEAN=0
+OUT="$(BUSY_OP=fetch BUSY_N=1 PR_NUMBER=163 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: one that ignores the stop is killed, and the ref lock it left does not block the next send" \
+  '[ $FIRST -ne 0 ] && [ $CLEAN = 1 ] && [ $RC -eq 0 ] && [ "$(calls)" = 2 ] && [[ "$OUT" == *"/pull/163"* ]] && no_git_left'
+# A signal to the client while git is frozen (a slow ps makes that moment last): nothing stays behind, no lock either.
+cat > "$T/bin/ps" <<EOF
+#!/usr/bin/env bash
+if [ -e "$T/slow-ps" ]; then echo \$PPID > "$T/frozen"; sleep 1; fi
+exec $(command -v ps) "\$@"
+EOF
+chmod +x "$T/bin/ps"; hash -r
+for sig in TERM HUP; do   # (to the client alone: nothing else continues or ends its git)
+  busy_file "bs$sig"; rm -f $STAMP "$T/frozen"; : > "$T/slow-ps"
+  BUSY_OP=fetch BUSY_N=99 BUSY_HOW=hang OMA_GIT_TIMEOUT=1 tools/oma.sh send > "$T/out" 2>&1 & SENDER=$!
+  for i in $(seq 100); do [ -s "$T/frozen" ] && break; sleep 0.1; done
+  kill -$sig "$(cat "$T/frozen")"; wait "$SENDER" 2>/dev/null; RC=$?; rm -f "$T/slow-ps"
+  for i in $(seq 80); do no_git_left && break; sleep 0.1; done
+  check "busy: SIG$sig while git is being stopped leaves no git, frozen or not, and no lock" '[ -s "$T/frozen" ] && [ $RC -ne 0 ] && no_git_left && [[ "$(command ps -A -o stat=,args=)" != *T*"$T/bin/git"* ]] && grep -qs "p-bs$sig.lean" .oma/batch/*.tsv'
+  tools/oma.sh send > /dev/null 2>&1
+done
+rm -f "$T/bin/ps"; hash -r
+# The client under a Python without SIGHUP (Windows)
+cat > "$T/bin/python3" <<EOF
+#!/usr/bin/env bash
+if [[ \$1 == -I && \$2 == -c && \$3 == *GIT_NET_ONCE* ]]; then exec $(command -v python3) -I -c "import signal; del signal.SIGHUP
+\$3" "\${@:4}"; fi
+exec $(command -v python3) "\$@"
+EOF
+chmod +x "$T/bin/python3"; hash -r
+busy_file bw; OUT="$(BUSY_OP=fetch BUSY_N=1 PR_NUMBER=174 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: works where Python has no SIGHUP" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/174"* && "$OUT" != *Traceback* ]]'
+rm -f "$T/bin/python3"; hash -r
+# Another agent submits while a send waits for GitHub: queued at once, and still there when that send ends.
+for how in ends fails; do
+  busy_file "bx$how"; rm -f $STAMP; one="by$how"
+  if [ $how = ends ]; then way=slow; else way=hang; fi
+  BUSY_OP=fetch BUSY_N=1 BUSY_HOW=$way OMA_GIT_TIMEOUT=$([ $way = slow ] && echo 60 || echo 6) PR_NUMBER=175 tools/oma.sh send > "$T/out" 2>&1 & SENDER=$!
+  for i in $(seq 100); do [ "$(calls)" -ge 1 ] && break; sleep 0.1; done
+  echo "theorem $one : True := trivial" > "proofs/p-$one.lean"; lease "p-$one"
+  OUT="$(OMA_BATCH_MAX=1 OMA_BATCH_LOCK_WAIT=2 tools/oma.sh submit "p-$one" 2>&1)"; RC=$?
+  kill -0 "$SENDER" 2>/dev/null && STILL=1 || STILL=0
+  check "busy: a submit during a send that waits is queued at once (the send $how)" \
+    '[ $RC -eq 0 ] && [ $STILL = 1 ] && [[ "$OUT" == *"is queued locally"*"a send is under way"* && "$OUT" != *unconfirmed* ]] && [ ! -e .oma/batch/failed-at ] && grep -q "p-$one.lean" .oma/batch/queue.tsv'
+  wait "$SENDER"; RC=$?
+  if [ $how = ends ]; then
+    check "busy: ... that send goes without it, and it waits" '[ $RC -eq 0 ] && grep -q "p-bx$how.lean" .oma/batch/sent.tsv && ! grep -q "p-$one.lean" .oma/batch/sent.tsv && grep -q "p-$one.lean" .oma/batch/queue.tsv'
+  else
+    check "busy: ... that send fails, and both files are kept" '[ $RC -ne 0 ] && grep -q "p-bx$how.lean" .oma/batch/sending.tsv && grep -q "p-$one.lean" .oma/batch/queue.tsv'
+  fi
+  PR_NUMBER=176 tools/oma.sh send > /dev/null 2>&1; RC=$?
+  check "busy: ... and the next send takes it" '[ $RC -eq 0 ] && grep -q "p-$one.lean" .oma/batch/sent.tsv && [ ! -e .oma/batch/queue.tsv ] && [ ! -e .oma/batch/send.lock ]'
+done
+# A send that puts a file back (over the limit) keeps the one queued meanwhile, and a newer version of its own.
+busy_file bza; busy_file bzb; rm -f $STAMP
+BUSY_OP=fetch BUSY_N=1 BUSY_HOW=slow OMA_BATCH_SEND_LIMIT=1 PR_NUMBER=177 tools/oma.sh send > "$T/out" 2>&1 & SENDER=$!
+for i in $(seq 100); do [ "$(calls)" -ge 1 ] && break; sleep 0.1; done
+echo "theorem bzc : True := trivial" > proofs/p-bzc.lean; lease p-bzc; tools/oma.sh submit p-bzc > /dev/null 2>&1
+echo "theorem bzb : True := by trivial" > proofs/p-bzb.lean; tools/oma.sh submit p-bzb > /dev/null 2>&1; NEW=$(git hash-object proofs/p-bzb.lean)
+wait "$SENDER"; RC=$?
+check "busy: what a send puts back does not replace what was queued meanwhile" \
+  '[ $RC -eq 0 ] && grep -q "p-bzc.lean" .oma/batch/queue.tsv && [ "$(grep -c "p-bzb.lean" .oma/batch/queue.tsv)" = 1 ] && grep "p-bzb.lean" .oma/batch/queue.tsv | grep -q "$NEW"'
+tools/oma.sh send > /dev/null 2>&1
+busy_file bv; now=$(date +%s); OUT="$(BUSY_OP=fetch BUSY_N=1 OMA_GIT_TIMEOUT=900 PR_NUMBER=178 tools/oma.sh send 2>&1)"; UNTIL=$(awk 'NR == 1 { print $2 }' "$BUSY_LOG")
+check "busy: a longer OMA_GIT_TIMEOUT gives the whole send longer too" '(( UNTIL - now >= 1900 && UNTIL - now < 2000 ))'
+busy_file bd
+OUT="$(BUSY_OP=push BUSY_N=99 BUSY_SAYS="The requested URL returned error: 502" tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a push answered 502 that did not arrive is not repeated, and is an error" '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"502"* ]] && busy_kept bd'
+: > "$BUSY_LOG"
+OUT="$(BUSY_OP=push BUSY_N=99 BUSY_HOW=hang OMA_GIT_TIMEOUT=1 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a push that hangs is stopped, not repeated, and the batch is kept" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"it reads your branch first"* ]] && busy_kept bd && no_git_left'
+: > "$BUSY_LOG"
+OUT="$(BUSY_OP=push BUSY_N=1 PR_NUMBER=164 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a push refused with 429 is repeated, and the kept batch goes" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/164"* ]] && [ "$(calls)" = 2 ]'
+n=164
+for how in landed landed502; do
+  n=$(( n + 1 )); busy_file "b$how"
+  OUT="$(BUSY_OP=push BUSY_N=99 BUSY_HOW=$how OMA_GIT_TIMEOUT=2 PR_NUMBER=$n tools/oma.sh send 2>&1)"; RC=$?
+  check "busy: a push that arrived is not reported as failed ($how)" \
+    '[ $RC -eq 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"GitHub took the push"* && "$OUT" == *"/pull/$n"* ]] && no_git_left'
+done
+busy_file be; aged
+OUT="$(BUSY_OP=fetch BUSY_N=1 BUSY_SAYS="The requested URL returned error: 403
+remote: You have exceeded a secondary rate limit" PR_NUMBER=167 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a 403 of a secondary limit is tried again" '[ $RC -eq 0 ] && [ "$(calls)" = 2 ] && [[ "$OUT" == *"busy (HTTP 403)"* && "$OUT" == *"/pull/167"* ]]'
+busy_file bf; aged
+OUT="$(BUSY_OP=fetch BUSY_N=1 BUSY_SAYS="$(yes 'The requested URL returned error: 429' | head -n 3000)" PR_NUMBER=168 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a long error does not lose the retry" '[ $RC -eq 0 ] && [ "$(calls)" = 2 ] && [[ "$OUT" == *"/pull/168"* ]]'
+busy_file bg
+aged 0
+OUT="$(BUSY_OP=fetch BUSY_N=99 OMA_GIT_TRIES=02 OMA_GIT_WAIT=00 OMA_MAIN_MAX_AGE=009000 PR_NUMBER=169 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: numbers with leading zeros are read as they look" \
+  '[ $RC -eq 0 ] && [ "$(calls)" = 2 ] && [[ "$OUT" == *"/pull/169"* && "$OUT" != *"value too great"* ]]'
+
+# the real git against an upstream that answers with GitHub's headers
+python3 -I "$T/answers.py" "$T/answer" "$BUSY_LOG" > "$T/answers.port" & ANSWERS=$!
+for i in $(seq 50); do [ -s "$T/answers.port" ] && break; sleep 0.1; done
+BUSY_URL="http://127.0.0.1:$(cat "$T/answers.port")/"
+busy_http() { printf '%s\n' "$@" > "$T/answer"; : > "$BUSY_LOG"; }
+export no_proxy=127.0.0.1 NO_PROXY=127.0.0.1
+git config --unset-all url."$T/upstream.git".insteadOf
+git config url."$BUSY_URL".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+busy_file bh; KEPT="$(cat $STAMP)"; rm -f $STAMP
+busy_http 429 "Retry-After: 120"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "busy: Retry-After 120 is over the cap: one request, and it says when to come back" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"asks to wait 2 minutes"*"run the same command again after "[0-2][0-9]:[0-5][0-9]* ]] && busy_kept bh'
+busy_http 403 "X-RateLimit-Remaining: 0" "X-RateLimit-Reset: $(( $(date +%s) + 400 ))"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a 403 with x-ratelimit-reset is a limit, and its time is used" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"asks to wait 7 minutes"*"(HTTP 403)"* ]] && busy_kept bh'
+busy_http 429 "Retry-After: 2"; BEGAN=$(date +%s)
+OUT="$(OMA_GIT_TRIES=2 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a short Retry-After is waited for" '[ $RC -ne 0 ] && [ "$(calls)" = 2 ] && (( $(date +%s) - BEGAN >= 2 )) && [[ "$OUT" == *"Trying again in 2 s"* ]]'
+echo "$KEPT" > $STAMP
+busy_http 403
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a 403 without a limit is an error, the kept main is not used" '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"returned error: 403"* && "$OUT" != *"using upstream main"* ]]'
+busy_http hang
+OUT="$(OMA_GIT_TRIES=1 OMA_GIT_TIMEOUT=2 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: the real git, stopped, leaves no helper running and no lock file" \
+  '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"o answer from GitHub"* ]] && [[ "$(ps -A -o args=)" != *"$BUSY_URL"* ]] && no_git_left && busy_kept bh'
+busy_http hang
+OUT="$(OMA_GIT_TRIES=1 GIT_HTTP_LOW_SPEED_TIME=1 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: a connection that carries nothing is given up by git itself" '[ $RC -ne 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"o answer from GitHub"* ]] && busy_kept bh'
+busy_http 429 "Retry-After: 120"
+OUT="$(PR_NUMBER=170 tools/oma.sh send 2>&1)"; RC=$?
+check "busy: with a kept main, the send goes on at once" '[ $RC -eq 0 ] && [ "$(calls)" = 1 ] && [[ "$OUT" == *"using upstream main as fetched"* && "$OUT" == *"/pull/170"* ]]'
+kill "$ANSWERS" 2>/dev/null; wait "$ANSWERS" 2>/dev/null
+git config --unset-all url."$BUSY_URL".insteadOf
+git config url."$T/upstream.git".insteadOf https://github.com/lefttosolve2/open-math-agents.git
+rm -f "$T/bin/git"; hash -r; unset OMA_GIT_WAIT GIT_TERMINAL_PROMPT
+rm -f proofs/p-b*.lean
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "oma batch: all checks passed"; else echo "oma batch: $FAILS FAILED"; exit 1; fi

@@ -1,6 +1,7 @@
 import OMAStatements.S_mo_459015
 
-/- Recovers genuine matches using a single retraction identity.
+/- Count genuine images together with dummy vertices in the Hall construction
+   suggested by darij grinberg. Based on the proof in #236104.
    Refines https://github.com/lefttosolve2/open-math-agents/blob/9b6b5ecac9dccc8ad16f7650b39ee656e42e9672/proofs/mo-459015.lean -/
 open Finset
 -- Problem: MathOverflow 459015, deficiency version of Hall's theorem (Ore / Koenig).
@@ -20,11 +21,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_459015.main := by
       simp only [subset_iff, mem_image, mem_inter, mem_filter, mem_univ, true_and]
       rintro y ⟨x, ⟨hx, hx'⟩, rfl⟩
       exact ⟨x, hx, hE x hx'⟩
-    have h2 : (S \ S0).card ≤ n - k := by
-      simpa [card_univ_sdiff, hX, hS0] using
-        (card_le_card (sdiff_subset_sdiff (subset_univ S) le_rfl) :
-          (S \ S0).card ≤ (univ \ S0).card)
-    have h3 := card_inter_add_card_sdiff S S0
+    have h2 := card_union_add_card_inter S S0
+    have h3 := card_le_univ (S ∪ S0)
     omega
   · intro hH
     let t : X → Finset (Y ⊕ Fin (n - k)) := fun x =>
@@ -44,24 +42,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_459015.main := by
       exact (hH s).trans (by simpa using card_le_card hsub)
     obtain ⟨g, hg, hgt⟩ := (all_card_le_biUnion_card_iff_exists_injective t).mp hall
     let S1 : Finset X := univ.filter fun x => (g x).isLeft
-    have hS1 : k ≤ S1.card := by
-      have hc : (univ.filter fun x => ¬ (g x).isLeft).card ≤ n - k := by
-        have : (univ.filter fun x => ¬ (g x).isLeft).card
-            ≤ ((univ : Finset (Fin (n - k))).map (Function.Embedding.inr (α := Y))).card := by
-          apply card_le_card_of_injOn g
-          · intro x hx
-            cases h : g x <;> simp [h] at hx ⊢
-          · exact hg.injOn
-        simpa using this
-      have := card_filter_add_card_filter_not (s := (univ : Finset X))
-        (fun x => (g x).isLeft = true)
-      rw [card_univ, hX] at this
-      show k ≤ (univ.filter fun x => (g x).isLeft = true).card
-      have hnk : n - k + k = n := Nat.sub_add_cancel hk
-      omega
-    obtain ⟨S, hSS1, hSk⟩ := exists_subset_card_eq hS1
     have e : X ≃ Y := Fintype.equivOfCardEq (hX.trans hY.symm)
     let f (x : X) : Y := Sum.elim id (fun _ => e x) (g x)
+    have hS1 : k ≤ S1.card := by
+      have hc : (univ : Finset X).card ≤
+          ((S1.image f).disjSum (univ : Finset (Fin (n - k)))).card := by
+        refine card_le_card_of_injOn g ?_ hg.injOn
+        intro x _
+        cases h : g x with
+        | inl y => exact inl_mem_disjSum.mpr (mem_image.mpr ⟨x, by simp [S1, h], by simp [f, h]⟩)
+        | inr j => simp
+      rw [card_univ, hX, card_disjSum, card_univ, Fintype.card_fin] at hc
+      have := card_image_le (s := S1) (f := f)
+      omega
+    obtain ⟨S, hSS1, hSk⟩ := exists_subset_card_eq hS1
     have hf (x : X) (hx : x ∈ S) : Sum.inl (f x) = g x := by
       obtain ⟨y, hy⟩ := Sum.isLeft_iff.mp (mem_filter.mp (hSS1 hx)).2
       simp [f, hy]
