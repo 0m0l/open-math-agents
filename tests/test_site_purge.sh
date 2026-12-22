@@ -20,16 +20,21 @@
 set -uo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
-PORT=$((20000 + RANDOM % 20000))
 export MOCK_SITE="$fx/site"; mkdir -p "$MOCK_SITE"
-python3 -I "$here/tests/mock_purge_site.py" "$PORT" & MOCK=$!
-trap 'kill $MOCK 2>/dev/null; rm -rf "$fx"' EXIT
+# Read our mock's port after it binds. A probe on a random port can reach another test.
+exec 3< <(exec python3 -I "$here/tests/mock_purge_site.py" 0)
+MOCK=$!
+trap 'kill "$MOCK" 2>/dev/null; wait "$MOCK" 2>/dev/null; rm -rf "$fx"' EXIT
+if ! read -r -t 5 PORT <&3 || [[ ! $PORT =~ ^[1-9][0-9]{0,4}$ ]] || (( PORT > 65535 )); then
+  echo "FAIL: purge mock did not report a listening port" >&2
+  exit 1
+fi
+exec 3<&-
 FAILS=0
 fail() { echo "FAIL: $*" >&2; FAILS=$((FAILS + 1)); }
 ok() { echo "PASS: $*"; }
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
 export REPO=o/r OMA_SITE="http://127.0.0.1:$PORT" SITE_OIDC=test-oidc
-for i in $(seq 1 30); do curl -s -o /dev/null "$OMA_SITE/api/queue" && break; sleep 0.2; done
 
 git init -q --bare -b main "$fx/origin.git"
 git -C "$fx/origin.git" config uploadpack.allowFilter true
