@@ -1149,13 +1149,13 @@ local_lint_main() (
       --no-auto-maintenance --depth=1 --negotiation-tip="$have" "file://$root/base" "$sha" &&
     git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
 )
-# The runner's main as the dispatcher read it less than MERGER_LOCAL_MAIN_AGE (300) seconds ago (merger_loop.sh stamps
+# The runner's main as the dispatcher read it less than MERGER_LOCAL_MAIN_AGE (300, 900 for a new file) seconds ago (merger_loop.sh stamps
 # base_refreshed_at "<epoch> <sha>" after a good refresh, drops it on a failed reset): printed when the stamp is still
 # the checkout's HEAD. 13 Dec: GitHub's ls-refs for the live advertisement above times out under gitmon throttling (129
 # of 159 reviews 20:00-22:00Z then fetched main over the network). Not live-confirmed: a lint failure on it is checked
 # again on live main (lint_live_retry). Off: env MERGER_LOCAL_MAIN=0 or .github/merger-local-main 'off'.
 recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usable (logged as a tick)
-  local root=${GITHUB_WORKSPACE:-} ctl="" at sha
+  local root=${GITHUB_WORKSPACE:-} ctl="" at sha max=300
   RECENT_MAIN="" RECENT_MISS=""
   [[ ${MERGER_LOCAL_MAIN:-1} == 1 && -z ${WRITER_ADMISSION:-} && $root == /* ]] || { RECENT_MISS=off; return 1; }
   [[ -r $root/base_refreshed_at ]] || { RECENT_MISS=nostamp; return 1; }
@@ -1163,7 +1163,11 @@ recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usa
   [[ ${ctl,,} != off* ]] || { RECENT_MISS=off; return 1; }
   read -r at sha < "$root/base_refreshed_at" && [[ $at =~ ^[1-9][0-9]*$ && $sha =~ ^[0-9a-f]{40}$ ]] ||
     { RECENT_MISS=badstamp; return 1; }
-  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-300} )) || { RECENT_MISS=stale; return 1; }
+  # 21 Dec: a failed refresh is retried after 300 s, so with 300 here every failure made this main stale for all reviews:
+  # each then fetched main itself (60 s, then 120 s), failed and gave no verdict (30 of 95 reviews, 206 s each). A new
+  # file takes a main up to 900 s old; a replacement, compared with the proof on it, still 300.
+  [[ ${MODE:-} != new ]] || max=900
+  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-$max} )) || { RECENT_MISS=stale; return 1; }
   [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] || { RECENT_MISS=headmoved; return 1; }
   RECENT_MAIN=$sha
 }
@@ -1685,7 +1689,28 @@ case "$VERDICT" in
       # against main at push time. No API call, where the merge API costs one or two and refuses some pull requests.
       # The merged pull request is then the verdict: no comment. Exit 2 there: a rule says no (handled below); any
       # other failure falls back to the merge API.
-      if [ -f base/tools/merge_by_git ] && [ -f base/tools/git_merge.sh ]; then
+      # .github/merger-api-merge on (tools/merger_spacing.sh merger_api_merge_gap): the merge API alone, paced there. Unlike
+      # git_merge.sh, GitHub merges a file main already has with the same bytes, and that copy would be credited too: so
+      # the live main is asked right before the call. A new file must not be there, a replaced proof must still be the
+      # one it was compared with. Only a definite answer counts: refused or unreadable, the review comes back later.
+      API_MERGE=0
+      if declare -F merger_api_merge_gap >/dev/null && merger_api_merge_gap >/dev/null; then API_MERGE=1; tick apimerge; fi
+      api_merge_precheck() {
+        local on="" err="" want="" try pause=${GH_GET_PAUSE:-2}
+        [[ $MODE != replace ]] || want=$(git hash-object --no-filters old.lean 2>/dev/null) || return 75
+        for try in 1 2 3 4 5 6; do
+          if on=$(gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .sha 2> api_precheck.err); then
+            if [[ $MODE == replace && $on == "$want" ]]; then return 0; fi
+            if [[ $MODE == replace ]]; then echo "not shorter: $FPATH changed on main since it was compared"; return 75; fi
+            echo "already on main ($FPATH)"; return 76
+          fi
+          err=$(< api_precheck.err)
+          if [[ $err == *"HTTP 404"* ]]; then [[ $MODE == new ]] && return 0; return 75; fi
+          (( pause == 0 )) || sleep "$(( try * pause ))"
+        done
+        return 75
+      }
+      if [ -f base/tools/merge_by_git ] && [ -f base/tools/git_merge.sh ] && (( ! API_MERGE || ${EARLY_ON_MAIN:-0} )); then
         tick premerge
         if (( ${EARLY_ON_MAIN:-0} )); then
           GMRC=2; echo "already on main ($FPATH listed at $lint_main)" > git_merge.log; echo "git merge (2): already on main, seen before the group turn"
@@ -1746,6 +1771,7 @@ case "$VERDICT" in
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
         else HTTP_RC=$?; fi
         if [[ $HTTP_RC == 75 ]]; then exit 1; fi
+        if [[ $HTTP_RC == 76 ]]; then GMRC=2; printf '%s\n' "$OUT" > git_merge.log; echo "merge API not asked: $OUT"; break; fi
         if printf '%s' "$OUT" | grep -q "not accessible by integration"; then
           if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
             # The REST attempt consumed this window. Use the usual GraphQL
