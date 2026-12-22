@@ -115,26 +115,7 @@ private theorem lower_witness : 388 ∉ mixedMonoAPGuaranteeSet 3 20 := by
           (blue >>> (18 * d.val)) &&& (blue >>> (19 * d.val))).testBit a.val) = true := by
       simp only [Nat.testBit_and, Nat.testBit_shiftRight, Bool.and_eq_true]
       repeat' constructor
-      · simpa using hbit ⟨0, by decide⟩
-      · simpa using hbit ⟨1, by decide⟩
-      · simpa using hbit ⟨2, by decide⟩
-      · simpa using hbit ⟨3, by decide⟩
-      · simpa using hbit ⟨4, by decide⟩
-      · simpa using hbit ⟨5, by decide⟩
-      · simpa using hbit ⟨6, by decide⟩
-      · simpa using hbit ⟨7, by decide⟩
-      · simpa using hbit ⟨8, by decide⟩
-      · simpa using hbit ⟨9, by decide⟩
-      · simpa using hbit ⟨10, by decide⟩
-      · simpa using hbit ⟨11, by decide⟩
-      · simpa using hbit ⟨12, by decide⟩
-      · simpa using hbit ⟨13, by decide⟩
-      · simpa using hbit ⟨14, by decide⟩
-      · simpa using hbit ⟨15, by decide⟩
-      · simpa using hbit ⟨16, by decide⟩
-      · simpa using hbit ⟨17, by decide⟩
-      · simpa using hbit ⟨18, by decide⟩
-      · simpa using hbit ⟨19, by decide⟩
+      all_goals first | exact hbit ⟨_, by decide⟩ | simpa using hbit 0 | simpa using hbit 1
     rw [hz, Nat.zero_testBit] at hall
     cases hall
 
